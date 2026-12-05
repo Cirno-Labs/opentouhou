@@ -2,6 +2,16 @@
 
 #include "tests/th02/fakes/fake.h"
 
+#include <string.h>
+
+RESULT MusicRoom_LoadAssets(
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    MUSIC_ROOM_ASSETS *out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     Fake_Called("MusicRoom_Begin");

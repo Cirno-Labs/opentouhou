@@ -8,10 +8,14 @@ static bool m_Paused;
 // Held from GameManager_Update until a stage begins or a credit resumes.
 static GAME_MANAGER_RESULT m_Result;
 
+void GameManager_Init(const FONTS_TRAM_LOADER *font)
+{
+    Fake_Called("GameManager_Init");
+}
+
 void GameManager_Begin(
     SESSION *session, const GAMEPLAY_ASSETS *assets, const DEMO_RECORD *demo,
-    int32_t highest_record, bool fix_bomb_transition_overread,
-    const uint8_t *bomb_transition_tail)
+    int32_t highest_record, bool fix_bomb_transition_overread)
 {
     Fake_Called("GameManager_Begin");
     m_Paused = false;

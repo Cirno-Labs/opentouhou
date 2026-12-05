@@ -1,5 +1,6 @@
 #include "th03/scenes/battle.h"
 
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/gameplay.h"
 #include "th03/program.h"
@@ -10,8 +11,8 @@ static RESULT M_Begin(const SCENE from)
 {
     Pause_Init();
     MUST(Gameplay_Begin(
-        &g_Program.run.session, &g_Program.assets.battle,
-        &g_Program.assets.stage_intro.enemies[StageIntro_GetEnemy()],
+        &g_Program.run.session, &g_Assets->battle,
+        &g_Assets->stage_intro.enemies[StageIntro_GetEnemy()],
         &g_Program.run.clock));
     Program_Enter(from);
     Gameplay_Update();

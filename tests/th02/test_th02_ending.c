@@ -109,7 +109,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
 // Begins the scene over the fixture; it restarts the VSync counters.
 static void M_EndingBegin(ENDING_FIXTURE *const f)
 {
-    g_Program.assets.ending = f->assets;
+    fake_Assets.ending = f->assets;
     g_Program.run.session = f->session;
     fake_Saves.clears.extra_unlocked = f->extra_unlocked;
     CHECK(Result_Log(g_SceneEnding.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
@@ -552,13 +552,16 @@ TEST(verdict_score_suppresses_zero_and_skill_keeps_the_77_title)
     }
 }
 
-TEST(failed_init_clears_all_views_and_leaves_the_group_to_its_owner)
+TEST(failed_load_clears_all_views_and_leaves_the_group_to_its_owner)
 {
     TestInit_Begin();
-    memset(&g_Program.assets.ending, 0xa5, sizeof(g_Program.assets.ending));
+    memset(&fake_Assets.ending, 0xa5, sizeof(fake_Assets.ending));
     const ENDING_ASSETS empty = {};
-    CHECK(!Result_Ignore(g_SceneEnding.init()));
-    CHECK(memcmp(&g_Program.assets.ending, &empty, sizeof(empty)) == 0);
+    const FONTS_GLYPH_LOADER font = Fonts_GetGlyphLoader(&fake_ProgramFont);
+    CHECK(!Result_Ignore(Ending_LoadAssets(
+        fake_ProgramFiles, &font, Arena_Allocator(&fake_ProgramArena),
+        &fake_Assets.ending)));
+    CHECK(memcmp(&fake_Assets.ending, &empty, sizeof(empty)) == 0);
     TestInit_End();
 }
 

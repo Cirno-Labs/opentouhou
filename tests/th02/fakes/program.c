@@ -10,6 +10,10 @@
 PROGRAM_SHARED g_Program;
 
 VFS *fake_ProgramFiles;
+PROGRAM_ASSETS fake_Assets;
+ARENA fake_ProgramArena;
+TEXT_FONT fake_ProgramFont;
+const PROGRAM_ASSETS *const g_Assets = &fake_Assets;
 
 VFS *Shell_GetFiles(void)
 {

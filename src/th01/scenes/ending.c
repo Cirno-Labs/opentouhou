@@ -1,6 +1,6 @@
 #include "th01/scenes/ending.h"
 
-#include "th01/assets.h"
+#include "th01/assets/state.h"
 #include "th01/music.h"
 #include "th01/program.h"
 #include "th01/sound.h"

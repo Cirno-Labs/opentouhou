@@ -7,6 +7,8 @@
 #include "th02/assets/loaders/pictures.h"
 #include "th02/scene.h"
 
+#include "core/vfs.h"
+
 typedef struct {
     PICTURE background;
     PICTURE_VIEW portraits[3];
@@ -15,6 +17,11 @@ typedef struct {
     FONTS_TEXT extra_note[2];
     FONTS_TEXT cleared;
 } SELECT_ASSETS;
+
+// Loads tselect.pi, the three portraits and the texts.
+RESULT Select_LoadAssets(
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    SELECT_ASSETS *out);
 
 // Runs after the title's start sound and wait, and switches the title to
 // gameplay, or to the ending for a session at STAGE_ENDING.

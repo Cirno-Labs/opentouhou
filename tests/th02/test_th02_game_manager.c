@@ -42,15 +42,23 @@ typedef struct {
     uint8_t order[3];
     uint8_t pixels[512];
     uint8_t eye[256 * 80];
-    uint8_t bomb_tail[72];
     bool fix_bomb_transition_overread;
 } FIXTURE;
 
+static uint16_t M_FontRow(
+    const void *const context, const uint16_t code, const bool wide,
+    const uint8_t y)
+{
+    return 0;
+}
+
 static void M_Start(FIXTURE *const fixture)
 {
+    const FONTS_TRAM_LOADER font = { .row = M_FontRow };
+    GameManager_Init(&font);
     GameManager_Begin(
         &fixture->session, &fixture->assets, nullptr, 123456,
-        fixture->fix_bomb_transition_overread, fixture->bomb_tail);
+        fixture->fix_bomb_transition_overread);
     GameManager_BeginStage(
         &fixture->stage, &fixture->assets.patterns, &fixture->bomb);
 }

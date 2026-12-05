@@ -5,6 +5,8 @@
 
 #include "core/base/hook.h"
 
+#include <string.h>
+
 FAKE_TITLE fake_Title;
 
 TITLE_SAMPLE Title_GetSample(void)
@@ -22,6 +24,13 @@ MENU_NAV *Title_GetNav(void)
 void Title_BeginProgram(void)
 {
     Fake_Called("Title_BeginProgram");
+}
+
+RESULT Title_LoadAssets(
+    VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -45,9 +54,6 @@ static void M_Update(void)
         Hook_Call(PROGRAM_EVENT_START, session);
         Scene_Request(
             session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
-    } else if (fake_Title.action != TITLE_MENU_NONE) {
-        g_Program.run.request = fake_Title.action;
-        Scene_Request(SCENE_NONE);
     }
 }
 

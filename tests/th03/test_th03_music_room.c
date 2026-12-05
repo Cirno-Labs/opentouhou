@@ -69,23 +69,24 @@ static void M_Init(FIXTURE *const fixture, const uint16_t keys)
 {
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Fake_Reset();
     m_Commands = 0;
     Arena_Init(&fixture->arena, "Music Room test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    g_Program.assets.music_room.background.width = 640;
-    g_Program.assets.music_room.background.height = 400;
-    g_Program.assets.music_room.background.pixels =
+    fake_Assets.music_room.background.width = 640;
+    fake_Assets.music_room.background.height = 400;
+    fake_Assets.music_room.background.pixels =
         Allocator_Alloc(allocator, 640 * 400);
-    memset(g_Program.assets.music_room.background.pixels, 8, 640 * 400);
+    memset(fake_Assets.music_room.background.pixels, 8, 640 * 400);
     fixture->marker.advance = 8;
     fixture->marker.rows[0] = 0x8000;
     for (size_t i = 0; i <= MUSIC_ROOM_QUIT; i++) {
-        g_Program.assets.music_room.choices[i] =
+        fake_Assets.music_room.choices[i] =
             (FONTS_TEXT) { &fixture->marker, 1 };
     }
     for (size_t i = 0; i < MUSIC_ROOM_TRACK_COUNT; i++) {
-        g_Program.assets.music_room.comments[i][0] =
+        fake_Assets.music_room.comments[i][0] =
             (FONTS_TEXT) { &fixture->marker, 1 };
     }
     Video_Init(allocator);

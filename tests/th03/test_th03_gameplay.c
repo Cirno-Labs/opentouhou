@@ -125,11 +125,12 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     m_MusicStarts = 0;
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Fake_Reset();
     Arena_Init(&fixture->arena, "TH03 Gameplay", 32 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     fixture->enemy = M_Picture(allocator, 640, 192, 4);
-    M_Assets(allocator, &g_Program.assets.battle);
+    M_Assets(allocator, &fake_Assets.battle);
     Video_Init(allocator);
     Palette_Init();
     Text_InitRam();
@@ -146,7 +147,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     m_Paused = false;
     Pause_Init();
     CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &g_Program.assets.battle, &fixture->enemy,
+        &g_Program.run.session, &fake_Assets.battle, &fixture->enemy,
         &g_Program.run.clock)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_200_LINES);
     CHECK_EQ_INT(m_MusicStarts, 1);
@@ -304,7 +305,7 @@ TEST(cpu_only_quit_runs_the_existing_eighteen_edge_fade_and_no_beeps)
     g_Program.run.session.cpu[0] = g_Program.run.session.cpu[1] = true;
     m_Paused = false;
     CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &g_Program.assets.battle, &fixture.enemy,
+        &g_Program.run.session, &fake_Assets.battle, &fixture.enemy,
         &g_Program.run.clock)));
     const INPUT_FRAME quit = { .single = GAME_KEY_OK };
     M_Run(&quit);
@@ -367,7 +368,7 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         g_Program.run.session.paletted[1] = 3;
         m_Paused = false;
         CHECK(Result_Ignore(Gameplay_Begin(
-            &g_Program.run.session, &g_Program.assets.battle, &fixture.enemy,
+            &g_Program.run.session, &fake_Assets.battle, &fixture.enemy,
             &g_Program.run.clock)));
         CHECK_EQ_INT(m_MusicStarts, 2);
         const INPUT_FRAME none = {};
@@ -403,7 +404,7 @@ TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
     g_Program.run.session.paletted[1] = 3;
     m_Paused = false;
     CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &g_Program.assets.battle, &fixture.enemy,
+        &g_Program.run.session, &fake_Assets.battle, &fixture.enemy,
         &g_Program.run.clock)));
     Score_Add(0, 12345);
     M_DefeatPlayerZero(&fixture);

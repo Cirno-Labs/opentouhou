@@ -1,6 +1,7 @@
 #include "th02/scenes/ending.h"
 
 #include "th02/assets/loaders/sprites.h"
+#include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
@@ -1432,12 +1433,10 @@ static RESULT M_Begin(SCENE)
     g_Program.run.ending_program = true;
     Wait_BeginProgram();
     Draw_ClipReset();
-    g_Program.display.gaiji = g_Program.assets.ending.gaiji;
+    g_Program.display.gaiji = g_Assets->ending.gaiji;
     HIGH_SCORE_CLEARS clears;
     Saves_GetClears(&g_Program.run.scores, &clears);
-    M_Open(
-        &g_Program.assets.ending, &g_Program.run.session,
-        clears.extra_unlocked);
+    M_Open(&g_Assets->ending, &g_Program.run.session, clears.extra_unlocked);
     return OK;
 }
 
@@ -1488,9 +1487,7 @@ static RESULT M_LoadAll(
     return Pictures_LoadEnding(files, allocator, &out->images);
 }
 
-// Loads the ending; a failure leaves out cleared and the allocator group to
-// its owner.
-static RESULT M_Load(
+RESULT Ending_LoadAssets(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
@@ -1505,11 +1502,7 @@ static RESULT M_Load(
 static RESULT M_Init(void)
 {
     M_Clear();
-    const FONTS_GLYPH_LOADER font =
-        Fonts_GetGlyphLoader(&g_Program.display.font);
-    return M_Load(
-        Shell_GetFiles(), &font, Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.ending);
+    return OK;
 }
 
 const SCENE_STRATEGY g_SceneEnding = {

@@ -1,5 +1,6 @@
 #include "th02/scenes/bonus.h"
 
+#include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/bomb.h"
 #include "th02/display/draw.h"
@@ -170,7 +171,7 @@ static RESULT M_Begin(SCENE)
     const bool extra = session->stage == STAGE_EXTRA;
     memset(&m_Bonus, 0, sizeof(m_Bonus));
     m_Bonus.waits = session->stage < STAGE_3 || extra ? 2 : 1;
-    M_Grant(&g_Program.assets.gameplay.bonus, &run, extra);
+    M_Grant(&g_Assets->gameplay.bonus, &run, extra);
     M_Wait(g_Input);
     // Up is the mask the release/press wait senses.
     Stage_SetKeys(GAME_KEY_UP);
@@ -195,7 +196,7 @@ static void M_Leave(void)
     if (!Hud_UpdateWipe(&m_Bonus.leave)) {
         return;
     }
-    PROGRAM_ASSETS *const assets = &g_Program.assets;
+    const PROGRAM_ASSETS *const assets = g_Assets;
     SESSION *const session = &g_Program.run.session;
     Score_ClearDelta();
     const uint8_t completed_stage = session->stage;

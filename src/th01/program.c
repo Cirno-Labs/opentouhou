@@ -1,6 +1,6 @@
 #include "th01/program.h"
 
-#include "th01/assets.h"
+#include "th01/assets/state.h"
 #include "th01/game_manager.h"
 #include "th01/input.h"
 #include "th01/music.h"

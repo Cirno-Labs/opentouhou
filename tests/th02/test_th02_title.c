@@ -195,13 +195,12 @@ static void M_Init(FIXTURE *const f)
     g_Settings.lives = 2;
     Session_Init(&g_Program.run.session);
     TestSaves_Defaults(&g_Program.run.scores);
-    // Without files, the title and the music room clear and fail to load.
     TestInit_Begin();
-    CHECK(!Result_Ignore(g_SceneTitle.init()));
+    CHECK(IS_OK(g_SceneTitle.init()));
     CHECK(IS_OK(g_SceneOptions.init()));
-    CHECK(!Result_Ignore(g_SceneMusicRoom.init()));
-    TITLE_ASSETS *const assets = &g_Program.assets.title;
-    BFNT *const logo = &g_Program.assets.logo;
+    CHECK(IS_OK(g_SceneMusicRoom.init()));
+    TITLE_ASSETS *const assets = &fake_Assets.title;
+    BFNT *const logo = &fake_Assets.logo;
     *logo = (BFNT) { .width = 64, .height = 16, .count = 16 };
     logo->pixels = Allocator_AllocZ(allocator, 64 * 16 * 16);
     const PICTURE image = { .view = { f->pixels[0], 16, 1 } };
@@ -211,7 +210,7 @@ static void M_Init(FIXTURE *const f)
     }
     assets->menu.glyphs = &assets->gaiji;
     for (size_t i = 0; i < 2; i++) {
-        g_Program.assets.scores.logo[i] = (PATTERN) {
+        fake_Assets.scores.logo[i] = (PATTERN) {
             .size = 0x0210,
             .data = Allocator_AllocZ(allocator, 160),
             .storage_size = 160,
@@ -229,7 +228,7 @@ static void M_Free(FIXTURE *const f)
 // Gives the select its images.
 static void M_Shots(FIXTURE *const f)
 {
-    SELECT_ASSETS *const shots = &g_Program.assets.select;
+    SELECT_ASSETS *const shots = &fake_Assets.select;
     shots->background.view = (PICTURE_VIEW) { f->pixels[0], 16, 2 };
     for (size_t i = 0; i < 3; i++) {
         shots->portraits[i] = shots->background.view;
@@ -268,10 +267,10 @@ TEST(title_flashes_three_images_and_ends_on_the_menu_palette)
     M_Init(&f);
     for (size_t i = 0; i < 3; i++) {
         memset(f.pixels[i], (int)i + 5, sizeof(f.pixels[i]));
-        g_Program.assets.title.flash[i] = (PICTURE_VIEW) { f.pixels[i], 16, 1 };
+        fake_Assets.title.flash[i] = (PICTURE_VIEW) { f.pixels[i], 16, 1 };
     }
     for (size_t i = 0; i < 16; i++) {
-        g_Program.assets.title.menu.palette[i] =
+        fake_Assets.title.menu.palette[i] =
             (GFX_COLOR) { (uint8_t)(i * 17), 34, 51, 255 };
     }
     for (size_t i = 0; i < 1000 && Fake_CallCount("Audio_ForceEffect") == 0;
@@ -339,7 +338,7 @@ TEST(logo_palette_advances_before_the_next_wait)
 {
     FIXTURE f;
     M_Init(&f);
-    g_Program.assets.logo.palette[1] = (GFX_COLOR) { 255, 255, 255, 255 };
+    fake_Assets.logo.palette[1] = (GFX_COLOR) { 255, 255, 255, 255 };
     for (size_t i = 0; i < 6; i++) {
         M_Edge(0);
     }
@@ -448,9 +447,9 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     M_Init(&f);
     uint8_t *const pixels =
         Allocator_AllocZ(Arena_Allocator(&f.arena), 640 * 400);
-    g_Program.assets.music_room.background.view =
+    fake_Assets.music_room.background.view =
         (PICTURE_VIEW) { pixels, 640, 400 };
-    g_Program.assets.title.menu.background.view =
+    fake_Assets.title.menu.background.view =
         (PICTURE_VIEW) { pixels, 640, 400 };
     M_Menu();
     Fake_Reset();
@@ -483,20 +482,6 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_STR(M_Audio(), "LoadSong,LoadSong,StartSong");
-    M_Free(&f);
-}
-
-TEST(music_without_assets_fails_the_tick_through_the_program)
-{
-    FIXTURE f;
-    M_Init(&f);
-    M_Menu();
-    for (int i = 0; i < 3; i++) {
-        M_Edge(GAME_KEY_DOWN);
-        M_Edge(0);
-    }
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_NONE);
-    CHECK_EQ_INT(g_Program.run.request, TITLE_MENU_MUSIC);
     M_Free(&f);
 }
 

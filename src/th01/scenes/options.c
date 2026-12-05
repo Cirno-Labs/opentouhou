@@ -1,6 +1,6 @@
 #include "th01/scenes/options.h"
 
-#include "th01/assets.h"
+#include "th01/assets/state.h"
 #include "th01/menu.h"
 #include "th01/music.h"
 #include "th01/program.h"

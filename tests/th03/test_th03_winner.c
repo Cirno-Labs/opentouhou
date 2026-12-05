@@ -57,6 +57,7 @@ static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Fake_Reset();
     m_Music = false;
     m_Measure = 0;
@@ -65,8 +66,8 @@ static void M_Init(FIXTURE *const fixture)
     Video_Init(Arena_Allocator(&fixture->arena));
     Text_InitRam();
     Palette_Init();
-    g_Program.assets.winner.logo = (SPRITE_BANK) { 1, 1, 5, fixture->logos };
-    g_Program.assets.winner.final_logo =
+    fake_Assets.winner.logo = (SPRITE_BANK) { 1, 1, 5, fixture->logos };
+    fake_Assets.winner.final_logo =
         (SPRITE_BANK) { 1, 1, 1, &fixture->final_logo };
     for (size_t cel = 0; cel < 5; cel++) {
         fixture->logos[cel] =
@@ -79,7 +80,7 @@ static void M_Init(FIXTURE *const fixture)
         fixture->messages[message].rows[message] = 0x8000;
     }
     for (size_t character = 0; character < 9; character++) {
-        g_Program.assets.selection.portraits[character] =
+        fake_Assets.selection.portraits[character] =
             (SPRITE_BANK) { 1, 1, 2, fixture->faces[character] };
         for (size_t palette = 0; palette < 2; palette++) {
             fixture->faces[character][palette] = (SPRITE_PIXEL) {
@@ -90,7 +91,7 @@ static void M_Init(FIXTURE *const fixture)
         }
         for (size_t message = 0; message < 11; message++) {
             for (size_t line = 0; line < 3; line++) {
-                g_Program.assets.winner.messages[character][message][line] =
+                fake_Assets.winner.messages[character][message][line] =
                     (FONTS_TEXT) { &fixture->messages[message], 1 };
             }
         }

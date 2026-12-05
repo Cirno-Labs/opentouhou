@@ -1,5 +1,6 @@
 #include "th03/scenes/stage_intro.h"
 
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
@@ -292,8 +293,8 @@ static RESULT M_Begin(const SCENE from)
     Audio_StopSong();
     Shell_RequestSaveSettings();
     M_Start(
-        &g_Program.assets.stage_intro, &g_Program.assets.battle,
-        &g_Program.assets.selection, session, &g_Program.run.clock);
+        &g_Assets->stage_intro, &g_Assets->battle, &g_Assets->selection,
+        session, &g_Program.run.clock);
     return OK;
 }
 

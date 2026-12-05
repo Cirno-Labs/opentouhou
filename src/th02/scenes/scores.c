@@ -3,6 +3,7 @@
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/saves.h"
 #include "th02/assets/loaders/sprites.h"
+#include "th02/assets/state.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
@@ -634,7 +635,7 @@ static RESULT M_BrowseBegin(const SCENE from)
         Palette_SetTone(100);
     }
     M_BeginView(
-        &g_Program.run.scores, &g_Settings, &g_Program.assets.scores,
+        &g_Program.run.scores, &g_Settings, &g_Assets->scores,
         demo ? 350 : 2000);
     M_BrowseStep();
     return OK;
@@ -676,8 +677,7 @@ static const char *const m_ShotTypes[] = {
     "攻撃",
 };
 
-// Loads the score view's header sprites, op_h.rgb palette and text.
-static RESULT M_Load(
+RESULT Scores_LoadAssets(
     VFS *const files, const ALLOCATOR *const allocator,
     SCORES_ASSETS *const assets)
 {
@@ -704,15 +704,7 @@ static RESULT M_Load(
     return OK;
 }
 
-static RESULT M_BrowseInit(void)
-{
-    return M_Load(
-        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.scores);
-}
-
 const SCENE_STRATEGY g_SceneScoreBrowse = {
-    .init = M_BrowseInit,
     .begin = M_BrowseBegin,
     .update = M_BrowseUpdate,
 };

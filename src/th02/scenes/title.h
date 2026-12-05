@@ -7,6 +7,8 @@
 #include "th02/menu.h"
 #include "th02/scene.h"
 
+#include "core/vfs.h"
+
 #define TITLE_FLASH_COUNT 3
 
 typedef struct {
@@ -39,6 +41,11 @@ typedef struct {
     TITLE_MENU_SAMPLE menu;
     bool in_menu;
 } TITLE_SAMPLE;
+
+// Loads the title; a failure leaves assets cleared and the allocator group
+// to its owner.
+RESULT Title_LoadAssets(
+    VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *out);
 
 // Returns the state that Program_GetView reports.
 TITLE_SAMPLE Title_GetSample(void);

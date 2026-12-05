@@ -32,6 +32,7 @@ static void M_Init(void)
     m_Count = 0;
     Fake_Reset();
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Pause_Init();
     Palette_Init();
     Palette_SetTone(150);

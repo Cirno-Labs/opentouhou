@@ -1,6 +1,7 @@
 #include "th03/scenes/winner.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
@@ -294,7 +295,7 @@ static void M_Update(void)
     if (events.caption_ready) {
         if (M_Next() == SCENE_STAGE_INTRO) {
             StageIntro_DrawBackground(
-                &g_Program.assets.stage_intro, &g_Program.run.session);
+                &g_Assets->stage_intro, &g_Program.run.session);
         }
         events = M_Step(g_Input);
     }
@@ -321,7 +322,7 @@ static RESULT M_Begin(const SCENE from)
     }
     Audio_LoadSong(MUSIC_WIN);
     M_Start(
-        &g_Program.assets.winner, &g_Program.assets.selection, session, played,
+        &g_Assets->winner, &g_Assets->selection, session, played,
         &g_Program.run.clock);
     return OK;
 }

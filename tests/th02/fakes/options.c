@@ -2,9 +2,19 @@
 
 #include "tests/th02/fakes/fake.h"
 
+#include <string.h>
+
 OPTIONS_SAMPLE Options_GetSample(void)
 {
     return (OPTIONS_SAMPLE) {};
+}
+
+RESULT Options_LoadAssets(
+    const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    OPTIONS_ASSETS *out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
 }
 
 static RESULT M_Begin(const SCENE from)

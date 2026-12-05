@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/program.h"
 #include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_video.h"
@@ -41,7 +42,7 @@ static void M_Begin(FIXTURE *const fixture)
     Text_ConsoleInit(&g_Program.display.console, 0xe1);
     m_Session->shot_type = 2;
     m_Session->frame = 1234;
-    SELECT_ASSETS *const assets = &g_Program.assets.select;
+    SELECT_ASSETS *const assets = &fake_Assets.select;
     memset(fixture->background, 3, sizeof(fixture->background));
     memset(fixture->portrait, 10, sizeof(fixture->portrait));
     assets->background.view = (PICTURE_VIEW) { fixture->background, 16, 2 };
@@ -105,7 +106,7 @@ TEST(select_draws_the_portraits_and_fades_in_then_out)
     CHECK(!M_Tick(GAME_KEY_SHOT));
     CHECK_EQ_INT(g_Palette->tone, 100);
     for (size_t i = 0; i < 3; i++) {
-        g_Program.assets.select.portraits[i].pixels = nullptr;
+        fake_Assets.select.portraits[i].pixels = nullptr;
     }
     CHECK_EQ_INT(M_Hold(0, 100), 17);
     CHECK_EQ_INT(g_Palette->tone, 0);

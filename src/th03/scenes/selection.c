@@ -1,6 +1,7 @@
 #include "th03/scenes/selection.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
@@ -452,7 +453,7 @@ static RESULT M_Begin(const SCENE from)
     SESSION *const session = &g_Program.run.session;
     Program_Enter(from);
     M_Start(
-        &g_Program.assets.selection, g_Program.assets.title.gaiji, session,
+        &g_Assets->selection, g_Assets->title.gaiji, session,
         &g_Program.run.clock,
         session->mode == SESSION_STORY //
             ? M_STORY

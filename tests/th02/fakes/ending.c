@@ -5,6 +5,14 @@
 
 #include <string.h>
 
+RESULT Ending_LoadAssets(
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    ENDING_ASSETS *out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     Fake_Called("Ending_Begin");

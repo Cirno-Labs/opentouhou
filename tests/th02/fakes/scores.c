@@ -3,6 +3,8 @@
 #include "tests/th02/fakes/fake.h"
 #include "th02/program.h"
 
+#include <string.h>
+
 FAKE_SCORES fake_Scores;
 
 static bool m_Ending;
@@ -22,6 +24,13 @@ static void M_EntryUpdate(void)
     g_Program.run.save_scores |= fake_Scores.save_section;
     fake_Scores.save_section = false;
     Scene_Request(m_Ending ? SCENE_TITLE : SCENE_GAMEPLAY);
+}
+
+RESULT Scores_LoadAssets(
+    VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
 }
 
 static RESULT M_EntryBegin(const SCENE from)

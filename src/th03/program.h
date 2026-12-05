@@ -4,19 +4,9 @@
 // replay copies.
 
 #include "th03/assets/loaders/saves.h"
-#include "th03/audio.h"
-#include "th03/cutscene.h"
 #include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/scene.h"
-#include "th03/scenes/ending.h"
-#include "th03/scenes/game_over.h"
-#include "th03/scenes/music_room.h"
-#include "th03/scenes/scores.h"
-#include "th03/scenes/selection.h"
-#include "th03/scenes/stage_intro.h"
-#include "th03/scenes/title.h"
-#include "th03/scenes/winner.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -38,22 +28,6 @@ typedef enum {
 } PROGRAM_KIND;
 
 typedef struct {
-    ARENA arena;
-    TEXT_FONT font;
-    MUSIC_ASSETS music;
-    TITLE_ASSETS title;
-    MUSIC_ROOM_ASSETS music_room;
-    SELECTION_ASSETS selection;
-    STAGE_INTRO_ASSETS stage_intro;
-    GAMEPLAY_ASSETS battle;
-    SCORES_ASSETS scores;
-    WINNER_ASSETS winner;
-    GAME_OVER_ASSETS game_over;
-    CUTSCENE_ASSETS cutscenes;
-    ENDING_ASSETS ending;
-} PROGRAM_ASSETS;
-
-typedef struct {
     SESSION session;
     HIGH_SCORES scores;
     WAIT_CLOCK clock;
@@ -64,7 +38,6 @@ typedef struct {
 
 // Holds what the scenes share.
 typedef struct {
-    PROGRAM_ASSETS assets;
     PROGRAM_RUN run;
 } PROGRAM_SHARED;
 

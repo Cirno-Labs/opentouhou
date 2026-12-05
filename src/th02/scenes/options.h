@@ -6,6 +6,8 @@
 #include "th02/assets/loaders/fonts.h"
 #include "th02/scene.h"
 
+#include "core/vfs.h"
+
 typedef struct {
     // The effects label, then its two values.
     FONTS_TEXT reduction[3];
@@ -15,6 +17,11 @@ typedef struct {
     bool ready;
     bool input;
 } OPTIONS_SAMPLE;
+
+// Loads the three reduce-effects labels.
+RESULT Options_LoadAssets(
+    const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    OPTIONS_ASSETS *out);
 
 // Returns the menu's ready and input gates as its last frame left them.
 OPTIONS_SAMPLE Options_GetSample(void);

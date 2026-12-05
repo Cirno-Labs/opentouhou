@@ -1,6 +1,7 @@
 #include "th03/scenes/game_over.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
@@ -247,9 +248,7 @@ static void M_Update(void)
 static RESULT M_Begin(const SCENE from)
 {
     Program_Enter(from);
-    M_Start(
-        &g_Program.assets.game_over, &g_Program.run.session,
-        &g_Program.run.clock);
+    M_Start(&g_Assets->game_over, &g_Program.run.session, &g_Program.run.clock);
     return OK;
 }
 

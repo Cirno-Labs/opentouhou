@@ -4,6 +4,7 @@
 #include "tests/th02/fakes/items.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/player.h"
+#include "tests/th02/fakes/program.h"
 #include "tests/th02/fakes/scene.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/stage.h"
@@ -220,7 +221,7 @@ TEST(bonus_rows_and_equation_keep_original_positions)
     Text_InitRam();
     Score_Init();
     const TEXT_CHARACTER character = { .code = 'L', .source_end = 1 };
-    BONUS_ASSETS *const assets = &g_Program.assets.gameplay.bonus;
+    BONUS_ASSETS *const assets = &fake_Assets.gameplay.bonus;
     memset(assets, 0, sizeof(*assets));
     assets->labels[BONUS_EXTRA_TIME] = (TEXT_STRING) {
         .text = "L",

@@ -1,5 +1,6 @@
 #include "th02/scenes/gameplay.h"
 
+#include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
@@ -18,22 +19,14 @@
 // Gameplay holds while bonus or game over runs over it, and resumes the
 // tick after it pops.
 static bool m_Held;
-static const uint8_t m_NoSlack[BOMB_TAIL_SLACK];
 
 // Starts the session's first stage, or its demo.
 static void M_Start(void)
 {
-    PROGRAM_ASSETS *const assets = &g_Program.assets;
+    const PROGRAM_ASSETS *const assets = g_Assets;
     SESSION *const session = &g_Program.run.session;
     const bool demo = session->demo_num != 0;
     Wait_BeginProgram();
-    const FONTS_TRAM_LOADER font = Fonts_GetTramLoader(&g_Program.display.font);
-    Sprites_BuildBombTail(
-        &font, demo, demo ? m_NoSlack : assets->bomb_slack, assets->bomb_tail);
-    if (demo) {
-        Sprites_FillDemoBombSlack(
-            &assets->gameplay.patterns, assets->bomb_slack);
-    }
     g_Program.display.gaiji = assets->gameplay.gaiji;
     Draw_ClipReset();
     Pause_Init();
@@ -41,7 +34,7 @@ static void M_Start(void)
         session, &assets->gameplay,
         demo ? &assets->demos[session->demo_num - 1] : nullptr,
         g_Program.run.scores.sections[session->rank].records[0].score,
-        g_Settings.fix_bomb_transition_overread, assets->bomb_tail);
+        g_Settings.fix_bomb_transition_overread);
     GameManager_BeginStage(
         &assets->stages[session->stage],
         &assets->stage_patterns[session->stage],

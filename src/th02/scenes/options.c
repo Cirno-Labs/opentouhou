@@ -1,5 +1,6 @@
 #include "th02/scenes/options.h"
 
+#include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
@@ -125,8 +126,8 @@ static void M_PutRender(
 static void M_Put(const int8_t selection, const uint16_t attribute)
 {
     M_PutRender(
-        &g_Settings, g_Program.assets.title.menu.glyphs,
-        g_Program.assets.options.reduction, selection, attribute);
+        &g_Settings, g_Assets->title.menu.glyphs, g_Assets->options.reduction,
+        selection, attribute);
 }
 
 static void M_Restart(void)
@@ -203,8 +204,8 @@ static bool M_Step(const uint16_t keys)
         m_Options.input_allowed = false;
         TRAM_CONSOLE *const console = &g_Program.display.console;
         M_InitRender(
-            g_Program.assets.title.menu.glyphs,
-            g_Program.assets.options.reduction, console, console->attribute);
+            g_Assets->title.menu.glyphs, g_Assets->options.reduction, console,
+            console->attribute);
         for (int8_t i = 0; i < 7; i++) {
             M_Put(i, nav->selection == i ? TRAM_WHITE : TRAM_YELLOW);
         }
@@ -290,8 +291,7 @@ static const char *const m_Reduction[] = {
     "一部軽減",
 };
 
-// Loads the three reduce-effects labels.
-static RESULT M_Load(
+RESULT Options_LoadAssets(
     const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
     OPTIONS_ASSETS *const assets)
 {
@@ -305,11 +305,7 @@ static RESULT M_Load(
 static RESULT M_Init(void)
 {
     M_Clear();
-    const FONTS_GLYPH_LOADER font =
-        Fonts_GetGlyphLoader(&g_Program.display.font);
-    return M_Load(
-        &font, Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.options);
+    return OK;
 }
 
 const SCENE_STRATEGY g_SceneOptions = {

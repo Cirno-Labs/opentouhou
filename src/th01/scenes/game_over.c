@@ -1,6 +1,6 @@
 #include "th01/scenes/game_over.h"
 
-#include "th01/assets.h"
+#include "th01/assets/state.h"
 #include "th01/extend.h"
 #include "th01/game_manager.h"
 #include "th01/input.h"

@@ -76,24 +76,24 @@ static void M_Init(FIXTURE *const fixture, const uint8_t credits)
 {
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Fake_Reset();
     m_Music = false;
     m_Measure = m_Fades = m_Starts = m_Stops = 0;
     Arena_Init(&fixture->arena, "Game Over test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    M_Assets(allocator, &g_Program.assets.game_over);
-    memset(
-        (uint8_t *)g_Program.assets.game_over.continuing.pixels, 2, 640 * 400);
-    memset((uint8_t *)g_Program.assets.game_over.over.pixels, 3, 640 * 400);
+    M_Assets(allocator, &fake_Assets.game_over);
+    memset((uint8_t *)fake_Assets.game_over.continuing.pixels, 2, 640 * 400);
+    memset((uint8_t *)fake_Assets.game_over.over.pixels, 3, 640 * 400);
     SPRITE_PIXEL *const choices =
-        (SPRITE_PIXEL *)g_Program.assets.game_over.choices.pixels;
+        (SPRITE_PIXEL *)fake_Assets.game_over.choices.pixels;
     for (size_t cel = 0; cel < 4; cel++) {
         choices[cel * 96 * 41] =
             (SPRITE_PIXEL) { .color = 4 + cel, .clear = true, .active = true };
     }
     for (size_t digit = 0; digit < 4; digit++) {
-        g_Program.assets.game_over.digits[digit].advance = 8;
-        g_Program.assets.game_over.digits[digit].rows[digit] = 0x8000;
+        fake_Assets.game_over.digits[digit].advance = 8;
+        fake_Assets.game_over.digits[digit].rows[digit] = 0x8000;
     }
     g_Program.run.session.credits = credits;
     g_Program.run.session.stage = 4;
