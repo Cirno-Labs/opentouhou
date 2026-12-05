@@ -44,7 +44,8 @@ public header describes the module itself.
 src/core/      every game: platform, rendering, audio, input, text,
                files, patches, maths
 src/shell/     the frame that turns core into a program: folders, log
-               file, fatal errors, and the main loop of the games
+               file, fatal errors, the scene driver and the main loop
+               of the games
 src/stg/       what the shooting games share beyond core
 src/pc98/      PC-98 audio chips, music formats, driver playback and
                the scene stack
@@ -219,7 +220,7 @@ core/audio    device, mixer, sources, DSP
 core/input    devices, bindings, per-player input for each tick
 core/config   our settings
 shell         folder rules, the log file, fatal error boxes, the
-              built-in fonts
+              built-in fonts, the scene driver
 shell/game    main loop, window, frame pacing, the GAME_DESC driver
 pc98/opna     YM2608 register, timer and sample synthesis
 pc98/mdrv     MDRV data readers and the MDRV98 driver on one OPNA
