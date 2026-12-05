@@ -115,6 +115,10 @@ static void M_PrepareInput(
     Driver_RecordClock(driver, TH04_CLOCK_ORIGIN, time);
     Driver_Clock(driver, TH04_CLOCK_ORIGIN, &time);
     sample->origin_microseconds = time;
+    time = sample->frame_microseconds;
+    Driver_RecordClock(driver, TH04_CLOCK_SCANOUT, time);
+    Driver_Clock(driver, TH04_CLOCK_SCANOUT, &time);
+    sample->scanout_microseconds = time;
 }
 
 static void M_Hook(void *const context, DRIVER *const driver)

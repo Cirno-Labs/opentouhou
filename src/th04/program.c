@@ -43,6 +43,7 @@ PROGRAM_SHARED g_Program;
 
 static struct {
     uint64_t serviced_time;
+    uint8_t blink_frame;
     bool initialized;
     bool session_initialized;
     bool scores_initialized;
@@ -296,18 +297,32 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
     if (Wait_HostTick(&g_Program.run.clock)) {
         Hooks_CallOnVSync();
         Wait_VSync(&g_Program.run.clock);
-        Text_AdvanceBlink();
     }
     return M_Drain(sample, quit);
+}
+
+static void M_SampleBlink(const uint64_t microseconds)
+{
+    // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh.
+    // The display starts its first refresh at time zero.
+    const uint64_t frames = microseconds / 1865600000ULL * 105263ULL
+        + microseconds % 1865600000ULL * 105263ULL / 1865600000ULL;
+    const uint8_t phase = (frames + 1) & 127;
+    while (m_Program.blink_frame != phase) {
+        Text_AdvanceBlink();
+        m_Program.blink_frame = (m_Program.blink_frame + 1) & 127;
+    }
 }
 
 static bool M_Tick(const void *const input)
 {
     ASSERT(m_Program.initialized);
+    const INPUT_SAMPLE *const sample = input;
     bool quit = false;
-    if (!Result_Log(M_Advance(input, &quit), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(M_Advance(sample, &quit), LOG_LEVEL_ERROR)) {
         return false;
     }
+    M_SampleBlink(sample->scanout_microseconds);
     Present_Draw();
     return !quit;
 }

@@ -48,5 +48,5 @@ TEST(native_controls_keep_original_shot_bomb_quit_and_diagonal_domains)
     CHECK_EQ_INT(sensed.actions & GAME_KEY_UP_RIGHT, 0);
     CHECK_EQ_INT(g_InputSchema.players, 1);
     CHECK_EQ_INT(g_InputSchema.size, sizeof(INPUT_SAMPLE));
-    CHECK_EQ_INT(g_InputSchema.clock_count, 2);
+    CHECK_EQ_INT(g_InputSchema.clock_count, 3);
 }
