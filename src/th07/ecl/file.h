@@ -62,8 +62,8 @@ typedef enum {
     X(DELETE,                      1,    Delete)                 \
     X(JUMP,                        2,    Jump)                   \
     X(LOOP,                        3,    Loop)                   \
-    X(SET_INT,                     4,    AssignInt)              \
-    X(SET_FLOAT,                   5,    AssignFloat)            \
+    X(SET_INT,                     4,    SetInt)                 \
+    X(SET_FLOAT,                   5,    SetFloat)               \
     X(RANDOM_INT,                  6,    RandomInt)              \
     X(RANDOM_INT_FROM,             7,    RandomIntFrom)          \
     X(RANDOM_FLOAT,                8,    RandomFloat)            \
@@ -177,7 +177,7 @@ typedef enum {
     X(SET_SHOOTABLE,               116,  SetShootable)           \
     X(SPAWN_EFFECT,                117,  SpawnEffect)            \
     X(SPAWN_MOVING_EFFECT,         118,  SpawnMovingEffect)      \
-    X(DROP_ITEMS,                  119,  DropPowerItems)         \
+    X(DROP_ITEMS,                  119,  DropItems)              \
     X(SET_ROTATE_SPRITE,           120,  SetRotateSprite)        \
     X(CALL_FUNC,                   121,  CallFunc)               \
     X(SET_FRAME_FUNC,              122,  SetFrameFunc)           \
