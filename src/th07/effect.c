@@ -19,6 +19,7 @@
 #define M_FIRST_SLOT 0x11
 #define M_SLOT_COUNT 4
 #define M_PETAL_SPRITE 0x2d8
+#define M_STAGE_SCRIPT 0x2dc
 #define M_RUN_COUNT (EFFECT_COUNT + EFFECT_RESERVED_COUNT)
 
 typedef enum {
@@ -39,6 +40,28 @@ typedef struct {
     void (*init)(EFFECT *effect);
     bool (*update)(EFFECT *effect);
 } M_TYPE;
+
+// Lists the effect files of one stage: the first goes to M_FIRST_SLOT,
+// the extra one, if any, to extra_slot with its own script.
+typedef struct {
+    int32_t spell_backgrounds;
+    const char *path;
+    const char *extra_path;
+    int32_t extra_slot;
+    int32_t extra_script;
+} M_STAGE_EFFECTS;
+
+static const M_STAGE_EFFECTS m_StageEffects[] = {
+    [0] = { 1, "data/eff01.anm", nullptr, 0, 0 },
+    [STAGE_1] = { 1, "data/eff01.anm", nullptr, 0, 0 },
+    [STAGE_2] = { 1, "data/eff02.anm", nullptr, 0, 0 },
+    [STAGE_3] = { 1, "data/eff03.anm", nullptr, 0, 0 },
+    [STAGE_4] = { 2, "data/eff04.anm", "data/eff04b.anm", 0x12, 0x2dd },
+    [STAGE_5] = { 2, "data/eff05.anm", nullptr, 0, 0 },
+    [STAGE_6] = { 2, "data/eff05.anm", "data/eff06.anm", 0x13, 0x2de },
+    [STAGE_EXTRA] = { 1, "data/eff02.anm", "data/eff07.anm", 0x12, 0x2dd },
+    [STAGE_PHANTASM] = { 2, "data/eff07.anm", "data/eff08.anm", 0x13, 0x2de },
+};
 
 static EFFECT m_Effects[M_RUN_COUNT + 1];
 static int32_t m_Next;
@@ -476,40 +499,19 @@ static void M_Reset(void)
 static RESULT M_Added(void *const arg)
 {
     M_Reset();
-    switch (g_Session->run.stage) {
-    case 0:
-    case 1:
-        Stage_UseSpellBackgrounds(0, 1);
-        return Anm_Load(0x11, "data/eff01.anm", 0x2dc);
-    case 2:
-        Stage_UseSpellBackgrounds(0, 1);
-        return Anm_Load(0x11, "data/eff02.anm", 0x2dc);
-    case 3:
-        Stage_UseSpellBackgrounds(0, 1);
-        return Anm_Load(0x11, "data/eff03.anm", 0x2dc);
-    case 4:
-        Stage_UseSpellBackgrounds(0, 2);
-        MUST(Anm_Load(0x11, "data/eff04.anm", 0x2dc));
-        return Anm_Load(0x12, "data/eff04b.anm", 0x2dd);
-    case 5:
-        Stage_UseSpellBackgrounds(0, 2);
-        return Anm_Load(0x11, "data/eff05.anm", 0x2dc);
-    case 6:
-        Stage_UseSpellBackgrounds(0, 2);
-        MUST(Anm_Load(0x11, "data/eff05.anm", 0x2dc));
-        return Anm_Load(0x13, "data/eff06.anm", 0x2de);
-    case 7:
-        Stage_UseSpellBackgrounds(0, 1);
-        MUST(Anm_Load(0x11, "data/eff02.anm", 0x2dc));
-        return Anm_Load(0x12, "data/eff07.anm", 0x2dd);
-    case 8:
-        Stage_UseSpellBackgrounds(0, 2);
-        MUST(Anm_Load(0x11, "data/eff07.anm", 0x2dc));
-        return Anm_Load(0x13, "data/eff08.anm", 0x2de);
-    default:
+    const int32_t stage = g_Session->run.stage;
+    if (stage < 0 || stage >= (int32_t)ARRAY_SIZE(m_StageEffects)) {
         Stage_UseSpellBackgrounds(0, g_Stage->spell_background.count);
         return OK;
     }
+    const M_STAGE_EFFECTS *const effects = &m_StageEffects[stage];
+    Stage_UseSpellBackgrounds(0, effects->spell_backgrounds);
+    MUST(Anm_Load(M_FIRST_SLOT, effects->path, M_STAGE_SCRIPT));
+    if (effects->extra_path == nullptr) {
+        return OK;
+    }
+    return Anm_Load(
+        effects->extra_slot, effects->extra_path, effects->extra_script);
 }
 
 static void M_Deleted(void *const arg)

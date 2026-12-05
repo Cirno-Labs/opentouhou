@@ -17,6 +17,13 @@ typedef struct {
     bool (*update)(EFFECT *effect);
 } M_TYPE;
 
+static const char *const m_StagePaths[] = {
+    [0] = "data/eff01.anm",       [STAGE_1] = "data/eff01.anm",
+    [STAGE_2] = "data/eff02.anm", [STAGE_3] = "data/eff03.anm",
+    [STAGE_4] = "data/eff04.anm", [STAGE_5] = "data/eff05.anm",
+    [STAGE_6] = "data/eff05.anm", [STAGE_EXTRA] = "data/eff04.anm",
+};
+
 static EFFECT m_Effects[EFFECT_COUNT + 1];
 static int32_t m_Next;
 static CHAIN_ELEM m_CalcElem;
@@ -198,16 +205,12 @@ static void M_Reset(void)
 
 static RESULT M_Added(void *const arg)
 {
-    static const char *const paths[] = {
-        "data/eff01.anm", "data/eff01.anm", "data/eff02.anm", "data/eff03.anm",
-        "data/eff04.anm", "data/eff05.anm", "data/eff05.anm", "data/eff04.anm",
-    };
     M_Reset();
     const int32_t stage = g_Session->run.stage;
-    if (stage < 0 || stage > 7) {
+    if (stage < 0 || stage >= (int32_t)ARRAY_SIZE(m_StagePaths)) {
         return OK;
     }
-    return Anm_Load(EFFECT_ANM_SLOT, paths[stage], EFFECT_FIRST_SPRITE);
+    return Anm_Load(EFFECT_ANM_SLOT, m_StagePaths[stage], EFFECT_FIRST_SPRITE);
 }
 
 static void M_Deleted(void *const arg)
