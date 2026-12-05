@@ -316,22 +316,17 @@ TEST(registering_loads_the_bullet_sprites_and_removing_releases_them)
     M_Teardown();
 }
 
-TEST(the_stage_scenes_keep_the_bullet_sprites)
+TEST(the_next_stage_keeps_the_bullet_sprites)
 {
-    static const SCENE scenes[] = {
-        SCENE_NEXT_STAGE,
-    };
     M_Setup("kept_sprites");
     char *const path = TestDir_Join(m_Directory, "data/etama.anm");
     SDL_RemovePath(path);
     Mem_Free(path);
-    for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(scenes); i++) {
-        Session_SetStageCleared(scenes[i] == SCENE_NEXT_STAGE);
-        Bullet_Remove();
-        CHECK(Anm_GetScript(512) != nullptr);
-        CHECK(Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_ERROR));
-        CHECK(g_Bullets->types[7].hitbox_size.x == 10.0f);
-    }
+    Session_SetStageCleared(true);
+    Bullet_Remove();
+    CHECK(Anm_GetScript(512) != nullptr);
+    CHECK(Result_Log(Bullet_Register(M_Calc, M_Draw), LOG_LEVEL_ERROR));
+    CHECK(g_Bullets->types[7].hitbox_size.x == 10.0f);
     Session_SetStageCleared(false);
     Bullet_Remove();
     CHECK(Anm_GetScript(512) == nullptr);

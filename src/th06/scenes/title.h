@@ -24,9 +24,6 @@ typedef enum {
 // at priority 1, before the title steps the sprites that they share.
 extern const SCENE_STRATEGY g_SceneTitle;
 
-// Begins the title at its replay menu, as after a replay.
-extern const SCENE_STRATEGY g_SceneTitleReplays;
-
 // Returns whether the title waits for its key or for a choice at its title
 // menu or replay list.
 bool Title_IsIdle(void);

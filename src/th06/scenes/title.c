@@ -100,9 +100,6 @@ static M_MENU m_Menu;
 // Remembers that the first title played its music. The original plays it
 // on the first start only after its three-second wait.
 static bool m_MusicStarted;
-// Makes the next title begin at its replay menu, as th06's original does
-// for SCENE_TITLE_REPLAYS.
-static bool m_OpenReplays;
 
 void Title_Interrupt(const int16_t interrupt)
 {
@@ -736,8 +733,6 @@ static RESULT M_Begin(const SCENE from, const bool replays)
     Anm_ClearMenuScripts();
     switch (from) {
     case SCENE_GAMEPLAY:
-    case SCENE_NEXT_STAGE:
-    case SCENE_TITLE_REPLAYS:
     case SCENE_SCORE_ENTRY:
         menu->cursor = g_Session->run.difficulty == DIFFICULTY_EXTRA ? 1 : 0;
         break;
@@ -790,18 +785,10 @@ static void M_End(const SCENE to)
     menu->added = false;
 }
 
+// Begins at the replay menu after a replay, as th06's original does.
 static RESULT M_BeginMenu(const SCENE from)
 {
-    const bool replays = m_OpenReplays;
-    m_OpenReplays = false;
-    return M_Begin(from, replays);
-}
-
-static RESULT M_BeginReplays(const SCENE from)
-{
-    m_OpenReplays = true;
-    Scene_Notify(SCENE_EVENT_REPLAY_END);
-    return OK;
+    return M_Begin(from, g_SceneStack->event == SCENE_EVENT_REPLAY_END);
 }
 
 const SCENE_STRATEGY g_SceneTitle = {
@@ -811,10 +798,6 @@ const SCENE_STRATEGY g_SceneTitle = {
     .end = M_End,
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
-};
-
-const SCENE_STRATEGY g_SceneTitleReplays = {
-    .begin = M_BeginReplays,
 };
 
 bool Title_IsIdle(void)
