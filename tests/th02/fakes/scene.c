@@ -23,6 +23,13 @@ void Scene_Notify(const SCENE_EVENT event)
     fake_Scene.event = event;
 }
 
+void Scene_NotifyWith(
+    const SCENE_EVENT event, const void *const payload, const size_t size)
+{
+    Fake_Called("Scene_NotifyWith");
+    fake_Scene.event = event;
+}
+
 bool Scene_IsOpen(const SCENE scene)
 {
     Fake_Called("Scene_IsOpen");

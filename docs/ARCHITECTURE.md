@@ -148,7 +148,9 @@ no edge is ignored, as the originals ignore it.
   where the originals switch, and is looked up in the edges of the bottom
   scene. A scene learns why it begins or ends from the event: gameplay
   begins again as the next stage, after a continue or as a retry, and
-  the title opens its replay menu after a replay.
+  the title opens its replay menu after a replay. An event may carry a
+  payload for the scene it opens; the driver copies it and shows the
+  copy to that scene's begin.
 - What a scene does as it begins or ends, such as throwing away the
   replay being recorded, is code in that scene. Each scene is a
   `SCENE_STRATEGY` of init, begin, update, draw and end, which

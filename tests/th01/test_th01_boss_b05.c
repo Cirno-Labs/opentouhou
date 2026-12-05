@@ -369,7 +369,7 @@ TEST(real_hit_controller_pushes_route_selection)
         const uint32_t rng = g_Rng;
         const uint32_t frame_rand = g_Session->frame_rand;
         CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
-        Scene_Init(&m_Flow);
+        Scene_Init(&m_Flow, &g_HeapAllocator);
         CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
         m_RoutePushes = 0;
         for (int32_t edge = 0; edge < 1000 && m_RoutePushes == 0; edge++) {

@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/test_allocator.h"
 
 #include "core/base/utils.h"
 #include "shell/scene.h"
@@ -46,6 +47,14 @@ static void M_Log(const char sign, const SCENE scene)
     m_Log[length + 2] = '\0';
 }
 
+// Holds the copies of the payloads.
+static TEST_ALLOCATOR m_Allocator;
+
+// The payload the last begin saw, -1 when it saw none, and the copies
+// alive then.
+static int32_t m_Payload;
+static int32_t m_LiveAtBegin;
+
 // Mirrors the stack of the family that a game binds.
 static SCENE m_Open[SCENE_STACK_DEPTH];
 static int32_t m_OpenDepth;
@@ -56,6 +65,12 @@ static RESULT M_Begin(const SCENE scene, const SCENE from)
     m_Open[m_OpenDepth++] = scene;
     m_From = from;
     m_Event = g_SceneStack->event;
+    m_Payload = -1;
+    if (g_SceneStack->payload != nullptr) {
+        CHECK_EQ_INT(g_SceneStack->payload_size, sizeof(m_Payload));
+        memcpy(&m_Payload, g_SceneStack->payload, sizeof(m_Payload));
+    }
+    m_LiveAtBegin = m_Allocator.live_blocks;
     if (scene == SCENE_AGAIN) {
         Scene_Notify(SCENE_EVENT_AGAIN);
     } else if (scene == SCENE_LOOP) {
@@ -125,7 +140,8 @@ static const SCENE_FLOW m_Flow = {
 static void M_Setup(void)
 {
     m_OpenDepth = 0;
-    Scene_Init(&m_Flow);
+    TestAllocator_Init(&m_Allocator);
+    Scene_Init(&m_Flow, &m_Allocator.allocator);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     m_Log[0] = '\0';
 }
@@ -143,7 +159,7 @@ TEST(the_first_apply_begins_the_first_scene)
 {
     m_OpenDepth = 0;
     m_Log[0] = '\0';
-    Scene_Init(&m_Flow);
+    Scene_Init(&m_Flow, &g_HeapAllocator);
     CHECK_EQ_INT(g_SceneStack->depth, 0);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     CHECK_EQ_STR(m_Log, "+M");
@@ -296,4 +312,83 @@ TEST(a_scene_that_fails_to_begin_quits)
     Scene_Notify(SCENE_EVENT_BREAK);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_QUIT);
     CHECK_EQ_STR(m_Log, "-M+B");
+}
+
+TEST(a_switch_shows_a_copy_of_the_payload_to_the_begin)
+{
+    M_Setup();
+    int32_t payload = 7;
+    Scene_NotifyWith(SCENE_EVENT_START, &payload, sizeof(payload));
+    payload = 8;
+    CHECK_EQ_INT(m_Allocator.live_blocks, 1);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK_EQ_INT(m_Payload, 7);
+    CHECK_EQ_INT(m_LiveAtBegin, 1);
+    CHECK_EQ_INT(m_Allocator.live_blocks, 0);
+    CHECK_EQ_INT(m_Allocator.size_errors, 0);
+    CHECK(g_SceneStack->payload == nullptr);
+}
+
+TEST(a_push_shows_the_payload_to_the_begin)
+{
+    M_Play();
+    const int32_t payload = 5;
+    Scene_NotifyWith(SCENE_EVENT_PAUSE, &payload, sizeof(payload));
+    CHECK_EQ_INT(m_Payload, 5);
+    CHECK_EQ_INT(m_LiveAtBegin, 1);
+    CHECK_EQ_INT(m_Allocator.live_blocks, 0);
+    CHECK(g_SceneStack->payload == nullptr);
+}
+
+TEST(an_event_with_no_payload_shows_none)
+{
+    M_Play();
+    Scene_Notify(SCENE_EVENT_PAUSE);
+    CHECK_EQ_INT(m_Payload, -1);
+    CHECK_EQ_INT(m_LiveAtBegin, 0);
+}
+
+TEST(an_ignored_event_keeps_no_payload)
+{
+    M_Play();
+    const int32_t payload = 5;
+    Scene_NotifyWith(SCENE_EVENT_UNUSED, &payload, sizeof(payload));
+    Scene_NotifyWith(SCENE_EVENT_CLOSE, &payload, sizeof(payload));
+    CHECK_EQ_INT(m_Allocator.live_blocks, 0);
+}
+
+TEST(a_pop_quit_or_reset_keeps_no_payload)
+{
+    M_Play();
+    const int32_t payload = 5;
+    Scene_Notify(SCENE_EVENT_PAUSE);
+    Scene_NotifyWith(SCENE_EVENT_CLOSE, &payload, sizeof(payload));
+    CHECK_EQ_INT(m_Allocator.live_blocks, 0);
+    M_Setup();
+    Scene_NotifyWith(SCENE_EVENT_QUIT, &payload, sizeof(payload));
+    CHECK_EQ_INT(m_Allocator.live_blocks, 0);
+    Scene_NotifyWith(SCENE_EVENT_RESET, &payload, sizeof(payload));
+    CHECK_EQ_INT(m_Allocator.live_blocks, 0);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_RESET);
+}
+
+TEST(the_last_switch_frees_the_payload_it_replaces)
+{
+    M_Setup();
+    const int32_t first = 1;
+    const int32_t second = 2;
+    Scene_NotifyWith(SCENE_EVENT_START, &first, sizeof(first));
+    Scene_NotifyWith(SCENE_EVENT_LOOP, &second, sizeof(second));
+    CHECK_EQ_INT(m_Allocator.live_blocks, 1);
+    Scene_NotifyWith(SCENE_EVENT_QUIT, &first, sizeof(first));
+    CHECK_EQ_INT(m_Allocator.live_blocks, 0);
+}
+
+TEST(init_frees_the_payload_of_a_switch_that_waits)
+{
+    M_Setup();
+    const int32_t payload = 1;
+    Scene_NotifyWith(SCENE_EVENT_START, &payload, sizeof(payload));
+    Scene_Init(&m_Flow, &m_Allocator.allocator);
+    CHECK_EQ_INT(m_Allocator.live_blocks, 0);
 }

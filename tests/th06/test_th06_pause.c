@@ -46,7 +46,8 @@ static void M_ClearStepCount(void)
     m_StepCount = 0;
 }
 
-void Scene_Notify(const SCENE_EVENT event)
+void Scene_NotifyWith(
+    const SCENE_EVENT event, const void *const payload, const size_t size)
 {
     if (event == SCENE_EVENT_RESUME_GAME) {
         m_PopCount++;
@@ -54,6 +55,11 @@ void Scene_Notify(const SCENE_EVENT event)
     }
     m_Requested = event;
     m_ShownAtRequest = g_Session->score.shown;
+}
+
+void Scene_Notify(const SCENE_EVENT event)
+{
+    Scene_NotifyWith(event, nullptr, 0);
 }
 
 void Anm_StartScript(ANM_VM *const vm, const int32_t script)

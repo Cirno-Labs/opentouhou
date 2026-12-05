@@ -18,7 +18,8 @@ bool Scene_IsStarted(void)
     return false;
 }
 
-void Scene_Notify(const SCENE_EVENT event)
+void Scene_NotifyWith(
+    const SCENE_EVENT event, const void *const payload, const size_t size)
 {
     switch (event) {
     case SCENE_EVENT_RESUME_GAME:
@@ -40,6 +41,11 @@ void Scene_Notify(const SCENE_EVENT event)
         fake_Scene.last_request = event;
         return;
     }
+}
+
+void Scene_Notify(const SCENE_EVENT event)
+{
+    Scene_NotifyWith(event, nullptr, 0);
 }
 
 bool Scene_IsOpen(const SCENE scene)
