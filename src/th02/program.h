@@ -15,23 +15,14 @@
 // Raised before each reference VSync; data is nullptr.
 #define PROGRAM_EVENT_VSYNC "program/vsync"
 
-typedef struct {
-    TRAM_DISPLAY text;
-    GAIJI saved_gaiji;
-    bool font_saved;
-    TEXT_FONT font;
-} PROGRAM_DISPLAY;
-
-typedef struct {
-    // MAINE runs: the ending and its name entry.
-    bool ending_program;
-} PROGRAM_RUN;
-
-// Holds what the scenes share.
-typedef struct {
-    PROGRAM_DISPLAY display;
-    PROGRAM_RUN run;
-} PROGRAM_SHARED;
+// Names the original's executable that runs: OP for the title and its
+// menus, MAIN for a run, MAINE for the ending and its name entry
+// (PROGRAM_ENDING).
+typedef enum {
+    PROGRAM_OPENING,
+    PROGRAM_MAIN,
+    PROGRAM_ENDING,
+} PROGRAM_KIND;
 
 typedef struct {
     SCENE scene;
@@ -40,14 +31,12 @@ typedef struct {
     int32_t frame;
     uint8_t stage;
     bool reduce_effects;
-    bool ending_program;
+    PROGRAM_KIND program;
     int32_t logo_frame;
     TITLE_SAMPLE title;
     OPTIONS_SAMPLE options;
     int16_t boss_damage;
 } PROGRAM_VIEW;
-
-extern PROGRAM_SHARED g_Program;
 
 // The game's description; VSync phase survives program handoffs.
 extern const GAME_DESC g_GameDesc;
@@ -59,6 +48,12 @@ bool Program_Failed(void);
 // date instead of leaving them to the caller. Only the real program's
 // entry point calls this; a test, a replay or a capture never does.
 void Program_EnableLiveClock(void);
+
+// Enters the program that runs the scene beginning after from, as the
+// title, the score browse, gameplay and the ending begin. Clears the
+// VSync counters when the program changes, or after the launcher's logo,
+// as each executable starts them anew.
+void Program_Enter(SCENE from);
 
 // Copies the state replays observe, the one place they read the program's
 // own state from.

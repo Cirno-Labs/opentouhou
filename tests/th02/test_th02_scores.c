@@ -29,7 +29,6 @@ static void M_Init(void)
     memset(&m_Input, 0, sizeof(m_Input));
     TestPalette_Zero();
     Text_InitRam();
-    memset(&g_Program, 0, sizeof(g_Program));
     memset(&g_Settings, 0, sizeof(g_Settings));
     TestVideo_Init();
     TestVideo_Fill(0, 7);

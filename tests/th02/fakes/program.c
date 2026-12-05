@@ -2,13 +2,12 @@
 
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/program.h"
+#include "th02/wait.h"
 
 #include "shell/game/files.h"
 #include "shell/game/requests.h"
 
 #include <string.h>
-
-PROGRAM_SHARED g_Program;
 
 VFS *fake_ProgramFiles;
 VFS *fake_ProgramUserFiles;
@@ -65,6 +64,18 @@ bool Program_Failed(void)
 {
     Fake_Called("Program_Failed");
     return false;
+}
+
+// Clears the VSync counters unless from is one of OP's own scenes, as the
+// real one does when the title, the score browse or the ending begins.
+void Program_Enter(const SCENE from)
+{
+    Fake_Called("Program_Enter");
+    if (from != SCENE_TITLE && from != SCENE_MUSIC_ROOM
+        && from != SCENE_SCORE_BROWSE && from != SCENE_OPTIONS
+        && from != SCENE_SELECT) {
+        Wait_BeginProgram();
+    }
 }
 
 void Program_GetView(PROGRAM_VIEW *const out)

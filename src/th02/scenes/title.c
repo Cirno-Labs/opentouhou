@@ -631,10 +631,9 @@ static TITLE_MENU_EVENTS M_Resume(const uint16_t keys)
     return M_MenuEvents(M_MenuResume(keys), keys);
 }
 
-// Resets the VSync counters and shows page 0 unsplit, as OP begins.
+// Shows page 0 unsplit, as OP begins.
 static void M_BeginDisplay(void)
 {
-    Wait_BeginProgram();
     Video_SetSplit(400, 0, 0);
     Video_ShowPage(0);
     Video_AccessPage(0);
@@ -792,7 +791,7 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 
 static RESULT M_Begin(const SCENE from)
 {
-    g_Program.run.ending_program = false;
+    Program_Enter(from);
     if (from == SCENE_MUSIC_ROOM
         || (from == SCENE_SCORE_BROWSE
             && m_Opening.program.phase == M_PHASE_SCORES)) {

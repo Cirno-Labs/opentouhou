@@ -180,7 +180,6 @@ static void M_Init(FIXTURE *const f)
     m_Saves = 0;
     TestVSync_Set(0, 0, 0);
     memset(f, 0, sizeof(*f));
-    memset(&g_Program, 0, sizeof(g_Program));
     Arena_Init(&f->arena, "title scene", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&f->arena);
     Video_Init(allocator);
