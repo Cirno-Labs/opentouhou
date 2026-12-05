@@ -12,6 +12,8 @@
   now shows in the highlighted font as in the original.
 - Fixed the replay speed beside the frame rate, which showed from the
   first frame of the first replay instead of from the next measurement.
+- Fixed the title menu after the Phantasm splash, which slid in a frame
+  late.
 
 ## 1.0.1 (2026-11-29)
 

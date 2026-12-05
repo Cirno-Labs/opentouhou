@@ -836,10 +836,9 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
     Scene_Request(SCENE_TITLE);
     M_Run(899);
     CHECK(Title_IsSplashing());
-    M_Tick(m_NoInput);
-    CHECK(!Title_IsSplashing());
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_Tick(m_NoInput);
+    CHECK(!Title_IsSplashing());
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     M_Teardown();
     M_Setup("splash_open");
@@ -862,7 +861,7 @@ TEST(a_held_key_cuts_the_splash_short_at_the_120th_calc)
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Tick(m_Bomb);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_OK);
-    M_Run(59);
+    M_Run(58);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_Tick(m_NoInput);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
