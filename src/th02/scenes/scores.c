@@ -630,7 +630,7 @@ static RESULT M_BrowseBegin(const SCENE from)
     memset(&m_BrowseWait, 0, sizeof(m_BrowseWait));
     const bool demo = from == SCENE_GAMEPLAY;
     if (demo) {
-        Title_ResetDisplay();
+        Title_BeginProgram();
         Palette_SetTone(100);
     }
     M_BeginView(

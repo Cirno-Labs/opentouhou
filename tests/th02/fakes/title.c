@@ -19,9 +19,9 @@ MENU_NAV *Title_GetNav(void)
     return &nav;
 }
 
-void Title_ResetDisplay(void)
+void Title_BeginProgram(void)
 {
-    Fake_Called("Title_ResetDisplay");
+    Fake_Called("Title_BeginProgram");
 }
 
 static RESULT M_Begin(const SCENE from)
