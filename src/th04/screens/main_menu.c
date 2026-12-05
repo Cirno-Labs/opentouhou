@@ -93,7 +93,9 @@ static void M_Restore(
     const int16_t left, const int16_t top, const int16_t width,
     const int16_t height)
 {
-    Video_CopyRect(1, left, top, width, height, left, top);
+    // The EGC loop includes its final row, which can erase the next label.
+    const int16_t rows = top + height < VIDEO_HEIGHT ? height + 1 : height;
+    Video_CopyRect(1, left, top, width, rows, left, top);
 }
 
 static void M_Label(
