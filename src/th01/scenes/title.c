@@ -5,6 +5,7 @@
 #include "th01/music.h"
 #include "th01/palette.h"
 #include "th01/program.h"
+#include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/sound.h"
@@ -220,6 +221,7 @@ static RESULT M_Begin(const SCENE from)
     Video_SetScroll(0);
     m_Title.phase = M_FADE;
     Menu_Reset(g_Settings.music);
+    Options_Init();
     Palette_Init(&m_Title.palette);
     Video_SelectDrawingPage(1);
     Video_SelectVisiblePage(0);

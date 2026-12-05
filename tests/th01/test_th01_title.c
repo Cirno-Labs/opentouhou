@@ -320,7 +320,7 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     CHECK_EQ_INT(m_Fixture.plays, plays);
     CHECK_EQ_INT(g_Menu->option_item_count, 2);
-    CHECK_EQ_INT(g_Menu->track, 14);
+    CHECK_EQ_INT(*g_MusicTestTrack, 14);
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     CHECK_EQ_INT(m_Fixture.plays, plays + 1);
     CHECK_EQ_INT(m_Fixture.song, 17);
@@ -476,7 +476,7 @@ TEST(horizontal_locks_ignore_releases_in_other_menus_and_waits)
     }
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     M_Tick((INPUT_SAMPLE) { .left = true });
-    CHECK_EQ_INT(g_Menu->track, 14);
+    CHECK_EQ_INT(*g_MusicTestTrack, 14);
     M_Tick((INPUT_SAMPLE) { .cancel = true });
     for (int32_t i = 0; i < 15; i++) {
         M_Tick((INPUT_SAMPLE) {});

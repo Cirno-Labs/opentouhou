@@ -88,6 +88,9 @@ static const uint8_t m_Songs[M_TRACK_COUNT] = {
 
 static M_PHASE m_Phase;
 static int32_t m_Wait;
+static int32_t m_Track;
+
+const int32_t *const g_MusicTestTrack = &m_Track;
 
 RESULT Options_LoadAssets(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
@@ -105,6 +108,11 @@ RESULT Options_LoadAssets(
         }
     }
     return GameText_Load(rom, characters, allocator, &out->font);
+}
+
+void Options_Init(void)
+{
+    m_Track = 0;
 }
 
 static void M_Play(const int32_t track)
@@ -128,7 +136,6 @@ static int32_t M_Top(const int32_t count)
 
 static void M_Choice(const int32_t choice, const uint8_t color)
 {
-    const MENU *const menu = g_Menu;
     const bool music = m_Phase == M_MUSIC;
     const int32_t top = music ? M_Top(3) + choice * 40 : M_Top(5) + choice * 20;
     Video_Restore16((GFX_RECT) { 228, top, 176, 16 });
@@ -136,10 +143,9 @@ static void M_Choice(const int32_t choice, const uint8_t color)
     if (music) {
         if (choice == 0) {
             Video_Restore16((GFX_RECT) { 228, top + 20, 192, 16 });
-            snprintf(
-                text, sizeof(text), "%s%.2d", m_MusicItems[0], menu->track);
+            snprintf(text, sizeof(text), "%s%.2d", m_MusicItems[0], m_Track);
             M_Text(text, 228, top, color);
-            M_Text(m_TrackTitles[menu->track], 228, top + 20, color);
+            M_Text(m_TrackTitles[m_Track], 228, top + 20, color);
         } else {
             M_Text(m_MusicItems[1], 228, top, color);
         }
@@ -168,7 +174,7 @@ static void M_Horizontal(const int32_t delta)
     const MENU *const menu = g_Menu;
     if (m_Phase == M_MUSIC) {
         if (menu->selection == 0) {
-            Menu_SetTrack(M_Ring(menu->track, delta, M_TRACK_COUNT));
+            m_Track = M_Ring(m_Track, delta, M_TRACK_COUNT);
         }
     } else if (menu->selection == 0) {
         g_Settings.difficulty = M_Ring(g_Settings.difficulty, delta, 4);
@@ -231,7 +237,7 @@ static void M_Menu(void)
         const bool locked = Menu_LatchConfirm(confirm);
         if (confirm && menu->selection == 0
             && !(g_Settings.fix_debouncing && locked)) {
-            M_Play(menu->track);
+            M_Play(m_Track);
         }
     }
     Program_ClearIntro();

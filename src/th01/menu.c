@@ -99,11 +99,6 @@ bool Menu_LatchConfirm(const bool confirm)
     return held;
 }
 
-void Menu_SetTrack(const int32_t track)
-{
-    m_Menu.track = track;
-}
-
 void Menu_SetMusicMode(const int32_t music_mode)
 {
     m_Menu.music_mode = music_mode;
