@@ -1036,7 +1036,12 @@ void Gameplay_ResumeDialogue(void)
         m_Gameplay.std_active = false;
         m_Gameplay.normal_boss_background = Boss_Activate();
         m_Gameplay.background = GAMEPLAY_BG_BOSS;
-        Transition_StartBossTitle((uint8_t)(2 + m_Gameplay.stage * 2));
+        uint8_t bgm_title = (uint8_t)(2 + m_Gameplay.stage * 2);
+        if (m_Gameplay.stage == STAGE_FOUR
+            && m_Gameplay.session->character == CHARACTER_MARISA) {
+            bgm_title = 16;
+        }
+        Transition_StartBossTitle(bgm_title);
     } else {
         Boss_ResumeDeparture();
     }
