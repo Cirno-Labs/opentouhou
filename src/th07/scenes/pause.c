@@ -305,13 +305,13 @@ static void M_Resume(M_PAUSE_MENU *const menu)
     Progress_StartPlayTime();
 }
 
-static void M_Leave(M_PAUSE_MENU *const menu, const SCENE scene)
+static void M_Leave(M_PAUSE_MENU *const menu, const SCENE_EVENT event)
 {
     if (menu->state_frames < 20) {
         return;
     }
     M_ClosePause(menu);
-    Scene_Request(scene);
+    Scene_Notify(event);
     Progress_StartPlayTime();
 }
 
@@ -358,10 +358,10 @@ static void M_UpdatePause(M_PAUSE_MENU *const menu)
         M_OnNo(menu, menu->state == M_PAUSE_RETRY_NO);
         break;
     case M_PAUSE_QUITTING:
-        M_Leave(menu, SCENE_TITLE);
+        M_Leave(menu, SCENE_EVENT_ABORT_GAME);
         break;
     case M_PAUSE_RETRYING:
-        M_Leave(menu, SCENE_RETRY);
+        M_Leave(menu, SCENE_EVENT_RETRY);
         break;
     }
     for (int32_t i = 0; i < M_PAUSE_VM_COUNT; i++) {
@@ -406,7 +406,7 @@ static CHAIN_STATUS M_Update(void)
         M_UpdatePause(&m_Pause);
     }
     if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE) {
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_RESUME_GAME);
     }
     return CHAIN_CONTINUE;
 }

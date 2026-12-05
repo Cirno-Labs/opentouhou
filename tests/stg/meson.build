@@ -79,12 +79,12 @@ test(
 )
 
 test(
-  'stg/scene',
+  'stg/scene_strategy',
   executable(
-    'test_stg_scene',
-    'test_scene.c',
+    'test_stg_scene_strategy',
+    'test_scene_strategy.c',
     implicit_include_directories: false,
-    link_with: [stg_scene_lib, stg_chain_lib, core_base_lib],
+    link_with: [stg_scene_strategy_lib, stg_chain_lib, core_base_lib],
   ),
   suite: 'unit',
 )

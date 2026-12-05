@@ -157,28 +157,28 @@ TEST(game_over_leaves_at_once_when_it_cannot_continue)
     Session_Restore(&session);
     Session_SetPractice(true);
     M_Open();
-    CHECK_EQ_INT(fake_Scene.pop_count, 1);
+    CHECK_EQ_INT(fake_Scene.done_count, 1);
     CHECK(!g_GameManager->mode.in_continue_menu);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ENTER_SCORE);
     CHECK_EQ_INT(g_Session->score.shown, 1234);
     Session_SetPractice(false);
     Session_SetReplay(true);
     M_Update(0);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE_REPLAYS);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_REPLAY_END);
     Session_SetReplay(false);
     session = *g_Session;
     session.stats.continues_used = 3;
     Session_Restore(&session);
     M_Update(0);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ENTER_SCORE);
     session = *g_Session;
     session.stats.continues_used = 0;
     Session_Restore(&session);
     Session_SetDifficulty(DIFFICULTY_PHANTASM);
-    fake_Scene.last_request = SCENE_NONE;
+    fake_Scene.last_request = (SCENE_EVENT)-1;
     M_Update(0);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
-    CHECK_EQ_INT(fake_Scene.pop_count, 4);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ENTER_SCORE);
+    CHECK_EQ_INT(fake_Scene.done_count, 4);
     M_Teardown();
 }
 
@@ -201,7 +201,7 @@ TEST(game_over_opens_on_give_up_after_a_frame_of_continue)
     M_Update(0);
     M_Draw();
     CHECK_EQ_INT(M_Color(4), M_HIGHLIGHT);
-    CHECK_EQ_INT(fake_Scene.pop_count, 0);
+    CHECK_EQ_INT(fake_Scene.done_count, 0);
     M_Teardown();
 }
 
@@ -221,10 +221,10 @@ TEST(game_over_give_up_waits_thirty_frames_then_shows_the_result)
     for (int32_t i = 0; i < 19; i++) {
         M_Update(0);
     }
-    CHECK_EQ_INT(fake_Scene.pop_count, 0);
+    CHECK_EQ_INT(fake_Scene.done_count, 0);
     M_Update(0);
-    CHECK_EQ_INT(fake_Scene.pop_count, 1);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(fake_Scene.done_count, 1);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ENTER_SCORE);
     CHECK(!g_GameManager->mode.in_continue_menu);
     CHECK_EQ_INT(g_Session->score.shown, 99);
     // The play clock restarted at 5000.
@@ -271,7 +271,7 @@ TEST(game_over_continue_resets_the_run_and_counts_the_continue)
     for (int32_t i = 0; i < 30; i++) {
         M_Update(0);
     }
-    CHECK_EQ_INT(fake_Scene.pop_count, 1);
+    CHECK_EQ_INT(fake_Scene.done_count, 1);
     CHECK(!gm->mode.in_continue_menu);
     CHECK_EQ_INT(g_Session->stats.continues_used, 2);
     CHECK_EQ_INT(g_Session->score.value, 2);

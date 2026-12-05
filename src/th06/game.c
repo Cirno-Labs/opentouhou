@@ -25,7 +25,7 @@ RESULT Game_Init(void)
     GameManager_Reset();
     Progress_Reset();
     Session_Reset();
-    MUST(Scene_Register(&g_SceneFlow));
+    MUST(Scene_Register());
     MUST(Anm_Load(0, "data/text.anm", 0x700));
     return Ascii_Register();
 }

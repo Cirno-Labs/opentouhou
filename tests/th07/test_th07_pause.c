@@ -328,7 +328,7 @@ TEST(pause_quit_confirms_and_requests_the_title)
     M_Wait(19);
     CHECK_EQ_INT(fake_Scene.request_count, 0);
     M_Update(0);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ABORT_GAME);
     CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
     CHECK(g_SoundEvents->pause != SOUND_RESUME_MUSIC);
     M_Teardown();
@@ -353,7 +353,7 @@ TEST(pause_retry_confirms_and_requests_a_retry)
     M_Wait(19);
     CHECK_EQ_INT(fake_Scene.request_count, 0);
     M_Update(0);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_RETRY);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_RETRY);
     M_Teardown();
 }
 
@@ -372,7 +372,7 @@ TEST(pause_menu_quit_and_retry_buttons_act_at_once)
     M_Update(M_RETRY);
     CHECK(!M_Queued(SOUND_OK));
     M_Wait(19);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ABORT_GAME);
     M_Teardown();
 }
 
@@ -386,7 +386,7 @@ TEST(pause_retry_pressed_again_restarts_its_wait)
     M_Wait(19);
     CHECK_EQ_INT(fake_Scene.request_count, 0);
     M_Update(0);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_RETRY);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_RETRY);
     M_Teardown();
 }
 

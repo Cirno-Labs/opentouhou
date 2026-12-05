@@ -159,9 +159,9 @@ Rules:
 - Each scene is its own module under `scenes/`, named after what it
   does, and exports its strategies as `g_Scene<Name>`, such as
   `g_SceneTitle` in `scenes/title.c`. A scene that opens over another,
-  such as the pause menu over gameplay, is pushed over it. The driver in
-  `scene.c` holds the table of scenes and their edges, and switches,
-  pushes and pops them.
+  such as the pause menu over gameplay, is pushed over it. The game's
+  `scene.c` holds its scenes and the edges between them, which the
+  scene driver follows.
 
 ## State and data
 

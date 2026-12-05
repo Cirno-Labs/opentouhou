@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/th06/fakes/fake.h"
 #include "th06/anm.h"
@@ -243,10 +244,10 @@ TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
     session.score.value = 12345;
     session.score.shown = 9000;
     Session_Restore(&session);
-    CHECK(Result_Ignore(Scene_Register(&g_SceneFlow)));
-    Scene_Request(SCENE_GAMEPLAY);
+    CHECK(Result_Ignore(Scene_Register()));
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     Chain_RunCalc();
-    Scene_Push(SCENE_GAME_OVER);
+    SceneTest_Push(&g_SceneFlow, SCENE_GAME_OVER);
     Chain_InitElem(&m_LaterElem, M_AfterReplayDeath, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_LaterElem, 4)));
     Chain_RunCalc();
@@ -254,7 +255,7 @@ TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
     CHECK_EQ_INT(g_Session->score.shown, 12345);
     CHECK_EQ_INT(m_LaterCalls, 1);
     Chain_RunCalc();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
 }
 
 TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)

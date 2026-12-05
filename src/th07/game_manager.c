@@ -165,8 +165,11 @@ static RESULT M_Added(void *const arg)
     }
     Session_OpenStage();
     gm->mode.calc_dropped = false;
-    if (replay_failed) {
-        Scene_Request(SCENE_TITLE);
+    // Keeps a stage that begins again with a replay that failed to load:
+    // the original switches scenes at most twice in a frame.
+    if (replay_failed && g_SceneStack->event != SCENE_EVENT_NEXT_STAGE
+        && g_SceneStack->event != SCENE_EVENT_RETRY) {
+        Scene_Notify(SCENE_EVENT_ABORT_GAME);
     }
     return OK;
 }
@@ -211,7 +214,7 @@ static bool M_DropsSlowPlayback(GAME_MANAGER *const gm)
 static bool M_RunDemo(GAME_MANAGER *const gm)
 {
     if (Buttons_Pressed(BUTTONS_MASK_any)) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
     }
     gm->mode.demo_frames++;
     const int32_t fade = gm->mode.demo_fade_frame;
@@ -220,7 +223,7 @@ static bool M_RunDemo(GAME_MANAGER *const gm)
         Sound_FadeOutMusic(3.0f);
     }
     if (gm->mode.demo_frames >= fade + 120) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
         return true;
     }
     return false;
@@ -252,7 +255,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
         && !g_Session->run.in_demo && !gm->mode.calc_dropped
         && Buttons_Pressed(BUTTONS_MASK_menu)) {
         gm->mode.pause = GAME_MANAGER_PAUSE_OPENING;
-        Scene_Push(SCENE_PAUSE);
+        Scene_Notify(SCENE_EVENT_PAUSE);
         Playfield_ResetArea();
         Replay_MarkPause();
         if (g_Session->run.stage != STAGE_6 || g_Gui->frames >= 300) {

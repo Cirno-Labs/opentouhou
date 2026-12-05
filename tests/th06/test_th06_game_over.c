@@ -12,10 +12,13 @@
 
 #include <string.h>
 
+// Marks that no scene event was notified.
+#define M_NO_EVENT ((SCENE_EVENT) - 1)
+
 static ASCII_TEXT m_AsciiText;
 const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
 
-static SCENE m_Requested;
+static SCENE_EVENT m_Requested;
 static int32_t m_PopCount;
 static uint32_t m_ShownAtRequest;
 static bool m_ContinueAtRequest;
@@ -32,7 +35,7 @@ static void M_Reset(void)
     GameManager_Reset();
     Session_Reset();
     Buttons_Clear();
-    m_Requested = SCENE_NONE;
+    m_Requested = M_NO_EVENT;
     m_PopCount = 0;
     m_ShownAtRequest = 0;
     m_ContinueAtRequest = false;
@@ -46,14 +49,13 @@ static void M_ClearStepCount(void)
     m_StepCount = 0;
 }
 
-void Scene_Pop(void)
+void Scene_Notify(const SCENE_EVENT event)
 {
-    m_PopCount++;
-}
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
+    if (event == SCENE_EVENT_DONE) {
+        m_PopCount++;
+        return;
+    }
+    m_Requested = event;
     m_ShownAtRequest = g_Session->score.shown;
     m_ContinueAtRequest = g_GameManager->mode.in_continue_menu;
 }
@@ -111,7 +113,7 @@ TEST(practice_continue_exits_before_replay_and_copies_score_before_request)
     Session_Restore(&session);
     M_Update(0);
     CHECK_EQ_INT(m_PopCount, 1);
-    CHECK_EQ_INT(m_Requested, SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(m_Requested, SCENE_EVENT_ENTER_SCORE);
     CHECK_EQ_INT(m_ShownAtRequest, 77);
     CHECK(!m_ContinueAtRequest);
     CHECK_EQ_INT(m_StepCount, 0);
@@ -129,7 +131,7 @@ TEST(replay_continue_requests_replay_end_before_copying_score)
     Session_Restore(&session);
     M_Update(0);
     CHECK_EQ_INT(m_PopCount, 1);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE_REPLAYS);
+    CHECK_EQ_INT(m_Requested, SCENE_EVENT_REPLAY_END);
     CHECK_EQ_INT(m_ShownAtRequest, 12);
     CHECK_EQ_INT(g_Session->score.shown, 77);
     CHECK(!m_ContinueAtRequest);
@@ -150,7 +152,7 @@ TEST(extra_and_three_used_continues_go_to_results)
         Session_Restore(&session);
         M_Update(0);
         CHECK_EQ_INT(m_PopCount, 1);
-        CHECK_EQ_INT(m_Requested, SCENE_SCORE_ENTRY);
+        CHECK_EQ_INT(m_Requested, SCENE_EVENT_ENTER_SCORE);
         CHECK_EQ_INT(g_Session->score.shown, 123);
         CHECK_EQ_INT(m_StepCount, 0);
         CHECK(!g_GameManager->mode.in_continue_menu);
@@ -243,7 +245,7 @@ TEST(continuing_restores_start_resources_and_preserves_totals_and_rank)
     CHECK_EQ_INT(g_Session->player.graze_total, 1234);
     CHECK_EQ_INT(g_Session->player.point_items_total, 999);
     CHECK_EQ_INT(g_Session->rank.value, 18);
-    CHECK_EQ_INT(m_Requested, SCENE_NONE);
+    CHECK_EQ_INT(m_Requested, M_NO_EVENT);
 }
 
 TEST(giving_up_finishes_after_twenty_frames_without_stepping)
@@ -255,11 +257,11 @@ TEST(giving_up_finishes_after_twenty_frames_without_stepping)
     session.score.value = 456;
     Session_Restore(&session);
     M_UpdateFrames(19);
-    CHECK_EQ_INT(m_Requested, SCENE_NONE);
+    CHECK_EQ_INT(m_Requested, M_NO_EVENT);
     M_ClearStepCount();
     M_Update(0);
     CHECK_EQ_INT(m_PopCount, 1);
-    CHECK_EQ_INT(m_Requested, SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(m_Requested, SCENE_EVENT_ENTER_SCORE);
     CHECK_EQ_INT(m_StepCount, 0);
     CHECK_EQ_INT(g_Session->score.shown, 456);
     CHECK(!g_GameManager->mode.in_continue_menu);

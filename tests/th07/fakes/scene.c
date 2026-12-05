@@ -1,34 +1,48 @@
-// Implements th07/scene.h: answers the scene from fake_Scene and records
-// the requests, pushes and pops there.
+// Implements th07/scene.h and shell/scene.h: records the events in
+// fake_Scene; no scene runs.
 #include "th07/scene.h"
 
 #include "tests/th07/fakes/fake.h"
 
 FAKE_SCENE fake_Scene;
 
-RESULT Scene_Register(const SCENE_FLOW *const game)
+const SCENE_STACK *const g_SceneStack = &fake_Scene.stack;
+
+RESULT Scene_Register(void)
 {
     return OK;
 }
 
-void Scene_Request(const SCENE scene)
+bool Scene_IsStarted(void)
 {
-    fake_Scene.request_count++;
-    fake_Scene.last_request = scene;
+    return false;
 }
 
-void Scene_Push(const SCENE scene)
+void Scene_Notify(const SCENE_EVENT event)
 {
-    fake_Scene.push_count++;
-    fake_Scene.last_push = scene;
+    switch (event) {
+    case SCENE_EVENT_RESUME_GAME:
+        fake_Scene.pop_count++;
+        return;
+    case SCENE_EVENT_DONE:
+        fake_Scene.done_count++;
+        return;
+    case SCENE_EVENT_OPEN_SELECT:
+    case SCENE_EVENT_OPEN_OPTIONS:
+    case SCENE_EVENT_PAUSE:
+    case SCENE_EVENT_OUT_OF_LIVES:
+    case SCENE_EVENT_STAGE_CLEAR:
+        fake_Scene.push_count++;
+        fake_Scene.last_push = event;
+        return;
+    default:
+        fake_Scene.request_count++;
+        fake_Scene.last_request = event;
+        return;
+    }
 }
 
-void Scene_Pop(void)
+bool Scene_IsOpen(const SCENE scene)
 {
-    fake_Scene.pop_count++;
-}
-
-SCENE Scene_Get(void)
-{
-    return fake_Scene.scene;
+    return false;
 }

@@ -106,7 +106,7 @@ static RESULT M_Start(void)
     MUST(Game_Init());
     const BUTTONS_SAMPLE none = {};
     FAIL_IF(!Game_Tick(&none), "the game quit at boot");
-    FAIL_IF(Scene_Get() != SCENE_TITLE, "the game did not reach the title");
+    FAIL_IF(!Scene_IsOpen(SCENE_TITLE), "the game did not reach the title");
     // Sets practice up as the title's practice menu does.
     Session_SetCharacter((uint8_t)m_Starts[M_START_CHARACTER]);
     Session_SetShotType((uint8_t)m_Starts[M_START_SHOT]);
@@ -115,7 +115,7 @@ static RESULT M_Start(void)
     Session_SetPractice(true);
     Session_SetLives(2);
     Session_SetBombs(3);
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     m_Lives = g_Session->player.lives;
     m_Setbacks = 0;
     return OK;
@@ -159,7 +159,7 @@ static RECORDER_SCORE M_Score(void)
 // clear and after the last life.
 static bool M_HasEnded(void)
 {
-    return Scene_Get() == SCENE_SCORE_ENTRY;
+    return Scene_IsOpen(SCENE_SCORE_ENTRY);
 }
 
 static RESULT M_Save(

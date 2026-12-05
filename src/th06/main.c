@@ -90,7 +90,7 @@ static RESULT M_Init(void)
 static bool M_Tick(const void *const input)
 {
     M_SetDate();
-    if (Scene_Get() == SCENE_NONE) {
+    if (!Scene_IsStarted()) {
         if (!Result_Log(
                 Anm_LoadSurface(0, "data/title/th06logo.jpg"),
                 LOG_LEVEL_ERROR)) {

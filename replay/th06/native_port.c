@@ -16,7 +16,7 @@
 
 static bool M_Idle(void *const context)
 {
-    return Scene_Get() == SCENE_TITLE && Title_IsIdle();
+    return Scene_IsOpen(SCENE_TITLE) && Title_IsIdle();
 }
 
 static void M_Start(void *const arg, void *const data)

@@ -109,18 +109,18 @@ static int32_t M_MoveCursorSideways(M_SELECT *const select, const int32_t count)
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
-    Scene_Pop();
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
+    Scene_Notify(SCENE_EVENT_SHUTDOWN);
     return CHAIN_CONTINUE;
 }
 
 static CHAIN_STATUS M_StartPlay(void)
 {
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Session_SetReplay(false);
     Sound_StopMusic();
     Title_Return(TITLE_RETURN_LEAVE, 0);
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
     return CHAIN_CONTINUE;
 }
 
@@ -323,7 +323,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             }
             Title_Return(TITLE_RETURN_MENU, cursor);
             Session_SetPractice(false);
-            Scene_Pop();
+            Scene_Notify(SCENE_EVENT_DONE);
             return CHAIN_CONTINUE;
         }
         break;

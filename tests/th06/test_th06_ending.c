@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
+#include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
@@ -158,7 +159,7 @@ static void M_Setup(const char *const case_name)
     m_Music[0] = '\0';
     m_Fade = 0.0f;
     Sound_Reset();
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
@@ -190,9 +191,9 @@ static void M_Tick(void)
 // Begins the ending in a tick that also runs its first calc.
 static void M_BeginEnding(void)
 {
-    Scene_Request(SCENE_ENDING);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_ENDING);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_ENDING);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_ENDING);
 }
 
 // Returns the number of ticks until the score entry runs after the ending.
@@ -200,7 +201,7 @@ static int32_t M_TicksToEnd(const int32_t limit)
 {
     for (int32_t i = 1; i <= limit; i++) {
         M_Tick();
-        if (Scene_Get() == SCENE_SCORE_ENTRY) {
+        if (SceneTest_Bottom() == SCENE_SCORE_ENTRY) {
             return i;
         }
     }
@@ -252,7 +253,7 @@ TEST(the_clear_records_99_with_and_without_continues)
     Chain_Shutdown();
     CHECK(!g_AsciiText->hide_frame_rate);
     Chain_Init();
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
     SESSION session = *g_Session;
     session.stats.continues_used = 1;
     Session_Restore(&session);
@@ -280,7 +281,7 @@ TEST(a_line_wait_ends_early_with_skip_after_a_clear)
     CHECK_EQ_INT(M_TicksToEnd(20), 12);
     Chain_Shutdown();
     Chain_Init();
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
     M_BeginEnding();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.skip = true;
@@ -315,14 +316,14 @@ TEST(the_minimum_frames_hold_a_wait_against_confirm)
     memset(&m_Input, 0, sizeof(m_Input));
     M_Tick();
     M_Tick();
-    CHECK(Scene_Get() != SCENE_SCORE_ENTRY);
+    CHECK(SceneTest_Bottom() != SCENE_SCORE_ENTRY);
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.shoot = true;
     M_Tick();
     M_Tick();
-    CHECK(Scene_Get() != SCENE_SCORE_ENTRY);
+    CHECK(SceneTest_Bottom() != SCENE_SCORE_ENTRY);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
     M_Teardown();
 }
 
@@ -355,7 +356,7 @@ TEST(a_text_line_shows_on_the_line_sprites)
     M_RUN("0123456789abcdef0123456789ABCDEFxy\r\n@z\r\n");
     M_BeginEnding();
     M_Tick();
-    CHECK(Scene_Get() != SCENE_SCORE_ENTRY);
+    CHECK(SceneTest_Bottom() != SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(M_TicksToEnd(20), 9);
     M_Teardown();
 }

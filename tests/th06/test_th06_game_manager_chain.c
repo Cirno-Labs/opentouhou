@@ -29,7 +29,7 @@ const STAGE *const g_Stage = &m_Stage;
 
 static char m_SongPath[] = "bgm/th06_02.mid";
 
-static SCENE m_Scene;
+static SCENE_EVENT m_Event;
 static char m_Events[128];
 static int32_t m_EventCount;
 static char m_Fail;
@@ -70,17 +70,9 @@ static RESULT M_Register(const char event)
     return m_Fail == event ? FAIL("test setup failure") : OK;
 }
 
-void Scene_Request(const SCENE scene)
+void Scene_Notify(const SCENE_EVENT event)
 {
-    m_Scene = scene;
-}
-
-void Scene_Push(const SCENE scene)
-{
-}
-
-void Scene_Pop(void)
-{
+    m_Event = event;
 }
 
 RESULT Stage_Register(void)
@@ -319,7 +311,7 @@ static void M_Setup(void)
     Session_SetDifficulty(1);
     Session_SetLives(3);
     Session_SetBombs(2);
-    m_Scene = SCENE_GAMEPLAY;
+    m_Event = SCENE_EVENT_START;
     Session_SetStageCleared(false);
     m_EventCount = 0;
     m_Events[0] = '\0';
@@ -457,7 +449,7 @@ TEST(replay_failure_finishes_setup_and_requests_title)
     m_ReplayFailed = true;
     M_Start();
     CHECK_EQ_STR(m_Events, "DRSPBELFG");
-    CHECK_EQ_INT(m_Scene, SCENE_TITLE);
+    CHECK_EQ_INT(m_Event, SCENE_EVENT_ABORT_GAME);
 }
 
 TEST(module_failure_keeps_the_element_for_original_cleanup)
@@ -654,13 +646,13 @@ TEST(demo_fades_then_returns_to_title_and_accepts_any_button)
     for (int32_t i = 0; i < 119; i++) {
         Chain_RunCalc();
     }
-    CHECK_EQ_INT(m_Scene, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(m_Event, SCENE_EVENT_START);
     Chain_RunCalc();
-    CHECK_EQ_INT(m_Scene, SCENE_TITLE);
-    m_Scene = SCENE_GAMEPLAY;
+    CHECK_EQ_INT(m_Event, SCENE_EVENT_DONE);
+    m_Event = SCENE_EVENT_START;
     M_SetButton(BUTTONS_MASK_confirm, true);
     Chain_RunCalc();
-    CHECK_EQ_INT(m_Scene, SCENE_TITLE);
+    CHECK_EQ_INT(m_Event, SCENE_EVENT_DONE);
 }
 
 TEST(demo_accepts_partial_release_of_the_whole_button_word)
@@ -671,5 +663,5 @@ TEST(demo_accepts_partial_release_of_the_whole_button_word)
     M_SetButton(BUTTONS_MASK_shoot | BUTTONS_MASK_bomb, true);
     M_SetButton(BUTTONS_MASK_bomb, false);
     Chain_RunCalc();
-    CHECK_EQ_INT(m_Scene, SCENE_TITLE);
+    CHECK_EQ_INT(m_Event, SCENE_EVENT_DONE);
 }

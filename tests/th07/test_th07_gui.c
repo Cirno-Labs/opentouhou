@@ -217,7 +217,7 @@ static void M_RunStageClear(void)
 {
     GuiSetup_StartMsg(M_STAGE_CLEAR_MSG);
     GuiSetup_Run(1);
-    CHECK_EQ_INT(fake_Scene.last_push, SCENE_BONUS);
+    CHECK_EQ_INT(fake_Scene.last_push, SCENE_EVENT_STAGE_CLEAR);
     GuiSetup_Run(1);
 }
 

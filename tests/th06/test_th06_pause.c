@@ -13,10 +13,13 @@
 
 #include <string.h>
 
+// Marks that no scene event was notified.
+#define M_NO_EVENT ((SCENE_EVENT) - 1)
+
 static ASCII_TEXT m_AsciiText;
 const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
 
-static SCENE m_Requested;
+static SCENE_EVENT m_Requested;
 static int32_t m_PopCount;
 static uint32_t m_ShownAtRequest;
 static int32_t m_StepCount;
@@ -31,7 +34,7 @@ static void M_Reset(void)
     GameManager_Reset();
     Session_Reset();
     Buttons_Clear();
-    m_Requested = SCENE_NONE;
+    m_Requested = M_NO_EVENT;
     m_PopCount = 0;
     m_ShownAtRequest = 0;
     m_StepCount = 0;
@@ -43,14 +46,13 @@ static void M_ClearStepCount(void)
     m_StepCount = 0;
 }
 
-void Scene_Pop(void)
+void Scene_Notify(const SCENE_EVENT event)
 {
-    m_PopCount++;
-}
-
-void Scene_Request(const SCENE scene)
-{
-    m_Requested = scene;
+    if (event == SCENE_EVENT_RESUME_GAME) {
+        m_PopCount++;
+        return;
+    }
+    m_Requested = event;
     m_ShownAtRequest = g_Session->score.shown;
 }
 
@@ -186,11 +188,11 @@ TEST(pause_quit_overrides_resume_and_waits_twenty_frames)
     CHECK_EQ_INT(sprites[4].pending_interrupt, 0);
     CHECK_EQ_INT(background->pending_interrupt, 1);
     M_UpdateFrames(19);
-    CHECK_EQ_INT(m_Requested, SCENE_NONE);
+    CHECK_EQ_INT(m_Requested, M_NO_EVENT);
     M_ClearStepCount();
     M_Update(0);
     CHECK_EQ_INT(m_PopCount, 1);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(m_Requested, SCENE_EVENT_ABORT_GAME);
     CHECK_EQ_INT(m_StepCount, 7);
 }
 
@@ -223,10 +225,10 @@ TEST(pause_quit_confirmation_can_select_yes)
         CHECK_EQ_INT(sprites[i].pending_interrupt, 2);
     }
     M_UpdateFrames(19);
-    CHECK_EQ_INT(m_Requested, SCENE_NONE);
+    CHECK_EQ_INT(m_Requested, M_NO_EVENT);
     M_Update(0);
     CHECK_EQ_INT(m_PopCount, 1);
-    CHECK_EQ_INT(m_Requested, SCENE_TITLE);
+    CHECK_EQ_INT(m_Requested, SCENE_EVENT_ABORT_GAME);
 }
 
 TEST(pause_draw_truncates_the_play_area_into_the_viewport)

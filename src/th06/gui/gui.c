@@ -212,19 +212,19 @@ static void M_NextScene(void)
 {
     Session_ShowScore();
     if (g_Session->run.in_practice) {
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     } else if (
         g_Session->run.stage < STAGE_5
         || (g_Session->run.difficulty != DIFFICULTY_EASY
             && g_Session->run.stage == STAGE_5)) {
-        Scene_Request(SCENE_NEXT_STAGE);
+        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     } else if (g_Session->run.in_replay) {
-        Scene_Request(SCENE_TITLE_REPLAYS);
+        Scene_Notify(SCENE_EVENT_REPLAY_END);
     } else if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
         Session_MarkCleared();
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     } else {
-        Scene_Request(SCENE_ENDING);
+        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
     }
 }
 
@@ -356,7 +356,7 @@ static M_RUN M_RunInstrs(void)
             break;
         }
         case MSG_OP_STAGE_CLEAR:
-            Scene_Push(SCENE_BONUS);
+            Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
             if (g_Session->run.stage < STAGE_6) {
                 Anm_StartScript(&m_Gui.loading, M_LOADING_SCRIPT);
             } else {

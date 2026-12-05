@@ -133,30 +133,30 @@ display frame then shows the last tick's logical screen, scaled.
 
 ### Scenes
 
-A game is a set of scenes, such as the title, gameplay, pause and the
-ending, which `stg/scene` runs for th06 and th07. Each scene is a
-`SCENE_STRATEGY` of init, begin, update, draw and end; init runs once
-before any scene begins, begin learns the scene it came from and end the
-scene that comes next. A game gives the driver
-one table: its scenes, the transitions between them and the few calls
-that differ between games.
+A game is a stack of scenes, such as the title, gameplay, pause and the
+ending, which `shell/scene` runs for th06 and th07. A scene tells the
+driver what happened with `Scene_Notify`. The game's table of edges says
+where that leads: a switch to a scene, a push of one, or a pop. An event
+with no edge is ignored, as the originals ignore it.
 
-- The scenes form a stack. A scene pushed over another, such as pause
-  over gameplay or the options over the title, starts at once; every
-  scene on the stack updates, the top one first, and draws, the bottom
-  one first, as the originals order them. Popping the last scene quits.
-- A request replaces the bottom scene at the start of the next update,
-  where the originals switch. Next stage, retry and the return to the
-  replay menu are one-shot scenes that request their target as they
-  begin, and the driver follows such requests within the same update.
-- The transition table lists every allowed switch and push, and whether
-  a switch keeps or discards the replay being recorded. A request with
-  no transition is ignored, as the originals ignore it.
-- Gameplay asks for a switch or a push itself, with `Scene_Request` or
-  `Scene_Push`, at the point where the original switched. The scene
-  driver is a service like the chain; a module that calls it does not
-  depend on the scenes, so no result enum or event struct mirrors the
-  scene list to route the call elsewhere.
+- A push or a pop applies at once and is looked up in the edges of the
+  top scene. A pushed scene, such as pause over gameplay or the options
+  over the title, starts at once; every scene on the stack updates, the
+  top one first, and draws, the bottom one first, as the originals order
+  them. Popping the last scene quits.
+- A switch replaces every open scene at the start of the next update,
+  where the originals switch, and is looked up in the edges of the bottom
+  scene. Next stage, retry and the return to the replay menu are one-shot
+  scenes that notify again as they begin, and the driver follows them
+  within the same update.
+- What a scene does as it begins or ends, such as throwing away the
+  replay being recorded, is code in that scene. Each scene is a
+  `SCENE_STRATEGY` of init, begin, update, draw and end, which
+  `stg/scene_strategy` runs on the chain; begin learns the scene it came
+  from and end the scene that comes next.
+- Gameplay notifies the driver itself, at the point where the original
+  switched. The driver is a service like the chain; a module that calls
+  it does not depend on the scenes.
 
 `pc98/scene` runs the PC-98 games the same way, with no draw, no
 priorities and no replay kinds: a scene draws as it updates, and a
@@ -244,8 +244,8 @@ Two rules hold across modules:
 - Text is UTF-8 everywhere. Shift-JIS exists only when original data is
   read or original-format files are written.
 
-`stg` holds what the shooting games share: the task chain, the scene
-driver, the frame timer, ZUN's LZSS coder, the PBG3 and PBG4 archive
+`stg` holds what the shooting games share: the task chain, how a scene
+runs on it, the frame timer, ZUN's LZSS coder, the PBG3 and PBG4 archive
 formats, the random number generator, angle arithmetic, the wave file
 check, the replay files kept for playback, the text font, the thcrap
 translations and the translator notes shown over the screen, the MSG

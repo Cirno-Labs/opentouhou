@@ -206,7 +206,7 @@ static RESULT M_LoadReplayResources(M_MENU *const menu)
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_SHUTDOWN);
     return CHAIN_REMOVE;
 }
 
@@ -261,11 +261,11 @@ static void M_OpenScreen(M_MENU *const menu, const M_STATE state)
     Sound_Queue(SOUND_OK);
 }
 
-static void M_Push(M_MENU *const menu, const SCENE scene)
+static void M_Push(M_MENU *const menu, const SCENE_EVENT event)
 {
     menu->state = M_STATE_PUSHED;
     menu->next_state = M_STATE_PUSHED;
-    Scene_Push(scene);
+    Scene_Notify(event);
 }
 
 // Fades the black of M_OpenScreen out over the frames it faded in.
@@ -364,7 +364,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
     // The options open after quit and cancel, which may still change the
     // state and the cursor.
     if (menu->state == M_STATE_PUSHED) {
-        M_Push(menu, SCENE_OPTIONS);
+        M_Push(menu, SCENE_EVENT_OPEN_OPTIONS);
     }
 }
 
@@ -375,7 +375,7 @@ static void M_StartDemo(void)
     GameManager_StartDemo(TITLE_DEMO_PATH, M_DEMO_FADE_FRAME);
     Session_SetStage(3);
     Session_SetDifficulty(DIFFICULTY_LUNATIC);
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
 }
 
 static bool M_StagePresent(const M_MENU *const menu, const int32_t index)
@@ -447,8 +447,8 @@ static void M_UpdateReplays(M_MENU *const menu)
 }
 
 // Sets the session and the game manager up to play the replay at path from
-// stage, from 0 for stage 1, and requests SCENE_GAMEPLAY. The lives and bombs
-// come from the first stage of the replay, not from stage.
+// stage, from 0 for stage 1, and notifies SCENE_EVENT_START. The lives and
+// bombs come from the first stage of the replay, not from stage.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage)
@@ -461,7 +461,7 @@ static RESULT M_SetUpReplay(
     Session_SetLives((int8_t)summary->lives);
     Session_SetBombs((int8_t)summary->bombs);
     Session_SetStage(stage);
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     return OK;
 }
 
@@ -505,17 +505,13 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
     return CHAIN_CONTINUE;
 }
 
-// Leaves for scene after 60 frames, or quits for SCENE_NONE.
-static CHAIN_STATUS M_Leave(const int32_t frames, const SCENE scene)
+// Notifies event after 60 frames.
+static CHAIN_STATUS M_Leave(const int32_t frames, const SCENE_EVENT event)
 {
     if (frames < 60) {
         return CHAIN_CONTINUE;
     }
-    if (scene == SCENE_NONE) {
-        Scene_Pop();
-    } else {
-        Scene_Request(scene);
-    }
+    Scene_Notify(event);
     return CHAIN_REMOVE;
 }
 
@@ -583,7 +579,7 @@ static CHAIN_STATUS M_UpdateState(M_MENU *const menu)
             break;
         }
         M_FadeOut(menu);
-        M_Push(menu, SCENE_SELECT);
+        M_Push(menu, SCENE_EVENT_OPEN_SELECT);
         [[fallthrough]];
     case M_STATE_PUSHED:
         // A scene that popped in this calc asked for the state that runs
@@ -600,13 +596,13 @@ static CHAIN_STATUS M_UpdateState(M_MENU *const menu)
     case M_STATE_LEAVE:
         return CHAIN_REMOVE;
     case M_STATE_QUIT:
-        status = M_Leave(menu->state_frames, SCENE_NONE);
+        status = M_Leave(menu->state_frames, SCENE_EVENT_SHUTDOWN);
         break;
     case M_STATE_SCORES:
-        status = M_Leave(menu->state_frames, SCENE_SCORE_BROWSE);
+        status = M_Leave(menu->state_frames, SCENE_EVENT_OPEN_SCORES);
         break;
     case M_STATE_MUSIC_ROOM:
-        status = M_Leave(menu->state_frames, SCENE_MUSIC_ROOM);
+        status = M_Leave(menu->state_frames, SCENE_EVENT_OPEN_MUSIC_ROOM);
         break;
     }
     return status;
@@ -741,6 +737,7 @@ static RESULT M_Begin(const SCENE from, const bool replays)
     switch (from) {
     case SCENE_GAMEPLAY:
     case SCENE_NEXT_STAGE:
+    case SCENE_TITLE_REPLAYS:
     case SCENE_SCORE_ENTRY:
         menu->cursor = g_Session->run.difficulty == DIFFICULTY_EXTRA ? 1 : 0;
         break;
@@ -803,7 +800,7 @@ static RESULT M_BeginMenu(const SCENE from)
 static RESULT M_BeginReplays(const SCENE from)
 {
     m_OpenReplays = true;
-    Scene_Request(SCENE_TITLE);
+    Scene_Notify(SCENE_EVENT_REPLAY_END);
     return OK;
 }
 

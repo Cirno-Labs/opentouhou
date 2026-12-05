@@ -49,25 +49,15 @@ typedef struct {
 } M_SCRIPT;
 
 static char *m_Directory;
-static SCENE m_Requested;
-static SCENE m_Pushed;
+static SCENE_EVENT m_Event;
 static PATCH_STACK *m_Patches;
 static M_SCRIPT m_Scripts[M_MAX_SCRIPTS];
 static int32_t m_ScriptCount;
 
-// Keeps the scene the gui requests; no scene runs.
-void Scene_Request(const SCENE scene)
+// Keeps the event that the gui notifies; no scene runs.
+void Scene_Notify(const SCENE_EVENT event)
 {
-    m_Requested = scene;
-}
-
-void Scene_Push(const SCENE scene)
-{
-    m_Pushed = scene;
-}
-
-void Scene_Pop(void)
-{
+    m_Event = event;
 }
 
 // Holds or releases the buttons of mask, as a calc reads them.
@@ -298,7 +288,7 @@ static RESULT M_RegisterStage(const int32_t stage, void (*const load)(void))
     Session_SetStage(stage);
     Session_SetDifficulty(1);
     Buttons_Clear();
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Session_SetStageCleared(false);
     m_ScriptCount = 0;
     MUST(Gui_Register());
@@ -338,7 +328,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     Session_SetStage(1);
     Session_SetDifficulty(1);
     Buttons_Clear();
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Session_SetStageCleared(false);
     m_ScriptCount = 0;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
@@ -784,7 +774,7 @@ TEST(a_song_out_of_range_fails_the_add)
     M_Teardown();
 }
 
-static SCENE M_NextScene(
+static SCENE_EVENT M_NextScene(
     const int32_t stage, const int32_t difficulty, const bool practice,
     const bool replay)
 {
@@ -795,11 +785,11 @@ static SCENE M_NextScene(
     SESSION session = *g_Session;
     session.run.game_cleared = false;
     Session_Restore(&session);
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Gui_StartMsg(0);
     M_Run(1);
     CHECK(Gui_IsMsgRunning());
-    return m_Requested;
+    return m_Event;
 }
 
 TEST(the_scene_instruction_picks_the_next_scene)
@@ -809,17 +799,17 @@ TEST(the_scene_instruction_picks_the_next_scene)
     SESSION session = *g_Session;
     session.score.value = 5000;
     Session_Restore(&session);
-    CHECK_EQ_INT(M_NextScene(1, 1, false, false), SCENE_NEXT_STAGE);
+    CHECK_EQ_INT(M_NextScene(1, 1, false, false), SCENE_EVENT_NEXT_STAGE);
     CHECK_EQ_INT(g_Session->score.shown, 5000);
-    CHECK_EQ_INT(M_NextScene(5, 1, false, false), SCENE_NEXT_STAGE);
-    CHECK_EQ_INT(M_NextScene(5, 0, false, false), SCENE_ENDING);
-    CHECK_EQ_INT(M_NextScene(6, 2, false, false), SCENE_ENDING);
-    CHECK_EQ_INT(M_NextScene(6, 2, false, true), SCENE_TITLE_REPLAYS);
-    CHECK_EQ_INT(M_NextScene(1, 1, true, false), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(M_NextScene(5, 1, false, false), SCENE_EVENT_NEXT_STAGE);
+    CHECK_EQ_INT(M_NextScene(5, 0, false, false), SCENE_EVENT_GAME_CLEAR);
+    CHECK_EQ_INT(M_NextScene(6, 2, false, false), SCENE_EVENT_GAME_CLEAR);
+    CHECK_EQ_INT(M_NextScene(6, 2, false, true), SCENE_EVENT_REPLAY_END);
+    CHECK_EQ_INT(M_NextScene(1, 1, true, false), SCENE_EVENT_ENTER_SCORE);
     CHECK(!g_Session->run.game_cleared);
-    CHECK_EQ_INT(M_NextScene(7, 4, false, false), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(M_NextScene(7, 4, false, false), SCENE_EVENT_ENTER_SCORE);
     CHECK(g_Session->run.game_cleared);
-    CHECK_EQ_INT(M_NextScene(7, 4, false, true), SCENE_TITLE_REPLAYS);
+    CHECK_EQ_INT(M_NextScene(7, 4, false, true), SCENE_EVENT_REPLAY_END);
     CHECK(!g_Session->run.game_cleared);
     M_Teardown();
 }
@@ -833,10 +823,10 @@ TEST(the_stage_clear_instruction_starts_the_loading_screen)
     SESSION session = *g_Session;
     session.score.next_extend = 2;
     Session_Restore(&session);
-    m_Pushed = SCENE_NONE;
+    m_Event = SCENE_EVENT_START;
     Gui_StartMsg(0);
     M_Run(1);
-    CHECK_EQ_INT(m_Pushed, SCENE_BONUS);
+    CHECK_EQ_INT(m_Event, SCENE_EVENT_STAGE_CLEAR);
     CHECK(g_Gui->loading.script == Anm_GetScript(0x619));
     CHECK(g_Gui->loading.sprite >= 0);
     CHECK_EQ_INT(g_Session->score.next_extend, 2);
@@ -1367,7 +1357,7 @@ static void M_SetupTextImages(
     fake_Stage.state.data.name = name;
     fake_Stage.state.data.song_names[0] = song;
     fake_Stage.state.data.song_names[1] = song;
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Session_SetStageCleared(false);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
@@ -1908,7 +1898,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     Session_SetStage(1);
     Session_SetDifficulty(1);
     Buttons_Clear();
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Session_SetStageCleared(false);
     m_ScriptCount = 0;
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));

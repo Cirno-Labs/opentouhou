@@ -431,7 +431,20 @@ TEST(a_failed_replay_returns_to_the_title)
     Session_SetReplay(true);
     m_ReplayFails = true;
     CHECK(Result_Ignore(GameManager_Register()));
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ABORT_GAME);
+}
+
+TEST(a_failed_replay_keeps_a_stage_that_begins_again)
+{
+    const SCENE_EVENT events[] = { SCENE_EVENT_NEXT_STAGE, SCENE_EVENT_RETRY };
+    for (size_t i = 0; i < 2; i++) {
+        M_Setup();
+        fake_Scene.stack.event = events[i];
+        Session_SetReplay(true);
+        m_ReplayFails = true;
+        CHECK(Result_Ignore(GameManager_Register()));
+        CHECK_EQ_INT(fake_Scene.request_count, 0);
+    }
 }
 
 TEST(new_game_sets_the_starting_counts)
@@ -814,7 +827,7 @@ TEST(a_demo_fades_out_and_returns_at_its_fade_frame)
     CHECK_EQ_INT(fake_Scene.request_count, 0);
     CHECK_EQ_INT(m_AfterCalls, 123);
     Chain_RunCalc();
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.done_count, 1);
     CHECK_EQ_INT(m_AfterCalls, 123);
 }
 
@@ -825,7 +838,7 @@ TEST(any_button_ends_a_demo)
     M_Start();
     M_HoldButtons(0x100);
     Chain_RunCalc();
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.done_count, 1);
     CHECK_EQ_INT(g_GameManager->mode.demo_frames, 1);
 }
 

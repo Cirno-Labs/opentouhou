@@ -124,7 +124,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             cursor = g_Session->run.in_practice ? 2 : 0;
         }
         Title_Return(TITLE_RETURN_CLOSE, cursor);
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_CONTINUE;
     }
     if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
@@ -233,12 +233,12 @@ static CHAIN_STATUS M_StartGame(void)
         Session_SetLives(2);
         Session_SetBombs(3);
     }
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Sound_Queue(SOUND_OK);
     Session_SetReplay(false);
     Sound_StopMusic();
     Title_Return(TITLE_RETURN_LEAVE, 0);
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
     return CHAIN_CONTINUE;
 }
 
@@ -386,8 +386,8 @@ static RESULT M_Begin(const SCENE from)
 {
     const RESULT result = M_LoadSelectResources();
     if (!IS_OK(result)) {
-        Scene_Pop();
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return result;
     }
     memset(&m_Select, 0, sizeof(m_Select));

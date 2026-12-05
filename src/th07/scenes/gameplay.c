@@ -3,13 +3,14 @@
 #include "th07/ascii.h"
 #include "th07/game_manager.h"
 #include "th07/progress.h"
+#include "th07/replay.h"
 #include "th07/scenes/game_over.h"
 #include "th07/scenes/pause.h"
 #include "th07/session.h"
 
 static RESULT M_Begin(const SCENE from)
 {
-    if (from != SCENE_GAMEPLAY) {
+    if (from != SCENE_NEXT_STAGE && from != SCENE_RETRY) {
         Session_SetStageCleared(false);
         Session_SetRetried(false);
     }
@@ -39,6 +40,9 @@ static void M_End(const SCENE to)
             Session_SetStage(g_Session->run.stage - 1);
         }
     }
+    if (to == SCENE_TITLE || to == SCENE_TITLE_REPLAYS || to == SCENE_RETRY) {
+        Replay_Discard();
+    }
 }
 
 const SCENE_STRATEGY g_SceneGameplay = {
@@ -48,7 +52,7 @@ const SCENE_STRATEGY g_SceneGameplay = {
 
 static RESULT M_BeginAgain(const SCENE from)
 {
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(g_SceneStack->event);
     return OK;
 }
 

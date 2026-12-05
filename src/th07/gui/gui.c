@@ -246,11 +246,11 @@ static void M_NextScene(void)
     const GAME_MANAGER *const gm = g_GameManager;
     Session_ShowScore();
     if (g_Session->run.in_practice) {
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     } else if (g_Session->run.stage < STAGE_6) {
         if (g_Session->run.in_replay
             && !Replay_HasStage(g_Session->run.stage + 1)) {
-            Scene_Request(SCENE_TITLE_REPLAYS);
+            Scene_Notify(SCENE_EVENT_REPLAY_END);
             return;
         }
         Anm_InitVm(&m_Gui.loading.caption);
@@ -266,16 +266,16 @@ static void M_NextScene(void)
             Progress_CountClear();
         }
         Session_MarkCleared();
-        Scene_Request(
-            g_Session->run.difficulty >= DIFFICULTY_EXTRA //
-                ? SCENE_SCORE_ENTRY
-                : SCENE_ENDING);
+        Scene_Notify(
+            g_Session->run.difficulty >= DIFFICULTY_EXTRA
+                ? SCENE_EVENT_ENTER_SCORE
+                : SCENE_EVENT_GAME_CLEAR);
     } else {
         // Only a Phantasm replay is saved again, as in the original.
         if (g_Session->run.stage == STAGE_PHANTASM) {
             M_ResaveReplay(gm->mode.replay_path);
         }
-        Scene_Request(SCENE_TITLE_REPLAYS);
+        Scene_Notify(SCENE_EVENT_REPLAY_END);
     }
 }
 
@@ -359,7 +359,7 @@ static void M_ShowSongTitle(const int32_t song)
 
 static void M_ClearStage(void)
 {
-    Scene_Push(SCENE_BONUS);
+    Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
     if (g_Session->run.stage < STAGE_6) {
         Anm_StartScript(&m_Gui.loading.icon, M_LOADING_SCRIPT);
         Anm_StartScript(&m_Gui.loading.snapshot, M_SNAPSHOT_SCRIPT);
@@ -499,7 +499,7 @@ static void M_RunMsg(void)
 static CHAIN_STATUS M_Update(void *const arg)
 {
     if (m_Gui.next_stage_requested) {
-        Scene_Request(SCENE_NEXT_STAGE);
+        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
         m_Gui.next_stage_requested = false;
     }
     M_UpdateInterface();

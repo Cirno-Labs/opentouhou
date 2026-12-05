@@ -141,7 +141,7 @@ void Th07Native_Sample(void *const context, uint32_t *const row)
     for (int32_t i = TH07_COLUMN_score; i <= TH07_COLUMN_cherry_plus; i++) {
         row[i] = 0;
     }
-    if (Scene_Get() == SCENE_GAMEPLAY) {
+    if (Scene_IsOpen(SCENE_GAMEPLAY)) {
         const int32_t offset = g_Session->cherry.offset;
         row[TH07_COLUMN_score] = g_Session->score.value;
         row[TH07_COLUMN_gui_score] = g_Session->score.shown;
