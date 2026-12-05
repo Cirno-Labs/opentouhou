@@ -3,7 +3,7 @@
 #include "tests/th01/th01_world.h"
 #include "th01/missiles.c"
 #include "th01/missiles.h"
-#include "th01/player.c"
+#include "th01/player/player.c"
 
 #include "core/base/memory.h"
 

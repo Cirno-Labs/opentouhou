@@ -1,9 +1,9 @@
 #include "th01/pellets.h"
 
 #include "th01/display/sprite.h"
+#include "th01/player/shots.h"
 #include "th01/rng.h"
 #include "th01/settings.h"
-#include "th01/shots.h"
 
 #include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"

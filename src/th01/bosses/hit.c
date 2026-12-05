@@ -5,8 +5,8 @@
 #include "th01/display/palette.h"
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
+#include "th01/player/shots.h"
 #include "th01/session.h"
-#include "th01/shots.h"
 #include "th01/sound.h"
 
 #include "core/base/assert.h"

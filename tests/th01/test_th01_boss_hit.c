@@ -8,10 +8,10 @@
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
 #include "th01/orb.c"
-#include "th01/player.c"
+#include "th01/player/player.c"
+#include "th01/player/shots.c"
+#include "th01/player/shots.h"
 #include "th01/session.h"
-#include "th01/shots.c"
-#include "th01/shots.h"
 
 #include "core/base/arena.h"
 

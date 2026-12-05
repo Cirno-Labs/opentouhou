@@ -5,9 +5,9 @@
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
+#include "th01/player/shots.h"
 #include "th01/rng.h"
 #include "th01/scenes/route_select.c"
-#include "th01/shots.h"
 #include "th01/stage_group.c"
 #include "th01/wait.c"
 

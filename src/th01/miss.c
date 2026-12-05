@@ -3,9 +3,9 @@
 #include "th01/hud.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
+#include "th01/player/shots.h"
 #include "th01/rng.h"
 #include "th01/session.h"
-#include "th01/shots.h"
 #include "th01/timer.h"
 
 #include "core/base/assert.h"

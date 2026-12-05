@@ -1,9 +1,9 @@
-#include "th01/player.h"
+#include "th01/player/player.h"
 
 #include "th01/hud.h"
 #include "th01/pellets.h"
+#include "th01/player/shots.h"
 #include "th01/rng.h"
-#include "th01/shots.h"
 #include "th01/sound.h"
 
 #include "core/base/assert.h"
