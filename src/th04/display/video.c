@@ -13,9 +13,7 @@ const VIDEO *const g_Video = &m_Video;
 
 static uint8_t M_Channel(const uint8_t nibble)
 {
-    const uint8_t four = nibble & 15;
-    const uint8_t six = (four << 2) | (four >> 2);
-    return (uint8_t)((six << 2) | (six >> 4));
+    return (uint8_t)((nibble & 15) * 17);
 }
 
 void Video_Init(const ALLOCATOR *const allocator)

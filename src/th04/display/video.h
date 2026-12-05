@@ -51,5 +51,5 @@ void Video_WritePlaneByte(uint8_t plane, uint16_t offset, uint8_t value);
 // Reads visible indexed graphics without changing page storage or state.
 void Video_Scanout(uint8_t *pixels, size_t stride);
 
-// Expands four-bit channels through the DOSBox-X six-bit DAC path.
+// Expands four-bit channels into eight-bit RGB.
 void Video_SetDac(uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
