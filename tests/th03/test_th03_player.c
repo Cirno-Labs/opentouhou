@@ -1,6 +1,6 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/audio.h"
 #include "tests/th03/fakes/random.h"
-#include "th03/audio.h"
 #include "th03/bomb.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
@@ -12,15 +12,6 @@
 #include "th03/shots.h"
 
 #include "core/base/arena.h"
-
-static size_t m_KnockbackSounds;
-
-void Audio_PlayEffect(const int16_t effect)
-{
-    if (effect == 2) {
-        m_KnockbackSounds++;
-    }
-}
 
 static PLAYER_ACTION M_Update(const uint8_t player, const uint16_t keys)
 {
@@ -77,7 +68,7 @@ static void M_Begin(const uint8_t character)
     const SETTINGS settings = {};
     Session_Init(&settings);
     CHECK(Result_Ignore(Session_BeginVersus(1)));
-    m_KnockbackSounds = 0;
+    FakeAudio_Reset();
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
@@ -228,7 +219,7 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
     const SETTINGS settings = {};
     Session_Init(&settings);
     CHECK(Result_Ignore(Session_BeginVersus(1)));
-    m_KnockbackSounds = 0;
+    FakeAudio_Reset();
     Random_Reset();
     Random_Seed(0x12345678);
     fake_Random.cursor = 173;
@@ -352,14 +343,14 @@ TEST(knockback_moves_for_thirty_two_ticks_then_retains_other_players_velocity)
     for (size_t i = 0; i < 32; i++) {
         const PLAYER_ACTION motion = M_Update(0, GAME_KEY_RIGHT);
         CHECK(motion.suppress_collision);
-        CHECK_EQ_INT(m_KnockbackSounds, 1);
+        CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 2), 1);
         M_Update(1, GAME_KEY_RIGHT);
     }
     CHECK_EQ_INT(fake_Random.cursor, (uint8_t)(cursor + 1));
     CHECK_EQ_INT(Player_GetCenter(0).x, 1312);
     const PLAYER_ACTION still = M_Update(0, GAME_KEY_RIGHT);
     CHECK(still.suppress_collision);
-    CHECK_EQ_INT(m_KnockbackSounds, 1);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 2), 1);
     M_Draw(&fixture);
     M_CheckPose(0, 82, 160, 7);
     for (size_t i = 0; i < 31; i++) {
@@ -543,14 +534,6 @@ TEST(simultaneous_loss_starts_share_the_second_players_explosion_origin)
         }
     }
     Arena_Free(&arena);
-}
-
-void Audio_ResetEffects(void)
-{
-}
-
-void Audio_UpdateEffects(void)
-{
 }
 
 TEST(glow_uses_the_back_page_and_current_protection_after_the_hit_phase)

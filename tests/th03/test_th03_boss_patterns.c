@@ -1,6 +1,5 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/random.h"
-#include "th03/audio.h"
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/charge.h"
@@ -15,14 +14,6 @@ static BOSS_INPUT m_Input;
 static GFX_COLOR m_Colors[16];
 static MATH16_VECTOR m_Positions[16];
 static size_t m_Count;
-
-void Audio_PlayEffect(const int16_t sound)
-{
-}
-
-void Audio_ResetEffects(void)
-{
-}
 
 void Extra_Add(
     const uint8_t owner, const MATH16_VECTOR center,
@@ -108,8 +99,4 @@ TEST(marisa_narrow_columns_start_at_frame_64_and_wait_16_ticks_between_pairs)
 TEST(marisa_wide_columns_use_their_own_positions_with_the_same_launch_clock)
 {
     M_CheckColumns(8, 128, 4480, 896, 3712);
-}
-
-void Audio_UpdateEffects(void)
-{
 }

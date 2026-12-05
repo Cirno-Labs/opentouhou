@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th03/audio.h"
+#include "tests/th03/fakes/audio.h"
 #include "th03/bomb.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
@@ -20,16 +20,6 @@ static size_t m_HyperEnds;
 static size_t m_GaugeCount;
 static uint16_t m_ReleasedCharge;
 static uint16_t m_Available;
-static int16_t m_Sounds[8192];
-static size_t m_SoundCount;
-
-void Audio_PlayEffect(const int16_t effect)
-{
-    if (effect >= 0) {
-        CHECK(m_SoundCount < 8192);
-        m_Sounds[m_SoundCount++] = effect;
-    }
-}
 
 void Shots_Add(
     const uint8_t player, const MATH16_VECTOR center, const uint8_t pairs)
@@ -105,7 +95,7 @@ static void M_Begin(const uint8_t character)
     m_HyperCount = 0;
     m_HyperEnds = 0;
     m_GaugeCount = 0;
-    m_SoundCount = 0;
+    FakeAudio_Reset();
 }
 
 static PLAYER_ACTION M_Tick(const uint16_t keys)
@@ -168,10 +158,10 @@ TEST(held_shot_releases_charge_and_posts_neighbor_sounds_in_order)
     CHECK_EQ_INT(m_GaugeCount, 0);
     CHECK_EQ_INT(m_ShotCount, 1);
     CHECK_EQ_INT(m_Pairs, 1);
-    CHECK_EQ_INT(m_SoundCount, 3);
-    CHECK_EQ_INT(m_Sounds[0], 1);
-    CHECK_EQ_INT(m_Sounds[1], 9);
-    CHECK_EQ_INT(m_Sounds[2], 6);
+    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 3);
+    CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0), 1);
+    CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 1), 9);
+    CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 2), 6);
 }
 
 TEST(full_charge_fires_after_128_ready_ticks_and_routes_the_saved_charge)
@@ -278,12 +268,4 @@ TEST(hyper_protects_cpu_and_hit_queries_before_its_weapon_handler_starts)
     CHECK(Player_IsProtected(0));
     M_Tick(0);
     CHECK_EQ_INT(m_HyperCount, 0);
-}
-
-void Audio_ResetEffects(void)
-{
-}
-
-void Audio_UpdateEffects(void)
-{
 }

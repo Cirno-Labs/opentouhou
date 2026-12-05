@@ -1,9 +1,9 @@
 #include "tests/test.h"
+#include "tests/th03/fakes/audio.h"
 #include "tests/th03/fakes/fake.h"
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/audio.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -17,17 +17,16 @@ typedef struct {
     ARENA arena;
 } FIXTURE;
 
-static int m_Loads;
-static MUSIC_ID m_Song;
-
-void Audio_StopSong(void)
+// Returns how many songs were loaded.
+static size_t M_Loads(void)
 {
+    return FakeAudio_Count(FAKE_AUDIO_LOAD_SONG, FAKE_AUDIO_ANY);
 }
 
-void Audio_LoadSong(const MUSIC_ID song)
+// Returns the song loaded last.
+static int16_t M_Song(void)
 {
-    m_Loads++;
-    m_Song = song;
+    return FakeAudio_GetValue(FAKE_AUDIO_LOAD_SONG, M_Loads() - 1);
 }
 
 static PI_IMAGE M_Picture(
@@ -64,7 +63,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
-    m_Loads = 0;
+    FakeAudio_Reset();
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "TH03 stage intro test", 8 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
@@ -130,14 +129,14 @@ static STEP M_Poll(const INPUT_FRAME input)
 {
     fake_Input = input;
     Fake_Reset();
-    const int loads = m_Loads;
+    const size_t loads = M_Loads();
     g_SceneStageIntro.update();
     return (STEP) {
         .next = Fake_CallCount("Scene_Notify") > 0 //
             ? fake_Scene.event
             : FAKE_SCENE_NO_EVENT,
         .sensed = Fake_CallCount("Input_Keep") > 0,
-        .load_music = m_Loads > loads,
+        .load_music = M_Loads() > loads,
         .clear_single = Fake_CallCount("Input_ClearSingle") > 0,
     };
 }
@@ -240,7 +239,7 @@ TEST(black_in_precedes_hold_and_prepares_both_players_on_the_hidden_page)
     const STEP events = M_Edge((INPUT_FRAME) {});
     CHECK(events.load_music);
     CHECK(events.clear_single);
-    CHECK_EQ_INT(m_Song, MUSIC_DECISIVE);
+    CHECK_EQ_INT(M_Song(), MUSIC_DECISIVE);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_WaitVSync->count2, 1218);
@@ -293,7 +292,7 @@ TEST(timeout_checks_96_before_exiting_at_97_without_an_input_scan)
     M_Session(SESSION_STORY, 0, 1, 15);
     M_Begin();
     M_Edges(18, (INPUT_FRAME) {});
-    CHECK_EQ_INT(m_Song, MUSIC_CHIYURI);
+    CHECK_EQ_INT(M_Song(), MUSIC_CHIYURI);
     CHECK(M_Edges(96, (INPUT_FRAME) {}).sensed);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK(!M_Edge((INPUT_FRAME) {}).sensed);
@@ -350,7 +349,7 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
     CHECK_EQ_INT(memcmp(&clock, g_WaitVSync, sizeof(clock)), 0);
     const STEP music = M_Edges(11, (INPUT_FRAME) {});
     CHECK(music.load_music);
-    CHECK_EQ_INT(m_Song, MUSIC_DECISIVE);
+    CHECK_EQ_INT(M_Song(), MUSIC_DECISIVE);
     const STEP complete = M_Edges(133, (INPUT_FRAME) {});
     CHECK_EQ_INT(complete.next, SCENE_EVENT_INTRO_END);
     CHECK_EQ_INT(StageIntro_GetEnemy(), 0);
