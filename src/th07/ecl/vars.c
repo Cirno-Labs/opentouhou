@@ -29,6 +29,10 @@ static float m_SharedFloats[4];
 static int32_t m_Difficulty;
 static int32_t m_Rank;
 
+// Holds a copy of the player position for variables 10021 to 10023. A
+// store to them changes the copy only.
+static VEC3 m_PlayerPos;
+
 static float M_Length(const VEC3 v)
 {
     return X87_Sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -328,11 +332,14 @@ static float *M_ResolveFloat(
     case 10020:
         return &enemy->move.pos.z;
     case 10021:
-        return &g_Player.pos.x;
+        m_PlayerPos = g_Player.pos;
+        return &m_PlayerPos.x;
     case 10022:
-        return &g_Player.pos.y;
+        m_PlayerPos = g_Player.pos;
+        return &m_PlayerPos.y;
     case 10023:
-        return &g_Player.pos.z;
+        m_PlayerPos = g_Player.pos;
+        return &m_PlayerPos.z;
     case 10072:
     case 10073:
         return &vars->floats[8 + n - 10072];
