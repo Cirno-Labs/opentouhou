@@ -52,7 +52,7 @@ static const uint32_t m_OrbitColors[0x1c] = {
 static void M_ScatterItems(
     ENEMY *const enemy, const ECL_INSTR *const instr, const bool power)
 {
-    const int32_t count = Ecl_GetIntArg(enemy, instr, 0);
+    const int32_t count = EnemyEcl_GetIntArg(enemy, instr, 0);
     for (int32_t i = 0; i < count; i++) {
         VEC3 pos = enemy->move.pos;
         pos.x += Random_F32InRange(M_DROP_SPREAD) - 64.0f;
@@ -65,7 +65,7 @@ static void M_ScatterItems(
     }
 }
 
-ECL_STEP Ecl_AddOrbit(
+ECL_STEP EnemyEcl_AddOrbit(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     const int32_t color = instr->args[0].i;
@@ -81,7 +81,7 @@ ECL_STEP Ecl_AddOrbit(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_Spawn(
+ECL_STEP EnemyEcl_Spawn(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     const bool relative = instr->opcode == ECL_OP_SPAWN_RELATIVE;
@@ -89,70 +89,70 @@ ECL_STEP Ecl_Spawn(
         return ECL_STEP_NEXT;
     }
     VEC3 pos = {
-        Ecl_GetFloatOperand(enemy, instr, instr->args[1].f, 2),
-        Ecl_GetFloatOperand(enemy, instr, instr->args[2].f, 4),
-        Ecl_GetFloatOperand(enemy, instr, instr->args[3].f, 8),
+        EnemyEcl_GetFloatOperand(enemy, instr, instr->args[1].f, 2),
+        EnemyEcl_GetFloatOperand(enemy, instr, instr->args[2].f, 4),
+        EnemyEcl_GetFloatOperand(enemy, instr, instr->args[3].f, 8),
     };
     if (relative) {
         pos = Vec3_Add(pos, enemy->move.pos);
     }
     // The arguments evaluate in the order of the decompilation.
-    const int32_t life = Ecl_GetIntArg(enemy, instr, 4);
-    const int32_t item = Ecl_GetIntArg(enemy, instr, 5);
-    const int32_t score = Ecl_GetIntArg(enemy, instr, 6);
+    const int32_t life = EnemyEcl_GetIntArg(enemy, instr, 4);
+    const int32_t item = EnemyEcl_GetIntArg(enemy, instr, 5);
+    const int32_t score = EnemyEcl_GetIntArg(enemy, instr, 6);
     Enemy_SpawnWithVars(
         instr->args[0].i, pos, life, item, score, &enemy->script.state.vars);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_StartScript(
+ECL_STEP EnemyEcl_StartScript(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     Anm_StartScript(
-        &enemy->vm, Ecl_GetIntArg(enemy, instr, 0) + ECL_FIRST_SCRIPT);
+        &enemy->vm, EnemyEcl_GetIntArg(enemy, instr, 0) + ECL_FIRST_SCRIPT);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_StartSpriteScript(
+ECL_STEP EnemyEcl_StartSpriteScript(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     // The original writes past its two sprites for a larger index.
-    ASSERT(Ecl_GetIntArg(enemy, instr, 0) < ENEMY_SPRITE_COUNT);
-    const int32_t script = Ecl_GetIntArg(enemy, instr, 1);
+    ASSERT(EnemyEcl_GetIntArg(enemy, instr, 0) < ENEMY_SPRITE_COUNT);
+    const int32_t script = EnemyEcl_GetIntArg(enemy, instr, 1);
     if (script >= 0) {
-        const int32_t index = Ecl_GetIntArg(enemy, instr, 0);
+        const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
         ASSERT(index >= 0);
         Anm_StartScript(
             &enemy->vms[index],
-            Ecl_GetIntArg(enemy, instr, 1) + ECL_FIRST_SCRIPT);
+            EnemyEcl_GetIntArg(enemy, instr, 1) + ECL_FIRST_SCRIPT);
     } else {
-        const int32_t index = Ecl_GetIntArg(enemy, instr, 0);
+        const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
         ASSERT(index >= 0);
         enemy->vms[index].script_index = -1;
     }
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetTurns(
+ECL_STEP EnemyEcl_SetTurns(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->turns.still = Ecl_GetArgShort(instr, 0);
-    enemy->turns.still_from_left = Ecl_GetArgShort(instr, 1);
-    enemy->turns.still_from_right = Ecl_GetArgShort(instr, 2);
-    enemy->turns.left = Ecl_GetArgShort(instr, 3);
-    enemy->turns.right = Ecl_GetArgShort(instr, 4);
+    enemy->turns.still = EnemyEcl_GetArgShort(instr, 0);
+    enemy->turns.still_from_left = EnemyEcl_GetArgShort(instr, 1);
+    enemy->turns.still_from_right = EnemyEcl_GetArgShort(instr, 2);
+    enemy->turns.left = EnemyEcl_GetArgShort(instr, 3);
+    enemy->turns.right = EnemyEcl_GetArgShort(instr, 4);
     enemy->flags.facing = ENEMY_FACING_UNSET;
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_InterruptScript(
+ECL_STEP EnemyEcl_InterruptScript(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->vm.pending_interrupt = (int16_t)Ecl_GetIntArg(enemy, instr, 0);
+    enemy->vm.pending_interrupt = (int16_t)EnemyEcl_GetIntArg(enemy, instr, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_InterruptSpriteScript(
+ECL_STEP EnemyEcl_InterruptSpriteScript(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     const int32_t index = instr->args[0].i;
@@ -161,110 +161,110 @@ ECL_STEP Ecl_InterruptSpriteScript(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetSpriteRotation(
+ECL_STEP EnemyEcl_SetSpriteRotation(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->vm.rotation.z = Ecl_GetFloatArg(enemy, instr, 0);
+    enemy->vm.rotation.z = EnemyEcl_GetFloatArg(enemy, instr, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetTrail(
+ECL_STEP EnemyEcl_SetTrail(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     // The original also fills the strip vertices for ENEMY_TRAIL_STRIP,
     // which the draw fills again before it reads them.
     enemy->trail.flags = (uint8_t)instr->args[0].i;
-    enemy->trail.count = (int16_t)Ecl_GetIntArg(enemy, instr, 1);
-    enemy->trail.contact_count = (int16_t)Ecl_GetIntArg(enemy, instr, 2);
-    enemy->trail.step = (int16_t)Ecl_GetIntArg(enemy, instr, 3);
+    enemy->trail.count = (int16_t)EnemyEcl_GetIntArg(enemy, instr, 1);
+    enemy->trail.contact_count = (int16_t)EnemyEcl_GetIntArg(enemy, instr, 2);
+    enemy->trail.step = (int16_t)EnemyEcl_GetIntArg(enemy, instr, 3);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SpawnEffect(
+ECL_STEP EnemyEcl_SpawnEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     // The arguments evaluate in the order of the decompilation.
-    const int32_t type = Ecl_GetIntArg(enemy, instr, 0);
-    const int32_t count = Ecl_GetIntArg(enemy, instr, 1);
-    const int32_t color = *Ecl_GetIntVar(enemy, instr, 2);
+    const int32_t type = EnemyEcl_GetIntArg(enemy, instr, 0);
+    const int32_t count = EnemyEcl_GetIntArg(enemy, instr, 1);
+    const int32_t color = *EnemyEcl_GetIntVar(enemy, instr, 2);
     Effect_Spawn((EFFECT_TYPE)type, enemy->move.pos, count, (uint32_t)color);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SpawnMovingEffect(
+ECL_STEP EnemyEcl_SpawnMovingEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     const VEC3 velocity = {
-        Ecl_GetFloatArg(enemy, instr, 3),
-        Ecl_GetFloatArg(enemy, instr, 4),
-        Ecl_GetFloatArg(enemy, instr, 5),
+        EnemyEcl_GetFloatArg(enemy, instr, 3),
+        EnemyEcl_GetFloatArg(enemy, instr, 4),
+        EnemyEcl_GetFloatArg(enemy, instr, 5),
     };
-    const int32_t type = Ecl_GetIntArg(enemy, instr, 0);
-    const int32_t count = Ecl_GetIntArg(enemy, instr, 1);
-    const int32_t color = *Ecl_GetIntVar(enemy, instr, 2);
+    const int32_t type = EnemyEcl_GetIntArg(enemy, instr, 0);
+    const int32_t count = EnemyEcl_GetIntArg(enemy, instr, 1);
+    const int32_t color = *EnemyEcl_GetIntVar(enemy, instr, 2);
     Effect_SpawnMoving(
         (EFFECT_TYPE)type, enemy->move.pos, velocity, count, (uint32_t)color);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetEffectColor(
+ECL_STEP EnemyEcl_SetEffectColor(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const float red = Ecl_GetFloatArg(enemy, instr, 0);
-    const float green = Ecl_GetFloatArg(enemy, instr, 1);
-    const float blue = Ecl_GetFloatArg(enemy, instr, 2);
-    const float alpha = Ecl_GetFloatArg(enemy, instr, 3);
+    const float red = EnemyEcl_GetFloatArg(enemy, instr, 0);
+    const float green = EnemyEcl_GetFloatArg(enemy, instr, 1);
+    const float blue = EnemyEcl_GetFloatArg(enemy, instr, 2);
+    const float alpha = EnemyEcl_GetFloatArg(enemy, instr, 3);
     Effect_SetColorScale(red, green, blue, alpha);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_DropItems(
+ECL_STEP EnemyEcl_DropItems(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     M_ScatterItems(enemy, instr, true);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_DropPointItems(
+ECL_STEP EnemyEcl_DropPointItems(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     M_ScatterItems(enemy, instr, false);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_DropItem(
+ECL_STEP EnemyEcl_DropItem(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     Item_Spawn(
-        enemy->move.pos, (ITEM_TYPE)Ecl_GetIntArg(enemy, instr, 0),
+        enemy->move.pos, (ITEM_TYPE)EnemyEcl_GetIntArg(enemy, instr, 0),
         ITEM_FALLING);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_ClearEnemies(
+ECL_STEP EnemyEcl_ClearEnemies(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     Enemy_ClearForBonus(ECL_CLEAR_BONUS, 0);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_PlaySound(
+ECL_STEP EnemyEcl_PlaySound(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Sound_Queue(Ecl_GetIntArg(enemy, instr, 0));
+    Sound_Queue(EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetStageLabel(
+ECL_STEP EnemyEcl_SetStageLabel(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Stage_JumpToLabel(Ecl_GetIntArg(enemy, instr, 0));
+    Stage_JumpToLabel(EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_AddCherry(
+ECL_STEP EnemyEcl_AddCherry(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Player_AddCherry(Ecl_GetIntArg(enemy, instr, 0));
+    Player_AddCherry(EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }

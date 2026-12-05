@@ -498,7 +498,7 @@ static void M_FireFromTallBullets2(ENEMY *const enemy, const int32_t arg)
     }
 }
 
-const ECL_PATTERN g_EclPatterns[ECL_FUNC_COUNT] = {
+const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_WARP_TO_BOSS] = { .run = M_WarpToBoss },
     [ECL_FUNC_SPIN_BULLETS] = { .run = M_SpinBullets },
     [ECL_FUNC_FANS_FROM_NEAR_BULLETS] = { .run = M_FansFromNearBullets },

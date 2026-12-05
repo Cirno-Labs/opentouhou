@@ -67,7 +67,7 @@ static void M_SetUp(const char *const case_name)
 
 static void M_TearDown(void)
 {
-    Ecl_Free();
+    EnemyEcl_Free();
     PlaySetup_TearDown();
 }
 
@@ -77,7 +77,7 @@ static bool M_LoadBytes(const size_t size)
     Th07Data_WriteFile(m_Directory, M_PATH, m_File, size);
     Th07Data_Unmount();
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    return Result_Log(Ecl_Load(), LOG_LEVEL_INFO);
+    return Result_Log(EnemyEcl_Load(), LOG_LEVEL_INFO);
 }
 
 static size_t M_Build(void)
@@ -100,7 +100,7 @@ static void M_InitEnemy(ENEMY *const enemy, const int16_t sub)
     enemy->script.periodic.sub = -1;
     enemy->script.state.frame_func = ECL_FUNC_NONE;
     enemy->turns.left = -1;
-    Ecl_StartSub(&enemy->script.state, sub);
+    EnemyEcl_StartSub(&enemy->script.state, sub);
 }
 
 static void M_Start(void)
@@ -111,7 +111,7 @@ static void M_Start(void)
 
 static ECL_RUN M_Frame(void)
 {
-    return Ecl_RunEnemy(&m_Enemy);
+    return EnemyEcl_RunEnemy(&m_Enemy);
 }
 
 static void M_Frames(const int32_t count)
@@ -137,8 +137,8 @@ static int32_t M_Shared(const int32_t index)
 {
     static ENEMY reader;
     M_InitEnemy(&reader, 0);
-    ECL_INSTR *const instr = Ecl_GetInstr(0, 0);
-    ECL_INSTR *const next = Ecl_GetInstr(0, 1);
+    ECL_INSTR *const instr = EnemyEcl_GetInstr(0, 0);
+    ECL_INSTR *const next = EnemyEcl_GetInstr(0, 1);
     const ECL_INSTR saved = *instr;
     const int32_t time = next->time;
     *instr = (ECL_INSTR) {
@@ -148,7 +148,7 @@ static int32_t M_Shared(const int32_t index)
         .args = { { .i = 10000 }, { .i = 10037 + index } },
     };
     next->time = 999;
-    Ecl_RunEnemy(&reader);
+    EnemyEcl_RunEnemy(&reader);
     *instr = saved;
     next->time = time;
     return reader.script.state.vars.ints[0];
@@ -171,14 +171,14 @@ TEST(load_reads_subroutines_and_timelines)
         &m_Builder, second, 5, 0, ECL_TIMELINE_SPAWN, 12,
         (const uint32_t[]) { M_F(7.0f), M_F(8.0f), 0, 9, 9, 9 });
     CHECK(M_Loads());
-    CHECK_EQ_INT(Ecl_GetTimelineCount(), 2);
-    const ECL_INSTR *const instr = Ecl_GetInstr(0, 0);
+    CHECK_EQ_INT(EnemyEcl_GetTimelineCount(), 2);
+    const ECL_INSTR *const instr = EnemyEcl_GetInstr(0, 0);
     CHECK_EQ_INT(instr->time, 3);
     CHECK_EQ_INT(instr->opcode, 4);
     CHECK_EQ_INT(instr->param_mask, 1);
     CHECK_EQ_INT(instr->args[1].i, 9);
-    CHECK_EQ_INT(Ecl_GetInstr(0, 1)->time, -1);
-    const ECL_TIMELINE_ENTRY *const a = Ecl_GetTimeline(0);
+    CHECK_EQ_INT(EnemyEcl_GetInstr(0, 1)->time, -1);
+    const ECL_TIMELINE_ENTRY *const a = EnemyEcl_GetTimeline(0);
     CHECK_EQ_INT(a[0].time, 10);
     CHECK(a[0].args.spawn.pos.y == 2.0f);
     CHECK_EQ_INT(a[0].args.spawn.life, 4);
@@ -188,7 +188,7 @@ TEST(load_reads_subroutines_and_timelines)
     CHECK_EQ_INT(a[1].args.interrupt.boss, 2);
     CHECK_EQ_INT(a[1].args.interrupt.interrupt, 3);
     CHECK(a[2].time < 0);
-    const ECL_TIMELINE_ENTRY *const b = Ecl_GetTimeline(1);
+    const ECL_TIMELINE_ENTRY *const b = EnemyEcl_GetTimeline(1);
     CHECK(b[0].args.spawn.pos.x == 7.0f);
     CHECK(b[0].args.spawn.pos.y == 0.0f);
     CHECK_EQ_INT(b[0].args.spawn.life, 0);
@@ -203,7 +203,7 @@ TEST(load_accepts_a_terminator_with_only_its_time)
     EclBuilder_BeginTimeline(&m_Builder);
     const size_t size = M_Build();
     CHECK(M_LoadBytes(size - 2));
-    CHECK(Ecl_GetTimeline(0)[0].time < 0);
+    CHECK(EnemyEcl_GetTimeline(0)[0].time < 0);
     CHECK(!M_LoadBytes(size - 3));
     M_TearDown();
 }
@@ -275,12 +275,12 @@ TEST(load_rejects_a_jump_between_instructions)
     M_INSTR(0, 0, 17, 1, 10000);
     const int32_t jump = M_INSTR(0, 1, 2, 0, 0, (uint32_t)-16);
     CHECK(M_Loads());
-    CHECK_EQ_INT(Ecl_GetInstr(0, 1)->target, 0);
+    CHECK_EQ_INT(EnemyEcl_GetInstr(0, 1)->target, 0);
     EclBuilder_SetArg(&m_Builder, 0, jump, 1, (uint32_t)-6);
     CHECK(!M_Loads());
     EclBuilder_SetArg(&m_Builder, 0, jump, 1, 20);
     CHECK(M_Loads());
-    CHECK_EQ_INT(Ecl_GetInstr(0, 1)->target, 2);
+    CHECK_EQ_INT(EnemyEcl_GetInstr(0, 1)->target, 2);
     EclBuilder_Init(&m_Builder);
     EclBuilder_BeginSub(&m_Builder);
     const int32_t branch = M_INSTR(0, 0, 28, 0, 0, 0, 0, 0);
@@ -358,8 +358,8 @@ TEST(load_reads_spell_card_names)
     EclBuilder_BeginSub(&m_Builder);
     EclBuilder_SpellCard(&m_Builder, 0, 0, 3, 140, "\x83\x65st");
     CHECK(M_Loads());
-    CHECK_EQ_STR(Ecl_GetInstr(0, 0)->text, "\xe3\x83\x86st");
-    CHECK_EQ_INT((uint32_t)Ecl_GetInstr(0, 0)->args[0].i >> 16, 140);
+    CHECK_EQ_STR(EnemyEcl_GetInstr(0, 0)->text, "\xe3\x83\x86st");
+    CHECK_EQ_INT((uint32_t)EnemyEcl_GetInstr(0, 0)->args[0].i >> 16, 140);
     EclBuilder_Init(&m_Builder);
     EclBuilder_BeginSub(&m_Builder);
     EclBuilder_SpellCard(&m_Builder, 0, 0, 3, 141, "x");
@@ -436,11 +436,11 @@ TEST(run_loop_counts_down_in_the_shared_instruction)
     M_Start();
     M_Frames(6);
     CHECK_EQ_INT(M_Ints()[0], 3);
-    CHECK_EQ_INT(Ecl_GetInstr(0, 1)->args[2].i, 0);
+    CHECK_EQ_INT(EnemyEcl_GetInstr(0, 1)->args[2].i, 0);
     CHECK_EQ_INT(m_Enemy.script.state.pc, 2);
     M_InitEnemy(&m_Other, 0);
     for (int32_t i = 0; i < 4; i++) {
-        Ecl_RunEnemy(&m_Other);
+        EnemyEcl_RunEnemy(&m_Other);
     }
     CHECK_EQ_INT(m_Other.script.state.vars.ints[0], 1);
     M_TearDown();
@@ -653,13 +653,13 @@ TEST(operands_name_different_variables_in_each_table)
     M_Start();
     m_Enemy.move.delta.x = 1.25f;
     M_Frames(1);
-    CHECK_EQ_INT(Ecl_GetInstr(0, 0)->args[0].i, 5);
+    CHECK_EQ_INT(EnemyEcl_GetInstr(0, 0)->args[0].i, 5);
     CHECK(m_Enemy.move.pos.x == 3.5f);
     CHECK_EQ_INT(M_Ints()[0], 2);
     CHECK_EQ_INT(M_Ints()[1], 10057);
     CHECK(M_Floats()[2] == 2.0f);
     CHECK(M_Floats()[3] == 1.25f);
-    CHECK_EQ_INT(Ecl_GetInstr(0, 7)->args[0].i, 10070);
+    CHECK_EQ_INT(EnemyEcl_GetInstr(0, 7)->args[0].i, 10070);
     CHECK_EQ_INT(m_Enemy.death.item, 300);
     M_TearDown();
 }

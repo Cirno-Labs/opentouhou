@@ -85,7 +85,7 @@ typedef struct {
 } FAKE_BULLET;
 
 typedef struct {
-    // What Ecl_GetTimeline returns for each index, and how many there are.
+    // What EnemyEcl_GetTimeline returns for each index, and how many there are.
     const ECL_TIMELINE_ENTRY *timelines[ECL_TIMELINE_COUNT];
     int32_t timeline_count;
 } FAKE_ECL_FILE;
@@ -94,7 +94,7 @@ typedef struct {
     int16_t starts[FAKE_MAX_CALLS];
     int32_t start_count;
     int32_t run_count;
-    // Ecl_RunEnemy returns what this returns, when set.
+    // EnemyEcl_RunEnemy returns what this returns, when set.
     ECL_RUN (*on_run)(ENEMY *enemy);
 } FAKE_ECL;
 

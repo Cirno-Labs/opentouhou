@@ -127,7 +127,7 @@ static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
     case 10055:
         return (int32_t)Random_U32();
     case 10056:
-        return Ecl_WrapInt(
+        return EnemyEcl_WrapInt(
             (int64_t)Random_U32InRange((uint32_t)vars->ints[8])
             + vars->ints[9]);
     case 10061:
@@ -458,50 +458,50 @@ static int32_t M_Divide(const int32_t a, const int32_t b, const bool modulo)
     return modulo ? a % b : a / b;
 }
 
-int32_t Ecl_WrapInt(const int64_t value)
+int32_t EnemyEcl_WrapInt(const int64_t value)
 {
     return (int32_t)(uint32_t)(uint64_t)value;
 }
 
-int32_t Ecl_GetIntOperand(
+int32_t EnemyEcl_GetIntOperand(
     ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t value,
     const uint16_t bit)
 {
     return M_IsVar(instr, bit) ? M_GetInt(enemy, value) : value;
 }
 
-float Ecl_GetFloatOperand(
+float EnemyEcl_GetFloatOperand(
     ENEMY *const enemy, const ECL_INSTR *const instr, const float value,
     const uint16_t bit)
 {
     return M_IsVar(instr, bit) ? M_GetFloat(enemy, value) : value;
 }
 
-int32_t Ecl_GetIntArg(
+int32_t EnemyEcl_GetIntArg(
     ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t n)
 {
-    return Ecl_GetIntOperand(
+    return EnemyEcl_GetIntOperand(
         enemy, instr, instr->args[n].i, (uint16_t)(1u << n));
 }
 
-float Ecl_GetFloatArg(
+float EnemyEcl_GetFloatArg(
     ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t n)
 {
-    return Ecl_GetFloatOperand(
+    return EnemyEcl_GetFloatOperand(
         enemy, instr, instr->args[n].f, (uint16_t)(1u << n));
 }
 
-int32_t *Ecl_GetIntVar(
+int32_t *EnemyEcl_GetIntVar(
     ENEMY *const enemy, ECL_INSTR *const instr, const int32_t n)
 {
     return M_ResolveInt(enemy, &instr->args[n].i, instr->param_mask, n);
 }
 
-void Ecl_SetIntArg(
+void EnemyEcl_SetIntArg(
     ENEMY *const enemy, ECL_INSTR *const instr, const int32_t n,
     const int32_t value)
 {
-    int32_t *const ref = Ecl_GetIntVar(enemy, instr, n);
+    int32_t *const ref = EnemyEcl_GetIntVar(enemy, instr, n);
     *ref = value;
     if (ref == &m_Difficulty) {
         Session_SetDifficulty(m_Difficulty);
@@ -510,35 +510,35 @@ void Ecl_SetIntArg(
     }
 }
 
-int16_t Ecl_GetArgShort(const ECL_INSTR *const instr, const int32_t index)
+int16_t EnemyEcl_GetArgShort(const ECL_INSTR *const instr, const int32_t index)
 {
     const uint32_t word = (uint32_t)instr->args[index / 2].i;
     return (int16_t)(uint16_t)(word >> (16 * (index % 2)));
 }
 
-uint8_t Ecl_GetArgByte(const ECL_INSTR *const instr, const int32_t index)
+uint8_t EnemyEcl_GetArgByte(const ECL_INSTR *const instr, const int32_t index)
 {
     const uint32_t word = (uint32_t)instr->args[index / 4].i;
     return (uint8_t)(word >> (8 * (index % 4)));
 }
 
-int32_t Ecl_LerpRank(const int32_t low, const int32_t high)
+int32_t EnemyEcl_LerpRank(const int32_t low, const int32_t high)
 {
     return g_Session->rank.value * (high - low) / 32 + low;
 }
 
-float Ecl_LerpRankFloat(const float low, const float high)
+float EnemyEcl_LerpRankFloat(const float low, const float high)
 {
     return (float)g_Session->rank.value * (high - low) / 32.0f + low;
 }
 
-ENEMY *Ecl_GetBoss(const int32_t index)
+ENEMY *EnemyEcl_GetBoss(const int32_t index)
 {
     ASSERT(index >= 0 && index < ENEMY_BOSS_COUNT);
     return g_Enemies->bosses[index];
 }
 
-ECL_STEP Ecl_SetInterp(
+ECL_STEP EnemyEcl_SetInterp(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     for (int32_t i = 0; i < ECL_INTERP_COUNT; i++) {
@@ -548,21 +548,21 @@ ECL_STEP Ecl_SetInterp(
         }
         Timer_Set(&interp->timer, 0);
         interp->var = instr->args[0].f;
-        interp->duration = Ecl_GetIntArg(enemy, instr, 1);
-        interp->kind = Ecl_GetIntArg(enemy, instr, 2);
-        interp->ease = Ecl_GetIntArg(enemy, instr, 3);
+        interp->duration = EnemyEcl_GetIntArg(enemy, instr, 1);
+        interp->kind = EnemyEcl_GetIntArg(enemy, instr, 2);
+        interp->ease = EnemyEcl_GetIntArg(enemy, instr, 3);
         ASSERT(interp->kind >= 0 && interp->kind <= M_INTERP_HERMITE);
         interp->active = true;
-        interp->from = Ecl_GetFloatArg(enemy, instr, 4);
-        interp->to = Ecl_GetFloatArg(enemy, instr, 5);
-        interp->tangent_from = Ecl_GetFloatArg(enemy, instr, 6);
-        interp->tangent_to = Ecl_GetFloatArg(enemy, instr, 7);
+        interp->from = EnemyEcl_GetFloatArg(enemy, instr, 4);
+        interp->to = EnemyEcl_GetFloatArg(enemy, instr, 5);
+        interp->tangent_from = EnemyEcl_GetFloatArg(enemy, instr, 6);
+        interp->tangent_to = EnemyEcl_GetFloatArg(enemy, instr, 7);
         return ECL_STEP_NEXT;
     }
     return ECL_STEP_NEXT;
 }
 
-void Ecl_RunInterps(ENEMY *const enemy)
+void EnemyEcl_RunInterps(ENEMY *const enemy)
 {
     bool moved = false;
     const VEC3 saved = enemy->move.pos;
@@ -575,7 +575,7 @@ void Ecl_RunInterps(ENEMY *const enemy)
         if (interp->timer.current >= interp->duration) {
             Timer_Set(&interp->timer, interp->duration);
         }
-        const float t = Ecl_ApplyEase(
+        const float t = EnemyEcl_ApplyEase(
             interp->ease,
             Timer_AsFloat(&interp->timer) / (float)interp->duration);
         M_RunInterp(enemy, interp, t);
@@ -596,112 +596,118 @@ void Ecl_RunInterps(ENEMY *const enemy)
     }
 }
 
-ECL_STEP Ecl_SetInt(
+ECL_STEP EnemyEcl_SetInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Ecl_SetIntArg(enemy, instr, 0, Ecl_GetIntArg(enemy, instr, 1));
+    EnemyEcl_SetIntArg(enemy, instr, 0, EnemyEcl_GetIntArg(enemy, instr, 1));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_SetFloat(
+ECL_STEP EnemyEcl_SetFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    M_SetFloatArg(enemy, instr, 0, Ecl_GetFloatArg(enemy, instr, 1));
+    M_SetFloatArg(enemy, instr, 0, EnemyEcl_GetFloatArg(enemy, instr, 1));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_NormalizeAngle(
+ECL_STEP EnemyEcl_NormalizeAngle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     M_SetFloatArg(
         enemy, instr, 0,
-        Angle_AddNormalize(Ecl_GetFloatArg(enemy, instr, 0), 0.0f));
+        Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 0), 0.0f));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_RandomInt(
+ECL_STEP EnemyEcl_RandomInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const uint32_t range = (uint32_t)Ecl_GetIntArg(enemy, instr, 1);
-    Ecl_SetIntArg(enemy, instr, 0, (int32_t)Random_U32InRange(range));
+    const uint32_t range = (uint32_t)EnemyEcl_GetIntArg(enemy, instr, 1);
+    EnemyEcl_SetIntArg(enemy, instr, 0, (int32_t)Random_U32InRange(range));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_RandomIntFrom(
+ECL_STEP EnemyEcl_RandomIntFrom(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const uint32_t range = (uint32_t)Ecl_GetIntArg(enemy, instr, 1);
+    const uint32_t range = (uint32_t)EnemyEcl_GetIntArg(enemy, instr, 1);
     const int32_t value = (int32_t)Random_U32InRange(range);
-    Ecl_SetIntArg(
+    EnemyEcl_SetIntArg(
         enemy, instr, 0,
-        Ecl_WrapInt((int64_t)value + Ecl_GetIntArg(enemy, instr, 2)));
+        EnemyEcl_WrapInt((int64_t)value + EnemyEcl_GetIntArg(enemy, instr, 2)));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_RandomFloat(
+ECL_STEP EnemyEcl_RandomFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     M_SetFloatArg(
-        enemy, instr, 0, Random_F32InRange(Ecl_GetFloatArg(enemy, instr, 1)));
+        enemy, instr, 0,
+        Random_F32InRange(EnemyEcl_GetFloatArg(enemy, instr, 1)));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_RandomFloatFrom(
+ECL_STEP EnemyEcl_RandomFloatFrom(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const float value = Random_F32InRange(Ecl_GetFloatArg(enemy, instr, 1));
-    M_SetFloatArg(enemy, instr, 0, value + Ecl_GetFloatArg(enemy, instr, 2));
+    const float value =
+        Random_F32InRange(EnemyEcl_GetFloatArg(enemy, instr, 1));
+    M_SetFloatArg(
+        enemy, instr, 0, value + EnemyEcl_GetFloatArg(enemy, instr, 2));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_RandomSignInt(
+ECL_STEP EnemyEcl_RandomSignInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     const int32_t sign = (Random_U16() & 1) != 0 ? 1 : -1;
-    Ecl_SetIntArg(
+    EnemyEcl_SetIntArg(
         enemy, instr, 0,
-        Ecl_WrapInt((int64_t)sign * Ecl_GetIntArg(enemy, instr, 1)));
+        EnemyEcl_WrapInt((int64_t)sign * EnemyEcl_GetIntArg(enemy, instr, 1)));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_RandomSignFloat(
+ECL_STEP EnemyEcl_RandomSignFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     const float sign = (Random_U16() & 1) != 0 ? 1.0f : -1.0f;
-    M_SetFloatArg(enemy, instr, 0, sign * Ecl_GetFloatArg(enemy, instr, 1));
+    M_SetFloatArg(
+        enemy, instr, 0, sign * EnemyEcl_GetFloatArg(enemy, instr, 1));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_Increment(
+ECL_STEP EnemyEcl_Increment(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const int32_t value = *Ecl_GetIntVar(enemy, instr, 0);
-    Ecl_SetIntArg(
+    const int32_t value = *EnemyEcl_GetIntVar(enemy, instr, 0);
+    EnemyEcl_SetIntArg(
         enemy, instr, 0,
-        Ecl_WrapInt(
+        EnemyEcl_WrapInt(
             (int64_t)value + (instr->opcode == ECL_OP_INCREMENT ? 1 : -1)));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_GetBossInt(
+ECL_STEP EnemyEcl_GetBossInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     int32_t value = instr->args[1].i;
     if (M_IsVar(instr, 2)) {
-        ENEMY *const boss = Ecl_GetBoss(Ecl_GetIntArg(enemy, instr, 2));
+        ENEMY *const boss =
+            EnemyEcl_GetBoss(EnemyEcl_GetIntArg(enemy, instr, 2));
         ASSERT(boss != nullptr);
         value = M_GetInt(boss, instr->args[1].i);
     }
-    Ecl_SetIntArg(enemy, instr, 0, value);
+    EnemyEcl_SetIntArg(enemy, instr, 0, value);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_GetBossFloat(
+ECL_STEP EnemyEcl_GetBossFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     float value = instr->args[1].f;
     if (M_IsVar(instr, 2)) {
-        ENEMY *const boss = Ecl_GetBoss(Ecl_GetIntArg(enemy, instr, 2));
+        ENEMY *const boss =
+            EnemyEcl_GetBoss(EnemyEcl_GetIntArg(enemy, instr, 2));
         ASSERT(boss != nullptr);
         value = M_GetFloat(boss, instr->args[1].f);
     }
@@ -709,35 +715,35 @@ ECL_STEP Ecl_GetBossFloat(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_ArithInt(
+ECL_STEP EnemyEcl_ArithInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const int32_t a = Ecl_GetIntArg(enemy, instr, 1);
-    const int32_t b = Ecl_GetIntArg(enemy, instr, 2);
+    const int32_t a = EnemyEcl_GetIntArg(enemy, instr, 1);
+    const int32_t b = EnemyEcl_GetIntArg(enemy, instr, 2);
     int32_t value;
     switch (instr->opcode) {
     case ECL_OP_ADD_INT:
-        value = Ecl_WrapInt((int64_t)a + b);
+        value = EnemyEcl_WrapInt((int64_t)a + b);
         break;
     case ECL_OP_SUB_INT:
-        value = Ecl_WrapInt((int64_t)a - b);
+        value = EnemyEcl_WrapInt((int64_t)a - b);
         break;
     case ECL_OP_MUL_INT:
-        value = Ecl_WrapInt((int64_t)a * b);
+        value = EnemyEcl_WrapInt((int64_t)a * b);
         break;
     default:
         value = M_Divide(a, b, instr->opcode == ECL_OP_MOD_INT);
         break;
     }
-    Ecl_SetIntArg(enemy, instr, 0, value);
+    EnemyEcl_SetIntArg(enemy, instr, 0, value);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_ArithFloat(
+ECL_STEP EnemyEcl_ArithFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const float a = Ecl_GetFloatArg(enemy, instr, 1);
-    const float b = Ecl_GetFloatArg(enemy, instr, 2);
+    const float a = EnemyEcl_GetFloatArg(enemy, instr, 1);
+    const float b = EnemyEcl_GetFloatArg(enemy, instr, 2);
     float value;
     switch (instr->opcode) {
     case ECL_OP_ADD_FLOAT:
@@ -760,73 +766,78 @@ ECL_STEP Ecl_ArithFloat(
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_Sin(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
-{
-    M_SetFloatArg(enemy, instr, 0, X87_Sin(Ecl_GetFloatArg(enemy, instr, 1)));
-    return ECL_STEP_NEXT;
-}
-
-ECL_STEP Ecl_Cos(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
-{
-    M_SetFloatArg(enemy, instr, 0, X87_Cos(Ecl_GetFloatArg(enemy, instr, 1)));
-    return ECL_STEP_NEXT;
-}
-
-ECL_STEP Ecl_Angle(
+ECL_STEP EnemyEcl_Sin(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const float y =
-        Ecl_GetFloatArg(enemy, instr, 4) - Ecl_GetFloatArg(enemy, instr, 2);
-    const float x =
-        Ecl_GetFloatArg(enemy, instr, 3) - Ecl_GetFloatArg(enemy, instr, 1);
+    M_SetFloatArg(
+        enemy, instr, 0, X87_Sin(EnemyEcl_GetFloatArg(enemy, instr, 1)));
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP EnemyEcl_Cos(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    M_SetFloatArg(
+        enemy, instr, 0, X87_Cos(EnemyEcl_GetFloatArg(enemy, instr, 1)));
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP EnemyEcl_Angle(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const float y = EnemyEcl_GetFloatArg(enemy, instr, 4)
+        - EnemyEcl_GetFloatArg(enemy, instr, 2);
+    const float x = EnemyEcl_GetFloatArg(enemy, instr, 3)
+        - EnemyEcl_GetFloatArg(enemy, instr, 1);
     M_SetFloatArg(enemy, instr, 0, X87_Atan2(y, x));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_Lerp(ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
-{
-    const float scale =
-        Ecl_GetFloatArg(enemy, instr, 1) - Ecl_GetFloatArg(enemy, instr, 2);
-    const float value = scale * Ecl_GetFloatArg(enemy, instr, 3)
-        + Ecl_GetFloatArg(enemy, instr, 2);
-    M_SetFloatArg(enemy, instr, 0, value);
-    return ECL_STEP_NEXT;
-}
-
-ECL_STEP Ecl_RandomFloatBetween(
+ECL_STEP EnemyEcl_Lerp(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const float high = Ecl_GetFloatArg(enemy, instr, 2);
-    const float range = high - Ecl_GetFloatArg(enemy, instr, 1);
-    const float value =
-        Random_F32InRange(range) + Ecl_GetFloatArg(enemy, instr, 1);
+    const float scale = EnemyEcl_GetFloatArg(enemy, instr, 1)
+        - EnemyEcl_GetFloatArg(enemy, instr, 2);
+    const float value = scale * EnemyEcl_GetFloatArg(enemy, instr, 3)
+        + EnemyEcl_GetFloatArg(enemy, instr, 2);
     M_SetFloatArg(enemy, instr, 0, value);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_RandomAngleInBounds(
+ECL_STEP EnemyEcl_RandomFloatBetween(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
+{
+    const float high = EnemyEcl_GetFloatArg(enemy, instr, 2);
+    const float range = high - EnemyEcl_GetFloatArg(enemy, instr, 1);
+    const float value =
+        Random_F32InRange(range) + EnemyEcl_GetFloatArg(enemy, instr, 1);
+    M_SetFloatArg(enemy, instr, 0, value);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP EnemyEcl_RandomAngleInBounds(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     M_SetFloatArg(enemy, instr, 0, M_PickAngleInBounds(enemy));
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_Polar(
+ECL_STEP EnemyEcl_Polar(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     // The second pair of operands is read after the first store.
     float x;
     float y;
-    float angle = Ecl_GetFloatArg(enemy, instr, 2);
-    X87_SinCosScale(angle, Ecl_GetFloatArg(enemy, instr, 3), &x, &y);
+    float angle = EnemyEcl_GetFloatArg(enemy, instr, 2);
+    X87_SinCosScale(angle, EnemyEcl_GetFloatArg(enemy, instr, 3), &x, &y);
     M_SetFloatArg(enemy, instr, 1, y);
-    angle = Ecl_GetFloatArg(enemy, instr, 2);
-    X87_SinCosScale(angle, Ecl_GetFloatArg(enemy, instr, 3), &x, &y);
+    angle = EnemyEcl_GetFloatArg(enemy, instr, 2);
+    X87_SinCosScale(angle, EnemyEcl_GetFloatArg(enemy, instr, 3), &x, &y);
     M_SetFloatArg(enemy, instr, 0, x);
     return ECL_STEP_NEXT;
 }
 
-ECL_STEP Ecl_RandomSideAngle(
+ECL_STEP EnemyEcl_RandomSideAngle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     float angle;
@@ -841,7 +852,7 @@ ECL_STEP Ecl_RandomSideAngle(
     return ECL_STEP_NEXT;
 }
 
-float Ecl_ApplyEase(const int32_t ease, float t)
+float EnemyEcl_ApplyEase(const int32_t ease, float t)
 {
     switch (ease) {
     case ENEMY_EASE_IN:
@@ -864,7 +875,7 @@ float Ecl_ApplyEase(const int32_t ease, float t)
     }
 }
 
-void Ecl_CopySharedVars(ECL_VARS *const vars)
+void EnemyEcl_CopySharedVars(ECL_VARS *const vars)
 {
     memcpy(&vars->ints[8], m_SharedInts, sizeof(m_SharedInts));
     memcpy(&vars->floats[10], m_SharedFloats, sizeof(m_SharedFloats));

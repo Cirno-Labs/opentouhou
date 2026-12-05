@@ -8,7 +8,7 @@
 
 FAKE_ECL fake_Ecl;
 
-void Ecl_StartSub(ECL_STATE *const state, const int16_t sub)
+void EnemyEcl_StartSub(ECL_STATE *const state, const int16_t sub)
 {
     state->pc = 0;
     Timer_Set(&state->timer, 0);
@@ -19,7 +19,7 @@ void Ecl_StartSub(ECL_STATE *const state, const int16_t sub)
     fake_Ecl.start_count++;
 }
 
-ECL_RUN Ecl_RunEnemy(ENEMY *const enemy)
+ECL_RUN EnemyEcl_RunEnemy(ENEMY *const enemy)
 {
     fake_Ecl.run_count++;
     return fake_Ecl.on_run != nullptr //

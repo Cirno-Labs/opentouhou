@@ -12,7 +12,7 @@
 #define ECL_SPELL_CARD_COUNT 141
 
 // Lists the opcodes: the name, the number and the handler of each,
-// which ecl/ecl.h declares as Ecl_<handler>. Opcodes 0, 127 and
+// which ecl/ecl.h declares as EnemyEcl_<handler>. Opcodes 0, 127 and
 // 141 do nothing. A file with an opcode that is not in this list fails
 // the load. LOOP decrements a counter and jumps while it is above 0. 59
 // to 61 move in one mode for a number of frames. 64 to 72 fire with
@@ -284,19 +284,19 @@ typedef struct {
 // subroutine, pattern function or curve it does not have, or whose spell
 // card has no CP932 name in its 48 bytes or a number past the last card,
 // fails the load.
-RESULT Ecl_Load(void);
+RESULT EnemyEcl_Load(void);
 
-// Frees the file loaded by Ecl_Load.
-void Ecl_Free(void);
+// Frees the file loaded by EnemyEcl_Load.
+void EnemyEcl_Free(void);
 
 // Returns the number of timelines of the loaded file.
-int32_t Ecl_GetTimelineCount(void);
+int32_t EnemyEcl_GetTimelineCount(void);
 
 // Returns timeline index of the loaded file, ended by a negative time.
-const ECL_TIMELINE_ENTRY *Ecl_GetTimeline(int32_t index);
+const ECL_TIMELINE_ENTRY *EnemyEcl_GetTimeline(int32_t index);
 
 // Returns instruction pc of subroutine sub of the loaded file.
-ECL_INSTR *Ecl_GetInstr(int16_t sub, int32_t pc);
+ECL_INSTR *EnemyEcl_GetInstr(int16_t sub, int32_t pc);
 
 // Returns whether sub names a subroutine of the loaded file.
-bool Ecl_IsSub(int32_t sub);
+bool EnemyEcl_IsSub(int32_t sub);

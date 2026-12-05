@@ -127,7 +127,7 @@ static void M_SkipTo(const int32_t slot)
 static void M_Run(const ECL_FUNC func, const int32_t arg)
 {
     M_SkipTo(m_NextFired);
-    g_EclPatterns[func].run(&m_Enemy, arg);
+    g_EnemyEclPatterns[func].run(&m_Enemy, arg);
     m_NextFired = M_NextSlot();
 }
 
