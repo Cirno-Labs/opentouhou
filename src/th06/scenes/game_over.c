@@ -3,7 +3,6 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
 #include "th06/playfield.h"
 #include "th06/session.h"
 
@@ -131,7 +130,7 @@ static void M_OnNo(M_MENU *const menu)
 // Leaves the game over for request with the score shown in full.
 static void M_Leave(const SCENE_EVENT event)
 {
-    GameManager_CloseContinueMenu();
+    Session_SetOutOfLives(false);
     Scene_Notify(event);
     Session_ShowScore();
     Scene_Notify(SCENE_EVENT_DONE);
@@ -139,7 +138,7 @@ static void M_Leave(const SCENE_EVENT event)
 
 static void M_Continue(void)
 {
-    GameManager_CloseContinueMenu();
+    Session_SetOutOfLives(false);
     Session_Continue();
     Scene_Notify(SCENE_EVENT_DONE);
 }
@@ -154,7 +153,7 @@ static CHAIN_STATUS M_Update(void)
 {
     M_MENU *const menu = &m_Menu;
     if (g_Session->run.in_practice) {
-        GameManager_CloseContinueMenu();
+        Session_SetOutOfLives(false);
         Session_ShowScore();
         Scene_Notify(SCENE_EVENT_ENTER_SCORE);
         Scene_Notify(SCENE_EVENT_DONE);

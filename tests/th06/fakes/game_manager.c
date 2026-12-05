@@ -37,21 +37,6 @@ void GameManager_Remove(void)
     fake_GameManager.remove_next_stage = g_Session->run.stage_cleared;
 }
 
-void GameManager_OpenContinueMenu(void)
-{
-    fake_GameManager.state.mode.in_continue_menu = true;
-}
-
-void GameManager_CloseContinueMenu(void)
-{
-    fake_GameManager.state.mode.in_continue_menu = false;
-}
-
-void GameManager_ClosePause(void)
-{
-    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_NONE;
-}
-
 void GameManager_SetReplay(const char *const path)
 {
     const size_t size = strlen(path) + 1;

@@ -24,13 +24,16 @@ void Scene_NotifyWith(
     switch (event) {
     case SCENE_EVENT_RESUME_GAME:
         fake_Scene.pop_count++;
+        fake_Scene.paused = false;
         return;
     case SCENE_EVENT_DONE:
         fake_Scene.done_count++;
         return;
+    case SCENE_EVENT_PAUSE:
+        fake_Scene.paused = true;
+        [[fallthrough]];
     case SCENE_EVENT_OPEN_SELECT:
     case SCENE_EVENT_OPEN_OPTIONS:
-    case SCENE_EVENT_PAUSE:
     case SCENE_EVENT_OUT_OF_LIVES:
     case SCENE_EVENT_STAGE_CLEAR:
         fake_Scene.push_count++;
@@ -50,5 +53,5 @@ void Scene_Notify(const SCENE_EVENT event)
 
 bool Scene_IsOpen(const SCENE scene)
 {
-    return false;
+    return scene == SCENE_PAUSE && fake_Scene.paused;
 }

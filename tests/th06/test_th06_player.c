@@ -36,6 +36,9 @@
 static CHAIN_STATUS M_CalcPlayer(void *const arg)
 {
     const PLAYER_RESULT result = Player_UpdateState();
+    if (result.out_of_lives) {
+        Session_SetOutOfLives(true);
+    }
     if (result.drop_items) {
         Item_DropDeathItems(result.drop_pos, result.last_life);
     }
@@ -1268,7 +1271,7 @@ TEST(the_last_death_opens_the_continue_menu)
     Session_Restore(&session);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(31);
-    CHECK(g_GameManager->mode.in_continue_menu);
+    CHECK(g_Session->run.out_of_lives);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_RESPAWNING);
     CHECK_EQ_INT(g_Session->player.lives, 0);
     CHECK_EQ_INT(g_Session->player.bombs, 1);

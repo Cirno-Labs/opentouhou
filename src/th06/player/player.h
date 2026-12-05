@@ -122,6 +122,8 @@ typedef struct {
     bool drop_items;
     bool last_life; // with no life left, which drops full power items
     VEC3 drop_pos;
+    // Opens the continue menu: the player respawns with no life left.
+    bool out_of_lives;
 } PLAYER_RESULT;
 
 extern PLAYER g_Player;

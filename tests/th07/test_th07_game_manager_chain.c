@@ -745,7 +745,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     fake_Playfield.area.x = 40.0f;
     M_HoldButtons(0x8);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPENING);
+    CHECK(Scene_IsOpen(SCENE_PAUSE));
     CHECK_EQ_INT(fake_Scene.push_count, 1);
     CHECK_EQ_INT(fake_Replay.pause_marks, 1);
     CHECK(g_Playfield->area.x == 32.0f);
@@ -756,8 +756,6 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     CHECK(!g_GameManager->mode.playing);
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_GameManager->stage_frames, 0);
-    Chain_RunDraw();
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPEN);
 }
 
 TEST(stage_6_pauses_without_the_music_early)
@@ -784,16 +782,16 @@ TEST(no_pause_in_a_demo_menu_or_dropped_calc)
     CHECK(g_GameManager->mode.calc_dropped);
     M_HoldButtons(0x8);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
+    CHECK(!Scene_IsOpen(SCENE_PAUSE));
     CHECK(!g_GameManager->mode.calc_dropped);
     Session_SetScoreDisabled(false);
-    GameManager_OpenContinueMenu();
+    Session_SetOutOfLives(true);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
-    GameManager_CloseContinueMenu();
+    CHECK(!Scene_IsOpen(SCENE_PAUSE));
+    Session_SetOutOfLives(false);
     Session_SetDemo(true);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
+    CHECK(!Scene_IsOpen(SCENE_PAUSE));
 }
 
 TEST(a_running_game_counts_its_frames)

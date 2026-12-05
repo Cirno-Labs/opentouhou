@@ -8,6 +8,8 @@
 #include "th06/game_time.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/scene.h"
+#include "th06/scenes/pause.h"
 #include "th06/session.h"
 
 #include "core/base/utils.h"
@@ -129,8 +131,11 @@ static uint32_t M_HashItems(const ITEM *items, uint32_t *count)
 void Th06Native_Sample(void *const context, uint32_t *const row)
 {
     const GAME_MANAGER *const game = g_GameManager;
-    const uint32_t flags = game->mode.playing | (uint32_t)game->mode.pause << 8
-        | (uint32_t)game->mode.in_continue_menu << 16
+    // The original counts the pause as opening until the menu has drawn.
+    const uint32_t pause =
+        Scene_IsOpen(SCENE_PAUSE) ? (Pause_IsDrawn() ? 2 : 1) : 0;
+    const uint32_t flags = game->mode.playing | pause << 8
+        | (uint32_t)g_Session->run.out_of_lives << 16
         | (uint32_t)(uint8_t)GameTime_IsFrozen() << 24;
     row[TH06_COLUMN_buttons] = g_Buttons->word;
     row[TH06_COLUMN_stage] = (uint32_t)g_Session->run.stage;

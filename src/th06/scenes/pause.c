@@ -3,7 +3,6 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
 #include "th06/playfield.h"
 #include "th06/session.h"
 
@@ -39,6 +38,8 @@ typedef struct {
     int32_t state_frames;
     ANM_VM sprites[M_PAUSE_SPRITE_COUNT];
     ANM_VM background;
+    bool closed; // play goes on, and the scene pops as its update returns
+    bool drawn; // the menu has drawn since it opened
 } M_MENU;
 
 static M_MENU m_Pause;
@@ -185,7 +186,7 @@ static void M_ClosePause(M_MENU *const menu, const bool quit)
         return;
     }
     menu->state = M_PAUSE_OPEN;
-    GameManager_ClosePause();
+    menu->closed = true;
     if (quit) {
         Scene_Notify(SCENE_EVENT_ABORT_GAME);
     }
@@ -247,7 +248,7 @@ static RESULT M_Begin(const SCENE from)
 static CHAIN_STATUS M_Update(void)
 {
     M_UpdatePause(&m_Pause);
-    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE) {
+    if (m_Pause.closed) {
         Scene_Notify(SCENE_EVENT_RESUME_GAME);
     }
     return CHAIN_CONTINUE;
@@ -255,6 +256,7 @@ static CHAIN_STATUS M_Update(void)
 
 static void M_Draw(void)
 {
+    m_Pause.drawn = true;
     const M_MENU *const menu = &m_Pause;
     Playfield_SetViewport(false);
     ANM_DRAW draw = Anm_GetScreenDraw();
@@ -286,3 +288,8 @@ const SCENE_STRATEGY g_ScenePause = {
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
 };
+
+bool Pause_IsDrawn(void)
+{
+    return m_Pause.drawn;
+}

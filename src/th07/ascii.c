@@ -6,6 +6,7 @@
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/replay.h"
+#include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 
@@ -92,8 +93,7 @@ static void M_StartScripts(ASCII_TEXT *const text)
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE
-        && !g_GameManager->mode.in_continue_menu) {
+    if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.out_of_lives) {
         for (int32_t i = 0; i < ASCII_POPUP_COUNT; i++) {
             ASCII_POPUP *const popup = &text->popups[i];
             if (!popup->active) {

@@ -3,7 +3,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -58,6 +57,7 @@ typedef struct {
     int32_t state_frames;
     ANM_VM sprites[M_PAUSE_VM_COUNT];
     ANM_VM background;
+    bool closed; // play goes on, and the scene pops as its update returns
 } M_PAUSE_MENU;
 
 static M_PAUSE_MENU m_Pause;
@@ -114,7 +114,7 @@ static bool M_StartBackground(ANM_VM *const background)
 static void M_ClosePause(M_PAUSE_MENU *const menu)
 {
     menu->state = 0;
-    GameManager_ClosePause();
+    menu->closed = true;
     M_Hide(menu->sprites, M_PAUSE_VM_COUNT);
 }
 
@@ -375,9 +375,6 @@ static void M_UpdatePause(M_PAUSE_MENU *const menu)
 
 static void M_DrawPause(M_PAUSE_MENU *const menu)
 {
-    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE) {
-        return;
-    }
     Playfield_SetViewport(false);
     ANM_DRAW draw = Playfield_GetDraw();
     draw.part = M_PAUSE_VM_COUNT;
@@ -396,16 +393,15 @@ static void M_DrawPause(M_PAUSE_MENU *const menu)
 
 static RESULT M_Begin(const SCENE from)
 {
+    m_Pause.closed = false;
     return OK;
 }
 
 // Runs the pause menu and pops the scene once it is closed.
 static CHAIN_STATUS M_Update(void)
 {
-    if (g_GameManager->mode.pause != GAME_MANAGER_PAUSE_NONE) {
-        M_UpdatePause(&m_Pause);
-    }
-    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE) {
+    M_UpdatePause(&m_Pause);
+    if (m_Pause.closed) {
         Scene_Notify(SCENE_EVENT_RESUME_GAME);
     }
     return CHAIN_CONTINUE;

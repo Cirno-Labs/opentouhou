@@ -1,8 +1,9 @@
 #include "th06/ascii.h"
 
 #include "th06/anm.h"
-#include "th06/game_manager.h"
 #include "th06/playfield.h"
+#include "th06/scene.h"
+#include "th06/session.h"
 #include "th06/settings.h"
 
 #include "core/base/color.h"
@@ -49,8 +50,7 @@ static void M_AddPopup(
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE
-        && !g_GameManager->mode.in_continue_menu) {
+    if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.out_of_lives) {
         for (int32_t i = 0; i < ASCII_POPUP_COUNT; i++) {
             ASCII_POPUP *const popup = &text->popups[i];
             if (!popup->active) {

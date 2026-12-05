@@ -465,6 +465,11 @@ void Session_SetDemo(const bool in_demo)
     m_Session.run.in_demo = in_demo;
 }
 
+void Session_SetOutOfLives(const bool out_of_lives)
+{
+    m_Session.run.out_of_lives = out_of_lives;
+}
+
 void Session_SetStageCleared(const bool cleared)
 {
     m_Session.run.stage_cleared = cleared;

@@ -12,6 +12,7 @@
 #include "th06/settings.h"
 
 #include "core/base/color.h"
+#include "core/base/utils.h"
 #include "stg/chain.h"
 
 #include <limits.h>
@@ -43,6 +44,37 @@ static void M_Setup(void)
     m_LaterCalls = 0;
 }
 
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    return OK;
+}
+
+static void M_EndScene(const SCENE next)
+{
+}
+
+static const SCENE_EDGE m_GameplayEdges[] = {
+    { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+};
+
+static const SCENE_EDGE m_PauseEdges[] = {
+    { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
+};
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_GAMEPLAY] = { m_GameplayEdges, ARRAY_SIZE(m_GameplayEdges) },
+    [SCENE_PAUSE] = { m_PauseEdges, ARRAY_SIZE(m_PauseEdges) },
+};
+
+// Opens and closes the pause over gameplay, with no scene running.
+static const SCENE_FLOW m_PauseFlow = {
+    .edges = m_Edges,
+    .scene_count = SCENE_COUNT,
+    .first = SCENE_GAMEPLAY,
+    .begin_scene = M_BeginScene,
+    .end_scene = M_EndScene,
+};
+
 static void M_Register(void)
 {
     CHECK(Result_Ignore(Ascii_Register()));
@@ -50,7 +82,7 @@ static void M_Register(void)
 
 static CHAIN_STATUS M_AfterReplayDeath(void *const arg)
 {
-    CHECK(!g_GameManager->mode.in_continue_menu);
+    CHECK(!g_Session->run.out_of_lives);
     CHECK_EQ_INT(g_Session->score.shown, 12345);
     m_LaterCalls++;
     return CHAIN_CONTINUE;
@@ -203,14 +235,16 @@ TEST(popups_move_for_61_calcs_and_freeze_in_both_menus)
     }
     CHECK(g_AsciiText->popups[0].active);
     CHECK(g_AsciiText->popups[0].pos.y == 20.0f);
-    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPEN;
+    Scene_Init(&m_PauseFlow, &g_HeapAllocator);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    Scene_Notify(SCENE_EVENT_PAUSE);
     Chain_RunCalc();
     CHECK_EQ_INT(g_AsciiText->popups[0].timer.current, 60);
-    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_NONE;
-    GameManager_OpenContinueMenu();
+    Scene_Notify(SCENE_EVENT_RESUME_GAME);
+    Session_SetOutOfLives(true);
     Chain_RunCalc();
     CHECK_EQ_INT(g_AsciiText->popups[0].timer.current, 60);
-    GameManager_CloseContinueMenu();
+    Session_SetOutOfLives(false);
     Chain_RunCalc();
     CHECK(!g_AsciiText->popups[0].active);
     CHECK(g_AsciiText->popups[0].pos.y == 19.5f);
@@ -239,7 +273,7 @@ TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
     M_Setup();
     M_Register();
     Session_SetReplay(true);
-    GameManager_OpenContinueMenu();
+    Session_SetOutOfLives(true);
     SESSION session = *g_Session;
     session.score.value = 12345;
     session.score.shown = 9000;
@@ -251,7 +285,7 @@ TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
     Chain_InitElem(&m_LaterElem, M_AfterReplayDeath, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_LaterElem, 4)));
     Chain_RunCalc();
-    CHECK(!g_GameManager->mode.in_continue_menu);
+    CHECK(!g_Session->run.out_of_lives);
     CHECK_EQ_INT(g_Session->score.shown, 12345);
     CHECK_EQ_INT(m_LaterCalls, 1);
     Chain_RunCalc();

@@ -62,6 +62,12 @@ void Scene_Notify(const SCENE_EVENT event)
     Scene_NotifyWith(event, nullptr, 0);
 }
 
+// Shows no scene open: the test runs no driver.
+bool Scene_IsOpen(const SCENE scene)
+{
+    return false;
+}
+
 void Anm_StartScript(ANM_VM *const vm, const int32_t script)
 {
     m_StartVms[m_StartCount] = vm;
@@ -103,7 +109,6 @@ static ANM_VM *M_OpenPause(void)
     M_Reset();
     m_AsciiText.capture_background = true;
     CHECK(Result_Log(g_ScenePause.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPEN;
     CHECK_EQ_INT(M_Update(0), CHAIN_CONTINUE);
     return m_StartVms[0];
 }
@@ -130,7 +135,6 @@ TEST(pause_starts_all_lines_and_falls_through_to_resume)
 {
     M_Reset();
     CHECK(Result_Log(g_ScenePause.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPENING;
     CHECK_EQ_INT(M_Update(0), CHAIN_CONTINUE);
     CHECK_EQ_INT(m_StartCount, 6);
     CHECK_EQ_INT(m_StepCount, 6);
@@ -172,11 +176,10 @@ TEST(pause_resume_waits_four_frames_for_selection_and_twenty_to_close)
     }
     M_ShowSprites(sprites, 6);
     M_UpdateFrames(19);
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPEN);
+    CHECK_EQ_INT(m_PopCount, 0);
     M_ClearStepCount();
     M_Update(0);
     CHECK_EQ_INT(m_PopCount, 1);
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
     CHECK_EQ_INT(m_StepCount, 7);
     for (int32_t i = 0; i < 6; i++) {
         CHECK(!sprites[i].shown);

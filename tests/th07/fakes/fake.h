@@ -268,6 +268,9 @@ typedef struct {
     SCENE_EVENT last_push;
     int32_t pop_count;
     int32_t done_count;
+    // Whether Scene_IsOpen shows the pause: PAUSE opens it and
+    // RESUME_GAME closes it.
+    bool paused;
     // What g_SceneStack shows.
     SCENE_STACK stack;
 } FAKE_SCENE;

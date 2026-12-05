@@ -476,7 +476,7 @@ TEST(game_result_discards_the_replay_on_quit)
 // Stops the calc while the continue menu is open, as th07/game_manager does.
 static CHAIN_STATUS M_FreezeForMenu(void *const arg)
 {
-    return g_GameManager->mode.in_continue_menu ? CHAIN_STOP : CHAIN_CONTINUE;
+    return g_Session->run.out_of_lives ? CHAIN_STOP : CHAIN_CONTINUE;
 }
 
 TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
@@ -499,7 +499,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     const int32_t bonuses = M_CalcCount(12);
     // The player sets the flag on its last death, then the gui clears the
     // stage in the same calc.
-    GameManager_OpenContinueMenu();
+    Session_SetOutOfLives(true);
     SceneTest_Push(&g_SceneFlow, SCENE_BONUS);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CalcCount(1), menus + 1);
@@ -507,7 +507,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     CHECK_EQ_INT((int32_t)g_Session->score.value, score);
     Session_SetPractice(true);
     CHECK(M_Tick(&m_NoInput));
-    CHECK(!g_GameManager->mode.in_continue_menu);
+    CHECK(!g_Session->run.out_of_lives);
     CHECK_EQ_INT((int32_t)g_Session->score.value, score + 100000);
     Chain_Remove(&freeze);
     M_Teardown();

@@ -5,7 +5,6 @@
 #include "th06/buttons.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/player/shot_type.h"
@@ -395,7 +394,7 @@ static void M_UpdateDying(PLAYER_RESULT *const result)
     player->vm.scale_y = 3.0f;
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (g_Session->player.lives <= 0) {
-        GameManager_OpenContinueMenu();
+        result->out_of_lives = true;
         return;
     }
     Session_LoseLife();
@@ -489,7 +488,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         g_Playfield->area.y + player->pos.y,
         0.49f,
     };
-    if (!g_GameManager->mode.in_continue_menu) {
+    if (!g_Session->run.out_of_lives) {
         Anm_DrawUnrotated(&player->vm, &draw);
         if (player->options.state != PLAYER_OPTIONS_NONE
             && (player->state.value == PLAYER_ALIVE
