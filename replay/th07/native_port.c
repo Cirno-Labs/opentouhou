@@ -5,6 +5,7 @@
 #include "th07/main.h"
 #include "th07/scene.h"
 #include "th07/scenes/title.h"
+#include "th07/settings.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
@@ -17,11 +18,15 @@ static bool M_Idle(void *const context)
     return Scene_Get() == SCENE_TITLE && Title_IsIdle();
 }
 
-// Turns off the fixes, which retail 1.00b lacks.
+// Turns off the fixes, which retail 1.00b lacks, and music and sound, as
+// the th07.cfg that retail_port.c stages does. The rest of that file
+// matches the settings' defaults.
 static void M_Start(void *const arg, void *const data)
 {
     START_STATE *const start = data;
     start->rng_seed = 0;
+    start->settings.music = SETTINGS_MUSIC_OFF;
+    start->settings.sound = false;
     start->settings.fix_replay_desync = false;
     start->settings.fix_input_lag = false;
 }
