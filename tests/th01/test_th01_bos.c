@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/bos.h"
+#include "th01/assets/loaders/bos.h"
 
 #include "core/base/arena.h"
 #include "core/io/file.h"

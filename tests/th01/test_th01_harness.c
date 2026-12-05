@@ -2,8 +2,8 @@
 #include "replay/th01/harness.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "th01/assets/loaders/score_data.h"
 #include "th01/input.h"
-#include "th01/score_data.h"
 #include "th01/settings.h"
 
 #include "core/base/memory.h"

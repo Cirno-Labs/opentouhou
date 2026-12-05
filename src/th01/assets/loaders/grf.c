@@ -1,4 +1,4 @@
-#include "th01/grf.h"
+#include "th01/assets/loaders/grf.h"
 
 #include <string.h>
 

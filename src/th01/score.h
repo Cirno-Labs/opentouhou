@@ -1,8 +1,8 @@
 #pragma once
 
+#include "th01/assets/loaders/score_data.h"
 #include "th01/input.h"
 #include "th01/palette.h"
-#include "th01/score_data.h"
 #include "th01/text.h"
 #include "th01/wait.h"
 

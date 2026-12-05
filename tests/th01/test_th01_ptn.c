@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/ptn.h"
+#include "th01/assets/loaders/ptn.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"

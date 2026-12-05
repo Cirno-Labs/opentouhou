@@ -1,4 +1,4 @@
-#include "th01/grz.h"
+#include "th01/assets/loaders/grz.h"
 
 #include <string.h>
 

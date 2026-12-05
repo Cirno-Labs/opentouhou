@@ -1,4 +1,4 @@
-#include "th01/stage_data.h"
+#include "th01/assets/loaders/stage_data.h"
 
 #include <string.h>
 

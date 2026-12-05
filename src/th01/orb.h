@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/ptn.h"
+#include "th01/assets/loaders/ptn.h"
 #include "th01/video.h"
 
 #define ORB_WIDTH 32

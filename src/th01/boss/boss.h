@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/bos.h"
+#include "th01/assets/loaders/bos.h"
 
 #include "core/vfs/types.h"
 #include "pc98/zun/pi.h"
