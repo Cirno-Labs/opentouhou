@@ -6,10 +6,9 @@
 
 #include <stdint.h>
 
-// Runs stage setup, pause gating, demo timing and the calcs that slow
+// Runs stage setup, demo timing, pause gating and the calcs that slow
 // playback and slow mode drop, and drives the session's score counting
-// each frame. Unported modules have explicit stand-ins. The depth clear
-// and the loading screen come with their presentation modules.
+// each frame.
 
 // Names the steps of the pause. The calc that the menu button pauses
 // opens the pause menu, and the draw after it shows the menu open.
