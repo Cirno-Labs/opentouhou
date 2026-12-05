@@ -21,7 +21,7 @@ static void M_Update(void)
         break;
     case FAKE_GAME_OVER_EXIT:
         GameManager_EndCredit(false);
-        Scene_Request(SCENE_TITLE);
+        Scene_Request(SCENE_OPENING);
         break;
     default:
         break;

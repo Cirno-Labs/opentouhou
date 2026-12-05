@@ -709,16 +709,6 @@ static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
         g_Session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
 }
 
-void Title_BeginProgram(void)
-{
-    Palette_SetTone(0);
-    Text_ClearConsole();
-    Draw_ClipReset();
-    Text_SetGaiji(&g_Assets->title.gaiji);
-    M_BeginDisplay();
-    M_BeginProgram();
-}
-
 // Acts on what the menu handed over.
 static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 {
@@ -754,8 +744,6 @@ static RESULT M_Begin(const SCENE from)
         if (from == SCENE_LOGO) {
             M_BeginDisplay();
             M_BeginProgram();
-        } else {
-            Title_BeginProgram();
         }
         M_Run(Input_Sense(g_Input));
     }
@@ -779,4 +767,27 @@ const SCENE_STRATEGY g_SceneTitle = {
     .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
+};
+
+static RESULT M_OpeningBegin(const SCENE from)
+{
+    Program_Enter(from);
+    Palette_SetTone(0);
+    Text_ClearConsole();
+    Draw_ClipReset();
+    Text_SetGaiji(&g_Assets->title.gaiji);
+    M_BeginDisplay();
+    M_BeginProgram();
+    const bool demo = from == SCENE_GAMEPLAY && g_Session->demo_num != 0;
+    Scene_Request(demo ? SCENE_SCORE_BROWSE : SCENE_TITLE);
+    return OK;
+}
+
+static void M_OpeningUpdate(void)
+{
+}
+
+const SCENE_STRATEGY g_SceneOpening = {
+    .begin = M_OpeningBegin,
+    .update = M_OpeningUpdate,
 };

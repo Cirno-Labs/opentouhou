@@ -589,7 +589,7 @@ static void M_EntryUpdate(void)
         m_SavePending = true;
     }
     if (events.result == SCORES_ENTRY_COMPLETE) {
-        Scene_Request(m_Ending ? SCENE_TITLE : SCENE_GAMEPLAY);
+        Scene_Request(m_Ending ? SCENE_OPENING : SCENE_GAMEPLAY);
     }
 }
 
@@ -634,9 +634,8 @@ static RESULT M_BrowseBegin(const SCENE from)
 {
     Program_Enter(from);
     memset(&m_BrowseWait, 0, sizeof(m_BrowseWait));
-    const bool demo = from == SCENE_GAMEPLAY;
+    const bool demo = from == SCENE_OPENING;
     if (demo) {
-        Title_BeginProgram();
         Palette_SetTone(100);
     }
     M_BeginView(&m_Scores, &g_Settings, &g_Assets->scores, demo ? 350 : 2000);

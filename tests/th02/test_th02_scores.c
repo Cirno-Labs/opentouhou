@@ -127,7 +127,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
         CHECK(m_Saved);
         CHECK_EQ_INT(
             fake_Scene.last_request,
-            ending != 0 ? SCENE_TITLE : SCENE_GAMEPLAY);
+            ending != 0 ? SCENE_OPENING : SCENE_GAMEPLAY);
         CHECK_EQ_INT(g_WaitVSync->count2, 0);
         CHECK_EQ_INT(sections[0].records[0].score, 10000);
         CHECK_EQ_INT(sections[2].records[0].score, 10000);

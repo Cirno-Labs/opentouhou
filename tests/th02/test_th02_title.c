@@ -49,6 +49,8 @@ static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
     switch (scene) {
     case SCENE_LOGO:
         return &g_SceneLogo;
+    case SCENE_OPENING:
+        return &g_SceneOpening;
     case SCENE_SCORE_BROWSE:
         return &g_SceneScoreBrowse;
     case SCENE_MUSIC_ROOM:
@@ -68,6 +70,13 @@ static void M_Switch(const SCENE scene, const SCENE from)
     m_Top = nullptr;
     m_Scene = M_Strategy(scene);
     CHECK(IS_OK(m_Scene->begin(from)));
+}
+
+// Begins OP again from from, as the driver would through the opening.
+static void M_Return(const SCENE from)
+{
+    M_Switch(SCENE_OPENING, from);
+    M_Switch(fake_Scene.last_request, SCENE_OPENING);
 }
 
 // Joins the fake's Audio_ calls, MusicOn queries left out.
@@ -558,7 +567,7 @@ TEST(program_return_resets_the_display_for_the_title)
     Video_ShowPage(1);
     Video_AccessPage(1);
     Video_SetSplit(23, 15080, 8);
-    M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
+    M_Return(SCENE_GAMEPLAY);
     CHECK(!M_InMenu());
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);
@@ -592,7 +601,7 @@ TEST(demo_return_browses_the_scores_before_the_title_keeping_the_counters)
     TestVSync_Set(0, 0, 400);
     Palette_SetTone(0);
     Fake_Reset();
-    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
+    M_Return(SCENE_GAMEPLAY);
     CHECK(!M_InMenu());
     CHECK_EQ_INT(g_Palette->tone, 100);
     for (unsigned edge = 0; edge < 371; edge++) {
@@ -613,16 +622,16 @@ TEST(demo_rotation_follows_the_last_demo_and_restarts_after_a_game)
     FIXTURE f;
     M_Init(&f);
     CHECK_EQ_INT(M_IdleDemo(), 1);
-    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
+    M_Return(SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 2);
-    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
+    M_Return(SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 3);
-    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
+    M_Return(SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 1);
     SESSION session = *g_Session;
     session.demo_num = 0;
     TestSession_Set(session);
-    M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
+    M_Return(SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 1);
     M_Free(&f);
 }
@@ -635,7 +644,7 @@ TEST(demo_return_keeps_held_keys_locked_until_release_and_discards_exit_key)
     M_Sense(GAME_KEY_CANCEL, false);
     TestVSync_Set(0, 0, 0);
     Fake_Reset();
-    M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
+    M_Return(SCENE_GAMEPLAY);
     for (unsigned edge = 0; edge < 3; edge++) {
         M_Edge(GAME_KEY_CANCEL);
         CHECK(!M_InMenu());
@@ -681,7 +690,7 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     M_Edge(0);
     M_Edge(GAME_KEY_UP);
     CHECK_EQ_INT(g_Menu->selection, 0);
-    M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
+    M_Return(SCENE_GAMEPLAY);
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);

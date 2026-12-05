@@ -71,7 +71,7 @@ bool Program_Failed(void)
 void Program_Enter(const SCENE from)
 {
     Fake_Called("Program_Enter");
-    if (from != SCENE_TITLE && from != SCENE_MUSIC_ROOM
+    if (from != SCENE_OPENING && from != SCENE_TITLE && from != SCENE_MUSIC_ROOM
         && from != SCENE_SCORE_BROWSE && from != SCENE_OPTIONS
         && from != SCENE_SELECT) {
         Wait_BeginProgram();

@@ -7,11 +7,6 @@
 
 FAKE_TITLE fake_Title;
 
-void Title_BeginProgram(void)
-{
-    Fake_Called("Title_BeginProgram");
-}
-
 RESULT Title_LoadAssets(
     VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *out)
 {
@@ -45,4 +40,21 @@ static void M_Update(void)
 const SCENE_STRATEGY g_SceneTitle = {
     .begin = M_Begin,
     .update = M_Update,
+};
+
+static RESULT M_OpeningBegin(const SCENE from)
+{
+    Program_Enter(from);
+    const bool demo = from == SCENE_GAMEPLAY && g_Session->demo_num != 0;
+    Scene_Request(demo ? SCENE_SCORE_BROWSE : SCENE_TITLE);
+    return OK;
+}
+
+static void M_OpeningUpdate(void)
+{
+}
+
+const SCENE_STRATEGY g_SceneOpening = {
+    .begin = M_OpeningBegin,
+    .update = M_OpeningUpdate,
 };
