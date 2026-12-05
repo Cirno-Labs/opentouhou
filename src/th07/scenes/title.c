@@ -725,7 +725,13 @@ static CHAIN_STATUS M_Update(void)
 {
     M_MENU *const menu = &m_Menu;
     if (menu->splash) {
-        return M_UpdateSplash(menu);
+        const CHAIN_STATUS status = M_UpdateSplash(menu);
+        // The original runs the splash inside the calc that adds the
+        // title, so the title's first update follows the splash's last
+        // frame in the same calc.
+        if (menu->splash || status != CHAIN_CONTINUE) {
+            return status;
+        }
     }
     const CHAIN_STATUS status = M_RunState(menu);
     if (status == CHAIN_REMOVE) {
