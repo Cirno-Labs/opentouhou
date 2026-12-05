@@ -2,8 +2,8 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
-#include "core/config.h"
 #include "core/gfx.h"
+#include "core/ini.h"
 #include "core/text/font_registry.h"
 #include "shell/data.h"
 #include "shell/game.h"
@@ -172,8 +172,12 @@ static RESULT M_Start(M_NATIVE *const native)
     if (!run->headless) {
         MUST(M_OpenVideo(native));
     }
-    if (port->game->settings_schema != nullptr) {
-        Config_SetDefaults(port->game->settings_schema, port->game->settings);
+    if (port->game->load_settings != nullptr) {
+        // Loads from an empty INI, which puts every default in place.
+        INI *defaults;
+        MUST(Ini_Parse("", 0, &g_HeapAllocator, &defaults));
+        port->game->load_settings(defaults);
+        Ini_Free(defaults);
     }
     if (port->configure != nullptr) {
         port->configure(port->port.context);

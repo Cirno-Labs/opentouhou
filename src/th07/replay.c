@@ -631,16 +631,16 @@ static void M_BuildConfig(
     Writer_WriteI16(&writer, 600); // pad threshold x
     Writer_WriteI16(&writer, 600); // pad threshold y
     Writer_WriteU8(&writer, lives);
-    Writer_WriteU8(&writer, (uint8_t)g_Settings.bombs);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->bombs);
     Writer_WriteU8(&writer, 0); // 32-bit color
-    Writer_WriteU8(&writer, (uint8_t)g_Settings.music);
-    Writer_WriteU8(&writer, g_Settings.sound ? 1 : 0);
-    Writer_WriteU8(&writer, (uint8_t)g_Settings.difficulty);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->music);
+    Writer_WriteU8(&writer, g_Settings->sound ? 1 : 0);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->difficulty);
     Writer_WriteU8(&writer, 1); // windowed
     Writer_WriteU8(&writer, 0); // frame skip
-    Writer_WriteU8(&writer, (uint8_t)g_Settings.effects_quality);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->effects_quality);
     Writer_WriteU8(&writer, score_disabled ? 1 : 0);
-    Writer_WriteU8(&writer, g_Settings.shoot_focuses ? 1 : 0);
+    Writer_WriteU8(&writer, g_Settings->shoot_focuses ? 1 : 0);
     for (int i = 0; i < 13; i++) {
         Writer_WriteU8(&writer, 0);
     }
@@ -713,7 +713,7 @@ static RESULT M_RecordAdded(void *const arg)
         stage->frames, &replay->capacities[slot], 1, sizeof(REPLAY_FRAME));
     stage->frames[0] = (REPLAY_FRAME) {};
     stage->frame_count = 1;
-    replay->skip_record = g_Settings.fix_input_lag;
+    replay->skip_record = g_Settings->fix_input_lag;
     return OK;
 }
 
@@ -739,7 +739,7 @@ static CHAIN_STATUS M_Record(void *const arg)
     if (!g_GameManager->mode.playing || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
-    if (!g_Settings.fix_input_lag) {
+    if (!g_Settings->fix_input_lag) {
         Buttons_TakeLive();
     }
     if (g_Session->run.score_disabled) {
@@ -915,7 +915,7 @@ static void M_ClearButtons(REPLAY_FILE *const file, int32_t slot, int32_t index)
 static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
 {
     uint8_t config[M_CONFIG_SIZE];
-    M_BuildConfig(config, (uint8_t)g_Settings.lives, g_Settings.slowdown);
+    M_BuildConfig(config, (uint8_t)g_Settings->lives, g_Settings->slowdown);
     return g_Session->run.in_practice
         || g_Session->run.difficulty >= DIFFICULTY_EXTRA
         || memcmp(config, file->config, M_CONFIG_SIZE) == 0;
@@ -995,7 +995,7 @@ void Replay_Free(REPLAY_FILE *const file)
 
 void Replay_TakeLiveButtons(void)
 {
-    if (g_Settings.fix_input_lag && !g_Session->run.in_replay) {
+    if (g_Settings->fix_input_lag && !g_Session->run.in_replay) {
         Buttons_TakeLive();
     }
 }
@@ -1017,7 +1017,7 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     M_REPLAY *const replay = Mem_AllocZ(sizeof(M_REPLAY));
     m_Replay = replay;
     replay->mode = mode;
-    replay->fix_desync = g_Settings.fix_replay_desync;
+    replay->fix_desync = g_Settings->fix_replay_desync;
     replay->path = path != nullptr ? Mem_Dup(path, strlen(path) + 1) : nullptr;
     if (mode == REPLAY_RECORD) {
         Chain_InitElem(&replay->calc, M_Record, replay);

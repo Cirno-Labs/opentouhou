@@ -188,7 +188,7 @@ static void M_DrawStrings(ASCII_TEXT *const text)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    if (g_Settings.show_fps && !text->hide_frame_rate
+    if (g_Settings->show_fps && !text->hide_frame_rate
         && text->frame_rate[0] != '\0') {
         const uint32_t color = text->color;
         const float scale_x = text->scale_x;

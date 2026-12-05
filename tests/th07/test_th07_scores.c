@@ -204,7 +204,7 @@ static void M_StartGame(const uint32_t score)
     Session_SetDifficulty(2);
     Session_SetStage(4);
     SESSION session = *g_Session;
-    session.run.start_lives = (uint8_t)g_Settings.lives;
+    session.run.start_lives = (uint8_t)g_Settings->lives;
     session.score.value = score;
     session.score.shown = score;
     Session_Restore(&session);

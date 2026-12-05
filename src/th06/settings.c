@@ -19,9 +19,9 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(SETTINGS, "game", "show_fps", show_fps, true),
 };
 
-const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
+static const CONFIG_SCHEMA m_Schema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
 
-SETTINGS g_Settings = {
+static SETTINGS m_Settings = {
     .lives = M_LIVES,
     .bombs = M_BOMBS,
     .difficulty = M_DIFFICULTY,
@@ -30,3 +30,30 @@ SETTINGS g_Settings = {
     .sound = true,
     .show_fps = true,
 };
+
+const SETTINGS *const g_Settings = &m_Settings;
+
+void Settings_Reset(void)
+{
+    Config_SetDefaults(&m_Schema, &m_Settings);
+}
+
+void Settings_Set(const SETTINGS *const settings)
+{
+    m_Settings = *settings;
+}
+
+void Settings_SetDifficulty(const int32_t difficulty)
+{
+    m_Settings.difficulty = difficulty;
+}
+
+void Settings_Load(const INI *const ini)
+{
+    Config_Load(&m_Schema, ini, &m_Settings);
+}
+
+void Settings_Save(INI *const ini)
+{
+    Config_Save(&m_Schema, ini, &m_Settings);
+}

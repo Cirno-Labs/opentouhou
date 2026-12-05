@@ -48,7 +48,7 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
         Random_U32InRange(100000);
     }
     Session_StartGame(
-        cherry_offset, (uint8_t)g_Settings.lives, g_Settings.slowdown);
+        cherry_offset, (uint8_t)g_Settings->lives, g_Settings->slowdown);
     MUST(Player_Register(), "player");
     if (!g_Session->run.in_replay) {
         Session_SetLives((float)g_Session->run.start_lives);

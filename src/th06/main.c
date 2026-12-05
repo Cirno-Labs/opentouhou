@@ -75,13 +75,13 @@ static RESULT M_Init(void)
     // original seeds it at start. Replays restore their own seeds.
     START_STATE start = {
         .rng_seed = (uint16_t)time(nullptr),
-        .settings = g_Settings,
+        .settings = *g_Settings,
     };
     Hook_Call(GAME_EVENT_START, &start);
     Random_SetSeed(start.rng_seed);
-    g_Settings = start.settings;
+    Settings_Set(&start.settings);
     Result_Log(
-        Gfx_SetScreen16Bit(g_Settings.color == SETTINGS_COLOR_16),
+        Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),
         LOG_LEVEL_WARNING);
     Ascii_EnableBackgroundCapture(true);
     return OK;
@@ -128,8 +128,8 @@ const GAME_DESC g_GameDesc = {
     .logical_width = 640,
     .logical_height = 480,
     .input_schema = &g_InputSchema,
-    .settings_schema = &g_SettingsSchema,
-    .settings = &g_Settings,
+    .load_settings = Settings_Load,
+    .save_settings = Settings_Save,
     .patch_game = &g_PatchGame,
     .data_files = g_FilesData,
     .data_file_count = FILES_DATA_COUNT,

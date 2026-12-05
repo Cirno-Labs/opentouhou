@@ -227,8 +227,10 @@ static RESULT M_Start(const char *const directory)
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Audio_Init(), LOG_LEVEL_ERROR));
     Sound_Reset();
-    g_Settings.music = SETTINGS_MUSIC_WAVE;
-    g_Settings.sound = true;
+    SETTINGS settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_WAVE;
+    settings.sound = true;
+    Settings_Set(&settings);
     GameTime_Resume();
     return Sound_Init();
 }
@@ -457,12 +459,16 @@ TEST(sounds_stay_queued_while_sound_is_off)
 {
     char *const directory = M_Prepare("sound_off", -1, 16, m_Tracks, 1);
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
-    g_Settings.sound = false;
+    SETTINGS settings = *g_Settings;
+    settings.sound = false;
+    Settings_Set(&settings);
     Sound_Queue(SOUND_GRAZE);
     Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GRAZE);
-    g_Settings.sound = true;
+    settings = *g_Settings;
+    settings.sound = true;
+    Settings_Set(&settings);
     M_CheckNear(
         M_PlayEffect(SOUND_GRAZE), M_EffectFileValue(24) * M_Gain(-900));
     M_Stop(directory);
@@ -567,7 +573,9 @@ TEST(music_off_ignores_the_music_events)
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
     Sound_PlayMusic("bgm/th07_00.mid");
     M_CheckNear(M_StartMusic(), M_MusicValue(0));
-    g_Settings.music = SETTINGS_MUSIC_OFF;
+    SETTINGS settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_OFF;
+    Settings_Set(&settings);
     Sound_PauseMusic();
     Sound_Update();
     M_CheckNear(M_Mix(), M_MusicValue(1));
@@ -652,7 +660,9 @@ TEST(a_track_that_cannot_be_played_leaves_silence)
 TEST(player_without_audio_reports_failure_and_clears_the_events)
 {
     Sound_Reset();
-    g_Settings.music = SETTINGS_MUSIC_WAVE;
+    SETTINGS settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_WAVE;
+    Settings_Set(&settings);
     CHECK(!Result_Ignore(Sound_Init()));
     Sound_Queue(SOUND_GRAZE);
     Sound_PlayMusic("bgm/th07_01.mid");

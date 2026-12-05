@@ -283,8 +283,8 @@ static void M_StartSelect(M_MENU *const menu, const bool practice)
     if (g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
         Session_SetDifficulty(DIFFICULTY_NORMAL);
     }
-    if (g_Settings.difficulty >= DIFFICULTY_EXTRA) {
-        g_Settings.difficulty = DIFFICULTY_NORMAL;
+    if (g_Settings->difficulty >= DIFFICULTY_EXTRA) {
+        Settings_SetDifficulty(DIFFICULTY_NORMAL);
     }
 }
 

@@ -141,29 +141,45 @@ static void M_ToggleSetting(bool *const value)
 // choice.
 static bool M_ChangeOption(M_OPTIONS *const options, const int32_t step)
 {
+    SETTINGS settings = *g_Settings;
     switch (options->cursor) {
     case 0:
-        M_CycleSetting(&g_Settings.lives, 5, step);
-        return true;
+        M_CycleSetting(&settings.lives, 5, step);
+        break;
     case 1:
-        return true;
+        break;
     case 2:
         Sound_StopMusic();
-        M_CycleSetting(&g_Settings.music, 3, step);
+        M_CycleSetting(&settings.music, 3, step);
+        Settings_Set(&settings);
         Sound_PlayMusic(M_TITLE_MUSIC);
-        return true;
+        break;
     case 3:
-        M_ToggleSetting(&g_Settings.sound);
-        return true;
+        M_ToggleSetting(&settings.sound);
+        break;
     case 4:
         M_CycleSetting(&options->pending_windowed, 2, step);
-        return true;
+        break;
     case 5:
-        M_ToggleSetting(&g_Settings.slowdown);
-        return true;
+        M_ToggleSetting(&settings.slowdown);
+        break;
     default:
         return false;
     }
+    Settings_Set(&settings);
+    return true;
+}
+
+// Puts back the settings of the reset row.
+static void M_ResetSettings(void)
+{
+    SETTINGS settings = *g_Settings;
+    settings.lives = 2;
+    settings.bombs = 3;
+    settings.music = SETTINGS_MUSIC_WAVE;
+    settings.sound = true;
+    settings.slowdown = false;
+    Settings_Set(&settings);
 }
 
 static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
@@ -196,13 +212,13 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
             Title_Highlight(9, 9, options->cursor);
         }
         M_ShowHelp(options);
-        Title_Highlight(0x12, 5, g_Settings.lives);
+        Title_Highlight(0x12, 5, g_Settings->lives);
         Title_SetSprite(Title_GetSprite(0x17), 0);
         Title_SetSprite(Title_GetSprite(0x18), 1);
-        Title_Highlight(0x19, 3, g_Settings.music);
-        Title_Highlight(0x1c, 2, g_Settings.sound ? 1 : 0);
+        Title_Highlight(0x19, 3, g_Settings->music);
+        Title_Highlight(0x1c, 2, g_Settings->sound ? 1 : 0);
         Title_Highlight(0x1e, 2, options->pending_windowed);
-        Title_Highlight(0x20, 2, g_Settings.slowdown ? 1 : 0);
+        Title_Highlight(0x20, 2, g_Settings->slowdown ? 1 : 0);
         if (options->input_lockout < 4) {
             break;
         }
@@ -223,11 +239,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         if (Buttons_Pressed(BUTTONS_MASK_ok)) {
             switch (options->cursor) {
             case 6:
-                g_Settings.lives = 2;
-                g_Settings.bombs = 3;
-                g_Settings.music = SETTINGS_MUSIC_WAVE;
-                g_Settings.sound = true;
-                g_Settings.slowdown = false;
+                M_ResetSettings();
                 Sound_Queue(SOUND_OK);
                 break;
             case 7:
@@ -444,7 +456,7 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
         }
         M_ShowHelp(options);
         M_ShowMapping(options);
-        Title_Highlight(0x41, 2, g_Settings.shoot_focuses ? 1 : 0);
+        Title_Highlight(0x41, 2, g_Settings->shoot_focuses ? 1 : 0);
         // shell/game reports a press once, as the original assigns a held
         // button once.
         INPUT_BINDING pressed;
@@ -458,11 +470,15 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
             Sound_Queue(SOUND_OK);
         }
         // Left and right in one calc toggle twice.
-        if (Buttons_Pressed(BUTTONS_MASK_left) && options->cursor == 9) {
-            M_ToggleSetting(&g_Settings.shoot_focuses);
-        }
-        if (Buttons_Pressed(BUTTONS_MASK_right) && options->cursor == 9) {
-            M_ToggleSetting(&g_Settings.shoot_focuses);
+        if (options->cursor == 9) {
+            SETTINGS settings = *g_Settings;
+            if (Buttons_Pressed(BUTTONS_MASK_left)) {
+                M_ToggleSetting(&settings.shoot_focuses);
+            }
+            if (Buttons_Pressed(BUTTONS_MASK_right)) {
+                M_ToggleSetting(&settings.shoot_focuses);
+            }
+            Settings_Set(&settings);
         }
         if (g_Buttons->word != 0) {
             options->menu_idle_frames = 0;
@@ -476,7 +492,9 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
                 options->mapping = M_DefaultMapping();
                 options->committed = options->mapping;
                 options->reset_pad = true;
-                g_Settings.shoot_focuses = true;
+                SETTINGS settings = *g_Settings;
+                settings.shoot_focuses = true;
+                Settings_Set(&settings);
             } else if (options->cursor == 11) {
                 return M_LeaveKeyConfig(options);
             }

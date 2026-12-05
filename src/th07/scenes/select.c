@@ -132,7 +132,7 @@ static bool M_IsExtraState(const M_STATE state)
 
 static bool M_CharacterOpen(const int32_t character)
 {
-    switch (g_Settings.difficulty) {
+    switch (g_Settings->difficulty) {
     case DIFFICULTY_EXTRA:
         return Progress_IsExtraUnlocked(character * 2)
             || Progress_IsExtraUnlocked(character * 2 + 1);
@@ -147,7 +147,7 @@ static bool M_CharacterOpen(const int32_t character)
 static bool M_ShotOpen(const int32_t shot)
 {
     const int32_t index = g_Session->run.character * 2 + shot;
-    switch (g_Settings.difficulty) {
+    switch (g_Settings->difficulty) {
     case DIFFICULTY_EXTRA:
         return Progress_IsExtraUnlocked(index);
     case DIFFICULTY_PHANTASM:
@@ -216,7 +216,7 @@ static void M_ChooseCharacter(M_SELECT *const select, const bool clear)
 
 static void M_MarkDifficulty(M_SELECT *const select)
 {
-    const int32_t difficulty = g_Settings.difficulty;
+    const int32_t difficulty = g_Settings->difficulty;
     if (difficulty < DIFFICULTY_EXTRA) {
         Title_GetSprite(difficulty + 0x43)->pending_interrupt = 9;
     } else if (!Progress_IsAnyPhantasmUnlocked()) {
@@ -255,7 +255,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
                     return M_FailLoad(result);
                 }
             }
-            select->cursor = g_Settings.difficulty;
+            select->cursor = g_Settings->difficulty;
             if (!extra) {
                 Title_Interrupt(7);
             } else if (!Progress_IsAnyPhantasmUnlocked()) {
@@ -295,7 +295,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             M_HighlightDifficulty(select);
         }
         if (Buttons_Pressed(BUTTONS_MASK_ok)) {
-            g_Settings.difficulty = extra ? select->cursor + 4 : select->cursor;
+            Settings_SetDifficulty(extra ? select->cursor + 4 : select->cursor);
             Sound_Queue(SOUND_OK);
             M_SetState(
                 select,
@@ -307,7 +307,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             return CHAIN_CONTINUE;
         }
         if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-            g_Settings.difficulty = extra ? select->cursor + 4 : select->cursor;
+            Settings_SetDifficulty(extra ? select->cursor + 4 : select->cursor);
             Sound_Queue(SOUND_CANCEL);
             select->sub_state = M_SUB_LEAVE;
             select->state_frames = 0;
@@ -447,7 +447,7 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
             Session_SetShotType((uint8_t)select->cursor);
             Sound_Queue(SOUND_OK);
             if (!g_Session->run.in_practice) {
-                Session_SetDifficulty(g_Settings.difficulty);
+                Session_SetDifficulty(g_Settings->difficulty);
                 Session_SetStage(
                     g_Session->run.difficulty < DIFFICULTY_EXTRA
                         ? 0
@@ -482,7 +482,7 @@ static int32_t M_PracticeStages(void)
     const int32_t shot =
         g_Session->run.character * 2 + g_Session->run.shot_type;
     int32_t count =
-        g_Progress->clears[shot].with_continues[g_Settings.difficulty];
+        g_Progress->clears[shot].with_continues[g_Settings->difficulty];
     if (count >= 99) {
         count = 6;
     }
@@ -512,7 +512,7 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
         Title_MoveCursor(&select->cursor, count);
         if (Buttons_Pressed(BUTTONS_MASK_ok)) {
             Sound_Queue(SOUND_OK);
-            Session_SetDifficulty(g_Settings.difficulty);
+            Session_SetDifficulty(g_Settings->difficulty);
             Session_SetStage(select->cursor);
             return M_StartPlay();
         }
@@ -542,7 +542,7 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
     pos.y += 16.0f;
     const int32_t shot =
         g_Session->run.character * 2 + g_Session->run.shot_type;
-    const int32_t difficulty = g_Settings.difficulty;
+    const int32_t difficulty = g_Settings->difficulty;
     const int32_t cleared = g_Progress->clears[shot].with_continues[difficulty];
     for (int32_t i = 0; i < 6; i++) {
         Ascii_SetHighlight(i == select->cursor);

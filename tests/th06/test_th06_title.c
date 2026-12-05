@@ -92,7 +92,7 @@ static void M_Setup(const char *const case_name)
     GameManager_Reset();
     Session_Reset();
     Saves_Load();
-    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
+    Settings_Reset();
     Buttons_Clear();
     Buttons_SetSharedFocus(false);
     memset(&m_Input, 0, sizeof(m_Input));
@@ -198,8 +198,10 @@ static bool M_TitleRemoved(void)
 TEST(start_sets_up_a_game_from_the_settings)
 {
     M_Setup("start");
-    g_Settings.lives = 4;
-    g_Settings.bombs = 0;
+    SETTINGS settings = *g_Settings;
+    settings.lives = 4;
+    settings.bombs = 0;
+    Settings_Set(&settings);
     M_OpenTitleMenu();
     M_ConfirmSelects();
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
@@ -212,7 +214,7 @@ TEST(start_sets_up_a_game_from_the_settings)
     CHECK_EQ_INT(g_Session->player.bombs, 0);
     CHECK(!g_Session->run.in_replay);
     CHECK(!g_Session->run.in_practice);
-    CHECK_EQ_INT(g_Settings.difficulty, 1);
+    CHECK_EQ_INT(g_Settings->difficulty, 1);
     M_Teardown();
 }
 
@@ -235,7 +237,7 @@ TEST(the_selects_choose_difficulty_character_and_shot)
     CHECK_EQ_INT(g_Session->run.difficulty, 3);
     CHECK_EQ_INT(g_Session->run.character, 1);
     CHECK_EQ_INT(g_Session->run.shot_type, 1);
-    CHECK_EQ_INT(g_Settings.difficulty, 3);
+    CHECK_EQ_INT(g_Settings->difficulty, 3);
     M_Teardown();
 }
 
@@ -252,8 +254,10 @@ TEST(the_cursor_skips_a_locked_extra_start)
 TEST(extra_start_needs_a_clear_and_starts_with_two_lives)
 {
     M_Setup("extra");
-    g_Settings.lives = 4;
-    g_Settings.bombs = 0;
+    SETTINGS settings = *g_Settings;
+    settings.lives = 4;
+    settings.bombs = 0;
+    Settings_Set(&settings);
     M_OpenTitleMenu();
     Progress_MarkCleared(1, 2, false);
     M_Press(m_Down);
@@ -271,14 +275,16 @@ TEST(extra_start_needs_a_clear_and_starts_with_two_lives)
     CHECK_EQ_INT(g_Session->run.stage, 6);
     CHECK_EQ_INT(g_Session->player.lives, 2);
     CHECK_EQ_INT(g_Session->player.bombs, 3);
-    CHECK_EQ_INT(g_Settings.difficulty, 4);
+    CHECK_EQ_INT(g_Settings->difficulty, 4);
     M_Teardown();
 }
 
 TEST(practice_starts_at_a_cleared_stage)
 {
     M_Setup("practice");
-    g_Settings.lives = 0;
+    SETTINGS settings = *g_Settings;
+    settings.lives = 0;
+    Settings_Set(&settings);
     M_OpenTitleMenu();
     Progress_MarkCleared(0, 0, true);
     M_Press(m_Down);
@@ -435,29 +441,29 @@ TEST(the_options_change_and_restore_the_settings)
     M_Press(m_Shoot);
     M_Run(32);
     M_Press(m_Right);
-    CHECK_EQ_INT(g_Settings.lives, 3);
+    CHECK_EQ_INT(g_Settings->lives, 3);
     M_Press((BUTTONS_SAMPLE) { .left = true });
     M_Press((BUTTONS_SAMPLE) { .left = true });
     M_Press((BUTTONS_SAMPLE) { .left = true });
     M_Press((BUTTONS_SAMPLE) { .left = true });
-    CHECK_EQ_INT(g_Settings.lives, 4);
+    CHECK_EQ_INT(g_Settings->lives, 4);
     M_Press(m_Down);
     M_Press(m_Right);
-    CHECK_EQ_INT(g_Settings.bombs, 0);
+    CHECK_EQ_INT(g_Settings->bombs, 0);
     M_Press(m_Down);
     M_Press(m_Down);
     M_Press(m_Right);
-    CHECK_EQ_INT(g_Settings.music, SETTINGS_MUSIC_MIDI);
+    CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_MIDI);
     M_Press(m_Down);
     M_Press(m_Right);
-    CHECK(!g_Settings.sound);
+    CHECK(!g_Settings->sound);
     M_Press(m_Down);
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(g_Settings.lives, 2);
-    CHECK_EQ_INT(g_Settings.bombs, 3);
-    CHECK_EQ_INT(g_Settings.music, SETTINGS_MUSIC_WAVE);
-    CHECK(g_Settings.sound);
+    CHECK_EQ_INT(g_Settings->lives, 2);
+    CHECK_EQ_INT(g_Settings->bombs, 3);
+    CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_WAVE);
+    CHECK(g_Settings->sound);
     M_Teardown();
 }
 
@@ -471,7 +477,7 @@ TEST(options_opened_with_cancel_start_at_the_cancel_row)
     M_Press((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
     M_Run(32);
     M_Press(m_Right);
-    CHECK_EQ_INT(g_Settings.lives, 2);
+    CHECK_EQ_INT(g_Settings->lives, 2);
     M_Teardown();
 }
 
@@ -985,11 +991,11 @@ TEST(the_graphic_row_cycles_and_keeps_its_highlight)
     M_Run(1);
     CHECK(!M_DrawnSelected(23));
     CHECK(M_DrawnSelected(24));
-    CHECK_EQ_INT(g_Settings.color, SETTINGS_COLOR_16);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
     M_Press(m_Right);
     M_Run(1);
     CHECK(M_DrawnSelected(23));
-    CHECK_EQ_INT(g_Settings.color, SETTINGS_COLOR_32);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_32);
     M_Press((BUTTONS_SAMPLE) { .left = true });
     M_Run(1);
     CHECK(M_DrawnSelected(24));
@@ -999,6 +1005,6 @@ TEST(the_graphic_row_cycles_and_keeps_its_highlight)
     M_Press(m_Shoot);
     M_Run(1);
     CHECK(M_DrawnSelected(24));
-    CHECK_EQ_INT(g_Settings.color, SETTINGS_COLOR_16);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
     M_Teardown();
 }

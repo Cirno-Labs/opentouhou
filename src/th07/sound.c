@@ -514,14 +514,14 @@ void Sound_Update(void)
         return;
     }
     M_StepFade();
-    if (g_Settings.music != SETTINGS_MUSIC_OFF) {
+    if (g_Settings->music != SETTINGS_MUSIC_OFF) {
         M_ApplyMusic();
     }
     m_SoundEvents.music = SOUND_MUSIC_KEEP;
     m_SoundEvents.fade_out = false;
     m_SoundEvents.pause = SOUND_PAUSE_KEEP;
     M_StartMusic();
-    if (g_Settings.sound) {
+    if (g_Settings->sound) {
         M_PlayQueued();
     }
 }

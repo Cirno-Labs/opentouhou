@@ -198,7 +198,7 @@ static void M_Setup(const char *const case_name)
         FakeShell_SetDeviceInput(
             (INPUT_DEVICE)device, &m_NoInput, sizeof(m_NoInput));
     }
-    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
+    Settings_Reset();
     Buttons_Clear();
     Buttons_ClearPlay();
     Sound_Reset();
@@ -365,7 +365,7 @@ TEST(the_selects_choose_difficulty_character_and_shot)
     CHECK_EQ_INT(g_Session->run.difficulty, 3);
     CHECK_EQ_INT(g_Session->run.character, 2);
     CHECK_EQ_INT(g_Session->run.shot_type, 1);
-    CHECK_EQ_INT(g_Settings.difficulty, 3);
+    CHECK_EQ_INT(g_Settings->difficulty, 3);
     M_Teardown();
 }
 
@@ -384,7 +384,7 @@ TEST(a_cancel_goes_back_one_select_and_keeps_the_choice)
     M_Run(30);
     M_Press(m_Bomb);
     M_Run(30);
-    CHECK_EQ_INT(g_Settings.difficulty, 2);
+    CHECK_EQ_INT(g_Settings->difficulty, 2);
     M_Run(10);
     M_ConfirmSelects();
     CHECK(M_PlayRequested());
@@ -415,7 +415,7 @@ TEST(extra_starts_at_stage_seven_with_an_open_shot)
     CHECK_EQ_INT(g_Session->run.stage, 6);
     CHECK_EQ_INT(g_Session->run.character, 1);
     CHECK_EQ_INT(g_Session->run.shot_type, 1);
-    CHECK_EQ_INT(g_Settings.difficulty, 4);
+    CHECK_EQ_INT(g_Settings->difficulty, 4);
     M_Teardown();
 }
 
@@ -667,23 +667,23 @@ TEST(the_options_change_the_settings_and_the_window_mode)
     M_Setup("options");
     M_OpenOptions();
     M_Press(m_Right);
-    CHECK_EQ_INT(g_Settings.lives, 3);
+    CHECK_EQ_INT(g_Settings->lives, 3);
     M_Press(m_Down);
     M_Press(m_Left);
     M_Press(m_Down);
     M_Tick(m_Left);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
-    CHECK_EQ_INT(g_Settings.music, 0);
+    CHECK_EQ_INT(g_Settings->music, 0);
     M_Tick(m_NoInput);
     M_Press(m_Down);
     M_Press(m_Right);
-    CHECK(!g_Settings.sound);
+    CHECK(!g_Settings->sound);
     M_Press(m_Down);
     M_Press(m_Right);
     CHECK_EQ_INT(g_FakeShell.request_count, 0);
     M_Press(m_Down);
     M_Press(m_Left);
-    CHECK(g_Settings.slowdown);
+    CHECK(g_Settings->slowdown);
     M_Press(m_Bomb);
     M_Press(m_Bomb);
     CHECK_EQ_INT(g_FakeShell.request_count, 1);
@@ -695,10 +695,10 @@ TEST(the_options_change_the_settings_and_the_window_mode)
     M_Run(4);
     M_PressTimes(m_Down, 6);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(g_Settings.lives, 2);
-    CHECK_EQ_INT(g_Settings.music, SETTINGS_MUSIC_WAVE);
-    CHECK(g_Settings.sound);
-    CHECK(!g_Settings.slowdown);
+    CHECK_EQ_INT(g_Settings->lives, 2);
+    CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_WAVE);
+    CHECK(g_Settings->sound);
+    CHECK(!g_Settings->slowdown);
     M_Teardown();
 }
 
@@ -767,15 +767,15 @@ TEST(the_key_config_toggles_shoot_focus_and_restores_defaults)
     M_OpenKeyConfig();
     M_PressTimes(m_Down, 9);
     M_Press(m_Right);
-    CHECK(!g_Settings.shoot_focuses);
+    CHECK(!g_Settings->shoot_focuses);
     M_Press((BUTTONS_SAMPLE) { .left = true, .right = true });
-    CHECK(!g_Settings.shoot_focuses);
+    CHECK(!g_Settings->shoot_focuses);
     M_Press(m_Left);
-    CHECK(g_Settings.shoot_focuses);
+    CHECK(g_Settings->shoot_focuses);
     M_Press(m_Left);
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK(g_Settings.shoot_focuses);
+    CHECK(g_Settings->shoot_focuses);
     M_Press(m_Down);
     M_Press(m_Shoot);
     CHECK_EQ_INT(g_FakeShell.requests[0].kind, 'r');

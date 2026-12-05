@@ -383,10 +383,10 @@ RESULT Sound_Init(void)
 void Sound_Update(void)
 {
     if (m_Player.enabled) {
-        const bool music = g_Settings.music != SETTINGS_MUSIC_OFF;
+        const bool music = g_Settings->music != SETTINGS_MUSIC_OFF;
         M_StepFade();
         if (m_SoundEvents.music == SOUND_MUSIC_PLAY) {
-            if (music && g_Settings.sound) {
+            if (music && g_Settings->sound) {
                 M_PlayMusic(m_SoundEvents.music_path);
             }
         } else if (m_SoundEvents.music == SOUND_MUSIC_STOP && music) {
@@ -396,7 +396,7 @@ void Sound_Update(void)
             M_FadeOut(m_SoundEvents.fade_seconds);
         }
         M_StartMusic();
-        if (g_Settings.sound) {
+        if (g_Settings->sound) {
             M_PlayQueued();
         }
     }
