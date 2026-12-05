@@ -132,7 +132,7 @@ static void M_Setup(const char *const case_name)
     M_WriteData(case_name);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
+    Settings_Reset();
     GameManager_Reset();
     Session_Reset();
     Progress_Reset();
@@ -142,7 +142,9 @@ static void M_Setup(const char *const case_name)
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
         M_SetDevice((INPUT_DEVICE)device, &m_NoInput);
     }
-    g_Settings.shoot_focuses = true;
+    SETTINGS settings = *g_Settings;
+    settings.shoot_focuses = true;
+    Settings_Set(&settings);
     Saves_Load();
     Sound_Reset();
     fake_GameManager = (FAKE_GAME_MANAGER) { .on_register = M_Register };
@@ -568,7 +570,9 @@ TEST(the_shoot_focuses_setting_reaches_the_buttons)
     M_Teardown();
 
     M_Setup("no_focus");
-    g_Settings.shoot_focuses = false;
+    SETTINGS settings = *g_Settings;
+    settings.shoot_focuses = false;
+    Settings_Set(&settings);
     M_SetDevice(INPUT_DEVICE_GAMEPAD, &m_Shoot);
     const int32_t count = g_Buttons->shot_held_frames;
     for (int32_t calc = 0; calc < 10; calc++) {

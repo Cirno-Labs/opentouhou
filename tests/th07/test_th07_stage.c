@@ -146,7 +146,9 @@ static RESULT M_Setup(
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
-    g_Settings.effects_quality = 2;
+    SETTINGS settings = *g_Settings;
+    settings.effects_quality = 2;
+    Settings_Set(&settings);
     GameTime_Resume();
     Session_SetStage(1);
     Playfield_Reset();

@@ -133,8 +133,8 @@ static void M_OpenPatches(SHELL_CONTEXT *const ctx)
 static void M_WriteSettings(const SHELL_CONTEXT *const ctx, INI *const ini)
 {
     Config_Save(&g_ShellSettingsSchema, ini, &ctx->settings);
-    if (ctx->desc->settings_schema != nullptr) {
-        Config_Save(ctx->desc->settings_schema, ini, ctx->desc->settings);
+    if (ctx->desc->save_settings != nullptr) {
+        ctx->desc->save_settings(ini);
     }
     Input_Save(ctx->input, ini);
 }
@@ -364,8 +364,8 @@ static RESULT M_Init(
         MUST(Ini_Parse("", 0, &g_HeapAllocator, &ctx->ini));
     }
     Config_Load(&g_ShellSettingsSchema, ctx->ini, &ctx->settings);
-    if (ctx->desc->settings_schema != nullptr) {
-        Config_Load(ctx->desc->settings_schema, ctx->ini, ctx->desc->settings);
+    if (ctx->desc->load_settings != nullptr) {
+        ctx->desc->load_settings(ctx->ini);
     }
     MUST(ShellFonts_Reset(true));
     ShellFonts_AddDir(ctx->files, "opentouhou/fonts");

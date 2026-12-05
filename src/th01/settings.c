@@ -80,3 +80,13 @@ RESULT Settings_ImportOriginal(
     Reader_Close(&reader);
     return result;
 }
+
+void Settings_Load(const INI *const ini)
+{
+    Config_Load(&g_SettingsSchema, ini, &g_Settings);
+}
+
+void Settings_Save(INI *const ini)
+{
+    Config_Save(&g_SettingsSchema, ini, &g_Settings);
+}

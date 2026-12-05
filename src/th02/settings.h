@@ -30,3 +30,9 @@ typedef struct {
 // The config.ini schema; lives holds spare lives, shown as lives + 1.
 extern const CONFIG_SCHEMA g_SettingsSchema;
 extern SETTINGS g_Settings;
+
+// Loads the settings from config.ini, as Config_Load does.
+void Settings_Load(const INI *ini);
+
+// Saves the settings to config.ini.
+void Settings_Save(INI *ini);

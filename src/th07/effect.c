@@ -641,7 +641,7 @@ void Effect_DrawPetals(void)
 {
     // Quality 1 draws none either: the original stops at the first odd
     // petal count, which is that of the first petal.
-    if (g_Settings.effects_quality <= 1) {
+    if (g_Settings->effects_quality <= 1) {
         return;
     }
     ANM_DRAW draw = Playfield_GetDraw();

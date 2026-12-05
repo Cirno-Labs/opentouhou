@@ -72,7 +72,7 @@ static void M_Setup(const char *const case_name)
     M_WriteData(case_name);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
+    Settings_Reset();
     Saves_Load();
     Sound_Reset();
     fake_GameManager = (FAKE_GAME_MANAGER) {};

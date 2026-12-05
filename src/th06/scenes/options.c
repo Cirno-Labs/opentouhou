@@ -273,25 +273,27 @@ static void M_CycleSetting(
 
 static void M_ChangeOption(M_OPTIONS *const options, const int32_t step)
 {
-    int32_t sound = g_Settings.sound ? 1 : 0;
+    SETTINGS settings = *g_Settings;
+    int32_t sound = settings.sound ? 1 : 0;
     switch (options->cursor) {
     case 0:
-        M_CycleSetting(&g_Settings.lives, 5, step);
+        M_CycleSetting(&settings.lives, 5, step);
         break;
     case 1:
-        M_CycleSetting(&g_Settings.bombs, 4, step);
+        M_CycleSetting(&settings.bombs, 4, step);
         break;
     case 2:
-        M_CycleSetting(&g_Settings.color, 2, step);
+        M_CycleSetting(&settings.color, 2, step);
         break;
     case 3:
         Sound_StopMusic();
-        M_CycleSetting(&g_Settings.music, 3, step);
+        M_CycleSetting(&settings.music, 3, step);
+        Settings_Set(&settings);
         Sound_PlayMusic(TITLE_MUSIC);
         break;
     case 4:
         M_CycleSetting(&sound, 2, step);
-        g_Settings.sound = sound != 0;
+        settings.sound = sound != 0;
         break;
     case 5:
         M_CycleSetting(&options->pending_windowed, 2, step);
@@ -299,6 +301,19 @@ static void M_ChangeOption(M_OPTIONS *const options, const int32_t step)
     default:
         break;
     }
+    Settings_Set(&settings);
+}
+
+// Puts back the settings of the reset row.
+static void M_ResetSettings(void)
+{
+    SETTINGS settings = *g_Settings;
+    settings.lives = 2;
+    settings.bombs = 3;
+    settings.music = SETTINGS_MUSIC_WAVE;
+    settings.sound = true;
+    settings.difficulty = DIFFICULTY_NORMAL;
+    Settings_Set(&settings);
 }
 
 static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
@@ -314,19 +329,19 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     }
     int32_t vm = label;
     for (int32_t i = 0; i < 5; i++) {
-        M_HighlightOption(options, vm++, 0, i, g_Settings.lives);
+        M_HighlightOption(options, vm++, 0, i, g_Settings->lives);
     }
     for (int32_t i = 0; i < 4; i++) {
-        M_HighlightOption(options, vm++, 1, i, g_Settings.bombs);
+        M_HighlightOption(options, vm++, 1, i, g_Settings->bombs);
     }
     for (int32_t i = 0; i < 2; i++) {
-        M_HighlightOption(options, vm++, 2, i, g_Settings.color);
+        M_HighlightOption(options, vm++, 2, i, g_Settings->color);
     }
     for (int32_t i = 0; i < 2; i++) {
-        M_HighlightOption(options, vm++, 4, i, g_Settings.sound ? 1 : 0);
+        M_HighlightOption(options, vm++, 4, i, g_Settings->sound ? 1 : 0);
     }
     for (int32_t i = 0; i < 3; i++) {
-        M_HighlightOption(options, 0x4d + i, 3, i, g_Settings.music);
+        M_HighlightOption(options, 0x4d + i, 3, i, g_Settings->music);
     }
     for (int32_t i = 0; i < 2; i++) {
         M_HighlightOption(options, 0x4b + i, 5, i, options->pending_windowed);
@@ -362,11 +377,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         break;
     case 6:
         Sound_StopMusic();
-        g_Settings.lives = 2;
-        g_Settings.bombs = 3;
-        g_Settings.music = SETTINGS_MUSIC_WAVE;
-        g_Settings.sound = true;
-        g_Settings.difficulty = DIFFICULTY_NORMAL;
+        M_ResetSettings();
         Sound_PlayMusic(TITLE_MUSIC);
         break;
     case 8:
@@ -379,7 +390,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         }
         // The original restarts for a new color depth too.
         Result_Log(
-            Gfx_SetScreen16Bit(g_Settings.color == SETTINGS_COLOR_16),
+            Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),
             LOG_LEVEL_WARNING);
         Title_Return(TITLE_RETURN_MENU, 6);
         Scene_Pop();

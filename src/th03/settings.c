@@ -13,3 +13,13 @@ static const CONFIG_OPTION m_Options[] = {
 
 SETTINGS g_Settings = { .music = 1, .fix_debouncing = true };
 const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
+
+void Settings_Load(const INI *const ini)
+{
+    Config_Load(&g_SettingsSchema, ini, &g_Settings);
+}
+
+void Settings_Save(INI *const ini)
+{
+    Config_Save(&g_SettingsSchema, ini, &g_Settings);
+}

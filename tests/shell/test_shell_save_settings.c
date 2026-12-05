@@ -45,6 +45,16 @@ static void M_CheckDisk(const int value, const char *const manual)
     Ini_Free(ini);
 }
 
+static void M_LoadSettings(const INI *const ini)
+{
+    Config_Load(&m_SettingsSchema, ini, &m_Settings);
+}
+
+static void M_SaveSettings(INI *const ini)
+{
+    Config_Save(&m_SettingsSchema, ini, &m_Settings);
+}
+
 static RESULT M_Init(void)
 {
     return OK;
@@ -72,8 +82,8 @@ static const GAME_DESC m_Desc = {
     .logical_width = 16,
     .logical_height = 16,
     .input_schema = &m_InputSchema,
-    .settings_schema = &m_SettingsSchema,
-    .settings = &m_Settings,
+    .load_settings = M_LoadSettings,
+    .save_settings = M_SaveSettings,
     .init = M_Init,
     .tick = M_Tick,
     .shutdown = M_Shutdown,

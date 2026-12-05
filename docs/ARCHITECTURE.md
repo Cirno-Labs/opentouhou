@@ -89,9 +89,9 @@ typedef struct {
     int logical_width;         // 640
     int logical_height;        // 480
     const INPUT_SCHEMA *input_schema;
-    // The game's own settings, loaded and saved with core's.
-    const CONFIG_SCHEMA *settings_schema;
-    void *settings;
+    // Load and save the game's own settings, with core's.
+    void (*load_settings)(const INI *ini);
+    void (*save_settings)(INI *ini);
     // How thcrap patches apply to the game, or nullptr.
     const PATCH_GAME *patch_game;
     // The files that the data folder must hold, checked before the

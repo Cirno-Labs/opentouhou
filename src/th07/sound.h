@@ -15,7 +15,7 @@
 // Sound effects come from the wave files in data/wav. Each entry of the
 // sound table plays one of them at its own volume, in AUDIO_GROUP_EFFECTS.
 // An entry queued again while it plays starts again from the beginning.
-// While g_Settings.sound is off, the queued sound effects stay queued and
+// While g_Settings->sound is off, the queued sound effects stay queued and
 // play once it is on again, as in the original.
 //
 // Music streams in AUDIO_GROUP_MUSIC from the tracks of thbgm.dat. The
@@ -23,7 +23,7 @@
 // applies a music change in the update after the tick that asks for it,
 // as nothing in the simulation depends on when music starts. The original
 // can also play its music as MIDI or from tracks read into memory first;
-// neither is ported. g_Settings.music off starts, stops, fades, pauses and
+// neither is ported. g_Settings->music off starts, stops, fades, pauses and
 // resumes no music.
 //
 // The music is thbgm.dat, a 16-byte header that th07/files checks and

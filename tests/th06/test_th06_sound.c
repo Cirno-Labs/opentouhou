@@ -443,7 +443,9 @@ TEST(sound_off_plays_no_effect_and_starts_no_music)
     char *const directory = M_Prepare("sound_off", -1);
     M_WriteWave(directory, "bgm/th06_01.wav", 16, M_Ramp);
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
-    g_Settings.sound = false;
+    SETTINGS settings = *g_Settings;
+    settings.sound = false;
+    Settings_Set(&settings);
     Sound_PlayMusic("bgm/th06_01.mid");
     bool heard = false;
     for (int32_t i = 0; i < 50; i++) {
@@ -453,7 +455,9 @@ TEST(sound_off_plays_no_effect_and_starts_no_music)
         SDL_Delay(1);
     }
     CHECK(!heard);
-    g_Settings.sound = true;
+    settings = *g_Settings;
+    settings.sound = true;
+    Settings_Set(&settings);
     M_Stop(directory);
 }
 
@@ -462,7 +466,9 @@ TEST(music_off_ignores_the_music_but_plays_effects)
     char *const directory = M_Prepare("music_off", -1);
     M_WriteWave(directory, "bgm/th06_01.wav", 16, M_Ramp);
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
-    g_Settings.music = SETTINGS_MUSIC_OFF;
+    SETTINGS settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_OFF;
+    Settings_Set(&settings);
     Sound_PlayMusic("bgm/th06_01.mid");
     for (int32_t i = 0; i < 20; i++) {
         Sound_Update();
@@ -470,22 +476,24 @@ TEST(music_off_ignores_the_music_but_plays_effects)
     }
     CHECK(M_Mix() == 0.0f);
     CHECK(M_PlayEffect(SOUND_OK) != 0.0f);
-    g_Settings.music = SETTINGS_MUSIC_WAVE;
+    settings = *g_Settings;
+    settings.music = SETTINGS_MUSIC_WAVE;
+    Settings_Set(&settings);
     M_Stop(directory);
 }
 
 TEST(settings_default_to_the_original_configuration)
 {
-    SETTINGS settings;
-    Config_SetDefaults(&g_SettingsSchema, &settings);
-    CHECK_EQ_INT(settings.lives, 2);
-    CHECK_EQ_INT(settings.bombs, 3);
-    CHECK_EQ_INT(settings.difficulty, 1);
-    CHECK_EQ_INT(settings.music, SETTINGS_MUSIC_WAVE);
-    CHECK(settings.sound);
-    CHECK_EQ_INT(g_Settings.lives, settings.lives);
-    CHECK_EQ_INT(g_Settings.bombs, settings.bombs);
-    CHECK_EQ_INT(g_Settings.difficulty, settings.difficulty);
-    CHECK_EQ_INT(g_Settings.music, settings.music);
-    CHECK(g_Settings.sound);
+    const SETTINGS initial = *g_Settings;
+    Settings_Reset();
+    CHECK_EQ_INT(g_Settings->lives, 2);
+    CHECK_EQ_INT(g_Settings->bombs, 3);
+    CHECK_EQ_INT(g_Settings->difficulty, 1);
+    CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_WAVE);
+    CHECK(g_Settings->sound);
+    CHECK_EQ_INT(initial.lives, g_Settings->lives);
+    CHECK_EQ_INT(initial.bombs, g_Settings->bombs);
+    CHECK_EQ_INT(initial.difficulty, g_Settings->difficulty);
+    CHECK_EQ_INT(initial.music, g_Settings->music);
+    CHECK(initial.sound);
 }

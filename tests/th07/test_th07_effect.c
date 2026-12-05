@@ -94,7 +94,9 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
-    g_Settings.effects_quality = 2;
+    SETTINGS settings = *g_Settings;
+    settings.effects_quality = 2;
+    Settings_Set(&settings);
     GfxRecorder_Start();
     GameTime_Resume();
     m_Directory = TestDir_Prepare(case_name);
@@ -607,10 +609,14 @@ TEST(petals_draw_by_the_effects_quality)
     Chain_RunCalc();
     M_Tick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
-    g_Settings.effects_quality = 1;
+    SETTINGS settings = *g_Settings;
+    settings.effects_quality = 1;
+    Settings_Set(&settings);
     M_Tick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
-    g_Settings.effects_quality = 0;
+    settings = *g_Settings;
+    settings.effects_quality = 0;
+    Settings_Set(&settings);
     M_Tick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
     M_Teardown();

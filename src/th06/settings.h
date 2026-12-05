@@ -47,5 +47,19 @@ typedef struct {
     bool show_fps;
 } SETTINGS;
 
-extern SETTINGS g_Settings;
-extern const CONFIG_SCHEMA g_SettingsSchema;
+extern const SETTINGS *const g_Settings;
+
+// Puts the defaults in place.
+void Settings_Reset(void);
+
+// Replaces every setting.
+void Settings_Set(const SETTINGS *settings);
+
+// Sets the difficulty that the difficulty select starts on.
+void Settings_SetDifficulty(int32_t difficulty);
+
+// Loads the settings from config.ini, as Config_Load does.
+void Settings_Load(const INI *ini);
+
+// Saves the settings to config.ini.
+void Settings_Save(INI *ini);

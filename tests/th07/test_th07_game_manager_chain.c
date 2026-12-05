@@ -216,8 +216,8 @@ static void M_Setup(void)
     Buttons_Clear();
     Buttons_ClearPlay();
     GameTime_SlowDown(0.5f);
-    memset(&g_Settings, 0, sizeof(g_Settings));
-    g_Settings.lives = 3;
+    const SETTINGS settings = { .lives = 3 };
+    Settings_Set(&settings);
     memset(&g_Player, 0, sizeof(g_Player));
     g_Player.shot_type.bombs = 3.0f;
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
@@ -367,7 +367,9 @@ TEST(a_failed_replay_returns_to_the_title)
 TEST(new_game_sets_the_starting_counts)
 {
     M_Setup();
-    g_Settings.slowdown = true;
+    SETTINGS settings = *g_Settings;
+    settings.slowdown = true;
+    Settings_Set(&settings);
     SESSION session = *g_Session;
     session.score.value = 500;
     session.stats.deaths = 4.0f;
@@ -392,7 +394,9 @@ TEST(new_game_sets_the_starting_counts)
 TEST(extra_and_practice_set_their_lives)
 {
     M_Setup();
-    g_Settings.slowdown = true;
+    SETTINGS settings = *g_Settings;
+    settings.slowdown = true;
+    Settings_Set(&settings);
     Session_SetDifficulty(4);
     Session_SetStage(6);
     CHECK(Result_Ignore(GameManager_Register()));
@@ -477,13 +481,17 @@ TEST(new_game_counts_the_play_retry_and_practice)
 TEST(slow_mode_and_replays_count_no_play)
 {
     M_Setup();
-    g_Settings.slowdown = true;
+    SETTINGS settings = *g_Settings;
+    settings.slowdown = true;
+    Settings_Set(&settings);
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_INT(g_Progress->play_stats.counts[6].plays[0], 0);
     M_Setup();
     Session_SetReplay(true);
     Session_SetScoreDisabled(true);
-    g_Settings.slowdown = true;
+    settings = *g_Settings;
+    settings.slowdown = true;
+    Settings_Set(&settings);
     CHECK(Result_Ignore(GameManager_Register()));
     CHECK_EQ_INT(g_Progress->play_stats.counts[6].plays[0], 0);
     CHECK(!g_Session->run.score_disabled);

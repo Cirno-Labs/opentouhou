@@ -227,8 +227,10 @@ static void M_SetUp(const int32_t stage)
     m_Calcs = 0;
     m_SeenPlayWord = 0;
     m_Resaves = 0;
-    g_Settings.fix_replay_desync = false;
-    g_Settings.fix_input_lag = false;
+    SETTINGS settings = *g_Settings;
+    settings.fix_replay_desync = false;
+    settings.fix_input_lag = false;
+    Settings_Set(&settings);
     Buttons_Clear();
     Buttons_ClearPlay();
     GameManager_Reset();
@@ -310,15 +312,15 @@ TEST(a_pause_marker_keeps_the_shoot_edge_from_the_recorded_frames)
 
 TEST(the_replay_fix_defaults_on_and_can_be_disabled)
 {
-    SETTINGS settings;
-    Config_SetDefaults(&g_SettingsSchema, &settings);
-    CHECK(settings.fix_replay_desync);
+    Settings_Reset();
+    CHECK(g_Settings->fix_replay_desync);
     INI *ini;
     const char *const text = "[fixes]\nreplay_desync = false\n";
     CHECK(IS_OK(Ini_Parse(text, strlen(text), &g_HeapAllocator, &ini)));
-    Config_Load(&g_SettingsSchema, ini, &settings);
-    CHECK(!settings.fix_replay_desync);
+    Settings_Load(ini);
+    CHECK(!g_Settings->fix_replay_desync);
     Ini_Free(ini);
+    Settings_Reset();
 }
 
 // Plays a bomb pressed on frame 2 and started on frame early ? 2 : 3, then
@@ -327,7 +329,9 @@ TEST(the_replay_fix_defaults_on_and_can_be_disabled)
 static uint16_t M_PreviousOnResume(const bool fix, const bool early)
 {
     M_SetUp(1);
-    g_Settings.fix_replay_desync = fix;
+    SETTINGS settings = *g_Settings;
+    settings.fix_replay_desync = fix;
+    Settings_Set(&settings);
     M_SPEC spec = {};
     M_Frames(&spec.slots[1], 0, 9);
     memset(spec.slots[1].buttons, 0, sizeof(spec.slots[1].buttons));
@@ -536,7 +540,9 @@ TEST(stages_2_to_6_take_the_previous_slot_score)
 static int32_t M_ScoreAfterEnding(const int32_t calcs, const bool fix)
 {
     M_SetUp(1);
-    g_Settings.fix_replay_desync = fix;
+    SETTINGS settings = *g_Settings;
+    settings.fix_replay_desync = fix;
+    Settings_Set(&settings);
     M_SPEC spec = {};
     M_Frames(&spec.slots[1], 0x10, 4);
     M_Frames(&spec.slots[2], 0x20, 4);
@@ -570,7 +576,9 @@ TEST(the_replay_fix_preserves_saved_scores_when_a_stage_ends_late)
 static uint16_t M_PreviousOnResumeAfterEnding(const int32_t calcs)
 {
     M_SetUp(1);
-    g_Settings.fix_replay_desync = true;
+    SETTINGS settings = *g_Settings;
+    settings.fix_replay_desync = true;
+    Settings_Set(&settings);
     M_SPEC spec = {};
     M_Frames(&spec.slots[1], 0, 4);
     M_Frames(&spec.slots[2], 0, 4);
@@ -822,7 +830,9 @@ TEST(resave_does_nothing_while_the_score_is_unchanged)
 TEST(the_replay_fix_keeps_the_source_recording_when_playback_ends)
 {
     M_SetUp(8);
-    g_Settings.fix_replay_desync = true;
+    SETTINGS settings = *g_Settings;
+    settings.fix_replay_desync = true;
+    Settings_Set(&settings);
     RANDOM rng;
     M_PlayAndResave(5, 7, &rng);
     CHECK_EQ_INT(m_Resaves, 0);
@@ -863,7 +873,7 @@ static void M_Record(const int32_t count, const bool slow_mode)
     Session_SetReplay(false);
     Session_SetScoreDisabled(slow_mode);
     SESSION session = *g_Session;
-    session.run.start_lives = (uint8_t)g_Settings.lives;
+    session.run.start_lives = (uint8_t)g_Settings->lives;
     Session_Restore(&session);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     M_HoldButtons(0x3);
@@ -915,7 +925,7 @@ TEST(save_writes_the_events_marked_in_each_calc)
     M_SetUp(2);
     Session_SetReplay(false);
     SESSION session = *g_Session;
-    session.run.start_lives = (uint8_t)g_Settings.lives;
+    session.run.start_lives = (uint8_t)g_Settings->lives;
     Session_Restore(&session);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     M_MarksEvent(REPLAY_EVENT_HIT);
@@ -940,7 +950,7 @@ TEST(recording_marks_a_pause_in_the_next_calc_only)
     M_SetUp(2);
     Session_SetReplay(false);
     SESSION session = *g_Session;
-    session.run.start_lives = (uint8_t)g_Settings.lives;
+    session.run.start_lives = (uint8_t)g_Settings->lives;
     Session_Restore(&session);
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, M_PATH)));
     Replay_MarkPause();
@@ -963,15 +973,15 @@ TEST(recording_marks_a_pause_in_the_next_calc_only)
 
 TEST(the_input_lag_fix_defaults_off_and_can_be_enabled)
 {
-    SETTINGS settings;
-    Config_SetDefaults(&g_SettingsSchema, &settings);
-    CHECK(!settings.fix_input_lag);
+    Settings_Reset();
+    CHECK(!g_Settings->fix_input_lag);
     INI *ini;
     const char *const text = "[fixes]\ninput_lag = true\n";
     CHECK(IS_OK(Ini_Parse(text, strlen(text), &g_HeapAllocator, &ini)));
-    Config_Load(&g_SettingsSchema, ini, &settings);
-    CHECK(settings.fix_input_lag);
+    Settings_Load(ini);
+    CHECK(g_Settings->fix_input_lag);
     Ini_Free(ini);
+    Settings_Reset();
 }
 
 TEST(the_input_lag_fix_takes_the_live_buttons_outside_playback)
@@ -980,7 +990,9 @@ TEST(the_input_lag_fix_takes_the_live_buttons_outside_playback)
     M_HoldButtons(0x11);
     Replay_TakeLiveButtons();
     CHECK_EQ_INT(g_Buttons->play_word, 0);
-    g_Settings.fix_input_lag = true;
+    SETTINGS settings = *g_Settings;
+    settings.fix_input_lag = true;
+    Settings_Set(&settings);
     Replay_TakeLiveButtons();
     CHECK_EQ_INT(g_Buttons->play_word, 0);
     Session_SetReplay(false);
@@ -1010,9 +1022,11 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
     M_SetUp(2);
     Session_SetReplay(false);
     SESSION session = *g_Session;
-    session.run.start_lives = (uint8_t)g_Settings.lives;
+    session.run.start_lives = (uint8_t)g_Settings->lives;
     Session_Restore(&session);
-    g_Settings.fix_input_lag = true;
+    SETTINGS settings = *g_Settings;
+    settings.fix_input_lag = true;
+    Settings_Set(&settings);
     Chain_InitElem(&m_ObserverElem, M_BombOnPress, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_ObserverElem, 8)));
     // The stage registers within a calc, after the buttons are read.

@@ -104,7 +104,7 @@ static RESULT M_Start(void)
             m_StartNames[i].name);
     }
     MUST(Files_Mount());
-    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
+    Settings_Reset();
     Random_SetSeed(0);
     GameManager_Reset();
     Progress_Reset();

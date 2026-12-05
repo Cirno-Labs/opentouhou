@@ -84,7 +84,7 @@ static void M_OpenDifficulty(M_SELECT *const select)
 {
     if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
         Title_Interrupt(6);
-        select->cursor = g_Settings.difficulty;
+        select->cursor = g_Settings->difficulty;
     } else {
         Title_Interrupt(0x12);
         select->cursor = 0;
@@ -120,7 +120,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
         Sound_Queue(SOUND_CANCEL);
         int32_t cursor = 1;
         if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
-            g_Settings.difficulty = select->cursor;
+            Settings_SetDifficulty(select->cursor);
             cursor = g_Session->run.in_practice ? 2 : 0;
         }
         Title_Return(TITLE_RETURN_CLOSE, cursor);
@@ -146,7 +146,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             ? g_Session->run.character
             : 1 - g_Session->run.character;
     }
-    g_Settings.difficulty = g_Session->run.difficulty;
+    Settings_SetDifficulty(g_Session->run.difficulty);
     M_ClearOtherPair(0x56, select->cursor);
     return CHAIN_CONTINUE;
 }
@@ -226,8 +226,8 @@ static void M_UpdateCharacter(M_SELECT *const select)
 // practice always start with two lives and three bombs.
 static CHAIN_STATUS M_StartGame(void)
 {
-    Session_SetLives((int8_t)g_Settings.lives);
-    Session_SetBombs((int8_t)g_Settings.bombs);
+    Session_SetLives((int8_t)g_Settings->lives);
+    Session_SetBombs((int8_t)g_Settings->bombs);
     if (g_Session->run.difficulty == DIFFICULTY_EXTRA
         || g_Session->run.in_practice) {
         Session_SetLives(2);
