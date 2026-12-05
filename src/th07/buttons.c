@@ -16,6 +16,7 @@ static const INPUT_ACTION m_Actions[] = {
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_OF(BUTTONS_SAMPLE, m_Actions, 1);
 BUTTONS g_Buttons;
+
 static BUTTONS_SAMPLE m_Input;
 const BUTTONS_SAMPLE *const g_Input = &m_Input;
 

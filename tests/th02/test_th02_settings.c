@@ -109,8 +109,9 @@ TEST(original_import_accepts_valid_options_without_using_transient_bytes)
                         SETTINGS settings;
                         CHECK(Result_Ignore(
                             M_Read(bytes, sizeof(bytes), &settings)));
-                        const SETTINGS expected = { rank,  music,       bombs,
-                                                    lives, reduce != 0, true };
+                        const SETTINGS expected = {
+                            rank, music, bombs, lives, reduce != 0, true,
+                        };
                         M_Check(&settings, &expected);
                     }
                 }

@@ -500,10 +500,11 @@ static void M_DrawLayer(const int32_t layer)
             if (quad->type != 0 || vm->sprite_data == nullptr) {
                 continue;
             }
-            vm->pos =
-                (VEC3) { quad->pos.x + instance->pos.x - m_Stage.camera.pos.x,
-                         quad->pos.y + instance->pos.y - m_Stage.camera.pos.y,
-                         quad->pos.z + instance->pos.z - m_Stage.camera.pos.z };
+            vm->pos = (VEC3) {
+                quad->pos.x + instance->pos.x - m_Stage.camera.pos.x,
+                quad->pos.y + instance->pos.y - m_Stage.camera.pos.y,
+                quad->pos.z + instance->pos.z - m_Stage.camera.pos.z,
+            };
             if (quad->width != 0.0f) {
                 vm->scale_x = quad->width / vm->sprite_data->width;
             }

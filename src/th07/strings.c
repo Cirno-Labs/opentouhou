@@ -4,6 +4,7 @@
 #define M_ADDRESS(id_, address_, text_) [STRING_##id_] = address_,
 
 const char *g_Strings[STRING_COUNT] = { STRINGS(M_TEXT) };
+
 static const char *const m_Defaults[STRING_COUNT] = { STRINGS(M_TEXT) };
 static const uint32_t m_Addresses[STRING_COUNT] = { STRINGS(M_ADDRESS) };
 

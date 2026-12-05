@@ -123,9 +123,10 @@ static void M_UpdateAndRenderPolygons(
         for (uint8_t point = 0; point < count; point++) {
             const uint8_t angle =
                 (uint8_t)((point * 256 / count) + polygon->angle);
-            vertices[point] =
-                (MATH16_VECTOR) { Math16_PolarX(polygon->x, radius, angle),
-                                  Math16_PolarY(y, radius, angle) };
+            vertices[point] = (MATH16_VECTOR) {
+                Math16_PolarX(polygon->x, radius, angle),
+                Math16_PolarY(y, radius, angle),
+            };
         }
         vertices[count] = vertices[0];
         polygon->x = Math16_Wrap(polygon->x + polygon->velocity_x);

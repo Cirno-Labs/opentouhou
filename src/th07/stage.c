@@ -579,13 +579,17 @@ static VEC3 M_FadeVec3(
 {
     const float t = M_FadeFraction(fade);
     if (m_Stage.camera.ease[fade] != STAGE_EASE_HERMITE) {
-        return (VEC3) { t * (end.x - start.x) + start.x,
-                        t * (end.y - start.y) + start.y,
-                        t * (end.z - start.z) + start.z };
+        return (VEC3) {
+            t * (end.x - start.x) + start.x,
+            t * (end.y - start.y) + start.y,
+            t * (end.z - start.z) + start.z,
+        };
     }
-    return (VEC3) { M_Hermite(start.x, end.x, m0.x, m1.x, t),
-                    M_Hermite(start.y, end.y, m0.y, m1.y, t),
-                    M_Hermite(start.z, end.z, m0.z, m1.z, t) };
+    return (VEC3) {
+        M_Hermite(start.x, end.x, m0.x, m1.x, t),
+        M_Hermite(start.y, end.y, m0.y, m1.y, t),
+        M_Hermite(start.z, end.z, m0.z, m1.z, t),
+    };
 }
 
 static void M_FadeCamera(void)
@@ -709,8 +713,12 @@ static GFX_VIEW M_StageView(void)
 
 static GFX_COLOR M_Rgba(const uint32_t color)
 {
-    return (GFX_COLOR) { (uint8_t)(color >> 16), (uint8_t)(color >> 8),
-                         (uint8_t)color, (uint8_t)(color >> 24) };
+    return (GFX_COLOR) {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        (uint8_t)(color >> 24),
+    };
 }
 
 // Returns whether the box of object at instance lies in front of the

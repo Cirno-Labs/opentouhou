@@ -134,9 +134,10 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     BOSS_STATE *const s = &boss->state;
     Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
     if (s->mode != BOSS_FALLING) {
-        boss->target =
-            (MATH16_VECTOR) { s->center.x,
-                              Math16_Wrap((int32_t)(s->center.y) + 2048) };
+        boss->target = (MATH16_VECTOR) {
+            s->center.x,
+            Math16_Wrap((int32_t)(s->center.y) + 2048),
+        };
     }
     ++boss->frame;
     switch (s->mode) {
@@ -184,8 +185,10 @@ static void M_Draw(
     }
     Boss_PutCentered(
         tick, extra, s->hit != 0 ? 144 : 48, 0, 96, 48, s->center, 32);
-    const MATH16_VECTOR center = { Boss_GetScreenX(tick, s->center.x) - 8,
-                                   Math16_ToPixel(s->center.y) + 8 };
+    const MATH16_VECTOR center = {
+        Boss_GetScreenX(tick, s->center.x) - 8,
+        Math16_ToPixel(s->center.y) + 8,
+    };
     for (uint8_t i = 0; i < 8; i++) {
         const MATH16_VECTOR p =
             Boss_GetOrbitPoint(center, (uint8_t)(s->render_frame + i * 32), 48);

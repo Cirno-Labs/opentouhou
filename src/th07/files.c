@@ -21,8 +21,10 @@
 
 #define M_ARCHIVE_FILE "th07.dat"
 
-const char *const g_FilesData[FILES_DATA_COUNT] = { M_ARCHIVE_FILE,
-                                                    M_MUSIC_FILE };
+const char *const g_FilesData[FILES_DATA_COUNT] = {
+    M_ARCHIVE_FILE,
+    M_MUSIC_FILE,
+};
 
 static const PATCH_STACK *m_Patches = nullptr;
 
@@ -48,8 +50,12 @@ static const char *M_Fallback(const char *const path)
 // rows, which only change what is drawn.
 static bool M_IsInterfaceAnm(const char *const name)
 {
-    static const char *const prefixes[] = { "title", "result", "music",
-                                            "staff" };
+    static const char *const prefixes[] = {
+        "title",
+        "result",
+        "music",
+        "staff",
+    };
     if (strcmp(name, "front.anm") == 0 || strcmp(name, "text.anm") == 0) {
         return true;
     }

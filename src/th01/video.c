@@ -424,9 +424,12 @@ void Video_Restore16(const GFX_RECT rectangle)
     const int64_t bottom =
         MIN((int64_t)rectangle.y + rectangle.height, VIDEO_HEIGHT);
     if (left < right && top < bottom) {
-        const GFX_RECT source = { (int32_t)left, (int32_t)top,
-                                  (int32_t)(right - left),
-                                  (int32_t)(bottom - top) };
+        const GFX_RECT source = {
+            (int32_t)left,
+            (int32_t)top,
+            (int32_t)(right - left),
+            (int32_t)(bottom - top),
+        };
         Video_Copy(1, source, 0, source.x, source.y);
     }
 }
@@ -456,9 +459,12 @@ void Video_SetDac(
     const int32_t blue)
 {
     ASSERT(index >= 0 && index < 16);
-    g_Video.palette[index] =
-        (GFX_COLOR) { (uint8_t)((red & 15) * 17), (uint8_t)((green & 15) * 17),
-                      (uint8_t)((blue & 15) * 17), 255 };
+    g_Video.palette[index] = (GFX_COLOR) {
+        (uint8_t)((red & 15) * 17),
+        (uint8_t)((green & 15) * 17),
+        (uint8_t)((blue & 15) * 17),
+        255,
+    };
 }
 
 void Video_SetPalette(const GFX_COLOR palette[16])

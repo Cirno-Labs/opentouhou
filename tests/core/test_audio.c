@@ -1248,8 +1248,9 @@ TEST(live_bus_pause_advances_while_samples_and_streams_remain_paused)
     const AUDIO_GROUP group = AUDIO_GROUP_MUSIC;
     AUDIO_LIVE *input = nullptr;
     M_CheckResult(AudioLive_Create(&group, 1, 4, &input));
-    const float pcm[] = { 0.125f, -0.125f, 0.25f, -0.25f,
-                          0.375f, -0.375f, 0.5f,  -0.5f };
+    const float pcm[] = {
+        0.125f, -0.125f, 0.25f, -0.25f, 0.375f, -0.375f, 0.5f, -0.5f,
+    };
     const float *const buses[] = { pcm };
     M_CheckResult(AudioLive_Submit(input, buses, 4));
     Audio_SetGroupPaused(group, true);

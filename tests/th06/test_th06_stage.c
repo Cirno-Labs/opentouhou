@@ -206,10 +206,15 @@ TEST(the_fog_fades_to_the_new_fog)
     const STAGE_INSTR script[] = {
         { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
         { 0, STAGE_OP_FOG_FADE, { M_Bits(4), 0.0f, 0.0f } },
-        { 0,
-          STAGE_OP_FOG,
-          { M_Bits((int32_t)COLOR_ARGB(0xff, 0x80, 0x40, 0xc0)), 100.0f,
-            300.0f } },
+        {
+            0,
+            STAGE_OP_FOG,
+            {
+                M_Bits((int32_t)COLOR_ARGB(0xff, 0x80, 0x40, 0xc0)),
+                100.0f,
+                300.0f,
+            },
+        },
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
         { -1, -1, { 0.0f, 0.0f, 0.0f } },
     };
@@ -235,10 +240,15 @@ TEST(camera_draws_after_the_stage_fog_from_1000_to_2000)
 {
     const STAGE_INSTR script[] = {
         { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
-        { 0,
-          STAGE_OP_FOG,
-          { M_Bits((int32_t)COLOR_ARGB(0xff, 0x80, 0x40, 0xc0)), 100.0f,
-            300.0f } },
+        {
+            0,
+            STAGE_OP_FOG,
+            {
+                M_Bits((int32_t)COLOR_ARGB(0xff, 0x80, 0x40, 0xc0)),
+                100.0f,
+                300.0f,
+            },
+        },
         { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
         { -1, -1, { 0.0f, 0.0f, 0.0f } },
     };

@@ -1,9 +1,18 @@
 #include "shell/game/settings.h"
 
-static const char *const m_Scalings[] = { "sharp", "smooth", "integer",
-                                          nullptr };
-static const char *const m_ScreenshotResolutions[] = { "native", "window",
-                                                       nullptr };
+static const char *const m_Scalings[] = {
+    "sharp",
+    "smooth",
+    "integer",
+    nullptr,
+};
+
+static const char *const m_ScreenshotResolutions[] = {
+    "native",
+    "window",
+    nullptr,
+};
+
 static const char *const m_ScreenshotFormats[] = { "png", "jpg", nullptr };
 
 static const CONFIG_OPTION m_Options[] = {

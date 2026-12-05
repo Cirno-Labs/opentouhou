@@ -11,8 +11,9 @@ static void M_Advance(const uint8_t cursor)
 TEST(lcg_matches_original_width_known_answers)
 {
     Random_Reset();
-    const uint16_t expected[] = { 346,   130,  10982, 1090,
-                                  11656, 7117, 17595, 6415 };
+    const uint16_t expected[] = {
+        346, 130, 10982, 1090, 11656, 7117, 17595, 6415,
+    };
     for (size_t i = 0; i < sizeof(expected) / sizeof(expected[0]); i++) {
         CHECK_EQ_INT(Random_U15(), expected[i]);
     }

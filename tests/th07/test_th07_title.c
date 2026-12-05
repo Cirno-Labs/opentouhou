@@ -165,8 +165,12 @@ static void M_Setup(const char *const case_name)
     m_Directory = TestDir_Prepare(case_name);
     Th07Data_WriteArchive(m_Directory, &m_Version, 1);
     Th07Data_WriteMusic(m_Directory, nullptr, 0);
-    const char *const dirs[] = { "data", "data/title", "data/result",
-                                 "replay" };
+    const char *const dirs[] = {
+        "data",
+        "data/title",
+        "data/result",
+        "replay",
+    };
     for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
         char *const dir = TestDir_Join(m_Directory, dirs[i]);
         CHECK(Result_Log(File_MakeDir(dir), LOG_LEVEL_ERROR));

@@ -5,8 +5,9 @@
 #include <string.h>
 
 static VIDEO m_Video;
-static uint8_t *m_Pages[2];
 const VIDEO *const g_Video = &m_Video;
+
+static uint8_t *m_Pages[2];
 
 void Video_Init(const ALLOCATOR *const allocator)
 {

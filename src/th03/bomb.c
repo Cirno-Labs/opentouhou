@@ -499,8 +499,10 @@ void Bomb_Draw(
                 for (size_t i = 0; i < 3; i++) {
                     const MATH16_VECTOR vector = Math16_Vector(
                         radius, m_YumemiTriangleAngles[triangle * 3 + i]);
-                    points[i] = (MATH16_VECTOR) { left + 144 + vector.x,
-                                                  (200 + vector.y) / 2 };
+                    points[i] = (MATH16_VECTOR) {
+                        left + 144 + vector.x,
+                        (200 + vector.y) / 2,
+                    };
                 }
                 Draw_Triangle(
                     &field, points, triangle == 0 && frame >= 32 ? 7 : 8);

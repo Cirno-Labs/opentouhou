@@ -7,8 +7,9 @@
 #include <string.h>
 
 static VIDEO m_Video;
-static uint8_t *m_Pages[2];
 const VIDEO *const g_Video = &m_Video;
+
+static uint8_t *m_Pages[2];
 
 static void M_RestoreByte(uint8_t plane, uint32_t offset)
 {

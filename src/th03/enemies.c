@@ -492,8 +492,12 @@ void Enemies_Draw(
             .height = size / 2,
             .stride = 1280,
         };
-        const CLIP clip = { enemy->player * 320, 0, enemy->player * 320 + 319,
-                            399 };
+        const CLIP clip = {
+            enemy->player * 320,
+            0,
+            enemy->player * 320 + 319,
+            399,
+        };
         Draw_BattleSprite(
             &sprite, &clip,
             16 + enemy->player * 320 + Math16_ToPixel(enemy->center.x)

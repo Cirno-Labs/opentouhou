@@ -572,8 +572,11 @@ void Anm_CopySurfaceToBackBuffer(
     if (m_Surfaces[surface] != nullptr) {
         Anm_CopySurfaceRectToBackBuffer(
             surface, x, y,
-            (GFX_RECT) { left, top,
-                         GfxTexture_GetWidth(m_Surfaces[surface]) - left,
-                         GfxTexture_GetHeight(m_Surfaces[surface]) - top });
+            (GFX_RECT) {
+                left,
+                top,
+                GfxTexture_GetWidth(m_Surfaces[surface]) - left,
+                GfxTexture_GetHeight(m_Surfaces[surface]) - top,
+            });
     }
 }

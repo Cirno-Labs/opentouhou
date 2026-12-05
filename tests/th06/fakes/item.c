@@ -5,6 +5,7 @@
 #include "tests/th06/fakes/fake.h"
 
 static ITEM m_Slots[ITEM_COUNT];
+
 FAKE_ITEM fake_Item;
 
 const ITEM *Item_GetSlots(void)

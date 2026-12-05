@@ -61,9 +61,10 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     const uint8_t other = tick->player ^ 1;
     if (s->mode >= 2 && s->mode <= 6) {
         if (boss->frame == 0) {
-            s->scratch =
-                (MATH16_VECTOR) { s->center.x,
-                                  Math16_Wrap((int32_t)(s->center.y) + 768) };
+            s->scratch = (MATH16_VECTOR) {
+                s->center.x,
+                Math16_Wrap((int32_t)(s->center.y) + 768),
+            };
             m_Reimu.direction = (uint8_t)(Random_RingU16() & 1);
             m_Reimu.speed = 16;
         }
@@ -175,9 +176,10 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 {
     BOSS_STATE *const s = &boss->state;
     if (s->mode != BOSS_FALLING) {
-        boss->target =
-            (MATH16_VECTOR) { s->center.x,
-                              Math16_Wrap((int32_t)(s->center.y) + 2048) };
+        boss->target = (MATH16_VECTOR) {
+            s->center.x,
+            Math16_Wrap((int32_t)(s->center.y) + 2048),
+        };
     }
     ++boss->frame;
     if (s->mode == 0) {

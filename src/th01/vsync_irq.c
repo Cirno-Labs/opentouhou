@@ -3,8 +3,9 @@
 #include <string.h>
 
 static VSYNC_COUNTERS m_VSync;
-static bool m_Masked;
 const VSYNC_COUNTERS *const g_VSync = &m_VSync;
+
+static bool m_Masked;
 
 static int16_t M_Increment(const int16_t value)
 {

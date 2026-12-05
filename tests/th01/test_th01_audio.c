@@ -204,8 +204,10 @@ TEST(mixer_routes_components_with_gain_mute_and_pause)
         float mixed[2];
         M_Mix(mixed, 1);
         for (size_t channel = 0; channel < 2; channel++) {
-            const int32_t components[] = { raw[i].music[channel],
-                                           raw[i].effects[channel] };
+            const int32_t components[] = {
+                raw[i].music[channel],
+                raw[i].effects[channel],
+            };
             float expected = 0;
             for (size_t bus = 0; bus < 2; bus++) {
                 const float input = (float)components[bus] / 65536.0f;

@@ -34,8 +34,9 @@ TEST(screen_edges_crop_shifted_pixels_without_touching_hidden_vram)
     CHECK(Result_Ignore(Patterns_Put(&bank, 0, 16, 3, pixels, 0)));
 
     Draw_ClipReset();
-    const int16_t lefts[] = { -17, -16, -15, -8,  -1,  0,  1,
-                              7,   8,   15,  630, 639, 640 };
+    const int16_t lefts[] = {
+        -17, -16, -15, -8, -1, 0, 1, 7, 8, 15, 630, 639, 640,
+    };
     const int16_t tops[] = { -3, -1, 0, 398, 399, 400 };
     for (size_t xi = 0; xi < sizeof(lefts) / sizeof(lefts[0]); xi++) {
         for (size_t yi = 0; yi < sizeof(tops) / sizeof(tops[0]); yi++) {

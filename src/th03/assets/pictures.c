@@ -24,9 +24,12 @@ RESULT Pictures_LoadPalette(
         const uint8_t red = Reader_ReadU8(&reader);
         const uint8_t green = Reader_ReadU8(&reader);
         const uint8_t blue = Reader_ReadU8(&reader);
-        colors[i] = (GFX_COLOR) { (uint8_t)(red | (red << 4)),
-                                  (uint8_t)(green | (green << 4)),
-                                  (uint8_t)(blue | (blue << 4)), 255 };
+        colors[i] = (GFX_COLOR) {
+            (uint8_t)(red | (red << 4)),
+            (uint8_t)(green | (green << 4)),
+            (uint8_t)(blue | (blue << 4)),
+            255,
+        };
     }
     const RESULT result = Reader_Result(&reader);
     Reader_Close(&reader);

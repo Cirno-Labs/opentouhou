@@ -164,6 +164,7 @@ static void M_CheckInked(const GAME_TEXT_FONT *const font)
 
 static PROGRAM_ASSETS m_ProgramAssets;
 const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
+
 static PROGRAM_TICK m_Tick;
 const PROGRAM_TICK *const g_Tick = &m_Tick;
 

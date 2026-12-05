@@ -28,9 +28,10 @@ typedef struct {
 } STAGE_TITLES;
 
 static STAGE_STATE m_Stage;
+const STAGE_STATE *const g_Stage = &m_Stage;
+
 static STAGE_FLOW m_Flow;
 static STAGE_TITLES m_Titles;
-const STAGE_STATE *const g_Stage = &m_Stage;
 
 static const int16_t m_MidbossRows[] = { 116, 80, 103, 944, -1, 200 };
 

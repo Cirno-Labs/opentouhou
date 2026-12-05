@@ -5,7 +5,10 @@ Takes the paths of C files. A function, struct, enum or initialized
 table that ends at the left margin ("}", "};" or "} NAME;") is followed
 by a blank line, the end of the file, a preprocessor line, a
 "// clang-format on" line or the static_assert that checks it, so that
-the next definition stands apart.
+the next definition stands apart. Among top-level variables declared on
+one line each, a blank line also parts the public ones from the static
+ones wherever the storage changes; variables of one storage may stand
+together or in groups.
 --fix inserts the blank lines instead.
 """
 
@@ -15,7 +18,12 @@ import sys
 from pathlib import Path
 
 MESSAGE = "leave a blank line after a definition"
+STORAGE_MESSAGE = "leave a blank line between public and static variables"
 END = re.compile(r"^\}( *[A-Za-z_][A-Za-z0-9_]*( *\[[^]]*\])*)? *;?$")
+# The end of a line that ends a statement, a block or a comment.
+STATEMENT_END = re.compile(r"(;|\}|\*/) *(//.*)?$")
+# The name that a declaration declares, before its array bounds.
+NAME = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)(\[[^]]*\])* *;? *$")
 
 
 def errors(lines: list[str]) -> list[int]:
@@ -36,6 +44,51 @@ def errors(lines: list[str]) -> list[int]:
     return found
 
 
+def variable(lines: list[str], index: int) -> bool:
+    """Return whether the line at index declares a top-level variable
+    all on its own: no function, type or assertion, and no part of a
+    longer statement."""
+    line = lines[index]
+    if (
+        not line
+        or line[0] in " \t}#/*"
+        or not re.search(r"; *(//.*)?$", line)
+        or "(" in line.split("=")[0]
+        or re.match(r"(typedef|static_assert)\b", line)
+    ):
+        return False
+    previous = lines[index - 1] if index else ""
+    return (
+        not previous.strip()
+        or previous.startswith(("#", "//"))
+        or bool(STATEMENT_END.search(previous))
+    )
+
+
+def view(line: str, following: str) -> bool:
+    """Return whether following publishes a view of the static variable
+    that line declares, as in "const T *const g_X = &m_X;"."""
+    name = NAME.search(line.split("=")[0])
+    return bool(name) and following.endswith(f"= &{name.group(1)};")
+
+
+def switches(lines: list[str]) -> list[int]:
+    """Return the indices of the one-line variables that a variable of
+    the other storage follows directly, other than the view of a static
+    variable right after it."""
+    found = []
+    for index in range(len(lines) - 1):
+        line, following = lines[index], lines[index + 1]
+        if (
+            variable(lines, index)
+            and variable(lines, index + 1)
+            and line.startswith("static ") != following.startswith("static ")
+            and not view(line, following)
+        ):
+            found.append(index)
+    return found
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fix", action="store_true")
@@ -45,15 +98,18 @@ def main(argv: list[str] | None = None) -> int:
     for name in args.paths:
         path = Path(name)
         lines = path.read_text(encoding="utf-8").split("\n")
-        found = errors(lines)
+        found = sorted(set(errors(lines)) | set(switches(lines)))
         if args.fix:
             for index in reversed(found):
                 lines.insert(index + 1, "")
             path.write_text("\n".join(lines), encoding="utf-8")
             continue
-        for index in found:
+        for index in errors(lines):
             failed = True
             print(f"{name}:{index + 1}: {MESSAGE}")
+        for index in switches(lines):
+            failed = True
+            print(f"{name}:{index + 1}: {STORAGE_MESSAGE}")
     return 1 if failed else 0
 
 

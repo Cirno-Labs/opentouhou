@@ -660,13 +660,18 @@ static CHAIN_STATUS M_Draw(void *const arg)
         X87_SinCos(laser->angle, &sine, &cosine);
         const float length = (laser->end_offset - laser->start_offset) / 2.0f
             + laser->start_offset;
-        laser->beam.pos = (VEC3) { cosine * length + laser->pos.x,
-                                   sine * length + laser->pos.y, 0.0f };
+        laser->beam.pos = (VEC3) {
+            cosine * length + laser->pos.x,
+            sine * length + laser->pos.y,
+            0.0f,
+        };
         Anm_Draw3D(&laser->beam, &draw);
         if (laser->start_offset < 16.0f || laser->speed == 0.0f) {
-            laser->origin.pos =
-                (VEC3) { cosine * laser->start_offset + laser->pos.x,
-                         sine * laser->start_offset + laser->pos.y, 0.0f };
+            laser->origin.pos = (VEC3) {
+                cosine * laser->start_offset + laser->pos.x,
+                sine * laser->start_offset + laser->pos.y,
+                0.0f,
+            };
             laser->origin.color = (laser->beam.color & 0xffffffu) | 0xff000000u;
             laser->origin.color_op = true;
             laser->origin.scale_x =

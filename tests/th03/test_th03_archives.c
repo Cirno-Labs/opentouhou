@@ -64,12 +64,22 @@ TEST(both_archives_resolve_through_folder_zip_and_hdi_mounts)
     for (size_t layout = 0; layout < 3; layout++) {
         if (layout == 1) {
             const ZIP_BUILDER_ENTRY entries[] = {
-                { "\x96\xb2\x8e\x9e\x8b\xf3"
-                  "1.DAT",
-                  opening, sizeof(opening), 0, true },
-                { "\x96\xb2\x8e\x9e\x8b\xf3"
-                  "2.DAT",
-                  battle, sizeof(battle), 0, true },
+                {
+                    "\x96\xb2\x8e\x9e\x8b\xf3"
+                    "1.DAT",
+                    opening,
+                    sizeof(opening),
+                    0,
+                    true,
+                },
+                {
+                    "\x96\xb2\x8e\x9e\x8b\xf3"
+                    "2.DAT",
+                    battle,
+                    sizeof(battle),
+                    0,
+                    true,
+                },
             };
             const ZIP_BUILDER_ARCHIVE zip = ZipBuilder_Build(entries, 2);
             TestDir_Write(container, zip.data, zip.size);
@@ -77,12 +87,20 @@ TEST(both_archives_resolve_through_folder_zip_and_hdi_mounts)
         } else if (layout == 2) {
             const HDI_BUILDER_ENTRY entries[] = {
                 { "YUMEZIKU/", nullptr, 0, false },
-                { "YUMEZIKU/\x96\xb2\x8e\x9e\x8b\xf3"
-                  "1.DAT",
-                  opening, sizeof(opening), false },
-                { "YUMEZIKU/\x96\xb2\x8e\x9e\x8b\xf3"
-                  "2.DAT",
-                  battle, sizeof(battle), false },
+                {
+                    "YUMEZIKU/\x96\xb2\x8e\x9e\x8b\xf3"
+                    "1.DAT",
+                    opening,
+                    sizeof(opening),
+                    false,
+                },
+                {
+                    "YUMEZIKU/\x96\xb2\x8e\x9e\x8b\xf3"
+                    "2.DAT",
+                    battle,
+                    sizeof(battle),
+                    false,
+                },
             };
             const HDI_BUILDER_IMAGE hdi =
                 HdiBuilder_Build(512, false, entries, 3);

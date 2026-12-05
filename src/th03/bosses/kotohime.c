@@ -66,8 +66,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                     other,
                     (MATH16_VECTOR) {
                         Math16_Wrap((int32_t)(s->center.x) + m_FanOffsetsX[i]),
-                        Math16_Wrap(
-                            (int32_t)(s->center.y) + m_FanOffsetsY[i]) });
+                        Math16_Wrap((int32_t)(s->center.y) + m_FanOffsetsY[i]),
+                    });
                 Boss_AddBullets(tick);
             }
         }
@@ -152,9 +152,10 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 {
     BOSS_STATE *const s = &boss->state;
     if (s->mode != BOSS_FALLING) {
-        boss->target =
-            (MATH16_VECTOR) { s->center.x,
-                              Math16_Wrap((int32_t)(s->center.y) + 2048) };
+        boss->target = (MATH16_VECTOR) {
+            s->center.x,
+            Math16_Wrap((int32_t)(s->center.y) + 2048),
+        };
     }
     Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
     ++boss->frame;

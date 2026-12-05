@@ -443,8 +443,10 @@ static void M_Hits(void)
     }
     for (i = 0; i < STONE_COUNT; i++) {
         if (stones->flag[i] == STONE_ACTIVE) {
-            Shots_SetTarget((ENTITY_POINT) { stones->position[i].x + 8,
-                                             stones->position[i].y + 8 });
+            Shots_SetTarget((ENTITY_POINT) {
+                stones->position[i].x + 8,
+                stones->position[i].y + 8,
+            });
             break;
         }
     }
@@ -946,8 +948,10 @@ static void M_MidbossUpdate(
     STONES *const stones = &m_Stones;
     const int target = stones->flag[0] == STONE_MIDBOSS_ACTIVE ? 0 : 1;
     const ENTITY_POINT position = *M_MidbossPosition(target);
-    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(position.x + 24),
-                                     Math16_Wrap(position.y + 16) });
+    Shots_SetTarget((ENTITY_POINT) {
+        Math16_Wrap(position.x + 24),
+        Math16_Wrap(position.y + 16),
+    });
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const int16_t frame = boss->phase_frame;
     if (frame == 1) {

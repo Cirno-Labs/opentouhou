@@ -35,14 +35,16 @@ static const char *const m_Fonts[][2] = {
 };
 
 static ARENA m_Arena;
+
 static PROGRAM_ASSETS m_Assets;
+const PROGRAM_ASSETS *const g_Assets = &m_Assets;
+
 static PROGRAM_TICK m_Tick;
+const PROGRAM_TICK *const g_Tick = &m_Tick;
+
 static GAME_AUDIO *m_Audio;
 static VSYNC_CLOCK m_Frame;
 static bool m_Initialized;
-
-const PROGRAM_ASSETS *const g_Assets = &m_Assets;
-const PROGRAM_TICK *const g_Tick = &m_Tick;
 
 static RESULT M_OpenFont(FONT_ROM **const out)
 {

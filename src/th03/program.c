@@ -36,6 +36,7 @@ static const char *const m_DataFiles[] = {
 };
 
 PROGRAM_SHARED g_Program;
+
 static PROGRAM m_Program;
 
 static RESULT M_Init(void)

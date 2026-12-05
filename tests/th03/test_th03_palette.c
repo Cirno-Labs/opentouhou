@@ -66,8 +66,9 @@ TEST(tone_rounding_and_clamps_keep_logical_colors_and_raw_tone)
     M_FillColors(0);
     Palette_SetColor(0, 0xab, 0x53, 0xff);
     M_ClearVideo(0, 0);
-    const int16_t tones[] = { INT16_MIN, -1,  0,   50,  99,
-                              100,       101, 150, 200, INT16_MAX };
+    const int16_t tones[] = {
+        INT16_MIN, -1, 0, 50, 99, 100, 101, 150, 200, INT16_MAX,
+    };
     const uint8_t expected[][3] = {
         { 0, 0, 0 },    { 0, 0, 0 },    { 0, 0, 0 },   { 5, 2, 7 },
         { 9, 4, 14 },   { 10, 5, 15 },  { 11, 6, 15 }, { 13, 10, 15 },

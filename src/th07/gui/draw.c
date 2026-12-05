@@ -44,8 +44,12 @@ const GUI_DRAW *const g_GuiDraw = &m_Draw;
 
 static GFX_COLOR M_DrawColor(const uint32_t color)
 {
-    return (GFX_COLOR) { (uint8_t)(color >> 16), (uint8_t)(color >> 8),
-                         (uint8_t)color, (uint8_t)(color >> 24) };
+    return (GFX_COLOR) {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        (uint8_t)(color >> 24),
+    };
 }
 
 static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)

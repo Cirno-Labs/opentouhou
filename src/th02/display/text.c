@@ -139,8 +139,12 @@ RESULT Text_ReadString(
             copied_characters = Allocator_Alloc(allocator, character_size);
             memcpy(copied_characters, characters.items, character_size);
         }
-        *out = (TEXT_STRING) { copied_text, copied_characters, characters.count,
-                               (uint16_t)size };
+        *out = (TEXT_STRING) {
+            copied_text,
+            copied_characters,
+            characters.count,
+            (uint16_t)size,
+        };
     }
     Array_Free(&characters);
     Mem_Free(utf8);

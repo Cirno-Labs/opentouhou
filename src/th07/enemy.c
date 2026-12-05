@@ -736,8 +736,11 @@ static void M_MoveTrail(ENEMY *const enemy)
     for (int32_t i = enemy->trail.count - 1; i > 0; i--) {
         boxes[i] = boxes[i - 1];
     }
-    boxes[0] = (ENEMY_TRAIL_BOX) { enemy->move.pos, enemy->move.velocity,
-                                   enemy->move.angle };
+    boxes[0] = (ENEMY_TRAIL_BOX) {
+        enemy->move.pos,
+        enemy->move.velocity,
+        enemy->move.angle,
+    };
 }
 
 // Runs the script and moves the enemy until no callback starts. Returns
@@ -970,14 +973,20 @@ static void M_WriteStripPair(
     const VEC3 pos = enemy->trail.boxes[index].pos;
     // The play area's corner is fixed at 32, 16, whatever the shake does.
     out[0] = (ANM_STRIP_VERTEX) {
-        { cosine * width - sine * height + 32.0f + pos.x,
-          sine * width + cosine * height + 16.0f + pos.y, pos.z },
+        {
+            cosine * width - sine * height + 32.0f + pos.x,
+            sine * width + cosine * height + 16.0f + pos.y,
+            pos.z,
+        },
         pair_color,
         { u, sprite->v0 + vm->uv_scroll_y },
     };
     out[1] = (ANM_STRIP_VERTEX) {
-        { cosine * width + sine * height + 32.0f + pos.x,
-          sine * width - cosine * height + 16.0f + pos.y, pos.z },
+        {
+            cosine * width + sine * height + 32.0f + pos.x,
+            sine * width - cosine * height + 16.0f + pos.y,
+            pos.z,
+        },
         pair_color,
         { u, sprite->v1 + vm->uv_scroll_y },
     };

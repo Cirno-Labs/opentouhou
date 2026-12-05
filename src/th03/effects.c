@@ -126,8 +126,12 @@ void Effects_DrawHits(const PI_IMAGE *const frame, const uint16_t result_frame)
             .height = 24,
             .stride = 1280,
         };
-        const CLIP clip = { circle->player * 320, 0, circle->player * 320 + 319,
-                            399 };
+        const CLIP clip = {
+            circle->player * 320,
+            0,
+            circle->player * 320 + 319,
+            399,
+        };
         Draw_BattleSprite(
             &sprite, &clip, circle->top_left.x, circle->top_left.y,
             i == 12 ? 15 : 11 + (result_frame & 1), DRAW_REPLACE, 0xffff);

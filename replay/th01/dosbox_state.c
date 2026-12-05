@@ -159,11 +159,15 @@ static uint32_t M_HashCards(
     uint32_t hash = STATE_HASH_INIT;
     *count = th01->cards_set && cards.count > 0 ? (uint32_t)cards.count : 0;
     for (uint32_t i = 0; i < *count; i++) {
-        const uint16_t flag_at[2] = { (uint16_t)(cards.flag[0] + i),
-                                      cards.flag[1] };
+        const uint16_t flag_at[2] = {
+            (uint16_t)(cards.flag[0] + i),
+            cards.flag[1],
+        };
         const uint16_t hp_at[2] = { (uint16_t)(cards.hp[0] + i), cards.hp[1] };
-        const uint16_t frame_at[2] = { (uint16_t)(cards.flip_frame[0] + i * 2),
-                                       cards.flip_frame[1] };
+        const uint16_t frame_at[2] = {
+            (uint16_t)(cards.flip_frame[0] + i * 2),
+            cards.flip_frame[1],
+        };
         uint8_t flag;
         uint8_t hp;
         int16_t frame;

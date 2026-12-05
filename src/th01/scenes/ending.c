@@ -568,8 +568,12 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
         case END_PICTURE:
             Video_Copy(
                 1,
-                (GFX_RECT) { (op->value % 2) * 320, (op->value / 2) * 200, 320,
-                             200 },
+                (GFX_RECT) {
+                    (op->value % 2) * 320,
+                    (op->value / 2) * 200,
+                    320,
+                    200,
+                },
                 0, 160, 100);
             Video_SelectDrawingPage(0);
             break;

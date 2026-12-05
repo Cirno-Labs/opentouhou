@@ -185,8 +185,9 @@ TEST(rejects_all_truncated_file_prefixes_without_arena_allocations)
 TEST(rejects_invalid_counts_indices_references_and_partial_rows)
 {
     const size_t offsets[] = { 4, 4, 6, 9, 9, 72, 74, 78, 0 };
-    const uint16_t values[] = { 321, 0xffff, 16, 129,       0xffff,
-                                1,   0xffff, 2,  M_SIZE - 5 };
+    const uint16_t values[] = {
+        321, 0xffff, 16, 129, 0xffff, 1, 0xffff, 2, M_SIZE - 5,
+    };
     ARENA arena;
     Arena_Init(&arena, "stage data test", 32768);
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {

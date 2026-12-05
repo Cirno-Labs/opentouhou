@@ -12,8 +12,12 @@
 
 static GFX_COLOR M_Color(const uint32_t color)
 {
-    return (GFX_COLOR) { (uint8_t)(color >> 16), (uint8_t)(color >> 8),
-                         (uint8_t)color, (uint8_t)(color >> 24) };
+    return (GFX_COLOR) {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        (uint8_t)(color >> 24),
+    };
 }
 
 static bool M_Visible(const ANM_VM *const vm)
@@ -85,10 +89,12 @@ static void M_Unrotated(
         y0 += 0.5f;
         y1 += 0.5f;
     }
-    const VEC3 positions[4] = { { x0, y0, vm->pos.z },
-                                { x1, y0, vm->pos.z },
-                                { x0, y1, vm->pos.z },
-                                { x1, y1, vm->pos.z } };
+    const VEC3 positions[4] = {
+        { x0, y0, vm->pos.z },
+        { x1, y0, vm->pos.z },
+        { x0, y1, vm->pos.z },
+        { x1, y1, vm->pos.z },
+    };
     M_Record(vm, draw, positions, nullptr);
 }
 
@@ -141,10 +147,12 @@ static void M_World(
         world.m[3][1] -= rounded ? half : fabsf(half);
     }
     world.m[3][2] = vm->pos.z;
-    VEC3 positions[4] = { { -128.0f, -128.0f, 0.0f },
-                          { 128.0f, -128.0f, 0.0f },
-                          { -128.0f, 128.0f, 0.0f },
-                          { 128.0f, 128.0f, 0.0f } };
+    VEC3 positions[4] = {
+        { -128.0f, -128.0f, 0.0f },
+        { 128.0f, -128.0f, 0.0f },
+        { -128.0f, 128.0f, 0.0f },
+        { 128.0f, 128.0f, 0.0f },
+    };
     for (int32_t i = 0; i < 4; i++) {
         positions[i] = Vec3_TransformCoord(positions[i], &world);
     }
@@ -232,8 +240,11 @@ void Anm_Draw(const ANM_VM *const vm, const ANM_DRAW *const draw)
     };
     VEC3 positions[4];
     for (int32_t i = 0; i < 4; i++) {
-        positions[i] = (VEC3) { x[i] * cosine + y[i] * sine + cx,
-                                -x[i] * sine + y[i] * cosine + cy, vm->pos.z };
+        positions[i] = (VEC3) {
+            x[i] * cosine + y[i] * sine + cx,
+            -x[i] * sine + y[i] * cosine + cy,
+            vm->pos.z,
+        };
         if ((vm->anchor & 1) != 0) {
             positions[i].x += w;
         }

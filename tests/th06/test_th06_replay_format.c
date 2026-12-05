@@ -150,10 +150,13 @@ TEST(rejects_non_ascii_dates_on_read_and_save)
     bytes[16] = 0xff;
     M_Encrypt(bytes, sizeof(bytes));
     M_Reject(bytes, sizeof(bytes));
-    const REPLAY_SAVE_INFO info = { "Test",
-                                    "\xff"
-                                    "1/10/26",
-                                    1.0f, 1.0f };
+    const REPLAY_SAVE_INFO info = {
+        "Test",
+        "\xff"
+        "1/10/26",
+        1.0f,
+        1.0f,
+    };
     REPLAY_FORMAT_SAVE prepared;
     CHECK(!Result_Ignore(Replay_Prepare(&info, &prepared)));
 }

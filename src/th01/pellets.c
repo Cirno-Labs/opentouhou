@@ -302,8 +302,10 @@ void Pellets_AddSingle(
         }
         M_Place(p, left, top, 0);
         p->motion_type = (uint8_t)motion;
-        p->spin_center = (MATH16_VECTOR) { Math16_FromPixel(spin_center_x),
-                                           Math16_FromPixel(spin_center_y) };
+        p->spin_center = (MATH16_VECTOR) {
+            Math16_FromPixel(spin_center_x),
+            Math16_FromPixel(spin_center_y),
+        };
         if (motion == PELLET_SPIN) {
             p->spin_velocity = Math16_Vector(speed_for_motion, angle);
             p->angle = Math16_Angle(

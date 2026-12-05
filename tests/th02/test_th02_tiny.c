@@ -36,8 +36,9 @@ TEST(tiny_conversion_preserves_the_tail_and_supports_covered_zero)
     uint8_t before[20];
     memcpy(before, bank.entries[0].data, sizeof(before));
     CHECK(Result_Ignore(Patterns_ConvertTiny(&bank, 0)));
-    const uint8_t expected[] = { 0x80, 0,    0x80, 0x40, 0, 0, 0x80,
-                                 7,    0x20, 0,    0,    0, 0, 0 };
+    const uint8_t expected[] = {
+        0x80, 0, 0x80, 0x40, 0, 0, 0x80, 7, 0x20, 0, 0, 0, 0, 0,
+    };
     CHECK(memcmp(bank.entries[0].data, expected, sizeof(expected)) == 0);
     CHECK(
         memcmp(

@@ -10,8 +10,10 @@
 
 #include <string.h>
 
-static const uint8_t m_Original[] = { 'R', 'E', 'I', 'I', 'D', 'E',
-                                      'N', 3,   0,   5,   4 };
+static const uint8_t m_Original[] = {
+    'R', 'E', 'I', 'I', 'D', 'E', 'N', 3, 0, 5, 4,
+};
+
 static const SETTINGS m_Selected = {
     .difficulty = DIFFICULTY_HARD,
     .music = SETTINGS_MUSIC_FM,

@@ -42,8 +42,9 @@ typedef struct {
 } FIXTURE;
 
 static PROGRAM_TICK m_ProgramTick;
-static PROGRAM_ASSETS m_ProgramAssets;
 const PROGRAM_TICK *const g_Tick = &m_ProgramTick;
+
+static PROGRAM_ASSETS m_ProgramAssets;
 const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
 
 static RESULT M_BeginNothing(const SCENE from)

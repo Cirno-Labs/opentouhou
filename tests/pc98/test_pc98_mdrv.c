@@ -307,8 +307,9 @@ TEST(stop_silences_music_and_effects)
 
 TEST(fade_out_stops_playback_and_counts_zero_as_256)
 {
-    const uint8_t code[] = { 0xeb, 0,   0xec, 110,  0xea, 0,
-                             0x40, 255, 0xf3, 0xfc, 0xff };
+    const uint8_t code[] = {
+        0xeb, 0, 0xec, 110, 0xea, 0, 0x40, 255, 0xf3, 0xfc, 0xff,
+    };
     FIXTURE fixture;
     M_Init(&fixture, code, sizeof(code), 0x80);
     MDRV *const fast = M_Start(&fixture, 8);

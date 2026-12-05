@@ -23,8 +23,12 @@ static FONT *m_Font;
 
 static GFX_COLOR M_Color(const uint32_t color)
 {
-    return (GFX_COLOR) { (uint8_t)color, (uint8_t)(color >> 8),
-                         (uint8_t)(color >> 16), 255 };
+    return (GFX_COLOR) {
+        (uint8_t)color,
+        (uint8_t)(color >> 8),
+        (uint8_t)(color >> 16),
+        255,
+    };
 }
 
 static TEXT_STYLE M_Style(void)

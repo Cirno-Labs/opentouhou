@@ -1087,8 +1087,10 @@ TEST(the_game_makes_the_pending_copy_after_the_draw_and_update_chains)
 
 TEST(packed_patch_channels_drop_their_low_bits)
 {
-    const ANM_TEXTURE_FORMAT formats[] = { ANM_TEXTURE_A4R4G4B4,
-                                           ANM_TEXTURE_R5G6B5 };
+    const ANM_TEXTURE_FORMAT formats[] = {
+        ANM_TEXTURE_A4R4G4B4,
+        ANM_TEXTURE_R5G6B5,
+    };
     const uint32_t expected[] = { 0x11223344, 0x182c39ff };
     const uint8_t stored[] = { 0, 0x80, 0, 0x80 };
     for (int32_t i = 0; i < 2; i++) {

@@ -180,8 +180,10 @@ static void M_Defeat(const uint8_t player)
     for (size_t attempt = 0;
          attempt < 8 && Boss_GetTarget(player ^ 1) != nullptr; attempt++) {
         const MATH16_VECTOR *const target = Boss_GetTarget(player ^ 1);
-        const MATH16_VECTOR center = { target->x,
-                                       Math16_Wrap(target->y - 2048) };
+        const MATH16_VECTOR center = {
+            target->x,
+            Math16_Wrap(target->y - 2048),
+        };
         for (size_t i = 0; i < 32; i++) {
             Shots_Add(player ^ 1, center, 1);
         }
@@ -259,8 +261,10 @@ TEST(boss_hits_do_not_spend_overlapping_enemy_explosions)
     CHECK(Result_Ignore(Enemies_Begin(&formations)));
     Enemies_BeginRound(false);
     Enemies_UpdateFormations(0, false);
-    const MATH16_VECTOR centers[2] = { Player_GetCenter(0),
-                                       Player_GetCenter(1) };
+    const MATH16_VECTOR centers[2] = {
+        Player_GetCenter(0),
+        Player_GetCenter(1),
+    };
     Enemies_UpdateScripts(centers);
     const COMBAT_INPUT clear = { .damage_all = { true, true } };
     Combat_HitEnemies(&clear);

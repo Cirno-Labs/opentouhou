@@ -1362,8 +1362,10 @@ TEST(game_without_a_release_skips_the_upgrade_but_downloads_its_patches)
     M_AddTitledPatch(
         test.server, "thpatch", "lang_en", "English",
         "\"dependencies\": [\"nmlgc/base\"]");
-    const char *const lang_files[] = { "th06/lang_en.jdiff",
-                                       "th99/lang_en.jdiff" };
+    const char *const lang_files[] = {
+        "th06/lang_en.jdiff",
+        "th99/lang_en.jdiff",
+    };
     M_AddFiles(test.server, "thpatch", "lang_en", lang_files, 2);
     M_AddTitledPatch(test.server, "nmlgc", "base", "Base patch", "");
     const char *const base_files[] = { "base.js" };
