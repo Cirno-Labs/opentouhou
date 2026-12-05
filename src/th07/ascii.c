@@ -509,6 +509,10 @@ void Ascii_AddString(const VEC3 pos, const char *const text)
         .scale_x = m_AsciiText.scale_x,
         .scale_y = m_AsciiText.scale_y,
         .in_arena = m_AsciiText.in_arena,
+        // The original keeps the highlight only under color-add emulation
+        // or without color blending, and LoadConfig always turns the
+        // emulation on.
+        .highlight = m_AsciiText.highlight,
     };
 }
 

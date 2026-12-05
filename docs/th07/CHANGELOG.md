@@ -8,6 +8,8 @@
 - Fixed a stage clear on the frame of the last death, which lost its
   bonus; the bonus is added as the continue menu closes, as in the
   original.
+- Fixed the chosen row of the replay, stage and practice menus, which
+  now shows in the highlighted font as in the original.
 
 ## 1.0.1 (2026-11-29)
 
