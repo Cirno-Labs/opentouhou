@@ -1,11 +1,12 @@
 #include "tests/test.h"
 #include "tests/test_fonts.h"
+#include "tests/th01/fakes/program.h"
 #include "tests/th01/th01_video.h"
 #include "th01/bonus.h"
 #include "th01/display/text.h"
 #include "th01/hud.h"
 #include "th01/items.h"
-#include "th01/scenes/route_select.c"
+#include "th01/scenes/route_select.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -161,12 +162,6 @@ static void M_CheckInked(const GAME_TEXT_FONT *const font)
         }
     }
 }
-
-static PROGRAM_ASSETS m_ProgramAssets;
-const PROGRAM_ASSETS *const g_Assets = &m_ProgramAssets;
-
-static PROGRAM_TICK m_Tick;
-const PROGRAM_TICK *const g_Tick = &m_Tick;
 
 static void M_Setup(ARENA *const arena)
 {

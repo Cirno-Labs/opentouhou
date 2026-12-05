@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Fail when a fake does not define everything its module's header declares.
 
-Takes the paths of C files under tests/th02/fakes and tests/th03/fakes.
-For a fake file tests/<game>/fakes/<name>.c, its module header is the
-src/<game>/**/<name>.h that this repository has; every function it
-declares and every extern g_/p_ variable it exposes must have a matching
-non-static top-level definition in the fake, found by the same text
-search as check_module_exports. A header with no fake yet (most of them,
-until a later commit writes one) is not checked: this only holds a fake
-to its own header once that fake exists.
+Takes the paths of C files under tests/th01/fakes, tests/th02/fakes and
+tests/th03/fakes. For a fake file tests/<game>/fakes/<name>.c, its module
+header is the src/<game>/**/<name>.h that this repository has; every
+function it declares and every extern g_/p_ variable it exposes must have
+a matching non-static top-level definition in the fake, found by the same
+text search as check_module_exports. A header with no fake yet (most of
+them, until a later commit writes one) is not checked: this only holds a
+fake to its own header once that fake exists.
 """
 
 import re
@@ -19,7 +19,7 @@ DEFINITION_RE = re.compile(
     r"^(?!static\b|typedef\b|extern\b)[A-Za-z_][\w \t*]*?\b([A-Za-z_]\w*)\s*[(=\[;]"
 )
 # tests/<game>/fakes/, the fakes this check holds to their headers.
-FAKE_PATH_RE = re.compile(r"tests/(th0[23])/fakes/")
+FAKE_PATH_RE = re.compile(r"tests/(th0[123])/fakes/")
 # `extern TYPE name;` or `extern TYPE name[...];`
 EXTERN_RE = re.compile(r"^extern\b[\w \t*]*?\b([A-Za-z_]\w*)\s*[;\[]")
 # A single-line function declaration ending in ');'.

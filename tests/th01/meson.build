@@ -50,10 +50,13 @@ th01_core_libs = [
 # by default) and its deps beyond pc98 and SDL, its suite env, whether it
 # links th01_program_lib ('main: true': the program and scenes), and
 # whether it gets a test directory and the built-in sprite sheets
-# ('files: true').
+# ('files: true'), and a 'fakes' list of the module fakes it links
+# (fakes/<name>.c, with the shared call log fakes/fake.c). A fake is a
+# complete definition of its module's header, so th01_lib's real member
+# is never pulled in beside it.
 th01_tests = [
   {'name': 'program', 'sources': th01_program_sources + th01_boss_fixtures, 'main': true, 'libs': ['core_audio_lib', 'core_text_lib', 'core_image_lib', 'core_hash_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
-  {'name': 'text', 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib', 'core_base_lib', 'test_fonts_lib'], 'deps': ['sdl3_ttf', 'cc_libm'], 'env': {'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'}},
+  {'name': 'text', 'main': true, 'fakes': ['program'], 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib', 'core_base_lib', 'test_fonts_lib'], 'deps': ['sdl3_ttf', 'cc_libm'], 'env': {'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'}},
   {'name': 'title', 'sources': ['../input_backend_fake.c'], 'main': true, 'libs': ['core_text_lib', 'core_image_lib', 'core_input_lib', 'core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'cc_libm']},
   {'name': 'input', 'sources': ['../input_backend_fake.c'], 'libs': ['core_input_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib']},
   {'name': 'audio', 'sources': ['../audio_backend_fake.c'], 'libs': ['core_audio_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
@@ -119,6 +122,12 @@ th01_tests = [
 foreach t : th01_tests
   t_name = t.get('name')
   t_sources = ['test_th01_' + t_name + '.c'] + t.get('sources', [])
+  if t.get('fakes', []).length() > 0
+    t_sources += ['fakes/fake.c']
+  endif
+  foreach f : t.get('fakes', [])
+    t_sources += ['fakes/' + f + '.c']
+  endforeach
   t_libs = t.get('main', false) ? [th01_program_lib, th01_lib] : [th01_lib]
   foreach l : t.get('libs', th01_core_libs)
     t_libs += [get_variable(l)]
