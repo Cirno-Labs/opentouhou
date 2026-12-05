@@ -9,6 +9,7 @@
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/scenes/pause.h"
 #include "th07/session.h"
@@ -57,6 +58,7 @@ static void M_SetUpWith(const bool renderer)
 {
     memset(&g_GameManager, 0, sizeof(g_GameManager));
     Session_Reset();
+    Progress_Reset();
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     FakeShell_Reset();
@@ -265,7 +267,11 @@ TEST(pause_resume_closes_after_twenty_frames)
     CHECK_EQ_INT(fake_Scene.pop_count, 1);
     CHECK_EQ_INT(g_GameManager.mode.paused, 0);
     CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
-    CHECK_EQ_INT(g_GameManager.play_time.play_tick, 5000);
+    // The play clock restarted at 5000.
+    const uint32_t played = g_Progress->play_stats.play_seconds;
+    g_FakeShell.wall_clock = 6000;
+    Progress_AddPlayTime();
+    CHECK_EQ_INT(g_Progress->play_stats.play_seconds, played + 1);
     CHECK_EQ_INT(fake_Scene.request_count, 0);
     g_GameManager.mode.paused = 1;
     CHECK_EQ_INT(M_Draw(), 0);

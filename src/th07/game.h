@@ -20,6 +20,10 @@ typedef struct {
 
 RESULT Game_Init(void);
 
+// Adds the wall clock time since the program's start, or since the last
+// call, to the run time of th07/progress. A reset does not restart it.
+void Game_AddRunTime(void);
+
 // Runs the 30 update steps before the first draw at boot. Does nothing
 // after boot. Returns the update chain's quit or reset request.
 CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *input);

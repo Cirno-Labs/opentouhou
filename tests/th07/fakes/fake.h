@@ -307,11 +307,10 @@ typedef struct {
 } FAKE_GAME_MANAGER;
 
 typedef struct {
-    int32_t run_adds;
-    int32_t adds;
-    int32_t restarts;
+    int32_t starts;
     int32_t stops;
-} FAKE_PLAY_TIME;
+    int32_t measures;
+} FAKE_GAME_TIMER;
 
 extern FAKE_ASCII fake_Ascii;
 extern FAKE_BOMB fake_Bomb;
@@ -325,13 +324,13 @@ extern FAKE_ENEMY fake_Enemy;
 // What g_Enemies shows.
 extern ENEMY_MANAGER fake_Enemies;
 extern FAKE_GAME_MANAGER fake_GameManager;
+extern FAKE_GAME_TIMER fake_GameTimer;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.
 extern GUI fake_GuiState;
 extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_PLAYER_SHOTS fake_PlayerShots;
-extern FAKE_PLAY_TIME fake_PlayTime;
 extern PLAYFIELD fake_Playfield;
 extern FAKE_REPLAY fake_Replay;
 extern FAKE_SAVES fake_Saves;

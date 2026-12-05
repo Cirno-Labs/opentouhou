@@ -5,8 +5,8 @@
 #include "th07/buttons.h"
 #include "th07/game_manager.h"
 #include "th07/gui.h"
-#include "th07/play_time.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -298,7 +298,7 @@ static void M_Resume(M_PAUSE_MENU *const menu)
     if (g_Session->run.stage != STAGE_6 || g_Gui->frames >= 300) {
         Sound_ResumeMusic();
     }
-    PlayTime_Restart(&g_GameManager.play_time);
+    Progress_StartPlayTime();
 }
 
 static void M_Leave(M_PAUSE_MENU *const menu, const SCENE scene)
@@ -308,7 +308,7 @@ static void M_Leave(M_PAUSE_MENU *const menu, const SCENE scene)
     }
     M_ClosePause(menu);
     Scene_Request(scene);
-    PlayTime_Restart(&g_GameManager.play_time);
+    Progress_StartPlayTime();
 }
 
 static void M_UpdatePause(M_PAUSE_MENU *const menu)

@@ -5,9 +5,9 @@
 #include <stdint.h>
 
 // Keeps the progress of score.dat during play: the spell card history,
-// the clears and the practice scores. th07/saves reads and writes the
-// file; this module applies the game's rules to what it holds. Nothing
-// is counted or marked while a replay plays.
+// the clears, the practice scores and the play statistics. th07/saves reads and
+// writes the file; this module applies the game's rules to what it holds.
+// Nothing is counted or marked while a replay plays.
 
 // Holds the progress of score.dat. shot is a shot_index.
 typedef struct {
@@ -16,11 +16,12 @@ typedef struct {
     PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
                             [SCORE_PRACTICE_DIFFICULTY_COUNT];
     SPELL_CARD_RECORD spell_cards[SPELL_CARD_COUNT];
+    PLAY_STATS_RECORD play_stats;
 } PROGRESS;
 
 extern const PROGRESS *const g_Progress;
 
-// Empties the progress.
+// Empties the progress and stops the played time.
 void Progress_Reset(void);
 
 // Loads the clears, the practice scores and the spell cards of score.dat,
@@ -34,6 +35,10 @@ void Progress_LoadTitleProgress(void);
 // In a practice, sets the high score to the practice score of the stage
 // and counts the play of that practice score, in replays too.
 void Progress_LoadGameProgress(void);
+
+// Loads the play statistics of score.dat, or empty ones, as the game does
+// when it starts.
+void Progress_LoadPlayStats(void);
 
 // Loads the spell cards and the clears of score.dat, marks the clears of
 // Phantasm as Progress_UnlockPhantasm does, then loads the practice scores.
@@ -90,6 +95,37 @@ void Progress_RestoreSpellCards(void);
 // continues, once 60 spell cards are captured, as the original does each
 // time it asks whether Phantasm is open.
 void Progress_UnlockPhantasm(void);
+
+// Counts a play of the session's shot and difficulty, outside replays,
+// and a retry and a practice when the game is one, each up to 999999.
+void Progress_CountPlay(bool retry);
+
+// Counts a continue of the session's shot and difficulty, outside replays,
+// as a play and as a continue, each up to 999999.
+void Progress_CountContinue(void);
+
+// Counts a clear of the session's difficulty, outside replays.
+void Progress_CountClear(void);
+
+// Sets the clears of every difficulty to the sum of the clears by
+// difficulty, as the statistics screen does when it shows them.
+void Progress_SumClears(void);
+
+// Adds milliseconds to the run time, which the original counts from the
+// program's start.
+void Progress_AddRunTime(uint64_t milliseconds);
+
+// Starts measuring the played time from now, without adding.
+void Progress_StartPlayTime(void);
+
+// Adds the time since the played time last started or added to the
+// played time, in replays too.
+void Progress_AddPlayTime(void);
+
+// Outside replays, adds the played time as Progress_AddPlayTime does. Then
+// stops measuring it, so that the next add counts from the wall clock's
+// start.
+void Progress_StopPlayTime(void);
 
 // Returns whether shot opens the Extra stage: a clear of Easy, Normal,
 // Hard or Lunatic without continues.

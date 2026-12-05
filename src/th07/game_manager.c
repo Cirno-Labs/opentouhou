@@ -8,7 +8,6 @@
 #include "th07/enemy.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -32,40 +31,12 @@ GAME_MANAGER g_GameManager;
 
 #define M_CALC_PRIORITY 2
 #define M_DRAW_PRIORITY 2
-#define M_COUNT_MAX 999999
 
 // By demo_index, the calc on which a demo fades out.
 static const int32_t m_DemoFadeFrames[] = { 8100, 7020, 4620 };
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
-
-static void M_CountUp(int32_t *const count)
-{
-    if (*count < M_COUNT_MAX) {
-        *count = *count + 1;
-    }
-}
-
-static void M_CountPlay(GAME_MANAGER *const gm)
-{
-    typeof(gm->records.play_stats.counts[0]) *const counts =
-        gm->records.play_stats.counts;
-    const int32_t difficulty = g_Session->run.difficulty;
-    const int32_t shot = g_Session->run.shot_index + 1;
-    M_CountUp(&counts[difficulty].plays[0]);
-    M_CountUp(&counts[6].plays[0]);
-    M_CountUp(&counts[difficulty].plays[shot]);
-    M_CountUp(&counts[6].plays[shot]);
-    if (gm->mode.retry) {
-        M_CountUp(&counts[difficulty].retries);
-        M_CountUp(&counts[6].retries);
-    }
-    if (g_Session->run.in_practice) {
-        M_CountUp(&counts[difficulty].practices);
-        M_CountUp(&counts[6].practices);
-    }
-}
 
 static RESULT M_NewGame(GAME_MANAGER *const gm)
 {
@@ -96,7 +67,7 @@ static RESULT M_NewGame(GAME_MANAGER *const gm)
     if (g_Session->run.in_replay) {
         Session_SetScoreDisabled(false);
     } else if (!g_Session->run.score_disabled) {
-        M_CountPlay(gm);
+        Progress_CountPlay(gm->mode.retry);
     }
     return OK;
 }
@@ -105,7 +76,7 @@ static RESULT M_Added(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
     Session_UpdateShotIndex();
-    PlayTime_Restart(&gm->play_time);
+    Progress_StartPlayTime();
     GameTime_Resume();
     if (!g_Session->run.stage_cleared) {
         MUST(M_NewGame(gm));
@@ -172,10 +143,7 @@ static void M_Deleted(void *const arg)
     Gui_Remove();
     Gui_RemoveDraw();
     Replay_EndStage();
-    if (!g_Session->run.in_replay) {
-        PlayTime_Add(&gm->play_time, &gm->records.play_stats);
-    }
-    PlayTime_Stop(&gm->play_time);
+    Progress_StopPlayTime();
     gm->mode.playing = false;
     gm->mode.calc_dropped = false;
     gm->stage_frames = 0;
@@ -253,7 +221,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
             Sound_PauseMusic();
         }
         Sound_Queue(SOUND_PAUSE);
-        PlayTime_Add(&gm->play_time, &gm->records.play_stats);
+        // Retail behaviour is unchecked here: a replay that the player
+        // pauses adds its time too.
+        Progress_AddPlayTime();
     }
     Playfield_Update();
     if (M_DropsSlowPlayback(gm)) {

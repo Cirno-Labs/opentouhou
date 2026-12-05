@@ -1,6 +1,6 @@
 #include "th07/progress.h"
 
-#include "th07/game_manager.h"
+#include "th07/game_timer.h"
 #include "th07/session.h"
 
 #include "core/base/assert.h"
@@ -14,6 +14,10 @@
 #define M_MAX_COUNT 9999
 #define M_SPELL_CARD_SIZE 0x78
 #define M_PHANTASM_CAPTURES 60
+#define M_PLAY_STATS_MAGIC 0x54534c50
+#define M_PLAY_STATS_SIZE 0x160
+#define M_MAX_PLAYS 999999
+#define M_ALL_DIFFICULTIES 6
 
 static PROGRESS m_Progress;
 const PROGRESS *const g_Progress = &m_Progress;
@@ -22,6 +26,9 @@ const PROGRESS *const g_Progress = &m_Progress;
 static SPELL_CARD_RECORD m_SavedSpellCards[SPELL_CARD_COUNT];
 // Holds the high score lists that Progress_Save writes.
 static SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+
+// Measures the played time, stopped outside play.
+static GAME_TIMER m_PlayTime;
 
 static SPELL_CARD_RECORD *M_Card(const int32_t index)
 {
@@ -85,6 +92,40 @@ static void M_CountUp(uint16_t *const count)
     }
 }
 
+static void M_CountPlayUp(int32_t *const count)
+{
+    if (*count < M_MAX_PLAYS) {
+        *count = *count + 1;
+    }
+}
+
+// Adds delta milliseconds to hours, minutes, seconds and milliseconds, the
+// same way for the run time and the played time.
+static void M_AddElapsed(
+    uint32_t *const hours, uint32_t *const minutes, uint32_t *const seconds,
+    uint32_t *const milliseconds, uint64_t delta)
+{
+    *hours += (uint32_t)(delta / 3600000);
+    delta %= 3600000;
+    *minutes += (uint32_t)(delta / 60000);
+    delta %= 60000;
+    *seconds += (uint32_t)(delta / 1000);
+    delta %= 1000;
+    *milliseconds += (uint32_t)delta;
+    if (*milliseconds >= 1000) {
+        *seconds += *milliseconds / 1000;
+        *milliseconds %= 1000;
+    }
+    if (*seconds >= 60) {
+        *minutes += *seconds / 60;
+        *seconds %= 60;
+    }
+    if (*minutes >= 60) {
+        *hours += *minutes / 60;
+        *minutes %= 60;
+    }
+}
+
 static int32_t M_SpellCardsCaptured(void)
 {
     int32_t count = 0;
@@ -100,6 +141,7 @@ void Progress_Reset(void)
 {
     memset(&m_Progress, 0, sizeof(m_Progress));
     memset(m_SavedSpellCards, 0, sizeof(m_SavedSpellCards));
+    GameTimer_Stop(&m_PlayTime);
 }
 
 void Progress_LoadTitleProgress(void)
@@ -141,6 +183,17 @@ void Progress_LoadGameProgress(void)
     }
 }
 
+void Progress_LoadPlayStats(void)
+{
+    PLAY_STATS_RECORD *const stats = &m_Progress.play_stats;
+    memset(stats, 0, sizeof(*stats));
+    stats->header.magic = M_PLAY_STATS_MAGIC;
+    stats->header.size = M_PLAY_STATS_SIZE;
+    stats->header.size2 = stats->header.size;
+    stats->header.version = 1;
+    Saves_CopyPlayStats(Saves_GetScoreFile(), stats);
+}
+
 void Progress_Load(void)
 {
     const SCORE_FILE *const file = Saves_GetScoreFile();
@@ -168,7 +221,7 @@ void Progress_SaveScoreLists(
         .clears = m_Progress.clears,
         .practice = m_Progress.practice,
         .last_name = last_name,
-        .play_stats = &g_GameManager.records.play_stats,
+        .play_stats = &m_Progress.play_stats,
     };
     Saves_SaveScoreLists(lists, &records);
 }
@@ -268,6 +321,91 @@ void Progress_RestoreSpellCards(void)
     memcpy(
         m_Progress.spell_cards, m_SavedSpellCards,
         sizeof(m_Progress.spell_cards));
+}
+
+void Progress_CountPlay(const bool retry)
+{
+    if (g_Session->run.in_replay) {
+        return;
+    }
+    PLAY_COUNTS *const counts = m_Progress.play_stats.counts;
+    const int32_t difficulty = g_Session->run.difficulty;
+    const int32_t shot = g_Session->run.shot_index + 1;
+    M_CountPlayUp(&counts[difficulty].plays[0]);
+    M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].plays[0]);
+    M_CountPlayUp(&counts[difficulty].plays[shot]);
+    M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].plays[shot]);
+    if (retry) {
+        M_CountPlayUp(&counts[difficulty].retries);
+        M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].retries);
+    }
+    if (g_Session->run.in_practice) {
+        M_CountPlayUp(&counts[difficulty].practices);
+        M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].practices);
+    }
+}
+
+void Progress_CountContinue(void)
+{
+    if (g_Session->run.in_replay) {
+        return;
+    }
+    PLAY_COUNTS *const counts = m_Progress.play_stats.counts;
+    const int32_t difficulty = g_Session->run.difficulty;
+    const int32_t shot = g_Session->run.shot_index + 1;
+    M_CountPlayUp(&counts[difficulty].plays[0]);
+    M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].plays[0]);
+    M_CountPlayUp(&counts[difficulty].plays[shot]);
+    M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].plays[shot]);
+    M_CountPlayUp(&counts[difficulty].continues);
+    M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].continues);
+}
+
+void Progress_CountClear(void)
+{
+    if (g_Session->run.in_replay) {
+        return;
+    }
+    m_Progress.play_stats.counts[g_Session->run.difficulty].clears++;
+}
+
+void Progress_SumClears(void)
+{
+    PLAY_COUNTS *const counts = m_Progress.play_stats.counts;
+    int32_t clears = 0;
+    for (int32_t d = 0; d < M_ALL_DIFFICULTIES; d++) {
+        clears += counts[d].clears;
+    }
+    counts[M_ALL_DIFFICULTIES].clears = clears;
+}
+
+void Progress_AddRunTime(const uint64_t milliseconds)
+{
+    PLAY_STATS_RECORD *const stats = &m_Progress.play_stats;
+    M_AddElapsed(
+        &stats->run_hours, &stats->run_minutes, &stats->run_seconds,
+        &stats->run_milliseconds, milliseconds);
+}
+
+void Progress_StartPlayTime(void)
+{
+    GameTimer_Start(&m_PlayTime);
+}
+
+void Progress_AddPlayTime(void)
+{
+    PLAY_STATS_RECORD *const stats = &m_Progress.play_stats;
+    M_AddElapsed(
+        &stats->play_hours, &stats->play_minutes, &stats->play_seconds,
+        &stats->play_milliseconds, GameTimer_Measure(&m_PlayTime));
+}
+
+void Progress_StopPlayTime(void)
+{
+    if (!g_Session->run.in_replay) {
+        Progress_AddPlayTime();
+    }
+    GameTimer_Stop(&m_PlayTime);
 }
 
 void Progress_UnlockPhantasm(void)

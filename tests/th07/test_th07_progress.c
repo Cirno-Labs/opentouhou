@@ -254,3 +254,47 @@ TEST(phantasm_opens_for_an_extra_clear_with_60_captures)
     Progress_MarkCleared(5, 5, false);
     CHECK(Progress_IsAnyPhantasmUnlocked());
 }
+
+TEST(plays_and_continues_stop_at_999999)
+{
+    Session_Reset();
+    Session_SetShotIndex(3);
+    Session_SetDifficulty(1);
+    Progress_Reset();
+    for (int32_t i = 0; i < 999999; i++) {
+        Progress_CountPlay(false);
+    }
+    Progress_CountContinue();
+    const PLAY_COUNTS *const counts = g_Progress->play_stats.counts;
+    CHECK_EQ_INT(counts[1].plays[0], 999999);
+    CHECK_EQ_INT(counts[6].plays[4], 999999);
+    CHECK_EQ_INT(counts[1].continues, 1);
+    CHECK_EQ_INT(counts[6].continues, 1);
+    CHECK_EQ_INT(counts[1].retries, 0);
+}
+
+TEST(replays_count_no_plays_continues_or_clears)
+{
+    Session_Reset();
+    Session_SetReplay(true);
+    Progress_Reset();
+    Progress_CountPlay(true);
+    Progress_CountContinue();
+    Progress_CountClear();
+    const PLAY_COUNTS *const counts = g_Progress->play_stats.counts;
+    CHECK_EQ_INT(counts[6].plays[0], 0);
+    CHECK_EQ_INT(counts[6].continues, 0);
+    CHECK_EQ_INT(counts[0].clears, 0);
+}
+
+TEST(run_time_carries_into_minutes_and_hours)
+{
+    Progress_Reset();
+    Progress_AddRunTime((uint64_t)3661 * 1000 + 500);
+    Progress_AddRunTime(600);
+    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
+    CHECK_EQ_INT(stats->run_hours, 1);
+    CHECK_EQ_INT(stats->run_minutes, 1);
+    CHECK_EQ_INT(stats->run_seconds, 2);
+    CHECK_EQ_INT(stats->run_milliseconds, 100);
+}

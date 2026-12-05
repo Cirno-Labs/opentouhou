@@ -338,10 +338,6 @@ void Saves_WriteScoreFile(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const SCORE_RECORDS *records, uint8_t key, uint8_t random);
 
-// Loads the play statistics of score.dat, or empty ones, as the game does
-// when it starts.
-void Saves_LoadPlayStats(void);
-
 // Returns score.dat as the simulation last saved it, or as it was read.
 const SCORE_FILE *Saves_GetScoreFile(void);
 

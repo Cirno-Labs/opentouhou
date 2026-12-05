@@ -255,7 +255,7 @@ static void M_NextScene(void)
                 g_Session->run.shot_index, DIFFICULTY_EXTRA, false);
         }
         if (g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
-            gm->records.play_stats.counts[g_Session->run.difficulty].clears++;
+            Progress_CountClear();
         }
         Session_MarkCleared();
         Scene_Request(

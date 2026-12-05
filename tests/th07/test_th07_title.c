@@ -216,7 +216,7 @@ static void M_SaveRecords(void (*const set)(void))
     static SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
     M_OpenSaves();
     Progress_LoadTitleProgress();
-    Saves_LoadPlayStats();
+    Progress_LoadPlayStats();
     set();
     Saves_LoadScoreLists(lists);
     LAST_NAME_RECORD last_name;

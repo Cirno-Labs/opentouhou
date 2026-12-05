@@ -9,6 +9,7 @@
 #include "th07/files.h"
 #include "th07/game.h"
 #include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
@@ -134,6 +135,7 @@ static void M_Setup(const char *const case_name)
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     GameManager_Reset(&g_GameManager);
     Session_Reset();
+    Progress_Reset();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     FakeShell_Reset();
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
@@ -464,7 +466,7 @@ TEST(ending_counts_a_clear_of_the_difficulty)
     Scene_Request(SCENE_ENDING);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(Scene_Get(), SCENE_ENDING);
-    CHECK_EQ_INT(g_GameManager.records.play_stats.counts[2].clears, 1);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[2].clears, 1);
     CHECK(g_Session->run.game_cleared);
     Scene_Request(SCENE_SCORE_ENTRY);
     M_Tick(&m_NoInput);

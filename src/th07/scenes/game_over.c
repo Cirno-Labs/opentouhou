@@ -4,9 +4,9 @@
 #include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/game_manager.h"
-#include "th07/play_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
+#include "th07/progress.h"
 #include "th07/session.h"
 #include "th07/sound.h"
 
@@ -103,29 +103,12 @@ static void M_Leave(const SCENE scene)
     Scene_Pop();
 }
 
-static void M_CountUp(int32_t *const count)
-{
-    if (*count < 999999) {
-        *count = *count + 1;
-    }
-}
-
 static void M_Continue(void)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     Session_Continue((float)X87_Ftol(g_Player.shot_type.bombs));
-    const int32_t shot = g_Session->run.shot_index + 1;
-    M_CountUp(
-        &gm->records.play_stats.counts[g_Session->run.difficulty].plays[0]);
-    M_CountUp(&gm->records.play_stats.counts[6].plays[0]);
-    M_CountUp(
-        &gm->records.play_stats.counts[g_Session->run.difficulty].plays[shot]);
-    M_CountUp(&gm->records.play_stats.counts[6].plays[shot]);
-    M_CountUp(
-        &gm->records.play_stats.counts[g_Session->run.difficulty].continues);
-    M_CountUp(&gm->records.play_stats.counts[6].continues);
+    Progress_CountContinue();
     Sound_ResumeMusic();
-    PlayTime_Restart(&g_GameManager.play_time);
+    Progress_StartPlayTime();
 }
 
 typedef enum {
@@ -158,8 +141,7 @@ static M_OPENING M_Open(M_MENU *const menu)
             menu->state = M_OPEN;
             return M_OPEN_WAIT;
         }
-        PlayTime_Add(
-            &g_GameManager.play_time, &g_GameManager.records.play_stats);
+        Progress_AddPlayTime();
     }
     if (menu->state_frames > 8) {
         return M_OPEN_SHOWN;
@@ -244,7 +226,7 @@ static CHAIN_STATUS M_Update(void)
             M_Close(menu);
             Scene_Request(SCENE_SCORE_ENTRY);
             Session_ShowScore();
-            PlayTime_Restart(&g_GameManager.play_time);
+            Progress_StartPlayTime();
             Scene_Pop();
             return CHAIN_CONTINUE;
         }

@@ -2,6 +2,7 @@
 
 #include "th07/ascii.h"
 #include "th07/game_manager.h"
+#include "th07/progress.h"
 #include "th07/scenes/game_over.h"
 #include "th07/scenes/pause.h"
 #include "th07/session.h"
@@ -27,7 +28,7 @@ static void M_End(const SCENE to)
     Session_SetStageCleared(to == SCENE_NEXT_STAGE);
     gm->mode.retry = to == SCENE_RETRY;
     if (to == SCENE_ENDING) {
-        gm->records.play_stats.counts[g_Session->run.difficulty].clears++;
+        Progress_CountClear();
     }
     GameManager_Remove();
     Ascii_Reset();

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "th07/play_time.h"
 #include "th07/saves.h"
 
 #include "core/base/result.h"
@@ -35,13 +34,6 @@ typedef struct {
         bool phantasm_was_open; // when the title last came up
     } mode;
 
-    // Holds the play statistics of score.dat that the game keeps during
-    // play.
-    struct {
-        PLAY_STATS_RECORD play_stats;
-    } records;
-
-    PLAY_CLOCK play_time;
 } GAME_MANAGER;
 
 extern GAME_MANAGER g_GameManager;
