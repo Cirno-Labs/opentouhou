@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
-#include "th01/boss/b20j.c"
+#include "th01/bosses/fights/konngara.c"
 #include "th01/gameplay.h"
 #include "th01/hud_hp.c"
 #include "th01/orb.c"
@@ -21,32 +21,32 @@
 
 #include <string.h>
 
-static void M_BossSetup(const B20J_ASSETS *const assets)
+static void M_BossSetup(const KONNGARA_ASSETS *const assets)
 {
     const BOSS_CONTEXT ctx = {};
     g_BossKonngara.setup(assets, &ctx);
 }
 
-static void M_BossBeginEntrance(const B20J_ASSETS *const assets)
+static void M_BossBeginEntrance(const KONNGARA_ASSETS *const assets)
 {
     g_BossKonngara.begin_entrance(assets);
 }
 
-static bool M_BossResumeEntrance(const B20J_ASSETS *const assets)
+static bool M_BossResumeEntrance(const KONNGARA_ASSETS *const assets)
 {
     const BOSS_CONTEXT ctx = {};
     return g_BossKonngara.resume_entrance(assets, &ctx);
 }
 
-static bool M_BossUpdate(const B20J_ASSETS *const assets)
+static bool M_BossUpdate(const KONNGARA_ASSETS *const assets)
 {
     const BOSS_CONTEXT ctx = {};
     return g_BossKonngara.update(assets, &ctx);
 }
 
-static void M_Assets(B20J_ASSETS *const a, ARENA *const arena)
+static void M_Assets(KONNGARA_ASSETS *const a, ARENA *const arena)
 {
-    *a = (B20J_ASSETS) {};
+    *a = (KONNGARA_ASSETS) {};
     a->head = (BOS) {
         80,
         80,
@@ -95,41 +95,41 @@ TEST(setup_resets_hp_and_face_but_preserves_history)
 {
     ARENA arena;
     Arena_Init(&arena, "Konngara", 1024 * 1024);
-    B20J_ASSETS assets;
+    KONNGARA_ASSETS assets;
     M_Assets(&assets, &arena);
     memset(&g_Palette, 0, sizeof(g_Palette));
     g_Palette.saved.colors[10][1] = 7;
     memset(&m_Health, 0, sizeof(m_Health));
 
-    memset(&m_B20J, 0xa5, sizeof(m_B20J));
+    memset(&m_Konngara, 0xa5, sizeof(m_Konngara));
     g_BossKonngara.init();
-    CHECK_EQ_INT(m_B20J.ray_previous_x, 999);
-    CHECK_EQ_INT(m_B20J.ray_previous_y, 999);
-    m_B20J.hit = (BOSS_HIT) { 27, true };
-    m_B20J.pattern_state = 32;
-    m_B20J.diamond_edges_frame = 91;
-    m_B20J.two_snakes.left[1][3] = 172;
-    m_B20J.ray_previous_x = 44;
-    m_B20J.finished = true;
+    CHECK_EQ_INT(m_Konngara.ray_previous_x, 999);
+    CHECK_EQ_INT(m_Konngara.ray_previous_y, 999);
+    m_Konngara.hit = (BOSS_HIT) { 27, true };
+    m_Konngara.pattern_state = 32;
+    m_Konngara.diamond_edges_frame = 91;
+    m_Konngara.two_snakes.left[1][3] = 172;
+    m_Konngara.ray_previous_x = 44;
+    m_Konngara.finished = true;
     const size_t used = arena.used;
     M_BossSetup(&assets);
-    CHECK((*g_Boss) == &m_B20J.status);
+    CHECK((*g_Boss) == &m_Konngara.status);
     CHECK_EQ_INT(arena.used, used);
-    CHECK_EQ_INT(m_B20J.status.hp, 18);
-    CHECK_EQ_INT(m_B20J.status.phase, B20J_PHASE_START);
-    CHECK_EQ_INT(m_B20J.face_direction, 2);
-    CHECK_EQ_INT(m_B20J.face_expression, 0);
-    CHECK(m_B20J.direction_can_change);
-    CHECK(!m_B20J.finished);
+    CHECK_EQ_INT(m_Konngara.status.hp, 18);
+    CHECK_EQ_INT(m_Konngara.status.phase, KONNGARA_PHASE_START);
+    CHECK_EQ_INT(m_Konngara.face_direction, 2);
+    CHECK_EQ_INT(m_Konngara.face_expression, 0);
+    CHECK(m_Konngara.direction_can_change);
+    CHECK(!m_Konngara.finished);
     CHECK_EQ_INT(m_Health.first_white, 16);
     CHECK_EQ_INT(m_Health.first_redwhite, 10);
-    CHECK_EQ_INT(m_B20J.boss_palette.colors[10][1], 7);
-    CHECK_EQ_INT(m_B20J.hit.frame, 27);
-    CHECK(m_B20J.hit.invincible);
-    CHECK_EQ_INT(m_B20J.pattern_state, 32);
-    CHECK_EQ_INT(m_B20J.diamond_edges_frame, 91);
-    CHECK_EQ_INT(m_B20J.two_snakes.left[1][3], 172);
-    CHECK_EQ_INT(m_B20J.ray_previous_x, 44);
+    CHECK_EQ_INT(m_Konngara.boss_palette.colors[10][1], 7);
+    CHECK_EQ_INT(m_Konngara.hit.frame, 27);
+    CHECK(m_Konngara.hit.invincible);
+    CHECK_EQ_INT(m_Konngara.pattern_state, 32);
+    CHECK_EQ_INT(m_Konngara.diamond_edges_frame, 91);
+    CHECK_EQ_INT(m_Konngara.two_snakes.left[1][3], 172);
+    CHECK_EQ_INT(m_Konngara.ray_previous_x, 44);
     Arena_Free(&arena);
 }
 
@@ -137,7 +137,7 @@ TEST(validation_requires_all_sixteen_images_and_masks)
 {
     ARENA arena;
     Arena_Init(&arena, "Konngara validation", 1024 * 1024);
-    B20J_ASSETS a;
+    KONNGARA_ASSETS a;
     M_Assets(&a, &arena);
     CHECK(Result_Ignore(M_ValidateAssets(&a)));
     a.body.count = 7;
@@ -152,7 +152,7 @@ TEST(validation_requires_all_sixteen_images_and_masks)
 }
 
 typedef struct {
-    B20J_ASSETS assets;
+    KONNGARA_ASSETS assets;
     GAME_TEXT_FONT font;
     PTN stage;
 } FIXTURE;
@@ -207,8 +207,8 @@ TEST(entrance_retains_stage_palette_and_suspends_without_repeating_effects)
     const PALETTE before = g_StagePalette;
     const size_t used = arena.used;
     M_BossBeginEntrance(&f.assets);
-    CHECK_EQ_INT(m_B20J.head.sprites.width_bytes, 10);
-    CHECK_EQ_INT(m_B20J.stage_palette.colors[10][1], 7);
+    CHECK_EQ_INT(m_Konngara.head.sprites.width_bytes, 10);
+    CHECK_EQ_INT(m_Konngara.stage_palette.colors[10][1], 7);
     CHECK_EQ_INT(g_Rng, 91);
     CHECK(m_StageObjects.entrance_done && m_StageObjects.portal_active);
     CHECK_EQ_INT(m_StageObjects.destination_left, 77);
@@ -216,21 +216,23 @@ TEST(entrance_retains_stage_palette_and_suspends_without_repeating_effects)
     int32_t polls = 0;
     while (!M_BossResumeEntrance(&f.assets)) {
         CHECK(memcmp(&g_StagePalette, &before, sizeof(before)) == 0);
-        const B20J snapshot = m_B20J;
+        const KONNGARA snapshot = m_Konngara;
         for (int32_t i = 0; i < 3; i++) {
             CHECK(!M_BossResumeEntrance(&f.assets));
-            CHECK(memcmp(&m_B20J, &snapshot, sizeof(m_B20J)) == 0);
+            CHECK(memcmp(&m_Konngara, &snapshot, sizeof(m_Konngara)) == 0);
         }
         Wait_VSync();
         CHECK(++polls < 2000);
     }
     CHECK_EQ_INT(g_Palette.resource.colors[10][0], 2);
     CHECK_EQ_INT(g_Palette.saved.colors[10][0], 13);
-    CHECK_EQ_INT(m_B20J.stage_palette.colors[10][1], 7);
+    CHECK_EQ_INT(m_Konngara.stage_palette.colors[10][1], 7);
     CHECK_EQ_INT(arena.used, used);
     CHECK(memcmp(g_Video->pages[0], g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
-    CHECK_EQ_INT(m_B20J.status.hp, 18);
-    CHECK(memcmp(&g_StagePalette, &m_B20J.stage_palette, sizeof(PALETTE)) == 0);
+    CHECK_EQ_INT(m_Konngara.status.hp, 18);
+    CHECK(
+        memcmp(&g_StagePalette, &m_Konngara.stage_palette, sizeof(PALETTE))
+        == 0);
     Arena_Free(&arena);
 }
 
@@ -245,11 +247,11 @@ TEST(all_patterns_complete_with_real_projectile_pools_on_every_rank)
             M_Fixture(&f, &arena);
             TestSession_Edit()->settings.difficulty = rank;
             TestSession_Edit()->settings.difficulty = rank;
-            m_B20J.status.phase = B20J_PHASE_FINAL;
-            m_B20J.pattern = pattern;
-            m_B20J.status.frame = 0;
-            m_B20J.hit.frame = 0;
-            m_B20J.patterns_done = 1;
+            m_Konngara.status.phase = KONNGARA_PHASE_FINAL;
+            m_Konngara.pattern = pattern;
+            m_Konngara.status.frame = 0;
+            m_Konngara.hit.frame = 0;
+            m_Konngara.patterns_done = 1;
             const size_t used = arena.used;
             Wait_BeginApplication();
             int32_t frames = 0;
@@ -263,9 +265,9 @@ TEST(all_patterns_complete_with_real_projectile_pools_on_every_rank)
                 }
                 Wait_VSync();
                 CHECK(++frames < 1500);
-            } while (m_B20J.pattern != 99);
-            CHECK_EQ_INT(m_B20J.status.frame, 0);
-            CHECK_EQ_INT(m_B20J.status.hp, 18);
+            } while (m_Konngara.pattern != 99);
+            CHECK_EQ_INT(m_Konngara.status.frame, 0);
+            CHECK_EQ_INT(m_Konngara.status.hp, 18);
             CHECK_EQ_INT(arena.used, used);
             CHECK(!g_Stage->game_cleared);
         }
@@ -279,10 +281,10 @@ TEST(custom_final_defeat_finishes_bonus_and_stays_inert)
     Arena_Init(&arena, "Konngara defeat", 2 * 1024 * 1024);
     FIXTURE f;
     M_Fixture(&f, &arena);
-    m_B20J.status.phase = B20J_PHASE_FINAL;
-    m_B20J.pattern = 99;
-    m_B20J.status.frame = 0;
-    m_B20J.status.hp = 0;
+    m_Konngara.status.phase = KONNGARA_PHASE_FINAL;
+    m_Konngara.pattern = 99;
+    m_Konngara.status.frame = 0;
+    m_Konngara.status.hp = 0;
     Stage_BeginRun(UINT32_MAX - 100, g_Stage->flip_cycle);
     f.assets.scroll.palette[7] = (GFX_COLOR) { 255, 255, 255, 255 };
     g_Palette.saved.colors[7][0] = 15;
@@ -290,25 +292,26 @@ TEST(custom_final_defeat_finishes_bonus_and_stays_inert)
     const size_t used = arena.used;
     int32_t polls = 0;
     while (!M_BossUpdate(&f.assets)) {
-        const B20J snapshot = m_B20J;
+        const KONNGARA snapshot = m_Konngara;
         CHECK(!g_Stage->game_cleared);
         for (int32_t i = 0; i < 3; i++) {
             CHECK(!M_BossUpdate(&f.assets));
-            CHECK(memcmp(&m_B20J, &snapshot, sizeof(m_B20J)) == 0);
+            CHECK(memcmp(&m_Konngara, &snapshot, sizeof(m_Konngara)) == 0);
         }
         Wait_VSync();
         CHECK(++polls < 1200);
     }
-    CHECK(g_Stage->game_cleared && m_B20J.finished && !m_B20J.defeating);
+    CHECK(
+        g_Stage->game_cleared && m_Konngara.finished && !m_Konngara.defeating);
     CHECK_EQ_INT(g_Stage->score, 49899);
     CHECK_EQ_INT(g_Video->scroll_top, 0);
-    CHECK_EQ_INT(m_B20J.status.frame, 65);
-    CHECK_EQ_INT(m_B20J.scroll_frame, 264);
-    const B20J snapshot = m_B20J;
+    CHECK_EQ_INT(m_Konngara.status.frame, 65);
+    CHECK_EQ_INT(m_Konngara.scroll_frame, 264);
+    const KONNGARA snapshot = m_Konngara;
     for (int32_t i = 0; i < 100; i++) {
         Wait_VSync();
         CHECK(M_BossUpdate(nullptr));
-        CHECK(memcmp(&m_B20J, &snapshot, sizeof(m_B20J)) == 0);
+        CHECK(memcmp(&m_Konngara, &snapshot, sizeof(m_Konngara)) == 0);
     }
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
@@ -321,16 +324,16 @@ TEST(entrance_pan_copies_visible_alias_after_hidden_rows)
     FIXTURE f;
     M_Fixture(&f, &arena);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
-    m_B20J.entrance_active = true;
-    m_B20J.entrance_stage = B20J_ENTRANCE_PAN_STEP;
-    m_B20J.scroll_line = 400;
+    m_Konngara.entrance_active = true;
+    m_Konngara.entrance_stage = KONNGARA_ENTRANCE_PAN_STEP;
+    m_Konngara.scroll_line = 400;
     Wait_BeginApplication();
     CHECK(!M_BossResumeEntrance(&f.assets));
     CHECK_EQ_INT(g_Video->pages[0][0], 6);
     CHECK_EQ_INT(g_Video->pages[0][14335], 6);
     CHECK_EQ_INT(g_Video->pages[0][14336], 0);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
-    CHECK_EQ_INT(m_B20J.scroll_line, 368);
+    CHECK_EQ_INT(m_Konngara.scroll_line, 368);
     Arena_Free(&arena);
 }
 
@@ -346,15 +349,15 @@ TEST(hit_tests_current_orb_at_inclusive_rectangle_edges)
         Arena_Reset(&arena);
         FIXTURE f;
         M_Fixture(&f, &arena);
-        m_B20J.status.phase = B20J_PHASE_FINAL;
-        m_B20J.pattern = 99;
+        m_Konngara.status.phase = KONNGARA_PHASE_FINAL;
+        m_Konngara.pattern = 99;
         m_Orb.left = points[i][0];
         m_Orb.top = points[i][1];
         m_Orb.previous_left = 300;
         m_Orb.previous_top = 140;
         Wait_BeginApplication();
         CHECK(M_BossUpdate(&f.assets));
-        CHECK_EQ_INT(m_B20J.status.hp, i < 2 ? 17 : 18);
+        CHECK_EQ_INT(m_Konngara.status.hp, i < 2 ? 17 : 18);
         CHECK_EQ_INT(g_Stage->score, i < 2 ? 10000 : 0);
     }
     Arena_Free(&arena);
@@ -373,9 +376,9 @@ TEST(last_orb_hit_draws_every_cached_kuji_then_adds_final_bonus)
         image->coverage[0] = 1;
         image->pixels[0] = i - 7;
     }
-    m_B20J.status.phase = B20J_PHASE_FINAL;
-    m_B20J.pattern = 99;
-    m_B20J.status.hp = 1;
+    m_Konngara.status.phase = KONNGARA_PHASE_FINAL;
+    m_Konngara.pattern = 99;
+    m_Konngara.status.hp = 1;
     m_Orb.left = 320;
     m_Orb.top = 140;
     g_Video->pages[0][0] = 9;
@@ -385,19 +388,19 @@ TEST(last_orb_hit_draws_every_cached_kuji_then_adds_final_bonus)
     int32_t last_image = -1;
     int32_t polls = 0;
     while (!M_BossUpdate(&f.assets)) {
-        if (m_B20J.defeat_stage == B20J_DEFEAT_KUJI
-            && m_B20J.animation_frame != last_image) {
+        if (m_Konngara.defeat_stage == KONNGARA_DEFEAT_KUJI
+            && m_Konngara.animation_frame != last_image) {
             CHECK_EQ_INT(g_Video->pages[0][0], images);
-            last_image = m_B20J.animation_frame;
+            last_image = m_Konngara.animation_frame;
             images++;
         }
         Wait_VSync();
         CHECK(++polls < 1200);
     }
     CHECK_EQ_INT(images, 9);
-    CHECK_EQ_INT(m_B20J.status.hp, 0);
+    CHECK_EQ_INT(m_Konngara.status.hp, 0);
     CHECK_EQ_INT(g_Stage->score, 60000);
-    CHECK(g_Stage->game_cleared && m_B20J.finished);
+    CHECK(g_Stage->game_cleared && m_Konngara.finished);
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
 }
@@ -420,8 +423,8 @@ TEST(siddham_layers_use_key_fifteen_and_retain_the_resource_palette)
     }
     f.assets.layers[3].palette[10] = (GFX_COLOR) { 51, 68, 85, 255 };
     g_Video->pages[0][0] = 6;
-    m_B20J.entrance_active = true;
-    m_B20J.entrance_stage = B20J_ENTRANCE_FLASH;
+    m_Konngara.entrance_active = true;
+    m_Konngara.entrance_stage = KONNGARA_ENTRANCE_FLASH;
     Wait_BeginApplication();
     CHECK(!M_BossResumeEntrance(&f.assets));
     CHECK_EQ_INT(g_Video->pages[0][0], 6);

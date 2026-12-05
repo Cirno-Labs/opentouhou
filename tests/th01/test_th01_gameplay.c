@@ -3,7 +3,7 @@
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
-#include "th01/boss/boss.c"
+#include "th01/bosses/boss.c"
 #include "th01/gameplay/gameplay.c"
 #include "th01/gameplay/life.c"
 #include "th01/gameplay/stage.c"

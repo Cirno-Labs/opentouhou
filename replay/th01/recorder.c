@@ -2,7 +2,7 @@
 
 #include "replay/th01/harness.h"
 #include "replay/th01/start.h"
-#include "th01/boss.h"
+#include "th01/bosses/boss.h"
 #include "th01/input.h"
 #include "th01/program.h"
 #include "th01/scene.h"

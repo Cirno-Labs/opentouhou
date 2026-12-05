@@ -1,4 +1,4 @@
-#include "th01/boss/entity.h"
+#include "th01/bosses/entity.h"
 
 #include "th01/display/sprite.h"
 

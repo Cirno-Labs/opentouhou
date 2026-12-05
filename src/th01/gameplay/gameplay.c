@@ -1,7 +1,7 @@
 #include "th01/gameplay/gameplay.h"
 
-#include "th01/boss/entity.h"
-#include "th01/boss/strategy.h"
+#include "th01/bosses/entity.h"
+#include "th01/bosses/strategy.h"
 #include "th01/display/tram.h"
 #include "th01/extend.h"
 #include "th01/gameplay/life.h"

@@ -1,6 +1,7 @@
 #include "th01/gameplay/stage.h"
 
-#include "th01/boss.h"
+#include "th01/bosses/boss.h"
+#include "th01/bosses/strategy.h"
 #include "th01/display/palette.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"

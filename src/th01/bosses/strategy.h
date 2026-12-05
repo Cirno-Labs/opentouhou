@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th01/assets/loaders/ptn.h"
-#include "th01/boss.h"
+#include "th01/bosses/boss.h"
 #include "th01/input.h"
 
 // The world state a boss borrows for one call.

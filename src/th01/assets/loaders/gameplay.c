@@ -1,6 +1,6 @@
 #include "th01/assets/loaders/gameplay.h"
 
-#include "th01/boss/strategy.h"
+#include "th01/bosses/strategy.h"
 #include "th01/items.h"
 #include "th01/miss.h"
 #include "th01/scenes/route_select.h"

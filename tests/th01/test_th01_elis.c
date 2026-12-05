@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
-#include "th01/boss/b15m.c"
-#include "th01/boss/entity.c"
+#include "th01/bosses/entity.c"
+#include "th01/bosses/fights/elis.c"
 #include "th01/hud_hp.c"
 #include "th01/missiles.c"
 #include "th01/orb.c"
@@ -25,14 +25,14 @@
 
 #include <string.h>
 
-static void M_BossSetup(const B15M_ASSETS *const assets, const PTN *const miko)
+static void M_BossSetup(const ELIS_ASSETS *const assets, const PTN *const miko)
 {
     const BOSS_CONTEXT ctx = { .miko = miko };
     g_BossElis.setup(assets, &ctx);
 }
 
 static bool M_BossUpdate(
-    const B15M_ASSETS *const assets, const PTN *const miko,
+    const ELIS_ASSETS *const assets, const PTN *const miko,
     const uint64_t host_tick)
 {
     const BOSS_CONTEXT ctx = { .miko = miko, .host_tick = host_tick };
@@ -40,7 +40,7 @@ static bool M_BossUpdate(
 }
 
 typedef struct {
-    B15M_ASSETS assets;
+    ELIS_ASSETS assets;
     GAME_TEXT_FONT font;
     PTN stage;
     PTN miko;
@@ -95,74 +95,74 @@ static void M_InitFixture(FIXTURE *const f, ARENA *const arena)
 TEST(setup_reseeds_without_resetting_actor_or_missile_history)
 {
     ARENA arena;
-    Arena_Init(&arena, "b15m", 2 * 1024 * 1024);
+    Arena_Init(&arena, "elis", 2 * 1024 * 1024);
     FIXTURE f;
     M_InitFixture(&f, &arena);
     g_BossElis.init();
-    memset(m_B15M.background, 0, 128 * 96);
-    m_B15M.hit = (BOSS_HIT) { 27, true };
-    m_B15M.pattern_state = 37;
-    m_B15M.girl.image = 4;
-    m_B15M.attack.orb_hitbox = (BOSS_BOUNDS) { 1, 2, 3, 4 };
-    m_B15M.bat.lock_frame = 7;
-    m_B15M.girl.previous_left = 199;
-    m_B15M.girl.orb_inactive = true;
-    m_B15M.missile_rifts.x[0] = 88;
+    memset(m_Elis.background, 0, 128 * 96);
+    m_Elis.hit = (BOSS_HIT) { 27, true };
+    m_Elis.pattern_state = 37;
+    m_Elis.girl.image = 4;
+    m_Elis.attack.orb_hitbox = (BOSS_BOUNDS) { 1, 2, 3, 4 };
+    m_Elis.bat.lock_frame = 7;
+    m_Elis.girl.previous_left = 199;
+    m_Elis.girl.orb_inactive = true;
+    m_Elis.missile_rifts.x[0] = 88;
     m_Missiles.slots[0].flag = MISSILE_MOVING;
     m_Missiles.slots[0].left = 300;
     const MISSILES missiles = m_Missiles;
     const PALETTE saved = g_Palette.saved;
     const size_t used = arena.used;
     M_BossSetup(&f.assets, &f.miko);
-    CHECK((*g_Boss) == &m_B15M.status);
+    CHECK((*g_Boss) == &m_Elis.status);
     CHECK_EQ_INT(arena.used, used);
-    CHECK_EQ_INT(m_B15M.status.hp, 14);
-    CHECK_EQ_INT(m_B15M.status.phase, B15M_PHASE_ENTRANCE);
-    CHECK_EQ_INT(m_B15M.status.frame, 0);
+    CHECK_EQ_INT(m_Elis.status.hp, 14);
+    CHECK_EQ_INT(m_Elis.status.phase, ELIS_PHASE_ENTRANCE);
+    CHECK_EQ_INT(m_Elis.status.frame, 0);
     CHECK_EQ_INT(m_Health.first_white, 10);
     CHECK_EQ_INT(m_Health.first_redwhite, 6);
     CHECK_EQ_INT(g_Rng, 0x12345678);
     CHECK(m_Pellets.interlace);
     CHECK(memcmp(&m_Missiles, &missiles, sizeof(missiles)) == 0);
     CHECK(memcmp(&g_Palette.saved, &saved, sizeof(saved)) == 0);
-    CHECK_EQ_INT(m_B15M.girl.left, 256);
-    CHECK_EQ_INT(m_B15M.girl.top, 96);
-    CHECK_EQ_INT(m_B15M.attack.left, 256);
-    CHECK_EQ_INT(m_B15M.bat.top, 96);
-    CHECK_EQ_INT(m_B15M.girl.image, 4);
-    CHECK_EQ_INT(m_B15M.girl.previous_left, 199);
-    CHECK(m_B15M.girl.orb_inactive);
-    CHECK_EQ_INT(m_B15M.bat.lock_frame, 7);
-    CHECK_EQ_INT(m_B15M.hit.frame, 27);
-    CHECK(m_B15M.hit.invincible);
-    CHECK_EQ_INT(m_B15M.pattern_state, 37);
-    CHECK_EQ_INT(m_B15M.missile_rifts.x[0], 88);
-    CHECK_EQ_INT(m_B15M.girl.orb_hitbox.left, 32);
-    CHECK_EQ_INT(m_B15M.girl.orb_hitbox.right, 96);
-    CHECK_EQ_INT(m_B15M.girl.orb_hitbox.top, 12);
-    CHECK_EQ_INT(m_B15M.girl.orb_hitbox.bottom, 64);
-    CHECK_EQ_INT(m_B15M.bat.orb_hitbox.left, 8);
-    CHECK_EQ_INT(m_B15M.bat.orb_hitbox.right, 40);
-    CHECK_EQ_INT(m_B15M.bat.orb_hitbox.top, 8);
-    CHECK_EQ_INT(m_B15M.bat.orb_hitbox.bottom, 24);
-    CHECK_EQ_INT(m_B15M.attack.orb_hitbox.left, 1);
-    CHECK_EQ_INT(m_B15M.attack.orb_hitbox.bottom, 4);
+    CHECK_EQ_INT(m_Elis.girl.left, 256);
+    CHECK_EQ_INT(m_Elis.girl.top, 96);
+    CHECK_EQ_INT(m_Elis.attack.left, 256);
+    CHECK_EQ_INT(m_Elis.bat.top, 96);
+    CHECK_EQ_INT(m_Elis.girl.image, 4);
+    CHECK_EQ_INT(m_Elis.girl.previous_left, 199);
+    CHECK(m_Elis.girl.orb_inactive);
+    CHECK_EQ_INT(m_Elis.bat.lock_frame, 7);
+    CHECK_EQ_INT(m_Elis.hit.frame, 27);
+    CHECK(m_Elis.hit.invincible);
+    CHECK_EQ_INT(m_Elis.pattern_state, 37);
+    CHECK_EQ_INT(m_Elis.missile_rifts.x[0], 88);
+    CHECK_EQ_INT(m_Elis.girl.orb_hitbox.left, 32);
+    CHECK_EQ_INT(m_Elis.girl.orb_hitbox.right, 96);
+    CHECK_EQ_INT(m_Elis.girl.orb_hitbox.top, 12);
+    CHECK_EQ_INT(m_Elis.girl.orb_hitbox.bottom, 64);
+    CHECK_EQ_INT(m_Elis.bat.orb_hitbox.left, 8);
+    CHECK_EQ_INT(m_Elis.bat.orb_hitbox.right, 40);
+    CHECK_EQ_INT(m_Elis.bat.orb_hitbox.top, 8);
+    CHECK_EQ_INT(m_Elis.bat.orb_hitbox.bottom, 24);
+    CHECK_EQ_INT(m_Elis.attack.orb_hitbox.left, 1);
+    CHECK_EQ_INT(m_Elis.attack.orb_hitbox.bottom, 4);
     CHECK(m_Sprites.entities[0] == &f.assets.girl);
     CHECK(m_Sprites.entities[1] == &f.assets.attack);
     CHECK(m_Sprites.entities[2] == &f.assets.bat);
     const PALETTE black = {};
-    CHECK(memcmp(&m_B15M.post_defeat, &black, sizeof(black)) == 0);
+    CHECK(memcmp(&m_Elis.post_defeat, &black, sizeof(black)) == 0);
     Arena_Free(&arena);
 }
 
 TEST(asset_validation_requires_all_live_banks_and_next_scene)
 {
     ARENA arena;
-    Arena_Init(&arena, "b15m", 2 * 1024 * 1024);
+    Arena_Init(&arena, "elis", 2 * 1024 * 1024);
     FIXTURE f;
     M_InitFixture(&f, &arena);
     CHECK(Result_Ignore(M_ValidateAssets(&f.assets)));
-    B15M_ASSETS bad = f.assets;
+    ELIS_ASSETS bad = f.assets;
     bad.girl.count = 5;
     CHECK(!Result_Ignore(M_ValidateAssets(&bad)));
     bad = f.assets;
@@ -225,11 +225,11 @@ TEST(entrance_waits_preserve_prefix_once_and_source_counter_history)
     const int16_t expected[] = { 799, 798, 789 };
     for (int32_t i = 0; i < 3; i++) {
         ARENA arena;
-        Arena_Init(&arena, "b15m", 4 * 1024 * 1024);
+        Arena_Init(&arena, "elis", 4 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
         g_BossElis.init();
-        memset(m_B15M.background, 0, 128 * 96);
+        memset(m_Elis.background, 0, 128 * 96);
         M_BossSetup(&f.assets, &f.miko);
         m_Missiles.slots[0] = (MISSILE) {
             .left = 200 * 16,
@@ -243,24 +243,24 @@ TEST(entrance_waits_preserve_prefix_once_and_source_counter_history)
         m_VSync.count2 = 9;
         uint64_t tick = 0;
         CHECK(!M_BossUpdate(&f.assets, &f.miko, tick));
-        CHECK(m_B15M.entrance_active);
+        CHECK(m_Elis.entrance_active);
         CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
-        const B15M frozen = m_B15M;
+        const ELIS frozen = m_Elis;
         const uint32_t rng = g_Rng;
         CHECK(!M_BossUpdate(&f.assets, &f.miko, tick));
-        CHECK(memcmp(&m_B15M, &frozen, sizeof(m_B15M)) == 0);
+        CHECK(memcmp(&m_Elis, &frozen, sizeof(m_Elis)) == 0);
         CHECK_EQ_INT(g_Rng, rng);
         const size_t used = arena.used;
         M_Run(&f, &tick);
         CHECK_EQ_INT(tick, expected[i]);
         CHECK_EQ_INT(g_WaitVSync->count2, 9 + expected[i]);
         CHECK_EQ_INT(g_WaitVSync->count1, 0);
-        CHECK_EQ_INT(m_B15M.status.phase, B15M_PHASE_PATTERNS_1);
-        CHECK_EQ_INT(m_B15M.status.frame, 0);
-        CHECK_EQ_INT(m_B15M.hit.frame, 0);
-        CHECK_EQ_INT(m_B15M.pattern, 1);
-        CHECK(!m_B15M.entrance_active);
-        CHECK(!m_B15M.girl.orb_inactive);
+        CHECK_EQ_INT(m_Elis.status.phase, ELIS_PHASE_PATTERNS_1);
+        CHECK_EQ_INT(m_Elis.status.frame, 0);
+        CHECK_EQ_INT(m_Elis.hit.frame, 0);
+        CHECK_EQ_INT(m_Elis.pattern, 1);
+        CHECK(!m_Elis.entrance_active);
+        CHECK(!m_Elis.girl.orb_inactive);
         CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
         CHECK_EQ_INT(arena.used, used);
         Arena_Free(&arena);
@@ -270,33 +270,33 @@ TEST(entrance_waits_preserve_prefix_once_and_source_counter_history)
 TEST(raw_scroll_wait_freezes_then_runs_only_the_remaining_call)
 {
     ARENA arena;
-    Arena_Init(&arena, "b15m", 4 * 1024 * 1024);
+    Arena_Init(&arena, "elis", 4 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
     g_BossElis.init();
-    memset(m_B15M.background, 0, 128 * 96);
+    memset(m_Elis.background, 0, 128 * 96);
     M_BossSetup(&f.assets, &f.miko);
-    m_B15M.status.phase = B15M_PHASE_TRANSFORM;
-    m_B15M.status.frame = 19;
-    m_B15M.teleport_done = true;
-    m_B15M.hit.frame = 17;
+    m_Elis.status.phase = ELIS_PHASE_TRANSFORM;
+    m_Elis.status.frame = 19;
+    m_Elis.teleport_done = true;
+    m_Elis.hit.frame = 17;
     Wait_BeginApplication();
     m_VSync.count1 = 12;
     m_VSync.count2 = 25;
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 0));
-    CHECK_EQ_INT(m_B15M.wait.kind, WAIT_SCROLL);
-    CHECK_EQ_INT(m_B15M.status.frame, 20);
-    const B15M frozen = m_B15M;
+    CHECK_EQ_INT(m_Elis.wait.kind, WAIT_SCROLL);
+    CHECK_EQ_INT(m_Elis.status.frame, 20);
+    const ELIS frozen = m_Elis;
     const uint32_t rng = g_Rng;
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 0));
-    CHECK(memcmp(&m_B15M, &frozen, sizeof(m_B15M)) == 0);
+    CHECK(memcmp(&m_Elis, &frozen, sizeof(m_Elis)) == 0);
     CHECK_EQ_INT(g_Rng, rng);
     Wait_VSync();
     CHECK(M_BossUpdate(&f.assets, &f.miko, 1));
-    CHECK_EQ_INT(m_B15M.status.phase, B15M_PHASE_TRANSFORM);
-    CHECK_EQ_INT(m_B15M.pattern, 0);
-    CHECK_EQ_INT(m_B15M.status.frame, 20);
-    CHECK_EQ_INT(m_B15M.hit.frame, 17);
+    CHECK_EQ_INT(m_Elis.status.phase, ELIS_PHASE_TRANSFORM);
+    CHECK_EQ_INT(m_Elis.pattern, 0);
+    CHECK_EQ_INT(m_Elis.status.frame, 20);
+    CHECK_EQ_INT(m_Elis.hit.frame, 17);
     CHECK_EQ_INT(g_WaitVSync->count1, 13);
     CHECK_EQ_INT(g_WaitVSync->count2, 26);
     CHECK_EQ_INT(g_Video->scroll_top, 0);
@@ -306,40 +306,40 @@ TEST(raw_scroll_wait_freezes_then_runs_only_the_remaining_call)
 TEST(safety_circle_delays_hit_and_preserves_later_source_effects)
 {
     ARENA arena;
-    Arena_Init(&arena, "b15m", 4 * 1024 * 1024);
+    Arena_Init(&arena, "elis", 4 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
     g_BossElis.init();
-    memset(m_B15M.background, 0, 128 * 96);
+    memset(m_Elis.background, 0, 128 * 96);
     M_BossSetup(&f.assets, &f.miko);
-    m_B15M.status.phase = B15M_PHASE_FORMS;
-    m_B15M.form = B15M_FORM_GIRL;
-    m_B15M.status.frame = 140;
-    m_B15M.girl_pattern = 2;
-    m_B15M.girl_subphase = 1;
-    m_B15M.pattern_state = 2;
-    m_B15M.safety_circle = (B15M_CIRCLE) { 64, 1 };
-    m_B15M.safety_left = 200;
+    m_Elis.status.phase = ELIS_PHASE_FORMS;
+    m_Elis.form = ELIS_FORM_GIRL;
+    m_Elis.status.frame = 140;
+    m_Elis.girl_pattern = 2;
+    m_Elis.girl_subphase = 1;
+    m_Elis.pattern_state = 2;
+    m_Elis.safety_circle = (ELIS_CIRCLE) { 64, 1 };
+    m_Elis.safety_left = 200;
     m_Player.left = 400;
     m_Player.invincible = false;
     Wait_BeginApplication();
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 100));
-    CHECK_EQ_INT(m_B15M.wait.kind, WAIT_TICKS);
-    CHECK_EQ_INT(m_B15M.safety_circle.frame, 2);
+    CHECK_EQ_INT(m_Elis.wait.kind, WAIT_TICKS);
+    CHECK_EQ_INT(m_Elis.safety_circle.frame, 2);
     CHECK(!m_Player.is_hit);
-    const B15M frozen = m_B15M;
+    const ELIS frozen = m_Elis;
     const uint32_t rng = g_Rng;
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 105));
-    CHECK(memcmp(&m_B15M, &frozen, sizeof(m_B15M)) == 0);
+    CHECK(memcmp(&m_Elis, &frozen, sizeof(m_Elis)) == 0);
     CHECK_EQ_INT(g_Rng, rng);
     CHECK(!m_Player.is_hit);
     CHECK(M_BossUpdate(&f.assets, &f.miko, 106));
     CHECK(m_Player.is_hit);
-    CHECK_EQ_INT(m_B15M.safety_circle.frame, 200);
-    CHECK_EQ_INT(m_B15M.status.frame, 141);
+    CHECK_EQ_INT(m_Elis.safety_circle.frame, 200);
+    CHECK_EQ_INT(m_Elis.status.frame, 141);
     CHECK(m_Pellets.slots[0].moving);
-    CHECK_EQ_INT(m_B15M.girl_subphase, 1);
-    CHECK_EQ_INT(m_B15M.phase5_subphase, 0);
+    CHECK_EQ_INT(m_Elis.girl_subphase, 1);
+    CHECK_EQ_INT(m_Elis.phase5_subphase, 0);
     Arena_Free(&arena);
 }
 
@@ -347,14 +347,14 @@ TEST(real_orb_battle_visits_every_form_and_pattern_then_defeats)
 {
     for (int32_t rank = 0; rank < 4; rank++) {
         ARENA arena;
-        Arena_Init(&arena, "b15m", 4 * 1024 * 1024);
+        Arena_Init(&arena, "elis", 4 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
         TestSession_Edit()->settings.difficulty = rank;
         TestSession_Edit()->settings.difficulty = rank;
         TestSession_Edit()->frame_rand = 0xb15f0000u + (uint32_t)rank;
         g_BossElis.init();
-        memset(m_B15M.background, 0, 128 * 96);
+        memset(m_Elis.background, 0, 128 * 96);
         M_BossSetup(&f.assets, &f.miko);
         Wait_BeginApplication();
         uint64_t tick = 0;
@@ -366,48 +366,48 @@ TEST(real_orb_battle_visits_every_form_and_pattern_then_defeats)
         uint32_t bat = 0;
         int32_t p1ticks = 0;
         int32_t p3ticks = 0;
-        for (int32_t step = 1; step < 40000 && !m_B15M.finished; step++) {
+        for (int32_t step = 1; step < 40000 && !m_Elis.finished; step++) {
             TestSession_Edit()->frame_rand = (uint32_t)step;
-            if (m_B15M.status.phase == B15M_PHASE_PATTERNS_1) {
+            if (m_Elis.status.phase == ELIS_PHASE_PATTERNS_1) {
                 p1ticks++;
-                if (m_B15M.pattern > 0 && m_B15M.pattern <= 3) {
-                    phase1 |= 1u << m_B15M.pattern;
+                if (m_Elis.pattern > 0 && m_Elis.pattern <= 3) {
+                    phase1 |= 1u << m_Elis.pattern;
                 }
             }
-            if (m_B15M.status.phase == B15M_PHASE_PATTERNS_2) {
+            if (m_Elis.status.phase == ELIS_PHASE_PATTERNS_2) {
                 p3ticks++;
-                if (m_B15M.pattern > 0 && m_B15M.pattern <= 3
-                    && m_B15M.phase3_pattern != 0) {
-                    phase3 |= 1u << m_B15M.pattern;
+                if (m_Elis.pattern > 0 && m_Elis.pattern <= 3
+                    && m_Elis.phase3_pattern != 0) {
+                    phase3 |= 1u << m_Elis.pattern;
                 }
             }
-            if (m_B15M.status.phase == B15M_PHASE_FORMS) {
-                if (m_B15M.form == B15M_FORM_GIRL && m_B15M.girl_pattern > 0
-                    && m_B15M.girl_pattern <= 3) {
-                    girl |= 1u << m_B15M.girl_pattern;
+            if (m_Elis.status.phase == ELIS_PHASE_FORMS) {
+                if (m_Elis.form == ELIS_FORM_GIRL && m_Elis.girl_pattern > 0
+                    && m_Elis.girl_pattern <= 3) {
+                    girl |= 1u << m_Elis.girl_pattern;
                 }
-                if (m_B15M.form == B15M_FORM_BAT && m_B15M.bat_pattern > 0
-                    && m_B15M.bat_pattern <= 4) {
-                    bat |= 1u << m_B15M.bat_pattern;
+                if (m_Elis.form == ELIS_FORM_BAT && m_Elis.bat_pattern > 0
+                    && m_Elis.bat_pattern <= 4) {
+                    bat |= 1u << m_Elis.bat_pattern;
                 }
             }
-            int16_t target = m_B15M.status.hp;
-            if (m_B15M.status.phase == B15M_PHASE_PATTERNS_1 && phase1 == 14
+            int16_t target = m_Elis.status.hp;
+            if (m_Elis.status.phase == ELIS_PHASE_PATTERNS_1 && phase1 == 14
                 && p1ticks > 2500) {
                 target = 10;
             } else if (
-                m_B15M.status.phase == B15M_PHASE_PATTERNS_2 && phase3 == 14
+                m_Elis.status.phase == ELIS_PHASE_PATTERNS_2 && phase3 == 14
                 && p3ticks > 2000) {
                 target = 6;
             } else if (
-                m_B15M.status.phase == B15M_PHASE_FORMS && girl == 14
+                m_Elis.status.phase == ELIS_PHASE_FORMS && girl == 14
                 && bat == 30) {
                 target = 0;
             }
             const BOSS_ENTITY *const e =
-                m_B15M.form == B15M_FORM_GIRL ? &m_B15M.girl : &m_B15M.bat;
-            const bool hit = m_B15M.status.hp > target && step % 50 == 20;
-            m_Orb.previous_left = hit ? e->left + (m_B15M.form ? 16 : 48) : 0;
+                m_Elis.form == ELIS_FORM_GIRL ? &m_Elis.girl : &m_Elis.bat;
+            const bool hit = m_Elis.status.hp > target && step % 50 == 20;
+            m_Orb.previous_left = hit ? e->left + (m_Elis.form ? 16 : 48) : 0;
             m_Orb.previous_top = hit ? e->top + 24 : 399;
             M_Run(&f, &tick);
             Wait_VSync();
@@ -417,17 +417,17 @@ TEST(real_orb_battle_visits_every_form_and_pattern_then_defeats)
         CHECK_EQ_INT(phase3, 14);
         CHECK_EQ_INT(girl, 14);
         CHECK_EQ_INT(bat, 30);
-        CHECK(m_B15M.finished);
-        CHECK_EQ_INT(m_B15M.status.hp, 0);
+        CHECK(m_Elis.finished);
+        CHECK_EQ_INT(m_Elis.status.hp, 0);
         CHECK_EQ_INT(g_Stage->score, 98000);
         CHECK(g_Stage->cleared);
         CHECK(m_Player.is_hit);
         CHECK(m_Group.active == &f.assets.next_group);
         CHECK_EQ_INT(m_Group.active->id, 5);
         CHECK_EQ_INT(arena.used, used);
-        const B15M done = m_B15M;
+        const ELIS done = m_Elis;
         CHECK(M_BossUpdate(&f.assets, &f.miko, tick));
-        CHECK(memcmp(&m_B15M, &done, sizeof(m_B15M)) == 0);
+        CHECK(memcmp(&m_Elis, &done, sizeof(m_Elis)) == 0);
         Arena_Free(&arena);
     }
 }
@@ -435,25 +435,25 @@ TEST(real_orb_battle_visits_every_form_and_pattern_then_defeats)
 TEST(safety_hit_tail_stacks_real_defeat_without_repeating_the_prefix)
 {
     ARENA arena;
-    Arena_Init(&arena, "b15m", 4 * 1024 * 1024);
+    Arena_Init(&arena, "elis", 4 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
     g_BossElis.init();
-    memset(m_B15M.background, 0, 128 * 96);
+    memset(m_Elis.background, 0, 128 * 96);
     M_BossSetup(&f.assets, &f.miko);
-    m_B15M.status.phase = B15M_PHASE_FORMS;
-    m_B15M.status.hp = 1;
-    m_B15M.status.frame = 140;
-    m_B15M.form = B15M_FORM_GIRL;
-    m_B15M.girl_pattern = 2;
-    m_B15M.girl_subphase = 1;
-    m_B15M.pattern_state = 2;
-    m_B15M.safety_circle = (B15M_CIRCLE) { 64, 1 };
-    m_B15M.safety_left = 200;
+    m_Elis.status.phase = ELIS_PHASE_FORMS;
+    m_Elis.status.hp = 1;
+    m_Elis.status.frame = 140;
+    m_Elis.form = ELIS_FORM_GIRL;
+    m_Elis.girl_pattern = 2;
+    m_Elis.girl_subphase = 1;
+    m_Elis.pattern_state = 2;
+    m_Elis.safety_circle = (ELIS_CIRCLE) { 64, 1 };
+    m_Elis.safety_left = 200;
     m_Player.left = 400;
     m_Player.invincible = false;
-    m_Orb.previous_left = m_B15M.girl.left + 48;
-    m_Orb.previous_top = m_B15M.girl.top + 24;
+    m_Orb.previous_left = m_Elis.girl.left + 48;
+    m_Orb.previous_top = m_Elis.girl.top + 24;
     m_Missiles.slots[0] = (MISSILE) {
         .left = 200 * 16,
         .top = 200 * 16,
@@ -469,15 +469,15 @@ TEST(safety_hit_tail_stacks_real_defeat_without_repeating_the_prefix)
     const uint32_t rng = g_Rng;
     const size_t used = arena.used;
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 100));
-    CHECK_EQ_INT(m_B15M.wait.kind, WAIT_TICKS);
+    CHECK_EQ_INT(m_Elis.wait.kind, WAIT_TICKS);
     CHECK(!m_Player.is_hit);
     CHECK(!g_Stage->cleared);
     CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 105));
     CHECK(!m_Player.is_hit);
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 106));
-    CHECK(m_B15M.defeating);
-    CHECK_EQ_INT(m_B15M.status.hp, 0);
+    CHECK(m_Elis.defeating);
+    CHECK_EQ_INT(m_Elis.status.hp, 0);
     CHECK(m_Player.is_hit);
     CHECK(!g_Stage->cleared);
     CHECK(m_Group.active == nullptr);
@@ -489,12 +489,12 @@ TEST(safety_hit_tail_stacks_real_defeat_without_repeating_the_prefix)
     for (int32_t i = 0; i < 10; i++) {
         CHECK(!m_Lasers.slots[i].alive);
     }
-    const B15M frozen = m_B15M;
+    const ELIS frozen = m_Elis;
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 106));
-    CHECK(memcmp(&m_B15M, &frozen, sizeof(m_B15M)) == 0);
+    CHECK(memcmp(&m_Elis, &frozen, sizeof(m_Elis)) == 0);
     uint64_t tick = 106;
     M_Run(&f, &tick);
-    CHECK(m_B15M.finished);
+    CHECK(m_Elis.finished);
     CHECK(g_Stage->cleared);
     CHECK(m_Group.active == &f.assets.next_group);
     CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
@@ -506,32 +506,32 @@ TEST(safety_hit_tail_stacks_real_defeat_without_repeating_the_prefix)
 TEST(phase_hp_gate_waits_for_teleport_and_preserves_unused_rng_draws)
 {
     ARENA arena;
-    Arena_Init(&arena, "b15m", 4 * 1024 * 1024);
+    Arena_Init(&arena, "elis", 4 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
     g_BossElis.init();
-    memset(m_B15M.background, 0, 128 * 96);
+    memset(m_Elis.background, 0, 128 * 96);
     M_BossSetup(&f.assets, &f.miko);
-    m_B15M.status.phase = B15M_PHASE_PATTERNS_1;
-    m_B15M.status.hp = 10;
-    m_B15M.pattern = 0;
-    m_B15M.status.frame = 79;
-    m_B15M.hp_bar_filled = true;
+    m_Elis.status.phase = ELIS_PHASE_PATTERNS_1;
+    m_Elis.status.hp = 10;
+    m_Elis.pattern = 0;
+    m_Elis.status.frame = 79;
+    m_Elis.hp_bar_filled = true;
     uint32_t expected = g_Rng;
     for (int32_t i = 0; i < 12; i++) {
         MasterRng_Next(&expected);
     }
     Wait_BeginApplication();
     CHECK(M_BossUpdate(&f.assets, &f.miko, 0));
-    CHECK_EQ_INT(m_B15M.status.phase, B15M_PHASE_PATTERNS_1);
-    CHECK_EQ_INT(m_B15M.status.frame, 80);
-    CHECK(!m_B15M.teleport_done);
+    CHECK_EQ_INT(m_Elis.status.phase, ELIS_PHASE_PATTERNS_1);
+    CHECK_EQ_INT(m_Elis.status.frame, 80);
+    CHECK(!m_Elis.teleport_done);
     CHECK_EQ_INT(g_Rng, expected);
     MasterRng_Next(&expected);
     MasterRng_Next(&expected);
     CHECK(M_BossUpdate(&f.assets, &f.miko, 1));
-    CHECK_EQ_INT(m_B15M.status.phase, B15M_PHASE_CENTER);
-    CHECK_EQ_INT(m_B15M.status.frame, 0);
+    CHECK_EQ_INT(m_Elis.status.phase, ELIS_PHASE_CENTER);
+    CHECK_EQ_INT(m_Elis.status.frame, 0);
     CHECK_EQ_INT(g_Rng, expected);
     Arena_Free(&arena);
 }
@@ -540,19 +540,19 @@ TEST(circle_groups_keep_the_callers_cloud_policy)
 {
     for (int32_t cloud = 0; cloud < 2; cloud++) {
         ARENA arena;
-        Arena_Init(&arena, "b15m", 4 * 1024 * 1024);
+        Arena_Init(&arena, "elis", 4 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
         g_BossElis.init();
-        memset(m_B15M.background, 0, 128 * 96);
+        memset(m_Elis.background, 0, 128 * 96);
         M_BossSetup(&f.assets, &f.miko);
-        m_B15M.status.phase = B15M_PHASE_PATTERNS_1;
-        m_B15M.pattern = 3;
-        m_B15M.status.frame = 200;
-        m_B15M.circle.frame = 40;
-        m_B15M.circle.angle = 64;
-        m_B15M.pattern_state = PELLET_GROUP_SINGLE_AIMED;
-        m_B15M.hp_bar_filled = true;
+        m_Elis.status.phase = ELIS_PHASE_PATTERNS_1;
+        m_Elis.pattern = 3;
+        m_Elis.status.frame = 200;
+        m_Elis.circle.frame = 40;
+        m_Elis.circle.angle = 64;
+        m_Elis.pattern_state = PELLET_GROUP_SINGLE_AIMED;
+        m_Elis.hp_bar_filled = true;
         m_Pellets.spawn_with_cloud = cloud != 0;
         Wait_BeginApplication();
         const size_t used = arena.used;
@@ -574,17 +574,17 @@ TEST(circle_groups_keep_the_callers_cloud_policy)
 TEST(full_missile_pool_still_consumes_pattern_randomness)
 {
     ARENA arena;
-    Arena_Init(&arena, "b15m", 4 * 1024 * 1024);
+    Arena_Init(&arena, "elis", 4 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
     g_BossElis.init();
-    memset(m_B15M.background, 0, 128 * 96);
+    memset(m_Elis.background, 0, 128 * 96);
     M_BossSetup(&f.assets, &f.miko);
-    m_B15M.status.phase = B15M_PHASE_PATTERNS_1;
-    m_B15M.pattern = 2;
-    m_B15M.status.frame = 59;
-    m_B15M.hp_bar_filled = true;
-    m_B15M.pattern_state = 15;
+    m_Elis.status.phase = ELIS_PHASE_PATTERNS_1;
+    m_Elis.pattern = 2;
+    m_Elis.status.frame = 59;
+    m_Elis.hp_bar_filled = true;
+    m_Elis.pattern_state = 15;
     for (int32_t i = 0; i < MISSILES_COUNT; i++) {
         m_Missiles.slots[i] = (MISSILE) {
             .left = 200 * 16,
@@ -595,7 +595,7 @@ TEST(full_missile_pool_still_consumes_pattern_randomness)
     }
     Wait_BeginApplication();
     CHECK(M_BossUpdate(&f.assets, &f.miko, 0));
-    m_B15M.status.frame = 62;
+    m_Elis.status.frame = 62;
     uint32_t expected = g_Rng;
     MasterRng_Next(&expected);
     MasterRng_Next(&expected);

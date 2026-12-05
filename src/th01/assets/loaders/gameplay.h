@@ -2,7 +2,7 @@
 
 #include "th01/bomb.h"
 #include "th01/bonus.h"
-#include "th01/boss.h"
+#include "th01/bosses/boss.h"
 #include "th01/invincibility.h"
 #include "th01/pellets.h"
 #include "th01/shootout_lasers.h"

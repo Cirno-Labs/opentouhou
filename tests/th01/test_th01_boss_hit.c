@@ -2,12 +2,16 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/boss/boss.c"
-#include "th01/boss/private.h"
+#include "th01/bosses/boss.c"
+#include "th01/bosses/hit.h"
+#include "th01/display/palette.h"
+#include "th01/hud.h"
+#include "th01/hud_hp.h"
 #include "th01/orb.c"
 #include "th01/player.c"
 #include "th01/session.h"
 #include "th01/shots.c"
+#include "th01/shots.h"
 
 #include "core/base/arena.h"
 

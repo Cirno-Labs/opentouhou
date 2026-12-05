@@ -1,11 +1,19 @@
-#include "th01/boss/private.h"
+#include "th01/bosses/boss.h"
+#include "th01/bosses/defeat.h"
+#include "th01/bosses/entity.h"
+#include "th01/bosses/hit.h"
+#include "th01/bosses/strategy.h"
+#include "th01/display/palette.h"
+#include "th01/hud_hp.h"
 #include "th01/particles.h"
 #include "th01/pellets.h"
+#include "th01/player.h"
 #include "th01/rng.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/sound.h"
 #include "th01/stage_group.h"
+#include "th01/wait.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/master_rng.h"
@@ -21,16 +29,16 @@ typedef struct {
     PI_IMAGE background;
     PALETTE palette;
     STAGE_GROUP next_group;
-} B15J_ASSETS;
+} KIKURI_ASSETS;
 
 typedef enum {
-    B15J_PHASE_ENTRANCE = 0,
-    B15J_PHASE_SPIRAL = 2,
-    B15J_PHASE_RECOLOR = 3,
-    B15J_PHASE_SOULS = 4,
-    B15J_PHASE_TEARS = 5,
-    B15J_PHASE_PATTERNS = 6,
-} B15J_PHASE;
+    KIKURI_PHASE_ENTRANCE = 0,
+    KIKURI_PHASE_SPIRAL = 2,
+    KIKURI_PHASE_RECOLOR = 3,
+    KIKURI_PHASE_SOULS = 4,
+    KIKURI_PHASE_TEARS = 5,
+    KIKURI_PHASE_PATTERNS = 6,
+} KIKURI_PHASE;
 
 typedef struct {
     BOSS_ENTITY souls[2];
@@ -56,9 +64,9 @@ typedef struct {
     bool entrance_waiting;
     bool defeating;
     bool finished;
-} B15J;
+} KIKURI;
 
-static B15J m_B15J;
+static KIKURI m_Kikuri;
 
 static RESULT M_LoadRipples(
     VFS *const vfs, const ALLOCATOR *const a, PTN *const out)
@@ -70,7 +78,7 @@ static RESULT M_LoadRipples(
     return result;
 }
 
-static RESULT M_ValidateAssets(const B15J_ASSETS *const a)
+static RESULT M_ValidateAssets(const KIKURI_ASSETS *const a)
 {
     FAIL_IF(
         a == nullptr || a->souls.pixels == nullptr
@@ -94,9 +102,9 @@ static RESULT M_ValidateAssets(const B15J_ASSETS *const a)
 static RESULT M_LoadAssets(
     VFS *const vfs, const ALLOCATOR *const a, void *const data)
 {
-    B15J_ASSETS *const out = data;
-    *out = (B15J_ASSETS) {};
-    B15J_ASSETS loaded = {};
+    KIKURI_ASSETS *const out = data;
+    *out = (KIKURI_ASSETS) {};
+    KIKURI_ASSETS loaded = {};
     MUST(Boss_LoadBos(vfs, "TAMASII.BOS", a, &loaded.souls));
     MUST(Boss_LoadBos(vfs, "TAMASII2.BOS", a, &loaded.tears));
     MUST(M_LoadRipples(vfs, a, &loaded.ripples));
@@ -110,36 +118,38 @@ static RESULT M_LoadAssets(
 
 static void M_Init(void)
 {
-    memset(&m_B15J, 0, sizeof(m_B15J));
+    memset(&m_Kikuri, 0, sizeof(m_Kikuri));
 }
 
 static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
 {
-    const B15J_ASSETS *const assets = data;
-    Boss_Select(&m_B15J.status);
-    ASSERT(!m_B15J.entrance_active && !m_B15J.defeating);
+    const KIKURI_ASSETS *const assets = data;
+    Boss_Select(&m_Kikuri.status);
+    ASSERT(!m_Kikuri.entrance_active && !m_Kikuri.defeating);
     ASSERT(Result_Ignore(M_ValidateAssets(assets)));
-    ASSERT(Result_Ignore(BossEntity_Bind(&m_B15J.souls[0], 0, &assets->souls)));
-    BossEntity_CopyMetadata(&m_B15J.souls[1], &m_B15J.souls[0]);
-    ASSERT(Result_Ignore(BossEntity_Bind(&m_B15J.tears[0], 1, &assets->tears)));
+    ASSERT(
+        Result_Ignore(BossEntity_Bind(&m_Kikuri.souls[0], 0, &assets->souls)));
+    BossEntity_CopyMetadata(&m_Kikuri.souls[1], &m_Kikuri.souls[0]);
+    ASSERT(
+        Result_Ignore(BossEntity_Bind(&m_Kikuri.tears[0], 1, &assets->tears)));
     for (int32_t i = 1; i < 10; i++) {
-        BossEntity_CopyMetadata(&m_B15J.tears[i], &m_B15J.tears[0]);
+        BossEntity_CopyMetadata(&m_Kikuri.tears[i], &m_Kikuri.tears[0]);
     }
-    m_B15J.boss_palette = g_Palette.saved;
+    m_Kikuri.boss_palette = g_Palette.saved;
     for (int32_t i = 0; i < 10; i++) {
-        m_B15J.tear_frame[i] = 0;
+        m_Kikuri.tear_frame[i] = 0;
     }
     Pellets_Interlace();
-    m_B15J.status.phase = B15J_PHASE_ENTRANCE;
-    m_B15J.status.frame = 0;
-    m_B15J.status.hp = 14;
-    m_B15J.finished = false;
+    m_Kikuri.status.phase = KIKURI_PHASE_ENTRANCE;
+    m_Kikuri.status.frame = 0;
+    m_Kikuri.status.hp = 14;
+    m_Kikuri.finished = false;
     HudHp_Begin(6, 10);
     for (int32_t i = 0; i < 2; i++) {
         BossEntity_SetPosition(
-            &m_B15J.souls[i], 0, 0, (BOSS_BOUNDS) { 32, 576, 64, 400 });
+            &m_Kikuri.souls[i], 0, 0, (BOSS_BOUNDS) { 32, 576, 64, 400 });
     }
-    m_B15J.post_defeat = (PALETTE) {};
+    m_Kikuri.post_defeat = (PALETTE) {};
     Particles_Init();
 }
 
@@ -151,19 +161,19 @@ static int8_t M_Byte(const int32_t value)
 
 static void M_Common(void)
 {
-    m_B15J.status.frame = Math16_Wrap(m_B15J.status.frame + 1);
-    m_B15J.hit.frame = Math16_Wrap(m_B15J.hit.frame + 1);
+    m_Kikuri.status.frame = Math16_Wrap(m_Kikuri.status.frame + 1);
+    m_Kikuri.hit.frame = Math16_Wrap(m_Kikuri.hit.frame + 1);
 }
 
-static void M_Hit(const B15J_ASSETS *const assets, const PTN *const miko)
+static void M_Hit(const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
     const ORB *const orb = g_Orb;
     const bool colliding =
         orb->left > 256 && orb->left < 352 && orb->top < 132 && orb->top < 180;
     const uint8_t flash[] = { 6, 11, 8, 2 };
     BossHit_UpdateAndRender(
-        &m_B15J.hit, &m_B15J.status.hp, &m_B15J.boss_palette, flash, 4, 7000,
-        colliding, (BOSS_SHOT_HITBOX) {});
+        &m_Kikuri.hit, &m_Kikuri.status.hp, &m_Kikuri.boss_palette, flash, 4,
+        7000, colliding, (BOSS_SHOT_HITBOX) {});
 }
 
 static void M_CopyLine(const int16_t y, const uint16_t mask)
@@ -193,7 +203,8 @@ static void M_Defaults(const PTN *const miko, const PTN *const stage)
 }
 
 static int16_t M_InvertRings(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int16_t base)
+    const KIKURI_ASSETS *const assets, const PTN *const miko,
+    const int16_t base)
 {
     int16_t outside = 0;
     for (int32_t i = 32; i < 160; i++) {
@@ -206,83 +217,84 @@ static int16_t M_InvertRings(
 }
 
 static bool M_Entrance(
-    const B15J_ASSETS *const assets, const PTN *const miko,
+    const KIKURI_ASSETS *const assets, const PTN *const miko,
     const PTN *const stage)
 {
-    if (!m_B15J.entrance_active) {
-        m_B15J.entrance_active = true;
-        m_B15J.entrance_stage = 0;
-        m_B15J.entrance_waiting = false;
-        m_B15J.status.frame = 0;
-        m_B15J.hit.frame = 0;
-        m_B15J.hit.invincible = false;
-        m_B15J.boss_palette = g_Palette.saved;
+    if (!m_Kikuri.entrance_active) {
+        m_Kikuri.entrance_active = true;
+        m_Kikuri.entrance_stage = 0;
+        m_Kikuri.entrance_waiting = false;
+        m_Kikuri.status.frame = 0;
+        m_Kikuri.hit.frame = 0;
+        m_Kikuri.hit.invincible = false;
+        m_Kikuri.boss_palette = g_Palette.saved;
         const int32_t colors[] = { 2, 6, 8, 11 };
         for (int32_t i = 0; i < 4; i++) {
             Palette_SetColor(&g_Palette, colors[i], 15, 15, 15);
         }
     }
     while (true) {
-        if (m_B15J.entrance_waiting) {
+        if (m_Kikuri.entrance_waiting) {
             if (!Wait_DelayReady(1)) {
                 return false;
             }
-            m_B15J.entrance_waiting = false;
+            m_Kikuri.entrance_waiting = false;
         }
-        m_B15J.status.frame = Math16_Wrap(m_B15J.status.frame + 1);
-        if (m_B15J.entrance_stage == 0) {
-            if (m_B15J.status.frame % 3 == 0) {
-                const int16_t y = m_B15J.hit.frame;
+        m_Kikuri.status.frame = Math16_Wrap(m_Kikuri.status.frame + 1);
+        if (m_Kikuri.entrance_stage == 0) {
+            if (m_Kikuri.status.frame % 3 == 0) {
+                const int16_t y = m_Kikuri.hit.frame;
                 if (y < 200) {
                     M_SymmetricLine(y, 0, 0x2222);
                 }
-                if (m_B15J.status.frame * 2 > 8 && y < 208) {
+                if (m_Kikuri.status.frame * 2 > 8 && y < 208) {
                     M_SymmetricLine(y, 8, 0xaaaa);
                 }
-                if (m_B15J.status.frame * 2 > 16 && y < 216) {
+                if (m_Kikuri.status.frame * 2 > 16 && y < 216) {
                     M_SymmetricLine(y, 16, 0xeeee);
                 }
-                if (m_B15J.status.frame * 2 > 24 && y <= 224) {
+                if (m_Kikuri.status.frame * 2 > 24 && y <= 224) {
                     M_SymmetricLine(y, 24, 0xffff);
                 }
-                m_B15J.hit.frame = Math16_Wrap(y + 1);
-                if (m_B15J.hit.frame > 224) {
-                    m_B15J.hit.frame = 0;
-                    m_B15J.status.frame = 0;
-                    m_B15J.entrance_stage = 1;
+                m_Kikuri.hit.frame = Math16_Wrap(y + 1);
+                if (m_Kikuri.hit.frame > 224) {
+                    m_Kikuri.hit.frame = 0;
+                    m_Kikuri.status.frame = 0;
+                    m_Kikuri.entrance_stage = 1;
                     continue;
                 }
             }
             M_Defaults(miko, stage);
-            m_B15J.entrance_waiting = true;
+            m_Kikuri.entrance_waiting = true;
         } else {
             bool finish = false;
-            if (m_B15J.status.frame == 70) {
-                m_B15J.ring_radius = 0;
-            } else if (m_B15J.status.frame == 71) {
-                M_InvertRings(assets, miko, m_B15J.ring_radius);
+            if (m_Kikuri.status.frame == 70) {
+                m_Kikuri.ring_radius = 0;
+            } else if (m_Kikuri.status.frame == 71) {
+                M_InvertRings(assets, miko, m_Kikuri.ring_radius);
             } else if (
-                m_B15J.status.frame > 71 && m_B15J.status.frame % 4 == 0) {
-                M_InvertRings(assets, miko, m_B15J.ring_radius);
-                m_B15J.ring_radius = Math16_Wrap(m_B15J.ring_radius + 16);
-                finish = M_InvertRings(assets, miko, m_B15J.ring_radius) >= 128;
+                m_Kikuri.status.frame > 71 && m_Kikuri.status.frame % 4 == 0) {
+                M_InvertRings(assets, miko, m_Kikuri.ring_radius);
+                m_Kikuri.ring_radius = Math16_Wrap(m_Kikuri.ring_radius + 16);
+                finish =
+                    M_InvertRings(assets, miko, m_Kikuri.ring_radius) >= 128;
             }
             if (finish) {
-                m_B15J.status.phase = B15J_PHASE_SPIRAL;
-                m_B15J.patterns_done = 0;
-                m_B15J.status.frame = 0;
-                Palette_Set(&g_Palette, &m_B15J.boss_palette);
-                m_B15J.hp_bar_filled = false;
+                m_Kikuri.status.phase = KIKURI_PHASE_SPIRAL;
+                m_Kikuri.patterns_done = 0;
+                m_Kikuri.status.frame = 0;
+                Palette_Set(&g_Palette, &m_Kikuri.boss_palette);
+                m_Kikuri.hp_bar_filled = false;
                 Palette_SetStage(&g_Palette.saved);
-                m_B15J.entrance_active = false;
+                m_Kikuri.entrance_active = false;
                 return true;
             }
-            if (m_B15J.status.frame > 71 && m_B15J.status.frame % 30 != 0) {
+            if (m_Kikuri.status.frame > 71 && m_Kikuri.status.frame % 30 != 0) {
                 const int32_t colors[] = { 2, 6, 8, 11 };
                 for (int32_t component = 0; component < 3; component++) {
                     for (int32_t i = 0; i < 4; i++) {
                         const int32_t color = colors[i];
-                        if (m_B15J.boss_palette.colors[color][component]
+                        if (m_Kikuri.boss_palette.colors[color][component]
                             < g_Palette.saved.colors[color][component]) {
                             g_Palette.saved.colors[color][component]--;
                         }
@@ -290,18 +302,18 @@ static bool M_Entrance(
                 }
                 Palette_Set(&g_Palette, &g_Palette.saved);
             }
-            m_B15J.entrance_waiting = m_B15J.status.frame % 2 != 0;
+            m_Kikuri.entrance_waiting = m_Kikuri.status.frame % 2 != 0;
         }
     }
 }
 
 static void M_SoulMove(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int32_t i,
+    const KIKURI_ASSETS *const assets, const PTN *const miko, const int32_t i,
     const int16_t dx, const int16_t dy)
 {
-    BOSS_ENTITY *const soul = &m_B15J.souls[i];
+    BOSS_ENTITY *const soul = &m_Kikuri.souls[i];
     BossEntity_LockedMovePut(soul, dx, dy, 1, true);
-    if (m_B15J.status.frame % 12 == 0) {
+    if (m_Kikuri.status.frame % 12 == 0) {
         soul->image = soul->image >= 2 ? 0 : Math16_Wrap(soul->image + 1);
     }
 }
@@ -309,19 +321,19 @@ static void M_SoulMove(
 static void M_AddTear(const int16_t x, const int16_t y)
 {
     for (int32_t i = 0; i < 10; i++) {
-        if (m_B15J.tear_frame[i] == 0) {
+        if (m_Kikuri.tear_frame[i] == 0) {
             BossEntity_SetPosition(
-                &m_B15J.tears[i], x, y, (BOSS_BOUNDS) { 32, 576, 64, 400 });
-            m_B15J.tears[i].image = 0;
-            m_B15J.tear_frame[i] = 1;
+                &m_Kikuri.tears[i], x, y, (BOSS_BOUNDS) { 32, 576, 64, 400 });
+            m_Kikuri.tears[i].image = 0;
+            m_Kikuri.tear_frame[i] = 1;
             return;
         }
     }
 }
 
 static void M_RippleHit(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int16_t left,
-    const int16_t extra)
+    const KIKURI_ASSETS *const assets, const PTN *const miko,
+    const int16_t left, const int16_t extra)
 {
     const PLAYER *const p = g_Player;
     if (!p->invincible && p->left >= Math16_Wrap(left - 16)
@@ -331,8 +343,8 @@ static void M_RippleHit(
 }
 
 static void M_RipplePart(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int16_t left,
-    const int16_t top, const int16_t frame)
+    const KIKURI_ASSETS *const assets, const PTN *const miko,
+    const int16_t left, const int16_t top, const int16_t frame)
 {
     const int16_t dy = frame == 0 //
         ? 0
@@ -354,8 +366,8 @@ static void M_RipplePart(
 }
 
 static void M_Ripple(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int16_t left,
-    const int16_t top, int8_t *const frame)
+    const KIKURI_ASSETS *const assets, const PTN *const miko,
+    const int16_t left, const int16_t top, int8_t *const frame)
 {
     *frame = M_Byte(*frame + 1);
     const int16_t stage = *frame / 5;
@@ -389,43 +401,44 @@ static void M_Ripple(
     }
 }
 
-static void M_Tears(const B15J_ASSETS *const assets, const PTN *const miko)
+static void M_Tears(const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
     for (int32_t i = 0; i < 10; i++) {
-        if (m_B15J.tear_frame[i] != 0) {
-            if (m_B15J.tears[i].top <= 384) {
-                BossEntity_LockedMovePut(&m_B15J.tears[i], 0, 8, 1, true);
+        if (m_Kikuri.tear_frame[i] != 0) {
+            if (m_Kikuri.tears[i].top <= 384) {
+                BossEntity_LockedMovePut(&m_Kikuri.tears[i], 0, 8, 1, true);
             } else {
                 M_Ripple(
-                    assets, miko, m_B15J.tears[i].left, 384,
-                    &m_B15J.tear_frame[i]);
+                    assets, miko, m_Kikuri.tears[i].left, 384,
+                    &m_Kikuri.tear_frame[i]);
             }
         }
     }
 }
 
 static void M_MoveSouls(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int16_t vx,
+    const KIKURI_ASSETS *const assets, const PTN *const miko, const int16_t vx,
     const int16_t vy)
 {
-    const int16_t x = Math16_PolarX(0, vx, m_B15J.status.frame);
-    const int16_t y = Math16_PolarX(0, vy, m_B15J.status.frame);
+    const int16_t x = Math16_PolarX(0, vx, m_Kikuri.status.frame);
+    const int16_t y = Math16_PolarX(0, vy, m_Kikuri.status.frame);
     M_Tears(assets, miko);
     M_SoulMove(assets, miko, 0, x, y);
     M_SoulMove(assets, miko, 1, Math16_Wrap(-x), y);
 }
 
 static void M_GroupSoul(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int32_t i,
+    const KIKURI_ASSETS *const assets, const PTN *const miko, const int32_t i,
     const PELLET_GROUP group, const int16_t speed, const int16_t dy)
 {
     Pellets_AddGroup(
-        g_Session->settings.difficulty, Math16_Wrap(m_B15J.souls[i].left + 12),
-        Math16_Wrap(m_B15J.souls[i].top + dy), group, speed);
+        g_Session->settings.difficulty,
+        Math16_Wrap(m_Kikuri.souls[i].left + 12),
+        Math16_Wrap(m_Kikuri.souls[i].top + dy), group, speed);
 }
 
 static void M_Single(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int16_t x,
+    const KIKURI_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y, const uint8_t angle, const int16_t speed,
     const PELLET_MOTION motion, const int16_t motion_speed, const int16_t cx,
     const int16_t cy)
@@ -436,37 +449,39 @@ static void M_Single(
 }
 
 static void M_SymmetricSpiral(
-    const B15J_ASSETS *const assets, const PTN *const miko)
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame < 100) {
+    if (m_Kikuri.status.frame < 100) {
         return;
     }
-    if (m_B15J.status.frame == 100) {
-        m_B15J.spiral_angle = 0;
-        m_B15J.spiral_drift = 0;
-        m_B15J.pattern_state = Boss_Rank(4, 3, 2, 1);
-        m_B15J.spiral_distance = Boss_Rank(90, 90, 90, 50);
+    if (m_Kikuri.status.frame == 100) {
+        m_Kikuri.spiral_angle = 0;
+        m_Kikuri.spiral_drift = 0;
+        m_Kikuri.pattern_state = Boss_Rank(4, 3, 2, 1);
+        m_Kikuri.spiral_distance = Boss_Rank(90, 90, 90, 50);
     }
-    if (m_B15J.status.frame % m_B15J.pattern_state == 0) {
+    if (m_Kikuri.status.frame % m_Kikuri.pattern_state == 0) {
         for (int32_t i = 0; i < 2; i++) {
-            const uint8_t angle = (uint8_t)(m_B15J.spiral_angle + i * 128);
+            const uint8_t angle = (uint8_t)(m_Kikuri.spiral_angle + i * 128);
             M_Single(
-                assets, miko, Math16_PolarX(320, m_B15J.spiral_distance, angle),
-                Math16_PolarY(180, m_B15J.spiral_distance, angle),
-                (uint8_t)(angle + m_B15J.spiral_drift), 50, PELLET_REGULAR, 0,
+                assets, miko,
+                Math16_PolarX(320, m_Kikuri.spiral_distance, angle),
+                Math16_PolarY(180, m_Kikuri.spiral_distance, angle),
+                (uint8_t)(angle + m_Kikuri.spiral_drift), 50, PELLET_REGULAR, 0,
                 0, 0);
         }
-        if (m_B15J.status.frame >= 900) {
-            m_B15J.status.frame = 0;
+        if (m_Kikuri.status.frame >= 900) {
+            m_Kikuri.status.frame = 0;
         }
-        m_B15J.spiral_angle = (uint8_t)(m_B15J.spiral_angle - 8);
-        m_B15J.spiral_drift++;
+        m_Kikuri.spiral_angle = (uint8_t)(m_Kikuri.spiral_angle - 8);
+        m_Kikuri.spiral_drift++;
     }
 }
 
-static void M_SpinRings(const B15J_ASSETS *const assets, const PTN *const miko)
+static void M_SpinRings(
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame % Boss_Rank(80, 60, 55, 50) != 0) {
+    if (m_Kikuri.status.frame % Boss_Rank(80, 60, 55, 50) != 0) {
         return;
     }
     for (int32_t i = 0; i < 8; i++) {
@@ -480,39 +495,40 @@ static void M_SpinRings(const B15J_ASSETS *const assets, const PTN *const miko)
 }
 
 static void M_ActivateSouls(
-    const B15J_ASSETS *const assets, const PTN *const miko)
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame == 200) {
+    if (m_Kikuri.status.frame == 200) {
         for (int32_t i = 0; i < 2; i++) {
             BossEntity_SetPosition(
-                &m_B15J.souls[i], 304, 208, (BOSS_BOUNDS) { 32, 576, 64, 400 });
+                &m_Kikuri.souls[i], 304, 208,
+                (BOSS_BOUNDS) { 32, 576, 64, 400 });
         }
-    } else if (m_B15J.status.frame > 200 && m_B15J.status.frame % 2 == 0) {
+    } else if (m_Kikuri.status.frame > 200 && m_Kikuri.status.frame % 2 == 0) {
         M_SoulMove(assets, miko, 0, -4, -3);
         M_SoulMove(assets, miko, 1, 4, -3);
-        if (m_B15J.souls[0].top < 96) {
-            m_B15J.subphase = 1;
+        if (m_Kikuri.souls[0].top < 96) {
+            m_Kikuri.subphase = 1;
         }
     }
 }
 
 static void M_SoulSpreads(
-    const B15J_ASSETS *const assets, const PTN *const miko)
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
     M_SoulMove(assets, miko, 0, 0, 0);
     M_SoulMove(assets, miko, 1, 0, 0);
-    if (m_B15J.status.frame % 80 == 0) {
+    if (m_Kikuri.status.frame % 80 == 0) {
         const PELLET_GROUP group = (PELLET_GROUP)Boss_Rank(
             PELLET_GROUP_TWO_WIDE_AIMED, PELLET_GROUP_THREE_WIDE_AIMED,
             PELLET_GROUP_FIVE_WIDE_AIMED, PELLET_GROUP_FIVE_WIDE);
         M_GroupSoul(assets, miko, 0, group, 55, 8);
         M_GroupSoul(assets, miko, 1, group, 55, 8);
     }
-    m_B15J.subphase = m_B15J.status.frame > 600 ? 2 : 1;
+    m_Kikuri.subphase = m_Kikuri.status.frame > 600 ? 2 : 1;
 }
 
 static void M_Laser(
-    const B15J_ASSETS *const assets, const PTN *const miko, const int32_t i,
+    const KIKURI_ASSETS *const assets, const PTN *const miko, const int32_t i,
     const int16_t x, const int16_t target, const int16_t speed,
     const int16_t width)
 {
@@ -520,89 +536,92 @@ static void M_Laser(
 }
 
 static void M_CrossLasers(
-    const B15J_ASSETS *const assets, const PTN *const miko)
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame > 200 && m_B15J.status.frame % 200 == 0) {
+    if (m_Kikuri.status.frame > 200 && m_Kikuri.status.frame % 200 == 0) {
         M_Laser(assets, miko, 0, 307, Math16_Wrap(g_Player->left + 60), 50, 8);
         M_Laser(assets, miko, 1, 336, Math16_Wrap(g_Player->left - 60), 50, 8);
         Sound_Effect(SOUND_EFFECT_LASER);
     }
 }
 
-static void M_DropTears(const B15J_ASSETS *const assets, const PTN *const miko)
+static void M_DropTears(
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame < 10) {
-        m_B15J.pattern_state = Boss_Rank(200, 160, 140, 120);
+    if (m_Kikuri.status.frame < 10) {
+        m_Kikuri.pattern_state = Boss_Rank(200, 160, 140, 120);
     }
-    if (m_B15J.status.frame % m_B15J.pattern_state == 0) {
+    if (m_Kikuri.status.frame % m_Kikuri.pattern_state == 0) {
         for (int32_t i = 0; i < 2; i++) {
             M_AddTear(
-                Math16_Wrap(m_B15J.souls[i].left + 12),
-                Math16_Wrap(m_B15J.souls[i].top + 8));
+                Math16_Wrap(m_Kikuri.souls[i].left + 12),
+                Math16_Wrap(m_Kikuri.souls[i].top + 8));
         }
     }
     M_MoveSouls(assets, miko, 6, 2);
 }
 
-static void M_FourSpiral(const B15J_ASSETS *const assets, const PTN *const miko)
+static void M_FourSpiral(
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame < 100) {
+    if (m_Kikuri.status.frame < 100) {
         return;
     }
-    if (m_B15J.status.frame == 100) {
-        m_B15J.four_angle = 32;
-        m_B15J.pattern_state = Boss_Rank(14, 8, 6, 4);
+    if (m_Kikuri.status.frame == 100) {
+        m_Kikuri.four_angle = 32;
+        m_Kikuri.pattern_state = Boss_Rank(14, 8, 6, 4);
     }
-    if (m_B15J.status.frame % m_B15J.pattern_state == 0) {
+    if (m_Kikuri.status.frame % m_Kikuri.pattern_state == 0) {
         for (int32_t i = 0; i < 4; i += 2) {
             const int16_t x =
-                Math16_PolarX(320, 90, m_B15J.status.frame * 4 + 128 * i);
+                Math16_PolarX(320, 90, m_Kikuri.status.frame * 4 + 128 * i);
             const int16_t y =
-                Math16_PolarY(180, 90, m_B15J.status.frame * 4 + 128 * i);
+                Math16_PolarY(180, 90, m_Kikuri.status.frame * 4 + 128 * i);
             for (int32_t j = 0; j < 4; j++) {
                 M_Single(
-                    assets, miko, x, y, (uint8_t)(m_B15J.four_angle + j * 64),
+                    assets, miko, x, y, (uint8_t)(m_Kikuri.four_angle + j * 64),
                     36, PELLET_REGULAR, 0, 0, 0);
             }
         }
-        if (m_B15J.status.frame <= 600) {
-            m_B15J.four_angle = (uint8_t)(m_B15J.four_angle - 5);
+        if (m_Kikuri.status.frame <= 600) {
+            m_Kikuri.four_angle = (uint8_t)(m_Kikuri.four_angle - 5);
         } else {
-            m_B15J.status.frame = 0;
-            m_B15J.subphase = 1;
+            m_Kikuri.status.frame = 0;
+            m_Kikuri.subphase = 1;
         }
     }
 }
 
-static void M_LeftLasers(const B15J_ASSETS *const assets, const PTN *const miko)
+static void M_LeftLasers(
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame <= 200) {
+    if (m_Kikuri.status.frame <= 200) {
         return;
     }
-    if (m_B15J.status.frame == 250) {
-        m_B15J.pattern_state = Boss_Rank(52, 56, 60, 64);
+    if (m_Kikuri.status.frame == 250) {
+        m_Kikuri.pattern_state = Boss_Rank(52, 56, 60, 64);
     }
-    if (m_B15J.status.frame >= 250 && m_B15J.status.frame <= 400
-        && (m_B15J.status.frame - 250) % 30 == 0) {
+    if (m_Kikuri.status.frame >= 250 && m_Kikuri.status.frame <= 400
+        && (m_Kikuri.status.frame - 250) % 30 == 0) {
         Sound_Effect(SOUND_EFFECT_LASER);
         const int16_t offset = (int16_t)(MasterRng_Next(&g_Rng) % 120 - 60);
         M_Laser(
-            assets, miko, (m_B15J.status.frame - 250) / 30, 307,
-            Math16_Wrap(g_Player->left + offset), m_B15J.pattern_state, 4);
+            assets, miko, (m_Kikuri.status.frame - 250) / 30, 307,
+            Math16_Wrap(g_Player->left + offset), m_Kikuri.pattern_state, 4);
     }
-    if (m_B15J.status.frame > 500) {
-        m_B15J.status.frame = 0;
-        m_B15J.subphase = 2;
+    if (m_Kikuri.status.frame > 500) {
+        m_Kikuri.status.frame = 0;
+        m_Kikuri.subphase = 2;
     }
 }
 
-static void M_Rain(const B15J_ASSETS *const assets, const PTN *const miko)
+static void M_Rain(const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame > 100
-        && m_B15J.status.frame % m_B15J.pattern_state == 0) {
+    if (m_Kikuri.status.frame > 100
+        && m_Kikuri.status.frame % m_Kikuri.pattern_state == 0) {
         for (int32_t i = 0; i < 2; i++) {
-            const int16_t x = Math16_Wrap(m_B15J.souls[i].left + 12);
-            const int16_t y = Math16_Wrap(m_B15J.souls[i].top + 12);
+            const int16_t x = Math16_Wrap(m_Kikuri.souls[i].left + 12);
+            const int16_t y = Math16_Wrap(m_Kikuri.souls[i].top + 12);
             for (int32_t j = 0; j < 6; j++) {
                 const int16_t speed = (int16_t)((j < 3 ? 3 - j : j - 2) * 16);
                 M_Single(
@@ -612,84 +631,85 @@ static void M_Rain(const B15J_ASSETS *const assets, const PTN *const miko)
             Sound_Effect(SOUND_EFFECT_PELLET);
         }
     }
-    if (m_B15J.status.frame > 250) {
-        m_B15J.status.frame = 0;
-        m_B15J.subphase = 3;
+    if (m_Kikuri.status.frame > 250) {
+        m_Kikuri.status.frame = 0;
+        m_Kikuri.subphase = 3;
     }
 }
 
 static void M_VerticalLasers(
-    const B15J_ASSETS *const assets, const PTN *const miko)
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_B15J.status.frame < 100) {
+    if (m_Kikuri.status.frame < 100) {
         return;
     }
-    if (m_B15J.status.frame == 100) {
-        m_B15J.pattern_state = Boss_Rank(60, 64, 68, 72);
-        m_B15J.random_range = Boss_Rank(0, 10, 16, 20);
+    if (m_Kikuri.status.frame == 100) {
+        m_Kikuri.pattern_state = Boss_Rank(60, 64, 68, 72);
+        m_Kikuri.random_range = Boss_Rank(0, 10, 16, 20);
     }
-    if (m_B15J.status.frame % 10 == 0) {
-        const int32_t i = (m_B15J.status.frame - 100) / 10;
+    if (m_Kikuri.status.frame % 10 == 0) {
+        const int32_t i = (m_Kikuri.status.frame - 100) / 10;
         const int16_t offset =
-            (int16_t)(MasterRng_Next(&g_Rng) % (m_B15J.random_range * 2 + 1)
-                      - m_B15J.random_range);
+            (int16_t)(MasterRng_Next(&g_Rng) % (m_Kikuri.random_range * 2 + 1)
+                      - m_Kikuri.random_range);
         const int16_t x = Math16_Wrap(i * 64 + offset);
-        ShootoutLasers_Spawn(i, x, 64, x, 400, m_B15J.pattern_state, 10, 20, 8);
+        ShootoutLasers_Spawn(
+            i, x, 64, x, 400, m_Kikuri.pattern_state, 10, 20, 8);
         Sound_Effect(SOUND_EFFECT_LASER);
     }
-    if (m_B15J.status.frame >= 190) {
-        m_B15J.status.frame = 0;
-        m_B15J.subphase = 0;
+    if (m_Kikuri.status.frame >= 190) {
+        m_Kikuri.status.frame = 0;
+        m_Kikuri.subphase = 0;
     }
 }
 
-static bool M_Death(const B15J_ASSETS *const assets, const PTN *const miko)
+static bool M_Death(const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
     if (!BossDefeat_Resume(
-            &m_B15J.defeat, &m_B15J.post_defeat, miko, &g_Orb->top)) {
+            &m_Kikuri.defeat, &m_Kikuri.post_defeat, miko, &g_Orb->top)) {
         return false;
     }
     StageGroup_Activate(&assets->next_group);
-    m_B15J.defeating = false;
-    m_B15J.finished = true;
+    m_Kikuri.defeating = false;
+    m_Kikuri.finished = true;
     return true;
 }
 
 static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
 {
-    const B15J_ASSETS *const assets = data;
+    const KIKURI_ASSETS *const assets = data;
     const PTN *const miko = ctx->miko;
     const PTN *const stage = ctx->stage;
-    if (m_B15J.finished) {
+    if (m_Kikuri.finished) {
         return true;
     }
-    if (m_B15J.defeating) {
+    if (m_Kikuri.defeating) {
         return M_Death(assets, miko);
     }
-    if (m_B15J.status.phase == B15J_PHASE_ENTRANCE) {
+    if (m_Kikuri.status.phase == KIKURI_PHASE_ENTRANCE) {
         return M_Entrance(assets, miko, stage);
     }
-    if (m_B15J.status.phase == B15J_PHASE_SPIRAL) {
-        if (!m_B15J.hp_bar_filled) {
-            m_B15J.hp_bar_filled =
-                HudHp_Increment(m_B15J.status.hp, m_B15J.status.frame);
+    if (m_Kikuri.status.phase == KIKURI_PHASE_SPIRAL) {
+        if (!m_Kikuri.hp_bar_filled) {
+            m_Kikuri.hp_bar_filled =
+                HudHp_Increment(m_Kikuri.status.hp, m_Kikuri.status.frame);
         }
         M_Common();
         M_SymmetricSpiral(assets, miko);
         M_Hit(assets, miko);
-        if (m_B15J.status.frame == 0) {
-            m_B15J.patterns_done = Math16_Wrap(m_B15J.patterns_done + 1);
+        if (m_Kikuri.status.frame == 0) {
+            m_Kikuri.patterns_done = Math16_Wrap(m_Kikuri.patterns_done + 1);
         }
-        if (!m_B15J.hit.invincible
-            && (m_B15J.status.hp <= 10 || m_B15J.patterns_done >= 6)) {
-            m_B15J.status.phase = B15J_PHASE_RECOLOR;
-            m_B15J.status.frame = 0;
-            m_B15J.hit.frame = 0;
-            m_B15J.patterns_done = 0;
+        if (!m_Kikuri.hit.invincible
+            && (m_Kikuri.status.hp <= 10 || m_Kikuri.patterns_done >= 6)) {
+            m_Kikuri.status.phase = KIKURI_PHASE_RECOLOR;
+            m_Kikuri.status.frame = 0;
+            m_Kikuri.hit.frame = 0;
+            m_Kikuri.patterns_done = 0;
         }
-    } else if (m_B15J.status.phase == B15J_PHASE_RECOLOR) {
-        m_B15J.status.frame = Math16_Wrap(m_B15J.status.frame + 1);
-        if (m_B15J.status.frame % 20 == 19) {
+    } else if (m_Kikuri.status.phase == KIKURI_PHASE_RECOLOR) {
+        m_Kikuri.status.frame = Math16_Wrap(m_Kikuri.status.frame + 1);
+        if (m_Kikuri.status.frame % 20 == 19) {
             g_Palette.saved.colors[5][0] =
                 M_Byte(g_Palette.saved.colors[5][0] + 1);
             g_Palette.saved.colors[5][2] =
@@ -700,47 +720,47 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
                 M_Byte(g_StagePalette.colors[5][2] - 1);
             Palette_Set(&g_Palette, &g_StagePalette);
         }
-        if (m_B15J.status.frame >= 100) {
-            m_B15J.status.phase = B15J_PHASE_SOULS;
-            m_B15J.status.frame = 0;
-            m_B15J.subphase = 0;
+        if (m_Kikuri.status.frame >= 100) {
+            m_Kikuri.status.phase = KIKURI_PHASE_SOULS;
+            m_Kikuri.status.frame = 0;
+            m_Kikuri.subphase = 0;
             Palette_Set(&g_Palette, &g_StagePalette);
-            m_B15J.boss_palette = g_Palette.saved;
+            m_Kikuri.boss_palette = g_Palette.saved;
         }
-    } else if (m_B15J.status.phase == B15J_PHASE_SOULS) {
+    } else if (m_Kikuri.status.phase == KIKURI_PHASE_SOULS) {
         M_Common();
         M_SpinRings(assets, miko);
-        if (m_B15J.subphase == 0) {
+        if (m_Kikuri.subphase == 0) {
             M_ActivateSouls(assets, miko);
         } else {
             M_SoulSpreads(assets, miko);
         }
         M_Hit(assets, miko);
-        if (!m_B15J.hit.invincible && m_B15J.subphase == 2) {
-            m_B15J.status.phase = B15J_PHASE_TEARS;
-            m_B15J.subphase = 0;
-            m_B15J.status.frame = 0;
+        if (!m_Kikuri.hit.invincible && m_Kikuri.subphase == 2) {
+            m_Kikuri.status.phase = KIKURI_PHASE_TEARS;
+            m_Kikuri.subphase = 0;
+            m_Kikuri.status.frame = 0;
         }
-    } else if (m_B15J.status.phase == B15J_PHASE_TEARS) {
+    } else if (m_Kikuri.status.phase == KIKURI_PHASE_TEARS) {
         M_Common();
         M_DropTears(assets, miko);
         M_CrossLasers(assets, miko);
         M_Hit(assets, miko);
-        if (!m_B15J.hit.invincible
-            && (m_B15J.status.hp <= 6 || m_B15J.status.frame > 1600)) {
-            m_B15J.status.phase = B15J_PHASE_PATTERNS;
-            m_B15J.status.frame = 0;
-            m_B15J.hit.frame = 0;
-            m_B15J.patterns_done = 0;
+        if (!m_Kikuri.hit.invincible
+            && (m_Kikuri.status.hp <= 6 || m_Kikuri.status.frame > 1600)) {
+            m_Kikuri.status.phase = KIKURI_PHASE_PATTERNS;
+            m_Kikuri.status.frame = 0;
+            m_Kikuri.hit.frame = 0;
+            m_Kikuri.patterns_done = 0;
         }
-    } else if (m_B15J.status.phase == B15J_PHASE_PATTERNS) {
+    } else if (m_Kikuri.status.phase == KIKURI_PHASE_PATTERNS) {
         M_Common();
-        if (m_B15J.status.frame % 200 == 0) {
+        if (m_Kikuri.status.frame % 200 == 0) {
             M_GroupSoul(assets, miko, 0, PELLET_GROUP_SINGLE_AIMED, 40, 12);
             M_GroupSoul(assets, miko, 1, PELLET_GROUP_SINGLE_AIMED, 40, 12);
         }
         M_MoveSouls(assets, miko, 4, 2);
-        switch (m_B15J.subphase) {
+        switch (m_Kikuri.subphase) {
         case 0:
             M_FourSpiral(assets, miko);
             break;
@@ -756,19 +776,19 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         default:
             break;
         }
-        if (m_B15J.status.frame == 0) {
-            m_B15J.patterns_done = Math16_Wrap(m_B15J.patterns_done + 1);
+        if (m_Kikuri.status.frame == 0) {
+            m_Kikuri.patterns_done = Math16_Wrap(m_Kikuri.patterns_done + 1);
         }
-        if (m_B15J.patterns_done > 29) {
-            m_B15J.status.hp = 1;
+        if (m_Kikuri.patterns_done > 29) {
+            m_Kikuri.status.hp = 1;
         }
         M_Hit(assets, miko);
-        if (m_B15J.status.hp <= 0) {
+        if (m_Kikuri.status.hp <= 0) {
             Sound_Fade();
             Pellets_EraseAndResetMoving();
             ShootoutLasers_EraseAndReset(4);
-            BossDefeat_Begin(&m_B15J.defeat, BOSS_DEFEAT_REGULAR);
-            m_B15J.defeating = true;
+            BossDefeat_Begin(&m_Kikuri.defeat, BOSS_DEFEAT_REGULAR);
+            m_Kikuri.defeating = true;
             return M_Death(assets, miko);
         }
     }
@@ -777,7 +797,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
 
 static const PI_IMAGE *M_StageBackground(const void *const data)
 {
-    const B15J_ASSETS *const assets = data;
+    const KIKURI_ASSETS *const assets = data;
     return &assets->background;
 }
 
@@ -792,7 +812,7 @@ static void M_FinishEntrance(void)
 }
 
 const BOSS_STRATEGY g_BossKikuri = {
-    .assets_size = sizeof(B15J_ASSETS),
+    .assets_size = sizeof(KIKURI_ASSETS),
     .load_assets = M_LoadAssets,
     .init = M_Init,
     .setup = M_Setup,

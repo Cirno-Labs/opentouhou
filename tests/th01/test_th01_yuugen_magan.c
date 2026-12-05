@@ -2,8 +2,8 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/boss/b10m.c"
-#include "th01/boss/entity.c"
+#include "th01/bosses/entity.c"
+#include "th01/bosses/fights/yuugen_magan.c"
 #include "th01/hud_hp.c"
 #include "th01/missiles.c"
 #include "th01/orb.c"
@@ -26,20 +26,22 @@
 
 #include <string.h>
 
-static void M_BossSetup(const B10M_ASSETS *const assets, const PTN *const miko)
+static void M_BossSetup(
+    const YUUGEN_MAGAN_ASSETS *const assets, const PTN *const miko)
 {
     const BOSS_CONTEXT ctx = { .miko = miko };
     g_BossYuugenMagan.setup(assets, &ctx);
 }
 
-static bool M_BossUpdate(const B10M_ASSETS *const assets, const PTN *const miko)
+static bool M_BossUpdate(
+    const YUUGEN_MAGAN_ASSETS *const assets, const PTN *const miko)
 {
     const BOSS_CONTEXT ctx = { .miko = miko };
     return g_BossYuugenMagan.update(assets, &ctx);
 }
 
 typedef struct {
-    B10M_ASSETS assets;
+    YUUGEN_MAGAN_ASSETS assets;
     GAME_TEXT_FONT font;
     PTN stage;
     PTN miko;
@@ -115,28 +117,28 @@ static void M_Enter(FIXTURE *const f)
         TestSession_Edit()->frame_rand++;
         CHECK(M_BossUpdate(&f->assets, &f->miko));
     }
-    CHECK_EQ_INT(m_B10M.status.phase, B10M_PHASE_LATERAL);
-    CHECK_EQ_INT(m_B10M.status.frame, 0);
+    CHECK_EQ_INT(m_YuugenMagan.status.phase, YUUGEN_MAGAN_PHASE_LATERAL);
+    CHECK_EQ_INT(m_YuugenMagan.status.frame, 0);
 }
 
 TEST(setup_shares_eye_assets_and_retains_static_history)
 {
     ARENA arena;
-    Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+    Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
     FIXTURE f;
     M_InitFixture(&f, &arena);
     g_BossYuugenMagan.init();
-    m_B10M.status.frame = 77;
-    m_B10M.status.phase = B10M_PHASE_STAR_ATTACK;
-    m_B10M.pattern_state = 17;
-    m_B10M.subphase = 8;
-    m_B10M.hit = (BOSS_HIT) { 39, true };
-    m_B10M.hp_bar_filled = true;
-    m_B10M.pentagram.angle = 450;
-    m_B10M.pentagram.phase = B10M_STAR_GROWN_SLAM;
+    m_YuugenMagan.status.frame = 77;
+    m_YuugenMagan.status.phase = YUUGEN_MAGAN_PHASE_STAR_ATTACK;
+    m_YuugenMagan.pattern_state = 17;
+    m_YuugenMagan.subphase = 8;
+    m_YuugenMagan.hit = (BOSS_HIT) { 39, true };
+    m_YuugenMagan.hp_bar_filled = true;
+    m_YuugenMagan.pentagram.angle = 450;
+    m_YuugenMagan.pentagram.phase = YUUGEN_MAGAN_STAR_GROWN_SLAM;
     for (int32_t i = 0; i < 5; i++) {
-        m_B10M.eyes[i].lock_frame = (int16_t)(i % 4);
-        m_B10M.eyes[i].previous_left = (int16_t)(i * 11);
+        m_YuugenMagan.eyes[i].lock_frame = (int16_t)(i % 4);
+        m_YuugenMagan.eyes[i].previous_left = (int16_t)(i * 11);
         m_Missiles.slots[i].flag = MISSILE_MOVING;
         m_Missiles.slots[i].previous_top = (int16_t)(i * 9);
     }
@@ -144,32 +146,32 @@ TEST(setup_shares_eye_assets_and_retains_static_history)
     memset(g_Video->pages[1], 5, VIDEO_PAGE_SIZE);
     const size_t used = arena.used;
     M_BossSetup(&f.assets, &f.miko);
-    CHECK((*g_Boss) == &m_B10M.status);
+    CHECK((*g_Boss) == &m_YuugenMagan.status);
     CHECK_EQ_INT(arena.used, used);
-    CHECK_EQ_INT(m_B10M.status.hp, 16);
-    CHECK_EQ_INT(m_B10M.status.phase, B10M_PHASE_ENTRANCE);
-    CHECK_EQ_INT(m_B10M.status.frame, 0);
-    CHECK_EQ_INT(m_B10M.hit.frame, 39);
-    CHECK(m_B10M.hit.invincible);
-    CHECK(m_B10M.hp_bar_filled);
-    CHECK_EQ_INT(m_B10M.pattern_state, 17);
-    CHECK_EQ_INT(m_B10M.subphase, 8);
-    CHECK_EQ_INT(m_B10M.pentagram.angle, 450);
+    CHECK_EQ_INT(m_YuugenMagan.status.hp, 16);
+    CHECK_EQ_INT(m_YuugenMagan.status.phase, YUUGEN_MAGAN_PHASE_ENTRANCE);
+    CHECK_EQ_INT(m_YuugenMagan.status.frame, 0);
+    CHECK_EQ_INT(m_YuugenMagan.hit.frame, 39);
+    CHECK(m_YuugenMagan.hit.invincible);
+    CHECK(m_YuugenMagan.hp_bar_filled);
+    CHECK_EQ_INT(m_YuugenMagan.pattern_state, 17);
+    CHECK_EQ_INT(m_YuugenMagan.subphase, 8);
+    CHECK_EQ_INT(m_YuugenMagan.pentagram.angle, 450);
     CHECK_EQ_INT(m_Health.first_white, 12);
     CHECK_EQ_INT(m_Health.first_redwhite, 8);
     CHECK(m_Sprites.entities[0] == &f.assets.eyes);
     const int16_t left[] = { 64, 512, 192, 384, 288 };
     const int16_t top[] = { 128, 128, 176, 176, 64 };
     for (int32_t i = 0; i < 5; i++) {
-        CHECK_EQ_INT(m_B10M.eyes[i].left, left[i]);
-        CHECK_EQ_INT(m_B10M.eyes[i].top, top[i]);
-        CHECK_EQ_INT(m_B10M.eyes[i].sprites.slot, 0);
-        CHECK_EQ_INT(m_B10M.eyes[i].sprites.width_bytes, 8);
-        CHECK_EQ_INT(m_B10M.eyes[i].sprites.height, 48);
-        CHECK_EQ_INT(m_B10M.eyes[i].image, 0);
-        CHECK(m_B10M.eyes[i].orb_inactive);
-        CHECK_EQ_INT(m_B10M.eyes[i].lock_frame, i % 4);
-        CHECK_EQ_INT(m_B10M.eyes[i].previous_left, i * 11);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[i].left, left[i]);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[i].top, top[i]);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[i].sprites.slot, 0);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[i].sprites.width_bytes, 8);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[i].sprites.height, 48);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[i].image, 0);
+        CHECK(m_YuugenMagan.eyes[i].orb_inactive);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[i].lock_frame, i % 4);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[i].previous_left, i * 11);
         CHECK_EQ_INT(m_Missiles.slots[i].flag, MISSILE_FREE);
         CHECK_EQ_INT(m_Missiles.slots[i].previous_top, i * 9);
     }
@@ -181,11 +183,11 @@ TEST(setup_shares_eye_assets_and_retains_static_history)
 TEST(asset_validation_rejects_missing_live_storage)
 {
     ARENA arena;
-    Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+    Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
     FIXTURE f;
     M_InitFixture(&f, &arena);
     CHECK(Result_Ignore(M_ValidateAssets(&f.assets)));
-    B10M_ASSETS a = f.assets;
+    YUUGEN_MAGAN_ASSETS a = f.assets;
     a.eyes.count = 6;
     CHECK(!Result_Ignore(M_ValidateAssets(&a)));
     a = f.assets;
@@ -201,7 +203,7 @@ TEST(ordinary_entrance_preserves_world_and_rank_fire)
 {
     for (int32_t rank = 0; rank < 4; rank++) {
         ARENA arena;
-        Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+        Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
         TestSession_Edit()->settings.difficulty = rank;
@@ -218,7 +220,7 @@ TEST(ordinary_entrance_preserves_world_and_rank_fire)
         CHECK_EQ_INT(g_Stage->score, 0);
         CHECK_EQ_INT(arena.used, used);
         CHECK_EQ_INT(
-            m_B10M.pattern_interval,
+            m_YuugenMagan.pattern_interval,
             rank == 0 //
                 ? 350
                 : rank == 1 //
@@ -231,10 +233,10 @@ TEST(ordinary_entrance_preserves_world_and_rank_fire)
             count += m_Pellets.slots[i].moving;
         }
         CHECK_EQ_INT(count, rank == 2 ? 15 : rank == 3 ? 25 : 0);
-        CHECK_EQ_INT(m_B10M.eyes[0].image, 4);
-        CHECK_EQ_INT(m_B10M.eyes[1].image, 3);
-        CHECK(!m_B10M.eyes[0].orb_inactive);
-        CHECK(m_B10M.eyes[4].orb_inactive);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[0].image, 4);
+        CHECK_EQ_INT(m_YuugenMagan.eyes[1].image, 3);
+        CHECK(!m_YuugenMagan.eyes[0].orb_inactive);
+        CHECK(m_YuugenMagan.eyes[4].orb_inactive);
         Arena_Free(&arena);
     }
 }
@@ -243,7 +245,7 @@ TEST(full_rank_fights_run_patterns_and_both_star_cycles)
 {
     for (int32_t rank = 0; rank < 4; rank++) {
         ARENA arena;
-        Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+        Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
         TestSession_Edit()->settings.difficulty = rank;
@@ -259,20 +261,22 @@ TEST(full_rank_fights_run_patterns_and_both_star_cycles)
         for (int32_t frame = 0; frame < 18000 && loops < 2; frame++) {
             m_Player.left = (int16_t)(40 + (frame * 7) % 550);
             TestSession_Edit()->frame_rand++;
-            phases |= (uint16_t)(1u << m_B10M.status.phase);
-            if (m_B10M.status.phase == B10M_PHASE_STAR_ATTACK) {
-                star_phases |= (uint16_t)(1u << m_B10M.pentagram.phase);
+            phases |= (uint16_t)(1u << m_YuugenMagan.status.phase);
+            if (m_YuugenMagan.status.phase == YUUGEN_MAGAN_PHASE_STAR_ATTACK) {
+                star_phases |= (uint16_t)(1u << m_YuugenMagan.pentagram.phase);
             }
-            const int8_t previous = m_B10M.status.phase;
-            if (m_B10M.status.phase == B10M_PHASE_STAR_ATTACK) {
-                previous_star_phase = m_B10M.pentagram.phase;
+            const int8_t previous = m_YuugenMagan.status.phase;
+            if (m_YuugenMagan.status.phase == YUUGEN_MAGAN_PHASE_STAR_ATTACK) {
+                previous_star_phase = m_YuugenMagan.pentagram.phase;
             }
             CHECK(M_BossUpdate(&f.assets, &f.miko));
-            if (previous == B10M_PHASE_STAR_ATTACK
-                && m_B10M.status.phase == B10M_PHASE_TO_STAR) {
+            if (previous == YUUGEN_MAGAN_PHASE_STAR_ATTACK
+                && m_YuugenMagan.status.phase == YUUGEN_MAGAN_PHASE_TO_STAR) {
                 CHECK_EQ_INT(
-                    m_B10M.pentagram.phase,
-                    loops == 0 ? B10M_STAR_RETURN : B10M_STAR_WAIT);
+                    m_YuugenMagan.pentagram.phase,
+                    loops == 0 //
+                        ? YUUGEN_MAGAN_STAR_RETURN
+                        : YUUGEN_MAGAN_STAR_WAIT);
                 CHECK_EQ_INT(previous_star_phase, loops == 0 ? 6 : 9);
                 loops++;
             }
@@ -280,10 +284,10 @@ TEST(full_rank_fights_run_patterns_and_both_star_cycles)
         CHECK_EQ_INT(phases, 0x3fff);
         CHECK_EQ_INT(star_phases, 0x3ff);
         CHECK_EQ_INT(loops, 2);
-        CHECK_EQ_INT(m_B10M.status.hp, 16);
+        CHECK_EQ_INT(m_YuugenMagan.status.hp, 16);
         CHECK_EQ_INT(arena.used, used);
         CHECK(g_Rng != 0xb10a0000);
-        CHECK(!m_B10M.finished);
+        CHECK(!m_YuugenMagan.finished);
         CHECK(m_Group.active == nullptr);
         Arena_Free(&arena);
     }
@@ -292,13 +296,13 @@ TEST(full_rank_fights_run_patterns_and_both_star_cycles)
 TEST(missile_variation_consumes_rng_with_a_full_pool)
 {
     ARENA arena;
-    Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+    Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
     g_BossYuugenMagan.init();
     M_BossSetup(&f.assets, &f.miko);
-    m_B10M.status.phase = B10M_PHASE_MISSILES;
-    m_B10M.status.frame = 99;
+    m_YuugenMagan.status.phase = YUUGEN_MAGAN_PHASE_MISSILES;
+    m_YuugenMagan.status.frame = 99;
     for (int32_t i = 0; i < MISSILES_COUNT; i++) {
         m_Missiles.slots[i] = (MISSILE) {
             .left = 200 * 16,
@@ -311,9 +315,9 @@ TEST(missile_variation_consumes_rng_with_a_full_pool)
     const int16_t variation = (int16_t)(MasterRng_Next(&expected) % 3);
     Wait_BeginApplication();
     CHECK(M_BossUpdate(&f.assets, &f.miko));
-    CHECK_EQ_INT(m_B10M.subphase, variation * 4 + 1);
+    CHECK_EQ_INT(m_YuugenMagan.subphase, variation * 4 + 1);
     CHECK_EQ_INT(g_Rng, expected);
-    m_B10M.status.frame = 103;
+    m_YuugenMagan.status.frame = 103;
     CHECK(M_BossUpdate(&f.assets, &f.miko));
     for (int32_t i = 0; i < MISSILES_COUNT; i++) {
         CHECK_EQ_INT(m_Missiles.slots[i].left, 200 * 16);
@@ -326,22 +330,23 @@ TEST(missile_variation_consumes_rng_with_a_full_pool)
 TEST(defeat_suspends_prefix_and_activates_the_real_scene)
 {
     for (int32_t variant = 0; variant < 3; variant++) {
-        const int32_t phase =
-            variant == 0 ? B10M_PHASE_STAR_SPAWN : B10M_PHASE_STAR_ATTACK;
+        const int32_t phase = variant == 0 //
+            ? YUUGEN_MAGAN_PHASE_STAR_SPAWN
+            : YUUGEN_MAGAN_PHASE_STAR_ATTACK;
         ARENA arena;
-        Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+        Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
         g_BossYuugenMagan.init();
         M_BossSetup(&f.assets, &f.miko);
-        m_B10M.status.phase = (int8_t)phase;
-        m_B10M.status.hp = 0;
-        m_B10M.pattern_interval = 24;
-        m_B10M.iterations = 1;
+        m_YuugenMagan.status.phase = (int8_t)phase;
+        m_YuugenMagan.status.hp = 0;
+        m_YuugenMagan.pattern_interval = 24;
+        m_YuugenMagan.iterations = 1;
         if (variant == 2) {
-            m_B10M.pentagram.phase = B10M_STAR_SLAM;
-            m_B10M.pentagram.center.y = 420;
-            m_B10M.status.frame = 3;
+            m_YuugenMagan.pentagram.phase = YUUGEN_MAGAN_STAR_SLAM;
+            m_YuugenMagan.pentagram.center.y = 420;
+            m_YuugenMagan.status.frame = 3;
         }
         m_Missiles.slots[0] = (MISSILE) {
             .flag = MISSILE_MOVING,
@@ -356,34 +361,37 @@ TEST(defeat_suspends_prefix_and_activates_the_real_scene)
         m_Lasers.slots[6].alive = true;
         Wait_BeginApplication();
         CHECK(!M_BossUpdate(&f.assets, &f.miko));
-        CHECK(m_B10M.defeating);
+        CHECK(m_YuugenMagan.defeating);
         CHECK(!g_Stage->cleared);
         CHECK(m_Group.active == nullptr);
         CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
         CHECK_EQ_INT(
             m_Missiles.slots[0].flag,
-            phase == B10M_PHASE_STAR_ATTACK ? MISSILE_FREE : MISSILE_MOVING);
+            phase == YUUGEN_MAGAN_PHASE_STAR_ATTACK //
+                ? MISSILE_FREE
+                : MISSILE_MOVING);
         CHECK(!m_Pellets.slots[0].moving);
         CHECK_EQ_INT(m_Pellets.slots[1].cloud_frame, 10);
         CHECK(m_Lasers.slots[6].alive);
-        const B10M frozen = m_B10M;
+        const YUUGEN_MAGAN frozen = m_YuugenMagan;
         CHECK(!M_BossUpdate(&f.assets, &f.miko));
-        CHECK(memcmp(&m_B10M, &frozen, sizeof(m_B10M)) == 0);
+        CHECK(memcmp(&m_YuugenMagan, &frozen, sizeof(m_YuugenMagan)) == 0);
         const size_t used = arena.used;
-        for (int32_t frame = 0; frame < 400 && !m_B10M.finished; frame++) {
+        for (int32_t frame = 0; frame < 400 && !m_YuugenMagan.finished;
+             frame++) {
             Wait_VSync();
             M_BossUpdate(&f.assets, &f.miko);
         }
-        CHECK(m_B10M.finished);
+        CHECK(m_YuugenMagan.finished);
         CHECK(g_Stage->cleared);
         CHECK(m_Player.is_hit);
         CHECK(m_Group.active == &f.assets.next_group);
         CHECK_EQ_INT(m_Group.active->id, 3);
         CHECK_EQ_INT(m_Missiles.slots[0].left, 201 * 16);
         CHECK_EQ_INT(arena.used, used);
-        const B10M finished = m_B10M;
+        const YUUGEN_MAGAN finished = m_YuugenMagan;
         CHECK(M_BossUpdate(&f.assets, &f.miko));
-        CHECK(memcmp(&m_B10M, &finished, sizeof(m_B10M)) == 0);
+        CHECK(memcmp(&m_YuugenMagan, &finished, sizeof(m_YuugenMagan)) == 0);
         Arena_Free(&arena);
     }
 }
@@ -391,37 +399,38 @@ TEST(defeat_suspends_prefix_and_activates_the_real_scene)
 TEST(real_orb_hits_score_and_cross_every_hp_gate)
 {
     const int8_t phases[] = {
-        B10M_PHASE_LATERAL,        B10M_PHASE_MISSILES, B10M_PHASE_SPRAY,
-        B10M_PHASE_MISSILES_CLOCK, B10M_PHASE_LASERS,
+        YUUGEN_MAGAN_PHASE_LATERAL, YUUGEN_MAGAN_PHASE_MISSILES,
+        YUUGEN_MAGAN_PHASE_SPRAY,   YUUGEN_MAGAN_PHASE_MISSILES_CLOCK,
+        YUUGEN_MAGAN_PHASE_LASERS,
     };
     const int16_t hp[] = { 16, 13, 11, 9, 3 };
     for (int32_t i = 0; i < 5; i++) {
         ARENA arena;
-        Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+        Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
         g_BossYuugenMagan.init();
         M_BossSetup(&f.assets, &f.miko);
-        m_B10M.status.phase = phases[i];
-        m_B10M.status.hp = hp[i];
-        m_B10M.pattern_interval = 24;
-        m_B10M.eyes[0].image = 3;
-        m_B10M.eyes[0].orb_inactive = false;
+        m_YuugenMagan.status.phase = phases[i];
+        m_YuugenMagan.status.hp = hp[i];
+        m_YuugenMagan.pattern_interval = 24;
+        m_YuugenMagan.eyes[0].image = 3;
+        m_YuugenMagan.eyes[0].orb_inactive = false;
         m_Orb.previous_left = 88;
         m_Orb.previous_top = 148;
         m_Orb.velocity_x = ORB_X_LEFT_4;
         Wait_BeginApplication();
         CHECK(M_BossUpdate(&f.assets, &f.miko));
-        CHECK_EQ_INT(m_B10M.status.hp, hp[i] - 1);
-        CHECK_EQ_INT(m_B10M.status.phase, phases[i] + 1);
+        CHECK_EQ_INT(m_YuugenMagan.status.hp, hp[i] - 1);
+        CHECK_EQ_INT(m_YuugenMagan.status.phase, phases[i] + 1);
         CHECK_EQ_INT(g_Stage->score, 5000);
         CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_RIGHT_4);
-        CHECK(m_B10M.hit.invincible);
-        CHECK_EQ_INT(m_B10M.status.frame, 0);
-        CHECK_EQ_INT(m_B10M.hit.frame, 0);
-        const int16_t old_hp = m_B10M.status.hp;
+        CHECK(m_YuugenMagan.hit.invincible);
+        CHECK_EQ_INT(m_YuugenMagan.status.frame, 0);
+        CHECK_EQ_INT(m_YuugenMagan.hit.frame, 0);
+        const int16_t old_hp = m_YuugenMagan.status.hp;
         CHECK(M_BossUpdate(&f.assets, &f.miko));
-        CHECK_EQ_INT(m_B10M.status.hp, old_hp);
+        CHECK_EQ_INT(m_YuugenMagan.status.hp, old_hp);
         CHECK_EQ_INT(g_Stage->score, 5000);
         Arena_Free(&arena);
     }
@@ -432,13 +441,13 @@ TEST(entrance_white_lines_keep_asymmetric_lethal_bounds)
     const int16_t positions[] = { 70, 90, 550, 560 };
     for (int32_t i = 0; i < 4; i++) {
         ARENA arena;
-        Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+        Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
         g_BossYuugenMagan.init();
         M_BossSetup(&f.assets, &f.miko);
-        m_B10M.status.frame = 160;
-        m_B10M.hp_bar_filled = true;
+        m_YuugenMagan.status.frame = 160;
+        m_YuugenMagan.hp_bar_filled = true;
         m_Player.invincible = false;
         m_Player.left = positions[i];
         Wait_BeginApplication();
@@ -457,14 +466,14 @@ TEST(entrance_white_lines_keep_asymmetric_lethal_bounds)
 TEST(palette_recolor_keeps_signed_overflow_and_dac_clamp)
 {
     ARENA arena;
-    Arena_Init(&arena, "b10m", 2 * 1024 * 1024);
+    Arena_Init(&arena, "yuugen_magan", 2 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
     g_BossYuugenMagan.init();
     M_BossSetup(&f.assets, &f.miko);
-    m_B10M.status.phase = B10M_PHASE_STAR_RISE;
-    m_B10M.pentagram.center = (MATH16_VECTOR) { 316, 240 };
-    m_B10M.pentagram.radius = 64;
+    m_YuugenMagan.status.phase = YUUGEN_MAGAN_PHASE_STAR_RISE;
+    m_YuugenMagan.pentagram.center = (MATH16_VECTOR) { 316, 240 };
+    m_YuugenMagan.pentagram.radius = 64;
     g_StagePalette.colors[15][0] = 126;
     g_StagePalette.colors[15][1] = 0;
     g_StagePalette.colors[15][2] = 5;
@@ -476,9 +485,9 @@ TEST(palette_recolor_keeps_signed_overflow_and_dac_clamp)
     CHECK_EQ_INT(g_StagePalette.colors[15][0], -67);
     CHECK_EQ_INT(g_Palette.saved.colors[15][0], 0);
     CHECK_EQ_INT(g_Palette.saved.colors[15][2], 5);
-    CHECK_EQ_INT(m_B10M.status.phase, B10M_PHASE_STAR_ATTACK);
-    CHECK_EQ_INT(m_B10M.pentagram.center.y, 189);
-    CHECK_EQ_INT(m_B10M.pentagram.angle, 0);
-    CHECK_EQ_INT(m_B10M.pattern_interval, 0);
+    CHECK_EQ_INT(m_YuugenMagan.status.phase, YUUGEN_MAGAN_PHASE_STAR_ATTACK);
+    CHECK_EQ_INT(m_YuugenMagan.pentagram.center.y, 189);
+    CHECK_EQ_INT(m_YuugenMagan.pentagram.angle, 0);
+    CHECK_EQ_INT(m_YuugenMagan.pattern_interval, 0);
     Arena_Free(&arena);
 }

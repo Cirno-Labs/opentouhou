@@ -1,6 +1,8 @@
 #include "tests/test.h"
 #include "tests/th01/th01_world.h"
-#include "th01/boss/private.h"
+#include "th01/bosses/boss.h"
+#include "th01/bosses/defeat.h"
+#include "th01/display/palette.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.c"
@@ -8,6 +10,7 @@
 #include "th01/rng.h"
 #include "th01/shots.h"
 #include "th01/wait.c"
+#include "th01/wait.h"
 
 #include "core/base/arena.h"
 

@@ -1,5 +1,5 @@
 #include "tests/th01/th01_assets.h"
-#include "th01/boss/b20m.c"
+#include "th01/bosses/fights/sariel.c"
 
 const void *Th01TestAssets_Sariel(
     const ALLOCATOR *const a, const TH01_TEST_BOSS_BACKING *const backing)
@@ -7,7 +7,7 @@ const void *Th01TestAssets_Sariel(
     uint8_t *const pixels = backing->pixels;
     uint8_t *const coverage = backing->coverage;
     const PI_IMAGE image = backing->image;
-    B20M_ASSETS *const out = Allocator_AllocZ(a, sizeof(*out));
+    SARIEL_ASSETS *const out = Allocator_AllocZ(a, sizeof(*out));
     out->shield = (BOS) { 48, 48, 4, pixels, coverage };
     out->wand = (BOS) { 96, 96, 2, pixels, coverage };
     out->dress = (BOS) { 96, 96, 4, pixels, coverage };
