@@ -25,7 +25,7 @@ void Pause_Begin(
 
 // Drains ready work through the next original wait or completion. Uses
 // paired release/press observations across each menu delay. Raw release
-// polls use Wait_Next without clearing either counter. Q skips final release
+// polls use Wait_Poll without clearing either counter. Q skips final release
 // and text erasure. Retains the result and last input after completion.
 // Changes no actors or audio; the parent services resident time throughout.
 PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *sample);

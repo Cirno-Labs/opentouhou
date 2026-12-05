@@ -21,6 +21,7 @@ void Wait_End(WAIT_CLOCK *const clock)
 
 bool Wait_HostTick(WAIT_CLOCK *const clock)
 {
+    clock->ticks++;
     return VSync_Advance(&clock->phase);
 }
 
@@ -67,6 +68,13 @@ void Wait_Next(WAIT *const wait, const WAIT_CLOCK *const clock)
     wait->edge = clock->edges;
 }
 
+void Wait_Poll(WAIT *const wait, const WAIT_CLOCK *const clock)
+{
+    memset(wait, 0, sizeof(*wait));
+    wait->kind = WAIT_TICK;
+    wait->tick = clock->ticks;
+}
+
 bool Wait_IsReady(const WAIT *const wait, const WAIT_CLOCK *const clock)
 {
     switch (wait->kind) {
@@ -78,6 +86,8 @@ bool Wait_IsReady(const WAIT *const wait, const WAIT_CLOCK *const clock)
         return clock->count1 != wait->count;
     case WAIT_EDGE:
         return clock->edges != wait->edge;
+    case WAIT_TICK:
+        return clock->ticks != wait->tick;
     }
     return false;
 }

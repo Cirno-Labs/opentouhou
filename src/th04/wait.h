@@ -9,6 +9,7 @@
 typedef struct {
     VSYNC_CLOCK phase;
     uint64_t edges;
+    uint64_t ticks;
     uint16_t count1;
     uint16_t count2;
     uint16_t accumulator;
@@ -21,6 +22,7 @@ typedef enum {
     WAIT_DELAY,
     WAIT_COUNTER,
     WAIT_EDGE,
+    WAIT_TICK,
 } WAIT_KIND;
 
 typedef struct {
@@ -28,6 +30,7 @@ typedef struct {
     uint16_t threshold;
     uint16_t count;
     uint64_t edge;
+    uint64_t tick;
 } WAIT;
 
 void Wait_Init(WAIT_CLOCK *clock);
@@ -49,4 +52,8 @@ void Wait_Delay(WAIT *wait, WAIT_CLOCK *clock, uint16_t frames);
 // Chooses IRQ-counter or physical-edge waiting at entry, without resetting
 // either counter. Changing IRQ ownership does not change this choice.
 void Wait_Next(WAIT *wait, const WAIT_CLOCK *clock);
+
+// Waits for the next host tick, edge or not: a raw key loop that spins
+// without waiting on the IRQ sees each tick's keys once, after its edge.
+void Wait_Poll(WAIT *wait, const WAIT_CLOCK *clock);
 bool Wait_IsReady(const WAIT *wait, const WAIT_CLOCK *clock);
