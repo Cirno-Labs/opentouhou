@@ -2,7 +2,7 @@
 
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
-#include "th02/game_manager.h"
+#include "th02/gameplay.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/player.h"
@@ -216,10 +216,10 @@ static void M_Update(void)
     if (result == GAME_OVER_NAME) {
         Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     } else if (result == GAME_OVER_RESUME) {
-        GameManager_EndCredit(true);
+        Gameplay_EndCredit(true);
         Scene_Notify(SCENE_EVENT_DONE);
     } else if (result == GAME_OVER_EXIT) {
-        GameManager_EndCredit(false);
+        Gameplay_EndCredit(false);
         Scene_Notify(SCENE_EVENT_ABORT_GAME);
     }
 }

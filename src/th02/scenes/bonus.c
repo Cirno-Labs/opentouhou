@@ -7,7 +7,7 @@
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/effects.h"
-#include "th02/game_manager.h"
+#include "th02/gameplay.h"
 #include "th02/hud.h"
 #include "th02/items.h"
 #include "th02/performance.h"
@@ -207,7 +207,7 @@ static void M_Leave(void)
     }
     Audio_FadeSong(40);
     Draw_ClipReset();
-    GameManager_BeginStage(
+    Gameplay_BeginStage(
         &assets->stages[session->stage],
         &assets->stage_patterns[session->stage],
         &assets->bombs[session->shot_type]);

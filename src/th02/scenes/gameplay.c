@@ -4,7 +4,7 @@
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
-#include "th02/game_manager.h"
+#include "th02/gameplay.h"
 #include "th02/input.h"
 #include "th02/performance.h"
 #include "th02/program.h"
@@ -29,12 +29,12 @@ static void M_Start(void)
     Text_SetGaiji(&assets->gameplay.gaiji);
     Draw_ClipReset();
     Pause_Init();
-    GameManager_Begin(
+    Gameplay_Begin(
         &assets->gameplay,
         demo ? &assets->demos[session->demo_num - 1] : nullptr,
         g_Scores->sections[session->rank].records[0].score,
         g_Settings.fix_bomb_transition_overread);
-    GameManager_BeginStage(
+    Gameplay_BeginStage(
         &assets->stages[session->stage],
         &assets->stage_patterns[session->stage],
         &assets->bombs[session->shot_type]);
@@ -67,18 +67,18 @@ static void M_Ending(const bool extra)
 
 // Runs the stage until it pauses or waits for a frame; the pause scene
 // pushed over it runs first in the next ticks.
-static GAME_MANAGER_RESULT M_RunStage(void)
+static GAMEPLAY_RESULT M_RunStage(void)
 {
-    if (GameManager_IsPaused()) {
-        return GAME_MANAGER_RUNNING;
+    if (Scene_IsOpen(SCENE_PAUSE)) {
+        return GAMEPLAY_RUNNING;
     }
     while (true) {
-        const GAME_MANAGER_EVENTS events = GameManager_Update(g_Input);
+        const GAMEPLAY_EVENTS events = Gameplay_Update(g_Input);
         if (!events.paused) {
             return events.result;
         }
         Scene_Notify(SCENE_EVENT_PAUSE);
-        if (GameManager_IsPaused()) {
+        if (Scene_IsOpen(SCENE_PAUSE)) {
             return events.result;
         }
     }
@@ -87,17 +87,17 @@ static GAME_MANAGER_RESULT M_RunStage(void)
 static void M_UpdatePlay(void)
 {
     const SESSION *const session = g_Session;
-    const GAME_MANAGER_RESULT result = M_RunStage();
-    if (result == GAME_MANAGER_ENDING) {
+    const GAMEPLAY_RESULT result = M_RunStage();
+    if (result == GAMEPLAY_ENDING) {
         M_Ending(false);
-    } else if (result == GAME_MANAGER_DEMO_END) {
+    } else if (result == GAMEPLAY_DEMO_END) {
         Scene_Notify(SCENE_EVENT_DONE);
     } else if (
-        result == GAME_MANAGER_CLEAR
+        result == GAMEPLAY_CLEAR
         && (session->stage < STAGE_5 || session->stage == STAGE_EXTRA)) {
         m_Held = true;
         Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
-    } else if (result != GAME_MANAGER_RUNNING) {
+    } else if (result != GAMEPLAY_RUNNING) {
         m_Held = true;
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
@@ -106,10 +106,10 @@ static void M_UpdatePlay(void)
 // Only the Extra bonus pops into the ending.
 static void M_UpdateHeld(void)
 {
-    const GAME_MANAGER_RESULT result = GameManager_GetResult();
-    if (result == GAME_MANAGER_ENDING) {
+    const GAMEPLAY_RESULT result = Gameplay_GetResult();
+    if (result == GAMEPLAY_ENDING) {
         M_Ending(true);
-    } else if (result == GAME_MANAGER_RUNNING) {
+    } else if (result == GAMEPLAY_RUNNING) {
         m_Held = false;
     }
 }
