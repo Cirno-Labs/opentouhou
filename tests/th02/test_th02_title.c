@@ -188,7 +188,7 @@ static void M_Init(FIXTURE *const f)
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init();
-    Text_ConsoleInit(&g_Program.display.console, 0xe1);
+    Text_InitConsole(0xe1);
     memset(&g_Settings, 0, sizeof(g_Settings));
     g_Settings.difficulty = DIFFICULTY_NORMAL;
     g_Settings.music = SETTINGS_MUSIC_FM;
@@ -684,25 +684,5 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_INT(Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_ITEM);
-    M_Free(&f);
-}
-
-TEST(menu_clear_uses_live_console_state)
-{
-    FIXTURE f;
-    M_Init(&f);
-    TestTram_Fill(0x99, 0x99);
-    TRAM_CONSOLE console;
-    Text_ConsoleInit(&console, 0xc1);
-    console.cursor_visible = console.system_line_visible = false;
-    console.cursor_column = 61;
-    console.cursor_row = 19;
-    Menu_Clear(&console, 5);
-    CHECK_EQ_INT(console.cursor_column, 0);
-    CHECK_EQ_INT(console.cursor_row, 0);
-    CHECK(!console.cursor_visible && !console.system_line_visible);
-    CHECK_EQ_INT(TestTram_Attribute(0), 0xc1);
-    CHECK_EQ_INT(TestTram_Attribute(1999), 0xc1);
-    CHECK_EQ_INT(TestTram_Attribute(2000), 0x99);
     M_Free(&f);
 }

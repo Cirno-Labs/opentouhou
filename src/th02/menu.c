@@ -27,15 +27,6 @@ void Menu_Move(
     }
 }
 
-void Menu_Clear(TRAM_CONSOLE *const console, const uint8_t clear_attribute)
-{
-    if (console != nullptr) {
-        Text_ConsoleClear(console);
-    } else {
-        Text_Fill(' ', clear_attribute);
-    }
-}
-
 const char *Menu_GetDifficultyName(const int8_t difficulty)
 {
     ASSERT(difficulty >= DIFFICULTY_EASY && difficulty <= DIFFICULTY_LUNATIC);

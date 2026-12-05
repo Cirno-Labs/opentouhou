@@ -64,7 +64,7 @@ static uint64_t M_Snapshot(void)
     return hash;
 }
 
-TEST(console_clear_homes_the_software_cursor_and_keeps_hidden_cells_and_flags)
+TEST(console_clear_fills_visible_cells_with_the_console_attribute)
 {
     static const uint8_t attributes[] = {
         TRAM_CONSOLE_DEFAULT_ATTRIBUTE,
@@ -73,17 +73,8 @@ TEST(console_clear_homes_the_software_cursor_and_keeps_hidden_cells_and_flags)
     };
     for (size_t mode = 0; mode < ARRAY_SIZE(attributes); mode++) {
         M_FillAllCells(0x9999, 0x9999);
-        TRAM_CONSOLE console;
-        Text_ConsoleInit(&console, attributes[mode]);
-        CHECK(console.cursor_visible && console.system_line_visible);
-        console.cursor_column = 33;
-        console.cursor_row = 11;
-        console.cursor_visible = console.system_line_visible = false;
-        Text_ConsoleClear(&console);
-        CHECK_EQ_INT(console.cursor_column, 0);
-        CHECK_EQ_INT(console.cursor_row, 0);
-        CHECK_EQ_INT(console.attribute, attributes[mode]);
-        CHECK(!console.cursor_visible && !console.system_line_visible);
+        Text_InitConsole(attributes[mode]);
+        Text_ClearConsole();
         const uint64_t cleared = M_Snapshot();
         for (int i = 0; i < TRAM_PLANE_CELLS; i++) {
             M_PutCell(

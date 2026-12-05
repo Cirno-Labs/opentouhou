@@ -360,7 +360,7 @@ static RESULT M_Begin(SCENE)
 {
     Session_FinishStart(&g_Settings);
     Shell_RequestSaveSettings();
-    Text_ConsoleClear(&g_Program.display.console);
+    Text_ClearConsole();
     HIGH_SCORE_CLEARS clears;
     memset(&clears, 0, sizeof(clears));
     Saves_GetClears(g_Scores, &clears);

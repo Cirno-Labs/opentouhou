@@ -8,7 +8,18 @@
 
 typedef ARRAY(TEXT_CHARACTER) CHARACTER_ARRAY;
 
+// The DOS console as the game leaves it in text RAM.
+typedef struct {
+    uint8_t attribute;
+    uint8_t cursor_column;
+    uint8_t cursor_row;
+} TRAM_CONSOLE;
+
 static TRAM m_Tram;
+static TRAM_CONSOLE m_Console;
+static GAIJI m_Gaiji;
+
+const GAIJI *const g_TextGaiji = &m_Gaiji;
 
 static uint16_t M_Segment(const uint16_t y)
 {
@@ -273,18 +284,21 @@ void Text_PutCharacter(
     }
 }
 
-void Text_ConsoleInit(TRAM_CONSOLE *const console, const uint8_t attribute)
+void Text_InitConsole(const uint8_t attribute)
 {
-    memset(console, 0, sizeof(*console));
-    console->attribute = attribute;
-    console->cursor_visible = true;
-    console->system_line_visible = true;
+    memset(&m_Console, 0, sizeof(m_Console));
+    m_Console.attribute = attribute;
 }
 
-void Text_ConsoleClear(TRAM_CONSOLE *const console)
+void Text_ClearConsole(void)
 {
-    Text_Fill(' ', console->attribute);
-    console->cursor_column = console->cursor_row = 0;
+    Text_Fill(' ', m_Console.attribute);
+    m_Console.cursor_column = m_Console.cursor_row = 0;
+}
+
+void Text_SetGaiji(const GAIJI *const gaiji)
+{
+    m_Gaiji = *gaiji;
 }
 
 void Text_DisplayInit(TRAM_DISPLAY *const display, const uint8_t blink_frame)

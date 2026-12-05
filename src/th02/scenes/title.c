@@ -289,8 +289,6 @@ typedef struct {
     MENU_NAV nav;
     SETTINGS *settings;
     const TITLE_ASSETS *assets;
-    TRAM_CONSOLE *console;
-    uint8_t clear_attribute;
     uint8_t demo;
     bool initialized;
     bool input_allowed;
@@ -307,10 +305,9 @@ static const char *const m_Items[] = {
 };
 
 static void M_MenuInitRender(
-    const TITLE_ASSETS *const assets, const SETTINGS *const settings,
-    TRAM_CONSOLE *const console, const uint8_t clear_attribute)
+    const TITLE_ASSETS *const assets, const SETTINGS *const settings)
 {
-    Menu_Clear(console, clear_attribute);
+    Text_ClearConsole();
     Video_ShowPage(1);
     Draw_ChargerDisable();
     Video_CopyPage(0);
@@ -428,14 +425,11 @@ static void M_MenuInit(void)
 
 static void M_MenuBegin(
     SETTINGS *const settings, const TITLE_ASSETS *const assets,
-    TRAM_CONSOLE *const console, const bool extra_unlocked, const uint8_t demo)
+    const bool extra_unlocked, const uint8_t demo)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
     m_Menu.settings = settings;
     m_Menu.assets = assets;
-    m_Menu.console = console;
-    m_Menu.clear_attribute =
-        console != nullptr ? console->attribute : TRAM_WHITE;
     m_Menu.nav.extra_unlocked = extra_unlocked;
     m_Menu.demo = demo;
 }
@@ -450,9 +444,7 @@ static TITLE_MENU_EVENTS M_MenuUpdate(const uint16_t keys)
         m_Menu.input_allowed = false;
         m_Menu.initialized = true;
         if (m_Menu.assets != nullptr) {
-            M_MenuInitRender(
-                m_Menu.assets, m_Menu.settings, m_Menu.console,
-                m_Menu.clear_attribute);
+            M_MenuInitRender(m_Menu.assets, m_Menu.settings);
         }
         m_Menu.nav.idle_frame = 0;
         for (int8_t i = 0; i < 6; i++) {
@@ -481,7 +473,7 @@ static TITLE_MENU_EVENTS M_MenuUpdate(const uint16_t keys)
                 return M_MenuSuspend(TITLE_MENU_EXTRA);
             case 2:
                 if (m_Menu.assets != nullptr) {
-                    Menu_Clear(m_Menu.console, m_Menu.clear_attribute);
+                    Text_ClearConsole();
                 }
                 return M_MenuSuspend(TITLE_MENU_SCORES);
             case 3:
@@ -492,7 +484,7 @@ static TITLE_MENU_EVENTS M_MenuUpdate(const uint16_t keys)
                 break;
             case 4:
                 if (m_Menu.assets != nullptr) {
-                    Menu_Clear(m_Menu.console, m_Menu.clear_attribute);
+                    Text_ClearConsole();
                 }
                 return M_MenuSuspend(TITLE_MENU_MUSIC);
             case 5:
@@ -546,7 +538,6 @@ typedef struct {
 typedef struct {
     const TITLE_ASSETS *assets;
     SETTINGS *settings;
-    TRAM_CONSOLE *console;
     const HIGH_SCORES *scores;
     uint8_t next_demo;
     uint8_t last_demo;
@@ -696,7 +687,7 @@ static TITLE_MENU_EVENTS M_Run(const uint16_t keys)
             return (TITLE_MENU_EVENTS) {};
         }
         M_MenuBegin(
-            m_Opening.settings, m_Opening.assets, m_Opening.console,
+            m_Opening.settings, m_Opening.assets,
             m_Opening.clears.extra_unlocked, m_Opening.next_demo);
         m_Opening.last_demo = 0;
         m_Opening.program.phase = M_PHASE_MENU;
@@ -739,7 +730,6 @@ static void M_Clear(void)
     M_MenuInit();
     m_Opening.assets = &g_Assets->title;
     m_Opening.settings = &g_Settings;
-    m_Opening.console = &g_Program.display.console;
     m_Opening.scores = g_Scores;
 }
 
@@ -752,7 +742,7 @@ RESULT Title_LoadAssets(
     memset(&staged, 0, sizeof(staged));
     MUST(M_LoadAll(files, allocator, &staged));
     *assets = staged;
-    assets->menu.glyphs = &g_Program.display.gaiji;
+    assets->menu.glyphs = g_TextGaiji;
     return OK;
 }
 
@@ -775,9 +765,9 @@ MENU_NAV *Title_GetNav(void)
 void Title_BeginProgram(void)
 {
     Palette_SetTone(0);
-    Text_ConsoleClear(&g_Program.display.console);
+    Text_ClearConsole();
     Draw_ClipReset();
-    g_Program.display.gaiji = g_Assets->title.gaiji;
+    Text_SetGaiji(&g_Assets->title.gaiji);
     M_BeginDisplay();
     M_BeginProgram();
 }
@@ -834,7 +824,7 @@ static void M_Update(void)
 static RESULT M_Init(void)
 {
     M_Clear();
-    g_Program.display.gaiji = g_Assets->title.gaiji;
+    Text_SetGaiji(&g_Assets->title.gaiji);
     return OK;
 }
 

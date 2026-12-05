@@ -27,7 +27,7 @@ static void M_Start(void)
     const SESSION *const session = g_Session;
     const bool demo = session->demo_num != 0;
     Wait_BeginProgram();
-    g_Program.display.gaiji = assets->gameplay.gaiji;
+    Text_SetGaiji(&assets->gameplay.gaiji);
     Draw_ClipReset();
     Pause_Init();
     GameManager_Begin(

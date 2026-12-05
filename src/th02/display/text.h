@@ -39,16 +39,6 @@ typedef struct {
 
 #define TRAM_CONSOLE_DEFAULT_ATTRIBUTE TRAM_WHITE
 
-// The DOS console as the game leaves it in text RAM: its attribute, cursor
-// and system line.
-typedef struct {
-    uint8_t attribute;
-    uint8_t cursor_column;
-    uint8_t cursor_row;
-    bool cursor_visible;
-    bool system_line_visible;
-} TRAM_CONSOLE;
-
 // The text layer's blink cycle, kept in step with the physical VSync.
 typedef struct {
     uint16_t first_cell;
@@ -154,10 +144,15 @@ void Text_PutCharacter(
 void Text_FillAttributes(
     uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t attribute);
 
-void Text_ConsoleInit(TRAM_CONSOLE *console, uint8_t attribute);
+// Sets the DOS console's attribute and homes its cursor.
+void Text_InitConsole(uint8_t attribute);
 
-// Clears the visible cells.
-void Text_ConsoleClear(TRAM_CONSOLE *console);
+// Clears the visible cells with the console's attribute and homes its
+// cursor.
+void Text_ClearConsole(void);
+
+// Sets the gaiji bank that text RAM shows.
+void Text_SetGaiji(const GAIJI *gaiji);
 
 // Starts the blink cycle of 128 edges, 32 hidden and 96 visible.
 void Text_DisplayInit(TRAM_DISPLAY *display, uint8_t blink_frame);
@@ -185,3 +180,6 @@ void Text_Scanout(
 void Text_PutNumber(
     uint16_t left, uint16_t top, uint8_t digits, int32_t value,
     uint8_t attribute, bool show_zero);
+
+// The gaiji bank that text RAM shows.
+extern const GAIJI *const g_TextGaiji;

@@ -199,15 +199,12 @@ static RESULT M_Init(void)
     Audio_InitMusic(
         m_Program.audio.pmd, m_Program.audio.output, &m_Assets.music,
         g_Settings.music != SETTINGS_MUSIC_OFF);
-    g_Program.display.saved_gaiji = g_Program.display.gaiji;
+    g_Program.display.saved_gaiji = *g_TextGaiji;
     g_Program.display.font_saved = true;
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
     Text_DisplayInit(&g_Program.display.text, 0);
-    Text_ConsoleInit(
-        &g_Program.display.console, TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
-    g_Program.display.console.cursor_visible = false;
-    g_Program.display.console.system_line_visible = false;
+    Text_InitConsole(TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init();
@@ -249,8 +246,7 @@ static bool M_Update(const void *const input)
     }
     const FONTS_TRAM_LOADER font = Fonts_GetTramLoader(&g_Program.display.font);
     Present_Draw(
-        text_visible, &g_Program.display.gaiji, &font,
-        g_Program.display.text.first_cell,
+        text_visible, g_TextGaiji, &font, g_Program.display.text.first_cell,
         Text_IsBlinkVisible(&g_Program.display.text));
     return true;
 }
@@ -288,7 +284,7 @@ static void M_Shutdown(void)
     M_FinishTick();
     m_Program.initialized = false;
     if (g_Program.display.font_saved) {
-        g_Program.display.gaiji = g_Program.display.saved_gaiji;
+        Text_SetGaiji(&g_Program.display.saved_gaiji);
         g_Program.display.font_saved = false;
     }
     Present_Shutdown();

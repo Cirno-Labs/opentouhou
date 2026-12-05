@@ -17,8 +17,6 @@
 
 typedef struct {
     TRAM_DISPLAY text;
-    TRAM_CONSOLE console;
-    GAIJI gaiji;
     GAIJI saved_gaiji;
     bool font_saved;
     TEXT_FONT font;
