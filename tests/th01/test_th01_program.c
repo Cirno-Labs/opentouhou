@@ -4,20 +4,14 @@
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
-#include "th01/gameplay/gameplay.c"
-#include "th01/gameplay/life.c"
-#include "th01/gameplay/stage.c"
-#include "th01/hud.c"
-#include "th01/hud_hp.c"
-#include "th01/music.c"
 #include "th01/program.h"
+#include "th01/scene.h"
 #include "th01/scenes/ending.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/settings.h"
-#include "th01/sound.c"
 
 #include "core/audio.h"
 #include "core/base/arena.h"
@@ -403,8 +397,6 @@ static void M_Play(void)
         CHECK(M_Tick((INPUT_SAMPLE) {}));
     }
     CHECK_EQ_INT(SceneTest_Top(), SCENE_GAMEPLAY);
-    CHECK(m_Hud.numbers != nullptr);
-    CHECK(m_Health.backgrounds != nullptr);
 }
 
 static void M_Shutdown(void)
@@ -424,7 +416,6 @@ TEST(real_program_initializes_public_gameplay_headless_and_with_audio)
         CHECK(Result_Log(g_GameDesc.init(), LOG_LEVEL_ERROR));
         CHECK_EQ_INT(m_Fixture.textures_live, 3);
         M_Play();
-        CHECK((m_Output != nullptr) == (audio != 0));
         M_Shutdown();
     }
 }

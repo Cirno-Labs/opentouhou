@@ -21,9 +21,6 @@ th01_program_sources = files(
 )
 th01_gameplay_sources = files(
   '../audio_backend_fake.c',
-  '../../src/th01/scenes/bonus.c',
-  '../../src/th01/scenes/gameplay.c',
-  '../../src/th01/scenes/pause.c',
   'th01_assets.c',
 )
 th01_core_libs = [
@@ -96,7 +93,7 @@ th01_tests = [
   {'name': 'ending', 'main': true, 'fakes': ['music', 'program', 'scene'], 'libs': th01_core_libs + ['core_text_lib'], 'files': true},
   {'name': 'session', 'files': true},
   {'name': 'invincibility', 'files': true},
-  {'name': 'gameplay', 'sources': th01_gameplay_sources + th01_boss_fixtures, 'libs': th01_core_libs + ['core_text_lib', 'core_audio_lib'], 'deps': ['avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm'], 'files': true},
+  {'name': 'gameplay', 'sources': th01_gameplay_sources + th01_boss_fixtures, 'main': true, 'fakes': ['program'], 'libs': th01_core_libs + ['core_text_lib', 'core_audio_lib'], 'deps': ['avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm'], 'files': true},
   {'name': 'video', 'files': true},
   {'name': 'palette', 'files': true},
   {'name': 'tram', 'files': true},
