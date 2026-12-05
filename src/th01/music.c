@@ -1,13 +1,19 @@
 #include "th01/music.h"
 
+#include <string.h>
+
 static MDRV *m_Driver;
 static GAME_AUDIO *m_Output;
+static MUSIC m_Music;
+
+const MUSIC *const g_Music = &m_Music;
 
 RESULT Music_Init(
     const ALLOCATOR *const allocator, const MDRV_MUSIC *const songs,
     const size_t song_count, const MDRV_EFFECTS *const effects)
 {
     m_Output = nullptr;
+    memset(&m_Music, 0, sizeof(m_Music));
     return Mdrv_Init(songs, song_count, effects, 8, 8, allocator, &m_Driver);
 }
 
@@ -23,6 +29,8 @@ void Music_Update(void)
 
 void Music_Play(const size_t song)
 {
+    m_Music.song = song;
+    m_Music.play_count++;
     Mdrv_Play(m_Driver, song);
 }
 

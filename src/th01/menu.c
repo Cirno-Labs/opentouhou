@@ -104,11 +104,6 @@ void Menu_SetTrack(const int32_t track)
     m_Menu.track = track;
 }
 
-void Menu_CountTrackStart(void)
-{
-    m_Menu.track_starts++;
-}
-
 void Menu_SetMusicMode(const int32_t music_mode)
 {
     m_Menu.music_mode = music_mode;
