@@ -190,7 +190,7 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     memset(&m_Input, 0, sizeof(m_Input));
     Sound_Reset();
     // The first tick begins the music room and runs its first calc.

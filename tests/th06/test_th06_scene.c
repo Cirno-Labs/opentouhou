@@ -248,12 +248,12 @@ TEST(a_switch_clears_the_buttons)
     BUTTONS_SAMPLE input = {};
     input.shoot = true;
     M_Tick(&input); // no switch this calc
-    CHECK(g_Buttons.held.shoot);
+    CHECK(g_Buttons->held.shoot);
 
     Scene_Request(SCENE_GAMEPLAY);
     M_Tick(&input); // switches to gameplay
-    CHECK(!g_Buttons.held.shoot);
-    CHECK_EQ_INT(g_Buttons.word, 0);
+    CHECK(!g_Buttons->held.shoot);
+    CHECK_EQ_INT(g_Buttons->word, 0);
     M_Teardown();
 }
 

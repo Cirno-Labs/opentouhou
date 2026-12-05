@@ -41,6 +41,16 @@
 
 static char *m_Directory;
 
+// Holds or releases the buttons of mask, as a calc reads them.
+static void M_SetButton(const uint16_t mask, const bool down)
+{
+    const uint16_t word =
+        down ? g_Buttons->word | mask : g_Buttons->word & (uint16_t)~mask;
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    Buttons_Latch(&held);
+    Buttons_Update();
+}
+
 static void M_AddScript(
     ANM_BUILDER *const builder, const int32_t id, const int16_t end)
 {
@@ -115,7 +125,7 @@ static void M_Setup(
     Session_Restore(&session);
     Session_SetStageCleared(false);
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     fake_Gui.msg_running = false;
     memset(&fake_Bomb, 0, sizeof(fake_Bomb));
     fake_Bullet = (FAKE_BULLET) {};
@@ -158,9 +168,9 @@ static void M_SetupAlive(
 // Runs one frame with the shot button held, then releases it.
 static void M_Shoot(void)
 {
-    g_Buttons.held.shoot = true;
+    M_SetButton(BUTTONS_MASK_shoot, true);
     M_Frame();
-    g_Buttons.held.shoot = false;
+    M_SetButton(BUTTONS_MASK_shoot, false);
 }
 
 static int32_t M_CountBullets(void)
@@ -284,7 +294,7 @@ TEST(a_frozen_game_stops_the_player)
     GameTime_Freeze(true);
     const int32_t frames = g_Player.state.timer.current;
     const int32_t clears = fake_Bomb.clear_count;
-    g_Buttons.held.right = true;
+    M_SetButton(BUTTONS_MASK_right, true);
     M_Frame();
     CHECK(g_Player.pos.x == M_START_X);
     CHECK_EQ_INT(fake_Bomb.clear_count, clears);
@@ -297,10 +307,10 @@ TEST(a_frozen_game_stops_the_player)
 TEST(the_player_moves_by_its_speed)
 {
     M_SetupAlive("move", 0, 0);
-    g_Buttons.held.right = true;
+    M_SetButton(BUTTONS_MASK_right, true);
     M_Frame();
     CHECK(g_Player.pos.x == M_START_X + 4.0f);
-    g_Buttons.held.focus = true;
+    M_SetButton(BUTTONS_MASK_focus, true);
     M_Frame();
     CHECK(g_Player.pos.x == M_START_X + 6.0f);
     CHECK(g_Player.move.focused);
@@ -310,8 +320,8 @@ TEST(the_player_moves_by_its_speed)
 TEST(a_diagonal_move_divides_the_speed_by_the_root_of_two)
 {
     M_SetupAlive("diagonal", 0, 0);
-    g_Buttons.held.up = true;
-    g_Buttons.held.right = true;
+    M_SetButton(BUTTONS_MASK_up, true);
+    M_SetButton(BUTTONS_MASK_right, true);
     M_Frame();
     const float step = 4.0f / sqrtf(2.0f);
     CHECK(g_Player.pos.x == M_START_X + step);
@@ -322,10 +332,10 @@ TEST(a_diagonal_move_divides_the_speed_by_the_root_of_two)
 TEST(right_wins_over_left_and_up_over_down)
 {
     M_SetupAlive("opposite", 0, 0);
-    g_Buttons.held.left = true;
-    g_Buttons.held.right = true;
-    g_Buttons.held.up = true;
-    g_Buttons.held.down = true;
+    M_SetButton(BUTTONS_MASK_left, true);
+    M_SetButton(BUTTONS_MASK_right, true);
+    M_SetButton(BUTTONS_MASK_up, true);
+    M_SetButton(BUTTONS_MASK_down, true);
     M_Frame();
     const float step = 4.0f / sqrtf(2.0f);
     CHECK(g_Player.pos.x == M_START_X + step);
@@ -337,14 +347,14 @@ TEST(the_player_stays_in_the_player_area)
 {
     M_SetupAlive("clamp", 0, 0);
     g_Player.pos = M_At(375.0f, 431.0f);
-    g_Buttons.held.right = true;
-    g_Buttons.held.down = true;
+    M_SetButton(BUTTONS_MASK_right, true);
+    M_SetButton(BUTTONS_MASK_down, true);
     M_Frame();
     CHECK(g_Player.pos.x == 376.0f && g_Player.pos.y == 432.0f);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     g_Player.pos = M_At(9.0f, 17.0f);
-    g_Buttons.held.left = true;
-    g_Buttons.held.up = true;
+    M_SetButton(BUTTONS_MASK_left, true);
+    M_SetButton(BUTTONS_MASK_up, true);
     M_Frame();
     CHECK(g_Player.pos.x == 8.0f && g_Player.pos.y == 16.0f);
     M_Teardown();
@@ -353,7 +363,7 @@ TEST(the_player_stays_in_the_player_area)
 TEST(the_boxes_follow_the_player)
 {
     M_SetupAlive("boxes", 0, 0);
-    g_Buttons.held.right = true;
+    M_SetButton(BUTTONS_MASK_right, true);
     M_Frame();
     CHECK(g_Player.box.hitbox_min.x == 196.0f - 1.25f);
     CHECK(g_Player.box.hitbox_max.y == M_START_Y + 1.25f);
@@ -365,16 +375,16 @@ TEST(the_boxes_follow_the_player)
 TEST(a_turn_starts_the_turning_scripts)
 {
     M_SetupAlive("turn", 0, 0);
-    g_Buttons.held.left = true;
+    M_SetButton(BUTTONS_MASK_left, true);
     M_Frame();
     CHECK_EQ_INT(g_Player.vm.script_index, 0x401);
-    g_Buttons.held.left = false;
+    M_SetButton(BUTTONS_MASK_left, false);
     M_Frame();
     CHECK_EQ_INT(g_Player.vm.script_index, 0x402);
-    g_Buttons.held.right = true;
+    M_SetButton(BUTTONS_MASK_right, true);
     M_Frame();
     CHECK_EQ_INT(g_Player.vm.script_index, 0x403);
-    g_Buttons.held.right = false;
+    M_SetButton(BUTTONS_MASK_right, false);
     M_Frame();
     CHECK_EQ_INT(g_Player.vm.script_index, 0x404);
     M_Teardown();
@@ -384,7 +394,7 @@ TEST(the_player_does_not_move_while_dying)
 {
     M_SetupAlive("dying_move", 0, 0);
     CHECK(Player_CheckHit(g_Player.pos, m_Small) == PLAYER_CONTACT_BOX);
-    g_Buttons.held.right = true;
+    M_SetButton(BUTTONS_MASK_right, true);
     M_Frame();
     CHECK(g_Player.pos.x == M_START_X);
     M_Teardown();
@@ -412,7 +422,7 @@ TEST(options_slide_in_over_8_frames_while_focused)
     M_SetupAlive("slide_in", 0, 0);
     Session_SetPower(8);
     M_Frame();
-    g_Buttons.held.focus = true;
+    M_SetButton(BUTTONS_MASK_focus, true);
     M_Frame();
     CHECK_EQ_INT(g_Player.options.state, PLAYER_OPTIONS_SLIDING_IN);
     CHECK(g_Player.options.pos[0].x == M_START_X - 23.75f);
@@ -431,9 +441,9 @@ TEST(a_slide_that_turns_back_starts_where_the_other_was)
     M_SetupAlive("slide_back", 0, 0);
     Session_SetPower(8);
     M_Frame();
-    g_Buttons.held.focus = true;
+    M_SetButton(BUTTONS_MASK_focus, true);
     M_Frames(3);
-    g_Buttons.held.focus = false;
+    M_SetButton(BUTTONS_MASK_focus, false);
     M_Frame();
     CHECK_EQ_INT(g_Player.options.state, PLAYER_OPTIONS_SLIDING_OUT);
     CHECK_EQ_INT(g_Player.options.timer.current, 5);
@@ -478,7 +488,7 @@ TEST(a_shot_queues_the_sound_of_its_table_entry_when_it_fires)
 TEST(a_burst_lasts_30_frames)
 {
     M_SetupAlive("burst", 0, 0);
-    g_Buttons.held.shoot = true;
+    M_SetButton(BUTTONS_MASK_shoot, true);
     M_Frames(30);
     CHECK_EQ_INT(M_CountBullets(), 6);
     CHECK_EQ_INT(g_Player.shots.fire_timer.current, -1);
@@ -520,7 +530,7 @@ TEST(a_shot_that_does_not_fire_leaves_its_bullet_free)
 {
     M_SetupAlive("skip", 1, 0);
     Session_SetPower(16);
-    g_Buttons.held.shoot = true;
+    M_SetButton(BUTTONS_MASK_shoot, true);
     M_Frames(16);
     CHECK(g_Player.shots.bullets[5].angle == -1.5707964f);
     CHECK(g_Player.shots.bullets[6].angle == -1.4835299f);
@@ -663,7 +673,7 @@ TEST(a_laser_stays_on_its_option_and_reaches_the_top)
     CHECK_EQ_INT(laser->type, PLAYER_BULLET_LASER);
     CHECK_EQ_INT(laser->option, 1);
     CHECK_EQ_INT(g_Player.shots.laser_timers[0].current, 120);
-    g_Buttons.held.left = true;
+    M_SetButton(BUTTONS_MASK_left, true);
     M_Frame();
     const VEC3 option = g_Player.options.pos[0];
     const float half = option.y / 2.0f;
@@ -1036,7 +1046,7 @@ TEST(the_bomb_button_starts_a_bomb)
     Session_SetBombs(3);
     fake_Enemies.spell_card.state = ENEMY_SPELL_TIMED_OUT;
     fake_Enemies.spell_card.capturable = true;
-    g_Buttons.pressed.bomb = true;
+    M_SetButton(BUTTONS_MASK_bomb, true);
     M_Frame();
     CHECK_EQ_INT(fake_Bomb.start_count, 1);
     CHECK_EQ_INT(fake_Bomb.update_count, 1);
@@ -1056,7 +1066,7 @@ TEST(a_bomb_outside_a_spell_card_clears_bombed)
     M_SetupAlive("bomb_no_spell", 0, 0);
     Session_SetBombs(1);
     fake_Enemies.spell_card.bombed = true;
-    g_Buttons.pressed.bomb = true;
+    M_SetButton(BUTTONS_MASK_bomb, true);
     M_Frame();
     CHECK(!g_Enemies->spell_card.bombed);
     M_Teardown();
@@ -1065,7 +1075,7 @@ TEST(a_bomb_outside_a_spell_card_clears_bombed)
 TEST(no_bomb_without_bombs_during_a_dialogue_or_while_respawning)
 {
     M_SetupAlive("no_bomb", 0, 0);
-    g_Buttons.pressed.bomb = true;
+    M_SetButton(BUTTONS_MASK_bomb, true);
     M_Frame();
     CHECK_EQ_INT(fake_Bomb.start_count, 0);
     Session_SetBombs(3);
@@ -1102,9 +1112,9 @@ TEST(a_bomb_in_the_window_after_a_hit_saves_the_player)
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(5);
     CHECK_EQ_INT(g_Player.state.bomb_window, 1);
-    g_Buttons.pressed.bomb = true;
+    M_SetButton(BUTTONS_MASK_bomb, true);
     M_Frame();
-    g_Buttons.pressed.bomb = false;
+    M_SetButton(BUTTONS_MASK_bomb, false);
     M_Frames(40);
     CHECK_EQ_INT(fake_Item.spawn_count, 0);
     CHECK_EQ_INT(g_Session->player.lives, 2);

@@ -31,7 +31,7 @@ static void M_Reset(void)
     memset(&m_AsciiText, 0, sizeof(m_AsciiText));
     GameManager_Reset();
     Session_Reset();
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     m_Requested = SCENE_NONE;
     m_PopCount = 0;
     m_ShownAtRequest = 0;
@@ -82,9 +82,12 @@ void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
 
 static CHAIN_STATUS M_Update(const uint16_t word)
 {
-    g_Buttons.word = word;
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    Buttons_Clear();
+    Buttons_Latch(&held);
+    Buttons_Update();
     const CHAIN_STATUS status = g_SceneGameOver.update();
-    g_Buttons.word = 0;
+    Buttons_Clear();
     return status;
 }
 

@@ -115,7 +115,8 @@ static void M_Reset(void)
     for (int32_t i = 0; i < ASCII_BOSS_MARKER_COUNT; i++) {
         Ascii_InterruptBossMarker(i, 0);
     }
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     GameTime_Resume();
     memset(&fake_Bomb, 0, sizeof(fake_Bomb));
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
@@ -212,7 +213,7 @@ static void M_Frames(const int32_t count)
 
 static void M_Hold(const uint16_t word)
 {
-    g_Buttons.play_word = word;
+    Buttons_Play(word);
 }
 
 // Sets the player up past its first update, alive at the start position,

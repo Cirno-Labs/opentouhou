@@ -22,34 +22,35 @@ static const INPUT_ACTION m_Actions[] = {
 
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_OF(BUTTONS_SAMPLE, m_Actions, 1);
-BUTTONS g_Buttons;
+
+static BUTTONS m_Buttons;
+const BUTTONS *const g_Buttons = &m_Buttons;
 
 static BUTTONS_SAMPLE m_Input;
-const BUTTONS_SAMPLE *const g_Input = &m_Input;
 
 static void M_Update(void)
 {
-    const uint16_t previous = g_Buttons.previous_word;
+    const uint16_t previous = m_Buttons.previous_word;
     bool repeat = false;
-    if (previous == g_Buttons.word) {
-        if (g_Buttons.held_frames >= 30) {
-            if (g_Buttons.held_frames % 8 == 0) {
+    if (previous == m_Buttons.word) {
+        if (m_Buttons.held_frames >= 30) {
+            if (m_Buttons.held_frames % 8 == 0) {
                 repeat = true;
             }
-            if (g_Buttons.held_frames >= 38) {
-                g_Buttons.held_frames = 30;
+            if (m_Buttons.held_frames >= 38) {
+                m_Buttons.held_frames = 30;
             }
         }
-        g_Buttons.held_frames++;
+        m_Buttons.held_frames++;
     } else {
-        g_Buttons.held_frames = 0;
+        m_Buttons.held_frames = 0;
     }
 
-    const uint16_t pressed = g_Buttons.word & (uint16_t)~previous;
-    const uint16_t repeated = pressed | (repeat ? g_Buttons.word : 0);
-    g_Buttons.held = Buttons_FromWord(g_Buttons.word);
-    g_Buttons.pressed = Buttons_FromWord(pressed);
-    g_Buttons.repeated = Buttons_FromWord(repeated);
+    const uint16_t pressed = m_Buttons.word & (uint16_t)~previous;
+    const uint16_t repeated = pressed | (repeat ? m_Buttons.word : 0);
+    m_Buttons.held = Buttons_FromWord(m_Buttons.word);
+    m_Buttons.pressed = Buttons_FromWord(pressed);
+    m_Buttons.repeated = Buttons_FromWord(repeated);
 }
 
 uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *const input)
@@ -91,7 +92,7 @@ void Buttons_Latch(const BUTTONS_SAMPLE *const input)
 
 void Buttons_SetSharedFocus(const bool shared)
 {
-    g_Buttons.shared_focus = shared;
+    m_Buttons.shared_focus = shared;
 }
 
 void Buttons_ReadSharedFocus(void)
@@ -104,18 +105,18 @@ void Buttons_ReadSharedFocus(void)
     const size_t focus_count =
         MIN(Shell_GetBindings(BUTTONS_ACTION_focus, focus, M_MAX_BINDINGS),
             (size_t)M_MAX_BINDINGS);
-    g_Buttons.shared_focus = false;
+    m_Buttons.shared_focus = false;
     for (size_t i = 0; i < focus_count; i++) {
         for (size_t j = 0; j < shoot_count; j++) {
-            g_Buttons.shared_focus |= M_SamePadBinding(focus[i], shoot[j]);
+            m_Buttons.shared_focus |= M_SamePadBinding(focus[i], shoot[j]);
         }
     }
 }
 
-void Buttons_Update(const BUTTONS_SAMPLE *const input)
+void Buttons_Update(void)
 {
-    BUTTONS_SAMPLE read = *input;
-    if (g_Buttons.shared_focus) {
+    BUTTONS_SAMPLE read = m_Input;
+    if (m_Buttons.shared_focus) {
         BUTTONS_SAMPLE keyboard;
         BUTTONS_SAMPLE gamepad;
         BUTTONS_SAMPLE joystick;
@@ -123,7 +124,7 @@ void Buttons_Update(const BUTTONS_SAMPLE *const input)
         Shell_GetDeviceInput(INPUT_DEVICE_GAMEPAD, &gamepad);
         Shell_GetDeviceInput(INPUT_DEVICE_JOYSTICK, &joystick);
         const bool shoot = gamepad.shoot || joystick.shoot;
-        int32_t *const frames = &g_Buttons.shot_held_frames;
+        int32_t *const frames = &m_Buttons.shot_held_frames;
         if (shoot) {
             *frames = MIN(*frames + 1, 16);
         } else {
@@ -131,37 +132,37 @@ void Buttons_Update(const BUTTONS_SAMPLE *const input)
         }
         read.focus = keyboard.focus || (shoot && *frames >= 8);
     }
-    g_Buttons.previous_word = g_Buttons.word;
-    g_Buttons.word = Buttons_ToWord(&read);
+    m_Buttons.previous_word = m_Buttons.word;
+    m_Buttons.word = Buttons_ToWord(&read);
     M_Update();
-    g_Buttons.held.move_x = input->move_x;
-    g_Buttons.held.move_y = input->move_y;
+    m_Buttons.held.move_x = m_Input.move_x;
+    m_Buttons.held.move_y = m_Input.move_y;
 }
 
 void Buttons_Play(const uint16_t replay_word)
 {
-    g_Buttons.word =
-        (g_Buttons.word & (uint16_t)~BUTTONS_MASK_recorded) | replay_word;
+    m_Buttons.word =
+        (m_Buttons.word & (uint16_t)~BUTTONS_MASK_recorded) | replay_word;
     M_Update();
 }
 
 bool Buttons_Pressed(const uint16_t mask)
 {
-    return (g_Buttons.word & mask) != 0
-        && (g_Buttons.word & mask) != (g_Buttons.previous_word & mask);
+    return (m_Buttons.word & mask) != 0
+        && (m_Buttons.word & mask) != (m_Buttons.previous_word & mask);
 }
 
 bool Buttons_Repeated(const uint16_t mask)
 {
     return Buttons_Pressed(mask)
-        || (Buttons_ToWord(&g_Buttons.repeated) & mask) != 0;
+        || (Buttons_ToWord(&m_Buttons.repeated) & mask) != 0;
 }
 
 void Buttons_Clear(void)
 {
-    g_Buttons.held = (BUTTONS_SAMPLE) {};
-    g_Buttons.pressed = (BUTTONS_SAMPLE) {};
-    g_Buttons.repeated = (BUTTONS_SAMPLE) {};
-    g_Buttons.word = 0;
-    g_Buttons.previous_word = 0;
+    m_Buttons.held = (BUTTONS_SAMPLE) {};
+    m_Buttons.pressed = (BUTTONS_SAMPLE) {};
+    m_Buttons.repeated = (BUTTONS_SAMPLE) {};
+    m_Buttons.word = 0;
+    m_Buttons.previous_word = 0;
 }

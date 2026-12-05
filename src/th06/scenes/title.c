@@ -532,7 +532,7 @@ static CHAIN_STATUS M_UpdateState(M_MENU *const menu)
         [[fallthrough]];
     case M_STATE_WAIT_FOR_KEY:
         menu->idle_frames++;
-        if (g_Buttons.word != 0) {
+        if (g_Buttons->word != 0) {
             menu->idle_frames = 0;
         }
         if (menu->idle_frames >= M_IDLE_FRAMES) {
@@ -546,7 +546,7 @@ static CHAIN_STATUS M_UpdateState(M_MENU *const menu)
         [[fallthrough]];
     case M_STATE_TITLE_MENU:
         M_UpdateTitleMenu(menu);
-        if (g_Buttons.word != 0) {
+        if (g_Buttons->word != 0) {
             menu->idle_frames = 0;
         }
         menu->idle_frames++;

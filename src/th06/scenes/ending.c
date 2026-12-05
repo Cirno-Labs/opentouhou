@@ -281,7 +281,7 @@ static void M_SkipLine(M_ENDING *const ending)
 static bool M_SkipPressed(const M_ENDING *const ending)
 {
     return Buttons_Pressed(BUTTONS_MASK_ok)
-        || (ending->can_skip && (g_Buttons.word & BUTTONS_MASK_skip) != 0);
+        || (ending->can_skip && (g_Buttons->word & BUTTONS_MASK_skip) != 0);
 }
 
 // Shows the half of start, whose bytes are text, on the sprite of the line.
@@ -492,7 +492,7 @@ static void M_EndLine(
                || M_Current(ending) == '\r')) {
         ending->cursor++;
     }
-    const int32_t delay = (g_Buttons.word & BUTTONS_MASK_ok) != 0
+    const int32_t delay = (g_Buttons->word & BUTTONS_MASK_ok) != 0
         ? ending->line_delay_fast
         : ending->line_delay;
     Timer_Set(&ending->line_timer, delay);
@@ -596,7 +596,7 @@ static CHAIN_STATUS M_Update(void)
                 Anm_Step(&ending->sprites[i]);
             }
         }
-        if (!ending->can_skip || (g_Buttons.word & BUTTONS_MASK_skip) == 0
+        if (!ending->can_skip || (g_Buttons->word & BUTTONS_MASK_skip) == 0
             || run >= M_EXTRA_RUNS) {
             return CHAIN_CONTINUE;
         }

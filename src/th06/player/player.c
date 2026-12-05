@@ -247,7 +247,7 @@ static void M_Turn(const float dx)
 // over left.
 static void M_Move(void)
 {
-    const BUTTONS_SAMPLE *const held = &g_Buttons.held;
+    const BUTTONS_SAMPLE *const held = &g_Buttons->held;
     const bool focused = held->focus;
     g_Player.move.focused = focused;
     const float straight =
@@ -431,7 +431,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         Bomb_Update();
     } else if (
         !Gui_IsMsgRunning() && player->state.bomb_window != 0
-        && g_Session->player.bombs > 0 && g_Buttons.pressed.bomb) {
+        && g_Session->player.bombs > 0 && g_Buttons->pressed.bomb) {
         M_StartBomb();
     }
     if (player->state.value == PLAYER_DYING) {

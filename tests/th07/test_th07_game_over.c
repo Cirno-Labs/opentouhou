@@ -82,7 +82,8 @@ static void M_Setup(void)
     }
     Anm_SetScriptEntry(0x724, &m_Script);
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     Session_SetMaxContinues(3);
     Session_SetStage(1);
     // The sprites sit at the origin, which a full-screen area keeps in view.
@@ -101,8 +102,10 @@ static void M_Teardown(void)
 static CHAIN_STATUS M_Update(const uint16_t mask)
 {
     Sound_Reset();
-    g_Buttons.previous_word = 0;
-    g_Buttons.word = mask;
+    const BUTTONS_SAMPLE held = Buttons_FromWord(mask);
+    Buttons_Clear();
+    Buttons_Latch(&held);
+    Buttons_Update(false);
     return g_SceneGameOver.update();
 }
 

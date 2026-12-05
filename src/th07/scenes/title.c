@@ -402,7 +402,7 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_MENU *const menu)
         Title_Highlight(1, 8, menu->cursor);
     }
     menu->idle_frames++;
-    if (g_Buttons.word != 0) {
+    if (g_Buttons->word != 0) {
         menu->idle_frames = 0;
     }
     if (menu->idle_frames > M_IDLE_FRAMES && M_StartDemo(menu)) {
@@ -669,7 +669,7 @@ static RESULT M_FinishAdded(M_MENU *menu);
 
 static CHAIN_STATUS M_UpdateSplash(M_MENU *const menu)
 {
-    const uint16_t word = g_Buttons.word & M_SKIP_SPLASH;
+    const uint16_t word = g_Buttons->word & M_SKIP_SPLASH;
     if (menu->splash_frames >= 120 && menu->splash_frames < 840 && word != 0
         && word != (menu->splash_previous & M_SKIP_SPLASH)) {
         menu->splash_frames = 840;
@@ -939,7 +939,7 @@ static RESULT M_Begin(const SCENE from)
             Anm_LoadSurface(0, "data/title/phantasm.jpg"), LOG_LEVEL_WARNING);
         menu->splash = true;
         menu->splash_frames = 0;
-        menu->splash_previous = g_Buttons.previous_word;
+        menu->splash_previous = g_Buttons->previous_word;
         menu->added = true;
         return OK;
     }

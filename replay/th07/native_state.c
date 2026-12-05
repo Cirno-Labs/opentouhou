@@ -133,7 +133,7 @@ static uint32_t M_HashItems(const ITEM *items, uint32_t *count)
 void Th07Native_Sample(void *const context, uint32_t *const row)
 {
     const GAME_MANAGER *const game = g_GameManager;
-    row[TH07_COLUMN_buttons] = g_Buttons.play_word;
+    row[TH07_COLUMN_buttons] = g_Buttons->play_word;
     row[TH07_COLUMN_stage] = (uint32_t)g_Session->run.stage;
     row[TH07_COLUMN_stage_frames] = (uint32_t)game->stage_frames;
     row[TH07_COLUMN_game_speed] = State_F32(GameTime_GetSpeed());

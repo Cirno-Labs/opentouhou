@@ -192,8 +192,8 @@ static void M_ReassignButton(
 }
 
 // Asks shell/game for the bindings that make the rows true: the pad defaults
-// first when they were chosen, then each row that changed. Sets
-// g_Buttons.shared_focus by the shoot and focus rows.
+// first when they were chosen, then each row that changed. Sets the
+// shared focus of the buttons by the shoot and focus rows.
 static void M_CommitMapping(const M_OPTIONS *const options)
 {
     if (options->reset_pad) {

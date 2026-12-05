@@ -237,7 +237,8 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     Session_SetBombs(3.0f);
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     Ascii_SetSummaryInterrupt(0);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     GameTime_Resume();
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
     Chain_RunCalc();
@@ -265,9 +266,9 @@ static void M_StartBombAt(const bool focused, const VEC3 pos)
 {
     g_Player.pos = pos;
     g_Player.move.focused = focused;
-    g_Buttons.play_word = M_BOMB;
+    Buttons_Play(M_BOMB);
     M_Frame();
-    g_Buttons.play_word = 0;
+    Buttons_Play(0);
 }
 
 static void M_StartBomb(const bool focused)

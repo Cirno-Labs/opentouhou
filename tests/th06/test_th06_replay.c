@@ -46,9 +46,18 @@ bool Gui_IsMsgSkippable(void)
     return m_Skippable;
 }
 
+// Holds the buttons of word and releases the others, as a calc reads them.
+static void M_HoldButtons(const uint16_t word)
+{
+    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    Buttons_Latch(&held);
+    Buttons_Update();
+}
+
 static CHAIN_STATUS M_Input(void *const arg)
 {
-    Buttons_Update(&m_Input);
+    Buttons_Latch(&m_Input);
+    Buttons_Update();
     return CHAIN_CONTINUE;
 }
 
@@ -79,7 +88,7 @@ static void M_SetUp(void)
     m_Calcs = 0;
     m_CalcEnds = 0;
     memset(&m_Input, 0, sizeof(m_Input));
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
     GameManager_Reset();
     Session_Reset();
     Session_SetStage(1);
@@ -156,10 +165,10 @@ TEST(recording_keeps_input_changes_and_masks_live_controls)
 {
     M_SetUp();
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
-    g_Buttons.word = 0x1009;
+    M_HoldButtons(0x1009);
     Chain_RunCalc();
     Chain_RunCalc();
-    g_Buttons.word = 0;
+    M_HoldButtons(0);
     Chain_RunCalc();
     REPLAY_FILE *const file = M_Save();
     if (file == nullptr) {
@@ -187,7 +196,7 @@ TEST(recording_stops_its_frame_counter_while_not_playing)
     M_SetUp();
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
     fake_GameManager.state.mode.playing = false;
-    g_Buttons.word = 1;
+    M_HoldButtons(1);
     for (int32_t i = 0; i < 20; i++) {
         Chain_RunCalc();
     }
@@ -206,7 +215,7 @@ TEST(next_stage_records_previous_score_and_save_keeps_both_scores)
 {
     M_SetUp();
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
-    g_Buttons.word = 1;
+    M_HoldButtons(1);
     Chain_RunCalc();
     Replay_EndStage();
     SESSION session = *g_Session;
@@ -284,17 +293,17 @@ TEST(playback_preserves_live_controls_and_replaces_gameplay_buttons)
     M_SetUp();
     M_Fixture();
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
-    g_Buttons.word = 0x104a;
+    M_HoldButtons(0x104a);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_Buttons.word, 0x1019);
-    CHECK(g_Buttons.held.shoot);
-    CHECK(g_Buttons.held.up);
-    CHECK(g_Buttons.held.menu);
-    CHECK(g_Buttons.held.confirm);
-    CHECK(!g_Buttons.held.bomb);
+    CHECK_EQ_INT(g_Buttons->word, 0x1019);
+    CHECK(g_Buttons->held.shoot);
+    CHECK(g_Buttons->held.up);
+    CHECK(g_Buttons->held.menu);
+    CHECK(g_Buttons->held.confirm);
+    CHECK(!g_Buttons->held.bomb);
     Chain_RunCalc();
     Chain_RunCalc();
-    CHECK_EQ_INT(g_Buttons.word, 0x1108);
+    CHECK_EQ_INT(g_Buttons->word, 0x1108);
     Replay_Discard();
 }
 
@@ -307,10 +316,10 @@ TEST(playback_stops_its_frame_counter_while_not_playing)
     for (int32_t i = 0; i < 20; i++) {
         Chain_RunCalc();
     }
-    CHECK_EQ_INT(g_Buttons.word, 0);
+    CHECK_EQ_INT(g_Buttons->word, 0);
     fake_GameManager.state.mode.playing = true;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_Buttons.word, 0x11);
+    CHECK_EQ_INT(g_Buttons->word, 0x11);
     Replay_Discard();
 }
 
@@ -378,7 +387,7 @@ TEST(invalid_save_metadata_keeps_recording_and_rng_unchanged_for_retry)
 {
     M_SetUp();
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
-    g_Buttons.word = 1;
+    M_HoldButtons(1);
     Chain_RunCalc();
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);

@@ -132,7 +132,7 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
     const uint32_t flags = game->mode.playing | (uint32_t)game->mode.pause << 8
         | (uint32_t)game->mode.in_continue_menu << 16
         | (uint32_t)(uint8_t)GameTime_IsFrozen() << 24;
-    row[TH06_COLUMN_buttons] = g_Buttons.word;
+    row[TH06_COLUMN_buttons] = g_Buttons->word;
     row[TH06_COLUMN_stage] = (uint32_t)g_Session->run.stage;
     row[TH06_COLUMN_stage_frames] = (uint32_t)game->stage_frames;
     row[TH06_COLUMN_flags] = flags;

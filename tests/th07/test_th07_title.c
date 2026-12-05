@@ -199,7 +199,8 @@ static void M_Setup(const char *const case_name)
             (INPUT_DEVICE)device, &m_NoInput, sizeof(m_NoInput));
     }
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
-    memset(&g_Buttons, 0, sizeof(g_Buttons));
+    Buttons_Clear();
+    Buttons_ClearPlay();
     Sound_Reset();
     Anm_Init(&g_HeapAllocator);
     Anm_SetScriptEntry(0x706, &m_HelpScript);
