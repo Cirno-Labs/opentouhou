@@ -27,7 +27,7 @@ typedef struct {
 
 static bool M_Idle(void *context)
 {
-    return Scene_Get() == SCENE_TITLE && g_Menu->page == MENU_PAGE_MAIN
+    return Scene_IsOpen(SCENE_TITLE) && g_Menu->page == MENU_PAGE_MAIN
         && !g_Menu->suspended;
 }
 
@@ -118,7 +118,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     memset(row, 0, TH02_COLUMN_COUNT * sizeof(*row));
     row[TH02_COLUMN_font_profile] = TH02_FONT_PROFILE_SHINONOME;
     row[TH02_COLUMN_buttons] = native->buttons;
-    const SCENE scene = Scene_Get();
+    const SCENE scene = g_SceneStack->scenes[0];
     if (scene != SCENE_LOGO && scene != SCENE_TITLE
         && scene != SCENE_SCORE_BROWSE && scene != SCENE_MUSIC_ROOM) {
         const bool ending = *g_ProgramKind == PROGRAM_ENDING;

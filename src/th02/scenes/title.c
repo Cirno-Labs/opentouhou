@@ -619,7 +619,7 @@ static TITLE_MENU_EVENTS M_Run(const uint16_t keys)
         return (TITLE_MENU_EVENTS) {};
     }
     if (m_Opening.program.phase == M_PHASE_OPTIONS) {
-        if (Scene_GetTop() != SCENE_OPTIONS) {
+        if (!Scene_IsOpen(SCENE_OPTIONS)) {
             // The options popped: the menu shows again at their row and
             // waits out their last frame.
             Menu_Begin(
@@ -640,7 +640,7 @@ static TITLE_MENU_EVENTS M_Run(const uint16_t keys)
     if (m_Opening.program.phase == M_PHASE_START) {
         // The select runs pushed over the title and starts the game.
         m_Opening.program.phase = M_PHASE_SUSPENDED;
-        Scene_Push(SCENE_SELECT);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
         return (TITLE_MENU_EVENTS) {};
     }
     if (m_Opening.program.phase == M_PHASE_TITLE) {
@@ -705,23 +705,25 @@ static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
     Session_ConfigureDemo();
     Shell_RequestSaveSettings();
     m_Opening.last_demo = events->demo;
-    Scene_Request(
-        g_Session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
+    Scene_Notify(
+        g_Session->stage == STAGE_ENDING //
+            ? SCENE_EVENT_OPEN_ENDING
+            : SCENE_EVENT_START);
 }
 
 // Acts on what the menu handed over.
 static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 {
     if (menu->quit) {
-        Scene_Request(SCENE_NONE);
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (menu->action == TITLE_MENU_OPTIONS) {
-        Scene_Push(SCENE_OPTIONS);
+        Scene_Notify(SCENE_EVENT_OPEN_OPTIONS);
     } else if (menu->action == TITLE_MENU_SCORES) {
-        Scene_Request(SCENE_SCORE_BROWSE);
+        Scene_Notify(SCENE_EVENT_OPEN_SCORES);
     } else if (
         menu->action == TITLE_MENU_MUSIC
         && m_Opening.program.phase == M_PHASE_MUSIC) {
-        Scene_Request(SCENE_MUSIC_ROOM);
+        Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
     } else if (menu->action == TITLE_MENU_DEMO) {
         M_StartDemo(menu);
     }
@@ -779,7 +781,7 @@ static RESULT M_OpeningBegin(const SCENE from)
     M_BeginDisplay();
     M_BeginProgram();
     const bool demo = from == SCENE_GAMEPLAY && g_Session->demo_num != 0;
-    Scene_Request(demo ? SCENE_SCORE_BROWSE : SCENE_TITLE);
+    Scene_Notify(demo ? SCENE_EVENT_OPEN_SCORES : SCENE_EVENT_DONE);
     return OK;
 }
 

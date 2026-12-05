@@ -73,7 +73,7 @@ static void M_Sense(const uint16_t keys)
 
 static M_OUTCOME M_Outcome(void)
 {
-    if (Fake_CallCount("Scene_Pop") == 0) {
+    if (Fake_CallCount("Scene_Notify") == 0) {
         return M_OPEN;
     }
     CHECK_EQ_INT(Fake_CallCount("GameManager_Resume"), 1);

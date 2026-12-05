@@ -32,7 +32,7 @@
 #include <string.h>
 
 // Marks an update that requested no scene.
-#define M_STAY ((SCENE) - 2)
+#define M_STAY ((SCENE_EVENT) - 2)
 
 typedef struct {
     ARENA arena;
@@ -68,15 +68,40 @@ static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
 static void M_Switch(const SCENE scene, const SCENE from)
 {
     m_Top = nullptr;
+    fake_Scene.stack.scenes[0] = scene;
+    fake_Scene.stack.depth = 1;
     m_Scene = M_Strategy(scene);
     CHECK(IS_OK(m_Scene->begin(from)));
+}
+
+// Begins scene over the title, as the driver would push it.
+static void M_Push(const SCENE scene)
+{
+    fake_Scene.stack.scenes[1] = scene;
+    fake_Scene.stack.depth = 2;
+    m_Top = M_Strategy(scene);
+    CHECK(IS_OK(m_Top->begin(SCENE_TITLE)));
 }
 
 // Begins OP again from from, as the driver would through the opening.
 static void M_Return(const SCENE from)
 {
     M_Switch(SCENE_OPENING, from);
-    M_Switch(fake_Scene.last_request, SCENE_OPENING);
+    M_Switch(
+        fake_Scene.event == SCENE_EVENT_OPEN_SCORES //
+            ? SCENE_SCORE_BROWSE
+            : SCENE_TITLE,
+        SCENE_OPENING);
+}
+
+// Updates scene; returns the event it notified, or M_STAY.
+static SCENE_EVENT M_Update(const SCENE_STRATEGY *const scene)
+{
+    const int notifies = Fake_CallCount("Scene_Notify");
+    scene->update();
+    return Fake_CallCount("Scene_Notify") != notifies //
+        ? fake_Scene.event
+        : M_STAY;
 }
 
 // Joins the fake's Audio_ calls, MusicOn queries left out.
@@ -113,49 +138,49 @@ static void M_Sense(const uint16_t keys, const bool skip_logo)
     Input_Latch(&sample);
 }
 
-// Runs one update without a VSync and returns the scene it requested,
+// Runs one update without a VSync and returns the event that it notified,
 // switching from the logo and between the title, the score browse and the
-// music room, and
-// running a scene pushed over the title first, as the driver does.
-static SCENE M_Step(const uint16_t keys, const bool skip_logo)
+// music room, and running a scene pushed over the title first, as the
+// driver does.
+static SCENE_EVENT M_Step(const uint16_t keys, const bool skip_logo)
 {
     M_Sense(keys, skip_logo);
-    const int requests = Fake_CallCount("Scene_Request");
-    const int pops = Fake_CallCount("Scene_Pop");
+    SCENE_EVENT request = M_STAY;
     if (m_Top != nullptr) {
-        m_Top->update();
+        request = M_Update(m_Top);
+        if (request == SCENE_EVENT_DONE) {
+            m_Top = nullptr;
+            fake_Scene.stack.depth = 1;
+            request = M_STAY;
+        }
     }
-    if (Fake_CallCount("Scene_Pop") != pops) {
-        m_Top = nullptr;
-    }
-    const int pushes = Fake_CallCount("Scene_Push");
     const int saves = Fake_CallCount("Shell_RequestSaveSettings");
-    m_Scene->update();
-    if (Fake_CallCount("Scene_Push") != pushes) {
-        m_Top = M_Strategy(fake_Scene.last_push);
-        CHECK(IS_OK(m_Top->begin(SCENE_TITLE)));
+    const SCENE_EVENT event = M_Update(m_Scene);
+    if (event == SCENE_EVENT_OPEN_OPTIONS) {
+        M_Push(SCENE_OPTIONS);
+    } else if (event == SCENE_EVENT_OPEN_SELECT) {
+        M_Push(SCENE_SELECT);
+    } else if (event != M_STAY) {
+        request = event;
     }
     m_Saves += Fake_CallCount("Shell_RequestSaveSettings") - saves;
-    if (Fake_CallCount("Scene_Request") == requests) {
-        return M_STAY;
-    }
-    const SCENE request = fake_Scene.last_request;
-    if (request == SCENE_TITLE && m_Scene == &g_SceneLogo) {
+    if (request == SCENE_EVENT_LOGO_END && m_Scene == &g_SceneLogo) {
         M_Switch(SCENE_TITLE, SCENE_LOGO);
+    } else if (request == SCENE_EVENT_OPEN_SCORES && m_Scene == &g_SceneTitle) {
+        M_Switch(SCENE_SCORE_BROWSE, SCENE_TITLE);
     } else if (
-        (request == SCENE_SCORE_BROWSE || request == SCENE_MUSIC_ROOM)
-        && m_Scene == &g_SceneTitle) {
-        M_Switch(request, SCENE_TITLE);
-    } else if (request == SCENE_TITLE && m_Scene == &g_SceneScoreBrowse) {
+        request == SCENE_EVENT_OPEN_MUSIC_ROOM && m_Scene == &g_SceneTitle) {
+        M_Switch(SCENE_MUSIC_ROOM, SCENE_TITLE);
+    } else if (request == SCENE_EVENT_DONE && m_Scene == &g_SceneScoreBrowse) {
         M_Switch(SCENE_TITLE, SCENE_SCORE_BROWSE);
-    } else if (request == SCENE_TITLE && m_Scene == &g_SceneMusicRoom) {
+    } else if (request == SCENE_EVENT_DONE && m_Scene == &g_SceneMusicRoom) {
         M_Switch(SCENE_TITLE, SCENE_MUSIC_ROOM);
     }
     return request;
 }
 
 // Runs one update after a VSync.
-static SCENE M_Edge(const uint16_t keys)
+static SCENE_EVENT M_Edge(const uint16_t keys)
 {
     Wait_VSync();
     return M_Step(keys, false);
@@ -184,8 +209,8 @@ static void M_Menu(void)
 {
     for (size_t i = 0; i < 1000 && !M_InMenu(); i++) {
         Wait_VSync();
-        const SCENE request = M_Step(0, M_InLogo());
-        CHECK(request != SCENE_NONE && request != SCENE_GAMEPLAY);
+        const SCENE_EVENT request = M_Step(0, M_InLogo());
+        CHECK(request != SCENE_EVENT_SHUTDOWN && request != SCENE_EVENT_START);
     }
     CHECK(M_InMenu());
 }
@@ -262,8 +287,8 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
         if (Wait_HostTick()) {
             Wait_VSync();
         }
-        const SCENE request = M_Step(0, false);
-        CHECK(request == M_STAY || request == SCENE_TITLE);
+        const SCENE_EVENT request = M_Step(0, false);
+        CHECK(request == M_STAY || request == SCENE_EVENT_LOGO_END);
     }
     CHECK_EQ_INT(ticks, 693);
     CHECK_EQ_INT(g_WaitVSync->edges, 651);
@@ -330,7 +355,7 @@ TEST(logo_skip_polls_after_two_waits_and_quit_observes_its_last_wait)
     CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), M_STAY);
     CHECK(M_InMenu());
     CHECK_EQ_INT(M_Step(0, false), M_STAY);
-    CHECK_EQ_INT(M_Edge(0), SCENE_NONE);
+    CHECK_EQ_INT(M_Edge(0), SCENE_EVENT_SHUTDOWN);
     M_Free(&f);
 }
 
@@ -431,7 +456,7 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
     M_Edge(GAME_KEY_DOWN);
     M_Edge(0);
     const int32_t before = g_Session->frame;
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_SCORE_BROWSE);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_EVENT_OPEN_SCORES);
     CHECK(!M_InMenu());
     CHECK_EQ_INT(g_Session->frame, before);
     M_Step(0, false);
@@ -442,7 +467,7 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
         CHECK(!M_InMenu());
         CHECK_EQ_INT(g_Session->frame, before);
     }
-    CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), SCENE_TITLE);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), SCENE_EVENT_DONE);
     CHECK(M_InMenu());
     CHECK_EQ_INT(g_Session->frame, before + 1);
     CHECK(!M_Gate(MENU_PAGE_MAIN).drawn);
@@ -452,7 +477,7 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
     M_Edge(0);
     CHECK(M_Gate(MENU_PAGE_MAIN).input_allowed);
     CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), M_STAY);
-    CHECK_EQ_INT(M_Edge(0), SCENE_NONE);
+    CHECK_EQ_INT(M_Edge(0), SCENE_EVENT_SHUTDOWN);
     M_Free(&f);
 }
 
@@ -474,7 +499,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     }
     CHECK_EQ_INT(g_Menu->selection, 4);
     const int32_t before = g_Session->frame;
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_EVENT_OPEN_MUSIC_ROOM);
     CHECK(!M_InMenu());
     CHECK_EQ_STR(M_Audio(), "");
     CHECK_EQ_INT(g_Session->frame, before);
@@ -489,12 +514,12 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     M_Edge(GAME_KEY_CANCEL);
     CHECK(!M_InMenu());
     CHECK_EQ_INT(g_Session->frame, before);
-    CHECK_EQ_INT(M_Edge(0), SCENE_TITLE);
+    CHECK_EQ_INT(M_Edge(0), SCENE_EVENT_DONE);
     CHECK(M_InMenu());
     CHECK_EQ_INT(g_Session->frame, before + 1);
     CHECK(!M_Gate(MENU_PAGE_MAIN).drawn);
     M_Edge(0);
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_EVENT_OPEN_MUSIC_ROOM);
     CHECK(!M_InMenu());
     CHECK_EQ_STR(M_Audio(), "LoadSong,LoadSong,StartSong");
     M_Free(&f);
@@ -550,7 +575,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
             CHECK_EQ_INT(M_Edge(0), M_STAY);
         }
         Fake_Reset();
-        CHECK_EQ_INT(M_Edge(0), SCENE_GAMEPLAY);
+        CHECK_EQ_INT(M_Edge(0), SCENE_EVENT_START);
         CHECK_EQ_STR(M_Audio(), "FadeSong");
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(m_Saves, 1);
@@ -586,7 +611,7 @@ static int8_t M_IdleDemo(void)
 {
     M_Menu();
     for (unsigned edge = 0; edge < 1000; edge++) {
-        if (M_Edge(0) == SCENE_GAMEPLAY) {
+        if (M_Edge(0) == SCENE_EVENT_START) {
             return g_Session->demo_num;
         }
     }
@@ -669,7 +694,7 @@ TEST(unreleased_keys_allow_the_idle_demo)
     for (size_t i = 0; i < 641; i++) {
         CHECK_EQ_INT(M_Edge(GAME_KEY_Q), M_STAY);
     }
-    CHECK_EQ_INT(M_Edge(GAME_KEY_Q), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_Q), SCENE_EVENT_START);
     CHECK_EQ_INT(g_Session->demo_num, 1);
     CHECK_EQ_INT(g_Menu->idle_frame, 641);
     M_Free(&f);

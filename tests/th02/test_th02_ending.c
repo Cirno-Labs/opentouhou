@@ -140,10 +140,10 @@ static M_EVENTS M_Update(
     Fake_Return(Audio_IsMusicOn, music_active);
     Fake_Return(Audio_GetSongMeasure, measure);
     g_SceneEnding.update();
-    if (Fake_CallCount("Scene_Request") == 0) {
+    if (Fake_CallCount("Scene_Notify") == 0) {
         return (M_EVENTS) {};
     }
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_ENTER_SCORE);
     return (M_EVENTS) { .complete = true };
 }
 

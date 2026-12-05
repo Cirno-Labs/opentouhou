@@ -589,7 +589,7 @@ static void M_EntryUpdate(void)
         m_SavePending = true;
     }
     if (events.result == SCORES_ENTRY_COMPLETE) {
-        Scene_Request(m_Ending ? SCENE_OPENING : SCENE_GAMEPLAY);
+        Scene_Notify(m_Ending ? SCENE_EVENT_DONE : SCENE_EVENT_CONTINUE_PROMPT);
     }
 }
 
@@ -624,7 +624,7 @@ static void M_BrowseStep(void)
 {
     const SCORES_VIEW_EVENTS events = M_UpdateView(Input_Sense(g_Input));
     if (events.done) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
     } else {
         Wait_Delay(&m_BrowseWait, events.wait_frames);
     }

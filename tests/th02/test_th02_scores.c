@@ -60,14 +60,14 @@ static bool M_Update(const SCENE_STRATEGY *const scene, const bool vsync)
         Wait_VSync();
     }
     Input_Latch(&m_Input);
-    const int requests = Fake_CallCount("Scene_Request");
+    const int notifies = Fake_CallCount("Scene_Notify");
     scene->update();
     CHECK(IS_OK(Scores_FlushSaves()));
     m_Saved = Vfs_Exists(fake_ProgramUserFiles, "HUUHI.DAT");
     if (m_Saved) {
         CHECK(IS_OK(Vfs_Remove(fake_ProgramUserFiles, "HUUHI.DAT")));
     }
-    return Fake_CallCount("Scene_Request") != requests;
+    return Fake_CallCount("Scene_Notify") != notifies;
 }
 
 // Runs VSync ticks until the scene requests the next one; returns how
@@ -126,8 +126,8 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
         CHECK(M_Update(&g_SceneScoreEntry, true));
         CHECK(m_Saved);
         CHECK_EQ_INT(
-            fake_Scene.last_request,
-            ending != 0 ? SCENE_OPENING : SCENE_GAMEPLAY);
+            fake_Scene.event,
+            ending != 0 ? SCENE_EVENT_DONE : SCENE_EVENT_CONTINUE_PROMPT);
         CHECK_EQ_INT(g_WaitVSync->count2, 0);
         CHECK_EQ_INT(sections[0].records[0].score, 10000);
         CHECK_EQ_INT(sections[2].records[0].score, 10000);
@@ -189,7 +189,7 @@ TEST(view_opening_key_must_be_released_before_a_later_press_exits)
     m_Input.ok = true;
     CHECK(!M_Update(&g_SceneScoreBrowse, true));
     CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 20);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
     TestVideo_Free();
 }
 

@@ -223,7 +223,7 @@ static void M_Update(void)
     }
     Wait_Cancel(&m_Wait);
     if (M_Step(Input_Sense(g_Input))) {
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
     } else {
         Wait_Delay(&m_Wait, 1);
     }

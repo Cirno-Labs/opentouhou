@@ -214,13 +214,13 @@ static void M_Update(void)
 {
     const GAME_OVER_RESULT result = M_Step(Input_Sense(g_Input));
     if (result == GAME_OVER_NAME) {
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     } else if (result == GAME_OVER_RESUME) {
         GameManager_EndCredit(true);
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
     } else if (result == GAME_OVER_EXIT) {
         GameManager_EndCredit(false);
-        Scene_Request(SCENE_OPENING);
+        Scene_Notify(SCENE_EVENT_ABORT_GAME);
     }
 }
 

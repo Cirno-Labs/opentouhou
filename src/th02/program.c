@@ -219,7 +219,7 @@ static RESULT M_Init(void)
 
     Session_Init();
     Session_SetReduceEffects(g_Settings.reduce_effects);
-    MUST(Scene_Init(&g_SceneFlow));
+    MUST(Scene_Register());
     MUST(Present_Init());
     m_Program.initialized = true;
     return OK;
@@ -247,7 +247,7 @@ static bool M_Update(const void *const input)
         return false;
     }
     // The launcher hides text while its logo runs.
-    const bool text_visible = text_shown && Scene_Get() != SCENE_LOGO;
+    const bool text_visible = text_shown && !Scene_IsOpen(SCENE_LOGO);
     Audio_End();
     if (Audio_Failed()) {
         return false;
@@ -341,7 +341,7 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
 
 void Program_Enter(const SCENE from)
 {
-    const PROGRAM_KIND program = M_Kind(Scene_Get());
+    const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
     if (from == SCENE_NONE || from == SCENE_LOGO || program != M_Kind(from)) {
         Wait_BeginProgram();
     }

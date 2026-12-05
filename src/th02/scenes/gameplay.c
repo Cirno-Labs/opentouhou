@@ -62,7 +62,7 @@ static void M_Ending(const bool extra)
         Session_SetSkill(
             Performance_GetSkill(session->rank, session->continues_used));
     }
-    Scene_Request(SCENE_ENDING);
+    Scene_Notify(SCENE_EVENT_GAME_CLEAR);
 }
 
 // Runs the stage until it pauses or waits for a frame; the pause scene
@@ -77,7 +77,7 @@ static GAME_MANAGER_RESULT M_RunStage(void)
         if (!events.paused) {
             return events.result;
         }
-        Scene_Push(SCENE_PAUSE);
+        Scene_Notify(SCENE_EVENT_PAUSE);
         if (GameManager_IsPaused()) {
             return events.result;
         }
@@ -91,15 +91,15 @@ static void M_UpdatePlay(void)
     if (result == GAME_MANAGER_ENDING) {
         M_Ending(false);
     } else if (result == GAME_MANAGER_DEMO_END) {
-        Scene_Request(SCENE_OPENING);
+        Scene_Notify(SCENE_EVENT_DONE);
     } else if (
         result == GAME_MANAGER_CLEAR
         && (session->stage < STAGE_5 || session->stage == STAGE_EXTRA)) {
         m_Held = true;
-        Scene_Push(SCENE_BONUS);
+        Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
     } else if (result != GAME_MANAGER_RUNNING) {
         m_Held = true;
-        Scene_Push(SCENE_GAME_OVER);
+        Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
 }
 
@@ -119,7 +119,7 @@ static RESULT M_Begin(const SCENE from)
     Program_Enter(from);
     if (from == SCENE_SCORE_ENTRY) {
         m_Held = true;
-        Scene_Push(SCENE_GAME_OVER);
+        Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     } else {
         M_Start();
     }

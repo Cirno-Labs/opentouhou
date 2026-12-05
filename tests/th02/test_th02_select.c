@@ -61,9 +61,9 @@ static bool M_Tick(const uint16_t keys)
     sample.shot = (keys & GAME_KEY_SHOT) != 0;
     sample.ok = (keys & GAME_KEY_OK) != 0;
     Input_Latch(&sample);
-    const int requests = Fake_CallCount("Scene_Request");
+    const int notifies = Fake_CallCount("Scene_Notify");
     g_SceneSelect.update();
-    return Fake_CallCount("Scene_Request") != requests;
+    return Fake_CallCount("Scene_Notify") != notifies;
 }
 
 // Runs ticks with keys held; returns how many ran before the game started.
@@ -107,7 +107,7 @@ TEST(select_draws_the_portraits_and_fades_in_then_out)
     }
     CHECK_EQ_INT(M_Hold(0, 100), 17);
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_GAMEPLAY);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_START);
     CHECK_EQ_INT(Fake_CallCount("Audio_FadeSong"), 1);
     CHECK_EQ_INT(g_Session->shot_type, 1);
     CHECK_EQ_INT(g_Session->frame, 1234);
@@ -147,6 +147,6 @@ TEST(a_session_at_the_ending_stage_starts_the_ending)
     M_Hold(0, 35);
     M_Tick(GAME_KEY_OK);
     CHECK(M_Hold(0, 100) < 100);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_ENDING);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_ENDING);
     Arena_Free(&fixture.arena);
 }

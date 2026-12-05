@@ -387,7 +387,7 @@ static void M_Run(void)
 {
     const M_EVENTS events = M_Step(Input_Sense(g_Input));
     if (events.done) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
     } else if (events.wait_frame) {
         Wait_Delay(&m_Wait, 1);
     }

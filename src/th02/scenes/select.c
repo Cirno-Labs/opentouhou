@@ -319,8 +319,10 @@ static void M_StartGame(void)
 {
     Audio_FadeSong(15);
     Session_Announce();
-    Scene_Request(
-        g_Session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
+    Scene_Notify(
+        g_Session->stage == STAGE_ENDING //
+            ? SCENE_EVENT_OPEN_ENDING
+            : SCENE_EVENT_START);
 }
 
 static void M_Step(const uint16_t keys)
