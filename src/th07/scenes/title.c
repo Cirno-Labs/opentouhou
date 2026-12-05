@@ -96,6 +96,9 @@ static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
     "data/demo/demorpy2.rpy",
 };
 
+// By demo, the calc on which the demo fades out.
+static const int32_t m_DemoFadeFrames[TITLE_DEMO_COUNT] = { 8100, 7020, 4620 };
+
 static const STRING m_TitleHelp[] = {
     STRING_HELP_MENU_START,          STRING_HELP_MENU_EXTRA_START,
     STRING_HELP_MENU_PRACTICE_START, STRING_HELP_MENU_REPLAY,
@@ -119,6 +122,8 @@ static const char *const m_StageNames[8] = {
 };
 
 static M_MENU m_Menu;
+static int32_t m_DemoIndex; // the demo played last
+static bool m_PhantasmWasOpen; // when the title last came up
 
 static const char *M_Name(
     const char *const *const names, const size_t count, const int32_t index)
@@ -241,8 +246,8 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
 static bool M_StartDemo(M_MENU *const menu)
 {
     GAME_MANAGER *const gm = &g_GameManager;
-    gm->mode.demo_index = (uint8_t)((gm->mode.demo_index + 1) % 3);
-    const char *const path = m_DemoPaths[gm->mode.demo_index];
+    m_DemoIndex = (m_DemoIndex + 1) % TITLE_DEMO_COUNT;
+    const char *const path = m_DemoPaths[m_DemoIndex];
     memcpy(gm->mode.replay_path, path, strlen(path) + 1);
     size_t size;
     const uint8_t *const data = ReplayFiles_Find(path, &size);
@@ -260,6 +265,7 @@ static bool M_StartDemo(M_MENU *const menu)
     Session_SetReplay(true);
     Session_SetDemo(true);
     gm->mode.demo_frames = 0;
+    gm->mode.demo_fade_frame = m_DemoFadeFrames[m_DemoIndex];
     Session_SetDifficulty(file->difficulty);
     Session_SetCharacter(file->shot / 2);
     Session_SetShotType(file->shot % 2);
@@ -271,7 +277,7 @@ static bool M_StartDemo(M_MENU *const menu)
     Session_SetStage(slot - 1);
     Replay_Free(file);
     Scene_Request(SCENE_GAMEPLAY);
-    gm->mode.replay_speed = 0;
+    Replay_SetSpeed(REPLAY_SPEED_NORMAL);
     return true;
 }
 
@@ -562,10 +568,10 @@ static void M_UpdateReplayStage(M_MENU *const menu)
 
 // Sets g_GameManager up to play the replay at path from stage, from 0 for
 // stage 1, and requests SCENE_GAMEPLAY. A Phantasm replay always starts at
-// stage 8. playback is the replay menu's choice: 0 normal, 1 slow, 2 fast.
+// stage 8. speed is the replay menu's choice.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
-    const int32_t stage, const int32_t playback)
+    const int32_t stage, const REPLAY_SPEED speed)
 {
     GAME_MANAGER *const gm = &g_GameManager;
     FAIL_IF(
@@ -580,7 +586,7 @@ static RESULT M_SetUpReplay(
     Session_SetStage(
         g_Session->run.difficulty >= DIFFICULTY_PHANTASM ? 7 : stage);
     Scene_Request(SCENE_GAMEPLAY);
-    gm->mode.replay_speed = (uint8_t)playback;
+    Replay_SetSpeed(speed);
     Sound_StopMusic();
     return OK;
 }
@@ -595,7 +601,7 @@ static CHAIN_STATUS M_UpdateReplayPlayback(M_MENU *const menu)
         if (Result_Log(
                 M_SetUpReplay(
                     &replay->summary, replay->path, menu->replay_stage,
-                    menu->cursor),
+                    (REPLAY_SPEED)menu->cursor),
                 LOG_LEVEL_ERROR)) {
             return CHAIN_REMOVE;
         }
@@ -898,6 +904,13 @@ static RESULT M_FinishAdded(M_MENU *const menu)
     return OK;
 }
 
+static RESULT M_Init(void)
+{
+    m_DemoIndex = TITLE_DEMO_COUNT - 1;
+    m_PhantasmWasOpen = true;
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     M_MENU *const menu = &m_Menu;
@@ -911,7 +924,6 @@ static RESULT M_Begin(const SCENE from)
     menu->help = -1;
     menu->from = from;
     g_GameManager.mode.paused = 0;
-    GAME_MANAGER *const gm = &g_GameManager;
     GameTime_Resume();
     if (g_Session->run.in_replay) {
         Session_SetCharacter(CHARACTER_REIMU);
@@ -930,8 +942,8 @@ static RESULT M_Begin(const SCENE from)
     }
     Progress_UnlockPhantasm();
     const bool open = Progress_IsAnyPhantasmUnlocked();
-    if (!gm->mode.phantasm_was_open && open) {
-        gm->mode.phantasm_was_open = open;
+    if (!m_PhantasmWasOpen && open) {
+        m_PhantasmWasOpen = open;
         Result_Log(
             Anm_LoadSurface(0, "data/title/phantasm.jpg"), LOG_LEVEL_WARNING);
         menu->splash = true;
@@ -940,7 +952,7 @@ static RESULT M_Begin(const SCENE from)
         menu->added = true;
         return OK;
     }
-    gm->mode.phantasm_was_open = open;
+    m_PhantasmWasOpen = open;
     MUST(M_FinishAdded(menu));
     menu->added = true;
     return OK;
@@ -985,6 +997,7 @@ bool Title_IsSplashing(void)
 }
 
 const SCENE_STRATEGY g_SceneTitle = {
+    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
     .draw = M_Draw,

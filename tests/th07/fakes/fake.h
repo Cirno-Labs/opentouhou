@@ -225,6 +225,8 @@ typedef struct {
     // The REPLAY_EVENT bits marked, and how many marks.
     uint32_t events;
     int32_t event_count;
+    int32_t pause_marks; // calls of Replay_MarkPause
+    REPLAY_PLAYBACK playback; // what g_ReplayPlayback shows
     // What Replay_HasStage returns for each stage.
     bool has_stage[9];
     int32_t resave_count;

@@ -262,7 +262,7 @@ TEST(plays_and_continues_stop_at_999999)
     Session_SetDifficulty(1);
     Progress_Reset();
     for (int32_t i = 0; i < 999999; i++) {
-        Progress_CountPlay(false);
+        Progress_CountPlay();
     }
     Progress_CountContinue();
     const PLAY_COUNTS *const counts = g_Progress->play_stats.counts;
@@ -277,8 +277,9 @@ TEST(replays_count_no_plays_continues_or_clears)
 {
     Session_Reset();
     Session_SetReplay(true);
+    Session_SetRetried(true);
     Progress_Reset();
-    Progress_CountPlay(true);
+    Progress_CountPlay();
     Progress_CountContinue();
     Progress_CountClear();
     const PLAY_COUNTS *const counts = g_Progress->play_stats.counts;

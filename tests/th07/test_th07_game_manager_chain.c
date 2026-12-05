@@ -252,7 +252,7 @@ static void M_Setup(void)
     Session_SetShotType(1);
     strcpy(g_GameManager.mode.replay_path, "replay/test.rpy");
     Session_SetStageCleared(false);
-    g_GameManager.mode.retry = false;
+    Session_SetRetried(false);
     m_EventCount = 0;
     m_Events[0] = '\0';
     m_Fail = '\0';
@@ -450,7 +450,7 @@ TEST(a_practice_takes_its_high_score_and_counts_its_play)
 TEST(new_game_counts_the_play_retry_and_practice)
 {
     M_Setup();
-    g_GameManager.mode.retry = true;
+    Session_SetRetried(true);
     Session_SetPractice(true);
     CHECK(Result_Ignore(GameManager_Register()));
     const PLAY_COUNTS *const counts = g_Progress->play_stats.counts;
@@ -647,7 +647,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     Chain_RunCalc();
     CHECK_EQ_INT(g_GameManager.mode.paused, 1);
     CHECK_EQ_INT(fake_Scene.push_count, 1);
-    CHECK(g_GameManager.mode.pause_requested);
+    CHECK_EQ_INT(fake_Replay.pause_marks, 1);
     CHECK(g_Playfield->area.x == 32.0f);
     CHECK(g_Playfield->viewport.x == 32.0f);
     CHECK(g_Playfield->viewport.max_z == 1.0f);
@@ -701,14 +701,14 @@ TEST(a_running_game_counts_its_frames)
     CHECK(g_GameManager.mode.playing);
 }
 
-TEST(a_demo_fades_out_and_returns_by_its_index)
+TEST(a_demo_fades_out_and_returns_at_its_fade_frame)
 {
     const int32_t fades[] = { 8100, 7020, 4620 };
     for (int32_t index = 0; index < 3; index++) {
         M_Setup();
         Session_SetDemo(true);
-        g_GameManager.mode.demo_index = (uint8_t)index;
         M_Start();
+        g_GameManager.mode.demo_fade_frame = fades[index];
         g_GameManager.mode.demo_frames = fades[index] - 1;
         Chain_RunCalc();
         CHECK_EQ_INT(M_FadeFrames(), 120);
@@ -739,9 +739,9 @@ static int32_t M_SlowPlaybackDrops(const int16_t fps, const int32_t calcs)
 {
     M_Setup();
     Session_SetReplay(true);
-    g_GameManager.mode.replay_speed = 1;
+    Replay_SetSpeed(REPLAY_SPEED_SLOW);
     M_Start();
-    g_GameManager.mode.replay_fps = fps;
+    fake_Replay.playback.fps = fps;
     for (int32_t i = 0; i < calcs; i++) {
         Chain_RunCalc();
     }
@@ -766,10 +766,10 @@ TEST(slow_playback_drops_nothing_during_dialogue)
 {
     M_Setup();
     Session_SetReplay(true);
-    g_GameManager.mode.replay_speed = 1;
+    Replay_SetSpeed(REPLAY_SPEED_SLOW);
     fake_Gui.msg_running = true;
     M_Start();
-    g_GameManager.mode.replay_fps = 10;
+    fake_Replay.playback.fps = 10;
     for (int32_t i = 0; i < 6; i++) {
         Chain_RunCalc();
     }

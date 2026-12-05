@@ -94,6 +94,7 @@ typedef struct {
         bool in_demo;
         bool in_replay;
         bool stage_cleared; // play reaches the stage by clearing the one before
+        bool retried; // the game starts again from a retry
         bool game_cleared;
     } run;
 
@@ -267,6 +268,10 @@ void Session_SetDemo(bool in_demo);
 // Records whether play reaches the stage that ends or begins by clearing
 // the one before.
 void Session_SetStageCleared(bool cleared);
+
+// Records whether the stage that ends or begins starts the game again
+// from a retry.
+void Session_SetRetried(bool retried);
 void Session_MarkCleared(void);
 
 void Session_SetBoss(bool boss);

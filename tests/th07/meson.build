@@ -161,7 +161,7 @@ th07_tests = {
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },
     'th07/ascii': {
-      'sources': th07_data,
+      'sources': th07_data + ['fakes/replay.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/scenes/bonus': {

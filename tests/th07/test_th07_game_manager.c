@@ -25,14 +25,10 @@ static void M_Setup(void)
 TEST(create_zeroes_and_sets_the_starting_values)
 {
     Session_SetLives(3.0f);
-    g_GameManager.mode.demo_index = 0;
     GameManager_Reset(&g_GameManager);
     Session_Reset();
     CHECK(g_Session->player.lives == 0.0f);
     CHECK(g_Playfield->area.x == 32.0f);
-    CHECK_EQ_INT(g_GameManager.mode.demo_index, 2);
-    CHECK_EQ_INT(g_GameManager.mode.replay_fps, 60);
-    CHECK(g_GameManager.mode.phantasm_was_open);
 }
 
 TEST(score_counts_tens_and_drops_the_remainder)

@@ -81,6 +81,7 @@ static RESULT M_Init(void)
     M_KeepDemos();
     GameManager_Reset(&g_GameManager);
     Progress_Reset();
+    Replay_Reset();
     Session_Reset();
     Progress_LoadPlayStats();
     m_GameInitialized = true;

@@ -1,5 +1,5 @@
 // Implements th07/game_manager.h without the gameplay: counts registers
-// and removes in fake_GameManager, with run.stage_cleared and mode.retry at
+// and removes in fake_GameManager, with run.stage_cleared and run.retried at
 // each.
 #include "th07/game_manager.h"
 
@@ -19,7 +19,7 @@ RESULT GameManager_Register(void)
 {
     fake_GameManager.register_count++;
     fake_GameManager.register_next_stage = g_Session->run.stage_cleared;
-    fake_GameManager.register_retry = g_GameManager.mode.retry;
+    fake_GameManager.register_retry = g_Session->run.retried;
     return fake_GameManager.on_register != nullptr
         ? fake_GameManager.on_register()
         : OK;
