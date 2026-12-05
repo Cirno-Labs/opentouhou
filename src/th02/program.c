@@ -20,7 +20,6 @@
 #include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/player.h"
-#include "th02/scenes/logo.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/title.h"
 #include "th02/score.h"
@@ -357,7 +356,6 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .stage = g_Session->stage,
         .reduce_effects = g_Session->reduce_effects,
         .program = m_Program.program,
-        .logo_frame = Logo_GetFrame(),
         .title = Title_GetSample(),
         .options = Options_GetSample(),
         .boss_damage = Boss_GetDamage(),
