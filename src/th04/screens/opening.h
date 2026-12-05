@@ -16,20 +16,6 @@ typedef struct {
     BFNT score_labels;
 } OPENING_ASSETS;
 
-typedef enum {
-    OPENING_NONE,
-    OPENING_GAME,
-    OPENING_EXTRA,
-    OPENING_SCORES,
-    OPENING_MUSIC,
-    OPENING_DEMO,
-} OPENING_ACTION;
-
-typedef struct {
-    OPENING_ACTION action;
-    bool quit;
-} OPENING_EVENTS;
-
 // Loads OP assets into the caller's arena. Loads setup and logo only when
 // the session requires them; keep these conditions fixed until Begin.
 // Borrows font until End. Leaves out empty on failure; release the arena
@@ -47,10 +33,10 @@ RESULT Opening_Begin(
 
 // Drains ready work at the last serviced sound/VSync time. Samples only at
 // original input requests. Suspends foreign calls before the menu suffix.
-// Emits demo once without a suffix or Return; emits quit after its last wait.
+// Replaces OP with a demo without a suffix; quits after its last wait.
 // Requires End after failure. Loads no assets; score recreation may write
 // the user score file through Saves.
-RESULT Opening_Update(const INPUT_SAMPLE *sample, OPENING_EVENTS *out);
+RESULT Opening_Update(const INPUT_SAMPLE *sample);
 
 // Resumes GAME, EXTRA, SCORES or MUSIC on the next Update at the same time.
 // Uses the shared latch left by that screen, without another reset/sample.

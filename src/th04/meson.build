@@ -78,9 +78,13 @@ th04_version = custom_target(
 )
 
 th04_main_lib = static_library(
-  'th04_main', 'program.c', th04_version,
+  'th04_main',
+  'program.c',
+  'scene.c',
+  th04_version,
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
+  link_with: [pc98_scene_strategy_lib, shell_scene_lib],
 )
 
 games += {

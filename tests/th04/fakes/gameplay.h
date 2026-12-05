@@ -2,6 +2,23 @@
 
 #include "th04/gameplay.h"
 
+typedef enum {
+    GAMEPLAY_RUNNING,
+    GAMEPLAY_PAUSE,
+    GAMEPLAY_GAME_OVER,
+    GAMEPLAY_DIALOGUE_BEFORE_BOSS,
+    GAMEPLAY_DIALOGUE_AFTER_BOSS,
+    GAMEPLAY_DIALOGUE_BAD_ENDING,
+    GAMEPLAY_ENDING,
+    GAMEPLAY_RETURN_OPENING,
+} GAMEPLAY_EVENT;
+
+typedef struct {
+    GAMEPLAY_EVENT event;
+    STAGE stage;
+    RUN_STATISTICS statistics;
+} GAMEPLAY_EVENTS;
+
 void FakeGameplay_Reset(void);
 void FakeGameplay_Request(GAMEPLAY_EVENT event);
 void FakeGameplay_PrepareEnding(END_SEQUENCE sequence, int32_t rank);

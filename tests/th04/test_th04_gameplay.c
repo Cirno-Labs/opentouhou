@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/gameplay.h"
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/display/palette.h"
@@ -8,7 +9,36 @@
 #include "th04/player.h"
 #include "th04/random.h"
 #include "th04/saves.h"
+#include "th04/scene.h"
 #include "th04/score.h"
+
+static GAMEPLAY_EVENT m_Event;
+
+void Scene_Notify(const SCENE_EVENT event)
+{
+    switch (event) {
+    case SCENE_EVENT_PAUSE:
+        m_Event = GAMEPLAY_PAUSE;
+        break;
+    case SCENE_EVENT_OPEN_GAME_OVER:
+        m_Event = GAMEPLAY_GAME_OVER;
+        break;
+    case SCENE_EVENT_OPEN_DIALOGUE:
+        m_Event = GAMEPLAY_DIALOGUE_BEFORE_BOSS;
+        break;
+    case SCENE_EVENT_OPEN_DIALOGUE_BAD:
+        m_Event = GAMEPLAY_DIALOGUE_BAD_ENDING;
+        break;
+    case SCENE_EVENT_OPEN_MAIN_END_FADE:
+        m_Event = GAMEPLAY_ENDING;
+        break;
+    case SCENE_EVENT_RETURN_OPENING:
+        m_Event = GAMEPLAY_RETURN_OPENING;
+        break;
+    default:
+        CHECK(false);
+    }
+}
 
 static GAMEPLAY_ASSETS m_Assets;
 static SESSION m_Session;
@@ -100,6 +130,7 @@ static PATTERN_BANK M_Patterns(
 
 static void M_Init(void)
 {
+    m_Event = GAMEPLAY_RUNNING;
     memset(&m_Assets, 0, sizeof(m_Assets));
     memset(m_Pixels, 0, sizeof(m_Pixels));
     for (size_t i = 0; i < ARRAY_SIZE(m_Pixels); i++) {
@@ -172,10 +203,29 @@ static void M_End(void)
     Video_Shutdown();
 }
 
+static void M_ResumePause(const bool quit)
+{
+    m_Event = GAMEPLAY_RUNNING;
+    Gameplay_ResumePause(quit);
+}
+
+static void M_ResumeGameOver(void)
+{
+    m_Event = GAMEPLAY_RUNNING;
+    Gameplay_ResumeGameOver();
+}
+
+static void M_ResumeDialogue(void)
+{
+    m_Event = GAMEPLAY_RUNNING;
+    Gameplay_ResumeDialogue();
+}
+
 static GAMEPLAY_EVENTS M_Update(const INPUT_SAMPLE *const sample)
 {
-    GAMEPLAY_EVENTS events;
-    CHECK(Result_Log(Gameplay_Update(sample, &events), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gameplay_Update(sample), LOG_LEVEL_ERROR));
+    GAMEPLAY_EVENTS events = { .event = m_Event, .stage = m_Session.stage };
+    Gameplay_GetStatistics(&events.statistics);
     return events;
 }
 
@@ -256,7 +306,7 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
         CHECK_EQ_INT(Boss_GetPhase(), 0);
         Background_SetSpeed(0);
         m_Input.actions = 0;
-        Gameplay_ResumePause(false);
+        M_ResumePause(false);
         const INPUT_SAMPLE released = {};
         for (size_t i = 0; i < 10; i++) {
             M_Edge();
@@ -283,7 +333,7 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
         CHECK(Gameplay_GetPatterns()[182].bank == &extra);
         CHECK_EQ_INT(Gameplay_GetPatterns()[189].image, 7);
         CHECK(Gameplay_GetPatterns()[190].bank == nullptr);
-        Gameplay_ResumeDialogue();
+        M_ResumeDialogue();
         for (size_t i = 0; i < 200; i++) {
             M_Edge();
             CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_RUNNING);
@@ -351,7 +401,7 @@ TEST(
     CHECK_EQ_INT(m_Songs, 1);
     CHECK_EQ_INT(M_Update(&pause).event, GAMEPLAY_PAUSE);
     const uint16_t count = m_Clock.count2;
-    Gameplay_ResumePause(true);
+    M_ResumePause(true);
     const INPUT_SAMPLE released = {};
     events = M_Update(&released);
     CHECK_EQ_INT(events.event, GAMEPLAY_RETURN_OPENING);
@@ -374,7 +424,7 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
     }
     CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
     m_Input.actions = 0;
-    Gameplay_ResumePause(false);
+    M_ResumePause(false);
     Player_SetInvincibility(0);
     Player_MarkHit();
     Session_SetResources(&m_Session, 1, 0);
@@ -390,7 +440,7 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
     CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_GAME_OVER);
     Session_SetResources(&m_Session, 3, 2);
     Score_Continue();
-    Gameplay_ResumeGameOver();
+    M_ResumeGameOver();
     CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_RUNNING);
     CHECK_EQ_INT(g_Player->position.y, 368 * 16);
     M_End();
@@ -410,7 +460,7 @@ TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
     }
     CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
     m_Input.actions = 0;
-    Gameplay_ResumePause(false);
+    M_ResumePause(false);
     SHOT_TAIL_VALUES tail = {
         .mask_color = 7,
         .background_state = 17,

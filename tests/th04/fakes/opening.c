@@ -6,9 +6,11 @@
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/saves.h"
+#include "th04/scene.h"
 
 #include <string.h>
 
+static SESSION *m_Session;
 static WAIT_CLOCK *m_Clock;
 static INPUT_FRAME *m_Input;
 static uint8_t *m_Marker;
@@ -81,7 +83,6 @@ RESULT Opening_Load(
     VFS *files, const TEXT_FONT *const font, const SESSION *session,
     const ALLOCATOR *const allocator, OPENING_ASSETS *const out)
 {
-    memset(out, 0, sizeof(*out));
     FakeAudioOutput_Reset();
     m_Count = 0;
     m_Marker = Allocator_Alloc(allocator, 4096);
@@ -95,6 +96,7 @@ RESULT Opening_Begin(
     const OPENING_ASSETS *assets, SESSION *const session,
     WAIT_CLOCK *const clock, INPUT_FRAME *const input)
 {
+    m_Session = session;
     m_Clock = clock;
     m_Input = input;
     m_Suspended = false;
@@ -108,19 +110,39 @@ RESULT Opening_Begin(
     return OK;
 }
 
-RESULT Opening_Update(const INPUT_SAMPLE *sample, OPENING_EVENTS *const out)
+RESULT Opening_Update(const INPUT_SAMPLE *sample)
 {
     CHECK(m_Active);
     CHECK(!m_Suspended);
     CHECK(m_Count < ARRAY_SIZE(m_Steps));
     m_Steps[m_Count++] = FakeOpening_Observe();
-    memset(out, 0, sizeof(*out));
     FAIL_IF(
         m_Failure == FAKE_OPENING_UPDATE, "Synthetic opening update failure");
-    out->quit = m_Clock->edges >= m_QuitAfter;
-    out->action = m_Action;
-    m_Suspended = m_Action != OPENING_NONE;
+    const OPENING_ACTION action = m_Action;
+    m_Suspended = action != OPENING_NONE;
     m_Action = OPENING_NONE;
+    switch (action) {
+    case OPENING_GAME:
+    case OPENING_EXTRA:
+        Session_PrepareSelection(m_Session, action == OPENING_EXTRA);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
+        break;
+    case OPENING_SCORES:
+        Scene_Notify(SCENE_EVENT_OPEN_SCORES);
+        break;
+    case OPENING_MUSIC:
+        Scene_Notify(SCENE_EVENT_OPEN_MUSIC);
+        break;
+    case OPENING_DEMO:
+        Session_PrepareDemo(m_Session);
+        Scene_Notify(SCENE_EVENT_START);
+        break;
+    case OPENING_NONE:
+        if (m_Clock->edges >= m_QuitAfter) {
+            Scene_Notify(SCENE_EVENT_SHUTDOWN);
+        }
+        break;
+    }
     return OK;
 }
 

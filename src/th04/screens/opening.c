@@ -4,6 +4,7 @@
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/saves.h"
+#include "th04/scene.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -21,12 +22,6 @@ typedef enum {
     OPENING_EXIT,
     OPENING_FAILED,
 } OPENING_PHASE;
-
-static const OPENING_ACTION m_Actions[] = {
-    [MAIN_MENU_NONE] = OPENING_NONE,   [MAIN_MENU_GAME] = OPENING_GAME,
-    [MAIN_MENU_EXTRA] = OPENING_EXTRA, [MAIN_MENU_SCORES] = OPENING_SCORES,
-    [MAIN_MENU_MUSIC] = OPENING_MUSIC,
-};
 
 static struct {
     const OPENING_ASSETS *assets;
@@ -81,7 +76,7 @@ static void M_ActivateBank(const BFNT *const bank)
     }
 }
 
-static RESULT M_Menu(OPENING_EVENTS *const out)
+static RESULT M_Menu(void)
 {
     MAIN_MENU_EVENTS events;
     const RESULT result = MainMenu_Update(m_Opening.input->actions, &events);
@@ -89,12 +84,33 @@ static RESULT M_Menu(OPENING_EVENTS *const out)
     MUST(result);
     if (events.action != MAIN_MENU_NONE) {
         m_Opening.phase = OPENING_FOREIGN;
-        out->action = m_Actions[events.action];
+        switch (events.action) {
+        case MAIN_MENU_GAME:
+        case MAIN_MENU_EXTRA:
+            Session_PrepareSelection(
+                m_Opening.session, events.action == MAIN_MENU_EXTRA);
+            Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
+            break;
+        case MAIN_MENU_SCORES:
+            Scene_Notify(SCENE_EVENT_OPEN_SCORES);
+            break;
+        case MAIN_MENU_MUSIC:
+            Scene_Notify(SCENE_EVENT_OPEN_MUSIC);
+            break;
+        case MAIN_MENU_NONE:
+            break;
+        }
+        if (m_Opening.returned) {
+            MainMenu_Return(m_Opening.input->actions);
+            m_Opening.returned = false;
+            return M_Menu();
+        }
         return OK;
     }
     if (events.main_iteration && m_Opening.idle >= 640) {
         m_Opening.phase = OPENING_DEMO_HANDOFF;
-        out->action = OPENING_DEMO;
+        Session_PrepareDemo(m_Opening.session);
+        Scene_Request(SCENE_GAMEPLAY);
         return OK;
     }
     m_Opening.idle = m_Opening.input->actions == 0
@@ -107,8 +123,7 @@ static RESULT M_Menu(OPENING_EVENTS *const out)
     return OK;
 }
 
-static RESULT M_Update(
-    const INPUT_SAMPLE *const sample, OPENING_EVENTS *const out)
+static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         switch (m_Opening.phase) {
@@ -154,7 +169,7 @@ static RESULT M_Update(
         }
         case OPENING_MENU:
             Input_Reset(m_Opening.input, sample);
-            return M_Menu(out);
+            return M_Menu();
         case OPENING_WAIT:
             if (!Wait_IsReady(&m_Opening.wait, m_Opening.clock)) {
                 return OK;
@@ -171,11 +186,11 @@ static RESULT M_Update(
             }
             MainMenu_Return(m_Opening.input->actions);
             m_Opening.returned = false;
-            return M_Menu(out);
+            return M_Menu();
         case OPENING_DEMO_HANDOFF:
             return OK;
         case OPENING_EXIT:
-            out->quit = true;
+            Scene_Notify(SCENE_EVENT_SHUTDOWN);
             return OK;
         case OPENING_FAILED:
             ASSERT(false);
@@ -246,15 +261,13 @@ RESULT Opening_Begin(
     return OK;
 }
 
-RESULT Opening_Update(
-    const INPUT_SAMPLE *const sample, OPENING_EVENTS *const out)
+RESULT Opening_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Opening.assets != nullptr);
-    memset(out, 0, sizeof(*out));
     FAIL_IF(
         m_Opening.phase == OPENING_FAILED,
         "Opening requires End after failure");
-    const RESULT result = M_Update(sample, out);
+    const RESULT result = M_Update(sample);
     if (!IS_OK(result)) {
         m_Opening.phase = OPENING_FAILED;
     }

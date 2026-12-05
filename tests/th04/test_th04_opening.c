@@ -1,12 +1,41 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/opening.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/saves.h"
+#include "th04/scene.h"
 #include "th04/screens/opening.h"
 
 #include "core/base/arena.h"
+
+static OPENING_EVENTS m_Events;
+static SESSION *m_Session;
+
+void Scene_Notify(const SCENE_EVENT event)
+{
+    switch (event) {
+    case SCENE_EVENT_OPEN_SELECTION:
+        m_Events.action =
+            m_Session->stage == STAGE_EXTRA ? OPENING_EXTRA : OPENING_GAME;
+        break;
+    case SCENE_EVENT_OPEN_SCORES:
+        m_Events.action = OPENING_SCORES;
+        break;
+    case SCENE_EVENT_OPEN_MUSIC:
+        m_Events.action = OPENING_MUSIC;
+        break;
+    case SCENE_EVENT_START:
+        m_Events.action = OPENING_DEMO;
+        break;
+    case SCENE_EVENT_SHUTDOWN:
+        m_Events.quit = true;
+        break;
+    default:
+        CHECK(false);
+    }
+}
 
 typedef struct {
     ARENA arena;
@@ -139,6 +168,7 @@ static void M_Init(
     const uint8_t demo)
 {
     memset(f, 0, sizeof(*f));
+    m_Session = &f->session;
     f->saved = g_Settings;
     Arena_Init(&f->arena, "authored opening fixture", 2 * 1024 * 1024);
     f->assets = Arena_AllocZ(&f->arena, sizeof(*f->assets));
@@ -231,9 +261,9 @@ static INPUT_SAMPLE M_Sample(const uint16_t keys)
 static OPENING_EVENTS M_Update(const uint16_t keys)
 {
     const INPUT_SAMPLE sample = M_Sample(keys);
-    OPENING_EVENTS events;
-    CHECK(Result_Ignore(Opening_Update(&sample, &events)));
-    return events;
+    memset(&m_Events, 0, sizeof(m_Events));
+    CHECK(Result_Ignore(Opening_Update(&sample)));
+    return m_Events;
 }
 
 static OPENING_EVENTS M_Tick(FIXTURE *const f, const uint16_t keys)
@@ -431,14 +461,13 @@ TEST(failed_begin_song_and_score_scan_remain_closed_until_end)
             Opening_Begin(f.assets, &f.session, &f.clock, &f.input));
         CHECK_EQ_INT(begun, failure != 0);
         const INPUT_SAMPLE sample = {};
-        OPENING_EVENTS events;
         bool success = begun;
         for (unsigned edge = 1; success && edge <= 175; edge++) {
             Wait_VSync(&f.clock);
-            success = Result_Ignore(Opening_Update(&sample, &events));
+            success = Result_Ignore(Opening_Update(&sample));
         }
         CHECK(!success);
-        CHECK(!Result_Ignore(Opening_Update(&sample, &events)));
+        CHECK(!Result_Ignore(Opening_Update(&sample)));
         CHECK_EQ_INT(m_Scans, failure == 2 ? 1 : 0);
         M_End(&f);
         CHECK_EQ_INT(m_AudioEnds, failure == 0 ? 0 : 1);
@@ -461,10 +490,9 @@ TEST(failed_menu_restart_keeps_native_settings_equal_to_session)
     m_FailSong = true;
     Wait_VSync(&f.clock);
     const INPUT_SAMPLE right = { .right = true };
-    OPENING_EVENTS events;
-    CHECK(!Result_Ignore(Opening_Update(&right, &events)));
+    CHECK(!Result_Ignore(Opening_Update(&right)));
     CHECK_EQ_INT(f.session.options.bgm, 1);
     CHECK_EQ_INT(g_Settings.bgm, 1);
-    CHECK(!Result_Ignore(Opening_Update(&right, &events)));
+    CHECK(!Result_Ignore(Opening_Update(&right)));
     M_End(&f);
 }
