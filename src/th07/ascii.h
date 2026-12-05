@@ -89,6 +89,9 @@ void Ascii_Reset(void);
 void Ascii_SetFrameRate(float rate);
 
 void Ascii_SetColor(uint32_t color);
+
+// Draws the strings added next in the highlighted font, which ignores the
+// color.
 void Ascii_SetHighlight(bool highlight);
 
 // Copies UTF-8 text with the current style into the queue. Drops strings

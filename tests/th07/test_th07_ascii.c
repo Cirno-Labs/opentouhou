@@ -225,6 +225,8 @@ TEST(strings_advance_by_glyph_width_and_scale)
     CHECK(
         glyph->vertices[2].position.y - glyph->vertices[0].position.y == 16.0f);
     CHECK_EQ_INT(M_Color(0), COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
+    CHECK_EQ_INT(M_Sprite(4), 'A' + 0x7c);
+    CHECK_EQ_INT(M_Color(4), COLOR_WHITE);
     CHECK_EQ_INT(g_AsciiText->string_count, 0);
     M_Teardown();
 }
