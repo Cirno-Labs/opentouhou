@@ -23,8 +23,6 @@ typedef struct {
 } PROGRAM_DISPLAY;
 
 typedef struct {
-    // The continue prompt is up.
-    bool game_over;
     // MAINE runs: the ending and its name entry.
     bool ending_program;
 } PROGRAM_RUN;

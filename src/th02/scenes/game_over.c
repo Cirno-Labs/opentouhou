@@ -6,9 +6,9 @@
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/player.h"
-#include "th02/program.h"
 #include "th02/scenes/scores.h"
 #include "th02/score.h"
+#include "th02/session.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -227,7 +227,6 @@ static void M_Update(void)
 // Resumes at the continue prompt back from the name entry.
 static RESULT M_Begin(SCENE)
 {
-    g_Program.run.game_over = true;
     if (m_GameOver.phase == GAME_OVER_REGISTER) {
         M_Resume();
         M_Update();
@@ -245,7 +244,6 @@ static RESULT M_Begin(SCENE)
 // Keeps the state for the return from the name entry.
 static void M_End(const SCENE next)
 {
-    g_Program.run.game_over = false;
     if (next != SCENE_SCORE_ENTRY) {
         M_Clear();
     }

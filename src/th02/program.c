@@ -165,7 +165,7 @@ static RESULT M_Init(void)
 {
     g_Program.display.font_saved = false;
     m_Program.initialized = false;
-    g_Program.run.game_over = g_Program.run.ending_program = false;
+    g_Program.run.ending_program = false;
     m_Program.failed = false;
     m_Program.audio.pmd = nullptr;
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
@@ -316,7 +316,8 @@ void Program_GetView(PROGRAM_VIEW *const out)
 {
     *out = (PROGRAM_VIEW) {
         .scene = Scene_Get(),
-        .playing = Scene_Get() == SCENE_GAMEPLAY && !g_Program.run.game_over,
+        .playing =
+            Scene_Get() == SCENE_GAMEPLAY && Scene_GetTop() != SCENE_GAME_OVER,
         .frame = g_Session->frame,
         .stage = g_Session->stage,
         .reduce_effects = g_Session->reduce_effects,
