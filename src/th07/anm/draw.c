@@ -296,7 +296,8 @@ void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
     view.id = ANM_VIEW_SCREEN;
     Gfx_SetView(&view);
     Gfx_DrawQuad(
-        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA }, nullptr, vertices, 0);
+        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_test = true }, nullptr,
+        vertices, 0);
 }
 
 void Anm_SetCameras(

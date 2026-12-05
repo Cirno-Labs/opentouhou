@@ -1392,3 +1392,17 @@ TEST(text_without_a_font_draws_nothing)
     Anm_ShutdownText();
     GfxRecorder_Stop();
 }
+
+TEST(draw_rect_discards_alpha_below_the_reference)
+{
+    GfxRecorder_Start();
+    Gfx_BeginTick((GFX_COLOR) {});
+    Anm_DrawRect((GFX_RECT) { 32, 16, 384, 448 }, 0x03ffffffu);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
+    CHECK(quad->state.blend == GFX_BLEND_ALPHA);
+    CHECK(quad->state.alpha_test);
+    CHECK_EQ_INT(quad->vertices[0].color.alpha, 3);
+    GfxRecorder_Stop();
+}
