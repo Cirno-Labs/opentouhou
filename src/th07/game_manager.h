@@ -65,9 +65,8 @@ void GameManager_CloseContinueMenu(void);
 // Closes the pause; play goes on in the next calc.
 void GameManager_ClosePause(void);
 
-// Sets the replay that the next game in replay mode plays. Returns failure
-// when path is too long.
-RESULT GameManager_SetReplay(const char *path);
+// Sets the replay that the next game in replay mode plays.
+void GameManager_SetReplay(const char *path);
 
 // Sets the demo replay at path up for the next game and starts counting
 // its calcs. The demo fades out on calc fade_frame and returns to the title

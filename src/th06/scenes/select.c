@@ -233,9 +233,9 @@ static CHAIN_STATUS M_StartGame(void)
         Session_SetLives(2);
         Session_SetBombs(3);
     }
-    Scene_Notify(SCENE_EVENT_START);
+    const SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_GAME };
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     Sound_Queue(SOUND_OK);
-    Session_SetReplay(false);
     Sound_StopMusic();
     Title_Return(TITLE_RETURN_LEAVE, 0);
     Scene_Notify(SCENE_EVENT_DONE);

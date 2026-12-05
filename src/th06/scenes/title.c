@@ -14,6 +14,7 @@
 #include "th06/sound.h"
 #include "th06/strings.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
@@ -365,14 +366,29 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
     }
 }
 
+// Copies path into start. Returns false when it is too long.
+static bool M_SetReplayPath(
+    SCENE_EVENT_START_ARGS *const start, const char *const path)
+{
+    const size_t size = strlen(path) + 1;
+    if (size > sizeof(start->replay_path)) {
+        return false;
+    }
+    memcpy(start->replay_path, path, size);
+    return true;
+}
+
 static void M_StartDemo(void)
 {
-    Session_SetReplay(true);
-    Session_SetDemo(true);
-    GameManager_StartDemo(TITLE_DEMO_PATH, M_DEMO_FADE_FRAME);
+    SCENE_EVENT_START_ARGS start = {
+        .kind = SCENE_EVENT_START_DEMO,
+        .demo_fade_frame = M_DEMO_FADE_FRAME,
+    };
+    const bool fits = M_SetReplayPath(&start, TITLE_DEMO_PATH);
+    ASSERT(fits);
     Session_SetStage(3);
     Session_SetDifficulty(DIFFICULTY_LUNATIC);
-    Scene_Notify(SCENE_EVENT_START);
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
 }
 
 static bool M_StagePresent(const M_MENU *const menu, const int32_t index)
@@ -443,22 +459,22 @@ static void M_UpdateReplays(M_MENU *const menu)
     }
 }
 
-// Sets the session and the game manager up to play the replay at path from
-// stage, from 0 for stage 1, and notifies SCENE_EVENT_START. The lives and
-// bombs come from the first stage of the replay, not from stage.
+// Sets the session up to play the replay at path from stage, from 0 for
+// stage 1, and notifies SCENE_EVENT_START. The lives and bombs come from the
+// first stage of the replay, not from stage.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage)
 {
-    MUST(GameManager_SetReplay(path));
-    Session_SetReplay(true);
+    SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_REPLAY };
+    FAIL_IF(!M_SetReplayPath(&start, path), "replay path is too long");
     Session_SetDifficulty(summary->difficulty);
     Session_SetCharacter(summary->shot / 2);
     Session_SetShotType(summary->shot % 2);
     Session_SetLives((int8_t)summary->lives);
     Session_SetBombs((int8_t)summary->bombs);
     Session_SetStage(stage);
-    Scene_Notify(SCENE_EVENT_START);
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     return OK;
 }
 

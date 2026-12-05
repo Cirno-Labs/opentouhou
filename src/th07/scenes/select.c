@@ -116,8 +116,8 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
 
 static CHAIN_STATUS M_StartPlay(void)
 {
-    Scene_Notify(SCENE_EVENT_START);
-    Session_SetReplay(false);
+    const SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_GAME };
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     Sound_StopMusic();
     Title_Return(TITLE_RETURN_LEAVE, 0);
     Scene_Notify(SCENE_EVENT_DONE);

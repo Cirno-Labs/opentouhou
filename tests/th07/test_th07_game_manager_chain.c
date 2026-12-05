@@ -302,8 +302,7 @@ static void M_Setup(void)
     Session_SetDifficulty(1);
     Session_SetCharacter(1);
     Session_SetShotType(1);
-    CHECK(
-        Result_Log(GameManager_SetReplay("replay/test.rpy"), LOG_LEVEL_ERROR));
+    GameManager_SetReplay("replay/test.rpy");
     Session_SetStageCleared(false);
     Session_SetRetried(false);
     m_EventCount = 0;

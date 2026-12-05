@@ -335,14 +335,11 @@ void GameManager_ClosePause(void)
     m_GameManager.mode.pause = GAME_MANAGER_PAUSE_NONE;
 }
 
-RESULT GameManager_SetReplay(const char *const path)
+void GameManager_SetReplay(const char *const path)
 {
     const size_t size = strlen(path) + 1;
-    FAIL_IF(
-        size > sizeof(m_GameManager.mode.replay_path),
-        "replay path is too long");
+    ASSERT(size <= sizeof(m_GameManager.mode.replay_path));
     memcpy(m_GameManager.mode.replay_path, path, size);
-    return OK;
 }
 
 void GameManager_StartDemo(const char *const path, const int32_t fade_frame)
