@@ -168,7 +168,7 @@ static bool M_Resume(
                         ? assets->makai
                         : assets->jigoku);
                 Session_ChooseRoute(m_Selection.selection);
-                g_Stage.cleared = true;
+                Stage_Clear();
                 Player_Hit();
                 m_Selection.phase = ROUTE_SELECT_DONE;
                 return true;

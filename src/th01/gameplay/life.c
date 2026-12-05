@@ -106,10 +106,9 @@ static void M_StartFrames(void)
 {
     g_GameManager.wait_for_shot = false;
     GameInput_Consume(GAME_INPUT_PRESS_SHOT);
-    g_Stage.timer_initialized = true;
     Rng_Seed(g_Session->frame_rand);
     GameInput_OpenBombWindow();
-    g_Stage.first_stage = false;
+    Stage_StartFrames();
     m_LifePhase = GP_LIFE_FRAME_BEGIN;
 }
 
@@ -148,7 +147,7 @@ static void M_BeginNextStage(void)
         Pellets_SetSpeed(0);
     }
     GameManager_SyncSession();
-    if (g_Session->stage_id % 5 == 4 || g_Stage.boss != BOSS_NONE) {
+    if (g_Session->stage_id % 5 == 4 || g_Stage->boss != BOSS_NONE) {
         Sound_Fade();
         M_BeginBlackOut(SCENE_NEXT_STAGE);
     } else {
@@ -164,7 +163,7 @@ static void M_RecordVictory(void)
 {
     GameManager_SyncSession();
     Session_FinishStory();
-    Session_RaiseHighest(g_Stage.score);
+    Session_RaiseHighest(g_Stage->score);
 }
 
 // Runs the first step of the life exit and returns whether the tick goes on.
@@ -177,13 +176,12 @@ static bool M_Exit(void)
     Session_KeepExitRand();
     Boss_ClearTestDamage();
     Player_SetBombFrame(200);
-    if (g_Stage.cleared) {
-        g_Stage.cleared = false;
+    if (g_Stage->cleared) {
         Player_ClearHit();
-        if (g_Stage.boss != BOSS_NONE) {
+        if (g_Stage->boss != BOSS_NONE) {
             g_GameManager.wait_for_shot = true;
-            g_Stage.first_stage = true;
         }
+        Stage_Advance();
         Session_AdvanceStage();
         m_LifePhase = GP_LIFE_BONUS;
         Scene_Push(SCENE_BONUS);
@@ -227,7 +225,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         m_LifePhase = GP_LIFE_WAIT_SHOT;
         return true;
     case GP_LIFE_WAIT_SHOT:
-        if (g_Stage.boss != BOSS_NONE || !g_GameManager.wait_for_shot
+        if (g_Stage->boss != BOSS_NONE || !g_GameManager.wait_for_shot
             || g_GameInput->shot) {
             M_StartFrames();
         } else {
@@ -244,7 +242,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         return true;
     case GP_LIFE_FRAME_BEGIN:
         if (g_Player->is_hit) {
-            g_Stage.timer_initialized = false;
+            Stage_EndLife();
             Wait_BeginEdge(&g_GameManager.wait);
             m_LifePhase = GP_LIFE_EXIT;
             return true;
@@ -275,7 +273,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     case GP_LIFE_ITEMS:
         Items_UpdateAndRender(
             GameManager_StageSprites(), &g_GameplayAssets->item_font);
-        g_Stage.frame++;
+        Stage_AdvanceFrame();
         Orb_AdvanceForceFrame();
         Player_AdvanceBombFrame();
         GameInput_AdvanceBombFrame();
@@ -317,7 +315,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         return true;
     case GP_LIFE_AFTER_ORB:
         Extend_Update();
-        if (g_Stage.game_cleared) {
+        if (g_Stage->game_cleared) {
             M_RecordVictory();
             m_LifePhase = GP_LIFE_VICTORY_DELAY;
         } else {

@@ -165,50 +165,45 @@ TEST(flight_sequence_applies_force_age_before_motion_and_wraps_last_image)
     static const int16_t images[] = { 0, 0, 1, 1, 1, 2, 2, 2, 3, 0, 0, 0 };
     m_Orb = M_Orb();
     g_Rng = 1;
-    int16_t combo = 7;
+    bool bottom = false;
     for (size_t i = 0; i < sizeof(tops) / sizeof(*tops); i++) {
         Orb_AdvanceForceFrame();
-        Orb_AdvanceMotion(&combo);
+        bottom |= Orb_AdvanceMotion();
         CHECK_EQ_INT(m_Orb.top, tops[i]);
         CHECK_EQ_INT(m_Orb.left, 596 - (int32_t)i * 4);
         CHECK_EQ_INT(Orb_Image(), images[i]);
     }
-    CHECK_EQ_INT(combo, 7);
+    CHECK(!bottom);
     CHECK_EQ_INT(g_Rng, 1);
     m_Orb.left = 1;
     m_Orb.rotation_frame = 0;
-    Orb_AdvanceMotion(&combo);
+    CHECK(!Orb_AdvanceMotion());
     CHECK_EQ_INT(m_Orb.left, -3);
     CHECK_EQ_INT(m_Orb.rotation_frame, 9);
     CHECK_EQ_INT(Orb_Image(), 3);
 }
 
-TEST(boundary_bounces_use_strict_tests_and_reset_combo_only_at_bottom)
+TEST(boundary_bounces_use_strict_tests_and_report_only_the_bottom)
 {
     m_Orb = M_Orb();
     g_Rng = 1;
-    int16_t combo = 7;
     m_Orb.top = 367;
     m_Orb.force = 1;
-    Orb_AdvanceMotion(&combo);
+    CHECK(!Orb_AdvanceMotion());
     CHECK_EQ_INT(m_Orb.top, 368);
-    CHECK_EQ_INT(combo, 7);
     CHECK(m_Orb.force == 1.0);
     m_Orb.force_frame = 100;
-    Orb_AdvanceMotion(&combo);
+    CHECK(Orb_AdvanceMotion());
     CHECK_EQ_INT(m_Orb.top, 368);
-    CHECK_EQ_INT(combo, 0);
     CHECK(m_Orb.velocity_y == 16.0);
     CHECK(m_Orb.force == -12.48);
     CHECK_EQ_INT(m_Orb.force_frame, 0);
     m_Orb.top = 65;
     m_Orb.force = -2;
     m_Orb.force_frame = 3;
-    combo = 9;
-    Orb_AdvanceMotion(&combo);
+    CHECK(!Orb_AdvanceMotion());
     CHECK_EQ_INT(m_Orb.top, 64);
     CHECK(m_Orb.force == 2.0);
-    CHECK_EQ_INT(combo, 9);
 }
 
 TEST(portal_suspends_motion_but_preserves_main_loop_force_age)
@@ -217,16 +212,15 @@ TEST(portal_suspends_motion_but_preserves_main_loop_force_age)
     m_Orb.in_portal = true;
     m_Orb.frames_outside_portal = INT16_MAX;
     g_Rng = 1;
-    int16_t combo = 7;
     Orb_AdvanceForceFrame();
-    Orb_AdvanceMotion(&combo);
+    CHECK(!Orb_AdvanceMotion());
     CHECK_EQ_INT(m_Orb.left, 600);
     CHECK_EQ_INT(m_Orb.top, 280);
     CHECK_EQ_INT(m_Orb.force_frame, 1);
     CHECK_EQ_INT(m_Orb.rotation_frame, 0);
     CHECK_EQ_INT(m_Orb.frames_outside_portal, INT16_MAX);
     m_Orb.in_portal = false;
-    Orb_AdvanceMotion(&combo);
+    CHECK(!Orb_AdvanceMotion());
     CHECK_EQ_INT(m_Orb.frames_outside_portal, INT16_MIN);
 }
 

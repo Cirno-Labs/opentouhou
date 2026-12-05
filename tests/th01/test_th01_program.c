@@ -473,7 +473,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Play();
-    g_Stage.score = 12345;
+    Stage_BeginRun(12345, g_Stage->flip_cycle);
     TestSession_Edit()->stage_id = 4;
     Scene_Push(SCENE_GAME_OVER);
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAME_OVER);
@@ -557,7 +557,7 @@ TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
     CHECK_EQ_INT(Scene_GetTop(), SCENE_TITLE);
     M_Play();
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
-    CHECK(g_Stage.frame == 0);
+    CHECK(g_Stage->frame == 0);
     CHECK_EQ_INT(g_Session->frame_rand, 1);
     Hook_Clear();
     M_Shutdown();

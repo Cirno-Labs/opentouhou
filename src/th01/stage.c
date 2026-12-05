@@ -13,7 +13,9 @@
 
 #include <string.h>
 
-STAGE_GAMEPLAY g_Stage;
+static STAGE_STATE m_Stage;
+
+const STAGE_STATE *const g_Stage = &m_Stage;
 
 static void M_ScorePopups(const GAME_TEXT_FONT *const font)
 {
@@ -73,7 +75,7 @@ RESULT Stage_ValidateScoreFont(const GAME_TEXT_FONT *const font)
 void Stage_HitTestCards(void)
 {
     const STAGE_OBJECTS *const objects = g_StageObjects;
-    STAGE_GAMEPLAY *const game = &g_Stage;
+    STAGE_STATE *const game = &m_Stage;
     for (int32_t i = 0; i < objects->card_count; i++) {
         STAGE_CARD *const card = &objects->cards[i];
         const int32_t dx = card->left - g_Orb->left;
@@ -161,24 +163,86 @@ void Stage_UpdateCards(
         removed += card->flag == STAGE_CARD_REMOVED;
     }
     if (removed == objects->card_count) {
-        g_Stage.cleared = true;
+        m_Stage.cleared = true;
         Player_Hit();
     }
 }
 
 void Stage_Init(void)
 {
-    memset(&g_Stage, 0, sizeof(g_Stage));
-    g_Stage.first_stage = true;
+    memset(&m_Stage, 0, sizeof(m_Stage));
+    m_Stage.first_stage = true;
 }
 
-void Stage_AddScore(const uint32_t points)
+void Stage_BeginRun(const uint32_t score, const uint8_t flip_cycle)
 {
-    g_Stage.score += points;
+    m_Stage.score = score;
+    m_Stage.flip_cycle = flip_cycle;
+}
+
+void Stage_Enter(const BOSS boss)
+{
+    m_Stage.boss = boss;
 }
 
 void Stage_Leave(void)
 {
-    g_Stage.frame = 0;
-    g_Stage.boss = BOSS_NONE;
+    m_Stage.frame = 0;
+    m_Stage.boss = BOSS_NONE;
+}
+
+void Stage_Ready(void)
+{
+    m_Stage.maximum_combo = 0;
+    m_Stage.frame = 0;
+    m_Stage.combo = 0;
+}
+
+void Stage_StartFrames(void)
+{
+    m_Stage.timer_initialized = true;
+    m_Stage.first_stage = false;
+}
+
+void Stage_EndLife(void)
+{
+    m_Stage.timer_initialized = false;
+}
+
+void Stage_AdvanceFrame(void)
+{
+    m_Stage.frame++;
+}
+
+void Stage_MarkFirstStage(void)
+{
+    m_Stage.first_stage = true;
+}
+
+void Stage_Clear(void)
+{
+    m_Stage.cleared = true;
+}
+
+void Stage_Advance(void)
+{
+    m_Stage.cleared = false;
+    if (m_Stage.boss != BOSS_NONE) {
+        m_Stage.first_stage = true;
+    }
+}
+
+void Stage_FinishGame(void)
+{
+    m_Stage.game_cleared = true;
+}
+
+void Stage_BreakCombo(void)
+{
+    m_Stage.combo = 0;
+}
+
+void Stage_AddScore(const uint32_t points)
+{
+    m_Stage.score += points;
 }

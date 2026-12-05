@@ -18,7 +18,9 @@ bool Stage_BeginOrbComposite(
     const PELLET_ASSETS *const pellet_assets)
 {
     ASSERT(!m_OrbComposite.active);
-    Orb_AdvanceMotion(&g_Stage.combo);
+    if (Orb_AdvanceMotion()) {
+        Stage_BreakCombo();
+    }
     m_OrbComposite.boss = g_Session->stage_id % 5 == 4;
     m_OrbComposite.active = true;
     m_OrbComposite.waiting = false;

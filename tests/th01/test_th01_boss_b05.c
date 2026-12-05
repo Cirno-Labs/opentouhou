@@ -330,7 +330,7 @@ TEST(real_hit_controller_pushes_route_selection)
         CHECK(phase_two);
         CHECK_EQ_INT(m_B05.status.phase, B05_PHASE_DEFEATED);
         CHECK_EQ_INT(m_B05.status.hp, 0);
-        CHECK_EQ_INT(g_Stage.score, 24000);
+        CHECK_EQ_INT(g_Stage->score, 24000);
         CHECK_EQ_INT(m_B05.pending, B05_IDLE);
         m_Pellets.slots[0] = (PELLET) {
             .moving = true,
@@ -345,7 +345,7 @@ TEST(real_hit_controller_pushes_route_selection)
         CHECK(!m_Pellets.slots[1].moving);
         CHECK_EQ_INT(m_Pellets.slots[1].cloud_frame, 7);
         CHECK_EQ_INT(m_Group.active->id, 0);
-        CHECK(!g_Stage.cleared && !m_Player.is_hit);
+        CHECK(!g_Stage->cleared && !m_Player.is_hit);
         const B05 frozen = m_B05;
         CHECK(!M_BossUpdate(&f.miko, &raw));
         CHECK(memcmp(&m_B05, &frozen, sizeof(m_B05)) == 0);

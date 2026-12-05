@@ -15,34 +15,24 @@
 
 #include <string.h>
 
-typedef enum {
-    TIMER_IDLE,
-    TIMER_WAIT_HURRY,
-    TIMER_WAIT_UP,
-} TIMER_PHASE;
-
-typedef struct {
-    uint16_t frames_since_hurry;
-    uint8_t hurry_cycle;
-    TIMER_PHASE phase;
-} STAGE_TIMER;
-
 static STAGE_TIMER m_Timer;
+
+const STAGE_TIMER *const g_StageTimer = &m_Timer;
 
 static bool M_Continue(void)
 {
-    if (m_Timer.phase == TIMER_WAIT_HURRY) {
+    if (m_Timer.phase == STAGE_TIMER_WAIT_HURRY) {
         if (!Wait_DelayReady(27)) {
             return false;
         }
         Hud_PutMessage("UP");
-        m_Timer.phase = TIMER_WAIT_UP;
+        m_Timer.phase = STAGE_TIMER_WAIT_UP;
     }
     if (!Wait_DelayReady(27)) {
         return false;
     }
     Tram_Clear();
-    m_Timer.phase = TIMER_IDLE;
+    m_Timer.phase = STAGE_TIMER_IDLE;
     return true;
 }
 
@@ -81,16 +71,15 @@ static void M_InitFor(const int16_t stage_id, const int16_t route)
     ASSERT(
         stage_id >= 0 && stage_id < 20 && route >= SESSION_ROUTE_MAKAI
         && route <= SESSION_ROUTE_JIGOKU);
-    ASSERT(m_Timer.phase == TIMER_IDLE);
-    g_Stage.time = times[stage_id < 5 ? stage_id : route * 15 + stage_id];
-    Hook_Call(TIMER_EVENT_STAGE_START, &g_Stage.time);
+    ASSERT(m_Timer.phase == STAGE_TIMER_IDLE);
+    m_Timer.time = times[stage_id < 5 ? stage_id : route * 15 + stage_id];
+    Hook_Call(TIMER_EVENT_STAGE_START, &m_Timer.time);
     m_Timer.frames_since_hurry = 0;
 }
 
 void StageTimer_Init(void)
 {
     memset(&m_Timer, 0, sizeof(m_Timer));
-    g_Stage.time = 0;
 }
 
 void StageTimer_Redraw(
@@ -100,25 +89,25 @@ void StageTimer_Redraw(
     if (!timer_initialized) {
         M_InitFor(g_Session->stage_id, route);
     }
-    Hud_Redraw(first_stage, g_Stage.time);
+    Hud_Redraw(first_stage, m_Timer.time);
 }
 
 bool StageTimer_TickAndPut(void)
 {
-    if (m_Timer.phase != TIMER_IDLE) {
+    if (m_Timer.phase != STAGE_TIMER_IDLE) {
         return M_Continue();
     }
-    if (g_Stage.time == 0) {
+    if (m_Timer.time == 0) {
         M_Rain();
         return true;
     }
-    g_Stage.time = (uint16_t)(g_Stage.time - 2);
-    Hud_PutTimer(g_Stage.time);
-    if (g_Stage.time == 0) {
+    m_Timer.time = (uint16_t)(m_Timer.time - 2);
+    Hud_PutTimer(m_Timer.time);
+    if (m_Timer.time == 0) {
         Pellets_SpeedRaise(2);
         Sound_Effect(SOUND_EFFECT_TIME_UP);
         Hud_PutMessage("HARRY");
-        m_Timer.phase = TIMER_WAIT_HURRY;
+        m_Timer.phase = STAGE_TIMER_WAIT_HURRY;
         return M_Continue();
     }
     return true;
@@ -126,8 +115,8 @@ bool StageTimer_TickAndPut(void)
 
 void StageTimer_ExtendAndPut(void)
 {
-    ASSERT(m_Timer.phase == TIMER_IDLE);
-    g_Stage.time = (uint16_t)(g_Stage.time + (g_Stage.time != 0 ? 200 : 1000));
-    Hud_PutTimer(g_Stage.time);
+    ASSERT(m_Timer.phase == STAGE_TIMER_IDLE);
+    m_Timer.time = (uint16_t)(m_Timer.time + (m_Timer.time != 0 ? 200 : 1000));
+    Hud_PutTimer(m_Timer.time);
     m_Timer.frames_since_hurry = 0;
 }
