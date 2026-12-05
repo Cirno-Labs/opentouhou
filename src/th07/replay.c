@@ -736,7 +736,7 @@ static CHAIN_STATUS M_Record(void *const arg)
         replay->skip_record = false;
         return CHAIN_CONTINUE;
     }
-    if (!g_GameManager.mode.playing || !M_IsReady(replay)) {
+    if (!g_GameManager->mode.playing || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
     if (!g_Settings.fix_input_lag) {
@@ -773,7 +773,7 @@ static CHAIN_STATUS M_Record(void *const arg)
 static CHAIN_STATUS M_Play(void *const arg)
 {
     M_REPLAY *const replay = arg;
-    if (!g_GameManager.mode.playing || g_Session->run.score_disabled
+    if (!g_GameManager->mode.playing || g_Session->run.score_disabled
         || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
@@ -814,7 +814,7 @@ static CHAIN_STATUS M_Play(void *const arg)
 static CHAIN_STATUS M_Restart(void *const arg)
 {
     const M_REPLAY *const replay = arg;
-    if (!g_GameManager.mode.playing || !M_IsReady(replay)) {
+    if (!g_GameManager->mode.playing || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
     if (Gui_IsMsgRunning() && Gui_IsMsgSkippable() && replay->frame % 3 != 2) {

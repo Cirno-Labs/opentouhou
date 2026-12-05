@@ -9,6 +9,7 @@
 #include "th06/bullet.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
+#include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
@@ -122,6 +123,7 @@ typedef struct {
     bool remove_next_stage;
     // GameManager_Register returns what this returns, when set.
     RESULT (*on_register)(void);
+    GAME_MANAGER state; // what g_GameManager shows
 } FAKE_GAME_MANAGER;
 
 typedef struct {

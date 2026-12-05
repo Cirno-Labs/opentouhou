@@ -140,7 +140,7 @@ static void M_Begin(const char *const case_name)
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "sprites.anm", 0), LOG_LEVEL_ERROR));
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Progress_Reset();
     Session_Reset();
     Session_SetStage(1);

@@ -56,7 +56,7 @@ static void M_SetSpriteWidth(const int32_t index, const float width)
 // Sets up the menu's world, drawing to the recorder when renderer is set.
 static void M_SetUpWith(const bool renderer)
 {
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     Progress_Reset();
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
@@ -93,7 +93,7 @@ static void M_SetUpWith(const bool renderer)
     Anm_SetScriptEntry(0x724, &m_Script);
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    g_GameManager.mode.paused = 2;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPEN;
     Session_SetStage(1);
     // The sprites sit at the origin, which a full-screen area keeps in view.
     fake_Playfield.area = (PLAY_RECT) { 0.0f, 0.0f, 640.0f, 480.0f };
@@ -262,10 +262,10 @@ TEST(pause_resume_closes_after_twenty_frames)
         CHECK(M_Width(i) == 6.0f);
     }
     M_Wait(19);
-    CHECK_EQ_INT(g_GameManager.mode.paused, 2);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPEN);
     M_Update(0);
     CHECK_EQ_INT(fake_Scene.pop_count, 1);
-    CHECK_EQ_INT(g_GameManager.mode.paused, 0);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
     CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     // The play clock restarted at 5000.
     const uint32_t played = g_Progress->play_stats.play_seconds;
@@ -273,7 +273,7 @@ TEST(pause_resume_closes_after_twenty_frames)
     Progress_AddPlayTime();
     CHECK_EQ_INT(g_Progress->play_stats.play_seconds, played + 1);
     CHECK_EQ_INT(fake_Scene.request_count, 0);
-    g_GameManager.mode.paused = 1;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPENING;
     CHECK_EQ_INT(M_Draw(), 0);
     M_Teardown();
 }
@@ -295,7 +295,7 @@ TEST(pause_resume_keeps_stage_6_music_off_for_300_frames)
     Session_SetStage(6);
     fake_GuiState.frames = 299;
     CHECK(M_Resume() != SOUND_RESUME_MUSIC);
-    g_GameManager.mode.paused = 2;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPEN;
     fake_GuiState.frames = 300;
     CHECK_EQ_INT(M_Resume(), SOUND_RESUME_MUSIC);
     M_Teardown();
@@ -326,7 +326,7 @@ TEST(pause_quit_confirms_and_requests_the_title)
     CHECK_EQ_INT(fake_Scene.request_count, 0);
     M_Update(0);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
-    CHECK_EQ_INT(g_GameManager.mode.paused, 0);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
     CHECK(g_SoundEvents->pause != SOUND_RESUME_MUSIC);
     M_Teardown();
 }

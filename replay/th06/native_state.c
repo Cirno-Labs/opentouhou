@@ -128,8 +128,8 @@ static uint32_t M_HashItems(const ITEM *items, uint32_t *count)
 
 void Th06Native_Sample(void *const context, uint32_t *const row)
 {
-    const GAME_MANAGER *const game = &g_GameManager;
-    const uint32_t flags = game->mode.playing | (uint32_t)game->mode.paused << 8
+    const GAME_MANAGER *const game = g_GameManager;
+    const uint32_t flags = game->mode.playing | (uint32_t)game->mode.pause << 8
         | (uint32_t)game->mode.in_continue_menu << 16
         | (uint32_t)(uint8_t)GameTime_IsFrozen() << 24;
     row[TH06_COLUMN_buttons] = g_Buttons.word;

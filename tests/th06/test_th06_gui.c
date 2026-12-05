@@ -284,7 +284,7 @@ static RESULT M_RegisterStage(const int32_t stage, void (*const load)(void))
     }
     Ascii_Reset();
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(stage);
     Session_SetDifficulty(1);
@@ -324,7 +324,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
@@ -1350,7 +1350,7 @@ static void M_SetupTextImages(
         Anm_LoadEmptyTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Ascii_Reset();
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(stage);
     Session_SetDifficulty(1);
@@ -1894,7 +1894,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     Note_Init(m_Patches);
     Ascii_Reset();
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);

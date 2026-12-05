@@ -74,10 +74,17 @@ th07_tests = {
     },
     'th07/replay': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
     'th07/progress': {},
-    'th07/saves': {'sources': ['replay_lzss_literals.c'], 'env': ['TEST_DIR']},
+    'th07/saves': {
+      'sources': [
+        'fakes/game_manager.c',
+        'replay_lzss_literals.c',
+      ],
+      'env': ['TEST_DIR'],
+    },
     'th07/scenes/scores': {
       'part': 'th07_scores',
       'sources': th07_data + [
+        'fakes/game_manager.c',
         'fakes/game_timer.c',
         'fakes/gui.c',
       ],
@@ -92,6 +99,7 @@ th07_tests = {
     'th07/replay_chain': {
       'sources': [
         'fakes/enemy.c',
+        'fakes/game_manager.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
         'fakes/player.c',
@@ -154,14 +162,22 @@ th07_tests = {
       'c_args': ['-DTEST_MS_GOTHIC'],
       'env': ['TEST_FONT_DIR'],
     },
-    'th07/screen_effect': {'sources': ['../gfx_recorder.c']},
+    'th07/screen_effect': {
+      'sources': [
+        '../gfx_recorder.c',
+        'fakes/game_manager.c',
+      ],
+    },
     'th07/scenes/title': {
       'part': 'th07_title',
       'sources': th07_data + ['fakes/game_manager.c'],
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },
     'th07/ascii': {
-      'sources': th07_data + ['fakes/replay.c'],
+      'sources': th07_data + [
+        'fakes/game_manager.c',
+        'fakes/replay.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/scenes/bonus': {
@@ -183,6 +199,7 @@ th07_tests = {
       'part': 'th07_pause',
       'sources': th07_data + [
         'fakes/ascii.c',
+        'fakes/game_manager.c',
         'fakes/gui.c',
         'fakes/playfield.c',
         'fakes/scene.c',

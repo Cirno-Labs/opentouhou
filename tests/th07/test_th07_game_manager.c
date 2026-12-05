@@ -15,7 +15,7 @@
 
 static void M_Setup(void)
 {
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
@@ -25,7 +25,7 @@ static void M_Setup(void)
 TEST(create_zeroes_and_sets_the_starting_values)
 {
     Session_SetLives(3.0f);
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     CHECK(g_Session->player.lives == 0.0f);
     CHECK(g_Playfield->area.x == 32.0f);

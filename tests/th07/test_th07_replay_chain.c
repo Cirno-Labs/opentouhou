@@ -222,11 +222,11 @@ static void M_SetUp(const int32_t stage)
     g_Settings.fix_replay_desync = false;
     g_Settings.fix_input_lag = false;
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Replay_Reset();
     Session_Reset();
     Session_SetStage(stage);
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     Session_SetReplay(true);
     SESSION session = *g_Session;
     session.cherry.offset = M_CHERRY_OFFSET;
@@ -397,10 +397,10 @@ TEST(playback_waits_while_not_playing_and_in_slow_mode)
     M_SPEC spec = {};
     M_Frames(&spec.slots[1], 0x40, 4);
     M_Play(&spec);
-    g_GameManager.mode.playing = false;
+    fake_GameManager.state.mode.playing = false;
     M_Calcs(5);
     CHECK_EQ_INT(g_Buttons.play_word, 0);
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     Session_SetScoreDisabled(true);
     M_Calcs(5);
     CHECK_EQ_INT(g_Buttons.play_word, 0);
@@ -707,11 +707,11 @@ TEST(recording_keeps_the_buttons_at_16_for_the_next_calc)
     CHECK_EQ_INT(g_Buttons.play_word, 0x13);
     CHECK_EQ_INT(g_Buttons.previous_play_word, 0x11);
     CHECK_EQ_INT(g_Buttons.held_frames, 0);
-    g_GameManager.mode.playing = false;
+    fake_GameManager.state.mode.playing = false;
     g_Buttons.word = 0x8;
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons.play_word, 0x13);
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     Session_SetScoreDisabled(true);
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons.play_word, 0x8);
@@ -751,9 +751,7 @@ static void M_PlayAndResave(
     M_Frames(&spec.slots[slot], 0x10, 4);
     M_Play(&spec);
     M_Calcs(2);
-    snprintf(
-        g_GameManager.mode.replay_path, sizeof(g_GameManager.mode.replay_path),
-        "%s", M_PATH);
+    CHECK(Result_Log(GameManager_SetReplay(M_PATH), LOG_LEVEL_ERROR));
     SESSION session = *g_Session;
     session.score.value = 7777;
     session.score.shown = 7770;

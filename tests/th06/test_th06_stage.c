@@ -118,7 +118,7 @@ static RESULT M_SetupStd(const char *const name, const M_STD *const std)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(1);
     return Stage_Register();

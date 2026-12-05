@@ -33,7 +33,7 @@ static void M_Setup(void)
     Chain_Shutdown();
     Ascii_Reset();
     Chain_Init();
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     Playfield_Reset();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -50,7 +50,7 @@ static void M_Register(void)
 
 static CHAIN_STATUS M_AfterReplayDeath(void *const arg)
 {
-    CHECK(!g_GameManager.mode.in_continue_menu);
+    CHECK(!g_GameManager->mode.in_continue_menu);
     CHECK_EQ_INT(g_Session->score.shown, 12345);
     m_LaterCalls++;
     return CHAIN_CONTINUE;
@@ -203,14 +203,14 @@ TEST(popups_move_for_61_calcs_and_freeze_in_both_menus)
     }
     CHECK(g_AsciiText->popups[0].active);
     CHECK(g_AsciiText->popups[0].pos.y == 20.0f);
-    g_GameManager.mode.paused = 2;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPEN;
     Chain_RunCalc();
     CHECK_EQ_INT(g_AsciiText->popups[0].timer.current, 60);
-    g_GameManager.mode.paused = 0;
-    g_GameManager.mode.in_continue_menu = true;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_NONE;
+    GameManager_OpenContinueMenu();
     Chain_RunCalc();
     CHECK_EQ_INT(g_AsciiText->popups[0].timer.current, 60);
-    g_GameManager.mode.in_continue_menu = false;
+    GameManager_CloseContinueMenu();
     Chain_RunCalc();
     CHECK(!g_AsciiText->popups[0].active);
     CHECK(g_AsciiText->popups[0].pos.y == 19.5f);
@@ -239,7 +239,7 @@ TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
     M_Setup();
     M_Register();
     Session_SetReplay(true);
-    g_GameManager.mode.in_continue_menu = true;
+    GameManager_OpenContinueMenu();
     SESSION session = *g_Session;
     session.score.value = 12345;
     session.score.shown = 9000;
@@ -251,7 +251,7 @@ TEST(game_over_routes_replay_death_before_later_gameplay_callbacks)
     Chain_InitElem(&m_LaterElem, M_AfterReplayDeath, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_LaterElem, 4)));
     Chain_RunCalc();
-    CHECK(!g_GameManager.mode.in_continue_menu);
+    CHECK(!g_GameManager->mode.in_continue_menu);
     CHECK_EQ_INT(g_Session->score.shown, 12345);
     CHECK_EQ_INT(m_LaterCalls, 1);
     Chain_RunCalc();

@@ -107,7 +107,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Saves_Load();
     Progress_LoadPlayStats();
@@ -441,9 +441,9 @@ static void M_RecordStage(void)
     Session_SetStage(1);
     CHECK(Result_Log(
         Replay_Register(REPLAY_RECORD, "replay/th7_00.rpy"), LOG_LEVEL_ERROR));
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     M_Run(31);
-    g_GameManager.mode.playing = false;
+    fake_GameManager.state.mode.playing = false;
 }
 
 // Chooses slot 2.

@@ -11,8 +11,6 @@
 #include <stdio.h>
 #include <string.h>
 
-GAME_MANAGER g_GameManager;
-
 static char m_LastText[64];
 
 void Ascii_SetColor(const uint32_t color)
@@ -34,7 +32,7 @@ void Ascii_AddFormat(const VEC3 pos, const char *const format, ...)
 
 static void M_Reset(void)
 {
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);

@@ -131,7 +131,7 @@ static void M_OnNo(M_MENU *const menu)
 // Leaves the game over for request with the score shown in full.
 static void M_Leave(const SCENE request)
 {
-    g_GameManager.mode.in_continue_menu = false;
+    GameManager_CloseContinueMenu();
     Scene_Request(request);
     Session_ShowScore();
     Scene_Pop();
@@ -139,7 +139,7 @@ static void M_Leave(const SCENE request)
 
 static void M_Continue(void)
 {
-    g_GameManager.mode.in_continue_menu = false;
+    GameManager_CloseContinueMenu();
     Session_Continue();
     Scene_Pop();
 }
@@ -154,7 +154,7 @@ static CHAIN_STATUS M_Update(void)
 {
     M_MENU *const menu = &m_Menu;
     if (g_Session->run.in_practice) {
-        g_GameManager.mode.in_continue_menu = false;
+        GameManager_CloseContinueMenu();
         Session_ShowScore();
         Scene_Request(SCENE_SCORE_ENTRY);
         Scene_Pop();

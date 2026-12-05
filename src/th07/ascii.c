@@ -92,8 +92,8 @@ static void M_StartScripts(ASCII_TEXT *const text)
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    if (g_GameManager.mode.paused == 0
-        && !g_GameManager.mode.in_continue_menu) {
+    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE
+        && !g_GameManager->mode.in_continue_menu) {
         for (int32_t i = 0; i < ASCII_POPUP_COUNT; i++) {
             ASCII_POPUP *const popup = &text->popups[i];
             if (!popup->active) {
@@ -201,7 +201,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         text->highlight = false;
         text->in_arena = false;
         Ascii_AddString((VEC3) { 512.0f, 464.0f, 0.0f }, text->frame_rate);
-        if (g_Session->run.in_replay && g_GameManager.mode.playing) {
+        if (g_Session->run.in_replay && g_GameManager->mode.playing) {
             text->color = g_ReplayPlayback->fps_warning
                 ? COLOR_ARGB(0xff, 0xff, 0x40, 0x40)
                 : COLOR_ARGB(0xff, 0xff, 0xff, 0xd0);

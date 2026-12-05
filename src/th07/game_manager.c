@@ -20,6 +20,7 @@
 #include "th07/sound.h"
 #include "th07/stage.h"
 
+#include "core/base/assert.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/math/x87.h"
@@ -27,7 +28,9 @@
 
 #include <string.h>
 
-GAME_MANAGER g_GameManager;
+static GAME_MANAGER m_GameManager;
+
+const GAME_MANAGER *const g_GameManager = &m_GameManager;
 
 #define M_CALC_PRIORITY 2
 #define M_DRAW_PRIORITY 2
@@ -81,7 +84,7 @@ static RESULT M_Added(void *const arg)
         MUST(Player_Register(), "player");
     }
     Session_StartStage();
-    gm->mode.paused = 0;
+    gm->mode.pause = GAME_MANAGER_PAUSE_NONE;
     Progress_MarkStageReached();
     if (g_Session->run.in_practice && g_Session->run.stage != STAGE_1) {
         Session_SetPower(128.0f);
@@ -204,10 +207,10 @@ static bool M_DropsSlowMode(GAME_MANAGER *const gm)
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
-    if (!gm->mode.in_continue_menu && gm->mode.paused == 0
+    if (!gm->mode.in_continue_menu && gm->mode.pause == GAME_MANAGER_PAUSE_NONE
         && !g_Session->run.in_demo && !gm->mode.calc_dropped
         && Buttons_Pressed(BUTTONS_MASK_menu)) {
-        gm->mode.paused = 1;
+        gm->mode.pause = GAME_MANAGER_PAUSE_OPENING;
         Scene_Push(SCENE_PAUSE);
         Playfield_ResetArea();
         Replay_MarkPause();
@@ -226,8 +229,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
     if (g_Session->run.in_demo && M_RunDemo(gm)) {
         return CHAIN_STOP;
     }
-    gm->mode.playing = !gm->mode.in_continue_menu && gm->mode.paused == 0;
-    if (gm->mode.paused == 1 || gm->mode.paused == 2
+    gm->mode.playing =
+        !gm->mode.in_continue_menu && gm->mode.pause == GAME_MANAGER_PAUSE_NONE;
+    if (gm->mode.pause != GAME_MANAGER_PAUSE_NONE
         || gm->mode.in_continue_menu) {
         return CHAIN_STOP;
     }
@@ -242,26 +246,26 @@ static CHAIN_STATUS M_Calc(void *const arg)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
-    if (gm->mode.paused != 0) {
-        gm->mode.paused = 2;
+    if (gm->mode.pause != GAME_MANAGER_PAUSE_NONE) {
+        gm->mode.pause = GAME_MANAGER_PAUSE_OPEN;
     }
     return CHAIN_CONTINUE;
 }
 
-void GameManager_Reset(GAME_MANAGER *const gm)
+void GameManager_Reset(void)
 {
-    memset(gm, 0, sizeof(*gm));
+    memset(&m_GameManager, 0, sizeof(m_GameManager));
     Playfield_Reset();
 }
 
 RESULT GameManager_Register(void)
 {
-    Chain_InitElem(&m_CalcElem, M_Calc, &g_GameManager);
+    Chain_InitElem(&m_CalcElem, M_Calc, &m_GameManager);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
-    g_GameManager.stage_frames = 0;
+    m_GameManager.stage_frames = 0;
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
-    Chain_InitElem(&m_DrawElem, M_Draw, &g_GameManager);
+    Chain_InitElem(&m_DrawElem, M_Draw, &m_GameManager);
     return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
 }
 
@@ -270,4 +274,38 @@ void GameManager_Remove(void)
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
     Session_EndScore();
+}
+
+void GameManager_OpenContinueMenu(void)
+{
+    m_GameManager.mode.in_continue_menu = true;
+}
+
+void GameManager_CloseContinueMenu(void)
+{
+    m_GameManager.mode.in_continue_menu = false;
+}
+
+void GameManager_ClosePause(void)
+{
+    m_GameManager.mode.pause = GAME_MANAGER_PAUSE_NONE;
+}
+
+RESULT GameManager_SetReplay(const char *const path)
+{
+    const size_t size = strlen(path) + 1;
+    FAIL_IF(
+        size > sizeof(m_GameManager.mode.replay_path),
+        "replay path is too long");
+    memcpy(m_GameManager.mode.replay_path, path, size);
+    return OK;
+}
+
+void GameManager_StartDemo(const char *const path, const int32_t fade_frame)
+{
+    const size_t size = strlen(path) + 1;
+    ASSERT(size <= sizeof(m_GameManager.mode.replay_path));
+    memcpy(m_GameManager.mode.replay_path, path, size);
+    m_GameManager.mode.demo_frames = 0;
+    m_GameManager.mode.demo_fade_frame = fade_frame;
 }

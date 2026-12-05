@@ -163,7 +163,7 @@ static void M_SetUpFiles(
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetCharacter(shot / 2);
     Session_SetShotType(shot % 2);
@@ -1061,7 +1061,7 @@ TEST(no_life_left_opens_the_continue_menu)
     Session_SetLives(0.0f);
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     M_Frames(31);
-    CHECK(g_GameManager.mode.in_continue_menu);
+    CHECK(g_GameManager->mode.in_continue_menu);
     CHECK(g_Player.state.value == PLAYER_RESPAWNING);
     CHECK(g_Player.pos.y == M_START_Y);
     M_TearDown();

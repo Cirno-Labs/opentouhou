@@ -1,5 +1,6 @@
 #include "tests/random_reference.h"
 #include "tests/test.h"
+#include "tests/th06/fakes/fake.h"
 #include "th06/buttons.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
@@ -16,8 +17,6 @@
 #include "stg/replay_files.h"
 
 #include <string.h>
-
-GAME_MANAGER g_GameManager;
 
 static uint8_t *m_Bytes;
 static size_t m_Size;
@@ -81,7 +80,7 @@ static void M_SetUp(void)
     m_CalcEnds = 0;
     memset(&m_Input, 0, sizeof(m_Input));
     memset(&g_Buttons, 0, sizeof(g_Buttons));
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
@@ -94,7 +93,7 @@ static void M_SetUp(void)
     Session_Restore(&session);
     Session_SetPowerItemCombo(6);
     Session_SetRank(19);
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     Session_SetDemo(true);
     Random_SetSeed(0x4321);
 }
@@ -187,12 +186,12 @@ TEST(recording_stops_its_frame_counter_while_not_playing)
 {
     M_SetUp();
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
-    g_GameManager.mode.playing = false;
+    fake_GameManager.state.mode.playing = false;
     g_Buttons.word = 1;
     for (int32_t i = 0; i < 20; i++) {
         Chain_RunCalc();
     }
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     Chain_RunCalc();
     REPLAY_FILE *const file = M_Save();
     if (file == nullptr) {
@@ -304,12 +303,12 @@ TEST(playback_stops_its_frame_counter_while_not_playing)
     M_SetUp();
     M_Fixture();
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
-    g_GameManager.mode.playing = false;
+    fake_GameManager.state.mode.playing = false;
     for (int32_t i = 0; i < 20; i++) {
         Chain_RunCalc();
     }
     CHECK_EQ_INT(g_Buttons.word, 0);
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     Chain_RunCalc();
     CHECK_EQ_INT(g_Buttons.word, 0x11);
     Replay_Discard();

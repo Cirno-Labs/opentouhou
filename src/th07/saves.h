@@ -75,7 +75,7 @@ typedef struct {
 typedef struct {
     bool valid;
     // Holds the path of the file in Shell_GetUserFiles, as
-    // g_GameManager.mode.replay_path takes it.
+    // g_GameManager->mode.replay_path takes it.
     char path[SAVED_REPLAY_PATH_SIZE];
     char label[8]; // "No.01" to "No.15", or "User "
     REPLAY_SUMMARY summary;
@@ -219,7 +219,7 @@ RESULT Saves_Write(void);
 // Releases the files in memory and drops the saves not written.
 void Saves_Free(void);
 
-// Replaces the replay at path, as g_GameManager.mode.replay_path names it,
+// Replaces the replay at path, as g_GameManager->mode.replay_path names it,
 // with the size bytes of data, and takes data, a block from
 // g_HeapAllocator. Playback and the replay menu read the new bytes at
 // once, also in a numbered slot that was empty. Only a path in replay/ is
@@ -241,14 +241,14 @@ int32_t Saves_GetReplayScan(void);
 int32_t Saves_ListReplays(SAVED_REPLAY out[SAVED_REPLAY_COUNT]);
 
 // Returns the path of numbered replay slot slot, from 0, as
-// g_GameManager.mode.replay_path takes it. Mem_Free releases it.
+// g_GameManager->mode.replay_path takes it. Mem_Free releases it.
 char *Saves_GetSlotPath(int32_t slot);
 
 // Sets the date that the next ticks read, as MM/DD.
 void Saves_SetDate(const char *date);
 
 // Adds one measurement of the tick rate, in ticks per second, to the frame
-// counts while g_GameManager.mode.playing is set, as the original's frame
+// counts while g_GameManager->mode.playing is set, as the original's frame
 // rate display does every half second. The frames due grow by 60. The
 // frames that ran grow by 60 above 54 ticks per second, by 48 above 42, by
 // 36 above 30 and by 30 below.

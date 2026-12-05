@@ -130,7 +130,7 @@ static void M_Setup(
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetCharacter(character);
     Session_SetShotType(shot_type);

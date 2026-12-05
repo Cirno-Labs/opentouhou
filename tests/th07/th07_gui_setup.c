@@ -148,7 +148,7 @@ void GuiSetup_Start(const int32_t stage)
     fake_Scene.scene = SCENE_GAMEPLAY;
     Session_SetStageCleared(false);
     M_ClearCalls();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Progress_Reset();
     Session_Reset();
     Session_SetStage(stage);

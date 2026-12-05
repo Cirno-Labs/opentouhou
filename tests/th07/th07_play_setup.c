@@ -104,7 +104,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     Random_SetSeed(seed);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Progress_Reset();
     Session_Reset();
     Session_SetStage(1);

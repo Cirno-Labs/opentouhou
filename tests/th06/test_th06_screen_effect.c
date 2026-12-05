@@ -15,7 +15,7 @@ static void M_Setup(void)
 {
     Chain_Shutdown();
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Random_SetSeed(1234);
 }

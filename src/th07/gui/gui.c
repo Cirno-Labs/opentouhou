@@ -235,7 +235,7 @@ static void M_ResaveReplay(const char *const path)
 
 static void M_NextScene(void)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
+    const GAME_MANAGER *const gm = g_GameManager;
     Session_ShowScore();
     if (g_Session->run.in_practice) {
         Scene_Request(SCENE_SCORE_ENTRY);

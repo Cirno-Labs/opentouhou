@@ -49,8 +49,8 @@ static void M_AddPopup(
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    if (g_GameManager.mode.paused == 0
-        && !g_GameManager.mode.in_continue_menu) {
+    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE
+        && !g_GameManager->mode.in_continue_menu) {
         for (int32_t i = 0; i < ASCII_POPUP_COUNT; i++) {
             ASCII_POPUP *const popup = &text->popups[i];
             if (!popup->active) {

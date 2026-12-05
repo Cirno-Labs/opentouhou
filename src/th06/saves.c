@@ -803,7 +803,7 @@ void Saves_SetDate(const char *const date)
 
 void Saves_CountFrames(const float tick_rate)
 {
-    if (!g_GameManager.mode.playing) {
+    if (!g_GameManager->mode.playing) {
         return;
     }
     // The original divides 60 by its game speed, which is 1 at full speed.

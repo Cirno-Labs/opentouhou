@@ -231,7 +231,7 @@ static void M_Setup(void)
 {
     Chain_Shutdown();
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Random_SetSeed(1234);
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -314,7 +314,7 @@ TEST(removal_uses_original_module_order_and_stops_playing)
     m_EventCount = 0;
     GameManager_Remove();
     CHECK_EQ_STR(m_Events, "sbpelfgr");
-    CHECK(!g_GameManager.mode.playing);
+    CHECK(!g_GameManager->mode.playing);
     GameManager_Remove();
     CHECK_EQ_STR(m_Events, "sbpelfgr");
 }
@@ -418,27 +418,27 @@ TEST(pause_stops_later_calc_and_draw_changes_its_state)
     g_Buttons.pressed.menu = true;
     Playfield_SetArea((PLAY_RECT) { 44.0f, 16.0f, 384.0f, 448.0f });
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager.mode.paused, 1);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPENING);
     CHECK_EQ_INT(m_AfterCalls, 0);
-    CHECK_EQ_INT(g_GameManager.stage_frames, 0);
-    CHECK(!g_GameManager.mode.playing);
+    CHECK_EQ_INT(g_GameManager->stage_frames, 0);
+    CHECK(!g_GameManager->mode.playing);
     CHECK(g_Playfield->area.x == 32.0f);
     Chain_RunDraw();
-    CHECK_EQ_INT(g_GameManager.mode.paused, 2);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPEN);
 }
 
 TEST(continue_menu_stops_later_calc_and_score_changes)
 {
     M_Setup();
     M_Start();
-    g_GameManager.mode.in_continue_menu = true;
+    GameManager_OpenContinueMenu();
     SESSION session = *g_Session;
     session.score.value = 100;
     Session_Restore(&session);
     Chain_RunCalc();
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_Session->score.shown, 0);
-    CHECK_EQ_INT(g_GameManager.stage_frames, 0);
+    CHECK_EQ_INT(g_GameManager->stage_frames, 0);
 }
 
 TEST(score_counts_up_in_tens_and_extends_at_most_once_per_calc)
@@ -459,7 +459,7 @@ TEST(score_counts_up_in_tens_and_extends_at_most_once_per_calc)
     CHECK_EQ_INT(g_Session->score.high, 20000010);
     Chain_RunCalc();
     CHECK_EQ_INT(g_Session->score.next_extend, 1);
-    CHECK_EQ_INT(g_GameManager.stage_frames, 2);
+    CHECK_EQ_INT(g_GameManager->stage_frames, 2);
 }
 
 TEST(extend_queues_its_sound_only_below_eight_lives)
@@ -526,12 +526,18 @@ TEST(demo_fades_then_returns_to_title_and_accepts_any_button)
     M_Setup();
     Session_SetDemo(true);
     M_Start();
-    g_GameManager.mode.demo_frames = 3599;
+    GameManager_StartDemo("data/demo/demo00.rpy", 4);
+    for (int32_t i = 0; i < 3; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(m_FadeFrames, 0);
     Chain_RunCalc();
     CHECK_EQ_INT(m_FadeFrames, 120);
     CHECK_EQ_INT(m_FadeColor, 0);
+    for (int32_t i = 0; i < 119; i++) {
+        Chain_RunCalc();
+    }
     CHECK_EQ_INT(m_Scene, SCENE_GAMEPLAY);
-    g_GameManager.mode.demo_frames = 3719;
     Chain_RunCalc();
     CHECK_EQ_INT(m_Scene, SCENE_TITLE);
     m_Scene = SCENE_GAMEPLAY;

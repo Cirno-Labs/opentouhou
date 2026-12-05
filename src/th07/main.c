@@ -79,7 +79,7 @@ static RESULT M_Init(void)
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     M_KeepDemos();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Progress_Reset();
     Replay_Reset();
     Session_Reset();

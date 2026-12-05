@@ -384,7 +384,7 @@ static void M_UpdateDying(void)
     player->vm.scale_y = 3.0f;
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (g_Session->player.lives <= 0) {
-        g_GameManager.mode.in_continue_menu = true;
+        GameManager_OpenContinueMenu();
         return;
     }
     Session_LoseLife();
@@ -466,7 +466,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     draw.interpolate = true;
     player->vm.pos = (VEC3) { g_Playfield->area.x + player->pos.x,
                               g_Playfield->area.y + player->pos.y, 0.49f };
-    if (!g_GameManager.mode.in_continue_menu) {
+    if (!g_GameManager->mode.in_continue_menu) {
         Anm_DrawUnrotated(&player->vm, &draw);
         if (player->options.state != PLAYER_OPTIONS_NONE
             && (player->state.value == PLAYER_ALIVE

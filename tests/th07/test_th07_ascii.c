@@ -94,7 +94,7 @@ static void M_SetEntries(const uint32_t scripts)
 static RESULT M_Start(
     const char *const case_name, const bool capture, const uint32_t started)
 {
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     GfxRecorder_Start();
@@ -259,7 +259,7 @@ TEST(popups_move_and_count_at_the_game_speed)
     Chain_RunCalc();
     CHECK_EQ_INT(popup->timer.current, 1);
     CHECK(popup->pos.y == 15.25f);
-    g_GameManager.mode.paused = 2;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPEN;
     Chain_RunCalc();
     CHECK(popup->pos.y == 15.25f);
     M_Teardown();
@@ -464,7 +464,7 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
 {
     M_Setup("frame_rate");
     Session_SetReplay(true);
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     fake_Replay.playback.fps = 42;
     Ascii_SetFrameRate(59.5f);
     Ascii_Reset();

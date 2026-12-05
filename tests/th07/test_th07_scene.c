@@ -133,7 +133,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Progress_Reset();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
@@ -490,7 +490,7 @@ TEST(game_result_discards_the_replay_on_quit)
 // Stops the calc while the continue menu is open, as th07/game_manager does.
 static CHAIN_STATUS M_FreezeForMenu(void *const arg)
 {
-    return g_GameManager.mode.in_continue_menu ? CHAIN_STOP : CHAIN_CONTINUE;
+    return g_GameManager->mode.in_continue_menu ? CHAIN_STOP : CHAIN_CONTINUE;
 }
 
 TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
@@ -513,7 +513,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     const int32_t bonuses = M_CalcCount(12);
     // The player sets the flag on its last death, then the gui clears the
     // stage in the same calc.
-    g_GameManager.mode.in_continue_menu = true;
+    GameManager_OpenContinueMenu();
     Scene_Push(SCENE_BONUS);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CalcCount(1), menus + 1);
@@ -521,7 +521,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     CHECK_EQ_INT((int32_t)g_Session->score.value, score);
     Session_SetPractice(true);
     CHECK(M_Tick(&m_NoInput));
-    CHECK(!g_GameManager.mode.in_continue_menu);
+    CHECK(!g_GameManager->mode.in_continue_menu);
     CHECK_EQ_INT((int32_t)g_Session->score.value, score + 100000);
     Chain_Remove(&freeze);
     M_Teardown();
@@ -547,7 +547,7 @@ TEST(a_dropped_calc_merges_the_next_buttons)
     M_Setup("dropped");
     M_Tick(&m_NoInput);
     M_Tick(&m_Shoot);
-    g_GameManager.mode.calc_dropped = true;
+    fake_GameManager.state.mode.calc_dropped = true;
     M_Tick(&m_Bomb);
     CHECK_EQ_INT(g_Buttons.word, 0x3);
     CHECK_EQ_INT(g_Buttons.previous_word, 0);

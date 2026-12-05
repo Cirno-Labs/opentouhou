@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th06/fakes/fake.h"
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
@@ -14,7 +15,6 @@
 
 static ASCII_TEXT m_AsciiText;
 const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
-GAME_MANAGER g_GameManager;
 
 static SCENE m_Requested;
 static int32_t m_PopCount;
@@ -28,7 +28,7 @@ static int32_t m_StartScripts[8];
 static void M_Reset(void)
 {
     memset(&m_AsciiText, 0, sizeof(m_AsciiText));
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     m_Requested = SCENE_NONE;
@@ -92,7 +92,7 @@ static ANM_VM *M_OpenPause(void)
     M_Reset();
     m_AsciiText.capture_background = true;
     CHECK(Result_Log(g_ScenePause.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    g_GameManager.mode.paused = 2;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPEN;
     CHECK_EQ_INT(M_Update(0), CHAIN_CONTINUE);
     return m_StartVms[0];
 }
@@ -119,7 +119,7 @@ TEST(pause_starts_all_lines_and_falls_through_to_resume)
 {
     M_Reset();
     CHECK(Result_Log(g_ScenePause.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    g_GameManager.mode.paused = 1;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPENING;
     CHECK_EQ_INT(M_Update(0), CHAIN_CONTINUE);
     CHECK_EQ_INT(m_StartCount, 6);
     CHECK_EQ_INT(m_StepCount, 6);
@@ -161,11 +161,11 @@ TEST(pause_resume_waits_four_frames_for_selection_and_twenty_to_close)
     }
     M_ShowSprites(sprites, 6);
     M_UpdateFrames(19);
-    CHECK_EQ_INT(g_GameManager.mode.paused, 2);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPEN);
     M_ClearStepCount();
     M_Update(0);
     CHECK_EQ_INT(m_PopCount, 1);
-    CHECK_EQ_INT(g_GameManager.mode.paused, 0);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
     CHECK_EQ_INT(m_StepCount, 7);
     for (int32_t i = 0; i < 6; i++) {
         CHECK(!sprites[i].shown);

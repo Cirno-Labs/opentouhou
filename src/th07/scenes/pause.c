@@ -110,7 +110,7 @@ static bool M_StartBackground(ANM_VM *const background)
 static void M_ClosePause(M_PAUSE_MENU *const menu)
 {
     menu->state = 0;
-    g_GameManager.mode.paused = 0;
+    GameManager_ClosePause();
     M_Hide(menu->sprites, M_PAUSE_VM_COUNT);
 }
 
@@ -371,7 +371,7 @@ static void M_UpdatePause(M_PAUSE_MENU *const menu)
 
 static void M_DrawPause(M_PAUSE_MENU *const menu)
 {
-    if (g_GameManager.mode.paused == 0) {
+    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE) {
         return;
     }
     Playfield_SetViewport(false);
@@ -398,10 +398,10 @@ static RESULT M_Begin(const SCENE from)
 // Runs the pause menu and pops the scene once it is closed.
 static CHAIN_STATUS M_Update(void)
 {
-    if (g_GameManager.mode.paused != 0) {
+    if (g_GameManager->mode.pause != GAME_MANAGER_PAUSE_NONE) {
         M_UpdatePause(&m_Pause);
     }
-    if (g_GameManager.mode.paused == 0) {
+    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE) {
         Scene_Pop();
     }
     return CHAIN_CONTINUE;

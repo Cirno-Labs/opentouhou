@@ -1110,7 +1110,7 @@ void Saves_SetDate(const char *const date)
 
 void Saves_CountFrames(const float tick_rate)
 {
-    if (!g_GameManager.mode.playing) {
+    if (!g_GameManager->mode.playing) {
         return;
     }
     const float target = 60.0f;

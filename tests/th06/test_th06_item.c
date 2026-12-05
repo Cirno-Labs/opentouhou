@@ -39,7 +39,7 @@ static void M_Setup(void)
     Random_SetSeed(7);
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetRank(10);
     SESSION session = *g_Session;
