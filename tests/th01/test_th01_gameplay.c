@@ -122,7 +122,7 @@ static void M_Tick(
     m_ProgramTick.reference_edge = reference_edge;
     m_ProgramTick.host_tick = host_tick;
     if (reference_edge) {
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     Scene_Update();
 }
@@ -176,6 +176,7 @@ static void M_Init(FIXTURE *const f)
     g_Session.settings.music = SETTINGS_MUSIC_FM;
     m_ProgramAssets.gameplay = *Th01TestAssets_Create(a);
     f->assets = &m_ProgramAssets.gameplay;
+    Wait_BeginApplication();
     GameManager_Init(a, f->assets);
     CHECK(IS_OK(Scene_Init(&m_Flow)));
     CHECK(m_Hud.numbers != nullptr);
@@ -185,7 +186,7 @@ static void M_Init(FIXTURE *const f)
         LOG_LEVEL_ERROR));
 
     GameManager_Reset();
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     StageObjects_InitPrepared(
         &f->assets->groups[0].layouts, 0, true, &f->assets->stage);
     Orb_ResetFlight();
@@ -325,11 +326,11 @@ TEST(victory_handoff_keeps_destroy_points_uncommitted)
     }
     M_Tick(&raw, true, 121);
     CHECK(M_InLife(GP_LIFE_BLACK_OUT));
-    const int16_t count1 = g_VSync->count1;
+    const int16_t count1 = g_WaitVSync->count1;
     for (uint64_t tick = 122; tick < 137; tick++) {
         M_Tick(&raw, true, tick);
     }
-    CHECK_EQ_INT(g_VSync->count1, count1);
+    CHECK_EQ_INT(g_WaitVSync->count1, count1);
     CHECK_EQ_INT(g_GameManager.switch_fade.remaining, 1);
     M_Tick(&raw, true, 137);
     CHECK_EQ_INT(g_GameManager.switch_fade.remaining, 0);
@@ -350,7 +351,7 @@ TEST(miss_clears_debug_damage_without_losing_active_boss_state)
     BOSS_STATE *const boss = (*g_Boss);
     const BOSS_STATE state = *boss;
     M_EnterLife(GP_LIFE_EXIT);
-    VSyncIrq_BeginWait(&g_GameManager.wait);
+    Wait_BeginEdge(&g_GameManager.wait);
     m_Player.is_hit = true;
     m_TestDamage = true;
     const INPUT_SAMPLE raw = {};
@@ -515,7 +516,7 @@ TEST(gameover_restores_defined_adjacent_array_values)
         }
         m_GameOver.frame = frame;
         m_GameOver.phase = M_ANIMATION;
-        VSyncIrq_BeginWait(&m_GameOver.wait);
+        Wait_BeginEdge(&m_GameOver.wait);
         M_Tick(&(INPUT_SAMPLE) {}, true, 1);
         CHECK_EQ_INT(
             g_Video.pages[0][PLAYER_TOP * VIDEO_WIDTH + left + frame * 8], 3);
@@ -568,8 +569,8 @@ TEST(real_gameover_score_registration_precedes_continue)
             .gameover = { .pixels = f.assets->backgrounds[0].pixels },
             .font = f.assets->menu_font,
         };
-        const uint64_t edge = g_VSync->edge;
-        const int16_t count = g_VSync->count1;
+        const uint64_t edge = g_WaitVSync->edges;
+        const int16_t count = g_WaitVSync->count1;
         const SCORE_ENTRY entry = {
             .score = (int32_t)g_Session.score,
             .stage = (int16_t)(g_Session.stage_id + 1),
@@ -583,14 +584,14 @@ TEST(real_gameover_score_registration_precedes_continue)
         for (int32_t i = 0; i < 16; i++) {
             Music_Update();
             tick++;
-            VSyncIrq_Edge();
+            Wait_VSync();
             CHECK(!Score_Tick(&(INPUT_SAMPLE) {}));
         }
-        CHECK_EQ_INT(g_VSync->edge, edge + 16);
-        CHECK_EQ_INT(g_VSync->count1, count + 16);
+        CHECK_EQ_INT(g_WaitVSync->edges, edge + 16);
+        CHECK_EQ_INT(g_WaitVSync->count1, count + 16);
         CHECK_EQ_INT(g_Session.continues_total, 0);
         tick++;
-        VSyncIrq_Edge();
+        Wait_VSync();
         CHECK(Score_Tick(&(INPUT_SAMPLE) { .ok = true }));
         CHECK(m_Saves.pending[1]);
         CHECK_EQ_INT(m_Saves.tables[1].entries[0].score, 2345);
@@ -603,7 +604,7 @@ TEST(real_gameover_score_registration_precedes_continue)
         CHECK(M_InGameOver(M_CONTINUE_DELAY));
         CHECK_EQ_INT(g_Session.continues_total, 1);
         CHECK_EQ_INT(g_Session.highest_score, 5000);
-        CHECK_EQ_INT(g_VSync->edge, edge + 17);
+        CHECK_EQ_INT(g_WaitVSync->edges, edge + 17);
         M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
         CHECK(M_InGameOver(M_CONTINUE_DELAY));
         M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
@@ -650,7 +651,7 @@ TEST(ending_seed_is_saved_after_the_life_exit_scroll_wait)
     g_Session.lives = 0;
     g_Session.frame_rand = 1234567;
     g_Session.exit_rand = 99;
-    VSyncIrq_BeginWait(&g_GameManager.wait);
+    Wait_BeginEdge(&g_GameManager.wait);
     M_Tick(&(INPUT_SAMPLE) {}, false, 1);
     CHECK_EQ_INT(g_Session.exit_rand, 99);
     CHECK(M_InLife(GP_LIFE_EXIT));
@@ -800,7 +801,7 @@ TEST(reset_restores_prepared_defaults_without_rebuilding_storage)
     CHECK_EQ_INT(g_Stage.frame, 0);
     CHECK((*g_Boss) == nullptr);
     CHECK_EQ_INT(g_Stage.boss, BOSS_NONE);
-    CHECK_EQ_INT(g_VSync->edge, 0);
+    CHECK_EQ_INT(g_WaitVSync->edges, 0);
     CHECK_EQ_INT(m_Player.left, 304);
     CHECK_EQ_INT(m_Hud.score_previous, 0);
     CHECK(m_Hud.numbers == numbers);

@@ -706,7 +706,7 @@ static bool M_Entrance(const B15M_ASSETS *const assets, const PTN *const miko)
         M_Snap(assets, miko);
     }
     if (m_B15M.entrance_waiting) {
-        if (!VSyncIrq_DelayReady((uint16_t)m_B15M.entrance_delay)) {
+        if (!Wait_DelayReady((uint16_t)m_B15M.entrance_delay)) {
             return false;
         }
         m_B15M.entrance_waiting = false;
@@ -783,7 +783,7 @@ static bool M_Entrance(const B15M_ASSETS *const assets, const PTN *const miko)
             }
             m_B15M.entrance_delay = 1;
         }
-        if (!VSyncIrq_DelayReady((uint16_t)m_B15M.entrance_delay)) {
+        if (!Wait_DelayReady((uint16_t)m_B15M.entrance_delay)) {
             m_B15M.entrance_waiting = true;
             return false;
         }

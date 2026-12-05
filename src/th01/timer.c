@@ -6,7 +6,7 @@
 #include "th01/session.h"
 #include "th01/sound.h"
 #include "th01/tram.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
@@ -32,13 +32,13 @@ static STAGE_TIMER m_Timer;
 static bool M_Continue(void)
 {
     if (m_Timer.phase == TIMER_WAIT_HURRY) {
-        if (!VSyncIrq_DelayReady(27)) {
+        if (!Wait_DelayReady(27)) {
             return false;
         }
         Hud_PutMessage("UP");
         m_Timer.phase = TIMER_WAIT_UP;
     }
-    if (!VSyncIrq_DelayReady(27)) {
+    if (!Wait_DelayReady(27)) {
         return false;
     }
     Tram_Clear();

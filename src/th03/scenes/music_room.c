@@ -38,7 +38,6 @@ typedef enum {
 
 typedef struct {
     const MUSIC_ROOM_ASSETS *assets;
-    WAIT_CLOCK *clock;
     WAIT wait;
     MUSIC_POLYGON polygons[16];
     uint32_t seed;
@@ -227,7 +226,7 @@ static void M_Animate(void)
     Video_ShowPage(m_Room.back);
     m_Room.back ^= 1;
     Video_AccessPage(m_Room.back);
-    Wait_Delay(&m_Room.wait, m_Room.clock, 1);
+    Wait_Delay(&m_Room.wait, 1);
 }
 
 void MusicRoom_Init(void)
@@ -236,11 +235,9 @@ void MusicRoom_Init(void)
     m_Room.seed = 1;
 }
 
-static void M_Start(
-    const MUSIC_ROOM_ASSETS *const assets, WAIT_CLOCK *const clock)
+static void M_Start(const MUSIC_ROOM_ASSETS *const assets)
 {
     m_Room.assets = assets;
-    m_Room.clock = clock;
     m_Room.phase = MUSIC_RELEASE;
     m_Room.selection = m_Room.playing;
     m_Room.back = 1;
@@ -273,7 +270,7 @@ static void M_Start(
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
     M_EVENTS events = {};
-    if (!Wait_Ready(&m_Room.wait, m_Room.clock, false, 0)) {
+    if (!Wait_Ready(&m_Room.wait, false, 0)) {
         return events;
     }
     if (m_Room.phase == MUSIC_COMMENT) {
@@ -367,7 +364,7 @@ static void M_Update(void)
 static RESULT M_Begin(const SCENE from)
 {
     Program_Enter(from);
-    M_Start(&g_Assets->music_room, &g_Program.run.clock);
+    M_Start(&g_Assets->music_room);
     M_Update();
     return OK;
 }

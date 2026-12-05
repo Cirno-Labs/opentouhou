@@ -394,7 +394,6 @@ if build_games
         'replay/th01/dosbox_state.c',
         'replay/th01/harness.c',
         'src/pc98/vsync.c',
-        'src/th01/vsync_irq.c',
         name_prefix: '',
         implicit_include_directories: false,
         link_with: [harness_dosbox_lib, harness_lib],

@@ -31,7 +31,6 @@ typedef struct {
 typedef struct {
     PAUSE_PHASE phase;
     PALETTE_FADE fade;
-    WAIT_CLOCK *clock;
     uint64_t edge;
     bool both_cpu;
     // The input the battle resumes with.
@@ -90,11 +89,8 @@ static M_RESULT M_Step(const uint16_t keys)
     return M_WAIT;
 }
 
-static M_EVENTS M_Start(
-    const bool both_cpu, const INPUT_FRAME *const input,
-    WAIT_CLOCK *const clock)
+static M_EVENTS M_Start(const bool both_cpu, const INPUT_FRAME *const input)
 {
-    m_Pause.clock = clock;
     m_Pause.both_cpu = both_cpu;
     M_EVENTS events = { .result = M_WAIT };
     if (both_cpu) {
@@ -105,23 +101,23 @@ static M_EVENTS M_Start(
         m_Pause.phase = PAUSE_RELEASE;
         events.sensed = true;
         M_Step(input->single);
-        Wait_ResetFrame(clock);
+        Wait_ResetFrame();
     }
-    m_Pause.edge = clock->edges;
+    m_Pause.edge = g_WaitVSync->edges;
     return events;
 }
 
 static M_EVENTS M_Poll(const INPUT_FRAME *const input)
 {
     M_EVENTS events = { .result = M_WAIT };
-    if (m_Pause.edge == m_Pause.clock->edges) {
+    if (m_Pause.edge == g_WaitVSync->edges) {
         return events;
     }
-    m_Pause.edge = m_Pause.clock->edges;
+    m_Pause.edge = g_WaitVSync->edges;
     events.result = M_Step(input->single);
     events.sensed = events.result != M_RESUME && !m_Pause.both_cpu;
     if (events.result == M_WAIT && !m_Pause.both_cpu) {
-        Wait_ResetFrame(m_Pause.clock);
+        Wait_ResetFrame();
     }
     return events;
 }
@@ -139,8 +135,7 @@ static RESULT M_Begin(SCENE)
 {
     const SESSION *const session = &g_Program.run.session;
     m_Pause.input = Input_GetKept();
-    M_Sense(M_Start(
-        session->cpu[0] && session->cpu[1], g_Input, &g_Program.run.clock));
+    M_Sense(M_Start(session->cpu[0] && session->cpu[1], g_Input));
     return OK;
 }
 

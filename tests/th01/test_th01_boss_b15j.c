@@ -16,7 +16,7 @@
 #include "th01/shots.h"
 #include "th01/sound.h"
 #include "th01/stage_group.c"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -214,7 +214,7 @@ static void M_Enter(FIXTURE *const f)
         const B15J frozen = m_B15J;
         CHECK(!M_BossUpdate(&f->assets, &f->miko, &f->stage));
         CHECK(memcmp(&m_B15J, &frozen, sizeof(m_B15J)) == 0);
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     CHECK(false);
 }
@@ -238,7 +238,7 @@ TEST(entrance_suspends_without_aging_actors_and_retains_interrupt_history)
             }
             const PALETTE saved = g_Palette.saved;
             const size_t used = arena.used;
-            VSyncIrq_Reset();
+            Wait_BeginApplication();
             m_VSync.count1 = count == 0 ? 0 : 17;
             m_VSync.count2 = 21;
             M_Enter(&f);
@@ -247,8 +247,8 @@ TEST(entrance_suspends_without_aging_actors_and_retains_interrupt_history)
             CHECK_EQ_INT(m_B15J.status.hp, 14);
             CHECK_EQ_INT(m_B15J.hit.frame, 0);
             CHECK(!m_B15J.hit.invincible);
-            CHECK_EQ_INT(g_VSync->edge, count == 0 ? 752 : 751);
-            CHECK_EQ_INT(g_VSync->count2, 21 + (int32_t)g_VSync->edge);
+            CHECK_EQ_INT(g_WaitVSync->edges, count == 0 ? 752 : 751);
+            CHECK_EQ_INT(g_WaitVSync->count2, 21 + (int32_t)g_WaitVSync->edges);
             CHECK_EQ_INT(g_Video.drawing_page, 0);
             CHECK(memcmp(&g_Palette.saved, &saved, sizeof(saved)) == 0);
             CHECK(memcmp(&g_StagePalette, &saved, sizeof(saved)) == 0);
@@ -272,7 +272,7 @@ TEST(all_ranks_run_souls_tears_and_every_late_pattern)
         g_Session.settings.difficulty = rank;
         g_BossKikuri.init();
         M_BossSetup(&f.assets, &f.miko);
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         M_Enter(&f);
         const size_t used = arena.used;
         uint32_t phases = 0;
@@ -291,7 +291,7 @@ TEST(all_ranks_run_souls_tears_and_every_late_pattern)
                 saw_ripple |= m_B15J.tear_frame[i] > 1;
             }
             ShootoutLasers_UpdateAll(&(SHOOTOUT_LASERS_ASSETS) {});
-            VSyncIrq_Edge();
+            Wait_VSync();
         }
         CHECK_EQ_INT(
             phases,
@@ -317,7 +317,7 @@ TEST(current_orb_hitbox_and_hp_gates_reach_real_defeat)
     M_Battle(&f, &arena);
     g_BossKikuri.init();
     M_BossSetup(&f.assets, &f.miko);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     M_Enter(&f);
     const size_t used = arena.used;
     m_Orb.left = 0;
@@ -352,7 +352,7 @@ TEST(current_orb_hitbox_and_hp_gates_reach_real_defeat)
             CHECK(!M_BossUpdate(&f.assets, &f.miko, &f.stage));
             CHECK(memcmp(&m_B15J, &frozen, sizeof(m_B15J)) == 0);
         }
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     CHECK(m_B15J.finished);
     CHECK_EQ_INT(m_B15J.status.hp, 0);
@@ -388,7 +388,7 @@ TEST(late_rain_reuses_laser_speed_and_full_lasers_still_consume_rng)
             (SHOOTOUT_LASER) { .alive = true, .age = 77, .origin_left = 3210 };
         uint32_t expected = g_Rng;
         MasterRng_Next(&expected);
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         CHECK(M_BossUpdate(&f.assets, &f.miko, &f.stage));
         CHECK_EQ_INT(m_B15J.pattern_state, 52 + rank * 4);
         CHECK_EQ_INT(g_Rng, expected);
@@ -435,7 +435,7 @@ TEST(timeout_forces_one_hp_before_damage_without_a_health_draw)
     m_B15J.subphase = 1;
     m_B15J.patterns_done = 30;
     const HUD_HP health = m_Health;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     CHECK(M_BossUpdate(&f.assets, &f.miko, &f.stage));
     CHECK_EQ_INT(m_B15J.status.hp, 1);
     CHECK(memcmp(&m_Health, &health, sizeof(health)) == 0);
@@ -466,7 +466,7 @@ TEST(ripple_collision_keeps_internal_unaligned_coordinates)
         m_B15J.tears[0].top = 392;
         m_Player.invincible = false;
         m_Player.left = positions[i];
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         CHECK(M_BossUpdate(&f.assets, &f.miko, &f.stage));
         CHECK_EQ_INT(m_B15J.tear_frame[0], 2);
         CHECK_EQ_INT(m_Player.is_hit, i == 1 || i == 2);
@@ -491,7 +491,7 @@ TEST(cloud_policy_is_preserved_when_rings_and_spreads_spawn)
         m_B15J.souls[0].top = m_B15J.souls[1].top = 100;
         m_Pellets.spawn_with_cloud = cloud != 0;
         const size_t used = arena.used;
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         CHECK(M_BossUpdate(&f.assets, &f.miko, &f.stage));
         int32_t count = 0;
         for (int32_t i = 0; i < PELLETS_COUNT; i++) {

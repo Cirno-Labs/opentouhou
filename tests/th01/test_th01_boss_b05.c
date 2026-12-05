@@ -15,7 +15,7 @@
 #include "th01/shots.h"
 #include "th01/sound.h"
 #include "th01/stage_group.c"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -171,7 +171,7 @@ static void M_Enter(FIXTURE *const f)
     const INPUT_SAMPLE raw = {};
     CHECK(!M_BossUpdate(&f->miko, &raw));
     for (int32_t frame = 0; frame < 200; frame++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         CHECK_EQ_INT(M_BossUpdate(&f->miko, &raw), frame == 199);
     }
     CHECK_EQ_INT(m_B05.status.phase, B05_PHASE_SPHERE);
@@ -266,9 +266,9 @@ TEST(entrance_waits_all_frames_and_leaves_world_untouched)
         g_BossSingyoku.init();
         M_BossSetup(&f.assets);
         const size_t used = arena.used;
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         m_VSync.count1 = (uint16_t)reuse;
-        m_VSync.count2 = g_VSync->count2;
+        m_VSync.count2 = g_WaitVSync->count2;
         const INPUT_SAMPLE raw = {};
         const PLAYER player = m_Player;
         const ORB orb = m_Orb;
@@ -281,7 +281,7 @@ TEST(entrance_waits_all_frames_and_leaves_world_untouched)
         CHECK(!M_BossUpdate(&f.miko, &raw));
         CHECK(memcmp(&m_B05, &frozen, sizeof(m_B05)) == 0);
         for (int32_t edge = 0; edge < 200 - reuse; edge++) {
-            VSyncIrq_Edge();
+            Wait_VSync();
             CHECK_EQ_INT(M_BossUpdate(&f.miko, &raw), edge == 199 - reuse);
         }
         CHECK_EQ_INT(m_B05.status.phase, B05_PHASE_SPHERE);
@@ -311,7 +311,7 @@ TEST(real_hit_controller_pushes_route_selection)
         g_Session.settings.difficulty = rank;
         g_BossSingyoku.init();
         M_BossSetup(&f.assets);
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         M_Enter(&f);
         const size_t used = arena.used;
         const INPUT_SAMPLE raw = {};
@@ -353,7 +353,7 @@ TEST(real_hit_controller_pushes_route_selection)
         CHECK(IS_OK(Scene_Init(&m_Flow)));
         m_RoutePushes = 0;
         for (int32_t edge = 0; edge < 1000 && m_RoutePushes == 0; edge++) {
-            VSyncIrq_Edge();
+            Wait_VSync();
             CHECK(!M_BossUpdate(&f.miko, &raw));
         }
         CHECK_EQ_INT(m_RoutePushes, 1);
@@ -395,7 +395,7 @@ TEST(full_pool_consumes_male_rng_and_crossing_fires_late)
         MasterRng_Next(&expected);
     }
     const INPUT_SAMPLE raw = {};
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     CHECK(M_BossUpdate(&f.miko, &raw));
     CHECK_EQ_INT(g_Rng, expected);
     CHECK(memcmp(&m_Pellets, &full, sizeof(full)) == 0);

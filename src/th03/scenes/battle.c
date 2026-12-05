@@ -12,8 +12,7 @@ static RESULT M_Begin(const SCENE from)
     Pause_Init();
     MUST(Gameplay_Begin(
         &g_Program.run.session, &g_Assets->battle,
-        &g_Assets->stage_intro.enemies[StageIntro_GetEnemy()],
-        &g_Program.run.clock));
+        &g_Assets->stage_intro.enemies[StageIntro_GetEnemy()]));
     Program_Enter(from);
     Gameplay_Update();
     return OK;

@@ -36,7 +36,6 @@ static struct {
     const SCORES_ASSETS *assets;
     HIGH_SCORE_SECTION *section;
     const SESSION *session;
-    WAIT_CLOCK *clock;
     PALETTE_FADE fade;
     SCORES_PHASE phase;
     uint64_t edge;
@@ -347,7 +346,7 @@ static void M_FinishName(void)
 
 static void M_Start(
     const SCORES_ASSETS *const assets, HIGH_SCORES *const scores,
-    const SESSION *const session, WAIT_CLOCK *const clock)
+    const SESSION *const session)
 {
     ASSERT(
         session->options.rank >= DIFFICULTY_EASY
@@ -356,8 +355,7 @@ static void M_Start(
     m_Scores.assets = assets;
     m_Scores.section = &scores->sections[session->options.rank];
     m_Scores.session = session;
-    m_Scores.clock = clock;
-    m_Scores.edge = clock->edges;
+    m_Scores.edge = g_WaitVSync->edges;
     m_Scores.seed = session->seed;
     m_Scores.place = M_Insert();
     m_Scores.name_first = true;
@@ -405,10 +403,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         events.complete = true;
         return events;
     }
-    if (m_Scores.edge == m_Scores.clock->edges) {
+    if (m_Scores.edge == g_WaitVSync->edges) {
         return events;
     }
-    m_Scores.edge = m_Scores.clock->edges;
+    m_Scores.edge = g_WaitVSync->edges;
     if (m_Scores.phase == SCORES_FADE_IN || m_Scores.phase == SCORES_FADE_OUT) {
         if (!Palette_FadeVSync(&m_Scores.fade)) {
             return events;
@@ -437,12 +435,12 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     events.sensed = true;
     if (m_Scores.phase == SCORES_NAME) {
         M_Edit(keys);
-        Wait_ResetFrame(m_Scores.clock);
+        Wait_ResetFrame();
         return events;
     }
     if (m_Scores.phase == SCORES_RELEASE) {
         if (keys != 0) {
-            Wait_ResetFrame(m_Scores.clock);
+            Wait_ResetFrame();
             return events;
         }
         m_Scores.phase = SCORES_PRESS;
@@ -456,7 +454,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         Palette_BeginFade(&m_Scores.fade, PALETTE_BLACK_OUT, 2);
         m_Scores.phase = SCORES_FADE_OUT;
     } else {
-        Wait_ResetFrame(m_Scores.clock);
+        Wait_ResetFrame();
     }
     return events;
 }
@@ -494,9 +492,7 @@ static RESULT M_Begin(const SCENE from)
     Shell_RequestSaveSettings();
     Session_ShowScores(session, from == SCENE_TITLE);
     Program_Enter(from);
-    M_Start(
-        &g_Assets->scores, &g_Program.run.scores, session,
-        &g_Program.run.clock);
+    M_Start(&g_Assets->scores, &g_Program.run.scores, session);
     return OK;
 }
 

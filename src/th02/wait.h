@@ -7,8 +7,6 @@
 #include "th02/display/palette.h"
 #include "th02/input.h"
 
-#include "pc98/vsync.h"
-
 typedef struct {
     uint16_t count1;
     uint16_t count2;
@@ -46,11 +44,14 @@ typedef struct {
 
 // The original's VSync interrupt handler's counters, cleared with the
 // application or the program; edges is a serial of display edges that
-// only the application clears.
-void Wait_BeginApplication(VSYNC_CLOCK *clock);
+// only the application clears, as it does the host phase.
+void Wait_BeginApplication(void);
 
-// Clears the program's counters, keeping the edge serial.
+// Clears the program's counters, keeping the edge serial and host phase.
 void Wait_BeginProgram(void);
+
+// Reports a due VSync without counting it, so hooks sample the state first.
+bool Wait_HostTick(void);
 
 // Restarts count1, the VSyncs that the stage's frame has waited.
 void Wait_ResetFrame(void);

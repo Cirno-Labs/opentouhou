@@ -15,7 +15,7 @@
 #include "th01/shots.c"
 #include "th01/shots.h"
 #include "th01/timer.h"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "pc98/zun/master_rng.h"
@@ -73,7 +73,7 @@ TEST(miss_keeps_initial_artifacts_and_uses_one_random_draw)
     CASE state;
     M_Init(&state, 304, 1);
     memset(&m_Miss, 0, sizeof(m_Miss));
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     g_Session.settings.difficulty = DIFFICULTY_NORMAL;
     g_Session.lives = 2;
     CHECK(IS_OK(Miss_ValidateSprites(&state.miko, &state.stage)));
@@ -87,17 +87,17 @@ TEST(miss_keeps_initial_artifacts_and_uses_one_random_draw)
     CHECK(!Miss_Resume(&state.miko, &state.stage, 1));
     CHECK_EQ_INT(g_Stage.time, 0);
     CHECK_EQ_INT(m_Player.mode, PLAYER_MODE_SPECIAL_FIRST);
-    VSyncIrq_Edge();
+    Wait_VSync();
     CHECK(!Miss_Resume(&state.miko, &state.stage, 1));
     CHECK_EQ_INT(m_Miss.phase, MISS_SHAKE_DELAY);
     CHECK_EQ_INT(g_Video.scroll_top, 0);
-    CHECK_EQ_INT(g_VSync->count1, 1);
-    VSyncIrq_Edge();
+    CHECK_EQ_INT(g_WaitVSync->count1, 1);
+    Wait_VSync();
     CHECK(!Miss_Resume(&state.miko, &state.stage, 1));
     CHECK_EQ_INT(m_Miss.phase, MISS_SHAKE_WAIT);
     CHECK_EQ_INT(m_Miss.frame, 1);
-    CHECK_EQ_INT(g_VSync->count1, 0);
-    VSyncIrq_Edge();
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    Wait_VSync();
     CHECK(!Miss_Resume(&state.miko, &state.stage, 1));
     CHECK_EQ_INT(g_Video.scroll_top, 392);
     Arena_Free(&state.arena);
@@ -121,7 +121,7 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                 g_Session.lives = variant;
                 const ORB orb = m_Orb;
                 const size_t used = state.arena.used;
-                VSyncIrq_Reset();
+                Wait_BeginApplication();
                 m_VSync.count1 = counts[variant];
                 m_VSync.count2 = 32760;
                 memset(&m_Miss, 0, sizeof(m_Miss));
@@ -131,11 +131,11 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                 while (!Miss_Resume(&state.miko, &state.stage, extra_bombs)
                        && edges < 100) {
                     const MISS snapshot = m_Miss;
-                    const VSYNC_COUNTERS timing = *g_VSync;
+                    const VSYNC_COUNTERS timing = *g_WaitVSync;
                     CHECK(!Miss_Resume(&state.miko, &state.stage, extra_bombs));
                     CHECK(memcmp(&m_Miss, &snapshot, sizeof(MISS)) == 0);
-                    CHECK(memcmp(g_VSync, &timing, sizeof(timing)) == 0);
-                    VSyncIrq_Edge();
+                    CHECK(memcmp(g_WaitVSync, &timing, sizeof(timing)) == 0);
+                    Wait_VSync();
                     edges++;
                 }
                 CHECK_EQ_INT(edges, variant == 0 ? 82 : variant == 1 ? 81 : 83);
@@ -161,7 +161,7 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                 CHECK_EQ_INT(m_Player.remaining_bombs, variant == 0 ? 2 : 5);
                 CHECK_EQ_INT(g_Stage.time, 1000);
                 CHECK_EQ_INT(g_Pellets->speed, -2);
-                CHECK_EQ_INT(g_VSync->count1, 0);
+                CHECK_EQ_INT(g_WaitVSync->count1, 0);
                 CHECK(Miss_Resume(&state.miko, &state.stage, extra_bombs));
                 Arena_Free(&state.arena);
             }

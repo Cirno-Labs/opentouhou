@@ -6,7 +6,7 @@
 #include "th01/player.h"
 #include "th01/program.h"
 #include "th01/sprite.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 typedef enum {
     M_MENU,
@@ -52,7 +52,7 @@ static void M_Quit(void)
 static bool M_Poll(const bool quit)
 {
     while (true) {
-        if (m_Pause.waiting && !VSyncIrq_DelayReady(1)) {
+        if (m_Pause.waiting && !Wait_DelayReady(1)) {
             return false;
         }
         m_Pause.waiting = false;
@@ -77,7 +77,7 @@ static bool M_Poll(const bool quit)
             }
             if (!g_GameInput->shot && !g_GameInput->ok) {
                 m_Pause.waiting = true;
-                if (!VSyncIrq_DelayReady(1)) {
+                if (!Wait_DelayReady(1)) {
                     return false;
                 }
                 m_Pause.waiting = false;
@@ -107,7 +107,7 @@ static bool M_Step(void)
     case M_MENU:
         return M_Poll(false);
     case M_DELAY:
-        if (!VSyncIrq_DelayReady(20)) {
+        if (!Wait_DelayReady(20)) {
             return false;
         }
         GameInput_ResetMenu();

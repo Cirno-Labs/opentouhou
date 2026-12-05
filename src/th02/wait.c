@@ -1,21 +1,28 @@
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/vsync.h"
 
 #include <string.h>
 
+static VSYNC_CLOCK m_Clock;
 static VSYNC_COUNTERS m_VSync;
 const VSYNC_COUNTERS *const g_WaitVSync = &m_VSync;
 
-void Wait_BeginApplication(VSYNC_CLOCK *const clock)
+void Wait_BeginApplication(void)
 {
-    memset(clock, 0, sizeof(*clock));
+    memset(&m_Clock, 0, sizeof(m_Clock));
     memset(&m_VSync, 0, sizeof(m_VSync));
 }
 
 void Wait_BeginProgram(void)
 {
     m_VSync.count1 = m_VSync.count2 = 0;
+}
+
+bool Wait_HostTick(void)
+{
+    return VSync_Advance(&m_Clock);
 }
 
 void Wait_ResetFrame(void)

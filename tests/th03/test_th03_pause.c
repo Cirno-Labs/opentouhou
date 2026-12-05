@@ -33,6 +33,7 @@ static void M_Init(void)
     Fake_Reset();
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     Pause_Init();
     Palette_Init();
     Palette_SetTone(150);
@@ -63,7 +64,7 @@ static const char *M_Poll(const uint16_t keys)
 
 static const char *M_Edge(const uint16_t keys)
 {
-    g_Program.run.clock.edges++;
+    Wait_VSync();
     return M_Poll(keys);
 }
 

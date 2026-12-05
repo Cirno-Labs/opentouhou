@@ -36,7 +36,6 @@ typedef enum {
 typedef struct {
     const GAME_OVER_ASSETS *assets;
     SESSION *session;
-    WAIT_CLOCK *clock;
     WAIT wait;
     PALETTE_FADE fade;
     uint64_t edge;
@@ -80,7 +79,7 @@ RESULT GameOver_Load(
 static void M_Fade(const GAME_OVER_PHASE phase, const PALETTE_FADE_KIND kind)
 {
     m_GameOver.phase = phase;
-    m_GameOver.edge = m_GameOver.clock->edges;
+    m_GameOver.edge = g_WaitVSync->edges;
     Palette_BeginFade(&m_GameOver.fade, kind, 1);
 }
 
@@ -121,13 +120,11 @@ static void M_Over(void)
 }
 
 static void M_Start(
-    const GAME_OVER_ASSETS *const assets, SESSION *const session,
-    WAIT_CLOCK *const clock)
+    const GAME_OVER_ASSETS *const assets, SESSION *const session)
 {
     memset(&m_GameOver, 0, sizeof(m_GameOver));
     m_GameOver.assets = assets;
     m_GameOver.session = session;
-    m_GameOver.clock = clock;
     m_GameOver.selected = true;
     m_GameOver.confirm_locked = session->options.fix_debouncing;
     memset(session->scores, 0, sizeof(session->scores));
@@ -151,10 +148,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         case GAME_OVER_CHOICE_OUT:
         case GAME_OVER_BLACK_IN:
         case GAME_OVER_BLACK_OUT:
-            if (m_GameOver.edge == m_GameOver.clock->edges) {
+            if (m_GameOver.edge == g_WaitVSync->edges) {
                 return events;
             }
-            m_GameOver.edge = m_GameOver.clock->edges;
+            m_GameOver.edge = g_WaitVSync->edges;
             if (!Palette_FadeVSync(&m_GameOver.fade)) {
                 return events;
             }
@@ -175,9 +172,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 break;
             case GAME_OVER_BLACK_IN:
                 m_GameOver.phase = GAME_OVER_MEASURE;
-                Wait_Measure(
-                    &m_GameOver.wait, m_GameOver.clock, 3, Audio_IsMusicOn(),
-                    64);
+                Wait_Measure(&m_GameOver.wait, 3, Audio_IsMusicOn(), 64);
                 break;
             case GAME_OVER_BLACK_OUT:
                 Audio_StopSong();
@@ -190,7 +185,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             break;
         case GAME_OVER_CHOICE:
-            if (!Wait_Ready(&m_GameOver.wait, m_GameOver.clock, false, 0)) {
+            if (!Wait_Ready(&m_GameOver.wait, false, 0)) {
                 return events;
             }
             events.sensed = true;
@@ -213,16 +208,14 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             } else if ((keys & GAME_KEY_CANCEL) != 0) {
                 m_GameOver.selected = false;
             } else {
-                Wait_Delay(&m_GameOver.wait, m_GameOver.clock, 1);
+                Wait_Delay(&m_GameOver.wait, 1);
                 return events;
             }
             Audio_FadeSong(3);
             M_Fade(GAME_OVER_CHOICE_OUT, PALETTE_BLACK_OUT);
             return events;
         case GAME_OVER_MEASURE:
-            if (!Wait_Ready(
-                    &m_GameOver.wait, m_GameOver.clock, false,
-                    Audio_GetSongMeasure())) {
+            if (!Wait_Ready(&m_GameOver.wait, false, Audio_GetSongMeasure())) {
                 return events;
             }
             M_Fade(GAME_OVER_BLACK_OUT, PALETTE_BLACK_OUT);
@@ -248,7 +241,7 @@ static void M_Update(void)
 static RESULT M_Begin(const SCENE from)
 {
     Program_Enter(from);
-    M_Start(&g_Assets->game_over, &g_Program.run.session, &g_Program.run.clock);
+    M_Start(&g_Assets->game_over, &g_Program.run.session);
     return OK;
 }
 

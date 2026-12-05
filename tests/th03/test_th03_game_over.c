@@ -77,6 +77,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t credits)
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     Fake_Reset();
     m_Music = false;
     m_Measure = m_Fades = m_Starts = m_Stops = 0;
@@ -129,13 +130,13 @@ static STEP M_Poll(const uint16_t keys)
 
 static STEP M_Edge(const uint16_t keys)
 {
-    Wait_VSync(&g_Program.run.clock);
+    Wait_VSync();
     return M_Poll(keys);
 }
 
 static void M_Advance(const uint64_t target)
 {
-    while (g_Program.run.clock.edges < target) {
+    while (g_WaitVSync->edges < target) {
         CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
     }
 }

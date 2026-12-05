@@ -15,7 +15,7 @@
 #include "th01/shots.h"
 #include "th01/sound.h"
 #include "th01/stage_group.c"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -140,7 +140,7 @@ TEST(setup_preserves_saved_palette_and_all_sixteen_waits)
     m_B10J.pattern_state = 99;
     m_Missiles.slots[0].flag = MISSILE_MOVING;
     m_Missiles.slots[0].previous_top = 36;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     m_VSync.count1 = 12;
     m_VSync.count2 = 19;
     M_BossSetup(&f.assets, &f.miko);
@@ -150,7 +150,7 @@ TEST(setup_preserves_saved_palette_and_all_sixteen_waits)
     CHECK_EQ_INT(m_B10J.status.frame, 91);
     CHECK_EQ_INT(m_B10J.status.hp, 3);
     for (int32_t step = 0; step < 16; step++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         if (step == 15) {
             CHECK(M_BossResumeSetup(&f.assets, &f.miko));
         } else {
@@ -182,8 +182,8 @@ TEST(setup_preserves_saved_palette_and_all_sixteen_waits)
     CHECK_EQ_INT(m_Health.first_redwhite, 2);
     CHECK_EQ_INT(m_Missiles.slots[0].flag, MISSILE_FREE);
     CHECK_EQ_INT(m_Missiles.slots[0].previous_top, 36);
-    CHECK_EQ_INT(g_VSync->count1, 28);
-    CHECK_EQ_INT(g_VSync->count2, 35);
+    CHECK_EQ_INT(g_WaitVSync->count1, 28);
+    CHECK_EQ_INT(g_WaitVSync->count2, 35);
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
 }
@@ -208,7 +208,7 @@ static void M_SetupFixture(FIXTURE *const f)
     g_BossMima.init();
     M_BossSetup(&f->assets, &f->miko);
     while (!M_BossResumeSetup(&f->assets, &f->miko)) {
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
 }
 
@@ -220,7 +220,7 @@ static void M_Enter(FIXTURE *const f)
             CHECK_EQ_INT(m_B10J.status.frame, 0);
             return;
         }
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     TEST_FAIL("entrance did not complete");
 }
@@ -231,10 +231,10 @@ TEST(entrance_preserves_prefix_and_requires_every_delay)
     Arena_Init(&arena, "b10j", 2 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     M_SetupFixture(&f);
     m_VSync.count1 = 0;
-    m_VSync.count2 = g_VSync->count2;
+    m_VSync.count2 = g_WaitVSync->count2;
     m_Missiles.slots[0] = (MISSILE) {
         .flag = MISSILE_MOVING,
         .left = 200 * 16,
@@ -252,7 +252,7 @@ TEST(entrance_preserves_prefix_and_requires_every_delay)
     CHECK(memcmp(&m_B10J, &frozen, sizeof(m_B10J)) == 0);
     CHECK_EQ_INT(g_Rng, frozen_rng);
     for (int32_t edge = 1; edge <= 100; edge++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         const bool done = M_BossUpdate(&f.assets, &f.miko);
         CHECK(done == (edge == 100));
     }
@@ -280,7 +280,7 @@ TEST(all_ranks_complete_eight_patterns_without_allocating)
         M_Battle(&f, &arena);
         g_Session.settings.difficulty = rank;
         g_Session.settings.difficulty = rank;
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         M_SetupFixture(&f);
         M_Enter(&f);
         const size_t used = arena.used;
@@ -322,7 +322,7 @@ TEST(real_orb_hits_gate_then_finish_the_fight)
     Arena_Init(&arena, "b10j", 2 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     M_SetupFixture(&f);
     M_Enter(&f);
     const size_t used = arena.used;
@@ -352,7 +352,7 @@ TEST(real_orb_hits_gate_then_finish_the_fight)
     CHECK(memcmp(&m_B10J, &frozen, sizeof(m_B10J)) == 0);
     CHECK_EQ_INT(g_Rng, rng);
     for (int32_t edge = 0; edge < 400 && !m_B10J.finished; edge++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         M_BossUpdate(&f.assets, &f.miko);
     }
     CHECK(m_B10J.finished);
@@ -373,7 +373,7 @@ TEST(two_squares_preserve_cloud_spawns_and_laser_slots)
     Arena_Init(&arena, "b10j", 2 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     M_SetupFixture(&f);
     M_Enter(&f);
     m_B10J.status.phase = B10J_PHASE_FIRST;
@@ -408,7 +408,7 @@ TEST(hp_gate_waits_for_pattern_cleanup_and_invincibility)
     Arena_Init(&arena, "b10j", 2 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     M_SetupFixture(&f);
     M_Enter(&f);
     m_B10J.status.hp = 6;
@@ -439,7 +439,7 @@ TEST(defeat_keeps_clouds_and_resets_only_five_lasers)
     Arena_Init(&arena, "b10j", 2 * 1024 * 1024);
     FIXTURE f;
     M_Battle(&f, &arena);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     M_SetupFixture(&f);
     M_Enter(&f);
     m_B10J.status.phase = B10J_PHASE_SECOND;
@@ -482,18 +482,18 @@ TEST(entrance_reuses_the_live_interrupt_counter)
         Arena_Init(&arena, "b10j", 2 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         M_SetupFixture(&f);
         m_VSync.count1 = initial[run];
         m_VSync.count2 = 33;
         int32_t edges = 0;
         while (!M_BossUpdate(&f.assets, &f.miko) && edges < 110) {
-            VSyncIrq_Edge();
+            Wait_VSync();
             edges++;
         }
         CHECK_EQ_INT(edges, run == 0 ? 99 : 98);
-        CHECK_EQ_INT(g_VSync->count1, 0);
-        CHECK_EQ_INT(g_VSync->count2, 33 + edges);
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
+        CHECK_EQ_INT(g_WaitVSync->count2, 33 + edges);
         CHECK_EQ_INT(m_B10J.status.phase, B10J_PHASE_FIRST);
         CHECK_EQ_INT(m_B10J.status.frame, 0);
         Arena_Free(&arena);

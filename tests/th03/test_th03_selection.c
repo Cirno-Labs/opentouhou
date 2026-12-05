@@ -27,6 +27,7 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     Fake_Reset();
     Arena_Init(&fixture->arena, "TH03 selection test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
@@ -85,7 +86,7 @@ static STEP M_Poll(const INPUT_FRAME input)
 
 static STEP M_Edge(const INPUT_FRAME input)
 {
-    Wait_VSync(&g_Program.run.clock);
+    Wait_VSync();
     return M_Poll(input);
 }
 
@@ -109,21 +110,21 @@ TEST(story_wait_and_confirmation_keep_counter_and_draw_order)
     CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
     CHECK_EQ_INT(g_Program.run.session.seed, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 30);
+    CHECK_EQ_INT(g_WaitVSync->count1, 30);
     M_Edge((INPUT_FRAME) {});
     CHECK_EQ_INT(g_Palette->tone, 200);
     M_Poll((INPUT_FRAME) {});
     CHECK_EQ_INT(g_Palette->tone, 200);
     M_Edges(16, (INPUT_FRAME) {});
     CHECK(!M_Poll((INPUT_FRAME) {}).sensed);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 47);
+    CHECK_EQ_INT(g_WaitVSync->count1, 47);
     CHECK(M_Edge((INPUT_FRAME) {}).sensed);
     CHECK_EQ_INT(g_Video->pages[g_Video->drawing_page][128 * 640 + 240], 15);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_NONE);
     CHECK_EQ_INT(g_Program.run.session.seed, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     STEP events = { .next = SCENE_NONE };
     for (size_t i = 0; i < 110 && events.next == SCENE_NONE; i++) {
         events = M_Edge((INPUT_FRAME) {});
@@ -147,10 +148,10 @@ TEST(two_player_confirmation_buttons_run_four_serial_flashes)
         },
     };
     CHECK(!M_Edges(30, both).sensed);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK(!M_Edges(15, both).sensed);
     CHECK(M_Edge(both).sensed);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 16);
+    CHECK_EQ_INT(g_WaitVSync->count1, 16);
     CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
     M_Edges(18, (INPUT_FRAME) {});
     CHECK_EQ_INT(g_Palette->tone, 200);

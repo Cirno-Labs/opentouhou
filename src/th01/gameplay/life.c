@@ -20,7 +20,7 @@
 #include "th01/stage_objects.h"
 #include "th01/timer.h"
 #include "th01/video.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 typedef enum {
     GP_LIFE_STAGE,
@@ -137,8 +137,8 @@ static void M_BeginBlackOut(const SCENE scene)
     m_BlackOutScene = scene;
     Palette_BeginFade(
         &g_GameManager.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
-    VSyncIrq_BeginWait(&g_GameManager.wait);
-    VSyncIrq_Mask(true);
+    Wait_BeginEdge(&g_GameManager.wait);
+    Wait_Mask(true);
     m_LifePhase = GP_LIFE_BLACK_OUT;
 }
 
@@ -174,7 +174,7 @@ static void M_RecordVictory(void)
 // Runs the first step of the life exit and returns whether the tick goes on.
 static bool M_Exit(void)
 {
-    if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
+    if (!Wait_EdgeReady(&g_GameManager.wait)) {
         return false;
     }
     Video_SetScroll(0);
@@ -240,7 +240,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         }
         return true;
     case GP_LIFE_WAIT_SHOT_DELAY:
-        if (!VSyncIrq_DelayReady(1)) {
+        if (!Wait_DelayReady(1)) {
             return false;
         }
         Player_AdvanceBombFrame();
@@ -249,7 +249,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     case GP_LIFE_FRAME_BEGIN:
         if (g_Player->is_hit) {
             g_Stage.timer_initialized = false;
-            VSyncIrq_BeginWait(&g_GameManager.wait);
+            Wait_BeginEdge(&g_GameManager.wait);
             m_LifePhase = GP_LIFE_EXIT;
             return true;
         }
@@ -348,18 +348,18 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         M_BeginNextStage();
         return true;
     case GP_LIFE_VICTORY_DELAY:
-        if (!VSyncIrq_DelayReady(120)) {
+        if (!Wait_DelayReady(120)) {
             return false;
         }
         M_BeginBlackOut(SCENE_ENDING);
         return true;
     case GP_LIFE_BLACK_OUT:
-        if (!VSyncIrq_WaitReady(&g_GameManager.wait)) {
+        if (!Wait_EdgeReady(&g_GameManager.wait)) {
             return false;
         }
         Palette_FadeStep(&g_GameManager.switch_fade, &g_Palette);
         if (g_GameManager.switch_fade.remaining > 0) {
-            VSyncIrq_BeginWait(&g_GameManager.wait);
+            Wait_BeginEdge(&g_GameManager.wait);
             return true;
         }
         Scene_Request(m_BlackOutScene);

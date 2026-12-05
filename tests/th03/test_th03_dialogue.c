@@ -17,6 +17,7 @@ static void M_Init(const uint8_t stage)
     Fake_Reset();
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     memset(&fake_Kept, 0, sizeof(fake_Kept));
     fake_Scene.last_request = SCENE_COUNT;
     Arena_Init(&m_Arena, "TH03 dialogue test", 2 * 1024 * 1024);

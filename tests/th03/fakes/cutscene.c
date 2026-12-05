@@ -20,8 +20,7 @@ RESULT Cutscene_Load(
     return OK;
 }
 
-void Cutscene_Begin(
-    const CUTSCENE_SCRIPT *const script, WAIT_CLOCK *const clock)
+void Cutscene_Begin(const CUTSCENE_SCRIPT *const script)
 {
     Fake_Called("Cutscene_Begin");
     fake_Screens.script = script->count;

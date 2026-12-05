@@ -9,7 +9,7 @@
 #include "th01/palette.h"
 #include "th01/player.h"
 #include "th01/shots.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 // Shares hit and defeat state among the files of the boss module.
 

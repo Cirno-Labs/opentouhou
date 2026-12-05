@@ -52,7 +52,6 @@ typedef struct {
     const ENDING_ASSETS *assets;
     const CUTSCENE_SCRIPT *story;
     const SESSION *session;
-    WAIT_CLOCK *clock;
     WAIT wait;
     PALETTE_FADE fade;
     uint64_t edge;
@@ -368,7 +367,7 @@ static void M_Setup(void)
     Palette_SetTone(100);
     Audio_StartSong();
     m_Ending.phase = ENDING_SYNC;
-    Wait_Delay(&m_Ending.wait, m_Ending.clock, 1);
+    Wait_Delay(&m_Ending.wait, 1);
 }
 
 static void M_BeginSegment(void)
@@ -517,7 +516,7 @@ static void M_DrawFrame(const INPUT_FRAME *const input)
         m_Ending.key_held = keys != 0;
     }
     M_Snow();
-    if (m_Ending.auto_adjust && m_Ending.clock->count1 > 1) {
+    if (m_Ending.auto_adjust && g_WaitVSync->count1 > 1) {
         m_Ending.alpha_requested = false;
         m_Ending.limit = 50;
         m_Ending.auto_adjust = false;
@@ -534,7 +533,7 @@ static bool M_Gate(const uint8_t measure)
 
 static void M_Present(void)
 {
-    Wait_ResetFrame(m_Ending.clock);
+    Wait_ResetFrame();
     Video_ShowPage(m_Ending.back);
     m_Ending.back ^= 1;
     Video_AccessPage(m_Ending.back);
@@ -601,7 +600,7 @@ static void M_Present(void)
 
 static void M_Start(
     const ENDING_ASSETS *const assets, const CUTSCENE_SCRIPT *const story,
-    const SESSION *const session, WAIT_CLOCK *const clock)
+    const SESSION *const session)
 {
     ASSERT(Session_GetCharacter(session->paletted[0]) >= 0);
     ASSERT(
@@ -611,10 +610,9 @@ static void M_Start(
     m_Ending.assets = assets;
     m_Ending.story = story;
     m_Ending.session = session;
-    m_Ending.clock = clock;
     Video_SetMode(VIDEO_400_LINES);
     Palette_SetTone(0);
-    Wait_Delay(&m_Ending.wait, clock, 96);
+    Wait_Delay(&m_Ending.wait, 96);
 }
 
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
@@ -623,14 +621,14 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     while (true) {
         switch (m_Ending.phase) {
         case ENDING_WAIT:
-            if (!Wait_Ready(&m_Ending.wait, m_Ending.clock, false, 0)) {
+            if (!Wait_Ready(&m_Ending.wait, false, 0)) {
                 return events;
             }
             Video_AccessPage(0);
             Video_ShowPage(0);
             Video_Clear();
             Text_Clear(TEXT_WHITE);
-            Cutscene_Begin(m_Ending.story, m_Ending.clock);
+            Cutscene_Begin(m_Ending.story);
             m_Ending.phase = ENDING_STORY;
             break;
         case ENDING_STORY: {
@@ -641,15 +639,15 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             Audio_FadeSong(16);
             Palette_BeginFade(&m_Ending.fade, PALETTE_BLACK_OUT, 4);
-            m_Ending.edge = m_Ending.clock->edges;
+            m_Ending.edge = g_WaitVSync->edges;
             m_Ending.phase = ENDING_BLACK_OUT;
             break;
         }
         case ENDING_BLACK_OUT:
-            if (m_Ending.edge == m_Ending.clock->edges) {
+            if (m_Ending.edge == g_WaitVSync->edges) {
                 return events;
             }
-            m_Ending.edge = m_Ending.clock->edges;
+            m_Ending.edge = g_WaitVSync->edges;
             if (!Palette_FadeVSync(&m_Ending.fade)) {
                 return events;
             }
@@ -662,10 +660,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             M_Setup();
             break;
         case ENDING_SYNC:
-            if (!Wait_Ready(&m_Ending.wait, m_Ending.clock, false, 0)) {
+            if (!Wait_Ready(&m_Ending.wait, false, 0)) {
                 return events;
             }
-            Wait_ResetFrame(m_Ending.clock);
+            Wait_ResetFrame();
             m_Ending.phase = ENDING_ROLL;
             break;
         case ENDING_ROLL:
@@ -673,7 +671,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 events.sensed |= m_Ending.staff == STAFF_VERDICT;
                 M_DrawFrame(input);
             }
-            if (m_Ending.clock->count1 == 0) {
+            if (g_WaitVSync->count1 == 0) {
                 return events;
             }
             M_Present();
@@ -702,8 +700,7 @@ static RESULT M_Begin(const SCENE from)
     const int32_t character = Session_GetCharacter(session->paletted[0]);
     ASSERT(character >= 0);
     M_Start(
-        &g_Assets->ending, &g_Assets->cutscenes.endings[character], session,
-        &g_Program.run.clock);
+        &g_Assets->ending, &g_Assets->cutscenes.endings[character], session);
     Program_Enter(from);
     return OK;
 }

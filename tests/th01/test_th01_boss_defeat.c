@@ -7,7 +7,7 @@
 #include "th01/player.h"
 #include "th01/rng.h"
 #include "th01/shots.h"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 
@@ -41,7 +41,7 @@ static void M_ReachWhitein(BOSS_DEFEAT *const defeat, FIXTURE *const f)
 {
     int32_t edges = 0;
     while (defeat->phase != BOSS_DEFEAT_WHITEIN_DELAY && edges < 500) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         CHECK(!BossDefeat_Resume(defeat, &f->target, &f->miko, &f->origin));
         edges++;
     }
@@ -56,8 +56,8 @@ TEST(raw_wait_reuses_counter_without_replaying_lines)
     Arena_Init(&arena, "defeat", 2 * 1024 * 1024);
     FIXTURE f;
     M_Init(&f, &arena, 14);
-    VSyncIrq_Reset();
-    m_VSync.edge = 42;
+    Wait_BeginApplication();
+    m_VSync.edges = 42;
     m_VSync.count1 = 1000;
     m_VSync.count2 = 8;
     BOSS_DEFEAT defeat = {};
@@ -66,9 +66,9 @@ TEST(raw_wait_reuses_counter_without_replaying_lines)
     CHECK(!BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin));
     CHECK_EQ_INT(g_Video.scroll_top, 12);
     CHECK_EQ_INT(g_Video.pages[0][80 * VIDEO_WIDTH], 2);
-    CHECK_EQ_INT(g_VSync->count1, 1000);
+    CHECK_EQ_INT(g_WaitVSync->count1, 1000);
     f.origin = 80;
-    VSyncIrq_Edge();
+    Wait_VSync();
     CHECK(!BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin));
     CHECK_EQ_INT(g_Video.scroll_top, 0);
     CHECK_EQ_INT(defeat.frame, 2);
@@ -78,8 +78,8 @@ TEST(raw_wait_reuses_counter_without_replaying_lines)
     CHECK_EQ_INT(g_Video.pages[0][96 * VIDEO_WIDTH], 7);
     CHECK_EQ_INT(g_Video.pages[0][98 * VIDEO_WIDTH], 7);
     CHECK_EQ_INT(g_Video.pages[0][92 * VIDEO_WIDTH], 2);
-    CHECK_EQ_INT(g_VSync->count1, 0);
-    CHECK_EQ_INT(g_VSync->count2, 9);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 9);
     const BOSS_DEFEAT waiting = defeat;
     CHECK(!BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin));
     CHECK(memcmp(&waiting, &defeat, sizeof(waiting)) == 0);
@@ -93,7 +93,7 @@ TEST(restore_and_extra_fade_interval_precede_clear_flags)
     Arena_Init(&arena, "defeat", 1024 * 1024);
     FIXTURE f;
     M_Init(&f, &arena, 14);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     BOSS_DEFEAT defeat = {};
     BossDefeat_Begin(&defeat, BOSS_DEFEAT_REGULAR);
     M_ReachWhitein(&defeat, &f);
@@ -106,19 +106,19 @@ TEST(restore_and_extra_fade_interval_precede_clear_flags)
     CHECK_EQ_INT(m_Player.mode_frame, 9);
     CHECK_EQ_INT(m_Player.bomb_frame, 123);
     for (int32_t frame = 2; frame < 10; frame++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         CHECK(!BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin));
         CHECK_EQ_INT(defeat.frame, frame);
         CHECK_EQ_INT(g_Palette.saved.colors[0][0], frame >= 5 ? 14 : 15);
         CHECK(!g_Stage.cleared && !m_Player.is_hit);
     }
-    VSyncIrq_Edge();
+    Wait_VSync();
     CHECK(BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin));
     CHECK_EQ_INT(defeat.frame, 10);
     CHECK(g_Stage.cleared && m_Player.is_hit);
-    const VSYNC_COUNTERS finished = *g_VSync;
+    const VSYNC_COUNTERS finished = *g_WaitVSync;
     CHECK(BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin));
-    CHECK(memcmp(&finished, g_VSync, sizeof(finished)) == 0);
+    CHECK(memcmp(&finished, g_WaitVSync, sizeof(finished)) == 0);
     Arena_Free(&arena);
 }
 
@@ -129,18 +129,18 @@ TEST(singyoku_parameters_leave_route_and_gameplay_flags_pending)
     FIXTURE f;
     M_Init(&f, &arena, 15);
     f.origin = 80;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     m_VSync.count1 = 10;
-    m_VSync.count2 = g_VSync->count2;
+    m_VSync.count2 = g_WaitVSync->count2;
     BOSS_DEFEAT defeat = {};
     BossDefeat_Begin(&defeat, BOSS_DEFEAT_SINGYOKU);
-    VSyncIrq_Edge();
+    Wait_VSync();
     CHECK(!BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin));
     CHECK_EQ_INT(defeat.top, 126);
     CHECK_EQ_INT(defeat.bottom, 130);
     M_ReachWhitein(&defeat, &f);
     for (int32_t frame = 2; frame <= 15; frame++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         CHECK_EQ_INT(
             BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin),
             frame == 15);
@@ -156,18 +156,18 @@ TEST(live_target_can_stop_below_a_raised_palette)
     Arena_Init(&arena, "defeat", 1024 * 1024);
     FIXTURE f;
     M_Init(&f, &arena, 14);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     BOSS_DEFEAT defeat = {};
     BossDefeat_Begin(&defeat, BOSS_DEFEAT_REGULAR);
     M_ReachWhitein(&defeat, &f);
     while (defeat.frame < 5) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         CHECK(!BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin));
     }
     memset(f.target.colors, 15, sizeof(f.target.colors));
     bool done = false;
     while (!done && defeat.frame < 20) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         done = BossDefeat_Resume(&defeat, &f.target, &f.miko, &f.origin);
     }
     CHECK(done);

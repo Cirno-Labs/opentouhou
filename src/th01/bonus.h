@@ -4,7 +4,7 @@
 #include "th01/input.h"
 #include "th01/palette.h"
 #include "th01/timer.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"

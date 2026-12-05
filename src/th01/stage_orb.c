@@ -33,11 +33,11 @@ bool Stage_ResumeOrbComposite(
         return true;
     }
     if (m_OrbComposite.waiting) {
-        if (!VSyncIrq_DelayReady(1)) {
+        if (!Wait_DelayReady(1)) {
             return false;
         }
         m_OrbComposite.waiting = false;
-    } else if (!VSyncIrq_DelayReady(1)) {
+    } else if (!Wait_DelayReady(1)) {
         m_OrbComposite.waiting = true;
         return false;
     }

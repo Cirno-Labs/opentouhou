@@ -134,10 +134,9 @@ void GameManager_Reset(void)
     Bonus_Init();
     Hud_Reset();
     HudHp_Reset();
-    VSyncIrq_Reset();
     GameInput_Init();
     StageTimer_Init();
-    VSyncIrq_SwitchProgram();
+    Wait_BeginProgram();
     Tram_Clear();
     Tram_SetVisible(true);
     BossEntity_Init();

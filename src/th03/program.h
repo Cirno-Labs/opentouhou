@@ -30,7 +30,6 @@ typedef enum {
 typedef struct {
     SESSION session;
     HIGH_SCORES scores;
-    WAIT_CLOCK clock;
     // The title began since the opening process; a return resumes its menu.
     bool title_started;
     bool save_scores;

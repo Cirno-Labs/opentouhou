@@ -2,7 +2,7 @@
 #include "th01/input.c"
 #include "th01/score.c"
 #include "th01/score.h"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -17,7 +17,7 @@ typedef struct {
 static void M_Init(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     GameInput_Init();
     Arena_Init(&f->arena, "score", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
@@ -44,7 +44,7 @@ static void M_Begin(
 
 static bool M_Tick(FIXTURE *const f, const INPUT_SAMPLE raw)
 {
-    VSyncIrq_Edge();
+    Wait_VSync();
     return Score_Tick(&raw);
 }
 
@@ -53,19 +53,19 @@ TEST(gameover_fades_before_input_and_preserves_shared_counters)
     FIXTURE f;
     M_Init(&f);
     m_VSync.count1 = 100;
-    m_VSync.count2 = -20;
+    m_VSync.count2 = 65516;
     M_Begin(&f, SCORE_GAMEOVER, 9999);
     CHECK_EQ_INT(m_Registration.phase, SCORE_FADE_WAIT);
-    CHECK_EQ_INT(g_VSync->count1, 100);
+    CHECK_EQ_INT(g_WaitVSync->count1, 100);
     CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .shot = true }));
     CHECK_EQ_INT(g_Video.palette[0].red, 17);
     for (int32_t i = 0; i < 15; i++) {
         M_Tick(&f, (INPUT_SAMPLE) {});
     }
     CHECK_EQ_INT(m_Registration.phase, SCORE_ENTRY_INPUT);
-    CHECK_EQ_INT(g_VSync->count1, 116);
-    CHECK_EQ_INT(g_VSync->count2, -4);
-    CHECK_EQ_INT(g_VSync->edge, 16);
+    CHECK_EQ_INT(g_WaitVSync->count1, 116);
+    CHECK_EQ_INT(g_WaitVSync->count2, 65532);
+    CHECK_EQ_INT(g_WaitVSync->edges, 16);
     CHECK_EQ_INT(m_Registration.place, 0);
     CHECK_EQ_STR(m_Saves.tables[1].entries[0].route, "魔");
     CHECK_EQ_INT(m_Saves.tables[1].entries[0].stage, 13);
@@ -75,7 +75,7 @@ TEST(gameover_fades_before_input_and_preserves_shared_counters)
     CHECK(M_Tick(&f, (INPUT_SAMPLE) { .ok = true }));
     CHECK(m_Saves.pending[1]);
     CHECK_EQ_STR(m_Saves.tables[1].entries[0].name, "                ");
-    CHECK_EQ_INT(g_VSync->count1, 117);
+    CHECK_EQ_INT(g_WaitVSync->count1, 117);
     CHECK(!g_GameInput->ok);
     Arena_Free(&f.arena);
 }
@@ -187,7 +187,7 @@ TEST(results_input_wait_resets_at_entry_and_preserves_elapsed_count)
     }
     CHECK(!M_Tick(&f, (INPUT_SAMPLE) { .shot = true }));
     CHECK_EQ_INT(m_Registration.phase, SCORE_ENTRY_INPUT);
-    CHECK_EQ_INT(g_VSync->count1, 4);
+    CHECK_EQ_INT(g_WaitVSync->count1, 4);
     CHECK_EQ_INT(m_Registration.inputs, 1);
     CHECK_EQ_INT(m_Registration.cursor, 1);
     CHECK(!M_Tick(&f, (INPUT_SAMPLE) {}));

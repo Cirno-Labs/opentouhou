@@ -8,7 +8,7 @@
 #include "th01/input.h"
 #include "th01/session.h"
 #include "th01/text.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 // Borrows loaded assets through Close and allocates only during initialization.
 void GameManager_Init(

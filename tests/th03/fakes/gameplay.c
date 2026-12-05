@@ -15,7 +15,7 @@ RESULT Gameplay_Load(
 
 RESULT Gameplay_Begin(
     SESSION *const session, const GAMEPLAY_ASSETS *const assets,
-    const PI_IMAGE *const enemy, WAIT_CLOCK *const clock)
+    const PI_IMAGE *const enemy)
 {
     Fake_Called("Gameplay_Begin");
     return Fake_GetReturn("Gameplay_Begin", 0) != 0

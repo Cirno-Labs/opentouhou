@@ -216,7 +216,7 @@ bool StageObjects_ResumeEntrance(const PTN *const sprites)
     if (m_StageObjects.entrance_done) {
         return true;
     }
-    if (m_StageObjects.entrance_waiting && !VSyncIrq_DelayReady(1)) {
+    if (m_StageObjects.entrance_waiting && !Wait_DelayReady(1)) {
         return false;
     }
     while (true) {
@@ -250,7 +250,7 @@ bool StageObjects_ResumeEntrance(const PTN *const sprites)
         }
         m_StageObjects.entrance_total++;
         m_StageObjects.entrance_waiting = true;
-        if (!VSyncIrq_DelayReady(1)) {
+        if (!Wait_DelayReady(1)) {
             return false;
         }
     }

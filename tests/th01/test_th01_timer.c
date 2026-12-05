@@ -10,7 +10,7 @@
 #include "th01/shots.h"
 #include "th01/timer.c"
 #include "th01/timer.h"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "pc98/zun/master_rng.h"
@@ -27,7 +27,7 @@ static void M_Init(FIXTURE *const f)
     *f = (FIXTURE) {};
     Th01Test_ResetWorld();
     g_Rng = 1;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     StageTimer_Init();
     Arena_Init(&f->arena, "timer", 2 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
@@ -88,17 +88,17 @@ TEST(transition_waits_suspend_without_replaying_side_effects)
     CHECK_EQ_INT(m_Timer.phase, TIMER_WAIT_HURRY);
     CHECK_EQ_INT(g_Tram->pixels[80 * 640], TRAM_RED + 1);
     for (int32_t i = 0; i < 26; i++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
         CHECK(!StageTimer_TickAndPut());
     }
-    VSyncIrq_Edge();
+    Wait_VSync();
     CHECK(!StageTimer_TickAndPut());
     CHECK_EQ_INT(m_Timer.phase, TIMER_WAIT_UP);
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_Tram->pixels[80 * 640], TRAM_BLACK + 1);
     CHECK_EQ_INT(g_Tram->pixels[80 * 640 + 192], TRAM_RED + 1);
     for (int32_t i = 0; i < 27; i++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     CHECK(StageTimer_TickAndPut());
     CHECK_EQ_INT(m_Pellets.speed, 2);
@@ -114,12 +114,12 @@ TEST(ready_count_is_consumed_before_first_suspension_and_extension_wraps)
     M_Init(&f);
     g_Stage.time = 2;
     m_VSync.count1 = 31;
-    m_VSync.count2 = g_VSync->count2;
+    m_VSync.count2 = g_WaitVSync->count2;
     CHECK(!StageTimer_TickAndPut());
     CHECK_EQ_INT(m_Timer.phase, TIMER_WAIT_UP);
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     m_VSync.count1 = 27;
-    m_VSync.count2 = g_VSync->count2;
+    m_VSync.count2 = g_WaitVSync->count2;
     CHECK(StageTimer_TickAndPut());
     m_Timer.hurry_cycle = 81;
     m_Timer.frames_since_hurry = 500;

@@ -18,7 +18,7 @@
 #include "th01/timer.h"
 #include "th01/tram.h"
 #include "th01/video.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
@@ -205,7 +205,7 @@ bool GameplayStage_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         }
         return true;
     case GP_STAGE_TITLE:
-        if (!VSyncIrq_DelayReady(8)) {
+        if (!Wait_DelayReady(8)) {
             return false;
         }
         if (++g_GameManager.animation_frame < 6) {
@@ -216,7 +216,7 @@ bool GameplayStage_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         }
         return true;
     case GP_STAGE_LABEL:
-        if (!VSyncIrq_DelayReady(35)) {
+        if (!Wait_DelayReady(35)) {
             return false;
         }
         {
@@ -230,7 +230,7 @@ bool GameplayStage_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         m_StagePhase = GP_STAGE_NUMBER;
         return true;
     case GP_STAGE_NUMBER:
-        if (!VSyncIrq_DelayReady(35)) {
+        if (!Wait_DelayReady(35)) {
             return false;
         }
         Tram_Clear();

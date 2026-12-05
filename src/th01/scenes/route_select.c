@@ -140,7 +140,7 @@ static bool M_Resume(
         case ROUTE_SELECT_DONE:
             return true;
         case ROUTE_SELECT_INITIAL_WAIT:
-            if (!VSyncIrq_DelayReady(50)) {
+            if (!Wait_DelayReady(50)) {
                 return false;
             }
             m_Selection.phase = ROUTE_SELECT_CHOOSE;
@@ -177,7 +177,7 @@ static bool M_Resume(
             break;
         }
         case ROUTE_SELECT_REPEAT_WAIT:
-            if (!VSyncIrq_DelayReady(5)) {
+            if (!Wait_DelayReady(5)) {
                 return false;
             }
             m_Selection.phase = ROUTE_SELECT_CHOOSE;

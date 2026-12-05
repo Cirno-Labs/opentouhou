@@ -9,20 +9,22 @@
 TEST(application_start_restarts_the_clock_but_program_handoffs_do_not)
 {
     TestVSync_Set(999, 999, 0);
-    VSYNC_CLOCK clock = { .phase = 12345 };
+    for (size_t tick = 0; tick < 7; tick++) {
+        Wait_HostTick();
+    }
     for (size_t application = 0; application < 3; application++) {
-        Wait_BeginApplication(&clock);
+        Wait_BeginApplication();
         CHECK_EQ_INT(g_WaitVSync->edges, 0);
         CHECK_EQ_INT(g_WaitVSync->count1, 0);
-        CHECK(!VSync_Advance(&clock));
-        CHECK(VSync_Advance(&clock));
+        CHECK(!Wait_HostTick());
+        CHECK(Wait_HostTick());
         Wait_VSync();
         CHECK_EQ_INT(g_WaitVSync->count1, 1);
         Wait_BeginProgram();
         CHECK_EQ_INT(g_WaitVSync->count1, 0);
         CHECK_EQ_INT(g_WaitVSync->count2, 0);
         CHECK_EQ_INT(g_WaitVSync->edges, 1);
-        CHECK(VSync_Advance(&clock));
+        CHECK(Wait_HostTick());
         Wait_VSync();
         CHECK_EQ_INT(g_WaitVSync->edges, 2);
         CHECK_EQ_INT(g_WaitVSync->count1, 1);
