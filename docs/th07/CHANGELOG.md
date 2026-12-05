@@ -10,6 +10,8 @@
   original.
 - Fixed the chosen row of the replay, stage and practice menus, which
   now shows in the highlighted font as in the original.
+- Fixed the replay speed beside the frame rate, which showed from the
+  first frame of the first replay instead of from the next measurement.
 
 ## 1.0.1 (2026-11-29)
 
