@@ -1,8 +1,8 @@
 #pragma once
 
+#include "th03/assets/loaders/gameplay.h"
 #include "th03/audio.h"
 #include "th03/cutscene.h"
-#include "th03/gameplay.h"
 #include "th03/scenes/ending.h"
 #include "th03/scenes/game_over.h"
 #include "th03/scenes/music_room.h"

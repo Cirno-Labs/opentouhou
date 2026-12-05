@@ -39,6 +39,7 @@ th03_lib = static_library(
   'settings.c',
   'wait.c',
   'assets/loaders/fonts.c',
+  'assets/loaders/gameplay.c',
   'display/patterns.c',
   'display/video.c',
   'display/palette.c',
