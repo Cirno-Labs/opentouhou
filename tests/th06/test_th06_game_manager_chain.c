@@ -30,6 +30,7 @@ const STAGE *const g_Stage = &m_Stage;
 static char m_SongPath[] = "bgm/th06_02.mid";
 
 static SCENE_EVENT m_Event;
+static bool m_Paused;
 static char m_Events[128];
 static int32_t m_EventCount;
 static char m_Fail;
@@ -74,11 +75,17 @@ void Scene_NotifyWith(
     const SCENE_EVENT event, const void *const payload, const size_t size)
 {
     m_Event = event;
+    m_Paused |= event == SCENE_EVENT_PAUSE;
 }
 
 void Scene_Notify(const SCENE_EVENT event)
 {
     Scene_NotifyWith(event, nullptr, 0);
+}
+
+bool Scene_IsOpen(const SCENE scene)
+{
+    return scene == SCENE_PAUSE && m_Paused;
 }
 
 RESULT Stage_Register(void)
@@ -318,6 +325,7 @@ static void M_Setup(void)
     Session_SetLives(3);
     Session_SetBombs(2);
     m_Event = SCENE_EVENT_START;
+    m_Paused = false;
     Session_SetStageCleared(false);
     m_EventCount = 0;
     m_Events[0] = '\0';
@@ -526,27 +534,25 @@ TEST(registering_removes_the_items_after_the_bullets)
     CHECK_EQ_INT(m_EventAtItemReset, 'B');
 }
 
-TEST(pause_stops_later_calc_and_draw_changes_its_state)
+TEST(pause_stops_later_calc)
 {
     M_Setup();
     M_Start();
     M_SetButton(BUTTONS_MASK_menu, true);
     Playfield_SetArea((PLAY_RECT) { 44.0f, 16.0f, 384.0f, 448.0f });
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPENING);
+    CHECK(Scene_IsOpen(SCENE_PAUSE));
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_GameManager->stage_frames, 0);
     CHECK(!g_GameManager->mode.playing);
     CHECK(g_Playfield->area.x == 32.0f);
-    Chain_RunDraw();
-    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPEN);
 }
 
 TEST(continue_menu_stops_later_calc_and_score_changes)
 {
     M_Setup();
     M_Start();
-    GameManager_OpenContinueMenu();
+    Session_SetOutOfLives(true);
     SESSION session = *g_Session;
     session.score.value = 100;
     Session_Restore(&session);

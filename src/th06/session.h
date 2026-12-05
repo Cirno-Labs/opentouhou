@@ -78,6 +78,9 @@ typedef struct {
         bool in_practice;
         bool in_replay;
         bool in_demo;
+        // The player has no life left: the continue menu is open, or opens
+        // at the start of the next calc.
+        bool out_of_lives;
         bool stage_cleared; // play reaches the stage by clearing the one before
         bool game_cleared;
     } run;
@@ -185,6 +188,7 @@ void Session_SetRngSeed(uint16_t seed);
 void Session_SetPractice(bool in_practice);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
+void Session_SetOutOfLives(bool out_of_lives);
 
 // Records whether play reaches the stage that ends or begins by clearing
 // the one before.

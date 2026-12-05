@@ -13,6 +13,7 @@
 #include "th07/scenes/scores.h"
 #include "th07/scenes/select.h"
 #include "th07/scenes/title.h"
+#include "th07/session.h"
 #include "th07/settings.h"
 
 #include "stg/chain.h"
@@ -98,7 +99,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
     } else {
         Buttons_Merge(g_Settings->shoot_focuses);
     }
-    if (g_GameManager->mode.in_continue_menu) {
+    if (g_Session->run.out_of_lives) {
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
     switch (Scene_Apply()) {

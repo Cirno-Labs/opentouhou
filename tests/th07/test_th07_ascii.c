@@ -261,7 +261,7 @@ TEST(popups_move_and_count_at_the_game_speed)
     Chain_RunCalc();
     CHECK_EQ_INT(popup->timer.current, 1);
     CHECK(popup->pos.y == 15.25f);
-    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPEN;
+    Session_SetOutOfLives(true);
     Chain_RunCalc();
     CHECK(popup->pos.y == 15.25f);
     M_Teardown();

@@ -92,6 +92,9 @@ typedef struct {
         bool score_disabled; // slow mode: no score and no replay are saved
         bool in_practice;
         bool in_demo;
+        // The player has no life left: the continue menu is open, or opens
+        // at the start of the next calc.
+        bool out_of_lives;
         bool in_replay;
         bool stage_cleared; // play reaches the stage by clearing the one before
         bool retried; // the game starts again from a retry
@@ -264,6 +267,7 @@ void Session_SetScoreDisabled(bool disabled);
 void Session_SetPractice(bool in_practice);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
+void Session_SetOutOfLives(bool out_of_lives);
 
 // Records whether play reaches the stage that ends or begins by clearing
 // the one before.

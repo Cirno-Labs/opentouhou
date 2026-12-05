@@ -41,6 +41,9 @@
 static CHAIN_STATUS M_CalcPlayer(void *const arg)
 {
     const PLAYER_RESULT result = Player_UpdateState();
+    if (result.out_of_lives) {
+        Session_SetOutOfLives(true);
+    }
     if (result.collect_items) {
         Item_CollectAll();
     }
@@ -1122,7 +1125,7 @@ TEST(no_life_left_opens_the_continue_menu)
     Session_SetLives(0.0f);
     Player_CheckHit(M_At(M_START_X, M_START_Y), m_Small);
     M_Frames(31);
-    CHECK(g_GameManager->mode.in_continue_menu);
+    CHECK(g_Session->run.out_of_lives);
     CHECK(g_Player.state.value == PLAYER_RESPAWNING);
     CHECK(g_Player.pos.y == M_START_Y);
     M_TearDown();

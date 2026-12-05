@@ -33,16 +33,17 @@ static GAME_MANAGER m_GameManager;
 const GAME_MANAGER *const g_GameManager = &m_GameManager;
 
 #define M_CALC_PRIORITY 2
-#define M_DRAW_PRIORITY 2
 
 static CHAIN_ELEM m_CalcElem;
-static CHAIN_ELEM m_DrawElem;
 
 // Runs the player in its slot of the update chain, and applies what it
 // asks of the bullets and items between its two steps.
 static CHAIN_STATUS M_CalcPlayer(void *const arg)
 {
     const PLAYER_RESULT result = Player_UpdateState();
+    if (result.out_of_lives) {
+        Session_SetOutOfLives(true);
+    }
     if (result.collect_items) {
         Item_CollectAll();
     }
@@ -124,7 +125,6 @@ static RESULT M_Added(void *const arg)
         MUST(Player_Register(M_CalcPlayer), "player");
     }
     Session_StartStage();
-    gm->mode.pause = GAME_MANAGER_PAUSE_NONE;
     Progress_MarkStageReached();
     if (g_Session->run.in_practice && g_Session->run.stage != STAGE_1) {
         Session_SetPower(128.0f);
@@ -158,7 +158,7 @@ static RESULT M_Added(void *const arg)
     } else if (g_Stage->data.song_paths[0] != nullptr) {
         Sound_PlayMusic(g_Stage->data.song_paths[0]);
     }
-    gm->mode.in_continue_menu = false;
+    Session_SetOutOfLives(false);
     gm->mode.playing = true;
     if (!g_Session->run.stage_cleared) {
         Saves_ResetFrames();
@@ -251,10 +251,9 @@ static bool M_DropsSlowMode(GAME_MANAGER *const gm)
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
-    if (!gm->mode.in_continue_menu && gm->mode.pause == GAME_MANAGER_PAUSE_NONE
+    if (!g_Session->run.out_of_lives && !Scene_IsOpen(SCENE_PAUSE)
         && !g_Session->run.in_demo && !gm->mode.calc_dropped
         && Buttons_Pressed(BUTTONS_MASK_menu)) {
-        gm->mode.pause = GAME_MANAGER_PAUSE_OPENING;
         Scene_Notify(SCENE_EVENT_PAUSE);
         Playfield_ResetArea();
         Replay_MarkPause();
@@ -274,9 +273,8 @@ static CHAIN_STATUS M_Calc(void *const arg)
         return CHAIN_STOP;
     }
     gm->mode.playing =
-        !gm->mode.in_continue_menu && gm->mode.pause == GAME_MANAGER_PAUSE_NONE;
-    if (gm->mode.pause != GAME_MANAGER_PAUSE_NONE
-        || gm->mode.in_continue_menu) {
+        !g_Session->run.out_of_lives && !Scene_IsOpen(SCENE_PAUSE);
+    if (Scene_IsOpen(SCENE_PAUSE) || g_Session->run.out_of_lives) {
         return CHAIN_STOP;
     }
     Session_CountScore();
@@ -284,15 +282,6 @@ static CHAIN_STATUS M_Calc(void *const arg)
         return CHAIN_STOP;
     }
     gm->stage_frames++;
-    return CHAIN_CONTINUE;
-}
-
-static CHAIN_STATUS M_Draw(void *const arg)
-{
-    GAME_MANAGER *const gm = arg;
-    if (gm->mode.pause != GAME_MANAGER_PAUSE_NONE) {
-        gm->mode.pause = GAME_MANAGER_PAUSE_OPEN;
-    }
     return CHAIN_CONTINUE;
 }
 
@@ -308,31 +297,13 @@ RESULT GameManager_Register(void)
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
     m_GameManager.stage_frames = 0;
-    MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
-    Chain_InitElem(&m_DrawElem, M_Draw, &m_GameManager);
-    return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
+    return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);
 }
 
 void GameManager_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
-    Chain_Remove(&m_DrawElem);
     Session_EndScore();
-}
-
-void GameManager_OpenContinueMenu(void)
-{
-    m_GameManager.mode.in_continue_menu = true;
-}
-
-void GameManager_CloseContinueMenu(void)
-{
-    m_GameManager.mode.in_continue_menu = false;
-}
-
-void GameManager_ClosePause(void)
-{
-    m_GameManager.mode.pause = GAME_MANAGER_PAUSE_NONE;
 }
 
 void GameManager_SetReplay(const char *const path)

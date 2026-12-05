@@ -3,7 +3,6 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/progress.h"
 #include "th06/saves.h"
@@ -741,7 +740,6 @@ static RESULT M_Begin(const SCENE from, const bool replays)
     for (int32_t i = 0; i < M_VM_COUNT; i++) {
         Anm_ClearVm(&menu->sprites[i]);
     }
-    GameManager_ClosePause();
     menu->state = replays ? M_STATE_OPEN_REPLAYS : M_STATE_START;
     if (replays) {
         Saves_RequestReplayScan();

@@ -3,7 +3,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/game_manager.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -101,7 +100,7 @@ static bool M_StartBackground(ANM_VM *const background)
 // Leaves the game over for scene with the score shown in full.
 static void M_Leave(const SCENE_EVENT event)
 {
-    GameManager_CloseContinueMenu();
+    Session_SetOutOfLives(false);
     Scene_Notify(event);
     Session_ShowScore();
     Scene_Notify(SCENE_EVENT_DONE);
@@ -183,7 +182,7 @@ static void M_Close(M_MENU *const menu)
 {
     menu->state = M_OPEN;
     menu->state_frames = 0;
-    GameManager_CloseContinueMenu();
+    Session_SetOutOfLives(false);
     M_Hide(menu->sprites);
 }
 

@@ -113,7 +113,7 @@ static CHAIN_STATUS M_Update(const uint16_t mask)
 static void M_Open(void)
 {
     GameOver_Reset();
-    GameManager_OpenContinueMenu();
+    Session_SetOutOfLives(true);
     CHECK(Result_Log(g_SceneGameOver.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_Update(0), CHAIN_CONTINUE);
 }
@@ -158,7 +158,7 @@ TEST(game_over_leaves_at_once_when_it_cannot_continue)
     Session_SetPractice(true);
     M_Open();
     CHECK_EQ_INT(fake_Scene.done_count, 1);
-    CHECK(!g_GameManager->mode.in_continue_menu);
+    CHECK(!g_Session->run.out_of_lives);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ENTER_SCORE);
     CHECK_EQ_INT(g_Session->score.shown, 1234);
     Session_SetPractice(false);
@@ -225,7 +225,7 @@ TEST(game_over_give_up_waits_thirty_frames_then_shows_the_result)
     M_Update(0);
     CHECK_EQ_INT(fake_Scene.done_count, 1);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ENTER_SCORE);
-    CHECK(!g_GameManager->mode.in_continue_menu);
+    CHECK(!g_Session->run.out_of_lives);
     CHECK_EQ_INT(g_Session->score.shown, 99);
     // The play clock restarted at 5000.
     const uint32_t played = g_Progress->play_stats.play_seconds;
@@ -238,7 +238,6 @@ TEST(game_over_give_up_waits_thirty_frames_then_shows_the_result)
 TEST(game_over_continue_resets_the_run_and_counts_the_continue)
 {
     M_Setup();
-    const GAME_MANAGER *const gm = g_GameManager;
     SESSION session = *g_Session;
     session.stats.continues_used = 1;
     session.score.value = 5000;
@@ -272,7 +271,7 @@ TEST(game_over_continue_resets_the_run_and_counts_the_continue)
         M_Update(0);
     }
     CHECK_EQ_INT(fake_Scene.done_count, 1);
-    CHECK(!gm->mode.in_continue_menu);
+    CHECK(!g_Session->run.out_of_lives);
     CHECK_EQ_INT(g_Session->stats.continues_used, 2);
     CHECK_EQ_INT(g_Session->score.value, 2);
     CHECK_EQ_INT(g_Session->score.shown, 2);

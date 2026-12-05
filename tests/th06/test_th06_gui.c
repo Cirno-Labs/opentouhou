@@ -66,6 +66,12 @@ void Scene_Notify(const SCENE_EVENT event)
     Scene_NotifyWith(event, nullptr, 0);
 }
 
+// Shows no scene open: the test runs no driver.
+bool Scene_IsOpen(const SCENE scene)
+{
+    return false;
+}
+
 // Holds or releases the buttons of mask, as a calc reads them.
 static void M_SetButton(const uint16_t mask, const bool down)
 {

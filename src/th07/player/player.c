@@ -6,7 +6,6 @@
 #include "th07/buttons.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player/shots.h"
@@ -783,7 +782,7 @@ static bool M_UpdateDying(PLAYER_RESULT *const result)
     player->vm.scale_y = 3.0f;
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (X87_Ftol(g_Session->player.lives) <= 0) {
-        GameManager_OpenContinueMenu();
+        result->out_of_lives = true;
         return false;
     }
     Session_AddLives(-1);
@@ -930,7 +929,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     if (g_Bomb->running) {
         Bomb_Draw(&draw, player->pos);
     }
-    if (!g_GameManager->mode.in_continue_menu) {
+    if (!g_Session->run.out_of_lives) {
         player->vm.pos = (VEC3) {
             g_Playfield->area.x + player->pos.x,
             g_Playfield->area.y + player->pos.y,

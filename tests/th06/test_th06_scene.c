@@ -142,7 +142,6 @@ TEST(pause_is_pushed_over_gameplay_after_ascii)
     CHECK_EQ_INT(M_CountCalcs(1), 1);
     SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
-    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPENING;
     SceneTest_Push(&g_SceneFlow, SCENE_MUSIC_ROOM);
     CHECK_EQ_INT(M_CountCalcs(2), 0);
     SceneTest_Push(&g_SceneFlow, SCENE_PAUSE);
@@ -150,7 +149,7 @@ TEST(pause_is_pushed_over_gameplay_after_ascii)
     CHECK_EQ_INT(M_CountCalcs(1), 2);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CountCalcs(1), 2);
-    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_NONE;
+    Scene_Notify(SCENE_EVENT_RESUME_GAME);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(M_CountCalcs(1), 1);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
@@ -189,7 +188,7 @@ TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
 // Stops the calc while the continue menu is open, as th06/game_manager does.
 static CHAIN_STATUS M_FreezeForMenu(void *const arg)
 {
-    return g_GameManager->mode.in_continue_menu ? CHAIN_STOP : CHAIN_CONTINUE;
+    return g_Session->run.out_of_lives ? CHAIN_STOP : CHAIN_CONTINUE;
 }
 
 TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
@@ -214,7 +213,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     const int32_t bonuses = M_CountCalcs(11);
     // The player sets the flag on its last death, then the gui clears the
     // stage in the same calc.
-    GameManager_OpenContinueMenu();
+    Session_SetOutOfLives(true);
     SceneTest_Push(&g_SceneFlow, SCENE_BONUS);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CountCalcs(1), menus + 1);
@@ -222,7 +221,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     CHECK_EQ_INT(g_Session->score.value, score);
     Session_SetPractice(true);
     CHECK(M_Tick(&m_NoInput));
-    CHECK(!g_GameManager->mode.in_continue_menu);
+    CHECK(!g_Session->run.out_of_lives);
     CHECK_EQ_INT(g_Session->score.value, score + 1000);
     Chain_Remove(&freeze);
     M_Teardown();

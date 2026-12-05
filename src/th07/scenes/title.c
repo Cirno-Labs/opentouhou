@@ -936,7 +936,6 @@ static RESULT M_Begin(const SCENE from)
     }
     menu->help = -1;
     menu->from = from;
-    GameManager_ClosePause();
     GameTime_Resume();
     if (g_Session->run.in_replay) {
         Session_SetCharacter(CHARACTER_REIMU);

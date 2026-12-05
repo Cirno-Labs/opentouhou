@@ -1,7 +1,6 @@
 #include "th06/scene.h"
 
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
 #include "th06/scenes/bonus.h"
 #include "th06/scenes/ending.h"
 #include "th06/scenes/game_over.h"
@@ -12,6 +11,7 @@
 #include "th06/scenes/scores.h"
 #include "th06/scenes/select.h"
 #include "th06/scenes/title.h"
+#include "th06/session.h"
 
 #include "stg/chain.h"
 
@@ -89,7 +89,7 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     Buttons_Update();
-    if (g_GameManager->mode.in_continue_menu) {
+    if (g_Session->run.out_of_lives) {
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
     switch (Scene_Apply()) {
