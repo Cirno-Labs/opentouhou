@@ -1,8 +1,8 @@
 #pragma once
 
+#include "th01/display/sprite.h"
 #include "th01/input.h"
 #include "th01/settings.h"
-#include "th01/sprite.h"
 
 #define PLAYER_TOP 368
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "th01/interleave.h"
-#include "th01/palette.h"
+#include "th01/display/interleave.h"
+#include "th01/display/palette.h"
 
 // Requires live palettes, page 1 and assets through completion, allowing
 // saved-palette aliases and synchronous completion for zero delay.

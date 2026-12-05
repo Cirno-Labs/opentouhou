@@ -1,9 +1,9 @@
 #pragma once
 
 #include "th01/assets/loaders/score_data.h"
+#include "th01/display/palette.h"
+#include "th01/display/text.h"
 #include "th01/input.h"
-#include "th01/palette.h"
-#include "th01/text.h"
 #include "th01/wait.h"
 
 #include "pc98/zun/pi.h"

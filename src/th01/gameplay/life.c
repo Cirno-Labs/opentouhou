@@ -2,6 +2,9 @@
 
 #include "th01/bomb.h"
 #include "th01/boss.h"
+#include "th01/display/palette.h"
+#include "th01/display/sprite.h"
+#include "th01/display/video.h"
 #include "th01/extend.h"
 #include "th01/gameplay/gameplay.h"
 #include "th01/gameplay/stage.h"
@@ -11,7 +14,6 @@
 #include "th01/items.h"
 #include "th01/miss.h"
 #include "th01/orb.h"
-#include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/rng.h"
@@ -19,11 +21,9 @@
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/sound.h"
-#include "th01/sprite.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/timer.h"
-#include "th01/video.h"
 #include "th01/wait.h"
 
 typedef enum {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/video.h"
+#include "th01/display/video.h"
 
 // Holds signed RGB components in the original's four-bit domain, in R, G, B
 // order. Saved and resource colors normally hold 0 through 15.

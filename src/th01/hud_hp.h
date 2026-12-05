@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/video.h"
+#include "th01/display/video.h"
 
 // Allocates the HP bar's background cells in a caller-owned arena.
 // Keep them alive across boss phases.

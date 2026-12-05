@@ -1,4 +1,4 @@
-#include "th01/text.h"
+#include "th01/display/text.h"
 
 #include "core/base/array.h"
 #include "core/base/assert.h"

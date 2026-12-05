@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/video.h"
+#include "th01/display/video.h"
 #include "th01/wait.c"
 #include "th01/wait.h"
 

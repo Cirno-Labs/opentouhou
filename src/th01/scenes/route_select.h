@@ -1,10 +1,10 @@
 #pragma once
 
-#include "th01/palette.h"
+#include "th01/display/palette.h"
+#include "th01/display/text.h"
 #include "th01/player.h"
 #include "th01/scene.h"
 #include "th01/stage_group.h"
-#include "th01/text.h"
 #include "th01/wait.h"
 
 typedef struct {

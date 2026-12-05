@@ -2,8 +2,8 @@
 
 // OP: the title sequence and its main menu.
 
+#include "th01/display/text.h"
 #include "th01/scene.h"
-#include "th01/text.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"

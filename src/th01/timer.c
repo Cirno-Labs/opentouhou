@@ -1,11 +1,11 @@
 #include "th01/timer.h"
 
+#include "th01/display/tram.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
 #include "th01/session.h"
 #include "th01/sound.h"
-#include "th01/tram.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"

@@ -1,4 +1,4 @@
-#include "th01/palette.h"
+#include "th01/display/palette.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"

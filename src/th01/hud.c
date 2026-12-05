@@ -1,8 +1,8 @@
 #include "th01/hud.h"
 
+#include "th01/display/sprite.h"
+#include "th01/display/tram.h"
 #include "th01/session.h"
-#include "th01/sprite.h"
-#include "th01/tram.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"

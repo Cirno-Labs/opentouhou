@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/video.h"
+#include "th01/display/video.h"
 
 // Restores each row from page 1 to page 0 at a sine-displaced X.
 // Requires a nonzero wavelength and a positive width.

@@ -1,6 +1,6 @@
 #include "th01/wait.h"
 
-#include "th01/video.h"
+#include "th01/display/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/vsync.h"

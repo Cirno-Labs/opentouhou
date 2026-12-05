@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/video.h"
+#include "th01/display/video.h"
 
 // Draws the dots of an ellipse arc from start to end in steps of step.
 // Keeps the original's missing final byte flush.

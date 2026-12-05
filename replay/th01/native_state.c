@@ -2,8 +2,8 @@
 
 #include "replay/harness/state.h"
 #include "th01/boss.h"
+#include "th01/display/palette.h"
 #include "th01/music.h"
-#include "th01/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/rng.h"

@@ -7,10 +7,10 @@
 
 #include "th01/assets/loaders/pellet_assets.h"
 #include "th01/boss.h"
+#include "th01/display/text.h"
 #include "th01/player.h"
 #include "th01/shots.h"
 #include "th01/stage_objects.h"
-#include "th01/text.h"
 
 typedef enum {
     STAGE_PELLET_1_AIMED = 12,

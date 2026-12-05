@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/scale2x.h"
+#include "th01/display/scale2x.h"
 
 #include "core/base/arena.h"
 

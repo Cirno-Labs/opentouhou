@@ -1,4 +1,4 @@
-#include "th01/interleave.h"
+#include "th01/display/interleave.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/sprite_sheet.h"

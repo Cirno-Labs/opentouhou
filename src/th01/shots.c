@@ -1,7 +1,7 @@
 #include "th01/shots.h"
 
+#include "th01/display/sprite.h"
 #include "th01/sound.h"
-#include "th01/sprite.h"
 
 #include "pc98/zun/math16.h"
 
