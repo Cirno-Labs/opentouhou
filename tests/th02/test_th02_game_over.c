@@ -55,7 +55,7 @@ static M_RESULT M_Result(void)
     if (Fake_CallCount("Scene_Pop") != 0) {
         return M_RESUME;
     }
-    return fake_Scene.last_request == SCENE_TITLE ? M_EXIT : M_WAIT;
+    return fake_Scene.last_request == SCENE_OPENING ? M_EXIT : M_WAIT;
 }
 
 static M_RESULT M_Update(const uint16_t keys)

@@ -42,7 +42,7 @@ static void M_EntryUpdate(void)
     }
     m_SavePending |= fake_Scores.save_section;
     fake_Scores.save_section = false;
-    Scene_Request(m_Ending ? SCENE_TITLE : SCENE_GAMEPLAY);
+    Scene_Request(m_Ending ? SCENE_OPENING : SCENE_GAMEPLAY);
 }
 
 RESULT Scores_LoadAssets(

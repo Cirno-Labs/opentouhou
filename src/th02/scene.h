@@ -5,6 +5,7 @@
 // Names a scene.
 enum SCENE : int32_t {
     SCENE_LOGO = 1,
+    SCENE_OPENING,
     SCENE_TITLE,
     SCENE_GAMEPLAY,
     SCENE_SCORE_BROWSE,
