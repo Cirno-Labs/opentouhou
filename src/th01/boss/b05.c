@@ -359,7 +359,7 @@ static bool M_Death(const PTN *const miko)
             return false;
         }
         m_B05.pending = B05_ROUTE;
-        Scene_Push(SCENE_ROUTE_SELECT);
+        Scene_Notify(SCENE_EVENT_OPEN_ROUTE_SELECT);
         return false;
     }
     m_B05.pending = B05_FINISHED;

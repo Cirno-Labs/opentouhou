@@ -132,14 +132,14 @@ static bool M_ContinueDelay(void)
     if (confirm && !m_GameOver.locked) {
         if (m_GameOver.selection == 0) {
             GameManager_Continue();
-            Scene_Pop();
+            Scene_Notify(SCENE_EVENT_DONE);
             return false;
         }
         Player_ClearHit();
         GameInput_Consume(GAME_INPUT_PRESS_PAUSE);
         Sound_Stop();
         GameManager_Quit();
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
         return false;
     }
     if (m_GameOver.continue_frame > 3000 || g_GameInput->paused) {
@@ -149,7 +149,7 @@ static bool M_ContinueDelay(void)
             Sound_Stop();
         }
         GameManager_Quit();
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
         return false;
     }
     if (g_GameInput->up) {
@@ -194,7 +194,7 @@ static bool M_Step(void)
         Extend_Reset(0);
         GameManager_SyncSession();
         m_GameOver.phase = M_SCORING;
-        Scene_Push(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
         return false;
     case M_SCORING:
         return false;

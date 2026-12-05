@@ -36,13 +36,6 @@ pc98_dep = declare_dependency(
   dependencies: [core_dep, opna_dep],
 )
 
-pc98_scene_lib = static_library(
-  'pc98_scene',
-  'scene.c',
-  implicit_include_directories: false,
-  dependencies: [core_dep],
-)
-
 pc98_scene_strategy_lib = static_library(
   'pc98_scene_strategy',
   'scene_strategy.c',

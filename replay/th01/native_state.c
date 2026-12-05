@@ -27,7 +27,7 @@ static uint32_t M_I32(const int32_t value)
 // 3 REIIDEN, 4 FUUIN.
 static int32_t M_Program(void)
 {
-    switch (Scene_Get()) {
+    switch (g_SceneStack->scenes[0]) {
     case SCENE_LOGO:
         return 1;
     case SCENE_TITLE:

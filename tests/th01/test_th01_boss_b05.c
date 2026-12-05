@@ -1,3 +1,4 @@
+#include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
@@ -63,17 +64,33 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_ROUTE_SELECT] = &m_RouteSelect,
 };
 
-static const SCENE_TRANSITION m_Transitions[] = {
-    { SCENE_GAMEPLAY, SCENE_ROUTE_SELECT, SCENE_PUSH },
+static const SCENE_EDGE m_GameplayEdges[] = {
+    { .on = SCENE_EVENT_OPEN_ROUTE_SELECT, .push = SCENE_ROUTE_SELECT },
 };
 
+static const SCENE_EDGE m_RouteSelectEdges[] = {
+    { .on = SCENE_EVENT_DONE, .pop = true },
+};
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_GAMEPLAY] = { m_GameplayEdges, ARRAY_SIZE(m_GameplayEdges) },
+    [SCENE_ROUTE_SELECT] = {
+        m_RouteSelectEdges,
+        ARRAY_SIZE(m_RouteSelectEdges),
+    },
+};
+
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
 static const SCENE_FLOW m_Flow = {
-    .scenes = m_Scenes,
+    .edges = m_Edges,
     .scene_count = SCENE_COUNT,
-    .transitions = m_Transitions,
-    .transition_count = ARRAY_SIZE(m_Transitions),
     .first = SCENE_GAMEPLAY,
-    .top_only = true,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
 };
 
 static bool M_BossUpdate(const PTN *const miko, const INPUT_SAMPLE *const raw)
@@ -351,7 +368,9 @@ TEST(real_hit_controller_pushes_route_selection)
         CHECK(memcmp(&m_B05, &frozen, sizeof(m_B05)) == 0);
         const uint32_t rng = g_Rng;
         const uint32_t frame_rand = g_Session->frame_rand;
-        CHECK(IS_OK(Scene_Init(&m_Flow)));
+        CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
+        Scene_Init(&m_Flow);
+        CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
         m_RoutePushes = 0;
         for (int32_t edge = 0; edge < 1000 && m_RoutePushes == 0; edge++) {
             Wait_VSync();
@@ -359,8 +378,8 @@ TEST(real_hit_controller_pushes_route_selection)
         }
         CHECK_EQ_INT(m_RoutePushes, 1);
         CHECK_EQ_INT(m_B05.pending, B05_ROUTE);
-        CHECK_EQ_INT(Scene_GetTop(), SCENE_ROUTE_SELECT);
-        Scene_Pop();
+        CHECK_EQ_INT(SceneTest_Top(), SCENE_ROUTE_SELECT);
+        Scene_Notify(SCENE_EVENT_DONE);
         CHECK(M_BossUpdate(&f.miko, &raw));
         CHECK_EQ_INT(m_B05.pending, B05_FINISHED);
         CHECK_EQ_INT(m_RoutePushes, 1);

@@ -27,14 +27,14 @@ static void M_Update(void)
         return;
     }
     if (g_Tick->intro_pressed) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_LOGO_END);
         return;
     }
     const bool running =
         ZunLogo1_Tick(&m_Logo, g_Video->pages, g_Assets->logo.pixels);
     M_ShowPages();
     if (!running) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_LOGO_END);
         return;
     }
     GFX_COLOR palette[16];

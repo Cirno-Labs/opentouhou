@@ -1,3 +1,4 @@
+#include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_session.h"
@@ -30,6 +31,9 @@
 
 #include <string.h>
 
+// Marks that the faked title notifies nothing.
+#define M_NO_EVENT ((SCENE_EVENT) - 1)
+
 struct VFS {
     bool user;
 };
@@ -54,8 +58,8 @@ typedef struct {
     int opening_begins;
     int score_begins, score_ticks, ending_begins, ending_ticks, ending_clears,
         switch_begins;
-    // The switch that the faked title requests on its next update.
-    SCENE title_request;
+    // The event that the faked title notifies on its next update.
+    SCENE_EVENT title_event;
     SCORE_CONTEXT score_context;
     SCORE_ENTRY score_entry;
     SCORE_SAVES *saves;
@@ -210,17 +214,17 @@ static RESULT M_TitleBegin(const SCENE from)
 
 static void M_TitleUpdate(void)
 {
-    const SCENE request = m_Fixture.title_request;
-    m_Fixture.title_request = SCENE_TITLE;
-    if (request == SCENE_GAMEPLAY) {
+    const SCENE_EVENT event = m_Fixture.title_event;
+    m_Fixture.title_event = M_NO_EVENT;
+    if (event == SCENE_EVENT_START) {
         Session_Reseed(1);
         Session_Begin(SESSION_START, &g_Settings);
         Score_SyncSession();
-    } else if (request == SCENE_NONE && m_Fixture.queue_on_quit) {
+    } else if (event == SCENE_EVENT_SHUTDOWN && m_Fixture.queue_on_quit) {
         m_Fixture.saves->pending[0] = true;
     }
-    if (request != SCENE_TITLE) {
-        Scene_Request(request);
+    if (event != M_NO_EVENT) {
+        Scene_Notify(event);
     }
 }
 
@@ -287,7 +291,7 @@ static RESULT M_EndingBegin(const SCENE from)
 static void M_EndingUpdate(void)
 {
     if (M_EndingTick()) {
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     }
 }
 
@@ -357,7 +361,7 @@ void Gfx_DrawQuad(
 static void M_Reset(void)
 {
     memset(&m_Fixture, 0, sizeof(m_Fixture));
-    m_Fixture.title_request = SCENE_TITLE;
+    m_Fixture.title_event = M_NO_EVENT;
     FontRegistry_Reset(false);
     void *const rom = Mem_AllocZ(288768);
     FontRegistry_AddFile("FONT.ROM", "test", rom, 288768);
@@ -388,11 +392,11 @@ static void M_Opening(void)
 static void M_Play(void)
 {
     M_Opening();
-    m_Fixture.title_request = SCENE_GAMEPLAY;
-    for (int i = 0; i < 4 && Scene_GetTop() != SCENE_GAMEPLAY; i++) {
+    m_Fixture.title_event = SCENE_EVENT_START;
+    for (int i = 0; i < 4 && SceneTest_Top() != SCENE_GAMEPLAY; i++) {
         CHECK(M_Tick((INPUT_SAMPLE) {}));
     }
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_GAMEPLAY);
     CHECK(m_Hud.numbers != nullptr);
     CHECK(m_Health.backgrounds != nullptr);
 }
@@ -454,7 +458,7 @@ TEST(final_quit_tick_saves_before_returning_to_the_host)
         M_Reset();
         CHECK(Result_Ignore(g_GameDesc.init()));
         M_Opening();
-        m_Fixture.title_request = SCENE_NONE;
+        m_Fixture.title_event = SCENE_EVENT_SHUTDOWN;
         m_Fixture.queue_on_quit = true;
         m_Fixture.fail_save = failure != 0;
         bool running = true;
@@ -476,12 +480,12 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     M_Play();
     Stage_BeginRun(12345, g_Stage->flip_cycle);
     TestSession_Edit()->stage_id = 4;
-    Scene_Push(SCENE_GAME_OVER);
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_GAME_OVER);
-    for (int i = 0; i < 1000 && Scene_GetTop() != SCENE_SCORE_ENTRY; i++) {
+    Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_GAME_OVER);
+    for (int i = 0; i < 1000 && SceneTest_Top() != SCENE_SCORE_ENTRY; i++) {
         CHECK(M_Tick((INPUT_SAMPLE) {}));
     }
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(m_Fixture.score_begins, 1);
     CHECK_EQ_INT(m_Fixture.score_context, SCORE_GAMEOVER);
     CHECK_EQ_INT(m_Fixture.score_entry.score, 12345);
@@ -489,7 +493,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     CHECK_EQ_STR(m_Fixture.score_entry.route, "社");
     m_Fixture.finish_score = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_GAME_OVER);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_GAME_OVER);
     CHECK(!m_Fixture.saves->pending[0]);
     CHECK_EQ_INT(m_Fixture.written, 1);
     CHECK_EQ_INT(m_Fixture.switch_begins, 0);
@@ -502,14 +506,14 @@ TEST(ending_registration_saves_before_switching_back_to_opening)
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Play();
-    Scene_Request(SCENE_ENDING);
+    Scene_Notify(SCENE_EVENT_GAME_CLEAR);
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_ENDING);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_ENDING);
     CHECK_EQ_INT(m_Fixture.ending_begins, 1);
     CHECK_EQ_INT(m_Fixture.ending_ticks, 1);
     m_Fixture.finish_ending = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(m_Fixture.score_context, SCORE_ENDING);
     CHECK_EQ_INT(m_Fixture.score_entry.score, 12345);
     CHECK_EQ_INT(m_Fixture.score_entry.stage, 50);
@@ -520,7 +524,7 @@ TEST(ending_registration_saves_before_switching_back_to_opening)
     CHECK(!m_Fixture.saves->pending[0]);
     CHECK_EQ_INT(m_Fixture.written, 1);
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     CHECK_EQ_INT(m_Fixture.ending_clears, 1);
     CHECK_EQ_INT(m_Fixture.opening_begins, 2);
     CHECK_EQ_INT(m_Fixture.written, 1);
@@ -536,7 +540,7 @@ static void M_OnVSync(void *const arg, void *const data)
 {
     VSYNC_LOG *const log = arg;
     log->calls++;
-    log->scene = Scene_GetTop();
+    log->scene = SceneTest_Top();
 }
 
 TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
@@ -555,9 +559,9 @@ TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
     CHECK(edges > 0);
     CHECK_EQ_INT(log.scene, SCENE_LOGO);
     M_Opening();
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     M_Play();
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_GAMEPLAY);
     CHECK(g_Stage->frame == 0);
     CHECK_EQ_INT(g_Session->frame_rand, 1);
     Hook_Clear();

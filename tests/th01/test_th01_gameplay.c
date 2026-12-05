@@ -1,3 +1,4 @@
+#include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_session.h"
@@ -74,7 +75,7 @@ static void M_EndGameplay(const SCENE next)
 // Score registration finishes in its first tick.
 static void M_UpdateScoreEntry(void)
 {
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 static const SCENE_STRATEGY m_Gameplay = {
@@ -97,22 +98,51 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_SCORE_ENTRY] = &m_ScoreEntry,
 };
 
-static const SCENE_TRANSITION m_Transitions[] = {
-    { SCENE_GAMEPLAY, SCENE_CONTINUE, SCENE_SWITCH },
-    { SCENE_CONTINUE, SCENE_GAMEPLAY, SCENE_SWITCH },
-    { SCENE_GAMEPLAY, SCENE_PAUSE, SCENE_PUSH },
-    { SCENE_GAMEPLAY, SCENE_BONUS, SCENE_PUSH },
-    { SCENE_GAMEPLAY, SCENE_GAME_OVER, SCENE_PUSH },
-    { SCENE_GAME_OVER, SCENE_SCORE_ENTRY, SCENE_PUSH },
+static const SCENE_EDGE m_GameplayEdges[] = {
+    { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+    { .on = SCENE_EVENT_STAGE_CLEAR, .push = SCENE_BONUS },
+    { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
+    { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_CONTINUE },
 };
 
+static const SCENE_EDGE m_ContinueEdges[] = {
+    { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_GAMEPLAY },
+};
+
+static const SCENE_EDGE m_GameOverEdges[] = {
+    { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY },
+    { .on = SCENE_EVENT_DONE, .pop = true },
+};
+
+static const SCENE_EDGE m_PauseEdges[] = {
+    { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
+    { .on = SCENE_EVENT_ABORT_GAME, .pop = true },
+};
+
+static const SCENE_EDGE m_DoneEdges[] = {
+    { .on = SCENE_EVENT_DONE, .pop = true },
+};
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_GAMEPLAY] = { m_GameplayEdges, ARRAY_SIZE(m_GameplayEdges) },
+    [SCENE_CONTINUE] = { m_ContinueEdges, ARRAY_SIZE(m_ContinueEdges) },
+    [SCENE_PAUSE] = { m_PauseEdges, ARRAY_SIZE(m_PauseEdges) },
+    [SCENE_BONUS] = { m_DoneEdges, ARRAY_SIZE(m_DoneEdges) },
+    [SCENE_GAME_OVER] = { m_GameOverEdges, ARRAY_SIZE(m_GameOverEdges) },
+    [SCENE_SCORE_ENTRY] = { m_DoneEdges, ARRAY_SIZE(m_DoneEdges) },
+};
+
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
 static const SCENE_FLOW m_Flow = {
-    .scenes = m_Scenes,
+    .edges = m_Edges,
     .scene_count = SCENE_COUNT,
-    .transitions = m_Transitions,
-    .transition_count = ARRAY_SIZE(m_Transitions),
     .first = SCENE_GAMEPLAY,
-    .top_only = true,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
 };
 
 // Runs the scenes for one host tick.
@@ -126,12 +156,13 @@ static void M_Tick(
     if (reference_edge) {
         Wait_VSync();
     }
-    Scene_Update();
+    SceneStrategy_Update(true);
+    Scene_Apply();
 }
 
 static bool M_InGameOver(const M_PHASE phase)
 {
-    return Scene_GetTop() == SCENE_GAME_OVER && m_GameOver.phase == phase;
+    return SceneTest_Top() == SCENE_GAME_OVER && m_GameOver.phase == phase;
 }
 
 static bool M_InStage(const GAMEPLAY_STAGE_PHASE phase)
@@ -180,7 +211,9 @@ static void M_Init(FIXTURE *const f)
     f->assets = &m_ProgramAssets.gameplay;
     Wait_BeginApplication();
     GameManager_Init(a, f->assets);
-    CHECK(IS_OK(Scene_Init(&m_Flow)));
+    CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
+    Scene_Init(&m_Flow);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     CHECK(m_Hud.numbers != nullptr);
     CHECK(Result_Log(
         Music_Init(
@@ -298,7 +331,7 @@ TEST(stage_clear_beats_miss_and_starts_real_bonus)
     M_Tick(&raw, false, 1);
     CHECK(M_InLife(GP_LIFE_EXIT));
     M_Tick(&raw, true, 2);
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_BONUS);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_BONUS);
     CHECK_EQ_INT(g_Session->stage_id, 1);
     CHECK_EQ_INT(g_Session->lives, 0);
     CHECK(!m_Player.is_hit);
@@ -393,7 +426,7 @@ TEST(real_card_consumer_runs_bonus_and_reuses_stage_storage)
         for (int32_t i = 0; i < 1000; i++) {
             raw.shot = i % 20 < 10;
             M_Tick(&raw, true, ++tick);
-            entered_bonus |= Scene_GetTop() == SCENE_BONUS;
+            entered_bonus |= SceneTest_Top() == SCENE_BONUS;
             if (g_Session->stage_id == stage + 1 && M_InLife(GP_LIFE_ORB)) {
                 break;
             }
@@ -437,11 +470,11 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
     M_EnterLife(GP_LIFE_FRAME_BEGIN);
     for (int32_t i = 0; i < 200; i++) {
         M_Tick(&raw, true, ++tick);
-        if (Scene_GetTop() == SCENE_SCORE_ENTRY) {
+        if (SceneTest_Top() == SCENE_SCORE_ENTRY) {
             break;
         }
     }
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_SCORE_ENTRY);
     M_Tick(&raw, false, tick);
     CHECK(M_InGameOver(M_CONTINUE_DELAY));
     CHECK_EQ_INT(g_Session->continues_total, 1);
@@ -451,7 +484,7 @@ TEST(miss_gameover_and_score_handoff_keep_prepared_storage)
     CHECK(M_InGameOver(M_CONTINUE_DELAY));
     M_Tick(&(INPUT_SAMPLE) { .shot = true }, true, ++tick);
     CHECK(M_InLife(GP_LIFE_BLACK_OUT));
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_GAMEPLAY);
     for (int32_t i = 0; i < 16; i++) {
         M_Tick(&raw, true, ++tick);
     }
@@ -470,9 +503,9 @@ static int32_t M_ContinueConfirmTick(const bool fix)
     M_Init(&f);
 
     TestSession_Edit()->settings.fix_debouncing = fix;
-    Scene_Push(SCENE_GAME_OVER);
+    SceneTest_Push(&m_Flow, SCENE_GAME_OVER);
     m_GameOver.phase = M_SCORING;
-    Scene_Push(SCENE_SCORE_ENTRY);
+    SceneTest_Push(&m_Flow, SCENE_SCORE_ENTRY);
     uint64_t tick = 0;
     M_Tick(&(INPUT_SAMPLE) { .shot = true }, false, tick);
     int32_t confirmed = 0;
@@ -503,7 +536,7 @@ TEST(gameover_restores_defined_adjacent_array_values)
         M_Init(&f);
 
         f.arena.capacity = f.arena.used;
-        Scene_Push(SCENE_GAME_OVER);
+        SceneTest_Push(&m_Flow, SCENE_GAME_OVER);
         memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
         memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
         const int16_t frame = frames[test];
@@ -556,10 +589,10 @@ TEST(real_gameover_score_registration_precedes_continue)
         Stage_BeginRun(2345, g_Stage->flip_cycle);
         m_Player.is_hit = true;
         uint64_t tick = 0;
-        while (tick < 1000 && Scene_GetTop() != SCENE_SCORE_ENTRY) {
+        while (tick < 1000 && SceneTest_Top() != SCENE_SCORE_ENTRY) {
             M_Tick(&(INPUT_SAMPLE) {}, true, ++tick);
         }
-        CHECK_EQ_INT(Scene_GetTop(), SCENE_SCORE_ENTRY);
+        CHECK_EQ_INT(SceneTest_Top(), SCENE_SCORE_ENTRY);
         VFS *const user_files = Vfs_Create(&g_HeapAllocator);
         SCORE_SAVES loaded;
         CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &loaded)));

@@ -56,7 +56,7 @@ static void M_Update(void)
     if (m_Switching) {
         if (Ending_SwitchTick()) {
             Ending_Clear();
-            Scene_Request(SCENE_TITLE);
+            Scene_Notify(SCENE_EVENT_RUN_OVER);
         }
         return;
     }
@@ -68,7 +68,7 @@ static void M_Update(void)
         Ending_BeginSwitch();
         m_Switching = true;
     } else {
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
     }
 }
 

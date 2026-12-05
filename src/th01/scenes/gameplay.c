@@ -29,9 +29,10 @@ const SCENE_STRATEGY g_SceneGameplay = {
     .end = M_End,
 };
 
+// Notifies the event that began it again, which leads on to gameplay.
 static RESULT M_BeginAgain(const SCENE from)
 {
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(g_SceneStack->event);
     return OK;
 }
 

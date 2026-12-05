@@ -1,3 +1,4 @@
+#include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/th01/th01_video.h"
 #include "th01/scenes/title.c"
@@ -61,7 +62,7 @@ static RESULT M_Idle(const SCENE from)
 
 static void M_LogoUpdate(void)
 {
-    Scene_Request(SCENE_TITLE);
+    Scene_Notify(SCENE_EVENT_LOGO_END);
 }
 
 static void M_Nothing(void)
@@ -90,21 +91,46 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAMEPLAY] = &m_Gameplay,
 };
 
-static const SCENE_TRANSITION m_Transitions[] = {
-    { SCENE_LOGO, SCENE_TITLE, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_GAMEPLAY, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_NONE, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_OPTIONS, SCENE_PUSH },
+static const SCENE_EDGE m_LogoEdges[] = {
+    { .on = SCENE_EVENT_LOGO_END, .switch_to = SCENE_TITLE },
 };
 
-static const SCENE_FLOW m_Flow = {
-    .scenes = m_Scenes,
-    .scene_count = SCENE_COUNT,
-    .transitions = m_Transitions,
-    .transition_count = ARRAY_SIZE(m_Transitions),
-    .first = SCENE_LOGO,
-    .top_only = true,
+static const SCENE_EDGE m_TitleEdges[] = {
+    { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
+    { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
+    { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
 };
+
+static const SCENE_EDGE m_OptionsEdges[] = {
+    { .on = SCENE_EVENT_DONE, .pop = true },
+};
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_LOGO] = { m_LogoEdges, ARRAY_SIZE(m_LogoEdges) },
+    [SCENE_TITLE] = { m_TitleEdges, ARRAY_SIZE(m_TitleEdges) },
+    [SCENE_OPTIONS] = { m_OptionsEdges, ARRAY_SIZE(m_OptionsEdges) },
+};
+
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
+static const SCENE_FLOW m_Flow = {
+    .edges = m_Edges,
+    .scene_count = SCENE_COUNT,
+    .first = SCENE_LOGO,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
+};
+
+// Updates the top scene and applies the switch, as th01's Scene_Update
+// does; returns false once the program quits.
+static bool M_UpdateScenes(void)
+{
+    SceneStrategy_Update(true);
+    return Scene_Apply() != SCENE_APPLY_QUIT;
+}
 
 // Runs a reference VSync; returns false once the program quits.
 static bool M_Run(const INPUT_SAMPLE input, const bool key)
@@ -113,7 +139,7 @@ static bool M_Run(const INPUT_SAMPLE input, const bool key)
     m_Tick.reference_edge = true;
     m_Tick.intro_pressed = key;
     Wait_VSync();
-    return Scene_Update();
+    return M_UpdateScenes();
 }
 
 static void M_Tick(const INPUT_SAMPLE input)
@@ -156,10 +182,12 @@ static void M_Init(ARENA *const arena)
         GameText_LoadGlyphs(glyphs, 4, allocator, &m_Assets.options.font)));
     memset(&g_Settings, 0, sizeof(g_Settings));
     g_Settings.difficulty = 1;
-    CHECK(IS_OK(Scene_Init(&m_Flow)));
+    CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
+    Scene_Init(&m_Flow);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     m_Tick.reference_edge = false;
-    CHECK(Scene_Update());
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_TITLE);
+    CHECK(M_UpdateScenes());
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     CHECK_EQ_INT(m_Fixture.plays, 1);
     CHECK_EQ_INT(m_Fixture.song, 15);
     CHECK_EQ_INT(m_Fixture.clears, 1);
@@ -183,7 +211,7 @@ static void M_Options(void)
     M_Tick((INPUT_SAMPLE) { .down = true });
     M_Tick((INPUT_SAMPLE) {});
     M_Tick((INPUT_SAMPLE) { .down = true, .ok = true });
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_OPTIONS);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_OPTIONS);
     M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(g_Menu->selection, 0);
     CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
@@ -342,7 +370,7 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     M_Tick((INPUT_SAMPLE) { .down = true });
     CHECK_EQ_INT(g_Menu->selection, 0);
     CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_OPTIONS);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_OPTIONS);
     Arena_Free(&arena);
 }
 
@@ -388,16 +416,16 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
     for (int32_t i = 1; i < 15; i++) {
         M_Tick((INPUT_SAMPLE) {});
     }
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_OPTIONS);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_OPTIONS);
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 1);
     CHECK_EQ_INT(g_Menu->selection, 2);
     M_Tick((INPUT_SAMPLE) {});
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 2);
     CHECK_EQ_INT(g_Menu->selection, 2);
     CHECK(g_Menu->gates[g_Menu->page].drawn);
     M_Tick((INPUT_SAMPLE) { .ok = true });
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_OPTIONS);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_OPTIONS);
     M_Tick((INPUT_SAMPLE) {});
     g_Settings.music = 0;
     M_Tick((INPUT_SAMPLE) { .cancel = true });
@@ -421,11 +449,11 @@ TEST(start_fades_to_black_then_requests_gameplay)
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
     for (int32_t tick = 1; tick <= 15; tick++) {
         M_Tick((INPUT_SAMPLE) { .ok = true });
-        CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+        CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
         CHECK_EQ_INT(g_Video->palette[1].red, tick < 15 ? (15 - tick) * 17 : 0);
     }
     M_Tick((INPUT_SAMPLE) {});
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(m_Fixture.starts, 1);
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
     CHECK_EQ_INT(g_Video->palette[1].red, 0);
@@ -448,7 +476,7 @@ TEST(continue_fades_and_cancel_wins_over_options)
         M_Tick((INPUT_SAMPLE) {});
     }
     M_Tick((INPUT_SAMPLE) {});
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(m_Fixture.starts, 0);
     Hook_Clear();
     Arena_Free(&arena);
@@ -459,7 +487,7 @@ TEST(continue_fades_and_cancel_wins_over_options)
         M_Tick((INPUT_SAMPLE) {});
     }
     CHECK(!M_Run((INPUT_SAMPLE) { .ok = true, .cancel = true }, false));
-    CHECK_EQ_INT(Scene_GetTop(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     CHECK_EQ_INT(m_Fixture.stops, 0);
     Arena_Free(&arena);
 }
