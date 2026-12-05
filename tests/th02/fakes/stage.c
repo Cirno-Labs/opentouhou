@@ -78,9 +78,10 @@ void Stage_AdvanceFrame(void)
     fake_Stage.world.frame++;
 }
 
-void Stage_EnterBoss(void)
+bool Stage_EnterBoss(void)
 {
     Fake_Called("Stage_EnterBoss");
+    return false;
 }
 
 void Stage_FightBoss(void)

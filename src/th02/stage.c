@@ -14,11 +14,6 @@
 #include <string.h>
 
 typedef struct {
-    bool enemy_updates;
-    bool after_tile_effect;
-} STAGE_FLOW;
-
-typedef struct {
     const STAGE_TITLE_ASSETS *assets;
     uint8_t stage;
     uint8_t music_id;
@@ -30,7 +25,6 @@ typedef struct {
 static STAGE_STATE m_Stage;
 const STAGE_STATE *const g_Stage = &m_Stage;
 
-static STAGE_FLOW m_Flow;
 static STAGE_TITLES m_Titles;
 
 static const int16_t m_MidbossRows[] = { 116, 80, 103, 944, -1, 200 };
@@ -54,10 +48,6 @@ void Stage_Begin(
     Playfield_Clear();
     m_Stage.world.slowdown = 1;
     m_Stage.phase = STAGE_PHASE_SCROLL;
-    memset(&m_Flow, 0, sizeof(m_Flow));
-    m_Flow.enemy_updates = true;
-    m_Flow.after_tile_effect =
-        stage < STAGE_4 || (stage == STAGE_4 && !reduce_effects);
     m_Stage.world.midboss_row = m_MidbossRows[stage];
     Background_SetScrollRate(
         stage == STAGE_4 ? 2 : 1,
@@ -131,24 +121,22 @@ static void M_Black(void)
     }
 }
 
-void Stage_EnterBoss(void)
+bool Stage_EnterBoss(void)
 {
-    if (m_Stage.phase == STAGE_PHASE_SCROLL
-        && g_Background->page_scroll.done == 1) {
-        m_Stage.world.progression = 1;
-        if (m_Stage.index == 3) {
-            m_Flow.after_tile_effect = false;
-        }
-        M_Black();
-        m_Stage.phase = STAGE_PHASE_ENTER;
+    if (m_Stage.phase != STAGE_PHASE_SCROLL
+        || g_Background->page_scroll.done != 1) {
+        return false;
     }
+    m_Stage.world.progression = 1;
+    M_Black();
+    m_Stage.phase = STAGE_PHASE_ENTER;
+    return true;
 }
 
 void Stage_FightBoss(void)
 {
     ASSERT(m_Stage.phase == STAGE_PHASE_ENTER);
     Enemies_RemoveAll();
-    m_Flow.enemy_updates = false;
     Background_StopCycling();
     m_Stage.phase = STAGE_PHASE_FIGHT;
 }
@@ -170,32 +158,6 @@ void Stage_ClearBoss(void)
 {
     ASSERT(m_Stage.phase == STAGE_PHASE_LEAVE);
     m_Stage.phase = STAGE_PHASE_DONE;
-}
-
-void Stage_InvalidateEnemies(void)
-{
-    if (m_Flow.enemy_updates) {
-        Enemies_Invalidate();
-    }
-}
-
-void Stage_UpdateEffects(void)
-{
-    if (m_Flow.after_tile_effect) {
-        Effects_UpdateWeather(
-            g_Stage->index, g_Stage->reduce_effects, &m_Stage.world.slowdown);
-    }
-}
-
-void Stage_UpdateEnemies(
-    const STAGE_DATA *const data, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
-{
-    if (m_Flow.enemy_updates) {
-        Enemies_Update(
-            g_Background->page_scroll.moved, data, patterns,
-            g_Stage->world.frame, rank, 1);
-    }
 }
 
 void Stage_RevealTitle(void)
