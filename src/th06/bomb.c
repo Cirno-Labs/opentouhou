@@ -58,6 +58,10 @@ static const VEC2 m_PillarSizes[M_PILLAR_COUNT] = {
 
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
+// Holds the player position and homing target that the running Bomb_Start,
+// Bomb_Update or Bomb_Draw got.
+static VEC3 m_PlayerPos;
+static VEC3 m_Target;
 
 static void M_ReimuA(void);
 static void M_ReimuB(void);
@@ -150,7 +154,7 @@ static void M_LaunchOrb(const int32_t i)
     BOMB_PART *const orb = &m_Bomb.parts[i];
     orb->state = 1;
     orb->speed = 4.0f;
-    orb->pos = g_Player.pos;
+    orb->pos = m_PlayerPos;
     const float angle = Random_F32() * MATH_TWO_PI - MATH_PI;
     orb->velocity.x = X87_Cos(angle) * orb->speed;
     orb->velocity.y = X87_Sin(angle) * orb->speed;
@@ -187,9 +191,7 @@ static void M_SteerOrb(const int32_t i)
 {
     BOMB_PART *const orb = &m_Bomb.parts[i];
     BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[i];
-    const VEC3 aim = g_Player.homing_target.x > M_NO_TARGET
-        ? g_Player.homing_target
-        : g_Player.pos;
+    const VEC3 aim = m_Target.x > M_NO_TARGET ? m_Target : m_PlayerPos;
     float x = aim.x - orb->pos.x;
     float y = aim.y - orb->pos.y;
     float len = X87_Sqrt(x * x + y * y) / (orb->speed / 8.0f);
@@ -225,7 +227,6 @@ static void M_SteerOrb(const int32_t i)
 // 1 to 7. Frame 64 would launch into part 0, which stays unused.
 static void M_ReimuA(void)
 {
-    const PLAYER *const player = &g_Player;
     TIMER *const timer = M_Timer();
     if (M_Ends()) {
         return;
@@ -238,10 +239,10 @@ static void M_ReimuA(void)
             m_Bomb.parts[i].state = 0;
         }
         Item_CollectAll();
-        Effect_Spawn(EFFECT_SHOCKWAVE, player->pos, 1, M_COLOR_SHOCKWAVE);
+        Effect_Spawn(EFFECT_SHOCKWAVE, m_PlayerPos, 1, M_COLOR_SHOCKWAVE);
         m_Bomb.clear_areas[8] = (BOMB_CLEAR_AREA) {
-            player->pos.x,
-            player->pos.y,
+            m_PlayerPos.x,
+            m_PlayerPos.y,
             256.0f,
             256.0f,
         };
@@ -284,7 +285,6 @@ static void M_ReimuA(void)
 // at the places of the frame before.
 static void M_ReimuB(void)
 {
-    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         return;
     }
@@ -297,10 +297,10 @@ static void M_ReimuB(void)
             Anm_StartScriptAtOrigin(&m_Bomb.vms[i], i + M_PILLAR_FIRST_SCRIPT);
         }
         Sound_Queue(SOUND_POWER_1);
-        m_Bomb.parts[0].pos = (VEC3) { player->pos.x, 224.0f, 0.42f };
-        m_Bomb.parts[1].pos = (VEC3) { 192.0f, player->pos.y, 0.415f };
-        m_Bomb.parts[2].pos = (VEC3) { player->pos.x, 224.0f, 0.41f };
-        m_Bomb.parts[3].pos = (VEC3) { 192.0f, player->pos.y, 0.405f };
+        m_Bomb.parts[0].pos = (VEC3) { m_PlayerPos.x, 224.0f, 0.42f };
+        m_Bomb.parts[1].pos = (VEC3) { 192.0f, m_PlayerPos.y, 0.415f };
+        m_Bomb.parts[2].pos = (VEC3) { m_PlayerPos.x, 224.0f, 0.41f };
+        m_Bomb.parts[3].pos = (VEC3) { 192.0f, m_PlayerPos.y, 0.405f };
         ScreenEffect_Shake(60, 2, 6);
     } else {
         if (M_Timer()->current == M_SHAKE_WARMUP_FRAMES) {
@@ -334,7 +334,6 @@ static void M_ReimuB(void)
 // three.
 static void M_MarisaA(void)
 {
-    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         return;
     }
@@ -347,7 +346,7 @@ static void M_MarisaA(void)
             BOMB_PART *const star = &m_Bomb.parts[i];
             Anm_StartScriptAtOrigin(
                 &m_Bomb.vms[i], i % 3 + M_STAR_FIRST_SCRIPT);
-            star->pos = player->pos;
+            star->pos = m_PlayerPos;
             const float angle = (float)i * MATH_TWO_PI / 8.0f;
             star->velocity.x = X87_Cos(angle) * 2.0f;
             star->velocity.y = X87_Sin(angle) * 2.0f;
@@ -382,7 +381,6 @@ static void M_MarisaA(void)
 // the player while it runs. Its box acts three frames in four.
 static void M_MarisaB(void)
 {
-    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         Player_SetSpeedScale(1.0f);
         return;
@@ -394,7 +392,7 @@ static void M_MarisaB(void)
         Player_SetInvulnerableFrames(360);
         for (int32_t i = 0; i < M_BEAM_SPRITES; i++) {
             Anm_StartScriptAtOrigin(&m_Bomb.vms[i], i + M_BEAM_FIRST_SCRIPT);
-            m_Bomb.parts[i].pos = player->pos;
+            m_Bomb.parts[i].pos = m_PlayerPos;
         }
         Sound_Queue(SOUND_SPARK);
         Player_SetSpeedScale(M_BEAM_SPEED_SCALE);
@@ -409,12 +407,12 @@ static void M_MarisaB(void)
             BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[0];
             *area = (BOMB_CLEAR_AREA) {
                 192.0f,
-                player->pos.y / 2.0f,
+                m_PlayerPos.y / 2.0f,
                 384.0f,
-                player->pos.y,
+                m_PlayerPos.y,
             };
             box->size.x = 384.0f;
-            box->size.y = player->pos.y;
+            box->size.y = m_PlayerPos.y;
             box->pos.x = area->x;
             box->pos.y = area->y;
             box->damage = 12;
@@ -514,7 +512,7 @@ static void M_DrawMarisaB(const ANM_DRAW *const draw)
             continue;
         }
         float angle = 0.62831855f * (float)i / 3.0f - 3.1415927f + 1.2566371f;
-        vm->pos = g_Player.pos;
+        vm->pos = m_PlayerPos;
         vm->pos.x +=
             X87_Cos(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
         vm->pos.y +=
@@ -533,16 +531,20 @@ void Bomb_Reset(void)
     memset(&m_Bomb, 0, sizeof(m_Bomb));
 }
 
-void Bomb_Start(void)
+void Bomb_Start(const VEC3 player_pos, const VEC3 target)
 {
+    m_PlayerPos = player_pos;
+    m_Target = target;
     m_Bomb.running = true;
     Timer_Set(&m_Bomb.timer, 0);
     m_Bomb.duration = 999;
     M_Strategy()->update();
 }
 
-void Bomb_Update(void)
+void Bomb_Update(const VEC3 player_pos, const VEC3 target)
 {
+    m_PlayerPos = player_pos;
+    m_Target = target;
     M_Strategy()->update();
 }
 
@@ -586,8 +588,9 @@ int32_t Bomb_DamageEnemy(const VEC3 min, const VEC3 max, int32_t *const hits)
     return damage;
 }
 
-void Bomb_Draw(void)
+void Bomb_Draw(const VEC3 player_pos)
 {
+    m_PlayerPos = player_pos;
     if (!m_Bomb.running) {
         return;
     }

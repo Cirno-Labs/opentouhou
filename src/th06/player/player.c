@@ -300,7 +300,7 @@ static void M_Move(void)
 static void M_StartBomb(void)
 {
     Session_AddBombsUsed(1);
-    Bomb_Start();
+    Bomb_Start(g_Player.pos, g_Player.homing_target);
     Enemy_BombSpellCard();
     Session_SubRank(200);
 }
@@ -428,7 +428,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     }
     Bomb_ClearAreas();
     if (g_Bomb->running) {
-        Bomb_Update();
+        Bomb_Update(player->pos, player->homing_target);
     } else if (
         !Gui_IsMsgRunning() && player->state.bomb_window != 0
         && g_Session->player.bombs > 0 && g_Buttons->pressed.bomb) {
@@ -465,7 +465,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     Player_DrawShots(PLAYER_BULLET_FLYING);
-    Bomb_Draw();
+    Bomb_Draw(g_Player.pos);
     PLAYER *const player = &g_Player;
     ANM_DRAW draw = Playfield_GetScreenDraw();
     draw.interpolate = true;

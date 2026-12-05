@@ -23,14 +23,14 @@ void Bomb_Reset(void)
     fake_Bomb.state.running = false;
 }
 
-void Bomb_Start(void)
+void Bomb_Start(const VEC3 player_pos, const VEC3 target)
 {
     fake_Bomb.start_count++;
     fake_Bomb.state.running = true;
     M_Update();
 }
 
-void Bomb_Update(void)
+void Bomb_Update(const VEC3 player_pos, const VEC3 target)
 {
     M_Update();
 }
@@ -48,6 +48,6 @@ int32_t Bomb_DamageEnemy(const VEC3 min, const VEC3 max, int32_t *const hits)
     return fake_Bomb.damage;
 }
 
-void Bomb_Draw(void)
+void Bomb_Draw(const VEC3 player_pos)
 {
 }

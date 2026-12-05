@@ -62,14 +62,16 @@ extern const BOMB *const g_Bomb;
 // Stops the bomb and clears all its state.
 void Bomb_Reset(void);
 
-// Starts the bomb of the shot type and runs its first frame.
-void Bomb_Start(void);
+// Starts the bomb of the shot type and runs its first frame, as
+// Bomb_Update does.
+void Bomb_Start(VEC3 player_pos, VEC3 target);
 
-// Runs the bomb of the shot type for a frame while it runs. On its first
-// frame, the bomb shows its name with Gui_ShowBombName, collects every
-// item and sets its duration. When the duration is over, it ends the name
-// and stops.
-void Bomb_Update(void);
+// Runs the bomb of the shot type for a frame while it runs, with the
+// player at player_pos and the homing target at target, whose x is -100
+// or less when there is none. On its first frame, the bomb shows its name
+// with Gui_ShowBombName, collects every item and sets its duration. When
+// the duration is over, it ends the name and stops.
+void Bomb_Update(VEC3 player_pos, VEC3 target);
 
 // Clears the sizes of the damage boxes and clear areas. A bomb that sets
 // the size of a clear area without its place reuses the place of the
@@ -81,5 +83,6 @@ void Bomb_ClearAreas(void);
 // *hits to the number of boxes that touch it.
 int32_t Bomb_DamageEnemy(VEC3 min, VEC3 max, int32_t *hits);
 
-// Records the active bomb and updates its sprite positions.
-void Bomb_Draw(void);
+// Records the active bomb, with the player at player_pos, and updates its
+// sprite positions.
+void Bomb_Draw(VEC3 player_pos);

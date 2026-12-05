@@ -84,15 +84,17 @@ extern const BOMB *const g_Bomb;
 void Bomb_Reset(void);
 
 // Starts the bomb of g_Session->run.shot_index, the focused one with
-// focused, and runs its first frame.
-void Bomb_Start(bool focused);
+// focused, and runs its first frame, as Bomb_Update does.
+void Bomb_Start(bool focused, VEC3 player_pos, VEC3 target);
 
 // Takes the cherry drain on a frame that the bomb timer ticks, then runs
-// the bomb for a frame. On its first frame, the bomb shows its name with
-// Gui_ShowBombName, collects every item, and sets its duration, its cherry
-// drain, the invulnerable frames and the bomb aura. When the duration is
+// the bomb for a frame, with the player at player_pos and the homing
+// target at target, whose x is -100 or less when there is none. On its
+// first frame, the bomb shows its name with Gui_ShowBombName, collects
+// every item, and sets its duration, its cherry drain, the invulnerable
+// frames and the bomb aura. When the duration is
 // over, it ends the name, restores the movement speed and stops.
-void Bomb_Update(void);
+void Bomb_Update(VEC3 player_pos, VEC3 target);
 
 // Clears the sizes of the damage boxes, frees the clear areas whose
 // frames ran out, and grows the circles of the others.
@@ -113,5 +115,6 @@ void Bomb_AddClearCircle(
     VEC3 pos, float radius, float growth, int32_t frames, ITEM_TYPE item);
 
 // Tints the stage over the first and last 60 frames of the running bomb,
-// then places its sprites in the play area and draws them with draw.
-void Bomb_Draw(const ANM_DRAW *draw);
+// then places its sprites in the play area, with the player at player_pos,
+// and draws them with draw.
+void Bomb_Draw(const ANM_DRAW *draw, VEC3 player_pos);
