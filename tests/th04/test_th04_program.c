@@ -231,6 +231,33 @@ TEST(attract_demo_enters_main_with_its_recorded_stage)
     }
 }
 
+TEST(fresh_main_clears_selection_or_attract_input_before_startup)
+{
+    const OPENING_ACTION actions[] = {
+        OPENING_GAME,
+        OPENING_EXTRA,
+        OPENING_DEMO,
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(actions); i++) {
+        M_Reset();
+        CHECK(Result_Ignore(g_GameDesc.init()));
+        FakeOpening_SetAction(actions[i]);
+        const INPUT_SAMPLE held = { .ok = true, .focus = true };
+        CHECK(M_Tick(&held));
+        if (actions[i] != OPENING_DEMO) {
+            CHECK_EQ_INT(g_Program.run.input.actions, GAME_KEY_OK);
+            CHECK(g_Program.run.input.focus);
+            FakeSelection_Complete(false);
+            CHECK(M_Tick(&held));
+        }
+        CHECK(FakeGameplay_IsActive());
+        CHECK_EQ_INT(g_Program.run.input.actions, 0);
+        CHECK(!g_Program.run.input.focus);
+        g_GameDesc.shutdown();
+        NullShell_CloseFiles();
+    }
+}
+
 TEST(opening_and_audio_failures_stop_without_admitting_a_physical_edge)
 {
     for (unsigned stage = 0; stage < 2; stage++) {
@@ -556,7 +583,9 @@ TEST(game_over_refusal_replaces_main_then_delays_registration)
     FakeGameplay_Request(GAMEPLAY_GAME_OVER);
     CHECK(M_Tick(&sample));
     const uint64_t edge = FakeGameOver_GetClock().edges;
-    FakeGameOver_Complete(GAME_OVER_SCORE, (INPUT_FRAME) {});
+    FakeGameOver_Complete(
+        GAME_OVER_SCORE,
+        (INPUT_FRAME) { .actions = GAME_KEY_SHOT, .focus = true });
     CHECK(M_Tick(&sample));
     CHECK(!FakeGameOver_IsActive());
     CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
@@ -565,6 +594,8 @@ TEST(game_over_refusal_replaces_main_then_delays_registration)
     SESSION session = FakeGameplay_GetSession();
     CHECK_EQ_INT(session.program, PROGRAM_ENDING);
     CHECK_EQ_INT(session.end_sequence, END_SEQUENCE_SCORE);
+    CHECK_EQ_INT(g_Program.run.input.actions, 0);
+    CHECK(!g_Program.run.input.focus);
     CHECK_EQ_INT(session.statistics.frames, 123);
     CHECK_EQ_INT(session.score[2], 4);
     for (unsigned frame = 0; frame < 130 && !FakeRegistration_IsActive();
@@ -660,6 +691,42 @@ static void M_CompleteEndingScreen(const FAKE_ENDING_SCREEN screen)
     FakeEnding_Complete();
     const INPUT_SAMPLE sample = {};
     CHECK(M_Tick(&sample));
+}
+
+TEST(fresh_op_clears_previous_process_input_before_begin)
+{
+    for (unsigned from_ending = 0; from_ending < 2; from_ending++) {
+        if (from_ending != 0) {
+            M_EnterEnding(END_SEQUENCE_EXTRA, 1);
+            FakeRegistration_Complete();
+            const INPUT_SAMPLE sample = {};
+            CHECK(M_Tick(&sample));
+            M_CompleteEndingScreen(FAKE_ENDING_CONGRATULATIONS);
+            FakeEnding_Complete();
+        } else {
+            M_Reset();
+            CHECK(Result_Ignore(g_GameDesc.init()));
+            FakeOpening_SetAction(OPENING_GAME);
+            const INPUT_SAMPLE sample = {};
+            CHECK(M_Tick(&sample));
+            FakeSelection_Complete(false);
+            CHECK(M_Tick(&sample));
+            FakeGameplay_Request(GAMEPLAY_RETURN_OPENING);
+        }
+        g_Program.run.input = (INPUT_FRAME) {
+            .actions = GAME_KEY_OK | GAME_KEY_LEFT,
+            .focus = true,
+        };
+        // Stop at OP Begin, before the fake samples its own startup key.
+        FakeOpening_Fail(FAKE_OPENING_BEGIN);
+        const INPUT_SAMPLE held = { .ok = true, .focus = true };
+        CHECK(!M_Tick(&held));
+        CHECK_EQ_INT(g_Program.run.session.program, PROGRAM_OPENING);
+        CHECK_EQ_INT(g_Program.run.input.actions, 0);
+        CHECK(!g_Program.run.input.focus);
+        g_GameDesc.shutdown();
+        NullShell_CloseFiles();
+    }
 }
 
 TEST(normal_endings_run_cutscene_staff_verdict_then_registration)
