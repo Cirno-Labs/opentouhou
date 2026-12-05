@@ -1,0 +1,99 @@
+#include "tests/test.h"
+#include "th03/input.h"
+#include "th03/menu.h"
+#include "th03/session.h"
+
+static MENU_EVENTS M_Press(const uint16_t keys)
+{
+    Menu_Update(0);
+    return Menu_Update(keys);
+}
+
+TEST(gate_admits_held_input_only_when_begun_open)
+{
+    Session_Init(&(const SETTINGS) {});
+    Menu_End();
+    Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, true);
+    MENU_EVENTS events = Menu_Update(GAME_KEY_DOWN);
+    CHECK(events.redraw);
+    CHECK_EQ_INT(events.moved_from, 0);
+    CHECK_EQ_INT(g_Menu->selection, 1);
+    CHECK(!g_Menu->gates[MENU_PAGE_MAIN].input_allowed);
+    CHECK_EQ_INT(Menu_Update(GAME_KEY_DOWN).moved_from, -1);
+    CHECK_EQ_INT(g_Menu->selection, 1);
+    M_Press(GAME_KEY_UP);
+    M_Press(GAME_KEY_UP);
+    CHECK_EQ_INT(g_Menu->selection, 5);
+    Menu_Begin(MENU_PAGE_OPTIONS, 3, 0, 0, false);
+    CHECK_EQ_INT(Menu_Update(GAME_KEY_DOWN).moved_from, -1);
+    CHECK_EQ_INT(M_Press(GAME_KEY_DOWN).moved_from, 0);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
+}
+
+TEST(update_reports_choice_cancel_and_both_adjust_keys)
+{
+    Session_Init(&(const SETTINGS) {});
+    Menu_End();
+    Menu_Begin(MENU_PAGE_OPTIONS, 3, 1, 0, true);
+    MENU_EVENTS events = Menu_Update(GAME_KEY_DOWN | GAME_KEY_OK);
+    CHECK_EQ_INT(events.chosen, 2);
+    CHECK(!events.cancel);
+    CHECK_EQ_INT(M_Press(GAME_KEY_RIGHT).adjust, 1);
+    CHECK_EQ_INT(M_Press(GAME_KEY_LEFT).adjust, -1);
+    CHECK_EQ_INT(
+        M_Press(GAME_KEY_LEFT | GAME_KEY_RIGHT).adjust, MENU_ADJUST_BOTH);
+    events = M_Press(GAME_KEY_CANCEL);
+    CHECK(events.cancel);
+    CHECK_EQ_INT(events.chosen, -1);
+    CHECK_EQ_INT(M_Press(GAME_KEY_UP | GAME_KEY_DOWN).moved_from, -1);
+}
+
+TEST(skip_rows_and_idle_frame)
+{
+    Session_Init(&(const SETTINGS) {});
+    Menu_End();
+    Menu_Begin(MENU_PAGE_MAIN, 6, 0, 1u << 1, true);
+    Menu_Update(GAME_KEY_DOWN);
+    CHECK_EQ_INT(g_Menu->selection, 2);
+    CHECK_EQ_INT(g_Menu->idle_frame, 1);
+    Menu_Update(0);
+    Menu_Update(0);
+    CHECK_EQ_INT(g_Menu->idle_frame, 3);
+    Menu_Update(GAME_KEY_UP);
+    CHECK_EQ_INT(g_Menu->selection, 0);
+    CHECK_EQ_INT(g_Menu->idle_frame, 1);
+    Menu_End();
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_NONE);
+    CHECK_EQ_INT(g_Menu->selection, 0);
+}
+
+TEST(debouncing_requires_a_fresh_confirmation_and_keeps_directions)
+{
+    for (size_t fix = 0; fix < 2; fix++) {
+        Session_Init(&(const SETTINGS) { .fix_debouncing = fix != 0 });
+        Menu_End();
+        Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, true);
+        CHECK_EQ_INT(Menu_Update(GAME_KEY_SHOT).chosen, fix != 0 ? -1 : 0);
+        CHECK_EQ_INT(Menu_Update(GAME_KEY_SHOT).chosen, -1);
+        CHECK_EQ_INT(M_Press(GAME_KEY_SHOT).chosen, 0);
+        CHECK_EQ_INT(Menu_Update(GAME_KEY_SHOT).chosen, -1);
+    }
+    Session_Init(&(const SETTINGS) { .fix_debouncing = true });
+    Menu_End();
+    Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, true);
+    CHECK_EQ_INT(Menu_Update(GAME_KEY_SHOT | GAME_KEY_DOWN).chosen, -1);
+    CHECK_EQ_INT(g_Menu->selection, 1);
+}
+
+TEST(a_following_page_keeps_the_confirm_lock)
+{
+    Session_Init(&(const SETTINGS) { .fix_debouncing = true });
+    Menu_End();
+    Menu_Begin(MENU_PAGE_MAIN, 6, 4, 0, true);
+    CHECK_EQ_INT(M_Press(GAME_KEY_OK).chosen, 4);
+    Menu_Begin(MENU_PAGE_OPTIONS, 3, 0, 0, true);
+    CHECK_EQ_INT(Menu_Update(GAME_KEY_OK).chosen, 0);
+    Menu_End();
+    Menu_Begin(MENU_PAGE_VERSUS, 3, 0, 0, true);
+    CHECK_EQ_INT(Menu_Update(GAME_KEY_OK).chosen, -1);
+}

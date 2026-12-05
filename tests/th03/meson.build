@@ -29,7 +29,7 @@ foreach name : [
   'palette',
   'text',
   'draw',
-  'main_menu',
+  'menu',
   'title',
   'dialogue',
   'selection',
