@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th01/th01_video.h"
-#include "th01/shape.h"
+#include "th01/display/shape.h"
 
 #include "core/base/arena.h"
 

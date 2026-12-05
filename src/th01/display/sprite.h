@@ -2,7 +2,7 @@
 
 #include "th01/assets/loaders/bos.h"
 #include "th01/assets/loaders/ptn.h"
-#include "th01/video.h"
+#include "th01/display/video.h"
 
 // Draws a full PTN image (quarter -1) or quarter 0..3 in reading order,
 // with left rounded down to eight; erase restores page 1 to page 0.

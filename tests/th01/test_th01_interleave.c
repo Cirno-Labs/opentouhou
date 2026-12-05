@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th01/th01_sprites.h"
 #include "tests/th01/th01_video.h"
-#include "th01/interleave.h"
+#include "th01/display/interleave.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"

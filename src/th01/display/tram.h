@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/text.h"
+#include "th01/display/text.h"
 
 typedef enum {
     TRAM_TRANSPARENT = -1,

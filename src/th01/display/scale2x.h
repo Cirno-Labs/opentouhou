@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/video.h"
+#include "th01/display/video.h"
 
 // Doubles a rectangle from page 1 onto page 0, with index 0 transparent.
 // Rounds lefts down to 8 and width down to 16; both must fit their pages.

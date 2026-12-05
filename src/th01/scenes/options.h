@@ -3,8 +3,8 @@
 // The options pushed over the title's main menu, with the music test as
 // their second page.
 
+#include "th01/display/text.h"
 #include "th01/scene.h"
-#include "th01/text.h"
 
 typedef struct {
     GAME_TEXT_FONT font;

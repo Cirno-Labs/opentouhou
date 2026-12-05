@@ -1,7 +1,7 @@
-#include "th01/present.h"
+#include "th01/display/present.h"
 
-#include "th01/tram.h"
-#include "th01/video.h"
+#include "th01/display/tram.h"
+#include "th01/display/video.h"
 
 #include "core/gfx.h"
 

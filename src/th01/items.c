@@ -1,8 +1,8 @@
 #include "th01/items.h"
 
+#include "th01/display/shape.h"
 #include "th01/hud.h"
 #include "th01/session.h"
-#include "th01/shape.h"
 #include "th01/sound.h"
 
 #include "core/base/utils.h"

@@ -1,6 +1,6 @@
 #include "tests/test.h"
-#include "th01/shape.h"
-#include "th01/sprite.h"
+#include "th01/display/shape.h"
+#include "th01/display/sprite.h"
 
 #include "core/base/memory.h"
 

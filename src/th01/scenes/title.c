@@ -1,10 +1,10 @@
 #include "th01/scenes/title.h"
 
 #include "th01/assets/state.h"
+#include "th01/display/palette.h"
 #include "th01/input.h"
 #include "th01/menu.h"
 #include "th01/music.h"
-#include "th01/palette.h"
 #include "th01/program.h"
 #include "th01/rng.h"
 #include "th01/scenes/options.h"

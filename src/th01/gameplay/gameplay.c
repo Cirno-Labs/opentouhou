@@ -2,6 +2,7 @@
 
 #include "th01/boss/entity.h"
 #include "th01/boss/strategy.h"
+#include "th01/display/tram.h"
 #include "th01/extend.h"
 #include "th01/gameplay/life.h"
 #include "th01/hud_hp.h"
@@ -13,7 +14,6 @@
 #include "th01/sound.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
-#include "th01/tram.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/master_rng.h"

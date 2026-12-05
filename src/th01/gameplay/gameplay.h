@@ -5,12 +5,12 @@
 
 #include "th01/assets/loaders/gameplay.h"
 #include "th01/boss/strategy.h"
+#include "th01/display/palette.h"
+#include "th01/display/text.h"
 #include "th01/input.h"
 #include "th01/invincibility.h"
-#include "th01/palette.h"
 #include "th01/player.h"
 #include "th01/session.h"
-#include "th01/text.h"
 #include "th01/wait.h"
 
 // The run's state, which the parts of gameplay share.

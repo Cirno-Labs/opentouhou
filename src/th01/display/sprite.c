@@ -1,4 +1,4 @@
-#include "th01/sprite.h"
+#include "th01/display/sprite.h"
 
 static int32_t M_Floor(const int32_t value, const int32_t unit)
 {

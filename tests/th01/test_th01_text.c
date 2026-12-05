@@ -2,10 +2,10 @@
 #include "tests/test_fonts.h"
 #include "tests/th01/th01_video.h"
 #include "th01/bonus.h"
+#include "th01/display/text.h"
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/scenes/route_select.c"
-#include "th01/text.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"

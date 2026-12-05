@@ -1,8 +1,8 @@
 #include "th01/scenes/logo.h"
 
 #include "th01/assets/state.h"
+#include "th01/display/video.h"
 #include "th01/program.h"
-#include "th01/video.h"
 
 #include "pc98/zun/logo1.h"
 

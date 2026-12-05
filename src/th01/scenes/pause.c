@@ -1,11 +1,11 @@
 #include "th01/scenes/pause.h"
 
+#include "th01/display/palette.h"
+#include "th01/display/sprite.h"
 #include "th01/gameplay.h"
 #include "th01/input.h"
-#include "th01/palette.h"
 #include "th01/player.h"
 #include "th01/program.h"
-#include "th01/sprite.h"
 #include "th01/wait.h"
 
 typedef enum {
