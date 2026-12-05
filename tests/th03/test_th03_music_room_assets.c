@@ -1,44 +1,30 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/assets/loaders/pictures.h"
+#include "tests/th03/fakes/fonts.h"
+#include "tests/th03/fakes/pictures.h"
 #include "th03/scenes/music_room.h"
 
 #include "core/base/arena.h"
 
 #include <string.h>
 
-static size_t m_Texts;
-static int32_t m_Width;
-static bool m_Short;
-
-RESULT Pictures_Load(
-    VFS *const files, const char *const name, const ALLOCATOR *const allocator,
-    PI_IMAGE *const out)
+// Checks the texts the load passed to the fonts: the title, the quit
+// choice, then comment lines without line breaks.
+static void M_CheckTexts(const bool short_lines)
 {
-    CHECK_EQ_STR(name, "OP3.PI");
-    memset(out, 0, sizeof(*out));
-    out->width = m_Width;
-    out->height = 400;
-    return OK;
-}
-
-RESULT Fonts_LoadText(
-    const TEXT_FONT *const font, const char *const text,
-    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
-{
-    if (m_Texts == 0) {
-        CHECK(strstr(text, "夢は時空を越えて") != nullptr);
-    } else if (m_Texts == MUSIC_ROOM_QUIT) {
-        CHECK(strstr(text, "Ｑｕｉｔ") != nullptr);
-    } else if (m_Texts > MUSIC_ROOM_QUIT) {
-        CHECK_EQ_INT(strlen(text), m_Short ? 9 : 43);
-        CHECK_EQ_INT(memcmp(text, "日本語", 9), 0);
-        CHECK(strchr(text, '\r') == nullptr);
-        CHECK(strchr(text, '\n') == nullptr);
+    for (size_t i = 0; i < fake_Fonts.text_count && i < FAKE_MAX_TEXTS; i++) {
+        const char *const text = fake_Fonts.texts[i];
+        if (i == 0) {
+            CHECK(strstr(text, "夢は時空を越えて") != nullptr);
+        } else if (i == MUSIC_ROOM_QUIT) {
+            CHECK(strstr(text, "Ｑｕｉｔ") != nullptr);
+        } else if (i > MUSIC_ROOM_QUIT) {
+            CHECK_EQ_INT(strlen(text), short_lines ? 9 : 43);
+            CHECK_EQ_INT(memcmp(text, "日本語", 9), 0);
+            CHECK(strchr(text, '\r') == nullptr);
+            CHECK(strchr(text, '\n') == nullptr);
+        }
     }
-    memset(out, 0, sizeof(*out));
-    m_Texts++;
-    return OK;
 }
 
 static void M_Load(const uint8_t invalid)
@@ -67,14 +53,19 @@ static void M_Load(const uint8_t invalid)
     ARENA arena;
     Arena_Init(&arena, "Music Room assets", 2 * 1024 * 1024);
     MUSIC_ROOM_ASSETS assets;
-    m_Texts = 0;
-    m_Width = invalid == 4 ? 320 : 640;
-    m_Short = invalid == 3;
+    memset(&fake_Fonts, 0, sizeof(fake_Fonts));
+    memset(&fake_Pictures, 0, sizeof(fake_Pictures));
+    fake_Pictures.width = invalid == 4 ? 320 : 640;
+    fake_Pictures.height = 400;
     const bool loaded = Result_Ignore(
         MusicRoom_Load(files, nullptr, Arena_Allocator(&arena), &assets));
     CHECK_EQ_INT(loaded, invalid == 0 || invalid == 3);
     if (loaded) {
-        CHECK_EQ_INT(m_Texts, 21 + 380);
+        CHECK_EQ_INT(fake_Fonts.text_count, 21 + 380);
+    }
+    M_CheckTexts(invalid == 3);
+    if (fake_Pictures.loads > 0) {
+        CHECK_EQ_STR(fake_Pictures.path, "OP3.PI");
     }
     Vfs_Destroy(files);
     Arena_Free(&arena);
