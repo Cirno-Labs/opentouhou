@@ -744,16 +744,21 @@ waiting:
 void Gameplay_Update(void)
 {
     const M_EVENTS events = M_Step(g_Input);
-    if (m_Gameplay.result != M_RUNNING) {
-        Scene_Request(
-            m_Gameplay.result == M_COMPLETE ? SCENE_WINNER : SCENE_OPENING);
+    if (m_Gameplay.result == M_COMPLETE) {
+        Scene_Notify(SCENE_EVENT_BATTLE_END);
+        return;
+    }
+    if (m_Gameplay.result == M_QUIT) {
+        // A demo quits on its end or a key; a battle only from the pause.
+        Scene_Notify(
+            g_Session->demo != 0 ? SCENE_EVENT_DONE : SCENE_EVENT_ABORT_GAME);
         return;
     }
     if (events.sensed) {
         Input_Keep(&m_Gameplay.input, false);
     }
     if (events.paused) {
-        Scene_Push(SCENE_PAUSE);
+        Scene_Notify(SCENE_EVENT_PAUSE);
     }
 }
 

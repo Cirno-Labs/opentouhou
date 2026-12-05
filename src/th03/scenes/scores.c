@@ -475,17 +475,17 @@ RESULT Scores_FlushSaves(void)
     return Saves_SaveScores(Shell_GetUserFiles(), &m_HighScores);
 }
 
-static SCENE M_Next(void)
+static SCENE_EVENT M_Next(void)
 {
     const SESSION *const session = g_Session;
     if (session->stage == STAGE_CLEAR && session->credits == 3
         && session->paletted[0] < 15) {
-        return SCENE_BONUS;
+        return SCENE_EVENT_OPEN_BONUS;
     }
     if (session->show_scores || session->stage == STAGE_CLEAR) {
-        return SCENE_OPENING;
+        return SCENE_EVENT_DONE;
     }
-    return SCENE_GAME_OVER;
+    return SCENE_EVENT_CONTINUE_PROMPT;
 }
 
 static void M_Update(void)
@@ -496,7 +496,7 @@ static void M_Update(void)
         if (Saves_CharactersUnlocked(&m_HighScores)) {
             Session_UnlockCharacters();
         }
-        Scene_Request(M_Next());
+        Scene_Notify(M_Next());
     } else if (events.sensed) {
         Input_Keep(g_Input, true);
     }

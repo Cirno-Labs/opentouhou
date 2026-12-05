@@ -63,3 +63,14 @@ test(
   ),
   suite: 'unit',
 )
+test(
+  'pc98/scene_strategy',
+  executable(
+    'test_pc98_scene_strategy',
+    'test_scene_strategy.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, pc98_scene_strategy_lib],
+    dependencies: [pc98_dep, test_deps],
+  ),
+  suite: 'unit',
+)

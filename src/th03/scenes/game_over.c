@@ -227,8 +227,10 @@ static void M_Update(void)
 {
     const M_EVENTS events = M_Step(g_Input);
     if (events.result != M_WAIT) {
-        Scene_Request(
-            events.result == M_RESUME ? SCENE_STAGE_INTRO : SCENE_OPENING);
+        Scene_Notify(
+            events.result == M_RESUME //
+                ? SCENE_EVENT_CONTINUE
+                : SCENE_EVENT_DONE);
     } else if (events.sensed) {
         Input_Keep(g_Input, true);
     }

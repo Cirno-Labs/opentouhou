@@ -270,7 +270,7 @@ static void M_Update(void)
         Input_ClearSingle();
     }
     if (events.complete) {
-        Scene_Request(SCENE_BATTLE);
+        Scene_Notify(SCENE_EVENT_INTRO_END);
     } else if (events.sensed) {
         Input_Keep(g_Input, true);
     }

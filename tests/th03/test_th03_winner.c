@@ -124,10 +124,10 @@ static void M_Begin(void)
     CHECK(Result_Ignore(g_SceneWinner.begin(SCENE_BATTLE)));
 }
 
-// What one update did: the scene it requested, SCENE_NONE for none, and
+// What one update did: the event it notified, FAKE_SCENE_NO_EVENT for none, and
 // whether it kept its input.
 typedef struct {
-    SCENE next;
+    SCENE_EVENT next;
     bool sensed;
 } STEP;
 
@@ -138,9 +138,9 @@ static STEP M_Poll(const uint16_t keys)
     Fake_Reset();
     g_SceneWinner.update();
     return (STEP) {
-        .next = Fake_CallCount("Scene_Request") > 0 //
-            ? fake_Scene.last_request
-            : SCENE_NONE,
+        .next = Fake_CallCount("Scene_Notify") > 0 //
+            ? fake_Scene.event
+            : FAKE_SCENE_NO_EVENT,
         .sensed = Fake_CallCount("Input_Keep") > 0,
     };
 }
@@ -154,7 +154,7 @@ static STEP M_Edge(const uint16_t keys)
 static void M_Advance(const uint16_t edge)
 {
     while (g_WaitVSync->edges < edge) {
-        CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
+        CHECK_EQ_INT(M_Edge(0).next, FAKE_SCENE_NO_EVENT);
     }
 }
 
@@ -189,11 +189,11 @@ TEST(fallback_orders_logos_flash_caption_and_held_key_exit)
     CHECK_EQ_INT(g_Video->pages[0][274 * 640 + 80], 15);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK_EQ_INT(M_Poll(GAME_KEY_OK).next, SCENE_NONE);
+    CHECK_EQ_INT(M_Poll(GAME_KEY_OK).next, FAKE_SCENE_NO_EVENT);
     M_Advance(186);
-    CHECK_EQ_INT(M_Edge(0).next, SCENE_OPENING);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_DONE);
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK_EQ_INT(M_Poll(0).next, SCENE_OPENING);
+    CHECK_EQ_INT(M_Poll(0).next, SCENE_EVENT_DONE);
     Arena_Free(&fixture.arena);
 }
 
@@ -225,7 +225,7 @@ TEST(music_measure_waits_resume_without_another_reference_edge)
     g_SceneWinner.update();
     CHECK_EQ_INT(Fake_CallCount("Input_Keep"), 1);
     M_Advance(168);
-    CHECK_EQ_INT(M_Edge(0).next, SCENE_OPENING);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_DONE);
     Arena_Free(&fixture.arena);
 }
 
@@ -266,12 +266,12 @@ TEST(the_caption_and_the_first_input_share_one_update)
     M_Advance(168);
     const STEP caption = M_Edge(GAME_KEY_OK);
     CHECK(caption.sensed);
-    CHECK_EQ_INT(caption.next, SCENE_NONE);
+    CHECK_EQ_INT(caption.next, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Video->pages[0][274 * 640 + 80], 15);
     for (size_t edge = 0; edge < 17; edge++) {
-        CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
+        CHECK_EQ_INT(M_Edge(0).next, FAKE_SCENE_NO_EVENT);
     }
-    CHECK_EQ_INT(M_Edge(0).next, SCENE_OPENING);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_DONE);
     Arena_Free(&fixture.arena);
 }
 
@@ -286,14 +286,14 @@ TEST(debouncing_ignores_the_battle_key_until_release_and_a_fresh_press)
         M_Begin();
         bool complete = false;
         for (size_t edge = 0; edge < 250; edge++) {
-            complete |= M_Edge(GAME_KEY_SHOT).next != SCENE_NONE;
+            complete |= M_Edge(GAME_KEY_SHOT).next != FAKE_SCENE_NO_EVENT;
         }
         CHECK_EQ_INT(complete, fix == 0);
         if (fix != 0) {
-            CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
-            CHECK_EQ_INT(M_Edge(GAME_KEY_SHOT).next, SCENE_NONE);
+            CHECK_EQ_INT(M_Edge(0).next, FAKE_SCENE_NO_EVENT);
+            CHECK_EQ_INT(M_Edge(GAME_KEY_SHOT).next, FAKE_SCENE_NO_EVENT);
             for (size_t edge = 0; edge < 18; edge++) {
-                complete |= M_Edge(GAME_KEY_SHOT).next != SCENE_NONE;
+                complete |= M_Edge(GAME_KEY_SHOT).next != FAKE_SCENE_NO_EVENT;
             }
             CHECK(complete);
         }
@@ -302,17 +302,17 @@ TEST(debouncing_ignores_the_battle_key_until_release_and_a_fresh_press)
 }
 
 // Runs the winner screen to its end, pressing OK after the caption;
-// returns the scene it requests.
-static SCENE M_Finish(void)
+// returns the event it notifies.
+static SCENE_EVENT M_Finish(void)
 {
     for (uint16_t edge = 0; edge < 400; edge++) {
         const STEP step =
             M_Edge(edge >= 170 && edge % 2 != 0 ? GAME_KEY_OK : 0);
-        if (step.next != SCENE_NONE) {
+        if (step.next != FAKE_SCENE_NO_EVENT) {
             return step.next;
         }
     }
-    return SCENE_NONE;
+    return FAKE_SCENE_NO_EVENT;
 }
 
 TEST(a_story_moves_on_to_its_next_opponent_dialogue_or_ending)
@@ -321,23 +321,25 @@ TEST(a_story_moves_on_to_its_next_opponent_dialogue_or_ending)
     M_Init(&fixture);
     M_Story(STAGE_4, 1);
     M_Begin();
-    CHECK_EQ_INT(M_Finish(), SCENE_SCORES);
+    CHECK_EQ_INT(M_Finish(), SCENE_EVENT_ENTER_SCORE);
     Arena_Free(&fixture.arena);
     M_Init(&fixture);
     M_Story(STAGE_8, 0);
     CHECK_EQ_INT(g_Session->opponents[STAGE_8], 15);
     M_Begin();
     CHECK_EQ_INT(g_Session->paletted[1], 15);
-    CHECK_EQ_INT(M_Finish(), SCENE_DIALOGUE);
+    CHECK_EQ_INT(M_Finish(), SCENE_EVENT_OPEN_DIALOGUE);
     Arena_Free(&fixture.arena);
     for (uint8_t stage = STAGE_9; stage <= STAGE_ENDING; stage++) {
         M_Init(&fixture);
         M_Story(stage, 0);
         M_Begin();
-        CHECK_EQ_INT(Fake_CallCount("Scene_Request"), 1);
+        CHECK_EQ_INT(Fake_CallCount("Scene_Notify"), 1);
         CHECK_EQ_INT(
-            fake_Scene.last_request,
-            stage == STAGE_9 ? SCENE_DIALOGUE : SCENE_ENDING);
+            fake_Scene.event,
+            stage == STAGE_9 //
+                ? SCENE_EVENT_OPEN_DIALOGUE
+                : SCENE_EVENT_GAME_CLEAR);
         CHECK_EQ_INT(m_Starts, 0);
         Arena_Free(&fixture.arena);
     }

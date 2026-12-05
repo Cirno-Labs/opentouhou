@@ -145,7 +145,10 @@ static void M_Update(void)
     M_Sense(events);
     if (events.result != M_WAIT) {
         Gameplay_Resume(events.result == M_QUIT, &m_Pause.input);
-        Scene_Pop();
+        Scene_Notify(
+            events.result == M_QUIT //
+                ? SCENE_EVENT_ABORT_GAME
+                : SCENE_EVENT_RESUME_GAME);
     }
 }
 

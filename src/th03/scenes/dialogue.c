@@ -10,14 +10,14 @@
 #include "core/base/assert.h"
 
 // The first step keeps the input it reads even when the script ends.
-static void M_Play(const SCENE next, const bool first)
+static void M_Play(const SCENE_EVENT next, const bool first)
 {
     const CUTSCENE_EVENTS events = Cutscene_Update(g_Input);
     if (events.sensed && (first || !events.complete)) {
         Input_Keep(g_Input, true);
     }
     if (events.complete) {
-        Scene_Request(next);
+        Scene_Notify(next);
     }
 }
 
@@ -34,13 +34,13 @@ static RESULT M_BeginDialogue(const SCENE from)
     Text_Clear(TEXT_WHITE);
     Cutscene_Begin(&g_Assets->cutscenes.dialogue[character][part]);
     Program_Enter(from);
-    M_Play(SCENE_STAGE_INTRO, true);
+    M_Play(SCENE_EVENT_NEXT_STAGE, true);
     return OK;
 }
 
 static void M_UpdateDialogue(void)
 {
-    M_Play(SCENE_STAGE_INTRO, false);
+    M_Play(SCENE_EVENT_NEXT_STAGE, false);
 }
 
 static RESULT M_BeginBonus(const SCENE from)
@@ -52,13 +52,13 @@ static RESULT M_BeginBonus(const SCENE from)
     Video_ShowPage(0);
     Cutscene_Begin(&g_Assets->cutscenes.bonus);
     Program_Enter(from);
-    M_Play(SCENE_OPENING, true);
+    M_Play(SCENE_EVENT_DONE, true);
     return OK;
 }
 
 static void M_UpdateBonus(void)
 {
-    M_Play(SCENE_OPENING, false);
+    M_Play(SCENE_EVENT_DONE, false);
 }
 
 const SCENE_STRATEGY g_SceneDialogue = {

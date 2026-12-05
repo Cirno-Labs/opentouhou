@@ -179,10 +179,10 @@ static void M_Init(FIXTURE *const fixture)
     M_LoadScores();
 }
 
-// What one update did: the scene it requested, SCENE_NONE for none,
+// What one update did: the event it notified, FAKE_SCENE_NO_EVENT for none,
 // whether it kept its input and whether it asked to save the scores.
 typedef struct {
-    SCENE next;
+    SCENE_EVENT next;
     bool sensed;
     bool save_scores;
 } STEP;
@@ -206,9 +206,9 @@ static STEP M_Poll(const uint16_t keys)
     g_SceneScores.update();
     CHECK(Result_Ignore(Scores_FlushSaves()));
     return (STEP) {
-        .next = Fake_CallCount("Scene_Request") > 0 //
-            ? fake_Scene.last_request
-            : SCENE_NONE,
+        .next = Fake_CallCount("Scene_Notify") > 0 //
+            ? fake_Scene.event
+            : FAKE_SCENE_NO_EVENT,
         .sensed = Fake_CallCount("Input_Keep") > 0,
         .save_scores = File_Exists(m_ScoresPath),
     };
@@ -289,7 +289,7 @@ TEST(held_entry_key_requires_release_then_press_and_saves_once_after_fade)
         CHECK(!M_Poll(GAME_KEY_SHOT).sensed);
     }
     for (size_t edge = 0; edge < 35; edge++) {
-        CHECK_EQ_INT(M_Edge(GAME_KEY_SHOT).next, SCENE_NONE);
+        CHECK_EQ_INT(M_Edge(GAME_KEY_SHOT).next, FAKE_SCENE_NO_EVENT);
     }
     CHECK_EQ_INT(m_EventCount, 2);
     CHECK(M_Edge(0).sensed);
@@ -301,16 +301,16 @@ TEST(held_entry_key_requires_release_then_press_and_saves_once_after_fade)
     }
     const STEP save = M_Edge(0);
     CHECK(save.save_scores);
-    CHECK_EQ_INT(save.next, SCENE_NONE);
+    CHECK_EQ_INT(save.next, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Scores->sections[0].keys[0], 0x5e);
     CHECK_EQ_INT(g_Scores->sections[0].keys[1], 0x0e);
     CHECK_EQ_INT(g_Scores->sections[0].reserved, 0x10);
     CHECK_EQ_INT(g_Session->seed, 0x12345678);
     CHECK(!M_Poll(GAME_KEY_SHOT).save_scores);
     m_Faded = true;
-    CHECK(M_Poll(GAME_KEY_SHOT).next != SCENE_NONE);
+    CHECK(M_Poll(GAME_KEY_SHOT).next != FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(m_Events[3], 2);
-    CHECK(M_Poll(GAME_KEY_SHOT).next != SCENE_NONE);
+    CHECK(M_Poll(GAME_KEY_SHOT).next != FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(m_EventCount, 4);
     Arena_Free(&fixture.arena);
 }
@@ -326,11 +326,11 @@ TEST(existing_credits_skip_the_music_fade_and_all_ranks_keep_their_clear_state)
     }
     M_Edge(GAME_KEY_OK);
     for (size_t edge = 0; edge < 34; edge++) {
-        CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
+        CHECK_EQ_INT(M_Edge(0).next, FAKE_SCENE_NO_EVENT);
     }
     const STEP events = M_Edge(0);
     CHECK(events.save_scores);
-    CHECK(events.next != SCENE_NONE);
+    CHECK(events.next != FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(m_EventCount, 2);
     for (size_t rank = 0; rank < 4; rank++) {
         CHECK_EQ_INT(g_Scores->sections[rank].cleared, 18);
@@ -396,9 +396,9 @@ TEST(unqualified_scores_skip_entry_and_keep_the_complete_table)
     CHECK(memcmp(g_Scores, &before, sizeof(before)) == 0);
     CHECK(M_Edge(GAME_KEY_SHOT).sensed);
     for (size_t edge = 0; edge < 34; edge++) {
-        CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
+        CHECK_EQ_INT(M_Edge(0).next, FAKE_SCENE_NO_EVENT);
     }
-    CHECK(M_Edge(0).next != SCENE_NONE);
+    CHECK(M_Edge(0).next != FAKE_SCENE_NO_EVENT);
     Arena_Free(&fixture.arena);
 }
 
@@ -565,17 +565,17 @@ TEST(debouncing_does_not_enter_a_name_letter_with_the_previous_scene_key)
 
 // Runs the scores from from to their end with OK pressed once the table
 // shows; returns the scene they request.
-static SCENE M_Finish(const SCENE from)
+static SCENE_EVENT M_Finish(const SCENE from)
 {
     M_Begin(from);
     m_Faded = true;
     for (size_t edge = 0; edge < 200; edge++) {
         const STEP step = M_Edge(edge == 35 ? GAME_KEY_OK : 0);
-        if (step.next != SCENE_NONE) {
+        if (step.next != FAKE_SCENE_NO_EVENT) {
             return step.next;
         }
     }
-    return SCENE_NONE;
+    return FAKE_SCENE_NO_EVENT;
 }
 
 TEST(a_clear_on_all_credits_before_the_extras_leads_to_the_bonus)
@@ -589,7 +589,9 @@ TEST(a_clear_on_all_credits_before_the_extras_leads_to_the_bonus)
                 0);
             CHECK_EQ_INT(
                 M_Finish(SCENE_ENDING),
-                credits == 3 && character < 7 ? SCENE_BONUS : SCENE_OPENING);
+                credits == 3 && character < 7 //
+                    ? SCENE_EVENT_OPEN_BONUS
+                    : SCENE_EVENT_DONE);
             Arena_Free(&fixture.arena);
         }
     }
@@ -600,11 +602,11 @@ TEST(a_lost_story_continues_and_a_view_returns_to_the_opening)
     FIXTURE fixture;
     M_Init(&fixture);
     M_Session(&(const SETTINGS) {}, 1, 0, 4, 0);
-    CHECK_EQ_INT(M_Finish(SCENE_WINNER), SCENE_GAME_OVER);
+    CHECK_EQ_INT(M_Finish(SCENE_WINNER), SCENE_EVENT_CONTINUE_PROMPT);
     Arena_Free(&fixture.arena);
     M_Init(&fixture);
     M_Session(&(const SETTINGS) {}, 1, 0, 4, 0);
-    CHECK_EQ_INT(M_Finish(SCENE_TITLE), SCENE_OPENING);
+    CHECK_EQ_INT(M_Finish(SCENE_TITLE), SCENE_EVENT_DONE);
     CHECK(g_Session->show_scores);
     Arena_Free(&fixture.arena);
 }

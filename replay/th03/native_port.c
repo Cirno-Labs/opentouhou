@@ -43,7 +43,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     const SESSION *const session = g_Session;
     const INPUT_FRAME input = Input_GetKept();
     GAMEPLAY_VIEW battle = {};
-    if (Scene_Get() == SCENE_BATTLE) {
+    if (Scene_IsOpen(SCENE_BATTLE)) {
         Gameplay_GetView(&battle);
     }
     memset(row, 0, TH03_COLUMN_COUNT * sizeof(*row));

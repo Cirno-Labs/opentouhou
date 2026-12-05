@@ -270,31 +270,36 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     }
 }
 
-// Returns the scene after the match; makes the next opponent player one.
-static SCENE M_Next(void)
+// Returns the event that ends the winner screen; makes the next opponent
+// player one.
+static SCENE_EVENT M_Next(void)
 {
     const SESSION *const session = g_Session;
     if (!Session_ChooseNextOpponent()) {
-        return session->mode == SESSION_STORY ? SCENE_SCORES : SCENE_OPENING;
+        return session->mode == SESSION_STORY //
+            ? SCENE_EVENT_ENTER_SCORE
+            : SCENE_EVENT_DONE;
     }
     if (session->stage == STAGE_8 || session->stage == STAGE_9) {
-        return SCENE_DIALOGUE;
+        return SCENE_EVENT_OPEN_DIALOGUE;
     }
-    return session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_STAGE_INTRO;
+    return session->stage == STAGE_ENDING //
+        ? SCENE_EVENT_GAME_CLEAR
+        : SCENE_EVENT_NEXT_STAGE;
 }
 
 static void M_Update(void)
 {
     M_EVENTS events = M_Step(g_Input);
     if (events.caption_ready) {
-        if (M_Next() == SCENE_STAGE_INTRO) {
+        if (M_Next() == SCENE_EVENT_NEXT_STAGE) {
             StageIntro_DrawBackground(&g_Assets->stage_intro, g_Session);
         }
         events = M_Step(g_Input);
     }
     if (events.complete) {
         Audio_StopSong();
-        Scene_Request(M_Next());
+        Scene_Notify(M_Next());
     } else if (events.sensed) {
         Input_Keep(g_Input, true);
     }
@@ -307,10 +312,10 @@ static RESULT M_Begin(const SCENE from)
     const uint8_t played[2] = { session->paletted[0], session->paletted[1] };
     Program_Enter(from);
     Audio_ResetEffects();
-    const SCENE next = M_Next();
-    if (next == SCENE_ENDING
-        || (next == SCENE_DIALOGUE && session->stage == STAGE_9)) {
-        Scene_Request(next);
+    const SCENE_EVENT next = M_Next();
+    if (next == SCENE_EVENT_GAME_CLEAR
+        || (next == SCENE_EVENT_OPEN_DIALOGUE && session->stage == STAGE_9)) {
+        Scene_Notify(next);
         return OK;
     }
     Audio_LoadSong(MUSIC_WIN);

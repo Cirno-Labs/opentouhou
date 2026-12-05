@@ -357,7 +357,7 @@ static void M_Update(void)
         Input_Keep(g_Input, true);
     }
     if (events.complete) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
     }
 }
 

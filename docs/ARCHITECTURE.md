@@ -134,7 +134,7 @@ display frame then shows the last tick's logical screen, scaled.
 ### Scenes
 
 A game is a stack of scenes, such as the title, gameplay, pause and the
-ending, which `shell/scene` runs for th06 and th07. A scene tells the
+ending, which `shell/scene` runs for th03, th06 and th07. A scene tells the
 driver what happened with `Scene_Notify`. The game's table of edges says
 where that leads: a switch to a scene, a push of one, or a pop. An event
 with no edge is ignored, as the originals ignore it.
@@ -158,12 +158,13 @@ with no edge is ignored, as the originals ignore it.
   switched. The driver is a service like the chain; a module that calls
   it does not depend on the scenes.
 
-`pc98/scene` runs the PC-98 games the same way, with no draw, no
-priorities and no replay kinds: a scene draws as it updates, and a
-request switches the bottom once the tick's updates return. A flow
-with `top_only` updates only the top scene, and after a pop the scene
-it uncovers in the same tick, so a pushed scene holds the ones under
-it without them checking for it.
+`pc98/scene_strategy` runs the scenes of th03 the same way, with no
+draw and no priorities: a scene draws as it updates, and a switch
+applies once the tick's updates return. Updating only the top scene
+(`top_only`) still updates the scene that a pop uncovers in the same
+tick, so a pushed scene holds the ones under it without them checking
+for it. `pc98/scene` still runs th01 and th02 from a table of allowed
+transitions.
 
 ## Simulation state and determinism
 
@@ -225,7 +226,9 @@ shell/game    main loop, window, frame pacing, the GAME_DESC driver
 pc98/opna     YM2608 register, timer and sample synthesis
 pc98/mdrv     MDRV data readers and the MDRV98 driver on one OPNA
 pc98/pmd      PMD 4.8 songs, EFC effects and OPN driver playback
-pc98/scene    the scene stack of the PC-98 games
+pc98/scene    the scene stack of th01 and th02
+pc98/scene_strategy
+              how a scene of a PC-98 game runs
 pc98/vsync    the 24 kHz-mode VSync cadence on the host clock
 pc98/zun      master.lib and ZUN code the games share: 16-bit math,
               random numbers, Pi images, BFNT sprites, PF archives,

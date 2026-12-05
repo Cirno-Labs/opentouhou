@@ -19,7 +19,7 @@ static void M_Init(const uint8_t stage)
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     memset(&fake_Kept, 0, sizeof(fake_Kept));
-    fake_Scene.last_request = SCENE_COUNT;
+    fake_Scene.event = FAKE_SCENE_NO_EVENT;
     Arena_Init(&m_Arena, "TH03 dialogue test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&m_Arena));
     for (int32_t character = 0; character < 9; character++) {
@@ -45,7 +45,7 @@ TEST(final_dialogue_plays_the_second_part_and_keeps_its_first_read)
     CHECK_EQ_INT(fake_Screens.script, 101 + Session_GetCharacter(5) * 2);
     CHECK_EQ_INT(Fake_CallCount("Input_Keep"), 1);
     CHECK(fake_Kept.interface_input);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_STAGE_INTRO);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_NEXT_STAGE);
     Arena_Free(&m_Arena);
 }
 
@@ -54,14 +54,14 @@ TEST(dialogue_drops_the_read_that_ends_it)
     M_Init(STAGE_8);
     CHECK(Result_Ignore(g_SceneDialogue.begin(SCENE_WINNER)));
     CHECK_EQ_INT(fake_Screens.script, 100 + Session_GetCharacter(5) * 2);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_COUNT);
+    CHECK_EQ_INT(fake_Scene.event, FAKE_SCENE_NO_EVENT);
     fake_Screens.cutscene = (CUTSCENE_EVENTS) { .sensed = true };
     g_SceneDialogue.update();
     CHECK_EQ_INT(Fake_CallCount("Input_Keep"), 1);
     fake_Screens.cutscene.complete = true;
     g_SceneDialogue.update();
     CHECK_EQ_INT(Fake_CallCount("Input_Keep"), 1);
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_STAGE_INTRO);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_NEXT_STAGE);
     Arena_Free(&m_Arena);
 }
 
@@ -72,6 +72,6 @@ TEST(bonus_returns_to_the_opening)
     CHECK_EQ_INT(fake_Screens.script, 40);
     fake_Screens.cutscene = (CUTSCENE_EVENTS) { .complete = true };
     g_SceneBonus.update();
-    CHECK_EQ_INT(fake_Scene.last_request, SCENE_OPENING);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
     Arena_Free(&m_Arena);
 }

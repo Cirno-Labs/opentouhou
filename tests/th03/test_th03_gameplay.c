@@ -25,10 +25,10 @@ typedef struct {
     PI_IMAGE enemy;
 } FIXTURE;
 
-// What one update did: the scene the battle requested, SCENE_NONE for
-// none, whether the battle or its pause kept input, and the input kept.
+// What one update did: the event the battle notified, FAKE_SCENE_NO_EVENT
+// for none, whether the battle or its pause kept input, and the input kept.
 typedef struct {
-    SCENE next;
+    SCENE_EVENT next;
     bool sensed;
     INPUT_FRAME input;
 } STEP;
@@ -158,26 +158,28 @@ static void M_Init(FIXTURE *const fixture)
     M_InitMode(fixture, 0);
 }
 
-// Updates the pause the battle pushed, then the battle, as pc98/scene
-// does with input held.
+// Updates the pause the battle pushed, then the battle, as
+// pc98/scene_strategy does with input held.
 static STEP M_Run(const INPUT_FRAME *const input)
 {
     fake_Input = *input;
     Fake_Reset();
     if (m_Paused) {
         g_ScenePause.update();
-        m_Paused = Fake_CallCount("Scene_Pop") == 0;
+        m_Paused = Fake_CallCount("Scene_Notify") == 0;
     }
+    const int notifies = Fake_CallCount("Scene_Notify");
     Gameplay_Update();
-    if (Fake_CallCount("Scene_Push") > 0) {
-        CHECK_EQ_INT(fake_Scene.last_push, SCENE_PAUSE);
+    SCENE_EVENT next = Fake_CallCount("Scene_Notify") > notifies
+        ? fake_Scene.event
+        : FAKE_SCENE_NO_EVENT;
+    if (next == SCENE_EVENT_PAUSE) {
+        next = FAKE_SCENE_NO_EVENT;
         m_Paused = true;
         CHECK(Result_Ignore(g_ScenePause.begin(SCENE_BATTLE)));
     }
     return (STEP) {
-        .next = Fake_CallCount("Scene_Request") > 0 //
-            ? fake_Scene.last_request
-            : SCENE_NONE,
+        .next = next,
         .sensed = Fake_CallCount("Input_Keep") > 0,
         .input = fake_Kept.frame,
     };
@@ -205,7 +207,7 @@ TEST(ordinary_waits_prepare_one_update_then_hold_without_repeating_it)
     const INPUT_FRAME left = { .players = { GAME_KEY_LEFT, 0 } };
     STEP events = M_Run(&right);
     CHECK(events.sensed);
-    CHECK_EQ_INT(events.next, SCENE_NONE);
+    CHECK_EQ_INT(events.next, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
     for (uint8_t i = 0; i < 8; i++) {
         events = M_Run(&left);
@@ -243,12 +245,12 @@ TEST(pause_waits_freeze_controls_and_quit_finishes_the_interrupted_iteration)
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
     const STEP events =
         M_Edge((INPUT_FRAME) { .single = GAME_KEY_Q | GAME_KEY_CANCEL });
-    CHECK_EQ_INT(events.next, SCENE_OPENING);
+    CHECK_EQ_INT(events.next, SCENE_EVENT_ABORT_GAME);
     CHECK_EQ_INT(m_PauseBeeps, 1);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
     CHECK_EQ_INT(g_Session->seed, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
-    CHECK_EQ_INT(M_Run(&cancel).next, SCENE_OPENING);
+    CHECK_EQ_INT(M_Run(&cancel).next, SCENE_EVENT_ABORT_GAME);
     CHECK_EQ_INT(g_Session->seed, 1);
     M_Close(&fixture);
 }
@@ -308,7 +310,9 @@ TEST(cpu_only_quit_runs_the_existing_eighteen_edge_fade_and_no_beeps)
     M_Run(&quit);
     for (uint8_t edge = 0; edge < 18; edge++) {
         const STEP events = M_Edge(quit);
-        CHECK_EQ_INT(events.next, edge < 17 ? SCENE_NONE : SCENE_OPENING);
+        CHECK_EQ_INT(
+            events.next,
+            edge < 17 ? FAKE_SCENE_NO_EVENT : SCENE_EVENT_ABORT_GAME);
         CHECK_EQ_INT(g_Palette->tone, edge < 17 ? 100 - edge * 6 : 0);
     }
     CHECK_EQ_INT(m_PauseBeeps, 0);
@@ -327,10 +331,12 @@ TEST(quitting_inside_a_warning_finishes_all_flash_edges_before_exit)
     M_Edge((INPUT_FRAME) { .single = GAME_KEY_CANCEL });
     M_Edge(none);
     CHECK_EQ_INT(
-        M_Edge((INPUT_FRAME) { .single = GAME_KEY_Q }).next, SCENE_NONE);
+        M_Edge((INPUT_FRAME) { .single = GAME_KEY_Q }).next,
+        FAKE_SCENE_NO_EVENT);
     for (uint8_t i = 0; i < 26; i++) {
         const STEP events = M_Edge(none);
-        CHECK_EQ_INT(events.next, i < 25 ? SCENE_NONE : SCENE_OPENING);
+        CHECK_EQ_INT(
+            events.next, i < 25 ? FAKE_SCENE_NO_EVENT : SCENE_EVENT_ABORT_GAME);
         CHECK_EQ_INT(Player_GetCenter(0).x, center);
     }
     CHECK_EQ_INT(m_PauseBeeps, 1);
@@ -373,7 +379,7 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         M_DefeatPlayerZero(&fixture);
         M_Run(&none);
         for (uint16_t edge = 0; edge < 600 && g_Session->lives == 2; edge++) {
-            CHECK_EQ_INT(M_Edge(none).next, SCENE_NONE);
+            CHECK_EQ_INT(M_Edge(none).next, FAKE_SCENE_NO_EVENT);
         }
         CHECK_EQ_INT(g_Session->lives, 1);
         CHECK_EQ_INT(m_MusicStarts, 2);
@@ -403,10 +409,11 @@ TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
     M_DefeatPlayerZero(&fixture);
     const INPUT_FRAME none = {};
     STEP events = M_Run(&none);
-    for (uint16_t edge = 0; edge < 600 && events.next == SCENE_NONE; edge++) {
+    for (uint16_t edge = 0; edge < 600 && events.next == FAKE_SCENE_NO_EVENT;
+         edge++) {
         events = M_Edge(none);
     }
-    CHECK_EQ_INT(events.next, SCENE_WINNER);
+    CHECK_EQ_INT(events.next, SCENE_EVENT_BATTLE_END);
     CHECK_EQ_INT(g_Session->winner, 1);
     CHECK_EQ_INT(g_Session->lives, 0);
     CHECK_EQ_INT(g_Session->scores[0][0], 5);
@@ -524,20 +531,21 @@ TEST(attract_pairings_accept_exit_input_without_controlling_cpu_players)
             FIXTURE fixture;
             M_InitMode(&fixture, demo);
             for (size_t edge = 0; edge < 8; edge++) {
-                CHECK_EQ_INT(M_Edge((INPUT_FRAME) {}).next, SCENE_NONE);
+                CHECK_EQ_INT(
+                    M_Edge((INPUT_FRAME) {}).next, FAKE_SCENE_NO_EVENT);
             }
-            STEP events = { .next = SCENE_NONE };
+            STEP events = { .next = FAKE_SCENE_NO_EVENT };
             for (size_t edge = 0; edge < 90; edge++) {
                 events = M_Edge(inputs[control]);
                 if (events.sensed) {
                     CHECK_EQ_INT(events.input.players[0], 0);
                     CHECK_EQ_INT(events.input.players[1], 0);
                 }
-                if (events.next != SCENE_NONE) {
+                if (events.next != FAKE_SCENE_NO_EVENT) {
                     break;
                 }
             }
-            CHECK_EQ_INT(events.next, SCENE_OPENING);
+            CHECK_EQ_INT(events.next, SCENE_EVENT_DONE);
             CHECK_EQ_INT(m_PauseBeeps, 0);
             CHECK_EQ_INT(g_Session->demo, demo);
             GAMEPLAY_VIEW view;

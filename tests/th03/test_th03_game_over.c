@@ -123,10 +123,10 @@ static void M_Init(FIXTURE *const fixture, const uint8_t credits)
     CHECK_EQ_INT(g_Session->scores[1][7], 0);
 }
 
-// What one update did: the scene it requested, SCENE_NONE for none, and
+// What one update did: the event it notified, FAKE_SCENE_NO_EVENT for none, and
 // whether it kept its input.
 typedef struct {
-    SCENE next;
+    SCENE_EVENT next;
     bool sensed;
 } STEP;
 
@@ -137,9 +137,9 @@ static STEP M_Poll(const uint16_t keys)
     Fake_Reset();
     g_SceneGameOver.update();
     return (STEP) {
-        .next = Fake_CallCount("Scene_Request") > 0 //
-            ? fake_Scene.last_request
-            : SCENE_NONE,
+        .next = Fake_CallCount("Scene_Notify") > 0 //
+            ? fake_Scene.event
+            : FAKE_SCENE_NO_EVENT,
         .sensed = Fake_CallCount("Input_Keep") > 0,
     };
 }
@@ -153,7 +153,7 @@ static STEP M_Edge(const uint16_t keys)
 static void M_Advance(const uint64_t target)
 {
     while (g_WaitVSync->edges < target) {
-        CHECK_EQ_INT(M_Edge(0).next, SCENE_NONE);
+        CHECK_EQ_INT(M_Edge(0).next, FAKE_SCENE_NO_EVENT);
     }
 }
 
@@ -172,13 +172,13 @@ TEST(held_confirm_precedes_cancel_and_accepts_the_last_credit)
     CHECK_EQ_INT(m_Starts, 0);
     CHECK_EQ_INT(g_Video->pages[0][371 * 640 + 576], 15);
     M_Advance(35);
-    CHECK_EQ_INT(M_Edge(0).next, SCENE_STAGE_INTRO);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_CONTINUE);
     CHECK_EQ_INT(g_Session->stage, 3);
     CHECK_EQ_INT(g_Session->lives, 2);
     CHECK_EQ_INT(g_Video->pages[0][0], 3);
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(m_Stops, 1);
-    CHECK_EQ_INT(M_Poll(0).next, SCENE_STAGE_INTRO);
+    CHECK_EQ_INT(M_Poll(0).next, SCENE_EVENT_CONTINUE);
     Arena_Free(&fixture.arena);
 }
 
@@ -204,7 +204,7 @@ TEST(direction_locks_until_release_and_declining_restores_stage_and_lives)
     CHECK_EQ_INT(g_Session->lives, 2);
     CHECK_EQ_INT(m_Starts, 1);
     M_Advance(140);
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).next, SCENE_OPENING);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).next, SCENE_EVENT_DONE);
     CHECK_EQ_INT(m_Stops, 3);
     Arena_Free(&fixture.arena);
 }
@@ -218,9 +218,9 @@ TEST(no_credits_skips_choices_and_keeps_the_advanced_stage)
     for (size_t edge = 0; edge < 99; edge++) {
         const STEP events = M_Edge(GAME_KEY_OK);
         CHECK(!events.sensed);
-        CHECK_EQ_INT(events.next, SCENE_NONE);
+        CHECK_EQ_INT(events.next, FAKE_SCENE_NO_EVENT);
     }
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).next, SCENE_OPENING);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).next, SCENE_EVENT_DONE);
     CHECK_EQ_INT(g_Session->stage, 4);
     CHECK_EQ_INT(g_Session->lives, 0);
     CHECK_EQ_INT(m_Fades, 0);
@@ -236,10 +236,10 @@ TEST(game_over_measure_wait_resumes_on_a_busy_poll)
     M_Advance(120);
     CHECK_EQ_INT(g_Palette->tone, 100);
     m_Measure = 3;
-    CHECK_EQ_INT(M_Poll(0).next, SCENE_NONE);
+    CHECK_EQ_INT(M_Poll(0).next, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Palette->tone, 100);
     M_Advance(137);
-    CHECK_EQ_INT(M_Edge(0).next, SCENE_OPENING);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_DONE);
     Arena_Free(&fixture.arena);
 }
 
@@ -261,7 +261,7 @@ TEST(debouncing_keeps_credits_until_a_new_confirm_after_the_entry_fade)
             for (size_t edge = 0; edge < 18; edge++) {
                 M_Edge(GAME_KEY_SHOT);
             }
-            CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).next, SCENE_STAGE_INTRO);
+            CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).next, SCENE_EVENT_CONTINUE);
             CHECK_EQ_INT(g_Session->credits, 2);
         }
         Arena_Free(&fixture.arena);
