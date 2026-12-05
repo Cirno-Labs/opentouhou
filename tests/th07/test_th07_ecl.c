@@ -623,6 +623,20 @@ TEST(run_timer_add_jumps_ahead)
     M_TearDown();
 }
 
+TEST(a_store_to_the_player_position_leaves_the_player)
+{
+    M_SetUp("player_store");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, 5, 1, M_F(10021.0f), M_F(3.5f));
+    M_INSTR(0, 0, 5, 3, M_F(10004.0f), M_F(10021.0f));
+    M_Start();
+    g_Player.pos.x = 300.0f;
+    M_Frames(1);
+    CHECK(g_Player.pos.x == 300.0f);
+    CHECK(M_Floats()[0] == 300.0f);
+    M_TearDown();
+}
+
 TEST(operands_name_different_variables_in_each_table)
 {
     M_SetUp("operands_tables");

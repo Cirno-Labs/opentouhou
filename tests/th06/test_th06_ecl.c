@@ -1024,6 +1024,19 @@ TEST(operands_read_the_game_state)
     M_End();
 }
 
+TEST(a_write_to_the_player_position_leaves_the_player)
+{
+    M_Begin("player_write");
+    M_INSTR(0, 18, M_U(-10018));
+    M_INSTR(0, 5, M_U(-10019), M_F(3.5f));
+    M_Load();
+    g_Player.pos = (VEC3) { 13.0f, 14.0f, 0.5f };
+    M_Frame();
+    CHECK(g_Player.pos.x == 13.0f);
+    CHECK(g_Player.pos.y == 14.0f);
+    M_End();
+}
+
 TEST(a_float_operand_truncates_to_a_variable)
 {
     M_Begin("float_operand");

@@ -20,10 +20,12 @@ typedef enum {
     M_OPERAND_VALUE = 3, // the operand itself
 } M_OPERAND;
 
-// Hold the values that operands -10013, -10014, -10021, -10023 and -10025
-// point at. An increment of -10013 or -10014 goes on to the session.
+// Hold the values that operands -10013, -10014, -10018 to -10021, -10023
+// and -10025 point at. An increment of -10013 or -10014 goes on to the
+// session.
 static int32_t m_Difficulty;
 static int32_t m_Rank;
+static VEC3 m_PlayerPos;
 static float m_PlayerAngle;
 static float m_PlayerDistance;
 static int32_t m_ShotTypeOperand;
@@ -95,16 +97,19 @@ static void *M_Resolve(
             ref = &enemy->move.pos.z;
             break;
         case -10018:
+            m_PlayerPos = g_Player.pos;
             kind = M_OPERAND_READ_ONLY;
-            ref = &g_Player.pos.x;
+            ref = &m_PlayerPos.x;
             break;
         case -10019:
+            m_PlayerPos = g_Player.pos;
             kind = M_OPERAND_READ_ONLY;
-            ref = &g_Player.pos.y;
+            ref = &m_PlayerPos.y;
             break;
         case -10020:
+            m_PlayerPos = g_Player.pos;
             kind = M_OPERAND_READ_ONLY;
-            ref = &g_Player.pos.z;
+            ref = &m_PlayerPos.z;
             break;
         case -10021:
             m_PlayerAngle = Player_AngleFrom(enemy->move.pos);
