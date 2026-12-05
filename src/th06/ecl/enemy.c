@@ -1,7 +1,7 @@
 #include "th06/enemy.h"
 
 #include "th06/bullet.h"
-#include "th06/ecl/handlers.h"
+#include "th06/ecl/vars.h"
 #include "th06/gui.h"
 #include "th06/progress.h"
 #include "th06/saves.h"

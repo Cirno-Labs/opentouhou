@@ -2,7 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/bullet.h"
-#include "th06/ecl/handlers.h"
+#include "th06/ecl/vars.h"
 #include "th06/enemy.h"
 #include "th06/session.h"
 #include "th06/stage.h"

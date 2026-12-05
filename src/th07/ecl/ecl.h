@@ -18,6 +18,13 @@ typedef struct ENEMY ENEMY;
 #define ECL_FLOAT_VAR_COUNT 14
 #define ECL_INTERP_COUNT 8
 
+// Gives the bonus of each bullet that a cleared spell card turns into an
+// item.
+#define ECL_CLEAR_BONUS 8000
+
+// Numbers the first ANM script of the enemy sprites.
+#define ECL_FIRST_SCRIPT 0x900
+
 // Hold the variables of one script; spawns and periodic calls copy them
 // whole. Operands 10000-10003, 10012-10015 and 10029-10032 name ints 0 to
 // 11; 10004-10011, 10072-10073 and 10033-10036 name floats 0 to 13.
@@ -64,6 +71,14 @@ typedef enum {
     ECL_RUN_DELETE,
 } ECL_RUN;
 
+// Tells the runner where the script goes after an instruction.
+typedef enum {
+    ECL_STEP_NEXT,
+    ECL_STEP_JUMP,
+    ECL_STEP_RESTART, // after a call, a return or an interrupt
+    ECL_STEP_DELETE,
+} ECL_STEP;
+
 // Runs one pattern function for an enemy, with word 1 of the opcode 121 or
 // 122 instruction that selected it.
 typedef struct {
@@ -83,3 +98,12 @@ void Ecl_StartSub(ECL_STATE *state, int16_t sub);
 // direction, the frame function and the curves; then boss 0's spell card
 // bonus. Returns ECL_RUN_DELETE once the script ends.
 ECL_RUN Ecl_RunEnemy(ENEMY *enemy);
+
+// Declares the handler of each opcode of ECL_OPS (ecl/file.h).
+#define ECL_HANDLER_DECLARE(name, value, handler)                              \
+    ECL_STEP Ecl_##handler(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
+ECL_OPS(ECL_HANDLER_DECLARE)
+#undef ECL_HANDLER_DECLARE
+
+// Ticks the bonus of the running spell card while enemy is boss 0.
+void Ecl_UpdateSpellCardBonus(ENEMY *enemy);

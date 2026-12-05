@@ -49,7 +49,7 @@ typedef enum {
 } ECL_FUNC;
 
 // Lists the opcodes: the name, the number and the handler of each,
-// which ecl/handlers.h declares as Ecl_<handler>. Opcodes 0, 127 and
+// which ecl/ecl.h declares as Ecl_<handler>. Opcodes 0, 127 and
 // 141 do nothing. A file with an opcode that is not in this list fails
 // the load. LOOP decrements a counter and jumps while it is above 0. 59
 // to 61 move in one mode for a number of frames. 64 to 72 fire with

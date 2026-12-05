@@ -40,7 +40,7 @@ typedef enum {
 } ECL_FUNC;
 
 // Lists the opcodes: the name, the number and the handler of each,
-// which ecl/handlers.h declares as Ecl_<handler>. Opcodes 0 and 127 do
+// which ecl/ecl.h declares as Ecl_<handler>. Opcodes 0 and 127 do
 // nothing. A file with an opcode that is not in this list fails the
 // load. LOOP decrements a counter and jumps while it is above 0. 67 to
 // 75 fire with each BULLET_AIM in order.

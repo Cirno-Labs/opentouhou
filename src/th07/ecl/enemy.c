@@ -2,7 +2,7 @@
 
 #include "th07/ascii.h"
 #include "th07/bullet.h"
-#include "th07/ecl/handlers.h"
+#include "th07/ecl/vars.h"
 #include "th07/effect.h"
 #include "th07/gui.h"
 #include "th07/progress.h"

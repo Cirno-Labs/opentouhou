@@ -1,5 +1,5 @@
 #include "th06/bullet.h"
-#include "th06/ecl/handlers.h"
+#include "th06/ecl/vars.h"
 #include "th06/enemy.h"
 #include "th06/player.h"
 
