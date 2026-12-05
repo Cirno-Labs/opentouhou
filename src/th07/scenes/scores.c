@@ -149,6 +149,23 @@ static const STRING m_DifficultyNames[SCORE_DIFFICULTY_COUNT] = {
     STRING_RESULT_DIFFICULTY_EXTRA, STRING_RESULT_DIFFICULTY_PHANTASM,
 };
 
+static const STRING m_StatLabels[4] = {
+    STRING_STATS_CLEAR_COUNT_LABEL,
+    STRING_STATS_CONTINUE_LABEL,
+    STRING_STATS_PRACTICE_LABEL,
+    STRING_STATS_RETRIES_LABEL,
+};
+
+// Formats the rows of m_StatLabels with the Phantasm column. Untranslated, as
+// resultscreen.cpp never exposes this seventh column through a translatable
+// format string of its own.
+static const char *const m_StatRowFormats[4] = {
+    "クリア回数  　　 %6d %6d %6d %6d %6d %6d %6d",
+    "コンティニュー   %6d %6d %6d %6d %6d %6d %6d",
+    "プラクティス　   %6d %6d %6d %6d %6d %6d %6d",
+    "リトライ回数  　 %6d %6d %6d %6d %6d %6d %6d",
+};
+
 static M_BOARD m_Board;
 
 static void M_Interrupt(M_BOARD *const board, const int16_t interrupt)
@@ -972,20 +989,6 @@ static void M_RenderPlayStats(M_BOARD *const board)
         M_RenderCounts(vm, g_Strings[m_ShotNames[i]], plays);
     }
     Progress_SumClears();
-    static const STRING labels[4] = {
-        STRING_STATS_CLEAR_COUNT_LABEL,
-        STRING_STATS_CONTINUE_LABEL,
-        STRING_STATS_PRACTICE_LABEL,
-        STRING_STATS_RETRIES_LABEL,
-    };
-    // Untranslated, as resultscreen.cpp never exposes this seventh column
-    // through a translatable format string of its own.
-    static const char *const labels_phantasm[4] = {
-        "クリア回数  　　 %6d %6d %6d %6d %6d %6d %6d",
-        "コンティニュー   %6d %6d %6d %6d %6d %6d %6d",
-        "プラクティス　   %6d %6d %6d %6d %6d %6d %6d",
-        "リトライ回数  　 %6d %6d %6d %6d %6d %6d %6d",
-    };
     int32_t rows[4][PLAY_STATS_DIFFICULTY_COUNT];
     for (int32_t d = 0; d < PLAY_STATS_DIFFICULTY_COUNT; d++) {
         rows[0][d] = counts[d].clears;
@@ -998,7 +1001,8 @@ static void M_RenderPlayStats(M_BOARD *const board)
         vm++;
         pos.y += 17.0f;
         vm->pos = pos;
-        M_RenderStatRow(vm, g_Strings[labels[i]], labels_phantasm[i], rows[i]);
+        M_RenderStatRow(
+            vm, g_Strings[m_StatLabels[i]], m_StatRowFormats[i], rows[i]);
     }
 }
 

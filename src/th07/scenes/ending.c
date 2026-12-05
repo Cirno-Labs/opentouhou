@@ -69,6 +69,19 @@ typedef struct {
     size_t cursor;
 } M_ENDING;
 
+// By shot, the script of the ending without continues.
+static const char *const m_GoodEndingPaths[SCORE_SHOT_COUNT] = {
+    "data/end00.end", "data/end01.end", "data/end10.end",
+    "data/end11.end", "data/end20.end", "data/end21.end",
+};
+
+// By character, the script of the ending with continues.
+static const char *const m_BadEndingPaths[3] = {
+    "data/end00b.end",
+    "data/end10b.end",
+    "data/end20b.end",
+};
+
 static M_ENDING m_Ending;
 
 // Returns the number of bytes before the first NUL, at most size.
@@ -570,23 +583,14 @@ static void M_Draw(void)
     }
 }
 
-// Returns the good or bad ending's path for the character, shot and
-// difficulty being played, as the original's two static tables do.
+// Returns the good or bad ending's path for the character and shot being
+// played.
 static const char *M_ScriptPath(void)
 {
-    static const char *const s_good[SCORE_SHOT_COUNT] = {
-        "data/end00.end", "data/end01.end", "data/end10.end",
-        "data/end11.end", "data/end20.end", "data/end21.end",
-    };
-    static const char *const s_bad[3] = {
-        "data/end00b.end",
-        "data/end10b.end",
-        "data/end20b.end",
-    };
     if (g_Session->stats.continues_used != 0) {
-        return s_bad[g_Session->run.character];
+        return m_BadEndingPaths[g_Session->run.character];
     }
-    return s_good[g_Session->run.shot_index];
+    return m_GoodEndingPaths[g_Session->run.shot_index];
 }
 
 static RESULT M_Begin(const SCENE from)
