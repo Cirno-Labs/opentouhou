@@ -8,7 +8,7 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/main_menu.h"
+#include "th03/menu.h"
 #include "th03/program.h"
 #include "th03/scenes/music_room.h"
 #include "th03/scenes/selection.h"
@@ -65,6 +65,12 @@ typedef struct {
 } M_EVENTS;
 
 typedef struct {
+    M_ACTION action;
+    bool changed;
+    bool quit;
+} M_CHOICE;
+
+typedef struct {
     const TITLE_ASSETS *assets;
     WAIT wait;
     PALETTE_FADE fade;
@@ -72,7 +78,7 @@ typedef struct {
     OPENING_PHASE phase;
     uint16_t idle_frame;
     int16_t box_left;
-    MAIN_MENU_KIND drawn_kind;
+    MENU_PAGE drawn_page;
     BOX_TARGET box_target;
     uint16_t keys;
     int8_t return_selection;
@@ -134,11 +140,11 @@ static const char *const m_MusicModes[] = {
 };
 
 // clang-format off
-static const M_ACTION m_MenuActions[] = {
-    [MAIN_MENU_STORY] = M_STORY,
-    [MAIN_MENU_MUSIC] = M_MUSIC,
-    [MAIN_MENU_SCORES] = M_SCORES,
-    [MAIN_MENU_VS_START] = M_VERSUS,
+static const M_ACTION m_MainActions[] = {
+    M_STORY,
+    M_VERSUS,
+    M_MUSIC,
+    M_SCORES,
 };
 // clang-format on
 
@@ -435,39 +441,40 @@ static void M_Centered(
 
 static void M_Render(void)
 {
-    const MAIN_MENU_VIEW menu = MainMenu_GetView();
+    const MENU *const menu = g_Menu;
     Text_Clear(TEXT_WHITE);
-    if (menu.kind == MAIN_MENU_MAIN) {
+    if (menu->page == MENU_PAGE_MAIN) {
         for (uint8_t i = 0; i < ARRAY_SIZE(m_MainItems); i++) {
             M_Centered(
                 m_MainItems[i], 228, i, i == 0 ? 0 : -1,
-                menu.selection == i ? TEXT_WHITE : TEXT_BLACK);
+                menu->selection == i ? TEXT_WHITE : TEXT_BLACK);
         }
-    } else if (menu.kind == MAIN_MENU_OPTIONS) {
+    } else if (menu->page == MENU_PAGE_OPTIONS) {
         const SETTINGS *const settings = &g_Session->options;
         M_Centered(
-            "Rank", 228, 0, 0, menu.selection == 0 ? TEXT_WHITE : TEXT_BLACK);
+            "Rank", 228, 0, 0, menu->selection == 0 ? TEXT_WHITE : TEXT_BLACK);
         for (uint8_t i = 0; i < 8; i++) {
             Text_PutGlyph(37 + i, 17, &m_Opening.assets->space, TEXT_WHITE);
         }
         M_Centered(
             m_Ranks[settings->rank], 340, 0, 1,
-            menu.selection == 0 ? TEXT_WHITE : TEXT_BLACK);
+            menu->selection == 0 ? TEXT_WHITE : TEXT_BLACK);
         M_Centered(
-            "Music", 228, 2, -1, menu.selection == 1 ? TEXT_WHITE : TEXT_BLACK);
+            "Music", 228, 2, -1,
+            menu->selection == 1 ? TEXT_WHITE : TEXT_BLACK);
         M_Text(
             M_Label(m_MusicModes[settings->music]), 35, 19,
-            menu.selection == 1 ? TEXT_WHITE : TEXT_BLACK);
+            menu->selection == 1 ? TEXT_WHITE : TEXT_BLACK);
         M_Centered(
-            "Quit", 280, 4, 0, menu.selection == 2 ? TEXT_WHITE : TEXT_BLACK);
+            "Quit", 280, 4, 0, menu->selection == 2 ? TEXT_WHITE : TEXT_BLACK);
     } else {
         for (uint8_t i = 0; i < ARRAY_SIZE(m_VersusItems); i++) {
             M_Centered(
                 m_VersusItems[i], 280, i + 1, 0,
-                menu.selection == i ? TEXT_WHITE : TEXT_BLACK);
+                menu->selection == i ? TEXT_WHITE : TEXT_BLACK);
         }
     }
-    m_Opening.drawn_kind = menu.kind;
+    m_Opening.drawn_page = menu->page;
 }
 
 static void M_Column(const int16_t left)
@@ -493,7 +500,7 @@ static void M_Box(const BOX_TARGET target)
 static void M_FinishIteration(void)
 {
     m_Opening.sampled = false;
-    if (MainMenu_GetView().kind != MAIN_MENU_VERSUS) {
+    if (g_Menu->page != MENU_PAGE_VERSUS) {
         Session_AdvanceSeed();
     }
     M_Wait();
@@ -505,7 +512,7 @@ static void M_Start(void)
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.assets = assets;
     m_Opening.initial_main = true;
-    MainMenu_Begin(MAIN_MENU_MAIN, 0, false);
+    Menu_End();
     M_RevealBegin(&assets->title, &assets->background);
 }
 
@@ -519,6 +526,51 @@ static void M_Return(void)
     m_Opening.sampled = false;
     Wait_Cancel(&m_Opening.wait);
     M_RevealReturn(&m_Opening.assets->title, &m_Opening.assets->background);
+}
+
+// Changes a setting of the options by delta.
+static void M_Adjust(const int8_t delta, M_EVENTS *const events)
+{
+    if (g_Menu->selection == 0) {
+        Session_ChangeRank(delta);
+    } else if (g_Menu->selection == 1) {
+        Session_ToggleMusic();
+        events->music_toggles++;
+    }
+}
+
+// Applies what the menu reported for page: moves to the options and back,
+// changes the settings, or picks the action that hands over.
+static M_CHOICE M_Choose(
+    const MENU_PAGE page, const MENU_EVENTS control, M_EVENTS *const events)
+{
+    M_CHOICE choice = { .changed = control.moved_from >= 0 };
+    if (page == MENU_PAGE_OPTIONS) {
+        if (control.adjust == 1 || control.adjust == MENU_ADJUST_BOTH) {
+            M_Adjust(1, events);
+        }
+        if (control.adjust == -1 || control.adjust == MENU_ADJUST_BOTH) {
+            M_Adjust(-1, events);
+        }
+        choice.changed |= control.adjust != 0;
+        if (control.cancel || control.chosen == 2) {
+            Menu_Begin(MENU_PAGE_MAIN, 6, 4, 0, false);
+        }
+    } else if (page == MENU_PAGE_VERSUS) {
+        if (control.chosen >= 0) {
+            choice.action = M_VERSUS;
+        }
+    } else {
+        if (control.chosen >= 0 && control.chosen < 4) {
+            choice.action = m_MainActions[control.chosen];
+        } else if (control.chosen == 4) {
+            Menu_Begin(MENU_PAGE_OPTIONS, 3, 0, 0, false);
+        } else if (control.chosen == 5) {
+            choice.quit = true;
+        }
+        choice.quit |= control.cancel && choice.action == M_NONE;
+    }
+    return choice;
 }
 
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
@@ -571,12 +623,12 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             m_Opening.phase = OPENING_MENU;
             if (m_Opening.box_target == M_BOX_MAIN) {
-                MainMenu_Begin(
-                    MAIN_MENU_MAIN, m_Opening.return_selection,
+                Menu_Begin(
+                    MENU_PAGE_MAIN, 6, m_Opening.return_selection, 0,
                     m_Opening.initial_main);
                 if (m_Opening.resumed_iteration) {
                     m_Opening.resumed_iteration = false;
-                    m_Opening.drawn_kind = MAIN_MENU_MAIN;
+                    m_Opening.drawn_page = MENU_PAGE_MAIN;
                     m_Opening.initialize_main = true;
                     M_FinishIteration();
                     return events;
@@ -586,7 +638,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 events.sensed = true;
                 m_Opening.sampled = true;
             } else if (m_Opening.box_target == M_BOX_VERSUS) {
-                MainMenu_Begin(MAIN_MENU_VERSUS, 0, true);
+                Menu_Begin(MENU_PAGE_VERSUS, 3, 0, 0, true);
                 M_Render();
                 m_Opening.keys = input->single | input->players[0];
                 events.sensed = true;
@@ -597,14 +649,14 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             break;
         }
         case OPENING_MENU: {
-            const MAIN_MENU_VIEW menu = MainMenu_GetView();
+            const MENU_PAGE page = g_Menu->page;
             if (!m_Opening.sampled) {
                 m_Opening.keys = input->single | input->players[0];
                 events.sensed = true;
                 m_Opening.sampled = true;
-                if (menu.kind != m_Opening.drawn_kind) {
+                if (page != m_Opening.drawn_page) {
                     M_Box(
-                        menu.kind == MAIN_MENU_OPTIONS //
+                        page == MENU_PAGE_OPTIONS //
                             ? M_BOX_OPTIONS
                             : M_BOX_RETURN);
                     break;
@@ -615,28 +667,29 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 M_Render();
             }
             Wait_Cancel(&m_Opening.wait);
-            const MAIN_MENU_EVENTS control =
-                MainMenu_Update(m_Opening.keys, true);
-            events.music_toggles += control.music_toggles;
-            if (control.changed && !control.menu_changed) {
+            const M_CHOICE choice =
+                M_Choose(page, Menu_Update(m_Opening.keys), &events);
+            if (choice.changed && g_Menu->page == page) {
                 M_Render();
             }
-            if (control.quit) {
+            if (choice.quit) {
                 m_Opening.phase = OPENING_EXIT;
                 M_FinishIteration();
                 return events;
             }
-            if (control.action != MAIN_MENU_NONE) {
-                if (menu.kind == MAIN_MENU_MAIN) {
-                    m_Opening.return_selection = MainMenu_GetView().selection;
+            if (choice.action != M_NONE) {
+                const int8_t selection = g_Menu->selection;
+                Menu_End();
+                if (page == MENU_PAGE_MAIN) {
+                    m_Opening.return_selection = selection;
                 }
-                if (control.action == MAIN_MENU_VS) {
+                if (page == MENU_PAGE_MAIN && choice.action == M_VERSUS) {
                     Session_ResetCharacters();
                     M_Box(M_BOX_VERSUS);
                     break;
                 }
-                events.action = m_MenuActions[control.action];
-                events.versus_choice = (uint8_t)MainMenu_GetView().selection;
+                events.action = choice.action;
+                events.versus_choice = (uint8_t)selection;
                 m_Opening.phase = OPENING_HANDOFF;
                 return events;
             }

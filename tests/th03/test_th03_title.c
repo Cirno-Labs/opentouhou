@@ -7,7 +7,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/main_menu.h"
+#include "th03/menu.h"
 #include "th03/scenes/title.h"
 
 #include "core/base/arena.h"
@@ -239,8 +239,8 @@ static void M_Main(void)
         M_Edge(0);
     }
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0x30);
-    CHECK_EQ_INT(MainMenu_GetView().selection, 0);
-    CHECK(MainMenu_GetView().input_allowed);
+    CHECK_EQ_INT(g_Menu->selection, 0);
+    CHECK(g_Menu->gates[g_Menu->page].input_allowed);
 }
 
 TEST(title_reveal_merges_p1_input_and_initial_menu_accepts_held_confirm)
@@ -276,7 +276,7 @@ TEST(options_suspend_seed_updates_and_keep_the_input_sample_across_the_box)
         M_Edge(0);
     }
     M_Edge(GAME_KEY_OK);
-    CHECK_EQ_INT(MainMenu_GetView().kind, MAIN_MENU_OPTIONS);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
     const uint32_t seed = session->seed;
     CHECK(M_Edge(0).sensed);
     for (size_t i = 0; i < 12; i++) {
@@ -350,7 +350,7 @@ TEST(options_shrink_preserves_release_lock_and_defers_quit_to_the_next_edge)
     CHECK_EQ_INT(g_Text->cells[19][41].rows[0], 0x5b);
     CHECK_EQ_INT(g_Text->cells[19][47].rows[0], 0xcf);
     M_Edge(GAME_KEY_CANCEL);
-    CHECK_EQ_INT(MainMenu_GetView().kind, MAIN_MENU_MAIN);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_MAIN);
     const uint32_t seed = session->seed;
     M_Edge(GAME_KEY_CANCEL);
     for (size_t i = 0; i < 13; i++) {
@@ -359,7 +359,7 @@ TEST(options_shrink_preserves_release_lock_and_defers_quit_to_the_next_edge)
     }
     CHECK(!M_Edge(GAME_KEY_CANCEL).quit);
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0x30);
-    CHECK_EQ_INT(MainMenu_GetView().selection, 4);
+    CHECK_EQ_INT(g_Menu->selection, 4);
     CHECK_EQ_INT(session->seed, seed + 1);
     CHECK(!M_Edge(GAME_KEY_CANCEL).quit);
     M_Edge(0);
@@ -399,15 +399,15 @@ TEST(versus_accepts_held_confirm_and_return_keeps_the_main_selection)
     for (size_t i = 0; i < 15; i++) {
         CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, SCENE_COUNT);
     }
-    CHECK_EQ_INT(MainMenu_GetView().selection, 1);
-    CHECK(!MainMenu_GetView().input_allowed);
+    CHECK_EQ_INT(g_Menu->selection, 1);
+    CHECK(!g_Menu->gates[g_Menu->page].input_allowed);
     CHECK_EQ_INT(session->seed, seed + 3);
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, SCENE_COUNT);
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0x30);
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, SCENE_COUNT);
-    CHECK_EQ_INT(MainMenu_GetView().kind, MAIN_MENU_MAIN);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_NONE);
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0);
     Arena_Free(&arena);
 }
