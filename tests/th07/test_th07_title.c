@@ -670,6 +670,7 @@ TEST(the_options_change_the_settings_and_the_window_mode)
     CHECK_EQ_INT(g_Settings->lives, 3);
     M_Press(m_Down);
     M_Press(m_Left);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
     M_Press(m_Down);
     M_Tick(m_Left);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
@@ -699,6 +700,7 @@ TEST(the_options_change_the_settings_and_the_window_mode)
     CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_WAVE);
     CHECK(g_Settings->sound);
     CHECK(!g_Settings->slowdown);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
     M_Teardown();
 }
 

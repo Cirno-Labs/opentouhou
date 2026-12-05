@@ -8,6 +8,7 @@
 #include "th07/strings.h"
 
 #include "core/base/utils.h"
+#include "core/gfx.h"
 #include "shell/game.h"
 #include "stg/chain.h"
 
@@ -147,6 +148,7 @@ static bool M_ChangeOption(M_OPTIONS *const options, const int32_t step)
         M_CycleSetting(&settings.lives, 5, step);
         break;
     case 1:
+        M_CycleSetting(&settings.color, 2, step);
         break;
     case 2:
         Sound_StopMusic();
@@ -191,6 +193,10 @@ static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
     if (options->pending_windowed != (Shell_IsFullscreen() ? 0 : 1)) {
         Shell_RequestFullscreen(options->pending_windowed == 0);
     }
+    // The original restarts for a new color depth too.
+    Result_Log(
+        Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),
+        LOG_LEVEL_WARNING);
     Scene_Pop();
     return CHAIN_CONTINUE;
 }
@@ -213,8 +219,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         }
         M_ShowHelp(options);
         Title_Highlight(0x12, 5, g_Settings->lives);
-        Title_SetSprite(Title_GetSprite(0x17), 0);
-        Title_SetSprite(Title_GetSprite(0x18), 1);
+        Title_Highlight(0x17, 2, g_Settings->color);
         Title_Highlight(0x19, 3, g_Settings->music);
         Title_Highlight(0x1c, 2, g_Settings->sound ? 1 : 0);
         Title_Highlight(0x1e, 2, options->pending_windowed);
