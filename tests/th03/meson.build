@@ -10,7 +10,8 @@ th03_program_sources = files(
 # resolved below with get_variable), its suite env, whether it links
 # th03_main_lib ('main: true': the program and scenes), and a 'fakes' list
 # of the module fakes it links (fakes/<name>.c, with the shared call log
-# fakes/fake.c).
+# fakes/fake.c). A fake is a complete definition of its module's header,
+# so th03_lib's real member is never pulled in beside it.
 th03_tests = [
   {'name': 'music_room', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'ending', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},

@@ -12,3 +12,25 @@ RESULT StageIntro_Load(
     memset(out, 0, sizeof(*out));
     return OK;
 }
+
+static RESULT M_Begin(const SCENE from)
+{
+    Fake_Called("StageIntro_Begin");
+    return OK;
+}
+
+static void M_Update(void)
+{
+    Fake_Called("StageIntro_Update");
+}
+
+const SCENE_STRATEGY g_SceneStageIntro = {
+    .begin = M_Begin,
+    .update = M_Update,
+};
+
+uint8_t StageIntro_GetEnemy(void)
+{
+    Fake_Called("StageIntro_GetEnemy");
+    return 0;
+}

@@ -12,6 +12,10 @@ VFS *fake_ProgramUserFiles;
 
 const PROGRAM_ASSETS *const g_Assets = &fake_Assets;
 
+static PROGRAM_KIND m_Kind;
+
+const PROGRAM_KIND *const g_ProgramKind = &m_Kind;
+
 void Program_Enter(const SCENE from)
 {
     Fake_Called("Program_Enter");
@@ -31,3 +35,27 @@ VFS *Shell_GetUserFiles(void)
 {
     return fake_ProgramUserFiles;
 }
+
+static RESULT M_Init(void)
+{
+    Fake_Called("Program_Init");
+    return OK;
+}
+
+static bool M_Tick(const void *const input)
+{
+    Fake_Called("Program_Tick");
+    return false;
+}
+
+static void M_Shutdown(void)
+{
+    Fake_Called("Program_Shutdown");
+}
+
+const GAME_DESC g_GameDesc = {
+    .id = "th03",
+    .init = M_Init,
+    .tick = M_Tick,
+    .shutdown = M_Shutdown,
+};

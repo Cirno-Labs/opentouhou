@@ -22,3 +22,19 @@ RESULT Scores_Load(
     memset(out, 0, sizeof(*out));
     return OK;
 }
+
+static RESULT M_Begin(const SCENE from)
+{
+    Fake_Called("Scores_Begin");
+    return OK;
+}
+
+static void M_Update(void)
+{
+    Fake_Called("Scores_Update");
+}
+
+const SCENE_STRATEGY g_SceneScores = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

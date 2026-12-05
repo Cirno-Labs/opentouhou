@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Fail when a fake does not define everything its module's header declares.
 
-Takes the paths of C files under tests/th02/fakes. For a fake file
-fakes/<name>.c, its module header is the src/th02/**/<name>.h that this
-repository has; every function it declares and every extern g_/p_ variable
-it exposes must have a matching non-static top-level definition in the
-fake, found by the same text search as check_module_exports. A header
-with no fake yet (most of them, until a later commit writes one) is not
-checked: this only holds a fake to its own header once that fake exists.
+Takes the paths of C files under tests/th02/fakes and tests/th03/fakes.
+For a fake file tests/<game>/fakes/<name>.c, its module header is the
+src/<game>/**/<name>.h that this repository has; every function it
+declares and every extern g_/p_ variable it exposes must have a matching
+non-static top-level definition in the fake, found by the same text
+search as check_module_exports. A header with no fake yet (most of them,
+until a later commit writes one) is not checked: this only holds a fake
+to its own header once that fake exists.
 """
 
 import re
@@ -17,6 +18,8 @@ from pathlib import Path
 DEFINITION_RE = re.compile(
     r"^(?!static\b|typedef\b|extern\b)[A-Za-z_][\w \t*]*?\b([A-Za-z_]\w*)\s*[(=\[;]"
 )
+# tests/<game>/fakes/, the fakes this check holds to their headers.
+FAKE_PATH_RE = re.compile(r"tests/(th0[23])/fakes/")
 # `extern TYPE name;` or `extern TYPE name[...];`
 EXTERN_RE = re.compile(r"^extern\b[\w \t*]*?\b([A-Za-z_]\w*)\s*[;\[]")
 # A single-line function declaration ending in ');'.
@@ -52,10 +55,10 @@ def definitions(source_text: str) -> set[str]:
     return names
 
 
-def find_header(repo_root: Path, stem: str) -> Path | None:
-    """Return the one src/th02 header named <stem>.h, or None if there is
+def find_header(repo_root: Path, game: str, stem: str) -> Path | None:
+    """Return the one src/<game> header named <stem>.h, or None if there is
     not exactly one."""
-    matches = list((repo_root / "src" / "th02").rglob(f"{stem}.h"))
+    matches = list((repo_root / "src" / game).rglob(f"{stem}.h"))
     return matches[0] if len(matches) == 1 else None
 
 
@@ -64,12 +67,13 @@ def main(argv: list[str] | None = None) -> int:
     repo_root = Path(__file__).resolve().parents[2]
     for name in sys.argv[1:] if argv is None else argv:
         path = Path(name)
-        if path.suffix != ".c" or "tests/th02/fakes/" not in path.as_posix():
+        match = FAKE_PATH_RE.search(path.as_posix())
+        if path.suffix != ".c" or match is None:
             continue
         if path.stem == "fake":
             # The shared call log, not a module fake.
             continue
-        header = find_header(repo_root, path.stem)
+        header = find_header(repo_root, match.group(1), path.stem)
         if header is None:
             continue
         declared = declarations(header.read_text(encoding="utf-8"))

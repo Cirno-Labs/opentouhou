@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Fail when a th02 file includes a src .c file or a private header.
+"""Fail when a th02 or th03 file includes a src .c file or a private header.
 
-Takes the paths of C files under src/th02 and tests/th02. A test observes
+Takes the paths of C files under src/th02, src/th03, tests/th02 and
+tests/th03. A test observes
 a module through its public header: an `#include` of a `.c` file or of a
 `private.h` is an error, in a test and in src alike.
 """

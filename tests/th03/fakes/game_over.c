@@ -12,3 +12,19 @@ RESULT GameOver_Load(
     memset(out, 0, sizeof(*out));
     return OK;
 }
+
+static RESULT M_Begin(const SCENE from)
+{
+    Fake_Called("GameOver_Begin");
+    return OK;
+}
+
+static void M_Update(void)
+{
+    Fake_Called("GameOver_Update");
+}
+
+const SCENE_STRATEGY g_SceneGameOver = {
+    .begin = M_Begin,
+    .update = M_Update,
+};

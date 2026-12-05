@@ -17,3 +17,19 @@ void MusicRoom_Init(void)
 {
     Fake_Called("MusicRoom_Init");
 }
+
+static RESULT M_Begin(const SCENE from)
+{
+    Fake_Called("MusicRoom_Begin");
+    return OK;
+}
+
+static void M_Update(void)
+{
+    Fake_Called("MusicRoom_Update");
+}
+
+const SCENE_STRATEGY g_SceneMusicRoom = {
+    .begin = M_Begin,
+    .update = M_Update,
+};
