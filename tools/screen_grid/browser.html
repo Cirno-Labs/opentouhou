@@ -1,0 +1,159 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<style>
+body { margin: 0; background: #1b1b1b; color: #ddd; font: 13px sans-serif;
+       display: grid; grid-template-columns: 380px 1fr; height: 100vh; }
+#side { overflow-y: auto; border-right: 1px solid #333; }
+#bar { position: sticky; top: 0; background: #1b1b1b; padding: 8px;
+       border-bottom: 1px solid #333; display: grid; gap: 6px; }
+#list div { padding: 3px 8px; cursor: pointer; white-space: nowrap;
+            font-variant-numeric: tabular-nums; }
+#list div.on { background: #3a4a6a; }
+#list span.px { display: inline-block; width: 70px; text-align: right;
+                margin-right: 8px; color: #9cf; }
+#main, #grid { padding: 10px; overflow: auto; }
+#grid { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; }
+#grid .cell { cursor: pointer; border: 1px solid #333; padding: 4px; }
+#grid .cell.on { border-color: #9cf; }
+#grid .cell img { width: 240px; border: 0; }
+#grid .cell div { color: #999; font-size: 11px; width: 0; min-width: 100%; }
+#head { font-size: 15px; margin-bottom: 8px; }
+#imgs { display: flex; gap: 8px; flex-wrap: wrap; }
+figure { margin: 0; }
+figcaption { color: #999; margin-bottom: 3px; }
+img { image-rendering: pixelated; width: 640px; border: 1px solid #333; }
+kbd { background: #333; padding: 0 4px; border-radius: 3px; }
+select, input { background: #2a2a2a; color: #ddd; border: 1px solid #444; }
+</style>
+<div id="side">
+  <div id="bar">
+    <select id="case"><option value="">all cases</option></select>
+    <label>sort <select id="sort">
+      <option value="w">pixels x max delta</option>
+      <option value="px">pixels</option>
+      <option value="max">max delta</option>
+      <option value="f">case, frame</option>
+      <option value="n">most repeated</option>
+    </select></label>
+    <label>min pixels <input id="min" type="number" value="0" style="width:90px"></label>
+    <label>min delta <input id="mind" type="number" value="0" style="width:60px"></label>
+    <div><kbd>j</kbd>/<kbd>k</kbd> next/prev &nbsp; <kbd>f</kbd> flip
+      &nbsp; <kbd>z</kbd> zoom &nbsp; <kbd>g</kbd> grid</div>
+    <label>grid shows <select id="gshow">
+      <option value="delta">delta</option>
+      <option value="rn">retail + native</option>
+      <option value="all">retail + native + delta</option>
+    </select></label>
+    <div id="count"></div>
+  </div>
+  <div id="list"></div>
+</div>
+<div id="grid" style="display:none"></div>
+<div id="main">
+  <div id="head"></div>
+  <div id="imgs">
+    <figure><figcaption id="lcap">retail</figcaption><img id="left"></figure>
+    <figure><figcaption>native</figcaption><img id="right"></figure>
+    <figure><figcaption>|retail - native| x8</figcaption><img id="delta"></figure>
+  </div>
+  <pre id="where" style="color:#999;margin:8px 0 0"></pre>
+</div>
+<script>
+const PAIRS = __PAIRS__;
+const BASE = __BASE__;
+const list = document.getElementById("list");
+const caseSel = document.getElementById("case");
+const minIn = document.getElementById("min");
+const minD = document.getElementById("mind");
+const sortSel = document.getElementById("sort");
+const SORTS = {
+  w: (a, b) => b.px * b.max - a.px * a.max,
+  px: (a, b) => b.px - a.px,
+  max: (a, b) => b.max - a.max || b.px - a.px,
+  f: (a, b) => a.c.localeCompare(b.c) || a.f - b.f,
+  n: (a, b) => b.n - a.n || b.px - a.px,
+};
+let shown = [], at = 0, flip = false, zoom = 1, gridOn = false;
+const grid = document.getElementById("grid");
+const gshow = document.getElementById("gshow");
+function urls(p) {
+  const b = `${BASE}${p.c}/`, f = pad(p.f) + ".png";
+  return {r: b + "retail/shots/" + f, n: b + "native/shots/" + f, d: b + "native/delta/" + f};
+}
+function drawGrid() {
+  grid.innerHTML = "";
+  const m = gshow.value;
+  shown.forEach((p, i) => {
+    const u = urls(p), c = document.createElement("div");
+    c.className = "cell" + (i === at ? " on" : "");
+    const imgs = m === "delta" ? [u.d] : m === "rn" ? [u.r, u.n] : [u.r, u.n, u.d];
+    c.innerHTML = imgs.map(x => `<img loading="lazy" src="${x}">`).join("") +
+      `<div>${p.px.toLocaleString()} px, max ${p.max} | ${p.c} @ ${span(p)}</div>`;
+    c.title = where(p);
+    c.onclick = () => { setGrid(false); show(i); };
+    grid.append(c);
+  });
+}
+function setGrid(on) {
+  gridOn = on;
+  grid.style.display = on ? "flex" : "none";
+  document.getElementById("main").style.display = on ? "none" : "block";
+  if (on) { drawGrid(); grid.children[at]?.scrollIntoView({block: "center"}); }
+}
+for (const c of [...new Set(PAIRS.map(p => p.c))].sort()) {
+  caseSel.add(new Option(c, c));
+}
+const pad = f => String(f).padStart(6, "0");
+const span = p => p.n > 1 ? `${p.f} (x${p.n}${p.at.length > 1 ? `, ${p.at.length} cases` : ""})` : `${p.f}`;
+const where = p => p.at.map(([c, f]) => `${c} @ ${f}`).join("\n");
+function filter() {
+  const c = caseSel.value, min = +minIn.value || 0, md = +minD.value || 0;
+  shown = PAIRS.filter(p => (!c || p.at.some(a => a[0] === c)) && p.px >= min && p.max >= md)
+    .sort(SORTS[sortSel.value]);
+  list.innerHTML = "";
+  shown.forEach((p, i) => {
+    const d = document.createElement("div");
+    d.innerHTML = `<span class="px">${p.px.toLocaleString()}</span><span class="px" style="width:30px">${p.max}</span>${p.c} @ ${span(p)}`;
+    d.onclick = () => show(i);
+    list.append(d);
+  });
+  document.getElementById("count").textContent = `${shown.length} pairs`;
+  show(0);
+  if (gridOn) drawGrid();
+}
+function show(i) {
+  if (!shown.length) return;
+  at = Math.max(0, Math.min(shown.length - 1, i));
+  const p = shown[at], u = urls(p);
+  document.getElementById("left").src = flip ? u.n : u.r;
+  document.getElementById("lcap").textContent = flip ? "native (flipped)" : "retail";
+  document.getElementById("right").src = u.n;
+  document.getElementById("delta").src = u.d;
+  document.getElementById("where").textContent = p.n > 1 ? "same images at:\n" + where(p) : "";
+  document.getElementById("head").textContent =
+    `${p.c}, frame ${span(p)}: ${p.px.toLocaleString()} pixels differ, max ${p.max}` +
+    `  (${at + 1}/${shown.length})`;
+  list.querySelectorAll(".on").forEach(e => e.classList.remove("on"));
+  const row = list.children[at];
+  row.classList.add("on");
+  row.scrollIntoView({block: "nearest"});
+}
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "j") show(at + 1);
+  else if (e.key === "k") show(at - 1);
+  else if (e.key === "f") { flip = !flip; show(at); }
+  else if (e.key === "g") setGrid(!gridOn);
+  else if (e.key === "z") {
+    zoom = zoom === 1 ? 2 : 1;
+    document.querySelectorAll("img").forEach(m => m.style.width = 640 * zoom + "px");
+  }
+});
+caseSel.onchange = filter;
+minIn.onchange = filter;
+minD.onchange = filter;
+sortSel.onchange = filter;
+gshow.onchange = () => { if (gridOn) drawGrid(); };
+filter();
+</script>

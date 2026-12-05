@@ -3,8 +3,8 @@
 foreach name : [
   'api_shape', 'changelog', 'commit_msg', 'harness', 'header_spacing', 'include_paths',
   'layers', 'meson_lists', 'module_exports', 'module_intro', 'othpatch_release',
-  'package_docs', 'package_files', 'release_index', 'ternary_wrap', 'umbrella_includes',
-  'versioning', 'void_cast',
+  'package_docs', 'package_files', 'release_index', 'screen_grid', 'ternary_wrap',
+  'umbrella_includes', 'versioning', 'void_cast',
 ]
   test(
     'tools/' + name,
