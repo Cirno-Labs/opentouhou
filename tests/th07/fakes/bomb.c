@@ -5,6 +5,8 @@
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 
+#include <string.h>
+
 FAKE_BOMB fake_Bomb;
 const BOMB *const g_Bomb = &fake_Bomb.state;
 
@@ -12,19 +14,25 @@ void Bomb_Reset(void)
 {
     fake_Bomb.reset_count++;
     fake_Bomb.state.running = false;
+    memset(&fake_Bomb.result, 0, sizeof(fake_Bomb.result));
+    fake_Bomb.result.speed_scale = 1.0f;
+    fake_Bomb.result.flat_star_score = true;
 }
 
-void Bomb_Start(const bool focused, const VEC3 player_pos, const VEC3 target)
+BOMB_RESULT Bomb_Start(
+    const bool focused, const VEC3 player_pos, const VEC3 target)
 {
     fake_Bomb.start_count++;
     fake_Bomb.state.running = true;
     fake_Bomb.state.focused = focused;
     fake_Bomb.update_count++;
+    return fake_Bomb.result;
 }
 
-void Bomb_Update(const VEC3 player_pos, const VEC3 target)
+BOMB_RESULT Bomb_Update(const VEC3 player_pos, const VEC3 target)
 {
     fake_Bomb.update_count++;
+    return fake_Bomb.result;
 }
 
 void Bomb_ClearAreas(void)

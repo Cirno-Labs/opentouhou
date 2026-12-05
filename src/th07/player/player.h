@@ -218,24 +218,6 @@ void Player_AddCherryNoPlus(int32_t amount);
 // Returns whether the bomb runs.
 bool Player_IsBombing(void);
 
-// Puts the player in PLAYER_INVULNERABLE, as a bomb finishes.
-void Player_BecomeInvulnerable(void);
-
-// Keeps the player invulnerable for frames frames, as a bomb starts.
-void Player_SetInvulnerableFrames(int32_t frames);
-
-// Replaces the bomb aura with a spell circle that shrinks over the
-// invulnerable frames, turning the other way. The old aura stops but keeps
-// its slot.
-void Player_StartBombAura(void);
-
-// Clears state.bomb_started, as the focused bomb of Sakuya B does on its
-// first frame.
-void Player_EndBombStart(void);
-
-// Scales the player's movement by scale on both axes, as a bomb slows it.
-void Player_SetSpeedScale(float scale);
-
 // Aims the homing shots at pos.
 void Player_SetHomingTarget(VEC3 pos);
 

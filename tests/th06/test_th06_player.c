@@ -1108,7 +1108,7 @@ TEST(a_bomb_in_the_window_after_a_hit_saves_the_player)
     M_SetupAlive("deathbomb", 0, 0);
     Session_SetBombs(3);
     Session_SetLives(2);
-    fake_Bomb.invulnerable = true;
+    fake_Bomb.result.invulnerable = true;
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(5);
     CHECK_EQ_INT(g_Player.state.bomb_window, 1);

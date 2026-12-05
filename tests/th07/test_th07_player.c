@@ -119,6 +119,7 @@ static void M_Reset(void)
     Buttons_ClearPlay();
     GameTime_Resume();
     memset(&fake_Bomb, 0, sizeof(fake_Bomb));
+    Bomb_Reset();
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));

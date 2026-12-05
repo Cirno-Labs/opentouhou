@@ -600,14 +600,52 @@ static void M_UpdateAreas(void)
     }
 }
 
+// Replaces the bomb aura with a spell circle that shrinks over the
+// invulnerable frames, turning the other way. The old aura stops but keeps
+// its slot.
+static void M_StartBombAura(void)
+{
+    PLAYER *const player = &g_Player;
+    if (player->effects.bomb_aura != nullptr) {
+        player->effects.bomb_aura->active = false;
+    }
+    EFFECT *const effect =
+        Effect_SpawnReserved(EFFECT_SPELL_CIRCLE, player->pos, 0, COLOR_WHITE);
+    ANM_VM *const vm = &effect->vm;
+    Timer_Set(&vm->interp_time[ANM_INTERP_SCALE], 0);
+    vm->interp_length[ANM_INTERP_SCALE] = player->state.timer.current;
+    vm->interp_ease[ANM_INTERP_SCALE] = ANM_EASE_LINEAR;
+    vm->scale_from = (VEC2) { vm->scale_x, vm->scale_y };
+    vm->scale_to = (VEC2) { M_AURA_SCALE, M_AURA_SCALE };
+    vm->int_vars[0] = player->state.timer.current;
+    vm->rotation_speed.z *= -1.0f;
+    vm->color = (vm->color & 0xff000000u) | M_AURA_COLOR;
+    player->effects.bomb_aura = effect;
+}
+
+// Applies what the bomb asks of the player in the current frame.
+static void M_ApplyBomb(const BOMB_RESULT result)
+{
+    PLAYER *const player = &g_Player;
+    player->state.bomb_started = result.flat_star_score;
+    player->move.speed_scale_y = result.speed_scale;
+    player->move.speed_scale_x = result.speed_scale;
+    if (result.invulnerable) {
+        player->state.value = PLAYER_INVULNERABLE;
+    }
+}
+
 static void M_StartBomb(void)
 {
     PLAYER *const player = &g_Player;
     Replay_MarkEvent(REPLAY_EVENT_BOMB);
     Session_AddBombsUsed(1);
     Session_AddBombs(-1);
-    player->state.bomb_started = true;
-    Bomb_Start(player->move.focused, player->pos, player->homing_target);
+    const BOMB_RESULT result =
+        Bomb_Start(player->move.focused, player->pos, player->homing_target);
+    Timer_Set(&player->state.timer, result.invulnerable_frames);
+    M_StartBombAura();
+    M_ApplyBomb(result);
     Enemy_BombSpellCard();
     Session_SubRank(200);
     player->state.bomb_window += M_BOMB_WINDOW_GAIN;
@@ -636,7 +674,7 @@ static void M_UpdateBomb(void)
         player->state.bomb_cooldown--;
     }
     if (g_Bomb->running) {
-        Bomb_Update(player->pos, player->homing_target);
+        M_ApplyBomb(Bomb_Update(player->pos, player->homing_target));
         return;
     }
     if (!Gui_IsMsgRunning() && player->state.bomb_window != 0
@@ -1215,47 +1253,6 @@ void Player_AddCherryNoPlus(const int32_t amount)
 bool Player_IsBombing(void)
 {
     return g_Bomb->running;
-}
-
-void Player_BecomeInvulnerable(void)
-{
-    g_Player.state.value = PLAYER_INVULNERABLE;
-}
-
-void Player_SetInvulnerableFrames(const int32_t frames)
-{
-    Timer_Set(&g_Player.state.timer, frames);
-}
-
-void Player_StartBombAura(void)
-{
-    PLAYER *const player = &g_Player;
-    if (player->effects.bomb_aura != nullptr) {
-        player->effects.bomb_aura->active = false;
-    }
-    EFFECT *const effect =
-        Effect_SpawnReserved(EFFECT_SPELL_CIRCLE, player->pos, 0, COLOR_WHITE);
-    ANM_VM *const vm = &effect->vm;
-    Timer_Set(&vm->interp_time[ANM_INTERP_SCALE], 0);
-    vm->interp_length[ANM_INTERP_SCALE] = player->state.timer.current;
-    vm->interp_ease[ANM_INTERP_SCALE] = ANM_EASE_LINEAR;
-    vm->scale_from = (VEC2) { vm->scale_x, vm->scale_y };
-    vm->scale_to = (VEC2) { M_AURA_SCALE, M_AURA_SCALE };
-    vm->int_vars[0] = player->state.timer.current;
-    vm->rotation_speed.z *= -1.0f;
-    vm->color = (vm->color & 0xff000000u) | M_AURA_COLOR;
-    player->effects.bomb_aura = effect;
-}
-
-void Player_EndBombStart(void)
-{
-    g_Player.state.bomb_started = false;
-}
-
-void Player_SetSpeedScale(const float scale)
-{
-    g_Player.move.speed_scale_y = scale;
-    g_Player.move.speed_scale_x = scale;
 }
 
 void Player_SetHomingTarget(const VEC3 pos)

@@ -54,6 +54,9 @@ typedef struct {
     // Shown as g_Bomb. Bomb_Start sets running and focused, and Bomb_Reset
     // clears running.
     BOMB state;
+    // What Bomb_Start and Bomb_Update return. Bomb_Reset sets it to keep
+    // the speed scale at 1 and the flat star score.
+    BOMB_RESULT result;
     int32_t reset_count;
     int32_t start_count;
     int32_t update_count;
@@ -208,7 +211,6 @@ typedef struct {
     int32_t border_ends;
     // What Player_IsBombing returns.
     bool bombing;
-    int32_t bomb_aura_starts;
     RESULT (*on_register)(void);
     void (*on_remove)(void);
 } FAKE_PLAYER;
