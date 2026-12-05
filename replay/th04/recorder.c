@@ -298,6 +298,7 @@ static bool M_Tick(const void *const input)
     INPUT_SAMPLE sample = *(const INPUT_SAMPLE *)input;
     sample.frame_microseconds = ((uint64_t)m_Frame * 1000 + 59) / 60 * 1000;
     sample.origin_microseconds = 0;
+    sample.scanout_microseconds = sample.frame_microseconds;
     m_Frame++;
     const bool running = g_GameDesc.tick(&sample);
     Program_GetView(&m_View);

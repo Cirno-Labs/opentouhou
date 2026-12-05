@@ -43,6 +43,7 @@ typedef struct {
     bool pad_right;
     uint64_t frame_microseconds;
     uint64_t origin_microseconds;
+    uint64_t scanout_microseconds;
 } INPUT_SAMPLE;
 
 typedef struct {

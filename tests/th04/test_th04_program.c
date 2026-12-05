@@ -12,6 +12,7 @@
 #include "tests/th04/fakes/registration.h"
 #include "tests/th04/fakes/scores.h"
 #include "tests/th04/fakes/selection.h"
+#include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/hooks.h"
 #include "th04/input.h"
@@ -55,6 +56,7 @@ static bool M_Tick(const INPUT_SAMPLE *const input)
     sample.frame_microseconds = m_Frame / 60 * UINT64_C(1000000)
         + m_Frame % 60 * UINT64_C(1000000) / 60;
     sample.origin_microseconds = 0;
+    sample.scanout_microseconds = sample.frame_microseconds;
     m_Frame++;
     return g_GameDesc.tick(&sample);
 }
@@ -83,7 +85,7 @@ TEST(host_runs_opening_at_timer_deadlines_and_physical_edges)
     CHECK_EQ_INT(m_HookSteps[0].chip_time, 665573);
     CHECK_EQ_INT(m_HookSteps[0].edges, 0);
     CHECK_EQ_INT(m_HookSteps[0].count, 0);
-    CHECK_EQ_INT(m_HookSteps[0].blink, 0);
+    CHECK_EQ_INT(m_HookSteps[0].blink, 1);
     CHECK_EQ_INT(m_HookSteps[1].chip_time, 1331186);
     CHECK_EQ_INT(m_HookSteps[1].edges, 1);
     CHECK_EQ_INT(m_HookSteps[1].blink, 1);
@@ -162,6 +164,7 @@ TEST(timer_tied_to_host_endpoint_runs_before_the_edge_continuation)
     }
     const size_t before = FakeOpening_GetSteps();
     const unsigned edges = m_Edges;
+    const uint8_t blink = g_Text->blink_frame;
     CHECK(M_Tick(&input));
     const size_t after = FakeOpening_GetSteps();
     CHECK(after >= before + 2);
@@ -172,9 +175,31 @@ TEST(timer_tied_to_host_endpoint_runs_before_the_edge_continuation)
     const FAKE_OPENING_STEP endpoint = FakeOpening_GetStep(after - 1);
     CHECK_EQ_INT(endpoint.chip_time, 47923200);
     CHECK_EQ_INT(endpoint.edges, edges + 1);
-    CHECK_EQ_INT(endpoint.blink, (edges + 1) % 128);
+    CHECK_EQ_INT(endpoint.blink, blink);
     CHECK_EQ_INT(m_HookSteps[edges].chip_time, 47923200);
     CHECK_EQ_INT(m_HookSteps[edges].edges, edges);
+    Hooks_Set((HOOKS) {});
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
+
+TEST(text_blink_samples_scanout_independently_of_irq_edges)
+{
+    M_Reset();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    Hooks_Set((HOOKS) { .on_vsync = M_VSync });
+    INPUT_SAMPLE sample = {};
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK_EQ_INT(g_Text->blink_frame, 1);
+    sample.scanout_microseconds = 1000000;
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK_EQ_INT(g_Text->blink_frame, 57);
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK_EQ_INT(g_Text->blink_frame, 57);
+    CHECK(m_Edges != 0);
+    sample.scanout_microseconds = 1865600000;
+    CHECK(g_GameDesc.tick(&sample));
+    CHECK_EQ_INT(g_Text->blink_frame, 48);
     Hooks_Set((HOOKS) {});
     g_GameDesc.shutdown();
     NullShell_CloseFiles();

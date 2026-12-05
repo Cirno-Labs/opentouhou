@@ -250,6 +250,11 @@ static void M_Sample(void *context, uint32_t *const row)
     row[TH04_COLUMN_score7] = score[7];
 }
 
+static void M_FrameEnd(void *context)
+{
+    Dosbox_RecordClock(TH04_CLOCK_SCANOUT, Dosbox_Now());
+}
+
 static const DOSBOX_PORT m_Port = {
     .port = {
         .game = &g_Th04Harness,
@@ -268,6 +273,7 @@ static const DOSBOX_PORT m_Port = {
     .on_exec = M_Exec,
     .on_load = M_OnLoad,
     .observe_site = M_ObserveSite,
+    .on_frame_end = M_FrameEnd,
 };
 
 [[gnu::visibility("default")]] const DOSBOX_GUEST *Dosbox_Attach(
