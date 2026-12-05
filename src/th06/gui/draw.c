@@ -43,6 +43,16 @@ static CHAIN_ELEM m_Elem;
 static GUI_DRAW m_Draw;
 const GUI_DRAW *const g_GuiDraw = &m_Draw;
 
+static const uint32_t m_TimerColors[] = {
+    COLOR_ARGB(0x00, 0xa0, 0xd0, 0xff),
+    COLOR_ARGB(0x00, 0xa0, 0x80, 0xff),
+    COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
+    COLOR_ARGB(0x00, 0xff, 0x40, 0x40),
+};
+
+static const int32_t m_HudLabels[] = { 5, 0, 1, 3, 4, 2 };
+static const float m_ValueBackgrounds[] = { 58, 82, 122, 146, 186, 206, 226 };
+
 static GFX_COLOR M_DrawColor(const uint32_t color)
 {
     return (GFX_COLOR) {
@@ -257,12 +267,6 @@ static void M_DrawHud(void)
         Anm_DrawUnrotated(health, &draw);
         Ascii_SetColor((m_Draw.boss_bar_alpha << 24) | 0xffff80u);
         Ascii_AddFormat((VEC3) { 80, 16, 0 }, "%d", g_Gui->boss.lives);
-        static const uint32_t colors[] = {
-            COLOR_ARGB(0x00, 0xa0, 0xd0, 0xff),
-            COLOR_ARGB(0x00, 0xa0, 0x80, 0xff),
-            COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
-            COLOR_ARGB(0x00, 0xff, 0x40, 0x40),
-        };
         const int32_t level = g_Gui->boss.seconds >= 20 //
             ? 0
             : g_Gui->boss.seconds >= 10 //
@@ -270,7 +274,7 @@ static void M_DrawHud(void)
                 : g_Gui->boss.seconds >= 5 //
                     ? 2
                     : 3;
-        const uint32_t color = colors[level];
+        const uint32_t color = m_TimerColors[level];
         Ascii_SetColor((m_Draw.boss_bar_alpha << 24) | color);
         const int32_t seconds =
             g_Gui->boss.seconds > 99 ? 99 : g_Gui->boss.seconds;
@@ -297,16 +301,14 @@ static void M_DrawHud(void)
     for (float x = 32.0f; x < 416.0f; x += 32.0f) {
         M_HudSprite(M_FRAME_BOTTOM, x, 464.0f);
     }
-    static const int32_t labels[] = { 5, 0, 1, 3, 4, 2 };
-    for (size_t i = 0; i < ARRAY_SIZE(labels); i++) {
-        Anm_Draw(&sprites[labels[i]], &draw);
+    for (size_t i = 0; i < ARRAY_SIZE(m_HudLabels); i++) {
+        Anm_Draw(&sprites[m_HudLabels[i]], &draw);
     }
     for (int32_t i = 9; i <= 15; i++) {
         Anm_DrawUnrotated(&sprites[i], &draw);
     }
-    static const float backgrounds[] = { 58, 82, 122, 146, 186, 206, 226 };
-    for (size_t i = 0; i < ARRAY_SIZE(backgrounds); i++) {
-        M_HudSprite(M_VALUE_BACKGROUND, 496, backgrounds[i]);
+    for (size_t i = 0; i < ARRAY_SIZE(m_ValueBackgrounds); i++) {
+        M_HudSprite(M_VALUE_BACKGROUND, 496, m_ValueBackgrounds[i]);
     }
     M_HudSprite(M_VALUE_BACKGROUND, 488, 464);
     M_HudSprite(M_VALUE_BACKGROUND, 0, 464);

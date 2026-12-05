@@ -77,6 +77,18 @@ static LASER m_SpareLaser;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 
+static const BULLET_FLAG m_SpawnFlags[BULLET_SPAWN_SPRITE_COUNT] = {
+    BULLET_FLAG_SPAWN_1,
+    BULLET_FLAG_SPAWN_2,
+    BULLET_FLAG_SPAWN_3,
+};
+
+static const float m_SpawnDivisors[BULLET_SPAWN_SPRITE_COUNT] = {
+    2.0f,
+    2.5f,
+    3.0f,
+};
+
 // Returns v / f as D3DX does: multiplied by the reciprocal of f.
 static VEC3 M_Div(const VEC3 v, const float f)
 {
@@ -332,13 +344,8 @@ static bool M_Spawn(
     }
     M_SetColorSprite(
         bullet, &bullet->sprites.fading, &type->fading, shooter->color);
-    static const BULLET_FLAG spawn_flags[BULLET_SPAWN_SPRITE_COUNT] = {
-        BULLET_FLAG_SPAWN_1,
-        BULLET_FLAG_SPAWN_2,
-        BULLET_FLAG_SPAWN_3,
-    };
     for (int32_t i = 0; i < BULLET_SPAWN_SPRITE_COUNT; i++) {
-        if ((shooter->flags & spawn_flags[i]) != 0) {
+        if ((shooter->flags & m_SpawnFlags[i]) != 0) {
             ANM_VM *const vm = &bullet->sprites.spawning[i];
             M_CopySprite(vm, &type->spawning[i]);
             M_SetColorSprite(bullet, vm, &type->spawning[i], shooter->color);
@@ -577,11 +584,6 @@ static bool M_Fly(BULLET *const bullet)
 // Runs bullet for this frame. Returns false when it is freed.
 static bool M_UpdateBullet(BULLET *const bullet)
 {
-    static const float spawn_divisors[BULLET_SPAWN_SPRITE_COUNT] = {
-        2.0f,
-        2.5f,
-        3.0f,
-    };
     switch (bullet->state) {
     case BULLET_SPAWNING_1:
     case BULLET_SPAWNING_2:
@@ -589,7 +591,7 @@ static bool M_UpdateBullet(BULLET *const bullet)
         const int32_t i = bullet->state - BULLET_SPAWNING_1;
         Timer_SubAt(&bullet->graze_timer, 1, GameTime_GetSpeed());
         bullet->pos =
-            Vec3_Add(bullet->pos, M_Div(bullet->velocity, spawn_divisors[i]));
+            Vec3_Add(bullet->pos, M_Div(bullet->velocity, m_SpawnDivisors[i]));
         if (!Anm_Step(&bullet->sprites.spawning[i])) {
             return true;
         }

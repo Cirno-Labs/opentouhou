@@ -85,6 +85,22 @@ typedef struct {
 
 static PLAYER_ELEMS m_Elems;
 
+static const char *const m_ShotPaths[] = {
+    "data/ply00a.sht", "data/ply00b.sht", "data/ply01a.sht",
+    "data/ply01b.sht", "data/ply02a.sht", "data/ply02b.sht",
+};
+
+static const char *const m_FocusedShotPaths[] = {
+    "data/ply00as.sht", "data/ply00bs.sht", "data/ply01as.sht",
+    "data/ply01bs.sht", "data/ply02as.sht", "data/ply02bs.sht",
+};
+
+static const char *const m_SpritePaths[] = {
+    "data/player00.anm",
+    "data/player01.anm",
+    "data/player02.anm",
+};
+
 static bool M_KeepsSprites(void)
 {
     return g_Session->run.stage_cleared;
@@ -918,29 +934,17 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 
 static RESULT M_Added(void *const arg)
 {
-    static const char *const paths[] = {
-        "data/ply00a.sht", "data/ply00b.sht", "data/ply01a.sht",
-        "data/ply01b.sht", "data/ply02a.sht", "data/ply02b.sht",
-    };
-    static const char *const focused_paths[] = {
-        "data/ply00as.sht", "data/ply00bs.sht", "data/ply01as.sht",
-        "data/ply01bs.sht", "data/ply02as.sht", "data/ply02bs.sht",
-    };
-    static const char *const sprites[] = {
-        "data/player00.anm",
-        "data/player01.anm",
-        "data/player02.anm",
-    };
     PLAYER *const player = &g_Player;
     const uint8_t shot = g_Session->run.shot_index;
-    if (shot >= ARRAY_SIZE(paths)) {
+    if (shot >= ARRAY_SIZE(m_ShotPaths)) {
         return FAIL("no shot type %d", shot);
     }
-    MUST(Player_LoadShotType(paths[shot], &player->shot_type));
-    MUST(Player_LoadShotType(focused_paths[shot], &player->shot_type_focused));
+    MUST(Player_LoadShotType(m_ShotPaths[shot], &player->shot_type));
+    MUST(Player_LoadShotType(
+        m_FocusedShotPaths[shot], &player->shot_type_focused));
     const uint8_t character = g_Session->run.character;
-    if (!M_KeepsSprites() && character < ARRAY_SIZE(sprites)) {
-        MUST(Anm_Load(M_ANM_SLOT, sprites[character], M_FIRST_SPRITE));
+    if (!M_KeepsSprites() && character < ARRAY_SIZE(m_SpritePaths)) {
+        MUST(Anm_Load(M_ANM_SLOT, m_SpritePaths[character], M_FIRST_SPRITE));
     }
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     player->pos.x = g_Playfield->area.width / 2.0f;

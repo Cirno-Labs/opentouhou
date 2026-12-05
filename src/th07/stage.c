@@ -44,6 +44,11 @@ static CHAIN_ELEM m_Draw2Elem;
 static GFX_FOG m_Fog;
 static uint32_t m_ViewId = ANM_VIEW_STAGE;
 
+static const char *const m_AnmPaths[] = {
+    "data/stg4bg.anm",  "data/stg4bg2.anm", "data/stg4bg3.anm",
+    "data/stg4bg4.anm", "data/stg4bg5.anm",
+};
+
 static void M_RenewPresentation(void)
 {
     m_ViewId = m_ViewId == ANM_VIEW_STAGE ? ANM_VIEW_STAGE_ALT : ANM_VIEW_STAGE;
@@ -230,10 +235,6 @@ static void M_StartSprites(void)
 
 static RESULT M_LoadAnms(const int32_t stage)
 {
-    static const char *const paths[] = {
-        "data/stg4bg.anm",  "data/stg4bg2.anm", "data/stg4bg3.anm",
-        "data/stg4bg4.anm", "data/stg4bg5.anm",
-    };
     if (stage < STAGE_1) {
         return OK;
     }
@@ -244,7 +245,7 @@ static RESULT M_LoadAnms(const int32_t stage)
     }
     for (int32_t i = 0; i < M_ANM_SLOT_COUNT; i++) {
         MUST(Anm_Load(
-            M_FIRST_ANM_SLOT + i, paths[i], M_FIRST_SPRITE + 0x10 * i));
+            M_FIRST_ANM_SLOT + i, m_AnmPaths[i], M_FIRST_SPRITE + 0x10 * i));
     }
     return OK;
 }

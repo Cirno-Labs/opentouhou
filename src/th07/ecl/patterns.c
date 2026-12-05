@@ -23,6 +23,11 @@
 #define M_UNTURNED_LAST_SPRITE 0x27f
 #define M_UNTURNED_SPRITE 0x27c
 
+static const int16_t m_BurstTallColors[3] = { 2, 2, 1 };
+static const int16_t m_BurstTallFixedColors[3] = { 4, 4, 2 };
+static const int16_t m_FireFromTallColors[2] = { 6, 2 };
+static const int16_t m_FireFromTallColors2[2] = { 10, 13 };
+
 static bool M_IsLive(const BULLET *const bullet)
 {
     return bullet->state != BULLET_FREE && bullet->state != BULLET_FADING;
@@ -292,7 +297,6 @@ static void M_Burst(
 
 static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
 {
-    static const int16_t colors[3] = { 2, 2, 1 };
     BULLET_SHOOTER shooter;
     Bullet_ResetShooter(&shooter);
     ScreenEffect_Flash(8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff));
@@ -313,7 +317,7 @@ static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
         if (M_Height(bullet) > M_BURST_HEIGHT
             && enemy->move.pos.y - reach < bullet->pos.y
             && enemy->move.pos.y + reach > bullet->pos.y) {
-            M_Burst(&shooter, bullet, count, colors, true, arg);
+            M_Burst(&shooter, bullet, count, m_BurstTallColors, true, arg);
             Bullet_Free(bullet);
         }
     }
@@ -404,7 +408,6 @@ static void M_PlayBossMusic(ENEMY *const enemy, const int32_t arg)
 
 static void M_BurstTallBulletsFixed(ENEMY *const enemy, const int32_t arg)
 {
-    static const int16_t colors[3] = { 4, 4, 2 };
     BULLET_SHOOTER shooter;
     Bullet_ResetShooter(&shooter);
     const float reach = M_Difficulty() == 2 ? 128.0f : 180.0f;
@@ -417,7 +420,7 @@ static void M_BurstTallBulletsFixed(ENEMY *const enemy, const int32_t arg)
         if (M_Height(bullet) > M_BURST_HEIGHT
             && enemy->move.pos.y - reach < bullet->pos.y
             && reach + enemy->move.pos.y > bullet->pos.y) {
-            M_Burst(&shooter, bullet, 15, colors, false, arg);
+            M_Burst(&shooter, bullet, 15, m_BurstTallFixedColors, false, arg);
             Bullet_Free(bullet);
         }
     }
@@ -483,8 +486,7 @@ static void M_FireFromTallBullets(ENEMY *const enemy, const int32_t arg)
 {
     const int32_t frame = enemy->callbacks.timer.current;
     if (frame % 3 != 0) {
-        static const int16_t colors[2] = { 6, 2 };
-        M_FireFromTall(frame % 2, colors, 1, 2, 60, 3.1f);
+        M_FireFromTall(frame % 2, m_FireFromTallColors, 1, 2, 60, 3.1f);
     }
 }
 
@@ -492,8 +494,7 @@ static void M_FireFromTallBullets2(ENEMY *const enemy, const int32_t arg)
 {
     const int32_t frame = enemy->callbacks.timer.current;
     if (frame % 3 != 2) {
-        static const int16_t colors[2] = { 10, 13 };
-        M_FireFromTall(frame % 3, colors, 2, 1, 40, 2.9f);
+        M_FireFromTall(frame % 3, m_FireFromTallColors2, 2, 1, 40, 2.9f);
     }
 }
 

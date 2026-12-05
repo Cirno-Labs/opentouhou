@@ -55,6 +55,11 @@ static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_Draw2Elem;
 
+static const char *const m_SpritePaths[] = {
+    "data/player00.anm",
+    "data/player01.anm",
+};
+
 static void M_Box(
     const VEC3 pos, const VEC3 size, VEC3 *const min, VEC3 *const max)
 {
@@ -497,15 +502,12 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 // frames.
 static RESULT M_Added(void *const arg)
 {
-    static const char *const paths[] = {
-        "data/player00.anm",
-        "data/player01.anm",
-    };
     PLAYER *const player = &g_Player;
     const uint8_t character = g_Session->run.character;
-    if (character < ARRAY_SIZE(paths)) {
+    if (character < ARRAY_SIZE(m_SpritePaths)) {
         if (!g_Session->run.stage_cleared) {
-            MUST(Anm_Load(M_ANM_SLOT, paths[character], M_FIRST_SPRITE));
+            MUST(
+                Anm_Load(M_ANM_SLOT, m_SpritePaths[character], M_FIRST_SPRITE));
         }
         Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     }

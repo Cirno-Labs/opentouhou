@@ -31,6 +31,8 @@ static const VEC3 m_Quad[4] = {
     { 128.0f, 128.0f, 0.0f },
 };
 
+static const int32_t m_StripCorners[4] = { 0, 1, 3, 2 };
+
 static GFX_COLOR M_Color(const ANM_VM *const vm)
 {
     uint32_t color = vm->use_color2 ? vm->color2 : vm->color;
@@ -471,11 +473,11 @@ void Anm_DrawStrip(
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->slot);
     Gfx_SetView(&draw->view);
     // Each quad is two triangles of the strip, in perimeter order.
-    static const int32_t corners[4] = { 0, 1, 3, 2 };
     for (int32_t i = 0; i + 4 <= count; i += 2) {
         GFX_VERTEX quad[4];
         for (int32_t c = 0; c < 4; c++) {
-            const ANM_STRIP_VERTEX *const from = &vertices[i + corners[c]];
+            const ANM_STRIP_VERTEX *const from =
+                &vertices[i + m_StripCorners[c]];
             quad[c] = (GFX_VERTEX) {
                 { from->pos.x + 0.5f, from->pos.y + 0.5f, from->pos.z },
                 {
