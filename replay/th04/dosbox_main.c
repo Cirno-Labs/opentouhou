@@ -13,6 +13,8 @@ int main(int argc, char **argv)
         "CD \\TOUHOU\\GENSO",
         ("IF EXIST C:\\MIKO.CFG COPY /B /Y C:\\MIKO.CFG "
          "D:\\TOUHOU\\GENSO\\MIKO.CFG"),
+        ("IF EXIST C:\\GENSOU.SCR COPY /B /Y C:\\GENSOU.SCR "
+         "D:\\TOUHOU\\GENSO\\GENSOU.SCR"),
         "ZUN -I",
         "ZUN -S",
         "PMD /M8 /V0 /E2 /K",
