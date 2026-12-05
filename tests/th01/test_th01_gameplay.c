@@ -189,7 +189,7 @@ static void M_Init(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
     Th01Test_ResetWorld();
-    Arena_Init(&f->arena, "gameplay", 8 * 1024 * 1024);
+    Arena_Init(&f->arena, "gameplay", 64 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
     Session_Init();

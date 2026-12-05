@@ -11,18 +11,10 @@ test(
   ),
   suite: 'unit',
 )
-th01_boss_fixtures = files(
-  'th01_assets_singyoku.c',
-  'th01_assets_mima.c',
-  'th01_assets_yuugen_magan.c',
-  'th01_assets_kikuri.c',
-  'th01_assets_elis.c',
-  'th01_assets_konngara.c',
-  'th01_assets_sariel.c',
-)
-# The program test boots the real program with the test assets and boss
-# fixtures over the audio backend fake; gameplay runs the real gameplay,
-# bonus and pause scenes over the same.
+th01_boss_fixtures = files('th01_boss.c')
+# The program test boots the real program with the test assets, whose
+# bosses load from written files, over the audio backend fake; gameplay
+# runs the real gameplay, bonus and pause scenes over the same.
 th01_program_sources = files(
   '../audio_backend_fake.c',
   'th01_assets.c',
@@ -55,19 +47,19 @@ th01_core_libs = [
 # complete definition of its module's header, so th01_lib's real member
 # is never pulled in beside it.
 th01_tests = [
-  {'name': 'program', 'sources': th01_program_sources + th01_boss_fixtures, 'main': true, 'libs': ['core_audio_lib', 'core_text_lib', 'core_image_lib', 'core_hash_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
+  {'name': 'program', 'sources': th01_program_sources + th01_boss_fixtures, 'main': true, 'files': true, 'libs': ['core_audio_lib', 'core_text_lib', 'core_image_lib', 'core_hash_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
   {'name': 'text', 'main': true, 'fakes': ['program'], 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib', 'core_base_lib', 'test_fonts_lib'], 'deps': ['sdl3_ttf', 'cc_libm'], 'env': {'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'}},
   {'name': 'title', 'sources': ['../input_backend_fake.c'], 'main': true, 'fakes': ['music', 'program', 'score', 'sound'], 'libs': ['core_text_lib', 'core_image_lib', 'core_input_lib', 'core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'cc_libm']},
   {'name': 'input', 'sources': ['../input_backend_fake.c'], 'libs': ['core_input_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib']},
   {'name': 'audio', 'sources': ['../audio_backend_fake.c'], 'libs': ['core_audio_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
   {'name': 'bos', 'files': true},
-  {'name': 'singyoku', 'files': true},
-  {'name': 'yuugen_magan', 'files': true},
-  {'name': 'mima', 'files': true},
-  {'name': 'kikuri', 'files': true},
-  {'name': 'elis', 'files': true},
-  {'name': 'konngara', 'files': true},
-  {'name': 'sariel', 'files': true},
+  {'name': 'singyoku', 'sources': th01_boss_fixtures, 'files': true, 'fakes': ['scene']},
+  {'name': 'yuugen_magan', 'sources': th01_boss_fixtures, 'files': true},
+  {'name': 'mima', 'sources': th01_boss_fixtures, 'files': true},
+  {'name': 'kikuri', 'sources': th01_boss_fixtures, 'files': true},
+  {'name': 'elis', 'sources': th01_boss_fixtures, 'files': true},
+  {'name': 'konngara', 'sources': th01_boss_fixtures, 'files': true},
+  {'name': 'sariel', 'sources': th01_boss_fixtures, 'files': true},
   {'name': 'boss_entity', 'files': true},
   {'name': 'boss_render', 'files': true},
   {'name': 'boss_hit', 'files': true},

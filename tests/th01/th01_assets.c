@@ -1,6 +1,12 @@
 #include "tests/th01/th01_assets.h"
 
+#include "tests/test_dir.h"
+#include "tests/th01/th01_boss.h"
+#include "th01/bosses/strategy.h"
+
 #include "core/base/assert.h"
+#include "core/base/memory.h"
+#include "core/vfs.h"
 
 #include <string.h>
 
@@ -17,31 +23,15 @@ typedef struct {
 
 static void M_BossAssets(M_ASSETS *const f, const ALLOCATOR *const a)
 {
-    uint8_t *const pixels = Allocator_AllocZ(a, VIDEO_PAGE_SIZE);
-    const TH01_TEST_BOSS_BACKING backing = {
-        .assets = &f->assets,
-        .pixels = pixels,
-        .coverage = Allocator_AllocZ(a, VIDEO_PAGE_SIZE),
-        .image = {
-            .width = VIDEO_WIDTH,
-            .height = VIDEO_HEIGHT,
-            .has_palette = true,
-            .pixels = pixels,
-        },
-    };
-    const void *(*const create[])(
-        const ALLOCATOR *, const TH01_TEST_BOSS_BACKING *) = {
-        [BOSS_SINGYOKU] = Th01TestAssets_Singyoku,
-        [BOSS_YUUGENMAGAN] = Th01TestAssets_YuugenMagan,
-        [BOSS_MIMA] = Th01TestAssets_Mima,
-        [BOSS_KIKURI] = Th01TestAssets_Kikuri,
-        [BOSS_ELIS] = Th01TestAssets_Elis,
-        [BOSS_SARIEL] = Th01TestAssets_Sariel,
-        [BOSS_KONNGARA] = Th01TestAssets_Konngara,
-    };
+    char *const directory = TestDir_Prepare("bosses");
+    Th01TestBoss_WriteFiles(directory);
+    VFS *const vfs = Th01TestBoss_Mount(directory);
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
-        f->assets.bosses[boss] = create[boss](a, &backing);
+        f->assets.bosses[boss] =
+            Th01TestBoss_Load(BossStrategy_Get(boss), vfs, a);
     }
+    Vfs_Destroy(vfs);
+    Mem_Free(directory);
 }
 
 GAMEPLAY_ASSETS *Th01TestAssets_Create(const ALLOCATOR *const a)
