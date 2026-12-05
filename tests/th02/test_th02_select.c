@@ -38,7 +38,7 @@ static void M_Begin(FIXTURE *const fixture)
     Video_SetSplit(123, 456, 789);
     Draw_ClipReset();
     Palette_Init();
-    Text_ConsoleInit(&g_Program.display.console, 0xe1);
+    Text_InitConsole(0xe1);
     TestSession_Set((SESSION) { .shot_type = 2, .frame = 1234 });
     SELECT_ASSETS *const assets = &fake_Assets.select;
     memset(fixture->background, 3, sizeof(fixture->background));

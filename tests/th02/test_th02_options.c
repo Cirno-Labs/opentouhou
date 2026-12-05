@@ -19,7 +19,6 @@
 typedef struct {
     ARENA arena;
     GAIJI glyphs;
-    TRAM_CONSOLE console;
 } FIXTURE;
 
 // Opens the options as the main menu does, with the cursor on row.
@@ -42,9 +41,7 @@ static void M_Init(
     g_Settings = settings;
     TestSession_Set(session);
     fake_Assets.title.menu.glyphs = &f->glyphs;
-    Text_ConsoleInit(&g_Program.display.console, 0x81);
-    g_Program.display.console.cursor_column = 31;
-    g_Program.display.console.cursor_row = 7;
+    Text_InitConsole(0x81);
     *Title_GetNav() = (MENU_NAV) { .selection = row, .in_option = true };
     TestInit_Begin();
     CHECK(IS_OK(g_SceneOptions.init()));
@@ -166,24 +163,6 @@ TEST(cancel_pops_after_the_frame_with_the_cursor_on_option)
     CHECK(!Title_GetNav()->in_option && !Options_GetSample().ready);
     CHECK_EQ_INT(Title_GetNav()->selection, 3);
     CHECK_EQ_INT(g_Session->frame, before + 2);
-    M_Free(&f);
-}
-
-TEST(options_clear_uses_the_shared_console_cursor_and_live_attribute)
-{
-    FIXTURE f;
-    M_Init(&f, 0, m_Settings, (SESSION) {});
-    Text_ConsoleInit(&f.console, 0x81);
-    f.console.cursor_column = 31;
-    f.console.cursor_row = 7;
-    f.console.cursor_visible = f.console.system_line_visible = false;
-    Menu_Clear(&f.console, 5);
-    CHECK_EQ_INT(f.console.cursor_column, 0);
-    CHECK_EQ_INT(f.console.cursor_row, 0);
-    CHECK_EQ_INT(TestTram_Attribute(0), 0x81);
-    CHECK_EQ_INT(TestTram_Attribute(2000), 0x99);
-    CHECK_EQ_INT(g_Video->pages[0][0], 9);
-    CHECK(!f.console.cursor_visible && !f.console.system_line_visible);
     M_Free(&f);
 }
 

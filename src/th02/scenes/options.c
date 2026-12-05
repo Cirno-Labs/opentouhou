@@ -64,11 +64,9 @@ static void M_Value(
     Draw_GaijiString(glyphs, x + 4, y + 4, 16, text.glyphs, 0);
 }
 
-static void M_InitRender(
-    const GAIJI *const glyphs, const FONTS_TEXT text[3],
-    TRAM_CONSOLE *const console, const uint8_t clear_attribute)
+static void M_InitRender(const GAIJI *const glyphs, const FONTS_TEXT text[3])
 {
-    Menu_Clear(console, clear_attribute);
+    Text_ClearConsole();
     Video_ShowPage(1);
     Draw_ChargerDisable();
     Video_CopyPage(0);
@@ -199,10 +197,7 @@ static bool M_Step(const uint16_t keys)
     if (!m_Options.initialized) {
         m_Options.initialized = true;
         m_Options.input_allowed = false;
-        TRAM_CONSOLE *const console = &g_Program.display.console;
-        M_InitRender(
-            g_Assets->title.menu.glyphs, g_Assets->options.reduction, console,
-            console->attribute);
+        M_InitRender(g_Assets->title.menu.glyphs, g_Assets->options.reduction);
         for (int8_t i = 0; i < 7; i++) {
             M_Put(i, nav->selection == i ? TRAM_WHITE : TRAM_YELLOW);
         }

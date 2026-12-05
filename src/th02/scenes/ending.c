@@ -1433,7 +1433,7 @@ static RESULT M_Begin(SCENE)
     g_Program.run.ending_program = true;
     Wait_BeginProgram();
     Draw_ClipReset();
-    g_Program.display.gaiji = g_Assets->ending.gaiji;
+    Text_SetGaiji(&g_Assets->ending.gaiji);
     HIGH_SCORE_CLEARS clears;
     Saves_GetClears(g_Scores, &clears);
     M_Open(&g_Assets->ending, g_Session, clears.extra_unlocked);

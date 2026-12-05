@@ -26,7 +26,5 @@ typedef struct {
 // Moves the cursor with signed-byte wrap; redraw the old and new choice.
 void Menu_Move(MENU_NAV *nav, int8_t maximum, int8_t direction);
 
-void Menu_Clear(TRAM_CONSOLE *console, uint8_t clear_attribute);
-
 // Returns the gaiji text of a difficulty rank, 0 (Easy) to 3 (Lunatic).
 const char *Menu_GetDifficultyName(int8_t difficulty);
