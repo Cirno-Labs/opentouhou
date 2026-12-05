@@ -7,7 +7,7 @@
 #include "shell/game/files.h"
 #include "shell/game/requests.h"
 
-#include <string.h>
+static PROGRAM_KIND m_Kind;
 
 VFS *fake_ProgramFiles;
 VFS *fake_ProgramUserFiles;
@@ -15,6 +15,7 @@ PROGRAM_ASSETS fake_Assets;
 ARENA fake_ProgramArena;
 TEXT_FONT fake_ProgramFont;
 const PROGRAM_ASSETS *const g_Assets = &fake_Assets;
+const PROGRAM_KIND *const g_ProgramKind = &m_Kind;
 
 VFS *Shell_GetFiles(void)
 {
@@ -76,10 +77,4 @@ void Program_Enter(const SCENE from)
         && from != SCENE_SELECT) {
         Wait_BeginProgram();
     }
-}
-
-void Program_GetView(PROGRAM_VIEW *const out)
-{
-    Fake_Called("Program_GetView");
-    memset(out, 0, sizeof(*out));
 }

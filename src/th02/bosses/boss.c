@@ -481,11 +481,6 @@ static bool M_UpdateTalk(const bool post, const INPUT_SAMPLE *const input)
     return ready;
 }
 
-int16_t Boss_GetDamage(void)
-{
-    return m_BossState.damage;
-}
-
 static void M_InitAllStrategies(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Strategies); i++) {

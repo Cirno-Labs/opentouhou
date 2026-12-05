@@ -7,6 +7,7 @@
 #include "th02/display/video.h"
 #include "th02/menu.h"
 #include "th02/program.h"
+#include "th02/session.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
 
@@ -87,11 +88,11 @@ static void M_BossPhase(void *const arg, void *const data)
     Th02Start_ApplyBoss(starts, count, event->damage, event->threshold);
 }
 
-static void M_SampleMain(const PROGRAM_VIEW *const view, uint32_t *const row)
+static void M_SampleMain(uint32_t *const row)
 {
     TH02_GAMEPLAY_SAMPLE sample;
     Th02_SampleGameplay(&sample);
-    row[TH02_COLUMN_stage] = view->stage;
+    row[TH02_COLUMN_stage] = g_Session->stage;
     row[TH02_COLUMN_score] = (uint32_t)sample.score;
     row[TH02_COLUMN_score_lives] = (uint32_t)sample.lives;
     row[TH02_COLUMN_score_bombs] = (uint32_t)sample.bombs;
@@ -117,22 +118,21 @@ static void M_Sample(void *const context, uint32_t *const row)
     memset(row, 0, TH02_COLUMN_COUNT * sizeof(*row));
     row[TH02_COLUMN_font_profile] = TH02_FONT_PROFILE_SHINONOME;
     row[TH02_COLUMN_buttons] = native->buttons;
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    if (view.scene != SCENE_LOGO && view.scene != SCENE_TITLE
-        && view.scene != SCENE_SCORE_BROWSE && view.scene != SCENE_MUSIC_ROOM) {
-        const bool ending = view.program == PROGRAM_ENDING;
+    const SCENE scene = Scene_Get();
+    if (scene != SCENE_LOGO && scene != SCENE_TITLE
+        && scene != SCENE_SCORE_BROWSE && scene != SCENE_MUSIC_ROOM) {
+        const bool ending = *g_ProgramKind == PROGRAM_ENDING;
         row[TH02_COLUMN_program] = ending ? 4 : 3;
         if (ending) {
             row[TH02_COLUMN_count1] = g_WaitVSync->count1;
             row[TH02_COLUMN_count2] = g_WaitVSync->count2;
         } else {
-            M_SampleMain(&view, row);
+            M_SampleMain(row);
         }
         M_SampleVideo(ending, row);
         return;
     }
-    if (view.scene == SCENE_LOGO) {
+    if (scene == SCENE_LOGO) {
         row[TH02_COLUMN_program] = 1;
         // The logo steps once every two VSyncs, counted from its start.
         row[TH02_COLUMN_logo_frame] = g_WaitVSync->count1 / 2u;
@@ -148,7 +148,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_program] = 2;
     row[TH02_COLUMN_count1] = g_WaitVSync->count1;
     row[TH02_COLUMN_count2] = g_WaitVSync->count2;
-    row[TH02_COLUMN_frame] = (uint32_t)view.frame;
+    row[TH02_COLUMN_frame] = (uint32_t)g_Session->frame;
     row[TH02_COLUMN_selection] = (uint32_t)(int32_t)menu->selection;
     row[TH02_COLUMN_in_options] = menu->page == MENU_PAGE_OPTIONS;
     row[TH02_COLUMN_idle] = menu->idle_frame;
@@ -160,7 +160,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_music] = (uint32_t)g_Settings.music;
     row[TH02_COLUMN_bombs] = (uint32_t)g_Settings.bombs;
     row[TH02_COLUMN_lives] = (uint32_t)g_Settings.lives;
-    row[TH02_COLUMN_reduce_effects] = view.reduce_effects;
+    row[TH02_COLUMN_reduce_effects] = g_Session->reduce_effects;
 }
 
 static void M_VSync(void *const arg, void *const data)

@@ -1,7 +1,7 @@
 #pragma once
 
-// The program: init, assets, the tick around the scenes, and the view a
-// replay copies.
+// The program: init, assets, the tick around the scenes, and the original
+// program a replay records.
 
 #include "th02/assets/loaders/fonts.h"
 #include "th02/assets/loaders/saves.h"
@@ -23,16 +23,8 @@ typedef enum {
     PROGRAM_ENDING,
 } PROGRAM_KIND;
 
-typedef struct {
-    SCENE scene;
-    // Gameplay runs a stage, its bonus or its leave wipe.
-    bool playing;
-    int32_t frame;
-    uint8_t stage;
-    bool reduce_effects;
-    PROGRAM_KIND program;
-    int16_t boss_damage;
-} PROGRAM_VIEW;
+// The program that runs now, which Program_Enter sets.
+extern const PROGRAM_KIND *const g_ProgramKind;
 
 // The game's description; VSync phase survives program handoffs.
 extern const GAME_DESC g_GameDesc;
@@ -50,7 +42,3 @@ void Program_EnableLiveClock(void);
 // VSync counters when the program changes, or after the launcher's logo,
 // as each executable starts them anew.
 void Program_Enter(SCENE from);
-
-// Copies the state replays observe, the one place they read the program's
-// own state from.
-void Program_GetView(PROGRAM_VIEW *out);

@@ -8,6 +8,7 @@
 #include "th02/player.h"
 #include "th02/program.h"
 #include "th02/score.h"
+#include "th02/session.h"
 #include "th02/settings.h"
 #include "th02/stage.h"
 
@@ -234,6 +235,12 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
 // Gives the game the clock samples that the native backend's frame clock
 // gives it, so that a capture of the saved script plays the same run.
 // Counts each life lost in play as a setback and keeps the boss's damage.
+// Returns whether gameplay runs a stage, its bonus or its leave wipe.
+static bool M_Playing(void)
+{
+    return Scene_Get() == SCENE_GAMEPLAY && Scene_GetTop() != SCENE_GAME_OVER;
+}
+
 static bool M_Tick(const void *const input)
 {
     INPUT_SAMPLE raw = *(const INPUT_SAMPLE *)input;
@@ -247,16 +254,15 @@ static bool M_Tick(const void *const input)
     raw.clock_count = sizeof(clocks) / sizeof(clocks[0]);
     m_Frame++;
     const bool running = g_GameDesc.tick(&raw);
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    if (!m_InGameplay && view.playing) {
+    const bool playing = M_Playing();
+    if (!m_InGameplay && playing) {
         m_InGameplay = true;
-        m_Stage = view.stage;
+        m_Stage = g_Session->stage;
         m_Lives = g_Score->lives;
     }
-    if (m_InGameplay && view.playing) {
-        if (view.stage != m_Stage) {
-            m_Stage = view.stage;
+    if (m_InGameplay && playing) {
+        if (g_Session->stage != m_Stage) {
+            m_Stage = g_Session->stage;
         }
         m_Setbacks += g_Score->lives < m_Lives ? m_Lives - g_Score->lives : 0;
         m_Lives = g_Score->lives;
@@ -286,9 +292,7 @@ static RECORDER_SCORE M_Score(void)
 // Ends the run when play ends, as at a game over or the ending.
 static bool M_HasEnded(void)
 {
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
-    return m_InGameplay && !view.playing;
+    return m_InGameplay && !M_Playing();
 }
 
 static uint32_t M_Buttons(const uint8_t *const input)
