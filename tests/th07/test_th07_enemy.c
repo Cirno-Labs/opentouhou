@@ -8,6 +8,8 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/enemy.h"
+#include "th07/enemy/ecl/ecl.h"
+#include "th07/enemy/ecl/file.h"
 #include "th07/files.h"
 #include "th07/game_manager.h"
 #include "th07/game_time.h"

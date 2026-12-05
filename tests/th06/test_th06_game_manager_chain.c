@@ -2,7 +2,6 @@
 #include "tests/test.h"
 #include "th06/bullet.h"
 #include "th06/buttons.h"
-#include "th06/ecl.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
 #include "th06/game_manager.h"
@@ -99,7 +98,7 @@ RESULT Enemy_Register(void)
     return M_Register('E');
 }
 
-RESULT Ecl_Load(void)
+RESULT Enemy_Load(void)
 {
     return M_Register('L');
 }
@@ -139,7 +138,7 @@ void Enemy_Remove(void)
     M_Event('e');
 }
 
-void Ecl_Free(void)
+void Enemy_Free(void)
 {
     M_Event('l');
 }

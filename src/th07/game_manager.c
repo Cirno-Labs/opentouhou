@@ -3,7 +3,6 @@
 #include "th07/anm.h"
 #include "th07/bullet.h"
 #include "th07/buttons.h"
-#include "th07/ecl.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/game_time.h"
@@ -105,7 +104,7 @@ static RESULT M_Added(void *const arg)
     MUST(Stage_Register(), "stage background");
     MUST(Bullet_Register(), "bullets");
     MUST(Enemy_Register(), "enemies");
-    MUST(Ecl_Load(), "enemy scripts");
+    MUST(Enemy_Load(), "enemy scripts");
     MUST(Effect_Register(), "effects");
     MUST(Gui_Register(), "interface");
     MUST(Gui_RegisterDraw(), "interface");
@@ -138,7 +137,7 @@ static void M_Deleted(void *const arg)
     Bullet_Remove();
     Player_Remove();
     Enemy_Remove();
-    Ecl_Free();
+    Enemy_Free();
     Effect_Remove();
     Gui_Remove();
     Gui_RemoveDraw();

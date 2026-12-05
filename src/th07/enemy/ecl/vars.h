@@ -1,0 +1,48 @@
+#pragma once
+
+#include "th07/enemy/ecl/ecl.h"
+
+// Reads the operands, arguments and variables of enemy scripts, and
+// holds the helpers that several opcode handlers share.
+
+// Returns value wrapped to 32 bits.
+int32_t Ecl_WrapInt(int64_t value);
+
+// Return value, or the operand it names when bit is set in the mask of
+// instr.
+int32_t Ecl_GetIntOperand(
+    ENEMY *enemy, const ECL_INSTR *instr, int32_t value, uint16_t bit);
+float Ecl_GetFloatOperand(
+    ENEMY *enemy, const ECL_INSTR *instr, float value, uint16_t bit);
+
+// Return word n of instr, read through the variable it names. Where
+// two operands of an opcode can both draw from the RNG, the handlers read
+// them in the order of the decompilation.
+int32_t Ecl_GetIntArg(ENEMY *enemy, const ECL_INSTR *instr, int32_t n);
+float Ecl_GetFloatArg(ENEMY *enemy, const ECL_INSTR *instr, int32_t n);
+
+// Returns the variable that word n of instr names, or the word itself.
+int32_t *Ecl_GetIntVar(ENEMY *enemy, ECL_INSTR *instr, int32_t n);
+
+// Sets the variable that word n of instr names, or the word itself.
+void Ecl_SetIntArg(ENEMY *enemy, ECL_INSTR *instr, int32_t n, int32_t value);
+
+// Return the halfword or byte at index of the words of instr.
+int16_t Ecl_GetArgShort(const ECL_INSTR *instr, int32_t index);
+uint8_t Ecl_GetArgByte(const ECL_INSTR *instr, int32_t index);
+
+// Return the value from low to high that the rank selects, out of 32.
+int32_t Ecl_LerpRank(int32_t low, int32_t high);
+float Ecl_LerpRankFloat(float low, float high);
+
+// Returns boss index, or nullptr when there is none.
+ENEMY *Ecl_GetBoss(int32_t index);
+
+// Runs the curves of the state of enemy for one frame.
+void Ecl_RunInterps(ENEMY *enemy);
+
+// Returns t eased by ease (ENEMY_EASE).
+float Ecl_ApplyEase(int32_t ease, float t);
+
+// Copies the shared variables 10037 to 10044 into vars.
+void Ecl_CopySharedVars(ECL_VARS *vars);

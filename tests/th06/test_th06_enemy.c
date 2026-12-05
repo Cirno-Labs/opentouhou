@@ -8,9 +8,9 @@
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/bullet.h"
-#include "th06/ecl.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
+#include "th06/enemy/ecl/file.h"
 #include "th06/files.h"
 #include "th06/game_manager.h"
 #include "th06/game_time.h"
@@ -159,7 +159,7 @@ static void M_LoadStage(const int32_t stage)
     g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     M_ResetCalls();
-    CHECK(Result_Log(Ecl_Load(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Enemy_Load(), LOG_LEVEL_ERROR));
     Session_SetStage(stage);
     CHECK(Result_Log(Enemy_Register(), LOG_LEVEL_ERROR));
 }
@@ -173,7 +173,7 @@ static void M_End(void)
 {
     Enemy_Remove();
     Chain_Shutdown();
-    Ecl_Free();
+    Enemy_Free();
     Anm_Shutdown();
     Th06Data_Unmount();
     Mem_Free(m_Directory);
