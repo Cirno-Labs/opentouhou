@@ -424,7 +424,7 @@ TEST(start_fades_to_black_then_requests_gameplay)
     M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(m_Fixture.starts, 1);
-    CHECK_EQ_INT(g_Session.frame_rand, frame_rand);
+    CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
     CHECK_EQ_INT(g_Video.palette[1].red, 0);
     CHECK_EQ_INT(m_Fixture.plays, 1);
     CHECK_EQ_INT(g_Menu->count1, 0);

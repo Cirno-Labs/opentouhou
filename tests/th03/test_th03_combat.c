@@ -16,7 +16,6 @@
 #include "core/base/arena.h"
 
 static FORMATIONS m_Formations;
-static SESSION m_Session;
 static PLAYFIELD_FRAME m_Frame;
 
 static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
@@ -34,9 +33,9 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
         }
     }
     const SETTINGS settings = {};
-    Session_Init(&m_Session, &settings);
-    m_Session.mode = SESSION_STORY;
-    Score_Begin(&m_Session);
+    Session_Init(&settings);
+    Session_BeginStory();
+    Score_Begin();
     const uint8_t characters[2] = { 0, 0 };
     const uint8_t levels[2] = { 1, 1 };
     Player_Init(characters);
@@ -126,9 +125,9 @@ TEST(enemies_lose_one_health_step_per_hit_even_when_four_pairs_overlap)
         CHECK_EQ_INT(Enemies_GetSlot(0).state, i == 2 ? 9 : 1);
         CHECK_EQ_INT(Enemies_GetSlot(0).age, 0);
     }
-    Score_Commit(&m_Session, 0);
-    CHECK_EQ_INT(m_Session.scores[0][0], 0);
-    CHECK_EQ_INT(m_Session.scores[0][1], 1);
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][0], 0);
+    CHECK_EQ_INT(g_Session->scores[0][1], 1);
     Combat_HitEnemies(&input);
 }
 
@@ -143,9 +142,9 @@ TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
     input.damage_all[0] = true;
     Combat_HitEnemies(&input);
     CHECK_EQ_INT(Enemies_GetSlot(0).state, 9);
-    Score_Commit(&m_Session, 0);
-    CHECK_EQ_INT(m_Session.scores[0][0], 0);
-    CHECK_EQ_INT(m_Session.scores[0][1], 0);
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][0], 0);
+    CHECK_EQ_INT(g_Session->scores[0][1], 0);
     CHECK_EQ_INT(Shots_Hit(0, center, (MATH16_VECTOR) { 160, 160 }, 0), 2);
 }
 
@@ -164,13 +163,13 @@ TEST(direct_fireball_hits_check_health_before_decrementing_and_transfer_red)
     for (size_t i = 0; i < 3; i++) {
         Shots_Add(1, (MATH16_VECTOR) { target, 16 }, 4);
         Combat_HitFireballs(&input);
-        Score_Commit(&m_Session, 1);
-        CHECK_EQ_INT(m_Session.scores[1][1], i == 2 ? 5 : 0);
+        Score_Commit(1);
+        CHECK_EQ_INT(g_Session->scores[1][1], i == 2 ? 5 : 0);
     }
     Combat_HitFireballs(&input);
-    Score_Commit(&m_Session, 1);
-    CHECK_EQ_INT(m_Session.scores[1][0], 0);
-    CHECK_EQ_INT(m_Session.scores[1][1], 5);
+    Score_Commit(1);
+    CHECK_EQ_INT(g_Session->scores[1][0], 0);
+    CHECK_EQ_INT(g_Session->scores[1][1], 5);
     ARENA arena;
     Arena_Init(&arena, "Fireball transfer test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
@@ -226,8 +225,8 @@ TEST(pellet_collision_awards_score_and_allocates_a_transfer_in_the_same_update)
     Collision_Clear();
     const BULLET_INPUT input = { .frame = m_Frame };
     Bullets_Update(&input);
-    Score_Commit(&m_Session, 0);
-    CHECK_EQ_INT(m_Session.scores[0][0], 1);
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][0], 1);
     CHECK_EQ_INT(fake_Random.cursor, 1);
     MATH16_VECTOR hit;
     CHECK(!Collision_Query(0, center, 1, 100, &hit));
@@ -247,8 +246,8 @@ TEST(explosion_collision_runs_only_on_four_tick_boundaries)
     }
     Enemies_UpdateScripts(centers);
     CHECK(Combat_CheckPellet(0, center, &m_Frame));
-    Score_Commit(&m_Session, 0);
-    CHECK_EQ_INT(m_Session.scores[0][0], 2);
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][0], 2);
 }
 
 TEST(enemy_explosions_expire_after_thirty_six_updates_without_running_scripts)
@@ -308,6 +307,6 @@ TEST(query_scans_every_matching_explosion_before_returning)
     CHECK_EQ_INT(other.center.x, center.x);
     CHECK_EQ_INT(other.center.y, center.y);
     CHECK(Combat_CheckPellet(0, center, &m_Frame));
-    Score_Commit(&m_Session, 0);
-    CHECK_EQ_INT(m_Session.scores[0][0], 2);
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][0], 2);
 }

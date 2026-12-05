@@ -4,6 +4,7 @@
 #include "tests/th02/th02_init.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
+#include "tests/th02/th02_session.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
@@ -193,7 +194,7 @@ static void M_Init(FIXTURE *const f)
     g_Settings.music = SETTINGS_MUSIC_FM;
     g_Settings.bombs = 3;
     g_Settings.lives = 2;
-    Session_Init(&g_Program.run.session);
+    Session_Init();
     TestSaves_InitScores(nullptr);
     TestInit_Begin();
     CHECK(IS_OK(g_SceneTitle.init()));
@@ -251,7 +252,7 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
     CHECK_EQ_INT(ticks, 693);
     CHECK_EQ_INT(g_WaitVSync->edges, 651);
     CHECK_EQ_INT(g_WaitVSync->count2, 189);
-    CHECK_EQ_INT(g_Program.run.session.frame, 1);
+    CHECK_EQ_INT(g_Session->frame, 1);
     CHECK_EQ_STR(M_Audio(), "StopSong,LoadSong,ForceEffect,StartSong");
     CHECK_EQ_INT(
         Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
@@ -414,21 +415,21 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
     M_Menu();
     M_Edge(GAME_KEY_DOWN);
     M_Edge(0);
-    const int32_t before = g_Program.run.session.frame;
+    const int32_t before = g_Session->frame;
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_SCORE_BROWSE);
     CHECK(!M_Sample().in_menu);
-    CHECK_EQ_INT(g_Program.run.session.frame, before);
+    CHECK_EQ_INT(g_Session->frame, before);
     M_Step(0, false);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
     for (int frame = 0; frame < 19; frame++) {
         CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), M_STAY);
         CHECK(!M_Sample().in_menu);
-        CHECK_EQ_INT(g_Program.run.session.frame, before);
+        CHECK_EQ_INT(g_Session->frame, before);
     }
     CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), SCENE_TITLE);
     CHECK(M_Sample().in_menu);
-    CHECK_EQ_INT(g_Program.run.session.frame, before + 1);
+    CHECK_EQ_INT(g_Session->frame, before + 1);
     CHECK(!M_Sample().menu.main_ready);
     M_Edge(GAME_KEY_CANCEL);
     CHECK(M_Sample().menu.main_ready);
@@ -457,11 +458,11 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
         M_Edge(0);
     }
     CHECK_EQ_INT(M_Sample().menu.selection, 4);
-    const int32_t before = g_Program.run.session.frame;
+    const int32_t before = g_Session->frame;
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
     CHECK(!M_Sample().in_menu);
     CHECK_EQ_STR(M_Audio(), "");
-    CHECK_EQ_INT(g_Program.run.session.frame, before);
+    CHECK_EQ_INT(g_Session->frame, before);
     M_Step(0, false);
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
@@ -472,10 +473,10 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
     CHECK(!M_Sample().in_menu);
-    CHECK_EQ_INT(g_Program.run.session.frame, before);
+    CHECK_EQ_INT(g_Session->frame, before);
     CHECK_EQ_INT(M_Edge(0), SCENE_TITLE);
     CHECK(M_Sample().in_menu);
-    CHECK_EQ_INT(g_Program.run.session.frame, before + 1);
+    CHECK_EQ_INT(g_Session->frame, before + 1);
     CHECK(!M_Sample().menu.main_ready);
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
@@ -490,7 +491,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         FIXTURE f;
         M_Init(&f);
         M_Shots(&f);
-        SESSION *const session = &g_Program.run.session;
+        const SESSION *const session = g_Session;
         for (uint8_t shot = 0; shot < 3; shot++) {
             CHECK_EQ_INT(Scores_MarkClear(shot, false, 0), shot);
         }
@@ -500,9 +501,12 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
             M_Edge(GAME_KEY_DOWN);
             M_Edge(0);
         }
-        session->stage = 7;
-        session->score = 123;
-        session->shot_type = 2;
+        TestSession_Set((SESSION) {
+            .stage = 7,
+            .score = 123,
+            .shot_type = 2,
+            .frame = session->frame,
+        });
         const int32_t frame = session->frame;
         CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
         CHECK(!M_Sample().in_menu);
@@ -568,7 +572,7 @@ static int8_t M_IdleDemo(void)
     M_Menu();
     for (unsigned edge = 0; edge < 1000; edge++) {
         if (M_Edge(0) == SCENE_GAMEPLAY) {
-            return g_Program.run.session.demo_num;
+            return g_Session->demo_num;
         }
     }
     return 0;
@@ -609,7 +613,9 @@ TEST(demo_rotation_follows_the_last_demo_and_restarts_after_a_game)
     CHECK_EQ_INT(M_IdleDemo(), 3);
     M_Switch(SCENE_SCORE_BROWSE, SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 1);
-    g_Program.run.session.demo_num = 0;
+    SESSION session = *g_Session;
+    session.demo_num = 0;
+    TestSession_Set(session);
     M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
     CHECK_EQ_INT(M_IdleDemo(), 1);
     M_Free(&f);
@@ -649,7 +655,7 @@ TEST(unreleased_keys_allow_the_idle_demo)
         CHECK_EQ_INT(M_Edge(GAME_KEY_Q), M_STAY);
     }
     CHECK_EQ_INT(M_Edge(GAME_KEY_Q), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(g_Program.run.session.demo_num, 1);
+    CHECK_EQ_INT(g_Session->demo_num, 1);
     CHECK_EQ_INT(M_Sample().menu.idle_frame, 641);
     M_Free(&f);
 }

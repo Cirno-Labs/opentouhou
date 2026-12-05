@@ -51,7 +51,6 @@ typedef struct {
     uint16_t fade;
     const SELECTION_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
-    SESSION *session;
     PALETTE_FADE flash;
     INPUT_FRAME input;
     uint64_t flash_edge;
@@ -171,7 +170,7 @@ static void M_Render(void)
         const int16_t left = player == 0 ? 32 : 416;
         const uint8_t character = state->selected[player];
         const uint8_t palette = state->confirmed[player]
-            ? (m_Selection.session->paletted[player] - 1) & 1
+            ? (g_Session->paletted[player] - 1) & 1
             : 0;
         Draw_Sprite(
             &assets->portraits[character], palette, left, 96, true,
@@ -211,8 +210,10 @@ static uint16_t M_Keys(void)
 static void M_BeginFlash(void)
 {
     SELECTION *const state = &m_Selection;
-    m_Selection.session->paletted[m_Selection.player] =
-        state->selected[m_Selection.player] * 2 + 1 + m_Selection.palette;
+    Session_SelectCharacter(
+        m_Selection.player,
+        (uint8_t)(state->selected[m_Selection.player] * 2 + 1
+                  + m_Selection.palette));
     Palette_BeginFade(&m_Selection.flash, PALETTE_WHITE_IN, 1);
     m_Selection.flash_edge = g_WaitVSync->edges;
     state->phase = SELECTION_CONFIRM;
@@ -222,10 +223,9 @@ static void M_FinishFlash(void)
 {
     SELECTION *const state = &m_Selection;
     const uint8_t player = m_Selection.player;
-    SESSION *const session = m_Selection.session;
     if (state->confirmed[1 - player]
-        && session->paletted[0] == session->paletted[1]) {
-        Session_SwitchPalette(session, player, m_Selection.palette);
+        && g_Session->paletted[0] == g_Session->paletted[1]) {
+        Session_SwitchPalette(player, m_Selection.palette);
     }
     if (state->confirmed[1 - player]) {
         state->fade = 0;
@@ -286,7 +286,7 @@ void Selection_Init(void)
 
 static void M_Start(
     const SELECTION_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    SESSION *const session, const M_KIND kind)
+    const M_KIND kind)
 {
     ASSERT(kind >= M_STORY && kind <= M_TWO_PLAYER);
     const uint8_t cycle = m_Selection.cycle;
@@ -296,16 +296,15 @@ static void M_Start(
     memcpy(m_Selection.locked, locked, sizeof(locked));
     m_Selection.assets = assets;
     m_Selection.gaiji = gaiji;
-    m_Selection.session = session;
     m_Selection.kind = kind;
     Audio_SwitchSong(MUSIC_SELECT);
     m_Selection.available =
-        session->characters_unlocked ? CHARACTER_COUNT : CHARACTER_CHIYURI;
+        g_Session->characters_unlocked ? CHARACTER_COUNT : CHARACTER_CHIYURI;
     m_Selection.trails = 8;
     for (uint8_t i = 0; i < 2; i++) {
-        const int32_t character = Session_GetCharacter(session->paletted[i]);
+        const int32_t character = Session_GetCharacter(g_Session->paletted[i]);
         m_Selection.selected[i] = character < 0 ? 0 : (uint8_t)character;
-        m_Selection.locked[i] |= session->options.fix_debouncing;
+        m_Selection.locked[i] |= g_Session->options.fix_debouncing;
     }
     if (kind == M_STORY) {
         m_Selection.selected[0] = 0;
@@ -376,7 +375,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             if (state->kind == M_VERSUS_CPU && state->active_player == 0
                 && state->confirmed[0] && state->fade > 12) {
                 state->active_player = 1;
-                state->locked[1] |= state->session->options.fix_debouncing;
+                state->locked[1] |= g_Session->options.fix_debouncing;
                 state->fade = 0;
                 state->phase = SELECTION_RENDER;
                 break;
@@ -416,7 +415,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             Video_ShowPage(m_Selection.shown);
             Draw_BoxFill(&m_Screen, 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1, 0);
             state->fade++;
-            Session_AdvanceSeed(m_Selection.session);
+            Session_AdvanceSeed();
             state->phase = SELECTION_RENDER;
             break;
         case SELECTION_COMPLETE:
@@ -441,20 +440,19 @@ static void M_Update(void)
         Input_Keep(g_Input, interface_input);
     }
     if (events.cancelled) {
-        Session_CancelVersus(&g_Program.run.session);
+        Session_CancelVersus();
         Scene_Request(SCENE_TITLE);
     }
 }
 
 static RESULT M_Begin(const SCENE from)
 {
-    SESSION *const session = &g_Program.run.session;
     Program_Enter(from);
     M_Start(
-        &g_Assets->selection, g_Assets->title.gaiji, session,
-        session->mode == SESSION_STORY //
+        &g_Assets->selection, g_Assets->title.gaiji,
+        g_Session->mode == SESSION_STORY //
             ? M_STORY
-            : session->mode == SESSION_TWO_PLAYER //
+            : g_Session->mode == SESSION_TWO_PLAYER //
                 ? M_TWO_PLAYER
                 : M_VERSUS_CPU);
     return OK;

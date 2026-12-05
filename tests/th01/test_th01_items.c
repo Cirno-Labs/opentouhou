@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/hud.c"
@@ -113,16 +114,16 @@ TEST(point_width_wrap_cap_and_live_popup_on_drop)
     M_Init(&c);
     for (size_t i = 0; i < sizeof(before) / sizeof(*before); i++) {
         Items_Reset();
-        g_Session.point_value = before[i];
+        TestSession_Edit()->point_value = before[i];
         m_Items.points[0] = (ITEM) { .left = 0, .top = 345, .flag = ITEM_FALL };
         const uint32_t score = g_Stage.score;
         Items_UpdateAndRender(&c.sprites, &c.font);
-        CHECK_EQ_INT(g_Session.point_value, after[i]);
+        CHECK_EQ_INT(g_Session->point_value, after[i]);
         CHECK_EQ_INT(g_Stage.score, score + after[i]);
         CHECK_EQ_INT(m_Hud.score_previous, g_Stage.score);
     }
     Items_Reset();
-    g_Session.point_value = 10000;
+    TestSession_Edit()->point_value = 10000;
     m_Items.points[0] = (ITEM) {
         .left = 100,
         .top = 398,
@@ -137,7 +138,7 @@ TEST(point_width_wrap_cap_and_live_popup_on_drop)
         .radius_or_time = 3,
     };
     Items_UpdateAndRender(&c.sprites, &c.font);
-    CHECK_EQ_INT(g_Session.point_value, 0);
+    CHECK_EQ_INT(g_Session->point_value, 0);
     CHECK_EQ_INT(m_Items.points[0].flag, ITEM_FREE);
     CHECK_EQ_INT(m_Items.points[1].radius_or_time, 2);
     CHECK_EQ_INT(Th01Test_Pixel(0, 200 + 4 * 8 + 2, 198), 7);

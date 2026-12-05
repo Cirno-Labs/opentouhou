@@ -37,8 +37,8 @@ typedef struct {
     void (*reset_frame)(uint8_t player);
     // Moves the player and returns the keys that drive its weapons.
     uint16_t (*control)(
-        uint8_t player, uint16_t keys, SESSION *session,
-        const PLAYER_INPUT *input, PLAYER_ACTION *action);
+        uint8_t player, uint16_t keys, const PLAYER_INPUT *input,
+        PLAYER_ACTION *action);
 } PLAYER_STRATEGY;
 
 extern const PLAYER_STRATEGY g_HumanPlayer;
@@ -83,14 +83,14 @@ void Player_ResetControlFrames(void);
 // on this field; suppress_collision covers knockback, charge release and active
 // Hyper. Loss and hit queries run separately in battle order.
 PLAYER_ACTION Player_Update(
-    uint8_t player, uint16_t keys, SESSION *session, const PLAYER_INPUT *input);
+    uint8_t player, uint16_t keys, const PLAYER_INPUT *input);
 
 // Queries the player's four-tile collision box, updates damage and skill,
 // and starts knockback or defeat. suppressed covers charge/Hyper/defeat and
 // the controls update's knockback flag. tone and shift are simulation state.
 PLAYER_HIT Player_CheckHit(
-    uint8_t player, SESSION *session, uint8_t cpu_damage_additional,
-    int16_t tone, int16_t foreground_shift, bool suppressed);
+    uint8_t player, uint8_t cpu_damage_additional, int16_t tone,
+    int16_t foreground_shift, bool suppressed);
 
 // Advances a loss countdown and the shared explosion geometry. Active
 // ticks request two reset frames. started requests sound 14, the explosion
@@ -127,7 +127,7 @@ bool Player_IsProtected(uint8_t player);
 
 // Spends a Bomb, or enters Hyper with a full gauge and no Bombs left,
 // unless a Bomb or Hyper is active. Returns whether Hyper started.
-bool Player_UseBomb(uint8_t player, SESSION *session, int16_t foreground_shift);
+bool Player_UseBomb(uint8_t player, int16_t foreground_shift);
 
 // Sets the shot release counter: 0 keeps charging, 4 releases the charge.
 void Player_SetShotRelease(uint8_t player, uint8_t release);

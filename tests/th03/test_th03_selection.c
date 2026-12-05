@@ -22,10 +22,26 @@ static void M_Begin(void)
     CHECK(Result_Ignore(g_SceneSelection.begin(SCENE_TITLE)));
 }
 
+// Starts a story or a versus mode with the settings and, when unlocked,
+// all characters.
+static void M_Session(
+    const SESSION_MODE mode, const SETTINGS *const settings,
+    const bool unlocked)
+{
+    Session_Init(settings);
+    if (unlocked) {
+        Session_UnlockCharacters();
+    }
+    if (mode == SESSION_STORY) {
+        Session_BeginStory();
+    } else {
+        CHECK(Result_Ignore(Session_BeginVersus(mode - SESSION_VERSUS_CPU)));
+    }
+}
+
 static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
 {
     memset(fixture, 0, sizeof(*fixture));
-    memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
@@ -57,8 +73,7 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     }
     gaiji[0x12].rows[0] = 0x8000;
     gaiji[0x16].rows[0] = 0x8000;
-    g_Program.run.session.characters_unlocked = true;
-    g_Program.run.session.mode = mode;
+    M_Session(mode, &(const SETTINGS) {}, true);
     Selection_Init();
     M_Begin();
 }
@@ -107,8 +122,8 @@ TEST(story_wait_and_confirmation_keep_counter_and_draw_order)
     CHECK(!M_Edges(29, shot).sensed);
     CHECK(M_Edge(shot).sensed);
     CHECK_EQ_INT(g_Video->pages[g_Video->drawing_page][128 * 640 + 240], 8);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
-    CHECK_EQ_INT(g_Program.run.session.seed, 0);
+    CHECK_EQ_INT(g_Session->paletted[0], 1);
+    CHECK_EQ_INT(g_Session->seed, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_WaitVSync->count1, 30);
     M_Edge((INPUT_FRAME) {});
@@ -122,7 +137,7 @@ TEST(story_wait_and_confirmation_keep_counter_and_draw_order)
     CHECK_EQ_INT(g_Video->pages[g_Video->drawing_page][128 * 640 + 240], 15);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_NONE);
-    CHECK_EQ_INT(g_Program.run.session.seed, 1);
+    CHECK_EQ_INT(g_Session->seed, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     STEP events = { .next = SCENE_NONE };
@@ -130,10 +145,10 @@ TEST(story_wait_and_confirmation_keep_counter_and_draw_order)
         events = M_Edge((INPUT_FRAME) {});
     }
     CHECK_EQ_INT(events.next, SCENE_STAGE_INTRO);
-    CHECK_EQ_INT(g_Program.run.session.seed, 33);
+    CHECK_EQ_INT(g_Session->seed, 33);
     CHECK_EQ_INT(g_Palette->tone, 2);
     CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_STAGE_INTRO);
-    CHECK_EQ_INT(g_Program.run.session.seed, 33);
+    CHECK_EQ_INT(g_Session->seed, 33);
     Arena_Free(&fixture.arena);
 }
 
@@ -152,22 +167,22 @@ TEST(two_player_confirmation_buttons_run_four_serial_flashes)
     CHECK(!M_Edges(15, both).sensed);
     CHECK(M_Edge(both).sensed);
     CHECK_EQ_INT(g_WaitVSync->count1, 16);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
+    CHECK_EQ_INT(g_Session->paletted[0], 1);
     M_Edges(18, (INPUT_FRAME) {});
     CHECK_EQ_INT(g_Palette->tone, 200);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 2);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 0);
+    CHECK_EQ_INT(g_Session->paletted[0], 2);
+    CHECK_EQ_INT(g_Session->paletted[1], 0);
     M_Edges(18, (INPUT_FRAME) {});
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 1);
+    CHECK_EQ_INT(g_Session->paletted[1], 1);
     CHECK_EQ_INT(g_Palette->tone, 200);
     M_Edges(18, (INPUT_FRAME) {});
     CHECK_EQ_INT(g_Palette->tone, 200);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 2);
-    CHECK_EQ_INT(g_Program.run.session.seed, 0);
+    CHECK_EQ_INT(g_Session->paletted[1], 2);
+    CHECK_EQ_INT(g_Session->seed, 0);
     M_Edges(18, (INPUT_FRAME) {});
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 2);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 1);
-    CHECK_EQ_INT(g_Program.run.session.seed, 1);
+    CHECK_EQ_INT(g_Session->paletted[0], 2);
+    CHECK_EQ_INT(g_Session->paletted[1], 1);
+    CHECK_EQ_INT(g_Session->seed, 1);
     CHECK_EQ_INT(g_Palette->tone, 100);
     Arena_Free(&fixture.arena);
 }
@@ -180,8 +195,8 @@ TEST(all_characters_and_palette_choices_avoid_confirmed_opponents_palette)
                 FIXTURE fixture;
                 M_Init(&fixture, SESSION_TWO_PLAYER);
                 const uint8_t id = character * 2 + 1 + palette;
-                g_Program.run.session.paletted[0] =
-                    g_Program.run.session.paletted[1] = id;
+                Session_SelectCharacter(0, id);
+                Session_SelectCharacter(1, id);
                 M_Begin();
                 INPUT_FRAME input = {};
                 input.players[1 - player] =
@@ -193,9 +208,9 @@ TEST(all_characters_and_palette_choices_avoid_confirmed_opponents_palette)
                     palette == 0 ? GAME_KEY_SHOT : GAME_KEY_BOMB;
                 M_Edges(3, input);
                 M_Edges(18, (INPUT_FRAME) {});
-                CHECK_EQ_INT(g_Program.run.session.paletted[1 - player], id);
+                CHECK_EQ_INT(g_Session->paletted[1 - player], id);
                 CHECK_EQ_INT(
-                    g_Program.run.session.paletted[player],
+                    g_Session->paletted[player],
                     palette == 0 ? id + 1 : id - 1);
                 Arena_Free(&fixture.arena);
             }
@@ -212,27 +227,27 @@ TEST(cancel_runs_after_confirmation_and_reentry_retains_process_state)
         (INPUT_FRAME) {
             .single = GAME_KEY_DOWN | GAME_KEY_SHOT | GAME_KEY_CANCEL,
         });
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 3);
+    CHECK_EQ_INT(g_Session->paletted[0], 3);
     uint8_t *const fresh = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
     memcpy(fresh, g_Video->pages[g_Video->drawing_page], VIDEO_VISIBLE_SIZE);
     CHECK_EQ_INT(M_Edges(18, (INPUT_FRAME) {}).next, SCENE_TITLE);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 3);
-    CHECK_EQ_INT(g_Program.run.session.seed, 0);
+    CHECK_EQ_INT(g_Session->paletted[0], 3);
+    CHECK_EQ_INT(g_Session->seed, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     M_Begin();
     CHECK(M_Edges(30, (INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 3);
+    CHECK_EQ_INT(g_Session->paletted[0], 3);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK(
         memcmp(fresh, g_Video->pages[g_Video->drawing_page], VIDEO_VISIBLE_SIZE)
         != 0);
     M_Edges(3, (INPUT_FRAME) {});
     M_Edges(3, (INPUT_FRAME) { .single = GAME_KEY_OK });
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 3);
+    CHECK_EQ_INT(g_Session->paletted[0], 3);
     CHECK_EQ_INT(g_Palette->tone, 100);
     M_Edges(3, (INPUT_FRAME) {});
     M_Edges(3, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
+    CHECK_EQ_INT(g_Session->paletted[0], 1);
     CHECK_EQ_INT(g_Palette->tone, 200);
     Selection_Init();
     M_Begin();
@@ -250,7 +265,7 @@ TEST(locked_choices_wrap_with_independent_direction_branches)
     for (uint8_t sequence = 0; sequence < 4; sequence++) {
         FIXTURE fixture;
         M_Init(&fixture, SESSION_STORY);
-        g_Program.run.session.characters_unlocked = false;
+        M_Session(SESSION_STORY, &(const SETTINGS) {}, false);
         M_Begin();
         M_Edges(30, (INPUT_FRAME) { .single = GAME_KEY_UP });
         if (sequence >= 1) {
@@ -266,7 +281,7 @@ TEST(locked_choices_wrap_with_independent_direction_branches)
         }
         M_Edges(3, (INPUT_FRAME) {});
         M_Edges(3, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
-        CHECK_EQ_INT(g_Program.run.session.paletted[0], sequence == 3 ? 1 : 13);
+        CHECK_EQ_INT(g_Session->paletted[0], sequence == 3 ? 1 : 13);
         CHECK_EQ_INT(g_Palette->tone, 200);
         Arena_Free(&fixture.arena);
     }
@@ -277,25 +292,25 @@ TEST(late_cpu_confirmation_switches_player_before_tail)
     FIXTURE fixture;
     M_Init(&fixture, SESSION_VERSUS_CPU);
     M_Edges(30 + 12 * 3, (INPUT_FRAME) {});
-    CHECK_EQ_INT(g_Program.run.session.seed, 13);
+    CHECK_EQ_INT(g_Session->seed, 13);
     M_Edges(3, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
-    const uint32_t seed = g_Program.run.session.seed;
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 0);
+    const uint32_t seed = g_Session->seed;
+    CHECK_EQ_INT(g_Session->paletted[0], 1);
+    CHECK_EQ_INT(g_Session->paletted[1], 0);
     M_Edges(18, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
-    CHECK_EQ_INT(g_Program.run.session.seed, seed);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 1);
+    CHECK_EQ_INT(g_Session->seed, seed);
+    CHECK_EQ_INT(g_Session->paletted[0], 1);
+    CHECK_EQ_INT(g_Session->paletted[1], 1);
     CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(
         M_Edges(17, (INPUT_FRAME) { .single = GAME_KEY_CANCEL }).next,
         SCENE_NONE);
-    CHECK_EQ_INT(g_Program.run.session.seed, seed);
+    CHECK_EQ_INT(g_Session->seed, seed);
     CHECK_EQ_INT(g_Palette->tone, 104);
     const STEP events = M_Edge((INPUT_FRAME) {});
     CHECK_EQ_INT(events.next, SCENE_NONE);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 2);
-    CHECK_EQ_INT(g_Program.run.session.seed, seed + 1);
+    CHECK_EQ_INT(g_Session->paletted[1], 2);
+    CHECK_EQ_INT(g_Session->seed, seed + 1);
     Arena_Free(&fixture.arena);
 }
 
@@ -303,19 +318,20 @@ TEST(debouncing_keeps_two_player_confirmations_independent)
 {
     FIXTURE fixture;
     M_Init(&fixture, SESSION_TWO_PLAYER);
-    g_Program.run.session.options.fix_debouncing = true;
+    M_Session(
+        SESSION_TWO_PLAYER, &(const SETTINGS) { .fix_debouncing = true }, true);
     M_Begin();
     const INPUT_FRAME both = { .players = { GAME_KEY_SHOT, GAME_KEY_SHOT } };
     M_Edges(60, both);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 0);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 0);
+    CHECK_EQ_INT(g_Session->paletted[0], 0);
+    CHECK_EQ_INT(g_Session->paletted[1], 0);
     M_Edges(6, (INPUT_FRAME) { .players = { 0, GAME_KEY_SHOT } });
     M_Edges(30, both);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 0);
+    CHECK_EQ_INT(g_Session->paletted[0], 1);
+    CHECK_EQ_INT(g_Session->paletted[1], 0);
     M_Edges(6, (INPUT_FRAME) { .players = { GAME_KEY_SHOT, 0 } });
     M_Edges(30, both);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 2);
+    CHECK_EQ_INT(g_Session->paletted[1], 2);
     Arena_Free(&fixture.arena);
 }
 
@@ -323,17 +339,18 @@ TEST(debouncing_requires_a_new_cpu_opponent_confirmation)
 {
     FIXTURE fixture;
     M_Init(&fixture, SESSION_VERSUS_CPU);
-    g_Program.run.session.options.fix_debouncing = true;
+    M_Session(
+        SESSION_VERSUS_CPU, &(const SETTINGS) { .fix_debouncing = true }, true);
     M_Begin();
     const INPUT_FRAME held = { .single = GAME_KEY_SHOT };
     M_Edges(70, held);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 0);
+    CHECK_EQ_INT(g_Session->paletted[0], 0);
     M_Edges(6, (INPUT_FRAME) {});
     M_Edges(100, held);
-    CHECK_EQ_INT(g_Program.run.session.paletted[0], 1);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 0);
+    CHECK_EQ_INT(g_Session->paletted[0], 1);
+    CHECK_EQ_INT(g_Session->paletted[1], 0);
     M_Edges(6, (INPUT_FRAME) {});
     M_Edges(30, held);
-    CHECK_EQ_INT(g_Program.run.session.paletted[1], 2);
+    CHECK_EQ_INT(g_Session->paletted[1], 2);
     Arena_Free(&fixture.arena);
 }

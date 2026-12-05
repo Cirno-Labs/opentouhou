@@ -24,14 +24,14 @@ static bool m_Held;
 static void M_Start(void)
 {
     const PROGRAM_ASSETS *const assets = g_Assets;
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     const bool demo = session->demo_num != 0;
     Wait_BeginProgram();
     g_Program.display.gaiji = assets->gameplay.gaiji;
     Draw_ClipReset();
     Pause_Init();
     GameManager_Begin(
-        session, &assets->gameplay,
+        &assets->gameplay,
         demo ? &assets->demos[session->demo_num - 1] : nullptr,
         g_Scores->sections[session->rank].records[0].score,
         g_Settings.fix_bomb_transition_overread);
@@ -45,7 +45,7 @@ static void M_Start(void)
 // Closes the run for MAINE and hands over to the ending.
 static void M_Ending(const bool extra)
 {
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     if (!extra) {
         Palette_SetTone(0);
         if (session->continues_used == 0) {
@@ -55,16 +55,13 @@ static void M_Ending(const bool extra)
     } else {
         Score_Commit();
     }
-    session->score =
-        Scores_GetMainScore(g_Score->value, session->continues_used);
-    session->highest_score = session->highest_score > g_Score->value
-        ? session->highest_score
-        : g_Score->value;
-    session->lives = g_Score->lives;
-    session->bombs = g_Score->bombs;
+    Session_Store(
+        Scores_GetMainScore(g_Score->value, session->continues_used),
+        g_Score->lives, g_Score->bombs);
+    Session_RaiseHighest(g_Score->value);
     if (session->rank != SESSION_EXTRA_RANK) {
-        session->skill =
-            Performance_GetSkill(session->rank, session->continues_used);
+        Session_SetSkill(
+            Performance_GetSkill(session->rank, session->continues_used));
     }
     Scene_Request(SCENE_ENDING);
 }
@@ -90,7 +87,7 @@ static GAME_MANAGER_RESULT M_RunStage(void)
 
 static void M_UpdatePlay(void)
 {
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     const GAME_MANAGER_RESULT result = M_RunStage();
     if (result == GAME_MANAGER_ENDING) {
         M_Ending(false);

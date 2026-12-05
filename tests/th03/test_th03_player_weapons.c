@@ -10,7 +10,6 @@
 #include "th03/random.h"
 #include "th03/shots.h"
 
-static SESSION m_Session;
 static uint8_t m_Character;
 static uint32_t m_Frame;
 static size_t m_ShotCount;
@@ -97,7 +96,8 @@ static void M_Begin(const uint8_t character)
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    memset(&m_Session, 0, sizeof(m_Session));
+    Session_Init(&(const SETTINGS) {});
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
     m_Character = character;
     m_Frame = 0;
     m_ShotCount = 0;
@@ -117,7 +117,7 @@ static PLAYER_ACTION M_Tick(const uint16_t keys)
         .result_frame = 1,
         .palette_tone = 100,
     };
-    return Player_Update(0, keys, &m_Session, &input);
+    return Player_Update(0, keys, &input);
 }
 
 static void M_Advance(const size_t frames, const uint16_t keys)
@@ -148,7 +148,7 @@ static void M_HurtToThree(void)
         Collision_MarkColumn(0, (MATH16_VECTOR) { x * 32, 0 }, 0);
     }
     for (size_t i = 0; i < 3; i++) {
-        const PLAYER_HIT hit = Player_CheckHit(0, &m_Session, 0, 100, 0, false);
+        const PLAYER_HIT hit = Player_CheckHit(0, 0, 100, 0, false);
         CHECK(hit.hit);
         CHECK_EQ_INT(hit.halfhearts, 9 - i * 3);
         M_Advance(110, 0);
@@ -241,7 +241,7 @@ TEST(cpu_spends_its_last_bomb_before_the_low_health_charge_decision)
     M_HurtToThree();
     M_FillGauge();
     CHECK(!Player_IsProtected(0));
-    m_Session.cpu[0] = true;
+    CHECK(Result_Ignore(Session_BeginVersus(2)));
     Collision_MarkRectangle(0, Player_GetCenter(0), 6, 6);
     M_Tick(0);
     CHECK(Bomb_IsActive(0));
@@ -256,7 +256,7 @@ TEST(cpu_keeps_incoming_actions_when_its_cadence_does_not_override_them)
     M_SpendBomb();
     M_SpendBomb();
     M_HurtToThree();
-    m_Session.cpu[0] = true;
+    CHECK(Result_Ignore(Session_BeginVersus(2)));
     M_Tick(GAME_KEY_SHOT);
     CHECK_EQ_INT(m_ShotCount, 1);
     M_Tick(GAME_KEY_SHOT);
@@ -273,8 +273,8 @@ TEST(hyper_protects_cpu_and_hit_queries_before_its_weapon_handler_starts)
     for (int16_t x = 0; x < 144; x++) {
         Collision_MarkColumn(0, (MATH16_VECTOR) { x * 32, 0 }, 0);
     }
-    CHECK(!Player_CheckHit(0, &m_Session, 0, 100, 0, false).hit);
-    m_Session.cpu[0] = true;
+    CHECK(!Player_CheckHit(0, 0, 100, 0, false).hit);
+    CHECK(Result_Ignore(Session_BeginVersus(2)));
     CHECK(Player_IsProtected(0));
     M_Tick(0);
     CHECK_EQ_INT(m_HyperCount, 0);

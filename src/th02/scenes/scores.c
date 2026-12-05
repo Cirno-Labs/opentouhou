@@ -595,7 +595,7 @@ static void M_EntryUpdate(void)
 
 static RESULT M_EntryBegin(const SCENE from)
 {
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     m_Ending = from == SCENE_ENDING;
     if (!m_Ending) {
         Score_Set(session->score);

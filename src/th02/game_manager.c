@@ -73,7 +73,6 @@ typedef struct {
 } STAGE_LOOP;
 
 typedef struct {
-    SESSION *session;
     const GAMEPLAY_ASSETS *source_assets;
     const STAGE_ASSETS *stage;
     const BOMB_ASSETS *bomb;
@@ -153,7 +152,7 @@ static void M_BeginLoop(void)
 // step, or the event that ends the step.
 static STAGE_EVENT M_BeginTick(void)
 {
-    const SESSION *const session = m_GameManager.session;
+    const SESSION *const session = g_Session;
     if (g_Stage->world.quit != 0) {
         Score_Commit();
         Stage_ClearQuit();
@@ -200,7 +199,7 @@ static STAGE_EVENT M_BeginTick(void)
 
 static STAGE_EVENT M_Control(void)
 {
-    const SESSION *const session = m_GameManager.session;
+    const SESSION *const session = g_Session;
     if (!M_DemoInput()) {
         return m_GameManager.loop.wait = STAGE_EXTERNAL;
     }
@@ -219,7 +218,7 @@ static STAGE_EVENT M_Control(void)
 
 static STAGE_EVENT M_UpdateEntities(void)
 {
-    SESSION *const session = m_GameManager.session;
+    const SESSION *const session = g_Session;
     if (g_Stage->phase == STAGE_PHASE_FIGHT) {
         const BOSS_RESULT result = Boss_Update(&m_GameManager.dialogue_input);
         if (result == BOSS_WAIT) {
@@ -278,11 +277,9 @@ static STAGE_EVENT M_WaitTick(void)
 
 static STAGE_EVENT M_EnterBoss(void)
 {
-    SESSION *const session = m_GameManager.session;
     const BOSS_FIGHT fight = {
         .patterns = &m_GameManager.assets.patterns,
         .assets = &m_GameManager.assets.bosses,
-        .session = session,
     };
     Stage_EnterBoss();
     if (g_Stage->phase == STAGE_PHASE_ENTER) {
@@ -292,7 +289,7 @@ static STAGE_EVENT M_EnterBoss(void)
         Stage_FightBoss();
         Stage_BeginBossTitle();
     }
-    session->frame = (int32_t)((uint32_t)session->frame + 1u);
+    Session_AdvanceFrame();
     Stage_AdvanceFrame();
     m_GameManager.loop.phase = STAGE_TICK_EXIT;
     return STAGE_RUNNING;
@@ -300,7 +297,7 @@ static STAGE_EVENT M_EnterBoss(void)
 
 static STAGE_EVENT M_EndTick(void)
 {
-    const SESSION *const session = m_GameManager.session;
+    const SESSION *const session = g_Session;
     Stage_LeaveBoss();
     if (g_Stage->phase == STAGE_PHASE_LEAVE) {
         if (!Boss_EndFight(&m_GameManager.dialogue_input)) {
@@ -367,9 +364,8 @@ static void M_Stage(void)
     Palette_Show();
     Text_FillAttributes(4, 1, 51, 23, 0x05);
     Background_ShowStage();
-    if (m_GameManager.session->demo_num == 0) {
-        Audio_SwitchSong(
-            (MUSIC_ID)(MUSIC_STAGE0 + m_GameManager.session->stage));
+    if (g_Session->demo_num == 0) {
+        Audio_SwitchSong((MUSIC_ID)(MUSIC_STAGE0 + g_Session->stage));
     }
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);
@@ -387,7 +383,7 @@ static void M_Stage(void)
 
 static void M_FinishStageSetup(void)
 {
-    Items_BeginStage((uint8_t)m_GameManager.session->rank);
+    Items_BeginStage((uint8_t)g_Session->rank);
     Score_InitExtends();
     m_GameManager.phase = GAME_MANAGER_PREPARE;
 }
@@ -396,7 +392,7 @@ static void M_BeginStage(
     const STAGE_ASSETS *const stage, const PATTERN_BANK *const patterns,
     const BOMB_ASSETS *const bomb)
 {
-    SESSION *const session = m_GameManager.session;
+    const SESSION *const session = g_Session;
     ASSERT(session->stage < STAGE_COUNT);
     ASSERT(stage->stage == session->stage);
     ASSERT(stage->data.map_count >= 3);
@@ -451,7 +447,7 @@ static void M_BeginStage(
 
 static void M_ContinueReset(void)
 {
-    Player_BeginStage(m_GameManager.session->shot_type);
+    Player_BeginStage(g_Session->shot_type);
     Stage_ClearQuit();
     Player_BeginInvincibility(CONTINUE_INVINCIBILITY_FRAMES);
     Video_AccessPage(g_PlayfieldPages->front);
@@ -466,13 +462,13 @@ static void M_ContinueReset(void)
 
 static GAME_MANAGER_RESULT M_Result(void)
 {
-    if (m_GameManager.session->stage == STAGE_ENDING) {
+    if (g_Session->stage == STAGE_ENDING) {
         return GAME_MANAGER_ENDING;
     }
     if (m_GameManager.phase != GAME_MANAGER_DONE) {
         return GAME_MANAGER_RUNNING;
     }
-    if (m_GameManager.session->demo_num != 0) {
+    if (g_Session->demo_num != 0) {
         return GAME_MANAGER_DEMO_END;
     }
     return m_GameManager.loop.wait == STAGE_NEXT //
@@ -488,10 +484,10 @@ void GameManager_Init(const FONTS_TRAM_LOADER *const font)
 }
 
 void GameManager_Begin(
-    SESSION *const session, const GAMEPLAY_ASSETS *const assets,
-    const DEMO_RECORD *const demo, const int32_t high_score,
-    const bool fix_bomb_transition_overread)
+    const GAMEPLAY_ASSETS *const assets, const DEMO_RECORD *const demo,
+    const int32_t high_score, const bool fix_bomb_transition_overread)
 {
+    const SESSION *const session = g_Session;
     const bool demo_run = session->demo_num != 0;
     Sprites_BuildBombTail(
         &m_Font, demo_run, demo_run ? m_NoSlack : m_BombSlack, m_BombTail);
@@ -500,7 +496,6 @@ void GameManager_Begin(
     }
     Heap_End();
     memset(&m_GameManager, 0, sizeof(m_GameManager));
-    m_GameManager.session = session;
     m_GameManager.source_assets = assets;
     m_GameManager.fix_bomb_transition_overread = fix_bomb_transition_overread;
     Score_Init();
@@ -512,7 +507,7 @@ void GameManager_Begin(
     Boss_InitFight();
     Stage_Init();
     SESSION_ENTRY entry;
-    Session_EnterMain(session, &entry);
+    Session_EnterMain(&entry);
     Player_SetPower(entry.power);
     int32_t score_value = session->demo_num != 0 ? 0 : session->score;
     if (session->continues_used != 0) {
@@ -554,13 +549,10 @@ void GameManager_BeginStage(
 void GameManager_EndCredit(const bool resume)
 {
     ASSERT(m_GameManager.phase == GAME_MANAGER_DONE);
-    SESSION *const session = m_GameManager.session;
-    if (session->score > session->highest_score) {
-        session->highest_score = session->score;
-    }
+    const SESSION *const session = g_Session;
     Score_Continue((int8_t)session->start_lives, (int8_t)session->start_bombs);
     Player_SetPower(1);
-    session->continues_used++;
+    Session_Continue();
     Score_Reset();
     Items_BeginSession(session->stage);
     Items_ResetOverflow();
@@ -580,7 +572,7 @@ static GAME_MANAGER_RESULT M_Update(const INPUT_SAMPLE *const input)
 {
     ASSERT(m_GameManager.phase != GAME_MANAGER_READY);
     if (m_GameManager.phase == GAME_MANAGER_DONE
-        || m_GameManager.session->stage == STAGE_ENDING) {
+        || g_Session->stage == STAGE_ENDING) {
         return M_Result();
     }
     m_GameManager.dialogue_input = *input;

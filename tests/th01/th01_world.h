@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tests/th01/th01_session.h"
 #include "th01/bomb.h"
 #include "th01/bonus.h"
 #include "th01/boss.h"
@@ -49,11 +50,11 @@ static inline void Th01Test_ResetWorld(void)
     StageGroup_Init();
     Bonus_Init();
     Extend_Reset(0);
-    g_Session.resident_lives = 0;
-    g_Session.lives = 0;
-    g_Session.high_score = 0;
-    g_Session.point_value = 0;
-    g_Session.stage_id = 0;
+    TestSession_Edit()->resident_lives = 0;
+    TestSession_Edit()->lives = 0;
+    TestSession_Edit()->high_score = 0;
+    TestSession_Edit()->point_value = 0;
+    TestSession_Edit()->stage_id = 0;
     Hud_Reset();
     HudHp_Reset();
 }

@@ -278,12 +278,12 @@ static void M_Update(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     if (from == SCENE_SELECTION) {
         if (session->mode == SESSION_STORY) {
-            ASSERT(Result_Ignore(Session_ChooseOpponents(session)));
+            ASSERT(Result_Ignore(Session_ChooseOpponents()));
         } else {
-            memset(session->scores, 0, sizeof(session->scores));
+            Session_ClearScores();
         }
     }
     Program_Enter(from);

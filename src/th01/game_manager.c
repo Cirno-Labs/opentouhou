@@ -143,16 +143,16 @@ void GameManager_Reset(void)
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
         BossStrategy_Get(boss)->init();
     }
-    g_Session.high_score = g_Session.table_high_score;
-    g_Stage.score = g_Session.score;
-    Player_SetBombs(g_Session.bombs);
+    Session_ShowTableHighScore();
+    g_Stage.score = g_Session->score;
+    Player_SetBombs(g_Session->bombs);
     Player_Center();
-    Pellets_SetSpeed(g_Session.pellet_speed);
+    Pellets_SetSpeed(g_Session->pellet_speed);
     Session_StoreResidentLives();
-    Extend_Reset(g_Session.score);
-    Rng_Seed(g_Session.frame_rand);
+    Extend_Reset(g_Session->score);
+    Rng_Seed(g_Session->frame_rand);
     g_Stage.flip_cycle = (uint8_t)(MasterRng_Next(&g_Rng) % 60);
-    g_GameManager.boss_stage = g_Session.stage_id % 5 == 4;
+    g_GameManager.boss_stage = g_Session->stage_id % 5 == 4;
     StageGroup_Activate(&g_GameplayAssets->groups[Session_GetStageGroup()]);
     Video_SelectDrawingPage(0);
     Video_SelectVisiblePage(0);

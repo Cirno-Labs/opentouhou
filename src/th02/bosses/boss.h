@@ -39,12 +39,11 @@ typedef struct {
     int16_t threshold;
 } BOSS_PHASE_EVENT;
 
-// The banks and the session that one fight runs with, from Boss_BeginFight
-// to its Boss_EndFight.
+// The banks that one fight runs with, from Boss_BeginFight to its
+// Boss_EndFight.
 typedef struct {
     PATTERN_BANK *patterns;
     const BOSS_ASSETS *assets;
-    SESSION *session;
 } BOSS_FIGHT;
 
 // The dialogue state that every boss talk shares, reset at stage entry.

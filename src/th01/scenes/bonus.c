@@ -11,7 +11,7 @@ static bool m_Total;
 static RESULT M_Begin(const SCENE from)
 {
     const GAMEPLAY_ASSETS *const a = &g_Assets->gameplay;
-    const int16_t stage = g_Session.stage_id;
+    const int16_t stage = g_Session->stage_id;
     m_Total = g_Stage.boss != BOSS_NONE;
     const bool done = m_Total
         ? Bonus_BeginTotal(&a->total, stage, g_Tick->raw, g_Tick->host_tick)

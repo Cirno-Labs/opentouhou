@@ -2,6 +2,7 @@
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_session.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/input.h"
@@ -18,16 +19,13 @@ typedef enum {
     M_EXIT,
 } M_RESULT;
 
-static SESSION *const m_Session = &g_Program.run.session;
-
 static void M_Begin(void)
 {
     TestPalette_Zero();
     Text_InitRam();
     Fake_Reset();
     CHECK(IS_OK(g_SceneGameOver.init()));
-    memset(m_Session, 0, sizeof(*m_Session));
-    m_Session->rank = 1;
+    TestSession_Set((SESSION) { .rank = 1 });
     Palette_SetToneQuiet(100);
     TestVSync_Set(0, 65520, 0);
     CHECK(IS_OK(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
@@ -135,8 +133,10 @@ TEST(extra_and_three_used_credits_skip_the_prompt)
 {
     for (size_t extra = 0; extra < 2; extra++) {
         M_Begin();
-        m_Session->rank = extra != 0 ? SESSION_EXTRA_RANK : 1;
-        m_Session->continues_used = extra != 0 ? 0 : 3;
+        SESSION session = *g_Session;
+        session.rank = extra != 0 ? SESSION_EXTRA_RANK : 1;
+        session.continues_used = extra != 0 ? 0 : 3;
+        TestSession_Set(session);
         M_Register();
         CHECK_EQ_INT(M_Resume(GAME_KEY_SHOT), M_EXIT);
         CHECK_EQ_INT(g_Palette->tone, 50);

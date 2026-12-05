@@ -1380,7 +1380,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     PATTERN_BANK *const patterns = fight->patterns;
     const BOSS_ASSETS *const assets = fight->assets;
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     if (assets->stages[session->stage].boxes == nullptr) {
         M_SelectPatterns(
             patterns,
@@ -1432,8 +1432,8 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)fight->session->rank;
-    const bool reduce_effects = fight->session->reduce_effects;
+    const uint8_t rank = (uint8_t)g_Session->rank;
+    const bool reduce_effects = g_Session->reduce_effects;
     MARISA *const marisa = &m_Marisa;
     int i;
     int16_t left;
@@ -1561,7 +1561,7 @@ static void M_TalkBegin(
 {
     PATTERN_BANK *const patterns = fight->patterns;
     const BOSS_ASSETS *const assets = fight->assets;
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     Dialogue_BeginPart(
         &talk->sequence, patterns, &assets->stages[session->stage],
@@ -1577,7 +1577,7 @@ static bool M_TalkUpdate(
 {
     PATTERN_BANK *const patterns = fight->patterns;
     const BOSS_ASSETS *const assets = fight->assets;
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     const DIALOGUE_SCRIPTS *const scripts = &assets->scripts;
     DIALOGUE_SEQUENCE *const sequence = &talk->sequence;
     while (true) {

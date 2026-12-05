@@ -477,7 +477,7 @@ RESULT Scores_FlushSaves(void)
 
 static SCENE M_Next(void)
 {
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     if (session->stage == STAGE_CLEAR && session->credits == 3
         && session->paletted[0] < 15) {
         return SCENE_BONUS;
@@ -494,7 +494,7 @@ static void M_Update(void)
     m_SavePending |= events.save_scores;
     if (events.complete) {
         if (Saves_CharactersUnlocked(&m_HighScores)) {
-            Session_UnlockCharacters(&g_Program.run.session);
+            Session_UnlockCharacters();
         }
         Scene_Request(M_Next());
     } else if (events.sensed) {
@@ -504,10 +504,10 @@ static void M_Update(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     Audio_StopSong();
     Shell_RequestSaveSettings();
-    Session_ShowScores(session, from == SCENE_TITLE);
+    Session_ShowScores(from == SCENE_TITLE);
     Program_Enter(from);
     M_Start(&g_Assets->scores, &m_HighScores, session);
     return OK;
@@ -520,7 +520,7 @@ static RESULT M_Init(void)
     MUST(Saves_LoadScores(
         Shell_GetFiles(), Shell_GetUserFiles(), &m_HighScores));
     if (Saves_CharactersUnlocked(&m_HighScores)) {
-        Session_UnlockCharacters(&g_Program.run.session);
+        Session_UnlockCharacters();
     }
     return OK;
 }

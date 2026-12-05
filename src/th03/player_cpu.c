@@ -361,8 +361,8 @@ static void M_ResetFrame(const uint8_t player)
 // marker sets the shot cadence; a hit or a charge threshold the gauge
 // passes overrides the incoming keys.
 static uint16_t M_Control(
-    const uint8_t player, uint16_t keys, SESSION *const session,
-    const PLAYER_INPUT *const input, PLAYER_ACTION *const action)
+    const uint8_t player, uint16_t keys, const PLAYER_INPUT *const input,
+    PLAYER_ACTION *const action)
 {
     ASSERT(player < 2);
     CPU_STATE *const state = &m_States[player];
@@ -378,7 +378,7 @@ static uint16_t M_Control(
         ? M_Dodge(player, &cpu)
         : M_Approach(player, &cpu);
     const uint8_t formation = Target_TakeFormation();
-    if (bomb && Player_UseBomb(player, session, input->foreground_shift)) {
+    if (bomb && Player_UseBomb(player, input->foreground_shift)) {
         action->damage_all = true;
     }
     const uint16_t period = formation == 0 //

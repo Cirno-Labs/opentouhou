@@ -16,9 +16,7 @@ TEST(script_start_values_configure_both_players_without_changing_other_state)
     SCRIPT parsed = {};
     CHECK(Result_Ignore(Script_Read(&reader, &g_Th03Harness, &parsed)));
     Reader_Close(&reader);
-    SESSION session;
-    SETTINGS settings = {};
-    Session_Init(&session, &settings);
+    SESSION session = {};
     Th03_ApplyStart(parsed.starts.items, (size_t)parsed.starts.count, &session);
     CHECK_EQ_INT(session.seed, UINT32_MAX);
     CHECK_EQ_INT(session.mode, SESSION_TWO_PLAYER);

@@ -56,7 +56,7 @@ void Audio_ResetEffects(void)
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    memset(&g_Program, 0, sizeof(g_Program));
+    Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
@@ -97,8 +97,25 @@ static void M_Init(FIXTURE *const fixture)
             }
         }
     }
-    g_Program.run.session.paletted[0] = 2;
-    g_Program.run.session.paletted[1] = 5;
+    Session_SelectCharacter(0, 2);
+    Session_SelectCharacter(1, 5);
+}
+
+static void M_Stage(const uint8_t stage)
+{
+    for (uint8_t i = 0; i < stage; i++) {
+        Session_AdvanceStage();
+    }
+}
+
+// Starts a story at stage that winner won, keeping the played pair.
+static void M_Story(const uint8_t stage, const uint8_t winner)
+{
+    Session_BeginStory();
+    CHECK(Result_Ignore(Session_ChooseOpponents()));
+    Session_SelectCharacter(1, 5);
+    M_Stage(stage);
+    Session_SetWinner(winner);
 }
 
 // Shows the winner of a battle.
@@ -218,8 +235,8 @@ TEST(caption_uses_played_pair_and_special_next_stage_messages)
         for (uint8_t stage = 5; stage <= 7; stage++) {
             FIXTURE fixture;
             M_Init(&fixture);
-            g_Program.run.session.winner = winner;
-            g_Program.run.session.stage = stage;
+            Session_SetWinner(winner);
+            M_Stage(stage);
             M_Begin();
             M_Advance(169);
             const uint8_t message = winner == 0 && stage == 6 //
@@ -263,7 +280,9 @@ TEST(debouncing_ignores_the_battle_key_until_release_and_a_fresh_press)
     for (size_t fix = 0; fix < 2; fix++) {
         FIXTURE fixture;
         M_Init(&fixture);
-        g_Program.run.session.options.fix_debouncing = fix != 0;
+        Session_Init(&(const SETTINGS) { .fix_debouncing = fix != 0 });
+        Session_SelectCharacter(0, 2);
+        Session_SelectCharacter(1, 5);
         M_Begin();
         bool complete = false;
         for (size_t edge = 0; edge < 250; edge++) {
@@ -299,27 +318,21 @@ static SCENE M_Finish(void)
 TEST(a_story_moves_on_to_its_next_opponent_dialogue_or_ending)
 {
     FIXTURE fixture;
-    SESSION *const session = &g_Program.run.session;
     M_Init(&fixture);
-    session->mode = SESSION_STORY;
-    session->winner = 1;
-    session->stage = STAGE_4;
+    M_Story(STAGE_4, 1);
     M_Begin();
     CHECK_EQ_INT(M_Finish(), SCENE_SCORES);
     Arena_Free(&fixture.arena);
     M_Init(&fixture);
-    session->mode = SESSION_STORY;
-    session->stage = STAGE_8;
-    session->opponents[STAGE_8] = 15;
+    M_Story(STAGE_8, 0);
+    CHECK_EQ_INT(g_Session->opponents[STAGE_8], 15);
     M_Begin();
-    CHECK_EQ_INT(session->paletted[1], 15);
+    CHECK_EQ_INT(g_Session->paletted[1], 15);
     CHECK_EQ_INT(M_Finish(), SCENE_DIALOGUE);
     Arena_Free(&fixture.arena);
     for (uint8_t stage = STAGE_9; stage <= STAGE_ENDING; stage++) {
         M_Init(&fixture);
-        session->mode = SESSION_STORY;
-        session->stage = stage;
-        session->opponent_tail = 17;
+        M_Story(stage, 0);
         M_Begin();
         CHECK_EQ_INT(Fake_CallCount("Scene_Request"), 1);
         CHECK_EQ_INT(

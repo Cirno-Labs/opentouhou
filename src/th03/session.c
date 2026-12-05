@@ -1,6 +1,7 @@
 #include "th03/session.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "pc98/zun/master_rng.h"
 
 #include <string.h>
@@ -15,12 +16,21 @@ static const uint8_t m_DemoPairings[4][2] = {
 
 static const uint32_t m_DemoSeeds[] = { 600, 1000, 3200, 500 };
 
-void Session_Init(SESSION *const session, const SETTINGS *const settings)
+static SESSION m_Session;
+
+const SESSION *const g_Session = &m_Session;
+
+void Session_Init(const SETTINGS *const settings)
 {
-    memset(session, 0, sizeof(*session));
-    session->options = *settings;
-    session->cpu[1] = true;
-    session->skill = 70;
+    memset(&m_Session, 0, sizeof(m_Session));
+    m_Session.options = *settings;
+    m_Session.cpu[1] = true;
+    m_Session.skill = 70;
+}
+
+void Session_Announce(void)
+{
+    Hook_Call(PROGRAM_EVENT_START, &m_Session);
 }
 
 int32_t Session_GetCharacter(const uint8_t paletted)
@@ -28,187 +38,204 @@ int32_t Session_GetCharacter(const uint8_t paletted)
     return paletted >= 1 && paletted <= 18 ? (paletted - 1) / 2 : -1;
 }
 
-void Session_ReduceSkill(SESSION *const session, const uint8_t player)
+void Session_ReduceSkill(const uint8_t player)
 {
-    if (player == 0 && session->skill != 0) {
-        session->skill--;
+    if (player == 0 && m_Session.skill != 0) {
+        m_Session.skill--;
     }
 }
 
-void Session_BeginStory(SESSION *const session)
+void Session_BeginStory(void)
 {
-    session->demo = session->winner = session->stage = STAGE_1;
-    session->cpu[0] = false;
-    session->cpu[1] = true;
-    session->mode = SESSION_STORY;
-    session->lives = 2;
-    session->show_scores = false;
-    session->paletted[1] = 255;
+    m_Session.demo = m_Session.winner = m_Session.stage = STAGE_1;
+    m_Session.cpu[0] = false;
+    m_Session.cpu[1] = true;
+    m_Session.mode = SESSION_STORY;
+    m_Session.lives = 2;
+    m_Session.show_scores = false;
+    m_Session.paletted[1] = 255;
 }
 
-RESULT Session_BeginVersus(SESSION *const session, const uint8_t choice)
+RESULT Session_BeginVersus(const uint8_t choice)
 {
     FAIL_IF(choice > 2, "Invalid versus mode %u", choice);
-    session->cpu[0] = choice == 2;
-    session->cpu[1] = choice != 1;
-    session->demo = session->winner = session->stage = STAGE_1;
-    session->mode = (SESSION_MODE)(0x80 + choice);
-    session->show_scores = false;
+    m_Session.cpu[0] = choice == 2;
+    m_Session.cpu[1] = choice != 1;
+    m_Session.demo = m_Session.winner = m_Session.stage = STAGE_1;
+    m_Session.mode = (SESSION_MODE)(0x80 + choice);
+    m_Session.show_scores = false;
     return OK;
 }
 
-RESULT Session_ChooseOpponents(SESSION *const session)
+RESULT Session_ChooseOpponents(void)
 {
-    const int32_t selected = Session_GetCharacter(session->paletted[0]);
-    FAIL_IF(selected < 0, "Invalid story character %u", session->paletted[0]);
+    const int32_t selected = Session_GetCharacter(m_Session.paletted[0]);
+    FAIL_IF(selected < 0, "Invalid story character %u", m_Session.paletted[0]);
     FAIL_IF(
-        session->options.rank < DIFFICULTY_EASY
-            || session->options.rank > DIFFICULTY_LUNATIC,
+        m_Session.options.rank < DIFFICULTY_EASY
+            || m_Session.options.rank > DIFFICULTY_LUNATIC,
         "Invalid rank");
     bool seen[7] = {};
-    uint32_t seed = session->seed;
+    uint32_t seed = m_Session.seed;
     for (size_t stage = 0; stage < 6; stage++) {
         uint8_t candidate;
         do {
             candidate = (uint8_t)(MasterRng_Next(&seed) % 7);
         } while (seen[candidate] || candidate == m_Decisive[selected]);
         seen[candidate] = true;
-        session->opponents[stage] = (uint8_t)(candidate * 2 + 1);
-        if (session->opponents[stage] == session->paletted[0]) {
-            session->opponents[stage]++;
+        m_Session.opponents[stage] = (uint8_t)(candidate * 2 + 1);
+        if (m_Session.opponents[stage] == m_Session.paletted[0]) {
+            m_Session.opponents[stage]++;
         }
     }
-    session->opponents[6] = (uint8_t)(m_Decisive[selected] * 2 + 1);
-    session->opponents[7] = session->paletted[0] == 15 ? 16 : 15;
-    session->opponents[8] = session->paletted[0] == 17 ? 18 : 17;
-    session->paletted[1] = session->opponents[0];
-    memset(session->scores, 0, sizeof(session->scores));
-    session->credits = 3;
-    session->fast_title = false;
-    session->skill = (uint8_t)(70 + session->options.rank * 25);
+    m_Session.opponents[6] = (uint8_t)(m_Decisive[selected] * 2 + 1);
+    m_Session.opponents[7] = m_Session.paletted[0] == 15 ? 16 : 15;
+    m_Session.opponents[8] = m_Session.paletted[0] == 17 ? 18 : 17;
+    m_Session.paletted[1] = m_Session.opponents[0];
+    memset(m_Session.scores, 0, sizeof(m_Session.scores));
+    m_Session.credits = 3;
+    m_Session.fast_title = false;
+    m_Session.skill = (uint8_t)(70 + m_Session.options.rank * 25);
     return OK;
 }
 
-void Session_BeginDemo(SESSION *const session)
+void Session_BeginDemo(void)
 {
-    session->cpu[0] = session->cpu[1] = true;
-    session->demo = (uint8_t)(session->demo % 4 + 1);
-    session->winner = session->stage = STAGE_1;
-    session->mode = SESSION_DEMO;
-    session->show_scores = false;
+    m_Session.cpu[0] = m_Session.cpu[1] = true;
+    m_Session.demo = (uint8_t)(m_Session.demo % 4 + 1);
+    m_Session.winner = m_Session.stage = STAGE_1;
+    m_Session.mode = SESSION_DEMO;
+    m_Session.show_scores = false;
     memcpy(
-        session->paletted, m_DemoPairings[session->demo - 1],
-        sizeof(session->paletted));
-    session->seed = m_DemoSeeds[session->demo - 1];
-    memset(session->scores, 0, sizeof(session->scores));
+        m_Session.paletted, m_DemoPairings[m_Session.demo - 1],
+        sizeof(m_Session.paletted));
+    m_Session.seed = m_DemoSeeds[m_Session.demo - 1];
+    memset(m_Session.scores, 0, sizeof(m_Session.scores));
 }
 
-bool Session_ChooseNextOpponent(SESSION *const session)
+bool Session_ChooseNextOpponent(void)
 {
-    if (session->mode != SESSION_STORY || session->winner != 0) {
+    if (m_Session.mode != SESSION_STORY || m_Session.winner != 0) {
         return false;
     }
-    ASSERT(session->stage <= STAGE_ENDING);
-    session->paletted[1] = session->stage == STAGE_ENDING
-        ? session->opponent_tail
-        : session->opponents[session->stage];
-    if (session->stage < STAGE_8
-        && Session_GetCharacter(session->paletted[1]) >= CHARACTER_CHIYURI) {
-        session->paletted[1] = 1;
+    ASSERT(m_Session.stage <= STAGE_ENDING);
+    m_Session.paletted[1] = m_Session.stage == STAGE_ENDING
+        ? m_Session.opponent_tail
+        : m_Session.opponents[m_Session.stage];
+    if (m_Session.stage < STAGE_8
+        && Session_GetCharacter(m_Session.paletted[1]) >= CHARACTER_CHIYURI) {
+        m_Session.paletted[1] = 1;
     }
     return true;
 }
 
-void Session_Reseed(SESSION *const session, const uint32_t seed)
+void Session_Reseed(const uint32_t seed)
 {
-    session->seed = seed;
+    m_Session.seed = seed;
 }
 
-void Session_AdvanceSeed(SESSION *const session)
+void Session_AdvanceSeed(void)
 {
-    session->seed++;
+    m_Session.seed++;
 }
 
-void Session_ResetCharacters(SESSION *const session)
+void Session_ResetCharacters(void)
 {
-    session->paletted[0] = session->paletted[1] = 1;
+    m_Session.paletted[0] = m_Session.paletted[1] = 1;
 }
 
-void Session_SwitchPalette(
-    SESSION *const session, const uint8_t player, const uint8_t palette)
+void Session_SelectCharacter(const uint8_t player, const uint8_t paletted)
 {
-    session->paletted[player] += palette == 0 ? 1 : -1;
+    ASSERT(player < 2);
+    m_Session.paletted[player] = paletted;
 }
 
-bool Session_FlipFastTitle(SESSION *const session)
+void Session_SwitchPalette(const uint8_t player, const uint8_t palette)
 {
-    const bool fast = session->fast_title;
-    session->fast_title = !fast;
+    m_Session.paletted[player] += palette == 0 ? 1 : -1;
+}
+
+bool Session_FlipFastTitle(void)
+{
+    const bool fast = m_Session.fast_title;
+    m_Session.fast_title = !fast;
     return fast;
 }
 
-void Session_RecordWinner(SESSION *const session, const uint8_t winner)
+void Session_SetWinner(const uint8_t winner)
 {
-    session->winner = winner;
+    m_Session.winner = winner;
 }
 
-void Session_AddLife(SESSION *const session)
+void Session_AddLife(void)
 {
-    session->lives++;
+    m_Session.lives++;
 }
 
-void Session_LoseLife(SESSION *const session)
+void Session_LoseLife(void)
 {
-    session->lives--;
+    m_Session.lives--;
 }
 
-void Session_UseCredit(SESSION *const session)
+void Session_UseCredit(void)
 {
-    session->credits--;
+    m_Session.credits--;
 }
 
-void Session_Continue(SESSION *const session)
+void Session_Continue(void)
 {
-    session->stage--;
-    session->lives = 2;
+    m_Session.stage--;
+    m_Session.lives = 2;
 }
 
-void Session_ChangeRank(SESSION *const session, const int8_t delta)
+void Session_ChangeRank(const int8_t delta)
 {
-    session->options.rank = (session->options.rank + 4 + delta) % 4;
+    m_Session.options.rank = (m_Session.options.rank + 4 + delta) % 4;
 }
 
-void Session_ToggleMusic(SESSION *const session)
+void Session_ToggleMusic(void)
 {
-    session->options.music = session->options.music == 0 ? 1 : 0;
+    m_Session.options.music = m_Session.options.music == 0 ? 1 : 0;
 }
 
-void Session_ShowScores(SESSION *const session, const bool view)
+void Session_ShowScores(const bool view)
 {
-    session->show_scores = view;
+    m_Session.show_scores = view;
     if (view) {
-        session->stage = STAGE_NONE;
+        m_Session.stage = STAGE_NONE;
     }
 }
 
-void Session_UnlockCharacters(SESSION *const session)
+void Session_UnlockCharacters(void)
 {
-    session->characters_unlocked = true;
+    m_Session.characters_unlocked = true;
 }
 
-void Session_AdvanceStage(SESSION *const session)
+void Session_StoreScore(const uint8_t player, const uint8_t digits[8])
 {
-    session->stage++;
+    ASSERT(player < 2);
+    memcpy(m_Session.scores[player], digits, sizeof(m_Session.scores[0]));
+    memset(m_Session.scores[player ^ 1], 0, sizeof(m_Session.scores[0]));
 }
 
-void Session_FinishStory(SESSION *const session)
+void Session_ClearScores(void)
 {
-    session->stage = STAGE_CLEAR;
+    memset(m_Session.scores, 0, sizeof(m_Session.scores));
 }
 
-void Session_CancelVersus(SESSION *const session)
+void Session_AdvanceStage(void)
 {
-    if (session->mode >= SESSION_VERSUS_CPU) {
-        session->mode = SESSION_NONE;
+    m_Session.stage++;
+}
+
+void Session_FinishStory(void)
+{
+    m_Session.stage = STAGE_CLEAR;
+}
+
+void Session_CancelVersus(void)
+{
+    if (m_Session.mode >= SESSION_VERSUS_CPU) {
+        m_Session.mode = SESSION_NONE;
     }
 }

@@ -53,25 +53,24 @@ static void M_ClearLabel(const uint8_t player)
     }
 }
 
-void Score_Begin(const SESSION *const session)
+void Score_Begin(void)
 {
     memset(&m_Score, 0, sizeof(m_Score));
     m_Score.extends = 255;
-    if (session->mode == SESSION_STORY) {
-        memcpy(m_Score.digits[0], session->scores[0], 8);
+    if (g_Session->mode == SESSION_STORY) {
+        memcpy(m_Score.digits[0], g_Session->scores[0], 8);
         const uint8_t million = m_Score.digits[0][6];
         if (million < 2 && m_Score.digits[0][7] == 0) {
             m_Score.extends = million;
         }
-        m_Score.credit_digit = (uint8_t)(3 - session->credits);
+        m_Score.credit_digit = (uint8_t)(3 - g_Session->credits);
     }
 }
 
-void Score_Commit(SESSION *const session, const uint8_t player)
+void Score_Commit(const uint8_t player)
 {
     ASSERT(player < 2);
-    memcpy(session->scores[player], m_Score.digits[player], 8);
-    memset(session->scores[player ^ 1], 0, 8);
+    Session_StoreScore(player, m_Score.digits[player]);
 }
 
 void Score_Add(const uint8_t player, uint16_t points)
@@ -118,7 +117,7 @@ uint16_t Score_AddCombo(
     return combo->bonus;
 }
 
-bool Score_Draw(SESSION *const session, const TEXT_GLYPH gaiji[256])
+bool Score_Draw(const TEXT_GLYPH gaiji[256])
 {
     for (int16_t player = 1; player >= 0; player--) {
         int16_t left = 224 + player * 320;
@@ -137,8 +136,8 @@ bool Score_Draw(SESSION *const session, const TEXT_GLYPH gaiji[256])
     if (m_Score.extends >= m_Score.digits[0][6]) {
         return false;
     }
-    Session_AddLife(session);
-    Hud_DrawLives(gaiji, session->lives);
+    Session_AddLife();
+    Hud_DrawLives(gaiji, g_Session->lives);
     m_Score.extends++;
     if (m_Score.extends >= 2) {
         m_Score.extends = 255;

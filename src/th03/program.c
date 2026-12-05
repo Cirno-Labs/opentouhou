@@ -36,8 +36,6 @@ static const char *const m_DataFiles[] = {
     DATA_BATTLE_ARCHIVE,
 };
 
-PROGRAM_SHARED g_Program;
-
 static PROGRAM m_Program;
 static ARENA m_Arena;
 static TEXT_FONT m_Font;
@@ -48,7 +46,6 @@ const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 static RESULT M_Init(void)
 {
     memset(&m_Program, 0, sizeof(m_Program));
-    memset(&g_Program, 0, sizeof(g_Program));
     memset(&m_Assets, 0, sizeof(m_Assets));
     Wait_BeginApplication();
     Input_Reset();
@@ -64,7 +61,7 @@ static RESULT M_Init(void)
         Saves_ImportSettings(
             Shell_GetFiles(), Shell_GetUserFiles(), &g_Settings),
         LOG_LEVEL_WARNING);
-    Session_Init(&g_Program.run.session, &g_Settings);
+    Session_Init(&g_Settings);
     Arena_Init(&m_Arena, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
         Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.music));
@@ -165,14 +162,13 @@ static bool M_Tick(const void *const input)
     }
     const uint64_t elapsed =
         samples[0].frame_microseconds - samples[0].origin_microseconds;
-    SESSION *const session = &g_Program.run.session;
     const bool first_tick = !m_Program.started;
     if (first_tick) {
-        Hook_Call(PROGRAM_EVENT_START, session);
+        Session_Announce();
         Audio_InitMusic(
             m_Program.pmd, m_Program.audio, &m_Assets.music,
-            session->options.music == 1);
-        if (session->options.music == 2) {
+            g_Session->options.music == 1);
+        if (g_Session->options.music == 2) {
             LOG_WARNING("TH03 MIDI playback is unavailable");
         }
     }
@@ -191,7 +187,7 @@ static bool M_Tick(const void *const input)
         Text_AdvanceBlink();
     }
     const bool running = Scene_Update();
-    g_Settings = session->options;
+    g_Settings = g_Session->options;
     Present_Draw();
     if (!Result_Log(Scores_FlushSaves(), LOG_LEVEL_ERROR)) {
         return false;
@@ -209,7 +205,6 @@ static void M_Shutdown(void)
     Fonts_Free(&m_Font);
     Arena_Free(&m_Arena);
     memset(&m_Program, 0, sizeof(m_Program));
-    memset(&g_Program, 0, sizeof(g_Program));
     memset(&m_Assets, 0, sizeof(m_Assets));
     Wait_BeginApplication();
     Input_Reset();
@@ -220,17 +215,17 @@ void Program_GetView(PROGRAM_VIEW *const out)
     *out = (PROGRAM_VIEW) {
         .program = m_Program.program,
         .input = Input_GetKept(),
-        .options = g_Program.run.session.options,
-        .seed = g_Program.run.session.seed,
-        .mode = g_Program.run.session.mode,
+        .options = g_Session->options,
+        .seed = g_Session->seed,
+        .mode = g_Session->mode,
         .paletted = {
-            g_Program.run.session.paletted[0],
-            g_Program.run.session.paletted[1],
+            g_Session->paletted[0],
+            g_Session->paletted[1],
         },
-        .stage = g_Program.run.session.stage,
-        .lives = g_Program.run.session.lives,
-        .credits = g_Program.run.session.credits,
-        .winner = g_Program.run.session.winner,
+        .stage = g_Session->stage,
+        .lives = g_Session->lives,
+        .credits = g_Session->credits,
+        .winner = g_Session->winner,
         .count1 = g_WaitVSync->count1,
         .count2 = g_WaitVSync->count2,
     };

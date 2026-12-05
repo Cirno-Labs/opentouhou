@@ -9,6 +9,10 @@
 
 #define SESSION_EXTRA_RANK 4
 
+// Raised after shot selection, before MAIN or MAINE starts; data is the
+// SESSION, which a subscriber may change.
+#define PROGRAM_EVENT_START "program/start"
+
 // Names the stages, as session.stage holds them. The main game ends after
 // STAGE_5. The ending runs as STAGE_ENDING, which score records keep for a
 // clear.
@@ -74,8 +78,11 @@ typedef struct {
     int16_t big_power_override;
 } SESSION_ENTRY;
 
+// The run's session, which only the Session_* verbs change.
+extern const SESSION *const g_Session;
+
 // Clears the session, once per process; new games keep reserved fields.
-void Session_Init(SESSION *session);
+void Session_Init(void);
 
 // Cancels a pending new game.
 void Session_CancelStart(void);
@@ -86,15 +93,48 @@ SESSION_EVENTS Session_BeginStart(bool extra);
 
 // Starts the new game, keeping frame, skill, shot, debug and reduced effects;
 // Extra starts at rank 4, stage 5, with two spare lives and one bomb.
-SESSION_EVENTS Session_FinishStart(SESSION *session, const SETTINGS *settings);
+SESSION_EVENTS Session_FinishStart(const SETTINGS *settings);
 
 // Starts a demo, keeping stage, score, power, frame and high score.
-SESSION_EVENTS Session_BeginDemo(
-    SESSION *session, const SETTINGS *settings, uint8_t demo);
+SESSION_EVENTS Session_BeginDemo(const SETTINGS *settings, uint8_t demo);
 
-// Sets the demo's stage, shot and frame 18 in session.
-void Session_ConfigureDemo(SESSION *session);
+// Sets the demo's stage, shot and frame 18.
+void Session_ConfigureDemo(void);
 
 // Fills the MAIN entry from the start counters, not the remaining ones,
 // with zero power raised to one.
-void Session_EnterMain(const SESSION *session, SESSION_ENTRY *entry);
+void Session_EnterMain(SESSION_ENTRY *entry);
+
+void Session_ChooseShot(uint8_t shot);
+
+// Raises PROGRAM_EVENT_START with the session before MAIN or MAINE starts.
+void Session_Announce(void);
+
+// Counts a frame of the title, the options or a stage, wrapping at 2^32.
+void Session_AdvanceFrame(void);
+
+void Session_AdvanceStage(void);
+
+// Moves to STAGE_ENDING after the final boss or the Extra bonus.
+void Session_FinishStory(void);
+
+// Keeps the higher of the score and the highest score, and counts the
+// continue.
+void Session_Continue(void);
+
+// Keeps a run's score, in registration units, and the lives and bombs left.
+void Session_Store(int32_t score, int8_t lives, int8_t bombs);
+
+// Keeps the power a continue resumes with.
+void Session_StorePower(int8_t power);
+
+// Raises the highest score to score if it is higher.
+void Session_RaiseHighest(int32_t score);
+
+void Session_SetSkill(int16_t skill);
+
+void Session_SetReduceEffects(bool reduce);
+
+// Clears reduced effects and sets the reserved field the options reset
+// sets.
+void Session_ResetOptions(void);

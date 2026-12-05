@@ -15,7 +15,7 @@ static ARENA m_Arena;
 static void M_Init(const uint8_t stage)
 {
     Fake_Reset();
-    memset(&g_Program, 0, sizeof(g_Program));
+    Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     memset(&fake_Kept, 0, sizeof(fake_Kept));
@@ -29,8 +29,10 @@ static void M_Init(const uint8_t stage)
             101 + character * 2;
     }
     fake_Assets.cutscenes.bonus.count = 40;
-    g_Program.run.session.paletted[0] = 5;
-    g_Program.run.session.stage = stage;
+    Session_SelectCharacter(0, 5);
+    for (uint8_t i = 0; i < stage; i++) {
+        Session_AdvanceStage();
+    }
 }
 
 TEST(final_dialogue_plays_the_second_part_and_keeps_its_first_read)

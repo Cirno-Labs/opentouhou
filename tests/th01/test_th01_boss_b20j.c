@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
 #include "th01/boss/b20j.c"
 #include "th01/game_manager.h"
@@ -179,14 +180,14 @@ static void M_Fixture(FIXTURE *const f, ARENA *const arena)
     memset(f->stage.pixels, PTN_TRANSPARENT, 4096);
     m_Player.left = 300;
     m_Player.invincible = true;
-    g_Session.lives = 3;
+    TestSession_Edit()->lives = 3;
     m_Orb.top = 64;
     m_Orb.previous_top = 64;
     Hud_Load(nullptr, &f->stage, &f->font);
-    g_Session.frame_rand = 0x12345678;
+    TestSession_Edit()->frame_rand = 0x12345678;
     g_BossKonngara.init();
     M_BossSetup(&f->assets);
-    g_Session.settings.difficulty = DIFFICULTY_EASY;
+    TestSession_Edit()->settings.difficulty = DIFFICULTY_EASY;
 }
 
 TEST(entrance_retains_stage_palette_and_suspends_without_repeating_effects)
@@ -242,8 +243,8 @@ TEST(all_patterns_complete_with_real_projectile_pools_on_every_rank)
             Arena_Reset(&arena);
             FIXTURE f;
             M_Fixture(&f, &arena);
-            g_Session.settings.difficulty = rank;
-            g_Session.settings.difficulty = rank;
+            TestSession_Edit()->settings.difficulty = rank;
+            TestSession_Edit()->settings.difficulty = rank;
             m_B20J.status.phase = B20J_PHASE_FINAL;
             m_B20J.pattern = pattern;
             m_B20J.status.frame = 0;

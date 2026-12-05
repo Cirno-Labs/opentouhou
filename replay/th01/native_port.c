@@ -48,7 +48,7 @@ static void M_Start(void *const arg, void *const data)
     native->started = true;
     size_t count;
     const START_VALUE *const starts = Driver_Starts(native->driver, &count);
-    Th01Start_Apply(starts, count);
+    Th01Start_Apply(starts, count, data);
 }
 
 static void M_Boss(void *const arg, void *const data)

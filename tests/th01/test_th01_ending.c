@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "th01/music.h"
 #include "th01/scenes/ending.c"
 #include "th01/session.h"
@@ -77,32 +78,32 @@ static void M_Setup(FIXTURE *const f)
     f->ending = &m_Ending;
     f->arena.capacity = f->arena.used;
     Session_Init();
-    g_Session.score = 2345678;
-    g_Session.highest_score = 3000000;
-    g_Session.exit_rand = 123;
-    g_Session.settings.difficulty = 1;
-    g_Session.settings.lives_extra = 2;
+    TestSession_Edit()->score = 2345678;
+    TestSession_Edit()->highest_score = 3000000;
+    TestSession_Edit()->exit_rand = 123;
+    TestSession_Edit()->settings.difficulty = 1;
+    TestSession_Edit()->settings.lives_extra = 2;
 }
 
 TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
 {
     Session_Init();
-    g_Session.score = 0xffffffff;
-    g_Session.highest_score = 0x80000000;
-    g_Session.frame_rand = 999;
-    g_Session.exit_rand = 1234;
-    g_Session.ending = SESSION_END_JIGOKU;
-    g_Session.continues_total = -100;
-    g_Session.continues_per_group[0] = 65535;
-    g_Session.continues_per_group[1] = 32768;
-    g_Session.continues_per_group[2] = 7;
-    g_Session.continues_per_group[3] = 9;
-    g_Session.stage_id = 19;
-    g_Session.high_score = 888;
-    g_Session.table_high_score = 999;
-    g_Session.settings.difficulty = 3;
-    g_Session.settings.lives_extra = 4;
-    g_Session.lives = 7;
+    TestSession_Edit()->score = 0xffffffff;
+    TestSession_Edit()->highest_score = 0x80000000;
+    TestSession_Edit()->frame_rand = 999;
+    TestSession_Edit()->exit_rand = 1234;
+    TestSession_Edit()->ending = SESSION_END_JIGOKU;
+    TestSession_Edit()->continues_total = -100;
+    TestSession_Edit()->continues_per_group[0] = 65535;
+    TestSession_Edit()->continues_per_group[1] = 32768;
+    TestSession_Edit()->continues_per_group[2] = 7;
+    TestSession_Edit()->continues_per_group[3] = 9;
+    TestSession_Edit()->stage_id = 19;
+    TestSession_Edit()->high_score = 888;
+    TestSession_Edit()->table_high_score = 999;
+    TestSession_Edit()->settings.difficulty = 3;
+    TestSession_Edit()->settings.lives_extra = 4;
+    TestSession_Edit()->lives = 7;
     END_RESULT r;
     M_Snapshot(&r);
     CHECK_EQ_INT(r.score, 0xffffffff);
@@ -110,20 +111,20 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
     CHECK_EQ_INT(r.random, 1234);
     CHECK_EQ_INT(r.total, 98319);
     CHECK_EQ_INT(r.continues[0], 65535);
-    CHECK_EQ_INT(g_Session.score, 0);
-    CHECK_EQ_INT(g_Session.highest_score, 0);
-    CHECK_EQ_INT(g_Session.continues_total, 0);
-    CHECK_EQ_INT(g_Session.continues_per_group[1], 0);
-    CHECK_EQ_INT(g_Session.ending, SESSION_END_JIGOKU);
-    CHECK_EQ_INT(g_Session.stage_id, 19);
+    CHECK_EQ_INT(g_Session->score, 0);
+    CHECK_EQ_INT(g_Session->highest_score, 0);
+    CHECK_EQ_INT(g_Session->continues_total, 0);
+    CHECK_EQ_INT(g_Session->continues_per_group[1], 0);
+    CHECK_EQ_INT(g_Session->ending, SESSION_END_JIGOKU);
+    CHECK_EQ_INT(g_Session->stage_id, 19);
     Ending_Clear();
-    CHECK_EQ_INT(g_Session.ending, SESSION_END_NONE);
-    CHECK_EQ_INT(g_Session.stage_id, 0);
-    CHECK_EQ_INT(g_Session.high_score, 888);
-    CHECK_EQ_INT(g_Session.table_high_score, 999);
-    CHECK_EQ_INT(g_Session.frame_rand, 999);
-    CHECK_EQ_INT(g_Session.exit_rand, 1234);
-    CHECK_EQ_INT(g_Session.lives, 7);
+    CHECK_EQ_INT(g_Session->ending, SESSION_END_NONE);
+    CHECK_EQ_INT(g_Session->stage_id, 0);
+    CHECK_EQ_INT(g_Session->high_score, 888);
+    CHECK_EQ_INT(g_Session->table_high_score, 999);
+    CHECK_EQ_INT(g_Session->frame_rand, 999);
+    CHECK_EQ_INT(g_Session->exit_rand, 1234);
+    CHECK_EQ_INT(g_Session->lives, 7);
 }
 
 TEST(results_use_signed_scores_and_all_source_levels)
@@ -167,9 +168,9 @@ TEST(all_four_stories_preserve_source_wait_totals_and_complete)
         for (int32_t bad = 0; bad < 2; bad++) {
             FIXTURE f;
             M_Setup(&f);
-            g_Session.ending = (SESSION_END)route;
-            g_Session.continues_per_group[2] = (uint16_t)bad;
-            g_Session.continues_total = 100;
+            TestSession_Edit()->ending = (SESSION_END)route;
+            TestSession_Edit()->continues_per_group[2] = (uint16_t)bad;
+            TestSession_Edit()->continues_total = 100;
             M_Start();
             int32_t duration = 0;
             int32_t stage5_nuls = 0;
@@ -218,7 +219,7 @@ TEST(all_four_stories_preserve_source_wait_totals_and_complete)
             CHECK_EQ_INT(g_Video.palette[3].red, 119);
             CHECK_EQ_INT(g_Video.palette[7].red, 255);
             CHECK_EQ_INT(g_Video.scroll_top, 0);
-            CHECK_EQ_INT(g_Session.score, 0);
+            CHECK_EQ_INT(g_Session->score, 0);
             Arena_Free(&f.arena);
         }
     }
@@ -228,7 +229,7 @@ TEST(entry_wait_resets_at_start_and_retains_elapsed_count)
 {
     FIXTURE f;
     M_Setup(&f);
-    g_Session.ending = SESSION_END_MAKAI;
+    TestSession_Edit()->ending = SESSION_END_MAKAI;
     M_Start();
     m_VSync.count1 = 300;
     m_VSync.count2 = g_WaitVSync->count2;
@@ -256,7 +257,7 @@ TEST(results_confirmation_is_sensed_inside_its_first_wait)
 {
     FIXTURE f;
     M_Setup(&f);
-    g_Session.ending = SESSION_END_MAKAI;
+    TestSession_Edit()->ending = SESSION_END_MAKAI;
     M_Start();
     f.ending->operations[0] = (ENDING_OPERATION) { .kind = END_INPUT };
     f.ending->count = 1;

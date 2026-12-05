@@ -2,6 +2,7 @@
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_init.h"
+#include "tests/th02/th02_session.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
@@ -21,8 +22,6 @@ typedef struct {
     TRAM_CONSOLE console;
 } FIXTURE;
 
-static SESSION *const m_Session = &g_Program.run.session;
-
 // Opens the options as the main menu does, with the cursor on row.
 static void M_Init(
     FIXTURE *const f, const int8_t row, const SETTINGS settings,
@@ -41,7 +40,7 @@ static void M_Init(
     TestVideo_Fill(1, 6);
     TestTram_Fill(0x99, 0x99);
     g_Settings = settings;
-    *m_Session = session;
+    TestSession_Set(session);
     fake_Assets.title.menu.glyphs = &f->glyphs;
     Text_ConsoleInit(&g_Program.display.console, 0x81);
     g_Program.display.console.cursor_column = 31;
@@ -91,7 +90,7 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
 {
     FIXTURE f;
     M_Init(&f, 0, m_Settings, (SESSION) {});
-    const int32_t before = m_Session->frame;
+    const int32_t before = g_Session->frame;
     CHECK(!M_Frame(GAME_KEY_RIGHT));
     CHECK_EQ_INT(g_Settings.difficulty, 1);
     M_Frame(GAME_KEY_CANCEL);
@@ -99,7 +98,7 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
     M_Frame(0);
     M_Frame(GAME_KEY_RIGHT | GAME_KEY_LEFT);
     CHECK_EQ_INT(g_Settings.difficulty, 1);
-    CHECK_EQ_INT(m_Session->frame, before + 4);
+    CHECK_EQ_INT(g_Session->frame, before + 4);
     CHECK_EQ_INT(Title_GetNav()->idle_frame, 4);
     CHECK(!Options_GetSample().input);
     M_Free(&f);
@@ -149,9 +148,9 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
     CHECK_EQ_INT(g_Settings.bombs, 3);
     CHECK_EQ_INT(g_Settings.lives, 2);
     CHECK(!g_Settings.fix_bomb_transition_overread);
-    CHECK(!g_Settings.reduce_effects && !m_Session->reduce_effects);
-    CHECK_EQ_INT(m_Session->unused_2, 1);
-    CHECK_EQ_INT(m_Session->score, 1234);
+    CHECK(!g_Settings.reduce_effects && !g_Session->reduce_effects);
+    CHECK_EQ_INT(g_Session->unused_2, 1);
+    CHECK_EQ_INT(g_Session->score, 1234);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 1);
     CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
     M_Free(&f);
@@ -161,12 +160,12 @@ TEST(cancel_pops_after_the_frame_with_the_cursor_on_option)
 {
     FIXTURE f;
     M_Init(&f, 0, m_Settings, (SESSION) {});
-    const int32_t before = m_Session->frame;
+    const int32_t before = g_Session->frame;
     CHECK(!M_Frame(0));
     CHECK(M_Frame(GAME_KEY_CANCEL));
     CHECK(!Title_GetNav()->in_option && !Options_GetSample().ready);
     CHECK_EQ_INT(Title_GetNav()->selection, 3);
-    CHECK_EQ_INT(m_Session->frame, before + 2);
+    CHECK_EQ_INT(g_Session->frame, before + 2);
     M_Free(&f);
 }
 

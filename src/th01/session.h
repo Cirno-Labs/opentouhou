@@ -2,6 +2,10 @@
 
 #include "th01/settings.h"
 
+// Raised when a new run starts from the opening, after its session begins;
+// data is the SESSION, which a subscriber may change.
+#define PROGRAM_EVENT_START "program/start"
+
 #define SESSION_HISTORY_COUNT 4
 
 typedef enum {
@@ -44,7 +48,7 @@ typedef struct {
     SESSION_END ending;
 } SESSION;
 
-extern SESSION g_Session;
+extern const SESSION *const g_Session;
 
 // Zeroes the session.
 void Session_Init(void);
@@ -73,10 +77,56 @@ void Session_ResetResidentLives(void);
 
 // Prepares the stage restart after Continue: clears the point value, sets
 // the pellet speed and restores the lives from the resident lives.
-void Session_Continue(int16_t pellet_speed);
+void Session_Restart(int16_t pellet_speed);
+
+// Counts one Continue, raises the highest score to score and clears the
+// score.
+void Session_Continue(uint32_t score);
 
 // Clears the score, the highest score and the Continue counts.
 void Session_ClearHistory(void);
 
 // Clears the ending and returns to the first stage.
 void Session_ClearProgress(void);
+
+// Raises PROGRAM_EVENT_START with the session.
+void Session_Announce(void);
+
+// Sets the route that the player chose after stage 5.
+void Session_ChooseRoute(uint8_t route);
+
+// Counts a frame of the run into frame_rand, wrapping at 2^32.
+void Session_AdvanceFrame(void);
+
+// Keeps frame_rand as the seed of the ending.
+void Session_KeepExitRand(void);
+
+void Session_AdvanceStage(void);
+void Session_LoseLife(void);
+void Session_AddLife(void);
+
+// Raises the highest score of the run to score if it is higher.
+void Session_RaiseHighest(uint32_t score);
+
+// Raises the high score that the HUD shows to score if it is higher.
+void Session_RaiseHighScore(uint32_t score);
+
+// Sets the leader of the difficulty's high score list.
+void Session_SetTableHighScore(uint32_t score);
+
+// Shows the leader of the high score list as the high score.
+void Session_ShowTableHighScore(void);
+
+// Raises the point value by 1000 below 10000 and by 10000 above, up to
+// 65530.
+void Session_RaisePointValue(void);
+void Session_ClearPointValue(void);
+
+// Stores the bonus of one stage of the scene.
+void Session_StoreStageBonus(int32_t stage, int32_t bonus);
+
+// Stores the Continue total as the count of one stage group.
+void Session_StoreGroupContinues(int32_t group);
+
+// Sets the ending from the route after the final boss.
+void Session_FinishStory(void);

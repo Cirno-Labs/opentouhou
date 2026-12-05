@@ -64,8 +64,9 @@ static void M_Begin(const uint8_t character)
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
     Random_Fill();
-    const SESSION session = { .mode = SESSION_TWO_PLAYER };
-    Score_Begin(&session);
+    Session_Init(&(const SETTINGS) {});
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
+    Score_Begin();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.palette = m_Colors;
     m_Input.combat.frame.speed = 64;
@@ -207,14 +208,14 @@ TEST(all_nine_bosses_take_real_shot_damage_and_release_ownership_only_on_draw)
             CHECK_EQ_INT(Gauge_GetBoss(p).launcher, p);
             M_Draw(p);
             CHECK_EQ_INT(Gauge_GetBoss(p).launcher, 255);
-            SESSION score = {};
-            Score_Commit(&score, p ^ 1);
-            CHECK(memcmp(score.scores[p ^ 1], (uint8_t[8]) {}, 8) != 0);
-            const SESSION awarded = score;
+            Score_Commit(p ^ 1);
+            CHECK(memcmp(g_Session->scores[p ^ 1], (uint8_t[8]) {}, 8) != 0);
+            const SESSION awarded = *g_Session;
             M_Draw(p);
-            Score_Commit(&score, p ^ 1);
+            Score_Commit(p ^ 1);
             CHECK(
-                memcmp(score.scores, awarded.scores, sizeof(score.scores))
+                memcmp(
+                    g_Session->scores, awarded.scores, sizeof(awarded.scores))
                 == 0);
         }
     }
@@ -235,9 +236,8 @@ TEST(all_nine_finish_their_patterns_and_fall_without_an_explosion_reward)
         }
         CHECK_EQ_INT(Gauge_GetBoss(0).launcher, 255);
         CHECK(Boss_GetTarget(1) == nullptr);
-        SESSION score = {};
-        Score_Commit(&score, 1);
-        CHECK(memcmp(score.scores[1], (uint8_t[8]) {}, 8) == 0);
+        Score_Commit(1);
+        CHECK(memcmp(g_Session->scores[1], (uint8_t[8]) {}, 8) == 0);
     }
     Arena_Free(&arena);
 }

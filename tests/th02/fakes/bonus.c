@@ -19,12 +19,11 @@ static void M_Update(void)
     if (Fake_GetReturn("Bonus_Update", 0) == 0) {
         return;
     }
-    SESSION *const session = &g_Program.run.session;
-    if (session->stage == STAGE_EXTRA) {
-        Scores_MarkClear(session->shot_type, true, 0);
-        session->stage = STAGE_ENDING;
+    if (g_Session->stage == STAGE_EXTRA) {
+        Scores_MarkClear(g_Session->shot_type, true, 0);
+        Session_FinishStory();
     } else {
-        session->stage++;
+        Session_AdvanceStage();
         GameManager_BeginStage(nullptr, nullptr, nullptr);
     }
     Scene_Pop();

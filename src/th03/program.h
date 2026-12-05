@@ -16,25 +16,12 @@
 // Raised before each emulated VSync; data is nullptr.
 #define PROGRAM_EVENT_VSYNC "program/vsync"
 
-// Raised on the first tick, after the startup assets load; data is the
-// SESSION, which a subscriber may change.
-#define PROGRAM_EVENT_START "program/start"
-
 typedef enum {
     PROGRAM_STARTUP,
     PROGRAM_OPENING,
     PROGRAM_MAINL,
     PROGRAM_MAIN,
 } PROGRAM_KIND;
-
-typedef struct {
-    SESSION session;
-} PROGRAM_RUN;
-
-// Holds what the scenes share.
-typedef struct {
-    PROGRAM_RUN run;
-} PROGRAM_SHARED;
 
 typedef struct {
     PROGRAM_KIND program;
@@ -51,8 +38,6 @@ typedef struct {
     uint16_t count1;
     uint16_t count2;
 } PROGRAM_VIEW;
-
-extern PROGRAM_SHARED g_Program;
 
 extern const GAME_DESC g_GameDesc;
 

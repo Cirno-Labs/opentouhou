@@ -8,6 +8,10 @@
 
 #include "core/base/result.h"
 
+// Raised on the first tick, after the startup assets load; data is the
+// SESSION, which a subscriber may change.
+#define PROGRAM_EVENT_START "program/start"
+
 typedef enum {
     CHARACTER_REIMU,
     CHARACTER_MIMA,
@@ -69,68 +73,83 @@ typedef struct {
     bool characters_unlocked;
 } SESSION;
 
-void Session_Init(SESSION *session, const SETTINGS *settings);
+// The session, which only the Session_* verbs change.
+extern const SESSION *const g_Session;
+
+void Session_Init(const SETTINGS *settings);
+
+// Raises PROGRAM_EVENT_START with the session.
+void Session_Announce(void);
 
 // Returns the CHARACTER, or -1 for a non-character ID.
 int32_t Session_GetCharacter(uint8_t paletted);
 
 // Decrements player zero's skill for hits and Bomb use, including versus play.
-void Session_ReduceSkill(SESSION *session, uint8_t player);
+void Session_ReduceSkill(uint8_t player);
 
-void Session_BeginStory(SESSION *session);
+void Session_BeginStory(void);
 
 // Selects human/CPU, human/human or CPU/CPU with choice 0, 1 or 2.
-RESULT Session_BeginVersus(SESSION *session, uint8_t choice);
+RESULT Session_BeginVersus(uint8_t choice);
 
 // Chooses the story route with a local LCG, keeping the session seed.
-RESULT Session_ChooseOpponents(SESSION *session);
+RESULT Session_ChooseOpponents(void);
 
-void Session_BeginDemo(SESSION *session);
+void Session_BeginDemo(void);
 
 // Makes the next story opponent player one after the stage advances;
 // returns false outside story mode or after player zero loses.
-bool Session_ChooseNextOpponent(SESSION *session);
+bool Session_ChooseNextOpponent(void);
 
-void Session_Reseed(SESSION *session, uint32_t seed);
-void Session_AdvanceSeed(SESSION *session);
+void Session_Reseed(uint32_t seed);
+void Session_AdvanceSeed(void);
+
+// Gives a player a character ID.
+void Session_SelectCharacter(uint8_t player, uint8_t paletted);
 
 // Gives both players character ID 1 before a versus selection.
-void Session_ResetCharacters(SESSION *session);
+void Session_ResetCharacters(void);
 
 // Moves a player's character ID to the other palette bank of the same
 // character; palette is the bank the ID is in now.
-void Session_SwitchPalette(SESSION *session, uint8_t player, uint8_t palette);
+void Session_SwitchPalette(uint8_t player, uint8_t palette);
 
 // Flips fast_title and returns its previous value, so the title
 // alternates between its full and its fast entrance.
-bool Session_FlipFastTitle(SESSION *session);
+bool Session_FlipFastTitle(void);
 
-void Session_RecordWinner(SESSION *session, uint8_t winner);
-void Session_AddLife(SESSION *session);
-void Session_LoseLife(SESSION *session);
-void Session_UseCredit(SESSION *session);
+void Session_SetWinner(uint8_t winner);
+void Session_AddLife(void);
+void Session_LoseLife(void);
+void Session_UseCredit(void);
 
 // Steps back one stage and restores two lives to replay it after a
 // continue.
-void Session_Continue(SESSION *session);
+void Session_Continue(void);
 
 // Cycles the rank by delta through its four values.
-void Session_ChangeRank(SESSION *session, int8_t delta);
+void Session_ChangeRank(int8_t delta);
 
 // Switches music between on and off.
-void Session_ToggleMusic(SESSION *session);
+void Session_ToggleMusic(void);
 
 // Marks whether the scores screen only shows the table; a view sets stage
 // 255, which no run reaches.
-void Session_ShowScores(SESSION *session, bool view);
+void Session_ShowScores(bool view);
 
 // Makes Chiyuri and Yumemi selectable.
-void Session_UnlockCharacters(SESSION *session);
+void Session_UnlockCharacters(void);
 
-void Session_AdvanceStage(SESSION *session);
+// Keeps a player's eight score digits and clears the other player's.
+void Session_StoreScore(uint8_t player, const uint8_t digits[8]);
+
+// Clears both players' kept scores.
+void Session_ClearScores(void);
+
+void Session_AdvanceStage(void);
 
 // Marks the story as finished by setting stage 99.
-void Session_FinishStory(SESSION *session);
+void Session_FinishStory(void);
 
 // Leaves a versus mode for no mode; other modes stay.
-void Session_CancelVersus(SESSION *session);
+void Session_CancelVersus(void);

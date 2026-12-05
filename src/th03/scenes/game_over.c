@@ -35,7 +35,6 @@ typedef enum {
 
 typedef struct {
     const GAME_OVER_ASSETS *assets;
-    SESSION *session;
     WAIT wait;
     PALETTE_FADE fade;
     uint64_t edge;
@@ -105,10 +104,9 @@ static void M_Choices(void)
 
 static void M_Credits(void)
 {
-    ASSERT(m_GameOver.session->credits < 4);
+    ASSERT(g_Session->credits < 4);
     Draw_Text(
-        &m_GameOver.assets->digits[m_GameOver.session->credits], 1, 576, 371,
-        15 | 0x20);
+        &m_GameOver.assets->digits[g_Session->credits], 1, 576, 371, 15 | 0x20);
 }
 
 static void M_Over(void)
@@ -119,16 +117,14 @@ static void M_Over(void)
     M_Fade(GAME_OVER_BLACK_IN, PALETTE_BLACK_IN);
 }
 
-static void M_Start(
-    const GAME_OVER_ASSETS *const assets, SESSION *const session)
+static void M_Start(const GAME_OVER_ASSETS *const assets)
 {
     memset(&m_GameOver, 0, sizeof(m_GameOver));
     m_GameOver.assets = assets;
-    m_GameOver.session = session;
     m_GameOver.selected = true;
-    m_GameOver.confirm_locked = session->options.fix_debouncing;
-    memset(session->scores, 0, sizeof(session->scores));
-    if (session->credits == 0) {
+    m_GameOver.confirm_locked = g_Session->options.fix_debouncing;
+    Session_ClearScores();
+    if (g_Session->credits == 0) {
         M_Background(&assets->over);
         M_Over();
     } else {
@@ -162,7 +158,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             case GAME_OVER_CHOICE_OUT:
                 M_Background(&m_GameOver.assets->over);
                 Audio_StopSong();
-                Session_Continue(m_GameOver.session);
+                Session_Continue();
                 if (m_GameOver.selected) {
                     m_GameOver.result = M_RESUME;
                     m_GameOver.phase = GAME_OVER_DONE;
@@ -201,7 +197,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             m_GameOver.confirm_locked &= confirm;
             if (confirm && !m_GameOver.confirm_locked) {
                 if (m_GameOver.selected) {
-                    Session_UseCredit(m_GameOver.session);
+                    Session_UseCredit();
                     Draw_BoxFill(&m_Screen, 576, 371, 592, 387, 0);
                     M_Credits();
                 }
@@ -241,7 +237,7 @@ static void M_Update(void)
 static RESULT M_Begin(const SCENE from)
 {
     Program_Enter(from);
-    M_Start(&g_Assets->game_over, &g_Program.run.session);
+    M_Start(&g_Assets->game_over);
     return OK;
 }
 

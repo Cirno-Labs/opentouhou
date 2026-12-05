@@ -87,9 +87,9 @@ void Stage_HitTestCards(void)
                 && MasterRng_Next(&g_Rng) % 4 != 0
                 && card->flag == STAGE_CARD_ALIVE)) {
             card->flag = STAGE_CARD_FLIPPING;
-            const bool lunatic =
-                (DIFFICULTY)g_Session.settings.difficulty == DIFFICULTY_LUNATIC;
-            card->score = (uint32_t)(g_Session.stage_id / 5 * 100 + 100)
+            const bool lunatic = (DIFFICULTY)g_Session->settings.difficulty
+                == DIFFICULTY_LUNATIC;
+            card->score = (uint32_t)(g_Session->stage_id / 5 * 100 + 100)
                 + (uint32_t)(int32_t)Math16_Wrap(
                       (int32_t)game->combo * game->combo)
                     * (lunatic ? 35u : 20u);
@@ -137,14 +137,15 @@ void Stage_UpdateCards(
             }
             card->flip_frame++;
             if (card->flip_frame >= 24) {
-                if ((DIFFICULTY)g_Session.settings.difficulty
+                if ((DIFFICULTY)g_Session->settings.difficulty
                         == DIFFICULTY_LUNATIC
                     && card->flip_frame == 25) {
-                    const STAGE_PELLET_GROUP group = g_Session.stage_id + 1 < 10
+                    const STAGE_PELLET_GROUP group =
+                        g_Session->stage_id + 1 < 10
                         ? STAGE_PELLET_1_AIMED
                         : STAGE_PELLET_1_RANDOM_NARROW_AIMED;
                     Pellets_AddGroup(
-                        g_Session.settings.difficulty, card->left + 12,
+                        g_Session->settings.difficulty, card->left + 12,
                         card->top + 12, (PELLET_GROUP)group, 56);
                 }
                 if (card->flip_frame >= 30) {

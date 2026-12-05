@@ -23,8 +23,6 @@ static const FORMATIONS m_Empty = {
 // seed's first charge thresholds stay above every gauge used here.
 static const uint16_t m_Incoming = GAME_KEY_UP;
 
-static SESSION m_Session;
-
 static void M_Begin(const uint16_t safety)
 {
     const uint8_t characters[2] = { 0, 0 };
@@ -37,11 +35,12 @@ static void M_Begin(const uint16_t safety)
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { safety, safety });
-    memset(&m_Session, 0, sizeof(m_Session));
+    Session_Init(&(const SETTINGS) {});
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
     const PLAYER_INPUT banner = { .banner = true };
     for (size_t i = 0; i < 50; i++) {
-        Player_Update(0, 0, &m_Session, &banner);
-        Player_Update(1, 0, &m_Session, &banner);
+        Player_Update(0, 0, &banner);
+        Player_Update(1, 0, &banner);
     }
     CHECK(!Player_IsProtected(0) && !Player_IsProtected(1));
     fake_Random.cursor = 173;
@@ -54,7 +53,7 @@ static void M_Charge(const uint8_t player, const uint16_t charged)
     Player_AddGauge(player, 255);
     const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
     while (Player_GetHud(player).gauge_charged < charged) {
-        Player_Update(player, GAME_KEY_SHOT, &m_Session, &input);
+        Player_Update(player, GAME_KEY_SHOT, &input);
     }
     CHECK_EQ_INT(Player_GetHud(player).gauge_charged, charged);
 }
@@ -63,7 +62,7 @@ static uint16_t M_Control(const uint8_t player, const PLAYER_INPUT *const input)
 {
     PLAYER_ACTION action = {};
     const uint16_t keys =
-        g_CpuPlayer.control(player, m_Incoming, &m_Session, input, &action);
+        g_CpuPlayer.control(player, m_Incoming, input, &action);
     CHECK(!action.damage_all);
     return keys;
 }
@@ -115,7 +114,7 @@ TEST(protection_skips_the_collision_queries)
 {
     M_Begin(0);
     Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
-    CHECK(!Player_UseBomb(0, &m_Session, 0));
+    CHECK(!Player_UseBomb(0, 0));
     CHECK(Player_IsProtected(0));
     const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
     CHECK_EQ_INT(M_Control(0, &input), m_Incoming);

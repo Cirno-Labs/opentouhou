@@ -11,7 +11,6 @@
 #include "core/base/arena.h"
 
 static GFX_COLOR m_Colors[16];
-static SESSION m_Session;
 static int16_t m_Shifts[2];
 static uint8_t m_Sounds[512];
 static size_t m_SoundCount;
@@ -33,8 +32,7 @@ static void M_Begin(const uint8_t character)
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
     Random_Fill();
     const SETTINGS settings = {};
-    Session_Init(&m_Session, &settings);
-    m_Session.skill = 70;
+    Session_Init(&settings);
     m_SoundCount = 0;
     memset(m_Shifts, 0, sizeof(m_Shifts));
     for (size_t i = 0; i < 16; i++) {
@@ -160,19 +158,18 @@ static bool M_Request(const uint8_t player, const int16_t shift)
         .palette_tone = 100,
         .foreground_shift = shift,
     };
-    return Player_Update(player, GAME_KEY_BOMB, &m_Session, &input).damage_all;
+    return Player_Update(player, GAME_KEY_BOMB, &input).damage_all;
 }
 
 TEST(bomb_and_hyper_requests_preserve_stock_guards_and_skill_penalties)
 {
     for (uint8_t p = 0; p < 2; p++) {
         M_Begin(0);
-        m_Session.cpu[0] = false;
-        m_Session.cpu[1] = false;
+        CHECK(Result_Ignore(Session_BeginVersus(1)));
         CHECK(!M_Request(p, 0));
         CHECK(Bomb_IsActive(p));
         CHECK(!M_Request(p, 0));
-        CHECK_EQ_INT(m_Session.skill, p == 0 ? 69 : 70);
+        CHECK_EQ_INT(g_Session->skill, p == 0 ? 69 : 70);
         M_Advance(p, 180);
         CHECK(!M_Request(p, 0));
         CHECK(Bomb_IsActive(p));
@@ -185,7 +182,7 @@ TEST(bomb_and_hyper_requests_preserve_stock_guards_and_skill_penalties)
         CHECK(M_Request(p, 6));
         CHECK_EQ_INT(m_Sounds[m_SoundCount - 1], 7);
         CHECK(!M_Request(p, 0));
-        CHECK_EQ_INT(m_Session.skill, p == 0 ? 67 : 70);
+        CHECK_EQ_INT(g_Session->skill, p == 0 ? 67 : 70);
         CHECK(!Bomb_IsActive(p));
     }
 }

@@ -3,6 +3,7 @@
 #include "tests/th02/fakes/program.h"
 #include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_session.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/input.h"
@@ -18,8 +19,6 @@ typedef struct {
     uint8_t background[32];
     uint8_t portrait[32];
 } FIXTURE;
-
-static SESSION *const m_Session = &g_Program.run.session;
 
 static void M_Begin(FIXTURE *const fixture)
 {
@@ -40,8 +39,7 @@ static void M_Begin(FIXTURE *const fixture)
     Draw_ClipReset();
     Palette_Init();
     Text_ConsoleInit(&g_Program.display.console, 0xe1);
-    m_Session->shot_type = 2;
-    m_Session->frame = 1234;
+    TestSession_Set((SESSION) { .shot_type = 2, .frame = 1234 });
     SELECT_ASSETS *const assets = &fake_Assets.select;
     memset(fixture->background, 3, sizeof(fixture->background));
     memset(fixture->portrait, 10, sizeof(fixture->portrait));
@@ -94,8 +92,8 @@ TEST(select_draws_the_portraits_and_fades_in_then_out)
     CHECK_EQ_INT(g_Video->pages[0][137 * 640 + 25], 10);
     CHECK_EQ_INT(g_Video->pages[0][224 * 640 + 224], 10);
     CHECK_EQ_INT(g_Video->pages[0][136 * 640 + 440], 10);
-    CHECK_EQ_INT(m_Session->shot_type, 1);
-    CHECK_EQ_INT(m_Session->frame, 1234);
+    CHECK_EQ_INT(g_Session->shot_type, 1);
+    CHECK_EQ_INT(g_Session->frame, 1234);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Video->first_lines, 123);
@@ -112,8 +110,8 @@ TEST(select_draws_the_portraits_and_fades_in_then_out)
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_GAMEPLAY);
     CHECK_EQ_INT(Fake_CallCount("Audio_FadeSong"), 1);
-    CHECK_EQ_INT(m_Session->shot_type, 1);
-    CHECK_EQ_INT(m_Session->frame, 1234);
+    CHECK_EQ_INT(g_Session->shot_type, 1);
+    CHECK_EQ_INT(g_Session->frame, 1234);
     Arena_Free(&fixture.arena);
 }
 
@@ -128,7 +126,7 @@ static uint8_t M_HeldRight(const int ticks)
     M_Tick(GAME_KEY_OK);
     CHECK(M_Hold(0, 100) < 100);
     Arena_Free(&fixture.arena);
-    return m_Session->shot_type;
+    return g_Session->shot_type;
 }
 
 // A held direction moves, animates for 7 frames, then waits 30 more.
@@ -142,7 +140,11 @@ TEST(a_session_at_the_ending_stage_starts_the_ending)
 {
     FIXTURE fixture;
     M_Begin(&fixture);
-    m_Session->stage = STAGE_ENDING;
+    TestSession_Set((SESSION) {
+        .shot_type = g_Session->shot_type,
+        .frame = g_Session->frame,
+        .stage = STAGE_ENDING,
+    });
     M_Hold(0, 35);
     M_Tick(GAME_KEY_OK);
     CHECK(M_Hold(0, 100) < 100);

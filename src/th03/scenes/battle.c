@@ -11,7 +11,7 @@ static RESULT M_Begin(const SCENE from)
 {
     Pause_Init();
     MUST(Gameplay_Begin(
-        &g_Program.run.session, &g_Assets->battle,
+        &g_Assets->battle,
         &g_Assets->stage_intro.enemies[StageIntro_GetEnemy()]));
     Program_Enter(from);
     Gameplay_Update();
@@ -23,7 +23,7 @@ static void M_End(const SCENE next)
     Audio_StopSong();
     Gameplay_End();
     if (next == SCENE_WINNER) {
-        Session_AdvanceStage(&g_Program.run.session);
+        Session_AdvanceStage();
     }
 }
 

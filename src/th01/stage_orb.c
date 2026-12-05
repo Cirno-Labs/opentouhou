@@ -19,7 +19,7 @@ bool Stage_BeginOrbComposite(
 {
     ASSERT(!m_OrbComposite.active);
     Orb_AdvanceMotion(&g_Stage.combo);
-    m_OrbComposite.boss = g_Session.stage_id % 5 == 4;
+    m_OrbComposite.boss = g_Session->stage_id % 5 == 4;
     m_OrbComposite.active = true;
     m_OrbComposite.waiting = false;
     return Stage_ResumeOrbComposite(sprites, font, pellet_assets);

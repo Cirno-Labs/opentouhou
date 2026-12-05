@@ -138,13 +138,12 @@ static void M_Pose(PLAYER *const player)
 }
 
 static int16_t M_Damage(
-    const uint8_t index, SESSION *const session,
-    const uint8_t cpu_damage_additional)
+    const uint8_t index, const uint8_t cpu_damage_additional)
 {
     PLAYER *const player = &m_Players.players[index];
     int16_t damage = M_Byte(
         player->damage_next
-        + (session->cpu[index] ? cpu_damage_additional : 0));
+        + (g_Session->cpu[index] ? cpu_damage_additional : 0));
     player->damage_next = 3;
     PLAYER *const other = &m_Players.players[index ^ 1];
     if (other->damage_next > 3) {
@@ -153,7 +152,7 @@ static int16_t M_Damage(
     if (player->halfhearts > 1 && player->halfhearts - damage <= 0) {
         damage = player->halfhearts - 1;
     }
-    Session_ReduceSkill(session, index);
+    Session_ReduceSkill(index);
     return damage;
 }
 
@@ -323,8 +322,7 @@ static void M_AddShots(const uint8_t index)
                 : 1);
 }
 
-bool Player_UseBomb(
-    const uint8_t index, SESSION *const session, const int16_t foreground_shift)
+bool Player_UseBomb(const uint8_t index, const int16_t foreground_shift)
 {
     ASSERT(index < 2);
     PLAYER *const player = &m_Players.players[index];
@@ -345,7 +343,7 @@ bool Player_UseBomb(
         Effects_AddExplosion(index, player->center, foreground_shift);
         hyper = true;
     }
-    Session_ReduceSkill(session, index);
+    Session_ReduceSkill(index);
     return hyper;
 }
 
@@ -413,8 +411,7 @@ void Player_BeginRound(const uint16_t safety_frames[2])
 }
 
 PLAYER_ACTION Player_Update(
-    const uint8_t index, uint16_t keys, SESSION *const session,
-    const PLAYER_INPUT *const input)
+    const uint8_t index, uint16_t keys, const PLAYER_INPUT *const input)
 {
     ASSERT(index < 2);
     PLAYER *const player = &m_Players.players[index];
@@ -427,8 +424,8 @@ PLAYER_ACTION Player_Update(
         memcpy(player->speed, player->base_speed, 4);
         M_Hyper(index, input->frame);
         if (player->move_lock == 0) {
-            keys = m_Strategies[session->cpu[index]]->control(
-                index, keys, session, input, &action);
+            keys = m_Strategies[g_Session->cpu[index]]->control(
+                index, keys, input, &action);
         } else {
             player->move_lock--;
         }
@@ -464,7 +461,7 @@ PLAYER_ACTION Player_Update(
                 player->shot_release++;
             }
             if ((keys & GAME_KEY_BOMB) != 0
-                && Player_UseBomb(index, session, input->foreground_shift)) {
+                && Player_UseBomb(index, input->foreground_shift)) {
                 action.damage_all = true;
             }
             if (player->shot_active == 2) {
@@ -487,9 +484,8 @@ PLAYER_ACTION Player_Update(
 }
 
 PLAYER_HIT Player_CheckHit(
-    const uint8_t index, SESSION *const session,
-    const uint8_t cpu_damage_additional, const int16_t tone,
-    const int16_t foreground_shift, const bool suppressed)
+    const uint8_t index, const uint8_t cpu_damage_additional,
+    const int16_t tone, const int16_t foreground_shift, const bool suppressed)
 {
     ASSERT(index < 2);
     PLAYER *const player = &m_Players.players[index];
@@ -504,7 +500,7 @@ PLAYER_HIT Player_CheckHit(
         return result;
     }
     Effects_AddPlayerHit(index, player->center, foreground_shift);
-    const int16_t damage = M_Damage(index, session, cpu_damage_additional);
+    const int16_t damage = M_Damage(index, cpu_damage_additional);
     player->halfhearts = (int8_t)M_Byte(player->halfhearts - damage);
     if (player->halfhearts < 0) {
         player->halfhearts = 0;

@@ -781,7 +781,7 @@ static void M_DrawEntrance(
 static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const BOSS_ASSETS *const assets = fight->assets;
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     if (assets->stages[session->stage].boxes == nullptr) {
         M_Place(boss);
     }
@@ -832,7 +832,7 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)fight->session->rank;
+    const uint8_t rank = (uint8_t)g_Session->rank;
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const ENTITY_POINT position = *M_Position(boss);
     Shots_SetTarget((ENTITY_POINT) {

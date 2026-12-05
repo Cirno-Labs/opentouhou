@@ -3,8 +3,6 @@
 #include "tests/th02/fakes/fake.h"
 #include "th02/program.h"
 
-#include "core/base/hook.h"
-
 #include <string.h>
 
 FAKE_TITLE fake_Title;
@@ -45,15 +43,14 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     Fake_Called("Title_Update");
-    SESSION *const session = &g_Program.run.session;
     if (fake_Title.quit) {
         Scene_Request(SCENE_NONE);
     } else if (
         fake_Title.action == TITLE_MENU_START
         || fake_Title.action == TITLE_MENU_EXTRA) {
-        Hook_Call(PROGRAM_EVENT_START, session);
+        Session_Announce();
         Scene_Request(
-            session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
+            g_Session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
     }
 }
 

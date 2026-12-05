@@ -1,6 +1,7 @@
 #include "th02/session.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 
 #include <string.h>
 
@@ -10,6 +11,9 @@ typedef struct {
 } GAME_START;
 
 static GAME_START m_Start;
+static SESSION m_Session;
+
+const SESSION *const g_Session = &m_Session;
 
 static const uint8_t m_DemoStages[] = { 3, 2, 1 };
 static const uint8_t m_DemoShots[] = { 0, 2, 1 };
@@ -19,9 +23,9 @@ void Session_CancelStart(void)
     memset(&m_Start, 0, sizeof(m_Start));
 }
 
-void Session_Init(SESSION *const session)
+void Session_Init(void)
 {
-    memset(session, 0, sizeof(*session));
+    memset(&m_Session, 0, sizeof(m_Session));
     Session_CancelStart();
 }
 
@@ -36,9 +40,9 @@ SESSION_EVENTS Session_BeginStart(const bool extra)
     };
 }
 
-SESSION_EVENTS Session_FinishStart(
-    SESSION *const session, const SETTINGS *const settings)
+SESSION_EVENTS Session_FinishStart(const SETTINGS *const settings)
 {
+    SESSION *const session = &m_Session;
     SESSION_EVENTS events = { .force_effect = SOUND_EFFECT_NONE };
     if (!m_Start.active) {
         return events;
@@ -67,8 +71,9 @@ SESSION_EVENTS Session_FinishStart(
 }
 
 SESSION_EVENTS Session_BeginDemo(
-    SESSION *const session, const SETTINGS *const settings, const uint8_t demo)
+    const SETTINGS *const settings, const uint8_t demo)
 {
+    SESSION *const session = &m_Session;
     session->lives = session->start_lives = 2;
     session->bombs = session->start_bombs = 3;
     session->music = settings->music;
@@ -84,16 +89,18 @@ SESSION_EVENTS Session_BeginDemo(
     };
 }
 
-void Session_ConfigureDemo(SESSION *const session)
+void Session_ConfigureDemo(void)
 {
+    SESSION *const session = &m_Session;
     ASSERT(session->demo_num >= 1 && session->demo_num <= 3);
     session->stage = m_DemoStages[session->demo_num - 1];
     session->shot_type = m_DemoShots[session->demo_num - 1];
     session->frame = 18;
 }
 
-void Session_EnterMain(const SESSION *const session, SESSION_ENTRY *const entry)
+void Session_EnterMain(SESSION_ENTRY *const entry)
 {
+    const SESSION *const session = &m_Session;
     memset(entry, 0, sizeof(*entry));
     entry->stage = (int8_t)session->stage;
     entry->lives = (int8_t)session->start_lives;
@@ -103,4 +110,70 @@ void Session_EnterMain(const SESSION *const session, SESSION_ENTRY *const entry)
     if (entry->power == 0) {
         entry->power = 1;
     }
+}
+
+void Session_ChooseShot(const uint8_t shot)
+{
+    m_Session.shot_type = shot;
+}
+
+void Session_Announce(void)
+{
+    Hook_Call(PROGRAM_EVENT_START, &m_Session);
+}
+
+void Session_AdvanceFrame(void)
+{
+    m_Session.frame = (int32_t)((uint32_t)m_Session.frame + 1u);
+}
+
+void Session_AdvanceStage(void)
+{
+    m_Session.stage++;
+}
+
+void Session_FinishStory(void)
+{
+    m_Session.stage = STAGE_ENDING;
+}
+
+void Session_Continue(void)
+{
+    Session_RaiseHighest(m_Session.score);
+    m_Session.continues_used++;
+}
+
+void Session_Store(const int32_t score, const int8_t lives, const int8_t bombs)
+{
+    m_Session.score = score;
+    m_Session.lives = lives;
+    m_Session.bombs = bombs;
+}
+
+void Session_StorePower(const int8_t power)
+{
+    m_Session.start_power = power;
+}
+
+void Session_RaiseHighest(const int32_t score)
+{
+    if (score > m_Session.highest_score) {
+        m_Session.highest_score = score;
+    }
+}
+
+void Session_SetSkill(const int16_t skill)
+{
+    m_Session.skill = skill;
+}
+
+void Session_SetReduceEffects(const bool reduce)
+{
+    m_Session.reduce_effects = reduce;
+}
+
+void Session_ResetOptions(void)
+{
+    m_Session.unused_2 = 1;
+    m_Session.reduce_effects = false;
 }
