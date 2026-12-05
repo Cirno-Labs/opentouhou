@@ -4,8 +4,10 @@
 #include "th01/menu.h"
 #include "th01/music.h"
 #include "th01/program.h"
+#include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/sound.h"
+#include "th01/wait.h"
 
 #include "core/base/utils.h"
 
@@ -89,6 +91,8 @@ static const uint8_t m_Songs[M_TRACK_COUNT] = {
 static M_PHASE m_Phase;
 static int32_t m_Wait;
 static int32_t m_Track;
+// The music mode that played as the options began.
+static int32_t m_MusicMode;
 
 const int32_t *const g_MusicTestTrack = &m_Track;
 
@@ -241,15 +245,15 @@ static void M_Menu(void)
         }
     }
     Program_ClearIntro();
-    Menu_AdvanceFrame();
+    Session_AdvanceFrame();
 }
 
 static void M_Wait(void)
 {
     if (m_Wait == 0) {
-        if (m_Phase == M_WAIT_MAIN && g_Settings.music != g_Menu->music_mode) {
-            Menu_SetMusicMode(g_Settings.music);
-            if (g_Menu->music_mode == SETTINGS_MUSIC_OFF) {
+        if (m_Phase == M_WAIT_MAIN && g_Settings.music != m_MusicMode) {
+            m_MusicMode = g_Settings.music;
+            if (m_MusicMode == SETTINGS_MUSIC_OFF) {
                 Music_Stop();
             } else {
                 M_Play(0);
@@ -259,8 +263,8 @@ static void M_Wait(void)
     }
     if (--m_Wait == 0) {
         m_Phase = m_Phase == M_WAIT_MAIN ? M_DONE : M_OPTIONS;
-        Menu_AdvanceFrame();
-        Menu_ClearVsync();
+        Session_AdvanceFrame();
+        Wait_ResetFrame();
         Program_ClearIntro();
     }
 }
@@ -269,6 +273,7 @@ static RESULT M_Begin(const SCENE from)
 {
     M_Enter(M_OPTIONS, g_Menu->selection);
     m_Wait = 0;
+    m_MusicMode = g_Settings.music;
     return OK;
 }
 
@@ -282,12 +287,11 @@ static void M_Update(void)
         Scene_Pop();
         return;
     }
-    Menu_CountVsync();
     if (m_Phase == M_WAIT_OPTIONS || m_Phase == M_WAIT_MAIN) {
         M_Wait();
         return;
     }
-    Menu_ClearVsync();
+    Wait_ResetFrame();
     M_Menu();
 }
 

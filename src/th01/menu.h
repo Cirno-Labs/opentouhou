@@ -10,13 +10,9 @@
 
 typedef struct {
     MENU_INPUT input;
-    uint32_t random;
-    uint32_t frame_rand;
-    int32_t count1;
     int32_t selection;
     // The previous options page's item count, which entering a page senses.
     int32_t option_item_count;
-    int32_t music_mode;
     bool entering;
     // The main menu takes input, under any options pushed over it.
     bool in_main;
@@ -28,20 +24,10 @@ typedef struct {
 
 extern const MENU *const g_Menu;
 
-// Zeroes the menu as OP starts, with the given music mode.
-void Menu_Reset(int32_t music_mode);
+// Zeroes the menu as OP starts.
+void Menu_Reset(void);
 
-// Counts a VSync, or clears the count.
-void Menu_CountVsync(void);
-void Menu_ClearVsync(void);
-
-// Advances the title random and returns the next value.
-uint16_t Menu_NextRandom(void);
-
-// Advances the random that seeds a run.
-void Menu_AdvanceFrame(void);
-
-// Opens the main menu: reseeds the title random from the frame random.
+// Opens the main menu.
 void Menu_EnterMain(void);
 
 // Leaves the main menu for a run.
@@ -71,5 +57,3 @@ bool Menu_PressRight(int32_t page);
 // Locks the music test's confirm to confirm and returns whether it was
 // held before.
 bool Menu_LatchConfirm(bool confirm);
-
-void Menu_SetMusicMode(int32_t music_mode);

@@ -1,43 +1,18 @@
 #include "th01/menu.h"
 
-#include "pc98/zun/master_rng.h"
-
 #include <string.h>
 
 static MENU m_Menu;
 const MENU *const g_Menu = &m_Menu;
 
-void Menu_Reset(const int32_t music_mode)
+void Menu_Reset(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
-    m_Menu.random = 1;
     m_Menu.option_item_count = 4;
-    m_Menu.music_mode = music_mode;
-}
-
-void Menu_CountVsync(void)
-{
-    m_Menu.count1++;
-}
-
-void Menu_ClearVsync(void)
-{
-    m_Menu.count1 = 0;
-}
-
-uint16_t Menu_NextRandom(void)
-{
-    return MasterRng_Next(&m_Menu.random);
-}
-
-void Menu_AdvanceFrame(void)
-{
-    m_Menu.frame_rand++;
 }
 
 void Menu_EnterMain(void)
 {
-    m_Menu.random = m_Menu.frame_rand;
     m_Menu.entering = true;
     m_Menu.in_main = true;
 }
@@ -97,9 +72,4 @@ bool Menu_LatchConfirm(const bool confirm)
     const bool held = m_Menu.confirm_locked;
     m_Menu.confirm_locked = confirm;
     return held;
-}
-
-void Menu_SetMusicMode(const int32_t music_mode)
-{
-    m_Menu.music_mode = music_mode;
 }

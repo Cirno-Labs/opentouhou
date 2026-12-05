@@ -112,6 +112,7 @@ static bool M_Run(const INPUT_SAMPLE input, const bool key)
     m_Tick.raw = &input;
     m_Tick.reference_edge = true;
     m_Tick.intro_pressed = key;
+    Wait_VSync();
     return Scene_Update();
 }
 
@@ -125,6 +126,7 @@ static void M_Init(ARENA *const arena)
     Arena_Init(arena, "title test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(arena);
     Video_Init(allocator);
+    Wait_BeginApplication();
     memset(&m_Fixture, 0, sizeof(m_Fixture));
     TITLE_ASSETS *const assets = &m_Assets.title;
     *assets = (TITLE_ASSETS) {};
@@ -161,7 +163,7 @@ static void M_Init(ARENA *const arena)
     CHECK_EQ_INT(m_Fixture.plays, 1);
     CHECK_EQ_INT(m_Fixture.song, 15);
     CHECK_EQ_INT(m_Fixture.clears, 1);
-    CHECK_EQ_INT(g_Menu->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
 }
 
 static void M_Main(void)
@@ -237,7 +239,7 @@ TEST(title_shares_fade_and_hold_counter_then_draws_unique_rows)
                 model_rows[y] = true;
                 CHECK_EQ_INT(m_Title.line_y[i], y);
             }
-            CHECK_EQ_INT(g_Menu->random, model_random);
+            CHECK_EQ_INT(g_Rng, model_random);
             int32_t whites = 0;
             for (int32_t y = 0; y < VIDEO_HEIGHT; y++) {
                 whites += Th01Test_Pixel(0, 639, y) == 15;
@@ -253,7 +255,7 @@ TEST(title_shares_fade_and_hold_counter_then_draws_unique_rows)
     }
     CHECK_EQ_INT(rows, 200);
     CHECK(memcmp(g_Video->pages[0], g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
-    CHECK_EQ_INT(g_Menu->frame_rand, 0);
+    CHECK_EQ_INT(g_Session->frame_rand, 0);
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
 }
@@ -274,8 +276,8 @@ TEST(prompt_blinks_after_wait_and_window_keeps_saved_palette)
     CHECK(M_Run((INPUT_SAMPLE) {}, true));
     CHECK_EQ_INT(m_Title.phase, M_MAIN);
     CHECK(g_Menu->in_main);
-    CHECK_EQ_INT(g_Menu->random, 0);
-    CHECK_EQ_INT(g_Menu->frame_rand, 1);
+    CHECK_EQ_INT(g_Rng, 0);
+    CHECK_EQ_INT(g_Session->frame_rand, 1);
     CHECK_EQ_INT(g_Video->pages[0][0], 7);
     CHECK_EQ_INT(g_Video->pages[1][0], 7);
     CHECK_EQ_INT(m_Title.palette.resource.colors[1][1], 2);
@@ -327,15 +329,15 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     M_Tick((INPUT_SAMPLE) { .cancel = true, .ok = true });
     CHECK(g_Menu->entering);
     CHECK_EQ_INT(g_Menu->selection, 3);
-    const uint32_t frame_rand = g_Menu->frame_rand;
+    const uint32_t frame_rand = g_Session->frame_rand;
     const int clears = m_Fixture.clears;
     for (int32_t i = 0; i < 14; i++) {
         M_Tick((INPUT_SAMPLE) { .down = true });
-        CHECK_EQ_INT(g_Menu->frame_rand, frame_rand);
+        CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
         CHECK_EQ_INT(m_Fixture.clears, clears);
     }
     M_Tick((INPUT_SAMPLE) { .down = true });
-    CHECK_EQ_INT(g_Menu->frame_rand, frame_rand + 1);
+    CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 1);
     CHECK_EQ_INT(m_Fixture.clears, clears + 1);
     M_Tick((INPUT_SAMPLE) { .down = true });
     CHECK_EQ_INT(g_Menu->selection, 0);
@@ -378,7 +380,7 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
     M_Options();
     g_Settings.music = 1;
     M_Tick((INPUT_SAMPLE) { .cancel = true });
-    const uint32_t frame_rand = g_Menu->frame_rand;
+    const uint32_t frame_rand = g_Session->frame_rand;
     const int plays = m_Fixture.plays;
     M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(m_Fixture.plays, plays + 1);
@@ -387,11 +389,11 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
         M_Tick((INPUT_SAMPLE) {});
     }
     CHECK_EQ_INT(Scene_GetTop(), SCENE_OPTIONS);
-    CHECK_EQ_INT(g_Menu->frame_rand, frame_rand + 1);
+    CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 1);
     CHECK_EQ_INT(g_Menu->selection, 2);
     M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(Scene_GetTop(), SCENE_TITLE);
-    CHECK_EQ_INT(g_Menu->frame_rand, frame_rand + 2);
+    CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 2);
     CHECK_EQ_INT(g_Menu->selection, 2);
     CHECK(!g_Menu->entering);
     M_Tick((INPUT_SAMPLE) { .ok = true });
@@ -410,13 +412,13 @@ TEST(start_fades_to_black_then_requests_gameplay)
     M_Init(&arena);
     CHECK(IS_OK(Hook_Subscribe(PROGRAM_EVENT_START, M_OnStart, nullptr)));
     M_Main();
-    const uint32_t frame_rand = g_Menu->frame_rand;
+    const uint32_t frame_rand = g_Session->frame_rand;
     CHECK_EQ_INT(g_Video->palette[1].red, 255);
     M_Tick((INPUT_SAMPLE) { .ok = true, .cancel = true });
     CHECK_EQ_INT(m_Fixture.fades, 1);
     CHECK_EQ_INT(m_Title.phase, M_EXIT_FADE);
     CHECK(!g_Menu->in_main);
-    CHECK_EQ_INT(g_Menu->frame_rand, frame_rand);
+    CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
     for (int32_t tick = 1; tick <= 15; tick++) {
         M_Tick((INPUT_SAMPLE) { .ok = true });
         CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
@@ -428,7 +430,7 @@ TEST(start_fades_to_black_then_requests_gameplay)
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
     CHECK_EQ_INT(g_Video->palette[1].red, 0);
     CHECK_EQ_INT(m_Fixture.plays, 1);
-    CHECK_EQ_INT(g_Menu->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     Hook_Clear();
     Arena_Free(&arena);
 }

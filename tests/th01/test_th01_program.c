@@ -213,7 +213,8 @@ static void M_TitleUpdate(void)
     const SCENE request = m_Fixture.title_request;
     m_Fixture.title_request = SCENE_TITLE;
     if (request == SCENE_GAMEPLAY) {
-        Session_Begin(SESSION_START, &g_Settings, 1);
+        Session_Reseed(1);
+        Session_Begin(SESSION_START, &g_Settings);
         Score_SyncSession();
     } else if (request == SCENE_NONE && m_Fixture.queue_on_quit) {
         m_Fixture.saves->pending[0] = true;

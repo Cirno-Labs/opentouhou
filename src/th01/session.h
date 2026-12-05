@@ -53,11 +53,11 @@ extern const SESSION *const g_Session;
 // Zeroes the session.
 void Session_Init(void);
 
-// Starts a credit with the current settings. Start clears run history;
-// Continue keeps stage, route and histories but clears score.
-// Call Session_Init once before the first Start.
-void Session_Begin(
-    SESSION_BEGIN begin, const SETTINGS *settings, uint32_t frame_rand);
+// Starts a credit with the current settings and the frame_rand that the
+// opening counted. Start clears run history; Continue keeps stage, route
+// and histories but clears score. Call Session_Init once before the first
+// Start.
+void Session_Begin(SESSION_BEGIN begin, const SETTINGS *settings);
 
 // Maps the current stage and route to one of seven cached stage groups.
 // Requires a normal stage ID in 0..19 and route in 0..1.
@@ -95,7 +95,11 @@ void Session_Announce(void);
 // Sets the route that the player chose after stage 5.
 void Session_ChooseRoute(uint8_t route);
 
-// Counts a frame of the run into frame_rand, wrapping at 2^32.
+// Sets frame_rand to seed, as the opening starts.
+void Session_Reseed(uint32_t seed);
+
+// Counts a frame of the opening or the run into frame_rand, wrapping at
+// 2^32.
 void Session_AdvanceFrame(void);
 
 // Keeps frame_rand as the seed of the ending.
