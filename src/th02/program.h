@@ -32,7 +32,6 @@ typedef struct {
     uint8_t stage;
     bool reduce_effects;
     PROGRAM_KIND program;
-    int32_t logo_frame;
     TITLE_SAMPLE title;
     OPTIONS_SAMPLE options;
     int16_t boss_damage;

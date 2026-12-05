@@ -33,11 +33,6 @@ static void M_Draw(void)
     m_Logo.wait = 2;
 }
 
-int32_t Logo_GetFrame(void)
-{
-    return m_Logo.logo.frame;
-}
-
 static RESULT M_Begin(SCENE)
 {
     memset(&m_Logo, 0, sizeof(m_Logo));

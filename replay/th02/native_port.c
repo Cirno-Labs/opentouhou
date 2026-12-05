@@ -138,7 +138,8 @@ static void M_Sample(void *const context, uint32_t *const row)
     }
     if (view.scene == SCENE_LOGO) {
         row[TH02_COLUMN_program] = 1;
-        row[TH02_COLUMN_logo_frame] = (uint32_t)view.logo_frame;
+        // The logo steps once every two VSyncs, counted from its start.
+        row[TH02_COLUMN_logo_frame] = g_WaitVSync->count1 / 2u;
         return;
     }
     const TITLE_SAMPLE title = view.title;

@@ -1,10 +1,5 @@
 #include "th02/scenes/logo.h"
 
-int32_t Logo_GetFrame(void)
-{
-    return 0;
-}
-
 static RESULT M_Begin(SCENE)
 {
     Scene_Request(SCENE_TITLE);
