@@ -14,7 +14,7 @@ void Bomb_Reset(void)
     fake_Bomb.state.running = false;
 }
 
-void Bomb_Start(const bool focused)
+void Bomb_Start(const bool focused, const VEC3 player_pos, const VEC3 target)
 {
     fake_Bomb.start_count++;
     fake_Bomb.state.running = true;
@@ -22,7 +22,7 @@ void Bomb_Start(const bool focused)
     fake_Bomb.update_count++;
 }
 
-void Bomb_Update(void)
+void Bomb_Update(const VEC3 player_pos, const VEC3 target)
 {
     fake_Bomb.update_count++;
 }
@@ -54,7 +54,7 @@ void Bomb_AddClearCircle(
     fake_Bomb.circle_count++;
 }
 
-void Bomb_Draw(const ANM_DRAW *const draw)
+void Bomb_Draw(const ANM_DRAW *const draw, const VEC3 player_pos)
 {
     fake_Bomb.draw_count++;
 }

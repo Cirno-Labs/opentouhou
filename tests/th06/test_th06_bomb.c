@@ -651,7 +651,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
         GfxRecorder_Start();
         RANDOM before = *g_Random;
         Gfx_BeginTick((GFX_COLOR) {});
-        Bomb_Draw();
+        Bomb_Draw(g_Player.pos);
         Gfx_EndTick();
         CHECK_EQ_INT(g_Random->seed, before.seed);
         CHECK_EQ_INT(g_Random->generated, before.generated);
@@ -671,7 +671,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
         M_Frame();
         before = *g_Random;
         Gfx_BeginTick((GFX_COLOR) {});
-        Bomb_Draw();
+        Bomb_Draw(g_Player.pos);
         Gfx_EndTick();
         CHECK_EQ_INT(g_Random->seed, before.seed);
         CHECK_EQ_INT(g_Random->generated, before.generated);

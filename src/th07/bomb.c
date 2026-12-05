@@ -96,6 +96,10 @@ static const M_STAR_PASS m_StarPasses[] = {
 
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
+// Holds the player position and homing target that the running Bomb_Start,
+// Bomb_Update or Bomb_Draw got.
+static VEC3 m_PlayerPos;
+static VEC3 m_Target;
 
 static void M_ReimuA(void);
 static void M_ReimuAFocused(void);
@@ -361,7 +365,6 @@ static void M_StartOrbScripts(BOMB_PART *const orb)
 // its speed falls below -10.
 static void M_ReimuA(void)
 {
-    const PLAYER *const player = &g_Player;
     TIMER *const timer = M_Timer();
     if (M_Ends()) {
         return;
@@ -375,9 +378,9 @@ static void M_ReimuA(void)
             m_Bomb.parts[i].state = M_PART_FREE;
         }
         Item_CollectAll();
-        Effect_Spawn(EFFECT_SHOCKWAVE, player->pos, 1, M_COLOR_SHOCKWAVE);
-        Bomb_AddClearCircle(player->pos, 32.0f, 8.0f, 16, ITEM_STAR);
-        m_Bomb.start_pos = player->pos;
+        Effect_Spawn(EFFECT_SHOCKWAVE, m_PlayerPos, 1, M_COLOR_SHOCKWAVE);
+        Bomb_AddClearCircle(m_PlayerPos, 32.0f, 8.0f, 16, ITEM_STAR);
+        m_Bomb.start_pos = m_PlayerPos;
         M_SetDrain(4000, 0.2f);
     }
     // Launches 12 orbs, though only the first 8 move: parts 8 to 11 start
@@ -388,7 +391,7 @@ static void M_ReimuA(void)
         BOMB_PART *const orb = &m_Bomb.parts[i];
         orb->state = M_PART_FLYING;
         orb->speed = 15.0f;
-        orb->pos = player->pos;
+        orb->pos = m_PlayerPos;
         const float angle = m_Bomb.start_pos.x < 192.0f
             ? (float)i * MATH_TWO_PI / 8.0f - MATH_HALF_PI
             : (float)-i * MATH_TWO_PI / 8.0f - MATH_HALF_PI;
@@ -438,7 +441,7 @@ static void M_LaunchHomingOrb(const int32_t i)
     orb->state = M_PART_FLYING;
     orb->burst_timer = 0;
     orb->homing_speed = 8.0f;
-    orb->pos = g_Player.pos;
+    orb->pos = m_PlayerPos;
     const float angle = Random_F32() * MATH_TWO_PI - MATH_PI;
     X87_SinCosScale(
         angle, orb->homing_speed, &orb->velocity.x, &orb->velocity.y);
@@ -453,9 +456,7 @@ static void M_LaunchHomingOrb(const int32_t i)
 static void M_SteerOrb(const int32_t i)
 {
     BOMB_PART *const orb = &m_Bomb.parts[i];
-    const VEC3 aim = g_Player.homing_target.x > M_NO_TARGET
-        ? g_Player.homing_target
-        : g_Player.pos;
+    const VEC3 aim = m_Target.x > M_NO_TARGET ? m_Target : m_PlayerPos;
     float x = aim.x - orb->pos.x;
     float y = aim.y - orb->pos.y;
     float len = X87_Sqrt(x * x + y * y) / (orb->homing_speed / 8.0f);
@@ -483,7 +484,6 @@ static void M_SteerOrb(const int32_t i)
 // which stays unused.
 static void M_ReimuAFocused(void)
 {
-    const PLAYER *const player = &g_Player;
     TIMER *const timer = M_Timer();
     if (M_Ends()) {
         Player_SetSpeedScale(1.0f);
@@ -498,8 +498,8 @@ static void M_ReimuAFocused(void)
             m_Bomb.parts[i].state = M_PART_FREE;
         }
         Item_CollectAll();
-        Effect_Spawn(EFFECT_SHOCKWAVE, player->pos, 1, M_COLOR_SHOCKWAVE);
-        Bomb_AddClearCircle(player->pos, 32.0f, 8.0f, 16, ITEM_STAR);
+        Effect_Spawn(EFFECT_SHOCKWAVE, m_PlayerPos, 1, M_COLOR_SHOCKWAVE);
+        Bomb_AddClearCircle(m_PlayerPos, 32.0f, 8.0f, 16, ITEM_STAR);
         M_SetDrain(5000, 0.22f);
         Player_SetSpeedScale(0.6f);
     }
@@ -538,7 +538,6 @@ static void M_ReimuAFocused(void)
 // sprites; on the even frames the clear areas stay on the player.
 static void M_ReimuB(void)
 {
-    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         return;
     }
@@ -554,10 +553,10 @@ static void M_ReimuB(void)
         }
         Sound_Queue(SOUND_POWER_1);
         BOMB_PART *const parts = m_Bomb.parts;
-        parts[0].pos = (VEC3) { player->pos.x, 224.0f, 0.42f };
-        parts[1].pos = (VEC3) { 192.0f, player->pos.y, 0.415f };
-        parts[2].pos = (VEC3) { player->pos.x, 224.0f, 0.41f };
-        parts[3].pos = (VEC3) { 192.0f, player->pos.y, 0.405f };
+        parts[0].pos = (VEC3) { m_PlayerPos.x, 224.0f, 0.42f };
+        parts[1].pos = (VEC3) { 192.0f, m_PlayerPos.y, 0.415f };
+        parts[2].pos = (VEC3) { m_PlayerPos.x, 224.0f, 0.41f };
+        parts[3].pos = (VEC3) { 192.0f, m_PlayerPos.y, 0.405f };
         ScreenEffect_Shake(60, 2, 6);
         M_SetDrain(3000, 0.17f);
     } else {
@@ -567,7 +566,7 @@ static void M_ReimuB(void)
         BOMB_CLEAR_AREA *areas[M_BARRIER_COUNT];
         for (int32_t i = 0; i < M_BARRIER_COUNT; i++) {
             areas[i] = M_AddClearArea(
-                player->pos, m_BarrierSizes[i].x, m_BarrierSizes[i].y,
+                m_PlayerPos, m_BarrierSizes[i].x, m_BarrierSizes[i].y,
                 ITEM_STAR);
         }
         for (int32_t i = 0; i < M_BARRIER_COUNT; i++) {
@@ -593,7 +592,6 @@ static void M_ReimuB(void)
 // slows the player. Its box acts on every call.
 static void M_ReimuBFocused(void)
 {
-    const PLAYER *const player = &g_Player;
     BOMB_PART *const part = &m_Bomb.parts[0];
     if (M_Ends()) {
         Player_SetSpeedScale(1.0f);
@@ -610,10 +608,10 @@ static void M_ReimuBFocused(void)
         }
         Sound_Queue(SOUND_POWER_1);
         ScreenEffect_Shake(60, 2, 6);
-        m_Bomb.start_pos = player->pos;
+        m_Bomb.start_pos = m_PlayerPos;
         M_SetDrain(3000, 0.17f);
         Player_SetSpeedScale(0.4f);
-        Bomb_AddClearCircle(player->pos, 192.0f, 0.384f, 210, ITEM_STAR);
+        Bomb_AddClearCircle(m_PlayerPos, 192.0f, 0.384f, 210, ITEM_STAR);
     } else {
         if (M_Timer()->current == M_SHAKE_FRAME) {
             ScreenEffect_Shake(80, 20, 0);
@@ -634,7 +632,6 @@ static void M_ReimuBFocused(void)
 // three.
 static void M_MarisaA(void)
 {
-    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         return;
     }
@@ -647,7 +644,7 @@ static void M_MarisaA(void)
         for (int32_t i = 0; i < M_STAR_COUNT; i++) {
             BOMB_PART *const star = &m_Bomb.parts[i];
             Anm_StartScriptAtOrigin(&star->vms[0], i % 3 + M_STAR_FIRST_SCRIPT);
-            star->pos = player->pos;
+            star->pos = m_PlayerPos;
             const float angle = (float)i * MATH_TWO_PI / 8.0f;
             X87_SinCosScale(angle, 2.0f, &star->velocity.x, &star->velocity.y);
             star->velocity.z = 0.0f;
@@ -681,12 +678,11 @@ static float M_MilkyWayAngle(void)
 
 static void M_LaunchMilkyWayStar(const int32_t i)
 {
-    const PLAYER *const player = &g_Player;
     BOMB_PART *const star = &m_Bomb.parts[i];
     Anm_StartScriptAtOrigin(&star->vms[0], i % 3 + M_STAR_FIRST_SCRIPT);
-    star->pos = player->pos;
+    star->pos = m_PlayerPos;
     for (int32_t k = 0; k < M_MILKY_WAY_TRAIL; k++) {
-        star->trail[k] = player->pos;
+        star->trail[k] = m_PlayerPos;
     }
     star->state = M_PART_FLYING;
     float angle = M_MilkyWayAngle();
@@ -763,14 +759,13 @@ static void M_MarisaAFocused(void)
 // slows the player. Each laser carries six boxes along its sprite.
 static void M_MarisaB(void)
 {
-    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         Player_SetSpeedScale(1.0f);
         return;
     }
     if (M_Starts()) {
         Item_CollectAll();
-        m_Bomb.start_pos = player->pos;
+        m_Bomb.start_pos = m_PlayerPos;
         M_ShowName();
         m_Bomb.duration = 300;
         Player_SetInvulnerableFrames(300);
@@ -778,7 +773,7 @@ static void M_MarisaB(void)
         for (int32_t i = 0; i < M_LASER_COUNT; i++) {
             BOMB_PART *const laser = &m_Bomb.parts[i];
             Anm_StartScriptAtOrigin(&laser->vms[0], i + M_LASER_FIRST_SCRIPT);
-            laser->pos = player->pos;
+            laser->pos = m_PlayerPos;
             laser->laser_angle = (float)i * MATH_TWO_PI / 3.0f - MATH_HALF_PI;
         }
         Sound_Queue(SOUND_SPARK);
@@ -796,14 +791,14 @@ static void M_MarisaB(void)
                 : Timer_AsFloat(timer) * -MATH_PI / 30.0f / duration;
             laser->laser_angle = Angle_AddNormalize(laser->laser_angle, turn);
             const float angle = laser->laser_angle;
-            vm->pos = player->pos;
+            vm->pos = m_PlayerPos;
             vm->pos.x +=
                 X87_Cos(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
             vm->pos.y +=
                 X87_Sin(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
             float len = 32.0f;
             for (int32_t k = 0; k < M_LASER_BOXES; k++, box++) {
-                box->pos = player->pos;
+                box->pos = m_PlayerPos;
                 box->pos.x += X87_Cos(angle) * len;
                 box->pos.y += X87_Sin(angle) * len;
                 box->size.x = 128.0f;
@@ -827,7 +822,6 @@ static void M_MarisaB(void)
 // player. Its box acts three frames in four.
 static void M_MarisaBFocused(void)
 {
-    const PLAYER *const player = &g_Player;
     BOMB_PART *const part = &m_Bomb.parts[0];
     if (M_Ends()) {
         Player_SetSpeedScale(1.0f);
@@ -841,7 +835,7 @@ static void M_MarisaBFocused(void)
         Player_StartBombAura();
         for (int32_t i = 0; i < M_SPARK_SPRITES; i++) {
             Anm_StartScriptAtOrigin(&part->vms[i], i + M_SPARK_FIRST_SCRIPT);
-            m_Bomb.parts[i].pos = player->pos;
+            m_Bomb.parts[i].pos = m_PlayerPos;
         }
         Sound_Queue(SOUND_SPARK);
         Player_SetSpeedScale(0.2f);
@@ -855,11 +849,11 @@ static void M_MarisaBFocused(void)
         if (Timer_HasTicked(M_Timer()) && M_Timer()->current % 4 != 0) {
             BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[0];
             box->size.x = 384.0f;
-            box->size.y = player->pos.y;
+            box->size.y = m_PlayerPos.y;
             box->pos.x = 192.0f;
-            box->pos.y = player->pos.y / 2.0f;
+            box->pos.y = m_PlayerPos.y / 2.0f;
             box->damage = 23;
-            M_AddClearArea(box->pos, 384.0f, player->pos.y, ITEM_STAR);
+            M_AddClearArea(box->pos, 384.0f, m_PlayerPos.y, ITEM_STAR);
         }
         for (int32_t i = 0; i < M_SPARK_SPRITES; i++) {
             Anm_Step(&part->vms[i]);
@@ -871,7 +865,7 @@ static void M_MarisaBFocused(void)
 static void M_SpawnKnifeEffect(void)
 {
     m_Bomb.parts[0].effect =
-        Effect_Spawn(EFFECT_KNIFE_BOMB, g_Player.pos, 1, COLOR_WHITE);
+        Effect_Spawn(EFFECT_KNIFE_BOMB, m_PlayerPos, 1, COLOR_WHITE);
     Sound_Queue(SOUND_POWER_0);
 }
 
@@ -926,7 +920,6 @@ static void M_MoveKnife(const int32_t i)
 // 60 to frame 120.
 static void M_SakuyaA(void)
 {
-    const PLAYER *const player = &g_Player;
     if (M_Ends()) {
         return;
     }
@@ -936,7 +929,7 @@ static void M_SakuyaA(void)
         m_Bomb.duration = 160;
         Player_SetInvulnerableFrames(210);
         Player_StartBombAura();
-        m_Bomb.start_pos = player->pos;
+        m_Bomb.start_pos = m_PlayerPos;
         for (int32_t i = 0; i < M_KNIFE_COUNT; i++) {
             m_Bomb.parts[i].state = M_PART_FREE;
         }
@@ -961,7 +954,6 @@ static void M_SakuyaA(void)
 // Throws knife i from 24 out of the player, one of a ring of 96.
 static void M_ThrowDollKnife(const int32_t i)
 {
-    const PLAYER *const player = &g_Player;
     BOMB_PART *const knife = &m_Bomb.parts[i];
     knife->state = M_PART_FLYING;
     Anm_StartScriptAtOrigin(&knife->vms[0], (i & 1) + M_DOLL_FIRST_SCRIPT);
@@ -973,7 +965,7 @@ static void M_ThrowDollKnife(const int32_t i)
         Random_U16InRange(1) != 0 ? 0.15707964f : -0.15707964f;
     X87_SinCosScale(
         knife->angle, 24.0f, &knife->velocity.x, &knife->velocity.y);
-    knife->pos = Vec3_Add(player->pos, knife->velocity);
+    knife->pos = Vec3_Add(m_PlayerPos, knife->velocity);
     Timer_Set(&knife->timer, 0);
     knife->velocity.z = 0.0f;
     m_Bomb.damage_boxes[i].damage_dealt = 0;
@@ -988,7 +980,7 @@ static void M_MoveDollKnife(const int32_t i)
     BOMB_DAMAGE_BOX *const box = &m_Bomb.damage_boxes[i];
     if (knife->timer.current < 30 || knife->timer.current >= 70) {
         if (M_TimerHasTickedTo(&knife->timer, 70)) {
-            const VEC3 target = g_Player.homing_target;
+            const VEC3 target = m_Target;
             if (target.x > M_NO_TARGET) {
                 knife->angle = Angle_AddNormalize(
                     X87_Atan2(target.y - knife->pos.y, target.x - knife->pos.x),
@@ -1025,7 +1017,6 @@ static void M_MoveDollKnife(const int32_t i)
 // 20, and slows the player.
 static void M_SakuyaAFocused(void)
 {
-    const PLAYER *const player = &g_Player;
     const TIMER *const timer = M_Timer();
     if (M_Ends()) {
         Player_SetSpeedScale(1.0f);
@@ -1045,7 +1036,7 @@ static void M_SakuyaAFocused(void)
         M_SpawnKnifeEffect();
     }
     if (timer->current >= 0 && timer->current <= 60) {
-        m_Bomb.parts[0].effect->pos = player->pos;
+        m_Bomb.parts[0].effect->pos = m_PlayerPos;
     }
     if (timer->current >= 20 && timer->current < 116) {
         for (int32_t i = 0; i < M_KNIFE_COUNT; i++) {
@@ -1070,11 +1061,10 @@ static void M_SakuyaAFocused(void)
 // and speeds the player up. Clears the play area as it ends.
 static void M_SakuyaB(void)
 {
-    const PLAYER *const player = &g_Player;
     const TIMER *const timer = M_Timer();
     if (M_Ends()) {
         Player_SetSpeedScale(1.0f);
-        M_AddClearCircle(player->pos, 800.0f);
+        M_AddClearCircle(m_PlayerPos, 800.0f);
         return;
     }
     if (M_Starts()) {
@@ -1138,11 +1128,10 @@ static void M_SakuyaB(void)
 // 100, speeds the player up, and clears the play area as it ends.
 static void M_SakuyaBFocused(void)
 {
-    const PLAYER *const player = &g_Player;
     BOMB_PART *const first = &m_Bomb.parts[0];
     if (M_Ends()) {
         Player_SetSpeedScale(1.0f);
-        M_AddClearCircle(player->pos, 800.0f);
+        M_AddClearCircle(m_PlayerPos, 800.0f);
         // Overwrites the first clear area, whichever bomb set it.
         BOMB_CLEAR_AREA *const area = &m_Bomb.clear_areas[0];
         area->x = 192.0f;
@@ -1163,7 +1152,7 @@ static void M_SakuyaBFocused(void)
             part->state = M_PART_FLYING;
             Anm_StartScriptAtOrigin(
                 &part->vms[0], i + M_PRIVATE_SQUARE_FIRST_SCRIPT);
-            part->pos = player->pos;
+            part->pos = m_PlayerPos;
             for (int32_t k = BOMB_TRAIL_COUNT - 1; k >= 0; k--) {
                 part->trail[k] = part->pos;
             }
@@ -1196,7 +1185,7 @@ static void M_SakuyaBFocused(void)
             continue;
         }
         part->acceleration = Vec3_Scale(
-            Vec3_Scale(Vec3_Sub(player->pos, part->pos), 1.0f / 1700.0f),
+            Vec3_Scale(Vec3_Sub(m_PlayerPos, part->pos), 1.0f / 1700.0f),
             GameTime_GetSpeed());
         part->velocity = Vec3_Add(
             part->velocity,
@@ -1347,7 +1336,7 @@ static void M_DrawMarisaAFocused(const ANM_DRAW *const draw)
 // along it.
 static void M_PlaceBeam(ANM_VM *const vm, const float angle)
 {
-    vm->pos = g_Player.pos;
+    vm->pos = m_PlayerPos;
     vm->pos.x += X87_Cos(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
     vm->pos.y += X87_Sin(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
     M_Turn(vm, Angle_AddNormalize(angle, MATH_HALF_PI));
@@ -1450,8 +1439,10 @@ void Bomb_Reset(void)
     memset(&m_Bomb, 0, sizeof(m_Bomb));
 }
 
-void Bomb_Start(const bool focused)
+void Bomb_Start(const bool focused, const VEC3 player_pos, const VEC3 target)
 {
+    m_PlayerPos = player_pos;
+    m_Target = target;
     m_Bomb.focused = focused;
     m_Bomb.running = true;
     Timer_Set(&m_Bomb.timer, 0);
@@ -1459,8 +1450,10 @@ void Bomb_Start(const bool focused)
     M_Strategy()->update();
 }
 
-void Bomb_Update(void)
+void Bomb_Update(const VEC3 player_pos, const VEC3 target)
 {
+    m_PlayerPos = player_pos;
+    m_Target = target;
     if (Timer_HasTicked(&m_Bomb.timer)) {
         Session_SubCherry(m_Bomb.drain);
     }
@@ -1526,8 +1519,9 @@ void Bomb_AddClearCircle(
     area->item = item;
 }
 
-void Bomb_Draw(const ANM_DRAW *const draw)
+void Bomb_Draw(const ANM_DRAW *const draw, const VEC3 player_pos)
 {
+    m_PlayerPos = player_pos;
     M_Tint();
     M_Strategy()->draw(draw);
 }

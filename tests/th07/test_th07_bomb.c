@@ -760,11 +760,11 @@ TEST(a_homing_orb_relaunches_on_each_call_of_its_frame_below_full_speed)
     M_RunTo(79);
     GameTime_SlowDown(0.5f);
     const int32_t generated = g_Random->generated;
-    Bomb_Update();
+    Bomb_Update(g_Player.pos, g_Player.homing_target);
     CHECK_EQ_INT(g_Bomb->timer.current, 80);
     const int32_t per_launch = g_Random->generated - generated;
     CHECK(per_launch > 0);
-    Bomb_Update();
+    Bomb_Update(g_Player.pos, g_Player.homing_target);
     CHECK_EQ_INT(g_Bomb->timer.current, 81);
     CHECK_EQ_INT(g_Random->generated - generated, 2 * per_launch);
     M_TearDown();
@@ -945,7 +945,7 @@ TEST(a_milky_way_star_draws_its_velocity_then_its_acceleration)
 {
     M_SetUp("marisa_a_focused_rng", M_MARISA_A);
     RANDOM rng = *g_Random;
-    Bomb_Start(true);
+    Bomb_Start(true, g_Player.pos, g_Player.homing_target);
     const float angle = M_MilkyWayAngle(&rng);
     const float turn = M_MilkyWayAngle(&rng);
     CHECK_EQ_INT(g_Random->generated, rng.generated);
@@ -1200,14 +1200,14 @@ TEST(the_knives_throw_turn_and_speed_up_on_each_call_below_full_speed)
     M_StartBomb(false);
     M_RunTo(59);
     GameTime_SlowDown(0.5f);
-    Bomb_Update();
+    Bomb_Update(g_Player.pos, g_Player.homing_target);
     CHECK_EQ_INT(g_Bomb->timer.current, 60);
     const BOMB_PART *const knife = &g_Bomb->parts[0];
     const float angle = knife->angle;
     const float speed = knife->speed;
     const VEC3 pos = knife->pos;
     CHECK_EQ_INT(g_Bomb->parts[5].state, 0);
-    Bomb_Update();
+    Bomb_Update(g_Player.pos, g_Player.homing_target);
     CHECK_EQ_INT(g_Bomb->timer.current, 61);
     CHECK_EQ_INT(g_Bomb->parts[9].state, 1);
     CHECK(knife->angle == Angle_AddNormalize(angle, knife->acceleration.x));
@@ -1303,13 +1303,13 @@ TEST(the_doll_restarts_its_sound_and_shake_on_each_call)
     M_RunTo(19);
     GameTime_SlowDown(0.5f);
     Sound_Reset();
-    Bomb_Update();
+    Bomb_Update(g_Player.pos, g_Player.homing_target);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 1);
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 120, 4, 1));
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
     Sound_Reset();
     const int32_t generated = g_Random->generated;
-    Bomb_Update();
+    Bomb_Update(g_Player.pos, g_Player.homing_target);
     CHECK_EQ_INT(g_Bomb->timer.current, 21);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 2);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
@@ -1529,8 +1529,8 @@ TEST(the_private_square_hits_around_its_first_sprite_on_each_call)
     CHECK(M_FindCircle(M_START_X, M_START_Y, 96.0f) != nullptr);
     const int32_t areas = M_CountAreas();
     GameTime_SlowDown(0.5f);
-    Bomb_Update();
-    Bomb_Update();
+    Bomb_Update(g_Player.pos, g_Player.homing_target);
+    Bomb_Update(g_Player.pos, g_Player.homing_target);
     CHECK_EQ_INT(M_CountAreas(), areas + 2);
     M_TearDown();
 }
@@ -1572,7 +1572,7 @@ static void M_Draw(void)
     Gfx_BeginTick((GFX_COLOR) {});
     ANM_DRAW draw = Anm_GetScreenDraw();
     draw.interpolate = true;
-    Bomb_Draw(&draw);
+    Bomb_Draw(&draw, g_Player.pos);
     Gfx_EndTick();
 }
 

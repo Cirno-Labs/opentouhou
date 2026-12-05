@@ -607,7 +607,7 @@ static void M_StartBomb(void)
     Session_AddBombsUsed(1);
     Session_AddBombs(-1);
     player->state.bomb_started = true;
-    Bomb_Start(player->move.focused);
+    Bomb_Start(player->move.focused, player->pos, player->homing_target);
     Enemy_BombSpellCard();
     Session_SubRank(200);
     player->state.bomb_window += M_BOMB_WINDOW_GAIN;
@@ -636,7 +636,7 @@ static void M_UpdateBomb(void)
         player->state.bomb_cooldown--;
     }
     if (g_Bomb->running) {
-        Bomb_Update();
+        Bomb_Update(player->pos, player->homing_target);
         return;
     }
     if (!Gui_IsMsgRunning() && player->state.bomb_window != 0
@@ -892,7 +892,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     const ANM_DRAW draw = Playfield_GetDraw();
     Player_DrawShots(PLAYER_BULLET_FLYING, &draw);
     if (g_Bomb->running) {
-        Bomb_Draw(&draw);
+        Bomb_Draw(&draw, player->pos);
     }
     if (!g_GameManager->mode.in_continue_menu) {
         player->vm.pos = (VEC3) {
