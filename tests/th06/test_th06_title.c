@@ -159,7 +159,7 @@ static void M_Begin(const SCENE scene)
 static void M_BeginReplays(void)
 {
     M_Begin(SCENE_GAMEPLAY);
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE_REPLAYS);
+    Scene_Notify(SCENE_EVENT_REPLAY_END);
     M_Tick();
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
 }

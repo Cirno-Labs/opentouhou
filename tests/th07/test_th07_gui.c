@@ -659,10 +659,10 @@ TEST(the_bonus_popups_show_for_their_frames)
 }
 
 // Registers stage 1, then stage 2 in the scene that keeps the interface.
-static void M_GoToNextStage(const char *const case_name, const SCENE scene)
+static void M_GoToNextStage(const char *const case_name)
 {
     M_SetUp(case_name, 1);
-    Session_SetStageCleared(scene == SCENE_NEXT_STAGE);
+    Session_SetStageCleared(true);
     Gui_Remove();
     Session_SetStage(2);
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
@@ -670,7 +670,7 @@ static void M_GoToNextStage(const char *const case_name, const SCENE scene)
 
 TEST(the_next_stage_lays_the_tiles_out)
 {
-    M_GoToNextStage("tiles_laid_out", SCENE_NEXT_STAGE);
+    M_GoToNextStage("tiles_laid_out");
     CHECK_EQ_INT(g_GuiDraw->tiles_running, GUI_TILE_COUNT);
     for (int32_t y = 0; y < GUI_TILE_ROWS; y++) {
         for (int32_t x = 0; x < GUI_TILE_COLUMNS; x++) {
@@ -695,7 +695,7 @@ TEST(the_next_stage_lays_the_tiles_out)
 
 TEST(the_tiles_run_until_their_scripts_end)
 {
-    M_GoToNextStage("tiles_running", SCENE_NEXT_STAGE);
+    M_GoToNextStage("tiles_running");
     GuiSetup_Run(1);
     CHECK_EQ_INT(g_GuiDraw->tiles_running, GUI_TILE_COUNT);
     GuiSetup_Run(1);
@@ -723,41 +723,36 @@ TEST(a_gameplay_register_resets_the_interface)
     M_TearDown();
 }
 
-TEST(the_three_keep_scenes_keep_the_interface)
+TEST(the_next_stage_keeps_the_interface)
 {
-    static const SCENE scenes[] = {
-        SCENE_NEXT_STAGE,
-    };
-    for (size_t i = 0; i < sizeof(scenes) / sizeof(scenes[0]); i++) {
-        M_SetUp("keep_scenes", 1);
-        M_RunStageClear();
-        // The draw places the frame sprites of the interface.
-        M_Draw();
-        VEC3 placed[GUI_SPRITE_COUNT];
-        bool moved = false;
-        for (int32_t j = 0; j < GUI_SPRITE_COUNT; j++) {
-            placed[j] = g_GuiDraw->sprites[j].pos;
-            moved = moved || placed[j].x != 0.0f || placed[j].y != 0.0f;
-        }
-        CHECK(moved);
-        Gui_StartMsg(0);
-        Session_SetStageCleared(scenes[i] == SCENE_NEXT_STAGE);
-        Gui_Remove();
-        CHECK(Anm_GetScript(M_FRONT_SCRIPT) != nullptr);
-        CHECK(Anm_GetScript(M_LOADING_SCRIPT) != nullptr);
-        CHECK(Anm_GetScript(M_PLAYER_PORTRAIT) != nullptr);
-        CHECK(Anm_GetScript(M_TITLE_SCRIPT) == nullptr);
-        CHECK_EQ_INT(g_Gui->msg.script, 0);
-        Session_SetStage(2);
-        CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
-        for (int32_t j = 0; j < GUI_SPRITE_COUNT; j++) {
-            CHECK(g_GuiDraw->sprites[j].pos.x == placed[j].x);
-            CHECK(g_GuiDraw->sprites[j].pos.y == placed[j].y);
-        }
-        CHECK(Anm_GetScript(M_TITLE_SCRIPT) != nullptr);
-        CHECK_EQ_INT(g_Gui->msg.script, GUI_MSG_NONE);
-        M_TearDown();
+    M_SetUp("keep_scenes", 1);
+    M_RunStageClear();
+    // The draw places the frame sprites of the interface.
+    M_Draw();
+    VEC3 placed[GUI_SPRITE_COUNT];
+    bool moved = false;
+    for (int32_t j = 0; j < GUI_SPRITE_COUNT; j++) {
+        placed[j] = g_GuiDraw->sprites[j].pos;
+        moved = moved || placed[j].x != 0.0f || placed[j].y != 0.0f;
     }
+    CHECK(moved);
+    Gui_StartMsg(0);
+    Session_SetStageCleared(true);
+    Gui_Remove();
+    CHECK(Anm_GetScript(M_FRONT_SCRIPT) != nullptr);
+    CHECK(Anm_GetScript(M_LOADING_SCRIPT) != nullptr);
+    CHECK(Anm_GetScript(M_PLAYER_PORTRAIT) != nullptr);
+    CHECK(Anm_GetScript(M_TITLE_SCRIPT) == nullptr);
+    CHECK_EQ_INT(g_Gui->msg.script, 0);
+    Session_SetStage(2);
+    CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    for (int32_t j = 0; j < GUI_SPRITE_COUNT; j++) {
+        CHECK(g_GuiDraw->sprites[j].pos.x == placed[j].x);
+        CHECK(g_GuiDraw->sprites[j].pos.y == placed[j].y);
+    }
+    CHECK(Anm_GetScript(M_TITLE_SCRIPT) != nullptr);
+    CHECK_EQ_INT(g_Gui->msg.script, GUI_MSG_NONE);
+    M_TearDown();
 }
 
 TEST(other_scenes_release_the_interface)
@@ -770,7 +765,7 @@ TEST(other_scenes_release_the_interface)
     for (size_t i = 0; i < sizeof(scenes) / sizeof(scenes[0]); i++) {
         M_SetUp("release_scenes", 1);
         Gui_StartMsg(0);
-        Session_SetStageCleared(scenes[i] == SCENE_NEXT_STAGE);
+        Session_SetStageCleared(false);
         Gui_Remove();
         CHECK(Anm_GetScript(M_FRONT_SCRIPT) == nullptr);
         CHECK(Anm_GetScript(M_LOADING_SCRIPT) == nullptr);

@@ -163,7 +163,7 @@ TEST(gameplay_next_stage_reregisters)
     M_Tick(&m_NoInput);
     SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_NEXT_STAGE);
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(fake_GameManager.remove_count, 1);
@@ -178,7 +178,7 @@ TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
     SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
     CHECK(!fake_GameManager.register_next_stage);
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_NEXT_STAGE);
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     M_Tick(&m_NoInput);
     CHECK(fake_GameManager.remove_next_stage);
     CHECK(fake_GameManager.register_next_stage);

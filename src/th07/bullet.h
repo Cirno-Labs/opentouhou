@@ -285,7 +285,7 @@ extern const BULLET_MANAGER *const g_Bullets;
 // element (priority 10), which runs draw, and resets g_Bullets. calc runs
 // the items, the bullet clears they ask for and Bullet_Update; draw runs
 // Bullet_DrawLasers, the items and Bullet_DrawBullets. Adding loads the
-// bullet sprites, except in SCENE_NEXT_STAGE, which keeps them. It then
+// bullet sprites, except on the next stage, which keeps them. It then
 // sets the bullet types up from the sprites.
 RESULT Bullet_Register(
     CHAIN_STATUS (*calc)(void *arg), CHAIN_STATUS (*draw)(void *arg));

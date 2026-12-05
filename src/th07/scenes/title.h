@@ -38,9 +38,6 @@ typedef enum {
 // The menu shows the files of the previous scan until then.
 extern const SCENE_STRATEGY g_SceneTitle;
 
-// Begins the title after a replay.
-extern const SCENE_STRATEGY g_SceneTitleReplays;
-
 // Returns whether the title rests at the title menu, ready for input, or
 // at the replay menu.
 bool Title_IsIdle(void);

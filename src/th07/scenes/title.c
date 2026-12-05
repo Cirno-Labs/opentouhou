@@ -868,8 +868,6 @@ static RESULT M_FinishAdded(M_MENU *const menu)
     const SCENE previous = menu->from;
     switch (previous) {
     case SCENE_GAMEPLAY:
-    case SCENE_NEXT_STAGE:
-    case SCENE_TITLE_REPLAYS:
     case SCENE_SCORE_ENTRY:
         menu->cursor = g_Session->run.difficulty >= DIFFICULTY_EXTRA;
         break;
@@ -957,12 +955,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-static RESULT M_BeginReplays(const SCENE from)
-{
-    Scene_Notify(SCENE_EVENT_REPLAY_END);
-    return OK;
-}
-
 static void M_End(const SCENE to)
 {
     M_MENU *const menu = &m_Menu;
@@ -1003,10 +995,6 @@ const SCENE_STRATEGY g_SceneTitle = {
     .end = M_End,
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
-};
-
-const SCENE_STRATEGY g_SceneTitleReplays = {
-    .begin = M_BeginReplays,
 };
 
 ANM_VM *Title_GetSprite(const int32_t index)

@@ -316,20 +316,15 @@ TEST(remove_releases_the_sprites_and_the_shot_types)
     M_TearDown();
 }
 
-TEST(the_stage_scenes_keep_the_sprites)
+TEST(the_next_stage_keeps_the_sprites)
 {
-    const SCENE scenes[] = {
-        SCENE_NEXT_STAGE,
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(scenes); i++) {
-        M_SetUp("keep", 0);
-        Session_SetStageCleared(scenes[i] == SCENE_NEXT_STAGE);
-        Player_Remove();
-        CHECK(Anm_GetScript(0x400) != nullptr);
-        CHECK(g_Player.shot_type.tables == nullptr);
-        CHECK_EQ_INT(g_AsciiText->summary_interrupt, 1);
-        M_TearDown();
-    }
+    M_SetUp("keep", 0);
+    Session_SetStageCleared(true);
+    Player_Remove();
+    CHECK(Anm_GetScript(0x400) != nullptr);
+    CHECK(g_Player.shot_type.tables == nullptr);
+    CHECK_EQ_INT(g_AsciiText->summary_interrupt, 1);
+    M_TearDown();
 }
 
 TEST(a_full_plus_leaves_the_border_pending_on_register)

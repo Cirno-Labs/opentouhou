@@ -4,16 +4,12 @@
 #include "shell/scene.h"
 #include "stg/scene_strategy.h"
 
-// Names a scene. SCENE_NEXT_STAGE and SCENE_TITLE_REPLAYS are one-shot
-// scenes that begin gameplay as the next stage and the title at its replay
-// menu.
+// Names a scene.
 enum SCENE : int32_t {
     SCENE_TITLE = 1,
     SCENE_GAMEPLAY,
-    SCENE_NEXT_STAGE,
     SCENE_SCORE_BROWSE,
     SCENE_SCORE_ENTRY,
-    SCENE_TITLE_REPLAYS,
     SCENE_MUSIC_ROOM,
     SCENE_ENDING,
     SCENE_PAUSE,

@@ -7,6 +7,3 @@
 // th07/scenes/pause, th07/scenes/game_over and th07/scenes/bonus pushed
 // over it.
 extern const SCENE_STRATEGY g_SceneGameplay;
-
-// Begins gameplay again, as the next stage or as a retry.
-extern const SCENE_STRATEGY g_SceneGameplayAgain;

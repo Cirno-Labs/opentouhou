@@ -10,7 +10,8 @@
 
 static RESULT M_Begin(const SCENE from)
 {
-    if (from != SCENE_NEXT_STAGE && from != SCENE_RETRY) {
+    const SCENE_EVENT event = g_SceneStack->event;
+    if (event != SCENE_EVENT_NEXT_STAGE && event != SCENE_EVENT_RETRY) {
         Session_SetStageCleared(false);
         Session_SetRetried(false);
     }
@@ -25,8 +26,9 @@ static RESULT M_Begin(const SCENE from)
 // being played in a practice and in Extra and Phantasm.
 static void M_End(const SCENE to)
 {
-    Session_SetStageCleared(to == SCENE_NEXT_STAGE);
-    Session_SetRetried(to == SCENE_RETRY);
+    const SCENE_EVENT event = g_SceneStack->event;
+    Session_SetStageCleared(event == SCENE_EVENT_NEXT_STAGE);
+    Session_SetRetried(event == SCENE_EVENT_RETRY);
     if (to == SCENE_ENDING) {
         Progress_CountClear();
     }
@@ -40,7 +42,7 @@ static void M_End(const SCENE to)
             Session_SetStage(g_Session->run.stage - 1);
         }
     }
-    if (to == SCENE_TITLE || to == SCENE_TITLE_REPLAYS || to == SCENE_RETRY) {
+    if (to == SCENE_TITLE || event == SCENE_EVENT_RETRY) {
         Replay_Discard();
     }
 }
@@ -48,14 +50,4 @@ static void M_End(const SCENE to)
 const SCENE_STRATEGY g_SceneGameplay = {
     .begin = M_Begin,
     .end = M_End,
-};
-
-static RESULT M_BeginAgain(const SCENE from)
-{
-    Scene_Notify(g_SceneStack->event);
-    return OK;
-}
-
-const SCENE_STRATEGY g_SceneGameplayAgain = {
-    .begin = M_BeginAgain,
 };

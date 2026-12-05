@@ -169,14 +169,13 @@ typedef struct {
 
 extern PLAYER g_Player;
 
-// Adds the update element (priority 8), which runs calc, and the draw
-// elements (priorities 6 and 8), and resets g_Player. calc runs
-// Player_UpdateState, applies its result and runs Player_UpdateMove. Adding
-// loads both shot types of g_Session->run.shot_index, and fails when one does
-// not load. It loads the sprites of the character, except in SCENE_NEXT_STAGE,
-// which keeps them. It then
-// places the player at the bottom of the play area, respawning, which
-// starts the Border when the cherry plus is full.
+// Adds the update element (priority 8), which runs calc, and the draw elements
+// (priorities 6 and 8), and resets g_Player. calc runs Player_UpdateState,
+// applies its result and runs Player_UpdateMove. Adding loads both shot types
+// of g_Session->run.shot_index, and fails when one does not load. It loads the
+// sprites of the character, except on the next stage, which keeps them. It then
+// places the player at the bottom of the play area, respawning, which starts
+// the Border when the cherry plus is full.
 RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the first step of the player update: the bomb, the

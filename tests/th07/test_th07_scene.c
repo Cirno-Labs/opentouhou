@@ -377,7 +377,7 @@ TEST(the_title_sees_the_scene_it_came_from)
 TEST(next_stage_reregisters_the_game)
 {
     M_StartGameplay("next_stage", 2);
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_NEXT_STAGE);
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(fake_GameManager.remove_count, 1);
@@ -393,7 +393,7 @@ TEST(retry_starts_a_game_from_the_first_stage)
 {
     M_StartGameplay("retry", 4);
     Session_SetDifficulty(3);
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_RETRY);
+    Scene_Notify(SCENE_EVENT_RETRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_Session->run.stage, 1);
@@ -409,14 +409,14 @@ TEST(retry_replays_the_stage_in_a_practice_and_in_extra)
 {
     M_StartGameplay("retry_practice", 4);
     Session_SetPractice(true);
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_RETRY);
+    Scene_Notify(SCENE_EVENT_RETRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(g_Session->run.stage, 4);
     M_Teardown();
 
     M_StartGameplay("retry_extra", 7);
     Session_SetDifficulty(4);
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_RETRY);
+    Scene_Notify(SCENE_EVENT_RETRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(g_Session->run.stage, 7);
     M_Teardown();
@@ -437,7 +437,7 @@ TEST(gameplay_to_title_discards_the_replay)
 TEST(replay_end_discards_the_replay_and_goes_to_the_title)
 {
     M_StartGameplay("replay_end", 1);
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE_REPLAYS);
+    Scene_Notify(SCENE_EVENT_REPLAY_END);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 0);
