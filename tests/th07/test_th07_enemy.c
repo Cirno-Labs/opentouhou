@@ -135,7 +135,7 @@ static void M_SetUp(const char *const case_name)
     Random_SetSeed(M_SEED);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetShotIndex(1);

@@ -4,7 +4,7 @@
 
 TEST(add_rank_carries_hundredths_and_stops_at_max)
 {
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetRank(10);
     SESSION session = *g_Session;
@@ -20,7 +20,7 @@ TEST(add_rank_carries_hundredths_and_stops_at_max)
 
 TEST(sub_rank_borrows_hundredths_and_stops_at_min)
 {
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetRank(10);
     SESSION session = *g_Session;

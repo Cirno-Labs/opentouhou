@@ -104,7 +104,7 @@ static void M_SetUp(void)
     for (int32_t i = 0x460; i < 0x480; i++) {
         Anm_SetScriptEntry(i, &m_Short);
     }
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     Playfield_ResetArea();
     Playfield_Update();

@@ -149,7 +149,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Progress_Reset();
     Session_SetDifficulty(1);

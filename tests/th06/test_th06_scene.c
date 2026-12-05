@@ -141,7 +141,7 @@ TEST(pause_is_pushed_over_gameplay_after_ascii)
     CHECK_EQ_INT(M_CountCalcs(1), 1);
     Scene_Request(SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
-    g_GameManager.mode.paused = 1;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPENING;
     Scene_Push(SCENE_MUSIC_ROOM);
     CHECK_EQ_INT(M_CountCalcs(2), 0);
     Scene_Push(SCENE_PAUSE);
@@ -149,7 +149,7 @@ TEST(pause_is_pushed_over_gameplay_after_ascii)
     CHECK_EQ_INT(M_CountCalcs(1), 2);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CountCalcs(1), 2);
-    g_GameManager.mode.paused = 0;
+    fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_NONE;
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(M_CountCalcs(1), 1);
     CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
@@ -188,7 +188,7 @@ TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
 // Stops the calc while the continue menu is open, as th06/game_manager does.
 static CHAIN_STATUS M_FreezeForMenu(void *const arg)
 {
-    return g_GameManager.mode.in_continue_menu ? CHAIN_STOP : CHAIN_CONTINUE;
+    return g_GameManager->mode.in_continue_menu ? CHAIN_STOP : CHAIN_CONTINUE;
 }
 
 TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
@@ -213,7 +213,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     const int32_t bonuses = M_CountCalcs(11);
     // The player sets the flag on its last death, then the gui clears the
     // stage in the same calc.
-    g_GameManager.mode.in_continue_menu = true;
+    GameManager_OpenContinueMenu();
     Scene_Push(SCENE_BONUS);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CountCalcs(1), menus + 1);
@@ -221,7 +221,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     CHECK_EQ_INT(g_Session->score.value, score);
     Session_SetPractice(true);
     CHECK(M_Tick(&m_NoInput));
-    CHECK(!g_GameManager.mode.in_continue_menu);
+    CHECK(!g_GameManager->mode.in_continue_menu);
     CHECK_EQ_INT(g_Session->score.value, score + 1000);
     Chain_Remove(&freeze);
     M_Teardown();
@@ -261,7 +261,7 @@ TEST(a_tick_counts_the_measured_tick_rate)
 {
     M_Setup("tick_rate");
     Saves_ResetFrames();
-    g_GameManager.mode.playing = true;
+    fake_GameManager.state.mode.playing = true;
     M_Tick(&m_NoInput);
     CHECK(Saves_GetClock()->expected_frames == 0.0f);
     g_FakeShell.tick_rate_measured = true;
@@ -270,7 +270,7 @@ TEST(a_tick_counts_the_measured_tick_rate)
     CHECK(!g_FakeShell.tick_rate_measured);
     CHECK(Saves_GetClock()->expected_frames == 60.0f);
     CHECK(Saves_GetClock()->achieved_frames == 48.0f);
-    g_GameManager.mode.playing = false;
+    fake_GameManager.state.mode.playing = false;
     Saves_ResetFrames();
     M_Teardown();
 }

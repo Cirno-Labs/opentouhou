@@ -736,7 +736,7 @@ static bool M_UpdateDying(void)
     player->vm.scale_y = 3.0f;
     Anm_StartScript(&player->vm, M_SCRIPT_STILL);
     if (X87_Ftol(g_Session->player.lives) <= 0) {
-        g_GameManager.mode.in_continue_menu = true;
+        GameManager_OpenContinueMenu();
         return false;
     }
     Session_AddLives(-1);
@@ -877,7 +877,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     if (g_Bomb->running) {
         Bomb_Draw(&draw);
     }
-    if (!g_GameManager.mode.in_continue_menu) {
+    if (!g_GameManager->mode.in_continue_menu) {
         player->vm.pos = (VEC3) {
             g_Playfield->area.x + player->pos.x,
             g_Playfield->area.y + player->pos.y,

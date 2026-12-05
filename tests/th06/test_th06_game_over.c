@@ -14,7 +14,6 @@
 
 static ASCII_TEXT m_AsciiText;
 const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
-GAME_MANAGER g_GameManager;
 
 static SCENE m_Requested;
 static int32_t m_PopCount;
@@ -30,7 +29,7 @@ static int32_t m_SetSprite;
 static void M_Reset(void)
 {
     memset(&m_AsciiText, 0, sizeof(m_AsciiText));
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     memset(&g_Buttons, 0, sizeof(g_Buttons));
     m_Requested = SCENE_NONE;
@@ -56,7 +55,7 @@ void Scene_Request(const SCENE scene)
 {
     m_Requested = scene;
     m_ShownAtRequest = g_Session->score.shown;
-    m_ContinueAtRequest = g_GameManager.mode.in_continue_menu;
+    m_ContinueAtRequest = g_GameManager->mode.in_continue_menu;
 }
 
 void Anm_StartScript(ANM_VM *const vm, const int32_t script)
@@ -102,7 +101,7 @@ TEST(practice_continue_exits_before_replay_and_copies_score_before_request)
     CHECK(Result_Log(g_SceneGameOver.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     Session_SetPractice(true);
     Session_SetReplay(true);
-    g_GameManager.mode.in_continue_menu = true;
+    GameManager_OpenContinueMenu();
     SESSION session = *g_Session;
     session.score.value = 77;
     session.score.shown = 12;
@@ -120,7 +119,7 @@ TEST(replay_continue_requests_replay_end_before_copying_score)
     M_Reset();
     CHECK(Result_Log(g_SceneGameOver.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     Session_SetReplay(true);
-    g_GameManager.mode.in_continue_menu = true;
+    GameManager_OpenContinueMenu();
     SESSION session = *g_Session;
     session.score.value = 77;
     session.score.shown = 12;
@@ -140,7 +139,7 @@ TEST(extra_and_three_used_continues_go_to_results)
         M_Reset();
         CHECK(
             Result_Log(g_SceneGameOver.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-        g_GameManager.mode.in_continue_menu = true;
+        GameManager_OpenContinueMenu();
         Session_SetDifficulty(scenario == 0 ? 4 : 1);
         SESSION session = *g_Session;
         session.stats.continues_used = scenario == 0 ? 0 : 3;
@@ -151,7 +150,7 @@ TEST(extra_and_three_used_continues_go_to_results)
         CHECK_EQ_INT(m_Requested, SCENE_SCORE_ENTRY);
         CHECK_EQ_INT(g_Session->score.shown, 123);
         CHECK_EQ_INT(m_StepCount, 0);
-        CHECK(!g_GameManager.mode.in_continue_menu);
+        CHECK(!g_GameManager->mode.in_continue_menu);
     }
 }
 
@@ -161,7 +160,7 @@ static ANM_VM *M_OpenContinue(void)
     M_Reset();
     m_AsciiText.capture_background = true;
     CHECK(Result_Log(g_SceneGameOver.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    g_GameManager.mode.in_continue_menu = true;
+    GameManager_OpenContinueMenu();
     CHECK_EQ_INT(M_Update(0), CHAIN_CONTINUE);
     return m_StartVms[0];
 }
@@ -221,13 +220,13 @@ TEST(continuing_restores_start_resources_and_preserves_totals_and_rank)
     Session_Restore(&session);
     Session_SetRank(18);
     M_UpdateFrames(29);
-    CHECK(g_GameManager.mode.in_continue_menu);
+    CHECK(g_GameManager->mode.in_continue_menu);
     CHECK_EQ_INT(g_Session->stats.continues_used, 1);
     M_ClearStepCount();
     M_Update(0);
     CHECK_EQ_INT(m_PopCount, 1);
     CHECK_EQ_INT(m_StepCount, 0);
-    CHECK(!g_GameManager.mode.in_continue_menu);
+    CHECK(!g_GameManager->mode.in_continue_menu);
     CHECK_EQ_INT(g_Session->stats.continues_used, 2);
     CHECK_EQ_INT(g_Session->score.value, 2);
     CHECK_EQ_INT(g_Session->score.shown, 2);
@@ -260,7 +259,7 @@ TEST(giving_up_finishes_after_twenty_frames_without_stepping)
     CHECK_EQ_INT(m_Requested, SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(m_StepCount, 0);
     CHECK_EQ_INT(g_Session->score.shown, 456);
-    CHECK(!g_GameManager.mode.in_continue_menu);
+    CHECK(!g_GameManager->mode.in_continue_menu);
 }
 
 TEST(menu_draws_preserve_viewport_depth_and_copy_the_continue_digit)

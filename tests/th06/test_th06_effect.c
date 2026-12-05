@@ -52,7 +52,7 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "effects.anm", 669), LOG_LEVEL_ERROR));
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(stage);
     CHECK(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));

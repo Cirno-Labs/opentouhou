@@ -185,7 +185,7 @@ static void M_ClosePause(M_MENU *const menu, const bool quit)
         return;
     }
     menu->state = M_PAUSE_OPEN;
-    g_GameManager.mode.paused = 0;
+    GameManager_ClosePause();
     if (quit) {
         Scene_Request(SCENE_TITLE);
     }
@@ -247,7 +247,7 @@ static RESULT M_Begin(const SCENE from)
 static CHAIN_STATUS M_Update(void)
 {
     M_UpdatePause(&m_Pause);
-    if (g_GameManager.mode.paused == 0) {
+    if (g_GameManager->mode.pause == GAME_MANAGER_PAUSE_NONE) {
         Scene_Pop();
     }
     return CHAIN_CONTINUE;

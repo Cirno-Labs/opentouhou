@@ -97,7 +97,7 @@ static bool M_StartBackground(ANM_VM *const background)
 // Leaves the game over for scene with the score shown in full.
 static void M_Leave(const SCENE scene)
 {
-    g_GameManager.mode.in_continue_menu = false;
+    GameManager_CloseContinueMenu();
     Scene_Request(scene);
     Session_ShowScore();
     Scene_Pop();
@@ -179,7 +179,7 @@ static void M_Close(M_MENU *const menu)
 {
     menu->state = M_OPEN;
     menu->state_frames = 0;
-    g_GameManager.mode.in_continue_menu = false;
+    GameManager_CloseContinueMenu();
     M_Hide(menu->sprites);
 }
 

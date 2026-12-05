@@ -26,6 +26,7 @@
 #define M_VM_COUNT 0x7a
 #define M_DRAWN_VM_COUNT 0x62
 #define M_IDLE_FRAMES 720
+#define M_DEMO_FADE_FRAME 3600 // the calc on which the demo fades out
 
 #define M_OPENING                                                              \
     (BUTTONS_MASK_ok | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                   \
@@ -369,11 +370,9 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
 
 static void M_StartDemo(void)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     Session_SetReplay(true);
     Session_SetDemo(true);
-    gm->mode.demo_frames = 0;
-    memcpy(gm->mode.replay_path, TITLE_DEMO_PATH, sizeof(TITLE_DEMO_PATH));
+    GameManager_StartDemo(TITLE_DEMO_PATH, M_DEMO_FADE_FRAME);
     Session_SetStage(3);
     Session_SetDifficulty(DIFFICULTY_LUNATIC);
     Scene_Request(SCENE_GAMEPLAY);
@@ -447,19 +446,15 @@ static void M_UpdateReplays(M_MENU *const menu)
     }
 }
 
-// Sets the session and g_GameManager up to play the replay at path from stage,
-// from 0 for stage 1, and requests SCENE_GAMEPLAY. The lives and bombs come
-// from the first stage of the replay, not from stage.
+// Sets the session and the game manager up to play the replay at path from
+// stage, from 0 for stage 1, and requests SCENE_GAMEPLAY. The lives and bombs
+// come from the first stage of the replay, not from stage.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
-    FAIL_IF(
-        strlen(path) >= sizeof(gm->mode.replay_path),
-        "replay path is too long");
+    MUST(GameManager_SetReplay(path));
     Session_SetReplay(true);
-    memcpy(gm->mode.replay_path, path, strlen(path) + 1);
     Session_SetDifficulty(summary->difficulty);
     Session_SetCharacter(summary->shot / 2);
     Session_SetShotType(summary->shot % 2);
@@ -733,12 +728,11 @@ static void M_Draw(void)
 static RESULT M_Begin(const SCENE from, const bool replays)
 {
     M_MENU *const menu = &m_Menu;
-    GAME_MANAGER *const gm = &g_GameManager;
     *menu = (M_MENU) {};
     for (int32_t i = 0; i < M_VM_COUNT; i++) {
         Anm_ClearVm(&menu->sprites[i]);
     }
-    gm->mode.paused = 0;
+    GameManager_ClosePause();
     menu->state = replays ? M_STATE_OPEN_REPLAYS : M_STATE_START;
     if (replays) {
         Saves_RequestReplayScan();
@@ -781,7 +775,6 @@ static RESULT M_Begin(const SCENE from, const bool replays)
         }
     }
     Session_SetDemo(false);
-    gm->mode.demo_frames = 0;
     menu->added = true;
     // A first calc of the title can take the opening key at once, and the
     // replay menu loads on its first calc.

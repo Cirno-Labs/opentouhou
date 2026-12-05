@@ -142,7 +142,7 @@ static RESULT M_Setup(
     Anm_Init(&g_HeapAllocator);
     Anm_ResetColorModulation();
     Chain_Init();
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Gui, 0, sizeof(fake_Gui));

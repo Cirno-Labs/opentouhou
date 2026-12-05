@@ -87,7 +87,7 @@ static void M_Start(void)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Saves_Load();
     Random_SetSeed(0x1357);

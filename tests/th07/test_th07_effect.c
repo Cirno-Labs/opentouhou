@@ -90,7 +90,7 @@ static void M_WriteAnm(const char *const name, const int32_t script)
 // the effect types, and sprites for it and for the petals.
 static void M_Setup(const char *const case_name, const int32_t stage)
 {
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Stage, 0, sizeof(fake_Stage));

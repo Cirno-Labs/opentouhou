@@ -127,7 +127,7 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStageCleared(false);
     memset(&g_Player, 0, sizeof(g_Player));

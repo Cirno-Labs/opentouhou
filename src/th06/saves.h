@@ -61,7 +61,7 @@ typedef struct {
 typedef struct {
     bool valid;
     // Holds the path of the file in Shell_GetUserFiles, as
-    // g_GameManager.mode.replay_path takes it.
+    // g_GameManager->mode.replay_path takes it.
     char path[SAVED_REPLAY_PATH_SIZE];
     char label[8]; // "No.01" to "No.15", or "User "
     uint8_t name[9]; // CP932, as the ASCII font draws it
@@ -190,7 +190,7 @@ int32_t Saves_ListReplays(SAVED_REPLAY out[SAVED_REPLAY_COUNT]);
 void Saves_SetDate(const char *date);
 
 // Adds one measurement of the tick rate, in ticks per second, to the frame
-// counts while g_GameManager.mode.playing is set, as the original's frame
+// counts while g_GameManager->mode.playing is set, as the original's frame
 // rate display does every half second. The frames due grow by 60. The
 // frames that ran grow by 60 above 54 ticks per second, by 48 above 42, by
 // 36 above 30 and by 30 below.

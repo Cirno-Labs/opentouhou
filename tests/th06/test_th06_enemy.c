@@ -149,7 +149,7 @@ static void M_LoadStage(const int32_t stage)
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);

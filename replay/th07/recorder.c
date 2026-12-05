@@ -106,7 +106,7 @@ static RESULT M_Start(void)
     MUST(Files_Mount());
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     Random_SetSeed(0);
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Progress_Reset();
     Replay_Reset();
     Session_Reset();

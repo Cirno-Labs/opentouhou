@@ -223,7 +223,7 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetCharacter(shot / 2);
     Session_SetShotType(shot % 2);

@@ -106,7 +106,7 @@ static void M_Setup(
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Session_Reset();
     Session_SetCharacter(character);
     Session_SetShotType(shot_type);
@@ -1227,7 +1227,7 @@ TEST(the_last_death_opens_the_continue_menu)
     Session_Restore(&session);
     Player_CheckHit(g_Player.pos, m_Small);
     M_Frames(31);
-    CHECK(g_GameManager.mode.in_continue_menu);
+    CHECK(g_GameManager->mode.in_continue_menu);
     CHECK_EQ_INT(g_Player.state.value, PLAYER_RESPAWNING);
     CHECK_EQ_INT(g_Session->player.lives, 0);
     CHECK_EQ_INT(g_Session->player.bombs, 1);

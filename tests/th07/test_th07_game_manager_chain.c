@@ -133,7 +133,7 @@ static RESULT M_ReplayRegister(const REPLAY_MODE mode, const char *const path)
 {
     M_Event(mode == REPLAY_PLAY ? 'R' : 'W');
     if (mode == REPLAY_PLAY) {
-        CHECK_EQ_STR(path, g_GameManager.mode.replay_path);
+        CHECK_EQ_STR(path, g_GameManager->mode.replay_path);
         Random_SetSeed(0x9876);
         m_ReplayGenerated = g_Random->generated;
         m_ReplaySeed = g_Random->seed;
@@ -201,7 +201,7 @@ static void M_Setup(void)
 {
     Chain_Shutdown();
     Chain_Init();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Progress_Reset();
     Session_Reset();
     Random_SetSeed(1234);
@@ -250,7 +250,8 @@ static void M_Setup(void)
     Session_SetDifficulty(1);
     Session_SetCharacter(1);
     Session_SetShotType(1);
-    strcpy(g_GameManager.mode.replay_path, "replay/test.rpy");
+    CHECK(
+        Result_Log(GameManager_SetReplay("replay/test.rpy"), LOG_LEVEL_ERROR));
     Session_SetStageCleared(false);
     Session_SetRetried(false);
     m_EventCount = 0;
@@ -297,7 +298,7 @@ TEST(new_game_registers_in_original_order)
     CHECK_EQ_INT(fake_GameTimer.starts, 1);
     CHECK_EQ_INT(g_Session->run.stage, 1);
     CHECK_EQ_INT(g_Session->run.shot_index, 3);
-    CHECK(g_GameManager.mode.playing);
+    CHECK(g_GameManager->mode.playing);
 }
 
 TEST(new_game_takes_the_checksum_numbers_in_order)
@@ -633,9 +634,9 @@ TEST(remove_caps_the_score_and_shows_it_in_full)
     CHECK_EQ_STR(m_Events, "msbpelfgr");
     CHECK_EQ_INT(g_Session->score.value, 999999999);
     CHECK_EQ_INT(g_Session->score.shown, 999999999);
-    CHECK(!g_GameManager.mode.playing);
+    CHECK(!g_GameManager->mode.playing);
     CHECK_EQ_INT(fake_GameTimer.stops, 1);
-    CHECK_EQ_INT(g_GameManager.stage_frames, 0);
+    CHECK_EQ_INT(g_GameManager->stage_frames, 0);
 }
 
 TEST(the_menu_button_pauses_and_puts_the_play_area_back)
@@ -645,7 +646,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     fake_Playfield.area.x = 40.0f;
     g_Buttons.word = 0x8;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager.mode.paused, 1);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPENING);
     CHECK_EQ_INT(fake_Scene.push_count, 1);
     CHECK_EQ_INT(fake_Replay.pause_marks, 1);
     CHECK(g_Playfield->area.x == 32.0f);
@@ -653,11 +654,11 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     CHECK(g_Playfield->viewport.max_z == 1.0f);
     CHECK_EQ_STR(m_Events, "ZQ");
     CHECK_EQ_INT(fake_GameTimer.measures, 1);
-    CHECK(!g_GameManager.mode.playing);
+    CHECK(!g_GameManager->mode.playing);
     CHECK_EQ_INT(m_AfterCalls, 0);
-    CHECK_EQ_INT(g_GameManager.stage_frames, 0);
+    CHECK_EQ_INT(g_GameManager->stage_frames, 0);
     Chain_RunDraw();
-    CHECK_EQ_INT(g_GameManager.mode.paused, 2);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_OPEN);
 }
 
 TEST(stage_6_pauses_without_the_music_early)
@@ -676,18 +677,24 @@ TEST(no_pause_in_a_demo_menu_or_dropped_calc)
 {
     M_Setup();
     M_Start();
+    Session_SetScoreDisabled(true);
+    fake_Bullet.count = 320;
+    for (int32_t i = 0; i < 3; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(g_GameManager->mode.calc_dropped);
     g_Buttons.word = 0x8;
-    g_GameManager.mode.calc_dropped = true;
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager.mode.paused, 0);
-    g_GameManager.mode.calc_dropped = false;
-    g_GameManager.mode.in_continue_menu = true;
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
+    CHECK(!g_GameManager->mode.calc_dropped);
+    Session_SetScoreDisabled(false);
+    GameManager_OpenContinueMenu();
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager.mode.paused, 0);
-    g_GameManager.mode.in_continue_menu = false;
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
+    GameManager_CloseContinueMenu();
     Session_SetDemo(true);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager.mode.paused, 0);
+    CHECK_EQ_INT(g_GameManager->mode.pause, GAME_MANAGER_PAUSE_NONE);
 }
 
 TEST(a_running_game_counts_its_frames)
@@ -696,31 +703,32 @@ TEST(a_running_game_counts_its_frames)
     M_Start();
     Chain_RunCalc();
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager.stage_frames, 2);
+    CHECK_EQ_INT(g_GameManager->stage_frames, 2);
     CHECK_EQ_INT(m_AfterCalls, 2);
-    CHECK(g_GameManager.mode.playing);
+    CHECK(g_GameManager->mode.playing);
 }
 
 TEST(a_demo_fades_out_and_returns_at_its_fade_frame)
 {
-    const int32_t fades[] = { 8100, 7020, 4620 };
-    for (int32_t index = 0; index < 3; index++) {
-        M_Setup();
-        Session_SetDemo(true);
-        M_Start();
-        g_GameManager.mode.demo_fade_frame = fades[index];
-        g_GameManager.mode.demo_frames = fades[index] - 1;
+    M_Setup();
+    Session_SetDemo(true);
+    M_Start();
+    GameManager_StartDemo("data/demo/demorpy0.rpy", 4);
+    for (int32_t i = 0; i < 3; i++) {
         Chain_RunCalc();
-        CHECK_EQ_INT(M_FadeFrames(), 120);
-        CHECK(fake_Sound.music_fade == 3.0f);
-        g_GameManager.mode.demo_frames = fades[index] + 118;
-        Chain_RunCalc();
-        CHECK_EQ_INT(fake_Scene.request_count, 0);
-        CHECK_EQ_INT(m_AfterCalls, 2);
-        Chain_RunCalc();
-        CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
-        CHECK_EQ_INT(m_AfterCalls, 2);
     }
+    CHECK_EQ_INT(M_FadeFrames(), 0);
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_FadeFrames(), 120);
+    CHECK(fake_Sound.music_fade == 3.0f);
+    for (int32_t i = 0; i < 119; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(fake_Scene.request_count, 0);
+    CHECK_EQ_INT(m_AfterCalls, 123);
+    Chain_RunCalc();
+    CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
+    CHECK_EQ_INT(m_AfterCalls, 123);
 }
 
 TEST(any_button_ends_a_demo)
@@ -731,7 +739,7 @@ TEST(any_button_ends_a_demo)
     g_Buttons.word = 0x100;
     Chain_RunCalc();
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_TITLE);
-    CHECK_EQ_INT(g_GameManager.mode.demo_frames, 1);
+    CHECK_EQ_INT(g_GameManager->mode.demo_frames, 1);
 }
 
 // Returns the calcs of the first calcs that slow playback drops at fps.
@@ -759,7 +767,7 @@ TEST(slow_playback_drops_calcs_by_the_frame_rate)
     CHECK_EQ_INT(M_SlowPlaybackDrops(40, 12), 2);
     CHECK_EQ_INT(M_SlowPlaybackDrops(49, 5), 0);
     CHECK_EQ_INT(M_SlowPlaybackDrops(50, 12), 0);
-    CHECK_EQ_INT(g_GameManager.mode.drop_frames, 12);
+    CHECK_EQ_INT(g_GameManager->mode.drop_frames, 12);
 }
 
 TEST(slow_playback_drops_nothing_during_dialogue)
@@ -774,7 +782,7 @@ TEST(slow_playback_drops_nothing_during_dialogue)
         Chain_RunCalc();
     }
     CHECK_EQ_INT(m_AfterCalls, 6);
-    CHECK_EQ_INT(g_GameManager.mode.drop_frames, 0);
+    CHECK_EQ_INT(g_GameManager->mode.drop_frames, 0);
 }
 
 // Returns the calcs of 60 that slow mode drops with bullets in play.
@@ -787,7 +795,7 @@ static int32_t M_SlowModeDrops(const int32_t bullets)
     int32_t dropped = 0;
     for (int32_t i = 0; i < 60; i++) {
         Chain_RunCalc();
-        dropped += g_GameManager.mode.calc_dropped;
+        dropped += g_GameManager->mode.calc_dropped;
     }
     CHECK_EQ_INT(dropped, 60 - m_AfterCalls);
     return dropped;
@@ -801,7 +809,7 @@ TEST(slow_mode_drops_calcs_by_the_bullet_count)
     CHECK_EQ_INT(M_SlowModeDrops(223), 12);
     CHECK_EQ_INT(M_SlowModeDrops(128), 12);
     CHECK_EQ_INT(M_SlowModeDrops(127), 0);
-    CHECK_EQ_INT(g_GameManager.mode.drop_frames, 0);
+    CHECK_EQ_INT(g_GameManager->mode.drop_frames, 0);
 }
 
 TEST(a_dropped_calc_still_counts_the_score)
@@ -810,12 +818,13 @@ TEST(a_dropped_calc_still_counts_the_score)
     M_Start();
     Session_SetScoreDisabled(true);
     fake_Bullet.count = 320;
-    g_GameManager.mode.drop_frames = 2;
+    Chain_RunCalc();
+    Chain_RunCalc();
     SESSION session = *g_Session;
     session.score.value = 64;
     Session_Restore(&session);
     Chain_RunCalc();
-    CHECK(g_GameManager.mode.calc_dropped);
+    CHECK(g_GameManager->mode.calc_dropped);
     CHECK_EQ_INT(g_Session->score.shown, 2);
-    CHECK_EQ_INT(g_GameManager.stage_frames, 0);
+    CHECK_EQ_INT(g_GameManager->stage_frames, 2);
 }

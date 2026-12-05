@@ -184,7 +184,7 @@ static void M_Setup(const char *const case_name)
     M_WriteImage("data/result/result.jpg");
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     memset(&fake_GameManager, 0, sizeof(fake_GameManager));
     Progress_Reset();
@@ -539,7 +539,8 @@ TEST(the_replay_menu_starts_a_stage_with_the_playback_choice)
     CHECK_EQ_INT(g_Session->run.shot_type, 1);
     CHECK_EQ_INT(g_Session->run.shot_index, 3);
     CHECK(
-        strstr(g_GameManager.mode.replay_path, "replay/th7_03.rpy") != nullptr);
+        strstr(g_GameManager->mode.replay_path, "replay/th7_03.rpy")
+        != nullptr);
     M_Teardown();
 }
 
@@ -590,7 +591,7 @@ TEST(the_replay_menu_pages_by_fifteen)
     M_OpenReplays();
     M_Press(m_Right);
     M_PressTimes(m_Shoot, 3);
-    CHECK(strstr(g_GameManager.mode.replay_path, "th7_ud0015") != nullptr);
+    CHECK(strstr(g_GameManager->mode.replay_path, "th7_ud0015") != nullptr);
     M_Teardown();
     M_Setup("replay_pages_left");
     for (int32_t i = 1; i <= 17; i++) {
@@ -601,7 +602,7 @@ TEST(the_replay_menu_pages_by_fifteen)
     M_OpenReplays();
     M_Press(m_Left);
     M_PressTimes(m_Shoot, 3);
-    CHECK(strstr(g_GameManager.mode.replay_path, "th7_ud0003") != nullptr);
+    CHECK(strstr(g_GameManager->mode.replay_path, "th7_ud0003") != nullptr);
     M_Teardown();
 }
 
@@ -783,6 +784,7 @@ TEST(the_demo_starts_after_nine_hundred_idle_calcs_and_cycles)
     M_KeepDemo(1, 1, 0, 1 << 1);
     M_KeepDemo(2, 5, 4, 1 << 7);
     const int32_t stages[] = { 3, 0, 6, 3 };
+    const int32_t fades[] = { 8100, 7020, 4620 };
     for (int32_t round = 0; round < 4; round++) {
         M_Run(M_IDLE_TEST_FRAMES);
         CHECK(M_TitleAdded());
@@ -792,7 +794,8 @@ TEST(the_demo_starts_after_nine_hundred_idle_calcs_and_cycles)
         CHECK(g_Session->run.in_replay);
         CHECK_EQ_INT(g_Session->run.stage, stages[round]);
         CHECK_EQ_STR(
-            g_GameManager.mode.replay_path, Title_GetDemoPath(round % 3));
+            g_GameManager->mode.replay_path, Title_GetDemoPath(round % 3));
+        CHECK_EQ_INT(g_GameManager->mode.demo_fade_frame, fades[round % 3]);
         M_Tick(m_NoInput);
         Scene_Request(SCENE_TITLE);
     }
@@ -810,13 +813,13 @@ TEST(input_holds_the_demo_off_and_a_missing_demo_waits_again)
     CHECK(M_TitleAdded());
     M_Run(1);
     CHECK(M_TitleAdded());
-    CHECK_EQ_STR(g_GameManager.mode.replay_path, Title_GetDemoPath(0));
+    CHECK_EQ_STR(g_GameManager->mode.replay_path, "");
     M_KeepDemo(1, 0, 0, 1 << 1);
     M_Run(M_IDLE_TEST_FRAMES - 1);
     CHECK(M_TitleAdded());
     M_Run(1);
     CHECK(M_PlayRequested());
-    CHECK_EQ_STR(g_GameManager.mode.replay_path, Title_GetDemoPath(1));
+    CHECK_EQ_STR(g_GameManager->mode.replay_path, Title_GetDemoPath(1));
     M_Teardown();
 }
 

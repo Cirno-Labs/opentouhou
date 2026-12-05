@@ -245,10 +245,8 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
 
 static bool M_StartDemo(M_MENU *const menu)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     m_DemoIndex = (m_DemoIndex + 1) % TITLE_DEMO_COUNT;
     const char *const path = m_DemoPaths[m_DemoIndex];
-    memcpy(gm->mode.replay_path, path, strlen(path) + 1);
     size_t size;
     const uint8_t *const data = ReplayFiles_Find(path, &size);
     REPLAY_FILE *file = nullptr;
@@ -264,8 +262,7 @@ static bool M_StartDemo(M_MENU *const menu)
     }
     Session_SetReplay(true);
     Session_SetDemo(true);
-    gm->mode.demo_frames = 0;
-    gm->mode.demo_fade_frame = m_DemoFadeFrames[m_DemoIndex];
+    GameManager_StartDemo(path, m_DemoFadeFrames[m_DemoIndex]);
     Session_SetDifficulty(file->difficulty);
     Session_SetCharacter(file->shot / 2);
     Session_SetShotType(file->shot % 2);
@@ -566,19 +563,15 @@ static void M_UpdateReplayStage(M_MENU *const menu)
     }
 }
 
-// Sets g_GameManager up to play the replay at path from stage, from 0 for
+// Sets the game manager up to play the replay at path from stage, from 0 for
 // stage 1, and requests SCENE_GAMEPLAY. A Phantasm replay always starts at
 // stage 8. speed is the replay menu's choice.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage, const REPLAY_SPEED speed)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
-    FAIL_IF(
-        strlen(path) >= sizeof(gm->mode.replay_path),
-        "replay path is too long");
+    MUST(GameManager_SetReplay(path));
     Session_SetReplay(true);
-    memcpy(gm->mode.replay_path, path, strlen(path) + 1);
     Session_SetDifficulty(summary->difficulty);
     Session_SetCharacter(summary->shot / 2);
     Session_SetShotType(summary->shot % 2);
@@ -864,7 +857,6 @@ static void M_Draw(void)
 // Runs the part of the original's InitTitleScene after the Phantasm splash.
 static RESULT M_FinishAdded(M_MENU *const menu)
 {
-    GAME_MANAGER *const gm = &g_GameManager;
     menu->state = M_STATE_TITLE;
     const SCENE previous = menu->from;
     switch (previous) {
@@ -900,7 +892,6 @@ static RESULT M_FinishAdded(M_MENU *const menu)
     }
     menu->help = 0;
     Session_SetDemo(false);
-    gm->mode.demo_frames = 0;
     return OK;
 }
 
@@ -923,7 +914,7 @@ static RESULT M_Begin(const SCENE from)
     }
     menu->help = -1;
     menu->from = from;
-    g_GameManager.mode.paused = 0;
+    GameManager_ClosePause();
     GameTime_Resume();
     if (g_Session->run.in_replay) {
         Session_SetCharacter(CHARACTER_REIMU);

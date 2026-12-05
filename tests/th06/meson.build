@@ -27,20 +27,30 @@ th06_tests = {
     },
     'th06/scenes/pause': {
       'part': 'th06_pause',
-      'sources': ['../gfx_recorder.c'],
+      'sources': [
+        '../gfx_recorder.c',
+        'fakes/game_manager.c',
+      ],
       'deps': [test_deps],
     },
-    'th06/scenes/bonus': {'part': 'th06_bonus', 'deps': [test_deps]},
+    'th06/scenes/bonus': {
+      'part': 'th06_bonus',
+      'sources': ['fakes/game_manager.c'],
+      'deps': [test_deps],
+    },
     'th06/scenes/game_over': {
       'part': 'th06_game_over',
-      'sources': ['../gfx_recorder.c'],
+      'sources': [
+        '../gfx_recorder.c',
+        'fakes/game_manager.c',
+      ],
       'deps': [test_deps],
     },
-    'th06/replay': {'deps': [test_deps]},
+    'th06/replay': {'sources': ['fakes/game_manager.c'], 'deps': [test_deps]},
     'th06/replay_format': {'deps': [test_deps]},
     'th06/game_manager_chain': {'deps': [test_deps]},
     'th06/progress': {},
-    'th06/saves': {'env': ['TEST_DIR']},
+    'th06/saves': {'sources': ['fakes/game_manager.c'], 'env': ['TEST_DIR']},
     'th06/settings': {},
     'th06/scenes/scores': {
       'part': 'th06_scores',

@@ -19,7 +19,7 @@
 // items and 70003 cherry, which give 985003 before the rank and penalty.
 static void M_SetUp(void)
 {
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    GameManager_Reset();
     Session_Reset();
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     Anm_Init(&g_HeapAllocator);

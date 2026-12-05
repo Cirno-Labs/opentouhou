@@ -99,7 +99,7 @@ static RESULT M_Start(void)
     }
     MUST(Files_Mount());
     Random_SetSeed(0);
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Progress_Reset();
     Session_Reset();
     m_Started = true;

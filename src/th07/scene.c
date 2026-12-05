@@ -85,13 +85,13 @@ static const SCENE_TRANSITION m_Transitions[] = {
 // is open.
 static void M_BeginCalc(void)
 {
-    if (!g_GameManager.mode.calc_dropped) {
+    if (!g_GameManager->mode.calc_dropped) {
         Buttons_Update(g_Input, g_Settings.shoot_focuses);
         Replay_TakeLiveButtons();
     } else {
         Buttons_Merge(g_Input, g_Settings.shoot_focuses);
     }
-    if (g_GameManager.mode.in_continue_menu) {
+    if (g_GameManager->mode.in_continue_menu) {
         Scene_Push(SCENE_GAME_OVER);
     }
 }

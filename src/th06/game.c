@@ -22,7 +22,7 @@ RESULT Game_Init(void)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Buttons_ReadSharedFocus();
-    GameManager_Reset(&g_GameManager);
+    GameManager_Reset();
     Progress_Reset();
     Session_Reset();
     MUST(Scene_Register(&g_SceneFlow));
