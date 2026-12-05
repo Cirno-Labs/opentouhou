@@ -462,6 +462,25 @@ TEST(demo_icon_runs_only_in_a_demo)
     M_Teardown();
 }
 
+TEST(replay_rate_follows_only_a_playing_replay)
+{
+    M_Setup("replay_rate");
+    Session_SetReplay(true);
+    fake_GameManager.state.mode.playing = true;
+    fake_Replay.playback.fps = 42;
+    Ascii_SetFrameRate(60.0f);
+    CHECK_EQ_STR(g_AsciiText->replay_rate, "42");
+    fake_Replay.playback.fps = 30;
+    fake_GameManager.state.mode.playing = false;
+    Ascii_SetFrameRate(60.0f);
+    CHECK_EQ_STR(g_AsciiText->replay_rate, "42");
+    fake_GameManager.state.mode.playing = true;
+    Session_SetReplay(false);
+    Ascii_SetFrameRate(60.0f);
+    CHECK_EQ_STR(g_AsciiText->replay_rate, "42");
+    M_Teardown();
+}
+
 TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
 {
     M_Setup("frame_rate");

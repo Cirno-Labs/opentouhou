@@ -433,9 +433,13 @@ void Ascii_SetFrameRate(const float rate)
     snprintf(
         m_AsciiText.frame_rate, sizeof(m_AsciiText.frame_rate), "%.02ffps",
         (double)rate);
-    snprintf(
-        m_AsciiText.replay_rate, sizeof(m_AsciiText.replay_rate), "%2d",
-        (int)g_ReplayPlayback->fps);
+    // The original formats the replay's rate only while one plays, so the
+    // first one shows none until the next measurement.
+    if (g_Session->run.in_replay && g_GameManager->mode.playing) {
+        snprintf(
+            m_AsciiText.replay_rate, sizeof(m_AsciiText.replay_rate), "%2d",
+            (int)g_ReplayPlayback->fps);
+    }
 }
 
 void Ascii_SetColor(const uint32_t color)
