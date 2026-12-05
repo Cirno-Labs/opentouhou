@@ -725,12 +725,12 @@ void Gui_StartMsg(const int32_t index)
         M_ShowArt(M_STAGE_ART_SPRITE + 2 * (stage - 1) + 1);
     }
     switch (stage) {
-    case 6:
-    case 8:
+    case STAGE_6:
+    case STAGE_PHANTASM:
         Stage_UseSpellBackgrounds(2, g_Stage->spell_background.count);
         Bullet_ClearToBossStars();
         break;
-    case 7:
+    case STAGE_EXTRA:
         Stage_UseSpellBackgrounds(1, 2);
         Bullet_ClearToBossStars();
         break;

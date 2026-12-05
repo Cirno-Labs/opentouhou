@@ -586,7 +586,7 @@ static RESULT M_Added(void *const arg)
         { "data/stg7bg.anm", "data/stage7.std" },
     };
     const int32_t stage = g_Session->run.stage;
-    FAIL_IF(stage < 0 || stage > 7, "no stage %d", stage);
+    FAIL_IF(stage < 0 || stage > STAGE_EXTRA, "no stage %d", stage);
     Timer_Set(&m_Stage.script.time, 0);
     m_Stage.script.index = 0;
     m_Stage.camera.pos = (VEC3) {};

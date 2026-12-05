@@ -245,14 +245,14 @@ static void M_SetDrain(int32_t minimum, const float share)
     int32_t drain = X87_Ftol(
         (float)(g_Session->cherry.value - g_Session->cherry.offset) * share);
     switch (g_Session->run.difficulty) {
-    case 2:
+    case DIFFICULTY_HARD:
         drain /= 2;
         break;
-    case 3:
+    case DIFFICULTY_LUNATIC:
         drain /= 4;
         break;
-    case 4:
-    case 5:
+    case DIFFICULTY_EXTRA:
+    case DIFFICULTY_PHANTASM:
         drain /= 3;
         break;
     default:

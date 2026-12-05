@@ -133,10 +133,10 @@ static bool M_IsExtraState(const M_STATE state)
 static bool M_CharacterOpen(const int32_t character)
 {
     switch (g_Settings.difficulty) {
-    case 4:
+    case DIFFICULTY_EXTRA:
         return Progress_IsExtraUnlocked(character * 2)
             || Progress_IsExtraUnlocked(character * 2 + 1);
-    case 5:
+    case DIFFICULTY_PHANTASM:
         return Progress_IsPhantasmUnlocked(character * 2)
             || Progress_IsPhantasmUnlocked(character * 2 + 1);
     default:
@@ -148,9 +148,9 @@ static bool M_ShotOpen(const int32_t shot)
 {
     const int32_t index = g_Session->run.character * 2 + shot;
     switch (g_Settings.difficulty) {
-    case 4:
+    case DIFFICULTY_EXTRA:
         return Progress_IsExtraUnlocked(index);
-    case 5:
+    case DIFFICULTY_PHANTASM:
         return Progress_IsPhantasmUnlocked(index);
     default:
         return true;

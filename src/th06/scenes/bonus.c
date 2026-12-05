@@ -46,19 +46,19 @@ static void M_AddBonus(void)
         bonus += g_Session->player.bombs * 1000000;
     }
     switch (g_Session->run.difficulty) {
-    case 0:
+    case DIFFICULTY_EASY:
         bonus /= 2;
         bonus -= bonus % 10;
         break;
-    case 2:
+    case DIFFICULTY_HARD:
         bonus = M_Wrap((int64_t)bonus * 12) / 10;
         bonus -= bonus % 10;
         break;
-    case 3:
+    case DIFFICULTY_LUNATIC:
         bonus = M_Wrap((int64_t)bonus * 15) / 10;
         bonus -= bonus % 10;
         break;
-    case 4:
+    case DIFFICULTY_EXTRA:
         bonus = M_Wrap((int64_t)bonus * 2);
         bonus -= bonus % 10;
         break;

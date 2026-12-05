@@ -938,7 +938,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 static RESULT M_Added(void *const arg)
 {
     const int32_t stage = g_Session->run.stage;
-    FAIL_IF(stage < 0 || stage > 8, "no stage %d", stage);
+    FAIL_IF(stage < 0 || stage > STAGE_PHANTASM, "no stage %d", stage);
     Timer_Set(&m_Stage.script.time, 0);
     m_Stage.script.index = 0;
     m_Stage.camera.pos = (VEC3) {};
