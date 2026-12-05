@@ -26,7 +26,7 @@ static void M_Update(void)
         Session_AdvanceStage();
         GameManager_BeginStage(nullptr, nullptr, nullptr);
     }
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 const SCENE_STRATEGY g_SceneBonus = {

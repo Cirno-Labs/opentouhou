@@ -22,7 +22,7 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     Fake_Called("MusicRoom_Update");
-    Scene_Request(SCENE_TITLE);
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 const SCENE_STRATEGY g_SceneMusicRoom = {

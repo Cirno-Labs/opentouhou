@@ -43,19 +43,19 @@ static void M_Latch(const uint16_t keys)
     };
     Input_Latch(&input);
     Fake_Reset();
-    fake_Scene.last_request = SCENE_NONE;
+    fake_Scene.event = FAKE_SCENE_NO_EVENT;
 }
 
 // Reads what the scene asked of the driver.
 static M_RESULT M_Result(void)
 {
-    if (fake_Scene.last_request == SCENE_SCORE_ENTRY) {
+    if (fake_Scene.event == SCENE_EVENT_ENTER_SCORE) {
         return M_NAME;
     }
-    if (Fake_CallCount("Scene_Pop") != 0) {
+    if (fake_Scene.event == SCENE_EVENT_DONE) {
         return M_RESUME;
     }
-    return fake_Scene.last_request == SCENE_OPENING ? M_EXIT : M_WAIT;
+    return fake_Scene.event == SCENE_EVENT_ABORT_GAME ? M_EXIT : M_WAIT;
 }
 
 static M_RESULT M_Update(const uint16_t keys)

@@ -1443,7 +1443,7 @@ static void M_Update(void)
 {
     const bool music_on = Audio_IsMusicOn();
     if (M_Run(g_Input, music_on, Audio_GetSongMeasure())) {
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     }
 }
 

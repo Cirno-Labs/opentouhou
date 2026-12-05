@@ -46,10 +46,10 @@ static bool M_Frame(const uint16_t keys)
 {
     Wait_VSync();
     M_Sense(keys);
-    const int requests = Fake_CallCount("Scene_Request");
+    const int notifies = Fake_CallCount("Scene_Notify");
     g_SceneMusicRoom.update();
-    return Fake_CallCount("Scene_Request") != requests
-        && fake_Scene.last_request == SCENE_TITLE;
+    return Fake_CallCount("Scene_Notify") != notifies
+        && fake_Scene.event == SCENE_EVENT_DONE;
 }
 
 static int M_SongCalls(void)

@@ -13,15 +13,15 @@ static void M_Update(void)
     Fake_Called("GameOver_Update");
     switch (Fake_GetReturn("GameOver_Update", 0)) {
     case FAKE_GAME_OVER_NAME:
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
         break;
     case FAKE_GAME_OVER_RESUME:
         GameManager_EndCredit(true);
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
         break;
     case FAKE_GAME_OVER_EXIT:
         GameManager_EndCredit(false);
-        Scene_Request(SCENE_OPENING);
+        Scene_Notify(SCENE_EVENT_ABORT_GAME);
         break;
     default:
         break;

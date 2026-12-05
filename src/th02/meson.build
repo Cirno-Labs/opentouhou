@@ -74,7 +74,7 @@ th02_main_lib = static_library(
   th02_version,
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_scene_lib],
+  link_with: [pc98_scene_strategy_lib, shell_scene_lib],
 )
 
 th02_sprites = [

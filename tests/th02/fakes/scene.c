@@ -3,11 +3,11 @@
 #include "tests/th02/fakes/fake.h"
 
 FAKE_SCENE fake_Scene;
-const SCENE_FLOW g_SceneFlow = {};
+const SCENE_STACK *const g_SceneStack = &fake_Scene.stack;
 
-RESULT Scene_Init(const SCENE_FLOW *const flow)
+RESULT Scene_Register(void)
 {
-    Fake_Called("Scene_Init");
+    Fake_Called("Scene_Register");
     return OK;
 }
 
@@ -17,33 +17,19 @@ bool Scene_Update(void)
     return true;
 }
 
-void Scene_Push(const SCENE scene)
+void Scene_Notify(const SCENE_EVENT event)
 {
-    Fake_Called("Scene_Push");
-    fake_Scene.last_push = scene;
-    fake_Scene.pushed = true;
+    Fake_Called("Scene_Notify");
+    fake_Scene.event = event;
 }
 
-void Scene_Pop(void)
+bool Scene_IsOpen(const SCENE scene)
 {
-    Fake_Called("Scene_Pop");
-    fake_Scene.pushed = false;
-}
-
-void Scene_Request(const SCENE scene)
-{
-    Fake_Called("Scene_Request");
-    fake_Scene.last_request = scene;
-}
-
-SCENE Scene_Get(void)
-{
-    Fake_Called("Scene_Get");
-    return fake_Scene.scene;
-}
-
-SCENE Scene_GetTop(void)
-{
-    Fake_Called("Scene_GetTop");
-    return fake_Scene.pushed ? fake_Scene.last_push : fake_Scene.scene;
+    Fake_Called("Scene_IsOpen");
+    for (int32_t i = 0; i < fake_Scene.stack.depth; i++) {
+        if (fake_Scene.stack.scenes[i] == scene) {
+            return true;
+        }
+    }
+    return false;
 }

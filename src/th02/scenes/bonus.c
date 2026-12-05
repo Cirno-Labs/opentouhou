@@ -185,7 +185,7 @@ static void M_EndExtra(void)
     Scores_MarkClear(g_Session->shot_type, true, g_Session->continues_used);
     Score_ClearDelta();
     Session_FinishStory();
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 // Begins the next stage once the leave wipe ends, then pops.
@@ -211,7 +211,7 @@ static void M_Leave(void)
         &assets->stages[session->stage],
         &assets->stage_patterns[session->stage],
         &assets->bombs[session->shot_type]);
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 static void M_Update(void)

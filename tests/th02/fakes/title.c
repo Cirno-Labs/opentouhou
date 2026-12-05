@@ -27,13 +27,15 @@ static void M_Update(void)
 {
     Fake_Called("Title_Update");
     if (fake_Title.quit) {
-        Scene_Request(SCENE_NONE);
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (
         fake_Title.action == TITLE_MENU_START
         || fake_Title.action == TITLE_MENU_EXTRA) {
         Session_Announce();
-        Scene_Request(
-            g_Session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
+        Scene_Notify(
+            g_Session->stage == STAGE_ENDING //
+                ? SCENE_EVENT_OPEN_ENDING
+                : SCENE_EVENT_START);
     }
 }
 
@@ -46,7 +48,7 @@ static RESULT M_OpeningBegin(const SCENE from)
 {
     Program_Enter(from);
     const bool demo = from == SCENE_GAMEPLAY && g_Session->demo_num != 0;
-    Scene_Request(demo ? SCENE_SCORE_BROWSE : SCENE_TITLE);
+    Scene_Notify(demo ? SCENE_EVENT_OPEN_SCORES : SCENE_EVENT_DONE);
     return OK;
 }
 

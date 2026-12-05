@@ -63,7 +63,7 @@ static void M_Begin(
     const INPUT_SAMPLE *const input)
 {
     Fake_Reset();
-    fake_Scene.last_request = SCENE_NONE;
+    fake_Scene.event = FAKE_SCENE_NO_EVENT;
     SESSION session = *g_Session;
     session.stage = stage;
     session.rank = run->rank;
@@ -89,7 +89,7 @@ static bool M_Update(const INPUT_SAMPLE *const input)
 {
     Input_Latch(input);
     g_SceneBonus.update();
-    return Fake_CallCount("Scene_Pop") != 0;
+    return Fake_CallCount("Scene_Notify") != 0;
 }
 
 TEST(normal_bonus_draws_rows_and_awards_existing_delta)
@@ -410,7 +410,7 @@ TEST(stage_bonus_wipes_out_then_begins_the_next_stage)
     M_Begin(STAGE_2, &run, &m_Idle);
     CHECK(!M_PressOnce());
     CHECK(M_PressOnce());
-    CHECK_EQ_INT(Fake_CallCount("Scene_Pop"), 1);
+    CHECK_EQ_INT(Fake_CallCount("Scene_Notify"), 1);
     CHECK_EQ_INT(g_Session->stage, STAGE_3);
     CHECK_EQ_INT(fake_Score.delta, 0);
     CHECK_EQ_INT(Fake_CallCount("GameManager_BeginStage"), 1);

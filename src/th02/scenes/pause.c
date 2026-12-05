@@ -172,7 +172,10 @@ static void M_Run(uint16_t pause_keys)
         }
         if (result != PAUSE_INPUT) {
             GameManager_Resume(result == PAUSE_QUIT, m_Pause.keys);
-            Scene_Pop();
+            Scene_Notify(
+                result == PAUSE_QUIT //
+                    ? SCENE_EVENT_ABORT_GAME
+                    : SCENE_EVENT_RESUME_GAME);
             return;
         }
         pause_keys = keys;

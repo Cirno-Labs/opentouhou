@@ -22,7 +22,7 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     Fake_Called("Options_Update");
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 const SCENE_STRATEGY g_SceneOptions = {

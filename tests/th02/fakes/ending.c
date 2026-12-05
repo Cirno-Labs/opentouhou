@@ -25,7 +25,7 @@ static void M_Update(void)
 {
     Fake_Called("Ending_Update");
     if (Fake_GetReturn("Ending_Update", 0) != 0) {
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     }
 }
 

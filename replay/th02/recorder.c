@@ -238,7 +238,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
 // Returns whether gameplay runs a stage, its bonus or its leave wipe.
 static bool M_Playing(void)
 {
-    return Scene_Get() == SCENE_GAMEPLAY && Scene_GetTop() != SCENE_GAME_OVER;
+    return Scene_IsOpen(SCENE_GAMEPLAY) && !Scene_IsOpen(SCENE_GAME_OVER);
 }
 
 static bool M_Tick(const void *const input)

@@ -53,7 +53,7 @@ static void M_Update(void)
     if (running && !Input_HasLogoKey(g_Input)) {
         M_Draw();
     } else {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_LOGO_END);
     }
 }
 

@@ -67,9 +67,9 @@ static bool M_Frame(const uint16_t keys)
     sample.cancel = (keys & GAME_KEY_CANCEL) != 0;
     sample.ok = (keys & GAME_KEY_OK) != 0;
     Input_Latch(&sample);
-    const int pops = Fake_CallCount("Scene_Pop");
+    const int pops = Fake_CallCount("Scene_Notify");
     g_SceneOptions.update();
-    return Fake_CallCount("Scene_Pop") != pops;
+    return Fake_CallCount("Scene_Notify") != pops;
 }
 
 static void M_Select(const int row)
