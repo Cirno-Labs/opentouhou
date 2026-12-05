@@ -1,5 +1,6 @@
 #include "tests/scene_test.h"
 #include "tests/test.h"
+#include "tests/test_dir.h"
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
@@ -33,10 +34,6 @@
 
 // Marks that the faked title notifies nothing.
 #define M_NO_EVENT ((SCENE_EVENT) - 1)
-
-struct VFS {
-    bool user;
-};
 
 struct GFX_TEXTURE {
     bool alive;
@@ -81,31 +78,40 @@ static RESULT M_Asset(void)
     return OK;
 }
 
-bool Vfs_Exists(const VFS *vfs, const char *path)
+// Returns a VFS over a test directory of its own, with an empty TOUHOU.DAT
+// in the game files.
+static VFS *M_Files(const char *const name, const bool data)
 {
-    CHECK(!m_Fixture.in_tick);
-    return false;
-}
-
-RESULT Vfs_Open(VFS *vfs, const char *path, VFS_MODE mode, READER *out)
-{
-    CHECK(!m_Fixture.in_tick);
-    Reader_OpenBuffer(out, nullptr, 0, nullptr);
-    return OK;
+    char *const directory = TestDir_Prepare(name);
+    if (data) {
+        char *const path = TestDir_Join(directory, "TOUHOU.DAT");
+        TestDir_Write(path, "", 0);
+        Mem_Free(path);
+    }
+    VFS *const vfs = Vfs_Create(&g_HeapAllocator);
+    CHECK(IS_OK(Vfs_MountDir(vfs, "", directory, 0, false)));
+    Mem_Free(directory);
+    return vfs;
 }
 
 VFS *Shell_GetFiles(void)
 {
-    static VFS files;
+    static VFS *files;
     CHECK(!m_Fixture.in_tick);
-    return &files;
+    if (files == nullptr) {
+        files = M_Files("files", true);
+    }
+    return files;
 }
 
 VFS *Shell_GetUserFiles(void)
 {
-    static VFS files = { .user = true };
+    static VFS *files;
     CHECK(!m_Fixture.in_tick);
-    return &files;
+    if (files == nullptr) {
+        files = M_Files("user", false);
+    }
+    return files;
 }
 
 bool Shell_GetKeyPress(INPUT_BINDING *key)
