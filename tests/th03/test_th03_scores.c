@@ -75,16 +75,17 @@ static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Fake_Reset();
     m_EventCount = 0;
     m_Faded = false;
     Arena_Init(&fixture->arena, "TH03 scores test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    M_Assets(allocator, &g_Program.assets.scores);
-    memset((uint8_t *)g_Program.assets.scores.background.pixels, 2, 640 * 400);
+    M_Assets(allocator, &fake_Assets.scores);
+    memset((uint8_t *)fake_Assets.scores.background.pixels, 2, 640 * 400);
     for (size_t bank = 0; bank < 2; bank++) {
         uint8_t *const glyphs =
-            (uint8_t *)g_Program.assets.scores.alphabet[bank].pixels;
+            (uint8_t *)fake_Assets.scores.alphabet[bank].pixels;
         for (size_t glyph = 0; glyph < 49; glyph++) {
             glyphs[glyph * 32 * 32] =
                 bank == 1 ? 1 + glyph % 15 : 4 + glyph % 3;
@@ -94,12 +95,11 @@ static void M_Init(FIXTURE *const fixture)
     label->advance = 8;
     label->rows[0] = 0x8000;
     for (size_t character = 0; character < 10; character++) {
-        g_Program.assets.scores.characters[character] =
-            (FONTS_TEXT) { label, 1 };
+        fake_Assets.scores.characters[character] = (FONTS_TEXT) { label, 1 };
     }
     for (size_t rank = 0; rank < 4; rank++) {
         SPRITE_PIXEL *const rank_pixels =
-            (SPRITE_PIXEL *)g_Program.assets.scores.ranks[rank].pixels;
+            (SPRITE_PIXEL *)fake_Assets.scores.ranks[rank].pixels;
         rank_pixels[0] =
             (SPRITE_PIXEL) { .color = 4 + rank, .clear = true, .active = true };
         HIGH_SCORE_SECTION *const section =

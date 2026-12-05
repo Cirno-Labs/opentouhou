@@ -1,6 +1,6 @@
 #include "th01/scenes/bonus.h"
 
-#include "th01/assets.h"
+#include "th01/assets/state.h"
 #include "th01/bonus.h"
 #include "th01/program.h"
 #include "th01/session.h"

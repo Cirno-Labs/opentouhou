@@ -4,6 +4,7 @@
 #include "th02/assets/loaders/fonts.h"
 #include "th02/assets/loaders/saves.h"
 #include "th02/assets/loaders/sprites.h"
+#include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/bomb.h"
 #include "th02/bosses/boss.h"
@@ -59,57 +60,67 @@ static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
 PROGRAM_SHARED g_Program;
 
 static PROGRAM m_Program;
-static const char *const m_SceneNames[] = {
-    "",        "gameplay",   "Extra",         "high scores",
-    "options", "music room", "demo playback",
-};
+static ARENA m_Arena;
+static PROGRAM_ASSETS m_Assets;
+
+const PROGRAM_ASSETS *const g_Assets = &m_Assets;
+
+static RESULT M_LoadSceneAssets(VFS *const files)
+{
+    const ALLOCATOR *const allocator = Arena_Allocator(&m_Arena);
+    const FONTS_GLYPH_LOADER font =
+        Fonts_GetGlyphLoader(&g_Program.display.font);
+    MUST(Sprites_LoadLogo(files, allocator, &m_Assets.logo));
+    MUST(Title_LoadAssets(files, allocator, &m_Assets.title));
+    MUST(Options_LoadAssets(&font, allocator, &m_Assets.options));
+    MUST(MusicRoom_LoadAssets(files, &font, allocator, &m_Assets.music_room));
+    MUST(Select_LoadAssets(files, &font, allocator, &m_Assets.select));
+    MUST(Scores_LoadAssets(files, allocator, &m_Assets.scores));
+    return Ending_LoadAssets(files, &font, allocator, &m_Assets.ending);
+}
 
 static RESULT M_LoadAssets(VFS *const files)
 {
-    MUST(Data_LoadDemos(files, g_Program.assets.demos));
+    MUST(M_LoadSceneAssets(files));
+    MUST(Data_LoadDemos(files, m_Assets.demos));
     RESULT result = Sprites_LoadGameplay(
-        files, Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.gameplay);
+        files, Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     if (IS_OK(result)) {
         for (uint8_t shot = 0; IS_OK(result) && shot < SHOT_TYPE_COUNT;
              shot++) {
             result = Sprites_LoadBomb(
-                files, shot, Arena_Allocator(&g_Program.assets.arena),
-                &g_Program.assets.bombs[shot]);
+                files, shot, Arena_Allocator(&m_Arena), &m_Assets.bombs[shot]);
         }
         if (IS_OK(result)) {
             result = Sprites_LoadMarisa(
-                files, Arena_Allocator(&g_Program.assets.arena),
-                &g_Program.assets.gameplay.bosses.marisa);
+                files, Arena_Allocator(&m_Arena),
+                &m_Assets.gameplay.bosses.marisa);
         }
         if (IS_OK(result)) {
             result = Sprites_LoadMima(
-                files, Arena_Allocator(&g_Program.assets.arena),
-                &g_Program.assets.gameplay.bosses.mima);
+                files, Arena_Allocator(&m_Arena),
+                &m_Assets.gameplay.bosses.mima);
         }
         if (IS_OK(result)) {
             result = Sprites_LoadSigma(
-                files, Arena_Allocator(&g_Program.assets.arena),
-                &g_Program.assets.gameplay.bosses.sigma);
+                files, Arena_Allocator(&m_Arena),
+                &m_Assets.gameplay.bosses.sigma);
         }
         for (uint8_t stage = 0; IS_OK(result) && stage < STAGE_COUNT; stage++) {
-            g_Program.assets.stage_patterns[stage] =
-                g_Program.assets.gameplay.patterns;
+            m_Assets.stage_patterns[stage] = m_Assets.gameplay.patterns;
             result = Sprites_LoadStage(
-                files, stage, Arena_Allocator(&g_Program.assets.arena),
-                &g_Program.assets.stage_patterns[stage],
-                &g_Program.assets.stages[stage]);
+                files, stage, Arena_Allocator(&m_Arena),
+                &m_Assets.stage_patterns[stage], &m_Assets.stages[stage]);
             if (IS_OK(result)) {
                 result = Scripts_LoadDialogue(
-                    files, stage, Arena_Allocator(&g_Program.assets.arena),
-                    &g_Program.assets.gameplay.bosses.stages[stage]);
+                    files, stage, Arena_Allocator(&m_Arena),
+                    &m_Assets.gameplay.bosses.stages[stage]);
             }
         }
     }
     if (IS_OK(result)) {
-        result = Data_LoadMusic(
-            files, Arena_Allocator(&g_Program.assets.arena),
-            &g_Program.assets.music);
+        result =
+            Data_LoadMusic(files, Arena_Allocator(&m_Arena), &m_Assets.music);
     }
     return result;
 }
@@ -155,7 +166,6 @@ static RESULT M_Init(void)
 {
     g_Program.display.font_saved = false;
     m_Program.initialized = false;
-    g_Program.run.request = TITLE_MENU_NONE;
     g_Program.run.game_over = g_Program.run.ending_program = false;
     g_Program.run.save_scores = g_Program.run.save_settings = m_Program.failed =
         false;
@@ -164,7 +174,7 @@ static RESULT M_Init(void)
     m_Program.audio.output = nullptr;
     Audio_InitEffects(nullptr);
     Wait_BeginApplication(&m_Program.clock);
-    Arena_Init(&g_Program.assets.arena, "TH02 assets", 32 * 1024 * 1024);
+    Arena_Init(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
     VFS *const files = Shell_GetFiles();
     MUST(Data_MountArchive(files));
     MUST(Saves_LoadScores(files, Shell_GetUserFiles(), &g_Program.run.scores));
@@ -173,27 +183,28 @@ static RESULT M_Init(void)
         LOG_LEVEL_WARNING);
     MUST(Fonts_Load(&g_Program.display.font));
     MUST(M_LoadAssets(files));
+    const FONTS_TRAM_LOADER tram_font =
+        Fonts_GetTramLoader(&g_Program.display.font);
+    GameManager_Init(&tram_font);
     PMD_EFFECTS *effect_bank;
-    MUST(Data_LoadEffects(
-        files, Arena_Allocator(&g_Program.assets.arena), &effect_bank));
+    MUST(Data_LoadEffects(files, Arena_Allocator(&m_Arena), &effect_bank));
     MUST(Pmd_Init(
-        effect_bank, PMD_BOARD_86, 0, Arena_Allocator(&g_Program.assets.arena),
+        effect_bank, PMD_BOARD_86, 0, Arena_Allocator(&m_Arena),
         &m_Program.audio.pmd));
     m_Program.host_origin = Shell_GetWallClock() * 1000;
     Audio_InitEffects(m_Program.audio.pmd);
     if (Audio_IsInitialized()) {
         Result_Log(
             PmdOutput_Create(
-                Arena_Allocator(&g_Program.assets.arena),
-                &m_Program.audio.output),
+                Arena_Allocator(&m_Arena), &m_Program.audio.output),
             LOG_LEVEL_WARNING);
     }
     Audio_InitMusic(
-        m_Program.audio.pmd, m_Program.audio.output, &g_Program.assets.music,
+        m_Program.audio.pmd, m_Program.audio.output, &m_Assets.music,
         g_Settings.music != SETTINGS_MUSIC_OFF);
     g_Program.display.saved_gaiji = g_Program.display.gaiji;
     g_Program.display.font_saved = true;
-    Video_Init(Arena_Allocator(&g_Program.assets.arena));
+    Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
     Text_DisplayInit(&g_Program.display.text, 0);
     Text_ConsoleInit(
@@ -268,13 +279,6 @@ static bool M_FinishTick(void)
         Result_Log(error, LOG_LEVEL_ERROR);
         success = false;
     }
-    if (g_Program.run.request != TITLE_MENU_NONE) {
-        LOG_ERROR(
-            "cannot open %s: its assets are not loaded",
-            m_SceneNames[g_Program.run.request]);
-        g_Program.run.request = TITLE_MENU_NONE;
-        success = false;
-    }
     m_Program.failed |= !success;
     return success;
 }
@@ -310,25 +314,10 @@ static void M_Shutdown(void)
     }
     Audio_InitEffects(nullptr);
     m_Program.audio.pmd = nullptr;
-    Arena_Free(&g_Program.assets.arena);
+    Arena_Free(&m_Arena);
     GameManager_End();
     g_Program.run.save_scores = g_Program.run.save_settings = false;
-    memset(&g_Program.assets.gameplay, 0, sizeof(g_Program.assets.gameplay));
-    memset(g_Program.assets.demos, 0, sizeof(g_Program.assets.demos));
-    memset(&g_Program.assets.music, 0, sizeof(g_Program.assets.music));
-    memset(
-        g_Program.assets.stage_patterns, 0,
-        sizeof(g_Program.assets.stage_patterns));
-    memset(g_Program.assets.stages, 0, sizeof(g_Program.assets.stages));
-    memset(g_Program.assets.bombs, 0, sizeof(g_Program.assets.bombs));
-    memset(g_Program.assets.bomb_tail, 0, sizeof(g_Program.assets.bomb_tail));
-    memset(g_Program.assets.bomb_slack, 0, sizeof(g_Program.assets.bomb_slack));
-    memset(&g_Program.assets.ending, 0, sizeof(g_Program.assets.ending));
-    memset(&g_Program.assets.options, 0, sizeof(g_Program.assets.options));
-    memset(&g_Program.assets.select, 0, sizeof(g_Program.assets.select));
-    memset(&g_Program.assets.scores, 0, sizeof(g_Program.assets.scores));
-    memset(
-        &g_Program.assets.music_room, 0, sizeof(g_Program.assets.music_room));
+    memset(&m_Assets, 0, sizeof(m_Assets));
 }
 
 void Program_EnableLiveClock(void)

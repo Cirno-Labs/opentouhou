@@ -92,6 +92,7 @@ static void M_Begin(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Fake_Reset();
     m_Faded = true;
     m_Music = false;
@@ -99,14 +100,14 @@ static void M_Begin(FIXTURE *const fixture)
     m_FadeCount = m_Starts = 0;
     Arena_Init(&fixture->arena, "Ending test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
-    M_Assets(allocator, &g_Program.assets.ending);
+    M_Assets(allocator, &fake_Assets.ending);
     SESSION *const session = &g_Program.run.session;
     session->paletted[0] = 1;
     session->credits = 3;
     session->seed = 2000;
     session->skill = 70;
     fixture->stop.kind = CUTSCENE_END;
-    g_Program.assets.cutscenes.endings[0] = (CUTSCENE_SCRIPT) {
+    fake_Assets.cutscenes.endings[0] = (CUTSCENE_SCRIPT) {
         .commands = &fixture->stop,
         .count = 1,
     };

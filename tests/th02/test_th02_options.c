@@ -42,7 +42,7 @@ static void M_Init(
     TestTram_Fill(0x99, 0x99);
     g_Settings = settings;
     *m_Session = session;
-    g_Program.assets.title.menu.glyphs = &f->glyphs;
+    fake_Assets.title.menu.glyphs = &f->glyphs;
     Text_ConsoleInit(&g_Program.display.console, 0x81);
     g_Program.display.console.cursor_column = 31;
     g_Program.display.console.cursor_row = 7;

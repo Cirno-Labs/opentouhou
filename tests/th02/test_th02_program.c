@@ -158,20 +158,18 @@ TEST(save_and_audio_failures_stop_future_ticks)
     }
 }
 
-TEST(quitting_and_unavailable_scenes_stop_the_program)
+TEST(quitting_stops_the_program)
 {
-    for (unsigned quit = 0; quit < 2; quit++) {
-        START start = { .rank = 1, .stage = 127 };
-        M_Begin(&start);
-        fake_Title.quit = quit != 0;
-        fake_Title.action = quit != 0 ? TITLE_MENU_NONE : TITLE_MENU_SCORES;
-        const INPUT_SAMPLE input = {};
-        char trace[256];
-        CHECK(!M_Tick(&input, trace));
-        CHECK_EQ_STR(trace, "Title_Update");
-        CHECK_EQ_INT(Program_Failed(), quit == 0);
-        g_GameDesc.shutdown();
-    }
+    START start = { .rank = 1, .stage = 127 };
+    M_Begin(&start);
+    fake_Title.quit = true;
+    fake_Title.action = TITLE_MENU_NONE;
+    const INPUT_SAMPLE input = {};
+    char trace[256];
+    CHECK(!M_Tick(&input, trace));
+    CHECK_EQ_STR(trace, "Title_Update");
+    CHECK(!Program_Failed());
+    g_GameDesc.shutdown();
 }
 
 TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
@@ -185,7 +183,7 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(
             trace,
-            "Title_Update on_start Sprites_BuildBombTail GameManager_Begin "
+            "Title_Update on_start GameManager_Begin "
             "GameManager_BeginStage");
         CHECK(M_View().playing);
         CHECK_EQ_INT(M_View().stage, 2);

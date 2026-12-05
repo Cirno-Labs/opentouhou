@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/program.h"
 #include "tests/th02/fakes/stage.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_tram.h"
@@ -33,7 +34,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(fixture, 0, sizeof(*fixture));
     Fake_Reset();
     memset(&fake_Stage, 0, sizeof(fake_Stage));
-    PAUSE_ASSETS *const assets = &g_Program.assets.gameplay.pause;
+    PAUSE_ASSETS *const assets = &fake_Assets.gameplay.pause;
     static const uint16_t codes[5] = { 'R', 'Q', '?', 'N', 'Y' };
     for (size_t i = 0; i < 5; i++) {
         fixture->characters[i] =

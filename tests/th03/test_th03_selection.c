@@ -26,13 +26,14 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
 {
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Fake_Reset();
     Arena_Init(&fixture->arena, "TH03 selection test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Palette_Init();
     Text_InitRam();
-    SELECTION_ASSETS *const assets = &g_Program.assets.selection;
-    TEXT_GLYPH *const gaiji = g_Program.assets.title.gaiji;
+    SELECTION_ASSETS *const assets = &fake_Assets.selection;
+    TEXT_GLYPH *const gaiji = fake_Assets.title.gaiji;
     const SPRITE_PIXEL *const pixels =
         Arena_AllocZ(&fixture->arena, 192 * 192 * 2 * sizeof(SPRITE_PIXEL));
     const SPRITE_BANK portrait = { 192, 192, 2, pixels };

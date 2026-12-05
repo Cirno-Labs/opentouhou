@@ -7,7 +7,9 @@ Takes the paths of C files. For each src/th02/<name>.c, every non-static
 top-level definition (a function, or a g_-style variable) must have its
 name appear somewhere in src/th02/<name>.h: the header is then the whole
 export surface of the module, with nothing reachable from outside it
-that it does not declare. A name is only checked
+that it does not declare; program.c's g_Assets is declared with its type
+in assets/state.h instead, which the scenes include without the
+program's header. A name is only checked
 by text search, so a coincidental substring match in a comment or an
 unrelated declaration is not told apart from the real one; this check is
 a floor, not a full linker-level audit.
@@ -56,10 +58,11 @@ def exports(lines: list[str]) -> list[tuple[int, str, bool]]:
     return found
 
 
-# The game descriptor keeps its historical name instead of g_Program, and
-# each boss strategy keeps its g_Boss<Name> name instead of g_<Name>.
+# The game descriptor keeps its historical name instead of g_Program, the
+# program's assets view is g_Assets in every game, and each boss strategy
+# keeps its g_Boss<Name> name instead of g_<Name>.
 VARIABLE_ALLOWLIST = {
-    "program": {"g_GameDesc"},
+    "program": {"g_GameDesc", "g_Assets"},
     "mima": {"g_BossMima"},
     "rika": {"g_BossRika"},
     "meira": {"g_BossMeira"},
@@ -107,6 +110,9 @@ def main(argv: list[str] | None = None) -> int:
         if not header.exists():
             continue
         header_text = header.read_text(encoding="utf-8")
+        assets = path.parent / "assets" / "state.h"
+        if path.stem == "program" and assets.exists():
+            header_text += assets.read_text(encoding="utf-8")
         source_lines = path.read_text(encoding="utf-8").split("\n")
         prefix = "".join(word.capitalize() for word in path.stem.split("_"))
         for index, export_name, function in exports(source_lines):

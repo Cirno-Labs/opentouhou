@@ -16,17 +16,18 @@ static void M_Init(const uint8_t stage)
 {
     Fake_Reset();
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     memset(&fake_Kept, 0, sizeof(fake_Kept));
     fake_Scene.last_request = SCENE_COUNT;
     Arena_Init(&m_Arena, "TH03 dialogue test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&m_Arena));
     for (int32_t character = 0; character < 9; character++) {
-        g_Program.assets.cutscenes.dialogue[character][0].count =
+        fake_Assets.cutscenes.dialogue[character][0].count =
             100 + character * 2;
-        g_Program.assets.cutscenes.dialogue[character][1].count =
+        fake_Assets.cutscenes.dialogue[character][1].count =
             101 + character * 2;
     }
-    g_Program.assets.cutscenes.bonus.count = 40;
+    fake_Assets.cutscenes.bonus.count = 40;
     g_Program.run.session.paletted[0] = 5;
     g_Program.run.session.stage = stage;
 }

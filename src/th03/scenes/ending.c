@@ -1,6 +1,7 @@
 #include "th03/scenes/ending.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/cutscene.h"
 #include "th03/display/draw.h"
@@ -701,8 +702,7 @@ static RESULT M_Begin(const SCENE from)
     const int32_t character = Session_GetCharacter(session->paletted[0]);
     ASSERT(character >= 0);
     M_Start(
-        &g_Program.assets.ending,
-        &g_Program.assets.cutscenes.endings[character], session,
+        &g_Assets->ending, &g_Assets->cutscenes.endings[character], session,
         &g_Program.run.clock);
     Program_Enter(from);
     return OK;

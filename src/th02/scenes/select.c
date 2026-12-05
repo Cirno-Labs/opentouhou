@@ -1,6 +1,7 @@
 #include "th02/scenes/select.h"
 
 #include "th02/assets/loaders/saves.h"
+#include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
@@ -369,7 +370,7 @@ static RESULT M_Begin(SCENE)
     Saves_GetClears(&g_Program.run.scores, &clears);
     memset(&m_Select, 0, sizeof(m_Select));
     m_Select.session = session;
-    m_Select.assets = &g_Program.assets.select;
+    m_Select.assets = &g_Assets->select;
     M_BeginRender(
         session, m_Select.assets,
         session->stage == STAGE_EXTRA ? clears.extra : clears.game);
@@ -409,8 +410,7 @@ static const char *const m_Shots[] = {
     "  ☆☆ＣＬＥＡＲＥＤ☆☆  ",
 };
 
-// Loads tselect.pi, the three portraits and the texts.
-static RESULT M_Load(
+RESULT Select_LoadAssets(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, SELECT_ASSETS *const assets)
 {
@@ -450,17 +450,7 @@ static RESULT M_Load(
     return OK;
 }
 
-static RESULT M_Init(void)
-{
-    const FONTS_GLYPH_LOADER font =
-        Fonts_GetGlyphLoader(&g_Program.display.font);
-    return M_Load(
-        Shell_GetFiles(), &font, Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.select);
-}
-
 const SCENE_STRATEGY g_SceneSelect = {
-    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
 };

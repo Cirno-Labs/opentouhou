@@ -44,6 +44,7 @@ static PI_IMAGE M_Picture(
 static void M_Init(FIXTURE *const fixture)
 {
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
     Fake_Reset();
     m_Loads = 0;
     memset(fixture, 0, sizeof(*fixture));
@@ -52,18 +53,17 @@ static void M_Init(FIXTURE *const fixture)
     Palette_Init();
     Text_InitRam();
     for (size_t i = 0; i < 6; i++) {
-        g_Program.assets.stage_intro.backgrounds[i] = M_Picture(
+        fake_Assets.stage_intro.backgrounds[i] = M_Picture(
             &fixture->arena, 640, i == 0 ? 400 : 96, (uint8_t)(i + 2));
     }
-    g_Program.assets.battle.frame = M_Picture(&fixture->arena, 640, 48, 3);
+    fake_Assets.battle.frame = M_Picture(&fixture->arena, 640, 48, 3);
     for (size_t i = 0; i < 5; i++) {
-        g_Program.assets.stage_intro.enemies[i] =
+        fake_Assets.stage_intro.enemies[i] =
             M_Picture(&fixture->arena, 640, 192, 4);
     }
     for (size_t i = 0; i < 18; i++) {
-        g_Program.assets.battle.shots[i][0] =
-            M_Picture(&fixture->arena, 320, 16, 1);
-        g_Program.assets.battle.shots[i][1] =
+        fake_Assets.battle.shots[i][0] = M_Picture(&fixture->arena, 320, 16, 1);
+        fake_Assets.battle.shots[i][1] =
             M_Picture(&fixture->arena, 320, 128, 2);
     }
     SPRITE_PIXEL *const pixels =
@@ -72,7 +72,7 @@ static void M_Init(FIXTURE *const fixture)
     pixels[192 * 192] =
         (SPRITE_PIXEL) { .clear = true, .color = 11, .active = true };
     for (size_t i = 0; i < 9; i++) {
-        g_Program.assets.selection.portraits[i] =
+        fake_Assets.selection.portraits[i] =
             (SPRITE_BANK) { 192, 192, 2, pixels };
     }
     SPRITE_PIXEL *const numbers =
@@ -81,14 +81,13 @@ static void M_Init(FIXTURE *const fixture)
         numbers[i * 32 * 34] =
             (SPRITE_PIXEL) { .clear = true, .color = 15 - i, .active = true };
     }
-    g_Program.assets.stage_intro.numbers =
-        (SPRITE_BANK) { 32, 34, 10, numbers };
+    fake_Assets.stage_intro.numbers = (SPRITE_BANK) { 32, 34, 10, numbers };
     TEXT_GLYPH *const glyph = Arena_AllocZ(&fixture->arena, sizeof(TEXT_GLYPH));
     glyph->advance = 8;
     glyph->rows[0] = 0x1000;
     for (size_t i = 0; i < 9; i++) {
-        g_Program.assets.stage_intro.titles[i] = (FONTS_TEXT) { glyph, 1 };
-        g_Program.assets.stage_intro.names[i] = (FONTS_TEXT) { glyph, 1 };
+        fake_Assets.stage_intro.titles[i] = (FONTS_TEXT) { glyph, 1 };
+        fake_Assets.stage_intro.names[i] = (FONTS_TEXT) { glyph, 1 };
     }
     g_Program.run.session.mode = SESSION_STORY;
     g_Program.run.session.paletted[0] = g_Program.run.session.paletted[1] = 1;
@@ -317,8 +316,7 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
     const WAIT_CLOCK clock = g_Program.run.clock;
     uint8_t *const visible = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
     memcpy(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE);
-    StageIntro_DrawBackground(
-        &g_Program.assets.stage_intro, &g_Program.run.session);
+    StageIntro_DrawBackground(&fake_Assets.stage_intro, &g_Program.run.session);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->pages[1][0], 4);

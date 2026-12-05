@@ -1,6 +1,7 @@
 #include "th02/scenes/logo.h"
 
 #include "th02/assets/loaders/sprites.h"
+#include "th02/assets/state.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
@@ -24,7 +25,7 @@ static M_LOGO m_Logo;
 
 static void M_Draw(void)
 {
-    const BFNT *const sprites = &g_Program.assets.logo;
+    const BFNT *const sprites = &g_Assets->logo;
     Video_TickLogo(&m_Logo.logo, sprites->pixels);
     GFX_COLOR palette[16];
     ZunLogo1_Palette(&m_Logo.logo, sprites->palette, palette);
@@ -35,13 +36,6 @@ static void M_Draw(void)
 int32_t Logo_GetFrame(void)
 {
     return m_Logo.logo.frame;
-}
-
-static RESULT M_Init(void)
-{
-    return Sprites_LoadLogo(
-        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.logo);
 }
 
 static RESULT M_Begin(SCENE)
@@ -60,8 +54,7 @@ static void M_Update(void)
     if (!edge || --m_Logo.wait != 0) {
         return;
     }
-    const bool running =
-        Video_TickLogo(&m_Logo.logo, g_Program.assets.logo.pixels);
+    const bool running = Video_TickLogo(&m_Logo.logo, g_Assets->logo.pixels);
     if (running && !Input_HasLogoKey(g_Input)) {
         M_Draw();
     } else {
@@ -70,7 +63,6 @@ static void M_Update(void)
 }
 
 const SCENE_STRATEGY g_SceneLogo = {
-    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
 };

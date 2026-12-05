@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
+#include "tests/th02/fakes/program.h"
 #include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
@@ -36,7 +37,7 @@ static void M_Init(void)
     Palette_Init();
     Palette_SetToneQuiet(50);
     TestSaves_Defaults(&g_Program.run.scores);
-    SCORES_ASSETS *const assets = &g_Program.assets.scores;
+    SCORES_ASSETS *const assets = &fake_Assets.scores;
     for (int i = 0; i < 16; i++) {
         assets->palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
     }

@@ -77,7 +77,6 @@ typedef struct {
     const GAMEPLAY_ASSETS *source_assets;
     const STAGE_ASSETS *stage;
     const BOMB_ASSETS *bomb;
-    const uint8_t *bomb_transition_tail;
     bool fix_bomb_transition_overread;
     GAMEPLAY_ASSETS assets;
     STAGE_LOOP loop;
@@ -93,6 +92,10 @@ typedef struct {
 #define CONTINUE_INVINCIBILITY_FRAMES 200
 
 static GAME_MANAGER m_GameManager;
+static FONTS_TRAM_LOADER m_Font;
+static uint8_t m_BombSlack[BOMB_TAIL_SLACK];
+static uint8_t m_BombTail[BOMB_TAIL_SIZE];
+static const uint8_t m_NoSlack[BOMB_TAIL_SLACK];
 
 static void M_DemoBegin(DEMO *const demo, const DEMO_RECORD *const record)
 {
@@ -402,10 +405,7 @@ static void M_BeginStage(
     m_GameManager.stage = stage;
     m_GameManager.bomb = bomb;
     if (!m_GameManager.fix_bomb_transition_overread) {
-        ASSERT(m_GameManager.bomb_transition_tail != nullptr);
-        memcpy(
-            m_GameManager.bomb_tail, m_GameManager.bomb_transition_tail,
-            sizeof(m_GameManager.bomb_tail));
+        memcpy(m_GameManager.bomb_tail, m_BombTail, sizeof(m_BombTail));
     }
     m_GameManager.assets = *m_GameManager.source_assets;
     m_GameManager.assets.patterns = *patterns;
@@ -480,18 +480,29 @@ static GAME_MANAGER_RESULT M_Result(void)
         : GAME_MANAGER_GAME_OVER;
 }
 
+void GameManager_Init(const FONTS_TRAM_LOADER *const font)
+{
+    m_Font = *font;
+    memset(m_BombSlack, 0, sizeof(m_BombSlack));
+    memset(m_BombTail, 0, sizeof(m_BombTail));
+}
+
 void GameManager_Begin(
     SESSION *const session, const GAMEPLAY_ASSETS *const assets,
     const DEMO_RECORD *const demo, const int32_t highest_record,
-    const bool fix_bomb_transition_overread,
-    const uint8_t *const bomb_transition_tail)
+    const bool fix_bomb_transition_overread)
 {
+    const bool demo_run = session->demo_num != 0;
+    Sprites_BuildBombTail(
+        &m_Font, demo_run, demo_run ? m_NoSlack : m_BombSlack, m_BombTail);
+    if (demo_run) {
+        Sprites_FillDemoBombSlack(&assets->patterns, m_BombSlack);
+    }
     Heap_End();
     memset(&m_GameManager, 0, sizeof(m_GameManager));
     m_GameManager.session = session;
     m_GameManager.source_assets = assets;
     m_GameManager.fix_bomb_transition_overread = fix_bomb_transition_overread;
-    m_GameManager.bomb_transition_tail = bomb_transition_tail;
     Score_Init();
     Player_Init();
     Effects_InitSparks();

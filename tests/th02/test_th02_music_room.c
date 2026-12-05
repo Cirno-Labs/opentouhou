@@ -73,11 +73,10 @@ static FIXTURE *M_Init(void)
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init();
-    // Without files, the init clears the room and fails to load it.
     TestInit_Begin();
-    CHECK(!Result_Ignore(g_SceneMusicRoom.init()));
-    MUSIC_ROOM_ASSETS *const assets = &g_Program.assets.music_room;
-    MENU_ASSETS *const menu = &g_Program.assets.title.menu;
+    CHECK(IS_OK(g_SceneMusicRoom.init()));
+    MUSIC_ROOM_ASSETS *const assets = &fake_Assets.music_room;
+    MENU_ASSETS *const menu = &fake_Assets.title.menu;
     memset(assets, 0, sizeof(*assets));
     memset(menu, 0, sizeof(*menu));
     memset(fixture->background, 2, sizeof(fixture->background));

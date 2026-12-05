@@ -1,6 +1,7 @@
 #include "th03/scenes/title.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
@@ -504,7 +505,7 @@ static void M_FinishIteration(void)
 
 static void M_Start(void)
 {
-    const TITLE_ASSETS *const assets = &g_Program.assets.title;
+    const TITLE_ASSETS *const assets = &g_Assets->title;
     SESSION *const session = &g_Program.run.session;
     WAIT_CLOCK *const clock = &g_Program.run.clock;
     memset(&m_Opening, 0, sizeof(m_Opening));

@@ -3,6 +3,7 @@
 #include "th03/assets/loaders/data.h"
 #include "th03/assets/loaders/fonts.h"
 #include "th03/assets/loaders/saves.h"
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/cutscene.h"
 #include "th03/display/palette.h"
@@ -38,11 +39,17 @@ static const char *const m_DataFiles[] = {
 PROGRAM_SHARED g_Program;
 
 static PROGRAM m_Program;
+static ARENA m_Arena;
+static TEXT_FONT m_Font;
+static PROGRAM_ASSETS m_Assets;
+
+const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 
 static RESULT M_Init(void)
 {
     memset(&m_Program, 0, sizeof(m_Program));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&m_Assets, 0, sizeof(m_Assets));
     Input_Reset();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
@@ -61,54 +68,48 @@ static RESULT M_Init(void)
         Shell_GetFiles(), Shell_GetUserFiles(), &g_Program.run.scores));
     g_Program.run.session.characters_unlocked =
         Saves_CharactersUnlocked(&g_Program.run.scores);
-    Arena_Init(&g_Program.assets.arena, "TH03 assets", 32 * 1024 * 1024);
+    Arena_Init(&m_Arena, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
-        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.music));
+        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.music));
     MUST(Pmd_Init(
-        g_Program.assets.music.effects, PMD_BOARD_86, 0,
-        Arena_Allocator(&g_Program.assets.arena), &m_Program.pmd));
+        m_Assets.music.effects, PMD_BOARD_86, 0, Arena_Allocator(&m_Arena),
+        &m_Program.pmd));
     if (Audio_IsInitialized()) {
         Result_Log(
-            PmdOutput_Create(
-                Arena_Allocator(&g_Program.assets.arena), &m_Program.audio),
+            PmdOutput_Create(Arena_Allocator(&m_Arena), &m_Program.audio),
             LOG_LEVEL_WARNING);
     }
     Audio_InitEffects(m_Program.pmd);
-    MUST(Fonts_Load(&g_Program.assets.font));
+    MUST(Fonts_Load(&m_Font));
     MUST(Title_Load(
-        Shell_GetFiles(), &g_Program.assets.font,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.title));
+        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));
     MUST(Selection_Load(
-        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.selection));
+        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.selection));
     MUST(StageIntro_Load(
-        Shell_GetFiles(), &g_Program.assets.font,
-        Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.stage_intro));
+        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        &m_Assets.stage_intro));
     MUST(Gameplay_Load(
-        Shell_GetFiles(), &g_Program.assets.font,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.battle));
+        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        &m_Assets.battle));
     MUST(Scores_Load(
-        Shell_GetFiles(), &g_Program.assets.font,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.scores));
+        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        &m_Assets.scores));
     MUST(Winner_Load(
-        Shell_GetFiles(), &g_Program.assets.font,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.winner));
+        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        &m_Assets.winner));
     MUST(GameOver_Load(
-        Shell_GetFiles(), &g_Program.assets.font,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.game_over));
+        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        &m_Assets.game_over));
     MUST(Cutscene_Load(
-        Shell_GetFiles(), &g_Program.assets.font, g_Program.assets.title.gaiji,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.cutscenes));
+        Shell_GetFiles(), &m_Font, m_Assets.title.gaiji,
+        Arena_Allocator(&m_Arena), &m_Assets.cutscenes));
     MUST(Ending_Load(
-        Shell_GetFiles(), &g_Program.assets.font,
-        Arena_Allocator(&g_Program.assets.arena), &g_Program.assets.ending));
+        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        &m_Assets.ending));
     MUST(MusicRoom_Load(
-        Shell_GetFiles(), &g_Program.assets.font,
-        Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.music_room));
-    Video_Init(Arena_Allocator(&g_Program.assets.arena));
+        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        &m_Assets.music_room));
+    Video_Init(Arena_Allocator(&m_Arena));
     Palette_Init();
     Palette_Show();
     Text_InitRam();
@@ -172,7 +173,7 @@ static bool M_Tick(const void *const input)
     if (first_tick) {
         Hook_Call(PROGRAM_EVENT_START, session);
         Audio_InitMusic(
-            m_Program.pmd, m_Program.audio, &g_Program.assets.music,
+            m_Program.pmd, m_Program.audio, &m_Assets.music,
             session->options.music == 1);
         if (session->options.music == 2) {
             LOG_WARNING("TH03 MIDI playback is unavailable");
@@ -213,10 +214,11 @@ static void M_Shutdown(void)
     Audio_InitEffects(nullptr);
     PmdOutput_Free(m_Program.audio);
     Present_Shutdown();
-    Fonts_Free(&g_Program.assets.font);
-    Arena_Free(&g_Program.assets.arena);
+    Fonts_Free(&m_Font);
+    Arena_Free(&m_Arena);
     memset(&m_Program, 0, sizeof(m_Program));
     memset(&g_Program, 0, sizeof(g_Program));
+    memset(&m_Assets, 0, sizeof(m_Assets));
     Input_Reset();
 }
 

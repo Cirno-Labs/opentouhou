@@ -1,5 +1,6 @@
 #include "th03/scenes/dialogue.h"
 
+#include "th03/assets/state.h"
 #include "th03/cutscene.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -32,8 +33,7 @@ static RESULT M_BeginDialogue(const SCENE from)
     Video_Clear();
     Text_Clear(TEXT_WHITE);
     Cutscene_Begin(
-        &g_Program.assets.cutscenes.dialogue[character][part],
-        &g_Program.run.clock);
+        &g_Assets->cutscenes.dialogue[character][part], &g_Program.run.clock);
     Program_Enter(from);
     M_Play(SCENE_STAGE_INTRO, true);
     return OK;
@@ -51,7 +51,7 @@ static RESULT M_BeginBonus(const SCENE from)
     Video_AccessPage(0);
     Video_Clear();
     Video_ShowPage(0);
-    Cutscene_Begin(&g_Program.assets.cutscenes.bonus, &g_Program.run.clock);
+    Cutscene_Begin(&g_Assets->cutscenes.bonus, &g_Program.run.clock);
     Program_Enter(from);
     M_Play(SCENE_OPENING, true);
     return OK;

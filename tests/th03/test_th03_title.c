@@ -49,7 +49,8 @@ static void M_InitReveal(ARENA *const arena)
 {
     Fake_Reset();
     memset(&g_Program, 0, sizeof(g_Program));
-    TITLE_ASSETS *const assets = &g_Program.assets.title;
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
+    TITLE_ASSETS *const assets = &fake_Assets.title;
     m_AudioCount = 0;
     Arena_Init(arena, "TH03 title test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
@@ -178,7 +179,8 @@ static void M_Init(ARENA *const arena)
 {
     Fake_Reset();
     memset(&g_Program, 0, sizeof(g_Program));
-    TITLE_ASSETS *const assets = &g_Program.assets.title;
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
+    TITLE_ASSETS *const assets = &fake_Assets.title;
     SESSION *const session = &g_Program.run.session;
     Arena_Init(arena, "TH03 opening test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));

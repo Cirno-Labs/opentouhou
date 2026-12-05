@@ -1,5 +1,6 @@
 #include "th02/scenes/title.h"
 
+#include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
@@ -607,9 +608,7 @@ static TITLE_MENU_EVENTS M_MenuEvents(
         // The score browse runs as its own scene and begins this one again.
         m_Opening.program.phase = M_PHASE_SCORES;
         return events;
-    } else if (
-        events.action == TITLE_MENU_MUSIC
-        && g_Program.assets.music_room.background.view.pixels != nullptr) {
+    } else if (events.action == TITLE_MENU_MUSIC) {
         // So does the music room.
         m_Opening.program.phase = M_PHASE_MUSIC;
         return events;
@@ -742,16 +741,14 @@ static void M_Clear(void)
     M_ScreenInit();
     Session_CancelStart();
     M_MenuInit();
-    m_Opening.assets = &g_Program.assets.title;
+    m_Opening.assets = &g_Assets->title;
     m_Opening.session = &g_Program.run.session;
     m_Opening.settings = &g_Settings;
     m_Opening.console = &g_Program.display.console;
     m_Opening.scores = &g_Program.run.scores;
 }
 
-// Loads the title; a failure leaves assets cleared and the allocator group
-// to its owner.
-static RESULT M_Load(
+RESULT Title_LoadAssets(
     VFS *const files, const ALLOCATOR *const allocator,
     TITLE_ASSETS *const assets)
 {
@@ -786,7 +783,7 @@ void Title_BeginProgram(void)
     Palette_SetTone(0);
     Text_ConsoleClear(&g_Program.display.console);
     Draw_ClipReset();
-    g_Program.display.gaiji = g_Program.assets.title.gaiji;
+    g_Program.display.gaiji = g_Assets->title.gaiji;
     M_BeginDisplay();
     M_BeginProgram();
 }
@@ -806,9 +803,6 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
         Scene_Request(SCENE_MUSIC_ROOM);
     } else if (menu->action == TITLE_MENU_DEMO) {
         M_StartDemo(menu);
-    } else if (menu->action != TITLE_MENU_NONE) {
-        g_Program.run.request = menu->action;
-        Scene_Request(SCENE_NONE);
     }
 }
 
@@ -846,10 +840,7 @@ static void M_Update(void)
 static RESULT M_Init(void)
 {
     M_Clear();
-    MUST(M_Load(
-        Shell_GetFiles(), Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.title));
-    g_Program.display.gaiji = g_Program.assets.title.gaiji;
+    g_Program.display.gaiji = g_Assets->title.gaiji;
     return OK;
 }
 

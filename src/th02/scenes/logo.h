@@ -8,5 +8,5 @@
 int32_t Logo_GetFrame(void);
 
 // Runs the launcher logo until it fades out or a key skips it, then
-// switches to the title; its init loads the logo.
+// switches to the title.
 extern const SCENE_STRATEGY g_SceneLogo;

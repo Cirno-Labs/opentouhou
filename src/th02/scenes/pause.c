@@ -1,10 +1,12 @@
 #include "th02/scenes/pause.h"
 
+#include "th02/assets/state.h"
 #include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/game_manager.h"
 #include "th02/input.h"
 #include "th02/program.h"
+#include "th02/stage.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -52,7 +54,7 @@ static void M_Draw(
     const PAUSE_DRAW_KIND kind, const uint16_t x, const uint16_t y,
     const uint16_t attribute)
 {
-    const PAUSE_ASSETS *const assets = &g_Program.assets.gameplay.pause;
+    const PAUSE_ASSETS *const assets = &g_Assets->gameplay.pause;
     ASSERT(kind >= PAUSE_RESUME_TEXT && kind <= PAUSE_BLANK);
     if (kind < PAUSE_HEADING) {
         Text_PutText(x, y, &assets->labels[kind], UINT16_MAX, attribute);

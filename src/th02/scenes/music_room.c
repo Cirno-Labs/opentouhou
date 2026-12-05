@@ -1,6 +1,7 @@
 #include "th02/scenes/music_room.h"
 
 #include "th02/assets/loaders/scripts.h"
+#include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/palette.h"
@@ -403,8 +404,7 @@ static RESULT M_Begin(SCENE)
     m_Room.selection = m_Room.playing;
     m_Room.next_visible_page = 1;
     M_BeginRender(
-        &g_Program.assets.music_room, &g_Program.assets.title.menu,
-        m_Room.selection);
+        &g_Assets->music_room, &g_Assets->title.menu, m_Room.selection);
     M_Run();
     return OK;
 }
@@ -445,8 +445,7 @@ static void M_Reset(void)
     M_InitRender();
 }
 
-// Loads op3.pi, the track choices and the comments from music.txt.
-static RESULT M_Load(
+RESULT MusicRoom_LoadAssets(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const assets)
 {
@@ -467,11 +466,7 @@ static RESULT M_Load(
 static RESULT M_Init(void)
 {
     M_Reset();
-    const FONTS_GLYPH_LOADER font =
-        Fonts_GetGlyphLoader(&g_Program.display.font);
-    return M_Load(
-        Shell_GetFiles(), &font, Arena_Allocator(&g_Program.assets.arena),
-        &g_Program.assets.music_room);
+    return OK;
 }
 
 const SCENE_STRATEGY g_SceneMusicRoom = {

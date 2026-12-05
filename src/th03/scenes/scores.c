@@ -2,6 +2,7 @@
 
 #include "th03/assets/loaders/pictures.h"
 #include "th03/assets/loaders/saves.h"
+#include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
@@ -494,7 +495,7 @@ static RESULT M_Begin(const SCENE from)
     Session_ShowScores(session, from == SCENE_TITLE);
     Program_Enter(from);
     M_Start(
-        &g_Program.assets.scores, &g_Program.run.scores, session,
+        &g_Assets->scores, &g_Program.run.scores, session,
         &g_Program.run.clock);
     return OK;
 }

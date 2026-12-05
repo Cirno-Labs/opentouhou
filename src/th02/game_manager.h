@@ -26,12 +26,15 @@ typedef struct {
     uint16_t keys;
 } GAME_MANAGER_EVENTS;
 
-// Starts a run; keep session and assets alive until done. Without the
-// bomb overread fix, a complete 72-byte tail is required.
+// Keeps font, which builds the bomb tail, and clears the slack that a demo
+// leaves for the next game.
+void GameManager_Init(const FONTS_TRAM_LOADER *font);
+
+// Starts a run; keep session and assets alive until done. Builds the bomb
+// tail that the transition reads without the bomb overread fix.
 void GameManager_Begin(
     SESSION *session, const GAMEPLAY_ASSETS *assets, const DEMO_RECORD *demo,
-    int32_t highest_record, bool fix_bomb_transition_overread,
-    const uint8_t *bomb_transition_tail);
+    int32_t highest_record, bool fix_bomb_transition_overread);
 
 // Begins the next stage, keeping run state, weapon cadence and RNG cursor;
 // after a clear, the score delta must be committed.
