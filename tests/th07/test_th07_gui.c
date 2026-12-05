@@ -209,15 +209,15 @@ static void M_Open(const char *const case_name, const int32_t stage)
 static void M_SetUp(const char *const case_name, const int32_t stage)
 {
     M_Open(case_name, stage);
-    CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_Register(GuiSetup_Calc), LOG_LEVEL_ERROR));
 }
 
-// Runs the stage clear dialogue, which pushes the bonus, and a frame after.
+// Runs the stage clear dialogue, which clears the stage, and a frame after.
 static void M_RunStageClear(void)
 {
     GuiSetup_StartMsg(M_STAGE_CLEAR_MSG);
     GuiSetup_Run(1);
-    CHECK_EQ_INT(fake_Scene.last_push, SCENE_EVENT_STAGE_CLEAR);
+    CHECK(GuiSetup_Result().stage_cleared);
     GuiSetup_Run(1);
 }
 
@@ -665,7 +665,7 @@ static void M_GoToNextStage(const char *const case_name)
     Session_SetStageCleared(true);
     Gui_Remove();
     Session_SetStage(2);
-    CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_Register(GuiSetup_Calc), LOG_LEVEL_ERROR));
 }
 
 TEST(the_next_stage_lays_the_tiles_out)
@@ -713,7 +713,7 @@ TEST(a_gameplay_register_resets_the_interface)
     Gui_ShowFullPowerPopup();
     CHECK(g_Gui->popups.notice.shown);
     Gui_Remove();
-    CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_Register(GuiSetup_Calc), LOG_LEVEL_ERROR));
     CHECK(!g_Gui->popups.notice.shown);
     for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
         CHECK(
@@ -745,7 +745,7 @@ TEST(the_next_stage_keeps_the_interface)
     CHECK(Anm_GetScript(M_TITLE_SCRIPT) == nullptr);
     CHECK_EQ_INT(g_Gui->msg.script, 0);
     Session_SetStage(2);
-    CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_Register(GuiSetup_Calc), LOG_LEVEL_ERROR));
     for (int32_t j = 0; j < GUI_SPRITE_COUNT; j++) {
         CHECK(g_GuiDraw->sprites[j].pos.x == placed[j].x);
         CHECK(g_GuiDraw->sprites[j].pos.y == placed[j].y);

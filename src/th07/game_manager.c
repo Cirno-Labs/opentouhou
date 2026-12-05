@@ -22,7 +22,9 @@
 
 #include "core/base/assert.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/io/writer.h"
 #include "core/math/x87.h"
 #include "stg/random.h"
 
@@ -76,6 +78,78 @@ static CHAIN_STATUS M_DrawBullets(void *const arg)
     Bullet_DrawLasers();
     Item_Draw();
     Bullet_DrawBullets();
+    return CHAIN_CONTINUE;
+}
+
+// Writes the replay being played to path again if its score changed.
+static void M_ResaveReplay(const char *const path)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
+    const bool saved =
+        Result_Log(Replay_ResaveIfScoreChanged(&writer), LOG_LEVEL_WARNING);
+    size_t size;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    if (saved && size != 0) {
+        Saves_PutReplayFile(path, data, size);
+    } else if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+}
+
+// Goes on from a stage whose dialogue ended: shows the whole score, then
+// enters the score in practice and after Extra, shows the loading screen
+// of the next stage, or ends the replay or the game.
+static void M_EndStage(const GAME_MANAGER *const gm)
+{
+    Session_ShowScore();
+    if (g_Session->run.in_practice) {
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+    } else if (g_Session->run.stage < STAGE_6) {
+        if (g_Session->run.in_replay
+            && !Replay_HasStage(g_Session->run.stage + 1)) {
+            Scene_Notify(SCENE_EVENT_REPLAY_END);
+            return;
+        }
+        Gui_ShowNextStage();
+    } else if (!g_Session->run.in_replay) {
+        if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
+            Progress_MarkCleared(
+                g_Session->run.shot_index, DIFFICULTY_EXTRA, false);
+        }
+        if (g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
+            Progress_CountClear();
+        }
+        Session_MarkCleared();
+        Scene_Notify(
+            g_Session->run.difficulty >= DIFFICULTY_EXTRA
+                ? SCENE_EVENT_ENTER_SCORE
+                : SCENE_EVENT_GAME_CLEAR);
+    } else {
+        // Only a Phantasm replay is saved again, as in the original.
+        if (g_Session->run.stage == STAGE_PHANTASM) {
+            M_ResaveReplay(gm->mode.replay_path);
+        }
+        Scene_Notify(SCENE_EVENT_REPLAY_END);
+    }
+}
+
+// Runs the interface in its slot of the update chain: begins the next
+// stage, opens the stage clear bonus and ends the stage as the dialogue
+// asks.
+static CHAIN_STATUS M_CalcGui(void *const arg)
+{
+    const GUI_RESULT result = Gui_Update();
+    if (result.next_stage) {
+        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    }
+    if (result.stage_cleared) {
+        Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
+    }
+    if (result.stage_ended) {
+        M_EndStage(&m_GameManager);
+    }
     return CHAIN_CONTINUE;
 }
 
@@ -148,7 +222,7 @@ static RESULT M_Added(void *const arg)
     MUST(Enemy_Register(), "enemies");
     MUST(Enemy_Load(), "enemy scripts");
     MUST(Effect_Register(), "effects");
-    MUST(Gui_Register(), "interface");
+    MUST(Gui_Register(M_CalcGui), "interface");
     MUST(Gui_RegisterDraw(), "interface");
     if (!g_Session->run.in_replay) {
         Result_Ignore(Replay_Register(REPLAY_RECORD, "replay/th7_00.rpy"));

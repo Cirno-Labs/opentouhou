@@ -10,9 +10,20 @@ GUI fake_GuiState;
 const GUI *const g_Gui = &fake_GuiState;
 FAKE_GUI fake_Gui;
 
-RESULT Gui_Register(void)
+RESULT Gui_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
+    fake_Gui.calc = calc;
     return fake_Gui.on_register != nullptr ? fake_Gui.on_register() : OK;
+}
+
+GUI_RESULT Gui_Update(void)
+{
+    return fake_Gui.result;
+}
+
+void Gui_ShowNextStage(void)
+{
+    fake_Gui.next_stage_shown++;
 }
 
 void Gui_Remove(void)

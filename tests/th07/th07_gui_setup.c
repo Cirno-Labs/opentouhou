@@ -31,6 +31,7 @@
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
+static GUI_RESULT m_Result;
 
 static void M_ClearCalls(void)
 {
@@ -44,6 +45,7 @@ static void M_ClearCalls(void)
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
     fake_Scene.request_count = 0;
     fake_Scene.last_request = (SCENE_EVENT)-1;
+    memset(&m_Result, 0, sizeof(m_Result));
 }
 
 ANM_BUILDER_ANM *GuiSetup_AddAnm(ANM_BUILDER *const builder)
@@ -169,7 +171,7 @@ RESULT GuiSetup_SetUpStage(
 {
     GuiSetup_WriteData(case_name, stage, msg);
     GuiSetup_Start(stage);
-    return Gui_Register();
+    return Gui_Register(GuiSetup_Calc);
 }
 
 void GuiSetup_SetUp(
@@ -190,6 +192,17 @@ void GuiSetup_TearDown(void)
     GfxRecorder_Stop();
     Mem_Free(m_Directory);
     m_Directory = nullptr;
+}
+
+CHAIN_STATUS GuiSetup_Calc(void *const arg)
+{
+    m_Result = Gui_Update();
+    return CHAIN_CONTINUE;
+}
+
+GUI_RESULT GuiSetup_Result(void)
+{
+    return m_Result;
 }
 
 void GuiSetup_Run(const int32_t frames)

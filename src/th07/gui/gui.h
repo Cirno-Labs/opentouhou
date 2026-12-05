@@ -4,6 +4,7 @@
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
+#include "stg/chain.h"
 #include "stg/msg.h"
 #include "stg/timer.h"
 
@@ -12,10 +13,10 @@
 // Runs the dialogue scripts (MSG) of a stage and the interface over the
 // play area. A dialogue holds the enemy timeline, stops the player from
 // shooting and bombing, ends the Border, collects the items, and ends the
-// stage: it pushes the stage clear bonus and switches the scene. The
-// interface keeps the state of the boss bar, the banners, the popups and
-// the transition between stages that other modules show. Their sprite
-// scripts run in the update; the draw callback records graphics. Timers
+// stage: its update returns the stage clear and the end of the stage to
+// the caller. The interface keeps the state of the boss bar, the banners, the
+// popups and the transition between stages that other modules show. Their
+// sprite scripts run in the update; the draw callback records graphics. Timers
 // run at the game speed. Names and texts are UTF-8.
 
 #define GUI_BOX_OPEN_FRAMES 60
@@ -108,16 +109,37 @@ typedef struct {
     } popups;
 } GUI;
 
+// Holds what the dialogue asks of the scene in the current frame.
+typedef struct {
+    // The update after Gui_ShowNextStage: the next stage begins.
+    bool next_stage;
+    // The stage is cleared: the stage clear bonus shows.
+    bool stage_cleared;
+    // The stage is over: the game goes on to the next stage, the score
+    // entry, the ending or the title.
+    bool stage_ended;
+} GUI_RESULT;
+
 extern const GUI *const g_Gui;
 
-// Adds the update element (priority 13); gui/draw.h adds the draw
-// element. Adding loads the portraits, the titles and the dialogue file of
+// Adds the update element (priority 13), which runs calc; gui/draw.h adds
+// the draw element. calc runs Gui_Update and applies its result. Adding
+// loads the portraits, the titles and the dialogue file of
 // g_Session->run.stage, 1 to 8. Except on the next stage, it also resets
 // g_Gui and loads the interface, the portraits of the character and the
 // loading screen. On the next stage, it keeps them, copies the play area
 // into the snapshot and lays the tiles out. Another stage, a missing file
 // or a dialogue file that Msg_Read rejects fails the add.
-RESULT Gui_Register(void);
+RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
+
+// Runs the interface and the dialogue script for a frame. Returns what
+// the script asks of the scene.
+GUI_RESULT Gui_Update(void);
+
+// Shows the caption of the loading screen and follows the script that
+// ended the stage, as GUI_MSG_TO_NEXT_STAGE. The next update returns
+// next_stage.
+void Gui_ShowNextStage(void);
 
 // Removes the update element and releases the stage's files. Outside the three
 // scenes that keep the interface, also releases the rest and ends the

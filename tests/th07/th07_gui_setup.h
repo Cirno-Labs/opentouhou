@@ -5,9 +5,11 @@
 
 #include "tests/msg_builder.h"
 #include "tests/th07/th07_anm_builder.h"
+#include "th07/gui.h"
 #include "th07/scene.h"
 
 #include "core/base/result.h"
+#include "stg/chain.h"
 
 #include <stdint.h>
 
@@ -53,6 +55,13 @@ void GuiSetup_SetUp(
     const char *case_name, int32_t stage, const MSG_BUILDER *msg);
 
 void GuiSetup_TearDown(void);
+
+// Runs Gui_Update in the gui's slot of the update chain and keeps its
+// result for GuiSetup_Result.
+CHAIN_STATUS GuiSetup_Calc(void *arg);
+
+// Returns what the last gui update returned.
+GUI_RESULT GuiSetup_Result(void);
 
 // Runs the update chain for frames frames.
 void GuiSetup_Run(int32_t frames);

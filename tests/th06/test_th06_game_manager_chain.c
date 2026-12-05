@@ -59,6 +59,9 @@ static void M_SetButton(const uint16_t mask, const bool down)
     Buttons_Update();
 }
 
+static CHAIN_STATUS (*m_GuiCalc)(void *arg);
+static GUI_RESULT m_GuiResult;
+
 static void M_Event(const char event)
 {
     m_Events[m_EventCount++] = event;
@@ -168,9 +171,15 @@ RESULT Effect_Register(void)
     return M_Register('F');
 }
 
-RESULT Gui_Register(void)
+RESULT Gui_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
+    m_GuiCalc = calc;
     return M_Register('G');
+}
+
+GUI_RESULT Gui_Update(void)
+{
+    return m_GuiResult;
 }
 
 RESULT Gui_RegisterDraw(void)
@@ -335,6 +344,8 @@ static void M_Setup(void)
     m_FadeFrames = 0;
     m_FadeColor = COLOR_WHITE;
     m_AfterCalls = 0;
+    m_GuiCalc = nullptr;
+    memset(&m_GuiResult, 0, sizeof(m_GuiResult));
     m_FrameResets = 0;
     m_ItemClears = 0;
     m_EventAtItemReset = '\0';
@@ -676,4 +687,57 @@ TEST(demo_accepts_partial_release_of_the_whole_button_word)
     M_SetButton(BUTTONS_MASK_bomb, false);
     Chain_RunCalc();
     CHECK_EQ_INT(m_Event, SCENE_EVENT_DONE);
+}
+
+// Ends a stage at stage on difficulty through the gui's slot, and returns
+// the event that it notifies.
+static SCENE_EVENT M_EndStage(
+    const int32_t stage, const int32_t difficulty, const bool practice,
+    const bool replay)
+{
+    Session_SetStage(stage);
+    Session_SetDifficulty(difficulty);
+    Session_SetPractice(practice);
+    Session_SetReplay(replay);
+    SESSION session = *g_Session;
+    session.run.game_cleared = false;
+    Session_Restore(&session);
+    m_Event = SCENE_EVENT_START;
+    memset(&m_GuiResult, 0, sizeof(m_GuiResult));
+    m_GuiResult.stage_ended = true;
+    m_GuiCalc(nullptr);
+    return m_Event;
+}
+
+TEST(the_end_of_a_stage_picks_the_next_scene)
+{
+    M_Setup();
+    M_Start();
+    SESSION session = *g_Session;
+    session.score.value = 5000;
+    Session_Restore(&session);
+    CHECK_EQ_INT(M_EndStage(1, 1, false, false), SCENE_EVENT_NEXT_STAGE);
+    CHECK_EQ_INT(g_Session->score.shown, 5000);
+    CHECK_EQ_INT(M_EndStage(5, 1, false, false), SCENE_EVENT_NEXT_STAGE);
+    CHECK_EQ_INT(M_EndStage(5, 0, false, false), SCENE_EVENT_GAME_CLEAR);
+    CHECK_EQ_INT(M_EndStage(6, 2, false, false), SCENE_EVENT_GAME_CLEAR);
+    CHECK_EQ_INT(M_EndStage(6, 2, false, true), SCENE_EVENT_REPLAY_END);
+    CHECK_EQ_INT(M_EndStage(1, 1, true, false), SCENE_EVENT_ENTER_SCORE);
+    CHECK(!g_Session->run.game_cleared);
+    CHECK_EQ_INT(M_EndStage(7, 4, false, false), SCENE_EVENT_ENTER_SCORE);
+    CHECK(g_Session->run.game_cleared);
+    CHECK_EQ_INT(M_EndStage(7, 4, false, true), SCENE_EVENT_REPLAY_END);
+    CHECK(!g_Session->run.game_cleared);
+    GameManager_Remove();
+}
+
+TEST(a_stage_clear_opens_the_bonus)
+{
+    M_Setup();
+    M_Start();
+    memset(&m_GuiResult, 0, sizeof(m_GuiResult));
+    m_GuiResult.stage_cleared = true;
+    m_GuiCalc(nullptr);
+    CHECK_EQ_INT(m_Event, SCENE_EVENT_STAGE_CLEAR);
+    GameManager_Remove();
 }

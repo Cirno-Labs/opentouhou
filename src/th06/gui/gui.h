@@ -3,6 +3,7 @@
 #include "th06/anm.h"
 
 #include "core/base/result.h"
+#include "stg/chain.h"
 #include "stg/msg.h"
 #include "stg/timer.h"
 
@@ -10,11 +11,11 @@
 
 // Runs the dialogue scripts (MSG) of a stage and the interface over the
 // play area. A dialogue holds the enemy timeline, stops the player from
-// shooting and bombing, and ends the stage: it pushes the stage clear bonus
-// and switches the scene. The interface keeps the state of the boss bar,
-// the banners and the popups that other modules show. Their sprite
-// scripts run in the update and draw callbacks record graphics. While the
-// game is frozen, the update does nothing. Names and texts are UTF-8.
+// shooting and bombing, and ends the stage: its update returns the stage
+// clear and the end of the stage to the caller. The interface keeps the state
+// of the boss bar, the banners and the popups that other modules show. Their
+// sprite scripts run in the update and draw callbacks record graphics. While
+// the game is frozen, the update does nothing. Names and texts are UTF-8.
 
 #define GUI_LINE_SCRIPT 0x702 // the script of the first dialogue line
 
@@ -80,23 +81,35 @@ typedef struct {
     } popups;
 } GUI;
 
+// Holds what the dialogue asks of the scene in the current frame.
+typedef struct {
+    // The stage is cleared: the stage clear bonus shows.
+    bool stage_cleared;
+    // The stage is over: the game goes on to the next stage, the score
+    // entry, the ending or the title.
+    bool stage_ended;
+} GUI_RESULT;
+
 extern const GUI *const g_Gui;
 
-// Adds the update element (priority 12); gui/draw.h adds the draw
-// element. Adding loads the portraits and the dialogue file of
-// g_Session->run.stage. Outside a next stage, it also resets g_Gui
-// and loads the interface, the loading screen and the portraits of the
-// character. In a next stage, it keeps them and lets the loading
-// screen leave. A dialogue file fails the add when a script runs past the
-// file, an instruction has fewer arguments than its opcode reads, a text
-// is neither UTF-8 nor CP932, or an instruction names a side, a line or a
-// song out of range. The jdiff of the dialogue file from the patches then
-// changes the text of its lines, as thcrap's MSG patcher does, and a line
-// past the second of a box is dropped. A replaced line with a translator
-// note shows the note. As thcrap marks the lines, the note hides at the
-// first replaced line of a script and at the first replaced line of
-// another box after the note.
-RESULT Gui_Register(void);
+// Adds the update element (priority 12), which runs calc; gui/draw.h adds
+// the draw element. calc runs Gui_Update and applies its result. Adding loads
+// the portraits and the dialogue file of g_Session->run.stage. Outside a next
+// stage, it also resets g_Gui and loads the interface, the loading screen and
+// the portraits of the character. In a next stage, it keeps them and lets the
+// loading screen leave. A dialogue file fails the add when a script runs past
+// the file, an instruction has fewer arguments than its opcode reads, a text is
+// neither UTF-8 nor CP932, or an instruction names a side, a line or a song out
+// of range. The jdiff of the dialogue file from the patches then changes the
+// text of its lines, as thcrap's MSG patcher does, and a line past the second
+// of a box is dropped. A replaced line with a translator note shows the note.
+// As thcrap marks the lines, the note hides at the first replaced line of a
+// script and at the first replaced line of another box after the note.
+RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
+
+// Runs the interface and the dialogue script for a frame, unless game time
+// is frozen. Returns what the script asks of the scene.
+GUI_RESULT Gui_Update(void);
 
 // Removes the update element and releases the stage's portraits and dialogue
 // file. Outside a next stage, also releases the rest.

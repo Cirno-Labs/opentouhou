@@ -925,3 +925,131 @@ TEST(a_dropped_calc_still_counts_the_score)
     CHECK_EQ_INT(g_Session->score.shown, 2);
     CHECK_EQ_INT(g_GameManager->stage_frames, 2);
 }
+
+// Ends the stage through the gui's slot at stage on difficulty, with shot
+// index 3 and a score of 12345.
+static void M_EndStage(const int32_t stage, const int32_t difficulty)
+{
+    Session_SetStage(stage);
+    Session_SetDifficulty(difficulty);
+    Session_SetShotIndex(3);
+    SESSION session = *g_Session;
+    session.score.value = 12345;
+    Session_Restore(&session);
+    fake_Scene.request_count = 0;
+    fake_Scene.last_request = (SCENE_EVENT)-1;
+    fake_Gui.result = (GUI_RESULT) { .stage_ended = true };
+    fake_Gui.calc(nullptr);
+    fake_Gui.result = (GUI_RESULT) {};
+}
+
+TEST(the_end_of_a_stage_goes_on_to_the_next_stage)
+{
+    M_Setup();
+    M_Start();
+    M_EndStage(3, 1);
+    CHECK_EQ_INT(g_Session->score.shown, 12345);
+    CHECK_EQ_INT(fake_Gui.next_stage_shown, 1);
+    CHECK_EQ_INT(fake_Scene.request_count, 0);
+    fake_Gui.result = (GUI_RESULT) { .next_stage = true };
+    fake_Gui.calc(nullptr);
+    CHECK_EQ_INT(fake_Scene.request_count, 1);
+    CHECK(fake_Scene.last_request == SCENE_EVENT_NEXT_STAGE);
+    GameManager_Remove();
+}
+
+TEST(the_end_of_a_stage_picks_the_scene_by_mode)
+{
+    static const struct {
+        int32_t stage;
+        int32_t difficulty;
+        bool practice;
+        bool replay;
+        SCENE_EVENT scene;
+        bool cleared;
+    } cases[] = {
+        { 3, 1, true, false, SCENE_EVENT_ENTER_SCORE, false },
+        { 3, 1, false, true, SCENE_EVENT_REPLAY_END, false },
+        { 6, 1, false, false, SCENE_EVENT_GAME_CLEAR, true },
+        { 6, 1, false, true, SCENE_EVENT_REPLAY_END, false },
+        { 7, 4, false, false, SCENE_EVENT_ENTER_SCORE, true },
+        { 8, 5, false, false, SCENE_EVENT_ENTER_SCORE, true },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        M_Setup();
+        M_Start();
+        Session_SetPractice(cases[i].practice);
+        Session_SetReplay(cases[i].replay);
+        M_EndStage(cases[i].stage, cases[i].difficulty);
+        CHECK(fake_Scene.last_request == cases[i].scene);
+        CHECK(g_Session->run.game_cleared == cases[i].cleared);
+        CHECK_EQ_INT(g_Session->score.shown, 12345);
+        CHECK_EQ_INT(fake_Gui.next_stage_shown, 0);
+        GameManager_Remove();
+    }
+}
+
+TEST(a_replay_with_the_next_stage_goes_on)
+{
+    M_Setup();
+    M_Start();
+    Session_SetReplay(true);
+    fake_Replay.has_stage[3] = true;
+    M_EndStage(3, 1);
+    CHECK(fake_Scene.last_request == SCENE_EVENT_REPLAY_END);
+    fake_Replay.has_stage[4] = true;
+    M_EndStage(3, 1);
+    CHECK_EQ_INT(fake_Gui.next_stage_shown, 1);
+    CHECK_EQ_INT(fake_Scene.request_count, 0);
+    GameManager_Remove();
+}
+
+TEST(clearing_extra_and_phantasm_counts_the_clear)
+{
+    M_Setup();
+    M_Start();
+    M_EndStage(7, 4);
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[4], 99);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[4].clears, 1);
+    GameManager_Remove();
+    M_Setup();
+    M_Start();
+    M_EndStage(8, 5);
+    CHECK_EQ_INT(g_Progress->clears[3].no_continues[4], 0);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[5].clears, 1);
+    GameManager_Remove();
+    M_Setup();
+    M_Start();
+    M_EndStage(6, 3);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[3].clears, 0);
+    GameManager_Remove();
+}
+
+TEST(only_a_phantasm_replay_is_saved_again)
+{
+    M_Setup();
+    M_Start();
+    Session_SetReplay(true);
+    M_EndStage(8, 5);
+    CHECK_EQ_INT(fake_Replay.resave_count, 1);
+    CHECK(fake_Scene.last_request == SCENE_EVENT_REPLAY_END);
+    GameManager_Remove();
+    M_Setup();
+    M_Start();
+    Session_SetReplay(true);
+    M_EndStage(7, 4);
+    CHECK_EQ_INT(fake_Replay.resave_count, 0);
+    CHECK_EQ_INT(g_Progress->play_stats.counts[4].clears, 0);
+    GameManager_Remove();
+}
+
+TEST(a_stage_clear_opens_the_bonus)
+{
+    M_Setup();
+    M_Start();
+    fake_Gui.result = (GUI_RESULT) { .stage_cleared = true };
+    fake_Gui.calc(nullptr);
+    CHECK_EQ_INT(fake_Scene.push_count, 1);
+    CHECK_EQ_INT(fake_Scene.last_push, SCENE_EVENT_STAGE_CLEAR);
+    GameManager_Remove();
+}
