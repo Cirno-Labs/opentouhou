@@ -4,11 +4,6 @@
 
 #include <string.h>
 
-OPTIONS_SAMPLE Options_GetSample(void)
-{
-    return (OPTIONS_SAMPLE) {};
-}
-
 RESULT Options_LoadAssets(
     const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     OPTIONS_ASSETS *out)

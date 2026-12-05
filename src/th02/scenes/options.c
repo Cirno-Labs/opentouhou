@@ -9,7 +9,6 @@
 #include "th02/input.h"
 #include "th02/menu.h"
 #include "th02/program.h"
-#include "th02/scenes/title.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
 
@@ -27,18 +26,18 @@ static const char *const m_Labels[] = {
 
 static const char m_Reset[] = "RESET";
 static const char m_Quit[] = "QUIT";
+static const char *const m_Ranks[] = {
+    "  EASY ",
+    " NORMAL",
+    "  HARD ",
+    "LUNATIC",
+};
+
 static const char *const m_Modes[] = {
     "OFF ",
     " FM ",
     "MIDI",
 };
-
-typedef struct {
-    bool initialized;
-    bool input_allowed;
-} OPTIONS;
-
-static OPTIONS m_Options;
 
 // Holds the frame wait between steps.
 static WAIT m_Wait;
@@ -90,9 +89,7 @@ static void M_PutRender(
             24, 16 + selection, Text_ToGaiji(m_Labels[selection]).glyphs,
             attribute);
         if (selection == 0) {
-            M_Value(
-                glyphs, 0, Menu_GetDifficultyName(settings->difficulty), 8, 0,
-                attribute);
+            M_Value(glyphs, 0, m_Ranks[settings->difficulty], 8, 0, attribute);
         } else if (selection == 1) {
             ASSERT(settings->music >= 0 && settings->music < 3);
             M_Value(glyphs, 1, m_Modes[settings->music], 3, 16, attribute);
@@ -124,7 +121,7 @@ static void M_PutRender(
 static void M_Put(const int8_t selection, const uint16_t attribute)
 {
     M_PutRender(
-        &g_Settings, g_Assets->title.menu.glyphs, g_Assets->options.reduction,
+        &g_Settings, g_Assets->title.glyphs, g_Assets->options.reduction,
         selection, attribute);
 }
 
@@ -142,7 +139,7 @@ static int32_t M_Ring(
 
 static void M_Change(const int32_t direction)
 {
-    const int8_t selection = Title_GetNav()->selection;
+    const int8_t selection = g_Menu->selection;
     SETTINGS *const settings = &g_Settings;
     M_Put(selection, TRAM_YELLOW);
     switch (selection) {
@@ -182,76 +179,32 @@ static void M_Reset(void)
     }
 }
 
-// Ends the menu on Quit: the main menu resumes at its OPTION item.
-static void M_Quit(MENU_NAV *const nav)
-{
-    nav->selection = 3;
-    nav->in_option = false;
-    m_Options.initialized = false;
-}
-
 // Runs one frame for keys; returns whether the menu quit.
 static bool M_Step(const uint16_t keys)
 {
-    MENU_NAV *const nav = Title_GetNav();
-    if (!m_Options.initialized) {
-        m_Options.initialized = true;
-        m_Options.input_allowed = false;
-        M_InitRender(g_Assets->title.menu.glyphs, g_Assets->options.reduction);
+    const MENU_EVENTS menu = Menu_Update(keys);
+    const int8_t selection = g_Menu->selection;
+    if (menu.redraw) {
+        M_InitRender(g_Assets->title.glyphs, g_Assets->options.reduction);
         for (int8_t i = 0; i < 7; i++) {
-            M_Put(i, nav->selection == i ? TRAM_WHITE : TRAM_YELLOW);
+            M_Put(i, selection == i ? TRAM_WHITE : TRAM_YELLOW);
         }
     }
-    if (keys == 0) {
-        m_Options.input_allowed = true;
+    if (menu.moved_from >= 0) {
+        M_Put(menu.moved_from, TRAM_YELLOW);
+        M_Put(selection, TRAM_WHITE);
     }
-    if (m_Options.input_allowed) {
-        if ((keys & GAME_KEY_UP) != 0) {
-            M_Put(nav->selection, TRAM_YELLOW);
-            Menu_Move(nav, 6, -1);
-            M_Put(nav->selection, TRAM_WHITE);
-        }
-        if ((keys & GAME_KEY_DOWN) != 0) {
-            M_Put(nav->selection, TRAM_YELLOW);
-            Menu_Move(nav, 6, 1);
-            M_Put(nav->selection, TRAM_WHITE);
-        }
-        if ((keys & GAME_KEY_RIGHT) != 0) {
-            M_Change(1);
-        }
-        if ((keys & GAME_KEY_LEFT) != 0) {
-            M_Change(-1);
-        }
-        if ((keys & (GAME_KEY_SHOT | GAME_KEY_OK)) != 0) {
-            if (nav->selection == 5) {
-                M_Reset();
-            } else if (nav->selection == 6) {
-                M_Quit(nav);
-            }
-        }
-        if ((keys & GAME_KEY_CANCEL) != 0) {
-            M_Quit(nav);
-        }
-        if (keys != 0) {
-            m_Options.input_allowed = false;
-        }
+    if (menu.adjust == 1 || menu.adjust == MENU_ADJUST_BOTH) {
+        M_Change(1);
+    }
+    if (menu.adjust == -1 || menu.adjust == MENU_ADJUST_BOTH) {
+        M_Change(-1);
+    }
+    if (menu.chosen == 5) {
+        M_Reset();
     }
     Session_AdvanceFrame();
-    nav->idle_frame = (uint16_t)(nav->idle_frame + 1u);
-    return !nav->in_option;
-}
-
-static void M_Clear(void)
-{
-    memset(&m_Options, 0, sizeof(m_Options));
-}
-
-OPTIONS_SAMPLE Options_GetSample(void)
-{
-    return (OPTIONS_SAMPLE) {
-        .ready = m_Options.initialized,
-        .input = m_Options.input_allowed,
-    };
+    return menu.chosen == 6 || menu.cancel;
 }
 
 // Waits out the main menu's frame first, as the menu ran the options
@@ -293,14 +246,7 @@ RESULT Options_LoadAssets(
     return OK;
 }
 
-static RESULT M_Init(void)
-{
-    M_Clear();
-    return OK;
-}
-
 const SCENE_STRATEGY g_SceneOptions = {
-    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
 };

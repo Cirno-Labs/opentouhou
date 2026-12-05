@@ -56,7 +56,8 @@ typedef struct {
 
 // Shows page with count rows and selection on it. The cursor jumps over
 // the rows whose bits skip sets. input_allowed opens the page's gate at
-// once, so that a key held from before counts.
+// once, so that a key held from before counts. th02's options keep the
+// idle frame: neither their first update nor their keys clear it.
 void Menu_Begin(
     MENU_PAGE page, int8_t count, int8_t selection, uint8_t skip,
     bool input_allowed);
@@ -80,6 +81,6 @@ void Menu_Suspend(void);
 // after it draws the page again with its gate closed.
 void Menu_Resume(void);
 
-// Ends the shown page. The selection, the idle frame and the gates keep
-// their values.
+// Ends the shown page and clears the selection, the idle frame and the
+// gates.
 void Menu_End(void);

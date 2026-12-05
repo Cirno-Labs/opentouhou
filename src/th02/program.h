@@ -6,7 +6,6 @@
 #include "th02/assets/loaders/fonts.h"
 #include "th02/assets/loaders/saves.h"
 #include "th02/scene.h"
-#include "th02/scenes/options.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
 
@@ -33,7 +32,6 @@ typedef struct {
     bool reduce_effects;
     PROGRAM_KIND program;
     TITLE_SAMPLE title;
-    OPTIONS_SAMPLE options;
     int16_t boss_damage;
 } PROGRAM_VIEW;
 

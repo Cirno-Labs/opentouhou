@@ -7,6 +7,7 @@
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
+#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/session.h"
 #include "th02/settings.h"
@@ -95,7 +96,7 @@ static void M_Door(void)
 
 static void M_Credits(void)
 {
-    const GAIJI *const glyphs = m_Screen.assets->menu.glyphs;
+    const GAIJI *const glyphs = m_Screen.assets->glyphs;
     const TEXT_GAIJI zun = Text_ToGaiji(m_Zun);
     Palette_SetTone(200);
     Video_AccessPage(1);
@@ -166,7 +167,7 @@ static TITLE_EVENTS M_ScreenUpdate(void)
         m_Screen.phase = TITLE_MENU_BACKGROUND;
         break;
     case TITLE_MENU_BACKGROUND:
-        M_ScreenImage(&m_Screen.assets->menu.background, 1);
+        M_ScreenImage(&m_Screen.assets->menu_background, 1);
         m_Screen.phase = TITLE_BACKGROUND;
         break;
     case TITLE_BACKGROUND:
@@ -215,7 +216,7 @@ static TITLE_EVENTS M_ScreenUpdate(void)
         m_Screen.phase = TITLE_FADE_BEGIN;
         break;
     case TITLE_FADE_BEGIN:
-        Palette_Import(m_Screen.assets->menu.palette);
+        Palette_Import(m_Screen.assets->menu_palette);
         Palette_Show();
         Palette_BeginFade(&m_Screen.fade, PALETTE_WHITE_IN, 6);
         events.wait = TITLE_WAIT_VSYNC;
@@ -250,7 +251,7 @@ static RESULT M_LoadScreen(
     TITLE_ASSETS *const assets)
 {
     MUST(Pictures_LoadPicture(
-        files, "op2.pi", allocator, &assets->menu.background));
+        files, "op2.pi", allocator, &assets->menu_background));
     MUST(Pictures_LoadPicture(files, "op.pi", allocator, &assets->background));
     for (size_t i = 0; i < ARRAY_SIZE(m_TitleFlashImages); i++) {
         PICTURE image;
@@ -272,7 +273,7 @@ static RESULT M_LoadScreen(
     Reader_Close(&rgb);
     MUST(result);
     for (size_t i = 0; i < 16; i++) {
-        assets->menu.palette[i] =
+        assets->menu_palette[i] =
             (GFX_COLOR) { colors[i][0], colors[i][1], colors[i][2], 255 };
     }
     return OK;
@@ -286,20 +287,24 @@ typedef struct {
 } TITLE_MENU_EVENTS;
 
 typedef struct {
-    MENU_NAV nav;
     SETTINGS *settings;
     const TITLE_ASSETS *assets;
     uint8_t demo;
-    bool initialized;
-    bool input_allowed;
+    bool extra_unlocked;
     bool quit;
-    bool suspended;
     TITLE_MENU_ACTION pending;
 } TITLE_MENU;
 
 static TITLE_MENU m_Menu;
 
 static const char m_Rank[] = "RANK";
+static const char *const m_Ranks[] = {
+    "  EASY ",
+    " NORMAL",
+    "  HARD ",
+    "LUNATIC",
+};
+
 static const char *const m_Items[] = {
     "START", "EXTRA START", "HISCORE", "OPTION", "MUSIC MODE", "QUIT",
 };
@@ -314,14 +319,14 @@ static void M_MenuInitRender(
     for (size_t i = 0; i < 6; i++) {
         const int16_t length = (int16_t)strlen(m_Items[i]);
         Draw_GaijiString(
-            assets->menu.glyphs, 324 - length * 8, 260 + i * 16, 16,
+            assets->glyphs, 324 - length * 8, 260 + i * 16, 16,
             Text_ToGaiji(m_Items[i]).glyphs, 0);
     }
     Draw_GaijiString(
-        assets->menu.glyphs, 212, 372, 16, Text_ToGaiji(m_Rank).glyphs, 0);
+        assets->glyphs, 212, 372, 16, Text_ToGaiji(m_Rank).glyphs, 0);
     Draw_GaijiString(
-        assets->menu.glyphs, 308, 372, 16,
-        Text_ToGaiji(Menu_GetDifficultyName(settings->difficulty)).glyphs, 0);
+        assets->glyphs, 308, 372, 16,
+        Text_ToGaiji(m_Ranks[settings->difficulty]).glyphs, 0);
     Video_ShowPage(0);
 }
 
@@ -338,14 +343,12 @@ static void M_MenuPutRender(
     }
     Text_PutGaijiString(26, 23, Text_ToGaiji(m_Rank).glyphs, TRAM_GREEN);
     Text_PutGaijiString(
-        38, 23,
-        Text_ToGaiji(Menu_GetDifficultyName(settings->difficulty)).glyphs,
-        TRAM_GREEN);
+        38, 23, Text_ToGaiji(m_Ranks[settings->difficulty]).glyphs, TRAM_GREEN);
 }
 
 static void M_MenuRestore(const TITLE_ASSETS *const assets)
 {
-    const PICTURE *const background = &assets->menu.background;
+    const PICTURE *const background = &assets->menu_background;
     ASSERT(g_DrawGrcg->mode == 0);
     Video_AccessPage(1);
     Video_ShowPage(0);
@@ -354,7 +357,7 @@ static void M_MenuRestore(const TITLE_ASSETS *const assets)
     Video_PutImage8(
         g_DrawClip, background->view.pixels, background->view.width,
         background->view.height, 0, 0);
-    Palette_Import(assets->menu.palette);
+    Palette_Import(assets->menu_palette);
     Palette_Show();
     Draw_ChargerDisable();
     Video_CopyPage(0);
@@ -365,13 +368,13 @@ static void M_MenuPut(const int8_t selection, const uint16_t attribute)
 {
     if (m_Menu.assets != nullptr) {
         M_MenuPutRender(
-            m_Menu.settings, m_Menu.nav.extra_unlocked, selection, attribute);
+            m_Menu.settings, m_Menu.extra_unlocked, selection, attribute);
     }
 }
 
 static TITLE_MENU_EVENTS M_MenuSuspend(const TITLE_MENU_ACTION action)
 {
-    m_Menu.suspended = true;
+    Menu_Suspend();
     m_Menu.pending = action;
     return (TITLE_MENU_EVENTS) {
         .action = action,
@@ -380,142 +383,97 @@ static TITLE_MENU_EVENTS M_MenuSuspend(const TITLE_MENU_ACTION action)
     };
 }
 
+// Starts the demo once the menu has idled past 640 frames before this
+// one counted.
 static TITLE_MENU_EVENTS M_MenuFinish(TITLE_MENU_EVENTS events)
 {
+    if (g_Menu->idle_frame > 641) {
+        return M_MenuSuspend(TITLE_MENU_DEMO);
+    }
     Session_AdvanceFrame();
-    m_Menu.nav.idle_frame = (uint16_t)(m_Menu.nav.idle_frame + 1u);
     events.wait_frame = true;
     events.quit = m_Menu.quit;
     return events;
 }
 
-static TITLE_MENU_EVENTS M_MenuTail(
-    const uint16_t keys, const bool allowed, const TITLE_MENU_EVENTS events)
-{
-    if (allowed) {
-        if ((keys & GAME_KEY_CANCEL) != 0) {
-            m_Menu.quit = true;
-        }
-        if (keys != 0) {
-            m_Menu.input_allowed = false;
-            m_Menu.nav.idle_frame = 0;
-        }
-    }
-    if (m_Menu.nav.idle_frame > 640) {
-        return M_MenuSuspend(TITLE_MENU_DEMO);
-    }
-    return M_MenuFinish(events);
-}
-
-static TITLE_MENU_SAMPLE M_MenuGetSample(void)
-{
-    return (TITLE_MENU_SAMPLE) {
-        .selection = m_Menu.nav.selection,
-        .idle_frame = m_Menu.nav.idle_frame,
-        .in_options = m_Menu.nav.in_option,
-        .main_ready = m_Menu.initialized,
-        .main_input = m_Menu.input_allowed,
-    };
-}
-
 static void M_MenuInit(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
+    Menu_End();
 }
 
 static void M_MenuBegin(
     SETTINGS *const settings, const TITLE_ASSETS *const assets,
     const bool extra_unlocked, const uint8_t demo)
 {
-    memset(&m_Menu, 0, sizeof(m_Menu));
+    M_MenuInit();
     m_Menu.settings = settings;
     m_Menu.assets = assets;
-    m_Menu.nav.extra_unlocked = extra_unlocked;
+    m_Menu.extra_unlocked = extra_unlocked;
     m_Menu.demo = demo;
+    Menu_Begin(MENU_PAGE_MAIN, 6, 0, extra_unlocked ? 0 : 1u << 1, false);
 }
 
 static TITLE_MENU_EVENTS M_MenuUpdate(const uint16_t keys)
 {
     TITLE_MENU_EVENTS events = { .quit = m_Menu.quit };
-    if (m_Menu.suspended) {
+    if (m_Menu.pending != TITLE_MENU_NONE) {
         return events;
     }
-    if (!m_Menu.initialized) {
-        m_Menu.input_allowed = false;
-        m_Menu.initialized = true;
+    const MENU_EVENTS menu = Menu_Update(keys);
+    const int8_t selection = g_Menu->selection;
+    if (menu.redraw) {
         if (m_Menu.assets != nullptr) {
             M_MenuInitRender(m_Menu.assets, m_Menu.settings);
         }
-        m_Menu.nav.idle_frame = 0;
         for (int8_t i = 0; i < 6; i++) {
-            M_MenuPut(i, m_Menu.nav.selection == i ? TRAM_WHITE : TRAM_YELLOW);
+            M_MenuPut(i, selection == i ? TRAM_WHITE : TRAM_YELLOW);
         }
     }
-    if (keys == 0) {
-        m_Menu.input_allowed = true;
+    if (menu.moved_from >= 0) {
+        M_MenuPut(menu.moved_from, TRAM_YELLOW);
+        M_MenuPut(selection, TRAM_WHITE);
     }
-    if (m_Menu.input_allowed) {
-        if ((keys & GAME_KEY_UP) != 0) {
-            M_MenuPut(m_Menu.nav.selection, TRAM_YELLOW);
-            Menu_Move(&m_Menu.nav, 5, -1);
-            M_MenuPut(m_Menu.nav.selection, TRAM_WHITE);
+    switch (menu.chosen) {
+    case 0:
+        return M_MenuSuspend(TITLE_MENU_START);
+    case 1:
+        return M_MenuSuspend(TITLE_MENU_EXTRA);
+    case 2:
+        if (m_Menu.assets != nullptr) {
+            Text_ClearConsole();
         }
-        if ((keys & GAME_KEY_DOWN) != 0) {
-            M_MenuPut(m_Menu.nav.selection, TRAM_YELLOW);
-            Menu_Move(&m_Menu.nav, 5, 1);
-            M_MenuPut(m_Menu.nav.selection, TRAM_WHITE);
+        return M_MenuSuspend(TITLE_MENU_SCORES);
+    case 3:
+        Menu_Begin(MENU_PAGE_OPTIONS, 7, 0, 0, false);
+        events.action = TITLE_MENU_OPTIONS;
+        break;
+    case 4:
+        if (m_Menu.assets != nullptr) {
+            Text_ClearConsole();
         }
-        if ((keys & (GAME_KEY_SHOT | GAME_KEY_OK)) != 0) {
-            switch (m_Menu.nav.selection) {
-            case 0:
-                return M_MenuSuspend(TITLE_MENU_START);
-            case 1:
-                return M_MenuSuspend(TITLE_MENU_EXTRA);
-            case 2:
-                if (m_Menu.assets != nullptr) {
-                    Text_ClearConsole();
-                }
-                return M_MenuSuspend(TITLE_MENU_SCORES);
-            case 3:
-                m_Menu.nav.selection = 0;
-                m_Menu.nav.in_option = true;
-                m_Menu.initialized = false;
-                events.action = TITLE_MENU_OPTIONS;
-                break;
-            case 4:
-                if (m_Menu.assets != nullptr) {
-                    Text_ClearConsole();
-                }
-                return M_MenuSuspend(TITLE_MENU_MUSIC);
-            case 5:
-                m_Menu.quit = true;
-                break;
-            }
-        }
+        return M_MenuSuspend(TITLE_MENU_MUSIC);
+    case 5:
+        m_Menu.quit = true;
+        break;
     }
-    return M_MenuTail(keys, m_Menu.input_allowed, events);
+    m_Menu.quit |= menu.cancel;
+    return M_MenuFinish(events);
 }
 
 static TITLE_MENU_EVENTS M_MenuResume(const uint16_t keys)
 {
     TITLE_MENU_EVENTS events = { .quit = m_Menu.quit };
-    if (!m_Menu.suspended) {
+    if (m_Menu.pending == TITLE_MENU_NONE) {
         return events;
     }
-    const TITLE_MENU_ACTION pending = m_Menu.pending;
-    m_Menu.suspended = false;
-    m_Menu.pending = TITLE_MENU_NONE;
-    if (pending == TITLE_MENU_SCORES) {
-        if (m_Menu.assets != nullptr) {
-            M_MenuRestore(m_Menu.assets);
-        }
-        m_Menu.initialized = false;
-    } else if (pending == TITLE_MENU_MUSIC) {
-        m_Menu.initialized = false;
-    } else if (pending == TITLE_MENU_DEMO) {
-        return M_MenuFinish(events);
+    if (m_Menu.pending == TITLE_MENU_SCORES && m_Menu.assets != nullptr) {
+        M_MenuRestore(m_Menu.assets);
     }
-    return M_MenuTail(keys, true, events);
+    m_Menu.pending = TITLE_MENU_NONE;
+    Menu_Resume();
+    m_Menu.quit |= Menu_Update(keys).cancel;
+    return M_MenuFinish(events);
 }
 
 typedef enum {
@@ -661,8 +619,12 @@ static TITLE_MENU_EVENTS M_Run(const uint16_t keys)
         return (TITLE_MENU_EVENTS) {};
     }
     if (m_Opening.program.phase == M_PHASE_OPTIONS) {
-        if (!m_Menu.nav.in_option) {
-            // The options popped: the menu waits out their last frame.
+        if (Scene_GetTop() != SCENE_OPTIONS) {
+            // The options popped: the menu shows again at their row and
+            // waits out their last frame.
+            Menu_Begin(
+                MENU_PAGE_MAIN, 6, 3, m_Menu.extra_unlocked ? 0 : 1u << 1,
+                false);
             m_Opening.program.phase = M_PHASE_MENU;
             M_Delay(1);
         }
@@ -706,7 +668,6 @@ static RESULT M_LoadAll(
 TITLE_SAMPLE Title_GetSample(void)
 {
     return (TITLE_SAMPLE) {
-        .menu = M_MenuGetSample(),
         .in_menu = m_Opening.program.phase == M_PHASE_MENU
             || m_Opening.program.phase == M_PHASE_OPTIONS,
     };
@@ -741,7 +702,7 @@ RESULT Title_LoadAssets(
     memset(&staged, 0, sizeof(staged));
     MUST(M_LoadAll(files, allocator, &staged));
     *assets = staged;
-    assets->menu.glyphs = g_TextGaiji;
+    assets->glyphs = g_TextGaiji;
     return OK;
 }
 
@@ -754,11 +715,6 @@ static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
     m_Opening.last_demo = events->demo;
     Scene_Request(
         g_Session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
-}
-
-MENU_NAV *Title_GetNav(void)
-{
-    return &m_Menu.nav;
 }
 
 void Title_BeginProgram(void)

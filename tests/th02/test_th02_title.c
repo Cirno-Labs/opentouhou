@@ -14,6 +14,7 @@
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
+#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
@@ -156,6 +157,12 @@ static TITLE_SAMPLE M_Sample(void)
     return Title_GetSample();
 }
 
+// Returns the gate of page while it shows, as the replay records it.
+static MENU_GATE M_Gate(const MENU_PAGE page)
+{
+    return g_Menu->page == page ? g_Menu->gates[page] : (MENU_GATE) {};
+}
+
 static bool M_InLogo(void)
 {
     return m_Scene == &g_SceneLogo;
@@ -197,18 +204,17 @@ static void M_Init(FIXTURE *const f)
     TestSaves_InitScores(nullptr);
     TestInit_Begin();
     CHECK(IS_OK(g_SceneTitle.init()));
-    CHECK(IS_OK(g_SceneOptions.init()));
     CHECK(IS_OK(g_SceneMusicRoom.init()));
     TITLE_ASSETS *const assets = &fake_Assets.title;
     BFNT *const logo = &fake_Assets.logo;
     *logo = (BFNT) { .width = 64, .height = 16, .count = 16 };
     logo->pixels = Allocator_AllocZ(allocator, 64 * 16 * 16);
     const PICTURE image = { .view = { f->pixels[0], 16, 1 } };
-    assets->menu.background = assets->background = image;
+    assets->menu_background = assets->background = image;
     for (size_t i = 0; i < TITLE_FLASH_COUNT; i++) {
         assets->flash[i] = image.view;
     }
-    assets->menu.glyphs = &assets->gaiji;
+    assets->glyphs = &assets->gaiji;
     for (size_t i = 0; i < 2; i++) {
         fake_Assets.scores.logo[i] = (PATTERN) {
             .size = 0x0210,
@@ -255,7 +261,7 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
     CHECK_EQ_STR(M_Audio(), "StopSong,LoadSong,ForceEffect,StartSong");
     CHECK_EQ_INT(
         Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
-    CHECK_EQ_INT(M_Sample().menu.selection, 0);
+    CHECK_EQ_INT(g_Menu->selection, 0);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     M_Free(&f);
 }
@@ -269,7 +275,7 @@ TEST(title_flashes_three_images_and_ends_on_the_menu_palette)
         fake_Assets.title.flash[i] = (PICTURE_VIEW) { f.pixels[i], 16, 1 };
     }
     for (size_t i = 0; i < 16; i++) {
-        fake_Assets.title.menu.palette[i] =
+        fake_Assets.title.menu_palette[i] =
             (GFX_COLOR) { (uint8_t)(i * 17), 34, 51, 255 };
     }
     for (size_t i = 0; i < 1000 && Fake_CallCount("Audio_ForceEffect") == 0;
@@ -352,24 +358,24 @@ TEST(menu_requires_release_and_handles_up_then_down_independently)
     FIXTURE f;
     M_Init(&f);
     M_Menu();
-    CHECK(M_Sample().menu.main_input);
+    CHECK(M_Gate(MENU_PAGE_MAIN).input_allowed);
     CHECK_EQ_INT(M_Edge(GAME_KEY_LEFT), M_STAY);
-    CHECK(!M_Sample().menu.main_input);
-    CHECK_EQ_INT(M_Sample().menu.idle_frame, 1);
+    CHECK(!M_Gate(MENU_PAGE_MAIN).input_allowed);
+    CHECK_EQ_INT(g_Menu->idle_frame, 1);
     CHECK_EQ_INT(M_Edge(GAME_KEY_SHOT), M_STAY);
-    CHECK_EQ_INT(M_Sample().menu.idle_frame, 2);
+    CHECK_EQ_INT(g_Menu->idle_frame, 2);
     M_Edge(0);
-    CHECK(M_Sample().menu.main_input);
+    CHECK(M_Gate(MENU_PAGE_MAIN).input_allowed);
     M_Edge(GAME_KEY_DOWN);
-    CHECK_EQ_INT(M_Sample().menu.selection, 2);
-    CHECK_EQ_INT(M_Sample().menu.idle_frame, 1);
+    CHECK_EQ_INT(g_Menu->selection, 2);
+    CHECK_EQ_INT(g_Menu->idle_frame, 1);
     CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 35), 0xc1);
     CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 33), 0xe1);
     M_Edge(GAME_KEY_DOWN);
-    CHECK_EQ_INT(M_Sample().menu.selection, 2);
+    CHECK_EQ_INT(g_Menu->selection, 2);
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_UP | GAME_KEY_DOWN), M_STAY);
-    CHECK_EQ_INT(M_Sample().menu.selection, 2);
+    CHECK_EQ_INT(g_Menu->selection, 2);
     M_Free(&f);
 }
 
@@ -382,27 +388,27 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
     M_Edge(0);
-    CHECK_EQ_INT(M_Sample().menu.selection, 3);
+    CHECK_EQ_INT(g_Menu->selection, 3);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
-    CHECK(M_Sample().menu.in_options);
-    CHECK(!Options_GetSample().ready);
+    CHECK(g_Menu->page == MENU_PAGE_OPTIONS);
+    CHECK(!M_Gate(MENU_PAGE_OPTIONS).drawn);
     M_Step(0, false);
-    CHECK(!Options_GetSample().ready);
+    CHECK(!M_Gate(MENU_PAGE_OPTIONS).drawn);
     M_Edge(GAME_KEY_OK);
-    CHECK(Options_GetSample().ready);
-    CHECK(!Options_GetSample().input);
+    CHECK(M_Gate(MENU_PAGE_OPTIONS).drawn);
+    CHECK(!M_Gate(MENU_PAGE_OPTIONS).input_allowed);
     M_Edge(0);
     M_Edge(GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Settings.difficulty, DIFFICULTY_HARD);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
-    CHECK(!M_Sample().menu.in_options);
-    CHECK_EQ_INT(M_Sample().menu.selection, 3);
-    CHECK(!M_Sample().menu.main_ready);
+    CHECK(g_Menu->page != MENU_PAGE_OPTIONS);
+    CHECK_EQ_INT(g_Menu->selection, 3);
+    CHECK(!M_Gate(MENU_PAGE_MAIN).drawn);
     M_Step(0, false);
-    CHECK(!M_Sample().menu.main_ready);
+    CHECK(!M_Gate(MENU_PAGE_MAIN).drawn);
     M_Edge(0);
-    CHECK(M_Sample().menu.main_ready);
+    CHECK(M_Gate(MENU_PAGE_MAIN).drawn);
     CHECK_EQ_INT(g_Settings.difficulty, DIFFICULTY_HARD);
     M_Free(&f);
 }
@@ -429,12 +435,12 @@ TEST(score_viewer_holds_twenty_frames_then_resumes_with_zero_keys)
     CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), SCENE_TITLE);
     CHECK(M_Sample().in_menu);
     CHECK_EQ_INT(g_Session->frame, before + 1);
-    CHECK(!M_Sample().menu.main_ready);
+    CHECK(!M_Gate(MENU_PAGE_MAIN).drawn);
     M_Edge(GAME_KEY_CANCEL);
-    CHECK(M_Sample().menu.main_ready);
-    CHECK(!M_Sample().menu.main_input);
+    CHECK(M_Gate(MENU_PAGE_MAIN).drawn);
+    CHECK(!M_Gate(MENU_PAGE_MAIN).input_allowed);
     M_Edge(0);
-    CHECK(M_Sample().menu.main_input);
+    CHECK(M_Gate(MENU_PAGE_MAIN).input_allowed);
     CHECK_EQ_INT(M_Edge(GAME_KEY_CANCEL), M_STAY);
     CHECK_EQ_INT(M_Edge(0), SCENE_NONE);
     M_Free(&f);
@@ -448,7 +454,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
         Allocator_AllocZ(Arena_Allocator(&f.arena), 640 * 400);
     fake_Assets.music_room.background.view =
         (PICTURE_VIEW) { pixels, 640, 400 };
-    fake_Assets.title.menu.background.view =
+    fake_Assets.title.menu_background.view =
         (PICTURE_VIEW) { pixels, 640, 400 };
     M_Menu();
     Fake_Reset();
@@ -456,7 +462,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
         M_Edge(GAME_KEY_DOWN);
         M_Edge(0);
     }
-    CHECK_EQ_INT(M_Sample().menu.selection, 4);
+    CHECK_EQ_INT(g_Menu->selection, 4);
     const int32_t before = g_Session->frame;
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
     CHECK(!M_Sample().in_menu);
@@ -476,7 +482,7 @@ TEST(music_room_waits_for_release_and_keeps_playing_track_across_visits)
     CHECK_EQ_INT(M_Edge(0), SCENE_TITLE);
     CHECK(M_Sample().in_menu);
     CHECK_EQ_INT(g_Session->frame, before + 1);
-    CHECK(!M_Sample().menu.main_ready);
+    CHECK(!M_Gate(MENU_PAGE_MAIN).drawn);
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), SCENE_MUSIC_ROOM);
     CHECK(!M_Sample().in_menu);
@@ -655,7 +661,7 @@ TEST(unreleased_keys_allow_the_idle_demo)
     }
     CHECK_EQ_INT(M_Edge(GAME_KEY_Q), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_Session->demo_num, 1);
-    CHECK_EQ_INT(M_Sample().menu.idle_frame, 641);
+    CHECK_EQ_INT(g_Menu->idle_frame, 641);
     M_Free(&f);
 }
 
@@ -669,16 +675,16 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
-    CHECK_EQ_INT(M_Sample().menu.selection, 2);
+    CHECK_EQ_INT(g_Menu->selection, 2);
     CHECK_EQ_INT(Scores_MarkClear(2, false, 0), 2);
     M_Edge(0);
     M_Edge(GAME_KEY_UP);
-    CHECK_EQ_INT(M_Sample().menu.selection, 0);
+    CHECK_EQ_INT(g_Menu->selection, 0);
     M_Switch(SCENE_TITLE, SCENE_GAMEPLAY);
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
-    CHECK_EQ_INT(M_Sample().menu.selection, 1);
+    CHECK_EQ_INT(g_Menu->selection, 1);
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
     CHECK(!M_Sample().in_menu);

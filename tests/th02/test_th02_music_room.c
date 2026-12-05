@@ -76,17 +76,18 @@ static FIXTURE *M_Init(void)
     TestInit_Begin();
     CHECK(IS_OK(g_SceneMusicRoom.init()));
     MUSIC_ROOM_ASSETS *const assets = &fake_Assets.music_room;
-    MENU_ASSETS *const menu = &fake_Assets.title.menu;
+    TITLE_ASSETS *const title = &fake_Assets.title;
     memset(assets, 0, sizeof(*assets));
-    memset(menu, 0, sizeof(*menu));
+    memset(title, 0, sizeof(*title));
     memset(fixture->background, 2, sizeof(fixture->background));
     memset(fixture->menu_pixels, 4, sizeof(fixture->menu_pixels));
     assets->background.view = (PICTURE_VIEW) { fixture->background, 640, 400 };
-    menu->background.view = (PICTURE_VIEW) { fixture->menu_pixels, 640, 400 };
+    title->menu_background.view =
+        (PICTURE_VIEW) { fixture->menu_pixels, 640, 400 };
     for (int i = 0; i < 16; i++) {
         fixture->rows[i] = 0x8000;
         assets->background.palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
-        menu->background.palette[i] = menu->palette[i] =
+        title->menu_background.palette[i] = title->menu_palette[i] =
             (GFX_COLOR) { 0, i * 17, 0, 255 };
     }
     fixture->glyph = (DRAW_TEXT_GLYPH) { fixture->rows, false };

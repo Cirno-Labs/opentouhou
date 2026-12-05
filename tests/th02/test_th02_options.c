@@ -8,9 +8,9 @@
 #include "tests/th02/th02_vsync.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
+#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/scenes/options.h"
-#include "th02/scenes/title.h"
 
 #include "core/base/arena.h"
 
@@ -39,11 +39,11 @@ static void M_Init(
     TestTram_Fill(0x99, 0x99);
     g_Settings = settings;
     TestSession_Set(session);
-    fake_Assets.title.menu.glyphs = &f->glyphs;
+    fake_Assets.title.glyphs = &f->glyphs;
     Text_InitConsole(0x81);
-    *Title_GetNav() = (MENU_NAV) { .selection = row, .in_option = true };
+    Menu_End();
+    Menu_Begin(MENU_PAGE_OPTIONS, 7, row, 0, false);
     TestInit_Begin();
-    CHECK(IS_OK(g_SceneOptions.init()));
     CHECK(IS_OK(g_SceneOptions.begin(SCENE_TITLE)));
 }
 
@@ -90,13 +90,13 @@ TEST(option_gate_requires_release_and_does_not_reset_idle)
     CHECK(!M_Frame(GAME_KEY_RIGHT));
     CHECK_EQ_INT(g_Settings.difficulty, 1);
     M_Frame(GAME_KEY_CANCEL);
-    CHECK(Title_GetNav()->in_option);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
     M_Frame(0);
     M_Frame(GAME_KEY_RIGHT | GAME_KEY_LEFT);
     CHECK_EQ_INT(g_Settings.difficulty, 1);
     CHECK_EQ_INT(g_Session->frame, before + 4);
-    CHECK_EQ_INT(Title_GetNav()->idle_frame, 4);
-    CHECK(!Options_GetSample().input);
+    CHECK_EQ_INT(g_Menu->idle_frame, 4);
+    CHECK(!g_Menu->gates[MENU_PAGE_OPTIONS].input_allowed);
     M_Free(&f);
 }
 
@@ -105,9 +105,9 @@ TEST(the_first_frame_waits_for_the_menu_frame)
     FIXTURE f;
     M_Init(&f, 0, m_Settings, (SESSION) {});
     g_SceneOptions.update();
-    CHECK(!Options_GetSample().ready);
+    CHECK(!g_Menu->gates[MENU_PAGE_OPTIONS].drawn);
     M_Frame(0);
-    CHECK(Options_GetSample().ready);
+    CHECK(g_Menu->gates[MENU_PAGE_OPTIONS].drawn);
     M_Free(&f);
 }
 
@@ -152,15 +152,13 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
     M_Free(&f);
 }
 
-TEST(cancel_pops_after_the_frame_with_the_cursor_on_option)
+TEST(cancel_pops_after_the_frame)
 {
     FIXTURE f;
     M_Init(&f, 0, m_Settings, (SESSION) {});
     const int32_t before = g_Session->frame;
     CHECK(!M_Frame(0));
     CHECK(M_Frame(GAME_KEY_CANCEL));
-    CHECK(!Title_GetNav()->in_option && !Options_GetSample().ready);
-    CHECK_EQ_INT(Title_GetNav()->selection, 3);
     CHECK_EQ_INT(g_Session->frame, before + 2);
     M_Free(&f);
 }

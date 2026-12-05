@@ -5,6 +5,7 @@
 #include "replay/th02/start.h"
 #include "th02/bosses/boss.h"
 #include "th02/display/video.h"
+#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
@@ -30,8 +31,7 @@ static bool M_Idle(void *context)
     if (view.scene != SCENE_TITLE) {
         return false;
     }
-    const TITLE_SAMPLE title = view.title;
-    return title.in_menu && !title.menu.in_options;
+    return view.title.in_menu && g_Menu->page != MENU_PAGE_OPTIONS;
 }
 
 static void M_Seed(void *context)
@@ -142,18 +142,24 @@ static void M_Sample(void *const context, uint32_t *const row)
         row[TH02_COLUMN_logo_frame] = g_WaitVSync->count1 / 2u;
         return;
     }
-    const TITLE_SAMPLE title = view.title;
+    const MENU *const menu = g_Menu;
+    const MENU_GATE main = menu->page == MENU_PAGE_MAIN
+        ? menu->gates[MENU_PAGE_MAIN]
+        : (MENU_GATE) {};
+    const MENU_GATE options = menu->page == MENU_PAGE_OPTIONS
+        ? menu->gates[MENU_PAGE_OPTIONS]
+        : (MENU_GATE) {};
     row[TH02_COLUMN_program] = 2;
     row[TH02_COLUMN_count1] = g_WaitVSync->count1;
     row[TH02_COLUMN_count2] = g_WaitVSync->count2;
     row[TH02_COLUMN_frame] = (uint32_t)view.frame;
-    row[TH02_COLUMN_selection] = (uint32_t)(int32_t)title.menu.selection;
-    row[TH02_COLUMN_in_options] = title.menu.in_options;
-    row[TH02_COLUMN_idle] = title.menu.idle_frame;
-    row[TH02_COLUMN_main_ready] = title.menu.main_ready;
-    row[TH02_COLUMN_main_input] = title.menu.main_input;
-    row[TH02_COLUMN_options_ready] = view.options.ready;
-    row[TH02_COLUMN_options_input] = view.options.input;
+    row[TH02_COLUMN_selection] = (uint32_t)(int32_t)menu->selection;
+    row[TH02_COLUMN_in_options] = menu->page == MENU_PAGE_OPTIONS;
+    row[TH02_COLUMN_idle] = menu->idle_frame;
+    row[TH02_COLUMN_main_ready] = main.drawn;
+    row[TH02_COLUMN_main_input] = main.input_allowed;
+    row[TH02_COLUMN_options_ready] = options.drawn;
+    row[TH02_COLUMN_options_input] = options.input_allowed;
     row[TH02_COLUMN_difficulty] = (uint32_t)g_Settings.difficulty;
     row[TH02_COLUMN_music] = (uint32_t)g_Settings.music;
     row[TH02_COLUMN_bombs] = (uint32_t)g_Settings.bombs;

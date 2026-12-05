@@ -10,6 +10,8 @@ typedef struct {
     SCENE scene;
     SCENE last_request;
     SCENE last_push;
+    // A scene pushed and not yet popped: Scene_GetTop answers last_push.
+    bool pushed;
 } FAKE_SCENE;
 
 extern FAKE_SCENE fake_Scene;
