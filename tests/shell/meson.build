@@ -202,3 +202,34 @@ test(
   },
 )
 
+
+test(
+  'shell/scene',
+  executable(
+    'test_shell_scene',
+    'test_scene.c',
+    implicit_include_directories: false,
+    link_with: [shell_scene_lib, test_lib, core_base_lib],
+    dependencies: [test_deps],
+  ),
+  suite: 'unit',
+)
+
+# Scene_Init stops at a row that sets no move or two.
+foreach part : ['no_move', 'two_moves']
+  test(
+    'shell/scene_' + part,
+    python,
+    args: [
+      expect_fatal,
+      'Assertion failed: (edge->switch_to != SCENE_NONE)',
+      executable(
+        'test_shell_scene_' + part,
+        'test_scene_' + part + '.c',
+        implicit_include_directories: false,
+        link_with: [shell_scene_lib, core_base_lib],
+      ),
+    ],
+    suite: 'unit',
+  )
+endforeach

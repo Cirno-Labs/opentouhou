@@ -13,6 +13,13 @@ if not build_games
   subdir_done()
 endif
 
+# The scene driver of every game. It needs core/base only.
+shell_scene_lib = static_library(
+  'shell_scene',
+  'scene.c',
+  implicit_include_directories: false,
+)
+
 shell_game_lib = static_library(
   'shell_game',
   'data.c',
