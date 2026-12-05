@@ -39,14 +39,14 @@ static void M_Resume(void)
     Palette_Set(&g_Palette, &g_StagePalette);
     GameInput_ResetGame();
     Sprite_Restore16(232, 128, 176, 32);
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_RESUME_GAME);
 }
 
 static void M_Quit(void)
 {
     GameManager_SyncSession();
     GameManager_Quit();
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_ABORT_GAME);
 }
 
 static bool M_Poll(const bool quit)

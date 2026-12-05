@@ -218,7 +218,7 @@ static RESULT M_Begin(const SCENE from)
 {
     const ROUTE_SELECT_ASSETS assets = M_Assets();
     if (M_Start(&assets, g_Tick->raw)) {
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
     }
     return OK;
 }
@@ -227,7 +227,7 @@ static void M_Update(void)
 {
     const ROUTE_SELECT_ASSETS assets = M_Assets();
     if (M_Resume(&assets, g_Tick->raw)) {
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
     }
 }
 

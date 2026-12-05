@@ -45,8 +45,8 @@ typedef enum {
 static GAMEPLAY_LIFE_PHASE m_LifePhase;
 static GAMEPLAY_LIFE_PHASE m_AfterPlayer;
 
-// Names the scene that the black-out requests as it ends.
-static SCENE m_BlackOutScene;
+// Names the event that the black-out notifies as it ends.
+static SCENE_EVENT m_BlackOutEvent;
 
 static PLAYER_SPRITES M_PlayerSprites(void)
 {
@@ -131,9 +131,9 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
 }
 
 // Begins game_switch_binary's black-out, after which the next scene starts.
-static void M_BeginBlackOut(const SCENE scene)
+static void M_BeginBlackOut(const SCENE_EVENT event)
 {
-    m_BlackOutScene = scene;
+    m_BlackOutEvent = event;
     Palette_BeginFade(
         &g_GameManager.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
     Wait_BeginEdge(&g_GameManager.wait);
@@ -149,7 +149,7 @@ static void M_BeginNextStage(void)
     GameManager_SyncSession();
     if (g_Session->stage_id % 5 == 4 || g_Stage->boss != BOSS_NONE) {
         Sound_Fade();
-        M_BeginBlackOut(SCENE_NEXT_STAGE);
+        M_BeginBlackOut(SCENE_EVENT_NEXT_STAGE);
     } else {
         Orb_LeavePortal();
         Video_SelectDrawingPage(1);
@@ -184,11 +184,11 @@ static bool M_Exit(void)
         Stage_Advance();
         Session_AdvanceStage();
         m_LifePhase = GP_LIFE_BONUS;
-        Scene_Push(SCENE_BONUS);
+        Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
         return false;
     }
     if (g_Session->lives <= 0) {
-        Scene_Push(SCENE_GAME_OVER);
+        Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
         return false;
     }
     Sound_Effect(SOUND_EFFECT_MISS);
@@ -309,7 +309,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         }
         m_LifePhase = GP_LIFE_AFTER_ORB;
         if (g_GameInput->paused) {
-            Scene_Push(SCENE_PAUSE);
+            Scene_Notify(SCENE_EVENT_PAUSE);
             return false;
         }
         return true;
@@ -345,7 +345,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         if (!Wait_DelayReady(120)) {
             return false;
         }
-        M_BeginBlackOut(SCENE_ENDING);
+        M_BeginBlackOut(SCENE_EVENT_GAME_CLEAR);
         return true;
     case GP_LIFE_BLACK_OUT:
         if (!Wait_EdgeReady(&g_GameManager.wait)) {
@@ -356,7 +356,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             Wait_BeginEdge(&g_GameManager.wait);
             return true;
         }
-        Scene_Request(m_BlackOutScene);
+        Scene_Notify(m_BlackOutEvent);
         return false;
     }
     return true;
@@ -364,10 +364,10 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 
 void GameManager_Continue(void)
 {
-    M_BeginBlackOut(SCENE_CONTINUE);
+    M_BeginBlackOut(SCENE_EVENT_CONTINUE);
 }
 
 void GameManager_Quit(void)
 {
-    M_BeginBlackOut(SCENE_TITLE);
+    M_BeginBlackOut(SCENE_EVENT_ABORT_GAME);
 }

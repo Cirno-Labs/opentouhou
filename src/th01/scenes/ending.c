@@ -741,7 +741,7 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     if (M_Tick(g_Tick->raw)) {
-        Scene_Request(SCENE_SCORE_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     }
 }
 

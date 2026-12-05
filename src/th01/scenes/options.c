@@ -288,7 +288,7 @@ static void M_Update(void)
         return;
     }
     if (m_Phase == M_DONE) {
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
         return;
     }
     if (m_Phase == M_WAIT_OPTIONS || m_Phase == M_WAIT_MAIN) {

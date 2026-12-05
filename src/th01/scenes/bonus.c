@@ -17,7 +17,7 @@ static RESULT M_Begin(const SCENE from)
         ? Bonus_BeginTotal(&a->total, stage, g_Tick->raw, g_Tick->host_tick)
         : Bonus_BeginStage(a->bonus, &a->bonus_font, stage, g_Tick->raw);
     if (done) {
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
     }
     return OK;
 }
@@ -29,7 +29,7 @@ static void M_Update(void)
         ? Bonus_ResumeTotal(&a->total, g_Tick->raw, g_Tick->host_tick)
         : Bonus_Resume(a->bonus, &a->bonus_font, g_Tick->raw);
     if (done) {
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
     }
 }
 

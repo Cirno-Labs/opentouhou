@@ -67,6 +67,14 @@ static inline void SceneTest_Pop(const SCENE_FLOW *const flow)
     }
 }
 
+// Returns the top scene, SCENE_NONE when no scene is open.
+static inline SCENE SceneTest_Top(void)
+{
+    return g_SceneStack->depth == 0
+        ? SCENE_NONE
+        : g_SceneStack->scenes[g_SceneStack->depth - 1];
+}
+
 // Returns the bottom scene. The driver keeps it after the last scene pops,
 // and shows SCENE_NONE before a scene has begun.
 static inline SCENE SceneTest_Bottom(void)

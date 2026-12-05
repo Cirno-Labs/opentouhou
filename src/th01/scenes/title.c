@@ -185,9 +185,9 @@ static void M_MainMenu(void)
     Program_ClearIntro();
     // Cancel wins over the options.
     if (events.cancel || events.chosen == 3) {
-        Scene_Request(SCENE_NONE);
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (events.chosen == 2) {
-        Scene_Push(SCENE_OPTIONS);
+        Scene_Notify(SCENE_EVENT_OPEN_OPTIONS);
     }
 }
 
@@ -203,7 +203,7 @@ static void M_ExitFade(void)
         Session_Announce();
     }
     Score_SyncSession();
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
 }
 
 static void M_Prompt(void)

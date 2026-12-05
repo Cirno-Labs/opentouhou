@@ -11,8 +11,6 @@
 #include "th01/scenes/scores.h"
 #include "th01/scenes/title.h"
 
-#include "core/base/utils.h"
-
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_LOGO] = &g_SceneLogo,
     [SCENE_TITLE] = &g_SceneTitle,
@@ -28,32 +26,68 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_ROUTE_SELECT] = &g_SceneRouteSelect,
 };
 
-// Lists every switch and push th01 allows.
-static const SCENE_TRANSITION m_Transitions[] = {
-    { SCENE_LOGO, SCENE_TITLE, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_GAMEPLAY, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_NONE, SCENE_SWITCH },
-    { SCENE_GAMEPLAY, SCENE_TITLE, SCENE_SWITCH },
-    { SCENE_GAMEPLAY, SCENE_ENDING, SCENE_SWITCH },
-    { SCENE_GAMEPLAY, SCENE_NEXT_STAGE, SCENE_SWITCH },
-    { SCENE_GAMEPLAY, SCENE_CONTINUE, SCENE_SWITCH },
-    { SCENE_NEXT_STAGE, SCENE_GAMEPLAY, SCENE_SWITCH },
-    { SCENE_CONTINUE, SCENE_GAMEPLAY, SCENE_SWITCH },
-    { SCENE_ENDING, SCENE_SCORE_ENTRY, SCENE_SWITCH },
-    { SCENE_SCORE_ENTRY, SCENE_TITLE, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_OPTIONS, SCENE_PUSH },
-    { SCENE_GAMEPLAY, SCENE_PAUSE, SCENE_PUSH },
-    { SCENE_GAMEPLAY, SCENE_ROUTE_SELECT, SCENE_PUSH },
-    { SCENE_GAMEPLAY, SCENE_BONUS, SCENE_PUSH },
-    { SCENE_GAMEPLAY, SCENE_GAME_OVER, SCENE_PUSH },
-    { SCENE_GAME_OVER, SCENE_SCORE_ENTRY, SCENE_PUSH },
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_LOGO] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_LOGO_END, .switch_to = SCENE_TITLE }),
+    [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
+        { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
+    [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_OPEN_ROUTE_SELECT, .push = SCENE_ROUTE_SELECT },
+        { .on = SCENE_EVENT_STAGE_CLEAR, .push = SCENE_BONUS },
+        { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
+        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_NEXT_STAGE },
+        { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_CONTINUE },
+        { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
+        { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_TITLE }),
+    [SCENE_NEXT_STAGE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY }),
+    [SCENE_CONTINUE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_GAMEPLAY }),
+    [SCENE_PAUSE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
+        { .on = SCENE_EVENT_ABORT_GAME, .pop = true }),
+    [SCENE_BONUS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_GAME_OVER] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY },
+        { .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_SCORE_ENTRY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_DONE, .pop = true },
+        { .on = SCENE_EVENT_RUN_OVER, .switch_to = SCENE_TITLE }),
+    [SCENE_ENDING] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY }),
+    [SCENE_ROUTE_SELECT] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
-const SCENE_FLOW g_SceneFlow = {
-    .scenes = m_Scenes,
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
+static const SCENE_FLOW m_Flow = {
+    .edges = m_Edges,
     .scene_count = SCENE_COUNT,
-    .transitions = m_Transitions,
-    .transition_count = ARRAY_SIZE(m_Transitions),
     .first = SCENE_LOGO,
-    .top_only = true,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
 };
+
+RESULT Scene_Register(void)
+{
+    MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
+    Scene_Init(&m_Flow);
+    return Scene_Apply() != SCENE_APPLY_QUIT
+        ? OK
+        : FAIL("the first scene failed to begin");
+}
+
+bool Scene_Update(void)
+{
+    // A pushed scene holds the ones under it.
+    SceneStrategy_Update(true);
+    return Scene_Apply() != SCENE_APPLY_QUIT;
+}

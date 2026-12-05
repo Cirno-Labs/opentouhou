@@ -41,10 +41,10 @@ void GameManager_Draw(
     const char *text, int32_t left, int32_t top, uint8_t color,
     GAME_TEXT_WEIGHT weight, bool clear);
 
-// Fades out and requests SCENE_CONTINUE.
+// Fades out and begins gameplay again with a new credit.
 void GameManager_Continue(void);
 
-// Fades out and requests SCENE_TITLE.
+// Fades out and returns to the title.
 void GameManager_Quit(void);
 
 void GameManager_Close(void);

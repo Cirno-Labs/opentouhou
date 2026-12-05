@@ -133,7 +133,7 @@ static RESULT M_Init(void)
             LOG_LEVEL_WARNING);
         Music_BindOutput(m_Audio);
     }
-    MUST(Scene_Init(&g_SceneFlow));
+    MUST(Scene_Register());
     MUST(Present_Init(Arena_Allocator(&m_Arena)));
     m_Initialized = true;
     return OK;
@@ -164,7 +164,7 @@ static bool M_Tick(const void *const input)
     }
     const bool running = Scene_Update();
     if (running) {
-        Present_Frame(Scene_Get() == SCENE_GAMEPLAY);
+        Present_Frame(Scene_IsOpen(SCENE_GAMEPLAY));
     }
     M_Save();
     return running;

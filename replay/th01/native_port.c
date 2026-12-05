@@ -18,7 +18,8 @@
 
 static bool M_Idle(void *const context)
 {
-    return Scene_GetTop() == SCENE_TITLE && g_Menu->page == MENU_PAGE_MAIN;
+    return Scene_IsOpen(SCENE_TITLE) && !Scene_IsOpen(SCENE_OPTIONS)
+        && g_Menu->page == MENU_PAGE_MAIN;
 }
 
 // Does nothing: OP's frame_rand starts at 0, and gameplay seeds its RNG
