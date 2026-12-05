@@ -17,8 +17,9 @@ void Item_Reset(void)
 {
 }
 
-void Item_Update(void)
+ITEM_RESULT Item_Update(void)
 {
+    return (ITEM_RESULT) {};
 }
 
 void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
