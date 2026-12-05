@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th03/fakes/fonts.h"
 #include "th03/cutscene.h"
 
 #include "core/base/arena.h"
@@ -7,19 +8,6 @@
 
 #include <stdio.h>
 #include <string.h>
-
-static size_t m_Glyphs;
-
-RESULT Fonts_LoadGlyph(
-    const TEXT_FONT *const font, const char *const text, TEXT_GLYPH *const out)
-{
-    CHECK(strcmp(text, "日") == 0 || strcmp(text, "本") == 0);
-    memset(out, 0, sizeof(*out));
-    out->advance = 16;
-    out->rows[0] = strcmp(text, "日") == 0 ? 0x8000 : 0x4000;
-    m_Glyphs++;
-    return OK;
-}
 
 static void M_Files(const char *const directory, const char *const script)
 {
@@ -54,16 +42,21 @@ TEST(loads_campaign_text_as_glyphs_and_resolves_commands_before_playback)
     Arena_Init(&arena, "Cutscene assets test", 1024 * 1024);
     TEXT_GLYPH gaiji[256] = {};
     CUTSCENE_ASSETS assets;
-    m_Glyphs = 0;
+    memset(&fake_Fonts, 0, sizeof(fake_Fonts));
     CHECK(Result_Ignore(Cutscene_Load(
         files, nullptr, gaiji, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
-    CHECK_EQ_INT(m_Glyphs, 56);
+    CHECK_EQ_INT(fake_Fonts.glyph_count, 56);
+    for (size_t i = 0; i < fake_Fonts.glyph_count; i++) {
+        const char *const glyph = fake_Fonts.glyphs[i];
+        CHECK(strcmp(glyph, "日") == 0 || strcmp(glyph, "本") == 0);
+    }
     const CUTSCENE_SCRIPT *const script = &assets.endings[8];
     CHECK_EQ_INT(script->count, 9);
     CHECK_EQ_INT(script->commands[2].kind, CUTSCENE_GLYPH);
-    CHECK_EQ_INT(script->commands[2].data.glyph.rows[0], 0x8000);
-    CHECK_EQ_INT(script->commands[3].data.glyph.rows[0], 0x4000);
+    // The fake glyphs carry the first two UTF-8 bytes of 日 and 本.
+    CHECK_EQ_INT(script->commands[2].data.glyph.rows[0], 0xE697);
+    CHECK_EQ_INT(script->commands[3].data.glyph.rows[0], 0xE69C);
     CHECK(script->commands[4].data.gaiji[0] == &gaiji[26]);
     CHECK(script->commands[4].data.gaiji[1] == &gaiji[26]);
     CHECK_EQ_INT(script->commands[5].kind, CUTSCENE_MEASURE);

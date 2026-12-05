@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th03/fakes/fonts.h"
 #include "th03/scenes/winner.h"
 
 #include "core/base/arena.h"
@@ -7,19 +8,17 @@
 #include <stdio.h>
 #include <string.h>
 
-static size_t m_Lines;
-
-RESULT Fonts_LoadText(
-    const TEXT_FONT *const font, const char *const text,
-    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+// Checks the lines the load passed to the fonts: 61 bytes each, without
+// line breaks.
+static void M_CheckLines(void)
 {
-    CHECK_EQ_INT(strlen(text), 61);
-    CHECK_EQ_INT(memcmp(text, "日本語", 9), 0);
-    CHECK(strchr(text, '\r') == nullptr);
-    CHECK(strchr(text, '\n') == nullptr);
-    memset(out, 0, sizeof(*out));
-    m_Lines++;
-    return OK;
+    for (size_t i = 0; i < fake_Fonts.text_count && i < FAKE_MAX_TEXTS; i++) {
+        const char *const text = fake_Fonts.texts[i];
+        CHECK_EQ_INT(strlen(text), 61);
+        CHECK_EQ_INT(memcmp(text, "日本語", 9), 0);
+        CHECK(strchr(text, '\r') == nullptr);
+        CHECK(strchr(text, '\n') == nullptr);
+    }
 }
 
 static void M_Save(
@@ -75,10 +74,11 @@ TEST(loads_all_winner_captions_as_unicode_at_the_file_boundary)
     ARENA arena;
     Arena_Init(&arena, "winner assets", 2 * 1024 * 1024);
     WINNER_ASSETS assets;
-    m_Lines = 0;
+    memset(&fake_Fonts, 0, sizeof(fake_Fonts));
     CHECK(Result_Ignore(
         Winner_Load(files, nullptr, Arena_Allocator(&arena), &assets)));
-    CHECK_EQ_INT(m_Lines, 297);
+    CHECK_EQ_INT(fake_Fonts.text_count, 297);
+    M_CheckLines();
     CHECK_EQ_INT(assets.logo.count, 5);
     CHECK_EQ_INT(assets.final_logo.count, 1);
     CHECK_EQ_INT(assets.palette[0][0].red, 17);
@@ -98,8 +98,10 @@ TEST(rejects_incomplete_banks_palettes_messages_and_cp932_sequences)
         ARENA arena;
         Arena_Init(&arena, "winner assets", 2 * 1024 * 1024);
         WINNER_ASSETS assets;
+        memset(&fake_Fonts, 0, sizeof(fake_Fonts));
         CHECK(!Result_Ignore(
             Winner_Load(files, nullptr, Arena_Allocator(&arena), &assets)));
+        M_CheckLines();
         Vfs_Destroy(files);
         Arena_Free(&arena);
         Mem_Free(directory);
