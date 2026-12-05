@@ -86,6 +86,23 @@ TEST(next_wait_snapshots_irq_or_gdc_ownership_at_entry)
     CHECK(Wait_IsReady(&irq, &clock));
 }
 
+TEST(poll_wait_takes_every_host_tick_with_or_without_an_edge)
+{
+    WAIT_CLOCK clock;
+    WAIT wait;
+    Wait_Init(&clock);
+    Wait_Begin(&clock, 0);
+    Wait_Poll(&wait, &clock);
+    CHECK(!Wait_IsReady(&wait, &clock));
+    Wait_VSync(&clock);
+    CHECK(!Wait_IsReady(&wait, &clock));
+    CHECK(!Wait_HostTick(&clock));
+    CHECK(Wait_IsReady(&wait, &clock));
+    Wait_Poll(&wait, &clock);
+    CHECK(Wait_HostTick(&clock));
+    CHECK(Wait_IsReady(&wait, &clock));
+}
+
 TEST(word_counter_wrap_is_a_change_for_next_wait)
 {
     WAIT_CLOCK clock;

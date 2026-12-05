@@ -84,7 +84,7 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
             if (m_Pause.input->actions != 0) {
                 Input_Reset(m_Pause.input, sample);
                 if (m_Pause.input->actions != 0) {
-                    Wait_Next(&m_Pause.wait, m_Pause.clock);
+                    Wait_Poll(&m_Pause.wait, m_Pause.clock);
                     return PAUSE_WAIT;
                 }
             }

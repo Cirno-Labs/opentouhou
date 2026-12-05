@@ -69,7 +69,7 @@ static void M_CheckErased(void)
     }
 }
 
-TEST(raw_release_preserves_counters_and_waits_for_a_counted_wrap)
+TEST(raw_release_uses_host_ticks_without_waiting_for_a_counted_irq)
 {
     M_Prepare(GAME_KEY_CANCEL);
     const INPUT_SAMPLE held = { .cancel = true, .focus = true };
@@ -87,10 +87,10 @@ TEST(raw_release_preserves_counters_and_waits_for_a_counted_wrap)
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Input.actions, GAME_KEY_CANCEL);
     CHECK_EQ_INT(g_Text->codes[12][26], 0);
-    CHECK(Wait_VSync(&m_Clock));
+    CHECK(!Wait_HostTick(&m_Clock));
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Clock.count1, 0);
-    CHECK_EQ_INT(m_Clock.count2, 42);
+    CHECK_EQ_INT(m_Clock.count2, 41);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
     CHECK_EQ_INT(g_Text->attributes[14][26], TEXT_WHITE | TEXT_UNDERLINE);
     CHECK_EQ_INT(m_Input.actions, 0);
@@ -160,20 +160,22 @@ TEST(confirmed_quit_waits_for_raw_release_and_a_new_visit_resets_selection)
     CHECK_EQ_INT(g_Text->attributes[15][26], TEXT_WHITE | TEXT_UNDERLINE);
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Input.actions, GAME_KEY_DOWN | GAME_KEY_OK);
-    CHECK_EQ_INT(M_Edge(&clear), PAUSE_QUIT);
-    CHECK_EQ_INT(m_Clock.count1, 2);
+    CHECK(!Wait_HostTick(&m_Clock));
+    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_QUIT);
+    CHECK_EQ_INT(m_Clock.count1, 1);
     M_CheckErased();
     Pause_End();
     Pause_Begin(&m_Assets, &m_Clock, &m_Input);
     M_StartPress();
     const INPUT_SAMPLE shot = { .shot = true };
     CHECK_EQ_INT(M_Edge(&shot), PAUSE_WAIT);
-    CHECK_EQ_INT(M_Edge(&clear), PAUSE_RESUME);
+    CHECK(Wait_HostTick(&m_Clock));
+    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_RESUME);
     M_CheckErased();
     M_End();
 }
 
-TEST(inactive_clock_uses_physical_raw_poll_but_never_completes_menu_delay)
+TEST(inactive_clock_uses_host_raw_poll_but_never_completes_menu_delay)
 {
     M_Prepare(GAME_KEY_CANCEL);
     Wait_End(&m_Clock);
@@ -182,7 +184,8 @@ TEST(inactive_clock_uses_physical_raw_poll_but_never_completes_menu_delay)
     CHECK_EQ_INT(Pause_Update(&held), PAUSE_WAIT);
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Input.actions, GAME_KEY_CANCEL);
-    CHECK_EQ_INT(M_Edge(&clear), PAUSE_WAIT);
+    CHECK(!Wait_HostTick(&m_Clock));
+    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Input.actions, 0);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
     const INPUT_SAMPLE q = { .q = true };
