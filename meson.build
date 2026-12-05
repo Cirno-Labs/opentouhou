@@ -462,6 +462,17 @@ if build_games
       win_subsystem: 'console',
     )
     executable(
+      'th04record',
+      'replay/th04/recorder.c',
+      implicit_include_directories: false,
+      link_with: [
+        bot_lib, shell_fonts_lib, th04_main_lib, th04_harness_lib, th04_lib, harness_lib,
+        builtin_libs['th04'],
+      ],
+      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
+    executable(
       'th06record',
       'replay/th06/recorder.c',
       implicit_include_directories: false,
