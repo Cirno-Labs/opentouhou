@@ -11,6 +11,10 @@ int main(int argc, char **argv)
         "IMGMOUNT D C:\\" DOSBOX_IMAGE_FILE " -t hdd -fs fat -o cow",
         "D:",
         "CD \\TOUHOU\\GENSO",
+        // A run starts without the image's own options and scores; a case
+        // that needs them stages them. The overlay takes the deletions.
+        "IF EXIST MIKO.CFG DEL MIKO.CFG",
+        "IF EXIST GENSOU.SCR DEL GENSOU.SCR",
         ("IF EXIST C:\\MIKO.CFG COPY /B /Y C:\\MIKO.CFG "
          "D:\\TOUHOU\\GENSO\\MIKO.CFG"),
         ("IF EXIST C:\\GENSOU.SCR COPY /B /Y C:\\GENSOU.SCR "
