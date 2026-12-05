@@ -13,7 +13,6 @@ typedef struct {
     uint32_t random;
     uint32_t frame_rand;
     int32_t count1;
-    int32_t track;
     int32_t selection;
     // The previous options page's item count, which entering a page senses.
     int32_t option_item_count;
@@ -72,7 +71,5 @@ bool Menu_PressRight(int32_t page);
 // Locks the music test's confirm to confirm and returns whether it was
 // held before.
 bool Menu_LatchConfirm(bool confirm);
-
-void Menu_SetTrack(int32_t track);
 
 void Menu_SetMusicMode(int32_t music_mode);

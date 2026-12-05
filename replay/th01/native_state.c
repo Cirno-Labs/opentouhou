@@ -10,6 +10,7 @@
 #include "th01/rng.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
+#include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
@@ -172,7 +173,7 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
         row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_Menu->count1);
         row[TH01_COLUMN_frame_rand] = g_Menu->frame_rand;
         row[TH01_COLUMN_rng] = g_Menu->random;
-        row[TH01_COLUMN_track] = (uint32_t)g_Menu->track;
+        row[TH01_COLUMN_track] = (uint32_t)*g_MusicTestTrack;
         row[TH01_COLUMN_track_starts] =
             g_Music->play_count - native->opening_plays;
     } else if (program == 4) {
