@@ -90,7 +90,7 @@ TEST(starting_at_stage_127_enters_the_ending_with_the_hook_values)
     CHECK_EQ_STR(trace, m_StartEnding);
     CHECK(!Program_Failed());
     CHECK_EQ_INT(M_View().scene, SCENE_ENDING);
-    CHECK(M_View().ending_program);
+    CHECK_EQ_INT(M_View().program, PROGRAM_ENDING);
     CHECK_EQ_INT(M_View().stage, 127);
     fake_Title.action = TITLE_MENU_NONE;
     CHECK(M_Tick(&input, trace));
@@ -115,7 +115,7 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Ending_Update Scores_BeginEntry Scores_UpdateEntry");
     CHECK_EQ_INT(M_View().scene, SCENE_SCORE_ENTRY);
-    CHECK(M_View().ending_program);
+    CHECK_EQ_INT(M_View().program, PROGRAM_ENDING);
     Fake_Reset();
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Scores_UpdateEntry");
@@ -124,7 +124,7 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "Scores_UpdateEntry Title_Begin Saves_SaveScores");
     CHECK_EQ_INT(M_View().scene, SCENE_TITLE);
-    CHECK(!M_View().ending_program);
+    CHECK(M_View().program != PROGRAM_ENDING);
     CHECK(!Program_Failed());
     g_GameDesc.shutdown();
 }
@@ -201,7 +201,7 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
         CHECK_EQ_STR(
             trace, "GameOver_Update Scores_BeginEntry Scores_UpdateEntry");
         CHECK_EQ_INT(M_View().scene, SCENE_SCORE_ENTRY);
-        CHECK(!M_View().ending_program);
+        CHECK(M_View().program != PROGRAM_ENDING);
         Fake_Reset();
         fake_Scores.complete = true;
         Fake_Return(

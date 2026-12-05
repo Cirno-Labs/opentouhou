@@ -32,7 +32,6 @@ static void M_Init(
     Draw_ChargerInit();
     Text_InitRam();
     memset(f, 0, sizeof(*f));
-    memset(&g_Program, 0, sizeof(g_Program));
     Arena_Init(&f->arena, "Options test", 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
     TestVideo_Fill(0, 9);

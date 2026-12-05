@@ -1428,10 +1428,9 @@ static bool M_Run(
     }
 }
 
-static RESULT M_Begin(SCENE)
+static RESULT M_Begin(const SCENE from)
 {
-    g_Program.run.ending_program = true;
-    Wait_BeginProgram();
+    Program_Enter(from);
     Draw_ClipReset();
     Text_SetGaiji(&g_Assets->ending.gaiji);
     HIGH_SCORE_CLEARS clears;

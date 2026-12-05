@@ -632,6 +632,7 @@ static void M_BrowseStep(void)
 
 static RESULT M_BrowseBegin(const SCENE from)
 {
+    Program_Enter(from);
     memset(&m_BrowseWait, 0, sizeof(m_BrowseWait));
     const bool demo = from == SCENE_GAMEPLAY;
     if (demo) {

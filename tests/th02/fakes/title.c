@@ -36,7 +36,7 @@ static RESULT M_Begin(const SCENE from)
     if (from != SCENE_NONE) {
         Fake_Called("Title_Begin");
     }
-    g_Program.run.ending_program = false;
+    Program_Enter(from);
     return OK;
 }
 

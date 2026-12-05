@@ -113,8 +113,9 @@ static void M_EndingBegin(ENDING_FIXTURE *const f)
     fake_Assets.ending = f->assets;
     TestSession_Set(f->session);
     fake_Saves.clears.extra_unlocked = f->extra_unlocked;
+    const int entered = Fake_CallCount("Program_Enter");
     CHECK(Result_Log(g_SceneEnding.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    CHECK(g_Program.run.ending_program);
+    CHECK_EQ_INT(Fake_CallCount("Program_Enter"), entered + 1);
 }
 
 typedef struct {

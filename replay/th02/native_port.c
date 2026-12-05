@@ -125,14 +125,15 @@ static void M_Sample(void *const context, uint32_t *const row)
     Program_GetView(&view);
     if (view.scene != SCENE_LOGO && view.scene != SCENE_TITLE
         && view.scene != SCENE_SCORE_BROWSE && view.scene != SCENE_MUSIC_ROOM) {
-        row[TH02_COLUMN_program] = view.ending_program ? 4 : 3;
-        if (view.ending_program) {
+        const bool ending = view.program == PROGRAM_ENDING;
+        row[TH02_COLUMN_program] = ending ? 4 : 3;
+        if (ending) {
             row[TH02_COLUMN_count1] = g_WaitVSync->count1;
             row[TH02_COLUMN_count2] = g_WaitVSync->count2;
         } else {
             M_SampleMain(&view, row);
         }
-        M_SampleVideo(view.ending_program, row);
+        M_SampleVideo(ending, row);
         return;
     }
     if (view.scene == SCENE_LOGO) {

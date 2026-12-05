@@ -16,7 +16,7 @@ RESULT Ending_LoadAssets(
 static RESULT M_Begin(const SCENE from)
 {
     Fake_Called("Ending_Begin");
-    g_Program.run.ending_program = true;
+    Program_Enter(from);
     return OK;
 }
 

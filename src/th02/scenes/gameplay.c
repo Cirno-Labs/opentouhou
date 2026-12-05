@@ -26,7 +26,6 @@ static void M_Start(void)
     const PROGRAM_ASSETS *const assets = g_Assets;
     const SESSION *const session = g_Session;
     const bool demo = session->demo_num != 0;
-    Wait_BeginProgram();
     Text_SetGaiji(&assets->gameplay.gaiji);
     Draw_ClipReset();
     Pause_Init();
@@ -118,6 +117,7 @@ static void M_UpdateHeld(void)
 
 static RESULT M_Begin(const SCENE from)
 {
+    Program_Enter(from);
     if (from == SCENE_SCORE_ENTRY) {
         m_Held = true;
         Scene_Push(SCENE_GAME_OVER);

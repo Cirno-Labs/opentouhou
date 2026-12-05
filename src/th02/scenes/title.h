@@ -54,8 +54,8 @@ TITLE_SAMPLE Title_GetSample(void);
 // options pushed over it.
 MENU_NAV *Title_GetNav(void);
 
-// Begins OP as it starts again: resets the display, the VSync counters
-// and the title's state; the score browse calls it after a demo.
+// Begins OP as it starts again: resets the display and the title's
+// state; the score browse calls it after a demo.
 void Title_BeginProgram(void);
 
 // Runs OP: begin(from) starts the title sequence, or resumes the menu

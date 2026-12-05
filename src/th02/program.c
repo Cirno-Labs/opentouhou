@@ -46,7 +46,16 @@ typedef struct {
 } PROGRAM_AUDIO;
 
 typedef struct {
+    TRAM_DISPLAY text;
+    GAIJI saved_gaiji;
+    bool font_saved;
+    TEXT_FONT font;
+} PROGRAM_DISPLAY;
+
+typedef struct {
     PROGRAM_AUDIO audio;
+    PROGRAM_DISPLAY display;
+    PROGRAM_KIND program;
     bool failed;
     bool initialized;
     bool live_clock_enabled;
@@ -55,8 +64,6 @@ typedef struct {
 } PROGRAM;
 
 static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
-
-PROGRAM_SHARED g_Program;
 
 static PROGRAM m_Program;
 static ARENA m_Arena;
@@ -68,7 +75,7 @@ static RESULT M_LoadSceneAssets(VFS *const files)
 {
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Arena);
     const FONTS_GLYPH_LOADER font =
-        Fonts_GetGlyphLoader(&g_Program.display.font);
+        Fonts_GetGlyphLoader(&m_Program.display.font);
     MUST(Sprites_LoadLogo(files, allocator, &m_Assets.logo));
     MUST(Title_LoadAssets(files, allocator, &m_Assets.title));
     MUST(Options_LoadAssets(&font, allocator, &m_Assets.options));
@@ -163,9 +170,9 @@ static void M_PrepareInput(void *const input)
 
 static RESULT M_Init(void)
 {
-    g_Program.display.font_saved = false;
+    m_Program.display.font_saved = false;
     m_Program.initialized = false;
-    g_Program.run.ending_program = false;
+    m_Program.program = PROGRAM_OPENING;
     m_Program.failed = false;
     m_Program.audio.pmd = nullptr;
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
@@ -178,10 +185,10 @@ static RESULT M_Init(void)
     Result_Log(
         Saves_ImportSettings(files, Shell_GetUserFiles(), &g_Settings),
         LOG_LEVEL_WARNING);
-    MUST(Fonts_Load(&g_Program.display.font));
+    MUST(Fonts_Load(&m_Program.display.font));
     MUST(M_LoadAssets(files));
     const FONTS_TRAM_LOADER tram_font =
-        Fonts_GetTramLoader(&g_Program.display.font);
+        Fonts_GetTramLoader(&m_Program.display.font);
     GameManager_Init(&tram_font);
     PMD_EFFECTS *effect_bank;
     MUST(Data_LoadEffects(files, Arena_Allocator(&m_Arena), &effect_bank));
@@ -199,11 +206,11 @@ static RESULT M_Init(void)
     Audio_InitMusic(
         m_Program.audio.pmd, m_Program.audio.output, &m_Assets.music,
         g_Settings.music != SETTINGS_MUSIC_OFF);
-    g_Program.display.saved_gaiji = *g_TextGaiji;
-    g_Program.display.font_saved = true;
+    m_Program.display.saved_gaiji = *g_TextGaiji;
+    m_Program.display.font_saved = true;
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
-    Text_DisplayInit(&g_Program.display.text, 0);
+    Text_DisplayInit(&m_Program.display.text, 0);
     Text_InitConsole(TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
     Draw_ChargerInit();
@@ -222,18 +229,18 @@ static bool M_Update(const void *const input)
     const INPUT_SAMPLE *const raw = input;
     const bool edge = Wait_HostTick();
     if (edge) {
-        Text_AdvanceBlink(&g_Program.display.text);
+        Text_AdvanceBlink(&m_Program.display.text);
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
         Wait_VSync();
     }
     for (size_t i = 0; i < raw->clock_count; i++) {
         if (raw->clocks[i].key == INPUT_TIME_SCANOUT_KEY) {
             Text_SampleClock(
-                &g_Program.display.text, raw->clocks[i].microseconds);
+                &m_Program.display.text, raw->clocks[i].microseconds);
             break;
         }
     }
-    const bool text_shown = g_Program.display.text.visible;
+    const bool text_shown = m_Program.display.text.visible;
     Input_Latch(raw);
     if (!Scene_Update()) {
         return false;
@@ -244,10 +251,10 @@ static bool M_Update(const void *const input)
     if (Audio_Failed()) {
         return false;
     }
-    const FONTS_TRAM_LOADER font = Fonts_GetTramLoader(&g_Program.display.font);
+    const FONTS_TRAM_LOADER font = Fonts_GetTramLoader(&m_Program.display.font);
     Present_Draw(
-        text_visible, g_TextGaiji, &font, g_Program.display.text.first_cell,
-        Text_IsBlinkVisible(&g_Program.display.text));
+        text_visible, g_TextGaiji, &font, m_Program.display.text.first_cell,
+        Text_IsBlinkVisible(&m_Program.display.text));
     return true;
 }
 
@@ -283,12 +290,12 @@ static void M_Shutdown(void)
 {
     M_FinishTick();
     m_Program.initialized = false;
-    if (g_Program.display.font_saved) {
-        Text_SetGaiji(&g_Program.display.saved_gaiji);
-        g_Program.display.font_saved = false;
+    if (m_Program.display.font_saved) {
+        Text_SetGaiji(&m_Program.display.saved_gaiji);
+        m_Program.display.font_saved = false;
     }
     Present_Shutdown();
-    Fonts_Free(&g_Program.display.font);
+    Fonts_Free(&m_Program.display.font);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     PmdOutput_Free(m_Program.audio.output);
     m_Program.audio.output = nullptr;
@@ -312,6 +319,34 @@ bool Program_Failed(void)
     return m_Program.failed;
 }
 
+// Names the program that runs scene; the name entry runs in the one that
+// leads to it.
+static PROGRAM_KIND M_Kind(const SCENE scene)
+{
+    switch (scene) {
+    case SCENE_GAMEPLAY:
+    case SCENE_PAUSE:
+    case SCENE_BONUS:
+    case SCENE_GAME_OVER:
+        return PROGRAM_MAIN;
+    case SCENE_ENDING:
+        return PROGRAM_ENDING;
+    case SCENE_SCORE_ENTRY:
+        return m_Program.program;
+    default:
+        return PROGRAM_OPENING;
+    }
+}
+
+void Program_Enter(const SCENE from)
+{
+    const PROGRAM_KIND program = M_Kind(Scene_Get());
+    if (from == SCENE_NONE || from == SCENE_LOGO || program != M_Kind(from)) {
+        Wait_BeginProgram();
+    }
+    m_Program.program = program;
+}
+
 void Program_GetView(PROGRAM_VIEW *const out)
 {
     *out = (PROGRAM_VIEW) {
@@ -321,7 +356,7 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .frame = g_Session->frame,
         .stage = g_Session->stage,
         .reduce_effects = g_Session->reduce_effects,
-        .ending_program = g_Program.run.ending_program,
+        .program = m_Program.program,
         .logo_frame = Logo_GetFrame(),
         .title = Title_GetSample(),
         .options = Options_GetSample(),

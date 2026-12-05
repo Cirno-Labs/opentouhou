@@ -122,10 +122,8 @@ test(
   executable(
     'test_th02_session',
     'test_th02_session.c',
-    'fakes/program.c',
-    'fakes/fake.c',
     implicit_include_directories: false,
-    link_with: [test_lib, th02_lib],
+    link_with: [test_lib, th02_lib, core_base_lib],
   ),
   suite: 'unit',
 )
@@ -134,8 +132,6 @@ test(
   executable(
     'test_th02_random',
     'test_th02_random.c',
-    'fakes/program.c',
-    'fakes/fake.c',
     implicit_include_directories: false,
     link_with: [th02_lib, core_base_lib],
   ),

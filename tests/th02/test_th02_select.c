@@ -29,7 +29,6 @@ static void M_Begin(FIXTURE *const fixture)
     Draw_ChargerInit();
     Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
-    memset(&g_Program, 0, sizeof(g_Program));
     Arena_Init(&fixture->arena, "Select test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     TestVideo_Fill(0, 9);
