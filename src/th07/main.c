@@ -5,10 +5,11 @@
 #include "th07/buttons.h"
 #include "th07/files.h"
 #include "th07/game.h"
-#include "th07/game_manager.h"
+#include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
+#include "th07/scenes/gameplay.h"
 #include "th07/scenes/title.h"
 #include "th07/session.h"
 #include "th07/settings.h"
@@ -80,7 +81,8 @@ static RESULT M_Init(void)
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     M_KeepDemos();
-    GameManager_Reset();
+    Gameplay_Reset();
+    Playfield_Reset();
     Progress_Reset();
     Replay_Reset();
     Session_Reset();

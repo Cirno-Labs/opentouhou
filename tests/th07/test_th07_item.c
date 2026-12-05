@@ -10,7 +10,6 @@
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
@@ -45,7 +44,7 @@ static void M_Setup(void)
 {
     Random_SetSeed(7);
     Anm_Init(&g_HeapAllocator);
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     Session_SetRank(10);
     SESSION session = *g_Session;

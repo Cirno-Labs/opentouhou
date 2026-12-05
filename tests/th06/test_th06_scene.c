@@ -8,7 +8,6 @@
 #include "tests/th06/th06_data.h"
 #include "th06/buttons.h"
 #include "th06/game.h"
-#include "th06/game_manager.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
 #include "th06/session.h"
@@ -76,7 +75,7 @@ static void M_Setup(const char *const case_name)
     Settings_Reset();
     Saves_Load();
     Sound_Reset();
-    fake_GameManager = (FAKE_GAME_MANAGER) {};
+    fake_Gameplay = (FAKE_GAMEPLAY) {};
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
 }
 
@@ -130,7 +129,7 @@ TEST(title_goes_to_gameplay)
     SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(fake_GameManager.register_count, 1);
+    CHECK_EQ_INT(fake_Gameplay.register_count, 1);
     M_Teardown();
 }
 
@@ -165,8 +164,8 @@ TEST(gameplay_next_stage_reregisters)
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(fake_GameManager.remove_count, 1);
-    CHECK_EQ_INT(fake_GameManager.register_count, 2);
+    CHECK_EQ_INT(fake_Gameplay.remove_count, 1);
+    CHECK_EQ_INT(fake_Gameplay.register_count, 2);
     M_Teardown();
 }
 
@@ -176,11 +175,11 @@ TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
     M_Tick(&m_NoInput);
     SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
-    CHECK(!fake_GameManager.register_next_stage);
+    CHECK(!fake_Gameplay.register_next_stage);
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     M_Tick(&m_NoInput);
-    CHECK(fake_GameManager.remove_next_stage);
-    CHECK(fake_GameManager.register_next_stage);
+    CHECK(fake_Gameplay.remove_next_stage);
+    CHECK(fake_Gameplay.register_next_stage);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     M_Teardown();
 }
@@ -261,7 +260,7 @@ TEST(a_tick_counts_the_measured_tick_rate)
 {
     M_Setup("tick_rate");
     Saves_ResetFrames();
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     M_Tick(&m_NoInput);
     CHECK(Saves_GetClock()->expected_frames == 0.0f);
     g_FakeShell.tick_rate_measured = true;
@@ -270,7 +269,7 @@ TEST(a_tick_counts_the_measured_tick_rate)
     CHECK(!g_FakeShell.tick_rate_measured);
     CHECK(Saves_GetClock()->expected_frames == 60.0f);
     CHECK(Saves_GetClock()->achieved_frames == 48.0f);
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
     Saves_ResetFrames();
     M_Teardown();
 }

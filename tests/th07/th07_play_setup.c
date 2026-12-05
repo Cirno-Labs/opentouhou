@@ -10,11 +10,11 @@
 #include "th07/effect.h"
 #include "th07/enemy.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -120,7 +120,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     Random_SetSeed(seed);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    Playfield_Reset();
     Progress_Reset();
     Session_Reset();
     Session_SetStage(1);

@@ -4,7 +4,6 @@
 #include "th06/bullet.h"
 #include "th06/buttons.h"
 #include "th06/enemy.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/item.h"
 #include "th06/player.h"
@@ -130,16 +129,15 @@ static uint32_t M_HashItems(const ITEM *items, uint32_t *count)
 
 void Th06Native_Sample(void *const context, uint32_t *const row)
 {
-    const GAME_MANAGER *const game = g_GameManager;
     // The original counts the pause as opening until the menu has drawn.
     const uint32_t pause =
         Scene_IsOpen(SCENE_PAUSE) ? (Pause_IsDrawn() ? 2 : 1) : 0;
-    const uint32_t flags = game->mode.playing | pause << 8
+    const uint32_t flags = g_Session->run.playing | pause << 8
         | (uint32_t)g_Session->run.out_of_lives << 16
         | (uint32_t)(uint8_t)GameTime_IsFrozen() << 24;
     row[TH06_COLUMN_buttons] = g_Buttons->word;
     row[TH06_COLUMN_stage] = (uint32_t)g_Session->run.stage;
-    row[TH06_COLUMN_stage_frames] = (uint32_t)game->stage_frames;
+    row[TH06_COLUMN_stage_frames] = (uint32_t)g_Session->run.stage_frames;
     row[TH06_COLUMN_flags] = flags;
     row[TH06_COLUMN_score] = g_Session->score.value;
     row[TH06_COLUMN_gui_score] = g_Session->score.shown;

@@ -1,7 +1,6 @@
 #include "th07/scene.h"
 
 #include "th07/buttons.h"
-#include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/scenes/bonus.h"
 #include "th07/scenes/ending.h"
@@ -93,7 +92,7 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // open. Then applies the switch that the last calc asked for.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    if (!g_GameManager->mode.calc_dropped) {
+    if (!g_Gameplay->calc_dropped) {
         Buttons_Update(g_Settings->shoot_focuses);
         Replay_TakeLiveButtons();
     } else {

@@ -12,7 +12,6 @@
 #include "th06/enemy.h"
 #include "th06/enemy/ecl/file.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
@@ -148,7 +147,8 @@ static void M_LoadStage(const int32_t stage)
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);

@@ -4,7 +4,6 @@
 #include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/game.h"
-#include "th07/game_manager.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"

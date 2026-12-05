@@ -1,6 +1,5 @@
 #include "th06/saves.h"
 
-#include "th06/game_manager.h"
 #include "th06/replay.h"
 #include "th06/session.h"
 
@@ -803,7 +802,7 @@ void Saves_SetDate(const char *const date)
 
 void Saves_CountFrames(const float tick_rate)
 {
-    if (!g_GameManager->mode.playing) {
+    if (!g_Session->run.playing) {
         return;
     }
     // The original divides 60 by its game speed, which is 1 at full speed.

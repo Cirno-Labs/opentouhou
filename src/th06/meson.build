@@ -24,7 +24,6 @@ th06_lib = static_library(
   'enemy/enemy.c',
   'files.c',
   'game.c',
-  'game_manager.c',
   'gui/gui.c',
   'gui/draw.c',
   'gui/text_image.c',

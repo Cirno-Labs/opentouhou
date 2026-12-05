@@ -3,8 +3,8 @@
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
+#include "th07/playfield.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
 
@@ -19,9 +19,9 @@ static void M_Setup(void)
 {
     Chain_Shutdown();
     Chain_Init();
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
-    fake_GameManager.state.stage_frames = 100;
+    Session_SetStageFrames(100);
     GameTime_Resume();
     Random_SetSeed(1234);
     GfxRecorder_Start();
@@ -280,7 +280,7 @@ TEST(a_shake_ends_and_leaves_its_last_offset)
 TEST(a_shake_ends_at_once_early_in_a_stage)
 {
     M_Setup();
-    fake_GameManager.state.stage_frames = 1;
+    Session_SetStageFrames(1);
     const RANDOM before = *g_Random;
     ScreenEffect_Shake(30, 8, 0);
     Chain_RunCalc();

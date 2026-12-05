@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "th06/ascii.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
+#include "th06/playfield.h"
 #include "th06/scenes/bonus.h"
 #include "th06/session.h"
 
@@ -32,7 +32,8 @@ void Ascii_AddFormat(const VEC3 pos, const char *const format, ...)
 
 static void M_Reset(void)
 {
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);

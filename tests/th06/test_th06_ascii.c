@@ -5,7 +5,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/scene.h"
 #include "th06/session.h"
@@ -34,7 +34,8 @@ static void M_Setup(void)
     Chain_Shutdown();
     Ascii_Reset();
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Playfield_Reset();
     Buttons_Clear();

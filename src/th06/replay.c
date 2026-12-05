@@ -1,7 +1,6 @@
 #include "th06/replay.h"
 
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/session.h"
 
@@ -358,7 +357,7 @@ static RESULT M_RecordAdded(void *const arg)
 static CHAIN_STATUS M_Record(void *const arg)
 {
     M_REPLAY *const replay = arg;
-    if (!g_GameManager->mode.playing || !M_IsReady(replay)) {
+    if (!g_Session->run.playing || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
     REPLAY_STAGE *const stage = M_Stage(replay);
@@ -377,7 +376,7 @@ static CHAIN_STATUS M_Record(void *const arg)
 static CHAIN_STATUS M_Play(void *const arg)
 {
     M_REPLAY *const replay = arg;
-    if (!g_GameManager->mode.playing || !M_IsReady(replay)) {
+    if (!g_Session->run.playing || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
     const REPLAY_STAGE *const stage = M_Stage(replay);
@@ -393,9 +392,8 @@ static CHAIN_STATUS M_Play(void *const arg)
 static CHAIN_STATUS M_Restart(void *const arg)
 {
     const M_REPLAY *const replay = arg;
-    return M_IsReady(replay) && g_GameManager->mode.playing
-            && Gui_IsMsgRunning() && Gui_IsMsgSkippable()
-            && replay->frame % 3 != 2
+    return M_IsReady(replay) && g_Session->run.playing && Gui_IsMsgRunning()
+            && Gui_IsMsgSkippable() && replay->frame % 3 != 2
         ? CHAIN_RESTART
         : CHAIN_CONTINUE;
 }

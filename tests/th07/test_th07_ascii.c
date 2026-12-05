@@ -7,7 +7,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
@@ -94,7 +93,7 @@ static void M_SetEntries(const uint32_t scripts)
 static RESULT M_Start(
     const char *const case_name, const bool capture, const uint32_t started)
 {
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     GfxRecorder_Start();
@@ -466,15 +465,15 @@ TEST(replay_rate_follows_only_a_playing_replay)
 {
     M_Setup("replay_rate");
     Session_SetReplay(true);
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     fake_Replay.playback.fps = 42;
     Ascii_SetFrameRate(60.0f);
     CHECK_EQ_STR(g_AsciiText->replay_rate, "42");
     fake_Replay.playback.fps = 30;
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
     Ascii_SetFrameRate(60.0f);
     CHECK_EQ_STR(g_AsciiText->replay_rate, "42");
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Session_SetReplay(false);
     Ascii_SetFrameRate(60.0f);
     CHECK_EQ_STR(g_AsciiText->replay_rate, "42");
@@ -485,7 +484,7 @@ TEST(frame_rate_keeps_its_style_and_shows_replay_speed)
 {
     M_Setup("frame_rate");
     Session_SetReplay(true);
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     fake_Replay.playback.fps = 42;
     Ascii_SetFrameRate(59.5f);
     Ascii_Reset();

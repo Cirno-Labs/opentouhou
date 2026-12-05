@@ -3,8 +3,9 @@
 #include "tests/th06/fakes/fake.h"
 #include "th06/buttons.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
+#include "th06/playfield.h"
 #include "th06/replay.h"
 #include "th06/session.h"
 
@@ -89,7 +90,8 @@ static void M_SetUp(void)
     m_CalcEnds = 0;
     memset(&m_Input, 0, sizeof(m_Input));
     Buttons_Clear();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
@@ -102,7 +104,7 @@ static void M_SetUp(void)
     Session_Restore(&session);
     Session_SetPowerItemCombo(6);
     Session_SetRank(19);
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Session_SetDemo(true);
     Random_SetSeed(0x4321);
 }
@@ -195,12 +197,12 @@ TEST(recording_stops_its_frame_counter_while_not_playing)
 {
     M_SetUp();
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
     M_HoldButtons(1);
     for (int32_t i = 0; i < 20; i++) {
         Chain_RunCalc();
     }
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Chain_RunCalc();
     REPLAY_FILE *const file = M_Save();
     if (file == nullptr) {
@@ -312,12 +314,12 @@ TEST(playback_stops_its_frame_counter_while_not_playing)
     M_SetUp();
     M_Fixture();
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
     for (int32_t i = 0; i < 20; i++) {
         Chain_RunCalc();
     }
     CHECK_EQ_INT(g_Buttons->word, 0);
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Chain_RunCalc();
     CHECK_EQ_INT(g_Buttons->word, 0x11);
     Replay_Discard();

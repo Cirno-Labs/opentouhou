@@ -9,9 +9,9 @@
 #include "th07/bullet.h"
 #include "th07/buttons.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
+#include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -149,7 +149,7 @@ void GuiSetup_Start(const int32_t stage)
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     Session_SetStageCleared(false);
     M_ClearCalls();
-    GameManager_Reset();
+    Playfield_Reset();
     Progress_Reset();
     Session_Reset();
     Session_SetStage(stage);

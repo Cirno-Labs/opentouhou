@@ -3,7 +3,8 @@
 #include "th06/buttons.h"
 #include "th06/files.h"
 #include "th06/game.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
+#include "th06/playfield.h"
 #include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/scene.h"
@@ -99,7 +100,8 @@ static RESULT M_Start(void)
     }
     MUST(Files_Mount());
     Random_SetSeed(0);
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Progress_Reset();
     Session_Reset();
     m_Started = true;

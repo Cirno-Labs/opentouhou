@@ -11,7 +11,6 @@
 #include "th06/effect.h"
 #include "th06/enemy.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
@@ -132,7 +131,8 @@ static void M_Setup(
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetCharacter(character);
     Session_SetShotType(shot_type);

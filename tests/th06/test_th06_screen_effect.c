@@ -1,7 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/screen_effect.h"
@@ -14,7 +13,8 @@ static void M_Setup(void)
 {
     Chain_Shutdown();
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Random_SetSeed(1234);
 }

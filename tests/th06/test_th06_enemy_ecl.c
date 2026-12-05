@@ -13,11 +13,11 @@
 #include "th06/enemy/ecl/ecl.h"
 #include "th06/enemy/ecl/file.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
+#include "th06/playfield.h"
 #include "th06/progress.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -141,7 +141,8 @@ static void M_Begin(const char *const case_name)
     Random_SetSeed(99);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "sprites.anm", 0), LOG_LEVEL_ERROR));
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Progress_Reset();
     Session_Reset();
     Session_SetStage(1);

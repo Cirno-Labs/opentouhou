@@ -3,7 +3,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
@@ -978,9 +977,10 @@ static void M_End(const SCENE to)
     }
     Anm_FreeSurface(0);
     menu->added = false;
-    // The original removes the game manager on this switch.
+    // The original removes the game manager on this switch, which caps the
+    // score.
     if (to == SCENE_ENDING) {
-        GameManager_Remove();
+        Session_EndScore();
         Ascii_Reset();
     }
 }

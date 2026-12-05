@@ -4,7 +4,6 @@
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 #include "th07/effect.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -104,7 +103,7 @@ static void M_SetUp(void)
     for (int32_t i = 0x460; i < 0x480; i++) {
         Anm_SetScriptEntry(i, &m_Short);
     }
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     Playfield_ResetArea();
     Playfield_Update();

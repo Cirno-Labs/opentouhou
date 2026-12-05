@@ -21,36 +21,29 @@ th06_tests = {
       'sources': [
         '../gfx_recorder.c',
         'fakes/anm.c',
-        'fakes/game_manager.c',
+        'fakes/gameplay.c',
       ],
       'deps': [test_deps],
     },
     'th06/scenes/pause': {
       'part': 'th06_pause',
-      'sources': [
-        '../gfx_recorder.c',
-        'fakes/game_manager.c',
-      ],
+      'sources': ['../gfx_recorder.c'],
       'deps': [test_deps],
     },
     'th06/scenes/bonus': {
       'part': 'th06_bonus',
-      'sources': ['fakes/game_manager.c'],
       'deps': [test_deps],
     },
     'th06/scenes/game_over': {
       'part': 'th06_game_over',
-      'sources': [
-        '../gfx_recorder.c',
-        'fakes/game_manager.c',
-      ],
+      'sources': ['../gfx_recorder.c'],
       'deps': [test_deps],
     },
-    'th06/replay': {'sources': ['fakes/game_manager.c'], 'deps': [test_deps]},
+    'th06/replay': {'deps': [test_deps]},
     'th06/replay_format': {'deps': [test_deps]},
-    'th06/game_manager_chain': {'deps': [test_deps]},
+    'th06/gameplay': {'deps': [test_deps]},
     'th06/progress': {},
-    'th06/saves': {'sources': ['fakes/game_manager.c'], 'env': ['TEST_DIR']},
+    'th06/saves': {'env': ['TEST_DIR']},
     'th06/settings': {},
     'th06/scenes/scores': {
       'part': 'th06_scores',
@@ -61,7 +54,7 @@ th06_tests = {
     },
     'th06/scenes/title': {
       'part': 'th06_title',
-      'sources': th06_data + ['fakes/game_manager.c'],
+      'sources': th06_data + ['fakes/gameplay.c'],
       'env': ['TEST_DIR'],
     },
     'th06/scenes/ending': {
@@ -76,7 +69,7 @@ th06_tests = {
     },
     'th06/anm': {'sources': th06_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR']},
     'th06/buttons': {'deps': [test_deps]},
-    'th06/game_manager': {'deps': [test_deps]},
+    'th06/session': {'deps': [test_deps]},
     'th06/playfield': {'deps': [test_deps]},
     'th06/bomb': {
       'sources': th06_data + [
@@ -117,7 +110,7 @@ th06_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th06/scene': {'sources': th06_data + ['fakes/game_manager.c'], 'env': ['TEST_DIR']},
+    'th06/scene': {'sources': th06_data + ['fakes/gameplay.c'], 'env': ['TEST_DIR']},
     'th06/screen_effect': {'sources': ['../gfx_recorder.c'], 'deps': [test_deps]},
     'th06/sound': {
       'sources': [

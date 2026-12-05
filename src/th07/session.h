@@ -95,6 +95,10 @@ typedef struct {
         // The player has no life left: the continue menu is open, or opens
         // at the start of the next calc.
         bool out_of_lives;
+        // A stage is open and neither the pause nor the continue menu is.
+        // Only the gameplay scene writes it.
+        bool playing;
+        int32_t stage_frames; // the calcs that the stage has played
         bool in_replay;
         bool stage_cleared; // play reaches the stage by clearing the one before
         bool retried; // the game starts again from a retry
@@ -268,6 +272,8 @@ void Session_SetPractice(bool in_practice);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
 void Session_SetOutOfLives(bool out_of_lives);
+void Session_SetPlaying(bool playing);
+void Session_SetStageFrames(int32_t frames);
 
 // Records whether play reaches the stage that ends or begins by clearing
 // the one before.

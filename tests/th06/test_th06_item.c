@@ -9,7 +9,7 @@
 #include "th06/ascii.h"
 #include "th06/bullet.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
@@ -39,7 +39,8 @@ static void M_Setup(void)
     Random_SetSeed(7);
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetRank(10);
     SESSION session = *g_Session;

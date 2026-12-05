@@ -5,7 +5,6 @@
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/session.h"
@@ -117,7 +116,8 @@ static RESULT M_SetupStd(const char *const name, const M_STD *const std)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetStage(1);
     return Stage_Register();
