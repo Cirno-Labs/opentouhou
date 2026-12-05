@@ -174,7 +174,7 @@ static void M_Main(void)
     CHECK_EQ_INT(m_Title.phase, M_PROMPT);
     CHECK(M_Run((INPUT_SAMPLE) {}, true));
     CHECK_EQ_INT(m_Title.phase, M_MAIN);
-    CHECK(g_Menu->in_main);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_MAIN);
 }
 
 static void M_Options(void)
@@ -186,7 +186,7 @@ static void M_Options(void)
     CHECK_EQ_INT(Scene_GetTop(), SCENE_OPTIONS);
     M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(g_Menu->selection, 0);
-    CHECK_EQ_INT(g_Menu->option_item_count, 5);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
 }
 
 // Enters the music test from the top of the options.
@@ -197,7 +197,7 @@ static void M_Music(void)
         M_Tick((INPUT_SAMPLE) {});
     }
     M_Tick((INPUT_SAMPLE) { .ok = true });
-    CHECK(g_Menu->entering);
+    CHECK(!g_Menu->gates[g_Menu->page].drawn);
     CHECK_EQ_INT(g_Menu->selection, 0);
 }
 
@@ -272,10 +272,10 @@ TEST(prompt_blinks_after_wait_and_window_keeps_saved_palette)
         CHECK_EQ_INT(Th01Test_Pixel(0, 256, 306), i < 50 ? 15 : 2);
     }
     CHECK_EQ_INT(m_Title.prompt_frame, 0);
-    CHECK(!g_Menu->in_main);
+    CHECK(g_Menu->page != MENU_PAGE_MAIN);
     CHECK(M_Run((INPUT_SAMPLE) {}, true));
     CHECK_EQ_INT(m_Title.phase, M_MAIN);
-    CHECK(g_Menu->in_main);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_MAIN);
     CHECK_EQ_INT(g_Rng, 0);
     CHECK_EQ_INT(g_Session->frame_rand, 1);
     CHECK_EQ_INT(g_Video->pages[0][0], 7);
@@ -321,14 +321,14 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     int plays = m_Fixture.plays;
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     CHECK_EQ_INT(m_Fixture.plays, plays);
-    CHECK_EQ_INT(g_Menu->option_item_count, 2);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_MUSIC);
     CHECK_EQ_INT(*g_MusicTestTrack, 14);
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     CHECK_EQ_INT(m_Fixture.plays, plays + 1);
     CHECK_EQ_INT(m_Fixture.song, 17);
     M_Tick((INPUT_SAMPLE) { .cancel = true, .ok = true });
-    CHECK(g_Menu->entering);
-    CHECK_EQ_INT(g_Menu->selection, 3);
+    CHECK(!g_Menu->gates[g_Menu->page].drawn);
+    CHECK_EQ_INT(g_Menu->selection, 0);
     const uint32_t frame_rand = g_Session->frame_rand;
     const int clears = m_Fixture.clears;
     for (int32_t i = 0; i < 14; i++) {
@@ -341,7 +341,7 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     CHECK_EQ_INT(m_Fixture.clears, clears + 1);
     M_Tick((INPUT_SAMPLE) { .down = true });
     CHECK_EQ_INT(g_Menu->selection, 0);
-    CHECK_EQ_INT(g_Menu->option_item_count, 5);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
     CHECK_EQ_INT(Scene_GetTop(), SCENE_OPTIONS);
     Arena_Free(&arena);
 }
@@ -395,7 +395,7 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
     CHECK_EQ_INT(Scene_GetTop(), SCENE_TITLE);
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 2);
     CHECK_EQ_INT(g_Menu->selection, 2);
-    CHECK(!g_Menu->entering);
+    CHECK(g_Menu->gates[g_Menu->page].drawn);
     M_Tick((INPUT_SAMPLE) { .ok = true });
     CHECK_EQ_INT(Scene_GetTop(), SCENE_OPTIONS);
     M_Tick((INPUT_SAMPLE) {});
@@ -417,7 +417,7 @@ TEST(start_fades_to_black_then_requests_gameplay)
     M_Tick((INPUT_SAMPLE) { .ok = true, .cancel = true });
     CHECK_EQ_INT(m_Fixture.fades, 1);
     CHECK_EQ_INT(m_Title.phase, M_EXIT_FADE);
-    CHECK(!g_Menu->in_main);
+    CHECK(g_Menu->page != MENU_PAGE_MAIN);
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
     for (int32_t tick = 1; tick <= 15; tick++) {
         M_Tick((INPUT_SAMPLE) { .ok = true });

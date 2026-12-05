@@ -1,6 +1,7 @@
 #include "th01/scenes/title.h"
 
 #include "th01/assets/state.h"
+#include "th01/input.h"
 #include "th01/menu.h"
 #include "th01/music.h"
 #include "th01/palette.h"
@@ -153,29 +154,28 @@ static void M_Window(void)
     Video_Copy(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
     m_Title.phase = M_MAIN;
     Rng_Seed(g_Session->frame_rand);
-    Menu_EnterMain();
+    Menu_Begin(MENU_PAGE_MAIN, 4, 0, 0, true);
 }
 
 static void M_MainMenu(void)
 {
-    const int32_t previous = g_Menu->selection;
-    Menu_Sense(g_Tick->raw, MENU_INPUT_MAIN, 4, g_Menu->selection);
-    if (Menu_TakeEntering()) {
+    const MENU_EVENTS events = Menu_Update(GameInput_SenseMenu(g_Tick->raw));
+    const int8_t selection = g_Menu->selection;
+    if (events.redraw) {
         Video_Restore16((GFX_RECT) { 220, M_Top(5), 176, 5 * 20 });
         for (int32_t i = 0; i < 4; i++) {
             M_Choice(i, 5);
         }
-        M_Choice(g_Menu->selection, 15);
-    } else if (previous != g_Menu->selection) {
-        M_Choice(previous, 5);
-        M_Choice(g_Menu->selection, 15);
+        M_Choice(selection, 15);
+    } else if (events.moved_from >= 0) {
+        M_Choice(events.moved_from, 5);
+        M_Choice(selection, 15);
     }
-    const bool confirm = g_Menu->input.ok || g_Menu->input.shot;
-    if (confirm && g_Menu->selection < 2) {
+    if (events.chosen == 0 || events.chosen == 1) {
         m_Title.exit_kind =
-            g_Menu->selection == 0 ? SESSION_START : SESSION_CONTINUE;
+            events.chosen == 0 ? SESSION_START : SESSION_CONTINUE;
         m_Title.phase = M_EXIT_FADE;
-        Menu_LeaveMain();
+        Menu_End();
         Palette_BeginFade(
             &m_Title.fade, &m_Title.palette, PALETTE_FADE_BLACK_OUT);
         Music_Fade();
@@ -184,9 +184,9 @@ static void M_MainMenu(void)
     Session_AdvanceFrame();
     Program_ClearIntro();
     // Cancel wins over the options.
-    if (g_Menu->input.cancel || (confirm && g_Menu->selection == 3)) {
+    if (events.cancel || events.chosen == 3) {
         Scene_Request(SCENE_NONE);
-    } else if (confirm && g_Menu->selection == 2) {
+    } else if (events.chosen == 2) {
         Scene_Push(SCENE_OPTIONS);
     }
 }
@@ -224,7 +224,7 @@ static RESULT M_Begin(const SCENE from)
     memset(&m_Title, 0, sizeof(m_Title));
     Video_SetScroll(0);
     m_Title.phase = M_FADE;
-    Menu_Reset();
+    Menu_End();
     Session_Reseed(0);
     Rng_Seed(1);
     Options_Init();

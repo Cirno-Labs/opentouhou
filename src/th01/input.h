@@ -61,19 +61,14 @@ typedef enum {
 } GAME_INPUT_PRESS;
 
 typedef enum {
-    MENU_INPUT_MAIN,
-    MENU_INPUT_OPTIONS,
-} MENU_INPUT_KIND;
-
-typedef struct {
-    bool previous_up[2];
-    bool previous_down[2];
-    bool left;
-    bool right;
-    bool ok;
-    bool shot;
-    bool cancel;
-} MENU_INPUT;
+    GAME_KEY_UP = 0x0001,
+    GAME_KEY_DOWN = 0x0002,
+    GAME_KEY_LEFT = 0x0004,
+    GAME_KEY_RIGHT = 0x0008,
+    GAME_KEY_SHOT = 0x0010,
+    GAME_KEY_CANCEL = 0x0040,
+    GAME_KEY_OK = 0x0080,
+} GAME_KEY;
 
 // Updates the gameplay flags, and in debug mode the memory-screen flags; bomb
 // stays set until consumed. Returns whether Return was pressed while paused.
@@ -103,11 +98,9 @@ void GameInput_HoldConfirm(void);
 // Advances the signed 16-bit bomb window after a gameplay frame.
 void GameInput_AdvanceBombFrame(void);
 
-// Moves selection on up/down presses; options also update held left/right.
-// Requires a positive choice_count and a selection inside it.
-int32_t GameInput_SenseMenu(
-    MENU_INPUT *state, const INPUT_SAMPLE *raw, MENU_INPUT_KIND kind,
-    int32_t choice_count, int32_t selection);
+// Returns the held menu keys as GAME_KEY_* bits, the arrows together with
+// the keypad's.
+uint16_t GameInput_SenseMenu(const INPUT_SAMPLE *raw);
 
 // Pushes the bomb window past its edge, so no double tap bombs for frames.
 void GameInput_DisableBomb(int16_t frames);
