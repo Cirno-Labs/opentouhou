@@ -144,6 +144,7 @@ typedef struct {
     int32_t bonus_popup_count;
     int32_t bonus_popup;
     int32_t full_power_popup_count;
+    GUI_RESULT result; // what Gui_Update returns
 } FAKE_GUI;
 
 typedef struct {

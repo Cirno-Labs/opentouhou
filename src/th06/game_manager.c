@@ -83,6 +83,43 @@ static CHAIN_STATUS M_DrawBullets(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+// Goes on from a stage whose dialogue ended: shows the whole score, then
+// enters the score in practice and after Extra, plays the next stage, or
+// ends the replay or the game.
+static void M_EndStage(void)
+{
+    Session_ShowScore();
+    if (g_Session->run.in_practice) {
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+    } else if (
+        g_Session->run.stage < STAGE_5
+        || (g_Session->run.difficulty != DIFFICULTY_EASY
+            && g_Session->run.stage == STAGE_5)) {
+        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    } else if (g_Session->run.in_replay) {
+        Scene_Notify(SCENE_EVENT_REPLAY_END);
+    } else if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
+        Session_MarkCleared();
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+    } else {
+        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
+    }
+}
+
+// Runs the interface in its slot of the update chain, and opens the stage
+// clear bonus and ends the stage as the dialogue asks.
+static CHAIN_STATUS M_CalcGui(void *const arg)
+{
+    const GUI_RESULT result = Gui_Update();
+    if (result.stage_cleared) {
+        Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
+    }
+    if (result.stage_ended) {
+        M_EndStage();
+    }
+    return CHAIN_CONTINUE;
+}
+
 static RESULT M_Added(void *const arg)
 {
     GAME_MANAGER *const gm = arg;
@@ -107,7 +144,7 @@ static RESULT M_Added(void *const arg)
     MUST(Enemy_Register(), "enemies");
     MUST(Enemy_Load(), "enemy scripts");
     MUST(Effect_Register(), "effects");
-    MUST(Gui_Register(), "interface");
+    MUST(Gui_Register(M_CalcGui), "interface");
     MUST(Gui_RegisterDraw(), "interface");
     if (!g_Session->run.in_replay) {
         Result_Ignore(Replay_Register(REPLAY_RECORD, "replay/th6_00.rpy"));

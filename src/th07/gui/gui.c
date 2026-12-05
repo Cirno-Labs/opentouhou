@@ -5,17 +5,12 @@
 #include "th07/buttons.h"
 #include "th07/enemy.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui/draw.h"
 #include "th07/gui/gui.h"
 #include "th07/gui/text_image.h"
 #include "th07/item.h"
 #include "th07/player.h"
-#include "th07/progress.h"
-#include "th07/replay.h"
-#include "th07/saves.h"
-#include "th07/scene.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -25,11 +20,9 @@
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
-#include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/gfx.h"
 #include "core/io/reader.h"
-#include "core/io/writer.h"
 #include "core/json.h"
 #include "core/vfs.h"
 #include "shell/game.h"
@@ -224,61 +217,6 @@ static void M_UpdateInterface(void)
     M_UpdatePopup(&m_Gui.popups.spell_bonus, M_SPELL_BONUS_POPUP_FRAMES, false);
 }
 
-// Writes the replay being played to path again if its score changed.
-static void M_ResaveReplay(const char *const path)
-{
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
-    const bool saved =
-        Result_Log(Replay_ResaveIfScoreChanged(&writer), LOG_LEVEL_WARNING);
-    size_t size;
-    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
-    Result_Ignore(Writer_Close(&writer));
-    if (saved && size != 0) {
-        Saves_PutReplayFile(path, data, size);
-    } else if (data != nullptr) {
-        Allocator_Free(&g_HeapAllocator, data, size);
-    }
-}
-
-static void M_NextScene(void)
-{
-    const GAME_MANAGER *const gm = g_GameManager;
-    Session_ShowScore();
-    if (g_Session->run.in_practice) {
-        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
-    } else if (g_Session->run.stage < STAGE_6) {
-        if (g_Session->run.in_replay
-            && !Replay_HasStage(g_Session->run.stage + 1)) {
-            Scene_Notify(SCENE_EVENT_REPLAY_END);
-            return;
-        }
-        Anm_InitVm(&m_Gui.loading.caption);
-        Anm_SetSprite(&m_Gui.loading.caption, M_CAPTION_SPRITE);
-        m_Gui.next_stage_requested = true;
-        m_Gui.msg.script = GUI_MSG_TO_NEXT_STAGE;
-    } else if (!g_Session->run.in_replay) {
-        if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
-            Progress_MarkCleared(
-                g_Session->run.shot_index, DIFFICULTY_EXTRA, false);
-        }
-        if (g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
-            Progress_CountClear();
-        }
-        Session_MarkCleared();
-        Scene_Notify(
-            g_Session->run.difficulty >= DIFFICULTY_EXTRA
-                ? SCENE_EVENT_ENTER_SCORE
-                : SCENE_EVENT_GAME_CLEAR);
-    } else {
-        // Only a Phantasm replay is saved again, as in the original.
-        if (g_Session->run.stage == STAGE_PHANTASM) {
-            M_ResaveReplay(gm->mode.replay_path);
-        }
-        Scene_Notify(SCENE_EVENT_REPLAY_END);
-    }
-}
-
 // Starts the portrait script or sprite of instr. Retail reads the width of
 // the new sprite at once, so a script or sprite without one crashes it.
 static void M_ShowPortrait(const MSG_INSTR *const instr)
@@ -357,9 +295,9 @@ static void M_ShowSongTitle(const int32_t song)
     M_PlaySong(song);
 }
 
-static void M_ClearStage(void)
+static void M_ClearStage(GUI_RESULT *const result)
 {
-    Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
+    result->stage_cleared = true;
     if (g_Session->run.stage < STAGE_6) {
         Anm_StartScript(&m_Gui.loading.icon, M_LOADING_SCRIPT);
         Anm_StartScript(&m_Gui.loading.snapshot, M_SNAPSHOT_SCRIPT);
@@ -369,7 +307,7 @@ static void M_ClearStage(void)
     }
 }
 
-static M_RUN M_RunInstrs(void)
+static M_RUN M_RunInstrs(GUI_RESULT *const result)
 {
     const MSG_SCRIPT *const script = &m_Msg.scripts[m_Gui.msg.script];
     while (true) {
@@ -429,12 +367,12 @@ static M_RUN M_RunInstrs(void)
             break;
         }
         case MSG_OP_STAGE_CLEAR:
-            M_ClearStage();
+            M_ClearStage(result);
             break;
         case MSG_OP_HALT:
             return M_RUN_HALTED;
         case MSG_OP_NEXT_SCENE:
-            M_NextScene();
+            result->stage_ended = true;
             return M_RUN_HALTED;
         case MSG_OP_FADE_OUT_MUSIC:
             Sound_FadeOutMusic(4.0f);
@@ -453,7 +391,7 @@ static M_RUN M_RunInstrs(void)
     }
 }
 
-static void M_RunMsg(void)
+static void M_RunMsg(GUI_RESULT *const result)
 {
     if (m_Gui.msg.script < 0) {
         return;
@@ -473,7 +411,7 @@ static void M_RunMsg(void)
     if (g_Player.state.value != PLAYER_DYING) {
         Item_CollectAll();
     }
-    switch (M_RunInstrs()) {
+    switch (M_RunInstrs(result)) {
     case M_RUN_ENDED:
         return;
     case M_RUN_WAITING:
@@ -496,19 +434,20 @@ static void M_RunMsg(void)
     }
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+GUI_RESULT Gui_Update(void)
 {
+    GUI_RESULT result = {};
     if (m_Gui.next_stage_requested) {
-        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+        result.next_stage = true;
         m_Gui.next_stage_requested = false;
     }
     M_UpdateInterface();
-    M_RunMsg();
+    M_RunMsg(&result);
     m_Gui.frames++;
     if (g_Session->run.stage == STAGE_6 && m_Gui.frames == 300) {
         M_PlaySong(0);
     }
-    return CHAIN_CONTINUE;
+    return result;
 }
 
 static void M_HideInterface(void)
@@ -692,13 +631,13 @@ static void M_ShowNotice(const GUI_NOTICE kind, const int32_t value)
     m_Gui.popups.notice_kind = kind;
 }
 
-RESULT Gui_Register(void)
+RESULT Gui_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
     if (!M_KeepsInterface()) {
         memset(&m_Gui, 0, sizeof(m_Gui));
         Gui_ResetDraw();
     }
-    Chain_InitElem(&m_CalcElem, M_Update, nullptr);
+    Chain_InitElem(&m_CalcElem, calc, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
     return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);
@@ -746,6 +685,14 @@ void Gui_StartMsg(const int32_t index)
     default:
         break;
     }
+}
+
+void Gui_ShowNextStage(void)
+{
+    Anm_InitVm(&m_Gui.loading.caption);
+    Anm_SetSprite(&m_Gui.loading.caption, M_CAPTION_SPRITE);
+    m_Gui.next_stage_requested = true;
+    m_Gui.msg.script = GUI_MSG_TO_NEXT_STAGE;
 }
 
 bool Gui_IsMsgRunning(void)

@@ -8,7 +8,6 @@
 #include "th06/game_time.h"
 #include "th06/gui/draw.h"
 #include "th06/gui/text_image.h"
-#include "th06/scene.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
@@ -208,26 +207,6 @@ static bool M_SkipHeld(void)
     return m_Gui.msg.skippable && g_Buttons->held.skip;
 }
 
-static void M_NextScene(void)
-{
-    Session_ShowScore();
-    if (g_Session->run.in_practice) {
-        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
-    } else if (
-        g_Session->run.stage < STAGE_5
-        || (g_Session->run.difficulty != DIFFICULTY_EASY
-            && g_Session->run.stage == STAGE_5)) {
-        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
-    } else if (g_Session->run.in_replay) {
-        Scene_Notify(SCENE_EVENT_REPLAY_END);
-    } else if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
-        Session_MarkCleared();
-        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
-    } else {
-        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
-    }
-}
-
 static void M_ShowLine(const MSG_INSTR *const instr)
 {
     if (instr->index == 0 && m_Gui.msg.lines[1].script_index >= 0) {
@@ -268,7 +247,7 @@ static bool M_Waits(const MSG_INSTR *const instr)
     return true;
 }
 
-static M_RUN M_RunInstrs(void)
+static M_RUN M_RunInstrs(GUI_RESULT *const result)
 {
     const MSG_SCRIPT *const script = &m_Msg.scripts[m_Gui.msg.script];
     if (M_SkipHeld()) {
@@ -356,7 +335,7 @@ static M_RUN M_RunInstrs(void)
             break;
         }
         case MSG_OP_STAGE_CLEAR:
-            Scene_Notify(SCENE_EVENT_STAGE_CLEAR);
+            result->stage_cleared = true;
             if (g_Session->run.stage < STAGE_6) {
                 Anm_StartScript(&m_Gui.loading, M_LOADING_SCRIPT);
             } else {
@@ -369,7 +348,7 @@ static M_RUN M_RunInstrs(void)
         case MSG_OP_HALT:
             return M_RUN_HALTED;
         case MSG_OP_NEXT_SCENE:
-            M_NextScene();
+            result->stage_ended = true;
             return M_RUN_HALTED;
         case MSG_OP_SKIPPABLE:
             m_Gui.msg.skippable = instr->value != 0;
@@ -381,7 +360,7 @@ static M_RUN M_RunInstrs(void)
     }
 }
 
-static void M_RunMsg(void)
+static void M_RunMsg(GUI_RESULT *const result)
 {
     if (m_Gui.msg.script < 0) {
         return;
@@ -389,7 +368,7 @@ static void M_RunMsg(void)
     if (m_Gui.msg.timeline_release > 0) {
         m_Gui.msg.timeline_release--;
     }
-    switch (M_RunInstrs()) {
+    switch (M_RunInstrs(result)) {
     case M_RUN_ENDED:
         return;
     case M_RUN_WAITING:
@@ -412,14 +391,15 @@ static void M_RunMsg(void)
     }
 }
 
-static CHAIN_STATUS M_Update(void *const arg)
+GUI_RESULT Gui_Update(void)
 {
+    GUI_RESULT result = {};
     if (GameTime_IsFrozen()) {
-        return CHAIN_CONTINUE;
+        return result;
     }
     M_UpdateInterface();
-    M_RunMsg();
-    return CHAIN_CONTINUE;
+    M_RunMsg(&result);
+    return result;
 }
 
 static bool M_KeepsInterface(void)
@@ -562,13 +542,13 @@ static void M_ShowPopup(GUI_POPUP *const popup, const int32_t value)
     popup->value = value;
 }
 
-RESULT Gui_Register(void)
+RESULT Gui_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
     if (!M_KeepsInterface()) {
         memset(&m_Gui, 0, sizeof(m_Gui));
         Gui_ResetDraw();
     }
-    Chain_InitElem(&m_CalcElem, M_Update, nullptr);
+    Chain_InitElem(&m_CalcElem, calc, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
     return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);

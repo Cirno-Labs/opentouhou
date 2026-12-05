@@ -164,6 +164,9 @@ typedef struct {
     int32_t border_bonus_popup;
     RESULT (*on_register)(void);
     void (*on_remove)(void);
+    GUI_RESULT result; // what Gui_Update returns
+    CHAIN_STATUS (*calc)(void *arg); // what Gui_Register was given
+    int32_t next_stage_shown;
 } FAKE_GUI;
 
 typedef struct {
