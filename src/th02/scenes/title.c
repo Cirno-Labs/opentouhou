@@ -287,7 +287,6 @@ typedef struct {
 
 typedef struct {
     MENU_NAV nav;
-    SESSION *session;
     SETTINGS *settings;
     const TITLE_ASSETS *assets;
     TRAM_CONSOLE *console;
@@ -386,7 +385,7 @@ static TITLE_MENU_EVENTS M_MenuSuspend(const TITLE_MENU_ACTION action)
 
 static TITLE_MENU_EVENTS M_MenuFinish(TITLE_MENU_EVENTS events)
 {
-    m_Menu.session->frame = (int32_t)((uint32_t)m_Menu.session->frame + 1u);
+    Session_AdvanceFrame();
     m_Menu.nav.idle_frame = (uint16_t)(m_Menu.nav.idle_frame + 1u);
     events.wait_frame = true;
     events.quit = m_Menu.quit;
@@ -428,12 +427,10 @@ static void M_MenuInit(void)
 }
 
 static void M_MenuBegin(
-    SESSION *const session, SETTINGS *const settings,
-    const TITLE_ASSETS *const assets, TRAM_CONSOLE *const console,
-    const bool extra_unlocked, const uint8_t demo)
+    SETTINGS *const settings, const TITLE_ASSETS *const assets,
+    TRAM_CONSOLE *const console, const bool extra_unlocked, const uint8_t demo)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
-    m_Menu.session = session;
     m_Menu.settings = settings;
     m_Menu.assets = assets;
     m_Menu.console = console;
@@ -548,7 +545,6 @@ typedef struct {
 
 typedef struct {
     const TITLE_ASSETS *assets;
-    SESSION *session;
     SETTINGS *settings;
     TRAM_CONSOLE *console;
     const HIGH_SCORES *scores;
@@ -700,9 +696,8 @@ static TITLE_MENU_EVENTS M_Run(const uint16_t keys)
             return (TITLE_MENU_EVENTS) {};
         }
         M_MenuBegin(
-            m_Opening.session, m_Opening.settings, m_Opening.assets,
-            m_Opening.console, m_Opening.clears.extra_unlocked,
-            m_Opening.next_demo);
+            m_Opening.settings, m_Opening.assets, m_Opening.console,
+            m_Opening.clears.extra_unlocked, m_Opening.next_demo);
         m_Opening.last_demo = 0;
         m_Opening.program.phase = M_PHASE_MENU;
     }
@@ -732,7 +727,7 @@ static void M_BeginProgram(void)
     memset(&m_Opening.program, 0, sizeof(m_Opening.program));
     Session_CancelStart();
     M_MenuInit();
-    m_Opening.next_demo = (uint8_t)(m_Opening.session->demo_num % 3 + 1);
+    m_Opening.next_demo = (uint8_t)(g_Session->demo_num % 3 + 1);
     M_EnterTitle();
 }
 
@@ -743,7 +738,6 @@ static void M_Clear(void)
     Session_CancelStart();
     M_MenuInit();
     m_Opening.assets = &g_Assets->title;
-    m_Opening.session = &g_Program.run.session;
     m_Opening.settings = &g_Settings;
     m_Opening.console = &g_Program.display.console;
     m_Opening.scores = g_Scores;
@@ -765,13 +759,12 @@ RESULT Title_LoadAssets(
 // Starts the demo that the menu chose, then MAIN or MAINE.
 static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
 {
-    SESSION *const session = &g_Program.run.session;
-    Session_BeginDemo(session, &g_Settings, events->demo);
-    Session_ConfigureDemo(session);
+    Session_BeginDemo(&g_Settings, events->demo);
+    Session_ConfigureDemo();
     Shell_RequestSaveSettings();
     m_Opening.last_demo = events->demo;
     Scene_Request(
-        session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
+        g_Session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
 }
 
 MENU_NAV *Title_GetNav(void)

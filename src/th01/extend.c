@@ -36,11 +36,10 @@ void Extend_Update(void)
     if (!M_Step(g_Stage.score)) {
         return;
     }
-    int16_t *const lives = &g_Session.lives;
-    if (*lives < 6) {
-        (*lives)++;
+    if (g_Session->lives < 6) {
+        Session_AddLife();
         Session_StoreResidentLives();
-        Hud_LivesPut((int16_t)(*lives - 1));
+        Hud_LivesPut((int16_t)(g_Session->lives - 1));
         Sound_Effect(SOUND_EFFECT_ITEM);
         Pellets_SpeedRaise(1);
     }

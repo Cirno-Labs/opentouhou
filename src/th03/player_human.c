@@ -16,8 +16,8 @@ static void M_Init(void)
 // A conflicting key combination retries once without the keys that last
 // moved the player, and then keeps the old history.
 static uint16_t M_Control(
-    const uint8_t player, const uint16_t keys, SESSION *const session,
-    const PLAYER_INPUT *const input, PLAYER_ACTION *const action)
+    const uint8_t player, const uint16_t keys, const PLAYER_INPUT *const input,
+    PLAYER_ACTION *const action)
 {
     ASSERT(player < 2);
     uint16_t movement = keys & 0x0f0f;

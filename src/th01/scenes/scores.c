@@ -13,18 +13,18 @@ static bool m_Switching;
 static void M_BeginGameover(void)
 {
     SCORE_ENTRY entry = {
-        .score = (int32_t)g_Session.score,
-        .stage = (int16_t)(g_Session.stage_id + 1),
+        .score = (int32_t)g_Session->score,
+        .stage = (int16_t)(g_Session->stage_id + 1),
     };
     strcpy(
         entry.route,
-        g_Session.stage_id < 5 //
+        g_Session->stage_id < 5 //
             ? "社"
-            : g_Session.route == SESSION_ROUTE_MAKAI //
+            : g_Session->route == SESSION_ROUTE_MAKAI //
                 ? "魔"
                 : "地");
     Score_Begin(
-        &g_Assets->scores, SCORE_GAMEOVER, g_Session.settings.difficulty,
+        &g_Assets->scores, SCORE_GAMEOVER, g_Session->settings.difficulty,
         &entry);
 }
 

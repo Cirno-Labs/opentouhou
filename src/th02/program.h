@@ -15,10 +15,6 @@
 // Raised before each reference VSync; data is nullptr.
 #define PROGRAM_EVENT_VSYNC "program/vsync"
 
-// Raised after shot selection, before MAIN or MAINE starts; data is the
-// SESSION, which a subscriber may change.
-#define PROGRAM_EVENT_START "program/start"
-
 typedef struct {
     TRAM_DISPLAY text;
     TRAM_CONSOLE console;
@@ -29,7 +25,6 @@ typedef struct {
 } PROGRAM_DISPLAY;
 
 typedef struct {
-    SESSION session;
     // The continue prompt is up.
     bool game_over;
     // MAINE runs: the ending and its name entry.

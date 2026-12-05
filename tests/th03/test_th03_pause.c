@@ -31,7 +31,7 @@ static void M_Init(void)
 {
     m_Count = 0;
     Fake_Reset();
-    memset(&g_Program, 0, sizeof(g_Program));
+    Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Pause_Init();
@@ -43,7 +43,11 @@ static void M_Init(void)
 // whether it kept its input.
 static bool M_Begin(const bool cpu, const uint16_t keys)
 {
-    g_Program.run.session.cpu[0] = g_Program.run.session.cpu[1] = cpu;
+    if (cpu) {
+        Session_BeginDemo();
+    } else {
+        CHECK(Result_Ignore(Session_BeginVersus(1)));
+    }
     fake_Input = (INPUT_FRAME) { .single = keys };
     CHECK(Result_Ignore(g_ScenePause.begin(SCENE_BATTLE)));
     return Fake_CallCount("Input_Keep") > 0;

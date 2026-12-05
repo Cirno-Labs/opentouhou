@@ -23,7 +23,7 @@ static void M_Play(const SCENE next, const bool first)
 
 static RESULT M_BeginDialogue(const SCENE from)
 {
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     const int32_t character = Session_GetCharacter(session->paletted[0]);
     ASSERT(character >= 0);
     const uint8_t part = session->stage == STAGE_9 ? 1 : 0;

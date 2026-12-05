@@ -97,10 +97,43 @@ static void M_Assets(const ALLOCATOR *const allocator, SCORES_ASSETS *const out)
     }
 }
 
+// Starts the story the scores screen reads: rank and debouncing from the
+// settings, player zero's character ID, the credits left, the stage and
+// player zero's score. STAGE_NONE leaves the stage a view sets.
+static void M_Session(
+    const SETTINGS *const settings, const uint8_t paletted,
+    const uint8_t credits, const uint8_t stage, uint32_t score)
+{
+    Session_Init(settings);
+    Session_BeginStory();
+    Session_SelectCharacter(0, paletted);
+    CHECK(Result_Ignore(Session_ChooseOpponents()));
+    Session_Reseed(0x12345678);
+    for (uint8_t used = credits; used < 3; used++) {
+        Session_UseCredit();
+    }
+    if (stage == STAGE_NONE) {
+        Session_ShowScores(true);
+        Session_ShowScores(false);
+    } else if (stage == STAGE_CLEAR) {
+        Session_FinishStory();
+    } else {
+        for (uint8_t i = 0; i < stage; i++) {
+            Session_AdvanceStage();
+        }
+    }
+    uint8_t digits[8];
+    for (size_t digit = 0; digit < 8; digit++) {
+        digits[digit] = (uint8_t)(score % 10);
+        score /= 10;
+    }
+    Session_StoreScore(0, digits);
+}
+
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    memset(&g_Program, 0, sizeof(g_Program));
+    Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
@@ -142,8 +175,7 @@ static void M_Init(FIXTURE *const fixture)
     Video_Init(allocator);
     Text_InitRam();
     Palette_Init();
-    g_Program.run.session.seed = 0x12345678;
-    g_Program.run.session.stage = 255;
+    M_Session(&(const SETTINGS) {}, 1, 0, STAGE_NONE, 0);
     M_LoadScores();
 }
 
@@ -205,10 +237,10 @@ TEST(a_cleared_rank_unlocks_the_characters)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    CHECK(!g_Program.run.session.characters_unlocked);
+    CHECK(!g_Session->characters_unlocked);
     m_Table.sections[2].cleared = 99;
     M_LoadScores();
-    CHECK(g_Program.run.session.characters_unlocked);
+    CHECK(g_Session->characters_unlocked);
 }
 
 TEST(invalid_scores_fail_the_scene_init)
@@ -226,7 +258,7 @@ TEST(rows_draw_readable_names_numbers_and_labels_over_the_clean_back_page)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    g_Program.run.session.options.rank = 3;
+    M_Session(&(const SETTINGS) { .rank = 3 }, 1, 0, STAGE_NONE, 0);
     M_Begin(SCENE_ENDING);
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
     CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -273,7 +305,7 @@ TEST(held_entry_key_requires_release_then_press_and_saves_once_after_fade)
     CHECK_EQ_INT(g_Scores->sections[0].keys[0], 0x5e);
     CHECK_EQ_INT(g_Scores->sections[0].keys[1], 0x0e);
     CHECK_EQ_INT(g_Scores->sections[0].reserved, 0x10);
-    CHECK_EQ_INT(g_Program.run.session.seed, 0x12345678);
+    CHECK_EQ_INT(g_Session->seed, 0x12345678);
     CHECK(!M_Poll(GAME_KEY_SHOT).save_scores);
     m_Faded = true;
     CHECK(M_Poll(GAME_KEY_SHOT).next != SCENE_NONE);
@@ -287,8 +319,7 @@ TEST(existing_credits_skip_the_music_fade_and_all_ranks_keep_their_clear_state)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    g_Program.run.session.credits = 3;
-    g_Program.run.session.options.rank = 2;
+    M_Session(&(const SETTINGS) { .rank = 2 }, 1, 3, STAGE_NONE, 0);
     M_Begin(SCENE_ENDING);
     for (size_t edge = 0; edge < 35; edge++) {
         M_Edge(0);
@@ -310,14 +341,7 @@ TEST(existing_credits_skip_the_music_fade_and_all_ranks_keep_their_clear_state)
 
 static void M_Run(const uint32_t score)
 {
-    g_Program.run.session.stage = 4;
-    g_Program.run.session.credits = 3;
-    g_Program.run.session.paletted[0] = 1;
-    uint32_t digits = score;
-    for (size_t digit = 0; digit < 8; digit++) {
-        g_Program.run.session.scores[0][digit] = digits % 10;
-        digits /= 10;
-    }
+    M_Session(&(const SETTINGS) {}, 1, 3, 4, score);
     for (size_t place = 0; place < 10; place++) {
         m_Table.sections[0].records[place].score = 1000 - (uint32_t)place * 100;
         m_Table.sections[0].records[place].leading_digit = (uint8_t)place;
@@ -344,9 +368,7 @@ TEST(insertion_keeps_equal_score_order_and_copies_complete_records)
     FIXTURE fixture;
     M_Init(&fixture);
     M_Run(500);
-    g_Program.run.session.credits = 0;
-    g_Program.run.session.paletted[0] = 5;
-    g_Program.run.session.stage = 99;
+    M_Session(&(const SETTINGS) {}, 5, 0, STAGE_CLEAR, 500);
     m_Table.sections[0].records[5].continues = 1;
     M_LoadScores();
     const HIGH_SCORE_RECORD displaced = g_Scores->sections[0].records[6];
@@ -452,7 +474,7 @@ TEST(eight_identical_letters_use_the_compiled_character_name)
         FIXTURE fixture;
         M_Init(&fixture);
         M_Run(2000);
-        g_Program.run.session.paletted[0] = character * 2 + 1;
+        M_Session(&(const SETTINGS) {}, character * 2 + 1, 3, 4, 2000);
         M_Entry();
         for (size_t letter = 0; letter < 8; letter++) {
             M_Key(GAME_KEY_SHOT);
@@ -518,7 +540,8 @@ TEST(debouncing_does_not_enter_a_name_letter_with_the_previous_scene_key)
         FIXTURE fixture;
         M_Init(&fixture);
         M_Run(5000);
-        g_Program.run.session.options.fix_debouncing = fix != 0;
+        M_Session(
+            &(const SETTINGS) { .fix_debouncing = fix != 0 }, 1, 3, 4, 5000);
         M_Begin(SCENE_ENDING);
         for (size_t edge = 0; edge < 60; edge++) {
             M_Edge(GAME_KEY_SHOT);
@@ -561,9 +584,9 @@ TEST(a_clear_on_all_credits_before_the_extras_leads_to_the_bonus)
         for (uint8_t credits = 0; credits <= 3; credits++) {
             FIXTURE fixture;
             M_Init(&fixture);
-            g_Program.run.session.stage = STAGE_CLEAR;
-            g_Program.run.session.credits = credits;
-            g_Program.run.session.paletted[0] = character * 2 + 1;
+            M_Session(
+                &(const SETTINGS) {}, character * 2 + 1, credits, STAGE_CLEAR,
+                0);
             CHECK_EQ_INT(
                 M_Finish(SCENE_ENDING),
                 credits == 3 && character < 7 ? SCENE_BONUS : SCENE_OPENING);
@@ -576,12 +599,12 @@ TEST(a_lost_story_continues_and_a_view_returns_to_the_opening)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    g_Program.run.session.stage = 4;
+    M_Session(&(const SETTINGS) {}, 1, 0, 4, 0);
     CHECK_EQ_INT(M_Finish(SCENE_WINNER), SCENE_GAME_OVER);
     Arena_Free(&fixture.arena);
     M_Init(&fixture);
-    g_Program.run.session.stage = 4;
+    M_Session(&(const SETTINGS) {}, 1, 0, 4, 0);
     CHECK_EQ_INT(M_Finish(SCENE_TITLE), SCENE_OPENING);
-    CHECK(g_Program.run.session.show_scores);
+    CHECK(g_Session->show_scores);
     Arena_Free(&fixture.arena);
 }

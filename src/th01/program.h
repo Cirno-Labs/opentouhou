@@ -9,10 +9,6 @@
 // Raised on each reference VSync, before the frame runs; data is nullptr.
 #define PROGRAM_EVENT_VSYNC "program/vsync"
 
-// Raised when a new run starts from the opening, after its session begins;
-// data is nullptr.
-#define PROGRAM_EVENT_START "program/start"
-
 // The host tick the scenes run in.
 typedef struct {
     const INPUT_SAMPLE *raw;

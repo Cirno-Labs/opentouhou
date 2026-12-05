@@ -25,13 +25,13 @@ static void M_Move(const int8_t delta)
 }
 
 static void M_Adjust(
-    SESSION *const session, const int8_t delta, const bool music_available,
+    const int8_t delta, const bool music_available,
     MAIN_MENU_EVENTS *const events)
 {
     if (m_Menu.selection == 0) {
-        Session_ChangeRank(session, delta);
+        Session_ChangeRank(delta);
     } else if (m_Menu.selection == 1 && music_available) {
-        Session_ToggleMusic(session);
+        Session_ToggleMusic();
         events->music_toggles++;
     }
 }
@@ -55,12 +55,12 @@ MAIN_MENU_VIEW MainMenu_GetView(void)
 }
 
 MAIN_MENU_EVENTS MainMenu_Update(
-    const uint16_t input, SESSION *const session, const bool music_available)
+    const uint16_t input, const bool music_available)
 {
     MAIN_MENU_EVENTS events = {};
     const uint16_t confirm = GAME_KEY_OK | GAME_KEY_SHOT;
     m_ConfirmLocked &= (input & confirm) != 0;
-    const uint16_t keys = session->options.fix_debouncing && m_ConfirmLocked
+    const uint16_t keys = g_Session->options.fix_debouncing && m_ConfirmLocked
         ? input & ~confirm
         : input;
     if (keys == 0) {
@@ -78,11 +78,11 @@ MAIN_MENU_EVENTS MainMenu_Update(
     }
     if (m_Menu.kind == MAIN_MENU_OPTIONS) {
         if ((keys & GAME_KEY_RIGHT) != 0) {
-            M_Adjust(session, 1, music_available, &events);
+            M_Adjust(1, music_available, &events);
             events.changed = true;
         }
         if ((keys & GAME_KEY_LEFT) != 0) {
-            M_Adjust(session, -1, music_available, &events);
+            M_Adjust(-1, music_available, &events);
             events.changed = true;
         }
         if ((keys & GAME_KEY_CANCEL) != 0

@@ -7,7 +7,9 @@
 
 static TEXT_GLYPH m_Gaiji[256];
 
-static SESSION M_Begin(ARENA *const arena, const SESSION_MODE mode)
+// Starts a story with two lives and three credits, or a two-player
+// battle, and its scores.
+static void M_Begin(ARENA *const arena, const SESSION_MODE mode)
 {
     Arena_Init(arena, "score display", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
@@ -20,13 +22,15 @@ static SESSION M_Begin(ARENA *const arena, const SESSION_MODE mode)
         }
     }
     const SETTINGS settings = {};
-    SESSION session;
-    Session_Init(&session, &settings);
-    session.mode = mode;
-    session.lives = 2;
-    session.credits = 3;
-    Score_Begin(&session);
-    return session;
+    Session_Init(&settings);
+    if (mode == SESSION_STORY) {
+        Session_BeginStory();
+        Session_SelectCharacter(0, 1);
+        CHECK(Result_Ignore(Session_ChooseOpponents()));
+    } else {
+        CHECK(Result_Ignore(Session_BeginVersus(1)));
+    }
+    Score_Begin();
 }
 
 static void M_Glyph(
@@ -45,25 +49,25 @@ TEST(
     score_add_carries_through_seven_decimal_digits_into_the_unclamped_high_byte)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_STORY);
-    memset(session.scores[0], 9, 8);
-    Score_Begin(&session);
+    M_Begin(&arena, SESSION_STORY);
+    Session_StoreScore(0, (const uint8_t[8]) { 9, 9, 9, 9, 9, 9, 9, 9 });
+    Score_Begin();
     Score_Add(0, 1);
     Score_Add(1, 65535);
     CHECK_EQ_INT(Score_GetValue(0), 100000000);
     CHECK_EQ_INT(Score_GetValue(1), 65535);
     CHECK_EQ_INT(Score_GetValue(0), 100000000);
-    CHECK_EQ_INT(session.scores[0][0], 9);
-    Score_Commit(&session, 0);
+    CHECK_EQ_INT(g_Session->scores[0][0], 9);
+    Score_Commit(0);
     for (size_t i = 0; i < 7; i++) {
-        CHECK_EQ_INT(session.scores[0][i], 0);
+        CHECK_EQ_INT(g_Session->scores[0][i], 0);
     }
-    CHECK_EQ_INT(session.scores[0][7], 10);
-    Score_Commit(&session, 1);
+    CHECK_EQ_INT(g_Session->scores[0][7], 10);
+    Score_Commit(1);
     const uint8_t expected[8] = { 5, 3, 5, 5, 6, 0, 0, 0 };
-    CHECK(memcmp(session.scores[1], expected, 8) == 0);
+    CHECK(memcmp(g_Session->scores[1], expected, 8) == 0);
     for (size_t i = 0; i < 8; i++) {
-        CHECK_EQ_INT(session.scores[0][i], 0);
+        CHECK_EQ_INT(g_Session->scores[0][i], 0);
     }
     Arena_Free(&arena);
 }
@@ -71,26 +75,25 @@ TEST(
 TEST(main_imports_only_the_story_players_score_and_clears_versus_scores)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_STORY);
-    session.scores[0][2] = 7;
-    session.scores[1][4] = 9;
-    Score_Begin(&session);
-    Score_Commit(&session, 0);
-    CHECK_EQ_INT(session.scores[0][2], 7);
-    Score_Commit(&session, 1);
-    CHECK_EQ_INT(session.scores[1][4], 0);
-    session.mode = SESSION_TWO_PLAYER;
-    session.scores[0][3] = 5;
-    Score_Begin(&session);
-    Score_Commit(&session, 0);
-    CHECK_EQ_INT(session.scores[0][3], 0);
+    M_Begin(&arena, SESSION_STORY);
+    Session_StoreScore(0, (const uint8_t[8]) { 0, 0, 7 });
+    Score_Begin();
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][2], 7);
+    Score_Commit(1);
+    CHECK_EQ_INT(g_Session->scores[1][4], 0);
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
+    Session_StoreScore(0, (const uint8_t[8]) { 0, 0, 0, 5 });
+    Score_Begin();
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][3], 0);
     Arena_Free(&arena);
 }
 
 TEST(combos_settle_after_eighty_draws_and_keep_the_final_numeric_points)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_TWO_PLAYER);
+    M_Begin(&arena, SESSION_TWO_PLAYER);
     CHECK_EQ_INT(Score_AddCombo(0, 1, 999), 0);
     CHECK_EQ_INT(Score_AddCombo(0, 7, 1234), 1234);
     CHECK_EQ_INT(Score_AddCombo(1, 42, 2345), 2345);
@@ -109,13 +112,13 @@ TEST(combos_settle_after_eighty_draws_and_keep_the_final_numeric_points)
     for (uint16_t draw = 1; draw < 79; draw++) {
         Score_DrawCombos(m_Gaiji, draw);
     }
-    Score_Commit(&session, 0);
-    CHECK_EQ_INT(session.scores[0][0], 0);
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][0], 0);
     Video_Clear();
     Score_DrawCombos(m_Gaiji, 80);
-    Score_Commit(&session, 0);
+    Score_Commit(0);
     const uint8_t expected[8] = { 4, 3, 2, 1, 0, 0, 0, 0 };
-    CHECK(memcmp(session.scores[0], expected, 8) == 0);
+    CHECK(memcmp(g_Session->scores[0], expected, 8) == 0);
     for (size_t row = 2; row <= 3; row++) {
         for (size_t column = 4; column < 12; column++) {
             CHECK_EQ_INT(g_Text->cells[row][column].attribute, TEXT_CYAN);
@@ -125,9 +128,9 @@ TEST(combos_settle_after_eighty_draws_and_keep_the_final_numeric_points)
         }
     }
     CHECK_EQ_INT(g_Video->pages[0][25 * 640 + 77], 8);
-    Score_Commit(&session, 1);
+    Score_Commit(1);
     const uint8_t other[8] = { 5, 4, 3, 2, 0, 0, 0, 0 };
-    CHECK(memcmp(session.scores[1], other, 8) == 0);
+    CHECK(memcmp(g_Session->scores[1], other, 8) == 0);
     Video_Clear();
     Score_DrawCombos(m_Gaiji, 81);
     CHECK_EQ_INT(g_Video->pages[0][25 * 640 + 77], 0);
@@ -137,16 +140,16 @@ TEST(combos_settle_after_eighty_draws_and_keep_the_final_numeric_points)
 TEST(saturated_bonus_keeps_its_existing_deadline)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_TWO_PLAYER);
+    M_Begin(&arena, SESSION_TWO_PLAYER);
     CHECK_EQ_INT(Score_AddCombo(0, 3, 60000), 60000);
     for (uint16_t i = 0; i < 79; i++) {
         Score_DrawCombos(m_Gaiji, i);
     }
     CHECK_EQ_INT(Score_AddCombo(0, 255, 10000), 65535);
     Score_DrawCombos(m_Gaiji, 79);
-    Score_Commit(&session, 0);
+    Score_Commit(0);
     const uint8_t expected[8] = { 5, 3, 5, 5, 6, 0, 0, 0 };
-    CHECK(memcmp(session.scores[0], expected, 8) == 0);
+    CHECK(memcmp(g_Session->scores[0], expected, 8) == 0);
     CHECK_EQ_INT(Score_AddCombo(0, 1, 100), 0);
     Arena_Free(&arena);
 }
@@ -154,7 +157,7 @@ TEST(saturated_bonus_keeps_its_existing_deadline)
 TEST(larger_hit_counts_restart_the_timeout_and_cap_the_label_at_ninety_nine)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_TWO_PLAYER);
+    M_Begin(&arena, SESSION_TWO_PLAYER);
     Score_AddCombo(0, 3, 100);
     for (uint16_t i = 0; i < 40; i++) {
         Score_DrawCombos(m_Gaiji, i);
@@ -166,57 +169,57 @@ TEST(larger_hit_counts_restart_the_timeout_and_cap_the_label_at_ninety_nine)
     for (uint16_t i = 0; i < 78; i++) {
         Score_DrawCombos(m_Gaiji, i);
     }
-    Score_Commit(&session, 0);
-    CHECK_EQ_INT(session.scores[0][2], 0);
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][2], 0);
     Score_DrawCombos(m_Gaiji, 119);
-    Score_Commit(&session, 0);
-    CHECK_EQ_INT(session.scores[0][2], 2);
+    Score_Commit(0);
+    CHECK_EQ_INT(g_Session->scores[0][2], 2);
     Arena_Free(&arena);
 }
 
 TEST(extends_award_one_per_draw_and_stop_after_two)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_STORY);
+    M_Begin(&arena, SESSION_STORY);
     for (size_t i = 0; i < 31; i++) {
         Score_Add(0, 65535);
     }
-    CHECK_EQ_INT(session.lives, 2);
-    CHECK(Score_Draw(&session, m_Gaiji));
-    CHECK_EQ_INT(session.lives, 3);
+    CHECK_EQ_INT(g_Session->lives, 2);
+    CHECK(Score_Draw(m_Gaiji));
+    CHECK_EQ_INT(g_Session->lives, 3);
     M_Glyph(36, 2, 2);
     M_Glyph(32, 2, 2);
-    CHECK(Score_Draw(&session, m_Gaiji));
-    CHECK_EQ_INT(session.lives, 4);
-    CHECK(!Score_Draw(&session, m_Gaiji));
-    CHECK_EQ_INT(session.lives, 4);
+    CHECK(Score_Draw(m_Gaiji));
+    CHECK_EQ_INT(g_Session->lives, 4);
+    CHECK(!Score_Draw(m_Gaiji));
+    CHECK_EQ_INT(g_Session->lives, 4);
     Arena_Free(&arena);
 }
 
 TEST(combo_settlement_reaches_the_extend_check_on_the_next_draw)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_STORY);
+    M_Begin(&arena, SESSION_STORY);
     const uint8_t start[8] = { 0, 9, 9, 9, 9, 9, 0, 0 };
-    memcpy(session.scores[0], start, 8);
-    Score_Begin(&session);
+    Session_StoreScore(0, start);
+    Score_Begin();
     Score_AddCombo(0, 3, 20);
     for (uint16_t i = 0; i < 80; i++) {
-        CHECK(!Score_Draw(&session, m_Gaiji));
+        CHECK(!Score_Draw(m_Gaiji));
         Score_DrawCombos(m_Gaiji, i);
     }
-    CHECK_EQ_INT(session.lives, 2);
-    CHECK(Score_Draw(&session, m_Gaiji));
-    CHECK_EQ_INT(session.lives, 3);
+    CHECK_EQ_INT(g_Session->lives, 2);
+    CHECK(Score_Draw(m_Gaiji));
+    CHECK_EQ_INT(g_Session->lives, 3);
     Arena_Free(&arena);
 }
 
 TEST(score_digits_and_implicit_zero_use_the_compiled_masks)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_TWO_PLAYER);
+    M_Begin(&arena, SESSION_TWO_PLAYER);
     Score_Add(1, 1);
-    CHECK(!Score_Draw(&session, m_Gaiji));
+    CHECK(!Score_Draw(m_Gaiji));
     CHECK_EQ_INT(g_Video->pages[0][9 * 640 + 603], 15);
     CHECK_EQ_INT(g_Video->pages[0][9 * 640 + 610], 15);
     CHECK_EQ_INT(g_Video->pages[0][9 * 640 + 224], 0);
@@ -227,29 +230,28 @@ TEST(score_digits_and_implicit_zero_use_the_compiled_masks)
 TEST(stage_import_keeps_reached_extend_thresholds_from_awarding_twice)
 {
     ARENA arena;
-    SESSION session = M_Begin(&arena, SESSION_STORY);
-    session.scores[0][6] = 1;
-    Score_Begin(&session);
-    CHECK(!Score_Draw(&session, m_Gaiji));
+    M_Begin(&arena, SESSION_STORY);
+    Session_StoreScore(0, (const uint8_t[8]) { 0, 0, 0, 0, 0, 0, 1 });
+    Score_Begin();
+    CHECK(!Score_Draw(m_Gaiji));
     for (size_t i = 0; i < 16; i++) {
         Score_Add(0, 65535);
     }
-    CHECK(Score_Draw(&session, m_Gaiji));
-    CHECK_EQ_INT(session.lives, 3);
-    CHECK(!Score_Draw(&session, m_Gaiji));
-    session.scores[0][6] = 2;
-    Score_Begin(&session);
+    CHECK(Score_Draw(m_Gaiji));
+    CHECK_EQ_INT(g_Session->lives, 3);
+    CHECK(!Score_Draw(m_Gaiji));
+    Session_StoreScore(0, (const uint8_t[8]) { 0, 0, 0, 0, 0, 0, 2 });
+    Score_Begin();
     for (size_t i = 0; i < 16; i++) {
         Score_Add(0, 65535);
     }
-    CHECK(!Score_Draw(&session, m_Gaiji));
-    session.scores[0][6] = 0;
-    session.scores[0][7] = 1;
-    Score_Begin(&session);
+    CHECK(!Score_Draw(m_Gaiji));
+    Session_StoreScore(0, (const uint8_t[8]) { 0, 0, 0, 0, 0, 0, 0, 1 });
+    Score_Begin();
     for (size_t i = 0; i < 16; i++) {
         Score_Add(0, 65535);
     }
-    CHECK(!Score_Draw(&session, m_Gaiji));
-    CHECK_EQ_INT(session.lives, 3);
+    CHECK(!Score_Draw(m_Gaiji));
+    CHECK_EQ_INT(g_Session->lives, 3);
     Arena_Free(&arena);
 }

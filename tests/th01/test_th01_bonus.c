@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_sprites.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
@@ -119,7 +120,9 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
     memset(f->sprites.pixels, 3, 1024);
     Hud_Load(nullptr, &f->sprites, &f->font);
     m_Bonus.score_bonus = 0;
-    memset(g_Session.bonus_per_stage, 0, sizeof(g_Session.bonus_per_stage));
+    memset(
+        TestSession_Edit()->bonus_per_stage, 0,
+        sizeof(g_Session->bonus_per_stage));
     CHECK(Result_Ignore(Bonus_ValidateStageAssets(&f->assets, &f->font)));
     memset(f->assets.box, 0xff, sizeof(f->assets.box));
     Extend_Reset(0);
@@ -135,7 +138,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     g_Stage.score = 393000;
     g_Stage.maximum_combo = 3;
     g_Stage.time = 100;
-    g_Session.lives = 1;
+    TestSession_Edit()->lives = 1;
     m_Player.remaining_bombs = 3;
     m_GameInput.bomb_frame = 97;
     memset(g_Video.pages[0], 5, VIDEO_PAGE_SIZE);
@@ -161,8 +164,8 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     CHECK_EQ_INT(m_Bonus.run.phase, BONUS_CONFIRM);
     CHECK_EQ_INT(g_Stage.score, 410000);
     CHECK_EQ_INT(m_Bonus.score_bonus, 17000);
-    CHECK_EQ_INT(g_Session.bonus_per_stage[3], 17000);
-    CHECK_EQ_INT(g_Session.high_score, 410000);
+    CHECK_EQ_INT(g_Session->bonus_per_stage[3], 17000);
+    CHECK_EQ_INT(g_Session->high_score, 410000);
     CHECK_EQ_INT(m_Pellets.speed, 1);
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 41), 0);
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 319), 0);
@@ -190,7 +193,7 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     FIXTURE f = {};
     Th01Test_ResetWorld();
     M_Init(&f, Arena_Allocator(&arena));
-    g_Session.lives = 6;
+    TestSession_Edit()->lives = 6;
     m_Bonus.score_bonus = UINT32_MAX - 100;
     g_Stage.score = UINT32_MAX - 1000;
     g_Stage.time = 20000;
@@ -209,7 +212,7 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     const uint32_t expected =
         UINT32_MAX - 100 + (uint32_t)(-5536 * 10) + 65530 + 12000 + 36000;
     CHECK_EQ_INT(m_Bonus.score_bonus, expected);
-    CHECK_EQ_INT((uint32_t)g_Session.bonus_per_stage[3], expected);
+    CHECK_EQ_INT((uint32_t)g_Session->bonus_per_stage[3], expected);
     CHECK_EQ_INT(g_Stage.score, UINT32_MAX - 1000 + expected);
     CHECK_EQ_INT(m_Bonus.run.phase, BONUS_CONFIRM);
     CHECK_EQ_INT(g_GameInput->bomb_frame, 0);
@@ -247,9 +250,9 @@ static void M_InitTotal(TOTAL_FIXTURE *const f, const ALLOCATOR *const a)
         }
     }
     memset(
-        g_Session.continues_per_group, 0,
-        sizeof(g_Session.continues_per_group));
-    g_Session.continues_total = 0;
+        TestSession_Edit()->continues_per_group, 0,
+        sizeof(g_Session->continues_per_group));
+    TestSession_Edit()->continues_total = 0;
     CHECK(Result_Ignore(Bonus_ValidateTotalAssets(&f->assets)));
 }
 
@@ -262,10 +265,10 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     g_Stage.time = 321;
     g_Stage.maximum_combo = 7;
     g_Stage.score = 390000;
-    g_Session.lives = 2;
+    TestSession_Edit()->lives = 2;
     m_Player.remaining_bombs = 3;
     m_GameInput.bomb_frame = 123;
-    g_Session.continues_total = 65539;
+    TestSession_Edit()->continues_total = 65539;
     m_Shots.slots[0] = (SHOT) { .moving = true, .left = 100, .top = 100 };
     m_Shots.slots[1] = (SHOT) { .decay_frame = 2, .left = 200, .top = 100 };
     m_Pellets.slots[0] = (PELLET) { .moving = true, .not_rendered = true };
@@ -317,10 +320,10 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     CHECK(ticks < 1000);
     CHECK_EQ_INT(m_Bonus.score_bonus, 96050);
     CHECK_EQ_INT(g_Stage.score, 486050);
-    CHECK_EQ_INT(g_Session.lives, 2);
+    CHECK_EQ_INT(g_Session->lives, 2);
     CHECK_EQ_INT(m_Hud.score_previous, 0);
-    CHECK_EQ_INT(g_Session.bonus_per_stage[0], 0);
-    CHECK_EQ_INT(g_Session.continues_per_group[0], 3);
+    CHECK_EQ_INT(g_Session->bonus_per_stage[0], 0);
+    CHECK_EQ_INT(g_Session->continues_per_group[0], 3);
     CHECK_EQ_INT(g_GameInput->bomb_frame, 123);
     const int16_t sum_digits[] = { 0, 9, 6, 0, 5, 0 };
     for (int32_t i = 0; i < 6; i++) {

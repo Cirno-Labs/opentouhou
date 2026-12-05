@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th02/th02_session.h"
 #include "th02/session.h"
 
 #include <string.h>
@@ -61,9 +62,10 @@ TEST(initialization_clears_the_native_session)
 {
     SESSION session;
     memset(&session, 0xa5, sizeof(session));
-    Session_Init(&session);
-    const uint8_t *const bytes = (const uint8_t *)&session;
-    for (size_t i = 0; i < sizeof(session); i++) {
+    TestSession_Set(session);
+    Session_Init();
+    const uint8_t *const bytes = (const uint8_t *)g_Session;
+    for (size_t i = 0; i < sizeof(*g_Session); i++) {
         CHECK_EQ_INT(bytes[i], 0);
     }
 }
@@ -71,17 +73,17 @@ TEST(initialization_clears_the_native_session)
 TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
 {
     for (int32_t extra = 0; extra < 2; extra++) {
-        SESSION session = M_Seed();
-        const SESSION before = session;
+        TestSession_Set(M_Seed());
+        const SESSION before = *g_Session;
         SETTINGS settings = { 2, 0, 0, 4, false, true };
         SESSION_EVENTS events = Session_BeginStart(extra != 0);
         CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_ITEM);
         CHECK_EQ_INT(events.wait_frames, 20);
         CHECK(
             !events.save_settings && !events.select_shot && !events.enter_main);
-        M_Check(&session, &before);
+        M_Check(g_Session, &before);
         settings.music = 2;
-        events = Session_FinishStart(&session, &settings);
+        events = Session_FinishStart(&settings);
         CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
         CHECK_EQ_INT(events.wait_frames, 0);
         CHECK(events.save_settings && events.select_shot && !events.enter_main);
@@ -96,44 +98,44 @@ TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
         expected.unused_1 = expected.unused_3 = 0;
         expected.start_power = 0;
         expected.demo_num = 0;
-        M_Check(&session, &expected);
+        M_Check(g_Session, &expected);
         CHECK_EQ_INT(settings.difficulty, 2);
         CHECK_EQ_INT(settings.music, 2);
         CHECK_EQ_INT(settings.bombs, 0);
         CHECK_EQ_INT(settings.lives, 4);
         CHECK(!settings.reduce_effects);
-        events = Session_FinishStart(&session, &settings);
+        events = Session_FinishStart(&settings);
         CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
         CHECK_EQ_INT(events.wait_frames, 0);
         CHECK(
             !events.save_settings && !events.select_shot && !events.enter_main);
-        M_Check(&session, &expected);
+        M_Check(g_Session, &expected);
     }
 }
 
 TEST(cancelled_start_cannot_apply_an_old_extra_credit_to_a_new_run)
 {
-    SESSION session = M_Seed();
-    const SESSION before = session;
+    TestSession_Set(M_Seed());
+    const SESSION before = *g_Session;
     const SETTINGS settings = { .difficulty = 2, .lives = 4, .bombs = 3 };
     Session_BeginStart(true);
     Session_CancelStart();
-    const SESSION_EVENTS events = Session_FinishStart(&session, &settings);
+    const SESSION_EVENTS events = Session_FinishStart(&settings);
     CHECK(!events.save_settings && !events.select_shot);
-    M_Check(&session, &before);
+    M_Check(g_Session, &before);
     Session_BeginStart(false);
-    CHECK(Session_FinishStart(&session, &settings).select_shot);
-    CHECK_EQ_INT(session.stage, 0);
-    CHECK_EQ_INT(session.rank, 2);
-    CHECK_EQ_INT(session.lives, 4);
+    CHECK(Session_FinishStart(&settings).select_shot);
+    CHECK_EQ_INT(g_Session->stage, 0);
+    CHECK_EQ_INT(g_Session->rank, 2);
+    CHECK_EQ_INT(g_Session->lives, 4);
 }
 
 TEST(demo_start_retains_prior_score_stage_power_and_highest_score)
 {
-    SESSION session = M_Seed();
-    SESSION expected = session;
+    TestSession_Set(M_Seed());
+    SESSION expected = *g_Session;
     const SETTINGS settings = { 3, 0, 0, 4, false, true };
-    const SESSION_EVENTS events = Session_BeginDemo(&session, &settings, 255);
+    const SESSION_EVENTS events = Session_BeginDemo(&settings, 255);
     CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
     CHECK_EQ_INT(events.wait_frames, 0);
     CHECK(events.save_settings && !events.select_shot && events.enter_main);
@@ -145,7 +147,7 @@ TEST(demo_start_retains_prior_score_stage_power_and_highest_score)
     expected.unused_3 = 0;
     expected.demo_num = -1;
     expected.shot_type = 0;
-    M_Check(&session, &expected);
+    M_Check(g_Session, &expected);
 }
 
 TEST(main_entry_uses_start_counters_and_preserves_nonzero_power_bits)
@@ -156,9 +158,10 @@ TEST(main_entry_uses_start_counters_and_preserves_nonzero_power_bits)
     session.start_bombs = 0x80;
     for (uint16_t power = 0; power < 256; power++) {
         session.start_power = (int8_t)power;
+        TestSession_Set(session);
         SESSION_ENTRY entry;
         memset(&entry, 0xa5, sizeof(entry));
-        Session_EnterMain(&session, &entry);
+        Session_EnterMain(&entry);
         CHECK_EQ_INT(entry.stage, -128);
         CHECK_EQ_INT(entry.lives, -1);
         CHECK_EQ_INT(entry.bombs, -128);
@@ -166,6 +169,6 @@ TEST(main_entry_uses_start_counters_and_preserves_nonzero_power_bits)
         CHECK_EQ_INT(entry.power, power == 0 ? 1 : power);
         CHECK_EQ_INT(entry.performance, 0);
         CHECK_EQ_INT(entry.big_power_override, 0);
-        CHECK_EQ_INT(session.start_power, (int8_t)power);
+        CHECK_EQ_INT(g_Session->start_power, (int8_t)power);
     }
 }

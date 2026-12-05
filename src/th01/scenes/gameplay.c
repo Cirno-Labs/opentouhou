@@ -19,7 +19,7 @@ static void M_Update(void)
 static void M_End(const SCENE next)
 {
     if (next == SCENE_CONTINUE) {
-        Session_Continue(g_Pellets->speed);
+        Session_Restart(g_Pellets->speed);
     }
 }
 

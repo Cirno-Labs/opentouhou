@@ -6,7 +6,6 @@
 #include "shell/game/files.h"
 #include "shell/game/requests.h"
 
-PROGRAM_SHARED g_Program;
 PROGRAM_ASSETS fake_Assets;
 VFS *fake_ProgramFiles;
 VFS *fake_ProgramUserFiles;

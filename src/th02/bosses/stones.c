@@ -1002,7 +1002,7 @@ static void M_MidbossUpdate(
 
 static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     STONES *const stones = &m_Stones;
     boss->phase_frame = 0;
     for (int i = 0; i < STONE_COUNT; i++) {
@@ -1056,7 +1056,7 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)fight->session->rank;
+    const uint8_t rank = (uint8_t)g_Session->rank;
     STONES *const stones = &m_Stones;
     int i;
     int removed = 0;

@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th02/th02_session.h"
 #include "th02/assets/loaders/data.h"
 #include "th02/session.h"
 
@@ -55,17 +56,17 @@ TEST(recording_is_owned_and_requires_exact_word_count)
 TEST(demo_session_selects_the_original_stage_shot_and_seed_frame)
 {
     for (int i = 1; i <= 3; i++) {
-        SESSION session = {
+        TestSession_Set((SESSION) {
             .demo_num = i,
             .rank = 1,
             .score = 987,
             .start_lives = 2,
-        };
-        Session_ConfigureDemo(&session);
-        CHECK_EQ_INT(session.stage, 4 - i);
-        CHECK_EQ_INT(session.shot_type, i == 1 ? 0 : i == 2 ? 2 : 1);
-        CHECK_EQ_INT(session.frame, 18);
-        CHECK_EQ_INT(session.score, 987);
-        CHECK_EQ_INT(session.start_lives, 2);
+        });
+        Session_ConfigureDemo();
+        CHECK_EQ_INT(g_Session->stage, 4 - i);
+        CHECK_EQ_INT(g_Session->shot_type, i == 1 ? 0 : i == 2 ? 2 : 1);
+        CHECK_EQ_INT(g_Session->frame, 18);
+        CHECK_EQ_INT(g_Session->score, 987);
+        CHECK_EQ_INT(g_Session->start_lives, 2);
     }
 }

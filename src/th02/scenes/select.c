@@ -48,7 +48,6 @@ typedef enum {
 } M_STAGE;
 
 typedef struct {
-    SESSION *session;
     const SELECT_ASSETS *assets;
     PALETTE_FADE fade;
     uint16_t keys;
@@ -85,12 +84,11 @@ static void M_Panel(
     Draw_ChargerDisable();
 }
 
-static void M_Header(
-    const SESSION *const session, const SELECT_ASSETS *const assets)
+static void M_Header(const SELECT_ASSETS *const assets)
 {
     M_Panel(128, 16, 512, 48, 12);
     M_Text(&assets->choose, 144, 24, 12);
-    if (session->stage == STAGE_EXTRA) {
+    if (g_Session->stage == STAGE_EXTRA) {
         M_Panel(16, 48, 624, 96, 12);
         M_Text(&assets->extra_note[0], 32, 56, 15);
         M_Text(&assets->extra_note[1], 32, 72, 15);
@@ -151,8 +149,7 @@ static void M_DescriptionRender(
 }
 
 static void M_BeginRender(
-    SESSION *const session, const SELECT_ASSETS *const assets,
-    const bool cleared[3])
+    const SELECT_ASSETS *const assets, const bool cleared[3])
 {
     ASSERT(g_DrawGrcg->mode == 0);
     Palette_SetTone(0);
@@ -173,13 +170,13 @@ static void M_BeginRender(
     M_PictureRender(assets, 0, 24, 136);
     M_PictureRender(assets, 1, 224, 224);
     M_PictureRender(assets, 2, 440, 136);
-    session->shot_type = SHOT_TYPE_DEFENSE;
+    Session_ChooseShot(SHOT_TYPE_DEFENSE);
     M_DarkenRender(24, 136);
     M_DarkenRender(440, 136);
     M_DescriptionRender(assets, 0, 7);
     M_DescriptionRender(assets, 1, 12);
     M_DescriptionRender(assets, 2, 7);
-    M_Header(session, assets);
+    M_Header(assets);
 }
 
 static void M_Description(const uint8_t color)
@@ -231,7 +228,7 @@ static SHOT_SELECT_WAIT M_Start(const bool right)
 static SHOT_SELECT_WAIT M_Finish(void)
 {
     if ((m_Select.keys & (GAME_KEY_SHOT | GAME_KEY_OK)) != 0) {
-        m_Select.session->shot_type = (uint8_t)m_Select.selection;
+        Session_ChooseShot((uint8_t)m_Select.selection);
         m_Select.phase = SHOT_SELECT_DONE;
         return SHOT_SELECT_FADE_OUT;
     }
@@ -320,11 +317,10 @@ static SHOT_SELECT_WAIT M_Choose(const uint16_t keys)
 
 static void M_StartGame(void)
 {
-    SESSION *const session = &g_Program.run.session;
     Audio_FadeSong(15);
-    Hook_Call(PROGRAM_EVENT_START, session);
+    Session_Announce();
     Scene_Request(
-        session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
+        g_Session->stage == STAGE_ENDING ? SCENE_ENDING : SCENE_GAMEPLAY);
 }
 
 static void M_Step(const uint16_t keys)
@@ -362,19 +358,17 @@ static void M_Step(const uint16_t keys)
 // black-in fade.
 static RESULT M_Begin(SCENE)
 {
-    SESSION *const session = &g_Program.run.session;
-    Session_FinishStart(session, &g_Settings);
+    Session_FinishStart(&g_Settings);
     Shell_RequestSaveSettings();
     Text_ConsoleClear(&g_Program.display.console);
     HIGH_SCORE_CLEARS clears;
     memset(&clears, 0, sizeof(clears));
     Saves_GetClears(g_Scores, &clears);
     memset(&m_Select, 0, sizeof(m_Select));
-    m_Select.session = session;
     m_Select.assets = &g_Assets->select;
     M_BeginRender(
-        session, m_Select.assets,
-        session->stage == STAGE_EXTRA ? clears.extra : clears.game);
+        m_Select.assets,
+        g_Session->stage == STAGE_EXTRA ? clears.extra : clears.game);
     Palette_BeginFade(&m_Select.fade, PALETTE_BLACK_IN, 2);
     Wait_Edge(&m_Select.wait);
     return OK;

@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
 #include "th01/boss/b05.c"
 #include "th01/boss/entity.c"
@@ -156,14 +157,14 @@ static void M_Battle(FIXTURE *const f, ARENA *const arena)
         Reader_Close(&reader);
     }
     StageGroup_Activate(&f->cache[0]);
-    g_Session.route = 1;
-    g_Session.lives = 3;
+    TestSession_Edit()->route = 1;
+    TestSession_Edit()->lives = 3;
     g_Rng = 0xb0500000;
     m_Player.invincible = true;
     m_Player.left = 300;
     m_Orb.previous_top = 64;
     Hud_Load(nullptr, &f->stage, &f->font);
-    g_Session.settings.difficulty = DIFFICULTY_EASY;
+    TestSession_Edit()->settings.difficulty = DIFFICULTY_EASY;
 }
 
 static void M_Enter(FIXTURE *const f)
@@ -307,8 +308,8 @@ TEST(real_hit_controller_pushes_route_selection)
         Arena_Init(&arena, "b05", 2 * 1024 * 1024);
         FIXTURE f;
         M_Battle(&f, &arena);
-        g_Session.settings.difficulty = rank;
-        g_Session.settings.difficulty = rank;
+        TestSession_Edit()->settings.difficulty = rank;
+        TestSession_Edit()->settings.difficulty = rank;
         g_BossSingyoku.init();
         M_BossSetup(&f.assets);
         Wait_BeginApplication();
@@ -322,7 +323,7 @@ TEST(real_hit_controller_pushes_route_selection)
                 step == 20 || step == 70 || (step >= 1620 && step % 50 == 20);
             m_Orb.previous_left = hit ? (int16_t)(m_B05.sphere.left + 32) : 0;
             m_Orb.previous_top = hit ? (int16_t)(m_B05.sphere.top + 32) : 64;
-            g_Session.frame_rand = (uint32_t)step;
+            TestSession_Edit()->frame_rand = (uint32_t)step;
             CHECK(M_BossUpdate(&f.miko, &raw));
             phase_two |= m_B05.status.phase == B05_PHASE_TRANSFORMS;
         }
@@ -349,7 +350,7 @@ TEST(real_hit_controller_pushes_route_selection)
         CHECK(!M_BossUpdate(&f.miko, &raw));
         CHECK(memcmp(&m_B05, &frozen, sizeof(m_B05)) == 0);
         const uint32_t rng = g_Rng;
-        const uint32_t frame_rand = g_Session.frame_rand;
+        const uint32_t frame_rand = g_Session->frame_rand;
         CHECK(IS_OK(Scene_Init(&m_Flow)));
         m_RoutePushes = 0;
         for (int32_t edge = 0; edge < 1000 && m_RoutePushes == 0; edge++) {
@@ -364,7 +365,7 @@ TEST(real_hit_controller_pushes_route_selection)
         CHECK_EQ_INT(m_B05.pending, B05_FINISHED);
         CHECK_EQ_INT(m_RoutePushes, 1);
         CHECK_EQ_INT(g_Rng, rng);
-        CHECK_EQ_INT(g_Session.frame_rand, frame_rand);
+        CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
         CHECK_EQ_INT(arena.used, used);
         const B05 finished = m_B05;
         CHECK(M_BossUpdate(&f.miko, &raw));

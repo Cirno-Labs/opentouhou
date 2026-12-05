@@ -133,7 +133,7 @@ static void M_Sense(const M_EVENTS events)
 // The battle keeps each input it reads, so the kept input is its last.
 static RESULT M_Begin(SCENE)
 {
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     m_Pause.input = Input_GetKept();
     M_Sense(M_Start(session->cpu[0] && session->cpu[1], g_Input));
     return OK;

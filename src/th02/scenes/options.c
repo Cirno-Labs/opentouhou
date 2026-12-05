@@ -146,7 +146,6 @@ static void M_Change(const int32_t direction)
 {
     const int8_t selection = Title_GetNav()->selection;
     SETTINGS *const settings = &g_Settings;
-    SESSION *const session = &g_Program.run.session;
     M_Put(selection, TRAM_YELLOW);
     switch (selection) {
     case 0:
@@ -163,8 +162,8 @@ static void M_Change(const int32_t direction)
         settings->bombs = M_Ring(settings->bombs, 3, direction);
         break;
     case 4:
-        session->reduce_effects = !session->reduce_effects;
-        settings->reduce_effects = session->reduce_effects;
+        Session_SetReduceEffects(!g_Session->reduce_effects);
+        settings->reduce_effects = g_Session->reduce_effects;
         break;
     }
     M_Put(selection, TRAM_WHITE);
@@ -173,14 +172,12 @@ static void M_Change(const int32_t direction)
 static void M_Reset(void)
 {
     SETTINGS *const settings = &g_Settings;
-    SESSION *const session = &g_Program.run.session;
     settings->difficulty = DIFFICULTY_NORMAL;
     settings->music = SETTINGS_MUSIC_FM;
     M_Restart();
     settings->lives = 2;
     settings->bombs = 3;
-    session->unused_2 = 1;
-    session->reduce_effects = false;
+    Session_ResetOptions();
     settings->reduce_effects = false;
     for (int8_t i = 0; i < 5; i++) {
         M_Put(i, TRAM_YELLOW);
@@ -244,8 +241,7 @@ static bool M_Step(const uint16_t keys)
             m_Options.input_allowed = false;
         }
     }
-    SESSION *const session = &g_Program.run.session;
-    session->frame = (int32_t)((uint32_t)session->frame + 1u);
+    Session_AdvanceFrame();
     nav->idle_frame = (uint16_t)(nav->idle_frame + 1u);
     return !nav->in_option;
 }

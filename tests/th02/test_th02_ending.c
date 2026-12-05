@@ -5,6 +5,7 @@
 #include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_init.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_session.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/assets/loaders/pictures.h"
 #include "th02/audio.h"
@@ -110,7 +111,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
 static void M_EndingBegin(ENDING_FIXTURE *const f)
 {
     fake_Assets.ending = f->assets;
-    g_Program.run.session = f->session;
+    TestSession_Set(f->session);
     fake_Saves.clears.extra_unlocked = f->extra_unlocked;
     CHECK(Result_Log(g_SceneEnding.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     CHECK(g_Program.run.ending_program);
@@ -240,7 +241,7 @@ TEST(normal_routes_keep_one_cache_through_story_credits_and_verdict)
         CHECK_EQ_INT(g_Video->pages[0][0], 0);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Video->visible_page, 0);
-        CHECK(memcmp(&saved, &g_Program.run.session, sizeof(saved)) == 0);
+        CHECK(memcmp(&saved, g_Session, sizeof(saved)) == 0);
         CHECK(M_Update(nullptr, false, 0).complete);
         Arena_Free(&f.arena);
     }
@@ -386,9 +387,7 @@ TEST(both_stories_cover_all_shot_branches_with_fast_forward)
                 }
                 elapsed[fast] = accepted;
                 CHECK_EQ_INT(g_WaitVSync->count2, accepted);
-                CHECK(
-                    memcmp(&g_Program.run.session, &before, sizeof(before))
-                    == 0);
+                CHECK(memcmp(g_Session, &before, sizeof(before)) == 0);
                 CHECK_EQ_INT(M_Songs(), 2);
                 CHECK_EQ_INT(M_Song(), MUSIC_ENDING);
                 CHECK_EQ_INT(g_Video->drawing_page, 0);
@@ -453,7 +452,7 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK(memcmp(&session, &g_Program.run.session, sizeof(session)) == 0);
+    CHECK(memcmp(&session, g_Session, sizeof(session)) == 0);
     CHECK(M_Update(nullptr, false, 0).complete);
     M_VerdictFree(f);
 }

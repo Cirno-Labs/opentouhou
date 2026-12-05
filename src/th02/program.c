@@ -212,8 +212,8 @@ static RESULT M_Init(void)
     Draw_ChargerInit();
     Palette_Init();
 
-    Session_Init(&g_Program.run.session);
-    g_Program.run.session.reduce_effects = g_Settings.reduce_effects;
+    Session_Init();
+    Session_SetReduceEffects(g_Settings.reduce_effects);
     MUST(Scene_Init(&g_SceneFlow));
     MUST(Present_Init());
     m_Program.initialized = true;
@@ -321,9 +321,9 @@ void Program_GetView(PROGRAM_VIEW *const out)
     *out = (PROGRAM_VIEW) {
         .scene = Scene_Get(),
         .playing = Scene_Get() == SCENE_GAMEPLAY && !g_Program.run.game_over,
-        .frame = g_Program.run.session.frame,
-        .stage = g_Program.run.session.stage,
-        .reduce_effects = g_Program.run.session.reduce_effects,
+        .frame = g_Session->frame,
+        .stage = g_Session->stage,
+        .reduce_effects = g_Session->reduce_effects,
         .ending_program = g_Program.run.ending_program,
         .logo_frame = Logo_GetFrame(),
         .title = Title_GetSample(),

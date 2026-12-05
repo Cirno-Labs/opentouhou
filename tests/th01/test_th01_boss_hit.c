@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/boss/boss.c"
@@ -24,7 +25,7 @@ typedef struct {
 static void M_Init(FIXTURE *const f)
 {
     *f = (FIXTURE) { .hp = 8 };
-    g_Session.lives = 3;
+    TestSession_Edit()->lives = 3;
     Arena_Init(&f->arena, "boss hit", 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
@@ -58,7 +59,7 @@ TEST(real_hud_health_and_flash_follow_hit_order)
     BossHit_UpdateAndRender(
         &f.hit, &f.hp, &f.baseline, colors, 1, 10, true, (BOSS_SHOT_HITBOX) {});
     CHECK_EQ_INT(g_Stage.score, 4);
-    CHECK_EQ_INT(g_Session.high_score, 4);
+    CHECK_EQ_INT(g_Session->high_score, 4);
     CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_RIGHT_4);
     CHECK_EQ_INT(f.hp, 7);
     CHECK_EQ_INT(Th01Test_Pixel(0, 184, 48), 0);
@@ -93,15 +94,15 @@ TEST(bomb_damage_ignores_invincibility_on_its_real_cadence)
     FIXTURE f;
     M_Init(&f);
     const uint8_t colors[] = { 2 };
-    g_Session.lives = 0;
+    TestSession_Edit()->lives = 0;
     m_Player.bomb_damaging = true;
     f.hit.invincible = true;
-    g_Session.frame_rand = 49;
+    TestSession_Edit()->frame_rand = 49;
     BossHit_UpdateAndRender(
         &f.hit, &f.hp, &f.baseline, colors, 1, -1, false,
         (BOSS_SHOT_HITBOX) {});
     CHECK_EQ_INT(f.hp, 8);
-    g_Session.frame_rand = 50;
+    TestSession_Edit()->frame_rand = 50;
     BossHit_UpdateAndRender(
         &f.hit, &f.hp, &f.baseline, colors, 1, -1, false,
         (BOSS_SHOT_HITBOX) {});

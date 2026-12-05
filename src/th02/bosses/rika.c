@@ -345,7 +345,7 @@ static void M_MidbossUpdate(
 
 static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     boss->angle = 32;
     boss->position[0].x = 192;
     boss->position[1].x = 192;
@@ -382,7 +382,7 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)fight->session->rank;
+    const uint8_t rank = (uint8_t)g_Session->rank;
     Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(m_Rika.current.x + 24), 48 });
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->defeated == 0) {

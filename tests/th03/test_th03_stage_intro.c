@@ -41,9 +41,26 @@ static PI_IMAGE M_Picture(
     return image;
 }
 
+// Starts a story or a two-player battle at stage with the character IDs.
+static void M_Session(
+    const SESSION_MODE mode, const uint8_t stage, const uint8_t first,
+    const uint8_t second)
+{
+    if (mode == SESSION_STORY) {
+        Session_BeginStory();
+    } else {
+        CHECK(Result_Ignore(Session_BeginVersus(1)));
+    }
+    Session_SelectCharacter(0, first);
+    Session_SelectCharacter(1, second);
+    for (uint8_t i = 0; i < stage; i++) {
+        Session_AdvanceStage();
+    }
+}
+
 static void M_Init(FIXTURE *const fixture)
 {
-    memset(&g_Program, 0, sizeof(g_Program));
+    Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
@@ -90,8 +107,7 @@ static void M_Init(FIXTURE *const fixture)
         fake_Assets.stage_intro.titles[i] = (FONTS_TEXT) { glyph, 1 };
         fake_Assets.stage_intro.names[i] = (FONTS_TEXT) { glyph, 1 };
     }
-    g_Program.run.session.mode = SESSION_STORY;
-    g_Program.run.session.paletted[0] = g_Program.run.session.paletted[1] = 1;
+    M_Session(SESSION_STORY, 0, 1, 1);
 }
 
 // Introduces the next round after a winner screen.
@@ -166,8 +182,7 @@ TEST(background_priority_covers_all_opponents_and_special_stages)
     static const uint8_t enemies[9] = { 0, 0, 1, 2, 1, 2, 0, 3, 4 };
     for (uint8_t character = 0; character < 9; character++) {
         for (uint8_t stage = 0; stage < 9; stage++) {
-            g_Program.run.session.paletted[1] = character * 2 + 1;
-            g_Program.run.session.stage = stage;
+            M_Session(SESSION_STORY, stage, 1, character * 2 + 1);
             M_Begin();
             const uint8_t expected = character == 7 //
                 ? 3
@@ -184,11 +199,10 @@ TEST(background_priority_covers_all_opponents_and_special_stages)
             CHECK_EQ_INT(events.next, SCENE_BATTLE);
             CHECK_EQ_INT(StageIntro_GetEnemy(), enemies[character]);
         }
-        g_Program.run.session.mode = SESSION_TWO_PLAYER;
+        M_Session(SESSION_TWO_PLAYER, 8, 1, character * 2 + 1);
         M_Begin();
         CHECK_EQ_INT(g_Video->pages[1][0], 7);
         CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 7);
-        g_Program.run.session.mode = SESSION_STORY;
     }
     Arena_Free(&fixture.arena);
 }
@@ -199,8 +213,7 @@ TEST(portrait_palettes_flip_right_without_changing_the_hidden_background)
     M_Init(&fixture);
     for (uint8_t first = 0; first < 2; first++) {
         for (uint8_t second = 0; second < 2; second++) {
-            g_Program.run.session.paletted[0] = 1 + first;
-            g_Program.run.session.paletted[1] = 17 + second;
+            M_Session(SESSION_STORY, 0, 1 + first, 17 + second);
             M_Begin();
             CHECK_EQ_INT(g_Video->visible_page, 0);
             CHECK_EQ_INT(g_Video->drawing_page, 0);
@@ -219,8 +232,7 @@ TEST(black_in_precedes_hold_and_prepares_both_players_on_the_hidden_page)
     FIXTURE fixture;
     M_Init(&fixture);
     M_SetCounters(900, 1200);
-    g_Program.run.session.stage = 6;
-    g_Program.run.session.mode = SESSION_TWO_PLAYER;
+    M_Session(SESSION_TWO_PLAYER, 6, 1, 1);
     M_Begin();
     CHECK(!M_Poll((INPUT_FRAME) {}).load_music);
     CHECK(!M_Edges(17, (INPUT_FRAME) {}).load_music);
@@ -278,7 +290,7 @@ TEST(timeout_checks_96_before_exiting_at_97_without_an_input_scan)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    g_Program.run.session.paletted[1] = 15;
+    M_Session(SESSION_STORY, 0, 1, 15);
     M_Begin();
     M_Edges(18, (INPUT_FRAME) {});
     CHECK_EQ_INT(m_Song, MUSIC_CHIYURI);
@@ -306,10 +318,10 @@ TEST(draws_bold_titles_names_and_the_one_based_stage_number)
         CHECK_EQ_INT(g_Video->pages[0][308 * 640 + 131 + offset], 15);
         CHECK_EQ_INT(g_Video->pages[0][308 * 640 + 129 + offset], 2);
     }
-    g_Program.run.session.stage = 1;
+    M_Session(SESSION_STORY, 1, 1, 1);
     M_Begin();
     CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 13);
-    g_Program.run.session.mode = SESSION_TWO_PLAYER;
+    M_Session(SESSION_TWO_PLAYER, 1, 1, 1);
     M_Begin();
     CHECK_EQ_INT(g_Video->pages[0][46 * 640 + 384], 7);
     Arena_Free(&fixture.arena);
@@ -321,15 +333,14 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
     M_Init(&fixture);
     M_Begin();
     M_Edges(7, (INPUT_FRAME) {});
-    g_Program.run.session.stage = 6;
-    g_Program.run.session.paletted[1] = 17;
+    M_Session(SESSION_STORY, 6, 1, 17);
     Video_AccessPage(0);
     Video_WritePixel(300 * 640 + 100, 0, 9);
     const PALETTE_STATE palette = *g_Palette;
     const VSYNC_COUNTERS clock = *g_WaitVSync;
     uint8_t *const visible = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
     memcpy(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE);
-    StageIntro_DrawBackground(&fake_Assets.stage_intro, &g_Program.run.session);
+    StageIntro_DrawBackground(&fake_Assets.stage_intro, g_Session);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->pages[1][0], 4);

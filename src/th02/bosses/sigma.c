@@ -1153,7 +1153,7 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const bool reduce_effects = fight->session->reduce_effects;
+    const bool reduce_effects = g_Session->reduce_effects;
     m_Sigma.position = *M_Position(boss);
     m_Sigma.bullet_origin = (ENTITY_POINT) {
         Math16_Wrap(m_Sigma.position.x + 60),
@@ -1192,7 +1192,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     PATTERN_BANK *const patterns = fight->patterns;
     const BOSS_ASSETS *const assets = fight->assets;
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     if (assets->stages[session->stage].boxes == nullptr) {
         M_SelectPatterns(
             patterns,

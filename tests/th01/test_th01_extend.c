@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/extend.h"
@@ -8,7 +9,8 @@
 
 #include <string.h>
 
-// Loads the HUD sprites that an award draws into.
+// Loads the HUD sprites that an award draws into. The HUD keeps a pointer
+// to them, so they outlive the call.
 static void M_Begin(ARENA *const arena)
 {
     Th01Test_ResetWorld();
@@ -16,7 +18,8 @@ static void M_Begin(ARENA *const arena)
     const ALLOCATOR *const a = Arena_Allocator(arena);
     Video_Init(a);
     Hud_Init(a);
-    PTN sprites = { .count = 1, .pixels = Allocator_Alloc(a, 1024) };
+    static PTN sprites;
+    sprites = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };
     memset(sprites.pixels, 3, 1024);
     Hud_Load(nullptr, &sprites, nullptr);
 }
@@ -24,25 +27,25 @@ static void M_Begin(ARENA *const arena)
 // Runs one update at score from no lives and reports whether it awarded one.
 static bool M_Awards(const uint32_t score)
 {
-    g_Session.lives = 0;
+    TestSession_Edit()->lives = 0;
     g_Stage.score = score;
     Extend_Update();
-    return g_Session.lives == 1;
+    return g_Session->lives == 1;
 }
 
 TEST(threshold_uses_unsigned_score_and_one_award_per_call)
 {
     ARENA arena;
     M_Begin(&arena);
-    g_Session.lives = 1;
+    TestSession_Edit()->lives = 1;
     Extend_Reset(0);
     g_Stage.score = 399999;
     Extend_Update();
-    CHECK_EQ_INT(g_Session.lives, 1);
+    CHECK_EQ_INT(g_Session->lives, 1);
     g_Stage.score = UINT32_C(0x80000000);
     Extend_Update();
-    CHECK_EQ_INT(g_Session.lives, 2);
-    CHECK_EQ_INT(g_Session.resident_lives, 2);
+    CHECK_EQ_INT(g_Session->lives, 2);
+    CHECK_EQ_INT(g_Session->resident_lives, 2);
     CHECK_EQ_INT(g_Pellets->speed, 1);
     Arena_Free(&arena);
 }
@@ -51,12 +54,12 @@ TEST(update_caps_lives_but_still_advances_next)
 {
     ARENA arena;
     M_Begin(&arena);
-    g_Session.lives = 6;
+    TestSession_Edit()->lives = 6;
     Extend_Reset(0);
     g_Stage.score = 400000;
     Extend_Update();
-    CHECK_EQ_INT(g_Session.lives, 6);
-    CHECK_EQ_INT(g_Session.resident_lives, 0);
+    CHECK_EQ_INT(g_Session->lives, 6);
+    CHECK_EQ_INT(g_Session->resident_lives, 0);
     CHECK(!M_Awards(799999));
     CHECK(M_Awards(800000));
     Arena_Free(&arena);

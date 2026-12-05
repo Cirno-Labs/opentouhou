@@ -13,7 +13,6 @@
 
 #include "core/base/arena.h"
 
-static SESSION m_ControlSession;
 static size_t m_KnockbackSounds;
 
 void Audio_PlayEffect(const int16_t effect)
@@ -26,7 +25,7 @@ void Audio_PlayEffect(const int16_t effect)
 static PLAYER_ACTION M_Update(const uint8_t player, const uint16_t keys)
 {
     const PLAYER_INPUT input = { .palette_tone = 100 };
-    return Player_Update(player, keys, &m_ControlSession, &input);
+    return Player_Update(player, keys, &input);
 }
 
 typedef struct {
@@ -76,9 +75,8 @@ static void M_Begin(const uint8_t character)
     Gauge_Init(characters);
     Shots_Init();
     const SETTINGS settings = {};
-    Session_Init(&m_ControlSession, &settings);
-    m_ControlSession.cpu[0] = false;
-    m_ControlSession.cpu[1] = false;
+    Session_Init(&settings);
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
     m_KnockbackSounds = 0;
     Random_Reset();
     Random_Seed(0x12345678);
@@ -228,9 +226,8 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
     Gauge_Init(characters);
     Shots_Init();
     const SETTINGS settings = {};
-    Session_Init(&m_ControlSession, &settings);
-    m_ControlSession.cpu[0] = false;
-    m_ControlSession.cpu[1] = false;
+    Session_Init(&settings);
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
     m_KnockbackSounds = 0;
     Random_Reset();
     Random_Seed(0x12345678);
@@ -243,15 +240,11 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
     CHECK_EQ_INT(fake_Random.seed, 0x965e89f8);
 }
 
-static SESSION M_Session(void)
+static void M_Session(void)
 {
     const SETTINGS settings = {};
-    SESSION session;
-    Session_Init(&session, &settings);
-    session.mode = SESSION_TWO_PLAYER;
-    session.cpu[0] = false;
-    session.cpu[1] = false;
-    return session;
+    Session_Init(&settings);
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
 }
 
 static void M_Wall(const uint8_t player)
@@ -274,18 +267,18 @@ TEST(initial_invincibility_expires_before_the_current_ticks_hit_query)
     Effects_Init();
     Collision_Init();
     M_Wall(0);
-    SESSION session = M_Session();
-    PLAYER_HIT hit = Player_CheckHit(0, &session, 0, 100, 0, false);
+    M_Session();
+    PLAYER_HIT hit = Player_CheckHit(0, 0, 100, 0, false);
     CHECK(!hit.hit);
     CHECK_EQ_INT(hit.halfhearts, 10);
     M_Advance(0, 49);
-    CHECK(!Player_CheckHit(0, &session, 0, 100, 0, false).hit);
+    CHECK(!Player_CheckHit(0, 0, 100, 0, false).hit);
     M_Advance(0, 1);
-    hit = Player_CheckHit(0, &session, 0, 100, 0, false);
+    hit = Player_CheckHit(0, 0, 100, 0, false);
     CHECK(hit.hit && !hit.defeated);
     CHECK_EQ_INT(hit.halfhearts, 9);
-    CHECK_EQ_INT(session.skill, 69);
-    CHECK(!Player_CheckHit(0, &session, 0, 100, 0, false).hit);
+    CHECK_EQ_INT(g_Session->skill, 69);
+    CHECK(!Player_CheckHit(0, 0, 100, 0, false).hit);
 }
 
 TEST(halfheart_survival_floor_allows_only_the_final_hit_to_defeat)
@@ -296,11 +289,11 @@ TEST(halfheart_survival_floor_allows_only_the_final_hit_to_defeat)
     Effects_Init();
     Collision_Init();
     M_Wall(0);
-    SESSION session = M_Session();
+    M_Session();
     const uint8_t health[] = { 9, 6, 3, 1, 0 };
     M_Advance(0, 50);
     for (size_t i = 0; i < 5; i++) {
-        const PLAYER_HIT hit = Player_CheckHit(0, &session, 0, 100, 0, false);
+        const PLAYER_HIT hit = Player_CheckHit(0, 0, 100, 0, false);
         CHECK(hit.hit);
         CHECK_EQ_INT(hit.defeated, i == 4);
         CHECK_EQ_INT(hit.halfhearts, health[i]);
@@ -308,8 +301,8 @@ TEST(halfheart_survival_floor_allows_only_the_final_hit_to_defeat)
             M_Advance(0, 110);
         }
     }
-    CHECK_EQ_INT(session.skill, 65);
-    CHECK(!Player_CheckHit(0, &session, 0, 100, 0, false).hit);
+    CHECK_EQ_INT(g_Session->skill, 65);
+    CHECK(!Player_CheckHit(0, 0, 100, 0, false).hit);
     M_Draw(&fixture);
     for (size_t y = 0; y < 200; y++) {
         for (size_t x = 0; x < 320; x++) {
@@ -319,7 +312,7 @@ TEST(halfheart_survival_floor_allows_only_the_final_hit_to_defeat)
     M_CheckPose(1, 464, 160, 3);
     M_Begin(0);
     M_Advance(0, 50);
-    const PLAYER_HIT reset = Player_CheckHit(0, &session, 0, 100, 0, false);
+    const PLAYER_HIT reset = Player_CheckHit(0, 0, 100, 0, false);
     CHECK_EQ_INT(reset.halfhearts, 9);
     Arena_Free(&arena);
 }
@@ -330,16 +323,18 @@ TEST(cpu_hit_bonus_and_player_zero_skill_update_follow_resident_flags)
     Effects_Init();
     Collision_Init();
     M_Wall(1);
-    SESSION session = M_Session();
-    session.cpu[1] = true;
+    M_Session();
     M_Advance(1, 50);
-    PLAYER_HIT hit = Player_CheckHit(1, &session, 3, 100, 0, false);
+    CHECK(Result_Ignore(Session_BeginVersus(0)));
+    PLAYER_HIT hit = Player_CheckHit(1, 3, 100, 0, false);
     CHECK_EQ_INT(hit.halfhearts, 6);
-    CHECK_EQ_INT(session.skill, 70);
+    CHECK_EQ_INT(g_Session->skill, 70);
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
     M_Advance(1, 110);
-    hit = Player_CheckHit(1, &session, 3, 100, 0, false);
+    CHECK(Result_Ignore(Session_BeginVersus(0)));
+    hit = Player_CheckHit(1, 3, 100, 0, false);
     CHECK_EQ_INT(hit.halfhearts, 1);
-    CHECK_EQ_INT(session.skill, 70);
+    CHECK_EQ_INT(g_Session->skill, 70);
 }
 
 TEST(knockback_moves_for_thirty_two_ticks_then_retains_other_players_velocity)
@@ -350,9 +345,9 @@ TEST(knockback_moves_for_thirty_two_ticks_then_retains_other_players_velocity)
     Effects_Init();
     Collision_Init();
     M_Wall(0);
-    SESSION session = M_Session();
+    M_Session();
     M_Advance(0, 50);
-    CHECK(Player_CheckHit(0, &session, 0, 100, 0, false).hit);
+    CHECK(Player_CheckHit(0, 0, 100, 0, false).hit);
     const uint8_t cursor = fake_Random.cursor;
     for (size_t i = 0; i < 32; i++) {
         const PLAYER_ACTION motion = M_Update(0, GAME_KEY_RIGHT);
@@ -392,11 +387,11 @@ TEST(
     Collision_Init();
     M_Wall(0);
     M_Wall(1);
-    SESSION session = M_Session();
+    M_Session();
     M_Advance(0, 50);
     M_Advance(1, 50);
-    CHECK(Player_CheckHit(0, &session, 0, 100, 6, false).hit);
-    CHECK(Player_CheckHit(1, &session, 0, 100, -6, false).hit);
+    CHECK(Player_CheckHit(0, 0, 100, 6, false).hit);
+    CHECK(Player_CheckHit(1, 0, 100, -6, false).hit);
     Video_Clear();
     Effects_DrawHits(&frame, 0);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 142], 0);
@@ -421,9 +416,9 @@ TEST(human_hit_queries_update_the_collision_position_retained_after_map_clear)
     Effects_Init();
     Collision_Init();
     M_Wall(0);
-    SESSION session = M_Session();
+    M_Session();
     M_Advance(0, 50);
-    CHECK(Player_CheckHit(0, &session, 0, 100, 0, false).hit);
+    CHECK(Player_CheckHit(0, 0, 100, 0, false).hit);
     const MATH16_VECTOR hit = Collision_GetLastHit();
     CHECK_EQ_INT(hit.x, 2048);
     CHECK_EQ_INT(hit.y, 5312);
@@ -435,13 +430,12 @@ TEST(human_hit_queries_update_the_collision_position_retained_after_map_clear)
     CHECK_EQ_INT(Collision_GetLastHit().y, 0);
 }
 
-static void M_Defeat(const uint8_t player, SESSION *const session)
+static void M_Defeat(const uint8_t player)
 {
     M_Wall(player);
     M_Advance(player, 50);
     for (size_t i = 0; i < 5; i++) {
-        const PLAYER_HIT hit =
-            Player_CheckHit(player, session, 0, 100, 0, false);
+        const PLAYER_HIT hit = Player_CheckHit(player, 0, 100, 0, false);
         CHECK(hit.hit);
         CHECK_EQ_INT(hit.defeated, i == 4);
         if (i != 4) {
@@ -455,9 +449,9 @@ TEST(loss_runs_forty_eight_ticks_and_finishes_without_the_final_flash_or_shake)
     M_Begin(0);
     Effects_Init();
     Collision_Init();
-    SESSION session = M_Session();
+    M_Session();
     CHECK(!Player_UpdateLoss(0, 0, 0).active);
-    M_Defeat(0, &session);
+    M_Defeat(0);
     int16_t shift = -6;
     for (uint16_t i = 0; i < 48; i++) {
         const PLAYER_LOSS loss = Player_UpdateLoss(0, shift, i);
@@ -492,8 +486,8 @@ TEST(loss_origin_captures_the_incoming_shift_before_applying_the_live_shake)
     M_Begin(0);
     Effects_Init();
     Collision_Init();
-    SESSION session = M_Session();
-    M_Defeat(0, &session);
+    M_Session();
+    M_Defeat(0);
     Player_RestoreCenter(0, (MATH16_VECTOR) { 2304, 5376 });
     const PLAYER_LOSS loss = Player_UpdateLoss(0, 6, 0);
     CHECK(loss.started);
@@ -527,9 +521,9 @@ TEST(simultaneous_loss_starts_share_the_second_players_explosion_origin)
     M_Begin(0);
     Effects_Init();
     Collision_Init();
-    SESSION session = M_Session();
-    M_Defeat(0, &session);
-    M_Defeat(1, &session);
+    M_Session();
+    M_Defeat(0);
+    M_Defeat(1);
     Player_RestoreCenter(0, (MATH16_VECTOR) { 2304, 5376 });
     Player_RestoreCenter(1, (MATH16_VECTOR) { 2304, 5376 });
     const PLAYER_LOSS left = Player_UpdateLoss(0, 6, 0);
@@ -579,8 +573,8 @@ TEST(glow_uses_the_back_page_and_current_protection_after_the_hit_phase)
     Collision_Init();
     Effects_Init();
     M_Wall(0);
-    SESSION session = M_Session();
-    CHECK(Player_CheckHit(0, &session, 0, 100, 0, false).hit);
+    M_Session();
+    CHECK(Player_CheckHit(0, 0, 100, 0, false).hit);
     Video_Clear();
     Player_Draw(fixture.banks, &fixture.rings, &fixture.enemy, shifts, 0, true);
     CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 150], 2);

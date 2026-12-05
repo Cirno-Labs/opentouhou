@@ -158,7 +158,7 @@ static void M_Grant(
 
 static RESULT M_Begin(SCENE)
 {
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     const BONUS_RUN run = {
         .rank = session->rank,
         .performance = g_Performance->value,
@@ -180,11 +180,11 @@ static RESULT M_Begin(SCENE)
 }
 
 // Marks the Extra clear and pops with the ending as the next stage.
-static void M_EndExtra(SESSION *const session)
+static void M_EndExtra(void)
 {
-    Scores_MarkClear(session->shot_type, true, session->continues_used);
+    Scores_MarkClear(g_Session->shot_type, true, g_Session->continues_used);
     Score_ClearDelta();
-    session->stage = STAGE_ENDING;
+    Session_FinishStory();
     Scene_Pop();
 }
 
@@ -195,10 +195,10 @@ static void M_Leave(void)
         return;
     }
     const PROGRAM_ASSETS *const assets = g_Assets;
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     Score_ClearDelta();
     const uint8_t completed_stage = session->stage;
-    session->stage++;
+    Session_AdvanceStage();
     if (completed_stage < STAGE_3) {
         Effects_SetSparkDrift(0);
     }
@@ -227,9 +227,8 @@ static void M_Update(void)
         M_Wait(g_Input);
         return;
     }
-    SESSION *const session = &g_Program.run.session;
-    if (session->stage == STAGE_EXTRA) {
-        M_EndExtra(session);
+    if (g_Session->stage == STAGE_EXTRA) {
+        M_EndExtra();
         return;
     }
     Hud_BeginWipe(&m_Bonus.leave, true);

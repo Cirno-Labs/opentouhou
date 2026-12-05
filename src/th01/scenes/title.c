@@ -194,7 +194,7 @@ static void M_ExitFade(void)
     }
     Session_Begin(m_Title.exit_kind, &g_Settings, g_Menu->frame_rand);
     if (m_Title.exit_kind == SESSION_START) {
-        Hook_Call(PROGRAM_EVENT_START, nullptr);
+        Session_Announce();
     }
     Score_SyncSession();
     Scene_Request(SCENE_GAMEPLAY);

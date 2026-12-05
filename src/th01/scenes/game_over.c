@@ -75,16 +75,12 @@ static void M_BeginContinue(void)
     m_GameOver.selection = 0;
     M_Menu();
     GameInput_ResetGame();
-    Session_CountContinue();
-    if (g_Session.highest_score < g_Stage.score) {
-        g_Session.highest_score = g_Stage.score;
-    }
-    g_Session.score = 0;
+    Session_Continue(g_Stage.score);
     // Restores the resident's lives; the live count stays until the re-exec.
     Session_ResetResidentLives();
     Pellets_SpeedLower(-2, -5);
     m_GameOver.continue_frame = 0;
-    m_GameOver.locked = g_Session.settings.fix_debouncing;
+    m_GameOver.locked = g_Session->settings.fix_debouncing;
     m_GameOver.phase = M_CONTINUE;
 }
 

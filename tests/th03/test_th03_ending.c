@@ -88,10 +88,20 @@ static void M_Assets(const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
     out->unit.advance = 16;
 }
 
+// Starts a story cleared with player zero's character ID 1, three credits
+// and seed 2000.
+static void M_Session(const SETTINGS *const settings)
+{
+    Session_Init(settings);
+    Session_SelectCharacter(0, 1);
+    Session_Reseed(2000);
+    CHECK(Result_Ignore(Session_ChooseOpponents()));
+}
+
 static void M_Begin(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    memset(&g_Program, 0, sizeof(g_Program));
+    M_Session(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
@@ -102,11 +112,6 @@ static void M_Begin(FIXTURE *const fixture)
     Arena_Init(&fixture->arena, "Ending test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     M_Assets(allocator, &fake_Assets.ending);
-    SESSION *const session = &g_Program.run.session;
-    session->paletted[0] = 1;
-    session->credits = 3;
-    session->seed = 2000;
-    session->skill = 70;
     fixture->stop.kind = CUTSCENE_END;
     fake_Assets.cutscenes.endings[0] = (CUTSCENE_SCRIPT) {
         .commands = &fixture->stop,
@@ -188,10 +193,10 @@ TEST(held_input_obeys_verdict_lockout_and_the_original_fade_length)
     }
     CHECK(M_Edge(GAME_KEY_OK).complete);
     CHECK_EQ_INT(g_Palette->tone, 1);
-    CHECK_EQ_INT(g_Program.run.session.seed, 2000);
-    CHECK_EQ_INT(g_Program.run.session.skill, 70);
-    CHECK_EQ_INT(g_Program.run.session.credits, 3);
-    CHECK_EQ_INT(g_Program.run.session.stage, STAGE_CLEAR);
+    CHECK_EQ_INT(g_Session->seed, 2000);
+    CHECK_EQ_INT(g_Session->skill, 70);
+    CHECK_EQ_INT(g_Session->credits, 3);
+    CHECK_EQ_INT(g_Session->stage, STAGE_CLEAR);
     CHECK(M_Poll(0).complete);
     Arena_Free(&fixture.arena);
 }
@@ -220,7 +225,7 @@ TEST(debouncing_does_not_queue_a_verdict_key_held_across_the_lockout)
 {
     FIXTURE fixture;
     M_Begin(&fixture);
-    g_Program.run.session.options.fix_debouncing = true;
+    M_Session(&(const SETTINGS) { .fix_debouncing = true });
     for (size_t edge = 1; edge < 5350; edge++) {
         CHECK(!M_Edge(GAME_KEY_SHOT).complete);
     }

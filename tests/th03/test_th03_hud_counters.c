@@ -52,11 +52,9 @@ static void M_Init(FIXTURE *const fixture)
     Collision_Init();
     Random_Reset();
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    Session_Init(&fixture->session, &(SETTINGS) {});
-    fixture->session.cpu[0] = false;
-    fixture->session.cpu[1] = false;
-    fixture->session.mode = SESSION_STORY;
-    fixture->session.lives = 2;
+    Session_Init(&(const SETTINGS) {});
+    CHECK(Result_Ignore(Session_BeginVersus(1)));
+    fixture->session = (SESSION) { .mode = SESSION_STORY, .lives = 2 };
     for (size_t i = 0; i < 256; i++) {
         fixture->gaiji[i].advance = 16;
         fixture->gaiji[i].rows[0] = (uint16_t)((i << 8) | (255 - i));
@@ -73,7 +71,7 @@ static PLAYER_ACTION M_Tick(
     FIXTURE *const fixture, const uint8_t player, const uint16_t keys)
 {
     const PLAYER_INPUT input = { .palette_tone = 100 };
-    return Player_Update(player, keys, &fixture->session, &input);
+    return Player_Update(player, keys, &input);
 }
 
 TEST(wipe_clears_masks_and_sets_both_fields_through_the_bottom_gauge_row)
@@ -142,7 +140,7 @@ TEST(
         M_Tick(&fixture, 0, 0);
     }
     Collision_MarkRectangle(0, Player_GetCenter(0), 8, 8);
-    CHECK(Player_CheckHit(0, &fixture.session, 0, 100, 0, false).hit);
+    CHECK(Player_CheckHit(0, 0, 100, 0, false).hit);
     Hud_DrawHearts(fixture.gaiji, 0);
     CHECK_EQ_INT(g_Text->cells[1][21].rows[0], 5);
     CHECK_EQ_INT(g_Text->cells[1][23].rows[0], 6);

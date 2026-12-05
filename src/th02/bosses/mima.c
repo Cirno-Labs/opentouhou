@@ -1282,7 +1282,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     PATTERN_BANK *const patterns = fight->patterns;
     const BOSS_ASSETS *const assets = fight->assets;
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     if (assets->stages[session->stage].boxes == nullptr) {
         M_SelectPatterns(
             patterns,
@@ -1413,8 +1413,8 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)fight->session->rank;
-    const bool reduce_effects = fight->session->reduce_effects;
+    const uint8_t rank = (uint8_t)g_Session->rank;
+    const bool reduce_effects = g_Session->reduce_effects;
     if (m_Mima.phase != MIMA_FORM && m_Mima.phase != MIMA_POST) {
         M_Control(boss, patterns, rank, reduce_effects);
     }
@@ -1675,7 +1675,7 @@ static void M_TalkBegin(
 {
     PATTERN_BANK *const patterns = fight->patterns;
     const BOSS_ASSETS *const assets = fight->assets;
-    const SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     M_BeginScript(
         talk, patterns, assets, session->continues_used, MIMA_SCRIPT_PRE);
 }
@@ -1696,7 +1696,7 @@ static BOSS_RESULT M_Transition(
 {
     PATTERN_BANK *const patterns = fight->patterns;
     const BOSS_ASSETS *const assets = fight->assets;
-    SESSION *const session = fight->session;
+    const SESSION *const session = g_Session;
     if (assets->stages[4].boxes == nullptr) {
         return BOSS_WAIT;
     }
@@ -1717,7 +1717,7 @@ static BOSS_RESULT M_Transition(
         return BOSS_WAIT;
     }
     if (M_EndTransition(boss, session->continues_used != 0) == BOSS_FINISHED) {
-        session->stage = STAGE_ENDING;
+        Session_FinishStory();
         return BOSS_WAIT;
     }
     return BOSS_RUNNING;

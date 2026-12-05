@@ -4,6 +4,7 @@
 #include "tests/th02/fakes/scene.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_saves.h"
+#include "tests/th02/th02_session.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
@@ -87,11 +88,12 @@ static void M_BeginEntry(const int32_t score, const bool ending)
 {
     M_Init();
     TestVSync_Set(0, 65530, 0);
-    SESSION *const session = &g_Program.run.session;
-    session->score = score;
-    session->rank = 1;
-    session->stage = 1;
-    session->shot_type = 2;
+    TestSession_Set((SESSION) {
+        .score = score,
+        .rank = 1,
+        .stage = 1,
+        .shot_type = 2,
+    });
     m_Input.shot = true;
     m_Input.date = 20261122;
     Input_Latch(&m_Input);

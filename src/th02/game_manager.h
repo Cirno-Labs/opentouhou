@@ -30,12 +30,12 @@ typedef struct {
 // leaves for the next game.
 void GameManager_Init(const FONTS_TRAM_LOADER *font);
 
-// Starts a run; keep session and assets alive until done. high_score is
-// the best high score of the difficulty, as stored. Builds the bomb tail
-// that the transition reads without the bomb overread fix.
+// Starts a run; keep the assets alive until done. high_score is the best
+// high score of the difficulty, as stored. Builds the bomb tail that the
+// transition reads without the bomb overread fix.
 void GameManager_Begin(
-    SESSION *session, const GAMEPLAY_ASSETS *assets, const DEMO_RECORD *demo,
-    int32_t high_score, bool fix_bomb_transition_overread);
+    const GAMEPLAY_ASSETS *assets, const DEMO_RECORD *demo, int32_t high_score,
+    bool fix_bomb_transition_overread);
 
 // Begins the next stage, keeping run state, weapon cadence and RNG cursor;
 // after a clear, the score delta must be committed.

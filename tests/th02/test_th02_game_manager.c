@@ -4,6 +4,7 @@
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
+#include "tests/th02/th02_session.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_sprites.h"
 #include "tests/th02/th02_video.h"
@@ -34,7 +35,6 @@ typedef struct {
     ARENA arena;
 
     PALETTE_STATE before_palette;
-    SESSION session;
     GAMEPLAY_ASSETS assets;
     STAGE_ASSETS stage;
     BOMB_ASSETS bomb;
@@ -57,7 +57,7 @@ static void M_Start(FIXTURE *const fixture)
     const FONTS_TRAM_LOADER font = { .row = M_FontRow };
     GameManager_Init(&font);
     GameManager_Begin(
-        &fixture->session, &fixture->assets, nullptr, 123456,
+        &fixture->assets, nullptr, 123456,
         fixture->fix_bomb_transition_overread);
     GameManager_BeginStage(
         &fixture->stage, &fixture->assets.patterns, &fixture->bomb);
@@ -75,10 +75,11 @@ static void M_FixtureInit(FIXTURE *const fixture)
     Video_Init(allocator);
     Draw_ClipReset();
     Palette_Init();
-    Session_Init(&fixture->session);
-    fixture->session.start_lives = 2;
-    fixture->session.start_bombs = 3;
-    fixture->session.frame = 713;
+    TestSession_Set((SESSION) {
+        .start_lives = 2,
+        .start_bombs = 3,
+        .frame = 713,
+    });
     Patterns_Init(&fixture->assets.patterns, allocator);
     uint8_t body[32 * 48];
     uint8_t tiny[256];
@@ -120,12 +121,12 @@ static void M_FixtureInit(FIXTURE *const fixture)
 
 static void M_FinishReveal(FIXTURE *const f, const INPUT_SAMPLE *const input)
 {
-    const int32_t session_frame = f->session.frame;
+    const int32_t session_frame = g_Session->frame;
     for (unsigned i = 0; i < 42; i++) {
         Wait_VSync();
         CHECK_EQ_INT(GameManager_Update(input).result, GAME_MANAGER_RUNNING);
         CHECK_EQ_INT(g_Stage->world.frame, 0);
-        CHECK_EQ_INT(f->session.frame, session_frame);
+        CHECK_EQ_INT(g_Session->frame, session_frame);
     }
 }
 
@@ -169,7 +170,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(fake_Score.bombs, 3);
     CHECK_EQ_INT(fake_Score.highest, 12345);
     CHECK_EQ_INT(fake_Score.highest_continues, 6);
-    CHECK_EQ_INT(fixture.session.frame, 713);
+    CHECK_EQ_INT(g_Session->frame, 713);
     INPUT_SAMPLE input = { .right = true, .shot = true };
     for (size_t frame = 0; frame < 100; frame++) {
         Wait_VSync();
@@ -187,7 +188,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
         CHECK_EQ_INT(GameManager_Update(&input).result, GAME_MANAGER_RUNNING);
     }
     CHECK_EQ_INT(g_Stage->world.frame, 32);
-    CHECK_EQ_INT(fixture.session.frame, 745);
+    CHECK_EQ_INT(g_Session->frame, 745);
     CHECK_EQ_INT(g_Player->current.x, 357);
     CHECK_EQ_INT(fixture.assets.patterns.entries[0].data[0], pattern_byte);
     CHECK_EQ_INT(fixture.pixels[256], 12);
@@ -205,9 +206,11 @@ TEST(reentry_rebinds_extra_and_selected_shot_without_reloading)
     FIXTURE fixture;
     M_FixtureInit(&fixture);
     for (uint8_t shot = 0; shot < 3; shot++) {
-        fixture.session.stage = fixture.stage.stage = 5;
-        fixture.session.rank = 4;
-        fixture.session.shot_type = fixture.bomb.shot_type = shot;
+        SESSION session = *g_Session;
+        session.stage = fixture.stage.stage = 5;
+        session.rank = 4;
+        session.shot_type = fixture.bomb.shot_type = shot;
+        TestSession_Set(session);
         M_Start(&fixture);
         CHECK_EQ_INT(g_Background->page_scroll.interval, 2);
         CHECK_EQ_INT(g_Stage->world.midboss_row, 200);

@@ -1436,7 +1436,7 @@ static RESULT M_Begin(SCENE)
     g_Program.display.gaiji = g_Assets->ending.gaiji;
     HIGH_SCORE_CLEARS clears;
     Saves_GetClears(g_Scores, &clears);
-    M_Open(&g_Assets->ending, &g_Program.run.session, clears.extra_unlocked);
+    M_Open(&g_Assets->ending, g_Session, clears.extra_unlocked);
     return OK;
 }
 

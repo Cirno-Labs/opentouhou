@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/hud.h"
@@ -74,8 +75,8 @@ TEST(miss_keeps_initial_artifacts_and_uses_one_random_draw)
     M_Init(&state, 304, 1);
     memset(&m_Miss, 0, sizeof(m_Miss));
     Wait_BeginApplication();
-    g_Session.settings.difficulty = DIFFICULTY_NORMAL;
-    g_Session.lives = 2;
+    TestSession_Edit()->settings.difficulty = DIFFICULTY_NORMAL;
+    TestSession_Edit()->lives = 2;
     CHECK(IS_OK(Miss_ValidateSprites(&state.miko, &state.stage)));
     uint32_t rng = g_Rng;
     const int32_t expected_image = MasterRng_Next(&rng) % 8 == 0 ? 23 : 22;
@@ -117,8 +118,8 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                     : variant == 1 //
                         ? 1
                         : 2;
-                g_Session.settings.difficulty = rank;
-                g_Session.lives = variant;
+                TestSession_Edit()->settings.difficulty = rank;
+                TestSession_Edit()->lives = variant;
                 const ORB orb = m_Orb;
                 const size_t used = state.arena.used;
                 Wait_BeginApplication();

@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th01/th01_assets.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
 #include "th01/game_manager.c"
 #include "th01/gameplay/life.c"
@@ -183,8 +184,8 @@ RESULT Score_LoadAssets(
 
 void Score_SyncSession(void)
 {
-    g_Session.table_high_score =
-        (uint32_t)m_Saves.tables[g_Session.settings.difficulty]
+    TestSession_Edit()->table_high_score =
+        (uint32_t)m_Saves.tables[g_Session->settings.difficulty]
             .entries[0]
             .score;
 }
@@ -473,7 +474,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Play();
     g_Stage.score = 12345;
-    g_Session.stage_id = 4;
+    TestSession_Edit()->stage_id = 4;
     Scene_Push(SCENE_GAME_OVER);
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAME_OVER);
     for (int i = 0; i < 1000 && Scene_GetTop() != SCENE_SCORE_ENTRY; i++) {
@@ -557,7 +558,7 @@ TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
     M_Play();
     CHECK_EQ_INT(Scene_GetTop(), SCENE_GAMEPLAY);
     CHECK(g_Stage.frame == 0);
-    CHECK_EQ_INT(g_Session.frame_rand, 1);
+    CHECK_EQ_INT(g_Session->frame_rand, 1);
     Hook_Clear();
     M_Shutdown();
 }

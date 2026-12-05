@@ -42,5 +42,4 @@ MAIN_MENU_VIEW MainMenu_GetView(void);
 
 // Consumes the merged interface mask. Music selection is disabled when
 // the loaded audio profile does not offer a selectable driver.
-MAIN_MENU_EVENTS MainMenu_Update(
-    uint16_t keys, SESSION *session, bool music_available);
+MAIN_MENU_EVENTS MainMenu_Update(uint16_t keys, bool music_available);

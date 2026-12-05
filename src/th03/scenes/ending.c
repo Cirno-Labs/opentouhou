@@ -687,7 +687,7 @@ static void M_Update(void)
 {
     const M_EVENTS events = M_Step(g_Input);
     if (events.complete) {
-        Session_FinishStory(&g_Program.run.session);
+        Session_FinishStory();
         Scene_Request(SCENE_SCORES);
     } else if (events.sensed) {
         Input_Keep(g_Input, true);
@@ -696,7 +696,7 @@ static void M_Update(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     const int32_t character = Session_GetCharacter(session->paletted[0]);
     ASSERT(character >= 0);
     M_Start(

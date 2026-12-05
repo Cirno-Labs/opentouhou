@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/hud.c"
@@ -46,7 +47,7 @@ static void M_Init(FIXTURE *const f)
     }
     f->mask.coverage = Allocator_AllocZ(a, 640 * 66);
     Hud_Load(&f->mask, &f->sprites, &f->font);
-    g_Session.settings.difficulty = DIFFICULTY_NORMAL;
+    TestSession_Edit()->settings.difficulty = DIFFICULTY_NORMAL;
     CHECK(Result_Ignore(Hud_ValidateAssets(&f->mask, &f->sprites, &f->font)));
 }
 
@@ -72,17 +73,17 @@ TEST(resources_snap_before_selection_and_restore_opaque_color15)
     M_Init(&f);
     memset(g_Video.pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video.pages[1], 6, VIDEO_PAGE_SIZE);
-    g_Session.lives = 2;
+    TestSession_Edit()->lives = 2;
     m_Player.remaining_bombs = 1;
     Hud_SnapResources();
     CHECK_EQ_INT(Th01Test_Pixel(1, 128, 0), 3);
     CHECK_EQ_INT(Th01Test_Pixel(1, 129, 0), 15);
-    g_Session.lives = 1;
+    TestSession_Edit()->lives = 1;
     Hud_LivesPut(2);
     CHECK_EQ_INT(Th01Test_Pixel(0, 144, 0), 15);
     CHECK_EQ_INT(Th01Test_Pixel(1, 144, 0), 15);
     Video_SelectDrawingPage(1);
-    g_Session.lives = 2;
+    TestSession_Edit()->lives = 2;
     Hud_LivesPut(1);
     CHECK_EQ_INT(m_Hud.lives[256], 15);
     CHECK_EQ_INT(g_Video.drawing_page, 0);
@@ -118,19 +119,19 @@ TEST(force_draws_leading_zeroes_and_preserves_resident_high_score)
 {
     FIXTURE f;
     M_Init(&f);
-    g_Session.high_score = 100;
+    TestSession_Edit()->high_score = 100;
     Hud_SnapNumbers(true);
     g_Stage.score = 1;
     m_Hud.force_numbers = true;
     Hud_ScoreAndCombo();
-    CHECK_EQ_INT(g_Session.high_score, 100);
+    CHECK_EQ_INT(g_Session->high_score, 100);
     CHECK_EQ_INT(Th01Test_Pixel(0, 256, 16), 7);
     CHECK_EQ_INT(Th01Test_Pixel(1, 256, 16), 7);
     m_Hud.force_numbers = false;
     g_Stage.score = 101;
     g_Stage.combo = 257;
     Hud_ScoreAndCombo();
-    CHECK_EQ_INT(g_Session.high_score, 101);
+    CHECK_EQ_INT(g_Session->high_score, 101);
     CHECK_EQ_INT(m_Hud.maximum_combo, 1);
     CHECK_EQ_INT(m_Hud.max_previous, 257);
     Hud_SnapNumbers(false);

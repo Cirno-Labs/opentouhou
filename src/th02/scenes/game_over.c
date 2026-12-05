@@ -233,14 +233,12 @@ static RESULT M_Begin(SCENE)
         M_Update();
         return OK;
     }
-    SESSION *const session = &g_Program.run.session;
     Score_Commit();
-    session->score =
-        Scores_GetMainScore(g_Score->value, session->continues_used);
-    session->lives = g_Score->lives;
-    session->bombs = g_Score->bombs;
-    session->start_power = (int8_t)g_Player->power;
-    M_Start(session);
+    Session_Store(
+        Scores_GetMainScore(g_Score->value, g_Session->continues_used),
+        g_Score->lives, g_Score->bombs);
+    Session_StorePower((int8_t)g_Player->power);
+    M_Start(g_Session);
     return OK;
 }
 

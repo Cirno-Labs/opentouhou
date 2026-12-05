@@ -447,7 +447,7 @@ static bool M_UpdateTalk(const bool post, const INPUT_SAMPLE *const input)
 {
     PATTERN_BANK *const patterns = m_Fight.patterns;
     const BOSS_ASSETS *const assets = m_Fight.assets;
-    const SESSION *const session = m_Fight.session;
+    const SESSION *const session = g_Session;
     const uint8_t stage = session->stage;
     const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
     if (strategy == nullptr) {
@@ -515,7 +515,7 @@ bool Boss_BeginFight(
     if (!M_UpdateTalk(false, input)) {
         return false;
     }
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(m_Fight.session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
     if (strategy != nullptr) {
         strategy->begin(&m_BossState, &m_Fight);
     }
@@ -532,7 +532,7 @@ void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
 
 BOSS_RESULT Boss_Update(const INPUT_SAMPLE *const input)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(m_Fight.session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
     if (strategy == nullptr) {
         return BOSS_FINISHED;
     }
@@ -545,7 +545,7 @@ BOSS_RESULT Boss_Update(const INPUT_SAMPLE *const input)
 
 bool Boss_EndFight(const INPUT_SAMPLE *const input)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(m_Fight.session->stage);
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
     return strategy == nullptr || !strategy->post_dialogue
         || M_UpdateTalk(true, input);
 }

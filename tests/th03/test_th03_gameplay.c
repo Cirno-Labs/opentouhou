@@ -124,7 +124,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
 {
     m_MusicStarts = 0;
     memset(fixture, 0, sizeof(*fixture));
-    memset(&g_Program, 0, sizeof(g_Program));
+    Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
@@ -135,20 +135,19 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     Video_Init(allocator);
     Palette_Init();
     Text_InitRam();
-    Session_Init(&g_Program.run.session, &(SETTINGS) {});
     if (demo == 0) {
-        CHECK(Result_Ignore(Session_BeginVersus(&g_Program.run.session, 1)));
-        g_Program.run.session.paletted[0] = 1;
-        g_Program.run.session.paletted[1] = 3;
-        g_Program.run.session.seed = 0x12345678;
+        CHECK(Result_Ignore(Session_BeginVersus(1)));
+        Session_SelectCharacter(0, 1);
+        Session_SelectCharacter(1, 3);
+        Session_Reseed(0x12345678);
     } else {
-        g_Program.run.session.demo = demo - 1;
-        Session_BeginDemo(&g_Program.run.session);
+        for (uint8_t i = 0; i < demo; i++) {
+            Session_BeginDemo();
+        }
     }
     m_Paused = false;
     Pause_Init();
-    CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &fake_Assets.battle, &fixture->enemy)));
+    CHECK(Result_Ignore(Gameplay_Begin(&fake_Assets.battle, &fixture->enemy)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_200_LINES);
     CHECK_EQ_INT(m_MusicStarts, 1);
     m_PauseBeeps = m_WarningBeeps = 0;
@@ -247,10 +246,10 @@ TEST(pause_waits_freeze_controls_and_quit_finishes_the_interrupted_iteration)
     CHECK_EQ_INT(events.next, SCENE_OPENING);
     CHECK_EQ_INT(m_PauseBeeps, 1);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
-    CHECK_EQ_INT(g_Program.run.session.seed, 1);
+    CHECK_EQ_INT(g_Session->seed, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(M_Run(&cancel).next, SCENE_OPENING);
-    CHECK_EQ_INT(g_Program.run.session.seed, 1);
+    CHECK_EQ_INT(g_Session->seed, 1);
     M_Close(&fixture);
 }
 
@@ -302,10 +301,9 @@ TEST(cpu_only_quit_runs_the_existing_eighteen_edge_fade_and_no_beeps)
     FIXTURE fixture;
     M_Init(&fixture);
     Gameplay_End();
-    g_Program.run.session.cpu[0] = g_Program.run.session.cpu[1] = true;
+    CHECK(Result_Ignore(Session_BeginVersus(2)));
     m_Paused = false;
-    CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &fake_Assets.battle, &fixture.enemy)));
+    CHECK(Result_Ignore(Gameplay_Begin(&fake_Assets.battle, &fixture.enemy)));
     const INPUT_FRAME quit = { .single = GAME_KEY_OK };
     M_Run(&quit);
     for (uint8_t edge = 0; edge < 18; edge++) {
@@ -336,7 +334,7 @@ TEST(quitting_inside_a_warning_finishes_all_flash_edges_before_exit)
         CHECK_EQ_INT(Player_GetCenter(0).x, center);
     }
     CHECK_EQ_INT(m_PauseBeeps, 1);
-    CHECK_EQ_INT(g_Program.run.session.seed, 2);
+    CHECK_EQ_INT(g_Session->seed, 2);
     M_Close(&fixture);
 }
 
@@ -346,12 +344,11 @@ static void M_DefeatPlayerZero(FIXTURE *const fixture)
     const PLAYER_INPUT input = { .palette_tone = 100 };
     for (uint8_t hit = 0; hit < 5; hit++) {
         for (uint8_t tick = 0; tick < 110; tick++) {
-            Player_Update(0, 0, &g_Program.run.session, &input);
+            Player_Update(0, 0, &input);
         }
         Collision_Clear();
         Collision_MarkRectangle(0, Player_GetCenter(0), 32, 32);
-        const PLAYER_HIT result =
-            Player_CheckHit(0, &g_Program.run.session, 0, 100, 0, false);
+        const PLAYER_HIT result = Player_CheckHit(0, 0, 100, 0, false);
         CHECK(result.hit);
         CHECK_EQ_INT(result.defeated, hit == 4);
     }
@@ -363,11 +360,11 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         FIXTURE fixture;
         M_Init(&fixture);
         Gameplay_End();
-        Session_BeginStory(&g_Program.run.session);
-        g_Program.run.session.paletted[1] = 3;
+        Session_BeginStory();
+        Session_SelectCharacter(1, 3);
         m_Paused = false;
-        CHECK(Result_Ignore(Gameplay_Begin(
-            &g_Program.run.session, &fake_Assets.battle, &fixture.enemy)));
+        CHECK(
+            Result_Ignore(Gameplay_Begin(&fake_Assets.battle, &fixture.enemy)));
         CHECK_EQ_INT(m_MusicStarts, 2);
         const INPUT_FRAME none = {};
         if (warmup != 0) {
@@ -375,11 +372,10 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         }
         M_DefeatPlayerZero(&fixture);
         M_Run(&none);
-        for (uint16_t edge = 0; edge < 600 && g_Program.run.session.lives == 2;
-             edge++) {
+        for (uint16_t edge = 0; edge < 600 && g_Session->lives == 2; edge++) {
             CHECK_EQ_INT(M_Edge(none).next, SCENE_NONE);
         }
-        CHECK_EQ_INT(g_Program.run.session.lives, 1);
+        CHECK_EQ_INT(g_Session->lives, 1);
         CHECK_EQ_INT(m_MusicStarts, 2);
         CHECK_EQ_INT(Player_GetHud(0).halfhearts, 10);
         CHECK_EQ_INT(Player_GetHud(0).bombs, 2);
@@ -397,12 +393,12 @@ TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
     FIXTURE fixture;
     M_Init(&fixture);
     Gameplay_End();
-    Session_BeginStory(&g_Program.run.session);
-    g_Program.run.session.lives = 0;
-    g_Program.run.session.paletted[1] = 3;
+    Session_BeginStory();
+    Session_LoseLife();
+    Session_LoseLife();
+    Session_SelectCharacter(1, 3);
     m_Paused = false;
-    CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &fake_Assets.battle, &fixture.enemy)));
+    CHECK(Result_Ignore(Gameplay_Begin(&fake_Assets.battle, &fixture.enemy)));
     Score_Add(0, 12345);
     M_DefeatPlayerZero(&fixture);
     const INPUT_FRAME none = {};
@@ -411,11 +407,11 @@ TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
         events = M_Edge(none);
     }
     CHECK_EQ_INT(events.next, SCENE_WINNER);
-    CHECK_EQ_INT(g_Program.run.session.winner, 1);
-    CHECK_EQ_INT(g_Program.run.session.lives, 0);
-    CHECK_EQ_INT(g_Program.run.session.scores[0][0], 5);
-    CHECK_EQ_INT(g_Program.run.session.scores[0][1], 4);
-    CHECK_EQ_INT(g_Program.run.session.scores[0][2], 3);
+    CHECK_EQ_INT(g_Session->winner, 1);
+    CHECK_EQ_INT(g_Session->lives, 0);
+    CHECK_EQ_INT(g_Session->scores[0][0], 5);
+    CHECK_EQ_INT(g_Session->scores[0][1], 4);
+    CHECK_EQ_INT(g_Session->scores[0][2], 3);
     CHECK(Hud_IsCovered());
     M_Close(&fixture);
 }
@@ -543,10 +539,10 @@ TEST(attract_pairings_accept_exit_input_without_controlling_cpu_players)
             }
             CHECK_EQ_INT(events.next, SCENE_OPENING);
             CHECK_EQ_INT(m_PauseBeeps, 0);
-            CHECK_EQ_INT(g_Program.run.session.demo, demo);
+            CHECK_EQ_INT(g_Session->demo, demo);
             GAMEPLAY_VIEW view;
             Gameplay_GetView(&view);
-            CHECK_EQ_INT(g_Program.run.session.seed, view.frame);
+            CHECK_EQ_INT(g_Session->seed, view.frame);
             M_Close(&fixture);
         }
     }

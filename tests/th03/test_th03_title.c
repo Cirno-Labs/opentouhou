@@ -48,7 +48,7 @@ void Audio_StartSong(void)
 static void M_InitReveal(ARENA *const arena)
 {
     Fake_Reset();
-    memset(&g_Program, 0, sizeof(g_Program));
+    Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
@@ -83,7 +83,7 @@ TEST(cold_reveal_flips_shifted_pages_and_finishes_at_the_complete_background)
 {
     ARENA arena;
     M_InitReveal(&arena);
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     Video_SetMode(VIDEO_200_LINES);
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
@@ -130,8 +130,8 @@ TEST(fast_return_uses_twenty_six_aligned_waits_and_toggles_the_resident_flag)
 {
     ARENA arena;
     M_InitReveal(&arena);
-    SESSION *const session = &g_Program.run.session;
-    session->fast_title = true;
+    const SESSION *const session = g_Session;
+    CHECK(!Session_FlipFastTitle());
     Video_SetMode(VIDEO_200_LINES);
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
@@ -177,12 +177,11 @@ typedef struct {
 static void M_Init(ARENA *const arena)
 {
     Fake_Reset();
-    memset(&g_Program, 0, sizeof(g_Program));
+    Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
     TITLE_ASSETS *const assets = &fake_Assets.title;
-    SESSION *const session = &g_Program.run.session;
     Arena_Init(arena, "TH03 opening test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Palette_Init();
@@ -204,7 +203,7 @@ static void M_Init(ARENA *const arena)
         assets->gaiji[i].rows[0] = (uint16_t)(i << 8);
     }
     assets->space.advance = 8;
-    session->fast_title = true;
+    CHECK(!Session_FlipFastTitle());
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));
 }
 
@@ -248,7 +247,7 @@ TEST(title_reveal_merges_p1_input_and_initial_menu_accepts_held_confirm)
 {
     ARENA arena;
     M_Init(&arena);
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     for (size_t i = 0; i < 26; i++) {
         M_Edge(0);
     }
@@ -270,7 +269,7 @@ TEST(options_suspend_seed_updates_and_keep_the_input_sample_across_the_box)
 {
     ARENA arena;
     M_Init(&arena);
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     M_Main();
     for (size_t i = 0; i < 4; i++) {
         M_Edge(GAME_KEY_DOWN);
@@ -301,7 +300,7 @@ TEST(attract_timeout_counts_only_title_input_iterations)
 {
     ARENA arena;
     M_Init(&arena);
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     for (size_t i = 0; i < 26 + 519; i++) {
         CHECK_EQ_INT(M_Edge(0).request, SCENE_COUNT);
         if (i < 56) {
@@ -335,7 +334,7 @@ TEST(options_shrink_preserves_release_lock_and_defers_quit_to_the_next_edge)
 {
     ARENA arena;
     M_Init(&arena);
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     M_Main();
     for (size_t i = 0; i < 4; i++) {
         M_Edge(GAME_KEY_DOWN);
@@ -374,7 +373,7 @@ TEST(versus_accepts_held_confirm_and_return_keeps_the_main_selection)
 {
     ARENA arena;
     M_Init(&arena);
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     M_Main();
     M_Edge(GAME_KEY_DOWN);
     M_Edge(0);

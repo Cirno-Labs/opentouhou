@@ -96,7 +96,7 @@ static void M_StageBackground(void)
         Sprite_PtnPut(&a->miko, 0, -1, g_Player->left, PLAYER_TOP);
     }
     StageGroup_BeginStage(
-        g_Session.stage_id, g_Stage.first_stage, GameManager_StageSprites());
+        g_Session->stage_id, g_Stage.first_stage, GameManager_StageSprites());
     m_StagePhase = GP_STAGE_OBJECT_ENTRANCE;
 }
 
@@ -104,9 +104,9 @@ static void M_StageBegin(const uint64_t host_tick)
 {
     Pellets_EraseAndResetMoving();
     Shots_EraseAndReset();
-    const int16_t stage = g_Session.stage_id;
+    const int16_t stage = g_Session->stage_id;
     g_GameManager.boss_stage = stage % 5 == 4;
-    const bool makai = g_Session.route == SESSION_ROUTE_MAKAI;
+    const bool makai = g_Session->route == SESSION_ROUTE_MAKAI;
     g_Stage.boss = stage == 4 //
         ? BOSS_SINGYOKU
         : stage == 9 //
@@ -139,13 +139,13 @@ static void M_StageBegin(const uint64_t host_tick)
 static void M_StageReady(void)
 {
     StageTimer_Redraw(
-        g_Stage.first_stage, g_Stage.timer_initialized, g_Session.route);
+        g_Stage.first_stage, g_Stage.timer_initialized, g_Session->route);
     g_Stage.maximum_combo = 0;
     Orb_LeavePortal();
     Player_SetBombFrame(0);
     g_Stage.frame = 0;
     Orb_ResetFlight();
-    if (g_Session.stage_id % 5 == 0 || g_GameManager.boss_stage) {
+    if (g_Session->stage_id % 5 == 0 || g_GameManager.boss_stage) {
         Player_Center();
     }
     Player_StopActions();
@@ -196,7 +196,7 @@ bool GameplayStage_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             GameManager_Boss()->finish_entrance();
         }
         g_GameManager.animation_frame = 0;
-        if (g_Session.stage_id % 5 == 0 || g_GameManager.boss_stage) {
+        if (g_Session->stage_id % 5 == 0 || g_GameManager.boss_stage) {
             M_TitleChar();
             m_StagePhase = GP_STAGE_TITLE;
         } else {
@@ -220,7 +220,7 @@ bool GameplayStage_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             return false;
         }
         {
-            const uint32_t number = (uint32_t)(g_Session.stage_id + 1);
+            const uint32_t number = (uint32_t)(g_Session->stage_id + 1);
             const GAME_TEXT_GLYPH *glyphs[] = {
                 GameText_Find(&g_GameplayAssets->menu_font, '0' + number / 10),
                 GameText_Find(&g_GameplayAssets->menu_font, '0' + number % 10),

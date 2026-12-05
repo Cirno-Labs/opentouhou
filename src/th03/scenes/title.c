@@ -66,7 +66,6 @@ typedef struct {
 
 typedef struct {
     const TITLE_ASSETS *assets;
-    SESSION *session;
     WAIT wait;
     PALETTE_FADE fade;
     uint64_t edge;
@@ -247,8 +246,7 @@ static void M_RevealFast(void)
 }
 
 static void M_RevealBegin(
-    const PI_IMAGE *const title, const PI_IMAGE *const background,
-    SESSION *const session)
+    const PI_IMAGE *const title, const PI_IMAGE *const background)
 {
     memset(&m_Reveal, 0, sizeof(m_Reveal));
     m_Reveal.title = title;
@@ -258,7 +256,7 @@ static void M_RevealBegin(
     Video_SetMode(VIDEO_400_LINES);
     Text_Clear(TEXT_WHITE);
     Palette_SetTone(0);
-    if (Session_FlipFastTitle(session)) {
+    if (Session_FlipFastTitle()) {
         M_RevealFast();
     } else {
         m_Reveal.shifts[0] = 2;
@@ -446,7 +444,7 @@ static void M_Render(void)
                 menu.selection == i ? TEXT_WHITE : TEXT_BLACK);
         }
     } else if (menu.kind == MAIN_MENU_OPTIONS) {
-        const SETTINGS *const settings = &m_Opening.session->options;
+        const SETTINGS *const settings = &g_Session->options;
         M_Centered(
             "Rank", 228, 0, 0, menu.selection == 0 ? TEXT_WHITE : TEXT_BLACK);
         for (uint8_t i = 0; i < 8; i++) {
@@ -496,7 +494,7 @@ static void M_FinishIteration(void)
 {
     m_Opening.sampled = false;
     if (MainMenu_GetView().kind != MAIN_MENU_VERSUS) {
-        Session_AdvanceSeed(m_Opening.session);
+        Session_AdvanceSeed();
     }
     M_Wait();
 }
@@ -504,13 +502,11 @@ static void M_FinishIteration(void)
 static void M_Start(void)
 {
     const TITLE_ASSETS *const assets = &g_Assets->title;
-    SESSION *const session = &g_Program.run.session;
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.assets = assets;
-    m_Opening.session = session;
     m_Opening.initial_main = true;
     MainMenu_Begin(MAIN_MENU_MAIN, 0, false);
-    M_RevealBegin(&assets->title, &assets->background, session);
+    M_RevealBegin(&assets->title, &assets->background);
 }
 
 static void M_Return(void)
@@ -546,9 +542,9 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             m_Opening.keys = input->single | input->players[0];
             events.sensed = true;
-            Session_AdvanceSeed(m_Opening.session);
+            Session_AdvanceSeed();
             if (++m_Opening.idle_frame > 520) {
-                Session_BeginDemo(m_Opening.session);
+                Session_BeginDemo();
                 m_Opening.phase = OPENING_DEMO_FADE;
                 m_Opening.edge = g_WaitVSync->edges;
                 Wait_Cancel(&m_Opening.wait);
@@ -620,7 +616,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             Wait_Cancel(&m_Opening.wait);
             const MAIN_MENU_EVENTS control =
-                MainMenu_Update(m_Opening.keys, m_Opening.session, true);
+                MainMenu_Update(m_Opening.keys, true);
             events.music_toggles += control.music_toggles;
             if (control.changed && !control.menu_changed) {
                 M_Render();
@@ -635,7 +631,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                     m_Opening.return_selection = MainMenu_GetView().selection;
                 }
                 if (control.action == MAIN_MENU_VS) {
-                    Session_ResetCharacters(m_Opening.session);
+                    Session_ResetCharacters();
                     M_Box(M_BOX_VERSUS);
                     break;
                 }
@@ -668,8 +664,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
 
 static void M_Run(void)
 {
-    SESSION *const session = &g_Program.run.session;
-    int32_t music = session->options.music;
+    int32_t music = g_Session->options.music;
     const M_EVENTS events = M_Step(g_Input);
     for (uint8_t i = 0; i < events.music_toggles; i++) {
         music = music == 0 ? 1 : 0;
@@ -682,11 +677,10 @@ static void M_Run(void)
         Shell_RequestSaveSettings();
         Scene_Request(SCENE_NONE);
     } else if (events.action == M_STORY) {
-        Session_BeginStory(session);
+        Session_BeginStory();
         Scene_Request(SCENE_SELECTION);
     } else if (events.action == M_VERSUS) {
-        ASSERT(
-            Result_Ignore(Session_BeginVersus(session, events.versus_choice)));
+        ASSERT(Result_Ignore(Session_BeginVersus(events.versus_choice)));
         Scene_Request(SCENE_SELECTION);
     } else if (events.action == M_DEMO) {
         Scene_Request(SCENE_STAGE_INTRO);
@@ -721,10 +715,10 @@ static RESULT M_OpeningBegin(const SCENE from)
     Program_Enter(from);
     Input_Reset();
     m_Started = false;
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     if (session->mode >= SESSION_VERSUS_CPU && session->demo == 0) {
         ASSERT(Result_Ignore(
-            Session_BeginVersus(session, session->mode - SESSION_VERSUS_CPU)));
+            Session_BeginVersus(session->mode - SESSION_VERSUS_CPU)));
         Scene_Request(SCENE_SELECTION);
     } else {
         Scene_Request(SCENE_TITLE);

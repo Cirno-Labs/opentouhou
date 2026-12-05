@@ -9,6 +9,7 @@
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/stage.h"
 #include "tests/th02/th02_palette.h"
+#include "tests/th02/th02_session.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_vsync.h"
@@ -34,7 +35,6 @@ typedef struct {
     uint32_t sigma_frames;
 } M_RUN;
 
-static SESSION *const m_Session = &g_Program.run.session;
 static const INPUT_SAMPLE m_Idle = {};
 
 // Reads back a number Text_PutNumber drew; skipped leading cells read as 0.
@@ -64,10 +64,12 @@ static void M_Begin(
 {
     Fake_Reset();
     fake_Scene.last_request = SCENE_NONE;
-    m_Session->stage = stage;
-    m_Session->rank = run->rank;
-    m_Session->start_bombs = run->start_bombs;
-    m_Session->start_lives = run->start_lives;
+    SESSION session = *g_Session;
+    session.stage = stage;
+    session.rank = run->rank;
+    session.start_bombs = run->start_bombs;
+    session.start_lives = run->start_lives;
+    TestSession_Set(session);
     fake_Performance.value = run->performance;
     fake_Items.point_count = run->point_items;
     fake_Bomb.stage_bombs = run->bombs_used;
@@ -356,7 +358,7 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
     CHECK(!M_Update(&held));
     Wait_VSync();
     CHECK(M_Update(&held));
-    CHECK_EQ_INT(m_Session->stage, STAGE_ENDING);
+    CHECK_EQ_INT(g_Session->stage, STAGE_ENDING);
     CHECK_EQ_INT(Fake_CallCount("Saves_MarkClear"), 1);
     CHECK_EQ_INT(Fake_CallCount("GameManager_BeginStage"), 0);
     CHECK_EQ_INT(fake_Score.value, 102000);
@@ -409,7 +411,7 @@ TEST(stage_bonus_wipes_out_then_begins_the_next_stage)
     CHECK(!M_PressOnce());
     CHECK(M_PressOnce());
     CHECK_EQ_INT(Fake_CallCount("Scene_Pop"), 1);
-    CHECK_EQ_INT(m_Session->stage, STAGE_3);
+    CHECK_EQ_INT(g_Session->stage, STAGE_3);
     CHECK_EQ_INT(fake_Score.delta, 0);
     CHECK_EQ_INT(Fake_CallCount("GameManager_BeginStage"), 1);
     CHECK_EQ_INT(Fake_CallCount("Effects_SetSparkDrift"), 1);
@@ -425,7 +427,7 @@ TEST(later_stages_wait_for_one_press)
     const M_RUN run = { .point_items = 1 };
     M_Begin(STAGE_3, &run, &m_Idle);
     CHECK(M_PressOnce());
-    CHECK_EQ_INT(m_Session->stage, STAGE_4);
+    CHECK_EQ_INT(g_Session->stage, STAGE_4);
     CHECK_EQ_INT(Fake_CallCount("Effects_SetSparkDrift"), 0);
     TestSound_Free(&sound);
 }

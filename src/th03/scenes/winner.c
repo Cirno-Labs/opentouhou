@@ -273,8 +273,8 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
 // Returns the scene after the match; makes the next opponent player one.
 static SCENE M_Next(void)
 {
-    SESSION *const session = &g_Program.run.session;
-    if (!Session_ChooseNextOpponent(session)) {
+    const SESSION *const session = g_Session;
+    if (!Session_ChooseNextOpponent()) {
         return session->mode == SESSION_STORY ? SCENE_SCORES : SCENE_OPENING;
     }
     if (session->stage == STAGE_8 || session->stage == STAGE_9) {
@@ -288,8 +288,7 @@ static void M_Update(void)
     M_EVENTS events = M_Step(g_Input);
     if (events.caption_ready) {
         if (M_Next() == SCENE_STAGE_INTRO) {
-            StageIntro_DrawBackground(
-                &g_Assets->stage_intro, &g_Program.run.session);
+            StageIntro_DrawBackground(&g_Assets->stage_intro, g_Session);
         }
         events = M_Step(g_Input);
     }
@@ -304,7 +303,7 @@ static void M_Update(void)
 // The final dialogue and the ending follow a battle without the winner.
 static RESULT M_Begin(const SCENE from)
 {
-    SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = g_Session;
     const uint8_t played[2] = { session->paletted[0], session->paletted[1] };
     Program_Enter(from);
     Audio_ResetEffects();

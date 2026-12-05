@@ -62,7 +62,6 @@ typedef struct {
 } M_EVENTS;
 
 typedef struct {
-    SESSION *session;
     const GAMEPLAY_ASSETS *assets;
     const PI_IMAGE *enemy;
     INPUT_FRAME input;
@@ -220,8 +219,7 @@ static COMBAT_INPUT M_Combat(void)
 
 static void M_Round(const bool retry)
 {
-    SESSION *const session = m_Gameplay.session;
-    const uint8_t rank = session->options.rank;
+    const uint8_t rank = g_Session->options.rank;
     uint8_t levels[2] = {
         Gauge_GetLevels().players[0],
         Gauge_GetLevels().players[1],
@@ -232,8 +230,8 @@ static void M_Round(const bool retry)
             ? 8
             : 0;
     uint8_t boss = rank == DIFFICULTY_EASY
-        ? session->stage / 2 + m_Gameplay.round
-        : session->stage + m_Gameplay.round * 2 + bonus;
+        ? g_Session->stage / 2 + m_Gameplay.round
+        : g_Session->stage + m_Gameplay.round * 2 + bonus;
     m_Gameplay.speed = rank == DIFFICULTY_LUNATIC
         ? 96
         : (m_Gameplay.round << (rank == DIFFICULTY_EASY ? 4 : 5))
@@ -250,7 +248,7 @@ static void M_Round(const bool retry)
         boss = 16;
     }
     for (uint8_t p = 0; p < 2; p++) {
-        if (session->mode != SESSION_STORY) {
+        if (g_Session->mode != SESSION_STORY) {
             levels[p] += rank == DIFFICULTY_EASY //
                 ? 1
                 : rank == DIFFICULTY_LUNATIC //
@@ -261,13 +259,13 @@ static void M_Round(const bool retry)
             levels[p] = 16;
         }
     }
-    if (session->mode == SESSION_STORY) {
-        int16_t column = m_Gameplay.round - session->credits + 3;
+    if (g_Session->mode == SESSION_STORY) {
+        int16_t column = m_Gameplay.round - g_Session->credits + 3;
         if (column > 5) {
             column = 5;
         }
-        ASSERT(column >= 0 && session->stage <= STAGE_ENDING);
-        uint32_t safety = m_Safety[session->stage][column];
+        ASSERT(column >= 0 && g_Session->stage <= STAGE_ENDING);
+        uint32_t safety = m_Safety[g_Session->stage][column];
         if (rank == DIFFICULTY_EASY) {
             safety /= 3;
         } else if (rank == DIFFICULTY_HARD) {
@@ -294,8 +292,8 @@ static void M_Round(const bool retry)
     Enemies_BeginRound(retry);
     if (!retry) {
         levels[0] = levels[1] =
-            session->mode == SESSION_STORY ? session->stage + 1 : 1;
-        if (session->demo != 0) {
+            g_Session->mode == SESSION_STORY ? g_Session->stage + 1 : 1;
+        if (g_Session->demo != 0) {
             m_Gameplay.speed = 64;
             m_Gameplay.bullet_speed = 0;
             boss = 8;
@@ -304,8 +302,8 @@ static void M_Round(const bool retry)
     }
     Gauge_BeginRound(levels, boss);
     Hud_BeginRound(
-        session->mode,
-        session->mode == SESSION_STORY ? session->stage : m_Gameplay.round);
+        g_Session->mode,
+        g_Session->mode == SESSION_STORY ? g_Session->stage : m_Gameplay.round);
     m_Gameplay.phase = GAMEPLAY_UPDATE;
 }
 
@@ -318,7 +316,7 @@ static void M_Retry(void)
     }
     Video_AccessPage(1);
     Video_ShowPage(0);
-    Session_Reseed(m_Gameplay.session, m_Gameplay.frame);
+    Session_Reseed(m_Gameplay.frame);
     m_Gameplay.round++;
     M_Round(true);
     Background_ResetVelocity();
@@ -326,27 +324,25 @@ static void M_Retry(void)
     Hud_Wipe();
     Palette_Import(m_Gameplay.enemy->palette);
     Palette_Show();
-    Hud_DrawStatic(
-        m_Gameplay.assets->gaiji, m_Gameplay.session, m_Gameplay.wins);
+    Hud_DrawStatic(m_Gameplay.assets->gaiji, g_Session, m_Gameplay.wins);
     Palette_SetTone(100);
 }
 
 static INPUT_FRAME M_Input(const INPUT_FRAME raw)
 {
     INPUT_FRAME result = raw;
-    const SESSION *const session = m_Gameplay.session;
-    if (session->demo != 0) {
+    if (g_Session->demo != 0) {
         result.single |= result.players[0];
         result.players[0] = result.players[1] = 0;
-    } else if (session->cpu[0] && session->cpu[1]) {
+    } else if (g_Session->cpu[0] && g_Session->cpu[1]) {
         if ((result.single & (GAME_KEY_CANCEL | GAME_KEY_OK)) != 0) {
             result.single = GAME_KEY_CANCEL;
         }
         result.players[0] = result.players[1] = 0;
-    } else if (session->cpu[1]) {
+    } else if (g_Session->cpu[1]) {
         result.players[0] |= result.single;
         result.players[1] = 0;
-    } else if (session->cpu[0]) {
+    } else if (g_Session->cpu[0]) {
         result.players[1] = result.single | result.players[0];
         result.players[0] = 0;
     }
@@ -421,8 +417,8 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
             .foreground_shift = m_Gameplay.shift[p],
             .banner = m_Gameplay.defeat == DEFEAT_BANNER,
         };
-        const PLAYER_ACTION action = Player_Update(
-            p, m_Gameplay.input.players[p], m_Gameplay.session, &player);
+        const PLAYER_ACTION action =
+            Player_Update(p, m_Gameplay.input.players[p], &player);
         if (action.damage_all) {
             m_Gameplay.damage_all[p] = 1;
         }
@@ -431,8 +427,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
         }
         if (m_Gameplay.defeat != DEFEAT_BANNER) {
             const PLAYER_HIT hit = Player_CheckHit(
-                p, m_Gameplay.session, m_Gameplay.cpu_damage, g_Palette->tone,
-                m_Gameplay.shift[p],
+                p, m_Gameplay.cpu_damage, g_Palette->tone, m_Gameplay.shift[p],
                 action.suppress_collision || m_Gameplay.defeat != DEFEAT_NONE);
             if (hit.hit) {
                 Hud_DrawHearts(m_Gameplay.assets->gaiji, p);
@@ -455,7 +450,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
                         m_Gameplay.defeat = DEFEAT_BANNER;
                         const uint8_t winner = p ^ 1;
                         m_Gameplay.wins[winner]++;
-                        Session_RecordWinner(m_Gameplay.session, winner);
+                        Session_SetWinner(winner);
                         m_Gameplay.result_frame = 0;
                         Hud_DrawWins(
                             m_Gameplay.assets->gaiji, winner,
@@ -470,7 +465,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
 
 static void M_Exit(const M_RESULT result)
 {
-    Session_Reseed(m_Gameplay.session, m_Gameplay.frame);
+    Session_Reseed(m_Gameplay.frame);
     m_Gameplay.result = result;
     m_Gameplay.phase = GAMEPLAY_DONE;
 }
@@ -532,27 +527,26 @@ static bool M_Draw(void)
     if (m_Gameplay.defeat == DEFEAT_BANNER) {
         Hud_DrawDefeat(
             &assets->loss, m_Gameplay.loser, m_Gameplay.result_frame);
-        const bool story = m_Gameplay.session->mode == SESSION_STORY;
+        const bool story = g_Session->mode == SESSION_STORY;
         const bool match = story
-            ? m_Gameplay.session->winner == 0
+            ? g_Session->winner == 0
             : m_Gameplay.wins[0] >= 2 || m_Gameplay.wins[1] >= 2;
         if (match) {
             Results_Draw(
-                assets->results, assets->gaiji, m_Gameplay.session,
-                m_Gameplay.loser ^ 1, m_Gameplay.result_frame);
+                assets->results, assets->gaiji, g_Session, m_Gameplay.loser ^ 1,
+                m_Gameplay.result_frame);
         }
         const uint16_t finish =
-            match ? (m_Gameplay.session->stage < STAGE_9 ? 320 : 460) : 160;
+            match ? (g_Session->stage < STAGE_9 ? 320 : 460) : 160;
         if (m_Gameplay.result_frame == finish) {
             Hud_BeginCover();
         } else if (Hud_IsCovered()) {
-            if (match || (story && m_Gameplay.session->lives == 0)) {
-                Score_Commit(
-                    m_Gameplay.session, match ? m_Gameplay.session->winner : 0);
+            if (match || (story && g_Session->lives == 0)) {
+                Score_Commit(match ? g_Session->winner : 0);
                 M_Exit(M_COMPLETE);
             } else {
                 if (story) {
-                    Session_LoseLife(m_Gameplay.session);
+                    Session_LoseLife();
                 }
                 M_Retry();
             }
@@ -560,7 +554,7 @@ static bool M_Draw(void)
         }
     }
     Hud_DrawGauges(m_Gameplay.enemy, m_Gameplay.result_frame);
-    if (Score_Draw(m_Gameplay.session, assets->gaiji)) {
+    if (Score_Draw(assets->gaiji)) {
         Audio_PlayEffect(8);
     }
     const SPRITE_BANK *const portraits[2] = {
@@ -571,7 +565,7 @@ static bool M_Draw(void)
     Hud_DrawIntro(&assets->round);
     Score_DrawCombos(assets->gaiji, m_Gameplay.result_frame);
     Hud_UpdateTransition();
-    if (m_Gameplay.session->demo != 0) {
+    if (g_Session->demo != 0) {
         if (m_Gameplay.demo_frame < 7000) {
             m_Gameplay.demo_frame++;
         } else if (m_Gameplay.demo_frame == 7000) {
@@ -611,22 +605,20 @@ static void M_Pause(const GAMEPLAY_PHASE resume, M_EVENTS *const events)
 }
 
 RESULT Gameplay_Begin(
-    SESSION *const session, const GAMEPLAY_ASSETS *const assets,
-    const PI_IMAGE *const enemy)
+    const GAMEPLAY_ASSETS *const assets, const PI_IMAGE *const enemy)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
-    m_Gameplay.session = session;
     m_Gameplay.assets = assets;
     m_Gameplay.enemy = enemy;
     for (uint8_t p = 0; p < 2; p++) {
-        const int32_t character = Session_GetCharacter(session->paletted[p]);
+        const int32_t character = Session_GetCharacter(g_Session->paletted[p]);
         FAIL_IF(character < 0, "Invalid battle character");
         m_Gameplay.characters[p] = (uint8_t)character;
-        m_Gameplay.images[p] = session->paletted[p] - 1;
+        m_Gameplay.images[p] = g_Session->paletted[p] - 1;
     }
     MUST(Enemies_Begin(&assets->formations));
     Random_Reset();
-    Random_Seed(session->seed);
+    Random_Seed(g_Session->seed);
     Collision_Init();
     Player_Init(m_Gameplay.characters);
     Target_Init();
@@ -641,18 +633,18 @@ RESULT Gameplay_Begin(
     Effects_Init();
     Hud_Init();
     Results_Init();
-    if (session->mode != SESSION_STORY) {
+    if (g_Session->mode != SESSION_STORY) {
         m_Gameplay.safety[0] = m_Gameplay.safety[1] =
-            session->cpu[0] && session->cpu[1]
+            g_Session->cpu[0] && g_Session->cpu[1]
             ? 65535
-            : m_CpuSafety[session->options.rank];
+            : m_CpuSafety[g_Session->options.rank];
     }
     m_Gameplay.cpu_damage =
-        session->mode == SESSION_STORY && session->stage < STAGE_7
-        ? 3 - session->stage / 2
+        g_Session->mode == SESSION_STORY && g_Session->stage < STAGE_7
+        ? 3 - g_Session->stage / 2
         : 0;
     M_Round(false);
-    Score_Begin(session);
+    Score_Begin();
     Background_Begin(m_Gameplay.characters[1]);
     Wait_BeginProgram();
     Video_CopyPage(0);
@@ -664,7 +656,7 @@ RESULT Gameplay_Begin(
     Palette_SetTone(100);
     Audio_ResetEffects();
     Hud_Wipe();
-    Hud_DrawStatic(assets->gaiji, session, m_Gameplay.wins);
+    Hud_DrawStatic(assets->gaiji, g_Session, m_Gameplay.wins);
     Audio_StartSong();
     return OK;
 }

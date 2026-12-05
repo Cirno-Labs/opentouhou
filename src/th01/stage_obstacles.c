@@ -26,7 +26,7 @@ static void M_PutBoth(
 static void M_Turret(
     const PTN *const sprites, STAGE_OBSTACLE *const obstacle, const bool reset)
 {
-    if ((DIFFICULTY)g_Session.settings.difficulty != DIFFICULTY_EASY) {
+    if ((DIFFICULTY)g_Session->settings.difficulty != DIFFICULTY_EASY) {
         obstacle->frame = Math16_Wrap(obstacle->frame + 1);
     }
     const int16_t interval =
@@ -49,7 +49,7 @@ static void M_Turret(
                 STAGE_PELLET_5_SPREAD_WIDE_AIMED,
             };
             Pellets_AddGroup(
-                g_Session.settings.difficulty, obstacle->left + 12,
+                g_Session->settings.difficulty, obstacle->left + 12,
                 obstacle->top + 12,
                 (PELLET_GROUP)(groups[(obstacle->type - 2) % 6]), 56);
             M_Put(sprites, obstacle, 24);
