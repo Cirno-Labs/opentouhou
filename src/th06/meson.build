@@ -56,6 +56,7 @@ th06_lib = static_library(
   'game_time.c',
   implicit_include_directories: false,
   dependencies: [core_dep, stg_dep],
+  link_with: [shell_scene_lib],
 )
 
 # Rewritten on every build; the compile reruns only when the version

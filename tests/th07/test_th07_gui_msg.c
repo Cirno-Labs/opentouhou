@@ -504,7 +504,7 @@ TEST(the_stage_clear_pushes_the_bonus_and_starts_the_loading_screen)
     M_SetUpStageClear("stage_clear", 5);
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Scene.push_count, 1);
-    CHECK_EQ_INT(fake_Scene.last_push, SCENE_BONUS);
+    CHECK_EQ_INT(fake_Scene.last_push, SCENE_EVENT_STAGE_CLEAR);
     CHECK(g_Gui->loading.icon.script == Anm_GetScript(0x61e));
     CHECK(g_Gui->loading.snapshot.script == Anm_GetScript(0x725));
     // The snapshot's copy is pending, so another request is refused.
@@ -554,7 +554,7 @@ TEST(the_scene_instruction_goes_on_to_the_next_stage)
     CHECK_EQ_INT(fake_Scene.request_count, 0);
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Scene.request_count, 1);
-    CHECK(fake_Scene.last_request == SCENE_NEXT_STAGE);
+    CHECK(fake_Scene.last_request == SCENE_EVENT_NEXT_STAGE);
     CHECK(!g_Gui->next_stage_requested);
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Scene.request_count, 1);
@@ -570,15 +570,15 @@ TEST(the_scene_instruction_picks_the_scene_by_mode)
         bool practice;
         bool replay;
         bool has_next;
-        SCENE scene;
+        SCENE_EVENT scene;
         bool cleared;
     } cases[] = {
-        { 3, 1, true, false, false, SCENE_SCORE_ENTRY, false },
-        { 3, 1, false, true, false, SCENE_TITLE_REPLAYS, false },
-        { 6, 1, false, false, false, SCENE_ENDING, true },
-        { 6, 1, false, true, false, SCENE_TITLE_REPLAYS, false },
-        { 7, 4, false, false, false, SCENE_SCORE_ENTRY, true },
-        { 8, 5, false, false, false, SCENE_SCORE_ENTRY, true },
+        { 3, 1, true, false, false, SCENE_EVENT_ENTER_SCORE, false },
+        { 3, 1, false, true, false, SCENE_EVENT_REPLAY_END, false },
+        { 6, 1, false, false, false, SCENE_EVENT_GAME_CLEAR, true },
+        { 6, 1, false, true, false, SCENE_EVENT_REPLAY_END, false },
+        { 7, 4, false, false, false, SCENE_EVENT_ENTER_SCORE, true },
+        { 8, 5, false, false, false, SCENE_EVENT_ENTER_SCORE, true },
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         M_SetUpNextScene("by_mode", cases[i].stage, cases[i].difficulty);
@@ -601,7 +601,7 @@ TEST(a_replay_with_the_next_stage_goes_on)
     Session_SetReplay(true);
     fake_Replay.has_stage[3] = true;
     GuiSetup_Run(1);
-    CHECK(fake_Scene.last_request == SCENE_TITLE_REPLAYS);
+    CHECK(fake_Scene.last_request == SCENE_EVENT_REPLAY_END);
     GuiSetup_TearDown();
     M_SetUpNextScene("replay_next", 3, 1);
     Session_SetReplay(true);
@@ -636,7 +636,7 @@ TEST(only_a_phantasm_replay_is_saved_again)
     Session_SetReplay(true);
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Replay.resave_count, 1);
-    CHECK(fake_Scene.last_request == SCENE_TITLE_REPLAYS);
+    CHECK(fake_Scene.last_request == SCENE_EVENT_REPLAY_END);
     GuiSetup_TearDown();
     M_SetUpNextScene("no_resave", 7, 4);
     Session_SetReplay(true);

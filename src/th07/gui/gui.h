@@ -61,7 +61,7 @@ typedef struct {
         ANM_VM nameplates[MSG_LINE_COUNT];
     } msg;
 
-    // Makes the next update request SCENE_NEXT_STAGE.
+    // Makes the next update notify SCENE_EVENT_NEXT_STAGE.
     bool next_stage_requested;
 
     // Holds the boss of the boss bar, which the enemies and their scripts

@@ -2,11 +2,12 @@
 
 #include "th06/ascii.h"
 #include "th06/game_manager.h"
+#include "th06/replay.h"
 #include "th06/session.h"
 
 static RESULT M_Begin(const SCENE from)
 {
-    Session_SetStageCleared(from == SCENE_GAMEPLAY);
+    Session_SetStageCleared(from == SCENE_NEXT_STAGE);
     MUST(GameManager_Register());
     Ascii_Reset();
     return OK;
@@ -17,6 +18,9 @@ static void M_End(const SCENE to)
     Session_SetStageCleared(to == SCENE_NEXT_STAGE);
     GameManager_Remove();
     Ascii_Reset();
+    if (to == SCENE_TITLE || to == SCENE_TITLE_REPLAYS) {
+        Replay_Discard();
+    }
 }
 
 const SCENE_STRATEGY g_SceneGameplay = {
@@ -26,7 +30,7 @@ const SCENE_STRATEGY g_SceneGameplay = {
 
 static RESULT M_BeginAgain(const SCENE from)
 {
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(g_SceneStack->event);
     return OK;
 }
 

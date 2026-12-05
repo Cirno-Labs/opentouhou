@@ -123,7 +123,7 @@ static RESULT M_Added(void *const arg)
     GameTime_Freeze(false);
     Session_OpenStage();
     if (replay_failed) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_ABORT_GAME);
     }
     return OK;
 }
@@ -151,20 +151,20 @@ static CHAIN_STATUS M_Calc(void *const arg)
     GAME_MANAGER *const gm = arg;
     if (g_Session->run.in_demo) {
         if (Buttons_Pressed(BUTTONS_MASK_any)) {
-            Scene_Request(SCENE_TITLE);
+            Scene_Notify(SCENE_EVENT_DONE);
         }
         gm->mode.demo_frames++;
         if (gm->mode.demo_frames == gm->mode.demo_fade_frame) {
             ScreenEffect_FadeOut(120, 0);
         }
         if (gm->mode.demo_frames >= gm->mode.demo_fade_frame + 120) {
-            Scene_Request(SCENE_TITLE);
+            Scene_Notify(SCENE_EVENT_DONE);
         }
     }
     if (!gm->mode.in_continue_menu && gm->mode.pause == GAME_MANAGER_PAUSE_NONE
         && !g_Session->run.in_demo && g_Buttons->pressed.menu) {
         gm->mode.pause = GAME_MANAGER_PAUSE_OPENING;
-        Scene_Push(SCENE_PAUSE);
+        Scene_Notify(SCENE_EVENT_PAUSE);
         Playfield_ResetArea();
     }
     gm->mode.playing =

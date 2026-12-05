@@ -258,14 +258,18 @@ typedef struct {
     void (*on_put_replay_file)(const char *path, uint8_t *data, size_t size);
 } FAKE_SAVES;
 
+// Counts the events that Scene_Notify takes, by the move that th07's
+// table makes of them: RESUME_GAME pops, the openings push, DONE pops or
+// switches by the scene that sends it, the rest switch.
 typedef struct {
-    // What Scene_Get returns.
-    SCENE scene;
     int32_t request_count;
-    SCENE last_request;
+    SCENE_EVENT last_request;
     int32_t push_count;
-    SCENE last_push;
+    SCENE_EVENT last_push;
     int32_t pop_count;
+    int32_t done_count;
+    // What g_SceneStack shows.
+    SCENE_STACK stack;
 } FAKE_SCENE;
 
 typedef enum {

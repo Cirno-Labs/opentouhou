@@ -197,7 +197,7 @@ static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
     Result_Log(
         Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),
         LOG_LEVEL_WARNING);
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
     return CHAIN_CONTINUE;
 }
 

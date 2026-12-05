@@ -217,7 +217,7 @@ static bool M_UpdateList(M_ROOM *const room)
         M_ShowComment(room);
     }
     if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
         return true;
     }
     return false;

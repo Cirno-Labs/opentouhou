@@ -99,12 +99,12 @@ static bool M_StartBackground(ANM_VM *const background)
 }
 
 // Leaves the game over for scene with the score shown in full.
-static void M_Leave(const SCENE scene)
+static void M_Leave(const SCENE_EVENT event)
 {
     GameManager_CloseContinueMenu();
-    Scene_Request(scene);
+    Scene_Notify(event);
     Session_ShowScore();
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 static void M_Continue(void)
@@ -196,16 +196,16 @@ static CHAIN_STATUS M_Update(void)
 {
     M_MENU *const menu = &m_Menu;
     if (g_Session->run.in_practice) {
-        M_Leave(SCENE_SCORE_ENTRY);
+        M_Leave(SCENE_EVENT_ENTER_SCORE);
         return CHAIN_CONTINUE;
     }
     if (g_Session->run.in_replay) {
-        M_Leave(SCENE_TITLE_REPLAYS);
+        M_Leave(SCENE_EVENT_REPLAY_END);
         return CHAIN_CONTINUE;
     }
     if (g_Session->stats.continues_used >= g_Session->run.max_continues
         || g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
-        M_Leave(SCENE_SCORE_ENTRY);
+        M_Leave(SCENE_EVENT_ENTER_SCORE);
         return CHAIN_CONTINUE;
     }
     switch (menu->state) {
@@ -228,10 +228,10 @@ static CHAIN_STATUS M_Update(void)
     case M_GIVING_UP:
         if (menu->state_frames >= 20) {
             M_Close(menu);
-            Scene_Request(SCENE_SCORE_ENTRY);
+            Scene_Notify(SCENE_EVENT_ENTER_SCORE);
             Session_ShowScore();
             Progress_StartPlayTime();
-            Scene_Pop();
+            Scene_Notify(SCENE_EVENT_DONE);
             return CHAIN_CONTINUE;
         }
         break;
@@ -239,7 +239,7 @@ static CHAIN_STATUS M_Update(void)
         if (menu->state_frames >= 30) {
             M_Close(menu);
             M_Continue();
-            Scene_Pop();
+            Scene_Notify(SCENE_EVENT_DONE);
             return CHAIN_CONTINUE;
         }
         break;

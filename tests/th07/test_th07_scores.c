@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/random_reference.h"
+#include "tests/scene_test.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -86,8 +87,8 @@ static void M_ClearPads(void)
 // Registers the scene driver, which stays at boot until a scene begins.
 static void M_RegisterScenes(void)
 {
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
-    Scene_Request(SCENE_NONE);
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_NONE);
 }
 
 static void M_Setup(const char *const case_name)
@@ -239,18 +240,18 @@ static void M_EnterName(void)
 TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
 {
     M_Setup("leave");
-    Scene_Request(SCENE_SCORE_BROWSE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_BROWSE);
     M_Run(21);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_BROWSE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_BROWSE);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(58);
     const RANDOM expected = M_After(0, 2);
     M_Tick();
     CHECK(memcmp(g_Random, &expected, sizeof(expected)) == 0);
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_BROWSE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_BROWSE);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(Saves_GetScoreFile()->data != nullptr);
     M_Teardown();
 }
@@ -260,7 +261,7 @@ TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
 TEST(the_menu_skips_phantasm_while_it_is_closed)
 {
     M_Setup("phantasm");
-    Scene_Request(SCENE_SCORE_BROWSE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_BROWSE);
     M_Run(21);
     M_PressTimes((BUTTONS_SAMPLE) { .down = true }, 5);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
@@ -273,7 +274,7 @@ TEST(the_menu_skips_phantasm_while_it_is_closed)
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(fake_GameTimer.measures, 3);
     M_Teardown();
 }
@@ -283,7 +284,7 @@ TEST(the_menu_skips_phantasm_while_it_is_closed)
 TEST(the_unlock_sequence_on_hard_marks_every_stage_cleared)
 {
     M_Setup("unlock");
-    Scene_Request(SCENE_SCORE_BROWSE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_BROWSE);
     M_Run(21);
     M_Press((BUTTONS_SAMPLE) { .down = true });
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
@@ -320,12 +321,12 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     SESSION session = *g_Session;
     session.stats.continues_used = 2;
     Session_Restore(&session);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_EnterName();
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.count, 1);
@@ -346,7 +347,7 @@ TEST(erasing_blanks_the_character_before_the_cursor_and_at_it)
     M_Setup("erase");
     M_StartGame(5000000);
     Session_MarkCleared();
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Run(31);
     M_PressTimes((BUTTONS_SAMPLE) { .shoot = true }, 3);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
@@ -368,7 +369,7 @@ TEST(the_menu_key_erases_the_last_character_and_ends_the_name)
 {
     M_Setup("menu_key");
     M_StartGame(5000000);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Run(31);
     M_PressTimes((BUTTONS_SAMPLE) { .shoot = true }, 2);
     M_Press((BUTTONS_SAMPLE) { .menu = true });
@@ -385,12 +386,12 @@ TEST(a_score_below_the_tenth_skips_the_name)
 {
     M_Setup("low");
     M_StartGame(1);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Run(1);
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.count, 0);
@@ -403,13 +404,13 @@ TEST(a_replayed_game_records_no_score_and_restores_its_spell_cards)
     M_StartGame(5000000);
     Progress_AddSpellCardAttempt(3, "X");
     Session_SetReplay(true);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Tick();
     CHECK_EQ_INT(g_Progress->spell_cards[3].attempts[6], 0);
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(!Saves_GetSlot(0)->valid);
     SCORE_LIST list;
     M_LoadSaved(&list, 2);
@@ -424,14 +425,14 @@ TEST(a_continued_game_cannot_save_its_replay)
     SESSION session = *g_Session;
     session.stats.continues_used = 1;
     Session_Restore(&session);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Run(1);
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(21);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(!Saves_GetSlot(0)->valid);
     M_Teardown();
 }
@@ -468,7 +469,7 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     M_StartGame(5000000);
     Session_SetLives(5);
     M_RecordStage();
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_EnterName();
     M_PassStatistics();
     M_SaveToSlot2();
@@ -477,7 +478,7 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     CHECK(memcmp(g_Random, &expected, sizeof(expected)) == 0);
     M_Run(61);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     const SAVED_REPLAY *const slot = Saves_GetSlot(1);
     CHECK(slot->valid);
     CHECK_EQ_STR(slot->summary.name, "A       ");
@@ -499,7 +500,7 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     M_Setup("overwrite");
     M_StartGame(5000000);
     M_RecordStage();
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_EnterName();
     M_PassStatistics();
     M_SaveToSlot2();
@@ -514,7 +515,7 @@ TEST(a_used_slot_asks_before_it_is_overwritten)
     session.score.value = 6000000;
     session.score.shown = 6000000;
     Session_Restore(&session);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_EnterName();
     M_PassStatistics();
     M_SaveToSlot2();
@@ -542,14 +543,14 @@ TEST(practice_records_a_better_score_and_opens_the_replay_prompt)
     Session_SetDifficulty(1);
     Progress_KeepPracticeScore(2, 1, 1, 4000000);
     Progress_KeepPracticeScore(2, 1, 2, 10);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Tick();
     CHECK_EQ_INT(g_Progress->practice[2][1][1].score, 5000000);
     CHECK_EQ_INT(g_Progress->practice[2][1][2].score, 10);
     M_Run(80);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     M_Teardown();
 }
 
@@ -560,7 +561,7 @@ TEST(practice_keeps_a_better_stored_score)
     Session_SetPractice(true);
     Session_SetStage(2);
     Progress_KeepPracticeScore(2, 1, 2, 6000000);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Tick();
     CHECK_EQ_INT(g_Progress->practice[2][1][2].score, 6000000);
     M_Teardown();
@@ -572,7 +573,7 @@ TEST(the_screen_steps_and_draws_every_sprite)
 {
     M_Setup("draw");
     M_StartGame(5000000);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Tick();
     M_Tick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0x29 + 1);

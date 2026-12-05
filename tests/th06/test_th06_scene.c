@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/scene_test.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -117,7 +118,7 @@ TEST(boot_goes_to_title)
 {
     M_Setup("boot");
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(M_TitleRuns());
     M_Teardown();
 }
@@ -126,9 +127,9 @@ TEST(title_goes_to_gameplay)
 {
     M_Setup("gameplay");
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_GAMEPLAY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(fake_GameManager.register_count, 1);
     M_Teardown();
 }
@@ -137,22 +138,22 @@ TEST(pause_is_pushed_over_gameplay_after_ascii)
 {
     M_Setup("pause");
     M_Tick(&m_NoInput);
-    Scene_Push(SCENE_PAUSE);
+    SceneTest_Push(&g_SceneFlow, SCENE_PAUSE);
     CHECK_EQ_INT(M_CountCalcs(1), 1);
-    Scene_Request(SCENE_GAMEPLAY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
     fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_OPENING;
-    Scene_Push(SCENE_MUSIC_ROOM);
+    SceneTest_Push(&g_SceneFlow, SCENE_MUSIC_ROOM);
     CHECK_EQ_INT(M_CountCalcs(2), 0);
-    Scene_Push(SCENE_PAUSE);
-    Scene_Push(SCENE_PAUSE);
+    SceneTest_Push(&g_SceneFlow, SCENE_PAUSE);
+    SceneTest_Push(&g_SceneFlow, SCENE_PAUSE);
     CHECK_EQ_INT(M_CountCalcs(1), 2);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CountCalcs(1), 2);
     fake_GameManager.state.mode.pause = GAME_MANAGER_PAUSE_NONE;
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(M_CountCalcs(1), 1);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     M_Teardown();
 }
 
@@ -160,11 +161,11 @@ TEST(gameplay_next_stage_reregisters)
 {
     M_Setup("next_stage");
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_GAMEPLAY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_NEXT_STAGE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_NEXT_STAGE);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(fake_GameManager.remove_count, 1);
     CHECK_EQ_INT(fake_GameManager.register_count, 2);
     M_Teardown();
@@ -174,14 +175,14 @@ TEST(the_next_stage_ends_and_begins_gameplay_as_the_next_stage)
 {
     M_Setup("next_stage_request");
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_GAMEPLAY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
     CHECK(!fake_GameManager.register_next_stage);
-    Scene_Request(SCENE_NEXT_STAGE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_NEXT_STAGE);
     M_Tick(&m_NoInput);
     CHECK(fake_GameManager.remove_next_stage);
     CHECK(fake_GameManager.register_next_stage);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     M_Teardown();
 }
 
@@ -195,7 +196,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
 {
     M_Setup("death_clear");
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_GAMEPLAY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_NoInput);
     CHAIN_ELEM freeze;
     Chain_InitElem(&freeze, M_FreezeForMenu, nullptr);
@@ -214,7 +215,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     // The player sets the flag on its last death, then the gui clears the
     // stage in the same calc.
     GameManager_OpenContinueMenu();
-    Scene_Push(SCENE_BONUS);
+    SceneTest_Push(&g_SceneFlow, SCENE_BONUS);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CountCalcs(1), menus + 1);
     CHECK_EQ_INT(M_CountCalcs(11), bonuses + 1);
@@ -231,11 +232,11 @@ TEST(reset_starts_again_from_boot)
 {
     M_Setup("reset");
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_RESET);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_RESET);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_NONE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_NONE);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(M_TitleRuns());
     M_Teardown();
 }
@@ -250,7 +251,7 @@ TEST(a_switch_clears_the_buttons)
     M_Tick(&input); // no switch this calc
     CHECK(g_Buttons->held.shoot);
 
-    Scene_Request(SCENE_GAMEPLAY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&input); // switches to gameplay
     CHECK(!g_Buttons->held.shoot);
     CHECK_EQ_INT(g_Buttons->word, 0);

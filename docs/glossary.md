@@ -21,6 +21,10 @@ score, so names avoid it.
   keep only one flag per shot for the main game and one for Extra.
 - **Difficulty**: the level that the player picks before a run: Easy,
   Normal, Hard, Lunatic, and Extra or Phantasm for the bonus stages.
+- **Edge**: one row of a game's scene table: the event that it takes
+  from a scene and the move that follows, a switch, a push or a pop.
+- **Event**: what a scene tells the scene driver has happened, such as
+  a pause or a stage clear.
 - **Gate**: the state of one menu page: whether it is drawn, and whether
   it takes input, which it does only after all keys are released.
 - **Glyph**: one drawn letter or symbol of text, such as a font image
@@ -62,6 +66,8 @@ score, so names avoid it.
 - **Shot**: the pair of a character and a shot type, as the player picks
   it.
 - **Shot type**: one of the weapon sets of a character.
+- **Shutdown**: the event that ends the program, the same in every game:
+  a scene sends `SCENE_EVENT_SHUTDOWN` when the player quits the program.
 - **Spell card history**: for one spell card, how often it was met and
   captured and the best bonus, in total or by shot.
 - **View**: a read-only global through which a module shows state that

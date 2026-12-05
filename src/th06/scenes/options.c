@@ -393,7 +393,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
             Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),
             LOG_LEVEL_WARNING);
         Title_Return(TITLE_RETURN_MENU, 6);
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_CONTINUE;
     default:
         break;

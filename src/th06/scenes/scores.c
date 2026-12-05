@@ -748,7 +748,7 @@ static CHAIN_STATUS M_Update(void)
     M_BOARD *const board = &m_Board;
     switch (board->state) {
     case M_STATE_PRACTICE:
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_REMOVE;
     case M_STATE_OPEN_MENU:
         M_OpenMenu(board);
@@ -765,7 +765,7 @@ static CHAIN_STATUS M_Update(void)
         if (board->frame < 60) {
             break;
         }
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_REMOVE;
     case M_STATE_SCORES_EXTRA:
         M_UpdateUnlock(board);
@@ -1215,6 +1215,13 @@ static void M_End(const SCENE to)
     Anm_FreeSurface(0);
 }
 
+// Throws the replay of the run away after the board has ended.
+static void M_EndEntry(const SCENE to)
+{
+    M_End(to);
+    Replay_Discard();
+}
+
 static RESULT M_BeginBrowse(const SCENE from)
 {
     return M_Begin(false);
@@ -1238,7 +1245,7 @@ const SCENE_STRATEGY g_SceneScoreEntry = {
     .begin = M_BeginEntry,
     .update = M_Update,
     .draw = M_DrawBoard,
-    .end = M_End,
+    .end = M_EndEntry,
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
 };

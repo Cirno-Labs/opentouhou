@@ -115,14 +115,14 @@ static RESULT M_Start(void)
     const BUTTONS_SAMPLE none = {};
     const CHAIN_RUN warmup = Game_Warmup(&none);
     FAIL_IF(warmup == CHAIN_RUN_QUIT, "the game quit while booting");
-    FAIL_IF(Scene_Get() != SCENE_TITLE, "the game did not reach the title");
+    FAIL_IF(!Scene_IsOpen(SCENE_TITLE), "the game did not reach the title");
     // Sets practice up as the title's practice menu does.
     Session_SetCharacter((uint8_t)m_Starts[M_START_CHARACTER]);
     Session_SetShotType((uint8_t)m_Starts[M_START_SHOT]);
     Session_SetDifficulty(m_Starts[M_START_DIFFICULTY]);
     Session_SetStage(m_Starts[M_START_STAGE]);
     Session_SetPractice(true);
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     m_Lives = (int32_t)g_Session->player.lives;
     m_Setbacks = 0;
     return OK;
@@ -166,7 +166,7 @@ static RECORDER_SCORE M_Score(void)
 // clear and after the last life.
 static bool M_HasEnded(void)
 {
-    return Scene_Get() == SCENE_SCORE_ENTRY;
+    return Scene_IsOpen(SCENE_SCORE_ENTRY);
 }
 
 // Saves the run at path. Drops the score save that play queues first,

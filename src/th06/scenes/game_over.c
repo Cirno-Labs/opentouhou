@@ -129,19 +129,19 @@ static void M_OnNo(M_MENU *const menu)
 }
 
 // Leaves the game over for request with the score shown in full.
-static void M_Leave(const SCENE request)
+static void M_Leave(const SCENE_EVENT event)
 {
     GameManager_CloseContinueMenu();
-    Scene_Request(request);
+    Scene_Notify(event);
     Session_ShowScore();
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 static void M_Continue(void)
 {
     GameManager_CloseContinueMenu();
     Session_Continue();
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -156,17 +156,17 @@ static CHAIN_STATUS M_Update(void)
     if (g_Session->run.in_practice) {
         GameManager_CloseContinueMenu();
         Session_ShowScore();
-        Scene_Request(SCENE_SCORE_ENTRY);
-        Scene_Pop();
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+        Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_CONTINUE;
     }
     if (g_Session->run.in_replay) {
-        M_Leave(SCENE_TITLE_REPLAYS);
+        M_Leave(SCENE_EVENT_REPLAY_END);
         return CHAIN_CONTINUE;
     }
     if (g_Session->stats.continues_used >= 3
         || g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
-        M_Leave(SCENE_SCORE_ENTRY);
+        M_Leave(SCENE_EVENT_ENTER_SCORE);
         return CHAIN_CONTINUE;
     }
     switch (menu->state) {
@@ -183,7 +183,7 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_GIVING_UP:
         if (menu->state_frames >= 20) {
-            M_Leave(SCENE_SCORE_ENTRY);
+            M_Leave(SCENE_EVENT_ENTER_SCORE);
             return CHAIN_CONTINUE;
         }
         break;

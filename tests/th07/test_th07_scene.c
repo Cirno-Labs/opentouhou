@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/scene_test.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -206,7 +207,7 @@ static void M_StartGameplay(const char *const case_name, const int32_t stage)
     }
     M_Tick(&m_Shoot);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     Session_SetStage(stage);
 }
 
@@ -242,7 +243,7 @@ TEST(warmup_updates_thirty_times_without_drawing)
     CHECK(Result_Log(Chain_AddCalc(&calc, 1), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Chain_AddDraw(&draw, 1), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(Game_Warmup(&m_Shoot), CHAIN_RUN_CONTINUE);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(warmup.calcs, 30);
     CHECK_EQ_INT(warmup.draws, 0);
     // Warmup latches its input for the scene's calc to read.
@@ -290,7 +291,7 @@ TEST(boot_goes_to_title)
 {
     M_Setup("boot");
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 1);
     M_Teardown();
 }
@@ -301,7 +302,7 @@ TEST(title_stays_without_a_request)
     for (int tick = 0; tick < 10; tick++) {
         CHECK(M_Tick(&m_NoInput));
     }
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 1);
     M_Teardown();
 }
@@ -319,12 +320,12 @@ TEST(reset_starts_again_from_boot)
 {
     M_Setup("reset");
     M_Tick(&m_NoInput);
-    Scene_Request(SCENE_RESET);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_RESET);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_NONE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_NONE);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 0);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 1);
     M_Teardown();
 }
@@ -343,19 +344,19 @@ TEST(title_goes_to_scores_and_music_room_and_back)
     M_Setup("rooms");
     M_OpenTitle(3);
     M_Press(&m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_BROWSE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_BROWSE);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 0);
     CHECK_EQ_INT(M_CalcCount(M_RESULT_PRIORITY), 1);
     M_LeaveScores();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(M_CalcCount(M_RESULT_PRIORITY), 0);
     M_OpenTitle(1);
     M_Press(&m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_MUSIC_ROOM);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_MUSIC_ROOM);
     CHECK_EQ_INT(M_CalcCount(M_MUSIC_PRIORITY), 1);
     M_Run(10);
     M_Press(&m_Bomb);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 1);
     M_Teardown();
 }
@@ -369,16 +370,16 @@ TEST(the_title_sees_the_scene_it_came_from)
     // The title comes back with its cursor on the scores.
     M_OpenTitle(0);
     M_Press(&m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_BROWSE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_BROWSE);
     M_Teardown();
 }
 
 TEST(next_stage_reregisters_the_game)
 {
     M_StartGameplay("next_stage", 2);
-    Scene_Request(SCENE_NEXT_STAGE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_NEXT_STAGE);
     CHECK(M_Tick(&m_NoInput));
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(fake_GameManager.remove_count, 1);
     CHECK_EQ_INT(fake_GameManager.register_count, 2);
     CHECK_EQ_INT(g_Session->run.stage, 3);
@@ -388,33 +389,13 @@ TEST(next_stage_reregisters_the_game)
     M_Teardown();
 }
 
-static RESULT M_RequestTitle(void)
-{
-    Scene_Request(SCENE_TITLE);
-    return M_Register();
-}
-
-TEST(the_next_stage_begins_gameplay_in_one_calc_and_drops_its_request)
-{
-    M_StartGameplay("next_stage_drop", 2);
-    fake_GameManager.on_register = M_RequestTitle;
-    Scene_Request(SCENE_NEXT_STAGE);
-    M_Tick(&m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(fake_GameManager.register_count, 2);
-    M_Tick(&m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 0);
-    M_Teardown();
-}
-
 TEST(retry_starts_a_game_from_the_first_stage)
 {
     M_StartGameplay("retry", 4);
     Session_SetDifficulty(3);
-    Scene_Request(SCENE_RETRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_RETRY);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_Session->run.stage, 1);
     CHECK_EQ_INT(fake_GameManager.register_count, 2);
     CHECK(fake_GameManager.register_retry);
@@ -428,14 +409,14 @@ TEST(retry_replays_the_stage_in_a_practice_and_in_extra)
 {
     M_StartGameplay("retry_practice", 4);
     Session_SetPractice(true);
-    Scene_Request(SCENE_RETRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_RETRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(g_Session->run.stage, 4);
     M_Teardown();
 
     M_StartGameplay("retry_extra", 7);
     Session_SetDifficulty(4);
-    Scene_Request(SCENE_RETRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_RETRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(g_Session->run.stage, 7);
     M_Teardown();
@@ -444,9 +425,9 @@ TEST(retry_replays_the_stage_in_a_practice_and_in_extra)
 TEST(gameplay_to_title_discards_the_replay)
 {
     M_StartGameplay("discard", 1);
-    Scene_Request(SCENE_TITLE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(fake_GameManager.remove_count, 1);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 0);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 1);
@@ -456,9 +437,9 @@ TEST(gameplay_to_title_discards_the_replay)
 TEST(replay_end_discards_the_replay_and_goes_to_the_title)
 {
     M_StartGameplay("replay_end", 1);
-    Scene_Request(SCENE_TITLE_REPLAYS);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE_REPLAYS);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 0);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 1);
     M_Teardown();
@@ -468,14 +449,14 @@ TEST(ending_counts_a_clear_of_the_difficulty)
 {
     M_StartGameplay("ending", 6);
     Session_SetDifficulty(2);
-    Scene_Request(SCENE_ENDING);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_ENDING);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_ENDING);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_ENDING);
     CHECK_EQ_INT(g_Progress->play_stats.counts[2].clears, 1);
     CHECK(g_Session->run.game_cleared);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Tick(&m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(M_CalcCount(M_RESULT_PRIORITY), 1);
     M_Teardown();
 }
@@ -483,10 +464,10 @@ TEST(ending_counts_a_clear_of_the_difficulty)
 TEST(game_result_discards_the_replay_on_quit)
 {
     M_StartGameplay("result_quit", 1);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_ENTRY);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 1);
-    Scene_Pop();
+    SceneTest_Pop(&g_SceneFlow);
     CHECK(!M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 0);
     M_Teardown();
@@ -519,7 +500,7 @@ TEST(a_clear_in_the_frame_of_the_last_death_adds_its_bonus_after_the_menu)
     // The player sets the flag on its last death, then the gui clears the
     // stage in the same calc.
     GameManager_OpenContinueMenu();
-    Scene_Push(SCENE_BONUS);
+    SceneTest_Push(&g_SceneFlow, SCENE_BONUS);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(M_CalcCount(1), menus + 1);
     CHECK_EQ_INT(M_CalcCount(12), bonuses + 1);
@@ -540,7 +521,7 @@ TEST(a_switch_clears_the_buttons)
     M_Tick(&m_Shoot);
     CHECK((g_Buttons->word & BUTTONS_MASK_shoot) != 0);
 
-    Scene_Request(SCENE_GAMEPLAY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(&m_Shoot);
     CHECK((g_Buttons->word & BUTTONS_MASK_shoot) == 0);
     CHECK_EQ_INT(g_Buttons->word, 0);

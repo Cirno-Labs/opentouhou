@@ -44,9 +44,9 @@ stg_random_lib = static_library(
   implicit_include_directories: false,
 )
 
-stg_scene_lib = static_library(
-  'stg_scene',
-  'scene.c',
+stg_scene_strategy_lib = static_library(
+  'stg_scene_strategy',
+  'scene_strategy.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [stg_chain_lib],
@@ -98,7 +98,7 @@ stg_dep = declare_dependency(
   link_with: [
     stg_angle_lib, stg_chain_lib, stg_lzss_lib, stg_msg_lib, stg_note_lib,
     stg_pbg3_lib, stg_pbg4_lib, stg_random_lib, stg_replay_files_lib,
-    stg_scene_lib, stg_script_diff_lib, stg_timer_lib, stg_translation_lib,
+    stg_scene_strategy_lib, stg_script_diff_lib, stg_timer_lib, stg_translation_lib,
     stg_wave_lib,
   ],
   dependencies: [core_dep],

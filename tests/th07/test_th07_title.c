@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
+#include "tests/scene_test.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -205,7 +206,7 @@ static void M_Setup(const char *const case_name)
     Anm_Init(&g_HeapAllocator);
     Anm_SetScriptEntry(0x706, &m_HelpScript);
     Chain_Init();
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_OpenSaves(void)
@@ -268,10 +269,10 @@ static void M_Press(const BUTTONS_SAMPLE input)
 static void M_LeaveTitleWithPhantasmClosed(void)
 {
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
-    Scene_Request(SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
 }
 
 static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
@@ -326,7 +327,7 @@ static void M_ConfirmSelects(void)
 static bool M_PlayRequested(void)
 {
     M_Tick(m_NoInput);
-    return Scene_Get() == SCENE_GAMEPLAY && !M_TitleAdded();
+    return SceneTest_Bottom() == SCENE_GAMEPLAY && !M_TitleAdded();
 }
 
 TEST(start_sets_up_a_game_from_the_selects)
@@ -804,7 +805,7 @@ TEST(the_demo_starts_after_nine_hundred_idle_calcs_and_cycles)
             g_GameManager->mode.replay_path, Title_GetDemoPath(round % 3));
         CHECK_EQ_INT(g_GameManager->mode.demo_fade_frame, fades[round % 3]);
         M_Tick(m_NoInput);
-        Scene_Request(SCENE_TITLE);
+        SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE);
     }
     CHECK_EQ_INT(g_Session->run.difficulty, 3);
     CHECK_EQ_INT(g_Session->run.shot_index, 2);
@@ -835,7 +836,7 @@ TEST(the_phantasm_splash_shows_once_for_nine_hundred_calcs)
     M_Setup("splash");
     M_LeaveTitleWithPhantasmClosed();
     M_SaveRecords(M_OpenPhantasm);
-    Scene_Request(SCENE_TITLE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE);
     M_Run(899);
     CHECK(Title_IsSplashing());
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
@@ -856,7 +857,7 @@ TEST(a_held_key_cuts_the_splash_short_at_the_120th_calc)
     M_Setup("splash_skip");
     M_LeaveTitleWithPhantasmClosed();
     M_SaveRecords(M_OpenPhantasm);
-    Scene_Request(SCENE_TITLE);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE);
     for (int32_t i = 0; i < 120; i++) {
         M_Tick(m_Bomb);
     }
@@ -880,14 +881,14 @@ TEST(the_title_music_keeps_playing_back_from_the_scores)
     M_PressTimes(m_Down, 3);
     M_Press(m_Shoot);
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_BROWSE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_BROWSE);
     M_Run(21);
     M_Press(m_Bomb);
     M_Press(m_Bomb);
-    for (int32_t i = 0; i < 100 && Scene_Get() != SCENE_TITLE; i++) {
+    for (int32_t i = 0; i < 100 && SceneTest_Bottom() != SCENE_TITLE; i++) {
         M_Tick(m_NoInput);
     }
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     CHECK(M_TitleAdded());
     CHECK_EQ_INT(M_FadeCount(), 1);

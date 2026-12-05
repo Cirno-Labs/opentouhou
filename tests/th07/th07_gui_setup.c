@@ -43,7 +43,7 @@ static void M_ClearCalls(void)
     fake_Replay.resave_count = 0;
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
     fake_Scene.request_count = 0;
-    fake_Scene.last_request = SCENE_NONE;
+    fake_Scene.last_request = (SCENE_EVENT)-1;
 }
 
 ANM_BUILDER_ANM *GuiSetup_AddAnm(ANM_BUILDER *const builder)
@@ -145,7 +145,6 @@ void GuiSetup_Start(const int32_t stage)
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     memset(&fake_Saves, 0, sizeof(fake_Saves));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
-    fake_Scene.scene = SCENE_GAMEPLAY;
     Session_SetStageCleared(false);
     M_ClearCalls();
     GameManager_Reset();

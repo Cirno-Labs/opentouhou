@@ -9,8 +9,8 @@
 
 // Runs the ending and the staff roll: the script shows text lines, pictures and
 // backgrounds, changes the music, scrolls and fades. When the script ends, the
-// ending removes itself and requests SCENE_SCORE_ENTRY. A script that runs past
-// its last byte ends there, where the original reads on.
+// ending removes itself and notifies SCENE_EVENT_ENTER_SCORE. A script that
+// runs past its last byte ends there, where the original reads on.
 //
 // Since a clear of the same shot and difficulty was recorded before, or
 // after a script loaded with "@F" finds any clear of difficulty 0 to 3 by

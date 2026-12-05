@@ -239,7 +239,7 @@ int32_t Title_MoveCursor(int32_t *const cursor, const int32_t count)
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
-    Scene_Pop();
+    Scene_Notify(SCENE_EVENT_SHUTDOWN);
     return CHAIN_REMOVE;
 }
 
@@ -273,16 +273,17 @@ static bool M_StartDemo(M_MENU *const menu)
     }
     Session_SetStage(slot - 1);
     Replay_Free(file);
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Replay_SetSpeed(REPLAY_SPEED_NORMAL);
     return true;
 }
 
-static void M_Push(M_MENU *const menu, const M_STATE state, const SCENE scene)
+static void M_Push(
+    M_MENU *const menu, const M_STATE state, const SCENE_EVENT event)
 {
     M_SetState(menu, state);
     menu->next_state = state;
-    Scene_Push(scene);
+    Scene_Notify(event);
 }
 
 // Opens the select of the title menu's entry at the cursor.
@@ -290,7 +291,7 @@ static void M_OpenSelect(M_MENU *const menu)
 {
     Title_Interrupt(5);
     M_InterruptHelp(menu, 2);
-    M_Push(menu, M_STATE_SELECT, SCENE_SELECT);
+    M_Push(menu, M_STATE_SELECT, SCENE_EVENT_OPEN_SELECT);
 }
 
 static void M_OpenReplays(M_MENU *const menu)
@@ -324,11 +325,11 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
         M_OpenReplays(menu);
         return CHAIN_CONTINUE;
     case 5:
-        Scene_Request(SCENE_MUSIC_ROOM);
+        Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
         M_InterruptHelp(menu, 2);
         return CHAIN_REMOVE;
     case 4:
-        Scene_Request(SCENE_SCORE_BROWSE);
+        Scene_Notify(SCENE_EVENT_OPEN_SCORES);
         M_InterruptHelp(menu, 2);
         return CHAIN_REMOVE;
     case 6:
@@ -444,13 +445,13 @@ static CHAIN_STATUS M_UpdateTitle(M_MENU *const menu)
         return M_UpdateTitleMenu(menu);
     case M_SUB_QUIT:
         if (menu->state_frames >= 60) {
-            Scene_Pop();
+            Scene_Notify(SCENE_EVENT_SHUTDOWN);
             return CHAIN_REMOVE;
         }
         break;
     case M_SUB_OPEN_OPTIONS:
         if (menu->state_frames >= 30) {
-            M_Push(menu, M_STATE_OPTIONS, SCENE_OPTIONS);
+            M_Push(menu, M_STATE_OPTIONS, SCENE_EVENT_OPEN_OPTIONS);
             return CHAIN_CONTINUE;
         }
         break;
@@ -564,7 +565,7 @@ static void M_UpdateReplayStage(M_MENU *const menu)
 }
 
 // Sets the game manager up to play the replay at path from stage, from 0 for
-// stage 1, and requests SCENE_GAMEPLAY. A Phantasm replay always starts at
+// stage 1, and notifies SCENE_EVENT_START. A Phantasm replay always starts at
 // stage 8. speed is the replay menu's choice.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
@@ -578,7 +579,7 @@ static RESULT M_SetUpReplay(
     Session_SetShotIndex(summary->shot);
     Session_SetStage(
         g_Session->run.difficulty >= DIFFICULTY_PHANTASM ? 7 : stage);
-    Scene_Request(SCENE_GAMEPLAY);
+    Scene_Notify(SCENE_EVENT_START);
     Replay_SetSpeed(speed);
     Sound_StopMusic();
     return OK;
@@ -868,6 +869,7 @@ static RESULT M_FinishAdded(M_MENU *const menu)
     switch (previous) {
     case SCENE_GAMEPLAY:
     case SCENE_NEXT_STAGE:
+    case SCENE_TITLE_REPLAYS:
     case SCENE_SCORE_ENTRY:
         menu->cursor = g_Session->run.difficulty >= DIFFICULTY_EXTRA;
         break;
@@ -957,7 +959,7 @@ static RESULT M_Begin(const SCENE from)
 
 static RESULT M_BeginReplays(const SCENE from)
 {
-    Scene_Request(SCENE_TITLE);
+    Scene_Notify(SCENE_EVENT_REPLAY_END);
     return OK;
 }
 

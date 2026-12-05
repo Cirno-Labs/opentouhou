@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/scene_test.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -98,7 +99,7 @@ static void M_Setup(const char *const case_name)
     memset(&m_Input, 0, sizeof(m_Input));
     Sound_Reset();
     fake_GameManager = (FAKE_GAME_MANAGER) {};
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
@@ -149,18 +150,18 @@ static const BUTTONS_SAMPLE m_Right = { .right = true };
 // Switches to scene in a tick that also runs its first calc.
 static void M_Begin(const SCENE scene)
 {
-    Scene_Request(scene);
+    SceneTest_SwitchTo(&g_SceneFlow, scene);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), scene);
+    CHECK_EQ_INT(SceneTest_Bottom(), scene);
 }
 
 // Begins the replay menu, which only a game goes to.
 static void M_BeginReplays(void)
 {
     M_Begin(SCENE_GAMEPLAY);
-    Scene_Request(SCENE_TITLE_REPLAYS);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE_REPLAYS);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
 }
 
 // Opens the title menu from the title: the second calc takes the key.
@@ -204,7 +205,7 @@ TEST(start_sets_up_a_game_from_the_settings)
     Settings_Set(&settings);
     M_OpenTitleMenu();
     M_ConfirmSelects();
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK(M_TitleRemoved());
     CHECK_EQ_INT(g_Session->run.difficulty, 1);
     CHECK_EQ_INT(g_Session->run.character, 0);
@@ -233,7 +234,7 @@ TEST(the_selects_choose_difficulty_character_and_shot)
     M_Run(30);
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_Session->run.difficulty, 3);
     CHECK_EQ_INT(g_Session->run.character, 1);
     CHECK_EQ_INT(g_Session->run.shot_type, 1);
@@ -268,7 +269,7 @@ TEST(extra_start_needs_a_clear_and_starts_with_two_lives)
     M_Press(m_Shoot);
     M_Run(30);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_Session->run.difficulty, 4);
     CHECK_EQ_INT(g_Session->run.character, 0);
     CHECK_EQ_INT(g_Session->run.shot_type, 1);
@@ -299,7 +300,7 @@ TEST(practice_starts_at_a_cleared_stage)
     M_Run(30);
     M_Press(m_Up);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK(g_Session->run.in_practice);
     CHECK_EQ_INT(g_Session->run.difficulty, 0);
     CHECK_EQ_INT(g_Session->run.stage, 4);
@@ -374,7 +375,7 @@ TEST(a_replay_starts_with_the_lives_of_its_first_stage)
     M_Run(40);
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK(M_TitleRemoved());
     CHECK(g_Session->run.in_replay);
     CHECK_EQ_STR(g_GameManager->mode.replay_path, "replay/th6_07.rpy");
@@ -406,9 +407,9 @@ TEST(the_demo_starts_after_720_idle_calcs)
     M_Setup("demo");
     M_Begin(SCENE_TITLE);
     M_Run(719);
-    CHECK(Scene_Get() != SCENE_GAMEPLAY);
+    CHECK(SceneTest_Bottom() != SCENE_GAMEPLAY);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK(g_Session->run.in_demo);
     CHECK(g_Session->run.in_replay);
     CHECK_EQ_STR(g_GameManager->mode.replay_path, "data/demo/demo00.rpy");
@@ -427,7 +428,7 @@ TEST(input_restarts_the_demo_count)
     M_Tick();
     memset(&m_Input, 0, sizeof(m_Input));
     M_Run(701);
-    CHECK(Scene_Get() != SCENE_GAMEPLAY);
+    CHECK(SceneTest_Bottom() != SCENE_GAMEPLAY);
     M_Teardown();
 }
 
@@ -490,9 +491,9 @@ TEST(the_scores_entry_leaves_after_60_frames)
     }
     M_Press(m_Shoot);
     M_Run(58);
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     M_Run(2);
-    CHECK_EQ_INT(Scene_Get(), SCENE_SCORE_BROWSE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_BROWSE);
     CHECK(M_TitleRemoved());
     M_Teardown();
 }
@@ -514,7 +515,7 @@ TEST(the_cursor_starts_on_the_entry_of_the_previous_scene)
     M_OpenTitleMenu();
     M_Press(m_Shoot);
     M_Run(61);
-    CHECK_EQ_INT(Scene_Get(), SCENE_MUSIC_ROOM);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_MUSIC_ROOM);
     M_Teardown();
 }
 
@@ -765,7 +766,7 @@ TEST(the_replay_menu_after_a_replay_takes_the_scanned_list)
     M_Press(m_Shoot);
     M_Run(40);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     const size_t length = strlen(g_GameManager->mode.replay_path);
     CHECK(
         strcmp(
@@ -796,7 +797,7 @@ TEST(the_title_menu_asks_for_a_scan_when_the_replay_menu_opens)
     M_Press(m_Shoot);
     M_Run(40);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(Scene_Get(), SCENE_GAMEPLAY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     const size_t length = strlen(g_GameManager->mode.replay_path);
     CHECK(
         strcmp(

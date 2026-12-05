@@ -717,7 +717,7 @@ static void M_End(const SCENE to)
     Anm_Free(0x2c);
     Anm_Free(0x2d);
     Anm_Free(0x2e);
-    Scene_Request(SCENE_SCORE_ENTRY);
+    Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     Anm_FreeSurface(0);
     Ending_FreeScript(&ending->script);
 }

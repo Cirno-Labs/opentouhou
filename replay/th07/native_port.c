@@ -15,7 +15,7 @@
 
 static bool M_Idle(void *const context)
 {
-    return Scene_Get() == SCENE_TITLE && Title_IsIdle();
+    return Scene_IsOpen(SCENE_TITLE) && Title_IsIdle();
 }
 
 // Turns off the fixes, which retail 1.00b lacks, and music and sound, as
@@ -33,7 +33,7 @@ static void M_Start(void *const arg, void *const data)
 
 static bool M_InFrameLoop(void *const context)
 {
-    return Scene_Get() == SCENE_TITLE && Title_IsSplashing();
+    return Scene_IsOpen(SCENE_TITLE) && Title_IsSplashing();
 }
 
 static void M_CalcEnd(void *const arg, void *const data)

@@ -24,7 +24,7 @@ RESULT Game_Init(void)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Resume();
-    MUST(Scene_Register(&g_SceneFlow));
+    MUST(Scene_Register());
     MUST(Anm_Load(0, "data/text.anm", 0x700));
     return Ascii_Register();
 }
@@ -36,7 +36,7 @@ void Game_AddRunTime(void)
 
 CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *const input)
 {
-    if (Scene_Get() != SCENE_NONE) {
+    if (Scene_IsStarted()) {
         return CHAIN_RUN_CONTINUE;
     }
     Buttons_Latch(input);

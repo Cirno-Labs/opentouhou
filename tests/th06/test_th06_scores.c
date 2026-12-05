@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
 #include "tests/random_reference.h"
+#include "tests/scene_test.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -95,7 +96,7 @@ static void M_Start(void)
     memset(&m_Input, 0, sizeof(m_Input));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(m_Sounds, 0, sizeof(m_Sounds));
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Setup(const char *const case_name)
@@ -149,9 +150,9 @@ static void M_Run(const int32_t ticks)
 // Begins scene from boot in a tick that also runs its first calc.
 static void M_Begin(const SCENE scene)
 {
-    Scene_Request(scene);
+    SceneTest_SwitchTo(&g_SceneFlow, scene);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), scene);
+    CHECK_EQ_INT(SceneTest_Bottom(), scene);
 }
 
 // Holds input down for one tick, then releases it for one tick.
@@ -221,7 +222,7 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
     CHECK_EQ_INT(g_Progress->practice[2][2][1].score, 777);
     CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     PRACTICE_RECORD practice[4][6][4];
     Saves_LoadPractice(Saves_GetScoreFile(), practice);
     CHECK_EQ_INT(practice[2][2][1].score, 777);
@@ -250,7 +251,7 @@ TEST(the_browser_loads_the_records_and_a_game_keeps_its_own)
     CHECK_EQ_INT(g_Progress->clears[2].with_continues[3], 99);
     Chain_Shutdown();
     Chain_Init();
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
     Saves_Load();
     M_Begin(SCENE_SCORE_BROWSE);
     CHECK_EQ_INT(g_Progress->clears[2].with_continues[3], 1);
@@ -269,7 +270,7 @@ TEST(name_entry_saves_the_named_score)
     M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK_EQ_INT(list.count, 1);
@@ -346,7 +347,7 @@ TEST(a_score_below_the_tenth_skips_the_name)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_LeaveAfterStatistics();
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK_EQ_INT(list.count, 0);
@@ -366,11 +367,11 @@ TEST(a_continued_game_cannot_save_its_replay)
     M_Run(95);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
-    CHECK(Scene_Get() != SCENE_TITLE);
+    CHECK(SceneTest_Bottom() != SCENE_TITLE);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(!Saves_GetSlot(0)->valid);
     M_Teardown();
 }
@@ -386,11 +387,11 @@ TEST(a_refused_game_cannot_save_its_replay)
     M_Run(95);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(110);
-    CHECK(Scene_Get() != SCENE_TITLE);
+    CHECK(SceneTest_Bottom() != SCENE_TITLE);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(!Saves_GetSlot(0)->valid);
     Saves_RefuseReplays(false);
     M_Teardown();
@@ -426,7 +427,7 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(61);
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(g_Random->seed, expected.seed);
     const SAVED_REPLAY *const slot = Saves_GetSlot(1);
     CHECK(slot->valid);
@@ -524,11 +525,11 @@ TEST(the_browser_leaves_from_its_last_entry)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     CHECK_EQ_INT(m_Sounds[SOUND_CANCEL], 2);
     M_Run(55);
-    CHECK(Scene_Get() != SCENE_TITLE);
+    CHECK(SceneTest_Bottom() != SCENE_TITLE);
     const RANDOM expected = M_After(2);
     M_Tick();
     M_Tick();
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Teardown();
 }

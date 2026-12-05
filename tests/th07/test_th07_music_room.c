@@ -1,5 +1,6 @@
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
+#include "tests/scene_test.h"
 #include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -209,8 +210,8 @@ static void M_Setup(const char *const case_name, const int32_t tunes)
     memset(&m_Input, 0, sizeof(m_Input));
     Sound_Reset();
     M_ClearPads();
-    CHECK(Result_Log(Scene_Register(&g_SceneFlow), LOG_LEVEL_ERROR));
-    Scene_Request(SCENE_MUSIC_ROOM);
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_MUSIC_ROOM);
 }
 
 static void M_Teardown(void)
@@ -317,7 +318,7 @@ TEST(cancel_returns_to_the_title_after_a_confirm_in_the_same_calc)
     CHECK(M_Plays("bgm/th07_00.wav"));
     CHECK(g_Chain->calc.next != nullptr && g_Chain->calc.next->next == nullptr);
     M_Tick((BUTTONS_SAMPLE) {});
-    CHECK_EQ_INT(Scene_Get(), SCENE_TITLE);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     M_Teardown();
 }
 
