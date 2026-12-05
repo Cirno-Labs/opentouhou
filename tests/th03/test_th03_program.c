@@ -65,8 +65,8 @@ TEST(startup_ticks_and_shutdown_repeat)
             CHECK(g_GameDesc.tick(samples));
         }
         CHECK_EQ_INT(g_Text->blink_frame, 56);
-        CHECK_EQ_INT(Fake_CallCount("Scene_Init"), 1);
-        CHECK_EQ_INT(Fake_CallCount("Scene_Update"), 61);
+        CHECK_EQ_INT(Fake_CallCount("Scene_Register"), 1);
+        CHECK_EQ_INT(Fake_CallCount("Scene_Update"), 60);
         Fake_Return(Scene_Update, false);
         CHECK(!g_GameDesc.tick(samples));
         g_GameDesc.shutdown();
@@ -219,9 +219,9 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
         CHECK(g_GameDesc.tick(samples));
     }
     Input_Keep(g_Input, true);
-    fake_Scene.scene = SCENE_SELECTION;
+    fake_Scene.stack.scenes[0] = SCENE_SELECTION;
     Program_Enter(SCENE_TITLE);
-    fake_Scene.scene = SCENE_TITLE;
+    fake_Scene.stack.scenes[0] = SCENE_TITLE;
     Program_Enter(SCENE_NONE);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);
@@ -231,20 +231,20 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
         CHECK(g_GameDesc.tick(samples));
     }
     Input_Keep(g_Input, true);
-    fake_Scene.scene = SCENE_MUSIC_ROOM;
+    fake_Scene.stack.scenes[0] = SCENE_MUSIC_ROOM;
     Program_Enter(SCENE_TITLE);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     CHECK(g_WaitVSync->count2 != 0);
     CHECK(Input_GetKept().single != 0);
-    fake_Scene.scene = SCENE_STAGE_INTRO;
+    fake_Scene.stack.scenes[0] = SCENE_STAGE_INTRO;
     Program_Enter(SCENE_SELECTION);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAINL);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);
     CHECK_EQ_INT(Input_GetKept().single, 0);
-    fake_Scene.scene = SCENE_BATTLE;
+    fake_Scene.stack.scenes[0] = SCENE_BATTLE;
     Program_Enter(SCENE_STAGE_INTRO);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
-    fake_Scene.scene = SCENE_STAGE_INTRO;
+    fake_Scene.stack.scenes[0] = SCENE_STAGE_INTRO;
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }

@@ -688,7 +688,7 @@ static void M_Update(void)
     const M_EVENTS events = M_Step(g_Input);
     if (events.complete) {
         Session_FinishStory();
-        Scene_Request(SCENE_SCORES);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     } else if (events.sensed) {
         Input_Keep(g_Input, true);
     }

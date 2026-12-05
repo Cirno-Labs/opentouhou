@@ -37,10 +37,10 @@ void Audio_StartSong(void)
     CHECK_EQ_INT(m_Commands++ % 3, 2);
 }
 
-// What one update did: the scene it requested, SCENE_NONE for none, and
+// What one update did: the event it notified, FAKE_SCENE_NO_EVENT for none, and
 // whether it kept its input.
 typedef struct {
-    SCENE next;
+    SCENE_EVENT next;
     bool sensed;
 } STEP;
 
@@ -51,9 +51,9 @@ static STEP M_Poll(const uint16_t keys)
     Fake_Reset();
     g_SceneMusicRoom.update();
     return (STEP) {
-        .next = Fake_CallCount("Scene_Request") > 0 //
-            ? fake_Scene.last_request
-            : SCENE_NONE,
+        .next = Fake_CallCount("Scene_Notify") > 0 //
+            ? fake_Scene.event
+            : FAKE_SCENE_NO_EVENT,
         .sensed = Fake_CallCount("Input_Keep") > 0,
     };
 }
@@ -144,8 +144,8 @@ TEST(navigation_skips_blank_and_quit_waits_for_release)
     CHECK_EQ_INT(m_Commands, 3);
     M_Move(GAME_KEY_DOWN | GAME_KEY_OK);
     CHECK_EQ_INT(m_Commands, 3);
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).next, SCENE_NONE);
-    CHECK_EQ_INT(M_Edge(0).next, SCENE_TITLE);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).next, FAKE_SCENE_NO_EVENT);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_DONE);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i++) {
@@ -160,7 +160,7 @@ TEST(track_and_motion_survive_visit_but_reset_with_process)
     M_Init(&fixture, 0);
     M_Move(GAME_KEY_DOWN | GAME_KEY_OK);
     M_Move(GAME_KEY_CANCEL);
-    CHECK_EQ_INT(M_Edge(0).next, SCENE_TITLE);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_DONE);
     M_Begin(0);
     M_Edge(GAME_KEY_OK);
     CHECK_EQ_INT(m_Song, MUSIC_SELECT);
@@ -186,7 +186,7 @@ TEST(simultaneous_play_cancel_updates_both_pages_before_exit)
     M_Edge(GAME_KEY_OK | GAME_KEY_CANCEL);
     CHECK_EQ_INT(m_Commands, 3);
     CHECK(!M_Poll(0).sensed);
-    CHECK_EQ_INT(M_Edge(0).next, SCENE_TITLE);
+    CHECK_EQ_INT(M_Edge(0).next, SCENE_EVENT_DONE);
     CHECK_EQ_INT(g_Video->pages[1][64 * 640 + 304] & 14, 14);
     Arena_Free(&fixture.arena);
 }

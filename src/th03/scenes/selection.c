@@ -433,7 +433,7 @@ static void M_Update(void)
     const bool interface_input = m_Selection.kind != M_TWO_PLAYER;
     const M_EVENTS events = M_Step(g_Input);
     if (events.complete) {
-        Scene_Request(SCENE_STAGE_INTRO);
+        Scene_Notify(SCENE_EVENT_START);
         return;
     }
     if (events.sensed) {
@@ -441,7 +441,7 @@ static void M_Update(void)
     }
     if (events.cancelled) {
         Session_CancelVersus();
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
     }
 }
 

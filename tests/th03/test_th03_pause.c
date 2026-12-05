@@ -60,7 +60,7 @@ static const char *M_Poll(const uint16_t keys)
     fake_Input = (INPUT_FRAME) { .single = keys };
     Fake_Reset();
     g_ScenePause.update();
-    if (Fake_CallCount("Scene_Pop") == 0) {
+    if (Fake_CallCount("Scene_Notify") == 0) {
         return "";
     }
     return Fake_CallAt(Fake_CallTotal() - 2);

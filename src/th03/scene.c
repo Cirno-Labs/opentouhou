@@ -12,8 +12,6 @@
 #include "th03/scenes/title.h"
 #include "th03/scenes/winner.h"
 
-#include "core/base/utils.h"
-
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &g_SceneOpening,
     [SCENE_TITLE] = &g_SceneTitle,
@@ -30,41 +28,76 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_BONUS] = &g_SceneBonus,
 };
 
-// Lists every switch and push th03 allows.
-static const SCENE_TRANSITION m_Transitions[] = {
-    { SCENE_OPENING, SCENE_TITLE, SCENE_SWITCH },
-    { SCENE_OPENING, SCENE_SELECTION, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_SELECTION, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_STAGE_INTRO, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_MUSIC_ROOM, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_SCORES, SCENE_SWITCH },
-    { SCENE_TITLE, SCENE_NONE, SCENE_SWITCH },
-    { SCENE_SELECTION, SCENE_STAGE_INTRO, SCENE_SWITCH },
-    { SCENE_SELECTION, SCENE_TITLE, SCENE_SWITCH },
-    { SCENE_MUSIC_ROOM, SCENE_TITLE, SCENE_SWITCH },
-    { SCENE_STAGE_INTRO, SCENE_BATTLE, SCENE_SWITCH },
-    { SCENE_BATTLE, SCENE_WINNER, SCENE_SWITCH },
-    { SCENE_BATTLE, SCENE_OPENING, SCENE_SWITCH },
-    { SCENE_BATTLE, SCENE_PAUSE, SCENE_PUSH },
-    { SCENE_WINNER, SCENE_STAGE_INTRO, SCENE_SWITCH },
-    { SCENE_WINNER, SCENE_DIALOGUE, SCENE_SWITCH },
-    { SCENE_WINNER, SCENE_ENDING, SCENE_SWITCH },
-    { SCENE_WINNER, SCENE_SCORES, SCENE_SWITCH },
-    { SCENE_WINNER, SCENE_OPENING, SCENE_SWITCH },
-    { SCENE_DIALOGUE, SCENE_STAGE_INTRO, SCENE_SWITCH },
-    { SCENE_ENDING, SCENE_SCORES, SCENE_SWITCH },
-    { SCENE_SCORES, SCENE_BONUS, SCENE_SWITCH },
-    { SCENE_SCORES, SCENE_OPENING, SCENE_SWITCH },
-    { SCENE_SCORES, SCENE_GAME_OVER, SCENE_SWITCH },
-    { SCENE_GAME_OVER, SCENE_STAGE_INTRO, SCENE_SWITCH },
-    { SCENE_GAME_OVER, SCENE_OPENING, SCENE_SWITCH },
-    { SCENE_BONUS, SCENE_OPENING, SCENE_SWITCH },
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_OPENING] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_OPEN_SELECT, .switch_to = SCENE_SELECTION }),
+    [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OPEN_SELECT, .switch_to = SCENE_SELECTION },
+        { .on = SCENE_EVENT_START, .switch_to = SCENE_STAGE_INTRO },
+        { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .switch_to = SCENE_MUSIC_ROOM },
+        { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_SCORES },
+        { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
+    [SCENE_SELECTION] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_START, .switch_to = SCENE_STAGE_INTRO },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
+    [SCENE_MUSIC_ROOM] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
+    [SCENE_STAGE_INTRO] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_INTRO_END, .switch_to = SCENE_BATTLE }),
+    [SCENE_BATTLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_BATTLE_END, .switch_to = SCENE_WINNER },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_OPENING }),
+    [SCENE_PAUSE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
+        { .on = SCENE_EVENT_ABORT_GAME, .pop = true }),
+    [SCENE_WINNER] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_STAGE_INTRO },
+        { .on = SCENE_EVENT_OPEN_DIALOGUE, .switch_to = SCENE_DIALOGUE },
+        { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORES },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
+    [SCENE_DIALOGUE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_STAGE_INTRO }),
+    [SCENE_ENDING] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORES }),
+    [SCENE_SCORES] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OPEN_BONUS, .switch_to = SCENE_BONUS },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_CONTINUE_PROMPT, .switch_to = SCENE_GAME_OVER }),
+    [SCENE_GAME_OVER] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_CONTINUE, .switch_to = SCENE_STAGE_INTRO },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
+    [SCENE_BONUS] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
 };
 
-const SCENE_FLOW g_SceneFlow = {
-    .scenes = m_Scenes,
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
+static const SCENE_FLOW m_Flow = {
+    .edges = m_Edges,
     .scene_count = SCENE_COUNT,
-    .transitions = m_Transitions,
-    .transition_count = ARRAY_SIZE(m_Transitions),
     .first = SCENE_OPENING,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
 };
+
+RESULT Scene_Register(void)
+{
+    MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
+    Scene_Init(&m_Flow);
+    return Scene_Apply() != SCENE_APPLY_QUIT
+        ? OK
+        : FAIL("the first scene failed to begin");
+}
+
+bool Scene_Update(void)
+{
+    SceneStrategy_Update(false);
+    return Scene_Apply() != SCENE_APPLY_QUIT;
+}

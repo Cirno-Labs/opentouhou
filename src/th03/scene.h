@@ -1,10 +1,12 @@
 #pragma once
 
-#include "pc98/scene.h"
+#include "core/base/result.h"
+#include "pc98/scene_strategy.h"
+#include "shell/scene.h"
 
 // Names a scene.
 enum SCENE : int32_t {
-    SCENE_OPENING,
+    SCENE_OPENING = 1,
     SCENE_TITLE,
     SCENE_SELECTION,
     SCENE_MUSIC_ROOM,
@@ -20,5 +22,32 @@ enum SCENE : int32_t {
     SCENE_COUNT,
 };
 
-// th03's scenes and the transitions between them.
-extern const SCENE_FLOW g_SceneFlow;
+// Names what a scene tells the driver.
+enum SCENE_EVENT : int32_t {
+    SCENE_EVENT_OPEN_SELECT,
+    SCENE_EVENT_OPEN_SCORES,
+    SCENE_EVENT_OPEN_MUSIC_ROOM,
+    SCENE_EVENT_OPEN_DIALOGUE,
+    SCENE_EVENT_OPEN_BONUS,
+    SCENE_EVENT_DONE, // the scene is finished
+    SCENE_EVENT_SHUTDOWN, // the program ends
+    SCENE_EVENT_START, // a story, a match or a demo; the session says which
+    SCENE_EVENT_INTRO_END,
+    SCENE_EVENT_PAUSE,
+    SCENE_EVENT_RESUME_GAME, // the pause closes and the battle goes on
+    SCENE_EVENT_ABORT_GAME, // the player abandons the battle
+    SCENE_EVENT_BATTLE_END,
+    SCENE_EVENT_NEXT_STAGE,
+    SCENE_EVENT_GAME_CLEAR,
+    SCENE_EVENT_ENTER_SCORE,
+    SCENE_EVENT_CONTINUE_PROMPT,
+    SCENE_EVENT_CONTINUE,
+};
+
+// Runs the init of every scene, starts the driver on the scenes and their
+// edges and begins the first scene.
+RESULT Scene_Register(void);
+
+// Updates the open scenes, then applies the switch that they asked for;
+// returns false when the program quits.
+bool Scene_Update(void);

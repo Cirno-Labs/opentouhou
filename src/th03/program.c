@@ -135,7 +135,7 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
 
 void Program_Enter(const SCENE from)
 {
-    const PROGRAM_KIND program = M_Kind(Scene_Get());
+    const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
     if (program != M_Kind(from)) {
         Wait_BeginProgram();
         Input_Reset();
@@ -147,8 +147,7 @@ void Program_Enter(const SCENE from)
 // over before the tick's own scene update.
 static bool M_Start(void)
 {
-    return Result_Log(Scene_Init(&g_SceneFlow), LOG_LEVEL_ERROR)
-        && Scene_Update();
+    return Result_Log(Scene_Register(), LOG_LEVEL_ERROR);
 }
 
 static bool M_Tick(const void *const input)

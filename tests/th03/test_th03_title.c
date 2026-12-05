@@ -169,7 +169,7 @@ TEST(return_fade_stays_complete_after_a_counter_reset)
 }
 
 typedef struct {
-    SCENE request;
+    SCENE_EVENT request;
     bool sensed;
     bool quit;
 } M_OUT;
@@ -207,17 +207,18 @@ static void M_Init(ARENA *const arena)
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));
 }
 
-// Updates the title with input; request is SCENE_COUNT when none is made.
+// Updates the title with input; request is FAKE_SCENE_NO_EVENT when none
+// is made.
 static M_OUT M_Update(const INPUT_FRAME *const input)
 {
     fake_Input = *input;
-    fake_Scene.last_request = SCENE_COUNT;
+    fake_Scene.event = FAKE_SCENE_NO_EVENT;
     const int keeps = Fake_CallCount("Input_Keep");
     g_SceneTitle.update();
     return (M_OUT) {
-        .request = fake_Scene.last_request,
+        .request = fake_Scene.event,
         .sensed = Fake_CallCount("Input_Keep") > keeps,
-        .quit = fake_Scene.last_request == SCENE_NONE,
+        .quit = fake_Scene.event == SCENE_EVENT_SHUTDOWN,
     };
 }
 
@@ -259,7 +260,7 @@ TEST(title_reveal_merges_p1_input_and_initial_menu_accepts_held_confirm)
         Wait_VSync();
         events = M_Update(&input);
     }
-    CHECK_EQ_INT(events.request, SCENE_SELECTION);
+    CHECK_EQ_INT(events.request, SCENE_EVENT_OPEN_SELECT);
     CHECK(!M_Update(&(INPUT_FRAME) {}).sensed);
     CHECK_EQ_INT(session->seed, 2);
     Arena_Free(&arena);
@@ -302,13 +303,13 @@ TEST(attract_timeout_counts_only_title_input_iterations)
     M_Init(&arena);
     const SESSION *const session = g_Session;
     for (size_t i = 0; i < 26 + 519; i++) {
-        CHECK_EQ_INT(M_Edge(0).request, SCENE_COUNT);
+        CHECK_EQ_INT(M_Edge(0).request, FAKE_SCENE_NO_EVENT);
         if (i < 56) {
             CHECK_EQ_INT(g_WaitVSync->count1, 0);
         }
     }
     CHECK_EQ_INT(session->seed, 520);
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, SCENE_COUNT);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(session->seed, 600);
     CHECK_EQ_INT(session->mode, SESSION_DEMO);
@@ -321,7 +322,8 @@ TEST(attract_timeout_counts_only_title_input_iterations)
         const M_OUT events = M_Edge(GAME_KEY_CANCEL);
         CHECK(!events.sensed);
         CHECK_EQ_INT(
-            events.request, edge == 18 ? SCENE_STAGE_INTRO : SCENE_COUNT);
+            events.request,
+            edge == 18 ? SCENE_EVENT_START : FAKE_SCENE_NO_EVENT);
         CHECK_EQ_INT(session->seed, 600);
         CHECK_EQ_INT(g_WaitVSync->count1, count + edge);
     }
@@ -384,7 +386,7 @@ TEST(versus_accepts_held_confirm_and_return_keeps_the_main_selection)
         events = M_Edge(GAME_KEY_OK);
         CHECK_EQ_INT(session->seed, seed);
     }
-    CHECK_EQ_INT(events.request, SCENE_SELECTION);
+    CHECK_EQ_INT(events.request, SCENE_EVENT_OPEN_SELECT);
     CHECK_EQ_INT(session->mode, SESSION_VERSUS_CPU);
     CHECK(!M_Update(&(INPUT_FRAME) {}).sensed);
     CHECK_EQ_INT(session->paletted[0], 1);
@@ -392,21 +394,21 @@ TEST(versus_accepts_held_confirm_and_return_keeps_the_main_selection)
     CHECK(!session->fast_title);
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_MUSIC_ROOM)));
     for (size_t i = 0; i < 26; i++) {
-        CHECK_EQ_INT(M_Edge(0).request, SCENE_COUNT);
+        CHECK_EQ_INT(M_Edge(0).request, FAKE_SCENE_NO_EVENT);
     }
     CHECK(!session->fast_title);
     M_Edge(GAME_KEY_OK);
     for (size_t i = 0; i < 15; i++) {
-        CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, SCENE_COUNT);
+        CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, FAKE_SCENE_NO_EVENT);
     }
     CHECK_EQ_INT(g_Menu->selection, 1);
     CHECK(!g_Menu->gates[g_Menu->page].input_allowed);
     CHECK_EQ_INT(session->seed, seed + 3);
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0);
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, SCENE_COUNT);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0x30);
     M_Edge(0);
-    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, SCENE_COUNT);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_OK).request, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Menu->page, MENU_PAGE_NONE);
     CHECK_EQ_INT(g_Text->cells[17][25].rows[0], 0);
     Arena_Free(&arena);

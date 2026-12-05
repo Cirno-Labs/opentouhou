@@ -728,19 +728,19 @@ static void M_Run(void)
     }
     if (events.quit) {
         Shell_RequestSaveSettings();
-        Scene_Request(SCENE_NONE);
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (events.action == M_STORY) {
         Session_BeginStory();
-        Scene_Request(SCENE_SELECTION);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
     } else if (events.action == M_VERSUS) {
         ASSERT(Result_Ignore(Session_BeginVersus(events.versus_choice)));
-        Scene_Request(SCENE_SELECTION);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
     } else if (events.action == M_DEMO) {
-        Scene_Request(SCENE_STAGE_INTRO);
+        Scene_Notify(SCENE_EVENT_START);
     } else if (events.action == M_MUSIC) {
-        Scene_Request(SCENE_MUSIC_ROOM);
+        Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
     } else if (events.action == M_SCORES) {
-        Scene_Request(SCENE_SCORES);
+        Scene_Notify(SCENE_EVENT_OPEN_SCORES);
     }
 }
 
@@ -772,9 +772,9 @@ static RESULT M_OpeningBegin(const SCENE from)
     if (session->mode >= SESSION_VERSUS_CPU && session->demo == 0) {
         ASSERT(Result_Ignore(
             Session_BeginVersus(session->mode - SESSION_VERSUS_CPU)));
-        Scene_Request(SCENE_SELECTION);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
     } else {
-        Scene_Request(SCENE_TITLE);
+        Scene_Notify(SCENE_EVENT_DONE);
     }
     return OK;
 }

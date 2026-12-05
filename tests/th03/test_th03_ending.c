@@ -128,8 +128,8 @@ static STEP M_Poll(const uint16_t keys)
     fake_Input = (INPUT_FRAME) { .single = keys };
     Fake_Reset();
     g_SceneEnding.update();
-    const bool complete = Fake_CallCount("Scene_Request") > 0;
-    CHECK(!complete || fake_Scene.last_request == SCENE_SCORES);
+    const bool complete = Fake_CallCount("Scene_Notify") > 0;
+    CHECK(!complete || fake_Scene.event == SCENE_EVENT_ENTER_SCORE);
     return (STEP) {
         .complete = complete,
         .sensed = Fake_CallCount("Input_Keep") > 0,

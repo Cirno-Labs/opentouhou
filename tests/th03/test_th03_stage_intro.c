@@ -116,10 +116,10 @@ static void M_Begin(void)
     CHECK(Result_Ignore(g_SceneStageIntro.begin(SCENE_WINNER)));
 }
 
-// What one update did: the scene it requested, SCENE_NONE for none,
+// What one update did: the event it notified, FAKE_SCENE_NO_EVENT for none,
 // whether it kept its input, loaded music or cleared the single input.
 typedef struct {
-    SCENE next;
+    SCENE_EVENT next;
     bool sensed;
     bool load_music;
     bool clear_single;
@@ -133,9 +133,9 @@ static STEP M_Poll(const INPUT_FRAME input)
     const int loads = m_Loads;
     g_SceneStageIntro.update();
     return (STEP) {
-        .next = Fake_CallCount("Scene_Request") > 0 //
-            ? fake_Scene.last_request
-            : SCENE_NONE,
+        .next = Fake_CallCount("Scene_Notify") > 0 //
+            ? fake_Scene.event
+            : FAKE_SCENE_NO_EVENT,
         .sensed = Fake_CallCount("Input_Keep") > 0,
         .load_music = m_Loads > loads,
         .clear_single = Fake_CallCount("Input_ClearSingle") > 0,
@@ -152,7 +152,7 @@ static STEP M_Edge(const INPUT_FRAME input)
 // whether any of them loaded music.
 static STEP M_Edges(const size_t count, const INPUT_FRAME input)
 {
-    STEP step = { .next = SCENE_NONE };
+    STEP step = { .next = FAKE_SCENE_NO_EVENT };
     bool load_music = false;
     for (size_t i = 0; i < count; i++) {
         step = M_Edge(input);
@@ -196,7 +196,7 @@ TEST(background_priority_covers_all_opponents_and_special_stages)
                 g_Video->pages[0][46 * 640 + 384],
                 expected == 1 ? 14 - stage : expected + 2);
             const STEP events = M_Edges(151, (INPUT_FRAME) {});
-            CHECK_EQ_INT(events.next, SCENE_BATTLE);
+            CHECK_EQ_INT(events.next, SCENE_EVENT_INTRO_END);
             CHECK_EQ_INT(StageIntro_GetEnemy(), enemies[character]);
         }
         M_Session(SESSION_TWO_PLAYER, 8, 1, character * 2 + 1);
@@ -271,18 +271,18 @@ TEST(held_interface_input_skips_only_at_33_and_preserves_the_battle_page)
     CHECK(M_Edge(held).sensed);
     CHECK(!M_Poll((INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
     M_Edges(18, (INPUT_FRAME) {});
-    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_NONE);
+    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Video->pages[0][96 * 640 + 96], 0);
     CHECK_EQ_INT(g_Video->pages[1][304 * 640], 4);
     CHECK_EQ_INT(g_Palette->tone, 200);
-    CHECK_EQ_INT(M_Edges(17, (INPUT_FRAME) {}).next, SCENE_NONE);
-    CHECK_EQ_INT(M_Edge((INPUT_FRAME) {}).next, SCENE_BATTLE);
+    CHECK_EQ_INT(M_Edges(17, (INPUT_FRAME) {}).next, FAKE_SCENE_NO_EVENT);
+    CHECK_EQ_INT(M_Edge((INPUT_FRAME) {}).next, SCENE_EVENT_INTRO_END);
     CHECK_EQ_INT(g_WaitVSync->edges, 87);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Palette->colors[0][0], 0x50);
     CHECK_EQ_INT(g_Video->palette[0].green, 0x66);
     CHECK_EQ_INT(g_Text->cells[0][0].attribute, TEXT_BLACK | TEXT_REVERSE);
-    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_BATTLE);
+    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_EVENT_INTRO_END);
     Arena_Free(&fixture.arena);
 }
 
@@ -298,7 +298,7 @@ TEST(timeout_checks_96_before_exiting_at_97_without_an_input_scan)
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK(!M_Edge((INPUT_FRAME) {}).sensed);
     CHECK(!M_Poll((INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
-    CHECK_EQ_INT(M_Edges(36, (INPUT_FRAME) {}).next, SCENE_BATTLE);
+    CHECK_EQ_INT(M_Edges(36, (INPUT_FRAME) {}).next, SCENE_EVENT_INTRO_END);
     CHECK_EQ_INT(g_WaitVSync->edges, 151);
     Arena_Free(&fixture.arena);
 }
@@ -352,7 +352,7 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
     CHECK(music.load_music);
     CHECK_EQ_INT(m_Song, MUSIC_DECISIVE);
     const STEP complete = M_Edges(133, (INPUT_FRAME) {});
-    CHECK_EQ_INT(complete.next, SCENE_BATTLE);
+    CHECK_EQ_INT(complete.next, SCENE_EVENT_INTRO_END);
     CHECK_EQ_INT(StageIntro_GetEnemy(), 0);
     CHECK_EQ_INT(g_WaitVSync->edges, 151);
     Arena_Free(&fixture.arena);

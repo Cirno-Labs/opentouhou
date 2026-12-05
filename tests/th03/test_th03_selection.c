@@ -78,10 +78,10 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     M_Begin();
 }
 
-// What one update did: the scene it requested, SCENE_NONE for none, and
+// What one update did: the event it notified, FAKE_SCENE_NO_EVENT for none, and
 // whether it kept its input.
 typedef struct {
-    SCENE next;
+    SCENE_EVENT next;
     bool sensed;
 } STEP;
 
@@ -92,9 +92,9 @@ static STEP M_Poll(const INPUT_FRAME input)
     Fake_Reset();
     g_SceneSelection.update();
     return (STEP) {
-        .next = Fake_CallCount("Scene_Request") > 0 //
-            ? fake_Scene.last_request
-            : SCENE_NONE,
+        .next = Fake_CallCount("Scene_Notify") > 0 //
+            ? fake_Scene.event
+            : FAKE_SCENE_NO_EVENT,
         .sensed = Fake_CallCount("Input_Keep") > 0,
     };
 }
@@ -107,7 +107,7 @@ static STEP M_Edge(const INPUT_FRAME input)
 
 static STEP M_Edges(const size_t count, const INPUT_FRAME input)
 {
-    STEP step = { .next = SCENE_NONE };
+    STEP step = { .next = FAKE_SCENE_NO_EVENT };
     for (size_t i = 0; i < count; i++) {
         step = M_Edge(input);
     }
@@ -136,18 +136,18 @@ TEST(story_wait_and_confirmation_keep_counter_and_draw_order)
     CHECK(M_Edge((INPUT_FRAME) {}).sensed);
     CHECK_EQ_INT(g_Video->pages[g_Video->drawing_page][128 * 640 + 240], 15);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_NONE);
+    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Session->seed, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
-    STEP events = { .next = SCENE_NONE };
-    for (size_t i = 0; i < 110 && events.next == SCENE_NONE; i++) {
+    STEP events = { .next = FAKE_SCENE_NO_EVENT };
+    for (size_t i = 0; i < 110 && events.next == FAKE_SCENE_NO_EVENT; i++) {
         events = M_Edge((INPUT_FRAME) {});
     }
-    CHECK_EQ_INT(events.next, SCENE_STAGE_INTRO);
+    CHECK_EQ_INT(events.next, SCENE_EVENT_START);
     CHECK_EQ_INT(g_Session->seed, 33);
     CHECK_EQ_INT(g_Palette->tone, 2);
-    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_STAGE_INTRO);
+    CHECK_EQ_INT(M_Poll((INPUT_FRAME) {}).next, SCENE_EVENT_START);
     CHECK_EQ_INT(g_Session->seed, 33);
     Arena_Free(&fixture.arena);
 }
@@ -230,7 +230,7 @@ TEST(cancel_runs_after_confirmation_and_reentry_retains_process_state)
     CHECK_EQ_INT(g_Session->paletted[0], 3);
     uint8_t *const fresh = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
     memcpy(fresh, g_Video->pages[g_Video->drawing_page], VIDEO_VISIBLE_SIZE);
-    CHECK_EQ_INT(M_Edges(18, (INPUT_FRAME) {}).next, SCENE_TITLE);
+    CHECK_EQ_INT(M_Edges(18, (INPUT_FRAME) {}).next, SCENE_EVENT_DONE);
     CHECK_EQ_INT(g_Session->paletted[0], 3);
     CHECK_EQ_INT(g_Session->seed, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -304,11 +304,11 @@ TEST(late_cpu_confirmation_switches_player_before_tail)
     CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(
         M_Edges(17, (INPUT_FRAME) { .single = GAME_KEY_CANCEL }).next,
-        SCENE_NONE);
+        FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Session->seed, seed);
     CHECK_EQ_INT(g_Palette->tone, 104);
     const STEP events = M_Edge((INPUT_FRAME) {});
-    CHECK_EQ_INT(events.next, SCENE_NONE);
+    CHECK_EQ_INT(events.next, FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(g_Session->paletted[1], 2);
     CHECK_EQ_INT(g_Session->seed, seed + 1);
     Arena_Free(&fixture.arena);

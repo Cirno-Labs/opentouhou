@@ -42,3 +42,10 @@ pc98_scene_lib = static_library(
   implicit_include_directories: false,
   dependencies: [core_dep],
 )
+
+pc98_scene_strategy_lib = static_library(
+  'pc98_scene_strategy',
+  'scene_strategy.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
