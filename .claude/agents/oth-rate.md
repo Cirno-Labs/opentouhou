@@ -57,6 +57,13 @@ most of its games use for the same job. Then score each game from 1 to
 10 on how close it sits to that shape. Name the outliers, each with its
 three biggest departures; an outlier does not lower the others' scores.
 Base the score on the api_shape counts as well as on your survey.
+Compare signatures too, not only names: types, verbs, parameters and
+views of modules that do the same job. In plumbing modules (program,
+assets, input, video, audio, text, settings, saves, menus, scenes,
+replays, timing) every signature difference between games of a family
+lowers the score, unless the original game forces it. Gameplay modules
+(player and shots, bosses, bullets, items, cherry, stages) may differ
+where the games play differently.
 
 Report: a score table, the common shape per family in a few lines, the
 api_shape names-in-both/identical counts for each pair in a family, then
