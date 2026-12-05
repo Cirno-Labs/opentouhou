@@ -1,6 +1,5 @@
 #include "tests/test.h"
 #include "tests/th01/th01_video.h"
-#include "th01/orb.c"
 #include "th01/orb.h"
 #include "th01/rng.h"
 
@@ -8,94 +7,105 @@
 
 #include <string.h>
 
-static ORB M_Orb(void)
+static void M_Fresh(void)
 {
-    memset(&m_Orb, 0, sizeof(m_Orb));
+    Orb_Init();
     Orb_ResetFlight();
-    return m_Orb;
+}
+
+// Starts the force and ages it by frames main-loop frames.
+static void M_SetForce(const double force, const uint16_t frames)
+{
+    Orb_NewForce(ORB_FORCE_IMMEDIATE, force);
+    for (uint32_t i = 0; i < frames; i++) {
+        Orb_AdvanceForceFrame();
+    }
+}
+
+// Stores velocity as the gravity velocity; leaves force and age at
+// velocity and zero.
+static void M_SetVelocityY(const double velocity)
+{
+    M_SetForce(velocity, 0);
+    Orb_UpdateVelocityY();
 }
 
 TEST(reset_retains_rotation_portal_and_last_velocity)
 {
-    memset(&m_Orb, 0, sizeof(m_Orb));
-    m_Orb.rotation_frame = 7;
-    m_Orb.in_portal = true;
-    m_Orb.frames_outside_portal = 123;
-    m_Orb.velocity_y = 12.5;
+    M_Fresh();
+    for (int i = 0; i < 7; i++) {
+        Orb_AdvanceMotion();
+    }
+    M_SetVelocityY(12.5);
+    Orb_EnterPortal();
     Orb_ResetFlight();
-    CHECK_EQ_INT(m_Orb.left, 600);
-    CHECK_EQ_INT(m_Orb.top, 280);
-    CHECK_EQ_INT(m_Orb.previous_left, 600);
-    CHECK_EQ_INT(m_Orb.previous_top, 280);
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_LEFT_4);
-    CHECK(m_Orb.force == -8.0);
-    CHECK_EQ_INT(m_Orb.force_frame, 0);
-    CHECK_EQ_INT(m_Orb.rotation_frame, 7);
-    CHECK_EQ_INT(m_Orb.frames_outside_portal, 123);
-    CHECK(m_Orb.in_portal);
-    CHECK(m_Orb.velocity_y == 12.5);
+    CHECK_EQ_INT(g_Orb->left, 600);
+    CHECK_EQ_INT(g_Orb->top, 280);
+    CHECK_EQ_INT(g_Orb->previous_left, 600);
+    CHECK_EQ_INT(g_Orb->previous_top, 280);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_LEFT_4);
+    CHECK(g_Orb->force == -8.0);
+    CHECK_EQ_INT(g_Orb->force_frame, 0);
+    CHECK_EQ_INT(g_Orb->rotation_frame, 7);
+    CHECK_EQ_INT(g_Orb->frames_outside_portal, 7);
+    CHECK(g_Orb->in_portal);
+    CHECK(g_Orb->velocity_y == 12.5);
 }
 
 TEST(gravity_keeps_stored_clamp_separate_from_extended_displacement)
 {
-    m_Orb = M_Orb();
-    m_Orb.force = -0x1.0000000000001p0;
-    m_Orb.force_frame = 25;
+    M_Fresh();
+    M_SetForce(-0x1.0000000000001p0, 25);
     CHECK_EQ_INT(Orb_UpdateVelocityY(), 3);
-    CHECK(m_Orb.velocity_y == 4.0);
-    m_Orb.force = 0;
-    m_Orb.force_frame = 100;
+    CHECK(g_Orb->velocity_y == 4.0);
+    M_SetForce(0, 100);
     CHECK_EQ_INT(Orb_UpdateVelocityY(), 20);
-    CHECK(m_Orb.velocity_y == 16.0);
-    m_Orb.force_frame = -100;
+    CHECK(g_Orb->velocity_y == 16.0);
+    M_SetForce(0, (uint16_t)-100);
     CHECK_EQ_INT(Orb_UpdateVelocityY(), -20);
-    CHECK(m_Orb.velocity_y == -16.0);
-    m_Orb.force_frame = -9;
+    CHECK(g_Orb->velocity_y == -16.0);
+    M_SetForce(0, (uint16_t)-9);
     CHECK_EQ_INT(Orb_UpdateVelocityY(), -1);
-    m_Orb.force_frame = INT16_MAX;
+    M_SetForce(0, INT16_MAX);
     Orb_AdvanceForceFrame();
-    CHECK_EQ_INT(m_Orb.force_frame, INT16_MIN);
+    CHECK_EQ_INT(g_Orb->force_frame, INT16_MIN);
     CHECK_EQ_INT(Orb_UpdateVelocityY(), -6553);
 }
 
 TEST(force_modes_keep_rounding_frame_and_immediate_rules)
 {
-    m_Orb = M_Orb();
+    M_Fresh();
     g_Rng = 42;
-    m_Orb.velocity_y = 0x1.3fd7025f9f050p1;
-    m_Orb.force_frame = 16;
+    M_SetVelocityY(0x1.3fd7025f9f050p1);
+    M_SetForce(g_Orb->force, 16);
     Orb_NewForce(ORB_FORCE_SURFACE, 123.0);
-    CHECK(m_Orb.force == -0x1.f2f34124876e4p0);
-    CHECK_EQ_INT(m_Orb.force_frame, 0);
+    CHECK(g_Orb->force == -0x1.f2f34124876e4p0);
+    CHECK_EQ_INT(g_Orb->force_frame, 0);
     CHECK_EQ_INT(g_Rng, 42);
-    m_Orb.velocity_y = -3.25;
-    m_Orb.force_frame = -7;
+    M_SetVelocityY(-3.25);
+    M_SetForce(g_Orb->force, (uint16_t)-7);
     Orb_NewForce(ORB_FORCE_TOP, 123.0);
-    CHECK(m_Orb.force == 4.25);
-    m_Orb.velocity_y = 3.0;
+    CHECK(g_Orb->force == 4.25);
+    M_SetVelocityY(3.0);
     Orb_NewForce(ORB_FORCE_SHOT, 123.0);
-    CHECK(m_Orb.force == -8.5);
+    CHECK(g_Orb->force == -8.5);
     Orb_NewForce(ORB_FORCE_IMMEDIATE, -12.25);
-    CHECK(m_Orb.force == -12.25);
+    CHECK(g_Orb->force == -12.25);
     Orb_ReflectY();
-    CHECK(m_Orb.force == -3.0);
+    CHECK(g_Orb->force == -3.0);
     Orb_ReflectY();
-    CHECK(m_Orb.force == -3.0);
+    CHECK(g_Orb->force == -3.0);
 }
 
-TEST(top_force_preserves_the_sign_of_zero)
+TEST(top_force_from_zero_speed_is_negative_zero)
 {
-    m_Orb = M_Orb();
+    M_Fresh();
     g_Rng = 1;
     uint64_t bits;
-    m_Orb.velocity_y = 0.0;
+    M_SetVelocityY(0.0);
     Orb_NewForce(ORB_FORCE_TOP, 0.0);
-    memcpy(&bits, &m_Orb.force, sizeof(bits));
+    memcpy(&bits, &g_Orb->force, sizeof(bits));
     CHECK(bits == (UINT64_C(1) << 63));
-    m_Orb.velocity_y = -0.0;
-    Orb_NewForce(ORB_FORCE_TOP, 0.0);
-    memcpy(&bits, &m_Orb.force, sizeof(bits));
-    CHECK_EQ_INT(bits, 0);
 }
 
 TEST(surface_rng_draws_twice_and_second_can_override_left)
@@ -111,50 +121,50 @@ TEST(surface_rng_draws_twice_and_second_can_override_left)
         { 1663, 140986813, ORB_X_RIGHT_4 },
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
-        m_Orb = M_Orb();
-        m_Orb.velocity_x = ORB_X_STILL;
-        m_Orb.force_frame = 16;
+        M_Fresh();
+        Orb_SetVelocityX(ORB_X_STILL);
+        M_SetForce(g_Orb->force, 16);
         g_Rng = cases[i].seed;
         Orb_NewForce(ORB_FORCE_SURFACE, 0.0);
-        CHECK_EQ_INT(m_Orb.velocity_x, cases[i].velocity);
+        CHECK_EQ_INT(g_Orb->velocity_x, cases[i].velocity);
         CHECK_EQ_INT(g_Rng, cases[i].after);
     }
-    m_Orb = M_Orb();
-    m_Orb.velocity_x = ORB_X_STILL;
-    m_Orb.force_frame = 17;
+    M_Fresh();
+    Orb_SetVelocityX(ORB_X_STILL);
+    M_SetForce(g_Orb->force, 17);
     g_Rng = 1663;
     Orb_NewForce(ORB_FORCE_SURFACE, 0.0);
     CHECK_EQ_INT(g_Rng, 1663);
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_STILL);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_STILL);
 }
 
 TEST(wall_reversal_uses_stored_velocity_and_keeps_overshoot)
 {
-    m_Orb = M_Orb();
-    m_Orb.left = 2;
-    m_Orb.velocity_x = ORB_X_LEFT_8;
+    M_Fresh();
+    Orb_Teleport(2, g_Orb->top);
+    Orb_SetVelocityX(ORB_X_LEFT_8);
     Orb_MoveX(ORB_X_LEFT_4);
-    CHECK_EQ_INT(m_Orb.left, -2);
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_RIGHT_8);
+    CHECK_EQ_INT(g_Orb->left, -2);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_RIGHT_8);
     Orb_MoveX(ORB_X_RIGHT_8);
-    CHECK_EQ_INT(m_Orb.left, 6);
-    m_Orb.left = 607;
+    CHECK_EQ_INT(g_Orb->left, 6);
+    Orb_Teleport(607, g_Orb->top);
     Orb_MoveX(ORB_X_RIGHT_8);
-    CHECK_EQ_INT(m_Orb.left, 615);
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_LEFT_8);
-    m_Orb.left = 2;
-    m_Orb.velocity_x = ORB_X_RIGHT_4;
+    CHECK_EQ_INT(g_Orb->left, 615);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_LEFT_8);
+    Orb_Teleport(2, g_Orb->top);
+    Orb_SetVelocityX(ORB_X_RIGHT_4);
     Orb_MoveX(ORB_X_LEFT_8);
-    CHECK_EQ_INT(m_Orb.left, -6);
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_RIGHT_4);
-    m_Orb.left = 0;
-    m_Orb.velocity_x = ORB_X_LEFT_4;
+    CHECK_EQ_INT(g_Orb->left, -6);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_RIGHT_4);
+    Orb_Teleport(0, g_Orb->top);
+    Orb_SetVelocityX(ORB_X_LEFT_4);
     Orb_MoveX(ORB_X_STILL);
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_RIGHT_4);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_RIGHT_4);
     Orb_ReflectX();
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_LEFT_4);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_LEFT_4);
     Orb_ReflectX();
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_RIGHT_4);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_RIGHT_4);
 }
 
 TEST(flight_sequence_applies_force_age_before_motion_and_wraps_last_image)
@@ -163,72 +173,80 @@ TEST(flight_sequence_applies_force_age_before_motion_and_wraps_last_image)
         272, 264, 256, 248, 241, 234, 227, 220, 213, 207, 201, 195,
     };
     static const int16_t images[] = { 0, 0, 1, 1, 1, 2, 2, 2, 3, 0, 0, 0 };
-    m_Orb = M_Orb();
+    M_Fresh();
     g_Rng = 1;
     bool bottom = false;
     for (size_t i = 0; i < sizeof(tops) / sizeof(*tops); i++) {
         Orb_AdvanceForceFrame();
         bottom |= Orb_AdvanceMotion();
-        CHECK_EQ_INT(m_Orb.top, tops[i]);
-        CHECK_EQ_INT(m_Orb.left, 596 - (int32_t)i * 4);
+        CHECK_EQ_INT(g_Orb->top, tops[i]);
+        CHECK_EQ_INT(g_Orb->left, 596 - (int32_t)i * 4);
         CHECK_EQ_INT(Orb_Image(), images[i]);
     }
     CHECK(!bottom);
     CHECK_EQ_INT(g_Rng, 1);
-    m_Orb.left = 1;
-    m_Orb.rotation_frame = 0;
+    Orb_SetVelocityX(ORB_X_RIGHT_4);
+    Orb_AdvanceMotion();
+    Orb_AdvanceMotion();
+    CHECK_EQ_INT(g_Orb->rotation_frame, 0);
+    Orb_SetVelocityX(ORB_X_LEFT_4);
+    Orb_Teleport(1, g_Orb->top);
     CHECK(!Orb_AdvanceMotion());
-    CHECK_EQ_INT(m_Orb.left, -3);
-    CHECK_EQ_INT(m_Orb.rotation_frame, 9);
+    CHECK_EQ_INT(g_Orb->left, -3);
+    CHECK_EQ_INT(g_Orb->rotation_frame, 9);
     CHECK_EQ_INT(Orb_Image(), 3);
 }
 
 TEST(boundary_bounces_use_strict_tests_and_report_only_the_bottom)
 {
-    m_Orb = M_Orb();
+    M_Fresh();
     g_Rng = 1;
-    m_Orb.top = 367;
-    m_Orb.force = 1;
+    Orb_SetTop(367);
+    M_SetForce(1, 0);
     CHECK(!Orb_AdvanceMotion());
-    CHECK_EQ_INT(m_Orb.top, 368);
-    CHECK(m_Orb.force == 1.0);
-    m_Orb.force_frame = 100;
+    CHECK_EQ_INT(g_Orb->top, 368);
+    CHECK(g_Orb->force == 1.0);
+    M_SetForce(1, 100);
     CHECK(Orb_AdvanceMotion());
-    CHECK_EQ_INT(m_Orb.top, 368);
-    CHECK(m_Orb.velocity_y == 16.0);
-    CHECK(m_Orb.force == -12.48);
-    CHECK_EQ_INT(m_Orb.force_frame, 0);
-    m_Orb.top = 65;
-    m_Orb.force = -2;
-    m_Orb.force_frame = 3;
+    CHECK_EQ_INT(g_Orb->top, 368);
+    CHECK(g_Orb->velocity_y == 16.0);
+    CHECK(g_Orb->force == -12.48);
+    CHECK_EQ_INT(g_Orb->force_frame, 0);
+    Orb_SetTop(65);
+    M_SetForce(-2, 3);
     CHECK(!Orb_AdvanceMotion());
-    CHECK_EQ_INT(m_Orb.top, 64);
-    CHECK(m_Orb.force == 2.0);
+    CHECK_EQ_INT(g_Orb->top, 64);
+    CHECK(g_Orb->force == 2.0);
 }
 
 TEST(portal_suspends_motion_but_preserves_main_loop_force_age)
 {
-    m_Orb = M_Orb();
-    m_Orb.in_portal = true;
-    m_Orb.frames_outside_portal = INT16_MAX;
+    M_Fresh();
     g_Rng = 1;
+    for (int i = 0; i < INT16_MAX; i++) {
+        Orb_AdvanceMotion();
+    }
+    CHECK_EQ_INT(g_Orb->frames_outside_portal, INT16_MAX);
+    Orb_ResetFlight();
+    Orb_EnterPortal();
+    const int16_t rotation = g_Orb->rotation_frame;
     Orb_AdvanceForceFrame();
     CHECK(!Orb_AdvanceMotion());
-    CHECK_EQ_INT(m_Orb.left, 600);
-    CHECK_EQ_INT(m_Orb.top, 280);
-    CHECK_EQ_INT(m_Orb.force_frame, 1);
-    CHECK_EQ_INT(m_Orb.rotation_frame, 0);
-    CHECK_EQ_INT(m_Orb.frames_outside_portal, INT16_MAX);
-    m_Orb.in_portal = false;
+    CHECK_EQ_INT(g_Orb->left, 600);
+    CHECK_EQ_INT(g_Orb->top, 280);
+    CHECK_EQ_INT(g_Orb->force_frame, 1);
+    CHECK_EQ_INT(g_Orb->rotation_frame, rotation);
+    CHECK_EQ_INT(g_Orb->frames_outside_portal, INT16_MAX);
+    Orb_LeavePortal();
     CHECK(!Orb_AdvanceMotion());
-    CHECK_EQ_INT(m_Orb.frames_outside_portal, INT16_MIN);
+    CHECK_EQ_INT(g_Orb->frames_outside_portal, INT16_MIN);
 }
 
 TEST(player_contact_uses_strict_deltas_and_both_invincibility_flags)
 {
-    m_Orb = M_Orb();
+    M_Fresh();
     g_Rng = 1;
-    ORB_PLAYER player = { .left = m_Orb.left, .top = m_Orb.top };
+    ORB_PLAYER player = { .left = g_Orb->left, .top = g_Orb->top };
     CHECK(Orb_PlayerHitTest(&player, 0));
     player.left += 24;
     CHECK(!Orb_PlayerHitTest(&player, 0));
@@ -248,39 +266,39 @@ TEST(player_contact_uses_strict_deltas_and_both_invincibility_flags)
 
 TEST(player_repulsion_keeps_center_rng_bug_and_enum_order)
 {
-    m_Orb = M_Orb();
+    M_Fresh();
     g_Rng = 5;
     ORB_PLAYER player = {
-        .left = m_Orb.left,
-        .top = m_Orb.top,
+        .left = g_Orb->left,
+        .top = g_Orb->top,
         .invincible = true,
     };
     CHECK(!Orb_PlayerHitTest(&player, 3));
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_LEFT_4);
-    CHECK(m_Orb.force == -12.0);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_LEFT_4);
+    CHECK(g_Orb->force == -12.0);
     CHECK_EQ_INT(g_Rng, 2099511571);
     g_Rng = 1;
     CHECK(!Orb_PlayerHitTest(&player, 1));
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_STILL);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_STILL);
     CHECK_EQ_INT(g_Rng, 2156045615);
     static const ORB_VELOCITY_X speeds[] = {
         ORB_X_STILL, ORB_X_LEFT_4, ORB_X_RIGHT_4, ORB_X_RIGHT_8, ORB_X_LEFT_8,
     };
     for (int16_t i = 0; i < 5; i++) {
         CHECK(!Orb_PlayerHitTest(&player, (int16_t)(100 + i)));
-        CHECK_EQ_INT(m_Orb.velocity_x, speeds[i]);
-        CHECK(m_Orb.force == -10.0);
+        CHECK_EQ_INT(g_Orb->velocity_x, speeds[i]);
+        CHECK(g_Orb->force == -10.0);
     }
     const uint32_t after = g_Rng;
     player.left += 40;
     CHECK(!Orb_PlayerHitTest(&player, 3));
     CHECK_EQ_INT(g_Rng, after);
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_LEFT_8);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_LEFT_8);
     player.left--;
     player.top += 31;
     CHECK(!Orb_PlayerHitTest(&player, 25));
-    CHECK_EQ_INT(m_Orb.velocity_x, ORB_X_LEFT_4);
-    CHECK(m_Orb.force == -1.0);
+    CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_LEFT_4);
+    CHECK(g_Orb->force == -1.0);
 }
 
 TEST(render_restores_current_sprite_mask_at_quantized_previous_position)

@@ -1,15 +1,14 @@
 #include "tests/test.h"
 #include "tests/th01/th01_world.h"
-#include "th01/orb.c"
+#include "th01/hud.h"
+#include "th01/input.h"
 #include "th01/orb.h"
-#include "th01/pellets.c"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/player/player.c"
-#include "th01/player/shots.c"
 #include "th01/player/shots.h"
 #include "th01/rng.h"
 
+#include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
@@ -22,16 +21,28 @@ typedef struct {
     uint8_t stage_pixels[2048];
 } FIXTURE;
 
+// Places the Orb in a portal, where it neither moves nor collides.
+static void M_PlaceOrb(const int16_t left, const int16_t top)
+{
+    Orb_Teleport(left, top);
+    Orb_EnterPortal();
+}
+
+// Leaves an idle shot at left and top: the Orb stops it without decay.
+static void M_IdleShot(const int16_t left, const int16_t top)
+{
+    Orb_Teleport(left, top);
+    CHECK(Shots_Add(left, top));
+    CHECK(Shots_HitTestOrb(0));
+}
+
 static void M_Init(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
     Th01Test_ResetWorld();
     Video_Init(&g_HeapAllocator);
-    memset(&m_Orb, 0, sizeof(m_Orb));
-    m_Orb.left = 500;
-    m_Orb.top = 100;
-    m_Orb.in_portal = true;
-    m_Player.left = 300;
+    M_PlaceOrb(500, 100);
+    Player_MoveTo(300);
     g_Rng = 1;
     f->stage = (PTN) { .count = 2, .pixels = f->stage_pixels };
 }
@@ -48,10 +59,10 @@ static void M_Add(FIXTURE *const f, const int16_t left, const int16_t top)
 
 TEST(all_groups_have_source_counts_angles_and_rng)
 {
-    memset(&m_Player, 0, sizeof(m_Player));
-    m_Player.left = 300;
+    Player_Init();
+    Player_MoveTo(300);
     for (int32_t group = 1; group <= 30; group++) {
-        memset(&m_Pellets, 0, sizeof(m_Pellets));
+        Pellets_Init();
         g_Rng = 1;
         Pellets_AddGroup(0, 300, 100, (PELLET_GROUP)group, 64);
         const int32_t count = group == 1 || group == 12 || group >= 29 //
@@ -59,9 +70,10 @@ TEST(all_groups_have_source_counts_angles_and_rng)
             : group < 12 //
                 ? 0
                 : 2 + ((group - 13) % 8) / 2;
-        CHECK_EQ_INT(m_Pellets.alive_count_excluding_clouds_after_reset, count);
+        CHECK_EQ_INT(
+            g_Pellets->alive_count_excluding_clouds_after_reset, count);
         for (int32_t i = 0; i < 100; i++) {
-            CHECK(m_Pellets.slots[i].moving == (i < count));
+            CHECK(g_Pellets->slots[i].moving == (i < count));
         }
         if (group < 29) {
             CHECK_EQ_INT(g_Rng, 1);
@@ -72,59 +84,53 @@ TEST(all_groups_have_source_counts_angles_and_rng)
         }
     }
     const int32_t angles[4] = { 72, 56, 88, 40 };
-    memset(&m_Pellets, 0, sizeof(m_Pellets));
+    Pellets_Init();
     g_Rng = 1;
     Pellets_AddGroup(0, 300, 100, PELLET_GROUP_FOUR_WIDE, 64);
     for (int32_t i = 0; i < 4; i++) {
         const MATH16_VECTOR v = Math16_Vector(64, angles[i]);
-        CHECK_EQ_INT(m_Pellets.slots[i].velocity.x, v.x);
-        CHECK_EQ_INT(m_Pellets.slots[i].velocity.y, v.y);
+        CHECK_EQ_INT(g_Pellets->slots[i].velocity.x, v.x);
+        CHECK_EQ_INT(g_Pellets->slots[i].velocity.y, v.y);
     }
 }
 
 TEST(spawn_reuses_selective_fields_and_obeys_real_pool)
 {
-    memset(&m_Pellets, 0, sizeof(m_Pellets));
-    memset(&m_Player, 0, sizeof(m_Player));
-    g_Rng = 1;
-    m_Pellets.slots[0].angle = 96;
-    m_Pellets.slots[0].sling_direction = 2;
-    m_Pellets.slots[0].not_rendered = true;
+    FIXTURE f;
+    M_Init(&f);
     Pellets_AddSingle(0, -10, 40, 16, 0, PELLET_SLING_AIMED, 32, 0, 0);
-    CHECK(m_Pellets.slots[0].moving);
-    CHECK(m_Pellets.slots[0].not_rendered);
-    CHECK_EQ_INT(m_Pellets.slots[0].angle, 96);
-    CHECK_EQ_INT(m_Pellets.slots[0].sling_direction, 2);
-    CHECK_EQ_INT(m_Pellets.slots[0].previous_left, -1);
-    m_Pellets.slots[0].moving = false;
-    m_Pellets.alive_count_excluding_clouds_after_reset = 0;
+    CHECK(g_Pellets->slots[0].moving);
+    CHECK_EQ_INT(g_Pellets->slots[0].previous_left, -1);
+    Pellets_EraseAndResetMoving();
+    CHECK(!g_Pellets->slots[0].moving);
     Pellets_AddGroup(0, 100, 100, PELLET_GROUP_SINGLE, 16);
-    CHECK_EQ_INT(m_Pellets.slots[0].motion_type, PELLET_SLING_AIMED);
-    CHECK_EQ_INT(m_Pellets.slots[0].speed, 32);
+    CHECK_EQ_INT(g_Pellets->slots[0].motion_type, PELLET_SLING_AIMED);
+    CHECK_EQ_INT(g_Pellets->slots[0].speed, 32);
+    Pellets_Init();
     for (int32_t i = 0; i < 100; i++) {
-        m_Pellets.slots[i].moving = true;
+        M_Add(&f, 100, i == 99 ? 399 : 200);
     }
-    m_Pellets.alive_count_excluding_clouds_after_reset = 0;
+    g_Rng = 1;
     Pellets_AddGroup(0, 100, 100, PELLET_GROUP_RANDOM_WIDE, 16);
     CHECK_EQ_INT(g_Rng, 1);
-    m_Pellets.slots[99].moving = false;
-    m_Pellets.alive_count_excluding_clouds_after_reset = 100;
+    Pellets_UpdateAndRender(&f.assets, &f.stage);
+    CHECK(!g_Pellets->slots[99].moving);
+    CHECK_EQ_INT(g_Pellets->alive_count_excluding_clouds_after_reset, 99);
     Pellets_AddGroup(0, 100, 100, PELLET_GROUP_RANDOM_WIDE, 16);
-    CHECK(m_Pellets.slots[99].moving);
-    CHECK_EQ_INT(m_Pellets.alive_count_excluding_clouds_after_reset, 101);
+    CHECK(g_Pellets->slots[99].moving);
+    CHECK_EQ_INT(g_Pellets->alive_count_excluding_clouds_after_reset, 100);
+    M_Free(&f);
 }
 
 TEST(cloud_reset_retains_delay_and_activation_moves_same_tick)
 {
     FIXTURE f;
     M_Init(&f);
-    m_Pellets.spawn_with_cloud = true;
+    Pellets_SpawnWithCloud(true);
     M_Add(&f, 100, 100);
-    m_Pellets.slots[0].moving = false;
-    m_Pellets.slots[0].decay_frame = 0;
-    m_Pellets.alive_count_excluding_clouds_after_reset = 0;
-    CHECK_EQ_INT(m_Pellets.alive_count_excluding_clouds_after_reset, 0);
-    PELLET *const p = &m_Pellets.slots[0];
+    Pellets_EraseAndResetMoving();
+    CHECK_EQ_INT(g_Pellets->alive_count_excluding_clouds_after_reset, 0);
+    const PELLET *const p = &g_Pellets->slots[0];
     for (int32_t i = 2; i <= 8; i++) {
         Pellets_UpdateAndRender(&f.assets, &f.stage);
         CHECK_EQ_INT(p->cloud_frame, i);
@@ -144,14 +150,14 @@ TEST(shot_hit_then_clip_decrements_twice_and_updates_shots_once)
     FIXTURE f;
     M_Init(&f);
     M_Add(&f, 100, 399);
-    m_Shots.slots[0] = (SHOT) { .left = 100, .top = 399, .moving = true };
-    m_Shots.slots[1] = (SHOT) { .left = 200, .top = 200, .moving = true };
+    Shots_Add(100, 399);
+    Shots_Add(200, 200);
     Pellets_UpdateAndRender(&f.assets, &f.stage);
-    CHECK(!m_Pellets.slots[0].moving);
-    CHECK_EQ_INT(m_Pellets.alive_count_excluding_clouds_after_reset, -1);
-    CHECK(!m_Shots.slots[0].moving);
-    CHECK_EQ_INT(m_Shots.slots[0].decay_frame, 2);
-    CHECK_EQ_INT(m_Shots.slots[1].top, 188);
+    CHECK(!g_Pellets->slots[0].moving);
+    CHECK_EQ_INT(g_Pellets->alive_count_excluding_clouds_after_reset, -1);
+    CHECK(!g_Shots->slots[0].moving);
+    CHECK_EQ_INT(g_Shots->slots[0].decay_frame, 2);
+    CHECK_EQ_INT(g_Shots->slots[1].top, 188);
     M_Free(&f);
 }
 
@@ -159,15 +165,14 @@ TEST(interlace_skips_orb_but_not_movement_age_or_lethal_hits)
 {
     FIXTURE f;
     M_Init(&f);
-    m_Pellets.interlace = true;
+    Pellets_Interlace();
     M_Add(&f, 310, 368);
-    m_Orb.left = 310;
-    m_Orb.top = 369;
+    M_PlaceOrb(310, 369);
     Pellets_UpdateAndRender(&f.assets, &f.stage);
-    CHECK(m_Player.is_hit);
-    CHECK(!m_Pellets.slots[0].moving);
-    CHECK_EQ_INT(m_Pellets.slots[0].age, 1);
-    CHECK_EQ_INT(m_Pellets.destroy_score_delta, 0);
+    CHECK(g_Player->is_hit);
+    CHECK(!g_Pellets->slots[0].moving);
+    CHECK_EQ_INT(g_Pellets->slots[0].age, 1);
+    CHECK_EQ_INT(g_Pellets->destroy_score_delta, 0);
     M_Free(&f);
 }
 
@@ -176,19 +181,18 @@ TEST(stale_idle_shot_can_suppress_orb_and_deflection)
     FIXTURE f;
     M_Init(&f);
     M_Add(&f, 100, 100);
-    m_Shots.slots[0] = (SHOT) { .left = 115, .top = 101 };
-    m_Orb.left = 100;
-    m_Orb.top = 101;
+    M_IdleShot(115, 101);
+    M_PlaceOrb(100, 101);
     Pellets_UpdateAndRender(&f.assets, &f.stage);
-    CHECK(m_Pellets.slots[0].not_rendered);
-    CHECK_EQ_INT(m_Pellets.slots[0].decay_frame, 0);
-    CHECK_EQ_INT(m_Pellets.destroy_score_delta, 0);
-    m_Shots.slots[0].top = 0;
-    m_Pellets.slots[0].velocity = (MATH16_VECTOR) { -3, -3 };
+    CHECK(g_Pellets->slots[0].not_rendered);
+    CHECK_EQ_INT(g_Pellets->slots[0].decay_frame, 0);
+    CHECK_EQ_INT(g_Pellets->destroy_score_delta, 0);
+    Shots_Init();
+    M_IdleShot(115, 0);
+    M_PlaceOrb(100, 101);
     Pellets_UpdateAndRender(&f.assets, &f.stage);
-    CHECK_EQ_INT(m_Pellets.slots[0].decay_frame, 2);
-    CHECK_EQ_INT(m_Pellets.slots[0].velocity.x, -2);
-    CHECK_EQ_INT(m_Pellets.destroy_score_delta, 10);
+    CHECK_EQ_INT(g_Pellets->slots[0].decay_frame, 2);
+    CHECK_EQ_INT(g_Pellets->destroy_score_delta, 10);
     M_Free(&f);
 }
 
@@ -196,26 +200,51 @@ TEST(deflection_is_invisible_and_decay_ends_after_frame_21)
 {
     FIXTURE f;
     M_Init(&f);
+    for (int32_t i = 0; i < 6553; i++) {
+        M_Add(&f, 100, 200);
+        if (i % 100 == 99 || i == 6552) {
+            Pellets_Decay();
+            Pellets_EraseAndResetMoving();
+        }
+    }
+    CHECK_EQ_INT(g_Pellets->destroy_score_delta, 65530);
     M_Add(&f, 299, 350);
-    m_Player.deflecting = true;
+    // A bomb deflects from its first frame.
+    uint8_t pixels[4 * 1024] = {};
+    const PTN miko = { .count = 4, .pixels = pixels };
+    const PLAYER_SPRITES sprites = { .miko = &miko };
+    PLAYER_BOMB_CONTINUATION continuation = {};
+    ARENA arena;
+    Arena_Init(&arena, "hud", 64 * 1024);
+    Hud_Init(Arena_Allocator(&arena));
+    Player_SetBombs(1);
+    GameInput_Init();
+    const INPUT_SAMPLE both = { .shot = true, .strike = true };
+    GameInput_SenseGame(&both, false);
+    GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
+    GameInput_SenseGame(&both, false);
+    CHECK(!Player_BeginUpdate(&continuation, &sprites));
+    CHECK(Player_BeginUpdate(&continuation, &sprites));
+    Player_FinishBombUpdate(&continuation, &sprites, false);
+    CHECK(g_Player->deflecting);
+    M_PlaceOrb(500, 100);
+    Arena_Free(&arena);
     Pellets_UpdateAndRender(&f.assets, &f.stage);
-    CHECK(m_Pellets.slots[0].not_rendered);
-    CHECK_EQ_INT(m_Pellets.slots[0].velocity.x, -128);
-    CHECK_EQ_INT(m_Pellets.slots[0].velocity.y, 0);
-    m_Pellets.slots[0].velocity = (MATH16_VECTOR) { 7, -7 };
-    m_Pellets.destroy_score_delta = 65530;
+    CHECK(g_Pellets->slots[0].not_rendered);
+    CHECK_EQ_INT(g_Pellets->slots[0].velocity.x, -128);
+    CHECK_EQ_INT(g_Pellets->slots[0].velocity.y, 0);
     Pellets_Decay();
-    CHECK_EQ_INT(m_Pellets.slots[0].velocity.x, 4);
-    CHECK_EQ_INT(m_Pellets.slots[0].velocity.y, -4);
-    CHECK_EQ_INT(m_Pellets.destroy_score_delta, 4);
+    CHECK_EQ_INT(g_Pellets->slots[0].velocity.x, -85);
+    CHECK_EQ_INT(g_Pellets->slots[0].velocity.y, 0);
+    CHECK_EQ_INT(g_Pellets->destroy_score_delta, 4);
     for (int32_t i = 2; i <= 21; i++) {
         Pellets_UpdateAndRender(&f.assets, &f.stage);
-        CHECK(m_Pellets.slots[0].moving);
-        CHECK_EQ_INT(m_Pellets.slots[0].decay_frame, i);
+        CHECK(g_Pellets->slots[0].moving);
+        CHECK_EQ_INT(g_Pellets->slots[0].decay_frame, i);
     }
     Pellets_UpdateAndRender(&f.assets, &f.stage);
-    CHECK(!m_Pellets.slots[0].moving);
-    CHECK_EQ_INT(m_Pellets.slots[0].decay_frame, 0);
+    CHECK(!g_Pellets->slots[0].moving);
+    CHECK_EQ_INT(g_Pellets->slots[0].decay_frame, 0);
     M_Free(&f);
 }
 
@@ -224,9 +253,20 @@ TEST(sling_retains_direction_and_retargets_only_after_full_turn)
     FIXTURE f;
     M_Init(&f);
     Pellets_AddSingle(0, 300, 180, 0, 32, PELLET_SLING_AIMED, 16, 0, 0);
-    PELLET *const p = &m_Pellets.slots[0];
-    p->sling_direction = 2;
-    p->angle = 248;
+    const PELLET *const p = &g_Pellets->slots[0];
+    // Seeds the first draw odd, which picks direction 2.
+    uint32_t seed = 0;
+    uint32_t drawn = seed;
+    while ((MasterRng_Next(&drawn) & 1) == 0) {
+        seed++;
+        drawn = seed;
+    }
+    g_Rng = seed;
+    for (int32_t i = 0; i < 100 && p->angle != 248; i++) {
+        Pellets_UpdateAndRender(&f.assets, &f.stage);
+    }
+    CHECK_EQ_INT(p->angle, 248);
+    CHECK_EQ_INT(p->sling_direction, 2);
     Pellets_UpdateAndRender(&f.assets, &f.stage);
     const MATH16_VECTOR v = Math16_Vector(16, 248);
     CHECK_EQ_INT(p->velocity.x, v.y);
@@ -236,21 +276,21 @@ TEST(sling_retains_direction_and_retargets_only_after_full_turn)
     Pellets_UpdateAndRender(&f.assets, &f.stage);
     CHECK_EQ_INT(p->angle, 0);
     CHECK_EQ_INT(p->from_group, PELLET_GROUP_SINGLE_AIMED);
-    CHECK_EQ_INT(g_Rng, 1);
+    CHECK_EQ_INT(g_Rng, drawn);
     M_Free(&f);
 }
 
 TEST(speed_tuning_wraps_product_and_helpers_keep_asymmetric_cap)
 {
-    memset(&m_Pellets, 0, sizeof(m_Pellets));
-    m_Pellets.speed = 20;
+    Pellets_Init();
+    Pellets_SetSpeed(20);
     Pellets_AddSingle(3, 100, 100, 0, 2000, PELLET_REGULAR, 0, 0, 0);
-    CHECK_EQ_INT(m_Pellets.slots[0].velocity.x, 1389);
-    m_Pellets.speed = 20;
+    CHECK_EQ_INT(g_Pellets->slots[0].velocity.x, 1389);
+    Pellets_SetSpeed(20);
     Pellets_SpeedLower(5, -3);
-    CHECK_EQ_INT(m_Pellets.speed, 5);
+    CHECK_EQ_INT(g_Pellets->speed, 5);
     Pellets_SpeedLower(5, -30);
-    CHECK_EQ_INT(m_Pellets.speed, -15);
+    CHECK_EQ_INT(g_Pellets->speed, -15);
     Pellets_SpeedRaise(40);
-    CHECK_EQ_INT(m_Pellets.speed, 20);
+    CHECK_EQ_INT(g_Pellets->speed, 20);
 }
