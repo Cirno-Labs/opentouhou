@@ -1,5 +1,5 @@
 #include "th01/boss/private.h"
-#include "th01/game_manager.h"
+#include "th01/gameplay.h"
 #include "th01/grz.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"

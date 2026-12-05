@@ -2,7 +2,7 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
 #include "th01/boss/b20j.c"
-#include "th01/game_manager.h"
+#include "th01/gameplay.h"
 #include "th01/hud_hp.c"
 #include "th01/orb.c"
 #include "th01/orb.h"

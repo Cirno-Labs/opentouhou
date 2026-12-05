@@ -1,9 +1,9 @@
-#include "th01/game_manager.h"
+#include "th01/gameplay/gameplay.h"
 
 #include "th01/boss/entity.h"
 #include "th01/boss/strategy.h"
 #include "th01/extend.h"
-#include "th01/gameplay/private.h"
+#include "th01/gameplay/life.h"
 #include "th01/hud_hp.h"
 #include "th01/items.h"
 #include "th01/miss.h"
@@ -20,69 +20,69 @@
 
 #include <string.h>
 
-GAME_MANAGER g_GameManager;
+GAMEPLAY g_Gameplay;
 const GAMEPLAY_ASSETS *g_GameplayAssets;
 
 static void M_Run(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    while (GameplayLife_Step(raw, host_tick)) {}
+    while (Gameplay_StepLife(raw, host_tick)) {}
 }
 
-const PTN *GameManager_StageSprites(void)
+const PTN *Gameplay_StageSprites(void)
 {
     const GAMEPLAY_ASSETS *const a = g_GameplayAssets;
-    return g_GameManager.boss_stage ? &a->boss_stage : &a->stage;
+    return g_Gameplay.boss_stage ? &a->boss_stage : &a->stage;
 }
 
-void GameManager_SyncSession(void)
+void Gameplay_SyncSession(void)
 {
     Session_Store(g_Stage->score, g_Player->remaining_bombs, g_Pellets->speed);
 }
 
-const BOSS_STRATEGY *GameManager_Boss(void)
+const BOSS_STRATEGY *Gameplay_Boss(void)
 {
     const BOSS boss = g_Stage->boss;
     return boss == BOSS_NONE ? nullptr : BossStrategy_Get(boss);
 }
 
-const void *GameManager_BossAssets(void)
+const void *Gameplay_BossAssets(void)
 {
     return g_GameplayAssets->bosses[g_Stage->boss];
 }
 
-BOSS_CONTEXT GameManager_BossContext(
+BOSS_CONTEXT Gameplay_BossContext(
     const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     const GAMEPLAY_ASSETS *const a = g_GameplayAssets;
     return (BOSS_CONTEXT) {
         .miko = &a->miko,
-        .stage = GameManager_StageSprites(),
+        .stage = Gameplay_StageSprites(),
         .raw = raw,
         .host_tick = host_tick,
     };
 }
 
-bool GameManager_BossCall(
+bool Gameplay_BossCall(
     bool (*const call)(const void *assets, const BOSS_CONTEXT *ctx),
     const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    const BOSS_CONTEXT ctx = GameManager_BossContext(raw, host_tick);
-    return call(GameManager_BossAssets(), &ctx);
+    const BOSS_CONTEXT ctx = Gameplay_BossContext(raw, host_tick);
+    return call(Gameplay_BossAssets(), &ctx);
 }
 
-void GameManager_CopyPage(const int32_t from, const int32_t to)
+void Gameplay_CopyPage(const int32_t from, const int32_t to)
 {
     memcpy(g_Video->pages[to], g_Video->pages[from], VIDEO_PAGE_SIZE);
 }
 
-void GameManager_Sense(const INPUT_SAMPLE *const raw)
+void Gameplay_Sense(const INPUT_SAMPLE *const raw)
 {
     if (GameInput_SenseGame(raw, false)) {
         Player_Hit();
     }
 }
 
-void GameManager_Draw(
+void Gameplay_Draw(
     const char *const text, const int32_t left, const int32_t top,
     const uint8_t color, const GAME_TEXT_WEIGHT weight, const bool clear)
 {
@@ -93,28 +93,28 @@ void GameManager_Draw(
     GameText_Draw(&g_GameplayAssets->menu_font, text, left, top, color, &style);
 }
 
-void GameManager_Init(
+void Gameplay_Init(
     const ALLOCATOR *const allocator, const GAMEPLAY_ASSETS *const assets)
 {
     g_GameplayAssets = assets;
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    memset(&g_Gameplay, 0, sizeof(g_Gameplay));
     Stage_Leave();
-    g_GameManager.wait_for_shot = true;
-    GameplayLife_BeginStage();
+    g_Gameplay.wait_for_shot = true;
+    Gameplay_BeginStage();
     StageObjects_Prepare(allocator);
     Hud_Init(allocator);
     HudHp_Init(allocator);
     Tram_Init(allocator);
     Palette_Init(&g_Palette);
-    Hud_Load(&assets->hud, GameManager_StageSprites(), &assets->hud_font);
+    Hud_Load(&assets->hud, Gameplay_StageSprites(), &assets->hud_font);
 }
 
-void GameManager_Reset(void)
+void Gameplay_Reset(void)
 {
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    memset(&g_Gameplay, 0, sizeof(g_Gameplay));
     Stage_Leave();
-    g_GameManager.wait_for_shot = true;
-    GameplayLife_BeginStage();
+    g_Gameplay.wait_for_shot = true;
+    Gameplay_BeginStage();
     Palette_Init(&g_Palette);
     memset(&g_StagePalette, 0, sizeof(g_StagePalette));
     Boss_Init();
@@ -152,24 +152,24 @@ void GameManager_Reset(void)
     Extend_Reset(g_Session->score);
     Rng_Seed(g_Session->frame_rand);
     Stage_BeginRun(g_Session->score, (uint8_t)(MasterRng_Next(&g_Rng) % 60));
-    g_GameManager.boss_stage = g_Session->stage_id % 5 == 4;
+    g_Gameplay.boss_stage = g_Session->stage_id % 5 == 4;
     StageGroup_Activate(&g_GameplayAssets->groups[Session_GetStageGroup()]);
     Video_SelectDrawingPage(0);
     Video_SelectVisiblePage(0);
     Video_SetScroll(0);
     Video_Clear(0);
     Hud_Load(
-        &g_GameplayAssets->hud, GameManager_StageSprites(),
+        &g_GameplayAssets->hud, Gameplay_StageSprites(),
         &g_GameplayAssets->hud_font);
 }
 
-void GameManager_Begin(
+void Gameplay_Begin(
     const bool keep_music, const INPUT_SAMPLE *const raw,
     const uint64_t host_tick)
 {
-    GameManager_Reset();
+    Gameplay_Reset();
     if (keep_music) {
-        g_GameManager.bgm_started = true;
+        g_Gameplay.bgm_started = true;
     } else {
         Sound_Load(11);
         Sound_Play();
@@ -177,14 +177,14 @@ void GameManager_Begin(
     M_Run(raw, host_tick);
 }
 
-void GameManager_Update(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
+void Gameplay_Update(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     M_Run(raw, host_tick);
 }
 
-void GameManager_Close(void)
+void Gameplay_Close(void)
 {
-    memset(&g_GameManager, 0, sizeof(g_GameManager));
+    memset(&g_Gameplay, 0, sizeof(g_Gameplay));
     Stage_Leave();
     g_GameplayAssets = nullptr;
 }

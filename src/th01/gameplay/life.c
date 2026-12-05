@@ -1,7 +1,10 @@
+#include "th01/gameplay/life.h"
+
 #include "th01/bomb.h"
 #include "th01/boss.h"
 #include "th01/extend.h"
-#include "th01/gameplay/private.h"
+#include "th01/gameplay/gameplay.h"
+#include "th01/gameplay/stage.h"
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/invincibility.h"
@@ -12,6 +15,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/rng.h"
+#include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/sound.h"
@@ -61,14 +65,13 @@ static PLAYER_SPRITES M_PlayerSprites(void)
 static void M_DefaultActors(void)
 {
     Sprite_PtnPut(&g_GameplayAssets->miko, 0, -1, g_Player->left, PLAYER_TOP);
-    Orb_Put(GameManager_StageSprites(), g_Orb->left, g_Orb->top, 0);
+    Orb_Put(Gameplay_StageSprites(), g_Orb->left, g_Orb->top, 0);
 }
 
 static bool M_BossTick(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    const BOSS_STRATEGY *const boss = GameManager_Boss();
-    return boss == nullptr
-        || GameManager_BossCall(boss->update, raw, host_tick);
+    const BOSS_STRATEGY *const boss = Gameplay_Boss();
+    return boss == nullptr || Gameplay_BossCall(boss->update, raw, host_tick);
 }
 
 static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
@@ -79,13 +82,13 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     GameInput_Consume(GAME_INPUT_PRESS_PAUSE);
     Hud_ScoreAndCombo();
     GameInput_DisableBomb(60);
-    Stage_UpdateObstacles(GameManager_StageSprites(), true);
-    const BOSS_STRATEGY *const boss = GameManager_Boss();
+    Stage_UpdateObstacles(Gameplay_StageSprites(), true);
+    const BOSS_STRATEGY *const boss = Gameplay_Boss();
     const int32_t song = boss != nullptr ? boss->song : Session_GetStageGroup();
-    if (!g_GameManager.bgm_started && song >= 0) {
+    if (!g_Gameplay.bgm_started && song >= 0) {
         Sound_Load((size_t)song);
         Sound_Play();
-        g_GameManager.bgm_started = true;
+        g_Gameplay.bgm_started = true;
     }
     GameInput_ResetGame();
     Player_ResumeInvincibility();
@@ -104,7 +107,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 
 static void M_StartFrames(void)
 {
-    g_GameManager.wait_for_shot = false;
+    g_Gameplay.wait_for_shot = false;
     GameInput_Consume(GAME_INPUT_PRESS_SHOT);
     Rng_Seed(g_Session->frame_rand);
     GameInput_OpenBombWindow();
@@ -116,7 +119,7 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
 {
     m_AfterPlayer = after;
     const PLAYER_SPRITES sprites = M_PlayerSprites();
-    if (Player_BeginUpdate(&g_GameManager.player_bomb, &sprites)) {
+    if (Player_BeginUpdate(&g_Gameplay.player_bomb, &sprites)) {
         const BOMB_UPDATE result = Bomb_BeginUpdate(
             &g_GameplayAssets->miko, &g_GameplayAssets->bomb,
             (int16_t)g_Player->bomb_frame);
@@ -125,7 +128,7 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
             return;
         }
         Player_FinishBombUpdate(
-            &g_GameManager.player_bomb, &sprites, result == BOMB_UPDATE_DONE);
+            &g_Gameplay.player_bomb, &sprites, result == BOMB_UPDATE_DONE);
     }
     m_LifePhase = after;
 }
@@ -135,8 +138,8 @@ static void M_BeginBlackOut(const SCENE_EVENT event)
 {
     m_BlackOutEvent = event;
     Palette_BeginFade(
-        &g_GameManager.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
-    Wait_BeginEdge(&g_GameManager.wait);
+        &g_Gameplay.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
+    Wait_BeginEdge(&g_Gameplay.wait);
     Wait_Mask(true);
     m_LifePhase = GP_LIFE_BLACK_OUT;
 }
@@ -146,7 +149,7 @@ static void M_BeginNextStage(void)
     if (g_Pellets->speed < 0) {
         Pellets_SetSpeed(0);
     }
-    GameManager_SyncSession();
+    Gameplay_SyncSession();
     if (g_Session->stage_id % 5 == 4 || g_Stage->boss != BOSS_NONE) {
         Sound_Fade();
         M_BeginBlackOut(SCENE_EVENT_NEXT_STAGE);
@@ -155,13 +158,13 @@ static void M_BeginNextStage(void)
         Video_SelectDrawingPage(1);
         StageObjects_PutAllBackgrounds();
         Video_SelectDrawingPage(0);
-        GameplayLife_BeginStage();
+        Gameplay_BeginStage();
     }
 }
 
 static void M_RecordVictory(void)
 {
-    GameManager_SyncSession();
+    Gameplay_SyncSession();
     Session_FinishStory();
     Session_RaiseHighest(g_Stage->score);
 }
@@ -169,7 +172,7 @@ static void M_RecordVictory(void)
 // Runs the first step of the life exit and returns whether the tick goes on.
 static bool M_Exit(void)
 {
-    if (!Wait_EdgeReady(&g_GameManager.wait)) {
+    if (!Wait_EdgeReady(&g_Gameplay.wait)) {
         return false;
     }
     Video_SetScroll(0);
@@ -179,7 +182,7 @@ static bool M_Exit(void)
     if (g_Stage->cleared) {
         Player_ClearHit();
         if (g_Stage->boss != BOSS_NONE) {
-            g_GameManager.wait_for_shot = true;
+            g_Gameplay.wait_for_shot = true;
         }
         Stage_Advance();
         Session_AdvanceStage();
@@ -194,27 +197,27 @@ static bool M_Exit(void)
     Sound_Effect(SOUND_EFFECT_MISS);
     Session_LoseLife();
     Session_StoreResidentLives();
-    Miss_Begin(&g_GameplayAssets->miko, GameManager_StageSprites());
+    Miss_Begin(&g_GameplayAssets->miko, Gameplay_StageSprites());
     m_LifePhase = GP_LIFE_MISS;
     return true;
 }
 
-void GameplayLife_BeginStage(void)
+void Gameplay_BeginStage(void)
 {
-    GameplayStage_Begin();
+    Gameplay_BeginStageStart();
     m_LifePhase = GP_LIFE_STAGE;
 }
 
-void GameplayLife_Begin(void)
+void Gameplay_BeginLife(void)
 {
     m_LifePhase = GP_LIFE_BEGIN;
 }
 
-bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
+bool Gameplay_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_LifePhase) {
     case GP_LIFE_STAGE:
-        return GameplayStage_Step(raw, host_tick);
+        return Gameplay_StepStageStart(raw, host_tick);
     case GP_LIFE_BEGIN:
         M_LifeBegin(raw, host_tick);
         return true;
@@ -225,11 +228,11 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         m_LifePhase = GP_LIFE_WAIT_SHOT;
         return true;
     case GP_LIFE_WAIT_SHOT:
-        if (g_Stage->boss != BOSS_NONE || !g_GameManager.wait_for_shot
+        if (g_Stage->boss != BOSS_NONE || !g_Gameplay.wait_for_shot
             || g_GameInput->shot) {
             M_StartFrames();
         } else {
-            GameManager_Sense(raw);
+            Gameplay_Sense(raw);
             M_PlayerBegin(GP_LIFE_WAIT_SHOT_DELAY);
         }
         return true;
@@ -243,7 +246,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     case GP_LIFE_FRAME_BEGIN:
         if (g_Player->is_hit) {
             Stage_EndLife();
-            Wait_BeginEdge(&g_GameManager.wait);
+            Wait_BeginEdge(&g_Gameplay.wait);
             m_LifePhase = GP_LIFE_EXIT;
             return true;
         }
@@ -255,7 +258,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
                 Pellets_SpeedRaise(1);
             }
         }
-        GameManager_Sense(raw);
+        Gameplay_Sense(raw);
         Player_TickInvincibility();
         M_PlayerBegin(GP_LIFE_ITEMS);
         return true;
@@ -266,13 +269,13 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         }
         const PLAYER_SPRITES sprites = M_PlayerSprites();
         Player_FinishBombUpdate(
-            &g_GameManager.player_bomb, &sprites, result == BOMB_UPDATE_DONE);
+            &g_Gameplay.player_bomb, &sprites, result == BOMB_UPDATE_DONE);
         m_LifePhase = m_AfterPlayer;
         return true;
     }
     case GP_LIFE_ITEMS:
         Items_UpdateAndRender(
-            GameManager_StageSprites(), &g_GameplayAssets->item_font);
+            Gameplay_StageSprites(), &g_GameplayAssets->item_font);
         Stage_AdvanceFrame();
         Orb_AdvanceForceFrame();
         Player_AdvanceBombFrame();
@@ -287,23 +290,23 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         m_LifePhase = GP_LIFE_BOSS;
         return true;
     case GP_LIFE_BOSS:
-        if (!g_GameManager.waiting) {
+        if (!g_Gameplay.waiting) {
             Invincibility_UpdateAndRender(
-                &g_GameManager.invincibility, &g_GameplayAssets->invincibility);
-            g_GameManager.waiting = true;
+                &g_Gameplay.invincibility, &g_GameplayAssets->invincibility);
+            g_Gameplay.waiting = true;
         }
         if (!M_BossTick(raw, host_tick)) {
             return false;
         }
-        g_GameManager.waiting = false;
+        g_Gameplay.waiting = false;
         ShootoutLasers_UpdateAll(g_GameplayAssets->lasers);
         m_LifePhase = GP_LIFE_ORB;
         return Stage_BeginOrbComposite(
-            GameManager_StageSprites(), &g_GameplayAssets->hud_font,
+            Gameplay_StageSprites(), &g_GameplayAssets->hud_font,
             g_GameplayAssets->pellets);
     case GP_LIFE_ORB:
         if (!Stage_ResumeOrbComposite(
-                GameManager_StageSprites(), &g_GameplayAssets->hud_font,
+                Gameplay_StageSprites(), &g_GameplayAssets->hud_font,
                 g_GameplayAssets->pellets)) {
             return false;
         }
@@ -330,8 +333,7 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     case GP_LIFE_EXIT:
         return M_Exit();
     case GP_LIFE_MISS:
-        if (!Miss_Resume(
-                &g_GameplayAssets->miko, GameManager_StageSprites(), 1)) {
+        if (!Miss_Resume(&g_GameplayAssets->miko, Gameplay_StageSprites(), 1)) {
             return false;
         }
         Player_ClearHit();
@@ -348,12 +350,12 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         M_BeginBlackOut(SCENE_EVENT_GAME_CLEAR);
         return true;
     case GP_LIFE_BLACK_OUT:
-        if (!Wait_EdgeReady(&g_GameManager.wait)) {
+        if (!Wait_EdgeReady(&g_Gameplay.wait)) {
             return false;
         }
-        Palette_FadeStep(&g_GameManager.switch_fade, &g_Palette);
-        if (g_GameManager.switch_fade.remaining > 0) {
-            Wait_BeginEdge(&g_GameManager.wait);
+        Palette_FadeStep(&g_Gameplay.switch_fade, &g_Palette);
+        if (g_Gameplay.switch_fade.remaining > 0) {
+            Wait_BeginEdge(&g_Gameplay.wait);
             return true;
         }
         Scene_Notify(m_BlackOutEvent);
@@ -362,12 +364,12 @@ bool GameplayLife_Step(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     return true;
 }
 
-void GameManager_Continue(void)
+void Gameplay_Continue(void)
 {
     M_BeginBlackOut(SCENE_EVENT_CONTINUE);
 }
 
-void GameManager_Quit(void)
+void Gameplay_Quit(void)
 {
     M_BeginBlackOut(SCENE_EVENT_ABORT_GAME);
 }

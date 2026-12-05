@@ -51,7 +51,7 @@ th01_lib = static_library(
   'score.c',
   'invincibility.c',
   'assets/loaders/gameplay.c',
-  'game_manager.c',
+  'gameplay/gameplay.c',
   'gameplay/life.c',
   'gameplay/stage.c',
   'video.c',
