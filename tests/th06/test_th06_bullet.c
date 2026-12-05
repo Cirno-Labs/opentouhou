@@ -9,7 +9,7 @@
 #include "th06/ascii.h"
 #include "th06/bullet.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
@@ -140,7 +140,8 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetStageCleared(false);
     memset(&g_Player, 0, sizeof(g_Player));

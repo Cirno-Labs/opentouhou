@@ -1,10 +1,12 @@
 #include "tests/test.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
+#include "th06/playfield.h"
 #include "th06/session.h"
 
 TEST(add_rank_carries_hundredths_and_stops_at_max)
 {
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetRank(10);
     SESSION session = *g_Session;
@@ -20,7 +22,8 @@ TEST(add_rank_carries_hundredths_and_stops_at_max)
 
 TEST(sub_rank_borrows_hundredths_and_stops_at_min)
 {
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetRank(10);
     SESSION session = *g_Session;

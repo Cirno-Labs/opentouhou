@@ -10,7 +10,7 @@
 #include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
+#include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/scenes/ending.h"
@@ -143,7 +143,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     Progress_Reset();
     Session_SetDifficulty(1);

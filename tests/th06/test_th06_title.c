@@ -10,8 +10,8 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
+#include "th06/playfield.h"
 #include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
@@ -90,7 +90,8 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Saves_Load();
     Settings_Reset();
@@ -98,7 +99,7 @@ static void M_Setup(const char *const case_name)
     Buttons_SetSharedFocus(false);
     memset(&m_Input, 0, sizeof(m_Input));
     Sound_Reset();
-    fake_GameManager = (FAKE_GAME_MANAGER) {};
+    fake_Gameplay = (FAKE_GAMEPLAY) {};
     CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
 }
 
@@ -378,7 +379,7 @@ TEST(a_replay_starts_with_the_lives_of_its_first_stage)
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK(M_TitleRemoved());
     CHECK(g_Session->run.in_replay);
-    CHECK_EQ_STR(g_GameManager->mode.replay_path, "replay/th6_07.rpy");
+    CHECK_EQ_STR(fake_Gameplay.start.replay_path, "replay/th6_07.rpy");
     CHECK_EQ_INT(g_Session->run.difficulty, 2);
     CHECK_EQ_INT(g_Session->run.character, 1);
     CHECK_EQ_INT(g_Session->run.shot_type, 1);
@@ -412,7 +413,7 @@ TEST(the_demo_starts_after_720_idle_calcs)
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK(g_Session->run.in_demo);
     CHECK(g_Session->run.in_replay);
-    CHECK_EQ_STR(g_GameManager->mode.replay_path, "data/demo/demo00.rpy");
+    CHECK_EQ_STR(fake_Gameplay.start.replay_path, "data/demo/demo00.rpy");
     CHECK_EQ_INT(g_Session->run.stage, 3);
     CHECK_EQ_INT(g_Session->run.difficulty, 3);
     M_Teardown();
@@ -767,10 +768,10 @@ TEST(the_replay_menu_after_a_replay_takes_the_scanned_list)
     M_Run(40);
     M_Press(m_Shoot);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
-    const size_t length = strlen(g_GameManager->mode.replay_path);
+    const size_t length = strlen(fake_Gameplay.start.replay_path);
     CHECK(
         strcmp(
-            g_GameManager->mode.replay_path + length - 17, "replay/th6_02.rpy")
+            fake_Gameplay.start.replay_path + length - 17, "replay/th6_02.rpy")
         == 0);
     CHECK_EQ_INT(g_Session->run.stage, 0);
     M_Teardown();
@@ -798,10 +799,10 @@ TEST(the_title_menu_asks_for_a_scan_when_the_replay_menu_opens)
     M_Run(40);
     M_Press(m_Shoot);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
-    const size_t length = strlen(g_GameManager->mode.replay_path);
+    const size_t length = strlen(fake_Gameplay.start.replay_path);
     CHECK(
         strcmp(
-            g_GameManager->mode.replay_path + length - 21,
+            fake_Gameplay.start.replay_path + length - 21,
             "replay/th6_ud0001.rpy")
         == 0);
     M_Teardown();

@@ -9,7 +9,7 @@
 #include "th07/buttons.h"
 #include "th07/files.h"
 #include "th07/game.h"
-#include "th07/game_manager.h"
+#include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
@@ -134,7 +134,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     Settings_Reset();
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     Progress_Reset();
     Buttons_Clear();
@@ -148,7 +148,7 @@ static void M_Setup(const char *const case_name)
     Settings_Set(&settings);
     Saves_Load();
     Sound_Reset();
-    fake_GameManager = (FAKE_GAME_MANAGER) { .on_register = M_Register };
+    fake_Gameplay = (FAKE_GAMEPLAY) { .on_register = M_Register };
     m_RecordingAtRegister = false;
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
 }
@@ -310,7 +310,7 @@ TEST(title_stays_without_a_request)
 TEST(title_goes_to_gameplay)
 {
     M_StartGameplay("gameplay", 1);
-    CHECK_EQ_INT(fake_GameManager.register_count, 1);
+    CHECK_EQ_INT(fake_Gameplay.register_count, 1);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 0);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 1);
     M_Teardown();
@@ -380,11 +380,11 @@ TEST(next_stage_reregisters_the_game)
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     CHECK(M_Tick(&m_NoInput));
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
-    CHECK_EQ_INT(fake_GameManager.remove_count, 1);
-    CHECK_EQ_INT(fake_GameManager.register_count, 2);
+    CHECK_EQ_INT(fake_Gameplay.remove_count, 1);
+    CHECK_EQ_INT(fake_Gameplay.register_count, 2);
     CHECK_EQ_INT(g_Session->run.stage, 3);
-    CHECK(fake_GameManager.remove_next_stage);
-    CHECK(fake_GameManager.register_next_stage);
+    CHECK(fake_Gameplay.remove_next_stage);
+    CHECK(fake_Gameplay.register_next_stage);
     CHECK(m_RecordingAtRegister);
     M_Teardown();
 }
@@ -397,9 +397,9 @@ TEST(retry_starts_a_game_from_the_first_stage)
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_GAMEPLAY);
     CHECK_EQ_INT(g_Session->run.stage, 1);
-    CHECK_EQ_INT(fake_GameManager.register_count, 2);
-    CHECK(fake_GameManager.register_retry);
-    CHECK(!fake_GameManager.register_next_stage);
+    CHECK_EQ_INT(fake_Gameplay.register_count, 2);
+    CHECK(fake_Gameplay.register_retry);
+    CHECK(!fake_Gameplay.register_next_stage);
     CHECK(!m_RecordingAtRegister);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 1);
     M_Teardown();
@@ -428,7 +428,7 @@ TEST(gameplay_to_title_discards_the_replay)
     SceneTest_SwitchTo(&g_SceneFlow, SCENE_TITLE);
     M_Tick(&m_NoInput);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
-    CHECK_EQ_INT(fake_GameManager.remove_count, 1);
+    CHECK_EQ_INT(fake_Gameplay.remove_count, 1);
     CHECK_EQ_INT(M_CalcCount(M_RECORD_PRIORITY), 0);
     CHECK_EQ_INT(M_CalcCount(M_TITLE_PRIORITY), 1);
     M_Teardown();
@@ -533,7 +533,7 @@ TEST(a_dropped_calc_merges_the_next_buttons)
     M_Setup("dropped");
     M_Tick(&m_NoInput);
     M_Tick(&m_Shoot);
-    fake_GameManager.state.mode.calc_dropped = true;
+    fake_Gameplay.state.calc_dropped = true;
     M_Tick(&m_Bomb);
     CHECK_EQ_INT(g_Buttons->word, 0x3);
     CHECK_EQ_INT(g_Buttons->previous_word, 0);

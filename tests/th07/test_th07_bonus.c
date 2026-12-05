@@ -5,8 +5,9 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
+#include "th07/playfield.h"
 #include "th07/scenes/bonus.h"
+#include "th07/session.h"
 #include "th07/strings.h"
 
 #include "core/base/memory.h"
@@ -19,7 +20,7 @@
 // items and 70003 cherry, which give 985003 before the rank and penalty.
 static void M_SetUp(void)
 {
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     Anm_Init(&g_HeapAllocator);

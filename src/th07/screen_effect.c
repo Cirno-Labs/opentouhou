@@ -1,8 +1,8 @@
 #include "th07/screen_effect.h"
 
 #include "th07/anm.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
+#include "th07/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/memory.h"
@@ -125,7 +125,7 @@ static float M_ShakeAxis(const float shake)
 static CHAIN_STATUS M_Shake(void *const arg)
 {
     M_EFFECT *const effect = arg;
-    if (g_GameManager->stage_frames <= 1) {
+    if (g_Session->run.stage_frames <= 1) {
         return CHAIN_REMOVE;
     }
     Timer_TickAt(&effect->timer, GameTime_GetSpeed());

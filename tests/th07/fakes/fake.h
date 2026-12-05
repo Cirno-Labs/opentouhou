@@ -11,13 +11,13 @@
 #include "th07/enemy.h"
 #include "th07/enemy/ecl/ecl.h"
 #include "th07/enemy/ecl/file.h"
-#include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/replay.h"
 #include "th07/scene.h"
+#include "th07/scenes/gameplay.h"
 #include "th07/stage.h"
 
 #include "core/base/result.h"
@@ -329,10 +329,11 @@ typedef struct {
     bool register_retry;
     int32_t remove_count;
     bool remove_next_stage;
-    // GameManager_Register returns what this returns, when set.
+    // The begin of g_SceneGameplay returns what this returns, when set.
     RESULT (*on_register)(void);
-    GAME_MANAGER state; // what g_GameManager shows
-} FAKE_GAME_MANAGER;
+    SCENE_EVENT_START_ARGS start; // the payload of the last begin that had one
+    GAMEPLAY state; // what g_Gameplay shows
+} FAKE_GAMEPLAY;
 
 typedef struct {
     int32_t starts;
@@ -351,7 +352,7 @@ extern FAKE_EFFECT fake_Effect;
 extern FAKE_ENEMY fake_Enemy;
 // What g_Enemies shows.
 extern ENEMY_MANAGER fake_Enemies;
-extern FAKE_GAME_MANAGER fake_GameManager;
+extern FAKE_GAMEPLAY fake_Gameplay;
 extern FAKE_GAME_TIMER fake_GameTimer;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.

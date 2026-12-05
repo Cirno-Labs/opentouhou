@@ -8,7 +8,6 @@
 #include "th07/anm.h"
 #include "th07/effect.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
@@ -90,7 +89,7 @@ static void M_WriteAnm(const char *const name, const int32_t script)
 // the effect types, and sprites for it and for the petals.
 static void M_Setup(const char *const case_name, const int32_t stage)
 {
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Stage, 0, sizeof(fake_Stage));

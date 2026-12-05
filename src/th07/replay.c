@@ -1,9 +1,9 @@
 #include "th07/replay.h"
 
 #include "th07/buttons.h"
-#include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/saves.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 
@@ -736,7 +736,7 @@ static CHAIN_STATUS M_Record(void *const arg)
         replay->skip_record = false;
         return CHAIN_CONTINUE;
     }
-    if (!g_GameManager->mode.playing || !M_IsReady(replay)) {
+    if (!g_Session->run.playing || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
     if (!g_Settings->fix_input_lag) {
@@ -773,7 +773,7 @@ static CHAIN_STATUS M_Record(void *const arg)
 static CHAIN_STATUS M_Play(void *const arg)
 {
     M_REPLAY *const replay = arg;
-    if (!g_GameManager->mode.playing || g_Session->run.score_disabled
+    if (!g_Session->run.playing || g_Session->run.score_disabled
         || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
@@ -814,7 +814,7 @@ static CHAIN_STATUS M_Play(void *const arg)
 static CHAIN_STATUS M_Restart(void *const arg)
 {
     const M_REPLAY *const replay = arg;
-    if (!g_GameManager->mode.playing || !M_IsReady(replay)) {
+    if (!g_Session->run.playing || !M_IsReady(replay)) {
         return CHAIN_CONTINUE;
     }
     if (Gui_IsMsgRunning() && Gui_IsMsgSkippable() && replay->frame % 3 != 2) {

@@ -7,7 +7,6 @@
 #include "th07/anm.h"
 #include "th07/effect.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -142,7 +141,7 @@ static RESULT M_Setup(
     Anm_Init(&g_HeapAllocator);
     Anm_ResetColorModulation();
     Chain_Init();
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     memset(&g_Player, 0, sizeof(g_Player));
     memset(&fake_Gui, 0, sizeof(fake_Gui));

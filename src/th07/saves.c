@@ -1,6 +1,5 @@
 #include "th07/saves.h"
 
-#include "th07/game_manager.h"
 #include "th07/replay.h"
 #include "th07/session.h"
 
@@ -1110,7 +1109,7 @@ void Saves_SetDate(const char *const date)
 
 void Saves_CountFrames(const float tick_rate)
 {
-    if (!g_GameManager->mode.playing) {
+    if (!g_Session->run.playing) {
         return;
     }
     const float target = 60.0f;

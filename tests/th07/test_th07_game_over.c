@@ -5,13 +5,13 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/scenes/game_over.h"
+#include "th07/session.h"
 #include "th07/sound.h"
 
 #include "core/base/color.h"
@@ -50,7 +50,7 @@ static void M_SetSpriteWidth(const int32_t index, const float width)
 
 static void M_Setup(void)
 {
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     Progress_Reset();
     memset(&g_Player, 0, sizeof(g_Player));

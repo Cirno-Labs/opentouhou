@@ -4,7 +4,6 @@
 #include "th06/buttons.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item.h"
@@ -14,6 +13,7 @@
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
+#include "th06/scenes/gameplay.h"
 #include "th06/screen_effect.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -21,6 +21,7 @@
 
 #include "core/base/color.h"
 #include "stg/random.h"
+#include "stg/scene_strategy.h"
 
 #include <string.h>
 
@@ -73,6 +74,11 @@ static RESULT M_Register(const char event)
     M_Event(event);
     return m_Fail == event ? FAIL("test setup failure") : OK;
 }
+
+// Shows the event and the payload that the tests set to the gameplay
+// scene; no driver runs.
+static SCENE_STACK m_Stack;
+const SCENE_STACK *const g_SceneStack = &m_Stack;
 
 void Scene_NotifyWith(
     const SCENE_EVENT event, const void *const payload, const size_t size)
@@ -243,6 +249,15 @@ void Gui_RemoveDraw(void)
 {
 }
 
+void Replay_Discard(void)
+{
+}
+
+// Keeps the text: the test loads no sprites.
+void Ascii_Reset(void)
+{
+}
+
 void Replay_EndStage(void)
 {
     M_Event('r');
@@ -326,7 +341,11 @@ static void M_Setup(void)
 {
     Chain_Shutdown();
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
+    memset(&m_Stack, 0, sizeof(m_Stack));
+    static const SCENE_STRATEGY *const gameplay[] = { &g_SceneGameplay };
+    CHECK(Result_Ignore(SceneStrategy_InitAll(gameplay, 1)));
     Session_Reset();
     Random_SetSeed(1234);
     Buttons_Clear();
@@ -355,7 +374,7 @@ static void M_Setup(void)
 
 static void M_Start(void)
 {
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(SceneStrategy_Begin(&g_SceneGameplay, SCENE_TITLE)));
     Chain_InitElem(&m_AfterElem, M_After, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_AfterElem, 6)));
 }
@@ -412,11 +431,9 @@ TEST(removal_uses_original_module_order_and_stops_playing)
     M_Setup();
     M_Start();
     m_EventCount = 0;
-    GameManager_Remove();
+    SceneStrategy_End(SCENE_NONE);
     CHECK_EQ_STR(m_Events, "sbpelfgr");
-    CHECK(!g_GameManager->mode.playing);
-    GameManager_Remove();
-    CHECK_EQ_STR(m_Events, "sbpelfgr");
+    CHECK(!g_Session->run.playing);
 }
 
 TEST(next_stage_keeps_totals_and_score_before_final_reset)
@@ -433,11 +450,11 @@ TEST(next_stage_keeps_totals_and_score_before_final_reset)
     session.stats.deaths = 2;
     session.rank.sub = 88;
     Session_Restore(&session);
-    GameManager_Remove();
-    Session_SetStageCleared(true);
+    SceneStrategy_End(SCENE_NONE);
+    m_Stack.event = SCENE_EVENT_NEXT_STAGE;
     Random_SetSeed(4321);
     m_EventCount = 0;
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(SceneStrategy_Begin(&g_SceneGameplay, SCENE_GAMEPLAY)));
     CHECK_EQ_STR(m_Events, "SPBELFGW");
     CHECK_EQ_INT(g_Session->run.stage, 2);
     CHECK_EQ_INT(g_Session->score.shown, 12345678);
@@ -481,10 +498,10 @@ TEST(module_failure_keeps_the_element_for_original_cleanup)
 {
     M_Setup();
     m_Fail = 'E';
-    CHECK(!Result_Ignore(GameManager_Register()));
+    CHECK(!Result_Ignore(SceneStrategy_Begin(&g_SceneGameplay, SCENE_TITLE)));
     CHECK_EQ_STR(m_Events, "DSPBE");
     CHECK(g_Chain->calc.next != nullptr);
-    GameManager_Remove();
+    SceneStrategy_End(SCENE_NONE);
     CHECK_EQ_STR(m_Events, "DSPBEsbpelfgr");
 }
 
@@ -554,8 +571,8 @@ TEST(pause_stops_later_calc)
     Chain_RunCalc();
     CHECK(Scene_IsOpen(SCENE_PAUSE));
     CHECK_EQ_INT(m_AfterCalls, 0);
-    CHECK_EQ_INT(g_GameManager->stage_frames, 0);
-    CHECK(!g_GameManager->mode.playing);
+    CHECK_EQ_INT(g_Session->run.stage_frames, 0);
+    CHECK(!g_Session->run.playing);
     CHECK(g_Playfield->area.x == 32.0f);
 }
 
@@ -570,7 +587,7 @@ TEST(continue_menu_stops_later_calc_and_score_changes)
     Chain_RunCalc();
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_Session->score.shown, 0);
-    CHECK_EQ_INT(g_GameManager->stage_frames, 0);
+    CHECK_EQ_INT(g_Session->run.stage_frames, 0);
 }
 
 TEST(score_counts_up_in_tens_and_extends_at_most_once_per_calc)
@@ -591,7 +608,7 @@ TEST(score_counts_up_in_tens_and_extends_at_most_once_per_calc)
     CHECK_EQ_INT(g_Session->score.high, 20000010);
     Chain_RunCalc();
     CHECK_EQ_INT(g_Session->score.next_extend, 1);
-    CHECK_EQ_INT(g_GameManager->stage_frames, 2);
+    CHECK_EQ_INT(g_Session->run.stage_frames, 2);
 }
 
 TEST(extend_queues_its_sound_only_below_eight_lives)
@@ -620,7 +637,7 @@ TEST(stage_music_plays_on_add_and_stops_on_removal)
     M_Start();
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
     CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th06_02.mid");
-    GameManager_Remove();
+    SceneStrategy_End(SCENE_NONE);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
 }
 
@@ -629,7 +646,7 @@ TEST(demo_leaves_the_music_alone)
     M_Setup();
     Session_SetDemo(true);
     M_Start();
-    GameManager_Remove();
+    SceneStrategy_End(SCENE_NONE);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
 }
 
@@ -656,9 +673,15 @@ TEST(score_clamps_and_does_not_fall_below_the_shown_score)
 TEST(demo_fades_then_returns_to_title_and_accepts_any_button)
 {
     M_Setup();
-    Session_SetDemo(true);
+    const SCENE_EVENT_START_ARGS start = {
+        .kind = SCENE_EVENT_START_DEMO,
+        .replay_path = "data/demo/demo00.rpy",
+        .demo_fade_frame = 4,
+    };
+    m_Stack.payload = &start;
+    m_Stack.payload_size = sizeof(start);
     M_Start();
-    GameManager_StartDemo("data/demo/demo00.rpy", 4);
+    m_Stack.payload = nullptr;
     for (int32_t i = 0; i < 3; i++) {
         Chain_RunCalc();
     }
@@ -728,7 +751,7 @@ TEST(the_end_of_a_stage_picks_the_next_scene)
     CHECK(g_Session->run.game_cleared);
     CHECK_EQ_INT(M_EndStage(7, 4, false, true), SCENE_EVENT_REPLAY_END);
     CHECK(!g_Session->run.game_cleared);
-    GameManager_Remove();
+    SceneStrategy_End(SCENE_NONE);
 }
 
 TEST(a_stage_clear_opens_the_bonus)
@@ -739,5 +762,5 @@ TEST(a_stage_clear_opens_the_bonus)
     m_GuiResult.stage_cleared = true;
     m_GuiCalc(nullptr);
     CHECK_EQ_INT(m_Event, SCENE_EVENT_STAGE_CLEAR);
-    GameManager_Remove();
+    SceneStrategy_End(SCENE_NONE);
 }

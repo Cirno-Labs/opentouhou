@@ -4,7 +4,7 @@
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/replay_lzss_literals.h"
-#include "th07/game_manager.h"
+#include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
@@ -115,7 +115,7 @@ static bool M_FileEquals(
 
 static void M_SetUp(const char *const user_dir)
 {
-    GameManager_Reset();
+    Playfield_Reset();
     Progress_Reset();
     Session_Reset();
     Session_SetShotIndex(2);
@@ -339,7 +339,7 @@ TEST(the_clock_counts_frames_only_while_playing)
     Saves_ResetFrames();
     Saves_SetDate("12/24");
     Saves_CountFrames(60.0f);
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     const float rates[] = { 60.0f, 50.0f, 40.0f, 20.0f };
     for (int32_t i = 0; i < 4; i++) {
         Saves_CountFrames(rates[i]);

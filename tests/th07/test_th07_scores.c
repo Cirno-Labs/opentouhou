@@ -12,9 +12,9 @@
 #include "th07/buttons.h"
 #include "th07/enemy.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
@@ -108,7 +108,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     Saves_Load();
     Progress_LoadPlayStats();
@@ -443,9 +443,9 @@ static void M_RecordStage(void)
     Session_SetStage(1);
     CHECK(Result_Log(
         Replay_Register(REPLAY_RECORD, "replay/th7_00.rpy"), LOG_LEVEL_ERROR));
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     M_Run(31);
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
 }
 
 // Chooses slot 2.

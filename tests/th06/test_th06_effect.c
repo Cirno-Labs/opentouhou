@@ -7,7 +7,7 @@
 #include "th06/anm.h"
 #include "th06/effect.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/session.h"
 
@@ -51,7 +51,8 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "effects.anm", 669), LOG_LEVEL_ERROR));
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Session_SetStage(stage);
     CHECK(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));

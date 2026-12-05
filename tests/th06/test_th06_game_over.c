@@ -2,7 +2,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/scenes/game_over.h"
 #include "th06/session.h"
@@ -32,7 +32,8 @@ static int32_t m_SetSprite;
 static void M_Reset(void)
 {
     memset(&m_AsciiText, 0, sizeof(m_AsciiText));
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Buttons_Clear();
     m_Requested = M_NO_EVENT;

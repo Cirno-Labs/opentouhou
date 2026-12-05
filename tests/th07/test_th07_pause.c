@@ -5,7 +5,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/playfield.h"
@@ -56,7 +55,7 @@ static void M_SetSpriteWidth(const int32_t index, const float width)
 // Sets up the menu's world, drawing to the recorder when renderer is set.
 static void M_SetUpWith(const bool renderer)
 {
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     Progress_Reset();
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));

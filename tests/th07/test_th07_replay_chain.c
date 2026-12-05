@@ -4,10 +4,11 @@
 #include "tests/th07/replay_lzss_literals.h"
 #include "th07/buttons.h"
 #include "th07/enemy.h"
-#include "th07/game_manager.h"
 #include "th07/gui.h"
 #include "th07/player.h"
+#include "th07/playfield.h"
 #include "th07/replay.h"
+#include "th07/saves.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 
@@ -233,11 +234,11 @@ static void M_SetUp(const int32_t stage)
     Settings_Set(&settings);
     Buttons_Clear();
     Buttons_ClearPlay();
-    GameManager_Reset();
+    Playfield_Reset();
     Replay_Reset();
     Session_Reset();
     Session_SetStage(stage);
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Session_SetReplay(true);
     SESSION session = *g_Session;
     session.cherry.offset = M_CHERRY_OFFSET;
@@ -410,10 +411,10 @@ TEST(playback_waits_while_not_playing_and_in_slow_mode)
     M_SPEC spec = {};
     M_Frames(&spec.slots[1], 0x40, 4);
     M_Play(&spec);
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
     M_Calcs(5);
     CHECK_EQ_INT(g_Buttons->play_word, 0);
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Session_SetScoreDisabled(true);
     M_Calcs(5);
     CHECK_EQ_INT(g_Buttons->play_word, 0);
@@ -724,11 +725,11 @@ TEST(recording_keeps_the_buttons_at_16_for_the_next_calc)
     CHECK_EQ_INT(g_Buttons->play_word, 0x13);
     CHECK_EQ_INT(g_Buttons->previous_play_word, 0x11);
     CHECK_EQ_INT(g_Buttons->held_frames, 0);
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
     M_HoldButtons(0x8);
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons->play_word, 0x13);
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Session_SetScoreDisabled(true);
     M_Calcs(1);
     CHECK_EQ_INT(g_Buttons->play_word, 0x8);
@@ -768,7 +769,6 @@ static void M_PlayAndResave(
     M_Frames(&spec.slots[slot], 0x10, 4);
     M_Play(&spec);
     M_Calcs(2);
-    GameManager_SetReplay(M_PATH);
     SESSION session = *g_Session;
     session.score.value = 7777;
     session.score.shown = 7770;

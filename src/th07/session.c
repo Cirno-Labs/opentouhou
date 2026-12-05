@@ -470,6 +470,16 @@ void Session_SetOutOfLives(const bool out_of_lives)
     m_Session.run.out_of_lives = out_of_lives;
 }
 
+void Session_SetPlaying(const bool playing)
+{
+    m_Session.run.playing = playing;
+}
+
+void Session_SetStageFrames(const int32_t frames)
+{
+    m_Session.run.stage_frames = frames;
+}
+
 void Session_SetStageCleared(const bool cleared)
 {
     m_Session.run.stage_cleared = cleared;

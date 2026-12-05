@@ -2,9 +2,9 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/fakes/fake.h"
-#include "th06/game_manager.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
+#include "th06/session.h"
 
 #include "core/base/memory.h"
 #include "core/io/file.h"
@@ -243,7 +243,7 @@ TEST(set_date_replaces_the_date)
 
 static float M_AchievedAt(const float tick_rate)
 {
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Saves_ResetFrames();
     Saves_CountFrames(tick_rate);
     CHECK(Saves_GetClock()->expected_frames == 60.0f);
@@ -261,18 +261,18 @@ TEST(count_frames_adds_the_share_of_each_band)
     CHECK(M_AchievedAt(30.0f) == 30.0f);
     CHECK(M_AchievedAt(0.0f) == 30.0f);
     Saves_ResetFrames();
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
 }
 
 TEST(count_frames_adds_up_while_playing)
 {
-    fake_GameManager.state.mode.playing = true;
+    Session_SetPlaying(true);
     Saves_ResetFrames();
     Saves_CountFrames(60.0f);
     Saves_CountFrames(45.0f);
     CHECK(Saves_GetClock()->expected_frames == 120.0f);
     CHECK(Saves_GetClock()->achieved_frames == 108.0f);
-    fake_GameManager.state.mode.playing = false;
+    Session_SetPlaying(false);
     Saves_CountFrames(60.0f);
     CHECK(Saves_GetClock()->expected_frames == 120.0f);
     CHECK(Saves_GetClock()->achieved_frames == 108.0f);

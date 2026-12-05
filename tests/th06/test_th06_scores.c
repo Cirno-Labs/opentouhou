@@ -13,7 +13,8 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/files.h"
-#include "th06/game_manager.h"
+#include "th06/game_time.h"
+#include "th06/playfield.h"
 #include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
@@ -88,7 +89,8 @@ static void M_Start(void)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Session_Reset();
     Saves_Load();
     Random_SetSeed(0x1357);

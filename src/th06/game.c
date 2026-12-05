@@ -2,8 +2,8 @@
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
-#include "th06/game_manager.h"
 #include "th06/game_time.h"
+#include "th06/playfield.h"
 #include "th06/progress.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
@@ -22,7 +22,8 @@ RESULT Game_Init(void)
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Buttons_ReadSharedFocus();
-    GameManager_Reset();
+    GameTime_Freeze(false);
+    Playfield_Reset();
     Progress_Reset();
     Session_Reset();
     MUST(Scene_Register());

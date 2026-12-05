@@ -4,7 +4,6 @@
 #include "th07/buttons.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -13,6 +12,7 @@
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
+#include "th07/scenes/gameplay.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
 #include "th07/settings.h"
@@ -21,6 +21,7 @@
 
 #include "stg/chain.h"
 #include "stg/random.h"
+#include "stg/scene_strategy.h"
 
 #include <string.h>
 
@@ -37,6 +38,7 @@ static int32_t m_ReplayGenerated;
 static uint16_t m_ReplaySeed;
 static char m_EventAtItemReset; // the last event before Item_Reset
 static int32_t m_AfterCalls;
+static SCENE_EVENT_START_ARGS m_Start;
 static CHAIN_ELEM m_AfterElem;
 
 // Holds the buttons of word and releases the others, as a calc reads them.
@@ -181,7 +183,7 @@ static RESULT M_ReplayRegister(const REPLAY_MODE mode, const char *const path)
 {
     M_Event(mode == REPLAY_PLAY ? 'R' : 'W');
     if (mode == REPLAY_PLAY) {
-        CHECK_EQ_STR(path, g_GameManager->mode.replay_path);
+        CHECK_EQ_STR(path, g_Gameplay->replay_path);
         Random_SetSeed(0x9876);
         m_ReplayGenerated = g_Random->generated;
         m_ReplaySeed = g_Random->seed;
@@ -249,7 +251,10 @@ static void M_Setup(void)
 {
     Chain_Shutdown();
     Chain_Init();
-    GameManager_Reset();
+    Playfield_Reset();
+    static const SCENE_STRATEGY *const gameplay[] = { &g_SceneGameplay };
+    CHECK(Result_Ignore(SceneStrategy_InitAll(gameplay, 1)));
+    Gameplay_Reset();
     Progress_Reset();
     Session_Reset();
     Random_SetSeed(1234);
@@ -302,7 +307,8 @@ static void M_Setup(void)
     Session_SetDifficulty(1);
     Session_SetCharacter(1);
     Session_SetShotType(1);
-    GameManager_SetReplay("replay/test.rpy");
+    memset(&m_Start, 0, sizeof(m_Start));
+    strcpy(m_Start.replay_path, "replay/test.rpy");
     Session_SetStageCleared(false);
     Session_SetRetried(false);
     m_EventCount = 0;
@@ -313,9 +319,40 @@ static void M_Setup(void)
     fake_Stage.state.data.song_paths[0] = m_SongPath;
 }
 
+// Begins gameplay as the scene driver does: on the event that the
+// session's stage_cleared and retried stand for, starting a run of the
+// session's kind from m_Start.
+static RESULT M_Begin(void)
+{
+    if (g_Session->run.retried) {
+        fake_Scene.stack.event = SCENE_EVENT_RETRY;
+    } else if (g_Session->run.stage_cleared) {
+        fake_Scene.stack.event = SCENE_EVENT_NEXT_STAGE;
+    }
+    if (g_Session->run.in_demo) {
+        m_Start.kind = SCENE_EVENT_START_DEMO;
+    } else if (g_Session->run.in_replay) {
+        m_Start.kind = SCENE_EVENT_START_REPLAY;
+    } else {
+        m_Start.kind = SCENE_EVENT_START_GAME;
+    }
+    fake_Scene.stack.payload = &m_Start;
+    fake_Scene.stack.payload_size = sizeof(m_Start);
+    const RESULT result = SceneStrategy_Begin(&g_SceneGameplay, SCENE_TITLE);
+    fake_Scene.stack.payload = nullptr;
+    fake_Scene.stack.payload_size = 0;
+    return result;
+}
+
+// Ends gameplay with no scene after it.
+static void M_End(void)
+{
+    SceneStrategy_End(SCENE_NONE);
+}
+
 static void M_Start(void)
 {
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     Chain_InitElem(&m_AfterElem, M_After, nullptr);
     CHECK(Result_Ignore(Chain_AddCalc(&m_AfterElem, 3)));
     m_EventCount = 0;
@@ -343,13 +380,13 @@ static int32_t M_CherryOffset(const RANDOM start)
 TEST(new_game_registers_in_original_order)
 {
     M_Setup();
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_STR(m_Events, "PDHSBELFGWM");
     CHECK(GameTime_GetSpeed() == 1.0f);
     CHECK_EQ_INT(fake_GameTimer.starts, 1);
     CHECK_EQ_INT(g_Session->run.stage, 1);
     CHECK_EQ_INT(g_Session->run.shot_index, 3);
-    CHECK(g_GameManager->mode.playing);
+    CHECK(g_Session->run.playing);
 }
 
 TEST(registering_removes_the_items_after_the_bullets)
@@ -383,7 +420,7 @@ TEST(new_game_takes_the_checksum_numbers_in_order)
 {
     M_Setup();
     const RANDOM start = *g_Random;
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     // The block size and the 30 keys come before the player; the lives,
     // power, deaths and bombs used take two each after it.
     CHECK_EQ_INT(m_PlayerGenerated, 62);
@@ -398,12 +435,12 @@ TEST(a_practice_past_stage_1_takes_two_more_for_the_power)
     M_Setup();
     Session_SetPractice(true);
     Session_SetStage(2);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(m_StageGenerated, 82);
     CHECK(g_Session->player.power == 128.0f);
     M_Setup();
     Session_SetPractice(true);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(m_StageGenerated, 78);
     CHECK(g_Session->player.power == 0.0f);
 }
@@ -414,7 +451,7 @@ TEST(a_replay_takes_its_numbers_and_keeps_the_replay_seed)
     Session_SetReplay(true);
     Session_SetLives(5.0f);
     Session_SetRank(3);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_STR(m_Events, "PDHRSBELFGM");
     CHECK_EQ_INT(m_PlayerGenerated, 62);
     CHECK(g_Session->player.lives == 5.0f);
@@ -429,7 +466,7 @@ TEST(a_failed_replay_returns_to_the_title)
     M_Setup();
     Session_SetReplay(true);
     m_ReplayFails = true;
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ABORT_GAME);
 }
 
@@ -441,7 +478,7 @@ TEST(a_failed_replay_keeps_a_stage_that_begins_again)
         fake_Scene.stack.event = events[i];
         Session_SetReplay(true);
         m_ReplayFails = true;
-        CHECK(Result_Ignore(GameManager_Register()));
+        CHECK(Result_Ignore(M_Begin()));
         CHECK_EQ_INT(fake_Scene.request_count, 0);
     }
 }
@@ -457,7 +494,7 @@ TEST(new_game_sets_the_starting_counts)
     session.stats.deaths = 4.0f;
     session.stats.continues_used = 2;
     Session_Restore(&session);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Session->run.start_lives, 3);
     CHECK(g_Session->run.score_disabled);
     CHECK(g_Session->player.lives == 3.0f);
@@ -481,7 +518,7 @@ TEST(extra_and_practice_set_their_lives)
     Settings_Set(&settings);
     Session_SetDifficulty(4);
     Session_SetStage(6);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Session->run.start_lives, 2);
     CHECK(!g_Session->run.score_disabled);
     CHECK_EQ_INT(g_Session->player.next_extend_items, 200);
@@ -489,7 +526,7 @@ TEST(extra_and_practice_set_their_lives)
     CHECK_EQ_INT(g_Session->rank.max, 16);
     M_Setup();
     Session_SetPractice(true);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Session->run.start_lives, 8);
     CHECK(g_Session->player.lives == 8.0f);
 }
@@ -506,7 +543,7 @@ TEST(the_cherry_starts_by_difficulty)
         session.cherry.plus = 5;
         Session_Restore(&session);
         const int32_t offset = M_CherryOffset(*g_Random);
-        CHECK(Result_Ignore(GameManager_Register()));
+        CHECK(Result_Ignore(M_Begin()));
         CHECK_EQ_INT(g_Session->cherry.offset, offset);
         CHECK_EQ_INT(g_Session->cherry.max, offset + maxes[difficulty]);
         CHECK_EQ_INT(g_Session->cherry.value, offset + values[difficulty]);
@@ -523,7 +560,7 @@ TEST(a_practice_cherry_starts_full_past_stage_1)
         Session_SetDifficulty(2);
         Session_SetStage(stage);
         const int32_t offset = M_CherryOffset(*g_Random);
-        CHECK(Result_Ignore(GameManager_Register()));
+        CHECK(Result_Ignore(M_Begin()));
         CHECK_EQ_INT(g_Session->cherry.max, offset + maxes[stage]);
         CHECK_EQ_INT(
             g_Session->cherry.value, offset + (stage == 0 ? 0 : maxes[stage]));
@@ -537,7 +574,7 @@ TEST(a_practice_takes_its_high_score_and_counts_its_play)
     Session_SetDifficulty(3);
     Session_SetStage(4);
     Progress_KeepPracticeScore(3, 4, 3, 7654);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Session->score.high, 7654);
     CHECK_EQ_INT(g_Session->score.high_continues, 0);
     CHECK_EQ_INT(g_Progress->practice[3][4][3].play_count, 1);
@@ -548,7 +585,7 @@ TEST(new_game_counts_the_play_retry_and_practice)
     M_Setup();
     Session_SetRetried(true);
     Session_SetPractice(true);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     const PLAY_COUNTS *const counts = g_Progress->play_stats.counts;
     CHECK_EQ_INT(counts[1].plays[0], 1);
     CHECK_EQ_INT(counts[6].plays[0], 1);
@@ -566,7 +603,7 @@ TEST(slow_mode_and_replays_count_no_play)
     SETTINGS settings = *g_Settings;
     settings.slowdown = true;
     Settings_Set(&settings);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Progress->play_stats.counts[6].plays[0], 0);
     M_Setup();
     Session_SetReplay(true);
@@ -574,7 +611,7 @@ TEST(slow_mode_and_replays_count_no_play)
     settings = *g_Settings;
     settings.slowdown = true;
     Settings_Set(&settings);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Progress->play_stats.counts[6].plays[0], 0);
     CHECK(!g_Session->run.score_disabled);
 }
@@ -594,7 +631,7 @@ TEST(a_next_stage_keeps_the_game)
     session.player.point_items = 40;
     session.rank.sub = 50;
     Session_Restore(&session);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_STR(m_Events, "PSBELFGWM");
     CHECK_EQ_INT(m_StageGenerated, 0);
     CHECK_EQ_INT(g_Session->run.stage, 3);
@@ -612,7 +649,7 @@ TEST(stage_6_stops_the_music)
     M_Setup();
     Session_SetStageCleared(true);
     Session_SetStage(5);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_STR(m_Events, "PSBELFGWm");
 }
 
@@ -624,18 +661,18 @@ TEST(a_stage_records_the_stages_cleared)
     SESSION session = *g_Session;
     session.stats.continues_used = 1;
     Session_Restore(&session);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Progress->clears[3].no_continues[1], 0);
     CHECK_EQ_INT(g_Progress->clears[3].with_continues[1], 3);
-    GameManager_Remove();
+    M_End();
     session = *g_Session;
     session.stats.continues_used = 0;
     Session_Restore(&session);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Progress->clears[3].no_continues[1], 4);
-    GameManager_Remove();
+    M_End();
     Session_SetReplay(true);
-    CHECK(Result_Ignore(GameManager_Register()));
+    CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_INT(g_Progress->clears[3].no_continues[1], 4);
 }
 
@@ -645,7 +682,7 @@ TEST(a_failed_setup_fails_the_register)
     for (size_t i = 0; i < strlen(steps); i++) {
         M_Setup();
         m_Fail = steps[i];
-        CHECK(!Result_Ignore(GameManager_Register()));
+        CHECK(!Result_Ignore(M_Begin()));
     }
 }
 
@@ -729,13 +766,13 @@ TEST(remove_caps_the_score_and_shows_it_in_full)
     session.score.value = 1500000000;
     session.score.shown = 10;
     Session_Restore(&session);
-    GameManager_Remove();
+    M_End();
     CHECK_EQ_STR(m_Events, "msbpelfgr");
     CHECK_EQ_INT(g_Session->score.value, 999999999);
     CHECK_EQ_INT(g_Session->score.shown, 999999999);
-    CHECK(!g_GameManager->mode.playing);
+    CHECK(!g_Session->run.playing);
     CHECK_EQ_INT(fake_GameTimer.stops, 1);
-    CHECK_EQ_INT(g_GameManager->stage_frames, 0);
+    CHECK_EQ_INT(g_Session->run.stage_frames, 0);
 }
 
 TEST(the_menu_button_pauses_and_puts_the_play_area_back)
@@ -753,9 +790,9 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     CHECK(g_Playfield->viewport.max_z == 1.0f);
     CHECK_EQ_STR(m_Events, "ZQ");
     CHECK_EQ_INT(fake_GameTimer.measures, 1);
-    CHECK(!g_GameManager->mode.playing);
+    CHECK(!g_Session->run.playing);
     CHECK_EQ_INT(m_AfterCalls, 0);
-    CHECK_EQ_INT(g_GameManager->stage_frames, 0);
+    CHECK_EQ_INT(g_Session->run.stage_frames, 0);
 }
 
 TEST(stage_6_pauses_without_the_music_early)
@@ -779,11 +816,11 @@ TEST(no_pause_in_a_demo_menu_or_dropped_calc)
     for (int32_t i = 0; i < 3; i++) {
         Chain_RunCalc();
     }
-    CHECK(g_GameManager->mode.calc_dropped);
+    CHECK(g_Gameplay->calc_dropped);
     M_HoldButtons(0x8);
     Chain_RunCalc();
     CHECK(!Scene_IsOpen(SCENE_PAUSE));
-    CHECK(!g_GameManager->mode.calc_dropped);
+    CHECK(!g_Gameplay->calc_dropped);
     Session_SetScoreDisabled(false);
     Session_SetOutOfLives(true);
     Chain_RunCalc();
@@ -800,17 +837,18 @@ TEST(a_running_game_counts_its_frames)
     M_Start();
     Chain_RunCalc();
     Chain_RunCalc();
-    CHECK_EQ_INT(g_GameManager->stage_frames, 2);
+    CHECK_EQ_INT(g_Session->run.stage_frames, 2);
     CHECK_EQ_INT(m_AfterCalls, 2);
-    CHECK(g_GameManager->mode.playing);
+    CHECK(g_Session->run.playing);
 }
 
 TEST(a_demo_fades_out_and_returns_at_its_fade_frame)
 {
     M_Setup();
     Session_SetDemo(true);
+    strcpy(m_Start.replay_path, "data/demo/demorpy0.rpy");
+    m_Start.demo_fade_frame = 4;
     M_Start();
-    GameManager_StartDemo("data/demo/demorpy0.rpy", 4);
     for (int32_t i = 0; i < 3; i++) {
         Chain_RunCalc();
     }
@@ -836,7 +874,7 @@ TEST(any_button_ends_a_demo)
     M_HoldButtons(0x100);
     Chain_RunCalc();
     CHECK_EQ_INT(fake_Scene.done_count, 1);
-    CHECK_EQ_INT(g_GameManager->mode.demo_frames, 1);
+    CHECK_EQ_INT(g_Gameplay->demo_frames, 1);
 }
 
 // Returns the calcs of the first calcs that slow playback drops at fps.
@@ -864,7 +902,7 @@ TEST(slow_playback_drops_calcs_by_the_frame_rate)
     CHECK_EQ_INT(M_SlowPlaybackDrops(40, 12), 2);
     CHECK_EQ_INT(M_SlowPlaybackDrops(49, 5), 0);
     CHECK_EQ_INT(M_SlowPlaybackDrops(50, 12), 0);
-    CHECK_EQ_INT(g_GameManager->mode.drop_frames, 12);
+    CHECK_EQ_INT(g_Gameplay->drop_frames, 12);
 }
 
 TEST(slow_playback_drops_nothing_during_dialogue)
@@ -879,7 +917,7 @@ TEST(slow_playback_drops_nothing_during_dialogue)
         Chain_RunCalc();
     }
     CHECK_EQ_INT(m_AfterCalls, 6);
-    CHECK_EQ_INT(g_GameManager->mode.drop_frames, 0);
+    CHECK_EQ_INT(g_Gameplay->drop_frames, 0);
 }
 
 // Returns the calcs of 60 that slow mode drops with bullets in play.
@@ -892,7 +930,7 @@ static int32_t M_SlowModeDrops(const int32_t bullets)
     int32_t dropped = 0;
     for (int32_t i = 0; i < 60; i++) {
         Chain_RunCalc();
-        dropped += g_GameManager->mode.calc_dropped;
+        dropped += g_Gameplay->calc_dropped;
     }
     CHECK_EQ_INT(dropped, 60 - m_AfterCalls);
     return dropped;
@@ -906,7 +944,7 @@ TEST(slow_mode_drops_calcs_by_the_bullet_count)
     CHECK_EQ_INT(M_SlowModeDrops(223), 12);
     CHECK_EQ_INT(M_SlowModeDrops(128), 12);
     CHECK_EQ_INT(M_SlowModeDrops(127), 0);
-    CHECK_EQ_INT(g_GameManager->mode.drop_frames, 0);
+    CHECK_EQ_INT(g_Gameplay->drop_frames, 0);
 }
 
 TEST(a_dropped_calc_still_counts_the_score)
@@ -921,9 +959,9 @@ TEST(a_dropped_calc_still_counts_the_score)
     session.score.value = 64;
     Session_Restore(&session);
     Chain_RunCalc();
-    CHECK(g_GameManager->mode.calc_dropped);
+    CHECK(g_Gameplay->calc_dropped);
     CHECK_EQ_INT(g_Session->score.shown, 2);
-    CHECK_EQ_INT(g_GameManager->stage_frames, 2);
+    CHECK_EQ_INT(g_Session->run.stage_frames, 2);
 }
 
 // Ends the stage through the gui's slot at stage on difficulty, with shot
@@ -955,7 +993,7 @@ TEST(the_end_of_a_stage_goes_on_to_the_next_stage)
     fake_Gui.calc(nullptr);
     CHECK_EQ_INT(fake_Scene.request_count, 1);
     CHECK(fake_Scene.last_request == SCENE_EVENT_NEXT_STAGE);
-    GameManager_Remove();
+    M_End();
 }
 
 TEST(the_end_of_a_stage_picks_the_scene_by_mode)
@@ -985,7 +1023,7 @@ TEST(the_end_of_a_stage_picks_the_scene_by_mode)
         CHECK(g_Session->run.game_cleared == cases[i].cleared);
         CHECK_EQ_INT(g_Session->score.shown, 12345);
         CHECK_EQ_INT(fake_Gui.next_stage_shown, 0);
-        GameManager_Remove();
+        M_End();
     }
 }
 
@@ -1001,7 +1039,7 @@ TEST(a_replay_with_the_next_stage_goes_on)
     M_EndStage(3, 1);
     CHECK_EQ_INT(fake_Gui.next_stage_shown, 1);
     CHECK_EQ_INT(fake_Scene.request_count, 0);
-    GameManager_Remove();
+    M_End();
 }
 
 TEST(clearing_extra_and_phantasm_counts_the_clear)
@@ -1011,18 +1049,18 @@ TEST(clearing_extra_and_phantasm_counts_the_clear)
     M_EndStage(7, 4);
     CHECK_EQ_INT(g_Progress->clears[3].no_continues[4], 99);
     CHECK_EQ_INT(g_Progress->play_stats.counts[4].clears, 1);
-    GameManager_Remove();
+    M_End();
     M_Setup();
     M_Start();
     M_EndStage(8, 5);
     CHECK_EQ_INT(g_Progress->clears[3].no_continues[4], 0);
     CHECK_EQ_INT(g_Progress->play_stats.counts[5].clears, 1);
-    GameManager_Remove();
+    M_End();
     M_Setup();
     M_Start();
     M_EndStage(6, 3);
     CHECK_EQ_INT(g_Progress->play_stats.counts[3].clears, 0);
-    GameManager_Remove();
+    M_End();
 }
 
 TEST(only_a_phantasm_replay_is_saved_again)
@@ -1033,14 +1071,14 @@ TEST(only_a_phantasm_replay_is_saved_again)
     M_EndStage(8, 5);
     CHECK_EQ_INT(fake_Replay.resave_count, 1);
     CHECK(fake_Scene.last_request == SCENE_EVENT_REPLAY_END);
-    GameManager_Remove();
+    M_End();
     M_Setup();
     M_Start();
     Session_SetReplay(true);
     M_EndStage(7, 4);
     CHECK_EQ_INT(fake_Replay.resave_count, 0);
     CHECK_EQ_INT(g_Progress->play_stats.counts[4].clears, 0);
-    GameManager_Remove();
+    M_End();
 }
 
 TEST(a_stage_clear_opens_the_bonus)
@@ -1051,5 +1089,5 @@ TEST(a_stage_clear_opens_the_bonus)
     fake_Gui.calc(nullptr);
     CHECK_EQ_INT(fake_Scene.push_count, 1);
     CHECK_EQ_INT(fake_Scene.last_push, SCENE_EVENT_STAGE_CLEAR);
-    GameManager_Remove();
+    M_End();
 }

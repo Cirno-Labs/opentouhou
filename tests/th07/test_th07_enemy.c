@@ -11,7 +11,6 @@
 #include "th07/enemy/ecl/ecl.h"
 #include "th07/enemy/ecl/file.h"
 #include "th07/files.h"
-#include "th07/game_manager.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"
@@ -137,7 +136,7 @@ static void M_SetUp(const char *const case_name)
     Random_SetSeed(M_SEED);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
-    GameManager_Reset();
+    Playfield_Reset();
     Session_Reset();
     Session_SetStage(1);
     Session_SetShotIndex(1);

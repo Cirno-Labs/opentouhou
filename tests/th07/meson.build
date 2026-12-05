@@ -76,7 +76,7 @@ th07_tests = {
     'th07/progress': {},
     'th07/saves': {
       'sources': [
-        'fakes/game_manager.c',
+        'fakes/gameplay.c',
         'replay_lzss_literals.c',
       ],
       'env': ['TEST_DIR'],
@@ -84,7 +84,7 @@ th07_tests = {
     'th07/scenes/scores': {
       'part': 'th07_scores',
       'sources': th07_data + [
-        'fakes/game_manager.c',
+        'fakes/gameplay.c',
         'fakes/game_timer.c',
         'fakes/gui.c',
       ],
@@ -99,7 +99,7 @@ th07_tests = {
     'th07/replay_chain': {
       'sources': [
         'fakes/enemy.c',
-        'fakes/game_manager.c',
+        'fakes/gameplay.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
         'fakes/player.c',
@@ -107,13 +107,14 @@ th07_tests = {
         'replay_lzss_literals.c',
       ],
     },
-    'th07/game_manager': {'sources': [
+    'th07/session': {'sources': [
       'fakes/gui.c',
       'fakes/gui_draw.c',
       'fakes/player.c',
     ]},
-    'th07/game_manager_chain': {
+    'th07/gameplay': {
       'sources': [
+        'fakes/ascii.c',
         'fakes/bullet.c',
         'fakes/effect.c',
         'fakes/enemy.c',
@@ -136,7 +137,7 @@ th07_tests = {
     'th07/game_timer': {'deps': [test_deps]},
     'th07/playfield': {'deps': [test_deps]},
     'th07/scene': {
-      'sources': th07_data + ['fakes/game_manager.c'],
+      'sources': th07_data + ['fakes/gameplay.c'],
       'env': ['TEST_DIR'],
     },
     'th07/anm': {
@@ -166,17 +167,17 @@ th07_tests = {
     'th07/screen_effect': {
       'sources': [
         '../gfx_recorder.c',
-        'fakes/game_manager.c',
+        'fakes/gameplay.c',
       ],
     },
     'th07/scenes/title': {
       'part': 'th07_title',
-      'sources': th07_data + ['fakes/game_manager.c'],
+      'sources': th07_data + ['fakes/gameplay.c'],
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },
     'th07/ascii': {
       'sources': th07_data + [
-        'fakes/game_manager.c',
+        'fakes/gameplay.c',
         'fakes/replay.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
@@ -200,7 +201,7 @@ th07_tests = {
       'part': 'th07_pause',
       'sources': th07_data + [
         'fakes/ascii.c',
-        'fakes/game_manager.c',
+        'fakes/gameplay.c',
         'fakes/gui.c',
         'fakes/playfield.c',
         'fakes/scene.c',

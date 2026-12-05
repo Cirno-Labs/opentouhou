@@ -3,7 +3,7 @@
 #include "th07/buttons.h"
 #include "th07/files.h"
 #include "th07/game.h"
-#include "th07/game_manager.h"
+#include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
@@ -106,7 +106,7 @@ static RESULT M_Start(void)
     MUST(Files_Mount());
     Settings_Reset();
     Random_SetSeed(0);
-    GameManager_Reset();
+    Playfield_Reset();
     Progress_Reset();
     Replay_Reset();
     Session_Reset();

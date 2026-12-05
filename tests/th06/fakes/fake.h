@@ -9,11 +9,11 @@
 #include "th06/bullet.h"
 #include "th06/effect.h"
 #include "th06/enemy.h"
-#include "th06/game_manager.h"
 #include "th06/gui.h"
 #include "th06/item.h"
 #include "th06/player.h"
 #include "th06/scene.h"
+#include "th06/scenes/gameplay.h"
 #include "th06/stage.h"
 
 #include "core/math/vec.h"
@@ -122,10 +122,10 @@ typedef struct {
     bool register_next_stage;
     int32_t remove_count;
     bool remove_next_stage;
-    // GameManager_Register returns what this returns, when set.
+    // The begin of g_SceneGameplay returns what this returns, when set.
     RESULT (*on_register)(void);
-    GAME_MANAGER state; // what g_GameManager shows
-} FAKE_GAME_MANAGER;
+    SCENE_EVENT_START_ARGS start; // the payload of the last begin that had one
+} FAKE_GAMEPLAY;
 
 typedef struct {
     bool msg_running;
@@ -223,7 +223,7 @@ extern FAKE_EFFECT fake_Effect;
 extern FAKE_ENEMY fake_Enemy;
 // What g_Enemies shows.
 extern ENEMY_MANAGER fake_Enemies;
-extern FAKE_GAME_MANAGER fake_GameManager;
+extern FAKE_GAMEPLAY fake_Gameplay;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.
 extern GUI fake_GuiState;
