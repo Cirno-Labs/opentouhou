@@ -21,19 +21,20 @@ const char *const g_FilesData[FILES_DATA_COUNT] = {
 
 static const PATCH_STACK *m_Patches = nullptr;
 
+static const char *const m_InterfacePrefixes[] = {
+    "title", "select", "slpl", "result", "music", "staff",
+};
+
 // Returns whether name is the ANM file of a menu, a screen or the text
 // rows, which only change what is drawn.
 static bool M_IsInterfaceAnm(const char *const name)
 {
-    static const char *const prefixes[] = {
-        "title", "select", "slpl", "result", "music", "staff",
-    };
     if (strcmp(name, "front.anm") == 0 || strcmp(name, "text.anm") == 0
         || strcmp(name, "replay00.anm") == 0) {
         return true;
     }
-    for (size_t i = 0; i < ARRAY_SIZE(prefixes); i++) {
-        if (Str_StartsWith(name, prefixes[i])) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_InterfacePrefixes); i++) {
+        if (Str_StartsWith(name, m_InterfacePrefixes[i])) {
             return true;
         }
     }

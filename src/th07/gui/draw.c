@@ -42,6 +42,15 @@ static CHAIN_ELEM m_Elem;
 static GUI_DRAW m_Draw;
 const GUI_DRAW *const g_GuiDraw = &m_Draw;
 
+static const uint32_t m_TimerColors[] = {
+    COLOR_ARGB(0x00, 0xa0, 0xd0, 0xff),
+    COLOR_ARGB(0x00, 0xa0, 0x80, 0xff),
+    COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
+    COLOR_ARGB(0x00, 0xff, 0x40, 0x40),
+};
+
+static const float m_ItemRows[] = { 96.0f, 112.0f, 144.0f, 160.0f, 176.0f };
+
 static GFX_COLOR M_DrawColor(const uint32_t color)
 {
     return (GFX_COLOR) {
@@ -186,12 +195,6 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
 
 static void M_DrawBossBar(const ANM_DRAW *const draw)
 {
-    static const uint32_t timer_colors[] = {
-        COLOR_ARGB(0x00, 0xa0, 0xd0, 0xff),
-        COLOR_ARGB(0x00, 0xa0, 0x80, 0xff),
-        COLOR_ARGB(0x00, 0xe0, 0x80, 0xc0),
-        COLOR_ARGB(0x00, 0xff, 0x40, 0x40),
-    };
     const uint32_t alpha = m_Draw.boss_bar_alpha << 24;
     const float shown = m_Draw.boss_health_shown;
     M_Bar(
@@ -229,7 +232,7 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
             : seconds >= 5 //
                 ? 2
                 : 3;
-    const uint32_t timer_color = timer_colors[level];
+    const uint32_t timer_color = m_TimerColors[level];
     Ascii_SetColor(alpha | timer_color);
     const int32_t shown_seconds = seconds > 99 ? 99 : seconds;
     if (shown_seconds < 10 && m_Draw.boss_seconds_drawn != seconds) {
@@ -347,11 +350,10 @@ static void M_DrawHud(void)
     for (int32_t i = 2; i <= 8; i++) {
         Anm_DrawUnrotated(&m_Draw.sprites[i], &draw);
     }
-    static const float item_rows[] = { 96.0f, 112.0f, 144.0f, 160.0f, 176.0f };
     M_HudSprite(M_FRAME_EDGE, 496.0f, 48.0f, M_FRAME_Z, &draw);
     M_HudSprite(M_FRAME_EDGE, 496.0f, 64.0f, M_FRAME_Z, &draw);
-    for (size_t i = 0; i < sizeof(item_rows) / sizeof(item_rows[0]); i++) {
-        M_HudSprite(M_FRAME_EDGE, 496.0f, item_rows[i], M_FRAME_ITEM_Z, &draw);
+    for (size_t i = 0; i < sizeof(m_ItemRows) / sizeof(m_ItemRows[0]); i++) {
+        M_HudSprite(M_FRAME_EDGE, 496.0f, m_ItemRows[i], M_FRAME_ITEM_Z, &draw);
     }
     M_HudSprite(M_FRAME_EDGE, 512.0f, 464.0f, M_FRAME_ITEM_Z, &draw);
     const int32_t lives = X87_Ftol(g_Session->player.lives);

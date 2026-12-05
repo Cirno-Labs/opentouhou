@@ -29,6 +29,11 @@ typedef struct {
 
 static M_BONUS m_Bonus;
 
+static const STRING m_Ranks[] = {
+    STRING_CLEAR_EASY,    STRING_CLEAR_NORMAL, STRING_CLEAR_HARD,
+    STRING_CLEAR_LUNATIC, STRING_CLEAR_EXTRA,  STRING_CLEAR_PHANTASM,
+};
+
 static int32_t M_Wrap(const int64_t value)
 {
     return (int32_t)(uint32_t)(uint64_t)value;
@@ -150,14 +155,10 @@ static void M_Draw(void)
             X87_Ftol(g_Session->player.bombs) * 4000000);
     }
     cursor.y += 32.0f;
-    static const STRING ranks[] = {
-        STRING_CLEAR_EASY,    STRING_CLEAR_NORMAL, STRING_CLEAR_HARD,
-        STRING_CLEAR_LUNATIC, STRING_CLEAR_EXTRA,  STRING_CLEAR_PHANTASM,
-    };
     if (g_Session->run.difficulty >= 0
         && g_Session->run.difficulty < DIFFICULTY_COUNT) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x80, 0x80));
-        Ascii_AddString(cursor, g_Strings[ranks[g_Session->run.difficulty]]);
+        Ascii_AddString(cursor, g_Strings[m_Ranks[g_Session->run.difficulty]]);
     }
     cursor.y += 16.0f;
     if (g_Session->run.difficulty < DIFFICULTY_EXTRA

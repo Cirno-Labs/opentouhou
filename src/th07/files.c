@@ -28,6 +28,13 @@ const char *const g_FilesData[FILES_DATA_COUNT] = {
 
 static const PATCH_STACK *m_Patches = nullptr;
 
+static const char *const m_InterfacePrefixes[] = {
+    "title",
+    "result",
+    "music",
+    "staff",
+};
+
 // Returns the name a file of th07.dat is addressed by in the archive, and
 // in a thcrap patch of it: the game passes a file's historical "data/..."
 // path, but the archive stores it, and a patch replaces it, by that path's
@@ -50,17 +57,11 @@ static const char *M_Fallback(const char *const path)
 // rows, which only change what is drawn.
 static bool M_IsInterfaceAnm(const char *const name)
 {
-    static const char *const prefixes[] = {
-        "title",
-        "result",
-        "music",
-        "staff",
-    };
     if (strcmp(name, "front.anm") == 0 || strcmp(name, "text.anm") == 0) {
         return true;
     }
-    for (size_t i = 0; i < ARRAY_SIZE(prefixes); i++) {
-        if (Str_StartsWith(name, prefixes[i])) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_InterfacePrefixes); i++) {
+        if (Str_StartsWith(name, m_InterfacePrefixes[i])) {
             return true;
         }
     }

@@ -36,6 +36,17 @@ static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_Draw2Elem;
 
+static const char *const m_Paths[][2] = {
+    { "dummy", "dummy" },
+    { "data/stg1bg.anm", "data/stage1.std" },
+    { "data/stg2bg.anm", "data/stage2.std" },
+    { "data/stg3bg.anm", "data/stage3.std" },
+    { "data/stg4bg.anm", "data/stage4.std" },
+    { "data/stg5bg.anm", "data/stage5.std" },
+    { "data/stg6bg.anm", "data/stage6.std" },
+    { "data/stg7bg.anm", "data/stage7.std" },
+};
+
 static VEC3 M_ReadVec3(READER *const reader)
 {
     const float x = Reader_ReadF32(reader);
@@ -576,16 +587,6 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 
 static RESULT M_Added(void *const arg)
 {
-    static const char *const paths[][2] = {
-        { "dummy", "dummy" },
-        { "data/stg1bg.anm", "data/stage1.std" },
-        { "data/stg2bg.anm", "data/stage2.std" },
-        { "data/stg3bg.anm", "data/stage3.std" },
-        { "data/stg4bg.anm", "data/stage4.std" },
-        { "data/stg5bg.anm", "data/stage5.std" },
-        { "data/stg6bg.anm", "data/stage6.std" },
-        { "data/stg7bg.anm", "data/stage7.std" },
-    };
     const int32_t stage = g_Session->run.stage;
     FAIL_IF(stage < 0 || stage > STAGE_EXTRA, "no stage %d", stage);
     Timer_Set(&m_Stage.script.time, 0);
@@ -593,7 +594,7 @@ static RESULT M_Added(void *const arg)
     m_Stage.camera.pos = (VEC3) {};
     m_Stage.spell_card.state = 0;
     m_Stage.fog.frames = 0;
-    const RESULT result = M_Load(paths[stage][0], paths[stage][1]);
+    const RESULT result = M_Load(m_Paths[stage][0], m_Paths[stage][1]);
     if (!IS_OK(result)) {
         M_Release();
         return result;

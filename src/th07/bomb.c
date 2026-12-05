@@ -73,12 +73,25 @@ typedef struct {
     void (*draw)(const ANM_DRAW *draw);
 } BOMB_STRATEGY;
 
+// Places one drawing pass of the focused Marisa A stars.
+typedef struct {
+    int32_t trail; // -1 for the star itself
+    float z;
+    float scale;
+} M_STAR_PASS;
+
 // Holds the widths and heights of the barriers of Reimu B.
 static const VEC2 m_BarrierSizes[M_BARRIER_COUNT] = {
     { 62.0f, 448.0f },
     { 384.0f, 62.0f },
     { 62.0f, 448.0f },
     { 384.0f, 62.0f },
+};
+
+static const M_STAR_PASS m_StarPasses[] = {
+    { -1, 0.3f, 3.2f },
+    { 3, 0.32f, 2.2f },
+    { 7, 0.34f, 1.3f },
 };
 
 static BOMB m_Bomb;
@@ -1311,15 +1324,6 @@ static void M_DrawMarisaA(const ANM_DRAW *const draw)
 
 static void M_DrawMarisaAFocused(const ANM_DRAW *const draw)
 {
-    static const struct {
-        int32_t trail; // -1 for the star itself
-        float z;
-        float scale;
-    } passes[] = {
-        { -1, 0.3f, 3.2f },
-        { 3, 0.32f, 2.2f },
-        { 7, 0.34f, 1.3f },
-    };
     ANM_DRAW trail = *draw;
     for (int32_t i = 0; i < M_MILKY_WAY_STARS; i++) {
         BOMB_PART *const star = &m_Bomb.parts[i];
@@ -1327,13 +1331,12 @@ static void M_DrawMarisaAFocused(const ANM_DRAW *const draw)
             continue;
         }
         ANM_VM *const vm = &star->vms[0];
-        for (int32_t k = 0; k < (int32_t)ARRAY_SIZE(passes); k++) {
-            M_Place(
-                vm,
-                passes[k].trail < 0 ? star->pos : star->trail[passes[k].trail]);
-            vm->pos.z = passes[k].z;
-            vm->scale_x = passes[k].scale;
-            vm->scale_y = passes[k].scale;
+        for (int32_t k = 0; k < (int32_t)ARRAY_SIZE(m_StarPasses); k++) {
+            const M_STAR_PASS *const pass = &m_StarPasses[k];
+            M_Place(vm, pass->trail < 0 ? star->pos : star->trail[pass->trail]);
+            vm->pos.z = pass->z;
+            vm->scale_x = pass->scale;
+            vm->scale_y = pass->scale;
             trail.part = (uint32_t)k;
             Anm_Draw(vm, &trail);
         }
