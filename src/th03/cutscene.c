@@ -40,7 +40,6 @@ typedef enum {
 typedef struct {
     const CUTSCENE_SCRIPT *script;
     const PI_IMAGE *picture;
-    WAIT_CLOCK *clock;
     WAIT wait;
     PALETTE_FADE fade;
     uint64_t edge;
@@ -464,7 +463,7 @@ static void M_ClearText(void)
 
 static void M_Delay(const uint16_t frames, const CUTSCENE_AFTER after)
 {
-    Wait_Delay(&m_Cutscene.wait, m_Cutscene.clock, frames);
+    Wait_Delay(&m_Cutscene.wait, frames);
     if (frames == 0) {
         return;
     }
@@ -603,7 +602,7 @@ static void M_After(const uint16_t keys)
 static void M_Fade(const PALETTE_FADE_KIND kind, const uint16_t speed)
 {
     m_Cutscene.phase = CUTSCENE_FADING;
-    m_Cutscene.edge = m_Cutscene.clock->edges;
+    m_Cutscene.edge = g_WaitVSync->edges;
     Palette_BeginFade(&m_Cutscene.fade, kind, speed);
 }
 
@@ -654,7 +653,7 @@ static void M_Command(
         break;
     case CUTSCENE_WAIT_OK:
         if (!m_Cutscene.fast) {
-            Wait_Delay(&m_Cutscene.wait, m_Cutscene.clock, op->value);
+            Wait_Delay(&m_Cutscene.wait, op->value);
             if (op->value != 0) {
                 if (!*confirm) {
                     m_Cutscene.phase = CUTSCENE_WAITING_OK;
@@ -670,8 +669,7 @@ static void M_Command(
             m_Cutscene.phase = CUTSCENE_WAITING_MEASURE;
             m_Cutscene.measure_key = op->kind == CUTSCENE_MEASURE_OK;
             Wait_Measure(
-                &m_Cutscene.wait, m_Cutscene.clock, op->value,
-                Audio_IsMusicOn(), op->second);
+                &m_Cutscene.wait, op->value, Audio_IsMusicOn(), op->second);
         }
         break;
     case CUTSCENE_INTERVAL:
@@ -779,12 +777,10 @@ static void M_Command(
     }
 }
 
-void Cutscene_Begin(
-    const CUTSCENE_SCRIPT *const script, WAIT_CLOCK *const clock)
+void Cutscene_Begin(const CUTSCENE_SCRIPT *const script)
 {
     memset(&m_Cutscene, 0, sizeof(m_Cutscene));
     m_Cutscene.script = script;
-    m_Cutscene.clock = clock;
     m_Cutscene.x = 80;
     m_Cutscene.y = 320;
     m_Cutscene.interval = 1;
@@ -816,14 +812,14 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
                 &confirm);
             break;
         case CUTSCENE_DELAYING:
-            if (!Wait_Ready(&m_Cutscene.wait, m_Cutscene.clock, false, 0)) {
+            if (!Wait_Ready(&m_Cutscene.wait, false, 0)) {
                 return events;
             }
             M_After(keys);
             break;
         case CUTSCENE_RELEASING:
         case CUTSCENE_PRESSING:
-            if (!Wait_Ready(&m_Cutscene.wait, m_Cutscene.clock, false, 0)) {
+            if (!Wait_Ready(&m_Cutscene.wait, false, 0)) {
                 return events;
             }
             if (m_Cutscene.phase == CUTSCENE_PRESSING && m_Cutscene.timeout != 0
@@ -835,7 +831,7 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             m_Cutscene.keys = keys;
             if (m_Cutscene.phase == CUTSCENE_RELEASING) {
                 if (keys != 0) {
-                    Wait_Delay(&m_Cutscene.wait, m_Cutscene.clock, 1);
+                    Wait_Delay(&m_Cutscene.wait, 1);
                     return events;
                 }
                 m_Cutscene.phase = CUTSCENE_PRESSING;
@@ -847,14 +843,13 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
                 M_After(keys);
             } else {
                 m_Cutscene.elapsed++;
-                Wait_Delay(&m_Cutscene.wait, m_Cutscene.clock, 1);
+                Wait_Delay(&m_Cutscene.wait, 1);
                 return events;
             }
             break;
         case CUTSCENE_WAITING_OK:
             events.sensed = true;
-            if (!confirm
-                && !Wait_Ready(&m_Cutscene.wait, m_Cutscene.clock, false, 0)) {
+            if (!confirm && !Wait_Ready(&m_Cutscene.wait, false, 0)) {
                 return events;
             }
             if (g_Settings.fix_debouncing) {
@@ -866,8 +861,7 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             events.sensed |= m_Cutscene.measure_key;
             if (!(m_Cutscene.measure_key && confirm)
                 && !Wait_Ready(
-                    &m_Cutscene.wait, m_Cutscene.clock, false,
-                    Audio_GetSongMeasure())) {
+                    &m_Cutscene.wait, false, Audio_GetSongMeasure())) {
                 return events;
             }
             if (m_Cutscene.measure_key && g_Settings.fix_debouncing) {
@@ -876,10 +870,10 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             M_After(keys);
             break;
         case CUTSCENE_FADING:
-            if (m_Cutscene.edge == m_Cutscene.clock->edges) {
+            if (m_Cutscene.edge == g_WaitVSync->edges) {
                 return events;
             }
-            m_Cutscene.edge = m_Cutscene.clock->edges;
+            m_Cutscene.edge = g_WaitVSync->edges;
             if (!Palette_FadeVSync(&m_Cutscene.fade)) {
                 return events;
             }

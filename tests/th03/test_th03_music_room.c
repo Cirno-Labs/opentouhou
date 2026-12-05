@@ -70,6 +70,7 @@ static void M_Init(FIXTURE *const fixture, const uint16_t keys)
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     Fake_Reset();
     m_Commands = 0;
     Arena_Init(&fixture->arena, "Music Room test", 2 * 1024 * 1024);
@@ -98,7 +99,7 @@ static void M_Init(FIXTURE *const fixture, const uint16_t keys)
 
 static STEP M_Edge(const uint16_t keys)
 {
-    Wait_VSync(&g_Program.run.clock);
+    Wait_VSync();
     return M_Poll(keys);
 }
 

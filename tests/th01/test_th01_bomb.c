@@ -31,7 +31,7 @@ static void M_Init(CASE *const state)
     *state = (CASE) {};
     Th01Test_ResetWorld();
     m_Pellets.slots[0].moving = true;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     Arena_Init(&state->arena, "bomb", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&state->arena);
     Video_Init(allocator);
@@ -64,14 +64,14 @@ TEST(full_bomb_preserves_waits_palette_events_and_frame_ownership)
     for (int16_t frame = 0; frame <= 140; frame++) {
         m_Player.bomb_frame = (uint32_t)frame;
         m_Player.invincible = false;
-        const uint64_t edge = g_VSync->edge;
+        const uint64_t edge = g_WaitVSync->edges;
         BOMB_UPDATE result =
             Bomb_BeginUpdate(&state.miko, &state.assets, frame);
         CHECK(m_Player.invincible);
         CHECK_EQ_INT(m_Player.bomb_frame, frame);
         const bool must_wait = frame == 140 || (frame > 50 && frame % 4 == 0);
         CHECK_EQ_INT(result == BOMB_UPDATE_WAIT, must_wait);
-        CHECK_EQ_INT(g_VSync->edge, edge);
+        CHECK_EQ_INT(g_WaitVSync->edges, edge);
         if (must_wait) {
             waits++;
             const uint8_t before = g_Video.pages[0][184 * 640 + 304];
@@ -79,12 +79,12 @@ TEST(full_bomb_preserves_waits_palette_events_and_frame_ownership)
             CHECK_EQ_INT(Bomb_ResumeUpdate(), BOMB_UPDATE_WAIT);
             CHECK_EQ_INT(g_Video.pages[0][184 * 640 + 304], before);
             CHECK_EQ_INT(g_Video.scroll_top, scroll);
-            VSyncIrq_Edge();
+            Wait_VSync();
             result = Bomb_ResumeUpdate();
             const int16_t offsets[] = { 392, 0, 384, 0 };
             CHECK_EQ_INT(
                 g_Video.scroll_top, frame == 140 ? 0 : offsets[frame % 16 / 4]);
-            CHECK(VSyncIrq_DelayReady(1));
+            CHECK(Wait_DelayReady(1));
         }
         CHECK_EQ_INT(
             result, frame == 140 ? BOMB_UPDATE_DONE : BOMB_UPDATE_RUNNING);
@@ -183,13 +183,13 @@ TEST(player_continuation_spans_real_bomb_scroll_wait)
     CHECK_EQ_INT(Bomb_ResumeUpdate(), BOMB_UPDATE_WAIT);
     CHECK(continuation.pending);
     CHECK(g_GameInput->shot && g_GameInput->strike);
-    VSyncIrq_Edge();
+    Wait_VSync();
     CHECK_EQ_INT(Bomb_ResumeUpdate(), BOMB_UPDATE_RUNNING);
     Player_FinishBombUpdate(&continuation, &sprites, false);
     CHECK(!continuation.pending);
     CHECK_EQ_INT(m_Player.dash_cycle, dash);
     CHECK_EQ_INT(m_Player.bomb_frame, 64);
     CHECK(!g_GameInput->shot && !g_GameInput->strike);
-    CHECK(VSyncIrq_DelayReady(1));
+    CHECK(Wait_DelayReady(1));
     Arena_Free(&state.arena);
 }

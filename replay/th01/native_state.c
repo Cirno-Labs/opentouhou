@@ -12,7 +12,7 @@
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 #include <string.h>
 
@@ -107,7 +107,7 @@ static void M_Boss(uint32_t *const row)
 
 static void M_Gameplay(uint32_t *const row)
 {
-    row[TH01_COLUMN_vsync_count1] = M_I32(g_VSync->count1);
+    row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_WaitVSync->count1);
     row[TH01_COLUMN_frame_rand] = g_Session.frame_rand;
     row[TH01_COLUMN_rng] = g_Rng;
     row[TH01_COLUMN_game_frames] = g_Stage.frame;
@@ -170,7 +170,7 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
         row[TH01_COLUMN_track_starts] = g_Menu->track_starts;
     } else if (program == 4) {
         const END_RESULT *const result = g_EndResult;
-        row[TH01_COLUMN_vsync_count1] = M_I32(g_VSync->count1);
+        row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_WaitVSync->count1);
         row[TH01_COLUMN_rng] = result->random;
         row[TH01_COLUMN_route] = (uint32_t)result->route;
         row[TH01_COLUMN_score] = result->score;

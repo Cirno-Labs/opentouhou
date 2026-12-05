@@ -124,7 +124,6 @@ foreach part : [
   'player',
   'bomb',
   'miss',
-  'vsync_irq',
   'wait',
   'finite',
   'orb',

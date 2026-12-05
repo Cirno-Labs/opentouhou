@@ -16,7 +16,7 @@
 #include "th01/shots.h"
 #include "th01/sound.h"
 #include "th01/stage_group.c"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -214,7 +214,7 @@ static void M_Run(FIXTURE *const f, uint64_t *const tick)
             break;
         }
         (*tick)++;
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
 }
 
@@ -237,7 +237,7 @@ TEST(entrance_waits_preserve_prefix_once_and_source_counter_history)
             .velocity = { 16, 0 },
             .flag = MISSILE_MOVING,
         };
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         m_VSync.count1 = initial[i];
         m_VSync.count2 = 9;
         uint64_t tick = 0;
@@ -252,8 +252,8 @@ TEST(entrance_waits_preserve_prefix_once_and_source_counter_history)
         const size_t used = arena.used;
         M_Run(&f, &tick);
         CHECK_EQ_INT(tick, expected[i]);
-        CHECK_EQ_INT(g_VSync->count2, 9 + expected[i]);
-        CHECK_EQ_INT(g_VSync->count1, 0);
+        CHECK_EQ_INT(g_WaitVSync->count2, 9 + expected[i]);
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
         CHECK_EQ_INT(m_B15M.status.phase, B15M_PHASE_PATTERNS_1);
         CHECK_EQ_INT(m_B15M.status.frame, 0);
         CHECK_EQ_INT(m_B15M.hit.frame, 0);
@@ -279,7 +279,7 @@ TEST(raw_scroll_wait_freezes_then_runs_only_the_remaining_call)
     m_B15M.status.frame = 19;
     m_B15M.teleport_done = true;
     m_B15M.hit.frame = 17;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     m_VSync.count1 = 12;
     m_VSync.count2 = 25;
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 0));
@@ -290,14 +290,14 @@ TEST(raw_scroll_wait_freezes_then_runs_only_the_remaining_call)
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 0));
     CHECK(memcmp(&m_B15M, &frozen, sizeof(m_B15M)) == 0);
     CHECK_EQ_INT(g_Rng, rng);
-    VSyncIrq_Edge();
+    Wait_VSync();
     CHECK(M_BossUpdate(&f.assets, &f.miko, 1));
     CHECK_EQ_INT(m_B15M.status.phase, B15M_PHASE_TRANSFORM);
     CHECK_EQ_INT(m_B15M.pattern, 0);
     CHECK_EQ_INT(m_B15M.status.frame, 20);
     CHECK_EQ_INT(m_B15M.hit.frame, 17);
-    CHECK_EQ_INT(g_VSync->count1, 13);
-    CHECK_EQ_INT(g_VSync->count2, 26);
+    CHECK_EQ_INT(g_WaitVSync->count1, 13);
+    CHECK_EQ_INT(g_WaitVSync->count2, 26);
     CHECK_EQ_INT(g_Video.scroll_top, 0);
     Arena_Free(&arena);
 }
@@ -321,7 +321,7 @@ TEST(safety_circle_delays_hit_and_preserves_later_source_effects)
     m_B15M.safety_left = 200;
     m_Player.left = 400;
     m_Player.invincible = false;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 100));
     CHECK_EQ_INT(m_B15M.wait.kind, WAIT_TICKS);
     CHECK_EQ_INT(m_B15M.safety_circle.frame, 2);
@@ -355,7 +355,7 @@ TEST(real_orb_battle_visits_every_form_and_pattern_then_defeats)
         g_BossElis.init();
         memset(m_B15M.background, 0, 128 * 96);
         M_BossSetup(&f.assets, &f.miko);
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         uint64_t tick = 0;
         M_Run(&f, &tick);
         const size_t used = arena.used;
@@ -409,7 +409,7 @@ TEST(real_orb_battle_visits_every_form_and_pattern_then_defeats)
             m_Orb.previous_left = hit ? e->left + (m_B15M.form ? 16 : 48) : 0;
             m_Orb.previous_top = hit ? e->top + 24 : 399;
             M_Run(&f, &tick);
-            VSyncIrq_Edge();
+            Wait_VSync();
             tick++;
         }
         CHECK_EQ_INT(phase1, 14);
@@ -464,7 +464,7 @@ TEST(safety_hit_tail_stacks_real_defeat_without_repeating_the_prefix)
     for (int32_t i = 0; i < 10; i++) {
         m_Lasers.slots[i].alive = true;
     }
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     const uint32_t rng = g_Rng;
     const size_t used = arena.used;
     CHECK(!M_BossUpdate(&f.assets, &f.miko, 100));
@@ -520,7 +520,7 @@ TEST(phase_hp_gate_waits_for_teleport_and_preserves_unused_rng_draws)
     for (int32_t i = 0; i < 12; i++) {
         MasterRng_Next(&expected);
     }
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     CHECK(M_BossUpdate(&f.assets, &f.miko, 0));
     CHECK_EQ_INT(m_B15M.status.phase, B15M_PHASE_PATTERNS_1);
     CHECK_EQ_INT(m_B15M.status.frame, 80);
@@ -553,7 +553,7 @@ TEST(circle_groups_keep_the_callers_cloud_policy)
         m_B15M.pattern_state = PELLET_GROUP_SINGLE_AIMED;
         m_B15M.hp_bar_filled = true;
         m_Pellets.spawn_with_cloud = cloud != 0;
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         const size_t used = arena.used;
         CHECK(M_BossUpdate(&f.assets, &f.miko, 0));
         int32_t count = 0;
@@ -592,7 +592,7 @@ TEST(full_missile_pool_still_consumes_pattern_randomness)
             .flag = MISSILE_MOVING,
         };
     }
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     CHECK(M_BossUpdate(&f.assets, &f.miko, 0));
     m_B15M.status.frame = 62;
     uint32_t expected = g_Rng;

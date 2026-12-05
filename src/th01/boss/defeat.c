@@ -60,7 +60,7 @@ void BossDefeat_Begin(BOSS_DEFEAT *const defeat, const BOSS_DEFEAT_KIND kind)
     ASSERT(defeat->phase == BOSS_DEFEAT_DONE);
     ASSERT(kind == BOSS_DEFEAT_REGULAR || kind == BOSS_DEFEAT_SINGYOKU);
     *defeat = (BOSS_DEFEAT) { .phase = BOSS_DEFEAT_SCROLL_WAIT, .kind = kind };
-    VSyncIrq_BeginWait(&defeat->wait);
+    Wait_BeginEdge(&defeat->wait);
 }
 
 bool BossDefeat_Resume(
@@ -72,7 +72,7 @@ bool BossDefeat_Resume(
         case BOSS_DEFEAT_DONE:
             return true;
         case BOSS_DEFEAT_SCROLL_WAIT:
-            if (!VSyncIrq_WaitReady(&defeat->wait)) {
+            if (!Wait_EdgeReady(&defeat->wait)) {
                 return false;
             }
             Video_SetScroll(0);
@@ -106,7 +106,7 @@ bool BossDefeat_Resume(
             break;
         }
         case BOSS_DEFEAT_WHITEOUT_DELAY:
-            if (!VSyncIrq_DelayReady(1)) {
+            if (!Wait_DelayReady(1)) {
                 return false;
             }
             defeat->phase = BOSS_DEFEAT_WHITEOUT;
@@ -126,7 +126,7 @@ bool BossDefeat_Resume(
             defeat->phase = BOSS_DEFEAT_WHITEIN_DELAY;
             break;
         case BOSS_DEFEAT_WHITEIN_DELAY:
-            if (!VSyncIrq_DelayReady(1)) {
+            if (!Wait_DelayReady(1)) {
                 return false;
             }
             defeat->phase = BOSS_DEFEAT_WHITEIN;

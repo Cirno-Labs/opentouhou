@@ -304,7 +304,7 @@ static bool M_Entrance(void)
 {
     while (true) {
         if (m_B05.pending == B05_ENTRANCE_DELAY) {
-            if (!VSyncIrq_DelayReady(1)) {
+            if (!Wait_DelayReady(1)) {
                 return false;
             }
             if (m_B05.status.frame == 200) {

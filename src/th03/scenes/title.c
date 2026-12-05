@@ -65,7 +65,6 @@ typedef struct {
 typedef struct {
     const TITLE_ASSETS *assets;
     SESSION *session;
-    WAIT_CLOCK *clock;
     WAIT wait;
     PALETTE_FADE fade;
     uint64_t edge;
@@ -197,7 +196,6 @@ typedef enum {
 typedef struct {
     const PI_IMAGE *title;
     const PI_IMAGE *background;
-    WAIT_CLOCK *clock;
     WAIT wait;
     REVEAL_PHASE phase;
     uint16_t step;
@@ -211,7 +209,7 @@ static const CLIP m_RevealScreen = { 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1 };
 
 static void M_RevealWait(const uint16_t frames)
 {
-    Wait_Delay(&m_Reveal.wait, m_Reveal.clock, frames);
+    Wait_Delay(&m_Reveal.wait, frames);
 }
 
 static void M_RevealPage(const uint8_t page, const uint16_t shift)
@@ -247,12 +245,11 @@ static void M_RevealFast(void)
 
 static void M_RevealBegin(
     const PI_IMAGE *const title, const PI_IMAGE *const background,
-    SESSION *const session, WAIT_CLOCK *const clock)
+    SESSION *const session)
 {
     memset(&m_Reveal, 0, sizeof(m_Reveal));
     m_Reveal.title = title;
     m_Reveal.background = background;
-    m_Reveal.clock = clock;
     Audio_StopSong();
     Audio_LoadSong(MUSIC_OP);
     Video_SetMode(VIDEO_400_LINES);
@@ -273,13 +270,11 @@ static void M_RevealBegin(
 }
 
 static void M_RevealReturn(
-    const PI_IMAGE *const title, const PI_IMAGE *const background,
-    WAIT_CLOCK *const clock)
+    const PI_IMAGE *const title, const PI_IMAGE *const background)
 {
     memset(&m_Reveal, 0, sizeof(m_Reveal));
     m_Reveal.title = title;
     m_Reveal.background = background;
-    m_Reveal.clock = clock;
     Audio_StopSong();
     Audio_LoadSong(MUSIC_OP);
     Video_SetMode(VIDEO_400_LINES);
@@ -294,7 +289,7 @@ static bool M_RevealUpdate(void)
     if (m_Reveal.phase == REVEAL_COMPLETE) {
         return true;
     }
-    if (!Wait_Ready(&m_Reveal.wait, m_Reveal.clock, false, 0)) {
+    if (!Wait_Ready(&m_Reveal.wait, false, 0)) {
         return false;
     }
     while (true) {
@@ -389,7 +384,7 @@ static bool M_RevealUpdate(void)
 
 static void M_Wait(void)
 {
-    Wait_Delay(&m_Opening.wait, m_Opening.clock, 1);
+    Wait_Delay(&m_Opening.wait, 1);
 }
 
 static uint8_t M_Length(const LABEL *const label)
@@ -507,14 +502,12 @@ static void M_Start(void)
 {
     const TITLE_ASSETS *const assets = &g_Assets->title;
     SESSION *const session = &g_Program.run.session;
-    WAIT_CLOCK *const clock = &g_Program.run.clock;
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.assets = assets;
     m_Opening.session = session;
-    m_Opening.clock = clock;
     m_Opening.initial_main = true;
     MainMenu_Begin(MAIN_MENU_MAIN, 0, false);
-    M_RevealBegin(&assets->title, &assets->background, session, clock);
+    M_RevealBegin(&assets->title, &assets->background, session);
 }
 
 static void M_Return(void)
@@ -526,15 +519,13 @@ static void M_Return(void)
     m_Opening.resumed_iteration = true;
     m_Opening.sampled = false;
     Wait_Cancel(&m_Opening.wait);
-    M_RevealReturn(
-        &m_Opening.assets->title, &m_Opening.assets->background,
-        m_Opening.clock);
+    M_RevealReturn(&m_Opening.assets->title, &m_Opening.assets->background);
 }
 
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
     M_EVENTS events = {};
-    if (!Wait_Ready(&m_Opening.wait, m_Opening.clock, false, 0)) {
+    if (!Wait_Ready(&m_Opening.wait, false, 0)) {
         return events;
     }
     while (true) {
@@ -556,7 +547,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             if (++m_Opening.idle_frame > 520) {
                 Session_BeginDemo(m_Opening.session);
                 m_Opening.phase = OPENING_DEMO_FADE;
-                m_Opening.edge = m_Opening.clock->edges;
+                m_Opening.edge = g_WaitVSync->edges;
                 Wait_Cancel(&m_Opening.wait);
                 Palette_BeginFade(&m_Opening.fade, PALETTE_BLACK_OUT, 1);
                 return events;
@@ -654,10 +645,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             return events;
         }
         case OPENING_DEMO_FADE:
-            if (m_Opening.edge == m_Opening.clock->edges) {
+            if (m_Opening.edge == g_WaitVSync->edges) {
                 return events;
             }
-            m_Opening.edge = m_Opening.clock->edges;
+            m_Opening.edge = g_WaitVSync->edges;
             if (Palette_FadeVSync(&m_Opening.fade)) {
                 m_Opening.phase = OPENING_HANDOFF;
                 events.action = M_DEMO;

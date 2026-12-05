@@ -5,7 +5,7 @@
 #include "th01/scene.h"
 #include "th01/stage_group.h"
 #include "th01/text.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 typedef struct {
     const GAME_TEXT_FONT *font;

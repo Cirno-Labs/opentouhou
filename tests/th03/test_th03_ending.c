@@ -93,6 +93,7 @@ static void M_Begin(FIXTURE *const fixture)
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     Fake_Reset();
     m_Faded = true;
     m_Music = false;
@@ -132,7 +133,7 @@ static STEP M_Poll(const uint16_t keys)
 
 static STEP M_Edge(const uint16_t keys)
 {
-    Wait_VSync(&g_Program.run.clock);
+    Wait_VSync();
     return M_Poll(keys);
 }
 

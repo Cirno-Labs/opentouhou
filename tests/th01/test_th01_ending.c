@@ -2,7 +2,7 @@
 #include "th01/music.h"
 #include "th01/scenes/ending.c"
 #include "th01/session.h"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 
@@ -25,7 +25,7 @@ const PROGRAM_TICK *const g_Tick = &m_Tick;
 static bool M_TickAt(const INPUT_SAMPLE *const raw, const bool reference_edge)
 {
     if (reference_edge) {
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     return M_Tick(raw);
 }
@@ -55,7 +55,7 @@ static void M_Setup(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
     m_Fixture = f;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     GameInput_Init();
     Arena_Init(&f->arena, "ending", 2 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
@@ -231,24 +231,24 @@ TEST(entry_wait_resets_at_start_and_retains_elapsed_count)
     g_Session.ending = SESSION_END_MAKAI;
     M_Start();
     m_VSync.count1 = 300;
-    m_VSync.count2 = g_VSync->count2;
+    m_VSync.count2 = g_WaitVSync->count2;
     CHECK(!M_TickAt(&(INPUT_SAMPLE) {}, false));
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     for (int32_t i = 0; i < 5; i++) {
         CHECK(!M_TickAt(&(INPUT_SAMPLE) {}, true));
     }
-    CHECK_EQ_INT(g_VSync->count1, 5);
+    CHECK_EQ_INT(g_WaitVSync->count1, 5);
     CHECK(!M_TickAt(&(INPUT_SAMPLE) {}, true));
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     f.ending->operations[0] =
         (ENDING_OPERATION) { .kind = END_WAIT, .value = 0 };
     f.ending->count = 1;
     f.ending->next = 0;
     f.ending->waiting = false;
     m_VSync.count1 = 999;
-    m_VSync.count2 = g_VSync->count2;
+    m_VSync.count2 = g_WaitVSync->count2;
     CHECK(M_TickAt(&(INPUT_SAMPLE) {}, false));
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     Arena_Free(&f.arena);
 }
 
@@ -262,9 +262,9 @@ TEST(results_confirmation_is_sensed_inside_its_first_wait)
     f.ending->count = 1;
     CHECK(!M_TickAt(&(INPUT_SAMPLE) { .ok = true }, false));
     CHECK_EQ_INT(f.ending->timeout, 1);
-    CHECK_EQ_INT(g_VSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK(!M_TickAt(&(INPUT_SAMPLE) { .ok = true }, false));
     CHECK(M_TickAt(&(INPUT_SAMPLE) { .ok = true }, true));
-    CHECK_EQ_INT(g_VSync->count1, 1);
+    CHECK_EQ_INT(g_WaitVSync->count1, 1);
     Arena_Free(&f.arena);
 }

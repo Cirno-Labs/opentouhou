@@ -8,7 +8,7 @@
 #include "th01/scene.h"
 #include "th01/settings.h"
 #include "th01/version.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 #include "core/audio.h"
 #include "core/base/arena.h"
@@ -16,7 +16,6 @@
 #include "core/text/font_registry.h"
 #include "core/text/font_rom.h"
 #include "core/vfs.h"
-#include "pc98/vsync.h"
 
 #include <string.h>
 
@@ -43,7 +42,6 @@ static PROGRAM_TICK m_Tick;
 const PROGRAM_TICK *const g_Tick = &m_Tick;
 
 static GAME_AUDIO *m_Audio;
-static VSYNC_CLOCK m_Frame;
 static bool m_Initialized;
 
 static RESULT M_OpenFont(FONT_ROM **const out)
@@ -122,7 +120,7 @@ static RESULT M_Init(void)
             || m_Assets.logo.count != 16 || !m_Assets.logo.has_palette,
         "TOUHOU.DAT must contain sixteen 64 by 16 logo sprites");
     Video_Init(Arena_Allocator(&m_Arena));
-    memset(&m_Frame, 0, sizeof(m_Frame));
+    Wait_BeginApplication();
     memset(&m_Tick, 0, sizeof(m_Tick));
     Session_Init();
     MUST(Music_Init(
@@ -156,13 +154,13 @@ static bool M_Tick(const void *const input)
     GameInput_LatchIntro(
         &m_Tick.intro_pressed, m_Tick.raw, key_pressed ? &key : nullptr);
     m_Tick.host_tick++;
-    m_Tick.reference_edge = VSync_Advance(&m_Frame);
+    m_Tick.reference_edge = Wait_HostTick();
     if (m_Tick.reference_edge) {
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
     }
     Music_Update();
     if (m_Tick.reference_edge) {
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     const bool running = Scene_Update();
     if (running) {

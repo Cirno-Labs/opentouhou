@@ -1,15 +1,15 @@
 #pragma once
 
-// Reaches a VSync counter state through the real calls: a fresh clock,
-// before VSyncs, a program start, then count2 and count1 counted up.
+// Reaches a VSync counter state through the real calls: a fresh
+// application, before VSyncs, a program start, then count2 and count1
+// counted up.
 
 #include "th02/wait.h"
 
 static inline void TestVSync_Set(
     const uint16_t count1, const uint16_t count2, const uint64_t before)
 {
-    VSYNC_CLOCK clock;
-    Wait_BeginApplication(&clock);
+    Wait_BeginApplication();
     for (uint64_t i = 0; i < before; i++) {
         Wait_VSync();
     }

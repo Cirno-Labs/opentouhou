@@ -171,7 +171,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_B10J.still.image = 0;
     m_B10J.animation.image = 1;
     Palette_BeginFade(&m_B10J.setup_fade, &g_Palette, PALETTE_FADE_WHITE_IN);
-    VSyncIrq_BeginWait(&m_B10J.setup_wait);
+    Wait_BeginEdge(&m_B10J.setup_wait);
     m_B10J.setup_active = true;
     m_B10J.finished = false;
 }
@@ -181,12 +181,12 @@ static bool M_ResumeSetup(const void *const data, const BOSS_CONTEXT *const ctx)
     if (!m_B10J.setup_active) {
         return true;
     }
-    if (!VSyncIrq_WaitReady(&m_B10J.setup_wait)) {
+    if (!Wait_EdgeReady(&m_B10J.setup_wait)) {
         return false;
     }
     Palette_FadeStep(&m_B10J.setup_fade, &g_Palette);
     if (m_B10J.setup_fade.remaining != 0) {
-        VSyncIrq_BeginWait(&m_B10J.setup_wait);
+        Wait_BeginEdge(&m_B10J.setup_wait);
         return false;
     }
     BossEntity_SetPosition(
@@ -845,7 +845,7 @@ static bool M_Entrance(const B10J_ASSETS *const assets, const PTN *const miko)
 {
     while (true) {
         if (m_B10J.entrance_waiting) {
-            if (!VSyncIrq_DelayReady(2)) {
+            if (!Wait_DelayReady(2)) {
                 return false;
             }
             m_B10J.entrance_waiting = false;

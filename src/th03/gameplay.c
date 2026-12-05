@@ -65,7 +65,6 @@ typedef struct {
     SESSION *session;
     const GAMEPLAY_ASSETS *assets;
     const PI_IMAGE *enemy;
-    WAIT_CLOCK *clock;
     INPUT_FRAME input;
     GAMEPLAY_PHASE phase;
     GAMEPLAY_PHASE pause_resume;
@@ -613,13 +612,12 @@ static void M_Pause(const GAMEPLAY_PHASE resume, M_EVENTS *const events)
 
 RESULT Gameplay_Begin(
     SESSION *const session, const GAMEPLAY_ASSETS *const assets,
-    const PI_IMAGE *const enemy, WAIT_CLOCK *const clock)
+    const PI_IMAGE *const enemy)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     m_Gameplay.session = session;
     m_Gameplay.assets = assets;
     m_Gameplay.enemy = enemy;
-    m_Gameplay.clock = clock;
     for (uint8_t p = 0; p < 2; p++) {
         const int32_t character = Session_GetCharacter(session->paletted[p]);
         FAIL_IF(character < 0, "Invalid battle character");
@@ -656,7 +654,7 @@ RESULT Gameplay_Begin(
     M_Round(false);
     Score_Begin(session);
     Background_Begin(m_Gameplay.characters[1]);
-    Wait_BeginProgram(clock);
+    Wait_BeginProgram();
     Video_CopyPage(0);
     Video_SetMode(VIDEO_200_LINES);
     Video_AccessPage(1);
@@ -703,11 +701,11 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             break;
         case GAMEPLAY_FLASH_DELAY:
-            Wait_ResetFrame(m_Gameplay.clock);
+            Wait_ResetFrame();
             m_Gameplay.phase = GAMEPLAY_FLASH_SHOW;
             break;
         case GAMEPLAY_FLASH_SHOW:
-            if (m_Gameplay.clock->count1 == 0) {
+            if (g_WaitVSync->count1 == 0) {
                 goto waiting;
             }
             m_Gameplay.phase =
@@ -725,10 +723,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             break;
         case GAMEPLAY_PRESENT:
-            if (m_Gameplay.clock->count1 < m_Gameplay.reset_frames) {
+            if (g_WaitVSync->count1 < m_Gameplay.reset_frames) {
                 goto waiting;
             }
-            Wait_ResetFrame(m_Gameplay.clock);
+            Wait_ResetFrame();
             m_Gameplay.reset_frames = 1;
             Palette_Show();
             Video_ShowPage(m_Gameplay.page_front);

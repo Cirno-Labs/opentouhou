@@ -45,6 +45,7 @@ static void M_Init(FIXTURE *const fixture)
 {
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     Fake_Reset();
     m_Loads = 0;
     memset(fixture, 0, sizeof(*fixture));
@@ -127,7 +128,7 @@ static STEP M_Poll(const INPUT_FRAME input)
 
 static STEP M_Edge(const INPUT_FRAME input)
 {
-    Wait_VSync(&g_Program.run.clock);
+    Wait_VSync();
     return M_Poll(input);
 }
 
@@ -143,6 +144,19 @@ static STEP M_Edges(const size_t count, const INPUT_FRAME input)
     }
     step.load_music = load_music;
     return step;
+}
+
+// Sets the counters through the wait verbs, as the VSyncs would.
+static void M_SetCounters(const uint16_t count1, const uint16_t count2)
+{
+    Wait_BeginProgram();
+    for (uint16_t edge = count1; edge < count2; edge++) {
+        Wait_VSync();
+    }
+    Wait_ResetFrame();
+    for (uint16_t edge = 0; edge < count1; edge++) {
+        Wait_VSync();
+    }
 }
 
 TEST(background_priority_covers_all_opponents_and_special_stages)
@@ -204,21 +218,20 @@ TEST(black_in_precedes_hold_and_prepares_both_players_on_the_hidden_page)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    g_Program.run.clock.count1 = 900;
-    g_Program.run.clock.count2 = 1200;
+    M_SetCounters(900, 1200);
     g_Program.run.session.stage = 6;
     g_Program.run.session.mode = SESSION_TWO_PLAYER;
     M_Begin();
     CHECK(!M_Poll((INPUT_FRAME) {}).load_music);
     CHECK(!M_Edges(17, (INPUT_FRAME) {}).load_music);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 917);
+    CHECK_EQ_INT(g_WaitVSync->count1, 917);
     const STEP events = M_Edge((INPUT_FRAME) {});
     CHECK(events.load_music);
     CHECK(events.clear_single);
     CHECK_EQ_INT(m_Song, MUSIC_DECISIVE);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 0);
-    CHECK_EQ_INT(g_Program.run.clock.count2, 1218);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 1218);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->pages[1][0], 0);
@@ -252,7 +265,7 @@ TEST(held_interface_input_skips_only_at_33_and_preserves_the_battle_page)
     CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(M_Edges(17, (INPUT_FRAME) {}).next, SCENE_NONE);
     CHECK_EQ_INT(M_Edge((INPUT_FRAME) {}).next, SCENE_BATTLE);
-    CHECK_EQ_INT(g_Program.run.clock.edges, 87);
+    CHECK_EQ_INT(g_WaitVSync->edges, 87);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Palette->colors[0][0], 0x50);
     CHECK_EQ_INT(g_Video->palette[0].green, 0x66);
@@ -274,7 +287,7 @@ TEST(timeout_checks_96_before_exiting_at_97_without_an_input_scan)
     CHECK(!M_Edge((INPUT_FRAME) {}).sensed);
     CHECK(!M_Poll((INPUT_FRAME) { .single = GAME_KEY_SHOT }).sensed);
     CHECK_EQ_INT(M_Edges(36, (INPUT_FRAME) {}).next, SCENE_BATTLE);
-    CHECK_EQ_INT(g_Program.run.clock.edges, 151);
+    CHECK_EQ_INT(g_WaitVSync->edges, 151);
     Arena_Free(&fixture.arena);
 }
 
@@ -313,7 +326,7 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
     Video_AccessPage(0);
     Video_WritePixel(300 * 640 + 100, 0, 9);
     const PALETTE_STATE palette = *g_Palette;
-    const WAIT_CLOCK clock = g_Program.run.clock;
+    const VSYNC_COUNTERS clock = *g_WaitVSync;
     uint8_t *const visible = Arena_Alloc(&fixture.arena, VIDEO_VISIBLE_SIZE);
     memcpy(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE);
     StageIntro_DrawBackground(&fake_Assets.stage_intro, &g_Program.run.session);
@@ -323,13 +336,13 @@ TEST(hidden_background_draw_keeps_the_winner_and_scene_state_unchanged)
     CHECK_EQ_INT(g_Video->pages[1][300 * 640 + 100], 2);
     CHECK_EQ_INT(memcmp(visible, g_Video->pages[0], VIDEO_VISIBLE_SIZE), 0);
     CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
-    CHECK_EQ_INT(memcmp(&clock, &g_Program.run.clock, sizeof(clock)), 0);
+    CHECK_EQ_INT(memcmp(&clock, g_WaitVSync, sizeof(clock)), 0);
     const STEP music = M_Edges(11, (INPUT_FRAME) {});
     CHECK(music.load_music);
     CHECK_EQ_INT(m_Song, MUSIC_DECISIVE);
     const STEP complete = M_Edges(133, (INPUT_FRAME) {});
     CHECK_EQ_INT(complete.next, SCENE_BATTLE);
     CHECK_EQ_INT(StageIntro_GetEnemy(), 0);
-    CHECK_EQ_INT(g_Program.run.clock.edges, 151);
+    CHECK_EQ_INT(g_WaitVSync->edges, 151);
     Arena_Free(&fixture.arena);
 }

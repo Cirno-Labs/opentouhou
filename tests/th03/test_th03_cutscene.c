@@ -11,7 +11,6 @@
 
 typedef struct {
     ARENA arena;
-    WAIT_CLOCK clock;
     CUTSCENE_SCRIPT script;
 } FIXTURE;
 
@@ -59,6 +58,7 @@ static void M_Begin(
     const int32_t count)
 {
     memset(fixture, 0, sizeof(*fixture));
+    Wait_BeginApplication();
     m_Music = false;
     m_Measure = 0;
     m_Sounds = 0;
@@ -67,7 +67,7 @@ static void M_Begin(
     Video_Init(Arena_Allocator(&fixture->arena));
     Palette_Init();
     fixture->script = (CUTSCENE_SCRIPT) { commands, count };
-    Cutscene_Begin(&fixture->script, &fixture->clock);
+    Cutscene_Begin(&fixture->script);
 }
 
 static CUTSCENE_EVENTS M_Poll(const uint16_t keys)
@@ -78,7 +78,7 @@ static CUTSCENE_EVENTS M_Poll(const uint16_t keys)
 
 static CUTSCENE_EVENTS M_Edge(FIXTURE *const fixture, const uint16_t keys)
 {
-    Wait_VSync(&fixture->clock);
+    Wait_VSync();
     return M_Poll(keys);
 }
 
@@ -158,9 +158,11 @@ TEST(measure_wait_uses_music_or_fallback_without_changing_the_wrong_counter)
         FIXTURE fixture;
         M_Begin(&fixture, commands, ARRAY_SIZE(commands));
         m_Music = music != 0;
-        fixture.clock.count1 = 17;
+        for (size_t edge = 0; edge < 17; edge++) {
+            Wait_VSync();
+        }
         M_Poll(0);
-        CHECK_EQ_INT(fixture.clock.count1, music != 0 ? 17 : 0);
+        CHECK_EQ_INT(g_WaitVSync->count1, music != 0 ? 17 : 0);
         for (size_t edge = 0; edge < 5; edge++) {
             M_Edge(&fixture, 0);
         }
@@ -223,9 +225,11 @@ TEST(zero_delays_and_immediate_ok_reset_the_shared_counter)
     };
     FIXTURE fixture;
     M_Begin(&fixture, commands, ARRAY_SIZE(commands));
-    fixture.clock.count1 = 42;
+    for (size_t edge = 0; edge < 42; edge++) {
+        Wait_VSync();
+    }
     CHECK(M_Poll(GAME_KEY_OK).complete);
-    CHECK_EQ_INT(fixture.clock.count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     Arena_Free(&fixture.arena);
 }
 
@@ -246,7 +250,7 @@ TEST(debouncing_consumes_one_confirmation_per_dialogue_wait)
             FIXTURE fixture;
             M_Begin(&fixture, commands, ARRAY_SIZE(commands));
             g_Settings.fix_debouncing = fix != 0;
-            Cutscene_Begin(&fixture.script, &fixture.clock);
+            Cutscene_Begin(&fixture.script);
             m_Music = kind != 0;
             CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).complete, fix == 0);
             CHECK_EQ_INT(m_Sounds, fix != 0 ? 0 : 2);
@@ -292,7 +296,7 @@ TEST(debouncing_does_not_reuse_a_page_confirmation_for_the_next_wait)
             FIXTURE fixture;
             M_Begin(&fixture, commands, ARRAY_SIZE(commands));
             g_Settings.fix_debouncing = fix != 0;
-            Cutscene_Begin(&fixture.script, &fixture.clock);
+            Cutscene_Begin(&fixture.script);
             m_Music = kind != 0;
             CHECK(!M_Poll(0).complete);
             CHECK_EQ_INT(M_Edge(&fixture, GAME_KEY_SHOT).complete, fix == 0);

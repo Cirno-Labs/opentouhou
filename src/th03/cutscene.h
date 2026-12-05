@@ -1,7 +1,7 @@
 #pragma once
 
 // Plays predecoded dialogue and ending commands through native display owners.
-// Reuses loaded assets and resumes waits on the supplied reference clock.
+// Reuses loaded assets and resumes waits on the wait clock.
 
 #include "th03/assets/loaders/data.h"
 #include "th03/assets/loaders/fonts.h"
@@ -83,5 +83,5 @@ RESULT Cutscene_Load(
     VFS *files, const TEXT_FONT *font, const TEXT_GLYPH gaiji[256],
     const ALLOCATOR *allocator, CUTSCENE_ASSETS *out);
 
-void Cutscene_Begin(const CUTSCENE_SCRIPT *script, WAIT_CLOCK *clock);
+void Cutscene_Begin(const CUTSCENE_SCRIPT *script);
 CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *input);

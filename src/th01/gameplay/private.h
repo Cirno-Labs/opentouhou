@@ -7,7 +7,7 @@
 #include "th01/player.h"
 #include "th01/scene.h"
 #include "th01/text.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 // Shares the state of th01/game_manager between its files.
 

@@ -83,7 +83,7 @@ static void M_Tick(CASE *const state)
         result = Bomb_BeginUpdate(
             &state->miko, &state->bomb_assets, (int16_t)m_Player.bomb_frame);
     } else {
-        VSyncIrq_Edge();
+        Wait_VSync();
         result = Bomb_ResumeUpdate();
     }
     if (result == BOMB_UPDATE_WAIT) {

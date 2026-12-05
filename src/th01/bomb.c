@@ -205,12 +205,12 @@ BOMB_UPDATE Bomb_BeginUpdate(
         const int16_t offsets[4] = { 392, 400, 384, 400 };
         m_Bomb.scroll = offsets[frame % 16 / 4];
         m_Bomb.waiting = true;
-        VSyncIrq_BeginWait(&m_Bomb.wait);
+        Wait_BeginEdge(&m_Bomb.wait);
         return BOMB_UPDATE_WAIT;
     } else if (frame == 140) {
         m_Bomb.scroll = 0;
         m_Bomb.waiting = true;
-        VSyncIrq_BeginWait(&m_Bomb.wait);
+        Wait_BeginEdge(&m_Bomb.wait);
         return BOMB_UPDATE_WAIT;
     }
     return BOMB_UPDATE_RUNNING;
@@ -219,7 +219,7 @@ BOMB_UPDATE Bomb_BeginUpdate(
 BOMB_UPDATE Bomb_ResumeUpdate(void)
 {
     ASSERT(m_Bomb.waiting);
-    if (!VSyncIrq_WaitReady(&m_Bomb.wait)) {
+    if (!Wait_EdgeReady(&m_Bomb.wait)) {
         return BOMB_UPDATE_WAIT;
     }
     m_Bomb.waiting = false;

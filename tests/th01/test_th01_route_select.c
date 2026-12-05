@@ -8,7 +8,7 @@
 #include "th01/scenes/route_select.c"
 #include "th01/shots.h"
 #include "th01/stage_group.c"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -86,7 +86,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
 static bool M_Poll(FIXTURE *const f, const INPUT_SAMPLE raw)
 {
     for (int32_t i = 0; i < 5; i++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     return M_Resume(&f->assets, &raw);
 }
@@ -99,7 +99,7 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
     M_Setup(&f, &arena);
     m_GameInput.shot = m_GameInput.ok = m_GameInput.bomb = true;
     m_GameInput.bomb_frame = 72;
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     CHECK(Result_Ignore(M_Init()));
     const INPUT_SAMPLE raw = { .shot = true };
     CHECK(!M_Start(&f.assets, &raw));
@@ -116,10 +116,10 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
     CHECK(!M_Resume(&f.assets, &raw));
     CHECK(memcmp(&frozen, &m_Selection, sizeof(frozen)) == 0);
     for (int32_t i = 0; i < 49; i++) {
-        VSyncIrq_Edge();
+        Wait_VSync();
     }
     CHECK(!M_Resume(&f.assets, &raw));
-    VSyncIrq_Edge();
+    Wait_VSync();
     CHECK(M_Resume(&f.assets, &raw));
     CHECK_EQ_INT(g_Session.route, 0);
     CHECK(m_Group.active == &f.cache[1]);
@@ -135,9 +135,9 @@ TEST(dual_direction_toggles_once_and_holds_do_not_repeat)
     Arena_Init(&arena, "route", 2 * 1024 * 1024);
     FIXTURE f;
     M_Setup(&f, &arena);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     m_VSync.count1 = 50;
-    m_VSync.count2 = g_VSync->count2;
+    m_VSync.count2 = g_WaitVSync->count2;
     CHECK(Result_Ignore(M_Init()));
     const INPUT_SAMPLE both = { .up = true, .down = true };
     CHECK(!M_Start(&f.assets, &both));
@@ -163,7 +163,7 @@ TEST(transparent_scaled_spaces_preserve_backdrop)
     Arena_Init(&arena, "route", 2 * 1024 * 1024);
     FIXTURE f;
     M_Setup(&f, &arena);
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     CHECK(Result_Ignore(M_Init()));
     const INPUT_SAMPLE raw = {};
     CHECK(!M_Start(&f.assets, &raw));
@@ -194,9 +194,9 @@ TEST(input_side_effects_and_asset_validation_remain_real)
     const GAME_TEXT_FONT missing = {};
     bad.font = &missing;
     CHECK(!Result_Ignore(RouteSelect_ValidateAssets(&bad)));
-    VSyncIrq_Reset();
+    Wait_BeginApplication();
     m_VSync.count1 = 50;
-    m_VSync.count2 = g_VSync->count2;
+    m_VSync.count2 = g_WaitVSync->count2;
     CHECK(Result_Ignore(M_Init()));
     const INPUT_SAMPLE pause = { .cancel = true };
     CHECK(!M_Start(&f.assets, &pause));

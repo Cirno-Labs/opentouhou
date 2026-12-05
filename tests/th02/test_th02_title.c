@@ -239,11 +239,10 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
 {
     FIXTURE f;
     M_Init(&f);
-    VSYNC_CLOCK clock = {};
     uint64_t ticks = 0;
     while (!M_Sample().in_menu && ticks < 800) {
         ticks++;
-        if (VSync_Advance(&clock)) {
+        if (Wait_HostTick()) {
             Wait_VSync();
         }
         const SCENE request = M_Step(0, false);

@@ -4,7 +4,7 @@
 #include "th01/palette.h"
 #include "th01/score_data.h"
 #include "th01/text.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 #include "pc98/zun/pi.h"
 

@@ -57,7 +57,7 @@ bool Bonus_ResumeRowTransition(
             }
             m_Transition.waiting = true;
         }
-        if (!VSyncIrq_DelayReady(2)) {
+        if (!Wait_DelayReady(2)) {
             return false;
         }
         m_Transition.waiting = false;

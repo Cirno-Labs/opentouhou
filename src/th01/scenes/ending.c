@@ -539,7 +539,7 @@ static void M_Load(const int32_t index)
 static void M_Start(void)
 {
     M_Snapshot(&m_EndResult);
-    VSyncIrq_SwitchProgram();
+    Wait_BeginProgram();
     m_Ending.next = 0;
     m_Ending.count = 0;
     m_Ending.waiting = false;
@@ -582,10 +582,10 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             break;
         case END_WAIT:
             if (!m_Ending.waiting) {
-                VSyncIrq_BeginDelay();
+                Wait_ResetFrame();
                 m_Ending.waiting = true;
             }
-            if ((uint16_t)g_VSync->count1 < op->value) {
+            if (g_WaitVSync->count1 < op->value) {
                 return false;
             }
             m_Ending.waiting = false;
@@ -632,7 +632,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 m_Ending.sensing = true;
             }
             if (m_Ending.waiting) {
-                if ((uint16_t)g_VSync->count1 < 1) {
+                if (g_WaitVSync->count1 < 1) {
                     return false;
                 }
                 m_Ending.waiting = false;
@@ -642,7 +642,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 break;
             }
             GameInput_SenseEnding(raw);
-            VSyncIrq_BeginDelay();
+            Wait_ResetFrame();
             m_Ending.waiting = true;
             return false;
         case END_REGISTER:
@@ -662,18 +662,18 @@ void Ending_BeginSwitch(void)
 {
     Palette_BeginFade(
         &m_Ending.switch_fade, &m_Ending.palette, PALETTE_FADE_BLACK_OUT);
-    VSyncIrq_BeginWait(&m_Ending.switch_wait);
-    VSyncIrq_Mask(true);
+    Wait_BeginEdge(&m_Ending.switch_wait);
+    Wait_Mask(true);
 }
 
 bool Ending_SwitchTick(void)
 {
-    if (!VSyncIrq_WaitReady(&m_Ending.switch_wait)) {
+    if (!Wait_EdgeReady(&m_Ending.switch_wait)) {
         return false;
     }
     Palette_FadeStep(&m_Ending.switch_fade, &m_Ending.palette);
     if (m_Ending.switch_fade.remaining > 0) {
-        VSyncIrq_BeginWait(&m_Ending.switch_wait);
+        Wait_BeginEdge(&m_Ending.switch_wait);
         return false;
     }
     return true;

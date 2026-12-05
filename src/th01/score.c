@@ -389,7 +389,7 @@ void Score_Begin(
     Palette_Import(&m_Registration.palette.saved, image->palette);
     Palette_BeginFade(
         &m_Registration.fade, &m_Registration.palette, PALETTE_FADE_BLACK_IN);
-    VSyncIrq_BeginWait(&m_Registration.wait);
+    Wait_BeginEdge(&m_Registration.wait);
     m_Registration.phase = SCORE_FADE_WAIT;
 }
 
@@ -398,20 +398,20 @@ bool Score_Tick(const INPUT_SAMPLE *const raw)
     while (true) {
         switch (m_Registration.phase) {
         case SCORE_FADE_WAIT:
-            if (!VSyncIrq_WaitReady(&m_Registration.wait)) {
+            if (!Wait_EdgeReady(&m_Registration.wait)) {
                 return false;
             }
             Palette_FadeStep(&m_Registration.fade, &m_Registration.palette);
             if (m_Registration.fade.remaining != 0) {
-                VSyncIrq_BeginWait(&m_Registration.wait);
+                Wait_BeginEdge(&m_Registration.wait);
                 return false;
             }
             M_Initial();
             break;
         case SCORE_ENTRY_DELAY:
             const bool waiting = m_Registration.context == SCORE_ENDING
-                ? (uint16_t)g_VSync->count1 < 4
-                : !VSyncIrq_DelayReady(4);
+                ? g_WaitVSync->count1 < 4
+                : !Wait_DelayReady(4);
             if (waiting) {
                 return false;
             }
@@ -439,7 +439,7 @@ bool Score_Tick(const INPUT_SAMPLE *const raw)
                 return false;
             }
             if (m_Registration.context == SCORE_ENDING) {
-                VSyncIrq_BeginDelay();
+                Wait_ResetFrame();
             }
             m_Registration.phase = SCORE_ENTRY_DELAY;
             break;

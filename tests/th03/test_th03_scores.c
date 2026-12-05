@@ -76,6 +76,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     Fake_Reset();
     m_EventCount = 0;
     m_Faded = false;
@@ -156,8 +157,21 @@ static STEP M_Poll(const uint16_t keys)
 
 static STEP M_Edge(const uint16_t keys)
 {
-    Wait_VSync(&g_Program.run.clock);
+    Wait_VSync();
     return M_Poll(keys);
+}
+
+// Sets the counters through the wait verbs, as the VSyncs would.
+static void M_SetCounters(const uint16_t count1, const uint16_t count2)
+{
+    Wait_BeginProgram();
+    for (uint16_t edge = count1; edge < count2; edge++) {
+        Wait_VSync();
+    }
+    Wait_ResetFrame();
+    for (uint16_t edge = 0; edge < count1; edge++) {
+        Wait_VSync();
+    }
 }
 
 TEST(rows_draw_readable_names_numbers_and_labels_over_the_clean_back_page)
@@ -432,26 +446,25 @@ TEST(registration_preserves_process_counters_and_resets_only_delay_loops)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    g_Program.run.clock.count1 = 900;
-    g_Program.run.clock.count2 = 1200;
+    M_SetCounters(900, 1200);
     M_Begin(SCENE_ENDING);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 900);
-    CHECK_EQ_INT(g_Program.run.clock.count2, 1200);
+    CHECK_EQ_INT(g_WaitVSync->count1, 900);
+    CHECK_EQ_INT(g_WaitVSync->count2, 1200);
     for (size_t edge = 0; edge < 34; edge++) {
         CHECK(!M_Edge(GAME_KEY_SHOT).sensed);
     }
-    CHECK_EQ_INT(g_Program.run.clock.count1, 934);
+    CHECK_EQ_INT(g_WaitVSync->count1, 934);
     CHECK(M_Edge(GAME_KEY_SHOT).sensed);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 0);
-    CHECK_EQ_INT(g_Program.run.clock.count2, 1235);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 1235);
     CHECK(M_Edge(0).sensed);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 0);
-    CHECK_EQ_INT(g_Program.run.clock.count2, 1236);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count2, 1236);
     CHECK(M_Edge(GAME_KEY_CANCEL).sensed);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 1);
-    CHECK_EQ_INT(g_Program.run.clock.count2, 1237);
+    CHECK_EQ_INT(g_WaitVSync->count1, 1);
+    CHECK_EQ_INT(g_WaitVSync->count2, 1237);
     CHECK(!M_Edge(0).sensed);
-    CHECK_EQ_INT(g_Program.run.clock.count1, 2);
+    CHECK_EQ_INT(g_WaitVSync->count1, 2);
     Arena_Free(&fixture.arena);
 }
 

@@ -8,7 +8,7 @@
 #include "th01/shots.h"
 #include "th01/stage_objects.c"
 #include "th01/stage_objects.h"
-#include "th01/vsync_irq.c"
+#include "th01/wait.c"
 
 #include "core/base/arena.h"
 #include "pc98/zun/master_rng.h"
@@ -51,7 +51,7 @@ static void M_Use(CASE *const state)
 {
     if (m_Active != nullptr) {
         m_Active->saved_video = g_Video;
-        m_Active->saved_vsync = *g_VSync;
+        m_Active->saved_vsync = *g_WaitVSync;
         m_Active->saved_objects = m_StageObjects;
     }
     g_Video = state->saved_video;
@@ -138,7 +138,7 @@ TEST(enumeration_snapshots_composition_and_copy_pages)
 TEST(entrance_consumes_ready_delays_and_preserves_blocked_polls)
 {
     const int32_t counts[] = { 0, 1, 43, 76, 200 };
-    const int16_t raw_counts[] = { 0, 1, 7, -1 };
+    const uint16_t raw_counts[] = { 0, 1, 7, 65535 };
     for (int32_t variant = 0; variant < 5; variant++) {
         for (int32_t timing = 0; timing < 4; timing++) {
             CASE state;
@@ -149,7 +149,7 @@ TEST(entrance_consumes_ready_delays_and_preserves_blocked_polls)
             }
             M_Begin(&state, false);
             const size_t used = state.arena.used;
-            VSyncIrq_Reset();
+            Wait_BeginApplication();
             m_VSync.count1 = raw_counts[timing];
             m_VSync.count2 = 42;
             int32_t edges = 0;
@@ -158,7 +158,7 @@ TEST(entrance_consumes_ready_delays_and_preserves_blocked_polls)
                 const int32_t total = m_StageObjects.entrance_total;
                 CHECK(!StageObjects_ResumeEntrance(&state.sprites));
                 CHECK_EQ_INT(m_StageObjects.entrance_total, total);
-                VSyncIrq_Edge();
+                Wait_VSync();
                 edges++;
             }
             const int32_t delays =
@@ -166,8 +166,9 @@ TEST(entrance_consumes_ready_delays_and_preserves_blocked_polls)
             CHECK_EQ_INT(
                 edges, delays - (delays != 0 && raw_counts[timing] != 0));
             CHECK_EQ_INT(state.arena.used, used);
-            CHECK_EQ_INT(g_VSync->count2, 42 + edges);
-            CHECK_EQ_INT(g_VSync->count1, delays == 0 ? raw_counts[timing] : 0);
+            CHECK_EQ_INT(g_WaitVSync->count2, 42 + edges);
+            CHECK_EQ_INT(
+                g_WaitVSync->count1, delays == 0 ? raw_counts[timing] : 0);
             for (int32_t i = 0; i < counts[variant]; i++) {
                 const STAGE_CARD *const card = &m_StageObjects.cards[i];
                 CHECK_EQ_INT(card->entrance_frame, -1);
@@ -273,16 +274,16 @@ TEST(prepared_storage_matches_allocated_stages_without_growth)
                 0);
         }
         allocated.saved_vsync = (VSYNC_COUNTERS) {};
-        VSyncIrq_Reset();
+        Wait_BeginApplication();
         while (true) {
             M_Use(&allocated);
             if (StageObjects_ResumeEntrance(&allocated.sprites)) {
                 break;
             }
-            VSyncIrq_Edge();
+            Wait_VSync();
             M_Use(&prepared);
             CHECK(!StageObjects_ResumeEntrance(&prepared.sprites));
-            VSyncIrq_Edge();
+            Wait_VSync();
         }
         M_Use(&prepared);
         CHECK(StageObjects_ResumeEntrance(&prepared.sprites));

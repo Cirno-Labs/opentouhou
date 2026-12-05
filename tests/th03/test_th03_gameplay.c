@@ -126,6 +126,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     memset(fixture, 0, sizeof(*fixture));
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&fake_Assets, 0, sizeof(fake_Assets));
+    Wait_BeginApplication();
     Fake_Reset();
     Arena_Init(&fixture->arena, "TH03 Gameplay", 32 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
@@ -147,8 +148,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     m_Paused = false;
     Pause_Init();
     CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &fake_Assets.battle, &fixture->enemy,
-        &g_Program.run.clock)));
+        &g_Program.run.session, &fake_Assets.battle, &fixture->enemy)));
     CHECK_EQ_INT(g_Video->mode, VIDEO_200_LINES);
     CHECK_EQ_INT(m_MusicStarts, 1);
     m_PauseBeeps = m_WarningBeeps = 0;
@@ -186,7 +186,7 @@ static STEP M_Run(const INPUT_FRAME *const input)
 
 static STEP M_Edge(const INPUT_FRAME input)
 {
-    Wait_VSync(&g_Program.run.clock);
+    Wait_VSync();
     return M_Run(&input);
 }
 
@@ -305,8 +305,7 @@ TEST(cpu_only_quit_runs_the_existing_eighteen_edge_fade_and_no_beeps)
     g_Program.run.session.cpu[0] = g_Program.run.session.cpu[1] = true;
     m_Paused = false;
     CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &fake_Assets.battle, &fixture.enemy,
-        &g_Program.run.clock)));
+        &g_Program.run.session, &fake_Assets.battle, &fixture.enemy)));
     const INPUT_FRAME quit = { .single = GAME_KEY_OK };
     M_Run(&quit);
     for (uint8_t edge = 0; edge < 18; edge++) {
@@ -368,8 +367,7 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         g_Program.run.session.paletted[1] = 3;
         m_Paused = false;
         CHECK(Result_Ignore(Gameplay_Begin(
-            &g_Program.run.session, &fake_Assets.battle, &fixture.enemy,
-            &g_Program.run.clock)));
+            &g_Program.run.session, &fake_Assets.battle, &fixture.enemy)));
         CHECK_EQ_INT(m_MusicStarts, 2);
         const INPUT_FRAME none = {};
         if (warmup != 0) {
@@ -404,8 +402,7 @@ TEST(controlled_last_life_loss_commits_score_and_completes_without_retry)
     g_Program.run.session.paletted[1] = 3;
     m_Paused = false;
     CHECK(Result_Ignore(Gameplay_Begin(
-        &g_Program.run.session, &fake_Assets.battle, &fixture.enemy,
-        &g_Program.run.clock)));
+        &g_Program.run.session, &fake_Assets.battle, &fixture.enemy)));
     Score_Add(0, 12345);
     M_DefeatPlayerZero(&fixture);
     const INPUT_FRAME none = {};

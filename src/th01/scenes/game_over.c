@@ -16,7 +16,7 @@
 #include "th01/sprite.h"
 #include "th01/stage.h"
 #include "th01/video.h"
-#include "th01/vsync_irq.h"
+#include "th01/wait.h"
 
 #include "pc98/zun/master_rng.h"
 
@@ -128,7 +128,7 @@ static void M_Animate(void)
 
 static bool M_ContinueDelay(void)
 {
-    if (!VSyncIrq_DelayReady(1)) {
+    if (!Wait_DelayReady(1)) {
         return false;
     }
     const bool confirm = g_GameInput->ok || g_GameInput->shot;
@@ -173,22 +173,22 @@ static bool M_Step(void)
 {
     switch (m_GameOver.phase) {
     case M_ANIMATION:
-        if (!VSyncIrq_WaitReady(&m_GameOver.wait)) {
+        if (!Wait_EdgeReady(&m_GameOver.wait)) {
             return false;
         }
         M_Animate();
         m_GameOver.phase = M_ANIMATION_DELAY;
         return true;
     case M_ANIMATION_DELAY:
-        if (!VSyncIrq_DelayReady(m_GameOver.frame / 6)) {
+        if (!Wait_DelayReady(m_GameOver.frame / 6)) {
             return false;
         }
         m_GameOver.frame++;
-        VSyncIrq_BeginWait(&m_GameOver.wait);
+        Wait_BeginEdge(&m_GameOver.wait);
         m_GameOver.phase = m_GameOver.frame < 16 ? M_ANIMATION : M_FINISH;
         return true;
     case M_FINISH:
-        if (!VSyncIrq_WaitReady(&m_GameOver.wait)) {
+        if (!Wait_EdgeReady(&m_GameOver.wait)) {
             return false;
         }
         Video_SetScroll(0);
@@ -227,7 +227,7 @@ static RESULT M_Begin(const SCENE from)
     }
     M_CopyPage(0, 1);
     m_GameOver.frame = 0;
-    VSyncIrq_BeginWait(&m_GameOver.wait);
+    Wait_BeginEdge(&m_GameOver.wait);
     m_GameOver.phase = M_ANIMATION;
     while (M_Step()) {}
     return OK;

@@ -36,7 +36,6 @@ typedef struct {
     const STAGE_INTRO_ASSETS *assets;
     const GAMEPLAY_ASSETS *battle;
     const SESSION *session;
-    WAIT_CLOCK *clock;
     PALETTE_FADE fade;
     uint64_t edge;
     uint8_t characters[2];
@@ -131,7 +130,7 @@ static void M_Text(
 static void M_PrepareBattle(void)
 {
     const STAGE_INTRO_ASSETS *const assets = m_Intro.assets;
-    Wait_ResetFrame(m_Intro.clock);
+    Wait_ResetFrame();
     Video_AccessPage(1);
     Video_Clear();
     for (uint8_t player = 0; player < 2; player++) {
@@ -146,7 +145,7 @@ static void M_PrepareBattle(void)
 static void M_Fade(const STAGE_INTRO_PHASE phase, const PALETTE_FADE_KIND kind)
 {
     m_Intro.phase = phase;
-    m_Intro.edge = m_Intro.clock->edges;
+    m_Intro.edge = g_WaitVSync->edges;
     Palette_BeginFade(&m_Intro.fade, kind, 1);
 }
 
@@ -161,14 +160,12 @@ void StageIntro_DrawBackground(
 
 static void M_Start(
     const STAGE_INTRO_ASSETS *const assets, const GAMEPLAY_ASSETS *const battle,
-    const SELECTION_ASSETS *const portraits, const SESSION *const session,
-    WAIT_CLOCK *const clock)
+    const SELECTION_ASSETS *const portraits, const SESSION *const session)
 {
     memset(&m_Intro, 0, sizeof(m_Intro));
     m_Intro.assets = assets;
     m_Intro.battle = battle;
     m_Intro.session = session;
-    m_Intro.clock = clock;
     for (uint8_t player = 0; player < 2; player++) {
         const int32_t character =
             Session_GetCharacter(session->paletted[player]);
@@ -213,10 +210,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         return events;
     }
     if (m_Intro.phase == STAGE_INTRO_HOLD) {
-        if (m_Intro.clock->count1 <= 32) {
+        if (g_WaitVSync->count1 <= 32) {
             return events;
         }
-        if (m_Intro.clock->count1 <= 96) {
+        if (g_WaitVSync->count1 <= 96) {
             events.sensed = true;
             if ((input->single | input->players[0]) == 0) {
                 return events;
@@ -225,10 +222,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         M_Fade(STAGE_INTRO_WHITE_OUT, PALETTE_WHITE_OUT);
         return events;
     }
-    if (m_Intro.edge == m_Intro.clock->edges) {
+    if (m_Intro.edge == g_WaitVSync->edges) {
         return events;
     }
-    m_Intro.edge = m_Intro.clock->edges;
+    m_Intro.edge = g_WaitVSync->edges;
     if (!Palette_FadeVSync(&m_Intro.fade)) {
         return events;
     }
@@ -294,7 +291,7 @@ static RESULT M_Begin(const SCENE from)
     Shell_RequestSaveSettings();
     M_Start(
         &g_Assets->stage_intro, &g_Assets->battle, &g_Assets->selection,
-        session, &g_Program.run.clock);
+        session);
     return OK;
 }
 

@@ -48,7 +48,6 @@ typedef struct {
 typedef struct {
     PROGRAM_AUDIO audio;
     bool failed;
-    VSYNC_CLOCK clock;
     bool initialized;
     bool live_clock_enabled;
     INPUT_TIME_SAMPLE live_clocks[3];
@@ -173,7 +172,7 @@ static RESULT M_Init(void)
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     m_Program.audio.output = nullptr;
     Audio_InitEffects(nullptr);
-    Wait_BeginApplication(&m_Program.clock);
+    Wait_BeginApplication();
     Arena_Init(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
     VFS *const files = Shell_GetFiles();
     MUST(Data_MountArchive(files));
@@ -226,7 +225,7 @@ static RESULT M_Init(void)
 static bool M_Update(const void *const input)
 {
     const INPUT_SAMPLE *const raw = input;
-    const bool edge = VSync_Advance(&m_Program.clock);
+    const bool edge = Wait_HostTick();
     if (edge) {
         Text_AdvanceBlink(&g_Program.display.text);
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);

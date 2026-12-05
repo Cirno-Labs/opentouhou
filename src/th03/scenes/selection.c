@@ -52,7 +52,6 @@ typedef struct {
     const SELECTION_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
     SESSION *session;
-    WAIT_CLOCK *clock;
     PALETTE_FADE flash;
     INPUT_FRAME input;
     uint64_t flash_edge;
@@ -215,7 +214,7 @@ static void M_BeginFlash(void)
     m_Selection.session->paletted[m_Selection.player] =
         state->selected[m_Selection.player] * 2 + 1 + m_Selection.palette;
     Palette_BeginFade(&m_Selection.flash, PALETTE_WHITE_IN, 1);
-    m_Selection.flash_edge = m_Selection.clock->edges;
+    m_Selection.flash_edge = g_WaitVSync->edges;
     state->phase = SELECTION_CONFIRM;
 }
 
@@ -287,7 +286,7 @@ void Selection_Init(void)
 
 static void M_Start(
     const SELECTION_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    SESSION *const session, WAIT_CLOCK *const clock, const M_KIND kind)
+    SESSION *const session, const M_KIND kind)
 {
     ASSERT(kind >= M_STORY && kind <= M_TWO_PLAYER);
     const uint8_t cycle = m_Selection.cycle;
@@ -298,7 +297,6 @@ static void M_Start(
     m_Selection.assets = assets;
     m_Selection.gaiji = gaiji;
     m_Selection.session = session;
-    m_Selection.clock = clock;
     m_Selection.kind = kind;
     Audio_SwitchSong(MUSIC_SELECT);
     m_Selection.available =
@@ -322,7 +320,7 @@ static void M_Start(
     Text_Clear(TEXT_WHITE);
     Palette_Import(assets->palette);
     Palette_Show();
-    Wait_ResetFrame(clock);
+    Wait_ResetFrame();
 }
 
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
@@ -332,18 +330,18 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     while (true) {
         switch (state->phase) {
         case SELECTION_LOAD_WAIT:
-            if (m_Selection.clock->count1 < 30) {
+            if (g_WaitVSync->count1 < 30) {
                 return events;
             }
             if (state->kind == M_TWO_PLAYER) {
-                Wait_ResetFrame(m_Selection.clock);
+                Wait_ResetFrame();
                 state->phase = SELECTION_PLAYER_WAIT;
                 return events;
             }
             state->phase = SELECTION_PLAYER_WAIT;
             break;
         case SELECTION_PLAYER_WAIT:
-            if (state->kind == M_TWO_PLAYER && m_Selection.clock->count1 < 16) {
+            if (state->kind == M_TWO_PLAYER && g_WaitVSync->count1 < 16) {
                 return events;
             }
             state->phase = SELECTION_RENDER;
@@ -396,23 +394,23 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             state->phase = SELECTION_FLIP;
             break;
         case SELECTION_CONFIRM:
-            if (m_Selection.flash_edge == m_Selection.clock->edges) {
+            if (m_Selection.flash_edge == g_WaitVSync->edges) {
                 return events;
             }
-            m_Selection.flash_edge = m_Selection.clock->edges;
+            m_Selection.flash_edge = g_WaitVSync->edges;
             if (!Palette_FadeVSync(&m_Selection.flash)) {
                 return events;
             }
             M_FinishFlash();
             break;
         case SELECTION_FLIP:
-            if (m_Selection.clock->count1 < 3) {
+            if (g_WaitVSync->count1 < 3) {
                 return events;
             }
-            if (m_Selection.clock->count1 > 4 && state->trails > 1) {
+            if (g_WaitVSync->count1 > 4 && state->trails > 1) {
                 state->trails--;
             }
-            Wait_ResetFrame(m_Selection.clock);
+            Wait_ResetFrame();
             Video_AccessPage(m_Selection.shown);
             m_Selection.shown ^= 1;
             Video_ShowPage(m_Selection.shown);
@@ -454,7 +452,6 @@ static RESULT M_Begin(const SCENE from)
     Program_Enter(from);
     M_Start(
         &g_Assets->selection, g_Assets->title.gaiji, session,
-        &g_Program.run.clock,
         session->mode == SESSION_STORY //
             ? M_STORY
             : session->mode == SESSION_TWO_PLAYER //

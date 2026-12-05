@@ -1,6 +1,23 @@
 #pragma once
 
-#include "th01/vsync_irq.h"
+// VSync counters, and the waits that span frames built on them: a number
+// of VSyncs, the next VSync, a scroll line set at the next VSync or a
+// number of host ticks, checked each frame until they end.
+
+#include "core/base/types.h"
+
+typedef struct {
+    uint16_t count1;
+    uint16_t count2;
+    uint64_t edges;
+} VSYNC_COUNTERS;
+
+extern const VSYNC_COUNTERS *const g_WaitVSync;
+
+// Holds the edge serial at which a wait for the next VSync began.
+typedef struct {
+    uint64_t edge;
+} VSYNC_WAIT;
 
 typedef enum {
     WAIT_IDLE,
@@ -19,8 +36,40 @@ typedef struct {
     uint8_t ticks;
 } WAIT;
 
+// Clears both counters, the edge serial and the host phase, and unmasks.
+void Wait_BeginApplication(void);
+
+// Starts a new program's counters at one and unmasks, keeping the edge
+// serial. The one is the interrupt that the old program left latched,
+// which the 8259 delivers once the new program unmasks it.
+void Wait_BeginProgram(void);
+
+// Reports a due VSync without counting it, so hooks sample the state first.
+bool Wait_HostTick(void);
+
+// Counts one VSync. While masked, only the edge serial advances.
+void Wait_VSync(void);
+
+// Masks or unmasks the VSync interrupt, as the original does during the
+// switch fade.
+void Wait_Mask(bool masked);
+
+// Restarts count1, so that Wait_DelayReady counts from the current frame.
+void Wait_ResetFrame(void);
+
+// Captures the current edge serial.
+void Wait_BeginEdge(VSYNC_WAIT *wait);
+
+// Reports whether a VSync has come since Wait_BeginEdge, whatever the
+// counters hold.
+bool Wait_EdgeReady(const VSYNC_WAIT *wait);
+
+// Reports whether count1 has reached frames, comparing as unsigned. Clears
+// count1 only on success; zero frames succeed at once.
+bool Wait_DelayReady(uint16_t frames);
+
 // Each returns whether the wait is already over, and otherwise arms it.
-// Polls once at once, as VSyncIrq_DelayReady.
+// Polls once at once, as Wait_DelayReady.
 bool Wait_Delay(WAIT *wait, uint16_t frames);
 
 // Sets the scroll line at the next VSync edge.

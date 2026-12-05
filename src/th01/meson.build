@@ -40,7 +40,6 @@ th01_lib = static_library(
   'player.c',
   'bomb.c',
   'miss.c',
-  'vsync_irq.c',
   'wait.c',
   'finite.c',
   'orb.c',

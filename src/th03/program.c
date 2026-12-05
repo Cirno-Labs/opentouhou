@@ -50,6 +50,7 @@ static RESULT M_Init(void)
     memset(&m_Program, 0, sizeof(m_Program));
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&m_Assets, 0, sizeof(m_Assets));
+    Wait_BeginApplication();
     Input_Reset();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
@@ -141,7 +142,7 @@ void Program_Enter(const SCENE from)
 {
     const PROGRAM_KIND program = M_Kind(Scene_Get());
     if (program != M_Kind(from)) {
-        Wait_BeginProgram(&g_Program.run.clock);
+        Wait_BeginProgram();
         Input_Reset();
     }
     m_Program.program = program;
@@ -188,9 +189,9 @@ static bool M_Tick(const void *const input)
             return false;
         }
     }
-    if (Wait_HostTick(&g_Program.run.clock)) {
+    if (Wait_HostTick()) {
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
-        Wait_VSync(&g_Program.run.clock);
+        Wait_VSync();
         Text_AdvanceBlink();
     }
     const bool running = Scene_Update();
@@ -219,6 +220,7 @@ static void M_Shutdown(void)
     memset(&m_Program, 0, sizeof(m_Program));
     memset(&g_Program, 0, sizeof(g_Program));
     memset(&m_Assets, 0, sizeof(m_Assets));
+    Wait_BeginApplication();
     Input_Reset();
 }
 
@@ -238,8 +240,8 @@ void Program_GetView(PROGRAM_VIEW *const out)
         .lives = g_Program.run.session.lives,
         .credits = g_Program.run.session.credits,
         .winner = g_Program.run.session.winner,
-        .count1 = g_Program.run.clock.count1,
-        .count2 = g_Program.run.clock.count2,
+        .count1 = g_WaitVSync->count1,
+        .count2 = g_WaitVSync->count2,
     };
     if (m_Program.started && Scene_Get() == SCENE_BATTLE) {
         Gameplay_GetView(&out->battle);

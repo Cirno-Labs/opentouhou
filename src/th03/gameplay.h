@@ -47,8 +47,7 @@ RESULT Gameplay_Load(
 
 // Starts a battle that uses the assets and the session until it ends.
 RESULT Gameplay_Begin(
-    SESSION *session, const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy,
-    WAIT_CLOCK *clock);
+    SESSION *session, const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy);
 
 // Resumes all work up to the next original wait, including update-only
 // iterations, and keeps the input it reads. Pushes the pause and holds
