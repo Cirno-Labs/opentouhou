@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed the Graphic option: Left and Right switch it between 32Bit and
+  16Bit, and 16Bit draws in 16-bit color.
 - Fixed a faint tint left on the last frame of color fades.
 - Fixed the game behind the pause and continue menus, which is blurred
   and dimmed as in the original.
