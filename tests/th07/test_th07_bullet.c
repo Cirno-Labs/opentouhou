@@ -824,7 +824,7 @@ TEST(zeroing_a_bullet_after_the_update_cuts_its_draw_list)
     CHECK(g_Bullets->bullets[5].next_drawn == kept);
     // A freed bullet stays in the list, and Bullet_ClearAllToItems skips it.
     Bullet_Free(kept);
-    Bullet_ClearAllToItems();
+    CHECK_EQ_INT(Bullet_ClearAllToItems().count, 1);
     CHECK(g_Bullets->draw_lists[3] == &g_Bullets->bullets[5]);
     CHECK(g_Bullets->bullets[5].state == BULLET_FREE);
     CHECK(g_Bullets->bullets[5].next_drawn == nullptr);
@@ -1907,21 +1907,20 @@ TEST(clear_all_to_items_turns_bullets_and_lasers_into_clear_items)
     const LASER *const plain = M_Laser(0, false);
     const LASER *const resisting = M_Laser(LASER_FLAG_RESIST_CLEAR, false);
     M_Laser(0, true);
-    Bullet_ClearAllToItems();
+    const BULLET_DROPS drops = Bullet_ClearAllToItems();
     CHECK(flying->state == BULLET_FREE);
     CHECK(flying->sprites.flying.script == nullptr);
     CHECK(fading->state == BULLET_FADING);
     M_CheckEnded(plain);
     CHECK(resisting->state == LASER_STARTING);
-    CHECK_EQ_INT(fake_Item.spawn_count, 4);
-    CHECK(fake_Item.spawns[0].pos.x == 30.0f);
+    CHECK_EQ_INT(drops.count, 4);
+    CHECK(drops.drops[0].pos.x == 30.0f);
     for (int32_t i = 0; i < 3; i++) {
-        CHECK(M_SameVec(
-            fake_Item.spawns[1 + i].pos, M_LaserPoint(32.0f * (float)i)));
+        CHECK(
+            M_SameVec(drops.drops[1 + i].pos, M_LaserPoint(32.0f * (float)i)));
     }
     for (int32_t i = 0; i < 4; i++) {
-        CHECK_EQ_INT(fake_Item.spawns[i].type, ITEM_BOSS_STAR);
-        CHECK_EQ_INT(fake_Item.spawns[i].state, ITEM_HOMING);
+        CHECK_EQ_INT(drops.drops[i].type, ITEM_BOSS_STAR);
     }
     CHECK_EQ_INT(g_Bullets->clear_frames, 10);
     M_Teardown();
@@ -1960,7 +1959,9 @@ TEST(clear_all_with_bonus_scores_every_bullet_up_to_the_cap)
         M_FireStill();
     }
     const LASER *const resisting = M_Laser(LASER_FLAG_RESIST_CLEAR, false);
-    CHECK_EQ_INT(Bullet_ClearAllWithBonus(2050, false), 8110);
+    int32_t total;
+    const BULLET_DROPS drops = Bullet_ClearAllWithBonus(2050, false, &total);
+    CHECK_EQ_INT(total, 8110);
     static const int32_t scores[] = { 2000, 2020, 2040, 2050 };
     CHECK_EQ_INT(fake_Ascii.popup_count, 4);
     for (int32_t i = 0; i < 4; i++) {
@@ -1970,7 +1971,7 @@ TEST(clear_all_with_bonus_scores_every_bullet_up_to_the_cap)
             == (i == 3 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00) : COLOR_WHITE));
         CHECK(g_Bullets->bullets[i].state == BULLET_FADING);
     }
-    CHECK_EQ_INT(fake_Item.spawn_count, 4);
+    CHECK_EQ_INT(drops.count, 4);
     M_CheckEnded(resisting);
     CHECK_EQ_INT(g_Bullets->clear_frames, 10);
     M_Teardown();
@@ -1981,9 +1982,12 @@ TEST(clear_all_with_bonus_gives_the_first_bullet_2000_above_the_cap)
     M_Setup("bonus_cap");
     M_FireStill();
     M_FireStill();
-    CHECK_EQ_INT(Bullet_ClearAllWithBonus(1000, false), 3000);
+    int32_t total;
+    CHECK_EQ_INT(Bullet_ClearAllWithBonus(1000, false, &total).count, 2);
+    CHECK_EQ_INT(total, 3000);
     CHECK(fake_Ascii.popups[0].color == COLOR_ARGB(0xff, 0xff, 0xff, 0x00));
-    CHECK_EQ_INT(Bullet_ClearAllWithBonus(1000, false), 3000);
+    CHECK_EQ_INT(Bullet_ClearAllWithBonus(1000, false, &total).count, 2);
+    CHECK_EQ_INT(total, 3000);
     M_Teardown();
 }
 
@@ -1992,10 +1996,12 @@ TEST(clear_all_with_bonus_to_items_drops_items_at_and_along_each_laser)
     M_Setup("bonus_items");
     M_Laser(LASER_FLAG_RESIST_CLEAR, false);
     M_Laser(0, true);
-    CHECK_EQ_INT(Bullet_ClearAllWithBonus(5000, true), 0);
-    CHECK_EQ_INT(fake_Item.spawn_count, 4);
-    CHECK(M_SameVec(fake_Item.spawns[0].pos, (VEC3) { 50.0f, 60.0f, 0.0f }));
-    CHECK(M_SameVec(fake_Item.spawns[3].pos, M_LaserPoint(64.0f)));
+    int32_t total;
+    const BULLET_DROPS drops = Bullet_ClearAllWithBonus(5000, true, &total);
+    CHECK_EQ_INT(total, 0);
+    CHECK_EQ_INT(drops.count, 4);
+    CHECK(M_SameVec(drops.drops[0].pos, (VEC3) { 50.0f, 60.0f, 0.0f }));
+    CHECK(M_SameVec(drops.drops[3].pos, M_LaserPoint(64.0f)));
     M_Teardown();
 }
 
@@ -2010,15 +2016,14 @@ TEST(clear_circle_turns_the_bullets_within_it_into_stars)
     shooter.pos.x = 104.0f;
     const BULLET *const edge = M_Fire(&shooter);
     const VEC3 center = { 100.0f, 100.0f, 0.1f };
-    Bullet_ClearCircleToItems(center, 3.5f);
+    const BULLET_DROPS drops = Bullet_ClearCircleToItems(center, 3.5f);
     CHECK(near->state == BULLET_FREE);
     CHECK(near->sprites.flying.script == nullptr);
     CHECK(edge->state == BULLET_FLYING);
     CHECK(fading->state == BULLET_FADING);
-    CHECK_EQ_INT(fake_Item.spawn_count, 1);
-    CHECK(fake_Item.spawns[0].pos.x == 103.0f);
-    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_STAR);
-    CHECK_EQ_INT(fake_Item.spawns[0].state, ITEM_HOMING);
+    CHECK_EQ_INT(drops.count, 1);
+    CHECK(drops.drops[0].pos.x == 103.0f);
+    CHECK_EQ_INT(drops.drops[0].type, ITEM_STAR);
     M_Teardown();
 }
 

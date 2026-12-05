@@ -82,7 +82,8 @@ static void M_AddPower(const VEC3 pos, const int32_t amount)
     Session_SetPower((uint16_t)(g_Session->player.power + amount));
     if (g_Session->player.power >= M_FULL_POWER) {
         Session_SetPower(M_FULL_POWER);
-        Bullet_ClearAllToItems();
+        const BULLET_DROPS drops = Bullet_ClearAllToItems();
+        Item_SpawnDrops(drops.drops, drops.count);
         Gui_ShowFullPowerPopup();
     }
     Session_AddScore(10);
@@ -178,7 +179,8 @@ static void M_Collect(const ITEM *const item)
         break;
     case ITEM_FULL_POWER:
         if (g_Session->player.power < M_FULL_POWER) {
-            Bullet_ClearAllToItems();
+            const BULLET_DROPS drops = Bullet_ClearAllToItems();
+            Item_SpawnDrops(drops.drops, drops.count);
             Gui_ShowFullPowerPopup();
             Sound_Queue(SOUND_POWER_UP);
             Ascii_AddPopup(item->pos, -1, COLOR_ARGB(0xff, 0x80, 0xc0, 0xff));
@@ -325,6 +327,13 @@ void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
         item->vm.color = COLOR_WHITE;
         item->on_screen = true;
         return;
+    }
+}
+
+void Item_SpawnDrops(const ITEM_DROP *const drops, const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        Item_Spawn(drops[i].pos, drops[i].type, ITEM_HOMING);
     }
 }
 

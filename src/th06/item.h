@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th06/anm.h"
+#include "th06/item_drop.h"
 
 // Runs the items that enemies, cleared bullets and the player drop: moves
 // them, and collects those that touch the graze box, which changes the
@@ -8,20 +9,6 @@
 // at full power above y 128, every falling item flies to it. The bullet
 // update runs the items, so the items have no chain elements of their own.
 // The item state is module state. Drawing comes with graphics.
-
-#define ITEM_COUNT 0x200
-
-// Selects the sprite of an item and what collecting it does. Enemy
-// scripts select a type by number, so the numbers are fixed.
-typedef enum {
-    ITEM_POWER = 0,
-    ITEM_POINT = 1, // scores more the higher it is collected
-    ITEM_BIG_POWER = 2, // 8 power
-    ITEM_BOMB = 3,
-    ITEM_FULL_POWER = 4,
-    ITEM_LIFE = 5,
-    ITEM_STAR = 6, // from a cleared bullet; scores by the graze, 100 in a bomb
-} ITEM_TYPE;
 
 typedef enum {
     ITEM_FALLING = 0,
@@ -59,6 +46,9 @@ void Item_Update(void);
 // Drops an item of type at pos in the first free slot from the one after
 // the last used. Does nothing when no slot is free.
 void Item_Spawn(VEC3 pos, ITEM_TYPE type, ITEM_STATE state);
+
+// Spawns the count drops in order as Item_Spawn does, each homing.
+void Item_SpawnDrops(const ITEM_DROP *drops, int32_t count);
 
 // Drops the items of a death at pos, thrown: a big power item and five
 // power items, or five full power items when last_life is set.

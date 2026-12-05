@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th06/anm.h"
+#include "th06/item_drop.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -196,6 +197,14 @@ typedef struct {
     int32_t next_bullet; // where a pattern looks for a free bullet first
 } BULLET_MANAGER;
 
+// Holds the items that a call leaves, in the order the bullets cleared,
+// for Item_SpawnDrops. The drops stay valid until the next call into the
+// bullets.
+typedef struct [[nodiscard]] {
+    const ITEM_DROP *drops;
+    int32_t count;
+} BULLET_DROPS;
+
 extern const BULLET_MANAGER *const g_Bullets;
 
 // Adds the update element (priority 11) and the draw element (priority
@@ -221,16 +230,16 @@ void Bullet_ClearAll(void);
 
 // Turns every bullet that is not fading into a star item (ITEM_STAR).
 // Ends every laser, and drops a star item every 32 pixels along each
-// laser that was not ending yet.
-void Bullet_ClearAllToItems(void);
+// laser that was not ending yet. Returns the star items.
+BULLET_DROPS Bullet_ClearAllToItems(void);
 
 // Makes every bullet fade out and every laser end, and scores each
 // bullet, fading ones too: 2000 for the first, then 10 more for each next
 // one, capped at max_bonus from the second one on.
 // Adds the total to the score and shows it with Gui_ShowBonusPopup. With
 // to_items, also drops the star items of Bullet_ClearAllToItems, plus one
-// at the position of each laser.
-void Bullet_ClearAllWithBonus(int32_t max_bonus, bool to_items);
+// at the position of each laser. Returns the star items.
+BULLET_DROPS Bullet_ClearAllWithBonus(int32_t max_bonus, bool to_items);
 
 // Returns whether the flying sprite of bullet is 30 pixels high or more.
 bool Bullet_IsLarge(const BULLET *bullet);

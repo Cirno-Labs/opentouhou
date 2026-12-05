@@ -722,7 +722,8 @@ void Gui_StartMsg(const int32_t index)
         m_Gui.msg.lines[i].script_index = -1;
     }
     m_Gui.msg.skippable = true;
-    Bullet_ClearAllToItems();
+    const BULLET_DROPS drops = Bullet_ClearAllToItems();
+    Item_SpawnDrops(drops.drops, drops.count);
     Enemy_ClearForBonus(0, 0);
     Item_CollectAll();
     if (index % 10 != 0) {

@@ -35,6 +35,13 @@ void Item_Spawn(const VEC3 pos, const ITEM_TYPE type, const ITEM_STATE state)
     fake_Item.spawn_count++;
 }
 
+void Item_SpawnDrops(const ITEM_DROP *const drops, const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        Item_Spawn(drops[i].pos, drops[i].type, ITEM_HOMING);
+    }
+}
+
 void Item_CollectAll(void)
 {
     fake_Item.collect_all_count++;

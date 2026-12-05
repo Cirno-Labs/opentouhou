@@ -1,6 +1,7 @@
 #include "th07/bullet.h"
 #include "th07/enemy/ecl/vars.h"
 #include "th07/enemy/enemy.h"
+#include "th07/item.h"
 #include "th07/player.h"
 
 #include "core/base/assert.h"
@@ -175,7 +176,8 @@ ECL_STEP EnemyEcl_SetShotOffset(
 ECL_STEP EnemyEcl_ClearBullets(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Bullet_ClearAllToItems();
+    const BULLET_DROPS drops = Bullet_ClearAllToItems();
+    Item_SpawnDrops(drops.drops, drops.count);
     return ECL_STEP_NEXT;
 }
 
@@ -189,8 +191,9 @@ ECL_STEP EnemyEcl_DeleteBullets(
 ECL_STEP EnemyEcl_ClearBulletsInCircle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Bullet_ClearCircleToItems(
+    const BULLET_DROPS drops = Bullet_ClearCircleToItems(
         enemy->move.pos, EnemyEcl_GetFloatArg(enemy, instr, 0));
+    Item_SpawnDrops(drops.drops, drops.count);
     return ECL_STEP_NEXT;
 }
 

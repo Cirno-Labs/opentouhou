@@ -1,6 +1,7 @@
 #include "th06/bullet.h"
 #include "th06/enemy/ecl/vars.h"
 #include "th06/enemy/enemy.h"
+#include "th06/item.h"
 #include "th06/player.h"
 
 #include "core/base/assert.h"
@@ -233,7 +234,8 @@ ECL_STEP EnemyEcl_ForgetLasers(
 ECL_STEP EnemyEcl_ClearBullets(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Bullet_ClearAllToItems();
+    const BULLET_DROPS drops = Bullet_ClearAllToItems();
+    Item_SpawnDrops(drops.drops, drops.count);
     return ECL_STEP_NEXT;
 }
 

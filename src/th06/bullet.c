@@ -79,6 +79,10 @@ static BULLET_SPRITES m_Types[BULLET_TYPE_COUNT];
 static LASER m_SpareLaser;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
+// Holds the drops of the last call. ITEM_COUNT spawns in a row fill every
+// free item slot, so a later drop would find none.
+static ITEM_DROP m_Drops[ITEM_COUNT];
+static int32_t m_DropCount;
 
 static const BULLET_FLAG m_SpawnFlags[BULLET_SPAWN_SPRITE_COUNT] = {
     BULLET_FLAG_SPAWN_1,
@@ -91,6 +95,19 @@ static const float m_SpawnDivisors[BULLET_SPAWN_SPRITE_COUNT] = {
     2.5f,
     3.0f,
 };
+
+static void M_Drop(const VEC3 pos)
+{
+    if (m_DropCount < ITEM_COUNT) {
+        m_Drops[m_DropCount] = (ITEM_DROP) { pos, ITEM_STAR };
+        m_DropCount++;
+    }
+}
+
+static BULLET_DROPS M_GetDrops(void)
+{
+    return (BULLET_DROPS) { m_Drops, m_DropCount };
+}
 
 // Returns v / f as D3DX does: multiplied by the reciprocal of f.
 static VEC3 M_Div(const VEC3 v, const float f)
@@ -414,7 +431,7 @@ static void M_TestPlayer(BULLET *const bullet)
             Player_CheckGraze(bullet->pos, bullet->sprites.hitbox_size);
         if (graze == PLAYER_CONTACT_CLEARED) {
             bullet->state = BULLET_FADING;
-            Item_Spawn(bullet->pos, ITEM_STAR, ITEM_HOMING);
+            M_Drop(bullet->pos);
             return;
         }
         if (graze != PLAYER_CONTACT_BOX) {
@@ -427,7 +444,7 @@ static void M_TestPlayer(BULLET *const bullet)
     if (hit != PLAYER_CONTACT_NONE) {
         bullet->state = BULLET_FADING;
         if (hit == PLAYER_CONTACT_CLEARED) {
-            Item_Spawn(bullet->pos, ITEM_STAR, ITEM_HOMING);
+            M_Drop(bullet->pos);
         }
     }
 }
@@ -608,6 +625,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         return CHAIN_CONTINUE;
     }
     Item_Update();
+    m_DropCount = 0;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Bullets.bullets[i];
         if (bullet->state == BULLET_FREE) {
@@ -627,6 +645,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         Timer_Tick(&laser->timer);
         Anm_Step(&laser->beam);
     }
+    Item_SpawnDrops(m_Drops, m_DropCount);
     return CHAIN_CONTINUE;
 }
 
@@ -782,6 +801,7 @@ static void M_Deleted(void *const arg)
 static int32_t M_ClearAll(
     const bool to_items, const bool bonus, const int32_t max_bonus)
 {
+    m_DropCount = 0;
     int32_t total = 0;
     int32_t score = M_FIRST_BONUS;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
@@ -793,7 +813,7 @@ static int32_t M_ClearAll(
                 continue;
             }
             if (to_items) {
-                Item_Spawn(bullet->pos, ITEM_STAR, ITEM_HOMING);
+                M_Drop(bullet->pos);
             }
             Ascii_AddPopup(
                 bullet->pos, score,
@@ -812,7 +832,7 @@ static int32_t M_ClearAll(
             continue;
         }
         if (to_items) {
-            Item_Spawn(bullet->pos, ITEM_STAR, ITEM_HOMING);
+            M_Drop(bullet->pos);
             *bullet = (BULLET) {};
         } else {
             bullet->state = BULLET_FADING;
@@ -828,7 +848,7 @@ static int32_t M_ClearAll(
             Timer_Set(&laser->timer, 0);
             if (to_items) {
                 if (bonus) {
-                    Item_Spawn(laser->pos, ITEM_STAR, ITEM_HOMING);
+                    M_Drop(laser->pos);
                 }
                 float s;
                 float c;
@@ -840,7 +860,7 @@ static int32_t M_ClearAll(
                         s * t + laser->pos.y,
                         0.0f,
                     };
-                    Item_Spawn(pos, ITEM_STAR, ITEM_HOMING);
+                    M_Drop(pos);
                 }
             }
         }
@@ -957,18 +977,21 @@ void Bullet_ClearAll(void)
     M_ClearAll(false, false, 0);
 }
 
-void Bullet_ClearAllToItems(void)
+BULLET_DROPS Bullet_ClearAllToItems(void)
 {
     M_ClearAll(true, false, 0);
+    return M_GetDrops();
 }
 
-void Bullet_ClearAllWithBonus(const int32_t max_bonus, const bool to_items)
+BULLET_DROPS Bullet_ClearAllWithBonus(
+    const int32_t max_bonus, const bool to_items)
 {
     const int32_t total = M_ClearAll(to_items, true, max_bonus);
     Session_AddScore((uint32_t)total);
     if (total != 0) {
         Gui_ShowBonusPopup(total);
     }
+    return M_GetDrops();
 }
 
 bool Bullet_IsLarge(const BULLET *const bullet)

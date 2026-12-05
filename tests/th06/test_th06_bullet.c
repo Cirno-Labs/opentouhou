@@ -1367,7 +1367,8 @@ TEST(clear_all_to_items_turns_bullets_and_lasers_into_stars)
     LASER *const laser = M_ClearableLaser();
     LASER *const ending = M_ClearableLaser();
     ending->state = LASER_ENDING;
-    Bullet_ClearAllToItems();
+    const BULLET_DROPS drops = Bullet_ClearAllToItems();
+    Item_SpawnDrops(drops.drops, drops.count);
     CHECK(flying->state == BULLET_FREE);
     CHECK(flying->pos.x == 0.0f);
     CHECK(fading->state == BULLET_FADING);
@@ -1396,7 +1397,7 @@ TEST(clear_all_with_bonus_scores_every_bullet_up_to_the_cap)
     SESSION session = *g_Session;
     session.score.value = 7;
     Session_Restore(&session);
-    Bullet_ClearAllWithBonus(2015, false);
+    CHECK_EQ_INT(Bullet_ClearAllWithBonus(2015, false).count, 0);
     CHECK_EQ_INT(g_Session->score.value, 7 + 2000 + 2010 + 2015);
     CHECK_EQ_INT(fake_Gui.bonus_popup_count, 1);
     CHECK_EQ_INT(fake_Gui.bonus_popup, 2000 + 2010 + 2015);
@@ -1420,7 +1421,7 @@ TEST(clear_all_with_bonus_gives_the_first_bullet_2000_above_the_cap)
     const BULLET_SHOOTER shooter = M_Shooter(1, 0.0f, 1.0f);
     M_Fire(&shooter);
     M_Fire(&shooter);
-    Bullet_ClearAllWithBonus(1000, false);
+    CHECK_EQ_INT(Bullet_ClearAllWithBonus(1000, false).count, 0);
     CHECK_EQ_INT(g_Session->score.value, 2000 + 1000);
     M_Teardown();
 }
@@ -1429,7 +1430,7 @@ TEST(clear_all_with_no_bullets_shows_no_bonus)
 {
     M_Setup("bonus_none");
     M_ClearableLaser();
-    Bullet_ClearAllWithBonus(2000, false);
+    CHECK_EQ_INT(Bullet_ClearAllWithBonus(2000, false).count, 0);
     CHECK_EQ_INT(g_Session->score.value, 0);
     CHECK_EQ_INT(fake_Gui.bonus_popup_count, 0);
     M_Teardown();
@@ -1442,7 +1443,8 @@ TEST(clear_all_with_bonus_to_items_drops_a_star_at_each_laser_too)
     const BULLET *const bullet = M_Fire(&shooter);
     Bullet_ClearAll();
     LASER *const laser = M_ClearableLaser();
-    Bullet_ClearAllWithBonus(2000, true);
+    const BULLET_DROPS drops = Bullet_ClearAllWithBonus(2000, true);
+    Item_SpawnDrops(drops.drops, drops.count);
     CHECK(bullet->state == BULLET_FADING);
     CHECK_EQ_INT(laser->state, LASER_ENDING);
     CHECK_EQ_INT(M_CountItems(), 5);
