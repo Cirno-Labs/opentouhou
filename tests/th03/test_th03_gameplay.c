@@ -433,9 +433,26 @@ TEST(cold_main_clears_collision_history_from_the_previous_main)
     M_Close(&fixture);
 }
 
+typedef struct {
+    GAMEPLAY gameplay;
+    PLAYERS players;
+    RANDOM_STATE random;
+    uint32_t scores[2];
+} OBSERVED;
+
+static OBSERVED M_Observe(void)
+{
+    return (OBSERVED) {
+        .gameplay = *g_Gameplay,
+        .players = *g_Players,
+        .random = *g_Random,
+        .scores = { Score_GetValue(0), Score_GetValue(1) },
+    };
+}
+
 TEST(frame_and_rng_observations_ignore_repeated_polls_between_edges)
 {
-    GAMEPLAY_VIEW expected[1100];
+    static OBSERVED expected[1100];
     for (uint8_t run = 0; run < 2; run++) {
         FIXTURE fixture;
         M_Init(&fixture);
@@ -450,47 +467,37 @@ TEST(frame_and_rng_observations_ignore_repeated_polls_between_edges)
             for (uint8_t poll = 0; poll < polls; poll++) {
                 M_Run(&input);
             }
-            GAMEPLAY_VIEW actual;
-            Gameplay_GetView(&actual);
+            const OBSERVED actual = M_Observe();
             if (run == 0) {
                 expected[edge] = actual;
-            } else {
-                CHECK_EQ_INT(actual.round, expected[edge].round);
-                for (size_t player = 0; player < 2; player++) {
-                    CHECK_EQ_INT(
-                        actual.wins[player], expected[edge].wins[player]);
-                    CHECK_EQ_INT(
-                        actual.centers[player].x,
-                        expected[edge].centers[player].x);
-                    CHECK_EQ_INT(
-                        actual.centers[player].y,
-                        expected[edge].centers[player].y);
-                    CHECK_EQ_INT(
-                        actual.players[player].halfhearts,
-                        expected[edge].players[player].halfhearts);
-                    CHECK_EQ_INT(
-                        actual.players[player].gauge_available,
-                        expected[edge].players[player].gauge_available);
-                    CHECK_EQ_INT(
-                        actual.players[player].gauge_charged,
-                        expected[edge].players[player].gauge_charged);
-                    CHECK_EQ_INT(
-                        actual.players[player].bombs,
-                        expected[edge].players[player].bombs);
-                    CHECK_EQ_INT(
-                        actual.players[player].hyper_active,
-                        expected[edge].players[player].hyper_active);
-                    CHECK_EQ_INT(
-                        actual.scores[player], expected[edge].scores[player]);
-                }
-                CHECK_EQ_INT(actual.frame, expected[edge].frame);
-                CHECK_EQ_INT(actual.result_frame, expected[edge].result_frame);
-                CHECK_EQ_INT(actual.random_seed, expected[edge].random_seed);
-                CHECK_EQ_INT(
-                    actual.random_ring_crc, expected[edge].random_ring_crc);
-                CHECK_EQ_INT(
-                    actual.random_cursor, expected[edge].random_cursor);
+                continue;
             }
+            const OBSERVED *const want = &expected[edge];
+            CHECK_EQ_INT(actual.gameplay.round, want->gameplay.round);
+            for (size_t player = 0; player < 2; player++) {
+                const PLAYER *const got = &actual.players.players[player];
+                const PLAYER *const was = &want->players.players[player];
+                CHECK_EQ_INT(
+                    actual.gameplay.wins[player], want->gameplay.wins[player]);
+                CHECK_EQ_INT(got->center.x, was->center.x);
+                CHECK_EQ_INT(got->center.y, was->center.y);
+                CHECK_EQ_INT(got->halfhearts, was->halfhearts);
+                CHECK_EQ_INT(got->gauge_available, was->gauge_available);
+                CHECK_EQ_INT(got->gauge_charged, was->gauge_charged);
+                CHECK_EQ_INT(got->bombs, was->bombs);
+                CHECK_EQ_INT(got->hyper_active, was->hyper_active);
+                CHECK_EQ_INT(actual.scores[player], want->scores[player]);
+            }
+            CHECK_EQ_INT(actual.gameplay.frame, want->gameplay.frame);
+            CHECK_EQ_INT(
+                actual.gameplay.result_frame, want->gameplay.result_frame);
+            CHECK_EQ_INT(actual.random.seed, want->random.seed);
+            CHECK(
+                memcmp(
+                    actual.random.ring, want->random.ring,
+                    sizeof(actual.random.ring))
+                == 0);
+            CHECK_EQ_INT(actual.random.cursor, want->random.cursor);
         }
         M_Close(&fixture);
     }
@@ -526,9 +533,7 @@ TEST(attract_pairings_accept_exit_input_without_controlling_cpu_players)
             CHECK_EQ_INT(events.next, SCENE_EVENT_DONE);
             CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 0);
             CHECK_EQ_INT(g_Session->demo, demo);
-            GAMEPLAY_VIEW view;
-            Gameplay_GetView(&view);
-            CHECK_EQ_INT(g_Session->seed, view.frame);
+            CHECK_EQ_INT(g_Session->seed, g_Gameplay->frame);
             M_Close(&fixture);
         }
     }
