@@ -34,7 +34,7 @@ typedef enum {
 typedef struct VFS_SOURCE VFS_SOURCE;
 
 // The functions a mounted source implements. contains and open receive a
-// path the VFS has already normalized (core/vfs/vfs.c normalizes every path
+// path the VFS has already normalized (core/vfs/mount.c normalizes every path
 // before it reaches a source), so a source only ever compares normalized
 // paths, never a path as a game gave it. list calls visit with the name of
 // each file directly below dir, a normalized path relative to the source or

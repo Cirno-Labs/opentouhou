@@ -1,9 +1,8 @@
-#include "core/input.h"
-
 #include "core/base/assert.h"
 #include "core/base/log.h"
 #include "core/base/string.h"
 #include "core/config.h"
+#include "core/input.h"
 #include "core/input/backend.h"
 #include "core/input/codes.h"
 

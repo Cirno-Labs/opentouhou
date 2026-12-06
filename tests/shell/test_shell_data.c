@@ -3,7 +3,7 @@
 #include "tests/test_dir.h"
 #include "tests/zip_builder.h"
 
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"

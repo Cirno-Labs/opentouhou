@@ -4,7 +4,7 @@
 #include "replay/harness/script.h"
 
 #include "core/archive.h"
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 #include "core/base/arena.h"
 #include "core/base/result.h"
 #include "core/io/reader.h"

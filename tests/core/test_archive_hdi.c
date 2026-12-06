@@ -2,7 +2,7 @@
 #include "tests/test.h"
 
 #include "core/archive.h"
-#include "core/archive/hdi.h"
+#include "core/archive/formats/hdi.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 

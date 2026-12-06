@@ -6,9 +6,9 @@
 #include "core/io/reader.h"
 #include "core/vfs/types.h"
 
-// Reads archives through one interface: core/archive/zip.h, stg/pbg3.h and
-// each other format provide an ARCHIVE_FORMAT, and every archive behaves the
-// same whatever its format. Opening an archive reads its entry table only;
+// Reads archives through one interface: core/archive/formats/zip.h, stg/pbg3.h
+// and each other format provide an ARCHIVE_FORMAT, and every archive behaves
+// the same whatever its format. Opening an archive reads its entry table only;
 // Archive_Read unpacks an entry whole. VFS_STREAM can read entries through
 // a seekable source when the format supports it.
 //

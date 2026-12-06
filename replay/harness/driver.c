@@ -3,7 +3,7 @@
 #include "replay/harness/compare.h"
 #include "replay/harness/staged.h"
 
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
