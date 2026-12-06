@@ -2,11 +2,11 @@
 
 #include "th01/assets/loaders/route_select.h"
 #include "th01/assets/state.h"
+#include "th01/audio.h"
 #include "th01/display/scale2x.h"
 #include "th01/gameplay.h"
 #include "th01/program.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 
 #include <string.h>
@@ -115,7 +115,7 @@ static bool M_Resume(
             m_Selection.holding_up = g_Input->up;
             m_Selection.holding_down = g_Input->down;
             if (g_Input->shot || g_Input->ok) {
-                Sound_Effect(SOUND_EFFECT_CONFIRM);
+                Audio_PlayEffect(SOUND_EFFECT_CONFIRM);
                 StageGroup_Activate(
                     m_Selection.selection == 0 //
                         ? assets->makai

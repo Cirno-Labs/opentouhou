@@ -1,6 +1,7 @@
 #include "th01/scenes/game_over.h"
 
 #include "th01/assets/state.h"
+#include "th01/audio.h"
 #include "th01/display/scale2x.h"
 #include "th01/display/sprite.h"
 #include "th01/display/video.h"
@@ -14,7 +15,6 @@
 #include "th01/player/shots.h"
 #include "th01/program.h"
 #include "th01/rng.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 #include "th01/wait.h"
 
@@ -136,7 +136,7 @@ static bool M_ContinueDelay(void)
         }
         Player_ClearHit();
         Input_Consume(GAME_INPUT_PRESS_PAUSE);
-        Sound_Stop();
+        Audio_StopSong();
         Gameplay_Quit();
         Scene_Notify(SCENE_EVENT_DONE);
         return false;
@@ -145,7 +145,7 @@ static bool M_ContinueDelay(void)
         Player_ClearHit();
         Input_Consume(GAME_INPUT_PRESS_PAUSE);
         if (m_GameOver.continue_frame > 3000) {
-            Sound_Stop();
+            Audio_StopSong();
         }
         Gameplay_Quit();
         Scene_Notify(SCENE_EVENT_DONE);

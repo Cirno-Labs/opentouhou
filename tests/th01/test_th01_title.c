@@ -1,7 +1,7 @@
 #include "tests/scene_test.h"
 #include "tests/test.h"
+#include "tests/th01/fakes/audio.h"
 #include "tests/th01/fakes/fake.h"
-#include "tests/th01/fakes/music.h"
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/th01_video.h"
 #include "th01/assets/loaders/data.h"
@@ -127,7 +127,7 @@ static void M_Init(ARENA *const arena)
     Video_Init(allocator);
     Wait_BeginApplication();
     Fake_Reset();
-    fake_Music = (FAKE_MUSIC) {};
+    fake_Audio = (FAKE_AUDIO) {};
     m_Starts = 0;
     TITLE_ASSETS *const assets = &fake_Assets.title;
     *assets = (TITLE_ASSETS) {};
@@ -162,8 +162,8 @@ static void M_Init(ARENA *const arena)
     fake_Tick.reference_edge = false;
     CHECK(M_UpdateScenes());
     CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
-    CHECK_EQ_INT(fake_Music.plays, 1);
-    CHECK_EQ_INT(fake_Music.song, 15);
+    CHECK_EQ_INT(fake_Audio.plays, 1);
+    CHECK_EQ_INT(fake_Audio.song, 15);
     CHECK_EQ_INT(Fake_CallCount("Program_ClearIntro"), 1);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
 }
@@ -303,14 +303,14 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     M_Init(&arena);
     M_Options();
     M_Music();
-    int plays = fake_Music.plays;
+    int plays = fake_Audio.plays;
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
-    CHECK_EQ_INT(fake_Music.plays, plays);
+    CHECK_EQ_INT(fake_Audio.plays, plays);
     CHECK_EQ_INT(g_Menu->page, MENU_PAGE_MUSIC);
     CHECK_EQ_INT(*g_MusicTestTrack, 14);
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
-    CHECK_EQ_INT(fake_Music.plays, plays + 1);
-    CHECK_EQ_INT(fake_Music.song, 17);
+    CHECK_EQ_INT(fake_Audio.plays, plays + 1);
+    CHECK_EQ_INT(fake_Audio.song, 17);
     M_Tick((INPUT_SAMPLE) { .cancel = true, .ok = true });
     CHECK(!g_Menu->gates[g_Menu->page].drawn);
     CHECK_EQ_INT(g_Menu->selection, 0);
@@ -340,16 +340,16 @@ static uint32_t M_HeldStarts(const bool fix)
     Settings_Set(&settings);
     M_Options();
     M_Music();
-    const int base = fake_Music.plays;
+    const int base = fake_Audio.plays;
     for (int32_t i = 0; i < 5; i++) {
         M_Tick((INPUT_SAMPLE) { .shot = true });
     }
     M_Tick((INPUT_SAMPLE) {});
-    const int plays = fake_Music.plays;
+    const int plays = fake_Audio.plays;
     M_Tick((INPUT_SAMPLE) { .ok = true });
-    CHECK_EQ_INT(fake_Music.plays, plays + 1);
+    CHECK_EQ_INT(fake_Audio.plays, plays + 1);
     M_Tick((INPUT_SAMPLE) { .ok = true });
-    const uint32_t starts = (uint32_t)(fake_Music.plays - base);
+    const uint32_t starts = (uint32_t)(fake_Audio.plays - base);
     Arena_Free(&arena);
     return starts;
 }
@@ -368,10 +368,10 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
     M_SetMusic(1);
     M_Tick((INPUT_SAMPLE) { .cancel = true });
     const uint32_t frame_rand = g_Session->frame_rand;
-    const int plays = fake_Music.plays;
+    const int plays = fake_Audio.plays;
     M_Tick((INPUT_SAMPLE) {});
-    CHECK_EQ_INT(fake_Music.plays, plays + 1);
-    CHECK_EQ_INT(fake_Music.song, 15);
+    CHECK_EQ_INT(fake_Audio.plays, plays + 1);
+    CHECK_EQ_INT(fake_Audio.song, 15);
     for (int32_t i = 1; i < 15; i++) {
         M_Tick((INPUT_SAMPLE) {});
     }
@@ -389,7 +389,7 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
     M_SetMusic(0);
     M_Tick((INPUT_SAMPLE) { .cancel = true });
     M_Tick((INPUT_SAMPLE) {});
-    CHECK_EQ_INT(fake_Music.stops, 1);
+    CHECK_EQ_INT(fake_Audio.stops, 1);
     Arena_Free(&arena);
 }
 
@@ -402,7 +402,7 @@ TEST(start_fades_to_black_then_requests_gameplay)
     const uint32_t frame_rand = g_Session->frame_rand;
     CHECK_EQ_INT(g_Video->palette[1].red, 255);
     M_Tick((INPUT_SAMPLE) { .ok = true, .cancel = true });
-    CHECK_EQ_INT(fake_Music.fades, 1);
+    CHECK_EQ_INT(fake_Audio.fades, 1);
     CHECK(g_Menu->page != MENU_PAGE_MAIN);
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
     for (int32_t tick = 1; tick <= 15; tick++) {
@@ -415,7 +415,7 @@ TEST(start_fades_to_black_then_requests_gameplay)
     CHECK_EQ_INT(m_Starts, 1);
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
     CHECK_EQ_INT(g_Video->palette[1].red, 0);
-    CHECK_EQ_INT(fake_Music.plays, 1);
+    CHECK_EQ_INT(fake_Audio.plays, 1);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     Hook_Clear();
     Arena_Free(&arena);
@@ -429,7 +429,7 @@ TEST(continue_fades_and_cancel_wins_over_options)
     M_Main();
     M_Tick((INPUT_SAMPLE) { .down = true });
     M_Tick((INPUT_SAMPLE) { .shot = true });
-    CHECK_EQ_INT(fake_Music.fades, 1);
+    CHECK_EQ_INT(fake_Audio.fades, 1);
     for (int32_t tick = 0; tick < 15; tick++) {
         M_Tick((INPUT_SAMPLE) {});
     }
@@ -446,7 +446,7 @@ TEST(continue_fades_and_cancel_wins_over_options)
     }
     CHECK(!M_Run((INPUT_SAMPLE) { .ok = true, .cancel = true }, false));
     CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
-    CHECK_EQ_INT(fake_Music.stops, 0);
+    CHECK_EQ_INT(fake_Audio.stops, 0);
     Arena_Free(&arena);
 }
 

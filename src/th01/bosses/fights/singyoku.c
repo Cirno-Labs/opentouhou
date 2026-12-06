@@ -1,3 +1,4 @@
+#include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
@@ -12,7 +13,6 @@
 #include "th01/rng.h"
 #include "th01/scene.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -106,7 +106,7 @@ static void M_Accelerate(const int16_t delta)
         return;
     }
     if (m_Singyoku.status.frame == 50) {
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }
     if (m_Singyoku.status.frame < 100 && m_Singyoku.status.frame % 4 == 0) {
         M_Put(&m_Singyoku.sphere, m_Singyoku.sphere.image);
@@ -549,14 +549,14 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             m_Singyoku.status.phase == SINGYOKU_PHASE_TRANSFORMS
             && m_Singyoku.status.hp <= 0) {
             m_Singyoku.status.phase = SINGYOKU_PHASE_DEFEATED;
-            Sound_Effect(SOUND_EFFECT_MISS);
+            Audio_PlayEffect(SOUND_EFFECT_MISS);
             m_Singyoku.status.frame = 0;
         }
     } else if (m_Singyoku.status.phase == SINGYOKU_PHASE_DEFEATED) {
         BossEntity_Put(
             &m_Singyoku.sphere, m_Singyoku.sphere.left, m_Singyoku.sphere.top,
             m_Singyoku.sphere.image);
-        Sound_Fade();
+        Audio_FadeSong();
         Pellets_EraseAndResetMoving();
         BossDefeat_Begin(&m_Singyoku.defeat, BOSS_DEFEAT_SINGYOKU);
         m_Singyoku.pending = SINGYOKU_DEFEAT;

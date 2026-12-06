@@ -4,8 +4,8 @@
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
+#include "th01/audio.h"
 #include "th01/bonus.h"
-#include "th01/music.h"
 #include "th01/orb.h"
 #include "th01/player.h"
 #include "th01/scene.h"
@@ -133,7 +133,7 @@ static void M_Init(FIXTURE *const f)
     f->assets = &fake_Assets.gameplay;
     f->assets->bonus = &f->bonus;
     CHECK(Result_Log(
-        Music_Init(
+        Audio_InitMusic(
             a, f->assets->songs, GAMEPLAY_SONG_COUNT, &f->assets->effects),
         LOG_LEVEL_ERROR));
     Wait_BeginApplication();

@@ -1,11 +1,11 @@
 #include "th01/timer.h"
 
+#include "th01/audio.h"
 #include "th01/display/tram.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -106,7 +106,7 @@ bool StageTimer_TickAndPut(void)
     Hud_PutTimer(m_Timer.time);
     if (m_Timer.time == 0) {
         Pellets_SpeedRaise(2);
-        Sound_Effect(SOUND_EFFECT_TIME_UP);
+        Audio_PlayEffect(SOUND_EFFECT_TIME_UP);
         Hud_PutMessage("HARRY");
         m_Timer.phase = STAGE_TIMER_WAIT_HURRY;
         return M_Continue();

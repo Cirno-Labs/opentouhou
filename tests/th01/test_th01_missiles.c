@@ -1,7 +1,7 @@
 #include "tests/test.h"
+#include "tests/th01/fakes/audio.h"
 #include "tests/th01/fakes/fake.h"
 #include "tests/th01/fakes/player.h"
-#include "tests/th01/fakes/sound.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/missiles.h"
@@ -39,10 +39,10 @@ TEST(interlace_motion_and_explosion_lifetime)
     // Explodes for two frames of its own field, then frees with a sound.
     Missiles_UpdateAndRender(0, &sprites);
     Missiles_UpdateAndRender(1, &sprites);
-    CHECK_EQ_INT(Fake_CallCount("Sound_Effect"), 0);
+    CHECK_EQ_INT(Fake_CallCount("Audio_PlayEffect"), 0);
     Missiles_UpdateAndRender(0, &sprites);
-    CHECK_EQ_INT(Fake_CallCount("Sound_Effect"), 1);
-    CHECK_EQ_INT(fake_Sound.effect, SOUND_EFFECT_PELLET);
+    CHECK_EQ_INT(Fake_CallCount("Audio_PlayEffect"), 1);
+    CHECK_EQ_INT(fake_Audio.effect, SOUND_EFFECT_PELLET);
     CHECK(!fake_Player.is_hit);
     Mem_Free(g_Video->pages[0]);
 }

@@ -1,16 +1,15 @@
 #include "th01/scenes/title.h"
 
 #include "th01/assets/state.h"
+#include "th01/audio.h"
 #include "th01/display/palette.h"
 #include "th01/input.h"
 #include "th01/menu.h"
-#include "th01/music.h"
 #include "th01/program.h"
 #include "th01/rng.h"
 #include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
-#include "th01/sound.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -132,7 +131,7 @@ static void M_MainMenu(void)
         Menu_End();
         Palette_BeginFade(
             &m_Title.fade, &m_Title.palette, PALETTE_FADE_BLACK_OUT);
-        Music_Fade();
+        Audio_ForceFadeSong();
         return;
     }
     Session_AdvanceFrame();
@@ -195,8 +194,8 @@ static RESULT M_Begin(const SCENE from)
     Video_SelectDrawingPage(0);
     Palette_BeginFade(&m_Title.fade, &m_Title.palette, PALETTE_FADE_BLACK_IN);
     Program_ClearIntro();
-    Sound_Load(M_THEME_SONG);
-    Music_Play(M_THEME_SONG);
+    Audio_LoadSong(M_THEME_SONG);
+    Audio_ForceStartSong();
     // OP starts after a program switch, unless the logo ran first: count
     // the VSync that the switch latched.
     if (from == SCENE_LOGO) {

@@ -1,13 +1,12 @@
 #include "th01/scenes/options.h"
 
 #include "th01/assets/state.h"
+#include "th01/audio.h"
 #include "th01/input.h"
 #include "th01/menu.h"
-#include "th01/music.h"
 #include "th01/program.h"
 #include "th01/session.h"
 #include "th01/settings.h"
-#include "th01/sound.h"
 #include "th01/wait.h"
 
 #include <stdio.h>
@@ -105,8 +104,8 @@ void Options_Init(void)
 
 static void M_Play(const int32_t track)
 {
-    Sound_Load(m_Songs[track]);
-    Music_Play(m_Songs[track]);
+    Audio_LoadSong(m_Songs[track]);
+    Audio_ForceStartSong();
 }
 
 static void M_Text(
@@ -243,7 +242,7 @@ static void M_Wait(void)
         if (m_Phase == M_WAIT_MAIN && g_Settings->music != m_MusicMode) {
             m_MusicMode = g_Settings->music;
             if (m_MusicMode == SETTINGS_MUSIC_OFF) {
-                Music_Stop();
+                Audio_ForceStopSong();
             } else {
                 M_Play(0);
             }

@@ -1,4 +1,5 @@
 #include "th01/assets/loaders/grc.h"
+#include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
@@ -15,7 +16,6 @@
 #include "th01/rng.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/sound.h"
 #include "th01/stage_group.h"
 #include "th01/wait.h"
 #include "th01/wave.h"
@@ -448,7 +448,7 @@ static bool M_SummonFlash(
     if (m_Elis.status.frame >= start && m_Elis.status.frame % 2 == 0
         && circle->frame == 0) {
         if (m_Elis.status.frame == start) {
-            Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+            Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
         }
         M_SummonDots(
             assets, miko, circle, M_CenterX(ELIS_FORM_GIRL),
@@ -585,7 +585,7 @@ static void M_Rifts(
             M_Grc(assets, miko, r->x[i], r->y[i], image, color);
         }
     }
-    Sound_Effect(SOUND_EFFECT_PELLET);
+    Audio_PlayEffect(SOUND_EFFECT_PELLET);
 }
 
 static bool M_Teleport(
@@ -837,7 +837,7 @@ static int16_t M_LasersAcross(
             Math16_Wrap(m_Elis.girl.left + 60),
             Math16_Wrap(m_Elis.girl.top + 28), tx, 400, m_Elis.pattern_state,
             25, 4);
-        Sound_Effect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(SOUND_EFFECT_LASER);
         if ((m_Elis.direction == 0 && tx >= 640)
             || (m_Elis.direction == 1 && tx <= 0)) {
             m_Elis.status.frame = 0;
@@ -962,7 +962,7 @@ static int16_t M_Star(const ELIS_ASSETS *const assets, const PTN *const miko)
     if (m_Elis.status.frame >= 10 && m_Elis.status.frame % 2 == 0
         && circle->frame == 0) {
         if (m_Elis.status.frame == 10) {
-            Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+            Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
         }
         M_SummonDots(
             assets, miko, circle, M_CenterX(ELIS_FORM_GIRL),
@@ -1060,7 +1060,7 @@ static int16_t M_SphereClusters(
         && m_Elis.status.frame % 10 == 0) {
         if (m_Elis.status.frame <= 200) {
             const int32_t n = (m_Elis.status.frame - 100) / 10;
-            Sound_Effect(SOUND_EFFECT_PELLET);
+            Audio_PlayEffect(SOUND_EFFECT_PELLET);
             M_Grc(
                 assets, miko, m_Elis.sphere_x[n - 1], m_Elis.sphere_y[n - 1], 4,
                 4);
@@ -1325,14 +1325,14 @@ static int16_t M_SymmetricArc(
                 assets, miko, angle,
                 Math16_Wrap((i + m_Elis.pattern_state) * 16));
         }
-        Sound_Effect(SOUND_EFFECT_PELLET);
+        Audio_PlayEffect(SOUND_EFFECT_PELLET);
     } else if (m_Elis.status.frame == 80) {
         for (int32_t i = 0; i < 10; i++) {
             M_SymmetricFire(
                 assets, miko, (uint8_t)(i * 6),
                 Math16_Wrap((2 + m_Elis.pattern_state) * 16));
         }
-        Sound_Effect(SOUND_EFFECT_PELLET);
+        Audio_PlayEffect(SOUND_EFFECT_PELLET);
     } else if (m_Elis.status.frame >= 120) {
         m_Elis.status.frame = 0;
         return 0;
@@ -1380,7 +1380,7 @@ static int16_t M_Safety(
     if (m_Elis.status.frame >= 60 && m_Elis.status.frame % 2 == 0
         && circle->frame == 0) {
         if (m_Elis.status.frame == 60) {
-            Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+            Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
             m_Elis.safety_left = g_Player->left;
         }
         M_SummonDots(
@@ -1481,7 +1481,7 @@ static int16_t M_AimedRing(
             assets, miko, m_Elis.status.frame / 10,
             Math16_Wrap(M_CenterX(ELIS_FORM_GIRL) - 4),
             Math16_Wrap(m_Elis.girl.top + 28), g_Player->left, 400, 50, 20, 8);
-        Sound_Effect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(SOUND_EFFECT_LASER);
     }
     return 1;
 }
@@ -1602,7 +1602,7 @@ static bool M_Tail(const ELIS_ASSETS *const assets, const PTN *const miko)
     if (m_Elis.call_phase == ELIS_PHASE_FORMS) {
         M_Hit(assets, miko, m_Elis.form);
         if (m_Elis.status.hp <= 0) {
-            Sound_Fade();
+            Audio_FadeSong();
             Pellets_EraseAndResetMoving();
             M_Background(assets, miko);
             Missiles_Reset();

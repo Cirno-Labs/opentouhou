@@ -1,9 +1,9 @@
 #include "th01/bonus.h"
 
+#include "th01/audio.h"
 #include "th01/extend.h"
 #include "th01/pellets.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 #include "th01/timer.h"
 
@@ -486,7 +486,7 @@ bool Bonus_ResumeTotal(
                 return false;
             }
             m_Total.credit -= 12;
-            Sound_Effect(SOUND_EFFECT_HIT);
+            Audio_PlayEffect(SOUND_EFFECT_HIT);
             m_Total.spin++;
             m_Total.phase = BONUS_TOTAL_DIGIT;
             break;

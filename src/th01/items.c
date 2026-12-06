@@ -1,9 +1,9 @@
 #include "th01/items.h"
 
+#include "th01/audio.h"
 #include "th01/display/shape.h"
 #include "th01/hud.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 
 #include "core/base/utils.h"
 #include "pc98/zun/math16.h"
@@ -87,7 +87,7 @@ static void M_Collect(ITEM *const item, const bool bomb)
         Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
         item->flag = ITEM_COLLECTED_OVER_CAP;
     }
-    Sound_Effect(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(SOUND_EFFECT_ITEM);
 }
 
 static void M_Popup(

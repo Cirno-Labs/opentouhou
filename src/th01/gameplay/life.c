@@ -1,5 +1,6 @@
 #include "th01/gameplay/life.h"
 
+#include "th01/audio.h"
 #include "th01/bomb.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/strategy.h"
@@ -21,7 +22,6 @@
 #include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/timer.h"
@@ -87,8 +87,8 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     const BOSS_STRATEGY *const boss = Gameplay_Boss();
     const int32_t song = boss != nullptr ? boss->song : Session_GetStageGroup();
     if (!g_Gameplay.bgm_started && song >= 0) {
-        Sound_Load((size_t)song);
-        Sound_Play();
+        Audio_LoadSong((size_t)song);
+        Audio_StartSong();
         g_Gameplay.bgm_started = true;
     }
     Input_ResetGame();
@@ -152,7 +152,7 @@ static void M_BeginNextStage(void)
     }
     Gameplay_SyncSession();
     if (g_Session->stage_id % 5 == 4 || g_Stage->boss != BOSS_NONE) {
-        Sound_Fade();
+        Audio_FadeSong();
         M_BeginBlackOut(SCENE_EVENT_NEXT_STAGE);
     } else {
         Orb_LeavePortal();
@@ -194,7 +194,7 @@ static bool M_Exit(void)
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
         return false;
     }
-    Sound_Effect(SOUND_EFFECT_MISS);
+    Audio_PlayEffect(SOUND_EFFECT_MISS);
     Session_LoseLife();
     Session_StoreResidentLives();
     Miss_Begin(&g_GameplayAssets->miko, Gameplay_StageSprites());
