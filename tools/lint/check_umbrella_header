@@ -2,9 +2,12 @@
 """Fail when an umbrella header declares anything but includes.
 
 Takes the paths of C headers. A header X.h next to a directory X/ of the
-same stem is an umbrella: it holds nothing but a blank line, a comment,
-`#pragma once` or an `#include`, and the directory's own headers carry
-every type, macro and function. A line of anything else is an error.
+same stem that holds headers is an umbrella: it holds nothing but a blank
+line, a comment, `#pragma once` or an `#include`, and the directory's own
+headers carry every type, macro and function. A line of anything else is
+an error. A directory of .c files without headers, such as the character
+strategies of th03/player/, is part of the module beside it, whose header
+stays the module's API.
 """
 
 import sys
@@ -15,11 +18,12 @@ ALLOWED = ("#pragma once", "#include", "//", "/*", "*")
 
 def is_umbrella(path: Path) -> bool:
     """Return whether path is next to a directory of the same stem that
-    holds code, rather than only data such as sprite sheets."""
+    holds headers, rather than only implementations or data such as
+    sprite sheets."""
     directory = path.with_suffix("")
     if not directory.is_dir():
         return False
-    return any(directory.glob("*.[ch]"))
+    return any(directory.glob("*.h"))
 
 
 def errors(lines: list[str]) -> list[int]:
