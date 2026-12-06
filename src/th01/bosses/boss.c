@@ -2,14 +2,16 @@
 
 #include "th01/session.h"
 
+#include "core/base/hook.h"
 #include "core/vfs/mount.h"
 
-static BOSS_STATE *m_Boss;
-BOSS_STATE *const *const g_Boss = &m_Boss;
+static BOSS_STATE *m_Selected;
+static const BOSS_STATE *m_Boss;
+const BOSS_STATE *const *const g_Boss = &m_Boss;
 
 void Boss_Init(void)
 {
-    m_Boss = nullptr;
+    Boss_Deselect();
 }
 
 int16_t Boss_ByDifficulty(
@@ -52,10 +54,17 @@ RESULT Boss_LoadBackground(
 
 void Boss_Select(BOSS_STATE *const state)
 {
+    m_Selected = state;
     m_Boss = state;
 }
 
 void Boss_Deselect(void)
 {
+    m_Selected = nullptr;
     m_Boss = nullptr;
+}
+
+void Boss_AnnounceSetup(void)
+{
+    Hook_Call(BOSS_EVENT_SETUP, &m_Selected->hp);
 }

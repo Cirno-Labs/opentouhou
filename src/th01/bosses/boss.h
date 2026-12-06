@@ -28,8 +28,9 @@ typedef struct {
 #define BOSS_EVENT_SETUP "boss/setup"
 
 // Points to the active boss's own state, selected by its setup. The actor
-// retains this storage across fights. Boss_Init clears the selection.
-extern BOSS_STATE *const *const g_Boss;
+// retains and writes this storage across fights. Boss_Init clears the
+// selection.
+extern const BOSS_STATE *const *const g_Boss;
 
 // Clears the active boss selection for a new gameplay run.
 void Boss_Init(void);
@@ -39,6 +40,9 @@ void Boss_Select(BOSS_STATE *state);
 
 // Clears the active boss selection, for a stage that has no boss.
 void Boss_Deselect(void);
+
+// Raises BOSS_EVENT_SETUP with the active boss's HP.
+void Boss_AnnounceSetup(void);
 
 // Returns the value for the session difficulty, or normal for an unknown one.
 int16_t Boss_ByDifficulty(
