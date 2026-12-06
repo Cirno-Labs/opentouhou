@@ -8,6 +8,7 @@
 #include "th01/input.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
+#include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/version.h"
 #include "th01/wait.h"
