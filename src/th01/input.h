@@ -100,7 +100,7 @@ void Input_AdvanceBombFrame(void);
 
 // Returns the held menu keys as GAME_KEY_* bits, the arrows together with
 // the keypad's.
-uint16_t Input_SenseMenu(const INPUT_SAMPLE *raw);
+uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 
 // Pushes the bomb window past its edge, so no double tap bombs for frames.
 void Input_DisableBomb(int16_t frames);
