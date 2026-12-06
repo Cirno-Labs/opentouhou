@@ -4,7 +4,6 @@
 #include "th03/bullets.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
-#include "th03/display/palette.h"
 #include "th03/display/video.h"
 #include "th03/effects.h"
 #include "th03/enemies.h"
@@ -16,6 +15,7 @@
 #include "th03/shots.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 static BOSS_INPUT m_Input;
 static GFX_COLOR m_Colors[16];
@@ -57,7 +57,7 @@ static void M_Begin(const uint8_t character)
     m_Input.palette = m_Colors;
     m_Input.combat.frame.speed = 64;
     m_Input.combat.bullet_speed = 8;
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_Import(m_Colors);
     FakeAudio_Reset();
 }

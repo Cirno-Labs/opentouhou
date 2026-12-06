@@ -2,12 +2,13 @@
 
 #include "th02/assets/loaders/sprites.h"
 #include "th02/dialogue.h"
-#include "th02/display/palette.h"
 #include "th02/display/patterns.h"
 #include "th02/input.h"
 #include "th02/playfield.h"
 #include "th02/session.h"
 #include "th02/wait.h"
+
+#include "pc98/zun/palette.h"
 
 #define BOSS_DEFEAT_INVINCIBILITY_FRAMES 200
 

@@ -1,10 +1,10 @@
 #include "th02/scenes/ending.h"
 
 #include "th02/assets/loaders/ending.h"
+#include "th02/assets/loaders/pictures.h"
 #include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
@@ -15,7 +15,9 @@
 
 #include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "core/io/reader.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/palette.h"
 #include "shell/game/files.h"
 
 #include <string.h>
@@ -122,9 +124,14 @@ static void M_RecolorImage(
     Reader_OpenBuffer(
         &reader, images->colors[color].bytes, images->colors[color].size,
         nullptr);
-    const RESULT result = Palette_Recolor(&reader);
+    uint8_t colors[16][3];
+    memcpy(colors, g_Palette->colors, sizeof(colors));
+    const RESULT result = Pictures_LoadPalette(&reader, colors);
     Reader_Close(&reader);
     ASSERT(Result_Ignore(result));
+    for (uint8_t i = 0; i < 16; i++) {
+        Palette_SetColor(i, colors[i][0], colors[i][1], colors[i][2]);
+    }
     Palette_Show();
 }
 

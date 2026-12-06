@@ -5,13 +5,13 @@
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/scenes/scores.h"
 
 #include "core/base/arena.h"
 #include "core/io/file.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -146,7 +146,7 @@ static void M_Init(FIXTURE *const fixture)
     }
     Video_Init(allocator);
     Text_InitRam();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     M_Session(&(const SETTINGS) {}, 1, 0, STAGE_NONE, 0);
     M_LoadScores();
 }

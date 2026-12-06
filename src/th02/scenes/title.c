@@ -3,7 +3,6 @@
 #include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
@@ -18,6 +17,7 @@
 #include "core/base/assert.h"
 #include "core/base/utils.h"
 #include "core/vfs.h"
+#include "pc98/zun/palette.h"
 #include "shell/game/files.h"
 #include "shell/game/requests.h"
 

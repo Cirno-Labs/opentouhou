@@ -1,12 +1,12 @@
 #include "th03/gauge.h"
 
-#include "th03/display/palette.h"
 #include "th03/effects.h"
 #include "th03/extra.h"
 #include "th03/random.h"
 #include "th03/session.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

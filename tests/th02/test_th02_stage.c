@@ -7,12 +7,13 @@
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_stage.h"
 #include "tests/th02/th02_tram.h"
-#include "th02/display/palette.h"
 #include "th02/display/text.h"
+#include "th02/display/video.h"
 #include "th02/stage.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -28,7 +29,7 @@ static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
     Stage_Init();
     Stage_Begin(nullptr, stage, false, reduced);
     f->session.stage = stage;
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Enemies_Init();
     Palette_SetColor(0, 0x70, 0x70, 0x70);
     fake_Enemies.count = 3;

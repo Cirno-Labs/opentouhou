@@ -1,9 +1,9 @@
 #include "tests/test.h"
 #include "th02/assets/loaders/pictures.h"
-#include "th02/display/palette.h"
 #include "th02/display/video.h"
 
 #include "core/io/reader.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -24,7 +24,7 @@ static void M_FillColors(const uint8_t value)
 
 TEST(stock_colors_match_pc98_index_bits)
 {
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Palette->colors[1][2], 255);
     CHECK_EQ_INT(g_Palette->colors[2][0], 255);
@@ -43,7 +43,7 @@ TEST(stock_colors_match_pc98_index_bits)
 
 TEST(import_keeps_raw_channels_and_does_not_change_the_display)
 {
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_SetToneQuiet(50);
     GFX_COLOR colors[16];
     for (size_t i = 0; i < 16; i++) {
@@ -66,7 +66,7 @@ TEST(import_keeps_raw_channels_and_does_not_change_the_display)
 
 TEST(tone_rounding_and_clamps_keep_logical_colors_and_raw_tone)
 {
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     M_FillColors(0);
     Palette_SetColor(0, 0xab, 0x53, 0xff);
     M_ClearVideo(0, 0);
@@ -99,7 +99,7 @@ TEST(positive_fades_wait_for_alignment_and_the_full_requested_edge_count)
     for (int kind = PALETTE_BLACK_IN; kind <= PALETTE_WHITE_OUT; kind++) {
         for (size_t speed = 0; speed < sizeof(speeds) / sizeof(speeds[0]);
              speed++) {
-            Palette_Init();
+            Palette_Init(Video_SetDac);
             M_ClearVideo(7, 123);
             PALETTE_FADE fade;
             Palette_BeginFade(&fade, kind, speeds[speed]);
@@ -129,7 +129,7 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
     const int16_t speeds[] = { 0, -1, INT16_MIN };
     for (size_t speed = 0; speed < sizeof(speeds) / sizeof(speeds[0]);
          speed++) {
-        Palette_Init();
+        Palette_Init(Video_SetDac);
         M_ClearVideo(7, 123);
         PALETTE_FADE fade;
         Palette_BeginFade(&fade, PALETTE_BLACK_IN, speeds[speed]);
@@ -142,7 +142,7 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
         CHECK_EQ_INT(g_Video->palette[7].blue, 255);
     }
 
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     M_ClearVideo(0, 0);
     PALETTE_FADE fade;
     Palette_BeginFade(&fade, PALETTE_BLACK_IN, 2);
@@ -156,7 +156,8 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
     CHECK_EQ_INT(g_Video->palette[7].blue, 119);
 }
 
-TEST(rgb_reads_only_one_palette_and_keeps_tone)
+// The ending recolors the palette through these colors.
+TEST(rgb_reads_only_one_palette)
 {
     uint8_t bytes[51];
     for (size_t i = 0; i < sizeof(bytes); i++) {
@@ -165,18 +166,16 @@ TEST(rgb_reads_only_one_palette_and_keeps_tone)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
 
-    Palette_Init();
-    Palette_SetToneQuiet(-123);
-    CHECK(Result_Ignore(Palette_Recolor(&reader)));
+    uint8_t colors[16][3] = {};
+    CHECK(Result_Ignore(Pictures_LoadPalette(&reader, colors)));
     CHECK_EQ_INT(Reader_Tell(&reader), 48);
     CHECK_EQ_INT(Reader_Remaining(&reader), 3);
-    CHECK_EQ_INT(g_Palette->colors[0][0], 0);
-    CHECK_EQ_INT(g_Palette->colors[0][1], 17);
-    CHECK_EQ_INT(g_Palette->colors[0][2], 34);
-    CHECK_EQ_INT(g_Palette->colors[15][0], 221);
-    CHECK_EQ_INT(g_Palette->colors[15][1], 238);
-    CHECK_EQ_INT(g_Palette->colors[15][2], 255);
-    CHECK_EQ_INT(g_Palette->tone, -123);
+    CHECK_EQ_INT(colors[0][0], 0);
+    CHECK_EQ_INT(colors[0][1], 17);
+    CHECK_EQ_INT(colors[0][2], 34);
+    CHECK_EQ_INT(colors[15][0], 221);
+    CHECK_EQ_INT(colors[15][1], 238);
+    CHECK_EQ_INT(colors[15][2], 255);
     Reader_Close(&reader);
 }
 
@@ -184,44 +183,45 @@ TEST(rgb_short_stream_expands_the_retained_channels_without_rejecting_them)
 {
     const uint8_t bytes[] = { 0x22, 0x01, 0x04, 0x08 };
 
-    Palette_Init();
-    M_FillColors(0x33);
-    Palette_SetColor(1, 0x33, 0x24, 0x33);
+    uint8_t colors[16][3];
+    memset(colors, 0x33, sizeof(colors));
+    colors[1][1] = 0x24;
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(Result_Ignore(Palette_Recolor(&reader)));
+    CHECK(Result_Ignore(Pictures_LoadPalette(&reader, colors)));
     CHECK_EQ_INT(Reader_Tell(&reader), 4);
-    CHECK_EQ_INT(g_Palette->colors[0][0], 0x22);
-    CHECK_EQ_INT(g_Palette->colors[0][1], 0x11);
-    CHECK_EQ_INT(g_Palette->colors[0][2], 0x44);
-    CHECK_EQ_INT(g_Palette->colors[1][0], 0x88);
-    CHECK_EQ_INT(g_Palette->colors[1][1], 0x64);
-    CHECK_EQ_INT(g_Palette->colors[15][2], 0x33);
+    CHECK_EQ_INT(colors[0][0], 0x22);
+    CHECK_EQ_INT(colors[0][1], 0x11);
+    CHECK_EQ_INT(colors[0][2], 0x44);
+    CHECK_EQ_INT(colors[1][0], 0x88);
+    CHECK_EQ_INT(colors[1][1], 0x64);
+    CHECK_EQ_INT(colors[15][2], 0x33);
     Reader_Close(&reader);
-    Palette_SetColor(0, 0x08, 0x11, 0x44);
+    colors[0][0] = 0x08;
     Reader_OpenBuffer(&reader, nullptr, 0, nullptr);
-    CHECK(Result_Ignore(Palette_Recolor(&reader)));
-    CHECK_EQ_INT(g_Palette->colors[0][0], 0x88);
+    CHECK(Result_Ignore(Pictures_LoadPalette(&reader, colors)));
+    CHECK_EQ_INT(colors[0][0], 0x88);
     CHECK(!Reader_Failed(&reader));
     Reader_Close(&reader);
 }
 
-TEST(rgb_prefailed_reader_keeps_the_palette_unchanged)
+TEST(rgb_prefailed_reader_keeps_the_colors_unchanged)
 {
     READER reader;
     Reader_OpenBuffer(&reader, nullptr, 0, nullptr);
     Reader_ReadU8(&reader);
 
-    Palette_Init();
-    const PALETTE_STATE before = *g_Palette;
-    CHECK(!Result_Ignore(Palette_Recolor(&reader)));
-    CHECK(memcmp(&before, g_Palette, sizeof(before)) == 0);
+    uint8_t colors[16][3];
+    memset(colors, 0x12, sizeof(colors));
+    CHECK(!Result_Ignore(Pictures_LoadPalette(&reader, colors)));
+    CHECK_EQ_INT(colors[0][0], 0x12);
+    CHECK_EQ_INT(colors[15][2], 0x12);
     Reader_Close(&reader);
 }
 
 TEST(resource_rgb_decode_keeps_live_palette_independent)
 {
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_SetTone(134);
     const PALETTE_STATE before = *g_Palette;
     uint8_t colors[16][3] = {};

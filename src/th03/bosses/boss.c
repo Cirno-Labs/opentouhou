@@ -3,7 +3,7 @@
 #include "th03/audio.h"
 #include "th03/bullets.h"
 #include "th03/collision.h"
-#include "th03/display/palette.h"
+#include "th03/display/video.h"
 #include "th03/effects.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
@@ -11,6 +11,7 @@
 #include "th03/score.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

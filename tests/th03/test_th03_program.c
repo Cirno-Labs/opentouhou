@@ -5,7 +5,6 @@
 #include "tests/th03/fakes/saves.h"
 #include "tests/th03/fakes/scene.h"
 #include "th03/audio.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
@@ -14,6 +13,7 @@
 #include "core/audio.h"
 #include "core/audio/backend.h"
 #include "core/base/hook.h"
+#include "pc98/zun/palette.h"
 #include "shell/null.h"
 
 #include <SDL3/SDL.h>

@@ -2,10 +2,11 @@
 
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/sprites.h"
-#include "th02/display/palette.h"
 
 #include "core/base/cp932.h"
 #include "core/base/utils.h"
+#include "core/io/reader.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

@@ -9,7 +9,6 @@
 #include "th03/collision.h"
 #include "th03/combat.h"
 #include "th03/display/draw.h"
-#include "th03/display/palette.h"
 #include "th03/display/video.h"
 #include "th03/effects.h"
 #include "th03/enemies.h"
@@ -26,6 +25,7 @@
 #include "th03/target.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

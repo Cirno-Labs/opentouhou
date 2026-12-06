@@ -1,10 +1,11 @@
 #include "th03/scenes/pause.h"
 
 #include "th03/audio.h"
-#include "th03/display/palette.h"
 #include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/program.h"
+
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

@@ -44,3 +44,12 @@ pc98_scene_strategy_lib = static_library(
   implicit_include_directories: false,
   dependencies: [core_dep],
 )
+
+# The game modules that th02 and th03 share. th01 keeps its own modules
+# of these names, so it does not link this.
+pc98_game_lib = static_library(
+  'pc98_game',
+  'zun/palette.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)

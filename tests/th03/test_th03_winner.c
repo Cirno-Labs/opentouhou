@@ -4,12 +4,12 @@
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/scenes/winner.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -40,7 +40,7 @@ static void M_Init(FIXTURE *const fixture)
     Arena_Init(&fixture->arena, "Winner test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Text_InitRam();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     fake_Assets.winner.logo = (SPRITE_BANK) { 1, 1, 5, fixture->logos };
     fake_Assets.winner.final_logo =
         (SPRITE_BANK) { 1, 1, 1, &fixture->final_logo };

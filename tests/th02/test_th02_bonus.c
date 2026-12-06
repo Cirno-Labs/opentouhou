@@ -13,13 +13,15 @@
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_vsync.h"
-#include "th02/display/palette.h"
 #include "th02/display/text.h"
+#include "th02/display/video.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/program.h"
 #include "th02/scenes/bonus.h"
 #include "th02/wait.h"
+
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -94,6 +96,7 @@ static bool M_Update(const INPUT_SAMPLE *const input)
 
 TEST(normal_bonus_draws_rows_and_awards_existing_delta)
 {
+    TestPalette_Zero();
     Text_InitRam();
     TEST_SOUND sound;
     TestSound_Init(&sound);
@@ -130,6 +133,7 @@ TEST(normal_bonus_draws_rows_and_awards_existing_delta)
 
 TEST(normal_bonus_wraps_word_rows_before_signed_division)
 {
+    TestPalette_Zero();
     Text_InitRam();
     Score_Init();
     const M_RUN run = {
@@ -154,6 +158,7 @@ TEST(normal_bonus_wraps_word_rows_before_signed_division)
 
 TEST(extra_bonus_uses_low_word_time_and_discards_fractional_tens)
 {
+    TestPalette_Zero();
     M_RUN run = { .point_items = 3 };
     const uint32_t frames[] = { 0, 19999, 20000, 20001, 65535, 65536 + 19999 };
     const int32_t amounts[] = { 21000, 15000, 15000, 15000, 21000, 15000 };
@@ -170,6 +175,7 @@ TEST(extra_bonus_uses_low_word_time_and_discards_fractional_tens)
 
 TEST(bonus_keeps_pending_delta_and_transfer_for_repeated_awards)
 {
+    TestPalette_Zero();
     Text_InitRam();
     Score_Init();
     fake_Score.value = 100;
@@ -186,6 +192,7 @@ TEST(bonus_keeps_pending_delta_and_transfer_for_repeated_awards)
 
 TEST(overlay_wipe_preserves_hud_borders_and_plane_tails)
 {
+    TestPalette_Zero();
     TestTram_Fill(0x5a, 0x5b);
     Hud_WipePlayfield();
     static TEST_TRAM tram;
@@ -201,6 +208,7 @@ TEST(overlay_wipe_preserves_hud_borders_and_plane_tails)
 
 TEST(overlay_numbers_force_zero_and_keep_skipped_cells)
 {
+    TestPalette_Zero();
     TestTram_Fill(0x5a, 0x5b);
     static TEST_TRAM before;
     TestTram_Read(&before);
@@ -220,6 +228,7 @@ TEST(overlay_numbers_force_zero_and_keep_skipped_cells)
 
 TEST(bonus_rows_and_equation_keep_original_positions)
 {
+    TestPalette_Zero();
     Text_InitRam();
     Score_Init();
     const TEXT_GLYPH glyph = { .code = 'L', .source_end = 1 };
@@ -252,7 +261,7 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
 {
     TestTram_Fill(0x5a, 0x5b);
 
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     Video_AccessPage(1);
     Video_ShowPage(1);
@@ -292,7 +301,7 @@ static void M_Init(TEST_SOUND *const sound)
     TestVSync_Set(0, 0, 0);
     CHECK(IS_OK(g_SceneBonus.init()));
     Text_InitRam();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Score_Init();
     fake_Score.value = 99990;
     fake_Score.delta = 10;

@@ -4,12 +4,12 @@
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/scenes/music_room.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -95,7 +95,7 @@ static void M_Init(FIXTURE *const fixture, const uint16_t keys)
             (FONTS_TEXT) { &fixture->marker, 1 };
     }
     Video_Init(allocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitRam();
     MusicRoom_Init();
     M_Begin(keys);

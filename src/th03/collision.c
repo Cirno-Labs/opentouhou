@@ -1,8 +1,7 @@
 #include "th03/collision.h"
 
-#include "th03/display/palette.h"
-
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

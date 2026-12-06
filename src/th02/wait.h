@@ -4,7 +4,7 @@
 // of VSyncs, the next VSync, a key, a palette fade or a song measure,
 // checked each frame until they end.
 
-#include "th02/display/palette.h"
+#include "pc98/zun/palette.h"
 
 typedef struct {
     uint16_t count1;

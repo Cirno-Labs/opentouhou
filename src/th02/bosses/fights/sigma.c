@@ -4,7 +4,7 @@
 #include "th02/bosses/boss.h"
 #include "th02/bullets.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
+#include "th02/display/video.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
@@ -16,6 +16,7 @@
 #include "core/base/assert.h"
 #include "core/base/result.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

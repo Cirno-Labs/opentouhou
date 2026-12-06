@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/audio.h"
 #include "th03/bomb.h"
-#include "th03/display/palette.h"
 #include "th03/display/video.h"
 #include "th03/effects.h"
 #include "th03/input.h"
@@ -9,6 +8,7 @@
 #include "th03/random.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 static GFX_COLOR m_Colors[16];
 static int16_t m_Shifts[2];
@@ -34,7 +34,7 @@ static void M_Begin(const uint8_t character)
             .blue = (uint8_t)(i * 15 + 17),
         };
     }
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_Import(m_Colors);
 }
 

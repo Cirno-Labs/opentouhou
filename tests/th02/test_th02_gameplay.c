@@ -13,7 +13,6 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/gameplay.h"
@@ -27,6 +26,7 @@
 #include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
+#include "pc98/zun/palette.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -74,7 +74,7 @@ static void M_FixtureInit(FIXTURE *const fixture)
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     Video_Init(allocator);
     Draw_ClipReset();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     TestSession_Set((SESSION) {
         .start_lives = 2,
         .start_bombs = 3,
@@ -607,7 +607,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     Draw_ChargerInit();
     const GRCG charger_before = *g_DrawGrcg;
 
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_SetToneQuiet(50);
     Background_DrawBackdrop(&backdrop);
     CHECK_EQ_INT(g_Palette->tone, 50);

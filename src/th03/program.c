@@ -7,7 +7,6 @@
 #include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/cutscene.h"
-#include "th03/display/palette.h"
 #include "th03/display/present.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -22,6 +21,7 @@
 #include "core/base/arena.h"
 #include "core/base/hook.h"
 #include "pc98/pmd/output.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -114,7 +114,7 @@ static RESULT M_Init(void)
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.music_room));
     Video_Init(Arena_Allocator(&m_Arena));
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_Show();
     Text_InitRam();
     MUST(Present_Init());

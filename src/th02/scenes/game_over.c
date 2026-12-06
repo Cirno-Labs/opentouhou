@@ -1,6 +1,5 @@
 #include "th02/scenes/game_over.h"
 
-#include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/gameplay.h"
 #include "th02/hud.h"
@@ -12,6 +11,7 @@
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

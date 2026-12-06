@@ -3,9 +3,8 @@
 // The 16-color analog palette and the tone it shows at: palette files,
 // the stock colors, and the fades that step the tone toward black or white.
 
-#include "th02/display/video.h"
-
-#include "core/io/reader.h"
+#include "core/base/types.h"
+#include "core/gfx/types.h"
 
 typedef struct {
     uint8_t colors[16][3];
@@ -30,15 +29,17 @@ typedef struct {
     bool active;
 } PALETTE_FADE;
 
-// Sets the stock colors and tone without showing them.
-void Palette_Init(void);
+// Sets one DAC color from 4-bit channels.
+typedef void PALETTE_SET_DAC(
+    uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
+
+// Sets the stock colors and tone without showing them; showing writes
+// through set_dac.
+void Palette_Init(PALETTE_SET_DAC *set_dac);
 void Palette_GetDefaultColors(uint8_t colors[16][3]);
 
 // Imports all eight channel bits and ignores alpha.
 void Palette_Import(const GFX_COLOR colors[16]);
-
-// Recolors the current palette in place from the reader's bytes.
-RESULT Palette_Recolor(READER *reader);
 
 // Shows the palette at tone clamped to 0..200.
 void Palette_Show(void);

@@ -1,11 +1,13 @@
 #include "tests/test.h"
 #include "th03/charge.h"
-#include "th03/display/palette.h"
+#include "th03/display/video.h"
 #include "th03/effects.h"
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/random.h"
+
+#include "pc98/zun/palette.h"
 
 static GFX_COLOR m_Colors[16];
 static PLAYFIELD_FRAME m_Frame;
@@ -33,7 +35,7 @@ static void M_Begin(const uint8_t character, const uint8_t level)
             .blue = (uint8_t)(i * 15 + 17),
         };
     }
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_Import(m_Colors);
 }
 

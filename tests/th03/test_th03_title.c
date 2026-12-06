@@ -4,13 +4,13 @@
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/menu.h"
 #include "th03/scenes/title.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -54,7 +54,7 @@ static void M_InitReveal(ARENA *const arena)
     FakeAudio_Reset();
     Arena_Init(arena, "TH03 title test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitRam();
     memset(assets, 0, sizeof(*assets));
     assets->title.width = assets->background.width = 640;
@@ -182,7 +182,7 @@ static void M_Init(ARENA *const arena)
     TITLE_ASSETS *const assets = &fake_Assets.title;
     Arena_Init(arena, "TH03 opening test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitRam();
     memset(assets, 0, sizeof(*assets));
     assets->title.width = assets->background.width = 640;
