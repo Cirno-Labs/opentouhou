@@ -52,8 +52,8 @@ typedef struct {
     // The event that the faked title notifies on its next update.
     SCENE_EVENT title_event;
     SCORE_CONTEXT score_context;
-    SCORE_ENTRY score_entry;
-    SCORE_SAVES *saves;
+    HIGH_SCORE score_entry;
+    HIGH_SCORES *high_scores;
     const ARENA *arena;
     GFX_TEXTURE textures[3];
 } MAIN_FIXTURE;
@@ -155,23 +155,24 @@ RESULT GameplayAssets_Load(
     return OK;
 }
 
-static SCORE_SAVES m_Saves;
+static HIGH_SCORES m_Saves;
 
-RESULT ScoreData_Load(VFS *original, VFS *user_files, SCORE_SAVES *out)
+RESULT ScoreData_Load(VFS *original, VFS *user_files, HIGH_SCORES *out)
 {
     CHECK(!m_Fixture.in_tick);
-    *out = (SCORE_SAVES) {};
-    m_Fixture.saves = out;
+    *out = (HIGH_SCORES) {};
+    m_Fixture.high_scores = out;
     return OK;
 }
 
-RESULT ScoreData_WriteSaves(SCORE_SAVES *saves)
+RESULT ScoreData_WriteSaves(HIGH_SCORES *high_scores)
 {
     m_Fixture.flush_calls++;
-    for (size_t rank = 0; rank < SCORE_RANKS; rank++) {
-        if (saves->pending[rank]) {
+    for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        if (high_scores->pending[difficulty]) {
             m_Fixture.written++;
-            saves->pending[rank] = false;
+            high_scores->pending[difficulty] = false;
         }
     }
     FAIL_IF(m_Fixture.fail_save, "authored save failure");
@@ -189,7 +190,7 @@ RESULT Score_LoadAssets(
 void Score_SyncSession(void)
 {
     TestSession_Edit()->table_high_score =
-        (uint32_t)m_Saves.tables[g_Session->settings.difficulty]
+        (uint32_t)m_Saves.lists[g_Session->settings.difficulty]
             .entries[0]
             .score;
 }
@@ -221,7 +222,7 @@ static void M_TitleUpdate(void)
         Session_Begin(SESSION_START, g_Settings);
         Score_SyncSession();
     } else if (event == SCENE_EVENT_SHUTDOWN && m_Fixture.queue_on_quit) {
-        m_Fixture.saves->pending[0] = true;
+        m_Fixture.high_scores->pending[0] = true;
     }
     if (event != M_NO_EVENT) {
         Scene_Notify(event);
@@ -243,8 +244,8 @@ void Score_Close(void)
 }
 
 void Score_Begin(
-    const SCORE_ASSETS *assets, SCORE_CONTEXT context, int32_t rank,
-    const SCORE_ENTRY *entry)
+    const SCORE_ASSETS *assets, SCORE_CONTEXT context, int32_t difficulty,
+    const HIGH_SCORE *entry)
 {
     m_Fixture.score_context = context;
     m_Fixture.score_entry = *entry;
@@ -255,7 +256,7 @@ bool Score_Tick(const INPUT_SAMPLE *input)
 {
     m_Fixture.score_ticks++;
     if (m_Fixture.finish_score) {
-        m_Fixture.saves->pending[0] = true;
+        m_Fixture.high_scores->pending[0] = true;
     }
     return m_Fixture.finish_score;
 }
@@ -283,7 +284,7 @@ static RESULT M_EndingBegin(const SCENE from)
     memset(&m_EndResult, 0, sizeof(m_EndResult));
     m_EndResult.route = SESSION_END_MAKAI;
     m_EndResult.score = 12345;
-    m_EndResult.rank = 1;
+    m_EndResult.difficulty = 1;
     M_EndingTick();
     return OK;
 }
@@ -431,8 +432,8 @@ TEST(real_program_partial_init_cleanup_never_writes_scores)
             m_Fixture.fail_texture = failure - 6;
         }
         CHECK(!Result_Ignore(g_GameDesc.init()));
-        if (m_Fixture.saves != nullptr) {
-            m_Fixture.saves->pending[0] = true;
+        if (m_Fixture.high_scores != nullptr) {
+            m_Fixture.high_scores->pending[0] = true;
         }
         CHECK_EQ_INT(m_Fixture.flush_calls, 0);
         M_Shutdown();
@@ -463,7 +464,7 @@ TEST(final_quit_tick_saves_before_returning_to_the_host)
             running = M_Tick((INPUT_SAMPLE) {});
         }
         CHECK(!running);
-        CHECK(!m_Fixture.saves->pending[0]);
+        CHECK(!m_Fixture.high_scores->pending[0]);
         CHECK_EQ_INT(m_Fixture.written, 1);
         M_Shutdown();
         CHECK_EQ_INT(m_Fixture.written, 1);
@@ -491,7 +492,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     m_Fixture.finish_score = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(SceneTest_Top(), SCENE_GAME_OVER);
-    CHECK(!m_Fixture.saves->pending[0]);
+    CHECK(!m_Fixture.high_scores->pending[0]);
     CHECK_EQ_INT(m_Fixture.written, 1);
     CHECK_EQ_INT(m_Fixture.switch_begins, 0);
     M_Shutdown();
@@ -518,7 +519,7 @@ TEST(ending_registration_saves_before_switching_back_to_opening)
     m_Fixture.finish_score = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(m_Fixture.switch_begins, 1);
-    CHECK(!m_Fixture.saves->pending[0]);
+    CHECK(!m_Fixture.high_scores->pending[0]);
     CHECK_EQ_INT(m_Fixture.written, 1);
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);

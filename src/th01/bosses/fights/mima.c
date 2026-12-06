@@ -395,7 +395,7 @@ static void M_AimedStatic(
     }
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
-        m_Mima.pattern_state = Boss_Rank(64, 72, 80, 88);
+        m_Mima.pattern_state = Boss_ByDifficulty(64, 72, 80, 88);
         Sound_Effect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
@@ -444,7 +444,7 @@ static void M_AimedMissiles(
     }
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
-        m_Mima.pattern_state = Boss_Rank(96, 104, 112, 118);
+        m_Mima.pattern_state = Boss_ByDifficulty(96, 104, 112, 118);
         Sound_Effect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
@@ -493,7 +493,7 @@ static void M_TwoSquares(const MIMA_ASSETS *const assets, const PTN *const miko)
     }
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
-        m_Mima.pattern_state = Boss_Rank(64, 72, 80, 88);
+        m_Mima.pattern_state = Boss_ByDifficulty(64, 72, 80, 88);
         Sound_Effect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
@@ -579,8 +579,8 @@ static void M_Hop(const MIMA_ASSETS *const assets, const PTN *const miko)
         if (m_Mima.hop != 4) {
             M_EraseBoth(assets, miko);
         }
-        m_Mima.pattern_state = Boss_Rank(30, 35, 40, 45);
-        const int16_t count = Boss_Rank(5, 8, 10, 12);
+        m_Mima.pattern_state = Boss_ByDifficulty(30, 35, 40, 45);
+        const int16_t count = Boss_ByDifficulty(5, 8, 10, 12);
         uint8_t angle = 0;
         for (int16_t i = 0; i < count;
              i++, angle = (uint8_t)(angle + 256 / count)) {
@@ -655,7 +655,7 @@ static void M_Pillars(const MIMA_ASSETS *const assets, const PTN *const miko)
         m_Mima.pillar_x[5] = (int16_t)(336 + MasterRng_Next(&g_Rng) % 160);
         m_Mima.pillar_x[6] = (int16_t)(64 + MasterRng_Next(&g_Rng) % 224);
         m_Mima.pillar_x[7] = (int16_t)(336 + MasterRng_Next(&g_Rng) % 224);
-        m_Mima.pattern_state = Boss_Rank(40, 45, 50, 55);
+        m_Mima.pattern_state = Boss_ByDifficulty(40, 45, 50, 55);
         Sound_Effect(SOUND_EFFECT_TELEGRAPH);
     }
     for (int32_t i = 0; i < 8; i++) {
@@ -726,7 +726,7 @@ static void M_Halfcircle(const MIMA_ASSETS *const assets, const PTN *const miko)
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
         m_Mima.missile_angle = 0;
-        m_Mima.pattern_state = Boss_Rank(40, 45, 50, 55);
+        m_Mima.pattern_state = Boss_ByDifficulty(40, 45, 50, 55);
         Sound_Effect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
@@ -765,7 +765,7 @@ static void M_Spray(const MIMA_ASSETS *const assets, const PTN *const miko)
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
         m_Mima.pellet_angle = 128;
-        m_Mima.pattern_state = Boss_Rank(32, 40, 48, 56);
+        m_Mima.pattern_state = Boss_ByDifficulty(32, 40, 48, 56);
         Sound_Effect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
@@ -809,7 +809,7 @@ static void M_Lasers(const MIMA_ASSETS *const assets, const PTN *const miko)
     }
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
-        m_Mima.pattern_state = Boss_Rank(50, 54, 58, 62);
+        m_Mima.pattern_state = Boss_ByDifficulty(50, 54, 58, 62);
         Sound_Effect(SOUND_EFFECT_TELEGRAPH);
     }
     if (m_Mima.status.frame % 8 == 0) {

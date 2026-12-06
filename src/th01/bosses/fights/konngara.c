@@ -618,7 +618,7 @@ static void M_Cross(const KONNGARA_ASSETS *const assets)
         return;
     }
     if (m_Konngara.status.frame == 100) {
-        m_Konngara.pattern_state = Boss_Rank(
+        m_Konngara.pattern_state = Boss_ByDifficulty(
             PELLET_GROUP_TWO_NARROW_AIMED, PELLET_GROUP_THREE_NARROW_AIMED,
             PELLET_GROUP_FIVE_WIDE_AIMED, PELLET_GROUP_FIVE_NARROW_AIMED);
         m_Konngara.diamond_velocity[0] = Math16_Aim(
@@ -630,7 +630,7 @@ static void M_Cross(const KONNGARA_ASSETS *const assets)
             m_Konngara.diamond_top[i] = 236;
         }
         M_Group(assets, 312, 188, m_Konngara.pattern_state, 48);
-        m_Konngara.pattern_state = Boss_Rank(18, 16, 14, 12);
+        m_Konngara.pattern_state = Boss_ByDifficulty(18, 16, 14, 12);
         Sound_Effect(SOUND_EFFECT_SPAWN);
     } else if (m_Konngara.diamond_left[0] > 0) {
         for (int32_t i = 0; i < 4; i++) {
@@ -720,7 +720,7 @@ static void M_Cup(const KONNGARA_ASSETS *const assets)
     }
     if (m_Konngara.status.frame == 100) {
         m_Konngara.cup_angle = 64;
-        m_Konngara.pattern_state = Boss_Rank(80, 80, 96, 112);
+        m_Konngara.pattern_state = Boss_ByDifficulty(80, 80, 96, 112);
     }
     if (m_Konngara.status.frame < 140 && m_Konngara.status.frame % 8 == 0) {
         M_CupFire(assets, 64);
@@ -817,7 +817,7 @@ static void M_Snakes(const KONNGARA_ASSETS *const assets, const bool four)
             s->left[i][0] = 999;
         }
         if (four) {
-            m_Konngara.pattern_state = Boss_Rank(18, 16, 14, 12);
+            m_Konngara.pattern_state = Boss_ByDifficulty(18, 16, 14, 12);
         }
         Sound_Effect(SOUND_EFFECT_SPAWN);
         return;
@@ -885,7 +885,7 @@ static void M_Rows(const KONNGARA_ASSETS *const assets)
         m_Konngara.row_speed = 48;
         m_Konngara.row_direction = 99;
         Sound_Effect(SOUND_EFFECT_SPAWN);
-        m_Konngara.pattern_state = Boss_Rank(12, 10, 8, 6);
+        m_Konngara.pattern_state = Boss_ByDifficulty(12, 10, 8, 6);
         return;
     }
     if (m_Konngara.row_direction == 99) {
@@ -950,7 +950,7 @@ static void M_Spray(const KONNGARA_ASSETS *const assets)
         m_Konngara.spray_offset = 32;
         m_Konngara.spray_delta = -8;
         m_Konngara.spray_fired = 0;
-        m_Konngara.pattern_state = Boss_Rank(5, 4, 3, 2);
+        m_Konngara.pattern_state = Boss_ByDifficulty(5, 4, 3, 2);
     }
     if (m_Konngara.status.frame % m_Konngara.pattern_state == 0) {
         m_Konngara.spray_angle =
@@ -997,7 +997,7 @@ static void M_Edges(const KONNGARA_ASSETS *const assets)
     if (m_Konngara.status.frame == 100) {
         m_Konngara.ray_x = 0;
         m_Konngara.ray_y = 264;
-        m_Konngara.pattern_state = Boss_Rank(5, 3, 2, 2);
+        m_Konngara.pattern_state = Boss_ByDifficulty(5, 3, 2, 2);
     }
     if (m_Konngara.status.frame < 125) {
         M_Ray(assets, 0, -8);
@@ -1095,10 +1095,10 @@ static void M_Slash(const KONNGARA_ASSETS *const assets, const int32_t pattern)
         m_Konngara.slash_left[pattern] = 410;
         m_Konngara.slash_top[pattern] = 70;
         m_Konngara.pattern_state = pattern == 0 //
-            ? Boss_Rank(5, 3, 2, 1)
+            ? Boss_ByDifficulty(5, 3, 2, 1)
             : pattern == 1 //
-                ? Boss_Rank(32, 48, 64, 72)
-                : Boss_Rank(64, 80, 88, 96);
+                ? Boss_ByDifficulty(32, 48, 64, 72)
+                : Boss_ByDifficulty(64, 80, 88, 96);
     }
     M_SlashAnimate(assets);
     if (m_Konngara.status.frame < 100) {
@@ -1117,7 +1117,7 @@ static void M_Slash(const KONNGARA_ASSETS *const assets, const int32_t pattern)
         m_Konngara.slash_left[pattern] = 432;
         m_Konngara.slash_top[pattern] = 232;
         if (pattern == 0) {
-            m_Konngara.pattern_state = Boss_Rank(3, 2, 2, 2);
+            m_Konngara.pattern_state = Boss_ByDifficulty(3, 2, 2, 2);
         }
     }
     if (m_Konngara.status.frame < 140) {
@@ -1134,7 +1134,7 @@ static void M_Slash(const KONNGARA_ASSETS *const assets, const int32_t pattern)
         m_Konngara.slash_left[pattern] = 198;
         m_Konngara.slash_top[pattern] = 198;
         if (pattern == 0) {
-            m_Konngara.pattern_state = Boss_Rank(3, 2, 1, 1);
+            m_Konngara.pattern_state = Boss_ByDifficulty(3, 2, 1, 1);
         }
     }
     if (m_Konngara.status.frame < 150) {
@@ -1161,7 +1161,7 @@ static void M_Lasers(const KONNGARA_ASSETS *const assets)
     }
     if (m_Konngara.status.frame == 100) {
         m_Konngara.laser_right_to_left = M_Random(assets) % 2 != 0;
-        m_Konngara.pattern_state = Boss_Rank(128, 96, 80, 64);
+        m_Konngara.pattern_state = Boss_ByDifficulty(128, 96, 80, 64);
     }
     if (m_Konngara.status.frame % 10 == 0) {
         const int16_t distance = Math16_Wrap(

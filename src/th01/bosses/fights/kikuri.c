@@ -457,8 +457,8 @@ static void M_SymmetricSpiral(
     if (m_Kikuri.status.frame == 100) {
         m_Kikuri.spiral_angle = 0;
         m_Kikuri.spiral_drift = 0;
-        m_Kikuri.pattern_state = Boss_Rank(4, 3, 2, 1);
-        m_Kikuri.spiral_distance = Boss_Rank(90, 90, 90, 50);
+        m_Kikuri.pattern_state = Boss_ByDifficulty(4, 3, 2, 1);
+        m_Kikuri.spiral_distance = Boss_ByDifficulty(90, 90, 90, 50);
     }
     if (m_Kikuri.status.frame % m_Kikuri.pattern_state == 0) {
         for (int32_t i = 0; i < 2; i++) {
@@ -481,7 +481,7 @@ static void M_SymmetricSpiral(
 static void M_SpinRings(
     const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
-    if (m_Kikuri.status.frame % Boss_Rank(80, 60, 55, 50) != 0) {
+    if (m_Kikuri.status.frame % Boss_ByDifficulty(80, 60, 55, 50) != 0) {
         return;
     }
     for (int32_t i = 0; i < 8; i++) {
@@ -518,7 +518,7 @@ static void M_SoulSpreads(
     M_SoulMove(assets, miko, 0, 0, 0);
     M_SoulMove(assets, miko, 1, 0, 0);
     if (m_Kikuri.status.frame % 80 == 0) {
-        const PELLET_GROUP group = (PELLET_GROUP)Boss_Rank(
+        const PELLET_GROUP group = (PELLET_GROUP)Boss_ByDifficulty(
             PELLET_GROUP_TWO_WIDE_AIMED, PELLET_GROUP_THREE_WIDE_AIMED,
             PELLET_GROUP_FIVE_WIDE_AIMED, PELLET_GROUP_FIVE_WIDE);
         M_GroupSoul(assets, miko, 0, group, 55, 8);
@@ -549,7 +549,7 @@ static void M_DropTears(
     const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
     if (m_Kikuri.status.frame < 10) {
-        m_Kikuri.pattern_state = Boss_Rank(200, 160, 140, 120);
+        m_Kikuri.pattern_state = Boss_ByDifficulty(200, 160, 140, 120);
     }
     if (m_Kikuri.status.frame % m_Kikuri.pattern_state == 0) {
         for (int32_t i = 0; i < 2; i++) {
@@ -569,7 +569,7 @@ static void M_FourSpiral(
     }
     if (m_Kikuri.status.frame == 100) {
         m_Kikuri.four_angle = 32;
-        m_Kikuri.pattern_state = Boss_Rank(14, 8, 6, 4);
+        m_Kikuri.pattern_state = Boss_ByDifficulty(14, 8, 6, 4);
     }
     if (m_Kikuri.status.frame % m_Kikuri.pattern_state == 0) {
         for (int32_t i = 0; i < 4; i += 2) {
@@ -599,7 +599,7 @@ static void M_LeftLasers(
         return;
     }
     if (m_Kikuri.status.frame == 250) {
-        m_Kikuri.pattern_state = Boss_Rank(52, 56, 60, 64);
+        m_Kikuri.pattern_state = Boss_ByDifficulty(52, 56, 60, 64);
     }
     if (m_Kikuri.status.frame >= 250 && m_Kikuri.status.frame <= 400
         && (m_Kikuri.status.frame - 250) % 30 == 0) {
@@ -644,8 +644,8 @@ static void M_VerticalLasers(
         return;
     }
     if (m_Kikuri.status.frame == 100) {
-        m_Kikuri.pattern_state = Boss_Rank(60, 64, 68, 72);
-        m_Kikuri.random_range = Boss_Rank(0, 10, 16, 20);
+        m_Kikuri.pattern_state = Boss_ByDifficulty(60, 64, 68, 72);
+        m_Kikuri.random_range = Boss_ByDifficulty(0, 10, 16, 20);
     }
     if (m_Kikuri.status.frame % 10 == 0) {
         const int32_t i = (m_Kikuri.status.frame - 100) / 10;

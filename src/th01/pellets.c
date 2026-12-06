@@ -18,13 +18,13 @@ void Pellets_Init(void)
     memset(&m_Pellets, 0, sizeof(m_Pellets));
 }
 
-static int16_t M_Speed(const int32_t rank, int16_t speed)
+static int16_t M_Speed(const int32_t difficulty, int16_t speed)
 {
-    const int32_t bonus = rank == DIFFICULTY_EASY //
+    const int32_t bonus = difficulty == DIFFICULTY_EASY //
         ? 0
-        : rank == DIFFICULTY_NORMAL //
+        : difficulty == DIFFICULTY_NORMAL //
             ? 6
-            : rank == DIFFICULTY_HARD //
+            : difficulty == DIFFICULTY_HARD //
                 ? 12
                 : 18;
     speed = Math16_Wrap(speed + bonus);
@@ -217,7 +217,7 @@ static void M_Remove(PELLET *const p)
 }
 
 void Pellets_AddGroup(
-    const int32_t rank, const int16_t left, const int16_t top,
+    const int32_t difficulty, const int16_t left, const int16_t top,
     const PELLET_GROUP group, int16_t speed)
 {
     if (m_Pellets.alive_count_excluding_clouds_after_reset > PELLETS_COUNT
@@ -225,7 +225,7 @@ void Pellets_AddGroup(
         || (group != 1 && (group < 12 || group > 30))) {
         return;
     }
-    speed = M_Speed(rank, speed);
+    speed = M_Speed(difficulty, speed);
     int32_t group_i = 0;
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
         PELLET *const p = &m_Pellets.slots[i];
@@ -286,7 +286,7 @@ void Pellets_AddGroup(
 }
 
 void Pellets_AddSingle(
-    const int32_t rank, const int16_t left, const int16_t top,
+    const int32_t difficulty, const int16_t left, const int16_t top,
     const uint8_t angle, const int16_t speed_base, const PELLET_MOTION motion,
     const int16_t speed_for_motion, const int16_t spin_center_x,
     const int16_t spin_center_y)
@@ -294,7 +294,7 @@ void Pellets_AddSingle(
     if (m_Pellets.alive_count_excluding_clouds_after_reset > PELLETS_COUNT) {
         return;
     }
-    const int16_t speed = M_Speed(rank, speed_base);
+    const int16_t speed = M_Speed(difficulty, speed_base);
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
         PELLET *const p = &m_Pellets.slots[i];
         if (p->moving || p->cloud_frame != 0) {

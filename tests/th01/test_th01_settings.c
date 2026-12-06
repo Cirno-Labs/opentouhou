@@ -172,11 +172,11 @@ TEST(original_record_accepts_every_valid_option_combination)
 {
     uint8_t bytes[sizeof(m_Original)];
     memcpy(bytes, m_Original, sizeof(bytes));
-    for (uint8_t rank = 0; rank < 4; rank++) {
+    for (uint8_t difficulty = 0; difficulty < 4; difficulty++) {
         for (uint8_t music = 0; music < 2; music++) {
             for (uint8_t bombs = 0; bombs <= 5; bombs++) {
                 for (uint8_t extra = 0; extra < 5; extra++) {
-                    bytes[7] = rank;
+                    bytes[7] = difficulty;
                     bytes[8] = music;
                     bytes[9] = bombs;
                     bytes[10] = extra;
@@ -185,7 +185,7 @@ TEST(original_record_accepts_every_valid_option_combination)
                         Result_Ignore(M_Read(bytes, sizeof(bytes), &settings)));
                     M_CheckSettings(
                         settings,
-                        (SETTINGS) { rank, music, bombs, extra, false });
+                        (SETTINGS) { difficulty, music, bombs, extra, false });
                 }
             }
         }

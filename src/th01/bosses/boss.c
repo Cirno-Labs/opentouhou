@@ -12,7 +12,7 @@ void Boss_Init(void)
     m_Boss = nullptr;
 }
 
-int16_t Boss_Rank(
+int16_t Boss_ByDifficulty(
     const int16_t easy, const int16_t normal, const int16_t hard,
     const int16_t lunatic)
 {

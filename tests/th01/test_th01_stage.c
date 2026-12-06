@@ -106,7 +106,7 @@ static int32_t M_Item(CASE *const state)
 TEST(card_scores_caps_widths_and_synchronous_order)
 {
     const int16_t combos[] = { 0, 1, 26, 27, 100, 181, 182, 256, 32767 };
-    for (int32_t rank = 0; rank < 4; rank++) {
+    for (int32_t difficulty = 0; difficulty < 4; difficulty++) {
         for (int32_t variant = 0; variant < 9; variant++) {
             CASE state;
             M_Init(&state, 0);
@@ -114,13 +114,13 @@ TEST(card_scores_caps_widths_and_synchronous_order)
             Items_Init();
             Stage_BeginRun(0, 0);
             TestSession_Edit()->stage_id = 19;
-            TestSession_Edit()->settings.difficulty = rank;
+            TestSession_Edit()->settings.difficulty = difficulty;
             const ORB orb = *g_Orb;
             const uint32_t rng = g_Rng;
             Stage_HitTestCards();
             const uint32_t square = (uint32_t)(int32_t)Math16_Wrap(
                 (int32_t)combos[variant] * combos[variant]);
-            uint32_t expected = 400 + square * (rank == 3 ? 35u : 20u);
+            uint32_t expected = 400 + square * (difficulty == 3 ? 35u : 20u);
             if (expected > 25600) {
                 expected = 25600;
             }

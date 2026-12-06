@@ -11,8 +11,8 @@ RESULT Score_LoadAssets(
 }
 
 void Score_Begin(
-    const SCORE_ASSETS *assets, SCORE_CONTEXT context, int32_t rank,
-    const SCORE_ENTRY *entry)
+    const SCORE_ASSETS *assets, SCORE_CONTEXT context, int32_t difficulty,
+    const HIGH_SCORE *entry)
 {
     Fake_Called("Score_Begin");
 }

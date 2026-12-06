@@ -806,7 +806,7 @@ static int16_t M_LasersAcross(
     if (m_Elis.status.frame == 50) {
         m_Elis.direction = M_Random(assets, miko) % 2;
         M_Both(assets, miko, &m_Elis.girl, 1, false);
-        m_Elis.pattern_state = Boss_Rank(50, 55, 60, 65);
+        m_Elis.pattern_state = Boss_ByDifficulty(50, 55, 60, 65);
     } else if (m_Elis.status.frame == 60) {
         M_Circle(assets, miko, x, y, 32, 4, 2, 0, 255);
         m_Elis.circle_radius = 32;
@@ -852,7 +852,7 @@ static int16_t M_RandomMissiles(
 {
     if (m_Elis.status.frame == 50) {
         M_Both(assets, miko, &m_Elis.girl, 1, false);
-        m_Elis.pattern_state = Boss_Rank(15, 21, 25, 29);
+        m_Elis.pattern_state = Boss_ByDifficulty(15, 21, 25, 29);
     }
     if (m_Elis.status.frame > 60 && m_Elis.status.frame % 3 == 0) {
         const int32_t i = M_Random(assets, miko) % 5;
@@ -880,7 +880,7 @@ static int16_t M_CirclePellets(
     if (m_Elis.status.frame == 50) {
         M_Both(assets, miko, &m_Elis.girl, 1, false);
         m_Elis.circle.angle = 0;
-        m_Elis.pattern_state = Boss_Rank(
+        m_Elis.pattern_state = Boss_ByDifficulty(
             PELLET_GROUP_SINGLE_AIMED, PELLET_GROUP_RANDOM_NARROW_AIMED,
             PELLET_GROUP_THREE_WIDE_AIMED, PELLET_GROUP_FIVE_NARROW_AIMED);
     }
@@ -1003,7 +1003,7 @@ static int16_t M_CurvedRings(
     int16_t offset = -1;
     int16_t speed = 0;
     if (m_Elis.status.frame == 10) {
-        m_Elis.pattern_state = Boss_Rank(14, 16, 18, 20);
+        m_Elis.pattern_state = Boss_ByDifficulty(14, 16, 18, 20);
         offset = 0;
         speed = 48;
     } else if (m_Elis.status.frame == 16) {
@@ -1068,7 +1068,7 @@ static int16_t M_SphereClusters(
                 M_Grc(
                     assets, miko, m_Elis.sphere_x[i], m_Elis.sphere_y[i], 3, 4);
             }
-            m_Elis.pattern_state = Boss_Rank(5, 7, 9, 13);
+            m_Elis.pattern_state = Boss_ByDifficulty(5, 7, 9, 13);
             for (int32_t i = 0; i < m_Elis.pattern_state; i++) {
                 const uint8_t angle = M_Random(assets, miko) & 127;
                 const int16_t speed = (M_Random(assets, miko) + 24) & 63;
@@ -1093,7 +1093,7 @@ static int16_t M_RandomRifts(
 {
     M_Attack(assets, miko);
     if (m_Elis.status.frame == 30) {
-        m_Elis.pattern_state = Boss_Rank(6, 3, 2, 2);
+        m_Elis.pattern_state = Boss_ByDifficulty(6, 3, 2, 2);
     }
     if (m_Elis.status.frame > 60 && m_Elis.status.frame < 120
         && m_Elis.status.frame % m_Elis.pattern_state == 0) {
@@ -1258,7 +1258,7 @@ static void M_BatPattern(const ELIS_ASSETS *const assets, const PTN *const miko)
         if (m_Elis.status.frame % 16 == 0) {
             M_FormGroup(
                 assets, miko, ELIS_FORM_BAT,
-                (PELLET_GROUP)Boss_Rank(
+                (PELLET_GROUP)Boss_ByDifficulty(
                     PELLET_GROUP_THREE_WIDE_AIMED, PELLET_GROUP_FIVE_WIDE_AIMED,
                     PELLET_GROUP_FIVE_NARROW_AIMED, PELLET_GROUP_FIVE_NARROW),
                 56);
@@ -1313,7 +1313,7 @@ static int16_t M_SymmetricArc(
 {
     M_Attack(assets, miko);
     if (m_Elis.status.frame == 50) {
-        m_Elis.pattern_state = Boss_Rank(2, 3, 3, 4);
+        m_Elis.pattern_state = Boss_ByDifficulty(2, 3, 3, 4);
         for (int32_t i = 0; i < 4; i++) {
             M_SymmetricFire(
                 assets, miko, 64, Math16_Wrap((i + m_Elis.pattern_state) * 16));
@@ -1374,7 +1374,7 @@ static int16_t M_Safety(
         return 1;
     }
     if (m_Elis.status.frame == 60) {
-        m_Elis.pattern_state = Boss_Rank(4, 2, 2, 2);
+        m_Elis.pattern_state = Boss_ByDifficulty(4, 2, 2, 2);
         circle->angle = 0;
     }
     if (m_Elis.status.frame >= 60 && m_Elis.status.frame % 2 == 0
@@ -1447,7 +1447,7 @@ static int16_t M_AimedRing(
     if (m_Elis.status.frame == 50) {
         M_Both(assets, miko, &m_Elis.girl, 1, false);
         m_Elis.aimed_circle.angle = 0;
-        m_Elis.pattern_state = Boss_Rank(40, 30, 20, 15);
+        m_Elis.pattern_state = Boss_ByDifficulty(40, 30, 20, 15);
     }
     if (M_SummonFlash(assets, miko, &m_Elis.aimed_circle, 60, 2)) {
         M_EraseBigCircle(assets, miko);

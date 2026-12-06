@@ -26,7 +26,7 @@ static void M_Init(FIXTURE *const f, const char *const name)
     Input_Init();
     Arena_Init(&f->arena, "score", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
-    // Score_LoadAssets loads the tables before it opens GAME_O.GRP, which
+    // Score_LoadAssets loads the lists before it opens GAME_O.GRP, which
     // this archive lacks; the test builds the image itself.
     VFS *const archive = Vfs_Create(&g_HeapAllocator);
     f->directory = TestDir_Prepare(name);
@@ -37,7 +37,7 @@ static void M_Init(FIXTURE *const f, const char *const name)
         archive, f->user_files, nullptr, Arena_Allocator(&f->arena),
         &f->assets)));
     Vfs_Destroy(archive);
-    // Writes the default tables the load queued, as the program does at the
+    // Writes the default lists the load queued, as the program does at the
     // end of its tick.
     CHECK(Result_Ignore(Score_FlushSaves()));
     f->assets = (SCORE_ASSETS) {};
@@ -59,7 +59,7 @@ static void M_Free(FIXTURE *const f)
 static void M_Begin(
     FIXTURE *const f, const SCORE_CONTEXT context, const int32_t score)
 {
-    const SCORE_ENTRY entry = { .score = score, .stage = 13, .route = "魔" };
+    const HIGH_SCORE entry = { .score = score, .stage = 13, .route = "魔" };
     Score_Begin(&f->assets, context, 1, &entry);
 }
 
@@ -77,13 +77,13 @@ static bool M_Press(const INPUT_SAMPLE raw)
     return Score_OnInput();
 }
 
-// Writes the queued tables and returns the Normal table read back.
-static SCORE_TABLE M_Saved(const FIXTURE *const f)
+// Writes the queued lists and returns the Normal list read back.
+static HIGH_SCORE_LIST M_Saved(const FIXTURE *const f)
 {
     CHECK(Result_Ignore(Score_FlushSaves()));
-    SCORE_SAVES loaded;
+    HIGH_SCORES loaded;
     CHECK(Result_Ignore(ScoreData_Load(nullptr, f->user_files, &loaded)));
-    return loaded.tables[1];
+    return loaded.lists[1];
 }
 
 static bool M_Hole(const int32_t row, const int32_t column)
@@ -137,7 +137,7 @@ TEST(gameover_fades_before_input_and_preserves_shared_counters)
     CHECK(M_Tick((INPUT_SAMPLE) { .ok = true }));
     CHECK_EQ_INT(g_WaitVSync->count1, 117);
     CHECK(!g_Input->ok);
-    const SCORE_TABLE saved = M_Saved(&f);
+    const HIGH_SCORE_LIST saved = M_Saved(&f);
     CHECK_EQ_STR(saved.entries[0].name, "                ");
     CHECK_EQ_STR(saved.entries[0].route, "魔");
     CHECK_EQ_INT(saved.entries[0].stage, 13);
@@ -156,7 +156,7 @@ TEST(name_slots_edit_and_gameover_last_slot_jumps_to_enter)
     }
     CHECK_EQ_INT(M_Selected(), 9);
     CHECK(M_Tick((INPUT_SAMPLE) { .ok = true }));
-    const SCORE_TABLE first = M_Saved(&f);
+    const HIGH_SCORE_LIST first = M_Saved(&f);
     CHECK_EQ_STR(first.entries[0].name, "ａｂｃｄｅｆｇｉ");
 
     M_Begin(&f, SCORE_GAMEOVER, 9000);
@@ -186,7 +186,7 @@ TEST(name_slots_edit_and_gameover_last_slot_jumps_to_enter)
     CHECK(!M_Press((INPUT_SAMPLE) { .right = true }));
     CHECK(M_Press((INPUT_SAMPLE) { .shot = true }));
     CHECK(M_Tick((INPUT_SAMPLE) { .ok = true }));
-    const SCORE_TABLE second = M_Saved(&f);
+    const HIGH_SCORE_LIST second = M_Saved(&f);
     CHECK_EQ_STR(second.entries[0].name, "ａｂｃｄｅｆ　ｈ");
     M_Free(&f);
 }
@@ -248,7 +248,7 @@ TEST(results_input_wait_resets_at_entry_and_preserves_elapsed_count)
         done = M_Tick((INPUT_SAMPLE) { .ok = true });
     }
     CHECK(done);
-    const SCORE_TABLE saved = M_Saved(&f);
+    const HIGH_SCORE_LIST saved = M_Saved(&f);
     CHECK_EQ_STR(saved.entries[0].name, "ａａ            ");
     M_Free(&f);
 }
@@ -319,7 +319,7 @@ TEST(only_gameover_entry_times_out_after_a_thousand_inputs)
         M_Tick((INPUT_SAMPLE) {});
     }
     CHECK_EQ_INT(M_MoveUntilDone(1100), 1000);
-    const SCORE_TABLE saved = M_Saved(&f);
+    const HIGH_SCORE_LIST saved = M_Saved(&f);
     CHECK_EQ_STR(saved.entries[0].name, "                ");
     M_Free(&f);
 }

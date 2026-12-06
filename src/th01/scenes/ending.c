@@ -133,7 +133,7 @@ static void M_Snapshot(END_RESULT *const result)
         .highest_score = g_Session->highest_score,
         .random = g_Session->exit_rand,
         .extra_lives = (int8_t)g_Session->settings.lives_extra,
-        .rank = (uint8_t)g_Session->settings.difficulty,
+        .difficulty = (uint8_t)g_Session->settings.difficulty,
         .route = g_Session->ending,
     };
     for (int32_t i = 0; i < 4; i++) {
@@ -169,8 +169,8 @@ static void M_CalculateTitle(END_RESULT *const r)
     } else {
         skill += 12 - (int32_t)((r->total + 1) / 2) * 2;
     }
-    if (r->rank <= DIFFICULTY_LUNATIC) {
-        skill += (int32_t)r->rank * 20 - 10;
+    if (r->difficulty <= DIFFICULTY_LUNATIC) {
+        skill += (int32_t)r->difficulty * 20 - 10;
     }
     if (r->route == SESSION_END_JIGOKU) {
         skill += 5;
@@ -476,7 +476,7 @@ static void M_Story(void)
 static void M_Results(void)
 {
     const bool makai = m_EndResult.route == SESSION_END_MAKAI;
-    static const char *const ranks[] = {
+    static const char *const difficulties[] = {
         " EASY ",
         "NORMAL",
         " HARD ",
@@ -485,7 +485,7 @@ static void M_Results(void)
     const END_RESULT *const r = g_EndResult;
     snprintf(
         m_Ending.result_lines[0], 256, "%s%s", m_RESULT_DIFFICULTY,
-        ranks[r->rank]);
+        difficulties[r->difficulty]);
     snprintf(
         m_Ending.result_lines[1], 256, "%s%7u", m_RESULT_HIGH_SCORE,
         r->highest_score);

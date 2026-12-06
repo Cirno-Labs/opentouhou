@@ -103,7 +103,7 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
     const int16_t starts[] = { 0, 1, 159, 304, 305, 448, 607, 608 };
     const int16_t counts[] = { 0, 7, -1 };
     for (int32_t x = 0; x < 8; x++) {
-        for (int32_t rank = 0; rank < 4; rank++) {
+        for (int32_t difficulty = 0; difficulty < 4; difficulty++) {
             for (int32_t variant = 0; variant < 3; variant++) {
                 CASE state;
                 M_Init(&state, starts[x], variant == 0 ? 1 : 4);
@@ -112,7 +112,7 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                     : variant == 1 //
                         ? 1
                         : 2;
-                TestSession_Edit()->settings.difficulty = rank;
+                TestSession_Edit()->settings.difficulty = difficulty;
                 TestSession_Edit()->lives = variant;
                 const ORB orb = *g_Orb;
                 const size_t used = state.arena.used;
@@ -149,7 +149,8 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                 CHECK(g_Input->shot);
                 CHECK(g_Input->strike);
                 const int8_t deflection[] = { 15, 12, 10, 8 };
-                CHECK_EQ_INT(g_Player->deflect_duration, deflection[rank]);
+                CHECK_EQ_INT(
+                    g_Player->deflect_duration, deflection[difficulty]);
                 CHECK_EQ_INT(g_Video->scroll_top, 0);
                 CHECK_EQ_INT(g_Player->remaining_bombs, variant == 0 ? 2 : 5);
                 CHECK_EQ_INT(g_StageTimer->time, 1000);

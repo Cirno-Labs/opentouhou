@@ -15,11 +15,12 @@ TEST(loads_its_files_and_fails_without_one)
     Th01TestBoss_CheckLoad(BOSS_YUUGENMAGAN, "BOSS2.GRP");
 }
 
-TEST(orb_hits_defeat_yuugen_magan_on_every_rank)
+TEST(orb_hits_defeat_yuugen_magan_on_every_difficulty)
 {
-    for (int32_t rank = DIFFICULTY_EASY; rank <= DIFFICULTY_LUNATIC; rank++) {
+    for (int32_t difficulty = DIFFICULTY_EASY; difficulty <= DIFFICULTY_LUNATIC;
+         difficulty++) {
         TH01_TEST_BOSS fight;
-        Th01TestBoss_Begin(&fight, BOSS_YUUGENMAGAN, rank);
+        Th01TestBoss_Begin(&fight, BOSS_YUUGENMAGAN, difficulty);
         Th01TestBoss_Enter(&fight);
         CHECK_EQ_INT((*g_Boss)->hp, 16);
         const size_t used = fight.arena.used;
@@ -33,11 +34,12 @@ TEST(orb_hits_defeat_yuugen_magan_on_every_rank)
     }
 }
 
-TEST(patterns_run_without_orb_hits_on_every_rank)
+TEST(patterns_run_without_orb_hits_on_every_difficulty)
 {
-    for (int32_t rank = DIFFICULTY_EASY; rank <= DIFFICULTY_LUNATIC; rank++) {
+    for (int32_t difficulty = DIFFICULTY_EASY; difficulty <= DIFFICULTY_LUNATIC;
+         difficulty++) {
         TH01_TEST_BOSS fight;
-        Th01TestBoss_Begin(&fight, BOSS_YUUGENMAGAN, rank);
+        Th01TestBoss_Begin(&fight, BOSS_YUUGENMAGAN, difficulty);
         Th01TestBoss_Enter(&fight);
         for (int32_t frame = 0; frame < 3000; frame++) {
             Th01TestBoss_Step(&fight, false);

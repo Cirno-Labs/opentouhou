@@ -31,7 +31,8 @@ typedef struct {
     uint32_t frame_rand;
     // Retains the last life-exit checkpoint for the ending RNG seed.
     uint32_t exit_rand;
-    // Rank-table leader and live HUD maximum; highest_score tracks the run.
+    // High score list leader and live HUD maximum; highest_score tracks the
+    // run.
     uint32_t table_high_score;
     uint32_t high_score;
     int32_t continues_total;

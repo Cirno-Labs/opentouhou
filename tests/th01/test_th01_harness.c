@@ -56,31 +56,34 @@ TEST(staged_config_reads_as_the_default_settings)
     CHECK_EQ_INT(settings.lives_extra, 2);
 }
 
-TEST(staged_score_files_hold_the_default_tables)
+TEST(staged_score_files_hold_the_default_lists)
 {
-    static const char *const files[SCORE_RANKS] = {
+    static const char *const files[HIGH_SCORE_LIST_COUNT] = {
         "REYHIES.DAT",
         "REYHINO.DAT",
         "REYHIHA.DAT",
         "REYHILU.DAT",
     };
-    for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
-        CHECK_EQ_INT(M_File(files[rank])->size, SCORE_FILE_SIZE);
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        CHECK_EQ_INT(M_File(files[difficulty])->size, SCORE_FILE_SIZE);
     }
     VFS *const user_files = Vfs_Create(&g_HeapAllocator);
-    SCORE_SAVES defaults;
+    HIGH_SCORES defaults;
     CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &defaults)));
-    VFS *const vfs = M_Stage(files, SCORE_RANKS);
-    SCORE_SAVES staged;
+    VFS *const vfs = M_Stage(files, HIGH_SCORE_LIST_COUNT);
+    HIGH_SCORES staged;
     CHECK(
         Result_Log(ScoreData_Load(vfs, user_files, &staged), LOG_LEVEL_ERROR));
     Vfs_Destroy(vfs);
     Vfs_Destroy(user_files);
-    for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
-        for (int32_t i = 0; i < SCORE_PLACES; i++) {
-            const SCORE_ENTRY *const expected =
-                &defaults.tables[rank].entries[i];
-            const SCORE_ENTRY *const actual = &staged.tables[rank].entries[i];
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+            const HIGH_SCORE *const expected =
+                &defaults.lists[difficulty].entries[i];
+            const HIGH_SCORE *const actual =
+                &staged.lists[difficulty].entries[i];
             CHECK(strcmp(actual->name, expected->name) == 0);
             CHECK(strcmp(actual->route, expected->route) == 0);
             CHECK_EQ_INT(actual->score, expected->score);

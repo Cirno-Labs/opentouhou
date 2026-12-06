@@ -5,7 +5,7 @@
 
 #include <string.h>
 
-static const char *const m_Files[SCORE_RANKS] = {
+static const char *const m_Files[HIGH_SCORE_LIST_COUNT] = {
     "REYHIES.DAT",
     "REYHINO.DAT",
     "REYHIHA.DAT",
@@ -51,110 +51,115 @@ static RESULT M_Encode(
     return OK;
 }
 
-static void M_Defaults(SCORE_TABLE *const table)
+static void M_Defaults(HIGH_SCORE_LIST *const list)
 {
-    *table = (SCORE_TABLE) {};
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
-        strcpy(table->entries[i].name, "東方★靈異伝　　");
-        strcpy(table->entries[i].route, "無");
-        table->entries[i].score = (SCORE_PLACES - i) * 100;
-        table->entries[i].stage = (int16_t)(SCORE_PLACES - i);
+    *list = (HIGH_SCORE_LIST) {};
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        strcpy(list->entries[i].name, "東方★靈異伝　　");
+        strcpy(list->entries[i].route, "無");
+        list->entries[i].score = (HIGH_SCORE_LIST_SIZE - i) * 100;
+        list->entries[i].stage = (int16_t)(HIGH_SCORE_LIST_SIZE - i);
     }
 }
 
-static RESULT M_Read(READER *const reader, SCORE_TABLE *const out)
+static RESULT M_Read(READER *const reader, HIGH_SCORE_LIST *const out)
 {
-    SCORE_TABLE table = {};
+    HIGH_SCORE_LIST list = {};
     char magic[7];
-    char names[SCORE_PLACES][16];
-    char routes[SCORE_PLACES][2];
+    char names[HIGH_SCORE_LIST_SIZE][16];
+    char routes[HIGH_SCORE_LIST_SIZE][2];
     Reader_ReadBytes(reader, magic, sizeof(magic));
     Reader_ReadBytes(reader, names, sizeof(names));
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
-        table.entries[i].score = Reader_ReadI32(reader);
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        list.entries[i].score = Reader_ReadI32(reader);
     }
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
-        table.entries[i].stage = Reader_ReadI16(reader);
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        list.entries[i].stage = Reader_ReadI16(reader);
     }
     Reader_ReadBytes(reader, routes, sizeof(routes));
     MUST(Reader_Result(reader));
     FAIL_IF(memcmp(magic, "HISC", 4) != 0, "Invalid TH01 score signature");
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         for (int32_t j = 0; j < 16; j++) {
             names[i][j] = (char)((uint8_t)names[i][j] + 0x64);
         }
-        MUST(M_Decode(names[i], 16, table.entries[i].name));
-        MUST(M_Decode(routes[i], 2, table.entries[i].route));
+        MUST(M_Decode(names[i], 16, list.entries[i].name));
+        MUST(M_Decode(routes[i], 2, list.entries[i].route));
     }
-    *out = table;
+    *out = list;
     return OK;
 }
 
-static RESULT M_Write(WRITER *const writer, const SCORE_TABLE *const table)
+static RESULT M_Write(WRITER *const writer, const HIGH_SCORE_LIST *const list)
 {
-    char names[SCORE_PLACES][16];
-    char routes[SCORE_PLACES][2];
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
-        MUST(M_Encode(table->entries[i].name, 16, names[i]));
-        MUST(M_Encode(table->entries[i].route, 2, routes[i]));
+    char names[HIGH_SCORE_LIST_SIZE][16];
+    char routes[HIGH_SCORE_LIST_SIZE][2];
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        MUST(M_Encode(list->entries[i].name, 16, names[i]));
+        MUST(M_Encode(list->entries[i].route, 2, routes[i]));
         for (int32_t j = 0; j < 16; j++) {
             names[i][j] = (char)((uint8_t)names[i][j] + 0x9c);
         }
     }
     Writer_WriteBytes(writer, "HISCORE", 7);
     Writer_WriteBytes(writer, names, sizeof(names));
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
-        Writer_WriteI32(writer, table->entries[i].score);
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        Writer_WriteI32(writer, list->entries[i].score);
     }
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
-        Writer_WriteI16(writer, table->entries[i].stage);
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        Writer_WriteI16(writer, list->entries[i].stage);
     }
     Writer_WriteBytes(writer, routes, sizeof(routes));
     return Writer_Result(writer);
 }
 
 int32_t ScoreData_Insert(
-    SCORE_TABLE *const table, const SCORE_ENTRY *const entry)
+    HIGH_SCORE_LIST *const list, const HIGH_SCORE *const entry)
 {
     int32_t place = 0;
-    while (place < SCORE_PLACES && entry->score < table->entries[place].score) {
+    while (place < HIGH_SCORE_LIST_SIZE
+           && entry->score < list->entries[place].score) {
         place++;
     }
-    if (place < SCORE_PLACES) {
-        for (int32_t i = SCORE_PLACES - 1; i > place; i--) {
-            table->entries[i] = table->entries[i - 1];
+    if (place < HIGH_SCORE_LIST_SIZE) {
+        for (int32_t i = HIGH_SCORE_LIST_SIZE - 1; i > place; i--) {
+            list->entries[i] = list->entries[i - 1];
         }
-        table->entries[place] = *entry;
+        list->entries[place] = *entry;
     }
     return place;
 }
 
 RESULT ScoreData_Load(
-    VFS *const original, VFS *const user_files, SCORE_SAVES *const out)
+    VFS *const original, VFS *const user_files, HIGH_SCORES *const out)
 {
-    *out = (SCORE_SAVES) { .user_files = user_files };
+    *out = (HIGH_SCORES) { .user_files = user_files };
     RESULT first_error = OK;
-    for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
-        M_Defaults(&out->tables[rank]);
-        const bool native = Vfs_Exists(user_files, m_Files[rank]);
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        M_Defaults(&out->lists[difficulty]);
+        const bool native = Vfs_Exists(user_files, m_Files[difficulty]);
         READER reader;
         RESULT result = OK;
-        out->writable[rank] = true;
-        out->pending[rank] = !native;
+        out->writable[difficulty] = true;
+        out->pending[difficulty] = !native;
         if (native) {
-            result = Vfs_Open(user_files, m_Files[rank], VFS_STREAM, &reader);
-        } else if (original != nullptr && Vfs_Exists(original, m_Files[rank])) {
-            result = Vfs_Open(original, m_Files[rank], VFS_STREAM, &reader);
+            result =
+                Vfs_Open(user_files, m_Files[difficulty], VFS_STREAM, &reader);
+        } else if (
+            original != nullptr && Vfs_Exists(original, m_Files[difficulty])) {
+            result =
+                Vfs_Open(original, m_Files[difficulty], VFS_STREAM, &reader);
         } else {
             continue;
         }
         if (IS_OK(result)) {
-            result = M_Read(&reader, &out->tables[rank]);
+            result = M_Read(&reader, &out->lists[difficulty]);
             Reader_Close(&reader);
         }
         if (!IS_OK(result)) {
             if (native) {
-                out->writable[rank] = false;
+                out->writable[difficulty] = false;
             }
             if (IS_OK(first_error)) {
                 first_error = result;
@@ -166,29 +171,31 @@ RESULT ScoreData_Load(
     return first_error;
 }
 
-void ScoreData_Queue(SCORE_SAVES *const saves, const int32_t rank)
+void ScoreData_Queue(HIGH_SCORES *const high_scores, const int32_t difficulty)
 {
-    saves->pending[rank] = true;
+    high_scores->pending[difficulty] = true;
 }
 
-RESULT ScoreData_WriteSaves(SCORE_SAVES *const saves)
+RESULT ScoreData_WriteSaves(HIGH_SCORES *const high_scores)
 {
     RESULT first_error = OK;
-    for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
-        if (!saves->pending[rank]) {
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        if (!high_scores->pending[difficulty]) {
             continue;
         }
-        saves->pending[rank] = false;
-        if (!saves->writable[rank]) {
+        high_scores->pending[difficulty] = false;
+        if (!high_scores->writable[difficulty]) {
             continue;
         }
         WRITER buffer;
         Writer_OpenBuffer(&buffer, &g_HeapAllocator, nullptr);
-        RESULT result = M_Write(&buffer, &saves->tables[rank]);
+        RESULT result = M_Write(&buffer, &high_scores->lists[difficulty]);
         if (IS_OK(result)) {
             size_t size;
             uint8_t *const bytes = Writer_TakeBuffer(&buffer, &size);
-            result = Vfs_Write(saves->user_files, m_Files[rank], bytes, size);
+            result = Vfs_Write(
+                high_scores->user_files, m_Files[difficulty], bytes, size);
             Allocator_Free(&g_HeapAllocator, bytes, size);
         }
         Result_Ignore(Writer_Close(&buffer));
