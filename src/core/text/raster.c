@@ -1,8 +1,8 @@
 #include "core/text/raster.h"
 
-#include "core/text/font_face.h"
-#include "core/text/render.h"
+#include "core/text/font.h"
 
+#include <SDL3_ttf/SDL_ttf.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_OUTLINE_H
@@ -12,14 +12,6 @@
 
 // GDI's antialiased text draws outlines, never a font's embedded bitmaps.
 #define M_LOAD_FLAGS (FT_LOAD_NO_BITMAP | FT_LOAD_TARGET_NORMAL)
-
-static FT_Library m_Library;
-
-// GDI's 17 grayscale levels of glyph coverage.
-static const uint8_t m_Intensities[17] = {
-    0,   77,  104, 124, 140, 154, 167, 178, 189,
-    199, 208, 217, 225, 233, 240, 248, 255,
-};
 
 static uint8_t M_Coverage(
     const FT_Bitmap *const bitmap, const int32_t x, const int32_t y)
@@ -36,92 +28,19 @@ static uint8_t M_Coverage(
         : 0;
 }
 
-static uint8_t M_Expand5(const int32_t value)
-{
-    return (uint8_t)((value << 3) | (value >> 2));
-}
-
-static uint8_t M_Paint(
-    const uint8_t destination, const uint8_t color, const int32_t level)
-{
-    const int32_t text = M_Expand5(color >> 3);
-    const int32_t low = m_Intensities[level] * text / 255;
-    const int32_t high = m_Intensities[16 - level]
-        + (255 - m_Intensities[16 - level]) * text / 255;
-    int32_t value = text;
-    if (destination < text) {
-        value = low + destination * (text - low) / text;
-    } else if (destination > text) {
-        value = high - (255 - destination) * (high - text) / (255 - text);
-    }
-    return M_Expand5(value >> 3);
-}
-
-RESULT TextRaster_Init(void)
-{
-    FAIL_IF(
-        FT_Init_FreeType(&m_Library) != 0,
-        "Cannot initialize glyph rasterizer");
-    return OK;
-}
-
-void TextRaster_Shutdown(void)
-{
-    if (m_Library != nullptr) {
-        FT_Done_FreeType(m_Library);
-        m_Library = nullptr;
-    }
-}
-
-RESULT TextRaster_SetSize(void *const handle, const float em)
-{
-    const uint32_t pixels = (uint32_t)fmaxf(1.0f, roundf(em));
-    FAIL_IF(
-        FT_Set_Pixel_Sizes(handle, 0, pixels) != 0,
-        "Cannot set glyph raster size");
-    return OK;
-}
-
-RESULT TextRaster_Open(
-    const uint8_t *const data, const size_t size, const int32_t face_index,
-    const float em, void **const out)
-{
-    *out = nullptr;
-    FAIL_IF(size > LONG_MAX, "Font data exceeds the rasterizer limit");
-    FT_Face face;
-    FAIL_IF(
-        FT_New_Memory_Face(m_Library, data, (FT_Long)size, face_index, &face)
-            != 0,
-        "Cannot open glyph rasterizer font");
-    const RESULT result = TextRaster_SetSize(face, em);
-    if (!IS_OK(result)) {
-        FT_Done_Face(face);
-        return result;
-    }
-    *out = face;
-    return OK;
-}
-
-void TextRaster_Close(void *const face)
-{
-    if (face != nullptr) {
-        FT_Done_Face(face);
-    }
-}
-
 RESULT TextRaster_Glyph(
     const FONT *const font, const uint32_t index, SDL_Surface **const out,
     int32_t *const offset_x, int32_t *const offset_y)
 {
     *out = nullptr;
-    FT_Face const face = font->raster_face;
+    FT_Face const face = Font_GetRasterFace(font);
     FAIL_IF(
         FT_Load_Glyph(face, index, M_LOAD_FLAGS) != 0, "Cannot load GDI glyph");
     const int32_t left =
         (int32_t)floorf((float)face->glyph->metrics.horiBearingX / 64.0f);
     const int32_t top =
         (int32_t)ceilf((float)face->glyph->metrics.horiBearingY / 64.0f);
-    const uint32_t style = TTF_GetFontStyle(font->font);
+    const uint32_t style = TTF_GetFontStyle(Font_GetTtf(font));
     const bool bold = (style & TTF_STYLE_BOLD) != 0
         && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
     const bool outline = face->glyph->format == FT_GLYPH_FORMAT_OUTLINE;
@@ -180,9 +99,8 @@ RESULT TextRaster_Glyph(
 bool TextRaster_IsSimple(
     const FONT *const font, const char *const text, const size_t size)
 {
-    if ((TTF_GetFontStyle(font->font)
-         & (TTF_STYLE_ITALIC | TTF_STYLE_UNDERLINE))
-        != 0) {
+    const uint32_t style = TTF_GetFontStyle(Font_GetTtf(font));
+    if ((style & (TTF_STYLE_ITALIC | TTF_STYLE_UNDERLINE)) != 0) {
         return false;
     }
     const char *cursor = text;
@@ -203,8 +121,8 @@ bool TextRaster_IsSimple(
 static const FONT *M_CodePointFont(
     const FONT *const font, const uint32_t code_point)
 {
-    for (const FONT *f = font; f != nullptr; f = f->fallback) {
-        if (FT_Get_Char_Index(f->raster_face, code_point) != 0) {
+    for (const FONT *f = font; f != nullptr; f = Font_GetFallback(f)) {
+        if (FT_Get_Char_Index(Font_GetRasterFace(f), code_point) != 0) {
             return f;
         }
     }
@@ -214,11 +132,12 @@ static const FONT *M_CodePointFont(
 static RESULT M_Advance(
     const FONT *const font, const uint32_t index, int32_t *const advance)
 {
-    FT_Face const face = font->raster_face;
+    FT_Face const face = Font_GetRasterFace(font);
     FAIL_IF(
         FT_Load_Glyph(face, index, M_LOAD_FLAGS) != 0,
         "Cannot measure GDI glyph");
-    const bool bold = (TTF_GetFontStyle(font->font) & TTF_STYLE_BOLD) != 0
+    const bool bold =
+        (TTF_GetFontStyle(Font_GetTtf(font)) & TTF_STYLE_BOLD) != 0
         && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
     *advance = (int32_t)((face->glyph->advance.x + 32) / 64) + bold;
     return OK;
@@ -236,12 +155,12 @@ RESULT TextRaster_MeasureSimple(
         const FONT *const f = M_CodePointFont(font, code_point);
         int32_t advance = 0;
         MUST(M_Advance(
-            f, FT_Get_Char_Index(f->raster_face, code_point), &advance));
+            f, FT_Get_Char_Index(Font_GetRasterFace(f), code_point), &advance));
         pen += advance;
         FAIL_IF(pen > INT32_MAX, "GDI text exceeds the image limit");
     }
     *width = (int32_t)pen;
-    *height = TTF_GetFontHeight(font->font);
+    *height = TTF_GetFontHeight(Font_GetTtf(font));
     return OK;
 }
 
@@ -265,7 +184,8 @@ RESULT TextRaster_RenderSimple(
     while (remaining != 0) {
         const uint32_t code_point = SDL_StepUTF8(&cursor, &remaining);
         const FONT *const f = M_CodePointFont(font, code_point);
-        const uint32_t index = FT_Get_Char_Index(f->raster_face, code_point);
+        const uint32_t index =
+            FT_Get_Char_Index(Font_GetRasterFace(f), code_point);
         int32_t advance = 0;
         result = M_Advance(f, index, &advance);
         if (!IS_OK(result)) {
@@ -279,10 +199,10 @@ RESULT TextRaster_RenderSimple(
             break;
         }
         if (glyph != nullptr) {
-            FT_Face const face = f->raster_face;
+            FT_Face const face = Font_GetRasterFace(f);
             const int32_t left = pen + face->glyph->bitmap_left;
             const int32_t top =
-                TTF_GetFontAscent(font->font) - face->glyph->bitmap_top;
+                TTF_GetFontAscent(Font_GetTtf(font)) - face->glyph->bitmap_top;
             for (int32_t y = 0; y < glyph->h; y++) {
                 const int32_t yy = top + y;
                 if (yy < 0 || yy >= height) {
@@ -311,41 +231,4 @@ RESULT TextRaster_RenderSimple(
     }
     *out = surface;
     return OK;
-}
-
-uint8_t Text_GdiIntensity(const uint8_t coverage)
-{
-    const int32_t level = (coverage * 16 + 127) / 255;
-    return level <= 1 ? 0 : m_Intensities[level];
-}
-
-void Text_StampGdi(
-    IMAGE *const surface, const IMAGE *const glyphs, const int32_t x,
-    const int32_t y, const GFX_COLOR color)
-{
-    const uint8_t rgb[3] = { color.red, color.green, color.blue };
-    for (int32_t row = 0; row < glyphs->height; row++) {
-        const int32_t target_y = row + y;
-        if (target_y < 0 || target_y >= surface->height) {
-            continue;
-        }
-        for (int32_t column = 0; column < glyphs->width; column++) {
-            const int32_t target_x = column + x;
-            const uint8_t coverage =
-                glyphs->pixels
-                    [((size_t)row * (size_t)glyphs->width + (size_t)column) * 4
-                     + 3];
-            const int32_t level = (coverage * 16 + 127) / 255;
-            if (level <= 1 || target_x < 0 || target_x >= surface->width) {
-                continue;
-            }
-            uint8_t *const pixel = surface->pixels
-                + ((size_t)target_y * (size_t)surface->width + (size_t)target_x)
-                    * 4;
-            for (int32_t i = 0; i < 3; i++) {
-                pixel[i] = M_Paint(pixel[i], rgb[i], level);
-            }
-            pixel[3] = 255;
-        }
-    }
 }

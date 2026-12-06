@@ -1,9 +1,10 @@
 #include "core/text/render.h"
 
 #include "core/base/array.h"
-#include "core/text/font_face.h"
+#include "core/text/font.h"
 #include "core/text/glyphs.h"
 
+#include <SDL3_ttf/SDL_ttf.h>
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
@@ -27,9 +28,9 @@ static void M_SetFace(const FONT *const font, const uint32_t face)
     if ((face & TEXT_FACE_UNDERLINE) != 0) {
         flags |= TTF_STYLE_UNDERLINE;
     }
-    for (const FONT *f = font; f != nullptr; f = f->fallback) {
-        if (TTF_GetFontStyle(f->font) != flags) {
-            TTF_SetFontStyle(f->font, flags);
+    for (const FONT *f = font; f != nullptr; f = Font_GetFallback(f)) {
+        if (TTF_GetFontStyle(Font_GetTtf(f)) != flags) {
+            TTF_SetFontStyle(Font_GetTtf(f), flags);
         }
     }
 }
@@ -491,4 +492,67 @@ RESULT Text_RenderMarkup(
     }
     *out = image;
     return OK;
+}
+
+// GDI's 17 grayscale levels of glyph coverage.
+static const uint8_t m_Intensities[17] = {
+    0,   77,  104, 124, 140, 154, 167, 178, 189,
+    199, 208, 217, 225, 233, 240, 248, 255,
+};
+
+static uint8_t M_Expand5(const int32_t value)
+{
+    return (uint8_t)((value << 3) | (value >> 2));
+}
+
+static uint8_t M_Paint(
+    const uint8_t destination, const uint8_t color, const int32_t level)
+{
+    const int32_t text = M_Expand5(color >> 3);
+    const int32_t low = m_Intensities[level] * text / 255;
+    const int32_t high = m_Intensities[16 - level]
+        + (255 - m_Intensities[16 - level]) * text / 255;
+    int32_t value = text;
+    if (destination < text) {
+        value = low + destination * (text - low) / text;
+    } else if (destination > text) {
+        value = high - (255 - destination) * (high - text) / (255 - text);
+    }
+    return M_Expand5(value >> 3);
+}
+
+uint8_t Text_GdiIntensity(const uint8_t coverage)
+{
+    const int32_t level = (coverage * 16 + 127) / 255;
+    return level <= 1 ? 0 : m_Intensities[level];
+}
+
+void Text_StampGdi(
+    IMAGE *const surface, const IMAGE *const glyphs, const int32_t x,
+    const int32_t y, const GFX_COLOR color)
+{
+    const uint8_t rgb[3] = { color.red, color.green, color.blue };
+    for (int32_t row = 0; row < glyphs->height; row++) {
+        const int32_t target_y = row + y;
+        if (target_y < 0 || target_y >= surface->height) {
+            continue;
+        }
+        for (int32_t column = 0; column < glyphs->width; column++) {
+            const int32_t target_x = column + x;
+            const size_t at =
+                (size_t)row * (size_t)glyphs->width + (size_t)column;
+            const uint8_t coverage = glyphs->pixels[at * 4 + 3];
+            const int32_t level = (coverage * 16 + 127) / 255;
+            if (level <= 1 || target_x < 0 || target_x >= surface->width) {
+                continue;
+            }
+            const size_t target =
+                (size_t)target_y * (size_t)surface->width + (size_t)target_x;
+            uint8_t *const pixel = surface->pixels + target * 4;
+            for (int32_t i = 0; i < 3; i++) {
+                pixel[i] = M_Paint(pixel[i], rgb[i], level);
+            }
+            pixel[3] = 255;
+        }
+    }
 }

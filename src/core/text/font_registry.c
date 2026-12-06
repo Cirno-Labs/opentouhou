@@ -7,7 +7,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/reader.h"
-#include "core/text/font_face.h"
+#include "core/text/font.h"
 
 #include <string.h>
 
