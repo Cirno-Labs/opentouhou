@@ -153,7 +153,7 @@ static void M_ExitFade(void)
     if (m_Title.exit_kind == SESSION_START) {
         Session_Announce();
     }
-    Score_SyncSession();
+    HighScores_SyncSession();
     Scene_Notify(SCENE_EVENT_START);
 }
 
