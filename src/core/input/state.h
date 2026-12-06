@@ -2,13 +2,14 @@
 
 #include "core/base/memory.h"
 #include "core/ini.h"
+#include "core/input/bindings.h"
 #include "core/input/schema.h"
 
 #include <stddef.h>
 #include <stdint.h>
 
-// Tracks connected controllers and polls bound inputs into per-frame
-// state, applying the bindings and schema the rest of input/ defines.
+// Tracks connected controllers and polls the devices into per-frame
+// state through the bindings of input/bindings.h.
 
 typedef struct INPUT_STATE INPUT_STATE;
 
@@ -66,6 +67,9 @@ void Input_Save(const INPUT_STATE *input, INI *ini);
 // seen.
 void Input_Update(INPUT_STATE *input, void *out);
 
+// Returns the bindings that the input reads through, to change them.
+INPUT_BINDINGS *Input_GetBindings(const INPUT_STATE *input);
+
 // Writes the input of schema, from the last Input_Update, into out.
 void Input_Read(
     const INPUT_STATE *input, const INPUT_SCHEMA *schema, void *out);
@@ -91,3 +95,13 @@ size_t Input_ListControllers(
 // game assigns them in the order they connect. An assignment is remembered
 // by the controller's GUID.
 void Input_AssignController(INPUT_STATE *input, uint32_t id, int32_t player);
+
+// Returns whether a control of device went down since the previous call,
+// and writes into out the chord that ends with the last one. For the
+// keyboard, the chord starts with the held generic modifiers, in the order
+// ctrl, shift, alt, gui. A modifier key that goes down is the trigger
+// itself, after the other held modifiers. For a gamepad or a joystick, the
+// chord starts with the other held controls, in ascending code order. A
+// chord keeps at most INPUT_CHORD_MAX - 1 modifiers.
+bool Input_LastPressed(
+    INPUT_STATE *input, INPUT_DEVICE device, INPUT_BINDING *out);

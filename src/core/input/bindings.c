@@ -1,10 +1,10 @@
+#include "core/input/bindings.h"
+
 #include "core/base/assert.h"
 #include "core/base/log.h"
 #include "core/base/string.h"
-#include "core/config.h"
-#include "core/input.h"
 #include "core/input/backend.h"
-#include "core/input/codes.h"
+#include "core/input/names.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -13,21 +13,15 @@
 #define INPUT_MAX_BINDINGS_PER_DEVICE 8
 #define INPUT_MAX_BINDINGS_PER_ACTION                                          \
     (INPUT_MAX_BINDINGS_PER_DEVICE * INPUT_DEVICE_COUNT)
-#define INPUT_MAX_CONTROLLERS 16
 #define INPUT_STICK_STEP (1.0f / 32767.0f)
-
-// Maps a hat direction (see codes.h) to the bit position backend.h's
-// INPUT_CONTROLLER_STATE.hats uses: bit 0 up, bit 1 right, bit 2 down, bit 3
-// left.
-static const int m_HatBitForDir[4] = { 0, 2, 3, 1 };
 
 typedef struct {
     INPUT_BINDING bindings[INPUT_MAX_BINDINGS_PER_ACTION];
     // Holds whether each chord has started and none of its controls has been
     // released since.
     bool latched[INPUT_MAX_BINDINGS_PER_ACTION];
-    // Holds whether each binding is held in the last Input_Update, after
-    // suppression by chords.
+    // Holds whether each binding is held in the last InputBindings_Update,
+    // after suppression by chords.
     bool held[INPUT_MAX_BINDINGS_PER_ACTION];
     size_t count;
 } ACTION_BINDINGS;
@@ -36,59 +30,17 @@ typedef struct {
     const INPUT_SCHEMA *schema;
     // [player][action], flattened as player * schema->count + action.
     ACTION_BINDINGS *bindings;
-    // Holds every player's input struct from the last Input_Update.
+    // Holds every player's input struct from the last InputBindings_Update.
     void *output;
 } INPUT_SET;
 
-typedef struct {
-    char guid[33];
-    int32_t player;
-} CONTROLLER_OVERRIDE;
-
-typedef struct {
-    uint32_t id;
-    INPUT_DEVICE device;
-    char guid[33];
-    int32_t player;
-    bool connected;
-} CONNECTED_CONTROLLER;
-
-struct INPUT_STATE {
+struct INPUT_BINDINGS {
     const ALLOCATOR *allocator;
-    INPUT_BACKEND *backend;
-    // Holds the schema of Input_Create first, then those of Input_AddSchema.
+    // Holds the schema of InputBindings_Create first, then those of
+    // InputBindings_AddSchema.
     INPUT_SET sets[INPUT_MAX_SCHEMAS];
     size_t set_count;
-    float stick_threshold;
-    float stick_deadzone;
-    CONTROLLER_OVERRIDE overrides[INPUT_MAX_CONTROLLERS];
-    size_t override_count;
-    CONNECTED_CONTROLLER connected[INPUT_MAX_CONTROLLERS];
-    size_t connected_count;
-    size_t next_connection_order;
-    INPUT_DEVICES last_devices;
-    // Holds the devices of the last Input_Update, to find when a trigger
-    // goes down.
-    uint8_t polled_keys[32];
-    INPUT_CONTROLLER_STATE polled_controllers[INPUT_MAX_CONTROLLERS];
-    size_t polled_controller_count;
-    uint8_t prev_keys[32];
-    uint8_t prev_gamepad_buttons[32];
-    uint8_t prev_joy_buttons[32];
-    uint8_t prev_joy_hats[4];
 };
-
-static const CONFIG_OPTION m_ConfigOptions[] = {
-    CONFIG_FLOAT(
-        INPUT_STATE, "input", "stick_threshold", stick_threshold, 0.5f, 0.0f,
-        1.0f),
-    CONFIG_FLOAT(
-        INPUT_STATE, "input", "stick_deadzone", stick_deadzone, 0.15f, 0.0f,
-        1.0f),
-};
-
-static const CONFIG_SCHEMA m_ConfigSchema =
-    CONFIG_SCHEMA_OF(INPUT_STATE, m_ConfigOptions);
 
 static const char *const m_DeviceSections[INPUT_DEVICE_COUNT] = {
     [INPUT_DEVICE_KEYBOARD] = "keyboard",
@@ -113,21 +65,15 @@ static size_t M_OutputSize(const INPUT_SCHEMA *const schema)
     return Mem_ArrSize((size_t)schema->players, schema->size);
 }
 
-static const INPUT_SCHEMA *M_PlayerSchema(const INPUT_STATE *const input)
-{
-    return input->sets[0].schema;
-}
-
 static INPUT_SET *M_FindSet(
-    const INPUT_STATE *const input, const INPUT_SCHEMA *const schema)
+    const INPUT_BINDINGS *const bindings, const INPUT_SCHEMA *const schema)
 {
-    for (size_t i = 0; i < input->set_count; i++) {
-        if (input->sets[i].schema == schema) {
-            return (INPUT_SET *)&input->sets[i];
+    for (size_t i = 0; i < bindings->set_count; i++) {
+        if (bindings->sets[i].schema == schema) {
+            return (INPUT_SET *)&bindings->sets[i];
         }
     }
-    LOG_FATAL(
-        "input: the schema was not given to Input_Create or Input_AddSchema");
+    LOG_FATAL("input: the schema was not given to the bindings");
 }
 
 static void *M_FieldAt(void *const out, const size_t offset)
@@ -261,14 +207,14 @@ static void M_SetDefaultsFor(
     }
 }
 
-static void M_AddSchema(
-    INPUT_STATE *const input, const INPUT_SCHEMA *const schema)
+void InputBindings_AddSchema(
+    INPUT_BINDINGS *const bindings, const INPUT_SCHEMA *const schema)
 {
     ASSERT(schema->count <= INPUT_MAX_ACTIONS);
     ASSERT(schema->players >= 1 && schema->players <= INPUT_MAX_PLAYERS);
-    ASSERT(input->set_count < INPUT_MAX_SCHEMAS);
-    for (size_t i = 0; i < input->set_count; i++) {
-        const INPUT_SCHEMA *const other = input->sets[i].schema;
+    ASSERT(bindings->set_count < INPUT_MAX_SCHEMAS);
+    for (size_t i = 0; i < bindings->set_count; i++) {
+        const INPUT_SCHEMA *const other = bindings->sets[i].schema;
         ASSERT(other != schema);
         for (size_t a = 0; a < schema->count; a++) {
             for (size_t b = 0; b < other->count; b++) {
@@ -281,55 +227,46 @@ static void M_AddSchema(
             }
         }
     }
-    INPUT_SET *const set = &input->sets[input->set_count++];
+    const ALLOCATOR *const allocator = bindings->allocator;
+    INPUT_SET *const set = &bindings->sets[bindings->set_count++];
     set->schema = schema;
-    set->bindings = Allocator_AllocZ(input->allocator, M_BindingsSize(schema));
-    set->output = Allocator_AllocZ(input->allocator, M_OutputSize(schema));
+    set->bindings = Allocator_AllocZ(allocator, M_BindingsSize(schema));
+    set->output = Allocator_AllocZ(allocator, M_OutputSize(schema));
     M_SetDefaultsFor(set, 0, true);
     if (schema->players == 2) {
         M_SetDefaultsFor(set, 1, false);
     }
 }
 
-INPUT_STATE *Input_Create(
+INPUT_BINDINGS *InputBindings_Create(
     const INPUT_SCHEMA *const schema, const ALLOCATOR *const allocator)
 {
-    INPUT_STATE *const input = Allocator_AllocZ(allocator, sizeof(INPUT_STATE));
-    input->allocator = allocator;
-    input->backend = InputBackend_Create(allocator);
-    input->stick_threshold = 0.5f;
-    input->stick_deadzone = 0.15f;
-    M_AddSchema(input, schema);
-    return input;
+    INPUT_BINDINGS *const bindings =
+        Allocator_AllocZ(allocator, sizeof(INPUT_BINDINGS));
+    bindings->allocator = allocator;
+    InputBindings_AddSchema(bindings, schema);
+    return bindings;
 }
 
-void Input_Destroy(INPUT_STATE *const input)
+void InputBindings_Destroy(INPUT_BINDINGS *const bindings)
 {
-    if (input == nullptr) {
+    if (bindings == nullptr) {
         return;
     }
-    InputBackend_Destroy(input->backend);
-    for (size_t i = 0; i < input->set_count; i++) {
-        const INPUT_SET *const set = &input->sets[i];
-        Allocator_Free(
-            input->allocator, set->bindings, M_BindingsSize(set->schema));
-        Allocator_Free(
-            input->allocator, set->output, M_OutputSize(set->schema));
+    const ALLOCATOR *const allocator = bindings->allocator;
+    for (size_t i = 0; i < bindings->set_count; i++) {
+        const INPUT_SET *const set = &bindings->sets[i];
+        Allocator_Free(allocator, set->bindings, M_BindingsSize(set->schema));
+        Allocator_Free(allocator, set->output, M_OutputSize(set->schema));
     }
-    Allocator_Free(input->allocator, input, sizeof(INPUT_STATE));
+    Allocator_Free(allocator, bindings, sizeof(INPUT_BINDINGS));
 }
 
-void Input_AddSchema(INPUT_STATE *const input, const INPUT_SCHEMA *const schema)
-{
-    ASSERT(schema->players == 1);
-    M_AddSchema(input, schema);
-}
-
-void Input_Read(
-    const INPUT_STATE *const input, const INPUT_SCHEMA *const schema,
+void InputBindings_Read(
+    const INPUT_BINDINGS *const bindings, const INPUT_SCHEMA *const schema,
     void *const out)
 {
-    const INPUT_SET *const set = M_FindSet(input, schema);
+    const INPUT_SET *const set = M_FindSet(bindings, schema);
     memcpy(out, set->output, M_OutputSize(schema));
 }
 
@@ -377,47 +314,14 @@ static void M_LoadPlayerDevice(
     }
 }
 
-void Input_Load(INPUT_STATE *const input, const INI *const ini)
+void InputBindings_Load(INPUT_BINDINGS *const bindings, const INI *const ini)
 {
-    Config_Load(&m_ConfigSchema, ini, input);
-    for (size_t i = 0; i < input->set_count; i++) {
-        INPUT_SET *const set = &input->sets[i];
+    for (size_t i = 0; i < bindings->set_count; i++) {
+        INPUT_SET *const set = &bindings->sets[i];
         for (int32_t player = 0; player < set->schema->players; player++) {
             for (INPUT_DEVICE device = 0; device < INPUT_DEVICE_COUNT;
                  device++) {
                 M_LoadPlayerDevice(set, ini, player, device);
-            }
-        }
-    }
-    input->override_count = 0;
-    for (int32_t player = 0; player < M_PlayerSchema(input)->players;
-         player++) {
-        char key[16];
-        snprintf(key, sizeof(key), "p%d_controllers", player + 1);
-        const char *const guids = Ini_Get(ini, "input", key);
-        if (guids == nullptr) {
-            continue;
-        }
-        const char *p = guids;
-        while (*p != '\0') {
-            while (*p == ' ' || *p == '\t' || *p == ',') {
-                p++;
-            }
-            const char *start = p;
-            while (*p != '\0' && *p != ',') {
-                p++;
-            }
-            const char *end = p;
-            while (end > start && (end[-1] == ' ' || end[-1] == '\t')) {
-                end--;
-            }
-            if (end > start && input->override_count < INPUT_MAX_CONTROLLERS) {
-                CONTROLLER_OVERRIDE *const o =
-                    &input->overrides[input->override_count++];
-                const size_t length = MIN((size_t)(end - start), 32u);
-                memcpy(o->guid, start, length);
-                o->guid[length] = '\0';
-                o->player = player;
             }
         }
     }
@@ -463,11 +367,10 @@ static void M_SavePlayerDevice(
     }
 }
 
-void Input_Save(const INPUT_STATE *const input, INI *const ini)
+void InputBindings_Save(const INPUT_BINDINGS *const bindings, INI *const ini)
 {
-    Config_Save(&m_ConfigSchema, ini, input);
-    for (size_t i = 0; i < input->set_count; i++) {
-        const INPUT_SET *const set = &input->sets[i];
+    for (size_t i = 0; i < bindings->set_count; i++) {
+        const INPUT_SET *const set = &bindings->sets[i];
         for (int32_t player = 0; player < set->schema->players; player++) {
             for (INPUT_DEVICE device = 0; device < INPUT_DEVICE_COUNT;
                  device++) {
@@ -475,70 +378,6 @@ void Input_Save(const INPUT_STATE *const input, INI *const ini)
             }
         }
     }
-    for (int32_t player = 0; player < M_PlayerSchema(input)->players;
-         player++) {
-        char text[512] = "";
-        size_t length = 0;
-        for (size_t i = 0; i < input->override_count; i++) {
-            if (input->overrides[i].player != player) {
-                continue;
-            }
-            const size_t guid_length = strlen(input->overrides[i].guid);
-            if (length + guid_length + 2 >= sizeof(text)) {
-                continue;
-            }
-            if (length > 0) {
-                text[length++] = ',';
-                text[length++] = ' ';
-            }
-            memcpy(text + length, input->overrides[i].guid, guid_length);
-            length += guid_length;
-            text[length] = '\0';
-        }
-        char key[16];
-        snprintf(key, sizeof(key), "p%d_controllers", player + 1);
-        Ini_Set(ini, "input", key, text);
-    }
-}
-
-static bool M_Bit(const uint8_t *const bits, const int index)
-{
-    return (bits[index / 8] & (1u << (index % 8))) != 0;
-}
-
-static void M_SetBit(uint8_t *const bits, const int index)
-{
-    bits[index / 8] |= (uint8_t)(1u << (index % 8));
-}
-
-static bool M_IsModifierKey(const uint16_t code)
-{
-    return code >= KEY_LEFT_MODIFIERS
-        && code < KEY_RIGHT_MODIFIERS + KEY_MODIFIER_COUNT;
-}
-
-static uint16_t M_ModifierIndex(const uint16_t code)
-{
-    if (code >= KEY_GENERIC_MODIFIERS) {
-        return code - KEY_GENERIC_MODIFIERS;
-    }
-    return (code - KEY_LEFT_MODIFIERS) % KEY_MODIFIER_COUNT;
-}
-
-static bool M_GenericModifierDown(
-    const uint8_t *const keys, const uint16_t index)
-{
-    return M_Bit(keys, KEY_LEFT_MODIFIERS + index)
-        || M_Bit(keys, KEY_RIGHT_MODIFIERS + index);
-}
-
-static bool M_KeyCodeDown(const uint8_t *const keys, const uint16_t code)
-{
-    if (code >= KEY_GENERIC_MODIFIERS) {
-        return code < KEY_GENERIC_MODIFIERS + KEY_MODIFIER_COUNT
-            && M_GenericModifierDown(keys, M_ModifierIndex(code));
-    }
-    return M_Bit(keys, code);
 }
 
 static bool M_GamepadButtonBit(
@@ -595,7 +434,7 @@ static bool M_JoystickCodeDown(
         if (hat >= 4) {
             return false;
         }
-        return (controller->hats[hat] & (1u << m_HatBitForDir[dir])) != 0;
+        return (controller->hats[hat] & (1u << Input_GetHatBit(dir))) != 0;
     }
     case JOY_TAG_AXIS_DIR: {
         const int axis = index / 2;
@@ -612,81 +451,22 @@ static bool M_JoystickCodeDown(
     }
 }
 
-static int32_t M_PlayerOf(const INPUT_STATE *const input, const uint32_t id)
-{
-    for (size_t i = 0; i < input->connected_count; i++) {
-        if (input->connected[i].id == id && input->connected[i].connected) {
-            return input->connected[i].player;
-        }
-    }
-    return -1;
-}
-
-static int32_t M_OverridePlayer(
-    const INPUT_STATE *const input, const char *const guid)
-{
-    for (size_t i = 0; i < input->override_count; i++) {
-        if (strcmp(input->overrides[i].guid, guid) == 0) {
-            return input->overrides[i].player;
-        }
-    }
-    return -1;
-}
-
-static void M_TrackControllers(
-    INPUT_STATE *const input, const INPUT_DEVICES *const devices)
-{
-    for (size_t i = 0; i < input->connected_count; i++) {
-        input->connected[i].connected = false;
-    }
-    for (size_t i = 0; i < devices->controller_count; i++) {
-        const INPUT_CONTROLLER_STATE *const state = &devices->controllers[i];
-        CONNECTED_CONTROLLER *entry = nullptr;
-        for (size_t j = 0; j < input->connected_count; j++) {
-            if (input->connected[j].id == state->id) {
-                entry = &input->connected[j];
-                break;
-            }
-        }
-        if (entry == nullptr
-            && input->connected_count < INPUT_MAX_CONTROLLERS) {
-            entry = &input->connected[input->connected_count++];
-            entry->id = state->id;
-            entry->device = state->device;
-            memcpy(entry->guid, state->guid, sizeof(entry->guid));
-            const int32_t overridden = M_OverridePlayer(input, state->guid);
-            if (overridden >= 0) {
-                entry->player = overridden;
-            } else if (M_PlayerSchema(input)->players == 1) {
-                entry->player = 0;
-            } else {
-                entry->player =
-                    (int32_t)(input->next_connection_order
-                              % (size_t)M_PlayerSchema(input)->players);
-                input->next_connection_order++;
-            }
-        }
-        if (entry != nullptr) {
-            entry->connected = true;
-        }
-    }
-}
-
 static bool M_ControlDown(
-    const INPUT_STATE *const input, const INPUT_DEVICES *const devices,
-    const INPUT_DEVICE device, const uint16_t code, const int32_t player)
+    const INPUT_READING reading, const INPUT_DEVICE device, const uint16_t code,
+    const int32_t player, const float threshold)
 {
+    const INPUT_DEVICES *const devices = reading.devices;
     if (device == INPUT_DEVICE_KEYBOARD) {
-        return M_KeyCodeDown(devices->keys, code);
+        return Input_IsKeyDown(devices->keys, code);
     }
     for (size_t i = 0; i < devices->controller_count; i++) {
         const INPUT_CONTROLLER_STATE *const state = &devices->controllers[i];
-        if (state->device != device || M_PlayerOf(input, state->id) != player) {
+        if (state->device != device || reading.players[i] != player) {
             continue;
         }
         const bool down = device == INPUT_DEVICE_GAMEPAD
-            ? M_GamepadCodeDown(state, code, input->stick_threshold)
-            : M_JoystickCodeDown(state, code, input->stick_threshold);
+            ? M_GamepadCodeDown(state, code, threshold)
+            : M_JoystickCodeDown(state, code, threshold);
         if (down) {
             return true;
         }
@@ -695,22 +475,21 @@ static bool M_ControlDown(
 }
 
 static bool M_ChordDown(
-    const INPUT_STATE *const input, const INPUT_DEVICES *const devices,
-    const INPUT_DEVICES *const previous, const INPUT_BINDING binding,
-    const bool latched, const int32_t player)
+    const INPUT_READING current, const INPUT_READING previous,
+    const INPUT_BINDING binding, const bool latched, const int32_t player,
+    const float threshold)
 {
     for (size_t i = 0; i < binding.count; i++) {
-        if (!M_ControlDown(
-                input, devices, binding.device, binding.codes[i], player)) {
+        const uint16_t code = binding.codes[i];
+        if (!M_ControlDown(current, binding.device, code, player, threshold)) {
             return false;
         }
     }
     if (binding.count == 1 || latched) {
         return true;
     }
-    return !M_ControlDown(
-        input, previous, binding.device, binding.codes[binding.count - 1],
-        player);
+    const uint16_t trigger = binding.codes[binding.count - 1];
+    return !M_ControlDown(previous, binding.device, trigger, player, threshold);
 }
 
 // Returns whether a control of a binding stands for a control of a chord:
@@ -730,8 +509,8 @@ static bool M_ControlMatches(
         return false;
     }
     const uint16_t specific = a_generic ? b : a;
-    return M_IsModifierKey(specific)
-        && M_ModifierIndex(a) == M_ModifierIndex(b);
+    return Input_IsModifierKey(specific)
+        && Input_GetModifierIndex(a) == Input_GetModifierIndex(b);
 }
 
 static bool M_InChord(const INPUT_BINDING binding, const INPUT_BINDING chord)
@@ -758,10 +537,10 @@ static bool M_IsButton(const INPUT_SET *const set, const size_t action)
 }
 
 static void M_SuppressInChord(
-    INPUT_STATE *const input, const INPUT_BINDING chord, const int32_t player)
+    INPUT_BINDINGS *const all, const INPUT_BINDING chord, const int32_t player)
 {
-    for (size_t set_index = 0; set_index < input->set_count; set_index++) {
-        INPUT_SET *const set = &input->sets[set_index];
+    for (size_t set_index = 0; set_index < all->set_count; set_index++) {
+        INPUT_SET *const set = &all->sets[set_index];
         for (int32_t other = 0; other < set->schema->players; other++) {
             if (chord.device != INPUT_DEVICE_KEYBOARD && other != player) {
                 continue;
@@ -786,11 +565,11 @@ static void M_SuppressInChord(
 // evaluated first, and every held chord then suppresses the bindings whose
 // controls are all in it.
 static void M_EvaluateBindings(
-    INPUT_STATE *const input, const INPUT_DEVICES *const devices,
-    const INPUT_DEVICES *const previous)
+    INPUT_BINDINGS *const all, const INPUT_READING current,
+    const INPUT_READING previous, const float threshold)
 {
-    for (size_t set_index = 0; set_index < input->set_count; set_index++) {
-        INPUT_SET *const set = &input->sets[set_index];
+    for (size_t set_index = 0; set_index < all->set_count; set_index++) {
+        INPUT_SET *const set = &all->sets[set_index];
         for (int32_t player = 0; player < set->schema->players; player++) {
             for (size_t action = 0; action < set->schema->count; action++) {
                 if (!M_IsButton(set, action)) {
@@ -800,8 +579,8 @@ static void M_EvaluateBindings(
                     M_Bindings(set, player, action);
                 for (size_t i = 0; i < bindings->count; i++) {
                     const bool down = M_ChordDown(
-                        input, devices, previous, bindings->bindings[i],
-                        bindings->latched[i], player);
+                        current, previous, bindings->bindings[i],
+                        bindings->latched[i], player, threshold);
                     bindings->latched[i] =
                         down && bindings->bindings[i].count > 1;
                     bindings->held[i] = down;
@@ -809,15 +588,15 @@ static void M_EvaluateBindings(
             }
         }
     }
-    for (size_t set_index = 0; set_index < input->set_count; set_index++) {
-        const INPUT_SET *const set = &input->sets[set_index];
+    for (size_t set_index = 0; set_index < all->set_count; set_index++) {
+        const INPUT_SET *const set = &all->sets[set_index];
         for (int32_t player = 0; player < set->schema->players; player++) {
             for (size_t action = 0; action < set->schema->count; action++) {
                 const ACTION_BINDINGS *const bindings =
                     M_Bindings(set, player, action);
                 for (size_t i = 0; i < bindings->count; i++) {
                     if (bindings->latched[i]) {
-                        M_SuppressInChord(input, bindings->bindings[i], player);
+                        M_SuppressInChord(all, bindings->bindings[i], player);
                     }
                 }
             }
@@ -838,10 +617,11 @@ static void M_GamepadStickAxes(
 }
 
 static void M_StickValue(
-    const INPUT_STATE *const input, const INPUT_DEVICES *const devices,
-    const ACTION_BINDINGS *const bindings, const int32_t player,
-    const INPUT_DEVICE filter, float *const out_x, float *const out_y)
+    const INPUT_READING reading, const ACTION_BINDINGS *const bindings,
+    const int32_t player, const INPUT_DEVICE filter, const float deadzone,
+    float *const out_x, float *const out_y)
 {
+    const INPUT_DEVICES *const devices = reading.devices;
     float best_x = 0.0f;
     float best_y = 0.0f;
     float best_mag = -1.0f;
@@ -860,7 +640,7 @@ static void M_StickValue(
                     const INPUT_CONTROLLER_STATE *const state =
                         &devices->controllers[j];
                     if (state->device != INPUT_DEVICE_GAMEPAD
-                        || M_PlayerOf(input, state->id) != player) {
+                        || reading.players[j] != player) {
                         continue;
                     }
                     const float x = state->axes[x_axis];
@@ -887,7 +667,7 @@ static void M_StickValue(
                     const INPUT_CONTROLLER_STATE *const state =
                         &devices->controllers[j];
                     if (state->device != INPUT_DEVICE_JOYSTICK
-                        || M_PlayerOf(input, state->id) != player) {
+                        || reading.players[j] != player) {
                         continue;
                     }
                     const float x = state->axes[x_axis];
@@ -905,7 +685,6 @@ static void M_StickValue(
             i++;
         }
     }
-    const float deadzone = input->stick_deadzone;
     const float length = sqrtf(best_x * best_x + best_y * best_y);
     float x = 0.0f;
     float y = 0.0f;
@@ -920,9 +699,9 @@ static void M_StickValue(
 }
 
 static void M_UpdatePlayer(
-    const INPUT_STATE *const input, const INPUT_SET *const set,
-    const INPUT_DEVICES *const devices, const int32_t player,
-    const INPUT_DEVICE filter, void *const out)
+    const INPUT_SET *const set, const INPUT_READING reading,
+    const int32_t player, const INPUT_DEVICE filter, const float deadzone,
+    void *const out)
 {
     for (size_t i = 0; i < set->schema->count; i++) {
         const INPUT_ACTION *const action = &set->schema->actions[i];
@@ -938,146 +717,59 @@ static void M_UpdatePlayer(
         } else {
             float x;
             float y;
-            M_StickValue(input, devices, bindings, player, filter, &x, &y);
+            M_StickValue(reading, bindings, player, filter, deadzone, &x, &y);
             *(float *)M_FieldAt(out, action->offset) = x;
             *(float *)M_FieldAt(out, action->offset + sizeof(float)) = y;
         }
     }
 }
 
-void Input_Update(INPUT_STATE *const input, void *const out)
+void InputBindings_Update(
+    INPUT_BINDINGS *const bindings, const INPUT_READING current,
+    const INPUT_READING previous, const float threshold, const float deadzone)
 {
-    INPUT_DEVICES devices;
-    InputBackend_Poll(input->backend, &devices);
-    M_TrackControllers(input, &devices);
-    input->last_devices = devices;
-    INPUT_DEVICES previous = {
-        .controllers = input->polled_controllers,
-        .controller_count = input->polled_controller_count,
-    };
-    memcpy(previous.keys, input->polled_keys, sizeof(previous.keys));
-    M_EvaluateBindings(input, &devices, &previous);
-    memcpy(input->polled_keys, devices.keys, sizeof(input->polled_keys));
-    input->polled_controller_count =
-        MIN(devices.controller_count, (size_t)INPUT_MAX_CONTROLLERS);
-    memcpy(
-        input->polled_controllers, devices.controllers,
-        input->polled_controller_count * sizeof(INPUT_CONTROLLER_STATE));
-    for (size_t i = 0; i < input->set_count; i++) {
-        const INPUT_SET *const set = &input->sets[i];
+    M_EvaluateBindings(bindings, current, previous, threshold);
+    for (size_t i = 0; i < bindings->set_count; i++) {
+        const INPUT_SET *const set = &bindings->sets[i];
         for (int32_t player = 0; player < set->schema->players; player++) {
             void *const player_out =
                 (uint8_t *)set->output + (size_t)player * set->schema->size;
             M_UpdatePlayer(
-                input, set, &devices, player, INPUT_DEVICE_COUNT, player_out);
+                set, current, player, INPUT_DEVICE_COUNT, deadzone, player_out);
         }
     }
-    memcpy(out, input->sets[0].output, M_OutputSize(input->sets[0].schema));
 }
 
-void Input_GetDevice(
-    const INPUT_STATE *const input, const INPUT_DEVICE device, void *const out)
+void InputBindings_ReadDevice(
+    const INPUT_BINDINGS *const bindings, const INPUT_READING reading,
+    const INPUT_DEVICE device, const float deadzone, void *const out)
 {
-    const INPUT_SET *const set = &input->sets[0];
+    const INPUT_SET *const set = &bindings->sets[0];
     for (int32_t player = 0; player < set->schema->players; player++) {
         void *const player_out =
             (uint8_t *)out + (size_t)player * set->schema->size;
-        M_UpdatePlayer(
-            input, set, &input->last_devices, player, device, player_out);
+        M_UpdatePlayer(set, reading, player, device, deadzone, player_out);
     }
 }
 
-void Input_Debounce(
-    const INPUT_SCHEMA *const schema, const void *const previous,
-    const void *const current, void *const out)
-{
-    for (size_t i = 0; i < schema->count; i++) {
-        const INPUT_ACTION *const action = &schema->actions[i];
-        if (action->type == INPUT_ACTION_BUTTON) {
-            const bool was =
-                *(const bool *)((const uint8_t *)previous + action->offset);
-            const bool is =
-                *(const bool *)((const uint8_t *)current + action->offset);
-            *(bool *)M_FieldAt(out, action->offset) = is && !was;
-        } else {
-            *(float *)M_FieldAt(out, action->offset) = 0.0f;
-            *(float *)M_FieldAt(out, action->offset + sizeof(float)) = 0.0f;
-        }
-    }
-}
-
-size_t Input_ListControllers(
-    const INPUT_STATE *const input, INPUT_CONTROLLER *const out,
-    const size_t capacity)
-{
-    size_t count = 0;
-    for (size_t i = 0; i < input->connected_count && count < capacity; i++) {
-        if (!input->connected[i].connected) {
-            continue;
-        }
-        const CONNECTED_CONTROLLER *const entry = &input->connected[i];
-        const char *name = "";
-        for (size_t j = 0; j < input->last_devices.controller_count; j++) {
-            if (input->last_devices.controllers[j].id == entry->id) {
-                name = input->last_devices.controllers[j].name;
-                break;
-            }
-        }
-        out[count++] = (INPUT_CONTROLLER) {
-            .id = entry->id,
-            .device = entry->device,
-            .name = name,
-            .player = entry->player,
-        };
-    }
-    return count;
-}
-
-void Input_AssignController(
-    INPUT_STATE *const input, const uint32_t id, const int32_t player)
-{
-    for (size_t i = 0; i < input->connected_count; i++) {
-        if (input->connected[i].id != id) {
-            continue;
-        }
-        input->connected[i].player = player;
-        CONTROLLER_OVERRIDE *entry = nullptr;
-        for (size_t j = 0; j < input->override_count; j++) {
-            if (strcmp(input->overrides[j].guid, input->connected[i].guid)
-                == 0) {
-                entry = &input->overrides[j];
-                break;
-            }
-        }
-        if (entry == nullptr && input->override_count < INPUT_MAX_CONTROLLERS) {
-            entry = &input->overrides[input->override_count++];
-            memcpy(entry->guid, input->connected[i].guid, sizeof(entry->guid));
-        }
-        if (entry != nullptr) {
-            entry->player = player;
-        }
-        return;
-    }
-}
-
-size_t Input_GetBindings(
-    const INPUT_STATE *const input, const INPUT_SCHEMA *const schema,
+size_t InputBindings_Get(
+    const INPUT_BINDINGS *const all, const INPUT_SCHEMA *const schema,
     const int32_t player, const size_t action, INPUT_BINDING *const out,
     const size_t capacity)
 {
     const ACTION_BINDINGS *const bindings =
-        M_Bindings(M_FindSet(input, schema), player, action);
+        M_Bindings(M_FindSet(all, schema), player, action);
     const size_t count = MIN(bindings->count, capacity);
     memcpy(out, bindings->bindings, count * sizeof(INPUT_BINDING));
     return bindings->count;
 }
 
-void Input_Bind(
-    INPUT_STATE *const input, const INPUT_SCHEMA *const schema,
+void InputBindings_Bind(
+    INPUT_BINDINGS *const all, const INPUT_SCHEMA *const schema,
     const int32_t player, const size_t action, const INPUT_BINDING binding)
 {
     ACTION_BINDINGS *const bindings =
-        M_Bindings(M_FindSet(input, schema), player, action);
+        M_Bindings(M_FindSet(all, schema), player, action);
     for (size_t i = 0; i < bindings->count; i++) {
         if (M_BindingEqual(bindings->bindings[i], binding)) {
             return;
@@ -1093,12 +785,12 @@ void Input_Bind(
     }
 }
 
-void Input_Unbind(
-    INPUT_STATE *const input, const INPUT_SCHEMA *const schema,
+void InputBindings_Unbind(
+    INPUT_BINDINGS *const all, const INPUT_SCHEMA *const schema,
     const int32_t player, const size_t action, const INPUT_BINDING binding)
 {
     ACTION_BINDINGS *const bindings =
-        M_Bindings(M_FindSet(input, schema), player, action);
+        M_Bindings(M_FindSet(all, schema), player, action);
     size_t write = 0;
     for (size_t i = 0; i < bindings->count; i++) {
         if (!M_BindingEqual(bindings->bindings[i], binding)) {
@@ -1109,181 +801,9 @@ void Input_Unbind(
     M_ClearHeld(bindings);
 }
 
-void Input_ResetBindings(
-    INPUT_STATE *const input, const INPUT_SCHEMA *const schema,
+void InputBindings_Reset(
+    INPUT_BINDINGS *const bindings, const INPUT_SCHEMA *const schema,
     const int32_t player)
 {
-    M_SetDefaultsFor(M_FindSet(input, schema), player, player == 0);
-}
-
-static INPUT_BINDING M_KeyboardChord(
-    const uint8_t *const keys, const uint16_t trigger)
-{
-    INPUT_BINDING chord = { .device = INPUT_DEVICE_KEYBOARD };
-    for (uint16_t i = 0; i < KEY_MODIFIER_COUNT; i++) {
-        if (M_IsModifierKey(trigger) && M_ModifierIndex(trigger) == i) {
-            continue;
-        }
-        if (M_GenericModifierDown(keys, i)
-            && chord.count < INPUT_CHORD_MAX - 1) {
-            chord.codes[chord.count++] = KEY_GENERIC_MODIFIERS + i;
-        }
-    }
-    chord.codes[chord.count++] = trigger;
-    return chord;
-}
-
-static bool M_LastPressedKey(
-    INPUT_STATE *const input, const INPUT_DEVICES *const devices,
-    INPUT_BINDING *const out)
-{
-    int key = -1;
-    int modifier = -1;
-    for (int code = 0; code < 256; code++) {
-        if (!M_Bit(devices->keys, code) || M_Bit(input->prev_keys, code)) {
-            continue;
-        }
-        if (M_IsModifierKey((uint16_t)code)) {
-            modifier = code;
-        } else {
-            key = code;
-        }
-    }
-    memcpy(input->prev_keys, devices->keys, sizeof(input->prev_keys));
-    const int trigger = key >= 0 ? key : modifier;
-    if (trigger < 0) {
-        return false;
-    }
-    *out = M_KeyboardChord(devices->keys, (uint16_t)trigger);
-    return true;
-}
-
-// Builds the chord that ends with trigger and starts with the other held
-// controls, which held lists in ascending code order.
-static INPUT_BINDING M_ControllerChord(
-    const INPUT_DEVICE device, const uint16_t *const held,
-    const size_t held_count, const uint16_t trigger)
-{
-    INPUT_BINDING chord = { .device = device };
-    for (size_t i = 0; i < held_count && chord.count < INPUT_CHORD_MAX - 1;
-         i++) {
-        if (held[i] != trigger) {
-            chord.codes[chord.count++] = held[i];
-        }
-    }
-    chord.codes[chord.count++] = trigger;
-    return chord;
-}
-
-static bool M_LastPressedGamepad(
-    INPUT_STATE *const input, const INPUT_DEVICES *const devices,
-    INPUT_BINDING *const out)
-{
-    uint8_t buttons[32] = {};
-    for (size_t i = 0; i < devices->controller_count; i++) {
-        if (devices->controllers[i].device != INPUT_DEVICE_GAMEPAD) {
-            continue;
-        }
-        for (int bit = 0; bit <= GAMEPAD_DPAD_RIGHT; bit++) {
-            if (M_GamepadButtonBit(&devices->controllers[i], bit)) {
-                M_SetBit(buttons, bit);
-            }
-        }
-    }
-    uint16_t held[GAMEPAD_DPAD_RIGHT + 1];
-    size_t held_count = 0;
-    int trigger = -1;
-    for (int code = 0; code <= GAMEPAD_DPAD_RIGHT; code++) {
-        if (!M_Bit(buttons, code)) {
-            continue;
-        }
-        held[held_count++] = (uint16_t)code;
-        if (!M_Bit(input->prev_gamepad_buttons, code)) {
-            trigger = code;
-        }
-    }
-    memcpy(
-        input->prev_gamepad_buttons, buttons,
-        sizeof(input->prev_gamepad_buttons));
-    if (trigger < 0) {
-        return false;
-    }
-    *out = M_ControllerChord(
-        INPUT_DEVICE_GAMEPAD, held, held_count, (uint16_t)trigger);
-    return true;
-}
-
-static bool M_LastPressedJoystick(
-    INPUT_STATE *const input, const INPUT_DEVICES *const devices,
-    INPUT_BINDING *const out)
-{
-    uint8_t buttons[32] = {};
-    uint8_t hats[4] = {};
-    for (size_t i = 0; i < devices->controller_count; i++) {
-        if (devices->controllers[i].device != INPUT_DEVICE_JOYSTICK) {
-            continue;
-        }
-        for (int bit = 0; bit < 256; bit++) {
-            if (M_GamepadButtonBit(&devices->controllers[i], bit)) {
-                M_SetBit(buttons, bit);
-            }
-        }
-        for (int hat = 0; hat < 4; hat++) {
-            hats[hat] |= devices->controllers[i].hats[hat];
-        }
-    }
-    uint16_t held[256 + 16];
-    size_t held_count = 0;
-    bool found = false;
-    uint16_t trigger = 0;
-    for (int code = 0; code < 256; code++) {
-        if (!M_Bit(buttons, code)) {
-            continue;
-        }
-        held[held_count++] = Joy_Button(code);
-        if (!M_Bit(input->prev_joy_buttons, code)) {
-            found = true;
-            trigger = Joy_Button(code);
-        }
-    }
-    for (int hat = 0; hat < 4; hat++) {
-        for (int dir = 0; dir < 4; dir++) {
-            const int bit = m_HatBitForDir[dir];
-            if ((hats[hat] & (1u << bit)) == 0) {
-                continue;
-            }
-            held[held_count++] = Joy_HatDir(hat, dir);
-            if ((input->prev_joy_hats[hat] & (1u << bit)) == 0) {
-                found = true;
-                trigger = Joy_HatDir(hat, dir);
-            }
-        }
-    }
-    memcpy(input->prev_joy_buttons, buttons, sizeof(input->prev_joy_buttons));
-    memcpy(input->prev_joy_hats, hats, sizeof(input->prev_joy_hats));
-    if (!found) {
-        return false;
-    }
-    *out = M_ControllerChord(INPUT_DEVICE_JOYSTICK, held, held_count, trigger);
-    return true;
-}
-
-bool Input_LastPressed(
-    INPUT_STATE *const input, const INPUT_DEVICE device,
-    INPUT_BINDING *const out)
-{
-    INPUT_DEVICES devices;
-    InputBackend_Poll(input->backend, &devices);
-    M_TrackControllers(input, &devices);
-    switch (device) {
-    case INPUT_DEVICE_KEYBOARD:
-        return M_LastPressedKey(input, &devices, out);
-    case INPUT_DEVICE_GAMEPAD:
-        return M_LastPressedGamepad(input, &devices, out);
-    case INPUT_DEVICE_JOYSTICK:
-        return M_LastPressedJoystick(input, &devices, out);
-    case INPUT_DEVICE_COUNT:
-        break;
-    }
-    return false;
+    M_SetDefaultsFor(M_FindSet(bindings, schema), player, player == 0);
 }

@@ -133,7 +133,8 @@ TEST(create_sets_defaults)
 {
     INPUT_STATE *const input = Input_Create(&m_Schema, &g_HeapAllocator);
     INPUT_BINDING bindings[8];
-    const size_t count = Input_GetBindings(input, &m_Schema, 0, 0, bindings, 8);
+    const size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 0, bindings, 8);
     CHECK_EQ_INT((long long)count, 3);
     CHECK(M_HasBindingNamed(bindings, count, "z"));
     CHECK(M_HasBindingNamed(bindings, count, "south"));
@@ -239,12 +240,14 @@ TEST(bind_adds_and_unbind_removes)
 {
     INPUT_STATE *const input = Input_Create(&m_Schema, &g_HeapAllocator);
     const INPUT_BINDING binding = { INPUT_DEVICE_KEYBOARD, 1, { 0x1B } }; // x
-    Input_Bind(input, &m_Schema, 0, 0, binding);
+    InputBindings_Bind(Input_GetBindings(input), &m_Schema, 0, 0, binding);
     INPUT_BINDING bindings[8];
-    size_t count = Input_GetBindings(input, &m_Schema, 0, 0, bindings, 8);
+    size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 0, bindings, 8);
     CHECK_EQ_INT((long long)count, 4);
-    Input_Unbind(input, &m_Schema, 0, 0, binding);
-    count = Input_GetBindings(input, &m_Schema, 0, 0, bindings, 8);
+    InputBindings_Unbind(Input_GetBindings(input), &m_Schema, 0, 0, binding);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 0, bindings, 8);
     CHECK_EQ_INT((long long)count, 3);
     Input_Destroy(input);
 }
@@ -253,10 +256,11 @@ TEST(reset_bindings_restores_defaults)
 {
     INPUT_STATE *const input = Input_Create(&m_Schema, &g_HeapAllocator);
     const INPUT_BINDING binding = { INPUT_DEVICE_KEYBOARD, 1, { 0x1B } }; // x
-    Input_Bind(input, &m_Schema, 0, 0, binding);
-    Input_ResetBindings(input, &m_Schema, 0);
+    InputBindings_Bind(Input_GetBindings(input), &m_Schema, 0, 0, binding);
+    InputBindings_Reset(Input_GetBindings(input), &m_Schema, 0);
     INPUT_BINDING bindings[8];
-    const size_t count = Input_GetBindings(input, &m_Schema, 0, 0, bindings, 8);
+    const size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 0, bindings, 8);
     CHECK_EQ_INT((long long)count, 3);
     Input_Destroy(input);
 }
@@ -267,11 +271,13 @@ TEST(load_reads_bindings_and_leaves_missing_keys_at_defaults)
     INI *const ini = M_Parse("[input.keyboard]\nshoot = x\n");
     Input_Load(input, ini);
     INPUT_BINDING bindings[8];
-    size_t count = Input_GetBindings(input, &m_Schema, 0, 0, bindings, 8);
+    size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 0, bindings, 8);
     CHECK_EQ_INT((long long)count, 3);
     CHECK(M_HasBindingNamed(bindings, count, "x"));
     CHECK(M_HasBindingNamed(bindings, count, "south"));
-    count = Input_GetBindings(input, &m_Schema, 0, 1, bindings, 8);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 1, bindings, 8);
     CHECK(count > 0);
     Ini_Free(ini);
     Input_Destroy(input);
@@ -284,8 +290,8 @@ TEST(load_keeps_eight_keyboard_bindings_beside_the_pad_defaults)
         M_Parse("[input.keyboard]\nshoot = a, b, c, d, e, f, g, h, i\n");
     Input_Load(input, ini);
     INPUT_BINDING bindings[32];
-    const size_t count =
-        Input_GetBindings(input, &m_Schema, 0, 0, bindings, 32);
+    const size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 0, bindings, 32);
     CHECK_EQ_INT((long long)count, 10);
     CHECK(M_HasBindingNamed(bindings, count, "h"));
     CHECK(!M_HasBindingNamed(bindings, count, "i"));
@@ -306,7 +312,8 @@ TEST(load_of_empty_value_clears_bindings)
     INI *const ini = M_Parse("[input.keyboard]\nshoot = \n");
     Input_Load(input, ini);
     INPUT_BINDING bindings[8];
-    const size_t count = Input_GetBindings(input, &m_Schema, 0, 0, bindings, 8);
+    const size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 0, bindings, 8);
     CHECK_EQ_INT((long long)count, 2);
     CHECK(!M_HasBindingNamed(bindings, count, "z"));
     Ini_Free(ini);
@@ -322,8 +329,10 @@ TEST(save_then_load_round_trips_bindings)
     Input_Load(reloaded, ini);
     INPUT_BINDING a[8];
     INPUT_BINDING b[8];
-    const size_t ca = Input_GetBindings(input, &m_Schema, 0, 1, a, 8);
-    const size_t cb = Input_GetBindings(reloaded, &m_Schema, 0, 1, b, 8);
+    const size_t ca =
+        InputBindings_Get(Input_GetBindings(input), &m_Schema, 0, 1, a, 8);
+    const size_t cb =
+        InputBindings_Get(Input_GetBindings(reloaded), &m_Schema, 0, 1, b, 8);
     CHECK_EQ_INT((long long)ca, (long long)cb);
     for (size_t i = 0; i < ca; i++) {
         CHECK_EQ_INT(a[i].device, b[i].device);
@@ -416,27 +425,37 @@ TEST(binding_functions_name_the_schema)
     Input_AddSchema(input, &m_HotkeySchema);
     INPUT_BINDING binding;
     CHECK(Input_BindingFromName("x", &binding));
-    Input_Bind(input, &m_HotkeySchema, 0, 1, binding);
+    InputBindings_Bind(
+        Input_GetBindings(input), &m_HotkeySchema, 0, 1, binding);
     INPUT_BINDING bindings[8];
-    size_t count = Input_GetBindings(input, &m_HotkeySchema, 0, 1, bindings, 8);
+    size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_HotkeySchema, 0, 1, bindings, 8);
     CHECK_EQ_INT((long long)count, 2);
     CHECK(M_HasBindingNamed(bindings, count, "x"));
-    count = Input_GetBindings(input, &m_Schema, 0, 1, bindings, 8);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 1, bindings, 8);
     CHECK(!M_HasBindingNamed(bindings, count, "x"));
-    Input_Bind(input, &m_Schema, 0, 1, binding);
-    count = Input_GetBindings(input, &m_Schema, 0, 1, bindings, 8);
+    InputBindings_Bind(Input_GetBindings(input), &m_Schema, 0, 1, binding);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 1, bindings, 8);
     CHECK(M_HasBindingNamed(bindings, count, "x"));
-    Input_Unbind(input, &m_HotkeySchema, 0, 1, binding);
-    count = Input_GetBindings(input, &m_HotkeySchema, 0, 1, bindings, 8);
+    InputBindings_Unbind(
+        Input_GetBindings(input), &m_HotkeySchema, 0, 1, binding);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_HotkeySchema, 0, 1, bindings, 8);
     CHECK_EQ_INT((long long)count, 1);
-    count = Input_GetBindings(input, &m_Schema, 0, 1, bindings, 8);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 1, bindings, 8);
     CHECK(M_HasBindingNamed(bindings, count, "x"));
-    Input_Bind(input, &m_HotkeySchema, 0, 0, binding);
-    Input_ResetBindings(input, &m_HotkeySchema, 0);
-    count = Input_GetBindings(input, &m_HotkeySchema, 0, 0, bindings, 8);
+    InputBindings_Bind(
+        Input_GetBindings(input), &m_HotkeySchema, 0, 0, binding);
+    InputBindings_Reset(Input_GetBindings(input), &m_HotkeySchema, 0);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_HotkeySchema, 0, 0, bindings, 8);
     CHECK_EQ_INT((long long)count, 2);
     CHECK(!M_HasBindingNamed(bindings, count, "x"));
-    count = Input_GetBindings(input, &m_Schema, 0, 1, bindings, 8);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 1, bindings, 8);
     CHECK(M_HasBindingNamed(bindings, count, "x"));
     Input_Destroy(input);
 }
@@ -447,7 +466,8 @@ TEST(every_schema_saves_into_the_input_sections)
     Input_AddSchema(input, &m_HotkeySchema);
     INPUT_BINDING binding;
     CHECK(Input_BindingFromName("f12", &binding));
-    Input_Bind(input, &m_HotkeySchema, 0, 1, binding);
+    InputBindings_Bind(
+        Input_GetBindings(input), &m_HotkeySchema, 0, 1, binding);
     INI *const ini = M_Parse("");
     Input_Save(input, ini);
     CHECK_EQ_STR(Ini_Get(ini, "input.keyboard", "screenshot"), "p, f12");
@@ -459,11 +479,12 @@ TEST(every_schema_saves_into_the_input_sections)
     Input_AddSchema(reloaded, &m_HotkeySchema);
     Input_Load(reloaded, ini);
     INPUT_BINDING bindings[8];
-    size_t count =
-        Input_GetBindings(reloaded, &m_HotkeySchema, 0, 1, bindings, 8);
+    size_t count = InputBindings_Get(
+        Input_GetBindings(reloaded), &m_HotkeySchema, 0, 1, bindings, 8);
     CHECK_EQ_INT((long long)count, 2);
     CHECK(M_HasBindingNamed(bindings, count, "f12"));
-    count = Input_GetBindings(reloaded, &m_Schema, 0, 0, bindings, 8);
+    count = InputBindings_Get(
+        Input_GetBindings(reloaded), &m_Schema, 0, 0, bindings, 8);
     CHECK(M_HasBindingNamed(bindings, count, "z"));
     Ini_Free(ini);
     Input_Destroy(input);
@@ -688,11 +709,13 @@ TEST(load_reads_chords_and_skips_chords_with_a_whole_stick)
         "[input.gamepad]\nmove = back+left_stick, right_stick\n");
     Input_Load(input, ini);
     INPUT_BINDING bindings[8];
-    size_t count = Input_GetBindings(input, &m_ChordSchema, 0, 0, bindings, 8);
+    size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_ChordSchema, 0, 0, bindings, 8);
     CHECK_EQ_INT((long long)count, 3);
     CHECK(M_HasBindingNamed(bindings, count, "ctrl+f"));
     CHECK(M_HasBindingNamed(bindings, count, "alt+return"));
-    count = Input_GetBindings(input, &m_Schema, 0, 2, bindings, 8);
+    count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, 2, bindings, 8);
     CHECK(M_HasBindingNamed(bindings, count, "right_stick"));
     CHECK(!M_HasBindingNamed(bindings, count, "back+left_stick"));
     Ini_Free(ini);

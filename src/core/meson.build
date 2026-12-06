@@ -130,14 +130,16 @@ core_config_lib = static_library(
 )
 
 # core/input needs core/base, core/ini and core/config, plus one platform
-# backend chosen by the 'platform' option; the tests link devices.c and
-# names.c against input_backend_fake.c instead of a real backend.
+# backend chosen by the 'platform' option; the tests link state.c,
+# bindings.c and names.c against input_backend_fake.c instead of a real
+# backend.
 input_backend_sources = {
   'sdl': 'input/backend_sdl.c',
 }
 core_input_lib = static_library(
   'core_input',
-  'input/devices.c',
+  'input/bindings.c',
+  'input/state.c',
   'input/names.c',
   input_backend_sources[get_option('platform')],
   implicit_include_directories: false,

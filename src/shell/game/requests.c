@@ -1,7 +1,7 @@
 #include "shell/game/requests.h"
 
 #include "core/base/log.h"
-#include "core/input/codes.h"
+#include "core/input/names.h"
 
 #include <string.h>
 
@@ -18,30 +18,31 @@ static bool M_IsModifierOrLock(const INPUT_BINDING binding)
 static void M_ResetPad(
     INPUT_STATE *const input, const INPUT_SCHEMA *const schema)
 {
+    INPUT_BINDINGS *const all = Input_GetBindings(input);
     INPUT_BINDING keyboard[INPUT_MAX_ACTIONS][M_MAX_BINDINGS];
     size_t counts[INPUT_MAX_ACTIONS] = {};
     for (size_t action = 0; action < schema->count; action++) {
         INPUT_BINDING bindings[M_MAX_BINDINGS];
-        const size_t count = Input_GetBindings(
-            input, schema, 0, action, bindings, M_MAX_BINDINGS);
+        const size_t count =
+            InputBindings_Get(all, schema, 0, action, bindings, M_MAX_BINDINGS);
         for (size_t i = 0; i < count && i < M_MAX_BINDINGS; i++) {
             if (bindings[i].device == INPUT_DEVICE_KEYBOARD) {
                 keyboard[action][counts[action]++] = bindings[i];
             }
         }
     }
-    Input_ResetBindings(input, schema, 0);
+    InputBindings_Reset(all, schema, 0);
     for (size_t action = 0; action < schema->count; action++) {
         INPUT_BINDING bindings[M_MAX_BINDINGS];
-        const size_t count = Input_GetBindings(
-            input, schema, 0, action, bindings, M_MAX_BINDINGS);
+        const size_t count =
+            InputBindings_Get(all, schema, 0, action, bindings, M_MAX_BINDINGS);
         for (size_t i = 0; i < count && i < M_MAX_BINDINGS; i++) {
             if (bindings[i].device == INPUT_DEVICE_KEYBOARD) {
-                Input_Unbind(input, schema, 0, action, bindings[i]);
+                InputBindings_Unbind(all, schema, 0, action, bindings[i]);
             }
         }
         for (size_t i = 0; i < counts[action]; i++) {
-            Input_Bind(input, schema, 0, action, keyboard[action][i]);
+            InputBindings_Bind(all, schema, 0, action, keyboard[action][i]);
         }
     }
 }
@@ -70,10 +71,11 @@ static bool M_IsBound(
     const INPUT_STATE *const input, const INPUT_SCHEMA *const schema,
     const INPUT_BINDING binding)
 {
+    INPUT_BINDINGS *const all = Input_GetBindings(input);
     for (size_t action = 0; action < schema->count; action++) {
         INPUT_BINDING bindings[M_MAX_BINDINGS];
-        const size_t count = Input_GetBindings(
-            input, schema, 0, action, bindings, M_MAX_BINDINGS);
+        const size_t count =
+            InputBindings_Get(all, schema, 0, action, bindings, M_MAX_BINDINGS);
         for (size_t i = 0; i < count && i < M_MAX_BINDINGS; i++) {
             if (bindings[i].device == binding.device
                 && bindings[i].count == binding.count
@@ -128,14 +130,17 @@ void Shell_ApplyQueuedBindings(
     SHELL_REQUESTS *const requests, INPUT_STATE *const input,
     const INPUT_SCHEMA *const schema)
 {
+    INPUT_BINDINGS *const all = Input_GetBindings(input);
     for (int32_t i = 0; i < requests->count; i++) {
         const SHELL_REQUEST *const request = &requests->items[i];
         switch (request->type) {
         case SHELL_REQUEST_BIND:
-            Input_Bind(input, schema, 0, request->action, request->binding);
+            InputBindings_Bind(
+                all, schema, 0, request->action, request->binding);
             break;
         case SHELL_REQUEST_UNBIND:
-            Input_Unbind(input, schema, 0, request->action, request->binding);
+            InputBindings_Unbind(
+                all, schema, 0, request->action, request->binding);
             break;
         case SHELL_REQUEST_RESET_PAD:
             M_ResetPad(input, schema);

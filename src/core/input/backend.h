@@ -1,12 +1,19 @@
 #pragma once
 
-#include "core/input.h"
+#include "core/base/memory.h"
+#include "core/input/schema.h"
+
+#include <stddef.h>
+#include <stdint.h>
 
 // Reads the devices of one platform. input/backend_sdl.c implements it for
 // SDL, and tests/input_backend_fake.c for the tests. Meson picks the
 // platform's file. Codes do not depend on the platform: keys are USB HID
 // usage ids, gamepad buttons and axes are positions in the standard
-// layout, and joystick codes are indices.
+// layout, and joystick codes are indices. A backend reports at most
+// INPUT_MAX_CONTROLLERS controllers.
+
+#define INPUT_MAX_CONTROLLERS 16
 
 typedef struct {
     uint32_t id;
@@ -22,7 +29,7 @@ typedef struct {
     uint8_t hats[4];
 } INPUT_CONTROLLER_STATE;
 
-typedef struct {
+typedef struct INPUT_DEVICES {
     // Holds a bit per key.
     uint8_t keys[32];
     const INPUT_CONTROLLER_STATE *controllers;

@@ -1,7 +1,6 @@
 #include "core/input/names.h"
 
 #include "core/base/string.h"
-#include "core/input/codes.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -156,6 +155,26 @@ static const NAMED_CODE m_Gamepad[] = {
 
 static const char *const m_HatDirNames[4] = { "up", "down", "left", "right" };
 
+// Maps a hat direction to the bit position backend.h's
+// INPUT_CONTROLLER_STATE.hats uses: bit 0 up, bit 1 right, bit 2 down, bit 3
+// left.
+static const int m_HatBitForDir[4] = { 0, 2, 3, 1 };
+
+static uint16_t M_JoyAxisDir(const int axis, const int dir)
+{
+    return (uint16_t)(JOY_TAG_AXIS_DIR | (axis * 2 + dir));
+}
+
+static uint16_t M_JoyAxis(const int axis)
+{
+    return (uint16_t)(JOY_TAG_AXIS | axis);
+}
+
+static bool M_Bit(const uint8_t *const bits, const int index)
+{
+    return (bits[index / 8] & (1u << (index % 8))) != 0;
+}
+
 static const NAMED_CODE *M_Find(
     const NAMED_CODE *const table, const size_t count, const char *const name)
 {
@@ -220,23 +239,23 @@ static bool M_ParseJoystickName(const char *const name, uint16_t *const out)
     char extra;
     if (sscanf(name, "joy_button_%d%c", &index, &extra) == 1 && index >= 0
         && index <= JOY_INDEX_MASK) {
-        *out = Joy_Button(index);
+        *out = Input_JoyButton(index);
         return true;
     }
     if (strcmp(name, "joy_hat_up") == 0) {
-        *out = Joy_HatDir(0, JOY_HAT_DIR_UP);
+        *out = Input_JoyHatDir(0, JOY_HAT_DIR_UP);
         return true;
     }
     if (strcmp(name, "joy_hat_down") == 0) {
-        *out = Joy_HatDir(0, JOY_HAT_DIR_DOWN);
+        *out = Input_JoyHatDir(0, JOY_HAT_DIR_DOWN);
         return true;
     }
     if (strcmp(name, "joy_hat_left") == 0) {
-        *out = Joy_HatDir(0, JOY_HAT_DIR_LEFT);
+        *out = Input_JoyHatDir(0, JOY_HAT_DIR_LEFT);
         return true;
     }
     if (strcmp(name, "joy_hat_right") == 0) {
-        *out = Joy_HatDir(0, JOY_HAT_DIR_RIGHT);
+        *out = Input_JoyHatDir(0, JOY_HAT_DIR_RIGHT);
         return true;
     }
     int hat;
@@ -244,7 +263,7 @@ static bool M_ParseJoystickName(const char *const name, uint16_t *const out)
     if (sscanf(name, "joy_hat_%d_%7s%c", &hat, dir_name, &extra) == 2) {
         for (int i = 0; i < 4; i++) {
             if (strcmp(dir_name, m_HatDirNames[i]) == 0) {
-                *out = Joy_HatDir(hat, i);
+                *out = Input_JoyHatDir(hat, i);
                 return true;
             }
         }
@@ -252,11 +271,11 @@ static bool M_ParseJoystickName(const char *const name, uint16_t *const out)
     char sign;
     if (sscanf(name, "joy_axis_%d%c%c", &index, &sign, &extra) == 2
         && index >= 0 && (sign == '+' || sign == '-')) {
-        *out = Joy_AxisDir(index, sign == '+' ? 1 : 0);
+        *out = M_JoyAxisDir(index, sign == '+' ? 1 : 0);
         return true;
     }
     if (sscanf(name, "joy_axis_%d%c", &index, &extra) == 1 && index >= 0) {
-        *out = Joy_Axis(index);
+        *out = M_JoyAxis(index);
         return true;
     }
     return false;
@@ -392,4 +411,46 @@ bool Input_BindingFromName(const char *const name, INPUT_BINDING *const out)
     }
     *out = binding;
     return true;
+}
+
+uint16_t Input_JoyButton(const int index)
+{
+    return (uint16_t)(JOY_TAG_BUTTON | index);
+}
+
+uint16_t Input_JoyHatDir(const int hat, const int dir)
+{
+    return (uint16_t)(JOY_TAG_HAT_DIR | (hat * 4 + dir));
+}
+
+int Input_GetHatBit(const int dir)
+{
+    return m_HatBitForDir[dir];
+}
+
+bool Input_IsModifierKey(const uint16_t code)
+{
+    return code >= KEY_LEFT_MODIFIERS
+        && code < KEY_RIGHT_MODIFIERS + KEY_MODIFIER_COUNT;
+}
+
+uint16_t Input_GetModifierIndex(const uint16_t code)
+{
+    if (code >= KEY_GENERIC_MODIFIERS) {
+        return code - KEY_GENERIC_MODIFIERS;
+    }
+    return (code - KEY_LEFT_MODIFIERS) % KEY_MODIFIER_COUNT;
+}
+
+bool Input_IsKeyDown(const uint8_t *const keys, const uint16_t code)
+{
+    if (code < KEY_GENERIC_MODIFIERS) {
+        return M_Bit(keys, code);
+    }
+    if (code >= KEY_GENERIC_MODIFIERS + KEY_MODIFIER_COUNT) {
+        return false;
+    }
+    const uint16_t index = code - KEY_GENERIC_MODIFIERS;
+    return M_Bit(keys, KEY_LEFT_MODIFIERS + index)
+        || M_Bit(keys, KEY_RIGHT_MODIFIERS + index);
 }
