@@ -7,8 +7,8 @@
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
 #include "th01/player.h"
-#include "th01/player/shots.h"
 #include "th01/session.h"
+#include "th01/shots.h"
 #include "th01/stage.h"
 #include "th01/wait.h"
 
