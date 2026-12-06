@@ -1,4 +1,4 @@
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 
 #include "core/archive/deflate.h"
 #include "core/archive/format.h"

@@ -1,7 +1,7 @@
 #include "shell/data.h"
 
-#include "core/archive/hdi.h"
-#include "core/archive/zip.h"
+#include "core/archive/formats/hdi.h"
+#include "core/archive/formats/zip.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/file.h"

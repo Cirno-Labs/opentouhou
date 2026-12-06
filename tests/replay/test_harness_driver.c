@@ -3,7 +3,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"

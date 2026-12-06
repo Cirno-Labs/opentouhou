@@ -32,18 +32,19 @@ io/writer.c
 
 [ini]
 ini/edit.c
-ini/ini.c
+ini/lookup.c
 ini/parse.c
+ini/struct.c
 ini/write.c
 
 [archive]
-archive/archive.c
+archive/read.c
 archive/deflate.c
-archive/hdi.c
-archive/zip.c
+archive/formats/hdi.c
+archive/formats/zip.c
 
 [vfs]
-vfs/vfs.c
+vfs/mount.c
 vfs/dir_source.c
 vfs/normalize.c
 

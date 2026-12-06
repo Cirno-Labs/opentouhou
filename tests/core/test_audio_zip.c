@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/zip_builder.h"
 
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 #include "core/audio.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"

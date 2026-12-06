@@ -33,7 +33,7 @@ class IncludePathsTest(unittest.TestCase):
 
     def test_relative_and_bare_paths_fail(self) -> None:
         self.assertIsNotNone(error("src/core/vfs.c", "vfs.h"))
-        self.assertIsNotNone(error("src/core/vfs/vfs.c", "../vfs.h"))
+        self.assertIsNotNone(error("src/core/vfs/mount.c", "../vfs.h"))
         self.assertIsNotNone(error("src/core/vfs.c", "core/./vfs.h"))
 
     def test_missing_file_fails(self) -> None:

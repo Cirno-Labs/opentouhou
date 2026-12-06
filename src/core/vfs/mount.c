@@ -1,7 +1,6 @@
-#include "core/vfs.h"
-
 #include "core/base/array.h"
 #include "core/base/string.h"
+#include "core/vfs.h"
 #include "core/vfs/dir_source.h"
 #include "core/vfs/normalize.h"
 

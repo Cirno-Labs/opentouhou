@@ -4,7 +4,7 @@
 #include "othpatch/install/backend.h"
 
 #include "core/archive.h"
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 #include "core/base/memory.h"
 #include "core/io/file.h"
 #include "core/io/path.h"

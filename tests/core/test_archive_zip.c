@@ -4,7 +4,7 @@
 #include "tests/zip_builder.h"
 
 #include "core/archive.h"
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 #include "core/base/memory.h"
 #include "core/hash/crc32.h"
 #include "core/io/reader.h"

@@ -1,7 +1,7 @@
 #include "shell/game/builtin.h"
 
 #include "core/archive.h"
-#include "core/archive/zip.h"
+#include "core/archive/formats/zip.h"
 #include "core/vfs.h"
 
 #include <stdint.h>

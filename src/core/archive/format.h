@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/archive.h"
+#include "core/archive/read.h"
 #include "core/base/types.h"
 #include "core/io/reader.h"
 

@@ -1,6 +1,6 @@
 #include "core/math/x87.h"
 
-#include "core/math/libm/libm.h"
+#include "core/math/libm/trig.h"
 
 #include <math.h>
 

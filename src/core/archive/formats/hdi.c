@@ -1,4 +1,4 @@
-#include "core/archive/hdi.h"
+#include "core/archive/formats/hdi.h"
 
 #include "core/archive/format.h"
 #include "core/base/cp932.h"
