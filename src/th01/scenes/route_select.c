@@ -3,7 +3,7 @@
 #include "th01/assets/loaders/route_select.h"
 #include "th01/assets/state.h"
 #include "th01/audio.h"
-#include "th01/display/scale2x.h"
+#include "th01/display/video.h"
 #include "th01/gameplay.h"
 #include "th01/program.h"
 #include "th01/session.h"
@@ -75,7 +75,7 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     M_Palette(0);
     for (int32_t line = 0; line < 5; line++) {
         const int16_t width = (int16_t)(strlen(m_Lines[line].text) / 3 * 16);
-        Scale2x_Copy(
+        Video_CopyDoubled(
             m_Lines[line].left, m_Lines[line].top, 0, (int16_t)(line * 32),
             width, 16);
     }
