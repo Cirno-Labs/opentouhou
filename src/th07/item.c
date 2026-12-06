@@ -427,7 +427,8 @@ static bool M_Update(ITEM *const item)
 {
     if (item->state == ITEM_THROWN) {
         if (item->timer.current < M_THROW_FRAMES) {
-            const float t = Timer_AsFloat(&item->timer) / (float)M_THROW_FRAMES;
+            const float t =
+                Timer_GetFloat(&item->timer) / (float)M_THROW_FRAMES;
             const VEC3 from = Vec3_Scale(item->velocity, 1.0f - t);
             const VEC3 to = Vec3_Scale(item->target, t);
             item->pos = Vec3_Add(to, from);

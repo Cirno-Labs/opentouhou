@@ -46,4 +46,4 @@ void Timer_AddAt(TIMER *timer, int32_t frames, float speed);
 void Timer_SubAt(TIMER *timer, int32_t frames, float speed);
 
 // Returns the count with its fraction.
-float Timer_AsFloat(const TIMER *timer);
+float Timer_GetFloat(const TIMER *timer);

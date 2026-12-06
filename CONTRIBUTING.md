@@ -144,6 +144,8 @@ Rules:
   needs goes into the glossary before code uses it.
 - Function names contain a verb. Getters use `Get`:
   `Boss_GetDamage`, `Fonts_GetGlyphLoader`.
+  The random readers are exempt: `Random_U16` and
+  `Random_F32InRange` say what they return.
 - Use one word for one concept. If the type is `GAME_OVER_RESULT`, the
   field and the return value are also called `result`.
 - Names inside a game do not repeat the game: `g_Settings`, not

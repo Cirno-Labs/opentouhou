@@ -63,7 +63,7 @@ static CHAIN_STATUS M_Fade(M_EFFECT *const effect, const bool in)
 {
     if (effect->duration != 0) {
         const float faded =
-            Timer_AsFloat(&effect->timer) * 255.0f / (float)effect->duration;
+            Timer_GetFloat(&effect->timer) * 255.0f / (float)effect->duration;
         effect->alpha = X87_Ftol(in ? 255.0f - faded : faded);
         if (effect->alpha < 0) {
             effect->alpha = 0;
@@ -92,7 +92,7 @@ static CHAIN_STATUS M_Flash(void *const arg)
     if (effect->timer.current < effect->duration) {
         effect->alpha = effect->flash_alpha
             - X87_Ftol((float)effect->flash_alpha
-                       * Timer_AsFloat(&effect->timer)
+                       * Timer_GetFloat(&effect->timer)
                        / (float)effect->duration);
         if (effect->alpha < 0) {
             effect->alpha = 0;
@@ -134,7 +134,7 @@ static CHAIN_STATUS M_Shake(void *const arg)
         return CHAIN_REMOVE;
     }
     const float shake = (float)(effect->shake_to - effect->shake_from)
-            * Timer_AsFloat(&effect->timer) / (float)effect->duration
+            * Timer_GetFloat(&effect->timer) / (float)effect->duration
         + (float)effect->shake_from;
     const float x = M_ShakeAxis(shake);
     const float y = M_ShakeAxis(shake);

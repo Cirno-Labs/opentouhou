@@ -393,7 +393,7 @@ static void M_StartFast(BULLET *const bullet)
 {
     if (bullet->start_fast.timer.current <= M_START_FAST_FRAMES) {
         const float extra =
-            5.0f - Timer_AsFloat(&bullet->start_fast.timer) * 5.0f / 16.0f;
+            5.0f - Timer_GetFloat(&bullet->start_fast.timer) * 5.0f / 16.0f;
         M_SetVelocity(
             &bullet->velocity, bullet->angle,
             (extra + bullet->speed) * GameTime_GetSpeed());
@@ -463,7 +463,7 @@ static void M_Turn(BULLET *const bullet, const BULLET_FLAG flag)
         Timer_Set(&bullet->turn.timer, 0);
     } else {
         speed = bullet->speed
-            - Timer_AsFloat(&bullet->turn.timer) * bullet->speed
+            - Timer_GetFloat(&bullet->turn.timer) * bullet->speed
                 / (float)bullet->turn.frames;
     }
     M_SetVelocity(
@@ -641,7 +641,7 @@ static void M_HitLaser(
 static void M_FadeLaser(LASER *const laser)
 {
     int32_t alpha = X87_Ftol(
-        Timer_AsFloat(&laser->timer) * 255.0f / (float)laser->start_frames);
+        Timer_GetFloat(&laser->timer) * 255.0f / (float)laser->start_frames);
     if (alpha > 0xff) {
         alpha = 0xff;
     }
@@ -687,7 +687,7 @@ static bool M_UpdateLaser(LASER *const laser)
                 : laser->start_frames;
             const float width =
                 laser->start_frames - grow_frames < laser->timer.current
-                ? Timer_AsFloat(&laser->timer) * laser->width
+                ? Timer_GetFloat(&laser->timer) * laser->width
                     / (float)laser->start_frames
                 : 1.2f;
             laser->shown_width = width;
@@ -722,7 +722,7 @@ static bool M_UpdateLaser(LASER *const laser)
             M_FadeLaser(laser);
         } else if (laser->end_frames > 0) {
             const float width = laser->width
-                - Timer_AsFloat(&laser->timer) * laser->width
+                - Timer_GetFloat(&laser->timer) * laser->width
                     / (float)laser->end_frames;
             laser->beam.scale_x = width / 16.0f;
             size.x = width / 2.0f;

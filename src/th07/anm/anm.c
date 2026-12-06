@@ -1176,7 +1176,7 @@ static void M_Interpolate(ANM_VM *const vm, const ANM_INTERP interp)
         t = 1.0f;
         vm->interp_length[interp] = 0;
     } else {
-        t = Timer_AsFloat(time) / (float)vm->interp_length[interp];
+        t = Timer_GetFloat(time) / (float)vm->interp_length[interp];
     }
     t = M_Ease(vm->interp_ease[interp], t);
     switch (interp) {

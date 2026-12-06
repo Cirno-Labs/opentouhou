@@ -299,8 +299,8 @@ TEST(as_float_adds_the_fraction_to_the_count)
     TIMER timer;
     Timer_Set(&timer, 10);
     Timer_TickAt(&timer, 0.25f);
-    CHECK_EQ_INT(M_Bits(Timer_AsFloat(&timer)), M_Bits(10.25f));
+    CHECK_EQ_INT(M_Bits(Timer_GetFloat(&timer)), M_Bits(10.25f));
     Timer_Set(&timer, 16777217);
     Timer_TickAt(&timer, 0.5f);
-    CHECK_EQ_INT(M_Bits(Timer_AsFloat(&timer)), 0x4b800000);
+    CHECK_EQ_INT(M_Bits(Timer_GetFloat(&timer)), 0x4b800000);
 }

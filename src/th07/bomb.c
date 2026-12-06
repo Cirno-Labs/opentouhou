@@ -780,8 +780,8 @@ static void M_MarisaB(void)
             BOMB_PART *const laser = &m_Bomb.parts[i];
             ANM_VM *const vm = &laser->vms[0];
             const float turn = m_Bomb.start_pos.x < 192.0f
-                ? Timer_AsFloat(timer) * MATH_PI / 30.0f / duration
-                : Timer_AsFloat(timer) * -MATH_PI / 30.0f / duration;
+                ? Timer_GetFloat(timer) * MATH_PI / 30.0f / duration
+                : Timer_GetFloat(timer) * -MATH_PI / 30.0f / duration;
             laser->laser_angle = Angle_AddNormalize(laser->laser_angle, turn);
             const float angle = laser->laser_angle;
             vm->pos = m_PlayerPos;

@@ -962,7 +962,7 @@ TEST(a_fast_start_slows_to_the_speed_over_sixteen_frames)
     const BULLET_COMMAND command = { .flag = BULLET_FLAG_START_FAST };
     const BULLET *const bullet = M_FireCommands(&command, 1);
     for (int32_t i = 0; i < 33; i++) {
-        const float t = Timer_AsFloat(&bullet->start_fast.timer);
+        const float t = Timer_GetFloat(&bullet->start_fast.timer);
         M_Frame();
         const float extra = 5.0f - t * 5.0f / 16.0f;
         CHECK(M_SameVec(
