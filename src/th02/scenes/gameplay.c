@@ -4,6 +4,7 @@
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/gameplay.h"
+#include "th02/high_scores.h"
 #include "th02/input.h"
 #include "th02/performance.h"
 #include "th02/scenes/high_scores.h"

@@ -8,6 +8,7 @@
 #include "th03/display/draw.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/high_scores.h"
 #include "th03/input.h"
 #include "th03/session.h"
 #include "th03/wait.h"
@@ -53,11 +54,6 @@ static struct {
     bool name_first;
     bool fade_music;
 } m_Scores;
-
-static HIGH_SCORES m_HighScores;
-static bool m_SavePending;
-
-const HIGH_SCORES *const g_HighScores = &m_HighScores;
 
 static const char m_Alphabet[] =
     "ABCDEFGHIJKLM   NOPQRSTUVWXYZ   0123456789.,!?";
@@ -414,15 +410,6 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     return events;
 }
 
-RESULT HighScores_FlushSaves(void)
-{
-    if (!m_SavePending) {
-        return OK;
-    }
-    m_SavePending = false;
-    return Saves_SaveHighScores(Shell_GetUserFiles(), &m_HighScores);
-}
-
 static SCENE_EVENT M_Next(void)
 {
     const SESSION *const session = g_Session;
@@ -439,9 +426,11 @@ static SCENE_EVENT M_Next(void)
 static void M_Update(void)
 {
     const M_EVENTS events = M_Step(g_Input);
-    m_SavePending |= events.save_scores;
+    if (events.save_scores) {
+        HighScores_QueueSave();
+    }
     if (events.complete) {
-        if (Saves_AreCharactersUnlocked(&m_HighScores)) {
+        if (Saves_AreCharactersUnlocked(g_HighScores)) {
             Session_UnlockCharacters();
         }
         Scene_Notify(M_Next());
@@ -456,17 +445,15 @@ static RESULT M_Begin(const SCENE from)
     Audio_StopSong();
     Shell_RequestSaveSettings();
     Session_ShowScores(from == SCENE_TITLE);
-    M_Start(&g_Assets->scores, &m_HighScores, session);
+    M_Start(&g_Assets->scores, HighScores_Edit(), session);
     return OK;
 }
 
 // Loads the high scores and the character unlock they hold.
 static RESULT M_Init(void)
 {
-    m_SavePending = false;
-    MUST(Saves_LoadHighScores(
-        Shell_GetFiles(), Shell_GetUserFiles(), &m_HighScores));
-    if (Saves_AreCharactersUnlocked(&m_HighScores)) {
+    MUST(HighScores_Load());
+    if (Saves_AreCharactersUnlocked(g_HighScores)) {
         Session_UnlockCharacters();
     }
     return OK;

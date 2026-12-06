@@ -96,6 +96,7 @@ th03_version = custom_target(
 
 th03_main_lib = static_library(
   'th03_main',
+  'high_scores.c',
   'program.c',
   'scene.c',
   'scenes/battle.c',

@@ -7,6 +7,7 @@
 #include "tests/th03/fakes/scene.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/high_scores.h"
 #include "th03/scenes/high_scores.h"
 
 #include "core/base/arena.h"
