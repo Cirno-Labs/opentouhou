@@ -11,7 +11,7 @@
 // Walks the network of thcrap repositories that manager.h describes, and
 // finds patches in it with the patches that they depend on. Ids and patch
 // names become folder names, so one that is empty, "." or "..", or has a
-// control character or one of / \ : * ? " < > | is skipped.
+// control byte or one of / \ : * ? " < > | is skipped.
 
 // Holds one repository of the network.
 typedef struct {

@@ -16,7 +16,7 @@
 // Converts size bytes of CP932 text to UTF-8.
 RESULT Cp932_Decode(const char *bytes, size_t size, char **utf8);
 
-// Converts size bytes of UTF-8 text to CP932. A character that CP932 cannot
+// Converts size bytes of UTF-8 text to CP932. A code point that CP932 cannot
 // represent is a failure.
 RESULT Cp932_Encode(const char *utf8, size_t size, char **bytes);
 

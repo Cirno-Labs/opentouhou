@@ -67,7 +67,7 @@ TEST(color_pixels_and_embedded_palette_keep_the_original_component_order)
     Arena_Free(&arena);
 }
 
-TEST(color_files_without_a_palette_keep_the_first_character_code)
+TEST(color_files_without_a_palette_keep_the_first_code_point)
 {
     uint8_t bytes[37] = {};
     M_Header(bytes, 3);

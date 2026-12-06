@@ -197,11 +197,11 @@ bool TextRaster_IsSimple(
     return true;
 }
 
-static const FONT *M_CharacterFont(
-    const FONT *const font, const uint32_t character)
+static const FONT *M_CodePointFont(
+    const FONT *const font, const uint32_t code_point)
 {
     for (const FONT *f = font; f != nullptr; f = f->fallback) {
-        if (FT_Get_Char_Index(f->raster_face, character) != 0) {
+        if (FT_Get_Char_Index(f->raster_face, code_point) != 0) {
             return f;
         }
     }
@@ -229,11 +229,11 @@ RESULT TextRaster_MeasureSimple(
     const char *cursor = text;
     size_t remaining = size;
     while (remaining != 0) {
-        const uint32_t character = SDL_StepUTF8(&cursor, &remaining);
-        const FONT *const f = M_CharacterFont(font, character);
+        const uint32_t code_point = SDL_StepUTF8(&cursor, &remaining);
+        const FONT *const f = M_CodePointFont(font, code_point);
         int32_t advance = 0;
         MUST(M_Advance(
-            f, FT_Get_Char_Index(f->raster_face, character), &advance));
+            f, FT_Get_Char_Index(f->raster_face, code_point), &advance));
         pen += advance;
         FAIL_IF(pen > INT32_MAX, "GDI text exceeds the image limit");
     }
@@ -260,9 +260,9 @@ RESULT TextRaster_RenderSimple(
     const char *cursor = text;
     size_t remaining = size;
     while (remaining != 0) {
-        const uint32_t character = SDL_StepUTF8(&cursor, &remaining);
-        const FONT *const f = M_CharacterFont(font, character);
-        const uint32_t index = FT_Get_Char_Index(f->raster_face, character);
+        const uint32_t code_point = SDL_StepUTF8(&cursor, &remaining);
+        const FONT *const f = M_CodePointFont(font, code_point);
+        const uint32_t index = FT_Get_Char_Index(f->raster_face, code_point);
         int32_t advance = 0;
         result = M_Advance(f, index, &advance);
         if (!IS_OK(result)) {

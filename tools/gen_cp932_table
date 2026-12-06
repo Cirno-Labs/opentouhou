@@ -8,9 +8,9 @@ Python's cp932 codec, which follows Windows code page 932: JIS X 0208,
 the NEC and IBM extensions, the user-defined area, ASCII and half-width
 katakana.
 
-Several byte sequences decode to the same character for about 400
-characters. The encoder table holds the one that Windows encodes the
-character to: the lowest sequence outside the NEC-selected IBM extensions
+Several byte sequences decode to the same code point for about 400
+code points. The encoder table holds the one that Windows encodes the
+code point to: the lowest sequence outside the NEC-selected IBM extensions
 (lead bytes 0xED and 0xEE). Python's encoder differs from Windows for 373
 of them, so it is not used.
 """

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fail when a Markdown or text line runs past 80 columns.
 
-Takes the paths of Markdown and text files. Wide characters, such as kanji
+Takes the paths of Markdown and text files. Wide code points, such as kanji
 and kana, count as two columns. A longer line passes when it is a table
-row, sits in a fenced code block, is a single word without wide characters,
+row, sits in a fenced code block, is a single word without wide code points,
 or fits once its link targets are left out: wrapping a link reads worse.
 """
 
@@ -18,7 +18,7 @@ MESSAGE = f"wrap at {WIDTH} columns"
 
 
 def width(text: str) -> int:
-    """Return the columns text takes, wide characters counting two."""
+    """Return the columns text takes, wide code points counting two."""
     return sum(2 if unicodedata.east_asian_width(char) in "WF" else 1 for char in text)
 
 

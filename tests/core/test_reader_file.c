@@ -294,7 +294,7 @@ TEST(result_still_names_the_path_after_close)
 
 TEST(a_long_path_is_cut_at_the_start)
 {
-    // Nests the file past the 260 characters that Windows allows for a path
+    // Nests the file past the 260 UTF-16 units that Windows allows for a path
     // without the extended form.
     char *directory = TestDir_Prepare("long_path");
     for (int i = 0; i < 10; i++) {

@@ -84,7 +84,7 @@ static uint64_t M_Absolute(const READER *const reader, const uint64_t position)
 
 // Returns where the part of name to keep starts, so that " in ...<part>"
 // fits in capacity bytes with its terminator: at a '/' when one leaves
-// enough room, else at the first whole UTF-8 character that does.
+// enough room, else at the first whole UTF-8 code point that does.
 static const char *M_PathTail(const char *const name, const size_t capacity)
 {
     const size_t fixed = strlen(" in ...") + 1;

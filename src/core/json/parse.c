@@ -315,8 +315,7 @@ static RESULT M_ParseString(
             return M_Fail(parser, parser->offset, "line break in string");
         } else if (c < 0x20 && c != '\t') {
             return M_Fail(
-                parser, parser->offset,
-                "unescaped control character in string");
+                parser, parser->offset, "unescaped control byte in string");
         } else if (c < 0x80) {
             if (out != nullptr) {
                 out[*size] = (char)c;

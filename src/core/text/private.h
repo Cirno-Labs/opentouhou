@@ -12,7 +12,7 @@ struct FONT {
     void *raster_face;
     bool native_bold;
     int32_t bold_advance_adjust;
-    // The font that gives the characters font lacks, or nullptr.
+    // The font that gives the code points font lacks, or nullptr.
     FONT *fallback;
 };
 

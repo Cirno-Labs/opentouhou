@@ -403,7 +403,7 @@ TEST(bdf_refuses_bad_glyphs)
     CHECK(!M_GlyphReads("BBX 16 1 0 0\nBITMAP\nFFXF\n"));
 }
 
-TEST(characters_without_a_cell)
+TEST(code_points_without_a_cell)
 {
     uint8_t *const data = M_T98();
     READER reader;

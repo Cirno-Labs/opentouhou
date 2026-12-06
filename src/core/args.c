@@ -284,7 +284,7 @@ static RESULT M_Check(const M_PARSE *const parse)
     return OK;
 }
 
-// Starts a word of length characters: indents a new line, wraps a full one,
+// Starts a word of length bytes: indents a new line, wraps a full one,
 // or puts a space after the previous word.
 static void M_StartWord(M_LINE *const line, const size_t length)
 {
