@@ -16,7 +16,7 @@ typedef struct {
     int16_t height_minus_shot;
 } BOSS_SHOT_HITBOX;
 
-// Applies debug damage and Orb or bomb hits: flashes, decrements HP, reflects
+// Applies Orb and bomb hits: flashes, decrements HP, reflects
 // the Orb and adds hit_score. Shots hit even during invincibility.
 // Capture boss_palette before battle: flashing changes saved and the DAC.
 void BossHit_UpdateAndRender(

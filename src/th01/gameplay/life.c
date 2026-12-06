@@ -178,7 +178,6 @@ static bool M_Exit(void)
     }
     Video_SetScroll(0);
     Session_KeepExitRand();
-    Boss_ClearTestDamage();
     Player_SetBombFrame(200);
     if (g_Stage->cleared) {
         Player_ClearHit();
