@@ -2,7 +2,8 @@
 
 // A fake th03/charge.c. Each call logs its name with Fake_Called and
 // counts in fake_Charge. Charge_Add and Charge_AddHyper return what
-// fake_Charge holds; updates and hits are silent and hit nothing.
+// fake_Charge holds; updates and hits are silent and hit nothing. The
+// character strategies are empty and the shared helpers do nothing.
 
 #include "th03/charge.h"
 

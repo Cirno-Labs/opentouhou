@@ -58,3 +58,55 @@ void Charge_Draw(
 {
     Fake_Called("Charge_Draw");
 }
+
+const CHARGE_STRATEGY g_ChargeReimu = {};
+const CHARGE_STRATEGY g_ChargeMima = {};
+const CHARGE_STRATEGY g_ChargeMarisa = {};
+const CHARGE_STRATEGY g_ChargeEllen = {};
+const CHARGE_STRATEGY g_ChargeKotohime = {};
+const CHARGE_STRATEGY g_ChargeKana = {};
+const CHARGE_STRATEGY g_ChargeRikako = {};
+const CHARGE_STRATEGY g_ChargeChiyuri = {};
+const CHARGE_STRATEGY g_ChargeYumemi = {};
+
+void Charge_Advance(MATH16_VECTOR *const center, const MATH16_VECTOR velocity)
+{
+    Fake_Called("Charge_Advance");
+}
+
+bool Charge_Outside(const MATH16_VECTOR center, const int16_t radius)
+{
+    Fake_Called("Charge_Outside");
+    return false;
+}
+
+bool Charge_Overlap(
+    const MATH16_VECTOR center, const MATH16_VECTOR left,
+    const MATH16_VECTOR right, const int16_t margin)
+{
+    Fake_Called("Charge_Overlap");
+    return false;
+}
+
+void Charge_Circle(
+    const uint8_t player, const MATH16_VECTOR left, const MATH16_VECTOR radius,
+    const int16_t shift)
+{
+    Fake_Called("Charge_Circle");
+}
+
+SPRITE_VIEW Charge_View(
+    const PI_IMAGE *const picture, const uint16_t x, const uint16_t y,
+    const uint16_t width, const uint16_t height)
+{
+    Fake_Called("Charge_View");
+    return (SPRITE_VIEW) {};
+}
+
+void Charge_Put(
+    const CHARGE_DRAW *const draw, const SPRITE_VIEW sprite,
+    const MATH16_VECTOR center, const int16_t x, const int16_t y,
+    const int16_t color, const DRAW_BLEND blend)
+{
+    Fake_Called("Charge_Put");
+}
