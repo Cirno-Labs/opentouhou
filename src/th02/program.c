@@ -255,7 +255,7 @@ static RESULT M_Init(void)
 
     Session_Init();
     Session_SetReduceEffects(g_Settings->reduce_effects);
-    MUST(Scene_Register(M_Enter));
+    MUST(Scene_Register(SCENE_LOGO, M_Enter));
     MUST(Present_Init());
     m_Program.initialized = true;
     return OK;
