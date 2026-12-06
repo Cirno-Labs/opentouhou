@@ -33,8 +33,8 @@ static inline void Th01Test_ResetWorld(void)
     Orb_Init();
     Shots_Init();
     Pellets_Init();
-    Palette_Init(&g_Palette);
-    memset(&g_StagePalette, 0, sizeof(g_StagePalette));
+    Palette_Init();
+    Palette_SetStage(&(const PALETTE) {});
     Boss_Init();
     Random_Seed(0);
     StageObjects_Clear();

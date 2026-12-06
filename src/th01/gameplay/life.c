@@ -138,8 +138,7 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
 static void M_BeginBlackOut(const SCENE_EVENT event)
 {
     m_BlackOutEvent = event;
-    Palette_BeginFade(
-        &g_Gameplay.switch_fade, &g_Palette, PALETTE_FADE_BLACK_OUT);
+    Palette_BeginFade(&g_Gameplay.switch_fade, PALETTE_FADE_BLACK_OUT);
     Wait_BeginEdge(&g_Gameplay.wait);
     Wait_Mask(true);
     m_LifePhase = GP_LIFE_BLACK_OUT;
@@ -357,7 +356,7 @@ bool Gameplay_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         if (!Wait_EdgeReady(&g_Gameplay.wait)) {
             return false;
         }
-        Palette_FadeStep(&g_Gameplay.switch_fade, &g_Palette);
+        Palette_FadeStep(&g_Gameplay.switch_fade);
         if (g_Gameplay.switch_fade.remaining > 0) {
             Wait_BeginEdge(&g_Gameplay.wait);
             return true;

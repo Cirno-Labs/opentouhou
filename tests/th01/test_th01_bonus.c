@@ -108,28 +108,28 @@ TEST(row_transition_empty_scan_fades_and_final_delay)
     Video_Init(a);
     memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
-    PALETTE_STATE palette = {};
+    Palette_Set(&(const PALETTE) {});
     PALETTE target;
     memset(&target, 15, sizeof(target));
     Bonus_InitRowTransition();
     Wait_BeginApplication();
     Bonus_BeginRowTransition();
-    CHECK(!Bonus_ResumeRowTransition(&palette, &target));
+    CHECK(!Bonus_ResumeRowTransition(&target));
     CHECK_EQ_INT(Th01Test_Pixel(0, 639, 0), 3);
     static uint8_t frozen[VIDEO_PAGE_SIZE];
     for (int32_t step = 0; step < 70; step++) {
         memcpy(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE);
-        CHECK(!Bonus_ResumeRowTransition(&palette, &target));
+        CHECK(!Bonus_ResumeRowTransition(&target));
         CHECK(memcmp(frozen, g_Video->pages[0], VIDEO_PAGE_SIZE) == 0);
         M_Ready(2);
-        const bool ready = Bonus_ResumeRowTransition(&palette, &target);
+        const bool ready = Bonus_ResumeRowTransition(&target);
         CHECK(ready == (step == 69));
         CHECK_EQ_INT(g_WaitVSync->count1, 0);
     }
     CHECK(memcmp(g_Video->pages[0], g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
-    CHECK_EQ_INT(palette.saved.colors[0][0], 15);
+    CHECK_EQ_INT(g_Palette->saved.colors[0][0], 15);
     CHECK_EQ_INT(g_Video->palette[0].red, 255);
-    CHECK(Bonus_ResumeRowTransition(&palette, &target));
+    CHECK(Bonus_ResumeRowTransition(&target));
     Arena_Free(&arena);
 }
 
@@ -186,7 +186,9 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     Input_DisableBomb(97);
     memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
-    memset(&g_StagePalette, 11, sizeof(g_StagePalette));
+    PALETTE stage;
+    memset(&stage, 11, sizeof(stage));
+    Palette_SetStage(&stage);
     Video_SelectDrawingPage(1);
     Wait_BeginApplication();
     INPUT_SAMPLE raw = {};
@@ -195,7 +197,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     CHECK_EQ_INT(Th01Test_Pixel(0, 32, 180), 5);
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 179), 6);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
-    CHECK_EQ_INT(g_Palette.saved.colors[0][0], 11);
+    CHECK_EQ_INT(g_Palette->saved.colors[0][0], 11);
     static uint8_t frozen[VIDEO_PAGE_SIZE];
     for (int32_t delay = 0; delay < 24; delay++) {
         const uint32_t score = g_Stage->score;
@@ -320,14 +322,14 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     M_Ready(50);
     CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
     CHECK_EQ_INT(Th01Test_Pixel(1, 0, 0), 14);
-    CHECK_EQ_INT(g_Palette.resource.colors[0][0], 13);
+    CHECK_EQ_INT(g_Palette->resource.colors[0][0], 13);
     for (int32_t i = 0; i < 70; i++) {
         M_Ready(2);
         CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
     }
     CHECK_EQ_INT(Th01Test_Pixel(0, 224, 14), 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 256, 14), 5);
-    CHECK_EQ_INT(g_Palette.saved.colors[0][0], 13);
+    CHECK_EQ_INT(g_Palette->saved.colors[0][0], 13);
     M_Ready(30);
     CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
     CHECK_EQ_INT(g_Stage->score, 390000);
