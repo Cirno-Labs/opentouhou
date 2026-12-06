@@ -288,3 +288,14 @@ const SAVES_CLOCK *Saves_GetClock(void);
 
 // Returns whether Saves_RefuseReplays refuses replays.
 bool Saves_RefusesReplays(void);
+
+// Fills lists with the defaults, then inserts the high scores of file.
+void Saves_LoadScoreLists(
+    const SCORE_FILE *file,
+    SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT]);
+
+// Replaces score.dat with one written from lists and records. Draws the
+// file's key and random byte from the gameplay RNG.
+void Saves_PutScoreLists(
+    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SCORE_RECORDS *records);

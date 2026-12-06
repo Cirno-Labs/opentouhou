@@ -19,7 +19,6 @@
 #include "core/base/memory.h"
 #include "stg/chain.h"
 #include "stg/note.h"
-#include "stg/random.h"
 #include "stg/translation.h"
 
 #include <string.h>
@@ -1150,19 +1149,9 @@ static RESULT M_Begin(const bool entry)
     if (board->state != M_STATE_PRACTICE) {
         MUST(M_LoadGraphics(board));
     }
-    for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
-        for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            Saves_InitScoreList(&board->scores[d][shot], d);
-        }
-    }
     board->saved_cursor = 0;
-    const SCORE_FILE *const file = Saves_GetScoreFile();
     board->score_loaded = true;
-    for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
-        for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            Saves_LoadHighScores(file, &board->scores[d][shot], shot, d);
-        }
-    }
+    Saves_LoadScoreLists(Saves_GetScoreFile(), board->scores);
     if (board->state != M_STATE_NAME_ENTRY
         && board->state != M_STATE_PRACTICE) {
         Progress_Load();
@@ -1184,21 +1173,12 @@ static RESULT M_Begin(const bool entry)
 
 static void M_SaveScoreFile(const M_BOARD *const board)
 {
-    const uint8_t key = (uint8_t)Random_U16InRange(256);
-    const uint8_t random = (uint8_t)Random_U16InRange(256);
     const SCORE_RECORDS records = {
         .spell_cards = g_Progress->spell_cards,
         .clears = g_Progress->clears,
         .practice = g_Progress->practice,
     };
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    Saves_WriteScoreFile(
-        &writer, Saves_GetScoreFile(), board->scores, &records, key, random);
-    size_t size;
-    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
-    Result_Ignore(Writer_Close(&writer));
-    Saves_PutScoreFile(data, size);
+    Saves_PutScoreLists(board->scores, &records);
 }
 
 static void M_End(const SCENE to)
