@@ -1,4 +1,4 @@
-#include "th01/assets/loaders/grz.h"
+#include "th01/assets/loaders/pictures.h"
 
 #include <string.h>
 
@@ -138,7 +138,19 @@ static void M_Publish(
     *out = image;
 }
 
-RESULT Grz_LoadImage(
+RESULT Pictures_Load(
+    VFS *const files, const char *const path, const VFS_MODE mode,
+    const ALLOCATOR *const allocator, PI_IMAGE *const out)
+{
+    READER reader;
+    MUST(Vfs_Open(files, path, mode, &reader));
+    const RESULT result = Pi_Load(&reader, allocator, out);
+    Reader_Close(&reader);
+    MUST(result, "%s", path);
+    return OK;
+}
+
+RESULT Pictures_LoadGrx(
     READER *const reader, const ALLOCATOR *const allocator, GRX *const out)
 {
     *out = (GRX) {};
@@ -158,7 +170,7 @@ RESULT Grz_LoadImage(
     return result;
 }
 
-RESULT Grz_Load(
+RESULT Pictures_LoadGrz(
     READER *const reader, const ALLOCATOR *const allocator, GRZ *const out)
 {
     *out = (GRZ) {};

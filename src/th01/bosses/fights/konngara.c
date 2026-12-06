@@ -1,4 +1,4 @@
-#include "th01/assets/loaders/grz.h"
+#include "th01/assets/loaders/pictures.h"
 #include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
@@ -140,7 +140,7 @@ static RESULT M_LoadBody(
 {
     READER reader;
     MUST(Vfs_Open(vfs, "BOSS8.GRZ", VFS_IN_MEMORY, &reader));
-    const RESULT result = Grz_Load(&reader, a, out);
+    const RESULT result = Pictures_LoadGrz(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
