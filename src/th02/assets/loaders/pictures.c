@@ -5,11 +5,11 @@
 #include <string.h>
 
 RESULT Pictures_Load(
-    VFS *const files, const char *const path, const VFS_MODE mode,
-    const ALLOCATOR *const allocator, PI_IMAGE *const out)
+    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
+    PI_IMAGE *const out)
 {
     READER reader;
-    MUST(Vfs_Open(files, path, mode, &reader));
+    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
     const RESULT result = Pi_Load(&reader, allocator, out);
     Reader_Close(&reader);
     MUST(result, "%s", path);
@@ -155,7 +155,7 @@ RESULT Pictures_LoadPicture(
     PICTURE *const out)
 {
     PI_IMAGE image;
-    MUST(Pictures_Load(files, path, VFS_STREAM, allocator, &image));
+    MUST(Pictures_Load(files, path, allocator, &image));
     FAIL_IF(
         image.width > VIDEO_WIDTH || image.height > VIDEO_HEIGHT
             || (image.width & 1) != 0,

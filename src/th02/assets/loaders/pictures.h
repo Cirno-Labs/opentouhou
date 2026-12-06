@@ -71,8 +71,7 @@ RESULT Pictures_LoadPalette(READER *reader, uint8_t colors[16][3]);
 // Opens path and decodes one PI image; the allocator must free
 // individually. Fails with path in its message.
 RESULT Pictures_Load(
-    VFS *files, const char *path, VFS_MODE mode, const ALLOCATOR *allocator,
-    PI_IMAGE *out);
+    VFS *files, const char *path, const ALLOCATOR *allocator, PI_IMAGE *out);
 
 // Loads the backdrop; the allocator must free individually.
 RESULT Pictures_LoadBackdrop(
