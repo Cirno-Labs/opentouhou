@@ -115,7 +115,10 @@ Rules:
   it (`gui.h`) and one prefix. That header only includes the headers of
   its parts, which carry the declarations; other modules may include a
   part's header directly (`core/math/vec.h`). A directory of separate
-  modules (`scenes/`, `bosses/`) has no umbrella header.
+  modules (`scenes/`, `bosses/`) has no umbrella header. The library
+  folders of `core` (`core/base/`, `core/io/`, `core/math/`) are
+  directories of separate modules with bare prefixes (`Array_`,
+  `Reader_`, `Vec3_`); each may have one header that includes them all.
 - A directory inside a split module is a part of it with a compound
   prefix (`enemy/ecl/` exports `EnemyEcl_*`); the umbrella header need
   not include its headers.
@@ -131,7 +134,9 @@ Rules:
 - Each module uses one prefix: its own name. `background.h` exports
   `Background_*`, not `BackgroundScroll_*`. A part with a compound
   prefix counts as a module of its own here: `pmd/fm.h` exports only
-  `PmdFm_*`, and `pmd/driver.h` none of them.
+  `PmdFm_*`, and `pmd/driver.h` none of them. A type with functions
+  of its own may carry its own prefix in its module's header
+  (`ArchiveEntry_` in `archive/read.h`, `GfxView_` in `gfx/draw.h`).
 - Do not write the same module twice for different bosses, effects
   or scenes. Write one module and give it a strategy table per case,
   like `g_BossMima`, a `BOSS_STRATEGY`. Add a strategy table only when
