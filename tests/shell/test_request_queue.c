@@ -212,7 +212,7 @@ TEST(a_joystick_press_counts_and_a_key_does_not)
 TEST(requests_apply_in_order_after_the_queue)
 {
     INPUT_STATE *const input = M_CreateInput();
-    SHELL_REQUESTS requests = { .fullscreen = -1 };
+    SHELL_REQUESTS requests = {};
     ShellRequests_Add(
         &requests,
         (SHELL_REQUEST) { SHELL_REQUEST_UNBIND, 0, M_Binding("south") });
@@ -240,7 +240,7 @@ TEST(the_pad_reset_keeps_the_keyboard)
     Input_Bind(input, &m_Schema, 0, 0, M_Binding("c"));
     Input_Unbind(input, &m_Schema, 0, 0, M_Binding("south"));
     Input_Bind(input, &m_Schema, 0, 0, M_Binding("north"));
-    SHELL_REQUESTS requests = { .fullscreen = -1 };
+    SHELL_REQUESTS requests = {};
     ShellRequests_Add(
         &requests, (SHELL_REQUEST) { .type = SHELL_REQUEST_RESET_PAD });
     ShellRequests_ApplyInput(&requests, input, &m_Schema);
@@ -251,7 +251,7 @@ TEST(the_pad_reset_keeps_the_keyboard)
 
 TEST(a_full_queue_drops_further_requests)
 {
-    SHELL_REQUESTS requests = { .fullscreen = -1 };
+    SHELL_REQUESTS requests = {};
     for (int32_t i = 0; i < SHELL_REQUEST_COUNT + 3; i++) {
         ShellRequests_Add(
             &requests, (SHELL_REQUEST) { .type = SHELL_REQUEST_RESET_PAD });

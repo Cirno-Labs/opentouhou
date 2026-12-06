@@ -23,6 +23,7 @@
 #include "shell/game/request_queue.h"
 #include "shell/game/screenshot.h"
 #include "shell/game/settings.h"
+#include "shell/game/window.h"
 #include "shell/log_file.h"
 
 #include <SDL3/SDL.h>
@@ -53,9 +54,6 @@ typedef struct SHELL_CONTEXT SHELL_CONTEXT;
 
 struct SHELL_CONTEXT {
     const GAME_DESC *desc;
-    SDL_Window *window;
-    SDL_GLContext gl_context;
-    bool vsync;
     bool game_init_called;
     INPUT_STATE *input;
     // Holds desc->input_schema->players input structs, one after
@@ -123,7 +121,9 @@ static void M_OpenPatches(SHELL_CONTEXT *const ctx)
 
 static void M_WriteSettings(const SHELL_CONTEXT *const ctx, INI *const ini)
 {
-    Config_Save(&g_ShellSettingsSchema, ini, &ctx->settings);
+    SHELL_SETTINGS settings = ctx->settings;
+    settings.fullscreen = Shell_IsFullscreen();
+    Config_Save(&g_ShellSettingsSchema, ini, &settings);
     if (ctx->desc->save_settings != nullptr) {
         ctx->desc->save_settings(ini);
     }
@@ -182,47 +182,6 @@ static RESULT M_CheckData(SHELL_CONTEXT *const ctx)
     return result;
 }
 
-static RESULT M_CreateWindow(SHELL_CONTEXT *const ctx)
-{
-#ifdef __EMSCRIPTEN__
-    // The browser offers WebGL 2, which is OpenGL ES 3.0.
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
-#else
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(
-        SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-#endif
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-#ifdef __APPLE__
-    // macOS offers a 3.3 core context only when it is forward-compatible.
-    SDL_GL_SetAttribute(
-        SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
-#endif
-
-    ctx->window = SDL_CreateWindow(
-        ctx->desc->title, ctx->desc->logical_width, ctx->desc->logical_height,
-        SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
-    FAIL_IF(
-        ctx->window == nullptr, "Cannot create the window: %s", SDL_GetError());
-
-    ctx->gl_context = SDL_GL_CreateContext(ctx->window);
-    FAIL_IF(
-        ctx->gl_context == nullptr,
-        "Cannot create an OpenGL 3.3 core context: %s", SDL_GetError());
-
-    MUST(Gfx_Init(
-        ctx->window, ctx->desc->logical_width, ctx->desc->logical_height));
-
-    ctx->vsync = SDL_GL_SetSwapInterval(1);
-    if (!ctx->vsync) {
-        LOG_INFO("Vsync is not available: %s", SDL_GetError());
-    }
-    return OK;
-}
-
 // Prepares stdout for printing. On Windows, a release build has no console
 // of its own, so stdout goes to the console of the shell that started it,
 // unless stdout already goes to a pipe or a file.
@@ -268,15 +227,6 @@ static void M_PrintVersion(const GAME_DESC *const desc)
     M_OpenStdout();
     printf("%s %s\n", desc->id, desc->version);
     fflush(stdout);
-}
-
-static RESULT M_SetFullscreen(SHELL_CONTEXT *const ctx, const bool fullscreen)
-{
-    FAIL_IF(
-        !SDL_SetWindowFullscreen(ctx->window, fullscreen),
-        "Cannot change fullscreen mode: %s", SDL_GetError());
-    ctx->settings.fullscreen = fullscreen;
-    return OK;
 }
 
 // Starts the program. Sets *done when the command line asks only for the
@@ -335,11 +285,8 @@ static RESULT M_Init(
     if (ctx->folders.user_dir != nullptr) {
         MUST(Vfs_MountDir(ctx->user_files, "", ctx->folders.user_dir, 0, true));
     }
-    FAIL_IF(
-        !SDL_Init(SDL_INIT_VIDEO), "Cannot initialize SDL: %s", SDL_GetError());
-    MUST(M_CreateWindow(ctx));
-
-    ctx->requests.fullscreen = -1;
+    MUST(Shell_OpenWindow(
+        ctx->desc->title, ctx->desc->logical_width, ctx->desc->logical_height));
 
     if (found) {
         ctx->ini_path =
@@ -360,9 +307,8 @@ static RESULT M_Init(
     MUST(Shell_ResetFonts(true));
     Shell_AddFontDir(ctx->files, "opentouhou/fonts");
     M_OpenPatches(ctx);
-    if (ctx->settings.fullscreen
-        && !Result_Log(M_SetFullscreen(ctx, true), LOG_LEVEL_WARNING)) {
-        ctx->settings.fullscreen = false;
+    if (ctx->settings.fullscreen) {
+        Shell_SetFullscreen(true);
     }
 
     ctx->input = Input_Create(ctx->desc->input_schema, &g_HeapAllocator);
@@ -408,13 +354,7 @@ static void M_ApplyRequests(SHELL_CONTEXT *const ctx)
 {
     ShellRequests_ApplyInput(
         &ctx->requests, ctx->input, ctx->desc->input_schema);
-    if (ctx->requests.fullscreen >= 0) {
-        const bool fullscreen = ctx->requests.fullscreen != 0;
-        ctx->requests.fullscreen = -1;
-        if (fullscreen != ctx->settings.fullscreen) {
-            Result_Log(M_SetFullscreen(ctx, fullscreen), LOG_LEVEL_WARNING);
-        }
-    }
+    Shell_ApplyFullscreenRequest();
     if (ctx->requests.save_settings) {
         ctx->requests.save_settings = false;
         M_SaveSettings(ctx);
@@ -483,16 +423,6 @@ void Shell_RequestResetPadBindings(void)
         (SHELL_REQUEST) { .type = SHELL_REQUEST_RESET_PAD });
 }
 
-bool Shell_IsFullscreen(void)
-{
-    return m_Context.settings.fullscreen;
-}
-
-void Shell_RequestFullscreen(const bool fullscreen)
-{
-    m_Context.requests.fullscreen = fullscreen ? 1 : 0;
-}
-
 SHELL_STATUS Shell_Init(const GAME_DESC *const desc, int argc, char *argv[])
 {
     m_Context.desc = desc;
@@ -532,11 +462,7 @@ SHELL_STATUS Shell_Event(const SDL_Event *const event)
     if (event->type == SDL_EVENT_QUIT) {
         return SHELL_SUCCESS;
     }
-    if (event->type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN) {
-        m_Context.settings.fullscreen = true;
-    } else if (event->type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) {
-        m_Context.settings.fullscreen = false;
-    }
+    Shell_HandleWindowEvent(event);
     return SHELL_CONTINUE;
 }
 
@@ -578,8 +504,7 @@ SHELL_STATUS Shell_Iterate(void)
         &g_ShellHotkeysSchema, &ctx->hotkeys, &hotkeys, &ctx->hotkeys_edges);
     ctx->hotkeys = hotkeys;
     if (ctx->hotkeys_edges.fullscreen) {
-        Result_Log(
-            M_SetFullscreen(ctx, !ctx->settings.fullscreen), LOG_LEVEL_WARNING);
+        Shell_SetFullscreen(!Shell_IsFullscreen());
     }
     if (ctx->hotkeys_edges.screenshot) {
         ctx->screenshot_pending = true;
@@ -597,20 +522,8 @@ SHELL_STATUS Shell_Iterate(void)
         }
     }
 
-    int width;
-    int height;
-    SDL_GetWindowSizeInPixels(ctx->window, &width, &height);
-    const GFX_OUTPUT output = {
-        .width = width,
-        .height = height,
-        .integer_scale = ctx->settings.scaling == SHELL_SCALING_INTEGER,
-        .border = { 0, 0, 0, 255 },
-        .filter = ctx->settings.scaling == SHELL_SCALING_SMOOTH
-            ? GFX_FILTER_LINEAR
-            : GFX_FILTER_NEAREST,
-    };
-    const RESULT presented = Gfx_Present(
-        ctx->settings.interpolation, Shell_GetTickProgress(), &output);
+    const RESULT presented =
+        Shell_DrawFrame(&ctx->settings, Shell_GetTickProgress());
     if (!Result_Log(presented, LOG_LEVEL_ERROR)) {
         return SHELL_FAILURE;
     }
@@ -621,11 +534,11 @@ SHELL_STATUS Shell_Iterate(void)
             LOG_LEVEL_WARNING);
         ctx->screenshot_pending = false;
     }
-    SDL_GL_SwapWindow(ctx->window);
+    Shell_SwapWindow();
 
 #ifndef __EMSCRIPTEN__
     // The browser calls SDL_AppIterate once per animation frame itself.
-    if (!ctx->vsync) {
+    if (!Shell_HasVsync()) {
         SDL_DelayNS(Shell_GetNsUntilNextTick());
     }
 #endif
@@ -669,13 +582,7 @@ void Shell_Quit(void)
         }
     }
     Input_Destroy(ctx->input);
-    Gfx_Shutdown();
-    if (ctx->gl_context != nullptr) {
-        SDL_GL_DestroyContext(ctx->gl_context);
-    }
-    if (ctx->window != nullptr) {
-        SDL_DestroyWindow(ctx->window);
-    }
+    Shell_CloseWindow();
     LogFile_Close();
 #ifdef __EMSCRIPTEN__
     // Lets the web page take over once the game is over.
