@@ -555,29 +555,29 @@ TEST(failed_load_clears_all_views_and_leaves_the_group_to_its_owner)
     TestInit_Begin();
     memset(&fake_Assets.ending, 0xa5, sizeof(fake_Assets.ending));
     const ENDING_ASSETS empty = {};
-    const FONTS_GLYPH_LOADER font = Fonts_GetGlyphLoader(&fake_ProgramFont);
     CHECK(!Result_Ignore(EndingAssets_Load(
-        fake_ProgramFiles, &font, Arena_Allocator(&fake_ProgramArena),
-        &fake_Assets.ending)));
+        fake_ProgramFiles, &fake_ProgramFont,
+        Arena_Allocator(&fake_ProgramArena), &fake_Assets.ending)));
     CHECK(memcmp(&fake_Assets.ending, &empty, sizeof(empty)) == 0);
     TestInit_End();
 }
 
-typedef struct {
-    size_t calls;
-    size_t fail_at;
-} FONT;
-
-static RESULT M_Font(
-    void *const context, const FONTS_GLYPH *const glyph, uint16_t rows[16])
+// Opens a FONT.ROM whose cells all show 0x8001 in every row.
+static TEXT_FONT M_OpenFont(void)
 {
-    FONT *const font = context;
-    font->calls++;
-    FAIL_IF(font->calls == font->fail_at, "Missing ending glyph");
-    for (size_t y = 0; y < 16; y++) {
-        rows[y] = 0x8001;
+    uint8_t *const bytes = Mem_AllocZ(TEST_INIT_FONT_ROM_SIZE);
+    for (size_t offset = 0x1800; offset < TEST_INIT_FONT_ROM_SIZE;
+         offset += 32) {
+        memset(bytes + offset, 0x80, 16);
+        memset(bytes + offset + 16, 0x01, 16);
     }
-    return OK;
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, TEST_INIT_FONT_ROM_SIZE, nullptr);
+    TEXT_FONT font = {};
+    CHECK(Result_Ignore(FontRom_ReadT98(&reader, &font.rom)));
+    Reader_Close(&reader);
+    Mem_Free(bytes);
+    return font;
 }
 
 TEST(ending_records_own_text_and_masks_and_ignore_padding)
@@ -592,8 +592,7 @@ TEST(ending_records_own_text_and_masks_and_ignore_padding)
     bytes[44] = bytes[45] = bytes[90] = bytes[91] = 0xff;
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    FONT state = {};
-    const FONTS_GLYPH_LOADER font = { M_Font, &state };
+    TEXT_FONT font = M_OpenFont();
     ENDING_TEXT_SCRIPT script;
     CHECK(Result_Ignore(Scripts_LoadEndingStory(
         &reader, &font, Arena_Allocator(&arena), &script)));
@@ -601,13 +600,13 @@ TEST(ending_records_own_text_and_masks_and_ignore_padding)
     Reader_Close(&reader);
     memset(bytes, 0, sizeof(bytes));
     CHECK_EQ_INT(script.count, 2);
-    CHECK_EQ_INT(state.calls, 25);
     CHECK(strcmp(script.lines[0].cells.text, "あAB") == 0);
     CHECK_EQ_INT(script.lines[0].count, 3);
     CHECK_EQ_INT(script.lines[1].count, 22);
     CHECK_EQ_INT(script.lines[1].cells.glyphs[21].source_end, 44);
     CHECK_EQ_INT(script.lines[0].glyphs[0].rows[0], 0x8001);
     CHECK_EQ_INT(script.lines[0].glyphs[1].rows[0], 0x8000);
+    FontRom_Free(font.rom);
     Arena_Free(&arena);
 }
 
@@ -615,19 +614,19 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
 {
     uint8_t bytes[4646] = {};
     const size_t sizes[] = { 0, 45, 47, sizeof(bytes), 46, 92 };
+    TEXT_FONT font = M_OpenFont();
     for (size_t i = 0; i < ARRAY_SIZE(sizes); i++) {
         ARENA arena;
         Arena_Init(&arena, "invalid ending text", 8192);
         memset(bytes, 0, sizeof(bytes));
-        FONT state = {};
         if (i == 4) {
             bytes[43] = 0x82;
             memset(bytes, 'A', 43);
         } else if (i == 5) {
-            bytes[0] = bytes[46] = 'A';
-            state.fail_at = 2;
+            bytes[0] = 'A';
+            bytes[46] = 0xf0;
+            bytes[47] = 0x40;
         }
-        const FONTS_GLYPH_LOADER font = { M_Font, &state };
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizes[i], nullptr);
         ENDING_TEXT_SCRIPT script = { .count = 9 };
@@ -638,18 +637,17 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
         Reader_Close(&reader);
         Arena_Free(&arena);
     }
+    FontRom_Free(font.rom);
 }
 
 TEST(ending_labels_decode_the_built_in_text_masks_and_difficulty_strings)
 {
     ARENA arena;
     Arena_Init(&arena, "ending labels", 65536);
-    FONT state = {};
-    const FONTS_GLYPH_LOADER font = { M_Font, &state };
+    TEXT_FONT font = M_OpenFont();
     ENDING_LABELS labels;
     CHECK(Result_Ignore(
         Scripts_LoadEndingLabels(&font, Arena_Allocator(&arena), &labels)));
-    CHECK(state.calls > 0);
     for (size_t i = 0; i < ENDING_LABEL_COUNT; i++) {
         CHECK(labels.text[i].count > 0);
         CHECK(labels.text[i].glyphs != nullptr);
@@ -661,7 +659,8 @@ TEST(ending_labels_decode_the_built_in_text_masks_and_difficulty_strings)
     Arena_Free(&arena);
 
     Arena_Init(&arena, "ending labels fail", 65536);
-    state = (FONT) { .fail_at = 1 };
+    FontRom_Free(font.rom);
+    font.rom = nullptr;
     CHECK(!Result_Ignore(
         Scripts_LoadEndingLabels(&font, Arena_Allocator(&arena), &labels)));
     CHECK(labels.text[0].glyphs == nullptr);
@@ -684,8 +683,7 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
     READER next;
     Reader_OpenBuffer(&previous, story, sizeof(story), nullptr);
     Reader_OpenBuffer(&next, titles, sizeof(titles), nullptr);
-    FONT state = {};
-    const FONTS_GLYPH_LOADER font = { M_Font, &state };
+    TEXT_FONT font = M_OpenFont();
     ENDING_TEXT_SCRIPT script;
     CHECK(Result_Ignore(Scripts_LoadEndingVerdict(
         &previous, &next, &font, Arena_Allocator(&arena), &script)));
@@ -711,6 +709,7 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
     CHECK_EQ_INT(script.count, 0);
     Reader_Close(&previous);
     Reader_Close(&next);
+    FontRom_Free(font.rom);
     Arena_Free(&arena);
 }
 

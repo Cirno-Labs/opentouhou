@@ -28,7 +28,7 @@ static const char *const m_Shots[] = {
 };
 
 RESULT SelectAssets_Load(
-    VFS *const files, const FONTS_GLYPH_LOADER *const font,
+    VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, SELECT_ASSETS *const assets)
 {
     MUST(Pictures_LoadPicture(
