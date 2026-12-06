@@ -29,7 +29,7 @@ static void M_Init(void)
     memset(&m_Input, 0, sizeof(m_Input));
     TestPalette_Zero();
     Text_InitRam();
-    memset(&g_Settings, 0, sizeof(g_Settings));
+    Settings_Set(&(SETTINGS) {});
     TestVideo_Init();
     TestVideo_Fill(0, 7);
     TestVideo_Fill(1, 7);
@@ -260,7 +260,7 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
 TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
 {
     M_Init();
-    g_Settings.difficulty = 2;
+    Settings_Set(&(SETTINGS) { .difficulty = 2 });
     HIGH_SCORES scores = *g_Scores;
     HIGH_SCORE_SECTION *const section = &scores.sections[2];
     section->records[0].score = 0;

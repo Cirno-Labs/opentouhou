@@ -204,8 +204,7 @@ static RESULT M_Start(void)
     MUST(ShellBuiltin_Mount(Shell_GetFiles()));
     MUST(ShellFonts_Reset(false));
     M_MountUserFiles();
-    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
-    g_Settings.fix_bomb_transition_overread = true;
+    Settings_Reset();
     m_StartApplied = false;
     m_InGameplay = false;
     m_Frame = 0;

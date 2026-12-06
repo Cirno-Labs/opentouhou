@@ -52,7 +52,7 @@ TEST(schema_defaults_and_native_ini_round_trip_preserve_options_and_fixes)
     const SETTINGS stock = { 1, 1, 3, 2, false, true };
     M_Check(&defaults, &stock);
     CHECK(defaults.fix_bomb_transition_overread);
-    M_Check(&g_Settings, &stock);
+    M_Check(g_Settings, &stock);
     const SETTINGS selected = { 3, 2, 0, 4, true, false };
     const char *text = "[video]\nfullscreen = true\n";
     INI *ini;

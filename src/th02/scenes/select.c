@@ -360,7 +360,7 @@ static void M_Step(const uint16_t keys)
 // black-in fade.
 static RESULT M_Begin(SCENE)
 {
-    Session_FinishStart(&g_Settings);
+    Session_FinishStart(g_Settings);
     Shell_RequestSaveSettings();
     Text_ClearConsole();
     HIGH_SCORE_CLEARS clears;
