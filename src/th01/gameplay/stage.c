@@ -23,7 +23,6 @@
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
-#include "core/base/hook.h"
 
 #include <string.h>
 
@@ -40,11 +39,6 @@ typedef enum {
 static GAMEPLAY_STAGE_PHASE m_StagePhase;
 static uint8_t m_TitleFrame;
 
-static void M_HookBossHp(void)
-{
-    Hook_Call(BOSS_EVENT_SETUP, &(*g_Boss)->hp);
-}
-
 static void M_BossSetup(const uint64_t host_tick)
 {
     const BOSS_STRATEGY *const boss = Gameplay_Boss();
@@ -55,7 +49,7 @@ static void M_BossSetup(const uint64_t host_tick)
     const BOSS_CONTEXT ctx = Gameplay_BossContext(nullptr, host_tick);
     boss->setup(Gameplay_BossAssets(), &ctx);
     if (boss->resume_setup == nullptr) {
-        M_HookBossHp();
+        Boss_AnnounceSetup();
     }
 }
 
@@ -174,7 +168,7 @@ GAMEPLAY_STAGE_START Gameplay_StepStageStart(
                 Gameplay_Boss()->resume_setup, nullptr, host_tick)) {
             return GAMEPLAY_STAGE_START_WAIT;
         }
-        M_HookBossHp();
+        Boss_AnnounceSetup();
         M_StageBackground();
         return GAMEPLAY_STAGE_START_RUNNING;
     case GP_STAGE_FINAL_ENTRANCE:
