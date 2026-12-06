@@ -1,7 +1,7 @@
 #pragma once
 
+#include "th01/assets/loaders/ptn.h"
 #include "th01/display/draw.h"
-#include "th01/stage.h"
 
 #include "core/text/font_rom.h"
 

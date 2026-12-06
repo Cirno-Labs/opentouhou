@@ -17,10 +17,9 @@ void Stage_Init(void)
     fake_Stage.first_stage = true;
 }
 
-void Stage_BeginRun(const uint32_t score, const uint8_t flip_cycle)
+void Stage_BeginRun(const uint8_t flip_cycle)
 {
     Fake_Called("Stage_BeginRun");
-    fake_Stage.score = score;
     fake_Stage.flip_cycle = flip_cycle;
 }
 
@@ -73,18 +72,6 @@ void Stage_Advance(void)
 void Stage_FinishGame(void)
 {
     Fake_Called("Stage_FinishGame");
-}
-
-void Stage_BreakCombo(void)
-{
-    Fake_Called("Stage_BreakCombo");
-    fake_Stage.combo = 0;
-}
-
-void Stage_AddScore(const uint32_t points)
-{
-    Fake_Called("Stage_AddScore");
-    fake_Stage.score += points;
 }
 
 RESULT Stage_ValidateScoreFont(const DRAW_TEXT_FONT *const font)

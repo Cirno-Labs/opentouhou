@@ -24,6 +24,7 @@
 #include "th01/player.h"
 #include "th01/random.h"
 #include "th01/scene.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/shots.h"
@@ -105,7 +106,7 @@ const PTN *Gameplay_StageSprites(void)
 
 void Gameplay_SyncSession(void)
 {
-    Session_Store(g_Stage->score, g_Player->remaining_bombs, g_Pellets->speed);
+    Session_Store(g_Score->value, g_Player->remaining_bombs, g_Pellets->speed);
 }
 
 // Returns the strategy of the boss of the stage, or nullptr without a boss.
@@ -266,7 +267,7 @@ static void M_StageReady(void)
 {
     StageTimer_Redraw(
         g_Stage->first_stage, g_Stage->timer_initialized, g_Session->route,
-        g_Stage->score, g_Stage->combo);
+        g_Score->value, g_Score->combo);
     Orb_LeavePortal();
     Player_SetBombFrame(0);
     Orb_ResetFlight();
@@ -392,7 +393,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     M_DefaultActors();
     Input_ResetMenu();
     Input_Consume(GAME_INPUT_PRESS_PAUSE);
-    Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
+    Score_Put();
     Input_DisableBomb(60);
     Stage_UpdateObstacles(Gameplay_StageSprites(), true);
     const BOSS_STRATEGY *const boss = M_Boss();
@@ -483,7 +484,7 @@ static void M_RecordVictory(void)
 {
     Gameplay_SyncSession();
     Session_FinishStory();
-    Session_RaiseHighest(g_Stage->score);
+    Session_RaiseHighest(g_Score->value);
 }
 
 // Runs the first step of the life exit and returns whether the tick goes on.
@@ -636,8 +637,8 @@ static bool M_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             m_LifePhase = GP_LIFE_VICTORY_DELAY;
         } else {
             if (g_Pellets->destroy_score_delta != 0) {
-                Stage_AddScore(g_Pellets->destroy_score_delta);
-                Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
+                Score_AddPoints(g_Pellets->destroy_score_delta);
+                Score_Put();
                 Pellets_ClearDestroyScore();
             }
             m_LifePhase = GP_LIFE_FRAME_BEGIN;
@@ -723,6 +724,7 @@ void Gameplay_Reset(void)
     Pellets_Init();
     StageObjects_Clear();
     Stage_Init();
+    Score_Init();
     Items_Init();
     Missiles_Init();
     ShootoutLasers_Init();
@@ -749,7 +751,8 @@ void Gameplay_Reset(void)
     Session_StoreResidentLives();
     Extend_Reset(g_Session->score);
     Random_Seed(g_Session->frame_rand);
-    Stage_BeginRun(g_Session->score, (uint8_t)(Random_U15() % 60));
+    Score_Set(g_Session->score);
+    Stage_BeginRun((uint8_t)(Random_U15() % 60));
     m_Gameplay.boss_stage = g_Session->stage_id % 5 == 4;
     StageGroup_Activate(&m_Assets->groups[Session_GetStageGroup()]);
     Video_SelectDrawingPage(0);

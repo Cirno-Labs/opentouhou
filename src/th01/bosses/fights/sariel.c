@@ -14,6 +14,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/random.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/shots.h"
@@ -2060,8 +2061,8 @@ static void M_Hud(const SARIEL_ASSETS *const assets)
 {
     Stage_MarkFirstStage();
     StageTimer_Redraw(
-        true, g_Stage->timer_initialized, 0, g_Stage->score, g_Stage->combo);
-    Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
+        true, g_Stage->timer_initialized, 0, g_Score->value, g_Score->combo);
+    Score_Put();
 }
 
 static void M_BeginEntrance(const void *const data)
@@ -2348,7 +2349,7 @@ static bool M_Defeat(const SARIEL_ASSETS *const assets, const uint64_t tick)
             continue;
         case SARIEL_DEFEAT_BONUS:
             for (int32_t i = 0; i < 5; i++) {
-                Stage_AddScore(10000);
+                Score_AddPoints(10000);
             }
             Stage_FinishGame();
             m_Sariel.finished = true;

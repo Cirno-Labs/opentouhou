@@ -3,6 +3,7 @@
 #include "th01/audio.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/stage.h"
 
@@ -34,7 +35,7 @@ static bool M_Step(const uint32_t score)
 
 void Extend_Update(void)
 {
-    if (!M_Step(g_Stage->score)) {
+    if (!M_Step(g_Score->value)) {
         return;
     }
     if (g_Session->lives < 6) {

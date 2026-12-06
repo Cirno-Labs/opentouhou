@@ -6,6 +6,7 @@
 #include "th01/items.h"
 #include "th01/miss.h"
 #include "th01/shots.h"
+#include "th01/stage.h"
 
 #define M_LOAD(name, loader, out)                                              \
     do {                                                                       \

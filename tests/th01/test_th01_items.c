@@ -10,6 +10,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/random.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 
@@ -107,13 +108,13 @@ TEST(strict_collision_and_immediate_popup_with_bomb_cap)
         Items_Add(cases[i].left, cases[i].top, true);
         M_Update(&c, cases[i].updates);
         Player_MoveTo(100);
-        const uint32_t score = g_Stage->score;
+        const uint32_t score = g_Score->value;
         M_Update(&c, 1);
         const bool over_cap = cases[i].collected && cases[i].bombs == 5;
         CHECK_EQ_INT(
             g_Player->remaining_bombs,
             cases[i].bombs + (cases[i].collected && !over_cap ? 1 : 0));
-        CHECK_EQ_INT(g_Stage->score, score + (over_cap ? 10000 : 0));
+        CHECK_EQ_INT(g_Score->value, score + (over_cap ? 10000 : 0));
         if (cases[i].collected && !over_cap) {
             // Clamps the top to 368, then the popup rises by 2.
             CHECK_EQ_INT(Th01Test_Pixel(0, 123 + 1, 366), 7);
@@ -140,10 +141,10 @@ TEST(point_width_wrap_cap_and_live_popup_on_drop)
         Items_Add(0, 343, false);
         M_Update(&c, 12);
         CHECK_EQ_INT(g_Session->point_value, before[i]);
-        const uint32_t score = g_Stage->score;
+        const uint32_t score = g_Score->value;
         M_Update(&c, 1);
         CHECK_EQ_INT(g_Session->point_value, after[i]);
-        CHECK_EQ_INT(g_Stage->score, score + after[i]);
+        CHECK_EQ_INT(g_Score->value, score + after[i]);
     }
     Items_Reset();
     TestSession_Edit()->point_value = 10000;

@@ -14,6 +14,7 @@
 #include "th01/player.h"
 #include "th01/program.h"
 #include "th01/random.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/stage.h"
@@ -73,7 +74,7 @@ static void M_BeginContinue(void)
     m_GameOver.selection = 0;
     M_Menu();
     Input_ResetGame();
-    Session_Continue(g_Stage->score);
+    Session_Continue(g_Score->value);
     // Restores the resident's lives; the live count stays until the re-exec.
     Session_ResetResidentLives();
     Pellets_SpeedLower(-2, -5);
