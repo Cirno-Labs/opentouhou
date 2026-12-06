@@ -7,8 +7,8 @@
 #include "th01/display/text.h"
 #include "th01/display/tram.h"
 #include "th01/display/video.h"
-#include "th01/gameplay/frame.h"
 #include "th01/gameplay/life.h"
+#include "th01/gameplay/state.h"
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/orb.h"
@@ -39,6 +39,7 @@ typedef enum {
 } GAMEPLAY_STAGE_PHASE;
 
 static GAMEPLAY_STAGE_PHASE m_StagePhase;
+static uint8_t m_TitleFrame;
 
 static void M_HookBossHp(void)
 {
@@ -76,8 +77,8 @@ static void M_TitleChar(void)
 {
     const uint32_t chars[] = { 0x6771, 0x65b9, 0x2605, 0x9748, 0x7570, 0x4f1d };
     Sound_Effect(SOUND_EFFECT_TITLE_TEXT);
-    Tram_PutKanji16Reverse(Text_Find(
-        &g_GameplayAssets->menu_font, chars[g_Gameplay.animation_frame]));
+    Tram_PutKanji16Reverse(
+        Text_Find(&g_GameplayAssets->menu_font, chars[m_TitleFrame]));
 }
 
 static void M_StageBackground(void)
@@ -199,7 +200,7 @@ bool Gameplay_StepStageStart(
             && Gameplay_Boss()->finish_entrance != nullptr) {
             Gameplay_Boss()->finish_entrance();
         }
-        g_Gameplay.animation_frame = 0;
+        m_TitleFrame = 0;
         if (g_Session->stage_id % 5 == 0 || g_Gameplay.boss_stage) {
             M_TitleChar();
             m_StagePhase = GP_STAGE_TITLE;
@@ -212,7 +213,7 @@ bool Gameplay_StepStageStart(
         if (!Wait_DelayReady(8)) {
             return false;
         }
-        if (++g_Gameplay.animation_frame < 6) {
+        if (++m_TitleFrame < 6) {
             M_TitleChar();
         } else {
             M_Line("STAGE");

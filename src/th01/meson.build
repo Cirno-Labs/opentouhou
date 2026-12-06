@@ -59,6 +59,7 @@ th01_lib = static_library(
   'gameplay/frame.c',
   'gameplay/life.c',
   'gameplay/stage.c',
+  'gameplay/state.c',
   'display/video.c',
   'display/palette.c',
   'display/text.c',
