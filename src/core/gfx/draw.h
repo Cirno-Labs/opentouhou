@@ -6,10 +6,10 @@
 // y down, z from 0 to 1, pixel centers at half integers. Without
 // Gfx_Init, returns identity matrices and an empty viewport.
 
-GFX_VIEW GfxView_Screen(void);
+GFX_VIEW GfxView_GetScreen(void);
 
-// Moves projected positions by x and y logical-screen pixels without
-// moving the viewport or its scissor.
+// Returns view with its projected positions moved by x and y
+// logical-screen pixels, without moving the viewport or its scissor.
 GFX_VIEW GfxView_OffsetPixels(const GFX_VIEW *view, float x, float y);
 
 // Starts drawing a tick on the logical screen, cleared to clear. The program
@@ -22,7 +22,7 @@ void Gfx_BeginTick(GFX_COLOR clear);
 void Gfx_SetPersistentScreen(bool enabled);
 
 // Sets the view of the quads that follow. The first view of a tick is
-// GfxView_Screen().
+// GfxView_GetScreen().
 void Gfx_SetView(const GFX_VIEW *view);
 
 // Draws a quad, vertices in perimeter order, with triangles sharing the

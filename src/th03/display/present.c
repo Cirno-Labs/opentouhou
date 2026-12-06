@@ -63,7 +63,7 @@ void Present_Shutdown(void)
 void Present_Draw(void)
 {
     const GFX_RECT screen = { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT };
-    const GFX_VIEW view = GfxView_Screen();
+    const GFX_VIEW view = GfxView_GetScreen();
     Gfx_SetView(&view);
     Video_Scanout(m_Pixels[0], VIDEO_WIDTH);
     GfxTexture_UploadIndices(m_Layers[0], screen, m_Pixels[0]);

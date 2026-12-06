@@ -681,7 +681,7 @@ void GfxTexture_Free(GFX_TEXTURE *const texture)
     m_Frontend.freed = texture;
 }
 
-GFX_VIEW GfxView_Screen(void)
+GFX_VIEW GfxView_GetScreen(void)
 {
     GFX_VIEW view = {
         .view = Mat4_Identity(),
@@ -756,7 +756,7 @@ void Gfx_BeginTick(const GFX_COLOR clear)
     tick->preserve = m_Frontend.preserve;
     m_Frontend.in_tick = true;
     m_Frontend.flushed = 0;
-    const GFX_VIEW screen = GfxView_Screen();
+    const GFX_VIEW screen = GfxView_GetScreen();
     M_AddView(tick, &screen);
     const GFX_PASS_OUTPUT output = M_ScreenOutput();
     m_Frontend.backend->begin_pass(

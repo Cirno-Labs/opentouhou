@@ -263,7 +263,7 @@ static VEC3 M_Project(const VEC3 v, const MAT4 *const world)
 ANM_DRAW Anm_GetScreenDraw(void)
 {
     ANM_DRAW draw = {
-        .view = GfxView_Screen(),
+        .view = GfxView_GetScreen(),
         .depth_test = GFX_DEPTH_ALWAYS,
         .depth_write = true,
     };
@@ -273,7 +273,7 @@ ANM_DRAW Anm_GetScreenDraw(void)
 
 GFX_VIEW Anm_GetScreenView(const VIEWPORT viewport, const uint32_t id)
 {
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     const float depth = viewport.max_z - viewport.min_z;
     view.projection = Mat4_Identity();
     view.projection.m[0][0] = 2.0f / viewport.width;
@@ -305,7 +305,7 @@ void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
         { { x1, y1, 0.0f }, rgba, {} },
         { { x0, y1, 0.0f }, rgba, {} },
     };
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     view.id = ANM_VIEW_SCREEN;
     Gfx_SetView(&view);
     Gfx_DrawQuad(
