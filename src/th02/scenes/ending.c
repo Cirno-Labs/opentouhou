@@ -232,7 +232,8 @@ static ENDING_TEXT_EVENT M_StepText(
     return (ENDING_TEXT_EVENT) { ENDING_TEXT_DELAY, fast ? 0 : 2 };
 }
 
-static void M_RotatedRectangle(const int16_t radius, uint8_t angle)
+static void M_RotatedRectangle(
+    const int16_t radius, uint8_t angle, const uint8_t color)
 {
     MATH16_VECTOR corners[4];
     for (size_t i = 0; i < ARRAY_SIZE(corners); i++) {
@@ -242,7 +243,7 @@ static void M_RotatedRectangle(const int16_t radius, uint8_t angle)
     }
     for (size_t i = 0; i < ARRAY_SIZE(corners); i++) {
         const MATH16_VECTOR next = corners[(i + 1) % ARRAY_SIZE(corners)];
-        Draw_Line(g_DrawClip, corners[i].x, corners[i].y, next.x, next.y);
+        Draw_Line(g_DrawClip, corners[i], next, color);
     }
 }
 
@@ -306,25 +307,31 @@ static bool M_StepRotation(ENDING_ROTATION *const rotation)
     }
     Draw_ChargerSetColor(0);
     if (rotation->step == 0 || rotation->step == 20) {
-        Draw_BoxFill(g_DrawClip, 0, 0, 384, 399);
+        Draw_BoxFill(g_DrawClip, 0, 0, 384, 399, 0);
     }
     if (rotation->step == 20) {
         Draw_ChargerSetColor(15);
-        Draw_Line(g_DrawClip, 356, 96, 356, 304);
-        Draw_Line(g_DrawClip, 356, 304, 28, 304);
-        Draw_Line(g_DrawClip, 28, 304, 28, 96);
-        Draw_Line(g_DrawClip, 28, 96, 356, 96);
+        static const MATH16_VECTOR corners[] = {
+            { 356, 96 },
+            { 356, 304 },
+            { 28, 304 },
+            { 28, 96 },
+        };
+        for (size_t i = 0; i < ARRAY_SIZE(corners); i++) {
+            const MATH16_VECTOR next = corners[(i + 1) % ARRAY_SIZE(corners)];
+            Draw_Line(g_DrawClip, corners[i], next, 15);
+        }
         Draw_ChargerDisable();
         Palette_SetTone(200);
         rotation->step++;
         return true;
     }
-    M_RotatedRectangle(rotation->radii[0], rotation->angles[0]);
+    M_RotatedRectangle(rotation->radii[0], rotation->angles[0], 0);
     rotation->radii[0] = rotation->radii[1];
     rotation->angles[0] = rotation->angles[1];
     Draw_ChargerSetColor(4);
     for (size_t i = 1; i < 4; i++) {
-        M_RotatedRectangle(rotation->radii[i], rotation->angles[i]);
+        M_RotatedRectangle(rotation->radii[i], rotation->angles[i], 4);
         rotation->radii[i] = rotation->radii[i + 1];
         rotation->angles[i] = rotation->angles[i + 1];
     }
@@ -333,7 +340,7 @@ static bool M_StepRotation(ENDING_ROTATION *const rotation)
         rotation->radii[4] -= 4;
         rotation->angles[4] = (uint8_t)(rotation->angles[4] + rotation->speed);
     }
-    M_RotatedRectangle(rotation->radii[4], rotation->angles[4]);
+    M_RotatedRectangle(rotation->radii[4], rotation->angles[4], 15);
     rotation->step++;
     return false;
 }
@@ -408,7 +415,7 @@ static void M_DrawCredits(
     ASSERT(
         section >= ENDING_CREDIT_PROGRAM && section <= ENDING_CREDIT_TESTERS);
     Draw_ChargerSetColor(0);
-    Draw_BoxFill(g_DrawClip, 416, 192, 639, 271);
+    Draw_BoxFill(g_DrawClip, 416, 192, 639, 271, 0);
     Draw_ChargerDisable();
     for (size_t i = m_CreditSections[section];
          i < m_CreditSections[section + 1]; i++) {
@@ -650,9 +657,8 @@ static bool M_UpdateCredits(
                 return false;
             }
             Draw_ChargerSetColor(0);
-            Draw_BoxFill(
-                g_DrawClip, 528, m_Credits.title_top + 4, 591,
-                m_Credits.title_top + 19);
+            const int16_t top = m_Credits.title_top;
+            Draw_BoxFill(g_DrawClip, 528, top + 4, 591, top + 19, 0);
             Draw_ChargerDisable();
             M_Title(m_Credits.title_top);
             M_Version(m_Credits.title_top + 8);
@@ -932,7 +938,8 @@ static void M_Shift(void)
     ASSERT(g_Video->drawing_page == 0);
     Video_CopyRect(0, m_Story.left, 100, 320, 200, m_Story.left - 4, 100);
     Draw_ChargerSetColor(0);
-    Draw_BoxFill(g_DrawClip, m_Story.left + 312, 100, m_Story.left + 319, 299);
+    const int16_t left = m_Story.left;
+    Draw_BoxFill(g_DrawClip, left + 312, 100, left + 319, 299, 0);
     Draw_ChargerDisable();
     m_Story.left -= 4;
     M_DelayStory(1, STORY_SHIFT);

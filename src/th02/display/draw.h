@@ -25,6 +25,11 @@ extern const CLIP *const g_DrawClip;
 
 typedef struct GAIJI GAIJI;
 
+typedef enum {
+    DRAW_REPLACE,
+    DRAW_OR,
+} DRAW_BLEND;
+
 typedef struct {
     const uint16_t *rows;
     bool wide;
@@ -64,35 +69,40 @@ void Draw_ClipSetScoreTable(void);
 
 // Fills an inclusive box, clipped in signed-word coordinates that wrap.
 void Draw_BoxFill(
-    const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom);
+    const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
+    uint8_t color);
 
 // Draws a clipped vertical line.
-void Draw_VLine(const CLIP *clip, int16_t x, int16_t top, int16_t bottom);
+void Draw_VLine(
+    const CLIP *clip, int16_t x, int16_t top, int16_t bottom, uint8_t color);
 
 // Draws a clipped line; the clip intersections must fit a signed word.
 void Draw_Line(
-    const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom);
+    const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
 
 // Fills a box with corners of radius up to half its size; corners wrap
 // their signed-word counter, as in retail.
 void Draw_RoundBoxFill(
     const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
-    uint16_t radius);
+    uint16_t radius, uint8_t color);
 
-// Fills a clipped polygon, bottom row included; with charging disabled,
-// its edges replace whole blue-plane words.
-void Draw_PolygonFill(
-    const CLIP *clip, const MATH16_VECTOR *vertices, int32_t count);
+// Fills a clipped polygon, bottom row included. DRAW_OR sets the color's
+// planes and keeps the others.
+void Draw_Polygon(
+    const CLIP *clip, const MATH16_VECTOR *points, uint8_t count, uint8_t color,
+    DRAW_BLEND blend);
 
 // Draws a square dot of size 0..5, ignoring clipping and row-400 wrap.
-void Draw_Dot(int16_t left, int16_t top, uint8_t size);
+void Draw_Dot(int16_t left, int16_t top, uint8_t size, uint8_t color);
 
 // Draws a circle; as in retail, lower points on the bottom row drop out
 // when it crosses a clip edge.
-void Draw_Circle(int16_t x, int16_t y, uint16_t radius);
+void Draw_Circle(
+    const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
 // Fills a circle; radius zero writes one clipped byte mask.
-void Draw_CircleFill(int16_t x, int16_t y, uint16_t radius);
+void Draw_CircleFill(
+    const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
 // Draws a sprite without clipping, X unsigned and wrapping within the
 // planes, then leaves the charger off with all tiles set.

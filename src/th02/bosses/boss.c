@@ -159,15 +159,15 @@ static void M_ExplosionSides(void)
     const uint8_t pages[] = { g_PlayfieldPages->front, g_PlayfieldPages->back };
     for (size_t i = 0; i < ARRAY_SIZE(pages); i++) {
         Video_AccessPage(pages[i]);
-        Draw_BoxFill(&clip, 16, 0, 31, 399);
-        Draw_BoxFill(&clip, 416, 0, 431, 399);
+        Draw_BoxFill(&clip, 16, 0, 31, 399, 0);
+        Draw_BoxFill(&clip, 416, 0, 431, 399, 0);
     }
     Draw_ChargerDisable();
 }
 
 static void M_ExplosionCircle(
     const int16_t center_x, const int16_t center_y, const int16_t radius,
-    const bool cleanup)
+    const bool cleanup, const uint8_t color)
 {
     const uint8_t size = (uint8_t)((radius >> 6) + 1);
     for (unsigned angle = 0; angle < 256; angle += 2) {
@@ -183,7 +183,7 @@ static void M_ExplosionCircle(
             if (rolled >= 400) {
                 rolled -= 400;
             }
-            Draw_Dot(left, rolled, size);
+            Draw_Dot(left, rolled, size, color);
         }
     }
 }
@@ -235,12 +235,13 @@ void Boss_DrawExplosion(
         center_x = Math16_Wrap(center_x + 7);
         if (frame >= 2) {
             M_ExplosionCircle(
-                center_x, center_y, (int16_t)(240 - (frame - 2) * 8), true);
+                center_x, center_y, (int16_t)(240 - (frame - 2) * 8), true, 0);
         }
         if (frame < 30) {
-            Draw_ChargerSetColor((uint8_t)((frame & 1) * 11 + 4));
+            const uint8_t color = (uint8_t)((frame & 1) * 11 + 4);
+            Draw_ChargerSetColor(color);
             M_ExplosionCircle(
-                center_x, center_y, (int16_t)(240 - frame * 8), false);
+                center_x, center_y, (int16_t)(240 - frame * 8), false, color);
             Draw_ChargerDisable();
         }
         return;

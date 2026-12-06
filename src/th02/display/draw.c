@@ -70,6 +70,16 @@ void Draw_ChargerDisable(void)
     m_Grcg.mode = 0;
 }
 
+static void M_Charge(const uint8_t color, const DRAW_BLEND blend)
+{
+    if (blend == DRAW_OR) {
+        Draw_ChargerSetColor(15);
+        Draw_ChargerSetPlanes(color);
+    } else {
+        Draw_ChargerSetColor(color);
+    }
+}
+
 static CLIP m_Clip;
 const CLIP *const g_DrawClip = &m_Clip;
 
@@ -231,7 +241,7 @@ static void M_CutLine(
     *code = M_OutCode(clip, *x, *y);
 }
 
-void Draw_BoxFill(
+static void M_BoxFill(
     const CLIP *const clip, const int16_t left, const int16_t top,
     const int16_t right, const int16_t bottom)
 {
@@ -258,6 +268,14 @@ void Draw_BoxFill(
     }
 }
 
+void Draw_BoxFill(
+    const CLIP *const clip, const int16_t left, const int16_t top,
+    const int16_t right, const int16_t bottom, const uint8_t color)
+{
+    M_Charge(color, DRAW_REPLACE);
+    M_BoxFill(clip, left, top, right, bottom);
+}
+
 static void M_HLine(
     const CLIP *const clip, const int16_t left, const int16_t right,
     const int16_t y)
@@ -280,14 +298,15 @@ static void M_HLine(
     first = first < 0 ? 0 : first;
     last = last > clip->right - clip->left ? clip->right - clip->left : last;
     if (first <= last) {
-        Draw_BoxFill(clip, clip->left + first, y, clip->left + last, y);
+        M_BoxFill(clip, clip->left + first, y, clip->left + last, y);
     }
 }
 
 void Draw_VLine(
     const CLIP *const clip, const int16_t x, const int16_t top,
-    const int16_t bottom)
+    const int16_t bottom, const uint8_t color)
 {
+    M_Charge(color, DRAW_REPLACE);
     M_Check(clip);
     int32_t first;
     int32_t last;
@@ -302,14 +321,15 @@ void Draw_VLine(
 }
 
 void Draw_Line(
-    const CLIP *const clip, const int16_t left, const int16_t top,
-    const int16_t right, const int16_t bottom)
+    const CLIP *const clip, const MATH16_VECTOR from, const MATH16_VECTOR to,
+    const uint8_t color)
 {
+    M_Charge(color, DRAW_REPLACE);
     M_Check(clip);
-    int32_t x1 = left;
-    int32_t x2 = right;
-    int32_t y1 = M_Signed16(top - clip->top);
-    int32_t y2 = M_Signed16(bottom - clip->top);
+    int32_t x1 = from.x;
+    int32_t x2 = to.x;
+    int32_t y1 = M_Signed16(from.y - clip->top);
+    int32_t y2 = M_Signed16(to.y - clip->top);
     uint8_t first = M_OutCode(clip, x1, y1);
     uint8_t last = M_OutCode(clip, x2, y2);
     if ((first & last) != 0) {
@@ -369,8 +389,10 @@ void Draw_Line(
 
 void Draw_RoundBoxFill(
     const CLIP *const clip, const int16_t left, const int16_t top,
-    const int16_t right, const int16_t bottom, const uint16_t radius)
+    const int16_t right, const int16_t bottom, const uint16_t radius,
+    const uint8_t color)
 {
+    M_Charge(color, DRAW_REPLACE);
     M_Check(clip);
     int32_t x1 = left < right ? left : right;
     int32_t x2 = left < right ? right : left;
@@ -381,13 +403,13 @@ void Draw_RoundBoxFill(
     int32_t r = radius < horizontal ? radius : horizontal;
     r = r < vertical ? r : vertical;
     if (r == 0) {
-        Draw_BoxFill(clip, left, top, right, bottom);
+        M_BoxFill(clip, left, top, right, bottom);
         return;
     }
     y1 += r;
     y2 -= r;
     if (y2 - 1 >= y1 + 1) {
-        Draw_BoxFill(clip, x1, y1 + 1, x2, y2 - 1);
+        M_BoxFill(clip, x1, y1 + 1, x2, y2 - 1);
     }
     x1 += r;
     x2 -= r;
@@ -533,22 +555,23 @@ static EDGE M_ClipEdge(
     return M_Edge(x, to.x, Math16_Wrap(to.y - top));
 }
 
-void Draw_PolygonFill(
-    const CLIP *const clip, const MATH16_VECTOR *const vertices,
-    const int32_t count)
+void Draw_Polygon(
+    const CLIP *const clip, const MATH16_VECTOR *const points,
+    const uint8_t count, const uint8_t color, const DRAW_BLEND blend)
 {
-    ASSERT(count >= 2 && count <= 16384);
+    ASSERT(count >= 2);
+    M_Charge(color, blend);
     ASSERT(clip->left >= 0 && clip->left <= clip->right && clip->right < 640);
     ASSERT(clip->top >= 0 && clip->top <= clip->bottom && clip->bottom < 400);
     ASSERT(g_DrawGrcg->mode == 0 || (g_DrawGrcg->mode & 0xf0) == 0xc0);
     int32_t left = 0;
     int32_t right = 0;
-    int16_t top = vertices[0].y;
+    int16_t top = points[0].y;
     int16_t bottom = top;
-    int16_t min_x = vertices[0].x;
+    int16_t min_x = points[0].x;
     int16_t max_x = min_x;
     for (int32_t i = 1; i < count; i++) {
-        const MATH16_VECTOR point = vertices[i];
+        const MATH16_VECTOR point = points[i];
         if (point.y < top) {
             top = point.y;
             left = right = i;
@@ -577,43 +600,42 @@ void Draw_PolygonFill(
         steps++;
         previous_left = left;
         left = M_Next(left, count, -1);
-    } while (vertices[left].y < clip->top);
+    } while (points[left].y < clip->top);
     steps = 0;
     do {
         ASSERT(steps < count);
         steps++;
         previous_right = right;
         right = M_Next(right, count, 1);
-    } while (vertices[right].y < clip->top);
-    top = vertices[previous_left].y < clip->top //
+    } while (points[right].y < clip->top);
+    top = points[previous_left].y < clip->top //
         ? clip->top
-        : vertices[previous_left].y;
-    EDGE a = M_ClipEdge(vertices[previous_left], vertices[left], top);
-    EDGE b = M_ClipEdge(vertices[previous_right], vertices[right], top);
+        : points[previous_left].y;
+    EDGE a = M_ClipEdge(points[previous_left], points[left], top);
+    EDGE b = M_ClipEdge(points[previous_right], points[right], top);
     for (int32_t segment = 0;; segment++) {
         ASSERT(segment <= count * 2);
-        const int16_t end = vertices[left].y < vertices[right].y
-            ? vertices[left].y
-            : vertices[right].y;
+        const int16_t end =
+            points[left].y < points[right].y ? points[left].y : points[right].y;
         if (bottom <= end) {
             M_Trapezoid(clip, &a, &b, top, Math16_Wrap(bottom - top));
             return;
         }
         M_Trapezoid(clip, &a, &b, top, Math16_Wrap(end - 1 - top));
         top = end;
-        if (top == vertices[left].y) {
+        if (top == points[left].y) {
             previous_left = left;
             left = M_Next(left, count, -1);
             a = M_Edge(
-                vertices[previous_left].x, vertices[left].x,
-                Math16_Wrap(vertices[left].y - top));
+                points[previous_left].x, points[left].x,
+                Math16_Wrap(points[left].y - top));
         }
-        if (top == vertices[right].y) {
+        if (top == points[right].y) {
             previous_right = right;
             right = M_Next(right, count, 1);
             b = M_Edge(
-                vertices[previous_right].x, vertices[right].x,
-                Math16_Wrap(vertices[right].y - top));
+                points[previous_right].x, points[right].x,
+                Math16_Wrap(points[right].y - top));
         }
     }
 }
@@ -639,51 +661,56 @@ static void M_DotByte(const uint32_t address, const uint8_t mask)
     }
 }
 
-static void M_CirclePoint(const int x, const int relative_y)
+static void M_CirclePoint(
+    const CLIP *const clip, const int x, const int relative_y)
 {
-    const uint32_t offset = (relative_y + g_DrawClip->top) * 80 + x / 8;
+    const uint32_t offset = (relative_y + clip->top) * 80 + x / 8;
     M_DotByte(offset, 0x80u >> (x & 7));
 }
 
-static bool M_CirclePair(const int16_t x, const int dx, const int relative_y)
+static bool M_CirclePair(
+    const CLIP *const clip, const int16_t x, const int dx, const int relative_y)
 {
     const int16_t left = Math16_Wrap(x - dx);
-    if (dx != 0 && left >= g_DrawClip->left) {
-        if (left > g_DrawClip->right) {
+    if (dx != 0 && left >= clip->left) {
+        if (left > clip->right) {
             return false;
         }
-        M_CirclePoint(left, relative_y);
+        M_CirclePoint(clip, left, relative_y);
     }
     const int16_t right = Math16_Wrap(x + dx);
-    if (right >= g_DrawClip->left && right <= g_DrawClip->right) {
-        M_CirclePoint(right, relative_y);
+    if (right >= clip->left && right <= clip->right) {
+        M_CirclePoint(clip, right, relative_y);
     }
     return true;
 }
 
 static void M_CirclePart(
-    const int16_t x, const int16_t relative_y, const int dx, const int dy,
-    const bool clipped)
+    const CLIP *const clip, const int16_t x, const int16_t relative_y,
+    const int dx, const int dy, const bool clipped)
 {
-    const int height = g_DrawClip->bottom - g_DrawClip->top;
+    const int height = clip->bottom - clip->top;
     if (dy != 0) {
         const int16_t top = Math16_Wrap(relative_y - dy);
         if (top > height) {
             return;
         }
-        if (top >= 0 && !M_CirclePair(x, dx, top)) {
+        if (top >= 0 && !M_CirclePair(clip, x, dx, top)) {
             return;
         }
     }
     const int16_t bottom = Math16_Wrap(relative_y + dy);
     if (bottom >= 0 && bottom <= height - clipped) {
-        M_CirclePair(x, dx, bottom);
+        M_CirclePair(clip, x, dx, bottom);
     }
 }
 
-void Draw_Dot(const int16_t left, const int16_t top, const uint8_t size)
+void Draw_Dot(
+    const int16_t left, const int16_t top, const uint8_t size,
+    const uint8_t color)
 {
     ASSERT(size <= 5);
+    M_Charge(color, DRAW_REPLACE);
     const uint8_t mode = g_DrawGrcg->mode;
     ASSERT(mode == 0 || (mode & 0xf0) == 0xc0);
     const uint16_t pattern = (uint8_t)(0xffu << (8 - size));
@@ -700,13 +727,17 @@ void Draw_Dot(const int16_t left, const int16_t top, const uint8_t size)
     }
 }
 
-void Draw_Circle(const int16_t x, const int16_t y, const uint16_t radius)
+void Draw_Circle(
+    const CLIP *const clip, const MATH16_VECTOR center, const uint16_t radius,
+    const uint8_t color)
 {
-    ASSERT(radius <= 1020 && (g_DrawGrcg->mode & 0xf0) == 0xc0);
+    ASSERT(radius <= 1020);
+    M_Charge(color, DRAW_REPLACE);
     if (radius == 0) {
         return;
     }
-    const CLIP *const clip = g_DrawClip;
+    const int16_t x = center.x;
+    const int16_t y = center.y;
     const int height = clip->bottom - clip->top;
     const int16_t relative_y = Math16_Wrap(y - clip->top);
     const int16_t top = Math16_Wrap(relative_y - radius);
@@ -723,9 +754,9 @@ void Draw_Circle(const int16_t x, const int16_t y, const uint16_t radius)
     int dy = 0;
     int error = radius;
     do {
-        M_CirclePart(x, relative_y, dx, dy, clipped);
+        M_CirclePart(clip, x, relative_y, dx, dy, clipped);
         if (dx != dy) {
-            M_CirclePart(x, relative_y, dy, dx, clipped);
+            M_CirclePart(clip, x, relative_y, dy, dx, clipped);
         }
         error -= dy * 2 + 1;
         if (error < 0) {
@@ -736,13 +767,18 @@ void Draw_Circle(const int16_t x, const int16_t y, const uint16_t radius)
     } while (dx >= dy);
 }
 
-void Draw_CircleFill(const int16_t x, const int16_t y, const uint16_t radius)
+void Draw_CircleFill(
+    const CLIP *const clip, const MATH16_VECTOR center, const uint16_t radius,
+    const uint8_t color)
 {
     ASSERT(radius <= 1020);
+    M_Charge(color, DRAW_REPLACE);
+    const int16_t x = center.x;
+    const int16_t y = center.y;
     if (radius == 0) {
-        if (x >= g_DrawClip->left && x <= g_DrawClip->right
-            && y >= g_DrawClip->top && y <= g_DrawClip->bottom) {
-            M_CirclePoint(x, y - g_DrawClip->top);
+        if (x >= clip->left && x <= clip->right && y >= clip->top
+            && y <= clip->bottom) {
+            M_CirclePoint(clip, x, y - clip->top);
         }
         return;
     }
@@ -751,18 +787,18 @@ void Draw_CircleFill(const int16_t x, const int16_t y, const uint16_t radius)
     int error = radius;
     do {
         M_HLine(
-            g_DrawClip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
+            clip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
             Math16_Wrap(y - dy));
         M_HLine(
-            g_DrawClip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
+            clip, Math16_Wrap(x - dx), Math16_Wrap(x + dx),
             Math16_Wrap(y + dy));
         error -= dy * 2 + 1;
         if (error < 0) {
             M_HLine(
-                g_DrawClip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
+                clip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
                 Math16_Wrap(y - dx));
             M_HLine(
-                g_DrawClip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
+                clip, Math16_Wrap(x - dy), Math16_Wrap(x + dy),
                 Math16_Wrap(y + dx));
             dx--;
             error += dx * 2;
@@ -986,10 +1022,9 @@ static void M_BlitZoom(
                 }
             }
             if (color != 0) {
-                Draw_ChargerSetColor(color);
-                Draw_BoxFill(
-                    clip, draw_x, draw_y, M_BlitSigned16(draw_x + end),
-                    M_BlitSigned16(draw_y + end));
+                const int16_t right = M_BlitSigned16(draw_x + end);
+                const int16_t bottom = M_BlitSigned16(draw_y + end);
+                Draw_BoxFill(clip, draw_x, draw_y, right, bottom, color);
             }
             draw_x = M_BlitSigned16(draw_x + scale);
         }

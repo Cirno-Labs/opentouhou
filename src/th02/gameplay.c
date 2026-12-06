@@ -397,7 +397,7 @@ static void M_Stage(void)
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);
         Draw_ChargerSetColor(11);
-        Draw_BoxFill(g_DrawClip, 416, 0, 575, 399);
+        Draw_BoxFill(g_DrawClip, 416, 0, 575, 399, 11);
         Draw_ChargerDisable();
     }
     Hud_WipePlayfield();

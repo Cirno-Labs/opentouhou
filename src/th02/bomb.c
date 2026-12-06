@@ -280,12 +280,13 @@ static bool M_TypeA(
         Palette_Show();
         m_Bomb.tile_modes[0] = g_Background->cache.mode;
         Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 0);
     } else if (frame < 136) {
         if (frame > 64) {
             Draw_ChargerSetColor(11);
         }
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
+        const uint8_t color = frame > 64 ? 11 : 0;
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, color);
         Draw_ChargerDisable();
         if (frame <= 64) {
             const uint8_t value = (uint8_t)(256 - frame * 4);
@@ -355,7 +356,7 @@ static bool M_TypeB(
         m_Bomb.row = 0;
         m_Bomb.tile_modes[1] = g_Background->cache.mode;
         Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
     } else if (m_Bomb.frame < 132) {
         if (m_Bomb.frame > 32 && (m_Bomb.frame & 3) == 0) {
             if ((m_Bomb.frame & 7) == 4) {
@@ -368,11 +369,11 @@ static bool M_TypeB(
                 m_Bomb.frame = 132;
             }
         }
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
         Draw_ChargerSetColor(4);
         M_BombParticles(assets, g_PlayfieldPages->scroll);
     } else if (m_Bomb.frame < 164) {
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
         *slowdown = 2;
         if (!reduce_effects || (m_Bomb.frame & 1) != 0) {
             Draw_ChargerDisable();
@@ -425,13 +426,13 @@ static bool M_TypeC(
     } else if (frame == 32) {
         m_Bomb.tile_modes[2] = g_Background->cache.mode;
         Background_SetMode(TILE_DISABLED);
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 2);
         for (size_t i = 0; i < 48; i++) {
             m_Bomb.columns[i].y = 20;
         }
         Audio_PlayEffect(SOUND_EFFECT_BOMB_3);
     } else if (frame < 100) {
-        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
+        Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 2);
         if (frame >= 80) {
             Palette_SetTone(Math16_Wrap(frame * 5 - 300));
             *slowdown = 2;
@@ -454,7 +455,7 @@ static bool M_TypeC(
             Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
         } else {
             Draw_ChargerSetColor(15);
-            Draw_BoxFill(g_DrawClip, 32, 0, 415, 399);
+            Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
         }
     } else if (frame == 112) {
         Background_SetMode(m_Bomb.tile_modes[2]);
