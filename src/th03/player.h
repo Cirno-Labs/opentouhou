@@ -45,6 +45,42 @@ extern const PLAYER_STRATEGY g_HumanPlayer;
 extern const PLAYER_STRATEGY g_CpuPlayer;
 
 typedef struct {
+    MATH16_VECTOR center;
+    uint8_t speed[4];
+    uint8_t base_speed[5];
+    uint8_t character;
+    uint8_t shot_release;
+    uint8_t shot_mode;
+    uint8_t spell_ready_frames;
+    bool hyper_handler;
+    uint8_t movement_cel;
+    uint8_t invincibility;
+    int8_t halfhearts;
+    uint8_t damage_next;
+    uint8_t move_lock;
+    uint8_t knockback_time;
+    uint8_t knockback_angle;
+    uint8_t knockback_length;
+    uint8_t lose_time;
+    bool knockback_active;
+    uint16_t gauge_available;
+    uint16_t gauge_charged;
+    uint8_t shot_active;
+    uint8_t bombs;
+    bool hyper_active;
+} PLAYER;
+
+typedef struct {
+    PLAYER players[2];
+    MATH16_VECTOR velocity;
+    MATH16_VECTOR loss_origin;
+    int16_t loss_radius;
+} PLAYERS;
+
+// Holds both players and the velocity and loss explosion they share.
+extern const PLAYERS *const g_Players;
+
+typedef struct {
     uint16_t gauge_available;
     uint16_t gauge_charged;
     int8_t halfhearts;

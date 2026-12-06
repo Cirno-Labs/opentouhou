@@ -23,39 +23,6 @@ typedef enum {
     MOVE_IDLE,
 } MOVE_RESULT;
 
-typedef struct {
-    MATH16_VECTOR center;
-    uint8_t speed[4];
-    uint8_t base_speed[5];
-    uint8_t character;
-    uint8_t shot_release;
-    uint8_t shot_mode;
-    uint8_t spell_ready_frames;
-    bool hyper_handler;
-    uint8_t movement_cel;
-    uint8_t invincibility;
-    int8_t halfhearts;
-    uint8_t damage_next;
-    uint8_t move_lock;
-    uint8_t knockback_time;
-    uint8_t knockback_angle;
-    uint8_t knockback_length;
-    uint8_t lose_time;
-    bool knockback_active;
-    uint16_t gauge_available;
-    uint16_t gauge_charged;
-    uint8_t shot_active;
-    uint8_t bombs;
-    bool hyper_active;
-} PLAYER;
-
-typedef struct {
-    PLAYER players[2];
-    MATH16_VECTOR velocity;
-    MATH16_VECTOR loss_origin;
-    int16_t loss_radius;
-} PLAYERS;
-
 static const uint8_t m_Speeds[9][5] = {
     { 64, 64, 48, 48, 32 }, { 72, 72, 54, 54, 20 }, { 64, 64, 48, 48, 28 },
     { 52, 52, 46, 46, 14 }, { 68, 68, 52, 52, 28 }, { 56, 56, 44, 44, 32 },
@@ -63,6 +30,7 @@ static const uint8_t m_Speeds[9][5] = {
 };
 
 static PLAYERS m_Players;
+const PLAYERS *const g_Players = &m_Players;
 
 static int16_t M_Byte(const int16_t value)
 {
