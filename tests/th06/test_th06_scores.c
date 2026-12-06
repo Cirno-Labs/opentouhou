@@ -300,8 +300,8 @@ TEST(a_cleared_game_stores_stage_99)
 }
 
 // Erasing writes a space where the cursor was before it moves back, so
-// the last character typed stays.
-TEST(erasing_keeps_the_character_before_the_cursor)
+// the last byte typed stays.
+TEST(erasing_keeps_the_byte_before_the_cursor)
 {
     M_Setup("erase");
     M_StartGame(5000000);
@@ -320,7 +320,7 @@ TEST(erasing_keeps_the_character_before_the_cursor)
     M_Teardown();
 }
 
-TEST(a_ninth_character_replaces_the_eighth)
+TEST(a_ninth_byte_replaces_the_eighth)
 {
     M_Setup("ninth");
     M_StartGame(5000000);

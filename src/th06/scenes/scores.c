@@ -225,8 +225,8 @@ static void M_MoveCharIndex(M_BOARD *const board)
     }
 }
 
-// Returns the position that the next character of a name goes to. A
-// cursor at the end of the name replaces the last character.
+// Returns the position that the next byte of a name goes to. A cursor
+// at the end of the name replaces the last byte.
 static int32_t M_NamePosition(const M_BOARD *const board)
 {
     return board->cursor >= M_NAME_LENGTH ? M_NAME_LENGTH - 1 : board->cursor;
@@ -244,10 +244,10 @@ static void M_AdvanceNameCursor(M_BOARD *const board)
 }
 
 // Moves the cursor back and writes a space where the cursor was, as the
-// original does. The character before the cursor therefore stays until a
-// new character replaces it, except at the end of the name, where the
-// last character is cleared.
-static void M_EraseNameCharacter(M_BOARD *const board, uint8_t *const name)
+// original does. The byte before the cursor therefore stays until a new
+// byte replaces it, except at the end of the name, where the last byte is
+// cleared.
+static void M_EraseNameByte(M_BOARD *const board, uint8_t *const name)
 {
     const int32_t position = M_NamePosition(board);
     if (board->cursor > 0) {
@@ -326,7 +326,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
         M_AdvanceNameCursor(board);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_cancel)) {
-        M_EraseNameCharacter(board, name);
+        M_EraseNameByte(board, name);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
         Sound_Queue(SOUND_CANCEL);
@@ -497,11 +497,11 @@ static void M_UpdateReplayName(M_BOARD *const board)
             board->state = M_STATE_LEAVE;
             M_Interrupt(board, 2);
         }
-        // The original goes on after the save as after any character.
+        // The original goes on after the save as after any byte.
         M_AdvanceNameCursor(board);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_cancel)) {
-        M_EraseNameCharacter(board, board->name);
+        M_EraseNameByte(board, board->name);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
         M_ChooseSlot(board);

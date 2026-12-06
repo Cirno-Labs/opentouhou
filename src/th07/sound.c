@@ -81,7 +81,7 @@ static const M_SOUND m_Sounds[SOUND_COUNT] = {
 
 static M_PLAYER m_Player;
 
-// Writes path into out with "wav" over the three characters after its last
+// Writes path into out with "wav" over the three bytes after its last
 // dot. A path without a dot, or one that does not fit, gives false.
 static bool M_WavePath(const char *const path, char *const out)
 {
