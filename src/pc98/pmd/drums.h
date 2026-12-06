@@ -31,23 +31,23 @@ typedef struct {
 } SSG_EFFECTS;
 
 // Binds the static table compiled into the original PMD driver.
-RESULT SsgEffects_LoadTable(SSG_EFFECT_BANK *out);
+RESULT PmdDrums_LoadTable(SSG_EFFECT_BANK *out);
 
 // Shares the borrowed chip and its register shadow with music playback.
-void SsgEffects_Init(
+void PmdDrums_Init(
     SSG_EFFECTS *effects, const SSG_EFFECT_BANK *bank, PMD_CHIP *chip);
 
 // Sets the requested ID and replaces an equal or lower priority effect.
 // Rejected lower-priority requests still update ID, as in PMD. Accepted
 // requests emit their first frame immediately. Does not arbitrate music
 // masks or emulate PPSDRV corrections. Invalid IDs change nothing.
-RESULT SsgEffects_Play(SSG_EFFECTS *effects, uint8_t id);
+RESULT PmdDrums_Play(SSG_EFFECTS *effects, uint8_t id);
 
 // Advances one explicit Timer A call: countdown, next frame or tone/noise
 // sweeps. Counts and periods wrap as bytes/words. Success allocates nothing
 // and performs no I/O. Inactive calls do nothing.
-RESULT SsgEffects_Step(SSG_EFFECTS *effects);
+RESULT PmdDrums_Step(SSG_EFFECTS *effects);
 
 // Always writes volume zero and disables SSG3 tone/noise, then clears
 // priority and sets ID to FF. Retains countdown and sweep work.
-void SsgEffects_Stop(SSG_EFFECTS *effects);
+void PmdDrums_Stop(SSG_EFFECTS *effects);

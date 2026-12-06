@@ -337,7 +337,7 @@ static void M_Command(
     return;
 }
 
-void MusicSsg_Init(
+void PmdSsg_Init(
     MUSIC_SSG *const ssg, PMD_CONTROL *const control, PMD_CHIP *const chip)
 {
     memset(ssg, 0, sizeof(*ssg));
@@ -346,7 +346,7 @@ void MusicSsg_Init(
     ssg->chip = chip;
 }
 
-void MusicSsg_Stop(MUSIC_SSG *const ssg)
+void PmdSsg_Stop(MUSIC_SSG *const ssg)
 {
     PmdChip_Write(
         ssg->chip, 7,
@@ -355,7 +355,7 @@ void MusicSsg_Stop(MUSIC_SSG *const ssg)
             : 0xbf);
 }
 
-void MusicSsg_Reset(MUSIC_SSG *const ssg)
+void PmdSsg_Reset(MUSIC_SSG *const ssg)
 {
     memset(ssg->channels, 0, sizeof(ssg->channels));
     ssg->noise = ssg->volume_down = 0;
@@ -378,7 +378,7 @@ void MusicSsg_Reset(MUSIC_SSG *const ssg)
     }
 }
 
-void MusicSsg_Begin(
+void PmdSsg_Begin(
     MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t remaining)
 {
@@ -397,7 +397,7 @@ void MusicSsg_Begin(
     }
 }
 
-void MusicSsg_Advance(
+void PmdSsg_Advance(
     MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t timer_delta)
 {
@@ -409,7 +409,7 @@ void MusicSsg_Advance(
     }
 }
 
-RESULT MusicSsg_Note(
+RESULT PmdSsg_Note(
     MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t note, const uint8_t duration, const bool slur,
     const bool next_tie, const uint8_t timer_delta)
@@ -433,7 +433,7 @@ RESULT MusicSsg_Note(
     return OK;
 }
 
-RESULT MusicSsg_Glide(
+RESULT PmdSsg_Glide(
     MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t note, const uint8_t target, const uint8_t duration,
     const bool slur, const bool next_tie, const uint8_t timer_delta)
@@ -446,14 +446,14 @@ RESULT MusicSsg_Glide(
         target, next_tie, timer_delta);
 }
 
-void MusicSsg_End(MUSIC_SSG *const ssg, const uint8_t part)
+void PmdSsg_End(MUSIC_SSG *const ssg, const uint8_t part)
 {
     if (part >= 6 && part <= 8) {
         ssg->channels[part - 6].pitch.note = 255;
     }
 }
 
-void MusicSsg_Command(
+void PmdSsg_Command(
     MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t opcode, const uint8_t *const p)
 {

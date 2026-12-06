@@ -18,32 +18,32 @@ typedef struct {
     bool effect_active;
 } MUSIC_FM;
 
-void MusicFm_Init(
+void PmdFm_Init(
     MUSIC_FM *fm, PMD_CONTROL *control, PMD_CHIP *chip, PMD_BOARD board);
 
 // Reset and stop leave the last FM voice to an active effect.
 // Reset retains shared RNG.
-void MusicFm_Reset(MUSIC_FM *fm);
-void MusicFm_Stop(MUSIC_FM *fm);
+void PmdFm_Reset(MUSIC_FM *fm);
+void PmdFm_Stop(MUSIC_FM *fm);
 
-void MusicFm_Begin(MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t remaining);
-void MusicFm_Advance(
+void PmdFm_Begin(MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t remaining);
+void PmdFm_Advance(
     MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t timer_delta);
-RESULT MusicFm_Note(
+RESULT PmdFm_Note(
     MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
     bool slur, bool next_tie, uint8_t timer_delta);
-RESULT MusicFm_Glide(
+RESULT PmdFm_Glide(
     MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t target,
     uint8_t duration, bool slur, bool next_tie, uint8_t timer_delta);
-void MusicFm_End(MUSIC_FM *fm, uint8_t part);
+void PmdFm_End(MUSIC_FM *fm, uint8_t part);
 
 // FM3 slot voices remain silent stubs. Commands retain prior writes on error.
-RESULT MusicFm_Command(
+RESULT PmdFm_Command(
     MUSIC_FM *fm, uint8_t part, uint8_t mask, const PMD_SONG *song,
     uint8_t opcode, const uint8_t *parameters);
 
 // Restores the last physical FM voice without rekeying. Program zero can match
 // the bank terminator and read its parameters from retained resident work after
 // the song bytes.
-RESULT MusicFm_Restore(
+RESULT PmdFm_Restore(
     MUSIC_FM *fm, const PMD_SONG *song, const uint8_t *work, size_t work_size);

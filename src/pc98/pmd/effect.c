@@ -56,7 +56,7 @@ static void M_Volume(PMD_EFFECT_PLAYER *const player)
 {
     PMD_FM_MODULATION modulation[2];
     M_Modulation(&player->channel, true, modulation);
-    PmdFm_Volume(
+    PmdRegisters_Volume(
         &player->channel.fm, player->channel.volume, modulation, player->chip);
 }
 
@@ -81,7 +81,7 @@ static RESULT M_Program(PMD_EFFECT_PLAYER *const player, const uint8_t id)
     const uint8_t *const parameters = PmdData_Instrument(&bank, id);
     FAIL_IF(parameters == nullptr, "Missing EFC instrument %u", id);
     player->channel.program = id;
-    PmdFm_Program(&player->channel.fm, parameters, player->chip);
+    PmdRegisters_Program(&player->channel.fm, parameters, player->chip);
     for (size_t i = 0; i < 2; i++) {
         if ((player->channel.volume_masks[i] & 0x0f) == 0) {
             player->channel.volume_masks[i] = player->channel.fm.carriers;
@@ -103,7 +103,7 @@ static RESULT M_Note(
     M_Volume(player);
     M_Pitch(player);
     if (channel->pitch.note != 0xff) {
-        PmdFm_KeyOn(&channel->fm, player->chip);
+        PmdRegisters_KeyOn(&channel->fm, player->chip);
     }
     const size_t position = player->position;
     FAIL_IF(position >= player->work_size, "EFC lookahead exceeds record");
@@ -260,7 +260,7 @@ RESULT PmdEffect_Init(
     player->work = Allocator_Alloc(allocator, bank->size);
     memcpy(player->work, bank->bytes, bank->size);
     player->chip = chip;
-    PmdFm_Init(&player->channel.fm, channel);
+    PmdRegisters_Init(&player->channel.fm, channel);
     return OK;
 }
 
@@ -281,7 +281,7 @@ RESULT PmdEffect_Play(PMD_EFFECT_PLAYER *const player, const uint8_t id)
     player->ended = false;
     const uint8_t channel = player->channel.fm.channel;
     memset(&player->channel, 0, sizeof(player->channel));
-    PmdFm_Init(&player->channel.fm, channel);
+    PmdRegisters_Init(&player->channel.fm, channel);
     player->channel.volume = 108;
     player->id = id;
     player->playing = true;
@@ -292,7 +292,7 @@ RESULT PmdEffect_Play(PMD_EFFECT_PLAYER *const player, const uint8_t id)
 void PmdEffect_Stop(PMD_EFFECT_PLAYER *const player)
 {
     if (player->playing) {
-        PmdFm_Silence(&player->channel.fm, player->chip);
+        PmdRegisters_Silence(&player->channel.fm, player->chip);
     }
     player->playing = false;
     player->ended = true;
@@ -318,7 +318,7 @@ RESULT PmdEffect_Step(
     const uint8_t remaining = (uint8_t)(player->remaining - 1);
     if (PmdPart_KeyOffDue(&player->channel, remaining)
         && player->channel.pitch.note != 0xff) {
-        PmdFm_KeyOff(&player->channel.fm, player->chip);
+        PmdRegisters_KeyOff(&player->channel.fm, player->chip);
     }
     if (remaining == 0) {
         player->channel.lfo_flags &= 0xf7;
