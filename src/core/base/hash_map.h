@@ -60,11 +60,7 @@
         HASH_MAP_KEY(map_, key_)))
 
 // Returns whether the map contains a key.
-#define HashMap_Contains(map_, key_)                                           \
-    (HashMap_GetImpl(                                                          \
-         HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_),                     \
-         HASH_MAP_KEY(map_, key_))                                             \
-     != nullptr)
+#define HashMap_Contains(map_, key_) (HashMap_Get(map_, key_) != nullptr)
 
 // Returns a pointer to the value of a key, and adds the key with a value
 // filled with zeros if the map does not contain it. An optional bool pointer

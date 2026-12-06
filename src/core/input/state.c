@@ -230,8 +230,9 @@ static void M_TrackControllers(
             } else if (input->schema->players == 1) {
                 entry->player = 0;
             } else {
-                entry->player = (int32_t)(input->next_connection_order
-                                          % (size_t)input->schema->players);
+                const size_t order = input->next_connection_order
+                    % (size_t)input->schema->players;
+                entry->player = (int32_t)order;
                 input->next_connection_order++;
             }
         }

@@ -18,122 +18,155 @@
 #define M_SAMPLER_COUNT 8
 
 // Lists the OpenGL functions the backend loads, by their name after "gl",
-// the field that holds them, their return type and their parameters.
-#define M_GL_FUNCTIONS(X)                                                      \
-    X(GetString, get_string, const GLubyte *, (GLenum name))                   \
-    X(GetError, get_error, GLenum, (void))                                     \
-    X(Viewport, viewport, void, (GLint x, GLint y, GLsizei w, GLsizei h))      \
-    X(Scissor, scissor, void, (GLint x, GLint y, GLsizei w, GLsizei h))        \
-    X(Enable, enable, void, (GLenum cap))                                      \
-    X(Disable, disable, void, (GLenum cap))                                    \
-    X(ClearColor, clear_color, void,                                           \
-      (GLfloat r, GLfloat g, GLfloat b, GLfloat a))                            \
-    X(Clear, clear, void, (GLbitfield mask))                                   \
-    X(DepthFunc, depth_func, void, (GLenum func))                              \
-    X(DepthMask, depth_mask, void, (GLboolean flag))                           \
-    X(ColorMask, color_mask, void,                                             \
-      (GLboolean r, GLboolean g, GLboolean b, GLboolean a))                    \
-    X(BlendFunc, blend_func, void, (GLenum source, GLenum destination))        \
-    X(PixelStorei, pixel_storei, void, (GLenum name, GLint value))             \
-    X(GenTextures, gen_textures, void, (GLsizei n, GLuint * textures))         \
-    X(DeleteTextures, delete_textures, void,                                   \
-      (GLsizei n, const GLuint *textures))                                     \
-    X(BindTexture, bind_texture, void, (GLenum target, GLuint texture))        \
-    X(ActiveTexture, active_texture, void, (GLenum unit))                      \
-    X(TexImage2D, tex_image_2d, void,                                          \
-      (GLenum target, GLint level, GLint format, GLsizei w, GLsizei h,         \
-       GLint border, GLenum source_format, GLenum type, const void *pixels))   \
-    X(TexSubImage2D, tex_sub_image_2d, void,                                   \
-      (GLenum target, GLint level, GLint x, GLint y, GLsizei w, GLsizei h,     \
-       GLenum format, GLenum type, const void *pixels))                        \
-    X(TexParameteri, tex_parameteri, void,                                     \
-      (GLenum target, GLenum name, GLint value))                               \
-    X(CopyTexSubImage2D, copy_tex_sub_image_2d, void,                          \
-      (GLenum target, GLint level, GLint x, GLint y, GLint source_x,           \
-       GLint source_y, GLsizei w, GLsizei h))                                  \
-    X(GenSamplers, gen_samplers, void, (GLsizei n, GLuint * samplers))         \
-    X(DeleteSamplers, delete_samplers, void,                                   \
-      (GLsizei n, const GLuint *samplers))                                     \
-    X(SamplerParameteri, sampler_parameteri, void,                             \
-      (GLuint sampler, GLenum name, GLint value))                              \
-    X(BindSampler, bind_sampler, void, (GLuint unit, GLuint sampler))          \
-    X(GenFramebuffers, gen_framebuffers, void, (GLsizei n, GLuint * ids))      \
-    X(DeleteFramebuffers, delete_framebuffers, void,                           \
-      (GLsizei n, const GLuint *ids))                                          \
-    X(BindFramebuffer, bind_framebuffer, void, (GLenum target, GLuint id))     \
-    X(FramebufferTexture2D, framebuffer_texture_2d, void,                      \
-      (GLenum target, GLenum attachment, GLenum texture_target,                \
-       GLuint texture, GLint level))                                           \
-    X(FramebufferRenderbuffer, framebuffer_renderbuffer, void,                 \
-      (GLenum target, GLenum attachment, GLenum renderbuffer_target,           \
-       GLuint renderbuffer))                                                   \
-    X(CheckFramebufferStatus, check_framebuffer_status, GLenum,                \
-      (GLenum target))                                                         \
-    X(GetFramebufferAttachmentParameteriv,                                     \
-      get_framebuffer_attachment_parameteriv, void,                            \
-      (GLenum target, GLenum attachment, GLenum name, GLint * value))          \
-    X(BlitFramebuffer, blit_framebuffer, void,                                 \
-      (GLint sx0, GLint sy0, GLint sx1, GLint sy1, GLint dx0, GLint dy0,       \
-       GLint dx1, GLint dy1, GLbitfield mask, GLenum filter))                  \
-    X(GenRenderbuffers, gen_renderbuffers, void, (GLsizei n, GLuint * ids))    \
-    X(DeleteRenderbuffers, delete_renderbuffers, void,                         \
-      (GLsizei n, const GLuint *ids))                                          \
-    X(BindRenderbuffer, bind_renderbuffer, void, (GLenum target, GLuint id))   \
-    X(RenderbufferStorage, renderbuffer_storage, void,                         \
-      (GLenum target, GLenum format, GLsizei w, GLsizei h))                    \
-    X(CreateShader, create_shader, GLuint, (GLenum type))                      \
-    X(ShaderSource, shader_source, void,                                       \
-      (GLuint shader, GLsizei count, const GLchar *const *strings,             \
-       const GLint *lengths))                                                  \
-    X(CompileShader, compile_shader, void, (GLuint shader))                    \
-    X(GetShaderiv, get_shaderiv, void,                                         \
-      (GLuint shader, GLenum name, GLint * value))                             \
-    X(GetShaderInfoLog, get_shader_info_log, void,                             \
-      (GLuint shader, GLsizei size, GLsizei * length, GLchar * log))           \
-    X(DeleteShader, delete_shader, void, (GLuint shader))                      \
-    X(CreateProgram, create_program, GLuint, (void))                           \
-    X(AttachShader, attach_shader, void, (GLuint program, GLuint shader))      \
-    X(LinkProgram, link_program, void, (GLuint program))                       \
-    X(GetProgramiv, get_programiv, void,                                       \
-      (GLuint program, GLenum name, GLint * value))                            \
-    X(GetProgramInfoLog, get_program_info_log, void,                           \
-      (GLuint program, GLsizei size, GLsizei * length, GLchar * log))          \
-    X(DeleteProgram, delete_program, void, (GLuint program))                   \
-    X(UseProgram, use_program, void, (GLuint program))                         \
-    X(GetUniformLocation, get_uniform_location, GLint,                         \
-      (GLuint program, const GLchar *name))                                    \
-    X(Uniform1i, uniform_1i, void, (GLint location, GLint value))              \
-    X(Uniform2f, uniform_2f, void, (GLint location, GLfloat x, GLfloat y))     \
-    X(Uniform3f, uniform_3f, void,                                             \
-      (GLint location, GLfloat x, GLfloat y, GLfloat z))                       \
-    X(Uniform4f, uniform_4f, void,                                             \
-      (GLint location, GLfloat x, GLfloat y, GLfloat z, GLfloat w))            \
-    X(UniformMatrix4fv, uniform_matrix_4fv, void,                              \
-      (GLint location, GLsizei count, GLboolean transpose,                     \
-       const GLfloat *values))                                                 \
-    X(GenVertexArrays, gen_vertex_arrays, void, (GLsizei n, GLuint * ids))     \
-    X(DeleteVertexArrays, delete_vertex_arrays, void,                          \
-      (GLsizei n, const GLuint *ids))                                          \
-    X(BindVertexArray, bind_vertex_array, void, (GLuint id))                   \
-    X(GenBuffers, gen_buffers, void, (GLsizei n, GLuint * ids))                \
-    X(DeleteBuffers, delete_buffers, void, (GLsizei n, const GLuint *ids))     \
-    X(BindBuffer, bind_buffer, void, (GLenum target, GLuint id))               \
-    X(BufferData, buffer_data, void,                                           \
-      (GLenum target, GLsizeiptr size, const void *data, GLenum usage))        \
-    X(EnableVertexAttribArray, enable_vertex_attrib_array, void,               \
-      (GLuint index))                                                          \
-    X(VertexAttribPointer, vertex_attrib_pointer, void,                        \
-      (GLuint index, GLint size, GLenum type, GLboolean normalized,            \
-       GLsizei stride, const void *offset))                                    \
-    X(DrawElements, draw_elements, void,                                       \
-      (GLenum mode, GLsizei count, GLenum type, const void *offset))           \
-    X(ReadPixels, read_pixels, void,                                           \
-      (GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum type,     \
-       void *pixels))
+// the field that holds them, their return type, then their parameters.
+#define M_GL_FUNCTIONS(FUNCTION)                                               \
+    FUNCTION(GetString, get_string, const GLubyte *, GLenum name)              \
+    FUNCTION(GetError, get_error, GLenum, void)                                \
+    FUNCTION(Viewport, viewport, void, GLint x, GLint y, GLsizei w, GLsizei h) \
+    FUNCTION(Scissor, scissor, void, GLint x, GLint y, GLsizei w, GLsizei h)   \
+    FUNCTION(Enable, enable, void, GLenum cap)                                 \
+    FUNCTION(Disable, disable, void, GLenum cap)                               \
+    FUNCTION(                                                                  \
+        ClearColor, clear_color, void, GLfloat r, GLfloat g, GLfloat b,        \
+        GLfloat a)                                                             \
+    FUNCTION(Clear, clear, void, GLbitfield mask)                              \
+    FUNCTION(DepthFunc, depth_func, void, GLenum func)                         \
+    FUNCTION(DepthMask, depth_mask, void, GLboolean flag)                      \
+    FUNCTION(                                                                  \
+        ColorMask, color_mask, void, GLboolean r, GLboolean g, GLboolean b,    \
+        GLboolean a)                                                           \
+    FUNCTION(BlendFunc, blend_func, void, GLenum source, GLenum destination)   \
+    FUNCTION(PixelStorei, pixel_storei, void, GLenum name, GLint value)        \
+    FUNCTION(GenTextures, gen_textures, void, GLsizei n, GLuint *textures)     \
+    FUNCTION(                                                                  \
+        DeleteTextures, delete_textures, void, GLsizei n,                      \
+        const GLuint *textures)                                                \
+    FUNCTION(BindTexture, bind_texture, void, GLenum target, GLuint texture)   \
+    FUNCTION(ActiveTexture, active_texture, void, GLenum unit)                 \
+    FUNCTION(                                                                  \
+        TexImage2D, tex_image_2d, void, GLenum target, GLint level,            \
+        GLint format, GLsizei w, GLsizei h, GLint border,                      \
+        GLenum source_format, GLenum type, const void *pixels)                 \
+    FUNCTION(                                                                  \
+        TexSubImage2D, tex_sub_image_2d, void, GLenum target, GLint level,     \
+        GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum type,    \
+        const void *pixels)                                                    \
+    FUNCTION(                                                                  \
+        TexParameteri, tex_parameteri, void, GLenum target, GLenum name,       \
+        GLint value)                                                           \
+    FUNCTION(                                                                  \
+        CopyTexSubImage2D, copy_tex_sub_image_2d, void, GLenum target,         \
+        GLint level, GLint x, GLint y, GLint source_x, GLint source_y,         \
+        GLsizei w, GLsizei h)                                                  \
+    FUNCTION(GenSamplers, gen_samplers, void, GLsizei n, GLuint *samplers)     \
+    FUNCTION(                                                                  \
+        DeleteSamplers, delete_samplers, void, GLsizei n,                      \
+        const GLuint *samplers)                                                \
+    FUNCTION(                                                                  \
+        SamplerParameteri, sampler_parameteri, void, GLuint sampler,           \
+        GLenum name, GLint value)                                              \
+    FUNCTION(BindSampler, bind_sampler, void, GLuint unit, GLuint sampler)     \
+    FUNCTION(GenFramebuffers, gen_framebuffers, void, GLsizei n, GLuint *ids)  \
+    FUNCTION(                                                                  \
+        DeleteFramebuffers, delete_framebuffers, void, GLsizei n,              \
+        const GLuint *ids)                                                     \
+    FUNCTION(                                                                  \
+        BindFramebuffer, bind_framebuffer, void, GLenum target, GLuint id)     \
+    FUNCTION(                                                                  \
+        FramebufferTexture2D, framebuffer_texture_2d, void, GLenum target,     \
+        GLenum attachment, GLenum texture_target, GLuint texture, GLint level) \
+    FUNCTION(                                                                  \
+        FramebufferRenderbuffer, framebuffer_renderbuffer, void,               \
+        GLenum target, GLenum attachment, GLenum renderbuffer_target,          \
+        GLuint renderbuffer)                                                   \
+    FUNCTION(                                                                  \
+        CheckFramebufferStatus, check_framebuffer_status, GLenum,              \
+        GLenum target)                                                         \
+    FUNCTION(                                                                  \
+        GetFramebufferAttachmentParameteriv,                                   \
+        get_framebuffer_attachment_parameteriv, void, GLenum target,           \
+        GLenum attachment, GLenum name, GLint *value)                          \
+    FUNCTION(                                                                  \
+        BlitFramebuffer, blit_framebuffer, void, GLint sx0, GLint sy0,         \
+        GLint sx1, GLint sy1, GLint dx0, GLint dy0, GLint dx1, GLint dy1,      \
+        GLbitfield mask, GLenum filter)                                        \
+    FUNCTION(                                                                  \
+        GenRenderbuffers, gen_renderbuffers, void, GLsizei n, GLuint *ids)     \
+    FUNCTION(                                                                  \
+        DeleteRenderbuffers, delete_renderbuffers, void, GLsizei n,            \
+        const GLuint *ids)                                                     \
+    FUNCTION(                                                                  \
+        BindRenderbuffer, bind_renderbuffer, void, GLenum target, GLuint id)   \
+    FUNCTION(                                                                  \
+        RenderbufferStorage, renderbuffer_storage, void, GLenum target,        \
+        GLenum format, GLsizei w, GLsizei h)                                   \
+    FUNCTION(CreateShader, create_shader, GLuint, GLenum type)                 \
+    FUNCTION(                                                                  \
+        ShaderSource, shader_source, void, GLuint shader, GLsizei count,       \
+        const GLchar *const *strings, const GLint *lengths)                    \
+    FUNCTION(CompileShader, compile_shader, void, GLuint shader)               \
+    FUNCTION(                                                                  \
+        GetShaderiv, get_shaderiv, void, GLuint shader, GLenum name,           \
+        GLint *value)                                                          \
+    FUNCTION(                                                                  \
+        GetShaderInfoLog, get_shader_info_log, void, GLuint shader,            \
+        GLsizei size, GLsizei *length, GLchar *log)                            \
+    FUNCTION(DeleteShader, delete_shader, void, GLuint shader)                 \
+    FUNCTION(CreateProgram, create_program, GLuint, void)                      \
+    FUNCTION(AttachShader, attach_shader, void, GLuint program, GLuint shader) \
+    FUNCTION(LinkProgram, link_program, void, GLuint program)                  \
+    FUNCTION(                                                                  \
+        GetProgramiv, get_programiv, void, GLuint program, GLenum name,        \
+        GLint *value)                                                          \
+    FUNCTION(                                                                  \
+        GetProgramInfoLog, get_program_info_log, void, GLuint program,         \
+        GLsizei size, GLsizei *length, GLchar *log)                            \
+    FUNCTION(DeleteProgram, delete_program, void, GLuint program)              \
+    FUNCTION(UseProgram, use_program, void, GLuint program)                    \
+    FUNCTION(                                                                  \
+        GetUniformLocation, get_uniform_location, GLint, GLuint program,       \
+        const GLchar *name)                                                    \
+    FUNCTION(Uniform1i, uniform_1i, void, GLint location, GLint value)         \
+    FUNCTION(                                                                  \
+        Uniform2f, uniform_2f, void, GLint location, GLfloat x, GLfloat y)     \
+    FUNCTION(                                                                  \
+        Uniform3f, uniform_3f, void, GLint location, GLfloat x, GLfloat y,     \
+        GLfloat z)                                                             \
+    FUNCTION(                                                                  \
+        Uniform4f, uniform_4f, void, GLint location, GLfloat x, GLfloat y,     \
+        GLfloat z, GLfloat w)                                                  \
+    FUNCTION(                                                                  \
+        UniformMatrix4fv, uniform_matrix_4fv, void, GLint location,            \
+        GLsizei count, GLboolean transpose, const GLfloat *values)             \
+    FUNCTION(GenVertexArrays, gen_vertex_arrays, void, GLsizei n, GLuint *ids) \
+    FUNCTION(                                                                  \
+        DeleteVertexArrays, delete_vertex_arrays, void, GLsizei n,             \
+        const GLuint *ids)                                                     \
+    FUNCTION(BindVertexArray, bind_vertex_array, void, GLuint id)              \
+    FUNCTION(GenBuffers, gen_buffers, void, GLsizei n, GLuint *ids)            \
+    FUNCTION(                                                                  \
+        DeleteBuffers, delete_buffers, void, GLsizei n, const GLuint *ids)     \
+    FUNCTION(BindBuffer, bind_buffer, void, GLenum target, GLuint id)          \
+    FUNCTION(                                                                  \
+        BufferData, buffer_data, void, GLenum target, GLsizeiptr size,         \
+        const void *data, GLenum usage)                                        \
+    FUNCTION(                                                                  \
+        EnableVertexAttribArray, enable_vertex_attrib_array, void,             \
+        GLuint index)                                                          \
+    FUNCTION(                                                                  \
+        VertexAttribPointer, vertex_attrib_pointer, void, GLuint index,        \
+        GLint size, GLenum type, GLboolean normalized, GLsizei stride,         \
+        const void *offset)                                                    \
+    FUNCTION(                                                                  \
+        DrawElements, draw_elements, void, GLenum mode, GLsizei count,         \
+        GLenum type, const void *offset)                                       \
+    FUNCTION(                                                                  \
+        ReadPixels, read_pixels, void, GLint x, GLint y, GLsizei w, GLsizei h, \
+        GLenum format, GLenum type, void *pixels)
 
 typedef struct {
-#define M_GL_FIELD(name_, field_, result_, params_)                            \
-    result_(APIENTRY *field_) params_;
+#define M_GL_FIELD(name_, field_, result_, ...)                                \
+    result_(APIENTRY *field_)(__VA_ARGS__);
     M_GL_FUNCTIONS(M_GL_FIELD)
 #undef M_GL_FIELD
     void(APIENTRY *clear_depth)(GLdouble depth);
@@ -199,7 +232,7 @@ static M_BACKEND m_Backend;
 
 static RESULT M_LoadFunctions(void)
 {
-#define M_GL_LOAD(name_, field_, result_, params_)                             \
+#define M_GL_LOAD(name_, field_, result_, ...)                                 \
     m_Backend.gl.field_ =                                                      \
         (typeof(m_Backend.gl.field_))SDL_GL_GetProcAddress("gl" #name_);       \
     FAIL_IF(                                                                   \
@@ -594,12 +627,10 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
         && m_Backend.pass_output.filter == GFX_FILTER_LINEAR;
     const bool linear = !indexed && state->filter == GFX_FILTER_LINEAR;
     const bool linear_mag = m_Backend.pass == GFX_PASS_WINDOW ? smooth : linear;
-    gl->bind_sampler(
-        0,
-        m_Backend.samplers
-            [(state->repeat ? M_SAMPLER_REPEAT : 0)
-             | (linear || smooth ? M_SAMPLER_LINEAR_MIN : 0)
-             | (linear_mag ? M_SAMPLER_LINEAR_MAG : 0)]);
+    const int32_t sampler = (state->repeat ? M_SAMPLER_REPEAT : 0)
+        | (linear || smooth ? M_SAMPLER_LINEAR_MIN : 0)
+        | (linear_mag ? M_SAMPLER_LINEAR_MAG : 0);
+    gl->bind_sampler(0, m_Backend.samplers[sampler]);
 }
 
 static RESULT M_Init(

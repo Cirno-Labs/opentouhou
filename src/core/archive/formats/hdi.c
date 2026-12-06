@@ -312,9 +312,8 @@ static RESULT M_ReadDirectoryEntry(
     if ((raw[11] & M_ATTRIBUTE_DIRECTORY) == 0) {
         const uint32_t size = (uint32_t)raw[28] | (uint32_t)raw[29] << 8
             | (uint32_t)raw[30] << 16 | (uint32_t)raw[31] << 24;
-        const uint32_t count =
-            (uint32_t)(((uint64_t)size + volume->cluster_size - 1)
-                       / volume->cluster_size);
+        const uint64_t rounded_up = (uint64_t)size + volume->cluster_size - 1;
+        const uint32_t count = (uint32_t)(rounded_up / volume->cluster_size);
         HDI_RECORD *record = nullptr;
         size_t record_size = 0;
         MUST(

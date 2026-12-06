@@ -80,11 +80,8 @@ double otm_Atan(double x)
     z = x * x;
     w = z * z;
     // Break the sum from i=0 to 10 aT[i]z**(i+1) into odd and even polys.
-    s1 = z
-        * (aT[0]
-           + w
-               * (aT[2]
-                  + w * (aT[4] + w * (aT[6] + w * (aT[8] + w * aT[10])))));
+    const double_t s1_high = aT[4] + w * (aT[6] + w * (aT[8] + w * aT[10]));
+    s1 = z * (aT[0] + w * (aT[2] + w * s1_high));
     s2 = w * (aT[1] + w * (aT[3] + w * (aT[5] + w * (aT[7] + w * aT[9]))));
     if (id < 0) {
         return x - x * (s1 + s2);

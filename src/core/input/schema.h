@@ -126,6 +126,13 @@ typedef struct {
 #define INPUT_FIELD_CHECK(type_, field_, c_type_)                              \
     _Generic(&((type_ *)nullptr)->field_, c_type_ *: (size_t)0)
 
+// Yields 0, and does not compile when second_ does not directly follow the
+// float first_ in type_.
+#define INPUT_ADJACENT_CHECK(type_, first_, second_)                           \
+    (sizeof(char[INPUT_ADJACENT(type_, first_, second_) ? 1 : -1]) * 0)
+#define INPUT_ADJACENT(type_, first_, second_)                                 \
+    (offsetof(type_, second_) == offsetof(type_, first_) + sizeof(float))
+
 // Declares a button: a bool field that is true while any of its bindings is
 // held. A stick direction bound to a button is held past the threshold.
 #define INPUT_BUTTON(type_, field_, keyboard_, gamepad_, joystick_)            \
@@ -153,12 +160,7 @@ typedef struct {
         .offset = offsetof(type_, field_##_x)                                  \
             + INPUT_FIELD_CHECK(type_, field_##_x, float)                      \
             + INPUT_FIELD_CHECK(type_, field_##_y, float)                      \
-            + sizeof(char                                                      \
-                         [(offsetof(type_, field_##_y)                         \
-                           == offsetof(type_, field_##_x) + sizeof(float))     \
-                              ? 1                                              \
-                              : -1])                                           \
-                * 0,                                                           \
+            + INPUT_ADJACENT_CHECK(type_, field_##_x, field_##_y),             \
         .defaults = { [INPUT_DEVICE_GAMEPAD] = (gamepad_),                     \
                       [INPUT_DEVICE_JOYSTICK] = (joystick_) },                 \
     }
