@@ -133,21 +133,20 @@ RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *out);
 // line with the first 40 decoded; out holds track_count*lines_per_track
 // entries in track-major order.
 RESULT Scripts_LoadMusicComments(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     size_t track_count, size_t lines_per_track, FONTS_TEXT *out);
 
 // Loads 1..100 46-byte text records into a group that outlives the script.
 RESULT Scripts_LoadEndingStory(
-    READER *reader, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    READER *reader, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ENDING_TEXT_SCRIPT *out);
 
 // Overlays twelve verdict titles on the story's records, keeping CR/LF and
 // the following bytes up to each terminator, as retail does.
 RESULT Scripts_LoadEndingVerdict(
-    READER *story, READER *titles, const FONTS_GLYPH_LOADER *font,
+    READER *story, READER *titles, const TEXT_FONT *font,
     const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out);
 
 // Copies the built-in ending labels and difficulty strings into the group.
 RESULT Scripts_LoadEndingLabels(
-    const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
-    ENDING_LABELS *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, ENDING_LABELS *out);

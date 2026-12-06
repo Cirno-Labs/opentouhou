@@ -19,5 +19,5 @@ typedef struct {
 
 // Loads tselect.pi, the three portraits and the texts.
 RESULT SelectAssets_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     SELECT_ASSETS *out);

@@ -27,7 +27,7 @@ static const char *const m_MusicChoices[] = {
 };
 
 RESULT MusicRoomAssets_Load(
-    VFS *const files, const FONTS_GLYPH_LOADER *const font,
+    VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const assets)
 {
     MUST(Pictures_LoadPicture(files, "op3.pi", allocator, &assets->background));

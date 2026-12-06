@@ -18,14 +18,12 @@ static void M_SetCell(
 }
 
 static RESULT M_ReadText(
-    TEXT_FONT *const font, const uint8_t *const bytes, const size_t size,
+    const TEXT_FONT *const font, const uint8_t *const bytes, const size_t size,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
-    const FONTS_GLYPH_LOADER view = Fonts_GetGlyphLoader(font);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    const RESULT result =
-        Fonts_ReadGlyphs(&reader, size, &view, allocator, out);
+    const RESULT result = Fonts_ReadGlyphs(&reader, size, font, allocator, out);
     Reader_Close(&reader);
     return result;
 }
@@ -111,11 +109,13 @@ TEST(bundled_bdf_names_supply_graphics_ascii_after_a_bad_preferred_font)
     CHECK(Result_Ignore(Fonts_Load(&font)));
     const FONTS_TRAM_LOADER font_view = Fonts_GetTramLoader(&font);
     CHECK_EQ_INT(font_view.row(font_view.context, 'A', false, 0), 0xa500);
-    const FONTS_GLYPH_LOADER graphics = Fonts_GetGlyphLoader(&font);
-    uint16_t rows[16];
-    const FONTS_GLYPH glyph = { 0x0941, false, "A", 1 };
-    CHECK(Result_Ignore(graphics.load(graphics.context, &glyph, rows)));
-    CHECK_EQ_INT(rows[0], 0xa500);
+    ARENA arena;
+    Arena_Init(&arena, "bdf graphics text", 8192);
+    FONTS_TEXT text;
+    CHECK(Result_Ignore(
+        Fonts_LoadText(&font, "A", Arena_Allocator(&arena), &text)));
+    CHECK_EQ_INT(text.glyphs[0].rows[0], 0xa500);
+    Arena_Free(&arena);
     Fonts_Free(&font);
     FontRegistry_Reset(false);
 }

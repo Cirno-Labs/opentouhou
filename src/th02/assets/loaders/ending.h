@@ -37,5 +37,5 @@ typedef struct {
 // Loads the ending; a failure leaves out cleared and the allocator group to
 // its owner.
 RESULT EndingAssets_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out);

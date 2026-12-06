@@ -336,7 +336,7 @@ RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *const out)
 }
 
 RESULT Scripts_LoadEndingStory(
-    READER *const reader, const FONTS_GLYPH_LOADER *const font,
+    READER *const reader, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const out)
 {
     *out = (ENDING_TEXT_SCRIPT) {};
@@ -360,9 +360,8 @@ RESULT Scripts_LoadEndingStory(
 }
 
 RESULT Scripts_LoadEndingVerdict(
-    READER *const story, READER *const titles,
-    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
-    ENDING_TEXT_SCRIPT *const out)
+    READER *const story, READER *const titles, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const out)
 {
     *out = (ENDING_TEXT_SCRIPT) {};
     MUST(Reader_Result(story));
@@ -436,7 +435,7 @@ static const char *const m_EndingDifficulties[] = {
 };
 
 static RESULT M_Graphics(
-    const char *const text, const FONTS_GLYPH_LOADER *const font,
+    const char *const text, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
     char *bytes;
@@ -451,7 +450,7 @@ static RESULT M_Graphics(
 }
 
 RESULT Scripts_LoadEndingLabels(
-    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     ENDING_LABELS *const out)
 {
     memset(out, 0, sizeof(*out));
@@ -584,7 +583,7 @@ void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *const assets)
 }
 
 RESULT Scripts_LoadMusicComments(
-    VFS *const files, const FONTS_GLYPH_LOADER *const font,
+    VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, const size_t track_count,
     const size_t lines_per_track, FONTS_TEXT *const out)
 {

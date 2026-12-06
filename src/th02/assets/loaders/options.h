@@ -11,5 +11,4 @@ typedef struct {
 
 // Loads the three reduce-effects labels.
 RESULT OptionsAssets_Load(
-    const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
-    OPTIONS_ASSETS *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, OPTIONS_ASSETS *out);

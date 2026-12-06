@@ -6,7 +6,7 @@
 #include <string.h>
 
 RESULT EndingAssets_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out)
 {
     memset(out, 0, sizeof(*out));

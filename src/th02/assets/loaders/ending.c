@@ -38,9 +38,9 @@ static RESULT M_LoadRevealMasks(
 }
 
 static RESULT M_LoadText(
-    VFS *const files, const char *const path,
-    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
-    ENDING_TEXT_SCRIPT *const story, ENDING_TEXT_SCRIPT *const verdict)
+    VFS *const files, const char *const path, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const story,
+    ENDING_TEXT_SCRIPT *const verdict)
 {
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
@@ -60,7 +60,7 @@ static RESULT M_LoadText(
 }
 
 static RESULT M_LoadAll(
-    VFS *const files, const FONTS_GLYPH_LOADER *const font,
+    VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
     MUST(Scripts_LoadEndingLabels(font, allocator, &out->labels));
@@ -77,7 +77,7 @@ static RESULT M_LoadAll(
 }
 
 RESULT EndingAssets_Load(
-    VFS *const files, const FONTS_GLYPH_LOADER *const font,
+    VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));

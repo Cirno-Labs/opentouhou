@@ -6,7 +6,7 @@
 #include <string.h>
 
 RESULT MusicRoomAssets_Load(
-    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *out)
 {
     memset(out, 0, sizeof(*out));

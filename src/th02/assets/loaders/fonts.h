@@ -15,19 +15,6 @@ typedef struct {
 } TEXT_FONT;
 
 typedef struct {
-    uint16_t selector;
-    bool wide;
-    const char *text;
-    size_t size;
-} FONTS_GLYPH;
-
-// Renders one glyph into sixteen mask rows, bit 15 leftmost.
-typedef struct {
-    RESULT (*load)(void *context, const FONTS_GLYPH *glyph, uint16_t rows[16]);
-    void *context;
-} FONTS_GLYPH_LOADER;
-
-typedef struct {
     TEXT_STRING cells;
     const DRAW_TEXT_GLYPH *glyphs;
     int32_t count;
@@ -42,17 +29,14 @@ void Fonts_Free(TEXT_FONT *font);
 // Returns the text RAM font, valid until Close; invalid cells are blank.
 FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *font);
 
-// Returns the graphics font, which fails on unsupported selectors instead
-// of drawing a Unicode substitute.
-FONTS_GLYPH_LOADER Fonts_GetGlyphLoader(TEXT_FONT *font);
-
-// Renders UTF-8 text as CP932 with font.
+// Renders UTF-8 text as CP932 with font's graphics cells, failing on
+// unsupported selectors instead of drawing a Unicode substitute.
 RESULT Fonts_LoadText(
-    const FONTS_GLYPH_LOADER *font, const char *text,
-    const ALLOCATOR *allocator, FONTS_TEXT *out);
+    const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
+    FONTS_TEXT *out);
 
 // Reads a CP932 text field, all of it even past zero, rendering each
-// glyph with font.
+// glyph with font as Fonts_LoadText does.
 RESULT Fonts_ReadGlyphs(
-    READER *reader, size_t byte_size, const FONTS_GLYPH_LOADER *font,
+    READER *reader, size_t byte_size, const TEXT_FONT *font,
     const ALLOCATOR *allocator, FONTS_TEXT *out);
