@@ -3,9 +3,9 @@
 #include "core/base/utils.h"
 
 static const BINDING m_Bindings[] = {
-    { "shoot", 0x1 },
-    { "bomb", 0x2 },
-    { "up", 0x10 },
+    { "shoot", 0x1, nullptr },
+    { "bomb", 0x2, nullptr },
+    { "up", 0x10, nullptr },
 };
 
 static const COLUMN m_Columns[] = {

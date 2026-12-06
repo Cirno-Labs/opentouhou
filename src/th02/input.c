@@ -22,38 +22,37 @@ static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(INPUT_SAMPLE, down_left, "keypad_1", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, down_right, "keypad_3", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, shot, "z", "south", "joy_button_0"),
-    INPUT_BUTTON(INPUT_SAMPLE, space, "space", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, alt_shot, "space", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, bomb, "x", "east", "joy_button_1"),
     INPUT_BUTTON(INPUT_SAMPLE, cancel, "escape", "back", "joy_button_3"),
     INPUT_BUTTON(
         INPUT_SAMPLE, ok, "return, keypad_enter", "start", "joy_button_2"),
-    INPUT_BUTTON(INPUT_SAMPLE, q, "q", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, quit, "q", nullptr, nullptr),
     INPUT_BUTTON(
-        INPUT_SAMPLE, extra_group_0, "1, 2, 3, 4, 5, 6, 7", nullptr, nullptr),
+        INPUT_SAMPLE, advance_0, "1, 2, 3, 4, 5, 6, 7", nullptr, nullptr),
     INPUT_BUTTON(
-        INPUT_SAMPLE, extra_group_3,
-        "o, p, left_bracket, right_bracket, a, s, d", nullptr, nullptr),
-    INPUT_BUTTON(
-        INPUT_SAMPLE, extra_group_5, "backslash, non_us_hash, c, v, b, n, m",
+        INPUT_SAMPLE, advance_3, "o, p, left_bracket, right_bracket, a, s, d",
         nullptr, nullptr),
     INPUT_BUTTON(
-        INPUT_SAMPLE, extra_group_1,
+        INPUT_SAMPLE, advance_5, "backslash, non_us_hash, c, v, b, n, m",
+        nullptr, nullptr),
+    INPUT_BUTTON(
+        INPUT_SAMPLE, skip_logo_1,
         "8, 9, 0, minus, equals, international_3, backspace, tab", nullptr,
         nullptr),
     INPUT_BUTTON(
-        INPUT_SAMPLE, extra_group_2, "w, e, r, t, y, u, i", nullptr, nullptr),
+        INPUT_SAMPLE, skip_logo_2, "w, e, r, t, y, u, i", nullptr, nullptr),
     INPUT_BUTTON(
-        INPUT_SAMPLE, extra_group_4, "f, g, h, j, k, l, semicolon, apostrophe",
+        INPUT_SAMPLE, skip_logo_4, "f, g, h, j, k, l, semicolon, apostrophe",
         nullptr, nullptr),
     INPUT_BUTTON(
-        INPUT_SAMPLE, extra_group_6,
+        INPUT_SAMPLE, skip_logo_6,
         "comma, period, slash, non_us_backslash, international_1, "
         "international_4, page_up, page_down",
         nullptr, nullptr),
     INPUT_BUTTON(
-        INPUT_SAMPLE, extra_group_7, "insert, delete, home, end", nullptr,
+        INPUT_SAMPLE, skip_logo_7, "insert, delete, home, end, grave", nullptr,
         nullptr),
-    INPUT_BUTTON(INPUT_SAMPLE, logo_aliases, "grave", nullptr, nullptr),
 };
 
 const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(INPUT_SAMPLE, m_Actions, 1);
@@ -76,26 +75,23 @@ uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
         | (sample->up_right ? GAME_KEY_UP_RIGHT : 0)
         | (sample->down_left ? GAME_KEY_DOWN_LEFT : 0)
         | (sample->down_right ? GAME_KEY_DOWN_RIGHT : 0)
-        | (sample->shot || sample->space ? GAME_KEY_SHOT : 0)
+        | (sample->shot || sample->alt_shot ? GAME_KEY_SHOT : 0)
         | (sample->bomb ? GAME_KEY_BOMB : 0)
         | (sample->cancel ? GAME_KEY_CANCEL : 0)
-        | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_Q : 0);
+        | (sample->ok ? GAME_KEY_OK : 0) | (sample->quit ? GAME_KEY_QUIT : 0);
 }
 
 bool Input_HasLogoKey(const INPUT_SAMPLE *const sample)
 {
     return sample->up || sample->down || sample->left || sample->right
-        || sample->shot || sample->space || sample->bomb || sample->cancel
-        || sample->ok || sample->q || sample->extra_group_0
-        || sample->extra_group_3 || sample->extra_group_5
-        || sample->extra_group_1 || sample->extra_group_2
-        || sample->extra_group_4 || sample->extra_group_6
-        || sample->extra_group_7 || sample->logo_aliases;
+        || sample->shot || sample->alt_shot || sample->bomb || sample->cancel
+        || sample->ok || sample->quit || sample->advance_0 || sample->advance_3
+        || sample->advance_5 || sample->skip_logo_1 || sample->skip_logo_2
+        || sample->skip_logo_4 || sample->skip_logo_6 || sample->skip_logo_7;
 }
 
 bool Input_HasWaitKey(const INPUT_SAMPLE *const sample)
 {
     return sample->shot || sample->bomb || sample->cancel || sample->ok
-        || sample->extra_group_0 || sample->extra_group_3
-        || sample->extra_group_5;
+        || sample->advance_0 || sample->advance_3 || sample->advance_5;
 }

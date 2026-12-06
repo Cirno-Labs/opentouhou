@@ -341,7 +341,7 @@ TEST(bonus_awards_once_then_waits_for_counted_release_and_press)
         Wait_VSync();
         CHECK(!M_Update(&m_Idle));
     }
-    const INPUT_SAMPLE ignored = { .space = true, .right = true };
+    const INPUT_SAMPLE ignored = { .alt_shot = true, .right = true };
     for (unsigned i = 0; i < 8; i++) {
         Wait_VSync();
         CHECK(!M_Update(&ignored));

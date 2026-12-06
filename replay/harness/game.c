@@ -4,6 +4,11 @@
 
 #include <string.h>
 
+const char *Game_GetAction(const BINDING *const binding)
+{
+    return binding->action != nullptr ? binding->action : binding->name;
+}
+
 const BINDING *Game_FindBinding(
     const HARNESS_GAME *const game, const char *const name)
 {

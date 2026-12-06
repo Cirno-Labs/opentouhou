@@ -85,7 +85,9 @@ static const DOSBOX_SITE m_Sites[] = {
     { 2, DOSBOX_SITE_CALL, 0, 0x4344, false, M_SITE_TILE_SOURCES },
 };
 #define M_BUTTON(name, mask) M_##name = mask,
-enum { TH02_BUTTONS(M_BUTTON) };
+#define M_ALIAS(name, action, mask) M_##name = mask,
+enum { TH02_BUTTONS(M_BUTTON, M_ALIAS) };
+#undef M_ALIAS
 #undef M_BUTTON
 static const DOSBOX_KEY m_Keys[] = {
     { M_extra_group_0, 0x01, '1' },

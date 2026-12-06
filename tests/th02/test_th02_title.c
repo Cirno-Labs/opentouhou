@@ -133,8 +133,8 @@ static void M_Sense(const uint16_t keys, const bool skip_logo)
     sample.shot = (keys & GAME_KEY_SHOT) != 0;
     sample.cancel = (keys & GAME_KEY_CANCEL) != 0;
     sample.ok = (keys & GAME_KEY_OK) != 0;
-    sample.q = (keys & GAME_KEY_Q) != 0;
-    sample.logo_aliases = skip_logo;
+    sample.quit = (keys & GAME_KEY_QUIT) != 0;
+    sample.skip_logo_1 = skip_logo;
     Input_Latch(&sample);
 }
 
@@ -694,9 +694,9 @@ TEST(unreleased_keys_allow_the_idle_demo)
     M_Init(&f);
     M_Menu();
     for (size_t i = 0; i < 641; i++) {
-        CHECK_EQ_INT(M_Edge(GAME_KEY_Q), M_STAY);
+        CHECK_EQ_INT(M_Edge(GAME_KEY_QUIT), M_STAY);
     }
-    CHECK_EQ_INT(M_Edge(GAME_KEY_Q), SCENE_EVENT_START);
+    CHECK_EQ_INT(M_Edge(GAME_KEY_QUIT), SCENE_EVENT_START);
     CHECK_EQ_INT(g_Session->demo_num, 1);
     CHECK_EQ_INT(g_Menu->idle_frame, 641);
     M_Free(&f);

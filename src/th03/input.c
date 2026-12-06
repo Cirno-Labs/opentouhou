@@ -7,10 +7,10 @@ static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(INPUT_SAMPLE, down, "down", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, left, "left", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, right, "right", nullptr, nullptr),
-    INPUT_BUTTON(INPUT_SAMPLE, space, "space", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, alt_shot, "space", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, cancel, "escape", "back", nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, ok, "return, keypad_enter", "start", nullptr),
-    INPUT_BUTTON(INPUT_SAMPLE, q, "q", nullptr, nullptr),
+    INPUT_BUTTON(INPUT_SAMPLE, quit, "q", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, shot, "z", "south", "joy_button_0"),
     INPUT_BUTTON(INPUT_SAMPLE, bomb, "x", "east", "joy_button_1"),
     INPUT_BUTTON(INPUT_SAMPLE, p1_up, "t", nullptr, nullptr),
@@ -93,9 +93,9 @@ void Input_Sense(const INPUT_SAMPLE samples[2])
         | (first->bomb ? GAME_KEY_BOMB : 0) | (first->up ? GAME_KEY_UP : 0)
         | (first->down ? GAME_KEY_DOWN : 0) | (first->left ? GAME_KEY_LEFT : 0)
         | (first->right ? GAME_KEY_RIGHT : 0)
-        | (first->space ? GAME_KEY_SHOT : 0)
+        | (first->alt_shot ? GAME_KEY_SHOT : 0)
         | (first->cancel ? GAME_KEY_CANCEL : 0) | (first->ok ? GAME_KEY_OK : 0)
-        | (first->q ? GAME_KEY_Q : 0);
+        | (first->quit ? GAME_KEY_QUIT : 0);
     const uint16_t p2 = keypad | M_Pad(second)
         | (first->p2_shot || second->shot ? GAME_KEY_SHOT : 0)
         | (first->p2_bomb || second->bomb ? GAME_KEY_BOMB : 0);

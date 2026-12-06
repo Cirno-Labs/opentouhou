@@ -143,11 +143,11 @@ TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
         CHECK(!M_Update(&g_SceneScoreEntry, true));
     }
     m_Input.shot = false;
-    m_Input.space = true;
+    m_Input.alt_shot = true;
     for (size_t frame = 0; frame < 4; frame++) {
         CHECK(!M_Update(&g_SceneScoreEntry, true));
     }
-    m_Input.space = false;
+    m_Input.alt_shot = false;
     m_Input.shot = true;
     bool done = false;
     for (size_t frame = 0; frame < 4 && !done; frame++) {
@@ -204,7 +204,7 @@ TEST(view_any_key_exits_after_a_clear_poll)
 {
     bool *const keys[] = {
         &m_Input.up,   &m_Input.down,   &m_Input.left, &m_Input.right,
-        &m_Input.shot, &m_Input.cancel, &m_Input.ok,   &m_Input.q,
+        &m_Input.shot, &m_Input.cancel, &m_Input.ok,   &m_Input.quit,
     };
     for (size_t i = 0; i < ARRAY_SIZE(keys); i++) {
         M_BeginView(false);

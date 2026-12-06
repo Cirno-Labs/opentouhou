@@ -60,7 +60,7 @@ typedef enum {
     GAME_KEY_BOMB = 0x0020,
     GAME_KEY_CANCEL = 0x0040,
     GAME_KEY_OK = 0x0080,
-    GAME_KEY_Q = 0x0100,
+    GAME_KEY_QUIT = 0x0100,
     GAME_KEY_UP_LEFT = 0x1000,
     GAME_KEY_UP_RIGHT = 0x2000,
     GAME_KEY_DOWN_LEFT = 0x4000,
@@ -78,24 +78,30 @@ typedef struct {
     bool down_left;
     bool down_right;
     bool shot;
-    bool space;
+    // Shoots like shot, but ends no wait.
+    bool alt_shot;
     bool bomb;
     bool cancel;
     bool ok;
-    bool q;
-    bool extra_group_0;
-    bool extra_group_3;
-    bool extra_group_5;
+    // The quit key, which only sets GAME_KEY_QUIT; no scene acts on it.
+    bool quit;
+    // The letter and digit keys of BIOS groups 0, 3 and 5, which end a wait
+    // and skip the logo. An action holds at most eight keys, so each group
+    // has its own.
+    bool advance_0;
+    bool advance_3;
+    bool advance_5;
     bool keypad_up;
     bool keypad_down;
     bool keypad_left;
     bool keypad_right;
-    bool extra_group_1;
-    bool extra_group_2;
-    bool extra_group_4;
-    bool extra_group_6;
-    bool extra_group_7;
-    bool logo_aliases;
+    // The other keys of BIOS groups 1, 2, 4, 6 and 7, which only skip the
+    // logo.
+    bool skip_logo_1;
+    bool skip_logo_2;
+    bool skip_logo_4;
+    bool skip_logo_6;
+    bool skip_logo_7;
     // Local date as YYYYMMDD.
     uint32_t date;
     // The frame's clock samples: the times at which the
@@ -113,11 +119,12 @@ extern const INPUT_SAMPLE *const g_Input;
 // Stores the sample of this tick, which the scenes read through g_Input.
 void Input_Latch(const INPUT_SAMPLE *sample);
 
-// Returns the key mask, keeping contradictory bits; Space and Z both shoot.
+// Returns the key mask, keeping contradictory bits; shot and alt_shot both
+// shoot.
 uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 
 // Reports a key that skips the logo; keypad directions do not.
 bool Input_HasLogoKey(const INPUT_SAMPLE *sample);
 
-// Reports a key in BIOS groups 5, 3 or 0, other than Space and movement.
+// Reports a key that ends a wait: shot, bomb, cancel, ok or an advance key.
 bool Input_HasWaitKey(const INPUT_SAMPLE *sample);

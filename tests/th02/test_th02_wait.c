@@ -121,7 +121,7 @@ TEST(key_frames_needs_two_clear_release_samples_before_a_new_press_pair)
 TEST(key_frames_ignores_taps_between_pair_endpoints_and_space_during_wait)
 {
     const INPUT_SAMPLE clear = {}, held = { .ok = true },
-                       space = { .space = true };
+                       space = { .alt_shot = true };
     WAIT wait;
     Wait_KeyFrames(&wait, Input_HasWaitKey(&clear));
     CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&held)));

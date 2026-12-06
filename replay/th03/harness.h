@@ -46,15 +46,15 @@ enum { TH03_COLUMNS(M_COLUMN) TH03_COLUMN_COUNT };
 enum { TH03_START_FIELDS(M_START) TH03_START_COUNT };
 #undef M_START
 
-#define TH03_BUTTONS(X)                                                        \
+#define TH03_BUTTONS(X, A)                                                     \
     X(up, 0x1u)                                                                \
     X(down, 0x2u)                                                              \
     X(left, 0x4u)                                                              \
     X(right, 0x8u)                                                             \
-    X(space, 0x10u)                                                            \
+    A(space, alt_shot, 0x10u)                                                  \
     X(cancel, 0x20u)                                                           \
     X(ok, 0x40u)                                                               \
-    X(q, 0x80u)                                                                \
+    A(q, quit, 0x80u)                                                          \
     X(shot, 0x100u)                                                            \
     X(bomb, 0x200u)                                                            \
     X(p1_up, 0x400u)                                                           \

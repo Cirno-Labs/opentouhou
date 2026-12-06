@@ -70,13 +70,14 @@ static const char *M_Edge(const uint16_t keys)
 TEST(quit_waits_for_all_keys_to_release_and_wins_over_resume)
 {
     M_Init();
-    CHECK(M_Begin(false, GAME_KEY_CANCEL | GAME_KEY_Q));
+    CHECK(M_Begin(false, GAME_KEY_CANCEL | GAME_KEY_QUIT));
     M_CheckBeep(0);
     CHECK_EQ_INT(g_Palette->tone, 150);
     CHECK_EQ_STR(M_Poll(0), "");
     CHECK_EQ_STR(M_Edge(GAME_KEY_SHOT), "");
     CHECK_EQ_STR(M_Edge(0), "");
-    CHECK_EQ_STR(M_Edge(GAME_KEY_Q | GAME_KEY_CANCEL), "Gameplay_Resume(quit)");
+    CHECK_EQ_STR(
+        M_Edge(GAME_KEY_QUIT | GAME_KEY_CANCEL), "Gameplay_Resume(quit)");
     CHECK_EQ_INT(fake_Audio.count, 3);
     CHECK_EQ_INT(g_Palette->tone, 150);
 }
@@ -89,7 +90,7 @@ TEST(resume_waits_an_edge_after_release_then_flushes_one_exit_beep)
     CHECK_EQ_STR(M_Edge(GAME_KEY_SHOT), "");
     CHECK_EQ_STR(M_Edge(0), "");
     CHECK_EQ_INT(fake_Audio.count, 3);
-    CHECK_EQ_STR(M_Edge(GAME_KEY_Q), "Gameplay_Resume");
+    CHECK_EQ_STR(M_Edge(GAME_KEY_QUIT), "Gameplay_Resume");
     M_CheckBeep(3);
     CHECK_EQ_STR(M_Edge(GAME_KEY_CANCEL), "Gameplay_Resume");
     CHECK_EQ_INT(fake_Audio.count, 6);
@@ -105,7 +106,7 @@ TEST(cpu_quit_shows_all_eighteen_existing_fade_steps_without_beeping)
     CHECK_EQ_INT(g_Video->palette[15].red, before.red);
     for (uint8_t edge = 0; edge < 18; edge++) {
         CHECK_EQ_STR(
-            M_Edge(GAME_KEY_Q | GAME_KEY_CANCEL),
+            M_Edge(GAME_KEY_QUIT | GAME_KEY_CANCEL),
             edge < 17 ? "" : "Gameplay_Resume(quit)");
         const int16_t tone = edge < 17 ? 100 - edge * 6 : 0;
         CHECK_EQ_INT(g_Palette->tone, tone);
