@@ -4,7 +4,7 @@
 
 // Raised after the stage time is set for a new stage; data is the uint16_t
 // time, which a subscriber may change.
-#define TIMER_EVENT_STAGE_START "timer/stage_start"
+#define STAGE_TIMER_EVENT_START "stage_timer/start"
 
 typedef enum {
     STAGE_TIMER_IDLE,

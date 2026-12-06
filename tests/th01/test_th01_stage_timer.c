@@ -10,7 +10,7 @@
 #include "th01/player/shots.h"
 #include "th01/random.h"
 #include "th01/session.h"
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 #include "th01/wait.h"
 
 #include "core/base/arena.h"
