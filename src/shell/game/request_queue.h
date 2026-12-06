@@ -5,8 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Queues what a game asks of shell/game during a tick, so that shell/game
-// changes its own state only after the tick.
+// Queues the binding changes that a game asks of shell/game during a tick,
+// so that shell/game applies them only after the tick, and polls the
+// presses outside the bindings for shell/game/input.
 
 #define SHELL_REQUEST_COUNT 64
 
@@ -25,7 +26,6 @@ typedef struct {
 typedef struct {
     SHELL_REQUEST items[SHELL_REQUEST_COUNT];
     int32_t count;
-    bool save_settings;
 } SHELL_REQUESTS;
 
 typedef struct {
