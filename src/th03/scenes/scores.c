@@ -439,7 +439,7 @@ static void M_Update(void)
     const M_EVENTS events = M_Step(g_Input);
     m_SavePending |= events.save_scores;
     if (events.complete) {
-        if (Saves_CharactersUnlocked(&m_HighScores)) {
+        if (Saves_AreCharactersUnlocked(&m_HighScores)) {
             Session_UnlockCharacters();
         }
         Scene_Notify(M_Next());
@@ -465,7 +465,7 @@ static RESULT M_Init(void)
     m_SavePending = false;
     MUST(Saves_LoadHighScores(
         Shell_GetFiles(), Shell_GetUserFiles(), &m_HighScores));
-    if (Saves_CharactersUnlocked(&m_HighScores)) {
+    if (Saves_AreCharactersUnlocked(&m_HighScores)) {
         Session_UnlockCharacters();
     }
     return OK;

@@ -40,8 +40,8 @@ RESULT Saves_SaveHighScores(
     return OK;
 }
 
-bool Saves_CharactersUnlocked(const HIGH_SCORES *const high_scores)
+bool Saves_AreCharactersUnlocked(const HIGH_SCORES *const high_scores)
 {
-    Fake_Called("Saves_CharactersUnlocked");
+    Fake_Called("Saves_AreCharactersUnlocked");
     return false;
 }

@@ -29,7 +29,7 @@ static RESULT M_LoadUnlocks(VFS *original, VFS *user, bool *unlocked)
     *unlocked = false;
     HIGH_SCORES scores;
     MUST(Saves_LoadHighScores(original, user, &scores));
-    *unlocked = Saves_CharactersUnlocked(&scores);
+    *unlocked = Saves_AreCharactersUnlocked(&scores);
     return OK;
 }
 

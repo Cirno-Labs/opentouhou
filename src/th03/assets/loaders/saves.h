@@ -43,7 +43,7 @@ RESULT Saves_LoadHighScores(
 RESULT Saves_SaveHighScores(VFS *user_files, const HIGH_SCORES *high_scores);
 
 // Unlocks Chiyuri and Yumemi when any difficulty has the clear marker 99.
-bool Saves_CharactersUnlocked(const HIGH_SCORES *high_scores);
+bool Saves_AreCharactersUnlocked(const HIGH_SCORES *high_scores);
 
 // Prepares one difficulty for persistence with three master-LCG draws. A stage
 // 99 clear with all three credits remaining sets its persistent unlock marker.

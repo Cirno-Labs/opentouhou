@@ -120,7 +120,7 @@ TEST(factory_tables_are_created_only_in_the_user_directory)
     HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
         Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
-    CHECK(!Saves_CharactersUnlocked(&high_scores));
+    CHECK(!Saves_AreCharactersUnlocked(&high_scores));
     CHECK(!Vfs_Exists(fixture.original, "YUME.NEM"));
     for (size_t difficulty = 0; difficulty < 4; difficulty++) {
         CHECK_EQ_INT(high_scores.lists[difficulty].clear_marker, 18);
@@ -147,7 +147,7 @@ TEST(import_decodes_readable_names_and_preserves_original_bytes_exactly)
     HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
         Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
-    CHECK(Saves_CharactersUnlocked(&high_scores));
+    CHECK(Saves_AreCharactersUnlocked(&high_scores));
     for (size_t difficulty = 0; difficulty < 4; difficulty++) {
         const HIGH_SCORE_LIST *const list = &high_scores.lists[difficulty];
         CHECK_EQ_INT(list->reserved, 137 + difficulty);
@@ -205,7 +205,7 @@ TEST(native_config_prevents_import_after_user_scores_are_removed)
     HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
         Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
-    CHECK(!Saves_CharactersUnlocked(&high_scores));
+    CHECK(!Saves_AreCharactersUnlocked(&high_scores));
     CHECK_EQ_STR(high_scores.lists[0].entries[0].name, "........");
     M_CheckFile(fixture.original_dir, bytes, sizeof(bytes));
     M_Close(&fixture);
@@ -335,7 +335,7 @@ TEST(
     HIGH_SCORES loaded;
     CHECK(Result_Ignore(
         Saves_LoadHighScores(fixture.original, fixture.user, &loaded)));
-    CHECK(Saves_CharactersUnlocked(&loaded));
+    CHECK(Saves_AreCharactersUnlocked(&loaded));
     for (uint8_t difficulty = 0; difficulty < 4; difficulty++) {
         CHECK_EQ_INT(
             loaded.lists[difficulty].clear_marker, difficulty == 3 ? 99 : 18);
