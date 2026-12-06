@@ -54,8 +54,9 @@ size_t Shell_GetBindings(
     if (m_Devices.input == nullptr) {
         return 0;
     }
-    return Input_GetBindings(
-        m_Devices.input, m_Devices.schema, 0, action, out, capacity);
+    return InputBindings_Get(
+        Input_GetBindings(m_Devices.input), m_Devices.schema, 0, action, out,
+        capacity);
 }
 
 void Shell_RequestBind(const size_t action, const INPUT_BINDING binding)

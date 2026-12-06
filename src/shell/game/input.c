@@ -129,7 +129,8 @@ size_t Shell_GetBindings(
     const size_t action, INPUT_BINDING *const out, const size_t capacity)
 {
     ASSERT(action < m_Schema->count);
-    return Input_GetBindings(m_Input, m_Schema, 0, action, out, capacity);
+    INPUT_BINDINGS *const all = Input_GetBindings(m_Input);
+    return InputBindings_Get(all, m_Schema, 0, action, out, capacity);
 }
 
 void Shell_RequestBind(const size_t action, const INPUT_BINDING binding)

@@ -2,13 +2,12 @@
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/input/backend.h"
-#include "core/input/codes.h"
+#include "core/input/names.h"
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <string.h>
 
-#define BACKEND_MAX_CONTROLLERS 16
 #define BACKEND_NAME_CAPACITY 64
 
 typedef struct {
@@ -21,12 +20,12 @@ typedef struct {
 
 struct INPUT_BACKEND {
     const ALLOCATOR *allocator;
-    OPEN_CONTROLLER open[BACKEND_MAX_CONTROLLERS];
+    OPEN_CONTROLLER open[INPUT_MAX_CONTROLLERS];
     size_t open_count;
-    INPUT_CONTROLLER_STATE states[BACKEND_MAX_CONTROLLERS];
+    INPUT_CONTROLLER_STATE states[INPUT_MAX_CONTROLLERS];
 };
 
-// Maps a GAMEPAD_CODE button (see codes.h) to the SDL_GamepadButton that
+// Maps a GAMEPAD_CODE button (see names.h) to the SDL_GamepadButton that
 // reports it. The two enums use different orders.
 static const SDL_GamepadButton m_GamepadButtonForCode[] = {
     [GAMEPAD_SOUTH] = SDL_GAMEPAD_BUTTON_SOUTH,
@@ -83,7 +82,7 @@ static OPEN_CONTROLLER *M_Find(INPUT_BACKEND *const backend, const uint32_t id)
 
 static void M_OpenGamepad(INPUT_BACKEND *const backend, const SDL_JoystickID id)
 {
-    if (backend->open_count >= BACKEND_MAX_CONTROLLERS) {
+    if (backend->open_count >= INPUT_MAX_CONTROLLERS) {
         return;
     }
     SDL_Gamepad *const gamepad = SDL_OpenGamepad(id);
@@ -102,7 +101,7 @@ static void M_OpenGamepad(INPUT_BACKEND *const backend, const SDL_JoystickID id)
 static void M_OpenJoystick(
     INPUT_BACKEND *const backend, const SDL_JoystickID id)
 {
-    if (backend->open_count >= BACKEND_MAX_CONTROLLERS) {
+    if (backend->open_count >= INPUT_MAX_CONTROLLERS) {
         return;
     }
     SDL_Joystick *const joystick = SDL_OpenJoystick(id);
@@ -250,10 +249,10 @@ void InputBackend_Poll(INPUT_BACKEND *const backend, INPUT_DEVICES *const out)
     int all_joystick_count = 0;
     SDL_JoystickID *const all_joystick_ids =
         SDL_GetJoysticks(&all_joystick_count);
-    SDL_JoystickID joystick_ids[BACKEND_MAX_CONTROLLERS];
+    SDL_JoystickID joystick_ids[INPUT_MAX_CONTROLLERS];
     int joystick_count = 0;
     for (int i = 0;
-         i < all_joystick_count && joystick_count < BACKEND_MAX_CONTROLLERS;
+         i < all_joystick_count && joystick_count < INPUT_MAX_CONTROLLERS;
          i++) {
         if (!SDL_IsGamepad(all_joystick_ids[i])) {
             joystick_ids[joystick_count++] = all_joystick_ids[i];

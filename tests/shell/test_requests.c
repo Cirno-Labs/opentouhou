@@ -57,8 +57,8 @@ static void M_CheckBindings(
     const char *const names)
 {
     INPUT_BINDING bindings[16];
-    const size_t count =
-        Input_GetBindings(input, &m_Schema, 0, action, bindings, 16);
+    const size_t count = InputBindings_Get(
+        Input_GetBindings(input), &m_Schema, 0, action, bindings, 16);
     char joined[256] = "";
     for (size_t i = 0; i < count; i++) {
         char name[INPUT_BINDING_NAME_SIZE];
@@ -236,10 +236,11 @@ TEST(requests_apply_in_order_after_the_queue)
 TEST(the_pad_reset_keeps_the_keyboard)
 {
     INPUT_STATE *const input = M_CreateInput();
-    Input_Unbind(input, &m_Schema, 0, 0, M_Binding("z"));
-    Input_Bind(input, &m_Schema, 0, 0, M_Binding("c"));
-    Input_Unbind(input, &m_Schema, 0, 0, M_Binding("south"));
-    Input_Bind(input, &m_Schema, 0, 0, M_Binding("north"));
+    INPUT_BINDINGS *const all = Input_GetBindings(input);
+    InputBindings_Unbind(all, &m_Schema, 0, 0, M_Binding("z"));
+    InputBindings_Bind(all, &m_Schema, 0, 0, M_Binding("c"));
+    InputBindings_Unbind(all, &m_Schema, 0, 0, M_Binding("south"));
+    InputBindings_Bind(all, &m_Schema, 0, 0, M_Binding("north"));
     SHELL_REQUESTS requests = {};
     Shell_QueueRequest(
         &requests, (SHELL_REQUEST) { .type = SHELL_REQUEST_RESET_PAD });

@@ -5,12 +5,10 @@
 
 #include <string.h>
 
-#define FAKE_MAX_CONTROLLERS 16
-
 struct INPUT_BACKEND {
     const ALLOCATOR *allocator;
     uint8_t keys[32];
-    INPUT_CONTROLLER_STATE controllers[FAKE_MAX_CONTROLLERS];
+    INPUT_CONTROLLER_STATE controllers[INPUT_MAX_CONTROLLERS];
     size_t controller_count;
 };
 
@@ -69,7 +67,7 @@ void FakeInput_Connect(
     if (M_Find(id) != nullptr) {
         return;
     }
-    ASSERT(m_Current->controller_count < FAKE_MAX_CONTROLLERS);
+    ASSERT(m_Current->controller_count < INPUT_MAX_CONTROLLERS);
     INPUT_CONTROLLER_STATE *const state =
         &m_Current->controllers[m_Current->controller_count++];
     *state =
