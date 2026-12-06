@@ -2,6 +2,7 @@
 
 #include "th01/assets/state.h"
 #include "th01/program.h"
+#include "th01/scenes/ending.h"
 #include "th01/session.h"
 
 #include <string.h>

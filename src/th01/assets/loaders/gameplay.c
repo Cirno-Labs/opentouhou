@@ -1,10 +1,10 @@
 #include "th01/assets/loaders/gameplay.h"
 
+#include "th01/assets/loaders/route_select.h"
 #include "th01/bosses/strategy.h"
 #include "th01/items.h"
 #include "th01/miss.h"
 #include "th01/player/shots.h"
-#include "th01/scenes/route_select.h"
 
 #define M_LOAD(name, loader, out)                                              \
     do {                                                                       \
@@ -22,7 +22,7 @@ static RESULT M_Fonts(
     MUST(Hud_LoadFont(rom, allocator, &out->hud_font));
     MUST(Items_LoadFont(rom, allocator, &out->item_font));
     MUST(Bonus_LoadFont(rom, allocator, &out->bonus_font));
-    MUST(RouteSelect_LoadFont(rom, allocator, &out->route_font));
+    MUST(RouteSelectAssets_LoadFont(rom, allocator, &out->route_font));
     return Text_Load(
         rom,
         "0123456789０１２３４５６７８９ "
@@ -89,7 +89,7 @@ RESULT GameplayAssets_Load(
         .makai = &out->groups[1],
         .jigoku = &out->groups[2],
     };
-    MUST(RouteSelect_ValidateAssets(&route));
+    MUST(RouteSelectAssets_Validate(&route));
     MUST(Bonus_ValidateStageAssets(out->bonus, &out->bonus_font));
     return OK;
 }

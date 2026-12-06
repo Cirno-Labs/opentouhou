@@ -5,6 +5,7 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/route_select.h"
 #include "th01/input.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
@@ -80,7 +81,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         &f->cache[1],
         &f->cache[2],
     };
-    CHECK(Result_Ignore(RouteSelect_ValidateAssets(&f->assets)));
+    CHECK(Result_Ignore(RouteSelectAssets_Validate(&f->assets)));
     GAMEPLAY_ASSETS *const gameplay = &fake_Assets.gameplay;
     gameplay->route_font = f->font;
     gameplay->boss_stage = f->stage;
@@ -235,11 +236,11 @@ TEST(input_side_effects_and_asset_validation_remain_real)
     M_Setup(&f, &arena);
     ROUTE_SELECT_ASSETS bad = f.assets;
     bad.makai = &f.cache[2];
-    CHECK(!Result_Ignore(RouteSelect_ValidateAssets(&bad)));
+    CHECK(!Result_Ignore(RouteSelectAssets_Validate(&bad)));
     bad = f.assets;
     const GAME_TEXT_FONT missing = {};
     bad.font = &missing;
-    CHECK(!Result_Ignore(RouteSelect_ValidateAssets(&bad)));
+    CHECK(!Result_Ignore(RouteSelectAssets_Validate(&bad)));
     Wait_BeginApplication();
     Th01Test_SetVSync(50, g_WaitVSync->count2);
     CHECK(Result_Ignore(g_SceneRouteSelect.init()));

@@ -2,11 +2,11 @@
 #include "tests/test_fonts.h"
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/th01_video.h"
+#include "th01/assets/loaders/route_select.h"
 #include "th01/bonus.h"
 #include "th01/display/text.h"
 #include "th01/hud.h"
 #include "th01/items.h"
-#include "th01/scenes/route_select.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -597,7 +597,7 @@ TEST(built_in_shinonome_inks_every_code_point_that_th01_draws)
     M_CheckInked(&font);
     CHECK(IS_OK(Bonus_LoadFont(rom, allocator, &font)));
     M_CheckInked(&font);
-    CHECK(IS_OK(RouteSelect_LoadFont(rom, allocator, &font)));
+    CHECK(IS_OK(RouteSelectAssets_LoadFont(rom, allocator, &font)));
     M_CheckInked(&font);
     for (size_t i = 0; i < ARRAY_SIZE(m_Drawn); i++) {
         CHECK(IS_OK(Text_Load(rom, m_Drawn[i], allocator, &font)));

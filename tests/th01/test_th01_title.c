@@ -4,6 +4,7 @@
 #include "tests/th01/fakes/music.h"
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/th01_video.h"
+#include "th01/assets/loaders/data.h"
 #include "th01/menu.h"
 #include "th01/rng.h"
 #include "th01/scenes/options.h"
@@ -481,7 +482,7 @@ TEST(horizontal_locks_ignore_releases_in_other_menus_and_waits)
 TEST(missing_archive_reports_the_canonical_name)
 {
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
-    const RESULT result = Title_MountArchive(vfs);
+    const RESULT result = Data_MountArchive(vfs);
     CHECK(!IS_OK(result));
     CHECK(strstr(result.message, "東方靈異.伝") != nullptr);
     Result_Ignore(result);
