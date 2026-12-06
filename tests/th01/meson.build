@@ -72,7 +72,7 @@ th01_tests = [
   {'name': 'hud', 'files': true, 'fakes': ['player']},
   {'name': 'hud_hp', 'files': true},
   {'name': 'extend', 'files': true},
-  {'name': 'timer', 'files': true},
+  {'name': 'stage_timer', 'files': true},
   {'name': 'items', 'files': true},
   {'name': 'bonus', 'files': true},
   {'name': 'shots', 'files': true},

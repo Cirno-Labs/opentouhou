@@ -26,7 +26,7 @@ th01_lib = static_library(
   'bonus_transition.c',
   'bonus.c',
   'hud.c',
-  'timer.c',
+  'stage_timer.c',
   'hud_hp.c',
   'extend.c',
   'player/shots.c',
