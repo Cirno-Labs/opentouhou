@@ -2,6 +2,7 @@
 
 #include "th01/assets/state.h"
 #include "th01/audio.h"
+#include "th01/display/draw.h"
 #include "th01/input.h"
 #include "th01/menu.h"
 #include "th01/program.h"
@@ -112,8 +113,8 @@ static void M_Text(
     const char *const text, const int32_t left, const int32_t top,
     const uint8_t color)
 {
-    const GAME_TEXT_STYLE style = { .weight = GAME_TEXT_BLACK };
-    Text_Draw(&g_Assets->options.font, text, left, top, color, &style);
+    const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_BLACK };
+    Draw_Text(&g_Assets->options.font, text, left, top, color, &style);
 }
 
 static int32_t M_Top(const int32_t count)

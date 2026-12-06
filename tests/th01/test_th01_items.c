@@ -2,6 +2,8 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/fonts.h"
+#include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/orb.h"
@@ -18,7 +20,7 @@
 typedef struct {
     ARENA arena;
     PTN sprites;
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
 } CASE;
 
 static void M_Init(CASE *const c)
@@ -30,17 +32,17 @@ static void M_Init(CASE *const c)
     c->sprites =
         (PTN) { .count = 34, .pixels = Arena_Alloc(&c->arena, 34 * 1024) };
     memset(c->sprites.pixels, 5, 34 * 1024);
-    GAME_TEXT_GLYPH glyphs[97] = {};
+    DRAW_TEXT_GLYPH glyphs[97] = {};
     for (int32_t i = 0; i < 95; i++) {
         glyphs[i] =
-            (GAME_TEXT_GLYPH) { .code_point = (uint32_t)(i + 32), .width = 8 };
+            (DRAW_TEXT_GLYPH) { .code_point = (uint32_t)(i + 32), .width = 8 };
         // Distinguish changing popup digits without depending on a ROM font.
         glyphs[i].rows[0] = (uint16_t)((i + 32) << 8);
     }
-    glyphs[95] = (GAME_TEXT_GLYPH) { .code_point = 0xff11, .width = 16 };
-    glyphs[96] = (GAME_TEXT_GLYPH) { .code_point = 0x842c, .width = 16 };
+    glyphs[95] = (DRAW_TEXT_GLYPH) { .code_point = 0xff11, .width = 16 };
+    glyphs[96] = (DRAW_TEXT_GLYPH) { .code_point = 0x842c, .width = 16 };
     CHECK(Result_Ignore(
-        Text_LoadGlyphs(glyphs, 97, Arena_Allocator(&c->arena), &c->font)));
+        Fonts_LoadGlyphs(glyphs, 97, Arena_Allocator(&c->arena), &c->font)));
     CHECK(Result_Ignore(Items_ValidateAssets(&c->sprites, &c->font)));
     Hud_Init(Arena_Allocator(&c->arena));
     Hud_Load(nullptr, &c->sprites, &c->font);

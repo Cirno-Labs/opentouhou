@@ -1,11 +1,12 @@
 #pragma once
 
 #include "th01/assets/loaders/score_data.h"
+#include "th01/display/draw.h"
 #include "th01/display/palette.h"
-#include "th01/display/text.h"
 #include "th01/input.h"
 #include "th01/wait.h"
 
+#include "core/text/font_rom.h"
 #include "pc98/zun/pi.h"
 
 typedef enum {
@@ -15,7 +16,7 @@ typedef enum {
 
 typedef struct {
     PI_IMAGE gameover;
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
 } SCORE_ASSETS;
 
 // Loads score lists, GAME_O.GRP and their static and imported glyphs from rom

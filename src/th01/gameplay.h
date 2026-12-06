@@ -5,7 +5,7 @@
 // bonus and Game Over over itself.
 
 #include "th01/assets/loaders/gameplay.h"
-#include "th01/display/text.h"
+#include "th01/display/draw.h"
 #include "th01/input.h"
 
 #include "core/base/memory.h"
@@ -47,4 +47,4 @@ void Gameplay_Sense(const INPUT_SAMPLE *raw);
 // Draws text in the menu font at left and top.
 void Gameplay_Draw(
     const char *text, int32_t left, int32_t top, uint8_t color,
-    GAME_TEXT_WEIGHT weight, bool clear);
+    DRAW_TEXT_WEIGHT weight, bool clear);

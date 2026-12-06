@@ -1,5 +1,7 @@
 #include "th01/score.h"
 
+#include "th01/assets/loaders/fonts.h"
+#include "th01/display/draw.h"
 #include "th01/display/video.h"
 #include "th01/session.h"
 
@@ -96,20 +98,20 @@ static void M_Cell(const int32_t row, const int32_t column, char out[9])
 
 static void M_TableText(
     const char *const text, const int32_t left, const int32_t top,
-    const uint8_t color, const GAME_TEXT_WEIGHT weight, const bool reverse,
+    const uint8_t color, const DRAW_TEXT_WEIGHT weight, const bool reverse,
     const bool clear)
 {
-    const GAME_TEXT_STYLE style = {
+    const DRAW_TEXT_STYLE style = {
         .weight = weight,
         .reverse = reverse,
         .clear_background = clear,
     };
-    Text_Draw(&m_ScoreAssets->font, text, left, top, color, &style);
+    Draw_Text(&m_ScoreAssets->font, text, left, top, color, &style);
 }
 
 static void M_EntryScore(
     const int32_t value, const int32_t digits, const int32_t left,
-    const int32_t top, const uint8_t color, const GAME_TEXT_WEIGHT weight)
+    const int32_t top, const uint8_t color, const DRAW_TEXT_WEIGHT weight)
 {
     char full[96] = "";
     uint32_t divisor = 1;
@@ -135,7 +137,7 @@ static void M_Alphabet(
     char text[9];
     M_Cell(row, column, text);
     M_TableText(
-        text, left, top, selected ? 3 : 7, GAME_TEXT_BOLD, selected, false);
+        text, left, top, selected ? 3 : 7, DRAW_TEXT_BOLD, selected, false);
 }
 
 static void M_Name(void)
@@ -144,11 +146,11 @@ static void M_Name(void)
     Video_RestoreRect16((GFX_RECT) { 144, top, 128, 16 });
     for (int32_t i = 0; i < 8; i++) {
         M_TableText(
-            m_Registration.slots[i], 144 + i * 16, top, 3, GAME_TEXT_BOLD,
+            m_Registration.slots[i], 144 + i * 16, top, 3, DRAW_TEXT_BOLD,
             false, false);
     }
     M_TableText(
-        "＿", 144 + m_Registration.cursor * 16, top, 3, GAME_TEXT_NORMAL, false,
+        "＿", 144 + m_Registration.cursor * 16, top, 3, DRAW_TEXT_NORMAL, false,
         false);
 }
 
@@ -156,10 +158,10 @@ static void M_Initial(void)
 {
     const bool gameover = m_Registration.context == SCORE_GAMEOVER;
     Video_SelectDrawingPage(1);
-    M_TableText(m_Title, 0, gameover ? 384 : 0, 7, GAME_TEXT_BOLD, false, true);
+    M_TableText(m_Title, 0, gameover ? 384 : 0, 7, DRAW_TEXT_BOLD, false, true);
     M_TableText(
         m_DifficultyLabels[m_Registration.difficulty], 192, gameover ? 384 : 0,
-        7, GAME_TEXT_BOLD, false, true);
+        7, DRAW_TEXT_BOLD, false, true);
     Video_SelectDrawingPage(0);
     Video_CopyDoubled(48, 0, 0, gameover ? 384 : 0, 288, 16);
     if (gameover) {
@@ -168,29 +170,29 @@ static void M_Initial(void)
     static const int32_t columns[] = { 32, 144, 352, 512 };
     for (int32_t i = 0; i < 4; i++) {
         M_TableText(
-            m_Headers[i], columns[i], 48, 3, GAME_TEXT_BLACK, false, false);
+            m_Headers[i], columns[i], 48, 3, DRAW_TEXT_BLACK, false, false);
     }
     for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const e =
             &m_HighScores.lists[m_Registration.difficulty].entries[i];
         const uint8_t color = i == m_Registration.place ? 3 : 7;
         const int32_t top = 64 + i * 16;
-        M_TableText(m_Places[i], 32, top, color, GAME_TEXT_BOLD, false, false);
+        M_TableText(m_Places[i], 32, top, color, DRAW_TEXT_BOLD, false, false);
         M_TableText(
             i == m_Registration.place ? "＿＿＿＿＿＿＿＿" : e->name, 144, top,
-            color, GAME_TEXT_BOLD, false, false);
-        M_EntryScore(e->score, 7, 352, top, color, GAME_TEXT_BLACK);
+            color, DRAW_TEXT_BOLD, false, false);
+        M_EntryScore(e->score, 7, 352, top, color, DRAW_TEXT_BLACK);
         if (e->stage < 40) {
-            M_EntryScore(e->stage, 2, 528, top, color, GAME_TEXT_BOLD);
+            M_EntryScore(e->stage, 2, 528, top, color, DRAW_TEXT_BOLD);
         } else if (
             e->stage == SCORE_STAGE_MAKAI_CLEAR
             || e->stage == SCORE_STAGE_JIGOKU_CLEAR) {
             M_TableText(
                 e->stage == SCORE_STAGE_MAKAI_CLEAR ? "魔界" : "地獄", 528, top,
-                color, GAME_TEXT_BOLD, false, false);
+                color, DRAW_TEXT_BOLD, false, false);
         }
-        M_TableText("－", 560, top, color, GAME_TEXT_BOLD, false, false);
-        M_TableText(e->route, 576, top, color, GAME_TEXT_BOLD, false, false);
+        M_TableText("－", 560, top, color, DRAW_TEXT_BOLD, false, false);
+        M_TableText(e->route, 576, top, color, DRAW_TEXT_BOLD, false, false);
     }
     Input_ResetGame();
     if (m_Registration.place == HIGH_SCORE_LIST_SIZE) {
@@ -288,7 +290,7 @@ RESULT Score_LoadAssets(
                 code_points, m_HighScores.lists[difficulty].entries[i].route);
         }
     }
-    return Text_Load(rom, code_points, allocator, &out->font);
+    return Fonts_LoadText(rom, code_points, allocator, &out->font);
 }
 
 bool Score_OnInput(void)

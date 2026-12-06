@@ -2,6 +2,7 @@
 
 #include "tests/th01/fakes/fake.h"
 #include "tests/th01/fakes/stage.h"
+#include "th01/display/draw.h"
 
 #include <string.h>
 
@@ -86,7 +87,7 @@ void Stage_AddScore(const uint32_t points)
     fake_Stage.score += points;
 }
 
-RESULT Stage_ValidateScoreFont(const GAME_TEXT_FONT *const font)
+RESULT Stage_ValidateScoreFont(const DRAW_TEXT_FONT *const font)
 {
     Fake_Called("Stage_ValidateScoreFont");
     return OK;
@@ -98,7 +99,7 @@ void Stage_HitTestCards(void)
 }
 
 void Stage_UpdateCards(
-    const PTN *const sprites, const GAME_TEXT_FONT *const font)
+    const PTN *const sprites, const DRAW_TEXT_FONT *const font)
 {
     Fake_Called("Stage_UpdateCards");
 }
@@ -109,7 +110,7 @@ void Stage_UpdateObstacles(const PTN *const sprites, const bool reset)
 }
 
 bool Stage_BeginOrbComposite(
-    const PTN *const sprites, const GAME_TEXT_FONT *const font,
+    const PTN *const sprites, const DRAW_TEXT_FONT *const font,
     const PELLET_ASSETS *const pellet_assets)
 {
     Fake_Called("Stage_BeginOrbComposite");
@@ -117,7 +118,7 @@ bool Stage_BeginOrbComposite(
 }
 
 bool Stage_ResumeOrbComposite(
-    const PTN *const sprites, const GAME_TEXT_FONT *const font,
+    const PTN *const sprites, const DRAW_TEXT_FONT *const font,
     const PELLET_ASSETS *const pellet_assets)
 {
     Fake_Called("Stage_ResumeOrbComposite");

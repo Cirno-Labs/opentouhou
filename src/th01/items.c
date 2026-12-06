@@ -1,6 +1,8 @@
 #include "th01/items.h"
 
+#include "th01/assets/loaders/fonts.h"
 #include "th01/audio.h"
+#include "th01/display/draw.h"
 #include "th01/display/shape.h"
 #include "th01/hud.h"
 #include "th01/session.h"
@@ -41,7 +43,7 @@ typedef struct {
 static ITEMS m_Items;
 
 static const char m_CodePoints[] = " BombExtend!!0123456789１萬";
-static const GAME_TEXT_STYLE m_Style = { .weight = GAME_TEXT_NORMAL };
+static const DRAW_TEXT_STYLE m_Style = { .weight = DRAW_TEXT_NORMAL };
 
 static bool M_Visible(const ITEM *const item)
 {
@@ -55,10 +57,10 @@ static int16_t M_SecondLeft(const ITEM *const item)
 }
 
 static void M_Text(
-    const GAME_TEXT_FONT *const font, const char *const text,
+    const DRAW_TEXT_FONT *const font, const char *const text,
     const int16_t left, const int16_t top)
 {
-    Text_Draw(font, text, left, top, 7, &m_Style);
+    Draw_Text(font, text, left, top, 7, &m_Style);
 }
 
 static void M_Collect(ITEM *const item, const bool bomb)
@@ -92,7 +94,7 @@ static void M_Collect(ITEM *const item, const bool bomb)
 
 static void M_Popup(
     ITEM *const item, const PTN *const sprites,
-    const GAME_TEXT_FONT *const font, const bool bomb)
+    const DRAW_TEXT_FONT *const font, const bool bomb)
 {
     const int16_t left = bomb //
         ? item->left
@@ -134,7 +136,7 @@ static void M_Popup(
 
 static void M_Update(
     ITEM *const item, const PTN *const sprites,
-    const GAME_TEXT_FONT *const font, const bool bomb)
+    const DRAW_TEXT_FONT *const font, const bool bomb)
 {
     if (item->flag == ITEM_FREE) {
         return;
@@ -186,25 +188,25 @@ void Items_Init(void)
 
 RESULT Items_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    GAME_TEXT_FONT *const out)
+    DRAW_TEXT_FONT *const out)
 {
-    return Text_Load(rom, m_CodePoints, allocator, out);
+    return Fonts_LoadText(rom, m_CodePoints, allocator, out);
 }
 
 RESULT Items_ValidateAssets(
-    const PTN *const sprites, const GAME_TEXT_FONT *const font)
+    const PTN *const sprites, const DRAW_TEXT_FONT *const font)
 {
     FAIL_IF(
         sprites == nullptr || sprites->pixels == nullptr || sprites->count < 34,
         "Missing item sprites");
     FAIL_IF(font == nullptr, "Missing item popup font");
     for (const char *c = m_CodePoints; *c != '\0' && (uint8_t)*c < 128; c++) {
-        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, (uint32_t)*c);
+        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(font, (uint32_t)*c);
         FAIL_IF(
             glyph == nullptr || glyph->width != 8, "Missing item popup glyph");
     }
-    const GAME_TEXT_GLYPH *const one = Text_Find(font, 0xff11);
-    const GAME_TEXT_GLYPH *const ten_thousand = Text_Find(font, 0x842c);
+    const DRAW_TEXT_GLYPH *const one = Draw_FindGlyph(font, 0xff11);
+    const DRAW_TEXT_GLYPH *const ten_thousand = Draw_FindGlyph(font, 0x842c);
     FAIL_IF(
         one == nullptr || one->width != 16 || ten_thousand == nullptr
             || ten_thousand->width != 16,
@@ -255,7 +257,7 @@ void Items_Render(const PTN *const sprites)
 }
 
 void Items_UpdateAndRender(
-    const PTN *const sprites, const GAME_TEXT_FONT *const font)
+    const PTN *const sprites, const DRAW_TEXT_FONT *const font)
 {
     for (int32_t i = 0; i < ITEMS_BOMB_COUNT; i++) {
         M_Update(&m_Items.bombs[i], sprites, font, true);

@@ -2,6 +2,7 @@
 
 #include "th01/assets/state.h"
 #include "th01/audio.h"
+#include "th01/display/draw.h"
 #include "th01/program.h"
 
 #include "core/base/assert.h"
@@ -607,18 +608,18 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 text = glyph;
             }
             const bool heavy = op->style == 18;
-            const GAME_TEXT_STYLE style = {
-                .weight = heavy ? GAME_TEXT_HEAVY : GAME_TEXT_NORMAL,
+            const DRAW_TEXT_STYLE style = {
+                .weight = heavy ? DRAW_TEXT_HEAVY : DRAW_TEXT_NORMAL,
             };
-            Text_Draw(
+            Draw_Text(
                 &m_Assets->font, text, op->left, op->top,
                 (uint8_t)(op->style & 15), &style);
             break;
         }
         case END_TITLE: {
             M_CalculateTitle(&m_EndResult);
-            const GAME_TEXT_STYLE style = { .weight = GAME_TEXT_HEAVY };
-            Text_Draw(
+            const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_HEAVY };
+            Draw_Text(
                 &m_Assets->font,
                 m_PlayerTitles[m_EndResult.group][m_EndResult.level], 488, 384,
                 2, &style);

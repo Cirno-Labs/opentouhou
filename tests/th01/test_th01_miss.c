@@ -3,6 +3,7 @@
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"
+#include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/miss.h"
@@ -23,7 +24,7 @@ typedef struct {
     ARENA arena;
     PTN miko;
     PTN stage;
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
 } CASE;
 
 static void M_Init(CASE *const state, const int16_t left, const int16_t bombs)

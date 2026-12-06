@@ -7,7 +7,7 @@
 
 #include "th01/assets/loaders/pellet_assets.h"
 #include "th01/bosses/boss.h"
-#include "th01/display/text.h"
+#include "th01/display/draw.h"
 #include "th01/player.h"
 #include "th01/shots.h"
 #include "th01/stage_objects.h"
@@ -83,7 +83,7 @@ void Stage_BreakCombo(void);
 void Stage_AddScore(uint32_t points);
 
 // Validates all ten cached halfwidth score digits before simulation.
-RESULT Stage_ValidateScoreFont(const GAME_TEXT_FONT *font);
+RESULT Stage_ValidateScoreFont(const DRAW_TEXT_FONT *font);
 
 // Hit-tests the cards against the Orb and bomb and starts their flips,
 // updating score, combo and HUD. Cards are tested even inside portals.
@@ -91,7 +91,7 @@ void Stage_HitTestCards(void);
 
 // Animates the cards and their score popups. Clearing the last card sets
 // cleared and player.is_hit together, which means stage exit, not a miss.
-void Stage_UpdateCards(const PTN *sprites, const GAME_TEXT_FONT *font);
+void Stage_UpdateCards(const PTN *sprites, const DRAW_TEXT_FONT *font);
 
 // Updates bumpers, bars, turrets and portals; reset then clears them.
 // Call with reset before abandoning a stage while the Orb is in a portal.
@@ -101,8 +101,8 @@ void Stage_UpdateObstacles(const PTN *sprites, bool reset);
 // Resume continues when count1 is ready, then pellets_update and the cards.
 // Keep the composite and its assets stable while suspended.
 bool Stage_BeginOrbComposite(
-    const PTN *sprites, const GAME_TEXT_FONT *font,
+    const PTN *sprites, const DRAW_TEXT_FONT *font,
     const PELLET_ASSETS *pellet_assets);
 bool Stage_ResumeOrbComposite(
-    const PTN *sprites, const GAME_TEXT_FONT *font,
+    const PTN *sprites, const DRAW_TEXT_FONT *font,
     const PELLET_ASSETS *pellet_assets);

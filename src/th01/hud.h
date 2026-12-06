@@ -2,16 +2,17 @@
 
 #include "th01/assets/loaders/grf.h"
 #include "th01/assets/loaders/ptn.h"
-#include "th01/display/text.h"
+#include "th01/display/draw.h"
 
 #include "core/base/memory.h"
+#include "core/text/font_rom.h"
 
 // Caches fullwidth numerals and separate ASCII stage, difficulty and timer
 // glyphs from rom.
 RESULT Hud_LoadFont(
-    const FONT_ROM *rom, const ALLOCATOR *allocator, GAME_TEXT_FONT *out);
+    const FONT_ROM *rom, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
 RESULT Hud_ValidateAssets(
-    const GRF *mask, const PTN *sprites, const GAME_TEXT_FONT *font);
+    const GRF *mask, const PTN *sprites, const DRAW_TEXT_FONT *font);
 
 // Allocates the HUD's background snapshots in a caller-owned arena.
 // Initialize once per main scene.
@@ -19,7 +20,7 @@ void Hud_Init(const ALLOCATOR *allocator);
 
 // Selects the HUD mask, the stage sprites for the life and bomb icons and
 // the font. The selection persists across Hud_Reset.
-void Hud_Load(const GRF *mask, const PTN *sprites, const GAME_TEXT_FONT *font);
+void Hud_Load(const GRF *mask, const PTN *sprites, const DRAW_TEXT_FONT *font);
 
 // Forgets the previously drawn values and keeps the snapshot storage.
 void Hud_Reset(void);
