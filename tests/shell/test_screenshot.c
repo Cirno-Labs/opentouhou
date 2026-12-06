@@ -39,11 +39,11 @@ TEST(saves_both_resolutions_without_overwriting_and_flattens_alpha)
     const SHELL_SETTINGS settings = { .screenshot_jpeg_quality = 90 };
     m_ScreenCaptures = 0;
     m_OutputCaptures = 0;
-    CHECK_OK(Screenshot_Save(directory, "test", &settings));
-    CHECK_OK(Screenshot_Save(directory, "test", &settings));
+    CHECK_OK(Shell_SaveScreenshot(directory, "test", &settings));
+    CHECK_OK(Shell_SaveScreenshot(directory, "test", &settings));
     SHELL_SETTINGS window = settings;
     window.screenshot_resolution = 1;
-    CHECK_OK(Screenshot_Save(directory, "test", &window));
+    CHECK_OK(Shell_SaveScreenshot(directory, "test", &window));
     CHECK_EQ_INT(m_ScreenCaptures, 2);
     CHECK_EQ_INT(m_OutputCaptures, 1);
     char *const screenshots =
@@ -92,7 +92,7 @@ TEST(saves_jpeg_and_reports_unavailable_user_directory)
         .screenshot_format = 1,
         .screenshot_jpeg_quality = 90,
     };
-    CHECK_OK(Screenshot_Save(directory, "test", &settings));
+    CHECK_OK(Shell_SaveScreenshot(directory, "test", &settings));
     char *const screenshots =
         Path_Join(&g_HeapAllocator, directory, "screenshots");
     FILE_LIST files;
@@ -108,7 +108,7 @@ TEST(saves_jpeg_and_reports_unavailable_user_directory)
     CHECK_EQ_INT(image.height, 1);
     Image_Free(&image);
     Reader_Close(&reader);
-    CHECK(!Result_Ignore(Screenshot_Save(nullptr, "test", &settings)));
+    CHECK(!Result_Ignore(Shell_SaveScreenshot(nullptr, "test", &settings)));
     Mem_Free(path);
     File_FreeList(&files);
     Mem_Free(screenshots);
