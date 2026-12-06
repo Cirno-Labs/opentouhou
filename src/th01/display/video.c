@@ -244,7 +244,7 @@ void Video_Init(const ALLOCATOR *const allocator)
     }
 }
 
-void Video_Close(void)
+void Video_Shutdown(void)
 {
     memset(&m_Video, 0, sizeof(m_Video));
 }
