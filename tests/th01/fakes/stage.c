@@ -108,11 +108,6 @@ void Stage_UpdateObstacles(const PTN *const sprites, const bool reset)
     Fake_Called("Stage_UpdateObstacles");
 }
 
-void StageOrb_Init(void)
-{
-    Fake_Called("StageOrb_Init");
-}
-
 bool Stage_BeginOrbComposite(
     const PTN *const sprites, const GAME_TEXT_FONT *const font,
     const PELLET_ASSETS *const pellet_assets)

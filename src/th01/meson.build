@@ -70,8 +70,6 @@ th01_lib = static_library(
   'stage_group.c',
   'stage_objects.c',
   'stage.c',
-  'stage_obstacles.c',
-  'stage_orb.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [pc98_scene_strategy_lib, shell_scene_lib],

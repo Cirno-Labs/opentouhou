@@ -312,7 +312,6 @@ TEST(orb_composite_reuses_ready_count_and_never_replays_motion)
         Orb_Teleport(499, 349);
         Orb_KeepPosition();
         Orb_Teleport(500, 350);
-        StageOrb_Init();
         Wait_BeginApplication();
         Th01Test_SetVSync((uint16_t)counts[variant], 44);
         CHECK_EQ_INT(
@@ -428,7 +427,6 @@ TEST(card_completion_sets_hit_after_lethal_test_and_suppresses_orb_put)
     memset(g_Video->pages[1], 2, VIDEO_PAGE_SIZE);
     Wait_BeginApplication();
     Th01Test_SetVSync(65535, 0);
-    StageOrb_Init();
     CHECK(Stage_BeginOrbComposite(&state.sprites, nullptr, nullptr));
     CHECK(g_Player->is_hit);
     CHECK(g_Stage->cleared);
