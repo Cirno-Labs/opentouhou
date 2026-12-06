@@ -1,5 +1,6 @@
 #include "th01/assets/loaders/gameplay.h"
 
+#include "th01/assets/loaders/fonts.h"
 #include "th01/assets/loaders/route_select.h"
 #include "th01/bosses/strategy.h"
 #include "th01/items.h"
@@ -23,7 +24,7 @@ static RESULT M_Fonts(
     MUST(Items_LoadFont(rom, allocator, &out->item_font));
     MUST(Bonus_LoadFont(rom, allocator, &out->bonus_font));
     MUST(RouteSelectAssets_LoadFont(rom, allocator, &out->route_font));
-    return Text_Load(
+    return Fonts_LoadText(
         rom,
         "0123456789０１２３４５６７８９ "
         "STAGEHARRYUP東方★靈異伝ＰＡＵＳＥ再開終了本当にしちゃうの？　うそ"

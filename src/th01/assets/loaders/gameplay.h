@@ -3,11 +3,13 @@
 #include "th01/bomb.h"
 #include "th01/bonus.h"
 #include "th01/bosses/boss.h"
+#include "th01/display/draw.h"
 #include "th01/invincibility.h"
 #include "th01/pellets.h"
 #include "th01/shootout_lasers.h"
 #include "th01/stage_group.h"
 
+#include "core/text/font_rom.h"
 #include "pc98/mdrv.h"
 
 #define GAMEPLAY_SONG_COUNT 18
@@ -29,11 +31,11 @@ typedef struct {
     BONUS_STAGE_ASSETS *bonus;
     PELLET_ASSETS *pellets;
     SHOOTOUT_LASERS_ASSETS *lasers;
-    GAME_TEXT_FONT hud_font;
-    GAME_TEXT_FONT item_font;
-    GAME_TEXT_FONT bonus_font;
-    GAME_TEXT_FONT route_font;
-    GAME_TEXT_FONT menu_font;
+    DRAW_TEXT_FONT hud_font;
+    DRAW_TEXT_FONT item_font;
+    DRAW_TEXT_FONT bonus_font;
+    DRAW_TEXT_FONT route_font;
+    DRAW_TEXT_FONT menu_font;
     MDRV_MUSIC songs[GAMEPLAY_SONG_COUNT];
     MDRV_EFFECTS effects;
 } GAMEPLAY_ASSETS;

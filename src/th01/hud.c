@@ -1,7 +1,8 @@
 #include "th01/hud.h"
 
+#include "th01/assets/loaders/fonts.h"
 #include "th01/display/sprite.h"
-#include "th01/display/tram.h"
+#include "th01/display/text.h"
 #include "th01/player.h"
 #include "th01/session.h"
 
@@ -26,7 +27,7 @@ typedef struct {
     bool force_numbers;
     const GRF *mask;
     const PTN *sprites;
-    const GAME_TEXT_FONT *font;
+    const DRAW_TEXT_FONT *font;
 } HUD;
 
 static HUD m_Hud;
@@ -51,10 +52,10 @@ static void M_DrawText(
     const char *const text, const int32_t left, const int32_t top,
     const uint8_t color, const bool maximum)
 {
-    const GAME_TEXT_STYLE style = {
-        .weight = maximum ? GAME_TEXT_BOLD : GAME_TEXT_BLACK,
+    const DRAW_TEXT_STYLE style = {
+        .weight = maximum ? DRAW_TEXT_BOLD : DRAW_TEXT_BLACK,
     };
-    Text_Draw(m_Hud.font, text, left, top, color, &style);
+    Draw_Text(m_Hud.font, text, left, top, color, &style);
 }
 
 static void M_Snap(uint8_t *const pixels, const int32_t left, const int32_t top)
@@ -169,29 +170,29 @@ static void M_Resource(
 
 RESULT Hud_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    GAME_TEXT_FONT *const out)
+    DRAW_TEXT_FONT *const out)
 {
-    return Text_Load(rom, m_HudCodePoints, allocator, out);
+    return Fonts_LoadText(rom, m_HudCodePoints, allocator, out);
 }
 
 RESULT Hud_ValidateAssets(
     const GRF *const mask, const PTN *const sprites,
-    const GAME_TEXT_FONT *const font)
+    const DRAW_TEXT_FONT *const font)
 {
     if (mask->coverage == nullptr || sprites->count < 1
         || sprites->pixels == nullptr) {
         return FAIL("HUD requires a mask and stage icons");
     }
     for (uint32_t cp = 0xff10; cp <= 0xff19; cp++) {
-        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, cp);
+        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(font, cp);
         if (glyph == nullptr || glyph->width != 16) {
             return FAIL("HUD requires fullwidth numerals");
         }
     }
     for (const char *p = m_HudCodePoints; *p != '\0' && (uint8_t)*p < 128;
          p++) {
-        const GAME_TEXT_GLYPH *const glyph =
-            Text_Find(font, (uint32_t)(uint8_t)*p);
+        const DRAW_TEXT_GLYPH *const glyph =
+            Draw_FindGlyph(font, (uint32_t)(uint8_t)*p);
         if (glyph == nullptr || glyph->width != 8) {
             return FAIL("HUD requires ASCII glyphs");
         }
@@ -213,7 +214,7 @@ void Hud_Init(const ALLOCATOR *const allocator)
 
 void Hud_Load(
     const GRF *const mask, const PTN *const sprites,
-    const GAME_TEXT_FONT *const font)
+    const DRAW_TEXT_FONT *const font)
 {
     m_Hud.mask = mask;
     m_Hud.sprites = sprites;
@@ -424,12 +425,13 @@ void Hud_Redraw(
 
 void Hud_PutMessage(const char *const text)
 {
-    const GAME_TEXT_GLYPH *glyphs[5];
+    const DRAW_TEXT_GLYPH *glyphs[5];
     int32_t count = 0;
     for (; text[count] != '\0'; count++) {
         ASSERT(count < 5);
-        glyphs[count] = Text_Find(m_Hud.font, (uint32_t)(uint8_t)text[count]);
+        glyphs[count] =
+            Draw_FindGlyph(m_Hud.font, (uint32_t)(uint8_t)text[count]);
         ASSERT(glyphs[count] != nullptr);
     }
-    Tram_PutLine16(glyphs, count, TRAM_RED, TRAM_BLACK);
+    Text_PutLine16(glyphs, count, TRAM_RED, TRAM_BLACK);
 }

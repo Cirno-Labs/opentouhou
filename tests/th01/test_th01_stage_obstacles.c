@@ -3,6 +3,8 @@
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/fonts.h"
+#include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
@@ -402,14 +404,14 @@ TEST(card_completion_sets_hit_after_lethal_test_and_suppresses_orb_put)
         memset(state.sprites.pixels + image * 1024, 3, 1024);
     }
     M_Begin(&state);
-    GAME_TEXT_GLYPH digits[10] = {};
+    DRAW_TEXT_GLYPH digits[10] = {};
     for (int32_t i = 0; i < 10; i++) {
         digits[i].code_point = (uint32_t)('0' + i);
         digits[i].width = 8;
     }
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
     CHECK(IS_OK(
-        Text_LoadGlyphs(digits, 10, Arena_Allocator(&state.arena), &font)));
+        Fonts_LoadGlyphs(digits, 10, Arena_Allocator(&state.arena), &font)));
     Hud_Init(Arena_Allocator(&state.arena));
     Hud_Load(nullptr, &state.sprites, &font);
     // The orb flips the card, which runs to its last flip frame.

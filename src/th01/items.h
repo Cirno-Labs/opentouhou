@@ -1,6 +1,9 @@
 #pragma once
 
+#include "th01/display/draw.h"
 #include "th01/stage.h"
+
+#include "core/text/font_rom.h"
 
 // Clears all state for a new gameplay session.
 void Items_Init(void);
@@ -8,10 +11,10 @@ void Items_Init(void);
 // Caches all popup glyphs from rom in caller-owned asset storage before
 // ticks.
 RESULT Items_LoadFont(
-    const FONT_ROM *rom, const ALLOCATOR *allocator, GAME_TEXT_FONT *out);
+    const FONT_ROM *rom, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
 
 // Validates immutable sprites and every required glyph before updates.
-RESULT Items_ValidateAssets(const PTN *sprites, const GAME_TEXT_FONT *font);
+RESULT Items_ValidateAssets(const PTN *sprites, const DRAW_TEXT_FONT *font);
 
 // Adds at the first free slot using current card coordinates, without RNG.
 // A full pool ignores the request.
@@ -25,4 +28,4 @@ void Items_Render(const PTN *sprites);
 
 // Updates and draws all bomb items, then all point items; run it after the
 // player update. Popups show the live point value, as in the original.
-void Items_UpdateAndRender(const PTN *sprites, const GAME_TEXT_FONT *font);
+void Items_UpdateAndRender(const PTN *sprites, const DRAW_TEXT_FONT *font);

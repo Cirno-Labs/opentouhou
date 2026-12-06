@@ -1,6 +1,8 @@
 #include "th01/bonus.h"
 
+#include "th01/assets/loaders/fonts.h"
 #include "th01/audio.h"
+#include "th01/display/draw.h"
 #include "th01/extend.h"
 #include "th01/pellets.h"
 #include "th01/session.h"
@@ -155,7 +157,7 @@ static const char *const m_Labels[] = {
 static const char m_CodePoints[] =
     " ＳＴＡＧＥ　ＣＯＭＰＬＥＴＥＢＯＮＵＳＴｉｍｅＣｏｎｔｉｎｕｏｕｓ"
     "Ｂｏｍｂ＆ＰｌａｙｅｒＰｏｉｎｔＨｉｔＺＫｅｙ０１２３４５６７８９";
-static const GAME_TEXT_STYLE m_Style = { .weight = GAME_TEXT_BOLD };
+static const DRAW_TEXT_STYLE m_Style = { .weight = DRAW_TEXT_BOLD };
 
 static void M_Digits(
     char *const out, const int16_t *const digits, const int32_t count)
@@ -172,10 +174,10 @@ static void M_Digits(
 }
 
 static void M_Text(
-    const GAME_TEXT_FONT *const font, const char *const text,
+    const DRAW_TEXT_FONT *const font, const char *const text,
     const int16_t left, const int16_t row, const uint8_t color)
 {
-    Text_Draw(font, text, 48 + left, 80 + row * 16, color, &m_Style);
+    Draw_Text(font, text, 48 + left, 80 + row * 16, color, &m_Style);
 }
 
 static int32_t M_Add(int32_t value, const int32_t cap)
@@ -190,7 +192,7 @@ static int32_t M_Add(int32_t value, const int32_t cap)
 }
 
 static void M_StageMetric(
-    const GAME_TEXT_FONT *const font, const int16_t row, const int16_t value)
+    const DRAW_TEXT_FONT *const font, const int16_t row, const int16_t value)
 {
     const int16_t v = (int16_t)M_Add(value, 6553);
     const int16_t digits[] = {
@@ -213,7 +215,7 @@ static void M_Confirm(void)
     m_Bonus.run.phase = BONUS_CONFIRM;
 }
 
-static void M_StageCommit(const GAME_TEXT_FONT *const font)
+static void M_StageCommit(const DRAW_TEXT_FONT *const font)
 {
     char title[80] = "ＳＴＡＧＥ　";
     const int16_t stage_digits[] = {
@@ -351,13 +353,13 @@ RESULT Bonus_LoadStageAssets(
 
 RESULT Bonus_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    GAME_TEXT_FONT *const out)
+    DRAW_TEXT_FONT *const out)
 {
-    return Text_Load(rom, m_CodePoints, allocator, out);
+    return Fonts_LoadText(rom, m_CodePoints, allocator, out);
 }
 
 RESULT Bonus_ValidateStageAssets(
-    const BONUS_STAGE_ASSETS *const assets, const GAME_TEXT_FONT *const font)
+    const BONUS_STAGE_ASSETS *const assets, const DRAW_TEXT_FONT *const font)
 {
     FAIL_IF(assets == nullptr || font == nullptr, "Missing stage bonus assets");
     for (const uint8_t *p = (const uint8_t *)m_CodePoints; *p != 0;) {
@@ -369,7 +371,7 @@ RESULT Bonus_ValidateStageAssets(
                 | (p[2] & 63);
             p += 3;
         }
-        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, cp);
+        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(font, cp);
         FAIL_IF(
             glyph == nullptr || glyph->width != (cp < 128 ? 8 : 16),
             "Missing stage bonus glyph");
@@ -378,7 +380,7 @@ RESULT Bonus_ValidateStageAssets(
 }
 
 bool Bonus_BeginStage(
-    const BONUS_STAGE_ASSETS *const stage, const GAME_TEXT_FONT *const font,
+    const BONUS_STAGE_ASSETS *const stage, const DRAW_TEXT_FONT *const font,
     const int16_t stage_number, const INPUT_SAMPLE *const raw)
 {
     ASSERT(
@@ -392,7 +394,7 @@ bool Bonus_BeginStage(
 }
 
 bool Bonus_Resume(
-    const BONUS_STAGE_ASSETS *const stage, const GAME_TEXT_FONT *const font,
+    const BONUS_STAGE_ASSETS *const stage, const DRAW_TEXT_FONT *const font,
     const INPUT_SAMPLE *const raw)
 {
     while (true) {

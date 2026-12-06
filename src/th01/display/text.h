@@ -1,57 +1,60 @@
 #pragma once
 
-#include "th01/display/video.h"
+// Text RAM: the PC-98's 80x25 text layer over the graphics, kept as one
+// palette index per pixel, and the 16-times enlarged glyphs that th01 shows
+// in it.
 
-#include "core/text/font_rom.h"
+#include "th01/display/draw.h"
 
+#define TRAM_COLUMNS 80
+#define TRAM_ROWS 25
+
+// Text attributes: a color in bits 5..7 (the digital color minus one), and
+// flags. A cell shows only with TRAM_VISIBLE, which every color includes.
+// clang-format off
+#define TRAM_TRANSPARENT   0x00
+#define TRAM_VISIBLE       0x01
+
+#define TRAM_BLACK         0x01
+#define TRAM_BLUE          0x21
+#define TRAM_RED           0x41
+#define TRAM_MAGENTA       0x61
+#define TRAM_GREEN         0x81
+#define TRAM_CYAN          0xa1
+#define TRAM_YELLOW        0xc1
+#define TRAM_WHITE         0xe1
+// clang-format on
+
+// Holds a 640x400 text layer over graphics: index 0 is transparent and
+// 1 through 8 are the hardware colors in B, R, G bit order.
 typedef struct {
-    uint32_t code_point;
-    uint16_t rows[16];
-    uint8_t width;
-} GAME_TEXT_GLYPH;
+    uint8_t *pixels;
+    bool visible;
+} TRAM;
 
-// Holds glyphs sorted by Unicode scalar value. Halfwidth glyphs occupy bits
-// 15 through 8 of each row; fullwidth glyphs occupy the whole row.
-typedef struct {
-    const GAME_TEXT_GLYPH *glyphs;
-    int32_t count;
-} GAME_TEXT_FONT;
+extern const TRAM *const g_Tram;
 
-typedef enum {
-    GAME_TEXT_NORMAL,
-    GAME_TEXT_HEAVY,
-    GAME_TEXT_BOLD,
-    GAME_TEXT_BLACK,
-} GAME_TEXT_WEIGHT;
+// Supplies the overlay palette. Entry 0 has zero alpha; every other color,
+// including black, has full alpha.
+extern const GFX_COLOR g_TramPalette[9];
 
-typedef struct {
-    GAME_TEXT_WEIGHT weight;
-    int32_t spacing;
-    bool clear_background;
-    bool underline;
-    bool reverse;
-} GAME_TEXT_STYLE;
+// Clears the layer and shows it.
+void Text_InitRam(void);
+void Text_SetVisible(bool visible);
 
-// Copies and sorts bitmap glyphs, which need unique code points and the
-// cell width of each: 8 pixels for ASCII and halfwidth kana, else 16.
-RESULT Text_LoadGlyphs(
-    const GAME_TEXT_GLYPH *glyphs, int32_t count, const ALLOCATOR *allocator,
-    GAME_TEXT_FONT *out);
+// Clears the layer to transparency.
+void Text_Clear(void);
 
-// Caches the distinct code points of a UTF-8 string with their cells from rom.
-// A code point without a cell is cached blank, with a warning.
-RESULT Text_Load(
-    const FONT_ROM *rom, const char *code_points, const ALLOCATOR *allocator,
-    GAME_TEXT_FONT *out);
+// Sets the attributes of ordered visible cells.
+void Text_FillAttributes(
+    uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t attribute);
 
-// Finds a cached Unicode scalar, or returns nullptr. C0/C1 controls map to
-// the halfwidth space.
-const GAME_TEXT_GLYPH *Text_Find(
-    const GAME_TEXT_FONT *font, uint32_t code_point);
+// Centers up to five glyphs at y=80 and fills rows 0..335 with background.
+// An empty line only clears.
+void Text_PutLine16(
+    const DRAW_TEXT_GLYPH *const *glyphs, int32_t count, uint16_t foreground,
+    uint16_t background);
 
-// Draws UTF-8 text with spacing 0..7 between cells on the drawing page.
-// clear_background fills the extent with index 0; underline draws index 7.
-// Stops before a cell past the right edge, as the original does.
-void Text_Draw(
-    const GAME_TEXT_FONT *font, const char *text, int32_t left, int32_t top,
-    uint8_t color, const GAME_TEXT_STYLE *style);
+// Fills the layer with black and shows graphics through a fullwidth glyph
+// at (192,80).
+void Text_PutKanji16Reverse(const DRAW_TEXT_GLYPH *glyph);

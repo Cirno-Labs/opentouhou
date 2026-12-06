@@ -1,7 +1,7 @@
 #include "th01/stage_timer.h"
 
 #include "th01/audio.h"
-#include "th01/display/tram.h"
+#include "th01/display/text.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
 #include "th01/random.h"
@@ -30,7 +30,7 @@ static bool M_Continue(void)
     if (!Wait_DelayReady(27)) {
         return false;
     }
-    Tram_Clear();
+    Text_Clear();
     m_Timer.phase = STAGE_TIMER_IDLE;
     return true;
 }

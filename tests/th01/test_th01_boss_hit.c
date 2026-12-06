@@ -2,7 +2,9 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/fonts.h"
 #include "th01/bosses/defeat.h"
+#include "th01/display/draw.h"
 #include "th01/display/palette.h"
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
@@ -20,7 +22,7 @@ typedef struct {
     PALETTE baseline;
     BOSS_HIT hit;
     PTN sprites;
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
     int16_t hp;
 } FIXTURE;
 
@@ -34,13 +36,13 @@ static void M_Init(FIXTURE *const f)
     Hud_Init(a);
     HudHp_Init(a);
     HudHp_Rerender(8);
-    GAME_TEXT_GLYPH glyphs[10] = {};
+    DRAW_TEXT_GLYPH glyphs[10] = {};
     for (int32_t i = 0; i < 10; i++) {
         glyphs[i].code_point = 0xff10 + i;
         glyphs[i].width = 16;
         glyphs[i].rows[0] = 0x8000u >> i;
     }
-    CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 10, a, &f->font)));
+    CHECK(Result_Ignore(Fonts_LoadGlyphs(glyphs, 10, a, &f->font)));
     f->sprites = (PTN) { .count = 2, .pixels = Allocator_Alloc(a, 2048) };
     memset(f->sprites.pixels, 15, 2048);
     f->baseline.colors[2][0] = 1;

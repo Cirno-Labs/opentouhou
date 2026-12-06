@@ -1,5 +1,6 @@
 #include "th01/scenes/pause.h"
 
+#include "th01/display/draw.h"
 #include "th01/display/palette.h"
 #include "th01/display/sprite.h"
 #include "th01/gameplay.h"
@@ -25,11 +26,11 @@ static void M_Draw(const bool quit)
 {
     Gameplay_Draw(
         quit ? "本当に終了しちゃうの？" : "ＰＡＵＳＥ", quit ? 224 : 272, 128,
-        7, GAME_TEXT_BLACK, false);
+        7, DRAW_TEXT_BLACK, false);
     Gameplay_Draw(
         quit ? "　うそですぅ　　はいっ" : "　再開　　終了", quit ? 224 : 256,
-        144, 7, GAME_TEXT_BLACK, false);
-    Gameplay_Draw("●", quit ? 224 : 256, 144, 7, GAME_TEXT_NORMAL, false);
+        144, 7, DRAW_TEXT_BLACK, false);
+    Gameplay_Draw("●", quit ? 224 : 256, 144, 7, DRAW_TEXT_NORMAL, false);
     m_Pause.selection = 0;
     Input_ResetMenu();
     m_Pause.waiting = false;
@@ -73,7 +74,7 @@ static bool M_Poll(const bool quit)
                     (int16_t)(select_second ? left : second), 144, 16, 16);
                 Gameplay_Draw(
                     "●", select_second ? second : left, 144, 7,
-                    GAME_TEXT_NORMAL, false);
+                    DRAW_TEXT_NORMAL, false);
                 m_Pause.selection = select_second;
             }
             if (!g_Input->shot && !g_Input->ok) {

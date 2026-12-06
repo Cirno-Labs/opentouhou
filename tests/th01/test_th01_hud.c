@@ -4,6 +4,8 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/fonts.h"
+#include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
@@ -20,7 +22,7 @@ typedef struct {
     ARENA arena;
     PTN sprites;
     GRF mask;
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const f)
@@ -32,14 +34,14 @@ static void M_Init(FIXTURE *const f)
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
     Hud_Init(a);
-    GAME_TEXT_GLYPH glyphs[105] = {};
+    DRAW_TEXT_GLYPH glyphs[105] = {};
     for (int32_t i = 0; i < 105; i++) {
         glyphs[i].code_point = (uint32_t)(i < 95 ? i + 32 : i - 95 + 0xff10);
         glyphs[i].width = i < 95 ? 8 : 16;
         glyphs[i].rows[0] = i < 95 ? 0x8000 : (uint16_t)(0x8000u >> (i - 95));
     }
     glyphs[0].rows[0] = 0;
-    CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 105, a, &f->font)));
+    CHECK(Result_Ignore(Fonts_LoadGlyphs(glyphs, 105, a, &f->font)));
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };
     memset(f->sprites.pixels, 15, 1024);
     for (int32_t y = 0; y < 16; y++) {

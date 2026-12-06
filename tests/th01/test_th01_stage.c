@@ -2,6 +2,8 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/fonts.h"
+#include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/orb.h"
@@ -22,7 +24,7 @@
 typedef struct {
     ARENA arena;
     PTN sprites;
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
     STAGE_DATA_STAGE layouts[5];
 } CASE;
 
@@ -65,13 +67,13 @@ static void M_Init(CASE *const state, const uint8_t hp)
         (STAGE_DATA_CELL) { .card = true, .card_extra_hp = hp };
     StageObjects_Prepare(Arena_Allocator(&state->arena));
     M_Reload(state);
-    GAME_TEXT_GLYPH digits[10] = {};
+    DRAW_TEXT_GLYPH digits[10] = {};
     for (int32_t i = 0; i < 10; i++) {
         digits[i].code_point = (uint32_t)('0' + i);
         digits[i].width = 8;
         digits[i].rows[0] = 0x8000;
     }
-    CHECK(IS_OK(Text_LoadGlyphs(
+    CHECK(IS_OK(Fonts_LoadGlyphs(
         digits, 10, Arena_Allocator(&state->arena), &state->font)));
     Hud_Init(Arena_Allocator(&state->arena));
     Hud_Load(nullptr, &state->sprites, &state->font);

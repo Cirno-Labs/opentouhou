@@ -3,7 +3,9 @@
 #include "tests/th01/th01_sprites.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/fonts.h"
 #include "th01/bonus.h"
+#include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/orb.h"
@@ -137,7 +139,7 @@ typedef struct {
     BONUS_STAGE_ASSETS assets;
     GRF mask;
     PTN sprites;
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
@@ -147,7 +149,7 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
     StageTimer_Init();
     Video_Init(a);
     Hud_Init(a);
-    GAME_TEXT_GLYPH glyphs[96] = {
+    DRAW_TEXT_GLYPH glyphs[96] = {
         { .code_point = ' ', .width = 8 },
         { .code_point = 0x3000, .width = 16 },
     };
@@ -158,7 +160,7 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
             glyphs[i + 2].rows[row] = 0x8000;
         }
     }
-    CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 96, a, &f->font)));
+    CHECK(Result_Ignore(Fonts_LoadGlyphs(glyphs, 96, a, &f->font)));
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };
     memset(f->sprites.pixels, 3, 1024);
     f->mask.coverage = Allocator_AllocZ(a, 640 * 66);

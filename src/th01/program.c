@@ -1,6 +1,7 @@
 #include "th01/program.h"
 
 #include "th01/assets/loaders/data.h"
+#include "th01/assets/loaders/fonts.h"
 #include "th01/assets/state.h"
 #include "th01/audio.h"
 #include "th01/display/present.h"
@@ -15,8 +16,6 @@
 
 #include "core/base/arena.h"
 #include "core/base/hook.h"
-#include "core/text/font_registry.h"
-#include "core/text/font_rom.h"
 #include "core/vfs.h"
 
 #include <string.h>
@@ -26,15 +25,6 @@
 static_assert(SHELL_TICK_RATE == 60);
 
 static const char *const m_DataFiles[] = { "TOUHOU.DAT" };
-// DOSBox-X's order, then the built-in Shinonome 16.
-static const char *const m_Fonts[][2] = {
-    { "FONT.ROM", nullptr },
-    { "NEC.BMP", nullptr },
-    { "ANEX86.BMP", nullptr },
-    { "FREECG98.BMP", nullptr },
-    { "shnmk16.bdf", "shnm8x16r.bdf" },
-};
-
 static ARENA m_Arena;
 
 static PROGRAM_ASSETS m_Assets;
@@ -44,24 +34,6 @@ static PROGRAM_TICK m_Tick;
 const PROGRAM_TICK *const g_Tick = &m_Tick;
 
 static bool m_Initialized;
-
-static RESULT M_OpenFont(FONT_ROM **const out)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(m_Fonts); i++) {
-        const void *data;
-        size_t size;
-        if (FontRegistry_FindFile(m_Fonts[i][0], &data, &size)
-            && Result_Log(
-                FontRom_Open(m_Fonts[i][0], m_Fonts[i][1], out),
-                LOG_LEVEL_WARNING)) {
-            LOG_INFO("Drawing text from %s", m_Fonts[i][0]);
-            return OK;
-        }
-    }
-    return FAIL(
-        "No PC-98 font: put FONT.ROM, NEC.BMP, ANEX86.BMP or FREECG98.BMP, or "
-        "shnmk16.bdf with shnm8x16r.bdf, in opentouhou/fonts/");
-}
 
 static RESULT M_ImportSettings(VFS *const files)
 {
@@ -88,10 +60,11 @@ static RESULT M_LoadAssets(void)
     if (IS_OK(result)) {
         result = Data_MountArchive(vfs);
     }
-    FONT_ROM *rom = nullptr;
+    TEXT_FONT font = {};
     if (IS_OK(result)) {
-        result = M_OpenFont(&rom);
+        result = Fonts_Load(&font);
     }
+    const FONT_ROM *const rom = font.rom;
     if (IS_OK(result)) {
         result = TitleAssets_Load(
             vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.title);
@@ -113,7 +86,7 @@ static RESULT M_LoadAssets(void)
         result = EndingAssets_Load(
             vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.ending);
     }
-    FontRom_Free(rom);
+    Fonts_Free(&font);
     return result;
 }
 

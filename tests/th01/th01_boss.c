@@ -3,7 +3,8 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th01/th01_world.h"
-#include "th01/display/tram.h"
+#include "th01/assets/loaders/fonts.h"
+#include "th01/display/text.h"
 #include "th01/display/video.h"
 #include "th01/input.h"
 #include "th01/stage_timer.h"
@@ -290,21 +291,21 @@ void Th01TestBoss_Begin(
     Th01Test_ResetWorld();
     Input_Init();
     Video_Init(a);
-    Tram_Init(a);
+    Text_InitRam();
     Hud_Init(a);
     HudHp_Init(a);
-    GAME_TEXT_GLYPH glyphs[96] = {};
+    DRAW_TEXT_GLYPH glyphs[96] = {};
     for (uint32_t i = 0; i < 90; i++) {
-        glyphs[i] = (GAME_TEXT_GLYPH) { .code_point = 0xff01 + i, .width = 16 };
+        glyphs[i] = (DRAW_TEXT_GLYPH) { .code_point = 0xff01 + i, .width = 16 };
     }
     const uint32_t others[] = {
         0x3000, 0x9b54, 0x754c, 0x3078, 0x5730, 0x7344,
     };
     for (int32_t i = 0; i < 6; i++) {
         glyphs[90 + i] =
-            (GAME_TEXT_GLYPH) { .code_point = others[i], .width = 16 };
+            (DRAW_TEXT_GLYPH) { .code_point = others[i], .width = 16 };
     }
-    CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 96, a, &fight->font)));
+    CHECK(Result_Ignore(Fonts_LoadGlyphs(glyphs, 96, a, &fight->font)));
     fight->stage = (PTN) { .count = 4, .pixels = Allocator_Alloc(a, 4096) };
     memset(fight->stage.pixels, PTN_TRANSPARENT, 4096);
     fight->miko = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };

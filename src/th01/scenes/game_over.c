@@ -2,6 +2,7 @@
 
 #include "th01/assets/state.h"
 #include "th01/audio.h"
+#include "th01/display/draw.h"
 #include "th01/display/sprite.h"
 #include "th01/display/video.h"
 #include "th01/extend.h"
@@ -65,7 +66,7 @@ static void M_BeginContinue(void)
         "Ｎｏ　　　   ",
     };
     for (int32_t i = 0; i < 5; i++) {
-        Gameplay_Draw(lines[i], 0, i * 16, i < 3 ? 7 : 1, GAME_TEXT_BOLD, true);
+        Gameplay_Draw(lines[i], 0, i * 16, i < 3 ? 7 : 1, DRAW_TEXT_BOLD, true);
     }
     Video_SelectDrawingPage(0);
     Video_CopyDoubled(160, 64, 0, 0, 144, 16);
