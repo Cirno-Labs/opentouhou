@@ -1,5 +1,10 @@
 # th03 changelog
 
+## Unreleased
+
+- Fixed the start, which skipped the ZUNSOFT logo that the original
+  shows before the title.
+
 ## 1.0.0 (2026-12-02)
 
 - Added th03, a native port that plays the original game from its own

@@ -5,6 +5,7 @@
 #include "th03/scenes/ending.h"
 #include "th03/scenes/game_over.h"
 #include "th03/scenes/high_scores.h"
+#include "th03/scenes/logo.h"
 #include "th03/scenes/music_room.h"
 #include "th03/scenes/pause.h"
 #include "th03/scenes/select.h"
@@ -13,6 +14,7 @@
 #include "th03/scenes/winner.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_LOGO] = &g_SceneLogo,
     [SCENE_OPENING] = &g_SceneOpening,
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_SELECT] = &g_SceneSelect,
@@ -29,6 +31,8 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_LOGO] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_LOGO_END, .switch_to = SCENE_OPENING }),
     [SCENE_OPENING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_OPEN_SELECT, .switch_to = SCENE_SELECT }),
@@ -82,7 +86,7 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 static const SCENE_FLOW m_Flow = {
     .edges = m_Edges,
     .scene_count = SCENE_COUNT,
-    .first = SCENE_OPENING,
+    .first = SCENE_LOGO,
     .begin_scene = M_BeginScene,
     .end_scene = SceneStrategy_End,
 };
