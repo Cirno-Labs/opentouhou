@@ -37,7 +37,7 @@ static void M_Init(FIXTURE *const f)
     Tram_Init(a);
     GAME_TEXT_GLYPH glyphs[105] = {};
     for (int32_t i = 0; i < 105; i++) {
-        glyphs[i].codepoint = (uint32_t)(i < 95 ? i + 32 : i - 95 + 0xff10);
+        glyphs[i].code_point = (uint32_t)(i < 95 ? i + 32 : i - 95 + 0xff10);
         glyphs[i].width = i < 95 ? 8 : 16;
         for (int32_t y = 0; y < 16; y++) {
             glyphs[i].rows[y] = i == 0 ? 0 : 0x8000;

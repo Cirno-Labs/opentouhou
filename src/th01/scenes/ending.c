@@ -711,7 +711,7 @@ RESULT Ending_LoadAssets(
             out->sheets[i].width != 640 || out->sheets[i].height != 400,
             "Ending sheet must be a 640 by 400 image");
     }
-    static const char characters[] =
+    static const char code_points[] =
         " !\"#$%&'()*+,-./"
         "0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
         "abcdefghijklmnopqrstuvwxyz{|}~"
@@ -719,7 +719,7 @@ RESULT Ending_LoadAssets(
         "パピホマミムモュラリルンヴー世丹九人今伝似号合回地堕墟子実帝度廃得"
         "数断方易最東林様樹檎殿炎点猿獄界異社神祠禁称終経総腐葉超越難靈静非"
         "面類高魔黄鼎（）０１２５６～";
-    return Text_Load(rom, characters, allocator, &out->font);
+    return Text_Load(rom, code_points, allocator, &out->font);
 }
 
 static RESULT M_Init(void)

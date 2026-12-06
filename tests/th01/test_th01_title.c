@@ -146,10 +146,10 @@ static void M_Init(ARENA *const arena)
     }
     assets->window.pixels[0] = 7;
     const GAME_TEXT_GLYPH glyphs[] = {
-        { .codepoint = 0xff33, .width = 16, .rows = { 0x4000 } },
-        { .codepoint = 0xff23, .width = 16, .rows = { 0x2000 } },
-        { .codepoint = 0xff32, .width = 16, .rows = { 0x1000 } },
-        { .codepoint = 0xff28, .width = 16, .rows = { 0x0800 } },
+        { .code_point = 0xff33, .width = 16, .rows = { 0x4000 } },
+        { .code_point = 0xff23, .width = 16, .rows = { 0x2000 } },
+        { .code_point = 0xff32, .width = 16, .rows = { 0x1000 } },
+        { .code_point = 0xff28, .width = 16, .rows = { 0x0800 } },
     };
     CHECK(IS_OK(Text_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
     CHECK(IS_OK(

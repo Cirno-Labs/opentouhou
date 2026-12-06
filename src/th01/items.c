@@ -40,7 +40,7 @@ typedef struct {
 
 static ITEMS m_Items;
 
-static const char m_Characters[] = " BombExtend!!0123456789１萬";
+static const char m_CodePoints[] = " BombExtend!!0123456789１萬";
 static const GAME_TEXT_STYLE m_Style = { .weight = GAME_TEXT_NORMAL };
 
 static bool M_Visible(const ITEM *const item)
@@ -188,7 +188,7 @@ RESULT Items_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
     GAME_TEXT_FONT *const out)
 {
-    return Text_Load(rom, m_Characters, allocator, out);
+    return Text_Load(rom, m_CodePoints, allocator, out);
 }
 
 RESULT Items_ValidateAssets(
@@ -198,7 +198,7 @@ RESULT Items_ValidateAssets(
         sprites == nullptr || sprites->pixels == nullptr || sprites->count < 34,
         "Missing item sprites");
     FAIL_IF(font == nullptr, "Missing item popup font");
-    for (const char *c = m_Characters; *c != '\0' && (uint8_t)*c < 128; c++) {
+    for (const char *c = m_CodePoints; *c != '\0' && (uint8_t)*c < 128; c++) {
         const GAME_TEXT_GLYPH *const glyph = Text_Find(font, (uint32_t)*c);
         FAIL_IF(
             glyph == nullptr || glyph->width != 8, "Missing item popup glyph");

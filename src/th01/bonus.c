@@ -70,7 +70,7 @@ static const char *const m_Labels[] = {
     "Ｈｉｔ　Ｚ　Ｋｅｙ",
 };
 
-static const char m_Characters[] =
+static const char m_CodePoints[] =
     " ＳＴＡＧＥ　ＣＯＭＰＬＥＴＥＢＯＮＵＳＴｉｍｅＣｏｎｔｉｎｕｏｕｓ"
     "Ｂｏｍｂ＆ＰｌａｙｅｒＰｏｉｎｔＨｉｔＺＫｅｙ０１２３４５６７８９";
 static const GAME_TEXT_STYLE m_Style = { .weight = GAME_TEXT_BOLD };
@@ -271,14 +271,14 @@ RESULT Bonus_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
     GAME_TEXT_FONT *const out)
 {
-    return Text_Load(rom, m_Characters, allocator, out);
+    return Text_Load(rom, m_CodePoints, allocator, out);
 }
 
 RESULT Bonus_ValidateStageAssets(
     const BONUS_STAGE_ASSETS *const assets, const GAME_TEXT_FONT *const font)
 {
     FAIL_IF(assets == nullptr || font == nullptr, "Missing stage bonus assets");
-    for (const uint8_t *p = (const uint8_t *)m_Characters; *p != 0;) {
+    for (const uint8_t *p = (const uint8_t *)m_CodePoints; *p != 0;) {
         uint32_t cp;
         if (*p < 128) {
             cp = *p++;

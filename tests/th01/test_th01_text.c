@@ -65,7 +65,7 @@ static const char m_BdfHalf[] =
     "ENDCHAR\n"
     "ENDFONT\n";
 
-// Characters that th01 draws besides those of the HUD, item, bonus and
+// Code points that th01 draws besides those of the HUD, item, bonus and
 // route loaders: the title and options menus, the pause and continue menus,
 // the ending and the score table.
 static const char *const m_Drawn[] = {
@@ -155,9 +155,9 @@ static void M_CheckInked(const GAME_TEXT_FONT *const font)
         for (int32_t y = 0; y < 16; y++) {
             ink |= glyph->rows[y];
         }
-        if (glyph->codepoint != 0x20 && glyph->codepoint != 0x3000
+        if (glyph->code_point != 0x20 && glyph->code_point != 0x3000
             && ink == 0) {
-            fprintf(stderr, "U+%04X has no ink\n", glyph->codepoint);
+            fprintf(stderr, "U+%04X has no ink\n", glyph->code_point);
             CHECK(ink != 0);
         }
     }
@@ -173,12 +173,12 @@ static void M_Setup(ARENA *const arena)
 static GAME_TEXT_FONT M_Font(const ALLOCATOR *const allocator)
 {
     const GAME_TEXT_GLYPH glyphs[] = {
-        { .codepoint = 0x3042, .rows = { 0x8001, 0x0550 }, .width = 16 },
-        { .codepoint = 'A', .rows = { 0x4500, 0x8100 }, .width = 8 },
-        { .codepoint = 0x20, .width = 8 },
-        { .codepoint = 0xff21, .rows = { 0x8001, 0x0550 }, .width = 16 },
-        { .codepoint = 0xff71, .rows = { 0x8100, 0x1800 }, .width = 8 },
-        { .codepoint = 0x3000, .width = 16 },
+        { .code_point = 0x3042, .rows = { 0x8001, 0x0550 }, .width = 16 },
+        { .code_point = 'A', .rows = { 0x4500, 0x8100 }, .width = 8 },
+        { .code_point = 0x20, .width = 8 },
+        { .code_point = 0xff21, .rows = { 0x8001, 0x0550 }, .width = 16 },
+        { .code_point = 0xff71, .rows = { 0x8100, 0x1800 }, .width = 8 },
+        { .code_point = 0x3000, .width = 16 },
     };
     GAME_TEXT_FONT font;
     CHECK(IS_OK(Text_LoadGlyphs(glyphs, ARRAY_SIZE(glyphs), allocator, &font)));
@@ -221,14 +221,14 @@ TEST(bitmap_loading_sorts_copies_and_preserves_caller_storage)
     ARENA arena;
     Arena_Init(&arena, "glyphs", 4096);
     GAME_TEXT_GLYPH glyphs[] = {
-        { .codepoint = 0x3042, .rows = { 0x8001 }, .width = 16 },
-        { .codepoint = 'A', .rows = { 0x8100 }, .width = 8 },
+        { .code_point = 0x3042, .rows = { 0x8001 }, .width = 16 },
+        { .code_point = 'A', .rows = { 0x8100 }, .width = 8 },
     };
     GAME_TEXT_FONT font;
     CHECK(IS_OK(Text_LoadGlyphs(glyphs, 2, Arena_Allocator(&arena), &font)));
     CHECK_EQ_INT(font.count, 2);
-    CHECK_EQ_INT(font.glyphs[0].codepoint, 'A');
-    CHECK_EQ_INT(glyphs[0].codepoint, 0x3042);
+    CHECK_EQ_INT(font.glyphs[0].code_point, 'A');
+    CHECK_EQ_INT(glyphs[0].code_point, 0x3042);
     glyphs[1].rows[0] = 0;
     CHECK_EQ_INT(Text_Find(&font, 'A')->rows[0], 0x8100);
     CHECK_EQ_INT(Text_Find(&font, 0x3042)->width, 16);
@@ -245,20 +245,20 @@ TEST(invalid_bitmap_records_leave_no_caller_allocations)
     Arena_Init(&arena, "invalid glyphs", 4096);
     GAME_TEXT_FONT font;
     GAME_TEXT_GLYPH glyphs[2] = {
-        { .codepoint = 'A', .width = 8 },
-        { .codepoint = 'A', .width = 8 },
+        { .code_point = 'A', .width = 8 },
+        { .code_point = 'A', .width = 8 },
     };
     CHECK(!Result_Ignore(
         Text_LoadGlyphs(glyphs, 2, Arena_Allocator(&arena), &font)));
     CHECK(font.glyphs == nullptr && font.count == 0);
     CHECK_EQ_INT(arena.used, 0);
-    glyphs[0].codepoint = 0xd800;
+    glyphs[0].code_point = 0xd800;
     CHECK(!Result_Ignore(
         Text_LoadGlyphs(glyphs, 1, Arena_Allocator(&arena), &font)));
-    glyphs[0].codepoint = 0x110000;
+    glyphs[0].code_point = 0x110000;
     CHECK(!Result_Ignore(
         Text_LoadGlyphs(glyphs, 1, Arena_Allocator(&arena), &font)));
-    glyphs[0].codepoint = 'A';
+    glyphs[0].code_point = 'A';
     glyphs[0].width = 16;
     CHECK(!Result_Ignore(
         Text_LoadGlyphs(glyphs, 1, Arena_Allocator(&arena), &font)));
@@ -267,7 +267,7 @@ TEST(invalid_bitmap_records_leave_no_caller_allocations)
     CHECK(!Result_Ignore(
         Text_LoadGlyphs(glyphs, 1, Arena_Allocator(&arena), &font)));
     glyphs[0].rows[0] = 0;
-    glyphs[0].codepoint = '\n';
+    glyphs[0].code_point = '\n';
     CHECK(!Result_Ignore(
         Text_LoadGlyphs(glyphs, 1, Arena_Allocator(&arena), &font)));
     CHECK(!Result_Ignore(
@@ -517,7 +517,7 @@ TEST(rom_cache_is_unique_and_survives_the_rom)
     Arena_Free(&arena);
 }
 
-TEST(characters_without_a_cell_are_cached_blank)
+TEST(code_points_without_a_cell_are_cached_blank)
 {
     FONT_ROM *const rom = M_TestRom();
     ARENA arena;
@@ -556,14 +556,14 @@ TEST(rom_load_validation_does_not_allocate_from_the_caller)
     Arena_Free(&arena);
 }
 
-TEST(utf8_scalars_include_two_and_four_byte_characters)
+TEST(utf8_scalars_include_two_and_four_byte_code_points)
 {
     ARENA arena;
     M_Setup(&arena);
     const GAME_TEXT_GLYPH glyphs[] = {
-        { .codepoint = 0xa3, .width = 16, .rows = { 0x8001 } },
-        { .codepoint = 0x1f600, .width = 16, .rows = { 0x4002 } },
-        { .codepoint = 0x10ffff, .width = 16, .rows = { 0x2004 } },
+        { .code_point = 0xa3, .width = 16, .rows = { 0x8001 } },
+        { .code_point = 0x1f600, .width = 16, .rows = { 0x4002 } },
+        { .code_point = 0x10ffff, .width = 16, .rows = { 0x2004 } },
     };
     GAME_TEXT_FONT font;
     CHECK(IS_OK(Text_LoadGlyphs(glyphs, 3, Arena_Allocator(&arena), &font)));
@@ -577,7 +577,7 @@ TEST(utf8_scalars_include_two_and_four_byte_characters)
     Arena_Free(&arena);
 }
 
-TEST(built_in_shinonome_inks_every_character_that_th01_draws)
+TEST(built_in_shinonome_inks_every_code_point_that_th01_draws)
 {
     size_t full_size;
     size_t half_size;

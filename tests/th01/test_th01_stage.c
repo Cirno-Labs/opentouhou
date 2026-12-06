@@ -67,7 +67,7 @@ static void M_Init(CASE *const state, const uint8_t hp)
     M_Reload(state);
     GAME_TEXT_GLYPH digits[10] = {};
     for (int32_t i = 0; i < 10; i++) {
-        digits[i].codepoint = (uint32_t)('0' + i);
+        digits[i].code_point = (uint32_t)('0' + i);
         digits[i].width = 8;
         digits[i].rows[0] = 0x8000;
     }

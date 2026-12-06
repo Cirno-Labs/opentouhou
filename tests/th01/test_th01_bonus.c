@@ -148,11 +148,11 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
     Video_Init(a);
     Hud_Init(a);
     GAME_TEXT_GLYPH glyphs[96] = {
-        { .codepoint = ' ', .width = 8 },
-        { .codepoint = 0x3000, .width = 16 },
+        { .code_point = ' ', .width = 8 },
+        { .code_point = 0x3000, .width = 16 },
     };
     for (uint32_t i = 0; i < 94; i++) {
-        glyphs[i + 2].codepoint = 0xff01 + i;
+        glyphs[i + 2].code_point = 0xff01 + i;
         glyphs[i + 2].width = 16;
         for (int32_t row = 0; row < 16; row++) {
             glyphs[i + 2].rows[row] = 0x8000;

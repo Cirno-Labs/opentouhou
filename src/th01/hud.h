@@ -46,5 +46,5 @@ void Hud_PutTimer(uint16_t time);
 // Restores the stage HUD and redraws all numeric values.
 void Hud_Redraw(bool first_stage, uint16_t time);
 
-// Draws a centered red text line of at most five characters.
+// Draws a centered red text line of at most five glyphs.
 void Hud_PutMessage(const char *text);

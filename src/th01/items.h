@@ -5,7 +5,7 @@
 // Clears all state for a new gameplay session.
 void Items_Init(void);
 
-// Caches all popup characters from rom in caller-owned asset storage before
+// Caches all popup glyphs from rom in caller-owned asset storage before
 // ticks.
 RESULT Items_LoadFont(
     const FONT_ROM *rom, const ALLOCATOR *allocator, GAME_TEXT_FONT *out);

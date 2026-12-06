@@ -39,22 +39,22 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
     Palette_SetGray(&g_Palette, 3);
     GAME_TEXT_GLYPH glyphs[96] = {};
     for (uint32_t i = 0; i < 90; i++) {
-        glyphs[i].codepoint = 0xff01 + i;
+        glyphs[i].code_point = 0xff01 + i;
     }
     const uint32_t others[] = {
         0x3000, 0x9b54, 0x754c, 0x3078, 0x5730, 0x7344,
     };
     for (int32_t i = 0; i < 6; i++) {
-        glyphs[90 + i].codepoint = others[i];
+        glyphs[90 + i].code_point = others[i];
     }
     for (int32_t i = 0; i < 96; i++) {
         GAME_TEXT_GLYPH *const glyph = &glyphs[i];
         glyph->width = 16;
         for (uint32_t y = 0; y < 16; y++) {
-            glyph->rows[y] = glyph->codepoint == 0x3000
+            glyph->rows[y] = glyph->code_point == 0x3000
                 ? 0
-                : (uint16_t)((glyph->codepoint * 73 + y * 317)
-                             ^ (glyph->codepoint >> (y % 3)));
+                : (uint16_t)((glyph->code_point * 73 + y * 317)
+                             ^ (glyph->code_point >> (y % 3)));
         }
     }
     CHECK(Result_Ignore(

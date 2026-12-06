@@ -108,7 +108,7 @@ TEST(halfwidth_dots_expand_into_exact_sixteen_pixel_blocks)
     ARENA arena;
     M_Init(&arena);
     const GAME_TEXT_GLYPH glyph = {
-        .codepoint = 'A',
+        .code_point = 'A',
         .rows = { 0x8100, 0x4200 },
         .width = 8,
     };
@@ -137,7 +137,7 @@ TEST(fullwidth_composition_replaces_foreground_and_background)
     M_Init(&arena);
     Tram_Fill((GFX_RECT) { 0, 0, 640, 400 }, TRAM_BLUE);
     const GAME_TEXT_GLYPH glyph = {
-        .codepoint = 0x6771,
+        .code_point = 0x6771,
         .rows = { 0x8001 },
         .width = 16,
     };
@@ -162,7 +162,7 @@ TEST(five_letters_fill_the_source_stage_band_only)
     M_Init(&arena);
     Tram_Fill((GFX_RECT) { 0, 0, 640, 400 }, TRAM_GREEN);
     const GAME_TEXT_GLYPH glyph = {
-        .codepoint = 'S',
+        .code_point = 'S',
         .rows = { 0x8000 },
         .width = 8,
     };
@@ -191,7 +191,7 @@ TEST(two_digits_and_up_are_centered_without_clearing_lower_rows)
     M_Init(&arena);
     Tram_Fill((GFX_RECT) { 0, 336, 640, 64 }, TRAM_WHITE);
     const GAME_TEXT_GLYPH glyph = {
-        .codepoint = '0',
+        .code_point = '0',
         .rows = { 0x8100 },
         .width = 8,
     };
@@ -212,7 +212,7 @@ TEST(reverse_kanji_covers_screen_except_centered_glyph_holes)
     ARENA arena;
     M_Init(&arena);
     const GAME_TEXT_GLYPH glyph = {
-        .codepoint = 0x6771,
+        .code_point = 0x6771,
         .rows = { 0x8001, 0x0180 },
         .width = 16,
     };
@@ -261,7 +261,7 @@ TEST(overlay_drawing_leaves_graphics_pages_selectors_and_dac_unchanged)
     const VIDEO saved = *g_Video;
     const size_t used = arena.used;
     const GAME_TEXT_GLYPH glyph = {
-        .codepoint = 0x6771,
+        .code_point = 0x6771,
         .rows = { 0xffff },
         .width = 16,
     };

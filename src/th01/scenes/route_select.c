@@ -88,15 +88,15 @@ RESULT RouteSelect_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
     GAME_TEXT_FONT *const out)
 {
-    char characters[256] = "";
+    char code_points[256] = "";
     size_t used = 0;
     for (int32_t line = 0; line < 5; line++) {
         const size_t size = strlen(m_Lines[line].text);
-        ASSERT(used + size < sizeof(characters));
-        memcpy(characters + used, m_Lines[line].text, size + 1);
+        ASSERT(used + size < sizeof(code_points));
+        memcpy(code_points + used, m_Lines[line].text, size + 1);
         used += size;
     }
-    return Text_Load(rom, characters, allocator, out);
+    return Text_Load(rom, code_points, allocator, out);
 }
 
 RESULT RouteSelect_ValidateAssets(const ROUTE_SELECT_ASSETS *const assets)

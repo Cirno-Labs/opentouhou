@@ -64,22 +64,22 @@ static size_t M_Decode(
 
 static int M_Compare(const void *const first, const void *const second)
 {
-    const uint32_t a = ((const GAME_TEXT_GLYPH *)first)->codepoint;
-    const uint32_t b = ((const GAME_TEXT_GLYPH *)second)->codepoint;
+    const uint32_t a = ((const GAME_TEXT_GLYPH *)first)->code_point;
+    const uint32_t b = ((const GAME_TEXT_GLYPH *)second)->code_point;
     return (a > b) - (a < b);
 }
 
-static RESULT M_Characters(const char *const text, GLYPH_ARRAY *const glyphs)
+static RESULT M_Glyphs(const char *const text, GLYPH_ARRAY *const glyphs)
 {
     const size_t size = strlen(text);
     for (size_t offset = 0; offset < size;) {
-        uint32_t codepoint;
+        uint32_t code_point;
         const size_t length =
-            M_Decode(text + offset, size - offset, &codepoint);
+            M_Decode(text + offset, size - offset, &code_point);
         FAIL_IF(length == 0, "Invalid UTF-8 at text offset %zu", offset);
         const GAME_TEXT_GLYPH glyph = {
-            .codepoint = codepoint,
-            .width = M_Width(codepoint),
+            .code_point = code_point,
+            .width = M_Width(code_point),
         };
         Array_Append(glyphs, glyph);
         offset += length;
@@ -92,8 +92,8 @@ static RESULT M_Characters(const char *const text, GLYPH_ARRAY *const glyphs)
     int32_t count = 0;
     for (int32_t i = 0; i < glyphs->count; i++) {
         if (count == 0
-            || glyphs->items[i].codepoint
-                != glyphs->items[count - 1].codepoint) {
+            || glyphs->items[i].code_point
+                != glyphs->items[count - 1].code_point) {
             glyphs->items[count++] = glyphs->items[i];
         }
     }
@@ -104,8 +104,8 @@ static RESULT M_Characters(const char *const text, GLYPH_ARRAY *const glyphs)
 static void M_Copy(const FONT_ROM *const rom, GAME_TEXT_GLYPH *const glyph)
 {
     uint8_t width;
-    if (!FontRom_Glyph(rom, glyph->codepoint, glyph->rows, &width)) {
-        LOG_WARNING("The font ROM has no cell for U+%04X", glyph->codepoint);
+    if (!FontRom_Glyph(rom, glyph->code_point, glyph->rows, &width)) {
+        LOG_WARNING("The font ROM has no cell for U+%04X", glyph->code_point);
     }
 }
 
@@ -156,8 +156,8 @@ RESULT Text_LoadGlyphs(
         "Invalid graphics glyph array");
     for (int32_t i = 0; i < count; i++) {
         FAIL_IF(
-            !M_Scalar(glyphs[i].codepoint) || glyphs[i].codepoint == 0
-                || glyphs[i].width != M_Width(glyphs[i].codepoint),
+            !M_Scalar(glyphs[i].code_point) || glyphs[i].code_point == 0
+                || glyphs[i].width != M_Width(glyphs[i].code_point),
             "Invalid graphics glyph %d", i);
         for (int32_t y = 0; y < 16; y++) {
             FAIL_IF(
@@ -165,7 +165,7 @@ RESULT Text_LoadGlyphs(
                 "Halfwidth glyph %d has pixels outside its cell", i);
         }
         FAIL_IF(
-            M_Normalize(glyphs[i].codepoint) != glyphs[i].codepoint,
+            M_Normalize(glyphs[i].code_point) != glyphs[i].code_point,
             "Control glyph %d must use the space code point", i);
     }
     if (count == 0) {
@@ -175,7 +175,7 @@ RESULT Text_LoadGlyphs(
     GAME_TEXT_GLYPH *const sorted = Mem_Dup(glyphs, size);
     qsort(sorted, (size_t)count, sizeof(*sorted), M_Compare);
     for (int32_t i = 1; i < count; i++) {
-        if (sorted[i - 1].codepoint == sorted[i].codepoint) {
+        if (sorted[i - 1].code_point == sorted[i].code_point) {
             Mem_Free(sorted);
             return FAIL("Duplicate graphics glyph");
         }
@@ -188,16 +188,16 @@ RESULT Text_LoadGlyphs(
 }
 
 RESULT Text_Load(
-    const FONT_ROM *const rom, const char *const characters,
+    const FONT_ROM *const rom, const char *const code_points,
     const ALLOCATOR *const allocator, GAME_TEXT_FONT *const out)
 {
     *out = (GAME_TEXT_FONT) {};
     FAIL_IF(
-        rom == nullptr || characters == nullptr,
-        "Missing font ROM or characters");
+        rom == nullptr || code_points == nullptr,
+        "Missing font ROM or code points");
     GLYPH_ARRAY glyphs;
     Array_Init(&glyphs, &g_HeapAllocator);
-    RESULT result = M_Characters(characters, &glyphs);
+    RESULT result = M_Glyphs(code_points, &glyphs);
     for (int32_t i = 0; IS_OK(result) && i < glyphs.count; i++) {
         M_Copy(rom, &glyphs.items[i]);
     }
@@ -213,18 +213,18 @@ RESULT Text_Load(
 }
 
 const GAME_TEXT_GLYPH *Text_Find(
-    const GAME_TEXT_FONT *const font, const uint32_t codepoint)
+    const GAME_TEXT_FONT *const font, const uint32_t code_point)
 {
-    const uint32_t normalized = M_Normalize(codepoint);
+    const uint32_t normalized = M_Normalize(code_point);
     int32_t left = 0;
     int32_t right = font->count;
     while (left < right) {
         const int32_t middle = left + (right - left) / 2;
         const GAME_TEXT_GLYPH *const glyph = &font->glyphs[middle];
-        if (glyph->codepoint == normalized) {
+        if (glyph->code_point == normalized) {
             return glyph;
         }
-        if (glyph->codepoint < normalized) {
+        if (glyph->code_point < normalized) {
             left = middle + 1;
         } else {
             right = middle;
@@ -242,12 +242,12 @@ static int32_t M_Measure(
     const size_t size = strlen(text);
     int64_t extent = 0;
     for (size_t offset = 0; offset < size;) {
-        uint32_t codepoint;
+        uint32_t code_point;
         const size_t length =
-            M_Decode(text + offset, size - offset, &codepoint);
+            M_Decode(text + offset, size - offset, &code_point);
         ASSERT(length != 0);
-        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, codepoint);
-        extent += (glyph != nullptr ? glyph->width : M_Width(codepoint))
+        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, code_point);
+        extent += (glyph != nullptr ? glyph->width : M_Width(code_point))
             + style->spacing;
         ASSERT(extent - style->spacing <= INT32_MAX);
         offset += length;
@@ -277,12 +277,12 @@ void Text_Draw(
     const size_t size = strlen(text);
     int64_t pen = left;
     for (size_t offset = 0; offset < size;) {
-        uint32_t codepoint;
+        uint32_t code_point;
         const size_t length =
-            M_Decode(text + offset, size - offset, &codepoint);
-        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, codepoint);
+            M_Decode(text + offset, size - offset, &code_point);
+        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, code_point);
         const uint8_t cell_width =
-            glyph != nullptr ? glyph->width : M_Width(codepoint);
+            glyph != nullptr ? glyph->width : M_Width(code_point);
         if (pen > VIDEO_WIDTH - cell_width) {
             break;
         }
