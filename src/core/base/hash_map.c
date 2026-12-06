@@ -158,20 +158,20 @@ static void M_Grow(HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout)
     *map = grown;
 }
 
-void HashMapImpl_Init(
+void HashMap_InitImpl(
     HASH_MAP_IMPL *const map, const ALLOCATOR *const allocator)
 {
     *map = (HASH_MAP_IMPL) { .allocator = allocator };
 }
 
-void HashMapImpl_Free(HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout)
+void HashMap_FreeImpl(HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout)
 {
-    HashMapImpl_Clear(map, layout);
+    HashMap_ClearImpl(map, layout);
     M_FreeStorage(map, layout);
     *map = (HASH_MAP_IMPL) { .allocator = map->allocator };
 }
 
-void *HashMapImpl_Get(
+void *HashMap_GetImpl(
     const HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout,
     const void *const key)
 {
@@ -179,7 +179,7 @@ void *HashMapImpl_Get(
     return index < 0 ? nullptr : M_Value(map, layout, index);
 }
 
-void *HashMapImpl_GetOrPut(
+void *HashMap_GetOrPutImpl(
     HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout,
     const void *const key, bool *const found_existing)
 {
@@ -209,7 +209,7 @@ void *HashMapImpl_GetOrPut(
     return value;
 }
 
-bool HashMapImpl_Remove(
+bool HashMap_RemoveImpl(
     HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout,
     const void *const key)
 {
@@ -238,7 +238,7 @@ bool HashMapImpl_Remove(
     return true;
 }
 
-void HashMapImpl_Clear(HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout)
+void HashMap_ClearImpl(HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout)
 {
     for (int32_t i = 0; i < map->capacity; i++) {
         if (map->hashes[i] != M_EMPTY) {
@@ -249,7 +249,7 @@ void HashMapImpl_Clear(HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout)
     map->count = 0;
 }
 
-bool HashMapImpl_Next(const HASH_MAP_IMPL *const map, int32_t *const index)
+bool HashMap_NextImpl(const HASH_MAP_IMPL *const map, int32_t *const index)
 {
     for (int32_t i = *index; i < map->capacity; i++) {
         if (map->hashes[i] != M_EMPTY) {

@@ -546,52 +546,52 @@ RESULT Reader_Narrow(
     return OK;
 }
 
-void ReaderImpl_ReadU8(READER *const reader, uint8_t *const value)
+void Reader_ReadU8Impl(READER *const reader, uint8_t *const value)
 {
     *value = Reader_ReadU8(reader);
 }
 
-void ReaderImpl_ReadU16(READER *const reader, uint16_t *const value)
+void Reader_ReadU16Impl(READER *const reader, uint16_t *const value)
 {
     *value = Reader_ReadU16(reader);
 }
 
-void ReaderImpl_ReadU32(READER *const reader, uint32_t *const value)
+void Reader_ReadU32Impl(READER *const reader, uint32_t *const value)
 {
     *value = Reader_ReadU32(reader);
 }
 
-void ReaderImpl_ReadU64(READER *const reader, uint64_t *const value)
+void Reader_ReadU64Impl(READER *const reader, uint64_t *const value)
 {
     *value = Reader_ReadU64(reader);
 }
 
-void ReaderImpl_ReadI8(READER *const reader, int8_t *const value)
+void Reader_ReadI8Impl(READER *const reader, int8_t *const value)
 {
     *value = Reader_ReadI8(reader);
 }
 
-void ReaderImpl_ReadI16(READER *const reader, int16_t *const value)
+void Reader_ReadI16Impl(READER *const reader, int16_t *const value)
 {
     *value = Reader_ReadI16(reader);
 }
 
-void ReaderImpl_ReadI32(READER *const reader, int32_t *const value)
+void Reader_ReadI32Impl(READER *const reader, int32_t *const value)
 {
     *value = Reader_ReadI32(reader);
 }
 
-void ReaderImpl_ReadI64(READER *const reader, int64_t *const value)
+void Reader_ReadI64Impl(READER *const reader, int64_t *const value)
 {
     *value = Reader_ReadI64(reader);
 }
 
-void ReaderImpl_ReadF32(READER *const reader, float *const value)
+void Reader_ReadF32Impl(READER *const reader, float *const value)
 {
     *value = Reader_ReadF32(reader);
 }
 
-void ReaderImpl_ReadF64(READER *const reader, double *const value)
+void Reader_ReadF64Impl(READER *const reader, double *const value)
 {
     *value = Reader_ReadF64(reader);
 }

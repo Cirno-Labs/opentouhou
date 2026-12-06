@@ -126,29 +126,29 @@ void Writer_WriteF64(WRITER *writer, double value);
 #define Writer_Write(writer_, field_)                                          \
     _Generic(                                                                  \
         (typeof_unqual(*(field_)) *)nullptr,                                   \
-        uint8_t *: WriterImpl_WriteU8,                                         \
-        uint16_t *: WriterImpl_WriteU16,                                       \
-        uint32_t *: WriterImpl_WriteU32,                                       \
-        uint64_t *: WriterImpl_WriteU64,                                       \
-        int8_t *: WriterImpl_WriteI8,                                          \
-        int16_t *: WriterImpl_WriteI16,                                        \
-        int32_t *: WriterImpl_WriteI32,                                        \
-        int64_t *: WriterImpl_WriteI64,                                        \
-        float *: WriterImpl_WriteF32,                                          \
-        double *: WriterImpl_WriteF64)((writer_), (field_))
+        uint8_t *: Writer_WriteU8Impl,                                         \
+        uint16_t *: Writer_WriteU16Impl,                                       \
+        uint32_t *: Writer_WriteU32Impl,                                       \
+        uint64_t *: Writer_WriteU64Impl,                                       \
+        int8_t *: Writer_WriteI8Impl,                                          \
+        int16_t *: Writer_WriteI16Impl,                                        \
+        int32_t *: Writer_WriteI32Impl,                                        \
+        int64_t *: Writer_WriteI64Impl,                                        \
+        float *: Writer_WriteF32Impl,                                          \
+        double *: Writer_WriteF64Impl)((writer_), (field_))
 
 // Writes size bytes of data. data must not point into the writer's buffer.
 void Writer_WriteBytes(WRITER *writer, const void *data, size_t size);
 
 // The rest of this header is the implementation behind Writer_Write.
 
-void WriterImpl_WriteU8(WRITER *writer, const uint8_t *value);
-void WriterImpl_WriteU16(WRITER *writer, const uint16_t *value);
-void WriterImpl_WriteU32(WRITER *writer, const uint32_t *value);
-void WriterImpl_WriteU64(WRITER *writer, const uint64_t *value);
-void WriterImpl_WriteI8(WRITER *writer, const int8_t *value);
-void WriterImpl_WriteI16(WRITER *writer, const int16_t *value);
-void WriterImpl_WriteI32(WRITER *writer, const int32_t *value);
-void WriterImpl_WriteI64(WRITER *writer, const int64_t *value);
-void WriterImpl_WriteF32(WRITER *writer, const float *value);
-void WriterImpl_WriteF64(WRITER *writer, const double *value);
+void Writer_WriteU8Impl(WRITER *writer, const uint8_t *value);
+void Writer_WriteU16Impl(WRITER *writer, const uint16_t *value);
+void Writer_WriteU32Impl(WRITER *writer, const uint32_t *value);
+void Writer_WriteU64Impl(WRITER *writer, const uint64_t *value);
+void Writer_WriteI8Impl(WRITER *writer, const int8_t *value);
+void Writer_WriteI16Impl(WRITER *writer, const int16_t *value);
+void Writer_WriteI32Impl(WRITER *writer, const int32_t *value);
+void Writer_WriteI64Impl(WRITER *writer, const int64_t *value);
+void Writer_WriteF32Impl(WRITER *writer, const float *value);
+void Writer_WriteF64Impl(WRITER *writer, const double *value);
