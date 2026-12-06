@@ -2,13 +2,80 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
-#include "core/text/font_face.h"
-#include "core/text/raster.h"
 
+#include <SDL3_ttf/SDL_ttf.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include <limits.h>
 #include <math.h>
 #include <string.h>
 
+struct FONT {
+    TTF_Font *font;
+    // The em size for each pixel of cell height.
+    float cell_scale;
+    float ascent_scale;
+    void *raster_face;
+    bool native_bold;
+    int32_t bold_advance_adjust;
+    // The font that gives the code points font lacks, or nullptr.
+    FONT *fallback;
+};
+
+static FT_Library m_Library;
 static bool m_Initialized;
+
+static RESULT M_InitFaces(void)
+{
+    FAIL_IF(
+        FT_Init_FreeType(&m_Library) != 0,
+        "Cannot initialize glyph rasterizer");
+    return OK;
+}
+
+static void M_ShutdownFaces(void)
+{
+    if (m_Library != nullptr) {
+        FT_Done_FreeType(m_Library);
+        m_Library = nullptr;
+    }
+}
+
+static RESULT M_SetFaceSize(void *const handle, const float em)
+{
+    const uint32_t pixels = (uint32_t)fmaxf(1.0f, roundf(em));
+    FAIL_IF(
+        FT_Set_Pixel_Sizes(handle, 0, pixels) != 0,
+        "Cannot set glyph raster size");
+    return OK;
+}
+
+static RESULT M_OpenFace(
+    const uint8_t *const data, const size_t size, const int32_t face_index,
+    const float em, void **const out)
+{
+    *out = nullptr;
+    FAIL_IF(size > LONG_MAX, "Font data exceeds the rasterizer limit");
+    FT_Face face;
+    FAIL_IF(
+        FT_New_Memory_Face(m_Library, data, (FT_Long)size, face_index, &face)
+            != 0,
+        "Cannot open glyph rasterizer font");
+    const RESULT result = M_SetFaceSize(face, em);
+    if (!IS_OK(result)) {
+        FT_Done_Face(face);
+        return result;
+    }
+    *out = face;
+    return OK;
+}
+
+static void M_CloseFace(void *const face)
+{
+    if (face != nullptr) {
+        FT_Done_Face(face);
+    }
+}
 
 // Reads a big-endian number of bytes bytes.
 static uint32_t M_ReadBe(const uint8_t *const data, const int32_t bytes)
@@ -100,7 +167,7 @@ static RESULT M_SetEm(FONT *const font, const float em)
         FAIL_IF(
             !TTF_SetFontSize(font->font, em), "Cannot resize font: %s",
             SDL_GetError());
-        MUST(TextRaster_SetSize(font->raster_face, em));
+        MUST(M_SetFaceSize(font->raster_face, em));
         MUST(M_UpdateBoldAdvance(font));
     }
     if (font->fallback != nullptr) {
@@ -113,7 +180,7 @@ RESULT Font_Init(void)
 {
     if (!m_Initialized) {
         FAIL_IF(!TTF_Init(), "Cannot initialize fonts: %s", SDL_GetError());
-        const RESULT raster = TextRaster_Init();
+        const RESULT raster = M_InitFaces();
         if (!IS_OK(raster)) {
             TTF_Quit();
             return raster;
@@ -126,7 +193,7 @@ RESULT Font_Init(void)
 void Font_Shutdown(void)
 {
     if (m_Initialized) {
-        TextRaster_Shutdown();
+        M_ShutdownFaces();
         TTF_Quit();
         m_Initialized = false;
     }
@@ -167,7 +234,7 @@ RESULT Font_Open(
     font->cell_scale = cell_scale;
     font->ascent_scale = ascent_scale;
     font->native_bold = (TTF_GetFontStyle(face) & TTF_STYLE_BOLD) != 0;
-    const RESULT raster = TextRaster_Open(
+    const RESULT raster = M_OpenFace(
         data, size, face_index, TTF_GetFontSize(face), &font->raster_face);
     if (!IS_OK(raster)) {
         Font_Free(font);
@@ -251,9 +318,29 @@ void Font_SetFallback(FONT *const font, FONT *const fallback)
 void Font_Free(FONT *const font)
 {
     if (font != nullptr) {
-        TextRaster_Close(font->raster_face);
+        M_CloseFace(font->raster_face);
         TTF_CloseFont(font->font);
         Font_Free(font->fallback);
         Mem_Free(font);
     }
+}
+
+TTF_Font *Font_GetTtf(const FONT *const font)
+{
+    return font->font;
+}
+
+void *Font_GetRasterFace(const FONT *const font)
+{
+    return font->raster_face;
+}
+
+int32_t Font_GetBoldAdvanceAdjust(const FONT *const font)
+{
+    return font->bold_advance_adjust;
+}
+
+const FONT *Font_GetFallback(const FONT *const font)
+{
+    return font->fallback;
 }

@@ -1,7 +1,7 @@
 #include "core/text/glyphs.h"
 
 #include "core/base/memory.h"
-#include "core/text/font_face.h"
+#include "core/text/font.h"
 #include "core/text/raster.h"
 
 #include <SDL3_ttf/SDL_textengine.h>
@@ -29,9 +29,10 @@ static TTF_TextEngine m_Engine = { .version = sizeof(TTF_TextEngine) };
 
 static int32_t M_Adjust(const FONT *const font, const TTF_Font *const face)
 {
-    for (const FONT *f = font; f != nullptr; f = f->fallback) {
-        if (f->font == face && (TTF_GetFontStyle(face) & TTF_STYLE_BOLD) != 0) {
-            return f->bold_advance_adjust;
+    for (const FONT *f = font; f != nullptr; f = Font_GetFallback(f)) {
+        if (Font_GetTtf(f) == face
+            && (TTF_GetFontStyle(face) & TTF_STYLE_BOLD) != 0) {
+            return Font_GetBoldAdvanceAdjust(f);
         }
     }
     return 0;
@@ -39,8 +40,8 @@ static int32_t M_Adjust(const FONT *const font, const TTF_Font *const face)
 
 static bool M_NeedsAdjustment(const FONT *const font)
 {
-    for (const FONT *f = font; f != nullptr; f = f->fallback) {
-        if (M_Adjust(font, f->font) != 0) {
+    for (const FONT *f = font; f != nullptr; f = Font_GetFallback(f)) {
+        if (M_Adjust(font, Font_GetTtf(f)) != 0) {
             return true;
         }
     }
@@ -81,7 +82,7 @@ static RESULT M_Open(
     M_RUN *const run)
 {
     *run = (M_RUN) { .font = font };
-    run->text = TTF_CreateText(&m_Engine, font->font, text, size);
+    run->text = TTF_CreateText(&m_Engine, Font_GetTtf(font), text, size);
     FAIL_IF(run->text == nullptr, "Cannot lay out glyphs: %s", SDL_GetError());
     FAIL_IF(
         !TTF_SetTextWrapWhitespaceVisible(run->text, true),
@@ -122,9 +123,9 @@ static RESULT M_Open(
         const char *cursor = text + cluster->offset;
         size_t remaining = size - (size_t)cluster->offset;
         const Uint32 code_point = SDL_StepUTF8(&cursor, &remaining);
-        for (const FONT *f = font; f != nullptr; f = f->fallback) {
-            if (TTF_FontHasGlyph(f->font, code_point)) {
-                cluster->adjust = M_Adjust(font, f->font);
+        for (const FONT *f = font; f != nullptr; f = Font_GetFallback(f)) {
+            if (TTF_FontHasGlyph(Font_GetTtf(f), code_point)) {
+                cluster->adjust = M_Adjust(font, Font_GetTtf(f));
                 break;
             }
         }
@@ -186,14 +187,17 @@ static RESULT M_Render(
             int32_t offset_y = 0;
             if (gdi) {
                 const FONT *font = run->font;
-                while (font != nullptr && font->font != op->copy.glyph_font) {
-                    font = font->fallback;
+                const TTF_Font *const glyph_font = op->copy.glyph_font;
+                while (font != nullptr && Font_GetTtf(font) != glyph_font) {
+                    font = Font_GetFallback(font);
                 }
-                result = font != nullptr //
-                    ? TextRaster_Glyph(
-                          font, op->copy.glyph_index, &glyph, &offset_x,
-                          &offset_y)
-                    : FAIL("Glyph has no loaded font");
+                if (font == nullptr) {
+                    result = FAIL("Glyph has no loaded font");
+                } else {
+                    const uint32_t index = op->copy.glyph_index;
+                    result = TextRaster_Glyph(
+                        font, index, &glyph, &offset_x, &offset_y);
+                }
                 if (!IS_OK(result)) {
                     break;
                 }
@@ -238,7 +242,7 @@ RESULT TextGlyphs_Measure(
     }
     if (!M_NeedsAdjustment(font)) {
         FAIL_IF(
-            !TTF_GetStringSize(font->font, text, size, width, height),
+            !TTF_GetStringSize(Font_GetTtf(font), text, size, width, height),
             "Cannot measure text: %s", SDL_GetError());
         return OK;
     }
@@ -262,7 +266,7 @@ RESULT TextGlyphs_Render(
     }
     if (!gdi && !M_NeedsAdjustment(font)) {
         SDL_Surface *const rendered = TTF_RenderText_Blended(
-            font->font, text, size, (SDL_Color) { 255, 255, 255, 255 });
+            Font_GetTtf(font), text, size, (SDL_Color) { 255, 255, 255, 255 });
         FAIL_IF(rendered == nullptr, "Cannot render text: %s", SDL_GetError());
         *out = SDL_ConvertSurface(rendered, SDL_PIXELFORMAT_RGBA32);
         SDL_DestroySurface(rendered);
