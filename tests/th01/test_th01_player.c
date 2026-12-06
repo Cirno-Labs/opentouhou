@@ -67,7 +67,7 @@ static void M_Case(CASE *const state)
 }
 
 // Runs one update through the real entry points. While a bomb operation is
-// pending, one call advances it by one real VSync, as gameplay/life.c does.
+// pending, one call advances it by one real VSync, as gameplay.c does.
 static void M_Tick(CASE *const state)
 {
     BOMB_UPDATE result;
