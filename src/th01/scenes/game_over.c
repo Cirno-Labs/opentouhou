@@ -14,6 +14,7 @@
 #include "th01/player/shots.h"
 #include "th01/program.h"
 #include "th01/random.h"
+#include "th01/session.h"
 #include "th01/stage.h"
 #include "th01/wait.h"
 
