@@ -27,7 +27,6 @@ th03_tests = [
   {'name': 'program', 'sources': th03_program_sources, 'main': true, 'fakes': ['cutscene', 'data', 'ending', 'fonts', 'game_over', 'gameplay', 'music_room', 'present', 'saves', 'scene', 'scores', 'select', 'stage_intro', 'title', 'winner']},
   {'name': 'wait', 'main': true},
   {'name': 'sprites', 'main': true},
-  {'name': 'scripts', 'main': true},
   {'name': 'fonts', 'main': true},
   {'name': 'patterns', 'main': true},
   {'name': 'video', 'main': true},

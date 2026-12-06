@@ -200,3 +200,62 @@ TEST(rejects_invalid_late_palette_banks_common_patterns_and_formation_extents)
         Mem_Free(directory);
     }
 }
+
+// Loads the battle banks with enedat as ENEDAT.DAT into arena.
+static bool M_LoadFormations(
+    const char *const name, const uint8_t *const enedat, const size_t size,
+    ARENA *const arena, GAMEPLAY_ASSETS *const out)
+{
+    char *const directory = TestDir_Prepare(name);
+    M_Files(directory, 0);
+    M_Save(directory, "ENEDAT.DAT", enedat, size);
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
+    TEXT_FONT font;
+    M_Font(&font);
+    const ALLOCATOR *const allocator = Arena_Allocator(arena);
+    const RESULT result = GameplayAssets_Load(files, &font, allocator, out);
+    Vfs_Destroy(files);
+    Fonts_Free(&font);
+    Mem_Free(directory);
+    return Result_Ignore(result);
+}
+
+TEST(formations_keep_their_order_and_script_spans)
+{
+    uint8_t bytes[] = { 12, 0, 0, 0, 2, 0, 2, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0 };
+    bytes[0] = sizeof(bytes) - 4;
+    ARENA arena;
+    Arena_Init(&arena, "formations", 16 * 1024 * 1024);
+    GAMEPLAY_ASSETS assets;
+    CHECK(M_LoadFormations("order", bytes, sizeof(bytes), &arena, &assets));
+    const FORMATIONS *const formations = &assets.formations;
+    CHECK_EQ_INT(formations->count, 2);
+    CHECK_EQ_INT(formations->items[0].count, 2);
+    CHECK_EQ_INT(formations->items[0].scripts[0].size, 2);
+    CHECK_EQ_INT(formations->items[0].scripts[0].data[0], 1);
+    CHECK_EQ_INT(formations->items[0].scripts[1].data[0], 0);
+    CHECK_EQ_INT(formations->items[1].count, 1);
+    Arena_Free(&arena);
+}
+
+TEST(malformed_formations_fail_the_load)
+{
+    const uint8_t cases[][10] = {
+        { 7, 0, 0, 0 },
+        { 6, 0, 1, 0 },
+        { 6, 0, 0, 0, 17, 0 },
+        { 6, 0, 0, 0, 1, 0, 255 },
+        { 6, 0, 0, 0, 1, 0, 3, 1, 2, 3 },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        char name[16];
+        snprintf(name, sizeof(name), "malformed%zu", i);
+        ARENA arena;
+        Arena_Init(&arena, "malformed formations", 16 * 1024 * 1024);
+        GAMEPLAY_ASSETS assets;
+        CHECK(!M_LoadFormations(
+            name, cases[i], sizeof(cases[i]), &arena, &assets));
+        Arena_Free(&arena);
+    }
+}
