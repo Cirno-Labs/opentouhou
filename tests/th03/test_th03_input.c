@@ -61,13 +61,13 @@ TEST(interface_input_keeps_p1_in_single)
 {
     const INPUT_FRAME frame = { .single = 0x1000, .players = { 0x20, 0x10 } };
     Input_Keep(&frame, true);
-    CHECK_EQ_INT(Input_GetKept().single, 0x1020);
-    CHECK_EQ_INT(Input_GetKept().players[1], 0x10);
+    CHECK_EQ_INT(g_InputKept->single, 0x1020);
+    CHECK_EQ_INT(g_InputKept->players[1], 0x10);
     Input_Keep(&frame, false);
-    CHECK_EQ_INT(Input_GetKept().single, 0x1000);
+    CHECK_EQ_INT(g_InputKept->single, 0x1000);
     Input_ClearSingle();
-    CHECK_EQ_INT(Input_GetKept().single, 0);
-    CHECK_EQ_INT(Input_GetKept().players[0], 0x20);
+    CHECK_EQ_INT(g_InputKept->single, 0);
+    CHECK_EQ_INT(g_InputKept->players[0], 0x20);
     Input_Reset();
-    CHECK_EQ_INT(Input_GetKept().players[0], 0);
+    CHECK_EQ_INT(g_InputKept->players[0], 0);
 }

@@ -7,6 +7,7 @@
 INPUT_FRAME fake_Input;
 FAKE_KEPT fake_Kept;
 const INPUT_FRAME *const g_Input = &fake_Input;
+const INPUT_FRAME *const g_InputKept = &fake_Kept.frame;
 const INPUT_SCHEMA g_InputSchema = {};
 
 void Input_Sense(const INPUT_SAMPLE samples[2])
@@ -33,9 +34,4 @@ void Input_ClearSingle(void)
 {
     Fake_Called("Input_ClearSingle");
     fake_Kept.frame.single = 0;
-}
-
-INPUT_FRAME Input_GetKept(void)
-{
-    return fake_Kept.frame;
 }

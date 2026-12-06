@@ -54,6 +54,7 @@ static INPUT_FRAME m_Input;
 const INPUT_FRAME *const g_Input = &m_Input;
 
 static INPUT_FRAME m_Kept;
+const INPUT_FRAME *const g_InputKept = &m_Kept;
 
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT_SAMPLE, m_Actions, m_Clocks, 2);
@@ -119,9 +120,4 @@ void Input_Reset(void)
 void Input_ClearSingle(void)
 {
     m_Kept.single = 0;
-}
-
-INPUT_FRAME Input_GetKept(void)
-{
-    return m_Kept;
 }

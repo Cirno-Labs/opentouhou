@@ -49,8 +49,8 @@ static void M_VSync(void *const context, void *const data)
     CHECK_EQ_INT(g_WaitVSync->count2, m_Edges);
     CHECK_EQ_INT(g_Text->blink_frame, m_Edges & 127);
     CHECK_EQ_INT(g_Session->seed, 0x12345678);
-    CHECK_EQ_INT(Input_GetKept().players[0], 0);
-    CHECK_EQ_INT(Input_GetKept().players[1], 0);
+    CHECK_EQ_INT(g_InputKept->players[0], 0);
+    CHECK_EQ_INT(g_InputKept->players[1], 0);
     m_Edges++;
 }
 
@@ -225,7 +225,7 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     Program_Enter(SCENE_NONE);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);
-    CHECK_EQ_INT(Input_GetKept().single, 0);
+    CHECK_EQ_INT(g_InputKept->single, 0);
     for (size_t i = 0; i < 60; i++) {
         samples[0].frame_microseconds += 16667;
         CHECK(g_GameDesc.tick(samples));
@@ -235,12 +235,12 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     Program_Enter(SCENE_TITLE);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     CHECK(g_WaitVSync->count2 != 0);
-    CHECK(Input_GetKept().single != 0);
+    CHECK(g_InputKept->single != 0);
     fake_Scene.stack.scenes[0] = SCENE_STAGE_INTRO;
     Program_Enter(SCENE_SELECTION);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAINL);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);
-    CHECK_EQ_INT(Input_GetKept().single, 0);
+    CHECK_EQ_INT(g_InputKept->single, 0);
     fake_Scene.stack.scenes[0] = SCENE_BATTLE;
     Program_Enter(SCENE_STAGE_INTRO);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
