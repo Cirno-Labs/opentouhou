@@ -207,11 +207,9 @@ static void M_PatchRegion(
             }
             const int32_t alpha = src[3] / quantum;
             for (int32_t channel = 0; channel < 3; channel++) {
-                dst[channel] =
-                    (uint8_t)(((dst[channel] / quantum * (maximum - alpha)
-                                + src[channel] / quantum * alpha)
-                               >> shift)
-                              * quantum);
+                const int32_t mixed = dst[channel] / quantum * (maximum - alpha)
+                    + src[channel] / quantum * alpha;
+                dst[channel] = (uint8_t)((mixed >> shift) * quantum);
             }
             dst[3] = (uint8_t)MIN((int32_t)dst[3] + src[3], 255);
         }

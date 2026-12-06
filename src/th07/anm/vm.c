@@ -728,6 +728,12 @@ static bool M_Compare(
     }
 }
 
+// Returns whether instr is the label of interrupt.
+static bool M_IsLabel(const ANM_INSTR *const instr, const int32_t interrupt)
+{
+    return instr->opcode == M_OP_LABEL && instr->args[0].i == interrupt;
+}
+
 // Jumps past the interrupt's label, or else the last -1 label. Returns
 // false, holding script_time, when there is neither.
 static bool M_Interrupt(ANM_VM *const vm)
@@ -735,10 +741,9 @@ static bool M_Interrupt(ANM_VM *const vm)
     const ANM_INSTR *const instrs = vm->script->instrs;
     int32_t i = 0;
     int32_t fallback = -1;
-    while ((instrs[i].opcode != M_OP_LABEL
-            || vm->pending_interrupt != instrs[i].args[0].i)
+    while (!M_IsLabel(&instrs[i], vm->pending_interrupt)
            && instrs[i].opcode != M_OP_END) {
-        if (instrs[i].opcode == M_OP_LABEL && instrs[i].args[0].i == -1) {
+        if (M_IsLabel(&instrs[i], -1)) {
             fallback = i;
         }
         i++;
