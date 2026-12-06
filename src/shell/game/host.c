@@ -86,8 +86,8 @@ struct SHELL_CONTEXT {
     INI *loaded_settings;
     SHELL_SETTINGS settings;
     PATCH_STACK *patches;
-    HOTKEYS hotkeys;
-    HOTKEYS hotkeys_edges;
+    SHELL_HOTKEYS hotkeys;
+    SHELL_HOTKEYS hotkeys_edges;
     bool screenshot_pending;
     SHELL_REQUESTS requests;
     SHELL_INPUT_PRESSES presses;
@@ -376,7 +376,7 @@ static RESULT M_Init(
     }
 
     ctx->input = Input_Create(ctx->desc->input_schema, &g_HeapAllocator);
-    Input_AddSchema(ctx->input, &g_HotkeysSchema);
+    Input_AddSchema(ctx->input, &g_ShellHotkeysSchema);
     Input_Load(ctx->input, ctx->ini);
     MUST(Ini_Parse("", 0, &g_HeapAllocator, &ctx->loaded_settings));
     M_WriteSettings(ctx, ctx->loaded_settings);
@@ -601,10 +601,10 @@ SHELL_STATUS Shell_Iterate(void)
     for (int device = 0; device < INPUT_DEVICE_COUNT; device++) {
         Input_GetDevice(ctx->input, device, ctx->device_input[device]);
     }
-    HOTKEYS hotkeys;
-    Input_Read(ctx->input, &g_HotkeysSchema, &hotkeys);
+    SHELL_HOTKEYS hotkeys;
+    Input_Read(ctx->input, &g_ShellHotkeysSchema, &hotkeys);
     Input_Debounce(
-        &g_HotkeysSchema, &ctx->hotkeys, &hotkeys, &ctx->hotkeys_edges);
+        &g_ShellHotkeysSchema, &ctx->hotkeys, &hotkeys, &ctx->hotkeys_edges);
     ctx->hotkeys = hotkeys;
     if (ctx->hotkeys_edges.fullscreen) {
         Result_Log(
@@ -613,7 +613,7 @@ SHELL_STATUS Shell_Iterate(void)
     if (ctx->hotkeys_edges.screenshot) {
         ctx->screenshot_pending = true;
     }
-    ShellRequests_PollPresses(&ctx->presses, ctx->input, &g_HotkeysSchema);
+    ShellRequests_PollPresses(&ctx->presses, ctx->input, &g_ShellHotkeysSchema);
     for (int i = 0; i < ticks; i++) {
         Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
         const bool running = ctx->desc->tick(ctx->input_buffer);
@@ -647,7 +647,7 @@ SHELL_STATUS Shell_Iterate(void)
     }
     if (ctx->screenshot_pending) {
         Result_Log(
-            Screenshot_Save(
+            Shell_SaveScreenshot(
                 ctx->folders.user_dir, ctx->desc->id, &ctx->settings),
             LOG_LEVEL_WARNING);
         ctx->screenshot_pending = false;

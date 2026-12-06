@@ -21,14 +21,14 @@ static const INPUT_SCHEMA m_Schema = INPUT_SCHEMA_OF(GAME_INPUT, m_Actions, 1);
 
 typedef struct {
     bool screenshot;
-} HOTKEYS;
+} SHELL_HOTKEYS;
 
 static const INPUT_ACTION m_HotkeyActions[] = {
-    INPUT_BUTTON(HOTKEYS, screenshot, "f12", nullptr, nullptr),
+    INPUT_BUTTON(SHELL_HOTKEYS, screenshot, "f12", nullptr, nullptr),
 };
 
 static const INPUT_SCHEMA m_Hotkeys =
-    INPUT_SCHEMA_OF(HOTKEYS, m_HotkeyActions, 1);
+    INPUT_SCHEMA_OF(SHELL_HOTKEYS, m_HotkeyActions, 1);
 
 static INPUT_STATE *M_CreateInput(void)
 {
