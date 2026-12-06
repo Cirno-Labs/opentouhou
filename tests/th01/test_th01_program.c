@@ -4,6 +4,10 @@
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/data.h"
+#include "th01/assets/loaders/ending.h"
+#include "th01/assets/loaders/options.h"
+#include "th01/assets/loaders/title.h"
 #include "th01/program.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
@@ -127,19 +131,19 @@ RESULT Bfnt_Load(READER *reader, const ALLOCATOR *allocator, BFNT *out)
     return OK;
 }
 
-RESULT Title_MountArchive(VFS *vfs)
+RESULT Data_MountArchive(VFS *vfs)
 {
     return M_Asset();
 }
 
-RESULT Title_LoadAssets(
+RESULT TitleAssets_Load(
     VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,
     TITLE_ASSETS *out)
 {
     return M_Asset();
 }
 
-RESULT Options_LoadAssets(
+RESULT OptionsAssets_Load(
     const FONT_ROM *rom, const ALLOCATOR *allocator, OPTIONS_ASSETS *out)
 {
     return OK;
@@ -200,7 +204,7 @@ RESULT Score_FlushSaves(void)
     return ScoreData_WriteSaves(&m_Saves);
 }
 
-RESULT Ending_LoadAssets(
+RESULT EndingAssets_Load(
     VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,
     ENDING_ASSETS *out)
 {

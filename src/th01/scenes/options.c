@@ -10,8 +10,6 @@
 #include "th01/sound.h"
 #include "th01/wait.h"
 
-#include "core/base/utils.h"
-
 #include <stdio.h>
 #include <string.h>
 
@@ -98,24 +96,6 @@ static int32_t m_MusicMode;
 static bool m_ConfirmLocked;
 
 const int32_t *const g_MusicTestTrack = &m_Track;
-
-RESULT Options_LoadAssets(
-    const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    OPTIONS_ASSETS *const out)
-{
-    const char *const *const groups[] = {
-        m_OptionItems, m_MusicItems, m_Difficulties,
-        m_MusicModes,  m_Lives,      m_TrackTitles,
-    };
-    const int32_t counts[] = { 5, 2, 4, 2, 5, M_TRACK_COUNT };
-    char code_points[4096] = "0123456789";
-    for (size_t group = 0; group < ARRAY_SIZE(groups); group++) {
-        for (int32_t i = 0; i < counts[group]; i++) {
-            strcat(code_points, groups[group][i]);
-        }
-    }
-    return Text_Load(rom, code_points, allocator, &out->font);
-}
 
 void Options_Init(void)
 {

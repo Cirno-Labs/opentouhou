@@ -1,11 +1,13 @@
 #include "th01/program.h"
 
+#include "th01/assets/loaders/data.h"
 #include "th01/assets/state.h"
 #include "th01/display/present.h"
 #include "th01/gameplay.h"
 #include "th01/input.h"
 #include "th01/music.h"
 #include "th01/scene.h"
+#include "th01/scenes/ending.h"
 #include "th01/settings.h"
 #include "th01/version.h"
 #include "th01/wait.h"
@@ -85,18 +87,18 @@ static RESULT M_LoadAssets(void)
         }
     }
     if (IS_OK(result)) {
-        result = Title_MountArchive(vfs);
+        result = Data_MountArchive(vfs);
     }
     FONT_ROM *rom = nullptr;
     if (IS_OK(result)) {
         result = M_OpenFont(&rom);
     }
     if (IS_OK(result)) {
-        result = Title_LoadAssets(
+        result = TitleAssets_Load(
             vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.title);
     }
     if (IS_OK(result)) {
-        result = Options_LoadAssets(
+        result = OptionsAssets_Load(
             rom, Arena_Allocator(&m_Arena), &m_Assets.options);
     }
     if (IS_OK(result)) {
@@ -109,7 +111,7 @@ static RESULT M_LoadAssets(void)
             &m_Assets.scores);
     }
     if (IS_OK(result)) {
-        result = Ending_LoadAssets(
+        result = EndingAssets_Load(
             vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.ending);
     }
     FontRom_Free(rom);

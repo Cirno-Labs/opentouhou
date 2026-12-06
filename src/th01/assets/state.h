@@ -1,9 +1,9 @@
 #pragma once
 
+#include "th01/assets/loaders/ending.h"
 #include "th01/assets/loaders/gameplay.h"
-#include "th01/scenes/ending.h"
-#include "th01/scenes/options.h"
-#include "th01/scenes/title.h"
+#include "th01/assets/loaders/options.h"
+#include "th01/assets/loaders/title.h"
 #include "th01/score.h"
 
 #include "pc98/zun/bfnt.h"

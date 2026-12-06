@@ -1,5 +1,6 @@
 #include "th01/scenes/route_select.h"
 
+#include "th01/assets/loaders/route_select.h"
 #include "th01/assets/state.h"
 #include "th01/display/scale2x.h"
 #include "th01/gameplay.h"
@@ -7,8 +8,6 @@
 #include "th01/session.h"
 #include "th01/sound.h"
 #include "th01/stage.h"
-
-#include "core/base/assert.h"
 
 #include <string.h>
 
@@ -82,51 +81,6 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     }
     Video_CopyRect(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
     Sprite_PtnPut(assets->stage, ORB_FIRST_IMAGE, -1, 128, 250);
-}
-
-RESULT RouteSelect_LoadFont(
-    const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    GAME_TEXT_FONT *const out)
-{
-    char code_points[256] = "";
-    size_t used = 0;
-    for (int32_t line = 0; line < 5; line++) {
-        const size_t size = strlen(m_Lines[line].text);
-        ASSERT(used + size < sizeof(code_points));
-        memcpy(code_points + used, m_Lines[line].text, size + 1);
-        used += size;
-    }
-    return Text_Load(rom, code_points, allocator, out);
-}
-
-RESULT RouteSelect_ValidateAssets(const ROUTE_SELECT_ASSETS *const assets)
-{
-    FAIL_IF(
-        assets->font == nullptr || assets->stage == nullptr
-            || assets->makai == nullptr || assets->jigoku == nullptr,
-        "Missing route selection assets");
-    FAIL_IF(
-        assets->stage->pixels == nullptr
-            || assets->stage->count <= ORB_FIRST_IMAGE,
-        "Missing route cursor sprite");
-    FAIL_IF(
-        assets->makai->id != 1 || assets->jigoku->id != 2
-            || assets->makai->layouts.stages == nullptr
-            || assets->jigoku->layouts.stages == nullptr,
-        "Missing cached route groups");
-    for (int32_t line = 0; line < 5; line++) {
-        // Every static route label uses three-byte UTF-8 fullwidth scalars.
-        for (const uint8_t *p = (const uint8_t *)m_Lines[line].text; *p != 0;
-             p += 3) {
-            const uint32_t cp = ((uint32_t)(p[0] & 15) << 12)
-                | ((uint32_t)(p[1] & 63) << 6) | (p[2] & 63);
-            const GAME_TEXT_GLYPH *const glyph = Text_Find(assets->font, cp);
-            FAIL_IF(
-                glyph == nullptr || glyph->width != 16,
-                "Missing fullwidth route glyph");
-        }
-    }
-    return OK;
 }
 
 // Polls input only at completed fifty-count or five-count waits; a held

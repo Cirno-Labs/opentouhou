@@ -16,7 +16,6 @@
 #include "core/base/assert.h"
 #include "core/base/hook.h"
 #include "pc98/zun/master_rng.h"
-#include "pc98/zun/pf.h"
 
 #include <string.h>
 
@@ -50,52 +49,6 @@ static struct {
     int32_t prompt_frame;
     bool drawn_rows[VIDEO_HEIGHT];
 } m_Title;
-
-static RESULT M_LoadImage(
-    VFS *const vfs, const char *const name, const ALLOCATOR *const allocator,
-    PI_IMAGE *const out)
-{
-    READER reader;
-    MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &reader));
-    RESULT result = Pi_Load(&reader, allocator, out);
-    Reader_Close(&reader);
-    if (IS_OK(result)
-        && (out->width != VIDEO_WIDTH || out->height != VIDEO_HEIGHT)) {
-        result = FAIL("%s must be a 640 by 400 image", name);
-    }
-    return result;
-}
-
-RESULT Title_MountArchive(VFS *const vfs)
-{
-    const char *name = "東方靈異.伝";
-    if (!Vfs_Exists(vfs, name)) {
-        name = "\x93\x8c\x95\xfb\xe8\xcb\x88\xd9.\x93\x60";
-    }
-    FAIL_IF(!Vfs_Exists(vfs, name), "Missing TH01 data archive: 東方靈異.伝");
-    READER file;
-    MUST(Vfs_Open(vfs, name, VFS_STREAM, &file));
-    VFS_SOURCE *source;
-    MUST(Pf_Open(&file, PF_TH01, name, &g_HeapAllocator, &source));
-    Vfs_MountSource(vfs, "", source, 1);
-    return OK;
-}
-
-RESULT Title_LoadAssets(
-    VFS *const vfs, const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    TITLE_ASSETS *const out)
-{
-    *out = (TITLE_ASSETS) {};
-    MUST(M_LoadImage(vfs, "REIIDEN2.grp", allocator, &out->title));
-    MUST(M_LoadImage(vfs, "REIIDEN3.grp", allocator, &out->revealed));
-    MUST(M_LoadImage(vfs, "op_win.grp", allocator, &out->window));
-    char code_points[256];
-    strcpy(code_points, m_Prompt);
-    for (int32_t i = 0; i < 4; i++) {
-        strcat(code_points, m_MainMenuItems[i]);
-    }
-    return Text_Load(rom, code_points, allocator, &out->font);
-}
 
 static void M_Image(const PI_IMAGE *const image, const int32_t key)
 {
