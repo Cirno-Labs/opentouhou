@@ -12,8 +12,8 @@ static const uint8_t m_RegisterSlot[4] = { 3, 1, 2, 0 };
 
 static uint16_t M_Register(const PMD_FM *const voice, const uint8_t reg)
 {
-    return (uint16_t)((voice->channel >= 3 ? 0x100 : 0) + reg
-                      + voice->channel % 3);
+    const int32_t bank = voice->channel >= 3 ? 0x100 : 0;
+    return (uint16_t)(bank + reg + voice->channel % 3);
 }
 
 static uint8_t M_KeyChannel(const PMD_FM *const voice)

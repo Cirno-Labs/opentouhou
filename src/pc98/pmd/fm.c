@@ -11,13 +11,12 @@ static const uint8_t m_Carriers[8] = {
 
 static bool M_Ready(const PMD_PART *const channel, const uint8_t index)
 {
+    const bool lfo1_volume =
+        (channel->lfo_flags & 1) != 0 && (channel->volume_masks[0] & 15) != 0;
+    const bool lfo2_volume =
+        (channel->lfo_flags & 16) != 0 && (channel->volume_masks[1] & 15) != 0;
     return !channel->partial_slots
-        && (index != 2
-            || !(
-                ((channel->lfo_flags & 1) != 0
-                 && (channel->volume_masks[0] & 15) != 0)
-                || ((channel->lfo_flags & 16) != 0
-                    && (channel->volume_masks[1] & 15) != 0)));
+        && (index != 2 || !(lfo1_volume || lfo2_volume));
 }
 
 static void M_Modulation(
@@ -42,9 +41,8 @@ static void M_Volume(const MUSIC_FM *const fm, const PMD_PART *const channel)
         volume = (uint8_t)((uint16_t)(256 - fm->volume_down) * volume >> 8);
     }
     if (fm->control->fade.volume >= 2) {
-        volume =
-            (uint8_t)((uint16_t)(256 - (fm->control->fade.volume >> 1)) * volume
-                      >> 8);
+        const uint16_t fade = (uint16_t)(256 - (fm->control->fade.volume >> 1));
+        volume = (uint8_t)(fade * volume >> 8);
     }
     PmdRegisters_Volume(&channel->fm, volume, modulation, fm->chip);
 }
@@ -242,11 +240,9 @@ void PmdFm_Stop(MUSIC_FM *const fm)
         for (uint8_t slot = 0; slot < 4; slot++) {
             for (uint8_t channel = first;
                  channel < first + 3 && channel < count; channel++) {
-                PmdChip_Write(
-                    fm->chip,
-                    (uint16_t)((channel / 3) * 256 + 0x80 + slot * 4
-                               + channel % 3),
-                    255);
+                const int32_t address =
+                    (channel / 3) * 256 + 0x80 + slot * 4 + channel % 3;
+                PmdChip_Write(fm->chip, (uint16_t)address, 255);
             }
         }
     }
