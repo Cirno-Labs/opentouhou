@@ -1480,8 +1480,9 @@ static RESULT M_Begin(const bool entry)
     MUST(M_LoadGraphics(board));
     board->saved_cursor = 0;
     board->score_loaded = true;
-    Saves_LoadScoreLists(board->scores);
-    board->name_entry_at_end = Saves_LoadLastName(&board->last_name);
+    const SCORE_FILE *const file = Saves_GetScoreFile();
+    Saves_LoadScoreLists(file, board->scores);
+    board->name_entry_at_end = Saves_LoadLastName(file, &board->last_name);
     if (board->state != M_STATE_NAME_ENTRY
         && board->state != M_STATE_PRACTICE) {
         Progress_Load();

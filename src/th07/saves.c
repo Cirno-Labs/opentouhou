@@ -481,7 +481,7 @@ void Saves_LoadPractice(
     }
 }
 
-bool Saves_CopyLastName(
+static bool M_CopyLastName(
     const SCORE_FILE *const file, LAST_NAME_RECORD *const name)
 {
     bool past = false;
@@ -498,7 +498,7 @@ bool Saves_CopyLastName(
     return false;
 }
 
-void Saves_CopyPlayStats(
+void Saves_LoadPlayStats(
     const SCORE_FILE *const file, PLAY_STATS_RECORD *const stats)
 {
     bool past = false;
@@ -729,9 +729,9 @@ void Saves_WriteScoreFile(
 }
 
 void Saves_LoadScoreLists(
+    const SCORE_FILE *const file,
     SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
 {
-    const SCORE_FILE *const file = Saves_GetScoreFile();
     for (int32_t difficulty = 0; difficulty < SCORE_DIFFICULTY_COUNT;
          difficulty++) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
@@ -742,7 +742,8 @@ void Saves_LoadScoreLists(
     }
 }
 
-bool Saves_LoadLastName(LAST_NAME_RECORD *const name)
+bool Saves_LoadLastName(
+    const SCORE_FILE *const file, LAST_NAME_RECORD *const name)
 {
     memset(name, 0, sizeof(*name));
     name->header.magic = M_LAST_NAME_MAGIC;
@@ -750,10 +751,10 @@ bool Saves_LoadLastName(LAST_NAME_RECORD *const name)
     name->header.size2 = 0x18;
     name->header.version = 1;
     memcpy(name->name, "        ", 9);
-    return Saves_CopyLastName(Saves_GetScoreFile(), name);
+    return M_CopyLastName(file, name);
 }
 
-void Saves_SaveScoreLists(
+void Saves_PutScoreLists(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const SCORE_RECORDS *const records)
 {
