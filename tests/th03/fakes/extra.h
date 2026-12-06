@@ -2,7 +2,8 @@
 
 // A fake th03/extra.c. Each call logs its name with Fake_Called;
 // Extra_AddSpecial counts in fake_Extra and keeps the first
-// FAKE_MAX_SPECIALS attacks it adds.
+// FAKE_MAX_SPECIALS attacks it adds. The character strategies are
+// empty and the shared helpers do nothing.
 
 #include "th03/extra.h"
 
