@@ -23,7 +23,6 @@
 #include "shell/game/request_queue.h"
 #include "shell/game/screenshot.h"
 #include "shell/game/settings.h"
-#include "shell/game/tick_rate.h"
 #include "shell/log_file.h"
 
 #include <SDL3/SDL.h>
@@ -39,7 +38,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_TICKS_PER_FRAME 4
 #define M_MAX_LOCALES 8
 
 static_assert((int)SHELL_CONTINUE == (int)SDL_APP_CONTINUE);
@@ -57,10 +55,6 @@ struct SHELL_CONTEXT {
     const GAME_DESC *desc;
     SDL_Window *window;
     SDL_GLContext gl_context;
-    CLOCK clock;
-    TICK_RATE tick_rate;
-    bool tick_rate_measured;
-    float measured_tick_rate;
     bool vsync;
     bool game_init_called;
     INPUT_STATE *input;
@@ -90,8 +84,6 @@ struct SHELL_CONTEXT {
     bool screenshot_pending;
     SHELL_REQUESTS requests;
     SHELL_INPUT_PRESSES presses;
-    // Holds the wall clock, in microseconds, from when the host started.
-    uint64_t host_origin_us;
 };
 
 static SHELL_CONTEXT m_Context;
@@ -293,7 +285,7 @@ static RESULT M_Init(
     SHELL_CONTEXT *const ctx, const int argc, char *const argv[],
     bool *const done)
 {
-    ctx->host_origin_us = SDL_GetTicksNS() / 1000;
+    Shell_StartClock();
     M_ARGS args = {
         .folders = {
             .exe_dir = Path_GetExeDir(),
@@ -347,7 +339,6 @@ static RESULT M_Init(
         !SDL_Init(SDL_INIT_VIDEO), "Cannot initialize SDL: %s", SDL_GetError());
     MUST(M_CreateWindow(ctx));
 
-    Clock_Init(&ctx->clock, SHELL_TICK_RATE, MAX_TICKS_PER_FRAME);
     ctx->requests.fullscreen = -1;
 
     if (found) {
@@ -492,22 +483,9 @@ void Shell_RequestResetPadBindings(void)
         (SHELL_REQUEST) { .type = SHELL_REQUEST_RESET_PAD });
 }
 
-bool Shell_GetTickRate(float *const out)
-{
-    if (m_Context.tick_rate_measured) {
-        *out = m_Context.measured_tick_rate;
-    }
-    return m_Context.tick_rate_measured;
-}
-
 bool Shell_IsFullscreen(void)
 {
     return m_Context.settings.fullscreen;
-}
-
-uint64_t Shell_GetWallClock(void)
-{
-    return SDL_GetTicksNS() / 1000000;
 }
 
 void Shell_RequestFullscreen(const bool fullscreen)
@@ -577,7 +555,7 @@ static void M_FillClocks(const SHELL_CONTEXT *const ctx)
         for (size_t i = 0; i < schema->clock_count; i++) {
             const INPUT_CLOCK_FIELD *const field = &schema->clocks[i];
             const uint64_t value = field->role == INPUT_CLOCK_HOST_ORIGIN
-                ? ctx->host_origin_us
+                ? Shell_GetStartTime()
                 : frame_us;
             *(uint64_t *)(out + field->offset) = value;
         }
@@ -588,13 +566,7 @@ SHELL_STATUS Shell_Iterate(void)
 {
     SHELL_CONTEXT *const ctx = &m_Context;
 
-    const uint64_t now_ns = SDL_GetTicksNS();
-    const int ticks = Clock_Advance(&ctx->clock, now_ns);
-    float tick_rate;
-    if (TickRate_Add(&ctx->tick_rate, ticks, now_ns, &tick_rate)) {
-        ctx->tick_rate_measured = true;
-        ctx->measured_tick_rate = tick_rate;
-    }
+    const int ticks = Shell_AdvanceClock();
     Input_Update(ctx->input, ctx->input_buffer);
     M_FillClocks(ctx);
     for (int device = 0; device < INPUT_DEVICE_COUNT; device++) {
@@ -618,7 +590,7 @@ SHELL_STATUS Shell_Iterate(void)
         const bool running = ctx->desc->tick(ctx->input_buffer);
         Gfx_EndTick();
         ShellRequests_ClearPresses(&ctx->presses);
-        ctx->tick_rate_measured = false;
+        Shell_ClearTickRate();
         M_ApplyRequests(ctx);
         if (!running) {
             return SHELL_SUCCESS;
@@ -637,11 +609,9 @@ SHELL_STATUS Shell_Iterate(void)
             ? GFX_FILTER_LINEAR
             : GFX_FILTER_NEAREST,
     };
-    const float t = (float)((double)ctx->clock.pending / 1000000000.0);
-    if (!Result_Log(
-            Gfx_Present(
-                ctx->settings.interpolation, t > 1.0f ? 1.0f : t, &output),
-            LOG_LEVEL_ERROR)) {
+    const RESULT presented = Gfx_Present(
+        ctx->settings.interpolation, Shell_GetTickProgress(), &output);
+    if (!Result_Log(presented, LOG_LEVEL_ERROR)) {
         return SHELL_FAILURE;
     }
     if (ctx->screenshot_pending) {
@@ -656,7 +626,7 @@ SHELL_STATUS Shell_Iterate(void)
 #ifndef __EMSCRIPTEN__
     // The browser calls SDL_AppIterate once per animation frame itself.
     if (!ctx->vsync) {
-        SDL_DelayNS(Clock_NsUntilNextTick(&ctx->clock));
+        SDL_DelayNS(Shell_GetNsUntilNextTick());
     }
 #endif
     return SHELL_CONTINUE;

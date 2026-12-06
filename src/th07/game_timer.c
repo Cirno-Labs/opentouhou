@@ -1,6 +1,6 @@
 #include "th07/game_timer.h"
 
-#include "shell/game/requests.h"
+#include "shell/game.h"
 
 void GameTimer_Start(GAME_TIMER *const timer)
 {

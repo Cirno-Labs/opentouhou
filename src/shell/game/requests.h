@@ -4,8 +4,8 @@
 
 #include <stdint.h>
 
-// The functions below let a game read the shell's tick rate and read and
-// change the shell's input bindings and window mode from a tick. The reads
+// The functions below let a game read and change the shell's input
+// bindings and window mode from a tick. The reads
 // give values that shell/game took before the ticks of the display frame.
 // The requests are queued and applied after the tick, in order, so a tick
 // never sees the shell change under it. shell/game saves the results to
@@ -55,15 +55,3 @@ void Shell_RequestFullscreen(bool fullscreen);
 // config.ini after the tick. Merges edits made on disk while the game ran.
 // Multiple requests in one tick save once. Reports errors through the log.
 void Shell_RequestSaveSettings(void);
-
-// Returns whether shell/game measured the tick rate since the tick before,
-// and writes the rate, in ticks per second, into out. shell/game counts the
-// ticks of each period of half a second or more, outside the ticks, and
-// only the first tick after a measurement sees it. The rate is
-// SHELL_TICK_RATE at full speed and falls when the computer cannot keep up,
-// because shell/game drops the ticks that it cannot catch up.
-bool Shell_GetTickRate(float *out);
-
-// Returns the wall clock in milliseconds, from an unspecified start, for
-// play-time statistics; a game's simulation and RNG never read it.
-uint64_t Shell_GetWallClock(void);

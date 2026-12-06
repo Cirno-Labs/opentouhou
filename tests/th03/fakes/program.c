@@ -3,8 +3,8 @@
 #include "tests/th03/fakes/fake.h"
 #include "th03/assets/state.h"
 
+#include "shell/game.h"
 #include "shell/game/files.h"
-#include "shell/game/requests.h"
 
 PROGRAM_ASSETS fake_Assets;
 VFS *fake_ProgramFiles;
