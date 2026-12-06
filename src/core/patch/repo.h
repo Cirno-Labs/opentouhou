@@ -6,7 +6,6 @@
 #include "core/base/types.h"
 #include "core/json/types.h"
 #include "core/patch/fetch.h"
-#include "core/patch/manager.h"
 
 // Walks the network of thcrap repositories that manager.h describes, and
 // finds patches in it with the patches that they depend on. Ids and patch
