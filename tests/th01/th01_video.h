@@ -14,3 +14,9 @@ static inline uint8_t Th01Test_Pixel(
     }
     return g_Video->pages[page][y * VIDEO_WIDTH + x];
 }
+
+// Fills the drawing page with color.
+static inline void Th01Test_Fill(const uint8_t color)
+{
+    Video_FillBox(0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1, color);
+}

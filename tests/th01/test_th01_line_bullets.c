@@ -79,13 +79,13 @@ TEST(raw_restore_uses_neighbor_bytes_and_one_past_cursor)
     for (int32_t x = 0; x < 64; x++) {
         CHECK_EQ_INT(Th01Test_Pixel(0, x, 10), x >= 8 && x < 56 ? 7 : 0);
     }
-    Video_Clear(0);
+    Video_Clear();
     LineBullets_Erase(16, 10, 16, 12);
     CHECK_EQ_INT(Th01Test_Pixel(0, 8, 10), 7);
     CHECK_EQ_INT(Th01Test_Pixel(0, 8, 11), 7);
     CHECK_EQ_INT(Th01Test_Pixel(0, 8, 12), 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 8, 13), 7);
-    Video_Clear(0);
+    Video_Clear();
     LineBullets_Erase(16, 10, 16, 10);
     CHECK_EQ_INT(Th01Test_Pixel(0, 8, 9), 7);
     CHECK_EQ_INT(Th01Test_Pixel(0, 39, 9), 7);
@@ -97,7 +97,7 @@ TEST(segment_crossing_extension_restores_only_mapped_planes)
 {
     Fake_Reset();
     Video_Init(&g_HeapAllocator);
-    Video_Clear(1);
+    Th01Test_Fill(1);
     memset(g_Video->pages[1], 15, VIDEO_PAGE_SIZE);
     Video_SelectDrawingPage(1);
     LineBullets_Erase(0, 1, 0, 1);

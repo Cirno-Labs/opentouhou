@@ -66,7 +66,7 @@ void Palette_StepTo(const PALETTE *target, bool only_brighten);
 
 // Applies tone 0 (black) to 200 (white), 100 unchanged, to entries 1..15
 // and shows all saved colors.
-void Palette_SetTone(int32_t tone);
+void Palette_SetTone(int16_t tone);
 
 // Shows the resource palette directly, or applies its persistent ending tone.
 void Palette_ShowResource(bool use_tone);

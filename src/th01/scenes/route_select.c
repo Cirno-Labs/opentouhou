@@ -68,7 +68,7 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     }
     Palette_Set(&saved);
     Video_SelectDrawingPage(1);
-    Video_Clear(0);
+    Video_Clear();
     const DRAW_TEXT_STYLE style = { .clear_background = true };
     for (int32_t line = 0; line < 5; line++) {
         Draw_Text(

@@ -302,7 +302,7 @@ TEST(ending_tones_use_integer_blends_and_preserve_color_zero)
     Palette_SetResource(&resource);
     Palette_SetColor(0, 3, 8, 14);
     for (int32_t tone = 0; tone <= 200; tone++) {
-        Palette_SetTone(tone);
+        Palette_SetTone((int16_t)tone);
         CHECK_EQ_INT(g_Palette->tone, tone);
         M_CheckDac(0, 3, 8, 14);
         for (int32_t i = 1; i < 16; i++) {
@@ -315,10 +315,10 @@ TEST(ending_tones_use_integer_blends_and_preserve_color_zero)
         M_CheckShown(&g_Palette->saved);
         CHECK(memcmp(&g_Palette->resource, &resource, sizeof(resource)) == 0);
     }
-    Palette_SetTone(INT32_MIN);
+    Palette_SetTone(INT16_MIN);
     CHECK_EQ_INT(g_Palette->tone, 0);
     M_CheckDac(1, 0, 0, 0);
-    Palette_SetTone(INT32_MAX);
+    Palette_SetTone(INT16_MAX);
     CHECK_EQ_INT(g_Palette->tone, 200);
     M_CheckDac(1, 15, 15, 15);
     M_CheckDac(0, 3, 8, 14);

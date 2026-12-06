@@ -385,7 +385,7 @@ void HighScores_Begin(
         return;
     }
     Video_SelectDrawingPage(0);
-    Video_Clear(0);
+    Video_Clear();
     Palette_ShowSolid(0, 0, 0);
     const PI_IMAGE *const image = &assets->gameover;
     memcpy(g_Video->pages[1], image->pixels, VIDEO_PAGE_SIZE);
