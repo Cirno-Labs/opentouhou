@@ -462,7 +462,7 @@ static void M_DotsUpdate(const bool reduce_effects)
             dot->size--;
         }
         if (!reduce_effects || g_PlayfieldPages->back == (i & 1)) {
-            Draw_Dot(left, top, dot->size);
+            Draw_Dot(left, top, dot->size, m_Marisa.background_color);
         }
     }
     Draw_ChargerDisable();
@@ -665,9 +665,15 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
         alive[count] = alive[0];
     }
     for (int i = 0; i < count; i++) {
-        Draw_Line(
-            g_DrawClip, *M_BitX(alive[i]) + 16, *M_BitY(alive[i]) + 16,
-            *M_BitX(alive[i + 1]) + 16, *M_BitY(alive[i + 1]) + 16);
+        const MATH16_VECTOR from = {
+            *M_BitX(alive[i]) + 16,
+            *M_BitY(alive[i]) + 16,
+        };
+        const MATH16_VECTOR to = {
+            *M_BitX(alive[i + 1]) + 16,
+            *M_BitY(alive[i + 1]) + 16,
+        };
+        Draw_Line(g_DrawClip, from, to, 3);
     }
     Draw_ChargerDisable();
     for (int i = 0; i < MARISA_BIT_COUNT; i++) {
@@ -1419,7 +1425,7 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
     const CLIP full = { 0, 0, 639, 399 };
     Draw_ChargerSetColor(0);
-    Draw_BoxFill(&full, 32, 16, 415, 383);
+    Draw_BoxFill(&full, 32, 16, 415, 383, 0);
     M_DotsInvalidate(reduce_effects);
     *M_BossPosition(boss) = boss->position[g_PlayfieldPages->front];
     for (int i = 0; i < MARISA_BIT_COUNT; i++) {
@@ -1634,7 +1640,7 @@ static bool M_TalkUpdate(
                 return false;
             }
             Draw_ChargerSetColor(0);
-            Draw_BoxFill(g_DrawClip, 32, 16, 416, 320);
+            Draw_BoxFill(g_DrawClip, 32, 16, 416, 320, 0);
             Draw_ChargerDisable();
             Draw_ClipSetPlayfield();
             M_DrawScene(boss, patterns);

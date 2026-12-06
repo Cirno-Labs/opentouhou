@@ -78,9 +78,10 @@ static void M_Panel(
     const int16_t bottom, const uint8_t color)
 {
     Draw_ChargerSetColor(color);
-    Draw_RoundBoxFill(g_DrawClip, left + 8, top + 8, right + 8, bottom + 8, 8);
+    Draw_RoundBoxFill(
+        g_DrawClip, left + 8, top + 8, right + 8, bottom + 8, 8, color);
     Draw_ChargerSetColor(0);
-    Draw_RoundBoxFill(g_DrawClip, left, top, right, bottom, 8);
+    Draw_RoundBoxFill(g_DrawClip, left, top, right, bottom, 8, 0);
     Draw_ChargerDisable();
 }
 

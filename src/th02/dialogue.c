@@ -49,7 +49,7 @@ static void M_Face(const DIALOGUE_RENDER *const render, const int16_t image)
     ASSERT(g_DrawGrcg->mode == 0);
     if (image == 255) {
         Draw_ChargerSetColor(0);
-        Draw_BoxFill(g_DrawClip, 40, top, 87, top + 47);
+        Draw_BoxFill(g_DrawClip, 40, top, 87, top + 47, 0);
         Draw_ChargerDisable();
         return;
     }
@@ -259,12 +259,14 @@ static DIALOGUE_SLIDE_RESULT M_UpdateSlide(DIALOGUE_SLIDE *const slide)
 
 static void M_Circles(const int radius, const bool erase)
 {
+    const CLIP *const clip = g_DrawClip;
+    const MATH16_VECTOR center = { 224, 144 };
     Draw_ChargerSetColor(erase ? 0 : 10);
-    Draw_CircleFill(224, 144, radius);
+    Draw_CircleFill(clip, center, radius, erase ? 0 : 10);
     Draw_ChargerSetColor(erase ? 0 : 13);
-    Draw_Circle(224, 144, (radius % 50) * 4);
+    Draw_Circle(clip, center, (radius % 50) * 4, erase ? 0 : 13);
     Draw_ChargerSetColor(erase ? 0 : 15);
-    Draw_Circle(224, 144, (radius % 30) * 7);
+    Draw_Circle(clip, center, (radius % 30) * 7, erase ? 0 : 15);
 }
 
 void Dialogue_BeginSummon(
@@ -300,9 +302,8 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
             return false;
         }
         Draw_ChargerSetColor(0);
-        Draw_BoxFill(
-            g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
-            g_DrawClip->bottom);
+        const CLIP *const clip = g_DrawClip;
+        Draw_BoxFill(clip, clip->left, clip->top, clip->right, clip->bottom, 0);
         Draw_ChargerDisable();
         if (summon->draw != nullptr) {
             summon->draw(summon->patterns);

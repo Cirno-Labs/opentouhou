@@ -246,20 +246,20 @@ static void M_Palette(const uint8_t r, const uint8_t g, const uint8_t b)
 static void M_Circles(const uint8_t color)
 {
     Draw_ChargerSetColor(color);
+    const MATH16_VECTOR center = { m_Mima.ball_origin.x, m_Mima.ball_origin.y };
     for (int scale = 1; scale <= 4; scale *= 2) {
-        Draw_Circle(
-            m_Mima.ball_origin.x, m_Mima.ball_origin.y,
-            m_Mima.cue_radius * scale);
+        const uint16_t radius = m_Mima.cue_radius * scale;
+        Draw_Circle(g_DrawClip, center, radius, color);
     }
 }
 
-static void M_Ring(const uint8_t radius)
+static void M_Ring(const uint8_t radius, const uint8_t color)
 {
     for (int angle = 0; angle < 256; angle += 16) {
         const int16_t x = Math16_PolarX(224, radius, angle);
         const int16_t y = Math16_PolarY(200, radius, angle);
         if (x > 24 && x < 416 && y > 8 && y < 384) {
-            Draw_Dot(x, y, (radius >> 6) + 1);
+            Draw_Dot(x, y, (radius >> 6) + 1, color);
         }
     }
 }
@@ -336,11 +336,13 @@ static void M_BackgroundHalf(
         const int16_t x = Math16_PolarX(224, radius, angle);
         const int16_t y = Math16_PolarY(200, radius, (uint8_t)(angle + offset));
         if (x > 24 && x < 416 && y > 8 && y < 384) {
-            Draw_Dot(x, y, (radius >> 6) + 1);
+            Draw_Dot(x, y, (radius >> 6) + 1, color);
         }
         if (disc && i == 256) {
+            const MATH16_VECTOR center = { 224, 200 };
             Draw_ChargerSetColor(m_Mima.disc_color);
-            Draw_CircleFill(224, 200, m_Mima.disc_radius);
+            Draw_CircleFill(
+                g_DrawClip, center, m_Mima.disc_radius, m_Mima.disc_color);
             Draw_ChargerSetColor(color);
         }
     }
@@ -425,9 +427,10 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t difficulty)
              angle += angle_step, i++) {
             x = Math16_PolarX(m_Mima.pellet_origin.x, 400, angle);
             y = Math16_PolarY(m_Mima.pellet_origin.y, 400, angle);
-            Draw_Line(
-                g_DrawClip, m_Mima.pellet_origin.x, m_Mima.pellet_origin.y, x,
-                y);
+            const ENTITY_POINT origin = m_Mima.pellet_origin;
+            const MATH16_VECTOR from = { origin.x, origin.y };
+            const MATH16_VECTOR to = { x, y };
+            Draw_Line(g_DrawClip, from, to, 13);
         }
         if (boss->phase_frame >= 36) {
             m_Mima.beam_spread++;
@@ -445,7 +448,9 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t difficulty)
         Draw_ChargerSetColor(13);
         angle = Random_RingU8And(0x7F);
         x = (angle + M_Position(boss)->x + 8);
-        Draw_Line(g_DrawClip, x, 16, x, (384 - 1));
+        const MATH16_VECTOR from = { x, 16 };
+        const MATH16_VECTOR to = { x, 384 - 1 };
+        Draw_Line(g_DrawClip, from, to, 13);
         Draw_ChargerDisable();
         if (((M_Position(boss)->x + 16) < g_Player->current.x)
             && ((M_Position(boss)->x + 96) > g_Player->current.x)) {
@@ -1098,7 +1103,7 @@ static void M_Control(
             Draw_ChargerSetColor(3);
             for (i = 0, radius = m_Mima.effect_radius; i < 2;
                  i++, radius += 0x80) {
-                M_Ring(radius);
+                M_Ring(radius, 3);
             }
             Draw_ChargerDisable();
         }
@@ -1320,9 +1325,9 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     Draw_ChargerSetColor(11);
     Draw_ClipSetSidePanel();
     Video_AccessPage(g_PlayfieldPages->front);
-    Draw_BoxFill(g_DrawClip, 416, 0, 639, 399);
+    Draw_BoxFill(g_DrawClip, 416, 0, 639, 399, 11);
     Video_AccessPage(g_PlayfieldPages->back);
-    Draw_BoxFill(g_DrawClip, 416, 0, 639, 399);
+    Draw_BoxFill(g_DrawClip, 416, 0, 639, 399, 11);
     Draw_ChargerDisable();
     Draw_ClipSetPlayfield();
 }
@@ -1334,7 +1339,7 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
         boss->position[g_PlayfieldPages->front];
     const CLIP full = { 0, 0, 639, 399 };
     Draw_ChargerSetColor(0);
-    Draw_BoxFill(&full, 32, 16, 415, 383);
+    Draw_BoxFill(&full, 32, 16, 415, 383, 0);
     const int step = reduce_effects ? 4 : 1;
     M_BackgroundHalf(
         m_Mima.trail_color, m_Mima.background_angle - 16, step, false, 128);
@@ -1381,15 +1386,12 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *const boss, const bool continued)
         m_Mima.ended = true;
         return BOSS_FINISHED;
     }
+    const CLIP *const clip = g_DrawClip;
     Video_AccessPage(g_PlayfieldPages->front);
     Draw_ChargerSetColor(0);
-    Draw_BoxFill(
-        g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
-        g_DrawClip->bottom);
+    Draw_BoxFill(clip, clip->left, clip->top, clip->right, clip->bottom, 0);
     Video_AccessPage(g_PlayfieldPages->back);
-    Draw_BoxFill(
-        g_DrawClip, g_DrawClip->left, g_DrawClip->top, g_DrawClip->right,
-        g_DrawClip->bottom);
+    Draw_BoxFill(clip, clip->left, clip->top, clip->right, clip->bottom, 0);
     Draw_ChargerDisable();
     m_Mima.form = 0;
     m_Mima.phase = MIMA_ATTACK_FINAL;
@@ -1585,7 +1587,7 @@ static bool M_RunScript(
         case MIMA_TALK_WINGED_BEGIN:
             Draw_ClipSetPlayfield();
             Draw_ChargerSetColor(0);
-            Draw_BoxFill(g_DrawClip, 32, 0, 416, 399);
+            Draw_BoxFill(g_DrawClip, 32, 0, 416, 399, 0);
             Draw_ChargerDisable();
             M_DrawBodyFlash(boss, patterns);
             Player_DrawScene(patterns);

@@ -223,7 +223,7 @@ void Background_RepaintAll(void)
     } else {
         const CLIP vertical = { 0, g_DrawClip->top, 639, g_DrawClip->bottom };
         Draw_ChargerSetColor(0);
-        Draw_BoxFill(&vertical, 32, 16, 423, 384);
+        Draw_BoxFill(&vertical, 32, 16, 423, 384, 0);
     }
     Draw_ChargerDisable();
 }

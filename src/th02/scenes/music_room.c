@@ -138,7 +138,7 @@ static void M_UpdateAndRenderPolygons(
         if (polygon->y_subpixel >= 8000) {
             M_InitPolygon(polygon, seed, true);
         }
-        Draw_PolygonFill(g_DrawClip, vertices, count);
+        Draw_Polygon(g_DrawClip, vertices, count, 1, DRAW_OR);
     }
 }
 
