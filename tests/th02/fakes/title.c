@@ -1,13 +1,14 @@
 #include "tests/th02/fakes/title.h"
 
 #include "tests/th02/fakes/fake.h"
+#include "th02/assets/loaders/title.h"
 #include "th02/program.h"
 
 #include <string.h>
 
 FAKE_TITLE fake_Title;
 
-RESULT Title_LoadAssets(
+RESULT TitleAssets_Load(
     VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *out)
 {
     memset(out, 0, sizeof(*out));

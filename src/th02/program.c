@@ -20,8 +20,7 @@
 #include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/player.h"
-#include "th02/scenes/options.h"
-#include "th02/scenes/title.h"
+#include "th02/scenes/scores.h"
 #include "th02/score.h"
 #include "th02/session.h"
 #include "th02/stage.h"
@@ -78,12 +77,12 @@ static RESULT M_LoadSceneAssets(VFS *const files)
     const FONTS_GLYPH_LOADER font =
         Fonts_GetGlyphLoader(&m_Program.display.font);
     MUST(Sprites_LoadLogo(files, allocator, &m_Assets.logo));
-    MUST(Title_LoadAssets(files, allocator, &m_Assets.title));
-    MUST(Options_LoadAssets(&font, allocator, &m_Assets.options));
-    MUST(MusicRoom_Load(files, &font, allocator, &m_Assets.music_room));
-    MUST(Select_LoadAssets(files, &font, allocator, &m_Assets.select));
-    MUST(Scores_LoadAssets(files, allocator, &m_Assets.scores));
-    return Ending_LoadAssets(files, &font, allocator, &m_Assets.ending);
+    MUST(TitleAssets_Load(files, allocator, &m_Assets.title));
+    MUST(OptionsAssets_Load(&font, allocator, &m_Assets.options));
+    MUST(MusicRoomAssets_Load(files, &font, allocator, &m_Assets.music_room));
+    MUST(SelectAssets_Load(files, &font, allocator, &m_Assets.select));
+    MUST(ScoresAssets_Load(files, allocator, &m_Assets.scores));
+    return EndingAssets_Load(files, &font, allocator, &m_Assets.ending);
 }
 
 static RESULT M_LoadAssets(VFS *const files)

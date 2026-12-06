@@ -22,8 +22,11 @@ points of entry.c are called by SDL.
 The prefix is the file's stem in CamelCase (music_room.c: MusicRoom). An
 exported function is named <Prefix>_<Name>, and an exported variable
 g_<Prefix> or g_<Prefix><Name>; a scene strategy, defined in scenes/, is
-g_Scene<Name> as in th06 and th07. A short allowlist keeps a few
-variables' historical names (the game descriptor, the boss strategies).
+g_Scene<Name> as in th06 and th07. A loader of one scene's assets, in
+assets/loaders/ and named after the scene, may use <Prefix>Assets instead
+(title.c: TitleAssets_Load), since the scene has the plain prefix. A short
+allowlist keeps a few variables' historical names (the game descriptor, the
+boss strategies).
 """
 
 import re
@@ -115,6 +118,9 @@ def main(argv: list[str] | None = None) -> int:
             header_text += assets.read_text(encoding="utf-8")
         source_lines = path.read_text(encoding="utf-8").split("\n")
         prefix = "".join(word.capitalize() for word in path.stem.split("_"))
+        scene = path.parents[2] / "scenes" / path.name
+        if path.parent.name == "loaders" and scene.exists():
+            prefix += "Assets"
         for index, export_name, function in exports(source_lines):
             if not re.search(rf"\b{re.escape(export_name)}\b", header_text):
                 print(

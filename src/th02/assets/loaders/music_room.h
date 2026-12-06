@@ -1,0 +1,24 @@
+#pragma once
+
+// Loads what the Music Room draws: its background, the track choices and
+// their comments.
+
+#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/pictures.h"
+
+#include "core/vfs.h"
+
+#define MUSIC_ROOM_TRACK_COUNT 15
+#define MUSIC_ROOM_QUIT 16
+#define MUSIC_ROOM_COMMENT_LINES 20
+
+typedef struct {
+    PICTURE background;
+    FONTS_TEXT choices[MUSIC_ROOM_QUIT + 1];
+    FONTS_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
+} MUSIC_ROOM_ASSETS;
+
+// Loads op3.pi, the track choices and the comments from music.txt.
+RESULT MusicRoomAssets_Load(
+    VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
+    MUSIC_ROOM_ASSETS *out);

@@ -7,6 +7,7 @@
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_session.h"
 #include "tests/th02/th02_vsync.h"
+#include "th02/assets/loaders/ending.h"
 #include "th02/assets/loaders/pictures.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
@@ -558,7 +559,7 @@ TEST(failed_load_clears_all_views_and_leaves_the_group_to_its_owner)
     memset(&fake_Assets.ending, 0xa5, sizeof(fake_Assets.ending));
     const ENDING_ASSETS empty = {};
     const FONTS_GLYPH_LOADER font = Fonts_GetGlyphLoader(&fake_ProgramFont);
-    CHECK(!Result_Ignore(Ending_LoadAssets(
+    CHECK(!Result_Ignore(EndingAssets_Load(
         fake_ProgramFiles, &font, Arena_Allocator(&fake_ProgramArena),
         &fake_Assets.ending)));
     CHECK(memcmp(&fake_Assets.ending, &empty, sizeof(empty)) == 0);
