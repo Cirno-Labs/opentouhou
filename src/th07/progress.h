@@ -111,9 +111,9 @@ void Progress_CountClear(void);
 // difficulty, as the statistics screen does when it shows them.
 void Progress_SumClears(void);
 
-// Adds milliseconds to the run time, which the original counts from the
-// program's start.
-void Progress_AddRunTime(uint64_t milliseconds);
+// Adds the wall clock time since the program's start, or since the last
+// call, to the run time. A reset does not restart it.
+void Progress_AddRunTime(void);
 
 // Starts measuring the played time from now, without adding.
 void Progress_StartPlayTime(void);

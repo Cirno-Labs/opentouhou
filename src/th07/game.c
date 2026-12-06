@@ -3,8 +3,6 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/game_time.h"
-#include "th07/game_timer.h"
-#include "th07/progress.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
 
@@ -13,10 +11,6 @@
 #include "core/gfx.h"
 #include "shell/game.h"
 #include "stg/note.h"
-
-// Measures the program's run time, stopped at first so that it counts
-// from the wall clock's start, which comes as the program starts.
-static GAME_TIMER m_AppRunTime;
 
 RESULT Game_Init(void)
 {
@@ -27,11 +21,6 @@ RESULT Game_Init(void)
     MUST(Scene_Register());
     MUST(Anm_Load(0, "data/text.anm", 0x700));
     return Ascii_Register();
-}
-
-void Game_AddRunTime(void)
-{
-    Progress_AddRunTime(GameTimer_Measure(&m_AppRunTime));
 }
 
 CHAIN_RUN Game_WarmUp(const BUTTONS_SAMPLE *const input)

@@ -98,3 +98,20 @@ TEST(stop_play_time_in_a_replay_adds_no_time)
     Progress_StopPlayTime();
     CHECK_EQ_INT(g_Progress->play_stats.play_seconds, 0);
 }
+
+TEST(add_run_time_carries_into_minutes_and_hours)
+{
+    M_Setup();
+    g_FakeShell.wall_clock = 1000;
+    Progress_AddRunTime();
+    Progress_Reset();
+    g_FakeShell.wall_clock += (uint64_t)3661 * 1000 + 500;
+    Progress_AddRunTime();
+    g_FakeShell.wall_clock += 600;
+    Progress_AddRunTime();
+    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
+    CHECK_EQ_INT(stats->run_hours, 1);
+    CHECK_EQ_INT(stats->run_minutes, 1);
+    CHECK_EQ_INT(stats->run_seconds, 2);
+    CHECK_EQ_INT(stats->run_milliseconds, 100);
+}

@@ -29,6 +29,9 @@ static SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
 
 // Measures the played time, stopped outside play.
 static GAME_TIMER m_PlayTime;
+// Measures the program's run time, stopped at first so that it counts
+// from the wall clock's start, which comes as the program starts.
+static GAME_TIMER m_RunTime;
 
 static SPELL_CARD_RECORD *M_Card(const int32_t index)
 {
@@ -380,12 +383,12 @@ void Progress_SumClears(void)
     counts[M_ALL_DIFFICULTIES].clears = clears;
 }
 
-void Progress_AddRunTime(const uint64_t milliseconds)
+void Progress_AddRunTime(void)
 {
     PLAY_STATS_RECORD *const stats = &m_Progress.play_stats;
     M_AddElapsed(
         &stats->run_hours, &stats->run_minutes, &stats->run_seconds,
-        &stats->run_milliseconds, milliseconds);
+        &stats->run_milliseconds, GameTimer_Measure(&m_RunTime));
 }
 
 void Progress_StartPlayTime(void)
