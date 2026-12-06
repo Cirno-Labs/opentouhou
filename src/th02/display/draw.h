@@ -6,6 +6,7 @@
 // how it clips.
 
 #include "th02/display/patterns.h"
+#include "th02/display/video.h"
 
 #include "core/base/result.h"
 #include "core/base/types.h"
@@ -19,16 +20,6 @@ typedef struct GRCG {
 } GRCG;
 
 extern const GRCG *const g_DrawGrcg;
-
-// The clip rectangle that drawing stays inside, in inclusive screen
-// pixels. Most draws clip only vertically or not at all, as in the
-// original; each function's doc says which.
-typedef struct CLIP {
-    int16_t left;
-    int16_t top;
-    int16_t right;
-    int16_t bottom;
-} CLIP;
 
 extern const CLIP *const g_DrawClip;
 

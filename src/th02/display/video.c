@@ -1,7 +1,5 @@
 #include "th02/display/video.h"
 
-#include "th02/display/draw.h"
-
 #include "core/base/assert.h"
 
 #include <string.h>
