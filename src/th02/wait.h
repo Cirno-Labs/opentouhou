@@ -5,7 +5,6 @@
 // checked each frame until they end.
 
 #include "th02/display/palette.h"
-#include "th02/input.h"
 
 typedef struct {
     uint16_t count1;
@@ -66,22 +65,24 @@ void Wait_Delay(WAIT *wait, uint16_t frames);
 // Waits for count1 to change, without clearing it.
 void Wait_Edge(WAIT *wait);
 
-// Waits for a key release, then a press, sampling every second VSync.
-void Wait_Key(WAIT *wait, const INPUT_SAMPLE *input);
+// Waits for a key release, then a press, sampling every second VSync;
+// key is whether the wait key is held now.
+void Wait_Key(WAIT *wait, bool key);
 
 // Starts the same key wait stepped by Wait_StepKey instead, without
 // touching the VSync counters.
-void Wait_KeyFrames(WAIT *wait, const INPUT_SAMPLE *input);
+void Wait_KeyFrames(WAIT *wait, bool key);
 
 // Steps a Wait_KeyFrames wait by one frame; returns true once it ends.
-bool Wait_StepKey(WAIT *wait, const INPUT_SAMPLE *input);
+bool Wait_StepKey(WAIT *wait, bool key);
 
 // Waits for a palette fade, advanced when count1 changes.
 void Wait_Fade(WAIT *wait, PALETTE_FADE_KIND kind, int16_t speed);
 
-// Waits for the music to reach measure, or 100 frames without music.
-void Wait_Measure(WAIT *wait, uint16_t measure, bool music);
+// Waits for the music to reach measure, or fallback_frames without music.
+void Wait_Measure(
+    WAIT *wait, uint16_t measure, bool music, uint16_t fallback_frames);
 
-// Reports whether the wait is over; a zeroed wait is. Key waits need input
-// and measure waits the current measure.
-bool Wait_Ready(WAIT *wait, const INPUT_SAMPLE *input, uint16_t measure);
+// Reports whether the wait is over; a zeroed wait is. Key waits read
+// whether the wait key is held, and measure waits the current measure.
+bool Wait_Ready(WAIT *wait, bool key, uint16_t measure);

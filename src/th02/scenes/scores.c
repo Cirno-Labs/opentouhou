@@ -491,7 +491,7 @@ static void M_BeginEntry(
     Hud_WipePlayfield();
     m_Entry.events = M_MenuBegin(list, run, ending);
     if (m_Entry.events.result == SCORES_ENTRY_WAIT_KEY) {
-        Wait_Key(&m_Entry.wait, input);
+        Wait_Key(&m_Entry.wait, Input_HasWaitKey(input));
     }
 }
 
@@ -508,13 +508,13 @@ static SCORES_ENTRY_EVENTS M_UpdateEntry(const INPUT_SAMPLE *const input)
             Wait_Delay(&m_Entry.wait, 1);
             return m_Entry.events;
         case SCORES_ENTRY_FRAME:
-            if (!Wait_Ready(&m_Entry.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Entry.wait, false, 0)) {
                 return m_Entry.events;
             }
             m_Entry.events = M_MenuStep(0);
             break;
         case SCORES_ENTRY_WAIT_KEY:
-            if (Wait_Ready(&m_Entry.wait, input, 0)) {
+            if (Wait_Ready(&m_Entry.wait, Input_HasWaitKey(input), 0)) {
                 m_Entry.events = M_MenuStep(0);
                 return M_Complete();
             }
@@ -645,7 +645,7 @@ static RESULT M_BrowseBegin(const SCENE from)
 
 static void M_BrowseUpdate(void)
 {
-    if (Wait_Ready(&m_BrowseWait, nullptr, 0)) {
+    if (Wait_Ready(&m_BrowseWait, false, 0)) {
         Wait_Cancel(&m_BrowseWait);
         M_BrowseStep();
     }

@@ -120,12 +120,12 @@ static DIALOGUE_RESULT M_UpdateBox(
     }
     ASSERT(sample != nullptr);
     if (dialogue->phase == DIALOGUE_CONFIRM_INPUT) {
-        Wait_KeyFrames(&dialogue->wait, sample);
+        Wait_KeyFrames(&dialogue->wait, Input_HasWaitKey(sample));
         dialogue->phase = DIALOGUE_CONFIRM_FRAMES;
         return DIALOGUE_FRAME;
     }
     if (dialogue->phase == DIALOGUE_CONFIRM_FRAMES) {
-        if (Wait_StepKey(&dialogue->wait, sample)) {
+        if (Wait_StepKey(&dialogue->wait, Input_HasWaitKey(sample))) {
             dialogue->runtime->box++;
             dialogue->phase = DIALOGUE_FINISHED;
             return DIALOGUE_DONE;
@@ -286,7 +286,7 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
     if (summon->done) {
         return true;
     }
-    if (!Wait_Ready(&summon->wait, nullptr, 0)) {
+    if (!Wait_Ready(&summon->wait, false, 0)) {
         return false;
     }
     if (summon->radius != 0) {
@@ -482,7 +482,7 @@ bool Dialogue_Update(
         return true;
     }
     if (sequence->waiting) {
-        if (!Wait_Ready(&sequence->wait, nullptr, 0)) {
+        if (!Wait_Ready(&sequence->wait, false, 0)) {
             return false;
         }
         sequence->waiting = false;

@@ -470,7 +470,7 @@ static M_OPENING m_Opening;
 
 static bool M_WaitReady(void)
 {
-    if (!Wait_Ready(&m_Opening.program.wait, nullptr, 0)) {
+    if (!Wait_Ready(&m_Opening.program.wait, false, 0)) {
         return false;
     }
     Wait_Cancel(&m_Opening.program.wait);
