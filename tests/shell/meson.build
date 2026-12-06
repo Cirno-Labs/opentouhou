@@ -124,16 +124,16 @@ test(
 # Runs the shell's start up to the data check, which fails before SDL
 # opens a window.
 test(
-  'shell/game/host',
+  'shell/game/run',
   executable(
-    'test_shell_host',
-    'test_shell_host.c',
+    'test_shell_run',
+    'test_shell_run.c',
     implicit_include_directories: false,
     link_with: [test_lib, builtin_libs['th06']],
     dependencies: [shell_game_dep, sdl3],
   ),
   env: {
-    'TEST_DIR': tests_tmp / 'shell_host',
+    'TEST_DIR': tests_tmp / 'shell_run',
     'SDL_VIDEODRIVER': 'dummy',
   },
   suite: 'unit',

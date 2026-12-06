@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "th01/program.h"
 
-#include "shell/game/entry.h"
+#include "shell/game.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>

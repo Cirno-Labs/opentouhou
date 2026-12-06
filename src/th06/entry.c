@@ -1,7 +1,7 @@
 #define SDL_MAIN_USE_CALLBACKS
-#include "shell/game/entry.h"
-
 #include "th06/main.h"
+
+#include "shell/game.h"
 
 #include <SDL3/SDL_main.h>
 
