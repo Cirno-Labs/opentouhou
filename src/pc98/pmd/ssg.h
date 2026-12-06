@@ -16,24 +16,24 @@ typedef struct {
 } MUSIC_SSG;
 
 // Shares driver control and the chip register shadow with FM and percussion.
-void MusicSsg_Init(MUSIC_SSG *ssg, PMD_CONTROL *control, PMD_CHIP *chip);
+void PmdSsg_Init(MUSIC_SSG *ssg, PMD_CONTROL *control, PMD_CHIP *chip);
 
 // Reset and stop retain DAC levels and leave SSG3 to an active effect.
 // Noise writes wait until effect_id bit 7 is set, as after termination.
-void MusicSsg_Reset(MUSIC_SSG *ssg);
-void MusicSsg_Stop(MUSIC_SSG *ssg);
+void PmdSsg_Reset(MUSIC_SSG *ssg);
+void PmdSsg_Stop(MUSIC_SSG *ssg);
 
-void MusicSsg_Begin(
+void PmdSsg_Begin(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t remaining);
-void MusicSsg_Advance(
+void PmdSsg_Advance(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t timer_delta);
-RESULT MusicSsg_Note(
+RESULT PmdSsg_Note(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
     bool slur, bool next_tie, uint8_t timer_delta);
-RESULT MusicSsg_Glide(
+RESULT PmdSsg_Glide(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t note, uint8_t target,
     uint8_t duration, bool slur, bool next_tie, uint8_t timer_delta);
-void MusicSsg_End(MUSIC_SSG *ssg, uint8_t part);
-void MusicSsg_Command(
+void PmdSsg_End(MUSIC_SSG *ssg, uint8_t part);
+void PmdSsg_Command(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t opcode,
     const uint8_t *parameters);

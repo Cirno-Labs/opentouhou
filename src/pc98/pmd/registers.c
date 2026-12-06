@@ -21,27 +21,27 @@ static uint8_t M_KeyChannel(const PMD_FM *const voice)
     return (uint8_t)(voice->channel % 3 | (voice->channel >= 3 ? 4 : 0));
 }
 
-void PmdFm_Init(PMD_FM *const voice, const uint8_t channel)
+void PmdRegisters_Init(PMD_FM *const voice, const uint8_t channel)
 {
     ASSERT(channel < 6);
     memset(voice, 0, sizeof(*voice));
     voice->channel = channel;
 }
 
-void PmdFm_Silence(PMD_FM *const voice, PMD_CHIP *const chip)
+void PmdRegisters_Silence(PMD_FM *const voice, PMD_CHIP *const chip)
 {
     for (uint8_t i = 0; i < 4; i++) {
         PmdChip_Write(chip, M_Register(voice, (uint8_t)(0x40 + i * 4)), 127);
         PmdChip_Write(chip, M_Register(voice, (uint8_t)(0x80 + i * 4)), 127);
     }
-    PmdFm_KeyOff(voice, chip);
+    PmdRegisters_KeyOff(voice, chip);
 }
 
-void PmdFm_Program(
+void PmdRegisters_Program(
     PMD_FM *const voice, const uint8_t parameters[PMD_INSTRUMENT_SIZE],
     PMD_CHIP *const chip)
 {
-    PmdFm_Silence(voice, chip);
+    PmdRegisters_Silence(voice, chip);
     voice->algorithm_feedback = parameters[24];
     voice->carriers = m_Carriers[parameters[24] & 7];
     PmdChip_Write(chip, M_Register(voice, 0xb0), parameters[24]);
@@ -65,7 +65,7 @@ void PmdFm_Program(
     memcpy(voice->levels, parameters + 4, sizeof(voice->levels));
 }
 
-int16_t PmdFm_Level(
+int16_t PmdRegisters_Level(
     const PMD_FM *const voice, const uint8_t volume,
     const PMD_FM_MODULATION modulation[2], const uint8_t slot)
 {
@@ -97,12 +97,12 @@ int16_t PmdFm_Level(
     return (int16_t)(total >= 128 ? total - 128 : 0);
 }
 
-void PmdFm_Volume(
+void PmdRegisters_Volume(
     const PMD_FM *const voice, const uint8_t volume,
     const PMD_FM_MODULATION modulation[2], PMD_CHIP *const chip)
 {
     for (uint8_t i = 0; i < 4; i++) {
-        const int16_t level = PmdFm_Level(voice, volume, modulation, i);
+        const int16_t level = PmdRegisters_Level(voice, volume, modulation, i);
         if (level >= 0) {
             PmdChip_Write(
                 chip,
@@ -112,14 +112,14 @@ void PmdFm_Volume(
     }
 }
 
-void PmdFm_KeyOn(PMD_FM *const voice, PMD_CHIP *const chip)
+void PmdRegisters_KeyOn(PMD_FM *const voice, PMD_CHIP *const chip)
 {
     voice->key_slots = 0xf0;
     PmdChip_Write(
         chip, 0x28, (uint8_t)(M_KeyChannel(voice) | voice->key_slots));
 }
 
-void PmdFm_KeyOff(PMD_FM *const voice, PMD_CHIP *const chip)
+void PmdRegisters_KeyOff(PMD_FM *const voice, PMD_CHIP *const chip)
 {
     voice->key_slots = 0;
     PmdChip_Write(chip, 0x28, M_KeyChannel(voice));

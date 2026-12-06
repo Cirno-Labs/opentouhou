@@ -16,7 +16,7 @@ static RESULT M_ReleaseEffect(PMD *const pmd)
 {
     pmd->fm.effect_active = false;
     if (pmd->sequence.playing) {
-        MUST(MusicFm_Restore(
+        MUST(PmdFm_Restore(
             &pmd->fm, pmd->sequence.music, pmd->sequence.work,
             MUSIC_WORK_SIZE));
         if (pmd->board == PMD_BOARD_26) {
@@ -50,7 +50,7 @@ static void M_TimerA(PMD *const pmd)
     }
     RESULT result = OK;
     if (!pmd->failed && pmd->drum.priority != 0) {
-        result = SsgEffects_Step(&pmd->drum);
+        result = PmdDrums_Step(&pmd->drum);
         pmd->ssg.effect_active = pmd->drum.priority != 0;
         pmd->ssg.effect_id = pmd->drum.id;
     }
@@ -72,7 +72,7 @@ static void M_TimerA(PMD *const pmd)
         PmdEffect_Stop(&pmd->effect);
         Pmd_StopSsgEffect(pmd);
         pmd->fm.effect_active = false;
-        MusicSeq_Stop(pmd);
+        PmdSequence_Stop(pmd);
     }
 }
 
@@ -84,7 +84,7 @@ static void M_SetEffectMask(PMD *const pmd, const uint8_t part)
         // branch. Apply its mask after dispatch, or at an explicit mask change.
         pmd->deferred_masks |= (uint16_t)(1u << part);
     } else {
-        MusicSeq_SetMask(
+        PmdSequence_SetMask(
             &pmd->sequence, part, (pmd->sequence.parts[part].mask & 15) | 2);
     }
 }
@@ -95,7 +95,7 @@ static void M_Stop(PMD *const pmd, const bool external)
         pmd->control.fade.inline_requested = false;
     }
     if (pmd->sequence.playing) {
-        MusicSeq_Stop(pmd);
+        PmdSequence_Stop(pmd);
     } else {
         Pmd_Silence(pmd);
     }
@@ -111,7 +111,7 @@ static void M_TimerB(PMD *const pmd)
     }
     const bool playing = pmd->sequence.playing;
     pmd->timer_delta = (uint8_t)(pmd->timer_a - pmd->last_timer_a);
-    const RESULT result = MusicSeq_Step(pmd);
+    const RESULT result = PmdSequence_Step(pmd);
     if (playing) {
         pmd->last_timer_a = pmd->timer_a;
     }
@@ -136,7 +136,7 @@ static void M_TimerB(PMD *const pmd)
             Pmd_StopSsgEffect(pmd);
         }
         pmd->fm.effect_active = false;
-        MusicSeq_Stop(pmd);
+        PmdSequence_Stop(pmd);
         return;
     }
     if (pmd->timer_b != pmd->sequence.timer_b) {
@@ -210,8 +210,8 @@ void Pmd_Silence(PMD *const pmd)
     pmd->control.fade.volume = 255;
     pmd->control.fade.speed = 0;
     pmd->control.fade.pending_stop = false;
-    MusicFm_Stop(&pmd->fm);
-    MusicSsg_Stop(&pmd->ssg);
+    PmdFm_Stop(&pmd->fm);
+    PmdSsg_Stop(&pmd->ssg);
     if (pmd->board == PMD_BOARD_86) {
         PmdChip_Write(&pmd->chip, 0x110, 0x80);
         PmdChip_Write(&pmd->chip, 0x110, 0x18);
@@ -247,7 +247,7 @@ RESULT Pmd_PlaySsgEffect(PMD *const pmd, const uint8_t id)
     if (pmd->drum.priority <= pmd->drum.bank->priorities[id]) {
         M_SetEffectMask(pmd, 8);
     }
-    MUST(SsgEffects_Play(&pmd->drum, id));
+    MUST(PmdDrums_Play(&pmd->drum, id));
     pmd->ssg.effect_active = pmd->drum.priority != 0;
     pmd->ssg.effect_id = pmd->drum.id;
     return OK;
@@ -255,7 +255,7 @@ RESULT Pmd_PlaySsgEffect(PMD *const pmd, const uint8_t id)
 
 void Pmd_StopSsgEffect(PMD *const pmd)
 {
-    SsgEffects_Stop(&pmd->drum);
+    PmdDrums_Stop(&pmd->drum);
     pmd->ssg.effect_active = false;
     pmd->ssg.effect_id = pmd->drum.id;
 }
@@ -273,12 +273,12 @@ RESULT Pmd_Init(
         "Invalid PMD board");
     PMD *const pmd = Allocator_AllocZ(allocator, sizeof(*pmd));
     pmd->board = board;
-    MusicSeq_Init(pmd, allocator);
+    PmdSequence_Init(pmd, allocator);
     PmdRhythm_Init(&pmd->rhythm, &pmd->chip, &pmd->control);
     pmd->control.fade.stop_on_end = true;
     PmdChip_Init(&pmd->chip, allocator, M_Timer, pmd);
-    MusicFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
-    MusicSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
+    PmdFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
+    PmdSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
     if (board != PMD_BOARD_26) {
         PmdChip_Write(&pmd->chip, 0x29, 0x83);
     }
@@ -289,8 +289,8 @@ RESULT Pmd_Init(
     PmdChip_Write(&pmd->chip, 0x26, initial_timer_b);
     PmdChip_Write(&pmd->chip, 0x27, 0x3f);
     PmdChip_Write(&pmd->chip, 0x26, pmd->timer_b);
-    MUST(SsgEffects_LoadTable(&pmd->drum_bank));
-    SsgEffects_Init(&pmd->drum, &pmd->drum_bank, &pmd->chip);
+    MUST(PmdDrums_LoadTable(&pmd->drum_bank));
+    PmdDrums_Init(&pmd->drum, &pmd->drum_bank, &pmd->chip);
     MUST(PmdEffect_Init(
         &pmd->effect, effects, allocator, &pmd->chip,
         board == PMD_BOARD_26 ? 2 : 5));
@@ -303,7 +303,7 @@ RESULT Pmd_Init(
 
 void Pmd_Load(PMD *const pmd, const PMD_SONG *const song)
 {
-    M_Require(MusicSeq_Load(pmd, song));
+    M_Require(PmdSequence_Load(pmd, song));
     Result_Ignore(pmd->error);
     pmd->error = OK;
     pmd->failed = false;
@@ -319,7 +319,7 @@ void Pmd_Start(PMD *const pmd)
     }
     pmd->sequence.timer_b = 200;
     pmd->sequence.tempo = 78;
-    M_Require(MusicSeq_Start(pmd));
+    M_Require(PmdSequence_Start(pmd));
 }
 
 void Pmd_Stop(PMD *const pmd)

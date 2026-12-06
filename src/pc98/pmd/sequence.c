@@ -118,7 +118,7 @@ static void M_ApplyDeferredMask(PMD *const pmd, const uint8_t index)
 {
     const uint16_t bit = (uint16_t)(1u << index);
     if ((pmd->deferred_masks & bit) != 0) {
-        MusicSeq_SetMask(
+        PmdSequence_SetMask(
             &pmd->sequence, index, (pmd->sequence.parts[index].mask & 15) | 2);
         pmd->deferred_masks &= (uint16_t)~bit;
     }
@@ -140,7 +140,7 @@ static void M_CheckNote(PMD *const pmd, const uint8_t opcode)
         if (pmd->drum.priority == 1) {
             Pmd_StopSsgEffect(pmd);
         }
-        MusicSeq_SetMask(&pmd->sequence, 8, part->mask & 13);
+        PmdSequence_SetMask(&pmd->sequence, 8, part->mask & 13);
     }
 }
 
@@ -193,24 +193,24 @@ static void M_VoiceCommand(
         attenuation && (parameters[0] == 253 || parameters[0] == 252);
     if ((!ssg && !ssg_attenuation) || (attenuation && parameters[0] >= 254)) {
         if (opcode == 0xda && count == 3) {
-            result = MusicFm_Glide(
+            result = PmdFm_Glide(
                 &pmd->fm, index, part->mask, parameters[0], parameters[1],
                 parameters[2], slur, M_NextTie(sequence, part),
                 pmd->timer_delta);
         } else {
-            result = MusicFm_Command(
+            result = PmdFm_Command(
                 &pmd->fm, index, part->mask, sequence->music, opcode,
                 parameters);
         }
     }
     if (IS_OK(result) && (ssg || ssg_attenuation)) {
         if (opcode == 0xda && count == 3) {
-            result = MusicSsg_Glide(
+            result = PmdSsg_Glide(
                 &pmd->ssg, index, part->mask, parameters[0], parameters[1],
                 parameters[2], slur, M_NextTie(sequence, part),
                 pmd->timer_delta);
         } else {
-            MusicSsg_Command(&pmd->ssg, index, part->mask, opcode, parameters);
+            PmdSsg_Command(&pmd->ssg, index, part->mask, opcode, parameters);
         }
     }
     M_LatchVoiceError(pmd, result);
@@ -228,10 +228,10 @@ static void M_Note(
     M_LatchVoiceError(
         pmd,
         index >= 6 && index <= 8
-            ? MusicSsg_Note(
+            ? PmdSsg_Note(
                   &pmd->ssg, index, part->mask, note, duration, slur, next_tie,
                   pmd->timer_delta)
-            : MusicFm_Note(
+            : PmdFm_Note(
                   &pmd->fm, index, part->mask, note, duration, slur, next_tie,
                   pmd->timer_delta));
 }
@@ -268,15 +268,15 @@ static void M_Begin(PMD *const pmd, const uint8_t index)
     if ((pmd->board != PMD_BOARD_26 ? index == 5 : (index >= 2 && index <= 5))
         && !pmd->fm.effect_active && (part->mask & 2) != 0
         && part->remaining == 1) {
-        MusicSeq_SetMask(&pmd->sequence, index, part->mask & 13);
+        PmdSequence_SetMask(&pmd->sequence, index, part->mask & 13);
         if (index == (pmd->board != PMD_BOARD_26 ? 5 : 2)) {
             pmd->fm.channels[index].note.key_flags = 255;
         }
     }
     if (index >= 6 && index <= 8) {
-        MusicSsg_Begin(&pmd->ssg, index, part->mask, part->remaining);
+        PmdSsg_Begin(&pmd->ssg, index, part->mask, part->remaining);
     } else {
-        MusicFm_Begin(&pmd->fm, index, part->mask, part->remaining);
+        PmdFm_Begin(&pmd->fm, index, part->mask, part->remaining);
     }
 }
 
@@ -285,9 +285,9 @@ static void M_Advance(PMD *const pmd, const uint8_t index)
     if (!pmd->failed) {
         const MUSIC_PART *const part = &pmd->sequence.parts[index];
         if (index >= 6 && index <= 8) {
-            MusicSsg_Advance(&pmd->ssg, index, part->mask, pmd->timer_delta);
+            PmdSsg_Advance(&pmd->ssg, index, part->mask, pmd->timer_delta);
         } else {
-            MusicFm_Advance(&pmd->fm, index, part->mask, pmd->timer_delta);
+            PmdFm_Advance(&pmd->fm, index, part->mask, pmd->timer_delta);
         }
     }
     M_ApplyDeferredMask(pmd, index);
@@ -467,9 +467,9 @@ static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
             part->loop_check = 3;
             if (!pmd->failed) {
                 if (index >= 6 && index <= 8) {
-                    MusicSsg_End(&pmd->ssg, index);
+                    PmdSsg_End(&pmd->ssg, index);
                 } else {
-                    MusicFm_End(&pmd->fm, index);
+                    PmdFm_End(&pmd->fm, index);
                 }
             }
             if (part->repeat_position == 0) {
@@ -507,7 +507,7 @@ static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
     return FAIL("PMD dispatch limit exceeded");
 }
 
-void MusicSeq_Init(PMD *const pmd, const ALLOCATOR *const allocator)
+void PmdSequence_Init(PMD *const pmd, const ALLOCATOR *const allocator)
 {
     MUSIC_SEQUENCE *const sequence = &pmd->sequence;
 
@@ -517,7 +517,7 @@ void MusicSeq_Init(PMD *const pmd, const ALLOCATOR *const allocator)
     sequence->tempo = 78;
 }
 
-RESULT MusicSeq_Load(PMD *const pmd, const PMD_SONG *const music)
+RESULT PmdSequence_Load(PMD *const pmd, const PMD_SONG *const music)
 {
     MUSIC_SEQUENCE *const sequence = &pmd->sequence;
     FAIL_IF(
@@ -530,7 +530,7 @@ RESULT MusicSeq_Load(PMD *const pmd, const PMD_SONG *const music)
     return OK;
 }
 
-RESULT MusicSeq_Start(PMD *const pmd)
+RESULT PmdSequence_Start(PMD *const pmd)
 {
     MUSIC_SEQUENCE *const sequence = &pmd->sequence;
     FAIL_IF(
@@ -571,14 +571,14 @@ RESULT MusicSeq_Start(PMD *const pmd)
     pmd->control.fade.volume = pmd->control.fade.speed = 0;
     pmd->control.fade.pending_stop = false;
     if (!pmd->failed) {
-        MusicFm_Reset(&pmd->fm);
-        MusicSsg_Reset(&pmd->ssg);
+        PmdFm_Reset(&pmd->fm);
+        PmdSsg_Reset(&pmd->ssg);
         Pmd_StartPorts(pmd);
     }
     return OK;
 }
 
-void MusicSeq_Stop(PMD *const pmd)
+void PmdSequence_Stop(PMD *const pmd)
 {
     MUSIC_SEQUENCE *const sequence = &pmd->sequence;
     if (sequence->playing) {
@@ -588,7 +588,7 @@ void MusicSeq_Stop(PMD *const pmd)
     }
 }
 
-void MusicSeq_SetMask(
+void PmdSequence_SetMask(
     MUSIC_SEQUENCE *const sequence, const uint8_t part, const uint8_t mask)
 {
     if (part < MUSIC_PART_COUNT) {
@@ -597,7 +597,7 @@ void MusicSeq_SetMask(
     }
 }
 
-RESULT MusicSeq_Step(PMD *const pmd)
+RESULT PmdSequence_Step(PMD *const pmd)
 {
     MUSIC_SEQUENCE *const sequence = &pmd->sequence;
     if (!sequence->playing) {
@@ -622,7 +622,7 @@ RESULT MusicSeq_Step(PMD *const pmd)
             const RESULT result = M_Dispatch(pmd, parts[i]);
             if (!IS_OK(result)) {
                 sequence->failed = true;
-                MusicSeq_Stop(pmd);
+                PmdSequence_Stop(pmd);
                 return result;
             }
         }

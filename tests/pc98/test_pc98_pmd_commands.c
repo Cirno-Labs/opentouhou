@@ -51,8 +51,8 @@ static void M_Begin(PMD *const pmd, const PMD_BOARD board)
 {
     memset(pmd, 0, sizeof(*pmd));
     pmd->board = board;
-    MusicFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
-    MusicSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
+    PmdFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
+    PmdSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
     PmdRhythm_Init(&pmd->rhythm, &pmd->chip, &pmd->control);
     pmd->timer_b = pmd->sequence.timer_b = 200;
     m_Count = 0;
@@ -71,7 +71,7 @@ TEST(fm_stop_completes_each_register_bank_before_the_next_then_releases_keys)
 {
     PMD pmd;
     M_Begin(&pmd, PMD_BOARD_86);
-    MusicFm_Stop(&pmd.fm);
+    PmdFm_Stop(&pmd.fm);
     static const WRITE expected[] = {
         { 0x080, 255 }, { 0x081, 255 }, { 0x082, 255 }, { 0x084, 255 },
         { 0x085, 255 }, { 0x086, 255 }, { 0x088, 255 }, { 0x089, 255 },
@@ -91,7 +91,7 @@ TEST(fm_stop_keeps_the_effect_voice_in_both_board_profiles)
     for (uint8_t board = 0; board < 3; board++) {
         M_Begin(&pmd, (PMD_BOARD)board);
         pmd.fm.effect_active = true;
-        MusicFm_Stop(&pmd.fm);
+        PmdFm_Stop(&pmd.fm);
         const uint8_t count = board == PMD_BOARD_26 ? 2 : 5;
         CHECK_EQ_INT(m_Count, count * 5);
         for (size_t i = 0; i < m_Count; i++) {
@@ -169,7 +169,7 @@ TEST(an_ssg_track_can_attenuate_the_later_rhythm_part)
     Arena_Init(&arena, "PMD cross-part attenuation", 1024 * 1024);
     PMD pmd;
     M_Begin(&pmd, PMD_BOARD_86);
-    MusicSeq_Init(&pmd, Arena_Allocator(&arena));
+    PmdSequence_Init(&pmd, Arena_Allocator(&arena));
     uint8_t bytes[128] = { [27] = 0x80, [65] = 0xe8, [66] = 20, [67] = 0x80 };
     const uint8_t ssg[] = { 0xc0, 249, 2, 0x0f, 1, 0x80 };
     memcpy(bytes + 33, ssg, sizeof(ssg));
@@ -184,7 +184,7 @@ TEST(an_ssg_track_can_attenuate_the_later_rhythm_part)
     Pmd_Load(&pmd, &song);
     Pmd_Start(&pmd);
     m_Count = 0;
-    CHECK(Result_Ignore(MusicSeq_Step(&pmd)));
+    CHECK(Result_Ignore(PmdSequence_Step(&pmd)));
     CHECK_EQ_INT(pmd.rhythm.volume_down, 2);
     CHECK_EQ_INT(pmd.rhythm.volume, 19);
     CHECK_EQ_INT(m_Writes[m_Count - 1].reg, 0x11);
