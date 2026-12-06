@@ -46,8 +46,6 @@ void BossEntity_Init(void);
 // Borrows word-aligned BOS assets into a shared slot; rebinding changes the
 // images of every entity that selects it. Keep sprites alive while bound.
 RESULT BossEntity_Bind(BOSS_ENTITY *entity, uint8_t slot, const BOS *sprites);
-RESULT BossAnimation_Bind(
-    BOSS_ANIMATION *animation, uint8_t slot, const BOS *sprites);
 
 // Copies only dimensions, image count and slot; retains positions and image.
 void BossEntity_CopyMetadata(BOSS_ENTITY *entity, const BOSS_ENTITY *source);
@@ -89,10 +87,6 @@ void BossEntity_WavePut(
     const BOSS_ENTITY *entity, int16_t left, int16_t top, int16_t image,
     int16_t wavelength, int16_t amplitude, int16_t phase);
 
-// Uses the normalized coverage of animation-bank assets without modifying
-// their alpha. Unlike entity Put, ORs RGB even for transparent whole words.
-void BossAnimation_Put(const BOSS_ANIMATION *animation);
-
 // Restores the whole actor rectangle from page 1.
 void BossEntity_EraseRect(const BOSS_ENTITY *entity);
 
@@ -101,3 +95,15 @@ void BossEntity_EraseRect(const BOSS_ENTITY *entity);
 void BossEntity_LockedMovePut(
     BOSS_ENTITY *entity, int16_t delta_x, int16_t delta_y, int16_t lock_frames,
     bool restore);
+
+// BOSS_ANIMATION draws from the animation bank with the entity's sprite
+// checks and drawing, so its functions live here under their own prefix.
+
+// Borrows word-aligned BOS assets into an animation slot, as
+// BossEntity_Bind does for the entity slots.
+RESULT BossAnimation_Bind(
+    BOSS_ANIMATION *animation, uint8_t slot, const BOS *sprites);
+
+// Uses the normalized coverage of animation-bank assets without modifying
+// their alpha. Unlike entity Put, ORs RGB even for transparent whole words.
+void BossAnimation_Put(const BOSS_ANIMATION *animation);
