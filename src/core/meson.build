@@ -179,7 +179,6 @@ core_text_lib = static_library(
 # core/patch needs core/base, core/io, core/vfs, core/json and core/text.
 core_patch_lib = static_library(
   'core_patch',
-  'patch/files.c',
   'patch/stack.c',
   'patch/strings.c',
   implicit_include_directories: false,
