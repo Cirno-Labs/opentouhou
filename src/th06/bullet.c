@@ -991,7 +991,7 @@ BULLET_DROPS Bullet_ClearAllWithBonus(
     const int32_t max_bonus, const bool to_items)
 {
     const int32_t total = M_ClearAll(to_items, true, max_bonus);
-    Session_AddScore((uint32_t)total);
+    Session_AddScore(total);
     if (total != 0) {
         Gui_ShowBonusPopup(total);
     }

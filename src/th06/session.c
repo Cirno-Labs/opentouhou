@@ -158,9 +158,9 @@ void Session_Continue(void)
     s->score.next_extend = 0;
 }
 
-void Session_AddScore(const uint32_t points)
+void Session_AddScore(const int32_t points)
 {
-    m_Session.score.value += points;
+    m_Session.score.value += (uint32_t)points;
 }
 
 void Session_ShowScore(void)

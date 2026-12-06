@@ -111,7 +111,7 @@ static bool M_CollectPower(const VEC3 pos)
     bool full = false;
     if (g_Session->player.power >= M_FULL_POWER) {
         const int32_t amount = M_AddCombo(1);
-        Session_AddScore((uint32_t)amount);
+        Session_AddScore(amount);
         Ascii_AddPopup(
             pos, amount,
             amount >= 12800 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00) : COLOR_WHITE);
@@ -129,7 +129,7 @@ static bool M_CollectBigPower(const VEC3 pos)
 {
     if (g_Session->player.power >= M_FULL_POWER) {
         const int32_t amount = M_AddCombo(8);
-        Session_AddScore((uint32_t)amount);
+        Session_AddScore(amount);
         Ascii_AddPopup(
             pos, amount,
             amount >= 12800 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00) : COLOR_WHITE);
@@ -154,7 +154,7 @@ static void M_CollectPoint(const VEC3 pos)
             amount >= value->high //
                 ? COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
                 : COLOR_WHITE);
-        Session_AddScore((uint32_t)amount);
+        Session_AddScore(amount);
     }
     Session_AddPointItem();
     Session_AddRank(pos.y < M_COLLECT_LINE ? 30 : 3);
@@ -201,7 +201,7 @@ static bool M_Collect(const ITEM *const item)
     case ITEM_STAR: {
         const int32_t amount =
             Player_IsBombing() ? 100 : g_Session->player.graze / 3 * 10 + 500;
-        Session_AddScore((uint32_t)amount);
+        Session_AddScore(amount);
         Ascii_AddPopup2(item->pos, amount, COLOR_WHITE);
     } break;
     default:

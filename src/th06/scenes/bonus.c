@@ -81,7 +81,7 @@ static void M_AddBonus(void)
         break;
     }
     m_Bonus.total = bonus;
-    Session_AddScore((uint32_t)bonus);
+    Session_AddScore(bonus);
     m_Bonus.added = true;
 }
 
