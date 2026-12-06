@@ -1,4 +1,4 @@
-#include "othpatch/install/install.h"
+#include "othpatch/install/steps.h"
 
 #include "othpatch/game.h"
 #include "othpatch/install/backend.h"

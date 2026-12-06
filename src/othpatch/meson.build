@@ -33,7 +33,7 @@ othpatch_lib = static_library(
   'fetch/curl.c',
   'fetch/file.c',
   'game.c',
-  'install/install.c',
+  'install/steps.c',
   othpatch_install_backends[host_machine.system()],
   othpatch_fetch_backends[host_machine.system()],
   'console.c',
