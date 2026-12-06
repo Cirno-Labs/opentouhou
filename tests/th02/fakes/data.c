@@ -3,7 +3,7 @@
 #include "tests/th02/fakes/fake.h"
 
 #include "core/io/reader.h"
-#include "pc98/pmd_data.h"
+#include "pc98/pmd/data.h"
 
 #include <string.h>
 

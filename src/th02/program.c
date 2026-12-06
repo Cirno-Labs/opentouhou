@@ -33,7 +33,7 @@
 #include "core/base/hook.h"
 #include "core/vfs.h"
 #include "pc98/pmd.h"
-#include "pc98/pmd_data.h"
+#include "pc98/pmd/data.h"
 #include "shell/game.h"
 
 #include <string.h>

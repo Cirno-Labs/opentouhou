@@ -3,7 +3,7 @@
 // Mounts the opening/MAINL and battle archives and loads PMD music.
 
 #include "core/vfs.h"
-#include "pc98/pmd_data.h"
+#include "pc98/pmd/data.h"
 
 #define DATA_OPENING_ARCHIVE "夢時空1.DAT"
 #define DATA_BATTLE_ARCHIVE "夢時空2.DAT"
