@@ -40,9 +40,9 @@ static double M_TriangleIntegral(const double x)
 static float M_TriangleWeight(
     const double left, const double right, const int32_t pixel)
 {
-    return (float)((M_TriangleIntegral(right - pixel - 0.5)
-                    - M_TriangleIntegral(left - pixel - 0.5))
-                   / (right - left));
+    const double area = M_TriangleIntegral(right - pixel - 0.5)
+        - M_TriangleIntegral(left - pixel - 0.5);
+    return (float)(area / (right - left));
 }
 
 static int32_t M_WrapPixel(const int32_t pixel, const int32_t size)

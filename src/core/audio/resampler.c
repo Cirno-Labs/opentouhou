@@ -68,8 +68,8 @@ static RESULT M_Run(
             return M_Error("cannot size audio resampling", capacity);
         }
         M_Reserve(resampler, *total + (uint32_t)capacity);
-        uint8_t *output = (uint8_t *)(resampler->buffer
-                                      + (size_t)*total * RESAMPLER_CHANNELS);
+        const size_t offset = (size_t)*total * RESAMPLER_CHANNELS;
+        uint8_t *output = (uint8_t *)(resampler->buffer + offset);
         const uint8_t *source = (const uint8_t *)input;
         const int converted = swr_convert(
             resampler->context, &output, capacity, &source, (int)frames);

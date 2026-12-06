@@ -218,9 +218,10 @@ static void M_ReadFaceNames(
         const uint32_t id = M_ReadBe(name + entry + 6, 2);
         const size_t text_size = M_ReadBe(name + entry + 8, 2);
         const size_t text = storage + M_ReadBe(name + entry + 10, 2);
-        if ((id != M_NAME_FAMILY && id != M_NAME_SUBFAMILY && id != M_NAME_FULL
-             && id != M_NAME_TYPOGRAPHIC_FAMILY)
-            || text > length || text_size > length - text || text_size == 0) {
+        const bool family_name = id == M_NAME_FAMILY || id == M_NAME_SUBFAMILY
+            || id == M_NAME_FULL || id == M_NAME_TYPOGRAPHIC_FAMILY;
+        if (!family_name || text > length || text_size > length - text
+            || text_size == 0) {
             continue;
         }
         char *const decoded = M_DecodeName(

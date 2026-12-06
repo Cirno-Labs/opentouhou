@@ -83,10 +83,9 @@ static void M_Composite(
                 (int32_t)((int64_t)column * source->w / width);
             const uint32_t alpha =
                 (pixels[(size_t)sample * 4 + 3] * color.alpha + 127u) / 255u;
-            uint8_t *const out = destination->pixels
-                + ((size_t)(y + row) * (size_t)destination->width
-                   + (size_t)(x + column))
-                    * 4;
+            const size_t pixel = (size_t)(y + row) * (size_t)destination->width
+                + (size_t)(x + column);
+            uint8_t *const out = destination->pixels + pixel * 4;
             const uint32_t remaining = out[3] * (255u - alpha);
             const uint32_t total = alpha * 255u + remaining;
             if (total == 0) {
@@ -94,10 +93,9 @@ static void M_Composite(
             }
             const uint8_t channels[3] = { color.red, color.green, color.blue };
             for (int32_t channel = 0; channel < 3; channel++) {
-                out[channel] =
-                    (uint8_t)((channels[channel] * alpha * 255u
-                               + out[channel] * remaining + total / 2u)
-                              / total);
+                const uint32_t sum = channels[channel] * alpha * 255u
+                    + out[channel] * remaining + total / 2u;
+                out[channel] = (uint8_t)(sum / total);
             }
             out[3] = (uint8_t)((total + 127u) / 255u);
         }
