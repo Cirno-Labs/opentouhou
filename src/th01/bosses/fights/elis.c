@@ -18,7 +18,6 @@
 #include "th01/shootout_lasers.h"
 #include "th01/stage_group.h"
 #include "th01/wait.h"
-#include "th01/wave.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -755,7 +754,7 @@ static bool M_Entrance(const ELIS_ASSETS *const assets, const PTN *const miko)
             if (f > 20 && f < 100) {
                 if (f % 4 == 0) {
                     if (f != 24) {
-                        Wave_Restore(
+                        Sprite_RestoreWave(
                             m_Elis.girl.left, m_Elis.girl.top, f - 2, 104 - f,
                             (f - 4) * 6, 144, 96);
                     }
@@ -764,7 +763,7 @@ static bool M_Entrance(const ELIS_ASSETS *const assets, const PTN *const miko)
                         f + 2, 100 - f, f * 6);
                 }
             } else if (f == 100) {
-                Wave_Restore(
+                Sprite_RestoreWave(
                     m_Elis.girl.left, m_Elis.girl.top, 102, 0, 100, 144, 96);
                 M_Unlock(&m_Elis.girl, assets, miko, 0, true);
             } else if (f == 128) {
@@ -773,7 +772,7 @@ static bool M_Entrance(const ELIS_ASSETS *const assets, const PTN *const miko)
                     &m_Elis.girl, m_Elis.girl.left, m_Elis.girl.top, 0, 3, 8,
                     64);
             } else if (f == 130) {
-                Wave_Restore(
+                Sprite_RestoreWave(
                     m_Elis.girl.left, m_Elis.girl.top, 3, 8, 64, 144, 96);
                 M_Unlock(&m_Elis.girl, assets, miko, 0, true);
             } else if (f > 140) {

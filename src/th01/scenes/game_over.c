@@ -2,7 +2,6 @@
 
 #include "th01/assets/state.h"
 #include "th01/audio.h"
-#include "th01/display/scale2x.h"
 #include "th01/display/sprite.h"
 #include "th01/display/video.h"
 #include "th01/extend.h"
@@ -49,8 +48,8 @@ static void M_CopyPage(const int32_t from, const int32_t to)
 
 static void M_Menu(void)
 {
-    Scale2x_Copy(288, 200, 0, m_GameOver.selection == 0 ? 16 : 48, 48, 16);
-    Scale2x_Copy(288, 232, 0, m_GameOver.selection == 0 ? 64 : 32, 48, 16);
+    Video_CopyDoubled(288, 200, 0, m_GameOver.selection == 0 ? 16 : 48, 48, 16);
+    Video_CopyDoubled(288, 232, 0, m_GameOver.selection == 0 ? 64 : 32, 48, 16);
 }
 
 static void M_BeginContinue(void)
@@ -68,7 +67,7 @@ static void M_BeginContinue(void)
         Gameplay_Draw(lines[i], 0, i * 16, i < 3 ? 7 : 1, GAME_TEXT_BOLD, true);
     }
     Video_SelectDrawingPage(0);
-    Scale2x_Copy(160, 64, 0, 0, 144, 16);
+    Video_CopyDoubled(160, 64, 0, 0, 144, 16);
     m_GameOver.selection = 0;
     M_Menu();
     Input_ResetGame();

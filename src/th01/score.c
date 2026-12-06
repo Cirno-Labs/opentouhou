@@ -1,6 +1,6 @@
 #include "th01/score.h"
 
-#include "th01/display/scale2x.h"
+#include "th01/display/video.h"
 #include "th01/session.h"
 
 #include "core/base/log.h"
@@ -161,7 +161,7 @@ static void M_Initial(void)
         m_DifficultyLabels[m_Registration.difficulty], 192, gameover ? 384 : 0,
         7, GAME_TEXT_BOLD, false, true);
     Video_SelectDrawingPage(0);
-    Scale2x_Copy(48, 0, 0, gameover ? 384 : 0, 288, 16);
+    Video_CopyDoubled(48, 0, 0, gameover ? 384 : 0, 288, 16);
     if (gameover) {
         Video_CopyRect(0, (GFX_RECT) { 0, 384, 288, 16 }, 1, 0, 384);
     }
