@@ -212,6 +212,16 @@ static void M_ApplyCharge(const uint8_t index, const CHARGE_RESULT charge)
     Audio_PlayEffect(charge.sound);
 }
 
+// Hyper's change to the first two and the last two speeds, by character.
+// Ellen keeps her speeds.
+static const int8_t m_HyperSpeeds[CHARACTER_COUNT][2] = {
+    [CHARACTER_REIMU] = { 32, 24 },    [CHARACTER_MIMA] = { 32, 24 },
+    [CHARACTER_MARISA] = { -16, -12 }, [CHARACTER_ELLEN] = { 0, 0 },
+    [CHARACTER_KOTOHIME] = { 32, 24 }, [CHARACTER_KANA] = { 32, 24 },
+    [CHARACTER_RIKAKO] = { -16, -8 },  [CHARACTER_CHIYURI] = { 32, 24 },
+    [CHARACTER_YUMEMI] = { 32, 24 },
+};
+
 static void M_Hyper(const uint8_t index, const uint32_t frame)
 {
     PLAYER *const player = &m_Players.players[index];
@@ -244,7 +254,7 @@ static void M_Hyper(const uint8_t index, const uint32_t frame)
         if ((frame & 3) == 0) {
             M_ApplyCharge(index, Charge_AddHyper(index, player->center));
         }
-        return;
+        break;
     case CHARACTER_RIKAKO:
         if (player->gauge_available > 4000) {
             M_ApplyCharge(index, Charge_AddHyper(index, player->center));
@@ -254,15 +264,9 @@ static void M_Hyper(const uint8_t index, const uint32_t frame)
         player->shot_mode = 3;
         break;
     }
-    const bool slow = player->character == CHARACTER_MARISA
-        || player->character == CHARACTER_RIKAKO;
+    const int8_t *const adjustments = m_HyperSpeeds[player->character];
     for (size_t i = 0; i < 4; i++) {
-        const int16_t adjustment = i < 2 //
-            ? (slow ? -16 : 32)
-            : slow //
-                ? (player->character == CHARACTER_MARISA ? -12 : -8)
-                : 24;
-        player->speed[i] = (uint8_t)(player->speed[i] + adjustment);
+        player->speed[i] = (uint8_t)(player->speed[i] + adjustments[i / 2]);
     }
 }
 
