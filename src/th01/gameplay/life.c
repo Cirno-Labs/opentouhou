@@ -7,7 +7,7 @@
 #include "th01/display/sprite.h"
 #include "th01/display/video.h"
 #include "th01/extend.h"
-#include "th01/gameplay/gameplay.h"
+#include "th01/gameplay/frame.h"
 #include "th01/gameplay/stage.h"
 #include "th01/hud.h"
 #include "th01/input.h"

@@ -7,7 +7,7 @@
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
 #include "th01/orb.h"
-#include "th01/player/player.h"
+#include "th01/player/character.h"
 #include "th01/player/shots.h"
 #include "th01/session.h"
 

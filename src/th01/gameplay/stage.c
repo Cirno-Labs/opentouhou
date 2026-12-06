@@ -7,7 +7,7 @@
 #include "th01/display/text.h"
 #include "th01/display/tram.h"
 #include "th01/display/video.h"
-#include "th01/gameplay/gameplay.h"
+#include "th01/gameplay/frame.h"
 #include "th01/gameplay/life.h"
 #include "th01/hud.h"
 #include "th01/items.h"

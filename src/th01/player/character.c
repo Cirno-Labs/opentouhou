@@ -1,4 +1,4 @@
-#include "th01/player/player.h"
+#include "th01/player/character.h"
 
 #include "th01/hud.h"
 #include "th01/pellets.h"

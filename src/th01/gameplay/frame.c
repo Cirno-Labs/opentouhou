@@ -1,4 +1,4 @@
-#include "th01/gameplay/gameplay.h"
+#include "th01/gameplay/frame.h"
 
 #include "th01/bosses/entity.h"
 #include "th01/bosses/strategy.h"
