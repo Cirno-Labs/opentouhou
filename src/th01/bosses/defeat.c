@@ -7,6 +7,7 @@
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
 #include "th01/player.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/stage.h"
@@ -180,8 +181,8 @@ void BossHit_UpdateAndRender(
         } else if (orb->velocity_x == ORB_X_STILL) {
             Orb_SetVelocityX(orb->left < 304 ? ORB_X_RIGHT_4 : ORB_X_LEFT_4);
         }
-        Stage_AddScore((uint32_t)(int32_t)hit_score);
-        Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
+        Score_AddPoints((uint32_t)(int32_t)hit_score);
+        Score_Put();
         Audio_PlayEffect(SOUND_EFFECT_BOSS_HIT);
         HudHp_Decrement(*hp);
     }

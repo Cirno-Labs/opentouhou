@@ -2,6 +2,7 @@
 #include "tests/th01/th01_boss.h"
 #include "th01/bosses/boss.h"
 #include "th01/player.h"
+#include "th01/score.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
 
@@ -25,7 +26,7 @@ TEST(orb_hits_defeat_konngara)
     Th01TestBoss_FightUntil(&fight, 40000, M_GameCleared);
     CHECK(g_Stage->game_cleared);
     CHECK_EQ_INT((*g_Boss)->hp, 0);
-    CHECK(g_Stage->score > 0);
+    CHECK(g_Score->value > 0);
     CHECK_EQ_INT(fight.arena.used, used);
     Th01TestBoss_End(&fight);
 }
@@ -40,6 +41,6 @@ TEST(patterns_run_without_orb_hits)
     }
     CHECK((*g_Boss)->hp > 0);
     CHECK(!g_Stage->cleared && !g_Stage->game_cleared);
-    CHECK_EQ_INT(g_Stage->score, 0);
+    CHECK_EQ_INT(g_Score->value, 0);
     Th01TestBoss_End(&fight);
 }

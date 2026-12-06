@@ -12,6 +12,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/random.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/stage.h"
@@ -39,7 +40,7 @@ static void M_Ready(const int32_t count)
 static void M_Timer(const uint16_t time)
 {
     TestSession_Edit()->stage_id = 0;
-    StageTimer_Redraw(false, false, 0, g_Stage->score, g_Stage->combo);
+    StageTimer_Redraw(false, false, 0, g_Score->value, g_Score->combo);
     while (g_StageTimer->time < time) {
         StageTimer_ExtendAndPut();
     }
@@ -67,7 +68,7 @@ static void M_MaximumCombo(const ALLOCATOR *const a, const int32_t count)
     }
     StageObjects_Clear();
     Items_Init();
-    CHECK_EQ_INT(g_Stage->maximum_combo, count);
+    CHECK_EQ_INT(g_Score->maximum_combo, count);
 }
 
 TEST(rowshift_preserves_pixel_order_and_source)
@@ -181,7 +182,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     Th01Test_ResetWorld();
     M_Init(&f, Arena_Allocator(&arena));
     M_MaximumCombo(Arena_Allocator(&arena), 3);
-    Stage_BeginRun(393000, g_Stage->flip_cycle);
+    Score_Set(393000);
     M_Timer(100);
     TestSession_Edit()->lives = 1;
     Player_SetBombs(3);
@@ -202,15 +203,15 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     CHECK_EQ_INT(g_Palette->saved.colors[0][0], 11);
     static uint8_t frozen[VIDEO_PAGE_SIZE];
     for (int32_t delay = 0; delay < 24; delay++) {
-        const uint32_t score = g_Stage->score;
+        const uint32_t score = g_Score->value;
         memcpy(frozen, g_Video->pages[1], VIDEO_PAGE_SIZE);
         CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
-        CHECK_EQ_INT(g_Stage->score, score);
+        CHECK_EQ_INT(g_Score->value, score);
         CHECK(memcmp(frozen, g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
         M_Ready(1);
         CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
     }
-    CHECK_EQ_INT(g_Stage->score, 410000);
+    CHECK_EQ_INT(g_Score->value, 410000);
     CHECK_EQ_INT(g_Session->bonus_per_stage[3], 17000);
     CHECK_EQ_INT(g_Session->high_score, 410000);
     CHECK_EQ_INT(g_Pellets->speed, 1);
@@ -241,7 +242,7 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     M_Init(&f, Arena_Allocator(&arena));
     TestSession_Edit()->lives = 6;
     M_MaximumCombo(Arena_Allocator(&arena), 100);
-    Stage_BeginRun(UINT32_MAX - 1000, g_Stage->flip_cycle);
+    Score_Set(UINT32_MAX - 1000);
     M_Timer(20000);
     Wait_BeginApplication();
     M_Ready(100);
@@ -254,7 +255,7 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     // Signed timer product wraps to -5536; combo clamps to 6553.
     const uint32_t expected = (uint32_t)(-5536 * 10) + 65530 + 12000 + 36000;
     CHECK_EQ_INT((uint32_t)g_Session->bonus_per_stage[3], expected);
-    CHECK_EQ_INT(g_Stage->score, UINT32_MAX - 1000 + expected);
+    CHECK_EQ_INT(g_Score->value, UINT32_MAX - 1000 + expected);
     CHECK_EQ_INT(g_Input->bomb_frame, 0);
     INPUT_SAMPLE released = {};
     CHECK(Bonus_Resume(&f.assets, &f.font, &released));
@@ -304,7 +305,7 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     M_InitTotal(&f, Arena_Allocator(&arena));
     M_Timer(320);
     M_MaximumCombo(Arena_Allocator(&arena), 7);
-    Stage_BeginRun(390000, g_Stage->flip_cycle);
+    Score_Set(390000);
     TestSession_Edit()->lives = 2;
     Player_SetBombs(3);
     Input_DisableBomb(123);
@@ -334,7 +335,7 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     CHECK_EQ_INT(g_Palette->saved.colors[0][0], 13);
     M_Ready(30);
     CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
-    CHECK_EQ_INT(g_Stage->score, 390000);
+    CHECK_EQ_INT(g_Score->value, 390000);
     // The sum goes on the screen and into the score at the last metric;
     // ok held keeps the total open.
     raw.ok = true;
@@ -352,7 +353,7 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
         CHECK(!Bonus_ResumeTotal(&f.assets, &raw, (uint64_t)ticks));
     }
     CHECK(ticks < 1000);
-    CHECK_EQ_INT(g_Stage->score, 486000);
+    CHECK_EQ_INT(g_Score->value, 486000);
     CHECK_EQ_INT(g_Session->lives, 2);
     CHECK_EQ_INT(g_Session->bonus_per_stage[0], 0);
     CHECK_EQ_INT(g_Session->continues_per_group[0], 3);
@@ -399,14 +400,14 @@ TEST(total_metric_widths_clamp_after_wrapping_and_sum_wraps)
     M_MaximumCombo(Arena_Allocator(&arena), 200);
     TestSession_Edit()->lives = 0;
     Player_SetBombs(0);
-    Stage_BeginRun(UINT32_MAX - 100, g_Stage->flip_cycle);
+    Score_Set(UINT32_MAX - 100);
     M_RunTotal(&f, 5);
-    CHECK_EQ_INT(g_Stage->score, UINT32_MAX - 100 + 40 - 255360 + 50000);
+    CHECK_EQ_INT(g_Score->value, UINT32_MAX - 100 + 40 - 255360 + 50000);
     // Timer 65400 * 5 wraps to 64856, which clamps to 6553 (65530).
     M_Timer(65400);
-    Stage_BeginRun(0, g_Stage->flip_cycle);
+    Score_Set(0);
     M_RunTotal(&f, 5);
-    CHECK_EQ_INT(g_Stage->score, (uint32_t)(65530 - 255360 + 50000));
+    CHECK_EQ_INT(g_Score->value, (uint32_t)(65530 - 255360 + 50000));
     Arena_Free(&arena);
 }
 

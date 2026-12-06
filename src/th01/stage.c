@@ -7,6 +7,7 @@
 #include "th01/items.h"
 #include "th01/pellets.h"
 #include "th01/random.h"
+#include "th01/score.h"
 #include "th01/session.h"
 
 #include "core/base/assert.h"
@@ -99,17 +100,14 @@ void Stage_HitTestCards(void)
                 == DIFFICULTY_LUNATIC;
             card->score = (uint32_t)(g_Session->stage_id / 5 * 100 + 100)
                 + (uint32_t)(int32_t)Math16_Wrap(
-                      (int32_t)game->combo * game->combo)
+                      (int32_t)g_Score->combo * g_Score->combo)
                     * (lunatic ? 35u : 20u);
             if (card->score > 25600) {
                 card->score = 25600;
             }
-            game->score += card->score;
-            game->combo = Math16_Wrap(game->combo + 1);
-            if (game->maximum_combo < game->combo) {
-                game->maximum_combo = game->combo;
-            }
-            Hud_ScoreAndCombo(m_Stage.score, m_Stage.combo);
+            Score_AddPoints(card->score);
+            Score_AddCombo();
+            Score_Put();
             const uint8_t previous_cycle = game->flip_cycle++;
             if (previous_cycle % 10 == 0) {
                 const bool bomb = game->flip_cycle >= 140;
@@ -416,7 +414,7 @@ bool Stage_BeginOrbComposite(
 {
     ASSERT(!m_OrbComposite.active);
     if (Orb_AdvanceMotion()) {
-        Stage_BreakCombo();
+        Score_BreakCombo();
     }
     m_OrbComposite.boss = g_Session->stage_id % 5 == 4;
     m_OrbComposite.active = true;
@@ -476,9 +474,8 @@ void Stage_Init(void)
     memset(&m_OrbComposite, 0, sizeof(m_OrbComposite));
 }
 
-void Stage_BeginRun(const uint32_t score, const uint8_t flip_cycle)
+void Stage_BeginRun(const uint8_t flip_cycle)
 {
-    m_Stage.score = score;
     m_Stage.flip_cycle = flip_cycle;
 }
 
@@ -495,9 +492,8 @@ void Stage_Leave(void)
 
 void Stage_Ready(void)
 {
-    m_Stage.maximum_combo = 0;
+    Score_ResetCombo();
     m_Stage.frame = 0;
-    m_Stage.combo = 0;
 }
 
 void Stage_StartFrames(void)
@@ -537,14 +533,4 @@ void Stage_Advance(void)
 void Stage_FinishGame(void)
 {
     m_Stage.game_cleared = true;
-}
-
-void Stage_BreakCombo(void)
-{
-    m_Stage.combo = 0;
-}
-
-void Stage_AddScore(const uint32_t points)
-{
-    m_Stage.score += points;
 }

@@ -17,6 +17,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/random.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/shots.h"
@@ -39,6 +40,7 @@ static inline void Th01Test_ResetWorld(void)
     Random_Seed(0);
     StageObjects_Clear();
     Stage_Init();
+    Score_Init();
     Items_Init();
     Missiles_Init();
     ShootoutLasers_Init();

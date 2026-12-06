@@ -3,6 +3,7 @@
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/extend.h"
+#include "th01/score.h"
 #include "th01/session.h"
 
 #include "core/base/arena.h"
@@ -28,7 +29,7 @@ static void M_Begin(ARENA *const arena)
 static bool M_Awards(const uint32_t score)
 {
     TestSession_Edit()->lives = 0;
-    Stage_BeginRun(score, g_Stage->flip_cycle);
+    Score_Set(score);
     Extend_Update();
     return g_Session->lives == 1;
 }
@@ -39,10 +40,10 @@ TEST(threshold_uses_unsigned_score_and_one_award_per_call)
     M_Begin(&arena);
     TestSession_Edit()->lives = 1;
     Extend_Reset(0);
-    Stage_BeginRun(399999, g_Stage->flip_cycle);
+    Score_Set(399999);
     Extend_Update();
     CHECK_EQ_INT(g_Session->lives, 1);
-    Stage_BeginRun(UINT32_C(0x80000000), g_Stage->flip_cycle);
+    Score_Set(UINT32_C(0x80000000));
     Extend_Update();
     CHECK_EQ_INT(g_Session->lives, 2);
     CHECK_EQ_INT(g_Session->resident_lives, 2);
@@ -56,7 +57,7 @@ TEST(update_caps_lives_but_still_advances_next)
     M_Begin(&arena);
     TestSession_Edit()->lives = 6;
     Extend_Reset(0);
-    Stage_BeginRun(400000, g_Stage->flip_cycle);
+    Score_Set(400000);
     Extend_Update();
     CHECK_EQ_INT(g_Session->lives, 6);
     CHECK_EQ_INT(g_Session->resident_lives, 0);
