@@ -1,7 +1,6 @@
 #include "th01/bosses/hit.h"
 
 #include "th01/bomb.h"
-#include "th01/bosses/boss.h"
 #include "th01/display/palette.h"
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
@@ -25,11 +24,6 @@ void BossHit_UpdateAndRender(
     const uint8_t *const flash_colors, const uint8_t flash_count,
     const int16_t hit_score, const bool orb_hit, const BOSS_SHOT_HITBOX box)
 {
-    if (*g_TestDamage) {
-        *hp = Math16_Wrap(*hp - 1);
-        Boss_ClearTestDamage();
-        HudHp_Decrement(*hp);
-    }
     Shots_HitTestBoss(
         box.left, box.top, box.width_minus_shot, box.height_minus_shot);
     if ((orb_hit && !hit->invincible)

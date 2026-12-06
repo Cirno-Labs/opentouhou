@@ -31,7 +31,7 @@ typedef struct {
 // retains this storage across fights. Boss_Init clears the selection.
 extern BOSS_STATE *const *const g_Boss;
 
-// Clears the active boss selection and debug damage for a new gameplay run.
+// Clears the active boss selection for a new gameplay run.
 void Boss_Init(void);
 
 // Selects the active boss by its own state.
@@ -39,9 +39,6 @@ void Boss_Select(BOSS_STATE *state);
 
 // Clears the active boss selection, for a stage that has no boss.
 void Boss_Deselect(void);
-
-// Drops the debug damage request, once applied or at a life's end.
-void Boss_ClearTestDamage(void);
 
 // Returns the value for the session difficulty, or normal for an unknown one.
 int16_t Boss_Rank(int16_t easy, int16_t normal, int16_t hard, int16_t lunatic);
@@ -53,7 +50,3 @@ RESULT Boss_LoadBos(
 // Loads the named PI image.
 RESULT Boss_LoadBackground(
     VFS *vfs, const char *name, const ALLOCATOR *allocator, PI_IMAGE *out);
-
-// A debug request for the current boss to take one point of damage on its
-// next hit test.
-extern const bool *const g_TestDamage;
