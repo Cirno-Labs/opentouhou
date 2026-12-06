@@ -14,6 +14,7 @@
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/sound.h"
+#include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/wait.h"
 

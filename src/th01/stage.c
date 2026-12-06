@@ -102,7 +102,7 @@ void Stage_HitTestCards(void)
             if (game->maximum_combo < game->combo) {
                 game->maximum_combo = game->combo;
             }
-            Hud_ScoreAndCombo();
+            Hud_ScoreAndCombo(m_Stage.score, m_Stage.combo);
             const uint8_t previous_cycle = game->flip_cycle++;
             if (previous_cycle % 10 == 0) {
                 const bool bomb = game->flip_cycle >= 140;

@@ -2,6 +2,7 @@
 
 #include "th01/display/sprite.h"
 #include "th01/display/tram.h"
+#include "th01/player.h"
 #include "th01/session.h"
 
 #include "core/base/assert.h"
@@ -258,10 +259,8 @@ void Hud_BombsPut(const int16_t previous)
     M_Resource(true, previous, false);
 }
 
-void Hud_ScoreAndCombo(void)
+void Hud_ScoreAndCombo(const uint32_t score, const int16_t combo)
 {
-    const uint32_t score = g_Stage->score;
-    const int16_t combo = g_Stage->combo;
     for (int32_t page = 1; page >= 0; page--) {
         Video_SelectDrawingPage(page);
         for (int32_t bank = 1; bank <= 3; bank += 2) {
@@ -341,7 +340,7 @@ void Hud_PutStage(void)
     }
 }
 
-void Hud_SnapNumbers(const bool first_stage)
+void Hud_SnapNumbers(const bool first_stage, const uint32_t score)
 {
     for (int32_t bank = 1; bank >= 0; bank--) {
         if (first_stage) {
@@ -352,8 +351,7 @@ void Hud_SnapNumbers(const bool first_stage)
                     bank * 16);
             }
             Video_SelectDrawingPage(0);
-            const uint32_t value =
-                bank == 1 ? g_Stage->score : g_Session->high_score;
+            const uint32_t value = bank == 1 ? score : g_Session->high_score;
             uint32_t divisor = 1000000;
             for (int32_t i = 0; i < 7; i++, divisor /= 10) {
                 M_DrawText(
@@ -406,7 +404,9 @@ void Hud_PutTimer(const uint16_t time)
     }
 }
 
-void Hud_Redraw(const bool first_stage, const uint16_t time)
+void Hud_Redraw(
+    const bool first_stage, const uint16_t time, const uint32_t score,
+    const int16_t combo)
 {
     if (first_stage) {
         Hud_SnapResources();
@@ -415,10 +415,10 @@ void Hud_Redraw(const bool first_stage, const uint16_t time)
     }
     Hud_PutStage();
     m_Hud.maximum_combo = 0;
-    Hud_SnapNumbers(first_stage);
+    Hud_SnapNumbers(first_stage, score);
     Hud_PutTimer(time);
     m_Hud.force_numbers = true;
-    Hud_ScoreAndCombo();
+    Hud_ScoreAndCombo(score, combo);
     m_Hud.force_numbers = false;
 }
 

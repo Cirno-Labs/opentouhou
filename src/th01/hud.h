@@ -1,7 +1,10 @@
 #pragma once
 
 #include "th01/assets/loaders/grf.h"
-#include "th01/stage.h"
+#include "th01/assets/loaders/ptn.h"
+#include "th01/display/text.h"
+
+#include "core/base/memory.h"
 
 // Caches fullwidth numerals and separate ASCII stage, difficulty and timer
 // glyphs from rom.
@@ -26,7 +29,7 @@ void Hud_LivesPut(int16_t previous);
 void Hud_BombsPut(int16_t previous);
 
 // Redraws the changed digits of score, high score and combo on both pages.
-void Hud_ScoreAndCombo(void);
+void Hud_ScoreAndCombo(uint32_t score, int16_t combo);
 
 // Snapshots the stage label from the current page, draws it, then copies
 // the 16-pixel row from page 0 to page 1 and finishes on drawing page 0.
@@ -37,14 +40,14 @@ void Hud_PutStage(void);
 
 // Snapshots the number backgrounds on first_stage, else restores the combo;
 // resets the displayed combo and copies the rows to page 1.
-void Hud_SnapNumbers(bool first_stage);
+void Hud_SnapNumbers(bool first_stage, uint32_t score);
 
 // Preserves the duplicate first-quarter snapshot at x=512 for both halves.
 void Hud_SnapTimer(uint16_t time);
 void Hud_PutTimer(uint16_t time);
 
 // Restores the stage HUD and redraws all numeric values.
-void Hud_Redraw(bool first_stage, uint16_t time);
+void Hud_Redraw(bool first_stage, uint16_t time, uint32_t score, int16_t combo);
 
 // Draws a centered red text line of at most five glyphs.
 void Hud_PutMessage(const char *text);

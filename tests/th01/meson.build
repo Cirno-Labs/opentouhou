@@ -69,7 +69,7 @@ th01_tests = [
   {'name': 'interleave', 'files': true},
   {'name': 'transition', 'files': true},
   {'name': 'scale2x', 'files': true},
-  {'name': 'hud', 'files': true, 'fakes': ['player', 'stage']},
+  {'name': 'hud', 'files': true, 'fakes': ['player']},
   {'name': 'hud_hp', 'files': true},
   {'name': 'extend', 'files': true},
   {'name': 'timer', 'files': true},

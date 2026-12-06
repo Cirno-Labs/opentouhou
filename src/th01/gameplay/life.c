@@ -81,7 +81,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     M_DefaultActors();
     Input_ResetMenu();
     Input_Consume(GAME_INPUT_PRESS_PAUSE);
-    Hud_ScoreAndCombo();
+    Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
     Input_DisableBomb(60);
     Stage_UpdateObstacles(Gameplay_StageSprites(), true);
     const BOSS_STRATEGY *const boss = Gameplay_Boss();
@@ -324,7 +324,7 @@ bool Gameplay_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         } else {
             if (g_Pellets->destroy_score_delta != 0) {
                 Stage_AddScore(g_Pellets->destroy_score_delta);
-                Hud_ScoreAndCombo();
+                Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
                 Pellets_ClearDestroyScore();
             }
             m_LifePhase = GP_LIFE_FRAME_BEGIN;
