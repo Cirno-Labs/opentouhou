@@ -67,8 +67,7 @@ TEST(gameover_drops_do_not_consume_rng)
     FIXTURE fixture;
     M_Init(&fixture);
     fake_Rng.cursor = 2;
-    fake_Miss.item_gameover = 1;
-    Items_Drop(300, 320);
+    Items_Drop(300, 320, true);
     CHECK_EQ_INT(fake_Rng.cursor, 2);
     for (size_t i = 0; i < 5; i++) {
         CHECK_EQ_INT(g_Items->slots[i].kind, ITEM_BIG_POWER);

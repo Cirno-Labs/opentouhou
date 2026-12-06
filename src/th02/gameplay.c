@@ -219,9 +219,11 @@ static STAGE_EVENT M_Control(void)
     }
     Player_Control(g_Stage->world.keys);
     uint8_t slowdown = g_Stage->world.slowdown;
-    Bomb_Update(
-        m_Gameplay.bomb, &slowdown, session->reduce_effects,
-        m_Gameplay.bomb_tail, m_Gameplay.fix_bomb_transition_overread);
+    if (Bomb_Update(
+            m_Gameplay.bomb, &slowdown, session->reduce_effects,
+            m_Gameplay.bomb_tail, m_Gameplay.fix_bomb_transition_overread)) {
+        Player_EndBomb();
+    }
     Stage_SetSlowdown(slowdown);
     if (m_Gameplay.flow.enemy_updates) {
         Enemies_Update(
@@ -250,9 +252,13 @@ static STAGE_EVENT M_UpdateEntities(void)
             &m_Gameplay.assets.patterns, session->stage,
             (uint8_t)session->rank);
     }
-    if (Player_Update(
-            g_Stage->world.frame, session->reduce_effects,
-            &m_Gameplay.assets.patterns, session->start_bombs)) {
+    const PLAYER_RESULT player = Player_Update(
+        g_Stage->world.frame, session->reduce_effects,
+        &m_Gameplay.assets.patterns, session->start_bombs);
+    if (player.drop_items) {
+        Items_Drop(player.drop_pos.x, player.drop_pos.y, player.last_life);
+    }
+    if (player.game_over) {
         Stage_Quit();
     }
     Items_Update(

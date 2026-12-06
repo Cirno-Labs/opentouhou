@@ -6,7 +6,6 @@
 #include "th02/display/draw.h"
 #include "th02/effects.h"
 #include "th02/input.h"
-#include "th02/player.h"
 #include "th02/random.h"
 
 #include "core/base/assert.h"
@@ -35,8 +34,17 @@ typedef struct {
     OPTION_SHOT (*option)(uint8_t level, uint8_t index);
 } SHOT_STRATEGY;
 
+// The player that Shots_Fire fires from.
+typedef struct {
+    uint8_t type;
+    ENTITY_POINT body;
+    ENTITY_POINT option;
+} SHOTS_ORIGIN;
+
 static SHOTS m_Shots;
 const SHOTS *const g_Shots = &m_Shots;
+
+static SHOTS_ORIGIN m_Origin;
 
 static const int16_t m_OptionOffsets[] = { 0, 48, -8, 56, -16, 64 };
 static const int16_t m_BodyDamage[] = { 5, 5, 4, 4, 3, 3, 3, 2, 2, 1 };
@@ -342,10 +350,9 @@ static BODY_SHOT M_BodyB(const uint8_t i)
         if (i >= 2) {
             if (m_Shots.target.y > 0) {
                 const int16_t y = Math16_Wrap(
-                    (int32_t)m_Shots.target.y - g_Player->current.y - 32);
+                    (int32_t)m_Shots.target.y - m_Origin.body.y - 32);
                 const int16_t x = Math16_Wrap(
-                    (int32_t)m_Shots.target.x - g_Player->current.x
-                    - shot.offset);
+                    (int32_t)m_Shots.target.x - m_Origin.body.x - shot.offset);
                 shot.angle = Math16_Angle(y, x) + Random_RingU8And(7) - 3;
             } else {
                 shot.angle = i == 2 ? 0xb7 : 0xc9;
@@ -462,7 +469,7 @@ static void M_Parameters(SHOTS_WEAPON *const weapon)
 
 static void M_Emit(const uint8_t back)
 {
-    const uint8_t type = g_Player->shot_type;
+    const uint8_t type = m_Origin.type;
     ASSERT(type < 3 && back < 2 && m_Shots.weapon.level <= 9);
     const SHOT_STRATEGY *const strategy = &m_Strategies[type];
     const uint8_t level = m_Shots.weapon.level;
@@ -481,9 +488,8 @@ static void M_Emit(const uint8_t back)
             shot->state = ENTITY_ACTIVE;
             shot->age = 0;
             shot->position[back] = (ENTITY_POINT) {
-                Math16_FromPixel(
-                    Math16_Wrap(g_Player->current.x + body.offset)),
-                Math16_FromPixel(Math16_Wrap(g_Player->current.y + 32)),
+                Math16_FromPixel(Math16_Wrap(m_Origin.body.x + body.offset)),
+                Math16_FromPixel(Math16_Wrap(m_Origin.body.y + 32)),
             };
             if (body.lift) {
                 shot->position[back].y =
@@ -510,8 +516,8 @@ static void M_Emit(const uint8_t back)
             shot->age = 1;
             shot->position[back] = (ENTITY_POINT) {
                 Math16_FromPixel(
-                    Math16_Wrap(g_Player->option[back].x + option.offset)),
-                Math16_FromPixel(g_Player->option[back].y),
+                    Math16_Wrap(m_Origin.option.x + option.offset)),
+                Math16_FromPixel(m_Origin.option.y),
             };
             shot->velocity = (ENTITY_POINT) { option.x, option.y };
             shot->sprite = m_Shots.weapon.parameter[1];
@@ -528,8 +534,13 @@ static void M_Emit(const uint8_t back)
     }
 }
 
-void Shots_Fire(const uint8_t back, const uint16_t keys)
+void Shots_Fire(
+    const uint8_t back, const uint16_t keys, const uint8_t type,
+    const ENTITY_POINT body, const ENTITY_POINT option)
 {
+    m_Origin.type = type;
+    m_Origin.body = body;
+    m_Origin.option = option;
     SHOTS_WEAPON *const weapon = &m_Shots.weapon;
     if ((keys & GAME_KEY_SHOT) != 0) {
         if (weapon->cycle[0] == 255) {

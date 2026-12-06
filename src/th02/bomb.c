@@ -10,7 +10,6 @@
 #include "th02/effects.h"
 #include "th02/hud.h"
 #include "th02/performance.h"
-#include "th02/player.h"
 #include "th02/random.h"
 #include "th02/score.h"
 
@@ -481,21 +480,23 @@ static const BOMB_STRATEGY *M_Strategy(const uint8_t type)
 void Bomb_Init(void)
 {
     memset(&m_Bomb, 0, sizeof(m_Bomb));
+    Bullets_SetBombing(false);
 }
 
 void Bomb_BeginStage(void)
 {
     m_Bomb.stage_bombs = 0;
     m_Bomb.active = 0;
+    Bullets_SetBombing(false);
 }
 
-void Bomb_Activate(void)
+bool Bomb_Activate(void)
 {
     if (m_Bomb.active != 0 || g_Score->bombs == 0) {
-        return;
+        return false;
     }
     m_Bomb.active = 1;
-    Player_BeginBomb();
+    Bullets_SetBombing(true);
     Score_UseBomb();
     Hud_DrawBombs(g_Score->bombs);
     m_Bomb.frame = 0;
@@ -506,6 +507,7 @@ void Bomb_Activate(void)
     m_Bomb.circle_frame = 0;
     m_Bomb.circle_done = 0;
     M_Clear();
+    return true;
 }
 
 void Bomb_Invalidate(const BOMB_ASSETS *const assets)
@@ -532,13 +534,13 @@ void Bomb_Invalidate(const BOMB_ASSETS *const assets)
     }
 }
 
-void Bomb_Update(
+bool Bomb_Update(
     const BOMB_ASSETS *const assets, uint8_t *const slowdown,
     const bool reduce_effects, const uint8_t *const transition_tail,
     const bool fix_transition_overread)
 {
     if (m_Bomb.active == 0) {
-        return;
+        return false;
     }
     ASSERT(g_PlayfieldPages->back < 2);
     m_Bomb.frame = Math16_Wrap(m_Bomb.frame + 1);
@@ -566,7 +568,8 @@ void Bomb_Update(
     }
     if (done) {
         m_Bomb.active = 0;
-        Player_EndBomb();
+        Bullets_SetBombing(false);
         Palette_SetTone(100);
     }
+    return done;
 }

@@ -56,6 +56,11 @@ void Bullets_SetTurnLimit(int16_t turn_limit)
     Fake_Called("Bullets_SetTurnLimit");
 }
 
+void Bullets_SetBombing(bool bombing)
+{
+    Fake_Called("Bullets_SetBombing");
+}
+
 void Bullets_SetSpawnLayers(uint8_t multiplier)
 {
     Fake_Called("Bullets_SetSpawnLayers");

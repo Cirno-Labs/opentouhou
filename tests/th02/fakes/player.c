@@ -32,12 +32,14 @@ void Player_Control(uint16_t keys)
     Fake_Called("Player_Control");
 }
 
-bool Player_Update(
+PLAYER_RESULT Player_Update(
     uint32_t frame, bool reduce_effects, const PATTERN_BANK *patterns,
     uint8_t start_bombs)
 {
     Fake_Called("Player_Update");
-    return Fake_GetReturn("Player_Update", 0) != 0;
+    return (PLAYER_RESULT) {
+        .game_over = Fake_GetReturn("Player_Update", 0) != 0,
+    };
 }
 
 void Player_Hit(void)
@@ -66,11 +68,6 @@ void Player_SyncOptions(uint8_t from, uint8_t to)
     Fake_Called("Player_SyncOptions");
 }
 
-void Player_BeginBomb(void)
-{
-    Fake_Called("Player_BeginBomb");
-}
-
 void Player_EndBomb(void)
 {
     Fake_Called("Player_EndBomb");
@@ -84,11 +81,6 @@ void Player_SyncPositionY(uint8_t page)
 void Player_PlaceOption(uint8_t page)
 {
     Fake_Called("Player_PlaceOption");
-}
-
-void Player_ClearMissGameOver(void)
-{
-    Fake_Called("Player_ClearMissGameOver");
 }
 
 void Player_DrawScene(const PATTERN_BANK *const patterns)

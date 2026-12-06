@@ -6,7 +6,6 @@
 #include "th02/display/draw.h"
 #include "th02/effects.h"
 #include "th02/hud.h"
-#include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/score.h"
 #include "th02/shots.h"
@@ -66,10 +65,12 @@ static void M_MissSparks(const uint8_t back, const int16_t count)
         count, true);
 }
 
-static void M_MissItems(const uint8_t back)
+static void M_MissItems(
+    PLAYER_RESULT *const result, const uint8_t back, const bool last_life)
 {
-    const ENTITY_POINT position = m_Player.position[back];
-    Items_Drop(position.x, position.y);
+    result->drop_items = true;
+    result->last_life = last_life;
+    result->drop_pos = m_Player.position[back];
 }
 
 static void M_InitMiss(void)
@@ -210,9 +211,13 @@ void Player_Control(const uint16_t keys)
     M_Move(back, dx, dy);
     m_Player.option[back].x = Math16_Wrap(m_Player.current.x - 16 - dx);
     m_Player.option[back].y = Math16_Wrap(m_Player.current.y + 16 - dy);
-    Shots_Fire(back, keys);
+    Shots_Fire(
+        back, keys, m_Player.shot_type, m_Player.current,
+        m_Player.option[back]);
     if ((keys & GAME_KEY_BOMB) != 0) {
-        Bomb_Activate();
+        if (Bomb_Activate()) {
+            m_Player.bomb_invincible = 1;
+        }
     }
 }
 
@@ -244,7 +249,8 @@ static void M_SyncCurrent(const uint8_t back)
 }
 
 static void M_UpdateMiss(
-    const PATTERN_BANK *const patterns, const uint8_t start_bombs)
+    PLAYER_RESULT *const result, const PATTERN_BANK *const patterns,
+    const uint8_t start_bombs)
 {
     ASSERT(g_PlayfieldPages->back < 2);
 
@@ -268,15 +274,13 @@ static void M_UpdateMiss(
         M_MissSparks(g_PlayfieldPages->back, 32);
         if (g_Score->lives == 0) {
             m_Miss.frame = 0;
-            m_Miss.item_gameover = 1;
-            M_MissItems(g_PlayfieldPages->back);
-            m_Miss.item_gameover = 0;
+            M_MissItems(result, g_PlayfieldPages->back, true);
             M_Kill();
         } else {
             ASSERT(g_Shots->weapon.level < sizeof(m_Power));
             Player_SetPower(m_Power[g_Shots->weapon.level]);
             Shots_SetWeaponLevel(Hud_DrawPower(m_Player.power));
-            M_MissItems(g_PlayfieldPages->back);
+            M_MissItems(result, g_PlayfieldPages->back, false);
         }
     } else if (m_Miss.frame < 43) {
         M_MoveMissY(g_PlayfieldPages->back, 4);
@@ -298,23 +302,24 @@ static void M_UpdateMiss(
     }
 }
 
-bool Player_Update(
+PLAYER_RESULT Player_Update(
     const uint32_t frame, const bool reduce_effects,
     const PATTERN_BANK *const patterns, const uint8_t start_bombs)
 {
     ASSERT(g_PlayfieldPages->back < 2);
+    PLAYER_RESULT result = { 0 };
     M_Protect();
     if (m_Player.invincibility != 0) {
         m_Player.invincibility--;
     }
     Shots_Update(reduce_effects, frame, patterns);
     if (m_Player.hit != 0) {
-        M_UpdateMiss(patterns, start_bombs);
+        M_UpdateMiss(&result, patterns, start_bombs);
         if (m_Player.hit == 255) {
             m_Player.hit = 0;
-            return true;
+            result.game_over = true;
         }
-        return false;
+        return result;
     }
     if ((m_Player.invincibility & 3u) < 3) {
         M_PutPlayer(
@@ -333,7 +338,7 @@ bool Player_Update(
             patterns, right, g_PlayfieldPages->scroll, m_Player.option_sprite,
             true);
     }
-    return false;
+    return result;
 }
 
 void Player_Hit(void)
@@ -361,11 +366,6 @@ void Player_SyncOptions(const uint8_t from, const uint8_t to)
     m_Player.option[to] = m_Player.option[from];
 }
 
-void Player_BeginBomb(void)
-{
-    m_Player.bomb_invincible = 1;
-}
-
 void Player_EndBomb(void)
 {
     m_Player.bomb_invincible = 0;
@@ -383,11 +383,6 @@ void Player_PlaceOption(const uint8_t page)
         Math16_Wrap(m_Player.current.x - 16),
         Math16_Wrap(m_Player.current.y + 16),
     };
-}
-
-void Player_ClearMissGameOver(void)
-{
-    m_Miss.item_gameover = 0;
 }
 
 void Player_DrawScene(const PATTERN_BANK *const patterns)

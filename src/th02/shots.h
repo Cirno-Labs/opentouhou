@@ -77,9 +77,12 @@ void Shots_SetWeaponLevel(uint8_t level);
 // Points homing fire at a point, for boss intros and attacks.
 void Shots_SetTarget(ENTITY_POINT target);
 
-// Fires for keys, keeping retail's diagonal precedence, signed speed
-// quirks and first-cycle firing priority.
-void Shots_Fire(uint8_t back, uint16_t keys);
+// Fires for keys from the player's body and its option on page back, for
+// shot type 0..2, keeping retail's diagonal precedence, signed speed quirks
+// and first-cycle firing priority.
+void Shots_Fire(
+    uint8_t back, uint16_t keys, uint8_t type, ENTITY_POINT body,
+    ENTITY_POINT option);
 
 // Returns the shot damage inside the box for level 0..9, back 0..1; as in
 // retail, edges are strict. The caller adds the damage to score.delta's

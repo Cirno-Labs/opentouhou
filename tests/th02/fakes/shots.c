@@ -48,7 +48,9 @@ void Shots_SetTarget(ENTITY_POINT target)
     Fake_Called("Shots_SetTarget");
 }
 
-void Shots_Fire(uint8_t back, uint16_t keys)
+void Shots_Fire(
+    uint8_t back, uint16_t keys, uint8_t type, ENTITY_POINT body,
+    ENTITY_POINT option)
 {
     Fake_Called("Shots_Fire");
 }

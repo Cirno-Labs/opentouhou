@@ -29,9 +29,17 @@ extern const PLAYER *const g_Player;
 typedef struct {
     uint8_t frame;
     uint8_t stage_misses;
-    uint8_t item_gameover;
     uint8_t active;
 } MISS;
+
+// What a player frame leaves to gameplay.
+typedef struct {
+    // Drops the items of a miss at drop_pos, the miss position.
+    bool drop_items;
+    bool last_life; // with no life left, which drops only big power items
+    ENTITY_POINT drop_pos;
+    bool game_over; // hit reached 255
+} PLAYER_RESULT;
 
 extern const MISS *const g_PlayerMiss;
 
@@ -52,8 +60,8 @@ void Player_Invalidate(bool reduce_effects);
 // signed speed quirks.
 void Player_Control(uint16_t keys);
 
-// Runs and draws one player frame; returns true on game over (hit 255).
-bool Player_Update(
+// Runs and draws one player frame.
+PLAYER_RESULT Player_Update(
     uint32_t frame, bool reduce_effects, const PATTERN_BANK *patterns,
     uint8_t start_bombs);
 
@@ -72,9 +80,6 @@ void Player_AddPower(int16_t delta);
 // Copies the option at from into to, for boss-intro positioning.
 void Player_SyncOptions(uint8_t from, uint8_t to);
 
-// Starts a bomb's invincibility.
-void Player_BeginBomb(void);
-
 // Ends a bomb's invincibility and starts its recovery invincibility.
 void Player_EndBomb(void);
 
@@ -83,9 +88,6 @@ void Player_SyncPositionY(uint8_t page);
 
 // Places page's option below-left of the player, for boss intros.
 void Player_PlaceOption(uint8_t page);
-
-// Clears the gameover-drop flag.
-void Player_ClearMissGameOver(void);
 
 // Draws the player into a boss scene with both type-A options, whatever
 // the shot and power.
