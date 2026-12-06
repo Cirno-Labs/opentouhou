@@ -14,6 +14,7 @@
 #include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/scene.h"
+#include "th03/scenes/scores.h"
 #include "th03/version.h"
 #include "th03/wait.h"
 
@@ -84,32 +85,32 @@ static RESULT M_Init(void)
     }
     Audio_InitEffects(m_Program.pmd);
     MUST(Fonts_Load(&m_Font));
-    MUST(Title_Load(
+    MUST(TitleAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));
-    MUST(Selection_Load(
+    MUST(SelectionAssets_Load(
         Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.selection));
-    MUST(StageIntro_Load(
+    MUST(StageIntroAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.stage_intro));
     MUST(GameplayAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.battle));
-    MUST(Scores_Load(
+    MUST(ScoresAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.scores));
-    MUST(Winner_Load(
+    MUST(WinnerAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.winner));
-    MUST(GameOver_Load(
+    MUST(GameOverAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.game_over));
     MUST(Cutscene_Load(
         Shell_GetFiles(), &m_Font, m_Assets.title.gaiji,
         Arena_Allocator(&m_Arena), &m_Assets.cutscenes));
-    MUST(Ending_Load(
+    MUST(EndingAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.ending));
-    MUST(MusicRoom_Load(
+    MUST(MusicRoomAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.music_room));
     Video_Init(Arena_Allocator(&m_Arena));

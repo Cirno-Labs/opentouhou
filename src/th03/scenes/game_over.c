@@ -1,12 +1,16 @@
 #include "th03/scenes/game_over.h"
 
+#include "th03/assets/loaders/game_over.h"
 #include "th03/assets/loaders/pictures.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/video.h"
+#include "th03/input.h"
 #include "th03/program.h"
+#include "th03/session.h"
+#include "th03/wait.h"
 
 #include "core/base/assert.h"
 
@@ -47,33 +51,6 @@ typedef struct {
 
 static GAME_OVER m_GameOver;
 static const CLIP m_Screen = { 0, 0, 639, 399 };
-
-RESULT GameOver_Load(
-    VFS *const files, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, GAME_OVER_ASSETS *const out)
-{
-    memset(out, 0, sizeof(*out));
-    MUST(Pictures_Load(files, "CONTI.PI", allocator, &out->continuing));
-    MUST(Pictures_Load(files, "OVER.PI", allocator, &out->over));
-    FAIL_IF(
-        out->continuing.width != 640 || out->continuing.height != 400
-            || out->over.width != 640 || out->over.height != 400,
-        "Invalid continue background geometry");
-    READER reader;
-    MUST(Vfs_Open(files, "CONTI.CD2", VFS_STREAM, &reader));
-    const RESULT result = Sprites_LoadCdg(&reader, allocator, &out->choices);
-    Reader_Close(&reader);
-    MUST(result);
-    FAIL_IF(
-        out->choices.width != 96 || out->choices.height != 41
-            || out->choices.count != 4,
-        "Invalid continue choices geometry");
-    for (uint8_t digit = 0; digit < 4; digit++) {
-        const char text[2] = { (char)('0' + digit), '\0' };
-        MUST(Fonts_LoadGlyph(font, text, &out->digits[digit]));
-    }
-    return OK;
-}
 
 static void M_Fade(const GAME_OVER_PHASE phase, const PALETTE_FADE_KIND kind)
 {

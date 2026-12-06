@@ -1,14 +1,15 @@
 #include "th03/scenes/music_room.h"
 
 #include "tests/th03/fakes/fake.h"
+#include "th03/assets/loaders/music_room.h"
 
 #include <string.h>
 
-RESULT MusicRoom_Load(
+RESULT MusicRoomAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const out)
 {
-    Fake_Called("MusicRoom_Load");
+    Fake_Called("MusicRoomAssets_Load");
     memset(out, 0, sizeof(*out));
     return OK;
 }

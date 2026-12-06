@@ -1,0 +1,26 @@
+#pragma once
+
+// Loads what the high score list draws: its background, difficulties,
+// alphabet and labels.
+
+#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/sprites.h"
+
+#include "core/gfx/types.h"
+#include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
+#include "pc98/zun/pi.h"
+
+typedef struct {
+    PI_IMAGE background;
+    SPRITE_BANK difficulties[4];
+    BFNT alphabet[2];
+    FONTS_TEXT characters[10];
+    GFX_COLOR palette[16];
+} SCORES_ASSETS;
+
+// Loads the high score list background, difficulty pictures and bitmap
+// alphabet. Character labels are resolved from authored Unicode while loading.
+RESULT ScoresAssets_Load(
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    SCORES_ASSETS *out);

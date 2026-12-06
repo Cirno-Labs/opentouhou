@@ -2,7 +2,7 @@
 #include "tests/test_dir.h"
 #include "tests/th03/fakes/fonts.h"
 #include "tests/th03/fakes/pictures.h"
-#include "th03/scenes/music_room.h"
+#include "th03/assets/loaders/music_room.h"
 
 #include "core/base/arena.h"
 
@@ -58,7 +58,7 @@ static void M_Load(const uint8_t invalid)
     fake_Pictures.width = invalid == 4 ? 320 : 640;
     fake_Pictures.height = 400;
     const bool loaded = Result_Ignore(
-        MusicRoom_Load(files, nullptr, Arena_Allocator(&arena), &assets));
+        MusicRoomAssets_Load(files, nullptr, Arena_Allocator(&arena), &assets));
     CHECK_EQ_INT(loaded, invalid == 0 || invalid == 3);
     if (loaded) {
         CHECK_EQ_INT(fake_Fonts.text_count, 21 + 380);
