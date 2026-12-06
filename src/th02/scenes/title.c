@@ -1,12 +1,12 @@
 #include "th02/scenes/title.h"
 
+#include "th02/assets/loaders/saves.h"
 #include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/program.h"
 #include "th02/scenes/high_scores.h"
 #include "th02/session.h"
 #include "th02/settings.h"
@@ -670,7 +670,6 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 
 static RESULT M_Begin(const SCENE from)
 {
-    Program_Enter(from);
     if (from == SCENE_MUSIC_ROOM
         || (from == SCENE_SCORE_BROWSE
             && m_Opening.program.phase == M_PHASE_SCORES)) {
@@ -722,7 +721,6 @@ const SCENE_STRATEGY g_SceneTitle = {
 
 static RESULT M_OpeningBegin(const SCENE from)
 {
-    Program_Enter(from);
     Palette_SetTone(0);
     Text_ClearConsole();
     Draw_ClipReset();

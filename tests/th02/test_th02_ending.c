@@ -108,15 +108,15 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     f->session.skill = 77;
 }
 
-// Begins the scene over the fixture; it restarts the VSync counters.
+// Begins the scene over the fixture after restarting the VSync counters, as
+// the driver's enter hook does when the ending follows gameplay.
 static void M_EndingBegin(ENDING_FIXTURE *const f)
 {
     fake_Assets.ending = f->assets;
     TestSession_Set(f->session);
     fake_Saves.clears.extra_unlocked = f->extra_unlocked;
-    const int entered = Fake_CallCount("Program_Enter");
+    Wait_BeginProgram();
     CHECK(Result_Log(g_SceneEnding.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(Fake_CallCount("Program_Enter"), entered + 1);
 }
 
 typedef struct {

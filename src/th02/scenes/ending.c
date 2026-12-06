@@ -1,14 +1,15 @@
 #include "th02/scenes/ending.h"
 
 #include "th02/assets/loaders/ending.h"
+#include "th02/assets/loaders/fonts.h"
 #include "th02/assets/loaders/pictures.h"
+#include "th02/assets/loaders/saves.h"
 #include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/program.h"
 #include "th02/scenes/high_scores.h"
 #include "th02/session.h"
 #include "th02/wait.h"
@@ -1411,7 +1412,6 @@ static bool M_Run(
 
 static RESULT M_Begin(const SCENE from)
 {
-    Program_Enter(from);
     Draw_ClipReset();
     Text_SetGaiji(&g_Assets->ending.gaiji);
     CLEARS clears;

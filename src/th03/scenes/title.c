@@ -8,10 +8,10 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/program.h"
 #include "th03/scenes/music_room.h"
 #include "th03/scenes/select.h"
 #include "th03/session.h"
+#include "th03/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/result.h"
@@ -727,7 +727,6 @@ const MENU_STRATEGY g_TitleMenu = {
 
 static RESULT M_Begin(const SCENE from)
 {
-    Program_Enter(from);
     if (m_Started) {
         M_Return();
     } else {
@@ -746,7 +745,6 @@ static RESULT M_OpeningBegin(const SCENE from)
 {
     Select_Init();
     MusicRoom_Init();
-    Program_Enter(from);
     Input_Reset();
     m_Started = false;
     const SESSION *const session = g_Session;

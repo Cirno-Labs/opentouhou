@@ -2,7 +2,6 @@
 
 #include "tests/th02/fakes/fake.h"
 #include "th02/assets/loaders/ending.h"
-#include "th02/program.h"
 
 #include <string.h>
 
@@ -17,7 +16,6 @@ RESULT EndingAssets_Load(
 static RESULT M_Begin(const SCENE from)
 {
     Fake_Called("Ending_Begin");
-    Program_Enter(from);
     return OK;
 }
 

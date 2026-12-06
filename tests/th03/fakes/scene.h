@@ -14,6 +14,8 @@ typedef struct {
     // What g_SceneStack shows.
     SCENE_STACK stack;
     SCENE_EVENT event;
+    // The hook Scene_Register was given.
+    SCENE_ENTER enter;
 } FAKE_SCENE;
 
 extern FAKE_SCENE fake_Scene;

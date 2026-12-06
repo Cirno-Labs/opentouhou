@@ -10,12 +10,12 @@
 #include "th03/display/video.h"
 #include "th03/gameplay.h"
 #include "th03/input.h"
-#include "th03/program.h"
 #include "th03/scenes/select.h"
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
+#include "shell/game.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -235,7 +235,6 @@ static RESULT M_Begin(const SCENE from)
             Session_ClearScores();
         }
     }
-    Program_Enter(from);
     Audio_StopSong();
     Shell_RequestSaveSettings();
     M_Start(

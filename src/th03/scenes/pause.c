@@ -3,7 +3,8 @@
 #include "th03/audio.h"
 #include "th03/gameplay.h"
 #include "th03/input.h"
-#include "th03/program.h"
+#include "th03/session.h"
+#include "th03/wait.h"
 
 #include "pc98/zun/palette.h"
 

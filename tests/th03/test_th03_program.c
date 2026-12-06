@@ -230,9 +230,9 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     }
     Input_Keep(g_Input, true);
     fake_Scene.stack.scenes[0] = SCENE_SELECT;
-    Program_Enter(SCENE_TITLE);
+    fake_Scene.enter(SCENE_TITLE);
     fake_Scene.stack.scenes[0] = SCENE_TITLE;
-    Program_Enter(SCENE_NONE);
+    fake_Scene.enter(SCENE_NONE);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);
     CHECK_EQ_INT(g_InputKept->single, 0);
@@ -242,17 +242,17 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     }
     Input_Keep(g_Input, true);
     fake_Scene.stack.scenes[0] = SCENE_MUSIC_ROOM;
-    Program_Enter(SCENE_TITLE);
+    fake_Scene.enter(SCENE_TITLE);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     CHECK(g_WaitVSync->count2 != 0);
     CHECK(g_InputKept->single != 0);
     fake_Scene.stack.scenes[0] = SCENE_STAGE_INTRO;
-    Program_Enter(SCENE_SELECT);
+    fake_Scene.enter(SCENE_SELECT);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAINL);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);
     CHECK_EQ_INT(g_InputKept->single, 0);
     fake_Scene.stack.scenes[0] = SCENE_BATTLE;
-    Program_Enter(SCENE_STAGE_INTRO);
+    fake_Scene.enter(SCENE_STAGE_INTRO);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
     fake_Scene.stack.scenes[0] = SCENE_STAGE_INTRO;
     g_GameDesc.shutdown();

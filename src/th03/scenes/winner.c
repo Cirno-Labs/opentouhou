@@ -8,7 +8,6 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/program.h"
 #include "th03/scenes/select.h"
 #include "th03/scenes/stage_intro.h"
 #include "th03/session.h"
@@ -246,7 +245,6 @@ static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     const uint8_t played[2] = { session->paletted[0], session->paletted[1] };
-    Program_Enter(from);
     Audio_ResetEffects();
     const SCENE_EVENT next = M_Next();
     if (next == SCENE_EVENT_GAME_CLEAR

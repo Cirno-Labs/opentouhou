@@ -2,7 +2,7 @@
 
 #include "tests/th02/fakes/fake.h"
 #include "th02/assets/loaders/title.h"
-#include "th02/program.h"
+#include "th02/session.h"
 
 #include <string.h>
 
@@ -20,7 +20,6 @@ static RESULT M_Begin(const SCENE from)
     if (from != SCENE_NONE) {
         Fake_Called("Title_Begin");
     }
-    Program_Enter(from);
     return OK;
 }
 
@@ -47,7 +46,6 @@ const SCENE_STRATEGY g_SceneTitle = {
 
 static RESULT M_OpeningBegin(const SCENE from)
 {
-    Program_Enter(from);
     const bool demo = from == SCENE_GAMEPLAY && g_Session->demo_num != 0;
     Scene_Notify(demo ? SCENE_EVENT_OPEN_SCORES : SCENE_EVENT_DONE);
     return OK;

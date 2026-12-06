@@ -15,11 +15,6 @@ static PROGRAM_KIND m_Kind;
 
 const PROGRAM_KIND *const g_ProgramKind = &m_Kind;
 
-void Program_Enter(const SCENE from)
-{
-    Fake_Called("Program_Enter");
-}
-
 void Program_SkipLogo(void)
 {
     Fake_Called("Program_SkipLogo");

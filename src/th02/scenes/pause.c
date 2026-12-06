@@ -4,7 +4,6 @@
 #include "th02/display/text.h"
 #include "th02/gameplay.h"
 #include "th02/input.h"
-#include "th02/program.h"
 #include "th02/stage.h"
 #include "th02/wait.h"
 

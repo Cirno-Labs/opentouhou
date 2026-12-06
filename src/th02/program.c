@@ -176,6 +176,37 @@ static RESULT M_ImportSettings(VFS *const files)
     return OK;
 }
 
+// Names the program that runs scene; the name entry runs in the one that
+// leads to it.
+static PROGRAM_KIND M_Kind(const SCENE scene)
+{
+    switch (scene) {
+    case SCENE_GAMEPLAY:
+    case SCENE_PAUSE:
+    case SCENE_BONUS:
+    case SCENE_GAME_OVER:
+        return PROGRAM_MAIN;
+    case SCENE_ENDING:
+        return PROGRAM_ENDING;
+    case SCENE_SCORE_ENTRY:
+        return m_Program.program;
+    default:
+        return PROGRAM_OPENING;
+    }
+}
+
+// Enters the program that runs the scene beginning after from. Clears the
+// VSync counters when the program changes, or after the launcher's logo, as
+// each executable starts them anew.
+static void M_Enter(const SCENE from)
+{
+    const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
+    if (from == SCENE_NONE || from == SCENE_LOGO || program != M_Kind(from)) {
+        Wait_BeginProgram();
+    }
+    m_Program.program = program;
+}
+
 static RESULT M_Init(void)
 {
     m_Program.display.font_saved = false;
@@ -224,7 +255,7 @@ static RESULT M_Init(void)
 
     Session_Init();
     Session_SetReduceEffects(g_Settings->reduce_effects);
-    MUST(Scene_Register());
+    MUST(Scene_Register(M_Enter));
     MUST(Present_Init());
     m_Program.initialized = true;
     return OK;
@@ -318,34 +349,6 @@ void Program_EnableLiveClock(void)
 bool Program_Failed(void)
 {
     return m_Program.failed;
-}
-
-// Names the program that runs scene; the name entry runs in the one that
-// leads to it.
-static PROGRAM_KIND M_Kind(const SCENE scene)
-{
-    switch (scene) {
-    case SCENE_GAMEPLAY:
-    case SCENE_PAUSE:
-    case SCENE_BONUS:
-    case SCENE_GAME_OVER:
-        return PROGRAM_MAIN;
-    case SCENE_ENDING:
-        return PROGRAM_ENDING;
-    case SCENE_SCORE_ENTRY:
-        return m_Program.program;
-    default:
-        return PROGRAM_OPENING;
-    }
-}
-
-void Program_Enter(const SCENE from)
-{
-    const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
-    if (from == SCENE_NONE || from == SCENE_LOGO || program != M_Kind(from)) {
-        Wait_BeginProgram();
-    }
-    m_Program.program = program;
 }
 
 const GAME_DESC g_GameDesc = {

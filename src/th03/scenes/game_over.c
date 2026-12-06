@@ -7,7 +7,6 @@
 #include "th03/display/draw.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/program.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -215,7 +214,6 @@ static void M_Update(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    Program_Enter(from);
     M_Start(&g_Assets->game_over);
     return OK;
 }

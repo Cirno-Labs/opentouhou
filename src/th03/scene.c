@@ -78,8 +78,11 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
 };
 
+static SCENE_ENTER m_Enter;
+
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 {
+    m_Enter(from);
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 
@@ -91,8 +94,9 @@ static const SCENE_FLOW m_Flow = {
     .end_scene = SceneStrategy_End,
 };
 
-RESULT Scene_Register(void)
+RESULT Scene_Register(const SCENE_ENTER enter)
 {
+    m_Enter = enter;
     MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
     Scene_Init(&m_Flow, &g_HeapAllocator);
     return Scene_Apply() != SCENE_APPLY_QUIT
