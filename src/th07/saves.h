@@ -54,12 +54,6 @@
 #define HIGH_SCORE_DEFAULT_MAGIC 0x53594d44 // "DMYS"
 #define SPELL_CARD_MAGIC 0x4b544143 // "CATK"
 
-// Identify retail th07.exe 1.00b, so its saves and score file carry the
-// size and checksum (unsorted433e90.cpp, ChecksumExecutable) ZUN's exe
-// checks before accepting them. Never checked on read.
-#define EXE_SIZE ((uint32_t)650752)
-#define EXE_CHECKSUM ((uint32_t)0xaec5445c)
-
 // Holds the values that the result screen takes from outside the
 // simulation.
 typedef struct {

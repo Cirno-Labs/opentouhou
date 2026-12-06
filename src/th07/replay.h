@@ -24,6 +24,12 @@
 // late, as that game's do. Recording is unchanged. With the fix disabled,
 // playback is retail's.
 
+// Identify retail th07.exe 1.00b, so its replays and score file carry the
+// size and checksum (unsorted433e90.cpp, ChecksumExecutable) ZUN's exe
+// checks before accepting them. Never checked on read.
+#define EXE_SIZE ((uint32_t)650752)
+#define EXE_CHECKSUM ((uint32_t)0xaec5445c)
+
 typedef enum {
     REPLAY_RECORD = 0,
     REPLAY_PLAY = 1,
