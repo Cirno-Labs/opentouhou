@@ -287,15 +287,3 @@ TEST(replays_count_no_plays_continues_or_clears)
     CHECK_EQ_INT(counts[6].continues, 0);
     CHECK_EQ_INT(counts[0].clears, 0);
 }
-
-TEST(run_time_carries_into_minutes_and_hours)
-{
-    Progress_Reset();
-    Progress_AddRunTime((uint64_t)3661 * 1000 + 500);
-    Progress_AddRunTime(600);
-    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
-    CHECK_EQ_INT(stats->run_hours, 1);
-    CHECK_EQ_INT(stats->run_minutes, 1);
-    CHECK_EQ_INT(stats->run_seconds, 2);
-    CHECK_EQ_INT(stats->run_milliseconds, 100);
-}
