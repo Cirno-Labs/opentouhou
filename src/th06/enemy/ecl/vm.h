@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th06/enemy/ecl/file.h"
-#include "th06/enemy/enemy.h"
+#include "th06/enemy/manager.h"
 
 #include "stg/timer.h"
 

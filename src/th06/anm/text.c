@@ -1,7 +1,7 @@
 #include "th06/anm/text.h"
 
-#include "th06/anm/anm.h"
 #include "th06/anm/texture.h"
+#include "th06/anm/vm.h"
 
 #include "core/base/cp932.h"
 #include "core/base/log.h"

@@ -1,9 +1,9 @@
-#include "th06/enemy/ecl/ecl.h"
+#include "th06/enemy/ecl/vm.h"
 
 #include "th06/anm.h"
 #include "th06/bullet.h"
 #include "th06/enemy/ecl/vars.h"
-#include "th06/enemy/enemy.h"
+#include "th06/enemy/manager.h"
 #include "th06/session.h"
 #include "th06/stage.h"
 

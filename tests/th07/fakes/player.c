@@ -1,4 +1,4 @@
-// Implements th07/player/player.h: answers the aim and contact
+// Implements th07/player/character.h: answers the aim and contact
 // queries from fake_Player and the damage queries from fake_PlayerShots,
 // and records them there; there is no player to move.
 #include "th07/player.h"

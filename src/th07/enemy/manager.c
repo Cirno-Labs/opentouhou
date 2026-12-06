@@ -1,8 +1,8 @@
-#include "th07/enemy/enemy.h"
+#include "th07/enemy/manager.h"
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/enemy/ecl/ecl.h"
+#include "th07/enemy/ecl/vm.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/item.h"

@@ -1,4 +1,4 @@
-#include "th06/gui/gui.h"
+#include "th06/gui/state.h"
 
 #include "th06/anm.h"
 #include "th06/ascii.h"

@@ -3,7 +3,7 @@
 #include "th06/anm.h"
 #include "th06/bomb.h"
 #include "th06/effect.h"
-#include "th06/player/player.h"
+#include "th06/player/character.h"
 #include "th06/player/shot_type.h"
 #include "th06/playfield.h"
 #include "th06/session.h"

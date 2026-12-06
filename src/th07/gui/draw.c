@@ -3,7 +3,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/enemy.h"
-#include "th07/gui/gui.h"
+#include "th07/gui/state.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/saves.h"

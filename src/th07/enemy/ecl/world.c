@@ -1,7 +1,7 @@
 #include "th07/anm.h"
 #include "th07/effect.h"
 #include "th07/enemy/ecl/vars.h"
-#include "th07/enemy/enemy.h"
+#include "th07/enemy/manager.h"
 #include "th07/item.h"
 #include "th07/player.h"
 #include "th07/session.h"

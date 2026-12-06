@@ -1,4 +1,4 @@
-#include "th07/gui/gui.h"
+#include "th07/gui/state.h"
 
 #include "th07/anm.h"
 #include "th07/bullet.h"
@@ -7,7 +7,7 @@
 #include "th07/files.h"
 #include "th07/game_time.h"
 #include "th07/gui/draw.h"
-#include "th07/gui/gui.h"
+#include "th07/gui/state.h"
 #include "th07/gui/text_image.h"
 #include "th07/item.h"
 #include "th07/player.h"

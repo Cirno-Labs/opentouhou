@@ -1,4 +1,4 @@
-// Implements th06/anm/anm.h: records loads and releases in fake_Anm and
+// Implements th06/anm/vm.h: records loads and releases in fake_Anm and
 // runs no scripts.
 #include "th06/anm.h"
 

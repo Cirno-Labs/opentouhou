@@ -5,7 +5,7 @@
 #include "th07/effect.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/player/player.h"
+#include "th07/player/character.h"
 #include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/sound.h"

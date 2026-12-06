@@ -6,7 +6,7 @@
 #include "th07/bullet.h"
 #include "th07/effect.h"
 #include "th07/enemy.h"
-#include "th07/enemy/ecl/ecl.h"
+#include "th07/enemy/ecl/vm.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/session.h"

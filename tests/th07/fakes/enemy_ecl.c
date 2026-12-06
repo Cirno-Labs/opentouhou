@@ -1,7 +1,7 @@
-// Implements th07/enemy/ecl/ecl.h: records the started subs in fake_Ecl and
+// Implements th07/enemy/ecl/vm.h: records the started subs in fake_Ecl and
 // runs no script.
 #include "tests/th07/fakes/fake.h"
-#include "th07/enemy/ecl/ecl.h"
+#include "th07/enemy/ecl/vm.h"
 
 #include "core/base/utils.h"
 #include "stg/timer.h"
