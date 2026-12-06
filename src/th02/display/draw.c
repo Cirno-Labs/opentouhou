@@ -1048,19 +1048,19 @@ static void M_Gaiji(
 }
 
 void Draw_Gaiji(
-    const GAIJI *const bank, const int16_t left, const int16_t top,
+    const TEXT_GLYPH *const gaiji, const int16_t left, const int16_t top,
     const uint8_t glyph, const uint8_t color, const bool carry)
 {
     const uint16_t selected = glyph + (carry ? 1 : 0);
     const uint16_t offset =
         (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
     M_Gaiji(
-        bank->rows[selected == 256 ? 128 : selected], offset,
+        gaiji[selected == 256 ? 128 : selected].rows, offset,
         (uint16_t)left & 7, color);
 }
 
 void Draw_GaijiString(
-    const GAIJI *const bank, const int16_t left, const int16_t top,
+    const TEXT_GLYPH *const gaiji, const int16_t left, const int16_t top,
     const int16_t step, const uint8_t *glyphs, const uint8_t color)
 {
     uint16_t offset = (uint16_t)((uint16_t)top * 80u);
@@ -1068,7 +1068,7 @@ void Draw_GaijiString(
     while (*glyphs != 0) {
         offset = (uint16_t)(offset + (x >> 3));
         const uint16_t shift = x & 7;
-        M_Gaiji(bank->rows[*glyphs++], offset, shift, color);
+        M_Gaiji(gaiji[*glyphs++].rows, offset, shift, color);
         x = (uint16_t)(shift + (uint16_t)step);
     }
 }

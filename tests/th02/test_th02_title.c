@@ -259,7 +259,7 @@ static void M_Init(FIXTURE *const f)
     for (size_t i = 0; i < TITLE_FLASH_COUNT; i++) {
         assets->flash[i] = image.view;
     }
-    assets->glyphs = &assets->gaiji;
+    assets->glyphs = assets->gaiji;
     for (size_t i = 0; i < HIGH_SCORES_DATE_GLYPHS; i++) {
         fake_Assets.scores.dates[i] =
             TestTram_Glyph((uint16_t)(HIGH_SCORES_DATE_FIRST + i), false);

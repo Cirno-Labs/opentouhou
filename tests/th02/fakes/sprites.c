@@ -81,7 +81,7 @@ RESULT Sprites_LoadLogo(VFS *files, const ALLOCATOR *allocator, BFNT *out)
         : OK;
 }
 
-RESULT Sprites_LoadGaiji(VFS *files, VFS_MODE mode, GAIJI *out)
+RESULT Sprites_LoadGaiji(VFS *files, VFS_MODE mode, TEXT_GLYPH out[256])
 {
     Fake_Called("Sprites_LoadGaiji");
     return Fake_GetReturn("Sprites_LoadGaiji", 0) != 0

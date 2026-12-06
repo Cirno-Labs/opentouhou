@@ -9,12 +9,13 @@
 
 #include "core/io/reader.h"
 #include "core/text/font_rom.h"
+#include "pc98/zun/bfnt.h"
 
 typedef struct {
     FONT_ROM *rom;
 } TEXT_FONT;
 
-typedef struct {
+typedef struct TEXT_GLYPH {
     uint16_t rows[16];
     uint8_t advance;
 } TEXT_GLYPH;
@@ -68,3 +69,7 @@ RESULT Fonts_ReadTramText(
 // Resolves one Unicode code point through text RAM's ANK/JIS selectors.
 RESULT Fonts_LoadTramGlyph(
     const TEXT_FONT *font, uint32_t code_point, TEXT_GLYPH *out);
+
+// Resolves the 256 two-color 16x16 gaiji in a decoded BFNT bank.
+// Keeps out unchanged if the bank does not have the required geometry.
+RESULT Fonts_LoadGaiji(const BFNT *bank, TEXT_GLYPH out[256]);

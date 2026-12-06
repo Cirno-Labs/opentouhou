@@ -246,7 +246,7 @@ static void M_RotatedRectangle(
 }
 
 static void M_Score(
-    const GAIJI *const gaiji, const int32_t score, const int16_t top)
+    const TEXT_GLYPH *const gaiji, const int32_t score, const int16_t top)
 {
     int32_t divisor = 10000000;
     bool significant = false;
@@ -409,8 +409,8 @@ static void M_DrawCredits(
 // Skill 77 has its own title.
 static void M_DrawVerdictRow(
     const ENDING_LABELS *const labels, const ENDING_TEXT_SCRIPT *const titles,
-    const GAIJI *const gaiji, const SESSION *const session, const uint8_t row,
-    const uint16_t style)
+    const TEXT_GLYPH *const gaiji, const SESSION *const session,
+    const uint8_t row, const uint16_t style)
 {
     ASSERT(row <= 8 && row != 7);
     ASSERT(
@@ -1164,7 +1164,7 @@ static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
                 M_DrawVerdictRow(
                     &m_Verdict.assets->labels,
                     &m_Verdict.assets->verdict[m_Verdict.route],
-                    &m_Verdict.assets->gaiji, m_Verdict.session, row->row,
+                    m_Verdict.assets->gaiji, m_Verdict.session, row->row,
                     m_Verdict.style);
             }
             M_BeginReveal(
@@ -1396,7 +1396,7 @@ static bool M_Run(
 static RESULT M_Begin(const SCENE from)
 {
     Draw_ClipReset();
-    Text_SetGaiji(&g_Assets->ending.gaiji);
+    Text_SetGaiji(g_Assets->ending.gaiji);
     CLEARS clears;
     Saves_GetClears(g_HighScores, &clears);
     M_Open(&g_Assets->ending, g_Session, clears.extra_unlocked);

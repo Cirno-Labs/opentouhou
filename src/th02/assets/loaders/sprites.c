@@ -380,7 +380,7 @@ static RESULT M_GameplayLoad(
     for (uint16_t slot = 48; slot < 128; slot++) {
         MUST(Patterns_ConvertTiny(&assets->patterns, slot));
     }
-    return Sprites_LoadGaiji(files, VFS_IN_MEMORY, &assets->gaiji);
+    return Sprites_LoadGaiji(files, VFS_IN_MEMORY, assets->gaiji);
 }
 
 static void M_FreeGameplay(GAMEPLAY_ASSETS *const assets)
@@ -525,11 +525,11 @@ RESULT Sprites_LoadLogo(
 }
 
 RESULT Sprites_LoadGaiji(
-    VFS *const files, const VFS_MODE mode, GAIJI *const out)
+    VFS *const files, const VFS_MODE mode, TEXT_GLYPH out[256])
 {
     BFNT font;
     MUST(M_Bfnt(files, "mikoft.bft", mode, &g_HeapAllocator, &font));
-    const RESULT result = Text_RegisterGaiji(out, &font);
+    const RESULT result = Fonts_LoadGaiji(&font, out);
     Mem_Free((void *)font.pixels);
     return result;
 }

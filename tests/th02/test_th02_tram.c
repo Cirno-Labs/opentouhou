@@ -80,9 +80,9 @@ TEST(display_clock_matches_measured_blink_intervals_without_mutating_text)
     static const uint16_t transitions[] = { 32, 128, 160, 256, 288 };
 
     Text_InitRam();
-    GAIJI bank = {};
-    bank.rows[1][0] = 0xffff;
-    Text_SetGaiji(&bank);
+    TEXT_GLYPH bank[256] = {};
+    bank[1].rows[0] = 0xffff;
+    Text_SetGaiji(bank);
     Text_PutGaiji(0, 0, 1, 0xe3);
     Text_PutGaiji(2, 0, 1, 0xe1);
     const uint64_t saved = M_Snapshot();

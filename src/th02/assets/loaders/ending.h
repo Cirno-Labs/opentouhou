@@ -27,7 +27,7 @@ typedef struct {
     ENDING_IMAGES images;
     PATTERN_BANK title;
     GFX_COLOR title_palette[16];
-    GAIJI gaiji;
+    TEXT_GLYPH gaiji[256];
     ENDING_LABELS labels;
     ENDING_REVEAL_MASKS masks;
     ENDING_TEXT_SCRIPT story[ENDING_STORY_COUNT];
