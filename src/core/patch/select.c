@@ -13,7 +13,6 @@
 #include "core/io/reader.h"
 #include "core/json.h"
 #include "core/patch/language.h"
-#include "core/patch/private.h"
 
 #include <stdarg.h>
 #include <stdlib.h>
@@ -98,7 +97,7 @@ static void M_AddPatch(
     patch.name = patch.entry.id + strlen(repo) + 1;
     Array_Init(&patch.dependencies, allocator);
     const JSON_VALUE *const patch_js =
-        PatchSelect_ReadJson(patch_js_path, allocator);
+        Patch_ReadJsonFile(patch_js_path, allocator);
     if (patch_js != nullptr && patch_js->type != JSON_OBJECT) {
         LOG_WARNING("%s: not an object", patch_js_path);
     } else {
@@ -720,7 +719,7 @@ static bool M_IsWord(const char *const text, const char *const *const words)
     return false;
 }
 
-JSON_VALUE *PatchSelect_ReadJson(
+JSON_VALUE *Patch_ReadJsonFile(
     const char *const path, const ALLOCATOR *const allocator)
 {
     READER reader;

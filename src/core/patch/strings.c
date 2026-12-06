@@ -7,7 +7,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/json.h"
-#include "core/patch/files.h"
+#include "core/patch/stack.h"
 
 #include <stdlib.h>
 #include <string.h>

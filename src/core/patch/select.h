@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/base/memory.h"
 #include "core/base/result.h"
 #include "core/base/types.h"
 #include "core/ini/types.h"
@@ -82,6 +83,11 @@ void Patch_ReadChoice(const INI *ini, PATCH_CHOICE *choice);
 
 // Returns "language", "library" or "mod".
 const char *Patch_GetRoleName(PATCH_ROLE role);
+
+// Reads the JSON file at path, such as a patch's patch.js, into a tree from
+// allocator. Returns nullptr, with a log line, when the file does not read
+// or parse.
+JSON_VALUE *Patch_ReadJsonFile(const char *path, const ALLOCATOR *allocator);
 
 // Selects the patches of dir for the game game_id. A nullptr game_id
 // accepts every supported_games. A nullptr choice is enabled, with nothing
