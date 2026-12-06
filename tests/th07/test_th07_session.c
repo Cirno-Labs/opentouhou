@@ -16,7 +16,7 @@ static void M_Setup(void)
 {
     Playfield_Reset();
     Session_Reset();
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Player, 0, sizeof(fake_Player));
 }

@@ -169,7 +169,7 @@ static RESULT M_NewGame(void)
     if (!g_Session->run.in_replay) {
         Session_SetLives((float)g_Session->run.start_lives);
         Session_DrawChecksumKeys();
-        Session_SetBombs((float)X87_Ftol(g_Player.shot_type.bombs));
+        Session_SetBombs((float)X87_Ftol(g_Player->shot_type.bombs));
     }
     Playfield_ResetArea();
     Session_SetPower(0.0f);

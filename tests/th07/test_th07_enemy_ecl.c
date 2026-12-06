@@ -631,9 +631,9 @@ TEST(a_store_to_the_player_position_leaves_the_player)
     M_INSTR(0, 0, 5, 1, M_F(10021.0f), M_F(3.5f));
     M_INSTR(0, 0, 5, 3, M_F(10004.0f), M_F(10021.0f));
     M_Start();
-    g_Player.pos.x = 300.0f;
+    fake_PlayerState.pos.x = 300.0f;
     M_Frames(1);
-    CHECK(g_Player.pos.x == 300.0f);
+    CHECK(g_Player->pos.x == 300.0f);
     CHECK(M_Floats()[0] == 300.0f);
     M_TearDown();
 }
@@ -1250,7 +1250,7 @@ TEST(random_angle_near_the_right_bound_mirrors_the_move_angle)
     M_Start();
     m_Enemy.move.pos = (VEC3) { 150.0f, 0.0f, 0.0f };
     m_Enemy.move.angle = 0.25f;
-    g_Player.pos.x = 300.0f;
+    fake_PlayerState.pos.x = 300.0f;
     RANDOM expected = *g_Random;
     M_Frames(1);
     const float drawn =
@@ -1268,7 +1268,7 @@ TEST(random_angle_turns_from_the_left_bound_and_the_vertical_ones)
     M_INSTR(0, 0, 52, 1, M_F(10004.0f));
     M_Start();
     m_Enemy.move.pos = (VEC3) { 150.0f, 0.0f, 0.0f };
-    g_Player.pos.x = 0.0f;
+    fake_PlayerState.pos.x = 0.0f;
     RANDOM expected = *g_Random;
     M_Frames(1);
     const float drawn = Angle_AddNormalize(
@@ -1292,7 +1292,7 @@ TEST(random_angle_155_faces_the_player_or_the_left_edge)
     M_Start();
     RANDOM expected = *g_Random;
     m_Enemy.move.pos.x = 100.0f;
-    g_Player.pos.x = 0.0f;
+    fake_PlayerState.pos.x = 0.0f;
     M_Frames(1);
     CHECK(
         M_Floats()[0]
@@ -1306,7 +1306,7 @@ TEST(random_angle_155_faces_the_player_or_the_left_edge)
         M_Floats()[0]
         == RandomReference_F32InRange(&expected, M_HALF_PI) - M_QUARTER_PI);
     m_Enemy.move.pos.x = 290.0f;
-    g_Player.pos.x = 300.0f;
+    fake_PlayerState.pos.x = 300.0f;
     M_Frames(1);
     CHECK(
         M_Floats()[0]

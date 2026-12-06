@@ -60,11 +60,11 @@ static void M_Setup(void)
     Session_SetLives(2.0f);
     Session_SetBombs(3.0f);
     GameTime_Resume();
-    memset(&g_Player, 0, sizeof(g_Player));
-    g_Player.pos.y = 400.0f;
-    g_Player.shot_type.item_line = M_ITEM_LINE;
-    g_Player.shot_type.item_pull_speed = M_PULL_SPEED;
-    g_Player.shot_type.item_collect_size = M_COLLECT_SIZE;
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    fake_PlayerState.pos.y = 400.0f;
+    fake_PlayerState.shot_type.item_line = M_ITEM_LINE;
+    fake_PlayerState.shot_type.item_pull_speed = M_PULL_SPEED;
+    fake_PlayerState.shot_type.item_collect_size = M_COLLECT_SIZE;
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     m_ClearCount = 0;
@@ -302,7 +302,7 @@ TEST(a_landed_thrown_item_is_pulled_in_at_full_power)
 {
     M_Setup();
     Session_SetPower(128.0f);
-    g_Player.pos.y = 50.0f;
+    fake_PlayerState.pos.y = 50.0f;
     Item_Spawn((VEC3) { 200.0f, 300.0f, 0.0f }, ITEM_BIG_POWER, ITEM_THROWN);
     for (int32_t frame = 0; frame < 61; frame++) {
         M_Frame();
@@ -329,7 +329,7 @@ TEST(full_power_above_the_item_line_pulls_items_in_for_good)
 {
     M_Setup();
     Session_SetPower(128.0f);
-    g_Player.pos.y = nextafterf(M_ITEM_LINE, 0.0f);
+    fake_PlayerState.pos.y = nextafterf(M_ITEM_LINE, 0.0f);
     fake_Player.angle_from = 2.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     float vx;
@@ -344,7 +344,7 @@ TEST(full_power_above_the_item_line_pulls_items_in_for_good)
         fake_Player.collect_boxes[0].pos.x == 10.0f + vx
         && fake_Player.collect_boxes[0].pos.y == 300.0f + vy);
     CHECK(!Item_GetSlots()[0].full_value);
-    g_Player.pos.y = 300.0f;
+    fake_PlayerState.pos.y = 300.0f;
     M_Frame();
     CHECK_EQ_INT(fake_Player.angle_from_count, 2);
     M_Teardown();
@@ -354,7 +354,7 @@ TEST(items_are_not_pulled_in_at_the_item_line)
 {
     M_Setup();
     Session_SetPower(128.0f);
-    g_Player.pos.y = M_ITEM_LINE;
+    fake_PlayerState.pos.y = M_ITEM_LINE;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.angle_from_count, 0);
@@ -365,7 +365,7 @@ TEST(items_are_not_pulled_in_below_full_power)
 {
     M_Setup();
     Session_SetPower(127.9f);
-    g_Player.pos.y = 0.0f;
+    fake_PlayerState.pos.y = 0.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.angle_from_count, 0);
@@ -377,7 +377,7 @@ TEST(extra_and_phantasm_pull_items_in_at_any_power)
     for (int32_t difficulty = 4; difficulty < 6; difficulty++) {
         M_Setup();
         Session_SetDifficulty(difficulty);
-        g_Player.pos.y = 0.0f;
+        fake_PlayerState.pos.y = 0.0f;
         Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
         M_Frame();
         CHECK_EQ_INT(fake_Player.angle_from_count, 1);
@@ -388,7 +388,7 @@ TEST(extra_and_phantasm_pull_items_in_at_any_power)
 TEST(the_border_pulls_items_in_at_full_value)
 {
     M_Setup();
-    g_Player.border_state = PLAYER_BORDER_RUNNING;
+    fake_PlayerState.border_state = PLAYER_BORDER_RUNNING;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.angle_from_count, 1);
@@ -406,7 +406,7 @@ TEST(a_respawn_drops_a_pulled_item_and_keeps_its_sideways_speed)
     const float vx = item->velocity.x;
     CHECK(vx != 0.0f);
     const VEC3 last = fake_Player.collect_boxes[0].pos;
-    g_Player.state.value = PLAYER_RESPAWNING;
+    fake_PlayerState.state.value = PLAYER_RESPAWNING;
     M_Frame();
     CHECK_EQ_INT(item->state, ITEM_FALLING);
     CHECK(fake_Player.collect_boxes[0].pos.x == last.x + vx);
@@ -805,7 +805,7 @@ TEST(a_point_item_scores_in_full_above_the_item_line)
 TEST(a_point_item_pulled_in_by_the_border_scores_in_full)
 {
     M_Setup();
-    g_Player.border_state = PLAYER_BORDER_RUNNING;
+    fake_PlayerState.border_state = PLAYER_BORDER_RUNNING;
     fake_Player.angle_from = 0.0f;
     Item_Spawn(
         (VEC3) { M_TOUCH_X - 8.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
@@ -820,7 +820,7 @@ TEST(a_point_item_pulled_in_by_the_border_scores_in_full)
 TEST(a_point_item_adds_rank_by_the_fixed_line)
 {
     M_Setup();
-    g_Player.shot_type.item_line = 200.0f;
+    fake_PlayerState.shot_type.item_line = 200.0f;
     M_Collect(ITEM_POINT, 131.0f);
     CHECK_EQ_INT(g_Session->rank.sub, 3);
     CHECK_EQ_INT(g_Session->score.value, 5000);
@@ -1007,7 +1007,7 @@ TEST(a_star_item_scores_100_as_a_bomb_starts)
     SESSION session = *g_Session;
     session.player.graze_total = 439;
     Session_Restore(&session);
-    g_Player.state.bomb_started = true;
+    fake_PlayerState.state.bomb_started = true;
     M_Collect(ITEM_STAR, 300.0f);
     CHECK_EQ_INT(g_Session->score.value, 10);
     CHECK_EQ_INT(M_Cherry(), 20);

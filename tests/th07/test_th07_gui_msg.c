@@ -175,11 +175,11 @@ TEST(each_frame_ends_the_border_and_collects_the_items)
     GuiSetup_Run(2);
     CHECK_EQ_INT(fake_Player.border_ends, 0);
     CHECK_EQ_INT(fake_Item.collect_all_count, 2);
-    g_Player.border_state = PLAYER_BORDER_PENDING;
+    fake_PlayerState.border_state = PLAYER_BORDER_PENDING;
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Player.border_ends, 1);
-    g_Player.border_state = PLAYER_BORDER_RUNNING;
-    g_Player.state.value = PLAYER_DYING;
+    fake_PlayerState.border_state = PLAYER_BORDER_RUNNING;
+    fake_PlayerState.state.value = PLAYER_DYING;
     GuiSetup_Run(1);
     CHECK_EQ_INT(fake_Player.border_ends, 2);
     CHECK_EQ_INT(fake_Item.collect_all_count, 3);

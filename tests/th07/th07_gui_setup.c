@@ -156,7 +156,7 @@ void GuiSetup_Start(const int32_t stage)
     Session_SetDifficulty(1);
     Buttons_Clear();
     Buttons_ClearPlay();
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     memset(&fake_Stage.state, 0, sizeof(fake_Stage.state));
     memset(&fake_Bullets, 0, sizeof(fake_Bullets));
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));

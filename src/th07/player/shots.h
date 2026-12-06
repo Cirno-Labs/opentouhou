@@ -11,6 +11,8 @@
 // Fires, moves, hits and draws the shots of the player (player/player.h),
 // from the shot types of its character.
 
+typedef struct PLAYER PLAYER;
+
 #define PLAYER_BULLET_COUNT 0x60
 #define PLAYER_LASER_COUNT 3
 #define PLAYER_TRAIL_COUNT 16
@@ -51,27 +53,30 @@ typedef struct {
     const SHOT *shot;
 } PLAYER_LASER;
 
-// Starts the fire timer from 0 unless it runs.
-void Player_StartFiring(void);
+// Starts the fire timer of player from 0 unless it runs.
+void Player_StartFiring(PLAYER *player);
 
 // Runs the fire timer, firing on each new frame except during a bomb of
 // Marisa B, and stops it after 30 frames or while dying or respawning.
-void Player_UpdateFiring(void);
+void Player_UpdateFiring(PLAYER *player);
 
 // Drops the lasers whose options are gone, or all of them while dying, runs
 // down the laser timers, and moves the bullets through their behaviors.
-void Player_UpdateShots(void);
+void Player_UpdateShots(PLAYER *player);
 
 // Draws the bullets in state, in the play area. Flying bullets also draw
 // their trails.
-void Player_DrawShots(PLAYER_BULLET_STATE state, const ANM_DRAW *draw);
+void Player_DrawShots(
+    PLAYER *player, PLAYER_BULLET_STATE state, const ANM_DRAW *draw);
 
-// Returns the damage that the shots and the damage boxes deal this frame
-// to the box of size centered on pos, an enemy, and nothing before the state
-// timer has ticked, which leaves *hit_by_bomb unchanged. Each shot that
-// touches the box deals its damage, or a third of it (at least 1) during a
-// bomb; a hit behavior may skip the hit. Lasers deal it on even frames and
-// never stop; piercing shots keep hitting at full speed; other shots stop,
-// slowed to an eighth. Every 4th hit of a damage box bursts a spark. Sets
-// *hit_by_bomb to whether a damage box touched it while a bomb runs.
-int32_t Player_CalcDamage(VEC3 pos, VEC3 size, bool *hit_by_bomb);
+// Returns the damage that the shots and the damage boxes of player deal
+// this frame to the box of size centered on pos, an enemy, and nothing
+// before its state timer has ticked, which leaves *hit_by_bomb
+// unchanged. Each shot that touches the box deals its damage, or a
+// third of it (at least 1) during a bomb; a hit behavior may skip the
+// hit. Lasers deal it on even frames and never stop; piercing shots
+// keep hitting at full speed; other shots stop, slowed to an eighth.
+// Every 4th hit of a damage box bursts a spark. Sets *hit_by_bomb to
+// whether a damage box touched it while a bomb runs.
+int32_t Player_CalcShotDamage(
+    PLAYER *player, VEC3 pos, VEC3 size, bool *hit_by_bomb);

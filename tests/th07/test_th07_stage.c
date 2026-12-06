@@ -143,7 +143,7 @@ static RESULT M_Setup(
     Chain_Init();
     Playfield_Reset();
     Session_Reset();
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     SETTINGS settings = *g_Settings;
     settings.effects_quality = 2;

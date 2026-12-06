@@ -356,6 +356,8 @@ extern FAKE_GAME_TIMER fake_GameTimer;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.
 extern GUI fake_GuiState;
+// What g_Player shows.
+extern PLAYER fake_PlayerState;
 extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_PLAYER_SHOTS fake_PlayerShots;

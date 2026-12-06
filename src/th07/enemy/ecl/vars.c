@@ -93,11 +93,11 @@ static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
     case 10020:
         return X87_Ftol(enemy->move.pos.z);
     case 10021:
-        return X87_Ftol(g_Player.pos.x);
+        return X87_Ftol(g_Player->pos.x);
     case 10022:
-        return X87_Ftol(g_Player.pos.y);
+        return X87_Ftol(g_Player->pos.y);
     case 10023:
-        return X87_Ftol(g_Player.pos.z);
+        return X87_Ftol(g_Player->pos.z);
     case 10050:
         return X87_Ftol(enemy->move.start.x);
     case 10051:
@@ -141,7 +141,7 @@ static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
     case 10024:
         return X87_Ftol(Player_GetAngleFrom(enemy->move.pos));
     case 10026:
-        return X87_Ftol(M_Length(Vec3_Sub(g_Player.pos, enemy->move.pos)));
+        return X87_Ftol(M_Length(Vec3_Sub(g_Player->pos, enemy->move.pos)));
     default:
         return id;
     }
@@ -246,11 +246,11 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     case 10020:
         return enemy->move.pos.z;
     case 10021:
-        return g_Player.pos.x;
+        return g_Player->pos.x;
     case 10022:
-        return g_Player.pos.y;
+        return g_Player->pos.y;
     case 10023:
-        return g_Player.pos.z;
+        return g_Player->pos.z;
     case 10072:
     case 10073:
         return vars->floats[8 + n - 10072];
@@ -299,7 +299,7 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     case 10061:
         return (float)enemy->last_damage;
     case 10026:
-        return M_Length(Vec3_Sub(g_Player.pos, enemy->move.pos));
+        return M_Length(Vec3_Sub(g_Player->pos, enemy->move.pos));
     default:
         return id;
     }
@@ -332,13 +332,13 @@ static float *M_ResolveFloat(
     case 10020:
         return &enemy->move.pos.z;
     case 10021:
-        m_PlayerPos = g_Player.pos;
+        m_PlayerPos = g_Player->pos;
         return &m_PlayerPos.x;
     case 10022:
-        m_PlayerPos = g_Player.pos;
+        m_PlayerPos = g_Player->pos;
         return &m_PlayerPos.y;
     case 10023:
-        m_PlayerPos = g_Player.pos;
+        m_PlayerPos = g_Player->pos;
         return &m_PlayerPos.z;
     case 10072:
     case 10073:
@@ -397,7 +397,7 @@ static void M_SetFloatArg(
 static float M_PickAngleInBounds(const ENEMY *const enemy)
 {
     float angle;
-    if (g_Player.pos.x < enemy->move.pos.x) {
+    if (g_Player->pos.x < enemy->move.pos.x) {
         angle = Angle_AddNormalize(
             Random_F32InRange(M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
     } else {
@@ -841,7 +841,7 @@ ECL_STEP EnemyEcl_RandomSideAngle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     float angle;
-    if ((g_Player.pos.x < enemy->move.pos.x && enemy->move.pos.x > 96.0f)
+    if ((g_Player->pos.x < enemy->move.pos.x && enemy->move.pos.x > 96.0f)
         || enemy->move.pos.x > 288.0f) {
         angle = Angle_AddNormalize(
             Random_F32InRange(M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);

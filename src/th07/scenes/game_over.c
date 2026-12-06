@@ -108,7 +108,7 @@ static void M_Leave(const SCENE_EVENT event)
 
 static void M_Continue(void)
 {
-    Session_Continue((float)X87_Ftol(g_Player.shot_type.bombs));
+    Session_Continue((float)X87_Ftol(g_Player->shot_type.bombs));
     Progress_CountContinue();
     Sound_ResumeMusic();
     Progress_StartPlayTime();

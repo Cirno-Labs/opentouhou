@@ -150,10 +150,10 @@ static void M_SetUp(const char *const case_name)
     session.rank.max = 99;
     Session_Restore(&session);
     Playfield_Update();
-    memset(&g_Player, 0, sizeof(g_Player));
-    g_Player.pos = (VEC3) { 192.0f, 400.0f, 0.0f };
-    g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
-    g_Player.aim_target = (VEC3) { -999.0f, -999.0f, 0.0f };
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    fake_PlayerState.pos = (VEC3) { 192.0f, 400.0f, 0.0f };
+    fake_PlayerState.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
+    fake_PlayerState.aim_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Ascii.state, 0, sizeof(fake_Ascii.state));
     GameTime_Resume();
@@ -532,7 +532,7 @@ TEST(halted_enemies_hold_their_timer_and_flash_by_the_hit_before_them)
     M_Frame();
     const int32_t timer = halted->callbacks.timer.current;
     hit->life = 1000;
-    g_Player.state.value = PLAYER_DYING;
+    fake_PlayerState.state.value = PLAYER_DYING;
     m_Damage = 5;
     const int32_t runs = fake_Ecl.run_count;
     M_Frame();
@@ -792,14 +792,14 @@ TEST(shots_score_cherry_by_the_stage_and_more_on_unfocused_bosses)
     // Stage 5: 60 / (10 - 3) tens up to 70, and 60 / (30 - 10).
     Session_SetStage(5);
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 70);
-    g_Player.move.focused = true;
+    fake_PlayerState.move.focused = true;
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 30);
     // Damage too small for points scores 10 on odd frames while focused.
     CHECK_EQ_INT(M_CherryAt(enemy, 5, 0), 0);
     CHECK_EQ_INT(M_CherryAt(enemy, 5, 1), 10);
     enemy->flags.boss = false;
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 0);
-    g_Player.move.focused = false;
+    fake_PlayerState.move.focused = false;
     CHECK_EQ_INT(M_CherryAt(enemy, 60, 0), 30);
     CHECK_EQ_INT(M_CherryAt(enemy, 5, 0), 10);
     // The stage counts up to 5.
@@ -844,9 +844,9 @@ TEST(shot_0_cuts_the_damage_to_enemies_but_bosses_on_stages_4_to_6)
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
     Session_SetStage(5);
     // The cut goes with the cherry, which focus and the bomb stop.
-    g_Player.move.focused = true;
+    fake_PlayerState.move.focused = true;
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
-    g_Player.move.focused = false;
+    fake_PlayerState.move.focused = false;
     fake_Player.bombing = true;
     CHECK_EQ_INT(M_Hurt(enemy, 64), 64);
     fake_Player.bombing = false;
@@ -1010,21 +1010,21 @@ TEST(targets_go_to_the_lowest_enemy_unless_a_boss_is_nearer_in_x)
     M_SpawnAt(300.0f, 200.0f);
     M_SpawnAt(250.0f, 150.0f);
     M_Frame();
-    CHECK(g_Player.homing_target.x == 300.0f);
-    CHECK(g_Player.aim_target.x == -999.0f);
-    CHECK(!g_Player.target_found);
+    CHECK(g_Player->homing_target.x == 300.0f);
+    CHECK(g_Player->aim_target.x == -999.0f);
+    CHECK(!g_Player->target_found);
     ENEMY *const far = M_SpawnAt(260.0f, 50.0f);
     ENEMY *const near = M_SpawnAt(180.0f, 60.0f);
     far->flags.boss = true;
     near->flags.boss = true;
-    g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
+    fake_PlayerState.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     M_Frame();
-    CHECK(g_Player.homing_target.x == 180.0f);
-    CHECK(g_Player.target_found);
+    CHECK(g_Player->homing_target.x == 180.0f);
+    CHECK(g_Player->target_found);
     // Once found, later enemies keep it.
     M_SpawnAt(190.0f, 300.0f);
     M_Frame();
-    CHECK(g_Player.homing_target.x == 180.0f);
+    CHECK(g_Player->homing_target.x == 180.0f);
     M_TearDown();
 }
 
@@ -1038,21 +1038,21 @@ TEST(character_2_aims_at_enemies_60_to_120_degrees_above_the_player)
     M_SpawnAt(242.0f, 300.0f);
     M_SpawnAt(192.0f, 100.0f);
     M_Frame();
-    CHECK(g_Player.aim_target.x == 242.0f);
-    CHECK(g_Player.homing_target.x == 292.0f);
-    CHECK(!g_Player.target_found);
+    CHECK(g_Player->aim_target.x == 242.0f);
+    CHECK(g_Player->homing_target.x == 292.0f);
+    CHECK(!g_Player->target_found);
     // A boss outside the window sets only the homing target.
     ENEMY *const boss = M_SpawnAt(10.0f, 390.0f);
     boss->flags.boss = true;
-    g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
+    fake_PlayerState.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     M_Frame();
-    CHECK(!g_Player.target_found);
-    CHECK(g_Player.homing_target.x == 10.0f);
-    CHECK(g_Player.aim_target.x == 242.0f);
+    CHECK(!g_Player->target_found);
+    CHECK(g_Player->homing_target.x == 10.0f);
+    CHECK(g_Player->aim_target.x == 242.0f);
     boss->move.pos = (VEC3) { 192.0f, 50.0f, 0.0f };
     M_Frame();
-    CHECK(g_Player.target_found);
-    CHECK(g_Player.aim_target.y == 50.0f);
+    CHECK(g_Player->target_found);
+    CHECK(g_Player->aim_target.y == 50.0f);
     M_TearDown();
 }
 

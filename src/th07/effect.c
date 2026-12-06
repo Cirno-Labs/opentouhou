@@ -364,7 +364,7 @@ static bool M_FollowPlayer(EFFECT *const effect)
     if (effect->vm.script == nullptr || effect->vm.pc < 0) {
         return false;
     }
-    effect->pos = g_Player.pos;
+    effect->pos = g_Player->pos;
     return true;
 }
 

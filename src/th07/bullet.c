@@ -550,7 +550,7 @@ static bool M_TestBounds(BULLET *const bullet)
 static void M_Clear(BULLET *const bullet)
 {
     bullet->state = BULLET_FADING;
-    M_Drop(bullet->pos, g_Player.clear_item);
+    M_Drop(bullet->pos, g_Player->clear_item);
 }
 
 static void M_TestPlayer(BULLET *const bullet)

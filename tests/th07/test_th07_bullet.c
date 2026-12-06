@@ -152,8 +152,8 @@ static void M_Prepare(
     Chain_Init();
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     Session_SetStageCleared(false);
-    memset(&g_Player, 0, sizeof(g_Player));
-    g_Player.clear_item = ITEM_STAR;
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    fake_PlayerState.clear_item = ITEM_STAR;
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));
     memset(&fake_Item, 0, sizeof(fake_Item));
     memset(&fake_Player, 0, sizeof(fake_Player));
@@ -1252,7 +1252,7 @@ TEST(a_graze_without_contact_skips_the_hit)
 TEST(a_clear_area_turns_a_bullet_into_the_item_of_the_area)
 {
     M_Setup("clear_area");
-    g_Player.clear_item = ITEM_BOSS_STAR;
+    fake_PlayerState.clear_item = ITEM_BOSS_STAR;
     for (int32_t graze = 0; graze < 2; graze++) {
         const BULLET *const bullet = M_FireStill();
         M_Frames(graze != 0 ? 16 : 0);
