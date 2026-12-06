@@ -10,7 +10,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/timer.h"
 
@@ -43,7 +43,7 @@ static void M_Init(CASE *const state, const int16_t left, const int16_t bombs)
     }
     Orb_Teleport(100, 100);
     Orb_SetVelocityX(ORB_X_STILL);
-    g_Rng = 1;
+    Random_Seed(1);
     Input_Init();
     const INPUT_SAMPLE both = { .shot = true, .strike = true };
     Input_SenseGame(&both, false);
@@ -76,10 +76,10 @@ TEST(miss_keeps_initial_artifacts_and_uses_one_random_draw)
     TestSession_Edit()->settings.difficulty = DIFFICULTY_NORMAL;
     TestSession_Edit()->lives = 2;
     CHECK(IS_OK(Miss_ValidateSprites(&state.miko, &state.stage)));
-    uint32_t rng = g_Rng;
+    uint32_t rng = g_Random->seed;
     const int32_t expected_image = MasterRng_Next(&rng) % 8 == 0 ? 23 : 22;
     Miss_Begin(&state.miko, &state.stage);
-    CHECK_EQ_INT(g_Rng, rng);
+    CHECK_EQ_INT(g_Random->seed, rng);
     CHECK_EQ_INT(Th01Test_Pixel(0, 304, 352), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 304, 368), expected_image % 14 + 1);
     CHECK_EQ_INT(Th01Test_Pixel(0, 100, 100), 4);
@@ -120,7 +120,7 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                 Th01Test_SetVSync((uint16_t)counts[variant], 32760);
                 Miss_Init();
                 Miss_Begin(&state.miko, &state.stage);
-                const uint32_t rng = g_Rng;
+                const uint32_t rng = g_Random->seed;
                 int32_t edges = 0;
                 while (!Miss_Resume(&state.miko, &state.stage, extra_bombs)
                        && edges < 100) {
@@ -135,7 +135,7 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                     edges++;
                 }
                 CHECK_EQ_INT(edges, variant == 0 ? 82 : variant == 1 ? 81 : 83);
-                CHECK_EQ_INT(g_Rng, rng);
+                CHECK_EQ_INT(g_Random->seed, rng);
                 CHECK_EQ_INT(state.arena.used, used);
                 CHECK(memcmp(g_Orb, &orb, sizeof(ORB)) == 0);
                 const int16_t right =

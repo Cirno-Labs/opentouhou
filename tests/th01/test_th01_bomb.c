@@ -8,7 +8,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/math16.h"
@@ -168,7 +168,7 @@ TEST(player_continuation_spans_real_bomb_scroll_wait)
     Input_SenseGame(&both, false);
     Orb_Teleport(500, 100);
     Shots_Init();
-    g_Rng = 1;
+    Random_Seed(1);
     const PLAYER_SPRITES sprites = { .miko = &state.miko };
     PLAYER_BOMB_CONTINUATION continuation = {};
     CHECK(!Player_BeginUpdate(&continuation, &sprites));

@@ -2,7 +2,7 @@
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/particles.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/master_rng.h"
@@ -17,15 +17,15 @@ TEST(first_spawn_skips_zero_and_uses_shared_randomness)
     Video_Init(Arena_Allocator(&arena));
     Video_SelectDrawingPage(1);
     Particles_Init();
-    g_Rng = 1;
+    Random_Seed(1);
     Particles_UpdateAndRender(PARTICLES_TOP, 7);
-    CHECK_EQ_INT(g_Rng, 1);
+    CHECK_EQ_INT(g_Random->seed, 1);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
-    uint32_t expected_rng = g_Rng;
+    uint32_t expected_rng = g_Random->seed;
     const int16_t speed = (int16_t)(MasterRng_Next(&expected_rng) % 10 + 1);
     const int16_t left = (int16_t)(MasterRng_Next(&expected_rng) % 640);
     Particles_UpdateAndRender(PARTICLES_TOP, 7);
-    CHECK_EQ_INT(g_Rng, expected_rng);
+    CHECK_EQ_INT(g_Random->seed, expected_rng);
     CHECK_EQ_INT(Th01Test_Pixel(0, left, speed), 7);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     Arena_Free(&arena);

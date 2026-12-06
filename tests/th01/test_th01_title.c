@@ -6,7 +6,7 @@
 #include "tests/th01/th01_video.h"
 #include "th01/assets/loaders/data.h"
 #include "th01/menu.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
 #include "th01/session.h"
@@ -234,7 +234,7 @@ TEST(title_shares_fade_and_hold_counter_then_draws_unique_rows)
                 model_rows[y] = true;
                 CHECK_EQ_INT(Th01Test_Pixel(0, 639, y), 15);
             }
-            CHECK_EQ_INT(g_Rng, model_random);
+            CHECK_EQ_INT(g_Random->seed, model_random);
             int32_t whites = 0;
             for (int32_t y = 0; y < VIDEO_HEIGHT; y++) {
                 whites += Th01Test_Pixel(0, 639, y) == 15;
@@ -262,7 +262,7 @@ TEST(prompt_blinks_after_wait_and_window_keeps_saved_palette)
     CHECK(g_Menu->page != MENU_PAGE_MAIN);
     CHECK(M_Run((INPUT_SAMPLE) {}, true));
     CHECK_EQ_INT(g_Menu->page, MENU_PAGE_MAIN);
-    CHECK_EQ_INT(g_Rng, 0);
+    CHECK_EQ_INT(g_Random->seed, 0);
     CHECK_EQ_INT(g_Session->frame_rand, 1);
     CHECK_EQ_INT(g_Video->pages[0][0], 7);
     CHECK_EQ_INT(g_Video->pages[1][0], 7);

@@ -8,7 +8,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/timer.h"
 #include "th01/wait.h"
@@ -27,7 +27,7 @@ static void M_Init(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
     Th01Test_ResetWorld();
-    g_Rng = 1;
+    Random_Seed(1);
     Wait_BeginApplication();
     StageTimer_Init();
     Arena_Init(&f->arena, "timer", 2 * 1024 * 1024);
@@ -189,25 +189,25 @@ TEST(full_pool_consumes_x_only_and_cycle_and_frame_wrap)
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
         CHECK(g_Pellets->slots[i].moving);
     }
-    uint32_t expected = g_Rng;
+    uint32_t expected = g_Random->seed;
     for (int32_t i = 0; i < 4; i++) {
         MasterRng_Next(&expected);
     }
     CHECK(StageTimer_TickAndPut());
     CHECK_EQ_INT(g_StageTimer->frames_since_hurry, 0);
     CHECK_EQ_INT(g_StageTimer->hurry_cycle, 0);
-    CHECK_EQ_INT(g_Rng, expected);
+    CHECK_EQ_INT(g_Random->seed, expected);
     CHECK(StageTimer_TickAndPut());
-    CHECK_EQ_INT(g_Rng, expected);
+    CHECK_EQ_INT(g_Random->seed, expected);
     while (g_StageTimer->frames_since_hurry < 499) {
         CHECK(StageTimer_TickAndPut());
     }
-    expected = g_Rng;
+    expected = g_Random->seed;
     for (int32_t i = 0; i < 4; i++) {
         MasterRng_Next(&expected);
     }
     CHECK(StageTimer_TickAndPut());
-    CHECK_EQ_INT(g_Rng, expected);
+    CHECK_EQ_INT(g_Random->seed, expected);
     Arena_Free(&f.arena);
 }
 

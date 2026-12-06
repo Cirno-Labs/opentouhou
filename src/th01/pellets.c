@@ -2,10 +2,9 @@
 
 #include "th01/display/sprite.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/settings.h"
 
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -74,7 +73,7 @@ static void M_Motion(PELLET *const p)
         break;
     case PELLET_SLING_AIMED:
         if (p->sling_direction == 0) {
-            p->sling_direction = (int16_t)((MasterRng_Next(&g_Rng) & 1) + 1);
+            p->sling_direction = (int16_t)((Random_U15() & 1) + 1);
         }
         p->velocity = Math16_Vector(p->speed, p->angle);
         if (p->sling_direction != 1) {
@@ -242,9 +241,9 @@ void Pellets_AddGroup(
             int32_t angle;
             bool aimed = group >= PELLET_GROUP_TWO_WIDE_AIMED;
             if (group == PELLET_GROUP_RANDOM_NARROW_AIMED) {
-                angle = (MasterRng_Next(&g_Rng) & 15) - 7;
+                angle = (Random_U15() & 15) - 7;
             } else if (group == PELLET_GROUP_RANDOM_WIDE) {
-                angle = (MasterRng_Next(&g_Rng) & 63) + 32;
+                angle = (Random_U15() & 63) + 32;
                 aimed = false;
             } else {
                 const int32_t spread = ((int32_t)group - 13) % 8;

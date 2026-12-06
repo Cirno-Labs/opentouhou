@@ -6,7 +6,7 @@
 #include "th01/display/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
 #include "th01/scenes/options.h"
@@ -111,7 +111,7 @@ static void M_Gameplay(uint32_t *const row)
 {
     row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_WaitVSync->count1);
     row[TH01_COLUMN_frame_rand] = g_Session->frame_rand;
-    row[TH01_COLUMN_rng] = g_Rng;
+    row[TH01_COLUMN_rng] = g_Random->seed;
     row[TH01_COLUMN_game_frames] = g_Stage->frame;
     row[TH01_COLUMN_stage] = (uint32_t)g_Session->stage_id;
     row[TH01_COLUMN_route] = g_Session->route;
@@ -171,7 +171,7 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
     if (program == 2) {
         row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_WaitVSync->count1);
         row[TH01_COLUMN_frame_rand] = g_Session->frame_rand;
-        row[TH01_COLUMN_rng] = g_Rng;
+        row[TH01_COLUMN_rng] = g_Random->seed;
         row[TH01_COLUMN_track] = (uint32_t)*g_MusicTestTrack;
         row[TH01_COLUMN_track_starts] =
             g_Music->play_count - native->opening_plays;

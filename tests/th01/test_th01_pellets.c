@@ -6,7 +6,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -43,7 +43,7 @@ static void M_Init(FIXTURE *const f)
     Video_Init(&g_HeapAllocator);
     M_PlaceOrb(500, 100);
     Player_MoveTo(300);
-    g_Rng = 1;
+    Random_Seed(1);
     f->stage = (PTN) { .count = 2, .pixels = f->stage_pixels };
 }
 
@@ -63,7 +63,7 @@ TEST(all_groups_have_source_counts_angles_and_rng)
     Player_MoveTo(300);
     for (int32_t group = 1; group <= 30; group++) {
         Pellets_Init();
-        g_Rng = 1;
+        Random_Seed(1);
         Pellets_AddGroup(0, 300, 100, (PELLET_GROUP)group, 64);
         const int32_t count = group == 1 || group == 12 || group >= 29 //
             ? 1
@@ -76,16 +76,16 @@ TEST(all_groups_have_source_counts_angles_and_rng)
             CHECK(g_Pellets->slots[i].moving == (i < count));
         }
         if (group < 29) {
-            CHECK_EQ_INT(g_Rng, 1);
+            CHECK_EQ_INT(g_Random->seed, 1);
         } else {
             uint32_t expected_rng = 1;
             MasterRng_Next(&expected_rng);
-            CHECK_EQ_INT(g_Rng, expected_rng);
+            CHECK_EQ_INT(g_Random->seed, expected_rng);
         }
     }
     const int32_t angles[4] = { 72, 56, 88, 40 };
     Pellets_Init();
-    g_Rng = 1;
+    Random_Seed(1);
     Pellets_AddGroup(0, 300, 100, PELLET_GROUP_FOUR_WIDE, 64);
     for (int32_t i = 0; i < 4; i++) {
         const MATH16_VECTOR v = Math16_Vector(64, angles[i]);
@@ -110,9 +110,9 @@ TEST(spawn_reuses_selective_fields_and_obeys_real_pool)
     for (int32_t i = 0; i < 100; i++) {
         M_Add(&f, 100, i == 99 ? 399 : 200);
     }
-    g_Rng = 1;
+    Random_Seed(1);
     Pellets_AddGroup(0, 100, 100, PELLET_GROUP_RANDOM_WIDE, 16);
-    CHECK_EQ_INT(g_Rng, 1);
+    CHECK_EQ_INT(g_Random->seed, 1);
     Pellets_UpdateAndRender(&f.assets, &f.stage);
     CHECK(!g_Pellets->slots[99].moving);
     CHECK_EQ_INT(g_Pellets->alive_count_excluding_clouds_after_reset, 99);
@@ -261,7 +261,7 @@ TEST(sling_retains_direction_and_retargets_only_after_full_turn)
         seed++;
         drawn = seed;
     }
-    g_Rng = seed;
+    Random_Seed(seed);
     for (int32_t i = 0; i < 100 && p->angle != 248; i++) {
         Pellets_UpdateAndRender(&f.assets, &f.stage);
     }
@@ -276,7 +276,7 @@ TEST(sling_retains_direction_and_retargets_only_after_full_turn)
     Pellets_UpdateAndRender(&f.assets, &f.stage);
     CHECK_EQ_INT(p->angle, 0);
     CHECK_EQ_INT(p->from_group, PELLET_GROUP_SINGLE_AIMED);
-    CHECK_EQ_INT(g_Rng, drawn);
+    CHECK_EQ_INT(g_Random->seed, drawn);
     M_Free(&f);
 }
 

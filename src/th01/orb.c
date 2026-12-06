@@ -2,9 +2,8 @@
 
 #include "th01/display/sprite.h"
 #include "th01/finite.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -62,10 +61,10 @@ void Orb_NewForce(const ORB_FORCE mode, const double immediate)
         m_Orb.force = Finite_ToDouble(
             Finite_Multiply(Finite_Negate(velocity), Finite_FromDouble(0.78)));
         if (m_Orb.velocity_x == ORB_X_STILL && m_Orb.force_frame < 17) {
-            if (MasterRng_Next(&g_Rng) % 50 == 0) {
+            if (Random_U15() % 50 == 0) {
                 m_Orb.velocity_x = ORB_X_LEFT_4;
             }
-            if (MasterRng_Next(&g_Rng) % 50 == 1) {
+            if (Random_U15() % 50 == 1) {
                 m_Orb.velocity_x = ORB_X_RIGHT_4;
             }
         }
@@ -194,10 +193,10 @@ bool Orb_PlayerHitTest(
             m_Orb.velocity_x = ORB_X_LEFT_4;
         } else if (delta_x == 0) {
             m_Orb.velocity_x = ORB_X_STILL;
-            if (MasterRng_Next(&g_Rng) % 8 == 0) {
+            if (Random_U15() % 8 == 0) {
                 m_Orb.velocity_x = ORB_X_LEFT_4;
             }
-            if (MasterRng_Next(&g_Rng) % 8 == 4) {
+            if (Random_U15() % 8 == 4) {
                 m_Orb.velocity_x = ORB_X_LEFT_4;
             }
         } else {

@@ -4,12 +4,11 @@
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/timer.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -122,7 +121,7 @@ void Miss_Begin(const PTN *const miko, const PTN *const stage)
     ASSERT(m_Miss.phase == MISS_DONE);
     Sprite_Restore16(g_Player->left, PLAYER_TOP, 32, 32);
     M_Orb(stage);
-    const int16_t image = MasterRng_Next(&g_Rng) % 8 == 0 ? 23 : 22;
+    const int16_t image = Random_U15() % 8 == 0 ? 23 : 22;
     Sprite_PtnPut(miko, image, -1, g_Player->left, PLAYER_TOP);
     m_Miss.frame = 0;
     m_Miss.phase = MISS_SHAKE_WAIT;

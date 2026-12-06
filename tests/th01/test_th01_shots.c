@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "th01/display/video.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/memory.h"
 
@@ -60,7 +60,7 @@ TEST(spawn_uses_first_free_slot)
 
 TEST(orb_collision_has_strict_bounds_and_extra_motion)
 {
-    g_Rng = 1;
+    Random_Seed(1);
     for (int16_t dx = -17; dx <= 33; dx++) {
         for (int16_t dy = -17; dy <= 33; dy++) {
             Shots_Init();
@@ -77,7 +77,7 @@ TEST(orb_collision_has_strict_bounds_and_extra_motion)
             }
         }
     }
-    CHECK_EQ_INT(g_Rng, 1);
+    CHECK_EQ_INT(g_Random->seed, 1);
 }
 
 TEST(update_tests_orb_before_top_clip_and_skips_portals)
@@ -85,7 +85,7 @@ TEST(update_tests_orb_before_top_clip_and_skips_portals)
     Video_Init(&g_HeapAllocator);
     uint8_t pixels[2048] = {};
     PTN sprites = { .count = 2, .pixels = pixels };
-    g_Rng = 1;
+    Random_Seed(1);
     Shots_Init();
     Shots_Add(300, 70);
     Shots_Add(400, 76);
@@ -138,7 +138,7 @@ TEST(boss_inclusive_hit_and_decay_image_sequence)
     CHECK_EQ_INT(g_Shots->slots[0].decay_frame, 1);
     Orb_Init();
     Orb_EnterPortal();
-    g_Rng = 1;
+    Random_Seed(1);
     for (int32_t frame = 1; frame <= 7; frame++) {
         Shots_UpdateAndRender(&sprites);
         CHECK_EQ_INT(g_Shots->slots[0].decay_frame, frame == 7 ? 0 : frame + 1);

@@ -15,7 +15,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/stage.h"
@@ -25,7 +25,6 @@
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 #include "pc98/zun/sprite_sheet.h"
@@ -409,7 +408,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
 
 static uint16_t M_Random(const SARIEL_ASSETS *const assets)
 {
-    return MasterRng_Next(&g_Rng);
+    return Random_U15();
 }
 
 static uint8_t M_Angle(const int32_t y, const int32_t x)
@@ -2132,7 +2131,7 @@ static bool M_ResumeEntrance(
                     assets->interleave, tick)) {
                 return false;
             }
-            Rng_Seed(g_Session->frame_rand);
+            Random_Seed(g_Session->frame_rand);
             m_Sariel.entrance_active = false;
             Palette_SetStage(&m_Sariel.stage_palette);
             m_Sariel.sequence_stage = SARIEL_ENTRANCE_DONE;
@@ -2210,7 +2209,7 @@ static void M_BeginTransform(const SARIEL_ASSETS *const assets)
     Player_StopActions();
     Player_Reset(g_Session->settings.difficulty);
     m_Sariel.hit.invincible = false;
-    Rng_Seed(g_Session->frame_rand);
+    Random_Seed(g_Session->frame_rand);
     Audio_FadeSong();
     Video_SelectDrawingPage(1);
     // The absent BOSS6.GRP leaves the previous image and palette intact.
@@ -2640,7 +2639,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         m_Sariel.hit.invincible = false;
         m_Sariel.boss_palette = g_Palette.saved;
         m_Sariel.stage_palette = m_Sariel.boss_palette;
-        Rng_Seed(g_Session->frame_rand);
+        Random_Seed(g_Session->frame_rand);
         m_Sariel.sequence = SARIEL_SEQUENCE_RINGS;
         return M_RingEntrance(assets, tick);
     }
