@@ -134,7 +134,7 @@ static void M_Sense(const M_EVENTS events)
 static RESULT M_Begin(SCENE)
 {
     const SESSION *const session = g_Session;
-    m_Pause.input = Input_GetKept();
+    m_Pause.input = *g_InputKept;
     M_Sense(M_Start(session->cpu[0] && session->cpu[1], g_Input));
     return OK;
 }

@@ -41,7 +41,6 @@ static void M_Sample(void *const context, uint32_t *const row)
 {
     const TH03_NATIVE *const native = context;
     const SESSION *const session = g_Session;
-    const INPUT_FRAME input = Input_GetKept();
     GAMEPLAY_VIEW battle = {};
     if (Scene_IsOpen(SCENE_BATTLE)) {
         Gameplay_GetView(&battle);
@@ -51,9 +50,9 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_program] = *g_ProgramKind;
     row[TH03_COLUMN_count1] = g_WaitVSync->count1;
     row[TH03_COLUMN_count2] = g_WaitVSync->count2;
-    row[TH03_COLUMN_single] = input.single;
-    row[TH03_COLUMN_p1_input] = input.players[0];
-    row[TH03_COLUMN_p2_input] = input.players[1];
+    row[TH03_COLUMN_single] = g_InputKept->single;
+    row[TH03_COLUMN_p1_input] = g_InputKept->players[0];
+    row[TH03_COLUMN_p2_input] = g_InputKept->players[1];
     row[TH03_COLUMN_seed] = session->seed;
     row[TH03_COLUMN_mode] = session->mode;
     row[TH03_COLUMN_p1_character] = session->paletted[0];

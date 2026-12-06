@@ -1,7 +1,7 @@
 #pragma once
 
 // A fake th03/input.c: g_Input reads fake_Input, and Input_Keep logs and
-// copies what it keeps into fake_Kept.
+// copies what it keeps into fake_Kept, which g_InputKept reads.
 
 #include "th03/input.h"
 
