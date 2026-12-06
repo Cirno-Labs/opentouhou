@@ -35,15 +35,10 @@ typedef struct {
     bool game_cleared;
 } STAGE_STATE;
 
-typedef struct {
-    bool active;
-    bool waiting;
-    bool boss;
-} STAGE_ORB_COMPOSITE;
-
 extern const STAGE_STATE *const g_Stage;
 
-// Zeroes the stage for a new world, with first_stage set.
+// Zeroes the stage and the Orb composite for a new world, with
+// first_stage set.
 void Stage_Init(void);
 
 // Starts a run's gameplay with the session score. Draw flip_cycle once per
@@ -101,9 +96,6 @@ void Stage_UpdateCards(const PTN *sprites, const GAME_TEXT_FONT *font);
 // Updates bumpers, bars, turrets and portals; reset then clears them.
 // Call with reset before abandoning a stage while the Orb is in a portal.
 void Stage_UpdateObstacles(const PTN *sprites, bool reset);
-
-// Zeroes the Orb composite state for a new world.
-void StageOrb_Init(void);
 
 // Runs the Orb composite through its frame delay: Begin moves the Orb,
 // Resume continues when count1 is ready, then pellets_update and the cards.
