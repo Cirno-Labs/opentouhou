@@ -5,7 +5,7 @@
 #include "core/patch/stack.h"
 #include "core/vfs/types.h"
 #include "shell/folders.h"
-#include "shell/game/desc.h"
+#include "shell/game/run.h"
 
 // Finds the game's folders and sets up the virtual filesystems a game
 // reads its data from and writes its saves to, and the patches over them.

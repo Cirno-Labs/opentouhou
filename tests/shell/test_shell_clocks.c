@@ -3,7 +3,6 @@
 
 #include "core/base/memory.h"
 #include "shell/game.h"
-#include "shell/game/entry.h"
 
 #include <SDL3/SDL.h>
 

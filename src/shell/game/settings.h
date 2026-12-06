@@ -3,7 +3,7 @@
 #include "core/base/result.h"
 #include "core/config.h"
 #include "core/ini.h"
-#include "shell/game/desc.h"
+#include "shell/game/run.h"
 
 #include <stdint.h>
 
