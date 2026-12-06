@@ -1,3 +1,5 @@
+#include "pc98/pmd/sequence.h"
+
 #include "core/base/utils.h"
 #include "pc98/pmd/data.h"
 #include "pc98/pmd/driver.h"

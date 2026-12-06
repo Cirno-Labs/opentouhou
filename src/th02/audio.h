@@ -8,7 +8,6 @@
 #include "th02/input.h"
 
 #include "pc98/pmd.h"
-#include "pc98/pmd/output.h"
 
 // clang-format off
 typedef enum {

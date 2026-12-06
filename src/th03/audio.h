@@ -6,7 +6,6 @@
 #include "th03/assets/loaders/data.h"
 
 #include "pc98/pmd.h"
-#include "pc98/pmd/output.h"
 
 // Binds preloaded songs and the FM driver. Null disables music controls.
 void Audio_InitMusic(

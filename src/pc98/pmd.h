@@ -5,3 +5,4 @@
 
 #include "pc98/pmd/data.h"
 #include "pc98/pmd/driver.h"
+#include "pc98/pmd/output.h"
