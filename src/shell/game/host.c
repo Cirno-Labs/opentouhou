@@ -18,6 +18,7 @@
 #include "shell/game.h"
 #include "shell/game/clock.h"
 #include "shell/game/entry.h"
+#include "shell/game/files.h"
 #include "shell/game/fonts.h"
 #include "shell/game/input.h"
 #include "shell/game/screenshot.h"
@@ -38,8 +39,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define M_MAX_LOCALES 8
-
 static_assert((int)SHELL_CONTINUE == (int)SDL_APP_CONTINUE);
 static_assert((int)SHELL_SUCCESS == (int)SDL_APP_SUCCESS);
 static_assert((int)SHELL_FAILURE == (int)SDL_APP_FAILURE);
@@ -54,13 +53,6 @@ typedef struct SHELL_CONTEXT SHELL_CONTEXT;
 struct SHELL_CONTEXT {
     const GAME_DESC *desc;
     bool game_init_called;
-    FOLDERS folders;
-    VFS *files;
-    VFS *user_files;
-    // Points at the entry of desc->data_files that the data folder
-    // lacks, or is nullptr.
-    const char *missing_data_file;
-    PATCH_STACK *patches;
     bool screenshot_pending;
 };
 
@@ -75,54 +67,6 @@ static const ARG_OPTION m_Options[] = {
         "keep settings, scores and replays in <dir>"),
     ARG_FLAG_OF(M_ARGS, "--version", version, "print the version and quit"),
 };
-
-static void M_OpenPatches(SHELL_CONTEXT *const ctx)
-{
-    if (ctx->desc->patch_game == nullptr) {
-        return;
-    }
-    char *dir;
-    if (!Result_Log(
-            Folders_GetPatchesDir(&ctx->folders, &dir), LOG_LEVEL_ERROR)) {
-        return;
-    }
-    LOCALE locales[M_MAX_LOCALES];
-    PATCH_CHOICE choice = {
-        .locales = locales,
-        .locale_count = Locale_ListPreferred(locales, M_MAX_LOCALES),
-    };
-    Patch_ReadChoice(Shell_GetConfig(), &choice);
-    Result_Log(
-        Patch_OpenStack(
-            dir, ctx->desc->id, ctx->desc->patch_game, &choice, &ctx->patches),
-        LOG_LEVEL_ERROR);
-    Mem_Free(dir);
-}
-
-static RESULT M_CheckData(SHELL_CONTEXT *const ctx)
-{
-    ctx->files = Vfs_Create(&g_HeapAllocator);
-    RESULT result = ShellData_Mount(
-        ctx->files, ctx->folders.data_dir,
-        ctx->desc->data_file_count > 0 ? ctx->desc->data_files[0] : nullptr);
-    // A data folder that cannot be read lacks every file.
-    if (!IS_OK(result) && ctx->desc->data_file_count > 0) {
-        ctx->missing_data_file = ctx->desc->data_files[0];
-        return Result_Prefix(result, "%s", ctx->missing_data_file);
-    }
-    for (int32_t i = 0; IS_OK(result) && i < ctx->desc->data_file_count; i++) {
-        const char *const name = ctx->desc->data_files[i];
-        READER file;
-        result = Vfs_Open(ctx->files, name, VFS_STREAM, &file);
-        if (IS_OK(result)) {
-            Reader_Close(&file);
-        } else {
-            ctx->missing_data_file = name;
-            result = Result_Prefix(result, "%s", name);
-        }
-    }
-    return result;
-}
 
 // Prepares stdout for printing. On Windows, a release build has no console
 // of its own, so stdout goes to the console of the shell that started it,
@@ -194,9 +138,8 @@ static RESULT M_Init(
     const RESULT result = Args_Parse(&schema, argc, argv, &args, &help);
     if (IS_OK(result) && help) {
         Result_Log(
-            Folders_Find(&args.folders, ctx->desc->id, &ctx->folders),
-            LOG_LEVEL_ERROR);
-        M_PrintHelp(&schema, &ctx->folders);
+            Shell_FindFolders(&args.folders, ctx->desc->id), LOG_LEVEL_ERROR);
+        M_PrintHelp(&schema, Shell_GetFolders());
     }
     Mem_Free(summary);
     Mem_Free(program);
@@ -208,33 +151,27 @@ static RESULT M_Init(
     if (*done) {
         return OK;
     }
-    const bool found = Result_Log(
-        Folders_Find(&args.folders, ctx->desc->id, &ctx->folders),
-        LOG_LEVEL_ERROR);
+    const RESULT found_folders =
+        Shell_FindFolders(&args.folders, ctx->desc->id);
+    const bool found = Result_Log(found_folders, LOG_LEVEL_ERROR);
+    const FOLDERS *const folders = Shell_GetFolders();
     if (found) {
-        Result_Log(
-            LogFile_Open(ctx->folders.user_dir, ctx->desc->id),
-            LOG_LEVEL_WARNING);
+        const RESULT opened = LogFile_Open(folders->user_dir, ctx->desc->id);
+        Result_Log(opened, LOG_LEVEL_WARNING);
     }
     FAIL_IF(
-        ctx->folders.data_dir == nullptr,
-        "Cannot find the executable's directory");
+        folders->data_dir == nullptr, "Cannot find the executable's directory");
     LOG_INFO("%s %s", ctx->desc->id, ctx->desc->version);
-    LOG_INFO("Folder mode: %s", Folders_GetModeName(ctx->folders.mode));
-    MUST(M_CheckData(ctx), "%s failed to start", ctx->desc->id);
-    MUST(Shell_MountBuiltinFiles(ctx->files));
-    ctx->user_files = Vfs_Create(&g_HeapAllocator);
-    if (ctx->folders.user_dir != nullptr) {
-        MUST(Vfs_MountDir(ctx->user_files, "", ctx->folders.user_dir, 0, true));
-    }
+    LOG_INFO("Folder mode: %s", Folders_GetModeName(folders->mode));
+    MUST(Shell_OpenFiles(ctx->desc));
     MUST(Shell_OpenWindow(
         ctx->desc->title, ctx->desc->logical_width, ctx->desc->logical_height));
 
-    const char *const user_dir = found ? ctx->folders.user_dir : nullptr;
+    const char *const user_dir = found ? folders->user_dir : nullptr;
     MUST(Shell_LoadSettings(ctx->desc, user_dir));
     MUST(Shell_ResetFonts(true));
-    Shell_AddFontDir(ctx->files, "opentouhou/fonts");
-    M_OpenPatches(ctx);
+    Shell_AddFontDir(Shell_GetFiles(), "opentouhou/fonts");
+    Shell_OpenPatches(ctx->desc, Shell_GetConfig());
     if (Shell_GetSettings()->fullscreen) {
         Shell_SetFullscreen(true);
     }
@@ -247,21 +184,6 @@ static RESULT M_Init(
     ctx->game_init_called = true;
     MUST(ctx->desc->init(), "%s failed to start", ctx->desc->id);
     return OK;
-}
-
-VFS *Shell_GetFiles(void)
-{
-    return m_Context.files;
-}
-
-VFS *Shell_GetUserFiles(void)
-{
-    return m_Context.user_files;
-}
-
-const PATCH_STACK *Shell_GetPatches(void)
-{
-    return m_Context.patches;
 }
 
 static void M_ApplyRequests(SHELL_CONTEXT *const ctx)
@@ -281,11 +203,12 @@ SHELL_STATUS Shell_Init(const GAME_DESC *const desc, int argc, char *argv[])
         return done ? SHELL_SUCCESS : SHELL_CONTINUE;
     }
     char text[4096];
-    if (m_Context.missing_data_file != nullptr) {
+    const char *const missing = Shell_GetMissingDataFile();
+    const FOLDERS *const folders = Shell_GetFolders();
+    if (missing != nullptr) {
         Fatal_FormatMissingData(
-            text, sizeof(text), m_Context.missing_data_file,
-            m_Context.folders.data_dir, m_Context.folders.program_name,
-            LogFile_GetPath());
+            text, sizeof(text), missing, folders->data_dir,
+            folders->program_name, LogFile_GetPath());
     } else {
         Fatal_FormatStartupError(
             text, sizeof(text), result.message, LogFile_GetPath());
@@ -343,10 +266,9 @@ SHELL_STATUS Shell_Iterate(void)
         return SHELL_FAILURE;
     }
     if (ctx->screenshot_pending) {
-        Result_Log(
-            Shell_SaveScreenshot(
-                ctx->folders.user_dir, ctx->desc->id, Shell_GetSettings()),
-            LOG_LEVEL_WARNING);
+        const RESULT saved = Shell_SaveScreenshot(
+            Shell_GetFolders()->user_dir, ctx->desc->id, Shell_GetSettings());
+        Result_Log(saved, LOG_LEVEL_WARNING);
         ctx->screenshot_pending = false;
     }
     Shell_SwapWindow();
@@ -366,17 +288,10 @@ void Shell_Quit(void)
     if (ctx->game_init_called) {
         ctx->desc->shutdown();
     }
-    if (ctx->files != nullptr) {
-        Vfs_Destroy(ctx->files);
-    }
-    if (ctx->user_files != nullptr) {
-        Vfs_Destroy(ctx->user_files);
-    }
-    Patch_CloseStack(ctx->patches);
+    Shell_CloseFiles();
     FontRegistry_Reset(false);
     Audio_Shutdown();
     Shell_CloseSettings();
-    Folders_Free(&ctx->folders);
     Shell_CloseInput();
     Shell_CloseWindow();
     LogFile_Close();

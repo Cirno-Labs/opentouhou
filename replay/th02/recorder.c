@@ -20,7 +20,7 @@
 #include "core/io/reader.h"
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
-#include "shell/game/files.h"
+#include "shell/game.h"
 #include "shell/game/fonts.h"
 
 #include <SDL3/SDL_stdinc.h>

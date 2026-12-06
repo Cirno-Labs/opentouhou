@@ -14,7 +14,7 @@
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "pc98/zun/menu.h"
-#include "shell/game/files.h"
+#include "shell/game.h"
 
 #include <string.h>
 

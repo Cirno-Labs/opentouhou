@@ -5,7 +5,6 @@
 #include "th02/wait.h"
 
 #include "shell/game.h"
-#include "shell/game/files.h"
 
 static PROGRAM_KIND m_Kind;
 
