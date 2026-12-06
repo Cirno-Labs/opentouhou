@@ -7,7 +7,7 @@
 #include "th03/scenes/music_room.h"
 #include "th03/scenes/pause.h"
 #include "th03/scenes/scores.h"
-#include "th03/scenes/selection.h"
+#include "th03/scenes/select.h"
 #include "th03/scenes/stage_intro.h"
 #include "th03/scenes/title.h"
 #include "th03/scenes/winner.h"
@@ -15,7 +15,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &g_SceneOpening,
     [SCENE_TITLE] = &g_SceneTitle,
-    [SCENE_SELECTION] = &g_SceneSelection,
+    [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
     [SCENE_STAGE_INTRO] = &g_SceneStageIntro,
     [SCENE_BATTLE] = &g_SceneBattle,
@@ -31,14 +31,14 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_OPENING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
-        { .on = SCENE_EVENT_OPEN_SELECT, .switch_to = SCENE_SELECTION }),
+        { .on = SCENE_EVENT_OPEN_SELECT, .switch_to = SCENE_SELECT }),
     [SCENE_TITLE] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_OPEN_SELECT, .switch_to = SCENE_SELECTION },
+        { .on = SCENE_EVENT_OPEN_SELECT, .switch_to = SCENE_SELECT },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_STAGE_INTRO },
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .switch_to = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_SCORES },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
-    [SCENE_SELECTION] = SCENE_EDGES_OF(
+    [SCENE_SELECT] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_START, .switch_to = SCENE_STAGE_INTRO },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
     [SCENE_MUSIC_ROOM] =

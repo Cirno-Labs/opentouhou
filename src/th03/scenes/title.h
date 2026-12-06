@@ -8,7 +8,7 @@
 // fades back in and resumes the blocked menu iteration.
 extern const SCENE_STRATEGY g_SceneTitle;
 
-// Starts OP.EXE again: resets selection, the Music Room and the title's
-// started flag, then begins the title, or the versus selection a finished
-// match returns to.
+// Starts OP.EXE again: resets the character select, the Music Room and the
+// title's started flag, then begins the title, or the versus character select a
+// finished match returns to.
 extern const SCENE_STRATEGY g_SceneOpening;

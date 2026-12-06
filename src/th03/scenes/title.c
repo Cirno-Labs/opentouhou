@@ -12,7 +12,7 @@
 #include "th03/menu.h"
 #include "th03/program.h"
 #include "th03/scenes/music_room.h"
-#include "th03/scenes/selection.h"
+#include "th03/scenes/select.h"
 
 #include "core/base/assert.h"
 #include "core/base/result.h"
@@ -728,7 +728,7 @@ const SCENE_STRATEGY g_SceneTitle = {
 
 static RESULT M_OpeningBegin(const SCENE from)
 {
-    Selection_Init();
+    Select_Init();
     MusicRoom_Init();
     Program_Enter(from);
     Input_Reset();

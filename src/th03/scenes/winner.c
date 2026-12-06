@@ -10,7 +10,7 @@
 #include "th03/display/video.h"
 #include "th03/input.h"
 #include "th03/program.h"
-#include "th03/scenes/selection.h"
+#include "th03/scenes/select.h"
 #include "th03/scenes/stage_intro.h"
 #include "th03/session.h"
 #include "th03/wait.h"
@@ -42,7 +42,7 @@ typedef enum {
 
 typedef struct {
     const WINNER_ASSETS *assets;
-    const SELECTION_ASSETS *portraits;
+    const SELECT_ASSETS *portraits;
     WAIT wait;
     PALETTE_FADE fade;
     uint64_t edge;
@@ -72,7 +72,7 @@ static void M_Measure(
 }
 
 static void M_Start(
-    const WINNER_ASSETS *const assets, const SELECTION_ASSETS *const portraits,
+    const WINNER_ASSETS *const assets, const SELECT_ASSETS *const portraits,
     const SESSION *const session, const uint8_t played[2])
 {
     memset(&m_Winner, 0, sizeof(m_Winner));
@@ -255,7 +255,7 @@ static RESULT M_Begin(const SCENE from)
         return OK;
     }
     Audio_LoadSong(MUSIC_WIN);
-    M_Start(&g_Assets->winner, &g_Assets->selection, session, played);
+    M_Start(&g_Assets->winner, &g_Assets->select, session, played);
     return OK;
 }
 

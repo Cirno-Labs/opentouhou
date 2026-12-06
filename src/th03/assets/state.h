@@ -5,7 +5,7 @@
 #include "th03/assets/loaders/gameplay.h"
 #include "th03/assets/loaders/music_room.h"
 #include "th03/assets/loaders/scores.h"
-#include "th03/assets/loaders/selection.h"
+#include "th03/assets/loaders/select.h"
 #include "th03/assets/loaders/stage_intro.h"
 #include "th03/assets/loaders/title.h"
 #include "th03/assets/loaders/winner.h"
@@ -16,7 +16,7 @@ typedef struct {
     MUSIC_ASSETS music;
     TITLE_ASSETS title;
     MUSIC_ROOM_ASSETS music_room;
-    SELECTION_ASSETS selection;
+    SELECT_ASSETS select;
     STAGE_INTRO_ASSETS stage_intro;
     GAMEPLAY_ASSETS battle;
     SCORES_ASSETS scores;

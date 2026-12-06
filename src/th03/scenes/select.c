@@ -1,7 +1,7 @@
-#include "th03/scenes/selection.h"
+#include "th03/scenes/select.h"
 
 #include "th03/assets/loaders/pictures.h"
-#include "th03/assets/loaders/selection.h"
+#include "th03/assets/loaders/select.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
@@ -31,19 +31,19 @@ typedef struct {
 } M_EVENTS;
 
 typedef enum {
-    SELECTION_LOAD_WAIT,
-    SELECTION_PLAYER_WAIT,
-    SELECTION_RENDER,
-    SELECTION_INPUT,
-    SELECTION_CONFIRM,
-    SELECTION_FLIP,
-    SELECTION_COMPLETE,
-    SELECTION_CANCELLED,
-} SELECTION_PHASE;
+    SELECT_LOAD_WAIT,
+    SELECT_PLAYER_WAIT,
+    SELECT_RENDER,
+    SELECT_INPUT,
+    SELECT_CONFIRM,
+    SELECT_FLIP,
+    SELECT_COMPLETE,
+    SELECT_CANCELLED,
+} SELECT_PHASE;
 
 typedef struct {
     M_KIND kind;
-    SELECTION_PHASE phase;
+    SELECT_PHASE phase;
     uint8_t selected[2];
     bool confirmed[2];
     bool locked[2];
@@ -52,7 +52,7 @@ typedef struct {
     uint8_t cycle;
     uint8_t trails;
     uint16_t fade;
-    const SELECTION_ASSETS *assets;
+    const SELECT_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
     PALETTE_FADE flash;
     INPUT_FRAME input;
@@ -61,9 +61,9 @@ typedef struct {
     uint8_t palette;
     uint8_t shown;
     bool updating_player;
-} SELECTION;
+} SELECT;
 
-static SELECTION m_Selection;
+static SELECT m_Select;
 static const CLIP m_Screen = { 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1 };
 static const uint8_t m_Stats[9][3] = {
     { 3, 1, 5 }, { 4, 4, 2 }, { 3, 4, 3 }, { 2, 3, 1 }, { 4, 1, 4 },
@@ -90,7 +90,7 @@ static void M_Curve(
 static void M_CurvePair(
     const int16_t offset, const int16_t triangle, const uint8_t color)
 {
-    const int16_t cycle = m_Selection.cycle;
+    const int16_t cycle = m_Select.cycle;
     M_Curve(
         (uint8_t)(cycle - offset * 2), (uint8_t)(cycle * 2 - offset * 4), 220,
         256 + triangle, 512 + triangle * 2, color);
@@ -101,21 +101,21 @@ static void M_CurvePair(
 
 static void M_Cursor(const uint8_t player)
 {
-    const SELECTION *const state = &m_Selection;
+    const SELECT *const state = &m_Select;
     const int16_t left = 240 + player * 128;
     const int16_t top = 128 + state->selected[player] * 20;
     const uint8_t color = state->confirmed[player] ? 15 : player == 0 ? 8 : 10;
     for (uint8_t row = 0; row < 2; row++) {
         Draw_Text(
-            &m_Selection.gaiji[0x12 + player * 4 + row * 2], 2, left,
+            &m_Select.gaiji[0x12 + player * 4 + row * 2], 2, left,
             top + row * 16, color);
     }
 }
 
 static void M_Render(void)
 {
-    SELECTION *const state = &m_Selection;
-    const SELECTION_ASSETS *const assets = m_Selection.assets;
+    SELECT *const state = &m_Select;
+    const SELECT_ASSETS *const assets = m_Select.assets;
     const int16_t triangle =
         state->cycle < 128 ? state->cycle : 256 - state->cycle;
     M_CurvePair(0, triangle, 6);
@@ -161,45 +161,44 @@ static void M_Render(void)
 
 static uint16_t M_Keys(void)
 {
-    return m_Selection.kind == M_TWO_PLAYER
-        ? m_Selection.input.players[m_Selection.player]
-        : m_Selection.input.single;
+    return m_Select.kind == M_TWO_PLAYER
+        ? m_Select.input.players[m_Select.player]
+        : m_Select.input.single;
 }
 
 static void M_BeginFlash(void)
 {
-    SELECTION *const state = &m_Selection;
+    SELECT *const state = &m_Select;
     Session_SelectCharacter(
-        m_Selection.player,
-        (uint8_t)(state->selected[m_Selection.player] * 2 + 1
-                  + m_Selection.palette));
-    Palette_BeginFade(&m_Selection.flash, PALETTE_WHITE_IN, 1);
-    m_Selection.flash_edge = g_WaitVSync->edges;
-    state->phase = SELECTION_CONFIRM;
+        m_Select.player,
+        (uint8_t)(state->selected[m_Select.player] * 2 + 1 + m_Select.palette));
+    Palette_BeginFade(&m_Select.flash, PALETTE_WHITE_IN, 1);
+    m_Select.flash_edge = g_WaitVSync->edges;
+    state->phase = SELECT_CONFIRM;
 }
 
 static void M_FinishFlash(void)
 {
-    SELECTION *const state = &m_Selection;
-    const uint8_t player = m_Selection.player;
+    SELECT *const state = &m_Select;
+    const uint8_t player = m_Select.player;
     if (state->confirmed[1 - player]
         && g_Session->paletted[0] == g_Session->paletted[1]) {
-        Session_SwitchPalette(player, m_Selection.palette);
+        Session_SwitchPalette(player, m_Select.palette);
     }
     if (state->confirmed[1 - player]) {
         state->fade = 0;
     }
     state->confirmed[player] = state->locked[player] = true;
-    m_Selection.palette++;
-    state->phase = SELECTION_INPUT;
+    m_Select.palette++;
+    state->phase = SELECT_INPUT;
 }
 
 static bool M_UpdatePlayer(void)
 {
-    SELECTION *const state = &m_Selection;
-    const uint8_t player = m_Selection.player;
+    SELECT *const state = &m_Select;
+    const uint8_t player = m_Select.player;
     const uint16_t keys = M_Keys();
-    if (!m_Selection.updating_player) {
+    if (!m_Select.updating_player) {
         if (state->confirmed[player]) {
             return true;
         }
@@ -222,52 +221,52 @@ static bool M_UpdatePlayer(void)
                 : state->selected[player] + 1;
             state->locked[player] = true;
         }
-        m_Selection.palette = 0;
-        m_Selection.updating_player = true;
+        m_Select.palette = 0;
+        m_Select.updating_player = true;
     }
-    while (m_Selection.palette < 2) {
+    while (m_Select.palette < 2) {
         const uint16_t bit =
-            m_Selection.palette == 0 ? GAME_KEY_SHOT : GAME_KEY_BOMB;
+            m_Select.palette == 0 ? GAME_KEY_SHOT : GAME_KEY_BOMB;
         if ((keys & bit) != 0) {
             M_BeginFlash();
             return false;
         }
-        m_Selection.palette++;
+        m_Select.palette++;
     }
-    m_Selection.updating_player = false;
+    m_Select.updating_player = false;
     return true;
 }
 
-void Selection_Init(void)
+void Select_Init(void)
 {
-    memset(&m_Selection, 0, sizeof(m_Selection));
+    memset(&m_Select, 0, sizeof(m_Select));
 }
 
 static void M_Start(
-    const SELECTION_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
+    const SELECT_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
     const M_KIND kind)
 {
     ASSERT(kind >= M_STORY && kind <= M_TWO_PLAYER);
-    const uint8_t cycle = m_Selection.cycle;
-    const bool locked[2] = { m_Selection.locked[0], m_Selection.locked[1] };
-    Selection_Init();
-    m_Selection.cycle = cycle;
-    memcpy(m_Selection.locked, locked, sizeof(locked));
-    m_Selection.assets = assets;
-    m_Selection.gaiji = gaiji;
-    m_Selection.kind = kind;
+    const uint8_t cycle = m_Select.cycle;
+    const bool locked[2] = { m_Select.locked[0], m_Select.locked[1] };
+    Select_Init();
+    m_Select.cycle = cycle;
+    memcpy(m_Select.locked, locked, sizeof(locked));
+    m_Select.assets = assets;
+    m_Select.gaiji = gaiji;
+    m_Select.kind = kind;
     Audio_SwitchSong(MUSIC_SELECT);
-    m_Selection.available =
+    m_Select.available =
         g_Session->characters_unlocked ? CHARACTER_COUNT : CHARACTER_CHIYURI;
-    m_Selection.trails = 8;
+    m_Select.trails = 8;
     for (uint8_t i = 0; i < 2; i++) {
         const int32_t character = Session_GetCharacter(g_Session->paletted[i]);
-        m_Selection.selected[i] = character < 0 ? 0 : (uint8_t)character;
-        m_Selection.locked[i] |= g_Session->options.fix_debouncing;
+        m_Select.selected[i] = character < 0 ? 0 : (uint8_t)character;
+        m_Select.locked[i] |= g_Session->options.fix_debouncing;
     }
     if (kind == M_STORY) {
-        m_Selection.selected[0] = 0;
-        m_Selection.confirmed[1] = true;
+        m_Select.selected[0] = 0;
+        m_Select.confirmed[1] = true;
     }
     Video_SetMode(VIDEO_400_LINES);
     Video_AccessPage(0);
@@ -284,51 +283,51 @@ static void M_Start(
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
     M_EVENTS events = {};
-    SELECTION *const state = &m_Selection;
+    SELECT *const state = &m_Select;
     while (true) {
         switch (state->phase) {
-        case SELECTION_LOAD_WAIT:
+        case SELECT_LOAD_WAIT:
             if (g_WaitVSync->count1 < 30) {
                 return events;
             }
             if (state->kind == M_TWO_PLAYER) {
                 Wait_ResetFrame();
-                state->phase = SELECTION_PLAYER_WAIT;
+                state->phase = SELECT_PLAYER_WAIT;
                 return events;
             }
-            state->phase = SELECTION_PLAYER_WAIT;
+            state->phase = SELECT_PLAYER_WAIT;
             break;
-        case SELECTION_PLAYER_WAIT:
+        case SELECT_PLAYER_WAIT:
             if (state->kind == M_TWO_PLAYER && g_WaitVSync->count1 < 16) {
                 return events;
             }
-            state->phase = SELECTION_RENDER;
+            state->phase = SELECT_RENDER;
             break;
-        case SELECTION_RENDER:
+        case SELECT_RENDER:
             M_Render();
-            m_Selection.input = *input;
+            m_Select.input = *input;
             if (state->kind != M_TWO_PLAYER) {
-                m_Selection.input.single |= input->players[0];
+                m_Select.input.single |= input->players[0];
             }
             events.sensed = true;
-            m_Selection.player = state->active_player;
-            state->phase = SELECTION_INPUT;
+            m_Select.player = state->active_player;
+            state->phase = SELECT_INPUT;
             break;
-        case SELECTION_INPUT:
+        case SELECT_INPUT:
             if (!M_UpdatePlayer()) {
                 return events;
             }
-            if (state->kind == M_TWO_PLAYER && m_Selection.player == 0) {
-                m_Selection.player = 1;
+            if (state->kind == M_TWO_PLAYER && m_Select.player == 0) {
+                m_Select.player = 1;
                 break;
             }
-            if ((m_Selection.input.single & GAME_KEY_CANCEL) != 0) {
+            if ((m_Select.input.single & GAME_KEY_CANCEL) != 0) {
                 Video_AccessPage(0);
                 Video_Clear();
                 Video_ShowPage(0);
                 Text_Clear(TEXT_WHITE);
                 Audio_StopSong();
-                state->phase = SELECTION_CANCELLED;
+                state->phase = SELECT_CANCELLED;
                 break;
             }
             if (state->kind == M_VERSUS_CPU && state->active_player == 0
@@ -336,7 +335,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 state->active_player = 1;
                 state->locked[1] |= g_Session->options.fix_debouncing;
                 state->fade = 0;
-                state->phase = SELECTION_RENDER;
+                state->phase = SELECT_RENDER;
                 break;
             }
             if (state->confirmed[0] && state->confirmed[1]) {
@@ -345,23 +344,23 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                     Palette_SetTone(200 - state->fade * 6);
                 }
                 if (state->fade > 32) {
-                    state->phase = SELECTION_COMPLETE;
+                    state->phase = SELECT_COMPLETE;
                     break;
                 }
             }
-            state->phase = SELECTION_FLIP;
+            state->phase = SELECT_FLIP;
             break;
-        case SELECTION_CONFIRM:
-            if (m_Selection.flash_edge == g_WaitVSync->edges) {
+        case SELECT_CONFIRM:
+            if (m_Select.flash_edge == g_WaitVSync->edges) {
                 return events;
             }
-            m_Selection.flash_edge = g_WaitVSync->edges;
-            if (!Palette_FadeVSync(&m_Selection.flash)) {
+            m_Select.flash_edge = g_WaitVSync->edges;
+            if (!Palette_FadeVSync(&m_Select.flash)) {
                 return events;
             }
             M_FinishFlash();
             break;
-        case SELECTION_FLIP:
+        case SELECT_FLIP:
             if (g_WaitVSync->count1 < 3) {
                 return events;
             }
@@ -369,18 +368,18 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 state->trails--;
             }
             Wait_ResetFrame();
-            Video_AccessPage(m_Selection.shown);
-            m_Selection.shown ^= 1;
-            Video_ShowPage(m_Selection.shown);
+            Video_AccessPage(m_Select.shown);
+            m_Select.shown ^= 1;
+            Video_ShowPage(m_Select.shown);
             Draw_BoxFill(&m_Screen, 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1, 0);
             state->fade++;
             Session_AdvanceSeed();
-            state->phase = SELECTION_RENDER;
+            state->phase = SELECT_RENDER;
             break;
-        case SELECTION_COMPLETE:
+        case SELECT_COMPLETE:
             events.complete = true;
             return events;
-        case SELECTION_CANCELLED:
+        case SELECT_CANCELLED:
             events.cancelled = true;
             return events;
         }
@@ -389,7 +388,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
 
 static void M_Update(void)
 {
-    const bool interface_input = m_Selection.kind != M_TWO_PLAYER;
+    const bool interface_input = m_Select.kind != M_TWO_PLAYER;
     const M_EVENTS events = M_Step(g_Input);
     if (events.complete) {
         Scene_Notify(SCENE_EVENT_START);
@@ -408,7 +407,7 @@ static RESULT M_Begin(const SCENE from)
 {
     Program_Enter(from);
     M_Start(
-        &g_Assets->selection, g_Assets->title.gaiji,
+        &g_Assets->select, g_Assets->title.gaiji,
         g_Session->mode == SESSION_STORY //
             ? M_STORY
             : g_Session->mode == SESSION_TWO_PLAYER //
@@ -417,7 +416,7 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-const SCENE_STRATEGY g_SceneSelection = {
+const SCENE_STRATEGY g_SceneSelect = {
     .begin = M_Begin,
     .update = M_Update,
 };

@@ -15,6 +15,6 @@ void StageIntro_DrawBackground(
 // Returns the enemy artwork the last introduction chose.
 uint8_t StageIntro_GetEnemy(void);
 
-// Introduces the next round, from a fresh selection, the title's demo or
+// Introduces the next round, from a fresh character select, the title's demo or
 // a story step, then begins the battle.
 extern const SCENE_STRATEGY g_SceneStageIntro;

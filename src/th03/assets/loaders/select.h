@@ -1,6 +1,6 @@
 #pragma once
 
-// Loads what the selection draws: its portraits, panels and palette.
+// Loads what the character select draws: its portraits, panels and palette.
 
 #include "th03/assets/loaders/sprites.h"
 
@@ -16,9 +16,9 @@ typedef struct {
     SPRITE_BANK extra;
     SPRITE_BANK extras;
     BFNT names;
-} SELECTION_ASSETS;
+} SELECT_ASSETS;
 
-// Loads both portrait palettes and the selection panels before simulation.
-// The allocator keeps partial loads.
-RESULT SelectionAssets_Load(
-    VFS *files, const ALLOCATOR *allocator, SELECTION_ASSETS *out);
+// Loads both portrait palettes and the character select panels before
+// simulation. The allocator keeps partial loads.
+RESULT SelectAssets_Load(
+    VFS *files, const ALLOCATOR *allocator, SELECT_ASSETS *out);
