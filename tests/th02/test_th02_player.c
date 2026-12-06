@@ -134,7 +134,6 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     Video_AccessPage(1);
     Video_SetSplit(123, 456, 789);
     Draw_ClipReset();
-    Draw_ChargerInit();
 
     PATTERN_BANK patterns;
     Patterns_Init(&patterns, &g_HeapAllocator);
@@ -173,11 +172,6 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     CHECK_EQ_INT(g_Video->pages[1][46 * 640 + 239], 5);
     CHECK_EQ_INT(g_Video->pages[1][15 * 640 + 192], 9);
     CHECK_EQ_INT(g_Video->pages[1][30 * 640 + 255], 9);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 255);
     Player_Invalidate(false);
     Background_RepaintDirty();
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 209], 0);

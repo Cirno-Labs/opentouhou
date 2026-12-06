@@ -66,7 +66,6 @@ static void M_Start(FIXTURE *const fixture)
 static void M_FixtureInit(FIXTURE *const fixture)
 {
     Fake_Reset();
-    Draw_ChargerInit();
     Text_InitRam();
     TestVSync_Set(0, 0, 0);
     memset(fixture, 0, sizeof(*fixture));
@@ -277,7 +276,6 @@ TEST(stage_entry_draws_both_source_strips)
     }
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK_EQ_INT(g_Stage->world.frame, 0);
     Arena_Free(&f.arena);
 }
@@ -604,9 +602,6 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     // pinned in test_th02_video.c with a local CLIP.
     Draw_ClipReset();
 
-    Draw_ChargerInit();
-    const GRCG charger_before = *g_DrawGrcg;
-
     Palette_Init(Video_SetDac);
     Palette_SetToneQuiet(50);
     Background_DrawBackdrop(&backdrop);
@@ -616,7 +611,6 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     CHECK_EQ_INT(g_Video->first_lines, 200);
     CHECK_EQ_INT(g_Video->first_address, 1234);
     CHECK_EQ_INT(g_Video->second_address, 5678);
-    CHECK(memcmp(g_DrawGrcg, &charger_before, sizeof(*g_DrawGrcg)) == 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], 3);
         const size_t x = i % VIDEO_WIDTH;

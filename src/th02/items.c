@@ -150,7 +150,6 @@ static void M_InvalidatePointNumbers(void)
 static void M_UpdatePointNumbers(const POINT_NUMBER_FONT *const font)
 {
     ASSERT(g_PlayfieldPages->back < 2);
-    Draw_ChargerSetColor(m_PointNumbers.color);
     for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
         POINT_NUMBER *const number = &m_PointNumbers.slots[i];
         if (number->state != ENTITY_ACTIVE) {
@@ -172,7 +171,6 @@ static void M_UpdatePointNumbers(const POINT_NUMBER_FONT *const font)
         }
         M_Digits(font, number->left, top, number->value);
     }
-    Draw_ChargerDisable();
 }
 
 static const uint8_t m_Ring[] = { 0, 1, 0, 1, 1, 0, 0, 1, 1, 0 };

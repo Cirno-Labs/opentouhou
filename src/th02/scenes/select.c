@@ -77,12 +77,9 @@ static void M_Panel(
     const int16_t left, const int16_t top, const int16_t right,
     const int16_t bottom, const uint8_t color)
 {
-    Draw_ChargerSetColor(color);
     Draw_RoundBoxFill(
         g_DrawClip, left + 8, top + 8, right + 8, bottom + 8, 8, color);
-    Draw_ChargerSetColor(0);
     Draw_RoundBoxFill(g_DrawClip, left, top, right, bottom, 8, 0);
-    Draw_ChargerDisable();
 }
 
 static void M_Header(const SELECT_ASSETS *const assets)
@@ -101,7 +98,6 @@ static void M_PictureRender(
     const int16_t left, const int16_t top)
 {
     ASSERT(selection < 3);
-    ASSERT(g_DrawGrcg->mode == 0);
     const PICTURE_VIEW *const image = &assets->portraits[selection];
     Video_PutImage8(
         g_DrawClip, image->pixels, image->width, image->height, left, top);
@@ -111,20 +107,17 @@ static void M_DarkenRender(const int16_t left, const int16_t top)
 {
     ASSERT(left >= 0 && (left & 7) == 0 && left + 192 <= VIDEO_WIDTH);
     ASSERT(top >= 0 && top + 144 <= VIDEO_HEIGHT);
-    Draw_ChargerSetColor(0);
     for (int32_t y = 0; y < 144; y++) {
         const uint32_t row = (uint32_t)(top + y) * 80 + left / 8;
         for (uint32_t byte = 0; byte < 24; byte++) {
             Draw_MaskByte(row + byte, (y & 1) != 0 ? 0xaa : 0x55, 0);
         }
     }
-    Draw_ChargerDisable();
 }
 
 static void M_BackgroundRender(const uint8_t selection, const bool highlight)
 {
     ASSERT(selection < 3);
-    ASSERT(g_DrawGrcg->mode == 0);
     Video_RestoreRect16(
         m_Left[selection] + (highlight ? 192 : 0),
         m_Top[selection] + (highlight ? 8 : 0), 16, 144);
@@ -152,7 +145,6 @@ static void M_DescriptionRender(
 static void M_BeginRender(
     const SELECT_ASSETS *const assets, const bool cleared[3])
 {
-    ASSERT(g_DrawGrcg->mode == 0);
     Palette_SetTone(0);
     Video_AccessPage(0);
     Palette_Import(assets->background.palette);
@@ -160,7 +152,6 @@ static void M_BeginRender(
     Video_PutImage8(
         g_DrawClip, assets->background.view.pixels,
         assets->background.view.width, assets->background.view.height, 0, 0);
-    Draw_ChargerDisable();
     Video_CopyPage(1);
     Video_AccessPage(0);
     for (size_t i = 0; i < 3; i++) {

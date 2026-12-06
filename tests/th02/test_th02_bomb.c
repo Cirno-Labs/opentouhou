@@ -52,7 +52,6 @@ static void M_Init(FIXTURE *const fixture, const uint8_t type)
     Score_Init();
     memset(&fake_Performance, 0, sizeof(fake_Performance));
     TestPalette_Zero();
-    Draw_ChargerInit();
     Background_Init();
     Text_InitRam();
     memset(&fake_Random, 0, sizeof(fake_Random));

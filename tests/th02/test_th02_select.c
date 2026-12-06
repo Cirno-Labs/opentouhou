@@ -26,7 +26,6 @@ static void M_Begin(FIXTURE *const fixture)
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     TestVSync_Set(0, 0, 0);
     TestPalette_Zero();
-    Draw_ChargerInit();
     Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Select test", 1024 * 1024);
@@ -98,7 +97,6 @@ TEST(select_draws_the_portraits_and_fades_in_then_out)
     CHECK_EQ_INT(g_Video->first_lines, 123);
     CHECK_EQ_INT(g_Video->first_address, 456);
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK_EQ_INT(M_Hold(GAME_KEY_SHOT, 34), 34);
     CHECK(!M_Tick(GAME_KEY_SHOT));
     CHECK_EQ_INT(g_Palette->tone, 100);

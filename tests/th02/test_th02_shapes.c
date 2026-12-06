@@ -194,12 +194,6 @@ TEST(line_points_and_shallow_lines_touch_only_their_pixels)
     Arena_Free(&arena);
 }
 
-// Deleted: tdw_lines_and_filled_circles_write_whole_addressed_bytes pinned
-// Draw_CircleFill's TDW byte-write path against grcg mode 0x8e
-// (high nibble 0x80), a value no public Draw_Charger* setter ever
-// produces (ASSERT-only, decomp-fidelity dead code as far as the public
-// API goes).
-
 TEST(rectangles_keep_inclusive_clip_endpoints_and_untouched_storage)
 {
     const MATH16_VECTOR vertices[2][4] = {

@@ -101,7 +101,7 @@ static const uint8_t m_CreditSections[] = { 0, 1, 4, 5, 10 };
 static void M_DrawImage(
     const ENDING_IMAGES *const images, const ENDING_IMAGE image)
 {
-    ASSERT((uint32_t)image < ENDING_IMAGE_COUNT && g_DrawGrcg->mode == 0);
+    ASSERT((uint32_t)image < ENDING_IMAGE_COUNT);
     const PI_IMAGE *const source = &images->images[image];
     ASSERT(source->pixels != nullptr);
     Video_PutImage8(
@@ -145,13 +145,11 @@ static ENDING_TEXT_EVENT M_Input(ENDING_TEXT *const text)
 
 static void M_ClearText(void)
 {
-    Draw_ChargerSetColor(0);
     for (uint32_t y = 332; y < 348; y++) {
         for (uint32_t byte = 18; byte < 62; byte++) {
             Draw_MaskByte(y * 80 + byte, 255, 0);
         }
     }
-    Draw_ChargerDisable();
 }
 
 static ENDING_TEXT_EVENT M_FinishText(ENDING_TEXT *const text)
@@ -285,8 +283,6 @@ static void M_RevealCell(
 {
     Video_RestoreMask16(rows, left, top);
     Video_AccessPage(0);
-    Draw_ChargerSetColor(0);
-    Draw_ChargerDisable();
 }
 
 static void M_BeginRotation(
@@ -305,12 +301,10 @@ static bool M_StepRotation(ENDING_ROTATION *const rotation)
     if (rotation->step > 20) {
         return true;
     }
-    Draw_ChargerSetColor(0);
     if (rotation->step == 0 || rotation->step == 20) {
         Draw_BoxFill(g_DrawClip, 0, 0, 384, 399, 0);
     }
     if (rotation->step == 20) {
-        Draw_ChargerSetColor(15);
         static const MATH16_VECTOR corners[] = {
             { 356, 96 },
             { 356, 304 },
@@ -321,7 +315,6 @@ static bool M_StepRotation(ENDING_ROTATION *const rotation)
             const MATH16_VECTOR next = corners[(i + 1) % ARRAY_SIZE(corners)];
             Draw_Line(g_DrawClip, corners[i], next, 15);
         }
-        Draw_ChargerDisable();
         Palette_SetTone(200);
         rotation->step++;
         return true;
@@ -329,13 +322,11 @@ static bool M_StepRotation(ENDING_ROTATION *const rotation)
     M_RotatedRectangle(rotation->radii[0], rotation->angles[0], 0);
     rotation->radii[0] = rotation->radii[1];
     rotation->angles[0] = rotation->angles[1];
-    Draw_ChargerSetColor(4);
     for (size_t i = 1; i < 4; i++) {
         M_RotatedRectangle(rotation->radii[i], rotation->angles[i], 4);
         rotation->radii[i] = rotation->radii[i + 1];
         rotation->angles[i] = rotation->angles[i + 1];
     }
-    Draw_ChargerSetColor(15);
     if (rotation->step < 16) {
         rotation->radii[4] -= 4;
         rotation->angles[4] = (uint8_t)(rotation->angles[4] + rotation->speed);
@@ -397,15 +388,7 @@ static void M_CopyQuarter(
     if (rows != 0) {
         Video_AccessPage(0);
         Video_CopyRect(1, source_left, source_row, 320, rows, left, top);
-        const size_t source = (size_t)source_row * VIDEO_WIDTH + source_left;
-        const uint16_t last_word =
-            (uint16_t)((source + (size_t)(rows - 1) * VIDEO_WIDTH) / 8 + 38);
-        for (uint8_t plane = 0; plane < 4; plane++) {
-            Draw_ChargerLoadTile(
-                plane, Video_ReadPlaneByte(1, plane, last_word));
-        }
     }
-    Draw_ChargerDisable();
 }
 
 // As in retail, the last two lines fall below the cleared rectangle.
@@ -414,9 +397,7 @@ static void M_DrawCredits(
 {
     ASSERT(
         section >= ENDING_CREDIT_PROGRAM && section <= ENDING_CREDIT_TESTERS);
-    Draw_ChargerSetColor(0);
     Draw_BoxFill(g_DrawClip, 416, 192, 639, 271, 0);
-    Draw_ChargerDisable();
     for (size_t i = m_CreditSections[section];
          i < m_CreditSections[section + 1]; i++) {
         const FONTS_TEXT *const text = &labels->text[m_CreditLines[i].label];
@@ -656,10 +637,8 @@ static bool M_UpdateCredits(
                 M_Measure(9, CREDITS_HEADING, music_active);
                 return false;
             }
-            Draw_ChargerSetColor(0);
             const int16_t top = m_Credits.title_top;
             Draw_BoxFill(g_DrawClip, 528, top + 4, 591, top + 19, 0);
-            Draw_ChargerDisable();
             M_Title(m_Credits.title_top);
             M_Version(m_Credits.title_top + 8);
             m_Credits.title_top += 4;
@@ -937,10 +916,8 @@ static void M_Shift(void)
 {
     ASSERT(g_Video->drawing_page == 0);
     Video_CopyRect(0, m_Story.left, 100, 320, 200, m_Story.left - 4, 100);
-    Draw_ChargerSetColor(0);
     const int16_t left = m_Story.left;
     Draw_BoxFill(g_DrawClip, left + 312, 100, left + 319, 299, 0);
-    Draw_ChargerDisable();
     m_Story.left -= 4;
     M_DelayStory(1, STORY_SHIFT);
 }
@@ -1307,7 +1284,6 @@ static void M_Open(
     m_Ending.route =
         session->continues_used == 0 ? ENDING_STORY_GOOD : ENDING_STORY_BAD;
     Palette_Import(assets->title_palette);
-    Draw_ChargerDisable();
     Video_SetSplit(400, 0, 0);
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);

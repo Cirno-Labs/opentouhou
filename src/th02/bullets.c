@@ -514,19 +514,16 @@ void Bullets_Update(
         }
         if (pellet) {
             if (!charging) {
-                Draw_ChargerSetColor(15);
                 charging = true;
             }
             M_DrawPellet(images, left, top);
         } else {
-            Draw_ChargerDisable();
             const PATTERN *const pattern = &patterns->entries[bullet->sprite];
             ASSERT(pattern->data != nullptr);
             Draw_SpriteRollTiny(pattern, left, top);
             charging = false;
         }
     }
-    Draw_ChargerDisable();
 }
 
 void Bullets_SetMotion(const int16_t motion_a, const int16_t motion_b)

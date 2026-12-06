@@ -906,7 +906,6 @@ static bool M_Ring(
             }
         }
     }
-    Draw_ChargerDisable();
     return stones->ring_done >= TILE_COLUMNS;
 }
 

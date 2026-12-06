@@ -1,9 +1,7 @@
 #pragma once
 
-// Drawing into the graphics pages: the charger, the clip rectangle, shapes
-// and circles through it, sprites and glyphs written directly. Each draw
-// leaves the charger as the original leaves it; each function's doc says
-// how it clips.
+// Drawing into the graphics pages: the clip rectangle, shapes and circles
+// in one color, sprites and glyphs. Each function's doc says how it clips.
 
 #include "th02/display/patterns.h"
 #include "th02/display/video.h"
@@ -11,15 +9,6 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 #include "pc98/zun/math16.h"
-
-// The graphics charger (GRCG): one write paints a color to all four planes
-// at once, as tiles or as a read-modify-write of the masked bits.
-typedef struct GRCG {
-    uint8_t mode;
-    uint8_t tiles[4];
-} GRCG;
-
-extern const GRCG *const g_DrawGrcg;
 
 extern const CLIP *const g_DrawClip;
 
@@ -34,23 +23,6 @@ typedef struct {
     const uint16_t *rows;
     bool wide;
 } DRAW_TEXT_GLYPH;
-
-void Draw_ChargerInit(void);
-void Draw_ChargerSetColor(uint8_t color);
-
-// Loads one plane's tile byte from VRAM for the next charged draw.
-void Draw_ChargerLoadTile(uint8_t plane, uint8_t byte);
-
-// Enables writes only to the selected B/R/G/I planes.
-void Draw_ChargerSetPlanes(uint8_t planes);
-
-// Disables charging, keeping the tile bytes.
-void Draw_ChargerDisable(void);
-
-// Writes one byte at a plane offset wrapped to 15 bits through the
-// charger: tile mode stores the tiles, RMW mode only the masked bits; with
-// charging off, the blue plane gets mask.
-void Draw_ChargerWriteByte(uint16_t offset, uint8_t mask);
 
 // Resets g_DrawClip to the full screen.
 void Draw_ClipReset(void);
@@ -105,19 +77,17 @@ void Draw_CircleFill(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
 // Draws a sprite without clipping, X unsigned and wrapping within the
-// planes, then leaves the charger off with all tiles set.
+// planes.
 void Draw_Sprite(const PATTERN *pattern, int16_t left, int16_t top);
 
-// Draws a sprite with rows wrapping at 400, negative Y included, then
-// leaves the charger off with all tiles set.
+// Draws a sprite with rows wrapping at 400, negative Y included.
 void Draw_SpriteRoll(const PATTERN *pattern, int16_t left, int16_t top);
 
-// Draws a sprite clipped to the clip bounds; when it drew, leaves the
-// charger off with all tiles set.
+// Draws a sprite clipped to the clip bounds.
 void Draw_SpriteRect(const PATTERN *pattern, int16_t left, int16_t top);
 
-// Draws a tiny sprite with rows wrapping at 400, replaying the color
-// switches of its records on the charger.
+// Draws a tiny sprite with rows wrapping at 400, each record in its own
+// color.
 void Draw_SpriteRollTiny(const PATTERN *pattern, int16_t left, int16_t top);
 
 // ORs color into the pixels that source plane 0..4 covers.
@@ -134,11 +104,11 @@ void Draw_SpriteZoom(
     const PATTERN *pattern, int16_t left, int16_t top, int16_t scale);
 
 // Draws a sprite opaquely for the ending, the B and R planes aliasing into
-// R and G; requires charging off.
+// R and G.
 void Draw_SpriteOpaque(const PATTERN *pattern, int16_t left, int16_t top);
 
 // Writes color to the pixels of mask at a VRAM byte offset of the drawing
-// page, bypassing the charger.
+// page, wrapped to 15 bits.
 void Draw_MaskByte(uint32_t offset, uint8_t mask, uint8_t color);
 
 // Draws a gaiji at unsigned X; carry selects the next glyph, and ID 255

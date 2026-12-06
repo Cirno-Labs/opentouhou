@@ -405,7 +405,6 @@ static void M_DotAdd(const int16_t left, const int16_t top, const uint8_t angle)
 
 static void M_DotsInvalidate(const bool reduce_effects)
 {
-    Draw_ChargerSetColor(0);
     for (int i = 0; i < MARISA_DOT_COUNT; i++) {
         MARISA_DOT *const dot = &m_Marisa.dots[i];
         if (dot->flag == ENTITY_FREE) {
@@ -432,12 +431,10 @@ static void M_DotsInvalidate(const bool reduce_effects)
                 dot->position[g_PlayfieldPages->front];
         }
     }
-    Draw_ChargerDisable();
 }
 
 static void M_DotsUpdate(const bool reduce_effects)
 {
-    Draw_ChargerSetColor(m_Marisa.background_color);
     for (int i = 0; i < MARISA_DOT_COUNT; i++) {
         MARISA_DOT *const dot = &m_Marisa.dots[i];
         if (dot->flag != ENTITY_ACTIVE) {
@@ -464,7 +461,6 @@ static void M_DotsUpdate(const bool reduce_effects)
             Draw_Dot(left, top, dot->size, m_Marisa.background_color);
         }
     }
-    Draw_ChargerDisable();
 }
 
 static void M_BitClear(const int bit)
@@ -638,9 +634,7 @@ static int M_BitDefeat(const PATTERN_BANK *const patterns, int bit)
         marisa->bit_flash[bit] = 0;
         marisa->bit_state[bit] = 2;
         Video_AccessPage(g_PlayfieldPages->front);
-        Draw_ChargerSetColor(0);
         M_BitClear(bit);
-        Draw_ChargerDisable();
         Video_AccessPage(g_PlayfieldPages->back);
         marisa->bit_hits[bit] = 0;
         return 1;
@@ -654,7 +648,6 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
     MARISA *const marisa = &m_Marisa;
     int alive[MARISA_BIT_COUNT + 1];
     int count = 0;
-    Draw_ChargerSetColor(3);
     for (int i = 0; i < MARISA_BIT_COUNT; i++) {
         if (marisa->bit_state[i] == 0) {
             alive[count++] = i;
@@ -674,7 +667,6 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
         };
         Draw_Line(g_DrawClip, from, to, 3);
     }
-    Draw_ChargerDisable();
     for (int i = 0; i < MARISA_BIT_COUNT; i++) {
         if (marisa->bit_state[i] < 1) {
             const int16_t left = *M_BitX(i);
@@ -1423,7 +1415,6 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
 {
     const CLIP full = { 0, 0, 639, 399 };
-    Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383, 0);
     M_DotsInvalidate(reduce_effects);
     *M_BossPosition(boss) = boss->position[g_PlayfieldPages->front];
@@ -1433,7 +1424,6 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
                 m_Marisa.bit_position[g_PlayfieldPages->front][i];
         }
     }
-    Draw_ChargerDisable();
 }
 
 static BOSS_RESULT M_Update(
@@ -1638,9 +1628,7 @@ static bool M_TalkUpdate(
             if (!Wait_Ready(&talk->wait, false, 0)) {
                 return false;
             }
-            Draw_ChargerSetColor(0);
             Draw_BoxFill(g_DrawClip, 32, 16, 416, 320, 0);
-            Draw_ChargerDisable();
             Draw_ClipSetPlayfield();
             M_DrawScene(boss, patterns);
             Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);

@@ -249,7 +249,6 @@ static RESULT M_Init(void)
     Text_SetFont(&tram_font);
     Text_InitConsole(TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
-    Draw_ChargerInit();
     Palette_Init(Video_SetDac);
     Menu_Init(&g_TitleMenu);
 

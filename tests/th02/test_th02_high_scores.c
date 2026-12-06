@@ -36,7 +36,6 @@ static void M_Init(void)
     TestVideo_Fill(1, 7);
     TestTram_Fill(0x5a, 0x5b);
     Draw_ClipReset();
-    Draw_ChargerInit();
     Palette_Init(Video_SetDac);
     Palette_SetToneQuiet(50);
     if (fake_ProgramUserFiles == nullptr) {
@@ -245,7 +244,6 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
     }
     CHECK_EQ_INT(TestTram_Code(2000), 0x5a);
     CHECK_EQ_INT(TestTram_Attribute(2000), 0x5b);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK(!M_Update(&g_SceneScoreBrowse, true));
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
