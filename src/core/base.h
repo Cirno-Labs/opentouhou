@@ -3,6 +3,7 @@
 // Holds the foundations every other module builds on: memory, strings,
 // containers, logging and error reporting.
 
+#include "core/base/allocator.h"
 #include "core/base/arena.h"
 #include "core/base/array.h"
 #include "core/base/assert.h"

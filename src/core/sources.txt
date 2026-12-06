@@ -3,6 +3,7 @@
 # core/io adds its platform's backend.
 
 [base]
+base/allocator.c
 base/arena.c
 base/array.c
 base/cp932.c
