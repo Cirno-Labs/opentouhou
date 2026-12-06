@@ -9,7 +9,6 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/program.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -641,7 +640,6 @@ static RESULT M_Begin(const SCENE from)
     ASSERT(character >= 0);
     M_Start(
         &g_Assets->ending, &g_Assets->cutscenes.endings[character], session);
-    Program_Enter(from);
     return OK;
 }
 

@@ -22,7 +22,7 @@ typedef enum {
     PROGRAM_ENDING,
 } PROGRAM_KIND;
 
-// The program that runs now, which Program_Enter sets.
+// The program that runs now, which the scene driver's enter hook sets.
 extern const PROGRAM_KIND *const g_ProgramKind;
 
 // The game's description; VSync phase survives program handoffs.
@@ -35,9 +35,3 @@ bool Program_Failed(void);
 // date instead of leaving them to the caller. Only the real program's
 // entry point calls this; a test, a replay or a capture never does.
 void Program_EnableLiveClock(void);
-
-// Enters the program that runs the scene beginning after from, as the
-// title, the score browse, gameplay and the ending begin. Clears the
-// VSync counters when the program changes, or after the launcher's logo,
-// as each executable starts them anew.
-void Program_Enter(SCENE from);

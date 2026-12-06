@@ -8,7 +8,6 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/program.h"
 #include "th03/session.h"
 #include "th03/wait.h"
 
@@ -405,7 +404,6 @@ static void M_Update(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    Program_Enter(from);
     M_Start(
         &g_Assets->select, g_Assets->title.gaiji,
         g_Session->mode == SESSION_STORY //

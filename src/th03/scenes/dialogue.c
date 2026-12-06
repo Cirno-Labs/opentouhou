@@ -5,7 +5,7 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/program.h"
+#include "th03/session.h"
 
 #include "core/base/assert.h"
 
@@ -33,7 +33,6 @@ static RESULT M_BeginDialogue(const SCENE from)
     Video_Clear();
     Text_Clear(TEXT_WHITE);
     Cutscene_Begin(&g_Assets->cutscenes.dialogue[character][part]);
-    Program_Enter(from);
     M_Play(SCENE_EVENT_NEXT_STAGE, true);
     return OK;
 }
@@ -51,7 +50,6 @@ static RESULT M_BeginBonus(const SCENE from)
     Video_Clear();
     Video_ShowPage(0);
     Cutscene_Begin(&g_Assets->cutscenes.bonus);
-    Program_Enter(from);
     M_Play(SCENE_EVENT_DONE, true);
     return OK;
 }

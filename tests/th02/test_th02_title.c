@@ -64,13 +64,20 @@ static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
     }
 }
 
-// Begins scene, as the driver would switch to it from from.
+// Begins scene, as the driver would switch to it from from: its enter hook
+// restarts the VSync counters unless from is one of OP's own scenes.
 static void M_Switch(const SCENE scene, const SCENE from)
 {
     m_Top = nullptr;
     fake_Scene.stack.scenes[0] = scene;
     fake_Scene.stack.depth = 1;
     m_Scene = M_Strategy(scene);
+    const bool opening = from == SCENE_OPENING || from == SCENE_TITLE
+        || from == SCENE_MUSIC_ROOM || from == SCENE_SCORE_BROWSE
+        || from == SCENE_OPTIONS || from == SCENE_SELECT;
+    if (!opening) {
+        Wait_BeginProgram();
+    }
     CHECK(IS_OK(m_Scene->begin(from)));
 }
 

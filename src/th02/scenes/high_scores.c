@@ -9,7 +9,6 @@
 #include "th02/display/video.h"
 #include "th02/hud.h"
 #include "th02/input.h"
-#include "th02/program.h"
 #include "th02/score.h"
 #include "th02/session.h"
 #include "th02/settings.h"
@@ -635,7 +634,6 @@ static void M_BrowseStep(void)
 
 static RESULT M_BrowseBegin(const SCENE from)
 {
-    Program_Enter(from);
     memset(&m_BrowseWait, 0, sizeof(m_BrowseWait));
     const bool demo = from == SCENE_OPENING;
     if (demo) {

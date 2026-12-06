@@ -23,7 +23,7 @@ typedef enum {
     PROGRAM_MAIN,
 } PROGRAM_KIND;
 
-// The program that runs now, which Program_Enter sets.
+// The program that runs now, which the scene driver's enter hook sets.
 extern const PROGRAM_KIND *const g_ProgramKind;
 
 extern const GAME_DESC g_GameDesc;
@@ -34,7 +34,3 @@ void Program_SkipLogo(void);
 
 // Reports whether Program_SkipLogo was called.
 bool Program_SkipsLogo(void);
-
-// Starts the original program the current scene runs in when it differs
-// from from's: resets the clock and the kept input.
-void Program_Enter(SCENE from);
