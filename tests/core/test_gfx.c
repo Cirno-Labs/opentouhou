@@ -290,7 +290,7 @@ TEST(state_texture_and_view_changes_split_batches)
     M_Draw4(&m_Alpha, a, 4.0f, 0);
     M_Draw4(&m_Add, a, 8.0f, 0);
     M_Draw4(&m_Add, b, 12.0f, 0);
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     view.viewport.width = 32.0f;
     Gfx_SetView(&view);
     M_Draw4(&m_Add, b, 16.0f, 0);
@@ -342,7 +342,7 @@ TEST(a_clear_scissors_to_the_current_view)
 {
     M_Start();
     Gfx_BeginTick((GFX_COLOR) {});
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     view.viewport = (VIEWPORT) { 4.0f, 8.0f, 16.0f, 12.0f, 0.0f, 1.0f };
     Gfx_SetView(&view);
     Gfx_Clear(GFX_CLEAR_COLOR | GFX_CLEAR_DEPTH, (GFX_COLOR) {});
@@ -547,12 +547,12 @@ TEST(sprites_without_a_previous_motion_blend_their_vertices)
 TEST(views_with_matching_ids_blend_and_others_stay)
 {
     M_Start();
-    GFX_VIEW a = GfxView_Screen();
+    GFX_VIEW a = GfxView_GetScreen();
     a.id = 1;
     a.viewport.x = 0.0f;
     a.view.m[3][0] = 0.0f;
     a.fog.begin = 10.0f;
-    GFX_VIEW other = GfxView_Screen();
+    GFX_VIEW other = GfxView_GetScreen();
     other.id = 2;
     other.viewport.x = 4.0f;
     Gfx_BeginTick((GFX_COLOR) {});
@@ -616,7 +616,7 @@ TEST(the_output_letterboxes_and_scales_by_whole_multiples)
 TEST(a_repeated_view_id_blends_with_the_same_repetition)
 {
     M_Start();
-    GFX_VIEW first = GfxView_Screen();
+    GFX_VIEW first = GfxView_GetScreen();
     first.id = 3;
     first.viewport.x = 0.0f;
     GFX_VIEW second = first;

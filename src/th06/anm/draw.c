@@ -164,7 +164,7 @@ static void M_World(
 ANM_DRAW Anm_GetScreenDraw(void)
 {
     ANM_DRAW draw = {
-        .view = GfxView_Screen(),
+        .view = GfxView_GetScreen(),
         .depth_test = GFX_DEPTH_LESS_EQUAL,
         .depth_write = true,
     };
@@ -174,7 +174,7 @@ ANM_DRAW Anm_GetScreenDraw(void)
 
 GFX_VIEW Anm_GetScreenView(const VIEWPORT viewport, const uint32_t id)
 {
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     view.projection = Mat4_Identity();
     view.projection.m[0][0] = 2.0f / viewport.width;
     view.projection.m[1][1] = -2.0f / viewport.height;
@@ -198,7 +198,7 @@ void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
         { { x1, y1, 0.0f }, rgba, {} },
         { { x0, y1, 0.0f }, rgba, {} },
     };
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     view.id = ANM_VIEW_SCREEN;
     Gfx_SetView(&view);
     Gfx_DrawQuad(

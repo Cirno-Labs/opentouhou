@@ -269,7 +269,7 @@ TEST(fog_mixes_toward_its_color_by_view_depth)
 {
     REQUIRE_GL();
     Gfx_BeginTick(BLACK);
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     view.fog = (GFX_FOG) {
         .enabled = true,
         .begin = 0.0f,
@@ -289,7 +289,7 @@ TEST(fog_is_clamped_after_interpolation)
 {
     REQUIRE_GL();
     Gfx_BeginTick(BLACK);
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     view.projection.m[2][2] = 0.0f;
     view.projection.m[3][2] = 0.5f;
     view.fog = (GFX_FOG) {
@@ -383,11 +383,11 @@ TEST(a_viewport_remaps_and_scissors_its_view)
 {
     REQUIRE_GL();
     Gfx_BeginTick(BLACK);
-    GFX_VIEW view = GfxView_Screen();
+    GFX_VIEW view = GfxView_GetScreen();
     view.viewport = (VIEWPORT) { 4, 0, 4, 4, 0, 1 };
     Gfx_SetView(&view);
     M_Rect(&m_Opaque, nullptr, -4, -4, 12, 12, 0.5f, RED, 1.0f);
-    GFX_VIEW half = GfxView_Screen();
+    GFX_VIEW half = GfxView_GetScreen();
     half.viewport = (VIEWPORT) { 0, 4, 8, 4, 0, 1 };
     Gfx_SetView(&half);
     M_Rect(&m_Opaque, nullptr, 0, 0, 4, 8, 0.5f, GREEN, 1.0f);
@@ -408,7 +408,7 @@ TEST(present_scales_the_screen_into_a_letterbox)
     for (int32_t interpolate = 0; interpolate < 2; interpolate++) {
         Gfx_BeginTick(BLACK);
         M_Rect(&m_Opaque, nullptr, 0, 0, 1, 1, 0.5f, RED, 1.0f);
-        GFX_VIEW view = GfxView_Screen();
+        GFX_VIEW view = GfxView_GetScreen();
         view.viewport = (VIEWPORT) { 4, 4, 4, 4, 0, 1 };
         Gfx_SetView(&view);
         M_Rect(&m_Opaque, nullptr, 0, 0, SIZE, SIZE, 0.5f, GREEN, 1.0f);

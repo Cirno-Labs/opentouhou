@@ -871,7 +871,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 {
     Anm_SetLastCamera(-1);
     if (m_Stage.clear_once) {
-        GFX_VIEW view = GfxView_Screen();
+        GFX_VIEW view = GfxView_GetScreen();
         view.viewport = (VIEWPORT) { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
         Gfx_SetView(&view);
         Gfx_Clear(GFX_CLEAR_COLOR, M_Rgba(COLOR_ARGB(0xff, 0x00, 0x00, 0x00)));

@@ -559,7 +559,7 @@ void Anm_CopySurfaceRectToBackBuffer(
         { { x1, y1, 0.0f }, white, { u1, v1 } },
         { { x0, y1, 0.0f }, white, { u0, v1 } },
     };
-    const GFX_VIEW view = GfxView_Screen();
+    const GFX_VIEW view = GfxView_GetScreen();
     Gfx_SetView(&view);
     Gfx_DrawQuad(&(GFX_STATE) {}, texture, vertices, 0);
 }
