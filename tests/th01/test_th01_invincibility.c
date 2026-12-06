@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th01/th01_sprites.h"
 #include "th01/invincibility.h"
-#include "th01/player/player.h"
+#include "th01/player/character.h"
 #include "th01/rng.h"
 
 #include "core/base/arena.h"
