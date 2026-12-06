@@ -3,8 +3,13 @@
 #include "core/base/assert.h"
 #include "core/base/utils.h"
 
-PALETTE_STATE g_Palette;
-PALETTE g_StagePalette;
+#include <string.h>
+
+static PALETTE_STATE m_Palette;
+static PALETTE m_Stage;
+
+const PALETTE_STATE *const g_Palette = &m_Palette;
+const PALETTE *const g_StagePalette = &m_Stage;
 
 static const PALETTE m_Stock = {
     .colors = {
@@ -41,9 +46,11 @@ static void M_Show(const PALETTE *const colors)
     }
 }
 
-void Palette_Init(PALETTE_STATE *const state)
+void Palette_Init(void)
 {
-    *state = (PALETTE_STATE) { .saved = m_Stock, .tone = 100 };
+    memset(&m_Palette, 0, sizeof(m_Palette));
+    m_Palette.saved = m_Stock;
+    m_Palette.tone = 100;
 }
 
 void Palette_Import(PALETTE *const out, const GFX_COLOR colors[16])
@@ -56,32 +63,47 @@ void Palette_Import(PALETTE *const out, const GFX_COLOR colors[16])
 }
 
 void Palette_SetColor(
-    PALETTE_STATE *const state, const int32_t index, const int32_t red,
-    const int32_t green, const int32_t blue)
+    const int32_t index, const int32_t red, const int32_t green,
+    const int32_t blue)
 {
     ASSERT(index >= 0 && index < 16);
-    state->saved.colors[index][0] = (int8_t)M_Clamp(red, 15);
-    state->saved.colors[index][1] = (int8_t)M_Clamp(green, 15);
-    state->saved.colors[index][2] = (int8_t)M_Clamp(blue, 15);
+    m_Palette.saved.colors[index][0] = (int8_t)M_Clamp(red, 15);
+    m_Palette.saved.colors[index][1] = (int8_t)M_Clamp(green, 15);
+    m_Palette.saved.colors[index][2] = (int8_t)M_Clamp(blue, 15);
     Video_SetDac(
-        index, state->saved.colors[index][0], state->saved.colors[index][1],
-        state->saved.colors[index][2]);
+        index, m_Palette.saved.colors[index][0],
+        m_Palette.saved.colors[index][1], m_Palette.saved.colors[index][2]);
 }
 
-void Palette_Set(PALETTE_STATE *const state, const PALETTE *const colors)
+void Palette_Set(const PALETTE *const colors)
 {
     for (int32_t i = 0; i < 16; i++) {
         Palette_SetColor(
-            state, i, colors->colors[i][0], colors->colors[i][1],
+            i, colors->colors[i][0], colors->colors[i][1],
             colors->colors[i][2]);
     }
 }
 
-void Palette_SetGray(PALETTE_STATE *const state, const int32_t value)
+void Palette_SetGray(const int32_t value)
 {
     for (int32_t i = 0; i < 16; i++) {
-        Palette_SetColor(state, i, value, value, value);
+        Palette_SetColor(i, value, value, value);
     }
+}
+
+void Palette_SetQuiet(const PALETTE *const colors)
+{
+    m_Palette.saved = *colors;
+}
+
+void Palette_SetResource(const PALETTE *const colors)
+{
+    m_Palette.resource = *colors;
+}
+
+void Palette_ImportResource(const GFX_COLOR colors[16])
+{
+    Palette_Import(&m_Palette.resource, colors);
 }
 
 void Palette_ShowSolid(
@@ -92,57 +114,53 @@ void Palette_ShowSolid(
     }
 }
 
-void Palette_StepTo(
-    PALETTE_STATE *const state, const PALETTE *const target,
-    const bool only_brighten)
+void Palette_StepTo(const PALETTE *const target, const bool only_brighten)
 {
     for (int32_t i = 0; i < 16; i++) {
         for (int32_t c = 0; c < 3; c++) {
-            int32_t value = state->saved.colors[i][c];
+            int32_t value = m_Palette.saved.colors[i][c];
             if (value < target->colors[i][c]) {
                 value++;
             } else if (!only_brighten && value > target->colors[i][c]) {
                 value--;
             }
-            state->saved.colors[i][c] = (int8_t)value;
+            m_Palette.saved.colors[i][c] = (int8_t)value;
         }
     }
-    Palette_Set(state, &state->saved);
+    Palette_Set(&m_Palette.saved);
 }
 
-void Palette_SetTone(PALETTE_STATE *const state, int32_t tone)
+void Palette_SetTone(int32_t tone)
 {
     tone = M_Clamp(tone, 200);
     for (int32_t i = 1; i < 16; i++) {
         for (int32_t c = 0; c < 3; c++) {
-            const int32_t value = state->resource.colors[i][c];
+            const int32_t value = m_Palette.resource.colors[i][c];
             const int32_t result = tone > 100
                 ? value + (15 - value) * (tone - 100) / 100
                 : value - value * (100 - tone) / 100;
-            state->saved.colors[i][c] = (int8_t)result;
+            m_Palette.saved.colors[i][c] = (int8_t)result;
         }
     }
-    state->tone = tone;
-    Palette_Set(state, &state->saved);
+    m_Palette.tone = tone;
+    Palette_Set(&m_Palette.saved);
 }
 
-void Palette_ShowResource(PALETTE_STATE *const state, const bool use_tone)
+void Palette_ShowResource(const bool use_tone)
 {
     if (use_tone) {
-        Palette_SetTone(state, state->tone);
+        Palette_SetTone(m_Palette.tone);
     } else {
-        Palette_Set(state, &state->resource);
+        Palette_Set(&m_Palette.resource);
     }
 }
 
-void Palette_BeginFade(
-    PALETTE_FADE *const fade, const PALETTE_STATE *const state,
-    const PALETTE_FADE_KIND kind)
+void Palette_BeginFade(PALETTE_FADE *const fade, const PALETTE_FADE_KIND kind)
 {
     ASSERT(kind >= PALETTE_FADE_BLACK_IN && kind <= PALETTE_FADE_WHITE_OUT);
     *fade = (PALETTE_FADE) { .kind = kind, .remaining = 16 };
     if (kind == PALETTE_FADE_BLACK_OUT || kind == PALETTE_FADE_WHITE_OUT) {
-        fade->colors = state->saved;
+        fade->colors = m_Palette.saved;
     } else if (kind == PALETTE_FADE_WHITE_IN) {
         for (int32_t i = 0; i < 16; i++) {
             for (int32_t c = 0; c < 3; c++) {
@@ -152,7 +170,7 @@ void Palette_BeginFade(
     }
 }
 
-bool Palette_FadeStep(PALETTE_FADE *const fade, PALETTE_STATE *const state)
+bool Palette_FadeStep(PALETTE_FADE *const fade)
 {
     if (fade->remaining == 0) {
         return false;
@@ -161,7 +179,7 @@ bool Palette_FadeStep(PALETTE_FADE *const fade, PALETTE_STATE *const state)
     for (int32_t i = 0; i < 16; i++) {
         for (int32_t c = 0; c < 3; c++) {
             int32_t value = fade->colors.colors[i][c];
-            const int32_t target = state->saved.colors[i][c];
+            const int32_t target = m_Palette.saved.colors[i][c];
             if ((fade->kind == PALETTE_FADE_BLACK_IN && value < target)
                 || (fade->kind == PALETTE_FADE_WHITE_OUT && value < 15)) {
                 value++;
@@ -179,5 +197,5 @@ bool Palette_FadeStep(PALETTE_FADE *const fade, PALETTE_STATE *const state)
 
 void Palette_SetStage(const PALETTE *const colors)
 {
-    g_StagePalette = *colors;
+    m_Stage = *colors;
 }

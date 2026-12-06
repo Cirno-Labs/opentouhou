@@ -172,12 +172,12 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Mima.still, 0, &assets->still)));
     ASSERT(Result_Ignore(
         BossEntity_Bind(&m_Mima.animation, 1, &assets->animation)));
-    Palette_Set(&g_Palette, &assets->palette);
-    m_Mima.post_defeat = g_Palette.saved;
-    m_Mima.boss_palette = g_Palette.saved;
+    Palette_Set(&assets->palette);
+    m_Mima.post_defeat = g_Palette->saved;
+    m_Mima.boss_palette = g_Palette->saved;
     m_Mima.still.image = 0;
     m_Mima.animation.image = 1;
-    Palette_BeginFade(&m_Mima.setup_fade, &g_Palette, PALETTE_FADE_WHITE_IN);
+    Palette_BeginFade(&m_Mima.setup_fade, PALETTE_FADE_WHITE_IN);
     Wait_BeginEdge(&m_Mima.setup_wait);
     m_Mima.setup_active = true;
     m_Mima.finished = false;
@@ -191,7 +191,7 @@ static bool M_ResumeSetup(const void *const data, const BOSS_CONTEXT *const ctx)
     if (!Wait_EdgeReady(&m_Mima.setup_wait)) {
         return false;
     }
-    Palette_FadeStep(&m_Mima.setup_fade, &g_Palette);
+    Palette_FadeStep(&m_Mima.setup_fade);
     if (m_Mima.setup_fade.remaining != 0) {
         Wait_BeginEdge(&m_Mima.setup_wait);
         return false;
@@ -206,7 +206,7 @@ static bool M_ResumeSetup(const void *const data, const BOSS_CONTEXT *const ctx)
     HudHp_Begin(2, 6);
     Particles_Init();
     Missiles_Reset();
-    Palette_SetStage(&g_Palette.saved);
+    Palette_SetStage(&g_Palette->saved);
     m_Mima.setup_active = false;
     return true;
 }
@@ -591,16 +591,15 @@ static void M_Hop(const MIMA_ASSETS *const assets, const PTN *const miko)
     }
     if (m_Mima.hop >= 4) {
         M_PutStill(assets, miko);
-        Palette_Set(&g_Palette, &g_StagePalette);
+        Palette_Set(g_StagePalette);
         m_Mima.hop = 255;
         m_Mima.direction = (uint8_t)(1 - m_Mima.direction);
         m_Mima.meteor_active = true;
         m_Mima.status.frame = 0;
     } else {
         for (int32_t i = 0; i < 16; i++) {
-            const int8_t *const color = g_Palette.saved.colors[i];
-            Palette_SetColor(
-                &g_Palette, i, color[0] - 4, color[1] - 4, color[2] - 4);
+            const int8_t *const color = g_Palette->saved.colors[i];
+            Palette_SetColor(i, color[0] - 4, color[1] - 4, color[2] - 4);
         }
         m_Mima.hop++;
         m_Mima.status.frame = 1;
@@ -864,8 +863,8 @@ static bool M_Entrance(const MIMA_ASSETS *const assets, const PTN *const miko)
             m_Mima.status.phase = MIMA_PHASE_FIRST;
             m_Mima.pattern = 0;
             m_Mima.hp_bar_filled = false;
-            Palette_SetStage(&g_Palette.saved);
-            m_Mima.boss_palette = g_Palette.saved;
+            Palette_SetStage(&g_Palette->saved);
+            m_Mima.boss_palette = g_Palette->saved;
             M_InitHop(assets, miko);
             m_Mima.entrance_active = false;
             return true;

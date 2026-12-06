@@ -37,7 +37,7 @@ void Gameplay_Init(
     Hud_Init(allocator);
     HudHp_Init(allocator);
     Tram_Init(allocator);
-    Palette_Init(&g_Palette);
+    Palette_Init();
     Hud_Load(&assets->hud, Gameplay_StageSprites(), &assets->hud_font);
 }
 
@@ -47,8 +47,8 @@ void Gameplay_Reset(void)
     Stage_Leave();
     g_Gameplay.wait_for_shot = true;
     Gameplay_BeginStage();
-    Palette_Init(&g_Palette);
-    memset(&g_StagePalette, 0, sizeof(g_StagePalette));
+    Palette_Init();
+    Palette_SetStage(&(const PALETTE) {});
     Boss_Init();
     Player_Init();
     Orb_Init();

@@ -91,8 +91,10 @@ static void M_StageBackground(void)
     Video_SelectDrawingPage(0);
     if (g_Stage->first_stage) {
         memcpy(g_Video->pages[0], background->pixels, VIDEO_PAGE_SIZE);
-        Palette_Import(&g_StagePalette, background->palette);
-        Palette_Set(&g_Palette, &g_StagePalette);
+        PALETTE stage;
+        Palette_Import(&stage, background->palette);
+        Palette_SetStage(&stage);
+        Palette_Set(g_StagePalette);
         Gameplay_CopyPage(0, 1);
     } else {
         Gameplay_CopyPage(1, 0);

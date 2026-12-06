@@ -39,7 +39,6 @@ static const char m_Prompt[] = " ＨＩＴ　ＫＥＹ";
 
 static struct {
     M_PHASE phase;
-    PALETTE_STATE palette;
     PALETTE_FADE fade;
     SESSION_BEGIN exit_kind;
     int32_t line_count;
@@ -102,7 +101,7 @@ static void M_Window(void)
 {
     Video_CopyRect(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
     M_Image(&g_Assets->title.window, 15);
-    Palette_Import(&m_Title.palette.resource, g_Assets->title.window.palette);
+    Palette_ImportResource(g_Assets->title.window.palette);
     Video_CopyRect(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
     m_Title.phase = M_MAIN;
     Random_Seed(g_Session->frame_rand);
@@ -128,8 +127,7 @@ static void M_MainMenu(void)
             events.chosen == 0 ? SESSION_START : SESSION_CONTINUE;
         m_Title.phase = M_EXIT_FADE;
         Menu_End();
-        Palette_BeginFade(
-            &m_Title.fade, &m_Title.palette, PALETTE_FADE_BLACK_OUT);
+        Palette_BeginFade(&m_Title.fade, PALETTE_FADE_BLACK_OUT);
         Audio_ForceFadeSong();
         return;
     }
@@ -146,7 +144,7 @@ static void M_MainMenu(void)
 static void M_ExitFade(void)
 {
     Wait_ResetFrame();
-    Palette_FadeStep(&m_Title.fade, &m_Title.palette);
+    Palette_FadeStep(&m_Title.fade);
     if (m_Title.fade.remaining != 0) {
         return;
     }
@@ -180,18 +178,18 @@ static RESULT M_Begin(const SCENE from)
     Session_Reseed(0);
     Random_Seed(1);
     Options_Init();
-    Palette_Init(&m_Title.palette);
+    Palette_Init();
     Video_SelectDrawingPage(1);
     Video_SelectVisiblePage(0);
     M_Image(&assets->title, -1);
-    Palette_Import(&m_Title.palette.resource, assets->title.palette);
-    Palette_Set(&m_Title.palette, &m_Title.palette.resource);
+    Palette_ImportResource(assets->title.palette);
+    Palette_Set(&g_Palette->resource);
     Palette_ShowSolid(0, 0, 0);
     Video_CopyRect(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
     M_Image(&assets->revealed, -1);
-    Palette_Import(&m_Title.palette.resource, assets->revealed.palette);
+    Palette_ImportResource(assets->revealed.palette);
     Video_SelectDrawingPage(0);
-    Palette_BeginFade(&m_Title.fade, &m_Title.palette, PALETTE_FADE_BLACK_IN);
+    Palette_BeginFade(&m_Title.fade, PALETTE_FADE_BLACK_IN);
     Program_ClearIntro();
     Audio_LoadSong(M_THEME_SONG);
     Audio_ForceStartSong();
@@ -216,7 +214,7 @@ static void M_Update(void)
     }
     switch (m_Title.phase) {
     case M_FADE: {
-        const bool stepped = Palette_FadeStep(&m_Title.fade, &m_Title.palette);
+        const bool stepped = Palette_FadeStep(&m_Title.fade);
         ASSERT(stepped);
         if (m_Title.fade.remaining == 0) {
             m_Title.phase = M_HOLD;
