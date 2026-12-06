@@ -577,7 +577,7 @@ void EnemyEcl_RunInterps(ENEMY *const enemy)
         }
         const float t = EnemyEcl_ApplyEase(
             interp->ease,
-            Timer_AsFloat(&interp->timer) / (float)interp->duration);
+            Timer_GetFloat(&interp->timer) / (float)interp->duration);
         M_RunInterp(enemy, interp, t);
         if (interp->timer.current >= interp->duration) {
             interp->active = false;

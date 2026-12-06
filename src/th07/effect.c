@@ -321,27 +321,27 @@ static bool M_Petal(EFFECT *const effect)
 
 static bool M_ConvergeFast(EFFECT *const effect)
 {
-    M_Along(effect, 256.0f - Timer_AsFloat(&effect->timer) * 256.0f / 60.0f);
+    M_Along(effect, 256.0f - Timer_GetFloat(&effect->timer) * 256.0f / 60.0f);
     effect->pos.z = 0.0f;
     return true;
 }
 
 static bool M_ConvergeSlow(EFFECT *const effect)
 {
-    M_Along(effect, 256.0f - Timer_AsFloat(&effect->timer) * 256.0f / 240.0f);
+    M_Along(effect, 256.0f - Timer_GetFloat(&effect->timer) * 256.0f / 240.0f);
     return true;
 }
 
 static bool M_Diverge(EFFECT *const effect)
 {
-    M_Along(effect, Timer_AsFloat(&effect->timer) * 256.0f / 30.0f);
+    M_Along(effect, Timer_GetFloat(&effect->timer) * 256.0f / 30.0f);
     return true;
 }
 
 // Bursts out 128 along axis from origin over 90 frames, slowing down.
 static bool M_Burst(EFFECT *const effect)
 {
-    float f = Timer_AsFloat(&effect->timer) / 90.0f;
+    float f = Timer_GetFloat(&effect->timer) / 90.0f;
     f = 1.0f - (1.0f - f) * (1.0f - f);
     effect->pos = Vec3_Add(
         Vec3_Scale(Vec3_Scale(effect->axis, f), 128.0f), effect->origin);

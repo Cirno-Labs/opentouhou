@@ -168,7 +168,7 @@ static void M_Move(ENEMY *const enemy)
     case ENEMY_MOVE_TO: {
         Timer_SubAt(&enemy->move.timer, 1, GameTime_GetSpeed());
         float t = 1.0f
-            - Timer_AsFloat(&enemy->move.timer) / (float)enemy->move.duration;
+            - Timer_GetFloat(&enemy->move.timer) / (float)enemy->move.duration;
         if (t < 0.0f) {
             t = 0.0f;
         }

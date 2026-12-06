@@ -69,7 +69,7 @@ void Timer_SubAt(TIMER *const timer, const int32_t frames, const float speed)
     }
 }
 
-float Timer_AsFloat(const TIMER *const timer)
+float Timer_GetFloat(const TIMER *const timer)
 {
     return (float)timer->current + timer->sub_frame;
 }

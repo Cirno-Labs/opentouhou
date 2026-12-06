@@ -276,7 +276,7 @@ static bool M_Hit(void)
 
 static float M_SlideT(const TIMER *const timer)
 {
-    return Timer_AsFloat(timer) / (float)M_OPTION_SLIDE_FRAMES;
+    return Timer_GetFloat(timer) / (float)M_OPTION_SLIDE_FRAMES;
 }
 
 static void M_StartFocusAura(void)
@@ -717,7 +717,7 @@ static void M_UpdateRespawning(void)
     const int32_t frames = player->state.timer.current;
     player->state.respawn_clear_frames = M_RESPAWN_CLEAR_FRAMES;
     const float progress =
-        1.0f - Timer_AsFloat(&player->state.timer) / (float)M_RESPAWN_FRAMES;
+        1.0f - Timer_GetFloat(&player->state.timer) / (float)M_RESPAWN_FRAMES;
     player->vm.scale_y = 2.0f * progress + 1.0f;
     player->vm.scale_x = 1.0f - 1.0f * progress;
     player->vm.blend_add = true;
@@ -760,7 +760,7 @@ static bool M_UpdateDying(PLAYER_RESULT *const result)
         }
         return false;
     }
-    const float frames = Timer_AsFloat(&player->state.timer);
+    const float frames = Timer_GetFloat(&player->state.timer);
     const float progress = frames / (float)M_DEATH_FRAMES;
     player->vm.scale_y = 3.0f * progress + 1.0f;
     player->vm.scale_x = 1.0f - 1.0f * progress;

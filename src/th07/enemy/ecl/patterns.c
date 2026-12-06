@@ -113,7 +113,10 @@ static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
         Bullet_SetShooterCommand(
             &shooter, 0,
             (BULLET_COMMAND) {
-                .args = { Random_F32InRange(0.005f) + 0.013f, MATH_HALF_PI },
+                .args = {
+                    Random_F32InRange(0.005f) + 0.013f,
+                    MATH_HALF_PI,
+                },
                 .frames = 180,
                 .flag = BULLET_FLAG_ACCELERATE,
             });

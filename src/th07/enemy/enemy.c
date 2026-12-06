@@ -1363,7 +1363,7 @@ void Enemy_TickSpellCardBonus(const int32_t start_bonus, const bool keep)
         m_Enemies.spell_card.bonus = X87_Ftol(
             (float)start_bonus
             - (float)m_Enemies.spell_card.bonus_step
-                * Timer_AsFloat(&m_Enemies.spell_card.bonus_timer) / 60.0f);
+                * Timer_GetFloat(&m_Enemies.spell_card.bonus_timer) / 60.0f);
         m_Enemies.spell_card.bonus -= m_Enemies.spell_card.bonus % 10;
     }
     Timer_TickAt(&m_Enemies.spell_card.bonus_timer, GameTime_GetSpeed());

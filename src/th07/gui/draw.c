@@ -114,7 +114,7 @@ static void M_DrawMsg(void)
         return;
     }
     const float height = g_Gui->msg.timer.current < GUI_BOX_OPEN_FRAMES
-        ? Timer_AsFloat(&g_Gui->msg.timer) * 48.0f / 60.0f
+        ? Timer_GetFloat(&g_Gui->msg.timer) * 48.0f / 60.0f
         : 48.0f;
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
     draw.interpolate = true;

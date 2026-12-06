@@ -528,7 +528,7 @@ static float M_FadeFraction(const STAGE_FADE fade)
     float t;
     if (time->current < *frames) {
         Timer_TickAt(time, GameTime_GetSpeed());
-        t = Timer_AsFloat(time) / (float)*frames;
+        t = Timer_GetFloat(time) / (float)*frames;
     } else {
         Timer_Set(time, *frames);
         t = 1.0f;
@@ -622,7 +622,7 @@ static void M_FadeCamera(void)
 static void M_FadeFog(void)
 {
     Timer_TickAt(&m_Stage.fog.time, GameTime_GetSpeed());
-    float t = Timer_AsFloat(&m_Stage.fog.time) / (float)m_Stage.fog.frames;
+    float t = Timer_GetFloat(&m_Stage.fog.time) / (float)m_Stage.fog.frames;
     if (t >= 1.0f) {
         t = 1.0f;
     }

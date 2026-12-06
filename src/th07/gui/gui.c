@@ -181,7 +181,7 @@ static void M_UpdatePopup(
     }
     if (slide) {
         popup->pos.x = popup->timer.current < 30
-            ? Timer_AsFloat(&popup->timer) * -312.0f / 30.0f + 416.0f
+            ? Timer_GetFloat(&popup->timer) * -312.0f / 30.0f + 416.0f
             : 104.0f;
     }
     if (popup->timer.current >= frames) {
