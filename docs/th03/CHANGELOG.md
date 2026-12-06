@@ -2,8 +2,7 @@
 
 ## Unreleased
 
-- Fixed the start, which skipped the ZUNSOFT logo that the original
-  shows before the title.
+- Fixed the start, which skipped the ZUNSOFT logo.
 
 ## 1.0.0 (2026-12-02)
 

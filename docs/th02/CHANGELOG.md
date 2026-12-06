@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Fixed the dialogue box sliding in as a solid block before the Extra
-  stage's boss, where the original shows a striped one.
+- Fixed the dialogue box before the Extra boss, which slid in solid
+  instead of striped.
 
 ## 1.0.0 (2026-11-30)
 

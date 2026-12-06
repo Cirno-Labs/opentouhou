@@ -2,22 +2,19 @@
 
 ## Unreleased
 
-- Fixed a faint tint left on the last frame of color fades.
+- Fixed a faint tint on the last frame of color fades.
 - Fixed a stage clear on the frame of the last death, which lost its
-  bonus; the bonus is added as the continue menu closes, as in the
-  original.
-- Fixed effects drawn in the stage's distance, such as the squares that
-  circle Rumia, which lacked the stage's fog that the original gives
-  them.
-- Fixed the game behind the pause and continue menus, which is blurred
-  as in the original.
-- Fixed the default joystick buttons of pause and skip, which were
-  swapped: pause is button 4 and skip button 3, as in the original.
-- Fixed the Graphic option: Left and Right switch it between 32Bits and
-  16Bits, and 16Bits draws in 16-bit color.
-- Fixed the Default row of the key configuration, which restored the
-  startup buttons: it now sets shot and focus on button 0, bomb on
-  button 1 and leaves the rest unbound, as in the original.
+  bonus.
+- Fixed distant effects, such as the squares around Rumia, which lacked
+  the stage's fog.
+- Fixed the pause and continue menus, which did not blur the game
+  behind them.
+- Fixed the default joystick buttons: pause is button 4 and skip
+  button 3.
+- Fixed the Graphic option, which Left and Right now switch between
+  32Bits and 16Bits; 16Bits draws in 16-bit color.
+- Fixed the key configuration's Default row: it sets shot and focus on
+  button 0, bomb on button 1 and unbinds the rest.
 
 ## 1.0.3 (2026-11-29)
 
