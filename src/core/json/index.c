@@ -1,4 +1,4 @@
-#include "core/json.h"
+#include "core/json/index.h"
 
 void Json_BuildIndex(
     const JSON_VALUE *const object, const ALLOCATOR *const allocator,

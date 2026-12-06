@@ -1,4 +1,5 @@
-#include "core/image.h"
+#include "core/image/pixels.h"
+
 #include "core/image/codec.h"
 
 #include <string.h>
