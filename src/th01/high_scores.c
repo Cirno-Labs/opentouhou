@@ -221,7 +221,7 @@ static void M_Complete(void)
         strcat(entry->name, m_Registration.slots[i]);
     }
     Input_Consume(GAME_INPUT_PRESS_OK);
-    ScoreData_Queue(&m_HighScores, m_Registration.difficulty);
+    Saves_QueueHighScores(&m_HighScores, m_Registration.difficulty);
     m_Registration.phase = HIGH_SCORES_DONE;
 }
 
@@ -264,7 +264,8 @@ RESULT HighScores_LoadAssets(
     const ALLOCATOR *const allocator, HIGH_SCORES_ASSETS *const out)
 {
     Result_Log(
-        ScoreData_Load(vfs, user_files, &m_HighScores), LOG_LEVEL_WARNING);
+        Saves_LoadHighScores(vfs, user_files, &m_HighScores),
+        LOG_LEVEL_WARNING);
     *out = (HIGH_SCORES_ASSETS) {};
     READER reader;
     MUST(Vfs_Open(vfs, "GAME_O.GRP", VFS_IN_MEMORY, &reader));
@@ -374,7 +375,7 @@ void HighScores_Begin(
     HIGH_SCORE inserted = *entry;
     strcpy(inserted.name, "                ");
     m_Registration.place =
-        ScoreData_Insert(&m_HighScores.lists[difficulty], &inserted);
+        Saves_InsertHighScore(&m_HighScores.lists[difficulty], &inserted);
     for (int32_t i = 0; i < 8; i++) {
         strcpy(m_Registration.slots[i], "  ");
     }
@@ -483,5 +484,5 @@ void HighScores_SyncSession(void)
 
 RESULT HighScores_FlushSaves(void)
 {
-    return ScoreData_WriteSaves(&m_HighScores);
+    return Saves_SaveHighScores(&m_HighScores);
 }

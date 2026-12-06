@@ -86,7 +86,7 @@ th01_tests = [
   {'name': 'finite', 'files': true},
   {'name': 'orb', 'files': true},
   {'name': 'settings', 'files': true},
-  {'name': 'score_data', 'files': true},
+  {'name': 'saves', 'files': true},
   {'name': 'high_scores', 'libs': th01_core_libs + ['core_text_lib'], 'files': true},
   {'name': 'ending', 'main': true, 'fakes': ['audio', 'program', 'scene'], 'libs': th01_core_libs + ['core_text_lib'], 'files': true},
   {'name': 'session', 'files': true},
