@@ -119,8 +119,19 @@ Rules:
 - A directory inside a split module is a part of it with a compound
   prefix (`enemy/ecl/` exports `EnemyEcl_*`); the umbrella header need
   not include its headers.
+- A file inside a module's directory is named for its job, never for
+  the directory: `gui/state.c`, not `gui/gui.c`. The module's name sits
+  only on the umbrella header beside the directory.
+- A part of a split module may take a compound prefix after its file
+  (`pmd/fm.c` exports `PmdFm_*`) when its API is a smaller module of
+  its own. `PatchManager_` stays as it is.
+- A folder of implementations (`archive/formats/`) holds only
+  implementations of the module's contract. Helpers they share
+  (`deflate`) sit beside the module's files.
 - Each module uses one prefix: its own name. `background.h` exports
-  `Background_*`, not `BackgroundScroll_*`.
+  `Background_*`, not `BackgroundScroll_*`. A part with a compound
+  prefix counts as a module of its own here: `pmd/fm.h` exports only
+  `PmdFm_*`, and `pmd/driver.h` none of them.
 - Do not write the same module twice for different bosses, effects
   or scenes. Write one module and give it a strategy table per case,
   like `g_BossMima`, a `BOSS_STRATEGY`. Add a strategy table only when
