@@ -99,9 +99,9 @@ void Buttons_SetSharedFocus(bool shared);
 // from Shell_GetDeviceInput.
 void Buttons_Update(void);
 
-// Replaces the gameplay bits with replay_word and repeats the input
+// Replaces the gameplay bits with word and repeats the input
 // update against the previous word saved by Buttons_Update.
-void Buttons_Play(uint16_t replay_word);
+void Buttons_Play(uint16_t word);
 
 // Returns whether the masked word is nonzero and changed this calc.
 bool Buttons_IsPressed(uint16_t mask);

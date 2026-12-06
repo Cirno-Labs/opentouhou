@@ -1,5 +1,7 @@
 #include "th07/buttons.h"
 
+#include "th07/settings.h"
+
 #include "core/base/utils.h"
 #include "shell/game.h"
 
@@ -95,16 +97,16 @@ void Buttons_Latch(const BUTTONS_SAMPLE *const input)
     m_Input = *input;
 }
 
-void Buttons_Update(const bool shoot_focuses)
+void Buttons_Update(void)
 {
     m_Buttons.previous_word = m_Buttons.word;
-    m_Buttons.word = M_Read(&m_Input, shoot_focuses);
+    m_Buttons.word = M_Read(&m_Input, g_Settings->shoot_focuses);
     M_StepRepeat(m_Buttons.previous_word == m_Buttons.word);
 }
 
-void Buttons_Merge(const bool shoot_focuses)
+void Buttons_Merge(void)
 {
-    m_Buttons.word |= M_Read(&m_Input, shoot_focuses);
+    m_Buttons.word |= M_Read(&m_Input, g_Settings->shoot_focuses);
 }
 
 void Buttons_Play(const uint16_t word)

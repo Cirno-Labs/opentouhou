@@ -139,10 +139,9 @@ void Buttons_Update(void)
     m_Buttons.held.move_y = m_Input.move_y;
 }
 
-void Buttons_Play(const uint16_t replay_word)
+void Buttons_Play(const uint16_t word)
 {
-    m_Buttons.word =
-        (m_Buttons.word & (uint16_t)~BUTTONS_MASK_recorded) | replay_word;
+    m_Buttons.word = (m_Buttons.word & (uint16_t)~BUTTONS_MASK_recorded) | word;
     M_Update();
 }
 

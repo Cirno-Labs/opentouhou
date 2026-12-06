@@ -13,7 +13,6 @@
 #include "th07/scenes/select.h"
 #include "th07/scenes/title.h"
 #include "th07/session.h"
-#include "th07/settings.h"
 
 #include "stg/chain.h"
 
@@ -93,10 +92,10 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     if (!g_Gameplay->calc_dropped) {
-        Buttons_Update(g_Settings->shoot_focuses);
+        Buttons_Update();
         Replay_TakeLiveButtons();
     } else {
-        Buttons_Merge(g_Settings->shoot_focuses);
+        Buttons_Merge();
     }
     if (g_Session->run.out_of_lives) {
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);

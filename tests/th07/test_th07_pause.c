@@ -118,7 +118,11 @@ static CHAIN_STATUS M_Update(const uint16_t mask)
     const BUTTONS_SAMPLE held = Buttons_DecodeWord(mask);
     Buttons_Clear();
     Buttons_Latch(&held);
-    Buttons_Update(false);
+    // No pad holds shoot, so the shoot_focuses setting adds no focus.
+    const BUTTONS_SAMPLE no_pad = {};
+    FakeShell_SetDeviceInput(INPUT_DEVICE_GAMEPAD, &no_pad, sizeof(no_pad));
+    FakeShell_SetDeviceInput(INPUT_DEVICE_JOYSTICK, &no_pad, sizeof(no_pad));
+    Buttons_Update();
     return g_ScenePause.update();
 }
 

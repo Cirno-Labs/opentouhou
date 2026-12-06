@@ -1,5 +1,6 @@
 #include "tests/chain_probe.h"
 #include "tests/random_reference.h"
+#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/replay_lzss_literals.h"
@@ -66,7 +67,11 @@ static void M_HoldButtons(const uint16_t word)
 {
     const BUTTONS_SAMPLE held = Buttons_DecodeWord(word);
     Buttons_Latch(&held);
-    Buttons_Update(false);
+    // No pad holds shoot, so the shoot_focuses setting adds no focus.
+    const BUTTONS_SAMPLE no_pad = {};
+    FakeShell_SetDeviceInput(INPUT_DEVICE_GAMEPAD, &no_pad, sizeof(no_pad));
+    FakeShell_SetDeviceInput(INPUT_DEVICE_JOYSTICK, &no_pad, sizeof(no_pad));
+    Buttons_Update();
 }
 
 static void M_KeepSaved(WRITER *const writer, const RESULT result)
