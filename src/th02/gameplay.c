@@ -14,6 +14,7 @@
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
+#include "th02/score.h"
 #include "th02/session.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
@@ -446,9 +447,10 @@ static void M_BeginStage(
     Text_Fill(' ', 0x05);
     Bomb_BeginStage();
     Random_Seed((uint32_t)session->frame);
+    Score_Put();
     Shots_SetWeaponLevel(Hud_Put(
-        g_Score, session->continues_used, (uint8_t)session->rank,
-        g_Player->power));
+        session->continues_used, g_Score->highest_continues,
+        (uint8_t)session->rank, g_Player->power));
     Hud_WipePlayfield();
     Background_DrawBackdrop(&m_Gameplay.assets.backdrop);
     Effects_BeginStage(session->stage, session->reduce_effects);
@@ -589,9 +591,10 @@ void Gameplay_EndCredit(const bool resume)
     if (!resume) {
         return;
     }
+    Score_Put();
     Shots_SetWeaponLevel(Hud_Put(
-        g_Score, session->continues_used, (uint8_t)session->rank,
-        g_Player->power));
+        session->continues_used, g_Score->highest_continues,
+        (uint8_t)session->rank, g_Player->power));
     Hud_BeginWipe(&m_Gameplay.reveal, true);
     m_Gameplay.phase = GAMEPLAY_CONTINUE_COVER;
 }

@@ -1,7 +1,6 @@
 #include "th02/hud.h"
 
 #include "th02/display/text.h"
-#include "th02/score.h"
 #include "th02/session.h"
 #include "th02/wait.h"
 
@@ -120,20 +119,16 @@ static const uint8_t m_Power[] = {
 };
 
 uint8_t Hud_Put(
-    const SCORE *const score, const uint16_t continues, const uint8_t rank,
-    const uint8_t power)
+    const uint16_t continues, const uint8_t highest_continues,
+    const uint8_t rank, const uint8_t power)
 {
     ASSERT(rank <= SESSION_EXTRA_RANK);
     Text_PutGaijiString(61, 5, m_Score, TRAM_YELLOW);
-    Hud_DrawScore(6, score->value);
     M_Continues(6, (int16_t)continues);
     Text_PutGaijiString(60, 3, m_Highest, TRAM_YELLOW);
-    Hud_DrawScore(4, score->highest);
-    M_Continues(4, score->highest_continues);
+    M_Continues(4, highest_continues);
     Text_PutGaijiString(57, 17, m_Lives, TRAM_YELLOW);
-    Hud_DrawLives(score->lives);
     Text_PutGaijiString(57, 15, m_Bombs, TRAM_YELLOW);
-    Hud_DrawBombs(score->bombs);
     Text_PutGaijiString(57, 20, m_Power, TRAM_YELLOW);
     const uint8_t level = Hud_DrawPower(power);
     Text_PutGaijiString(
