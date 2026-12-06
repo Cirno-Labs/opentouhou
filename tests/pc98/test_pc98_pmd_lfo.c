@@ -3,18 +3,22 @@
 #include "core/base/utils.h"
 #include "pc98/pmd/lfo.h"
 
-TEST(random_scaling_includes_limit_and_zero_limit_still_advances)
+TEST(random_wave_spans_its_amplitude_and_zero_still_advances)
 {
+    PMD_LFO lfo;
+    PmdLfo_Init(&lfo);
+    lfo.wave = 3;
     uint16_t seed = 0;
-    CHECK_EQ_INT(PmdRandom_Next(&seed, 65535), 6);
+    const uint8_t silent[] = { 0, 1, 0, 0 };
+    PmdLfo_Configure(&lfo, silent);
+    CHECK(!PmdLfo_Step(&lfo, false, 0, &seed));
     CHECK_EQ_INT(seed, 3);
-    CHECK_EQ_INT(PmdRandom_Next(&seed, 0), 0);
-    CHECK_EQ_INT(seed, 780);
     seed = 14676;
-    CHECK_EQ_INT(PmdRandom_Next(&seed, 65535), 65535);
+    const uint8_t widest[] = { 0, 1, 128, 255 };
+    PmdLfo_Configure(&lfo, widest);
+    CHECK(PmdLfo_Step(&lfo, false, 0, &seed));
     CHECK_EQ_INT(seed, 32767);
-    seed = 65535;
-    CHECK_EQ_INT(PmdRandom_Next(&seed, 32767), 32512);
+    CHECK_EQ_INT(lfo.value, 32640);
 }
 
 TEST(triangle_primes_speed_and_doubles_period_at_reversal)

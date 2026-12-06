@@ -1,6 +1,6 @@
 #pragma once
 
-#include "pc98/pmd/random.h"
+#include "core/base/types.h"
 
 // Generates PMD's per-note vibrato and tremolo sweep, delayed and
 // looping over a period.

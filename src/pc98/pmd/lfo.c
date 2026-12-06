@@ -2,6 +2,15 @@
 
 #include <string.h>
 
+// Advances KAJA PMD's shared 15-bit generator and scales its state by
+// limit / 32767. Returns 0..limit inclusive. Accepts any initial seed word;
+// stores a 15-bit seed after the first call. A zero limit still advances.
+static uint16_t M_Random(uint16_t *const seed, const uint16_t limit)
+{
+    *seed = (uint16_t)(((uint32_t)*seed * 259 + 3) & 0x7fff);
+    return (uint16_t)((uint32_t)*seed * limit / 32767);
+}
+
 static int M_Signed(const uint8_t value)
 {
     return value < 128 ? value : (int)value - 256;
@@ -88,9 +97,8 @@ static void M_Update(PMD_LFO *const lfo, uint16_t *const random_seed)
         const uint8_t magnitude =
             lfo->delta < 128 ? lfo->delta : (uint8_t)(0 - lfo->delta);
         const uint16_t amplitude = (uint16_t)(magnitude * lfo->period);
-        lfo->value =
-            (uint16_t)(PmdRandom_Next(random_seed, (uint16_t)(amplitude * 2))
-                       - amplitude);
+        const uint16_t noise = M_Random(random_seed, (uint16_t)(amplitude * 2));
+        lfo->value = (uint16_t)(noise - amplitude);
         M_Depth(lfo);
     }
 }

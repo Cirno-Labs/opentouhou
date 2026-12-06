@@ -18,7 +18,6 @@ pc98_lib = static_library(
   'pmd/registers.c',
   'pmd/lfo.c',
   'pmd/pitch.c',
-  'pmd/random.c',
   'opna.c',
   'vsync.c',
   'zun/bfnt.c',
