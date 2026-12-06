@@ -45,7 +45,7 @@ typedef struct {
 } PROGRAM_AUDIO;
 
 typedef struct {
-    GAIJI saved_gaiji;
+    TEXT_GLYPH saved_gaiji[256];
     bool font_saved;
     TEXT_FONT font;
 } PROGRAM_DISPLAY;
@@ -242,7 +242,9 @@ static RESULT M_Init(void)
     Audio_InitMusic(
         m_Program.audio.pmd, m_Program.audio.output, &m_Assets.music,
         g_Settings->music != SETTINGS_MUSIC_OFF);
-    m_Program.display.saved_gaiji = *g_TextGaiji;
+    memcpy(
+        m_Program.display.saved_gaiji, g_TextGaiji,
+        sizeof(m_Program.display.saved_gaiji));
     m_Program.display.font_saved = true;
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
@@ -321,7 +323,7 @@ static void M_Shutdown(void)
     M_FinishTick();
     m_Program.initialized = false;
     if (m_Program.display.font_saved) {
-        Text_SetGaiji(&m_Program.display.saved_gaiji);
+        Text_SetGaiji(m_Program.display.saved_gaiji);
         m_Program.display.font_saved = false;
     }
     Present_Shutdown();

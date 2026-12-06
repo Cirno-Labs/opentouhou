@@ -95,7 +95,7 @@ static void M_Door(void)
 
 static void M_Credits(void)
 {
-    const GAIJI *const glyphs = m_Screen.assets->glyphs;
+    const TEXT_GLYPH *const glyphs = m_Screen.assets->glyphs;
     const TEXT_GAIJI zun = Text_ToGaiji(m_Zun);
     Palette_SetTone(200);
     Video_AccessPage(1);
@@ -706,7 +706,7 @@ const MENU_STRATEGY g_TitleMenu = {
 static RESULT M_Init(void)
 {
     M_Clear();
-    Text_SetGaiji(&g_Assets->title.gaiji);
+    Text_SetGaiji(g_Assets->title.gaiji);
     return OK;
 }
 
@@ -721,7 +721,7 @@ static RESULT M_OpeningBegin(const SCENE from)
     Palette_SetTone(0);
     Text_ClearConsole();
     Draw_ClipReset();
-    Text_SetGaiji(&g_Assets->title.gaiji);
+    Text_SetGaiji(g_Assets->title.gaiji);
     M_BeginDisplay();
     M_BeginProgram();
     const bool demo = from == SCENE_GAMEPLAY && g_Session->demo_num != 0;

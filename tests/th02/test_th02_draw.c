@@ -16,12 +16,12 @@ TEST(gaiji_masks_replace_only_covered_pixels_and_preserve_the_other_page)
 
     Draw_ClipReset();
 
-    GAIJI bank = {};
-    bank.rows[5][0] = 0x8101;
-    bank.rows[5][15] = 0x8000;
+    TEXT_GLYPH bank[256] = {};
+    bank[5].rows[0] = 0x8101;
+    bank[5].rows[15] = 0x8000;
     TestVideo_Fill(0, 7);
     TestVideo_Fill(1, 12);
-    Draw_Gaiji(&bank, 3, 2, 5, 0xf0, false);
+    Draw_Gaiji(bank, 3, 2, 5, 0xf0, false);
     for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
         const bool covered =
             pixel == 1283 || pixel == 1290 || pixel == 1298 || pixel == 10883;
@@ -39,14 +39,14 @@ TEST(gaiji_carry_selects_the_original_next_code_including_id_255)
 
     Draw_ClipReset();
 
-    GAIJI bank = {};
-    bank.rows[127][0] = 0x8000;
-    bank.rows[128][0] = 0x4000;
-    bank.rows[255][0] = 0x2000;
-    Draw_Gaiji(&bank, 0, 0, 127, 3, true);
-    Draw_Gaiji(&bank, 8, 0, 255, 5, true);
-    Draw_Gaiji(&bank, 16, 0, 255, 6, false);
-    Draw_Gaiji(&bank, 24, 0, 127, 9, false);
+    TEXT_GLYPH bank[256] = {};
+    bank[127].rows[0] = 0x8000;
+    bank[128].rows[0] = 0x4000;
+    bank[255].rows[0] = 0x2000;
+    Draw_Gaiji(bank, 0, 0, 127, 3, true);
+    Draw_Gaiji(bank, 8, 0, 255, 5, true);
+    Draw_Gaiji(bank, 16, 0, 255, 6, false);
+    Draw_Gaiji(bank, 24, 0, 127, 9, false);
     CHECK_EQ_INT(g_Video->pages[0][0], 0);
     CHECK_EQ_INT(g_Video->pages[0][1], 3);
     CHECK_EQ_INT(g_Video->pages[0][9], 5);
@@ -63,21 +63,21 @@ TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
 
     Draw_ClipReset();
 
-    GAIJI bank = {};
-    bank.rows[0][0] = 0xffff;
-    bank.rows[1][0] = 0x8000;
+    TEXT_GLYPH bank[256] = {};
+    bank[0].rows[0] = 0xffff;
+    bank[1].rows[0] = 0x8000;
     const uint8_t ids[] = { 1, 1, 1, 0, 1 };
-    Draw_GaijiString(&bank, 0, 0, -1, ids, 13);
+    Draw_GaijiString(bank, 0, 0, -1, ids, 13);
     CHECK_EQ_INT(g_Video->pages[0][0], 13);
     CHECK_EQ_INT(g_Video->pages[0][65535], 13);
     CHECK_EQ_INT(g_Video->pages[0][65534], 13);
     CHECK_EQ_INT(g_Video->pages[0][65533], 0);
-    Draw_GaijiString(&bank, 3, 1, 16, ids, 10);
+    Draw_GaijiString(bank, 3, 1, 16, ids, 10);
     CHECK_EQ_INT(g_Video->pages[0][643], 10);
     CHECK_EQ_INT(g_Video->pages[0][659], 10);
     CHECK_EQ_INT(g_Video->pages[0][675], 10);
     const uint8_t empty[] = { 0 };
-    Draw_GaijiString(&bank, 0, 0, 16, empty, 12);
+    Draw_GaijiString(bank, 0, 0, 16, empty, 12);
     CHECK_EQ_INT(g_Video->pages[0][0], 13);
     Arena_Free(&arena);
 }
@@ -209,9 +209,9 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         }
 
         Text_InitRam();
-        GAIJI gaiji = {};
-        gaiji.rows[1][0] = 0xffff;
-        Text_SetGaiji(&gaiji);
+        TEXT_GLYPH gaiji[256] = {};
+        gaiji[1].rows[0] = 0xffff;
+        Text_SetGaiji(gaiji);
         Text_PutGaiji(0, 0, 1, 0xe1);
         Text_Scanout(screen, 640);
         for (size_t x = 0; x < 16; x++) {

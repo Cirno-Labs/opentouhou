@@ -180,11 +180,11 @@ TEST(text_overlay_keeps_digital_colors_blink_and_gaiji)
     CHECK(Result_Ignore(Present_Init()));
 
     TestTram_Init();
-    GAIJI gaiji = {};
+    TEXT_GLYPH gaiji[256] = {};
     for (size_t y = 0; y < 16; y++) {
-        gaiji.rows[1][y] = 0x4081;
+        gaiji[1].rows[y] = 0x4081;
     }
-    Text_SetGaiji(&gaiji);
+    Text_SetGaiji(gaiji);
     M_PutCell(0, 0xaa, 0x01);
     M_PutCell(1, 0x55, 0xe1);
     M_PutCell(2, 0xff, 0x23);

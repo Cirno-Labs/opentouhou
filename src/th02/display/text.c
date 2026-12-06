@@ -13,10 +13,10 @@ typedef struct {
 
 static TEXT_DISPLAY m_Text;
 static TRAM_CONSOLE m_Console;
-static GAIJI m_Gaiji;
+static TEXT_GLYPH m_Gaiji[256];
 
 const TEXT_DISPLAY *const g_Text = &m_Text;
-const GAIJI *const g_TextGaiji = &m_Gaiji;
+const TEXT_GLYPH *const g_TextGaiji = m_Gaiji;
 
 // Writes a half-cell at index cells from the top left, dropping cells past
 // the visible layer.
@@ -78,8 +78,8 @@ void Text_PutGaiji(
     const uint16_t attribute)
 {
     const size_t index = (size_t)y * TRAM_COLUMNS + x;
-    M_Put(index, m_Gaiji.rows[(uint8_t)glyph], false, attribute);
-    M_Put(index + 1, m_Gaiji.rows[(uint8_t)glyph], true, attribute);
+    M_Put(index, m_Gaiji[(uint8_t)glyph].rows, false, attribute);
+    M_Put(index + 1, m_Gaiji[(uint8_t)glyph].rows, true, attribute);
 }
 
 void Text_PutGaijiString(
@@ -159,9 +159,9 @@ void Text_ClearConsole(void)
     m_Console.cursor_column = m_Console.cursor_row = 0;
 }
 
-void Text_SetGaiji(const GAIJI *const gaiji)
+void Text_SetGaiji(const TEXT_GLYPH gaiji[256])
 {
-    m_Gaiji = *gaiji;
+    memcpy(m_Gaiji, gaiji, sizeof(m_Gaiji));
 }
 
 void Text_AdvanceBlink(void)
@@ -176,29 +176,6 @@ void Text_SampleClock(const uint64_t microseconds)
     const uint64_t frames = microseconds / 1865600000ULL * 105263ULL
         + microseconds % 1865600000ULL * 105263ULL / 1865600000ULL;
     m_Text.blink_frame = (frames + 1) & 127;
-}
-
-RESULT Text_RegisterGaiji(GAIJI *const bank, const BFNT *const font)
-{
-    FAIL_IF(
-        font->width != 16 || font->height != 16 || font->count != 256
-            || font->first != 0 || font->bits_per_pixel != 1
-            || font->has_palette || font->pixels == nullptr,
-        "Invalid gaiji font");
-    for (size_t pixel = 0; pixel < 256 * 16 * 16; pixel++) {
-        FAIL_IF(font->pixels[pixel] > 1, "Invalid gaiji mask pixel");
-    }
-    for (size_t glyph = 0; glyph < 256; glyph++) {
-        for (size_t y = 0; y < 16; y++) {
-            uint16_t row = 0;
-            for (size_t x = 0; x < 16; x++) {
-                row |= (uint16_t)font->pixels[glyph * 256 + y * 16 + x]
-                    << (15 - x);
-            }
-            bank->rows[glyph][y] = row;
-        }
-    }
-    return OK;
 }
 
 void Text_Scanout(uint8_t *const pixels, const size_t stride)

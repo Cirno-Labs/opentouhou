@@ -514,7 +514,7 @@ TEST(cache_outlives_namespace_and_program)
         CHECK_EQ_INT(assets->patterns.entries[slot].data[34], 0);
         CHECK_EQ_INT(assets->patterns.entries[slot].data[35], 0);
     }
-    CHECK_EQ_INT(assets->gaiji.rows[0][0], 0x8000);
+    CHECK_EQ_INT(assets->gaiji[0].rows[0], 0x8000);
     CHECK_EQ_INT(assets->numbers.rows[12][7], 0);
     CHECK_EQ_INT(assets->sparks.rows[7][7][7], 0x7800);
     CHECK_EQ_INT(assets->bullets.rows[7][7], 0x7800);

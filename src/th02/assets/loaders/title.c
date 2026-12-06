@@ -49,7 +49,7 @@ static RESULT M_LoadAll(
     VFS *const files, const ALLOCATOR *const allocator,
     TITLE_ASSETS *const assets)
 {
-    MUST(Sprites_LoadGaiji(files, VFS_STREAM, &assets->gaiji));
+    MUST(Sprites_LoadGaiji(files, VFS_STREAM, assets->gaiji));
     MUST(M_LoadScreen(files, allocator, assets));
     return OK;
 }

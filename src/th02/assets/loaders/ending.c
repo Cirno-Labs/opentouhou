@@ -72,7 +72,7 @@ static RESULT M_LoadAll(
     }
     MUST(Sprites_LoadEndingTitles(
         files, allocator, &out->title, out->title_palette));
-    MUST(Sprites_LoadGaiji(files, VFS_STREAM, &out->gaiji));
+    MUST(Sprites_LoadGaiji(files, VFS_STREAM, out->gaiji));
     return Pictures_LoadEnding(files, allocator, &out->images);
 }
 

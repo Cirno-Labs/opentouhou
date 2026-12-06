@@ -50,8 +50,9 @@ static void M_TextShadow(
 }
 
 static void M_Value(
-    const GAIJI *const glyphs, const int16_t selection, const char *const value,
-    const int16_t length, const int16_t excess, const uint16_t attribute)
+    const TEXT_GLYPH *const glyphs, const int16_t selection,
+    const char *const value, const int16_t length, const int16_t excess,
+    const uint16_t attribute)
 {
     const int16_t x = 400 - length * 8;
     const int16_t y = 256 + selection * 16;
@@ -61,7 +62,8 @@ static void M_Value(
     Draw_GaijiString(glyphs, x + 4, y + 4, 16, text.glyphs, 0);
 }
 
-static void M_InitRender(const GAIJI *const glyphs, const FONTS_TEXT text[3])
+static void M_InitRender(
+    const TEXT_GLYPH *const glyphs, const FONTS_TEXT text[3])
 {
     Text_ClearConsole();
     Video_ShowPage(1);
@@ -77,7 +79,7 @@ static void M_InitRender(const GAIJI *const glyphs, const FONTS_TEXT text[3])
 }
 
 static void M_PutRender(
-    const SETTINGS *const settings, const GAIJI *const glyphs,
+    const SETTINGS *const settings, const TEXT_GLYPH *const glyphs,
     const FONTS_TEXT reduction[3], const int8_t selection,
     const uint16_t attribute)
 {

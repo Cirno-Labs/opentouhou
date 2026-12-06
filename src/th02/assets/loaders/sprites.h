@@ -78,7 +78,7 @@ typedef struct {
 
 typedef struct {
     PATTERN_BANK patterns;
-    GAIJI gaiji;
+    TEXT_GLYPH gaiji[256];
     POINT_NUMBER_FONT numbers;
     SPARK_IMAGES sparks;
     GFX_COLOR sprite_palette[16];
@@ -150,7 +150,7 @@ void Sprites_FillDemoBombSlack(
 RESULT Sprites_LoadLogo(VFS *files, const ALLOCATOR *allocator, BFNT *out);
 
 // Registers the CP932 gaiji font shared by the opening, ending and gameplay.
-RESULT Sprites_LoadGaiji(VFS *files, VFS_MODE mode, GAIJI *out);
+RESULT Sprites_LoadGaiji(VFS *files, VFS_MODE mode, TEXT_GLYPH out[256]);
 
 // Loads the score view's two-sprite header bank.
 RESULT Sprites_LoadScoreHeader(

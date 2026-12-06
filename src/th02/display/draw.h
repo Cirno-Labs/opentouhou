@@ -12,7 +12,7 @@
 
 extern const CLIP *const g_DrawClip;
 
-typedef struct GAIJI GAIJI;
+typedef struct TEXT_GLYPH TEXT_GLYPH;
 
 typedef enum {
     DRAW_REPLACE,
@@ -114,13 +114,13 @@ void Draw_MaskByte(uint32_t offset, uint8_t mask, uint8_t color);
 // Draws a gaiji at unsigned X; carry selects the next glyph, and ID 255
 // draws 128.
 void Draw_Gaiji(
-    const GAIJI *bank, int16_t left, int16_t top, uint8_t glyph, uint8_t color,
-    bool carry);
+    const TEXT_GLYPH *gaiji, int16_t left, int16_t top, uint8_t glyph,
+    uint8_t color, bool carry);
 
 // Draws glyphs up to ID zero, step pixels apart; negative steps shift
 // logically, as in retail.
 void Draw_GaijiString(
-    const GAIJI *bank, int16_t left, int16_t top, int16_t step,
+    const TEXT_GLYPH *gaiji, int16_t left, int16_t top, int16_t step,
     const uint8_t *glyphs, uint8_t color);
 
 // Draws text with col_and_fx bits 0..3 color, 4..5 weight, 6..8 spacing,

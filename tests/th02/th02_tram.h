@@ -68,14 +68,14 @@ static inline TEXT_FONT TestTram_OpenFont(void)
 // with 0x8000 added.
 static inline void TestTram_SetGaiji(void)
 {
-    static GAIJI bank;
+    static TEXT_GLYPH bank[256];
     for (size_t glyph = 0; glyph < 256; glyph++) {
         const uint8_t low = (uint8_t)(0x56 + (glyph >> 7));
         const uint8_t high = (uint8_t)(glyph & 127);
-        bank.rows[glyph][0] = (uint16_t)(low << 8 | low);
-        bank.rows[glyph][1] = (uint16_t)(high << 8 | high | 0x80);
+        bank[glyph].rows[0] = (uint16_t)(low << 8 | low);
+        bank[glyph].rows[1] = (uint16_t)(high << 8 | high | 0x80);
     }
-    Text_SetGaiji(&bank);
+    Text_SetGaiji(bank);
 }
 
 // Clears text RAM and sets the spelling gaiji bank.
