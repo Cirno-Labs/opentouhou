@@ -1,5 +1,8 @@
 #include "th02/display/present.h"
 
+#include "th02/display/text.h"
+#include "th02/display/video.h"
+
 #include "core/gfx/draw.h"
 #include "core/gfx/texture.h"
 
@@ -57,10 +60,7 @@ void Present_Shutdown(void)
     memset(m_Pixels, 0, sizeof(m_Pixels));
 }
 
-void Present_Draw(
-    const bool text_visible, const GAIJI *const gaiji,
-    const FONTS_TRAM_LOADER *const font, const uint16_t first_cell,
-    const bool blink_visible)
+void Present_Draw(void)
 {
     const GFX_RECT screen = { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT };
     const GFX_VIEW view = GfxView_GetScreen();
@@ -70,9 +70,8 @@ void Present_Draw(
     GfxTexture_UploadPalette(m_Layers[0], 0, 16, g_Video->palette);
     const GFX_STATE graphics = {};
     Gfx_DrawQuad(&graphics, m_Layers[0], m_Vertices, 0);
-    if (text_visible) {
-        Text_Scanout(
-            gaiji, font, first_cell, blink_visible, m_Pixels[1], VIDEO_WIDTH);
+    if (g_Text->visible) {
+        Text_Scanout(m_Pixels[1], VIDEO_WIDTH);
         GfxTexture_UploadIndices(m_Layers[1], screen, m_Pixels[1]);
         const GFX_STATE text = { .blend = GFX_BLEND_ALPHA };
         Gfx_DrawQuad(&text, m_Layers[1], m_Vertices, 0);

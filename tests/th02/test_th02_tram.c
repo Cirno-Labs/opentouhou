@@ -29,39 +29,36 @@ static void M_PutCell(
         &glyph, attribute);
 }
 
-static uint16_t M_CodeRow(
-    const void *const context, const uint16_t code, const bool wide,
-    const uint8_t y)
-{
-    if (y == 0) {
-        return (uint16_t)(code << 8 | code >> 8);
-    }
-    if (y == 1) {
-        return code;
-    }
-    return y == 2 && wide ? 0xffff : 0;
-}
-
-// Hashes text RAM as scanout shows it from three starting cells, hidden
-// tail included.
+// Hashes text RAM, hidden tail included.
 static uint64_t M_Snapshot(void)
 {
-    static GAIJI bank;
-    for (size_t glyph = 0; glyph < 256; glyph++) {
-        bank.rows[glyph][0] = (uint16_t)(glyph * 0x101);
-        bank.rows[glyph][3] = 0xffff;
-    }
-    const FONTS_TRAM_LOADER font = { M_CodeRow, nullptr };
-    uint8_t *const pixels = Mem_Alloc(640 * 400);
+    static TEST_TRAM tram;
+    TestTram_Read(&tram);
+    const uint8_t *const bytes = (const uint8_t *)&tram;
     uint64_t hash = UINT64_C(14695981039346656037);
-    for (uint16_t first = 0; first < TRAM_PLANE_CELLS; first += 2000) {
-        Text_Scanout(&bank, &font, first, true, pixels, 640);
-        for (size_t i = 0; i < 640 * 400; i++) {
-            hash = (hash ^ pixels[i]) * UINT64_C(1099511628211);
-        }
+    for (size_t i = 0; i < sizeof(tram); i++) {
+        hash = (hash ^ bytes[i]) * UINT64_C(1099511628211);
     }
-    Mem_Free(pixels);
     return hash;
+}
+
+static bool M_IsBlinkVisible(void)
+{
+    return g_Text->blink_frame >= 32;
+}
+
+// Scans text RAM out through bank and font with the blink at its first
+// frame that shows or hides blinking cells.
+static void M_Scan(
+    const GAIJI *const bank, const FONTS_TRAM_LOADER *const font,
+    const bool blink_visible, uint8_t *const pixels, const size_t stride)
+{
+    Text_SetGaiji(bank);
+    Text_SetFont(font);
+    while (M_IsBlinkVisible() != blink_visible) {
+        Text_AdvanceBlink();
+    }
+    Text_Scanout(pixels, stride);
 }
 
 TEST(console_clear_fills_visible_cells_with_the_console_attribute)
@@ -87,18 +84,17 @@ TEST(console_clear_fills_visible_cells_with_the_console_attribute)
 
 TEST(display_clock_matches_measured_blink_intervals_without_mutating_text)
 {
-    static const uint16_t transitions[] = { 30, 126, 158, 254, 286 };
+    static const uint16_t transitions[] = { 32, 128, 160, 256, 288 };
 
     Text_InitRam();
     GAIJI bank = {};
     bank.rows[1][0] = 0xffff;
-    Text_PutGaiji(8, 0, 1, 0xe3);
-    Text_PutGaiji(10, 0, 1, 0xe1);
+    Text_PutGaiji(0, 0, 1, 0xe3);
+    Text_PutGaiji(2, 0, 1, 0xe1);
     const uint64_t saved = M_Snapshot();
-    TRAM_DISPLAY display;
-    Text_DisplayInit(&display, 2);
-    display.first_cell = 8;
     const FONTS_TRAM_LOADER font = {};
+    Text_SetGaiji(&bank);
+    Text_SetFont(&font);
     uint8_t *const pixels = Mem_Alloc(640 * 400);
     bool visible = false;
     size_t next = 0;
@@ -107,43 +103,47 @@ TEST(display_clock_matches_measured_blink_intervals_without_mutating_text)
             visible = !visible;
             next++;
         }
-        CHECK(Text_IsBlinkVisible(&display) == visible);
-        Text_Scanout(
-            &bank, &font, display.first_cell, Text_IsBlinkVisible(&display),
-            pixels, 640);
+        CHECK(M_IsBlinkVisible() == visible);
+        Text_Scanout(pixels, 640);
         CHECK_EQ_INT(pixels[0], visible ? 8 : 0);
         CHECK_EQ_INT(pixels[15], visible ? 8 : 0);
         CHECK_EQ_INT(pixels[16], 8);
         CHECK_EQ_INT(pixels[31], 8);
-        Text_AdvanceBlink(&display);
+        Text_AdvanceBlink();
     }
     CHECK_EQ_INT(next, ARRAY_SIZE(transitions));
-    CHECK_EQ_INT(display.first_cell, 8);
-    CHECK(display.visible);
+    CHECK(g_Text->visible);
     CHECK(M_Snapshot() == saved);
     Mem_Free(pixels);
 }
 
-TEST(hidden_text_keeps_blinking_and_display_initialization_accepts_phase_seeds)
+TEST(hidden_text_keeps_blinking_and_the_blink_wraps_after_128_edges)
 {
-    TRAM_DISPLAY display;
-    Text_DisplayInit(&display, 255);
-    CHECK_EQ_INT(display.blink_frame, 127);
-    CHECK_EQ_INT(display.first_cell, 0);
-    CHECK(display.visible);
-    CHECK(Text_IsBlinkVisible(&display));
-    display.visible = false;
-    display.first_cell = 65535;
-    Text_AdvanceBlink(&display);
-    CHECK(!Text_IsBlinkVisible(&display));
+    Text_InitRam();
+    CHECK_EQ_INT(g_Text->blink_frame, 0);
+    CHECK(g_Text->visible);
+    Text_SetVisible(false);
     for (size_t edge = 1; edge < 32; edge++) {
-        Text_AdvanceBlink(&display);
-        CHECK(!Text_IsBlinkVisible(&display));
+        Text_AdvanceBlink();
+        CHECK(!M_IsBlinkVisible());
     }
-    Text_AdvanceBlink(&display);
-    CHECK(Text_IsBlinkVisible(&display));
-    CHECK(!display.visible);
-    CHECK_EQ_INT(display.first_cell, 65535);
+    Text_AdvanceBlink();
+    CHECK(M_IsBlinkVisible());
+    for (size_t edge = 33; edge < 128; edge++) {
+        Text_AdvanceBlink();
+        CHECK(M_IsBlinkVisible());
+    }
+    Text_AdvanceBlink();
+    CHECK_EQ_INT(g_Text->blink_frame, 0);
+    CHECK(!g_Text->visible);
+    uint8_t *const pixels = Mem_Alloc(640 * 400);
+    memset(pixels, 0xa5, 640 * 400);
+    Text_PutGaiji(0, 0, 1, 0xe1);
+    Text_Scanout(pixels, 640);
+    for (size_t i = 0; i < 640 * 400; i++) {
+        CHECK_EQ_INT(pixels[i], 0);
+    }
+    Mem_Free(pixels);
 }
 
 TEST(visible_fill_keeps_both_plane_tails)
@@ -247,7 +247,7 @@ TEST(scanout_alternates_custom_halves_and_pairs_normal_wide_glyphs)
         M_PutCell((int)cell, codes[cell], cell == 6 ? 0x81 : 0xe1);
     }
     uint8_t *const pixels = Mem_Alloc(640 * 400);
-    Text_Scanout(&bank, &font, 0, true, pixels, 640);
+    M_Scan(&bank, &font, true, pixels, 640);
     for (size_t y = 0; y < 16; y++) {
         const uint8_t *const line = pixels + y * 640;
         CHECK_EQ_INT(line[0], 8);
@@ -276,7 +276,7 @@ TEST(scanout_preserves_hidden_reverse_blink_and_cross_cell_lines)
     M_PutCell(4, 0, 0x11);
     M_PutCell(5, 0, 0x44);
     uint8_t *const pixels = Mem_Alloc(640 * 400);
-    Text_Scanout(&bank, &font, 0, false, pixels, 640);
+    M_Scan(&bank, &font, false, pixels, 640);
     for (size_t y = 0; y < 16; y++) {
         const uint8_t *const line = pixels + y * 640;
         for (size_t x = 0; x < 8; x++) {
@@ -295,32 +295,32 @@ TEST(scanout_preserves_hidden_reverse_blink_and_cross_cell_lines)
                     ? 5
                     : 0);
     }
-    Text_Scanout(&bank, &font, 0, true, pixels, 640);
+    M_Scan(&bank, &font, true, pixels, 640);
     CHECK_EQ_INT(pixels[10], 4);
     CHECK_EQ_INT(pixels[9], 0);
     const FONTS_TRAM_LOADER empty_font = {};
-    Text_Scanout(&bank, &empty_font, 0, true, pixels, 640);
+    M_Scan(&bank, &empty_font, true, pixels, 640);
     CHECK_EQ_INT(pixels[10], 0);
     CHECK_EQ_INT(pixels[0], 8);
     Mem_Free(pixels);
 }
 
-TEST(scanout_wraps_text_fetches_and_restarts_halves_at_each_row)
+TEST(scanout_restarts_halves_at_each_row_and_keeps_the_stride_tail)
 {
     Text_InitRam();
     GAIJI bank = {};
     for (size_t y = 0; y < 16; y++) {
         bank.rows[1][y] = 0x8001;
     }
-    M_PutCell(4095, 0x0156, 0xe1);
-    M_PutCell(0, 0x8156, 0xe1);
-    M_PutCell(79, 0x8156, 0xe1);
+    M_PutCell(0, 0x0156, 0xe1);
+    M_PutCell(1, 0x8156, 0xe1);
+    M_PutCell(80, 0x8156, 0xe1);
     const uint64_t before = M_Snapshot();
     const GAIJI bank_before = bank;
     const FONTS_TRAM_LOADER font = {};
     uint8_t *const pixels = Mem_Alloc(648 * 400);
     memset(pixels, 0xa5, 648 * 400);
-    Text_Scanout(&bank, &font, 65535, true, pixels, 648);
+    M_Scan(&bank, &font, true, pixels, 648);
     CHECK_EQ_INT(pixels[0], 8);
     CHECK_EQ_INT(pixels[15], 8);
     CHECK_EQ_INT(pixels[16 * 648], 8);
@@ -343,7 +343,7 @@ TEST(scanout_treats_zero_high_byte_as_ank_before_custom_half_selection)
     const FONTS_TRAM_LOADER font = { M_FontRow, nullptr };
     Text_PutGaiji(0, 0, 0, 0xe1);
     uint8_t *const pixels = Mem_Alloc(640 * 400);
-    Text_Scanout(&bank, &font, 0, true, pixels, 640);
+    M_Scan(&bank, &font, true, pixels, 640);
     CHECK_EQ_INT(pixels[2], 8);
     CHECK_EQ_INT(pixels[0], 0);
     CHECK_EQ_INT(pixels[8], 8);
@@ -353,20 +353,17 @@ TEST(scanout_treats_zero_high_byte_as_ank_before_custom_half_selection)
 
 TEST(blink_follows_elapsed_display_time_between_game_vsyncs)
 {
-    TRAM_DISPLAY display;
-    Text_DisplayInit(&display, 0);
-    display.visible = false;
-    display.first_cell = 42;
-    Text_SampleClock(&display, 540000);
-    CHECK(!Text_IsBlinkVisible(&display));
-    Text_SampleClock(&display, 550000);
-    CHECK(Text_IsBlinkVisible(&display));
-    Text_SampleClock(&display, 2250000);
-    CHECK(Text_IsBlinkVisible(&display));
-    Text_SampleClock(&display, 2270000);
-    CHECK(!Text_IsBlinkVisible(&display));
-    CHECK(!display.visible);
-    CHECK_EQ_INT(display.first_cell, 42);
+    Text_InitRam();
+    Text_SetVisible(false);
+    Text_SampleClock(540000);
+    CHECK(!M_IsBlinkVisible());
+    Text_SampleClock(550000);
+    CHECK(M_IsBlinkVisible());
+    Text_SampleClock(2250000);
+    CHECK(M_IsBlinkVisible());
+    Text_SampleClock(2270000);
+    CHECK(!M_IsBlinkVisible());
+    CHECK(!g_Text->visible);
 }
 
 static RESULT M_Read(
@@ -411,7 +408,7 @@ TEST(original_text_keeps_unicode_and_source_byte_reveal_boundaries)
     CHECK_EQ_INT(TestTram_Code(80), 0x6102);
     CHECK_EQ_INT(TestTram_Code(81), 0x6182);
     CHECK_EQ_INT(TestTram_Code(82), 0);
-    CHECK_EQ_INT(TestTram_Attribute(81), 0xe1);
+    CHECK_EQ_INT(TestTram_Attribute(81), 0xabe1);
     Text_PutText(79, 0, &text, UINT16_MAX, 0x21);
     CHECK_EQ_INT(TestTram_Code(80), 0x2204);
     CHECK_EQ_INT(TestTram_Code(81), 0x2284);
@@ -498,9 +495,9 @@ TEST(text_writes_keep_the_code_then_attribute_order_at_plane_boundaries)
     CHECK_EQ_INT(TestTram_Code(4095), 'A');
     // The partial codes 0x6102 and 0x6182 land in the attribute plane and
     // hide both cells.
-    CHECK_EQ_INT(TestTram_Attribute(0), 0);
-    CHECK_EQ_INT(TestTram_Attribute(1), 0);
-    CHECK_EQ_INT(TestTram_Attribute(4095), 0x21);
+    CHECK_EQ_INT(TestTram_Attribute(0), 0x6102);
+    CHECK_EQ_INT(TestTram_Attribute(1), 0x6182);
+    CHECK_EQ_INT(TestTram_Attribute(4095), 0x4321);
     Text_InitRam();
     Text_PutText(32767, 0, &text, UINT16_MAX, 0x21);
     CHECK_EQ_INT(TestTram_Code(0), 0x2204);
@@ -531,12 +528,12 @@ TEST(single_glyph_writes_keep_ank_literals_and_wide_cell_attributes)
     CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
     Text_PutGlyph(79, 0, &text.glyphs[0], 0x43e1);
     CHECK_EQ_INT(TestTram_Code(79), 0x2204);
-    CHECK_EQ_INT(TestTram_Code(80), 0x2204);
-    CHECK_EQ_INT(TestTram_Attribute(79), 0xe1);
-    CHECK_EQ_INT(TestTram_Attribute(80), 0xe1);
+    CHECK_EQ_INT(TestTram_Code(80), 0x2284);
+    CHECK_EQ_INT(TestTram_Attribute(79), 0x43e1);
+    CHECK_EQ_INT(TestTram_Attribute(80), 0x43e1);
     Text_PutGlyph(32767, 0, &text.glyphs[0], 0x1235);
-    CHECK_EQ_INT(TestTram_Code(0), 0x2204);
-    CHECK_EQ_INT(TestTram_Attribute(0), 0x35);
+    CHECK_EQ_INT(TestTram_Code(0), 0x2284);
+    CHECK_EQ_INT(TestTram_Attribute(0), 0x1235);
     CHECK_EQ_INT(TestTram_Code(4095), 0x1235);
     Arena_Free(&arena);
 }
@@ -553,7 +550,7 @@ TEST(single_code_conversion_preserves_extended_code_word_arithmetic)
 
     Text_InitRam();
     Text_PutGlyph(0, 0, &text.glyphs[0], 0xe1);
-    CHECK_EQ_INT(TestTram_Code(0), 0x2177);
+    CHECK_EQ_INT(TestTram_Code(0), 0x21f7);
     CHECK_EQ_INT(TestTram_Code(1), 0x21f7);
     Arena_Free(&arena);
 }

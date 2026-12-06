@@ -17,9 +17,7 @@ void Present_Shutdown(void)
     Fake_Called("Present_Shutdown");
 }
 
-void Present_Draw(
-    bool text_visible, const GAIJI *gaiji, const FONTS_TRAM_LOADER *font,
-    uint16_t first_cell, bool blink_visible)
+void Present_Draw(void)
 {
     Fake_Called("Present_Draw");
 }

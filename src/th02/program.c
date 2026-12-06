@@ -45,7 +45,6 @@ typedef struct {
 } PROGRAM_AUDIO;
 
 typedef struct {
-    TRAM_DISPLAY text;
     GAIJI saved_gaiji;
     bool font_saved;
     TEXT_FONT font;
@@ -216,7 +215,7 @@ static RESULT M_Init(void)
     m_Program.display.font_saved = true;
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
-    Text_DisplayInit(&m_Program.display.text, 0);
+    Text_SetFont(&tram_font);
     Text_InitConsole(TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
     Draw_ChargerInit();
@@ -236,32 +235,27 @@ static bool M_Update(const void *const input)
     const INPUT_SAMPLE *const raw = input;
     const bool edge = Wait_HostTick();
     if (edge) {
-        Text_AdvanceBlink(&m_Program.display.text);
+        Text_AdvanceBlink();
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
         Wait_VSync();
     }
     for (size_t i = 0; i < raw->clock_count; i++) {
         if (raw->clocks[i].key == INPUT_TIME_SCANOUT_KEY) {
-            Text_SampleClock(
-                &m_Program.display.text, raw->clocks[i].microseconds);
+            Text_SampleClock(raw->clocks[i].microseconds);
             break;
         }
     }
-    const bool text_shown = m_Program.display.text.visible;
     Input_Latch(raw);
     if (!Scene_Update()) {
         return false;
     }
     // The launcher hides text while its logo runs.
-    const bool text_visible = text_shown && !Scene_IsOpen(SCENE_LOGO);
+    Text_SetVisible(!Scene_IsOpen(SCENE_LOGO));
     Audio_End();
     if (Audio_Failed()) {
         return false;
     }
-    const FONTS_TRAM_LOADER font = Fonts_GetTramLoader(&m_Program.display.font);
-    Present_Draw(
-        text_visible, g_TextGaiji, &font, m_Program.display.text.first_cell,
-        Text_IsBlinkVisible(&m_Program.display.text));
+    Present_Draw();
     return true;
 }
 
