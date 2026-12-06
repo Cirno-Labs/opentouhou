@@ -2,7 +2,7 @@
 
 #include "core/base/utils.h"
 #include "pc98/pmd/data.h"
-#include "pc98/pmd/driver.h"
+#include "pc98/pmd/pmd.h"
 
 #include <string.h>
 
@@ -138,7 +138,7 @@ static void M_CheckNote(PMD *const pmd, const uint8_t opcode)
     if (!pmd->failed && (part->mask & 1) == 0 && pmd->drum.priority < 2
         && (opcode & 15) != 15) {
         if (pmd->drum.priority == 1) {
-            MusicClock_StopSsgEffect(pmd);
+            Pmd_StopSsgEffect(pmd);
         }
         MusicSeq_SetMask(&pmd->sequence, 8, part->mask & 13);
     }
@@ -167,13 +167,12 @@ static void M_VoiceCommand(
         if (part->mask == 0 && (pmd->deferred_masks & (1u << index)) == 0) {
             const uint8_t id = parameters[0];
             if (opcode == 0xd3) {
-                result = id == 0 //
-                    ? MusicClock_StopEffect(pmd)
-                    : MusicClock_PlayEffect(pmd, id);
+                result =
+                    id == 0 ? Pmd_StopEffect(pmd) : Pmd_PlayEffect(pmd, id);
             } else if (id == 0) {
-                MusicClock_StopSsgEffect(pmd);
+                Pmd_StopSsgEffect(pmd);
             } else {
-                result = MusicClock_PlaySsgEffect(pmd, id);
+                result = Pmd_PlaySsgEffect(pmd, id);
             }
         }
         M_LatchVoiceError(pmd, result);
@@ -254,7 +253,7 @@ static void M_Rhythm(PMD *const pmd, uint16_t mask)
             mask >>= 1;
             effect++;
         }
-        M_LatchVoiceError(pmd, MusicClock_PlaySsgEffect(pmd, effect));
+        M_LatchVoiceError(pmd, Pmd_PlaySsgEffect(pmd, effect));
     }
 }
 
@@ -537,7 +536,7 @@ RESULT MusicSeq_Start(PMD *const pmd)
     FAIL_IF(
         sequence->music == nullptr || sequence->work == nullptr,
         "Missing PMD song");
-    MusicClock_Silence(pmd);
+    Pmd_Silence(pmd);
     for (uint8_t i = 0; i < MUSIC_PART_COUNT; i++) {
         MUSIC_PART *const part = &sequence->parts[i];
         const uint8_t mask = part->mask & 15;
@@ -574,7 +573,7 @@ RESULT MusicSeq_Start(PMD *const pmd)
     if (!pmd->failed) {
         MusicFm_Reset(&pmd->fm);
         MusicSsg_Reset(&pmd->ssg);
-        MusicClock_StartPorts(pmd);
+        Pmd_StartPorts(pmd);
     }
     return OK;
 }
@@ -585,7 +584,7 @@ void MusicSeq_Stop(PMD *const pmd)
     if (sequence->playing) {
         sequence->playing = false;
         sequence->loops = 255;
-        MusicClock_Silence(pmd);
+        Pmd_Silence(pmd);
     }
 }
 

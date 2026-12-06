@@ -4,5 +4,5 @@
 // voices and SSG drums, board 86 and YMF288 with six FM voices and rhythm.
 
 #include "pc98/pmd/data.h"
-#include "pc98/pmd/driver.h"
 #include "pc98/pmd/output.h"
+#include "pc98/pmd/pmd.h"
