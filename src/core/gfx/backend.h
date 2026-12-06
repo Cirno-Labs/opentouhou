@@ -2,9 +2,10 @@
 
 #include "core/gfx.h"
 
-// The interface between the frontend (frontend.c), which batches quads,
-// keeps the last two ticks and blends them, and a backend, which owns the
-// GPU objects. A backend draws in the order of the calls it receives.
+// The interface between core/gfx, which batches quads, keeps the last two
+// ticks and blends them, and a backend, which owns the GPU objects. A
+// backend draws in the order of the calls it receives. Gfx_Init starts the
+// platform's backend; tests start their own.
 
 typedef enum {
     GFX_PASS_SCREEN, // the logical screen of a tick
@@ -50,16 +51,6 @@ typedef struct {
     int32_t count;
 } GFX_BATCH;
 
-struct GFX_TEXTURE {
-    int32_t width;
-    int32_t height;
-    bool indexed;
-    void *handle; // the backend's, nullptr without a backend
-    // Links the live textures, or the freed ones that wait for the next
-    // tick, because the last tick may still draw them.
-    GFX_TEXTURE *next;
-};
-
 typedef struct {
     RESULT (*init)(SDL_Window *window, int32_t width, int32_t height);
     void (*shutdown)(void);
@@ -103,19 +94,18 @@ typedef struct {
 
 extern const GFX_BACKEND g_GfxBackendNull;
 
-// Starts the frontend on backend with a logical screen of width x height,
-// after backend->init succeeds. Gfx_Init calls it with the platform's
-// backend; tests call it with their own.
-RESULT GfxFrontend_Start(
+// Starts the renderer as Gfx_Init does, on backend, after backend->init
+// succeeds. Gfx_Shutdown stops it.
+RESULT Gfx_InitBackend(
     const GFX_BACKEND *backend, SDL_Window *window, int32_t width,
     int32_t height);
 
-// Releases the textures waiting to be freed and stops the backend.
-void GfxFrontend_Stop(void);
+// Returns the handle the backend created texture with, or nullptr.
+void *GfxTexture_GetHandle(const GFX_TEXTURE *texture);
 
 // Returns the id of quad index of the tick drawn last, or of the tick being
-// drawn, for tests.
-uint64_t GfxFrontend_GetQuadId(int32_t index);
+// drawn.
+uint64_t Gfx_GetQuadId(int32_t index);
 
 // Returns the pass output that fits a width x height logical screen into
 // output.

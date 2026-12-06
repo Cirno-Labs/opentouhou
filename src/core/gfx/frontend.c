@@ -2,11 +2,21 @@
 #include "core/base/assert.h"
 #include "core/base/hash_map.h"
 #include "core/base/memory.h"
-#include "core/gfx/private.h"
+#include "core/gfx/backend.h"
 #include "core/math/common.h"
 
 #include <math.h>
 #include <string.h>
+
+struct GFX_TEXTURE {
+    int32_t width;
+    int32_t height;
+    bool indexed;
+    void *handle; // the backend's, nullptr without a backend
+    // Links the live textures, or the freed ones that wait for the next
+    // tick, because the last tick may still draw them.
+    GFX_TEXTURE *next;
+};
 
 typedef struct {
     uint64_t id;
@@ -445,7 +455,7 @@ bool Gfx_IsStarted(void)
     return m_Frontend.started;
 }
 
-RESULT GfxFrontend_Start(
+RESULT Gfx_InitBackend(
     const GFX_BACKEND *const backend, SDL_Window *const window,
     const int32_t width, const int32_t height)
 {
@@ -466,7 +476,7 @@ RESULT GfxFrontend_Start(
     return OK;
 }
 
-void GfxFrontend_Stop(void)
+void Gfx_Shutdown(void)
 {
     if (!m_Frontend.started) {
         return;
@@ -489,7 +499,7 @@ void GfxFrontend_Stop(void)
     m_Frontend.textures = textures;
 }
 
-uint64_t GfxFrontend_GetQuadId(const int32_t index)
+uint64_t Gfx_GetQuadId(const int32_t index)
 {
     return Array_Get(&M_Current()->quads, index)->id;
 }
@@ -634,6 +644,11 @@ int32_t GfxTexture_GetWidth(const GFX_TEXTURE *const texture)
 int32_t GfxTexture_GetHeight(const GFX_TEXTURE *const texture)
 {
     return texture->height;
+}
+
+void *GfxTexture_GetHandle(const GFX_TEXTURE *const texture)
+{
+    return texture->handle;
 }
 
 void GfxTexture_Upload(

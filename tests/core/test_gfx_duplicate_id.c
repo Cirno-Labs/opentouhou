@@ -1,11 +1,11 @@
-#include "core/gfx/private.h"
+#include "core/gfx/backend.h"
 
 #include <stdlib.h>
 
 int main(void)
 {
     if (!Result_Log(
-            GfxFrontend_Start(&g_GfxBackendNull, nullptr, 8, 8),
+            Gfx_InitBackend(&g_GfxBackendNull, nullptr, 8, 8),
             LOG_LEVEL_ERROR)) {
         return EXIT_FAILURE;
     }
