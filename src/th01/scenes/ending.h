@@ -35,4 +35,5 @@ void Ending_BeginSwitch(void);
 // when the switch to OP follows at once.
 bool Ending_SwitchTick(void);
 
-void Ending_Close(void);
+// Clears the state that the scene's init set up.
+void Ending_Shutdown(void);

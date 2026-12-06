@@ -37,7 +37,8 @@ bool Score_Tick(const INPUT_SAMPLE *input);
 // Returns true for Enter. Exposed for exhaustive grid and input checks.
 bool Score_OnInput(void);
 
-void Score_Close(void);
+// Ends the registration that Score_Begin started and drops its assets.
+void Score_End(void);
 
 // Copies the leader of the current difficulty's high score list into the
 // live session.

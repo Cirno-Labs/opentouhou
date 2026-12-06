@@ -7,7 +7,7 @@
 
 #include "core/base/memory.h"
 
-// Borrows loaded assets through Close and allocates only during initialization.
+// Borrows loaded assets until Shutdown; allocates only during Init.
 void Gameplay_Init(const ALLOCATOR *allocator, const GAMEPLAY_ASSETS *assets);
 
 // Restores fresh gameplay defaults without reloading assets or output.
@@ -23,4 +23,5 @@ void Gameplay_Begin(
 // black over sixteen VSyncs, counters stopped.
 void Gameplay_Update(const INPUT_SAMPLE *input, uint64_t host_tick);
 
-void Gameplay_Close(void);
+// Clears the run and leaves the stage.
+void Gameplay_Shutdown(void);

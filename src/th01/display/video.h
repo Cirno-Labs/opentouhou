@@ -47,7 +47,7 @@ void Video_Init(const ALLOCATOR *allocator);
 
 // Clears the state. The pages stay with the allocator that Video_Init
 // took.
-void Video_Close(void);
+void Video_Shutdown(void);
 
 void Video_SelectDrawingPage(int32_t page);
 void Video_SelectVisiblePage(int32_t page);

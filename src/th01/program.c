@@ -176,11 +176,11 @@ static void M_Shutdown(void)
     m_Initialized = false;
     Audio_ShutdownMusic();
     Present_Shutdown();
-    Ending_Close();
-    Gameplay_Close();
+    Ending_Shutdown();
+    Gameplay_Shutdown();
     Arena_Free(&m_Arena);
-    Video_Close();
-    Score_Close();
+    Video_Shutdown();
+    Score_End();
     memset(&m_Assets, 0, sizeof(m_Assets));
 }
 
