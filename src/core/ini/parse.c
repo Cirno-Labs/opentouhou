@@ -212,3 +212,16 @@ RESULT Ini_Load(
     Allocator_Free(&g_HeapAllocator, data, size);
     return result;
 }
+
+void Ini_Free(INI *const ini)
+{
+    if (ini == nullptr) {
+        return;
+    }
+    for (int32_t i = 0; i < ini->lines.count; i++) {
+        IniStruct_FreeLine(ini, &ini->lines.items[i]);
+    }
+    const ALLOCATOR *const allocator = ini->allocator;
+    Array_Free(&ini->lines);
+    Allocator_Free(allocator, ini, sizeof(*ini));
+}
