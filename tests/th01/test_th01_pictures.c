@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/assets/loaders/grz.h"
+#include "th01/assets/loaders/pictures.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -116,7 +116,7 @@ static RESULT M_LoadFrame(
 {
     READER reader;
     Reader_OpenBuffer(&reader, file->bytes, file->size, nullptr);
-    return Grz_LoadImage(&reader, Arena_Allocator(arena), image);
+    return Pictures_LoadGrx(&reader, Arena_Allocator(arena), image);
 }
 
 static RESULT M_Load(
@@ -124,7 +124,7 @@ static RESULT M_Load(
 {
     READER reader;
     Reader_OpenBuffer(&reader, file->bytes, file->size, nullptr);
-    return Grz_Load(&reader, Arena_Allocator(arena), images);
+    return Pictures_LoadGrz(&reader, Arena_Allocator(arena), images);
 }
 
 static GRZ_BUILDER M_OneCell(const uint8_t planes[4])
@@ -311,7 +311,7 @@ TEST(rejects_every_truncated_container_prefix_without_using_the_arena)
         Reader_OpenBuffer(&reader, file.bytes, size, nullptr);
         GRZ images;
         CHECK(!Result_Ignore(
-            Grz_Load(&reader, Arena_Allocator(&arena), &images)));
+            Pictures_LoadGrz(&reader, Arena_Allocator(&arena), &images)));
         CHECK_EQ_INT(images.count, 0);
         CHECK(images.images[0].pixels == nullptr);
         CHECK_EQ_INT(arena.used, 0);
@@ -397,7 +397,8 @@ TEST(keeps_container_relative_offsets_and_trailing_reader_data)
     Arena_Init(&arena, "grz reader range", M_CAPACITY);
     GRZ images;
     CHECK(Result_Log(
-        Grz_Load(&reader, Arena_Allocator(&arena), &images), LOG_LEVEL_ERROR));
+        Pictures_LoadGrz(&reader, Arena_Allocator(&arena), &images),
+        LOG_LEVEL_ERROR));
     CHECK_EQ_INT(images.images[0].pixels[0], 1);
     CHECK_EQ_INT(Reader_Tell(&reader), sizeof(prefix) + container.size);
     CHECK_EQ_INT(Reader_ReadU8(&reader), 0x77);
@@ -414,7 +415,8 @@ TEST(keeps_container_relative_offsets_and_trailing_reader_data)
     M_SetDword(&file, 72, file.size);
     Reader_OpenBuffer(&reader, file.bytes, file.size, nullptr);
     CHECK(Result_Log(
-        Grz_Load(&reader, Arena_Allocator(&arena), &images), LOG_LEVEL_ERROR));
+        Pictures_LoadGrz(&reader, Arena_Allocator(&arena), &images),
+        LOG_LEVEL_ERROR));
     CHECK_EQ_INT(images.images[0].pixels[0], 1);
     CHECK_EQ_INT(Reader_Tell(&reader), file.size);
     Reader_Close(&reader);
@@ -424,7 +426,7 @@ TEST(keeps_container_relative_offsets_and_trailing_reader_data)
     Reader_OpenBuffer(&reader, file.bytes, file.size, nullptr);
     GRX image;
     CHECK(Result_Log(
-        Grz_LoadImage(&reader, Arena_Allocator(&arena), &image),
+        Pictures_LoadGrx(&reader, Arena_Allocator(&arena), &image),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(Reader_Tell(&reader), frame.size);
     CHECK_EQ_INT(Reader_ReadU8(&reader), 0x55);
@@ -442,7 +444,7 @@ TEST(results_outlive_readers_and_share_the_asset_arena)
     Reader_OpenBuffer(&reader, frame.bytes, frame.size, nullptr);
     GRX first;
     CHECK(Result_Log(
-        Grz_LoadImage(&reader, Arena_Allocator(&arena), &first),
+        Pictures_LoadGrx(&reader, Arena_Allocator(&arena), &first),
         LOG_LEVEL_ERROR));
     Reader_Close(&reader);
     memset(frame.bytes, 0, frame.size);

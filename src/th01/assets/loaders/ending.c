@@ -1,6 +1,7 @@
 #include "th01/assets/loaders/ending.h"
 
 #include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/pictures.h"
 
 RESULT EndingAssets_Load(
     VFS *const vfs, const FONT_ROM *const rom, const ALLOCATOR *const allocator,
@@ -13,11 +14,8 @@ RESULT EndingAssets_Load(
         "ED5B.GRP", "ED5C.GRP", "ENDB_A.GRP", "ENDB_B.GRP", "ENDM_A.GRP",
     };
     for (int32_t i = 0; i < ENDING_SHEET_COUNT; i++) {
-        READER reader;
-        MUST(Vfs_Open(vfs, names[i], VFS_IN_MEMORY, &reader));
-        const RESULT decoded = Pi_Load(&reader, allocator, &out->sheets[i]);
-        Reader_Close(&reader);
-        MUST(decoded);
+        MUST(Pictures_Load(
+            vfs, names[i], VFS_IN_MEMORY, allocator, &out->sheets[i]));
         FAIL_IF(
             out->sheets[i].width != 640 || out->sheets[i].height != 400,
             "Ending sheet must be a 640 by 400 image");

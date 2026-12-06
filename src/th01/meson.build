@@ -60,7 +60,7 @@ th01_lib = static_library(
   'assets/loaders/ptn.c',
   'assets/loaders/grc.c',
   'assets/loaders/grf.c',
-  'assets/loaders/grz.c',
+  'assets/loaders/pictures.c',
   'assets/loaders/stage_data.c',
   'stage_group.c',
   'stage_objects.c',

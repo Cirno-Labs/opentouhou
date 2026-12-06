@@ -1,6 +1,7 @@
 #include "th01/assets/loaders/gameplay.h"
 
 #include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/pictures.h"
 #include "th01/assets/loaders/route_select.h"
 #include "th01/bosses/strategy.h"
 #include "th01/items.h"
@@ -40,7 +41,9 @@ RESULT GameplayAssets_Load(
     *out = (GAMEPLAY_ASSETS) {};
     for (uint8_t i = 0; i < STAGE_GROUP_COUNT; i++) {
         MUST(StageGroup_Load(vfs, i, allocator, &out->groups[i]));
-        M_LOAD(out->groups[i].background, Pi_Load, &out->backgrounds[i]);
+        const char *const background = out->groups[i].background;
+        MUST(Pictures_Load(
+            vfs, background, VFS_IN_MEMORY, allocator, &out->backgrounds[i]));
     }
     M_LOAD("STG.PTN", Ptn_Load, &out->stage);
     M_LOAD("STG_B.PTN", Ptn_Load, &out->boss_stage);

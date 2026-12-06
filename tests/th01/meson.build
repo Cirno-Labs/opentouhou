@@ -98,7 +98,7 @@ th01_tests = [
   {'name': 'ptn', 'files': true},
   {'name': 'grc', 'files': true},
   {'name': 'grf', 'files': true},
-  {'name': 'grz', 'files': true},
+  {'name': 'pictures', 'files': true},
   {'name': 'stage_data', 'files': true},
   {'name': 'stage_group', 'files': true},
   {'name': 'stage_objects', 'files': true},
