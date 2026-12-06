@@ -1,4 +1,4 @@
-#include "th01/assets/loaders/score_data.h"
+#include "th01/assets/loaders/saves.h"
 
 #include "core/base/cp932.h"
 #include "core/vfs/mount.h"
@@ -113,12 +113,14 @@ static RESULT M_Write(WRITER *const writer, const HIGH_SCORE_LIST *const list)
     return Writer_Result(writer);
 }
 
-int32_t ScoreData_Insert(
+int32_t Saves_InsertHighScore(
     HIGH_SCORE_LIST *const list, const HIGH_SCORE *const entry)
 {
     int32_t place = 0;
-    while (place < HIGH_SCORE_LIST_SIZE
-           && entry->score < list->entries[place].score) {
+    while (place < HIGH_SCORE_LIST_SIZE) {
+        if (entry->score >= list->entries[place].score) {
+            break;
+        }
         place++;
     }
     if (place < HIGH_SCORE_LIST_SIZE) {
@@ -130,13 +132,13 @@ int32_t ScoreData_Insert(
     return place;
 }
 
-RESULT ScoreData_Load(
-    VFS *const original, VFS *const user_files, HIGH_SCORES *const out)
+RESULT Saves_LoadHighScores(
+    VFS *const original_files, VFS *const user_files, HIGH_SCORES *const out)
 {
     *out = (HIGH_SCORES) { .user_files = user_files };
     RESULT first_error = OK;
-    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
-         difficulty++) {
+    const int32_t count = HIGH_SCORE_LIST_COUNT;
+    for (int32_t difficulty = 0; difficulty < count; difficulty++) {
         M_Defaults(&out->lists[difficulty]);
         const bool native = Vfs_Exists(user_files, m_Files[difficulty]);
         READER reader;
@@ -147,9 +149,10 @@ RESULT ScoreData_Load(
             result =
                 Vfs_Open(user_files, m_Files[difficulty], VFS_STREAM, &reader);
         } else if (
-            original != nullptr && Vfs_Exists(original, m_Files[difficulty])) {
-            result =
-                Vfs_Open(original, m_Files[difficulty], VFS_STREAM, &reader);
+            original_files != nullptr
+            && Vfs_Exists(original_files, m_Files[difficulty])) {
+            result = Vfs_Open(
+                original_files, m_Files[difficulty], VFS_STREAM, &reader);
         } else {
             continue;
         }
@@ -171,16 +174,17 @@ RESULT ScoreData_Load(
     return first_error;
 }
 
-void ScoreData_Queue(HIGH_SCORES *const high_scores, const int32_t difficulty)
+void Saves_QueueHighScores(
+    HIGH_SCORES *const high_scores, const int32_t difficulty)
 {
     high_scores->pending[difficulty] = true;
 }
 
-RESULT ScoreData_WriteSaves(HIGH_SCORES *const high_scores)
+RESULT Saves_SaveHighScores(HIGH_SCORES *const high_scores)
 {
     RESULT first_error = OK;
-    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
-         difficulty++) {
+    const int32_t count = HIGH_SCORE_LIST_COUNT;
+    for (int32_t difficulty = 0; difficulty < count; difficulty++) {
         if (!high_scores->pending[difficulty]) {
             continue;
         }

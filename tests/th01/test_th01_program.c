@@ -163,7 +163,7 @@ RESULT GameplayAssets_Load(
 
 static HIGH_SCORES m_Saves;
 
-RESULT ScoreData_Load(VFS *original, VFS *user_files, HIGH_SCORES *out)
+RESULT Saves_LoadHighScores(VFS *original, VFS *user_files, HIGH_SCORES *out)
 {
     CHECK(!m_Fixture.in_tick);
     *out = (HIGH_SCORES) {};
@@ -171,7 +171,7 @@ RESULT ScoreData_Load(VFS *original, VFS *user_files, HIGH_SCORES *out)
     return OK;
 }
 
-RESULT ScoreData_WriteSaves(HIGH_SCORES *high_scores)
+RESULT Saves_SaveHighScores(HIGH_SCORES *high_scores)
 {
     m_Fixture.flush_calls++;
     for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
@@ -189,7 +189,7 @@ RESULT HighScores_LoadAssets(
     VFS *vfs, VFS *user_files, const FONT_ROM *rom, const ALLOCATOR *allocator,
     HIGH_SCORES_ASSETS *out)
 {
-    MUST(ScoreData_Load(vfs, user_files, &m_Saves));
+    MUST(Saves_LoadHighScores(vfs, user_files, &m_Saves));
     return M_Asset();
 }
 
@@ -203,7 +203,7 @@ void HighScores_SyncSession(void)
 
 RESULT HighScores_FlushSaves(void)
 {
-    return ScoreData_WriteSaves(&m_Saves);
+    return Saves_SaveHighScores(&m_Saves);
 }
 
 RESULT EndingAssets_Load(

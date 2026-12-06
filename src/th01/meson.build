@@ -40,7 +40,7 @@ th01_lib = static_library(
   'input.c',
   'settings.c',
   'session.c',
-  'assets/loaders/score_data.c',
+  'assets/loaders/saves.c',
   'score.c',
   'high_scores.c',
   'invincibility.c',
