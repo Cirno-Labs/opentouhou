@@ -46,12 +46,12 @@ RESULT GameplayAssets_Load(
         MUST(Pictures_Load(
             vfs, background, VFS_IN_MEMORY, allocator, &out->backgrounds[i]));
     }
-    M_LOAD("STG.PTN", Ptn_Load, &out->stage);
-    M_LOAD("STG_B.PTN", Ptn_Load, &out->boss_stage);
-    M_LOAD("MIKO.PTN", Ptn_Load, &out->miko);
-    M_LOAD("MIKO_AC.BOS", Bos_Load, &out->miko_ac);
-    M_LOAD("MIKO_AC2.BOS", Bos_Load, &out->miko_ac2);
-    M_LOAD("MASK.GRF", Grf_Load, &out->hud);
+    M_LOAD("STG.PTN", Sprites_LoadPtn, &out->stage);
+    M_LOAD("STG_B.PTN", Sprites_LoadPtn, &out->boss_stage);
+    M_LOAD("MIKO.PTN", Sprites_LoadPtn, &out->miko);
+    M_LOAD("MIKO_AC.BOS", Sprites_LoadBos, &out->miko_ac);
+    M_LOAD("MIKO_AC2.BOS", Sprites_LoadBos, &out->miko_ac2);
+    M_LOAD("MASK.GRF", Sprites_LoadGrf, &out->hud);
     MUST(Bomb_LoadAssets(vfs, allocator, &out->bomb));
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
         const BOSS_STRATEGY *const strategy = BossStrategy_Get(boss);
@@ -60,7 +60,7 @@ RESULT GameplayAssets_Load(
         out->bosses[boss] = assets;
     }
     MUST(Bonus_LoadTotalAssets(vfs, allocator, &out->total));
-    MUST(PelletAssets_Load(vfs, allocator, &out->pellets));
+    MUST(Sprites_LoadPellets(vfs, allocator, &out->pellets));
     MUST(ShootoutLasers_LoadAssets(vfs, allocator, &out->lasers));
     MUST(Bonus_LoadStageAssets(vfs, allocator, &out->bonus));
     MUST(Invincibility_LoadAssets(vfs, &out->invincibility));

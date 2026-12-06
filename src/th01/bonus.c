@@ -461,7 +461,7 @@ RESULT Bonus_LoadTotalAssets(
     Reader_Close(&reader);
     MUST(result);
     MUST(Vfs_Open(vfs, "NUMB.PTN", VFS_IN_MEMORY, &reader));
-    result = Ptn_Load(&reader, allocator, &loaded.numerals);
+    result = Sprites_LoadPtn(&reader, allocator, &loaded.numerals);
     Reader_Close(&reader);
     MUST(result);
     Palette_Import(&loaded.palette, loaded.background.palette);

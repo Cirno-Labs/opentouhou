@@ -36,7 +36,7 @@ RESULT Boss_LoadBos(
 {
     READER reader;
     MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &reader));
-    const RESULT result = Bos_Load(&reader, allocator, out);
+    const RESULT result = Sprites_LoadBos(&reader, allocator, out);
     Reader_Close(&reader);
     return result;
 }

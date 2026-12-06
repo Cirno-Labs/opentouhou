@@ -1,4 +1,4 @@
-#include "th01/assets/loaders/grc.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
@@ -129,7 +129,7 @@ static RESULT M_LoadGrc(
 {
     READER reader;
     MUST(Vfs_Open(vfs, "BOSS5_GR.GRC", VFS_IN_MEMORY, &reader));
-    const RESULT result = Grc_Load(&reader, a, out);
+    const RESULT result = Sprites_LoadGrc(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
@@ -139,7 +139,7 @@ static RESULT M_LoadMissiles(
 {
     READER reader;
     MUST(Vfs_Open(vfs, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
-    const RESULT result = Ptn_Load(&reader, a, out);
+    const RESULT result = Sprites_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }

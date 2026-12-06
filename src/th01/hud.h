@@ -1,7 +1,6 @@
 #pragma once
 
-#include "th01/assets/loaders/grf.h"
-#include "th01/assets/loaders/ptn.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/display/draw.h"
 
 #include "core/base/memory.h"

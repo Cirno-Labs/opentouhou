@@ -196,7 +196,7 @@ static void M_Clouds(const PELLET_ASSETS *const assets)
         p->cloud_frame = Math16_Wrap(p->cloud_frame + 1);
         const int16_t frame = p->cloud_frame;
         if (frame == 2 || frame == 5 || frame == 6 || frame == 9) {
-            PelletAssets_Cloud(
+            Sprite_PelletCloud(
                 assets, p->cloud_left, p->cloud_top, frame >= 6 ? 1 : 0,
                 frame == 5 || frame == 9);
         }
@@ -366,7 +366,7 @@ void Pellets_UpdateAndRender(
             if (M_Visible(p, assets)) {
                 p->not_rendered = false;
                 if (p->decay_frame < 20) {
-                    PelletAssets_Put(
+                    Sprite_PelletPut(
                         assets, Math16_ToPixel(p->left), Math16_ToPixel(p->top),
                         p->decay_frame == 0 //
                             ? 0

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/assets/loaders/ptn.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/bosses/boss.h"
 #include "th01/input.h"
 

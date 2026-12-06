@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/assets/loaders/bos.h"
+#include "th01/assets/loaders/sprites.h"
 
 #include "core/base/arena.h"
 #include "core/io/file.h"
@@ -57,7 +57,7 @@ static RESULT M_Load(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    return Bos_Load(&reader, allocator, out);
+    return Sprites_LoadBos(&reader, allocator, out);
 }
 
 TEST(preserves_plane_order_and_independent_coverage)
@@ -138,7 +138,8 @@ TEST(owns_data_after_reader_close_and_respects_reader_position)
     BOS first;
     BOS second;
     CHECK(Result_Log(
-        Bos_Load(&reader, Arena_Allocator(&arena), &first), LOG_LEVEL_ERROR));
+        Sprites_LoadBos(&reader, Arena_Allocator(&arena), &first),
+        LOG_LEVEL_ERROR));
     CHECK_EQ_INT(Reader_Tell(&reader), 5 + size);
     CHECK_EQ_INT(Reader_ReadU8(&reader), 0x5a);
     Reader_Close(&reader);
@@ -232,7 +233,7 @@ TEST(late_io_failure_preserves_existing_arena_assets)
             const size_t used = assets.used;
             BOS sprites;
             CHECK(!Result_Ignore(
-                Bos_Load(&reader, Arena_Allocator(&assets), &sprites)));
+                Sprites_LoadBos(&reader, Arena_Allocator(&assets), &sprites)));
             CHECK(sprites.pixels == nullptr);
             CHECK(sprites.coverage == nullptr);
             CHECK_EQ_INT(sprites.count, 0);

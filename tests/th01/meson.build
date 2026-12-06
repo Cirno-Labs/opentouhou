@@ -74,7 +74,7 @@ th01_tests = [
   {'name': 'items', 'files': true},
   {'name': 'bonus', 'files': true},
   {'name': 'shots', 'files': true},
-  {'name': 'pellet_assets', 'files': true},
+  {'name': 'sprites', 'files': true},
   {'name': 'shootout_lasers', 'files': true},
   {'name': 'pellets', 'files': true},
   {'name': 'missiles', 'files': true, 'fakes': ['audio', 'player']},
