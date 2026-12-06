@@ -127,9 +127,9 @@ TEST(owns_sliced_record_shared_starts_and_voices)
     }
     Pmd_Stop(pmd);
     Arena_Free(&playback);
-    CHECK(PmdData_SongInstrument(music, 7) == music->bytes + 52);
-    CHECK(PmdData_SongInstrument(music, 255) == music->bytes + 78);
-    CHECK(PmdData_SongInstrument(music, 0) == nullptr);
+    CHECK(PmdData_FindSongInstrument(music, 7) == music->bytes + 52);
+    CHECK(PmdData_FindSongInstrument(music, 255) == music->bytes + 78);
+    CHECK(PmdData_FindSongInstrument(music, 0) == nullptr);
     Allocator_Free(&allocator.allocator, music, sizeof(*music) + music->size);
     CHECK_EQ_INT(allocator.live_blocks, 0);
     CHECK_EQ_INT(allocator.size_errors, 0);
@@ -221,7 +221,7 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
     PMD *const pmd = M_Driver(Arena_Allocator(&arena));
     for (size_t i = 0; i < MUSIC_SONG_COUNT; i++) {
         CHECK_EQ_INT(assets.songs[i]->instrument_count, 3);
-        CHECK_EQ_INT(PmdData_SongInstrument(assets.songs[i], 7)[0], 1);
+        CHECK_EQ_INT(PmdData_FindSongInstrument(assets.songs[i], 7)[0], 1);
         Pmd_Load(pmd, assets.songs[i]);
         Pmd_Start(pmd);
         Pmd_Render(pmd, nullptr, 800);

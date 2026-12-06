@@ -39,6 +39,11 @@ RESULT PmdData_LoadSong(
 RESULT PmdData_LoadEffects(
     READER *reader, const ALLOCATOR *allocator, PMD_EFFECTS **out);
 
-const uint8_t *PmdData_Instrument(const PMD_EFFECTS *bank, uint8_t id);
+// Returns the parameter bytes of instrument id in bank, or null when the
+// bank lacks it.
+const uint8_t *PmdData_FindEffectInstrument(
+    const PMD_EFFECTS *bank, uint8_t id);
 
-const uint8_t *PmdData_SongInstrument(const PMD_SONG *song, uint8_t id);
+// Returns the parameter bytes of instrument id in song, or null when the
+// song lacks it.
+const uint8_t *PmdData_FindSongInstrument(const PMD_SONG *song, uint8_t id);

@@ -62,7 +62,7 @@ static RESULT M_Program(
     MUSIC_FM *const fm, PMD_PART *const channel, const PMD_SONG *const music,
     const uint8_t id, const bool muted)
 {
-    const uint8_t *const parameters = PmdData_SongInstrument(music, id);
+    const uint8_t *const parameters = PmdData_FindSongInstrument(music, id);
     FAIL_IF(parameters == nullptr, "Missing PMD instrument %u", id);
     channel->program = id;
     PmdRegisters_Program(&channel->fm, parameters, muted ? nullptr : fm->chip);
@@ -181,7 +181,8 @@ static RESULT M_Restore(
     const size_t work_size, const uint8_t part)
 {
     PMD_PART *const channel = &fm->channels[part];
-    const uint8_t *parameters = PmdData_SongInstrument(song, channel->program);
+    const uint8_t *parameters =
+        PmdData_FindSongInstrument(song, channel->program);
     if (parameters == nullptr && channel->program == 0) {
         const size_t offset =
             song->instrument_offset + (size_t)song->instrument_count * 26 + 2;

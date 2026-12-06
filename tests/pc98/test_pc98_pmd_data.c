@@ -89,9 +89,9 @@ TEST(owns_bytes_and_resolves_shared_streams_and_first_instrument)
         CHECK(!player.playing);
     }
     Allocator_Free(&allocator.allocator, player.work, player.work_size);
-    CHECK(PmdData_Instrument(bank, 3) == bank->bytes + 260);
-    CHECK(PmdData_Instrument(bank, 255) == bank->bytes + 286);
-    CHECK(PmdData_Instrument(bank, 0) == nullptr);
+    CHECK(PmdData_FindEffectInstrument(bank, 3) == bank->bytes + 260);
+    CHECK(PmdData_FindEffectInstrument(bank, 255) == bank->bytes + 286);
+    CHECK(PmdData_FindEffectInstrument(bank, 0) == nullptr);
     M_Release(&allocator, bank);
 }
 
@@ -135,7 +135,7 @@ TEST(accepts_full_segment_and_reports_absent_instruments_and_invalid_ids)
     PMD_EFFECTS *bank;
     CHECK(Result_Ignore(M_Load(bytes, 65536, &allocator, &bank)));
     CHECK_EQ_INT(bank->instrument_count, 0);
-    CHECK(PmdData_Instrument(bank, 0) == nullptr);
+    CHECK(PmdData_FindEffectInstrument(bank, 0) == nullptr);
     PMD_EFFECT_PLAYER player;
     CHECK(Result_Ignore(
         PmdEffect_Init(&player, bank, &allocator.allocator, nullptr, 2)));
@@ -151,7 +151,7 @@ TEST(accepts_full_segment_and_reports_absent_instruments_and_invalid_ids)
     M_Reject(bytes, 65537);
     Mem_Free(bytes);
     bank = nullptr;
-    CHECK(PmdData_Instrument(bank, 0) == nullptr);
+    CHECK(PmdData_FindEffectInstrument(bank, 0) == nullptr);
 }
 
 TEST(loads_from_file_slice_and_survives_closure)
@@ -174,7 +174,7 @@ TEST(loads_from_file_slice_and_survives_closure)
     Reader_Close(&slice);
     Reader_Close(&file);
     CHECK(Result_Ignore(File_Remove(path)));
-    CHECK_EQ_INT(PmdData_Instrument(bank, 255)[24], 55);
+    CHECK_EQ_INT(PmdData_FindEffectInstrument(bank, 255)[24], 55);
     CHECK(memcmp(bank->bytes, bytes + 17, M_BANK_SIZE) == 0);
     M_Release(&allocator, bank);
     Mem_Free(path);
