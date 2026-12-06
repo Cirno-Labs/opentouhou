@@ -37,7 +37,7 @@ void Items_ResetOverflow(void)
     Fake_Called("Items_ResetOverflow");
 }
 
-void Items_Drop(int16_t left, int16_t top)
+void Items_Drop(int16_t left, int16_t top, bool last_life)
 {
     Fake_Called("Items_Drop");
 }

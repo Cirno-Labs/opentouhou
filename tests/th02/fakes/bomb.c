@@ -15,9 +15,10 @@ void Bomb_BeginStage(void)
     Fake_Called("Bomb_BeginStage");
 }
 
-void Bomb_Activate(void)
+bool Bomb_Activate(void)
 {
     Fake_Called("Bomb_Activate");
+    return Fake_GetReturn("Bomb_Activate", 0) != 0;
 }
 
 void Bomb_Invalidate(const BOMB_ASSETS *assets)
@@ -25,9 +26,10 @@ void Bomb_Invalidate(const BOMB_ASSETS *assets)
     Fake_Called("Bomb_Invalidate");
 }
 
-void Bomb_Update(
+bool Bomb_Update(
     const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
     const uint8_t *transition_tail, bool fix_transition_overread)
 {
     Fake_Called("Bomb_Update");
+    return Fake_GetReturn("Bomb_Update", 0) != 0;
 }

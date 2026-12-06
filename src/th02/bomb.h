@@ -33,14 +33,15 @@ void Bomb_Init(void);
 void Bomb_BeginStage(void);
 
 // Starts a bomb, keeping particle ages and positions; requires a nonzero
-// bomb count, which decrements with byte wrap.
-void Bomb_Activate(void);
+// bomb count, which decrements with byte wrap. Returns whether it started.
+bool Bomb_Activate(void);
 
 // Invalidates the tiles under the previous circle frame.
 void Bomb_Invalidate(const BOMB_ASSETS *assets);
 
 // Runs one bomb frame. Unless fix_transition_overread, transition_tail must
-// hold the 72 bytes retail reads past its transition table.
-void Bomb_Update(
+// hold the 72 bytes retail reads past its transition table. Returns
+// whether the bomb ended.
+bool Bomb_Update(
     const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
     const uint8_t *transition_tail, bool fix_transition_overread);

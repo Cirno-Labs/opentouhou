@@ -35,7 +35,6 @@ TEST(initialization_and_position_reset_preserve_their_distinct_scopes)
     CHECK_EQ_INT(g_Bomb->stage_bombs, 0);
     CHECK_EQ_INT(g_PlayerMiss->frame, 0);
     CHECK_EQ_INT(g_PlayerMiss->stage_misses, 0);
-    CHECK_EQ_INT(g_PlayerMiss->item_gameover, 0);
     CHECK_EQ_INT(g_Player->power, 1);
     CHECK_EQ_INT(g_Player->option_sprite, 72);
     CHECK_EQ_INT(g_Shots->weapon.parameter[0], 64);
@@ -168,7 +167,7 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 1);
-    CHECK(!Player_Update(0, false, &patterns, 0));
+    CHECK(!Player_Update(0, false, &patterns, 0).game_over);
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 208], 12);
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 209], 5);
     CHECK_EQ_INT(g_Video->pages[1][46 * 640 + 239], 5);
@@ -228,7 +227,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     const int16_t scroll = 63;
     TestTram_Fill(0xa5, 0xa5);
     fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
-    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
+    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs).game_over);
     CHECK_EQ_INT(fake_Score.value, 177);
     CHECK_EQ_INT(fake_Score.delta, 0);
     CHECK_EQ_INT(TestTram_Code(4 * 80 + 56), 0xa5);
@@ -240,10 +239,20 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     TestSound_Check(&sound, 2);
     CHECK_EQ_INT(fake_Rng.cursor, 0);
     CHECK_EQ_INT(g_Video->pages[0][399 * VIDEO_WIDTH + 208], 5);
-    for (size_t frame = 2; frame <= 24; frame++) {
+    for (size_t frame = 2; frame < 24; frame++) {
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
-        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
+        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs)
+                   .drop_items);
     }
+    fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
+    const PLAYER_RESULT result =
+        Player_Update(0, false, &graphics.patterns, start_bombs);
+    CHECK(result.drop_items);
+    CHECK(!result.last_life);
+    CHECK(!result.game_over);
+    CHECK_EQ_INT(result.drop_pos.x, 208);
+    CHECK_EQ_INT(result.drop_pos.y, 336);
+    Items_Drop(result.drop_pos.x, result.drop_pos.y, result.last_life);
     CHECK_EQ_INT(g_Player->invincibility, 220);
     CHECK_EQ_INT(g_Player->power, 64);
     CHECK_EQ_INT(g_Shots->weapon.level, 8);
@@ -261,25 +270,27 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     CHECK_EQ_INT(fake_Rng.cursor, 9);
     for (size_t frame = 25; frame <= 42; frame++) {
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
-        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
+        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs)
+                   .game_over);
     }
     CHECK_EQ_INT(g_Player->position[0].y, 408);
     CHECK_EQ_INT(g_Player->current.y, 404);
     fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
-    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
+    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs).game_over);
     CHECK_EQ_INT(fake_Score.lives, 1);
     CHECK_EQ_INT(fake_Score.bombs, 1);
     CHECK_EQ_INT(g_Player->current.y, 408);
     CHECK_EQ_INT(g_Player->position[0].y, 366);
     CHECK_EQ_INT(g_Player->position[1].y, 366);
     fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
-    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
+    CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs).game_over);
     CHECK_EQ_INT(g_Player->current.y, 366);
     CHECK_EQ_INT(g_Player->position[0].y, 364);
     CHECK_EQ_INT(g_Video->pages[0][27 * VIDEO_WIDTH + 208], 1);
     for (size_t frame = 45; frame <= 68; frame++) {
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
-        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs));
+        CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs)
+                   .game_over);
     }
     CHECK_EQ_INT(g_PlayerMiss->frame, 0);
     CHECK_EQ_INT(g_PlayerMiss->active, 0);

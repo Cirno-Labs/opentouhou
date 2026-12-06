@@ -119,6 +119,9 @@ void Bullets_RemoveAll(void);
 void Bullets_Update(
     uint32_t frame, const PATTERN_BANK *patterns, const BULLET_IMAGES *images);
 
+// Blocks new bullets while set; the bomb sets it while it runs.
+void Bullets_SetBombing(bool bombing);
+
 // Sets the BULLET_MOTION_DRIFT motion and drift-chase turn limit.
 void Bullets_SetMotion(int16_t motion_a, int16_t motion_b);
 

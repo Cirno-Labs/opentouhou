@@ -1,7 +1,6 @@
 #include "th02/bullets.h"
 
 #include "th02/background.h"
-#include "th02/bomb.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 #include "th02/performance.h"
@@ -27,6 +26,7 @@ typedef struct {
     uint8_t base_layers;
     uint8_t layers;
     uint8_t slow_cycle;
+    bool bombing;
 } BULLET_SPAWN;
 
 static BULLETS m_Bullets;
@@ -120,7 +120,7 @@ static bool M_Skip(
     const int16_t left, const int16_t top, const bool gravity,
     int16_t *const speed)
 {
-    return M_Outside(left, top) || g_Bomb->active != 0
+    return M_Outside(left, top) || m_Spawn.bombing
         || (!gravity && M_Tune(speed));
 }
 
@@ -535,6 +535,11 @@ void Bullets_SetMotion(const int16_t motion_a, const int16_t motion_b)
 void Bullets_SetTurnLimit(const int16_t turn_limit)
 {
     m_Bullets.turn_limit = turn_limit;
+}
+
+void Bullets_SetBombing(const bool bombing)
+{
+    m_Spawn.bombing = bombing;
 }
 
 void Bullets_SetSpawnLayers(const uint8_t multiplier)

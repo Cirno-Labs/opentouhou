@@ -61,8 +61,8 @@ void Items_BeginSession(uint8_t stage);
 void Items_ResetOverflow(void);
 
 // Drops up to five items after a miss into free slots, spreading them by
-// player.current.x, not left.
-void Items_Drop(int16_t left, int16_t top);
+// player.current.x, not left; all big power items after the last life.
+void Items_Drop(int16_t left, int16_t top, bool last_life);
 
 // Invalidates the tiles under the items, frees removed slots and
 // invalidates the point numbers.
