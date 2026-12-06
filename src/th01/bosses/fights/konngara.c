@@ -236,7 +236,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
         !m_Konngara.entrance_active && !m_Konngara.defeating
         && Wait_Idle(&m_Konngara.wait));
     ASSERT(Result_Ignore(M_ValidateAssets(assets)));
-    m_Konngara.boss_palette = g_Palette.saved;
+    m_Konngara.boss_palette = g_Palette->saved;
     m_Konngara.status.hp = 18;
     m_Konngara.status.phase = KONNGARA_PHASE_START;
     m_Konngara.status.frame = 0;
@@ -264,9 +264,9 @@ static void M_Pi(
         .key = colorkey ? 15 : -1,
     };
     Video_Blit(&view, (GFX_RECT) { 0, 0, image->width, image->height }, 0, 0);
-    Palette_Import(&g_Palette.resource, image->palette);
+    Palette_ImportResource(image->palette);
     if (!colorkey) {
-        Palette_Set(&g_Palette, &g_Palette.resource);
+        Palette_Set(&g_Palette->resource);
     }
 }
 
@@ -349,12 +349,13 @@ static void M_SlashPut(const KONNGARA_ASSETS *const assets, const int16_t image)
 
 static void M_White(const KONNGARA_ASSETS *const assets)
 {
-    Palette_SetColor(&g_Palette, 9, 15, 15, 15);
+    Palette_SetColor(9, 15, 15, 15);
 }
 
 static void M_WhiteIn(const KONNGARA_ASSETS *const assets)
 {
-    int8_t *const col = g_Palette.saved.colors[9];
+    PALETTE saved = g_Palette->saved;
+    int8_t *const col = saved.colors[9];
     if (col[0] > 0) {
         col[0]--;
     }
@@ -364,20 +365,20 @@ static void M_WhiteIn(const KONNGARA_ASSETS *const assets)
     if (col[2] > 10) {
         col[2]--;
     }
-    Palette_Set(&g_Palette, &g_Palette.saved);
+    Palette_Set(&saved);
 }
 
 static void M_BlackOut(const KONNGARA_ASSETS *const assets)
 {
-    PALETTE *const colors = &g_Palette.saved;
+    PALETTE colors = g_Palette->saved;
     for (int32_t i = 0; i < 16; i++) {
         for (int32_t j = 0; j < 3; j++) {
-            if (colors->colors[i][j] > 0) {
-                colors->colors[i][j]--;
+            if (colors.colors[i][j] > 0) {
+                colors.colors[i][j]--;
             }
         }
     }
-    Palette_Set(&g_Palette, colors);
+    Palette_Set(&colors);
 }
 
 static void M_BeginEntrance(const void *const data)
@@ -389,7 +390,7 @@ static void M_BeginEntrance(const void *const data)
     Pellets_Interlace();
     Tram_Fill((GFX_RECT) { 0, 0, 640, 400 }, TRAM_BLACK);
     M_Pi(assets, &assets->scroll, false);
-    m_Konngara.stage_palette = g_Palette.saved;
+    m_Konngara.stage_palette = g_Palette->saved;
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
     Video_SelectDrawingPage(1);
     M_Pi(assets, &assets->upper, false);
@@ -399,7 +400,7 @@ static void M_BeginEntrance(const void *const data)
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.face, 1, &assets->face)));
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.aim, 2, &assets->aim)));
     Audio_StartSong();
-    Palette_SetGray(&g_Palette, 0);
+    Palette_SetGray(0);
     Tram_Clear();
     m_Konngara.scroll_line = 0;
     m_Konngara.scroll_speed = 32;
@@ -442,7 +443,7 @@ static bool M_ResumeEntrance(
                 continue;
             }
             if (m_Konngara.scroll_frame % 8 == 0) {
-                Palette_StepTo(&g_Palette, &g_Palette.resource, true);
+                Palette_StepTo(&g_Palette->resource, true);
             }
             m_Konngara.scroll_frame++;
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_SCROLL;
@@ -1234,7 +1235,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                 Video_Clear(0);
             }
             const int16_t flash = m_Konngara.animation_frame % 2 == 0 ? 15 : 0;
-            Palette_SetColor(&g_Palette, 0, flash, flash, flash);
+            Palette_SetColor(0, flash, flash, flash);
             M_Grx(assets, m_Konngara.animation_frame);
             m_Konngara.animation_frame++;
             if (!Wait_Delay(&m_Konngara.wait, 10)) {
@@ -1254,7 +1255,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             if (m_Konngara.status.frame > 64) {
                 Tram_Fill((GFX_RECT) { 0, 0, 640, 400 }, TRAM_BLACK);
                 M_Pi(assets, &assets->scroll, false);
-                Palette_SetGray(&g_Palette, 0);
+                Palette_SetGray(0);
                 Tram_Clear();
                 m_Konngara.scroll_line = 0;
                 m_Konngara.scroll_frame = 0;
@@ -1276,7 +1277,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             }
             if (m_Konngara.scroll_frame < 150) {
                 if (m_Konngara.scroll_frame % 8 == 0) {
-                    Palette_StepTo(&g_Palette, &g_Palette.resource, true);
+                    Palette_StepTo(&g_Palette->resource, true);
                     Audio_PlayEffect(SOUND_EFFECT_PELLET);
                 }
             } else if (m_Konngara.scroll_frame % 8 == 0) {
@@ -1284,7 +1285,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                     Audio_FadeSong();
                 }
                 M_BlackOut(assets);
-                if (g_Palette.saved.colors[7][0] == 0) {
+                if (g_Palette->saved.colors[7][0] == 0) {
                     m_Konngara.defeat_stage = KONNGARA_DEFEAT_CLEAR;
                     return Wait_Scroll(&m_Konngara.wait, 0);
                 }
@@ -1402,7 +1403,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         m_Konngara.hit.frame = 0;
         m_Konngara.hit.invincible = false;
         m_Konngara.hp_bar_filled = false;
-        m_Konngara.boss_palette = g_Palette.saved;
+        m_Konngara.boss_palette = g_Palette->saved;
         Random_Seed(g_Session->frame_rand);
         return true;
     }

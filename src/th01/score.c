@@ -16,7 +16,6 @@ typedef enum {
 } SCORE_PHASE;
 
 typedef struct {
-    PALETTE_STATE palette;
     PALETTE_FADE fade;
     VSYNC_WAIT wait;
     SCORE_CONTEXT context;
@@ -389,10 +388,11 @@ void Score_Begin(
     const PI_IMAGE *const image = &assets->gameover;
     memcpy(g_Video->pages[1], image->pixels, VIDEO_PAGE_SIZE);
     memcpy(g_Video->pages[0], image->pixels, VIDEO_PAGE_SIZE);
-    Palette_Init(&m_Registration.palette);
-    Palette_Import(&m_Registration.palette.saved, image->palette);
-    Palette_BeginFade(
-        &m_Registration.fade, &m_Registration.palette, PALETTE_FADE_BLACK_IN);
+    Palette_Init();
+    PALETTE saved;
+    Palette_Import(&saved, image->palette);
+    Palette_SetQuiet(&saved);
+    Palette_BeginFade(&m_Registration.fade, PALETTE_FADE_BLACK_IN);
     Wait_BeginEdge(&m_Registration.wait);
     m_Registration.phase = SCORE_FADE_WAIT;
 }
@@ -405,7 +405,7 @@ bool Score_Tick(const INPUT_SAMPLE *const raw)
             if (!Wait_EdgeReady(&m_Registration.wait)) {
                 return false;
             }
-            Palette_FadeStep(&m_Registration.fade, &m_Registration.palette);
+            Palette_FadeStep(&m_Registration.fade);
             if (m_Registration.fade.remaining != 0) {
                 Wait_BeginEdge(&m_Registration.wait);
                 return false;

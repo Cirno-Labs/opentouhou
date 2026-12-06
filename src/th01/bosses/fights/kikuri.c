@@ -134,7 +134,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     for (int32_t i = 1; i < 10; i++) {
         BossEntity_CopyMetadata(&m_Kikuri.tears[i], &m_Kikuri.tears[0]);
     }
-    m_Kikuri.boss_palette = g_Palette.saved;
+    m_Kikuri.boss_palette = g_Palette->saved;
     for (int32_t i = 0; i < 10; i++) {
         m_Kikuri.tear_frame[i] = 0;
     }
@@ -226,10 +226,10 @@ static bool M_Entrance(
         m_Kikuri.status.frame = 0;
         m_Kikuri.hit.frame = 0;
         m_Kikuri.hit.invincible = false;
-        m_Kikuri.boss_palette = g_Palette.saved;
+        m_Kikuri.boss_palette = g_Palette->saved;
         const int32_t colors[] = { 2, 6, 8, 11 };
         for (int32_t i = 0; i < 4; i++) {
-            Palette_SetColor(&g_Palette, colors[i], 15, 15, 15);
+            Palette_SetColor(colors[i], 15, 15, 15);
         }
     }
     while (true) {
@@ -282,24 +282,25 @@ static bool M_Entrance(
                 m_Kikuri.status.phase = KIKURI_PHASE_SPIRAL;
                 m_Kikuri.patterns_done = 0;
                 m_Kikuri.status.frame = 0;
-                Palette_Set(&g_Palette, &m_Kikuri.boss_palette);
+                Palette_Set(&m_Kikuri.boss_palette);
                 m_Kikuri.hp_bar_filled = false;
-                Palette_SetStage(&g_Palette.saved);
+                Palette_SetStage(&g_Palette->saved);
                 m_Kikuri.entrance_active = false;
                 return true;
             }
             if (m_Kikuri.status.frame > 71 && m_Kikuri.status.frame % 30 != 0) {
                 const int32_t colors[] = { 2, 6, 8, 11 };
+                PALETTE saved = g_Palette->saved;
                 for (int32_t component = 0; component < 3; component++) {
                     for (int32_t i = 0; i < 4; i++) {
                         const int32_t color = colors[i];
                         if (m_Kikuri.boss_palette.colors[color][component]
-                            < g_Palette.saved.colors[color][component]) {
-                            g_Palette.saved.colors[color][component]--;
+                            < saved.colors[color][component]) {
+                            saved.colors[color][component]--;
                         }
                     }
                 }
-                Palette_Set(&g_Palette, &g_Palette.saved);
+                Palette_Set(&saved);
             }
             m_Kikuri.entrance_waiting = m_Kikuri.status.frame % 2 != 0;
         }
@@ -709,22 +710,18 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     } else if (m_Kikuri.status.phase == KIKURI_PHASE_RECOLOR) {
         m_Kikuri.status.frame = Math16_Wrap(m_Kikuri.status.frame + 1);
         if (m_Kikuri.status.frame % 20 == 19) {
-            g_Palette.saved.colors[5][0] =
-                M_Byte(g_Palette.saved.colors[5][0] + 1);
-            g_Palette.saved.colors[5][2] =
-                M_Byte(g_Palette.saved.colors[5][2] - 1);
-            g_StagePalette.colors[5][0] =
-                M_Byte(g_StagePalette.colors[5][0] + 1);
-            g_StagePalette.colors[5][2] =
-                M_Byte(g_StagePalette.colors[5][2] - 1);
-            Palette_Set(&g_Palette, &g_StagePalette);
+            PALETTE colors = *g_StagePalette;
+            colors.colors[5][0] = M_Byte(colors.colors[5][0] + 1);
+            colors.colors[5][2] = M_Byte(colors.colors[5][2] - 1);
+            Palette_SetStage(&colors);
+            Palette_Set(g_StagePalette);
         }
         if (m_Kikuri.status.frame >= 100) {
             m_Kikuri.status.phase = KIKURI_PHASE_SOULS;
             m_Kikuri.status.frame = 0;
             m_Kikuri.subphase = 0;
-            Palette_Set(&g_Palette, &g_StagePalette);
-            m_Kikuri.boss_palette = g_Palette.saved;
+            Palette_Set(g_StagePalette);
+            m_Kikuri.boss_palette = g_Palette->saved;
         }
     } else if (m_Kikuri.status.phase == KIKURI_PHASE_SOULS) {
         M_Common();

@@ -37,7 +37,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
     Video_Init(Arena_Allocator(arena));
     memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
-    Palette_SetGray(&g_Palette, 3);
+    Palette_SetGray(3);
     GAME_TEXT_GLYPH glyphs[96] = {};
     for (uint32_t i = 0; i < 90; i++) {
         glyphs[i].code_point = 0xff01 + i;
@@ -111,7 +111,7 @@ static bool M_Resume(const INPUT_SAMPLE *const raw)
 // Returns the highlighted route, read from the label colors.
 static uint8_t M_Selection(void)
 {
-    return g_Palette.saved.colors[1][0] == 15 ? 0 : 1;
+    return g_Palette->saved.colors[1][0] == 15 ? 0 : 1;
 }
 
 // Returns the id of the active stage group, read from the card its first
@@ -156,9 +156,9 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
     CHECK_EQ_INT(g_Input->bomb_frame, 72);
     CHECK_EQ_INT(g_Video->pages[0][250 * VIDEO_WIDTH + 128], 7);
     CHECK_EQ_INT(g_Video->pages[1][250 * VIDEO_WIDTH + 128], 4);
-    CHECK_EQ_INT(g_Palette.saved.colors[1][0], 15);
-    CHECK_EQ_INT(g_Palette.saved.colors[3][0], 9);
-    CHECK_EQ_INT(g_Palette.saved.colors[4][0], 0);
+    CHECK_EQ_INT(g_Palette->saved.colors[1][0], 15);
+    CHECK_EQ_INT(g_Palette->saved.colors[3][0], 9);
+    CHECK_EQ_INT(g_Palette->saved.colors[4][0], 0);
     CHECK_EQ_INT(g_Session->route, 1);
     CHECK(!M_Resume(&raw));
     CHECK_EQ_INT(M_Selection(), 0);
@@ -190,8 +190,8 @@ TEST(dual_direction_toggles_once_and_holds_do_not_repeat)
     CHECK_EQ_INT(M_Selection(), 1);
     CHECK_EQ_INT(g_Video->pages[0][250 * VIDEO_WIDTH + 128], 4);
     CHECK_EQ_INT(g_Video->pages[0][300 * VIDEO_WIDTH + 128], 7);
-    CHECK_EQ_INT(g_Palette.saved.colors[1][0], 9);
-    CHECK_EQ_INT(g_Palette.saved.colors[3][0], 15);
+    CHECK_EQ_INT(g_Palette->saved.colors[1][0], 9);
+    CHECK_EQ_INT(g_Palette->saved.colors[3][0], 15);
     CHECK(!M_Poll(&f, both));
     CHECK_EQ_INT(M_Selection(), 1);
     CHECK(!M_Poll(&f, (INPUT_SAMPLE) { .down = true }));

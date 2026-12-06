@@ -44,25 +44,25 @@ static const ROUTE_LINE m_Lines[] = {
 
 static void M_Palette(const uint8_t route)
 {
-    Palette_SetColor(
-        &g_Palette, route == SESSION_ROUTE_MAKAI ? 1 : 3, 15, 15, 15);
-    Palette_SetColor(&g_Palette, route == SESSION_ROUTE_MAKAI ? 3 : 1, 9, 9, 9);
+    Palette_SetColor(route == SESSION_ROUTE_MAKAI ? 1 : 3, 15, 15, 15);
+    Palette_SetColor(route == SESSION_ROUTE_MAKAI ? 3 : 1, 9, 9, 9);
 }
 
 static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
 {
+    PALETTE saved = g_Palette->saved;
     for (int32_t color = 0; color < 16; color++) {
         for (int32_t component = 0; component < 3; component++) {
-            int8_t *const value = &g_Palette.saved.colors[color][component];
+            int8_t *const value = &saved.colors[color][component];
             if (*value > 0) {
                 *value -= 4;
             }
         }
     }
     for (int32_t component = 0; component < 3; component++) {
-        g_Palette.saved.colors[7][component] = 15;
+        saved.colors[7][component] = 15;
     }
-    Palette_Set(&g_Palette, &g_Palette.saved);
+    Palette_Set(&saved);
     Video_SelectDrawingPage(1);
     Video_Clear(0);
     const GAME_TEXT_STYLE style = { .clear_background = true };

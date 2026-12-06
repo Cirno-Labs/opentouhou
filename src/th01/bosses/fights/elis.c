@@ -224,7 +224,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     BossEntity_SetPosition(&m_Elis.bat, 256, 96, bounds);
     BossEntity_SetOrbHitbox(&m_Elis.girl, (BOSS_BOUNDS) { 16, 112, -4, 80 });
     BossEntity_SetOrbHitbox(&m_Elis.bat, (BOSS_BOUNDS) { -8, 56, -8, 40 });
-    m_Elis.boss_palette = g_Palette.saved;
+    m_Elis.boss_palette = g_Palette->saved;
     m_Elis.post_defeat = (PALETTE) {};
     m_Elis.status.phase = ELIS_PHASE_ENTRANCE;
     m_Elis.status.frame = 0;
@@ -709,7 +709,7 @@ static bool M_Entrance(const ELIS_ASSETS *const assets, const PTN *const miko)
         m_Elis.entrance_stage = 0;
         m_Elis.entrance_angle = 0;
         m_Elis.hit.frame = 0;
-        m_Elis.boss_palette = g_Palette.saved;
+        m_Elis.boss_palette = g_Palette->saved;
         M_Snap(assets, miko);
     }
     if (m_Elis.entrance_waiting) {
