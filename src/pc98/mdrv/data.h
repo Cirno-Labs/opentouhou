@@ -2,8 +2,8 @@
 
 #include "core/io/reader.h"
 
-// Loads MDRV98 song and instrument files into the structures mdrv.h
-// plays.
+// Loads MDRV98 song and instrument files into the structures
+// pc98/mdrv/driver.h plays.
 
 #define MDRV_FM_INSTRUMENT_SIZE 32
 #define MDRV_SSG_ENVELOPE_SIZE 6
