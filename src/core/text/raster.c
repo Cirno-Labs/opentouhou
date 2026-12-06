@@ -1,4 +1,7 @@
-#include "core/text/private.h"
+#include "core/text/raster.h"
+
+#include "core/text/font_face.h"
+#include "core/text/render.h"
 
 #include <ft2build.h>
 #include FT_FREETYPE_H

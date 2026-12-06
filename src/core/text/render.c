@@ -1,5 +1,8 @@
+#include "core/text/render.h"
+
 #include "core/base/array.h"
-#include "core/text/private.h"
+#include "core/text/font_face.h"
+#include "core/text/glyphs.h"
 
 #include <limits.h>
 #include <math.h>

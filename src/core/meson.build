@@ -168,7 +168,7 @@ core_text_lib = static_library(
   'text/font.c',
   'text/font_registry.c',
   'text/font_rom.c',
-  'text/gdi.c',
+  'text/raster.c',
   'text/glyphs.c',
   'text/render.c',
   text_backend,
