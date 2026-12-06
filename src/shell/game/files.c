@@ -5,7 +5,7 @@
 #include "core/io/locale.h"
 #include "core/patch.h"
 #include "core/vfs.h"
-#include "shell/data.h"
+#include "shell/game/data.h"
 #include "shell/game/fonts.h"
 
 #define M_MAX_LOCALES 8
@@ -34,7 +34,7 @@ static RESULT M_CheckData(const GAME_DESC *const desc)
     m_Files = Vfs_Create(&g_HeapAllocator);
     const int32_t count = desc->data_file_count;
     const char *const marker = count > 0 ? desc->data_files[0] : nullptr;
-    RESULT result = ShellData_Mount(m_Files, m_Folders.data_dir, marker);
+    RESULT result = Shell_MountData(m_Files, m_Folders.data_dir, marker);
     // A data folder that cannot be read lacks every file.
     if (!IS_OK(result) && count > 0) {
         m_MissingDataFile = desc->data_files[0];

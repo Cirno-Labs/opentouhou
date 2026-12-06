@@ -40,23 +40,23 @@ typedef struct {
 // an ordinary keyboard trigger over a modifier-only or lock-only trigger.
 // Leaves out a keyboard chord bound to an action of skipped, such as a
 // hotkey.
-void ShellRequests_PollPresses(
+void Shell_PollPresses(
     SHELL_INPUT_PRESSES *presses, INPUT_STATE *input,
     const INPUT_SCHEMA *skipped);
 
 // Clears presses after one tick, also when a display frame runs more ticks.
-void ShellRequests_ClearPresses(SHELL_INPUT_PRESSES *presses);
+void Shell_ClearPresses(SHELL_INPUT_PRESSES *presses);
 
 // Returns whether a gamepad control, or else a joystick control, went down
 // since the previous call, and writes that one control into out.
-bool ShellRequests_ReadPadPress(INPUT_STATE *input, INPUT_BINDING *out);
+bool Shell_ReadPadPress(INPUT_STATE *input, INPUT_BINDING *out);
 
 // Queues request. A request past SHELL_REQUEST_COUNT in one tick is dropped
 // with a warning.
-void ShellRequests_Add(SHELL_REQUESTS *requests, SHELL_REQUEST request);
+void Shell_QueueRequest(SHELL_REQUESTS *requests, SHELL_REQUEST request);
 
 // Applies the queued bindings to player 1 of schema, in order, and empties
 // the queue. The pad reset sets the gamepad and joystick bindings of every
 // action back to the defaults and keeps the keyboard bindings.
-void ShellRequests_ApplyInput(
+void Shell_ApplyQueuedBindings(
     SHELL_REQUESTS *requests, INPUT_STATE *input, const INPUT_SCHEMA *schema);

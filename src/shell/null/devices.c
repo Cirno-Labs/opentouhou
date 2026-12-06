@@ -2,7 +2,7 @@
 
 #include "core/base/memory.h"
 #include "shell/game.h"
-#include "shell/game/request_queue.h"
+#include "shell/game/requests.h"
 
 #include <string.h>
 
@@ -25,7 +25,7 @@ void NullShell_SetInputSchema(const INPUT_SCHEMA *const schema)
 void NullShell_EndTick(void)
 {
     if (m_Devices.input != nullptr) {
-        ShellRequests_ApplyInput(
+        Shell_ApplyQueuedBindings(
             &m_Devices.requests, m_Devices.input, m_Devices.schema);
     }
 }
@@ -60,21 +60,21 @@ size_t Shell_GetBindings(
 
 void Shell_RequestBind(const size_t action, const INPUT_BINDING binding)
 {
-    ShellRequests_Add(
+    Shell_QueueRequest(
         &m_Devices.requests,
         (SHELL_REQUEST) { SHELL_REQUEST_BIND, action, binding });
 }
 
 void Shell_RequestUnbind(const size_t action, const INPUT_BINDING binding)
 {
-    ShellRequests_Add(
+    Shell_QueueRequest(
         &m_Devices.requests,
         (SHELL_REQUEST) { SHELL_REQUEST_UNBIND, action, binding });
 }
 
 void Shell_RequestResetPadBindings(void)
 {
-    ShellRequests_Add(
+    Shell_QueueRequest(
         &m_Devices.requests,
         (SHELL_REQUEST) { .type = SHELL_REQUEST_RESET_PAD });
 }

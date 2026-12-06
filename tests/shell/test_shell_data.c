@@ -7,7 +7,7 @@
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
-#include "shell/data.h"
+#include "shell/game/data.h"
 
 #include <string.h>
 
@@ -22,7 +22,7 @@ static void M_CheckRoot(
     CHECK(Result_Log(
         Archive_Open(&g_ZipFormat, &reader, &g_HeapAllocator, &archive),
         LOG_LEVEL_ERROR));
-    char *const root = ShellData_FindRoot(archive);
+    char *const root = Shell_FindDataRoot(archive);
     CHECK_EQ_STR(root, expected);
     Mem_Free(root);
     Archive_Close(archive);
@@ -76,7 +76,7 @@ static void M_CheckMounted(const char *const path)
 {
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Log(
-        ShellData_Mount(files, path, "TOUHOU.DAT"), LOG_LEVEL_ERROR));
+        Shell_MountData(files, path, "TOUHOU.DAT"), LOG_LEVEL_ERROR));
     READER reader;
     CHECK(Result_Log(
         Vfs_Open(files, "TOUHOU.DAT", VFS_STREAM, &reader), LOG_LEVEL_ERROR));
@@ -130,7 +130,7 @@ TEST(a_zip_that_holds_two_images_fails)
     ZIP_BUILDER_ARCHIVE zip = ZipBuilder_Build(entries, 2);
     TestDir_Write(path, zip.data, zip.size);
     VFS *const files = Vfs_Create(&g_HeapAllocator);
-    const RESULT result = ShellData_Mount(files, path, "TOUHOU.DAT");
+    const RESULT result = Shell_MountData(files, path, "TOUHOU.DAT");
     CHECK(!IS_OK(result));
     CHECK(
         strstr(result.message, "holds more than one .hdi: a.hdi and b/b.hdi")
