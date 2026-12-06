@@ -1,5 +1,8 @@
 #pragma once
 
+// The stage files STAGE?.DAT: the card and obstacle layout of each of the
+// five stages of a stage group.
+
 #include "core/io/reader.h"
 
 #define STAGE_DATA_STAGE_COUNT 5
@@ -44,5 +47,4 @@ typedef struct {
 
 // Loads all five STAGE?.DAT layouts in one allocation, ignoring the header;
 // leaves out empty on failure. Keeps reader open.
-RESULT StageData_Load(
-    READER *reader, const ALLOCATOR *allocator, STAGE_DATA *out);
+RESULT Stages_Load(READER *reader, const ALLOCATOR *allocator, STAGE_DATA *out);

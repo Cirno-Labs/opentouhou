@@ -24,7 +24,7 @@ RESULT StageGroup_LoadReader(
     *out = (STAGE_GROUP) {};
     FAIL_IF(id >= STAGE_GROUP_COUNT, "Invalid stage group ID");
     STAGE_GROUP loaded = { .id = id };
-    MUST(StageData_Load(reader, allocator, &loaded.layouts));
+    MUST(Stages_Load(reader, allocator, &loaded.layouts));
     memcpy(loaded.background, "ST0.GRP", sizeof(loaded.background));
     memcpy(loaded.music, "ST0.MDT", sizeof(loaded.music));
     loaded.background[2] = loaded.music[2] = (char)('0' + id);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/assets/loaders/stage_data.h"
+#include "th01/assets/loaders/stages.h"
 #include "th01/orb.h"
 #include "th01/wait.h"
 

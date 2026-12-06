@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th01/assets/loaders/sprites.h"
-#include "th01/assets/loaders/stage_data.h"
+#include "th01/assets/loaders/stages.h"
 
 #include "core/vfs.h"
 
