@@ -1,9 +1,8 @@
 #include "th01/scenes/ending.h"
 
 #include "th01/assets/state.h"
-#include "th01/music.h"
+#include "th01/audio.h"
 #include "th01/program.h"
-#include "th01/sound.h"
 
 #include "core/base/assert.h"
 
@@ -194,18 +193,18 @@ static void M_Audio(const ENDING_AUDIO command)
 {
     switch (command) {
     case ENDING_AUDIO_IRIS:
-        Sound_Load(17);
-        Music_Play(17);
+        Audio_LoadSong(17);
+        Audio_ForceStartSong();
         break;
     case ENDING_AUDIO_FADE:
-        Music_Fade();
+        Audio_ForceFadeSong();
         break;
     case ENDING_AUDIO_STOP:
-        Music_Stop();
+        Audio_ForceStopSong();
         break;
     case ENDING_AUDIO_STAGE1:
-        Sound_Load(1);
-        Music_Play(1);
+        Audio_LoadSong(1);
+        Audio_ForceStartSong();
         break;
     }
 }

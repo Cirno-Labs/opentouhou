@@ -1,5 +1,6 @@
 #include "th01/gameplay/stage.h"
 
+#include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/strategy.h"
 #include "th01/display/palette.h"
@@ -15,7 +16,6 @@
 #include "th01/player.h"
 #include "th01/player/shots.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 #include "th01/stage_group.h"
 #include "th01/stage_objects.h"
@@ -75,7 +75,7 @@ static void M_Line(const char *const text)
 static void M_TitleChar(void)
 {
     const uint32_t chars[] = { 0x6771, 0x65b9, 0x2605, 0x9748, 0x7570, 0x4f1d };
-    Sound_Effect(SOUND_EFFECT_TITLE_TEXT);
+    Audio_PlayEffect(SOUND_EFFECT_TITLE_TEXT);
     Tram_PutKanji16Reverse(
         Text_Find(&g_GameplayAssets->menu_font, chars[m_TitleFrame]));
 }

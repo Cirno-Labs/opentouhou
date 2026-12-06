@@ -2,17 +2,16 @@
 
 #include "th01/assets/loaders/data.h"
 #include "th01/assets/state.h"
+#include "th01/audio.h"
 #include "th01/display/present.h"
 #include "th01/gameplay.h"
 #include "th01/input.h"
-#include "th01/music.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
 #include "th01/settings.h"
 #include "th01/version.h"
 #include "th01/wait.h"
 
-#include "core/audio.h"
 #include "core/base/arena.h"
 #include "core/base/hook.h"
 #include "core/text/font_registry.h"
@@ -43,7 +42,6 @@ const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 static PROGRAM_TICK m_Tick;
 const PROGRAM_TICK *const g_Tick = &m_Tick;
 
-static GAME_AUDIO *m_Audio;
 static bool m_Initialized;
 
 static RESULT M_OpenFont(FONT_ROM **const out)
@@ -131,16 +129,10 @@ static RESULT M_Init(void)
     Wait_BeginApplication();
     memset(&m_Tick, 0, sizeof(m_Tick));
     Session_Init();
-    MUST(Music_Init(
+    MUST(Audio_InitMusic(
         Arena_Allocator(&m_Arena), m_Assets.gameplay.songs, GAMEPLAY_SONG_COUNT,
         &m_Assets.gameplay.effects));
     Gameplay_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
-    if (Audio_IsInitialized()) {
-        Result_Log(
-            Audio_Prepare(Arena_Allocator(&m_Arena), &m_Audio),
-            LOG_LEVEL_WARNING);
-        Music_BindOutput(m_Audio);
-    }
     MUST(Scene_Register());
     MUST(Present_Init(Arena_Allocator(&m_Arena)));
     m_Initialized = true;
@@ -166,7 +158,7 @@ static bool M_Tick(const void *const input)
     if (m_Tick.reference_edge) {
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
     }
-    Music_Update();
+    Audio_Advance();
     if (m_Tick.reference_edge) {
         Wait_VSync();
     }
@@ -182,9 +174,7 @@ static void M_Shutdown(void)
 {
     M_Save();
     m_Initialized = false;
-    Music_Close();
-    Audio_Free(m_Audio);
-    m_Audio = nullptr;
+    Audio_ShutdownMusic();
     Present_Shutdown();
     Ending_Close();
     Gameplay_Close();

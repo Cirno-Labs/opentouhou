@@ -1,12 +1,12 @@
 #include "th01/stage.h"
 
+#include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/pellets.h"
 #include "th01/rng.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 
 #include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
@@ -112,7 +112,7 @@ void Stage_HitTestCards(void)
                 Items_Add(
                     card->left, card->top, bomb && !g_Player->bomb_damaging);
             }
-            Sound_Effect(SOUND_EFFECT_HIT);
+            Audio_PlayEffect(SOUND_EFFECT_HIT);
         }
     }
 }

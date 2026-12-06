@@ -1,7 +1,7 @@
 #include "th01/missiles.h"
 
+#include "th01/audio.h"
 #include "th01/finite.h"
-#include "th01/sound.h"
 
 #include "pc98/zun/math16.h"
 
@@ -121,7 +121,7 @@ void Missiles_UpdateAndRender(
             if (m->flag > MISSILE_HIT_LAST) {
                 m->flag = MISSILE_FREE;
                 M_Restore(m);
-                Sound_Effect(SOUND_EFFECT_PELLET);
+                Audio_PlayEffect(SOUND_EFFECT_PELLET);
             }
         }
     }

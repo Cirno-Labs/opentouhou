@@ -1,12 +1,12 @@
 #include "th01/bosses/hit.h"
 
+#include "th01/audio.h"
 #include "th01/bomb.h"
 #include "th01/display/palette.h"
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
 #include "th01/player/shots.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 
 #include "core/base/assert.h"
@@ -46,7 +46,7 @@ void BossHit_UpdateAndRender(
         }
         Stage_AddScore((uint32_t)(int32_t)hit_score);
         Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
-        Sound_Effect(SOUND_EFFECT_BOSS_HIT);
+        Audio_PlayEffect(SOUND_EFFECT_BOSS_HIT);
         HudHp_Decrement(*hp);
     }
     if (hit->invincible && hit->frame < 40) {

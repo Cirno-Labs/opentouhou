@@ -1,9 +1,9 @@
 #include "th01/extend.h"
 
+#include "th01/audio.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
 #include "th01/session.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 
 #include "pc98/zun/math16.h"
@@ -41,7 +41,7 @@ void Extend_Update(void)
         Session_AddLife();
         Session_StoreResidentLives();
         Hud_LivesPut((int16_t)(g_Session->lives - 1));
-        Sound_Effect(SOUND_EFFECT_ITEM);
+        Audio_PlayEffect(SOUND_EFFECT_ITEM);
         Pellets_SpeedRaise(1);
     }
 }

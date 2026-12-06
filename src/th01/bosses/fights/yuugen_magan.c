@@ -1,3 +1,4 @@
+#include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
@@ -13,7 +14,6 @@
 #include "th01/rng.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/sound.h"
 #include "th01/stage_group.h"
 
 #include "core/base/assert.h"
@@ -1095,7 +1095,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         }
         M_Hit(assets, miko);
         if (m_YuugenMagan.status.hp <= 0) {
-            Sound_Fade();
+            Audio_FadeSong();
             Pellets_EraseAndResetMoving();
             if (attack) {
                 Missiles_Reset();

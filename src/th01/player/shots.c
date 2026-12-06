@@ -1,7 +1,7 @@
 #include "th01/player/shots.h"
 
+#include "th01/audio.h"
 #include "th01/display/sprite.h"
-#include "th01/sound.h"
 
 #include "pc98/zun/math16.h"
 
@@ -40,7 +40,7 @@ static void M_Hit(SHOT *const shot)
     M_Restore(shot);
     shot->moving = false;
     shot->decay_frame = 1;
-    Sound_Effect(SOUND_EFFECT_SHOT_HIT);
+    Audio_PlayEffect(SOUND_EFFECT_SHOT_HIT);
 }
 
 RESULT Shots_ValidateSprites(const PTN *const sprites)
@@ -62,7 +62,7 @@ bool Shots_Add(const int16_t left, const int16_t top)
             shot->left = left;
             shot->top = top;
             shot->moving = true;
-            Sound_Effect(SOUND_EFFECT_SHOT);
+            Audio_PlayEffect(SOUND_EFFECT_SHOT);
             shot->decay_frame = 0;
             return true;
         }

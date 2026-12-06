@@ -1,7 +1,7 @@
 #include "th01/bomb.h"
 
+#include "th01/audio.h"
 #include "th01/pellets.h"
-#include "th01/sound.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -170,7 +170,7 @@ BOMB_UPDATE Bomb_BeginUpdate(
             }
         }
         if (frame % 30 == 0) {
-            Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+            Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
         }
         if (frame % 10 == 0) {
             Pellets_Decay();
@@ -182,7 +182,7 @@ BOMB_UPDATE Bomb_BeginUpdate(
         Player_StartBombDamage();
     } else if (frame < 140) {
         if (frame % 10 == 0) {
-            Sound_Effect(SOUND_EFFECT_SHAKE);
+            Audio_PlayEffect(SOUND_EFFECT_SHAKE);
         }
         if (frame % 4 == 0) {
             PALETTE peak;

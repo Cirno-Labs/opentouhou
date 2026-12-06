@@ -1,3 +1,4 @@
+#include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
@@ -14,7 +15,6 @@
 #include "th01/rng.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/sound.h"
 #include "th01/stage_group.h"
 #include "th01/wait.h"
 
@@ -396,7 +396,7 @@ static void M_AimedStatic(
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
         m_Mima.pattern_state = Boss_ByDifficulty(64, 72, 80, 88);
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
     int16_t y[4];
@@ -422,7 +422,7 @@ static void M_AimedStatic(
                         ? m_Mima.pattern_state
                         : (int16_t)(m_Mima.pattern_state / 2),
                     false);
-                Sound_Effect(SOUND_EFFECT_PELLET);
+                Audio_PlayEffect(SOUND_EFFECT_PELLET);
             }
         }
         M_Corners(x, y, sq->radius, sq->angle);
@@ -445,7 +445,7 @@ static void M_AimedMissiles(
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
         m_Mima.pattern_state = Boss_ByDifficulty(96, 104, 112, 118);
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
     int16_t y[4];
@@ -470,7 +470,7 @@ static void M_AimedMissiles(
                     x[i], y[i], Math16_ToPixel(velocity.x),
                     Math16_ToPixel(velocity.y), 0);
             }
-            Sound_Effect(SOUND_EFFECT_LASER);
+            Audio_PlayEffect(SOUND_EFFECT_LASER);
         }
         M_Corners(x, y, sq->radius, sq->angle);
         M_Loop(assets, miko, x, y, false);
@@ -494,7 +494,7 @@ static void M_TwoSquares(const MIMA_ASSETS *const assets, const PTN *const miko)
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
         m_Mima.pattern_state = Boss_ByDifficulty(64, 72, 80, 88);
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
     int16_t y[4];
@@ -523,7 +523,7 @@ static void M_TwoSquares(const MIMA_ASSETS *const assets, const PTN *const miko)
                         Math16_Wrap(y2[i] - m_Mima.still.top - 80),
                         Math16_Wrap(x2[i] - m_Mima.still.left - 64)),
                     m_Mima.pattern_state, false);
-                Sound_Effect(SOUND_EFFECT_PELLET);
+                Audio_PlayEffect(SOUND_EFFECT_PELLET);
             }
         }
         M_Corners(x, y, sq->radius, sq->angle);
@@ -656,7 +656,7 @@ static void M_Pillars(const MIMA_ASSETS *const assets, const PTN *const miko)
         m_Mima.pillar_x[6] = (int16_t)(64 + MasterRng_Next(&g_Rng) % 224);
         m_Mima.pillar_x[7] = (int16_t)(336 + MasterRng_Next(&g_Rng) % 224);
         m_Mima.pattern_state = Boss_ByDifficulty(40, 45, 50, 55);
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }
     for (int32_t i = 0; i < 8; i++) {
         if (m_Mima.status.frame % 8 == i && m_Mima.status.frame > 100 + i * 20
@@ -668,7 +668,7 @@ static void M_Pillars(const MIMA_ASSETS *const assets, const PTN *const miko)
         }
     }
     if (m_Mima.status.frame <= 240 && (m_Mima.status.frame - 100) % 20 == 0) {
-        Sound_Effect(SOUND_EFFECT_SPAWN);
+        Audio_PlayEffect(SOUND_EFFECT_SPAWN);
     }
     if (m_Mima.status.frame == 240) {
         M_Activate(assets, miko);
@@ -687,7 +687,7 @@ static void M_Pillars(const MIMA_ASSETS *const assets, const PTN *const miko)
             Video_Line(320, 200, x, bottom, 1);
         } else if (m_Mima.pillar_time[i] > 16) {
             if (m_Mima.pillar_time[i] == 32) {
-                Sound_Effect(SOUND_EFFECT_PELLET);
+                Audio_PlayEffect(SOUND_EFFECT_PELLET);
                 Video_LineErase(320, 200, x, bottom);
             }
             M_Pillar(
@@ -727,7 +727,7 @@ static void M_Halfcircle(const MIMA_ASSETS *const assets, const PTN *const miko)
         M_SquareInit(sq);
         m_Mima.missile_angle = 0;
         m_Mima.pattern_state = Boss_ByDifficulty(40, 45, 50, 55);
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
     int16_t y[4];
@@ -743,7 +743,7 @@ static void M_Halfcircle(const MIMA_ASSETS *const assets, const PTN *const miko)
             for (int32_t i = 0; i < 4; i++) {
                 Missiles_Add(x[i], y[i], velocity.x, velocity.y, 0);
             }
-            Sound_Effect(SOUND_EFFECT_LASER);
+            Audio_PlayEffect(SOUND_EFFECT_LASER);
             m_Mima.missile_angle += 13;
         }
         M_Corners(x, y, sq->radius, sq->angle);
@@ -766,7 +766,7 @@ static void M_Spray(const MIMA_ASSETS *const assets, const PTN *const miko)
         M_SquareInit(sq);
         m_Mima.pellet_angle = 128;
         m_Mima.pattern_state = Boss_ByDifficulty(32, 40, 48, 56);
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }
     int16_t x[4];
     int16_t y[4];
@@ -786,7 +786,7 @@ static void M_Spray(const MIMA_ASSETS *const assets, const PTN *const miko)
                     assets, miko, x[i], y[i], m_Mima.pellet_angle,
                     m_Mima.pattern_state, false);
             }
-            Sound_Effect(SOUND_EFFECT_LASER);
+            Audio_PlayEffect(SOUND_EFFECT_LASER);
         }
         M_Corners(x, y, sq->radius, sq->angle);
         M_Loop(assets, miko, x, y, false);
@@ -810,7 +810,7 @@ static void M_Lasers(const MIMA_ASSETS *const assets, const PTN *const miko)
     if (m_Mima.status.frame == 100) {
         M_SquareInit(sq);
         m_Mima.pattern_state = Boss_ByDifficulty(50, 54, 58, 62);
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }
     if (m_Mima.status.frame % 8 == 0) {
         M_Corners(m_Mima.laser_x, m_Mima.laser_y, sq->radius, sq->angle);
@@ -997,7 +997,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             Video_SelectDrawingPage(1);
             M_Erase(assets, miko);
             Video_SelectDrawingPage(0);
-            Sound_Fade();
+            Audio_FadeSong();
             Pellets_EraseAndResetMoving();
             Missiles_Reset();
             ShootoutLasers_EraseAndReset(5);

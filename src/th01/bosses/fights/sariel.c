@@ -1,4 +1,5 @@
 #include "th01/assets/loaders/grc.h"
+#include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/entity.h"
 #include "th01/bosses/hit.h"
@@ -17,7 +18,6 @@
 #include "th01/rng.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/timer.h"
@@ -997,7 +997,7 @@ static bool M_Gust(const SARIEL_ASSETS *const assets)
         m_Sariel.gust.y = 0;
         m_Sariel.gust.offset = 0;
         m_Sariel.gust.color = 2;
-        Sound_Effect(SOUND_EFFECT_GUST);
+        Audio_PlayEffect(SOUND_EFFECT_GUST);
     }
     for (int32_t row = 0; row < 100; row++) {
         const int16_t right = M_Random(assets) % 8;
@@ -1209,7 +1209,7 @@ static void M_PurpleLasers(const SARIEL_ASSETS *const assets)
                     1);
             }
         } else {
-            Sound_Effect(SOUND_EFFECT_LASER);
+            Audio_PlayEffect(SOUND_EFFECT_LASER);
             M_Laser(
                 assets, i, m_Sariel.laser.x[i], m_Sariel.laser.y[i],
                 M_Random(assets) % 640, 400, m_Sariel.pattern_state, 4, 25, 5);
@@ -1246,7 +1246,7 @@ static void M_Eggs(const SARIEL_ASSETS *const assets)
         m_Sariel.spawner.velocity_y =
             (int16_t)(32 - (M_Random(assets) % 2) * 64);
         m_Sariel.pattern_state = Boss_ByDifficulty(20, 15, 10, 8);
-        Sound_Effect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     } else if (m_Sariel.status.frame < 200) {
         m_Sariel.spawner.velocity_x = Math16_Wrap(
             m_Sariel.spawner.velocity_x
@@ -1359,7 +1359,7 @@ static void M_Flake(const SARIEL_ASSETS *const assets)
         m_Sariel.flake.state = M_WandRaise(assets, false);
     }
     if (m_Sariel.flake.state == 1) {
-        Sound_Effect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(SOUND_EFFECT_LASER);
         m_Sariel.flake.left = 5440;
         m_Sariel.flake.top = 1024;
         const MATH16_VECTOR v = Math16_Aim(
@@ -1395,7 +1395,7 @@ static void M_Flake(const SARIEL_ASSETS *const assets)
         m_Sariel.star.radius_inner = 24;
         m_Sariel.star.left = m_Sariel.flake.left;
         m_Sariel.star.top = 400 - M_Random(assets) % 48;
-        Sound_Effect(SOUND_EFFECT_GUST);
+        Audio_PlayEffect(SOUND_EFFECT_GUST);
     }
     if (m_Sariel.flake.state >= 3) {
         m_Sariel.flake.state = Math16_Wrap(m_Sariel.flake.state + 1);
@@ -1523,7 +1523,7 @@ static void M_FourLasers(const SARIEL_ASSETS *const assets)
         m_Sariel.laser.velocity_y = v.y;
         M_Laser(
             assets, laser, x, y, target, 400, m_Sariel.pattern_state, 7, 50, 8);
-        Sound_Effect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(SOUND_EFFECT_LASER);
     } else if (m_Sariel.status.frame < 250) {
         M_Ray(
             assets, 320, 120, m_Sariel.laser.origin_x, m_Sariel.laser.origin_y,
@@ -1546,7 +1546,7 @@ static bool M_Shake(const SARIEL_ASSETS *const assets)
                 &m_Sariel.wait, m_Sariel.status.frame % 8 == 0 ? 396 : 404);
         }
         if (m_Sariel.status.frame % 4 == 0) {
-            Sound_Effect(SOUND_EFFECT_PELLET);
+            Audio_PlayEffect(SOUND_EFFECT_PELLET);
         }
     } else if (m_Sariel.status.frame == 50) {
         m_Sariel.resume_stage = SARIEL_RESUME_SHAKE_END;
@@ -1579,7 +1579,7 @@ static void M_Radial(const SARIEL_ASSETS *const assets)
         m_Sariel.radial_angle = 0;
         m_Sariel.radial_velocity = 1;
         m_Sariel.pattern_state = Boss_ByDifficulty(60, 65, 70, 75);
-        Sound_Effect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(SOUND_EFFECT_LASER);
     } else if (m_Sariel.status.frame < 200) {
         M_Ray(
             assets, 320, 160, Math16_PolarX(320, 140, m_Sariel.radial_angle),
@@ -1588,13 +1588,13 @@ static void M_Radial(const SARIEL_ASSETS *const assets)
             (uint8_t)(m_Sariel.radial_angle + m_Sariel.radial_velocity);
         m_Sariel.radial_velocity++;
         if (m_Sariel.status.frame % 10 == 0) {
-            Sound_Effect(SOUND_EFFECT_LASER);
+            Audio_PlayEffect(SOUND_EFFECT_LASER);
         }
     } else if (m_Sariel.status.frame == 200) {
         M_Ray(assets, 320, 160, 999, 999, 7);
         m_Sariel.radial_angle = 0;
     } else if (m_Sariel.status.frame <= 400 && m_Sariel.status.frame % 5 == 0) {
-        Sound_Effect(SOUND_EFFECT_PELLET);
+        Audio_PlayEffect(SOUND_EFFECT_PELLET);
         if (m_Sariel.status.frame % 15 == 0) {
             M_Laser(
                 assets, (m_Sariel.status.frame - 215) / 15, 320, 160,
@@ -1687,7 +1687,7 @@ static void M_SymmetricBirds(const SARIEL_ASSETS *const assets)
         }
         r->x = Math16_Wrap(r->x + 2);
         if (m_Sariel.status.frame % 10 == 0) {
-            Sound_Effect(SOUND_EFFECT_LASER);
+            Audio_PlayEffect(SOUND_EFFECT_LASER);
             const int16_t target =
                 Math16_Wrap((m_Sariel.status.frame - 60) * 10 + r->x);
             const MATH16_VECTOR v = Math16_Aim(
@@ -1787,7 +1787,7 @@ static void M_Stacks(const SARIEL_ASSETS *const assets)
                 }
             }
             r->x = Math16_Wrap(r->x + 32);
-            Sound_Effect(SOUND_EFFECT_PELLET);
+            Audio_PlayEffect(SOUND_EFFECT_PELLET);
         }
     } else if (m_Sariel.status.frame == 350) {
         r->x = 0;
@@ -1905,11 +1905,11 @@ static void M_SealRain(const SARIEL_ASSETS *const assets)
             r->y = Math16_Wrap(r->y - 8);
         }
         if (m_Sariel.status.frame % 10 == 0) {
-            Sound_Effect(SOUND_EFFECT_LASER);
+            Audio_PlayEffect(SOUND_EFFECT_LASER);
         }
         return;
     }
-    Sound_Effect(SOUND_EFFECT_BOSS_HIT);
+    Audio_PlayEffect(SOUND_EFFECT_BOSS_HIT);
     Sprite_Restore16(
         M_DebrisX(r, false, 32, 0), Math16_Wrap(r->y - 16), 32, 40);
     Sprite_Restore16(M_DebrisX(r, true, 32, 0), Math16_Wrap(r->y - 16), 32, 50);
@@ -2079,8 +2079,8 @@ static void M_BeginEntrance(const void *const data)
     M_Pi(assets, &assets->upper, true);
     Video_SelectDrawingPage(0);
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
-    Sound_Load(13);
-    Sound_Play();
+    Audio_LoadSong(13);
+    Audio_StartSong();
     Tram_Clear();
     m_Sariel.scroll_line = 399;
     m_Sariel.sequence_stage = SARIEL_ENTRANCE_SCROLL;
@@ -2211,7 +2211,7 @@ static void M_BeginTransform(const SARIEL_ASSETS *const assets)
     Player_Reset(g_Session->settings.difficulty);
     m_Sariel.hit.invincible = false;
     Rng_Seed(g_Session->frame_rand);
-    Sound_Fade();
+    Audio_FadeSong();
     Video_SelectDrawingPage(1);
     // The absent BOSS6.GRP leaves the previous image and palette intact.
     M_Color(assets, 15, 0, 0, 0);
@@ -2255,8 +2255,8 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
                 &g_Palette, &g_Palette.saved, M_TransitionTarget(true),
                 assets->interleave, 0, tick));
             Video_SelectDrawingPage(1);
-            Sound_Load(14);
-            Sound_Play();
+            Audio_LoadSong(14);
+            Audio_StartSong();
             M_Pi(assets, &assets->backgrounds[5], true);
             M_Color(assets, 6, 0, 0, 0);
             M_CopyOther(assets);
@@ -2265,7 +2265,7 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
             return Wait_Scroll(&m_Sariel.wait, 0);
         case SARIEL_TRANSFORM_SHAKE_STEP:
             if (m_Sariel.status.frame < 200 && m_Sariel.status.frame % 4 == 0) {
-                Sound_Effect(SOUND_EFFECT_SHAKE);
+                Audio_PlayEffect(SOUND_EFFECT_SHAKE);
             }
             m_Sariel.sequence_stage = SARIEL_TRANSFORM_SHAKE;
             if (!Wait_Delay(&m_Sariel.wait, 1)) {
@@ -2324,10 +2324,10 @@ static bool M_Defeat(const SARIEL_ASSETS *const assets, const uint64_t tick)
             continue;
         case SARIEL_DEFEAT_SHAKE_STEP:
             if (m_Sariel.status.frame < 200 && m_Sariel.status.frame % 4 == 0) {
-                Sound_Effect(SOUND_EFFECT_SHAKE);
+                Audio_PlayEffect(SOUND_EFFECT_SHAKE);
             }
             if (m_Sariel.status.frame == 170) {
-                Sound_Fade();
+                Audio_FadeSong();
             }
             if (m_Sariel.status.frame > 190) {
                 if (m_Sariel.status.frame % 2 == 0) {
@@ -2546,7 +2546,7 @@ static bool M_Tail(const SARIEL_ASSETS *const assets)
     if (phase == SARIEL_PHASE_SECOND_FORM) {
         M_Pulse(assets);
         if (m_Sariel.status.hp <= 0) {
-            Sound_Stop();
+            Audio_StopSong();
             m_Sariel.status.phase = SARIEL_PHASE_DEFEAT;
             m_Sariel.status.frame = 0;
             m_Sariel.hit.frame = 0;
@@ -2610,7 +2610,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         const uint8_t resume = m_Sariel.resume_stage;
         m_Sariel.resume_stage = SARIEL_RESUME_NONE;
         if (resume == SARIEL_RESUME_SHAKE) {
-            Sound_Effect(SOUND_EFFECT_PELLET);
+            Audio_PlayEffect(SOUND_EFFECT_PELLET);
             return M_Tail(assets);
         }
         if (resume == SARIEL_RESUME_SHAKE_END) {

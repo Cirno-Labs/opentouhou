@@ -1,10 +1,10 @@
 #include "th01/player/character.h"
 
+#include "th01/audio.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
 #include "th01/player/shots.h"
 #include "th01/rng.h"
-#include "th01/sound.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -79,7 +79,7 @@ static void M_BosDraw(
 
 static void M_ActionSound(void)
 {
-    Sound_Effect(SOUND_EFFECT_STRIKE);
+    Audio_PlayEffect(SOUND_EFFECT_STRIKE);
 }
 
 static void M_Repel(const int16_t friction)

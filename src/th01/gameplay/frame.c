@@ -1,5 +1,6 @@
 #include "th01/gameplay/frame.h"
 
+#include "th01/audio.h"
 #include "th01/bosses/entity.h"
 #include "th01/bosses/strategy.h"
 #include "th01/display/tram.h"
@@ -12,7 +13,6 @@
 #include "th01/missiles.h"
 #include "th01/particles.h"
 #include "th01/rng.h"
-#include "th01/sound.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 
@@ -104,8 +104,8 @@ void Gameplay_Begin(
     if (keep_music) {
         g_Gameplay.bgm_started = true;
     } else {
-        Sound_Load(11);
-        Sound_Play();
+        Audio_LoadSong(11);
+        Audio_StartSong();
     }
     M_Run(raw, host_tick);
 }

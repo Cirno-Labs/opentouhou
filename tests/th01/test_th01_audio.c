@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_session.h"
 #include "th01/audio.h"
 
 #include "core/audio.h"
@@ -19,7 +20,6 @@ typedef struct {
     MDRV_MUSIC songs[2];
     MDRV_EFFECT effects[2];
     MDRV_EFFECTS effect_bank;
-    MDRV *mdrv;
 } FIXTURE;
 
 static void *M_Alloc(void *const context, const size_t size)
@@ -95,6 +95,7 @@ static void M_Init(
     };
 }
 
+// Returns a twin of the driver that M_Start starts.
 static MDRV *M_Play(FIXTURE *const fixture)
 {
     MDRV *mdrv = nullptr;
@@ -102,7 +103,7 @@ static MDRV *M_Play(FIXTURE *const fixture)
         fixture->songs, 2, &fixture->effect_bank, 8, 8, &fixture->allocator,
         &mdrv)));
     Mdrv_Play(mdrv, 0);
-    Mdrv_Effect(mdrv, 2);
+    Mdrv_Effect(mdrv, SOUND_EFFECT_HIT);
     return mdrv;
 }
 
@@ -110,7 +111,12 @@ static void M_Start(FIXTURE *const fixture)
 {
     const uint8_t code[] = { 0xeb, 0, 0xec, 110, 0xea, 0, 0x40, 255, 0xff };
     M_Init(fixture, code, sizeof(code), 0x80);
-    fixture->mdrv = M_Play(fixture);
+    TestSession_Edit()->settings.music = SETTINGS_MUSIC_FM;
+    CHECK(Result_Ignore(Audio_InitMusic(
+        &fixture->allocator, fixture->songs, 2, &fixture->effect_bank)));
+    Audio_LoadSong(0);
+    Audio_StartSong();
+    Audio_PlayEffect(SOUND_EFFECT_HIT);
 }
 
 static void M_Mix(float *const samples, const uint32_t frames)
@@ -125,70 +131,35 @@ static void M_Mix(float *const samples, const uint32_t frames)
     }
 }
 
-static void M_Close(FIXTURE *const fixture, GAME_AUDIO *const output)
-{
-    Audio_Free(output);
-    Audio_Shutdown();
-    Arena_Free(&fixture->arena);
-}
-
-TEST(headless_and_failed_preparation_preserve_producer)
+TEST(headless_driver_advances_without_output)
 {
     FIXTURE fixture;
+    const uint8_t code[] = { 0xeb, 0, 0xec, 110, 0xea, 0, 0x40, 255, 0xff };
+    M_Init(&fixture, code, sizeof(code), 0x80);
+    M_Play(&fixture);
+    const size_t driver = fixture.allocations;
+    Arena_Free(&fixture.arena);
     M_Start(&fixture);
-    GAME_AUDIO *output = nullptr;
-    const size_t before = fixture.allocations;
-    CHECK(!Result_Ignore(Audio_Prepare(&fixture.allocator, &output)));
-    CHECK(output == nullptr);
-    Audio_Free(output);
-    Audio_Render(nullptr, fixture.mdrv, 800);
-    CHECK_EQ_INT(fixture.allocations, before);
+    CHECK_EQ_INT(fixture.allocations, driver);
+    Audio_Advance();
+    CHECK_EQ_INT(fixture.allocations, driver);
+    CHECK_EQ_INT(g_Music->play_count, 1);
+    CHECK_EQ_INT(g_Music->song, 0);
+    Audio_ShutdownMusic();
     Arena_Free(&fixture.arena);
 }
 
-TEST(real_producer_chunks_and_bus_controls_share_one_timeline)
+TEST(ticks_route_components_with_gain_mute_and_pause)
 {
     CHECK(Result_Ignore(Audio_Init()));
     FIXTURE fixture;
     M_Start(&fixture);
-    GAME_AUDIO *output;
-    CHECK(Result_Ignore(Audio_Prepare(&fixture.allocator, &output)));
-    MDRV *const twin = M_Play(&fixture);
+    static MDRV_FRAME raw[1600];
+    Mdrv_Render(M_Play(&fixture), raw, 1600);
     const size_t before = fixture.allocations;
-    float whole[3200];
-    float split[3200];
-    Audio_Render(output, fixture.mdrv, 1600);
-    M_Mix(whole, 1600);
-    Audio_Free(output);
-    CHECK(Result_Ignore(Audio_Prepare(&fixture.allocator, &output)));
-    size_t at = 0;
-    while (at < 1600) {
-        const size_t count = 1600 - at < 137 ? 1600 - at : 137;
-        Audio_Render(output, twin, count);
-        M_Mix(split + at * 2, (uint32_t)count);
-        at += count;
-    }
-    CHECK(memcmp(whole, split, sizeof(whole)) == 0);
-    bool nonzero = false;
-    for (size_t i = 0; i < 3200; i++) {
-        CHECK(isfinite(whole[i]));
-        nonzero |= whole[i] != 0;
-    }
-    CHECK(nonzero);
-    CHECK_EQ_INT(fixture.allocations, before + 1);
-    M_Close(&fixture, output);
-}
-
-TEST(mixer_routes_components_with_gain_mute_and_pause)
-{
-    CHECK(Result_Ignore(Audio_Init()));
-    FIXTURE fixture;
-    M_Start(&fixture);
-    GAME_AUDIO *output;
-    CHECK(Result_Ignore(Audio_Prepare(&fixture.allocator, &output)));
-    MDRV_FRAME raw[800];
-    Mdrv_Render(fixture.mdrv, raw, 800);
-    Audio_Render(output, M_Play(&fixture), 800);
+    Audio_Advance();
+    Audio_Advance();
+    CHECK_EQ_INT(fixture.allocations, before);
     CHECK(Result_Ignore(Audio_SetMasterVolume(0.5f)));
     CHECK(Result_Ignore(Audio_SetGroupVolume(AUDIO_GROUP_MUSIC, 0.5f)));
     CHECK(Result_Ignore(Audio_SetGroupVolume(AUDIO_GROUP_EFFECTS, 0.25f)));
@@ -196,7 +167,7 @@ TEST(mixer_routes_components_with_gain_mute_and_pause)
     float previous_output[2][2] = {};
     bool music = false;
     bool effects = false;
-    for (size_t i = 0; i < 800; i++) {
+    for (size_t i = 0; i < 1600; i++) {
         const bool pause = i >= 200 && i < 400;
         const bool mute = i >= 400 && i < 600;
         Audio_SetGroupPaused(AUDIO_GROUP_MUSIC, pause);
@@ -219,6 +190,7 @@ TEST(mixer_routes_components_with_gain_mute_and_pause)
                     expected += filtered * (bus == 0 ? 0.25f : 0.125f);
                 }
             }
+            CHECK(isfinite(mixed[channel]));
             CHECK(fabsf(mixed[channel] - expected) < 0.000001f);
             music |= components[0] != 0;
             effects |= components[1] != 0;
@@ -226,5 +198,7 @@ TEST(mixer_routes_components_with_gain_mute_and_pause)
     }
     CHECK(music);
     CHECK(effects);
-    M_Close(&fixture, output);
+    Audio_ShutdownMusic();
+    Audio_Shutdown();
+    Arena_Free(&fixture.arena);
 }

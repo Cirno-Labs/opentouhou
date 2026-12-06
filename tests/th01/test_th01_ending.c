@@ -1,6 +1,6 @@
 #include "tests/test.h"
+#include "tests/th01/fakes/audio.h"
 #include "tests/th01/fakes/fake.h"
-#include "tests/th01/fakes/music.h"
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/fakes/scene.h"
 #include "tests/th01/th01_session.h"
@@ -22,7 +22,7 @@ static void M_Setup(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
     Fake_Reset();
-    fake_Music = (FAKE_MUSIC) {};
+    fake_Audio = (FAKE_AUDIO) {};
     Wait_BeginApplication();
     Input_Init();
     Arena_Init(&f->arena, "ending", 2 * 1024 * 1024);
@@ -165,8 +165,8 @@ TEST(all_four_stories_keep_their_length_and_complete)
             CHECK_EQ_INT(g_Video->pages[0][100 * 640 + 160], 1);
             CHECK_EQ_INT(g_Video->pages[0][0], 0);
             CHECK_EQ_INT(g_Video->drawing_page, 0);
-            CHECK_EQ_INT(fake_Music.plays, 1);
-            CHECK_EQ_INT(fake_Music.song, 17);
+            CHECK_EQ_INT(fake_Audio.plays, 1);
+            CHECK_EQ_INT(fake_Audio.song, 17);
             // Without VSyncs the story stands still.
             for (int32_t i = 0; i < 100; i++) {
                 CHECK(!M_Update((INPUT_SAMPLE) {}, false));
@@ -176,10 +176,10 @@ TEST(all_four_stories_keep_their_length_and_complete)
                 : (bad != 0 ? 2910 : 5528);
             // The story's waits, then 934 VSyncs of results.
             CHECK_EQ_INT(M_RunToEnd(), story + 934);
-            CHECK_EQ_INT(fake_Music.fades, 1);
-            CHECK_EQ_INT(fake_Music.stops, 1);
-            CHECK_EQ_INT(fake_Music.plays, 2);
-            CHECK_EQ_INT(fake_Music.song, 1);
+            CHECK_EQ_INT(fake_Audio.fades, 1);
+            CHECK_EQ_INT(fake_Audio.stops, 1);
+            CHECK_EQ_INT(fake_Audio.plays, 2);
+            CHECK_EQ_INT(fake_Audio.song, 1);
             CHECK_EQ_INT(g_Video->palette[3].green, 255);
             CHECK_EQ_INT(g_Video->palette[3].red, 119);
             CHECK_EQ_INT(g_Video->palette[7].red, 255);
