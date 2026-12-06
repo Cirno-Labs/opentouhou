@@ -2,7 +2,7 @@
 
 #include "th01/session.h"
 
-#include "core/vfs/open.h"
+#include "core/vfs/mount.h"
 
 static BOSS_STATE *m_Boss;
 BOSS_STATE *const *const g_Boss = &m_Boss;

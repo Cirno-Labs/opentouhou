@@ -1,7 +1,7 @@
 #include "th01/assets/loaders/score_data.h"
 
 #include "core/base/cp932.h"
-#include "core/vfs/open.h"
+#include "core/vfs/mount.h"
 
 #include <string.h>
 
