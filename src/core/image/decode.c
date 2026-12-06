@@ -1,5 +1,6 @@
+#include "core/image/decode.h"
+
 #include "core/base/memory.h"
-#include "core/image.h"
 #include "core/image/codec.h"
 #include "core/image/jpeg.h"
 
