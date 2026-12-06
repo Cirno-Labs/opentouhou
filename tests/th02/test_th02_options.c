@@ -8,11 +8,12 @@
 #include "tests/th02/th02_vsync.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/scenes/options.h"
+#include "th02/scenes/title.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/menu.h"
 
 #include <string.h>
 
@@ -41,6 +42,7 @@ static void M_Init(
     TestSession_Set(session);
     fake_Assets.title.glyphs = &f->glyphs;
     Text_InitConsole(0x81);
+    Menu_Init(&g_TitleMenu);
     Menu_End();
     Menu_Begin(MENU_PAGE_OPTIONS, 7, row, 0, false);
     TestInit_Begin();

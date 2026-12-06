@@ -4,6 +4,8 @@
 
 #include "th02/scene.h"
 
+#include "pc98/zun/menu.h"
+
 // Names a main menu item that hands over to the program.
 typedef enum {
     TITLE_MENU_NONE,
@@ -23,3 +25,6 @@ extern const SCENE_STRATEGY g_SceneTitle;
 // state, then begins the title, or the score browse that a demo returns
 // to.
 extern const SCENE_STRATEGY g_SceneOpening;
+
+// The keys and rules of the title's menus, which the scene sets up.
+extern const MENU_STRATEGY g_TitleMenu;

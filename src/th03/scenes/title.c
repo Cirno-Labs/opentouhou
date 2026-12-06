@@ -8,10 +8,10 @@
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/menu.h"
 #include "th03/program.h"
 #include "th03/scenes/music_room.h"
 #include "th03/scenes/select.h"
+#include "th03/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/result.h"
@@ -708,6 +708,22 @@ static void M_Run(void)
         Scene_Notify(SCENE_EVENT_OPEN_SCORES);
     }
 }
+
+static bool M_LockConfirm(void)
+{
+    return g_Session->options.fix_debouncing;
+}
+
+const MENU_STRATEGY g_TitleMenu = {
+    .up = GAME_KEY_UP,
+    .down = GAME_KEY_DOWN,
+    .left = GAME_KEY_LEFT,
+    .right = GAME_KEY_RIGHT,
+    .confirm = GAME_KEY_OK | GAME_KEY_SHOT,
+    .cancel = GAME_KEY_CANCEL,
+    .keep_idle = MENU_PAGE_NONE,
+    .lock_confirm = M_LockConfirm,
+};
 
 static RESULT M_Begin(const SCENE from)
 {

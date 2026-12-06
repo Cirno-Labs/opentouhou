@@ -6,7 +6,6 @@
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/scenes/scores.h"
 #include "th02/session.h"
@@ -698,6 +697,16 @@ static void M_Update(void)
     const TITLE_MENU_EVENTS menu = M_Run(Input_Sense(g_Input));
     M_Handle(&menu);
 }
+
+const MENU_STRATEGY g_TitleMenu = {
+    .up = GAME_KEY_UP,
+    .down = GAME_KEY_DOWN,
+    .left = GAME_KEY_LEFT,
+    .right = GAME_KEY_RIGHT,
+    .confirm = GAME_KEY_OK | GAME_KEY_SHOT,
+    .cancel = GAME_KEY_CANCEL,
+    .keep_idle = MENU_PAGE_OPTIONS,
+};
 
 static RESULT M_Init(void)
 {

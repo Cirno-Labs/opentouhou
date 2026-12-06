@@ -14,6 +14,7 @@
 #include "th03/input.h"
 #include "th03/scene.h"
 #include "th03/scenes/scores.h"
+#include "th03/scenes/title.h"
 #include "th03/version.h"
 #include "th03/wait.h"
 
@@ -115,6 +116,7 @@ static RESULT M_Init(void)
         &m_Assets.music_room));
     Video_Init(Arena_Allocator(&m_Arena));
     Palette_Init(Video_SetDac);
+    Menu_Init(&g_TitleMenu);
     Palette_Show();
     Text_InitRam();
     MUST(Present_Init());

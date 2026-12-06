@@ -49,6 +49,7 @@ pc98_scene_strategy_lib = static_library(
 # of these names, so it does not link this.
 pc98_game_lib = static_library(
   'pc98_game',
+  'zun/menu.c',
   'zun/palette.c',
   'zun/random.c',
   implicit_include_directories: false,

@@ -20,6 +20,7 @@
 #include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/scenes/scores.h"
+#include "th02/scenes/title.h"
 #include "th02/score.h"
 #include "th02/session.h"
 #include "th02/stage.h"
@@ -220,6 +221,7 @@ static RESULT M_Init(void)
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init(Video_SetDac);
+    Menu_Init(&g_TitleMenu);
 
     Session_Init();
     Session_SetReduceEffects(g_Settings->reduce_effects);

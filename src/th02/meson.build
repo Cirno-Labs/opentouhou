@@ -29,7 +29,6 @@ th02_lib = static_library(
   'playfield.c',
   'hud.c',
   'input.c',
-  'menu.c',
   'assets/loaders/tiles.c',
   'display/draw.c',
   'display/patterns.c',

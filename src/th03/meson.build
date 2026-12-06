@@ -32,7 +32,6 @@ th03_lib = static_library(
   'background.c',
   'hud.c',
   'assets/loaders/pictures.c',
-  'menu.c',
   'input.c',
   'session.c',
   'settings.c',
