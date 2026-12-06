@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th01/th01_video.h"
 #include "th01/display/text.h"
 
 #include "core/base/arena.h"
@@ -230,9 +231,9 @@ TEST(overlay_drawing_leaves_graphics_pages_selectors_and_dac_unchanged)
     ARENA arena;
     M_Init(&arena);
     Video_Init(Arena_Allocator(&arena));
-    Video_Clear(10);
+    Th01Test_Fill(10);
     Video_SelectDrawingPage(1);
-    Video_Clear(7);
+    Th01Test_Fill(7);
     Video_SelectVisiblePage(1);
     Video_SetDac(2, 5, 6, 7);
     const VIDEO saved = *g_Video;

@@ -31,14 +31,17 @@ TEST(pages_belong_to_the_allocator)
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(Th01Test_Pixel(1, 639, 399), 0);
-    Video_Clear(0x23);
+    Th01Test_Fill(3);
     Video_SelectVisiblePage(1);
     CHECK_EQ_INT(Th01Test_Pixel(0, 639, 399), 3);
     CHECK_EQ_INT(Th01Test_Pixel(1, 639, 399), 0);
     Video_SelectDrawingPage(1);
-    Video_Clear(15);
+    Th01Test_Fill(15);
     CHECK_EQ_INT(Th01Test_Pixel(0, 0, 0), 3);
     CHECK_EQ_INT(Th01Test_Pixel(1, 0, 0), 15);
+    Video_Clear();
+    CHECK_EQ_INT(Th01Test_Pixel(0, 0, 0), 3);
+    CHECK_EQ_INT(Th01Test_Pixel(1, 639, 399), 0);
     Arena_Reset(&arena);
     Video_Init(Arena_Allocator(&arena));
     CHECK_EQ_INT(arena.used, 2 * VIDEO_PAGE_SIZE);
@@ -102,7 +105,7 @@ TEST(oblique_lines_preserve_rounding_and_unflushed_final_groups)
         const int32_t index = octant % 4;
         const int32_t *const line = ends[index];
         const bool reverse = octant >= 4;
-        Video_Clear(0);
+        Video_Clear();
         Video_Line(
             line[reverse ? 2 : 0], line[reverse ? 3 : 1], line[reverse ? 0 : 2],
             line[reverse ? 1 : 3], 7);
@@ -113,7 +116,7 @@ TEST(oblique_lines_preserve_rounding_and_unflushed_final_groups)
                 Th01Test_Pixel(0, points[index][i][0], points[index][i][1]), 7);
         }
     }
-    Video_Clear(0);
+    Video_Clear();
     Video_Line(0, 0, 2, 1, 4);
     CHECK_EQ_INT(M_Count(4), 2);
     Video_Line(8, 10, 8, 12, 5);
@@ -133,28 +136,28 @@ TEST(line_clipping_truncates_the_slope_before_scaling)
     CHECK_EQ_INT(Th01Test_Pixel(0, 2, 11), 3);
     CHECK_EQ_INT(Th01Test_Pixel(0, 3, 11), 3);
     CHECK_EQ_INT(M_Count(3), 4);
-    Video_Clear(0);
+    Video_Clear();
     Video_Line(635, 10, 643, 12, 4);
     CHECK_EQ_INT(Th01Test_Pixel(0, 635, 10), 4);
     CHECK_EQ_INT(Th01Test_Pixel(0, 636, 10), 4);
     CHECK_EQ_INT(Th01Test_Pixel(0, 637, 11), 4);
     CHECK_EQ_INT(Th01Test_Pixel(0, 638, 11), 4);
     CHECK_EQ_INT(M_Count(4), 4);
-    Video_Clear(0);
+    Video_Clear();
     Video_Line(10, -4, 12, 4, 5);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 0), 5);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 1), 5);
     CHECK_EQ_INT(Th01Test_Pixel(0, 11, 2), 5);
     CHECK_EQ_INT(Th01Test_Pixel(0, 11, 3), 5);
     CHECK_EQ_INT(M_Count(5), 4);
-    Video_Clear(0);
+    Video_Clear();
     Video_Line(10, 395, 12, 403, 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 395), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 396), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 11, 397), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 11, 398), 6);
     CHECK_EQ_INT(M_Count(6), 4);
-    Video_Clear(0);
+    Video_Clear();
     Video_Line(-5, -5, -1, 405, 7);
     Video_Line(-5, -5, 645, -1, 7);
     Video_Line(640, 0, 650, 100, 7);
@@ -173,12 +176,12 @@ TEST(lines_preserve_the_existing_six_directional_clip_cases)
         { 0, 16, 24, -8, 0, 16 }, { 0, 408, 24, 384, 9, 399 },
     };
     for (int32_t i = 0; i < 6; i++) {
-        Video_Clear(0);
+        Video_Clear();
         const int32_t *const line = cases[i];
         Video_Line(line[0], line[1], line[2], line[3], 3);
         CHECK_EQ_INT(Th01Test_Pixel(0, line[4], line[5]), 3);
     }
-    Video_Clear(0);
+    Video_Clear();
     Video_Line(0, 0, 16, 16, 3);
     CHECK_EQ_INT(M_Count(3), 16);
     for (int32_t i = 0; i < 16; i++) {
@@ -192,7 +195,7 @@ TEST(indexed_blits_separate_coverage_key_and_opaque_zero)
 {
     ARENA arena;
     M_Init(&arena);
-    Video_Clear(9);
+    Th01Test_Fill(9);
     const uint8_t pixels[] = { 0, 15, 3, 0xee, 4, 5, 6, 0xee };
     const uint8_t coverage[] = { 1, 0, 255, 1, 1, 1 };
     VIDEO_IMAGE image = {
@@ -261,7 +264,7 @@ TEST(blits_and_masks_clip_source_and_destination_without_shifting)
     CHECK_EQ_INT(Th01Test_Pixel(0, 2, 2), 3);
     Video_Mask(&mask, (GFX_RECT) { 0, 0, 2, 1 }, 30, 30, 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 31, 30), 0);
-    Video_Clear(5);
+    Th01Test_Fill(5);
     Video_Mask(&mask, (GFX_RECT) { 0, 0, 2, 1 }, 30, 30, 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 30, 30), 5);
     CHECK_EQ_INT(Th01Test_Pixel(0, 31, 30), 0);
@@ -276,7 +279,7 @@ TEST(rectangle_copies_preserve_clipping_and_page_selection)
     ARENA arena;
     M_Init(&arena);
     Video_SelectDrawingPage(1);
-    Video_Clear(7);
+    Th01Test_Fill(7);
     Video_SelectVisiblePage(1);
     Video_CopyRect(1, (GFX_RECT) { -1, -1, 4, 4 }, 0, 10, 10);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 10), 0);
@@ -311,7 +314,7 @@ TEST(overlapping_copies_read_the_original_rectangle)
         { 9, 10 },
     };
     for (int32_t direction = 0; direction < 4; direction++) {
-        Video_Clear(0);
+        Video_Clear();
         Video_Blit(&image, (GFX_RECT) { 0, 0, 4, 3 }, 10, 10);
         const int32_t x = destinations[direction][0];
         const int32_t y = destinations[direction][1];
@@ -331,7 +334,7 @@ TEST(word_aligned_restore_rounds_the_original_right_edge)
     ARENA arena;
     M_Init(&arena);
     Video_SelectDrawingPage(1);
-    Video_Clear(6);
+    Th01Test_Fill(6);
     Video_RestoreRect16((GFX_RECT) { 15, 10, 2, 1 });
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(M_Count(6), 32);

@@ -577,7 +577,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             Video_SelectDrawingPage(0);
             break;
         case END_TONE:
-            Palette_SetTone(op->value);
+            Palette_SetTone((int16_t)op->value);
             break;
         case END_WAIT:
             if (!m_Ending.waiting) {
@@ -591,7 +591,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             break;
         case END_CLEAR:
             Video_SelectDrawingPage(0);
-            Video_Clear(0);
+            Video_Clear();
             break;
         case END_SCROLL:
             Video_SetScroll((int16_t)op->value);
