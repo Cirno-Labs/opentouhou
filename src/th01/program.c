@@ -11,6 +11,7 @@
 #include "th01/scenes/ending.h"
 #include "th01/session.h"
 #include "th01/settings.h"
+#include "th01/tick.h"
 #include "th01/version.h"
 #include "th01/wait.h"
 
@@ -29,9 +30,6 @@ static ARENA m_Arena;
 
 static PROGRAM_ASSETS m_Assets;
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
-
-static PROGRAM_TICK m_Tick;
-const PROGRAM_TICK *const g_Tick = &m_Tick;
 
 static bool m_Initialized;
 
@@ -101,7 +99,7 @@ static RESULT M_Init(void)
         "TOUHOU.DAT must contain sixteen 64 by 16 logo sprites");
     Video_Init(Arena_Allocator(&m_Arena));
     Wait_BeginApplication();
-    memset(&m_Tick, 0, sizeof(m_Tick));
+    Tick_Reset();
     Session_Init();
     const GAMEPLAY_ASSETS *const gameplay = &m_Assets.gameplay;
     MUST(Audio_InitMusic(
@@ -123,18 +121,15 @@ static void M_Save(void)
 
 static bool M_Tick(const void *const input)
 {
-    m_Tick.raw = input;
     INPUT_BINDING key;
     const bool key_pressed = Shell_GetKeyPress(&key);
-    Input_LatchIntro(
-        &m_Tick.intro_pressed, m_Tick.raw, key_pressed ? &key : nullptr);
-    m_Tick.host_tick++;
-    m_Tick.reference_edge = Wait_HostTick();
-    if (m_Tick.reference_edge) {
+    const bool reference_edge = Wait_HostTick();
+    Tick_Begin(input, key_pressed ? &key : nullptr, reference_edge);
+    if (reference_edge) {
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
     }
     Audio_Advance();
-    if (m_Tick.reference_edge) {
+    if (reference_edge) {
         Wait_VSync();
     }
     const bool running = Scene_Update();
@@ -157,11 +152,6 @@ static void M_Shutdown(void)
     Video_Shutdown();
     HighScores_End();
     memset(&m_Assets, 0, sizeof(m_Assets));
-}
-
-void Program_ClearIntro(void)
-{
-    m_Tick.intro_pressed = false;
 }
 
 const GAME_DESC g_GameDesc = {

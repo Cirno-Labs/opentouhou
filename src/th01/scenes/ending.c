@@ -3,7 +3,7 @@
 #include "th01/assets/state.h"
 #include "th01/audio.h"
 #include "th01/display/draw.h"
-#include "th01/program.h"
+#include "th01/tick.h"
 
 #include "core/base/assert.h"
 

@@ -2,6 +2,7 @@
 #include "tests/th01/fakes/fake.h"
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/fakes/scene.h"
+#include "tests/th01/fakes/tick.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"

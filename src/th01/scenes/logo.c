@@ -2,7 +2,7 @@
 
 #include "th01/assets/state.h"
 #include "th01/display/video.h"
-#include "th01/program.h"
+#include "th01/tick.h"
 
 #include "pc98/zun/logo1.h"
 
