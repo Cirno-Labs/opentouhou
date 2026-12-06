@@ -59,8 +59,8 @@ static uint8_t M_SourceTail(const size_t byte)
         return (uint8_t)((uint16_t)m_Background.scroll.copy_top >> (byte * 8));
     }
     if (byte < 4) {
-        return (uint8_t)((uint16_t)m_Background.scroll.copy_height
-                         >> ((byte - 2) * 8));
+        const uint16_t height = (uint16_t)m_Background.scroll.copy_height;
+        return (uint8_t)(height >> ((byte - 2) * 8));
     }
     if (byte < 28) {
         return m_Background.scroll.row[byte - 4];
@@ -90,8 +90,9 @@ uint16_t Background_GetSource(const uint8_t image)
         return m_Background.sources[image];
     }
     const size_t byte = (size_t)(image - TILE_SOURCE_COUNT) * 2;
-    return (uint16_t)(M_SourceTail(byte)
-                      | (uint16_t)M_SourceTail(byte + 1) << 8);
+    const uint8_t low = M_SourceTail(byte);
+    const uint8_t high = M_SourceTail(byte + 1);
+    return (uint16_t)(low | high << 8);
 }
 
 static void M_CopyLines(

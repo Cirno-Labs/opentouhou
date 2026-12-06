@@ -535,12 +535,10 @@ static void M_Orbit(
                 Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
                 Bullets_SetSpawnLayers(0);
                 for (i = 0; i < 4; i++) {
-                    left =
-                        (m_Mima.sphere_position[g_PlayfieldPages->back][i].x
-                         + 12);
-                    top =
-                        (m_Mima.sphere_position[g_PlayfieldPages->back][i].y
-                         + 12);
+                    left = m_Mima.sphere_position[g_PlayfieldPages->back][i].x
+                        + 12;
+                    top = m_Mima.sphere_position[g_PlayfieldPages->back][i].y
+                        + 12;
                     for (j = 0,
                         angle = ((i * 0x40) + m_Mima.orbit_angle - 0x40);
                          j < 16; j++, angle += 8) {
@@ -579,12 +577,10 @@ static void M_Orbit(
                 Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
                 angle = (m_Mima.orbit_angle + 8);
                 for (i = 0; i < 4; i++, angle += 0x40) {
-                    left =
-                        (m_Mima.sphere_position[g_PlayfieldPages->back][i].x
-                         + 12);
-                    top =
-                        (m_Mima.sphere_position[g_PlayfieldPages->back][i].y
-                         + 12);
+                    left = m_Mima.sphere_position[g_PlayfieldPages->back][i].x
+                        + 12;
+                    top = m_Mima.sphere_position[g_PlayfieldPages->back][i].y
+                        + 12;
                     for (j = 0; j < 48; j += 12) {
                         Bullets_AddPellets(
                             g_PlayfieldPages->back, left, top, (angle + j),

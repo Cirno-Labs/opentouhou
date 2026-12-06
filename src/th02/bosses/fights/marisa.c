@@ -521,14 +521,10 @@ static void M_BodyHit(BOSS_STATE *const boss)
             Player_BeginInvincibility(BOSS_DEFEAT_INVINCIBILITY_FRAMES);
         }
     }
-    if ((g_Player->position[g_PlayfieldPages->front].x
-         > (marisa->position.x - 16))
-        && (g_Player->position[g_PlayfieldPages->front].x
-            < (marisa->position.x + 48))
-        && (g_Player->position[g_PlayfieldPages->front].y
-            > (marisa->position.y - 16))
-        && (g_Player->position[g_PlayfieldPages->front].y
-            < (marisa->position.y + 48))) {
+    const ENTITY_POINT player = g_Player->position[g_PlayfieldPages->front];
+    if (player.x > marisa->position.x - 16 && player.x < marisa->position.x + 48
+        && player.y > marisa->position.y - 16
+        && player.y < marisa->position.y + 48) {
         Player_Hit();
     }
 }
@@ -556,14 +552,11 @@ static void M_BitHits(void)
                 Score_AddPoints(5000);
             }
         }
-        if ((g_Player->position[g_PlayfieldPages->front].x
-             > ((*M_BitX(i)) - 16))
-            && (g_Player->position[g_PlayfieldPages->front].x
-                < ((*M_BitX(i)) + 16))
-            && (g_Player->position[g_PlayfieldPages->front].y
-                > ((*M_BitY(i)) - 16))
-            && (g_Player->position[g_PlayfieldPages->front].y
-                < ((*M_BitY(i)) + 16))) {
+        const ENTITY_POINT player = g_Player->position[g_PlayfieldPages->front];
+        const int16_t bit_x = *M_BitX(i);
+        const int16_t bit_y = *M_BitY(i);
+        if (player.x > bit_x - 16 && player.x < bit_x + 16
+            && player.y > bit_y - 16 && player.y < bit_y + 16) {
             Player_Hit();
         }
     }
@@ -808,16 +801,14 @@ static void M_MoveBits(void)
     for (i = 0; i < MARISA_BIT_COUNT; i++) {
         if (marisa->bit_state[i] == 0) {
             marisa->bit_angle[i] += marisa->bit_speed[i];
-            (*M_BitX(i)) =
-                (Math16_PolarX(
-                     marisa->position.x, marisa->bit_radius[i],
-                     marisa->bit_angle[i])
-                 + 32);
-            (*M_BitY(i)) =
-                (Math16_PolarY(
-                     marisa->position.y, marisa->bit_radius[i],
-                     marisa->bit_angle[i])
-                 + 32);
+            const int16_t polar_x = Math16_PolarX(
+                marisa->position.x, marisa->bit_radius[i],
+                marisa->bit_angle[i]);
+            (*M_BitX(i)) = polar_x + 32;
+            const int16_t polar_y = Math16_PolarY(
+                marisa->position.y, marisa->bit_radius[i],
+                marisa->bit_angle[i]);
+            (*M_BitY(i)) = polar_y + 32;
         }
     }
 }
@@ -1196,8 +1187,7 @@ static void M_EdgeStars(BOSS_STATE *const boss, const uint8_t difficulty)
             }
             for (i = 0; marisa->edge_count > i; i++) {
                 angle =
-                    (Random_RingU8And(7) + (marisa->edge_direction * 16)
-                     + 0x40);
+                    Random_RingU8And(7) + (marisa->edge_direction * 16) + 0x40;
                 const int16_t first_left = Random_RingU16() % 368 + 32;
                 const int16_t first_speed = Random_RingU8And(31) + 16;
                 Bullets_AddSprites(
