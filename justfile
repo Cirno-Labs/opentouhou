@@ -169,6 +169,17 @@ format:
 version program="th06":
     @tools/get_version {{program}}
 
+# Print the unreleased changes of every program that has some.
+[group('misc')]
+changes:
+    #!/usr/bin/env sh
+    for changelog in docs/*/CHANGELOG.md; do
+        program=$(basename "$(dirname "$changelog")")
+        body=$(tools/output_changelog "$program" 2>/dev/null) || continue
+        [ -n "$body" ] || continue
+        printf '# %s\n\n%s\n\n' "$program" "$body"
+    done
+
 # Delete the build outputs.
 [group('misc')]
 clean:
