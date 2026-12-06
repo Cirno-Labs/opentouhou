@@ -15,10 +15,10 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
-#include "th02/scenes/scores.h"
 #include "th02/scenes/select.h"
 #include "th02/scenes/title.h"
 #include "th02/session.h"
@@ -535,7 +535,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         M_Shots(&f);
         const SESSION *const session = g_Session;
         for (uint8_t shot = 0; shot < 3; shot++) {
-            CHECK_EQ_INT(Scores_MarkClear(shot, false, 0), shot);
+            CHECK_EQ_INT(HighScores_MarkClear(shot, false, 0), shot);
         }
         M_Switch(SCENE_LOGO, SCENE_NONE);
         M_Menu();
@@ -706,14 +706,14 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
 {
     FIXTURE f;
     M_Init(&f);
-    CHECK_EQ_INT(Scores_MarkClear(0, false, 0), 0);
-    CHECK_EQ_INT(Scores_MarkClear(1, false, 0), 1);
-    CHECK_EQ_INT(Scores_MarkClear(2, false, 1), -1);
+    CHECK_EQ_INT(HighScores_MarkClear(0, false, 0), 0);
+    CHECK_EQ_INT(HighScores_MarkClear(1, false, 0), 1);
+    CHECK_EQ_INT(HighScores_MarkClear(2, false, 1), -1);
     M_Menu();
     M_Edge(0);
     M_Edge(GAME_KEY_DOWN);
     CHECK_EQ_INT(g_Menu->selection, 2);
-    CHECK_EQ_INT(Scores_MarkClear(2, false, 0), 2);
+    CHECK_EQ_INT(HighScores_MarkClear(2, false, 0), 2);
     M_Edge(0);
     M_Edge(GAME_KEY_UP);
     CHECK_EQ_INT(g_Menu->selection, 0);

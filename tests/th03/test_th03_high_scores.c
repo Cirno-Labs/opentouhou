@@ -7,7 +7,7 @@
 #include "tests/th03/fakes/scene.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/scenes/scores.h"
+#include "th03/scenes/high_scores.h"
 
 #include "core/base/arena.h"
 #include "core/io/file.h"
@@ -41,10 +41,11 @@ static void M_LoadScores(void)
     }
     CHECK(Result_Ignore(Saves_SaveHighScores(fake_ProgramUserFiles, &m_Table)));
     fake_ProgramFiles = m_OriginalFiles;
-    CHECK(Result_Ignore(g_SceneScores.init()));
+    CHECK(Result_Ignore(g_SceneHighScores.init()));
 }
 
-static void M_Assets(const ALLOCATOR *const allocator, SCORES_ASSETS *const out)
+static void M_Assets(
+    const ALLOCATOR *const allocator, HIGH_SCORES_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     out->background.width = 640;
@@ -175,7 +176,7 @@ static void M_CheckSongs(void)
 // starts after that stop.
 static void M_Begin(const SCENE from)
 {
-    CHECK(Result_Ignore(g_SceneScores.begin(from)));
+    CHECK(Result_Ignore(g_SceneHighScores.begin(from)));
     M_CheckSongs();
     CHECK(fake_Audio.count >= 1);
     CHECK_EQ_INT(fake_Audio.calls[0].kind, FAKE_AUDIO_STOP_SONG);
@@ -192,9 +193,9 @@ static STEP M_Poll(const uint16_t keys)
     fake_Input = (INPUT_FRAME) { .single = keys };
     Fake_Reset();
     Result_Ignore(File_Remove(m_ScoresPath));
-    g_SceneScores.update();
+    g_SceneHighScores.update();
     M_CheckSongs();
-    CHECK(Result_Ignore(Scores_FlushSaves()));
+    CHECK(Result_Ignore(HighScores_FlushSaves()));
     return (STEP) {
         .next = Fake_CallCount("Scene_Notify") > 0 //
             ? fake_Scene.event
@@ -241,7 +242,7 @@ TEST(invalid_scores_fail_the_scene_init)
     CHECK(file != nullptr);
     fputs("not a score file", file);
     fclose(file);
-    CHECK(!Result_Ignore(g_SceneScores.init()));
+    CHECK(!Result_Ignore(g_SceneHighScores.init()));
 }
 
 TEST(rows_draw_readable_names_numbers_and_labels_over_the_clean_back_page)
@@ -292,9 +293,9 @@ TEST(held_entry_key_requires_release_then_press_and_saves_once_after_fade)
     const STEP save = M_Edge(0);
     CHECK(save.save_scores);
     CHECK_EQ_INT(save.next, FAKE_SCENE_NO_EVENT);
-    CHECK_EQ_INT(g_Scores->lists[0].keys[0], 0x5e);
-    CHECK_EQ_INT(g_Scores->lists[0].keys[1], 0x0e);
-    CHECK_EQ_INT(g_Scores->lists[0].reserved, 0x10);
+    CHECK_EQ_INT(g_HighScores->lists[0].keys[0], 0x5e);
+    CHECK_EQ_INT(g_HighScores->lists[0].keys[1], 0x0e);
+    CHECK_EQ_INT(g_HighScores->lists[0].reserved, 0x10);
     CHECK_EQ_INT(g_Session->seed, 0x12345678);
     CHECK(!M_Poll(GAME_KEY_SHOT).save_scores);
     fake_Audio.song_faded = true;
@@ -324,9 +325,10 @@ TEST(
     CHECK(events.next != FAKE_SCENE_NO_EVENT);
     CHECK_EQ_INT(fake_Audio.count, 2);
     for (size_t difficulty = 0; difficulty < 4; difficulty++) {
-        CHECK_EQ_INT(g_Scores->lists[difficulty].clear_marker, 18);
+        CHECK_EQ_INT(g_HighScores->lists[difficulty].clear_marker, 18);
         CHECK_EQ_INT(
-            g_Scores->lists[difficulty].keys[0], difficulty == 2 ? 0x5e : 0);
+            g_HighScores->lists[difficulty].keys[0],
+            difficulty == 2 ? 0x5e : 0);
     }
     Arena_Free(&fixture.arena);
 }
@@ -363,9 +365,9 @@ TEST(insertion_keeps_equal_score_order_and_copies_complete_records)
     M_Session(&(const SETTINGS) {}, 5, 0, STAGE_CLEAR, 500);
     m_Table.lists[0].entries[5].continues = 1;
     M_LoadScores();
-    const HIGH_SCORE displaced = g_Scores->lists[0].entries[6];
+    const HIGH_SCORE displaced = g_HighScores->lists[0].entries[6];
     M_Begin(SCENE_ENDING);
-    const HIGH_SCORE_LIST *const list = &g_Scores->lists[0];
+    const HIGH_SCORE_LIST *const list = &g_HighScores->lists[0];
     CHECK_EQ_INT(list->entries[5].score, 500);
     CHECK_EQ_INT(list->entries[5].continues, 1);
     CHECK_EQ_STR(list->entries[6].name, "        ");
@@ -383,9 +385,9 @@ TEST(unqualified_scores_skip_entry_and_keep_the_complete_table)
     FIXTURE fixture;
     M_Init(&fixture);
     M_Run(100);
-    const HIGH_SCORES before = *g_Scores;
+    const HIGH_SCORES before = *g_HighScores;
     M_Entry();
-    CHECK(memcmp(g_Scores, &before, sizeof(before)) == 0);
+    CHECK(memcmp(g_HighScores, &before, sizeof(before)) == 0);
     CHECK(M_Edge(GAME_KEY_SHOT).sensed);
     for (size_t edge = 0; edge < 34; edge++) {
         CHECK_EQ_INT(M_Edge(0).next, FAKE_SCENE_NO_EVENT);
@@ -400,7 +402,7 @@ TEST(name_confirmation_locks_backspace_and_end_preserve_readable_text)
     M_Init(&fixture);
     M_Run(2000);
     M_Entry();
-    const HIGH_SCORE *const entry = &g_Scores->lists[0].entries[0];
+    const HIGH_SCORE *const entry = &g_HighScores->lists[0].entries[0];
     M_Edge(GAME_KEY_SHOT);
     M_Edge(GAME_KEY_SHOT);
     CHECK_EQ_STR(entry->name, "A       ");
@@ -442,7 +444,7 @@ TEST(eighth_byte_and_simultaneous_backspace_keep_all_eight_letters)
         }
         M_Key(GAME_KEY_SHOT | (letter == 7 ? GAME_KEY_BOMB : 0));
     }
-    CHECK_EQ_STR(g_Scores->lists[0].entries[0].name, "ABABABAB");
+    CHECK_EQ_STR(g_HighScores->lists[0].entries[0].name, "ABABABAB");
     Arena_Free(&fixture.arena);
 }
 
@@ -472,7 +474,8 @@ TEST(eight_identical_letters_use_the_compiled_character_name)
             M_Key(GAME_KEY_SHOT);
         }
         CHECK_EQ_STR(
-            g_Scores->lists[0].entries[0].name, m_CharacterNames[character]);
+            g_HighScores->lists[0].entries[0].name,
+            m_CharacterNames[character]);
         Arena_Free(&fixture.arena);
     }
 }
@@ -488,7 +491,7 @@ TEST(direction_repeat_begins_at_32_and_question_blocks_vertical_moves)
     }
     M_Edge(GAME_KEY_RIGHT);
     M_Key(GAME_KEY_SHOT);
-    CHECK_EQ_STR(g_Scores->lists[0].entries[0].name, "C       ");
+    CHECK_EQ_STR(g_HighScores->lists[0].entries[0].name, "C       ");
     M_Key(GAME_KEY_DOWN);
     M_Key(GAME_KEY_DOWN);
     for (size_t right = 0; right < 11; right++) {
@@ -496,7 +499,7 @@ TEST(direction_repeat_begins_at_32_and_question_blocks_vertical_moves)
     }
     M_Key(GAME_KEY_UP | GAME_KEY_DOWN);
     M_Key(GAME_KEY_SHOT);
-    CHECK_EQ_STR(g_Scores->lists[0].entries[0].name, "C?      ");
+    CHECK_EQ_STR(g_HighScores->lists[0].entries[0].name, "C?      ");
     Arena_Free(&fixture.arena);
 }
 
@@ -538,7 +541,7 @@ TEST(debouncing_does_not_enter_a_name_letter_with_the_previous_scene_key)
         for (size_t edge = 0; edge < 60; edge++) {
             M_Edge(GAME_KEY_SHOT);
         }
-        const HIGH_SCORE *const entry = &g_Scores->lists[0].entries[0];
+        const HIGH_SCORE *const entry = &g_HighScores->lists[0].entries[0];
         CHECK_EQ_INT(entry->name[0], fix != 0 ? ' ' : 'A');
         CHECK_EQ_INT(entry->name[1], ' ');
         if (fix != 0) {

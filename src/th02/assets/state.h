@@ -2,9 +2,9 @@
 
 #include "th02/assets/loaders/data.h"
 #include "th02/assets/loaders/ending.h"
+#include "th02/assets/loaders/high_scores.h"
 #include "th02/assets/loaders/music_room.h"
 #include "th02/assets/loaders/options.h"
-#include "th02/assets/loaders/scores.h"
 #include "th02/assets/loaders/select.h"
 #include "th02/assets/loaders/sprites.h"
 #include "th02/assets/loaders/title.h"
@@ -18,7 +18,7 @@ typedef struct {
     OPTIONS_ASSETS options;
     MUSIC_ROOM_ASSETS music_room;
     SELECT_ASSETS select;
-    SCORES_ASSETS scores;
+    HIGH_SCORES_ASSETS scores;
     GAMEPLAY_ASSETS gameplay;
     MUSIC_ASSETS music;
     ENDING_ASSETS ending;

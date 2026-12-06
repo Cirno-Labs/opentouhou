@@ -7,7 +7,7 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/session.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
@@ -634,7 +634,7 @@ static void M_Clear(void)
     M_MenuInit();
     m_Opening.assets = &g_Assets->title;
     m_Opening.settings = g_Settings;
-    m_Opening.high_scores = g_Scores;
+    m_Opening.high_scores = g_HighScores;
 }
 
 // Starts the demo that the menu chose, then MAIN or MAINE.

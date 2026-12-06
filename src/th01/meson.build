@@ -90,7 +90,7 @@ th01_program_lib = static_library(
   'scenes/options.c',
   'scenes/pause.c',
   'scenes/route_select.c',
-  'scenes/scores.c',
+  'scenes/high_scores.c',
   'scenes/title.c',
   th01_version,
   implicit_include_directories: false,

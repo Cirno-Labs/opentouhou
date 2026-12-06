@@ -4,11 +4,11 @@
 #include "th02/scenes/ending.h"
 #include "th02/scenes/game_over.h"
 #include "th02/scenes/gameplay.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/pause.h"
-#include "th02/scenes/scores.h"
 #include "th02/scenes/select.h"
 #include "th02/scenes/title.h"
 

@@ -13,7 +13,7 @@
 #include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/scene.h"
-#include "th03/scenes/scores.h"
+#include "th03/scenes/high_scores.h"
 #include "th03/scenes/title.h"
 #include "th03/version.h"
 #include "th03/wait.h"
@@ -96,7 +96,7 @@ static RESULT M_Init(void)
     MUST(GameplayAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.battle));
-    MUST(ScoresAssets_Load(
+    MUST(HighScoresAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.scores));
     MUST(WinnerAssets_Load(
@@ -200,7 +200,7 @@ static bool M_Tick(const void *const input)
     const bool running = Scene_Update();
     Settings_Set(&g_Session->options);
     Present_Draw();
-    if (!Result_Log(Scores_FlushSaves(), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR)) {
         return false;
     }
     return running;

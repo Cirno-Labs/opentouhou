@@ -8,11 +8,11 @@
 
 // Writes the high scores to the user files when a name entry changed them
 // since the last write.
-RESULT Scores_FlushSaves(void);
+RESULT HighScores_FlushSaves(void);
 
 // Shows the scores from the title, or enters a name after a story, then
 // moves on to the bonus, the continue prompt or the opening.
-extern const SCENE_STRATEGY g_SceneScores;
+extern const SCENE_STRATEGY g_SceneHighScores;
 
 // The high scores, which the name entry changes.
-extern const HIGH_SCORES *const g_Scores;
+extern const HIGH_SCORES *const g_HighScores;
