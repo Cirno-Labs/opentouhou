@@ -146,11 +146,11 @@ static void M_Choice(const int32_t choice, const uint8_t color)
 {
     const bool music = m_Phase == M_MUSIC;
     const int32_t top = music ? M_Top(3) + choice * 40 : M_Top(5) + choice * 20;
-    Video_Restore16((GFX_RECT) { 228, top, 176, 16 });
+    Video_RestoreRect16((GFX_RECT) { 228, top, 176, 16 });
     char text[256];
     if (music) {
         if (choice == 0) {
-            Video_Restore16((GFX_RECT) { 228, top + 20, 192, 16 });
+            Video_RestoreRect16((GFX_RECT) { 228, top + 20, 192, 16 });
             snprintf(text, sizeof(text), "%s%.2d", m_MusicItems[0], m_Track);
             M_Text(text, 228, top, color);
             M_Text(m_TrackTitles[m_Track], 228, top + 20, color);
@@ -215,7 +215,8 @@ static void M_Menu(void)
     const int8_t selection = g_Menu->selection;
     if (events.redraw) {
         const int32_t erased = music ? 5 : 4;
-        Video_Restore16((GFX_RECT) { 220, M_Top(erased), 176, erased * 20 });
+        Video_RestoreRect16(
+            (GFX_RECT) { 220, M_Top(erased), 176, erased * 20 });
         for (int32_t i = 0; i < count; i++) {
             M_Choice(i, 5);
         }

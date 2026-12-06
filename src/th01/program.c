@@ -164,7 +164,7 @@ static bool M_Tick(const void *const input)
     }
     const bool running = Scene_Update();
     if (running) {
-        Present_Frame(Scene_IsOpen(SCENE_GAMEPLAY));
+        Present_Draw(Scene_IsOpen(SCENE_GAMEPLAY));
     }
     M_Save();
     return running;
@@ -177,7 +177,7 @@ static void M_Shutdown(void)
     Music_Close();
     Audio_Free(m_Audio);
     m_Audio = nullptr;
-    Present_Close();
+    Present_Shutdown();
     Ending_Close();
     Gameplay_Close();
     Arena_Free(&m_Arena);

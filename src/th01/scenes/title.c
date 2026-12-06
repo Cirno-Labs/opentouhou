@@ -132,7 +132,8 @@ static void M_Choice(const int32_t choice, const uint8_t color)
 static void M_Lines(void)
 {
     for (int32_t i = 0; i < 2; i++) {
-        Video_Restore16((GFX_RECT) { 0, m_Title.line_y[i], VIDEO_WIDTH, 1 });
+        Video_RestoreRect16(
+            (GFX_RECT) { 0, m_Title.line_y[i], VIDEO_WIDTH, 1 });
     }
     for (int32_t i = 0; i < 2; i++) {
         int32_t y;
@@ -148,10 +149,10 @@ static void M_Lines(void)
 
 static void M_Window(void)
 {
-    Video_Copy(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
+    Video_CopyRect(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
     M_Image(&g_Assets->title.window, 15);
     Palette_Import(&m_Title.palette.resource, g_Assets->title.window.palette);
-    Video_Copy(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
+    Video_CopyRect(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
     m_Title.phase = M_MAIN;
     Rng_Seed(g_Session->frame_rand);
     Menu_Begin(MENU_PAGE_MAIN, 4, 0, 0, true);
@@ -162,7 +163,7 @@ static void M_MainMenu(void)
     const MENU_EVENTS events = Menu_Update(Input_SenseMenu(g_Tick->raw));
     const int8_t selection = g_Menu->selection;
     if (events.redraw) {
-        Video_Restore16((GFX_RECT) { 220, M_Top(5), 176, 5 * 20 });
+        Video_RestoreRect16((GFX_RECT) { 220, M_Top(5), 176, 5 * 20 });
         for (int32_t i = 0; i < 4; i++) {
             M_Choice(i, 5);
         }
@@ -212,7 +213,7 @@ static void M_Prompt(void)
         if (m_Title.prompt_frame % 70 < 50) {
             M_Text(m_Prompt, 244, M_Top(1), 15, GAME_TEXT_BOLD);
         } else {
-            Video_Restore16((GFX_RECT) { 244, M_Top(1), 120, 16 });
+            Video_RestoreRect16((GFX_RECT) { 244, M_Top(1), 120, 16 });
         }
         m_Title.prompt_frame = (m_Title.prompt_frame + 1) % 70;
     }
@@ -235,7 +236,7 @@ static RESULT M_Begin(const SCENE from)
     Palette_Import(&m_Title.palette.resource, assets->title.palette);
     Palette_Set(&m_Title.palette, &m_Title.palette.resource);
     Palette_ShowSolid(0, 0, 0);
-    Video_Copy(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
+    Video_CopyRect(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
     M_Image(&assets->revealed, -1);
     Palette_Import(&m_Title.palette.resource, assets->revealed.palette);
     Video_SelectDrawingPage(0);
@@ -283,7 +284,8 @@ static void M_Update(void)
             M_Lines();
             return;
         }
-        Video_Copy(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
+        Video_CopyRect(
+            1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
         m_Title.phase = M_PROMPT;
         [[fallthrough]];
     case M_PROMPT:

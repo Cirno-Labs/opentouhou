@@ -392,7 +392,7 @@ void Video_Mask(
     }
 }
 
-void Video_Copy(
+void Video_CopyRect(
     const int32_t source_page, const GFX_RECT source,
     const int32_t destination_page, const int32_t x, const int32_t y)
 {
@@ -417,7 +417,7 @@ void Video_Copy(
     }
 }
 
-void Video_Restore16(const GFX_RECT rectangle)
+void Video_RestoreRect16(const GFX_RECT rectangle)
 {
     Video_SelectDrawingPage(0);
     if (rectangle.width <= 0 || rectangle.height <= 0) {
@@ -437,7 +437,7 @@ void Video_Restore16(const GFX_RECT rectangle)
             (int32_t)(right - left),
             (int32_t)(bottom - top),
         };
-        Video_Copy(1, source, 0, source.x, source.y);
+        Video_CopyRect(1, source, 0, source.x, source.y);
     }
 }
 

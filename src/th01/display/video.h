@@ -84,13 +84,13 @@ void Video_Mask(
 
 // Copies between pages with the mapping and clipping of Video_Blit. Overlap
 // behaves as if all source pixels were read before any writes.
-void Video_Copy(
+void Video_CopyRect(
     int32_t source_page, GFX_RECT source, int32_t destination_page, int32_t x,
     int32_t y);
 
 // Restores page 1 to page 0, with the edges widened to multiples of 16.
 // Selects drawing page 0, even for an empty rectangle.
-void Video_Restore16(GFX_RECT rectangle);
+void Video_RestoreRect16(GFX_RECT rectangle);
 
 // Reads a rectangle of page into rows of stride bytes with the mapping and
 // clipping of Video_Blit, leaving the bytes of off-screen pixels unchanged.

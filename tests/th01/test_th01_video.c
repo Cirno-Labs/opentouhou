@@ -278,14 +278,14 @@ TEST(rectangle_copies_preserve_clipping_and_page_selection)
     Video_SelectDrawingPage(1);
     Video_Clear(7);
     Video_SelectVisiblePage(1);
-    Video_Copy(1, (GFX_RECT) { -1, -1, 4, 4 }, 0, 10, 10);
+    Video_CopyRect(1, (GFX_RECT) { -1, -1, 4, 4 }, 0, 10, 10);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 10), 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 11, 11), 7);
     CHECK_EQ_INT(Th01Test_Pixel(0, 13, 13), 7);
     CHECK_EQ_INT(Th01Test_Pixel(0, 14, 13), 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
-    Video_Copy(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
+    Video_CopyRect(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
     for (int32_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], 7);
     }
@@ -315,7 +315,7 @@ TEST(overlapping_copies_read_the_original_rectangle)
         Video_Blit(&image, (GFX_RECT) { 0, 0, 4, 3 }, 10, 10);
         const int32_t x = destinations[direction][0];
         const int32_t y = destinations[direction][1];
-        Video_Copy(0, (GFX_RECT) { 10, 10, 4, 3 }, 0, x, y);
+        Video_CopyRect(0, (GFX_RECT) { 10, 10, 4, 3 }, 0, x, y);
         for (int32_t row = 0; row < 3; row++) {
             for (int32_t col = 0; col < 4; col++) {
                 CHECK_EQ_INT(
@@ -332,20 +332,21 @@ TEST(word_aligned_restore_rounds_the_original_right_edge)
     M_Init(&arena);
     Video_SelectDrawingPage(1);
     Video_Clear(6);
-    Video_Restore16((GFX_RECT) { 15, 10, 2, 1 });
+    Video_RestoreRect16((GFX_RECT) { 15, 10, 2, 1 });
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(M_Count(6), 32);
     CHECK_EQ_INT(Th01Test_Pixel(0, 0, 10), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 31, 10), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 32, 10), 0);
-    Video_Restore16((GFX_RECT) { 639, 399, 2, 10 });
+    Video_RestoreRect16((GFX_RECT) { 639, 399, 2, 10 });
     CHECK_EQ_INT(Th01Test_Pixel(0, 624, 399), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 623, 399), 0);
     CHECK_EQ_INT(M_Count(6), 48);
     Video_SelectDrawingPage(1);
-    Video_Restore16((GFX_RECT) { 0, 0, 0, 10 });
+    Video_RestoreRect16((GFX_RECT) { 0, 0, 0, 10 });
     CHECK_EQ_INT(g_Video->drawing_page, 0);
-    Video_Restore16((GFX_RECT) { INT32_MAX, INT32_MIN, INT32_MAX, INT32_MAX });
+    Video_RestoreRect16(
+        (GFX_RECT) { INT32_MAX, INT32_MIN, INT32_MAX, INT32_MAX });
     CHECK_EQ_INT(M_Count(6), 48);
     Arena_Free(&arena);
 }
