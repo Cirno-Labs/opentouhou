@@ -80,7 +80,7 @@ static RESULT M_LoadSceneAssets(VFS *const files)
     MUST(Sprites_LoadLogo(files, allocator, &m_Assets.logo));
     MUST(Title_LoadAssets(files, allocator, &m_Assets.title));
     MUST(Options_LoadAssets(&font, allocator, &m_Assets.options));
-    MUST(MusicRoom_LoadAssets(files, &font, allocator, &m_Assets.music_room));
+    MUST(MusicRoom_Load(files, &font, allocator, &m_Assets.music_room));
     MUST(Select_LoadAssets(files, &font, allocator, &m_Assets.select));
     MUST(Scores_LoadAssets(files, allocator, &m_Assets.scores));
     return Ending_LoadAssets(files, &font, allocator, &m_Assets.ending);

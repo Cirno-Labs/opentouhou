@@ -443,7 +443,7 @@ static void M_Reset(void)
     M_InitRender();
 }
 
-RESULT MusicRoom_LoadAssets(
+RESULT MusicRoom_Load(
     VFS *const files, const FONTS_GLYPH_LOADER *const font,
     const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const assets)
 {

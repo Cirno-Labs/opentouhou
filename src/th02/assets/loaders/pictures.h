@@ -66,11 +66,11 @@ typedef struct {
 
 // Reads 4-bit RGB as value | (value << 4); as in retail, a short read keeps
 // the unread channels and expands them too.
-RESULT Pictures_ReadPalette(READER *reader, uint8_t colors[16][3]);
+RESULT Pictures_LoadPalette(READER *reader, uint8_t colors[16][3]);
 
 // Opens path and decodes one PI image; the allocator must free
 // individually. Fails with path in its message.
-RESULT Pictures_LoadPi(
+RESULT Pictures_Load(
     VFS *files, const char *path, VFS_MODE mode, const ALLOCATOR *allocator,
     PI_IMAGE *out);
 

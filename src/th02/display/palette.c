@@ -44,7 +44,7 @@ void Palette_Import(const GFX_COLOR colors[16])
 
 RESULT Palette_Recolor(READER *const reader)
 {
-    return Pictures_ReadPalette(reader, m_Palette.colors);
+    return Pictures_LoadPalette(reader, m_Palette.colors);
 }
 
 void Palette_Show(void)

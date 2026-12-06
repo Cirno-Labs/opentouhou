@@ -228,7 +228,7 @@ TEST(resource_rgb_decode_keeps_live_palette_independent)
     const uint8_t bytes[] = { 1, 2, 3 };
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(Result_Ignore(Pictures_ReadPalette(&reader, colors)));
+    CHECK(Result_Ignore(Pictures_LoadPalette(&reader, colors)));
     Reader_Close(&reader);
     CHECK_EQ_INT(colors[0][0], 17);
     CHECK_EQ_INT(colors[0][1], 34);

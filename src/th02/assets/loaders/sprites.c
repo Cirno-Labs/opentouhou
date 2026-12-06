@@ -446,7 +446,7 @@ static RESULT M_BombLoad(
         MUST(M_Bytes(
             files, "bomb1.bft", 80, (uint8_t *)out->text, sizeof(out->text)));
     }
-    MUST(Pictures_LoadPi(
+    MUST(Pictures_Load(
         files, m_BombPaths[shot_type], VFS_STREAM, out->allocator,
         &out->illustration));
     FAIL_IF(

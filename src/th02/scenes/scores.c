@@ -691,7 +691,7 @@ RESULT Scores_LoadAssets(
     Palette_GetDefaultColors(colors);
     READER rgb;
     MUST(Vfs_Open(files, "op_h.rgb", VFS_STREAM, &rgb));
-    const RESULT loaded = Pictures_ReadPalette(&rgb, colors);
+    const RESULT loaded = Pictures_LoadPalette(&rgb, colors);
     Reader_Close(&rgb);
     MUST(loaded);
     for (size_t i = 0; i < 16; i++) {
