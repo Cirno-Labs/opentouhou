@@ -675,7 +675,7 @@ bool Ending_SwitchTick(void)
     return true;
 }
 
-void Ending_Close(void)
+void Ending_Shutdown(void)
 {
     memset(&m_Ending, 0, sizeof(m_Ending));
     memset(&m_EndResult, 0, sizeof(m_EndResult));

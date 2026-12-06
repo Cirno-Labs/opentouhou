@@ -113,7 +113,7 @@ void Gameplay_Update(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     M_Run(raw, host_tick);
 }
 
-void Gameplay_Close(void)
+void Gameplay_Shutdown(void)
 {
     memset(&g_Gameplay, 0, sizeof(g_Gameplay));
     Stage_Leave();

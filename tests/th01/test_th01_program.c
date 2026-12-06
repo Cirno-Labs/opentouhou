@@ -243,7 +243,7 @@ const SCENE_STRATEGY g_SceneOptions = {
     .update = M_TitleUpdate,
 };
 
-void Score_Close(void)
+void Score_End(void)
 {
 }
 
@@ -265,7 +265,7 @@ bool Score_Tick(const INPUT_SAMPLE *input)
     return m_Fixture.finish_score;
 }
 
-void Ending_Close(void)
+void Ending_Shutdown(void)
 {
     memset(&m_EndResult, 0, sizeof(m_EndResult));
 }
