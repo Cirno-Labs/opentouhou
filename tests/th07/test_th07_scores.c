@@ -337,7 +337,7 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     CHECK(memcmp(entry->name, "A       ", 9) == 0);
     CHECK(memcmp(entry->date, "12/24", 6) == 0);
     LAST_NAME_RECORD last_name = {};
-    CHECK(Saves_CopyLastName(Saves_GetScoreFile(), &last_name));
+    CHECK(Saves_LoadLastName(Saves_GetScoreFile(), &last_name));
     CHECK(memcmp(last_name.name, "A       ", 9) == 0);
     M_Teardown();
 }

@@ -820,17 +820,17 @@ TEST(play_stats_take_the_last_record_and_last_name_the_first)
     M_PutPlayStats(&chunks, 8);
     SCORE_FILE file = M_Read(&chunks);
     PLAY_STATS_RECORD stats = {};
-    Saves_CopyPlayStats(&file, &stats);
+    Saves_LoadPlayStats(&file, &stats);
     CHECK_EQ_INT(stats.play_hours, 8);
     LAST_NAME_RECORD name = {};
-    CHECK(Saves_CopyLastName(&file, &name));
+    CHECK(Saves_LoadLastName(&file, &name));
     CHECK_EQ_INT(name.name[11], 'A');
     Saves_FreeScoreFile(&file);
     const SCORE_FILE empty = {};
     stats.play_hours = 9;
-    Saves_CopyPlayStats(&empty, &stats);
+    Saves_LoadPlayStats(&empty, &stats);
     CHECK_EQ_INT(stats.play_hours, 9);
-    CHECK(!Saves_CopyLastName(&empty, &name));
+    CHECK(!Saves_LoadLastName(&empty, &name));
 }
 
 TEST(load_stops_at_a_record_past_the_data)
@@ -1008,10 +1008,10 @@ TEST(write_then_read_round_trips_every_record)
     CHECK(memcmp(&cards[0x8c], &expected_card, sizeof(expected_card)) == 0);
     CHECK_EQ_INT(cards[0x8b].header.magic, 0);
     LAST_NAME_RECORD name;
-    CHECK(Saves_CopyLastName(&file, &name));
+    CHECK(Saves_LoadLastName(&file, &name));
     CHECK(memcmp(&name, &m_LastName, sizeof(name)) == 0);
     PLAY_STATS_RECORD stats;
-    Saves_CopyPlayStats(&file, &stats);
+    Saves_LoadPlayStats(&file, &stats);
     CHECK(memcmp(&stats, &m_PlayStats, sizeof(stats)) == 0);
     Saves_FreeScoreFile(&file);
 }

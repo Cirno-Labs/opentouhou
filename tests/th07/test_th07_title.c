@@ -224,9 +224,9 @@ static void M_SaveRecords(void (*const set)(void))
     Progress_LoadTitleProgress();
     Progress_LoadPlayStats();
     set();
-    Saves_LoadScoreLists(lists);
+    Saves_LoadScoreLists(Saves_GetScoreFile(), lists);
     LAST_NAME_RECORD last_name;
-    Saves_LoadLastName(&last_name);
+    Saves_LoadLastName(Saves_GetScoreFile(), &last_name);
     Progress_SaveScoreLists(lists, &last_name);
 }
 

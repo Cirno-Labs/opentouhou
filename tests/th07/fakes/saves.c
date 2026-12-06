@@ -156,13 +156,7 @@ void Saves_LoadPractice(
 {
 }
 
-bool Saves_CopyLastName(
-    const SCORE_FILE *const file, LAST_NAME_RECORD *const name)
-{
-    return false;
-}
-
-void Saves_CopyPlayStats(
+void Saves_LoadPlayStats(
     const SCORE_FILE *const file, PLAY_STATS_RECORD *const stats)
 {
 }
@@ -175,6 +169,7 @@ void Saves_WriteScoreFile(
 }
 
 void Saves_LoadScoreLists(
+    const SCORE_FILE *const file,
     SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
 {
     if (fake_Saves.on_load_score_lists != nullptr) {
@@ -182,12 +177,13 @@ void Saves_LoadScoreLists(
     }
 }
 
-bool Saves_LoadLastName(LAST_NAME_RECORD *const name)
+bool Saves_LoadLastName(
+    const SCORE_FILE *const file, LAST_NAME_RECORD *const name)
 {
     return false;
 }
 
-void Saves_SaveScoreLists(
+void Saves_PutScoreLists(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const SCORE_RECORDS *const records)
 {

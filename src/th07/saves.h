@@ -316,13 +316,13 @@ void Saves_LoadPractice(
     PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
                             [SCORE_PRACTICE_DIFFICULTY_COUNT]);
 
-// Copies the first last-name record of file to name. Returns false, and
-// leaves name unchanged, when file has none.
-bool Saves_CopyLastName(const SCORE_FILE *file, LAST_NAME_RECORD *name);
+// Sets name to a blank last-name record, then copies the first one of
+// file over it. Returns whether file has one.
+bool Saves_LoadLastName(const SCORE_FILE *file, LAST_NAME_RECORD *name);
 
 // Copies the last play-statistics record of file to stats, or leaves stats
 // unchanged when file has none.
-void Saves_CopyPlayStats(const SCORE_FILE *file, PLAY_STATS_RECORD *stats);
+void Saves_LoadPlayStats(const SCORE_FILE *file, PLAY_STATS_RECORD *stats);
 
 // Writes a packed and encrypted score file: the header, a TH7K chunk, the
 // saved entries among the first ten of each list by difficulty and shot,
@@ -354,16 +354,13 @@ const SAVES_CLOCK *Saves_GetClock(void);
 // Returns whether Saves_RefuseReplays refuses every game.
 bool Saves_RefusesReplays(void);
 
-// Fills lists with the defaults, then inserts the high scores of score.dat.
+// Fills lists with the defaults, then inserts the high scores of file.
 void Saves_LoadScoreLists(
+    const SCORE_FILE *file,
     SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT]);
 
-// Sets name to a blank last-name record, then copies the one of score.dat
-// over it. Returns whether score.dat has one.
-bool Saves_LoadLastName(LAST_NAME_RECORD *name);
-
-// Saves score.dat from lists and records. Draws the file's key and random
-// byte from the gameplay RNG.
-void Saves_SaveScoreLists(
+// Replaces score.dat with one written from lists and records. Draws the
+// file's key and random byte from the gameplay RNG.
+void Saves_PutScoreLists(
     const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const SCORE_RECORDS *records);

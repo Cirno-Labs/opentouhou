@@ -191,7 +191,7 @@ void Progress_LoadPlayStats(void)
     stats->header.size = M_PLAY_STATS_SIZE;
     stats->header.size2 = stats->header.size;
     stats->header.version = 1;
-    Saves_CopyPlayStats(Saves_GetScoreFile(), stats);
+    Saves_LoadPlayStats(Saves_GetScoreFile(), stats);
 }
 
 void Progress_Load(void)
@@ -205,9 +205,10 @@ void Progress_Load(void)
 
 void Progress_Save(void)
 {
-    Saves_LoadScoreLists(m_Lists);
+    const SCORE_FILE *const file = Saves_GetScoreFile();
+    Saves_LoadScoreLists(file, m_Lists);
     LAST_NAME_RECORD last_name;
-    Saves_LoadLastName(&last_name);
+    Saves_LoadLastName(file, &last_name);
     Progress_Load();
     Progress_SaveScoreLists(m_Lists, &last_name);
 }
@@ -223,7 +224,7 @@ void Progress_SaveScoreLists(
         .last_name = last_name,
         .play_stats = &m_Progress.play_stats,
     };
-    Saves_SaveScoreLists(lists, &records);
+    Saves_PutScoreLists(lists, &records);
 }
 
 bool Progress_MarkCleared(
