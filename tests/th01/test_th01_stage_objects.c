@@ -6,7 +6,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/stage_objects.h"
 #include "th01/wait.h"
 
@@ -55,7 +55,7 @@ static void M_Init(CASE *const state)
 {
     *state = (CASE) {};
     Th01Test_ResetWorld();
-    g_Rng = 1;
+    Random_Seed(1);
     Arena_Init(&state->arena, "stage objects", 3 * 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
     state->saved_pages = Arena_Alloc(&state->arena, 2 * VIDEO_PAGE_SIZE);
@@ -88,9 +88,9 @@ TEST(boss_returns_before_allocation_rng_or_access)
     M_Begin(&state, true);
     CHECK_EQ_INT(g_StageObjects->card_count, 1);
     CHECK_EQ_INT(g_StageObjects->obstacle_count, 1);
-    const uint32_t rng = g_Rng;
+    const uint32_t rng = g_Random->seed;
     StageObjects_Init(nullptr, 4, false, nullptr, nullptr);
-    CHECK_EQ_INT(g_Rng, rng);
+    CHECK_EQ_INT(g_Random->seed, rng);
     CHECK_EQ_INT(g_StageObjects->card_count, 0);
     CHECK_EQ_INT(g_StageObjects->obstacle_count, 0);
     CHECK(g_StageObjects->entrance_done);
@@ -114,10 +114,10 @@ TEST(enumeration_snapshots_composition_and_copy_pages)
     state.layouts[0].cells[1][0].card = true;
     state.layouts[0].cells[0][1].obstacle = STAGE_DATA_PORTAL;
     Video_SelectDrawingPage(1);
-    uint32_t rng = g_Rng;
+    uint32_t rng = g_Random->seed;
     MasterRng_Next(&rng);
     M_Begin(&state, true);
-    CHECK_EQ_INT(g_Rng, rng);
+    CHECK_EQ_INT(g_Random->seed, rng);
     CHECK_EQ_INT(g_StageObjects->card_count, 2);
     CHECK_EQ_INT(g_StageObjects->obstacle_count, 2);
     CHECK_EQ_INT(g_StageObjects->cards[0].left, 96);
@@ -254,7 +254,7 @@ static void M_RunStages(
         }
         STAGE_RUN *const run = &runs[stage];
         run->objects = *g_StageObjects;
-        run->rng = g_Rng;
+        run->rng = g_Random->seed;
         const int32_t cards = g_StageObjects->card_count;
         const int32_t obstacles = g_StageObjects->obstacle_count;
         if (cards > 0) {
@@ -308,14 +308,14 @@ TEST(prepared_storage_matches_allocated_stages_without_growth)
     STAGE_RUN *const prepared = Arena_Alloc(&records, 15 * sizeof(STAGE_RUN));
     memset(allocated, 0, 15 * sizeof(STAGE_RUN));
     memset(prepared, 0, 15 * sizeof(STAGE_RUN));
-    const uint32_t rng = g_Rng;
+    const uint32_t rng = g_Random->seed;
     M_RunStages(&state, false, &records, allocated);
 
     ARENA storage;
     Arena_Init(&storage, "stage storage", 1024 * 1024);
     StageObjects_Clear();
     M_LoadVideo(&state);
-    g_Rng = rng;
+    Random_Seed(rng);
     StageObjects_Prepare(Arena_Allocator(&storage));
     const size_t used = storage.used;
     M_RunStages(&state, true, &records, prepared);

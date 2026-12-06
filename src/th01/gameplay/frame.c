@@ -12,12 +12,11 @@
 #include "th01/miss.h"
 #include "th01/missiles.h"
 #include "th01/particles.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 
 #include <string.h>
 
@@ -83,8 +82,8 @@ void Gameplay_Reset(void)
     Pellets_SetSpeed(g_Session->pellet_speed);
     Session_StoreResidentLives();
     Extend_Reset(g_Session->score);
-    Rng_Seed(g_Session->frame_rand);
-    Stage_BeginRun(g_Session->score, (uint8_t)(MasterRng_Next(&g_Rng) % 60));
+    Random_Seed(g_Session->frame_rand);
+    Stage_BeginRun(g_Session->score, (uint8_t)(Random_U15() % 60));
     g_Gameplay.boss_stage = g_Session->stage_id % 5 == 4;
     StageGroup_Activate(&g_GameplayAssets->groups[Session_GetStageGroup()]);
     Video_SelectDrawingPage(0);

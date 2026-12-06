@@ -1,9 +1,8 @@
 #include "th01/pellets.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/stage.h"
 
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 static void M_Put(
@@ -98,7 +97,7 @@ static void M_Portal(const PTN *const sprites, const int32_t slot)
         int32_t completed_loops = 0;
         while (true) {
             if (objects->obstacles[destination].type == STAGE_DATA_PORTAL
-                && MasterRng_Next(&g_Rng) % 4 == 0 && destination != slot) {
+                && Random_U15() % 4 == 0 && destination != slot) {
                 break;
             }
             destination++;
@@ -125,8 +124,8 @@ static void M_Portal(const PTN *const sprites, const int32_t slot)
             sprites, obstacle->frame == 30 ? 30 : 29, -1,
             objects->destination_left, objects->destination_top);
         if (obstacle->frame == 40) {
-            Orb_SetVelocityX(MasterRng_Next(&g_Rng) % 5);
-            const int16_t force = (int16_t)(MasterRng_Next(&g_Rng) % 19) - 9;
+            Orb_SetVelocityX(Random_U15() % 5);
+            const int16_t force = (int16_t)(Random_U15() % 19) - 9;
             Orb_NewForce(ORB_FORCE_IMMEDIATE, force);
             Orb_Teleport(objects->destination_left, objects->destination_top);
         }

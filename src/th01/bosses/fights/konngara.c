@@ -11,7 +11,7 @@
 #include "th01/hud_hp.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/stage.h"
@@ -19,7 +19,6 @@
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 #include "pc98/zun/sprite_sheet.h"
@@ -250,7 +249,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
 
 static uint16_t M_Random(const KONNGARA_ASSETS *const assets)
 {
-    return MasterRng_Next(&g_Rng);
+    return Random_U15();
 }
 
 static void M_Pi(
@@ -1404,7 +1403,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         m_Konngara.hit.invincible = false;
         m_Konngara.hp_bar_filled = false;
         m_Konngara.boss_palette = g_Palette.saved;
-        Rng_Seed(g_Session->frame_rand);
+        Random_Seed(g_Session->frame_rand);
         return true;
     }
     if (m_Konngara.status.phase < KONNGARA_PHASE_PATTERNS_1

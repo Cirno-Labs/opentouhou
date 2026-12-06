@@ -10,13 +10,12 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 
@@ -156,7 +155,7 @@ static void M_Add(
 static void M_Half(void)
 {
     if (m_Singyoku.status.frame == 10) {
-        m_Singyoku.direction = MasterRng_Next(&g_Rng) % 2 == 1 ? 1 : -1;
+        m_Singyoku.direction = Random_U15() % 2 == 1 ? 1 : -1;
     }
     if (m_Singyoku.status.frame < 100) {
         M_Accelerate(m_Singyoku.direction);
@@ -231,14 +230,14 @@ static void M_FireMan(const SINGYOKU_FIRE fire)
         : Boss_ByDifficulty(48, 64, 80, 96);
     for (int32_t i = 0; i < 10; i++) {
         if (fire == SINGYOKU_FIRE_DOWN) {
-            const uint8_t angle = (uint8_t)(MasterRng_Next(&g_Rng) % 128);
+            const uint8_t angle = (uint8_t)(Random_U15() % 128);
             M_Add(
                 Math16_Wrap(m_Singyoku.sphere.left + 44),
                 Math16_Wrap(m_Singyoku.sphere.top + 44), angle,
                 m_Singyoku.pattern_state, PELLET_REGULAR, 0);
         } else {
-            const int16_t dx = (int16_t)(MasterRng_Next(&g_Rng) % 96);
-            const int16_t dy = (int16_t)(MasterRng_Next(&g_Rng) % 96);
+            const int16_t dx = (int16_t)(Random_U15() % 96);
+            const int16_t dy = (int16_t)(Random_U15() % 96);
             M_Add(
                 Math16_Wrap(m_Singyoku.sphere.left + dx),
                 Math16_Wrap(m_Singyoku.sphere.top + dy), 0, 0,
@@ -523,9 +522,8 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
                 break;
             }
             if (m_Singyoku.status.frame == 0) {
-                m_Singyoku.pattern = m_Singyoku.pattern == 4
-                    ? (int16_t)(MasterRng_Next(&g_Rng) % 4)
-                    : 4;
+                m_Singyoku.pattern =
+                    m_Singyoku.pattern == 4 ? (int16_t)(Random_U15() % 4) : 4;
             }
         }
         const uint8_t flash[] = { 13 };

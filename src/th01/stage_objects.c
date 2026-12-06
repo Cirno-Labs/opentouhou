@@ -1,9 +1,7 @@
 #include "th01/stage_objects.h"
 
 #include "th01/display/sprite.h"
-#include "th01/rng.h"
-
-#include "pc98/zun/master_rng.h"
+#include "th01/random.h"
 
 #include <string.h>
 
@@ -145,7 +143,7 @@ static void M_Instantiate(
                 (size_t)m_StageObjects.obstacle_count * sizeof(STAGE_OBSTACLE));
         }
     }
-    MasterRng_Next(&g_Rng);
+    Random_U15();
     int32_t card = 0;
     for (int32_t y = 0; y < 10; y++) {
         for (int32_t x = 0; x < 20; x++) {

@@ -30,7 +30,7 @@ th01_lib = static_library(
   'hud_hp.c',
   'extend.c',
   'player/shots.c',
-  'rng.c',
+  'random.c',
   'assets/loaders/pellet_assets.c',
   'shootout_lasers.c',
   'pellets.c',

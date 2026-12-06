@@ -1,10 +1,9 @@
 #include "th01/particles.h"
 
 #include "th01/display/sprite.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -72,7 +71,7 @@ static void M_Spawn(const PARTICLES_ORIGIN origin, const uint32_t i)
     }
     *alive = 1;
     const uint8_t speed =
-        (uint8_t)(MasterRng_Next(&g_Rng) % m_Particles.velocity_max + 1);
+        (uint8_t)(Random_U15() % m_Particles.velocity_max + 1);
     if (i == PARTICLES_COUNT) {
         m_Particles.cycle = speed;
     } else {
@@ -81,9 +80,9 @@ static void M_Spawn(const PARTICLES_ORIGIN origin, const uint32_t i)
     if (i % 2 == 0) {
         if (origin == PARTICLES_RIGHT || origin == PARTICLES_LEFT) {
             M_SetX(i, origin == PARTICLES_RIGHT ? 639 * 16 : 0);
-            M_SetY(i, (int16_t)(MasterRng_Next(&g_Rng) % 400 * 16));
+            M_SetY(i, (int16_t)(Random_U15() % 400 * 16));
         } else {
-            M_SetX(i, (int16_t)(MasterRng_Next(&g_Rng) % 640 * 16));
+            M_SetX(i, (int16_t)(Random_U15() % 640 * 16));
             M_SetY(
                 i,
                 origin >= PARTICLES_BOTTOM_RIGHT
@@ -92,7 +91,7 @@ static void M_Spawn(const PARTICLES_ORIGIN origin, const uint32_t i)
                     : 0);
         }
     } else if (origin == PARTICLES_TOP || origin == PARTICLES_BOTTOM) {
-        M_SetX(i, (int16_t)(MasterRng_Next(&g_Rng) % 640 * 16));
+        M_SetX(i, (int16_t)(Random_U15() % 640 * 16));
         M_SetY(i, origin == PARTICLES_TOP ? 0 : 399 * 16);
     } else {
         M_SetX(
@@ -100,7 +99,7 @@ static void M_Spawn(const PARTICLES_ORIGIN origin, const uint32_t i)
             origin >= PARTICLES_TOP_RIGHT && origin <= PARTICLES_BOTTOM_RIGHT
                 ? 639 * 16
                 : 0);
-        M_SetY(i, (int16_t)(MasterRng_Next(&g_Rng) % 400 * 16));
+        M_SetY(i, (int16_t)(Random_U15() % 400 * 16));
     }
     switch (origin) {
     case PARTICLES_TOP:

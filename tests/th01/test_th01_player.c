@@ -8,7 +8,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -61,7 +61,7 @@ static void M_Case(CASE *const state)
     Player_MoveTo(304);
     Player_SetBombs(3);
     Orb_Teleport(304, 368);
-    g_Rng = 1;
+    Random_Seed(1);
     Input_Init();
     Player_Reset(DIFFICULTY_NORMAL);
 }

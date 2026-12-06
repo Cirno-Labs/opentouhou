@@ -17,7 +17,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/stage.h"
@@ -36,7 +36,7 @@ static inline void Th01Test_ResetWorld(void)
     Palette_Init(&g_Palette);
     memset(&g_StagePalette, 0, sizeof(g_StagePalette));
     Boss_Init();
-    g_Rng = 0;
+    Random_Seed(0);
     StageObjects_Clear();
     Stage_Init();
     StageOrb_Init();

@@ -14,11 +14,9 @@
 #include "th01/player.h"
 #include "th01/player/shots.h"
 #include "th01/program.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/stage.h"
 #include "th01/wait.h"
-
-#include "pc98/zun/master_rng.h"
 
 #include <string.h>
 
@@ -212,7 +210,7 @@ static RESULT M_Begin(const SCENE from)
 {
     Items_Reset();
     Orb_Put(Gameplay_StageSprites(), g_Orb->left, g_Orb->top, 0);
-    const int16_t image = MasterRng_Next(&g_Rng) % 8 == 0 ? 23 : 22;
+    const int16_t image = Random_U15() % 8 == 0 ? 23 : 22;
     Sprite_PtnPut(
         &g_Assets->gameplay.miko, image, -1, g_Player->left, PLAYER_TOP);
     for (int32_t i = 0; i < 5; i++) {

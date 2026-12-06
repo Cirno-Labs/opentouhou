@@ -1,9 +1,8 @@
 #include "th01/invincibility.h"
 
 #include "th01/display/sprite.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/sprite_sheet.h"
 
 #include <string.h>
@@ -77,11 +76,9 @@ void Invincibility_UpdateAndRender(
             if (state->frame[i] == 9) {
                 Sprite_Restore16(state->left[i], state->top[i], 16, 8);
             }
-            state->left[i] =
-                (int16_t)(MasterRng_Next(&g_Rng) % 48 + g_Player->left - 8);
-            state->top[i] =
-                (int16_t)(MasterRng_Next(&g_Rng) % 48 + PLAYER_TOP - 16);
-            state->frame[i] = (int16_t)(MasterRng_Next(&g_Rng) % 7 + 1);
+            state->left[i] = (int16_t)(Random_U15() % 48 + g_Player->left - 8);
+            state->top[i] = (int16_t)(Random_U15() % 48 + PLAYER_TOP - 16);
+            state->frame[i] = (int16_t)(Random_U15() % 7 + 1);
         }
         if (state->top[i] >= 0 && state->top[i] < 632) {
             const int32_t frame = state->frame[i];

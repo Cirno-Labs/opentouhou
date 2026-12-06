@@ -8,7 +8,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
@@ -52,7 +52,7 @@ static void M_Init(CASE *const state, const uint8_t hp)
     Th01Test_ResetWorld();
     Orb_Teleport(96, 128);
     Player_MoveTo(500);
-    g_Rng = 1;
+    Random_Seed(1);
     Arena_Init(&state->arena, "stage", 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
     state->sprites =
@@ -116,7 +116,7 @@ TEST(card_scores_caps_widths_and_synchronous_order)
             TestSession_Edit()->stage_id = 19;
             TestSession_Edit()->settings.difficulty = difficulty;
             const ORB orb = *g_Orb;
-            const uint32_t rng = g_Rng;
+            const uint32_t rng = g_Random->seed;
             Stage_HitTestCards();
             const uint32_t square = (uint32_t)(int32_t)Math16_Wrap(
                 (int32_t)combos[variant] * combos[variant]);
@@ -131,7 +131,7 @@ TEST(card_scores_caps_widths_and_synchronous_order)
                 combos[variant] == 32767 ? 32767 : combos[variant] + 1);
             CHECK_EQ_INT(g_StageObjects->cards[0].flag, STAGE_CARD_FLIPPING);
             CHECK(memcmp(&orb, g_Orb, sizeof(ORB)) == 0);
-            CHECK_EQ_INT(g_Rng, rng);
+            CHECK_EQ_INT(g_Random->seed, rng);
             CHECK_EQ_INT(M_Item(&state), POINT_PIXEL);
             Arena_Free(&state.arena);
         }
@@ -148,13 +148,13 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
                 Player_StartBombDamage();
             }
             Stage_BeginRun(g_Stage->score, (uint8_t)cycle);
-            const uint32_t rng = g_Rng;
+            const uint32_t rng = g_Random->seed;
             Stage_HitTestCards();
             const uint8_t next = (uint8_t)(cycle + 1);
             const bool drop = cycle % 10 == 0;
             const bool reset = drop && next >= 140;
             CHECK_EQ_INT(g_Stage->flip_cycle, reset ? 1 : next);
-            CHECK_EQ_INT(g_Rng, rng);
+            CHECK_EQ_INT(g_Random->seed, rng);
             const int32_t item = !drop //
                 ? 0
                 : reset && !damaging //
@@ -181,11 +181,11 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
             CHECK_EQ_INT(g_StageObjects->cards[0].flag, flag);
             Player_StartBombDamage();
             Orb_Teleport(500, g_Orb->top);
-            g_Rng = seed;
+            Random_Seed(seed);
             uint32_t expected = seed;
             const bool selected = MasterRng_Next(&expected) % 4 != 0;
             Stage_HitTestCards();
-            CHECK_EQ_INT(g_Rng, expected);
+            CHECK_EQ_INT(g_Random->seed, expected);
             CHECK_EQ_INT(g_Stage->combo, selected && flag == 0);
             Arena_Free(&state.arena);
         }

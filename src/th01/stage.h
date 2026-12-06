@@ -47,7 +47,7 @@ extern const STAGE_STATE *const g_Stage;
 void Stage_Init(void);
 
 // Starts a run's gameplay with the session score. Draw flip_cycle once per
-// gameplay begin as MasterRng_Next(rng) % 60, not at each stage change.
+// gameplay begin as Random_U15() % 60, not at each stage change.
 void Stage_BeginRun(uint32_t score, uint8_t flip_cycle);
 
 // Enters a stage with its boss, or BOSS_NONE.
