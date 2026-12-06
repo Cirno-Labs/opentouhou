@@ -46,11 +46,8 @@ static void M_Face(const DIALOGUE_RENDER *const render, const int16_t image)
     if (top >= 400) {
         top -= 400;
     }
-    ASSERT(g_DrawGrcg->mode == 0);
     if (image == 255) {
-        Draw_ChargerSetColor(0);
         Draw_BoxFill(g_DrawClip, 40, top, 87, top + 47, 0);
-        Draw_ChargerDisable();
         return;
     }
     ASSERT(image >= 0 && image + 34 < render->assets->faces.count);
@@ -162,7 +159,6 @@ static void M_BeginSlide(
 {
     ASSERT(g_PlayfieldPages->front < 2 && g_PlayfieldPages->back < 2);
     ASSERT(g_PlayfieldPages->scroll >= 0 && g_PlayfieldPages->scroll < 400);
-    ASSERT(g_DrawGrcg->mode == 0);
     slide->patterns = patterns;
     slide->leave = leave;
     slide->pending = false;
@@ -261,11 +257,8 @@ static void M_Circles(const int radius, const bool erase)
 {
     const CLIP *const clip = g_DrawClip;
     const MATH16_VECTOR center = { 224, 144 };
-    Draw_ChargerSetColor(erase ? 0 : 10);
     Draw_CircleFill(clip, center, radius, erase ? 0 : 10);
-    Draw_ChargerSetColor(erase ? 0 : 13);
     Draw_Circle(clip, center, (radius % 50) * 4, erase ? 0 : 13);
-    Draw_ChargerSetColor(erase ? 0 : 15);
     Draw_Circle(clip, center, (radius % 30) * 7, erase ? 0 : 15);
 }
 
@@ -301,10 +294,8 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
             Wait_Delay(&summon->wait, 1);
             return false;
         }
-        Draw_ChargerSetColor(0);
         const CLIP *const clip = g_DrawClip;
         Draw_BoxFill(clip, clip->left, clip->top, clip->right, clip->bottom, 0);
-        Draw_ChargerDisable();
         if (summon->draw != nullptr) {
             summon->draw(summon->patterns);
         }

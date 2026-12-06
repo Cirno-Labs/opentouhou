@@ -57,7 +57,6 @@ static void M_Value(
     const int16_t y = 256 + selection * 16;
     const TEXT_GAIJI text = Text_ToGaiji(value);
     Text_PutGaijiString(x / 8, y / 16, text.glyphs, attribute);
-    ASSERT(g_DrawGrcg->mode == 0);
     Video_RestoreRect16(x, y + 4, length * 16 + excess, 16);
     Draw_GaijiString(glyphs, x + 4, y + 4, 16, text.glyphs, 0);
 }
@@ -66,7 +65,6 @@ static void M_InitRender(const GAIJI *const glyphs, const FONTS_TEXT text[3])
 {
     Text_ClearConsole();
     Video_ShowPage(1);
-    Draw_ChargerDisable();
     Video_CopyPage(0);
     for (size_t i = 0; i < 4; i++) {
         Draw_GaijiString(
@@ -99,7 +97,6 @@ static void M_PutRender(
                 selection == 2 ? settings->lives + 1 : settings->bombs;
             ASSERT(digit >= 0 && digit <= 5);
             Text_PutGaiji(49, 16 + selection, GAIJI_DIGIT_0 + digit, attribute);
-            ASSERT(g_DrawGrcg->mode == 0);
             Video_RestoreRect16(392, 260 + selection * 16, 32, 16);
             Draw_Gaiji(
                 glyphs, 396, 260 + selection * 16, GAIJI_DIGIT_0 + digit, 0,
@@ -109,7 +106,6 @@ static void M_PutRender(
         const size_t value = settings->reduce_effects ? 2 : 1;
         Text_PutText(24, 20, &reduction[0].cells, UINT16_MAX, attribute);
         Text_PutText(45, 20, &reduction[value].cells, UINT16_MAX, attribute);
-        ASSERT(g_DrawGrcg->mode == 0);
         Video_RestoreRect16(360, 324, 128, 16);
         M_TextShadow(reduction, value, 364, 324);
     } else if (selection == 5) {

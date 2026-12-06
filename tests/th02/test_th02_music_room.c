@@ -71,7 +71,6 @@ static FIXTURE *M_Init(void)
     }
     Video_SetSplit(123, 41, 82);
     Draw_ClipReset();
-    Draw_ChargerInit();
     Palette_Init(Video_SetDac);
     TestInit_Begin();
     CHECK(IS_OK(g_SceneMusicRoom.init()));
@@ -146,10 +145,6 @@ TEST(begin_composes_the_room_and_quit_restores_the_menu)
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->palette[15].green, 255);
     CHECK_EQ_INT(g_Video->palette[15].red, 0);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    for (int i = 0; i < 4; i++) {
-        CHECK_EQ_INT(g_DrawGrcg->tiles[i], 0);
-    }
     for (int page = 0; page < 2; page++) {
         for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i++) {
             CHECK_EQ_INT(g_Video->pages[page][i], 4);

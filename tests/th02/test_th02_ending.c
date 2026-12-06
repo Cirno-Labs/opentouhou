@@ -59,7 +59,6 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     m_Songs = 0;
     m_Song = -1;
     TestPalette_Zero();
-    Draw_ChargerInit();
     Text_InitRam();
     memset(f, 0, sizeof(*f));
     Arena_Init(&f->arena, "Ending owner test", 8 * 1024 * 1024);
@@ -356,7 +355,6 @@ TEST(credits_reach_the_verdict_with_music_or_fallback)
         CHECK_EQ_INT(credits, music ? 699 : 2283);
         CHECK_EQ_INT(g_WaitVSync->count2, accepted);
         CHECK_EQ_INT(g_Palette->tone, 0);
-        CHECK_EQ_INT(g_DrawGrcg->mode, 0);
         CHECK_EQ_INT(M_Songs(), 2);
         Arena_Free(&f.arena);
     }
@@ -453,7 +451,6 @@ TEST(verdict_runs_all_rows_with_counter_waits_and_separate_skill_reveals)
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK(memcmp(&session, g_Session, sizeof(session)) == 0);
     CHECK(M_Update(nullptr, false, 0).complete);
     M_VerdictFree(f);

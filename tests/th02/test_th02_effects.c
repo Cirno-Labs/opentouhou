@@ -33,7 +33,6 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
     TestVideo_Init();
     Draw_ClipReset();
     Palette_Init(Video_SetDac);
-    Draw_ChargerInit();
     f->slowdown = 1;
     Background_Init();
     Effects_InitWeather();
@@ -76,7 +75,6 @@ TEST(weather_spawns_after_ring_draw_and_cleans_both_page_footprints)
     CHECK_EQ_INT(fake_Random.cursor, 2);
     CHECK_EQ_INT(g_Video->pages[0][20 * 640 + 300], 3);
     CHECK_EQ_INT(g_Video->pages[0][21 * 640 + 301], 3);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     M_SetPages(1, 0);
     Effects_InvalidateWeather();
     CHECK_EQ_INT(g_Background->cache.columns[17], 1);
@@ -111,7 +109,6 @@ TEST(vortex_runs_sound_shake_palette_and_slowdown_at_original_boundaries)
     }
 
     CHECK_EQ_INT(fake_Random.cursor, 0);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     TestSound_Free(&sound);
     M_Free();
 }
@@ -189,7 +186,6 @@ TEST(portal_restores_and_ors_only_intensity_on_back_page_zero)
                 }
             }
             CHECK(memcmp(expected, g_Video->pages[0], VIDEO_PAGE_SIZE) == 0);
-            CHECK_EQ_INT(g_DrawGrcg->mode, 0);
             CHECK_EQ_INT(fake_Random.cursor, 0);
             for (unsigned x = 0; x < TILE_COLUMNS; x++) {
                 CHECK_EQ_INT(g_Background->cache.columns[x], 0);

@@ -145,7 +145,6 @@ void Effects_InvalidateSparks(void)
 void Effects_UpdateSparks(const SPARK_IMAGES *const images)
 {
     ASSERT(g_PlayfieldPages->back < 2);
-    Draw_ChargerSetColor(14);
     for (size_t i = 0; i < SPARK_COUNT; i++) {
         SPARK *const spark = &m_Sparks.slots[i];
         if (spark->state != ENTITY_ACTIVE) {
@@ -176,7 +175,6 @@ void Effects_UpdateSparks(const SPARK_IMAGES *const images)
             M_PutSpark(images, left, rolled, spark->age & 7);
         }
     }
-    Draw_ChargerDisable();
 }
 
 static WEATHER m_Weather;
@@ -233,7 +231,6 @@ static void M_Dot(const int16_t left, const uint16_t top, const uint8_t color)
 
 static void M_Particles(const uint8_t color)
 {
-    Draw_ChargerSetColor(color);
     for (size_t i = 0; i < WEATHER_PARTICLE_COUNT; i++) {
         WEATHER_PARTICLE *const p = &m_Weather.particles[i];
         if (p->state != ENTITY_ACTIVE) {
@@ -252,7 +249,6 @@ static void M_Particles(const uint8_t color)
             M_Dot(point->x, top, color);
         }
     }
-    Draw_ChargerDisable();
 }
 
 static void M_Storm(const bool reduce_effects)
@@ -353,7 +349,6 @@ static void M_Vortex(uint8_t *const slowdown)
         m_Weather.vortex_frame = 200;
     }
     Palette_Show();
-    Draw_ChargerSetColor(7);
     for (unsigned i = 0; i < 64; i++) {
         const uint8_t angle = m_Weather.angle + i * 4;
         const int16_t left =
@@ -369,7 +364,6 @@ static void M_Vortex(uint8_t *const slowdown)
         const int16_t y = (int16_t)rolled;
         Draw_BoxFill(g_DrawClip, left, y, left, y, 7);
     }
-    Draw_ChargerDisable();
 }
 
 static void M_Portal(void)
@@ -406,7 +400,6 @@ static void M_Portal(void)
             top -= 400;
         }
     }
-    Draw_ChargerDisable();
 }
 
 void Effects_InitWeather(void)

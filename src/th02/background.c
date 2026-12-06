@@ -78,13 +78,6 @@ static void M_CopyRows(
     const uint8_t keep = mode == TILE_COPY_INTENSITY ? 7 : 0;
     const uint8_t copy = mode == TILE_COPY_INTENSITY ? 8 : 255;
     for (size_t row = 0; row < (size_t)height; row++) {
-        for (uint8_t plane = 0; plane < 4; plane++) {
-            Draw_ChargerLoadTile(
-                plane,
-                Video_ReadPlaneByte(
-                    g_Video->drawing_page, plane,
-                    (uint16_t)(source + row * 80 + (source & 1))));
-        }
         Video_CopyWord(
             (uint16_t)(destination + row * 80), (uint16_t)(source + row * 80),
             keep, copy);
@@ -115,7 +108,6 @@ static void M_CopyLines(
 static void M_Black(const uint16_t destination)
 {
     M_CheckWords(destination, 16);
-    ASSERT(g_DrawGrcg->mode == 0xc0);
     for (size_t row = 0; row < 16; row++) {
         Video_WriteCopyLatch((uint16_t)(destination + row * 80));
     }
@@ -124,9 +116,6 @@ static void M_Black(const uint16_t destination)
 static void M_Flush(const TILE_COPY_MODE mode)
 {
     const bool black = m_Background.cache.mode == TILE_BLACK;
-    if (black) {
-        Draw_ChargerSetColor(0);
-    }
     if (black || m_Background.cache.mode == TILE_IMAGES) {
         for (size_t x = 0; x < TILE_COLUMNS; x++) {
             if (m_Background.cache.redraw_all != 1
@@ -148,9 +137,6 @@ static void M_Flush(const TILE_COPY_MODE mode)
                 }
             }
         }
-    }
-    if (black) {
-        Draw_ChargerDisable();
     }
     memset(m_Background.cache.dirty, 0, sizeof(m_Background.cache.dirty));
     memset(m_Background.cache.columns, 0, sizeof(m_Background.cache.columns));
@@ -222,10 +208,8 @@ void Background_RepaintAll(void)
         }
     } else {
         const CLIP vertical = { 0, g_DrawClip->top, 639, g_DrawClip->bottom };
-        Draw_ChargerSetColor(0);
         Draw_BoxFill(&vertical, 32, 16, 423, 384, 0);
     }
-    Draw_ChargerDisable();
 }
 
 void Background_RestoreIntensity(void)
@@ -236,7 +220,6 @@ void Background_RestoreIntensity(void)
 
 static void M_SetSources(const MPN *const tiles)
 {
-    ASSERT(g_DrawGrcg->mode == 0);
     for (size_t image = 0; image < TILE_SOURCE_COUNT; image++) {
         const int16_t left = (int16_t)(576 + image / 25 * 16);
         const int16_t top = (int16_t)(image % 25 * 16);
@@ -297,7 +280,6 @@ void Background_SetTile(
     M_CopyRows(destination, source, 16, TILE_COPY_ALL);
     Video_AccessPage(back);
     M_CopyRows(destination, source, 16, TILE_COPY_ALL);
-    Draw_ChargerDisable();
 }
 
 void Background_BeginStage(
@@ -437,7 +419,6 @@ void Background_FinishScroll(void)
         }
         m_Background.page_scroll.done =
             M_Scroll(m_Background.page_scroll.speed);
-        Draw_ChargerDisable();
         if (m_Background.page_scroll.done != 0) {
             Playfield_SetScroll((int16_t)(uint16_t)(scroll + 1));
             return;
@@ -449,7 +430,7 @@ void Background_FinishScroll(void)
 
 void Background_DrawBackdrop(const STAGE_BACKDROP *const backdrop)
 {
-    ASSERT(backdrop->image.pixels != nullptr && g_DrawGrcg->mode == 0);
+    ASSERT(backdrop->image.pixels != nullptr);
     Palette_Import(backdrop->image.palette);
     Palette_Show();
     Palette_Import(backdrop->image.palette);

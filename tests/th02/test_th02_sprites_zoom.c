@@ -15,7 +15,6 @@ TEST(zoom_ignores_coverage_and_treats_color_zero_as_transparent)
 
     Draw_ClipReset();
 
-    Draw_ChargerInit();
     uint8_t data[5] = { 0, 0x80, 0x40, 0, 0 };
     const PATTERN pattern = {
         .size = 0x0101,
@@ -29,9 +28,6 @@ TEST(zoom_ignores_coverage_and_treats_color_zero_as_transparent)
     CHECK_EQ_INT(g_Video->pages[0][643], 2);
     CHECK_EQ_INT(g_Video->pages[0][2 * 640 + 4], 2);
     CHECK_EQ_INT(g_Video->pages[0][645], 9);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 255);
     data[0] = 255;
     Draw_SpriteZoom(&pattern, 1, 1, 2);
     CHECK_EQ_INT(g_Video->pages[0][645], 9);
@@ -46,7 +42,6 @@ TEST(zero_and_negative_scale_preserve_reversed_boxes_and_call_order)
 
     Draw_ClipReset();
 
-    Draw_ChargerInit();
     uint8_t data[5] = { 0, 0x80, 0x40, 0, 0 };
     const PATTERN pattern = {
         .size = 0x0101,
@@ -67,7 +62,7 @@ TEST(zero_and_negative_scale_preserve_reversed_boxes_and_call_order)
     Arena_Free(&arena);
 }
 
-TEST(endpoint_overflow_and_empty_images_preserve_charger_and_page_rules)
+TEST(endpoint_overflow_and_empty_images_keep_the_page_rules)
 {
     ARENA arena;
     Arena_Init(&arena, "zoom test", 1024 * 1024);
@@ -75,7 +70,6 @@ TEST(endpoint_overflow_and_empty_images_preserve_charger_and_page_rules)
 
     Draw_ClipReset();
 
-    Draw_ChargerInit();
     uint8_t data[5] = { 0, 0x80, 0, 0, 0 };
     const PATTERN pattern = {
         .size = 0x0101,
@@ -88,13 +82,7 @@ TEST(endpoint_overflow_and_empty_images_preserve_charger_and_page_rules)
     CHECK_EQ_INT(g_Video->pages[1][2 * 640 - 1], 1);
     CHECK_EQ_INT(g_Video->pages[0][0], 0);
     memset(data, 0, sizeof(data));
-    Draw_ChargerSetColor(7);
     Draw_SpriteZoom(&pattern, 0, 0, 3);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 255);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 255);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     Arena_Free(&arena);

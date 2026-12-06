@@ -202,7 +202,6 @@ static STAGE_EVENT M_BeginTick(void)
             g_Stage->index, g_Stage->reduce_effects, &slowdown);
         Stage_SetSlowdown(slowdown);
     }
-    Draw_ChargerDisable();
     if ((uint16_t)g_Stage->world.midboss_row
         == g_Background->page_scroll.rows) {
         Stage_SetMidbossActive(true);
@@ -396,9 +395,7 @@ static void M_Stage(void)
     }
     for (uint8_t page = 0; page < 2; page++) {
         Video_AccessPage(page);
-        Draw_ChargerSetColor(11);
         Draw_BoxFill(g_DrawClip, 416, 0, 575, 399, 11);
-        Draw_ChargerDisable();
     }
     Hud_WipePlayfield();
     Video_ShowPage(1);
@@ -433,7 +430,6 @@ static void M_BeginStage(
     m_Gameplay.assets = *m_Gameplay.source_assets;
     m_Gameplay.assets.patterns = *patterns;
     m_Gameplay.phase = GAMEPLAY_MUSIC_FADE;
-    Draw_ChargerDisable();
     ASSERT(
         g_DrawClip->left == 0 && g_DrawClip->top == 0
         && g_DrawClip->right == 639 && g_DrawClip->bottom == 399);

@@ -178,7 +178,6 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                     const int32_t values[] = {
                         g_Player->hit,
                         fake_Random.cursor,
-                        g_DrawGrcg->mode,
                         g_Video->drawing_page,
                     };
                     for (size_t i = 0; i < ARRAY_SIZE(values); i++) {
@@ -191,9 +190,6 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                             hash = M_HashValue(
                                 hash, g_Background->cache.dirty[x][y]);
                         }
-                    }
-                    for (size_t plane = 0; plane < 4; plane++) {
-                        hash = M_HashValue(hash, g_DrawGrcg->tiles[plane]);
                     }
                     for (size_t back = 0; back < 2; back++) {
                         for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
@@ -210,5 +206,5 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
             }
         }
     }
-    CHECK(hash == UINT64_C(959663013799009997));
+    CHECK(hash == UINT64_C(15734737422710246141));
 }

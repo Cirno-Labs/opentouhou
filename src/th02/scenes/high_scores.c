@@ -253,10 +253,8 @@ static void M_Table(
 
 static void M_Fill(void)
 {
-    Draw_ChargerSetColor(10);
     const CLIP *const clip = g_DrawClip;
     Draw_BoxFill(clip, clip->left, clip->top, clip->right, clip->bottom, 10);
-    Draw_ChargerDisable();
 }
 
 static void M_ViewBegin(

@@ -30,7 +30,6 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     TestPalette_Zero();
-    Draw_ChargerInit();
     Stage_Init();
     Text_InitRam();
     memset(fixture, 0, sizeof(*fixture));
@@ -160,9 +159,6 @@ TEST(entry_and_exit_keep_exact_frame_counts)
         CHECK_EQ_INT(M_Finish(&sequence), 24);
         CHECK_EQ_INT(fake_Background.cache.mode, modes[i]);
         CHECK_EQ_INT(g_Video->drawing_page, g_PlayfieldPages->back);
-        CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-        CHECK_EQ_INT(g_DrawGrcg->tiles[0], 0);
-        CHECK_EQ_INT(g_DrawGrcg->tiles[1], 255);
         CHECK_EQ_INT(fake_Score.value, 100100);
         CHECK_EQ_INT(fake_Score.delta, 200);
         CHECK(memcmp(&fake_Player, &player, sizeof(player)) == 0);
@@ -491,11 +487,6 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
     Draw_ClipReset();
-    Draw_ChargerInit();
-    Draw_ChargerLoadTile(0, 1);
-    Draw_ChargerLoadTile(1, 2);
-    Draw_ChargerLoadTile(2, 3);
-    Draw_ChargerLoadTile(3, 4);
 
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
@@ -516,9 +507,6 @@ TEST(portraits_ignore_clip_and_keep_tile_row_gaps_hidden_rows_and_plane_aliases)
     CHECK_EQ_INT(g_Video->pages[0][296], 9);
     CHECK_EQ_INT(g_Video->pages[0][312], 11);
     CHECK_EQ_INT(g_Video->pages[0][328], 13);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 1);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 4);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Video->first_lines, 123);
@@ -537,11 +525,6 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     TestVideo_Fill(0, 15);
 
     Draw_ClipReset();
-    Draw_ChargerInit();
-    Draw_ChargerLoadTile(0, 1);
-    Draw_ChargerLoadTile(1, 2);
-    Draw_ChargerLoadTile(2, 3);
-    Draw_ChargerLoadTile(3, 4);
 
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
@@ -556,10 +539,6 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
     CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 88], 15);
     CHECK_EQ_INT(g_Video->pages[0][400 * 640 + 40], 15);
     CHECK_EQ_INT(g_Video->pages[0][40], 15);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    for (size_t i = 0; i < 4; i++) {
-        CHECK_EQ_INT(g_DrawGrcg->tiles[i], 0);
-    }
     TestVideo_Free();
 }
 
@@ -590,7 +569,6 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
     const unsigned counts[] = { 1, 9, 10, 99 };
     TestVideo_Init();
     Draw_ClipReset();
-    Draw_ChargerInit();
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
     memset(&fake_Playfield, 0, sizeof(fake_Playfield));
@@ -629,7 +607,6 @@ static void M_BeginBox(
     TestVideo_Init();
     TestVideo_Fill(0, 15);
     Draw_ClipReset();
-    Draw_ChargerInit();
     memset(
         &fake_Background.page_scroll, 0, sizeof(fake_Background.page_scroll));
     memset(&fake_Playfield, 0, sizeof(fake_Playfield));

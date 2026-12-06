@@ -23,7 +23,6 @@ static inline void TestPlayerGraphics_Init(TEST_PLAYER_GRAPHICS *const graphics)
     const ALLOCATOR *const allocator = Arena_Allocator(&graphics->arena);
     Video_Init(allocator);
     Draw_ClipReset();
-    Draw_ChargerInit();
     Patterns_Init(&graphics->patterns, allocator);
     uint8_t body[32 * 48];
     uint8_t option[16 * 16];

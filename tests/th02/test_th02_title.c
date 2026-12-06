@@ -236,7 +236,6 @@ static void M_Init(FIXTURE *const f)
     Video_Init(allocator);
     Text_InitRam();
     Draw_ClipReset();
-    Draw_ChargerInit();
     Palette_Init(Video_SetDac);
     Menu_Init(&g_TitleMenu);
     Text_InitConsole(0xe1);
@@ -340,7 +339,6 @@ TEST(title_flashes_three_images_and_ends_on_the_menu_palette)
     CHECK_EQ_INT(Fake_CallCount("Audio_ForceEffect"), 1);
     M_Menu();
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t i = 0; i < 16; i++) {
         CHECK_EQ_INT(g_Video->palette[i].red, i * 17);
         CHECK_EQ_INT(g_Video->palette[i].green, 34);

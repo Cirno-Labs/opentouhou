@@ -30,7 +30,6 @@ static void M_Init(
     Fake_Reset();
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     TestVSync_Set(0, 0, 0);
-    Draw_ChargerInit();
     Text_InitRam();
     memset(f, 0, sizeof(*f));
     Arena_Init(&f->arena, "Options test", 1024 * 1024);
@@ -223,12 +222,10 @@ TEST(option_difficulty_and_music_keep_source_alignment_and_swapped_font_slots)
     M_Free(&f);
 }
 
-TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
+TEST(option_commands_keep_pages_and_init_keeps_hidden_tails)
 {
     FIXTURE f;
     M_Init(&f, 5, m_Settings, (SESSION) {});
-    Draw_ChargerSetColor(7);
-    Draw_ChargerSetPlanes(1);
     M_Frame(0);
     CHECK_EQ_INT(TestTram_Code(21 * 80 + 35), 0x3b57);
     CHECK_EQ_INT(TestTram_Attribute(21 * 80 + 35), TRAM_WHITE);
@@ -236,7 +233,6 @@ TEST(option_commands_preserve_charger_and_init_keeps_hidden_tails)
     CHECK_EQ_INT(TestTram_Attribute(23 * 80 + 36), TRAM_YELLOW);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
         CHECK_EQ_INT(g_Video->pages[1][i], 6);

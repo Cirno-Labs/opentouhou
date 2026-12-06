@@ -36,7 +36,6 @@ static void M_PaintSource(
 TEST(init_clears_every_part)
 {
     TestVideo_Init();
-    Draw_ChargerInit();
     Background_SetMode(TILE_BLACK);
     Background_MarkAll();
     Background_Mark(0, 32, 16, 16, 16);
@@ -53,7 +52,6 @@ TEST(init_clears_every_part)
 TEST(stage_begin_keeps_dirty_bytes_and_restores_image_mode)
 {
     TestVideo_Init();
-    Draw_ChargerInit();
     Background_Init();
     Background_SetMode(TILE_BLACK);
     Background_MarkAll();
@@ -87,7 +85,6 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
     ARENA arena;
     Arena_Init(&arena, "cache alias drawing", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     uint8_t pixels[2 * 256] = {};
     const MPN images = { .count = 2, .pixels = pixels };
@@ -111,7 +108,6 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
                 y == 0 && x < 48 ? 9 : 0);
         }
     }
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     CHECK_EQ_INT(g_Background->cache.images[0][0], 1);
     Background_Init();
@@ -128,12 +124,11 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
     Arena_Free(&arena);
 }
 
-TEST(flush_uses_column_order_and_black_charger_sequence)
+TEST(flush_uses_column_order_and_the_black_copy_latch)
 {
     ARENA arena;
     Arena_Init(&arena, "cache copy order", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     uint8_t pixels[10 * 256] = {};
     const MPN images = { .count = 10, .pixels = pixels };
@@ -163,10 +158,6 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 32], 12);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 31], 5);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 48], 5);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
-    }
     CHECK_EQ_INT(g_Background->cache.dirty[0][1], 0);
     CHECK_EQ_INT(g_Background->cache.columns[0], 0);
     Background_SetMode(TILE_IMAGES);
@@ -178,10 +169,7 @@ TEST(flush_uses_column_order_and_black_charger_sequence)
     CHECK(
         memcmp(&g_Background->cache, &before, sizeof(g_Background->cache))
         == 0);
-    Draw_ChargerSetColor(5);
-    const GRCG charger = *g_DrawGrcg;
     Background_RepaintDirty();
-    CHECK(memcmp(&charger, g_DrawGrcg, sizeof(charger)) == 0);
     CHECK_EQ_INT(g_Video->pages[0][32], 5);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     CHECK_EQ_INT(g_Background->cache.dirty[0][0], 0);
@@ -195,7 +183,6 @@ TEST(black_tiles_take_the_last_word_a_tile_copy_read)
     ARENA arena;
     Arena_Init(&arena, "black tile latch", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     uint8_t pixels[256] = {};
     const MPN images = { .count = 1, .pixels = pixels };
@@ -221,9 +208,6 @@ TEST(black_tiles_take_the_last_word_a_tile_copy_read)
                         : 13);
         }
     }
-    for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
-    }
     Arena_Free(&arena);
 }
 
@@ -237,7 +221,6 @@ TEST(set_tile_with_an_image_past_the_sheet_reads_the_ring_as_an_address)
     Video_AccessPage(1);
     Video_ShowPage(1);
     Video_SetSplit(123, 45, 67);
-    Draw_ChargerInit();
     Background_Init();
     Background_SetMode(TILE_IMAGES);
     Background_SetTile(1, 1, 304, 176, 72);
@@ -263,11 +246,10 @@ TEST(set_tile_with_an_image_past_the_sheet_reads_the_ring_as_an_address)
     CHECK_EQ_INT(g_Video->first_lines, 123);
     CHECK_EQ_INT(g_Video->first_address, 45);
     CHECK_EQ_INT(g_Video->second_address, 67);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     Arena_Free(&arena);
 }
 
-TEST(black_and_disabled_passes_keep_charger_and_page_side_effects)
+TEST(black_and_disabled_passes_keep_page_side_effects)
 {
     ARENA arena;
     Arena_Init(&arena, "TH02 black tiles test", 1024 * 1024);
@@ -275,8 +257,6 @@ TEST(black_and_disabled_passes_keep_charger_and_page_side_effects)
     TestVideo_Fill(0, 15);
     TestVideo_Fill(1, 7);
 
-    Draw_ChargerSetColor(11);
-    Draw_ChargerSetPlanes(1);
     Background_Init();
     Background_SetMode(TILE_BLACK);
     Background_Mark(0, 32, 16, 16, 16);
@@ -289,23 +269,12 @@ TEST(black_and_disabled_passes_keep_charger_and_page_side_effects)
             x >= 32 && x < 48 && y >= 16 && y < 32 ? 0 : 15);
         CHECK_EQ_INT(g_Video->pages[1][pixel], 7);
     }
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
-    }
-    Draw_ChargerSetColor(5);
-    Draw_ChargerSetPlanes(12);
     Background_SetMode(TILE_DISABLED);
     Background_MarkAll();
     Background_RepaintDirty();
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0xc3);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[2], 255);
     CHECK_EQ_INT(g_Background->cache.redraw_all, 0);
     Background_SetMode(TILE_BLACK);
     Background_RepaintDirty();
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 0);
     Arena_Free(&arena);
 }
 
@@ -314,13 +283,10 @@ TEST(set_tile_updates_one_ring_entry_and_preserves_page_specific_sources)
     ARENA arena;
     Arena_Init(&arena, "tile ring writes", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     uint8_t pixels[10 * 256] = {};
     const MPN images = { .count = 10, .pixels = pixels };
     Background_BeginStage(nullptr, nullptr, 0, &images);
-    Draw_ChargerSetColor(9);
-    Draw_ChargerSetPlanes(10);
     for (size_t page = 0; page < 2; page++) {
         for (size_t y = 0; y < 16; y++) {
             for (size_t x = 0; x < 16; x++) {
@@ -343,10 +309,6 @@ TEST(set_tile_updates_one_ring_entry_and_preserves_page_specific_sources)
         CHECK_EQ_INT(g_Video->pages[page][32 * 640 + 112], 1 + page * 4);
     }
     CHECK_EQ_INT(g_Video->drawing_page, 0);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[0], 255);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[1], 0);
-    CHECK_EQ_INT(g_DrawGrcg->tiles[3], 0);
     Arena_Free(&arena);
 }
 
@@ -355,7 +317,6 @@ TEST(set_tile_left_of_the_field_writes_the_mode_byte)
     ARENA arena;
     Arena_Init(&arena, "tile ring alias", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     for (size_t y = 0; y < 16; y++) {
         TestVideo_Set(0, y * 640, 3, 8);
@@ -374,7 +335,6 @@ TEST(set_tile_resolves_source_aliases_after_updating_copy_parameters)
     ARENA arena;
     Arena_Init(&arena, "tile source aliases", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     Background_SetMode(TILE_IMAGES);
     for (size_t page = 0; page < 2; page++) {
@@ -419,7 +379,6 @@ TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
     ARENA arena;
     Arena_Init(&arena, "tile scroll map end", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     Background_SetMode(TILE_BLACK);
     Background_Mark(0, 32, 16, 16, 16);
@@ -445,7 +404,6 @@ TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
     ARENA arena;
     Arena_Init(&arena, "tile scroll wrap drawing", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     MAP_SECTION sections[MAP_SECTION_COUNT] = {};
     sections[3].tiles[0][23] = 99;
@@ -480,7 +438,6 @@ TEST(scroll_draws_partial_strips_on_both_pages_and_the_extra_back_column)
     ARENA arena;
     Arena_Init(&arena, "TH02 tile scrolling test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Draw_ChargerInit();
     Background_Init();
     static uint8_t pixels[TILE_SOURCE_COUNT * 256];
     MPN images;
@@ -545,7 +502,6 @@ TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
     TestVideo_Fill(1, 12);
     Video_ShowPage(1);
     Video_SetSplit(123, 45, 67);
-    Draw_ChargerInit();
     Background_Init();
     static uint8_t pixels[TILE_SOURCE_COUNT * 256];
     for (size_t image = 0; image < TILE_SOURCE_COUNT; image++) {
@@ -602,7 +558,6 @@ TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
     CHECK_EQ_INT(g_Video->first_lines, 123);
     CHECK_EQ_INT(g_Video->first_address, 45);
     CHECK_EQ_INT(g_Video->second_address, 67);
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     Arena_Free(&arena);
 }
 
@@ -614,8 +569,6 @@ TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
     TestVideo_Fill(0, 15);
     TestVideo_Fill(1, 7);
 
-    Draw_ChargerSetColor(5);
-    Draw_ChargerSetPlanes(1);
     // The disabled-mode redraw builds its vertical clip from the current
     // clip's top and bottom; ScoreTable's 96..304 is a preset the game
     // installs.
@@ -636,10 +589,6 @@ TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
             x >= 32 && x <= 423 && y >= 96 && y <= 304 ? 0 : 15);
         CHECK_EQ_INT(g_Video->pages[1][pixel], 7);
     }
-    CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0);
-    }
     Arena_Free(&arena);
 }
 
@@ -649,7 +598,6 @@ TEST(source_strip_uses_only_loaded_tiles_and_blanks_unloaded_slots)
     Arena_Init(&arena, "TH02 bounded tile sources", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     const uint16_t counts[] = { 0, 1, 27, 99, 100, 101 };
-    Draw_ChargerInit();
     for (size_t c = 0; c < ARRAY_SIZE(counts); c++) {
         const uint16_t count = counts[c];
         uint8_t *const pixels = count == 0 ? nullptr : Mem_Alloc(count * 256);

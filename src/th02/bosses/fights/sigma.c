@@ -230,9 +230,7 @@ static MATH16_VECTOR M_Vector(const ENTITY_POINT point)
 
 static void M_OrbitCircle(const uint8_t color)
 {
-    Draw_ChargerSetColor(color);
     Draw_Circle(g_DrawClip, M_Vector(m_Sigma.orbit_center), 112, color);
-    Draw_ChargerDisable();
 }
 
 static void M_SweepPellet(const uint8_t angle)
@@ -284,9 +282,7 @@ static void M_Circles(const PATTERN_BANK *const patterns)
                 }
                 c->frame = 0;
                 c->radius -= 8;
-                Draw_ChargerSetColor(15);
                 Draw_Circle(g_DrawClip, M_Vector(c->center), c->radius, 15);
-                Draw_ChargerDisable();
             }
             if (c->flag == 1) {
                 const PATTERN *const pattern = &patterns->entries[c->cel];
@@ -297,9 +293,7 @@ static void M_Circles(const PATTERN_BANK *const patterns)
             }
         } else if (c->flag == 3) {
             if (g_PlayfieldPages->back == (i & 1)) {
-                Draw_ChargerSetColor(15);
                 Draw_CircleFill(g_DrawClip, M_Vector(c->center), c->radius, 15);
-                Draw_ChargerDisable();
                 if (c->radius < c->radius_max) {
                     c->radius += 16;
                 }
@@ -319,14 +313,10 @@ static void M_Circles(const PATTERN_BANK *const patterns)
                 Player_Hit();
             }
         } else if (c->flag == 4 && g_PlayfieldPages->back == (i & 1)) {
-            Draw_ChargerSetColor(15);
             const MATH16_VECTOR center = M_Vector(c->center);
             const uint16_t radius_max = (uint16_t)c->radius_max;
             Draw_CircleFill(g_DrawClip, center, radius_max, 15);
-            Draw_ChargerDisable();
-            Draw_ChargerSetColor(0);
             Draw_CircleFill(g_DrawClip, center, c->radius, 0);
-            Draw_ChargerDisable();
             if (c->radius >= c->radius_max) {
                 c->flag = 0;
             } else {
@@ -361,7 +351,7 @@ static void M_BodyHit(
 
 static void M_ByteBox(
     const int16_t left, const int16_t top, const int16_t right,
-    const int16_t bottom)
+    const int16_t bottom, const uint8_t color)
 {
     const CLIP *const clip = g_DrawClip;
     int16_t first = Math16_Wrap(top - clip->top);
@@ -378,7 +368,6 @@ static void M_ByteBox(
     const uint16_t subtract = width + 80;
     const uint32_t base = (clip->top + first) * 80;
     uint16_t offset = (uint16_t)((int32_t)rows * 80 + left);
-    const uint8_t color = g_DrawGrcg->tiles[0] != 0 ? 15 : 0;
     while (true) {
         for (uint32_t col = 0; col < width; col++) {
             // RMW aliases the contiguous B/R/G address ranges.
@@ -403,9 +392,7 @@ static void M_BeamHit(void)
 
 static void M_Beam(const uint8_t color)
 {
-    Draw_ChargerSetColor(color);
-    M_ByteBox(m_Sigma.beam_byte_left, 16, m_Sigma.beam_byte_right, 383);
-    Draw_ChargerDisable();
+    M_ByteBox(m_Sigma.beam_byte_left, 16, m_Sigma.beam_byte_right, 383, color);
 }
 
 static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
@@ -423,28 +410,22 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     } else if (frame < 90) {
         M_TalkDrawBody(boss, patterns);
         if (g_PlayfieldPages->back == 0) {
-            Draw_ChargerSetColor(15);
             const MATH16_VECTOR center = {
                 Math16_Wrap(p.x + 64),
                 Math16_Wrap(p.y + 64),
             };
             Draw_CircleFill(g_DrawClip, center, 24, 15);
-            Draw_ChargerDisable();
         }
         if (frame >= 50 && g_PlayfieldPages->back != 0) {
-            Draw_ChargerSetColor(15);
             Draw_VLine(g_DrawClip, Math16_Wrap(p.x + 64), 16, 383, 15);
-            Draw_ChargerDisable();
         }
         if (frame == 89) {
             Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         }
     } else if (frame < 100) {
-        Draw_ChargerSetColor(15);
         M_ByteBox(
             Math16_Wrap(p.x + 64 - m_Sigma.beam_width) / 8, 16,
-            Math16_Wrap(p.x + 64 + m_Sigma.beam_width) / 8, 383);
-        Draw_ChargerDisable();
+            Math16_Wrap(p.x + 64 + m_Sigma.beam_width) / 8, 383, 15);
         const int16_t x = g_Player->position[g_PlayfieldPages->front].x;
         if (Math16_Wrap(p.x + 56 - m_Sigma.beam_width) < x
             && x < Math16_Wrap(p.x + 40 + m_Sigma.beam_width)) {
@@ -624,13 +605,10 @@ static void M_OrbitCircles(BOSS_STATE *const boss)
     }
     if (boss->phase_frame < 130) {
         if ((boss->phase_frame % 8) == 0) {
-            Draw_ChargerSetColor(15);
             Draw_Circle(g_DrawClip, M_Vector(m_Sigma.orbit_center), 112, 15);
         } else if ((boss->phase_frame % 8) == 2) {
-            Draw_ChargerSetColor(0);
             Draw_Circle(g_DrawClip, M_Vector(m_Sigma.orbit_center), 112, 0);
         }
-        Draw_ChargerDisable();
     } else if (boss->phase_frame < 450) {
         if (g_PlayfieldPages->back == 0) {
             M_OrbitCircle(15);
@@ -1048,7 +1026,6 @@ static void M_Phases(BOSS_STATE *const boss)
 static void M_Rings(const bool reduce_effects)
 {
     m_Sigma.ring_angle += 8;
-    Draw_ChargerSetColor(4);
     const unsigned step = reduce_effects ? 16 : 2;
     uint8_t radius = m_Sigma.ring_angle;
     for (int i = 0; i < 2; i++, radius += 128) {
@@ -1064,7 +1041,6 @@ static void M_Rings(const bool reduce_effects)
             }
         }
     }
-    Draw_ChargerDisable();
 }
 
 static void M_Init(void)
@@ -1151,9 +1127,7 @@ static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
     boss->position[g_PlayfieldPages->back] =
         boss->position[g_PlayfieldPages->front];
     const CLIP full = { 0, 0, 639, 399 };
-    Draw_ChargerSetColor(0);
     Draw_BoxFill(&full, 32, 16, 415, 383, 0);
-    Draw_ChargerDisable();
     for (int i = 0; i < SIGMA_CIRCLE_COUNT; i++) {
         if (m_Sigma.circles[i].flag == 2) {
             m_Sigma.circles[i].flag++;

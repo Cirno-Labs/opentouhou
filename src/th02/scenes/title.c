@@ -274,7 +274,6 @@ static void M_MenuInitRender(
 {
     Text_ClearConsole();
     Video_ShowPage(1);
-    Draw_ChargerDisable();
     Video_CopyPage(0);
     for (size_t i = 0; i < 6; i++) {
         const int16_t length = (int16_t)strlen(m_Items[i]);
@@ -310,7 +309,6 @@ static void M_MenuPutRender(
 static void M_MenuRestore(const TITLE_ASSETS *const assets)
 {
     const PICTURE *const background = &assets->menu_background;
-    ASSERT(g_DrawGrcg->mode == 0);
     Video_AccessPage(1);
     Video_ShowPage(0);
     Palette_Import(background->palette);
@@ -320,7 +318,6 @@ static void M_MenuRestore(const TITLE_ASSETS *const assets)
         background->view.height, 0, 0);
     Palette_Import(assets->menu_palette);
     Palette_Show();
-    Draw_ChargerDisable();
     Video_CopyPage(0);
     Video_AccessPage(0);
 }

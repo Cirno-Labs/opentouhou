@@ -113,7 +113,6 @@ void Boss_DrawFlash(
     const unsigned shift = (uint16_t)position.x & 7;
     const uint16_t start = (uint16_t)(position.x / 8 - (position.x % 8 < 0)
                                       + (int32_t)position.y * 80);
-    Draw_ChargerSetColor(4);
     for (int part = 0; part < parts; part++) {
         const PATTERN *const pattern = M_ScenePattern(patterns, sprite + part);
         ASSERT(
@@ -147,7 +146,6 @@ void Boss_DrawFlash(
             }
         }
     }
-    Draw_ChargerDisable();
 }
 
 static void M_ExplosionSides(void)
@@ -155,14 +153,12 @@ static void M_ExplosionSides(void)
     CLIP clip = *g_DrawClip;
     clip.left = 0;
     clip.right = VIDEO_WIDTH - 1;
-    Draw_ChargerSetColor(0);
     const uint8_t pages[] = { g_PlayfieldPages->front, g_PlayfieldPages->back };
     for (size_t i = 0; i < ARRAY_SIZE(pages); i++) {
         Video_AccessPage(pages[i]);
         Draw_BoxFill(&clip, 16, 0, 31, 399, 0);
         Draw_BoxFill(&clip, 416, 0, 431, 399, 0);
     }
-    Draw_ChargerDisable();
 }
 
 static void M_ExplosionCircle(
@@ -239,10 +235,8 @@ void Boss_DrawExplosion(
         }
         if (frame < 30) {
             const uint8_t color = (uint8_t)((frame & 1) * 11 + 4);
-            Draw_ChargerSetColor(color);
             M_ExplosionCircle(
                 center_x, center_y, (int16_t)(240 - frame * 8), false, color);
-            Draw_ChargerDisable();
         }
         return;
     }
