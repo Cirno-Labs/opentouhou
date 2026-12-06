@@ -2,8 +2,8 @@
 
 #include "th01/gameplay.h"
 #include "th01/pellets.h"
-#include "th01/program.h"
 #include "th01/session.h"
+#include "th01/tick.h"
 
 static RESULT M_Begin(const SCENE from)
 {

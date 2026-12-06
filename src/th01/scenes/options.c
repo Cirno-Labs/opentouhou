@@ -5,9 +5,9 @@
 #include "th01/display/draw.h"
 #include "th01/input.h"
 #include "th01/menu.h"
-#include "th01/program.h"
 #include "th01/session.h"
 #include "th01/settings.h"
+#include "th01/tick.h"
 #include "th01/wait.h"
 
 #include <stdio.h>
@@ -233,7 +233,7 @@ static void M_Menu(void)
             M_Play(m_Track);
         }
     }
-    Program_ClearIntro();
+    Tick_ClearIntro();
     Session_AdvanceFrame();
 }
 
@@ -254,7 +254,7 @@ static void M_Wait(void)
         m_Phase = m_Phase == M_WAIT_MAIN ? M_DONE : M_OPTIONS;
         Session_AdvanceFrame();
         Wait_ResetFrame();
-        Program_ClearIntro();
+        Tick_ClearIntro();
     }
 }
 

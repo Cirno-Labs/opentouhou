@@ -6,11 +6,11 @@
 #include "th01/display/palette.h"
 #include "th01/input.h"
 #include "th01/menu.h"
-#include "th01/program.h"
 #include "th01/random.h"
 #include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
+#include "th01/tick.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -133,7 +133,7 @@ static void M_MainMenu(void)
         return;
     }
     Session_AdvanceFrame();
-    Program_ClearIntro();
+    Tick_ClearIntro();
     // Cancel wins over the options.
     if (events.cancel || events.chosen == 3) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
@@ -191,7 +191,7 @@ static RESULT M_Begin(const SCENE from)
     Palette_ImportResource(assets->revealed.palette);
     Video_SelectDrawingPage(0);
     Palette_BeginFade(&m_Title.fade, PALETTE_FADE_BLACK_IN);
-    Program_ClearIntro();
+    Tick_ClearIntro();
     Audio_LoadSong(M_THEME_SONG);
     Audio_ForceStartSong();
     // OP starts after a program switch, unless the logo ran first: count

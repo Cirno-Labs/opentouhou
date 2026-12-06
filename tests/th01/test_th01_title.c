@@ -3,6 +3,7 @@
 #include "tests/th01/fakes/audio.h"
 #include "tests/th01/fakes/fake.h"
 #include "tests/th01/fakes/program.h"
+#include "tests/th01/fakes/tick.h"
 #include "tests/th01/th01_video.h"
 #include "th01/assets/loaders/data.h"
 #include "th01/assets/loaders/fonts.h"
@@ -166,7 +167,7 @@ static void M_Init(ARENA *const arena)
     CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     CHECK_EQ_INT(fake_Audio.plays, 1);
     CHECK_EQ_INT(fake_Audio.song, 15);
-    CHECK_EQ_INT(Fake_CallCount("Program_ClearIntro"), 1);
+    CHECK_EQ_INT(Fake_CallCount("Tick_ClearIntro"), 1);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
 }
 
@@ -317,15 +318,15 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     CHECK(!g_Menu->gates[g_Menu->page].drawn);
     CHECK_EQ_INT(g_Menu->selection, 0);
     const uint32_t frame_rand = g_Session->frame_rand;
-    const int clears = Fake_CallCount("Program_ClearIntro");
+    const int clears = Fake_CallCount("Tick_ClearIntro");
     for (int32_t i = 0; i < 14; i++) {
         M_Tick((INPUT_SAMPLE) { .down = true });
         CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
-        CHECK_EQ_INT(Fake_CallCount("Program_ClearIntro"), clears);
+        CHECK_EQ_INT(Fake_CallCount("Tick_ClearIntro"), clears);
     }
     M_Tick((INPUT_SAMPLE) { .down = true });
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 1);
-    CHECK_EQ_INT(Fake_CallCount("Program_ClearIntro"), clears + 1);
+    CHECK_EQ_INT(Fake_CallCount("Tick_ClearIntro"), clears + 1);
     M_Tick((INPUT_SAMPLE) { .down = true });
     CHECK_EQ_INT(g_Menu->selection, 0);
     CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
