@@ -10,6 +10,7 @@
 #include "core/base/string.h"
 #include "core/vfs.h"
 #include "shell/game.h"
+#include "stg/random.h"
 #include "stg/replay_files.h"
 
 #include <stdio.h>
@@ -575,6 +576,36 @@ void Saves_WriteScoreFile(
     }
     Writer_WriteBytes(writer, data, size);
     Allocator_Free(&g_HeapAllocator, data, size);
+}
+
+void Saves_LoadScoreLists(
+    const SCORE_FILE *const file,
+    SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
+{
+    for (int32_t difficulty = 0; difficulty < SCORE_DIFFICULTY_COUNT;
+         difficulty++) {
+        for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
+            SCORE_LIST *const list = &lists[difficulty][shot];
+            Saves_InitScoreList(list, difficulty);
+            Saves_LoadHighScores(file, list, shot, difficulty);
+        }
+    }
+}
+
+void Saves_PutScoreLists(
+    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SCORE_RECORDS *const records)
+{
+    const uint8_t key = (uint8_t)Random_U16InRange(256);
+    const uint8_t random = (uint8_t)Random_U16InRange(256);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Saves_WriteScoreFile(
+        &writer, Saves_GetScoreFile(), lists, records, key, random);
+    size_t size;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    Saves_PutScoreFile(data, size);
 }
 
 static void M_FreePending(M_PENDING *const pending)
