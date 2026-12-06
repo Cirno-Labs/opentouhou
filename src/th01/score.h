@@ -18,7 +18,7 @@ typedef struct {
     GAME_TEXT_FONT font;
 } SCORE_ASSETS;
 
-// Loads score tables, GAME_O.GRP and their static and imported glyphs from rom
+// Loads score lists, GAME_O.GRP and their static and imported glyphs from rom
 // before ticks. Storage belongs to allocator and must outlive the score scene.
 RESULT Score_LoadAssets(
     VFS *vfs, VFS *user_files, const FONT_ROM *rom, const ALLOCATOR *allocator,
@@ -27,8 +27,8 @@ RESULT Score_LoadAssets(
 // Starts score registration for Game Over or the results screen.
 // Completion queues a save; drain it with Score_FlushSaves at the tick end.
 void Score_Begin(
-    const SCORE_ASSETS *assets, SCORE_CONTEXT context, int32_t rank,
-    const SCORE_ENTRY *entry);
+    const SCORE_ASSETS *assets, SCORE_CONTEXT context, int32_t difficulty,
+    const HIGH_SCORE *entry);
 
 // Runs one host tick. Returns true after registration completes.
 bool Score_Tick(const INPUT_SAMPLE *input);
@@ -39,8 +39,9 @@ bool Score_OnInput(void);
 
 void Score_Close(void);
 
-// Copies the current rank's table high score into the live session.
+// Copies the leader of the current difficulty's high score list into the
+// live session.
 void Score_SyncSession(void);
 
-// Writes the queued score tables to user storage.
+// Writes the queued score lists to user storage.
 RESULT Score_FlushSaves(void);

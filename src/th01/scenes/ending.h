@@ -16,7 +16,7 @@ typedef struct {
     int32_t group;
     int32_t level;
     int8_t extra_lives;
-    uint8_t rank;
+    uint8_t difficulty;
     SESSION_END route;
 } END_RESULT;
 
@@ -37,7 +37,7 @@ RESULT Ending_LoadAssets(
     ENDING_ASSETS *out);
 
 // Clears ending history and stage after registration, retaining settings,
-// live resources, route, random checkpoints and cached table leader.
+// live resources, route, random checkpoints and cached high score list leader.
 void Ending_Clear(void);
 
 // Starts the program switch after registration, fading the palette to black

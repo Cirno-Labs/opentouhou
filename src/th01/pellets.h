@@ -87,11 +87,12 @@ void Pellets_EraseAndResetMoving(void);
 // Rejects groups outside [-8,639] by [56,400], whose velocities the original
 // reads uninitialized.
 void Pellets_AddGroup(
-    int32_t rank, int16_t left, int16_t top, PELLET_GROUP group, int16_t speed);
+    int32_t difficulty, int16_t left, int16_t top, PELLET_GROUP group,
+    int16_t speed);
 void Pellets_AddSingle(
-    int32_t rank, int16_t left, int16_t top, uint8_t angle, int16_t speed_base,
-    PELLET_MOTION motion, int16_t speed_for_motion, int16_t spin_center_x,
-    int16_t spin_center_y);
+    int32_t difficulty, int16_t left, int16_t top, uint8_t angle,
+    int16_t speed_base, PELLET_MOTION motion, int16_t speed_for_motion,
+    int16_t spin_center_x, int16_t spin_center_y);
 
 // Slows each moving, non-decaying pellet, starts decay and awards 10.
 // Pending clouds are excluded. Overflow of the shared score wraps.

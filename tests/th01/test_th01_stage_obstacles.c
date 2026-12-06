@@ -160,13 +160,13 @@ TEST(bar_boundaries_shared_block_and_ordered_release)
     Arena_Free(&state.arena);
 }
 
-TEST(turret_types_rank_intervals_rng_and_reset_order)
+TEST(turret_types_difficulty_intervals_rng_and_reset_order)
 {
     for (int32_t type = 2; type <= 13; type++) {
-        for (int32_t rank = 0; rank < 4; rank++) {
+        for (int32_t difficulty = 0; difficulty < 4; difficulty++) {
             CASE state;
             M_Init(&state);
-            TestSession_Edit()->settings.difficulty = rank;
+            TestSession_Edit()->settings.difficulty = difficulty;
             state.layouts[0].cells[2][3].obstacle = type;
             M_Begin(&state);
             const size_t used = state.arena.used;
@@ -175,8 +175,8 @@ TEST(turret_types_rank_intervals_rng_and_reset_order)
             for (int32_t frame = 1; frame <= interval + 17; frame++) {
                 Stage_UpdateObstacles(&state.sprites, false);
                 CHECK_EQ_INT(
-                    M_Pellets() > 0, rank != 0 && frame >= interval + 10);
-                if (rank != 0 && frame == interval) {
+                    M_Pellets() > 0, difficulty != 0 && frame >= interval + 10);
+                if (difficulty != 0 && frame == interval) {
                     CHECK_EQ_INT(g_StageObjects->obstacles[0].turret_flag, 1);
                     CHECK_EQ_INT(Th01Test_Pixel(0, 96, 128), 9);
                     CHECK_EQ_INT(Th01Test_Pixel(1, 96, 128), 9);
@@ -186,7 +186,7 @@ TEST(turret_types_rank_intervals_rng_and_reset_order)
             CHECK_EQ_INT(g_StageObjects->obstacles[0].turret_flag, 0);
             CHECK_EQ_INT(state.arena.used, used);
             uint32_t expected = initial_rng;
-            if (rank != 0 && (type - 2) % 6 == 1) {
+            if (difficulty != 0 && (type - 2) % 6 == 1) {
                 MasterRng_Next(&expected);
             }
             CHECK_EQ_INT(g_Rng, expected);
@@ -195,9 +195,10 @@ TEST(turret_types_rank_intervals_rng_and_reset_order)
                 Stage_UpdateObstacles(&state.sprites, false);
             }
             CHECK_EQ_INT(
-                g_StageObjects->obstacles[0].turret_flag, rank != 0 ? 2 : 0);
+                g_StageObjects->obstacles[0].turret_flag,
+                difficulty != 0 ? 2 : 0);
             Stage_UpdateObstacles(&state.sprites, true);
-            CHECK_EQ_INT(M_Pellets() > pellets, rank != 0);
+            CHECK_EQ_INT(M_Pellets() > pellets, difficulty != 0);
             CHECK_EQ_INT(g_StageObjects->obstacles[0].frame, 0);
             CHECK_EQ_INT(g_StageObjects->obstacles[0].turret_flag, 0);
             Arena_Free(&state.arena);

@@ -1093,7 +1093,7 @@ static void M_Vortices(const SARIEL_ASSETS *const assets)
         return;
     }
     if (m_Sariel.status.frame == 50) {
-        m_Sariel.pattern_state = Boss_Rank(140, 145, 150, 155);
+        m_Sariel.pattern_state = Boss_ByDifficulty(140, 145, 150, 155);
     }
     if (m_Sariel.status.frame < 100) {
         for (int32_t i = 0; i < 2; i++) {
@@ -1185,7 +1185,7 @@ static void M_PurpleLasers(const SARIEL_ASSETS *const assets)
         return;
     }
     if (m_Sariel.status.frame == 50) {
-        m_Sariel.pattern_state = Boss_Rank(68, 72, 76, 80);
+        m_Sariel.pattern_state = Boss_ByDifficulty(68, 72, 76, 80);
         for (int32_t i = 0; i < 10; i++) {
             m_Sariel.laser.x[i] = 120 + M_Random(assets) % 400;
             m_Sariel.laser.y[i] = 100 + M_Random(assets) % 100;
@@ -1244,7 +1244,7 @@ static void M_Eggs(const SARIEL_ASSETS *const assets)
             (int16_t)(64 - (M_Random(assets) % 2) * 128);
         m_Sariel.spawner.velocity_y =
             (int16_t)(32 - (M_Random(assets) % 2) * 64);
-        m_Sariel.pattern_state = Boss_Rank(20, 15, 10, 8);
+        m_Sariel.pattern_state = Boss_ByDifficulty(20, 15, 10, 8);
         Sound_Effect(SOUND_EFFECT_TELEGRAPH);
     } else if (m_Sariel.status.frame < 200) {
         m_Sariel.spawner.velocity_x = Math16_Wrap(
@@ -1445,7 +1445,7 @@ static void M_Rings(const SARIEL_ASSETS *const assets)
 {
     if (m_Sariel.status.frame < 5) {
         m_Sariel.rings_angle = 0;
-        m_Sariel.rings_interval = Boss_Rank(18, 12, 10, 8);
+        m_Sariel.rings_interval = Boss_ByDifficulty(18, 12, 10, 8);
     }
     if (m_Sariel.status.frame % m_Sariel.rings_interval == 0) {
         Pellets_SpawnWithCloud(true);
@@ -1464,7 +1464,7 @@ static void M_Rings(const SARIEL_ASSETS *const assets)
 static void M_Sling(const SARIEL_ASSETS *const assets)
 {
     if (m_Sariel.status.frame == 10) {
-        m_Sariel.pattern_state = Boss_Rank(4, 3, 2, 2);
+        m_Sariel.pattern_state = Boss_ByDifficulty(4, 3, 2, 2);
     }
     if (m_Sariel.status.frame % 200 >= 150
         && m_Sariel.status.frame % m_Sariel.pattern_state == 0) {
@@ -1496,7 +1496,7 @@ static void M_FourLasers(const SARIEL_ASSETS *const assets)
         target = g_Player->left;
         laser = 0;
         m_Sariel.laser.target = target;
-        m_Sariel.pattern_state = Boss_Rank(60, 64, 68, 72);
+        m_Sariel.pattern_state = Boss_ByDifficulty(60, 64, 68, 72);
     } else if (m_Sariel.status.frame == 100) {
         x = 180;
         y = 120;
@@ -1577,7 +1577,7 @@ static void M_Radial(const SARIEL_ASSETS *const assets)
     if (m_Sariel.status.frame == 150) {
         m_Sariel.radial_angle = 0;
         m_Sariel.radial_velocity = 1;
-        m_Sariel.pattern_state = Boss_Rank(60, 65, 70, 75);
+        m_Sariel.pattern_state = Boss_ByDifficulty(60, 65, 70, 75);
         Sound_Effect(SOUND_EFFECT_LASER);
     } else if (m_Sariel.status.frame < 200) {
         M_Ray(
@@ -1670,7 +1670,7 @@ static void M_SymmetricBirds(const SARIEL_ASSETS *const assets)
         return;
     }
     if (m_Sariel.status.frame == 50) {
-        m_Sariel.pattern_state = Boss_Rank(6, 7, 8, 9);
+        m_Sariel.pattern_state = Boss_ByDifficulty(6, 7, 8, 9);
         r->x = 2;
         r->y = 399;
         r->velocity_x = 2;
@@ -1755,7 +1755,7 @@ static void M_Stacks(const SARIEL_ASSETS *const assets)
         return;
     }
     if (m_Sariel.status.frame == 50) {
-        m_Sariel.pattern_state = Boss_Rank(16, 13, 10, 8);
+        m_Sariel.pattern_state = Boss_ByDifficulty(16, 13, 10, 8);
         r->x = 2;
         r->y = 399;
     } else if (m_Sariel.status.frame < 130) {
@@ -1838,7 +1838,7 @@ static void M_SprayInit(
     s->y = 400;
     s->speed = 112;
     s->subpattern = 0;
-    m_Sariel.pattern_state = Boss_Rank(32, 24, 18, 16);
+    m_Sariel.pattern_state = Boss_ByDifficulty(32, 24, 18, 16);
 }
 
 static void M_SprayFire(
@@ -1893,7 +1893,7 @@ static void M_SealRain(const SARIEL_ASSETS *const assets)
         r->y = 399;
         r->image = 3;
         r->previous_image = 3;
-        m_Sariel.pattern_state = Boss_Rank(30, 35, 40, 45);
+        m_Sariel.pattern_state = Boss_ByDifficulty(30, 35, 40, 45);
     }
     if (r->y > 185) {
         M_RaysDraw(
@@ -2473,7 +2473,7 @@ static bool M_Pattern(const SARIEL_ASSETS *const assets)
     case SARIEL_PHASE_SECOND_FORM:
         switch (m_Sariel.pattern) {
         case 0:
-            m_Sariel.pattern_state = Boss_Rank(56, 32, 24, 20);
+            m_Sariel.pattern_state = Boss_ByDifficulty(56, 32, 24, 20);
             if (m_Sariel.status.frame > 100) {
                 m_Sariel.status.frame = 0;
             }

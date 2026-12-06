@@ -173,9 +173,9 @@ TEST(reset_preserves_position_hits_and_shared_counters)
     M_Sense((INPUT_SAMPLE) { .shot = true, .strike = true });
     CHECK(g_Input->bomb);
     const int8_t expected[] = { 15, 12, 10, 8, 12 };
-    for (int32_t rank = 0; rank < 5; rank++) {
-        Player_Reset(rank);
-        CHECK_EQ_INT(g_Player->deflect_duration, expected[rank]);
+    for (int32_t difficulty = 0; difficulty < 5; difficulty++) {
+        Player_Reset(difficulty);
+        CHECK_EQ_INT(g_Player->deflect_duration, expected[difficulty]);
         CHECK_EQ_INT(g_Player->left, 607);
         CHECK(g_Player->is_hit);
         CHECK(g_Player->invincible);

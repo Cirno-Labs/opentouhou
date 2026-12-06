@@ -35,7 +35,13 @@ static const char m_HudCodePoints[] =
     "0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
     "abcdefghijklmnopqrstuvwxyz{|}~"
     "０１２３４５６７８９";
-static const char *const m_Ranks[] = { "EASY", "NORMAL", "HARD", "LUNATIC" };
+static const char *const m_Difficulties[] = {
+    "EASY",
+    "NORMAL",
+    "HARD",
+    "LUNATIC",
+};
+
 static const char *const m_Numerals[] = {
     "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
 };
@@ -321,14 +327,15 @@ void Hud_PutStage(void)
         && (g_Session->stage_id + 1) <= 99);
     char text[3];
     M_Format(text, (g_Session->stage_id + 1), 2);
-    const char *const rank = m_Ranks[g_Session->settings.difficulty];
+    const char *const difficulty =
+        m_Difficulties[g_Session->settings.difficulty];
     int32_t length = 0;
-    while (rank[length] != '\0') {
+    while (difficulty[length] != '\0') {
         length++;
     }
     for (int32_t page = 1; page >= 0; page--) {
         Video_SelectDrawingPage(page);
-        M_DrawText(rank, 600 - length * 4, 48, 7, true);
+        M_DrawText(difficulty, 600 - length * 4, 48, 7, true);
         M_Put(m_Hud.stage, 608, 32);
         M_DrawText(text, 608, 32, 7, true);
     }

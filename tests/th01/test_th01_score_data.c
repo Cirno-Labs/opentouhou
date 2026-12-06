@@ -29,24 +29,24 @@ static uint8_t *M_ReadFile(const char *const path, size_t *const size)
     return bytes;
 }
 
-static SCORE_TABLE M_Defaults(void)
+static HIGH_SCORE_LIST M_Defaults(void)
 {
     VFS *const user_files = Vfs_Create(&g_HeapAllocator);
-    SCORE_SAVES saves;
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
+    HIGH_SCORES high_scores;
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
     Vfs_Destroy(user_files);
-    return saves.tables[0];
+    return high_scores.lists[0];
 }
 
-// Returns the bytes that ScoreData_WriteSaves writes for table.
-static uint8_t *M_Encode(const SCORE_TABLE *const table, size_t *const size)
+// Returns the bytes that ScoreData_WriteSaves writes for list.
+static uint8_t *M_Encode(const HIGH_SCORE_LIST *const list, size_t *const size)
 {
     char *const directory = TestDir_Prepare("encode");
     VFS *const user_files = M_UserFiles(directory);
-    SCORE_SAVES saves;
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
-    saves.tables[0] = *table;
-    CHECK(Result_Log(ScoreData_WriteSaves(&saves), LOG_LEVEL_ERROR));
+    HIGH_SCORES high_scores;
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
+    high_scores.lists[0] = *list;
+    CHECK(Result_Log(ScoreData_WriteSaves(&high_scores), LOG_LEVEL_ERROR));
     char *const path = TestDir_Join(directory, "REYHIES.DAT");
     uint8_t *const bytes = M_ReadFile(path, size);
     Mem_Free(path);
@@ -57,7 +57,7 @@ static uint8_t *M_Encode(const SCORE_TABLE *const table, size_t *const size)
 
 // Loads bytes as the original REYHINO.DAT into out.
 static RESULT M_Decode(
-    const uint8_t *const bytes, const size_t size, SCORE_TABLE *const out)
+    const uint8_t *const bytes, const size_t size, HIGH_SCORE_LIST *const out)
 {
     char *const original_dir = TestDir_Prepare("decode-original");
     char *const user_dir = TestDir_Prepare("decode-user");
@@ -66,9 +66,9 @@ static RESULT M_Decode(
     VFS *const original = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(original, "", original_dir, 0, false)));
     VFS *const user_files = M_UserFiles(user_dir);
-    SCORE_SAVES saves;
-    const RESULT result = ScoreData_Load(original, user_files, &saves);
-    *out = saves.tables[1];
+    HIGH_SCORES high_scores;
+    const RESULT result = ScoreData_Load(original, user_files, &high_scores);
+    *out = high_scores.lists[1];
     Vfs_Destroy(user_files);
     Vfs_Destroy(original);
     Mem_Free(path);
@@ -79,9 +79,9 @@ static RESULT M_Decode(
 
 TEST(defaults_and_original_round_trip)
 {
-    const SCORE_TABLE table = M_Defaults();
+    const HIGH_SCORE_LIST list = M_Defaults();
     size_t size;
-    uint8_t *const bytes = M_Encode(&table, &size);
+    uint8_t *const bytes = M_Encode(&list, &size);
     CHECK_EQ_INT(size, SCORE_FILE_SIZE);
     char hash[SHA256_HEX_SIZE];
     Sha256_ComputeHex(bytes, size, hash);
@@ -89,49 +89,49 @@ TEST(defaults_and_original_round_trip)
         hash,
         "236cca73c49435551cc3978a2f7ce6b349b3cd9c55d5b5aa811ed2ffdf9b5bd1");
     CHECK(memcmp(bytes, "HISCORE", 7) == 0);
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
-        CHECK_EQ_INT(table.entries[i].score, 1000 - i * 100);
-        CHECK_EQ_INT(table.entries[i].stage, 10 - i);
-        CHECK_EQ_STR(table.entries[i].name, "東方★靈異伝　　");
-        CHECK_EQ_STR(table.entries[i].route, "無");
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        CHECK_EQ_INT(list.entries[i].score, 1000 - i * 100);
+        CHECK_EQ_INT(list.entries[i].stage, 10 - i);
+        CHECK_EQ_STR(list.entries[i].name, "東方★靈異伝　　");
+        CHECK_EQ_STR(list.entries[i].route, "無");
     }
-    SCORE_TABLE decoded;
+    HIGH_SCORE_LIST decoded;
     CHECK(Result_Ignore(M_Decode(bytes, size, &decoded)));
-    CHECK(memcmp(&table, &decoded, sizeof(table)) == 0);
+    CHECK(memcmp(&list, &decoded, sizeof(list)) == 0);
     Mem_Free(bytes);
 }
 
 TEST(all_truncations_and_invalid_names_fall_back_to_defaults)
 {
-    const SCORE_TABLE table = M_Defaults();
-    SCORE_TABLE changed = table;
+    const HIGH_SCORE_LIST list = M_Defaults();
+    HIGH_SCORE_LIST changed = list;
     changed.entries[0].score = 12345;
     size_t size;
     uint8_t *const bytes = M_Encode(&changed, &size);
     for (size_t length = 0; length < size; length++) {
-        SCORE_TABLE out;
+        HIGH_SCORE_LIST out;
         CHECK(!Result_Ignore(M_Decode(bytes, length, &out)));
-        CHECK(memcmp(&table, &out, sizeof(table)) == 0);
+        CHECK(memcmp(&list, &out, sizeof(list)) == 0);
     }
     bytes[7] = 0x9c;
-    SCORE_TABLE out;
+    HIGH_SCORE_LIST out;
     CHECK(!Result_Ignore(M_Decode(bytes, size, &out)));
-    CHECK(memcmp(&table, &out, sizeof(table)) == 0);
+    CHECK(memcmp(&list, &out, sizeof(list)) == 0);
     Mem_Free(bytes);
 }
 
 TEST(signature_checks_only_first_four_bytes_and_ignores_trailing_data)
 {
-    const SCORE_TABLE table = M_Defaults();
+    const HIGH_SCORE_LIST list = M_Defaults();
     size_t size;
-    uint8_t *const encoded = M_Encode(&table, &size);
+    uint8_t *const encoded = M_Encode(&list, &size);
     uint8_t *const bytes = Mem_Alloc(size + 3);
     memcpy(bytes, encoded, size);
     memset(bytes + size, 0xff, 3);
     bytes[4] = 0;
     bytes[5] = 0xff;
     bytes[6] = 1;
-    SCORE_TABLE out;
+    HIGH_SCORE_LIST out;
     CHECK(Result_Ignore(M_Decode(bytes, size + 3, &out)));
     for (int32_t i = 0; i < 4; i++) {
         bytes[i] ^= 1;
@@ -144,22 +144,22 @@ TEST(signature_checks_only_first_four_bytes_and_ignores_trailing_data)
 
 TEST(signed_insertion_ties_precede_existing_entries)
 {
-    SCORE_TABLE table = M_Defaults();
-    SCORE_ENTRY entry = table.entries[4];
+    HIGH_SCORE_LIST list = M_Defaults();
+    HIGH_SCORE entry = list.entries[4];
     strcpy(entry.name, "                ");
     strcpy(entry.route, "地");
     entry.stage = 60;
-    CHECK_EQ_INT(ScoreData_Insert(&table, &entry), 4);
-    CHECK_EQ_STR(table.entries[4].name, "                ");
-    CHECK_EQ_STR(table.entries[4].route, "地");
-    CHECK_EQ_INT(table.entries[5].score, entry.score);
+    CHECK_EQ_INT(ScoreData_Insert(&list, &entry), 4);
+    CHECK_EQ_STR(list.entries[4].name, "                ");
+    CHECK_EQ_STR(list.entries[4].route, "地");
+    CHECK_EQ_INT(list.entries[5].score, entry.score);
     entry.score = INT32_MIN;
-    CHECK_EQ_INT(ScoreData_Insert(&table, &entry), SCORE_PLACES);
+    CHECK_EQ_INT(ScoreData_Insert(&list, &entry), HIGH_SCORE_LIST_SIZE);
     entry.score = INT32_MAX;
-    CHECK_EQ_INT(ScoreData_Insert(&table, &entry), 0);
+    CHECK_EQ_INT(ScoreData_Insert(&list, &entry), 0);
     size_t size;
-    uint8_t *const bytes = M_Encode(&table, &size);
-    SCORE_TABLE out;
+    uint8_t *const bytes = M_Encode(&list, &size);
+    HIGH_SCORE_LIST out;
     CHECK(Result_Ignore(M_Decode(bytes, size, &out)));
     CHECK_EQ_STR(out.entries[0].name, "                ");
     CHECK_EQ_INT(out.entries[0].score, INT32_MAX);
@@ -171,23 +171,23 @@ TEST(user_directory_takes_priority_and_originals_stay_unchanged)
     char *const original_dir = TestDir_Prepare("original");
     char *const user_dir = TestDir_Prepare("user");
     VFS *const user_files = M_UserFiles(user_dir);
-    SCORE_TABLE table = M_Defaults();
-    table.entries[0].score = 12345;
+    HIGH_SCORE_LIST list = M_Defaults();
+    list.entries[0].score = 12345;
     size_t size;
-    uint8_t *const bytes = M_Encode(&table, &size);
+    uint8_t *const bytes = M_Encode(&list, &size);
     char *const original = TestDir_Join(original_dir, "REYHINO.DAT");
     TestDir_Write(original, bytes, size);
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(vfs, "", original_dir, 0, false)));
-    SCORE_SAVES saves;
-    CHECK(Result_Ignore(ScoreData_Load(vfs, user_files, &saves)));
-    CHECK_EQ_INT(saves.tables[1].entries[0].score, 12345);
-    saves.tables[1].entries[0].score = 54321;
-    ScoreData_Queue(&saves, 1);
-    CHECK(Result_Ignore(ScoreData_WriteSaves(&saves)));
-    CHECK(!saves.pending[1]);
-    CHECK(Result_Ignore(ScoreData_Load(vfs, user_files, &saves)));
-    CHECK_EQ_INT(saves.tables[1].entries[0].score, 54321);
+    HIGH_SCORES high_scores;
+    CHECK(Result_Ignore(ScoreData_Load(vfs, user_files, &high_scores)));
+    CHECK_EQ_INT(high_scores.lists[1].entries[0].score, 12345);
+    high_scores.lists[1].entries[0].score = 54321;
+    ScoreData_Queue(&high_scores, 1);
+    CHECK(Result_Ignore(ScoreData_WriteSaves(&high_scores)));
+    CHECK(!high_scores.pending[1]);
+    CHECK(Result_Ignore(ScoreData_Load(vfs, user_files, &high_scores)));
+    CHECK_EQ_INT(high_scores.lists[1].entries[0].score, 54321);
     size_t original_size;
     uint8_t *const restored = M_ReadFile(original, &original_size);
     CHECK_EQ_INT(original_size, size);
@@ -195,10 +195,10 @@ TEST(user_directory_takes_priority_and_originals_stay_unchanged)
     Mem_Free(restored);
     char *const native = TestDir_Join(user_dir, "REYHINO.DAT");
     TestDir_Write(native, "broken", 6);
-    CHECK(!Result_Ignore(ScoreData_Load(vfs, user_files, &saves)));
-    CHECK(!saves.writable[1]);
-    ScoreData_Queue(&saves, 1);
-    CHECK(Result_Ignore(ScoreData_WriteSaves(&saves)));
+    CHECK(!Result_Ignore(ScoreData_Load(vfs, user_files, &high_scores)));
+    CHECK(!high_scores.writable[1]);
+    ScoreData_Queue(&high_scores, 1);
+    CHECK(Result_Ignore(ScoreData_WriteSaves(&high_scores)));
     READER reader;
     CHECK(Result_Ignore(Reader_OpenFile(&reader, native)));
     CHECK_EQ_INT(Reader_Size(&reader), 6);
@@ -216,15 +216,15 @@ TEST(failed_write_consumes_request_without_changing_simulation)
 {
     char *const directory = TestDir_Prepare("failure");
     VFS *const user_files = Vfs_Create(&g_HeapAllocator);
-    SCORE_SAVES saves;
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
-    saves.writable[0] = true;
-    const SCORE_TABLE before = saves.tables[0];
-    ScoreData_Queue(&saves, 0);
-    CHECK(!Result_Ignore(ScoreData_WriteSaves(&saves)));
-    CHECK(!saves.pending[0]);
-    CHECK(memcmp(&before, &saves.tables[0], sizeof(before)) == 0);
-    CHECK(Result_Ignore(ScoreData_WriteSaves(&saves)));
+    HIGH_SCORES high_scores;
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
+    high_scores.writable[0] = true;
+    const HIGH_SCORE_LIST before = high_scores.lists[0];
+    ScoreData_Queue(&high_scores, 0);
+    CHECK(!Result_Ignore(ScoreData_WriteSaves(&high_scores)));
+    CHECK(!high_scores.pending[0]);
+    CHECK(memcmp(&before, &high_scores.lists[0], sizeof(before)) == 0);
+    CHECK(Result_Ignore(ScoreData_WriteSaves(&high_scores)));
     Vfs_Destroy(user_files);
     Mem_Free(directory);
 }
@@ -233,29 +233,32 @@ TEST(missing_native_tables_queue_default_creation)
 {
     char *const directory = TestDir_Prepare("create");
     VFS *const user_files = M_UserFiles(directory);
-    SCORE_SAVES saves;
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
-    for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
-        CHECK(saves.pending[rank]);
+    HIGH_SCORES high_scores;
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        CHECK(high_scores.pending[difficulty]);
     }
-    CHECK(Result_Ignore(ScoreData_WriteSaves(&saves)));
-    static const char *const files[SCORE_RANKS] = {
+    CHECK(Result_Ignore(ScoreData_WriteSaves(&high_scores)));
+    static const char *const files[HIGH_SCORE_LIST_COUNT] = {
         "REYHIES.DAT",
         "REYHINO.DAT",
         "REYHIHA.DAT",
         "REYHILU.DAT",
     };
-    for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
-        char *const path = TestDir_Join(directory, files[rank]);
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        char *const path = TestDir_Join(directory, files[difficulty]);
         size_t size;
         Mem_Free(M_ReadFile(path, &size));
         CHECK_EQ_INT(size, SCORE_FILE_SIZE);
         Mem_Free(path);
     }
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
-    for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
-        CHECK(!saves.pending[rank]);
-        CHECK_EQ_INT(saves.tables[rank].entries[0].score, 1000);
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        CHECK(!high_scores.pending[difficulty]);
+        CHECK_EQ_INT(high_scores.lists[difficulty].entries[0].score, 1000);
     }
     Vfs_Destroy(user_files);
     Mem_Free(directory);
@@ -265,14 +268,14 @@ TEST(invalid_queued_name_does_not_replace_a_valid_file)
 {
     char *const directory = TestDir_Prepare("invalid-save");
     VFS *const user_files = M_UserFiles(directory);
-    SCORE_SAVES saves;
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
-    CHECK(Result_Ignore(ScoreData_WriteSaves(&saves)));
-    strcpy(saves.tables[0].entries[0].name, "short");
-    ScoreData_Queue(&saves, 0);
-    CHECK(!Result_Ignore(ScoreData_WriteSaves(&saves)));
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
-    CHECK_EQ_STR(saves.tables[0].entries[0].name, "東方★靈異伝　　");
+    HIGH_SCORES high_scores;
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
+    CHECK(Result_Ignore(ScoreData_WriteSaves(&high_scores)));
+    strcpy(high_scores.lists[0].entries[0].name, "short");
+    ScoreData_Queue(&high_scores, 0);
+    CHECK(!Result_Ignore(ScoreData_WriteSaves(&high_scores)));
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
+    CHECK_EQ_STR(high_scores.lists[0].entries[0].name, "東方★靈異伝　　");
     Vfs_Destroy(user_files);
     Mem_Free(directory);
 }
@@ -282,18 +285,18 @@ TEST(existing_lowercase_native_file_keeps_its_spelling)
     char *const directory = TestDir_Prepare("lowercase");
     VFS *const user_files = M_UserFiles(directory);
     char *const path = TestDir_Join(directory, "reyhies.dat");
-    const SCORE_TABLE table = M_Defaults();
+    const HIGH_SCORE_LIST list = M_Defaults();
     size_t size;
-    uint8_t *const bytes = M_Encode(&table, &size);
+    uint8_t *const bytes = M_Encode(&list, &size);
     TestDir_Write(path, bytes, size);
     Mem_Free(bytes);
-    SCORE_SAVES saves;
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
-    saves.tables[0].entries[0].score = 45678;
-    ScoreData_Queue(&saves, 0);
-    CHECK(Result_Ignore(ScoreData_WriteSaves(&saves)));
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &saves)));
-    CHECK_EQ_INT(saves.tables[0].entries[0].score, 45678);
+    HIGH_SCORES high_scores;
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
+    high_scores.lists[0].entries[0].score = 45678;
+    ScoreData_Queue(&high_scores, 0);
+    CHECK(Result_Ignore(ScoreData_WriteSaves(&high_scores)));
+    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &high_scores)));
+    CHECK_EQ_INT(high_scores.lists[0].entries[0].score, 45678);
     Mem_Free(path);
     Vfs_Destroy(user_files);
     Mem_Free(directory);

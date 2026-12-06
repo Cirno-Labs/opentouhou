@@ -41,7 +41,8 @@ void Boss_Select(BOSS_STATE *state);
 void Boss_Deselect(void);
 
 // Returns the value for the session difficulty, or normal for an unknown one.
-int16_t Boss_Rank(int16_t easy, int16_t normal, int16_t hard, int16_t lunatic);
+int16_t Boss_ByDifficulty(
+    int16_t easy, int16_t normal, int16_t hard, int16_t lunatic);
 
 // Loads the named BOS file.
 RESULT Boss_LoadBos(

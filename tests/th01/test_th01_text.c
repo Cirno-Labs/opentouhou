@@ -67,7 +67,7 @@ static const char m_BdfHalf[] =
 
 // Code points that th01 draws besides those of the HUD, item, bonus and
 // route loaders: the title and options menus, the pause and continue menus,
-// the ending and the score table.
+// the ending and the high score list.
 static const char *const m_Drawn[] = {
     "th01/opening_strings.h",
     "   ＳＴＡＲＴ   ",

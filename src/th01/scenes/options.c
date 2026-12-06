@@ -41,7 +41,7 @@ static const char *const m_MusicItems[2] = {
     "　　Ｑｕｉｔ      ",
 };
 
-static const char *const m_Ranks[4] = {
+static const char *const m_Difficulties[4] = {
     " EASY ",
     "NORMAL",
     " HARD ",
@@ -104,7 +104,7 @@ RESULT Options_LoadAssets(
     OPTIONS_ASSETS *const out)
 {
     const char *const *const groups[] = {
-        m_OptionItems, m_MusicItems, m_Ranks,
+        m_OptionItems, m_MusicItems, m_Difficulties,
         m_MusicModes,  m_Lives,      m_TrackTitles,
     };
     const int32_t counts[] = { 5, 2, 4, 2, 5, M_TRACK_COUNT };
@@ -161,7 +161,7 @@ static void M_Choice(const int32_t choice, const uint8_t color)
     }
     const char *value = "";
     if (choice == 0) {
-        value = m_Ranks[g_Settings->difficulty];
+        value = m_Difficulties[g_Settings->difficulty];
     } else if (choice == 1) {
         value = m_MusicModes[g_Settings->music];
     } else if (choice == 2) {

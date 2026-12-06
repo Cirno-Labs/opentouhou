@@ -12,7 +12,7 @@ static bool m_Switching;
 
 static void M_BeginGameover(void)
 {
-    SCORE_ENTRY entry = {
+    HIGH_SCORE entry = {
         .score = (int32_t)g_Session->score,
         .stage = (int16_t)(g_Session->stage_id + 1),
     };
@@ -34,9 +34,9 @@ static void M_BeginEnding(void)
     const int16_t stage = result->route == SESSION_END_MAKAI
         ? SCORE_STAGE_MAKAI_CLEAR
         : SCORE_STAGE_JIGOKU_CLEAR;
-    SCORE_ENTRY entry = { .stage = stage, .route = "完" };
+    HIGH_SCORE entry = { .stage = stage, .route = "完" };
     memcpy(&entry.score, &result->score, sizeof(entry.score));
-    Score_Begin(&g_Assets->scores, SCORE_ENDING, result->rank, &entry);
+    Score_Begin(&g_Assets->scores, SCORE_ENDING, result->difficulty, &entry);
 }
 
 static RESULT M_Begin(const SCENE from)

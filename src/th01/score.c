@@ -21,7 +21,7 @@ typedef struct {
     VSYNC_WAIT wait;
     SCORE_CONTEXT context;
     SCORE_PHASE phase;
-    int32_t rank;
+    int32_t difficulty;
     int32_t place;
     int32_t row;
     int32_t column;
@@ -30,12 +30,12 @@ typedef struct {
     char slots[8][9];
 } SCORE_SCENE;
 
-static SCORE_SAVES m_Saves;
+static HIGH_SCORES m_HighScores;
 static SCORE_SCENE m_Registration;
 
 static const SCORE_ASSETS *m_ScoreAssets;
 
-static const char *const m_RankLabels[] = {
+static const char *const m_DifficultyLabels[] = {
     "　イージー　",
     "　ノーマル　",
     "　ハード　　",
@@ -159,8 +159,8 @@ static void M_Initial(void)
     Video_SelectDrawingPage(1);
     M_TableText(m_Title, 0, gameover ? 384 : 0, 7, GAME_TEXT_BOLD, false, true);
     M_TableText(
-        m_RankLabels[m_Registration.rank], 192, gameover ? 384 : 0, 7,
-        GAME_TEXT_BOLD, false, true);
+        m_DifficultyLabels[m_Registration.difficulty], 192, gameover ? 384 : 0,
+        7, GAME_TEXT_BOLD, false, true);
     Video_SelectDrawingPage(0);
     Scale2x_Copy(48, 0, 0, gameover ? 384 : 0, 288, 16);
     if (gameover) {
@@ -171,9 +171,9 @@ static void M_Initial(void)
         M_TableText(
             m_Headers[i], columns[i], 48, 3, GAME_TEXT_BLACK, false, false);
     }
-    for (int32_t i = 0; i < SCORE_PLACES; i++) {
-        const SCORE_ENTRY *const e =
-            &m_Saves.tables[m_Registration.rank].entries[i];
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        const HIGH_SCORE *const e =
+            &m_HighScores.lists[m_Registration.difficulty].entries[i];
         const uint8_t color = i == m_Registration.place ? 3 : 7;
         const int32_t top = 64 + i * 16;
         M_TableText(m_Places[i], 32, top, color, GAME_TEXT_BOLD, false, false);
@@ -194,7 +194,7 @@ static void M_Initial(void)
         M_TableText(e->route, 576, top, color, GAME_TEXT_BOLD, false, false);
     }
     Input_ResetGame();
-    if (m_Registration.place == SCORE_PLACES) {
+    if (m_Registration.place == HIGH_SCORE_LIST_SIZE) {
         Input_HoldConfirm();
         m_Registration.phase = SCORE_RELEASE;
         return;
@@ -213,14 +213,14 @@ static void M_Initial(void)
 
 static void M_Complete(void)
 {
-    SCORE_ENTRY *const entry =
-        &m_Saves.tables[m_Registration.rank].entries[m_Registration.place];
+    HIGH_SCORE *const entry = &m_HighScores.lists[m_Registration.difficulty]
+                                   .entries[m_Registration.place];
     entry->name[0] = '\0';
     for (int32_t i = 0; i < 8; i++) {
         strcat(entry->name, m_Registration.slots[i]);
     }
     Input_Consume(GAME_INPUT_PRESS_OK);
-    ScoreData_Queue(&m_Saves, m_Registration.rank);
+    ScoreData_Queue(&m_HighScores, m_Registration.difficulty);
     m_Registration.phase = SCORE_DONE;
 }
 
@@ -262,7 +262,8 @@ RESULT Score_LoadAssets(
     VFS *const vfs, VFS *const user_files, const FONT_ROM *const rom,
     const ALLOCATOR *const allocator, SCORE_ASSETS *const out)
 {
-    Result_Log(ScoreData_Load(vfs, user_files, &m_Saves), LOG_LEVEL_WARNING);
+    Result_Log(
+        ScoreData_Load(vfs, user_files, &m_HighScores), LOG_LEVEL_WARNING);
     *out = (SCORE_ASSETS) {};
     READER reader;
     MUST(Vfs_Open(vfs, "GAME_O.GRP", VFS_IN_MEMORY, &reader));
@@ -280,10 +281,12 @@ RESULT Score_LoadAssets(
         "ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ"
         "ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ"
         "０１２３４５６７８９！？＃＆＊§☆◆∞∴♂♀…“”／．・SP←→終";
-    for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
-        for (int32_t i = 0; i < SCORE_PLACES; i++) {
-            strcat(code_points, m_Saves.tables[rank].entries[i].name);
-            strcat(code_points, m_Saves.tables[rank].entries[i].route);
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+            strcat(code_points, m_HighScores.lists[difficulty].entries[i].name);
+            strcat(
+                code_points, m_HighScores.lists[difficulty].entries[i].route);
         }
     }
     return Text_Load(rom, code_points, allocator, &out->font);
@@ -361,15 +364,16 @@ bool Score_OnInput(void)
 
 void Score_Begin(
     const SCORE_ASSETS *const assets, const SCORE_CONTEXT context,
-    const int32_t rank, const SCORE_ENTRY *const entry)
+    const int32_t difficulty, const HIGH_SCORE *const entry)
 {
     memset(&m_Registration, 0, sizeof(m_Registration));
     m_ScoreAssets = assets;
     m_Registration.context = context;
-    m_Registration.rank = rank;
-    SCORE_ENTRY inserted = *entry;
+    m_Registration.difficulty = difficulty;
+    HIGH_SCORE inserted = *entry;
     strcpy(inserted.name, "                ");
-    m_Registration.place = ScoreData_Insert(&m_Saves.tables[rank], &inserted);
+    m_Registration.place =
+        ScoreData_Insert(&m_HighScores.lists[difficulty], &inserted);
     for (int32_t i = 0; i < 8; i++) {
         strcpy(m_Registration.slots[i], "  ");
     }
@@ -470,12 +474,12 @@ void Score_Close(void)
 void Score_SyncSession(void)
 {
     Session_SetTableHighScore(
-        (uint32_t)m_Saves.tables[g_Session->settings.difficulty]
+        (uint32_t)m_HighScores.lists[g_Session->settings.difficulty]
             .entries[0]
             .score);
 }
 
 RESULT Score_FlushSaves(void)
 {
-    return ScoreData_WriteSaves(&m_Saves);
+    return ScoreData_WriteSaves(&m_HighScores);
 }

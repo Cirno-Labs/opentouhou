@@ -441,7 +441,7 @@ static void M_Entrance(
         m_YuugenMagan.hp_bar_filled = false;
         m_YuugenMagan.eyes[0].image = 4;
         m_YuugenMagan.eyes[1].image = 3;
-        m_YuugenMagan.pattern_interval = Boss_Rank(350, 300, 200, 130);
+        m_YuugenMagan.pattern_interval = Boss_ByDifficulty(350, 300, 200, 130);
         M_DownLaser(assets, miko, 4, false);
     }
 }
@@ -787,7 +787,7 @@ static void M_EnterStarRise(
     m_YuugenMagan.pentagram.radius = 64;
     M_Corners(0);
     m_YuugenMagan.pentagram.y[1] = m_YuugenMagan.pentagram.y[4];
-    m_YuugenMagan.pattern_interval = Boss_Rank(24, 14, 10, 8);
+    m_YuugenMagan.pattern_interval = Boss_ByDifficulty(24, 14, 10, 8);
 }
 
 static void M_SpawnStar(
@@ -1037,12 +1037,14 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             }
             m_YuugenMagan.pattern_state = 0;
             if (previous == YUUGEN_MAGAN_PHASE_TO_MISSILES) {
-                m_YuugenMagan.pattern_interval = Boss_Rank(8, 12, 16, 20);
+                m_YuugenMagan.pattern_interval =
+                    Boss_ByDifficulty(8, 12, 16, 20);
             } else if (previous == YUUGEN_MAGAN_PHASE_TO_SPRAY) {
-                m_YuugenMagan.pattern_interval = Boss_Rank(12, 8, 4, 2);
+                m_YuugenMagan.pattern_interval = Boss_ByDifficulty(12, 8, 4, 2);
                 m_YuugenMagan.angle = 0;
             } else if (previous == YUUGEN_MAGAN_PHASE_TO_MISSILES_CLOCK) {
-                m_YuugenMagan.pattern_interval = Boss_Rank(10, 16, 20, 24);
+                m_YuugenMagan.pattern_interval =
+                    Boss_ByDifficulty(10, 16, 20, 24);
                 m_YuugenMagan.pentagram.angle = 0;
             } else {
                 m_YuugenMagan.pentagram.angle = 0;

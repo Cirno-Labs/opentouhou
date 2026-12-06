@@ -163,7 +163,7 @@ static void M_Half(void)
         return;
     }
     if (m_Singyoku.status.frame == 100) {
-        m_Singyoku.pattern_state = Boss_Rank(10, 15, 20, 30);
+        m_Singyoku.pattern_state = Boss_ByDifficulty(10, 15, 20, 30);
         m_Singyoku.angle = m_Singyoku.direction == -1 ? 0 : 128;
     }
     if (m_Singyoku.status.frame < 160) {
@@ -190,7 +190,7 @@ static void M_Slam(void)
     }
     const PLAYER *const player = g_Player;
     if (m_Singyoku.status.frame == 100) {
-        m_Singyoku.pattern_state = Boss_Rank(4, 4, 5, 6);
+        m_Singyoku.pattern_state = Boss_ByDifficulty(4, 4, 5, 6);
         const uint8_t angle = Math16_Angle(
             Math16_Wrap(368 - Math16_Wrap(m_Singyoku.sphere.top + 32)),
             Math16_Wrap(
@@ -227,8 +227,8 @@ static void M_FireMan(const SINGYOKU_FIRE fire)
         return;
     }
     m_Singyoku.pattern_state = fire == SINGYOKU_FIRE_DOWN
-        ? Boss_Rank(48, 54, 60, 66)
-        : Boss_Rank(48, 64, 80, 96);
+        ? Boss_ByDifficulty(48, 54, 60, 66)
+        : Boss_ByDifficulty(48, 64, 80, 96);
     for (int32_t i = 0; i < 10; i++) {
         if (fire == SINGYOKU_FIRE_DOWN) {
             const uint8_t angle = (uint8_t)(MasterRng_Next(&g_Rng) % 128);
@@ -288,7 +288,7 @@ static void M_Chase(void)
     M_Transform(0, SINGYOKU_FIRE_NONE);
     if (m_Singyoku.status.frame > 140 && m_Singyoku.status.frame <= 220
         && m_Singyoku.status.frame % 8 == 0) {
-        const int16_t speed = Boss_Rank(55, 58, 62, 65);
+        const int16_t speed = Boss_ByDifficulty(55, 58, 62, 65);
         M_Add(
             Math16_Wrap(m_Singyoku.sphere.left + 44),
             Math16_Wrap(m_Singyoku.sphere.top + 44), 0xf0, 16, PELLET_CHASE,
@@ -304,7 +304,7 @@ static void M_Cross(void)
 {
     M_Transform(0, SINGYOKU_FIRE_NONE);
     if (m_Singyoku.status.frame > 140 && m_Singyoku.status.frame % 8 == 0) {
-        const int16_t speed = Boss_Rank(60, 70, 75, 80);
+        const int16_t speed = Boss_ByDifficulty(60, 70, 75, 80);
         M_Add(
             Math16_Wrap(m_Singyoku.sphere.left + 12),
             Math16_Wrap(m_Singyoku.sphere.top + 44), 0x30, speed,
@@ -334,7 +334,7 @@ static bool M_Entrance(void)
                 m_Singyoku.boss_palette = g_Palette.saved;
                 m_Singyoku.sphere.orb_inactive = false;
                 m_Singyoku.hit.frame = 0;
-                m_Singyoku.pattern_state = Boss_Rank(70, 50, 30, 10);
+                m_Singyoku.pattern_state = Boss_ByDifficulty(70, 50, 30, 10);
                 m_Singyoku.pending = SINGYOKU_IDLE;
                 return true;
             }

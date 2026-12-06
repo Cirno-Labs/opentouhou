@@ -3,8 +3,8 @@
 #include "th01/assets/loaders/grf.h"
 #include "th01/stage.h"
 
-// Caches fullwidth numerals and separate ASCII stage, rank and timer glyphs
-// from rom.
+// Caches fullwidth numerals and separate ASCII stage, difficulty and timer
+// glyphs from rom.
 RESULT Hud_LoadFont(
     const FONT_ROM *rom, const ALLOCATOR *allocator, GAME_TEXT_FONT *out);
 RESULT Hud_ValidateAssets(
@@ -32,7 +32,7 @@ void Hud_ScoreAndCombo(void);
 // the 16-pixel row from page 0 to page 1 and finishes on drawing page 0.
 void Hud_SnapStage(void);
 
-// Draws rank and restores/redraws the stage label on page 1 then page 0.
+// Draws difficulty and restores/redraws the stage label on page 1 then page 0.
 void Hud_PutStage(void);
 
 // Snapshots the number backgrounds on first_stage, else restores the combo;
