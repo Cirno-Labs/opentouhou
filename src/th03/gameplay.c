@@ -298,6 +298,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
             m_Gameplay.damage_all[1] != 0,
         },
         .blocks_transfer = { Gauge_BlocksTransfer(0), Gauge_BlocksTransfer(1) },
+        .check_pellet = Combat_CheckPellet,
     };
     Bullets_Update(&bullets);
     const MATH16_VECTOR centers[2] = {

@@ -83,6 +83,10 @@ typedef struct {
     bool damage_all[2];
     // An active Gauge attack in a field blocks transfers into it.
     bool blocks_transfer[2];
+    // Tests a pellet against the explosions and applies what they do;
+    // a hit turns the pellet into a transfer. Combat_CheckPellet in play.
+    bool (*check_pellet)(
+        uint8_t player, MATH16_VECTOR center, const PLAYFIELD_FRAME *frame);
 } BULLET_INPUT;
 
 void Bullets_Init(void);
