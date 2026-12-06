@@ -190,7 +190,7 @@ static RANDOM M_After(const int32_t draws_128, const int32_t draws_256)
     return rng;
 }
 
-static void M_LoadSaved(SCORE_LIST *const list, const int32_t shot)
+static void M_LoadSaved(HIGH_SCORE_LIST *const list, const int32_t shot)
 {
     memset(list, 0, sizeof(*list));
     Saves_LoadHighScores(
@@ -327,7 +327,7 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.count, 1);
     const HIGH_SCORE *const entry = &list.entries[0];
@@ -336,7 +336,7 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     CHECK_EQ_INT(entry->continues_used, 2);
     CHECK(memcmp(entry->name, "A       ", 9) == 0);
     CHECK(memcmp(entry->date, "12/24", 6) == 0);
-    LAST_NAME_RECORD last_name = {};
+    LAST_NAME last_name = {};
     CHECK(Saves_LoadLastName(Saves_GetScoreFile(), &last_name));
     CHECK(memcmp(last_name.name, "A       ", 9) == 0);
     M_Teardown();
@@ -356,7 +356,7 @@ TEST(erasing_blanks_the_byte_before_the_cursor_and_at_it)
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.entries[0].stage, 99);
     CHECK(memcmp(list.entries[0].name, "AA      ", 9) == 0);
@@ -376,7 +376,7 @@ TEST(the_menu_key_erases_the_last_byte_and_ends_the_name)
     M_PassStatistics();
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK(memcmp(list.entries[0].name, "A       ", 9) == 0);
     M_Teardown();
@@ -392,7 +392,7 @@ TEST(a_score_below_the_tenth_skips_the_name)
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.count, 0);
     M_Teardown();
@@ -412,7 +412,7 @@ TEST(a_replayed_game_records_no_score_and_restores_its_spell_cards)
     M_Run(61);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(!Saves_GetSlot(0)->valid);
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2);
     CHECK_EQ_INT(list.count, 0);
     M_Teardown();

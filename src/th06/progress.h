@@ -11,11 +11,11 @@
 
 // Holds the progress of score.dat. shot is character * 2 + shot type.
 typedef struct {
-    SPELL_CARD_RECORD spell_cards[SPELL_CARD_COUNT];
-    CLEAR_RECORD clears[SCORE_SHOT_COUNT];
+    SPELL_CARD_HISTORY spell_cards[SPELL_CARD_COUNT];
+    CLEARS clears[SCORE_SHOT_COUNT];
     // By shot, stage and difficulty.
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT];
+    PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                           [SCORE_PRACTICE_DIFFICULTY_COUNT];
 } PROGRESS;
 
 extern const PROGRESS *const g_Progress;

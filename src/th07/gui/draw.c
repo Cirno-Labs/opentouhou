@@ -187,7 +187,7 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
         digit->pos.x += 7.0f;
         score %= divisor;
     }
-    const SPELL_CARD_RECORD *const card =
+    const SPELL_CARD_HISTORY *const card =
         &g_Progress->spell_cards[g_Enemies->spell_card.index];
     M_DrawCount(digit, 36.0f, card->captures[g_Session->run.shot_index], draw);
     M_DrawCount(digit, 14.0f, card->attempts[g_Session->run.shot_index], draw);

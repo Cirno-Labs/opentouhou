@@ -92,7 +92,7 @@ typedef struct {
     int32_t saved_spell_page;
     int32_t replay_slot;
     int32_t char_index;
-    // Moves with up and down over the spell cards: the shot whose records
+    // Moves with up and down over the spell cards: the shot whose histories
     // they show, SCORE_ALL_SHOTS for every shot.
     int32_t spell_shot;
     int32_t shown_spell_shot;
@@ -110,12 +110,12 @@ typedef struct {
     ANM_VM sprites[M_SPRITE_COUNT];
     ANM_VM text_sprites[M_TEXT_SPRITE_COUNT];
     ANM_VM divider;
-    SCORE_LIST scores[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+    HIGH_SCORE_LIST scores[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
     // Points at the entry being named in its list, or at entry when it
     // ranks below the tenth.
     HIGH_SCORE *named;
     HIGH_SCORE entry;
-    LAST_NAME_RECORD last_name;
+    LAST_NAME last_name;
     SAVED_REPLAY slots[SAVED_REPLAY_SLOT_COUNT];
     char replay_date[6];
     uint32_t replay_score;
@@ -382,9 +382,10 @@ static void M_StartNameEntry(M_BOARD *const board)
         sizeof(board->last_name.name));
     memcpy(entry->date, Saves_GetClock()->date, sizeof(entry->date));
     entry->slowdown = M_Slowdown();
-    SCORE_LIST *const list = &board->scores[board->difficulty][board->shot];
-    const int32_t rank = Saves_InsertScore(list, entry);
-    if (rank >= SCORE_LIST_SIZE) {
+    HIGH_SCORE_LIST *const list =
+        &board->scores[board->difficulty][board->shot];
+    const int32_t rank = Saves_InsertHighScore(list, entry);
+    if (rank >= HIGH_SCORE_LIST_SIZE) {
         board->named = entry;
         M_EndNameEntry(board);
         return;
@@ -827,7 +828,7 @@ static void M_RenderSpellCards(M_BOARD *const board)
         if (i >= SPELL_CARD_COUNT) {
             break;
         }
-        const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[i];
+        const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[i];
         ANM_VM *const vm = &board->text_sprites[i % M_SPELL_PAGE_SIZE];
         if (card->attempts[SCORE_ALL_SHOTS] == 0) {
             Result_Log(
@@ -936,7 +937,7 @@ static void M_RenderStatRow(
 
 static void M_RenderRunTime(M_BOARD *const board)
 {
-    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
     Result_Log(
         Anm_RenderText(
             &board->text_sprites[0], 0xffffff, 0,
@@ -947,7 +948,7 @@ static void M_RenderRunTime(M_BOARD *const board)
 
 static void M_RenderPlayStats(M_BOARD *const board)
 {
-    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
     const PLAY_COUNTS *const counts = stats->counts;
     VEC3 pos = { 56.0f, 128.0f, 0.0f };
     ANM_VM *vm = &board->text_sprites[0];
@@ -1133,7 +1134,7 @@ static void M_DrawSprite(const ANM_VM *const vm, const uint32_t part)
 // Returns the list of difficulty and shot. The original indexes its lists
 // as one array, so a shot past the end of a row reaches into the next
 // difficulty. Returns nullptr outside the array.
-static const SCORE_LIST *M_List(
+static const HIGH_SCORE_LIST *M_List(
     const M_BOARD *const board, const int32_t difficulty, const int32_t shot)
 {
     const int32_t index = difficulty * SCORE_SHOT_COUNT + shot;
@@ -1181,13 +1182,13 @@ static void M_DrawScores(M_BOARD *const board, VEC3 pos)
     Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xe0, 0xef));
     Ascii_AddString(pos, g_Strings[STRING_RESULTS_HEADER]);
     pos.y += 18.0f;
-    const SCORE_LIST *const list =
+    const HIGH_SCORE_LIST *const list =
         M_List(board, board->difficulty, board->shot);
     if (list == nullptr) {
         return;
     }
     const bool naming = board->state == M_STATE_NAME_ENTRY;
-    for (int32_t i = 0; i < SCORE_LIST_SIZE; i++) {
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const entry = &list->entries[i];
         if (!naming) {
             Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xc0, 0xc0));
@@ -1220,7 +1221,7 @@ static void M_DrawSpellCards(M_BOARD *const board, VEC3 pos)
             break;
         }
         if (index >= 0) {
-            const SPELL_CARD_RECORD *const card =
+            const SPELL_CARD_HISTORY *const card =
                 &g_Progress->spell_cards[index];
             ANM_VM *const divider = &board->divider;
             divider->pos = (VEC3) { pos.x + 320.0f, pos.y + 16.0f, pos.z };
@@ -1457,7 +1458,7 @@ static void M_CountCaptures(M_BOARD *const board)
     for (int32_t i = 0; i < M_SPELL_SHOT_COUNT; i++) {
         board->captured_counts[i] = 0;
         for (int32_t j = 0; j < SPELL_CARD_COUNT; j++) {
-            const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[j];
+            const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[j];
             if (card->header.magic == SPELL_CARD_MAGIC
                 && card->header.version == 1 && card->captures[i] != 0) {
                 board->captured_counts[i]++;
@@ -1480,7 +1481,7 @@ static RESULT M_Begin(const bool entry)
     board->saved_cursor = 0;
     board->score_loaded = true;
     const SCORE_FILE *const file = Saves_GetScoreFile();
-    Saves_LoadScoreLists(file, board->scores);
+    Saves_LoadHighScoreLists(file, board->scores);
     board->name_entry_at_end = Saves_LoadLastName(file, &board->last_name);
     if (board->state != M_STATE_NAME_ENTRY
         && board->state != M_STATE_PRACTICE) {
@@ -1512,7 +1513,7 @@ static void M_End(const SCENE to)
 {
     M_BOARD *const board = &m_Board;
     if (board->score_loaded) {
-        Progress_SaveScoreLists(board->scores, &board->last_name);
+        Progress_SaveHighScoreLists(board->scores, &board->last_name);
     }
     board->score_loaded = false;
     for (int32_t slot = M_ANM_SLOT; slot < M_ANM_SLOT + 4; slot++) {

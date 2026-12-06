@@ -16,7 +16,7 @@
 // lay out.
 //
 // The translations only change what is drawn. Nothing that the simulation
-// reads or that the score file stores changes, so the spell card records
+// reads or that the score file stores changes, so the spell card histories
 // keep the names from the ECL files.
 
 // Describes a game to Translation_Init: its thcrap id (the directory of

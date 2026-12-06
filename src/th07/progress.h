@@ -11,12 +11,12 @@
 
 // Holds the progress of score.dat. shot is a shot_index.
 typedef struct {
-    CLEAR_RECORD clears[SCORE_SHOT_COUNT];
+    CLEARS clears[SCORE_SHOT_COUNT];
     // By shot, stage and difficulty.
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT];
-    SPELL_CARD_RECORD spell_cards[SPELL_CARD_COUNT];
-    PLAY_STATS_RECORD play_stats;
+    PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                           [SCORE_PRACTICE_DIFFICULTY_COUNT];
+    SPELL_CARD_HISTORY spell_cards[SPELL_CARD_COUNT];
+    PLAY_STATS play_stats;
 } PROGRESS;
 
 extern const PROGRESS *const g_Progress;
@@ -52,9 +52,9 @@ void Progress_Save(void);
 
 // Saves score.dat from lists, last_name and the progress. Draws the file's
 // key and random byte from the gameplay RNG.
-void Progress_SaveScoreLists(
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const LAST_NAME_RECORD *last_name);
+void Progress_SaveHighScoreLists(
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const LAST_NAME *last_name);
 
 // Marks a clear of the game by shot on difficulty, with or without
 // continues. Returns whether that clear was marked before. The Extra and

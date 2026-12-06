@@ -23,9 +23,9 @@ static PROGRESS m_Progress;
 const PROGRESS *const g_Progress = &m_Progress;
 
 // Holds the spell cards as the game started.
-static SPELL_CARD_RECORD m_SavedSpellCards[SPELL_CARD_COUNT];
+static SPELL_CARD_HISTORY m_SavedSpellCards[SPELL_CARD_COUNT];
 // Holds the high score lists that Progress_Save writes.
-static SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+static HIGH_SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
 
 // Measures the played time, stopped outside play.
 static GAME_TIMER m_PlayTime;
@@ -33,13 +33,13 @@ static GAME_TIMER m_PlayTime;
 // from the wall clock's start, which comes as the program starts.
 static GAME_TIMER m_RunTime;
 
-static SPELL_CARD_RECORD *M_Card(const int32_t index)
+static SPELL_CARD_HISTORY *M_Card(const int32_t index)
 {
     ASSERT(index >= 0 && index < SPELL_CARD_COUNT);
     return &m_Progress.spell_cards[index];
 }
 
-static void M_StoreName(SPELL_CARD_RECORD *const card, const char *const name)
+static void M_StoreName(SPELL_CARD_HISTORY *const card, const char *const name)
 {
     char *bytes;
     if (!Result_Ignore(Cp932_Encode(name, strlen(name), &bytes))) {
@@ -55,7 +55,7 @@ static void M_StoreName(SPELL_CARD_RECORD *const card, const char *const name)
 }
 
 // Returns the sum of the name bytes up to the NUL.
-static uint32_t M_NameSum(const SPELL_CARD_RECORD *const card)
+static uint32_t M_NameSum(const SPELL_CARD_HISTORY *const card)
 {
     uint32_t sum = 0;
     for (size_t i = 0; i < sizeof(card->name) && card->name[i] != 0; i++) {
@@ -64,7 +64,7 @@ static uint32_t M_NameSum(const SPELL_CARD_RECORD *const card)
     return sum;
 }
 
-static uint32_t M_CountSum(const SPELL_CARD_RECORD *const card)
+static uint32_t M_CountSum(const SPELL_CARD_HISTORY *const card)
 {
     uint32_t sum = 0;
     for (int32_t i = 0; i < 7; i++) {
@@ -74,7 +74,7 @@ static uint32_t M_CountSum(const SPELL_CARD_RECORD *const card)
 }
 
 // Clears the counts when the checksum does not match the name and counts.
-static void M_Check(SPELL_CARD_RECORD *const card)
+static void M_Check(SPELL_CARD_HISTORY *const card)
 {
     if (card->checksum != (uint8_t)(M_NameSum(card) + M_CountSum(card))) {
         memset(card->captures, 0, sizeof(card->captures));
@@ -83,7 +83,7 @@ static void M_Check(SPELL_CARD_RECORD *const card)
     }
 }
 
-static void M_Seal(SPELL_CARD_RECORD *const card)
+static void M_Seal(SPELL_CARD_HISTORY *const card)
 {
     card->checksum = (uint8_t)(M_NameSum(card) + M_CountSum(card));
 }
@@ -159,7 +159,7 @@ void Progress_LoadGameProgress(void)
 {
     memset(m_Progress.spell_cards, 0, sizeof(m_Progress.spell_cards));
     for (int32_t i = 0; i < SPELL_CARD_COUNT; i++) {
-        SPELL_CARD_RECORD *const card = &m_Progress.spell_cards[i];
+        SPELL_CARD_HISTORY *const card = &m_Progress.spell_cards[i];
         card->header.magic = SPELL_CARD_MAGIC;
         card->header.size = M_SPELL_CARD_SIZE;
         card->header.size2 = M_SPELL_CARD_SIZE;
@@ -179,7 +179,7 @@ void Progress_LoadGameProgress(void)
     memcpy(
         m_SavedSpellCards, m_Progress.spell_cards, sizeof(m_SavedSpellCards));
     if (g_Session->run.in_practice) {
-        PRACTICE_RECORD *const practice =
+        PRACTICE_SCORE *const practice =
             &m_Progress.practice[shot][g_Session->run.stage][difficulty];
         Session_SetHighScore(practice->score, 0);
         practice->play_count++;
@@ -188,7 +188,7 @@ void Progress_LoadGameProgress(void)
 
 void Progress_LoadPlayStats(void)
 {
-    PLAY_STATS_RECORD *const stats = &m_Progress.play_stats;
+    PLAY_STATS *const stats = &m_Progress.play_stats;
     memset(stats, 0, sizeof(*stats));
     stats->header.magic = M_PLAY_STATS_MAGIC;
     stats->header.size = M_PLAY_STATS_SIZE;
@@ -209,31 +209,31 @@ void Progress_Load(void)
 void Progress_Save(void)
 {
     const SCORE_FILE *const file = Saves_GetScoreFile();
-    Saves_LoadScoreLists(file, m_Lists);
-    LAST_NAME_RECORD last_name;
+    Saves_LoadHighScoreLists(file, m_Lists);
+    LAST_NAME last_name;
     Saves_LoadLastName(file, &last_name);
     Progress_Load();
-    Progress_SaveScoreLists(m_Lists, &last_name);
+    Progress_SaveHighScoreLists(m_Lists, &last_name);
 }
 
-void Progress_SaveScoreLists(
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const LAST_NAME_RECORD *const last_name)
+void Progress_SaveHighScoreLists(
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const LAST_NAME *const last_name)
 {
-    const SCORE_RECORDS records = {
+    const SAVES_PROGRESS progress = {
         .spell_cards = m_Progress.spell_cards,
         .clears = m_Progress.clears,
         .practice = m_Progress.practice,
         .last_name = last_name,
         .play_stats = &m_Progress.play_stats,
     };
-    Saves_PutScoreLists(lists, &records);
+    Saves_PutHighScoreLists(lists, &progress);
 }
 
 bool Progress_MarkCleared(
     const int32_t shot, const int32_t difficulty, const bool continued)
 {
-    CLEAR_RECORD *const clear = &m_Progress.clears[shot];
+    CLEARS *const clear = &m_Progress.clears[shot];
     if (difficulty >= DIFFICULTY_EXTRA) {
         const bool was_cleared = clear->no_continues[difficulty] == M_CLEAR;
         clear->no_continues[difficulty] = M_CLEAR;
@@ -255,7 +255,7 @@ void Progress_MarkStageReached(void)
     if (g_Session->run.in_replay) {
         return;
     }
-    CLEAR_RECORD *const clear = &m_Progress.clears[g_Session->run.shot_index];
+    CLEARS *const clear = &m_Progress.clears[g_Session->run.shot_index];
     const int32_t difficulty = g_Session->run.difficulty;
     const int32_t reached = g_Session->run.stage - 1;
     if (g_Session->stats.continues_used == 0
@@ -270,7 +270,7 @@ void Progress_MarkStageReached(void)
 void Progress_ClearAllStages(void)
 {
     for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-        CLEAR_RECORD *const clear = &m_Progress.clears[shot];
+        CLEARS *const clear = &m_Progress.clears[shot];
         memset(clear->no_continues, M_CLEAR, sizeof(clear->no_continues));
         memset(clear->with_continues, M_CLEAR, sizeof(clear->with_continues));
     }
@@ -280,7 +280,7 @@ void Progress_KeepPracticeScore(
     const int32_t shot, const int32_t stage, const int32_t difficulty,
     const uint32_t score)
 {
-    PRACTICE_RECORD *const practice =
+    PRACTICE_SCORE *const practice =
         &m_Progress.practice[shot][stage][difficulty];
     if (practice->score < score) {
         practice->score = score;
@@ -292,7 +292,7 @@ void Progress_AddSpellCardAttempt(const int32_t index, const char *const name)
     if (g_Session->run.in_replay) {
         return;
     }
-    SPELL_CARD_RECORD *const card = M_Card(index);
+    SPELL_CARD_HISTORY *const card = M_Card(index);
     M_StoreName(card, name);
     M_Check(card);
     M_CountUp(&card->attempts[g_Session->run.shot_index]);
@@ -305,7 +305,7 @@ void Progress_AddSpellCardCapture(const int32_t index, const int32_t bonus)
     if (g_Session->run.in_replay) {
         return;
     }
-    SPELL_CARD_RECORD *const card = M_Card(index);
+    SPELL_CARD_HISTORY *const card = M_Card(index);
     M_Check(card);
     const int32_t shot = g_Session->run.shot_index;
     const int32_t slots[] = { shot, SCORE_ALL_SHOTS };
@@ -385,7 +385,7 @@ void Progress_SumClears(void)
 
 void Progress_AddRunTime(void)
 {
-    PLAY_STATS_RECORD *const stats = &m_Progress.play_stats;
+    PLAY_STATS *const stats = &m_Progress.play_stats;
     M_AddElapsed(
         &stats->run_hours, &stats->run_minutes, &stats->run_seconds,
         &stats->run_milliseconds, GameTimer_Measure(&m_RunTime));
@@ -398,7 +398,7 @@ void Progress_StartPlayTime(void)
 
 void Progress_AddPlayTime(void)
 {
-    PLAY_STATS_RECORD *const stats = &m_Progress.play_stats;
+    PLAY_STATS *const stats = &m_Progress.play_stats;
     M_AddElapsed(
         &stats->play_hours, &stats->play_minutes, &stats->play_seconds,
         &stats->play_milliseconds, GameTimer_Measure(&m_PlayTime));

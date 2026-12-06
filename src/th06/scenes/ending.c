@@ -354,7 +354,7 @@ static bool M_AnyClear(void)
     for (int32_t shot = 0; shot < 4; shot++) {
         for (int32_t difficulty = 0; difficulty < DIFFICULTY_EXTRA;
              difficulty++) {
-            const CLEAR_RECORD *const clear = &g_Progress->clears[shot];
+            const CLEARS *const clear = &g_Progress->clears[shot];
             if (clear->without_continues[difficulty] == M_CLEAR
                 || clear->with_continues[difficulty] == M_CLEAR) {
                 return true;

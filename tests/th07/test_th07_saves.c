@@ -31,15 +31,15 @@ static uint8_t *M_TakeBuffer(WRITER *const writer, size_t *const size)
 // clears of shot 1 show stage 4.
 static uint8_t *M_ScoreBytes(const uint32_t score, size_t *const size)
 {
-    static SPELL_CARD_RECORD cards[SPELL_CARD_COUNT];
-    static CLEAR_RECORD clears[SCORE_SHOT_COUNT];
-    static PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                                   [SCORE_PRACTICE_DIFFICULTY_COUNT];
-    static SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
-    static const LAST_NAME_RECORD last_name = {
+    static SPELL_CARD_HISTORY cards[SPELL_CARD_COUNT];
+    static CLEARS clears[SCORE_SHOT_COUNT];
+    static PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                                  [SCORE_PRACTICE_DIFFICULTY_COUNT];
+    static HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+    static const LAST_NAME last_name = {
         .header = { .magic = 0x4d4e534c, .size = 0x18, .size2 = 0x18 },
     };
-    static PLAY_STATS_RECORD play_stats;
+    static PLAY_STATS play_stats;
     const SCORE_FILE empty = {};
     Saves_LoadClears(&empty, clears);
     Saves_LoadPractice(&empty, practice);
@@ -47,7 +47,7 @@ static uint8_t *M_ScoreBytes(const uint32_t score, size_t *const size)
     clears[1].with_continues[2] = 4;
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t s = 0; s < SCORE_SHOT_COUNT; s++) {
-            Saves_InitScoreList(&lists[d][s], d);
+            Saves_InitHighScoreList(&lists[d][s], d);
         }
     }
     const HIGH_SCORE entry = {
@@ -55,17 +55,17 @@ static uint8_t *M_ScoreBytes(const uint32_t score, size_t *const size)
         .score = score,
         .continues_used = 3,
     };
-    Saves_InsertScore(&lists[2][2], &entry);
+    Saves_InsertHighScore(&lists[2][2], &entry);
     play_stats.header.magic = 0x54534c50;
     play_stats.header.size = 0x160;
     play_stats.header.version = 1;
     play_stats.play_hours = 11;
-    const SCORE_RECORDS records = {
+    const SAVES_PROGRESS progress = {
         cards, clears, practice, &last_name, &play_stats,
     };
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    Saves_WriteScoreFile(&writer, &empty, lists, &records, 0x21, 0x43);
+    Saves_WriteScoreFile(&writer, &empty, lists, &progress, 0x21, 0x43);
     return M_TakeBuffer(&writer, size);
 }
 
@@ -361,13 +361,13 @@ typedef struct {
     int32_t size;
 } M_BYTES;
 
-static SPELL_CARD_RECORD m_Cards[SPELL_CARD_COUNT];
-static CLEAR_RECORD m_Clears[SCORE_SHOT_COUNT];
-static PRACTICE_RECORD m_Practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                                 [SCORE_PRACTICE_DIFFICULTY_COUNT];
-static SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
-static LAST_NAME_RECORD m_LastName;
-static PLAY_STATS_RECORD m_PlayStats;
+static SPELL_CARD_HISTORY m_Cards[SPELL_CARD_COUNT];
+static CLEARS m_Clears[SCORE_SHOT_COUNT];
+static PRACTICE_SCORE m_Practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                                [SCORE_PRACTICE_DIFFICULTY_COUNT];
+static HIGH_SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+static LAST_NAME m_LastName;
+static PLAY_STATS m_PlayStats;
 
 static void M_Put8(M_BYTES *const bytes, const uint32_t value)
 {
@@ -578,11 +578,11 @@ static void M_ResetRecords(void)
     Saves_LoadPractice(&empty, m_Practice);
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t s = 0; s < SCORE_SHOT_COUNT; s++) {
-            Saves_InitScoreList(&m_Lists[d][s], d);
+            Saves_InitHighScoreList(&m_Lists[d][s], d);
         }
     }
     memset(&m_LastName, 0, sizeof(m_LastName));
-    m_LastName.header = (SCORE_RECORD_HEADER) {
+    m_LastName.header = (CHUNK_HEADER) {
         .magic = 0x4d4e534c,
         .size = 0x18,
         .size2 = 0x18,
@@ -590,7 +590,7 @@ static void M_ResetRecords(void)
     };
     memcpy(m_LastName.name, "        ", 9);
     memset(&m_PlayStats, 0, sizeof(m_PlayStats));
-    m_PlayStats.header = (SCORE_RECORD_HEADER) {
+    m_PlayStats.header = (CHUNK_HEADER) {
         .magic = 0x54534c50,
         .size = 0x160,
         .size2 = 0x160,
@@ -604,20 +604,20 @@ static uint8_t *M_Write(
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    const SCORE_RECORDS records = {
+    const SAVES_PROGRESS progress = {
         .spell_cards = m_Cards,
         .clears = m_Clears,
         .practice = m_Practice,
         .last_name = &m_LastName,
         .play_stats = &m_PlayStats,
     };
-    Saves_WriteScoreFile(&writer, previous, m_Lists, &records, key, random);
+    Saves_WriteScoreFile(&writer, previous, m_Lists, &progress, key, random);
     uint8_t *const data = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
     return data;
 }
 
-// Writes the records and reads the file back.
+// Writes the progress and reads the file back.
 static SCORE_FILE M_WriteAndRead(void)
 {
     const SCORE_FILE previous = {};
@@ -636,7 +636,7 @@ TEST(read_unpacks_a_hand_built_file)
     SCORE_FILE file = M_Read(&chunks);
     CHECK_EQ_INT(file.size, M_HEADER_SIZE + chunks.size);
     CHECK(memcmp(file.data + M_HEADER_SIZE, chunks.data, chunks.size) == 0);
-    SCORE_LIST list = {};
+    HIGH_SCORE_LIST list = {};
     Saves_LoadHighScores(&file, &list, 1, 2);
     CHECK_EQ_INT(list.count, 1);
     const HIGH_SCORE *const entry = &list.entries[0];
@@ -715,8 +715,8 @@ TEST(load_skips_other_versions)
 
 TEST(defaults_count_down_from_100000)
 {
-    SCORE_LIST list;
-    Saves_InitScoreList(&list, 3);
+    HIGH_SCORE_LIST list;
+    Saves_InitHighScoreList(&list, 3);
     CHECK_EQ_INT(list.count, 10);
     CHECK_EQ_INT(list.entries[0].score, 100000);
     CHECK_EQ_INT(list.entries[9].score, 10000);
@@ -728,10 +728,10 @@ TEST(defaults_count_down_from_100000)
 
 TEST(insert_places_a_tie_first)
 {
-    SCORE_LIST list;
-    Saves_InitScoreList(&list, 0);
+    HIGH_SCORE_LIST list;
+    Saves_InitHighScoreList(&list, 0);
     const HIGH_SCORE entry = { .magic = HIGH_SCORE_MAGIC, .score = 50000 };
-    CHECK_EQ_INT(Saves_InsertScore(&list, &entry), 5);
+    CHECK_EQ_INT(Saves_InsertHighScore(&list, &entry), 5);
     CHECK_EQ_INT(list.entries[5].magic, HIGH_SCORE_MAGIC);
     CHECK_EQ_INT(list.entries[6].score, 50000);
     CHECK_EQ_INT(list.entries[9].score, 20000);
@@ -760,7 +760,7 @@ TEST(spell_cards_stop_at_an_index_out_of_range)
     memset(m_Cards, 0, sizeof(m_Cards));
     m_Cards[3].attempts[0] = 77;
     Saves_LoadSpellCards(&file, m_Cards);
-    const SPELL_CARD_RECORD *const card = &m_Cards[0x8c];
+    const SPELL_CARD_HISTORY *const card = &m_Cards[0x8c];
     CHECK_EQ_INT(card->header.magic, SPELL_CARD_MAGIC);
     CHECK_EQ_INT(card->max_bonus[6], 6000);
     CHECK_EQ_INT(card->checksum, 0x42);
@@ -819,10 +819,10 @@ TEST(play_stats_take_the_last_record_and_last_name_the_first)
     M_PutN(&chunks, 12, 'B');
     M_PutPlayStats(&chunks, 8);
     SCORE_FILE file = M_Read(&chunks);
-    PLAY_STATS_RECORD stats = {};
+    PLAY_STATS stats = {};
     Saves_LoadPlayStats(&file, &stats);
     CHECK_EQ_INT(stats.play_hours, 8);
-    LAST_NAME_RECORD name = {};
+    LAST_NAME name = {};
     CHECK(Saves_LoadLastName(&file, &name));
     CHECK_EQ_INT(name.name[11], 'A');
     Saves_FreeScoreFile(&file);
@@ -931,15 +931,15 @@ TEST(write_saves_the_first_ten_scores_but_not_defaults)
         .stage = 99,
         .continues_used = 3,
     };
-    Saves_InsertScore(&m_Lists[3][2], &entry);
+    Saves_InsertHighScore(&m_Lists[3][2], &entry);
     entry.score = 5000;
-    Saves_InsertScore(&m_Lists[3][2], &entry);
+    Saves_InsertHighScore(&m_Lists[3][2], &entry);
     SCORE_FILE file = M_WriteAndRead();
     const uint8_t *const chunk = file.data + M_HEADER_SIZE + 12;
     CHECK(memcmp(chunk, "HSCR", 4) == 0);
     CHECK_EQ_INT(chunk[9], 0);
     CHECK(memcmp(chunk + 0x28, "CLRD", 4) == 0);
-    SCORE_LIST list = {};
+    HIGH_SCORE_LIST list = {};
     Saves_LoadHighScores(&file, &list, 2, 3);
     CHECK_EQ_INT(list.count, 1);
     CHECK_EQ_INT(list.entries[0].score, 85000);
@@ -963,12 +963,12 @@ TEST(write_then_read_round_trips_every_record)
     };
     memcpy(entry.name, "ROUND   ", 9);
     memcpy(entry.date, "02/29", 6);
-    Saves_InsertScore(&m_Lists[5][1], &entry);
+    Saves_InsertHighScore(&m_Lists[5][1], &entry);
     m_Clears[3].no_continues[4] = 99;
     m_Clears[3].reserved[1] = 0x55;
     m_Practice[3][5][2].score = 4242;
     m_Practice[3][5][2].play_count = 17;
-    SPELL_CARD_RECORD *const card = &m_Cards[0x8c];
+    SPELL_CARD_HISTORY *const card = &m_Cards[0x8c];
     card->header.magic = SPELL_CARD_MAGIC;
     card->header.reserved[2] = 0x66;
     card->max_bonus[2] = 123456;
@@ -982,35 +982,35 @@ TEST(write_then_read_round_trips_every_record)
     m_PlayStats.counts[2].plays[3] = 8;
     SCORE_FILE file = M_WriteAndRead();
 
-    SCORE_LIST list;
-    Saves_InitScoreList(&list, 5);
+    HIGH_SCORE_LIST list;
+    Saves_InitHighScoreList(&list, 5);
     Saves_LoadHighScores(&file, &list, 1, 5);
     HIGH_SCORE expected = entry;
     expected.difficulty = 5;
     expected.shot = 1;
     CHECK(memcmp(&list.entries[0], &expected, sizeof(expected)) == 0);
     CHECK_EQ_INT(list.entries[1].magic, HIGH_SCORE_DEFAULT_MAGIC);
-    CLEAR_RECORD clears[SCORE_SHOT_COUNT];
+    CLEARS clears[SCORE_SHOT_COUNT];
     Saves_LoadClears(&file, clears);
     CHECK(memcmp(clears, m_Clears, sizeof(clears)) == 0);
-    static PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                                   [SCORE_PRACTICE_DIFFICULTY_COUNT];
+    static PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                                  [SCORE_PRACTICE_DIFFICULTY_COUNT];
     Saves_LoadPractice(&file, practice);
     CHECK(memcmp(practice, m_Practice, sizeof(practice)) == 0);
-    static SPELL_CARD_RECORD cards[SPELL_CARD_COUNT];
+    static SPELL_CARD_HISTORY cards[SPELL_CARD_COUNT];
     memset(cards, 0, sizeof(cards));
     Saves_LoadSpellCards(&file, cards);
-    SPELL_CARD_RECORD expected_card = *card;
+    SPELL_CARD_HISTORY expected_card = *card;
     expected_card.header.size = 0x78;
     expected_card.header.size2 = 0x78;
     expected_card.header.version = 1;
     expected_card.index = 0x8c;
     CHECK(memcmp(&cards[0x8c], &expected_card, sizeof(expected_card)) == 0);
     CHECK_EQ_INT(cards[0x8b].header.magic, 0);
-    LAST_NAME_RECORD name;
+    LAST_NAME name;
     CHECK(Saves_LoadLastName(&file, &name));
     CHECK(memcmp(&name, &m_LastName, sizeof(name)) == 0);
-    PLAY_STATS_RECORD stats;
+    PLAY_STATS stats;
     Saves_LoadPlayStats(&file, &stats);
     CHECK(memcmp(&stats, &m_PlayStats, sizeof(stats)) == 0);
     Saves_FreeScoreFile(&file);

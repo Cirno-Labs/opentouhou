@@ -11,13 +11,14 @@
 
 // Saves a score file whose spell card index is card, then loads the
 // progress from it.
-static void M_LoadCard(const int32_t index, const SPELL_CARD_RECORD *const card)
+static void M_LoadCard(
+    const int32_t index, const SPELL_CARD_HISTORY *const card)
 {
-    static SPELL_CARD_RECORD cards[SPELL_CARD_COUNT];
-    static CLEAR_RECORD clears[SCORE_SHOT_COUNT];
-    static PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                                   [SCORE_PRACTICE_DIFFICULTY_COUNT];
-    static SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+    static SPELL_CARD_HISTORY cards[SPELL_CARD_COUNT];
+    static CLEARS clears[SCORE_SHOT_COUNT];
+    static PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                                  [SCORE_PRACTICE_DIFFICULTY_COUNT];
+    static HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
     CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, nullptr)));
     Saves_Load();
     const SCORE_FILE empty = {};
@@ -28,13 +29,13 @@ static void M_LoadCard(const int32_t index, const SPELL_CARD_RECORD *const card)
     cards[index].header.magic = 0x4b544143;
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t s = 0; s < SCORE_SHOT_COUNT; s++) {
-            Saves_InitScoreList(&lists[d][s], d);
+            Saves_InitHighScoreList(&lists[d][s], d);
         }
     }
-    const SCORE_RECORDS records = { cards, clears, practice };
+    const SAVES_PROGRESS progress = { cards, clears, practice };
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    Saves_WriteScoreFile(&writer, &empty, lists, &records, 0x21, 0x43);
+    Saves_WriteScoreFile(&writer, &empty, lists, &progress, 0x21, 0x43);
     size_t size;
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));
@@ -46,11 +47,11 @@ static void M_LoadCard(const int32_t index, const SPELL_CARD_RECORD *const card)
 
 TEST(attempt_keeps_the_bytes_after_the_name)
 {
-    SPELL_CARD_RECORD card = {};
+    SPELL_CARD_HISTORY card = {};
     memset(card.name_bytes, 0xee, sizeof(card.name_bytes));
     M_LoadCard(4, &card);
     Progress_AddSpellCardAttempt(4, "符", 200000);
-    const SPELL_CARD_RECORD *const loaded = &g_Progress->spell_cards[4];
+    const SPELL_CARD_HISTORY *const loaded = &g_Progress->spell_cards[4];
     CHECK_EQ_INT(loaded->name_bytes[0], 0x95);
     CHECK_EQ_INT(loaded->name_bytes[1], 0x84);
     CHECK_EQ_INT(loaded->name_bytes[2], 0);
@@ -64,14 +65,14 @@ TEST(attempt_keeps_the_bytes_after_the_name)
 
 TEST(attempt_resets_the_counts_when_the_name_sum_changes)
 {
-    const SPELL_CARD_RECORD card = {
+    const SPELL_CARD_HISTORY card = {
         .checksum = 'A' + 'B',
         .attempts = 7,
         .captures = 3,
         .history = { 1, 2, 3, 0, 0 },
     };
     M_LoadCard(5, &card);
-    const SPELL_CARD_RECORD *const loaded = &g_Progress->spell_cards[5];
+    const SPELL_CARD_HISTORY *const loaded = &g_Progress->spell_cards[5];
     Progress_AddSpellCardAttempt(5, "BA", 10);
     CHECK_EQ_INT(loaded->attempts, 8);
     CHECK_EQ_INT(loaded->captures, 3);
@@ -86,13 +87,13 @@ TEST(attempt_resets_the_counts_when_the_name_sum_changes)
 
 TEST(attempts_stop_at_9999_but_captures_do_not)
 {
-    const SPELL_CARD_RECORD card = {
+    const SPELL_CARD_HISTORY card = {
         .checksum = 'X',
         .attempts = 9999,
         .captures = 9999,
     };
     M_LoadCard(6, &card);
-    const SPELL_CARD_RECORD *const loaded = &g_Progress->spell_cards[6];
+    const SPELL_CARD_HISTORY *const loaded = &g_Progress->spell_cards[6];
     Progress_AddSpellCardAttempt(6, "X", 1);
     CHECK_EQ_INT(loaded->attempts, 9999);
     Progress_AddSpellCardCapture(6, 2);
@@ -102,9 +103,9 @@ TEST(attempts_stop_at_9999_but_captures_do_not)
 
 TEST(capture_puts_the_shot_first_in_the_history)
 {
-    const SPELL_CARD_RECORD card = { .history = { 1, 2, 3, 0, 1 } };
+    const SPELL_CARD_HISTORY card = { .history = { 1, 2, 3, 0, 1 } };
     M_LoadCard(7, &card);
-    const SPELL_CARD_RECORD *const loaded = &g_Progress->spell_cards[7];
+    const SPELL_CARD_HISTORY *const loaded = &g_Progress->spell_cards[7];
     Progress_AddSpellCardCapture(7, 3);
     CHECK_EQ_INT(loaded->history[0], 3);
     CHECK_EQ_INT(loaded->history[1], 1);
@@ -117,7 +118,7 @@ TEST(capture_puts_the_shot_first_in_the_history)
 
 TEST(replays_count_no_spell_cards)
 {
-    const SPELL_CARD_RECORD card = { .checksum = 'X', .attempts = 2 };
+    const SPELL_CARD_HISTORY card = { .checksum = 'X', .attempts = 2 };
     M_LoadCard(8, &card);
     Session_SetReplay(true);
     Progress_AddSpellCardAttempt(8, "X", 1);

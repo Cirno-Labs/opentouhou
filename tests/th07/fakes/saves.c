@@ -112,19 +112,21 @@ void Saves_FreeScoreFile(SCORE_FILE *const file)
 {
 }
 
-void Saves_InitScoreList(SCORE_LIST *const list, const int32_t difficulty)
+void Saves_InitHighScoreList(
+    HIGH_SCORE_LIST *const list, const int32_t difficulty)
 {
     memset(list, 0, sizeof(*list));
 }
 
-int32_t Saves_InsertScore(SCORE_LIST *const list, const HIGH_SCORE *const entry)
+int32_t Saves_InsertHighScore(
+    HIGH_SCORE_LIST *const list, const HIGH_SCORE *const entry)
 {
-    return SCORE_LIST_SIZE;
+    return HIGH_SCORE_LIST_SIZE;
 }
 
 void Saves_LoadHighScores(
-    const SCORE_FILE *const file, SCORE_LIST *const list, const int32_t shot,
-    const int32_t difficulty)
+    const SCORE_FILE *const file, HIGH_SCORE_LIST *const list,
+    const int32_t shot, const int32_t difficulty)
 {
 }
 
@@ -140,51 +142,50 @@ uint32_t Saves_GetHighScore(
 }
 
 void Saves_LoadSpellCards(
-    const SCORE_FILE *const file, SPELL_CARD_RECORD cards[SPELL_CARD_COUNT])
+    const SCORE_FILE *const file, SPELL_CARD_HISTORY cards[SPELL_CARD_COUNT])
 {
 }
 
 void Saves_LoadClears(
-    const SCORE_FILE *const file, CLEAR_RECORD clears[SCORE_SHOT_COUNT])
+    const SCORE_FILE *const file, CLEARS clears[SCORE_SHOT_COUNT])
 {
 }
 
 void Saves_LoadPractice(
     const SCORE_FILE *const file,
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT])
+    PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                           [SCORE_PRACTICE_DIFFICULTY_COUNT])
 {
 }
 
-void Saves_LoadPlayStats(
-    const SCORE_FILE *const file, PLAY_STATS_RECORD *const stats)
+void Saves_LoadPlayStats(const SCORE_FILE *const file, PLAY_STATS *const stats)
 {
 }
 
 void Saves_WriteScoreFile(
     WRITER *const writer, const SCORE_FILE *const previous,
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const SCORE_RECORDS *const records, const uint8_t key, const uint8_t random)
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SAVES_PROGRESS *const progress, const uint8_t key,
+    const uint8_t random)
 {
 }
 
-void Saves_LoadScoreLists(
+void Saves_LoadHighScoreLists(
     const SCORE_FILE *const file,
-    SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
+    HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
 {
     if (fake_Saves.on_load_score_lists != nullptr) {
         fake_Saves.on_load_score_lists();
     }
 }
 
-bool Saves_LoadLastName(
-    const SCORE_FILE *const file, LAST_NAME_RECORD *const name)
+bool Saves_LoadLastName(const SCORE_FILE *const file, LAST_NAME *const name)
 {
     return false;
 }
 
-void Saves_PutScoreLists(
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const SCORE_RECORDS *const records)
+void Saves_PutHighScoreLists(
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SAVES_PROGRESS *const progress)
 {
 }
