@@ -1,10 +1,10 @@
-#include "th01/player/character.h"
+#include "th01/player.h"
 
 #include "th01/audio.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
-#include "th01/player/shots.h"
 #include "th01/random.h"
+#include "th01/shots.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"

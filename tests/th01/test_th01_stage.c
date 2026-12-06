@@ -7,9 +7,9 @@
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/player/shots.h"
 #include "th01/random.h"
 #include "th01/session.h"
+#include "th01/shots.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 

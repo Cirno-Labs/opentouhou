@@ -1,7 +1,7 @@
 #include "tests/th01/fakes/player.h"
 
 #include "tests/th01/fakes/fake.h"
-#include "th01/player/character.h"
+#include "th01/player.h"
 
 #include <string.h>
 
