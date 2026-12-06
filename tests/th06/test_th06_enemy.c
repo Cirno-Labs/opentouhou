@@ -155,8 +155,8 @@ static void M_LoadStage(const int32_t stage)
     SESSION session = *g_Session;
     session.rank.max = 99;
     Session_Restore(&session);
-    memset(&g_Player, 0, sizeof(g_Player));
-    g_Player.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    fake_PlayerState.homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     M_ResetCalls();
     CHECK(Result_Log(Enemy_Load(), LOG_LEVEL_ERROR));
@@ -894,8 +894,8 @@ TEST(the_homing_target_is_the_lowest_enemy)
     Enemy_Spawn(0, (VEC3) { 20.0f, 300.0f, 0.0f }, -1, -2, -1);
     Enemy_Spawn(0, (VEC3) { 30.0f, 200.0f, 0.0f }, -1, -2, -1);
     M_Frame();
-    CHECK(g_Player.homing_target.x == 20.0f);
-    CHECK(g_Player.homing_target.y == 300.0f);
+    CHECK(g_Player->homing_target.x == 20.0f);
+    CHECK(g_Player->homing_target.y == 300.0f);
     M_End();
 }
 

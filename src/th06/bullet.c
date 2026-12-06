@@ -1041,8 +1041,8 @@ void Bullet_SendOffLarge(int32_t count, const float range, const float offset)
         if (Bullet_IsLarge(bullet) && bullet->color != 5
             && Random_U16() % 4 == 0) {
             M_SetColor(bullet, 5);
-            const float dx = bullet->pos.x - g_Player.pos.x;
-            const float dy = bullet->pos.y - g_Player.pos.y;
+            const float dx = bullet->pos.x - g_Player->pos.x;
+            const float dy = bullet->pos.y - g_Player->pos.y;
             if (X87_Sqrt(dy * dy + dx * dx) > 128.0f) {
                 bullet->angle = Random_F32InRange(range) + offset;
             } else {

@@ -97,17 +97,17 @@ static void *M_Resolve(
             ref = &enemy->move.pos.z;
             break;
         case -10018:
-            m_PlayerPos = g_Player.pos;
+            m_PlayerPos = g_Player->pos;
             kind = M_OPERAND_READ_ONLY;
             ref = &m_PlayerPos.x;
             break;
         case -10019:
-            m_PlayerPos = g_Player.pos;
+            m_PlayerPos = g_Player->pos;
             kind = M_OPERAND_READ_ONLY;
             ref = &m_PlayerPos.y;
             break;
         case -10020:
-            m_PlayerPos = g_Player.pos;
+            m_PlayerPos = g_Player->pos;
             kind = M_OPERAND_READ_ONLY;
             ref = &m_PlayerPos.z;
             break;
@@ -121,7 +121,7 @@ static void *M_Resolve(
             ref = &enemy->callbacks.timer.current;
             break;
         case -10023: {
-            const VEC3 d = Vec3_Sub(g_Player.pos, enemy->move.pos);
+            const VEC3 d = Vec3_Sub(g_Player->pos, enemy->move.pos);
             m_PlayerDistance = X87_Sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
             kind = M_OPERAND_READ_ONLY;
             ref = &m_PlayerDistance;

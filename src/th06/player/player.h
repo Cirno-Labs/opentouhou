@@ -43,7 +43,7 @@ typedef enum {
     PLAYER_CONTACT_CLEARED = 2, // an area of the bomb that clears bullets
 } PLAYER_CONTACT;
 
-typedef struct {
+typedef struct PLAYER {
     ANM_VM vm;
     ANM_VM option_vms[PLAYER_OPTION_COUNT];
     VEC3 pos;
@@ -126,7 +126,7 @@ typedef struct {
     bool out_of_lives;
 } PLAYER_RESULT;
 
-extern PLAYER g_Player;
+extern const PLAYER *const g_Player;
 
 // Adds the update element (priority 7), which runs calc, and the draw
 // elements (priorities 5 and 7), and resets g_Player. calc runs
@@ -183,3 +183,6 @@ bool Player_IsBombing(void);
 
 // Aims the homing shots at pos.
 void Player_SetHomingTarget(VEC3 pos);
+
+// Returns Player_CalcShotDamage for the player.
+int32_t Player_CalcDamage(VEC3 pos, VEC3 size, bool *hit_by_bomb);

@@ -10,6 +10,8 @@
 // Fires, moves, hits and draws the shots of the player (player/player.h),
 // from the shot type of its character (player/shot_type.h).
 
+typedef struct PLAYER PLAYER;
+
 #define PLAYER_BULLET_COUNT 0x50
 #define PLAYER_LASER_COUNT 2
 
@@ -50,22 +52,24 @@ typedef struct {
     float laser_offset_x;
 } PLAYER_BULLET;
 
-// Starts the fire timer from 0 unless it runs.
-void Player_StartFiring(void);
+// Starts the fire timer of player from 0 unless it runs.
+void Player_StartFiring(PLAYER *player);
 
 // Runs the fire timer, firing on each new frame except during a bomb of
 // Marisa B, and stops it after 30 frames or while dying or respawning.
-void Player_UpdateFiring(void);
+void Player_UpdateFiring(PLAYER *player);
 
 // Runs down the laser timers and moves the bullets by their type.
-void Player_UpdateShots(void);
+void Player_UpdateShots(PLAYER *player);
 
 // Draws the bullets in state, in the play area.
-void Player_DrawShots(PLAYER_BULLET_STATE state);
+void Player_DrawShots(PLAYER *player, PLAYER_BULLET_STATE state);
 
-// Returns the damage that the shots and the bomb deal this frame to the
-// box of size centered on pos, an enemy. Each shot that touches the box
-// deals its damage, or a third of it (at least 1) during a bomb. A
-// straight or homing shot then stops; a rising shot keeps going, weaker.
+// Returns the damage that the shots of player and the bomb deal this
+// frame to the box of size centered on pos, an enemy. Each shot that
+// touches the box deals its damage, or a third of it (at least 1) during
+// a bomb. A straight or homing shot then stops; a rising shot keeps
+// going, weaker.
 // Sets *hit_by_bomb to whether a box of a running bomb touched it.
-int32_t Player_CalcDamage(VEC3 pos, VEC3 size, bool *hit_by_bomb);
+int32_t Player_CalcShotDamage(
+    PLAYER *player, VEC3 pos, VEC3 size, bool *hit_by_bomb);

@@ -81,7 +81,7 @@ static void M_StarPattern(ENEMY *const enemy, const int32_t *const arg)
     }
     if (state->int_vars[2] == 0) {
         m_Star.from = enemy->move.pos;
-        m_Star.to = g_Player.pos;
+        m_Star.to = g_Player->pos;
         m_Star.angles[0] = Random_F32InRange(MATH_TWO_PI) - MATH_PI;
         m_Star.angles[1] = Angle_AddNormalize(m_Star.angles[0], 2.5132742f);
     }
@@ -161,7 +161,7 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
         shooter.angle2 = 0.5235988f;
         shooter.flags = 0;
         const float scale = 0.5f - (float)count * 0.5f / 9.0f;
-        VEC3 to_player = Vec3_Sub(g_Player.pos, enemy->move.pos);
+        VEC3 to_player = Vec3_Sub(g_Player->pos, enemy->move.pos);
         VEC3 perp = Vec3_Normalize(to_player);
         const float side = (count & 1) != 0 ? -256.0f : 256.0f;
         perp = Vec3_Scale(perp, side);

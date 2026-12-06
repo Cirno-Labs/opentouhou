@@ -76,9 +76,10 @@ static void M_Weaken(PLAYER_BULLET *const bullet)
 }
 
 static M_FIRE M_FireShot(
-    PLAYER_BULLET *const bullet, const int32_t index, const int32_t frame)
+    PLAYER *const player, PLAYER_BULLET *const bullet, const int32_t index,
+    const int32_t frame)
 {
-    const SHOT_TABLE *const levels = g_Player.shot_type->tables;
+    const SHOT_TABLE *const levels = player->shot_type->tables;
     int32_t level = 0;
     while (level < SHOT_TABLE_COUNT - 1
            && g_Session->player.power >= levels[level].max_power) {
@@ -89,7 +90,7 @@ static M_FIRE M_FireShot(
     const bool last = index >= table->count - 1;
     bool fires;
     if (shot->type == PLAYER_BULLET_LASER) {
-        TIMER *const timer = &g_Player.shots.laser_timers[shot->phase];
+        TIMER *const timer = &player->shots.laser_timers[shot->phase];
         fires = timer->current == 0;
         if (fires) {
             Timer_Set(timer, shot->interval);
@@ -104,9 +105,8 @@ static M_FIRE M_FireShot(
         return last ? M_FIRE_SKIPPED_LAST : M_FIRE_SKIPPED;
     }
     Anm_StartScript(&bullet->vm, shot->script);
-    bullet->pos = shot->option == 0 //
-        ? g_Player.pos
-        : g_Player.options.pos[shot->option - 1];
+    bullet->pos =
+        shot->option == 0 ? player->pos : player->options.pos[shot->option - 1];
     bullet->pos.x += shot->offset_x;
     bullet->pos.y += shot->offset_y;
     bullet->pos.z = 0.495f;
@@ -127,16 +127,16 @@ static M_FIRE M_FireShot(
 // Fires the shots of the power level for frame of the burst, each into
 // the next free bullet. A shot that does not fire leaves the bullet for
 // the next shot. When the bullets run out, the shots left do not fire.
-static void M_FireShots(const int32_t frame)
+static void M_FireShots(PLAYER *const player, const int32_t frame)
 {
     int32_t index = 0;
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
-        PLAYER_BULLET *const bullet = &g_Player.shots.bullets[i];
+        PLAYER_BULLET *const bullet = &player->shots.bullets[i];
         if (bullet->state != PLAYER_BULLET_FREE) {
             continue;
         }
         while (true) {
-            const M_FIRE fire = M_FireShot(bullet, index, frame);
+            const M_FIRE fire = M_FireShot(player, bullet, index, frame);
             if (fire == M_FIRE_FIRED || fire == M_FIRE_FIRED_LAST) {
                 bullet->vm.pos.x = bullet->pos.x;
                 bullet->vm.pos.y = bullet->pos.y;
@@ -154,9 +154,9 @@ static void M_FireShots(const int32_t frame)
     }
 }
 
-static void M_Home(PLAYER_BULLET *const bullet)
+static void M_Home(const PLAYER *const player, PLAYER_BULLET *const bullet)
 {
-    const VEC3 target = g_Player.homing_target;
+    const VEC3 target = player->homing_target;
     float x;
     float y;
     float len;
@@ -189,13 +189,13 @@ static void M_Home(PLAYER_BULLET *const bullet)
 
 // Keeps a laser on its option, reaching from the top of the play area.
 // The laser then still moves by its velocity in the frame.
-static void M_HoldLaser(PLAYER_BULLET *const bullet)
+static void M_HoldLaser(const PLAYER *const player, PLAYER_BULLET *const bullet)
 {
-    const int32_t frames = g_Player.shots.laser_timers[bullet->laser].current;
+    const int32_t frames = player->shots.laser_timers[bullet->laser].current;
     if (frames == 70 || frames == 1) {
         bullet->vm.pending_interrupt = 1;
     }
-    bullet->pos = g_Player.options.pos[bullet->option - 1];
+    bullet->pos = player->options.pos[bullet->option - 1];
     bullet->pos.x += bullet->laser_offset_x;
     bullet->pos.y /= 2.0f;
     bullet->pos.z = 0.44f;
@@ -203,16 +203,16 @@ static void M_HoldLaser(PLAYER_BULLET *const bullet)
     bullet->size.y = bullet->pos.y * 2.0f;
 }
 
-void Player_StartFiring(void)
+void Player_StartFiring(PLAYER *const player)
 {
-    if (g_Player.shots.fire_timer.current < 0) {
-        Timer_Set(&g_Player.shots.fire_timer, 0);
+    if (player->shots.fire_timer.current < 0) {
+        Timer_Set(&player->shots.fire_timer, 0);
     }
 }
 
-void Player_UpdateFiring(void)
+void Player_UpdateFiring(PLAYER *const player)
 {
-    TIMER *const timer = &g_Player.shots.fire_timer;
+    TIMER *const timer = &player->shots.fire_timer;
     if (timer->current < 0) {
         return;
     }
@@ -220,32 +220,32 @@ void Player_UpdateFiring(void)
         && g_Session->run.character == CHARACTER_MARISA
         && g_Session->run.shot_type == SHOT_TYPE_B;
     if (Timer_HasTicked(timer) && !master_spark) {
-        M_FireShots(timer->current);
+        M_FireShots(player, timer->current);
     }
     Timer_Tick(timer);
-    if (timer->current >= M_FIRE_FRAMES || g_Player.state.value == PLAYER_DYING
-        || g_Player.state.value == PLAYER_RESPAWNING) {
+    if (timer->current >= M_FIRE_FRAMES || player->state.value == PLAYER_DYING
+        || player->state.value == PLAYER_RESPAWNING) {
         Timer_Set(timer, -1);
     }
 }
 
-void Player_UpdateShots(void)
+void Player_UpdateShots(PLAYER *const player)
 {
     for (int32_t i = 0; i < PLAYER_LASER_COUNT; i++) {
-        TIMER *const timer = &g_Player.shots.laser_timers[i];
+        TIMER *const timer = &player->shots.laser_timers[i];
         if (timer->current != 0) {
             timer->current -= 1;
         }
     }
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
-        PLAYER_BULLET *const bullet = &g_Player.shots.bullets[i];
+        PLAYER_BULLET *const bullet = &player->shots.bullets[i];
         if (bullet->state == PLAYER_BULLET_FREE) {
             continue;
         }
         switch (bullet->type) {
         case PLAYER_BULLET_HOMING:
             if (bullet->state == PLAYER_BULLET_FLYING) {
-                M_Home(bullet);
+                M_Home(player, bullet);
             }
             break;
         case PLAYER_BULLET_RISING:
@@ -254,7 +254,7 @@ void Player_UpdateShots(void)
             }
             break;
         case PLAYER_BULLET_LASER:
-            M_HoldLaser(bullet);
+            M_HoldLaser(player, bullet);
             break;
         default:
             break;
@@ -276,12 +276,12 @@ void Player_UpdateShots(void)
     }
 }
 
-void Player_DrawShots(const PLAYER_BULLET_STATE state)
+void Player_DrawShots(PLAYER *const player, const PLAYER_BULLET_STATE state)
 {
     ANM_DRAW draw = Playfield_GetDraw();
     draw.interpolate = true;
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
-        PLAYER_BULLET *const bullet = &g_Player.shots.bullets[i];
+        PLAYER_BULLET *const bullet = &player->shots.bullets[i];
         if (bullet->state != state) {
             continue;
         }
@@ -296,15 +296,16 @@ void Player_DrawShots(const PLAYER_BULLET_STATE state)
     }
 }
 
-int32_t Player_CalcDamage(
-    const VEC3 pos, const VEC3 size, bool *const hit_by_bomb)
+int32_t Player_CalcShotDamage(
+    PLAYER *const player, const VEC3 pos, const VEC3 size,
+    bool *const hit_by_bomb)
 {
     int32_t damage = 0;
     VEC3 enemy_min;
     VEC3 enemy_max;
     M_Box(pos, size, &enemy_min, &enemy_max);
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
-        PLAYER_BULLET *const bullet = &g_Player.shots.bullets[i];
+        PLAYER_BULLET *const bullet = &player->shots.bullets[i];
         if (bullet->state == PLAYER_BULLET_FREE
             || (bullet->state != PLAYER_BULLET_FLYING
                 && bullet->type != PLAYER_BULLET_RISING)) {
@@ -335,8 +336,8 @@ int32_t Player_CalcDamage(
             bullet->velocity.x /= 8.0f;
             bullet->velocity.y /= 8.0f;
         } else {
-            g_Player.shots.hit_counter++;
-            if (g_Player.shots.hit_counter % 8 == 0) {
+            player->shots.hit_counter++;
+            if (player->shots.hit_counter % 8 == 0) {
                 VEC3 at = pos;
                 at.x = bullet->pos.x;
                 Effect_Spawn(M_EFFECT_SHOT_HIT, at, 1, COLOR_WHITE);
@@ -346,8 +347,8 @@ int32_t Player_CalcDamage(
     int32_t hits;
     damage += Bomb_DamageEnemy(enemy_min, enemy_max, &hits);
     for (int32_t i = 0; i < hits; i++) {
-        g_Player.shots.hit_counter++;
-        if (g_Player.shots.hit_counter % 4 == 0) {
+        player->shots.hit_counter++;
+        if (player->shots.hit_counter % 4 == 0) {
             Effect_Spawn(EFFECT_BOMB_SPARK, pos, 1, COLOR_WHITE);
         }
     }

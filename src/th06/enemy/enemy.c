@@ -350,7 +350,7 @@ static bool M_TakeDamage(ENEMY *const enemy)
     if (enemy->flags.takes_damage) {
         enemy->life -= hurt;
     }
-    if (g_Player.homing_target.y < enemy->move.pos.y) {
+    if (g_Player->homing_target.y < enemy->move.pos.y) {
         Player_SetHomingTarget(enemy->move.pos);
     }
     return by_bomb;

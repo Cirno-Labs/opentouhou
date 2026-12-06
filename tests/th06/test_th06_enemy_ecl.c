@@ -147,7 +147,7 @@ static void M_Begin(const char *const case_name)
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     memset(&fake_Bullets, 0, sizeof(fake_Bullets));
     memset(&fake_Enemies, 0, sizeof(fake_Enemies));
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
@@ -1000,7 +1000,7 @@ TEST(operands_read_the_game_state)
     Session_SetRank(16);
     Session_SetCharacter(1);
     Session_SetShotType(1);
-    g_Player.pos = (VEC3) { 13.0f, 14.0f, 0.5f };
+    fake_PlayerState.pos = (VEC3) { 13.0f, 14.0f, 0.5f };
     m_Enemy.move.pos = (VEC3) { 10.0f, 10.0f, 2.0f };
     m_Enemy.callbacks.timer.current = 33;
     m_Enemy.life = 77;
@@ -1032,10 +1032,10 @@ TEST(a_write_to_the_player_position_leaves_the_player)
     M_INSTR(0, 18, M_U(-10018));
     M_INSTR(0, 5, M_U(-10019), M_F(3.5f));
     M_Load();
-    g_Player.pos = (VEC3) { 13.0f, 14.0f, 0.5f };
+    fake_PlayerState.pos = (VEC3) { 13.0f, 14.0f, 0.5f };
     M_Frame();
-    CHECK(g_Player.pos.x == 13.0f);
-    CHECK(g_Player.pos.y == 14.0f);
+    CHECK(g_Player->pos.x == 13.0f);
+    CHECK(g_Player->pos.y == 14.0f);
     M_End();
 }
 
@@ -1864,7 +1864,7 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
     m_Enemy.shots.shooter.speed1 = 1.0f;
     m_Enemy.shots.shooter.speed2 = 0.5f;
     m_Enemy.move.pos = (VEC3) { 100.0f, 100.0f, 5.0f };
-    g_Player.pos = (VEC3) { 200.0f, 300.0f, 0.0f };
+    fake_PlayerState.pos = (VEC3) { 200.0f, 300.0f, 0.0f };
     RANDOM expected = *g_Random;
     float angles[6];
     angles[0] = RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
@@ -1994,7 +1994,7 @@ TEST(side_arc_fans_fire_nine_bullets_every_ninth_frame)
     M_INSTR(0, 122, ECL_FUNC_SIDE_ARC_FANS);
     M_Load();
     m_Enemy.move.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
-    g_Player.pos = (VEC3) { 150.0f, 300.0f, 0.0f };
+    fake_PlayerState.pos = (VEC3) { 150.0f, 300.0f, 0.0f };
     Session_SetDifficulty(0);
     M_State()->int_vars[2] = 9;
     M_Frame();
