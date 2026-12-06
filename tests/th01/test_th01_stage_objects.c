@@ -235,6 +235,36 @@ typedef struct {
     uint8_t *pages;
 } STAGE_RUN;
 
+// Compares field by field: the structs have padding that memcmp would read.
+static bool M_SameCards(
+    const STAGE_CARD *const a, const STAGE_CARD *const b, const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        if (a[i].left != b[i].left || a[i].top != b[i].top
+            || a[i].flip_frame != b[i].flip_frame
+            || a[i].entrance_frame != b[i].entrance_frame
+            || a[i].flag != b[i].flag || a[i].hp != b[i].hp
+            || a[i].score != b[i].score) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool M_SameObstacles(
+    const STAGE_OBSTACLE *const a, const STAGE_OBSTACLE *const b,
+    const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        if (a[i].left != b[i].left || a[i].top != b[i].top
+            || a[i].frame != b[i].frame || a[i].type != b[i].type
+            || a[i].turret_flag != b[i].turret_flag) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Runs 15 stages over the layouts, from Init or InitPrepared, recording
 // each into runs.
 static void M_RunStages(
@@ -332,14 +362,8 @@ TEST(prepared_storage_matches_allocated_stages_without_growth)
         CHECK_EQ_INT(p->objects.obstacle_count, obstacles);
         CHECK_EQ_INT(p->edges, a->edges);
         if (stage % 5 != 4) {
-            CHECK_EQ_INT(
-                memcmp(p->cards, a->cards, (size_t)cards * sizeof(STAGE_CARD)),
-                0);
-            CHECK_EQ_INT(
-                memcmp(
-                    p->obstacles, a->obstacles,
-                    (size_t)obstacles * sizeof(STAGE_OBSTACLE)),
-                0);
+            CHECK(M_SameCards(p->cards, a->cards, cards));
+            CHECK(M_SameObstacles(p->obstacles, a->obstacles, obstacles));
             CHECK_EQ_INT(
                 memcmp(
                     p->backgrounds, a->backgrounds,
