@@ -134,7 +134,7 @@ static void M_Init(FIXTURE *const f)
     f->assets->bonus = &f->bonus;
     CHECK(Result_Log(
         Audio_InitMusic(
-            a, f->assets->songs, GAMEPLAY_SONG_COUNT, &f->assets->effects),
+            a, f->assets->music.songs, MUSIC_SONG_COUNT, &f->assets->effects),
         LOG_LEVEL_ERROR));
     Wait_BeginApplication();
     Gameplay_Init(a, f->assets);

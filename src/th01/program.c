@@ -103,9 +103,10 @@ static RESULT M_Init(void)
     Wait_BeginApplication();
     memset(&m_Tick, 0, sizeof(m_Tick));
     Session_Init();
+    const GAMEPLAY_ASSETS *const gameplay = &m_Assets.gameplay;
     MUST(Audio_InitMusic(
-        Arena_Allocator(&m_Arena), m_Assets.gameplay.songs, GAMEPLAY_SONG_COUNT,
-        &m_Assets.gameplay.effects));
+        Arena_Allocator(&m_Arena), gameplay->music.songs, MUSIC_SONG_COUNT,
+        &gameplay->effects));
     Gameplay_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     MUST(Scene_Register());
     MUST(Present_Init(Arena_Allocator(&m_Arena)));
