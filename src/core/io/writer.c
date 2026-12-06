@@ -319,52 +319,52 @@ void Writer_WriteBytes(
     M_Write(writer, data, size);
 }
 
-void WriterImpl_WriteU8(WRITER *const writer, const uint8_t *const value)
+void Writer_WriteU8Impl(WRITER *const writer, const uint8_t *const value)
 {
     Writer_WriteU8(writer, *value);
 }
 
-void WriterImpl_WriteU16(WRITER *const writer, const uint16_t *const value)
+void Writer_WriteU16Impl(WRITER *const writer, const uint16_t *const value)
 {
     Writer_WriteU16(writer, *value);
 }
 
-void WriterImpl_WriteU32(WRITER *const writer, const uint32_t *const value)
+void Writer_WriteU32Impl(WRITER *const writer, const uint32_t *const value)
 {
     Writer_WriteU32(writer, *value);
 }
 
-void WriterImpl_WriteU64(WRITER *const writer, const uint64_t *const value)
+void Writer_WriteU64Impl(WRITER *const writer, const uint64_t *const value)
 {
     Writer_WriteU64(writer, *value);
 }
 
-void WriterImpl_WriteI8(WRITER *const writer, const int8_t *const value)
+void Writer_WriteI8Impl(WRITER *const writer, const int8_t *const value)
 {
     Writer_WriteI8(writer, *value);
 }
 
-void WriterImpl_WriteI16(WRITER *const writer, const int16_t *const value)
+void Writer_WriteI16Impl(WRITER *const writer, const int16_t *const value)
 {
     Writer_WriteI16(writer, *value);
 }
 
-void WriterImpl_WriteI32(WRITER *const writer, const int32_t *const value)
+void Writer_WriteI32Impl(WRITER *const writer, const int32_t *const value)
 {
     Writer_WriteI32(writer, *value);
 }
 
-void WriterImpl_WriteI64(WRITER *const writer, const int64_t *const value)
+void Writer_WriteI64Impl(WRITER *const writer, const int64_t *const value)
 {
     Writer_WriteI64(writer, *value);
 }
 
-void WriterImpl_WriteF32(WRITER *const writer, const float *const value)
+void Writer_WriteF32Impl(WRITER *const writer, const float *const value)
 {
     Writer_WriteF32(writer, *value);
 }
 
-void WriterImpl_WriteF64(WRITER *const writer, const double *const value)
+void Writer_WriteF64Impl(WRITER *const writer, const double *const value)
 {
     Writer_WriteF64(writer, *value);
 }

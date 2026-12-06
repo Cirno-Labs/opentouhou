@@ -180,16 +180,16 @@ double Reader_ReadF64(READER *reader);
 #define Reader_Read(reader_, field_)                                           \
     _Generic(                                                                  \
         (field_),                                                              \
-        uint8_t *: ReaderImpl_ReadU8,                                          \
-        uint16_t *: ReaderImpl_ReadU16,                                        \
-        uint32_t *: ReaderImpl_ReadU32,                                        \
-        uint64_t *: ReaderImpl_ReadU64,                                        \
-        int8_t *: ReaderImpl_ReadI8,                                           \
-        int16_t *: ReaderImpl_ReadI16,                                         \
-        int32_t *: ReaderImpl_ReadI32,                                         \
-        int64_t *: ReaderImpl_ReadI64,                                         \
-        float *: ReaderImpl_ReadF32,                                           \
-        double *: ReaderImpl_ReadF64)((reader_), (field_))
+        uint8_t *: Reader_ReadU8Impl,                                          \
+        uint16_t *: Reader_ReadU16Impl,                                        \
+        uint32_t *: Reader_ReadU32Impl,                                        \
+        uint64_t *: Reader_ReadU64Impl,                                        \
+        int8_t *: Reader_ReadI8Impl,                                           \
+        int16_t *: Reader_ReadI16Impl,                                         \
+        int32_t *: Reader_ReadI32Impl,                                         \
+        int64_t *: Reader_ReadI64Impl,                                         \
+        float *: Reader_ReadF32Impl,                                           \
+        double *: Reader_ReadF64Impl)((reader_), (field_))
 
 // Copies size bytes into buffer and moves past them. On failure, buffer is
 // filled with zeros.
@@ -233,13 +233,13 @@ RESULT Reader_Narrow(READER *reader, size_t offset, size_t size);
 
 // The rest of this header is the implementation behind Reader_Read.
 
-void ReaderImpl_ReadU8(READER *reader, uint8_t *value);
-void ReaderImpl_ReadU16(READER *reader, uint16_t *value);
-void ReaderImpl_ReadU32(READER *reader, uint32_t *value);
-void ReaderImpl_ReadU64(READER *reader, uint64_t *value);
-void ReaderImpl_ReadI8(READER *reader, int8_t *value);
-void ReaderImpl_ReadI16(READER *reader, int16_t *value);
-void ReaderImpl_ReadI32(READER *reader, int32_t *value);
-void ReaderImpl_ReadI64(READER *reader, int64_t *value);
-void ReaderImpl_ReadF32(READER *reader, float *value);
-void ReaderImpl_ReadF64(READER *reader, double *value);
+void Reader_ReadU8Impl(READER *reader, uint8_t *value);
+void Reader_ReadU16Impl(READER *reader, uint16_t *value);
+void Reader_ReadU32Impl(READER *reader, uint32_t *value);
+void Reader_ReadU64Impl(READER *reader, uint64_t *value);
+void Reader_ReadI8Impl(READER *reader, int8_t *value);
+void Reader_ReadI16Impl(READER *reader, int16_t *value);
+void Reader_ReadI32Impl(READER *reader, int32_t *value);
+void Reader_ReadI64Impl(READER *reader, int64_t *value);
+void Reader_ReadF32Impl(READER *reader, float *value);
+void Reader_ReadF64Impl(READER *reader, double *value);

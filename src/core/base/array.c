@@ -25,22 +25,22 @@ static void M_Grow(
     while (capacity < needed) {
         capacity = capacity <= INT32_MAX / 2 ? capacity * 2 : INT32_MAX;
     }
-    ArrayImpl_EnsureCapacity(array, item_size, capacity);
+    Array_EnsureCapacityImpl(array, item_size, capacity);
 }
 
-void ArrayImpl_Init(ARRAY_IMPL *const array, const ALLOCATOR *const allocator)
+void Array_InitImpl(ARRAY_IMPL *const array, const ALLOCATOR *const allocator)
 {
     *array = (ARRAY_IMPL) { .allocator = allocator };
 }
 
-void ArrayImpl_Free(ARRAY_IMPL *const array, const size_t item_size)
+void Array_FreeImpl(ARRAY_IMPL *const array, const size_t item_size)
 {
     Allocator_Free(
         array->allocator, array->items, (size_t)array->capacity * item_size);
     *array = (ARRAY_IMPL) { .allocator = array->allocator };
 }
 
-void ArrayImpl_EnsureCapacity(
+void Array_EnsureCapacityImpl(
     ARRAY_IMPL *const array, const size_t item_size, const int32_t capacity)
 {
     if (capacity <= array->capacity) {
@@ -52,20 +52,20 @@ void ArrayImpl_EnsureCapacity(
     array->capacity = capacity;
 }
 
-void *ArrayImpl_Get(
+void *Array_GetImpl(
     const ARRAY_IMPL *const array, const size_t item_size, const int32_t index)
 {
     ASSERT(index >= 0 && index < array->count);
     return M_At(array, item_size, index);
 }
 
-void *ArrayImpl_AddOne(ARRAY_IMPL *const array, const size_t item_size)
+void *Array_AddOneImpl(ARRAY_IMPL *const array, const size_t item_size)
 {
     M_Grow(array, item_size, 1);
     return M_At(array, item_size, array->count++);
 }
 
-void ArrayImpl_AppendSlice(
+void Array_AppendSliceImpl(
     ARRAY_IMPL *const array, const size_t item_size, const void *const items,
     const int32_t count)
 {
@@ -78,7 +78,7 @@ void ArrayImpl_AppendSlice(
     array->count += count;
 }
 
-void *ArrayImpl_InsertOne(
+void *Array_InsertOneImpl(
     ARRAY_IMPL *const array, const size_t item_size, const int32_t index)
 {
     ASSERT(index >= 0 && index <= array->count);
@@ -90,14 +90,14 @@ void *ArrayImpl_InsertOne(
     return target;
 }
 
-void *ArrayImpl_Pop(ARRAY_IMPL *const array, const size_t item_size)
+void *Array_PopImpl(ARRAY_IMPL *const array, const size_t item_size)
 {
     ASSERT(array->count > 0);
     array->count--;
     return M_At(array, item_size, array->count);
 }
 
-void ArrayImpl_OrderedRemove(
+void Array_OrderedRemoveImpl(
     ARRAY_IMPL *const array, const size_t item_size, const int32_t index)
 {
     ASSERT(index >= 0 && index < array->count);
@@ -108,7 +108,7 @@ void ArrayImpl_OrderedRemove(
     array->count--;
 }
 
-void ArrayImpl_SwapRemove(
+void Array_SwapRemoveImpl(
     ARRAY_IMPL *const array, const size_t item_size, const int32_t index)
 {
     ASSERT(index >= 0 && index < array->count);

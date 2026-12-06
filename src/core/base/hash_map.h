@@ -30,8 +30,8 @@
 // The HashMap_ macros work on every HASH_MAP type. They take the key and
 // value types from the map, so a key or value of another type fails to
 // compile, and they evaluate each argument once. They call the one generic
-// implementation, the HashMapImpl_ functions, which are not meant to be
-// called directly.
+// implementation, the HashMap_ functions ending in Impl, which are not
+// meant to be called directly.
 
 #define HASH_MAP(key_, value_)                                                 \
     struct {                                                                   \
@@ -45,23 +45,23 @@
 
 // Prepares an empty map. It allocates nothing until the first entry is put.
 #define HashMap_Init(map_, allocator_)                                         \
-    HashMapImpl_Init(HASH_MAP_IMPL_OF(map_), (allocator_))
+    HashMap_InitImpl(HASH_MAP_IMPL_OF(map_), (allocator_))
 
 // Releases every entry and the storage, and leaves the map empty, ready for
 // reuse with the same allocator.
 #define HashMap_Free(map_)                                                     \
-    HashMapImpl_Free(HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_))
+    HashMap_FreeImpl(HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_))
 
 // Returns a pointer to the value of a key, or nullptr if the map does not
 // contain the key.
 #define HashMap_Get(map_, key_)                                                \
-    ((typeof((map_)->values))HashMapImpl_Get(                                  \
+    ((typeof((map_)->values))HashMap_GetImpl(                                  \
         HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_),                      \
         HASH_MAP_KEY(map_, key_)))
 
 // Returns whether the map contains a key.
 #define HashMap_Contains(map_, key_)                                           \
-    (HashMapImpl_Get(                                                          \
+    (HashMap_GetImpl(                                                          \
          HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_),                     \
          HASH_MAP_KEY(map_, key_))                                             \
      != nullptr)
@@ -70,7 +70,7 @@
 // filled with zeros if the map does not contain it. An optional bool pointer
 // receives whether the key was there already.
 #define HashMap_GetOrPut(map_, key_, ...)                                      \
-    ((typeof((map_)->values))HashMapImpl_GetOrPut(                             \
+    ((typeof((map_)->values))HashMap_GetOrPutImpl(                             \
         HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_),                      \
         HASH_MAP_KEY(map_, key_),                                              \
         HASH_MAP_FIRST(__VA_ARGS__ __VA_OPT__(, ) nullptr)))
@@ -81,13 +81,13 @@
 
 // Removes the entry of a key. Returns whether the map contained the key.
 #define HashMap_Remove(map_, key_)                                             \
-    HashMapImpl_Remove(                                                        \
+    HashMap_RemoveImpl(                                                        \
         HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_),                      \
         HASH_MAP_KEY(map_, key_))
 
 // Removes every entry and keeps the storage.
 #define HashMap_Clear(map_)                                                    \
-    HashMapImpl_Clear(HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_))
+    HashMap_ClearImpl(HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_))
 
 // Moves *index to the next slot from *index onwards that holds an entry.
 // Returns false when no slot is left. The map must not change during an
@@ -98,7 +98,7 @@
 //     use(cache.keys[i], cache.values[i]);
 // }
 #define HashMap_Next(map_, index_)                                             \
-    HashMapImpl_Next(HASH_MAP_IMPL_OF(map_), (index_))
+    HashMap_NextImpl(HASH_MAP_IMPL_OF(map_), (index_))
 
 // The rest of this header is the generic implementation behind the macros.
 
@@ -125,14 +125,14 @@ typedef struct {
 
 #define HASH_MAP_FIRST(first_, ...) first_
 
-void HashMapImpl_Init(HASH_MAP_IMPL *map, const ALLOCATOR *allocator);
-void HashMapImpl_Free(HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout);
-void *HashMapImpl_Get(
+void HashMap_InitImpl(HASH_MAP_IMPL *map, const ALLOCATOR *allocator);
+void HashMap_FreeImpl(HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout);
+void *HashMap_GetImpl(
     const HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout, const void *key);
-void *HashMapImpl_GetOrPut(
+void *HashMap_GetOrPutImpl(
     HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout, const void *key,
     bool *found_existing);
-bool HashMapImpl_Remove(
+bool HashMap_RemoveImpl(
     HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout, const void *key);
-void HashMapImpl_Clear(HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout);
-bool HashMapImpl_Next(const HASH_MAP_IMPL *map, int32_t *index);
+void HashMap_ClearImpl(HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout);
+bool HashMap_NextImpl(const HASH_MAP_IMPL *map, int32_t *index);
