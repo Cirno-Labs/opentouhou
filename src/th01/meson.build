@@ -23,7 +23,6 @@ th01_lib = static_library(
   'transition.c',
   'display/scale2x.c',
   'items.c',
-  'bonus_transition.c',
   'bonus.c',
   'hud.c',
   'stage_timer.c',
