@@ -6,7 +6,6 @@
 #include "pc98/pmd/effect.h"
 #include "pc98/pmd/fm.h"
 #include "pc98/pmd/rhythm.h"
-#include "pc98/pmd/sequence.h"
 #include "pc98/pmd/ssg.h"
 #include "pc98/pmd/types.h"
 
