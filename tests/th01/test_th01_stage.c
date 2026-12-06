@@ -71,7 +71,7 @@ static void M_Init(CASE *const state, const uint8_t hp)
         digits[i].width = 8;
         digits[i].rows[0] = 0x8000;
     }
-    CHECK(IS_OK(GameText_LoadGlyphs(
+    CHECK(IS_OK(Text_LoadGlyphs(
         digits, 10, Arena_Allocator(&state->arena), &state->font)));
     Hud_Init(Arena_Allocator(&state->arena));
     Hud_Load(nullptr, &state->sprites, &state->font);

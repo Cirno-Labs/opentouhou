@@ -73,7 +73,7 @@ static void M_BeginContinue(void)
     Scale2x_Copy(160, 64, 0, 0, 144, 16);
     m_GameOver.selection = 0;
     M_Menu();
-    GameInput_ResetGame();
+    Input_ResetGame();
     Session_Continue(g_Stage->score);
     // Restores the resident's lives; the live count stays until the re-exec.
     Session_ResetResidentLives();
@@ -126,7 +126,7 @@ static bool M_ContinueDelay(void)
     if (!Wait_DelayReady(1)) {
         return false;
     }
-    const bool confirm = g_GameInput->ok || g_GameInput->shot;
+    const bool confirm = g_Input->ok || g_Input->shot;
     m_GameOver.locked &= confirm;
     if (confirm && !m_GameOver.locked) {
         if (m_GameOver.selection == 0) {
@@ -135,15 +135,15 @@ static bool M_ContinueDelay(void)
             return false;
         }
         Player_ClearHit();
-        GameInput_Consume(GAME_INPUT_PRESS_PAUSE);
+        Input_Consume(GAME_INPUT_PRESS_PAUSE);
         Sound_Stop();
         Gameplay_Quit();
         Scene_Notify(SCENE_EVENT_DONE);
         return false;
     }
-    if (m_GameOver.continue_frame > 3000 || g_GameInput->paused) {
+    if (m_GameOver.continue_frame > 3000 || g_Input->paused) {
         Player_ClearHit();
-        GameInput_Consume(GAME_INPUT_PRESS_PAUSE);
+        Input_Consume(GAME_INPUT_PRESS_PAUSE);
         if (m_GameOver.continue_frame > 3000) {
             Sound_Stop();
         }
@@ -151,11 +151,11 @@ static bool M_ContinueDelay(void)
         Scene_Notify(SCENE_EVENT_DONE);
         return false;
     }
-    if (g_GameInput->up) {
+    if (g_Input->up) {
         m_GameOver.selection = 0;
         M_Menu();
     }
-    if (g_GameInput->down) {
+    if (g_Input->down) {
         m_GameOver.selection = 1;
         M_Menu();
     }

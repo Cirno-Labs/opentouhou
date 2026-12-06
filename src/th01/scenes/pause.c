@@ -30,14 +30,14 @@ static void M_Draw(const bool quit)
         144, 7, GAME_TEXT_BLACK, false);
     Gameplay_Draw("●", quit ? 224 : 256, 144, 7, GAME_TEXT_NORMAL, false);
     m_Pause.selection = 0;
-    GameInput_ResetMenu();
+    Input_ResetMenu();
     m_Pause.waiting = false;
 }
 
 static void M_Resume(void)
 {
     Palette_Set(&g_Palette, &g_StagePalette);
-    GameInput_ResetGame();
+    Input_ResetGame();
     Sprite_Restore16(232, 128, 176, 32);
     Scene_Notify(SCENE_EVENT_RESUME_GAME);
 }
@@ -56,18 +56,18 @@ static bool M_Poll(const bool quit)
             return false;
         }
         m_Pause.waiting = false;
-        if (g_GameInput->paused) {
+        if (g_Input->paused) {
             Gameplay_Sense(g_Tick->raw);
             if (g_Player->is_hit) {
                 M_Quit();
                 return false;
             }
-            if (g_GameInput->horizontal == GAME_INPUT_LEFT
-                || g_GameInput->horizontal == GAME_INPUT_RIGHT) {
+            if (g_Input->horizontal == GAME_INPUT_LEFT
+                || g_Input->horizontal == GAME_INPUT_RIGHT) {
                 const int32_t left = quit ? 224 : 256;
                 const int32_t second = quit ? 336 : 320;
                 const bool select_second =
-                    g_GameInput->horizontal == GAME_INPUT_RIGHT;
+                    g_Input->horizontal == GAME_INPUT_RIGHT;
                 Sprite_Restore16(
                     (int16_t)(select_second ? left : second), 144, 16, 16);
                 Gameplay_Draw(
@@ -75,7 +75,7 @@ static bool M_Poll(const bool quit)
                     GAME_TEXT_NORMAL, false);
                 m_Pause.selection = select_second;
             }
-            if (!g_GameInput->shot && !g_GameInput->ok) {
+            if (!g_Input->shot && !g_Input->ok) {
                 m_Pause.waiting = true;
                 if (!Wait_DelayReady(1)) {
                     return false;
@@ -110,8 +110,8 @@ static bool M_Step(void)
         if (!Wait_DelayReady(20)) {
             return false;
         }
-        GameInput_ResetMenu();
-        if (m_Pause.selection != 0 && g_GameInput->paused) {
+        Input_ResetMenu();
+        if (m_Pause.selection != 0 && g_Input->paused) {
             M_Draw(true);
             m_Pause.phase = M_QUIT_CONFIRM;
             return true;

@@ -66,8 +66,7 @@ GAMEPLAY_ASSETS *Th01TestAssets_Create(const ALLOCATOR *const a)
         glyphs[342 + i] =
             (GAME_TEXT_GLYPH) { .codepoint = route[i], .width = 16 };
     }
-    ASSERT(Result_Ignore(
-        GameText_LoadGlyphs(glyphs, 347, a, &f->assets.hud_font)));
+    ASSERT(Result_Ignore(Text_LoadGlyphs(glyphs, 347, a, &f->assets.hud_font)));
     f->assets.menu_font = f->assets.hud_font;
     f->assets.item_font = f->assets.hud_font;
     f->assets.bonus_font = f->assets.hud_font;

@@ -68,7 +68,7 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     Video_Clear(0);
     const GAME_TEXT_STYLE style = { .clear_background = true };
     for (int32_t line = 0; line < 5; line++) {
-        GameText_Draw(
+        Text_Draw(
             assets->font, m_Lines[line].text, 0, line * 32, m_Lines[line].color,
             &style);
     }
@@ -96,7 +96,7 @@ RESULT RouteSelect_LoadFont(
         memcpy(characters + used, m_Lines[line].text, size + 1);
         used += size;
     }
-    return GameText_Load(rom, characters, allocator, out);
+    return Text_Load(rom, characters, allocator, out);
 }
 
 RESULT RouteSelect_ValidateAssets(const ROUTE_SELECT_ASSETS *const assets)
@@ -120,8 +120,7 @@ RESULT RouteSelect_ValidateAssets(const ROUTE_SELECT_ASSETS *const assets)
              p += 3) {
             const uint32_t cp = ((uint32_t)(p[0] & 15) << 12)
                 | ((uint32_t)(p[1] & 63) << 6) | (p[2] & 63);
-            const GAME_TEXT_GLYPH *const glyph =
-                GameText_Find(assets->font, cp);
+            const GAME_TEXT_GLYPH *const glyph = Text_Find(assets->font, cp);
             FAIL_IF(
                 glyph == nullptr || glyph->width != 16,
                 "Missing fullwidth route glyph");
@@ -146,11 +145,11 @@ static bool M_Resume(
             m_Selection.phase = ROUTE_SELECT_CHOOSE;
             break;
         case ROUTE_SELECT_CHOOSE: {
-            if (GameInput_SenseGame(raw, false)) {
+            if (Input_SenseGame(raw, false)) {
                 Player_Hit();
             }
-            if ((g_GameInput->up && !m_Selection.holding_up)
-                || (g_GameInput->down && !m_Selection.holding_down)) {
+            if ((g_Input->up && !m_Selection.holding_up)
+                || (g_Input->down && !m_Selection.holding_down)) {
                 Sprite_Restore16(
                     128, m_Selection.selection == 0 ? 250 : 300, 32, 32);
                 m_Selection.selection ^= 1;
@@ -159,9 +158,9 @@ static bool M_Resume(
                     m_Selection.selection == 0 ? 250 : 300);
                 M_Palette(m_Selection.selection);
             }
-            m_Selection.holding_up = g_GameInput->up;
-            m_Selection.holding_down = g_GameInput->down;
-            if (g_GameInput->shot || g_GameInput->ok) {
+            m_Selection.holding_up = g_Input->up;
+            m_Selection.holding_down = g_Input->down;
+            if (g_Input->shot || g_Input->ok) {
                 Sound_Effect(SOUND_EFFECT_CONFIRM);
                 StageGroup_Activate(
                     m_Selection.selection == 0 //
@@ -193,7 +192,7 @@ static bool M_Start(
     memset(&m_Selection, 0, sizeof(m_Selection));
     m_Selection.phase = ROUTE_SELECT_INITIAL_WAIT;
     M_Draw(assets);
-    GameInput_ResetGame();
+    Input_ResetGame();
     return M_Resume(assets, raw);
 }
 

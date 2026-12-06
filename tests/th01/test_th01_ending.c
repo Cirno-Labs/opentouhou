@@ -24,7 +24,7 @@ static void M_Setup(FIXTURE *const f)
     Fake_Reset();
     fake_Music = (FAKE_MUSIC) {};
     Wait_BeginApplication();
-    GameInput_Init();
+    Input_Init();
     Arena_Init(&f->arena, "ending", 2 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);

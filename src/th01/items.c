@@ -58,7 +58,7 @@ static void M_Text(
     const GAME_TEXT_FONT *const font, const char *const text,
     const int16_t left, const int16_t top)
 {
-    GameText_Draw(font, text, left, top, 7, &m_Style);
+    Text_Draw(font, text, left, top, 7, &m_Style);
 }
 
 static void M_Collect(ITEM *const item, const bool bomb)
@@ -188,7 +188,7 @@ RESULT Items_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
     GAME_TEXT_FONT *const out)
 {
-    return GameText_Load(rom, m_Characters, allocator, out);
+    return Text_Load(rom, m_Characters, allocator, out);
 }
 
 RESULT Items_ValidateAssets(
@@ -199,12 +199,12 @@ RESULT Items_ValidateAssets(
         "Missing item sprites");
     FAIL_IF(font == nullptr, "Missing item popup font");
     for (const char *c = m_Characters; *c != '\0' && (uint8_t)*c < 128; c++) {
-        const GAME_TEXT_GLYPH *const glyph = GameText_Find(font, (uint32_t)*c);
+        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, (uint32_t)*c);
         FAIL_IF(
             glyph == nullptr || glyph->width != 8, "Missing item popup glyph");
     }
-    const GAME_TEXT_GLYPH *const one = GameText_Find(font, 0xff11);
-    const GAME_TEXT_GLYPH *const ten_thousand = GameText_Find(font, 0x842c);
+    const GAME_TEXT_GLYPH *const one = Text_Find(font, 0xff11);
+    const GAME_TEXT_GLYPH *const ten_thousand = Text_Find(font, 0x842c);
     FAIL_IF(
         one == nullptr || one->width != 16 || ten_thousand == nullptr
             || ten_thousand->width != 16,

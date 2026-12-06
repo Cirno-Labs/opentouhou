@@ -32,7 +32,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
     *f = (FIXTURE) {};
     Fake_Reset();
     Th01Test_ResetWorld();
-    GameInput_Init();
+    Input_Init();
     Video_Init(Arena_Allocator(arena));
     memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
@@ -58,7 +58,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         }
     }
     CHECK(Result_Ignore(
-        GameText_LoadGlyphs(glyphs, 96, Arena_Allocator(arena), &f->font)));
+        Text_LoadGlyphs(glyphs, 96, Arena_Allocator(arena), &f->font)));
     f->stage = (PTN) { .count = 4, .pixels = Arena_Alloc(arena, 4096) };
     memset(f->stage.pixels, PTN_TRANSPARENT, 4096);
     f->stage.pixels[3 * 1024] = 7;
@@ -142,17 +142,17 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
         .shot = true,
         .ok = true,
     };
-    GameInput_SenseGame(&held, false);
-    CHECK(g_GameInput->shot && g_GameInput->ok && g_GameInput->bomb);
+    Input_SenseGame(&held, false);
+    CHECK(g_Input->shot && g_Input->ok && g_Input->bomb);
     for (int32_t i = 0; i < 72; i++) {
-        GameInput_AdvanceBombFrame();
+        Input_AdvanceBombFrame();
     }
     Wait_BeginApplication();
     CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE raw = { .shot = true };
     CHECK(!M_Start(&raw));
-    CHECK(!g_GameInput->shot && !g_GameInput->ok && !g_GameInput->bomb);
-    CHECK_EQ_INT(g_GameInput->bomb_frame, 72);
+    CHECK(!g_Input->shot && !g_Input->ok && !g_Input->bomb);
+    CHECK_EQ_INT(g_Input->bomb_frame, 72);
     CHECK_EQ_INT(g_Video->pages[0][250 * VIDEO_WIDTH + 128], 7);
     CHECK_EQ_INT(g_Video->pages[1][250 * VIDEO_WIDTH + 128], 4);
     CHECK_EQ_INT(g_Palette.saved.colors[1][0], 15);
@@ -212,7 +212,7 @@ TEST(transparent_scaled_spaces_preserve_backdrop)
     CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE raw = {};
     CHECK(!M_Start(&raw));
-    const GAME_TEXT_GLYPH *const r = GameText_Find(&f.font, 0xff32);
+    const GAME_TEXT_GLYPH *const r = Text_Find(&f.font, 0xff32);
     for (int32_t y = 0; y < 32; y++) {
         for (int32_t x = 0; x < 32; x++) {
             CHECK_EQ_INT(
@@ -245,7 +245,7 @@ TEST(input_side_effects_and_asset_validation_remain_real)
     CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE pause = { .cancel = true };
     CHECK(!M_Start(&pause));
-    CHECK(g_GameInput->paused);
+    CHECK(g_Input->paused);
     CHECK(M_Poll(&f, (INPUT_SAMPLE) { .shot = true, .ok = true }));
     CHECK(g_Stage->cleared && g_Player->is_hit);
     Arena_Free(&arena);

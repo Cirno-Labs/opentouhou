@@ -47,7 +47,7 @@ typedef struct {
     bool memory_leave;
 } GAME_INPUT;
 
-extern const GAME_INPUT *const g_GameInput;
+extern const GAME_INPUT *const g_Input;
 
 typedef enum {
     GAME_INPUT_PRESS_UP,
@@ -72,43 +72,43 @@ typedef enum {
 
 // Updates the gameplay flags, and in debug mode the memory-screen flags; bomb
 // stays set until consumed. Returns whether Return was pressed while paused.
-bool GameInput_SenseGame(const INPUT_SAMPLE *raw, bool debug);
+bool Input_SenseGame(const INPUT_SAMPLE *raw, bool debug);
 
 // Senses the ending's arrows, Z/X, Return and Escape, without keypad, debug
 // keys or bomb double taps.
-void GameInput_SenseEnding(const INPUT_SAMPLE *raw);
+void Input_SenseEnding(const INPUT_SAMPLE *raw);
 
 // Clears every flag, count and history.
-void GameInput_Init(void);
+void Input_Init(void);
 
 // Clears held flags, pause, repeat history, double taps and the pending bomb.
-void GameInput_ResetGame(void);
+void Input_ResetGame(void);
 
 // Clears only horizontal, shot and ok, keeping the repeat history.
-void GameInput_ResetMenu(void);
+void Input_ResetMenu(void);
 
 // Clears the flag of one press after it took effect. The flag is set again
 // only when its physical source changes.
-void GameInput_Consume(GAME_INPUT_PRESS press);
+void Input_Consume(GAME_INPUT_PRESS press);
 
 // Sets shot and ok as held, so that a wait for both ends when either key
 // changes.
-void GameInput_HoldConfirm(void);
+void Input_HoldConfirm(void);
 
 // Advances the signed 16-bit bomb window after a gameplay frame.
-void GameInput_AdvanceBombFrame(void);
+void Input_AdvanceBombFrame(void);
 
 // Returns the held menu keys as GAME_KEY_* bits, the arrows together with
 // the keypad's.
-uint16_t GameInput_SenseMenu(const INPUT_SAMPLE *raw);
+uint16_t Input_SenseMenu(const INPUT_SAMPLE *raw);
 
 // Pushes the bomb window past its edge, so no double tap bombs for frames.
-void GameInput_DisableBomb(int16_t frames);
+void Input_DisableBomb(int16_t frames);
 
 // Sets the bomb window at its edge, so the next double tap counts afresh.
-void GameInput_OpenBombWindow(void);
+void Input_OpenBombWindow(void);
 
 // Sets pending on a key press or bound confirmation, ignoring modifiers.
 // Misses taps that begin and end between polls.
-void GameInput_LatchIntro(
+void Input_LatchIntro(
     bool *pending, const INPUT_SAMPLE *raw, const INPUT_BINDING *key_press);

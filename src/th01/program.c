@@ -129,7 +129,7 @@ static RESULT M_Init(void)
     Gameplay_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     if (Audio_IsInitialized()) {
         Result_Log(
-            GameAudio_Prepare(Arena_Allocator(&m_Arena), &m_Audio),
+            Audio_Prepare(Arena_Allocator(&m_Arena), &m_Audio),
             LOG_LEVEL_WARNING);
         Music_BindOutput(m_Audio);
     }
@@ -151,7 +151,7 @@ static bool M_Tick(const void *const input)
     m_Tick.raw = input;
     INPUT_BINDING key;
     const bool key_pressed = Shell_GetKeyPress(&key);
-    GameInput_LatchIntro(
+    Input_LatchIntro(
         &m_Tick.intro_pressed, m_Tick.raw, key_pressed ? &key : nullptr);
     m_Tick.host_tick++;
     m_Tick.reference_edge = Wait_HostTick();
@@ -175,7 +175,7 @@ static void M_Shutdown(void)
     M_Save();
     m_Initialized = false;
     Music_Close();
-    GameAudio_Free(m_Audio);
+    Audio_Free(m_Audio);
     m_Audio = nullptr;
     Present_Close();
     Ending_Close();

@@ -13,8 +13,7 @@ struct GAME_AUDIO {
     float previous_output[2][2];
 };
 
-RESULT GameAudio_Prepare(
-    const ALLOCATOR *const allocator, GAME_AUDIO **const out)
+RESULT Audio_Prepare(const ALLOCATOR *const allocator, GAME_AUDIO **const out)
 {
     *out = nullptr;
     const AUDIO_GROUP groups[] = { AUDIO_GROUP_MUSIC, AUDIO_GROUP_EFFECTS };
@@ -26,7 +25,7 @@ RESULT GameAudio_Prepare(
     return OK;
 }
 
-void GameAudio_Render(GAME_AUDIO *const output, MDRV *const mdrv, size_t frames)
+void Audio_Render(GAME_AUDIO *const output, MDRV *const mdrv, size_t frames)
 {
     if (output == nullptr) {
         Mdrv_Render(mdrv, nullptr, frames);
@@ -63,7 +62,7 @@ void GameAudio_Render(GAME_AUDIO *const output, MDRV *const mdrv, size_t frames)
     }
 }
 
-void GameAudio_Free(GAME_AUDIO *const output)
+void Audio_Free(GAME_AUDIO *const output)
 {
     if (output != nullptr) {
         AudioLive_Free(output->input);

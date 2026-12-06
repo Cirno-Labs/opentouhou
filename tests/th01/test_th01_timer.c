@@ -43,7 +43,7 @@ static void M_Init(FIXTURE *const f)
             glyphs[i].rows[y] = i == 0 ? 0 : 0x8000;
         }
     }
-    CHECK(Result_Ignore(GameText_LoadGlyphs(glyphs, 105, a, &f->font)));
+    CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 105, a, &f->font)));
     f->mask.coverage = Allocator_AllocZ(a, 640 * 66);
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_AllocZ(a, 1024) };
     Hud_Load(&f->mask, &f->sprites, &f->font);

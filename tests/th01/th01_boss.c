@@ -288,7 +288,7 @@ void Th01TestBoss_Begin(
     fight->strategy = BossStrategy_Get(boss);
     fight->assets = Th01TestBoss_Load(fight->strategy, fight->vfs, a);
     Th01Test_ResetWorld();
-    GameInput_Init();
+    Input_Init();
     Video_Init(a);
     Tram_Init(a);
     Hud_Init(a);
@@ -304,7 +304,7 @@ void Th01TestBoss_Begin(
         glyphs[90 + i] =
             (GAME_TEXT_GLYPH) { .codepoint = others[i], .width = 16 };
     }
-    CHECK(Result_Ignore(GameText_LoadGlyphs(glyphs, 96, a, &fight->font)));
+    CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 96, a, &fight->font)));
     fight->stage = (PTN) { .count = 4, .pixels = Allocator_Alloc(a, 4096) };
     memset(fight->stage.pixels, PTN_TRANSPARENT, 4096);
     fight->miko = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };

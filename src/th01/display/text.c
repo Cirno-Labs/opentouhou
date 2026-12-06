@@ -146,7 +146,7 @@ static void M_Fill(
     }
 }
 
-RESULT GameText_LoadGlyphs(
+RESULT Text_LoadGlyphs(
     const GAME_TEXT_GLYPH *const glyphs, const int32_t count,
     const ALLOCATOR *const allocator, GAME_TEXT_FONT *const out)
 {
@@ -187,7 +187,7 @@ RESULT GameText_LoadGlyphs(
     return OK;
 }
 
-RESULT GameText_Load(
+RESULT Text_Load(
     const FONT_ROM *const rom, const char *const characters,
     const ALLOCATOR *const allocator, GAME_TEXT_FONT *const out)
 {
@@ -212,7 +212,7 @@ RESULT GameText_Load(
     return result;
 }
 
-const GAME_TEXT_GLYPH *GameText_Find(
+const GAME_TEXT_GLYPH *Text_Find(
     const GAME_TEXT_FONT *const font, const uint32_t codepoint)
 {
     const uint32_t normalized = M_Normalize(codepoint);
@@ -246,7 +246,7 @@ static int32_t M_Measure(
         const size_t length =
             M_Decode(text + offset, size - offset, &codepoint);
         ASSERT(length != 0);
-        const GAME_TEXT_GLYPH *const glyph = GameText_Find(font, codepoint);
+        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, codepoint);
         extent += (glyph != nullptr ? glyph->width : M_Width(codepoint))
             + style->spacing;
         ASSERT(extent - style->spacing <= INT32_MAX);
@@ -255,7 +255,7 @@ static int32_t M_Measure(
     return size == 0 ? 0 : (int32_t)(extent - style->spacing);
 }
 
-void GameText_Draw(
+void Text_Draw(
     const GAME_TEXT_FONT *const font, const char *const text,
     const int32_t left, const int32_t top, const uint8_t color,
     const GAME_TEXT_STYLE *const style)
@@ -280,7 +280,7 @@ void GameText_Draw(
         uint32_t codepoint;
         const size_t length =
             M_Decode(text + offset, size - offset, &codepoint);
-        const GAME_TEXT_GLYPH *const glyph = GameText_Find(font, codepoint);
+        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, codepoint);
         const uint8_t cell_width =
             glyph != nullptr ? glyph->width : M_Width(codepoint);
         if (pen > VIDEO_WIDTH - cell_width) {

@@ -144,9 +144,9 @@ static void M_Init(ARENA *const arena)
         { .codepoint = 0xff32, .width = 16, .rows = { 0x1000 } },
         { .codepoint = 0xff28, .width = 16, .rows = { 0x0800 } },
     };
-    CHECK(IS_OK(GameText_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
+    CHECK(IS_OK(Text_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
     CHECK(IS_OK(
-        GameText_LoadGlyphs(glyphs, 4, allocator, &fake_Assets.options.font)));
+        Text_LoadGlyphs(glyphs, 4, allocator, &fake_Assets.options.font)));
     memset(&g_Settings, 0, sizeof(g_Settings));
     g_Settings.difficulty = 1;
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));

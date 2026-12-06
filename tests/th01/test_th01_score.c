@@ -23,7 +23,7 @@ static void M_Init(FIXTURE *const f, const char *const name)
 {
     *f = (FIXTURE) {};
     Wait_BeginApplication();
-    GameInput_Init();
+    Input_Init();
     Arena_Init(&f->arena, "score", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
     // Score_LoadAssets loads the tables before it opens GAME_O.GRP, which
@@ -72,8 +72,8 @@ static bool M_Tick(const INPUT_SAMPLE raw)
 // Senses a release and then raw, as the ending does, and applies it.
 static bool M_Press(const INPUT_SAMPLE raw)
 {
-    GameInput_SenseEnding(&(INPUT_SAMPLE) {});
-    GameInput_SenseEnding(&raw);
+    Input_SenseEnding(&(INPUT_SAMPLE) {});
+    Input_SenseEnding(&raw);
     return Score_OnInput();
 }
 
@@ -136,7 +136,7 @@ TEST(gameover_fades_before_input_and_preserves_shared_counters)
     CHECK(M_Saved(&f).entries[0].score != 9999);
     CHECK(M_Tick((INPUT_SAMPLE) { .ok = true }));
     CHECK_EQ_INT(g_WaitVSync->count1, 117);
-    CHECK(!g_GameInput->ok);
+    CHECK(!g_Input->ok);
     const SCORE_TABLE saved = M_Saved(&f);
     CHECK_EQ_STR(saved.entries[0].name, "                ");
     CHECK_EQ_STR(saved.entries[0].route, "魔");
@@ -210,9 +210,7 @@ TEST(grid_navigation_wraps_and_skips_every_hole)
             const int32_t cell = M_Selected();
             CHECK(cell >= 0);
             CHECK(!M_Hole(cell / 18, cell % 18));
-            CHECK(
-                !g_GameInput->up && !g_GameInput->down
-                && g_GameInput->horizontal == 0);
+            CHECK(!g_Input->up && !g_Input->down && g_Input->horizontal == 0);
         }
     }
     M_Free(&f);
@@ -227,9 +225,9 @@ TEST(grid_navigation_wraps_and_skips_every_hole)
         .strike = true,
     }));
     CHECK_EQ_INT(M_Selected(), 2 * 18 + 17);
-    CHECK(g_GameInput->shot && g_GameInput->strike);
+    CHECK(g_Input->shot && g_Input->strike);
     CHECK(!M_Press((INPUT_SAMPLE) { .left = true, .right = true }));
-    CHECK_EQ_INT(g_GameInput->horizontal, GAME_INPUT_BOTH);
+    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_BOTH);
     CHECK_EQ_INT(M_Selected(), 2 * 18 + 17);
     M_Free(&f);
 }
@@ -337,11 +335,11 @@ TEST(results_ignore_keypad_and_never_generate_bomb_taps)
     CHECK(!M_Tick((INPUT_SAMPLE) { .down = true }));
     CHECK_EQ_INT(M_Selected(), 18);
     for (int32_t i = 0; i < 5; i++) {
-        GameInput_SenseEnding(&(INPUT_SAMPLE) {});
-        GameInput_SenseEnding(&(INPUT_SAMPLE) { .shot = true, .strike = true });
+        Input_SenseEnding(&(INPUT_SAMPLE) {});
+        Input_SenseEnding(&(INPUT_SAMPLE) { .shot = true, .strike = true });
     }
-    CHECK(!g_GameInput->bomb);
-    CHECK_EQ_INT(g_GameInput->shot_presses, 0);
-    CHECK_EQ_INT(g_GameInput->strike_presses, 0);
+    CHECK(!g_Input->bomb);
+    CHECK_EQ_INT(g_Input->shot_presses, 0);
+    CHECK_EQ_INT(g_Input->strike_presses, 0);
     M_Free(&f);
 }
