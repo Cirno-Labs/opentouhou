@@ -19,7 +19,7 @@
 #include "th01/stage.h"
 #include "th01/stage_group.h"
 #include "th01/stage_objects.h"
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"

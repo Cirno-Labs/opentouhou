@@ -3,7 +3,7 @@
 #include "th01/display/palette.h"
 #include "th01/hud.h"
 #include "th01/input.h"
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 #include "th01/wait.h"
 
 #include "core/vfs.h"

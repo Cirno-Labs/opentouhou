@@ -3,7 +3,7 @@
 // The current stage of the run: score, frame, boss, the card combo and
 // flip cycle, and the flags that carry a stage clear into the next stage.
 // Gameplay, the bosses and the route select change it through the verbs;
-// the stage time belongs to timer.c (g_StageTimer).
+// the stage time belongs to stage_timer.c (g_StageTimer).
 
 #include "th01/assets/loaders/pellet_assets.h"
 #include "th01/bosses/boss.h"

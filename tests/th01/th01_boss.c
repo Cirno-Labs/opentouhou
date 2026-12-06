@@ -6,7 +6,7 @@
 #include "th01/display/tram.h"
 #include "th01/display/video.h"
 #include "th01/input.h"
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 #include "th01/wait.h"
 
 #include "core/base/memory.h"

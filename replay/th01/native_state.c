@@ -13,7 +13,7 @@
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/stage.h"
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 #include "th01/wait.h"
 
 #include <string.h>
