@@ -30,7 +30,7 @@ static GFX_COLOR M_Color(const uint32_t color)
 
 static TEXT_STYLE M_Style(void)
 {
-    TEXT_STYLE style = TextStyle_Default();
+    TEXT_STYLE style = Text_GetDefaultStyle();
     style.face = TEXT_FACE_BOLD;
     style.gdi_raster = true;
     return style;
@@ -147,7 +147,7 @@ RESULT Anm_InitText(const char *const family)
     if (m_Font != nullptr) {
         return OK;
     }
-    MUST(Text_Init());
+    MUST(Font_Init());
     if (!Result_Ignore(Translation_OpenFont(family, M_FONT_HEIGHT, &m_Font))) {
         LOG_WARNING(
             "No font opens, so text is not drawn. Install MS Gothic, or put "
@@ -160,7 +160,7 @@ void Anm_ShutdownText(void)
 {
     Font_Free(m_Font);
     m_Font = nullptr;
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 RESULT Anm_RenderTextToTextureIndex(

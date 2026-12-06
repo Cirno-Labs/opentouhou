@@ -13,7 +13,7 @@
 
 TEST(the_built_in_fonts_follow_the_font_option)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     CHECK(IS_OK(ShellFonts_Reset(false)));
     FONT *gothic = nullptr;
     FONT *ui = nullptr;
@@ -25,12 +25,12 @@ TEST(the_built_in_fonts_follow_the_font_option)
     Font_Free(ui);
     Font_Free(gothic);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(a_folder_adds_its_fonts_and_font_files)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     char *const dir = TestDir_Prepare("folder");
     char *const fonts = TestDir_Join(dir, "fonts");
     CHECK(IS_OK(File_MakeDir(fonts)));
@@ -78,5 +78,5 @@ TEST(a_folder_adds_its_fonts_and_font_files)
     Mem_Free(fonts);
     Mem_Free(dir);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }

@@ -107,7 +107,7 @@ static RESULT M_SetEm(FONT *const font, const float em)
     return OK;
 }
 
-RESULT Text_Init(void)
+RESULT Font_Init(void)
 {
     if (!m_Initialized) {
         FAIL_IF(!TTF_Init(), "Cannot initialize fonts: %s", SDL_GetError());
@@ -121,7 +121,7 @@ RESULT Text_Init(void)
     return OK;
 }
 
-void Text_Shutdown(void)
+void Font_Shutdown(void)
 {
     if (m_Initialized) {
         TextRaster_Shutdown();
