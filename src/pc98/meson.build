@@ -2,7 +2,10 @@ subdir('opna')
 
 pc98_lib = static_library(
   'pc98',
+  'mdrv/chip.c',
   'mdrv/driver.c',
+  'mdrv/sequence.c',
+  'mdrv/voice.c',
   'mdrv/data.c',
   'pmd/driver.c',
   'pmd/data.c',
