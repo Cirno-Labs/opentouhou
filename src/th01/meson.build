@@ -6,7 +6,6 @@ th01_lib = static_library(
   'bosses/boss.c',
   'bosses/strategy.c',
   'bosses/entity.c',
-  'bosses/hit.c',
   'bosses/defeat.c',
   'bosses/fights/singyoku.c',
   'bosses/fights/yuugen_magan.c',

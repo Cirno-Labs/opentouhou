@@ -1,5 +1,8 @@
 #pragma once
 
+// Applies the hits to a boss and runs its defeat. BOSS_HIT has a function
+// of its own and keeps its prefix.
+
 #include "th01/assets/loaders/ptn.h"
 #include "th01/display/palette.h"
 #include "th01/wait.h"
@@ -7,6 +10,18 @@
 #include "core/base/result.h"
 
 #include <stdint.h>
+
+typedef struct {
+    int16_t frame;
+    bool invincible;
+} BOSS_HIT;
+
+typedef struct {
+    int16_t left;
+    int16_t top;
+    int16_t width_minus_shot;
+    int16_t height_minus_shot;
+} BOSS_SHOT_HITBOX;
 
 typedef enum {
     BOSS_DEFEAT_REGULAR,
@@ -43,3 +58,11 @@ void BossDefeat_Begin(BOSS_DEFEAT *defeat, BOSS_DEFEAT_KIND kind);
 bool BossDefeat_Resume(
     BOSS_DEFEAT *defeat, const PALETTE *post_defeat, const PTN *miko,
     const int16_t *origin_top);
+
+// Applies Orb and bomb hits: flashes, decrements HP, reflects
+// the Orb and adds hit_score. Shots hit even during invincibility.
+// Capture boss_palette before battle: flashing changes saved and the DAC.
+void BossHit_UpdateAndRender(
+    BOSS_HIT *hit, int16_t *hp, const PALETTE *boss_palette,
+    const uint8_t *flash_colors, uint8_t flash_count, int16_t hit_score,
+    bool orb_hit, BOSS_SHOT_HITBOX shot_hitbox);
