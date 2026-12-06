@@ -257,16 +257,16 @@ void Input_OpenBombWindow(void)
     m_Input.bomb_frame = GAME_INPUT_BOMB_WINDOW;
 }
 
-uint16_t Input_SenseMenu(const INPUT_SAMPLE *const raw)
+uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
 {
     uint16_t keys = 0;
-    keys |= raw->up || raw->keypad_up ? GAME_KEY_UP : 0;
-    keys |= raw->down || raw->keypad_down ? GAME_KEY_DOWN : 0;
-    keys |= raw->left || raw->keypad_left ? GAME_KEY_LEFT : 0;
-    keys |= raw->right || raw->keypad_right ? GAME_KEY_RIGHT : 0;
-    keys |= raw->shot ? GAME_KEY_SHOT : 0;
-    keys |= raw->cancel ? GAME_KEY_CANCEL : 0;
-    keys |= raw->ok ? GAME_KEY_OK : 0;
+    keys |= sample->up || sample->keypad_up ? GAME_KEY_UP : 0;
+    keys |= sample->down || sample->keypad_down ? GAME_KEY_DOWN : 0;
+    keys |= sample->left || sample->keypad_left ? GAME_KEY_LEFT : 0;
+    keys |= sample->right || sample->keypad_right ? GAME_KEY_RIGHT : 0;
+    keys |= sample->shot ? GAME_KEY_SHOT : 0;
+    keys |= sample->cancel ? GAME_KEY_CANCEL : 0;
+    keys |= sample->ok ? GAME_KEY_OK : 0;
     return keys;
 }
 
