@@ -24,8 +24,8 @@ static void M_BeginGameover(void)
             : g_Session->route == SESSION_ROUTE_MAKAI //
                 ? "魔"
                 : "地");
-    Score_Begin(
-        &g_Assets->scores, SCORE_GAMEOVER, g_Session->settings.difficulty,
+    HighScores_Begin(
+        &g_Assets->scores, HIGH_SCORES_GAMEOVER, g_Session->settings.difficulty,
         &entry);
 }
 
@@ -37,7 +37,8 @@ static void M_BeginEnding(void)
         : SCORE_STAGE_JIGOKU_CLEAR;
     HIGH_SCORE entry = { .stage = stage, .route = "完" };
     memcpy(&entry.score, &result->score, sizeof(entry.score));
-    Score_Begin(&g_Assets->scores, SCORE_ENDING, result->difficulty, &entry);
+    HighScores_Begin(
+        &g_Assets->scores, HIGH_SCORES_ENDING, result->difficulty, &entry);
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -61,10 +62,10 @@ static void M_Update(void)
         }
         return;
     }
-    if (!Score_Tick(g_Tick->raw)) {
+    if (!HighScores_Tick(g_Tick->raw)) {
         return;
     }
-    Score_SyncSession();
+    HighScores_SyncSession();
     if (m_Ending) {
         Ending_BeginSwitch();
         m_Switching = true;

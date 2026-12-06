@@ -10,40 +10,41 @@
 #include "pc98/zun/pi.h"
 
 typedef enum {
-    SCORE_GAMEOVER,
-    SCORE_ENDING,
-} SCORE_CONTEXT;
+    HIGH_SCORES_GAMEOVER,
+    HIGH_SCORES_ENDING,
+} HIGH_SCORES_CONTEXT;
 
 typedef struct {
     PI_IMAGE gameover;
     DRAW_TEXT_FONT font;
-} SCORE_ASSETS;
+} HIGH_SCORES_ASSETS;
 
 // Loads score lists, GAME_O.GRP and their static and imported glyphs from rom
 // before ticks. Storage belongs to allocator and must outlive the score scene.
-RESULT Score_LoadAssets(
+RESULT HighScores_LoadAssets(
     VFS *vfs, VFS *user_files, const FONT_ROM *rom, const ALLOCATOR *allocator,
-    SCORE_ASSETS *out);
+    HIGH_SCORES_ASSETS *out);
 
 // Starts score registration for Game Over or the results screen.
-// Completion queues a save; drain it with Score_FlushSaves at the tick end.
-void Score_Begin(
-    const SCORE_ASSETS *assets, SCORE_CONTEXT context, int32_t difficulty,
-    const HIGH_SCORE *entry);
+// Completion queues a save; drain it with HighScores_FlushSaves at the tick
+// end.
+void HighScores_Begin(
+    const HIGH_SCORES_ASSETS *assets, HIGH_SCORES_CONTEXT context,
+    int32_t difficulty, const HIGH_SCORE *entry);
 
 // Runs one host tick. Returns true after registration completes.
-bool Score_Tick(const INPUT_SAMPLE *input);
+bool HighScores_Tick(const INPUT_SAMPLE *input);
 
 // Applies one already-sensed source input, in direction/shot/strike order.
 // Returns true for Enter. Exposed for exhaustive grid and input checks.
-bool Score_OnInput(void);
+bool HighScores_OnInput(void);
 
-// Ends the registration that Score_Begin started and drops its assets.
-void Score_End(void);
+// Ends the registration that HighScores_Begin started and drops its assets.
+void HighScores_End(void);
 
 // Copies the leader of the current difficulty's high score list into the
 // live session.
-void Score_SyncSession(void);
+void HighScores_SyncSession(void);
 
 // Writes the queued score lists to user storage.
-RESULT Score_FlushSaves(void);
+RESULT HighScores_FlushSaves(void);

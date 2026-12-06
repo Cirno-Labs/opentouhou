@@ -78,7 +78,7 @@ static RESULT M_LoadAssets(void)
             vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     }
     if (IS_OK(result)) {
-        result = Score_LoadAssets(
+        result = HighScores_LoadAssets(
             vfs, Shell_GetUserFiles(), rom, Arena_Allocator(&m_Arena),
             &m_Assets.scores);
     }
@@ -116,7 +116,7 @@ static RESULT M_Init(void)
 static void M_Save(void)
 {
     if (m_Initialized) {
-        Result_Log(Score_FlushSaves(), LOG_LEVEL_WARNING);
+        Result_Log(HighScores_FlushSaves(), LOG_LEVEL_WARNING);
     }
 }
 
@@ -154,7 +154,7 @@ static void M_Shutdown(void)
     Gameplay_Shutdown();
     Arena_Free(&m_Arena);
     Video_Shutdown();
-    Score_End();
+    HighScores_End();
     memset(&m_Assets, 0, sizeof(m_Assets));
 }
 

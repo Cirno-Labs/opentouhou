@@ -30,6 +30,6 @@ int Fake_CallTotal(void);
 void Fake_SetReturn(const char *name, int64_t value);
 int64_t Fake_GetReturn(const char *name, int64_t default_value);
 
-// Fake_Return(Score_Tick, 1) sets the override a fake's Score_Tick reads back
-// with Fake_GetReturn("Score_Tick", ...).
+// Fake_Return(HighScores_Tick, 1) sets the override a fake's HighScores_Tick
+// reads back with Fake_GetReturn("HighScores_Tick", ...).
 #define Fake_Return(func_, value_) Fake_SetReturn(#func_, (int64_t)(value_))
