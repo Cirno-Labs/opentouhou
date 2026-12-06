@@ -104,7 +104,7 @@ TEST(start_ports_writes_banked_pans_before_rhythm_and_timers)
 {
     PMD pmd;
     M_Begin(&pmd, PMD_BOARD_86);
-    MusicClock_StartPorts(&pmd);
+    Pmd_StartPorts(&pmd);
     static const WRITE expected[] = {
         { 0x029, 0x83 }, { 0x006, 0 },    { 0x0b4, 0xc0 }, { 0x0b5, 0xc0 },
         { 0x0b6, 0xc0 }, { 0x1b4, 0xc0 }, { 0x1b5, 0xc0 }, { 0x1b6, 0xc0 },
@@ -120,7 +120,7 @@ TEST(start_ports_retains_noise_and_pan_borrowed_by_effects)
     M_Begin(&pmd, PMD_BOARD_86);
     pmd.ssg.effect_active = true;
     pmd.fm.effect_active = true;
-    MusicClock_StartPorts(&pmd);
+    Pmd_StartPorts(&pmd);
     static const WRITE expected[] = {
         { 0x029, 0x83 }, { 0x0b4, 0xc0 }, { 0x0b5, 0xc0 }, { 0x0b6, 0xc0 },
         { 0x1b4, 0xc0 }, { 0x1b5, 0xc0 }, { 0x022, 0 },    { 0x010, 255 },
@@ -196,7 +196,7 @@ TEST(ymf288_silences_six_fm_voices_without_opna_adpcm_control)
 {
     PMD pmd;
     M_Begin(&pmd, PMD_BOARD_86);
-    MusicClock_Silence(&pmd);
+    Pmd_Silence(&pmd);
     CHECK_EQ_INT(m_Count, 33);
     CHECK_EQ_INT(m_Writes[31].reg, 0x110);
     CHECK_EQ_INT(m_Writes[31].value, 0x80);
@@ -204,7 +204,7 @@ TEST(ymf288_silences_six_fm_voices_without_opna_adpcm_control)
     CHECK_EQ_INT(m_Writes[32].value, 0x18);
     M_Begin(&pmd, PMD_BOARD_YMF288);
     CHECK_EQ_INT(pmd.fm.channel_count, 6);
-    MusicClock_Silence(&pmd);
+    Pmd_Silence(&pmd);
     CHECK_EQ_INT(m_Count, 31);
     CHECK_EQ_INT(m_Writes[30].reg, 7);
     CHECK_EQ_INT(m_Writes[30].value, 0xbf);
@@ -217,7 +217,7 @@ TEST(ymf288_starts_both_fm_banks_and_hardware_rhythm)
 {
     PMD pmd;
     M_Begin(&pmd, PMD_BOARD_YMF288);
-    MusicClock_StartPorts(&pmd);
+    Pmd_StartPorts(&pmd);
     static const WRITE expected[] = {
         { 0x029, 0x83 }, { 0x006, 0 },    { 0x0b4, 0xc0 }, { 0x0b5, 0xc0 },
         { 0x0b6, 0xc0 }, { 0x1b4, 0xc0 }, { 0x1b5, 0xc0 }, { 0x1b6, 0xc0 },

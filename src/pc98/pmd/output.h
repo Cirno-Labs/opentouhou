@@ -3,7 +3,7 @@
 // Sends PMD synthesis to the native music group, including chip effects.
 // Mixes FM, rhythm and SSG into one filtered stereo stream.
 
-#include "pc98/pmd/driver.h"
+#include "pc98/pmd/pmd.h"
 
 typedef struct PMD_OUTPUT PMD_OUTPUT;
 

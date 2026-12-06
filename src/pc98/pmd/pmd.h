@@ -59,15 +59,15 @@ uint16_t Pmd_Measure(const PMD *pmd);
 
 void Pmd_Render(PMD *pmd, OPNA_FRAME *output, size_t frames);
 
-void MusicClock_StartPorts(PMD *clock);
-void MusicClock_Silence(PMD *clock);
+void Pmd_StartPorts(PMD *pmd);
+void Pmd_Silence(PMD *pmd);
 
 // Borrows the last physical FM voice while masked music keeps advancing.
 // Restores music at stop;
 // the next note boundary resumes keys. Inline masks apply after dispatch.
-RESULT MusicClock_PlayEffect(PMD *clock, uint8_t id);
-RESULT MusicClock_StopEffect(PMD *clock);
+RESULT Pmd_PlayEffect(PMD *pmd, uint8_t id);
+RESULT Pmd_StopEffect(PMD *pmd);
 
 // Shares SSG3 with music. Melody can take over low-priority percussion.
-RESULT MusicClock_PlaySsgEffect(PMD *clock, uint8_t id);
-void MusicClock_StopSsgEffect(PMD *clock);
+RESULT Pmd_PlaySsgEffect(PMD *pmd, uint8_t id);
+void Pmd_StopSsgEffect(PMD *pmd);
