@@ -20,7 +20,7 @@
 #include "th01/shootout_lasers.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 #include "th01/transition.h"
 #include "th01/wait.h"
 

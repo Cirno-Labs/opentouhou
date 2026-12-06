@@ -10,7 +10,7 @@
 #include "th01/settings.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 
 #include "core/base/hook.h"
 #include "core/base/utils.h"
@@ -93,7 +93,7 @@ static RESULT M_Start(void)
     const HOOK_SUBSCRIPTION hooks[] = {
         { PROGRAM_EVENT_START, M_OnStart, nullptr },
         { BOSS_EVENT_SETUP, M_OnBoss, nullptr },
-        { TIMER_EVENT_STAGE_START, M_OnStageTime, nullptr },
+        { STAGE_TIMER_EVENT_START, M_OnStageTime, nullptr },
     };
     MUST(Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)));
     m_Initialized = true;

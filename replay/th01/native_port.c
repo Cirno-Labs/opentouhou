@@ -8,7 +8,7 @@
 #include "th01/program.h"
 #include "th01/scene.h"
 #include "th01/settings.h"
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
@@ -100,7 +100,7 @@ int main(int argc, char **argv)
         { PROGRAM_EVENT_VSYNC, M_VSync, &native },
         { PROGRAM_EVENT_START, M_Start, &native },
         { BOSS_EVENT_SETUP, M_Boss, &native },
-        { TIMER_EVENT_STAGE_START, M_StageTime, &native },
+        { STAGE_TIMER_EVENT_START, M_StageTime, &native },
     };
     if (!Result_Log(
             Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {

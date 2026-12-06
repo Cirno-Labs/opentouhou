@@ -1,4 +1,4 @@
-#include "th01/timer.h"
+#include "th01/stage_timer.h"
 
 #include "th01/audio.h"
 #include "th01/display/tram.h"
@@ -72,7 +72,7 @@ static void M_InitFor(const int16_t stage_id, const int16_t route)
         && route <= SESSION_ROUTE_JIGOKU);
     ASSERT(m_Timer.phase == STAGE_TIMER_IDLE);
     m_Timer.time = times[stage_id < 5 ? stage_id : route * 15 + stage_id];
-    Hook_Call(TIMER_EVENT_STAGE_START, &m_Timer.time);
+    Hook_Call(STAGE_TIMER_EVENT_START, &m_Timer.time);
     m_Timer.frames_since_hurry = 0;
 }
 
