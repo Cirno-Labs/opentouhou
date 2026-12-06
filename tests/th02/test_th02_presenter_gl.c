@@ -131,7 +131,8 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
             const VIDEO before = *g_Video;
             M_Background(expected);
             Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
-            Present_Draw(false, nullptr, nullptr, 0, false);
+            Text_SetVisible(false);
+            Present_Draw();
             M_CheckScreen(expected);
             CHECK(memcmp(g_Video, &before, sizeof(*g_Video)) == 0);
         }
@@ -176,7 +177,7 @@ static void M_PutCell(
     Text_PutGlyph(cell % TRAM_COLUMNS, cell / TRAM_COLUMNS, &glyph, attribute);
 }
 
-TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
+TEST(text_overlay_keeps_digital_colors_blink_and_gaiji)
 {
     if (!Result_Log(M_Init(), LOG_LEVEL_ERROR)) {
         TEST_FAIL("Cannot initialize OpenGL test context");
@@ -189,11 +190,11 @@ TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
     CHECK(Result_Ignore(Present_Init()));
 
     Text_InitRam();
-    M_PutCell(4094, 'A', 0x01);
-    M_PutCell(4095, 'B', 0xe1);
-    M_PutCell(0, 'C', 0x23);
-    Text_PutGaiji(1, 0, 1, 0x81);
-    M_PutCell(3, 'D', 0x65);
+    M_PutCell(0, 'A', 0x01);
+    M_PutCell(1, 'B', 0xe1);
+    M_PutCell(2, 'C', 0x23);
+    Text_PutGaiji(3, 0, 1, 0x81);
+    M_PutCell(5, 'D', 0x65);
     static TEST_TRAM before;
     TestTram_Read(&before);
     GAIJI gaiji = {};
@@ -201,6 +202,8 @@ TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
         gaiji.rows[1][y] = 0x4081;
     }
     const FONTS_TRAM_LOADER font = { M_TestRow, nullptr };
+    Text_SetGaiji(&gaiji);
+    Text_SetFont(&font);
     GFX_COLOR *const expected =
         Mem_Alloc(VIDEO_VISIBLE_SIZE * sizeof(*expected));
     for (size_t mode = 0; mode < 3; mode++) {
@@ -224,7 +227,11 @@ TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)
             }
         }
         Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
-        Present_Draw(mode != 2, &gaiji, &font, 4094, mode == 0);
+        Text_SetVisible(mode != 2);
+        while ((g_Text->blink_frame >= 32) != (mode == 0)) {
+            Text_AdvanceBlink();
+        }
+        Present_Draw();
         M_CheckScreen(expected);
         CHECK(TestTram_Equals(&before));
     }

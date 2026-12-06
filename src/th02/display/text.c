@@ -15,10 +15,12 @@ typedef struct {
     uint8_t cursor_row;
 } TRAM_CONSOLE;
 
-static TRAM m_Tram;
+static TEXT_DISPLAY m_Text;
 static TRAM_CONSOLE m_Console;
 static GAIJI m_Gaiji;
+static FONTS_TRAM_LOADER m_Font;
 
+const TEXT_DISPLAY *const g_Text = &m_Text;
 const GAIJI *const g_TextGaiji = &m_Gaiji;
 
 static uint16_t M_Segment(const uint16_t y)
@@ -31,9 +33,9 @@ static void M_Store(
 {
     const uint32_t address = (uint32_t)segment * 16 + offset;
     if (address >= 0xa0000 && address < 0xa2000) {
-        m_Tram.codes[(address - 0xa0000) / 2] = word;
+        m_Text.codes[(address - 0xa0000) / 2] = word;
     } else if (address >= 0xa2000 && address < 0xa4000) {
-        m_Tram.attributes[(address - 0xa2000) / 2] = word;
+        m_Text.attributes[(address - 0xa2000) / 2] = word;
     }
 }
 
@@ -161,14 +163,25 @@ RESULT Text_ReadString(
 
 void Text_InitRam(void)
 {
-    memset(&m_Tram, 0, sizeof(m_Tram));
+    memset(&m_Text, 0, sizeof(m_Text));
+    m_Text.visible = true;
+}
+
+void Text_SetVisible(const bool visible)
+{
+    m_Text.visible = visible;
+}
+
+void Text_SetFont(const FONTS_TRAM_LOADER *const font)
+{
+    m_Font = *font;
 }
 
 void Text_Fill(const uint16_t code, const uint16_t attribute)
 {
     for (size_t cell = 0; cell < TRAM_COLUMNS * TRAM_ROWS; cell++) {
-        m_Tram.codes[cell] = code;
-        m_Tram.attributes[cell] = attribute;
+        m_Text.codes[cell] = code;
+        m_Text.attributes[cell] = attribute;
     }
 }
 
@@ -227,7 +240,7 @@ void Text_FillAttributes(
     ASSERT(top <= bottom && bottom < TRAM_ROWS);
     for (size_t y = top; y <= bottom; y++) {
         for (size_t x = left; x <= right; x++) {
-            m_Tram.attributes[y * TRAM_COLUMNS + x] = attribute;
+            m_Text.attributes[y * TRAM_COLUMNS + x] = attribute;
         }
     }
 }
@@ -295,30 +308,18 @@ void Text_SetGaiji(const GAIJI *const gaiji)
     m_Gaiji = *gaiji;
 }
 
-void Text_DisplayInit(TRAM_DISPLAY *const display, const uint8_t blink_frame)
+void Text_AdvanceBlink(void)
 {
-    memset(display, 0, sizeof(*display));
-    display->blink_frame = blink_frame & 127;
-    display->visible = true;
+    m_Text.blink_frame = (m_Text.blink_frame + 1) & 127;
 }
 
-void Text_AdvanceBlink(TRAM_DISPLAY *const display)
-{
-    display->blink_frame = (display->blink_frame + 1) & 127;
-}
-
-void Text_SampleClock(TRAM_DISPLAY *const display, const uint64_t microseconds)
+void Text_SampleClock(const uint64_t microseconds)
 {
     // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh. The
     // display starts its first refresh at time zero.
     const uint64_t frames = microseconds / 1865600000ULL * 105263ULL
         + microseconds % 1865600000ULL * 105263ULL / 1865600000ULL;
-    display->blink_frame = (frames + 1) & 127;
-}
-
-bool Text_IsBlinkVisible(const TRAM_DISPLAY *const display)
-{
-    return display->blink_frame >= 32;
+    m_Text.blink_frame = (frames + 1) & 127;
 }
 
 RESULT Text_RegisterGaiji(GAIJI *const bank, const BFNT *const font)
@@ -351,39 +352,40 @@ typedef struct {
     bool right;
 } TRAM_CELL;
 
-static uint16_t M_Row(
-    const GAIJI *const bank, const FONTS_TRAM_LOADER *const font,
-    const TRAM_CELL *const cell, const uint8_t y)
+static uint16_t M_Row(const TRAM_CELL *const cell, const uint8_t y)
 {
     const uint8_t column = cell->code & 127;
     if (cell->wide && (column == 0x56 || column == 0x57)) {
         const size_t glyph = (cell->code >> 8) + (column - 0x56) * 128;
-        return bank->rows[glyph][y];
+        return m_Gaiji.rows[glyph][y];
     }
-    return font->row != nullptr
-        ? font->row(font->context, cell->code, cell->wide, y)
+    return m_Font.row != nullptr
+        ? m_Font.row(m_Font.context, cell->code, cell->wide, y)
         : 0;
 }
 
-void Text_Scanout(
-    const GAIJI *const bank, const FONTS_TRAM_LOADER *const font,
-    const uint16_t first_cell, const bool blink_visible, uint8_t *const pixels,
-    const size_t stride)
+void Text_Scanout(uint8_t *const pixels, const size_t stride)
 {
     ASSERT(stride >= 640);
+    if (!m_Text.visible) {
+        for (size_t y = 0; y < TRAM_ROWS * 16; y++) {
+            memset(pixels + y * stride, 0, 640);
+        }
+        return;
+    }
+    const bool blink_visible = m_Text.blink_frame >= 32;
     for (size_t row = 0; row < TRAM_ROWS; row++) {
         TRAM_CELL cells[TRAM_COLUMNS];
         bool gaiji_right = false;
         bool kanji_right = false;
         uint16_t previous = 0;
         for (size_t x = 0; x < TRAM_COLUMNS; x++) {
-            const size_t index =
-                (first_cell + row * TRAM_COLUMNS + x) % TRAM_PLANE_CELLS;
-            const uint16_t code = m_Tram.codes[index];
+            const size_t index = row * TRAM_COLUMNS + x;
+            const uint16_t code = m_Text.codes[index];
             TRAM_CELL *const cell = &cells[x];
             *cell = (TRAM_CELL) {
                 .code = code & 0x7f7f,
-                .attribute = (uint8_t)m_Tram.attributes[index],
+                .attribute = (uint8_t)m_Text.attributes[index],
             };
             if (kanji_right) {
                 cell->code = previous;
@@ -413,7 +415,7 @@ void Text_Scanout(
                 const uint8_t attribute = cell->attribute;
                 const bool shown = (attribute & 1) != 0
                     && ((attribute & 2) == 0 || blink_visible);
-                const uint16_t bits = shown ? M_Row(bank, font, cell, y) : 0;
+                const uint16_t bits = shown ? M_Row(cell, y) : 0;
                 const uint8_t mask = cell->right ? bits : bits >> 8;
                 for (size_t dot = 0; dot < 8; dot++) {
                     const bool covered = (mask & (0x80u >> dot)) != 0;

@@ -63,7 +63,9 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
     Text_PutText(0, 0, &text.cells, UINT16_MAX, 0xe1);
     GAIJI gaiji = {};
     uint8_t *const pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);
-    Text_Scanout(&gaiji, &view, 0, true, pixels, VIDEO_WIDTH);
+    Text_SetGaiji(&gaiji);
+    Text_SetFont(&view);
+    Text_Scanout(pixels, VIDEO_WIDTH);
     CHECK_EQ_INT(pixels[0], 8);
     CHECK_EQ_INT(pixels[1], 0);
     CHECK_EQ_INT(pixels[10], 8);

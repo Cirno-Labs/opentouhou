@@ -31,20 +31,18 @@
 #define TRAM_WHITE         0xe1
 // clang-format on
 
-// Text RAM, hidden tail and full attribute words included.
+// Text RAM, hidden tail and full attribute words included, and the blink
+// cycle kept in step with the physical VSync.
 typedef struct {
     uint16_t codes[TRAM_PLANE_CELLS];
     uint16_t attributes[TRAM_PLANE_CELLS];
-} TRAM;
-
-#define TRAM_CONSOLE_DEFAULT_ATTRIBUTE TRAM_WHITE
-
-// The text layer's blink cycle, kept in step with the physical VSync.
-typedef struct {
-    uint16_t first_cell;
     uint8_t blink_frame;
     bool visible;
-} TRAM_DISPLAY;
+} TEXT_DISPLAY;
+
+extern const TEXT_DISPLAY *const g_Text;
+
+#define TRAM_CONSOLE_DEFAULT_ATTRIBUTE TRAM_WHITE
 
 // Gaiji: the 256 user-defined 16x16 glyphs that the game loads into the
 // text RAM font and shows like the font's own glyphs.
@@ -107,8 +105,14 @@ typedef struct {
     uint16_t source_size;
 } TEXT_STRING;
 
-// Fill touches only the visible 80x25 cells.
+// Clears text RAM, restarts the blink and shows the layer.
 void Text_InitRam(void);
+void Text_SetVisible(bool visible);
+
+// Sets the font that scanout reads glyph rows from; the loader is copied.
+void Text_SetFont(const FONTS_TRAM_LOADER *font);
+
+// Fill touches only the visible 80x25 cells.
 void Text_Fill(uint16_t code, uint16_t attribute);
 
 // Writes a two-cell gaiji; addresses wrap at 16 bits, and stores outside
@@ -154,25 +158,20 @@ void Text_ClearConsole(void);
 // Sets the gaiji bank that text RAM shows.
 void Text_SetGaiji(const GAIJI *gaiji);
 
-// Starts the blink cycle of 128 edges, 32 hidden and 96 visible.
-void Text_DisplayInit(TRAM_DISPLAY *display, uint8_t blink_frame);
+// Advances the 128-edge blink cycle, 32 hidden and 96 visible, on each
+// physical VSync, even while text is hidden.
+void Text_AdvanceBlink(void);
 
-// Advances the blink on each physical VSync, even while text is hidden.
-void Text_AdvanceBlink(TRAM_DISPLAY *display);
-
-// Samples the physical display clock.
-void Text_SampleClock(TRAM_DISPLAY *display, uint64_t microseconds);
-
-bool Text_IsBlinkVisible(const TRAM_DISPLAY *display);
+// Sets the blink from the physical display clock.
+void Text_SampleClock(uint64_t microseconds);
 
 // Registers all 256 16x16 two-color glyphs of font.
 RESULT Text_RegisterGaiji(GAIJI *bank, const BFNT *font);
 
-// Renders text RAM as transparent 0 and digital colors 1..8; as in
-// hardware, underlines reach four pixels into the next cell.
-void Text_Scanout(
-    const GAIJI *bank, const FONTS_TRAM_LOADER *font, uint16_t first_cell,
-    bool blink_visible, uint8_t *pixels, size_t stride);
+// Renders text RAM through the gaiji bank and font as transparent 0 and
+// digital colors 1..8; as in hardware, underlines reach four pixels into
+// the next cell.
+void Text_Scanout(uint8_t *pixels, size_t stride);
 
 // Draws the last digits of value, up to eight, without leading zeros; the
 // last digit shows even when zero if show_zero is set. As in retail,
