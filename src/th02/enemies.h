@@ -64,4 +64,4 @@ void Enemies_RemoveAll(void);
 // whatever the sprite size.
 void Enemies_Update(
     uint8_t scrolled, const STAGE_DATA *data, const PATTERN_BANK *patterns,
-    uint32_t frame, uint8_t rank, uint8_t bomb_frame_mask);
+    uint32_t frame, uint8_t difficulty, uint8_t bomb_frame_mask);

@@ -22,7 +22,7 @@ TEST(script_start_values_configure_both_players_without_changing_other_state)
     CHECK_EQ_INT(session.mode, SESSION_TWO_PLAYER);
     CHECK_EQ_INT(session.paletted[0], 18);
     CHECK_EQ_INT(session.paletted[1], 3);
-    CHECK_EQ_INT(session.options.rank, 3);
+    CHECK_EQ_INT(session.options.difficulty, 3);
     CHECK_EQ_INT(session.options.music, 2);
     CHECK_EQ_INT(session.options.keys, 2);
     CHECK_EQ_INT(session.lives, 0);

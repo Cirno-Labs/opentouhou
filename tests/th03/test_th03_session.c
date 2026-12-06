@@ -5,7 +5,7 @@
 
 TEST(handoffs_preserve_resident_lifetimes)
 {
-    const SETTINGS settings = { .music = 1, .keys = 2, .rank = 3 };
+    const SETTINGS settings = { .music = 1, .keys = 2, .difficulty = 3 };
     Session_Init(&settings);
     CHECK_EQ_INT(g_Session->paletted[0], 0);
     CHECK_EQ_INT(g_Session->paletted[1], 0);
@@ -71,7 +71,7 @@ TEST(all_characters_get_unique_early_opponents_and_fixed_final_pairings)
 
 TEST(demos_cycle_without_resetting_options)
 {
-    const SETTINGS settings = { .music = 2, .rank = 2 };
+    const SETTINGS settings = { .music = 2, .difficulty = 2 };
     Session_Init(&settings);
     const uint8_t pairs[4][2] = { { 3, 1 }, { 5, 13 }, { 7, 11 }, { 9, 5 } };
     const uint32_t seeds[] = { 600, 1000, 3200, 500 };
@@ -82,7 +82,7 @@ TEST(demos_cycle_without_resetting_options)
         CHECK_EQ_INT(g_Session->paletted[0], pairs[i % 4][0]);
         CHECK_EQ_INT(g_Session->paletted[1], pairs[i % 4][1]);
         CHECK(g_Session->cpu[0] && g_Session->cpu[1]);
-        CHECK_EQ_INT(g_Session->options.rank, 2);
+        CHECK_EQ_INT(g_Session->options.difficulty, 2);
         CHECK_EQ_INT(g_Session->options.music, 2);
     }
 }

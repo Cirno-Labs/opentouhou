@@ -8,10 +8,10 @@
 FAKE_SCORES fake_Scores;
 
 static bool m_Ending;
-static HIGH_SCORES m_Scores;
+static HIGH_SCORES m_HighScores;
 static bool m_SavePending;
 
-const HIGH_SCORES *const g_Scores = &m_Scores;
+const HIGH_SCORES *const g_Scores = &m_HighScores;
 
 int8_t Scores_MarkClear(uint8_t shot_type, bool extra, uint16_t continues_used)
 {
@@ -25,7 +25,7 @@ RESULT Scores_FlushSaves(void)
         return OK;
     }
     m_SavePending = false;
-    return Saves_SaveScores(nullptr, &m_Scores);
+    return Saves_SaveHighScores(nullptr, &m_HighScores);
 }
 
 int32_t Scores_GetMainScore(int32_t internal_score, uint16_t continues)

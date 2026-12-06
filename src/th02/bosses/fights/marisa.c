@@ -48,7 +48,7 @@ typedef enum {
     MARISA_MIDBOSS_ATTACK_COUNT,
 } MARISA_MIDBOSS_ATTACK;
 
-typedef void (*MARISA_MIDBOSS_ATTACK_UPDATE)(int16_t frame, uint8_t rank);
+typedef void (*MARISA_MIDBOSS_ATTACK_UPDATE)(int16_t frame, uint8_t difficulty);
 
 typedef enum {
     MARISA_OPENING,
@@ -112,18 +112,18 @@ typedef enum {
 } MARISA_PATTERN;
 
 typedef struct {
-    void (*update)(BOSS_STATE *boss, uint8_t rank);
+    void (*update)(BOSS_STATE *boss, uint8_t difficulty);
     bool move;
 } MARISA_ATTACK;
 
 static MARISA m_Marisa;
 static const uint8_t m_BackgroundColors[] = { 10, 12, 13, 13, 12, 10 };
 
-static void M_MidbossPellets(int16_t frame, uint8_t rank);
-static void M_MidbossFan(int16_t frame, uint8_t rank);
-static void M_MidbossChase(int16_t frame, uint8_t rank);
-static void M_MidbossPillars(int16_t frame, uint8_t rank);
-static void M_MidbossRandom(int16_t frame, uint8_t rank);
+static void M_MidbossPellets(int16_t frame, uint8_t difficulty);
+static void M_MidbossFan(int16_t frame, uint8_t difficulty);
+static void M_MidbossChase(int16_t frame, uint8_t difficulty);
+static void M_MidbossPillars(int16_t frame, uint8_t difficulty);
+static void M_MidbossRandom(int16_t frame, uint8_t difficulty);
 
 static const MARISA_MIDBOSS_ATTACK_UPDATE
     m_MidbossAttacks[MARISA_MIDBOSS_ATTACK_COUNT] = {
@@ -134,16 +134,16 @@ static const MARISA_MIDBOSS_ATTACK_UPDATE
         [MARISA_MIDBOSS_RANDOM] = M_MidbossRandom,
     };
 
-static void M_SpinPellets(BOSS_STATE *boss, uint8_t rank);
-static void M_AimedFans(BOSS_STATE *boss, uint8_t rank);
-static void M_DriftStars(BOSS_STATE *boss, uint8_t rank);
-static void M_OpenBits(BOSS_STATE *boss, uint8_t rank);
-static void M_Orbit(BOSS_STATE *boss, uint8_t rank);
-static void M_Expand(BOSS_STATE *boss, uint8_t rank);
-static void M_SplitRadii(BOSS_STATE *boss, uint8_t rank);
-static void M_Detonate(BOSS_STATE *boss, uint8_t rank);
-static void M_Spin(BOSS_STATE *boss, uint8_t rank);
-static void M_EdgeStars(BOSS_STATE *boss, uint8_t rank);
+static void M_SpinPellets(BOSS_STATE *boss, uint8_t difficulty);
+static void M_AimedFans(BOSS_STATE *boss, uint8_t difficulty);
+static void M_DriftStars(BOSS_STATE *boss, uint8_t difficulty);
+static void M_OpenBits(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Orbit(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Expand(BOSS_STATE *boss, uint8_t difficulty);
+static void M_SplitRadii(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Detonate(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Spin(BOSS_STATE *boss, uint8_t difficulty);
+static void M_EdgeStars(BOSS_STATE *boss, uint8_t difficulty);
 
 // clang-format off
 static const MARISA_ATTACK m_CombatAttacks[] = {
@@ -270,7 +270,7 @@ static void M_MidbossHit(BOSS_STATE *const boss)
     }
 }
 
-static void M_MidbossPellets(const int16_t frame, const uint8_t rank)
+static void M_MidbossPellets(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % 16 == 0) {
         Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
@@ -278,18 +278,20 @@ static void M_MidbossPellets(const int16_t frame, const uint8_t rank)
     }
 }
 
-static void M_MidbossFan(const int16_t frame, const uint8_t rank)
+static void M_MidbossFan(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % 16 == 0) {
         Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
         M_Pellets(
             96, 64,
-            rank == DIFFICULTY_EASY ? BULLET_FAN4_WIDE : BULLET_FAN5_MEDIUM,
+            difficulty == DIFFICULTY_EASY //
+                ? BULLET_FAN4_WIDE
+                : BULLET_FAN5_MEDIUM,
             Math16_Wrap(frame - 20));
     }
 }
 
-static void M_MidbossChase(const int16_t frame, const uint8_t rank)
+static void M_MidbossChase(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % 8 == 0) {
         Bullets_AddSprites(
@@ -298,15 +300,15 @@ static void M_MidbossChase(const int16_t frame, const uint8_t rank)
     }
 }
 
-static void M_MidbossPillars(const int16_t frame, const uint8_t rank)
+static void M_MidbossPillars(const int16_t frame, const uint8_t difficulty)
 {
-    if (frame % (16 - rank * 2) == 0) {
+    if (frame % (16 - difficulty * 2) == 0) {
         Pillars_SetSpawnInterval(16);
         Pillars_Add(M_BulletLeft(), 80, 6, 111);
     }
 }
 
-static void M_MidbossRandom(const int16_t frame, const uint8_t rank)
+static void M_MidbossRandom(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % 16 == 0) {
         Audio_PlayEffect(SOUND_EFFECT_PILLAR_FALL);
@@ -317,10 +319,11 @@ static void M_MidbossRandom(const int16_t frame, const uint8_t rank)
     }
 }
 
-static void M_MidbossFire(BOSS_STATE *const boss, const uint8_t rank)
+static void M_MidbossFire(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (m_Marisa.midboss_pattern < ARRAY_SIZE(m_MidbossAttacks)) {
-        m_MidbossAttacks[m_Marisa.midboss_pattern](boss->phase_frame, rank);
+        m_MidbossAttacks[m_Marisa.midboss_pattern](
+            boss->phase_frame, difficulty);
     }
 }
 
@@ -703,10 +706,10 @@ static void M_Cast(BOSS_STATE *const boss)
     }
 }
 
-static void M_Rank(const uint8_t rank)
+static void M_Difficulty(const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
-    if (rank != DIFFICULTY_EASY) {
+    if (difficulty != DIFFICULTY_EASY) {
         marisa->fan = BULLET_FAN5_MEDIUM_AIMED;
         marisa->second_fan = BULLET_FAN4_MEDIUM_AIMED;
         marisa->unused_fan = BULLET_FAN2_MEDIUM;
@@ -719,7 +722,7 @@ static void M_Rank(const uint8_t rank)
     }
 }
 
-static void M_SpinPellets(BOSS_STATE *const boss, const uint8_t rank)
+static void M_SpinPellets(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     if (boss->phase_frame < 50) {
@@ -752,7 +755,7 @@ static void M_SpinPellets(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_AimedFans(BOSS_STATE *const boss, const uint8_t rank)
+static void M_AimedFans(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     if (boss->phase_frame < 50) {
@@ -776,7 +779,7 @@ static void M_AimedFans(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_DriftStars(BOSS_STATE *const boss, const uint8_t rank)
+static void M_DriftStars(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     if (boss->phase_frame < 50) {
@@ -822,7 +825,7 @@ static void M_MoveBits(void)
     }
 }
 
-static void M_OpenBits(BOSS_STATE *const boss, const uint8_t rank)
+static void M_OpenBits(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     int i;
@@ -859,7 +862,7 @@ static void M_OpenBits(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Orbit(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Orbit(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     int bit;
@@ -920,7 +923,7 @@ static void M_CastAt(BOSS_STATE *const boss, int frame)
     }
 }
 
-static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Expand(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     int i;
@@ -951,7 +954,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
         || (marisa->bit_state_sum == 8)) {
         if (marisa->bit_state_sum != 8) {
             marisa->expand_angle += 0x0D;
-            if (rank >= (boss->phase_frame & 1)) {
+            if (difficulty >= (boss->phase_frame & 1)) {
                 Bullets_AddPellets(
                     g_PlayfieldPages->back, (marisa->position.x + 44),
                     (marisa->position.y + 64), marisa->expand_angle,
@@ -971,7 +974,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t rank)
+static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     int16_t top;
@@ -993,13 +996,13 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t rank)
         for (i = 0; i < MARISA_BIT_COUNT; i += 2) {
             marisa->bit_radius[i] -= 2;
         }
-        if (rank != DIFFICULTY_EASY) {
+        if (difficulty != DIFFICULTY_EASY) {
             for (i = 1; i < MARISA_BIT_COUNT; i += 2) {
                 marisa->bit_radius[i]++;
             }
         }
     } else if (boss->phase_frame < 420) {
-        if (rank != DIFFICULTY_EASY) {
+        if (difficulty != DIFFICULTY_EASY) {
             for (i = 1; i < MARISA_BIT_COUNT; i += 2) {
                 marisa->bit_radius[i]--;
             }
@@ -1015,7 +1018,7 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t rank)
     }
     if (marisa->bit_state_sum == 8) {
         boss->sprite = 130;
-        marisa->spin_angle -= (0x18 - rank);
+        marisa->spin_angle -= (0x18 - difficulty);
         Bullets_AddSprites(
             g_PlayfieldPages->back, (marisa->position.x + 64),
             (marisa->position.y + 16), marisa->spin_angle, BULLET_MOTION_SINGLE,
@@ -1041,7 +1044,7 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Detonate(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Detonate(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     int16_t top;
@@ -1094,7 +1097,7 @@ static void M_Detonate(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Spin(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Spin(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     int16_t top;
@@ -1147,7 +1150,7 @@ static void M_Spin(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_EdgeStars(BOSS_STATE *const boss, const uint8_t rank)
+static void M_EdgeStars(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     int i;
@@ -1264,7 +1267,7 @@ static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 
 static void M_MidbossUpdate(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
+    const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
     Shots_SetTarget((ENTITY_POINT) {
@@ -1310,7 +1313,7 @@ static void M_MidbossUpdate(
             boss->sprite = marisa->direction == -1 ? 149 : 150;
             position->x = Math16_Wrap(position->x + marisa->direction * 4);
             marisa->position.x = position->x;
-            M_MidbossFire(boss, rank);
+            M_MidbossFire(boss, difficulty);
             if (marisa->midboss_patterns_done < 12) {
                 if (boss->phase_frame >= 114) {
                     M_Turn(boss);
@@ -1409,7 +1412,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     marisa->pattern_cycle = 0;
     marisa->bit_patterns_seen = 0;
     boss->angle = 224;
-    M_Rank((uint8_t)session->rank);
+    M_Difficulty((uint8_t)session->difficulty);
 }
 
 static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
@@ -1432,7 +1435,7 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)g_Session->rank;
+    const uint8_t difficulty = (uint8_t)g_Session->difficulty;
     const bool reduce_effects = g_Session->reduce_effects;
     MARISA *const marisa = &m_Marisa;
     int i;
@@ -1465,12 +1468,12 @@ static BOSS_RESULT M_Update(
     M_DotsUpdate(reduce_effects);
     if (boss->defeated == 0) {
         if (marisa->phase == MARISA_OPENING) {
-            M_SpinPellets(boss, rank);
+            M_SpinPellets(boss, difficulty);
             if (boss->phase_frame == 0) {
                 marisa->phase = MARISA_OPEN_ORBS;
             }
         } else if (marisa->phase == MARISA_OPEN_ORBS) {
-            M_OpenBits(boss, rank);
+            M_OpenBits(boss, difficulty);
             if (boss->phase_frame == 0) {
                 marisa->phase = MARISA_COMBAT;
                 marisa->pattern = MARISA_PATTERN_ORBIT;
@@ -1479,7 +1482,7 @@ static BOSS_RESULT M_Update(
         } else if (marisa->phase == MARISA_COMBAT) {
             const int attack = marisa->pattern - MARISA_PATTERN_DRIFT;
             if (attack >= 0 && attack < (int)ARRAY_SIZE(m_CombatAttacks)) {
-                m_CombatAttacks[attack].update(boss, rank);
+                m_CombatAttacks[attack].update(boss, difficulty);
                 if (m_CombatAttacks[attack].move) {
                     M_Wander(boss);
                 }

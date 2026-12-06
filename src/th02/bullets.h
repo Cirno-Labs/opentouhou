@@ -92,7 +92,7 @@ void Bullets_Init(void);
 
 // Frees every slot at stage start. Keeps slot history, the spawn's
 // slow_cycle and the RNG.
-void Bullets_BeginStage(int8_t rank);
+void Bullets_BeginStage(int8_t difficulty);
 
 // Fires pellets of a pattern aimed at player+(12,20); as in retail, a full
 // pool skips the pattern's RNG but still tunes speed.

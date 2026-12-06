@@ -81,7 +81,7 @@ uint8_t Hud_DrawPower(const uint8_t power)
     return level;
 }
 
-static const char *const m_Ranks[] = {
+static const char *const m_Difficulties[] = {
     "EASY   ", "NORMAL ", "HARD   ", "LUNATIC", "EXTRA  ",
 };
 
@@ -120,9 +120,9 @@ static const uint8_t m_Power[] = {
 
 uint8_t Hud_Put(
     const uint16_t continues, const uint8_t highest_continues,
-    const uint8_t rank, const uint8_t power)
+    const uint8_t difficulty, const uint8_t power)
 {
-    ASSERT(rank <= SESSION_EXTRA_RANK);
+    ASSERT(difficulty <= SESSION_EXTRA_DIFFICULTY);
     Text_PutGaijiString(61, 5, m_Score, TRAM_YELLOW);
     M_Continues(6, (int16_t)continues);
     Text_PutGaijiString(60, 3, m_Highest, TRAM_YELLOW);
@@ -132,12 +132,12 @@ uint8_t Hud_Put(
     Text_PutGaijiString(57, 20, m_Power, TRAM_YELLOW);
     const uint8_t level = Hud_DrawPower(power);
     Text_PutGaijiString(
-        57, 22, Text_ToGaiji(m_Ranks[rank]).glyphs,
-        rank == DIFFICULTY_EASY //
+        57, 22, Text_ToGaiji(m_Difficulties[difficulty]).glyphs,
+        difficulty == DIFFICULTY_EASY //
             ? TRAM_GREEN
-            : rank == DIFFICULTY_NORMAL //
+            : difficulty == DIFFICULTY_NORMAL //
                 ? TRAM_CYAN
-                : rank == DIFFICULTY_HARD //
+                : difficulty == DIFFICULTY_HARD //
                     ? TRAM_MAGENTA
                     : TRAM_RED);
     return level;

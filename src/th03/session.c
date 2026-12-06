@@ -72,8 +72,8 @@ RESULT Session_ChooseOpponents(void)
     const int32_t selected = Session_GetCharacter(m_Session.paletted[0]);
     FAIL_IF(selected < 0, "Invalid story character %u", m_Session.paletted[0]);
     FAIL_IF(
-        m_Session.options.rank < DIFFICULTY_EASY
-            || m_Session.options.rank > DIFFICULTY_LUNATIC,
+        m_Session.options.difficulty < DIFFICULTY_EASY
+            || m_Session.options.difficulty > DIFFICULTY_LUNATIC,
         "Invalid rank");
     bool seen[7] = {};
     uint32_t seed = m_Session.seed;
@@ -95,7 +95,7 @@ RESULT Session_ChooseOpponents(void)
     memset(m_Session.scores, 0, sizeof(m_Session.scores));
     m_Session.credits = 3;
     m_Session.fast_title = false;
-    m_Session.skill = (uint8_t)(70 + m_Session.options.rank * 25);
+    m_Session.skill = (uint8_t)(70 + m_Session.options.difficulty * 25);
     return OK;
 }
 
@@ -188,9 +188,10 @@ void Session_Continue(void)
     m_Session.lives = 2;
 }
 
-void Session_ChangeRank(const int8_t delta)
+void Session_ChangeDifficulty(const int8_t delta)
 {
-    m_Session.options.rank = (m_Session.options.rank + 4 + delta) % 4;
+    m_Session.options.difficulty =
+        (m_Session.options.difficulty + 4 + delta) % 4;
 }
 
 void Session_ToggleMusic(void)

@@ -208,7 +208,7 @@ TEST(reentry_rebinds_extra_and_selected_shot_without_reloading)
     for (uint8_t shot = 0; shot < 3; shot++) {
         SESSION session = *g_Session;
         session.stage = fixture.stage.stage = 5;
-        session.rank = 4;
+        session.difficulty = 4;
         session.shot_type = fixture.bomb.shot_type = shot;
         TestSession_Set(session);
         M_Start(&fixture);

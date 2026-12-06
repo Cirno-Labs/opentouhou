@@ -27,7 +27,7 @@ typedef enum {
 
 // Names the stages, as session.stage holds them. Story mode fights six
 // random opponents, the decisive battle in STAGE_7, then Chiyuri and
-// Yumemi. A cleared story ends with STAGE_CLEAR, which score records
+// Yumemi. A cleared story ends with STAGE_CLEAR, which high scores
 // keep; STAGE_NONE marks a score screen opened only to view the scores.
 typedef enum {
     STAGE_1 = 0,
@@ -127,8 +127,8 @@ void Session_UseCredit(void);
 // continue.
 void Session_Continue(void);
 
-// Cycles the rank by delta through its four values.
-void Session_ChangeRank(int8_t delta);
+// Cycles the difficulty by delta through its four values.
+void Session_ChangeDifficulty(int8_t delta);
 
 // Switches music between on and off.
 void Session_ToggleMusic(void);

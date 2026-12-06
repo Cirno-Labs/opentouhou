@@ -62,7 +62,7 @@ void Th03_ApplyStart(
             session->paletted[1] = (uint8_t)value;
             break;
         case TH03_START_rank:
-            session->options.rank = (uint8_t)value;
+            session->options.difficulty = (uint8_t)value;
             break;
         case TH03_START_music:
             session->options.music = (uint8_t)value;

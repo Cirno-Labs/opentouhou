@@ -112,7 +112,7 @@ static void M_Resume(void)
     ASSERT(m_GameOver.phase == GAME_OVER_REGISTER);
     Hud_WipePlayfield();
     if (m_GameOver.session->continues_used >= 3
-        || m_GameOver.session->rank >= SESSION_EXTRA_RANK) {
+        || m_GameOver.session->difficulty >= SESSION_EXTRA_DIFFICULTY) {
         m_GameOver.phase = GAME_OVER_DONE;
         m_GameOver.result = GAME_OVER_EXIT;
         return;

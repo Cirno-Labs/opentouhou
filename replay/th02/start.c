@@ -15,7 +15,7 @@ void Th02Start_Apply(
             session->shot_type = (uint8_t)value;
             break;
         case TH02_START_rank:
-            session->rank = (int8_t)value;
+            session->difficulty = (int8_t)value;
             break;
         case TH02_START_score:
             session->score = (int32_t)value;

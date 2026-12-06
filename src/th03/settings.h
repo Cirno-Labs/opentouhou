@@ -1,11 +1,12 @@
 #pragma once
 
-// Holds native music/rank options and process-local DOS key-mode metadata.
-// Native config excludes key mode; physical bindings belong to core/input.
+// Holds native music/difficulty options and process-local DOS key-mode
+// metadata. Native config excludes key mode; physical bindings belong to
+// core/input.
 
 #include "core/config.h"
 
-// Names the difficulties, as rank holds them.
+// Names the difficulties, as difficulty holds them.
 typedef enum {
     DIFFICULTY_EASY = 0,
     DIFFICULTY_NORMAL = 1,
@@ -17,7 +18,7 @@ typedef enum {
 typedef struct {
     int32_t music;
     int32_t keys;
-    int32_t rank;
+    int32_t difficulty;
     bool fix_debouncing;
 } SETTINGS;
 

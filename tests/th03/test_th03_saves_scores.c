@@ -79,7 +79,7 @@ static void M_Encrypt(uint8_t bytes[SECTION_SIZE])
     }
 }
 
-static void M_Plain(uint8_t bytes[SECTION_SIZE], size_t rank)
+static void M_Plain(uint8_t bytes[SECTION_SIZE], size_t difficulty)
 {
     memset(bytes, 0, SECTION_SIZE);
     const uint8_t name[] = { 45, 44, 41, 32, 28, 16, 12, 0 };
@@ -87,21 +87,21 @@ static void M_Plain(uint8_t bytes[SECTION_SIZE], size_t rank)
     for (size_t place = 0; place < 10; place++) {
         memcpy(bytes + 2 + place * 8, name, sizeof(name));
         memcpy(bytes + 84 + place * 10, score, sizeof(score));
-        bytes[184 + place] = (uint8_t)((place + rank) % 10);
+        bytes[184 + place] = (uint8_t)((place + difficulty) % 10);
         bytes[194 + place] = (uint8_t)(32 + place);
     }
     bytes[194] = 48;
-    bytes[82] = rank == 2 ? 99 : 18;
-    bytes[83] = (uint8_t)(137 + rank);
-    bytes[204] = (uint8_t)(231 - rank);
-    bytes[205] = (uint8_t)(73 + rank);
+    bytes[82] = difficulty == 2 ? 99 : 18;
+    bytes[83] = (uint8_t)(137 + difficulty);
+    bytes[204] = (uint8_t)(231 - difficulty);
+    bytes[205] = (uint8_t)(73 + difficulty);
 }
 
 static void M_Bytes(uint8_t bytes[FILE_SIZE])
 {
-    for (size_t rank = 0; rank < 4; rank++) {
-        M_Plain(bytes + rank * SECTION_SIZE, rank);
-        M_Encrypt(bytes + rank * SECTION_SIZE);
+    for (size_t difficulty = 0; difficulty < 4; difficulty++) {
+        M_Plain(bytes + difficulty * SECTION_SIZE, difficulty);
+        M_Encrypt(bytes + difficulty * SECTION_SIZE);
     }
 }
 
@@ -117,22 +117,22 @@ static void M_Original(FIXTURE *fixture, const uint8_t *bytes, size_t size)
 TEST(factory_tables_are_created_only_in_the_user_directory)
 {
     FIXTURE fixture = M_Open(true);
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
-    CHECK(!Saves_CharactersUnlocked(&scores));
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
+    CHECK(!Saves_CharactersUnlocked(&high_scores));
     CHECK(!Vfs_Exists(fixture.original, "YUME.NEM"));
-    for (size_t rank = 0; rank < 4; rank++) {
-        CHECK_EQ_INT(scores.sections[rank].cleared, 18);
+    for (size_t difficulty = 0; difficulty < 4; difficulty++) {
+        CHECK_EQ_INT(high_scores.lists[difficulty].clear_marker, 18);
         for (size_t place = 0; place < 10; place++) {
-            const HIGH_SCORE_RECORD *const record =
-                &scores.sections[rank].records[place];
-            CHECK_EQ_STR(record->name, "........");
-            CHECK_EQ_INT(record->score, 1000 - place * 100);
-            CHECK_EQ_INT(record->continues, 0);
-            CHECK_EQ_INT(record->leading_digit, 0);
-            CHECK_EQ_INT(record->character, 0);
-            CHECK_EQ_INT(record->stage, 1);
+            const HIGH_SCORE *const entry =
+                &high_scores.lists[difficulty].entries[place];
+            CHECK_EQ_STR(entry->name, "........");
+            CHECK_EQ_INT(entry->score, 1000 - place * 100);
+            CHECK_EQ_INT(entry->continues, 0);
+            CHECK_EQ_INT(entry->leading_digit, 0);
+            CHECK_EQ_INT(entry->character, 0);
+            CHECK_EQ_INT(entry->stage, 1);
         }
     }
     M_Close(&fixture);
@@ -144,23 +144,23 @@ TEST(import_decodes_readable_names_and_preserves_original_bytes_exactly)
     uint8_t bytes[FILE_SIZE];
     M_Bytes(bytes);
     M_Original(&fixture, bytes, sizeof(bytes));
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
-    CHECK(Saves_CharactersUnlocked(&scores));
-    for (size_t rank = 0; rank < 4; rank++) {
-        const HIGH_SCORE_SECTION *const section = &scores.sections[rank];
-        CHECK_EQ_INT(section->reserved, 137 + rank);
-        CHECK_EQ_INT(section->keys[0], 231 - rank);
-        CHECK_EQ_INT(section->keys[1], 73 + rank);
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
+    CHECK(Saves_CharactersUnlocked(&high_scores));
+    for (size_t difficulty = 0; difficulty < 4; difficulty++) {
+        const HIGH_SCORE_LIST *const list = &high_scores.lists[difficulty];
+        CHECK_EQ_INT(list->reserved, 137 + difficulty);
+        CHECK_EQ_INT(list->keys[0], 231 - difficulty);
+        CHECK_EQ_INT(list->keys[1], 73 + difficulty);
         for (size_t place = 0; place < 10; place++) {
-            const HIGH_SCORE_RECORD *const record = &section->records[place];
-            CHECK_EQ_STR(record->name, "AMNZ09!?");
-            CHECK_EQ_INT(record->score, 12345678);
-            CHECK_EQ_INT(record->continues, 3);
-            CHECK_EQ_INT(record->leading_digit, 4);
-            CHECK_EQ_INT(record->character, (place + rank) % 10);
-            CHECK_EQ_INT(record->stage, place == 0 ? 99 : place);
+            const HIGH_SCORE *const entry = &list->entries[place];
+            CHECK_EQ_STR(entry->name, "AMNZ09!?");
+            CHECK_EQ_INT(entry->score, 12345678);
+            CHECK_EQ_INT(entry->continues, 3);
+            CHECK_EQ_INT(entry->leading_digit, 4);
+            CHECK_EQ_INT(entry->character, (place + difficulty) % 10);
+            CHECK_EQ_INT(entry->stage, place == 0 ? 99 : place);
         }
     }
     M_CheckFile(fixture.original_dir, bytes, sizeof(bytes));
@@ -174,23 +174,23 @@ TEST(user_edits_persist_across_restart_and_take_precedence)
     uint8_t bytes[FILE_SIZE];
     M_Bytes(bytes);
     M_Original(&fixture, bytes, sizeof(bytes));
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
-    memcpy(scores.sections[3].records[0].name, "REIMU   ", 9);
-    scores.sections[3].records[0].score = 99999999;
-    scores.sections[3].records[0].continues = 0;
-    scores.sections[3].records[0].stage = 99;
-    scores.sections[3].cleared = 99;
-    CHECK(Result_Ignore(Saves_SaveScores(fixture.user, &scores)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
+    memcpy(high_scores.lists[3].entries[0].name, "REIMU   ", 9);
+    high_scores.lists[3].entries[0].score = 99999999;
+    high_scores.lists[3].entries[0].continues = 0;
+    high_scores.lists[3].entries[0].stage = 99;
+    high_scores.lists[3].clear_marker = 99;
+    CHECK(Result_Ignore(Saves_SaveHighScores(fixture.user, &high_scores)));
     Vfs_Destroy(fixture.user);
     fixture.user = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(
         Vfs_MountDir(fixture.user, "", fixture.user_dir, 0, false)));
     HIGH_SCORES loaded;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &loaded)));
-    CHECK(memcmp(&loaded, &scores, sizeof(scores)) == 0);
+        Saves_LoadHighScores(fixture.original, fixture.user, &loaded)));
+    CHECK(memcmp(&loaded, &high_scores, sizeof(high_scores)) == 0);
     M_CheckFile(fixture.original_dir, bytes, sizeof(bytes));
     M_Close(&fixture);
 }
@@ -202,11 +202,11 @@ TEST(native_config_prevents_import_after_user_scores_are_removed)
     M_Bytes(bytes);
     M_Original(&fixture, bytes, sizeof(bytes));
     CHECK(Result_Ignore(Vfs_Write(fixture.user, "CONFIG.INI", "", 0)));
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
-    CHECK(!Saves_CharactersUnlocked(&scores));
-    CHECK_EQ_STR(scores.sections[0].records[0].name, "........");
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
+    CHECK(!Saves_CharactersUnlocked(&high_scores));
+    CHECK_EQ_STR(high_scores.lists[0].entries[0].name, "........");
     M_CheckFile(fixture.original_dir, bytes, sizeof(bytes));
     M_Close(&fixture);
 }
@@ -218,17 +218,17 @@ TEST(corrupt_user_data_is_not_removed_or_replaced_and_output_is_unchanged)
     M_Bytes(bytes);
     bytes[3 * SECTION_SIZE] ^= 1;
     M_Write(fixture.user_dir, "YUME.NEM", bytes, sizeof(bytes));
-    HIGH_SCORES scores;
-    memset(&scores, 0xa5, sizeof(scores));
-    const HIGH_SCORES before = scores;
+    HIGH_SCORES high_scores;
+    memset(&high_scores, 0xa5, sizeof(high_scores));
+    const HIGH_SCORES before = high_scores;
     CHECK(!Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
-    CHECK(memcmp(&scores, &before, sizeof(scores)) == 0);
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
+    CHECK(memcmp(&high_scores, &before, sizeof(high_scores)) == 0);
     M_CheckFile(fixture.user_dir, bytes, sizeof(bytes));
     M_Write(fixture.user_dir, "YUME.NEM", bytes, sizeof(bytes) - 1);
     CHECK(!Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
-    CHECK(memcmp(&scores, &before, sizeof(scores)) == 0);
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
+    CHECK(memcmp(&high_scores, &before, sizeof(high_scores)) == 0);
     M_CheckFile(fixture.user_dir, bytes, sizeof(bytes) - 1);
     M_Close(&fixture);
 }
@@ -245,11 +245,11 @@ TEST(checksummed_invalid_fields_fail_before_import_writes)
         bytes[offsets[test]] = invalid[test];
         M_Encrypt(bytes);
         M_Original(&fixture, bytes, sizeof(bytes));
-        HIGH_SCORES scores = {};
-        const HIGH_SCORES before = scores;
-        CHECK(!Result_Ignore(
-            Saves_LoadScores(fixture.original, fixture.user, &scores)));
-        CHECK(memcmp(&scores, &before, sizeof(scores)) == 0);
+        HIGH_SCORES high_scores = {};
+        const HIGH_SCORES before = high_scores;
+        CHECK(!Result_Ignore(Saves_LoadHighScores(
+            fixture.original, fixture.user, &high_scores)));
+        CHECK(memcmp(&high_scores, &before, sizeof(high_scores)) == 0);
         CHECK(!Vfs_Exists(fixture.user, "YUME.NEM"));
         M_CheckFile(fixture.original_dir, bytes, sizeof(bytes));
     }
@@ -259,11 +259,11 @@ TEST(checksummed_invalid_fields_fail_before_import_writes)
 TEST(read_only_user_storage_can_load_existing_data_but_cannot_create_or_replace)
 {
     FIXTURE fixture = M_Open(false);
-    HIGH_SCORES scores = {};
-    const HIGH_SCORES before = scores;
+    HIGH_SCORES high_scores = {};
+    const HIGH_SCORES before = high_scores;
     CHECK(!Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
-    CHECK(memcmp(&scores, &before, sizeof(scores)) == 0);
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
+    CHECK(memcmp(&high_scores, &before, sizeof(high_scores)) == 0);
     uint8_t bytes[FILE_SIZE];
     M_Bytes(bytes);
     M_Write(fixture.user_dir, "YUME.NEM", bytes, sizeof(bytes));
@@ -272,9 +272,9 @@ TEST(read_only_user_storage_can_load_existing_data_but_cannot_create_or_replace)
     CHECK(Result_Ignore(
         Vfs_MountDir(fixture.user, "", fixture.user_dir, 0, false)));
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
-    scores.sections[0].records[0].score = 1;
-    CHECK(!Result_Ignore(Saves_SaveScores(fixture.user, &scores)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
+    high_scores.lists[0].entries[0].score = 1;
+    CHECK(!Result_Ignore(Saves_SaveHighScores(fixture.user, &high_scores)));
     M_CheckFile(fixture.user_dir, bytes, sizeof(bytes));
     M_Close(&fixture);
 }
@@ -282,13 +282,13 @@ TEST(read_only_user_storage_can_load_existing_data_but_cannot_create_or_replace)
 TEST(invalid_native_edits_do_not_replace_the_valid_user_file)
 {
     FIXTURE fixture = M_Open(true);
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
     char *const path = TestDir_Join(fixture.user_dir, "YUME.NEM");
     char *const before = TestDir_Read(path);
-    scores.sections[0].records[0].name[0] = 'a';
-    CHECK(!Result_Ignore(Saves_SaveScores(fixture.user, &scores)));
+    high_scores.lists[0].entries[0].name[0] = 'a';
+    CHECK(!Result_Ignore(Saves_SaveHighScores(fixture.user, &high_scores)));
     M_CheckFile(fixture.user_dir, (const uint8_t *)before, FILE_SIZE);
     Mem_Free(before);
     Mem_Free(path);
@@ -298,15 +298,15 @@ TEST(invalid_native_edits_do_not_replace_the_valid_user_file)
 TEST(failed_temporary_file_creation_keeps_the_previous_scores)
 {
     FIXTURE fixture = M_Open(true);
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
     char *const path = TestDir_Join(fixture.user_dir, "YUME.NEM");
     char *const before = TestDir_Read(path);
     char *const temporary = TestDir_Join(fixture.user_dir, "YUME.NEM.tmp");
     CHECK(Result_Ignore(File_MakeDir(temporary)));
-    scores.sections[0].records[0].score = 12345;
-    CHECK(!Result_Ignore(Saves_SaveScores(fixture.user, &scores)));
+    high_scores.lists[0].entries[0].score = 12345;
+    CHECK(!Result_Ignore(Saves_SaveHighScores(fixture.user, &high_scores)));
     M_CheckFile(fixture.user_dir, (const uint8_t *)before, FILE_SIZE);
     Mem_Free(before);
     Mem_Free(temporary);
@@ -314,34 +314,36 @@ TEST(failed_temporary_file_creation_keeps_the_previous_scores)
     M_Close(&fixture);
 }
 
-TEST(preparing_a_rank_draws_three_keys_and_marks_only_an_uncontinued_clear)
+TEST(
+    preparing_a_difficulty_draws_three_keys_and_marks_only_an_uncontinued_clear)
 {
     FIXTURE fixture = M_Open(true);
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &scores)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
     for (uint8_t credits = 0; credits <= 3; credits++) {
-        HIGH_SCORE_SECTION *const section = &scores.sections[credits];
+        HIGH_SCORE_LIST *const list = &high_scores.lists[credits];
         uint32_t seed = 0x12345678;
-        Saves_PrepareSection(section, &seed, 99, credits);
+        Saves_PrepareList(list, &seed, 99, credits);
         CHECK_EQ_INT(seed, 0x3f10cd47);
-        CHECK_EQ_INT(section->keys[0], 0x5e);
-        CHECK_EQ_INT(section->keys[1], 0x0e);
-        CHECK_EQ_INT(section->reserved, 0x10);
-        CHECK_EQ_INT(section->cleared, credits == 3 ? 99 : 18);
+        CHECK_EQ_INT(list->keys[0], 0x5e);
+        CHECK_EQ_INT(list->keys[1], 0x0e);
+        CHECK_EQ_INT(list->reserved, 0x10);
+        CHECK_EQ_INT(list->clear_marker, credits == 3 ? 99 : 18);
     }
-    CHECK(Result_Ignore(Saves_SaveScores(fixture.user, &scores)));
+    CHECK(Result_Ignore(Saves_SaveHighScores(fixture.user, &high_scores)));
     HIGH_SCORES loaded;
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &loaded)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &loaded)));
     CHECK(Saves_CharactersUnlocked(&loaded));
-    for (uint8_t rank = 0; rank < 4; rank++) {
-        CHECK_EQ_INT(loaded.sections[rank].cleared, rank == 3 ? 99 : 18);
+    for (uint8_t difficulty = 0; difficulty < 4; difficulty++) {
+        CHECK_EQ_INT(
+            loaded.lists[difficulty].clear_marker, difficulty == 3 ? 99 : 18);
     }
     uint32_t seed = 1;
-    Saves_PrepareSection(&loaded.sections[0], &seed, 8, 3);
-    CHECK_EQ_INT(loaded.sections[0].cleared, 18);
-    Saves_PrepareSection(&loaded.sections[3], &seed, 4, 0);
-    CHECK_EQ_INT(loaded.sections[3].cleared, 99);
+    Saves_PrepareList(&loaded.lists[0], &seed, 8, 3);
+    CHECK_EQ_INT(loaded.lists[0].clear_marker, 18);
+    Saves_PrepareList(&loaded.lists[3], &seed, 4, 0);
+    CHECK_EQ_INT(loaded.lists[3].clear_marker, 99);
     M_Close(&fixture);
 }

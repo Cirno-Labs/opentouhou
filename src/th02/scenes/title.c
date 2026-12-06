@@ -297,8 +297,8 @@ typedef struct {
 
 static TITLE_MENU m_Menu;
 
-static const char m_Rank[] = "RANK";
-static const char *const m_Ranks[] = {
+static const char m_Difficulty[] = "RANK";
+static const char *const m_Difficulties[] = {
     "  EASY ",
     " NORMAL",
     "  HARD ",
@@ -323,10 +323,10 @@ static void M_MenuInitRender(
             Text_ToGaiji(m_Items[i]).glyphs, 0);
     }
     Draw_GaijiString(
-        assets->glyphs, 212, 372, 16, Text_ToGaiji(m_Rank).glyphs, 0);
+        assets->glyphs, 212, 372, 16, Text_ToGaiji(m_Difficulty).glyphs, 0);
     Draw_GaijiString(
         assets->glyphs, 308, 372, 16,
-        Text_ToGaiji(m_Ranks[settings->difficulty]).glyphs, 0);
+        Text_ToGaiji(m_Difficulties[settings->difficulty]).glyphs, 0);
     Video_ShowPage(0);
 }
 
@@ -341,9 +341,10 @@ static void M_MenuPutRender(
             (uint16_t)(40 - strlen(m_Items[selection])), 16 + selection,
             Text_ToGaiji(m_Items[selection]).glyphs, color);
     }
-    Text_PutGaijiString(26, 23, Text_ToGaiji(m_Rank).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(26, 23, Text_ToGaiji(m_Difficulty).glyphs, TRAM_GREEN);
     Text_PutGaijiString(
-        38, 23, Text_ToGaiji(m_Ranks[settings->difficulty]).glyphs, TRAM_GREEN);
+        38, 23, Text_ToGaiji(m_Difficulties[settings->difficulty]).glyphs,
+        TRAM_GREEN);
 }
 
 static void M_MenuRestore(const TITLE_ASSETS *const assets)
@@ -496,10 +497,10 @@ typedef struct {
 typedef struct {
     const TITLE_ASSETS *assets;
     const SETTINGS *settings;
-    const HIGH_SCORES *scores;
+    const HIGH_SCORES *high_scores;
     uint8_t next_demo;
     uint8_t last_demo;
-    HIGH_SCORE_CLEARS clears;
+    CLEARS clears;
     M_PROGRAM program;
 } M_OPENING;
 
@@ -603,8 +604,8 @@ static void M_EnterTitle(void)
         Audio_StopSong();
     }
     memset(&m_Opening.clears, 0, sizeof(m_Opening.clears));
-    if (m_Opening.scores != nullptr) {
-        Saves_GetClears(m_Opening.scores, &m_Opening.clears);
+    if (m_Opening.high_scores != nullptr) {
+        Saves_GetClears(m_Opening.high_scores, &m_Opening.clears);
     }
     M_ScreenBegin(m_Opening.assets, m_Opening.last_demo);
     m_Opening.program.phase = M_PHASE_TITLE;
@@ -682,7 +683,7 @@ static void M_Clear(void)
     M_MenuInit();
     m_Opening.assets = &g_Assets->title;
     m_Opening.settings = g_Settings;
-    m_Opening.scores = g_Scores;
+    m_Opening.high_scores = g_Scores;
 }
 
 RESULT Title_LoadAssets(

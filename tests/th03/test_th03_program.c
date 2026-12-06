@@ -19,10 +19,10 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
-static void M_SetRank(const int32_t rank)
+static void M_SetDifficulty(const int32_t difficulty)
 {
     SETTINGS settings = *g_Settings;
-    settings.rank = rank;
+    settings.difficulty = difficulty;
     Settings_Set(&settings);
 }
 
@@ -135,10 +135,10 @@ TEST(effect_pcm_uses_sampled_elapsed_time_and_shutdown_unbinds_it)
 
 TEST(failed_startup_can_be_shutdown_and_retried)
 {
-    M_SetRank(4);
+    M_SetDifficulty(4);
     CHECK(!Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
-    M_SetRank(0);
+    M_SetDifficulty(0);
     CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
     CHECK_EQ_INT(g_GameDesc.data_file_count, 2);
@@ -182,7 +182,7 @@ TEST(original_settings_are_imported_before_the_resident_session_begins)
     INPUT_SAMPLE input[2] = {};
     CHECK(g_GameDesc.tick(input));
     CHECK_EQ_INT(m_Session->options.music, 0);
-    CHECK_EQ_INT(m_Session->options.rank, 3);
+    CHECK_EQ_INT(m_Session->options.difficulty, 3);
     CHECK_EQ_INT(m_Session->options.keys, 2);
     g_GameDesc.shutdown();
     fake_ImportSettings = false;

@@ -18,7 +18,7 @@
 #include <string.h>
 
 typedef struct {
-    uint8_t rank;
+    uint8_t difficulty;
     uint8_t bomb_frame_mask;
     uint8_t scrolled;
     uint32_t frame;
@@ -84,7 +84,7 @@ static FIXTURE *M_New(void)
     Random_Reset();
     Bullets_BeginStage(1);
     fake_Playfield = (PLAYFIELD_PAGES) { 0, 1, 0 };
-    fixture->rank = 1;
+    fixture->difficulty = 1;
     fixture->bomb_frame_mask = 1;
     return fixture;
 }

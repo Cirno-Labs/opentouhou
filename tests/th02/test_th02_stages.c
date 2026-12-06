@@ -272,7 +272,7 @@ TEST(empty_tables_allocate_nothing_from_the_asset_arena)
     Arena_Free(&arena);
 }
 
-TEST(rank_adjustments_preserve_signed_shift_and_wrap)
+TEST(difficulty_adjustments_preserve_signed_shift_and_wrap)
 {
     STAGE_FORMATION formation = { .aimed_interval = -3 };
     CHECK_EQ_INT(Stages_GetAimedInterval(&formation, 0), -6);

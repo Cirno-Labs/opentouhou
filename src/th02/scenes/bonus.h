@@ -3,7 +3,7 @@
 #include "th02/scene.h"
 
 typedef enum {
-    BONUS_RANK,
+    BONUS_DIFFICULTY,
     BONUS_PERFORMANCE,
     BONUS_BOMBS,
     BONUS_MISSES,

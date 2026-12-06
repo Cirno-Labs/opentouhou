@@ -428,7 +428,7 @@ static const char *const m_EndingLabels[ENDING_LABEL_COUNT] = {
      "ement Makers)"),
 };
 
-static const char *const m_EndingRanks[] = {
+static const char *const m_EndingDifficulties[] = {
     "  EASY ",
     " NORMAL",
     "  HARD ",
@@ -459,9 +459,11 @@ RESULT Scripts_LoadEndingLabels(
     for (size_t i = 0; i < ENDING_LABEL_COUNT; i++) {
         MUST(M_Graphics(m_EndingLabels[i], font, allocator, &labels.text[i]));
     }
-    for (size_t i = 0; i < ARRAY_SIZE(labels.ranks); i++) {
-        const TEXT_GAIJI rank = Text_ToGaiji(m_EndingRanks[i]);
-        memcpy(labels.ranks[i], rank.glyphs, sizeof(labels.ranks[i]));
+    for (size_t i = 0; i < ARRAY_SIZE(labels.difficulties); i++) {
+        const TEXT_GAIJI difficulty = Text_ToGaiji(m_EndingDifficulties[i]);
+        memcpy(
+            labels.difficulties[i], difficulty.glyphs,
+            sizeof(labels.difficulties[i]));
     }
     *out = labels;
     return OK;

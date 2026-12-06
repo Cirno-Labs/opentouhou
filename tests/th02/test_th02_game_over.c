@@ -25,7 +25,7 @@ static void M_Begin(void)
     Text_InitRam();
     Fake_Reset();
     CHECK(IS_OK(g_SceneGameOver.init()));
-    TestSession_Set((SESSION) { .rank = 1 });
+    TestSession_Set((SESSION) { .difficulty = 1 });
     Palette_SetToneQuiet(100);
     TestVSync_Set(0, 65520, 0);
     CHECK(IS_OK(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
@@ -134,7 +134,7 @@ TEST(extra_and_three_used_credits_skip_the_prompt)
     for (size_t extra = 0; extra < 2; extra++) {
         M_Begin();
         SESSION session = *g_Session;
-        session.rank = extra != 0 ? SESSION_EXTRA_RANK : 1;
+        session.difficulty = extra != 0 ? SESSION_EXTRA_DIFFICULTY : 1;
         session.continues_used = extra != 0 ? 0 : 3;
         TestSession_Set(session);
         M_Register();

@@ -44,7 +44,7 @@ void Items_Init(void);
 
 // Frees every slot and resets the point numbers at stage start, keeping
 // payloads, drop cycles, overflow and performance.
-void Items_BeginStage(uint8_t rank);
+void Items_BeginStage(uint8_t difficulty);
 
 // Adds an item; a full bank still uses up big-power overrides, and at five
 // lives a life item becomes a bomb.
@@ -70,4 +70,5 @@ void Items_Invalidate(void);
 
 // Moves, collects and draws the items; requires overflow 0..42.
 void Items_Update(
-    uint8_t rank, const PATTERN_BANK *patterns, const POINT_NUMBER_FONT *font);
+    uint8_t difficulty, const PATTERN_BANK *patterns,
+    const POINT_NUMBER_FONT *font);

@@ -363,7 +363,7 @@ static RESULT M_Begin(SCENE)
     Session_FinishStart(g_Settings);
     Shell_RequestSaveSettings();
     Text_ClearConsole();
-    HIGH_SCORE_CLEARS clears;
+    CLEARS clears;
     memset(&clears, 0, sizeof(clears));
     Saves_GetClears(g_Scores, &clears);
     memset(&m_Select, 0, sizeof(m_Select));

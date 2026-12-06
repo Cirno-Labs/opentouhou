@@ -81,7 +81,7 @@ static int M_Run(const SCENE_STRATEGY *const scene)
     return ticks;
 }
 
-// Begins the name entry for a rank 1 run of score at stage 2 or in the
+// Begins the name entry for a difficulty 1 run of score at stage 2 or in the
 // ending, dated 2026-11-22.
 static void M_BeginEntry(const int32_t score, const bool ending)
 {
@@ -89,7 +89,7 @@ static void M_BeginEntry(const int32_t score, const bool ending)
     TestVSync_Set(0, 65530, 0);
     TestSession_Set((SESSION) {
         .score = score,
-        .rank = 1,
+        .difficulty = 1,
         .stage = 1,
         .shot_type = 2,
     });
@@ -104,21 +104,21 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
 {
     for (size_t ending = 0; ending < 2; ending++) {
         M_BeginEntry(123456, ending != 0);
-        const HIGH_SCORE_SECTION *const sections = g_Scores->sections;
-        const HIGH_SCORE_RECORD *const record = &sections[1].records[0];
-        CHECK_EQ_INT(record->score, 123456);
-        CHECK_EQ_INT(record->stage, ending != 0 ? 127 : 2);
-        CHECK_EQ_INT(record->year, 2026);
-        CHECK_EQ_INT(record->month, 11);
-        CHECK_EQ_INT(record->day, 22);
-        CHECK_EQ_INT(record->shot_type, 2);
+        const HIGH_SCORE_LIST *const lists = g_Scores->lists;
+        const HIGH_SCORE *const entry = &lists[1].entries[0];
+        CHECK_EQ_INT(entry->score, 123456);
+        CHECK_EQ_INT(entry->stage, ending != 0 ? 127 : 2);
+        CHECK_EQ_INT(entry->year, 2026);
+        CHECK_EQ_INT(entry->month, 11);
+        CHECK_EQ_INT(entry->day, 22);
+        CHECK_EQ_INT(entry->shot_type, 2);
         CHECK(!M_Update(&g_SceneScoreEntry, false));
         m_Input.shot = false;
         CHECK(!M_Update(&g_SceneScoreEntry, true));
         CHECK(!M_Update(&g_SceneScoreEntry, true));
         m_Input.shot = true;
         CHECK(!M_Update(&g_SceneScoreEntry, true));
-        CHECK_EQ_INT(record->name_glyphs[0], 0xaa);
+        CHECK_EQ_INT(entry->name_glyphs[0], 0xaa);
         m_Input.shot = false;
         M_Update(&g_SceneScoreEntry, true);
         M_Update(&g_SceneScoreEntry, true);
@@ -129,8 +129,8 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
             fake_Scene.event,
             ending != 0 ? SCENE_EVENT_DONE : SCENE_EVENT_CONTINUE_PROMPT);
         CHECK_EQ_INT(g_WaitVSync->count2, 0);
-        CHECK_EQ_INT(sections[0].records[0].score, 10000);
-        CHECK_EQ_INT(sections[2].records[0].score, 10000);
+        CHECK_EQ_INT(lists[0].entries[0].score, 10000);
+        CHECK_EQ_INT(lists[2].entries[0].score, 10000);
         TestVideo_Free();
     }
 }
@@ -257,19 +257,19 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
     TestVideo_Free();
 }
 
-TEST(view_table_uses_live_rank_and_preserves_blank_digits_and_raw_dates)
+TEST(view_table_uses_live_difficulty_and_preserves_blank_digits_and_raw_dates)
 {
     M_Init();
     Settings_Set(&(SETTINGS) { .difficulty = 2 });
-    HIGH_SCORES scores = *g_Scores;
-    HIGH_SCORE_SECTION *const section = &scores.sections[2];
-    section->records[0].score = 0;
-    section->records[1].score = -1;
-    section->records[2].stage = 127;
-    section->records[0].year = 2026;
-    section->records[0].month = 255;
-    section->records[0].day = 31;
-    TestSaves_InitScores(&scores);
+    HIGH_SCORES high_scores = *g_Scores;
+    HIGH_SCORE_LIST *const list = &high_scores.lists[2];
+    list->entries[0].score = 0;
+    list->entries[1].score = -1;
+    list->entries[2].stage = 127;
+    list->entries[0].year = 2026;
+    list->entries[0].month = 255;
+    list->entries[0].day = 31;
+    TestSaves_InitScores(&high_scores);
     const HIGH_SCORES before = *g_Scores;
     TestVSync_Set(0, 0, 0);
     Input_Latch(&m_Input);

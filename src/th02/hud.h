@@ -28,10 +28,11 @@ void Hud_DrawBombs(int8_t value);
 // segment and 80..83 show MAX.
 uint8_t Hud_DrawPower(uint8_t power);
 
-// Draws the HUD around the score's counters for rank 0..4 and returns the
-// shot level; Score_Put draws the counters.
+// Draws the HUD around the score's counters for difficulty 0..4 and
+// returns the shot level; Score_Put draws the counters.
 uint8_t Hud_Put(
-    uint16_t continues, uint8_t highest_continues, uint8_t rank, uint8_t power);
+    uint16_t continues, uint8_t highest_continues, uint8_t difficulty,
+    uint8_t power);
 
 // Blanks the playfield's text cells, keeping the HUD column.
 void Hud_WipePlayfield(void);

@@ -284,10 +284,10 @@ TEST(options_suspend_seed_updates_and_keep_the_input_sample_across_the_box)
     }
     M_Edge(GAME_KEY_RIGHT);
     CHECK_EQ_INT(g_Text->cells[17][38].rows[0], 0x71);
-    CHECK_EQ_INT(session->options.rank, 0);
+    CHECK_EQ_INT(session->options.difficulty, 0);
     CHECK_EQ_INT(session->seed, seed + 1);
     M_Edge(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(session->options.rank, 1);
+    CHECK_EQ_INT(session->options.difficulty, 1);
     CHECK_EQ_INT(g_Text->cells[17][37].rows[0], 0x74);
     CHECK_EQ_INT(g_Text->cells[21][23].rows[0], 0);
     CHECK_EQ_INT(g_Text->cells[21][32].rows[0], 0x48);

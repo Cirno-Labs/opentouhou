@@ -7,58 +7,59 @@
 
 #include <string.h>
 
-#define PAYLOAD_SIZE (HIGH_SCORES_SECTION_SIZE - 4)
+#define PAYLOAD_SIZE (HIGH_SCORE_CHUNK_SIZE - 4)
 
 static const int16_t m_ClearMarkers[3] = { 318, 118, 218 };
 
-static uint32_t M_ScoreSum(const HIGH_SCORE_SECTION *const section)
+static uint32_t M_ScoreSum(const HIGH_SCORE_LIST *const list)
 {
     uint32_t sum = 0;
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        sum += (uint32_t)section->records[i].score;
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        sum += (uint32_t)list->entries[i].score;
     }
     return sum;
 }
 
-static uint8_t M_NameSum(const HIGH_SCORE_SECTION *const section)
+static uint8_t M_NameSum(const HIGH_SCORE_LIST *const list)
 {
     uint8_t sum = 0;
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        sum = (uint8_t)(sum + section->records[i].name_glyphs[0]);
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        sum = (uint8_t)(sum + list->entries[i].name_glyphs[0]);
     }
     return sum;
 }
 
-static uint8_t M_StageSum(const HIGH_SCORE_SECTION *const section)
+static uint8_t M_StageSum(const HIGH_SCORE_LIST *const list)
 {
     uint8_t sum = 0;
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        sum = (uint8_t)(sum + section->records[i].stage);
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        sum = (uint8_t)(sum + list->entries[i].stage);
     }
     return sum;
 }
 
-// Fills the factory tables, names of six bullet glyphs dated 1900-01-01,
+// Fills the factory lists, names of six bullet glyphs dated 1900-01-01,
 // with no clears.
-static void M_DefaultScores(HIGH_SCORES *const scores)
+static void M_DefaultHighScores(HIGH_SCORES *const high_scores)
 {
-    memset(scores, 0, sizeof(*scores));
-    for (size_t rank = 0; rank < HIGH_SCORES_SECTIONS; rank++) {
-        for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-            HIGH_SCORE_RECORD *const record =
-                &scores->sections[rank].records[place];
-            record->score = 10000 - (int32_t)place * 1000;
-            memset(record->name_glyphs, 0xda, HIGH_SCORES_NAME_GLYPHS - 1);
-            record->stage = 5 - place / 2;
-            record->shot_type = SHOT_TYPE_DEFENSE;
-            record->year = 1900;
-            record->day = record->month = 1;
+    memset(high_scores, 0, sizeof(*high_scores));
+    for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+            HIGH_SCORE *const entry =
+                &high_scores->lists[difficulty].entries[place];
+            entry->score = 10000 - (int32_t)place * 1000;
+            memset(entry->name_glyphs, 0xda, HIGH_SCORE_NAME_GLYPHS - 1);
+            entry->stage = 5 - place / 2;
+            entry->shot_type = SHOT_TYPE_DEFENSE;
+            entry->year = 1900;
+            entry->day = entry->month = 1;
         }
     }
 }
 
-// Reads one section, checking its checksums but not its field ranges.
-static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
+// Reads one chunk, checking its checksums but not its field ranges.
+static RESULT M_ReadChunk(READER *const reader, HIGH_SCORE_LIST *const out)
 {
     MUST(Reader_Result(reader));
     uint8_t bytes[PAYLOAD_SIZE];
@@ -72,70 +73,70 @@ static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
     }
     READER payload;
     Reader_OpenBuffer(&payload, bytes, sizeof(bytes), nullptr);
-    HIGH_SCORE_SECTION section = {};
-    section.cleared = Reader_ReadI16(&payload);
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        section.records[i].score = Reader_ReadI32(&payload);
+    HIGH_SCORE_LIST list = {};
+    list.clear_marker = Reader_ReadI16(&payload);
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        list.entries[i].score = Reader_ReadI32(&payload);
     }
     const uint32_t expected_score = Reader_ReadU32(&payload);
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         Reader_ReadBytes(
-            &payload, section.records[i].name_glyphs, HIGH_SCORES_NAME_GLYPHS);
+            &payload, list.entries[i].name_glyphs, HIGH_SCORE_NAME_GLYPHS);
     }
     const uint8_t expected_name = Reader_ReadU8(&payload);
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        section.records[i].stage = Reader_ReadU8(&payload);
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        list.entries[i].stage = Reader_ReadU8(&payload);
     }
     const uint8_t expected_stage = Reader_ReadU8(&payload);
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        HIGH_SCORE_RECORD *const record = &section.records[i];
-        record->year = Reader_ReadI16(&payload);
-        record->day = Reader_ReadU8(&payload);
-        record->month = Reader_ReadU8(&payload);
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        HIGH_SCORE *const entry = &list.entries[i];
+        entry->year = Reader_ReadI16(&payload);
+        entry->day = Reader_ReadU8(&payload);
+        entry->month = Reader_ReadU8(&payload);
     }
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        section.records[i].shot_type = Reader_ReadU8(&payload);
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        list.entries[i].shot_type = Reader_ReadU8(&payload);
     }
     const RESULT result = Reader_Result(&payload);
     Reader_Close(&payload);
     MUST(result);
     FAIL_IF(
-        sum != expected_section || M_ScoreSum(&section) != expected_score
-            || M_NameSum(&section) != expected_name
-            || M_StageSum(&section) != expected_stage,
+        sum != expected_section || M_ScoreSum(&list) != expected_score
+            || M_NameSum(&list) != expected_name
+            || M_StageSum(&list) != expected_stage,
         "Invalid HUUHI.DAT section checksums");
-    *out = section;
+    *out = list;
     return OK;
 }
 
-static RESULT M_WriteSection(
-    WRITER *const writer, const HIGH_SCORE_SECTION *const section)
+static RESULT M_WriteChunk(
+    WRITER *const writer, const HIGH_SCORE_LIST *const list)
 {
     MUST(Writer_Result(writer));
     WRITER payload;
     Writer_OpenBuffer(&payload, &g_HeapAllocator, nullptr);
-    Writer_WriteI16(&payload, section->cleared);
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        Writer_WriteI32(&payload, section->records[i].score);
+    Writer_WriteI16(&payload, list->clear_marker);
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        Writer_WriteI32(&payload, list->entries[i].score);
     }
-    Writer_WriteU32(&payload, M_ScoreSum(section));
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
+    Writer_WriteU32(&payload, M_ScoreSum(list));
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         Writer_WriteBytes(
-            &payload, section->records[i].name_glyphs, HIGH_SCORES_NAME_GLYPHS);
+            &payload, list->entries[i].name_glyphs, HIGH_SCORE_NAME_GLYPHS);
     }
-    Writer_WriteU8(&payload, M_NameSum(section));
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        Writer_WriteU8(&payload, section->records[i].stage);
+    Writer_WriteU8(&payload, M_NameSum(list));
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        Writer_WriteU8(&payload, list->entries[i].stage);
     }
-    Writer_WriteU8(&payload, M_StageSum(section));
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        const HIGH_SCORE_RECORD *const record = &section->records[i];
-        Writer_WriteI16(&payload, record->year);
-        Writer_WriteU8(&payload, record->day);
-        Writer_WriteU8(&payload, record->month);
+    Writer_WriteU8(&payload, M_StageSum(list));
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        const HIGH_SCORE *const entry = &list->entries[i];
+        Writer_WriteI16(&payload, entry->year);
+        Writer_WriteU8(&payload, entry->day);
+        Writer_WriteU8(&payload, entry->month);
     }
-    for (size_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        Writer_WriteU8(&payload, section->records[i].shot_type);
+    for (size_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        Writer_WriteU8(&payload, list->entries[i].shot_type);
     }
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&payload, &size);
@@ -155,61 +156,61 @@ static RESULT M_WriteSection(
     return Writer_Result(writer);
 }
 
-// Reads all five sections, Extra included; failure leaves out unchanged.
-static RESULT M_ReadScores(READER *const reader, HIGH_SCORES *const out)
+// Reads all five chunks, Extra included; failure leaves out unchanged.
+static RESULT M_ReadHighScores(READER *const reader, HIGH_SCORES *const out)
 {
-    HIGH_SCORES scores = {};
-    for (size_t i = 0; i < HIGH_SCORES_SECTIONS; i++) {
-        MUST(M_ReadSection(reader, &scores.sections[i]));
+    HIGH_SCORES high_scores = {};
+    for (size_t i = 0; i < HIGH_SCORE_LIST_COUNT; i++) {
+        MUST(M_ReadChunk(reader, &high_scores.lists[i]));
     }
-    *out = scores;
+    *out = high_scores;
     return OK;
 }
 
-static RESULT M_WriteScores(
-    WRITER *const writer, const HIGH_SCORES *const scores)
+static RESULT M_WriteHighScores(
+    WRITER *const writer, const HIGH_SCORES *const high_scores)
 {
-    for (size_t i = 0; i < HIGH_SCORES_SECTIONS; i++) {
-        MUST(M_WriteSection(writer, &scores->sections[i]));
+    for (size_t i = 0; i < HIGH_SCORE_LIST_COUNT; i++) {
+        MUST(M_WriteChunk(writer, &high_scores->lists[i]));
     }
     return OK;
 }
 
-void Saves_GetClears(
-    const HIGH_SCORES *const scores, HIGH_SCORE_CLEARS *const out)
+void Saves_GetClears(const HIGH_SCORES *const high_scores, CLEARS *const out)
 {
     out->extra_unlocked = true;
     for (size_t i = 0; i < 3; i++) {
-        out->game[i] = scores->sections[i].cleared == m_ClearMarkers[i];
+        out->game[i] = high_scores->lists[i].clear_marker == m_ClearMarkers[i];
         out->extra[i] =
-            ((uint16_t)scores->sections[3].cleared & (1u << i)) != 0;
+            ((uint16_t)high_scores->lists[3].clear_marker & (1u << i)) != 0;
         out->extra_unlocked &= out->game[i];
     }
 }
 
 int8_t Saves_MarkClear(
-    HIGH_SCORES *const scores, const uint8_t shot_type, const bool extra,
+    HIGH_SCORES *const high_scores, const uint8_t shot_type, const bool extra,
     const uint16_t continues_used)
 {
     ASSERT(shot_type < SHOT_TYPE_COUNT);
     if (extra) {
-        scores->sections[3].cleared =
-            (int16_t)((uint16_t)scores->sections[3].cleared
+        high_scores->lists[3].clear_marker =
+            (int16_t)((uint16_t)high_scores->lists[3].clear_marker
                       | (1u << shot_type));
         return 3;
     }
     if (continues_used != 0) {
         return -1;
     }
-    scores->sections[shot_type].cleared = m_ClearMarkers[shot_type];
+    high_scores->lists[shot_type].clear_marker = m_ClearMarkers[shot_type];
     return shot_type;
 }
 
-RESULT Saves_SaveScores(VFS *const user_files, const HIGH_SCORES *const scores)
+RESULT Saves_SaveHighScores(
+    VFS *const user_files, const HIGH_SCORES *const high_scores)
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    const RESULT encoded = M_WriteScores(&writer, scores);
+    const RESULT encoded = M_WriteHighScores(&writer, high_scores);
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
     const RESULT closed = Writer_Close(&writer);
@@ -227,18 +228,18 @@ RESULT Saves_SaveScores(VFS *const user_files, const HIGH_SCORES *const scores)
     return result;
 }
 
-RESULT Saves_LoadScores(
+RESULT Saves_LoadHighScores(
     VFS *const original_files, VFS *const user_files, HIGH_SCORES *const out)
 {
     const bool user_exists = Vfs_Exists(user_files, "HUUHI.DAT");
     VFS *const source = user_exists ? user_files : original_files;
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     if (user_exists
         || (!Vfs_Exists(user_files, "config.ini")
             && Vfs_Exists(original_files, "HUUHI.DAT"))) {
         READER reader;
         MUST(Vfs_Open(source, "HUUHI.DAT", VFS_STREAM, &reader));
-        const RESULT result = M_ReadScores(&reader, &scores);
+        const RESULT result = M_ReadHighScores(&reader, &high_scores);
         Reader_Close(&reader);
         if (!IS_OK(result)) {
             if (user_exists) {
@@ -253,12 +254,12 @@ RESULT Saves_LoadScores(
             return result;
         }
     } else {
-        M_DefaultScores(&scores);
+        M_DefaultHighScores(&high_scores);
     }
     if (!user_exists) {
-        MUST(Saves_SaveScores(user_files, &scores));
+        MUST(Saves_SaveHighScores(user_files, &high_scores));
     }
-    *out = scores;
+    *out = high_scores;
     return OK;
 }
 

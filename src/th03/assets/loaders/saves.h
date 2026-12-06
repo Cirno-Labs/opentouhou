@@ -7,48 +7,48 @@
 
 #include "core/vfs.h"
 
-#define HIGH_SCORES_SECTIONS 4
-#define HIGH_SCORES_PLACES 10
-#define HIGH_SCORES_NAME_LENGTH 8
+#define HIGH_SCORE_LIST_COUNT 4
+#define HIGH_SCORE_LIST_SIZE 10
+#define HIGH_SCORE_NAME_LENGTH 8
 
 typedef struct {
-    char name[HIGH_SCORES_NAME_LENGTH + 1];
+    char name[HIGH_SCORE_NAME_LENGTH + 1];
     uint32_t score;
     uint8_t continues;
     uint8_t leading_digit;
     uint8_t character;
     uint8_t stage;
-} HIGH_SCORE_RECORD;
+} HIGH_SCORE;
 
 typedef struct {
-    HIGH_SCORE_RECORD records[HIGH_SCORES_PLACES];
-    uint8_t cleared;
+    HIGH_SCORE entries[HIGH_SCORE_LIST_SIZE];
+    uint8_t clear_marker;
     uint8_t reserved;
     uint8_t keys[2];
-} HIGH_SCORE_SECTION;
+} HIGH_SCORE_LIST;
 
 typedef struct {
-    HIGH_SCORE_SECTION sections[HIGH_SCORES_SECTIONS];
+    HIGH_SCORE_LIST lists[HIGH_SCORE_LIST_COUNT];
 } HIGH_SCORES;
 
 // Loads the user file, imports the original only while config.ini is absent,
-// or creates factory scores. Persists new user scores atomically. Invalid
-// input and failed writes leave out and existing files unchanged.
-RESULT Saves_LoadScores(VFS *original_files, VFS *user_files, HIGH_SCORES *out);
+// or creates the factory lists. Persists new user high scores atomically.
+// Invalid input and failed writes leave out and existing files unchanged.
+RESULT Saves_LoadHighScores(
+    VFS *original_files, VFS *user_files, HIGH_SCORES *out);
 
 // Replaces the user file atomically. Names have eight bytes from the
 // original entry alphabet; character is 0..9 and stage is 0..9 or 99 (ALL).
-// Retains each section's reserved byte and encryption keys.
-RESULT Saves_SaveScores(VFS *user_files, const HIGH_SCORES *scores);
+// Retains each chunk's reserved byte and encryption keys.
+RESULT Saves_SaveHighScores(VFS *user_files, const HIGH_SCORES *high_scores);
 
-// Unlocks Chiyuri and Yumemi when any rank has the clear marker 99.
-bool Saves_CharactersUnlocked(const HIGH_SCORES *scores);
+// Unlocks Chiyuri and Yumemi when any difficulty has the clear marker 99.
+bool Saves_CharactersUnlocked(const HIGH_SCORES *high_scores);
 
-// Prepares one rank for persistence with three master-LCG draws. A stage 99
-// clear with all three credits remaining sets its persistent unlock marker.
-void Saves_PrepareSection(
-    HIGH_SCORE_SECTION *section, uint32_t *seed, uint8_t stage,
-    uint8_t credits);
+// Prepares one difficulty for persistence with three master-LCG draws. A stage
+// 99 clear with all three credits remaining sets its persistent unlock marker.
+void Saves_PrepareList(
+    HIGH_SCORE_LIST *list, uint32_t *seed, uint8_t stage, uint8_t credits);
 
 // Imports the original YUME.CFG only when config.ini is absent. An empty
 // config.ini blocks import. DOS process bytes have no native meaning.

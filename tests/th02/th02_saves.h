@@ -1,7 +1,7 @@
 #pragma once
 
-// Runs th02/assets/loaders/saves.c's score codec through Saves_SaveScores and
-// Saves_LoadScores over a test directory, for tests of HUUHI.DAT.
+// Runs th02/assets/loaders/saves.c's score codec through Saves_SaveHighScores
+// and Saves_LoadHighScores over a test directory, for tests of HUUHI.DAT.
 
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -30,28 +30,28 @@ static inline RESULT TestSaves_Decode(
     VFS *const original = TestSaves_Mount("saves-original");
     VFS *const user = TestSaves_Mount("saves-user");
     CHECK(Result_Ignore(Vfs_Write(user, "HUUHI.DAT", bytes, size)));
-    const RESULT result = Saves_LoadScores(original, user, out);
+    const RESULT result = Saves_LoadHighScores(original, user, out);
     Vfs_Destroy(user);
     Vfs_Destroy(original);
     return result;
 }
 
-// Fills scores with the factory tables of a first launch.
-static inline void TestSaves_Defaults(HIGH_SCORES *const scores)
+// Fills high_scores with the factory lists of a first launch.
+static inline void TestSaves_Defaults(HIGH_SCORES *const high_scores)
 {
     VFS *const original = TestSaves_Mount("saves-original");
     VFS *const user = TestSaves_Mount("saves-user");
-    CHECK(Result_Ignore(Saves_LoadScores(original, user, scores)));
+    CHECK(Result_Ignore(Saves_LoadHighScores(original, user, high_scores)));
     Vfs_Destroy(user);
     Vfs_Destroy(original);
 }
 
-// Returns the HUUHI.DAT bytes of scores; Mem_Free releases them.
+// Returns the HUUHI.DAT bytes of high_scores; Mem_Free releases them.
 static inline uint8_t *TestSaves_Encode(
-    const HIGH_SCORES *const scores, size_t *const size)
+    const HIGH_SCORES *const high_scores, size_t *const size)
 {
     VFS *const user = TestSaves_Mount("saves-user");
-    CHECK(Result_Ignore(Saves_SaveScores(user, scores)));
+    CHECK(Result_Ignore(Saves_SaveHighScores(user, high_scores)));
     READER reader;
     CHECK(Result_Ignore(Vfs_Open(user, "HUUHI.DAT", VFS_IN_MEMORY, &reader)));
     *size = Reader_Remaining(&reader);
@@ -62,17 +62,17 @@ static inline uint8_t *TestSaves_Encode(
     return bytes;
 }
 
-// Loads scores into the scores scene through its init, as the user's
-// HUUHI.DAT, or the factory tables when scores is nullptr.
-static inline void TestSaves_InitScores(const HIGH_SCORES *const scores)
+// Loads high_scores into the scores scene through its init, as the user's
+// HUUHI.DAT, or the factory lists when high_scores is nullptr.
+static inline void TestSaves_InitScores(const HIGH_SCORES *const high_scores)
 {
     VFS *const files = fake_ProgramFiles;
     VFS *const user_files = fake_ProgramUserFiles;
     fake_ProgramFiles = TestSaves_Mount("saves-original");
     fake_ProgramUserFiles = TestSaves_Mount("saves-user");
-    if (scores != nullptr) {
+    if (high_scores != nullptr) {
         size_t size;
-        uint8_t *const bytes = TestSaves_Encode(scores, &size);
+        uint8_t *const bytes = TestSaves_Encode(high_scores, &size);
         CHECK(Result_Ignore(
             Vfs_Write(fake_ProgramUserFiles, "HUUHI.DAT", bytes, size)));
         Mem_Free(bytes);

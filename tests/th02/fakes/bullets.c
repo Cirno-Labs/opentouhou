@@ -11,7 +11,7 @@ void Bullets_Init(void)
     Fake_Called("Bullets_Init");
 }
 
-void Bullets_BeginStage(int8_t rank)
+void Bullets_BeginStage(int8_t difficulty)
 {
     Fake_Called("Bullets_BeginStage");
 }

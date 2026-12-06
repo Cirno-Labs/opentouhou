@@ -109,7 +109,8 @@ bool Boss_InvalidateMidboss(const uint8_t stage)
 }
 
 void Boss_UpdateMidboss(
-    const PATTERN_BANK *const patterns, const uint8_t stage, const uint8_t rank)
+    const PATTERN_BANK *const patterns, const uint8_t stage,
+    const uint8_t difficulty)
 {
     Fake_Called("Boss_UpdateMidboss");
 }

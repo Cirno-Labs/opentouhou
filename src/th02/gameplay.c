@@ -230,7 +230,7 @@ static STAGE_EVENT M_Control(void)
         Enemies_Update(
             g_Background->page_scroll.moved, &m_Gameplay.stage->data,
             &m_Gameplay.assets.patterns, g_Stage->world.frame,
-            (uint8_t)session->rank, 1);
+            (uint8_t)session->difficulty, 1);
     }
     m_Gameplay.loop.phase = STAGE_TICK_BOSS;
     return STAGE_RUNNING;
@@ -251,7 +251,7 @@ static STAGE_EVENT M_UpdateEntities(void)
     if (g_Stage->world.midboss_active != 0 && Boss_HasMidboss(session->stage)) {
         Boss_UpdateMidboss(
             &m_Gameplay.assets.patterns, session->stage,
-            (uint8_t)session->rank);
+            (uint8_t)session->difficulty);
     }
     const PLAYER_RESULT player = Player_Update(
         g_Stage->world.frame, session->reduce_effects,
@@ -263,7 +263,7 @@ static STAGE_EVENT M_UpdateEntities(void)
         Stage_Quit();
     }
     Items_Update(
-        (uint8_t)session->rank, &m_Gameplay.assets.patterns,
+        (uint8_t)session->difficulty, &m_Gameplay.assets.patterns,
         &m_Gameplay.assets.numbers);
     Pillars_Update(g_Stage->world.frame, &m_Gameplay.assets.patterns);
     Bullets_Update(
@@ -410,7 +410,7 @@ static void M_Stage(void)
 
 static void M_FinishStageSetup(void)
 {
-    Items_BeginStage((uint8_t)g_Session->rank);
+    Items_BeginStage((uint8_t)g_Session->difficulty);
     Score_InitExtends();
     m_Gameplay.phase = GAMEPLAY_PREPARE;
 }
@@ -450,11 +450,11 @@ static void M_BeginStage(
     Score_Put();
     Shots_SetWeaponLevel(Hud_Put(
         session->continues_used, g_Score->highest_continues,
-        (uint8_t)session->rank, g_Player->power));
+        (uint8_t)session->difficulty, g_Player->power));
     Hud_WipePlayfield();
     Background_DrawBackdrop(&m_Gameplay.assets.backdrop);
     Effects_BeginStage(session->stage, session->reduce_effects);
-    Bullets_BeginStage(session->rank);
+    Bullets_BeginStage(session->difficulty);
     Audio_ResetEffects();
     Boss_BeginStage();
     Random_Fill();
@@ -548,7 +548,7 @@ void Gameplay_Begin(
     }
     Score_InitHighest(high_score);
     Score_BeginSession(score_value, entry.lives, entry.bombs);
-    Performance_Init(entry.rank);
+    Performance_Init(entry.difficulty);
     if (session->demo_num != 0) {
         Player_SetPower(80);
         Performance_BeginDemo();
@@ -594,7 +594,7 @@ void Gameplay_EndCredit(const bool resume)
     Score_Put();
     Shots_SetWeaponLevel(Hud_Put(
         session->continues_used, g_Score->highest_continues,
-        (uint8_t)session->rank, g_Player->power));
+        (uint8_t)session->difficulty, g_Player->power));
     Hud_BeginWipe(&m_Gameplay.reveal, true);
     m_Gameplay.phase = GAMEPLAY_CONTINUE_COVER;
 }

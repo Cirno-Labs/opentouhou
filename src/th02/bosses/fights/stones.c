@@ -89,21 +89,21 @@ typedef struct {
     int16_t ring_tile[3];
 } STONES;
 
-typedef void (*STONE_ATTACK)(BOSS_STATE *boss, uint8_t rank);
+typedef void (*STONE_ATTACK)(BOSS_STATE *boss, uint8_t difficulty);
 
 static STONES m_Stones;
 
-static void M_PillarsRows(BOSS_STATE *boss, uint8_t rank);
-static void M_Sweep(BOSS_STATE *boss, uint8_t rank);
-static void M_PillarsAimed(BOSS_STATE *boss, uint8_t rank);
-static void M_AimedPairs(BOSS_STATE *boss, uint8_t rank);
-static void M_PillarsClosing(BOSS_STATE *boss, uint8_t rank);
-static void M_Gravity(BOSS_STATE *boss, uint8_t rank);
-static void M_RandomRings(BOSS_STATE *boss, uint8_t rank);
-static void M_PillarsRandom(BOSS_STATE *boss, uint8_t rank);
-static void M_SpritePairs(BOSS_STATE *boss, uint8_t rank);
-static void M_RingPairs(BOSS_STATE *boss, uint8_t rank);
-static void M_AimedStreams(BOSS_STATE *boss, uint8_t rank);
+static void M_PillarsRows(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Sweep(BOSS_STATE *boss, uint8_t difficulty);
+static void M_PillarsAimed(BOSS_STATE *boss, uint8_t difficulty);
+static void M_AimedPairs(BOSS_STATE *boss, uint8_t difficulty);
+static void M_PillarsClosing(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Gravity(BOSS_STATE *boss, uint8_t difficulty);
+static void M_RandomRings(BOSS_STATE *boss, uint8_t difficulty);
+static void M_PillarsRandom(BOSS_STATE *boss, uint8_t difficulty);
+static void M_SpritePairs(BOSS_STATE *boss, uint8_t difficulty);
+static void M_RingPairs(BOSS_STATE *boss, uint8_t difficulty);
+static void M_AimedStreams(BOSS_STATE *boss, uint8_t difficulty);
 
 // clang-format off
 static const STONE_ATTACK m_FirstAttacks[] = {
@@ -196,7 +196,7 @@ static void M_MidbossDefeat(const PATTERN_BANK *const patterns, const int i)
 }
 
 static void M_MidbossFire(
-    BOSS_STATE *const boss, const uint8_t rank, const int i)
+    BOSS_STATE *const boss, const uint8_t difficulty, const int i)
 {
     STONES *const stones = &m_Stones;
     ENTITY_POINT *const position = M_MidbossPosition(i);
@@ -223,7 +223,7 @@ static void M_MidbossFire(
             Bullets_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 28), top,
                 (uint8_t)(128 - stones->midboss_angle[i]),
-                rank != DIFFICULTY_EASY //
+                difficulty != DIFFICULTY_EASY //
                     ? BULLET_FAN4_MEDIUM
                     : BULLET_FAN2_MEDIUM,
                 40);
@@ -457,10 +457,10 @@ static void M_Hits(void)
     }
 }
 
-static void M_Rank(const uint8_t rank)
+static void M_Difficulty(const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
-    if (rank != DIFFICULTY_EASY) {
+    if (difficulty != DIFFICULTY_EASY) {
         stones->spread = BULLET_FAN5_WIDE_AIMED;
         stones->sprite_start = 0;
         stones->ring = BULLET_RING8;
@@ -527,7 +527,7 @@ static void M_OuterAttacks(BOSS_STATE *const boss, int stones_removed)
     }
 }
 
-static void M_PillarsRows(BOSS_STATE *const boss, const uint8_t rank)
+static void M_PillarsRows(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 50) {
         return;
@@ -547,7 +547,7 @@ static void M_PillarsRows(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Sweep(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Sweep(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     if ((boss->phase_frame & 3) == 0) {
@@ -562,14 +562,14 @@ static void M_Sweep(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_PillarsAimed(BOSS_STATE *const boss, const uint8_t rank)
+static void M_PillarsAimed(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     int16_t left;
 
     if (boss->phase_frame < 24) {
         return;
     }
-    if ((boss->phase_frame % (28 - (rank * 3))) == 0) {
+    if ((boss->phase_frame % (28 - (difficulty * 3))) == 0) {
         Pillars_SetSpawnInterval(30);
         left = ((g_Player->current.x + 16) & 0xFFF0);
         Pillars_Add(left, 96, 16, 0x67);
@@ -579,7 +579,7 @@ static void M_PillarsAimed(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_AimedPairs(BOSS_STATE *const boss, const uint8_t rank)
+static void M_AimedPairs(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     uint8_t angle_1;
@@ -616,7 +616,7 @@ static void M_AimedPairs(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_PillarsClosing(BOSS_STATE *const boss, const uint8_t rank)
+static void M_PillarsClosing(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     if (boss->phase_frame < 16) {
@@ -652,7 +652,7 @@ static void M_PillarsClosing(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Gravity(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Gravity(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     int i;
@@ -670,7 +670,7 @@ static void M_Gravity(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_RandomRings(BOSS_STATE *const boss, const uint8_t rank)
+static void M_RandomRings(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     if ((boss->phase_frame & 3) == 0) {
@@ -684,7 +684,7 @@ static void M_RandomRings(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_PillarsRandom(BOSS_STATE *const boss, const uint8_t rank)
+static void M_PillarsRandom(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     int i;
@@ -699,7 +699,8 @@ static void M_PillarsRandom(BOSS_STATE *const boss, const uint8_t rank)
             column = ((Random_RingU8() % 24) + 2);
             Pillars_Add((column * 16), 96, 12, 0x6F);
         }
-        if (((boss->phase_frame % 40) == 0) && (rank != DIFFICULTY_EASY)) {
+        if (((boss->phase_frame % 40) == 0)
+            && (difficulty != DIFFICULTY_EASY)) {
             Bullets_AddPellets(
                 g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
                 0x00, BULLET_AIMED, ((4 << 4) + 6));
@@ -717,7 +718,7 @@ static void M_PillarsRandom(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_SpritePairs(BOSS_STATE *const boss, const uint8_t rank)
+static void M_SpritePairs(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     int i;
@@ -746,7 +747,7 @@ static void M_SpritePairs(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_RingPairs(BOSS_STATE *const boss, const uint8_t rank)
+static void M_RingPairs(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     if (boss->phase_frame == 2) {
@@ -766,7 +767,7 @@ static void M_RingPairs(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_AimedStreams(BOSS_STATE *const boss, const uint8_t rank)
+static void M_AimedStreams(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     int i;
@@ -943,7 +944,7 @@ static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 
 static void M_MidbossUpdate(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
+    const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     const int target = stones->flag[0] == STONE_MIDBOSS_ACTIVE ? 0 : 1;
@@ -980,7 +981,7 @@ static void M_MidbossUpdate(
             if (stones->flag[i] == STONE_MIDBOSS_KILL) {
                 M_MidbossDefeat(patterns, i);
             } else if (stones->flag[i] == STONE_MIDBOSS_ACTIVE) {
-                M_MidbossFire(boss, rank, i);
+                M_MidbossFire(boss, difficulty, i);
                 if (M_MidbossHit(i) != 0) {
                     if (stones->damage[i] <= 280) {
                         M_MidbossDraw(patterns, i, true);
@@ -1031,7 +1032,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     stones->pattern = 0;
     boss->angle = 32;
     stones->ring_y = M_Top(96);
-    M_Rank((uint8_t)session->rank);
+    M_Difficulty((uint8_t)session->difficulty);
     Pillars_Enable();
 }
 
@@ -1056,7 +1057,7 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)g_Session->rank;
+    const uint8_t difficulty = (uint8_t)g_Session->difficulty;
     STONES *const stones = &m_Stones;
     int i;
     int removed = 0;
@@ -1138,7 +1139,7 @@ static BOSS_RESULT M_Update(
         }
     } else if (stones->phase == STONES_NORTH_FIRST) {
         if (stones->pattern < ARRAY_SIZE(m_FirstAttacks)) {
-            m_FirstAttacks[stones->pattern](boss, rank);
+            m_FirstAttacks[stones->pattern](boss, difficulty);
         }
         if (boss->phase_frame == 0) {
             stones->pattern++;
@@ -1164,7 +1165,7 @@ static BOSS_RESULT M_Update(
         }
     } else if (stones->phase == STONES_NORTH_CLOSED) {
         if (stones->pattern < ARRAY_SIZE(m_ClosedAttacks)) {
-            m_ClosedAttacks[stones->pattern](boss, rank);
+            m_ClosedAttacks[stones->pattern](boss, difficulty);
         }
         if (boss->phase_frame == 0) {
             stones->pattern++;
@@ -1184,7 +1185,7 @@ static BOSS_RESULT M_Update(
         }
     } else if (stones->phase == STONES_NORTH_FINAL) {
         if (stones->pattern < ARRAY_SIZE(m_FinalAttacks)) {
-            m_FinalAttacks[stones->pattern](boss, rank);
+            m_FinalAttacks[stones->pattern](boss, difficulty);
         }
         if (boss->phase_frame == 0) {
             stones->pattern++;

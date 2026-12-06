@@ -1,13 +1,13 @@
 #include "th03/settings.h"
 
 static const char *const m_MusicNames[] = { "off", "fm", "midi", nullptr };
-static const char *const m_RankNames[] = {
+static const char *const m_DifficultyNames[] = {
     "easy", "normal", "hard", "lunatic", nullptr,
 };
 
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_ENUM(SETTINGS, "game", "music", music, 1, m_MusicNames),
-    CONFIG_ENUM(SETTINGS, "game", "rank", rank, 0, m_RankNames),
+    CONFIG_ENUM(SETTINGS, "game", "rank", difficulty, 0, m_DifficultyNames),
     CONFIG_BOOL(SETTINGS, "fixes", "debouncing", fix_debouncing, true),
 };
 

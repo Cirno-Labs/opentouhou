@@ -32,7 +32,7 @@ static void M_Start(void)
     Gameplay_Begin(
         &assets->gameplay,
         demo ? &assets->demos[session->demo_num - 1] : nullptr,
-        g_Scores->sections[session->rank].records[0].score,
+        g_Scores->lists[session->difficulty].entries[0].score,
         g_Settings->fix_bomb_transition_overread);
     Gameplay_BeginStage(
         &assets->stages[session->stage],
@@ -58,9 +58,9 @@ static void M_Ending(const bool extra)
         Scores_GetMainScore(g_Score->value, session->continues_used),
         g_Score->lives, g_Score->bombs);
     Session_RaiseHighest(g_Score->value);
-    if (session->rank != SESSION_EXTRA_RANK) {
+    if (session->difficulty != SESSION_EXTRA_DIFFICULTY) {
         Session_SetSkill(
-            Performance_GetSkill(session->rank, session->continues_used));
+            Performance_GetSkill(session->difficulty, session->continues_used));
     }
     Scene_Notify(SCENE_EVENT_GAME_CLEAR);
 }

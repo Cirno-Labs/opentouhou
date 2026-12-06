@@ -81,7 +81,7 @@ typedef struct {
     bool ended;
 } MIMA;
 
-typedef void (*MIMA_ATTACK)(BOSS_STATE *boss, uint8_t rank);
+typedef void (*MIMA_ATTACK)(BOSS_STATE *boss, uint8_t difficulty);
 
 typedef enum {
     MIMA_SCRIPT_PRE,
@@ -148,18 +148,18 @@ static BOSS_RESULT M_EndTransition(BOSS_STATE *boss, bool continued);
 
 static MIMA m_Mima;
 
-static void M_Sweep(BOSS_STATE *boss, uint8_t rank);
-static void M_Beam(BOSS_STATE *boss, uint8_t rank);
-static void M_AimedOrbit(BOSS_STATE *boss, uint8_t rank);
-static void M_Spiral(BOSS_STATE *boss, uint8_t rank);
-static void M_Fan(BOSS_STATE *boss, uint8_t rank);
-static void M_TwistOrbit(BOSS_STATE *boss, uint8_t rank);
-static void M_Stars(BOSS_STATE *boss, uint8_t rank);
-static void M_Cross(BOSS_STATE *boss, uint8_t rank);
-static void M_Expand(BOSS_STATE *boss, uint8_t rank);
-static void M_Balls(BOSS_STATE *boss, uint8_t rank);
-static void M_RandomPairs(BOSS_STATE *boss, uint8_t rank);
-static void M_AimedBalls(BOSS_STATE *boss, uint8_t rank);
+static void M_Sweep(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Beam(BOSS_STATE *boss, uint8_t difficulty);
+static void M_AimedOrbit(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Spiral(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Fan(BOSS_STATE *boss, uint8_t difficulty);
+static void M_TwistOrbit(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Stars(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Cross(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Expand(BOSS_STATE *boss, uint8_t difficulty);
+static void M_Balls(BOSS_STATE *boss, uint8_t difficulty);
+static void M_RandomPairs(BOSS_STATE *boss, uint8_t difficulty);
+static void M_AimedBalls(BOSS_STATE *boss, uint8_t difficulty);
 
 static const MIMA_ATTACK m_OneAttacks[] = {
     M_Sweep,
@@ -347,9 +347,9 @@ static void M_BackgroundHalf(
     Draw_ChargerDisable();
 }
 
-static void M_Rank(const uint8_t rank)
+static void M_Difficulty(const uint8_t difficulty)
 {
-    const bool easy = rank == DIFFICULTY_EASY;
+    const bool easy = difficulty == DIFFICULTY_EASY;
     m_Mima.ring = BULLET_RING16;
     m_Mima.groups[0] = easy ? BULLET_AIMED : BULLET_FAN5_MEDIUM_AIMED;
     m_Mima.groups[1] = easy ? BULLET_FAN2_MEDIUM_AIMED : BULLET_RING32;
@@ -357,7 +357,7 @@ static void M_Rank(const uint8_t rank)
     m_Mima.angle_step = easy ? 8 : 6;
 }
 
-static void M_Sweep(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Sweep(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 10) {
         return;
@@ -397,7 +397,7 @@ static void M_Sweep(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Beam(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     uint8_t angle;
     uint8_t angle_step;
@@ -463,7 +463,8 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t rank)
         if (M_Position(boss)->y <= 64) {
             boss->phase_frame = 263;
         }
-        if ((rank != DIFFICULTY_EASY) && ((boss->phase_frame % 16) == 0)) {
+        if ((difficulty != DIFFICULTY_EASY)
+            && ((boss->phase_frame % 16) == 0)) {
             if (m_Mima.form == 0) {
                 angle = BULLET_RING16;
             } else {
@@ -630,7 +631,7 @@ static void M_Orbit(
     m_Mima.orbit_angle += 5;
 }
 
-static void M_AimedOrbit(BOSS_STATE *const boss, const uint8_t rank)
+static void M_AimedOrbit(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     int16_t left;
     int16_t top;
@@ -647,7 +648,7 @@ static void M_AimedOrbit(BOSS_STATE *const boss, const uint8_t rank)
     M_Orbit(boss, &m_Mima.aimed_velocity.x, &m_Mima.aimed_velocity.y);
 }
 
-static void M_Spiral(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Spiral(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 10) {
         return;
@@ -685,7 +686,8 @@ static void M_Spiral(BOSS_STATE *const boss, const uint8_t rank)
         boss->phase_frame = 0;
         boss->sprite = 128;
     }
-    if ((boss->phase_frame > 100) && ((boss->phase_frame % (8 - rank)) == 0)) {
+    if ((boss->phase_frame > 100)
+        && ((boss->phase_frame % (8 - difficulty)) == 0)) {
         Bullets_AddPellets(
             g_PlayfieldPages->back, m_Mima.lower_origin.x,
             m_Mima.lower_origin.y, m_Mima.spiral_angle, m_Mima.ball_group,
@@ -694,7 +696,7 @@ static void M_Spiral(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Fan(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Fan(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 10) {
         return;
@@ -744,7 +746,7 @@ static void M_Fan(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_TwistOrbit(BOSS_STATE *const boss, const uint8_t rank)
+static void M_TwistOrbit(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     int16_t left;
     int16_t top;
@@ -761,7 +763,7 @@ static void M_TwistOrbit(BOSS_STATE *const boss, const uint8_t rank)
     M_Orbit(boss, &m_Mima.twist_velocity.x, &m_Mima.twist_velocity.y);
 }
 
-static void M_Drop(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Drop(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 10) {
         return;
@@ -795,7 +797,7 @@ static void M_Drop(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Stars(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Stars(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 10) {
         return;
@@ -819,7 +821,7 @@ static void M_Stars(BOSS_STATE *const boss, const uint8_t rank)
     } else if (boss->phase_frame <= 300) {
         if ((boss->phase_frame % 8) == 0) {
             Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
-            if (rank != DIFFICULTY_EASY) {
+            if (difficulty != DIFFICULTY_EASY) {
                 M_Star(+0x0A);
                 M_Star(-0x0A);
                 M_Star(+0x1E);
@@ -842,7 +844,7 @@ static void M_Stars(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Cross(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Cross(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 30) {
         return;
@@ -886,7 +888,7 @@ static void M_Cross(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Expand(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     int i;
     uint8_t pellet_angle;
@@ -923,7 +925,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
                 m_Mima.expand_center.x, m_Mima.expand_radius, angle);
             m_Mima.sphere_position[g_PlayfieldPages->back][i].y = Math16_PolarY(
                 m_Mima.expand_center.y, m_Mima.expand_radius, angle);
-            if (((180 - (rank * 16)) < m_Mima.expand_radius)
+            if (((180 - (difficulty * 16)) < m_Mima.expand_radius)
                 && ((boss->phase_frame & 3) == 0)) {
                 Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
                 if ((m_Mima.sphere_position[g_PlayfieldPages->back][i].x > 0)
@@ -954,7 +956,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t rank)
     m_Mima.expand_angle += -3;
 }
 
-static void M_Balls(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Balls(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 50) {
         return;
@@ -974,7 +976,7 @@ static void M_Balls(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t rank)
+static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 50) {
         return;
@@ -998,7 +1000,7 @@ static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t rank)
         if ((boss->phase_frame & 7) == 0) {
             M_RandomPair();
         }
-        if ((rank > DIFFICULTY_EASY) && ((boss->phase_frame & 7) == 4)) {
+        if ((difficulty > DIFFICULTY_EASY) && ((boss->phase_frame & 7) == 4)) {
             M_RandomPair();
         }
         if ((boss->phase_frame & 7) == 0) {
@@ -1009,7 +1011,7 @@ static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t rank)
     }
 }
 
-static void M_AimedBalls(BOSS_STATE *const boss, const uint8_t rank)
+static void M_AimedBalls(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     if (boss->phase_frame < 50) {
         return;
@@ -1073,7 +1075,7 @@ static void M_Advance(BOSS_STATE *const boss)
 
 static void M_Control(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank, const bool reduce_effects)
+    const uint8_t difficulty, const bool reduce_effects)
 {
     uint8_t radius;
     int i;
@@ -1130,13 +1132,13 @@ static void M_Control(
     } else if (m_Mima.phase == MIMA_ATTACK_ONE) {
         if (m_Mima.pattern >= 0
             && m_Mima.pattern < (int)ARRAY_SIZE(m_OneAttacks)) {
-            m_OneAttacks[m_Mima.pattern](boss, rank);
+            m_OneAttacks[m_Mima.pattern](boss, difficulty);
         }
         M_Advance(boss);
     } else if (m_Mima.phase == MIMA_CHANGE_TWO) {
         m_Mima.background_radius = ((boss->phase_frame / 4) + 50);
         m_Mima.disc_radius = ((boss->phase_frame / 5) + 30);
-        M_Drop(boss, rank);
+        M_Drop(boss, difficulty);
         M_Palette(
             (51 - (boss->phase_frame >> 1)), (boss->phase_frame >> 1), 50);
         if (boss->phase_frame > 100) {
@@ -1151,13 +1153,13 @@ static void M_Control(
     } else if (m_Mima.phase == MIMA_ATTACK_TWO) {
         if (m_Mima.pattern >= 0
             && m_Mima.pattern < (int)ARRAY_SIZE(m_TwoAttacks)) {
-            m_TwoAttacks[m_Mima.pattern](boss, rank);
+            m_TwoAttacks[m_Mima.pattern](boss, difficulty);
         }
         M_Advance(boss);
     } else if (m_Mima.phase == MIMA_CHANGE_THREE) {
         m_Mima.background_radius = ((boss->phase_frame / 4) + 75);
         m_Mima.disc_radius = ((boss->phase_frame / 5) + 50);
-        M_Drop(boss, rank);
+        M_Drop(boss, difficulty);
         M_Palette(
             (boss->phase_frame >> 1), (51 - (boss->phase_frame >> 1)),
             (51 - (boss->phase_frame >> 1)));
@@ -1177,13 +1179,13 @@ static void M_Control(
     } else if (m_Mima.phase == MIMA_ATTACK_THREE) {
         if (m_Mima.pattern >= 0
             && m_Mima.pattern < (int)ARRAY_SIZE(m_ThreeAttacks)) {
-            m_ThreeAttacks[m_Mima.pattern](boss, rank);
+            m_ThreeAttacks[m_Mima.pattern](boss, difficulty);
         }
         M_Advance(boss);
     } else if (m_Mima.phase == MIMA_CHANGE_FOUR) {
         m_Mima.background_radius = ((boss->phase_frame / 4) + 100);
         m_Mima.disc_radius = ((boss->phase_frame / 5) + 70);
-        M_Drop(boss, rank);
+        M_Drop(boss, difficulty);
         M_Palette((51 - (boss->phase_frame >> 1)), 0, 0);
         if (boss->phase_frame > 100) {
             m_Mima.disc_base_radius = m_Mima.disc_radius;
@@ -1202,13 +1204,13 @@ static void M_Control(
     } else if (m_Mima.phase == MIMA_ATTACK_FOUR) {
         if (m_Mima.pattern >= 0
             && m_Mima.pattern < (int)ARRAY_SIZE(m_FourAttacks)) {
-            m_FourAttacks[m_Mima.pattern](boss, rank);
+            m_FourAttacks[m_Mima.pattern](boss, difficulty);
         }
         M_Advance(boss);
     } else if (m_Mima.phase == MIMA_ATTACK_FINAL) {
         if (m_Mima.pattern >= 0
             && m_Mima.pattern < (int)ARRAY_SIZE(m_FinalAttacks)) {
-            m_FinalAttacks[m_Mima.pattern](boss, rank);
+            m_FinalAttacks[m_Mima.pattern](boss, difficulty);
         }
         M_Advance(boss);
         if (boss->phase_frame == 1) {
@@ -1309,7 +1311,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     for (int i = 0; i < MIMA_SPHERE_COUNT; i++) {
         m_Mima.sphere_active[i] = 0;
     }
-    M_Rank((uint8_t)session->rank);
+    M_Difficulty((uint8_t)session->difficulty);
     Background_SetMode(TILE_DISABLED);
     Video_AccessPage(g_PlayfieldPages->front);
     Video_Clear();
@@ -1413,10 +1415,10 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)g_Session->rank;
+    const uint8_t difficulty = (uint8_t)g_Session->difficulty;
     const bool reduce_effects = g_Session->reduce_effects;
     if (m_Mima.phase != MIMA_FORM && m_Mima.phase != MIMA_POST) {
-        M_Control(boss, patterns, rank, reduce_effects);
+        M_Control(boss, patterns, difficulty, reduce_effects);
     }
     if (m_Mima.phase == MIMA_FORM || m_Mima.phase == MIMA_POST) {
         return BOSS_WAIT;

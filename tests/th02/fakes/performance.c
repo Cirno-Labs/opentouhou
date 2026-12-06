@@ -7,10 +7,10 @@
 PERFORMANCE fake_Performance;
 const PERFORMANCE *const g_Performance = &fake_Performance;
 
-void Performance_Init(const int8_t rank)
+void Performance_Init(const int8_t difficulty)
 {
     memset(&fake_Performance, 0, sizeof(fake_Performance));
-    fake_Performance.maximum = rank == 0 ? 4 : 16;
+    fake_Performance.maximum = difficulty == 0 ? 4 : 16;
 }
 
 void Performance_Advance(const uint32_t stage_frame)
@@ -56,7 +56,7 @@ void Performance_CountDrop(void)
     }
 }
 
-int16_t Performance_GetSkill(const int8_t rank, const uint16_t continues)
+int16_t Performance_GetSkill(const int8_t difficulty, const uint16_t continues)
 {
     int32_t combat =
         50 - fake_Performance.total_misses * 3 - fake_Performance.total_bombs;
@@ -69,7 +69,7 @@ int16_t Performance_GetSkill(const int8_t rank, const uint16_t continues)
         fake_Performance.item_skill = 0;
     }
     return Math16_Wrap(
-        rank * 20 + 10 - (int32_t)continues * 3 + combat
+        difficulty * 20 + 10 - (int32_t)continues * 3 + combat
         + fake_Performance.item_skill);
 }
 
