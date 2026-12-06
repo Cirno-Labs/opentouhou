@@ -332,7 +332,7 @@ TEST(menu_keys_join_the_keypad_and_keep_confirm_and_cancel)
         .right = true,
     };
     CHECK_EQ_INT(
-        Input_SenseMenu(&arrows),
+        Input_Sense(&arrows),
         GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_LEFT | GAME_KEY_RIGHT);
     const INPUT_SAMPLE buttons = {
         .shot = true,
@@ -341,9 +341,8 @@ TEST(menu_keys_join_the_keypad_and_keep_confirm_and_cancel)
         .strike = true,
     };
     CHECK_EQ_INT(
-        Input_SenseMenu(&buttons),
-        GAME_KEY_SHOT | GAME_KEY_OK | GAME_KEY_CANCEL);
-    CHECK_EQ_INT(Input_SenseMenu(&(INPUT_SAMPLE) {}), 0);
+        Input_Sense(&buttons), GAME_KEY_SHOT | GAME_KEY_OK | GAME_KEY_CANCEL);
+    CHECK_EQ_INT(Input_Sense(&(INPUT_SAMPLE) {}), 0);
 }
 
 TEST(intro_latches_unbound_keys_and_keeps_pending_presses)

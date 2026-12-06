@@ -111,7 +111,7 @@ static void M_Window(void)
 
 static void M_MainMenu(void)
 {
-    const MENU_EVENTS events = Menu_Update(Input_SenseMenu(g_Tick->raw));
+    const MENU_EVENTS events = Menu_Update(Input_Sense(g_Tick->raw));
     const int8_t selection = g_Menu->selection;
     if (events.redraw) {
         Video_RestoreRect16((GFX_RECT) { 220, M_Top(5), 176, 5 * 20 });
