@@ -5,6 +5,7 @@
 #include "core/json/types.h"
 #include "core/patch/fetch.h"
 #include "core/patch/select.h"
+#include "core/patch/update.h"
 
 // Installs, updates and removes thcrap patches in a patches folder, from a
 // network of thcrap repositories.
@@ -43,46 +44,6 @@ typedef struct {
     const char *id;
     const char *title;
 } PATCH_LISTED;
-
-// Holds what the update of one patch did to its files.
-typedef struct {
-    int32_t downloaded;
-    int32_t up_to_date;
-    int32_t removed;
-} PATCH_COUNTS;
-
-// Reports what an install, an update or a removal does. patch_queued
-// comes for each patch that an install or an update brings up to date,
-// before the call fetches a file of any patch. patch_started comes when
-// the update of a patch starts to fetch files, with the number of files
-// that it fetches, and only when that is more than 0. file_progress comes
-// as the bytes of a file arrive: received of size, where size is 0 while
-// it is unknown. file_done comes when a file has arrived with the right
-// CRC-32. patch_done comes when the update of a patch ends with success,
-// with what it did. patch_failed comes instead when the update of a patch
-// fails, with the reason, and the call then reports failure. patch_kept
-// comes when an update leaves an installed patch as it is because the
-// network cannot give it. patch_removed comes for each patch that a
-// removal removes.
-//
-// file is the path of the file in the patch, such as "th06/msg1.dat.jdiff".
-// A patch of these events is an entry of the network, which holds the id,
-// the title, the dir and patch_js only. Each callback may be nullptr.
-typedef struct {
-    void *user;
-    void (*patch_queued)(void *user, const PATCH_ENTRY *patch);
-    void (*patch_started)(void *user, const PATCH_ENTRY *patch, int32_t files);
-    void (*file_progress)(
-        void *user, const PATCH_ENTRY *patch, const char *file, size_t received,
-        size_t size);
-    void (*file_done)(void *user, const PATCH_ENTRY *patch, const char *file);
-    void (*patch_done)(
-        void *user, const PATCH_ENTRY *patch, const PATCH_COUNTS *counts);
-    void (*patch_failed)(
-        void *user, const PATCH_ENTRY *patch, const char *reason);
-    void (*patch_kept)(void *user, const char *id, const char *reason);
-    void (*patch_removed)(void *user, const char *id);
-} PATCH_EVENTS;
 
 // Opens the patches folder dir for the games that games names, such as "th06".
 // fetch gets every file of the network that starts at repo_url: the repo.js at
