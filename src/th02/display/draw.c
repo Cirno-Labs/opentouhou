@@ -815,16 +815,14 @@ static int32_t M_BlitSigned16(const int32_t value)
 
 static void M_BlitDrawPlane(
     const PATTERN *const pattern, const int16_t left, const int16_t top,
-    const uint8_t source_plane, const uint16_t mode, const bool roll)
+    const uint8_t source_plane, const uint8_t color, const bool roll)
 {
     const size_t width = pattern->size >> 8;
     const size_t height = pattern->size & 255;
     const size_t plane_size = width * height;
     ASSERT(width >= 1 && width <= 8 && height != 0);
-    ASSERT(source_plane < 5 && (mode & 0xf0) == 0xc0);
+    ASSERT(source_plane < 5 && color < 16);
     ASSERT(pattern->data != nullptr && pattern->storage_size >= plane_size * 5);
-    const uint8_t selected = (uint8_t)~mode & 15;
-    const uint8_t tile = mode >> 8;
     const size_t shift = (uint16_t)left & 7;
     for (size_t y = 0; y < height; y++) {
         int32_t row = top + (int32_t)y;
@@ -840,9 +838,7 @@ static void M_BlitDrawPlane(
                 const size_t bit = (x + shift) % 8;
                 const size_t pixel =
                     ((start + (x + shift) / 8) % VIDEO_PLANE_SIZE) * 8 + bit;
-                Video_WritePixel(
-                    pixel, (uint8_t)~selected,
-                    (tile & (0x80u >> bit)) != 0 ? selected : 0);
+                Video_WritePixel(pixel, (uint8_t)~color, color);
             }
         }
     }
@@ -983,21 +979,6 @@ static void M_BlitRollPutTiny(
     }
 }
 
-static void M_BlitPutPlane(
-    const PATTERN *const pattern, const int16_t left, const int16_t top,
-    const uint8_t source_plane, const uint16_t mode)
-{
-    M_BlitDrawPlane(pattern, left, top, source_plane, mode, false);
-}
-
-static void M_BlitRollPutPlane(
-    const PATTERN *const pattern, const int16_t left, const int16_t top,
-    const uint8_t source_plane, const uint16_t mode)
-{
-    ASSERT(top >= 0 && top < VIDEO_HEIGHT);
-    M_BlitDrawPlane(pattern, left, top, source_plane, mode, true);
-}
-
 static void M_BlitZoom(
     const PATTERN *const pattern, const CLIP *const clip, const int16_t left,
     const int16_t top, const int16_t scale)
@@ -1105,18 +1086,19 @@ void Draw_SpriteRollTiny(
 
 void Draw_SpritePlane(
     const PATTERN *const pattern, const int16_t left, const int16_t top,
-    const uint8_t source_plane, const uint16_t mode)
+    const uint8_t source_plane, const uint8_t color)
 {
-    M_BlitPutPlane(pattern, left, top, source_plane, mode);
-    M_Tiles(mode >> 8);
+    M_BlitDrawPlane(pattern, left, top, source_plane, color, false);
+    M_Tiles(255);
 }
 
 void Draw_SpriteRollPlane(
     const PATTERN *const pattern, const int16_t left, const int16_t top,
-    const uint8_t source_plane, const uint16_t mode)
+    const uint8_t source_plane, const uint8_t color)
 {
-    M_BlitRollPutPlane(pattern, left, top, source_plane, mode);
-    M_Tiles(mode >> 8);
+    ASSERT(top >= 0 && top < VIDEO_HEIGHT);
+    M_BlitDrawPlane(pattern, left, top, source_plane, color, true);
+    M_Tiles(255);
 }
 
 void Draw_SpriteZoom(

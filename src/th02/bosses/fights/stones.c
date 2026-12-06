@@ -165,7 +165,7 @@ static void M_MidbossDraw(
     const PATTERN *const pattern = M_Pattern(patterns, m_Stones.sprite[0]);
     if (hit) {
         Audio_PlayEffect(SOUND_EFFECT_HIT);
-        Draw_SpriteRollPlane(pattern, position.x, top, 0, 0xffc0);
+        Draw_SpriteRollPlane(pattern, position.x, top, 0, 15);
     } else {
         Draw_SpriteRoll(pattern, position.x, top);
     }
@@ -289,9 +289,9 @@ static void M_Put(
 
 static void M_Plane(
     const PATTERN_BANK *const patterns, const int16_t left, const int16_t top,
-    const int16_t sprite, const uint8_t plane, const uint16_t mode)
+    const int16_t sprite, const uint8_t plane, const uint8_t color)
 {
-    Draw_SpriteRollPlane(M_Pattern(patterns, sprite), left, top, plane, mode);
+    Draw_SpriteRollPlane(M_Pattern(patterns, sprite), left, top, plane, color);
 }
 
 static int16_t M_Hit(
@@ -334,7 +334,7 @@ static void M_Draw(const PATTERN_BANK *const patterns)
                 Audio_PlayEffect(SOUND_EFFECT_HIT);
                 M_Plane(
                     patterns, stones->position[i].x, vram_top,
-                    stones->sprite[i], 0, 0xffc0);
+                    stones->sprite[i], 0, 15);
                 stones->flash[i] = 0;
             } else {
                 M_RollPut(

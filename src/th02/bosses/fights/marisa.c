@@ -216,8 +216,7 @@ static void M_MarisaRender(
     if (boss->hit_flash != 0) {
         Audio_PlayEffect(SOUND_EFFECT_HIT);
         Draw_SpriteRollPlane(
-            M_Pattern(patterns, boss->sprite), m_Marisa.position.x, top, 0,
-            0xffc0);
+            M_Pattern(patterns, boss->sprite), m_Marisa.position.x, top, 0, 15);
         boss->hit_flash = 0;
     } else {
         Draw_SpriteRoll(
@@ -683,7 +682,7 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
             if (marisa->bit_hit[i] != 0) {
                 if (left > 0 && left < 416 && top >= 0 && top <= 368) {
                     Draw_SpritePlane(
-                        M_Pattern(patterns, i + 138), left, top, 0, 0xffc0);
+                        M_Pattern(patterns, i + 138), left, top, 0, 15);
                 }
                 marisa->bit_hit[i] = 0;
             } else {

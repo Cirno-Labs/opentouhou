@@ -33,10 +33,10 @@ TEST(sprite_cleanup_leaves_the_charger_off)
     Draw_ChargerSetColor(7);
     Draw_SpriteRect(&pattern, 0, 0);
     CHECK_EQ_INT(g_DrawGrcg->mode, 0);
-    Draw_SpritePlane(&pattern, 0, 0, 0, 0xa5ce);
+    Draw_SpritePlane(&pattern, 0, 0, 0, 14);
     CHECK_EQ_INT(g_DrawGrcg->mode, 0);
     for (size_t plane = 0; plane < 4; plane++) {
-        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 0xa5);
+        CHECK_EQ_INT(g_DrawGrcg->tiles[plane], 255);
     }
     Arena_Free(&arena);
 }

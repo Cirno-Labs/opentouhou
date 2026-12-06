@@ -554,7 +554,7 @@ void Enemies_Update(
                                 Math16_Wrap(
                                     (int32_t)formation->pattern
                                     + enemy->image)),
-                            left, top, 0, 0xffc0);
+                            left, top, 0, 15);
                     }
                 }
             }
