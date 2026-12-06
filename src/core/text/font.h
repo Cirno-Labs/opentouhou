@@ -9,8 +9,8 @@
 typedef struct FONT FONT;
 
 // Initializes font rasterization. Free every font before shutdown.
-RESULT Text_Init(void);
-void Text_Shutdown(void);
+RESULT Font_Init(void);
+void Font_Shutdown(void);
 
 // Font sizes are cell heights, as GDI takes a positive font height: the
 // Windows ascent and descent of the OS/2 table together fill pixel_height.

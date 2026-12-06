@@ -29,7 +29,7 @@ typedef struct {
 } TEXT_STYLE;
 
 // Returns opaque white text at its natural width, without a shadow.
-TEXT_STYLE TextStyle_Default(void);
+TEXT_STYLE Text_GetDefaultStyle(void);
 
 // Measures one UTF-8 line, including the shadow. An empty line has no pixels.
 RESULT Text_Measure(

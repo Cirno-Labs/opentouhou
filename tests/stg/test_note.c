@@ -57,7 +57,7 @@ static void M_Begin(
         Patch_OpenStack(m_Directory, "game", &m_PatchGame, nullptr, &m_Stack),
         LOG_LEVEL_ERROR));
     Translation_Init(m_Stack, &m_Game);
-    CHECK(Result_Log(Text_Init(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Font_Init(), LOG_LEVEL_ERROR));
     TestFonts_UseBuiltin();
     GfxRecorder_Start();
     Note_Init(m_Stack);
@@ -67,7 +67,7 @@ static void M_End(void)
 {
     Note_Shutdown();
     GfxRecorder_Stop();
-    Text_Shutdown();
+    Font_Shutdown();
     Translation_Shutdown();
     Patch_CloseStack(m_Stack);
     Mem_Free(m_Directory);

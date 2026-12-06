@@ -356,7 +356,7 @@ static RESULT M_LayoutSize(
     return OK;
 }
 
-TEXT_STYLE TextStyle_Default(void)
+TEXT_STYLE Text_GetDefaultStyle(void)
 {
     return (TEXT_STYLE) {
         .width_scale = 1.0f,

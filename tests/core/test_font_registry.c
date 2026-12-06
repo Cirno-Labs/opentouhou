@@ -48,7 +48,7 @@ static void M_ShrinkCell(uint8_t *const data)
 // Returns the width of "霊夢" in font at the cell height 30.
 static int32_t M_Width(FONT *const font)
 {
-    const TEXT_STYLE style = TextStyle_Default();
+    const TEXT_STYLE style = Text_GetDefaultStyle();
     int32_t width;
     int32_t height;
     CHECK(IS_OK(Text_Measure(font, "霊夢", &style, &width, &height)));
@@ -70,7 +70,7 @@ static int32_t M_FamilyWidth(const char *const family)
 // Renders text in font at the cell height 30.
 static IMAGE M_Render(FONT *const font, const char *const text)
 {
-    const TEXT_STYLE style = TextStyle_Default();
+    const TEXT_STYLE style = Text_GetDefaultStyle();
     IMAGE image;
     CHECK(IS_OK(Text_Render(font, text, &style, &g_HeapAllocator, &image)));
     return image;
@@ -108,19 +108,19 @@ static bool M_DrawsAs(const char *const family, const char *const reference)
 
 TEST(names_match_in_every_language_ignoring_ascii_case)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     TestFonts_UseBuiltin();
     CHECK(M_DrawsAs("ipagothic", "IPAGothic"));
     CHECK(M_DrawsAs("IPAゴシック", "IPAGothic"));
     CHECK(M_DrawsAs("IPA Pゴシック", "IPAPGothic"));
     CHECK(!M_DrawsAs("IPAPGothic", "IPAGothic"));
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(a_collection_opens_the_face_with_the_name)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     size_t gothic_size;
     size_t ui_size;
     size_t size;
@@ -146,12 +146,12 @@ TEST(a_collection_opens_the_face_with_the_name)
     Mem_Free(ui);
     Mem_Free(gothic);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(the_later_font_wins_a_name)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     size_t size;
     uint8_t *const data = TestFonts_Read(TEST_FONT_GOTHIC, &size);
     FontRegistry_Reset(false);
@@ -162,12 +162,12 @@ TEST(the_later_font_wins_a_name)
     CHECK(M_FamilyWidth("IPAGothic") > first);
     Mem_Free(data);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(a_family_that_no_font_has_fails)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     TestFonts_UseBuiltin();
     FONT *font = nullptr;
     CHECK(!Result_Ignore(FontRegistry_Open("ＭＳ ゴシック", 30, &font)));
@@ -175,12 +175,12 @@ TEST(a_family_that_no_font_has_fails)
     CHECK(!Result_Ignore(FontRegistry_Open(nullptr, 30, &font)));
     CHECK(font == nullptr);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(the_system_is_asked_once_for_each_family_it_lacks)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     memset(&m_System, 0, sizeof(m_System));
     FontRegistry_Reset(false);
     CHECK(M_FamilyWidth("Aroania Nowhere") == 0);
@@ -193,12 +193,12 @@ TEST(the_system_is_asked_once_for_each_family_it_lacks)
     CHECK(M_FamilyWidth("Aroania Elsewhere") == 0);
     CHECK_EQ_INT(m_System.asked, 2);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(a_system_font_without_the_family_adds_nothing)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     memset(&m_System, 0, sizeof(m_System));
     uint8_t *const data = TestFonts_Read(TEST_FONT_GOTHIC, &m_System.size);
     m_System.data = data;
@@ -209,12 +209,12 @@ TEST(a_system_font_without_the_family_adds_nothing)
     CHECK(M_FamilyWidth("IPAGothic") == 0);
     Mem_Free(data);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(a_system_font_leaves_the_added_fonts_their_names)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     memset(&m_System, 0, sizeof(m_System));
     size_t gothic_size;
     size_t ui_size;
@@ -241,7 +241,7 @@ TEST(a_system_font_leaves_the_added_fonts_their_names)
     Mem_Free(ui);
     Mem_Free(gothic);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 // Renames the font in data to a face that is not Regular, with the full
@@ -269,7 +269,7 @@ static void M_MakeOtherFace(uint8_t *const data)
 
 TEST(a_family_opens_its_regular_face)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     size_t size;
     uint8_t *const data = TestFonts_Read(TEST_FONT_GOTHIC, &size);
     FontRegistry_Reset(false);
@@ -282,7 +282,7 @@ TEST(a_family_opens_its_regular_face)
     CHECK(M_FamilyWidth("JPAGothic") > regular);
     Mem_Free(data);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(data_that_is_not_a_font_is_refused)
@@ -343,7 +343,7 @@ TEST(fonts_do_not_open_before_init)
 
 TEST(a_fallback_draws_what_the_font_lacks)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     TestFonts_UseBuiltin();
     FONT *font = nullptr;
     FONT *fallback = nullptr;
@@ -351,7 +351,7 @@ TEST(a_fallback_draws_what_the_font_lacks)
     CHECK(IS_OK(FontRegistry_Open("IPAPGothic", 30, &fallback)));
     Font_SetFallback(font, fallback);
     CHECK(IS_OK(Font_SetSize(font, 15)));
-    const TEXT_STYLE style = TextStyle_Default();
+    const TEXT_STYLE style = Text_GetDefaultStyle();
     int32_t width;
     int32_t height;
     CHECK(IS_OK(Text_Measure(font, "Reimu", &style, &width, &height)));
@@ -359,5 +359,5 @@ TEST(a_fallback_draws_what_the_font_lacks)
     Font_SetFallback(font, nullptr);
     Font_Free(font);
     FontRegistry_Reset(false);
-    Text_Shutdown();
+    Font_Shutdown();
 }

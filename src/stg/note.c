@@ -241,7 +241,7 @@ static RESULT M_LoadFont(const char *const rule)
     }
     m_LineHeight = height;
     weight = Translation_GetFontWeight(weight);
-    m_Style = TextStyle_Default();
+    m_Style = Text_GetDefaultStyle();
     m_Style.face = weight >= M_BOLD_WEIGHT ? TEXT_FACE_BOLD : 0;
     m_Style.gdi_raster = true;
     MUST(

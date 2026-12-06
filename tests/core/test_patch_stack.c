@@ -203,7 +203,7 @@ TEST(the_info_holds_the_title_and_directory)
 
 TEST(the_fonts_of_a_patch_join_the_registry)
 {
-    CHECK(IS_OK(Text_Init()));
+    CHECK(IS_OK(Font_Init()));
     char *const dir = TestDir_Prepare("registry_fonts");
     PatchBuilder_AddPatch(
         dir, "a/fonts",
@@ -230,7 +230,7 @@ TEST(the_fonts_of_a_patch_join_the_registry)
     Mem_Free(path);
     Mem_Free(data);
     Mem_Free(dir);
-    Text_Shutdown();
+    Font_Shutdown();
 }
 
 TEST(a_gameplay_file_marks_the_stack)
