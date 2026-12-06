@@ -85,10 +85,10 @@ static void M_Door(void)
 {
     const uint8_t step = m_Screen.door_step++;
     if (step < 40) {
-        const TEXT_CHARACTER space = { .code = ' ' };
+        const TEXT_GLYPH space = { .code = ' ' };
         for (uint16_t y = 0; y < TRAM_ROWS; y++) {
-            Text_PutCharacter(39 - step, y, &space, TRAM_WHITE);
-            Text_PutCharacter(40 + step, y, &space, TRAM_WHITE);
+            Text_PutGlyph(39 - step, y, &space, TRAM_WHITE);
+            Text_PutGlyph(40 + step, y, &space, TRAM_WHITE);
         }
     }
     Palette_SetTone(200 - step * 2);

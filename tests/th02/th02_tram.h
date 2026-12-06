@@ -2,7 +2,7 @@
 
 // Reads text RAM back through Text_Scanout with a font and gaiji bank that
 // draw each cell's code as dots. A cell reads as its code and attribute
-// byte; right halves of wide characters read with the marker bit the game
+// byte; right halves of wide glyphs read with the marker bit the game
 // writes (0x80 for kanji, 0x8000 for gaiji). A cell without TRAM_VISIBLE
 // reads as zero.
 
@@ -24,11 +24,11 @@ typedef struct {
 // Writes code and attribute into every cell, hidden tail included.
 static inline void TestTram_Fill(const uint16_t code, const uint16_t attribute)
 {
-    const TEXT_CHARACTER character = { .code = code, .wide = false };
+    const TEXT_GLYPH glyph = { .code = code, .wide = false };
     for (uint16_t cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
-        Text_PutCharacter(
+        Text_PutGlyph(
             (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
-            &character, attribute);
+            &glyph, attribute);
     }
 }
 

@@ -163,12 +163,12 @@ static void M_PutText(
 {
     int32_t count = 0;
     while (count < line->count
-           && line->cells.characters[count].source_end <= bytes) {
+           && line->cells.glyphs[count].source_end <= bytes) {
         count++;
     }
     if (count < line->count) {
         const uint16_t previous =
-            count == 0 ? 0 : line->cells.characters[count - 1].source_end;
+            count == 0 ? 0 : line->cells.glyphs[count - 1].source_end;
         ASSERT(bytes == previous);
     }
     Draw_Text(line->glyphs, count, left, top, style);

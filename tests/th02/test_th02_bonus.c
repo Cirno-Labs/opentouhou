@@ -222,12 +222,12 @@ TEST(bonus_rows_and_equation_keep_original_positions)
 {
     Text_InitRam();
     Score_Init();
-    const TEXT_CHARACTER character = { .code = 'L', .source_end = 1 };
+    const TEXT_GLYPH glyph = { .code = 'L', .source_end = 1 };
     BONUS_ASSETS *const assets = &fake_Assets.gameplay.bonus;
     memset(assets, 0, sizeof(*assets));
     assets->labels[BONUS_EXTRA_TIME] = (TEXT_STRING) {
         .text = "L",
-        .characters = &character,
+        .glyphs = &glyph,
         .count = 1,
         .source_size = 1,
     };

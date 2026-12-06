@@ -6,7 +6,7 @@
 
 #include <string.h>
 
-typedef ARRAY(TEXT_CHARACTER) CHARACTER_ARRAY;
+typedef ARRAY(TEXT_GLYPH) GLYPH_ARRAY;
 
 // The DOS console as the game leaves it in text RAM.
 typedef struct {
@@ -42,20 +42,16 @@ static uint16_t M_GaijiCode(const uint8_t glyph)
     return ((uint16_t)(glyph & 127) << 8) | (0x56 + (glyph >> 7));
 }
 
-static uint8_t M_Gaiji(const char character)
+static uint8_t M_Gaiji(const char code)
 {
-    if (character == ' ') {
+    if (code == ' ') {
         return GAIJI_BLANK;
     }
-    if (character >= '0' && character <= '9') {
-        return (uint8_t)(GAIJI_DIGIT_0 + (character - '0'));
+    if (code >= '0' && code <= '9') {
+        return (uint8_t)(GAIJI_DIGIT_0 + (code - '0'));
     }
-    ASSERT(character >= 'A' && character <= 'Z');
-    const char letter = character == 'M' //
-        ? 'N'
-        : character == 'N' //
-            ? 'M'
-            : character;
+    ASSERT(code >= 'A' && code <= 'Z');
+    const char letter = code == 'M' ? 'N' : code == 'N' ? 'M' : code;
     return (uint8_t)(GAIJI_LETTER_A + (letter - 'A'));
 }
 
@@ -87,9 +83,9 @@ static uint16_t M_SingleCode(const uint8_t lead, const uint8_t trail)
     return (value & 0xff00) | (uint8_t)((value & 255) - 0x20);
 }
 
-static RESULT M_Characters(
+static RESULT M_Glyphs(
     const uint8_t *const bytes, const size_t size, const char *const utf8,
-    CHARACTER_ARRAY *const characters)
+    GLYPH_ARRAY *const glyphs)
 {
     uint32_t text_offset = 0;
     for (size_t offset = 0; offset < size;) {
@@ -97,9 +93,9 @@ static RESULT M_Characters(
         const bool wide = (first > 0x80 && first <= 0x9f) || first >= 0xe0;
         FAIL_IF(
             wide && (first > 0xfc || offset + 1 >= size),
-            "Unsupported or truncated original text character");
+            "Unsupported or truncated original text code");
         const size_t length = wide ? 2 : 1;
-        const TEXT_CHARACTER character = {
+        const TEXT_GLYPH glyph = {
             .code = wide ? M_Code(first, bytes[offset + 1]) : first,
             .partial_code = wide ? M_Code(first, 0) : first,
             .source_end = (uint16_t)(offset + length),
@@ -108,7 +104,7 @@ static RESULT M_Characters(
             .text_offset = text_offset,
             .wide = wide,
         };
-        Array_Append(characters, character);
+        Array_Append(glyphs, glyph);
         const uint8_t utf8_first = (uint8_t)utf8[text_offset];
         text_offset += utf8_first < 0x80 ? 1 : utf8_first < 0xe0 ? 2 : 3;
         offset += length;
@@ -134,30 +130,30 @@ RESULT Text_ReadString(
     if (IS_OK(result)) {
         result = Cp932_Decode((const char *)bytes, size, &utf8);
     }
-    CHARACTER_ARRAY characters;
-    Array_Init(&characters, &g_HeapAllocator);
+    GLYPH_ARRAY glyphs;
+    Array_Init(&glyphs, &g_HeapAllocator);
     if (IS_OK(result)) {
-        result = M_Characters(bytes, size, utf8, &characters);
+        result = M_Glyphs(bytes, size, utf8, &glyphs);
     }
     if (IS_OK(result)) {
         const size_t text_size = strlen(utf8) + 1;
         char *const copied_text = Allocator_Alloc(allocator, text_size);
         memcpy(copied_text, utf8, text_size);
-        TEXT_CHARACTER *copied_characters = nullptr;
-        if (characters.count != 0) {
-            const size_t character_size = Mem_ArrSize(
-                (size_t)characters.count, sizeof(*characters.items));
-            copied_characters = Allocator_Alloc(allocator, character_size);
-            memcpy(copied_characters, characters.items, character_size);
+        TEXT_GLYPH *copied_glyphs = nullptr;
+        if (glyphs.count != 0) {
+            const size_t glyph_size =
+                Mem_ArrSize((size_t)glyphs.count, sizeof(*glyphs.items));
+            copied_glyphs = Allocator_Alloc(allocator, glyph_size);
+            memcpy(copied_glyphs, glyphs.items, glyph_size);
         }
         *out = (TEXT_STRING) {
             copied_text,
-            copied_characters,
-            characters.count,
+            copied_glyphs,
+            glyphs.count,
             (uint16_t)size,
         };
     }
-    Array_Free(&characters);
+    Array_Free(&glyphs);
     Mem_Free(utf8);
     Mem_Free(bytes);
     return result;
@@ -245,20 +241,19 @@ void Text_PutText(
     uint16_t offset = first;
     uint16_t previous_end = 0;
     for (int32_t i = 0; i < text->count && source_bytes > previous_end; i++) {
-        const TEXT_CHARACTER *const character = &text->characters[i];
-        const bool partial = source_bytes < character->source_end;
-        const uint16_t code =
-            partial ? character->partial_code : character->code;
+        const TEXT_GLYPH *const glyph = &text->glyphs[i];
+        const bool partial = source_bytes < glyph->source_end;
+        const uint16_t code = partial ? glyph->partial_code : glyph->code;
         M_Store(segment, offset, code);
         offset = (uint16_t)(offset + 2);
-        if (character->wide) {
+        if (glyph->wide) {
             M_Store(segment, offset, code | 0x80);
             offset = (uint16_t)(offset + 2);
         }
         if (partial) {
             break;
         }
-        previous_end = character->source_end;
+        previous_end = glyph->source_end;
     }
     const size_t count = (uint16_t)(offset - first) / 2;
     offset = (uint16_t)(first + 0x2000);
@@ -268,17 +263,16 @@ void Text_PutText(
     }
 }
 
-void Text_PutCharacter(
-    const uint16_t x, const uint16_t y, const TEXT_CHARACTER *const character,
+void Text_PutGlyph(
+    const uint16_t x, const uint16_t y, const TEXT_GLYPH *const glyph,
     const uint16_t attribute)
 {
     const uint16_t segment = M_Segment(y);
     const uint16_t offset = (uint16_t)(x * 2u);
-    const uint16_t code =
-        character->wide ? character->single_code : character->code;
+    const uint16_t code = glyph->wide ? glyph->single_code : glyph->code;
     M_Store(segment, (uint16_t)(offset + 0x2000), attribute);
     M_Store(segment, offset, code);
-    if (character->wide) {
+    if (glyph->wide) {
         M_Store(segment, (uint16_t)(offset + 0x2002), attribute);
         M_Store(segment, (uint16_t)(offset + 2), code | 0x80);
     }

@@ -199,10 +199,10 @@ static const char *const m_Ranks[] = {
     "LUNATIC",
 };
 
-static void M_Character(const uint16_t x, const uint16_t y, const uint8_t code)
+static void M_Glyph(const uint16_t x, const uint16_t y, const uint8_t code)
 {
-    const TEXT_CHARACTER character = { .code = code };
-    Text_PutCharacter(x, y, &character, TRAM_WHITE);
+    const TEXT_GLYPH glyph = { .code = code };
+    Text_PutGlyph(x, y, &glyph, TRAM_WHITE);
 }
 
 static void M_Number(
@@ -211,7 +211,7 @@ static void M_Number(
 {
     int16_t divisor = digits == 4 ? 1000 : 10;
     for (uint16_t i = 0; i < digits; i++) {
-        M_Character(x + i, y, (uint8_t)('0' + value / divisor % 10));
+        M_Glyph(x + i, y, (uint8_t)('0' + value / divisor % 10));
         divisor /= 10;
     }
 }
@@ -244,9 +244,9 @@ static void M_Table(
             48, y, &assets->shot_types[record->shot_type], UINT16_MAX,
             TRAM_WHITE);
         M_Number(56, y, record->year, 4);
-        M_Character(60, y, '/');
+        M_Glyph(60, y, '/');
         M_Number(61, y, (int8_t)record->month, 2);
-        M_Character(63, y, '/');
+        M_Glyph(63, y, '/');
         M_Number(64, y, (int8_t)record->day, 2);
     }
     for (int16_t i = 0; i < HIGH_SCORES_PLACES - 1; i++) {

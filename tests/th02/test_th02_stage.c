@@ -195,8 +195,8 @@ TEST(stage_and_music_titles_follow_separate_world_boundaries)
         CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), ' ');
         Stage_UpdateTitle(160);
         CHECK_EQ_INT(TestTram_Code(13 * 80 + 18), ' ');
-        const TEXT_CHARACTER z = { .code = 'Z', .wide = false };
-        Text_PutCharacter(18, 13, &z, TestTram_Attribute(13 * 80 + 18));
+        const TEXT_GLYPH z = { .code = 'Z', .wide = false };
+        Text_PutGlyph(18, 13, &z, TestTram_Attribute(13 * 80 + 18));
         Stage_UpdateTitle(160);
         CHECK_EQ_INT(TestTram_Code(13 * 80 + 18), 'Z');
         Stage_BeginBossTitle();
