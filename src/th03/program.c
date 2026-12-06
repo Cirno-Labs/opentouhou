@@ -46,6 +46,15 @@ const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 
+static RESULT M_ImportSettings(void)
+{
+    SETTINGS settings = *g_Settings;
+    MUST(Saves_ImportSettings(
+        Shell_GetFiles(), Shell_GetUserFiles(), &settings));
+    Settings_Set(&settings);
+    return OK;
+}
+
 static RESULT M_Init(void)
 {
     memset(&m_Program, 0, sizeof(m_Program));
@@ -54,17 +63,14 @@ static RESULT M_Init(void)
     Input_Reset();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
-        g_Settings.rank < DIFFICULTY_EASY
-            || g_Settings.rank > DIFFICULTY_LUNATIC || g_Settings.music < 0
-            || g_Settings.music > 2 || g_Settings.keys < 0
-            || g_Settings.keys > 2,
+        g_Settings->rank < DIFFICULTY_EASY
+            || g_Settings->rank > DIFFICULTY_LUNATIC || g_Settings->music < 0
+            || g_Settings->music > 2 || g_Settings->keys < 0
+            || g_Settings->keys > 2,
         "Invalid TH03 settings");
     MUST(Data_MountArchives(Shell_GetFiles()));
-    Result_Log(
-        Saves_ImportSettings(
-            Shell_GetFiles(), Shell_GetUserFiles(), &g_Settings),
-        LOG_LEVEL_WARNING);
-    Session_Init(&g_Settings);
+    Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);
+    Session_Init(g_Settings);
     Arena_Init(&m_Arena, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
         Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.music));
@@ -189,7 +195,7 @@ static bool M_Tick(const void *const input)
         Text_AdvanceBlink();
     }
     const bool running = Scene_Update();
-    g_Settings = g_Session->options;
+    Settings_Set(&g_Session->options);
     Present_Draw();
     if (!Result_Log(Scores_FlushSaves(), LOG_LEVEL_ERROR)) {
         return false;
