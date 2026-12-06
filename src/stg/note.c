@@ -348,12 +348,10 @@ static RESULT M_RenderLine(
         }
         for (int32_t column = 0; column < glyphs.width && x + column < right;
              column++) {
+            const size_t source =
+                (size_t)row * (size_t)glyphs.width + (size_t)column;
             coverage[(size_t)target_y * (size_t)width + (size_t)(x + column)] =
-                Text_GdiIntensity(
-                    glyphs.pixels
-                        [((size_t)row * (size_t)glyphs.width + (size_t)column)
-                             * 4
-                         + 3]);
+                Text_GdiIntensity(glyphs.pixels[source * 4 + 3]);
         }
     }
     Image_Free(&glyphs);
@@ -383,11 +381,10 @@ static void M_Outline(const uint8_t *const coverage, IMAGE *const image)
                     if (ox * ox + oy * oy > radius * radius) {
                         continue;
                     }
-                    uint8_t *const alpha = image->pixels
-                        + ((size_t)(y + oy) * (size_t)image->width
-                           + (size_t)(x + ox))
-                            * 4
-                        + 3;
+                    const size_t target =
+                        (size_t)(y + oy) * (size_t)image->width
+                        + (size_t)(x + ox);
+                    uint8_t *const alpha = image->pixels + target * 4 + 3;
                     if (*alpha < value) {
                         *alpha = value;
                     }
