@@ -193,9 +193,9 @@ int8_t Saves_MarkClear(
 {
     ASSERT(shot_type < SHOT_TYPE_COUNT);
     if (extra) {
+        const uint32_t bit = 1u << shot_type;
         high_scores->lists[3].clear_marker =
-            (int16_t)((uint16_t)high_scores->lists[3].clear_marker
-                      | (1u << shot_type));
+            (int16_t)((uint16_t)high_scores->lists[3].clear_marker | bit);
         return 3;
     }
     if (continues_used != 0) {

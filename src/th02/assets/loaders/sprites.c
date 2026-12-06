@@ -279,9 +279,9 @@ static RESULT M_LoadBullets(VFS *const files, BULLET_IMAGES *const out)
     } else {
         for (size_t shift = 0; shift < 8; shift++) {
             for (size_t row = 0; row < 8; row++) {
+                const unsigned wide = pellet[row];
                 out->rows[shift][row] =
-                    (uint16_t)((pellet[row] >> shift)
-                               | ((unsigned)pellet[row] << (16 - shift)));
+                    (uint16_t)((wide >> shift) | (wide << (16 - shift)));
             }
         }
     }
@@ -303,10 +303,9 @@ static RESULT M_LoadSparks(VFS *const files, SPARK_IMAGES *const out)
         for (size_t shift = 0; shift < 8; shift++) {
             for (size_t image = 0; image < 8; image++) {
                 for (size_t row = 0; row < 8; row++) {
+                    const unsigned wide = sparks[image * 8 + row];
                     out->rows[shift][image][row] =
-                        (uint16_t)((sparks[image * 8 + row] >> shift)
-                                   | ((unsigned)sparks[image * 8 + row]
-                                      << (16 - shift)));
+                        (uint16_t)((wide >> shift) | (wide << (16 - shift)));
                 }
             }
         }

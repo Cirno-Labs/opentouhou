@@ -111,8 +111,8 @@ void Boss_DrawFlash(
     const ENTITY_POINT position, const uint8_t parts, const uint8_t height)
 {
     const unsigned shift = (uint16_t)position.x & 7;
-    const uint16_t start = (uint16_t)(position.x / 8 - (position.x % 8 < 0)
-                                      + (int32_t)position.y * 80);
+    const int32_t column = position.x / 8 - (position.x % 8 < 0);
+    const uint16_t start = (uint16_t)(column + (int32_t)position.y * 80);
     for (int part = 0; part < parts; part++) {
         const PATTERN *const pattern = M_ScenePattern(patterns, sprite + part);
         ASSERT(

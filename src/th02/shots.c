@@ -571,10 +571,9 @@ void Shots_Fire(
         if (weapon->cooldown[1] == 0) {
             M_Parameters(weapon);
             if (weapon->level == 9) {
-                if ((keys
-                     & (GAME_KEY_DOWN | GAME_KEY_DOWN_LEFT
-                        | GAME_KEY_DOWN_RIGHT))
-                    != 0) {
+                const int32_t down =
+                    GAME_KEY_DOWN | GAME_KEY_DOWN_LEFT | GAME_KEY_DOWN_RIGHT;
+                if ((keys & down) != 0) {
                     weapon->spread = (int8_t)(uint8_t)(weapon->spread + 5);
                     if (weapon->spread > 26) {
                         weapon->spread = 26;

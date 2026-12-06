@@ -504,9 +504,8 @@ static void M_Sweep(BOSS_STATE *const boss)
     } else if (boss->phase_frame < 440) {
         m_Sigma.sweep_frames++;
         ASSERT(m_Sigma.sweep_frames != 0);
-        angle =
-            ((Random_RingU8() % (m_Sigma.sweep_frames * 2))
-             + (0x40 - m_Sigma.sweep_frames));
+        angle = (Random_RingU8() % (m_Sigma.sweep_frames * 2))
+            + (0x40 - m_Sigma.sweep_frames);
         if ((boss->phase_frame & 3) == 0) {
             for (i = 0; i < 3; i++) {
                 M_SweepPellet(angle);
