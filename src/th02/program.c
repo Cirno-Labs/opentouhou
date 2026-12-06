@@ -74,15 +74,14 @@ const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 static RESULT M_LoadSceneAssets(VFS *const files)
 {
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Arena);
-    const FONTS_GLYPH_LOADER font =
-        Fonts_GetGlyphLoader(&m_Program.display.font);
+    const TEXT_FONT *const font = &m_Program.display.font;
     MUST(Sprites_LoadLogo(files, allocator, &m_Assets.logo));
     MUST(TitleAssets_Load(files, allocator, &m_Assets.title));
-    MUST(OptionsAssets_Load(&font, allocator, &m_Assets.options));
-    MUST(MusicRoomAssets_Load(files, &font, allocator, &m_Assets.music_room));
-    MUST(SelectAssets_Load(files, &font, allocator, &m_Assets.select));
+    MUST(OptionsAssets_Load(font, allocator, &m_Assets.options));
+    MUST(MusicRoomAssets_Load(files, font, allocator, &m_Assets.music_room));
+    MUST(SelectAssets_Load(files, font, allocator, &m_Assets.select));
     MUST(HighScoresAssets_Load(files, allocator, &m_Assets.scores));
-    return EndingAssets_Load(files, &font, allocator, &m_Assets.ending);
+    return EndingAssets_Load(files, font, allocator, &m_Assets.ending);
 }
 
 static RESULT M_LoadAssets(VFS *const files)

@@ -32,10 +32,10 @@ static uint16_t M_TramRow(
 }
 
 static RESULT M_GraphicsRows(
-    void *const context, const FONTS_GLYPH *const glyph, uint16_t rows[16])
+    const TEXT_FONT *const font, const uint16_t selector, uint16_t rows[16])
 {
-    const TEXT_FONT *const font = context;
-    const uint32_t address = (uint32_t)glyph->selector + 0x2000;
+    FAIL_IF(font->rom == nullptr, "Invalid graphics font");
+    const uint32_t address = (uint32_t)selector + 0x2000;
     FAIL_IF(address > UINT16_MAX, "Unsupported graphics font selector");
     const uint16_t *const cell =
         FontRom_Cell(font->rom, (uint16_t)address, true);
@@ -63,12 +63,8 @@ static uint16_t M_Jis(const uint8_t lead, const uint8_t trail)
 
 static RESULT M_Resolve(
     const uint8_t *const bytes, const TEXT_STRING *const cells,
-    const FONTS_GLYPH_LOADER *const font, CACHED_GLYPH *const cached)
+    const TEXT_FONT *const font, CACHED_GLYPH *const cached)
 {
-    FAIL_IF(
-        cells->count != 0 && (font == nullptr || font->load == nullptr),
-        "Missing graphics text font");
-    const size_t text_size = strlen(cells->text);
     size_t previous = 0;
     for (int32_t i = 0; i < cells->count; i++) {
         const TEXT_GLYPH *const cell = &cells->glyphs[i];
@@ -85,16 +81,9 @@ static RESULT M_Resolve(
         }
         CACHED_GLYPH *const glyph = &cached[i];
         glyph->wide = !(jis >= 0x2921 && jis <= 0x2b7e);
-        const size_t end =
-            i + 1 < cells->count ? cells->glyphs[i + 1].text_offset : text_size;
-        const FONTS_GLYPH request = {
-            .selector =
-                (uint16_t)(((uint8_t)((jis >> 8) - 0x20) << 8) | (jis & 255)),
-            .wide = glyph->wide,
-            .text = cells->text + cell->text_offset,
-            .size = end - cell->text_offset,
-        };
-        MUST(font->load(font->context, &request, glyph->rows));
+        const uint16_t selector =
+            (uint16_t)(((uint8_t)((jis >> 8) - 0x20) << 8) | (jis & 255));
+        MUST(M_GraphicsRows(font, selector, glyph->rows));
         if (!glyph->wide) {
             for (size_t y = 0; y < 16; y++) {
                 glyph->rows[y] &= 0xff00;
@@ -168,16 +157,9 @@ FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *const font)
     return (FONTS_TRAM_LOADER) { M_TramRow, font->rom };
 }
 
-FONTS_GLYPH_LOADER Fonts_GetGlyphLoader(TEXT_FONT *const font)
-{
-    ASSERT(font->rom != nullptr);
-    return (FONTS_GLYPH_LOADER) { M_GraphicsRows, font };
-}
-
 RESULT Fonts_ReadGlyphs(
-    READER *const reader, const size_t byte_size,
-    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
-    FONTS_TEXT *const out)
+    READER *const reader, const size_t byte_size, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
     *out = (FONTS_TEXT) {};
     MUST(Reader_Result(reader));
@@ -210,7 +192,7 @@ RESULT Fonts_ReadGlyphs(
 }
 
 RESULT Fonts_LoadText(
-    const FONTS_GLYPH_LOADER *const font, const char *const text,
+    const TEXT_FONT *const font, const char *const text,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
     char *bytes;

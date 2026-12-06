@@ -22,9 +22,3 @@ FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *font)
     Fake_Called("Fonts_GetTramLoader");
     return (FONTS_TRAM_LOADER) {};
 }
-
-FONTS_GLYPH_LOADER Fonts_GetGlyphLoader(TEXT_FONT *font)
-{
-    Fake_Called("Fonts_GetGlyphLoader");
-    return (FONTS_GLYPH_LOADER) {};
-}

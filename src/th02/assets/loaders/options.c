@@ -9,7 +9,7 @@ static const char *const m_Reduction[] = {
 };
 
 RESULT OptionsAssets_Load(
-    const FONTS_GLYPH_LOADER *const font, const ALLOCATOR *const allocator,
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     OPTIONS_ASSETS *const assets)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Reduction); i++) {
