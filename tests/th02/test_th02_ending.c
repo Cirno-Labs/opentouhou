@@ -514,9 +514,9 @@ static ENDING_FIXTURE *M_VerdictRows(const int32_t score, const int16_t skill)
     f->assets.verdict[ENDING_STORY_GOOD] =
         (ENDING_TEXT_SCRIPT) { f->titles, 12 };
     for (size_t i = 0; i < 256; i++) {
-        f->assets.gaiji.rows[i][0] = (uint16_t)((i << 8) | i);
+        f->assets.gaiji[i].rows[0] = (uint16_t)((i << 8) | i);
     }
-    memset(f->assets.gaiji.rows[0xcf], 0, sizeof(f->assets.gaiji.rows[0xcf]));
+    memset(f->assets.gaiji[0xcf].rows, 0, sizeof(f->assets.gaiji[0xcf].rows));
     M_RunToVerdict(f);
     const INPUT_SAMPLE none = {};
     for (size_t tick = 0; tick < 1509 + 6; tick++) {

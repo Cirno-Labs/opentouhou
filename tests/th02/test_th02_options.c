@@ -19,7 +19,7 @@
 
 typedef struct {
     ARENA arena;
-    GAIJI glyphs;
+    TEXT_GLYPH glyphs[256];
 } FIXTURE;
 
 // Opens the options as the main menu does, with the cursor on row.
@@ -39,7 +39,7 @@ static void M_Init(
     TestTram_Fill(0x99, 0x99);
     Settings_Set(&settings);
     TestSession_Set(session);
-    fake_Assets.title.glyphs = &f->glyphs;
+    fake_Assets.title.glyphs = f->glyphs;
     Text_InitConsole(0x81);
     Menu_Init(&g_TitleMenu);
     Menu_End();
@@ -175,7 +175,7 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
 {
     FIXTURE f;
     M_Init(&f, 2, m_Settings, (SESSION) {});
-    f.glyphs.rows[0xa3][0] = 0x8000;
+    f.glyphs[0xa3].rows[0] = 0x8000;
     Video_AccessPage(1);
     Video_ShowPage(1);
     CHECK(!M_Frame(0));

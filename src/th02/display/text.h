@@ -9,7 +9,6 @@
 
 #include "core/base/result.h"
 #include "core/base/types.h"
-#include "pc98/zun/bfnt.h"
 
 #define TRAM_COLUMNS 80
 #define TRAM_ROWS 25
@@ -76,11 +75,6 @@ typedef enum {
 
 // clang-format on
 
-// Gaiji masks by ID, bit 15 leftmost.
-typedef struct GAIJI {
-    uint16_t rows[256][16];
-} GAIJI;
-
 // Gaiji IDs, zero-terminated and padded with zeros.
 typedef struct {
     uint8_t glyphs[16];
@@ -128,7 +122,7 @@ void Text_InitConsole(uint8_t attribute);
 void Text_ClearConsole(void);
 
 // Sets the gaiji bank that later gaiji writes take their masks from.
-void Text_SetGaiji(const GAIJI *gaiji);
+void Text_SetGaiji(const TEXT_GLYPH gaiji[256]);
 
 // Advances the 128-edge blink cycle, 32 hidden and 96 visible, on each
 // physical VSync, even while text is hidden.
@@ -136,9 +130,6 @@ void Text_AdvanceBlink(void);
 
 // Sets the blink from the physical display clock.
 void Text_SampleClock(uint64_t microseconds);
-
-// Registers all 256 16x16 two-color glyphs of font.
-RESULT Text_RegisterGaiji(GAIJI *bank, const BFNT *font);
 
 // Reads transparent zero or digital colors 1..8, independent of the DAC;
 // as in hardware, underlines reach four pixels into the next cell.
@@ -152,4 +143,4 @@ void Text_PutNumber(
     uint8_t attribute, bool show_zero);
 
 // The gaiji bank that gaiji writes take their masks from.
-extern const GAIJI *const g_TextGaiji;
+extern const TEXT_GLYPH *const g_TextGaiji;

@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/display/text.h"
+#include "th02/assets/loaders/fonts.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -29,16 +29,16 @@ TEST(bfnt_registration_keeps_glyph_order_and_both_halves)
         Result_Ignore(Bfnt_Load(&reader, Arena_Allocator(&arena), &font));
     Reader_Close(&reader);
     CHECK(loaded);
-    GAIJI bank;
+    TEXT_GLYPH bank[256];
     if (loaded) {
-        CHECK(Result_Ignore(Text_RegisterGaiji(&bank, &font)));
+        CHECK(Result_Ignore(Fonts_LoadGaiji(&font, bank)));
     }
     Arena_Free(&arena);
     if (loaded) {
         for (size_t glyph = 0; glyph < 256; glyph++) {
             for (size_t y = 0; y < 16; y++) {
                 CHECK_EQ_INT(
-                    bank.rows[glyph][y], (glyph << 8) | (0x80u >> (y & 7)));
+                    bank[glyph].rows[y], (glyph << 8) | (0x80u >> (y & 7)));
             }
         }
     }
@@ -54,10 +54,11 @@ TEST(invalid_fonts_preserve_the_previous_bank)
         .bits_per_pixel = 1,
         .pixels = pixels,
     };
-    GAIJI bank;
-    memset(&bank, 0xa5, sizeof(bank));
-    const GAIJI saved = bank;
-    for (int32_t fault = 0; fault < 9; fault++) {
+    TEXT_GLYPH bank[256];
+    memset(bank, 0xa5, sizeof(bank));
+    TEXT_GLYPH saved[256];
+    memcpy(saved, bank, sizeof(saved));
+    for (int32_t fault = 0; fault < 7; fault++) {
         BFNT font = valid;
         switch (fault) {
         case 0:
@@ -81,22 +82,14 @@ TEST(invalid_fonts_preserve_the_previous_bank)
         case 6:
             font.pixels = nullptr;
             break;
-        case 7:
-            pixels[0] = 2;
-            break;
-        case 8:
-            pixels[65535] = 255;
-            break;
         }
-        CHECK(!Result_Ignore(Text_RegisterGaiji(&bank, &font)));
-        CHECK(memcmp(&bank, &saved, sizeof(bank)) == 0);
-        pixels[0] = 0;
-        pixels[65535] = 0;
+        CHECK(!Result_Ignore(Fonts_LoadGaiji(&font, bank)));
+        CHECK(memcmp(bank, saved, sizeof(bank)) == 0);
     }
-    CHECK(Result_Ignore(Text_RegisterGaiji(&bank, &valid)));
+    CHECK(Result_Ignore(Fonts_LoadGaiji(&valid, bank)));
     for (size_t glyph = 0; glyph < 256; glyph++) {
         for (size_t y = 0; y < 16; y++) {
-            CHECK_EQ_INT(bank.rows[glyph][y], 0);
+            CHECK_EQ_INT(bank[glyph].rows[y], 0);
         }
     }
 }

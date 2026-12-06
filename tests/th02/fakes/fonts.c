@@ -25,3 +25,9 @@ RESULT Fonts_LoadTramGlyph(
     out->advance = 8;
     return OK;
 }
+
+RESULT Fonts_LoadGaiji(const BFNT *bank, TEXT_GLYPH out[256])
+{
+    Fake_Called("Fonts_LoadGaiji");
+    return OK;
+}

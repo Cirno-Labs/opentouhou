@@ -10,11 +10,11 @@
 #define TITLE_FLASH_COUNT 3
 
 typedef struct {
-    GAIJI gaiji;
+    TEXT_GLYPH gaiji[256];
     // What the menus draw: their background, its palette and the gaiji.
     PICTURE menu_background;
     GFX_COLOR menu_palette[16];
-    const GAIJI *glyphs;
+    const TEXT_GLYPH *glyphs;
     PICTURE background;
     PICTURE_VIEW flash[TITLE_FLASH_COUNT];
 } TITLE_ASSETS;
