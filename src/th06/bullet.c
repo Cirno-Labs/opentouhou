@@ -247,10 +247,9 @@ static void M_SetFlags(
         bullet->change.angle = shooter->ex_floats[1];
         bullet->change.frames = shooter->ex_ints[0];
     }
-    if ((bullet->flags
-         & (BULLET_FLAG_TURN | BULLET_FLAG_TURN_AT_PLAYER
-            | BULLET_FLAG_TURN_TO))
-        != 0) {
+    const int32_t turns =
+        BULLET_FLAG_TURN | BULLET_FLAG_TURN_AT_PLAYER | BULLET_FLAG_TURN_TO;
+    if ((bullet->flags & turns) != 0) {
         bullet->turn.angle = shooter->ex_floats[0];
         bullet->turn.speed =
             shooter->ex_floats[1] >= 0.0f ? shooter->ex_floats[1] : speed;
@@ -317,10 +316,10 @@ static bool M_Spawn(
 // speed towards 0 over the interval.
 static float M_TurnSpeed(const BULLET *const bullet)
 {
+    const float elapsed = (float)bullet->timer.current
+        - (float)(bullet->turn.interval * bullet->turn.count);
     return bullet->speed
-        - ((float)bullet->timer.current
-           - (float)(bullet->turn.interval * bullet->turn.count))
-        * bullet->speed / (float)bullet->turn.interval;
+        - elapsed * bullet->speed / (float)bullet->turn.interval;
 }
 
 // Runs the turn of flag. Between two turns, slows the bullet and returns
