@@ -1,6 +1,7 @@
 #include "pc98/zun/pf.h"
 
 #include "core/archive/format.h"
+#include "core/archive/read.h"
 #include "core/base/cp932.h"
 
 #include <string.h>
