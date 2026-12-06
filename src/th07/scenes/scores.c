@@ -53,9 +53,6 @@
 #define M_SPELL_SHOT_COUNT 7
 
 #define M_CLOSE_STATS (BUTTONS_MASK_ok | BUTTONS_MASK_cancel)
-#define M_UNLOCK_RESET                                                         \
-    (BUTTONS_MASK_ok | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                   \
-     | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end)
 
 typedef enum {
     M_STATE_OPEN_MENU = 0,
@@ -796,9 +793,11 @@ static void M_UpdateUnlock(M_BOARD *const board)
             : board->unlock_progress < 7 //
                 ? BUTTONS_MASK_down
                 : 0x200;
+    const uint16_t reset = BUTTONS_MASK_ok | BUTTONS_MASK_bomb
+        | BUTTONS_MASK_menu | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end;
     if (Buttons_IsPressed(step)) {
         board->unlock_progress++;
-    } else if (Buttons_IsPressed(M_UNLOCK_RESET)) {
+    } else if (Buttons_IsPressed(reset)) {
         board->unlock_progress = 0;
     }
 }
@@ -870,9 +869,9 @@ static void M_RenderSpellCards(M_BOARD *const board)
 
 static void M_UpdateSpellCards(M_BOARD *const board)
 {
-    if ((board->spell_page != board->cursor
-         || board->shown_spell_shot != board->spell_shot)
-        && board->frame == 20) {
+    const bool changed = board->spell_page != board->cursor
+        || board->shown_spell_shot != board->spell_shot;
+    if (changed && board->frame == 20) {
         board->spell_page = board->cursor;
         board->shown_spell_shot = board->spell_shot;
         M_RenderSpellCards(board);

@@ -378,9 +378,10 @@ static bool M_Collect(
 
 static bool M_IsPulled(const ITEM *const item)
 {
-    const bool above_line = (M_Power() >= M_FULL_POWER
-                             || g_Session->run.difficulty >= DIFFICULTY_EXTRA)
-        && g_Player->pos.y < g_Player->shot_type.item_line;
+    const bool full_power = M_Power() >= M_FULL_POWER
+        || g_Session->run.difficulty >= DIFFICULTY_EXTRA;
+    const bool above_line =
+        full_power && g_Player->pos.y < g_Player->shot_type.item_line;
     return item->state == ITEM_HOMING || above_line
         || g_Player->border_state == PLAYER_BORDER_RUNNING;
 }

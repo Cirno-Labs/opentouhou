@@ -90,10 +90,9 @@ static CHAIN_STATUS M_Flash(void *const arg)
 {
     M_EFFECT *const effect = arg;
     if (effect->timer.current < effect->duration) {
-        effect->alpha = effect->flash_alpha
-            - X87_Ftol((float)effect->flash_alpha
-                       * Timer_GetFloat(&effect->timer)
-                       / (float)effect->duration);
+        const float faded = (float)effect->flash_alpha
+            * Timer_GetFloat(&effect->timer) / (float)effect->duration;
+        effect->alpha = effect->flash_alpha - X87_Ftol(faded);
         if (effect->alpha < 0) {
             effect->alpha = 0;
         }

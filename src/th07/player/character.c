@@ -799,9 +799,9 @@ static void M_ShowBorder(void)
     m_Player.vm.color = frames % 4 < 2 ? M_COLOR_BORDER_BLINK : COLOR_WHITE;
     uint8_t shade;
     if (frames >= M_BORDER_FRAMES - M_BORDER_FADE_FRAMES) {
-        shade =
-            (uint8_t)(0x80
-                      - (M_BORDER_FRAMES - frames) * 80 / M_BORDER_FADE_FRAMES);
+        const int32_t fade =
+            (M_BORDER_FRAMES - frames) * 80 / M_BORDER_FADE_FRAMES;
+        shade = (uint8_t)(0x80 - fade);
     } else if (frames < M_BORDER_FADE_FRAMES) {
         shade = (uint8_t)(0x80 - frames * 80 / M_BORDER_FADE_FRAMES);
     } else {
