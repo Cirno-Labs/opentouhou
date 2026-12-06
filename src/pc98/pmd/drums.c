@@ -197,9 +197,8 @@ RESULT PmdDrums_Step(SSG_EFFECTS *const effects)
     M_Write(effects, 7, effects->chip->registers[7]);
     if (effects->noise_sweep != 0 && --effects->noise_count == 0) {
         effects->noise_count = effects->noise_sweep & 15;
-        effects->noise =
-            (uint8_t)(effects->noise
-                      + (int8_t)(effects->noise_sweep & 0xf0) / 16);
+        const int32_t step = (int8_t)(effects->noise_sweep & 0xf0) / 16;
+        effects->noise = (uint8_t)(effects->noise + step);
         M_Write(effects, 6, effects->noise);
     }
     return OK;

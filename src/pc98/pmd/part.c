@@ -27,9 +27,8 @@ static RESULT M_Pitch(
     FAIL_IF((note & 15) >= 12, "Invalid SSG semitone");
     const uint8_t octave = note >> 4;
     const uint16_t base = m_Periods[note & 15];
-    pitch->frequency =
-        (uint16_t)((base >> octave)
-                   + (octave != 0 ? (base >> (octave - 1)) & 1 : 0));
+    const int32_t round_bit = octave != 0 ? (base >> (octave - 1)) & 1 : 0;
+    pitch->frequency = (uint16_t)((base >> octave) + round_bit);
     pitch->note = note;
     return OK;
 }
@@ -68,8 +67,8 @@ static uint8_t M_Gate(
     if (slur) {
         return 0;
     }
-    uint8_t gate = (uint8_t)(rules->fixed
-                             + ((uint16_t)duration * rules->proportional >> 8));
+    const int32_t share = (uint16_t)duration * rules->proportional >> 8;
+    uint8_t gate = (uint8_t)(rules->fixed + share);
     if (rules->minimum != 0) {
         if (duration < rules->minimum) {
             return 0;
@@ -184,9 +183,8 @@ bool PmdPart_Command(
         const unsigned shift = index * 4;
         const uint8_t flags =
             PmdLfo_Switch(lfo, (uint8_t)(part->lfo_flags >> shift), p[0]);
-        part->lfo_flags =
-            (uint8_t)((part->lfo_flags & (index == 0 ? 0xf0 : 0x0f))
-                      | (flags << shift));
+        const int32_t kept = part->lfo_flags & (index == 0 ? 0xf0 : 0x0f);
+        part->lfo_flags = (uint8_t)(kept | (flags << shift));
         break;
     }
     case 0xe7:

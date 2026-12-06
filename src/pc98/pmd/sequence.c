@@ -447,11 +447,11 @@ static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
             FAIL_IF(
                 (size_t)offset + count >= sequence->music->command_end,
                 "Truncated PMD rhythm stroke");
-            const uint16_t mask = (byte & 0x80) != 0
-                ? (uint16_t)(((uint16_t)byte << 8
-                              | M_Byte(sequence, (uint16_t)(offset + 1)))
-                             & 0x3fff)
-                : 0;
+            uint16_t mask = 0;
+            if ((byte & 0x80) != 0) {
+                const uint8_t low = M_Byte(sequence, (uint16_t)(offset + 1));
+                mask = (uint16_t)(((uint16_t)byte << 8 | low) & 0x3fff);
+            }
             sequence->rhythm_position = (uint16_t)(offset + count + 1);
             part->remaining = M_Byte(sequence, (uint16_t)(offset + count));
             part->key_ons++;

@@ -127,8 +127,8 @@ static void M_Volume(
         volume = (uint8_t)((uint16_t)(256 - ssg->volume_down) * volume >> 8);
     }
     if (ssg->control->fade.volume != 0) {
-        volume = (uint8_t)((uint16_t)(256 - ssg->control->fade.volume) * volume
-                           >> 8);
+        const uint16_t fade = (uint16_t)(256 - ssg->control->fade.volume);
+        volume = (uint8_t)(fade * volume >> 8);
     }
     if (volume != 0) {
         if (envelope->mode == 255) {
@@ -210,10 +210,9 @@ static void M_KeyOn(
         return;
     }
     const uint8_t mask = (uint8_t)(9u << index);
-    PmdChip_Write(
-        ssg->chip, 7,
-        (uint8_t)((ssg->chip->registers[7] | mask)
-                  & ~(mask & channel->pattern)));
+    const int32_t mixer =
+        (ssg->chip->registers[7] | mask) & ~(mask & channel->pattern);
+    PmdChip_Write(ssg->chip, 7, (uint8_t)mixer);
     if (ssg->noise != ssg->chip->last_noise && (ssg->effect_id & 128) != 0) {
         PmdChip_Write(ssg->chip, 6, ssg->noise);
         ssg->chip->last_noise = ssg->noise;

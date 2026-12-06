@@ -28,8 +28,8 @@ static uint16_t M_Normalize(uint16_t frequency, uint16_t block)
         } else if (frequency >= 0x4d4) {
             block += 0x800;
             if (block == 0x4000) {
-                return (uint16_t)(0x3800
-                                  | (frequency < 0x800 ? frequency : 0x7ff));
+                const int32_t capped = frequency < 0x800 ? frequency : 0x7ff;
+                return (uint16_t)(0x3800 | capped);
             }
             frequency -= 0x26a;
         } else {
