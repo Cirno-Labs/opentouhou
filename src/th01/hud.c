@@ -71,7 +71,8 @@ static void M_Put(
 
 static void M_Copy(const int32_t left, const int32_t top, const int32_t width)
 {
-    Video_Copy(0, (GFX_RECT) { left, top, width / 16 * 16, 16 }, 1, left, top);
+    Video_CopyRect(
+        0, (GFX_RECT) { left, top, width / 16 * 16, 16 }, 1, left, top);
     Video_SelectDrawingPage(0);
 }
 

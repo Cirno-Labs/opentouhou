@@ -132,7 +132,7 @@ static void M_Alphabet(
 {
     const int32_t left = 32 + column * 32;
     const int32_t top = 240 + row * 24;
-    Video_Restore16((GFX_RECT) { left, top, 32, 16 });
+    Video_RestoreRect16((GFX_RECT) { left, top, 32, 16 });
     char text[9];
     M_Cell(row, column, text);
     M_TableText(
@@ -142,7 +142,7 @@ static void M_Alphabet(
 static void M_Name(void)
 {
     const int32_t top = 64 + m_Registration.place * 16;
-    Video_Restore16((GFX_RECT) { 144, top, 128, 16 });
+    Video_RestoreRect16((GFX_RECT) { 144, top, 128, 16 });
     for (int32_t i = 0; i < 8; i++) {
         M_TableText(
             m_Registration.slots[i], 144 + i * 16, top, 3, GAME_TEXT_BOLD,
@@ -164,7 +164,7 @@ static void M_Initial(void)
     Video_SelectDrawingPage(0);
     Scale2x_Copy(48, 0, 0, gameover ? 384 : 0, 288, 16);
     if (gameover) {
-        Video_Copy(0, (GFX_RECT) { 0, 384, 288, 16 }, 1, 0, 384);
+        Video_CopyRect(0, (GFX_RECT) { 0, 384, 288, 16 }, 1, 0, 384);
     }
     static const int32_t columns[] = { 32, 144, 352, 512 };
     for (int32_t i = 0; i < 4; i++) {

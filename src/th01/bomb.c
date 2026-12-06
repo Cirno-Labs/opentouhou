@@ -67,7 +67,7 @@ static BOMB_UPDATE M_Finish(void)
 {
     const int16_t frame = m_Bomb.frame;
     if (frame == 140) {
-        Video_Copy(1, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0, 0);
+        Video_CopyRect(1, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0, 0);
         Video_SelectDrawingPage(0);
         Palette_Set(&g_Palette, &g_StagePalette);
         Player_EndBomb();

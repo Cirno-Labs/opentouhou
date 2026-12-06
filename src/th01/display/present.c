@@ -35,7 +35,7 @@ RESULT Present_Init(const ALLOCATOR *const allocator)
     return OK;
 }
 
-void Present_Frame(const bool text_visible)
+void Present_Draw(const bool text_visible)
 {
     {
         for (int32_t i = 0; i < 2; i++) {
@@ -90,7 +90,7 @@ void Present_Frame(const bool text_visible)
     }
 }
 
-void Present_Close(void)
+void Present_Shutdown(void)
 {
     for (int32_t i = 0; i < 2; i++) {
         GfxTexture_Free(m_Pages[i]);

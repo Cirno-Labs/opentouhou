@@ -535,7 +535,7 @@ static bool M_ResumeEntrance(
             continue;
         case KONNGARA_ENTRANCE_FADE_IN:
             if (m_Konngara.animation_frame >= 16) {
-                Video_Copy(
+                Video_CopyRect(
                     g_Video->drawing_page, (GFX_RECT) { 0, 0, 640, 400 },
                     1 - g_Video->drawing_page, 0, 0);
                 m_Konngara.entrance_active = false;
