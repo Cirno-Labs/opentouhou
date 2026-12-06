@@ -467,11 +467,9 @@ TEST(reads_data_up_to_what_save_replay_can_write)
     uint8_t *file = M_LargeFile(0x100000, &size);
     REPLAY_FILE *const replay = M_ReadBytes(file, size);
     if (replay != nullptr) {
-        CHECK_EQ_INT(
-            replay->stages[1]->frame_count,
-            (0x100000 - (M_HEADER_SIZE - M_PLAIN_SIZE) - M_STAGE_HEADER_SIZE
-             - 4)
-                / 4);
+        const int32_t stage_size =
+            0x100000 - (M_HEADER_SIZE - M_PLAIN_SIZE) - M_STAGE_HEADER_SIZE - 4;
+        CHECK_EQ_INT(replay->stages[1]->frame_count, stage_size / 4);
     }
     Replay_Free(replay);
     Mem_Free(file);

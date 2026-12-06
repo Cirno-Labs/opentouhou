@@ -524,12 +524,9 @@ TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
         for (size_t image = 0; image < TILE_SOURCE_COUNT; image++) {
             for (size_t row = 0; row < 16; row++) {
                 for (size_t x = 0; x < 16; x++) {
-                    CHECK_EQ_INT(
-                        g_Video->pages[page]
-                                      [(g_Background->sources[image] + row * 80)
-                                           * 8
-                                       + x],
-                        image % 16);
+                    const size_t at =
+                        (g_Background->sources[image] + row * 80) * 8 + x;
+                    CHECK_EQ_INT(g_Video->pages[page][at], image % 16);
                 }
             }
         }
@@ -617,12 +614,9 @@ TEST(source_strip_uses_only_loaded_tiles_and_blanks_unloaded_slots)
                 const uint8_t expected = image < count ? 3 : 0;
                 for (size_t row = 0; row < 16; row++) {
                     for (size_t x = 0; x < 16; x++) {
-                        CHECK_EQ_INT(
-                            g_Video->pages
-                                [page]
-                                [(g_Background->sources[image] + row * 80) * 8
-                                 + x],
-                            expected);
+                        const size_t at =
+                            (g_Background->sources[image] + row * 80) * 8 + x;
+                        CHECK_EQ_INT(g_Video->pages[page][at], expected);
                     }
                 }
             }

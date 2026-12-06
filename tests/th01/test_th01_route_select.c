@@ -55,10 +55,9 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         DRAW_TEXT_GLYPH *const glyph = &glyphs[i];
         glyph->width = 16;
         for (uint32_t y = 0; y < 16; y++) {
-            glyph->rows[y] = glyph->code_point == 0x3000
-                ? 0
-                : (uint16_t)((glyph->code_point * 73 + y * 317)
-                             ^ (glyph->code_point >> (y % 3)));
+            const uint32_t bits = (glyph->code_point * 73 + y * 317)
+                ^ (glyph->code_point >> (y % 3));
+            glyph->rows[y] = glyph->code_point == 0x3000 ? 0 : (uint16_t)bits;
         }
     }
     CHECK(Result_Ignore(

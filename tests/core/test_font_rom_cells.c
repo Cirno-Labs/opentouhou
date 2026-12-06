@@ -6,8 +6,9 @@
 
 static uint16_t M_CellBits(const int first, const int second, const int row)
 {
-    return (uint16_t)(0xa501u ^ (unsigned)first * 257u ^ (unsigned)second * 37u
-                      ^ (unsigned)row * 0x1c37u);
+    const unsigned mixed =
+        0xa501u ^ (unsigned)first * 257u ^ (unsigned)second * 37u;
+    return (uint16_t)(mixed ^ (unsigned)row * 0x1c37u);
 }
 
 TEST(raw_rom_cells_keep_all_ank_and_jis_addresses_and_unicode_aliases)

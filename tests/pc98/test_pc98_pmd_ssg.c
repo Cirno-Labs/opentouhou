@@ -260,9 +260,9 @@ TEST(detune_clamps_and_extended_negative_rounding_follow_word_arithmetic)
         PmdSsg_Command(&fixture.ssg, 6, 0, 0xfa, cases[i].detune);
         M_Note(&fixture, cases[i].note, 2, false, false);
         M_Advance(&fixture);
-        const uint16_t period =
-            (uint16_t)(fixture.chip.registers[0]
-                       | (uint16_t)fixture.chip.registers[1] << 8);
+        const uint8_t low = fixture.chip.registers[0];
+        const uint8_t high = fixture.chip.registers[1];
+        const uint16_t period = (uint16_t)(low | high << 8);
         CHECK_EQ_INT(period, cases[i].period);
         M_Close(&fixture);
     }

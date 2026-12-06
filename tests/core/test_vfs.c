@@ -65,9 +65,9 @@ static void M_List(
     for (int32_t i = 0; i < fake->count; i++) {
         const char *const path = fake->entries[i].path;
         const char *const name = length == 0 ? path : path + length + 1;
-        if ((length == 0
-             || (strncmp(path, dir, length) == 0 && path[length] == '/'))
-            && strchr(name, '/') == nullptr) {
+        const bool in_dir = length == 0
+            || (strncmp(path, dir, length) == 0 && path[length] == '/');
+        if (in_dir && strchr(name, '/') == nullptr) {
             visit(user, name);
         }
     }
