@@ -31,7 +31,7 @@ static void M_Init(FIXTURE *const fixture)
 {
     TestPalette_Zero();
     Stage_Init();
-    Text_InitRam();
+    TestTram_Init();
     memset(fixture, 0, sizeof(*fixture));
     memset(&fake_Player, 0, sizeof(fake_Player));
     Arena_Init(&fixture->arena, "dialogue slide test", 2 * 1024 * 1024);
@@ -117,7 +117,7 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK_EQ_INT(fake_Score.transferred, 17);
     CHECK_EQ_INT(fake_Score.extends, 1);
     CHECK_EQ_INT(fake_Score.lives, 5);
-    CHECK_EQ_INT(TestTram_Code(80 + 4), ' ');
+    CHECK_EQ_INT(TestTram_Code(80 + 4), 0);
     CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 58), 0x2157);
     CHECK_EQ_INT(TestTram_Code(4 * TRAM_COLUMNS + 58), 0x2157);
     CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 70), 0x0256);
@@ -190,10 +190,30 @@ TEST(leave_keeps_palette_and_score_and_selects_the_live_back_page_at_completion)
     M_Free(&fixture);
 }
 
+static FONTS_TRAM_GLYPH M_Glyph(
+    const uint16_t code, const bool wide, const uint16_t source_end)
+{
+    const TEXT_GLYPH cells = TestTram_Glyph(code, wide);
+    return (FONTS_TRAM_GLYPH) { cells, cells, source_end };
+}
+
+static RESULT M_LoadDialogue(
+    VFS *const files, const uint8_t stage, const ALLOCATOR *const allocator,
+    DIALOGUE_ASSETS *const out)
+{
+    TEXT_FONT font = TestTram_OpenFont();
+    const RESULT result =
+        Scripts_LoadDialogue(files, stage, &font, allocator, out);
+    FontRom_Free(font.rom);
+    return result;
+}
+
 TEST(built_in_script_metadata_loads_counts_faces_and_digits)
 {
     DIALOGUE_SCRIPTS scripts;
-    CHECK(Result_Ignore(Scripts_LoadDialogueScripts(&scripts)));
+    TEXT_FONT font = TestTram_OpenFont();
+    CHECK(Result_Ignore(Scripts_LoadDialogueScripts(&font, &scripts)));
+    FontRom_Free(font.rom);
     CHECK_EQ_INT(scripts.counts[0], 16);
     CHECK_EQ_INT(scripts.counts[8], 0);
     CHECK_EQ_INT(scripts.faces[0][0], 0);
@@ -204,7 +224,9 @@ TEST(built_in_script_metadata_loads_counts_faces_and_digits)
     CHECK_EQ_INT(scripts.stage4_after[0], 144);
     CHECK_EQ_INT(scripts.stage4_no_continue[0], 96);
     for (size_t i = 0; i < 10; i++) {
-        CHECK(scripts.digits[i].wide);
+        CHECK_EQ_INT(scripts.digits[i].full.advance, 16);
+        CHECK_EQ_INT(scripts.digits[i].full.rows[0], 0x0383);
+        CHECK_EQ_INT(scripts.digits[i].full.rows[1], (0x30 + i) * 0x101);
         CHECK_EQ_INT(scripts.digits[i].source_end, 2);
     }
 }
@@ -218,8 +240,8 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         const PLAYER player = fake_Player;
         const STAGE_SCROLL scroll = g_Background->page_scroll;
         const PLAYFIELD_PAGES pages = *g_PlayfieldPages;
-        const TEXT_GLYPH glyph = { .code = 'X', .source_end = 1 };
-        const TEXT_STRING text = { "X", &glyph, 1, 1 };
+        const FONTS_TRAM_GLYPH glyph = M_Glyph('X', false, 1);
+        const FONTS_TRAM_TEXT text = { &glyph, 1 };
         DIALOGUE_BOX boxes[2] = {};
         boxes[1].lines[0] = text;
         boxes[1].lines[1] = text;
@@ -398,7 +420,7 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
         Vfs_MountSource(files, "", &source->base, 0);
         DIALOGUE_ASSETS assets;
         CHECK(Result_Log(
-            Scripts_LoadDialogue(files, stage, &data.allocator, &assets),
+            M_LoadDialogue(files, stage, &data.allocator, &assets),
             LOG_LEVEL_ERROR));
         CHECK_EQ_INT(readers.live_blocks, 0);
         Vfs_Destroy(files);
@@ -407,9 +429,10 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
         CHECK_EQ_INT(assets.faces.pixels[190 * 256], 9);
         CHECK_EQ_INT(assets.faces.palette[15].red, 48);
         CHECK_EQ_INT(assets.blank.count, 18);
-        CHECK_EQ_INT(assets.blank.source_size, 36);
-        CHECK_EQ_INT(assets.boxes[0].lines[0].source_size, 5);
-        CHECK_EQ_INT(assets.boxes[0].lines[1].glyphs[0].code, 'B');
+        CHECK_EQ_INT(assets.blank.glyphs[17].source_end, 36);
+        const FONTS_TRAM_TEXT *const line = &assets.boxes[0].lines[0];
+        CHECK_EQ_INT(line->glyphs[line->count - 1].source_end, 5);
+        CHECK_EQ_INT(assets.boxes[0].lines[1].glyphs[0].full.rows[0], 'B' << 8);
 
         Scripts_FreeDialogue(&assets);
         Scripts_FreeDialogue(&assets);
@@ -448,7 +471,7 @@ TEST(failed_open_length_encoding_and_portrait_load_release_every_allocation)
             source->portraits[4] = 189;
         }
         DIALOGUE_ASSETS assets;
-        CHECK(!Result_Ignore(Scripts_LoadDialogue(
+        CHECK(!Result_Ignore(M_LoadDialogue(
             files, failure == 8 ? 6 : 2, &data.allocator, &assets)));
         M_Empty(&assets);
         CHECK_EQ_INT(readers.live_blocks, 0);
@@ -544,26 +567,17 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
 
 TEST(continue_digits_replace_the_first_line_tens_and_ones)
 {
-    TEXT_GLYPH glyphs[8];
-    TEXT_GLYPH digits[10];
+    FONTS_TRAM_GLYPH glyphs[8];
+    FONTS_TRAM_GLYPH digits[10];
     for (size_t i = 0; i < ARRAY_SIZE(glyphs); i++) {
-        glyphs[i] = (TEXT_GLYPH) {
-            .code = (uint16_t)(0x2101 + i),
-            .partial_code = (uint16_t)(0x6101 + i),
-            .single_code = (uint16_t)(0x3101 + i),
-            .source_end = (uint16_t)(i * 2 + 2),
-            .wide = true,
-        };
+        glyphs[i] =
+            M_Glyph((uint16_t)(0x2101 + i), true, (uint16_t)(i * 2 + 2));
+        glyphs[i].partial = TestTram_Glyph((uint16_t)(0x6101 + i), true);
     }
     for (size_t i = 0; i < ARRAY_SIZE(digits); i++) {
-        digits[i] = (TEXT_GLYPH) {
-            .code = (uint16_t)(0x2301 + i * 0x100),
-            .partial_code = (uint16_t)(0x6301 + i),
-            .source_end = 2,
-            .wide = true,
-        };
+        digits[i] = M_Glyph((uint16_t)(0x2301 + i * 0x100), true, 2);
     }
-    const TEXT_STRING text = { "synthetic", glyphs, 8, 16 };
+    const FONTS_TRAM_TEXT text = { glyphs, 8 };
     DIALOGUE_BOX boxes[2] = { { { text, text } }, { { text, text } } };
     const DIALOGUE_ASSETS assets = { .boxes = boxes, .count = 2 };
     const unsigned counts[] = { 1, 9, 10, 99 };
@@ -582,17 +596,18 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
             &sequence.render, 0, digits, (uint16_t)counts[c]);
         const INPUT_SAMPLE held = { .shot = true };
         CHECK(!Dialogue_Update(&sequence, &held));
-        const TEXT_GLYPH *const tens =
-            counts[c] >= 10 ? &digits[counts[c] / 10] : &glyphs[4];
-        const TEXT_GLYPH *const ones = &digits[counts[c] % 10];
-        CHECK_EQ_INT(TestTram_Code(21 * 80 + 22), tens->code);
-        CHECK_EQ_INT(TestTram_Code(21 * 80 + 23), tens->code | 0x80);
-        CHECK_EQ_INT(TestTram_Code(21 * 80 + 24), ones->code);
-        CHECK_EQ_INT(TestTram_Code(21 * 80 + 25), ones->code | 0x80);
+        const uint16_t tens = counts[c] >= 10
+            ? (uint16_t)(0x2301 + counts[c] / 10 * 0x100)
+            : 0x2105;
+        const uint16_t ones = (uint16_t)(0x2301 + counts[c] % 10 * 0x100);
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 22), tens);
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 23), tens | 0x80);
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 24), ones);
+        CHECK_EQ_INT(TestTram_Code(21 * 80 + 25), ones | 0x80);
         CHECK_EQ_INT(TestTram_Code(21 * 80 + 13), 0xa5);
-        CHECK_EQ_INT(TestTram_Code(22 * 80 + 22), glyphs[4].code);
+        CHECK_EQ_INT(TestTram_Code(22 * 80 + 22), 0x2105);
         CHECK(boxes[0].lines[0].glyphs == glyphs);
-        CHECK_EQ_INT(glyphs[4].code, 0x2105);
+        CHECK_EQ_INT(glyphs[4].full.rows[0], 0x0585);
     }
     TestVideo_Free();
 }

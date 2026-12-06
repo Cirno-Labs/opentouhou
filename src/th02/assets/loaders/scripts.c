@@ -22,36 +22,48 @@ static const char m_Yes[] =
     "。　";
 
 static RESULT M_Text(
-    const char *const text, const ALLOCATOR *const allocator,
-    TEXT_STRING *const out)
+    const char *const text, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, FONTS_TRAM_TEXT *const out)
 {
     char *bytes;
     MUST(Cp932_Encode(text, strlen(text), &bytes));
     const size_t size = strlen(bytes);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
-    const RESULT result = Text_ReadString(&reader, size, allocator, out);
+    const RESULT result =
+        Fonts_ReadTramText(&reader, size, font, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
 }
 
-static RESULT M_LoadPause(PAUSE_ASSETS *const assets)
+static void M_FreeText(
+    const ALLOCATOR *const allocator, const FONTS_TRAM_TEXT *const text)
 {
-    MUST(M_Text(m_Resume, &assets->allocator, &assets->labels[0]));
-    MUST(M_Text(m_Quit, &assets->allocator, &assets->labels[1]));
-    MUST(M_Text(m_Prompt, &assets->allocator, &assets->labels[2]));
-    MUST(M_Text(m_No, &assets->allocator, &assets->labels[3]));
-    MUST(M_Text(m_Yes, &assets->allocator, &assets->labels[4]));
+    Allocator_Free(
+        allocator, (void *)text->glyphs,
+        (size_t)text->count * sizeof(*text->glyphs));
+}
+
+static RESULT M_LoadPause(
+    const TEXT_FONT *const font, PAUSE_ASSETS *const assets)
+{
+    static const char *const labels[] = {
+        m_Resume, m_Quit, m_Prompt, m_No, m_Yes,
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(labels); i++) {
+        MUST(M_Text(labels[i], font, &assets->allocator, &assets->labels[i]));
+    }
     return OK;
 }
 
 RESULT Scripts_LoadPauseLabels(
-    const ALLOCATOR *const allocator, PAUSE_ASSETS *const out)
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    PAUSE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     out->allocator = *allocator;
-    const RESULT result = M_LoadPause(out);
+    const RESULT result = M_LoadPause(font, out);
     if (!IS_OK(result)) {
         Scripts_FreePauseLabels(out);
     }
@@ -61,19 +73,12 @@ RESULT Scripts_LoadPauseLabels(
 void Scripts_FreePauseLabels(PAUSE_ASSETS *const assets)
 {
     for (size_t i = 0; i < ARRAY_SIZE(assets->labels); i++) {
-        const TEXT_STRING *const text = &assets->labels[i];
-        if (text->text != nullptr) {
-            Allocator_Free(
-                &assets->allocator, (void *)text->text, strlen(text->text) + 1);
-        }
-        Allocator_Free(
-            &assets->allocator, (void *)text->glyphs,
-            (size_t)text->count * sizeof(*text->glyphs));
+        M_FreeText(&assets->allocator, &assets->labels[i]);
     }
     memset(assets, 0, sizeof(*assets));
 }
 
-static TEXT_STRING *M_Field(BONUS_ASSETS *const assets, const size_t index)
+static FONTS_TRAM_TEXT *M_Field(BONUS_ASSETS *const assets, const size_t index)
 {
     if (index < ARRAY_SIZE(assets->labels)) {
         return &assets->labels[index];
@@ -94,23 +99,26 @@ static const char m_Point[] = "点";
 static const char m_Times[] = "×";
 static const char m_Equals[] = "＝";
 
-static RESULT M_LoadBonus(BONUS_ASSETS *const assets)
+static RESULT M_LoadBonus(
+    const TEXT_FONT *const font, BONUS_ASSETS *const assets)
 {
+    const ALLOCATOR *const allocator = &assets->allocator;
     for (size_t i = 0; i < ARRAY_SIZE(m_Labels); i++) {
-        MUST(M_Text(m_Labels[i], &assets->allocator, M_Field(assets, i)));
+        MUST(M_Text(m_Labels[i], font, allocator, M_Field(assets, i)));
     }
-    MUST(M_Text(m_Point, &assets->allocator, &assets->point));
-    MUST(M_Text(m_Times, &assets->allocator, &assets->times));
-    MUST(M_Text(m_Equals, &assets->allocator, &assets->equals));
+    MUST(M_Text(m_Point, font, allocator, &assets->point));
+    MUST(M_Text(m_Times, font, allocator, &assets->times));
+    MUST(M_Text(m_Equals, font, allocator, &assets->equals));
     return OK;
 }
 
 RESULT Scripts_LoadBonusLabels(
-    const ALLOCATOR *const allocator, BONUS_ASSETS *const out)
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    BONUS_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     out->allocator = *allocator;
-    const RESULT result = M_LoadBonus(out);
+    const RESULT result = M_LoadBonus(font, out);
     if (!IS_OK(result)) {
         Scripts_FreeBonusLabels(out);
     }
@@ -120,19 +128,14 @@ RESULT Scripts_LoadBonusLabels(
 void Scripts_FreeBonusLabels(BONUS_ASSETS *const assets)
 {
     for (size_t i = 0; i < 13; i++) {
-        const TEXT_STRING *const text = M_Field(assets, i);
-        if (text->text != nullptr) {
-            Allocator_Free(
-                &assets->allocator, (void *)text->text, strlen(text->text) + 1);
-        }
-        Allocator_Free(
-            &assets->allocator, (void *)text->glyphs,
-            (size_t)text->count * sizeof(*text->glyphs));
+        M_FreeText(&assets->allocator, M_Field(assets, i));
     }
     memset(assets, 0, sizeof(*assets));
 }
 
-static RESULT M_Boxes(READER *const reader, DIALOGUE_ASSETS *const out)
+static RESULT M_Boxes(
+    READER *const reader, const TEXT_FONT *const font,
+    DIALOGUE_ASSETS *const out)
 {
     const size_t size = Reader_Remaining(reader);
     FAIL_IF(size % 80 != 0 || size > 64 * 80, "Invalid dialogue text length");
@@ -143,8 +146,9 @@ static RESULT M_Boxes(READER *const reader, DIALOGUE_ASSETS *const out)
     }
     for (uint8_t box = 0; box < out->count; box++) {
         for (size_t line = 0; line < 2; line++) {
-            MUST(Text_ReadString(
-                reader, 36, &out->allocator, &out->boxes[box].lines[line]));
+            MUST(Fonts_ReadTramText(
+                reader, 36, font, &out->allocator,
+                &out->boxes[box].lines[line]));
             Reader_Skip(reader, 4);
         }
     }
@@ -152,13 +156,14 @@ static RESULT M_Boxes(READER *const reader, DIALOGUE_ASSETS *const out)
 }
 
 static RESULT M_LoadDialogue(
-    VFS *const files, DIALOGUE_ASSETS *const out, const uint8_t stage)
+    VFS *const files, const TEXT_FONT *const font, DIALOGUE_ASSETS *const out,
+    const uint8_t stage)
 {
     char path[] = "stage0.txt";
     path[5] += stage;
     READER reader;
     MUST(Vfs_Open(files, path, VFS_IN_MEMORY, &reader));
-    const RESULT boxes = M_Boxes(&reader, out);
+    const RESULT boxes = M_Boxes(&reader, font, out);
     Reader_Close(&reader);
     MUST(boxes);
     uint8_t blank[36];
@@ -167,8 +172,8 @@ static RESULT M_LoadDialogue(
         blank[i + 1] = 0x40;
     }
     Reader_OpenBuffer(&reader, blank, sizeof(blank), nullptr);
-    const RESULT text =
-        Text_ReadString(&reader, sizeof(blank), &out->allocator, &out->blank);
+    const RESULT text = Fonts_ReadTramText(
+        &reader, sizeof(blank), font, &out->allocator, &out->blank);
     Reader_Close(&reader);
     MUST(text);
     MUST(Vfs_Open(files, "miko_k.mpn", VFS_IN_MEMORY, &reader));
@@ -179,25 +184,14 @@ static RESULT M_LoadDialogue(
     return OK;
 }
 
-static void M_FreeText(
-    const ALLOCATOR *const allocator, const TEXT_STRING *const text)
-{
-    if (text->text != nullptr) {
-        Allocator_Free(allocator, (void *)text->text, strlen(text->text) + 1);
-    }
-    Allocator_Free(
-        allocator, (void *)text->glyphs,
-        (size_t)text->count * sizeof(*text->glyphs));
-}
-
 RESULT Scripts_LoadDialogue(
-    VFS *const files, const uint8_t stage, const ALLOCATOR *const allocator,
-    DIALOGUE_ASSETS *const out)
+    VFS *const files, const uint8_t stage, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, DIALOGUE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(stage >= STAGE_COUNT, "Invalid dialogue stage");
     out->allocator = *allocator;
-    const RESULT result = M_LoadDialogue(files, out, stage);
+    const RESULT result = M_LoadDialogue(files, font, out, stage);
     if (!IS_OK(result)) {
         Scripts_FreeDialogue(out);
     }
@@ -273,27 +267,28 @@ static const uint8_t m_DigitCodes[10][2] = {
     { 0x82, 0x57 }, { 0x82, 0x58 },
 };
 
-static RESULT M_Digit(const uint8_t *const bytes, TEXT_GLYPH *const digit)
+static RESULT M_Digit(
+    const uint8_t *const bytes, const TEXT_FONT *const font,
+    FONTS_TRAM_GLYPH *const digit)
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 2, nullptr);
-    TEXT_STRING text;
-    const RESULT result = Text_ReadString(&reader, 2, &g_HeapAllocator, &text);
+    FONTS_TRAM_TEXT text;
+    const RESULT result =
+        Fonts_ReadTramText(&reader, 2, font, &g_HeapAllocator, &text);
     Reader_Close(&reader);
     MUST(result);
-    const bool valid = text.count == 1 && text.glyphs[0].wide;
+    const bool valid = text.count == 1 && text.glyphs[0].full.advance == 16;
     if (valid) {
         *digit = text.glyphs[0];
     }
-    Allocator_Free(&g_HeapAllocator, (void *)text.text, strlen(text.text) + 1);
-    Allocator_Free(
-        &g_HeapAllocator, (void *)text.glyphs,
-        (size_t)text.count * sizeof(*text.glyphs));
+    M_FreeText(&g_HeapAllocator, &text);
     FAIL_IF(!valid, "Invalid dialogue numeral");
     return OK;
 }
 
-static RESULT M_LoadScripts(DIALOGUE_SCRIPTS *const out)
+static RESULT M_LoadScripts(
+    const TEXT_FONT *const font, DIALOGUE_SCRIPTS *const out)
 {
     memcpy(out->counts, m_Counts, sizeof(out->counts));
     memcpy(out->faces, m_Faces, sizeof(out->faces));
@@ -320,15 +315,16 @@ static RESULT M_LoadScripts(DIALOGUE_SCRIPTS *const out)
         FAIL_IF(out->counts[i] > 22, "Invalid dialogue box count");
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_DigitCodes); i++) {
-        MUST(M_Digit(m_DigitCodes[i], &out->digits[i]));
+        MUST(M_Digit(m_DigitCodes[i], font, &out->digits[i]));
     }
     return OK;
 }
 
-RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *const out)
+RESULT Scripts_LoadDialogueScripts(
+    const TEXT_FONT *const font, DIALOGUE_SCRIPTS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_LoadScripts(out);
+    const RESULT result = M_LoadScripts(font, out);
     if (!IS_OK(result)) {
         memset(out, 0, sizeof(*out));
     }
@@ -509,7 +505,7 @@ static const char m_Blank[] =
     "                                                ";
 static const char m_MusicBlank[] = "                          ";
 
-static TEXT_STRING *M_TitleField(
+static FONTS_TRAM_TEXT *M_TitleField(
     STAGE_TITLE_ASSETS *const assets, const size_t index)
 {
     return index < 6 //
@@ -532,8 +528,10 @@ static RESULT M_EncodedSize(const char *const text, size_t *const out)
     return OK;
 }
 
-static RESULT M_LoadTitles(STAGE_TITLE_ASSETS *const assets)
+static RESULT M_LoadTitles(
+    const TEXT_FONT *const font, STAGE_TITLE_ASSETS *const assets)
 {
+    const ALLOCATOR *const allocator = &assets->allocator;
     const TEXT_GAIJI stage = Text_ToGaiji(m_StageLabel);
     const TEXT_GAIJI extra = Text_ToGaiji(m_ExtraLabel);
     const TEXT_GAIJI demo = Text_ToGaiji(m_DemoLabel);
@@ -544,23 +542,23 @@ static RESULT M_LoadTitles(STAGE_TITLE_ASSETS *const assets)
         size_t size;
         MUST(M_EncodedSize(m_Stages[i], &size));
         assets->halfwidths[i] = (uint8_t)(size / 2);
-        MUST(M_Text(m_Stages[i], &assets->allocator, M_TitleField(assets, i)));
+        MUST(M_Text(m_Stages[i], font, allocator, M_TitleField(assets, i)));
     }
     for (size_t i = 0; i < 12; i++) {
-        MUST(M_Text(
-            m_Music[i], &assets->allocator, M_TitleField(assets, 6 + i)));
+        MUST(M_Text(m_Music[i], font, allocator, M_TitleField(assets, 6 + i)));
     }
-    MUST(M_Text(m_Blank, &assets->allocator, M_TitleField(assets, 18)));
-    MUST(M_Text(m_MusicBlank, &assets->allocator, M_TitleField(assets, 19)));
+    MUST(M_Text(m_Blank, font, allocator, M_TitleField(assets, 18)));
+    MUST(M_Text(m_MusicBlank, font, allocator, M_TitleField(assets, 19)));
     return OK;
 }
 
 RESULT Scripts_LoadStageTitles(
-    const ALLOCATOR *const allocator, STAGE_TITLE_ASSETS *const out)
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    STAGE_TITLE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     out->allocator = *allocator;
-    const RESULT result = M_LoadTitles(out);
+    const RESULT result = M_LoadTitles(font, out);
     if (!IS_OK(result)) {
         Scripts_FreeStageTitles(out);
     }
@@ -570,14 +568,7 @@ RESULT Scripts_LoadStageTitles(
 void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *const assets)
 {
     for (size_t i = 0; i < 20; i++) {
-        const TEXT_STRING *const text = M_TitleField(assets, i);
-        if (text->text != nullptr) {
-            Allocator_Free(
-                &assets->allocator, (void *)text->text, strlen(text->text) + 1);
-        }
-        Allocator_Free(
-            &assets->allocator, (void *)text->glyphs,
-            (size_t)text->count * sizeof(*text->glyphs));
+        M_FreeText(&assets->allocator, M_TitleField(assets, i));
     }
     memset(assets, 0, sizeof(*assets));
 }

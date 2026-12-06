@@ -80,16 +80,17 @@ static RESULT M_LoadSceneAssets(VFS *const files)
     MUST(OptionsAssets_Load(font, allocator, &m_Assets.options));
     MUST(MusicRoomAssets_Load(files, font, allocator, &m_Assets.music_room));
     MUST(SelectAssets_Load(files, font, allocator, &m_Assets.select));
-    MUST(HighScoresAssets_Load(files, allocator, &m_Assets.scores));
+    MUST(HighScoresAssets_Load(files, font, allocator, &m_Assets.scores));
     return EndingAssets_Load(files, font, allocator, &m_Assets.ending);
 }
 
 static RESULT M_LoadAssets(VFS *const files)
 {
+    const TEXT_FONT *const font = &m_Program.display.font;
     MUST(M_LoadSceneAssets(files));
     MUST(Data_LoadDemos(files, m_Assets.demos));
     RESULT result = Sprites_LoadGameplay(
-        files, Arena_Allocator(&m_Arena), &m_Assets.gameplay);
+        files, font, Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     if (IS_OK(result)) {
         for (uint8_t shot = 0; IS_OK(result) && shot < SHOT_TYPE_COUNT;
              shot++) {
@@ -118,7 +119,7 @@ static RESULT M_LoadAssets(VFS *const files)
                 &m_Assets.stage_patterns[stage], &m_Assets.stages[stage]);
             if (IS_OK(result)) {
                 result = Scripts_LoadDialogue(
-                    files, stage, Arena_Allocator(&m_Arena),
+                    files, stage, font, Arena_Allocator(&m_Arena),
                     &m_Assets.gameplay.bosses.stages[stage]);
             }
         }
@@ -223,9 +224,9 @@ static RESULT M_Init(void)
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
     MUST(Fonts_Load(&m_Program.display.font));
     MUST(M_LoadAssets(files));
-    const FONTS_TRAM_LOADER tram_font =
-        Fonts_GetTramLoader(&m_Program.display.font);
-    Gameplay_Init(&tram_font);
+    TEXT_GLYPH bomb_glyph;
+    MUST(Fonts_LoadTramGlyph(&m_Program.display.font, 'V', &bomb_glyph));
+    Gameplay_Init(&bomb_glyph);
     PMD_EFFECTS *effect_bank;
     MUST(Data_LoadEffects(files, Arena_Allocator(&m_Arena), &effect_bank));
     MUST(Pmd_Init(
@@ -245,7 +246,6 @@ static RESULT M_Init(void)
     m_Program.display.font_saved = true;
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
-    Text_SetFont(&tram_font);
     Text_InitConsole(TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
     Palette_Init(Video_SetDac);

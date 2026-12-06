@@ -154,28 +154,19 @@ static void M_Empty(const BOMB_ASSETS *const assets)
     }
 }
 
-static uint16_t M_FontRow(
-    const void *const context, const uint16_t code, const bool wide,
-    const uint8_t y)
-{
-    CHECK_EQ_INT(code, 0x56);
-    CHECK(!wide && y < 16);
-    const uint8_t *const rows = context;
-    return (uint16_t)rows[y] << 8;
-}
-
 TEST(tail_holds_the_gaiji_backup_block_after_the_masks)
 {
     static const uint8_t slack[BOMB_TAIL_SLACK] = { 1, 2, 3, 4, 5, 6, 7, 8 };
     uint8_t rows[16];
     uint8_t tail[BOMB_TAIL_SIZE];
+    TEXT_GLYPH glyph = { .advance = 8 };
     for (uint8_t i = 0; i < 16; i++) {
         rows[i] = (uint8_t)(i * 7 + 1);
+        glyph.rows[i] = (uint16_t)(rows[i] << 8 | 0xff);
     }
-    const FONTS_TRAM_LOADER font = { M_FontRow, rows };
     for (int32_t demo = 0; demo < 2; demo++) {
         memset(tail, 0xab, sizeof(tail));
-        Sprites_BuildBombTail(&font, demo != 0, slack, tail);
+        Sprites_BuildBombTail(&glyph, demo != 0, slack, tail);
         const uint16_t next = demo != 0 ? 0x6f87 : 0x72f3;
         for (size_t i = 0; i < 24; i++) {
             CHECK_EQ_INT(

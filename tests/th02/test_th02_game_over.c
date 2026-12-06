@@ -22,7 +22,7 @@ typedef enum {
 static void M_Begin(void)
 {
     TestPalette_Zero();
-    Text_InitRam();
+    TestTram_Init();
     Fake_Reset();
     CHECK(IS_OK(g_SceneGameOver.init()));
     TestSession_Set((SESSION) { .difficulty = 1 });

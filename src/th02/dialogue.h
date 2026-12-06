@@ -21,8 +21,8 @@ typedef enum {
 
 typedef struct {
     const DIALOGUE_ASSETS *assets;
-    TEXT_STRING continued_line;
-    TEXT_GLYPH continued_glyphs[36];
+    FONTS_TRAM_TEXT continued_line;
+    FONTS_TRAM_GLYPH continued_glyphs[36];
     uint8_t continued_box;
     bool show_continues;
 } DIALOGUE_RENDER;
@@ -98,7 +98,7 @@ void Dialogue_Wipe(const DIALOGUE_SEQUENCE *sequence);
 // Writes continues 1..99 into the box; single digits keep the tens field,
 // as in retail.
 void Dialogue_WriteContinues(
-    DIALOGUE_RENDER *render, uint8_t box, const TEXT_GLYPH digits[10],
+    DIALOGUE_RENDER *render, uint8_t box, const FONTS_TRAM_GLYPH digits[10],
     uint16_t continues);
 
 // Starts a dialogue with a slide in, granting the pending score delta

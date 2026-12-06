@@ -234,7 +234,7 @@ static void M_Init(FIXTURE *const f)
     Arena_Init(&f->arena, "title scene", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&f->arena);
     Video_Init(allocator);
-    Text_InitRam();
+    TestTram_Init();
     Draw_ClipReset();
     Palette_Init(Video_SetDac);
     Menu_Init(&g_TitleMenu);
@@ -260,6 +260,10 @@ static void M_Init(FIXTURE *const f)
         assets->flash[i] = image.view;
     }
     assets->glyphs = &assets->gaiji;
+    for (size_t i = 0; i < HIGH_SCORES_DATE_GLYPHS; i++) {
+        fake_Assets.scores.dates[i] =
+            TestTram_Glyph((uint16_t)(HIGH_SCORES_DATE_FIRST + i), false);
+    }
     for (size_t i = 0; i < 2; i++) {
         fake_Assets.scores.logo[i] = (PATTERN) {
             .size = 0x0210,

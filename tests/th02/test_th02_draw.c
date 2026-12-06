@@ -211,10 +211,8 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         Text_InitRam();
         GAIJI gaiji = {};
         gaiji.rows[1][0] = 0xffff;
-        Text_PutGaiji(0, 0, 1, 0xe1);
-        const FONTS_TRAM_LOADER font = {};
         Text_SetGaiji(&gaiji);
-        Text_SetFont(&font);
+        Text_PutGaiji(0, 0, 1, 0xe1);
         Text_Scanout(screen, 640);
         for (size_t x = 0; x < 16; x++) {
             CHECK_EQ_INT(screen[x], 8);

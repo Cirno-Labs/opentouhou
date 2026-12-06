@@ -2,6 +2,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "core/base/memory.h"
 #include "core/text/font_registry.h"
 
 #include <string.h>
@@ -11,7 +12,14 @@ typedef struct {
     bool wide;
 } CACHED_GLYPH;
 
-static const char *const m_FontCandidates[][2] = {
+// A CP932 field up to its first zero.
+typedef struct {
+    uint8_t *bytes;
+    size_t size;
+    size_t count;
+} FIELD;
+
+static const char *const m_FontFiles[][2] = {
     { "FONT.ROM", nullptr },
     { "NEC.BMP", nullptr },
     { "ANEX86.BMP", nullptr },
@@ -19,16 +27,127 @@ static const char *const m_FontCandidates[][2] = {
     { "shnmk16.bdf", "shnm8x16r.bdf" },
 };
 
-static uint16_t M_TramRow(
-    const void *const context, const uint16_t code, const bool wide,
-    const uint8_t y)
+static bool M_IsLead(const uint8_t byte)
 {
-    ASSERT(y < 16);
-    const FONT_ROM *const rom = context;
-    const uint16_t address =
-        wide ? (uint16_t)(((code & 255) + 0x20) << 8) | (code >> 8) : code;
-    const uint16_t *const rows = FontRom_Cell(rom, address, wide);
-    return rows != nullptr ? rows[y] : 0;
+    return (byte > 0x80 && byte <= 0x9f) || byte >= 0xe0;
+}
+
+// Reads byte_size bytes and counts the glyphs before the first zero,
+// failing on bytes that do not decode as CP932.
+static RESULT M_ReadField(
+    READER *const reader, const size_t byte_size, FIELD *const out)
+{
+    *out = (FIELD) {};
+    MUST(Reader_Result(reader));
+    FAIL_IF(
+        byte_size > UINT16_MAX || byte_size > Reader_Remaining(reader),
+        "Invalid original text field size");
+    uint8_t *const bytes = Mem_Alloc(byte_size + 1);
+    Reader_ReadBytes(reader, bytes, byte_size);
+    bytes[byte_size] = 0;
+    const size_t size = strlen((const char *)bytes);
+    size_t count = 0;
+    RESULT result = Reader_Result(reader);
+    if (IS_OK(result)) {
+        char *utf8 = nullptr;
+        result = Cp932_Decode((const char *)bytes, size, &utf8);
+        Mem_Free(utf8);
+    }
+    for (size_t offset = 0; IS_OK(result) && offset < size; count++) {
+        const uint8_t first = bytes[offset];
+        const bool wide = M_IsLead(first);
+        if (wide && (first > 0xfc || offset + 1 >= size)) {
+            result = FAIL("Unsupported or truncated original text code");
+        }
+        offset += wide ? 2 : 1;
+    }
+    if (!IS_OK(result)) {
+        Mem_Free(bytes);
+        return result;
+    }
+    *out = (FIELD) { bytes, size, count };
+    return OK;
+}
+
+// The text RAM code word that the original stores for a CP932 pair: the
+// JIS column in the high byte and the row minus 0x20 in the low one.
+static uint16_t M_TramCode(const uint8_t lead, const uint8_t trail)
+{
+    uint16_t value = ((uint16_t)(uint8_t)(lead * 2u) << 8) | trail;
+    bool carry = trail < 0x9f;
+    if (carry) {
+        const uint32_t sum = value + 0xfedfu + (trail < 0x80 ? 1u : 0u);
+        value = (uint16_t)sum;
+        carry = sum > UINT16_MAX;
+    }
+    const uint8_t low = (uint8_t)((value & 255) - 0xfe - (carry ? 1 : 0));
+    value = ((value & 0xff00) | low) & 0x7f7f;
+    return (uint16_t)((value >> 8) | (value << 8));
+}
+
+static uint16_t M_AnkRow(
+    const FONT_ROM *const rom, const uint8_t code, size_t y)
+{
+    const uint16_t *const rows = FontRom_Cell(rom, code, false);
+    return rows != nullptr ? rows[y] & 0xff00 : 0;
+}
+
+// Resolves the cells that text RAM shows for word, and for a wide word
+// word | 0x80 after it, with nothing to their left. A wide word with a
+// zero column reads as two ANK bytes. JIS rows 0x29 to 0x2b show their
+// left half in both cells.
+static void M_TramGlyph(
+    const FONT_ROM *const rom, const uint16_t word, const bool wide,
+    TEXT_GLYPH *const out)
+{
+    *out = (TEXT_GLYPH) { .advance = wide ? 16 : 8 };
+    if (!wide || (word >> 8) == 0) {
+        for (size_t y = 0; y < 16; y++) {
+            out->rows[y] = M_AnkRow(rom, (uint8_t)word, y);
+            if (wide) {
+                out->rows[y] |= M_AnkRow(rom, (uint8_t)(word | 0x80), y) >> 8;
+            }
+        }
+        return;
+    }
+    const uint16_t code = word & 0x7f7f;
+    const uint16_t jis = (uint16_t)((((code & 255) + 0x20) << 8) | (code >> 8));
+    const uint16_t *const rows = FontRom_Cell(rom, jis, true);
+    if (rows == nullptr) {
+        return;
+    }
+    const uint8_t row = code & 127;
+    const bool half = row >= 9 && row < 12;
+    for (size_t y = 0; y < 16; y++) {
+        const uint16_t left = rows[y] & 0xff00;
+        out->rows[y] = half ? left | (left >> 8) : rows[y];
+    }
+}
+
+static void M_ResolveTram(
+    const FIELD *const field, const FONT_ROM *const rom,
+    const ALLOCATOR *const allocator, FONTS_TRAM_TEXT *const out)
+{
+    *out = (FONTS_TRAM_TEXT) {};
+    if (field->count == 0) {
+        return;
+    }
+    FONTS_TRAM_GLYPH *const glyphs =
+        Allocator_Alloc(allocator, Mem_ArrSize(field->count, sizeof(*glyphs)));
+    size_t offset = 0;
+    for (size_t i = 0; i < field->count; i++) {
+        const uint8_t first = field->bytes[offset];
+        const bool wide = M_IsLead(first);
+        const uint16_t full =
+            wide ? M_TramCode(first, field->bytes[offset + 1]) : first;
+        const uint16_t partial = wide ? M_TramCode(first, 0) : first;
+        offset += wide ? 2 : 1;
+        FONTS_TRAM_GLYPH *const glyph = &glyphs[i];
+        M_TramGlyph(rom, full, wide, &glyph->full);
+        M_TramGlyph(rom, partial, wide, &glyph->partial);
+        glyph->source_end = (uint16_t)offset;
+    }
+    *out = (FONTS_TRAM_TEXT) { glyphs, (int32_t)field->count };
 }
 
 static RESULT M_GraphicsRows(
@@ -61,17 +180,17 @@ static uint16_t M_Jis(const uint8_t lead, const uint8_t trail)
     return (row << 8) | column;
 }
 
-static RESULT M_Resolve(
-    const uint8_t *const bytes, const TEXT_STRING *const cells,
-    const TEXT_FONT *const font, CACHED_GLYPH *const cached)
+static RESULT M_ResolveGraphics(
+    const FIELD *const field, const TEXT_FONT *const font,
+    CACHED_GLYPH *const cached)
 {
-    size_t previous = 0;
-    for (int32_t i = 0; i < cells->count; i++) {
-        const TEXT_GLYPH *const cell = &cells->glyphs[i];
-        const uint8_t first = bytes[previous];
+    size_t offset = 0;
+    for (size_t i = 0; i < field->count; i++) {
+        const uint8_t first = field->bytes[offset];
+        const bool wide = M_IsLead(first);
         uint16_t jis;
-        if (cell->wide) {
-            jis = M_Jis(first, bytes[previous + 1]);
+        if (wide) {
+            jis = M_Jis(first, field->bytes[offset + 1]);
         } else if (first >= 0xa1 && first <= 0xdf) {
             jis = first + 0x2980;
         } else if ((first >= 0x21 && first <= 0x7e) || first == 0xa0) {
@@ -79,6 +198,7 @@ static RESULT M_Resolve(
         } else {
             jis = 0x2b21;
         }
+        offset += wide ? 2 : 1;
         CACHED_GLYPH *const glyph = &cached[i];
         glyph->wide = !(jis >= 0x2921 && jis <= 0x2b7e);
         const uint16_t selector =
@@ -89,53 +209,38 @@ static RESULT M_Resolve(
                 glyph->rows[y] &= 0xff00;
             }
         }
-        previous = cell->source_end;
     }
     return OK;
 }
 
-static void M_Copy(
-    const TEXT_STRING *const cells, const CACHED_GLYPH *const cached,
-    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+static const DRAW_TEXT_GLYPH *M_CopyGraphics(
+    const CACHED_GLYPH *const cached, const size_t count,
+    const ALLOCATOR *const allocator)
 {
-    const size_t text_size = strlen(cells->text) + 1;
-    char *const text = Allocator_Alloc(allocator, text_size);
-    memcpy(text, cells->text, text_size);
-    const size_t count = (size_t)cells->count;
-    TEXT_GLYPH *cell_glyphs = nullptr;
-    DRAW_TEXT_GLYPH *glyphs = nullptr;
-    if (count != 0) {
-        const size_t cell_size = Mem_ArrSize(count, sizeof(*cell_glyphs));
-        cell_glyphs = Allocator_Alloc(allocator, cell_size);
-        memcpy(cell_glyphs, cells->glyphs, cell_size);
-        const size_t descriptor_size = Mem_ArrSize(count, sizeof(*glyphs));
-        glyphs = Allocator_Alloc(
-            allocator,
-            descriptor_size + Mem_ArrSize(count, 16 * sizeof(uint16_t)));
-        uint16_t *const rows =
-            (uint16_t *)((uint8_t *)glyphs + descriptor_size);
-        for (size_t i = 0; i < count; i++) {
-            memcpy(&rows[i * 16], cached[i].rows, sizeof(cached[i].rows));
-            glyphs[i] = (DRAW_TEXT_GLYPH) { &rows[i * 16], cached[i].wide };
-        }
+    if (count == 0) {
+        return nullptr;
     }
-    *out = (FONTS_TEXT) {
-        { text, cell_glyphs, cells->count, cells->source_size },
-        glyphs,
-        cells->count,
-    };
+    const size_t descriptor_size = Mem_ArrSize(count, sizeof(DRAW_TEXT_GLYPH));
+    const size_t rows_size = Mem_ArrSize(count, 16 * sizeof(uint16_t));
+    DRAW_TEXT_GLYPH *const glyphs =
+        Allocator_Alloc(allocator, descriptor_size + rows_size);
+    uint16_t *const rows = (uint16_t *)((uint8_t *)glyphs + descriptor_size);
+    for (size_t i = 0; i < count; i++) {
+        memcpy(&rows[i * 16], cached[i].rows, sizeof(cached[i].rows));
+        glyphs[i] = (DRAW_TEXT_GLYPH) { &rows[i * 16], cached[i].wide };
+    }
+    return glyphs;
 }
 
 RESULT Fonts_Load(TEXT_FONT *const font)
 {
     font->rom = nullptr;
-    for (size_t i = 0; i < ARRAY_SIZE(m_FontCandidates); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_FontFiles); i++) {
         const void *data;
         size_t size;
-        if (FontRegistry_FindFile(m_FontCandidates[i][0], &data, &size)
+        if (FontRegistry_FindFile(m_FontFiles[i][0], &data, &size)
             && Result_Log(
-                FontRom_Open(
-                    m_FontCandidates[i][0], m_FontCandidates[i][1], &font->rom),
+                FontRom_Open(m_FontFiles[i][0], m_FontFiles[i][1], &font->rom),
                 LOG_LEVEL_WARNING)) {
             return OK;
         }
@@ -151,43 +256,24 @@ void Fonts_Free(TEXT_FONT *const font)
     font->rom = nullptr;
 }
 
-FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *const font)
-{
-    ASSERT(font->rom != nullptr);
-    return (FONTS_TRAM_LOADER) { M_TramRow, font->rom };
-}
-
 RESULT Fonts_ReadGlyphs(
     READER *const reader, const size_t byte_size, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
     *out = (FONTS_TEXT) {};
-    MUST(Reader_Result(reader));
-    FAIL_IF(
-        byte_size > UINT16_MAX || byte_size > Reader_Remaining(reader),
-        "Invalid original graphics text field size");
-    uint8_t *const bytes = Mem_Alloc(byte_size);
-    Reader_ReadBytes(reader, bytes, byte_size);
-    READER buffer;
-    Reader_OpenBuffer(&buffer, bytes, byte_size, nullptr);
-    TEXT_STRING cells = {};
-    RESULT result = Reader_Result(reader);
+    FIELD field;
+    MUST(M_ReadField(reader, byte_size, &field));
+    const size_t cached_size = Mem_ArrSize(field.count, sizeof(CACHED_GLYPH));
+    CACHED_GLYPH *const cached =
+        field.count != 0 ? Mem_Alloc(cached_size) : nullptr;
+    const RESULT result = M_ResolveGraphics(&field, font, cached);
     if (IS_OK(result)) {
-        result = Text_ReadString(&buffer, byte_size, &g_HeapAllocator, &cells);
-    }
-    Reader_Close(&buffer);
-    CACHED_GLYPH *cached = nullptr;
-    if (IS_OK(result)) {
-        cached = Mem_Alloc(Mem_ArrSize((size_t)cells.count, sizeof(*cached)));
-        result = M_Resolve(bytes, &cells, font, cached);
-    }
-    if (IS_OK(result)) {
-        M_Copy(&cells, cached, allocator, out);
+        M_ResolveTram(&field, font->rom, allocator, &out->tram);
+        out->glyphs = M_CopyGraphics(cached, field.count, allocator);
+        out->count = (int32_t)field.count;
     }
     Mem_Free(cached);
-    Mem_Free((void *)cells.glyphs);
-    Mem_Free((void *)cells.text);
-    Mem_Free(bytes);
+    Mem_Free(field.bytes);
     return result;
 }
 
@@ -204,4 +290,29 @@ RESULT Fonts_LoadText(
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
+}
+
+RESULT Fonts_ReadTramText(
+    READER *const reader, const size_t byte_size, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, FONTS_TRAM_TEXT *const out)
+{
+    *out = (FONTS_TRAM_TEXT) {};
+    FAIL_IF(font->rom == nullptr, "Invalid text font");
+    FIELD field;
+    MUST(M_ReadField(reader, byte_size, &field));
+    M_ResolveTram(&field, font->rom, allocator, out);
+    Mem_Free(field.bytes);
+    return OK;
+}
+
+RESULT Fonts_LoadTramGlyph(
+    const TEXT_FONT *const font, const uint32_t code_point,
+    TEXT_GLYPH *const out)
+{
+    memset(out, 0, sizeof(*out));
+    FAIL_IF(font->rom == nullptr, "Invalid text font");
+    FAIL_IF(
+        !FontRom_Glyph(font->rom, code_point, out->rows, &out->advance),
+        "Unsupported text font code point");
+    return OK;
 }

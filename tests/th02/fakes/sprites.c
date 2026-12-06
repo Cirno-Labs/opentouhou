@@ -42,7 +42,8 @@ RESULT Sprites_LoadStage(
 }
 
 RESULT Sprites_LoadGameplay(
-    VFS *files, const ALLOCATOR *allocator, GAMEPLAY_ASSETS *out)
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    GAMEPLAY_ASSETS *out)
 {
     Fake_Called("Sprites_LoadGameplay");
     return Fake_GetReturn("Sprites_LoadGameplay", 0) != 0
@@ -60,8 +61,8 @@ RESULT Sprites_LoadBomb(
 }
 
 void Sprites_BuildBombTail(
-    const FONTS_TRAM_LOADER *font, bool demo,
-    const uint8_t slack[BOMB_TAIL_SLACK], uint8_t out[BOMB_TAIL_SIZE])
+    const TEXT_GLYPH *glyph, bool demo, const uint8_t slack[BOMB_TAIL_SLACK],
+    uint8_t out[BOMB_TAIL_SIZE])
 {
     Fake_Called("Sprites_BuildBombTail");
 }

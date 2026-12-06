@@ -39,7 +39,7 @@ TEST(hud_tallies_preserve_signed_blanking_and_right_edge_spill)
 
 TEST(hud_power_keeps_zero_quirk_and_returns_shot_level)
 {
-    Text_InitRam();
+    TestTram_Init();
     CHECK_EQ_INT(Hud_DrawPower(0), 0);
     CHECK_EQ_INT(TestTram_Code(20 * 80 + 62), 0x3f56);
     CHECK_EQ_INT(TestTram_Attribute(20 * 80 + 62), 0x41);
@@ -55,7 +55,7 @@ TEST(hud_power_keeps_zero_quirk_and_returns_shot_level)
 
 TEST(numbers_skip_leading_zeros_and_show_the_last_only_when_asked)
 {
-    Text_InitRam();
+    TestTram_Init();
     Text_PutNumber(10, 2, 5, 304, TRAM_GREEN, true);
     for (unsigned i = 0; i < 2; i++) {
         CHECK_EQ_INT(TestTram_Code(2 * TRAM_COLUMNS + 10 + i * 2), 0);
@@ -63,7 +63,7 @@ TEST(numbers_skip_leading_zeros_and_show_the_last_only_when_asked)
     const uint16_t three = ((GAIJI_DIGIT_0 + 3 - 128) << 8) | 0x57;
     CHECK_EQ_INT(TestTram_Code(2 * TRAM_COLUMNS + 14), three);
     CHECK_EQ_INT(TestTram_Attribute(2 * TRAM_COLUMNS + 14), TRAM_GREEN);
-    Text_InitRam();
+    TestTram_Init();
     Text_PutNumber(10, 2, 3, 0, TRAM_WHITE, false);
     for (unsigned i = 0; i < 6; i++) {
         CHECK_EQ_INT(TestTram_Code(2 * TRAM_COLUMNS + 10 + i), 0);
