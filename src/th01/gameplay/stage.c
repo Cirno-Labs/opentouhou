@@ -7,7 +7,6 @@
 #include "th01/display/text.h"
 #include "th01/display/tram.h"
 #include "th01/display/video.h"
-#include "th01/gameplay/life.h"
 #include "th01/gameplay/state.h"
 #include "th01/hud.h"
 #include "th01/items.h"
@@ -154,7 +153,6 @@ static void M_StageReady(void)
     }
     Player_StopActions();
     Stage_Ready();
-    Gameplay_BeginLife();
 }
 
 void Gameplay_BeginStageStart(void)
@@ -162,31 +160,31 @@ void Gameplay_BeginStageStart(void)
     m_StagePhase = GP_STAGE_BEGIN;
 }
 
-bool Gameplay_StepStageStart(
+GAMEPLAY_STAGE_START Gameplay_StepStageStart(
     const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_StagePhase) {
     case GP_STAGE_BEGIN:
         M_StageBegin(host_tick);
-        return true;
+        return GAMEPLAY_STAGE_START_RUNNING;
     case GP_STAGE_BOSS_SETUP:
         if (!Gameplay_BossCall(
                 Gameplay_Boss()->resume_setup, nullptr, host_tick)) {
-            return false;
+            return GAMEPLAY_STAGE_START_WAIT;
         }
         M_HookBossHp();
         M_StageBackground();
-        return true;
+        return GAMEPLAY_STAGE_START_RUNNING;
     case GP_STAGE_FINAL_ENTRANCE:
         if (!Gameplay_BossCall(
                 Gameplay_Boss()->resume_entrance, nullptr, host_tick)) {
-            return false;
+            return GAMEPLAY_STAGE_START_WAIT;
         }
         M_StageReady();
-        return true;
+        return GAMEPLAY_STAGE_START_DONE;
     case GP_STAGE_OBJECT_ENTRANCE:
         if (!StageObjects_ResumeEntrance(Gameplay_StageSprites())) {
-            return false;
+            return GAMEPLAY_STAGE_START_WAIT;
         }
         if (g_Stage->first_stage) {
             Gameplay_CopyPage(0, 1);
@@ -208,10 +206,10 @@ bool Gameplay_StepStageStart(
             M_Line("STAGE");
             m_StagePhase = GP_STAGE_LABEL;
         }
-        return true;
+        return GAMEPLAY_STAGE_START_RUNNING;
     case GP_STAGE_TITLE:
         if (!Wait_DelayReady(8)) {
-            return false;
+            return GAMEPLAY_STAGE_START_WAIT;
         }
         if (++m_TitleFrame < 6) {
             M_TitleChar();
@@ -219,10 +217,10 @@ bool Gameplay_StepStageStart(
             M_Line("STAGE");
             m_StagePhase = GP_STAGE_LABEL;
         }
-        return true;
+        return GAMEPLAY_STAGE_START_RUNNING;
     case GP_STAGE_LABEL:
         if (!Wait_DelayReady(35)) {
-            return false;
+            return GAMEPLAY_STAGE_START_WAIT;
         }
         {
             const uint32_t number = (uint32_t)(g_Session->stage_id + 1);
@@ -233,14 +231,14 @@ bool Gameplay_StepStageStart(
             Tram_PutLine16(glyphs, 2, TRAM_RED, TRAM_BLACK);
         }
         m_StagePhase = GP_STAGE_NUMBER;
-        return true;
+        return GAMEPLAY_STAGE_START_RUNNING;
     case GP_STAGE_NUMBER:
         if (!Wait_DelayReady(35)) {
-            return false;
+            return GAMEPLAY_STAGE_START_WAIT;
         }
         Tram_Clear();
         M_StageReady();
-        return true;
+        return GAMEPLAY_STAGE_START_DONE;
     }
-    return true;
+    return GAMEPLAY_STAGE_START_RUNNING;
 }

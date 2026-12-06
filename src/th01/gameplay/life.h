@@ -11,9 +11,6 @@
 // Enters the stage start, which the life steps run before the life begins.
 void Gameplay_BeginStage(void);
 
-// Enters the life at its first step.
-void Gameplay_BeginLife(void);
-
 // Runs one step of the life and returns whether the tick goes on.
 bool Gameplay_StepLife(const INPUT_SAMPLE *raw, uint64_t host_tick);
 

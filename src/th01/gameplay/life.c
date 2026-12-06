@@ -208,16 +208,20 @@ void Gameplay_BeginStage(void)
     m_LifePhase = GP_LIFE_STAGE;
 }
 
-void Gameplay_BeginLife(void)
-{
-    m_LifePhase = GP_LIFE_BEGIN;
-}
-
 bool Gameplay_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_LifePhase) {
     case GP_LIFE_STAGE:
-        return Gameplay_StepStageStart(raw, host_tick);
+        switch (Gameplay_StepStageStart(raw, host_tick)) {
+        case GAMEPLAY_STAGE_START_WAIT:
+            return false;
+        case GAMEPLAY_STAGE_START_RUNNING:
+            return true;
+        case GAMEPLAY_STAGE_START_DONE:
+            m_LifePhase = GP_LIFE_BEGIN;
+            return true;
+        }
+        return true;
     case GP_LIFE_BEGIN:
         M_LifeBegin(raw, host_tick);
         return true;
