@@ -10,7 +10,7 @@
 #include "tests/th02/th02_vsync.h"
 #include "th02/input.h"
 #include "th02/program.h"
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/wait.h"
 
 #include "core/base/utils.h"
@@ -42,7 +42,7 @@ static void M_Init(void)
         fake_ProgramUserFiles = TestSaves_Mount("scores-user");
     }
     TestSaves_InitScores(nullptr);
-    SCORES_ASSETS *const assets = &fake_Assets.scores;
+    HIGH_SCORES_ASSETS *const assets = &fake_Assets.scores;
     for (int i = 0; i < 16; i++) {
         assets->palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
     }
@@ -62,7 +62,7 @@ static bool M_Update(const SCENE_STRATEGY *const scene, const bool vsync)
     Input_Latch(&m_Input);
     const int notifies = Fake_CallCount("Scene_Notify");
     scene->update();
-    CHECK(IS_OK(Scores_FlushSaves()));
+    CHECK(IS_OK(HighScores_FlushSaves()));
     m_Saved = Vfs_Exists(fake_ProgramUserFiles, "HUUHI.DAT");
     if (m_Saved) {
         CHECK(IS_OK(Vfs_Remove(fake_ProgramUserFiles, "HUUHI.DAT")));
@@ -104,7 +104,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
 {
     for (size_t ending = 0; ending < 2; ending++) {
         M_BeginEntry(123456, ending != 0);
-        const HIGH_SCORE_LIST *const lists = g_Scores->lists;
+        const HIGH_SCORE_LIST *const lists = g_HighScores->lists;
         const HIGH_SCORE *const entry = &lists[1].entries[0];
         CHECK_EQ_INT(entry->score, 123456);
         CHECK_EQ_INT(entry->stage, ending != 0 ? 127 : 2);
@@ -138,7 +138,7 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
 TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
 {
     M_BeginEntry(999, false);
-    const HIGH_SCORES saved = *g_Scores;
+    const HIGH_SCORES saved = *g_HighScores;
     for (size_t frame = 0; frame < 8; frame++) {
         CHECK(!M_Update(&g_SceneScoreEntry, true));
     }
@@ -155,16 +155,16 @@ TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
         CHECK(!m_Saved);
     }
     CHECK(done);
-    CHECK(memcmp(&saved, g_Scores, sizeof(saved)) == 0);
+    CHECK(memcmp(&saved, g_HighScores, sizeof(saved)) == 0);
     TestVideo_Free();
 }
 
 TEST(main_registration_score_uses_modulo_arithmetic_and_full_continue_word)
 {
-    CHECK_EQ_INT(Scores_GetMainScore(12345, 7), 123457);
-    CHECK_EQ_INT(Scores_GetMainScore(INT32_MIN, UINT16_MAX), 65535);
-    CHECK_EQ_INT(Scores_GetMainScore(INT32_MAX, 0), -10);
-    CHECK_EQ_INT(Scores_GetMainScore(-1, UINT16_MAX), 65525);
+    CHECK_EQ_INT(HighScores_GetMainScore(12345, 7), 123457);
+    CHECK_EQ_INT(HighScores_GetMainScore(INT32_MIN, UINT16_MAX), 65535);
+    CHECK_EQ_INT(HighScores_GetMainScore(INT32_MAX, 0), -10);
+    CHECK_EQ_INT(HighScores_GetMainScore(-1, UINT16_MAX), 65525);
 }
 
 // Begins the browse from the title's menu, for 2000 frames, with Shot
@@ -261,7 +261,7 @@ TEST(view_table_uses_live_difficulty_and_preserves_blank_digits_and_raw_dates)
 {
     M_Init();
     Settings_Set(&(SETTINGS) { .difficulty = 2 });
-    HIGH_SCORES high_scores = *g_Scores;
+    HIGH_SCORES high_scores = *g_HighScores;
     HIGH_SCORE_LIST *const list = &high_scores.lists[2];
     list->entries[0].score = 0;
     list->entries[1].score = -1;
@@ -270,7 +270,7 @@ TEST(view_table_uses_live_difficulty_and_preserves_blank_digits_and_raw_dates)
     list->entries[0].month = 255;
     list->entries[0].day = 31;
     TestSaves_InitScores(&high_scores);
-    const HIGH_SCORES before = *g_Scores;
+    const HIGH_SCORES before = *g_HighScores;
     TestVSync_Set(0, 0, 0);
     Input_Latch(&m_Input);
     CHECK(IS_OK(g_SceneScoreBrowse.begin(SCENE_TITLE)));
@@ -288,6 +288,6 @@ TEST(view_table_uses_live_difficulty_and_preserves_blank_digits_and_raw_dates)
     CHECK_EQ_INT(TestTram_Code(7 * 80 + 65), '1');
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 8), 0x2157);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 10), 0x2057);
-    CHECK(memcmp(&before, g_Scores, sizeof(before)) == 0);
+    CHECK(memcmp(&before, g_HighScores, sizeof(before)) == 0);
     TestVideo_Free();
 }

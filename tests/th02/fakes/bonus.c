@@ -3,7 +3,7 @@
 #include "tests/th02/fakes/fake.h"
 #include "th02/gameplay.h"
 #include "th02/program.h"
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 
 static RESULT M_Begin(const SCENE from)
 {
@@ -20,7 +20,7 @@ static void M_Update(void)
         return;
     }
     if (g_Session->stage == STAGE_EXTRA) {
-        Scores_MarkClear(g_Session->shot_type, true, 0);
+        HighScores_MarkClear(g_Session->shot_type, true, 0);
         Session_FinishStory();
     } else {
         Session_AdvanceStage();

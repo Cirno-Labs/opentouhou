@@ -1,4 +1,4 @@
-#include "th02/assets/loaders/scores.h"
+#include "th02/assets/loaders/high_scores.h"
 
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/sprites.h"
@@ -38,9 +38,9 @@ static const char *const m_ShotTypes[] = {
     "攻撃",
 };
 
-RESULT ScoresAssets_Load(
+RESULT HighScoresAssets_Load(
     VFS *const files, const ALLOCATOR *const allocator,
-    SCORES_ASSETS *const assets)
+    HIGH_SCORES_ASSETS *const assets)
 {
     PATTERN_BANK bank;
     MUST(Sprites_LoadScoreHeader(files, allocator, &bank));

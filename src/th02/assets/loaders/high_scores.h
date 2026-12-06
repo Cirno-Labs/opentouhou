@@ -13,8 +13,8 @@ typedef struct {
     GFX_COLOR palette[16];
     TEXT_STRING header;
     TEXT_STRING shot_types[3];
-} SCORES_ASSETS;
+} HIGH_SCORES_ASSETS;
 
 // Loads the score view's header sprites, op_h.rgb palette and text.
-RESULT ScoresAssets_Load(
-    VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *out);
+RESULT HighScoresAssets_Load(
+    VFS *files, const ALLOCATOR *allocator, HIGH_SCORES_ASSETS *out);

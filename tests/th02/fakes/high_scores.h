@@ -1,9 +1,9 @@
 #pragma once
 
-// A fake th02/scenes/scores.c: the score entry completes when the test
+// A fake th02/scenes/high_scores.c: the score entry completes when the test
 // sets fake_Scores.complete, and every recorded clear queues a save.
 
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 
 typedef struct {
     bool complete;

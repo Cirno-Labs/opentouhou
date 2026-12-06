@@ -4,11 +4,11 @@
 #include "th01/scenes/ending.h"
 #include "th01/scenes/game_over.h"
 #include "th01/scenes/gameplay.h"
+#include "th01/scenes/high_scores.h"
 #include "th01/scenes/logo.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/pause.h"
 #include "th01/scenes/route_select.h"
-#include "th01/scenes/scores.h"
 #include "th01/scenes/title.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {

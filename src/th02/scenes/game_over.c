@@ -5,7 +5,7 @@
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/player.h"
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/score.h"
 #include "th02/session.h"
 #include "th02/wait.h"
@@ -234,7 +234,7 @@ static RESULT M_Begin(SCENE)
     }
     Score_Commit();
     Session_Store(
-        Scores_GetMainScore(g_Score->value, g_Session->continues_used),
+        HighScores_GetMainScore(g_Score->value, g_Session->continues_used),
         g_Score->lives, g_Score->bombs);
     Session_StorePower((int8_t)g_Player->power);
     M_Start(g_Session);

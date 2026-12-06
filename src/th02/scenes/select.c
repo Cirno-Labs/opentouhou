@@ -8,7 +8,7 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/session.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
@@ -365,7 +365,7 @@ static RESULT M_Begin(SCENE)
     Text_ClearConsole();
     CLEARS clears;
     memset(&clears, 0, sizeof(clears));
-    Saves_GetClears(g_Scores, &clears);
+    Saves_GetClears(g_HighScores, &clears);
     memset(&m_Select, 0, sizeof(m_Select));
     m_Select.assets = &g_Assets->select;
     M_BeginRender(

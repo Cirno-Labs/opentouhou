@@ -7,8 +7,8 @@
 #include "th02/input.h"
 #include "th02/performance.h"
 #include "th02/program.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/scenes/pause.h"
-#include "th02/scenes/scores.h"
 #include "th02/score.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
@@ -33,7 +33,7 @@ static void M_Start(void)
     Gameplay_Begin(
         &assets->gameplay,
         demo ? &assets->demos[session->demo_num - 1] : nullptr,
-        g_Scores->lists[session->difficulty].entries[0].score,
+        g_HighScores->lists[session->difficulty].entries[0].score,
         g_Settings->fix_bomb_transition_overread);
     Gameplay_BeginStage(
         &assets->stages[session->stage],
@@ -49,14 +49,14 @@ static void M_Ending(const bool extra)
     if (!extra) {
         Palette_SetTone(0);
         if (session->continues_used == 0) {
-            Scores_MarkClear(
+            HighScores_MarkClear(
                 session->shot_type, false, session->continues_used);
         }
     } else {
         Score_Commit();
     }
     Session_Store(
-        Scores_GetMainScore(g_Score->value, session->continues_used),
+        HighScores_GetMainScore(g_Score->value, session->continues_used),
         g_Score->lives, g_Score->bombs);
     Session_RaiseHighest(g_Score->value);
     if (session->difficulty != SESSION_EXTRA_DIFFICULTY) {

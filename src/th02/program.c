@@ -19,7 +19,7 @@
 #include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/player.h"
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/scenes/title.h"
 #include "th02/score.h"
 #include "th02/session.h"
@@ -82,7 +82,7 @@ static RESULT M_LoadSceneAssets(VFS *const files)
     MUST(OptionsAssets_Load(&font, allocator, &m_Assets.options));
     MUST(MusicRoomAssets_Load(files, &font, allocator, &m_Assets.music_room));
     MUST(SelectAssets_Load(files, &font, allocator, &m_Assets.select));
-    MUST(ScoresAssets_Load(files, allocator, &m_Assets.scores));
+    MUST(HighScoresAssets_Load(files, allocator, &m_Assets.scores));
     return EndingAssets_Load(files, &font, allocator, &m_Assets.ending);
 }
 
@@ -270,7 +270,7 @@ static bool M_FinishTick(void)
     if (!m_Program.initialized) {
         return true;
     }
-    bool success = Result_Log(Scores_FlushSaves(), LOG_LEVEL_ERROR);
+    bool success = Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR);
     if (Audio_Failed()) {
         const RESULT error = Audio_TakeError();
         Result_Log(error, LOG_LEVEL_ERROR);
