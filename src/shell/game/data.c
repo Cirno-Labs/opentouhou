@@ -1,4 +1,4 @@
-#include "shell/data.h"
+#include "shell/game/data.h"
 
 #include "core/archive/formats/hdi.h"
 #include "core/archive/formats/zip.h"
@@ -9,7 +9,7 @@
 
 #include <string.h>
 
-char *ShellData_FindRoot(const ARCHIVE *const archive)
+char *Shell_FindDataRoot(const ARCHIVE *const archive)
 {
     const char *root = nullptr;
     size_t root_size = 0;
@@ -123,7 +123,7 @@ static RESULT M_OpenFile(const char *const path, ARCHIVE **const out)
     return result;
 }
 
-RESULT ShellData_Mount(
+RESULT Shell_MountData(
     VFS *const files, const char *const path, const char *const marker)
 {
     FILE_TYPE type;
@@ -134,7 +134,7 @@ RESULT ShellData_Mount(
     MUST(M_OpenFile(path, &archive));
     char *root = marker != nullptr ? M_FindMarker(archive, marker) : nullptr;
     if (root == nullptr) {
-        root = ShellData_FindRoot(archive);
+        root = Shell_FindDataRoot(archive);
     }
     Vfs_MountSource(files, "", Archive_ToSource(archive, root), 0);
     Mem_Free(root);

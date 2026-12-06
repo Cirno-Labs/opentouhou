@@ -20,8 +20,7 @@
 #include "core/io/reader.h"
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
-#include "shell/game/builtin.h"
-#include "shell/game/files.h"
+#include "shell/game.h"
 #include "shell/game/fonts.h"
 
 #include <SDL3/SDL_stdinc.h>
@@ -201,8 +200,8 @@ static RESULT M_SetStart(const char *const name, const char *const value)
 // bomb profile.
 static RESULT M_Start(void)
 {
-    MUST(ShellBuiltin_Mount(Shell_GetFiles()));
-    MUST(ShellFonts_Reset(false));
+    MUST(Shell_MountBuiltinFiles(Shell_GetFiles()));
+    MUST(Shell_ResetFonts(false));
     M_MountUserFiles();
     Settings_Reset();
     m_StartApplied = false;

@@ -8,6 +8,6 @@
 typedef struct {
     bool screenshot;
     bool fullscreen;
-} HOTKEYS;
+} SHELL_HOTKEYS;
 
-extern const INPUT_SCHEMA g_HotkeysSchema;
+extern const INPUT_SCHEMA g_ShellHotkeysSchema;

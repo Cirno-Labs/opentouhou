@@ -12,12 +12,12 @@ if node.found()
 endif
 
 test(
-  'shell/game/request_queue',
+  'shell/game/requests',
   executable(
-    'test_request_queue',
-    'test_request_queue.c',
+    'test_requests',
+    'test_requests.c',
     '../input_backend_fake.c',
-    '../../src/shell/game/request_queue.c',
+    '../../src/shell/game/requests.c',
     implicit_include_directories: false,
     link_with: [
       core_input_lib, core_config_lib, core_ini_lib, core_io_lib,
@@ -55,6 +55,7 @@ test(
     '../../src/shell/game/clock.c',
     implicit_include_directories: false,
     link_with: test_lib,
+    dependencies: [sdl3],
   ),
   suite: 'unit',
 )
@@ -76,11 +77,11 @@ test(
 )
 
 test(
-  'shell/data',
+  'shell/game/data',
   executable(
     'test_shell_data',
     'test_shell_data.c',
-    '../../src/shell/data.c',
+    '../../src/shell/game/data.c',
     implicit_include_directories: false,
     link_with: [
       core_vfs_lib, core_archive_lib, core_hash_lib, core_io_lib,
@@ -123,30 +124,18 @@ test(
 # Runs the shell's start up to the data check, which fails before SDL
 # opens a window.
 test(
-  'shell/game/host',
+  'shell/game/run',
   executable(
-    'test_shell_host',
-    'test_shell_host.c',
+    'test_shell_run',
+    'test_shell_run.c',
     implicit_include_directories: false,
     link_with: [test_lib, builtin_libs['th06']],
     dependencies: [shell_game_dep, sdl3],
   ),
   env: {
-    'TEST_DIR': tests_tmp / 'shell_host',
+    'TEST_DIR': tests_tmp / 'shell_run',
     'SDL_VIDEODRIVER': 'dummy',
   },
-  suite: 'unit',
-)
-
-test(
-  'shell/game/tick_rate',
-  executable(
-    'test_tick_rate',
-    'test_tick_rate.c',
-    '../../src/shell/game/tick_rate.c',
-    implicit_include_directories: false,
-    link_with: test_lib,
-  ),
   suite: 'unit',
 )
 

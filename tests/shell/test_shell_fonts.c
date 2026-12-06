@@ -14,7 +14,7 @@
 TEST(the_built_in_fonts_follow_the_font_option)
 {
     CHECK(IS_OK(Font_Init()));
-    CHECK(IS_OK(ShellFonts_Reset(false)));
+    CHECK(IS_OK(Shell_ResetFonts(false)));
     FONT *gothic = nullptr;
     FONT *ui = nullptr;
     const bool has_gothic =
@@ -51,8 +51,8 @@ TEST(a_folder_adds_its_fonts_and_font_files)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(IS_OK(Vfs_MountDir(files, "", dir, 0, false)));
     FontRegistry_Reset(false);
-    ShellFonts_AddDir(files, "missing");
-    ShellFonts_AddDir(files, "fonts");
+    Shell_AddFontDir(files, "missing");
+    Shell_AddFontDir(files, "fonts");
     FONT *opened = nullptr;
     CHECK(Result_Ignore(FontRegistry_Open("IPAPGothic", 30, &opened)));
     Font_Free(opened);

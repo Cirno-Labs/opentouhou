@@ -4,8 +4,7 @@
 #include "tests/th02/fakes/program.h"
 #include "th02/wait.h"
 
-#include "shell/game/files.h"
-#include "shell/game/requests.h"
+#include "shell/game.h"
 
 static PROGRAM_KIND m_Kind;
 

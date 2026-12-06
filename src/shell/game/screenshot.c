@@ -53,7 +53,7 @@ static RESULT M_Path(
     return OK;
 }
 
-RESULT Screenshot_Save(
+RESULT Shell_SaveScreenshot(
     const char *const user_dir, const char *const game_id,
     const SHELL_SETTINGS *const settings)
 {

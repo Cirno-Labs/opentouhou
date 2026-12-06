@@ -17,8 +17,7 @@
 #include "core/base/assert.h"
 #include "core/base/hook.h"
 #include "pc98/zun/palette.h"
-#include "shell/game/files.h"
-#include "shell/game/requests.h"
+#include "shell/game.h"
 
 #include <string.h>
 

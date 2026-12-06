@@ -16,8 +16,7 @@
 #include "core/base/utils.h"
 #include "core/config.h"
 #include "core/io/file.h"
-#include "shell/game/builtin.h"
-#include "shell/game/files.h"
+#include "shell/game.h"
 #include "shell/game/fonts.h"
 
 #include <inttypes.h>
@@ -80,8 +79,8 @@ static RESULT M_SetStart(const char *const name, const char *const value)
 // that the original lacks.
 static RESULT M_Start(void)
 {
-    MUST(ShellBuiltin_Mount(Shell_GetFiles()));
-    MUST(ShellFonts_Reset(false));
+    MUST(Shell_MountBuiltinFiles(Shell_GetFiles()));
+    MUST(Shell_ResetFonts(false));
     Settings_Reset();
     SETTINGS settings = *g_Settings;
     settings.fix_debouncing = false;

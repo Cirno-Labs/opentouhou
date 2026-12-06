@@ -78,8 +78,8 @@ group of related modules together in one folder.
 ## Program structure
 
 Each game owns its entry point: one entry file defines SDL3's main
-callbacks and forwards each of them to `shell/game`. `shell/game` owns
-the main loop and drives the game through one table that the game
+callbacks and forwards each of them to `shell/game`. `shell/game/run`
+owns the main loop and drives the game through one table that the game
 passes to it:
 
 ```c
@@ -223,7 +223,8 @@ core/config   our settings
 core/input    devices, bindings, per-player input for each tick
 shell         folder rules, the log file, fatal error boxes, the
               built-in fonts, the scene driver
-shell/game    main loop, window, frame pacing, the GAME_DESC driver
+shell/game    the GAME_DESC driver and main loop (run), and the game's
+              files, settings, input, window and clock
 pc98/opna     YM2608 register, timer and sample synthesis
 pc98/mdrv     MDRV data readers and the MDRV98 driver on one OPNA
 pc98/pmd      PMD 4.8 songs, EFC effects and OPN driver playback
