@@ -10,7 +10,7 @@
 #define M_SECTION_SIZE 206
 #define M_DIGIT_ZERO 32
 
-static char M_NameCharacter(const uint8_t glyph)
+static char M_NameByte(const uint8_t glyph)
 {
     if (glyph <= 12) {
         return (char)('A' + glyph);
@@ -37,18 +37,18 @@ static char M_NameCharacter(const uint8_t glyph)
     }
 }
 
-static uint8_t M_NameGlyph(const char character)
+static uint8_t M_NameGlyph(const char byte)
 {
-    if (character >= 'A' && character <= 'M') {
-        return (uint8_t)(character - 'A');
+    if (byte >= 'A' && byte <= 'M') {
+        return (uint8_t)(byte - 'A');
     }
-    if (character >= 'N' && character <= 'Z') {
-        return (uint8_t)(character - 'N' + 16);
+    if (byte >= 'N' && byte <= 'Z') {
+        return (uint8_t)(byte - 'N' + 16);
     }
-    if (character >= '0' && character <= '9') {
-        return (uint8_t)(character - '0' + M_DIGIT_ZERO);
+    if (byte >= '0' && byte <= '9') {
+        return (uint8_t)(byte - '0' + M_DIGIT_ZERO);
     }
-    switch (character) {
+    switch (byte) {
     case ' ':
         return 14;
     case '.':
@@ -88,7 +88,7 @@ static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
     for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
         for (size_t letter = 0; letter < HIGH_SCORES_NAME_LENGTH; letter++) {
             section.records[place].name[HIGH_SCORES_NAME_LENGTH - 1 - letter] =
-                M_NameCharacter(Reader_ReadU8(&payload));
+                M_NameByte(Reader_ReadU8(&payload));
         }
     }
     section.cleared = Reader_ReadU8(&payload);

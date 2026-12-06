@@ -39,13 +39,13 @@ void Fonts_Free(TEXT_FONT *const font)
 }
 
 RESULT Fonts_LoadGlyph(
-    const TEXT_FONT *const font, const char *const character,
+    const TEXT_FONT *const font, const char *const code_point,
     TEXT_GLYPH *const out)
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(font->rom == nullptr, "Invalid graphics font");
     char *bytes;
-    MUST(Cp932_Encode(character, strlen(character), &bytes));
+    MUST(Cp932_Encode(code_point, strlen(code_point), &bytes));
     const size_t size = strlen(bytes);
     const uint8_t lead = (uint8_t)bytes[0];
     const uint8_t trail = size == 2 ? (uint8_t)bytes[1] : 0;
@@ -62,7 +62,7 @@ RESULT Fonts_LoadGlyph(
         }
         jis = (row << 8) | column;
     } else {
-        FAIL_IF(size != 1, "Expected one graphics text character");
+        FAIL_IF(size != 1, "Expected one graphics text byte");
         if (lead >= 0xa1 && lead <= 0xdf) {
             jis = lead + 0x2980;
         } else if (lead >= 0x21 && lead <= 0x7e) {
@@ -107,9 +107,9 @@ RESULT Fonts_LoadText(
             Allocator_Free(allocator, glyphs, count * sizeof(*glyphs));
             return FAIL("Invalid UTF-8 graphics text");
         }
-        char character[5] = {};
-        memcpy(character, p, size);
-        const RESULT result = Fonts_LoadGlyph(font, character, &glyphs[at++]);
+        char code_point[5] = {};
+        memcpy(code_point, p, size);
+        const RESULT result = Fonts_LoadGlyph(font, code_point, &glyphs[at++]);
         if (!IS_OK(result)) {
             Allocator_Free(allocator, glyphs, count * sizeof(*glyphs));
             return result;
@@ -137,7 +137,7 @@ RESULT Fonts_LoadTramGlyph(
     FAIL_IF(font->rom == nullptr, "Invalid text font");
     FAIL_IF(
         !FontRom_Glyph(font->rom, code_point, out->rows, &out->advance),
-        "Unsupported text font character");
+        "Unsupported text font code point");
     return OK;
 }
 

@@ -154,9 +154,9 @@ static void M_Row(const size_t place)
         M_Glyph(33 + place, 24, top, highlight);
     }
     for (size_t letter = 0; letter < HIGH_SCORES_NAME_LENGTH; letter++) {
-        const char character = record->name[letter];
-        if (character != ' ') {
-            const char *const glyph = strchr(m_Alphabet, character);
+        const char byte = record->name[letter];
+        if (byte != ' ') {
+            const char *const glyph = strchr(m_Alphabet, byte);
             ASSERT(glyph != nullptr);
             M_Glyph(
                 (uint8_t)(glyph - m_Alphabet), 72 + (int16_t)letter * 24, top,
