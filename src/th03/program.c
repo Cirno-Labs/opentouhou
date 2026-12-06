@@ -87,8 +87,8 @@ static RESULT M_Init(void)
     MUST(Fonts_Load(&m_Font));
     MUST(TitleAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));
-    MUST(SelectionAssets_Load(
-        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.selection));
+    MUST(SelectAssets_Load(
+        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.select));
     MUST(StageIntroAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.stage_intro));
@@ -130,7 +130,7 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
     switch (scene) {
     case SCENE_OPENING:
     case SCENE_TITLE:
-    case SCENE_SELECTION:
+    case SCENE_SELECT:
     case SCENE_MUSIC_ROOM:
         return PROGRAM_OPENING;
     case SCENE_BATTLE:

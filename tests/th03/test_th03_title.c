@@ -155,7 +155,7 @@ TEST(return_fade_stays_complete_after_a_counter_reset)
     ARENA arena;
     M_InitReveal(&arena);
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));
-    CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_SELECTION)));
+    CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_SELECT)));
     for (size_t edge = 0; edge < 26; edge++) {
         Wait_VSync();
         M_Revealed();

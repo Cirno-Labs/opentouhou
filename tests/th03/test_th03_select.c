@@ -6,7 +6,7 @@
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/scenes/selection.h"
+#include "th03/scenes/select.h"
 
 #include "core/base/arena.h"
 
@@ -16,10 +16,10 @@ typedef struct {
     ARENA arena;
 } FIXTURE;
 
-// Enters the selection the session's mode asks for, from the title.
+// Enters the character select the session's mode asks for, from the title.
 static void M_Begin(void)
 {
-    CHECK(Result_Ignore(g_SceneSelection.begin(SCENE_TITLE)));
+    CHECK(Result_Ignore(g_SceneSelect.begin(SCENE_TITLE)));
 }
 
 // Starts a story or a versus mode with the settings and, when unlocked,
@@ -45,11 +45,11 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
-    Arena_Init(&fixture->arena, "TH03 selection test", 2 * 1024 * 1024);
+    Arena_Init(&fixture->arena, "TH03 select test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Palette_Init();
     Text_InitRam();
-    SELECTION_ASSETS *const assets = &fake_Assets.selection;
+    SELECT_ASSETS *const assets = &fake_Assets.select;
     TEXT_GLYPH *const gaiji = fake_Assets.title.gaiji;
     const SPRITE_PIXEL *const pixels =
         Arena_AllocZ(&fixture->arena, 192 * 192 * 2 * sizeof(SPRITE_PIXEL));
@@ -74,7 +74,7 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     gaiji[0x12].rows[0] = 0x8000;
     gaiji[0x16].rows[0] = 0x8000;
     M_Session(mode, &(const SETTINGS) {}, true);
-    Selection_Init();
+    Select_Init();
     M_Begin();
 }
 
@@ -90,7 +90,7 @@ static STEP M_Poll(const INPUT_FRAME input)
 {
     fake_Input = input;
     Fake_Reset();
-    g_SceneSelection.update();
+    g_SceneSelect.update();
     return (STEP) {
         .next = Fake_CallCount("Scene_Notify") > 0 //
             ? fake_Scene.event
@@ -249,7 +249,7 @@ TEST(cancel_runs_after_confirmation_and_reentry_retains_process_state)
     M_Edges(3, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
     CHECK_EQ_INT(g_Session->paletted[0], 1);
     CHECK_EQ_INT(g_Palette->tone, 200);
-    Selection_Init();
+    Select_Init();
     M_Begin();
     M_Edges(30, (INPUT_FRAME) { .single = GAME_KEY_SHOT });
     CHECK_EQ_INT(g_Palette->tone, 200);

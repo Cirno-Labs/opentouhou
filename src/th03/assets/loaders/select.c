@@ -1,4 +1,4 @@
-#include "th03/assets/loaders/selection.h"
+#include "th03/assets/loaders/select.h"
 
 #include "th03/assets/loaders/pictures.h"
 
@@ -17,13 +17,13 @@ static RESULT M_Sprites(
     MUST(result);
     FAIL_IF(
         out->width != width || out->height != height || out->count != count,
-        "Invalid selection sprite geometry: %s", path);
+        "Invalid select sprite geometry: %s", path);
     return OK;
 }
 
-RESULT SelectionAssets_Load(
+RESULT SelectAssets_Load(
     VFS *const files, const ALLOCATOR *const allocator,
-    SELECTION_ASSETS *const out)
+    SELECT_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     READER reader;
@@ -35,7 +35,7 @@ RESULT SelectionAssets_Load(
     FAIL_IF(
         out->names.width != 64 || out->names.height != 16
             || out->names.count != 18 || out->names.bits_per_pixel != 4,
-        "Invalid selection name patterns");
+        "Invalid select name patterns");
     for (size_t i = 0; i < 9; i++) {
         char path[16];
         snprintf(path, sizeof(path), "%02uSL.CD2", (unsigned)i * 2);

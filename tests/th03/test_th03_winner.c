@@ -55,7 +55,7 @@ static void M_Init(FIXTURE *const fixture)
         fixture->messages[message].rows[message] = 0x8000;
     }
     for (size_t character = 0; character < 9; character++) {
-        fake_Assets.selection.portraits[character] =
+        fake_Assets.select.portraits[character] =
             (SPRITE_BANK) { 1, 1, 2, fixture->faces[character] };
         for (size_t palette = 0; palette < 2; palette++) {
             fixture->faces[character][palette] = (SPRITE_PIXEL) {

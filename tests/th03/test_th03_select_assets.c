@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/assets/loaders/selection.h"
+#include "th03/assets/loaders/select.h"
 
 #include "core/base/arena.h"
 
@@ -57,17 +57,17 @@ static void M_Files(const char *const directory, const uint8_t invalid)
         directory, "SLEX.CD2", 32, invalid == 3 ? 32 : 44, 9, invalid == 4);
 }
 
-TEST(loads_selection_resources_into_allocator_owned_storage)
+TEST(loads_select_resources_into_allocator_owned_storage)
 {
     char *const directory = TestDir_Prepare("complete");
     M_Files(directory, 0);
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
     ARENA arena;
-    Arena_Init(&arena, "selection assets", 8 * 1024 * 1024);
-    SELECTION_ASSETS assets;
+    Arena_Init(&arena, "select assets", 8 * 1024 * 1024);
+    SELECT_ASSETS assets;
     CHECK(Result_Ignore(
-        SelectionAssets_Load(files, Arena_Allocator(&arena), &assets)));
+        SelectAssets_Load(files, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
     CHECK_EQ_INT(assets.palette[0].red, 17);
     CHECK_EQ_INT(assets.palette[0].green, 34);
@@ -99,10 +99,10 @@ TEST(rejects_short_palette_wrong_bank_geometry_and_truncated_planes)
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
         ARENA arena;
-        Arena_Init(&arena, "invalid selection assets", 8 * 1024 * 1024);
-        SELECTION_ASSETS assets;
+        Arena_Init(&arena, "invalid select assets", 8 * 1024 * 1024);
+        SELECT_ASSETS assets;
         CHECK(!Result_Ignore(
-            SelectionAssets_Load(files, Arena_Allocator(&arena), &assets)));
+            SelectAssets_Load(files, Arena_Allocator(&arena), &assets)));
         Vfs_Destroy(files);
         Arena_Free(&arena);
         Mem_Free(directory);

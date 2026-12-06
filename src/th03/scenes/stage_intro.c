@@ -12,7 +12,7 @@
 #include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/program.h"
-#include "th03/scenes/selection.h"
+#include "th03/scenes/select.h"
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
@@ -109,7 +109,7 @@ void StageIntro_DrawBackground(
 
 static void M_Start(
     const STAGE_INTRO_ASSETS *const assets, const GAMEPLAY_ASSETS *const battle,
-    const SELECTION_ASSETS *const portraits, const SESSION *const session)
+    const SELECT_ASSETS *const portraits, const SESSION *const session)
 {
     memset(&m_Intro, 0, sizeof(m_Intro));
     m_Intro.assets = assets;
@@ -228,7 +228,7 @@ static void M_Update(void)
 static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;
-    if (from == SCENE_SELECTION) {
+    if (from == SCENE_SELECT) {
         if (session->mode == SESSION_STORY) {
             ASSERT(Result_Ignore(Session_ChooseOpponents()));
         } else {
@@ -239,8 +239,7 @@ static RESULT M_Begin(const SCENE from)
     Audio_StopSong();
     Shell_RequestSaveSettings();
     M_Start(
-        &g_Assets->stage_intro, &g_Assets->battle, &g_Assets->selection,
-        session);
+        &g_Assets->stage_intro, &g_Assets->battle, &g_Assets->select, session);
     return OK;
 }
 

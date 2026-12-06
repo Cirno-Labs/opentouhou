@@ -228,7 +228,7 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
         CHECK(g_GameDesc.tick(samples));
     }
     Input_Keep(g_Input, true);
-    fake_Scene.stack.scenes[0] = SCENE_SELECTION;
+    fake_Scene.stack.scenes[0] = SCENE_SELECT;
     Program_Enter(SCENE_TITLE);
     fake_Scene.stack.scenes[0] = SCENE_TITLE;
     Program_Enter(SCENE_NONE);
@@ -246,7 +246,7 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     CHECK(g_WaitVSync->count2 != 0);
     CHECK(g_InputKept->single != 0);
     fake_Scene.stack.scenes[0] = SCENE_STAGE_INTRO;
-    Program_Enter(SCENE_SELECTION);
+    Program_Enter(SCENE_SELECT);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAINL);
     CHECK_EQ_INT(g_WaitVSync->count2, 0);
     CHECK_EQ_INT(g_InputKept->single, 0);

@@ -89,8 +89,7 @@ static void M_Init(FIXTURE *const fixture)
     pixels[192 * 192] =
         (SPRITE_PIXEL) { .clear = true, .color = 11, .active = true };
     for (size_t i = 0; i < 9; i++) {
-        fake_Assets.selection.portraits[i] =
-            (SPRITE_BANK) { 192, 192, 2, pixels };
+        fake_Assets.select.portraits[i] = (SPRITE_BANK) { 192, 192, 2, pixels };
     }
     SPRITE_PIXEL *const numbers =
         Arena_AllocZ(&fixture->arena, 32 * 34 * 10 * sizeof(SPRITE_PIXEL));

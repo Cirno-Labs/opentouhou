@@ -107,7 +107,7 @@ void Session_AdvanceSeed(void);
 // Gives a player a character ID.
 void Session_SelectCharacter(uint8_t player, uint8_t paletted);
 
-// Gives both players character ID 1 before a versus selection.
+// Gives both players character ID 1 before a versus character select.
 void Session_ResetCharacters(void);
 
 // Moves a player's character ID to the other palette bank of the same
