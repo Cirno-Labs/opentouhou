@@ -205,9 +205,9 @@ void Hud_DrawBombs(const TEXT_GLYPH gaiji[256], const uint8_t player)
     int16_t x = player == 0 ? 36 : 42;
     const int16_t step = player == 0 ? -2 : 2;
     for (uint8_t i = 0; i < bombs; i++, x += step) {
-        Text_PutGlyph((uint8_t)x, 23, &gaiji[7], TEXT_WHITE);
+        Text_PutGlyph((uint16_t)x, 23, &gaiji[7], TEXT_WHITE);
     }
-    Text_PutGlyph((uint8_t)x, 23, &gaiji[207], TEXT_WHITE);
+    Text_PutGlyph((uint16_t)x, 23, &gaiji[207], TEXT_WHITE);
 }
 
 void Hud_DrawWins(
@@ -282,7 +282,7 @@ void Hud_DrawLives(const TEXT_GLYPH gaiji[256], const uint8_t lives)
 {
     for (uint8_t i = 0; i < lives; i++) {
         const int16_t column = 36 - i * 2;
-        Text_PutGlyph((uint8_t)column, 2, &gaiji[2], TEXT_WHITE);
+        Text_PutGlyph((uint16_t)column, 2, &gaiji[2], TEXT_WHITE);
     }
 }
 

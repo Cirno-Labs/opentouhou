@@ -137,11 +137,12 @@ void Text_PutText(
 
 // Writes one glyph, wide ones by their single code.
 void Text_PutGlyph(
-    uint16_t x, uint16_t y, const TEXT_GLYPH *glyph, uint16_t attribute);
+    uint16_t column, uint16_t row, const TEXT_GLYPH *glyph, uint16_t attribute);
 
 // Sets the attributes of ordered visible cells.
 void Text_FillAttributes(
-    uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t attribute);
+    uint16_t left, uint16_t top, uint16_t right, uint16_t bottom,
+    uint16_t attribute);
 
 // Sets the DOS console's attribute and homes its cursor.
 void Text_InitConsole(uint8_t attribute);
