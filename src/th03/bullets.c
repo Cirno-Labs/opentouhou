@@ -1,7 +1,6 @@
 #include "th03/bullets.h"
 
 #include "th03/collision.h"
-#include "th03/combat.h"
 #include "th03/display/draw.h"
 #include "th03/player.h"
 #include "th03/random.h"
@@ -501,7 +500,7 @@ void Bullets_Update(const BULLET_INPUT *const input)
             bullet->velocity.y = Math16_Wrap(bullet->velocity.y + 1);
         }
         if (bullet->state == BULLET_PELLET
-            && Combat_CheckPellet(
+            && input->check_pellet(
                 bullet->player, bullet->center, &input->frame)) {
             if (!input->blocks_transfer[bullet->player ^ 1]) {
                 bullet->state = BULLET_TRANSFER;

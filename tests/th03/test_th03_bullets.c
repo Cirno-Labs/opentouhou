@@ -234,7 +234,7 @@ TEST(bullet_motion_updates_animation_and_stamps_collisions)
     Collision_Init();
     Bullets_SetAngle(64);
     M_Add(0);
-    const BULLET_INPUT input = {};
+    const BULLET_INPUT input = { .check_pellet = Combat_CheckPellet };
     for (size_t i = 0; i < 8; i++) {
         Collision_Clear();
         Bullets_Update(&input);
@@ -257,7 +257,7 @@ TEST(clouds_convert_to_pellets_before_the_fourth_cel_and_move_one_tick_later)
     Bullets_SetType(BULLET_CLOUD);
     Bullets_SetAngle(64);
     M_Add(0);
-    const BULLET_INPUT input = {};
+    const BULLET_INPUT input = { .check_pellet = Combat_CheckPellet };
     for (size_t i = 0; i < 12; i++) {
         Collision_Clear();
         Bullets_Update(&input);

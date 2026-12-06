@@ -223,7 +223,10 @@ TEST(pellet_collision_awards_score_and_allocates_a_transfer_in_the_same_update)
     Bullets_SetAngle(64);
     Bullets_Add(0, 0, 0, m_Frame.foreground_shift);
     Collision_Clear();
-    const BULLET_INPUT input = { .frame = m_Frame };
+    const BULLET_INPUT input = {
+        .frame = m_Frame,
+        .check_pellet = Combat_CheckPellet,
+    };
     Bullets_Update(&input);
     Score_Commit(0);
     CHECK_EQ_INT(g_Session->scores[0][0], 1);
