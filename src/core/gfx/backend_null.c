@@ -1,4 +1,4 @@
-#include "core/gfx/private.h"
+#include "core/gfx/backend.h"
 
 static RESULT M_Init(
     SDL_Window *const window, const int32_t width, const int32_t height)

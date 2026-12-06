@@ -1,7 +1,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
-#include "core/gfx/private.h"
+#include "core/gfx/backend.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
@@ -481,7 +481,8 @@ static void M_SetRects(
 {
     const GFX_TEXTURE *const texture = batch->texture;
     const bool clamp = m_Backend.pass == GFX_PASS_WINDOW && texture != nullptr
-        && texture->width > 0 && texture->height > 0;
+        && GfxTexture_GetWidth(texture) > 0
+        && GfxTexture_GetHeight(texture) > 0;
     for (int32_t i = 0; i < batch->count; i += 4) {
         const GFX_VERTEX *const quad = &vertices[i];
         const float u[4] = {
@@ -497,8 +498,11 @@ static void M_SetRects(
             quad[3].uv.y,
         };
         float rect[4];
-        if (!clamp || !M_SpanTexels(u, texture->width, &rect[0], &rect[2])
-            || !M_SpanTexels(v, texture->height, &rect[1], &rect[3])) {
+        if (!clamp
+            || !M_SpanTexels(
+                u, GfxTexture_GetWidth(texture), &rect[0], &rect[2])
+            || !M_SpanTexels(
+                v, GfxTexture_GetHeight(texture), &rect[1], &rect[3])) {
             rect[0] = rect[1] = -FLT_MAX;
             rect[2] = rect[3] = FLT_MAX;
         }
@@ -571,10 +575,12 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
     gl->depth_mask(state->depth_write ? GL_TRUE : GL_FALSE);
     gl->uniform_1i(at->color_add, state->color_op == GFX_COLOR_ADD ? 1 : 0);
     gl->uniform_1i(at->alpha_test, state->alpha_test ? 1 : 0);
-    const bool textured = texture != nullptr && texture->handle != nullptr;
+    const M_TEXTURE *const handle =
+        texture != nullptr ? GfxTexture_GetHandle(texture) : nullptr;
+    const bool textured = handle != nullptr;
     gl->uniform_1i(at->textured, textured ? 1 : 0);
-    const M_TEXTURE *const handle = textured ? texture->handle : nullptr;
-    const bool indexed = textured && texture->indexed;
+    // Only an indexed texture has a palette.
+    const bool indexed = textured && handle->palette != 0;
     gl->uniform_1i(at->indexed, indexed ? 1 : 0);
     gl->active_texture(GL_TEXTURE1);
     gl->bind_texture(GL_TEXTURE_2D, indexed ? handle->palette : 0);
@@ -990,10 +996,5 @@ static const GFX_BACKEND m_GlBackend = {
 RESULT Gfx_Init(
     SDL_Window *const window, const int32_t width, const int32_t height)
 {
-    return GfxFrontend_Start(&m_GlBackend, window, width, height);
-}
-
-void Gfx_Shutdown(void)
-{
-    GfxFrontend_Stop();
+    return Gfx_InitBackend(&m_GlBackend, window, width, height);
 }

@@ -161,15 +161,14 @@ void GfxRecorder_Start(void)
     m_Copies = 0;
     m_Reads = 0;
     if (!Result_Log(
-            GfxFrontend_Start(&m_Backend, nullptr, 640, 480),
-            LOG_LEVEL_ERROR)) {
+            Gfx_InitBackend(&m_Backend, nullptr, 640, 480), LOG_LEVEL_ERROR)) {
         LOG_FATAL("Cannot start the graphics recorder");
     }
 }
 
 void GfxRecorder_Stop(void)
 {
-    GfxFrontend_Stop();
+    Gfx_Shutdown();
     Array_Free(&m_Quads);
     Array_Free(&m_Window);
     Array_Free(&m_WindowViews);
@@ -186,7 +185,8 @@ void GfxRecorder_Stop(void)
 const IMAGE *GfxRecorder_TextureImage(const GFX_TEXTURE *const texture)
 {
     for (int32_t i = 0; i < m_Textures.count; i++) {
-        if ((void *)m_Textures.items[i].handle == texture->handle) {
+        if ((void *)m_Textures.items[i].handle
+            == GfxTexture_GetHandle(texture)) {
             return m_Textures.items[i].image;
         }
     }
@@ -211,7 +211,7 @@ const GFX_RECORDED_QUAD *GfxRecorder_Quad(const int32_t index)
 
 uint64_t GfxRecorder_QuadId(const int32_t index)
 {
-    return GfxFrontend_GetQuadId(index);
+    return Gfx_GetQuadId(index);
 }
 
 int32_t GfxRecorder_CopyCount(void)

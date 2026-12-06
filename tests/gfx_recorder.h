@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/gfx/private.h"
+#include "core/gfx/backend.h"
 
 // Starts core/gfx with a backend that records what it draws, so that tests
 // can check the quads of a tick and how they blend between ticks.

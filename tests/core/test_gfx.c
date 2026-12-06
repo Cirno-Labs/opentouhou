@@ -1,7 +1,7 @@
 #include "tests/test.h"
 
 #include "core/base/memory.h"
-#include "core/gfx/private.h"
+#include "core/gfx/backend.h"
 #include "core/math/vec.h"
 
 #include <math.h>
@@ -187,13 +187,13 @@ static void M_Start(void)
 {
     memset(&m_Recording, 0, sizeof(m_Recording));
     CHECK(Result_Log(
-        GfxFrontend_Start(&m_RecordingBackend, nullptr, WIDTH, HEIGHT),
+        Gfx_InitBackend(&m_RecordingBackend, nullptr, WIDTH, HEIGHT),
         LOG_LEVEL_ERROR));
 }
 
 static void M_Stop(void)
 {
-    GfxFrontend_Stop();
+    Gfx_Shutdown();
 }
 
 static void M_ClearEvents(void)
@@ -751,7 +751,7 @@ TEST(a_projection_pixel_offset_keeps_the_viewport_and_depth)
 TEST(indexed_textures_support_the_null_backend)
 {
     CHECK(Result_Log(
-        GfxFrontend_Start(&g_GfxBackendNull, nullptr, WIDTH, HEIGHT),
+        Gfx_InitBackend(&g_GfxBackendNull, nullptr, WIDTH, HEIGHT),
         LOG_LEVEL_ERROR));
     GFX_TEXTURE *texture = nullptr;
     CHECK(
@@ -767,7 +767,7 @@ TEST(indexed_textures_support_the_null_backend)
     Gfx_EndTick();
     CHECK(Result_Log(Gfx_Present(false, 0.0f, &m_Output), LOG_LEVEL_ERROR));
     GfxTexture_Free(texture);
-    GfxFrontend_Stop();
+    Gfx_Shutdown();
 }
 
 TEST(the_screen_depth_changes_between_ticks_and_clears_the_screen)
