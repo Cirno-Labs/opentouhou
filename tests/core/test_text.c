@@ -3,7 +3,6 @@
 
 #include "core/patch.h"
 #include "core/text.h"
-#include "core/text/private.h"
 #ifdef TEST_MS_GOTHIC
     #include "tests/patch_builder.h"
 #endif
@@ -842,12 +841,13 @@ TEST(gdi_combining_accents_keep_shaped_advances)
     M_Shutdown();
 }
 
-// Checks that the fallback of font has its em size and measures "十　あ" as
-// the font under test with a cell of that em does.
-static void M_CheckFallbackEm(FONT *const font)
+// Checks that fallback, the fallback of font, has its em size and measures
+// "十　あ" as the font under test with a cell of that em does.
+static void M_CheckFallbackEm(
+    const FONT *const font, const FONT *const fallback)
 {
-    const float em = TTF_GetFontSize(font->font);
-    CHECK(TTF_GetFontSize(font->fallback->font) == em);
+    const float em = Font_GetEmSize(font);
+    CHECK(Font_GetEmSize(fallback) == em);
     FONT *const expected = M_LoadWithEmCell(em);
     TEXT_STYLE style = TextStyle_Default();
     style.face = TEXT_FACE_BOLD;
@@ -856,8 +856,7 @@ static void M_CheckFallbackEm(FONT *const font)
     int32_t height;
     int32_t expected_width;
     int32_t expected_height;
-    CHECK(
-        IS_OK(Text_Measure(font->fallback, "十　あ", &style, &width, &height)));
+    CHECK(IS_OK(Text_Measure(fallback, "十　あ", &style, &width, &height)));
     CHECK(IS_OK(Text_Measure(
         expected, "十　あ", &style, &expected_width, &expected_height)));
     CHECK_EQ_INT(width, expected_width);
@@ -875,10 +874,10 @@ TEST(fallback_glyphs_take_the_base_em)
     Font_SetFallback(font, fallback);
     int32_t offset;
     CHECK(IS_OK(Font_SetSizeRounded(font, 28, &offset)));
-    CHECK(TTF_GetFontSize(font->font) != 28.0f);
-    M_CheckFallbackEm(font);
+    CHECK(Font_GetEmSize(font) != 28.0f);
+    M_CheckFallbackEm(font, fallback);
     CHECK(IS_OK(Font_SetSize(font, 35)));
-    M_CheckFallbackEm(font);
+    M_CheckFallbackEm(font, fallback);
     Font_Free(font);
     M_Shutdown();
 }

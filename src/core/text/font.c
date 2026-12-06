@@ -1,13 +1,15 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
-#include "core/text/private.h"
+#include "core/text/font_face.h"
+#include "core/text/raster.h"
 
 #include <math.h>
 #include <string.h>
 
 static bool m_Initialized;
 
-uint32_t Text_ReadBe(const uint8_t *const data, const int32_t bytes)
+// Reads a big-endian number of bytes bytes.
+static uint32_t M_ReadBe(const uint8_t *const data, const int32_t bytes)
 {
     uint32_t value = 0;
     for (int32_t i = 0; i < bytes; i++) {
@@ -28,16 +30,15 @@ static float M_CellScale(
     size_t base = 0;
     if (size >= 16 && memcmp(data, "ttcf", 4) == 0) {
         const size_t entry = 12 + (size_t)face_index * 4;
-        if (face_index >= (int32_t)Text_ReadBe(data + 8, 4)
-            || entry + 4 > size) {
+        if (face_index >= (int32_t)M_ReadBe(data + 8, 4) || entry + 4 > size) {
             return 1.0f;
         }
-        base = Text_ReadBe(data + entry, 4);
+        base = M_ReadBe(data + entry, 4);
     }
     if (base > size || size - base < 12) {
         return 1.0f;
     }
-    const uint32_t count = Text_ReadBe(data + base + 4, 2);
+    const uint32_t count = M_ReadBe(data + base + 4, 2);
     uint32_t units = 0;
     uint32_t cell = 0;
     uint32_t ascent = 0;
@@ -46,16 +47,16 @@ static float M_CellScale(
         if (record + 16 > size) {
             break;
         }
-        const size_t offset = Text_ReadBe(data + record + 8, 4);
-        const size_t length = Text_ReadBe(data + record + 12, 4);
+        const size_t offset = M_ReadBe(data + record + 8, 4);
+        const size_t length = M_ReadBe(data + record + 12, 4);
         if (offset > size || length > size - offset) {
             continue;
         }
         if (memcmp(data + record, "head", 4) == 0 && length >= 20) {
-            units = Text_ReadBe(data + offset + 18, 2);
+            units = M_ReadBe(data + offset + 18, 2);
         } else if (memcmp(data + record, "OS/2", 4) == 0 && length >= 78) {
-            ascent = Text_ReadBe(data + offset + 74, 2);
-            cell = ascent + Text_ReadBe(data + offset + 76, 2);
+            ascent = M_ReadBe(data + offset + 74, 2);
+            cell = ascent + M_ReadBe(data + offset + 76, 2);
         }
     }
     if (units != 0 && cell != 0) {
@@ -194,6 +195,11 @@ static RESULT M_SetSize(
         }
     }
     return M_SetEm(font, size);
+}
+
+float Font_GetEmSize(const FONT *const font)
+{
+    return TTF_GetFontSize(font->font);
 }
 
 RESULT Font_SetEmToCell(FONT *const font)

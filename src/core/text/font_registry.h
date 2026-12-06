@@ -36,6 +36,16 @@ bool FontRegistry_FindFile(const char *name, const void **data, size_t *size);
 // backend_fontconfig.c implement it.
 RESULT FontRegistry_AddSystemFont(const char *family);
 
+// Adds data, the system's font for family, as FontRegistry_AddSystemFont
+// does, and takes data, which Mem_Free releases. Reports failure, and adds
+// nothing, when no name of a face is family. For the implementations of
+// FontRegistry_AddSystemFont.
+RESULT FontRegistry_AddSystemData(
+    const char *source, uint8_t *data, size_t size, const char *family);
+
+// Reads the file at path and adds it as FontRegistry_AddSystemData does.
+RESULT FontRegistry_AddSystemFile(const char *path, const char *family);
+
 // Forgets every added font and file. Free the opened fonts first, as they read
 // the registry's data. With use_system, a family that no added font has is
 // looked up among the system's installed fonts; without, it is not.

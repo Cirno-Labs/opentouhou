@@ -7,9 +7,19 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/reader.h"
-#include "core/text/private.h"
+#include "core/text/font_face.h"
 
 #include <string.h>
+
+// Reads a big-endian number of bytes bytes.
+static uint32_t M_ReadBe(const uint8_t *const data, const int32_t bytes)
+{
+    uint32_t value = 0;
+    for (int32_t i = 0; i < bytes; i++) {
+        value = value << 8 | data[i];
+    }
+    return value;
+}
 
 #define M_NAME_FAMILY 1
 #define M_NAME_SUBFAMILY 2
@@ -102,9 +112,9 @@ static char *M_DecodeUtf16(const uint8_t *const data, const size_t size)
     char *const text = Mem_Alloc(size / 2 * 3 + 1);
     char *p = text;
     for (size_t i = 0; i + 1 < size; i += 2) {
-        uint32_t code = Text_ReadBe(data + i, 2);
+        uint32_t code = M_ReadBe(data + i, 2);
         if (code >= 0xd800 && code < 0xdc00 && i + 3 < size) {
-            const uint32_t low = Text_ReadBe(data + i + 2, 2);
+            const uint32_t low = M_ReadBe(data + i + 2, 2);
             if (low >= 0xdc00 && low < 0xe000) {
                 code = 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00);
                 i += 2;
@@ -160,15 +170,15 @@ static const uint8_t *M_FindTable(
     if (offset > size || size - offset < 12) {
         return nullptr;
     }
-    const uint32_t count = Text_ReadBe(data + offset + 4, 2);
+    const uint32_t count = M_ReadBe(data + offset + 4, 2);
     for (uint32_t i = 0; i < count; i++) {
         const size_t record = offset + 12 + (size_t)i * 16;
         if (record + 16 > size) {
             return nullptr;
         }
         if (memcmp(data + record, tag, 4) == 0) {
-            const size_t table = Text_ReadBe(data + record + 8, 4);
-            *length = Text_ReadBe(data + record + 12, 4);
+            const size_t table = M_ReadBe(data + record + 8, 4);
+            *length = M_ReadBe(data + record + 12, 4);
             return table <= size && *length <= size - table //
                 ? data + table
                 : nullptr;
@@ -189,15 +199,15 @@ static void M_ReadFaceNames(
     bool regular = false;
     const uint8_t *const os2 = M_FindTable(data, size, offset, "OS/2", &length);
     if (os2 != nullptr && length >= 64) {
-        regular = (Text_ReadBe(os2 + 62, 2) & M_FS_SELECTION_REGULAR) != 0;
+        regular = (M_ReadBe(os2 + 62, 2) & M_FS_SELECTION_REGULAR) != 0;
     }
     const uint8_t *const name =
         M_FindTable(data, size, offset, "name", &length);
     if (name == nullptr || length < 6) {
         return;
     }
-    const uint32_t name_count = Text_ReadBe(name + 2, 2);
-    const size_t storage = Text_ReadBe(name + 4, 2);
+    const uint32_t name_count = M_ReadBe(name + 2, 2);
+    const size_t storage = M_ReadBe(name + 4, 2);
     M_NAME_ARRAY families;
     Array_Init(&families, &g_HeapAllocator);
     for (uint32_t j = 0; j < name_count; j++) {
@@ -205,16 +215,16 @@ static void M_ReadFaceNames(
         if (entry + 12 > length) {
             break;
         }
-        const uint32_t id = Text_ReadBe(name + entry + 6, 2);
-        const size_t text_size = Text_ReadBe(name + entry + 8, 2);
-        const size_t text = storage + Text_ReadBe(name + entry + 10, 2);
+        const uint32_t id = M_ReadBe(name + entry + 6, 2);
+        const size_t text_size = M_ReadBe(name + entry + 8, 2);
+        const size_t text = storage + M_ReadBe(name + entry + 10, 2);
         if ((id != M_NAME_FAMILY && id != M_NAME_SUBFAMILY && id != M_NAME_FULL
              && id != M_NAME_TYPOGRAPHIC_FAMILY)
             || text > length || text_size > length - text || text_size == 0) {
             continue;
         }
         char *const decoded = M_DecodeName(
-            Text_ReadBe(name + entry, 2), Text_ReadBe(name + entry + 2, 2),
+            M_ReadBe(name + entry, 2), M_ReadBe(name + entry + 2, 2),
             name + text, text_size);
         if (decoded == nullptr) {
             continue;
@@ -254,13 +264,13 @@ static RESULT M_ReadNames(
 {
     Array_Init(names, &g_HeapAllocator);
     FAIL_IF(data == nullptr || size < 12, "%s is not a font file", source);
-    const uint32_t tag = Text_ReadBe(data, 4);
+    const uint32_t tag = M_ReadBe(data, 4);
     if (tag == 0x74746366) {
-        const uint32_t count = size >= 16 ? Text_ReadBe(data + 8, 4) : 0;
+        const uint32_t count = size >= 16 ? M_ReadBe(data + 8, 4) : 0;
         for (uint32_t i = 0; i < count && 12 + (size_t)i * 4 + 4 <= size; i++) {
             M_ReadFaceNames(
-                data, size, Text_ReadBe(data + 12 + (size_t)i * 4, 4),
-                (int32_t)i, names);
+                data, size, M_ReadBe(data + 12 + (size_t)i * 4, 4), (int32_t)i,
+                names);
         }
     } else if (tag == 0x00010000 || tag == 0x4f54544f || tag == 0x74727565) {
         M_ReadFaceNames(data, size, 0, 0, names);

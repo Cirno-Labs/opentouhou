@@ -4,7 +4,6 @@
 #include "core/base/memory.h"
 #include "core/text.h"
 #include "core/text/font_registry.h"
-#include "core/text/private.h"
 
 #include <string.h>
 
