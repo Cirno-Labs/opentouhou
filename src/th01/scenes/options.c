@@ -114,7 +114,7 @@ RESULT Options_LoadAssets(
             strcat(characters, groups[group][i]);
         }
     }
-    return GameText_Load(rom, characters, allocator, &out->font);
+    return Text_Load(rom, characters, allocator, &out->font);
 }
 
 void Options_Init(void)
@@ -134,7 +134,7 @@ static void M_Text(
     const uint8_t color)
 {
     const GAME_TEXT_STYLE style = { .weight = GAME_TEXT_BLACK };
-    GameText_Draw(&g_Assets->options.font, text, left, top, color, &style);
+    Text_Draw(&g_Assets->options.font, text, left, top, color, &style);
 }
 
 static int32_t M_Top(const int32_t count)
@@ -211,7 +211,7 @@ static void M_Menu(void)
 {
     const bool music = m_Phase == M_MUSIC;
     const int32_t count = music ? 2 : 5;
-    const MENU_EVENTS events = Menu_Update(GameInput_SenseMenu(g_Tick->raw));
+    const MENU_EVENTS events = Menu_Update(Input_SenseMenu(g_Tick->raw));
     const int8_t selection = g_Menu->selection;
     if (events.redraw) {
         const int32_t erased = music ? 5 : 4;

@@ -53,7 +53,7 @@ static void M_ScorePopups(const GAME_TEXT_FONT *const font)
             }
             text[count] = '\0';
             const GAME_TEXT_STYLE style = { .weight = GAME_TEXT_BOLD };
-            GameText_Draw(
+            Text_Draw(
                 font, text, card->left + offset, card->top + 8 - popup_y, 7,
                 &style);
         }
@@ -64,7 +64,7 @@ RESULT Stage_ValidateScoreFont(const GAME_TEXT_FONT *const font)
 {
     FAIL_IF(font == nullptr, "Missing stage score font");
     for (uint32_t c = '0'; c <= '9'; c++) {
-        const GAME_TEXT_GLYPH *const glyph = GameText_Find(font, c);
+        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, c);
         FAIL_IF(
             glyph == nullptr || glyph->width != 8,
             "Missing halfwidth stage score digit");

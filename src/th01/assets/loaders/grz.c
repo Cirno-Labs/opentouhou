@@ -138,7 +138,7 @@ static void M_Publish(
     *out = image;
 }
 
-RESULT Grx_Load(
+RESULT Grz_LoadImage(
     READER *const reader, const ALLOCATOR *const allocator, GRX *const out)
 {
     *out = (GRX) {};

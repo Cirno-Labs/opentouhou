@@ -127,7 +127,7 @@ static void M_Mix(float *const samples, const uint32_t frames)
 
 static void M_Close(FIXTURE *const fixture, GAME_AUDIO *const output)
 {
-    GameAudio_Free(output);
+    Audio_Free(output);
     Audio_Shutdown();
     Arena_Free(&fixture->arena);
 }
@@ -138,10 +138,10 @@ TEST(headless_and_failed_preparation_preserve_producer)
     M_Start(&fixture);
     GAME_AUDIO *output = nullptr;
     const size_t before = fixture.allocations;
-    CHECK(!Result_Ignore(GameAudio_Prepare(&fixture.allocator, &output)));
+    CHECK(!Result_Ignore(Audio_Prepare(&fixture.allocator, &output)));
     CHECK(output == nullptr);
-    GameAudio_Free(output);
-    GameAudio_Render(nullptr, fixture.mdrv, 800);
+    Audio_Free(output);
+    Audio_Render(nullptr, fixture.mdrv, 800);
     CHECK_EQ_INT(fixture.allocations, before);
     Arena_Free(&fixture.arena);
 }
@@ -152,19 +152,19 @@ TEST(real_producer_chunks_and_bus_controls_share_one_timeline)
     FIXTURE fixture;
     M_Start(&fixture);
     GAME_AUDIO *output;
-    CHECK(Result_Ignore(GameAudio_Prepare(&fixture.allocator, &output)));
+    CHECK(Result_Ignore(Audio_Prepare(&fixture.allocator, &output)));
     MDRV *const twin = M_Play(&fixture);
     const size_t before = fixture.allocations;
     float whole[3200];
     float split[3200];
-    GameAudio_Render(output, fixture.mdrv, 1600);
+    Audio_Render(output, fixture.mdrv, 1600);
     M_Mix(whole, 1600);
-    GameAudio_Free(output);
-    CHECK(Result_Ignore(GameAudio_Prepare(&fixture.allocator, &output)));
+    Audio_Free(output);
+    CHECK(Result_Ignore(Audio_Prepare(&fixture.allocator, &output)));
     size_t at = 0;
     while (at < 1600) {
         const size_t count = 1600 - at < 137 ? 1600 - at : 137;
-        GameAudio_Render(output, twin, count);
+        Audio_Render(output, twin, count);
         M_Mix(split + at * 2, (uint32_t)count);
         at += count;
     }
@@ -185,10 +185,10 @@ TEST(mixer_routes_components_with_gain_mute_and_pause)
     FIXTURE fixture;
     M_Start(&fixture);
     GAME_AUDIO *output;
-    CHECK(Result_Ignore(GameAudio_Prepare(&fixture.allocator, &output)));
+    CHECK(Result_Ignore(Audio_Prepare(&fixture.allocator, &output)));
     MDRV_FRAME raw[800];
     Mdrv_Render(fixture.mdrv, raw, 800);
-    GameAudio_Render(output, M_Play(&fixture), 800);
+    Audio_Render(output, M_Play(&fixture), 800);
     CHECK(Result_Ignore(Audio_SetMasterVolume(0.5f)));
     CHECK(Result_Ignore(Audio_SetGroupVolume(AUDIO_GROUP_MUSIC, 0.5f)));
     CHECK(Result_Ignore(Audio_SetGroupVolume(AUDIO_GROUP_EFFECTS, 0.25f)));

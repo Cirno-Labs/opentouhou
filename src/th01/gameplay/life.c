@@ -79,10 +79,10 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     Player_Reset(g_Session->settings.difficulty);
     M_DefaultActors();
-    GameInput_ResetMenu();
-    GameInput_Consume(GAME_INPUT_PRESS_PAUSE);
+    Input_ResetMenu();
+    Input_Consume(GAME_INPUT_PRESS_PAUSE);
     Hud_ScoreAndCombo();
-    GameInput_DisableBomb(60);
+    Input_DisableBomb(60);
     Stage_UpdateObstacles(Gameplay_StageSprites(), true);
     const BOSS_STRATEGY *const boss = Gameplay_Boss();
     const int32_t song = boss != nullptr ? boss->song : Session_GetStageGroup();
@@ -91,7 +91,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         Sound_Play();
         g_Gameplay.bgm_started = true;
     }
-    GameInput_ResetGame();
+    Input_ResetGame();
     Player_ResumeInvincibility();
     if (boss != nullptr && boss->update_on_life_begin) {
         m_LifePhase = GP_LIFE_BOSS_BEGIN;
@@ -109,9 +109,9 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 static void M_StartFrames(void)
 {
     g_Gameplay.wait_for_shot = false;
-    GameInput_Consume(GAME_INPUT_PRESS_SHOT);
+    Input_Consume(GAME_INPUT_PRESS_SHOT);
     Rng_Seed(g_Session->frame_rand);
-    GameInput_OpenBombWindow();
+    Input_OpenBombWindow();
     Stage_StartFrames();
     m_LifePhase = GP_LIFE_FRAME_BEGIN;
 }
@@ -229,7 +229,7 @@ bool Gameplay_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         return true;
     case GP_LIFE_WAIT_SHOT:
         if (g_Stage->boss != BOSS_NONE || !g_Gameplay.wait_for_shot
-            || g_GameInput->shot) {
+            || g_Input->shot) {
             M_StartFrames();
         } else {
             Gameplay_Sense(raw);
@@ -279,7 +279,7 @@ bool Gameplay_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         Stage_AdvanceFrame();
         Orb_AdvanceForceFrame();
         Player_AdvanceBombFrame();
-        GameInput_AdvanceBombFrame();
+        Input_AdvanceBombFrame();
         m_LifePhase =
             (g_Session->frame_rand & 3) == 0 ? GP_LIFE_TIMER : GP_LIFE_BOSS;
         return true;
@@ -311,7 +311,7 @@ bool Gameplay_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             return false;
         }
         m_LifePhase = GP_LIFE_AFTER_ORB;
-        if (g_GameInput->paused) {
+        if (g_Input->paused) {
             Scene_Notify(SCENE_EVENT_PAUSE);
             return false;
         }

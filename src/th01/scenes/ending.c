@@ -612,7 +612,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             const GAME_TEXT_STYLE style = {
                 .weight = heavy ? GAME_TEXT_HEAVY : GAME_TEXT_NORMAL,
             };
-            GameText_Draw(
+            Text_Draw(
                 &m_Assets->font, text, op->left, op->top,
                 (uint8_t)(op->style & 15), &style);
             break;
@@ -620,7 +620,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
         case END_TITLE: {
             M_CalculateTitle(&m_EndResult);
             const GAME_TEXT_STYLE style = { .weight = GAME_TEXT_HEAVY };
-            GameText_Draw(
+            Text_Draw(
                 &m_Assets->font,
                 m_PlayerTitles[m_EndResult.group][m_EndResult.level], 488, 384,
                 2, &style);
@@ -628,7 +628,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
         }
         case END_INPUT:
             if (!m_Ending.sensing) {
-                GameInput_ResetGame();
+                Input_ResetGame();
                 m_Ending.sensing = true;
             }
             if (m_Ending.waiting) {
@@ -637,11 +637,10 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 }
                 m_Ending.waiting = false;
             }
-            if (m_Ending.timeout++ >= 2000 || g_GameInput->ok
-                || g_GameInput->shot) {
+            if (m_Ending.timeout++ >= 2000 || g_Input->ok || g_Input->shot) {
                 break;
             }
-            GameInput_SenseEnding(raw);
+            Input_SenseEnding(raw);
             Wait_ResetFrame();
             m_Ending.waiting = true;
             return false;
@@ -720,7 +719,7 @@ RESULT Ending_LoadAssets(
         "パピホマミムモュラリルンヴー世丹九人今伝似号合回地堕墟子実帝度廃得"
         "数断方易最東林様樹檎殿炎点猿獄界異社神祠禁称終経総腐葉超越難靈静非"
         "面類高魔黄鼎（）０１２５６～";
-    return GameText_Load(rom, characters, allocator, &out->font);
+    return Text_Load(rom, characters, allocator, &out->font);
 }
 
 static RESULT M_Init(void)

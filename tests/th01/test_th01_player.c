@@ -62,7 +62,7 @@ static void M_Case(CASE *const state)
     Player_SetBombs(3);
     Orb_Teleport(304, 368);
     g_Rng = 1;
-    GameInput_Init();
+    Input_Init();
     Player_Reset(DIFFICULTY_NORMAL);
 }
 
@@ -92,7 +92,7 @@ static void M_Tick(CASE *const state)
 
 static void M_Sense(const INPUT_SAMPLE raw)
 {
-    GameInput_SenseGame(&raw, false);
+    Input_SenseGame(&raw, false);
 }
 
 static void M_SetOrbForceFrame(const int16_t frames)
@@ -144,8 +144,8 @@ static void M_StartSpecial(CASE *const state, const int8_t special)
     M_Select(state, special);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_SPECIAL_FIRST);
     CHECK_EQ_INT(g_Player->mode_frame, 0);
-    GameInput_Consume(GAME_INPUT_PRESS_STRIKE);
-    GameInput_Consume(GAME_INPUT_PRESS_SHOT);
+    Input_Consume(GAME_INPUT_PRESS_STRIKE);
+    Input_Consume(GAME_INPUT_PRESS_SHOT);
 }
 
 // Releases the inputs and runs the current flip kick up to its last frame.
@@ -171,7 +171,7 @@ TEST(reset_preserves_position_hits_and_shared_counters)
     M_Sense((INPUT_SAMPLE) { .shot = true, .strike = true });
     M_Sense((INPUT_SAMPLE) {});
     M_Sense((INPUT_SAMPLE) { .shot = true, .strike = true });
-    CHECK(g_GameInput->bomb);
+    CHECK(g_Input->bomb);
     const int8_t expected[] = { 15, 12, 10, 8, 12 };
     for (int32_t rank = 0; rank < 5; rank++) {
         Player_Reset(rank);
@@ -185,9 +185,9 @@ TEST(reset_preserves_position_hits_and_shared_counters)
         CHECK_EQ_INT(g_Player->submode, -1);
         CHECK_EQ_INT(g_Player->dash_direction, 1);
         CHECK(!g_Player->bomb_damaging);
-        CHECK(!g_GameInput->bomb);
-        CHECK(g_GameInput->shot);
-        CHECK(g_GameInput->strike);
+        CHECK(!g_Input->bomb);
+        CHECK(g_Input->shot);
+        CHECK(g_Input->strike);
     }
     Mem_Free(g_Video->pages[0]);
     Arena_Free(&state.arena);
@@ -222,11 +222,11 @@ TEST(normal_shots_spawn_on_following_updates)
     CHECK(g_Shots->slots[0].moving);
     CHECK_EQ_INT(g_Shots->slots[0].left, 312);
     CHECK_EQ_INT(g_Shots->slots[0].top, 368);
-    CHECK(g_GameInput->shot);
+    CHECK(g_Input->shot);
     M_Tick(&state);
     M_Tick(&state);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_REGULAR);
-    CHECK(!g_GameInput->shot);
+    CHECK(!g_Input->shot);
     CHECK_EQ_INT(g_Player->submode, GAME_INPUT_BOTH);
     M_Tick(&state);
     Mem_Free(g_Video->pages[0]);
@@ -264,7 +264,7 @@ TEST(swing_retains_invisible_frames_and_deflection_window)
         M_Tick(&state);
     }
     CHECK(!g_Player->invincible_against_orb);
-    CHECK(!g_GameInput->strike);
+    CHECK(!g_Input->strike);
     M_Tick(&state);
     M_Tick(&state);
     Mem_Free(g_Video->pages[0]);
@@ -282,7 +282,7 @@ TEST(slide_requires_release_and_strike_has_combo_priority)
         M_Tick(&state);
     }
     CHECK(!g_Player->combo_enabled);
-    GameInput_Consume(GAME_INPUT_PRESS_STRIKE);
+    Input_Consume(GAME_INPUT_PRESS_STRIKE);
     M_Tick(&state);
     CHECK(g_Player->combo_enabled);
     while (g_Player->mode_frame < 12) {
@@ -393,7 +393,7 @@ TEST(bomb_boundary_preserves_deferred_start_and_operation_order)
     M_Sense((INPUT_SAMPLE) { .shot = true, .strike = true });
     M_Sense((INPUT_SAMPLE) {});
     M_Sense((INPUT_SAMPLE) { .shot = true, .strike = true });
-    CHECK(g_GameInput->bomb);
+    CHECK(g_Input->bomb);
     M_Tick(&state);
     CHECK_EQ_INT(g_Player->bomb_flag, 2);
     CHECK_EQ_INT(g_Player->remaining_bombs, 3);
@@ -429,14 +429,14 @@ TEST(bomb_exclusion_checks_only_first_special_mode)
         M_Sense((INPUT_SAMPLE) { .shot = true, .strike = true });
         M_Sense((INPUT_SAMPLE) {});
         M_Sense((INPUT_SAMPLE) { .shot = true, .strike = true });
-        CHECK(g_GameInput->bomb);
-        GameInput_Consume(GAME_INPUT_PRESS_SHOT);
-        GameInput_Consume(GAME_INPUT_PRESS_STRIKE);
+        CHECK(g_Input->bomb);
+        Input_Consume(GAME_INPUT_PRESS_SHOT);
+        Input_Consume(GAME_INPUT_PRESS_STRIKE);
         const int8_t cycle = g_Player->dash_cycle;
         M_Tick(&state);
         CHECK_EQ_INT(
             g_Player->bomb_flag, mode == PLAYER_MODE_SPECIAL_FIRST ? 0 : 2);
-        CHECK(g_GameInput->bomb == (mode == PLAYER_MODE_SPECIAL_FIRST));
+        CHECK(g_Input->bomb == (mode == PLAYER_MODE_SPECIAL_FIRST));
         CHECK_EQ_INT(g_Player->dash_cycle, (cycle + 1) & 7);
         Mem_Free(g_Video->pages[0]);
         Arena_Free(&state.arena);

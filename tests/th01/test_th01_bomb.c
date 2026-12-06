@@ -161,11 +161,11 @@ TEST(player_continuation_spans_real_bomb_scroll_wait)
     CASE state;
     M_Init(&state);
     Player_SetBombs(2);
-    GameInput_Init();
+    Input_Init();
     const INPUT_SAMPLE both = { .shot = true, .strike = true };
-    GameInput_SenseGame(&both, false);
-    GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
-    GameInput_SenseGame(&both, false);
+    Input_SenseGame(&both, false);
+    Input_SenseGame(&(INPUT_SAMPLE) {}, false);
+    Input_SenseGame(&both, false);
     Orb_Teleport(500, 100);
     Shots_Init();
     g_Rng = 1;
@@ -179,22 +179,22 @@ TEST(player_continuation_spans_real_bomb_scroll_wait)
         Bomb_BeginUpdate(&state.miko, &state.assets, 0), BOMB_UPDATE_RUNNING);
     Player_FinishBombUpdate(&continuation, &sprites, false);
     Player_SetBombFrame(64);
-    GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
-    GameInput_SenseGame(&both, false);
+    Input_SenseGame(&(INPUT_SAMPLE) {}, false);
+    Input_SenseGame(&both, false);
     CHECK(Player_BeginUpdate(&continuation, &sprites));
     const int8_t dash = g_Player->dash_cycle;
     CHECK_EQ_INT(
         Bomb_BeginUpdate(&state.miko, &state.assets, 64), BOMB_UPDATE_WAIT);
     CHECK_EQ_INT(Bomb_ResumeUpdate(), BOMB_UPDATE_WAIT);
     CHECK(continuation.pending);
-    CHECK(g_GameInput->shot && g_GameInput->strike);
+    CHECK(g_Input->shot && g_Input->strike);
     Wait_VSync();
     CHECK_EQ_INT(Bomb_ResumeUpdate(), BOMB_UPDATE_RUNNING);
     Player_FinishBombUpdate(&continuation, &sprites, false);
     CHECK(!continuation.pending);
     CHECK_EQ_INT(g_Player->dash_cycle, dash);
     CHECK_EQ_INT(g_Player->bomb_frame, 64);
-    CHECK(!g_GameInput->shot && !g_GameInput->strike);
+    CHECK(!g_Input->shot && !g_Input->strike);
     CHECK(Wait_DelayReady(1));
     Arena_Free(&state.arena);
 }

@@ -803,7 +803,7 @@ static const PI_IMAGE *M_StageBackground(const void *const data)
 
 static void M_BeginLife(void)
 {
-    GameInput_Consume(GAME_INPUT_PRESS_STRIKE);
+    Input_Consume(GAME_INPUT_PRESS_STRIKE);
 }
 
 static void M_FinishEntrance(void)

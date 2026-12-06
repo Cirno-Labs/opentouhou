@@ -93,7 +93,7 @@ static void M_Text(
     const GAME_TEXT_FONT *const font, const char *const text,
     const int16_t left, const int16_t row, const uint8_t color)
 {
-    GameText_Draw(font, text, 48 + left, 80 + row * 16, color, &m_Style);
+    Text_Draw(font, text, 48 + left, 80 + row * 16, color, &m_Style);
 }
 
 static int32_t M_Add(int32_t value, const int32_t cap)
@@ -126,8 +126,8 @@ static void M_StageMetric(
 
 static void M_Confirm(void)
 {
-    GameInput_ResetGame();
-    GameInput_HoldConfirm();
+    Input_ResetGame();
+    Input_HoldConfirm();
     m_Bonus.run.phase = BONUS_CONFIRM;
 }
 
@@ -271,7 +271,7 @@ RESULT Bonus_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
     GAME_TEXT_FONT *const out)
 {
-    return GameText_Load(rom, m_Characters, allocator, out);
+    return Text_Load(rom, m_Characters, allocator, out);
 }
 
 RESULT Bonus_ValidateStageAssets(
@@ -287,7 +287,7 @@ RESULT Bonus_ValidateStageAssets(
                 | (p[2] & 63);
             p += 3;
         }
-        const GAME_TEXT_GLYPH *const glyph = GameText_Find(font, cp);
+        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, cp);
         FAIL_IF(
             glyph == nullptr || glyph->width != (cp < 128 ? 8 : 16),
             "Missing stage bonus glyph");
@@ -339,10 +339,10 @@ bool Bonus_Resume(
             m_Bonus.run.row++;
             break;
         case BONUS_CONFIRM:
-            if (GameInput_SenseGame(raw, false)) {
+            if (Input_SenseGame(raw, false)) {
                 Player_Hit();
             }
-            if (g_GameInput->shot && g_GameInput->ok) {
+            if (g_Input->shot && g_Input->ok) {
                 return false;
             }
             m_Bonus.score_bonus = 0;
@@ -499,16 +499,16 @@ bool Bonus_ResumeTotal(
                 m_Total.phase = BONUS_TOTAL_PREPARE_METRIC;
                 break;
             }
-            GameInput_ResetGame();
-            GameInput_HoldConfirm();
+            Input_ResetGame();
+            Input_HoldConfirm();
             Session_StoreGroupContinues(m_Total.stage_number / 5 - 1);
             m_Total.phase = BONUS_TOTAL_CONFIRM;
             break;
         case BONUS_TOTAL_CONFIRM:
-            if (GameInput_SenseGame(raw, false)) {
+            if (Input_SenseGame(raw, false)) {
                 Player_Hit();
             }
-            if (g_GameInput->shot && g_GameInput->ok) {
+            if (g_Input->shot && g_Input->ok) {
                 return false;
             }
             m_Bonus.score_bonus = 0;

@@ -44,11 +44,11 @@ static void M_Init(CASE *const state, const int16_t left, const int16_t bombs)
     Orb_Teleport(100, 100);
     Orb_SetVelocityX(ORB_X_STILL);
     g_Rng = 1;
-    GameInput_Init();
+    Input_Init();
     const INPUT_SAMPLE both = { .shot = true, .strike = true };
-    GameInput_SenseGame(&both, false);
-    GameInput_SenseGame(&(INPUT_SAMPLE) {}, false);
-    GameInput_SenseGame(&both, false);
+    Input_SenseGame(&both, false);
+    Input_SenseGame(&(INPUT_SAMPLE) {}, false);
+    Input_SenseGame(&both, false);
     Arena_Init(&state->arena, "miss", 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
     memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
@@ -145,9 +145,9 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                 CHECK(g_Player->invincible);
                 CHECK_EQ_INT(g_Player->invincibility_time, 71);
                 CHECK_EQ_INT(g_Player->bomb_frame, 941);
-                CHECK(!g_GameInput->bomb);
-                CHECK(g_GameInput->shot);
-                CHECK(g_GameInput->strike);
+                CHECK(!g_Input->bomb);
+                CHECK(g_Input->shot);
+                CHECK(g_Input->strike);
                 const int8_t deflection[] = { 15, 12, 10, 8 };
                 CHECK_EQ_INT(g_Player->deflect_duration, deflection[rank]);
                 CHECK_EQ_INT(g_Video->scroll_top, 0);

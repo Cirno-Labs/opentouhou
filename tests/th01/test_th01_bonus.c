@@ -143,7 +143,7 @@ typedef struct {
 static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
 {
     Th01Test_ResetWorld();
-    GameInput_Init();
+    Input_Init();
     StageTimer_Init();
     Video_Init(a);
     Hud_Init(a);
@@ -158,7 +158,7 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
             glyphs[i + 2].rows[row] = 0x8000;
         }
     }
-    CHECK(Result_Ignore(GameText_LoadGlyphs(glyphs, 96, a, &f->font)));
+    CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 96, a, &f->font)));
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };
     memset(f->sprites.pixels, 3, 1024);
     f->mask.coverage = Allocator_AllocZ(a, 640 * 66);
@@ -183,7 +183,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     M_Timer(100);
     TestSession_Edit()->lives = 1;
     Player_SetBombs(3);
-    GameInput_DisableBomb(97);
+    Input_DisableBomb(97);
     memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     memset(&g_StagePalette, 11, sizeof(g_StagePalette));
@@ -220,10 +220,10 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
     raw.shot = true;
     CHECK(!Bonus_Resume(&f.assets, &f.font, &raw));
-    CHECK_EQ_INT(g_GameInput->shot_presses, 1);
+    CHECK_EQ_INT(g_Input->shot_presses, 1);
     raw.shot = false;
     CHECK(Bonus_Resume(&f.assets, &f.font, &raw));
-    CHECK_EQ_INT(g_GameInput->bomb_frame, 0);
+    CHECK_EQ_INT(g_Input->bomb_frame, 0);
     CHECK(Bonus_Resume(&f.assets, &f.font, &raw));
     Arena_Free(&arena);
 }
@@ -251,7 +251,7 @@ TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
     const uint32_t expected = (uint32_t)(-5536 * 10) + 65530 + 12000 + 36000;
     CHECK_EQ_INT((uint32_t)g_Session->bonus_per_stage[3], expected);
     CHECK_EQ_INT(g_Stage->score, UINT32_MAX - 1000 + expected);
-    CHECK_EQ_INT(g_GameInput->bomb_frame, 0);
+    CHECK_EQ_INT(g_Input->bomb_frame, 0);
     INPUT_SAMPLE released = {};
     CHECK(Bonus_Resume(&f.assets, &f.font, &released));
     Arena_Free(&arena);
@@ -303,7 +303,7 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     Stage_BeginRun(390000, g_Stage->flip_cycle);
     TestSession_Edit()->lives = 2;
     Player_SetBombs(3);
-    GameInput_DisableBomb(123);
+    Input_DisableBomb(123);
     TestSession_Edit()->continues_total = 65539;
     CHECK(Shots_Add(100, 100));
     Pellets_AddGroup(DIFFICULTY_NORMAL, 100, 100, PELLET_GROUP_SINGLE, 48);
@@ -352,7 +352,7 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     CHECK_EQ_INT(g_Session->lives, 2);
     CHECK_EQ_INT(g_Session->bonus_per_stage[0], 0);
     CHECK_EQ_INT(g_Session->continues_per_group[0], 3);
-    CHECK_EQ_INT(g_GameInput->bomb_frame, 123);
+    CHECK_EQ_INT(g_Input->bomb_frame, 123);
     const int16_t sum_digits[] = { 0, 9, 6, 0, 0, 0 };
     for (int32_t i = 0; i < 6; i++) {
         CHECK_EQ_INT(Th01Test_Pixel(0, 208 + i * 16, 196), sum_digits[i]);

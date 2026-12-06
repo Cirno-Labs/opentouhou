@@ -77,7 +77,7 @@ void Gameplay_CopyPage(const int32_t from, const int32_t to)
 
 void Gameplay_Sense(const INPUT_SAMPLE *const raw)
 {
-    if (GameInput_SenseGame(raw, false)) {
+    if (Input_SenseGame(raw, false)) {
         Player_Hit();
     }
 }
@@ -90,7 +90,7 @@ void Gameplay_Draw(
         .weight = weight,
         .clear_background = clear,
     };
-    GameText_Draw(&g_GameplayAssets->menu_font, text, left, top, color, &style);
+    Text_Draw(&g_GameplayAssets->menu_font, text, left, top, color, &style);
 }
 
 void Gameplay_Init(
@@ -135,7 +135,7 @@ void Gameplay_Reset(void)
     Bonus_Init();
     Hud_Reset();
     HudHp_Reset();
-    GameInput_Init();
+    Input_Init();
     StageTimer_Init();
     Wait_BeginProgram();
     Tram_Clear();

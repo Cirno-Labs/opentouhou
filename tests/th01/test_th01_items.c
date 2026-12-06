@@ -40,7 +40,7 @@ static void M_Init(CASE *const c)
     glyphs[95] = (GAME_TEXT_GLYPH) { .codepoint = 0xff11, .width = 16 };
     glyphs[96] = (GAME_TEXT_GLYPH) { .codepoint = 0x842c, .width = 16 };
     CHECK(Result_Ignore(
-        GameText_LoadGlyphs(glyphs, 97, Arena_Allocator(&c->arena), &c->font)));
+        Text_LoadGlyphs(glyphs, 97, Arena_Allocator(&c->arena), &c->font)));
     CHECK(Result_Ignore(Items_ValidateAssets(&c->sprites, &c->font)));
     Hud_Init(Arena_Allocator(&c->arena));
     Hud_Load(nullptr, &c->sprites, &c->font);

@@ -40,7 +40,7 @@ static void M_Init(FIXTURE *const f)
         glyphs[i].rows[0] = i < 95 ? 0x8000 : (uint16_t)(0x8000u >> (i - 95));
     }
     glyphs[0].rows[0] = 0;
-    CHECK(Result_Ignore(GameText_LoadGlyphs(glyphs, 105, a, &f->font)));
+    CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 105, a, &f->font)));
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };
     memset(f->sprites.pixels, 15, 1024);
     for (int32_t y = 0; y < 16; y++) {

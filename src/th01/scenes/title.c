@@ -94,7 +94,7 @@ RESULT Title_LoadAssets(
     for (int32_t i = 0; i < 4; i++) {
         strcat(characters, m_MainMenuItems[i]);
     }
-    return GameText_Load(rom, characters, allocator, &out->font);
+    return Text_Load(rom, characters, allocator, &out->font);
 }
 
 static void M_Image(const PI_IMAGE *const image, const int32_t key)
@@ -114,7 +114,7 @@ static void M_Text(
     const uint8_t color, const GAME_TEXT_WEIGHT weight)
 {
     const GAME_TEXT_STYLE style = { .weight = weight };
-    GameText_Draw(&g_Assets->title.font, text, left, top, color, &style);
+    Text_Draw(&g_Assets->title.font, text, left, top, color, &style);
 }
 
 static int32_t M_Top(const int32_t count)
@@ -159,7 +159,7 @@ static void M_Window(void)
 
 static void M_MainMenu(void)
 {
-    const MENU_EVENTS events = Menu_Update(GameInput_SenseMenu(g_Tick->raw));
+    const MENU_EVENTS events = Menu_Update(Input_SenseMenu(g_Tick->raw));
     const int8_t selection = g_Menu->selection;
     if (events.redraw) {
         Video_Restore16((GFX_RECT) { 220, M_Top(5), 176, 5 * 20 });

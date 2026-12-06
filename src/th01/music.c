@@ -24,7 +24,7 @@ void Music_BindOutput(GAME_AUDIO *const output)
 
 void Music_Update(void)
 {
-    GameAudio_Render(m_Output, m_Driver, 800);
+    Audio_Render(m_Output, m_Driver, 800);
 }
 
 void Music_Play(const size_t song)

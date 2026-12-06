@@ -409,7 +409,7 @@ TEST(card_completion_sets_hit_after_lethal_test_and_suppresses_orb_put)
     }
     GAME_TEXT_FONT font;
     CHECK(IS_OK(
-        GameText_LoadGlyphs(digits, 10, Arena_Allocator(&state.arena), &font)));
+        Text_LoadGlyphs(digits, 10, Arena_Allocator(&state.arena), &font)));
     Hud_Init(Arena_Allocator(&state.arena));
     Hud_Load(nullptr, &state.sprites, &font);
     // The orb flips the card, which runs to its last flip frame.

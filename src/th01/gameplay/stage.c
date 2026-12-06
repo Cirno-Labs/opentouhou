@@ -66,7 +66,7 @@ static void M_Line(const char *const text)
     for (; text[count] != '\0'; count++) {
         ASSERT(count < 5);
         glyphs[count] =
-            GameText_Find(&g_GameplayAssets->menu_font, (uint8_t)text[count]);
+            Text_Find(&g_GameplayAssets->menu_font, (uint8_t)text[count]);
     }
     Tram_PutLine16(glyphs, count, TRAM_RED, TRAM_BLACK);
     Tram_Fill((GFX_RECT) { 0, 336, 640, 64 }, TRAM_BLACK);
@@ -76,7 +76,7 @@ static void M_TitleChar(void)
 {
     const uint32_t chars[] = { 0x6771, 0x65b9, 0x2605, 0x9748, 0x7570, 0x4f1d };
     Sound_Effect(SOUND_EFFECT_TITLE_TEXT);
-    Tram_PutKanji16Reverse(GameText_Find(
+    Tram_PutKanji16Reverse(Text_Find(
         &g_GameplayAssets->menu_font, chars[g_Gameplay.animation_frame]));
 }
 
@@ -225,8 +225,8 @@ bool Gameplay_StepStageStart(
         {
             const uint32_t number = (uint32_t)(g_Session->stage_id + 1);
             const GAME_TEXT_GLYPH *glyphs[] = {
-                GameText_Find(&g_GameplayAssets->menu_font, '0' + number / 10),
-                GameText_Find(&g_GameplayAssets->menu_font, '0' + number % 10),
+                Text_Find(&g_GameplayAssets->menu_font, '0' + number / 10),
+                Text_Find(&g_GameplayAssets->menu_font, '0' + number % 10),
             };
             Tram_PutLine16(glyphs, 2, TRAM_RED, TRAM_BLACK);
         }
