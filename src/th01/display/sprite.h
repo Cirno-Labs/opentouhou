@@ -18,6 +18,12 @@ void Sprite_PtnErase(
 // Wraps at the 32768-byte plane boundary, as the original's EGC does.
 void Sprite_Restore16(int16_t left, int16_t top, int16_t width, int16_t height);
 
+// Restores each row from page 1 to page 0 at a sine-displaced X.
+// Requires a nonzero wavelength and a positive width.
+void Sprite_RestoreWave(
+    int16_t left, int16_t top, int16_t wavelength, int16_t amplitude,
+    int16_t phase, int16_t width, int16_t height);
+
 // Draws player BOS coverage on page 0, masking colors outside coverage.
 void Sprite_PlayerPut(
     const BOS *sprites, int32_t image, int16_t left, int16_t top);

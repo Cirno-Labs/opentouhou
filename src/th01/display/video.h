@@ -92,6 +92,12 @@ void Video_CopyRect(
 // Selects drawing page 0, even for an empty rectangle.
 void Video_RestoreRect16(GFX_RECT rectangle);
 
+// Doubles a rectangle from page 1 onto page 0, with index 0 transparent.
+// Rounds lefts down to 8 and width down to 16; both must fit their pages.
+void Video_CopyDoubled(
+    int16_t destination_left, int16_t destination_top, int16_t source_left,
+    int16_t source_top, int16_t width, int16_t height);
+
 // Reads a rectangle of page into rows of stride bytes with the mapping and
 // clipping of Video_Blit, leaving the bytes of off-screen pixels unchanged.
 void Video_Read(int32_t page, GFX_RECT source, uint8_t *pixels, int32_t stride);
