@@ -25,6 +25,11 @@ RESULT AudioSample_GetResult(const AUDIO_SAMPLE *sample);
 // Returns source metadata after loading succeeds.
 RESULT AudioSample_GetInfo(const AUDIO_SAMPLE *sample, AUDIO_INFO *out);
 
+// Starts an independent playback of a ready sample. Reports incomplete loading.
+RESULT AudioSample_Play(
+    AUDIO_SAMPLE *sample, const AUDIO_PLAY_OPTIONS *options,
+    AUDIO_PLAYBACK **out);
+
 // Cancels unfinished loading and releases the sample pointer.
 // Waits for pending reader use to end. Existing playbacks retain decoded data.
 void AudioSample_Free(AUDIO_SAMPLE *sample);
