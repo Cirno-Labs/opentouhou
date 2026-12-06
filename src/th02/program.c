@@ -205,8 +205,7 @@ static RESULT M_Init(void)
     Audio_InitEffects(m_Program.audio.pmd);
     if (Audio_IsInitialized()) {
         Result_Log(
-            PmdOutput_Create(
-                Arena_Allocator(&m_Arena), &m_Program.audio.output),
+            PmdOutput_Open(Arena_Allocator(&m_Arena), &m_Program.audio.output),
             LOG_LEVEL_WARNING);
     }
     Audio_InitMusic(
@@ -303,7 +302,7 @@ static void M_Shutdown(void)
     Present_Shutdown();
     Fonts_Free(&m_Program.display.font);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
-    PmdOutput_Free(m_Program.audio.output);
+    PmdOutput_Close(m_Program.audio.output);
     m_Program.audio.output = nullptr;
     if (m_Program.audio.pmd != nullptr) {
         Pmd_Stop(m_Program.audio.pmd);
