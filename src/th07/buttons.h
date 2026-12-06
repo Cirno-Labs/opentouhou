@@ -82,15 +82,15 @@ extern const BUTTONS *const g_Buttons;
 // Buttons_Update.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
 
-// Reads input into the word, then steps the repeat.
-// With shoot_focuses, a pad's held shoot also focuses, from the gamepad
-// and joystick input of Shell_GetDeviceInput.
-void Buttons_Update(bool shoot_focuses);
+// Reads input into the word, then steps the repeat. With the shoot_focuses
+// setting, a pad's held shoot also focuses, from the gamepad and joystick
+// input of Shell_GetDeviceInput.
+void Buttons_Update(void);
 
 // Adds the buttons of input to the word, without a new previous word or
 // repeat, as the original does on the calc after one that slow mode drops.
 // The shoot count steps as in Buttons_Update.
-void Buttons_Merge(bool shoot_focuses);
+void Buttons_Merge(void);
 
 // Sets the play word to word, and steps held_frames and repeat on it as
 // Buttons_Update does on the live word, as replay playback does.

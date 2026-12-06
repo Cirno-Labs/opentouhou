@@ -248,7 +248,7 @@ TEST(warmup_updates_thirty_times_without_drawing)
     CHECK_EQ_INT(warmup.calcs, 30);
     CHECK_EQ_INT(warmup.draws, 0);
     // Warmup latches its input for the scene's calc to read.
-    Buttons_Update(false);
+    Buttons_Update();
     CHECK((g_Buttons->word & BUTTONS_MASK_shoot) != 0);
     CHECK_EQ_INT(Game_WarmUp(&m_Shoot), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(warmup.calcs, 30);

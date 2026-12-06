@@ -46,7 +46,7 @@ static void M_HoldButtons(const uint16_t word)
 {
     const BUTTONS_SAMPLE held = Buttons_DecodeWord(word);
     Buttons_Latch(&held);
-    Buttons_Update(false);
+    Buttons_Update();
 }
 
 static void M_Event(const char event)
