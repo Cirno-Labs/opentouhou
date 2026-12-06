@@ -2,18 +2,17 @@
 
 ## Unreleased
 
-- Fixed the Graphic option: Left and Right switch it between 32Bit and
-  16Bit, and 16Bit draws in 16-bit color.
-- Fixed a faint tint left on the last frame of color fades.
-- Fixed the game behind the pause and continue menus, which is blurred
-  and dimmed as in the original.
+- Fixed the Graphic option, which Left and Right now switch between
+  32Bit and 16Bit; 16Bit draws in 16-bit color.
+- Fixed a faint tint on the last frame of color fades.
+- Fixed the pause and continue menus, which did not blur and dim the
+  game behind them.
 - Fixed a stage clear on the frame of the last death, which lost its
-  bonus; the bonus is added as the continue menu closes, as in the
-  original.
+  bonus.
 - Fixed the chosen row of the replay, stage and practice menus, which
-  now shows in the highlighted font as in the original.
-- Fixed the replay speed beside the frame rate, which showed from the
-  first frame of the first replay instead of from the next measurement.
+  lacked the highlighted font.
+- Fixed the replay speed beside the frame rate, which showed before the
+  first measurement.
 - Fixed the title menu after the Phantasm splash, which slid in a frame
   late.
 
