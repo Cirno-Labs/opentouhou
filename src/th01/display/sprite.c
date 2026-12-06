@@ -128,11 +128,10 @@ void Sprite_PlayerOverlap(
             const int32_t old =
                 (erase_image * sprites->height + y) * sprites->width + x;
             const int32_t new_x = x - distance * 8;
+            const int32_t at =
+                (put_image * sprites->height + y) * sprites->width + new_x;
             const bool covered = new_x >= 0 && new_x < sprites->width
-                && sprites->coverage
-                        [(put_image * sprites->height + y) * sprites->width
-                         + new_x]
-                    != 0;
+                && sprites->coverage[at] != 0;
             if (!covered && sprites->coverage[old] != 0) {
                 const int32_t offset = (erase_top + y) * 640
                     + (erase_left < 0 ? x - 8 : M_Floor(erase_left, 8) + x);
@@ -178,10 +177,10 @@ static void M_PelletRow(
         for (int32_t bit = 0; bit < 8; bit++) {
             if ((mask[byte] & (0x80u >> bit)) != 0) {
                 const uint32_t pixel = address * 8 + bit;
-                g_Video->pages[g_Video->drawing_page][pixel] = restore
-                    ? (g_Video->pages[g_Video->drawing_page][pixel]
-                       | (g_Video->pages[1][pixel] & planes))
-                    : color;
+                uint8_t *const target =
+                    &g_Video->pages[g_Video->drawing_page][pixel];
+                const int32_t back = g_Video->pages[1][pixel] & planes;
+                *target = restore ? (*target | back) : color;
             }
         }
     }

@@ -648,9 +648,8 @@ static void M_VerticalLasers(
     }
     if (m_Kikuri.status.frame % 10 == 0) {
         const int32_t i = (m_Kikuri.status.frame - 100) / 10;
-        const int16_t offset =
-            (int16_t)(Random_U15() % (m_Kikuri.random_range * 2 + 1)
-                      - m_Kikuri.random_range);
+        const int32_t roll = Random_U15() % (m_Kikuri.random_range * 2 + 1);
+        const int16_t offset = (int16_t)(roll - m_Kikuri.random_range);
         const int16_t x = Math16_Wrap(i * 64 + offset);
         ShootoutLasers_Spawn(
             i, x, 64, x, 400, m_Kikuri.pattern_state, 10, 20, 8);

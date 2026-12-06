@@ -126,11 +126,10 @@ static void M_Instantiate(
                 * 1024);
     } else {
         if (m_StageObjects.card_count + m_StageObjects.obstacle_count != 0) {
-            m_StageObjects.backgrounds = Allocator_AllocZ(
-                allocator,
-                (size_t)(m_StageObjects.card_count
-                         + m_StageObjects.obstacle_count)
-                    * 1024);
+            const int32_t object_count =
+                m_StageObjects.card_count + m_StageObjects.obstacle_count;
+            m_StageObjects.backgrounds =
+                Allocator_AllocZ(allocator, (size_t)object_count * 1024);
         }
         if (m_StageObjects.card_count != 0) {
             m_StageObjects.cards = Allocator_AllocZ(

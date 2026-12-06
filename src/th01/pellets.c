@@ -155,8 +155,9 @@ static bool M_Visible(PELLET *const p, const PELLET_ASSETS *const assets)
     const int16_t top = Math16_ToPixel(p->top);
     for (int32_t i = 0; i < 3; i++) {
         const SHOT *const shot = &g_Shots->slots[i];
-        if ((shot->moving
-             && M_Touches(left, top, shot->left, shot->top, 16, 16))
+        const bool hit =
+            shot->moving && M_Touches(left, top, shot->left, shot->top, 16, 16);
+        if (hit
             || M_Touches(
                 Math16_Wrap(left + 8), top, shot->left, shot->top, 16, 16)) {
             return false;
@@ -327,9 +328,9 @@ void Pellets_UpdateAndRender(
         if (!p->moving) {
             continue;
         }
-        if ((!m_Pellets.interlace
-             || m_Pellets.interlace_field == ((i & 1) != 0))
-            && !p->not_rendered && p->previous_left != -1) {
+        const bool this_field =
+            !m_Pellets.interlace || m_Pellets.interlace_field == ((i & 1) != 0);
+        if (this_field && !p->not_rendered && p->previous_left != -1) {
             M_RestoreBehind(p, false);
         }
         if (p->from_group == 0 && p->motion_type != 0) {

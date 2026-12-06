@@ -71,8 +71,8 @@ static int16_t M_LineLerp(
 static uint16_t M_LinePattern(const uint16_t pattern, const int32_t x)
 {
     const int32_t shift = x & 7;
-    return (uint16_t)((uint32_t)pattern >> shift
-                      | (uint32_t)pattern << (16 - shift));
+    const uint32_t wide = pattern;
+    return (uint16_t)(wide >> shift | wide << (16 - shift));
 }
 
 static void M_FlushLine(
@@ -111,9 +111,9 @@ static void M_RestoreRawLine(const uint16_t offset)
         }
         for (int32_t bit = 0; bit < 8; bit++) {
             const uint32_t pixel = planar * 8 + bit;
-            m_Video.pages[0][pixel] =
-                (uint8_t)((m_Video.pages[0][pixel] & ~mask)
-                          | (m_Video.pages[1][pixel] & mask));
+            const int32_t kept = m_Video.pages[0][pixel] & ~mask;
+            const int32_t shown = m_Video.pages[1][pixel] & mask;
+            m_Video.pages[0][pixel] = (uint8_t)(kept | shown);
         }
     }
 }

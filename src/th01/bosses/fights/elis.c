@@ -853,9 +853,9 @@ static int16_t M_RandomMissiles(
     }
     if (m_Elis.status.frame > 60 && m_Elis.status.frame % 3 == 0) {
         const int32_t i = M_Random(assets, miko) % 5;
-        const uint8_t angle =
-            (uint8_t)(M_Random(assets, miko) % m_Elis.pattern_state
-                      - (m_Elis.pattern_state - 1) / 2 + 64);
+        const int32_t spread = M_Random(assets, miko) % m_Elis.pattern_state;
+        const int32_t middle = (m_Elis.pattern_state - 1) / 2;
+        const uint8_t angle = (uint8_t)(spread - middle + 64);
         const MATH16_VECTOR v = Math16_Vector(7, angle);
         Missiles_Add(
             m_Elis.missile_rifts.x[i], m_Elis.missile_rifts.y[i], v.x, v.y, 0);
