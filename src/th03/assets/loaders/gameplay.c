@@ -13,6 +13,54 @@ static const char *const m_ResultLabels[9] = {
     "残り人数　　　　　　　　×",
 };
 
+static RESULT M_Parse(READER *const reader, FORMATIONS *const out)
+{
+    while (Reader_Remaining(reader) >= 2) {
+        const uint16_t count = Reader_ReadU16(reader);
+        if (count == 0) {
+            return OK;
+        }
+        FAIL_IF(
+            count > 16 || out->count >= 24,
+            "ENEDAT formation capacity exceeded");
+        FORMATION *const formation = &out->items[out->count++];
+        formation->count = (uint8_t)count;
+        for (size_t i = 0; i < count; i++) {
+            ENEMY_SCRIPT *const script = &formation->scripts[i];
+            script->size = Reader_ReadU8(reader);
+            script->data = Reader_Borrow(reader, script->size);
+            MUST(Reader_Result(reader));
+        }
+    }
+    return FAIL("ENEDAT terminator missing");
+}
+
+static RESULT M_Formations(
+    READER *const reader, const ALLOCATOR *const allocator,
+    FORMATIONS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    const uint16_t length = Reader_ReadU16(reader);
+    const uint16_t reserved = Reader_ReadU16(reader);
+    MUST(Reader_Result(reader));
+    FAIL_IF(
+        reserved != 0 || length > Reader_Remaining(reader),
+        "Invalid ENEDAT header");
+    uint8_t *const storage = Reader_ReadAlloc(reader, length, allocator);
+    MUST(Reader_Result(reader));
+    FORMATIONS formations = { .storage = storage, .storage_size = length };
+    READER payload;
+    Reader_OpenBuffer(&payload, storage, length, nullptr);
+    const RESULT result = M_Parse(&payload, &formations);
+    Reader_Close(&payload);
+    if (!IS_OK(result)) {
+        Allocator_Free(allocator, storage, length);
+        return result;
+    }
+    *out = formations;
+    return OK;
+}
+
 static RESULT M_Bank(
     VFS *const files, const char *const path, const ALLOCATOR *const allocator,
     const int32_t width, const int32_t height, const int32_t count,
@@ -87,8 +135,7 @@ RESULT GameplayAssets_Load(
     }
     READER reader;
     MUST(Vfs_Open(files, "ENEDAT.DAT", VFS_STREAM, &reader));
-    const RESULT result =
-        Scripts_LoadFormations(&reader, allocator, &out->formations);
+    const RESULT result = M_Formations(&reader, allocator, &out->formations);
     Reader_Close(&reader);
     return result;
 }

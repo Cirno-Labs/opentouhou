@@ -53,7 +53,6 @@ th03_lib = static_library(
   'display/present.c',
   'assets/loaders/data.c',
   'assets/loaders/sprites.c',
-  'assets/loaders/scripts.c',
   'assets/loaders/saves.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
