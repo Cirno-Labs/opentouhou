@@ -8,5 +8,5 @@
 #include "shell/game/files.h"
 #include "shell/game/input.h"
 #include "shell/game/patches.h"
-#include "shell/game/requests.h"
+#include "shell/game/settings.h"
 #include "shell/game/window.h"

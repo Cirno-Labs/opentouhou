@@ -60,17 +60,8 @@ struct SHELL_CONTEXT {
     // Points at the entry of desc->data_files that the data folder
     // lacks, or is nullptr.
     const char *missing_data_file;
-    // Holds config.ini's path, or nullptr when the user directory could
-    // not be found.
-    char *ini_path;
-    INI *ini;
-    // Holds the loaded settings as the game writes them, so that the save
-    // can tell which ones changed.
-    INI *loaded_settings;
-    SHELL_SETTINGS settings;
     PATCH_STACK *patches;
     bool screenshot_pending;
-    bool save_settings_requested;
 };
 
 static SHELL_CONTEXT m_Context;
@@ -100,50 +91,12 @@ static void M_OpenPatches(SHELL_CONTEXT *const ctx)
         .locales = locales,
         .locale_count = Locale_ListPreferred(locales, M_MAX_LOCALES),
     };
-    Patch_ReadChoice(ctx->ini, &choice);
+    Patch_ReadChoice(Shell_GetConfig(), &choice);
     Result_Log(
         Patch_OpenStack(
             dir, ctx->desc->id, ctx->desc->patch_game, &choice, &ctx->patches),
         LOG_LEVEL_ERROR);
     Mem_Free(dir);
-}
-
-static void M_WriteSettings(const SHELL_CONTEXT *const ctx, INI *const ini)
-{
-    SHELL_SETTINGS settings = ctx->settings;
-    settings.fullscreen = Shell_IsFullscreen();
-    Config_Save(&g_ShellSettingsSchema, ini, &settings);
-    if (ctx->desc->save_settings != nullptr) {
-        ctx->desc->save_settings(ini);
-    }
-    Shell_SaveInput(ini);
-}
-
-// Reads config.ini again so that an edit made while the game ran, such as
-// by othpatch, stays.
-static void M_SaveSettings(SHELL_CONTEXT *const ctx)
-{
-    if (ctx->ini_path == nullptr || ctx->loaded_settings == nullptr) {
-        return;
-    }
-    INI *current;
-    if (!Result_Log(
-            Ini_Parse("", 0, &g_HeapAllocator, &current), LOG_LEVEL_ERROR)) {
-        return;
-    }
-    M_WriteSettings(ctx, current);
-    INI *disk = nullptr;
-    Result_Log(
-        Ini_Load(ctx->ini_path, &g_HeapAllocator, &disk), LOG_LEVEL_ERROR);
-    INI *const target = disk != nullptr ? disk : ctx->ini;
-    Ini_MergeChanges(target, ctx->loaded_settings, current);
-    if (Result_Log(Ini_Save(target, ctx->ini_path), LOG_LEVEL_ERROR)) {
-        Ini_Free(ctx->loaded_settings);
-        ctx->loaded_settings = current;
-        current = nullptr;
-    }
-    Ini_Free(disk);
-    Ini_Free(current);
 }
 
 static RESULT M_CheckData(SHELL_CONTEXT *const ctx)
@@ -277,32 +230,17 @@ static RESULT M_Init(
     MUST(Shell_OpenWindow(
         ctx->desc->title, ctx->desc->logical_width, ctx->desc->logical_height));
 
-    if (found) {
-        ctx->ini_path =
-            Path_Join(&g_HeapAllocator, ctx->folders.user_dir, "config.ini");
-    }
-    if (ctx->ini_path != nullptr) {
-        Result_Log(
-            Ini_Load(ctx->ini_path, &g_HeapAllocator, &ctx->ini),
-            LOG_LEVEL_ERROR);
-    }
-    if (ctx->ini == nullptr) {
-        MUST(Ini_Parse("", 0, &g_HeapAllocator, &ctx->ini));
-    }
-    Config_Load(&g_ShellSettingsSchema, ctx->ini, &ctx->settings);
-    if (ctx->desc->load_settings != nullptr) {
-        ctx->desc->load_settings(ctx->ini);
-    }
+    const char *const user_dir = found ? ctx->folders.user_dir : nullptr;
+    MUST(Shell_LoadSettings(ctx->desc, user_dir));
     MUST(Shell_ResetFonts(true));
     Shell_AddFontDir(ctx->files, "opentouhou/fonts");
     M_OpenPatches(ctx);
-    if (ctx->settings.fullscreen) {
+    if (Shell_GetSettings()->fullscreen) {
         Shell_SetFullscreen(true);
     }
 
-    Shell_OpenInput(ctx->desc->input_schema, ctx->ini);
-    MUST(Ini_Parse("", 0, &g_HeapAllocator, &ctx->loaded_settings));
-    M_WriteSettings(ctx, ctx->loaded_settings);
+    Shell_OpenInput(ctx->desc->input_schema, Shell_GetConfig());
+    MUST(Shell_RecordLoadedSettings());
 
     Result_Log(Audio_Init(), LOG_LEVEL_WARNING);
 
@@ -330,15 +268,7 @@ static void M_ApplyRequests(SHELL_CONTEXT *const ctx)
 {
     Shell_ApplyInputRequests();
     Shell_ApplyFullscreenRequest();
-    if (ctx->save_settings_requested) {
-        ctx->save_settings_requested = false;
-        M_SaveSettings(ctx);
-    }
-}
-
-void Shell_RequestSaveSettings(void)
-{
-    m_Context.save_settings_requested = true;
+    Shell_ApplySaveRequest();
 }
 
 SHELL_STATUS Shell_Init(const GAME_DESC *const desc, int argc, char *argv[])
@@ -408,14 +338,14 @@ SHELL_STATUS Shell_Iterate(void)
     }
 
     const RESULT presented =
-        Shell_DrawFrame(&ctx->settings, Shell_GetTickProgress());
+        Shell_DrawFrame(Shell_GetSettings(), Shell_GetTickProgress());
     if (!Result_Log(presented, LOG_LEVEL_ERROR)) {
         return SHELL_FAILURE;
     }
     if (ctx->screenshot_pending) {
         Result_Log(
             Shell_SaveScreenshot(
-                ctx->folders.user_dir, ctx->desc->id, &ctx->settings),
+                ctx->folders.user_dir, ctx->desc->id, Shell_GetSettings()),
             LOG_LEVEL_WARNING);
         ctx->screenshot_pending = false;
     }
@@ -445,12 +375,7 @@ void Shell_Quit(void)
     Patch_CloseStack(ctx->patches);
     FontRegistry_Reset(false);
     Audio_Shutdown();
-    if (ctx->loaded_settings != nullptr && ctx->ini_path != nullptr) {
-        M_SaveSettings(ctx);
-    }
-    Ini_Free(ctx->loaded_settings);
-    Ini_Free(ctx->ini);
-    Mem_Free(ctx->ini_path);
+    Shell_CloseSettings();
     Folders_Free(&ctx->folders);
     Shell_CloseInput();
     Shell_CloseWindow();
