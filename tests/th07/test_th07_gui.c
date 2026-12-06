@@ -823,7 +823,7 @@ TEST(the_draw_runs_from_the_score_to_the_popups)
     CHECK(frame > box);
     CHECK(GfxRecorder_Quad(box)->vertices[2].position.y == 384.0f + 48.0f);
     const GFX_RECORDED_QUAD *const gradient = GfxRecorder_Quad(box);
-    const VEC3 projected = Vec3_TransformCoord(
+    const VEC3 projected = Mat4_TransformCoord(
         gradient->vertices[0].position, &gradient->view.projection);
     CHECK(projected.x > 48.49f && projected.x < 48.51f);
     CHECK(projected.y > 384.49f && projected.y < 384.51f);

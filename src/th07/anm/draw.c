@@ -256,7 +256,7 @@ static const GFX_VIEW *M_Camera(void)
 static VEC3 M_Project(const VEC3 v, const MAT4 *const world)
 {
     const GFX_VIEW *const camera = M_Camera();
-    return Vec3_Project(
+    return Mat4_Project(
         v, &camera->viewport, &camera->projection, &camera->view, world);
 }
 
@@ -440,7 +440,7 @@ void Anm_Draw3D(ANM_VM *const vm, const ANM_DRAW *const draw)
     }
     VEC3 positions[4];
     for (int32_t i = 0; i < 4; i++) {
-        positions[i] = Vec3_TransformCoord(m_Quad[i], &world);
+        positions[i] = Mat4_TransformCoord(m_Quad[i], &world);
     }
     const VEC2 uv0 = {
         vm->sprite_data->u0 + vm->uv_scroll_x,

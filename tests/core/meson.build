@@ -233,6 +233,7 @@ if build_games
   # directly like core/base's tests do.
   foreach part : [
     'common',
+    'mat4',
     'vec',
     'x87',
   ]

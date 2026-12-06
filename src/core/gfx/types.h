@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/base/types.h"
-#include "core/math/vec.h"
+#include "core/math/mat4.h"
 
 // Shared types for the renderer: the opaque texture handle, and the
 // color and rectangle types gfx/ calls take and return.

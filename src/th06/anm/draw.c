@@ -154,7 +154,7 @@ static void M_World(
         { 128.0f, 128.0f, 0.0f },
     };
     for (int32_t i = 0; i < 4; i++) {
-        positions[i] = Vec3_TransformCoord(positions[i], &world);
+        positions[i] = Mat4_TransformCoord(positions[i], &world);
     }
     ANM_DRAW shifted = *draw;
     shifted.view = GfxView_OffsetPixels(&draw->view, 0.5f, 0.5f);

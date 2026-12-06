@@ -279,7 +279,7 @@ static bool M_Orbit(EFFECT *const effect)
         v = Vec3_Normalize(v);
     }
     v = Vec3_Scale(v, effect->radius);
-    v = Vec3_TransformCoord(v, &m);
+    v = Mat4_TransformCoord(v, &m);
     v.z *= 6.0f;
     effect->pos = Vec3_Add(effect->origin, v);
     if (effect->fade_out) {

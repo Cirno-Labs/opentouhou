@@ -114,6 +114,7 @@ core_math_lib = static_library(
   'math/libm/sin_kernel.c',
   'math/libm/tan.c',
   'math/libm/tan_kernel.c',
+  'math/mat4.c',
   'math/vec.c',
   'math/x87.c',
   implicit_include_directories: false,

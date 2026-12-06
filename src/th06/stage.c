@@ -450,7 +450,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 static bool M_ProjectVisible(
     const MAT4 *const matrix, const ANM_DRAW *const draw)
 {
-    const VEC3 projected = Vec3_Project(
+    const VEC3 projected = Mat4_Project(
         (VEC3) {}, &draw->view.viewport, &draw->view.projection,
         &draw->view.view, matrix);
     return projected.y >= draw->view.viewport.y
@@ -529,11 +529,11 @@ static void M_DrawLayer(const int32_t layer)
                 matrix.m[3][0] = vm->pos.x;
                 matrix.m[3][1] = -vm->pos.y;
                 matrix.m[3][2] = vm->pos.z;
-                const VEC3 origin = Vec3_Project(
+                const VEC3 origin = Mat4_Project(
                     (VEC3) {}, &draw.view.viewport, &draw.view.projection,
                     &draw.view.view, &matrix);
                 matrix.m[3][0] += width * vm->scale_x;
-                const VEC3 right = Vec3_Project(
+                const VEC3 right = Mat4_Project(
                     (VEC3) {}, &draw.view.viewport, &draw.view.projection,
                     &draw.view.view, &matrix);
                 vm->scale_x = (right.x - origin.x) / width;

@@ -13,7 +13,7 @@ TEST(screen_sprites_keep_their_pixels_and_use_viewport_depth)
     Playfield_SetFixedCamera();
     const MAT4 world = Mat4_Identity();
     const ANM_DRAW screen = Playfield_GetScreenDraw();
-    const VEC3 player = Vec3_Project(
+    const VEC3 player = Mat4_Project(
         (VEC3) { 224, 96, 0.49f }, &screen.view.viewport,
         &screen.view.projection, &screen.view.view, &world);
     CHECK(fabsf(player.x - 224.0f) < 0.0001f);
@@ -22,14 +22,14 @@ TEST(screen_sprites_keep_their_pixels_and_use_viewport_depth)
     CHECK(screen.view.viewport.x == 32.0f);
     CHECK(screen.view.viewport.width == 384.0f);
     const ANM_DRAW camera = Playfield_GetDraw();
-    const VEC3 enemy = Vec3_Project(
+    const VEC3 enemy = Mat4_Project(
         (VEC3) { 192, -96, 0.494f }, &camera.view.viewport,
         &camera.view.projection, &camera.view.view, &world);
     CHECK(player.z < enemy.z);
 
     Playfield_Update();
     const GFX_VIEW background = Playfield_GetScreenDraw().view;
-    const VEC3 back = Vec3_Project(
+    const VEC3 back = Mat4_Project(
         (VEC3) { 224, 96, 0.49f }, &background.viewport, &background.projection,
         &background.view, &world);
     CHECK(fabsf(back.z - 0.745f) < 0.000001f);
