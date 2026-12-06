@@ -8,13 +8,21 @@
 #include "core/gfx/types.h"
 #include "pc98/zun/logo1.h"
 
-typedef struct CLIP CLIP;
-
 #define VIDEO_WIDTH 640
 #define VIDEO_HEIGHT 400
 #define VIDEO_VISIBLE_SIZE (VIDEO_WIDTH * VIDEO_HEIGHT)
 #define VIDEO_PLANE_SIZE 32768
 #define VIDEO_PAGE_SIZE (VIDEO_PLANE_SIZE * 8)
+
+// The clip rectangle that drawing stays inside, in inclusive screen
+// pixels. Most draws clip only vertically or not at all, as in the
+// original; each function's doc says which.
+typedef struct {
+    int16_t left;
+    int16_t top;
+    int16_t right;
+    int16_t bottom;
+} CLIP;
 
 // VRAM with hidden tails; index bits are blue, red, green and intensity.
 typedef struct {
