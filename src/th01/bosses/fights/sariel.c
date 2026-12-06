@@ -18,6 +18,7 @@
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/sound.h"
+#include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/timer.h"
 #include "th01/transition.h"
@@ -2060,8 +2061,9 @@ static void M_Leaves(const SARIEL_ASSETS *const assets, const int16_t interval)
 static void M_Hud(const SARIEL_ASSETS *const assets)
 {
     Stage_MarkFirstStage();
-    StageTimer_Redraw(true, g_Stage->timer_initialized, 0);
-    Hud_ScoreAndCombo();
+    StageTimer_Redraw(
+        true, g_Stage->timer_initialized, 0, g_Stage->score, g_Stage->combo);
+    Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
 }
 
 static void M_BeginEntrance(const void *const data)

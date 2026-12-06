@@ -84,7 +84,7 @@ static void M_Collect(ITEM *const item, const bool bomb)
             Session_RaisePointValue();
             Stage_AddScore(g_Session->point_value);
         }
-        Hud_ScoreAndCombo();
+        Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
         item->flag = ITEM_COLLECTED_OVER_CAP;
     }
     Sound_Effect(SOUND_EFFECT_ITEM);

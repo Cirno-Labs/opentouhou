@@ -143,7 +143,8 @@ static void M_StageBegin(const uint64_t host_tick)
 static void M_StageReady(void)
 {
     StageTimer_Redraw(
-        g_Stage->first_stage, g_Stage->timer_initialized, g_Session->route);
+        g_Stage->first_stage, g_Stage->timer_initialized, g_Session->route,
+        g_Stage->score, g_Stage->combo);
     Orb_LeavePortal();
     Player_SetBombFrame(0);
     Orb_ResetFlight();

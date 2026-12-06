@@ -7,6 +7,7 @@
 #include "th01/player/shots.h"
 #include "th01/session.h"
 #include "th01/sound.h"
+#include "th01/stage.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -44,7 +45,7 @@ void BossHit_UpdateAndRender(
             Orb_SetVelocityX(orb->left < 304 ? ORB_X_RIGHT_4 : ORB_X_LEFT_4);
         }
         Stage_AddScore((uint32_t)(int32_t)hit_score);
-        Hud_ScoreAndCombo();
+        Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
         Sound_Effect(SOUND_EFFECT_BOSS_HIT);
         HudHp_Decrement(*hp);
     }

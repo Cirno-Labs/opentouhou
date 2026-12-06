@@ -4,6 +4,7 @@
 #include "th01/pellets.h"
 #include "th01/session.h"
 #include "th01/sound.h"
+#include "th01/stage.h"
 #include "th01/timer.h"
 
 #include "core/base/assert.h"
@@ -173,7 +174,7 @@ static void M_StageCommit(const GAME_TEXT_FONT *const font)
     char text[19];
     M_Digits(text, digits, 6);
     M_Text(font, text, 192, 11, 7);
-    Hud_ScoreAndCombo();
+    Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
     Extend_Update();
     M_Confirm();
 }

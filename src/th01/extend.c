@@ -4,6 +4,7 @@
 #include "th01/pellets.h"
 #include "th01/session.h"
 #include "th01/sound.h"
+#include "th01/stage.h"
 
 #include "pc98/zun/math16.h"
 

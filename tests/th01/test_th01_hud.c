@@ -1,7 +1,6 @@
 #include "tests/test.h"
 #include "tests/th01/fakes/fake.h"
 #include "tests/th01/fakes/player.h"
-#include "tests/th01/fakes/stage.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
@@ -121,14 +120,11 @@ TEST(redraw_forces_leading_zeroes_and_keeps_resident_high_score)
     FIXTURE f;
     M_Init(&f);
     TestSession_Edit()->high_score = 100;
-    Stage_BeginRun(1, g_Stage->flip_cycle);
-    Hud_Redraw(true, 0);
+    Hud_Redraw(true, 0, 1, 0);
     CHECK_EQ_INT(g_Session->high_score, 100);
     CHECK_EQ_INT(Th01Test_Pixel(0, 256, 16), 7);
     CHECK_EQ_INT(Th01Test_Pixel(1, 256, 16), 7);
-    Stage_BeginRun(101, g_Stage->flip_cycle);
-    fake_Stage.combo = 257;
-    Hud_ScoreAndCombo();
+    Hud_ScoreAndCombo(101, 257);
     CHECK_EQ_INT(g_Session->high_score, 101);
     Arena_Free(&f.arena);
 }
@@ -137,13 +133,12 @@ TEST(negative_unchanged_combo_keeps_glyphs_and_background)
 {
     FIXTURE f;
     M_Init(&f);
-    Hud_SnapNumbers(true);
-    fake_Stage.combo = -1;
-    Hud_ScoreAndCombo();
+    Hud_SnapNumbers(true, 0);
+    Hud_ScoreAndCombo(0, -1);
     for (int32_t page = 0; page < 2; page++) {
         memset(g_Video->pages[page] + 17 * 640 + 400, 7, 32);
     }
-    Hud_ScoreAndCombo();
+    Hud_ScoreAndCombo(0, -1);
     CHECK_EQ_INT(Th01Test_Pixel(0, 400, 17), 7);
     CHECK_EQ_INT(Th01Test_Pixel(1, 400, 17), 7);
     Arena_Free(&f.arena);
