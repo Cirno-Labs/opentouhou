@@ -2,7 +2,7 @@
 
 #include "core/base/utils.h"
 #include "pc98/pmd/data.h"
-#include "pc98/pmd/pmd.h"
+#include "pc98/pmd/driver.h"
 
 #include <string.h>
 
