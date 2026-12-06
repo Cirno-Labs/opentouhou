@@ -21,13 +21,13 @@
 // after that tick, so the menu sees the new list from the next tick on.
 
 // Reads and writes score.dat, the original's score file: a 20-byte header,
-// then chunks of high scores, clear records, spell-card records and
+// then chunks of high scores, clears, spell card histories and
 // practice scores. Every byte from the third on is stored XORed with a key
 // that runs over the bytes before it.
 //
 // Each Load function scans the chunks as the original does, separately
 // and in file order, and stops where the original stops: at an index out
-// of range for its records. A chunk of size 0, or one that reaches past
+// of range for its array. A chunk of size 0, or one that reaches past
 // the data, also ends a scan, where the original reads out of bounds or
 // never ends.
 
@@ -37,7 +37,7 @@
 #define SAVED_REPLAY_PATH_SIZE 0x200
 #define SPELL_CARD_COUNT 64
 #define SPELL_CARD_NAME_BYTES 36
-#define SCORE_LIST_SIZE 10
+#define HIGH_SCORE_LIST_SIZE 10
 #define SCORE_DIFFICULTY_COUNT 5
 #define SCORE_SHOT_COUNT 4
 #define SCORE_STAGE_COUNT 6
@@ -76,14 +76,14 @@ typedef struct {
     uint16_t size2;
     uint8_t version;
     uint8_t reserved[3];
-} SCORE_RECORD_HEADER;
+} CHUNK_HEADER;
 
-// Holds a spell-card score record. name_bytes holds the 36 bytes that the
-// file stores: the CP932 name and its NUL, followed by what the bytes held
-// before, which are random for a card never met. name is the same name in
+// Holds the spell card history of one spell card. name_bytes holds the 36 bytes
+// that the file stores: the CP932 name and its NUL, followed by what the bytes
+// held before, which are random for a card never met. name is the same name in
 // UTF-8.
 typedef struct {
-    SCORE_RECORD_HEADER header;
+    CHUNK_HEADER header;
     int32_t bonus;
     uint16_t index;
     uint8_t checksum;
@@ -92,27 +92,27 @@ typedef struct {
     char name[SPELL_CARD_NAME_BYTES * 3 + 1];
     uint16_t attempts;
     uint16_t captures;
-} SPELL_CARD_RECORD;
+} SPELL_CARD_HISTORY;
 
 // Holds the stages cleared by one shot, by difficulty. A value of 99
 // means the game was cleared.
 typedef struct {
-    SCORE_RECORD_HEADER header;
+    CHUNK_HEADER header;
     uint8_t without_continues[5];
     uint8_t with_continues[5];
     uint8_t shot;
     uint8_t reserved;
-} CLEAR_RECORD;
+} CLEARS;
 
 // Holds the practice score of one shot, stage and difficulty.
 typedef struct {
-    SCORE_RECORD_HEADER header;
+    CHUNK_HEADER header;
     uint32_t score;
     uint8_t shot;
     uint8_t difficulty;
     uint8_t stage;
     uint8_t reserved;
-} PRACTICE_RECORD;
+} PRACTICE_SCORE;
 
 // Holds one entry of a high score list. name holds eight CP932 bytes and a
 // NUL. The ASCII font draws text byte by byte, so these bytes are also the
@@ -142,18 +142,18 @@ typedef struct {
 // original's lists grow without end, but no entry after the tenth is ever
 // shown, saved or moved up.
 typedef struct {
-    HIGH_SCORE entries[SCORE_LIST_SIZE];
+    HIGH_SCORE entries[HIGH_SCORE_LIST_SIZE];
     int32_t count;
-} SCORE_LIST;
+} HIGH_SCORE_LIST;
 
 // Holds what Saves_WriteScoreFile saves besides the high score lists.
 typedef struct {
-    const SPELL_CARD_RECORD *spell_cards; // SPELL_CARD_COUNT records
-    const CLEAR_RECORD *clears; // SCORE_SHOT_COUNT records
+    const SPELL_CARD_HISTORY *spell_cards; // SPELL_CARD_COUNT cards
+    const CLEARS *clears; // SCORE_SHOT_COUNT shots
     // By shot, stage and difficulty.
-    const PRACTICE_RECORD (
+    const PRACTICE_SCORE (
         *practice)[SCORE_STAGE_COUNT][SCORE_PRACTICE_DIFFICULTY_COUNT];
-} SCORE_RECORDS;
+} SAVES_PROGRESS;
 
 // Reads score.dat and replay/th6_01.rpy to replay/th6_15.rpy. A missing or
 // invalid file counts as empty. Also reads the first 45 files of replay/
@@ -216,54 +216,54 @@ void Saves_FreeScoreFile(SCORE_FILE *file);
 
 // Fills list with the ten defaults of difficulty: "Nanashi ", stage 1,
 // from 1,000,000 down to 100,000.
-void Saves_InitScoreList(SCORE_LIST *list, int32_t difficulty);
+void Saves_InitHighScoreList(HIGH_SCORE_LIST *list, int32_t difficulty);
 
 // Inserts entry before the first entry whose score is not higher, so that
-// a tie places entry first. Returns the rank of entry, from 0. A rank of
-// SCORE_LIST_SIZE leaves list unchanged.
-int32_t Saves_InsertScore(SCORE_LIST *list, const HIGH_SCORE *entry);
+// a tie places entry first. Returns the place of entry, from 0. A place of
+// HIGH_SCORE_LIST_SIZE leaves list unchanged.
+int32_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
 
 // Inserts the high scores of shot and difficulty from file into list, in
 // file order.
 void Saves_LoadHighScores(
-    const SCORE_FILE *file, SCORE_LIST *list, int32_t shot, int32_t difficulty);
+    const SCORE_FILE *file, HIGH_SCORE_LIST *list, int32_t shot,
+    int32_t difficulty);
 
 // Returns the best high score of shot and difficulty in file, but at least
 // SCORE_DEFAULT_HIGH_SCORE.
 uint32_t Saves_GetHighScore(
     const SCORE_FILE *file, int32_t shot, int32_t difficulty);
 
-// Copies the spell-card records of file over cards, by their index, and
-// leaves the records that file does not have unchanged.
+// Copies the spell card histories of file over cards, by their index,
+// and leaves the cards that file does not have unchanged.
 void Saves_LoadSpellCards(
-    const SCORE_FILE *file, SPELL_CARD_RECORD cards[SPELL_CARD_COUNT]);
+    const SCORE_FILE *file, SPELL_CARD_HISTORY cards[SPELL_CARD_COUNT]);
 
-// Sets every clear record to stage 1, then copies the clear records of
+// Sets the clears of every shot to stage 1, then copies the clears of
 // file over them, by shot.
-void Saves_LoadClears(
-    const SCORE_FILE *file, CLEAR_RECORD clears[SCORE_SHOT_COUNT]);
+void Saves_LoadClears(const SCORE_FILE *file, CLEARS clears[SCORE_SHOT_COUNT]);
 
-// Sets every practice score to 0, then copies the practice records of file
+// Sets every practice score to 0, then copies the practice scores of file
 // over them. The original indexes its array by shot * 24 + stage * 4 +
-// difficulty and admits difficulty 4 and stage 6, so such a record lands
-// in a neighboring entry. A record whose index is past the array is
-// skipped.
+// difficulty and admits difficulty 4 and stage 6, so such a practice score
+// lands in a neighboring entry. A practice score whose index is past the array
+// is skipped.
 void Saves_LoadPractice(
     const SCORE_FILE *file,
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT]);
+    PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                           [SCORE_PRACTICE_DIFFICULTY_COUNT]);
 
 // Writes an encrypted score file: the header, a TH6K chunk, the saved
 // entries among the first ten of each list by difficulty and shot, the
-// clear records, the spell-card records with the CATK magic and the
+// clears, the spell card histories with the CATK magic and the
 // practice scores that are not 0. Sets the sizes, versions and indices of
-// the records as the original does. Keeps the two header bytes that the
+// the chunks as the original does. Keeps the two header bytes that the
 // original copies from previous, the score file loaded before. key and
 // random are the original's two draws from the gameplay RNG.
 void Saves_WriteScoreFile(
     WRITER *writer, const SCORE_FILE *previous,
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const SCORE_RECORDS *records, uint8_t key, uint8_t random);
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SAVES_PROGRESS *progress, uint8_t key, uint8_t random);
 
 // Returns score.dat as the simulation last saved it, or as it was read.
 const SCORE_FILE *Saves_GetScoreFile(void);
@@ -290,12 +290,12 @@ const SAVES_CLOCK *Saves_GetClock(void);
 bool Saves_RefusesReplays(void);
 
 // Fills lists with the defaults, then inserts the high scores of file.
-void Saves_LoadScoreLists(
+void Saves_LoadHighScoreLists(
     const SCORE_FILE *file,
-    SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT]);
+    HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT]);
 
-// Replaces score.dat with one written from lists and records. Draws the
+// Replaces score.dat with one written from lists and progress. Draws the
 // file's key and random byte from the gameplay RNG.
-void Saves_PutScoreLists(
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const SCORE_RECORDS *records);
+void Saves_PutHighScoreLists(
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SAVES_PROGRESS *progress);

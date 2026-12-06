@@ -294,12 +294,12 @@ uint32_t Saves_GetHighScore(
 }
 
 void Saves_LoadSpellCards(
-    const SCORE_FILE *const file, SPELL_CARD_RECORD cards[SPELL_CARD_COUNT])
+    const SCORE_FILE *const file, SPELL_CARD_HISTORY cards[SPELL_CARD_COUNT])
 {
 }
 
 void Saves_LoadClears(
-    const SCORE_FILE *const file, CLEAR_RECORD clears[SCORE_SHOT_COUNT])
+    const SCORE_FILE *const file, CLEARS clears[SCORE_SHOT_COUNT])
 {
     for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
         memset(clears[i].without_continues, 1, 5);
@@ -309,8 +309,8 @@ void Saves_LoadClears(
 
 void Saves_LoadPractice(
     const SCORE_FILE *const file,
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT])
+    PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                           [SCORE_PRACTICE_DIFFICULTY_COUNT])
 {
     for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
         for (int32_t j = 0; j < SCORE_STAGE_COUNT; j++) {
@@ -404,7 +404,7 @@ TEST(new_game_initializes_records_and_registers_in_original_order)
     CHECK_EQ_INT(g_Session->rank.value, 16);
     CHECK_EQ_INT(g_Session->rank.min, 10);
     CHECK_EQ_INT(g_Session->rank.max, 32);
-    const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[0];
+    const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[0];
     CHECK_EQ_INT(card->header.magic, 0x4b544143);
     CHECK_EQ_INT(card->header.reserved[0], random_values[4] >> 8);
     CHECK_EQ_INT(

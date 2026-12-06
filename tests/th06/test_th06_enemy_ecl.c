@@ -1450,7 +1450,7 @@ TEST(a_spell_card_starts_and_counts_an_attempt)
     CHECK(m_Enemy.shots.rank_speed_low == -0.5f);
     CHECK(m_Enemy.shots.rank_speed_high == 0.5f);
     CHECK_EQ_INT(m_Enemy.shots.rank_columns_high, 0);
-    const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[9];
+    const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[9];
     CHECK_EQ_INT(card->attempts, 1);
     CHECK_EQ_STR(card->name, "Spell");
     CHECK_EQ_INT(card->bonus, 250000);
@@ -1507,7 +1507,7 @@ TEST(a_captured_spell_card_scores_its_bonus)
     CHECK_EQ_INT(fake_Gui.spell_bonus, 300000 + 300000 * 25 / 10);
     CHECK_EQ_INT(g_Session->score.value, 1000 + 1050000);
     CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 1);
-    const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[20];
+    const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[20];
     CHECK_EQ_INT(card->captures, 1);
     CHECK_EQ_INT(card->history[0], 2);
     CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);

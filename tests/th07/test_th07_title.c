@@ -219,15 +219,15 @@ static void M_OpenSaves(void)
 // to the score file, which the title loads when it is added.
 static void M_SaveRecords(void (*const set)(void))
 {
-    static SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+    static HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
     M_OpenSaves();
     Progress_LoadTitleProgress();
     Progress_LoadPlayStats();
     set();
-    Saves_LoadScoreLists(Saves_GetScoreFile(), lists);
-    LAST_NAME_RECORD last_name;
+    Saves_LoadHighScoreLists(Saves_GetScoreFile(), lists);
+    LAST_NAME last_name;
     Saves_LoadLastName(Saves_GetScoreFile(), &last_name);
-    Progress_SaveScoreLists(lists, &last_name);
+    Progress_SaveHighScoreLists(lists, &last_name);
 }
 
 static void M_Teardown(void)

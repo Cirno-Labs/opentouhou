@@ -252,7 +252,7 @@ typedef struct {
 } FAKE_REPLAY;
 
 typedef struct {
-    // Saves_LoadScoreLists runs this.
+    // Saves_LoadHighScoreLists runs this.
     void (*on_load_score_lists)(void);
     // Saves_GetHighScore answers this, when set.
     uint32_t (*on_get_high_score)(uint8_t *continues);

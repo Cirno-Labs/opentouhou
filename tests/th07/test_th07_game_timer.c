@@ -52,7 +52,7 @@ TEST(add_play_time_carries_into_seconds_minutes_and_hours)
     Progress_StartPlayTime();
     g_FakeShell.wall_clock = (uint64_t)3661 * 1000 + 500;
     Progress_AddPlayTime();
-    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
     CHECK_EQ_INT(stats->play_hours, 1);
     CHECK_EQ_INT(stats->play_minutes, 1);
     CHECK_EQ_INT(stats->play_seconds, 1);
@@ -66,7 +66,7 @@ TEST(start_play_time_moves_the_baseline_without_adding)
     Progress_AddPlayTime();
     g_FakeShell.wall_clock = 5000;
     Progress_StartPlayTime();
-    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
     CHECK_EQ_INT(stats->play_seconds, 1);
     g_FakeShell.wall_clock = 6000;
     Progress_AddPlayTime();
@@ -80,7 +80,7 @@ TEST(stop_play_time_adds_the_played_time_then_stops)
     Progress_StartPlayTime();
     g_FakeShell.wall_clock = 3000;
     Progress_StopPlayTime();
-    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
     CHECK_EQ_INT(stats->play_seconds, 2);
     // A stopped timer measures from the wall clock's start.
     g_FakeShell.wall_clock = 4000;
@@ -109,7 +109,7 @@ TEST(add_run_time_carries_into_minutes_and_hours)
     Progress_AddRunTime();
     g_FakeShell.wall_clock += 600;
     Progress_AddRunTime();
-    const PLAY_STATS_RECORD *const stats = &g_Progress->play_stats;
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
     CHECK_EQ_INT(stats->run_hours, 1);
     CHECK_EQ_INT(stats->run_minutes, 1);
     CHECK_EQ_INT(stats->run_seconds, 2);

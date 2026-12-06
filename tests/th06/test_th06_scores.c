@@ -176,9 +176,9 @@ static RANDOM M_After(const int32_t draws)
 }
 
 static void M_LoadSaved(
-    SCORE_LIST *const list, const int32_t shot, const int32_t difficulty)
+    HIGH_SCORE_LIST *const list, const int32_t shot, const int32_t difficulty)
 {
-    *list = (SCORE_LIST) {};
+    *list = (HIGH_SCORE_LIST) {};
     Saves_LoadHighScores(Saves_GetScoreFile(), list, shot, difficulty);
 }
 
@@ -225,7 +225,7 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
     CHECK_EQ_INT(g_Random->seed, expected.seed);
     M_Tick();
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
-    PRACTICE_RECORD practice[4][6][4];
+    PRACTICE_SCORE practice[4][6][4];
     Saves_LoadPractice(Saves_GetScoreFile(), practice);
     CHECK_EQ_INT(practice[2][2][1].score, 777);
     M_Teardown();
@@ -273,7 +273,7 @@ TEST(name_entry_saves_the_named_score)
     M_LeaveAfterStatistics();
     M_Tick();
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK_EQ_INT(list.count, 1);
     CHECK_EQ_INT(list.entries[0].score, 5000000);
@@ -293,7 +293,7 @@ TEST(a_cleared_game_stores_stage_99)
     M_Run(30);
     M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK_EQ_INT(list.entries[0].stage, 99);
     M_Teardown();
@@ -314,7 +314,7 @@ TEST(erasing_keeps_the_byte_before_the_cursor)
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK(memcmp(list.entries[0].name, "AB      ", 9) == 0);
     M_Teardown();
@@ -334,7 +334,7 @@ TEST(a_ninth_byte_replaces_the_eighth)
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Press((BUTTONS_SAMPLE) { .menu = true });
     M_LeaveAfterStatistics();
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK(memcmp(list.entries[0].name, "AAAAAAA ", 9) == 0);
     M_Teardown();
@@ -350,7 +350,7 @@ TEST(a_score_below_the_tenth_skips_the_name)
     M_LeaveAfterStatistics();
     M_Tick();
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
-    SCORE_LIST list;
+    HIGH_SCORE_LIST list;
     M_LoadSaved(&list, 2, 2);
     CHECK_EQ_INT(list.count, 0);
     M_Teardown();

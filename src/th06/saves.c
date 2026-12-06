@@ -118,8 +118,8 @@ static void M_NextChunk(M_CHUNKS *const chunks)
     chunks->position += chunks->size;
 }
 
-// Prepares a reader over the record of size bytes at the chunk. Returns
-// false when the record reaches past the data.
+// Prepares a reader over the size bytes of the chunk. Returns
+// false when the chunk reaches past the data.
 static bool M_Record(
     const M_CHUNKS *const chunks, const int32_t size, READER *const out)
 {
@@ -130,7 +130,7 @@ static bool M_Record(
     return true;
 }
 
-static void M_ReadHeader(READER *const reader, SCORE_RECORD_HEADER *const out)
+static void M_ReadHeader(READER *const reader, CHUNK_HEADER *const out)
 {
     out->magic = Reader_ReadU32(reader);
     out->size = Reader_ReadU16(reader);
@@ -239,10 +239,11 @@ void Saves_FreeScoreFile(SCORE_FILE *const file)
     *file = (SCORE_FILE) {};
 }
 
-void Saves_InitScoreList(SCORE_LIST *const list, const int32_t difficulty)
+void Saves_InitHighScoreList(
+    HIGH_SCORE_LIST *const list, const int32_t difficulty)
 {
-    *list = (SCORE_LIST) {};
-    for (int32_t i = 0; i < SCORE_LIST_SIZE; i++) {
+    *list = (HIGH_SCORE_LIST) {};
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         HIGH_SCORE entry = {
             .magic = HIGH_SCORE_DEFAULT_MAGIC,
             .score = (uint32_t)(1000000 - i * 100000),
@@ -250,35 +251,36 @@ void Saves_InitScoreList(SCORE_LIST *const list, const int32_t difficulty)
             .stage = 1,
         };
         memcpy(entry.name, "Nanashi ", sizeof(entry.name));
-        Saves_InsertScore(list, &entry);
+        Saves_InsertHighScore(list, &entry);
     }
 }
 
-int32_t Saves_InsertScore(SCORE_LIST *const list, const HIGH_SCORE *const entry)
+int32_t Saves_InsertHighScore(
+    HIGH_SCORE_LIST *const list, const HIGH_SCORE *const entry)
 {
-    int32_t rank = 0;
-    while (rank < list->count && list->entries[rank].score > entry->score) {
-        rank++;
+    int32_t place = 0;
+    while (place < list->count && list->entries[place].score > entry->score) {
+        place++;
     }
-    if (rank >= SCORE_LIST_SIZE) {
-        return rank;
+    if (place >= HIGH_SCORE_LIST_SIZE) {
+        return place;
     }
+    const int32_t last = HIGH_SCORE_LIST_SIZE - 1;
     const int32_t moved =
-        (list->count < SCORE_LIST_SIZE ? list->count : SCORE_LIST_SIZE - 1)
-        - rank;
+        (list->count < HIGH_SCORE_LIST_SIZE ? list->count : last) - place;
     memmove(
-        &list->entries[rank + 1], &list->entries[rank],
+        &list->entries[place + 1], &list->entries[place],
         (size_t)moved * sizeof(HIGH_SCORE));
-    list->entries[rank] = *entry;
-    if (list->count < SCORE_LIST_SIZE) {
+    list->entries[place] = *entry;
+    if (list->count < HIGH_SCORE_LIST_SIZE) {
         list->count++;
     }
-    return rank;
+    return place;
 }
 
 void Saves_LoadHighScores(
-    const SCORE_FILE *const file, SCORE_LIST *const list, const int32_t shot,
-    const int32_t difficulty)
+    const SCORE_FILE *const file, HIGH_SCORE_LIST *const list,
+    const int32_t shot, const int32_t difficulty)
 {
     for (M_CHUNKS chunks = M_FirstChunk(file); M_ReadChunk(&chunks);
          M_NextChunk(&chunks)) {
@@ -292,7 +294,7 @@ void Saves_LoadHighScores(
         HIGH_SCORE entry;
         M_ReadHighScore(&reader, &entry);
         if (entry.shot == shot && entry.difficulty == difficulty) {
-            Saves_InsertScore(list, &entry);
+            Saves_InsertHighScore(list, &entry);
         }
     }
 }
@@ -300,7 +302,7 @@ void Saves_LoadHighScores(
 uint32_t Saves_GetHighScore(
     const SCORE_FILE *const file, const int32_t shot, const int32_t difficulty)
 {
-    SCORE_LIST list = {};
+    HIGH_SCORE_LIST list = {};
     Saves_LoadHighScores(file, &list, shot, difficulty);
     return list.count != 0 && list.entries[0].score > SCORE_DEFAULT_HIGH_SCORE
         ? list.entries[0].score
@@ -308,7 +310,7 @@ uint32_t Saves_GetHighScore(
 }
 
 void Saves_LoadSpellCards(
-    const SCORE_FILE *const file, SPELL_CARD_RECORD cards[SPELL_CARD_COUNT])
+    const SCORE_FILE *const file, SPELL_CARD_HISTORY cards[SPELL_CARD_COUNT])
 {
     for (M_CHUNKS chunks = M_FirstChunk(file); M_ReadChunk(&chunks);
          M_NextChunk(&chunks)) {
@@ -319,7 +321,7 @@ void Saves_LoadSpellCards(
         if (!M_Record(&chunks, M_SPELL_CARD_SIZE, &reader)) {
             break;
         }
-        SPELL_CARD_RECORD card = {};
+        SPELL_CARD_HISTORY card = {};
         M_ReadHeader(&reader, &card.header);
         card.bonus = Reader_ReadI32(&reader);
         card.index = Reader_ReadU16(&reader);
@@ -347,10 +349,10 @@ void Saves_LoadSpellCards(
 }
 
 void Saves_LoadClears(
-    const SCORE_FILE *const file, CLEAR_RECORD clears[SCORE_SHOT_COUNT])
+    const SCORE_FILE *const file, CLEARS clears[SCORE_SHOT_COUNT])
 {
     for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
-        clears[i] = (CLEAR_RECORD) {
+        clears[i] = (CLEARS) {
             .header = {
                 .magic = M_CLEAR_MAGIC,
                 .size = M_CLEAR_SIZE,
@@ -371,7 +373,7 @@ void Saves_LoadClears(
         if (!M_Record(&chunks, M_CLEAR_SIZE, &reader)) {
             break;
         }
-        CLEAR_RECORD clear;
+        CLEARS clear;
         M_ReadHeader(&reader, &clear.header);
         Reader_ReadBytes(
             &reader, clear.without_continues, sizeof(clear.without_continues));
@@ -388,15 +390,15 @@ void Saves_LoadClears(
 
 void Saves_LoadPractice(
     const SCORE_FILE *const file,
-    PRACTICE_RECORD practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
-                            [SCORE_PRACTICE_DIFFICULTY_COUNT])
+    PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
+                           [SCORE_PRACTICE_DIFFICULTY_COUNT])
 {
-    PRACTICE_RECORD *const flat = &practice[0][0][0];
+    PRACTICE_SCORE *const flat = &practice[0][0][0];
     for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
         for (int32_t stage = 0; stage < SCORE_STAGE_COUNT; stage++) {
             for (int32_t difficulty = 0;
                  difficulty < SCORE_PRACTICE_DIFFICULTY_COUNT; difficulty++) {
-                practice[shot][stage][difficulty] = (PRACTICE_RECORD) {
+                practice[shot][stage][difficulty] = (PRACTICE_SCORE) {
                     .header = {
                         .magic = M_PRACTICE_MAGIC,
                         .size = M_PRACTICE_SIZE,
@@ -419,21 +421,22 @@ void Saves_LoadPractice(
         if (!M_Record(&chunks, M_PRACTICE_SIZE, &reader)) {
             break;
         }
-        PRACTICE_RECORD record;
-        M_ReadHeader(&reader, &record.header);
-        record.score = Reader_ReadU32(&reader);
-        record.shot = Reader_ReadU8(&reader);
-        record.difficulty = Reader_ReadU8(&reader);
-        record.stage = Reader_ReadU8(&reader);
-        record.reserved = Reader_ReadU8(&reader);
-        if (record.shot >= 4 || record.difficulty >= DIFFICULTY_COUNT
-            || record.stage >= 7) {
+        PRACTICE_SCORE practice_score;
+        M_ReadHeader(&reader, &practice_score.header);
+        practice_score.score = Reader_ReadU32(&reader);
+        practice_score.shot = Reader_ReadU8(&reader);
+        practice_score.difficulty = Reader_ReadU8(&reader);
+        practice_score.stage = Reader_ReadU8(&reader);
+        practice_score.reserved = Reader_ReadU8(&reader);
+        if (practice_score.shot >= 4
+            || practice_score.difficulty >= DIFFICULTY_COUNT
+            || practice_score.stage >= 7) {
             break;
         }
-        const int32_t index =
-            record.shot * 24 + record.stage * 4 + record.difficulty;
+        const int32_t index = practice_score.shot * 24
+            + practice_score.stage * 4 + practice_score.difficulty;
         if (index < M_PRACTICE_COUNT) {
-            flat[index] = record;
+            flat[index] = practice_score;
         }
     }
 }
@@ -468,14 +471,14 @@ static void M_WriteHighScore(
 
 static void M_WriteChunks(
     WRITER *const writer,
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const SCORE_RECORDS *const records)
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SAVES_PROGRESS *const progress)
 {
     M_WriteHeader(writer, M_TH6K_MAGIC, M_TH6K_SIZE, (const uint8_t[3]) {});
     for (int32_t difficulty = 0; difficulty < SCORE_DIFFICULTY_COUNT;
          difficulty++) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            const SCORE_LIST *const list = &lists[difficulty][shot];
+            const HIGH_SCORE_LIST *const list = &lists[difficulty][shot];
             for (int32_t i = 0; i < list->count; i++) {
                 if (list->entries[i].magic == HIGH_SCORE_MAGIC) {
                     M_WriteHighScore(
@@ -485,7 +488,7 @@ static void M_WriteChunks(
         }
     }
     for (int32_t i = 0; i < SCORE_SHOT_COUNT; i++) {
-        const CLEAR_RECORD *const clear = &records->clears[i];
+        const CLEARS *const clear = &progress->clears[i];
         M_WriteHeader(
             writer, M_CLEAR_MAGIC, M_CLEAR_SIZE, clear->header.reserved);
         Writer_WriteBytes(
@@ -496,7 +499,7 @@ static void M_WriteChunks(
         Writer_WriteU8(writer, clear->reserved);
     }
     for (int32_t i = 0; i < SPELL_CARD_COUNT; i++) {
-        const SPELL_CARD_RECORD *const card = &records->spell_cards[i];
+        const SPELL_CARD_HISTORY *const card = &progress->spell_cards[i];
         if (card->header.magic != M_SPELL_CARD_MAGIC) {
             continue;
         }
@@ -515,23 +518,23 @@ static void M_WriteChunks(
         for (int32_t stage = 0; stage < SCORE_STAGE_COUNT; stage++) {
             for (int32_t difficulty = 0;
                  difficulty < SCORE_PRACTICE_DIFFICULTY_COUNT; difficulty++) {
-                const PRACTICE_RECORD *const record =
-                    &records->practice[shot][stage][difficulty];
-                if (record->score == 0) {
+                const PRACTICE_SCORE *const practice_score =
+                    &progress->practice[shot][stage][difficulty];
+                if (practice_score->score == 0) {
                     continue;
                 }
-                Writer_WriteU32(writer, record->header.magic);
-                Writer_WriteU16(writer, record->header.size);
-                Writer_WriteU16(writer, record->header.size2);
-                Writer_WriteU8(writer, record->header.version);
+                Writer_WriteU32(writer, practice_score->header.magic);
+                Writer_WriteU16(writer, practice_score->header.size);
+                Writer_WriteU16(writer, practice_score->header.size2);
+                Writer_WriteU8(writer, practice_score->header.version);
                 Writer_WriteBytes(
-                    writer, record->header.reserved,
-                    sizeof(record->header.reserved));
-                Writer_WriteU32(writer, record->score);
-                Writer_WriteU8(writer, record->shot);
-                Writer_WriteU8(writer, record->difficulty);
-                Writer_WriteU8(writer, record->stage);
-                Writer_WriteU8(writer, record->reserved);
+                    writer, practice_score->header.reserved,
+                    sizeof(practice_score->header.reserved));
+                Writer_WriteU32(writer, practice_score->score);
+                Writer_WriteU8(writer, practice_score->shot);
+                Writer_WriteU8(writer, practice_score->difficulty);
+                Writer_WriteU8(writer, practice_score->stage);
+                Writer_WriteU8(writer, practice_score->reserved);
             }
         }
     }
@@ -539,8 +542,9 @@ static void M_WriteChunks(
 
 void Saves_WriteScoreFile(
     WRITER *const writer, const SCORE_FILE *const previous,
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const SCORE_RECORDS *const records, const uint8_t key, const uint8_t random)
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SAVES_PROGRESS *const progress, const uint8_t key,
+    const uint8_t random)
 {
     WRITER plain;
     Writer_OpenBuffer(&plain, &g_HeapAllocator, nullptr);
@@ -553,7 +557,7 @@ void Saves_WriteScoreFile(
     Writer_WriteI32(&plain, M_HEADER_SIZE);
     Writer_WriteU32(&plain, 0);
     Writer_WriteI32(&plain, 0);
-    M_WriteChunks(&plain, lists, records);
+    M_WriteChunks(&plain, lists, progress);
     size_t size;
     uint8_t *const data = Writer_TakeBuffer(&plain, &size);
     Result_Ignore(Writer_Close(&plain));
@@ -578,30 +582,30 @@ void Saves_WriteScoreFile(
     Allocator_Free(&g_HeapAllocator, data, size);
 }
 
-void Saves_LoadScoreLists(
+void Saves_LoadHighScoreLists(
     const SCORE_FILE *const file,
-    SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
+    HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT])
 {
     for (int32_t difficulty = 0; difficulty < SCORE_DIFFICULTY_COUNT;
          difficulty++) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-            SCORE_LIST *const list = &lists[difficulty][shot];
-            Saves_InitScoreList(list, difficulty);
+            HIGH_SCORE_LIST *const list = &lists[difficulty][shot];
+            Saves_InitHighScoreList(list, difficulty);
             Saves_LoadHighScores(file, list, shot, difficulty);
         }
     }
 }
 
-void Saves_PutScoreLists(
-    const SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
-    const SCORE_RECORDS *const records)
+void Saves_PutHighScoreLists(
+    const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
+    const SAVES_PROGRESS *const progress)
 {
     const uint8_t key = (uint8_t)Random_U16InRange(256);
     const uint8_t random = (uint8_t)Random_U16InRange(256);
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     Saves_WriteScoreFile(
-        &writer, Saves_GetScoreFile(), lists, records, key, random);
+        &writer, Saves_GetScoreFile(), lists, progress, key, random);
     size_t size;
     uint8_t *const data = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));

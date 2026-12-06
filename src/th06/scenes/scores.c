@@ -79,7 +79,7 @@ typedef struct {
     uint8_t name[12];
     ANM_VM sprites[M_SPRITE_COUNT];
     ANM_VM text_sprites[M_TEXT_SPRITE_COUNT];
-    SCORE_LIST scores[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+    HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
     // Points at the entry being named in its list, or at entry when it
     // ranks below the tenth.
     HIGH_SCORE *named;
@@ -288,9 +288,9 @@ static void M_StartNameEntry(M_BOARD *const board)
             : (uint8_t)g_Session->run.stage,
     };
     memcpy(board->entry.name, "        ", sizeof(board->entry.name));
-    SCORE_LIST *const list = &board->scores[board->difficulty][shot];
-    const int32_t rank = Saves_InsertScore(list, &board->entry);
-    if (rank >= SCORE_LIST_SIZE) {
+    HIGH_SCORE_LIST *const list = &board->lists[board->difficulty][shot];
+    const int32_t rank = Saves_InsertHighScore(list, &board->entry);
+    if (rank >= HIGH_SCORE_LIST_SIZE) {
         board->named = &board->entry;
         M_EndNameEntry(board);
         return;
@@ -714,7 +714,7 @@ static void M_UpdateSpellCards(M_BOARD *const board)
             if (i >= SPELL_CARD_COUNT) {
                 break;
             }
-            const SPELL_CARD_RECORD *const card = &g_Progress->spell_cards[i];
+            const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[i];
             // Hides the translator note, as base_tsa's hook of the spell
             // card name does for each card that shows its name.
             if (card->attempts != 0) {
@@ -818,14 +818,14 @@ static void M_DrawSprite(const ANM_VM *const vm, const uint32_t part)
 // Returns the list of difficulty and shot. The original indexes its lists
 // as one array, so a shot past the end of a row reaches into the next
 // difficulty. Returns nullptr outside the array.
-static const SCORE_LIST *M_List(
+static const HIGH_SCORE_LIST *M_List(
     const M_BOARD *const board, const int32_t difficulty, const int32_t shot)
 {
     const int32_t index = difficulty * SCORE_SHOT_COUNT + shot;
     if (index < 0 || index >= SCORE_DIFFICULTY_COUNT * SCORE_SHOT_COUNT) {
         return nullptr;
     }
-    return &board->scores[index / SCORE_SHOT_COUNT][index % SCORE_SHOT_COUNT];
+    return &board->lists[index / SCORE_SHOT_COUNT][index % SCORE_SHOT_COUNT];
 }
 
 static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
@@ -882,16 +882,16 @@ static void M_DrawScores(M_BOARD *const board, VEC3 pos)
     pos.x -= 320.0f;
     pos.y += 18.0f;
     pos.y += 18.0f;
-    const SCORE_LIST *const left =
+    const HIGH_SCORE_LIST *const left =
         M_List(board, board->difficulty, board->character * 2);
-    const SCORE_LIST *const right =
+    const HIGH_SCORE_LIST *const right =
         M_List(board, board->difficulty, board->character * 2 + 1);
     if (left == nullptr || right == nullptr) {
         return;
     }
     const bool naming = board->state == M_STATE_NAME_ENTRY;
     const uint8_t shot_type = g_Session->run.shot_type;
-    for (int32_t i = 0; i < SCORE_LIST_SIZE; i++) {
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const first = &left->entries[i];
         const HIGH_SCORE *const second = &right->entries[i];
         if (!naming) {
@@ -933,7 +933,7 @@ static void M_DrawSpellCards(M_BOARD *const board, VEC3 pos)
             break;
         }
         if (index >= 0) {
-            const SPELL_CARD_RECORD *const card =
+            const SPELL_CARD_HISTORY *const card =
                 &g_Progress->spell_cards[index];
             ANM_VM *const text = &board->text_sprites[i];
             text->pos = pos;
@@ -1151,7 +1151,7 @@ static RESULT M_Begin(const bool entry)
     }
     board->saved_cursor = 0;
     board->score_loaded = true;
-    Saves_LoadScoreLists(Saves_GetScoreFile(), board->scores);
+    Saves_LoadHighScoreLists(Saves_GetScoreFile(), board->lists);
     if (board->state != M_STATE_NAME_ENTRY
         && board->state != M_STATE_PRACTICE) {
         Progress_Load();
@@ -1173,12 +1173,12 @@ static RESULT M_Begin(const bool entry)
 
 static void M_SaveScoreFile(const M_BOARD *const board)
 {
-    const SCORE_RECORDS records = {
+    const SAVES_PROGRESS progress = {
         .spell_cards = g_Progress->spell_cards,
         .clears = g_Progress->clears,
         .practice = g_Progress->practice,
     };
-    Saves_PutScoreLists(board->scores, &records);
+    Saves_PutHighScoreLists(board->lists, &progress);
 }
 
 static void M_End(const SCENE to)

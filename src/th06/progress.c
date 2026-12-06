@@ -18,7 +18,8 @@
 static PROGRESS m_Progress;
 const PROGRESS *const g_Progress = &m_Progress;
 
-static void M_InitSpellCard(SPELL_CARD_RECORD *const card, const uint16_t index)
+static void M_InitSpellCard(
+    SPELL_CARD_HISTORY *const card, const uint16_t index)
 {
     uint8_t bytes[M_SPELL_CARD_BYTES];
     for (int32_t i = 0; i < M_SPELL_CARD_BYTES; i += 2) {
@@ -46,13 +47,13 @@ static void M_InitSpellCard(SPELL_CARD_RECORD *const card, const uint16_t index)
     card->captures = 0;
 }
 
-static SPELL_CARD_RECORD *M_Card(const int32_t index)
+static SPELL_CARD_HISTORY *M_Card(const int32_t index)
 {
     ASSERT(index >= 0 && index < SPELL_CARD_COUNT);
     return &m_Progress.spell_cards[index];
 }
 
-static void M_StoreName(SPELL_CARD_RECORD *const card, const char *const name)
+static void M_StoreName(SPELL_CARD_HISTORY *const card, const char *const name)
 {
     char *bytes;
     if (!Result_Ignore(Cp932_Encode(name, strlen(name), &bytes))) {
@@ -115,7 +116,7 @@ void Progress_Load(void)
 bool Progress_MarkCleared(
     const int32_t shot, const int32_t difficulty, const bool continued)
 {
-    CLEAR_RECORD *const clear = &m_Progress.clears[shot];
+    CLEARS *const clear = &m_Progress.clears[shot];
     bool was_cleared;
     if (continued) {
         was_cleared = clear->with_continues[difficulty] == M_CLEAR;
@@ -132,7 +133,7 @@ void Progress_MarkStageReached(void)
     if (g_Session->run.in_replay) {
         return;
     }
-    CLEAR_RECORD *const clear =
+    CLEARS *const clear =
         &m_Progress
              .clears[g_Session->run.character * 2 + g_Session->run.shot_type];
     const int32_t difficulty = g_Session->run.difficulty;
@@ -149,7 +150,7 @@ void Progress_MarkStageReached(void)
 void Progress_ClearAllStages(void)
 {
     for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
-        CLEAR_RECORD *const clear = &m_Progress.clears[shot];
+        CLEARS *const clear = &m_Progress.clears[shot];
         memset(clear->without_continues, M_CLEAR, 5);
         memset(clear->with_continues, M_CLEAR, 5);
     }
@@ -159,7 +160,7 @@ void Progress_KeepPracticeScore(
     const int32_t shot, const int32_t stage, const int32_t difficulty,
     const uint32_t score)
 {
-    PRACTICE_RECORD *const practice =
+    PRACTICE_SCORE *const practice =
         &m_Progress.practice[shot][stage][difficulty];
     if (practice->score < score) {
         practice->score = score;
@@ -172,7 +173,7 @@ void Progress_AddSpellCardAttempt(
     if (g_Session->run.in_replay) {
         return;
     }
-    SPELL_CARD_RECORD *const card = M_Card(index);
+    SPELL_CARD_HISTORY *const card = M_Card(index);
     M_StoreName(card, name);
     uint8_t sum = 0;
     for (size_t i = 0; card->name_bytes[i] != 0; i++) {
@@ -194,7 +195,7 @@ void Progress_AddSpellCardCapture(const int32_t index, const int32_t shot_type)
     if (g_Session->run.in_replay) {
         return;
     }
-    SPELL_CARD_RECORD *const card = M_Card(index);
+    SPELL_CARD_HISTORY *const card = M_Card(index);
     card->captures++;
     for (int32_t i = 4; i > 0; i--) {
         card->history[i] = card->history[i - 1];
