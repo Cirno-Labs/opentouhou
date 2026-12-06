@@ -34,12 +34,12 @@ TEST(word_round_trips_each_bit)
     for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
         BUTTONS_SAMPLE input = {};
         *(bool *)((uint8_t *)&input + cases[i].offset) = true;
-        const uint16_t word = Buttons_ToWord(&input);
+        const uint16_t word = Buttons_EncodeWord(&input);
         CHECK_EQ_INT(word, cases[i].bit);
 
-        const BUTTONS_SAMPLE back = Buttons_FromWord(word);
+        const BUTTONS_SAMPLE back = Buttons_DecodeWord(word);
         CHECK(*(const bool *)((const uint8_t *)&back + cases[i].offset));
-        CHECK_EQ_INT(Buttons_ToWord(&back), cases[i].bit);
+        CHECK_EQ_INT(Buttons_EncodeWord(&back), cases[i].bit);
     }
 }
 
@@ -69,7 +69,7 @@ TEST(schema_keeps_the_action_order)
 
 TEST(from_word_leaves_the_stick_at_zero)
 {
-    const BUTTONS_SAMPLE input = Buttons_FromWord(0x7fff);
+    const BUTTONS_SAMPLE input = Buttons_DecodeWord(0x7fff);
     CHECK_EQ_INT(input.move_x, 0);
     CHECK_EQ_INT(input.move_y, 0);
 }
@@ -81,14 +81,14 @@ TEST(update_reports_pressed_on_the_first_calc_down)
     Buttons_Latch(&input);
     Buttons_Update(false);
     CHECK((g_Buttons->word & BUTTONS_MASK_shoot) != 0);
-    CHECK(Buttons_Pressed(BUTTONS_MASK_shoot));
-    CHECK(Buttons_Repeated(BUTTONS_MASK_shoot));
+    CHECK(Buttons_IsPressed(BUTTONS_MASK_shoot));
+    CHECK(Buttons_IsRepeated(BUTTONS_MASK_shoot));
     CHECK_EQ_INT(g_Buttons->held_frames, 0);
 
     Buttons_Latch(&input);
     Buttons_Update(false);
     CHECK((g_Buttons->word & BUTTONS_MASK_shoot) != 0);
-    CHECK(!Buttons_Pressed(BUTTONS_MASK_shoot));
+    CHECK(!Buttons_IsPressed(BUTTONS_MASK_shoot));
     CHECK_EQ_INT(g_Buttons->held_frames, 1);
 }
 
@@ -101,7 +101,7 @@ TEST(update_repeats_every_8_calcs_once_held_30)
         Buttons_Update(false);
         const bool should_repeat = calc == 0 || calc == 33 || calc == 41
             || calc == 49 || calc == 57 || calc == 65 || calc == 73;
-        CHECK_EQ_INT(Buttons_Repeated(BUTTONS_MASK_shoot), should_repeat);
+        CHECK_EQ_INT(Buttons_IsRepeated(BUTTONS_MASK_shoot), should_repeat);
     }
     CHECK_EQ_INT(g_Buttons->held_frames, 33);
 }
@@ -122,7 +122,7 @@ TEST(clear_keeps_held_frames_and_counts_as_pressed_next)
 
     Buttons_Latch(&input);
     Buttons_Update(false);
-    CHECK(Buttons_Pressed(BUTTONS_MASK_shoot));
+    CHECK(Buttons_IsPressed(BUTTONS_MASK_shoot));
 }
 
 TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
@@ -133,10 +133,10 @@ TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
     for (int calc = 0; calc <= 33; calc++) {
         Buttons_Latch(&input);
         Buttons_Update(false);
-        if (Buttons_Repeated(0x10)) {
+        if (Buttons_IsRepeated(0x10)) {
             count++;
         }
-        CHECK(!Buttons_Repeated(0x20));
+        CHECK(!Buttons_IsRepeated(0x20));
     }
     CHECK_EQ_INT(count, 2);
 }
@@ -144,7 +144,7 @@ TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
 TEST(play_sets_the_play_word_and_leaves_the_live_word)
 {
     Buttons_Clear();
-    const BUTTONS_SAMPLE live = Buttons_FromWord(0x1008);
+    const BUTTONS_SAMPLE live = Buttons_DecodeWord(0x1008);
     Buttons_Latch(&live);
     Buttons_Update(false);
     Buttons_Play(0x11);
@@ -191,9 +191,9 @@ TEST(merge_adds_bits_and_keeps_the_previous_word_and_repeat)
     CHECK_EQ_INT(g_Buttons->held_frames, held_frames);
     CHECK(g_Buttons->repeat);
     CHECK((g_Buttons->word & BUTTONS_MASK_shoot) != 0);
-    CHECK(Buttons_Pressed(BUTTONS_MASK_bomb));
-    CHECK(!Buttons_Pressed(BUTTONS_MASK_shoot));
-    CHECK(Buttons_Repeated(BUTTONS_MASK_shoot));
+    CHECK(Buttons_IsPressed(BUTTONS_MASK_bomb));
+    CHECK(!Buttons_IsPressed(BUTTONS_MASK_shoot));
+    CHECK(Buttons_IsRepeated(BUTTONS_MASK_shoot));
 }
 
 TEST(merge_keeps_what_was_pressed_on_the_dropped_calc)
@@ -205,8 +205,8 @@ TEST(merge_keeps_what_was_pressed_on_the_dropped_calc)
     Buttons_Latch(&shoot);
     Buttons_Merge(false);
     CHECK_EQ_INT(g_Buttons->previous_word, 0);
-    CHECK(Buttons_Pressed(BUTTONS_MASK_shoot));
-    CHECK(Buttons_Pressed(0x1));
+    CHECK(Buttons_IsPressed(BUTTONS_MASK_shoot));
+    CHECK(Buttons_IsPressed(0x1));
 }
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };

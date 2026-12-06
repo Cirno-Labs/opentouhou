@@ -194,7 +194,7 @@ void Player_UpdateMove(void);
 void Player_Remove(void);
 
 // Returns the angle from pos to the player, or pi / 2 when they coincide.
-float Player_AngleFrom(VEC3 pos);
+float Player_GetAngleFrom(VEC3 pos);
 
 // Tests the box of size centered on pos, an enemy bullet or an enemy.
 // Returns PLAYER_CONTACT_CLEARED when the box touches a clear area, and

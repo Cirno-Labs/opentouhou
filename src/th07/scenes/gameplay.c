@@ -290,7 +290,7 @@ static bool M_DropsSlowPlayback(void)
 // Returns whether the demo ended.
 static bool M_RunDemo(void)
 {
-    if (Buttons_Pressed(BUTTONS_MASK_any)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_any)) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
     m_Gameplay.demo_frames++;
@@ -329,7 +329,7 @@ static CHAIN_STATUS M_Update(void)
 {
     if (!g_Session->run.out_of_lives && !Scene_IsOpen(SCENE_PAUSE)
         && !g_Session->run.in_demo && !m_Gameplay.calc_dropped
-        && Buttons_Pressed(BUTTONS_MASK_menu)) {
+        && Buttons_IsPressed(BUTTONS_MASK_menu)) {
         Scene_Notify(SCENE_EVENT_PAUSE);
         Playfield_ResetArea();
         Replay_MarkPause();

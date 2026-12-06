@@ -26,7 +26,7 @@ void Game_AddRunTime(void);
 
 // Runs the 30 update steps before the first draw at boot. Does nothing
 // after boot. Returns the update chain's quit or reset request.
-CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *input);
+CHAIN_RUN Game_WarmUp(const BUTTONS_SAMPLE *input);
 
 // Runs one tick with input: the draw chain, then the update chain. A
 // reset tears the game down and starts it again from boot. Returns false

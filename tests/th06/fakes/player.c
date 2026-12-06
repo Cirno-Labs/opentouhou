@@ -25,14 +25,14 @@ void Player_Remove(void)
 {
 }
 
-float Player_AngleFrom(const VEC3 pos)
+float Player_GetAngleFrom(const VEC3 pos)
 {
     fake_Player.angle_from_count++;
     fake_Player.angle_from_pos = pos;
     return fake_Player.angle_from;
 }
 
-float Player_AngleTo(const VEC3 pos)
+float Player_GetAngleTo(const VEC3 pos)
 {
     return fake_Player.angle_to;
 }

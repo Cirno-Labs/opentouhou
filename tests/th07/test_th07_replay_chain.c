@@ -64,7 +64,7 @@ static int32_t m_Resaves;
 // Holds the buttons of word and releases the others, as a calc reads them.
 static void M_HoldButtons(const uint16_t word)
 {
-    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(word);
     Buttons_Latch(&held);
     Buttons_Update(false);
 }
@@ -1009,8 +1009,8 @@ TEST(the_input_lag_fix_takes_the_live_buttons_outside_playback)
 // starts one at priority 8.
 static CHAIN_STATUS M_BombOnPress(void *const arg)
 {
-    if (Buttons_FromWord(g_Buttons->play_word).bomb
-        && !Buttons_FromWord(g_Buttons->previous_play_word).bomb) {
+    if (Buttons_DecodeWord(g_Buttons->play_word).bomb
+        && !Buttons_DecodeWord(g_Buttons->previous_play_word).bomb) {
         Replay_MarkEvent(REPLAY_EVENT_BOMB);
     }
     return M_Observe(arg);

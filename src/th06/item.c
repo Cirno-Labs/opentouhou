@@ -212,7 +212,7 @@ static bool M_Collect(const ITEM *const item)
 
 static void M_Home(ITEM *const item)
 {
-    const float angle = Player_AngleFrom(item->pos);
+    const float angle = Player_GetAngleFrom(item->pos);
     X87_SinCosScale(
         angle, M_HOMING_SPEED, &item->velocity.x, &item->velocity.y);
     item->state = ITEM_HOMING;

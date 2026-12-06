@@ -115,7 +115,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
         extra->color = COLOR_WHITE;
         extra->pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Title_Interrupt(4);
         Sound_Queue(SOUND_CANCEL);
         int32_t cursor = 1;
@@ -127,7 +127,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
         Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_CONTINUE;
     }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return CHAIN_CONTINUE;
     }
     select->state = M_STATE_CHARACTER;
@@ -176,7 +176,7 @@ static void M_UpdateCharacter(M_SELECT *const select)
     // Left moves the cursor forward and right moves it back. A locked
     // character on the left skips the check of right in that calc.
     bool skip_right = false;
-    if (Buttons_Repeated(BUTTONS_MASK_left)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
         select->cursor = (select->cursor + 1) % 2;
         if (M_CharacterLocked(select->cursor)) {
             select->cursor = (select->cursor + 1) % 2;
@@ -186,7 +186,7 @@ static void M_UpdateCharacter(M_SELECT *const select)
             M_ShowCharacters(select, 9, 0xc);
         }
     }
-    if (!skip_right && Buttons_Repeated(BUTTONS_MASK_right)) {
+    if (!skip_right && Buttons_IsRepeated(BUTTONS_MASK_right)) {
         select->cursor = (select->cursor + 1) % 2;
         if (M_CharacterLocked(select->cursor)) {
             select->cursor = (select->cursor + 1) % 2;
@@ -195,14 +195,14 @@ static void M_UpdateCharacter(M_SELECT *const select)
             M_ShowCharacters(select, 10, 0xb);
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         select->state = M_STATE_DIFFICULTY;
         select->frames = 0;
         M_OpenDifficulty(select);
         Sound_Queue(SOUND_CANCEL);
         return;
     }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return;
     }
     select->state = M_STATE_SHOT;
@@ -277,7 +277,7 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
     if (select->frames < 30) {
         return CHAIN_CONTINUE;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         select->state = M_STATE_CHARACTER;
         select->frames = 0;
         Title_Interrupt(7);
@@ -290,7 +290,7 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
         M_ClearOtherPair(0x56, select->cursor);
         return CHAIN_CONTINUE;
     }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return CHAIN_CONTINUE;
     }
     Session_SetShotType((uint8_t)select->cursor);
@@ -314,7 +314,7 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
     if (select->frames < 30) {
         return CHAIN_CONTINUE;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         select->state = M_STATE_SHOT;
         select->frames = 0;
         M_BackToSelects(0xd);
@@ -322,7 +322,7 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
         Sound_Queue(SOUND_OK);
         return CHAIN_CONTINUE;
     }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return CHAIN_CONTINUE;
     }
     Session_SetPracticeStage(select->cursor);

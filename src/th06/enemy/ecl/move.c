@@ -145,7 +145,7 @@ ECL_STEP EnemyEcl_AimAtPlayer(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->move.angle =
-        Player_AngleFrom(enemy->move.pos) + EnemyEcl_GetArgFloat(instr, 0);
+        Player_GetAngleFrom(enemy->move.pos) + EnemyEcl_GetArgFloat(instr, 0);
     enemy->move.speed = EnemyEcl_GetFloatOperand(enemy, &instr->args[1]);
     enemy->flags.move = ENEMY_MOVE_ANGLE;
     return ECL_STEP_NEXT;

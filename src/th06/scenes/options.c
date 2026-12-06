@@ -349,17 +349,17 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     if (options->frames < 0x20) {
         return CHAIN_CONTINUE;
     }
-    if (Buttons_Repeated(BUTTONS_MASK_left)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
         M_ChangeOption(options, -1);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         options->cursor = 8;
         Sound_Queue(SOUND_CANCEL);
     }
-    if (Buttons_Repeated(BUTTONS_MASK_right)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
         M_ChangeOption(options, 1);
     }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return CHAIN_CONTINUE;
     }
     switch (options->cursor) {
@@ -448,7 +448,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
                 || options->cursor == BUTTONS_ACTION_focus);
         *row = button;
     }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return;
     }
     if (options->cursor == 9) {

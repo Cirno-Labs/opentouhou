@@ -94,7 +94,7 @@ ECL_STEP EnemyEcl_SetAngularVelocity(
 ECL_STEP EnemyEcl_AimAtPlayer(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    enemy->move.angle = Player_AngleFrom(enemy->move.pos)
+    enemy->move.angle = Player_GetAngleFrom(enemy->move.pos)
         + EnemyEcl_GetFloatArg(enemy, instr, 0);
     enemy->move.speed = EnemyEcl_GetFloatArg(enemy, instr, 1);
     enemy->flags.move = ENEMY_MOVE_ANGLE;

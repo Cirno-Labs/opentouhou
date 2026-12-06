@@ -227,11 +227,11 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         if (options->input_lockout < 4) {
             break;
         }
-        if (Buttons_Repeated(BUTTONS_MASK_left)
+        if (Buttons_IsRepeated(BUTTONS_MASK_left)
             && M_ChangeOption(options, -1)) {
             Sound_Queue(SOUND_SELECT);
         }
-        if (Buttons_Repeated(BUTTONS_MASK_right)
+        if (Buttons_IsRepeated(BUTTONS_MASK_right)
             && M_ChangeOption(options, 1)) {
             Sound_Queue(SOUND_SELECT);
         }
@@ -241,7 +241,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
             return M_LeaveOptions(options);
         }
-        if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
             switch (options->cursor) {
             case 6:
                 M_ResetSettings();
@@ -258,7 +258,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
                 break;
             }
         }
-        if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+        if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
             if (options->cursor == 8) {
                 return M_LeaveOptions(options);
             }
@@ -477,10 +477,10 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
         // Left and right in one calc toggle twice.
         if (options->cursor == 9) {
             SETTINGS settings = *g_Settings;
-            if (Buttons_Pressed(BUTTONS_MASK_left)) {
+            if (Buttons_IsPressed(BUTTONS_MASK_left)) {
                 M_ToggleSetting(&settings.shoot_focuses);
             }
-            if (Buttons_Pressed(BUTTONS_MASK_right)) {
+            if (Buttons_IsPressed(BUTTONS_MASK_right)) {
                 M_ToggleSetting(&settings.shoot_focuses);
             }
             Settings_Set(&settings);
@@ -491,7 +491,7 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
         if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
             return M_LeaveKeyConfig(options);
         }
-        if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
             if (options->cursor == 10) {
                 Sound_Queue(SOUND_OK);
                 options->mapping = M_DefaultMapping();

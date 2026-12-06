@@ -875,9 +875,9 @@ TEST(items_touch_the_collect_box_unless_dying_or_respawning)
 TEST(the_angle_points_from_a_position_to_the_player)
 {
     M_SetUpAlive("angle", 0);
-    CHECK(Player_AngleFrom(M_At(M_START_X, M_START_Y)) == MATH_HALF_PI);
+    CHECK(Player_GetAngleFrom(M_At(M_START_X, M_START_Y)) == MATH_HALF_PI);
     CHECK(
-        Player_AngleFrom(M_At(M_START_X - 10.0f, M_START_Y - 10.0f))
+        Player_GetAngleFrom(M_At(M_START_X - 10.0f, M_START_Y - 10.0f))
         == X87_Atan2(10.0f, 10.0f));
     M_TearDown();
 }

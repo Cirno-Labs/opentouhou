@@ -97,7 +97,7 @@ void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
 
 static CHAIN_STATUS M_Update(const uint16_t word)
 {
-    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(word);
     Buttons_Clear();
     Buttons_Latch(&held);
     Buttons_Update();

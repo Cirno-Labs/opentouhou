@@ -188,7 +188,7 @@ static void M_ShowComment(M_ROOM *const room)
 // Returns whether the room leaves.
 static bool M_UpdateList(M_ROOM *const room)
 {
-    if (Buttons_Pressed(BUTTONS_MASK_up)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_up)) {
         room->cursor--;
         if (room->cursor < 0) {
             room->cursor = room->tune_count - 1;
@@ -201,7 +201,7 @@ static bool M_UpdateList(M_ROOM *const room)
         }
         M_HighlightCursor(room);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_down)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_down)) {
         room->cursor++;
         if (room->cursor >= room->tune_count) {
             room->cursor = 0;
@@ -211,12 +211,12 @@ static bool M_UpdateList(M_ROOM *const room)
         }
         M_HighlightCursor(room);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok) && room->tune_count != 0) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok) && room->tune_count != 0) {
         room->playing = room->cursor;
         Sound_PlayMusic(room->tunes[room->playing].path);
         M_ShowComment(room);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Scene_Notify(SCENE_EVENT_DONE);
         return true;
     }

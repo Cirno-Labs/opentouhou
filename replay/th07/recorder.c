@@ -113,7 +113,7 @@ static RESULT M_Start(void)
     m_Started = true;
     MUST(Game_Init());
     const BUTTONS_SAMPLE none = {};
-    const CHAIN_RUN warmup = Game_Warmup(&none);
+    const CHAIN_RUN warmup = Game_WarmUp(&none);
     FAIL_IF(warmup == CHAIN_RUN_QUIT, "the game quit while booting");
     FAIL_IF(!Scene_IsOpen(SCENE_TITLE), "the game did not reach the title");
     // Sets practice up as the title's practice menu does.

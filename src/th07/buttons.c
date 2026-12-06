@@ -21,7 +21,7 @@ const BUTTONS *const g_Buttons = &m_Buttons;
 
 static BUTTONS_SAMPLE m_Input;
 
-uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *const input)
+uint16_t Buttons_EncodeWord(const BUTTONS_SAMPLE *const input)
 {
     uint16_t word = 0;
 #define M_BIT(field_, ...)                                                     \
@@ -35,7 +35,7 @@ uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *const input)
     return word;
 }
 
-BUTTONS_SAMPLE Buttons_FromWord(const uint16_t word)
+BUTTONS_SAMPLE Buttons_DecodeWord(const uint16_t word)
 {
     BUTTONS_SAMPLE input = {};
 #define M_BIT(field_, ...) input.field_ = (word & BUTTONS_MASK_##field_) != 0;
@@ -69,7 +69,7 @@ static uint16_t M_Read(
         }
         read.focus = input->focus || focus;
     }
-    return Buttons_ToWord(&read);
+    return Buttons_EncodeWord(&read);
 }
 
 static void M_StepRepeat(const bool same)
@@ -131,15 +131,15 @@ void Buttons_ClearPlay(void)
     m_Buttons.play_word = 0;
 }
 
-bool Buttons_Pressed(const uint16_t mask)
+bool Buttons_IsPressed(const uint16_t mask)
 {
     return (m_Buttons.word & mask) != 0
         && (m_Buttons.word & mask) != (m_Buttons.previous_word & mask);
 }
 
-bool Buttons_Repeated(const uint16_t mask)
+bool Buttons_IsRepeated(const uint16_t mask)
 {
-    return Buttons_Pressed(mask)
+    return Buttons_IsPressed(mask)
         || ((m_Buttons.word & mask) != 0 && m_Buttons.repeat);
 }
 

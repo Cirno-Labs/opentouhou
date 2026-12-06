@@ -186,7 +186,7 @@ ECL_STEP EnemyEcl_AimLaser(
 {
     LASER *const laser = M_GetLaser(enemy, instr->args[0]);
     if (laser != nullptr) {
-        laser->angle = Player_AngleFrom(laser->pos)
+        laser->angle = Player_GetAngleFrom(laser->pos)
             + EnemyEcl_GetFloatOperand(enemy, &instr->args[1]);
     }
     return ECL_STEP_NEXT;

@@ -83,7 +83,7 @@ static void M_SetButton(const uint16_t mask, const bool down)
 {
     const uint16_t word =
         down ? g_Buttons->word | mask : g_Buttons->word & (uint16_t)~mask;
-    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(word);
     Buttons_Latch(&held);
     Buttons_Update();
 }

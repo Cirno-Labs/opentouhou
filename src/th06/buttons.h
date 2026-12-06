@@ -104,16 +104,16 @@ void Buttons_Update(void);
 void Buttons_Play(uint16_t replay_word);
 
 // Returns whether the masked word is nonzero and changed this calc.
-bool Buttons_Pressed(uint16_t mask);
+bool Buttons_IsPressed(uint16_t mask);
 
-// Returns whether Buttons_Pressed holds for mask, or a bit of mask is
+// Returns whether Buttons_IsPressed holds for mask, or a bit of mask is
 // down on a calc that repeats.
-bool Buttons_Repeated(uint16_t mask);
+bool Buttons_IsRepeated(uint16_t mask);
 
 // Clears the buttons but not held_frames and the focus delay, as a scene
 // switch does.
 void Buttons_Clear(void);
 
 // Converts to and from the button word that replays store.
-uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *input);
-BUTTONS_SAMPLE Buttons_FromWord(uint16_t word);
+uint16_t Buttons_EncodeWord(const BUTTONS_SAMPLE *input);
+BUTTONS_SAMPLE Buttons_DecodeWord(uint16_t word);

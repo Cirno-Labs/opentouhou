@@ -203,7 +203,7 @@ typedef struct {
 } FAKE_LASER_HIT;
 
 typedef struct {
-    // What Player_AngleFrom returns.
+    // What Player_GetAngleFrom returns.
     float angle_from;
     int32_t angle_from_count;
     VEC3 angle_from_pos;

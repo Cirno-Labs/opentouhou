@@ -62,7 +62,7 @@ static void M_SetButton(const uint16_t mask, const bool down)
 {
     const uint16_t word =
         down ? g_Buttons->word | mask : g_Buttons->word & (uint16_t)~mask;
-    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(word);
     Buttons_Latch(&held);
     Buttons_Update();
 }
@@ -1048,10 +1048,10 @@ TEST(the_angles_point_between_the_player_and_a_position)
 {
     M_SetupAlive("angles", 0, 0);
     const VEC3 above = M_At(M_START_X + 30.0f, M_START_Y - 100.0f);
-    CHECK(Player_AngleFrom(above) == X87_Atan2(100.0f, -30.0f));
-    CHECK(Player_AngleTo(above) == X87_Atan2(-100.0f, 30.0f));
-    CHECK(Player_AngleFrom(g_Player.pos) == MATH_HALF_PI);
-    CHECK(Player_AngleTo(g_Player.pos) == MATH_HALF_PI);
+    CHECK(Player_GetAngleFrom(above) == X87_Atan2(100.0f, -30.0f));
+    CHECK(Player_GetAngleTo(above) == X87_Atan2(-100.0f, 30.0f));
+    CHECK(Player_GetAngleFrom(g_Player.pos) == MATH_HALF_PI);
+    CHECK(Player_GetAngleTo(g_Player.pos) == MATH_HALF_PI);
     M_Teardown();
 }
 

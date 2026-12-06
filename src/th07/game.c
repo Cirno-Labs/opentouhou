@@ -34,7 +34,7 @@ void Game_AddRunTime(void)
     Progress_AddRunTime(GameTimer_Measure(&m_AppRunTime));
 }
 
-CHAIN_RUN Game_Warmup(const BUTTONS_SAMPLE *const input)
+CHAIN_RUN Game_WarmUp(const BUTTONS_SAMPLE *const input)
 {
     if (Scene_IsStarted()) {
         return CHAIN_RUN_CONTINUE;

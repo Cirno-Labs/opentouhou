@@ -139,7 +139,7 @@ static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
     case 10071:
         return enemy->score;
     case 10024:
-        return X87_Ftol(Player_AngleFrom(enemy->move.pos));
+        return X87_Ftol(Player_GetAngleFrom(enemy->move.pos));
     case 10026:
         return X87_Ftol(M_Length(Vec3_Sub(g_Player.pos, enemy->move.pos)));
     default:
@@ -273,7 +273,7 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     case 10065:
         return enemy->move.step.z;
     case 10024:
-        return Player_AngleFrom(enemy->move.pos);
+        return Player_GetAngleFrom(enemy->move.pos);
     case 10045:
         return enemy->move.angle;
     case 10046:
