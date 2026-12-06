@@ -412,7 +412,8 @@ static void M_ApplyTurn(BULLET *const bullet)
         }
     } else if ((bullet->flags & BULLET_FLAG_TURN_AT_PLAYER) != 0) {
         if (M_Turn(bullet, BULLET_FLAG_TURN_AT_PLAYER)) {
-            bullet->angle = Player_AngleFrom(bullet->pos) + bullet->turn.angle;
+            bullet->angle =
+                Player_GetAngleFrom(bullet->pos) + bullet->turn.angle;
             M_EndTurn(bullet);
         }
     } else if ((bullet->flags & BULLET_FLAG_BOUNCE) != 0) {
@@ -925,7 +926,7 @@ void Bullet_DrawBullets(void)
 
 void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
 {
-    const float aim_angle = Player_AngleFrom(shooter->pos);
+    const float aim_angle = Player_GetAngleFrom(shooter->pos);
     bool spawning = true;
     for (int32_t row = 0; spawning && row < shooter->rows; row++) {
         for (int32_t col = 0; spawning && col < shooter->columns; col++) {
@@ -955,7 +956,7 @@ LASER *Bullet_SpawnLaser(const BULLET_SHOOTER *const shooter)
         laser->active = true;
         laser->angle = shooter->angle1;
         if (shooter->aim == BULLET_AIM_FAN_AT_PLAYER) {
-            laser->angle += Player_AngleFrom(shooter->pos);
+            laser->angle += Player_GetAngleFrom(shooter->pos);
         }
         laser->flags = (uint16_t)shooter->flags;
         Timer_Set(&laser->timer, 0);
@@ -1047,7 +1048,7 @@ void Bullet_SendOffLarge(int32_t count, const float range, const float offset)
             } else {
                 const float turn = Random_F32InRange(MATH_TWO_PI);
                 bullet->angle =
-                    Player_AngleTo(bullet->pos) + MATH_HALF_PI + turn;
+                    Player_GetAngleTo(bullet->pos) + MATH_HALF_PI + turn;
             }
             M_SetVelocity(&bullet->velocity, bullet->angle, bullet->speed);
             count--;

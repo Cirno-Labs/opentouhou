@@ -48,12 +48,12 @@ static void M_Update(void)
 
     const uint16_t pressed = m_Buttons.word & (uint16_t)~previous;
     const uint16_t repeated = pressed | (repeat ? m_Buttons.word : 0);
-    m_Buttons.held = Buttons_FromWord(m_Buttons.word);
-    m_Buttons.pressed = Buttons_FromWord(pressed);
-    m_Buttons.repeated = Buttons_FromWord(repeated);
+    m_Buttons.held = Buttons_DecodeWord(m_Buttons.word);
+    m_Buttons.pressed = Buttons_DecodeWord(pressed);
+    m_Buttons.repeated = Buttons_DecodeWord(repeated);
 }
 
-uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *const input)
+uint16_t Buttons_EncodeWord(const BUTTONS_SAMPLE *const input)
 {
     uint16_t word = 0;
 #define M_BIT(field_, ...)                                                     \
@@ -67,7 +67,7 @@ uint16_t Buttons_ToWord(const BUTTONS_SAMPLE *const input)
     return word;
 }
 
-BUTTONS_SAMPLE Buttons_FromWord(const uint16_t word)
+BUTTONS_SAMPLE Buttons_DecodeWord(const uint16_t word)
 {
     BUTTONS_SAMPLE input = {};
 #define M_BIT(field_, ...) input.field_ = (word & BUTTONS_MASK_##field_) != 0;
@@ -133,7 +133,7 @@ void Buttons_Update(void)
         read.focus = keyboard.focus || (shoot && *frames >= 8);
     }
     m_Buttons.previous_word = m_Buttons.word;
-    m_Buttons.word = Buttons_ToWord(&read);
+    m_Buttons.word = Buttons_EncodeWord(&read);
     M_Update();
     m_Buttons.held.move_x = m_Input.move_x;
     m_Buttons.held.move_y = m_Input.move_y;
@@ -146,16 +146,16 @@ void Buttons_Play(const uint16_t replay_word)
     M_Update();
 }
 
-bool Buttons_Pressed(const uint16_t mask)
+bool Buttons_IsPressed(const uint16_t mask)
 {
     return (m_Buttons.word & mask) != 0
         && (m_Buttons.word & mask) != (m_Buttons.previous_word & mask);
 }
 
-bool Buttons_Repeated(const uint16_t mask)
+bool Buttons_IsRepeated(const uint16_t mask)
 {
-    return Buttons_Pressed(mask)
-        || (Buttons_ToWord(&m_Buttons.repeated) & mask) != 0;
+    return Buttons_IsPressed(mask)
+        || (Buttons_EncodeWord(&m_Buttons.repeated) & mask) != 0;
 }
 
 void Buttons_Clear(void)

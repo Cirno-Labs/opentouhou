@@ -108,7 +108,7 @@ static RESULT M_Init(void)
 static bool M_Tick(const void *const input)
 {
     M_SetDate();
-    const CHAIN_RUN warmup = Game_Warmup(input);
+    const CHAIN_RUN warmup = Game_WarmUp(input);
     bool running;
     if (warmup == CHAIN_RUN_RESET) {
         Game_Shutdown();

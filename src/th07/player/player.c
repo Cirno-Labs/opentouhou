@@ -524,7 +524,7 @@ static void M_Turn(const float dx)
 static void M_HandleInput(void)
 {
     PLAYER *const player = &g_Player;
-    const BUTTONS_SAMPLE held = Buttons_FromWord(g_Buttons->play_word);
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(g_Buttons->play_word);
     const bool focused = held.focus;
     player->move.focused = focused;
     const SHOT_TYPE *const shot_type = &player->shot_type;
@@ -656,7 +656,7 @@ static void M_StartBomb(void)
 static void M_UpdateBomb(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &g_Player;
-    const bool bomb_held = Buttons_FromWord(g_Buttons->play_word).bomb;
+    const bool bomb_held = Buttons_DecodeWord(g_Buttons->play_word).bomb;
     if (player->border_state != PLAYER_BORDER_NONE && !g_Bomb->running
         && bomb_held) {
         M_BreakBorder();
@@ -1064,7 +1064,7 @@ void Player_Remove(void)
     Chain_Remove(&m_Elems.draw2);
 }
 
-float Player_AngleFrom(const VEC3 pos)
+float Player_GetAngleFrom(const VEC3 pos)
 {
     const float x = g_Player.pos.x - pos.x;
     const float y = g_Player.pos.y - pos.y;

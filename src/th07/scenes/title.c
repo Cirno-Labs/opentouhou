@@ -215,10 +215,10 @@ int32_t Title_MoveCursor(int32_t *const cursor, const int32_t count)
         return 0;
     }
     int32_t moved;
-    if (Buttons_Repeated(BUTTONS_MASK_up)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
         (*cursor)--;
         moved = -1;
-    } else if (Buttons_Repeated(BUTTONS_MASK_down)) {
+    } else if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
         (*cursor)++;
         moved = 1;
     } else {
@@ -428,7 +428,7 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_MENU *const menu)
     if (menu->input_lockout < 10) {
         return M_Count(menu);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Sound_Queue(SOUND_OK);
         bool stay;
         const CHAIN_STATUS status = M_ConfirmTitleEntry(menu, &stay);
@@ -436,7 +436,7 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_MENU *const menu)
             return status;
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Title_SetSprite(&menu->sprites[menu->cursor + 1], 1);
         menu->cursor = 7;
         Title_SetSprite(&menu->sprites[menu->cursor + 1], 0);
@@ -505,14 +505,14 @@ static void M_UpdateReplayList(M_MENU *const menu)
 {
     Title_MoveCursor(&menu->cursor, menu->replay_count);
     if (menu->replay_count > M_PAGE) {
-        if (Buttons_Repeated(BUTTONS_MASK_left)) {
+        if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
             menu->cursor -= M_PAGE;
             if (menu->cursor < 0) {
                 menu->cursor += menu->replay_count;
             }
             Sound_Queue(SOUND_SELECT);
         }
-        if (Buttons_Repeated(BUTTONS_MASK_right)) {
+        if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
             menu->cursor += M_PAGE;
             if (menu->cursor >= menu->replay_count) {
                 menu->cursor -= menu->replay_count;
@@ -524,7 +524,7 @@ static void M_UpdateReplayList(M_MENU *const menu)
     if (menu->state_frames < 10) {
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         if (menu->replay_count == 0) {
             return;
         }
@@ -537,7 +537,7 @@ static void M_UpdateReplayList(M_MENU *const menu)
         }
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Sound_Queue(SOUND_CANCEL);
         menu->sub_state = M_SUB_REPLAY_LEAVE;
         menu->state_frames = 0;
@@ -564,14 +564,14 @@ static void M_UpdateReplayStage(M_MENU *const menu)
         }
     }
     menu->replay_stage = menu->cursor;
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         M_MarkReplay(menu, 19);
         menu->sub_state = M_SUB_REPLAY_PLAYBACK;
         menu->cursor = 0;
         M_ChoosePlayback(menu);
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         menu->sub_state = M_SUB_MENU;
         menu->input_lockout = 0;
         Title_Interrupt(14);
@@ -605,7 +605,7 @@ static CHAIN_STATUS M_UpdateReplayPlayback(M_MENU *const menu)
     if (Title_MoveCursor(&menu->cursor, 3) != 0) {
         M_ChoosePlayback(menu);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         const SAVED_REPLAY *const replay = &menu->replays[menu->replay_cursor];
         if (Result_Log(
                 M_SetUpReplay(
@@ -615,7 +615,7 @@ static CHAIN_STATUS M_UpdateReplayPlayback(M_MENU *const menu)
             return CHAIN_REMOVE;
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         menu->sub_state = M_SUB_REPLAY_STAGE;
         menu->input_lockout = 0;
         menu->cursor = menu->replay_stage;

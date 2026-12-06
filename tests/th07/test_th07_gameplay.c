@@ -44,7 +44,7 @@ static CHAIN_ELEM m_AfterElem;
 // Holds the buttons of word and releases the others, as a calc reads them.
 static void M_HoldButtons(const uint16_t word)
 {
-    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(word);
     Buttons_Latch(&held);
     Buttons_Update(false);
 }

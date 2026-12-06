@@ -115,7 +115,7 @@ static void M_Teardown(void)
 static CHAIN_STATUS M_Update(const uint16_t mask)
 {
     Sound_Reset();
-    const BUTTONS_SAMPLE held = Buttons_FromWord(mask);
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(mask);
     Buttons_Clear();
     Buttons_Latch(&held);
     Buttons_Update(false);

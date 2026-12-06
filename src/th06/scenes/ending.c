@@ -280,7 +280,7 @@ static void M_SkipLine(M_ENDING *const ending)
 
 static bool M_SkipPressed(const M_ENDING *const ending)
 {
-    return Buttons_Pressed(BUTTONS_MASK_ok)
+    return Buttons_IsPressed(BUTTONS_MASK_ok)
         || (ending->can_skip && (g_Buttons->word & BUTTONS_MASK_skip) != 0);
 }
 

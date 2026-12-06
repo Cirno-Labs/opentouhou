@@ -393,7 +393,7 @@ static void M_Pull(ITEM *const item)
         item->state = ITEM_FALLING;
         return;
     }
-    const float angle = Player_AngleFrom(item->pos);
+    const float angle = Player_GetAngleFrom(item->pos);
     X87_SinCosScale(
         angle, g_Player.shot_type.item_pull_speed, &item->velocity.x,
         &item->velocity.y);

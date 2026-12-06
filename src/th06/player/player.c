@@ -586,7 +586,7 @@ void Player_Remove(void)
     Chain_Remove(&m_Draw2Elem);
 }
 
-float Player_AngleFrom(const VEC3 pos)
+float Player_GetAngleFrom(const VEC3 pos)
 {
     const float x = g_Player.pos.x - pos.x;
     const float y = g_Player.pos.y - pos.y;
@@ -596,7 +596,7 @@ float Player_AngleFrom(const VEC3 pos)
     return X87_Atan2(y, x);
 }
 
-float Player_AngleTo(const VEC3 pos)
+float Player_GetAngleTo(const VEC3 pos)
 {
     const float x = pos.x - g_Player.pos.x;
     const float y = pos.y - g_Player.pos.y;

@@ -118,10 +118,10 @@ static bool M_HasTexture(const ANM_VM *const vm)
 int32_t Title_MoveCursor(int32_t *const cursor, const int32_t count)
 {
     int32_t moved = 0;
-    if (Buttons_Repeated(BUTTONS_MASK_up)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
         (*cursor)--;
         moved = -1;
-    } else if (Buttons_Repeated(BUTTONS_MASK_down)) {
+    } else if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
         (*cursor)++;
         moved = 1;
     } else {
@@ -231,7 +231,7 @@ static CHAIN_STATUS M_StartTitle(M_MENU *const menu)
 // Returns whether the title still waits for its key.
 static bool M_WaitForKey(M_MENU *const menu)
 {
-    if (menu->state_frames < 30 || !Buttons_Repeated(M_OPENING)) {
+    if (menu->state_frames < 30 || !Buttons_IsRepeated(M_OPENING)) {
         return true;
     }
     menu->state_frames = 0;
@@ -300,7 +300,7 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
     if (menu->state_frames < 20) {
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         switch (menu->cursor) {
         case 0:
             M_StartSelect(menu, false);
@@ -348,13 +348,13 @@ static void M_UpdateTitleMenu(M_MENU *const menu)
             break;
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_quit)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_quit)) {
         menu->state = M_STATE_QUIT;
         menu->state_frames = 0;
         Title_Interrupt(4);
         Sound_Queue(SOUND_CANCEL);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         menu->cursor = 7;
         Sound_Queue(SOUND_CANCEL);
     }
@@ -427,7 +427,7 @@ static void M_UpdateReplays(M_MENU *const menu)
     if (menu->replay_count != 0) {
         Title_MoveCursor(&menu->cursor, menu->replay_count);
         menu->replay_cursor = menu->cursor;
-        if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
             menu->state = M_STATE_REPLAY_STAGE;
             for (int32_t i = 0x61; i < 0x61 + 0x19; i++) {
                 menu->sprites[i].pending_interrupt = 0x11;
@@ -449,7 +449,7 @@ static void M_UpdateReplays(M_MENU *const menu)
             }
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_CLOSE_REPLAYS;
         menu->state_frames = 0;
         Title_Interrupt(4);
@@ -498,7 +498,7 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
             }
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         const SAVED_REPLAY *const replay = &menu->replays[menu->replay_cursor];
         if (Result_Log(
                 M_SetUpReplay(&replay->summary, replay->path, menu->cursor),
@@ -506,7 +506,7 @@ static CHAIN_STATUS M_UpdateReplayStage(M_MENU *const menu)
             return CHAIN_REMOVE;
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         menu->state = M_STATE_REPLAYS;
         menu->state_frames = 0;
         Title_Interrupt(4);

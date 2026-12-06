@@ -514,8 +514,8 @@ static RESULT M_Load(M_REPLAY *const replay)
 
 static bool M_BombPressed(const REPLAY_FRAME *const frames, const int32_t i)
 {
-    return Buttons_FromWord(frames[i].buttons).bomb
-        && !Buttons_FromWord(frames[i - 1].buttons).bomb;
+    return Buttons_DecodeWord(frames[i].buttons).bomb
+        && !Buttons_DecodeWord(frames[i - 1].buttons).bomb;
 }
 
 // Returns whether more bombs of file start on the frame of their press

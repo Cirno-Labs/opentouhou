@@ -243,14 +243,14 @@ TEST(warmup_updates_thirty_times_without_drawing)
     Chain_InitElem(&draw, M_WarmupDraw, &warmup);
     CHECK(Result_Log(Chain_AddCalc(&calc, 1), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Chain_AddDraw(&draw, 1), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(Game_Warmup(&m_Shoot), CHAIN_RUN_CONTINUE);
+    CHECK_EQ_INT(Game_WarmUp(&m_Shoot), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK_EQ_INT(warmup.calcs, 30);
     CHECK_EQ_INT(warmup.draws, 0);
     // Warmup latches its input for the scene's calc to read.
     Buttons_Update(false);
     CHECK((g_Buttons->word & BUTTONS_MASK_shoot) != 0);
-    CHECK_EQ_INT(Game_Warmup(&m_Shoot), CHAIN_RUN_CONTINUE);
+    CHECK_EQ_INT(Game_WarmUp(&m_Shoot), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(warmup.calcs, 30);
     CHECK(M_Tick(&m_Shoot));
     CHECK_EQ_INT(warmup.calcs, 31);
@@ -267,7 +267,7 @@ TEST(warmup_does_not_run_after_an_ordinary_boot_tick)
     CHECK(Result_Log(Chain_AddCalc(&calc, 1), LOG_LEVEL_ERROR));
     CHECK(M_Tick(&m_Shoot));
     CHECK_EQ_INT(warmup.calcs, 1);
-    CHECK_EQ_INT(Game_Warmup(&m_Shoot), CHAIN_RUN_CONTINUE);
+    CHECK_EQ_INT(Game_WarmUp(&m_Shoot), CHAIN_RUN_CONTINUE);
     CHECK_EQ_INT(warmup.calcs, 1);
     M_Teardown();
 }
@@ -282,7 +282,7 @@ TEST(warmup_stops_for_quit_and_reset)
         CHAIN_ELEM calc;
         Chain_InitElem(&calc, M_WarmupCalc, &warmup);
         CHECK(Result_Log(Chain_AddCalc(&calc, 1), LOG_LEVEL_ERROR));
-        CHECK_EQ_INT(Game_Warmup(&m_Shoot), expected[i]);
+        CHECK_EQ_INT(Game_WarmUp(&m_Shoot), expected[i]);
         CHECK_EQ_INT(warmup.calcs, 4);
         M_Teardown();
     }

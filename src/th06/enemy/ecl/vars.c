@@ -112,7 +112,7 @@ static void *M_Resolve(
             ref = &m_PlayerPos.z;
             break;
         case -10021:
-            m_PlayerAngle = Player_AngleFrom(enemy->move.pos);
+            m_PlayerAngle = Player_GetAngleFrom(enemy->move.pos);
             kind = M_OPERAND_READ_ONLY;
             ref = &m_PlayerAngle;
             break;

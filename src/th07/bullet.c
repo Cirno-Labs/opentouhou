@@ -455,7 +455,7 @@ static void M_Turn(BULLET *const bullet, const BULLET_FLAG flag)
             break;
         default:
             bullet->angle = Angle_AddNormalize(
-                Player_AngleFrom(bullet->pos), bullet->turn.angle);
+                Player_GetAngleFrom(bullet->pos), bullet->turn.angle);
             break;
         }
         bullet->speed = bullet->turn.speed;
@@ -1097,7 +1097,7 @@ void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
     }
     ASSERT(shooter->type >= 0 && shooter->type < BULLET_TYPE_COUNT);
     const BULLET_SPRITES *const type = &m_Bullets.types[shooter->type];
-    const float aim_angle = Player_AngleFrom(shooter->pos);
+    const float aim_angle = Player_GetAngleFrom(shooter->pos);
     bool spawning = true;
     for (int32_t row = 0; spawning && row < shooter->rows; row++) {
         for (int32_t col = 0; spawning && col < shooter->columns; col++) {
@@ -1134,7 +1134,7 @@ LASER *Bullet_SpawnLaser(const BULLET_SHOOTER *const shooter)
         laser->active = true;
         laser->angle = shooter->angle1;
         if (shooter->aim == BULLET_AIM_FAN_AT_PLAYER) {
-            laser->angle += Player_AngleFrom(shooter->pos);
+            laser->angle += Player_GetAngleFrom(shooter->pos);
         }
         laser->flags = (uint16_t)shooter->flags;
         Timer_Set(&laser->timer, 0);
@@ -1493,7 +1493,7 @@ void Bullet_AimTurned(void)
         M_SetCommand(
             bullet, 0,
             (BULLET_COMMAND) {
-                .args = { 0.026666667f, Player_AngleFrom(bullet->pos) },
+                .args = { 0.026666667f, Player_GetAngleFrom(bullet->pos) },
                 .frames = 90,
                 .flag = BULLET_FLAG_ACCELERATE,
             });

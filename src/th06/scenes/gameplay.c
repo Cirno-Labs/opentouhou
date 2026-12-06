@@ -189,7 +189,7 @@ static void M_EndStage(void)
 static CHAIN_STATUS M_Update(void)
 {
     if (g_Session->run.in_demo) {
-        if (Buttons_Pressed(BUTTONS_MASK_any)) {
+        if (Buttons_IsPressed(BUTTONS_MASK_any)) {
             Scene_Notify(SCENE_EVENT_DONE);
         }
         m_Gameplay.demo_frames++;

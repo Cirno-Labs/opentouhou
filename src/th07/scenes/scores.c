@@ -209,7 +209,7 @@ static void M_CopyName(
 // Returns -1 for up and 1 for down when the value moved, else 0.
 static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
 {
-    if (Buttons_Repeated(BUTTONS_MASK_up)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
         (*value)--;
         if (*value < 0) {
             *value += count;
@@ -217,7 +217,7 @@ static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
         Sound_Queue(SOUND_SELECT);
         return -1;
     }
-    if (Buttons_Repeated(BUTTONS_MASK_down)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
         (*value)++;
         if (*value >= count) {
             *value -= count;
@@ -230,7 +230,7 @@ static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
 
 static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
 {
-    if (Buttons_Repeated(BUTTONS_MASK_left)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
         board->cursor--;
         if (board->cursor < 0) {
             board->cursor += count;
@@ -238,7 +238,7 @@ static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
         Sound_Queue(SOUND_SELECT);
         return true;
     }
-    if (Buttons_Repeated(BUTTONS_MASK_right)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
         board->cursor++;
         if (board->cursor >= count) {
             board->cursor -= count;
@@ -252,7 +252,7 @@ static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
 // Moves the name entry cursor over the grid, skipping the empty cells.
 static void M_MoveCharIndex(M_BOARD *const board)
 {
-    if (Buttons_Repeated(BUTTONS_MASK_up)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
         do {
             board->char_index -= 16;
             if (board->char_index < 0) {
@@ -261,7 +261,7 @@ static void M_MoveCharIndex(M_BOARD *const board)
         } while (m_NameAlphabet[board->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
-    if (Buttons_Repeated(BUTTONS_MASK_down)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
         do {
             board->char_index += 16;
             if (board->char_index >= M_ALPHABET_SIZE) {
@@ -270,7 +270,7 @@ static void M_MoveCharIndex(M_BOARD *const board)
         } while (m_NameAlphabet[board->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
-    if (Buttons_Repeated(BUTTONS_MASK_left)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
         do {
             board->char_index--;
             if (board->char_index % 16 == 15) {
@@ -282,7 +282,7 @@ static void M_MoveCharIndex(M_BOARD *const board)
         } while (m_NameAlphabet[board->char_index] == ' ');
         Sound_Queue(SOUND_SELECT);
     }
-    if (Buttons_Repeated(BUTTONS_MASK_right)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
         do {
             board->char_index++;
             if (board->char_index % 16 == 0) {
@@ -417,7 +417,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
     }
     M_MoveCharIndex(board);
     uint8_t *const name = board->named->name;
-    if (Buttons_Repeated(BUTTONS_MASK_ok)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_ok)) {
         if (!M_TypeCharacter(board, name)) {
             Sound_Queue(SOUND_CANCEL);
             M_EndNameEntry(board);
@@ -425,10 +425,10 @@ static void M_UpdateNameEntry(M_BOARD *const board)
         }
         M_AdvanceNameCursor(board);
     }
-    if (Buttons_Repeated(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_cancel)) {
         M_EraseNameCharacter(board, name);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_menu)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
         Sound_Queue(SOUND_CANCEL);
         M_EndNameEntry(board);
     }
@@ -466,7 +466,7 @@ static void M_ListSlots(M_BOARD *const board)
     }
     M_MoveVertical(&board->cursor, SAVED_REPLAY_SLOT_COUNT);
     board->replay_slot = board->cursor;
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Sound_Queue(SOUND_OK);
         board->replay_slot = board->cursor;
         board->frame = 0;
@@ -485,7 +485,7 @@ static void M_ListSlots(M_BOARD *const board)
             board->char_index = M_ALPHABET_END;
         }
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Sound_Queue(SOUND_CANCEL);
         board->state = M_STATE_REPLAY_PROMPT;
         M_Interrupt(board, 2);
@@ -557,12 +557,12 @@ static void M_UpdateReplayPrompt(M_BOARD *const board)
         return;
     }
     M_MoveCursorHorizontal(board, 2);
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)
-        || Buttons_Pressed(BUTTONS_MASK_menu)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)
+        || Buttons_IsPressed(BUTTONS_MASK_menu)) {
         M_Leave(board);
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         if (board->cursor == 0) {
             M_ChooseSlot(board);
         } else {
@@ -577,7 +577,7 @@ static void M_UpdateReplayName(M_BOARD *const board)
         return;
     }
     M_MoveCharIndex(board);
-    if (Buttons_Repeated(BUTTONS_MASK_ok)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_ok)) {
         if (!M_TypeCharacter(board, board->name)) {
             M_SaveReplay(board);
             board->frame = 0;
@@ -590,10 +590,10 @@ static void M_UpdateReplayName(M_BOARD *const board)
         // The original goes on after the save as after any character.
         M_AdvanceNameCursor(board);
     }
-    if (Buttons_Repeated(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsRepeated(BUTTONS_MASK_cancel)) {
         M_EraseNameCharacter(board, board->name);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_menu)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
         M_ChooseSlot(board);
     }
 }
@@ -605,12 +605,12 @@ static void M_UpdateReplayOverwrite(M_BOARD *const board)
         return;
     }
     M_MoveCursorHorizontal(board, 2);
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)
-        || Buttons_Pressed(BUTTONS_MASK_menu)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)
+        || Buttons_IsPressed(BUTTONS_MASK_menu)) {
         M_ChooseSlot(board);
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         board->frame = 0;
         if (board->cursor == 0) {
             M_Interrupt(board, 0x11);
@@ -631,8 +631,8 @@ static void M_UpdateReplaySaving(M_BOARD *const board)
         break;
     case M_STATE_REPLAY_REFUSED:
         if (board->frame >= 20
-            && (Buttons_Pressed(BUTTONS_MASK_ok)
-                || Buttons_Pressed(BUTTONS_MASK_cancel))) {
+            && (Buttons_IsPressed(BUTTONS_MASK_ok)
+                || Buttons_IsPressed(BUTTONS_MASK_cancel))) {
             M_Leave(board);
         }
         break;
@@ -657,7 +657,7 @@ static void M_UpdateStatistics(M_BOARD *const board)
         if (board->frame <= 30) {
             panel->pending_interrupt = 0x12;
         }
-        if (board->frame >= 90 && Buttons_Pressed(BUTTONS_MASK_ok)) {
+        if (board->frame >= 90 && Buttons_IsPressed(BUTTONS_MASK_ok)) {
             panel->pending_interrupt = 2;
             board->frame = 0;
             board->state = M_STATE_STATISTICS_LEAVE;
@@ -729,7 +729,7 @@ static void M_UpdateMenu(M_BOARD *const board)
         board->cursor += step;
     }
     M_HighlightMenu(board);
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         if (board->cursor == M_QUIT_ITEM) {
             M_Quit(board);
             return;
@@ -737,7 +737,7 @@ static void M_UpdateMenu(M_BOARD *const board)
         board->cursor = M_QUIT_ITEM;
         Sound_Queue(SOUND_CANCEL);
     }
-    if (!Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return;
     }
     switch (board->cursor) {
@@ -796,9 +796,9 @@ static void M_UpdateUnlock(M_BOARD *const board)
             : board->unlock_progress < 7 //
                 ? BUTTONS_MASK_down
                 : 0x200;
-    if (Buttons_Pressed(step)) {
+    if (Buttons_IsPressed(step)) {
         board->unlock_progress++;
-    } else if (Buttons_Pressed(M_UNLOCK_RESET)) {
+    } else if (Buttons_IsPressed(M_UNLOCK_RESET)) {
         board->unlock_progress = 0;
     }
 }
@@ -816,7 +816,7 @@ static void M_UpdateScores(M_BOARD *const board)
         board->frame = 0;
         M_Interrupt(board, (int16_t)(board->difficulty + 3));
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         M_ReturnToMenu(board, &board->saved_cursor);
     }
 }
@@ -887,7 +887,7 @@ static void M_UpdateSpellCards(M_BOARD *const board)
         board->frame = 0;
         board->spell_rows_sliding = true;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_cancel)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         M_ReturnToMenu(board, &board->saved_spell_page);
     }
 }
@@ -1030,7 +1030,7 @@ static bool M_UpdatePlayStats(M_BOARD *const board)
                 board->shown_run_seconds = (uint8_t)seconds;
             }
         }
-        if (Buttons_Pressed(M_CLOSE_STATS)) {
+        if (Buttons_IsPressed(M_CLOSE_STATS)) {
             board->state = M_STATE_PLAY_STATS_CLOSE;
             board->frame = 0;
         }

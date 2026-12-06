@@ -24,7 +24,7 @@ static void M_Clear(void)
 // ends at count - 1.
 static void M_HoldFor(const uint16_t word, const int32_t count)
 {
-    const BUTTONS_SAMPLE held = Buttons_FromWord(word);
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(word);
     for (int32_t i = 0; i < count; i++) {
         Buttons_Latch(&held);
         Buttons_Update();
@@ -51,12 +51,12 @@ TEST(word_round_trips_each_bit)
     for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
         BUTTONS_SAMPLE input = {};
         *(bool *)((uint8_t *)&input + cases[i].offset) = true;
-        const uint16_t word = Buttons_ToWord(&input);
+        const uint16_t word = Buttons_EncodeWord(&input);
         CHECK_EQ_INT(word, cases[i].bit);
 
-        const BUTTONS_SAMPLE back = Buttons_FromWord(word);
+        const BUTTONS_SAMPLE back = Buttons_DecodeWord(word);
         CHECK(*(const bool *)((const uint8_t *)&back + cases[i].offset));
-        CHECK_EQ_INT(Buttons_ToWord(&back), cases[i].bit);
+        CHECK_EQ_INT(Buttons_EncodeWord(&back), cases[i].bit);
     }
 }
 
@@ -83,7 +83,7 @@ TEST(schema_keeps_the_action_order)
 
 TEST(from_word_leaves_the_stick_at_zero)
 {
-    const BUTTONS_SAMPLE input = Buttons_FromWord(0x1fff);
+    const BUTTONS_SAMPLE input = Buttons_DecodeWord(0x1fff);
     CHECK_EQ_INT(input.move_x, 0);
     CHECK_EQ_INT(input.move_y, 0);
 }
@@ -210,9 +210,9 @@ TEST(masked_press_counts_partial_release_while_another_bit_stays_down)
     const BUTTONS_SAMPLE input = { .shoot = true };
     Buttons_Latch(&input);
     Buttons_Update();
-    CHECK(Buttons_Pressed(3));
-    CHECK(!Buttons_Pressed(1));
-    CHECK(!Buttons_Pressed(2));
+    CHECK(Buttons_IsPressed(3));
+    CHECK(!Buttons_IsPressed(1));
+    CHECK(!Buttons_IsPressed(2));
     CHECK(!g_Buttons->pressed.shoot);
     Buttons_Clear();
     CHECK_EQ_INT(g_Buttons->previous_word, 0);
@@ -225,8 +225,8 @@ TEST(pressed_or_repeated_counts_a_partial_release)
     const BUTTONS_SAMPLE input = { .confirm = true };
     Buttons_Latch(&input);
     Buttons_Update();
-    CHECK(Buttons_Repeated(0x1001));
-    CHECK(!Buttons_Repeated(0x1000));
+    CHECK(Buttons_IsRepeated(0x1001));
+    CHECK(!Buttons_IsRepeated(0x1000));
 }
 
 TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
@@ -237,10 +237,10 @@ TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
     for (int calc = 0; calc <= 33; calc++) {
         Buttons_Latch(&input);
         Buttons_Update();
-        if (Buttons_Repeated(0x10)) {
+        if (Buttons_IsRepeated(0x10)) {
             count++;
         }
-        CHECK(!Buttons_Repeated(0x20));
+        CHECK(!Buttons_IsRepeated(0x20));
     }
     CHECK_EQ_INT(count, 2);
 }

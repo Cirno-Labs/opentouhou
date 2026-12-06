@@ -161,12 +161,12 @@ static void M_OnChoice(M_MENU *const menu, const bool on_yes)
     if (menu->state_frames < (on_yes ? 4 : 30)) {
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_up)
-        || Buttons_Pressed(BUTTONS_MASK_down)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_up)
+        || Buttons_IsPressed(BUTTONS_MASK_down)) {
         menu->state = on_yes ? M_ON_NO : M_ON_YES;
         Sound_Queue(SOUND_PLAYER_SHOT);
     }
-    if (Buttons_Pressed(BUTTONS_MASK_ok)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Sound_Queue(SOUND_OK);
         M_Interrupt(menu->sprites, 2);
         menu->state = on_yes ? M_CONTINUING : M_GIVING_UP;

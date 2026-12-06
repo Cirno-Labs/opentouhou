@@ -137,7 +137,7 @@ static void M_HighlightConfirm(
 
 static bool M_Confirmed(void)
 {
-    return Buttons_Pressed(BUTTONS_MASK_ok);
+    return Buttons_IsPressed(BUTTONS_MASK_ok);
 }
 
 static void M_PlayMove(void)
@@ -187,11 +187,11 @@ static void M_MoveLine(
     M_PAUSE_MENU *const menu, const M_PAUSE_STATE up_state,
     const M_PAUSE_STATE down_state)
 {
-    if (Buttons_Pressed(BUTTONS_MASK_up)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_up)) {
         menu->state = up_state;
         M_PlayMove();
     }
-    if (Buttons_Pressed(BUTTONS_MASK_down)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_down)) {
         menu->state = down_state;
         M_PlayMove();
     }
@@ -259,8 +259,8 @@ static void M_OnYes(M_PAUSE_MENU *const menu, const bool retry)
     if (menu->state_frames < 4) {
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_up)
-        || Buttons_Pressed(BUTTONS_MASK_down)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_up)
+        || Buttons_IsPressed(BUTTONS_MASK_down)) {
         menu->state = retry ? M_PAUSE_RETRY_NO : M_PAUSE_QUIT_NO;
         M_PlayMove();
     }
@@ -279,8 +279,8 @@ static void M_OnNo(M_PAUSE_MENU *const menu, const bool retry)
     if (menu->state_frames < 4) {
         return;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_up)
-        || Buttons_Pressed(BUTTONS_MASK_down)) {
+    if (Buttons_IsPressed(BUTTONS_MASK_up)
+        || Buttons_IsPressed(BUTTONS_MASK_down)) {
         menu->state = retry ? M_PAUSE_RETRY_YES : M_PAUSE_QUIT_YES;
         M_PlayMove();
     }
@@ -317,16 +317,18 @@ static void M_Leave(M_PAUSE_MENU *const menu, const SCENE_EVENT event)
 
 static void M_UpdatePause(M_PAUSE_MENU *const menu)
 {
-    if (Buttons_Pressed(BUTTONS_MASK_menu) && menu->state != M_PAUSE_RESUMING) {
+    if (Buttons_IsPressed(BUTTONS_MASK_menu)
+        && menu->state != M_PAUSE_RESUMING) {
         M_StartClose(menu, M_PAUSE_RESUMING);
         menu->background.pending_interrupt = 1;
     }
-    if (Buttons_Pressed(BUTTONS_MASK_quit) && menu->state != M_PAUSE_QUITTING) {
+    if (Buttons_IsPressed(BUTTONS_MASK_quit)
+        && menu->state != M_PAUSE_QUITTING) {
         M_StartClose(menu, M_PAUSE_QUITTING);
     }
     // Retail tests for quitting here, so a new press restarts the wait of
     // retrying.
-    if (!g_Session->run.in_replay && Buttons_Pressed(BUTTONS_MASK_retry)
+    if (!g_Session->run.in_replay && Buttons_IsPressed(BUTTONS_MASK_retry)
         && menu->state != M_PAUSE_QUITTING) {
         M_StartClose(menu, M_PAUSE_RETRYING);
     }
