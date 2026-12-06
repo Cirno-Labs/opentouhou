@@ -9,8 +9,11 @@ score, so names avoid it.
 
 ## Terms
 
-- **Character**: a playable person, such as Reimu or Marisa. A letter
-  of text is a glyph, never a character.
+- **Byte**: one raw byte of encoded text, such as either half of a
+  two-byte Shift-JIS code. Code that walks or counts the encoding says
+  byte.
+- **Character**: a playable person, such as Reimu or Marisa, and nothing
+  else. A letter of text is a code point, a byte or a glyph.
 - **Chunk**: one section of a score file, with a header that gives its
   kind and size. The th02 and th03 files have one chunk per high score
   list.
@@ -19,6 +22,9 @@ score, so names avoid it.
 - **Clears**: the stages that one shot has cleared on each difficulty,
   without and with continues, with 99 for the whole game. Some games
   keep only one flag per shot for the main game and one for Extra.
+- **Code point**: one letter of an encoded string as a number: a
+  Unicode scalar value, or a JIS or Shift-JIS code. Text holds code
+  points; a glyph is what is drawn for one.
 - **Difficulty**: the level that the player picks before a run: Easy,
   Normal, Hard, Lunatic, and Extra or Phantasm for the bonus stages.
 - **Edge**: one row of a game's scene table: the event that it takes
@@ -28,7 +34,7 @@ score, so names avoid it.
 - **Gate**: the state of one menu page: whether it is drawn, and whether
   it takes input, which it does only after all keys are released.
 - **Glyph**: one drawn letter or symbol of text, such as a font image
-  or a gaiji. The number that selects it is its character code.
+  or a gaiji. The code point that selects it is its code.
 - **High score**: one entry of a high score list: the name, the score,
   the stage reached and what the game keeps beside them, such as the
   shot or the date.
