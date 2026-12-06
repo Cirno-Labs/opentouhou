@@ -303,7 +303,7 @@ RESULT Saves_LoadHighScores(
     return OK;
 }
 
-bool Saves_CharactersUnlocked(const HIGH_SCORES *const high_scores)
+bool Saves_AreCharactersUnlocked(const HIGH_SCORES *const high_scores)
 {
     for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
          difficulty++) {
