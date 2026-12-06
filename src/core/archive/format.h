@@ -1,6 +1,7 @@
 #pragma once
 
-#include "core/archive/read.h"
+#include "core/base/allocator.h"
+#include "core/base/result.h"
 #include "core/base/types.h"
 #include "core/io/reader.h"
 
@@ -21,6 +22,8 @@ typedef enum {
 
 // Collects the entries that read_table finds.
 typedef struct ARCHIVE_TABLE ARCHIVE_TABLE;
+
+typedef struct ARCHIVE_FORMAT ARCHIVE_FORMAT;
 
 struct ARCHIVE_FORMAT {
     ARCHIVE_LOOKUP lookup;
