@@ -1,4 +1,4 @@
-#include "th01/scenes/scores.h"
+#include "th01/scenes/high_scores.h"
 
 #include "th01/assets/state.h"
 #include "th01/program.h"

@@ -17,10 +17,10 @@ typedef struct {
     BFNT alphabet[2];
     FONTS_TEXT characters[10];
     GFX_COLOR palette[16];
-} SCORES_ASSETS;
+} HIGH_SCORES_ASSETS;
 
 // Loads the high score list background, difficulty pictures and bitmap
 // alphabet. Character labels are resolved from authored Unicode while loading.
-RESULT ScoresAssets_Load(
+RESULT HighScoresAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    SCORES_ASSETS *out);
+    HIGH_SCORES_ASSETS *out);

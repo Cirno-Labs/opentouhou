@@ -3,8 +3,8 @@
 #include "th03/assets/loaders/ending.h"
 #include "th03/assets/loaders/game_over.h"
 #include "th03/assets/loaders/gameplay.h"
+#include "th03/assets/loaders/high_scores.h"
 #include "th03/assets/loaders/music_room.h"
-#include "th03/assets/loaders/scores.h"
 #include "th03/assets/loaders/select.h"
 #include "th03/assets/loaders/stage_intro.h"
 #include "th03/assets/loaders/title.h"
@@ -19,7 +19,7 @@ typedef struct {
     SELECT_ASSETS select;
     STAGE_INTRO_ASSETS stage_intro;
     GAMEPLAY_ASSETS battle;
-    SCORES_ASSETS scores;
+    HIGH_SCORES_ASSETS scores;
     WINNER_ASSETS winner;
     GAME_OVER_ASSETS game_over;
     CUTSCENE_ASSETS cutscenes;

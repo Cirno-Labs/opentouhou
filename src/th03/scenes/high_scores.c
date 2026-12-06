@@ -1,8 +1,8 @@
-#include "th03/scenes/scores.h"
+#include "th03/scenes/high_scores.h"
 
+#include "th03/assets/loaders/high_scores.h"
 #include "th03/assets/loaders/pictures.h"
 #include "th03/assets/loaders/saves.h"
-#include "th03/assets/loaders/scores.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
@@ -27,22 +27,22 @@ typedef struct {
 } M_EVENTS;
 
 typedef enum {
-    SCORES_FADE_IN,
-    SCORES_NAME,
-    SCORES_NAME_FINISH,
-    SCORES_RELEASE,
-    SCORES_PRESS,
-    SCORES_FADE_OUT,
-    SCORES_VOLUME,
-    SCORES_DONE,
-} SCORES_PHASE;
+    HIGH_SCORES_FADE_IN,
+    HIGH_SCORES_NAME,
+    HIGH_SCORES_NAME_FINISH,
+    HIGH_SCORES_RELEASE,
+    HIGH_SCORES_PRESS,
+    HIGH_SCORES_FADE_OUT,
+    HIGH_SCORES_VOLUME,
+    HIGH_SCORES_DONE,
+} HIGH_SCORES_PHASE;
 
 static struct {
-    const SCORES_ASSETS *assets;
+    const HIGH_SCORES_ASSETS *assets;
     HIGH_SCORE_LIST *list;
     const SESSION *session;
     PALETTE_FADE fade;
-    SCORES_PHASE phase;
+    HIGH_SCORES_PHASE phase;
     uint64_t edge;
     uint32_t seed;
     int16_t holds[4];
@@ -58,7 +58,7 @@ static struct {
 static HIGH_SCORES m_HighScores;
 static bool m_SavePending;
 
-const HIGH_SCORES *const g_Scores = &m_HighScores;
+const HIGH_SCORES *const g_HighScores = &m_HighScores;
 
 static const char m_Alphabet[] =
     "ABCDEFGHIJKLM   NOPQRSTUVWXYZ   0123456789.,!?";
@@ -277,7 +277,7 @@ static void M_Edit(const uint16_t keys)
         }
     }
     if (done) {
-        m_Scores.phase = SCORES_NAME_FINISH;
+        m_Scores.phase = HIGH_SCORES_NAME_FINISH;
     }
 }
 
@@ -297,7 +297,7 @@ static void M_FinishName(void)
 }
 
 static void M_Start(
-    const SCORES_ASSETS *const assets, HIGH_SCORES *const high_scores,
+    const HIGH_SCORES_ASSETS *const assets, HIGH_SCORES *const high_scores,
     const SESSION *const session)
 {
     ASSERT(
@@ -343,16 +343,16 @@ static void M_Start(
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
     M_EVENTS events = {};
-    if (m_Scores.phase == SCORES_DONE) {
+    if (m_Scores.phase == HIGH_SCORES_DONE) {
         events.complete = true;
         return events;
     }
-    if (m_Scores.phase == SCORES_VOLUME) {
+    if (m_Scores.phase == HIGH_SCORES_VOLUME) {
         if (!Audio_IsSongFaded()) {
             return events;
         }
         Audio_StopSong();
-        m_Scores.phase = SCORES_DONE;
+        m_Scores.phase = HIGH_SCORES_DONE;
         events.complete = true;
         return events;
     }
@@ -360,59 +360,62 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         return events;
     }
     m_Scores.edge = g_WaitVSync->edges;
-    if (m_Scores.phase == SCORES_FADE_IN || m_Scores.phase == SCORES_FADE_OUT) {
+    if (m_Scores.phase == HIGH_SCORES_FADE_IN
+        || m_Scores.phase == HIGH_SCORES_FADE_OUT) {
         if (!Palette_FadeVSync(&m_Scores.fade)) {
             return events;
         }
-        if (m_Scores.phase == SCORES_FADE_IN) {
-            m_Scores.phase = m_Scores.place >= 0 ? SCORES_NAME : SCORES_RELEASE;
+        if (m_Scores.phase == HIGH_SCORES_FADE_IN) {
+            m_Scores.phase =
+                m_Scores.place >= 0 ? HIGH_SCORES_NAME : HIGH_SCORES_RELEASE;
         } else {
             Saves_PrepareList(
                 m_Scores.list, &m_Scores.seed, m_Scores.session->stage,
                 m_Scores.session->credits);
             events.save_scores = true;
-            m_Scores.phase = m_Scores.fade_music ? SCORES_VOLUME : SCORES_DONE;
+            m_Scores.phase =
+                m_Scores.fade_music ? HIGH_SCORES_VOLUME : HIGH_SCORES_DONE;
             if (m_Scores.fade_music && Audio_IsSongFaded()) {
                 Audio_StopSong();
-                m_Scores.phase = SCORES_DONE;
+                m_Scores.phase = HIGH_SCORES_DONE;
             }
-            events.complete = m_Scores.phase == SCORES_DONE;
+            events.complete = m_Scores.phase == HIGH_SCORES_DONE;
             return events;
         }
     }
     const uint16_t keys = input->single | input->players[0];
-    if (m_Scores.phase == SCORES_NAME_FINISH) {
+    if (m_Scores.phase == HIGH_SCORES_NAME_FINISH) {
         M_FinishName();
-        m_Scores.phase = SCORES_RELEASE;
+        m_Scores.phase = HIGH_SCORES_RELEASE;
     }
     events.sensed = true;
-    if (m_Scores.phase == SCORES_NAME) {
+    if (m_Scores.phase == HIGH_SCORES_NAME) {
         M_Edit(keys);
         Wait_ResetFrame();
         return events;
     }
-    if (m_Scores.phase == SCORES_RELEASE) {
+    if (m_Scores.phase == HIGH_SCORES_RELEASE) {
         if (keys != 0) {
             Wait_ResetFrame();
             return events;
         }
-        m_Scores.phase = SCORES_PRESS;
+        m_Scores.phase = HIGH_SCORES_PRESS;
     }
-    if (m_Scores.phase == SCORES_PRESS && keys != 0) {
+    if (m_Scores.phase == HIGH_SCORES_PRESS && keys != 0) {
         m_Scores.fade_music = m_Scores.session->credits == 0
             || m_Scores.session->stage == STAGE_CLEAR;
         if (m_Scores.fade_music) {
             Audio_FadeSong(16);
         }
         Palette_BeginFade(&m_Scores.fade, PALETTE_BLACK_OUT, 2);
-        m_Scores.phase = SCORES_FADE_OUT;
+        m_Scores.phase = HIGH_SCORES_FADE_OUT;
     } else {
         Wait_ResetFrame();
     }
     return events;
 }
 
-RESULT Scores_FlushSaves(void)
+RESULT HighScores_FlushSaves(void)
 {
     if (!m_SavePending) {
         return OK;
@@ -471,7 +474,7 @@ static RESULT M_Init(void)
     return OK;
 }
 
-const SCENE_STRATEGY g_SceneScores = {
+const SCENE_STRATEGY g_SceneHighScores = {
     .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,

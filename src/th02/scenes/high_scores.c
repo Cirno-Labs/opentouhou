@@ -1,4 +1,4 @@
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/saves.h"
@@ -30,31 +30,31 @@ typedef struct {
     int16_t year;
     uint8_t day;
     uint8_t month;
-} SCORES_RUN;
+} HIGH_SCORES_RUN;
 
 typedef enum {
-    SCORES_ENTRY_INPUT,
-    SCORES_ENTRY_FRAME,
-    SCORES_ENTRY_WAIT_KEY,
-    SCORES_ENTRY_COMPLETE,
-} SCORES_ENTRY_RESULT;
+    HIGH_SCORES_ENTRY_INPUT,
+    HIGH_SCORES_ENTRY_FRAME,
+    HIGH_SCORES_ENTRY_WAIT_KEY,
+    HIGH_SCORES_ENTRY_COMPLETE,
+} HIGH_SCORES_ENTRY_RESULT;
 
 typedef struct {
-    SCORES_ENTRY_RESULT result;
+    HIGH_SCORES_ENTRY_RESULT result;
     bool save_section;
-} SCORES_ENTRY_EVENTS;
+} HIGH_SCORES_ENTRY_EVENTS;
 
 typedef struct {
     uint16_t wait_frames;
     bool done;
-} SCORES_VIEW_EVENTS;
+} HIGH_SCORES_VIEW_EVENTS;
 
 typedef enum {
-    SCORES_ENTRY_READ,
-    SCORES_ENTRY_TAIL,
-    SCORES_ENTRY_UNQUALIFIED,
-    SCORES_ENTRY_DONE,
-} SCORES_ENTRY_PHASE;
+    HIGH_SCORES_ENTRY_READ,
+    HIGH_SCORES_ENTRY_TAIL,
+    HIGH_SCORES_ENTRY_UNQUALIFIED,
+    HIGH_SCORES_ENTRY_DONE,
+} HIGH_SCORES_ENTRY_PHASE;
 
 typedef struct {
     HIGH_SCORE_LIST *list;
@@ -65,13 +65,13 @@ typedef struct {
     uint8_t row;
     uint8_t name_pos;
     int8_t place;
-    SCORES_ENTRY_PHASE phase;
-} SCORES_ENTRY_MENU;
+    HIGH_SCORES_ENTRY_PHASE phase;
+} HIGH_SCORES_ENTRY_MENU;
 
 typedef struct {
-    SCORES_ENTRY_EVENTS events;
+    HIGH_SCORES_ENTRY_EVENTS events;
     WAIT wait;
-} SCORES_ENTRY;
+} HIGH_SCORES_ENTRY;
 
 // clang-format off
 static const uint8_t m_Alphabet[3][17] = {
@@ -84,32 +84,32 @@ static const uint8_t m_Alphabet[3][17] = {
 };
 // clang-format on
 
-static SCORES_ENTRY_MENU m_Menu;
-static SCORES_ENTRY m_Entry;
+static HIGH_SCORES_ENTRY_MENU m_Menu;
+static HIGH_SCORES_ENTRY m_Entry;
 
 typedef enum {
-    SCORES_VIEW_POLL,
-    SCORES_VIEW_FLIP,
-    SCORES_VIEW_EXIT,
-    SCORES_VIEW_HOLD,
-    SCORES_VIEW_DONE,
-} SCORES_VIEW_PHASE;
+    HIGH_SCORES_VIEW_POLL,
+    HIGH_SCORES_VIEW_FLIP,
+    HIGH_SCORES_VIEW_EXIT,
+    HIGH_SCORES_VIEW_HOLD,
+    HIGH_SCORES_VIEW_DONE,
+} HIGH_SCORES_VIEW_PHASE;
 
 typedef struct {
-    const SCORES_ASSETS *assets;
-    SCORES_VIEW_PHASE phase;
+    const HIGH_SCORES_ASSETS *assets;
+    HIGH_SCORES_VIEW_PHASE phase;
     int16_t frame;
     uint16_t duration;
     uint8_t visible_page;
     bool input_allowed;
-} SCORES_VIEWER;
+} HIGH_SCORES_VIEWER;
 
-static SCORES_VIEWER m_Viewer;
+static HIGH_SCORES_VIEWER m_Viewer;
 static HIGH_SCORES m_HighScores;
 // The high scores changed since they were last written.
 static bool m_SavePending;
 
-const HIGH_SCORES *const g_Scores = &m_HighScores;
+const HIGH_SCORES *const g_HighScores = &m_HighScores;
 
 static const char m_Title[] = "HI SCORE";
 static const char m_NameHeader[] = "NAME";
@@ -217,7 +217,7 @@ static void M_Number(
 
 static void M_Table(
     const HIGH_SCORES *const high_scores, const SETTINGS *const settings,
-    const SCORES_ASSETS *const assets)
+    const HIGH_SCORES_ASSETS *const assets)
 {
     const int32_t difficulty = settings->difficulty;
     ASSERT(difficulty >= DIFFICULTY_EASY && difficulty <= DIFFICULTY_LUNATIC);
@@ -267,7 +267,7 @@ static void M_Fill(void)
 
 static void M_ViewBegin(
     const HIGH_SCORES *const high_scores, const SETTINGS *const settings,
-    const SCORES_ASSETS *const assets)
+    const HIGH_SCORES_ASSETS *const assets)
 {
     Video_AccessPage(0);
     Video_Clear();
@@ -282,7 +282,8 @@ static void M_ViewBegin(
     Video_ShowPage(1);
 }
 
-static void M_ViewFrame(const SCORES_ASSETS *const assets, const int16_t frame)
+static void M_ViewFrame(
+    const HIGH_SCORES_ASSETS *const assets, const int16_t frame)
 {
     M_Fill();
     for (int16_t offset = 0; offset <= 320; offset += 320) {
@@ -330,13 +331,13 @@ static void M_Move(const bool vertical, const int direction)
     M_Alphabet(0x85);
 }
 
-static SCORES_ENTRY_EVENTS M_Exit(void)
+static HIGH_SCORES_ENTRY_EVENTS M_Exit(void)
 {
-    m_Menu.phase = SCORES_ENTRY_DONE;
-    return (SCORES_ENTRY_EVENTS) { SCORES_ENTRY_COMPLETE, true };
+    m_Menu.phase = HIGH_SCORES_ENTRY_DONE;
+    return (HIGH_SCORES_ENTRY_EVENTS) { HIGH_SCORES_ENTRY_COMPLETE, true };
 }
 
-int32_t Scores_GetMainScore(
+int32_t HighScores_GetMainScore(
     const int32_t internal_score, const uint16_t continues)
 {
     return (int32_t)((uint32_t)internal_score * 10u + continues);
@@ -347,8 +348,9 @@ static void M_MenuInit(void)
     memset(&m_Menu, 0, sizeof(m_Menu));
 }
 
-static SCORES_ENTRY_EVENTS M_MenuBegin(
-    HIGH_SCORE_LIST *const list, const SCORES_RUN *const run, const bool ending)
+static HIGH_SCORES_ENTRY_EVENTS M_MenuBegin(
+    HIGH_SCORE_LIST *const list, const HIGH_SCORES_RUN *const run,
+    const bool ending)
 {
     M_MenuInit();
     m_Menu.list = list;
@@ -383,23 +385,24 @@ static SCORES_ENTRY_EVENTS M_MenuBegin(
     }
     M_EntryTable(list, ending, m_Menu.place);
     m_Menu.input_locked = 1;
-    m_Menu.phase =
-        m_Menu.place < 0 ? SCORES_ENTRY_UNQUALIFIED : SCORES_ENTRY_READ;
-    const SCORES_ENTRY_RESULT result =
-        m_Menu.place < 0 ? SCORES_ENTRY_WAIT_KEY : SCORES_ENTRY_INPUT;
-    return (SCORES_ENTRY_EVENTS) { result, false };
+    m_Menu.phase = m_Menu.place < 0 //
+        ? HIGH_SCORES_ENTRY_UNQUALIFIED
+        : HIGH_SCORES_ENTRY_READ;
+    const HIGH_SCORES_ENTRY_RESULT result =
+        m_Menu.place < 0 ? HIGH_SCORES_ENTRY_WAIT_KEY : HIGH_SCORES_ENTRY_INPUT;
+    return (HIGH_SCORES_ENTRY_EVENTS) { result, false };
 }
 
-static SCORES_ENTRY_EVENTS M_MenuStep(const uint16_t keys)
+static HIGH_SCORES_ENTRY_EVENTS M_MenuStep(const uint16_t keys)
 {
-    if (m_Menu.phase == SCORES_ENTRY_DONE) {
-        return (SCORES_ENTRY_EVENTS) { SCORES_ENTRY_COMPLETE, false };
+    if (m_Menu.phase == HIGH_SCORES_ENTRY_DONE) {
+        return (HIGH_SCORES_ENTRY_EVENTS) { HIGH_SCORES_ENTRY_COMPLETE, false };
     }
-    if (m_Menu.phase == SCORES_ENTRY_UNQUALIFIED) {
-        m_Menu.phase = SCORES_ENTRY_DONE;
-        return (SCORES_ENTRY_EVENTS) { SCORES_ENTRY_COMPLETE, false };
+    if (m_Menu.phase == HIGH_SCORES_ENTRY_UNQUALIFIED) {
+        m_Menu.phase = HIGH_SCORES_ENTRY_DONE;
+        return (HIGH_SCORES_ENTRY_EVENTS) { HIGH_SCORES_ENTRY_COMPLETE, false };
     }
-    if (m_Menu.phase == SCORES_ENTRY_TAIL) {
+    if (m_Menu.phase == HIGH_SCORES_ENTRY_TAIL) {
         m_Menu.input_locked = m_Menu.keys;
         if (m_Menu.input_locked != 0) {
             m_Menu.input_delay++;
@@ -409,8 +412,8 @@ static SCORES_ENTRY_EVENTS M_MenuStep(const uint16_t keys)
         } else {
             m_Menu.input_delay = 0;
         }
-        m_Menu.phase = SCORES_ENTRY_READ;
-        return (SCORES_ENTRY_EVENTS) { SCORES_ENTRY_INPUT, false };
+        m_Menu.phase = HIGH_SCORES_ENTRY_READ;
+        return (HIGH_SCORES_ENTRY_EVENTS) { HIGH_SCORES_ENTRY_INPUT, false };
     }
     ASSERT(m_Menu.row < 3 && m_Menu.col < 17 && m_Menu.name_pos < 6);
     m_Menu.keys = keys;
@@ -470,13 +473,13 @@ static SCORES_ENTRY_EVENTS M_MenuStep(const uint16_t keys)
             return M_Exit();
         }
     }
-    m_Menu.phase = SCORES_ENTRY_TAIL;
-    return (SCORES_ENTRY_EVENTS) { SCORES_ENTRY_FRAME, false };
+    m_Menu.phase = HIGH_SCORES_ENTRY_TAIL;
+    return (HIGH_SCORES_ENTRY_EVENTS) { HIGH_SCORES_ENTRY_FRAME, false };
 }
 
-static SCORES_ENTRY_EVENTS M_Complete(void)
+static HIGH_SCORES_ENTRY_EVENTS M_Complete(void)
 {
-    const SCORES_ENTRY_EVENTS events = m_Entry.events;
+    const HIGH_SCORES_ENTRY_EVENTS events = m_Entry.events;
     m_Entry.events.save_section = false;
     return events;
 }
@@ -484,43 +487,43 @@ static SCORES_ENTRY_EVENTS M_Complete(void)
 // Starts the name entry for a run's score and date; a score that does not
 // qualify only waits for release and press.
 static void M_BeginEntry(
-    HIGH_SCORE_LIST *const list, const SCORES_RUN *const run, const bool ending,
-    const INPUT_SAMPLE *const input)
+    HIGH_SCORE_LIST *const list, const HIGH_SCORES_RUN *const run,
+    const bool ending, const INPUT_SAMPLE *const input)
 {
     memset(&m_Entry, 0, sizeof(m_Entry));
     M_MenuInit();
     Hud_WipePlayfield();
     m_Entry.events = M_MenuBegin(list, run, ending);
-    if (m_Entry.events.result == SCORES_ENTRY_WAIT_KEY) {
+    if (m_Entry.events.result == HIGH_SCORES_ENTRY_WAIT_KEY) {
         Wait_Key(&m_Entry.wait, Input_HasWaitKey(input));
     }
 }
 
 // Runs one frame; a completed entry requests save_section once.
-static SCORES_ENTRY_EVENTS M_UpdateEntry(const INPUT_SAMPLE *const input)
+static HIGH_SCORES_ENTRY_EVENTS M_UpdateEntry(const INPUT_SAMPLE *const input)
 {
     while (true) {
         switch (m_Entry.events.result) {
-        case SCORES_ENTRY_INPUT:
+        case HIGH_SCORES_ENTRY_INPUT:
             m_Entry.events = M_MenuStep(Input_Sense(input));
-            if (m_Entry.events.result == SCORES_ENTRY_COMPLETE) {
+            if (m_Entry.events.result == HIGH_SCORES_ENTRY_COMPLETE) {
                 return M_Complete();
             }
             Wait_Delay(&m_Entry.wait, 1);
             return m_Entry.events;
-        case SCORES_ENTRY_FRAME:
+        case HIGH_SCORES_ENTRY_FRAME:
             if (!Wait_Ready(&m_Entry.wait, false, 0)) {
                 return m_Entry.events;
             }
             m_Entry.events = M_MenuStep(0);
             break;
-        case SCORES_ENTRY_WAIT_KEY:
+        case HIGH_SCORES_ENTRY_WAIT_KEY:
             if (Wait_Ready(&m_Entry.wait, Input_HasWaitKey(input), 0)) {
                 m_Entry.events = M_MenuStep(0);
                 return M_Complete();
             }
             return m_Entry.events;
-        case SCORES_ENTRY_COMPLETE:
+        case HIGH_SCORES_ENTRY_COMPLETE:
             return M_Complete();
         }
     }
@@ -529,7 +532,7 @@ static SCORES_ENTRY_EVENTS M_UpdateEntry(const INPUT_SAMPLE *const input)
 // Shows the scores for duration+1 frames and a 20-frame hold.
 static void M_BeginView(
     const HIGH_SCORES *const high_scores, const SETTINGS *const settings,
-    const SCORES_ASSETS *const assets, const uint16_t duration)
+    const HIGH_SCORES_ASSETS *const assets, const uint16_t duration)
 {
     ASSERT(duration <= 32766);
     memset(&m_Viewer, 0, sizeof(m_Viewer));
@@ -540,39 +543,39 @@ static void M_BeginView(
 }
 
 // Runs one frame; after a clear poll, the next nonzero mask exits.
-static SCORES_VIEW_EVENTS M_UpdateView(const uint16_t keys)
+static HIGH_SCORES_VIEW_EVENTS M_UpdateView(const uint16_t keys)
 {
-    if (m_Viewer.phase == SCORES_VIEW_DONE) {
-        return (SCORES_VIEW_EVENTS) { .done = true };
+    if (m_Viewer.phase == HIGH_SCORES_VIEW_DONE) {
+        return (HIGH_SCORES_VIEW_EVENTS) { .done = true };
     }
-    if (m_Viewer.phase == SCORES_VIEW_HOLD) {
+    if (m_Viewer.phase == HIGH_SCORES_VIEW_HOLD) {
         M_ViewEnd();
-        m_Viewer.phase = SCORES_VIEW_DONE;
-        return (SCORES_VIEW_EVENTS) { .done = true };
+        m_Viewer.phase = HIGH_SCORES_VIEW_DONE;
+        return (HIGH_SCORES_VIEW_EVENTS) { .done = true };
     }
-    if (m_Viewer.phase == SCORES_VIEW_FLIP) {
+    if (m_Viewer.phase == HIGH_SCORES_VIEW_FLIP) {
         const uint8_t drawing_page = m_Viewer.visible_page;
         m_Viewer.visible_page ^= 1;
         M_ViewFlip(drawing_page, m_Viewer.visible_page);
-        m_Viewer.phase = m_Viewer.frame > m_Viewer.duration //
-            ? SCORES_VIEW_EXIT
-            : SCORES_VIEW_POLL;
+        m_Viewer.phase = m_Viewer.frame > m_Viewer.duration
+            ? HIGH_SCORES_VIEW_EXIT
+            : HIGH_SCORES_VIEW_POLL;
     }
-    if (m_Viewer.phase == SCORES_VIEW_POLL) {
+    if (m_Viewer.phase == HIGH_SCORES_VIEW_POLL) {
         if (!m_Viewer.input_allowed && keys == 0) {
             m_Viewer.input_allowed = true;
         } else if (m_Viewer.input_allowed && keys != 0) {
-            m_Viewer.phase = SCORES_VIEW_EXIT;
+            m_Viewer.phase = HIGH_SCORES_VIEW_EXIT;
         }
-        if (m_Viewer.phase == SCORES_VIEW_POLL) {
+        if (m_Viewer.phase == HIGH_SCORES_VIEW_POLL) {
             m_Viewer.frame++;
             M_ViewFrame(m_Viewer.assets, m_Viewer.frame);
-            m_Viewer.phase = SCORES_VIEW_FLIP;
-            return (SCORES_VIEW_EVENTS) { .wait_frames = 1 };
+            m_Viewer.phase = HIGH_SCORES_VIEW_FLIP;
+            return (HIGH_SCORES_VIEW_EVENTS) { .wait_frames = 1 };
         }
     }
-    m_Viewer.phase = SCORES_VIEW_HOLD;
-    return (SCORES_VIEW_EVENTS) { .wait_frames = 20 };
+    m_Viewer.phase = HIGH_SCORES_VIEW_HOLD;
+    return (HIGH_SCORES_VIEW_EVENTS) { .wait_frames = 20 };
 }
 
 // Holds the browse's frame wait.
@@ -583,11 +586,11 @@ static bool m_Ending;
 
 static void M_EntryUpdate(void)
 {
-    const SCORES_ENTRY_EVENTS events = M_UpdateEntry(g_Input);
+    const HIGH_SCORES_ENTRY_EVENTS events = M_UpdateEntry(g_Input);
     if (events.save_section) {
         m_SavePending = true;
     }
-    if (events.result == SCORES_ENTRY_COMPLETE) {
+    if (events.result == HIGH_SCORES_ENTRY_COMPLETE) {
         Scene_Notify(m_Ending ? SCENE_EVENT_DONE : SCENE_EVENT_CONTINUE_PROMPT);
     }
 }
@@ -601,7 +604,7 @@ static RESULT M_EntryBegin(const SCENE from)
     }
     Palette_SetTone(50);
     const uint32_t date = g_Input->date != 0 ? g_Input->date : 19000101;
-    const SCORES_RUN run = {
+    const HIGH_SCORES_RUN run = {
         .score = session->score,
         .stage = m_Ending ? STAGE_ENDING : (uint8_t)(session->stage + 1),
         .shot_type = session->shot_type,
@@ -622,7 +625,7 @@ const SCENE_STRATEGY g_SceneScoreEntry = {
 
 static void M_BrowseStep(void)
 {
-    const SCORES_VIEW_EVENTS events = M_UpdateView(Input_Sense(g_Input));
+    const HIGH_SCORES_VIEW_EVENTS events = M_UpdateView(Input_Sense(g_Input));
     if (events.done) {
         Scene_Notify(SCENE_EVENT_DONE);
     } else {
@@ -666,7 +669,7 @@ const SCENE_STRATEGY g_SceneScoreBrowse = {
     .update = M_BrowseUpdate,
 };
 
-int8_t Scores_MarkClear(
+int8_t HighScores_MarkClear(
     const uint8_t shot_type, const bool extra, const uint16_t continues_used)
 {
     const int8_t place =
@@ -675,7 +678,7 @@ int8_t Scores_MarkClear(
     return place;
 }
 
-RESULT Scores_FlushSaves(void)
+RESULT HighScores_FlushSaves(void)
 {
     if (!m_SavePending) {
         return OK;

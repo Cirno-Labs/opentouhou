@@ -3,9 +3,9 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/game_over.h"
+#include "tests/th02/fakes/high_scores.h"
 #include "tests/th02/fakes/saves.h"
 #include "tests/th02/fakes/score.h"
-#include "tests/th02/fakes/scores.h"
 #include "tests/th02/fakes/title.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/gameplay.h"
@@ -114,16 +114,18 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     Fake_Return(Ending_Update, 1);
     fake_Scores.complete = false;
     CHECK(M_Tick(&input, trace));
-    CHECK_EQ_STR(trace, "Ending_Update Scores_BeginEntry Scores_UpdateEntry");
+    CHECK_EQ_STR(
+        trace, "Ending_Update HighScores_BeginEntry HighScores_UpdateEntry");
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_ENDING);
     Fake_Reset();
     CHECK(M_Tick(&input, trace));
-    CHECK_EQ_STR(trace, "Scores_UpdateEntry");
+    CHECK_EQ_STR(trace, "HighScores_UpdateEntry");
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
     fake_Scores = (FAKE_SCORES) { .complete = true, .save_section = true };
     CHECK(M_Tick(&input, trace));
-    CHECK_EQ_STR(trace, "Scores_UpdateEntry Title_Begin Saves_SaveHighScores");
+    CHECK_EQ_STR(
+        trace, "HighScores_UpdateEntry Title_Begin Saves_SaveHighScores");
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(*g_ProgramKind != PROGRAM_ENDING);
     CHECK(!Program_Failed());
@@ -148,7 +150,7 @@ TEST(save_and_audio_failures_stop_future_ticks)
         CHECK(!M_Tick(&input, trace));
         CHECK(Program_Failed());
         const char *const expected = audio == 0
-            ? "Ending_Update Scores_BeginEntry Scores_UpdateEntry "
+            ? "Ending_Update HighScores_BeginEntry HighScores_UpdateEntry "
               "Title_Begin Saves_SaveHighScores"
             : "";
         CHECK_EQ_STR(trace, expected);
@@ -200,7 +202,8 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
         fake_Scores.complete = false;
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(
-            trace, "GameOver_Update Scores_BeginEntry Scores_UpdateEntry");
+            trace,
+            "GameOver_Update HighScores_BeginEntry HighScores_UpdateEntry");
         CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
         CHECK(*g_ProgramKind != PROGRAM_ENDING);
         Fake_Reset();
@@ -210,9 +213,9 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
             resume != 0 ? FAKE_GAME_OVER_RESUME : FAKE_GAME_OVER_EXIT);
         CHECK(M_Tick(&input, trace));
         static const char *const traces[] = {
-            "Scores_UpdateEntry GameOver_Begin GameOver_Update "
+            "HighScores_UpdateEntry GameOver_Begin GameOver_Update "
             "Gameplay_EndCredit Title_Begin",
-            "Scores_UpdateEntry GameOver_Begin GameOver_Update "
+            "HighScores_UpdateEntry GameOver_Begin GameOver_Update "
             "Gameplay_EndCredit",
         };
         CHECK_EQ_STR(trace, traces[resume != 0]);
@@ -282,7 +285,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
         if (extra != 0) {
             CHECK_EQ_STR(
                 trace,
-                "Bonus_Update Scores_GetMainScore Ending_Begin "
+                "Bonus_Update HighScores_GetMainScore Ending_Begin "
                 "Saves_SaveHighScores");
             CHECK_EQ_INT(SceneTest_Bottom(), SCENE_ENDING);
             CHECK_EQ_INT(g_Session->stage, 127);

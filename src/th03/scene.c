@@ -4,9 +4,9 @@
 #include "th03/scenes/dialogue.h"
 #include "th03/scenes/ending.h"
 #include "th03/scenes/game_over.h"
+#include "th03/scenes/high_scores.h"
 #include "th03/scenes/music_room.h"
 #include "th03/scenes/pause.h"
-#include "th03/scenes/scores.h"
 #include "th03/scenes/select.h"
 #include "th03/scenes/stage_intro.h"
 #include "th03/scenes/title.h"
@@ -23,7 +23,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_WINNER] = &g_SceneWinner,
     [SCENE_DIALOGUE] = &g_SceneDialogue,
     [SCENE_ENDING] = &g_SceneEnding,
-    [SCENE_SCORES] = &g_SceneScores,
+    [SCENE_SCORES] = &g_SceneHighScores,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_BONUS] = &g_SceneBonus,
 };

@@ -9,7 +9,7 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 #include "th02/session.h"
 #include "th02/wait.h"
 
@@ -1415,7 +1415,7 @@ static RESULT M_Begin(const SCENE from)
     Draw_ClipReset();
     Text_SetGaiji(&g_Assets->ending.gaiji);
     CLEARS clears;
-    Saves_GetClears(g_Scores, &clears);
+    Saves_GetClears(g_HighScores, &clears);
     M_Open(&g_Assets->ending, g_Session, clears.extra_unlocked);
     return OK;
 }

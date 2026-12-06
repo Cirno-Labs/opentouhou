@@ -7,7 +7,7 @@
 #include "tests/test_dir.h"
 #include "tests/th02/fakes/program.h"
 #include "th02/assets/loaders/saves.h"
-#include "th02/scenes/scores.h"
+#include "th02/scenes/high_scores.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"

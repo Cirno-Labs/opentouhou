@@ -1,4 +1,4 @@
-#include "th03/assets/loaders/scores.h"
+#include "th03/assets/loaders/high_scores.h"
 
 #include "th03/assets/loaders/pictures.h"
 #include "th03/settings.h"
@@ -12,9 +12,9 @@ static const char *const m_Characters[] = {
     " 　ちゆり　 ", " 　 夢美　  ",
 };
 
-RESULT ScoresAssets_Load(
+RESULT HighScoresAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, SCORES_ASSETS *const out)
+    const ALLOCATOR *const allocator, HIGH_SCORES_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     MUST(Pictures_Load(files, "REGIB.PI", allocator, &out->background));
