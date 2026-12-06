@@ -56,7 +56,6 @@ void Gameplay_Reset(void)
     Pellets_Init();
     StageObjects_Clear();
     Stage_Init();
-    StageOrb_Init();
     Items_Init();
     Missiles_Init();
     ShootoutLasers_Init();

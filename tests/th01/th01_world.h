@@ -39,7 +39,6 @@ static inline void Th01Test_ResetWorld(void)
     Random_Seed(0);
     StageObjects_Clear();
     Stage_Init();
-    StageOrb_Init();
     Items_Init();
     Missiles_Init();
     ShootoutLasers_Init();
