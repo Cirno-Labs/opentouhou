@@ -36,7 +36,7 @@ typedef struct {
 // input and failed writes leave out and existing files unchanged.
 RESULT Saves_LoadScores(VFS *original_files, VFS *user_files, HIGH_SCORES *out);
 
-// Replaces the user file atomically. Names have eight characters from the
+// Replaces the user file atomically. Names have eight bytes from the
 // original entry alphabet; character is 0..9 and stage is 0..9 or 99 (ALL).
 // Retains each section's reserved byte and encryption keys.
 RESULT Saves_SaveScores(VFS *user_files, const HIGH_SCORES *scores);

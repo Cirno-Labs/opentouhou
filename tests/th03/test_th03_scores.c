@@ -425,7 +425,7 @@ TEST(name_confirmation_locks_backspace_and_end_preserve_readable_text)
     Arena_Free(&fixture.arena);
 }
 
-TEST(eighth_character_and_simultaneous_backspace_keep_all_eight_letters)
+TEST(eighth_byte_and_simultaneous_backspace_keep_all_eight_letters)
 {
     FIXTURE fixture;
     M_Init(&fixture);

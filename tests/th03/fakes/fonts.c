@@ -21,21 +21,21 @@ void Fonts_Free(TEXT_FONT *const font)
 }
 
 RESULT Fonts_LoadGlyph(
-    const TEXT_FONT *const font, const char *const character,
+    const TEXT_FONT *const font, const char *const code_point,
     TEXT_GLYPH *const out)
 {
     Fake_Called("Fonts_LoadGlyph");
     if (fake_Fonts.glyph_count < FAKE_MAX_GLYPHS) {
         snprintf(
             fake_Fonts.glyphs[fake_Fonts.glyph_count], FAKE_GLYPH_SIZE, "%s",
-            character);
+            code_point);
     }
     fake_Fonts.glyph_count++;
     memset(out, 0, sizeof(*out));
     out->advance = 16;
-    out->rows[0] = (uint16_t)((uint8_t)character[0] << 8);
-    if (character[0] != '\0') {
-        out->rows[0] |= (uint8_t)character[1];
+    out->rows[0] = (uint16_t)((uint8_t)code_point[0] << 8);
+    if (code_point[0] != '\0') {
+        out->rows[0] |= (uint8_t)code_point[1];
     }
     return OK;
 }

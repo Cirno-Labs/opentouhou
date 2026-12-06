@@ -24,11 +24,11 @@ typedef struct {
 RESULT Fonts_Load(TEXT_FONT *font);
 void Fonts_Free(TEXT_FONT *font);
 
-// Resolves one UTF-8 character through TH03's graphics ANK/JIS selectors.
+// Resolves one UTF-8 code point through TH03's graphics ANK/JIS selectors.
 // Keeps masks unstyled for display to draw with runtime effects.
 // Half-width cells advance 8 pixels; full-width cells advance 16.
 RESULT Fonts_LoadGlyph(
-    const TEXT_FONT *font, const char *character, TEXT_GLYPH *out);
+    const TEXT_FONT *font, const char *code_point, TEXT_GLYPH *out);
 
 // Resolves authored UTF-8 text into graphics glyphs in allocator.
 RESULT Fonts_LoadText(
@@ -40,7 +40,7 @@ RESULT Fonts_LoadText(
 uint16_t Fonts_GetTramRow(
     const TEXT_FONT *font, uint16_t selector, bool wide, uint8_t row);
 
-// Resolves one Unicode character through text RAM's ANK/JIS selectors.
+// Resolves one Unicode code point through text RAM's ANK/JIS selectors.
 RESULT Fonts_LoadTramGlyph(
     const TEXT_FONT *font, uint32_t code_point, TEXT_GLYPH *out);
 
