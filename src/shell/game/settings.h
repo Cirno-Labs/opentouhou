@@ -15,7 +15,7 @@ typedef enum {
 
 // Holds the shell's own settings, loaded and saved by shell/game.
 typedef struct {
-    bool fullscreen;
+    bool fullscreen; // as loaded; shell/game/window holds the live mode
     bool interpolation; // smooths motion between ticks
     int32_t scaling; // a SHELL_SCALING
     int32_t screenshot_resolution;

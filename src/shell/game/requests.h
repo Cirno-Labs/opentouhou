@@ -44,13 +44,6 @@ void Shell_RequestUnbind(size_t action, INPUT_BINDING binding);
 // to the defaults. The keyboard bindings stay.
 void Shell_RequestResetPadBindings(void);
 
-// Returns whether the window is fullscreen.
-bool Shell_IsFullscreen(void);
-
-// Asks for the fullscreen or the windowed mode, as the fullscreen hotkey
-// toggles it.
-void Shell_RequestFullscreen(bool fullscreen);
-
 // Asks to save current game settings, shell settings and input bindings to
 // config.ini after the tick. Merges edits made on disk while the game ran.
 // Multiple requests in one tick save once. Reports errors through the log.

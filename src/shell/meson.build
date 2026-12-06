@@ -29,6 +29,7 @@ shell_game_lib = static_library(
   'game/request_queue.c',
   'game/screenshot.c',
   'game/settings.c',
+  'game/window.c',
   implicit_include_directories: false,
   dependencies: [sdl3],
 )
