@@ -19,7 +19,7 @@ typedef struct {
 } MUSIC_ROOM_ASSETS;
 
 // Loads op3.pi, the track choices and the comments from music.txt.
-RESULT MusicRoom_LoadAssets(
+RESULT MusicRoom_Load(
     VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *out);
 

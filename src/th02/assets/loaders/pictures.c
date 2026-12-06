@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-RESULT Pictures_LoadPi(
+RESULT Pictures_Load(
     VFS *const files, const char *const path, const VFS_MODE mode,
     const ALLOCATOR *const allocator, PI_IMAGE *const out)
 {
@@ -45,7 +45,7 @@ void Pictures_FreeBackdrop(STAGE_BACKDROP *const backdrop)
     memset(backdrop, 0, sizeof(*backdrop));
 }
 
-RESULT Pictures_ReadPalette(READER *const reader, uint8_t colors[16][3])
+RESULT Pictures_LoadPalette(READER *const reader, uint8_t colors[16][3])
 {
     MUST(Reader_Result(reader));
     const size_t remaining = Reader_Remaining(reader);
@@ -155,7 +155,7 @@ RESULT Pictures_LoadPicture(
     PICTURE *const out)
 {
     PI_IMAGE image;
-    MUST(Pictures_LoadPi(files, path, VFS_STREAM, allocator, &image));
+    MUST(Pictures_Load(files, path, VFS_STREAM, allocator, &image));
     FAIL_IF(
         image.width > VIDEO_WIDTH || image.height > VIDEO_HEIGHT
             || (image.width & 1) != 0,

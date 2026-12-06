@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-RESULT MusicRoom_LoadAssets(
+RESULT MusicRoom_Load(
     VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *out)
 {

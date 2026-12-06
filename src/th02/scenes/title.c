@@ -269,7 +269,7 @@ static RESULT M_LoadScreen(
     }
     READER rgb;
     MUST(Vfs_Open(files, "op.rgb", VFS_STREAM, &rgb));
-    const RESULT result = Pictures_ReadPalette(&rgb, colors);
+    const RESULT result = Pictures_LoadPalette(&rgb, colors);
     Reader_Close(&rgb);
     MUST(result);
     for (size_t i = 0; i < 16; i++) {
