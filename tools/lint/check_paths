@@ -26,6 +26,11 @@ DENYLIST = [
         " and CLAUDE.md",
     ),
     (
+        r"(^|/)private\.h$",
+        "a private header: tests swap a whole layer through its service"
+        " table, and the rest of the module goes in its .c or a named header",
+    ),
+    (
         r"(~|\.sw[op]|\.orig|\.rej|\.bak)$|(^|/)(\.#[^/]*|\.DS_Store)$",
         "an editor or merge leftover: delete it",
     ),
