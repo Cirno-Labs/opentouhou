@@ -219,8 +219,8 @@ core/gfx      rendering
 core/text     fonts by family name, layout, text to texture, font
               ROMs
 core/audio    device, mixer, sources, DSP
-core/input    devices, bindings, per-player input for each tick
 core/config   our settings
+core/input    devices, bindings, per-player input for each tick
 shell         folder rules, the log file, fatal error boxes, the
               built-in fonts, the scene driver
 shell/game    main loop, window, frame pacing, the GAME_DESC driver
