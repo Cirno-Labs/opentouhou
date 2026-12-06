@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th03/scenes/stage_intro.h"
-#include "th03/scenes/title.h"
+#include "th03/assets/loaders/stage_intro.h"
+#include "th03/assets/loaders/title.h"
 
 #include "core/base/arena.h"
 #include "core/text/font_registry.h"
@@ -108,7 +108,7 @@ TEST(loads_generated_opening_assets_and_keeps_pixels_after_the_files_close)
     Arena_Init(&arena, "opening asset test", 2 * 1024 * 1024);
     TITLE_ASSETS assets;
     CHECK(Result_Ignore(
-        Title_Load(files, &font, Arena_Allocator(&arena), &assets)));
+        TitleAssets_Load(files, &font, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
     CHECK_EQ_INT(assets.title.width, 640);
     CHECK_EQ_INT(assets.background.height, 400);
@@ -144,7 +144,7 @@ TEST(rejects_incompatible_scene_geometry_and_missing_font_with_group_cleanup)
         Arena_Init(&arena, "invalid opening assets", 2 * 1024 * 1024);
         TITLE_ASSETS assets;
         CHECK(!Result_Ignore(
-            Title_Load(files, &font, Arena_Allocator(&arena), &assets)));
+            TitleAssets_Load(files, &font, Arena_Allocator(&arena), &assets)));
         CHECK_EQ_INT(assets.space.advance, 0);
         CHECK_EQ_INT(assets.gaiji[0].advance, 0);
         Vfs_Destroy(files);
@@ -200,7 +200,7 @@ TEST(loads_generated_stage_pictures_and_padded_unicode_before_simulation)
     Arena_Init(&arena, "stage intro assets", 8 * 1024 * 1024);
     STAGE_INTRO_ASSETS assets;
     CHECK(Result_Ignore(
-        StageIntro_Load(files, &font, Arena_Allocator(&arena), &assets)));
+        StageIntroAssets_Load(files, &font, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
     Fonts_Free(&font);
     FontRegistry_Reset(false);
@@ -233,8 +233,8 @@ TEST(rejects_incompatible_stage_picture_number_bank_and_missing_picture)
         ARENA arena;
         Arena_Init(&arena, "invalid stage assets", 8 * 1024 * 1024);
         STAGE_INTRO_ASSETS assets;
-        CHECK(!Result_Ignore(
-            StageIntro_Load(files, &font, Arena_Allocator(&arena), &assets)));
+        CHECK(!Result_Ignore(StageIntroAssets_Load(
+            files, &font, Arena_Allocator(&arena), &assets)));
         CHECK_EQ_INT(assets.titles[0].count, 0);
         Vfs_Destroy(files);
         Arena_Free(&arena);

@@ -1,12 +1,19 @@
 #include "th03/scenes/stage_intro.h"
 
+#include "th03/assets/loaders/data.h"
+#include "th03/assets/loaders/pictures.h"
+#include "th03/assets/loaders/stage_intro.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
+#include "th03/gameplay.h"
+#include "th03/input.h"
 #include "th03/program.h"
+#include "th03/scenes/selection.h"
+#include "th03/wait.h"
 
 #include "core/base/assert.h"
 
@@ -47,64 +54,6 @@ static const MUSIC_ID m_Music[9] = {
     MUSIC_REIMU, MUSIC_MIMA,   MUSIC_MARISA,  MUSIC_ELLEN,  MUSIC_KOTOHIME,
     MUSIC_KANA,  MUSIC_RIKAKO, MUSIC_CHIYURI, MUSIC_YUMEMI,
 };
-
-static const char *const m_Titles[9] = {
-    "   夢と伝統を保守する巫女   ", " 久遠の夢に運命を任せる精神 ",
-    "   魔法と紅夢からなる存在   ", "はたらきもので恋を夢見る魔女",
-    "     弾幕に美を夢みる姫     ", "     夢を失った少女騒霊     ",
-    "  　　　夢を探す科学        ", "　  時をかける夢幻の住人    ",
-    "　  　　　夢幻伝説　　　    ",
-};
-
-static const char *const m_Names[9] = {
-    "   博麗　靈夢",  "     魅 魔",      "  霧雨　魔理沙 ",
-    "　　エレン",     "    小兎姫",      "カナ・アナベラル",
-    "　朝倉　理香子", " 北白河　ちゆり", " 　岡崎　夢美",
-};
-
-static RESULT M_Picture(
-    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
-    const int32_t width, const int32_t height, PI_IMAGE *const out)
-{
-    MUST(Pictures_Load(files, path, allocator, out));
-    FAIL_IF(
-        out->width != width || out->height != height,
-        "Invalid stage-intro picture geometry: %s", path);
-    return OK;
-}
-
-RESULT StageIntro_Load(
-    VFS *const files, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, STAGE_INTRO_ASSETS *const out)
-{
-    memset(out, 0, sizeof(*out));
-    for (size_t i = 0; i < 6; i++) {
-        char path[16];
-        snprintf(path, sizeof(path), "STNX%u.PI", (unsigned)i);
-        MUST(M_Picture(
-            files, path, allocator, 640, i == 0 ? 400 : 96,
-            &out->backgrounds[i]));
-    }
-    for (size_t i = 0; i < 5; i++) {
-        char path[16];
-        snprintf(path, sizeof(path), "ENEMY%02u.PI", (unsigned)i);
-        MUST(M_Picture(files, path, allocator, 640, 192, &out->enemies[i]));
-    }
-    READER reader;
-    MUST(Vfs_Open(files, "ST.CD2", VFS_STREAM, &reader));
-    const RESULT result = Sprites_LoadCdg(&reader, allocator, &out->numbers);
-    Reader_Close(&reader);
-    MUST(result);
-    FAIL_IF(
-        out->numbers.width != 32 || out->numbers.height != 34
-            || out->numbers.count != 10,
-        "Invalid stage-number sprites");
-    for (size_t i = 0; i < 9; i++) {
-        MUST(Fonts_LoadText(font, m_Titles[i], allocator, &out->titles[i]));
-        MUST(Fonts_LoadText(font, m_Names[i], allocator, &out->names[i]));
-    }
-    return OK;
-}
 
 static uint8_t M_Background(const SESSION *const session)
 {

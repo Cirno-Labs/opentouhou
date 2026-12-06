@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th03/fakes/fonts.h"
-#include "th03/scenes/winner.h"
+#include "th03/assets/loaders/winner.h"
 
 #include "core/base/arena.h"
 
@@ -76,7 +76,7 @@ TEST(loads_all_winner_captions_as_unicode_at_the_file_boundary)
     WINNER_ASSETS assets;
     memset(&fake_Fonts, 0, sizeof(fake_Fonts));
     CHECK(Result_Ignore(
-        Winner_Load(files, nullptr, Arena_Allocator(&arena), &assets)));
+        WinnerAssets_Load(files, nullptr, Arena_Allocator(&arena), &assets)));
     CHECK_EQ_INT(fake_Fonts.text_count, 297);
     M_CheckLines();
     CHECK_EQ_INT(assets.logo.count, 5);
@@ -99,8 +99,8 @@ TEST(rejects_incomplete_banks_palettes_messages_and_cp932_sequences)
         Arena_Init(&arena, "winner assets", 2 * 1024 * 1024);
         WINNER_ASSETS assets;
         memset(&fake_Fonts, 0, sizeof(fake_Fonts));
-        CHECK(!Result_Ignore(
-            Winner_Load(files, nullptr, Arena_Allocator(&arena), &assets)));
+        CHECK(!Result_Ignore(WinnerAssets_Load(
+            files, nullptr, Arena_Allocator(&arena), &assets)));
         M_CheckLines();
         Vfs_Destroy(files);
         Arena_Free(&arena);

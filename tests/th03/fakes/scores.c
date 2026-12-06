@@ -2,6 +2,7 @@
 
 #include "tests/th03/fakes/fake.h"
 #include "th03/assets/loaders/saves.h"
+#include "th03/assets/loaders/scores.h"
 
 #include <string.h>
 
@@ -14,11 +15,11 @@ RESULT Scores_FlushSaves(void)
     return OK;
 }
 
-RESULT Scores_Load(
+RESULT ScoresAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, SCORES_ASSETS *const out)
 {
-    Fake_Called("Scores_Load");
+    Fake_Called("ScoresAssets_Load");
     memset(out, 0, sizeof(*out));
     return OK;
 }
