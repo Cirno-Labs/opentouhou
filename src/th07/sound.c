@@ -361,7 +361,7 @@ static void M_PlayQueued(void)
             .pan = 0.0f,
             .pitch = 1.0f,
         };
-        Result_Ignore(AudioSample_Play(
+        Result_Ignore(AudioPlayback_Start(
             m_Player.samples[m_Sounds[sound].file], &options, playback));
     }
 }

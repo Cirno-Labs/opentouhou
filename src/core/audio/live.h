@@ -38,3 +38,9 @@ void AudioLive_Clear(AUDIO_LIVE *input);
 // Unlinks the input under the mixer lock and releases its buffers. No mixer
 // use remains on return. Call before Audio_Shutdown. Accepts nullptr.
 void AudioLive_Free(AUDIO_LIVE *input);
+
+// Adds every live input to out, for the mixer callback with Audio_Lock held.
+void AudioLive_MixAll(float *out, uint32_t frames);
+
+// Frees every live input, for Audio_Shutdown.
+void AudioLive_FreeAll(void);

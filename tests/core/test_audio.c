@@ -167,7 +167,7 @@ static AUDIO_PLAYBACK *M_Play(
     AUDIO_SAMPLE *const sample, const AUDIO_PLAY_OPTIONS *const options)
 {
     AUDIO_PLAYBACK *playback = nullptr;
-    M_CheckResult(AudioSample_Play(sample, options, &playback));
+    M_CheckResult(AudioPlayback_Start(sample, options, &playback));
     return playback;
 }
 
@@ -455,7 +455,7 @@ TEST(sample_load_reports_async_failure_repeatedly)
     CHECK(!Result_Ignore(AudioSample_GetResult(sample)));
     AUDIO_PLAY_OPTIONS options = M_Options();
     AUDIO_PLAYBACK *playback = nullptr;
-    CHECK(!Result_Ignore(AudioSample_Play(sample, &options, &playback)));
+    CHECK(!Result_Ignore(AudioPlayback_Start(sample, &options, &playback)));
     CHECK(playback == nullptr);
     AudioSample_Free(sample);
     Audio_Shutdown();
