@@ -161,11 +161,11 @@ static void M_Choice(const int32_t choice, const uint8_t color)
     }
     const char *value = "";
     if (choice == 0) {
-        value = m_Ranks[g_Settings.difficulty];
+        value = m_Ranks[g_Settings->difficulty];
     } else if (choice == 1) {
-        value = m_MusicModes[g_Settings.music];
+        value = m_MusicModes[g_Settings->music];
     } else if (choice == 2) {
-        value = m_Lives[g_Settings.lives_extra];
+        value = m_Lives[g_Settings->lives_extra];
     }
     snprintf(text, sizeof(text), "%s%s", m_OptionItems[choice], value);
     M_Text(text, 228, top, color);
@@ -184,12 +184,16 @@ static void M_Horizontal(const int32_t delta)
         if (menu->selection == 0) {
             m_Track = M_Ring(m_Track, delta, M_TRACK_COUNT);
         }
-    } else if (menu->selection == 0) {
-        g_Settings.difficulty = M_Ring(g_Settings.difficulty, delta, 4);
-    } else if (menu->selection == 1) {
-        g_Settings.music = M_Ring(g_Settings.music, delta, 2);
-    } else if (menu->selection == 2) {
-        g_Settings.lives_extra = M_Ring(g_Settings.lives_extra, delta, 5);
+    } else {
+        SETTINGS settings = *g_Settings;
+        if (menu->selection == 0) {
+            settings.difficulty = M_Ring(settings.difficulty, delta, 4);
+        } else if (menu->selection == 1) {
+            settings.music = M_Ring(settings.music, delta, 2);
+        } else if (menu->selection == 2) {
+            settings.lives_extra = M_Ring(settings.lives_extra, delta, 5);
+        }
+        Settings_Set(&settings);
     }
     M_Choice(menu->selection, 15);
 }
@@ -245,7 +249,7 @@ static void M_Menu(void)
         const bool locked = m_ConfirmLocked;
         m_ConfirmLocked = events.chosen >= 0;
         if (!quit && events.chosen == 0
-            && !(g_Settings.fix_debouncing && locked)) {
+            && !(g_Settings->fix_debouncing && locked)) {
             M_Play(m_Track);
         }
     }
@@ -256,8 +260,8 @@ static void M_Menu(void)
 static void M_Wait(void)
 {
     if (m_Wait == 0) {
-        if (m_Phase == M_WAIT_MAIN && g_Settings.music != m_MusicMode) {
-            m_MusicMode = g_Settings.music;
+        if (m_Phase == M_WAIT_MAIN && g_Settings->music != m_MusicMode) {
+            m_MusicMode = g_Settings->music;
             if (m_MusicMode == SETTINGS_MUSIC_OFF) {
                 Music_Stop();
             } else {
@@ -278,7 +282,7 @@ static RESULT M_Begin(const SCENE from)
 {
     M_Enter(M_OPTIONS);
     m_Wait = 0;
-    m_MusicMode = g_Settings.music;
+    m_MusicMode = g_Settings->music;
     return OK;
 }
 

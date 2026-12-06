@@ -82,7 +82,7 @@ TEST(defaults_match_the_original_options)
             .lives_extra = 2,
             .fix_debouncing = true,
         });
-    M_CheckSettings(g_Settings, settings);
+    M_CheckSettings(*g_Settings, settings);
     CHECK_EQ_INT(settings.lives_extra + 3, 5);
     CHECK_EQ_INT(settings.lives_extra + 2, 4);
 }

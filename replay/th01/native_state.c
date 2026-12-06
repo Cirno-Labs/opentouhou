@@ -184,8 +184,8 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
     } else if (program == 3) {
         M_Gameplay(row);
     }
-    row[TH01_COLUMN_difficulty] = (uint32_t)g_Settings.difficulty;
-    row[TH01_COLUMN_lives_extra] = (uint32_t)g_Settings.lives_extra;
-    row[TH01_COLUMN_start_bombs] = (uint32_t)g_Settings.bombs;
-    row[TH01_COLUMN_music] = (uint32_t)g_Settings.music;
+    row[TH01_COLUMN_difficulty] = (uint32_t)g_Settings->difficulty;
+    row[TH01_COLUMN_lives_extra] = (uint32_t)g_Settings->lives_extra;
+    row[TH01_COLUMN_start_bombs] = (uint32_t)g_Settings->bombs;
+    row[TH01_COLUMN_music] = (uint32_t)g_Settings->music;
 }

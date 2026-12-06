@@ -20,6 +20,13 @@
 
 static int m_Starts;
 
+static void M_SetMusic(const int32_t music)
+{
+    SETTINGS settings = *g_Settings;
+    settings.music = music;
+    Settings_Set(&settings);
+}
+
 static RESULT M_Idle(const SCENE from)
 {
     return OK;
@@ -147,8 +154,7 @@ static void M_Init(ARENA *const arena)
     CHECK(IS_OK(Text_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
     CHECK(IS_OK(
         Text_LoadGlyphs(glyphs, 4, allocator, &fake_Assets.options.font)));
-    memset(&g_Settings, 0, sizeof(g_Settings));
-    g_Settings.difficulty = 1;
+    Settings_Set(&(SETTINGS) { .difficulty = 1 });
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
     Scene_Init(&m_Flow, &g_HeapAllocator);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
@@ -270,23 +276,23 @@ TEST(settings_wrap_and_horizontal_locks_persist_across_selections)
     M_Init(&arena);
     M_Options();
     M_Tick((INPUT_SAMPLE) { .left = true });
-    CHECK_EQ_INT(g_Settings.difficulty, 0);
+    CHECK_EQ_INT(g_Settings->difficulty, 0);
     M_Tick((INPUT_SAMPLE) { .left = true });
-    CHECK_EQ_INT(g_Settings.difficulty, 0);
+    CHECK_EQ_INT(g_Settings->difficulty, 0);
     M_Tick((INPUT_SAMPLE) {});
     M_Tick((INPUT_SAMPLE) { .left = true });
-    CHECK_EQ_INT(g_Settings.difficulty, 3);
+    CHECK_EQ_INT(g_Settings->difficulty, 3);
     M_Tick((INPUT_SAMPLE) {});
     M_Tick((INPUT_SAMPLE) { .left = true, .right = true });
-    CHECK_EQ_INT(g_Settings.difficulty, 3);
+    CHECK_EQ_INT(g_Settings->difficulty, 3);
     M_Tick((INPUT_SAMPLE) { .down = true, .right = true });
-    CHECK_EQ_INT(g_Settings.music, 0);
+    CHECK_EQ_INT(g_Settings->music, 0);
     M_Tick((INPUT_SAMPLE) {});
     M_Tick((INPUT_SAMPLE) { .right = true });
-    CHECK_EQ_INT(g_Settings.music, 1);
+    CHECK_EQ_INT(g_Settings->music, 1);
     M_Tick((INPUT_SAMPLE) { .down = true });
     M_Tick((INPUT_SAMPLE) { .left = true });
-    CHECK_EQ_INT(g_Settings.lives_extra, 4);
+    CHECK_EQ_INT(g_Settings->lives_extra, 4);
     Arena_Free(&arena);
 }
 
@@ -328,7 +334,9 @@ static uint32_t M_HeldStarts(const bool fix)
 {
     ARENA arena;
     M_Init(&arena);
-    g_Settings.fix_debouncing = fix;
+    SETTINGS settings = *g_Settings;
+    settings.fix_debouncing = fix;
+    Settings_Set(&settings);
     M_Options();
     M_Music();
     const int base = fake_Music.plays;
@@ -356,7 +364,7 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
     ARENA arena;
     M_Init(&arena);
     M_Options();
-    g_Settings.music = 1;
+    M_SetMusic(1);
     M_Tick((INPUT_SAMPLE) { .cancel = true });
     const uint32_t frame_rand = g_Session->frame_rand;
     const int plays = fake_Music.plays;
@@ -377,7 +385,7 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
     M_Tick((INPUT_SAMPLE) { .ok = true });
     CHECK_EQ_INT(SceneTest_Top(), SCENE_OPTIONS);
     M_Tick((INPUT_SAMPLE) {});
-    g_Settings.music = 0;
+    M_SetMusic(0);
     M_Tick((INPUT_SAMPLE) { .cancel = true });
     M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(fake_Music.stops, 1);
@@ -448,7 +456,7 @@ TEST(horizontal_locks_ignore_releases_in_other_menus_and_waits)
     M_Options();
     const size_t used = arena.used;
     M_Tick((INPUT_SAMPLE) { .left = true });
-    CHECK_EQ_INT(g_Settings.difficulty, 0);
+    CHECK_EQ_INT(g_Settings->difficulty, 0);
     for (int32_t i = 0; i < 3; i++) {
         M_Tick((INPUT_SAMPLE) { .down = true, .left = true });
         M_Tick((INPUT_SAMPLE) { .left = true });
@@ -462,10 +470,10 @@ TEST(horizontal_locks_ignore_releases_in_other_menus_and_waits)
     }
     M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(g_Menu->selection, 0);
-    CHECK_EQ_INT(g_Settings.difficulty, 0);
+    CHECK_EQ_INT(g_Settings->difficulty, 0);
     M_Tick((INPUT_SAMPLE) {});
     M_Tick((INPUT_SAMPLE) { .left = true });
-    CHECK_EQ_INT(g_Settings.difficulty, 3);
+    CHECK_EQ_INT(g_Settings->difficulty, 3);
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
 }
