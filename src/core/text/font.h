@@ -16,6 +16,13 @@ void Font_Shutdown(void);
 // Windows ascent and descent of the OS/2 table together fill pixel_height.
 // A font without these metrics takes pixel_height as its em size.
 
+// Opens face face_index of the font in data at the cell height
+// pixel_height. The font reads data, which must outlive it. Leaves out
+// empty on failure.
+RESULT Font_Open(
+    const void *data, size_t size, int32_t face_index, float pixel_height,
+    FONT **out);
+
 // Changes the size from loaded font data without reading files.
 RESULT Font_SetSize(FONT *font, float pixel_height);
 

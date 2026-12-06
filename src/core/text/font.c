@@ -1,3 +1,5 @@
+#include "core/text/font.h"
+
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/text/font_face.h"
