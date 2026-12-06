@@ -12,27 +12,27 @@
 #include "core/vfs.h"
 
 typedef struct {
-    TEXT_STRING labels[5];
+    FONTS_TRAM_TEXT labels[5];
     ALLOCATOR allocator;
 } PAUSE_ASSETS;
 
 typedef struct {
-    TEXT_STRING labels[10];
-    TEXT_STRING point;
-    TEXT_STRING times;
-    TEXT_STRING equals;
+    FONTS_TRAM_TEXT labels[10];
+    FONTS_TRAM_TEXT point;
+    FONTS_TRAM_TEXT times;
+    FONTS_TRAM_TEXT equals;
     ALLOCATOR allocator;
 } BONUS_ASSETS;
 
 typedef struct {
-    TEXT_STRING lines[2];
+    FONTS_TRAM_TEXT lines[2];
 } DIALOGUE_BOX;
 
 typedef struct {
     ALLOCATOR allocator;
     DIALOGUE_BOX *boxes;
     uint8_t count;
-    TEXT_STRING blank;
+    FONTS_TRAM_TEXT blank;
     MPN faces;
 } DIALOGUE_ASSETS;
 
@@ -84,14 +84,14 @@ typedef struct {
     uint8_t stage5_no_continue[17];
     uint8_t stage5_form_continued[5];
     uint8_t stage5_form_no_continue[4];
-    TEXT_GLYPH digits[10];
+    FONTS_TRAM_GLYPH digits[10];
 } DIALOGUE_SCRIPTS;
 
 typedef struct {
-    TEXT_STRING stages[STAGE_COUNT];
-    TEXT_STRING music[12];
-    TEXT_STRING blank;
-    TEXT_STRING music_blank;
+    FONTS_TRAM_TEXT stages[STAGE_COUNT];
+    FONTS_TRAM_TEXT music[12];
+    FONTS_TRAM_TEXT blank;
+    FONTS_TRAM_TEXT music_blank;
     uint8_t stage_label[16];
     uint8_t extra_label[16];
     uint8_t demo_label[10];
@@ -100,34 +100,37 @@ typedef struct {
 } STAGE_TITLE_ASSETS;
 
 // Loads the pause labels; the allocator must free individually.
-RESULT Scripts_LoadPauseLabels(const ALLOCATOR *allocator, PAUSE_ASSETS *out);
+RESULT Scripts_LoadPauseLabels(
+    const TEXT_FONT *font, const ALLOCATOR *allocator, PAUSE_ASSETS *out);
 
 // Frees the labels once the pause menu closes; accepts zeroed storage.
 void Scripts_FreePauseLabels(PAUSE_ASSETS *assets);
 
 // Loads the bonus labels; the allocator must free individually.
-RESULT Scripts_LoadBonusLabels(const ALLOCATOR *allocator, BONUS_ASSETS *out);
+RESULT Scripts_LoadBonusLabels(
+    const TEXT_FONT *font, const ALLOCATOR *allocator, BONUS_ASSETS *out);
 
 // Frees the labels; accepts an empty cache.
 void Scripts_FreeBonusLabels(BONUS_ASSETS *assets);
 
 // Loads up to 64 80-byte boxes; the allocator must free individually.
 RESULT Scripts_LoadDialogue(
-    VFS *files, uint8_t stage, const ALLOCATOR *allocator,
-    DIALOGUE_ASSETS *out);
+    VFS *files, uint8_t stage, const TEXT_FONT *font,
+    const ALLOCATOR *allocator, DIALOGUE_ASSETS *out);
 
 // Frees the boxes once nothing draws them; accepts zeroed storage.
 void Scripts_FreeDialogue(DIALOGUE_ASSETS *assets);
 
 // Loads the stage and music titles; the allocator must free individually.
 RESULT Scripts_LoadStageTitles(
-    const ALLOCATOR *allocator, STAGE_TITLE_ASSETS *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, STAGE_TITLE_ASSETS *out);
 
 // Frees the titles; accepts an empty cache.
 void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *assets);
 
 // Loads the static dialogue tables.
-RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *out);
+RESULT Scripts_LoadDialogueScripts(
+    const TEXT_FONT *font, DIALOGUE_SCRIPTS *out);
 
 // Loads the music room's per-track comments from music.txt, 42 bytes per
 // line with the first 40 decoded; out holds track_count*lines_per_track

@@ -7,7 +7,7 @@
 // Held from Gameplay_Update until a stage begins or a credit resumes.
 static GAMEPLAY_RESULT m_Result;
 
-void Gameplay_Init(const FONTS_TRAM_LOADER *font)
+void Gameplay_Init(const TEXT_GLYPH *bomb_glyph)
 {
     Fake_Called("Gameplay_Init");
 }

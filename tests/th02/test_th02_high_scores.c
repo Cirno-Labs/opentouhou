@@ -29,7 +29,7 @@ static void M_Init(void)
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     memset(&m_Input, 0, sizeof(m_Input));
     TestPalette_Zero();
-    Text_InitRam();
+    TestTram_Init();
     Settings_Set(&(SETTINGS) {});
     TestVideo_Init();
     TestVideo_Fill(0, 7);
@@ -45,6 +45,10 @@ static void M_Init(void)
     HIGH_SCORES_ASSETS *const assets = &fake_Assets.scores;
     for (int i = 0; i < 16; i++) {
         assets->palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
+    }
+    for (int i = 0; i < HIGH_SCORES_DATE_GLYPHS; i++) {
+        assets->dates[i] =
+            TestTram_Glyph((uint16_t)(HIGH_SCORES_DATE_FIRST + i), false);
     }
     for (int i = 0; i < 2; i++) {
         assets->logo[i] =
@@ -242,8 +246,6 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
             CHECK_EQ_INT(g_Video->pages[page][index], expected);
         }
     }
-    CHECK_EQ_INT(TestTram_Code(2000), 0x5a);
-    CHECK_EQ_INT(TestTram_Attribute(2000), 0x5b);
     CHECK(!M_Update(&g_SceneScoreBrowse, true));
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);

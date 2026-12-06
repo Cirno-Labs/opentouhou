@@ -99,7 +99,7 @@ typedef struct {
 #define CONTINUE_INVINCIBILITY_FRAMES 200
 
 static GAMEPLAY m_Gameplay;
-static FONTS_TRAM_LOADER m_Font;
+static TEXT_GLYPH m_BombGlyph;
 static uint8_t m_BombSlack[BOMB_TAIL_SLACK];
 static uint8_t m_BombTail[BOMB_TAIL_SIZE];
 static const uint8_t m_NoSlack[BOMB_TAIL_SLACK];
@@ -440,7 +440,7 @@ static void M_BeginStage(
     }
     Video_AccessPage(0);
     Video_ShowPage(0);
-    Text_Fill(' ', 0x05);
+    Text_Clear(0x05);
     Bomb_BeginStage();
     Random_Seed((uint32_t)session->frame);
     Score_Put();
@@ -503,9 +503,9 @@ static GAMEPLAY_RESULT M_Result(void)
         : GAMEPLAY_GAME_OVER;
 }
 
-void Gameplay_Init(const FONTS_TRAM_LOADER *const font)
+void Gameplay_Init(const TEXT_GLYPH *const bomb_glyph)
 {
-    m_Font = *font;
+    m_BombGlyph = *bomb_glyph;
     memset(m_BombSlack, 0, sizeof(m_BombSlack));
     memset(m_BombTail, 0, sizeof(m_BombTail));
 }
@@ -517,7 +517,7 @@ void Gameplay_Begin(
     const SESSION *const session = g_Session;
     const bool demo_run = session->demo_num != 0;
     Sprites_BuildBombTail(
-        &m_Font, demo_run, demo_run ? m_NoSlack : m_BombSlack, m_BombTail);
+        &m_BombGlyph, demo_run, demo_run ? m_NoSlack : m_BombSlack, m_BombTail);
     if (demo_run) {
         Sprites_FillDemoBombSlack(&assets->patterns, m_BombSlack);
     }

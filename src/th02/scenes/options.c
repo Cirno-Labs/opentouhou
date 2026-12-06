@@ -104,8 +104,8 @@ static void M_PutRender(
         }
     } else if (selection == 4) {
         const size_t value = settings->reduce_effects ? 2 : 1;
-        Text_PutText(24, 20, &reduction[0].cells, UINT16_MAX, attribute);
-        Text_PutText(45, 20, &reduction[value].cells, UINT16_MAX, attribute);
+        Text_PutText(24, 20, &reduction[0].tram, UINT16_MAX, attribute);
+        Text_PutText(45, 20, &reduction[value].tram, UINT16_MAX, attribute);
         Video_RestoreRect16(360, 324, 128, 16);
         M_TextShadow(reduction, value, 364, 324);
     } else if (selection == 5) {

@@ -17,8 +17,11 @@ void Fonts_Free(TEXT_FONT *font)
     Fake_Called("Fonts_Free");
 }
 
-FONTS_TRAM_LOADER Fonts_GetTramLoader(const TEXT_FONT *font)
+RESULT Fonts_LoadTramGlyph(
+    const TEXT_FONT *font, uint32_t code_point, TEXT_GLYPH *out)
 {
-    Fake_Called("Fonts_GetTramLoader");
-    return (FONTS_TRAM_LOADER) {};
+    Fake_Called("Fonts_LoadTramGlyph");
+    memset(out, 0, sizeof(*out));
+    out->advance = 8;
+    return OK;
 }

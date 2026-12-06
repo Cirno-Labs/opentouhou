@@ -350,15 +350,18 @@ static RESULT M_RegisterSheet(
     return OK;
 }
 
-static RESULT M_GameplayLoad(VFS *const files, GAMEPLAY_ASSETS *const assets)
+static RESULT M_GameplayLoad(
+    VFS *const files, const TEXT_FONT *const font,
+    GAMEPLAY_ASSETS *const assets)
 {
+    const ALLOCATOR *const allocator = &assets->patterns.allocator;
     MUST(M_LoadPointNumbers(files, &assets->numbers));
     MUST(M_LoadSparks(files, &assets->sparks));
     MUST(M_LoadBullets(files, &assets->bullets));
-    MUST(Scripts_LoadBonusLabels(&assets->patterns.allocator, &assets->bonus));
-    MUST(Scripts_LoadDialogueScripts(&assets->bosses.scripts));
-    MUST(Scripts_LoadPauseLabels(&assets->patterns.allocator, &assets->pause));
-    MUST(Scripts_LoadStageTitles(&assets->patterns.allocator, &assets->titles));
+    MUST(Scripts_LoadBonusLabels(font, allocator, &assets->bonus));
+    MUST(Scripts_LoadDialogueScripts(font, &assets->bosses.scripts));
+    MUST(Scripts_LoadPauseLabels(font, allocator, &assets->pause));
+    MUST(Scripts_LoadStageTitles(font, allocator, &assets->titles));
     MUST(Pictures_LoadBackdrop(
         files, &assets->patterns.allocator, &assets->backdrop));
     for (size_t i = 0; i < ARRAY_SIZE(m_PlayerSheets); i++) {
@@ -397,12 +400,12 @@ static void M_FreeGameplay(GAMEPLAY_ASSETS *const assets)
 }
 
 RESULT Sprites_LoadGameplay(
-    VFS *const files, const ALLOCATOR *const allocator,
-    GAMEPLAY_ASSETS *const out)
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     Patterns_Init(&out->patterns, allocator);
-    const RESULT result = M_GameplayLoad(files, out);
+    const RESULT result = M_GameplayLoad(files, font, out);
     if (!IS_OK(result)) {
         M_FreeGameplay(out);
     }
@@ -483,10 +486,9 @@ RESULT Sprites_LoadBomb(
 #define M_DEMO_RECORD_PARAGRAPHS 876
 
 void Sprites_BuildBombTail(
-    const FONTS_TRAM_LOADER *const font, const bool demo,
+    const TEXT_GLYPH *const glyph, const bool demo,
     const uint8_t slack[BOMB_TAIL_SLACK], uint8_t out[BOMB_TAIL_SIZE])
 {
-    ASSERT(font->row != nullptr);
     memset(out, 0, BOMB_TAIL_SIZE);
     memcpy(out, slack, BOMB_TAIL_SLACK);
     const uint16_t next =
@@ -495,8 +497,7 @@ void Sprites_BuildBombTail(
     out[10] = (uint8_t)next;
     out[11] = (uint8_t)(next >> 8);
     for (uint8_t y = 0; y < 16; y++) {
-        const uint8_t row =
-            (uint8_t)(font->row(font->context, 0x56, false, y) >> 8);
+        const uint8_t row = (uint8_t)(glyph->rows[y] >> 8);
         out[24 + y * 2] = out[25 + y * 2] = row;
     }
 }

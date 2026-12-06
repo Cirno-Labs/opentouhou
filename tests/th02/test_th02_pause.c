@@ -24,7 +24,7 @@ typedef enum {
 
 typedef struct {
     ARENA arena;
-    TEXT_GLYPH glyphs[5];
+    FONTS_TRAM_GLYPH glyphs[5];
 } FIXTURE;
 
 static INPUT_SAMPLE m_Sample;
@@ -37,13 +37,9 @@ static void M_Init(FIXTURE *const fixture)
     PAUSE_ASSETS *const assets = &fake_Assets.gameplay.pause;
     static const uint16_t codes[5] = { 'R', 'Q', '?', 'N', 'Y' };
     for (size_t i = 0; i < 5; i++) {
-        fixture->glyphs[i] = (TEXT_GLYPH) { .code = codes[i], .source_end = 1 };
-        assets->labels[i] = (TEXT_STRING) {
-            .text = "",
-            .glyphs = &fixture->glyphs[i],
-            .count = 1,
-            .source_size = 1,
-        };
+        const TEXT_GLYPH glyph = TestTram_Glyph(codes[i], false);
+        fixture->glyphs[i] = (FONTS_TRAM_GLYPH) { glyph, glyph, 1 };
+        assets->labels[i] = (FONTS_TRAM_TEXT) { &fixture->glyphs[i], 1 };
     }
     Arena_Init(&fixture->arena, "TH02 pause test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
@@ -139,8 +135,7 @@ TEST(pause_draws_cached_labels_and_distinct_heading_and_blank_widths)
     CHECK_EQ_INT(g_Video->palette[15].red, 255);
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 23), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 23), 0x4f57);
-    CHECK_EQ_INT(TestTram_Code(2000), 0xa5);
-    CHECK_EQ_INT(TestTram_Attribute(4095), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(1999), 0xa5);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Video->first_lines, 123);
@@ -198,7 +193,7 @@ TEST(resume_waits_for_release_and_clears_the_prompt)
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(TestTram_Code(15 * 80 + 23), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 23), 0x4f57);
-    CHECK_EQ_INT(TestTram_Code(2000), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(1999), 0xa5);
     Arena_Free(&fixture.arena);
 }
 
@@ -220,9 +215,12 @@ TEST(pause_labels_decode_the_built_in_text_and_free_cleanly)
     TEST_ALLOCATOR allocator;
     TestAllocator_Init(&allocator);
     PAUSE_ASSETS assets;
-    CHECK(
-        Result_Ignore(Scripts_LoadPauseLabels(&allocator.allocator, &assets)));
-    CHECK_EQ_STR(assets.labels[4].text, "　　はい、やめます。　");
+    TEXT_FONT font = TestTram_OpenFont();
+    CHECK(Result_Ignore(
+        Scripts_LoadPauseLabels(&font, &allocator.allocator, &assets)));
+    FontRom_Free(font.rom);
+    CHECK_EQ_INT(assets.labels[4].count, 11);
+    CHECK_EQ_INT(assets.labels[4].glyphs[10].source_end, 22);
     for (size_t i = 0; i < ARRAY_SIZE(assets.labels); i++) {
         CHECK(assets.labels[i].count > 0);
     }

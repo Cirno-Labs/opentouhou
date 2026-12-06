@@ -53,7 +53,7 @@ static void M_SetExtends(const int32_t extends)
 
 static void M_PutCode(const int cell, const uint16_t code)
 {
-    const TEXT_GLYPH glyph = { .code = code, .wide = false };
+    const TEXT_GLYPH glyph = TestTram_Glyph(code, false);
     Text_PutGlyph(
         (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
         &glyph, TestTram_Attribute(cell));
@@ -317,9 +317,15 @@ TEST(real_hud_and_sound_preserve_transfer_bonus_and_threshold_boundaries)
                 }
                 static TEST_TRAM tram;
                 TestTram_Read(&tram);
-                for (size_t cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
+                for (size_t cell = 0; cell < TEST_TRAM_CELLS; cell++) {
                     hash = M_HashValue(hash, tram.cells[cell].code);
                     hash = M_HashValue(hash, tram.cells[cell].attribute);
+                }
+                // The hash still covers text RAM's 4096 cells, the hidden
+                // tail as the fill left it.
+                for (size_t cell = TEST_TRAM_CELLS; cell < 4096; cell++) {
+                    hash = M_HashValue(hash, 0xa5);
+                    hash = M_HashValue(hash, 0xa5);
                 }
                 Audio_UpdateEffects();
                 hash = TestSound_Hash(&sound, hash);

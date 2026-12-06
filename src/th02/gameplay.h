@@ -26,9 +26,9 @@ typedef struct {
     uint16_t keys;
 } GAMEPLAY_EVENTS;
 
-// Keeps font, which builds the bomb tail, and clears the slack that a demo
-// leaves for the next game.
-void Gameplay_Init(const FONTS_TRAM_LOADER *font);
+// Keeps text RAM's ANK 0x56, which builds the bomb tail, and clears the
+// slack that a demo leaves for the next game.
+void Gameplay_Init(const TEXT_GLYPH *bomb_glyph);
 
 // Starts a run; keep the assets alive until done. high_score is the best
 // high score of the difficulty, as stored. Builds the bomb tail that the

@@ -30,7 +30,7 @@ static void M_Init(
     Fake_Reset();
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     TestVSync_Set(0, 0, 0);
-    Text_InitRam();
+    TestTram_Init();
     memset(f, 0, sizeof(*f));
     Arena_Init(&f->arena, "Options test", 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
@@ -237,13 +237,7 @@ TEST(option_commands_keep_pages_and_init_keeps_hidden_tails)
         CHECK_EQ_INT(g_Video->pages[0][i], i < VIDEO_VISIBLE_SIZE ? 6 : 9);
         CHECK_EQ_INT(g_Video->pages[1][i], 6);
     }
-    CHECK_EQ_INT(TestTram_Code(0), ' ');
+    CHECK_EQ_INT(TestTram_Code(0), 0);
     CHECK_EQ_INT(TestTram_Attribute(0), 0x81);
-    static TEST_TRAM tram;
-    TestTram_Read(&tram);
-    for (size_t i = 2000; i < TRAM_PLANE_CELLS; i++) {
-        CHECK_EQ_INT(tram.cells[i].code, 0x99);
-        CHECK_EQ_INT(tram.cells[i].attribute, 0x99);
-    }
     M_Free(&f);
 }

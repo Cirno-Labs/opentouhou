@@ -13,15 +13,16 @@
 // Reads CP932 for text into a text RAM field, with the zero terminator
 // as part of the field when terminated.
 static RESULT M_LoadText(
-    const char *const text, const bool terminated,
-    const ALLOCATOR *const allocator, TEXT_STRING *const out)
+    const char *const text, const bool terminated, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, FONTS_TRAM_TEXT *const out)
 {
     char *bytes;
     MUST(Cp932_Encode(text, strlen(text), &bytes));
     const size_t size = strlen(bytes) + (terminated ? 1 : 0);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
-    const RESULT result = Text_ReadString(&reader, size, allocator, out);
+    const RESULT result =
+        Fonts_ReadTramText(&reader, size, font, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
@@ -39,8 +40,8 @@ static const char *const m_ShotTypes[] = {
 };
 
 RESULT HighScoresAssets_Load(
-    VFS *const files, const ALLOCATOR *const allocator,
-    HIGH_SCORES_ASSETS *const assets)
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, HIGH_SCORES_ASSETS *const assets)
 {
     PATTERN_BANK bank;
     MUST(Sprites_LoadScoreHeader(files, allocator, &bank));
@@ -57,10 +58,14 @@ RESULT HighScoresAssets_Load(
         assets->palette[i] =
             (GFX_COLOR) { colors[i][0], colors[i][1], colors[i][2], 255 };
     }
-    MUST(M_LoadText(m_Header, true, allocator, &assets->header));
+    MUST(M_LoadText(m_Header, true, font, allocator, &assets->header));
     for (size_t i = 0; i < ARRAY_SIZE(m_ShotTypes); i++) {
         MUST(M_LoadText(
-            m_ShotTypes[i], false, allocator, &assets->shot_types[i]));
+            m_ShotTypes[i], false, font, allocator, &assets->shot_types[i]));
+    }
+    for (size_t i = 0; i < HIGH_SCORES_DATE_GLYPHS; i++) {
+        MUST(Fonts_LoadTramGlyph(
+            font, HIGH_SCORES_DATE_FIRST + i, &assets->dates[i]));
     }
     return OK;
 }

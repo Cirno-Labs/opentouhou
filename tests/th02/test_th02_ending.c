@@ -29,7 +29,7 @@ typedef struct {
     ENDING_ASSETS assets;
     FONTS_TEXT lines[94];
     DRAW_TEXT_GLYPH glyphs[22];
-    TEXT_GLYPH cells[22];
+    FONTS_TRAM_GLYPH cells[22];
     uint16_t rows[16];
     FONTS_TEXT titles[12];
     DRAW_TEXT_GLYPH title_glyphs[12];
@@ -82,7 +82,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     for (size_t line = 0; line < ARRAY_SIZE(f->lines); line++) {
         f->lines[line].glyphs = f->glyphs;
         f->lines[line].count = 22;
-        f->lines[line].cells.glyphs = f->cells;
+        f->lines[line].tram.glyphs = f->cells;
     }
     f->assets.story[ENDING_STORY_BAD] = (ENDING_TEXT_SCRIPT) { f->lines, 51 };
     f->assets.story[ENDING_STORY_GOOD] = (ENDING_TEXT_SCRIPT) { f->lines, 94 };
@@ -600,10 +600,11 @@ TEST(ending_records_own_text_and_masks_and_ignore_padding)
     Reader_Close(&reader);
     memset(bytes, 0, sizeof(bytes));
     CHECK_EQ_INT(script.count, 2);
-    CHECK(strcmp(script.lines[0].cells.text, "あAB") == 0);
+    CHECK_EQ_INT(script.lines[0].tram.count, 3);
+    CHECK_EQ_INT(script.lines[0].tram.glyphs[2].source_end, 4);
     CHECK_EQ_INT(script.lines[0].count, 3);
     CHECK_EQ_INT(script.lines[1].count, 22);
-    CHECK_EQ_INT(script.lines[1].cells.glyphs[21].source_end, 44);
+    CHECK_EQ_INT(script.lines[1].tram.glyphs[21].source_end, 44);
     CHECK_EQ_INT(script.lines[0].glyphs[0].rows[0], 0x8001);
     CHECK_EQ_INT(script.lines[0].glyphs[1].rows[0], 0x8000);
     FontRom_Free(font.rom);
@@ -695,11 +696,8 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
     memset(titles, 0, sizeof(titles));
     CHECK_EQ_INT(script.count, 12);
     CHECK_EQ_INT(script.lines[11].count, 3 * 46);
-    CHECK_EQ_INT(script.lines[11].cells.text[43], 'A');
-    CHECK_EQ_INT(script.lines[11].cells.text[44], '\r');
-    CHECK_EQ_INT(script.lines[11].cells.text[45], '\n');
-    CHECK_EQ_INT(script.lines[11].cells.text[46], 'Z');
-    CHECK_EQ_INT(script.lines[11].cells.text[3 * 46], 0);
+    CHECK_EQ_INT(script.lines[11].tram.count, 3 * 46);
+    CHECK_EQ_INT(script.lines[11].tram.glyphs[46].source_end, 47);
     CHECK_EQ_INT(script.lines[11].glyphs[46].rows[0], 0x8000);
     Reader_OpenBuffer(&previous, story, 46, nullptr);
     Reader_OpenBuffer(&next, titles, sizeof(titles), nullptr);

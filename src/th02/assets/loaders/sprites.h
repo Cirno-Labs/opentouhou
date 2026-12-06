@@ -123,7 +123,8 @@ RESULT Sprites_LoadStage(
 
 // Loads the gameplay sprites; the allocator must free individually.
 RESULT Sprites_LoadGameplay(
-    VFS *files, const ALLOCATOR *allocator, GAMEPLAY_ASSETS *out);
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    GAMEPLAY_ASSETS *out);
 
 // Loads the bomb sprites; the allocator must free individually.
 RESULT Sprites_LoadBomb(
@@ -132,11 +133,12 @@ RESULT Sprites_LoadBomb(
 
 // Fills out with the original's 16th bomb mask, read past bombs.bft's 15:
 // block slack, the next block's header (its segment as in the harness's
-// DOSBox-X, 876 paragraphs lower in a demo) and two gaiji backup glyphs.
-// The slack holds what the previous program left in that memory.
+// DOSBox-X, 876 paragraphs lower in a demo) and two gaiji backup glyphs,
+// both text RAM's ANK 0x56 in glyph. The slack holds what the previous
+// program left in that memory.
 void Sprites_BuildBombTail(
-    const FONTS_TRAM_LOADER *font, bool demo,
-    const uint8_t slack[BOMB_TAIL_SLACK], uint8_t out[BOMB_TAIL_SIZE]);
+    const TEXT_GLYPH *glyph, bool demo, const uint8_t slack[BOMB_TAIL_SLACK],
+    uint8_t out[BOMB_TAIL_SIZE]);
 
 // Fills slack with what a demo leaves where a game's slack lies: the end of
 // miko16.bft's 48th pattern, since a demo's blocks sit 876 paragraphs lower.
