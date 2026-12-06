@@ -1,11 +1,12 @@
 #include "th02/scenes/ending.h"
 
 #include "tests/th02/fakes/fake.h"
+#include "th02/assets/loaders/ending.h"
 #include "th02/program.h"
 
 #include <string.h>
 
-RESULT Ending_LoadAssets(
+RESULT EndingAssets_Load(
     VFS *files, const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out)
 {

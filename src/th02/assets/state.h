@@ -1,13 +1,13 @@
 #pragma once
 
 #include "th02/assets/loaders/data.h"
+#include "th02/assets/loaders/ending.h"
+#include "th02/assets/loaders/music_room.h"
+#include "th02/assets/loaders/options.h"
+#include "th02/assets/loaders/scores.h"
+#include "th02/assets/loaders/select.h"
 #include "th02/assets/loaders/sprites.h"
-#include "th02/scenes/ending.h"
-#include "th02/scenes/music_room.h"
-#include "th02/scenes/options.h"
-#include "th02/scenes/scores.h"
-#include "th02/scenes/select.h"
-#include "th02/scenes/title.h"
+#include "th02/assets/loaders/title.h"
 #include "th02/session.h"
 
 #include "pc98/zun/bfnt.h"

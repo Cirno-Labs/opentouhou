@@ -1,6 +1,7 @@
 #include "tests/th02/fakes/scores.h"
 
 #include "tests/th02/fakes/fake.h"
+#include "th02/assets/loaders/scores.h"
 #include "th02/program.h"
 
 #include <string.h>
@@ -45,7 +46,7 @@ static void M_EntryUpdate(void)
     Scene_Notify(m_Ending ? SCENE_EVENT_DONE : SCENE_EVENT_CONTINUE_PROMPT);
 }
 
-RESULT Scores_LoadAssets(
+RESULT ScoresAssets_Load(
     VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *out)
 {
     memset(out, 0, sizeof(*out));

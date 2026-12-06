@@ -1,10 +1,11 @@
 #include "th02/scenes/options.h"
 
 #include "tests/th02/fakes/fake.h"
+#include "th02/assets/loaders/options.h"
 
 #include <string.h>
 
-RESULT Options_LoadAssets(
+RESULT OptionsAssets_Load(
     const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     OPTIONS_ASSETS *out)
 {
