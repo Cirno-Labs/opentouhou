@@ -116,7 +116,7 @@ typedef struct {
     // Optional midboss operations, nullptr when the stage has none.
     bool (*midboss_invalidate)(BOSS_STATE *boss);
     void (*midboss_update)(
-        BOSS_STATE *boss, const PATTERN_BANK *patterns, uint8_t rank);
+        BOSS_STATE *boss, const PATTERN_BANK *patterns, uint8_t difficulty);
     BOSS_TALK_HOOKS talk;
     // Replaces talk when set.
     const BOSS_TALK_CUSTOM *custom_talk;
@@ -208,7 +208,7 @@ bool Boss_InvalidateMidboss(uint8_t stage);
 
 // Runs one midboss frame.
 void Boss_UpdateMidboss(
-    const PATTERN_BANK *patterns, uint8_t stage, uint8_t rank);
+    const PATTERN_BANK *patterns, uint8_t stage, uint8_t difficulty);
 
 // Clears the dialogue cursors, the entrance state and the damage, phase and
 // defeat state at stage entry.

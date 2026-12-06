@@ -214,7 +214,8 @@ static void M_FlowerAdd(const int16_t left, const int16_t top)
     }
 }
 
-static void M_Flowers(const PATTERN_BANK *const patterns, const uint8_t rank)
+static void M_Flowers(
+    const PATTERN_BANK *const patterns, const uint8_t difficulty)
 {
     MEIRA *const meira = &m_Meira;
     const ENTITY_POINT player = g_Player->current;
@@ -241,7 +242,7 @@ static void M_Flowers(const PATTERN_BANK *const patterns, const uint8_t rank)
             p->position.x = Math16_Wrap(p->position.x - 8);
             p->position.y = Math16_Wrap(p->position.y - 8);
         } else if (p->frame >= 32) {
-            if ((meira->flower_fire_i & 1) <= rank) {
+            if ((meira->flower_fire_i & 1) <= difficulty) {
                 Bullets_AddPellets(
                     g_PlayfieldPages->back, Math16_Wrap(p->position.x + 12),
                     Math16_Wrap(p->position.y + 12), p->angle, p->group,
@@ -716,7 +717,7 @@ static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 
 static void M_MidbossUpdate(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
+    const uint8_t difficulty)
 {
     ENTITY_POINT *const position = &boss->position[g_PlayfieldPages->back];
     Shots_SetTarget((ENTITY_POINT) { 216, Math16_Wrap(position->y + 24) });
@@ -793,7 +794,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     m_Meira.pattern = 0;
     m_Meira.trail_active = false;
     m_Meira.spread_pattern = BULLET_RANDOM_ONE;
-    const bool easy = session->rank == DIFFICULTY_EASY;
+    const bool easy = session->difficulty == DIFFICULTY_EASY;
     m_Meira.fan_pattern = easy ? BULLET_FAN3_WIDE : BULLET_FAN5_WIDE;
     m_Meira.burst_pattern =
         easy ? BULLET_FAN3_MEDIUM_AIMED : BULLET_FAN5_MEDIUM_AIMED;
@@ -832,7 +833,7 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)g_Session->rank;
+    const uint8_t difficulty = (uint8_t)g_Session->difficulty;
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const ENTITY_POINT position = *M_Position(boss);
     Shots_SetTarget((ENTITY_POINT) {
@@ -847,7 +848,7 @@ static BOSS_RESULT M_Update(
         M_Attack(boss, patterns);
         M_HitAndDraw(boss, patterns);
     }
-    M_Flowers(patterns, rank);
+    M_Flowers(patterns, difficulty);
     return BOSS_RUNNING;
 }
 

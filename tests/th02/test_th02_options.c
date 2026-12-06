@@ -204,7 +204,7 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
     M_Free(&f);
 }
 
-TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
+TEST(option_difficulty_and_music_keep_source_alignment_and_swapped_font_slots)
 {
     FIXTURE f;
     M_Init(&f, 1, m_Settings, (SESSION) {});

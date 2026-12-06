@@ -47,10 +47,11 @@ static void M_Write(
     Mem_Free(path);
 }
 
-static void M_Original(FIXTURE *const fixture, const HIGH_SCORES *const scores)
+static void M_Original(
+    FIXTURE *const fixture, const HIGH_SCORES *const high_scores)
 {
     size_t size;
-    uint8_t *const bytes = TestSaves_Encode(scores, &size);
+    uint8_t *const bytes = TestSaves_Encode(high_scores, &size);
     M_Write(fixture->original_dir, "HUUHI.DAT", bytes, size);
     Mem_Free(bytes);
     Vfs_Destroy(fixture->original);
@@ -66,8 +67,8 @@ static void M_CheckDisk(
     READER reader;
     CHECK(Result_Ignore(Reader_OpenFile(&reader, path)));
     CHECK_EQ_INT(
-        Reader_Size(&reader), HIGH_SCORES_SECTIONS * HIGH_SCORES_SECTION_SIZE);
-    uint8_t bytes[HIGH_SCORES_SECTIONS * HIGH_SCORES_SECTION_SIZE];
+        Reader_Size(&reader), HIGH_SCORE_LIST_COUNT * HIGH_SCORE_CHUNK_SIZE);
+    uint8_t bytes[HIGH_SCORE_LIST_COUNT * HIGH_SCORE_CHUNK_SIZE];
     Reader_ReadBytes(&reader, bytes, sizeof(bytes));
     CHECK(Result_Ignore(Reader_Result(&reader)));
     Reader_Close(&reader);
@@ -84,7 +85,7 @@ TEST(missing_file_creates_five_factory_tables_only_in_user_storage)
     HIGH_SCORES actual;
     TestSaves_Defaults(&expected);
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &expected, sizeof(actual)) == 0);
     CHECK(!Vfs_Exists(fixture.original, "HUUHI.DAT"));
     M_CheckDisk(fixture.user_dir, &expected);
@@ -98,19 +99,19 @@ TEST(first_launch_imports_original_but_existing_user_scores_take_priority)
     HIGH_SCORES user;
     HIGH_SCORES actual;
     TestSaves_Defaults(&original);
-    original.sections[0].cleared = 318;
-    original.sections[4].records[9].score = 9876543;
+    original.lists[0].clear_marker = 318;
+    original.lists[4].entries[9].score = 9876543;
     M_Original(&fixture, &original);
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &original, sizeof(actual)) == 0);
     M_CheckDisk(fixture.user_dir, &original);
     user = original;
-    user.sections[0].cleared = 0;
-    user.sections[1].records[0].score = 999999;
-    CHECK(Result_Ignore(Saves_SaveScores(fixture.user, &user)));
+    user.lists[0].clear_marker = 0;
+    user.lists[1].entries[0].score = 999999;
+    CHECK(Result_Ignore(Saves_SaveHighScores(fixture.user, &user)));
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &user, sizeof(actual)) == 0);
     M_CheckDisk(fixture.user_dir, &user);
     M_CheckDisk(fixture.original_dir, &original);
@@ -124,14 +125,14 @@ TEST(native_configuration_prevents_reimport_after_a_user_file_was_removed)
     HIGH_SCORES expected;
     HIGH_SCORES actual;
     TestSaves_Defaults(&original);
-    original.sections[0].cleared = 318;
-    original.sections[1].cleared = 118;
-    original.sections[2].cleared = 218;
+    original.lists[0].clear_marker = 318;
+    original.lists[1].clear_marker = 118;
+    original.lists[2].clear_marker = 218;
     M_Original(&fixture, &original);
     M_Write(fixture.user_dir, "CONFIG.INI", "", 0);
     TestSaves_Defaults(&expected);
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &expected, sizeof(actual)) == 0);
     M_CheckDisk(fixture.user_dir, &expected);
     M_CheckDisk(fixture.original_dir, &original);
@@ -145,19 +146,19 @@ TEST(corrupt_user_file_is_removed_and_only_the_next_launch_creates_defaults)
     HIGH_SCORES actual;
     HIGH_SCORES expected;
     TestSaves_Defaults(&original);
-    original.sections[0].cleared = 318;
+    original.lists[0].clear_marker = 318;
     M_Original(&fixture, &original);
     M_Write(fixture.user_dir, "HuuHi.Dat", "corrupt", 7);
     M_Write(fixture.user_dir, "config.ini", "", 0);
     memset(&actual, 0xa5, sizeof(actual));
     const HIGH_SCORES before = actual;
     CHECK(!Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &before, sizeof(actual)) == 0);
     CHECK(!Vfs_Exists(fixture.user, "HUUHI.DAT"));
     M_CheckDisk(fixture.original_dir, &original);
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     TestSaves_Defaults(&expected);
     CHECK(memcmp(&actual, &expected, sizeof(actual)) == 0);
     M_CheckDisk(fixture.user_dir, &expected);
@@ -175,7 +176,7 @@ TEST(corrupt_original_import_is_never_removed_or_replaced)
     HIGH_SCORES actual = {};
     const HIGH_SCORES before = actual;
     CHECK(!Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &before, sizeof(actual)) == 0);
     CHECK(!Vfs_Exists(fixture.user, "HUUHI.DAT"));
     READER reader;
@@ -196,7 +197,7 @@ TEST(write_and_removal_failures_preserve_output_and_existing_data)
     HIGH_SCORES actual = {};
     const HIGH_SCORES before = actual;
     CHECK(!Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &before, sizeof(actual)) == 0);
     CHECK(!Vfs_Exists(fixture.user, "HUUHI.DAT"));
     M_Write(fixture.user_dir, "HUUHI.DAT", "corrupt", 7);
@@ -205,7 +206,7 @@ TEST(write_and_removal_failures_preserve_output_and_existing_data)
     CHECK(Result_Ignore(
         Vfs_MountDir(fixture.user, "", fixture.user_dir, 0, false)));
     CHECK(!Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &before, sizeof(actual)) == 0);
     CHECK(Vfs_Exists(fixture.user, "HUUHI.DAT"));
     M_Close(&fixture);
@@ -217,14 +218,14 @@ TEST(valid_user_file_is_accepted_without_any_write)
     HIGH_SCORES expected;
     HIGH_SCORES actual;
     TestSaves_Defaults(&expected);
-    expected.sections[4].records[0].score = 2345678;
-    CHECK(Result_Ignore(Saves_SaveScores(fixture.user, &expected)));
+    expected.lists[4].entries[0].score = 2345678;
+    CHECK(Result_Ignore(Saves_SaveHighScores(fixture.user, &expected)));
     Vfs_Destroy(fixture.user);
     fixture.user = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(
         Vfs_MountDir(fixture.user, "", fixture.user_dir, 0, false)));
     CHECK(Result_Ignore(
-        Saves_LoadScores(fixture.original, fixture.user, &actual)));
+        Saves_LoadHighScores(fixture.original, fixture.user, &actual)));
     CHECK(memcmp(&actual, &expected, sizeof(actual)) == 0);
     M_CheckDisk(fixture.user_dir, &expected);
     M_Close(&fixture);

@@ -68,7 +68,7 @@ typedef enum {
     GAIJI_WIPE_CLOSE   = 0xcf, // 9: the cels of the closing playfield wipe.
     GAIJI_NOTE         = 0xd8, // The music title's note.
     GAIJI_QUESTION     = 0xdd, // The continue prompt's question mark.
-    GAIJI_ALL          = 0xf0, // The score table's all-clear stage mark.
+    GAIJI_ALL          = 0xf0, // The high score list's all-clear stage mark.
     GAIJI_WIPE_OPEN    = 0xf1, // 9: the cels of the opening playfield wipe.
 } GAIJI_ID;
 

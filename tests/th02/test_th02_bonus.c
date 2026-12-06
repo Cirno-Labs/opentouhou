@@ -25,7 +25,7 @@
 
 // What the scene reads from the session and the gameplay modules.
 typedef struct {
-    int8_t rank;
+    int8_t difficulty;
     int16_t performance;
     int16_t point_items;
     uint8_t bombs_used;
@@ -66,7 +66,7 @@ static void M_Begin(
     fake_Scene.event = FAKE_SCENE_NO_EVENT;
     SESSION session = *g_Session;
     session.stage = stage;
-    session.rank = run->rank;
+    session.difficulty = run->difficulty;
     session.start_bombs = run->start_bombs;
     session.start_lives = run->start_lives;
     TestSession_Set(session);
@@ -102,7 +102,7 @@ TEST(normal_bonus_draws_rows_and_awards_existing_delta)
     fake_Score.delta = 7;
     fake_Score.lives = 4;
     const M_RUN run = {
-        .rank = 1,
+        .difficulty = 1,
         .point_items = 10,
         .start_bombs = 3,
         .start_lives = 3,
@@ -113,7 +113,7 @@ TEST(normal_bonus_draws_rows_and_awards_existing_delta)
     CHECK_EQ_INT(fake_Score.value, 112506);
     CHECK_EQ_INT(fake_Score.extends, 1);
     CHECK_EQ_INT(fake_Score.lives, 5);
-    CHECK_EQ_INT(M_Row(BONUS_RANK), 2000);
+    CHECK_EQ_INT(M_Row(BONUS_DIFFICULTY), 2000);
     CHECK_EQ_INT(M_Row(BONUS_PERFORMANCE), 3200);
     CHECK_EQ_INT(M_Row(BONUS_BOMBS), 2500);
     CHECK_EQ_INT(M_Row(BONUS_MISSES), 3000);
@@ -133,7 +133,7 @@ TEST(normal_bonus_wraps_word_rows_before_signed_division)
     Text_InitRam();
     Score_Init();
     const M_RUN run = {
-        .rank = -128,
+        .difficulty = -128,
         .performance = INT16_MAX,
         .point_items = 1,
         .bombs_used = 131,
@@ -142,7 +142,7 @@ TEST(normal_bonus_wraps_word_rows_before_signed_division)
         .start_lives = 255,
     };
     M_Grant(&run, false);
-    CHECK_EQ_INT(M_Row(BONUS_RANK), 6144);
+    CHECK_EQ_INT(M_Row(BONUS_DIFFICULTY), 6144);
     CHECK_EQ_INT(M_Row(BONUS_PERFORMANCE), 3000);
     CHECK_EQ_INT(M_Row(BONUS_BOMBS), 2536);
     CHECK_EQ_INT(M_Row(BONUS_MISSES), 2536);
@@ -264,7 +264,7 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     fake_Score.value = 99999;
     fake_Score.lives = 5;
     const M_RUN run = {
-        .rank = 1,
+        .difficulty = 1,
         .point_items = 10,
         .start_bombs = 3,
         .start_lives = 3,

@@ -16,7 +16,7 @@ typedef struct {
     SPRITE_BANK pictures[12];
     GFX_COLOR palette[16];
     FONTS_TEXT names[9];
-    FONTS_TEXT ranks[4];
+    FONTS_TEXT difficulties[4];
     TEXT_GLYPH digits[10];
     TEXT_GLYPH unit;
 } ENDING_ASSETS;

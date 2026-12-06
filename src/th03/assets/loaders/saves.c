@@ -64,7 +64,7 @@ static uint8_t M_NameGlyph(const char byte)
     }
 }
 
-static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
+static RESULT M_ReadChunk(READER *const reader, HIGH_SCORE_LIST *const out)
 {
     uint8_t bytes[M_SECTION_SIZE];
     Reader_ReadBytes(reader, bytes, sizeof(bytes));
@@ -84,127 +84,128 @@ static RESULT M_ReadSection(READER *const reader, HIGH_SCORE_SECTION *const out)
     READER payload;
     Reader_OpenBuffer(&payload, bytes, sizeof(bytes), nullptr);
     const uint16_t expected = Reader_ReadU16(&payload);
-    HIGH_SCORE_SECTION section = {};
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        for (size_t letter = 0; letter < HIGH_SCORES_NAME_LENGTH; letter++) {
-            section.records[place].name[HIGH_SCORES_NAME_LENGTH - 1 - letter] =
+    HIGH_SCORE_LIST list = {};
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        for (size_t letter = 0; letter < HIGH_SCORE_NAME_LENGTH; letter++) {
+            list.entries[place].name[HIGH_SCORE_NAME_LENGTH - 1 - letter] =
                 M_NameByte(Reader_ReadU8(&payload));
         }
     }
-    section.cleared = Reader_ReadU8(&payload);
-    section.reserved = Reader_ReadU8(&payload);
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        HIGH_SCORE_RECORD *const record = &section.records[place];
-        record->continues = (uint8_t)(Reader_ReadU8(&payload) - M_DIGIT_ZERO);
+    list.clear_marker = Reader_ReadU8(&payload);
+    list.reserved = Reader_ReadU8(&payload);
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        HIGH_SCORE *const entry = &list.entries[place];
+        entry->continues = (uint8_t)(Reader_ReadU8(&payload) - M_DIGIT_ZERO);
         uint32_t power = 1;
         for (size_t digit = 0; digit < 8; digit++) {
             const uint8_t value =
                 (uint8_t)(Reader_ReadU8(&payload) - M_DIGIT_ZERO);
             if (value > 9) {
-                record->score = UINT32_MAX;
-            } else if (record->score != UINT32_MAX) {
-                record->score += power * value;
+                entry->score = UINT32_MAX;
+            } else if (entry->score != UINT32_MAX) {
+                entry->score += power * value;
             }
             power *= 10;
         }
-        record->leading_digit =
+        entry->leading_digit =
             (uint8_t)(Reader_ReadU8(&payload) - M_DIGIT_ZERO);
     }
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        section.records[place].character = Reader_ReadU8(&payload);
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        list.entries[place].character = Reader_ReadU8(&payload);
     }
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
         const uint8_t glyph = Reader_ReadU8(&payload);
-        section.records[place].stage = glyph == 48 //
+        list.entries[place].stage = glyph == 48 //
             ? STAGE_CLEAR
             : glyph >= M_DIGIT_ZERO && glyph <= M_DIGIT_ZERO + 9
                 ? glyph - M_DIGIT_ZERO
                 : UINT8_MAX;
     }
-    Reader_ReadBytes(&payload, section.keys, sizeof(section.keys));
+    Reader_ReadBytes(&payload, list.keys, sizeof(list.keys));
     const RESULT result = Reader_Result(&payload);
     Reader_Close(&payload);
     MUST(result);
     FAIL_IF(sum != expected, "Invalid YUME.NEM section checksum");
-    *out = section;
+    *out = list;
     return OK;
 }
 
-static RESULT M_Validate(const HIGH_SCORE_SECTION *const section)
+static RESULT M_Validate(const HIGH_SCORE_LIST *const list)
 {
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        const HIGH_SCORE_RECORD *const record = &section->records[place];
-        for (size_t letter = 0; letter < HIGH_SCORES_NAME_LENGTH; letter++) {
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        const HIGH_SCORE *const entry = &list->entries[place];
+        for (size_t letter = 0; letter < HIGH_SCORE_NAME_LENGTH; letter++) {
             FAIL_IF(
-                M_NameGlyph(record->name[letter]) == 255,
+                M_NameGlyph(entry->name[letter]) == 255,
                 "Invalid YUME.NEM name at place %zu", place);
         }
         FAIL_IF(
-            record->name[HIGH_SCORES_NAME_LENGTH] != '\0',
+            entry->name[HIGH_SCORE_NAME_LENGTH] != '\0',
             "Invalid YUME.NEM name length at place %zu", place);
         FAIL_IF(
-            record->score > 99999999 || record->continues > 9
-                || record->leading_digit > 9,
+            entry->score > 99999999 || entry->continues > 9
+                || entry->leading_digit > 9,
             "Invalid YUME.NEM score at place %zu", place);
         FAIL_IF(
-            record->character > 9, "Invalid YUME.NEM character at place %zu",
+            entry->character > 9, "Invalid YUME.NEM character at place %zu",
             place);
         FAIL_IF(
-            record->stage > STAGE_ENDING && record->stage != STAGE_CLEAR,
+            entry->stage > STAGE_ENDING && entry->stage != STAGE_CLEAR,
             "Invalid YUME.NEM stage at place %zu", place);
     }
     return OK;
 }
 
-static RESULT M_ReadScores(READER *const reader, HIGH_SCORES *const out)
+static RESULT M_ReadHighScores(READER *const reader, HIGH_SCORES *const out)
 {
     FAIL_IF(
-        Reader_Remaining(reader) != HIGH_SCORES_SECTIONS * M_SECTION_SIZE,
+        Reader_Remaining(reader) != HIGH_SCORE_LIST_COUNT * M_SECTION_SIZE,
         "Invalid YUME.NEM size");
-    HIGH_SCORES scores = {};
-    for (size_t rank = 0; rank < HIGH_SCORES_SECTIONS; rank++) {
-        MUST(M_ReadSection(reader, &scores.sections[rank]));
-        MUST(M_Validate(&scores.sections[rank]));
+    HIGH_SCORES high_scores = {};
+    for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        MUST(M_ReadChunk(reader, &high_scores.lists[difficulty]));
+        MUST(M_Validate(&high_scores.lists[difficulty]));
     }
-    *out = scores;
+    *out = high_scores;
     return OK;
 }
 
-static void M_WriteSection(
-    WRITER *const writer, const HIGH_SCORE_SECTION *const section)
+static void M_WriteChunk(
+    WRITER *const writer, const HIGH_SCORE_LIST *const list)
 {
     WRITER payload;
     Writer_OpenBuffer(&payload, &g_HeapAllocator, nullptr);
     Writer_WriteU16(&payload, 0);
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        for (size_t letter = 0; letter < HIGH_SCORES_NAME_LENGTH; letter++) {
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        for (size_t letter = 0; letter < HIGH_SCORE_NAME_LENGTH; letter++) {
             Writer_WriteU8(
                 &payload,
-                M_NameGlyph(section->records[place]
-                                .name[HIGH_SCORES_NAME_LENGTH - 1 - letter]));
+                M_NameGlyph(list->entries[place]
+                                .name[HIGH_SCORE_NAME_LENGTH - 1 - letter]));
         }
     }
-    Writer_WriteU8(&payload, section->cleared);
-    Writer_WriteU8(&payload, section->reserved);
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        const HIGH_SCORE_RECORD *const record = &section->records[place];
-        Writer_WriteU8(&payload, record->continues + M_DIGIT_ZERO);
-        uint32_t score = record->score;
+    Writer_WriteU8(&payload, list->clear_marker);
+    Writer_WriteU8(&payload, list->reserved);
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        const HIGH_SCORE *const entry = &list->entries[place];
+        Writer_WriteU8(&payload, entry->continues + M_DIGIT_ZERO);
+        uint32_t score = entry->score;
         for (size_t digit = 0; digit < 8; digit++) {
             Writer_WriteU8(&payload, score % 10 + M_DIGIT_ZERO);
             score /= 10;
         }
-        Writer_WriteU8(&payload, record->leading_digit + M_DIGIT_ZERO);
+        Writer_WriteU8(&payload, entry->leading_digit + M_DIGIT_ZERO);
     }
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        Writer_WriteU8(&payload, section->records[place].character);
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        Writer_WriteU8(&payload, list->entries[place].character);
     }
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        const uint8_t stage = section->records[place].stage;
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        const uint8_t stage = list->entries[place].stage;
         Writer_WriteU8(
             &payload, stage == STAGE_CLEAR ? 48 : stage + M_DIGIT_ZERO);
     }
-    Writer_WriteBytes(&payload, section->keys, sizeof(section->keys));
+    Writer_WriteBytes(&payload, list->keys, sizeof(list->keys));
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&payload, &size);
     Result_Ignore(Writer_Close(&payload));
@@ -214,27 +215,28 @@ static void M_WriteSection(
     }
     bytes[0] = (uint8_t)sum;
     bytes[1] = (uint8_t)(sum >> 8);
-    uint8_t feedback = section->keys[1];
+    uint8_t feedback = list->keys[1];
     for (int32_t i = 203; i >= 0; i--) {
-        bytes[i] = (uint8_t)(bytes[i] - section->keys[0] - feedback);
+        bytes[i] = (uint8_t)(bytes[i] - list->keys[0] - feedback);
         const uint8_t value = bytes[i];
-        feedback = (uint8_t)((value >> 3) | (value << 5)) ^ section->keys[1];
+        feedback = (uint8_t)((value >> 3) | (value << 5)) ^ list->keys[1];
     }
     Writer_WriteBytes(writer, bytes, size);
     Mem_Free(bytes);
 }
 
-static void M_DefaultScores(HIGH_SCORES *const scores)
+static void M_DefaultHighScores(HIGH_SCORES *const high_scores)
 {
-    memset(scores, 0, sizeof(*scores));
-    for (size_t rank = 0; rank < HIGH_SCORES_SECTIONS; rank++) {
-        HIGH_SCORE_SECTION *const section = &scores->sections[rank];
-        section->cleared = 18;
-        for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-            HIGH_SCORE_RECORD *const record = &section->records[place];
-            memset(record->name, '.', HIGH_SCORES_NAME_LENGTH);
-            record->score = 1000 - (uint32_t)place * 100;
-            record->stage = 1;
+    memset(high_scores, 0, sizeof(*high_scores));
+    for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        HIGH_SCORE_LIST *const list = &high_scores->lists[difficulty];
+        list->clear_marker = 18;
+        for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+            HIGH_SCORE *const entry = &list->entries[place];
+            memset(entry->name, '.', HIGH_SCORE_NAME_LENGTH);
+            entry->score = 1000 - (uint32_t)place * 100;
+            entry->stage = 1;
         }
     }
 }
@@ -245,25 +247,28 @@ static RESULT M_ReadSettings(READER *const reader, SETTINGS *const out)
     SETTINGS settings = *out;
     settings.music = Reader_ReadU8(reader);
     settings.keys = Reader_ReadU8(reader);
-    settings.rank = Reader_ReadU8(reader);
+    settings.difficulty = Reader_ReadU8(reader);
     Reader_Skip(reader, 5);
     MUST(Reader_Result(reader));
     FAIL_IF(settings.music > 2, "Invalid YUME.CFG music mode");
     FAIL_IF(settings.keys > 2, "Invalid YUME.CFG key mode");
-    FAIL_IF(settings.rank > DIFFICULTY_LUNATIC, "Invalid YUME.CFG rank");
+    FAIL_IF(settings.difficulty > DIFFICULTY_LUNATIC, "Invalid YUME.CFG rank");
     *out = settings;
     return OK;
 }
 
-RESULT Saves_SaveScores(VFS *const user_files, const HIGH_SCORES *const scores)
+RESULT Saves_SaveHighScores(
+    VFS *const user_files, const HIGH_SCORES *const high_scores)
 {
-    for (size_t rank = 0; rank < HIGH_SCORES_SECTIONS; rank++) {
-        MUST(M_Validate(&scores->sections[rank]));
+    for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        MUST(M_Validate(&high_scores->lists[difficulty]));
     }
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    for (size_t rank = 0; rank < HIGH_SCORES_SECTIONS; rank++) {
-        M_WriteSection(&writer, &scores->sections[rank]);
+    for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        M_WriteChunk(&writer, &high_scores->lists[difficulty]);
     }
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
@@ -273,11 +278,11 @@ RESULT Saves_SaveScores(VFS *const user_files, const HIGH_SCORES *const scores)
     return result;
 }
 
-RESULT Saves_LoadScores(
+RESULT Saves_LoadHighScores(
     VFS *const original_files, VFS *const user_files, HIGH_SCORES *const out)
 {
     const bool user_exists = Vfs_Exists(user_files, "YUME.NEM");
-    HIGH_SCORES scores;
+    HIGH_SCORES high_scores;
     if (user_exists
         || (!Vfs_Exists(user_files, "config.ini")
             && Vfs_Exists(original_files, "YUME.NEM"))) {
@@ -285,38 +290,39 @@ RESULT Saves_LoadScores(
         MUST(Vfs_Open(
             user_exists ? user_files : original_files, "YUME.NEM", VFS_STREAM,
             &reader));
-        const RESULT result = M_ReadScores(&reader, &scores);
+        const RESULT result = M_ReadHighScores(&reader, &high_scores);
         Reader_Close(&reader);
         MUST(result);
     } else {
-        M_DefaultScores(&scores);
+        M_DefaultHighScores(&high_scores);
     }
     if (!user_exists) {
-        MUST(Saves_SaveScores(user_files, &scores));
+        MUST(Saves_SaveHighScores(user_files, &high_scores));
     }
-    *out = scores;
+    *out = high_scores;
     return OK;
 }
 
-bool Saves_CharactersUnlocked(const HIGH_SCORES *const scores)
+bool Saves_CharactersUnlocked(const HIGH_SCORES *const high_scores)
 {
-    for (size_t rank = 0; rank < HIGH_SCORES_SECTIONS; rank++) {
-        if (scores->sections[rank].cleared == 99) {
+    for (size_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        if (high_scores->lists[difficulty].clear_marker == 99) {
             return true;
         }
     }
     return false;
 }
 
-void Saves_PrepareSection(
-    HIGH_SCORE_SECTION *const section, uint32_t *const seed,
-    const uint8_t stage, const uint8_t credits)
+void Saves_PrepareList(
+    HIGH_SCORE_LIST *const list, uint32_t *const seed, const uint8_t stage,
+    const uint8_t credits)
 {
-    section->keys[0] = (uint8_t)MasterRng_Next(seed);
-    section->keys[1] = (uint8_t)MasterRng_Next(seed);
-    section->reserved = (uint8_t)MasterRng_Next(seed);
+    list->keys[0] = (uint8_t)MasterRng_Next(seed);
+    list->keys[1] = (uint8_t)MasterRng_Next(seed);
+    list->reserved = (uint8_t)MasterRng_Next(seed);
     if (stage == STAGE_CLEAR && credits == 3) {
-        section->cleared = 99;
+        list->clear_marker = 99;
     }
 }
 

@@ -51,16 +51,16 @@ TEST(original_options_import_without_copying_dos_process_bytes)
     FIXTURE fixture = M_Open();
     for (uint8_t music = 0; music <= 2; music++) {
         for (uint8_t keys = 0; keys <= 2; keys++) {
-            for (uint8_t rank = 0; rank <= 3; rank++) {
+            for (uint8_t difficulty = 0; difficulty <= 3; difficulty++) {
                 const uint8_t bytes[] = {
-                    music, keys, rank, 0xaa, 0xff, 0xff, 0xff, 0xff,
+                    music, keys, difficulty, 0xaa, 0xff, 0xff, 0xff, 0xff,
                 };
                 M_Write(fixture.original, "YUME.CFG", bytes, sizeof(bytes));
                 SETTINGS settings = {};
                 CHECK(Result_Ignore(M_Import(&fixture, &settings)));
                 CHECK_EQ_INT(settings.music, music);
                 CHECK_EQ_INT(settings.keys, keys);
-                CHECK_EQ_INT(settings.rank, rank);
+                CHECK_EQ_INT(settings.difficulty, difficulty);
                 char *const path = TestDir_Join(fixture.original, "YUME.CFG");
                 char *const saved = TestDir_Read(path);
                 CHECK(saved != nullptr);
@@ -80,9 +80,9 @@ TEST(native_configuration_blocks_reimport_even_when_empty)
     M_Write(fixture.original, "YUME.CFG", bytes, sizeof(bytes));
     SETTINGS settings = {};
     CHECK(Result_Ignore(M_Import(&fixture, &settings)));
-    CHECK_EQ_INT(settings.rank, 3);
+    CHECK_EQ_INT(settings.difficulty, 3);
     M_Write(fixture.user, "CONFIG.INI", "", 0);
-    const SETTINGS expected = { .music = 1, .keys = 0, .rank = 1 };
+    const SETTINGS expected = { .music = 1, .keys = 0, .difficulty = 1 };
     settings = expected;
     CHECK(Result_Ignore(M_Import(&fixture, &settings)));
     CHECK(memcmp(&settings, &expected, sizeof(settings)) == 0);
@@ -95,7 +95,7 @@ TEST(native_configuration_blocks_reimport_even_when_empty)
 TEST(missing_original_settings_leave_native_values_unchanged)
 {
     FIXTURE fixture = M_Open();
-    const SETTINGS expected = { .music = 1, .keys = 2, .rank = 2 };
+    const SETTINGS expected = { .music = 1, .keys = 2, .difficulty = 2 };
     SETTINGS settings = expected;
     CHECK(Result_Ignore(M_Import(&fixture, &settings)));
     CHECK(memcmp(&settings, &expected, sizeof(settings)) == 0);
@@ -106,7 +106,7 @@ TEST(invalid_lengths_and_options_leave_settings_unchanged)
 {
     FIXTURE fixture = M_Open();
     uint8_t bytes[] = { 1, 0, 2, 0, 0, 0, 0, 0, 0 };
-    const SETTINGS expected = { .music = 1, .keys = 2, .rank = 1 };
+    const SETTINGS expected = { .music = 1, .keys = 2, .difficulty = 1 };
     SETTINGS settings = expected;
     const size_t lengths[] = { 0, 3, 7, 9 };
     for (size_t i = 0; i < ARRAY_SIZE(lengths); i++) {
@@ -145,7 +145,7 @@ TEST(native_settings_restart_excludes_transient_dos_key_mode)
     SETTINGS restarted = {};
     Config_Load(&g_SettingsSchema, ini, &restarted);
     CHECK_EQ_INT(restarted.music, 1);
-    CHECK_EQ_INT(restarted.rank, 3);
+    CHECK_EQ_INT(restarted.difficulty, 3);
     CHECK_EQ_INT(restarted.keys, 0);
     CHECK(Result_Ignore(M_Import(&fixture, &restarted)));
     CHECK_EQ_INT(restarted.keys, 0);
@@ -180,14 +180,14 @@ TEST(original_import_preserves_native_fixes_on_success_and_failure)
         CHECK(Result_Ignore(M_Import(&fixture, &settings)));
         CHECK_EQ_INT(settings.music, 1);
         CHECK_EQ_INT(settings.keys, 2);
-        CHECK_EQ_INT(settings.rank, 3);
+        CHECK_EQ_INT(settings.difficulty, 3);
         CHECK_EQ_INT(settings.fix_debouncing, fix != 0);
         bytes[0] = 3;
         M_Write(fixture.original, "YUME.CFG", bytes, sizeof(bytes));
         CHECK(!Result_Ignore(M_Import(&fixture, &settings)));
         CHECK_EQ_INT(settings.music, 1);
         CHECK_EQ_INT(settings.keys, 2);
-        CHECK_EQ_INT(settings.rank, 3);
+        CHECK_EQ_INT(settings.difficulty, 3);
         CHECK_EQ_INT(settings.fix_debouncing, fix != 0);
         M_Close(&fixture);
     }

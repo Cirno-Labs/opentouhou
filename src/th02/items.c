@@ -91,22 +91,22 @@ static void M_InitPointNumbers(void)
     memset(&m_PointNumbers, 0, sizeof(m_PointNumbers));
 }
 
-static void M_ResetPointNumbersStage(const uint8_t rank)
+static void M_ResetPointNumbersStage(const uint8_t difficulty)
 {
     for (size_t i = 0; i < POINT_NUMBER_COUNT; i++) {
         m_PointNumbers.slots[i].state = ENTITY_FREE;
     }
     m_PointNumbers.color = 15;
-    switch (rank) {
+    switch (difficulty) {
     case DIFFICULTY_EASY:
     case DIFFICULTY_NORMAL:
         m_PointNumbers.operation = m_PointNumbers.operand = 12;
         break;
     case DIFFICULTY_HARD:
     case DIFFICULTY_LUNATIC:
-    case SESSION_EXTRA_RANK:
+    case SESSION_EXTRA_DIFFICULTY:
         m_PointNumbers.operation = 10;
-        m_PointNumbers.operand = (uint8_t)(1u << (rank - 1));
+        m_PointNumbers.operand = (uint8_t)(1u << (difficulty - 1));
         break;
     }
 }
@@ -301,14 +301,14 @@ void Items_Init(void)
     M_InitPointNumbers();
 }
 
-void Items_BeginStage(const uint8_t rank)
+void Items_BeginStage(const uint8_t difficulty)
 {
     m_Items.ring_cursor = Random_RingU8Range(0, 8);
     for (size_t i = 0; i < ITEM_COUNT; i++) {
         m_Items.slots[i].state = ENTITY_FREE;
     }
     m_Items.point_count = 0;
-    M_ResetPointNumbersStage(rank);
+    M_ResetPointNumbersStage(difficulty);
 }
 
 void Items_Add(const int16_t left, const int16_t top, int16_t kind)
@@ -416,7 +416,7 @@ void Items_Invalidate(void)
 }
 
 void Items_Update(
-    const uint8_t rank, const PATTERN_BANK *const patterns,
+    const uint8_t difficulty, const PATTERN_BANK *const patterns,
     const POINT_NUMBER_FONT *const font)
 {
     ASSERT(g_PlayfieldPages->back < 2);
@@ -465,10 +465,10 @@ void Items_Update(
         Draw_SpriteRollTiny(pattern, m_Items.current.x, m_Items.current.y);
     }
     if (m_Items.frame_score != 0) {
-        ASSERT(rank <= SESSION_EXTRA_RANK);
-        if (rank >= DIFFICULTY_HARD) {
+        ASSERT(difficulty <= SESSION_EXTRA_DIFFICULTY);
+        if (difficulty >= DIFFICULTY_HARD) {
             m_Items.frame_score =
-                (int32_t)((uint32_t)m_Items.frame_score << (rank - 1));
+                (int32_t)((uint32_t)m_Items.frame_score << (difficulty - 1));
         }
         Score_AddPoints((uint32_t)m_Items.frame_score);
     }

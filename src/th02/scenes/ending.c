@@ -445,8 +445,8 @@ static void M_DrawVerdictRow(
 {
     ASSERT(row <= 8 && row != 7);
     ASSERT(
-        session->rank >= DIFFICULTY_EASY
-        && session->rank <= DIFFICULTY_LUNATIC);
+        session->difficulty >= DIFFICULTY_EASY
+        && session->difficulty <= DIFFICULTY_LUNATIC);
     ASSERT(session->continues_used <= 3);
     ASSERT(session->start_lives <= 4 && session->start_bombs <= 5);
     ASSERT(titles->count >= 12);
@@ -466,7 +466,8 @@ static void M_DrawVerdictRow(
         break;
 
     case 3:
-        Draw_GaijiString(gaiji, 208, top, 16, labels->ranks[session->rank], 15);
+        Draw_GaijiString(
+            gaiji, 208, top, 16, labels->difficulties[session->difficulty], 15);
         break;
 
     case 4:
@@ -1283,7 +1284,7 @@ static void M_FadeEnding(const PALETTE_FADE_KIND kind, const int16_t speed)
 
 static void M_FinishEnding(void)
 {
-    if (m_Ending.session->rank == SESSION_EXTRA_RANK) {
+    if (m_Ending.session->difficulty == SESSION_EXTRA_DIFFICULTY) {
         Palette_SetTone(0);
     }
     M_ApplyImagePalette(&m_Ending.assets->images, ENDING_IMAGE_ALL_CLEAR);
@@ -1341,7 +1342,7 @@ static bool M_Run(
             if (!Wait_Ready(&m_Ending.wait, nullptr, 0)) {
                 return false;
             }
-            if (m_Ending.session->rank == SESSION_EXTRA_RANK) {
+            if (m_Ending.session->difficulty == SESSION_EXTRA_DIFFICULTY) {
                 if (!m_Ending.extra_unlocked) {
                     m_Ending.phase = ENDING_DONE;
                     return true;
@@ -1396,7 +1397,7 @@ static bool M_Run(
                 return false;
             }
             const ENDING_IMAGE image =
-                m_Ending.session->rank == SESSION_EXTRA_RANK
+                m_Ending.session->difficulty == SESSION_EXTRA_DIFFICULTY
                 ? ENDING_IMAGE_EXTRA_CLEAR
                 : ENDING_IMAGE_EXTRA_UNLOCK;
             M_ApplyImagePalette(&m_Ending.assets->images, image);
@@ -1416,7 +1417,7 @@ static bool M_Run(
             if (!Wait_Ready(&m_Ending.wait, nullptr, 0)) {
                 return false;
             }
-            if (m_Ending.session->rank != SESSION_EXTRA_RANK) {
+            if (m_Ending.session->difficulty != SESSION_EXTRA_DIFFICULTY) {
                 Video_Clear();
             }
             m_Ending.phase = ENDING_DONE;
@@ -1433,7 +1434,7 @@ static RESULT M_Begin(const SCENE from)
     Program_Enter(from);
     Draw_ClipReset();
     Text_SetGaiji(&g_Assets->ending.gaiji);
-    HIGH_SCORE_CLEARS clears;
+    CLEARS clears;
     Saves_GetClears(g_Scores, &clears);
     M_Open(&g_Assets->ending, g_Session, clears.extra_unlocked);
     return OK;

@@ -21,7 +21,7 @@ typedef struct {
 } BULLET_DIRECTION;
 
 typedef struct {
-    int8_t rank;
+    int8_t difficulty;
     int8_t speed_bias;
     uint8_t base_layers;
     uint8_t layers;
@@ -81,16 +81,18 @@ static void M_ClearSpawn(void)
     memset(&m_Spawn, 0, sizeof(m_Spawn));
 }
 
-static void M_InitSpawn(const int8_t rank)
+static void M_InitSpawn(const int8_t difficulty)
 {
-    m_Spawn.rank = rank;
-    m_Spawn.speed_bias = rank == DIFFICULTY_EASY //
+    m_Spawn.difficulty = difficulty;
+    m_Spawn.speed_bias = difficulty == DIFFICULTY_EASY //
         ? -10
-        : rank == DIFFICULTY_LUNATIC //
+        : difficulty == DIFFICULTY_LUNATIC //
             ? 12
             : 0;
     m_Spawn.base_layers =
-        rank == DIFFICULTY_HARD || rank == DIFFICULTY_LUNATIC ? 1 : 0;
+        difficulty == DIFFICULTY_HARD || difficulty == DIFFICULTY_LUNATIC //
+        ? 1
+        : 0;
     m_Spawn.layers = m_Spawn.base_layers;
 }
 
@@ -99,7 +101,7 @@ static bool M_Outside(const int16_t left, const int16_t top)
     return left < 24 || left > 416 || top < 0 || top > 383;
 }
 
-// Tunes speed by performance and rank; returns true to skip the spawn, as
+// Tunes speed by performance and difficulty; returns true to skip the spawn, as
 // Easy does every other slow bullet. Other slow speeds clamp to 16.
 static bool M_Tune(int16_t *const speed)
 {
@@ -109,7 +111,8 @@ static bool M_Tune(int16_t *const speed)
         return false;
     }
     m_Spawn.slow_cycle++;
-    if (m_Spawn.rank == DIFFICULTY_EASY && (m_Spawn.slow_cycle & 1) != 0) {
+    if (m_Spawn.difficulty == DIFFICULTY_EASY
+        && (m_Spawn.slow_cycle & 1) != 0) {
         return true;
     }
     *speed = 16;
@@ -138,7 +141,7 @@ static bool M_NextLayer(
         return false;
     }
     *speed = *speed / 2 - (*speed < 0 && *speed % 2 != 0);
-    if (m_Spawn.rank == DIFFICULTY_LUNATIC) {
+    if (m_Spawn.difficulty == DIFFICULTY_LUNATIC) {
         *speed += 8;
     }
     if (*speed < 16) {
@@ -345,7 +348,7 @@ void Bullets_Init(void)
     M_ClearSpawn();
 }
 
-void Bullets_BeginStage(const int8_t rank)
+void Bullets_BeginStage(const int8_t difficulty)
 {
     for (size_t i = 0; i < BULLET_COUNT; i++) {
         m_Bullets.slots[i].state = ENTITY_FREE;
@@ -353,7 +356,7 @@ void Bullets_BeginStage(const int8_t rank)
     m_Bullets.motion_a = 1;
     m_Bullets.motion_b = 64;
     m_Bullets.turn_limit = 1;
-    M_InitSpawn(rank);
+    M_InitSpawn(difficulty);
 }
 
 static void M_AddBullet(

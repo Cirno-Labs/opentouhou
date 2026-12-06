@@ -559,10 +559,11 @@ bool Boss_InvalidateMidboss(const uint8_t stage)
 }
 
 void Boss_UpdateMidboss(
-    const PATTERN_BANK *const patterns, const uint8_t stage, const uint8_t rank)
+    const PATTERN_BANK *const patterns, const uint8_t stage,
+    const uint8_t difficulty)
 {
     const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
     if (strategy != nullptr && strategy->midboss_update != nullptr) {
-        strategy->midboss_update(&m_BossState, patterns, rank);
+        strategy->midboss_update(&m_BossState, patterns, difficulty);
     }
 }

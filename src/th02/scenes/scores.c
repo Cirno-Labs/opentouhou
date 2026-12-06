@@ -57,7 +57,7 @@ typedef enum {
 } SCORES_ENTRY_PHASE;
 
 typedef struct {
-    HIGH_SCORE_SECTION *section;
+    HIGH_SCORE_LIST *list;
     uint16_t keys;
     uint16_t input_locked;
     uint8_t input_delay;
@@ -105,11 +105,11 @@ typedef struct {
 } SCORES_VIEWER;
 
 static SCORES_VIEWER m_Viewer;
-static HIGH_SCORES m_Scores;
+static HIGH_SCORES m_HighScores;
 // The high scores changed since they were last written.
 static bool m_SavePending;
 
-const HIGH_SCORES *const g_Scores = &m_Scores;
+const HIGH_SCORES *const g_Scores = &m_HighScores;
 
 static const char m_Title[] = "HI SCORE";
 static const char m_NameHeader[] = "NAME";
@@ -117,11 +117,11 @@ static const char m_Point[] = "POINT";
 static const char m_Stage[] = "ST";
 
 static void M_NameString(
-    const HIGH_SCORE_SECTION *const section, const int8_t place,
+    const HIGH_SCORE_LIST *const list, const int8_t place,
     const uint16_t attribute)
 {
-    const uint8_t *const name = section->records[place].name_glyphs;
-    ASSERT(memchr(name, 0, HIGH_SCORES_NAME_GLYPHS) != nullptr);
+    const uint8_t *const name = list->entries[place].name_glyphs;
+    ASSERT(memchr(name, 0, HIGH_SCORE_NAME_GLYPHS) != nullptr);
     Text_PutGaijiString(10, 6 + place, name, attribute);
 }
 
@@ -138,10 +138,9 @@ static void M_EntryAlphabet(
 }
 
 static void M_EntryTable(
-    const HIGH_SCORE_SECTION *const section, const bool ending,
-    const int8_t place)
+    const HIGH_SCORE_LIST *const list, const bool ending, const int8_t place)
 {
-    ASSERT(place >= -1 && place < HIGH_SCORES_PLACES);
+    ASSERT(place >= -1 && place < HIGH_SCORE_LIST_SIZE);
     Text_PutGaijiString(20, 2, Text_ToGaiji(m_Title).glyphs, TRAM_GREEN);
     Text_PutGaijiString(12, 4, Text_ToGaiji(m_NameHeader).glyphs, TRAM_GREEN);
     Text_PutGaijiString(
@@ -156,21 +155,21 @@ static void M_EntryTable(
         }
         M_EntryAlphabet(0, 0, 0x85);
     }
-    for (int8_t i = 0; i < HIGH_SCORES_PLACES; i++) {
+    for (int8_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const uint16_t attribute = i == place ? TRAM_GREEN : TRAM_WHITE;
-        const HIGH_SCORE_RECORD *const record = &section->records[i];
-        M_NameString(section, i, attribute);
-        Text_PutNumber(26, 6 + i, 8, record->score, attribute, false);
+        const HIGH_SCORE *const entry = &list->entries[i];
+        M_NameString(list, i, attribute);
+        Text_PutNumber(26, 6 + i, 8, entry->score, attribute, false);
         Text_PutGaiji(
             44, 6 + i,
-            record->stage == STAGE_ENDING
+            entry->stage == STAGE_ENDING
                 ? GAIJI_ALL
-                : (uint8_t)(GAIJI_DIGIT_0 + record->stage),
+                : (uint8_t)(GAIJI_DIGIT_0 + entry->stage),
             attribute);
     }
-    for (int8_t i = 0; i < HIGH_SCORES_PLACES; i++) {
+    for (int8_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const uint16_t attribute = i == place ? TRAM_GREEN : TRAM_WHITE;
-        if (i < HIGH_SCORES_PLACES - 1) {
+        if (i < HIGH_SCORE_LIST_SIZE - 1) {
             Text_PutGaiji(6, 6 + i, GAIJI_DIGIT_0 + 1 + i, attribute);
         } else {
             const uint16_t left = 5 - ending;
@@ -181,18 +180,18 @@ static void M_EntryTable(
 }
 
 static void M_EntryName(
-    const HIGH_SCORE_SECTION *const section, const int8_t place,
+    const HIGH_SCORE_LIST *const list, const int8_t place,
     const uint8_t position)
 {
-    ASSERT(place >= 0 && place < HIGH_SCORES_PLACES && position < 6);
-    M_NameString(section, place, TRAM_GREEN);
+    ASSERT(place >= 0 && place < HIGH_SCORE_LIST_SIZE && position < 6);
+    M_NameString(list, place, TRAM_GREEN);
     Text_PutGaiji(
         10 + position * 2, 6 + place,
-        section->records[place].name_glyphs[position], 0x85);
+        list->entries[place].name_glyphs[position], 0x85);
 }
 
 static const char m_ViewTitle[] = "HI SCORE";
-static const char *const m_Ranks[] = {
+static const char *const m_Difficulties[] = {
     " EASY  ",
     "NORMAL ",
     " HARD  ",
@@ -217,39 +216,40 @@ static void M_Number(
 }
 
 static void M_Table(
-    const HIGH_SCORES *const scores, const SETTINGS *const settings,
+    const HIGH_SCORES *const high_scores, const SETTINGS *const settings,
     const SCORES_ASSETS *const assets)
 {
-    const int32_t rank = settings->difficulty;
-    ASSERT(rank >= DIFFICULTY_EASY && rank <= DIFFICULTY_LUNATIC);
-    const HIGH_SCORE_SECTION *const section = &scores->sections[rank];
+    const int32_t difficulty = settings->difficulty;
+    ASSERT(difficulty >= DIFFICULTY_EASY && difficulty <= DIFFICULTY_LUNATIC);
+    const HIGH_SCORE_LIST *const list = &high_scores->lists[difficulty];
     Text_PutGaijiString(22, 2, Text_ToGaiji(m_ViewTitle).glyphs, TRAM_GREEN);
-    Text_PutGaijiString(40, 2, Text_ToGaiji(m_Ranks[rank]).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(
+        40, 2, Text_ToGaiji(m_Difficulties[difficulty]).glyphs, TRAM_GREEN);
     Text_PutText(8, 4, &assets->header, UINT16_MAX, TRAM_GREEN);
-    for (int16_t i = 0; i < HIGH_SCORES_PLACES; i++) {
-        const HIGH_SCORE_RECORD *const record = &section->records[i];
+    for (int16_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        const HIGH_SCORE *const entry = &list->entries[i];
         ASSERT(
-            memchr(record->name_glyphs, 0, HIGH_SCORES_NAME_GLYPHS) != nullptr);
-        ASSERT(record->shot_type < SHOT_TYPE_COUNT);
+            memchr(entry->name_glyphs, 0, HIGH_SCORE_NAME_GLYPHS) != nullptr);
+        ASSERT(entry->shot_type < SHOT_TYPE_COUNT);
         const uint16_t y = 7 + i;
-        Text_PutGaijiString(12, y, record->name_glyphs, TRAM_WHITE);
-        Text_PutNumber(26, y, 8, record->score, TRAM_WHITE, false);
+        Text_PutGaijiString(12, y, entry->name_glyphs, TRAM_WHITE);
+        Text_PutNumber(26, y, 8, entry->score, TRAM_WHITE, false);
         Text_PutGaiji(
             44, y,
-            record->stage == STAGE_ENDING //
+            entry->stage == STAGE_ENDING //
                 ? GAIJI_ALL
-                : GAIJI_DIGIT_0 + record->stage,
+                : GAIJI_DIGIT_0 + entry->stage,
             TRAM_WHITE);
         Text_PutText(
-            48, y, &assets->shot_types[record->shot_type], UINT16_MAX,
+            48, y, &assets->shot_types[entry->shot_type], UINT16_MAX,
             TRAM_WHITE);
-        M_Number(56, y, record->year, 4);
+        M_Number(56, y, entry->year, 4);
         M_Glyph(60, y, '/');
-        M_Number(61, y, (int8_t)record->month, 2);
+        M_Number(61, y, (int8_t)entry->month, 2);
         M_Glyph(63, y, '/');
-        M_Number(64, y, (int8_t)record->day, 2);
+        M_Number(64, y, (int8_t)entry->day, 2);
     }
-    for (int16_t i = 0; i < HIGH_SCORES_PLACES - 1; i++) {
+    for (int16_t i = 0; i < HIGH_SCORE_LIST_SIZE - 1; i++) {
         Text_PutGaiji(9, 7 + i, GAIJI_DIGIT_0 + 1 + i, TRAM_WHITE);
     }
     Text_PutGaiji(8, 16, GAIJI_DIGIT_0 + 1, TRAM_WHITE);
@@ -266,7 +266,7 @@ static void M_Fill(void)
 }
 
 static void M_ViewBegin(
-    const HIGH_SCORES *const scores, const SETTINGS *const settings,
+    const HIGH_SCORES *const high_scores, const SETTINGS *const settings,
     const SCORES_ASSETS *const assets)
 {
     Video_AccessPage(0);
@@ -277,7 +277,7 @@ static void M_ViewBegin(
     Palette_Show();
     Draw_ClipSetScoreTable();
     M_Fill();
-    M_Table(scores, settings, assets);
+    M_Table(high_scores, settings, assets);
     Video_AccessPage(0);
     Video_ShowPage(1);
 }
@@ -317,7 +317,7 @@ static void M_Alphabet(const uint16_t attribute)
 
 static void M_Name(void)
 {
-    M_EntryName(m_Menu.section, m_Menu.place, m_Menu.name_pos);
+    M_EntryName(m_Menu.list, m_Menu.place, m_Menu.name_pos);
 }
 
 static void M_Move(const bool vertical, const int direction)
@@ -348,41 +348,40 @@ static void M_MenuInit(void)
 }
 
 static SCORES_ENTRY_EVENTS M_MenuBegin(
-    HIGH_SCORE_SECTION *const section, const SCORES_RUN *const run,
-    const bool ending)
+    HIGH_SCORE_LIST *const list, const SCORES_RUN *const run, const bool ending)
 {
     M_MenuInit();
-    m_Menu.section = section;
+    m_Menu.list = list;
     m_Menu.place = -1;
-    if (section->records[HIGH_SCORES_PLACES - 1].score <= run->score) {
-        int place = HIGH_SCORES_PLACES - 1;
-        while (place > 0 && section->records[place - 1].score <= run->score) {
+    if (list->entries[HIGH_SCORE_LIST_SIZE - 1].score <= run->score) {
+        int place = HIGH_SCORE_LIST_SIZE - 1;
+        while (place > 0 && list->entries[place - 1].score <= run->score) {
             place--;
         }
-        for (int shift = HIGH_SCORES_PLACES - 1; shift > place; shift--) {
-            HIGH_SCORE_RECORD *const dest = &section->records[shift];
-            const HIGH_SCORE_RECORD *const src = &section->records[shift - 1];
+        for (int shift = HIGH_SCORE_LIST_SIZE - 1; shift > place; shift--) {
+            HIGH_SCORE *const dest = &list->entries[shift];
+            const HIGH_SCORE *const src = &list->entries[shift - 1];
             dest->score = src->score;
             memcpy(
                 dest->name_glyphs, src->name_glyphs,
-                HIGH_SCORES_NAME_GLYPHS - 1);
+                HIGH_SCORE_NAME_GLYPHS - 1);
             dest->stage = src->stage;
             dest->year = src->year;
             dest->month = src->month;
             dest->day = src->day;
             dest->shot_type = src->shot_type;
         }
-        HIGH_SCORE_RECORD *const record = &section->records[place];
-        record->score = run->score;
-        record->stage = run->stage;
-        record->year = run->year;
-        record->day = run->day;
-        record->month = run->month;
-        record->shot_type = run->shot_type;
-        memset(record->name_glyphs, 0xda, HIGH_SCORES_NAME_GLYPHS - 1);
+        HIGH_SCORE *const entry = &list->entries[place];
+        entry->score = run->score;
+        entry->stage = run->stage;
+        entry->year = run->year;
+        entry->day = run->day;
+        entry->month = run->month;
+        entry->shot_type = run->shot_type;
+        memset(entry->name_glyphs, 0xda, HIGH_SCORE_NAME_GLYPHS - 1);
         m_Menu.place = place;
     }
-    M_EntryTable(section, ending, m_Menu.place);
+    M_EntryTable(list, ending, m_Menu.place);
     m_Menu.input_locked = 1;
     m_Menu.phase =
         m_Menu.place < 0 ? SCORES_ENTRY_UNQUALIFIED : SCORES_ENTRY_READ;
@@ -428,7 +427,7 @@ static SCORES_ENTRY_EVENTS M_MenuStep(const uint16_t keys)
         if ((keys & GAME_KEY_RIGHT) != 0) {
             M_Move(false, 1);
         }
-        uint8_t *const name = m_Menu.section->records[m_Menu.place].name_glyphs;
+        uint8_t *const name = m_Menu.list->entries[m_Menu.place].name_glyphs;
         if ((keys & (GAME_KEY_SHOT | GAME_KEY_OK)) != 0) {
             if (m_Menu.row != 2 || m_Menu.col < 13) {
                 name[m_Menu.name_pos] = M_Letter(m_Menu.col, m_Menu.row);
@@ -485,13 +484,13 @@ static SCORES_ENTRY_EVENTS M_Complete(void)
 // Starts the name entry for a run's score and date; a score that does not
 // qualify only waits for release and press.
 static void M_BeginEntry(
-    HIGH_SCORE_SECTION *const section, const SCORES_RUN *const run,
-    const bool ending, const INPUT_SAMPLE *const input)
+    HIGH_SCORE_LIST *const list, const SCORES_RUN *const run, const bool ending,
+    const INPUT_SAMPLE *const input)
 {
     memset(&m_Entry, 0, sizeof(m_Entry));
     M_MenuInit();
     Hud_WipePlayfield();
-    m_Entry.events = M_MenuBegin(section, run, ending);
+    m_Entry.events = M_MenuBegin(list, run, ending);
     if (m_Entry.events.result == SCORES_ENTRY_WAIT_KEY) {
         Wait_Key(&m_Entry.wait, input);
     }
@@ -529,7 +528,7 @@ static SCORES_ENTRY_EVENTS M_UpdateEntry(const INPUT_SAMPLE *const input)
 
 // Shows the scores for duration+1 frames and a 20-frame hold.
 static void M_BeginView(
-    const HIGH_SCORES *const scores, const SETTINGS *const settings,
+    const HIGH_SCORES *const high_scores, const SETTINGS *const settings,
     const SCORES_ASSETS *const assets, const uint16_t duration)
 {
     ASSERT(duration <= 32766);
@@ -537,7 +536,7 @@ static void M_BeginView(
     m_Viewer.assets = assets;
     m_Viewer.duration = duration;
     m_Viewer.visible_page = 1;
-    M_ViewBegin(scores, settings, assets);
+    M_ViewBegin(high_scores, settings, assets);
 }
 
 // Runs one frame; after a clear poll, the next nonzero mask exits.
@@ -610,7 +609,8 @@ static RESULT M_EntryBegin(const SCENE from)
         .day = (uint8_t)(date % 100),
         .month = (uint8_t)(date / 100 % 100),
     };
-    M_BeginEntry(&m_Scores.sections[session->rank], &run, m_Ending, g_Input);
+    M_BeginEntry(
+        &m_HighScores.lists[session->difficulty], &run, m_Ending, g_Input);
     M_EntryUpdate();
     return OK;
 }
@@ -638,7 +638,8 @@ static RESULT M_BrowseBegin(const SCENE from)
     if (demo) {
         Palette_SetTone(100);
     }
-    M_BeginView(&m_Scores, g_Settings, &g_Assets->scores, demo ? 350 : 2000);
+    M_BeginView(
+        &m_HighScores, g_Settings, &g_Assets->scores, demo ? 350 : 2000);
     M_BrowseStep();
     return OK;
 }
@@ -710,7 +711,8 @@ RESULT Scores_LoadAssets(
 static RESULT M_BrowseInit(void)
 {
     m_SavePending = false;
-    return Saves_LoadScores(Shell_GetFiles(), Shell_GetUserFiles(), &m_Scores);
+    return Saves_LoadHighScores(
+        Shell_GetFiles(), Shell_GetUserFiles(), &m_HighScores);
 }
 
 const SCENE_STRATEGY g_SceneScoreBrowse = {
@@ -723,7 +725,7 @@ int8_t Scores_MarkClear(
     const uint8_t shot_type, const bool extra, const uint16_t continues_used)
 {
     const int8_t place =
-        Saves_MarkClear(&m_Scores, shot_type, extra, continues_used);
+        Saves_MarkClear(&m_HighScores, shot_type, extra, continues_used);
     m_SavePending |= place >= 0;
     return place;
 }
@@ -734,5 +736,5 @@ RESULT Scores_FlushSaves(void)
         return OK;
     }
     m_SavePending = false;
-    return Saves_SaveScores(Shell_GetUserFiles(), &m_Scores);
+    return Saves_SaveHighScores(Shell_GetUserFiles(), &m_HighScores);
 }

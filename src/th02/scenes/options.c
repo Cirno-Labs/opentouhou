@@ -25,7 +25,7 @@ static const char *const m_Labels[] = {
 
 static const char m_Reset[] = "RESET";
 static const char m_Quit[] = "QUIT";
-static const char *const m_Ranks[] = {
+static const char *const m_Difficulties[] = {
     "  EASY ",
     " NORMAL",
     "  HARD ",
@@ -88,7 +88,9 @@ static void M_PutRender(
             24, 16 + selection, Text_ToGaiji(m_Labels[selection]).glyphs,
             attribute);
         if (selection == 0) {
-            M_Value(glyphs, 0, m_Ranks[settings->difficulty], 8, 0, attribute);
+            M_Value(
+                glyphs, 0, m_Difficulties[settings->difficulty], 8, 0,
+                attribute);
         } else if (selection == 1) {
             ASSERT(settings->music >= 0 && settings->music < 3);
             M_Value(glyphs, 1, m_Modes[settings->music], 3, 16, attribute);

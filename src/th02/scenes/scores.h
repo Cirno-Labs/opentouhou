@@ -18,7 +18,7 @@ typedef struct {
     TEXT_STRING shot_types[3];
 } SCORES_ASSETS;
 
-// Marks a clear as Saves_MarkClear does and returns its section index, or
+// Marks a clear as Saves_MarkClear does and returns its list index, or
 // -1 for a normal clear with continues; a marked clear is saved at the
 // next Scores_FlushSaves.
 int8_t Scores_MarkClear(uint8_t shot_type, bool extra, uint16_t continues_used);

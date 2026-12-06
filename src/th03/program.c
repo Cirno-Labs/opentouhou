@@ -63,10 +63,10 @@ static RESULT M_Init(void)
     Input_Reset();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
-        g_Settings->rank < DIFFICULTY_EASY
-            || g_Settings->rank > DIFFICULTY_LUNATIC || g_Settings->music < 0
-            || g_Settings->music > 2 || g_Settings->keys < 0
-            || g_Settings->keys > 2,
+        g_Settings->difficulty < DIFFICULTY_EASY
+            || g_Settings->difficulty > DIFFICULTY_LUNATIC
+            || g_Settings->music < 0 || g_Settings->music > 2
+            || g_Settings->keys < 0 || g_Settings->keys > 2,
         "Invalid TH03 settings");
     MUST(Data_MountArchives(Shell_GetFiles()));
     Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);

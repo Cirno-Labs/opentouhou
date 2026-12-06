@@ -58,7 +58,7 @@ TEST(demo_session_selects_the_original_stage_shot_and_seed_frame)
     for (int i = 1; i <= 3; i++) {
         TestSession_Set((SESSION) {
             .demo_num = i,
-            .rank = 1,
+            .difficulty = 1,
             .score = 987,
             .start_lives = 2,
         });

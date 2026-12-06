@@ -132,7 +132,13 @@ static const char *const m_VersusItems[] = {
 };
 // clang-format on
 
-static const char *const m_Ranks[] = { "Easy", "Normal", "Hard", "Lunatic" };
+static const char *const m_Difficulties[] = {
+    "Easy",
+    "Normal",
+    "Hard",
+    "Lunatic",
+};
+
 static const char *const m_MusicModes[] = {
     "  off   ",
     " FM(86)  ",
@@ -457,7 +463,7 @@ static void M_Render(void)
             Text_PutGlyph(37 + i, 17, &m_Opening.assets->space, TEXT_WHITE);
         }
         M_Centered(
-            m_Ranks[settings->rank], 340, 0, 1,
+            m_Difficulties[settings->difficulty], 340, 0, 1,
             menu->selection == 0 ? TEXT_WHITE : TEXT_BLACK);
         M_Centered(
             "Music", 228, 2, -1,
@@ -532,7 +538,7 @@ static void M_Return(void)
 static void M_Adjust(const int8_t delta, M_EVENTS *const events)
 {
     if (g_Menu->selection == 0) {
-        Session_ChangeRank(delta);
+        Session_ChangeDifficulty(delta);
     } else if (g_Menu->selection == 1) {
         Session_ToggleMusic();
         events->music_toggles++;

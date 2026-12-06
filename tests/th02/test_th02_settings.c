@@ -93,24 +93,24 @@ TEST(schema_defaults_and_native_ini_round_trip_preserve_options_and_fixes)
 TEST(original_import_accepts_valid_options_without_using_transient_bytes)
 {
     uint8_t bytes[11] = {};
-    for (uint8_t rank = 0; rank < 4; rank++) {
+    for (uint8_t difficulty = 0; difficulty < 4; difficulty++) {
         for (uint8_t music = 0; music < 3; music++) {
             for (uint8_t bombs = 0; bombs < 4; bombs++) {
                 for (uint8_t lives = 0; lives < 5; lives++) {
                     for (uint8_t reduce = 0; reduce < 2; reduce++) {
-                        bytes[0] = rank;
+                        bytes[0] = difficulty;
                         bytes[1] = music;
                         bytes[2] = bombs;
                         bytes[3] = lives;
                         bytes[4] = reduce;
-                        bytes[5] = rank * 17;
+                        bytes[5] = difficulty * 17;
                         bytes[6] = music * 63;
                         bytes[7] = 0xff;
                         SETTINGS settings;
                         CHECK(Result_Ignore(
                             M_Read(bytes, sizeof(bytes), &settings)));
                         const SETTINGS expected = {
-                            rank, music, bombs, lives, reduce != 0, true,
+                            difficulty, music, bombs, lives, reduce != 0, true,
                         };
                         M_Check(&settings, &expected);
                     }

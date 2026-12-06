@@ -59,7 +59,8 @@ SESSION_EVENTS Session_FinishStart(const SETTINGS *const settings)
     session->unused_1 = 0;
     session->demo_num = 0;
     session->highest_score = 0;
-    session->rank = m_Start.extra ? SESSION_EXTRA_RANK : settings->difficulty;
+    session->difficulty =
+        m_Start.extra ? SESSION_EXTRA_DIFFICULTY : settings->difficulty;
     session->stage = m_Start.extra ? STAGE_EXTRA : 0;
     if (m_Start.extra) {
         session->lives = session->start_lives = 2;
@@ -77,7 +78,7 @@ SESSION_EVENTS Session_BeginDemo(
     session->lives = session->start_lives = 2;
     session->bombs = session->start_bombs = 3;
     session->music = settings->music;
-    session->rank = DIFFICULTY_NORMAL;
+    session->difficulty = DIFFICULTY_NORMAL;
     session->continues_used = 0;
     session->unused_3 = 0;
     session->demo_num = (int8_t)demo;
@@ -105,7 +106,7 @@ void Session_EnterMain(SESSION_ENTRY *const entry)
     entry->stage = (int8_t)session->stage;
     entry->lives = (int8_t)session->start_lives;
     entry->bombs = (int8_t)session->start_bombs;
-    entry->rank = session->rank;
+    entry->difficulty = session->difficulty;
     entry->power = (uint8_t)session->start_power;
     if (entry->power == 0) {
         entry->power = 1;

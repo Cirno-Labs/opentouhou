@@ -445,7 +445,7 @@ void Enemies_RemoveAll(void)
 void Enemies_Update(
     const uint8_t scrolled, const STAGE_DATA *const data,
     const PATTERN_BANK *const patterns, const uint32_t frame,
-    const uint8_t rank, const uint8_t bomb_frame_mask)
+    const uint8_t difficulty, const uint8_t bomb_frame_mask)
 {
     ASSERT(
         m_Enemies.count <= ENEMY_COUNT && g_PlayfieldPages->back < 2
@@ -529,7 +529,7 @@ void Enemies_Update(
                         }
                         Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
                         Score_AddPoints((uint32_t)formation->score);
-                        if (rank == DIFFICULTY_LUNATIC) {
+                        if (difficulty == DIFFICULTY_LUNATIC) {
                             Bullets_AddPellets(
                                 g_PlayfieldPages->back,
                                 Math16_Wrap(
@@ -562,7 +562,7 @@ void Enemies_Update(
         if (!render) {
             continue;
         }
-        const int16_t interval = Stages_GetAimedInterval(formation, rank);
+        const int16_t interval = Stages_GetAimedInterval(formation, difficulty);
         if (interval > 1 && enemy->age % interval == 0) {
             M_Pellet(enemy, formation, g_PlayfieldPages->back, 0);
         }

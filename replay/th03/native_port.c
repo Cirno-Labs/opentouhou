@@ -60,7 +60,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_mode] = session->mode;
     row[TH03_COLUMN_p1_character] = session->paletted[0];
     row[TH03_COLUMN_p2_character] = session->paletted[1];
-    row[TH03_COLUMN_rank] = (uint32_t)session->options.rank;
+    row[TH03_COLUMN_rank] = (uint32_t)session->options.difficulty;
     row[TH03_COLUMN_music] = (uint32_t)session->options.music;
     row[TH03_COLUMN_keys] = (uint32_t)session->options.keys;
     row[TH03_COLUMN_stage] = session->stage;

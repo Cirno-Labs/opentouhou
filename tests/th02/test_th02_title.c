@@ -561,7 +561,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         M_Edge(0);
         CHECK_EQ_INT(m_Saves, 1);
         CHECK_EQ_INT(session->stage, extra != 0 ? 5 : 0);
-        CHECK_EQ_INT(session->rank, extra != 0 ? 4 : 1);
+        CHECK_EQ_INT(session->difficulty, extra != 0 ? 4 : 1);
         CHECK_EQ_INT(session->score, 0);
         CHECK_EQ_INT(session->shot_type, 1);
         CHECK_EQ_INT(session->bombs, extra != 0 ? 1 : 3);

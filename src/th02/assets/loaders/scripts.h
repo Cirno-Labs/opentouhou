@@ -59,7 +59,7 @@ typedef enum {
     ENDING_LABEL_THANK_YOU,
     ENDING_LABEL_SCORE,
     ENDING_LABEL_CONTINUES,
-    ENDING_LABEL_RANK,
+    ENDING_LABEL_DIFFICULTY,
     ENDING_LABEL_START_LIVES,
     ENDING_LABEL_START_BOMBS,
     ENDING_LABEL_SKILL,
@@ -69,7 +69,7 @@ typedef enum {
 
 typedef struct {
     FONTS_TEXT text[ENDING_LABEL_COUNT];
-    uint8_t ranks[4][8];
+    uint8_t difficulties[4][8];
 } ENDING_LABELS;
 
 typedef struct {
@@ -147,7 +147,7 @@ RESULT Scripts_LoadEndingVerdict(
     READER *story, READER *titles, const FONTS_GLYPH_LOADER *font,
     const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out);
 
-// Copies the built-in ending labels and rank strings into the group.
+// Copies the built-in ending labels and difficulty strings into the group.
 RESULT Scripts_LoadEndingLabels(
     const FONTS_GLYPH_LOADER *font, const ALLOCATOR *allocator,
     ENDING_LABELS *out);

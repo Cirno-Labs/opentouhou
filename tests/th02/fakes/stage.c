@@ -118,7 +118,7 @@ void Stage_UpdateEffects(void)
 
 void Stage_UpdateEnemies(
     const STAGE_DATA *const data, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
+    const uint8_t difficulty)
 {
     Fake_Called("Stage_UpdateEnemies");
 }

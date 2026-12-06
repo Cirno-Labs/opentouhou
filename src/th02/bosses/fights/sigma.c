@@ -1067,7 +1067,7 @@ static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 
 static void M_MidbossUpdate(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
+    const uint8_t difficulty)
 {
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const int16_t frame = boss->phase_frame;

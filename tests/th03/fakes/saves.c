@@ -14,32 +14,33 @@ RESULT Saves_ImportSettings(
     if (fake_ImportSettings) {
         settings->music = 0;
         settings->keys = 2;
-        settings->rank = 3;
+        settings->difficulty = 3;
     }
     return OK;
 }
 
-void Saves_PrepareSection(
-    HIGH_SCORE_SECTION *const section, uint32_t *const seed,
-    const uint8_t stage, const uint8_t credits)
+void Saves_PrepareList(
+    HIGH_SCORE_LIST *const list, uint32_t *const seed, const uint8_t stage,
+    const uint8_t credits)
 {
 }
 
-RESULT Saves_LoadScores(
+RESULT Saves_LoadHighScores(
     VFS *const original_files, VFS *const user_files, HIGH_SCORES *const out)
 {
-    Fake_Called("Saves_LoadScores");
+    Fake_Called("Saves_LoadHighScores");
     memset(out, 0, sizeof(*out));
     return OK;
 }
 
-RESULT Saves_SaveScores(VFS *const user_files, const HIGH_SCORES *const scores)
+RESULT Saves_SaveHighScores(
+    VFS *const user_files, const HIGH_SCORES *const high_scores)
 {
-    Fake_Called("Saves_SaveScores");
+    Fake_Called("Saves_SaveHighScores");
     return OK;
 }
 
-bool Saves_CharactersUnlocked(const HIGH_SCORES *const scores)
+bool Saves_CharactersUnlocked(const HIGH_SCORES *const high_scores)
 {
     Fake_Called("Saves_CharactersUnlocked");
     return false;

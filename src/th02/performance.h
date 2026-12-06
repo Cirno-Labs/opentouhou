@@ -18,7 +18,7 @@ typedef struct {
 extern const PERFORMANCE *const g_Performance;
 
 // Resets the performance for a new run.
-void Performance_Init(int8_t rank);
+void Performance_Init(int8_t difficulty);
 
 // Raises the value when stage_frame % 1800 is 1500; call it after the
 // frame increment, before Score_Update.
@@ -41,7 +41,7 @@ void Performance_CountDrop(void);
 
 // Returns the skill score with signed-word wrap, clamping item_skill to
 // 0..25 in place.
-int16_t Performance_GetSkill(int8_t rank, uint16_t continues);
+int16_t Performance_GetSkill(int8_t difficulty, uint16_t continues);
 
 // Sets value to the demo's fixed level.
 void Performance_BeginDemo(void);

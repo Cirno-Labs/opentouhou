@@ -13,7 +13,7 @@ static SESSION M_Seed(void)
         .continues_used = 7,
         .bombs = 4,
         .lives = 5,
-        .rank = 3,
+        .difficulty = 3,
         .start_power = 64,
         .music = 2,
         .start_bombs = 1,
@@ -40,7 +40,7 @@ static void M_Check(const SESSION *const actual, const SESSION *const expected)
     CHECK_EQ_INT(actual->continues_used, expected->continues_used);
     CHECK_EQ_INT(actual->bombs, expected->bombs);
     CHECK_EQ_INT(actual->lives, expected->lives);
-    CHECK_EQ_INT(actual->rank, expected->rank);
+    CHECK_EQ_INT(actual->difficulty, expected->difficulty);
     CHECK_EQ_INT(actual->start_power, expected->start_power);
     CHECK_EQ_INT(actual->music, expected->music);
     CHECK_EQ_INT(actual->start_bombs, expected->start_bombs);
@@ -89,7 +89,7 @@ TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
         CHECK(events.save_settings && events.select_shot && !events.enter_main);
         SESSION expected = before;
         expected.stage = extra != 0 ? 5 : 0;
-        expected.rank = extra != 0 ? 4 : 2;
+        expected.difficulty = extra != 0 ? 4 : 2;
         expected.music = 2;
         expected.bombs = expected.start_bombs = extra != 0 ? 1 : 0;
         expected.lives = expected.start_lives = extra != 0 ? 2 : 4;
@@ -126,7 +126,7 @@ TEST(cancelled_start_cannot_apply_an_old_extra_credit_to_a_new_run)
     Session_BeginStart(false);
     CHECK(Session_FinishStart(&settings).select_shot);
     CHECK_EQ_INT(g_Session->stage, 0);
-    CHECK_EQ_INT(g_Session->rank, 2);
+    CHECK_EQ_INT(g_Session->difficulty, 2);
     CHECK_EQ_INT(g_Session->lives, 4);
 }
 
@@ -142,7 +142,7 @@ TEST(demo_start_retains_prior_score_stage_power_and_highest_score)
     expected.bombs = expected.start_bombs = 3;
     expected.lives = expected.start_lives = 2;
     expected.music = 0;
-    expected.rank = 1;
+    expected.difficulty = 1;
     expected.continues_used = 0;
     expected.unused_3 = 0;
     expected.demo_num = -1;
@@ -165,7 +165,7 @@ TEST(main_entry_uses_start_counters_and_preserves_nonzero_power_bits)
         CHECK_EQ_INT(entry.stage, -128);
         CHECK_EQ_INT(entry.lives, -1);
         CHECK_EQ_INT(entry.bombs, -128);
-        CHECK_EQ_INT(entry.rank, 3);
+        CHECK_EQ_INT(entry.difficulty, 3);
         CHECK_EQ_INT(entry.power, power == 0 ? 1 : power);
         CHECK_EQ_INT(entry.performance, 0);
         CHECK_EQ_INT(entry.big_power_override, 0);

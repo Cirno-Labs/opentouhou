@@ -25,7 +25,7 @@
 static const char m_Title[] = "BONUS";
 
 typedef struct {
-    int8_t rank;
+    int8_t difficulty;
     int16_t performance;
     int16_t point_items;
     uint8_t bombs_used;
@@ -55,7 +55,7 @@ static void M_DrawRow(
     const BONUS_ASSETS *const assets, const BONUS_LABEL label,
     const int16_t value)
 {
-    ASSERT(label >= BONUS_RANK && label <= BONUS_EXTRA_TIME);
+    ASSERT(label >= BONUS_DIFFICULTY && label <= BONUS_EXTRA_TIME);
     const uint16_t row =
         label < BONUS_EXTRA_CLEAR ? label : label - BONUS_EXTRA_CLEAR;
     const uint16_t y = 6 + row * 2;
@@ -126,7 +126,7 @@ static void M_Grant(
             M_Positive((int32_t)(uint16_t)(20000u - run->sigma_frames));
         M_Row(assets, BONUS_EXTRA_TIME, &sum, time / 10 * 10);
     } else {
-        M_Row(assets, BONUS_RANK, &sum, M_Word(run->rank * 2000));
+        M_Row(assets, BONUS_DIFFICULTY, &sum, M_Word(run->difficulty * 2000));
         M_Row(
             assets, BONUS_PERFORMANCE, &sum,
             M_Word(((int32_t)run->performance + 16) * 200));
@@ -160,7 +160,7 @@ static RESULT M_Begin(SCENE)
 {
     const SESSION *const session = g_Session;
     const BONUS_RUN run = {
-        .rank = session->rank,
+        .difficulty = session->difficulty,
         .performance = g_Performance->value,
         .point_items = g_Items->point_count,
         .bombs_used = g_Bomb->stage_bombs,

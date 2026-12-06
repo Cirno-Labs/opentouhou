@@ -19,7 +19,7 @@
 #include <string.h>
 
 typedef struct {
-    int8_t rank;
+    int8_t difficulty;
     uint8_t stage;
     uint16_t continues_used;
 } START;
@@ -30,7 +30,7 @@ static void M_Start(void *const arg, void *const data)
     SESSION *const session = data;
     Fake_Called("on_start");
     session->stage = start->stage;
-    session->rank = start->rank;
+    session->difficulty = start->difficulty;
     session->shot_type = 2;
     session->score = 12345;
     session->continues_used = start->continues_used;
@@ -82,7 +82,7 @@ static const char m_StartEnding[] = "Title_Update on_start Ending_Begin";
 
 TEST(starting_at_stage_127_enters_the_ending_with_the_hook_values)
 {
-    START start = { .rank = 1, .stage = 127 };
+    START start = { .difficulty = 1, .stage = 127 };
     M_Begin(&start);
     fake_Title.action = TITLE_MENU_START;
     const INPUT_SAMPLE input = {};
@@ -102,7 +102,7 @@ TEST(starting_at_stage_127_enters_the_ending_with_the_hook_values)
 
 TEST(ending_completion_enters_registration_and_saves_at_tick_end)
 {
-    START start = { .rank = 1, .stage = 127, .continues_used = 1 };
+    START start = { .difficulty = 1, .stage = 127, .continues_used = 1 };
     M_Begin(&start);
     fake_Title.action = TITLE_MENU_START;
     const INPUT_SAMPLE input = { .date = 20261231 };
@@ -123,7 +123,7 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
     fake_Scores = (FAKE_SCORES) { .complete = true, .save_section = true };
     CHECK(M_Tick(&input, trace));
-    CHECK_EQ_STR(trace, "Scores_UpdateEntry Title_Begin Saves_SaveScores");
+    CHECK_EQ_STR(trace, "Scores_UpdateEntry Title_Begin Saves_SaveHighScores");
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     CHECK(*g_ProgramKind != PROGRAM_ENDING);
     CHECK(!Program_Failed());
@@ -133,7 +133,7 @@ TEST(ending_completion_enters_registration_and_saves_at_tick_end)
 TEST(save_and_audio_failures_stop_future_ticks)
 {
     for (unsigned audio = 0; audio < 2; audio++) {
-        START start = { .rank = 1, .stage = 127 };
+        START start = { .difficulty = 1, .stage = 127 };
         M_Begin(&start);
         fake_Title.action = TITLE_MENU_START;
         const INPUT_SAMPLE input = {};
@@ -143,13 +143,13 @@ TEST(save_and_audio_failures_stop_future_ticks)
         Fake_Reset();
         Fake_Return(Ending_Update, 1);
         fake_Scores = (FAKE_SCORES) { .complete = true, .save_section = true };
-        Fake_Return(Saves_SaveScores, audio == 0);
+        Fake_Return(Saves_SaveHighScores, audio == 0);
         Fake_Return(Audio_Failed, audio != 0);
         CHECK(!M_Tick(&input, trace));
         CHECK(Program_Failed());
         const char *const expected = audio == 0
             ? "Ending_Update Scores_BeginEntry Scores_UpdateEntry "
-              "Title_Begin Saves_SaveScores"
+              "Title_Begin Saves_SaveHighScores"
             : "";
         CHECK_EQ_STR(trace, expected);
         CHECK(!M_Tick(&input, trace));
@@ -161,7 +161,7 @@ TEST(save_and_audio_failures_stop_future_ticks)
 
 TEST(quitting_stops_the_program)
 {
-    START start = { .rank = 1, .stage = 127 };
+    START start = { .difficulty = 1, .stage = 127 };
     M_Begin(&start);
     fake_Title.quit = true;
     fake_Title.action = TITLE_MENU_NONE;
@@ -176,7 +176,7 @@ TEST(quitting_stops_the_program)
 TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
 {
     for (unsigned resume = 0; resume < 2; resume++) {
-        START start = { .rank = 1, .stage = 2 };
+        START start = { .difficulty = 1, .stage = 2 };
         M_Begin(&start);
         fake_Title.action = TITLE_MENU_START;
         const INPUT_SAMPLE input = {};
@@ -225,7 +225,7 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
 
 TEST(pause_entry_reads_input_before_its_first_frame_delay)
 {
-    START start = { .rank = 1, .stage = 2 };
+    START start = { .difficulty = 1, .stage = 2 };
     M_Begin(&start);
     fake_Title.action = TITLE_MENU_START;
     INPUT_SAMPLE input = {};
@@ -256,7 +256,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
 {
     for (unsigned extra = 0; extra < 2; extra++) {
         START start = {
-            .rank = extra != 0 ? SESSION_EXTRA_RANK : 1,
+            .difficulty = extra != 0 ? SESSION_EXTRA_DIFFICULTY : 1,
             .stage = extra != 0 ? 5 : 0,
         };
         M_Begin(&start);
@@ -283,7 +283,7 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
             CHECK_EQ_STR(
                 trace,
                 "Bonus_Update Scores_GetMainScore Ending_Begin "
-                "Saves_SaveScores");
+                "Saves_SaveHighScores");
             CHECK_EQ_INT(SceneTest_Bottom(), SCENE_ENDING);
             CHECK_EQ_INT(g_Session->stage, 127);
         } else {

@@ -57,6 +57,7 @@ typedef struct {
 // four rows more than it stores, and they stay absent.
 RESULT Stages_Load(READER *reader, const ALLOCATOR *allocator, STAGE_DATA *out);
 
-// Returns the aimed-shot interval for rank: doubled with signed-word wrap
+// Returns the aimed-shot interval for difficulty: doubled with signed-word wrap
 // on Easy, halved toward negative infinity on Hard and Lunatic.
-int16_t Stages_GetAimedInterval(const STAGE_FORMATION *formation, uint8_t rank);
+int16_t Stages_GetAimedInterval(
+    const STAGE_FORMATION *formation, uint8_t difficulty);

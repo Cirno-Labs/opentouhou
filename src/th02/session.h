@@ -1,20 +1,20 @@
 #pragma once
 
 // The run's state that the original hands from program to program through
-// its resident segment: rank, stage, score, power, lives, bombs and the
+// its resident segment: difficulty, stage, score, power, lives, bombs and the
 // continues used, set up for a new game or an Extra start.
 
 #include "th02/audio.h"
 #include "th02/settings.h"
 
-#define SESSION_EXTRA_RANK 4
+#define SESSION_EXTRA_DIFFICULTY 4
 
 // Raised after shot selection, before MAIN or MAINE starts; data is the
 // SESSION, which a subscriber may change.
 #define PROGRAM_EVENT_START "program/start"
 
 // Names the stages, as session.stage holds them. The main game ends after
-// STAGE_5. The ending runs as STAGE_ENDING, which score records keep for a
+// STAGE_5. The ending runs as STAGE_ENDING, which high scores keep for a
 // clear.
 typedef enum {
     STAGE_1 = 0,
@@ -42,7 +42,7 @@ typedef struct {
     uint16_t continues_used;
     int8_t bombs;
     int8_t lives;
-    int8_t rank;
+    int8_t difficulty;
     int8_t start_power;
     int8_t music;
     uint8_t start_bombs;
@@ -72,7 +72,7 @@ typedef struct {
     int8_t stage;
     int8_t lives;
     int8_t bombs;
-    int8_t rank;
+    int8_t difficulty;
     uint8_t power;
     int16_t performance;
     int16_t big_power_override;
@@ -92,7 +92,7 @@ void Session_CancelStart(void);
 SESSION_EVENTS Session_BeginStart(bool extra);
 
 // Starts the new game, keeping frame, skill, shot, debug and reduced effects;
-// Extra starts at rank 4, stage 5, with two spare lives and one bomb.
+// Extra starts at difficulty 4, stage 5, with two spare lives and one bomb.
 SESSION_EVENTS Session_FinishStart(const SETTINGS *settings);
 
 // Starts a demo, keeping stage, score, power, frame and high score.

@@ -100,7 +100,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
         memset(pixels->pixels, (int)(image + 1), VIDEO_VISIBLE_SIZE);
     }
     f->session.stage = 127;
-    f->session.rank = 1;
+    f->session.difficulty = 1;
     f->session.start_lives = 2;
     f->session.start_bombs = 3;
     f->session.score = 1234567;
@@ -191,7 +191,7 @@ TEST(entry_retains_the_displayed_palette_through_the_initial_wait)
         ENDING_FIXTURE f;
         M_EndingInit(&f);
         if (extra != 0) {
-            f.session.rank = SESSION_EXTRA_RANK;
+            f.session.difficulty = SESSION_EXTRA_DIFFICULTY;
             f.extra_unlocked = true;
         }
         TestPalette_FillColors(0xaa);
@@ -252,7 +252,7 @@ TEST(extra_clear_fades_holds_all_clear_then_waits_on_the_partial_picture)
 {
     ENDING_FIXTURE f;
     M_EndingInit(&f);
-    f.session.rank = SESSION_EXTRA_RANK;
+    f.session.difficulty = SESSION_EXTRA_DIFFICULTY;
     f.extra_unlocked = true;
     f.assets.images.images[ENDING_IMAGE_EXTRA_CLEAR].width = 320;
     f.assets.images.images[ENDING_IMAGE_EXTRA_CLEAR].height = 160;
@@ -305,7 +305,7 @@ TEST(extra_without_normal_clear_markers_skips_the_finish_pictures)
 {
     ENDING_FIXTURE f;
     M_EndingInit(&f);
-    f.session.rank = SESSION_EXTRA_RANK;
+    f.session.difficulty = SESSION_EXTRA_DIFFICULTY;
     for (size_t i = 0; i < 16; i++) {
         f.assets.title_palette[i] = (GFX_COLOR) { 0x22, 0x44, 0x66, 255 };
     }
@@ -642,7 +642,7 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
     }
 }
 
-TEST(ending_labels_decode_the_built_in_text_masks_and_rank_strings)
+TEST(ending_labels_decode_the_built_in_text_masks_and_difficulty_strings)
 {
     ARENA arena;
     Arena_Init(&arena, "ending labels", 65536);
@@ -656,10 +656,10 @@ TEST(ending_labels_decode_the_built_in_text_masks_and_rank_strings)
         CHECK(labels.text[i].count > 0);
         CHECK(labels.text[i].glyphs != nullptr);
     }
-    for (size_t rank = 0; rank < 4; rank++) {
-        CHECK_EQ_INT(labels.ranks[rank][7], 0);
+    for (size_t difficulty = 0; difficulty < 4; difficulty++) {
+        CHECK_EQ_INT(labels.difficulties[difficulty][7], 0);
     }
-    CHECK_EQ_INT(labels.ranks[0][0], 0xcf);
+    CHECK_EQ_INT(labels.difficulties[0][0], 0xcf);
     Arena_Free(&arena);
 
     Arena_Init(&arena, "ending labels fail", 65536);

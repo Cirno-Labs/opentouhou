@@ -28,7 +28,7 @@ static RESULT M_LoadUnlocks(VFS *original, VFS *user, bool *unlocked)
 {
     *unlocked = false;
     HIGH_SCORES scores;
-    MUST(Saves_LoadScores(original, user, &scores));
+    MUST(Saves_LoadHighScores(original, user, &scores));
     *unlocked = Saves_CharactersUnlocked(&scores);
     return OK;
 }
@@ -41,9 +41,10 @@ TEST(all_sections_must_validate_before_any_clear_unlocks_characters)
     VFS *const user = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(user, "", directory, 0, true)));
     uint8_t bytes[824];
-    for (size_t clear_rank = 0; clear_rank < 4; clear_rank++) {
-        for (size_t rank = 0; rank < 4; rank++) {
-            M_Section(bytes + rank * 206, rank == clear_rank);
+    for (size_t clear_difficulty = 0; clear_difficulty < 4;
+         clear_difficulty++) {
+        for (size_t difficulty = 0; difficulty < 4; difficulty++) {
+            M_Section(bytes + difficulty * 206, difficulty == clear_difficulty);
         }
         TestDir_Write(path, bytes, sizeof(bytes));
         bool unlocked = false;
@@ -70,12 +71,12 @@ TEST(a_user_file_has_precedence_over_original_unlocks)
     char *const original_path = TestDir_Join(original_dir, "YUME.NEM");
     char *const user_path = TestDir_Join(user_dir, "YUME.NEM");
     uint8_t bytes[824];
-    for (size_t rank = 0; rank < 4; rank++) {
-        M_Section(bytes + rank * 206, true);
+    for (size_t difficulty = 0; difficulty < 4; difficulty++) {
+        M_Section(bytes + difficulty * 206, true);
     }
     TestDir_Write(original_path, bytes, sizeof(bytes));
-    for (size_t rank = 0; rank < 4; rank++) {
-        M_Section(bytes + rank * 206, false);
+    for (size_t difficulty = 0; difficulty < 4; difficulty++) {
+        M_Section(bytes + difficulty * 206, false);
     }
     TestDir_Write(user_path, bytes, sizeof(bytes));
     VFS *const original = Vfs_Create(&g_HeapAllocator);

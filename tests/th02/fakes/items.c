@@ -12,7 +12,7 @@ void Items_Init(void)
     Fake_Called("Items_Init");
 }
 
-void Items_BeginStage(uint8_t rank)
+void Items_BeginStage(uint8_t difficulty)
 {
     Fake_Called("Items_BeginStage");
 }
@@ -48,7 +48,8 @@ void Items_Invalidate(void)
 }
 
 void Items_Update(
-    uint8_t rank, const PATTERN_BANK *patterns, const POINT_NUMBER_FONT *font)
+    uint8_t difficulty, const PATTERN_BANK *patterns,
+    const POINT_NUMBER_FONT *font)
 {
     Fake_Called("Items_Update");
 }

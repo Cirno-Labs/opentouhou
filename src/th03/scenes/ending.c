@@ -115,7 +115,7 @@ static const char *const m_Names[] = {
     "　朝倉　理香子", " 北白河　ちゆり", " 　岡崎　夢美",
 };
 
-static const char *const m_Ranks[] = {
+static const char *const m_Difficulties[] = {
     "   Ｅａｓｙ",
     " Ｎｏｒｍａｌ",
     "   Ｈａｒｄ",
@@ -164,8 +164,9 @@ RESULT Ending_Load(
     for (size_t i = 0; i < ARRAY_SIZE(m_Names); i++) {
         MUST(Fonts_LoadText(font, m_Names[i], allocator, &out->names[i]));
     }
-    for (size_t i = 0; i < ARRAY_SIZE(m_Ranks); i++) {
-        MUST(Fonts_LoadText(font, m_Ranks[i], allocator, &out->ranks[i]));
+    for (size_t i = 0; i < ARRAY_SIZE(m_Difficulties); i++) {
+        MUST(Fonts_LoadText(
+            font, m_Difficulties[i], allocator, &out->difficulties[i]));
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Digits); i++) {
         MUST(Fonts_LoadGlyph(font, m_Digits[i], &out->digits[i]));
@@ -288,10 +289,10 @@ static void M_Verdict(void)
     const SESSION *const session = m_Ending.session;
     const FONTS_TEXT *const name =
         &m_Ending.assets->names[Session_GetCharacter(session->paletted[0])];
-    const FONTS_TEXT *const rank =
-        &m_Ending.assets->ranks[session->options.rank];
+    const FONTS_TEXT *const difficulty =
+        &m_Ending.assets->difficulties[session->options.difficulty];
     Draw_Text(name->glyphs, name->count, 352, 174, 15 | 0x20);
-    Draw_Text(rank->glyphs, rank->count, 360, 199, 15 | 0x20);
+    Draw_Text(difficulty->glyphs, difficulty->count, 360, 199, 15 | 0x20);
     int16_t x = 408;
     bool seen = false;
     for (int16_t place = 8; place > 0; place--) {
@@ -604,8 +605,8 @@ static void M_Start(
 {
     ASSERT(Session_GetCharacter(session->paletted[0]) >= 0);
     ASSERT(
-        session->options.rank >= DIFFICULTY_EASY
-        && session->options.rank <= DIFFICULTY_LUNATIC);
+        session->options.difficulty >= DIFFICULTY_EASY
+        && session->options.difficulty <= DIFFICULTY_LUNATIC);
     memset(&m_Ending, 0, sizeof(m_Ending));
     m_Ending.assets = assets;
     m_Ending.story = story;

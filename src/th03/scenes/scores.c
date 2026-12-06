@@ -36,7 +36,7 @@ typedef enum {
 
 static struct {
     const SCORES_ASSETS *assets;
-    HIGH_SCORE_SECTION *section;
+    HIGH_SCORE_LIST *list;
     const SESSION *session;
     PALETTE_FADE fade;
     SCORES_PHASE phase;
@@ -90,18 +90,19 @@ RESULT Scores_Load(
         out->background.width != 640 || out->background.height != 400,
         "Invalid score background geometry");
     memcpy(out->palette, out->background.palette, sizeof(out->palette));
-    for (size_t rank = 0; rank < DIFFICULTY_COUNT; rank++) {
+    for (size_t difficulty = 0; difficulty < DIFFICULTY_COUNT; difficulty++) {
         char path[16];
-        snprintf(path, sizeof(path), "RFT%zu.CDG", rank);
+        snprintf(path, sizeof(path), "RFT%zu.CDG", difficulty);
         READER reader;
         MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
         const RESULT result =
-            Sprites_LoadCdg(&reader, allocator, &out->ranks[rank]);
+            Sprites_LoadCdg(&reader, allocator, &out->difficulties[difficulty]);
         Reader_Close(&reader);
         MUST(result);
         FAIL_IF(
-            out->ranks[rank].width != 320 || out->ranks[rank].height != 88
-                || out->ranks[rank].count != 1,
+            out->difficulties[difficulty].width != 320
+                || out->difficulties[difficulty].height != 88
+                || out->difficulties[difficulty].count != 1,
             "Invalid score rank picture");
     }
     const char *const paths[] = { "REGI2.BFT", "REGI1.BFT" };
@@ -143,7 +144,7 @@ static void M_Glyph(
 
 static void M_Row(const size_t place)
 {
-    const HIGH_SCORE_RECORD *const record = &m_Scores.section->records[place];
+    const HIGH_SCORE *const entry = &m_Scores.list->entries[place];
     const int16_t top = 104 + (int16_t)place * 20;
     const bool highlight =
         m_Scores.place < 0 || m_Scores.place == (int8_t)place;
@@ -153,8 +154,8 @@ static void M_Row(const size_t place)
     } else {
         M_Glyph(33 + place, 24, top, highlight);
     }
-    for (size_t letter = 0; letter < HIGH_SCORES_NAME_LENGTH; letter++) {
-        const char byte = record->name[letter];
+    for (size_t letter = 0; letter < HIGH_SCORE_NAME_LENGTH; letter++) {
+        const char byte = entry->name[letter];
         if (byte != ' ') {
             const char *const glyph = strchr(m_Alphabet, byte);
             ASSERT(glyph != nullptr);
@@ -164,13 +165,13 @@ static void M_Row(const size_t place)
         }
     }
     uint8_t digits[10];
-    digits[0] = record->continues;
-    uint32_t score = record->score;
+    digits[0] = entry->continues;
+    uint32_t score = entry->score;
     for (size_t digit = 1; digit <= 8; digit++) {
         digits[digit] = score % 10;
         score /= 10;
     }
-    digits[9] = record->leading_digit;
+    digits[9] = entry->leading_digit;
     bool leading = true;
     for (int32_t digit = 9; digit >= 0; digit--) {
         leading &= digits[digit] == 0;
@@ -179,18 +180,18 @@ static void M_Row(const size_t place)
         }
     }
     const FONTS_TEXT *const name =
-        &m_Scores.assets->characters[record->character];
+        &m_Scores.assets->characters[entry->character];
     Draw_Text(
         name->glyphs, name->count, 456, top + 8, (highlight ? 15 : 4) | 0x20);
     M_Glyph(
-        record->stage == STAGE_CLEAR ? 48 : 32 + record->stage, 568, top,
+        entry->stage == STAGE_CLEAR ? 48 : 32 + entry->stage, 568, top,
         highlight);
 }
 
 static void M_Rows(void)
 {
     Video_CopyPage(0);
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
         M_Row(place);
     }
 }
@@ -204,24 +205,24 @@ static int8_t M_Insert(void)
     for (int32_t digit = 7; digit >= 0; digit--) {
         score = score * 10 + m_Scores.session->scores[0][digit];
     }
-    for (size_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        if (score <= m_Scores.section->records[place].score) {
+    for (size_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        if (score <= m_Scores.list->entries[place].score) {
             continue;
         }
-        HIGH_SCORE_RECORD *const records = m_Scores.section->records;
+        HIGH_SCORE *const entries = m_Scores.list->entries;
         memmove(
-            &records[place + 1], &records[place],
-            (HIGH_SCORES_PLACES - place - 1) * sizeof(*records));
-        HIGH_SCORE_RECORD *const record = &records[place];
-        memset(record->name, ' ', HIGH_SCORES_NAME_LENGTH);
-        record->score = score;
+            &entries[place + 1], &entries[place],
+            (HIGH_SCORE_LIST_SIZE - place - 1) * sizeof(*entries));
+        HIGH_SCORE *const entry = &entries[place];
+        memset(entry->name, ' ', HIGH_SCORE_NAME_LENGTH);
+        entry->score = score;
         ASSERT(m_Scores.session->credits <= 3);
-        record->continues = 3 - m_Scores.session->credits;
+        entry->continues = 3 - m_Scores.session->credits;
         const int32_t character =
             Session_GetCharacter(m_Scores.session->paletted[0]);
         ASSERT(character >= 0);
-        record->character = (uint8_t)character + 1;
-        record->stage = m_Scores.session->stage;
+        entry->character = (uint8_t)character + 1;
+        entry->stage = m_Scores.session->stage;
         return (int8_t)place;
     }
     return -1;
@@ -237,7 +238,7 @@ static void M_Blank(void)
     const int16_t left = 72 + m_Scores.position * 24;
     const int16_t top = 104 + m_Scores.place * 20;
     Video_CopyRect(1, left, top, 32, 32, left, top);
-    m_Scores.section->records[m_Scores.place].name[m_Scores.position] = ' ';
+    m_Scores.list->entries[m_Scores.place].name[m_Scores.position] = ' ';
 }
 
 static void M_Backspace(void)
@@ -298,10 +299,9 @@ static void M_Edit(const uint16_t keys)
         } else if (m_Scores.letter == 46) {
             done = true;
         } else {
-            HIGH_SCORE_RECORD *const record =
-                &m_Scores.section->records[m_Scores.place];
-            record->name[m_Scores.position] = m_Alphabet[m_Scores.letter];
-            full = m_Scores.position == HIGH_SCORES_NAME_LENGTH - 1;
+            HIGH_SCORE *const entry = &m_Scores.list->entries[m_Scores.place];
+            entry->name[m_Scores.position] = m_Alphabet[m_Scores.letter];
+            full = m_Scores.position == HIGH_SCORE_NAME_LENGTH - 1;
             done = full;
             if (!full) {
                 m_Scores.position++;
@@ -337,30 +337,29 @@ static void M_Edit(const uint16_t keys)
 
 static void M_FinishName(void)
 {
-    HIGH_SCORE_RECORD *const record =
-        &m_Scores.section->records[m_Scores.place];
+    HIGH_SCORE *const entry = &m_Scores.list->entries[m_Scores.place];
     bool same = true;
-    for (size_t letter = 1; letter < HIGH_SCORES_NAME_LENGTH; letter++) {
-        same &= record->name[letter] == record->name[0];
+    for (size_t letter = 1; letter < HIGH_SCORE_NAME_LENGTH; letter++) {
+        same &= entry->name[letter] == entry->name[0];
     }
     if (same) {
         memcpy(
-            record->name, m_DefaultNames[record->character - 1],
-            sizeof(record->name));
+            entry->name, m_DefaultNames[entry->character - 1],
+            sizeof(entry->name));
     }
     M_Rows();
 }
 
 static void M_Start(
-    const SCORES_ASSETS *const assets, HIGH_SCORES *const scores,
+    const SCORES_ASSETS *const assets, HIGH_SCORES *const high_scores,
     const SESSION *const session)
 {
     ASSERT(
-        session->options.rank >= DIFFICULTY_EASY
-        && session->options.rank <= DIFFICULTY_LUNATIC);
+        session->options.difficulty >= DIFFICULTY_EASY
+        && session->options.difficulty <= DIFFICULTY_LUNATIC);
     memset(&m_Scores, 0, sizeof(m_Scores));
     m_Scores.assets = assets;
-    m_Scores.section = &scores->sections[session->options.rank];
+    m_Scores.list = &high_scores->lists[session->options.difficulty];
     m_Scores.session = session;
     m_Scores.edge = g_WaitVSync->edges;
     m_Scores.seed = session->seed;
@@ -376,7 +375,8 @@ static void M_Start(
     Palette_SetToneQuiet(0);
     Draw_Picture(&assets->background, 0, 0, false);
     Draw_Sprite(
-        &assets->ranks[session->options.rank], 0, 320, 312, true, false);
+        &assets->difficulties[session->options.difficulty], 0, 320, 312, true,
+        false);
     Palette_Import(assets->palette);
     Palette_Show();
     Video_CopyPage(1);
@@ -421,8 +421,8 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         if (m_Scores.phase == SCORES_FADE_IN) {
             m_Scores.phase = m_Scores.place >= 0 ? SCORES_NAME : SCORES_RELEASE;
         } else {
-            Saves_PrepareSection(
-                m_Scores.section, &m_Scores.seed, m_Scores.session->stage,
+            Saves_PrepareList(
+                m_Scores.list, &m_Scores.seed, m_Scores.session->stage,
                 m_Scores.session->credits);
             events.save_scores = true;
             m_Scores.phase = m_Scores.fade_music ? SCORES_VOLUME : SCORES_DONE;
@@ -472,7 +472,7 @@ RESULT Scores_FlushSaves(void)
         return OK;
     }
     m_SavePending = false;
-    return Saves_SaveScores(Shell_GetUserFiles(), &m_HighScores);
+    return Saves_SaveHighScores(Shell_GetUserFiles(), &m_HighScores);
 }
 
 static SCENE_EVENT M_Next(void)
@@ -517,7 +517,7 @@ static RESULT M_Begin(const SCENE from)
 static RESULT M_Init(void)
 {
     m_SavePending = false;
-    MUST(Saves_LoadScores(
+    MUST(Saves_LoadHighScores(
         Shell_GetFiles(), Shell_GetUserFiles(), &m_HighScores));
     if (Saves_CharactersUnlocked(&m_HighScores)) {
         Session_UnlockCharacters();

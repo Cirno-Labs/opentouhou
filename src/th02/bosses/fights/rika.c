@@ -58,15 +58,16 @@ static void M_Put(
         M_Pattern(patterns, boss->sprite), m_Rika.current.x, m_Rika.current.y);
 }
 
-static void M_Move(BOSS_STATE *const boss, const uint8_t rank)
+static void M_Move(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     RIKA *const rika = &m_Rika;
     int16_t *const left = &boss->position[g_PlayfieldPages->back].x;
     if (rika->phase == RIKA_SWEEP) {
         if (boss->phase_frame < 16) {
             if ((boss->phase_frame & 3) == 0) {
-                const uint8_t angle =
-                    rank >= DIFFICULTY_HARD ? (uint8_t)boss->phase_frame : 0;
+                const uint8_t angle = difficulty >= DIFFICULTY_HARD
+                    ? (uint8_t)boss->phase_frame
+                    : 0;
                 Bullets_AddPellets(
                     g_PlayfieldPages->back, 228, 112, angle, BULLET_RING16,
                     Math16_Wrap(boss->phase_frame * 4 + 40));
@@ -275,7 +276,7 @@ static bool M_MidbossInvalidate(BOSS_STATE *const boss)
 
 static void M_MidbossUpdate(
     BOSS_STATE *const boss, const PATTERN_BANK *const patterns,
-    const uint8_t rank)
+    const uint8_t difficulty)
 {
     RIKA_MIDBOSS *const midboss = &m_Midboss;
     ENTITY_POINT *const position = &boss->position[g_PlayfieldPages->back];
@@ -359,7 +360,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     if (m_Rika.current.y >= 400) {
         m_Rika.current.y -= 400;
     }
-    const bool easy = session->rank == DIFFICULTY_EASY;
+    const bool easy = session->difficulty == DIFFICULTY_EASY;
     m_Rika.first_pattern = easy ? BULLET_AIMED : BULLET_FAN3_MEDIUM_AIMED;
     m_Rika.second_pattern = BULLET_FAN5_WIDE;
     m_Rika.mirrored_pattern = easy ? BULLET_SINGLE : BULLET_FAN2_MEDIUM;
@@ -382,11 +383,11 @@ static BOSS_RESULT M_Update(
     BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
 {
     const PATTERN_BANK *const patterns = fight->patterns;
-    const uint8_t rank = (uint8_t)g_Session->rank;
+    const uint8_t difficulty = (uint8_t)g_Session->difficulty;
     Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(m_Rika.current.x + 24), 48 });
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->defeated == 0) {
-        M_Move(boss, rank);
+        M_Move(boss, difficulty);
         m_Rika.current.x = boss->position[g_PlayfieldPages->back].x;
         if (!M_Hit(boss, patterns)) {
             M_Put(boss, patterns);
