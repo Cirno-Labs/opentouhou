@@ -218,7 +218,7 @@ static void M_TitleUpdate(void)
     m_Fixture.title_event = M_NO_EVENT;
     if (event == SCENE_EVENT_START) {
         Session_Reseed(1);
-        Session_Begin(SESSION_START, &g_Settings);
+        Session_Begin(SESSION_START, g_Settings);
         Score_SyncSession();
     } else if (event == SCENE_EVENT_SHUTDOWN && m_Fixture.queue_on_quit) {
         m_Fixture.saves->pending[0] = true;

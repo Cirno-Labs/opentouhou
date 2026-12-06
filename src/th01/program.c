@@ -62,14 +62,20 @@ static RESULT M_OpenFont(FONT_ROM **const out)
         "shnmk16.bdf with shnm8x16r.bdf, in opentouhou/fonts/");
 }
 
+static RESULT M_ImportSettings(VFS *const files)
+{
+    SETTINGS settings = *g_Settings;
+    MUST(Settings_ImportOriginal(files, Shell_GetUserFiles(), &settings));
+    Settings_Set(&settings);
+    return OK;
+}
+
 static RESULT M_LoadAssets(void)
 {
     VFS *const vfs = Shell_GetFiles();
     RESULT result = OK;
     if (IS_OK(result)) {
-        Result_Log(
-            Settings_ImportOriginal(vfs, Shell_GetUserFiles(), &g_Settings),
-            LOG_LEVEL_WARNING);
+        Result_Log(M_ImportSettings(vfs), LOG_LEVEL_WARNING);
         READER reader;
         result = Vfs_Open(vfs, "TOUHOU.DAT", VFS_STREAM, &reader);
         if (IS_OK(result)) {

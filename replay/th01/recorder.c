@@ -82,8 +82,10 @@ static RESULT M_Start(void)
 {
     MUST(ShellBuiltin_Mount(Shell_GetFiles()));
     MUST(ShellFonts_Reset(false));
-    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
-    g_Settings.fix_debouncing = false;
+    Settings_Reset();
+    SETTINGS settings = *g_Settings;
+    settings.fix_debouncing = false;
+    Settings_Set(&settings);
     m_StartApplied = false;
     m_InGameplay = false;
     m_Setbacks = 0;

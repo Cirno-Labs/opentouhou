@@ -199,7 +199,7 @@ static void M_ExitFade(void)
     if (m_Title.fade.remaining != 0) {
         return;
     }
-    Session_Begin(m_Title.exit_kind, &g_Settings);
+    Session_Begin(m_Title.exit_kind, g_Settings);
     if (m_Title.exit_kind == SESSION_START) {
         Session_Announce();
     }
