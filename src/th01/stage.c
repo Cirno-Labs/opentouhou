@@ -89,12 +89,13 @@ void Stage_HitTestCards(void)
         STAGE_CARD *const card = &objects->cards[i];
         const int32_t dx = card->left - g_Orb->left;
         const int32_t dy = card->top - g_Orb->top;
-        if (((dx > -24 && dx < 24 && dy > -24 && dy < 24)
-             && card->flag == STAGE_CARD_ALIVE)
-            || (g_Player->bomb_damaging
-                && g_Player->bomb_frame % (uint32_t)objects->card_count
-                    == (uint32_t)i
-                && Random_U15() % 4 != 0 && card->flag == STAGE_CARD_ALIVE)) {
+        const bool alive = card->flag == STAGE_CARD_ALIVE;
+        const bool touched = dx > -24 && dx < 24 && dy > -24 && dy < 24;
+        const bool bomb_turn = g_Player->bomb_damaging
+            && g_Player->bomb_frame % (uint32_t)objects->card_count
+                == (uint32_t)i;
+        if ((touched && alive)
+            || (bomb_turn && Random_U15() % 4 != 0 && alive)) {
             card->flag = STAGE_CARD_FLIPPING;
             const bool lunatic = (DIFFICULTY)g_Session->settings.difficulty
                 == DIFFICULTY_LUNATIC;

@@ -408,10 +408,11 @@ static void M_Entrance(
         if (m_YuugenMagan.status.frame == 240) {
             M_Active(31, false);
         }
-        if ((m_YuugenMagan.status.frame == 240
-             && g_Session->settings.difficulty == DIFFICULTY_HARD)
-            || (m_YuugenMagan.status.frame == 260
-                && g_Session->settings.difficulty == DIFFICULTY_LUNATIC)) {
+        const bool hard_volley = m_YuugenMagan.status.frame == 240
+            && g_Session->settings.difficulty == DIFFICULTY_HARD;
+        const bool lunatic_volley = m_YuugenMagan.status.frame == 260
+            && g_Session->settings.difficulty == DIFFICULTY_LUNATIC;
+        if (hard_volley || lunatic_volley) {
             M_Group(assets, miko, 4, PELLET_GROUP_FIVE_WIDE_AIMED, 54, true);
             M_Group(assets, miko, 3, PELLET_GROUP_FIVE_WIDE_AIMED, 54, true);
             M_Group(assets, miko, 2, PELLET_GROUP_FIVE_WIDE_AIMED, 54, true);
@@ -502,20 +503,18 @@ static void M_Missiles(
             m_YuugenMagan.subphase =
                 (int16_t)((Random_U15() % (clock ? 2 : 3)) * 4 + 1);
             m_YuugenMagan.target_left = Math16_Wrap(g_Player->left - 8);
-            m_YuugenMagan.angle =
-                (uint8_t)(Math16_Angle(
-                              Math16_Wrap(400 - m_YuugenMagan.eyes[2].top + 28),
-                              Math16_Wrap(
-                                  m_YuugenMagan.target_left
-                                  - m_YuugenMagan.eyes[2].left + 28))
-                          - 16);
-            m_YuugenMagan.angle_southeast =
-                (uint8_t)(Math16_Angle(
-                              Math16_Wrap(400 - m_YuugenMagan.eyes[3].top + 28),
-                              Math16_Wrap(
-                                  m_YuugenMagan.target_left
-                                  - m_YuugenMagan.eyes[3].left + 28))
-                          + 16);
+            const uint8_t eye2_aim = Math16_Angle(
+                Math16_Wrap(400 - m_YuugenMagan.eyes[2].top + 28),
+                Math16_Wrap(
+                    m_YuugenMagan.target_left - m_YuugenMagan.eyes[2].left
+                    + 28));
+            m_YuugenMagan.angle = (uint8_t)(eye2_aim - 16);
+            const uint8_t eye3_aim = Math16_Angle(
+                Math16_Wrap(400 - m_YuugenMagan.eyes[3].top + 28),
+                Math16_Wrap(
+                    m_YuugenMagan.target_left - m_YuugenMagan.eyes[3].left
+                    + 28));
+            m_YuugenMagan.angle_southeast = (uint8_t)(eye3_aim + 16);
         }
         if (m_YuugenMagan.status.frame % 8 == 0) {
             M_FireMissiles(assets, miko);
@@ -646,9 +645,10 @@ static void M_Lasers(
         m_YuugenMagan.eyes[4].image = 1;
     }
     const int16_t iteration = m_YuugenMagan.subphase / 2;
-    if (!((m_YuugenMagan.status.frame == 40 && m_YuugenMagan.subphase % 2 == 0)
-          || m_YuugenMagan.subphase % 2 == 1)
-        || iteration > 2) {
+    const bool active =
+        (m_YuugenMagan.status.frame == 40 && m_YuugenMagan.subphase % 2 == 0)
+        || m_YuugenMagan.subphase % 2 == 1;
+    if (!active || iteration > 2) {
         return;
     }
     if (m_YuugenMagan.subphase % 2 == 0) {

@@ -775,9 +775,8 @@ static void M_Spray(const MIMA_ASSETS *const assets, const PTN *const miko)
         if (sq->radius < 80) {
             sq->radius += 8;
         } else if (m_Mima.status.frame > 180) {
-            m_Mima.pellet_angle =
-                (uint8_t)(m_Mima.pellet_angle
-                          + (m_Mima.status.frame > 270 ? 12 : -12));
+            const int32_t turn = m_Mima.status.frame > 270 ? 12 : -12;
+            m_Mima.pellet_angle = (uint8_t)(m_Mima.pellet_angle + turn);
             for (int32_t i = 0; i < 4; i++) {
                 M_Add(
                     assets, miko, x[i], y[i], m_Mima.pellet_angle,

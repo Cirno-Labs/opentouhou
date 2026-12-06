@@ -92,17 +92,17 @@ static void M_WriteByte(
     const uint8_t mask = (uint8_t)(1u << target);
     for (int32_t bit = 0; bit < 8; bit++) {
         uint8_t *const pixel = &g_Video->pages[page][byte * 8 + bit];
-        *pixel = (uint8_t)((*pixel & ~mask)
-                           | ((value & (0x80u >> bit)) != 0 ? mask : 0));
+        const int32_t set = (value & (0x80u >> bit)) != 0 ? mask : 0;
+        *pixel = (uint8_t)((*pixel & ~mask) | set);
     }
 }
 
 static uint16_t M_ReadWord(
     const int32_t page, const int32_t plane, const uint16_t offset)
 {
-    return (uint16_t)(M_ReadByte(page, plane, offset)
-                      | (uint16_t)M_ReadByte(page, plane, (uint32_t)offset + 1)
-                          << 8);
+    const uint8_t low = M_ReadByte(page, plane, offset);
+    const uint8_t high = M_ReadByte(page, plane, (uint32_t)offset + 1);
+    return (uint16_t)(low | high << 8);
 }
 
 static void M_WriteWord(
@@ -195,32 +195,32 @@ static void M_Full(
                     }
                     Video_SelectDrawingPage(0);
                     for (int32_t plane = 0; plane < 4; plane++) {
+                        const uint16_t sprite =
+                            M_SourceWord(sprites, image, source, plane);
                         M_WriteWord(
                             0, plane, address,
-                            (uint16_t)(background[plane]
-                                       | M_SourceWord(
-                                           sprites, image, source, plane)));
+                            (uint16_t)(background[plane] | sprite));
                     }
                 } else if (kind == BOSS_ERASE) {
                     Video_SelectDrawingPage(0);
                     M_EraseWord(0, address, coverage);
                     for (int32_t plane = 0; plane < 4; plane++) {
+                        const int32_t back =
+                            M_ReadWord(1, plane, address) & coverage;
                         M_WriteWord(
                             0, plane, address,
-                            (uint16_t)(M_ReadWord(0, plane, address)
-                                       | (M_ReadWord(1, plane, address)
-                                          & coverage)));
+                            (uint16_t)(M_ReadWord(0, plane, address) | back));
                     }
                 } else if (coverage != 0 || kind == BOSS_ANIMATION_PUT) {
                     M_EraseWord(g_Video->drawing_page, address, coverage);
                     for (int32_t plane = 0; plane < 4; plane++) {
+                        const uint16_t under =
+                            M_ReadWord(g_Video->drawing_page, plane, address);
+                        const uint16_t sprite =
+                            M_SourceWord(sprites, image, source, plane);
                         M_WriteWord(
                             g_Video->drawing_page, plane, address,
-                            (uint16_t)(M_ReadWord(
-                                           g_Video->drawing_page, plane,
-                                           address)
-                                       | M_SourceWord(
-                                           sprites, image, source, plane)));
+                            (uint16_t)(under | sprite));
                     }
                 }
             }
@@ -267,10 +267,10 @@ static void M_Line(
             const uint16_t address = (uint16_t)offset;
             if (restore) {
                 const uint16_t alpha = (uint16_t)~coverage;
+                const uint32_t wide = alpha;
                 const uint16_t rotated = shift == 0
                     ? alpha
-                    : (uint16_t)(((uint32_t)alpha >> shift)
-                                 | ((uint32_t)alpha << (16 - shift)));
+                    : (uint16_t)((wide >> shift) | (wide << (16 - shift)));
                 uint16_t background[4];
                 for (int32_t plane = 0; plane < 4; plane++) {
                     background[plane] = M_ReadWord(1, plane, address) & rotated;
@@ -299,10 +299,10 @@ static void M_Line(
                     for (int32_t part = 0; part < (shift == 0 ? 1 : 2);
                          part++) {
                         for (int32_t plane = 0; plane < 4; plane++) {
+                            const uint16_t sprite_word =
+                                M_SourceWord(sprites, image, source, plane);
                             const uint8_t value =
-                                (uint8_t)(M_SourceWord(
-                                              sprites, image, source, plane)
-                                          >> (byte * 8));
+                                (uint8_t)(sprite_word >> (byte * 8));
                             const uint32_t at = (uint32_t)address + byte + part;
                             const uint8_t dots = part == 0
                                 ? value >> shift

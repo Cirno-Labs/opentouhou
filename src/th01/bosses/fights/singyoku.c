@@ -171,9 +171,9 @@ static void M_Half(void)
                 Math16_Wrap(m_Singyoku.sphere.left + 44),
                 Math16_Wrap(m_Singyoku.sphere.top + 44), m_Singyoku.angle, 50,
                 PELLET_REGULAR, 0);
-            m_Singyoku.angle = (uint8_t)(m_Singyoku.angle
-                                         - m_Singyoku.direction * 128
-                                             / m_Singyoku.pattern_state);
+            const int32_t turn =
+                m_Singyoku.direction * 128 / m_Singyoku.pattern_state;
+            m_Singyoku.angle = (uint8_t)(m_Singyoku.angle - turn);
         }
     } else {
         m_Singyoku.status.frame = 0;

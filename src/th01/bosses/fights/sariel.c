@@ -1008,11 +1008,10 @@ static bool M_Gust(const SARIEL_ASSETS *const assets)
                 break;
             }
             if (offset >= 0 && offset / 80 == m_Sariel.gust.offset / 80) {
-                masks[stripe] =
-                    (uint16_t)(M_CompareByte(assets, offset)
-                               | (uint16_t)M_CompareByte(
-                                     assets, Math16_Wrap(offset + 1))
-                                   << 8);
+                const uint8_t low = M_CompareByte(assets, offset);
+                const uint8_t high =
+                    M_CompareByte(assets, Math16_Wrap(offset + 1));
+                masks[stripe] = (uint16_t)(low | high << 8);
             }
         }
         for (int32_t stripe = 0; stripe < 5; stripe++) {
@@ -1021,10 +1020,10 @@ static bool M_Gust(const SARIEL_ASSETS *const assets)
                 break;
             }
             if (offset >= 0 && offset / 80 == m_Sariel.gust.offset / 80) {
+                const int32_t shade = stripe > 2 ? 4 - stripe : stripe;
                 M_MaskedByte(
                     assets, offset, (uint8_t)masks[stripe],
-                    (uint8_t)(m_Sariel.gust.color
-                              + (stripe > 2 ? 4 - stripe : stripe)));
+                    (uint8_t)(m_Sariel.gust.color + shade));
             }
         }
         for (int32_t stripe = 0; stripe < m_Sariel.gust.id + 2; stripe++) {
@@ -2670,9 +2669,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         && m_Sariel.status.phase != SARIEL_PHASE_SECOND_FORM) {
         return true;
     }
-    if ((m_Sariel.status.phase == SARIEL_PHASE_BIRDS
-         || m_Sariel.status.phase == SARIEL_PHASE_SECOND_FORM)
-        && !m_Sariel.hp_bar_filled) {
+    const bool fills_hp_bar = m_Sariel.status.phase == SARIEL_PHASE_BIRDS
+        || m_Sariel.status.phase == SARIEL_PHASE_SECOND_FORM;
+    if (fills_hp_bar && !m_Sariel.hp_bar_filled) {
         m_Sariel.hp_bar_filled =
             HudHp_Increment(m_Sariel.status.hp, m_Sariel.status.frame);
     }
@@ -2691,9 +2690,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     } else if (m_Sariel.status.phase == SARIEL_PHASE_SECOND_FORM) {
         M_SarielHorizontal(assets);
     }
-    if ((m_Sariel.status.phase == SARIEL_PHASE_BIRDS
-         || m_Sariel.status.phase == SARIEL_PHASE_VERTICAL_BIRDS)
-        && !M_BirdsUpdate(assets, tick)) {
+    const bool birds = m_Sariel.status.phase == SARIEL_PHASE_BIRDS
+        || m_Sariel.status.phase == SARIEL_PHASE_VERTICAL_BIRDS;
+    if (birds && !M_BirdsUpdate(assets, tick)) {
         return false;
     }
     if (!M_Pattern(assets)) {

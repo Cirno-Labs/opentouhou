@@ -168,8 +168,9 @@ static uint8_t M_ShiftByte(
         return (uint8_t)(low >> ((uint32_t)first_bit & 31u));
     }
     if (byte == 1) {
-        return (uint8_t)((low << ((uint32_t)(8 - first_bit) & 31u))
-                         | (high >> ((uint32_t)(8 + first_bit) & 31u)));
+        const uint32_t from_low = low << ((uint32_t)(8 - first_bit) & 31u);
+        const uint32_t from_high = high >> ((uint32_t)(8 + first_bit) & 31u);
+        return (uint8_t)(from_low | from_high);
     }
     return byte == 2 ? (uint8_t)(high >> ((uint32_t)first_bit & 31u)) : 0;
 }
