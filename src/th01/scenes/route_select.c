@@ -3,11 +3,14 @@
 #include "th01/assets/loaders/route_select.h"
 #include "th01/assets/state.h"
 #include "th01/audio.h"
+#include "th01/display/palette.h"
 #include "th01/display/video.h"
 #include "th01/gameplay.h"
+#include "th01/player.h"
 #include "th01/program.h"
 #include "th01/session.h"
 #include "th01/stage.h"
+#include "th01/wait.h"
 
 #include <string.h>
 
