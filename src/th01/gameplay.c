@@ -9,7 +9,6 @@
 #include "th01/display/palette.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
-#include "th01/display/tram.h"
 #include "th01/display/video.h"
 #include "th01/extend.h"
 #include "th01/hud.h"
@@ -159,13 +158,13 @@ void Gameplay_Sense(const INPUT_SAMPLE *const raw)
 
 void Gameplay_Draw(
     const char *const text, const int32_t left, const int32_t top,
-    const uint8_t color, const GAME_TEXT_WEIGHT weight, const bool clear)
+    const uint8_t color, const DRAW_TEXT_WEIGHT weight, const bool clear)
 {
-    const GAME_TEXT_STYLE style = {
+    const DRAW_TEXT_STYLE style = {
         .weight = weight,
         .clear_background = clear,
     };
-    Text_Draw(&m_Assets->menu_font, text, left, top, color, &style);
+    Draw_Text(&m_Assets->menu_font, text, left, top, color, &style);
 }
 
 static void M_BossSetup(const uint64_t host_tick)
@@ -184,22 +183,23 @@ static void M_BossSetup(const uint64_t host_tick)
 
 static void M_Line(const char *const text)
 {
-    const GAME_TEXT_GLYPH *glyphs[5];
+    const DRAW_TEXT_GLYPH *glyphs[5];
     int32_t count = 0;
     for (; text[count] != '\0'; count++) {
         ASSERT(count < 5);
-        glyphs[count] = Text_Find(&m_Assets->menu_font, (uint8_t)text[count]);
+        glyphs[count] =
+            Draw_FindGlyph(&m_Assets->menu_font, (uint8_t)text[count]);
     }
-    Tram_PutLine16(glyphs, count, TRAM_RED, TRAM_BLACK);
-    Tram_Fill((GFX_RECT) { 0, 336, 640, 64 }, TRAM_BLACK);
+    Text_PutLine16(glyphs, count, TRAM_RED, TRAM_BLACK);
+    Text_FillAttributes(0, 21, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
 }
 
 static void M_TitleChar(void)
 {
     const uint32_t chars[] = { 0x6771, 0x65b9, 0x2605, 0x9748, 0x7570, 0x4f1d };
     Audio_PlayEffect(SOUND_EFFECT_TITLE_TEXT);
-    Tram_PutKanji16Reverse(
-        Text_Find(&m_Assets->menu_font, chars[m_TitleFrame]));
+    Text_PutKanji16Reverse(
+        Draw_FindGlyph(&m_Assets->menu_font, chars[m_TitleFrame]));
 }
 
 static void M_StageBackground(void)
@@ -345,11 +345,11 @@ static GAMEPLAY_STAGE_START M_StepStageStart(
         }
         {
             const uint32_t number = (uint32_t)(g_Session->stage_id + 1);
-            const GAME_TEXT_GLYPH *glyphs[] = {
-                Text_Find(&m_Assets->menu_font, '0' + number / 10),
-                Text_Find(&m_Assets->menu_font, '0' + number % 10),
+            const DRAW_TEXT_GLYPH *glyphs[] = {
+                Draw_FindGlyph(&m_Assets->menu_font, '0' + number / 10),
+                Draw_FindGlyph(&m_Assets->menu_font, '0' + number % 10),
             };
-            Tram_PutLine16(glyphs, 2, TRAM_RED, TRAM_BLACK);
+            Text_PutLine16(glyphs, 2, TRAM_RED, TRAM_BLACK);
         }
         m_StagePhase = GP_STAGE_NUMBER;
         return GAMEPLAY_STAGE_START_RUNNING;
@@ -357,7 +357,7 @@ static GAMEPLAY_STAGE_START M_StepStageStart(
         if (!Wait_DelayReady(35)) {
             return GAMEPLAY_STAGE_START_WAIT;
         }
-        Tram_Clear();
+        Text_Clear();
         M_StageReady();
         return GAMEPLAY_STAGE_START_DONE;
     }
@@ -703,7 +703,7 @@ void Gameplay_Init(
     StageObjects_Prepare(allocator);
     Hud_Init(allocator);
     HudHp_Init(allocator);
-    Tram_Init(allocator);
+    Text_InitRam();
     Palette_Init();
     Hud_Load(&assets->hud, Gameplay_StageSprites(), &assets->hud_font);
 }
@@ -736,8 +736,8 @@ void Gameplay_Reset(void)
     Input_Init();
     StageTimer_Init();
     Wait_BeginProgram();
-    Tram_Clear();
-    Tram_SetVisible(true);
+    Text_Clear();
+    Text_SetVisible(true);
     BossEntity_Init();
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
         BossStrategy_Get(boss)->init();

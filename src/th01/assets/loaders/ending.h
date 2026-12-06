@@ -3,8 +3,9 @@
 // Loads what the ending draws: its sheets and the glyphs of its story and
 // results.
 
-#include "th01/display/text.h"
+#include "th01/display/draw.h"
 
+#include "core/text/font_rom.h"
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"
 
@@ -12,7 +13,7 @@
 
 typedef struct {
     PI_IMAGE sheets[ENDING_SHEET_COUNT];
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
 } ENDING_ASSETS;
 
 // Loads all ending sheets, the score background and glyphs from rom.

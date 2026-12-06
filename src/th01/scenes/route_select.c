@@ -3,6 +3,7 @@
 #include "th01/assets/loaders/route_select.h"
 #include "th01/assets/state.h"
 #include "th01/audio.h"
+#include "th01/display/draw.h"
 #include "th01/display/palette.h"
 #include "th01/display/video.h"
 #include "th01/gameplay.h"
@@ -68,9 +69,9 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     Palette_Set(&saved);
     Video_SelectDrawingPage(1);
     Video_Clear(0);
-    const GAME_TEXT_STYLE style = { .clear_background = true };
+    const DRAW_TEXT_STYLE style = { .clear_background = true };
     for (int32_t line = 0; line < 5; line++) {
-        Text_Draw(
+        Draw_Text(
             assets->font, m_Lines[line].text, 0, line * 32, m_Lines[line].color,
             &style);
     }

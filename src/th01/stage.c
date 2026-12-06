@@ -2,6 +2,7 @@
 
 #include "th01/audio.h"
 #include "th01/bosses/boss.h"
+#include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/pellets.h"
@@ -24,7 +25,7 @@ static STAGE_ORB_COMPOSITE m_OrbComposite;
 
 const STAGE_STATE *const g_Stage = &m_Stage;
 
-static void M_ScorePopups(const GAME_TEXT_FONT *const font)
+static void M_ScorePopups(const DRAW_TEXT_FONT *const font)
 {
     const STAGE_OBJECTS *const objects = g_StageObjects;
     for (int32_t i = 0; i < objects->card_count; i++) {
@@ -59,19 +60,19 @@ static void M_ScorePopups(const GAME_TEXT_FONT *const font)
                 text[count - 1 - x] = tmp;
             }
             text[count] = '\0';
-            const GAME_TEXT_STYLE style = { .weight = GAME_TEXT_BOLD };
-            Text_Draw(
+            const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_BOLD };
+            Draw_Text(
                 font, text, card->left + offset, card->top + 8 - popup_y, 7,
                 &style);
         }
     }
 }
 
-RESULT Stage_ValidateScoreFont(const GAME_TEXT_FONT *const font)
+RESULT Stage_ValidateScoreFont(const DRAW_TEXT_FONT *const font)
 {
     FAIL_IF(font == nullptr, "Missing stage score font");
     for (uint32_t c = '0'; c <= '9'; c++) {
-        const GAME_TEXT_GLYPH *const glyph = Text_Find(font, c);
+        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(font, c);
         FAIL_IF(
             glyph == nullptr || glyph->width != 8,
             "Missing halfwidth stage score digit");
@@ -124,7 +125,7 @@ void Stage_HitTestCards(void)
 }
 
 void Stage_UpdateCards(
-    const PTN *const sprites, const GAME_TEXT_FONT *const font)
+    const PTN *const sprites, const DRAW_TEXT_FONT *const font)
 {
     const STAGE_OBJECTS *const objects = g_StageObjects;
     M_ScorePopups(font);
@@ -410,7 +411,7 @@ void Stage_UpdateObstacles(const PTN *const sprites, const bool reset)
 }
 
 bool Stage_BeginOrbComposite(
-    const PTN *const sprites, const GAME_TEXT_FONT *const font,
+    const PTN *const sprites, const DRAW_TEXT_FONT *const font,
     const PELLET_ASSETS *const pellet_assets)
 {
     ASSERT(!m_OrbComposite.active);
@@ -424,7 +425,7 @@ bool Stage_BeginOrbComposite(
 }
 
 bool Stage_ResumeOrbComposite(
-    const PTN *const sprites, const GAME_TEXT_FONT *const font,
+    const PTN *const sprites, const DRAW_TEXT_FONT *const font,
     const PELLET_ASSETS *const pellet_assets)
 {
     if (!m_OrbComposite.active) {

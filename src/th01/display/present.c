@@ -1,6 +1,6 @@
 #include "th01/display/present.h"
 
-#include "th01/display/tram.h"
+#include "th01/display/text.h"
 #include "th01/display/video.h"
 
 #include "core/gfx.h"

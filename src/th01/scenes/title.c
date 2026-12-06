@@ -2,6 +2,7 @@
 
 #include "th01/assets/state.h"
 #include "th01/audio.h"
+#include "th01/display/draw.h"
 #include "th01/display/palette.h"
 #include "th01/input.h"
 #include "th01/menu.h"
@@ -61,10 +62,10 @@ static void M_Image(const PI_IMAGE *const image, const int32_t key)
 
 static void M_Text(
     const char *const text, const int32_t left, const int32_t top,
-    const uint8_t color, const GAME_TEXT_WEIGHT weight)
+    const uint8_t color, const DRAW_TEXT_WEIGHT weight)
 {
-    const GAME_TEXT_STYLE style = { .weight = weight };
-    Text_Draw(&g_Assets->title.font, text, left, top, color, &style);
+    const DRAW_TEXT_STYLE style = { .weight = weight };
+    Draw_Text(&g_Assets->title.font, text, left, top, color, &style);
 }
 
 static int32_t M_Top(const int32_t count)
@@ -76,7 +77,7 @@ static void M_Choice(const int32_t choice, const uint8_t color)
 {
     M_Text(
         m_MainMenuItems[choice], 244, M_Top(4) + choice * 20, color,
-        GAME_TEXT_BLACK);
+        DRAW_TEXT_BLACK);
 }
 
 static void M_Lines(void)
@@ -160,7 +161,7 @@ static void M_Prompt(void)
 {
     if (Wait_DelayReady(1)) {
         if (m_Title.prompt_frame % 70 < 50) {
-            M_Text(m_Prompt, 244, M_Top(1), 15, GAME_TEXT_BOLD);
+            M_Text(m_Prompt, 244, M_Top(1), 15, DRAW_TEXT_BOLD);
         } else {
             Video_RestoreRect16((GFX_RECT) { 244, M_Top(1), 120, 16 });
         }

@@ -1,5 +1,7 @@
 #include "th01/assets/loaders/route_select.h"
 
+#include "th01/assets/loaders/fonts.h"
+#include "th01/display/draw.h"
 #include "th01/orb.h"
 
 // The code points of the five route labels.
@@ -8,9 +10,9 @@ static const char m_CodePoints[] =
 
 RESULT RouteSelectAssets_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    GAME_TEXT_FONT *const out)
+    DRAW_TEXT_FONT *const out)
 {
-    return Text_Load(rom, m_CodePoints, allocator, out);
+    return Fonts_LoadText(rom, m_CodePoints, allocator, out);
 }
 
 RESULT RouteSelectAssets_Validate(const ROUTE_SELECT_ASSETS *const assets)
@@ -32,7 +34,7 @@ RESULT RouteSelectAssets_Validate(const ROUTE_SELECT_ASSETS *const assets)
     for (const uint8_t *p = (const uint8_t *)m_CodePoints; *p != 0; p += 3) {
         const uint32_t cp = ((uint32_t)(p[0] & 15) << 12)
             | ((uint32_t)(p[1] & 63) << 6) | (p[2] & 63);
-        const GAME_TEXT_GLYPH *const glyph = Text_Find(assets->font, cp);
+        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(assets->font, cp);
         FAIL_IF(
             glyph == nullptr || glyph->width != 16,
             "Missing fullwidth route glyph");

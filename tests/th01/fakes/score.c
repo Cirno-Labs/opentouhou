@@ -2,6 +2,8 @@
 
 #include "tests/th01/fakes/fake.h"
 
+#include "core/text/font_rom.h"
+
 RESULT Score_LoadAssets(
     VFS *vfs, VFS *user_files, const FONT_ROM *rom, const ALLOCATOR *allocator,
     SCORE_ASSETS *out)

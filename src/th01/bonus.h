@@ -1,11 +1,13 @@
 #pragma once
 
+#include "th01/display/draw.h"
 #include "th01/display/palette.h"
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/stage_timer.h"
 #include "th01/wait.h"
 
+#include "core/text/font_rom.h"
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"
 
@@ -42,20 +44,20 @@ RESULT Bonus_LoadStageAssets(
 
 // Caches stage labels and fullwidth numerals from rom.
 RESULT Bonus_LoadFont(
-    const FONT_ROM *rom, const ALLOCATOR *allocator, GAME_TEXT_FONT *out);
+    const FONT_ROM *rom, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
 RESULT Bonus_ValidateStageAssets(
-    const BONUS_STAGE_ASSETS *assets, const GAME_TEXT_FONT *font);
+    const BONUS_STAGE_ASSETS *assets, const DRAW_TEXT_FONT *font);
 
 // Starts the bonus for ordinary stage 1..20, not a multiple of five.
 // Keep the bindings and resources stable until done.
 bool Bonus_BeginStage(
-    const BONUS_STAGE_ASSETS *stage, const GAME_TEXT_FONT *font,
+    const BONUS_STAGE_ASSETS *stage, const DRAW_TEXT_FONT *font,
     int16_t stage_number, const INPUT_SAMPLE *raw);
 
 // Resumes the bonus screen; returns true when the player confirms.
 // Confirmation ends on key release, not press.
 bool Bonus_Resume(
-    const BONUS_STAGE_ASSETS *stage, const GAME_TEXT_FONT *font,
+    const BONUS_STAGE_ASSETS *stage, const DRAW_TEXT_FONT *font,
     const INPUT_SAMPLE *raw);
 
 // Loads CLEAR3.GRP and NUMB.PTN into the caller's grouped allocator.

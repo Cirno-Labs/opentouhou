@@ -6,7 +6,7 @@
 #include "th01/bosses/strategy.h"
 #include "th01/display/palette.h"
 #include "th01/display/sprite.h"
-#include "th01/display/tram.h"
+#include "th01/display/text.h"
 #include "th01/hud_hp.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
@@ -387,7 +387,7 @@ static void M_BeginEntrance(const void *const data)
         !m_Konngara.entrance_active && !m_Konngara.defeating
         && Wait_Idle(&m_Konngara.wait));
     Pellets_Interlace();
-    Tram_Fill((GFX_RECT) { 0, 0, 640, 400 }, TRAM_BLACK);
+    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
     M_Pi(assets, &assets->scroll, false);
     m_Konngara.stage_palette = g_Palette->saved;
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
@@ -400,7 +400,7 @@ static void M_BeginEntrance(const void *const data)
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.aim, 2, &assets->aim)));
     Audio_StartSong();
     Palette_SetGray(0);
-    Tram_Clear();
+    Text_Clear();
     m_Konngara.scroll_line = 0;
     m_Konngara.scroll_speed = 32;
     m_Konngara.scroll_quarter = 0;
@@ -1209,7 +1209,7 @@ static void M_Sleeve(const KONNGARA_ASSETS *const assets)
 
 static void M_BeginDeath(const KONNGARA_ASSETS *const assets)
 {
-    Tram_Clear();
+    Text_Clear();
     Video_Clear(0);
     Audio_StopSong();
     m_Konngara.defeating = true;
@@ -1252,10 +1252,11 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                 &m_Konngara.wait, 408 + m_Konngara.status.frame % 2 * 16);
         case KONNGARA_DEFEAT_SHAKE_STEP:
             if (m_Konngara.status.frame > 64) {
-                Tram_Fill((GFX_RECT) { 0, 0, 640, 400 }, TRAM_BLACK);
+                Text_FillAttributes(
+                    0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
                 M_Pi(assets, &assets->scroll, false);
                 Palette_SetGray(0);
-                Tram_Clear();
+                Text_Clear();
                 m_Konngara.scroll_line = 0;
                 m_Konngara.scroll_frame = 0;
                 m_Konngara.defeat_stage = KONNGARA_DEFEAT_SCROLL;

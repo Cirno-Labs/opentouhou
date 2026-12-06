@@ -5,7 +5,9 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"
+#include "th01/assets/loaders/fonts.h"
 #include "th01/assets/loaders/route_select.h"
+#include "th01/display/draw.h"
 #include "th01/input.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
@@ -22,7 +24,7 @@
 #include <string.h>
 
 typedef struct {
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
     PTN stage;
     STAGE_GROUP cache[3];
     ROUTE_SELECT_ASSETS assets;
@@ -38,7 +40,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
     memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     Palette_SetGray(3);
-    GAME_TEXT_GLYPH glyphs[96] = {};
+    DRAW_TEXT_GLYPH glyphs[96] = {};
     for (uint32_t i = 0; i < 90; i++) {
         glyphs[i].code_point = 0xff01 + i;
     }
@@ -49,7 +51,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         glyphs[90 + i].code_point = others[i];
     }
     for (int32_t i = 0; i < 96; i++) {
-        GAME_TEXT_GLYPH *const glyph = &glyphs[i];
+        DRAW_TEXT_GLYPH *const glyph = &glyphs[i];
         glyph->width = 16;
         for (uint32_t y = 0; y < 16; y++) {
             glyph->rows[y] = glyph->code_point == 0x3000
@@ -59,7 +61,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         }
     }
     CHECK(Result_Ignore(
-        Text_LoadGlyphs(glyphs, 96, Arena_Allocator(arena), &f->font)));
+        Fonts_LoadGlyphs(glyphs, 96, Arena_Allocator(arena), &f->font)));
     f->stage = (PTN) { .count = 4, .pixels = Arena_Alloc(arena, 4096) };
     memset(f->stage.pixels, PTN_TRANSPARENT, 4096);
     f->stage.pixels[3 * 1024] = 7;
@@ -213,7 +215,7 @@ TEST(transparent_scaled_spaces_preserve_backdrop)
     CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE raw = {};
     CHECK(!M_Start(&raw));
-    const GAME_TEXT_GLYPH *const r = Text_Find(&f.font, 0xff32);
+    const DRAW_TEXT_GLYPH *const r = Draw_FindGlyph(&f.font, 0xff32);
     for (int32_t y = 0; y < 32; y++) {
         for (int32_t x = 0; x < 32; x++) {
             CHECK_EQ_INT(
@@ -238,7 +240,7 @@ TEST(input_side_effects_and_asset_validation_remain_real)
     bad.makai = &f.cache[2];
     CHECK(!Result_Ignore(RouteSelectAssets_Validate(&bad)));
     bad = f.assets;
-    const GAME_TEXT_FONT missing = {};
+    const DRAW_TEXT_FONT missing = {};
     bad.font = &missing;
     CHECK(!Result_Ignore(RouteSelectAssets_Validate(&bad)));
     Wait_BeginApplication();

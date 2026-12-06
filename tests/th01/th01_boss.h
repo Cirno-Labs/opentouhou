@@ -5,7 +5,7 @@
 
 #include "th01/assets/loaders/grf.h"
 #include "th01/bosses/strategy.h"
-#include "th01/display/text.h"
+#include "th01/display/draw.h"
 
 #include "core/base/arena.h"
 #include "core/vfs/types.h"
@@ -19,7 +19,7 @@ typedef struct {
     PTN miko;
     PTN stage;
     GRF mask;
-    GAME_TEXT_FONT font;
+    DRAW_TEXT_FONT font;
     uint64_t tick;
     int32_t spot;
 } TH01_TEST_BOSS;

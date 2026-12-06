@@ -5,6 +5,8 @@
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/th01_video.h"
 #include "th01/assets/loaders/data.h"
+#include "th01/assets/loaders/fonts.h"
+#include "th01/display/draw.h"
 #include "th01/menu.h"
 #include "th01/random.h"
 #include "th01/scenes/options.h"
@@ -146,15 +148,15 @@ static void M_Init(ARENA *const arena)
         images[i]->palette[1] = (GFX_COLOR) { 255, (uint8_t)(i * 17), 0, 255 };
     }
     assets->window.pixels[0] = 7;
-    const GAME_TEXT_GLYPH glyphs[] = {
+    const DRAW_TEXT_GLYPH glyphs[] = {
         { .code_point = 0xff33, .width = 16, .rows = { 0x4000 } },
         { .code_point = 0xff23, .width = 16, .rows = { 0x2000 } },
         { .code_point = 0xff32, .width = 16, .rows = { 0x1000 } },
         { .code_point = 0xff28, .width = 16, .rows = { 0x0800 } },
     };
-    CHECK(IS_OK(Text_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
+    CHECK(IS_OK(Fonts_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
     CHECK(IS_OK(
-        Text_LoadGlyphs(glyphs, 4, allocator, &fake_Assets.options.font)));
+        Fonts_LoadGlyphs(glyphs, 4, allocator, &fake_Assets.options.font)));
     Settings_Set(&(SETTINGS) { .difficulty = 1 });
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
     Scene_Init(&m_Flow, &g_HeapAllocator);

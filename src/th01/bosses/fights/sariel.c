@@ -7,7 +7,7 @@
 #include "th01/display/palette.h"
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"
-#include "th01/display/tram.h"
+#include "th01/display/text.h"
 #include "th01/finite.h"
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
@@ -2071,7 +2071,7 @@ static void M_BeginEntrance(const void *const data)
         !m_Sariel.entrance_active && m_Sariel.sequence == SARIEL_SEQUENCE_NONE
         && Wait_Idle(&m_Sariel.wait));
     Pellets_Interlace();
-    Tram_Fill((GFX_RECT) { 0, 0, 640, 400 }, TRAM_BLACK);
+    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
     M_Pi(assets, &assets->lower, true);
     Video_SelectDrawingPage(1);
     M_Pi(assets, &assets->upper, true);
@@ -2079,7 +2079,7 @@ static void M_BeginEntrance(const void *const data)
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
     Audio_LoadSong(13);
     Audio_StartSong();
-    Tram_Clear();
+    Text_Clear();
     m_Sariel.scroll_line = 399;
     m_Sariel.sequence_stage = SARIEL_ENTRANCE_SCROLL;
     m_Sariel.entrance_active = true;
