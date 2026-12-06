@@ -1,5 +1,6 @@
 #pragma once
 
+#include "th01/assets/loaders/data.h"
 #include "th01/bomb.h"
 #include "th01/bonus.h"
 #include "th01/bosses/boss.h"
@@ -11,8 +12,6 @@
 
 #include "core/text/font_rom.h"
 #include "pc98/mdrv.h"
-
-#define GAMEPLAY_SONG_COUNT 18
 
 typedef struct {
     STAGE_GROUP groups[STAGE_GROUP_COUNT];
@@ -36,7 +35,7 @@ typedef struct {
     DRAW_TEXT_FONT bonus_font;
     DRAW_TEXT_FONT route_font;
     DRAW_TEXT_FONT menu_font;
-    MDRV_MUSIC songs[GAMEPLAY_SONG_COUNT];
+    MUSIC_ASSETS music;
     MDRV_EFFECTS effects;
 } GAMEPLAY_ASSETS;
 

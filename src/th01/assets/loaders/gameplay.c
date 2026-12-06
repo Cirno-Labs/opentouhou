@@ -1,5 +1,6 @@
 #include "th01/assets/loaders/gameplay.h"
 
+#include "th01/assets/loaders/data.h"
 #include "th01/assets/loaders/fonts.h"
 #include "th01/assets/loaders/pictures.h"
 #include "th01/assets/loaders/route_select.h"
@@ -64,16 +65,8 @@ RESULT GameplayAssets_Load(
     MUST(Bonus_LoadStageAssets(vfs, allocator, &out->bonus));
     MUST(Invincibility_LoadAssets(vfs, &out->invincibility));
     MUST(M_Fonts(rom, allocator, out));
-    const char *const songs[GAMEPLAY_SONG_COUNT] = {
-        "ST0.MDT",   "ST1.MDT",     "ST2.MDT",      "ST3.MDT",    "ST4.MDT",
-        "ST5.MDT",   "ST6.MDT",     "POSITIVE.MDT", "LEGEND.MDT", "KAMI.MDT",
-        "KAMI2.MDT", "INIT.MDT",    "ALICE.MDT",    "TENSI.MDT",  "SYUGEN.MDT",
-        "REIMU.MDT", "ZIPANGU.MDT", "IRIS.MDT",
-    };
-    for (int32_t i = 0; i < GAMEPLAY_SONG_COUNT; i++) {
-        M_LOAD(songs[i], MdrvData_LoadMusic, &out->songs[i]);
-    }
-    M_LOAD("ZIGOKU.MDE", MdrvData_LoadEffects, &out->effects);
+    MUST(Data_LoadMusic(vfs, allocator, &out->music));
+    MUST(Data_LoadEffects(vfs, allocator, &out->effects));
     const PLAYER_SPRITES player = {
         .miko = &out->miko,
         .miko_ac = &out->miko_ac,
