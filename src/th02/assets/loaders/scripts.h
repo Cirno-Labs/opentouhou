@@ -84,7 +84,7 @@ typedef struct {
     uint8_t stage5_no_continue[17];
     uint8_t stage5_form_continued[5];
     uint8_t stage5_form_no_continue[4];
-    TEXT_CHARACTER digits[10];
+    TEXT_GLYPH digits[10];
 } DIALOGUE_SCRIPTS;
 
 typedef struct {

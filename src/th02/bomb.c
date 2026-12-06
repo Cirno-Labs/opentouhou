@@ -134,14 +134,14 @@ static void M_Text(const BOMB_ASSETS *const assets, const uint8_t frame)
 {
     ASSERT(assets->shot_type == SHOT_TYPE_DEFENSE && frame < 18);
     const uint8_t *source = assets->text[frame];
-    const TEXT_CHARACTER space = { .code = 0x20 };
+    const TEXT_GLYPH space = { .code = 0x20 };
     for (uint16_t y = 1; y <= 23; y++) {
         for (uint16_t x = 4; x < 52; x += 4) {
             for (uint16_t half = 0; half < 2; half++) {
                 const uint8_t mask = half == 0 ? 0xf0 : 0x0f;
                 const uint16_t attribute = (*source & mask) != 0 ? 0x45 : 0xe1;
-                Text_PutCharacter(x + half * 2, y, &space, attribute);
-                Text_PutCharacter(x + half * 2 + 1, y, &space, attribute);
+                Text_PutGlyph(x + half * 2, y, &space, attribute);
+                Text_PutGlyph(x + half * 2 + 1, y, &space, attribute);
             }
             source++;
         }

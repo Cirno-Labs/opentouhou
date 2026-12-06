@@ -113,8 +113,8 @@ TEST(bundled_bdf_names_supply_graphics_ascii_after_a_bad_preferred_font)
     CHECK_EQ_INT(font_view.row(font_view.context, 'A', false, 0), 0xa500);
     const FONTS_GLYPH_LOADER graphics = Fonts_GetGlyphLoader(&font);
     uint16_t rows[16];
-    const FONTS_CHARACTER character = { 0x0941, false, "A", 1 };
-    CHECK(Result_Ignore(graphics.load(graphics.context, &character, rows)));
+    const FONTS_GLYPH glyph = { 0x0941, false, "A", 1 };
+    CHECK(Result_Ignore(graphics.load(graphics.context, &glyph, rows)));
     CHECK_EQ_INT(rows[0], 0xa500);
     Fonts_Free(&font);
     FontRegistry_Reset(false);

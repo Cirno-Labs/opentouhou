@@ -172,9 +172,8 @@ static uint16_t M_TestRow(
 static void M_PutCell(
     const uint16_t cell, const uint16_t code, const uint16_t attribute)
 {
-    const TEXT_CHARACTER character = { .code = code, .wide = false };
-    Text_PutCharacter(
-        cell % TRAM_COLUMNS, cell / TRAM_COLUMNS, &character, attribute);
+    const TEXT_GLYPH glyph = { .code = code, .wide = false };
+    Text_PutGlyph(cell % TRAM_COLUMNS, cell / TRAM_COLUMNS, &glyph, attribute);
 }
 
 TEST(text_overlay_keeps_digital_colors_blink_gaiji_and_wrapping_text_start)

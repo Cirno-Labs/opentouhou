@@ -9,24 +9,24 @@
 #include <string.h>
 
 // Setup that needs an exact code and attribute at a cell goes through
-// Text_PutCharacter, which stores at any x/y, hidden tail included.
+// Text_PutGlyph, which stores at any x/y, hidden tail included.
 static void M_FillAllCells(const uint16_t code, const uint16_t attribute)
 {
-    const TEXT_CHARACTER character = { .code = code, .wide = false };
+    const TEXT_GLYPH glyph = { .code = code, .wide = false };
     for (int cell = 0; cell < TRAM_PLANE_CELLS; cell++) {
-        Text_PutCharacter(
+        Text_PutGlyph(
             (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
-            &character, attribute);
+            &glyph, attribute);
     }
 }
 
 static void M_PutCell(
     const int cell, const uint16_t code, const uint16_t attribute)
 {
-    const TEXT_CHARACTER character = { .code = code, .wide = false };
-    Text_PutCharacter(
+    const TEXT_GLYPH glyph = { .code = code, .wide = false };
+    Text_PutGlyph(
         (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
-        &character, attribute);
+        &glyph, attribute);
 }
 
 static uint16_t M_CodeRow(
@@ -391,16 +391,16 @@ TEST(original_text_keeps_unicode_and_source_byte_reveal_boundaries)
     CHECK(strcmp(text.text, "Aあｱ") == 0);
     CHECK_EQ_INT(text.count, 3);
     CHECK_EQ_INT(text.source_size, 4);
-    CHECK_EQ_INT(text.characters[0].code, 'A');
-    CHECK(!text.characters[0].wide);
-    CHECK_EQ_INT(text.characters[0].source_end, 1);
-    CHECK_EQ_INT(text.characters[1].code, 0x2204);
-    CHECK_EQ_INT(text.characters[1].partial_code, 0x6102);
-    CHECK(text.characters[1].wide);
-    CHECK_EQ_INT(text.characters[1].source_end, 3);
-    CHECK_EQ_INT(text.characters[1].text_offset, 1);
-    CHECK_EQ_INT(text.characters[2].code, 0xb1);
-    CHECK_EQ_INT(text.characters[2].text_offset, 4);
+    CHECK_EQ_INT(text.glyphs[0].code, 'A');
+    CHECK(!text.glyphs[0].wide);
+    CHECK_EQ_INT(text.glyphs[0].source_end, 1);
+    CHECK_EQ_INT(text.glyphs[1].code, 0x2204);
+    CHECK_EQ_INT(text.glyphs[1].partial_code, 0x6102);
+    CHECK(text.glyphs[1].wide);
+    CHECK_EQ_INT(text.glyphs[1].source_end, 3);
+    CHECK_EQ_INT(text.glyphs[1].text_offset, 1);
+    CHECK_EQ_INT(text.glyphs[2].code, 0xb1);
+    CHECK_EQ_INT(text.glyphs[2].text_offset, 4);
     memset(bytes, 0, sizeof(bytes));
     CHECK(strcmp(text.text, "Aあｱ") == 0);
 
@@ -434,9 +434,9 @@ TEST(noncanonical_original_selectors_are_kept_after_unicode_decoding)
     CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
     CHECK(strcmp(text.text, "≒≒") == 0);
     CHECK_EQ_INT(text.count, 2);
-    CHECK(text.characters[0].code != text.characters[1].code);
-    CHECK_EQ_INT(text.characters[0].source_end, 2);
-    CHECK_EQ_INT(text.characters[1].source_end, 4);
+    CHECK(text.glyphs[0].code != text.glyphs[1].code);
+    CHECK_EQ_INT(text.glyphs[0].source_end, 2);
+    CHECK_EQ_INT(text.glyphs[1].source_end, 4);
     Arena_Free(&arena);
 }
 
@@ -457,7 +457,7 @@ TEST(field_boundaries_and_zero_termination_do_not_read_following_bytes)
     Reader_Close(&reader);
     CHECK(Result_Ignore(M_Read(nullptr, 0, &arena, &text)));
     CHECK(strcmp(text.text, "") == 0);
-    CHECK(text.characters == nullptr && text.count == 0);
+    CHECK(text.glyphs == nullptr && text.count == 0);
     Arena_Free(&arena);
 }
 
@@ -472,8 +472,7 @@ TEST(invalid_original_text_leaves_no_final_allocations)
     CHECK(!Result_Ignore(M_Read(truncated, sizeof(truncated), &arena, &text)));
     CHECK(!Result_Ignore(M_Read(invalid, sizeof(invalid), &arena, &text)));
     CHECK(!Result_Ignore(M_Read(extension, sizeof(extension), &arena, &text)));
-    CHECK(
-        text.text == nullptr && text.characters == nullptr && text.count == 0);
+    CHECK(text.text == nullptr && text.glyphs == nullptr && text.count == 0);
     CHECK_EQ_INT(arena.used, 0);
     READER reader;
     Reader_OpenBuffer(&reader, nullptr, 0, nullptr);
@@ -512,48 +511,48 @@ TEST(text_writes_keep_the_code_then_attribute_order_at_plane_boundaries)
     Arena_Free(&arena);
 }
 
-TEST(single_character_writes_keep_ank_literals_and_wide_cell_attributes)
+TEST(single_glyph_writes_keep_ank_literals_and_wide_cell_attributes)
 {
     TestTram_Fill(0xa5, 0xa5);
-    const TEXT_CHARACTER space = { .code = ' ' };
-    Text_PutCharacter(39, 24, &space, 0xe1);
+    const TEXT_GLYPH space = { .code = ' ' };
+    Text_PutGlyph(39, 24, &space, 0xe1);
     CHECK_EQ_INT(TestTram_Code(24 * 80 + 39), ' ');
     CHECK_EQ_INT(TestTram_Attribute(24 * 80 + 39), 0xe1);
     CHECK_EQ_INT(TestTram_Code(24 * 80 + 40), 0xa5);
-    const TEXT_CHARACTER nul = {};
-    Text_PutCharacter(0, 0, &nul, 0x21);
+    const TEXT_GLYPH nul = {};
+    Text_PutGlyph(0, 0, &nul, 0x21);
     CHECK_EQ_INT(TestTram_Code(0), 0);
     CHECK_EQ_INT(TestTram_Attribute(0), 0x21);
     CHECK_EQ_INT(TestTram_Code(1), 0xa5);
     ARENA arena;
-    Arena_Init(&arena, "single imported character", 4096);
+    Arena_Init(&arena, "single imported glyph", 4096);
     const uint8_t bytes[] = { 0x82, 0xa0 };
     TEXT_STRING text;
     CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
-    Text_PutCharacter(79, 0, &text.characters[0], 0x43e1);
+    Text_PutGlyph(79, 0, &text.glyphs[0], 0x43e1);
     CHECK_EQ_INT(TestTram_Code(79), 0x2204);
     CHECK_EQ_INT(TestTram_Code(80), 0x2204);
     CHECK_EQ_INT(TestTram_Attribute(79), 0xe1);
     CHECK_EQ_INT(TestTram_Attribute(80), 0xe1);
-    Text_PutCharacter(32767, 0, &text.characters[0], 0x1235);
+    Text_PutGlyph(32767, 0, &text.glyphs[0], 0x1235);
     CHECK_EQ_INT(TestTram_Code(0), 0x2204);
     CHECK_EQ_INT(TestTram_Attribute(0), 0x35);
     CHECK_EQ_INT(TestTram_Code(4095), 0x1235);
     Arena_Free(&arena);
 }
 
-TEST(single_code_conversion_preserves_extended_character_word_arithmetic)
+TEST(single_code_conversion_preserves_extended_code_word_arithmetic)
 {
     ARENA arena;
     Arena_Init(&arena, "extended text code", 4096);
     const uint8_t bytes[] = { 0xfc, 0x40 };
     TEXT_STRING text;
     CHECK(Result_Ignore(M_Read(bytes, sizeof(bytes), &arena, &text)));
-    CHECK_EQ_INT(text.characters[0].code, 0x2177);
-    CHECK_EQ_INT(text.characters[0].single_code, 0x21f7);
+    CHECK_EQ_INT(text.glyphs[0].code, 0x2177);
+    CHECK_EQ_INT(text.glyphs[0].single_code, 0x21f7);
 
     Text_InitRam();
-    Text_PutCharacter(0, 0, &text.characters[0], 0xe1);
+    Text_PutGlyph(0, 0, &text.glyphs[0], 0xe1);
     CHECK_EQ_INT(TestTram_Code(0), 0x2177);
     CHECK_EQ_INT(TestTram_Code(1), 0x21f7);
     Arena_Free(&arena);

@@ -47,7 +47,7 @@ typedef struct {
 } TRAM_DISPLAY;
 
 // Gaiji: the 256 user-defined 16x16 glyphs that the game loads into the
-// text RAM font and shows like characters.
+// text RAM font and shows like the font's own glyphs.
 
 // The glyphs that the game draws by ID, named by where it uses them; runs
 // of glyphs give their first, and the comment says how many follow.
@@ -84,7 +84,7 @@ typedef struct {
     uint8_t glyphs[16];
 } TEXT_GAIJI;
 
-// Returns a row of a character cell, leftmost dot in bit 15.
+// Returns a row of a glyph cell, leftmost dot in bit 15.
 typedef struct {
     uint16_t (*row)(const void *context, uint16_t code, bool wide, uint8_t y);
     const void *context;
@@ -97,12 +97,12 @@ typedef struct {
     uint16_t single_code;
     uint32_t text_offset;
     bool wide;
-} TEXT_CHARACTER;
+} TEXT_GLYPH;
 
 // Decoded text, owned by its loading allocator.
 typedef struct {
     const char *text;
-    const TEXT_CHARACTER *characters;
+    const TEXT_GLYPH *glyphs;
     int32_t count;
     uint16_t source_size;
 } TEXT_STRING;
@@ -119,8 +119,8 @@ void Text_PutGaiji(uint16_t x, uint16_t y, uint16_t glyph, uint16_t attribute);
 void Text_PutGaijiString(
     uint16_t x, uint16_t y, const uint8_t *glyphs, uint16_t attribute);
 
-// Converts up to 15 characters of 'A' to 'Z', '0' to '9' and ' ' to their
-// gaiji IDs; any other character is fatal.
+// Converts up to 15 bytes of 'A' to 'Z', '0' to '9' and ' ' to their
+// gaiji IDs; any other byte is fatal.
 TEXT_GAIJI Text_ToGaiji(const char *text);
 
 // Reads a CP932 field of up to 65535 bytes, all of it even past zero,
@@ -129,16 +129,15 @@ RESULT Text_ReadString(
     READER *reader, size_t byte_size, const ALLOCATOR *allocator,
     TEXT_STRING *out);
 
-// Writes the first bytes of text, cutting a wide character into its
+// Writes the first bytes of text, cutting a wide glyph into its
 // partial code.
 void Text_PutText(
     uint16_t x, uint16_t y, const TEXT_STRING *text, uint16_t source_bytes,
     uint16_t attribute);
 
-// Writes one character, wide ones by their single code.
-void Text_PutCharacter(
-    uint16_t x, uint16_t y, const TEXT_CHARACTER *character,
-    uint16_t attribute);
+// Writes one glyph, wide ones by their single code.
+void Text_PutGlyph(
+    uint16_t x, uint16_t y, const TEXT_GLYPH *glyph, uint16_t attribute);
 
 // Sets the attributes of ordered visible cells.
 void Text_FillAttributes(

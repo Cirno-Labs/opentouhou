@@ -32,11 +32,10 @@ static uint16_t M_TramRow(
 }
 
 static RESULT M_GraphicsRows(
-    void *const context, const FONTS_CHARACTER *const character,
-    uint16_t rows[16])
+    void *const context, const FONTS_GLYPH *const glyph, uint16_t rows[16])
 {
     const TEXT_FONT *const font = context;
-    const uint32_t address = (uint32_t)character->selector + 0x2000;
+    const uint32_t address = (uint32_t)glyph->selector + 0x2000;
     FAIL_IF(address > UINT16_MAX, "Unsupported graphics font selector");
     const uint16_t *const cell =
         FontRom_Cell(font->rom, (uint16_t)address, true);
@@ -72,7 +71,7 @@ static RESULT M_Resolve(
     const size_t text_size = strlen(cells->text);
     size_t previous = 0;
     for (int32_t i = 0; i < cells->count; i++) {
-        const TEXT_CHARACTER *const cell = &cells->characters[i];
+        const TEXT_GLYPH *const cell = &cells->glyphs[i];
         const uint8_t first = bytes[previous];
         uint16_t jis;
         if (cell->wide) {
@@ -86,17 +85,16 @@ static RESULT M_Resolve(
         }
         CACHED_GLYPH *const glyph = &cached[i];
         glyph->wide = !(jis >= 0x2921 && jis <= 0x2b7e);
-        const size_t end = i + 1 < cells->count
-            ? cells->characters[i + 1].text_offset
-            : text_size;
-        const FONTS_CHARACTER character = {
+        const size_t end =
+            i + 1 < cells->count ? cells->glyphs[i + 1].text_offset : text_size;
+        const FONTS_GLYPH request = {
             .selector =
                 (uint16_t)(((uint8_t)((jis >> 8) - 0x20) << 8) | (jis & 255)),
             .wide = glyph->wide,
             .text = cells->text + cell->text_offset,
             .size = end - cell->text_offset,
         };
-        MUST(font->load(font->context, &character, glyph->rows));
+        MUST(font->load(font->context, &request, glyph->rows));
         if (!glyph->wide) {
             for (size_t y = 0; y < 16; y++) {
                 glyph->rows[y] &= 0xff00;
@@ -115,12 +113,12 @@ static void M_Copy(
     char *const text = Allocator_Alloc(allocator, text_size);
     memcpy(text, cells->text, text_size);
     const size_t count = (size_t)cells->count;
-    TEXT_CHARACTER *characters = nullptr;
+    TEXT_GLYPH *cell_glyphs = nullptr;
     DRAW_TEXT_GLYPH *glyphs = nullptr;
     if (count != 0) {
-        const size_t character_size = Mem_ArrSize(count, sizeof(*characters));
-        characters = Allocator_Alloc(allocator, character_size);
-        memcpy(characters, cells->characters, character_size);
+        const size_t cell_size = Mem_ArrSize(count, sizeof(*cell_glyphs));
+        cell_glyphs = Allocator_Alloc(allocator, cell_size);
+        memcpy(cell_glyphs, cells->glyphs, cell_size);
         const size_t descriptor_size = Mem_ArrSize(count, sizeof(*glyphs));
         glyphs = Allocator_Alloc(
             allocator,
@@ -133,7 +131,7 @@ static void M_Copy(
         }
     }
     *out = (FONTS_TEXT) {
-        { text, characters, cells->count, cells->source_size },
+        { text, cell_glyphs, cells->count, cells->source_size },
         glyphs,
         cells->count,
     };
@@ -205,7 +203,7 @@ RESULT Fonts_ReadGlyphs(
         M_Copy(&cells, cached, allocator, out);
     }
     Mem_Free(cached);
-    Mem_Free((void *)cells.characters);
+    Mem_Free((void *)cells.glyphs);
     Mem_Free((void *)cells.text);
     Mem_Free(bytes);
     return result;

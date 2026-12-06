@@ -24,7 +24,7 @@ typedef enum {
 
 typedef struct {
     ARENA arena;
-    TEXT_CHARACTER characters[5];
+    TEXT_GLYPH glyphs[5];
 } FIXTURE;
 
 static INPUT_SAMPLE m_Sample;
@@ -37,11 +37,10 @@ static void M_Init(FIXTURE *const fixture)
     PAUSE_ASSETS *const assets = &fake_Assets.gameplay.pause;
     static const uint16_t codes[5] = { 'R', 'Q', '?', 'N', 'Y' };
     for (size_t i = 0; i < 5; i++) {
-        fixture->characters[i] =
-            (TEXT_CHARACTER) { .code = codes[i], .source_end = 1 };
+        fixture->glyphs[i] = (TEXT_GLYPH) { .code = codes[i], .source_end = 1 };
         assets->labels[i] = (TEXT_STRING) {
             .text = "",
-            .characters = &fixture->characters[i],
+            .glyphs = &fixture->glyphs[i],
             .count = 1,
             .source_size = 1,
         };

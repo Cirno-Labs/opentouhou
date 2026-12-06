@@ -321,29 +321,29 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
 
 void Dialogue_WriteContinues(
     DIALOGUE_RENDER *const render, const uint8_t box,
-    const TEXT_CHARACTER digits[10], const uint16_t continues)
+    const TEXT_GLYPH digits[10], const uint16_t continues)
 {
     ASSERT(continues > 0 && continues <= 99);
     ASSERT(box < render->assets->count);
     const TEXT_STRING *const text = &render->assets->boxes[box].lines[0];
     ASSERT(text->count <= 36);
     memcpy(
-        render->continued_characters, text->characters,
-        (size_t)text->count * sizeof(*text->characters));
+        render->continued_glyphs, text->glyphs,
+        (size_t)text->count * sizeof(*text->glyphs));
     unsigned replaced = 0;
     uint16_t previous = 0;
     for (int32_t i = 0; i < text->count; i++) {
-        TEXT_CHARACTER *const character = &render->continued_characters[i];
-        const uint16_t end = character->source_end;
+        TEXT_GLYPH *const glyph = &render->continued_glyphs[i];
+        const uint16_t end = glyph->source_end;
         if (previous == 8 || previous == 10) {
-            ASSERT(character->wide && end == previous + 2);
+            ASSERT(glyph->wide && end == previous + 2);
             const unsigned digit =
                 previous == 8 ? continues / 10 : continues % 10;
             if (previous == 10 || digit != 0) {
-                const uint32_t offset = character->text_offset;
-                *character = digits[digit];
-                character->source_end = end;
-                character->text_offset = offset;
+                const uint32_t offset = glyph->text_offset;
+                *glyph = digits[digit];
+                glyph->source_end = end;
+                glyph->text_offset = offset;
             }
             replaced++;
         }
@@ -351,7 +351,7 @@ void Dialogue_WriteContinues(
     }
     ASSERT(replaced == 2);
     render->continued_line = *text;
-    render->continued_line.characters = render->continued_characters;
+    render->continued_line.glyphs = render->continued_glyphs;
     render->continued_box = box;
     render->show_continues = true;
 }

@@ -28,7 +28,7 @@ typedef struct {
     ENDING_ASSETS assets;
     FONTS_TEXT lines[94];
     DRAW_TEXT_GLYPH glyphs[22];
-    TEXT_CHARACTER characters[22];
+    TEXT_GLYPH cells[22];
     uint16_t rows[16];
     FONTS_TEXT titles[12];
     DRAW_TEXT_GLYPH title_glyphs[12];
@@ -77,12 +77,12 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     f->rows[0] = 0x8000;
     for (size_t glyph = 0; glyph < 22; glyph++) {
         f->glyphs[glyph] = (DRAW_TEXT_GLYPH) { f->rows, true };
-        f->characters[glyph].source_end = (uint16_t)((glyph + 1) * 2);
+        f->cells[glyph].source_end = (uint16_t)((glyph + 1) * 2);
     }
     for (size_t line = 0; line < ARRAY_SIZE(f->lines); line++) {
         f->lines[line].glyphs = f->glyphs;
         f->lines[line].count = 22;
-        f->lines[line].cells.characters = f->characters;
+        f->lines[line].cells.glyphs = f->cells;
     }
     f->assets.story[ENDING_STORY_BAD] = (ENDING_TEXT_SCRIPT) { f->lines, 51 };
     f->assets.story[ENDING_STORY_GOOD] = (ENDING_TEXT_SCRIPT) { f->lines, 94 };
@@ -494,7 +494,7 @@ TEST(
 }
 
 // Runs to the verdict's key wait with one-pixel titles, a blank picture and
-// one-character labels.
+// one-glyph labels.
 static ENDING_FIXTURE *M_VerdictRows(const int32_t score, const int16_t skill)
 {
     ENDING_FIXTURE *const f = M_VerdictInit();
@@ -571,8 +571,7 @@ typedef struct {
 } FONT;
 
 static RESULT M_Font(
-    void *const context, const FONTS_CHARACTER *const character,
-    uint16_t rows[16])
+    void *const context, const FONTS_GLYPH *const glyph, uint16_t rows[16])
 {
     FONT *const font = context;
     font->calls++;
@@ -608,7 +607,7 @@ TEST(ending_records_own_text_and_masks_and_ignore_padding)
     CHECK(strcmp(script.lines[0].cells.text, "あAB") == 0);
     CHECK_EQ_INT(script.lines[0].count, 3);
     CHECK_EQ_INT(script.lines[1].count, 22);
-    CHECK_EQ_INT(script.lines[1].cells.characters[21].source_end, 44);
+    CHECK_EQ_INT(script.lines[1].cells.glyphs[21].source_end, 44);
     CHECK_EQ_INT(script.lines[0].glyphs[0].rows[0], 0x8001);
     CHECK_EQ_INT(script.lines[0].glyphs[1].rows[0], 0x8000);
     Arena_Free(&arena);

@@ -53,10 +53,10 @@ static void M_SetExtends(const int32_t extends)
 
 static void M_PutCode(const int cell, const uint16_t code)
 {
-    const TEXT_CHARACTER character = { .code = code, .wide = false };
-    Text_PutCharacter(
+    const TEXT_GLYPH glyph = { .code = code, .wide = false };
+    Text_PutGlyph(
         (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
-        &character, TestTram_Attribute(cell));
+        &glyph, TestTram_Attribute(cell));
 }
 
 TEST(score_transfer_keeps_step_until_empty_and_resets_on_the_following_update)

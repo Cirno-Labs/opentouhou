@@ -67,8 +67,8 @@ void Scripts_FreePauseLabels(PAUSE_ASSETS *const assets)
                 &assets->allocator, (void *)text->text, strlen(text->text) + 1);
         }
         Allocator_Free(
-            &assets->allocator, (void *)text->characters,
-            (size_t)text->count * sizeof(*text->characters));
+            &assets->allocator, (void *)text->glyphs,
+            (size_t)text->count * sizeof(*text->glyphs));
     }
     memset(assets, 0, sizeof(*assets));
 }
@@ -126,8 +126,8 @@ void Scripts_FreeBonusLabels(BONUS_ASSETS *const assets)
                 &assets->allocator, (void *)text->text, strlen(text->text) + 1);
         }
         Allocator_Free(
-            &assets->allocator, (void *)text->characters,
-            (size_t)text->count * sizeof(*text->characters));
+            &assets->allocator, (void *)text->glyphs,
+            (size_t)text->count * sizeof(*text->glyphs));
     }
     memset(assets, 0, sizeof(*assets));
 }
@@ -186,8 +186,8 @@ static void M_FreeText(
         Allocator_Free(allocator, (void *)text->text, strlen(text->text) + 1);
     }
     Allocator_Free(
-        allocator, (void *)text->characters,
-        (size_t)text->count * sizeof(*text->characters));
+        allocator, (void *)text->glyphs,
+        (size_t)text->count * sizeof(*text->glyphs));
 }
 
 RESULT Scripts_LoadDialogue(
@@ -273,7 +273,7 @@ static const uint8_t m_DigitCodes[10][2] = {
     { 0x82, 0x57 }, { 0x82, 0x58 },
 };
 
-static RESULT M_Digit(const uint8_t *const bytes, TEXT_CHARACTER *const digit)
+static RESULT M_Digit(const uint8_t *const bytes, TEXT_GLYPH *const digit)
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 2, nullptr);
@@ -281,14 +281,14 @@ static RESULT M_Digit(const uint8_t *const bytes, TEXT_CHARACTER *const digit)
     const RESULT result = Text_ReadString(&reader, 2, &g_HeapAllocator, &text);
     Reader_Close(&reader);
     MUST(result);
-    const bool valid = text.count == 1 && text.characters[0].wide;
+    const bool valid = text.count == 1 && text.glyphs[0].wide;
     if (valid) {
-        *digit = text.characters[0];
+        *digit = text.glyphs[0];
     }
     Allocator_Free(&g_HeapAllocator, (void *)text.text, strlen(text.text) + 1);
     Allocator_Free(
-        &g_HeapAllocator, (void *)text.characters,
-        (size_t)text.count * sizeof(*text.characters));
+        &g_HeapAllocator, (void *)text.glyphs,
+        (size_t)text.count * sizeof(*text.glyphs));
     FAIL_IF(!valid, "Invalid dialogue numeral");
     return OK;
 }
@@ -575,8 +575,8 @@ void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *const assets)
                 &assets->allocator, (void *)text->text, strlen(text->text) + 1);
         }
         Allocator_Free(
-            &assets->allocator, (void *)text->characters,
-            (size_t)text->count * sizeof(*text->characters));
+            &assets->allocator, (void *)text->glyphs,
+            (size_t)text->count * sizeof(*text->glyphs));
     }
     memset(assets, 0, sizeof(*assets));
 }

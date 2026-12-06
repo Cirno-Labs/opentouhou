@@ -19,12 +19,11 @@ typedef struct {
     bool wide;
     const char *text;
     size_t size;
-} FONTS_CHARACTER;
+} FONTS_GLYPH;
 
-// Renders one character into sixteen mask rows, bit 15 leftmost.
+// Renders one glyph into sixteen mask rows, bit 15 leftmost.
 typedef struct {
-    RESULT (*load)(
-        void *context, const FONTS_CHARACTER *character, uint16_t rows[16]);
+    RESULT (*load)(void *context, const FONTS_GLYPH *glyph, uint16_t rows[16]);
     void *context;
 } FONTS_GLYPH_LOADER;
 
@@ -53,7 +52,7 @@ RESULT Fonts_LoadText(
     const ALLOCATOR *allocator, FONTS_TEXT *out);
 
 // Reads a CP932 text field, all of it even past zero, rendering each
-// character with font.
+// glyph with font.
 RESULT Fonts_ReadGlyphs(
     READER *reader, size_t byte_size, const FONTS_GLYPH_LOADER *font,
     const ALLOCATOR *allocator, FONTS_TEXT *out);

@@ -54,9 +54,9 @@ static GAME_OVER m_GameOver;
 
 static void M_Blank(const uint16_t x, const uint16_t y)
 {
-    const TEXT_CHARACTER space = { .code = ' ' };
+    const TEXT_GLYPH space = { .code = ' ' };
     for (uint16_t i = 0; i < 16; i++) {
-        Text_PutCharacter(x + i, y, &space, TRAM_WHITE);
+        Text_PutGlyph(x + i, y, &space, TRAM_WHITE);
     }
 }
 

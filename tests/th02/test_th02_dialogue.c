@@ -222,8 +222,8 @@ TEST(sequence_waits_for_vsync_and_release_press_and_restores_pre_dialogue_pages)
         const PLAYER player = fake_Player;
         const STAGE_SCROLL scroll = g_Background->page_scroll;
         const PLAYFIELD_PAGES pages = *g_PlayfieldPages;
-        const TEXT_CHARACTER character = { .code = 'X', .source_end = 1 };
-        const TEXT_STRING text = { "X", &character, 1, 1 };
+        const TEXT_GLYPH glyph = { .code = 'X', .source_end = 1 };
+        const TEXT_STRING text = { "X", &glyph, 1, 1 };
         DIALOGUE_BOX boxes[2] = {};
         boxes[1].lines[0] = text;
         boxes[1].lines[1] = text;
@@ -413,7 +413,7 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
         CHECK_EQ_INT(assets.blank.count, 18);
         CHECK_EQ_INT(assets.blank.source_size, 36);
         CHECK_EQ_INT(assets.boxes[0].lines[0].source_size, 5);
-        CHECK_EQ_INT(assets.boxes[0].lines[1].characters[0].code, 'B');
+        CHECK_EQ_INT(assets.boxes[0].lines[1].glyphs[0].code, 'B');
 
         Scripts_FreeDialogue(&assets);
         Scripts_FreeDialogue(&assets);
@@ -565,10 +565,10 @@ TEST(black_portrait_clips_without_rolling_and_does_not_touch_hidden_rows)
 
 TEST(continue_digits_replace_the_first_line_tens_and_ones)
 {
-    TEXT_CHARACTER characters[8];
-    TEXT_CHARACTER digits[10];
-    for (size_t i = 0; i < ARRAY_SIZE(characters); i++) {
-        characters[i] = (TEXT_CHARACTER) {
+    TEXT_GLYPH glyphs[8];
+    TEXT_GLYPH digits[10];
+    for (size_t i = 0; i < ARRAY_SIZE(glyphs); i++) {
+        glyphs[i] = (TEXT_GLYPH) {
             .code = (uint16_t)(0x2101 + i),
             .partial_code = (uint16_t)(0x6101 + i),
             .single_code = (uint16_t)(0x3101 + i),
@@ -577,14 +577,14 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
         };
     }
     for (size_t i = 0; i < ARRAY_SIZE(digits); i++) {
-        digits[i] = (TEXT_CHARACTER) {
+        digits[i] = (TEXT_GLYPH) {
             .code = (uint16_t)(0x2301 + i * 0x100),
             .partial_code = (uint16_t)(0x6301 + i),
             .source_end = 2,
             .wide = true,
         };
     }
-    const TEXT_STRING text = { "synthetic", characters, 8, 16 };
+    const TEXT_STRING text = { "synthetic", glyphs, 8, 16 };
     DIALOGUE_BOX boxes[2] = { { { text, text } }, { { text, text } } };
     const DIALOGUE_ASSETS assets = { .boxes = boxes, .count = 2 };
     const unsigned counts[] = { 1, 9, 10, 99 };
@@ -604,17 +604,17 @@ TEST(continue_digits_replace_the_first_line_tens_and_ones)
             &sequence.render, 0, digits, (uint16_t)counts[c]);
         const INPUT_SAMPLE held = { .shot = true };
         CHECK(!Dialogue_Update(&sequence, &held));
-        const TEXT_CHARACTER *const tens =
-            counts[c] >= 10 ? &digits[counts[c] / 10] : &characters[4];
-        const TEXT_CHARACTER *const ones = &digits[counts[c] % 10];
+        const TEXT_GLYPH *const tens =
+            counts[c] >= 10 ? &digits[counts[c] / 10] : &glyphs[4];
+        const TEXT_GLYPH *const ones = &digits[counts[c] % 10];
         CHECK_EQ_INT(TestTram_Code(21 * 80 + 22), tens->code);
         CHECK_EQ_INT(TestTram_Code(21 * 80 + 23), tens->code | 0x80);
         CHECK_EQ_INT(TestTram_Code(21 * 80 + 24), ones->code);
         CHECK_EQ_INT(TestTram_Code(21 * 80 + 25), ones->code | 0x80);
         CHECK_EQ_INT(TestTram_Code(21 * 80 + 13), 0xa5);
-        CHECK_EQ_INT(TestTram_Code(22 * 80 + 22), characters[4].code);
-        CHECK(boxes[0].lines[0].characters == characters);
-        CHECK_EQ_INT(characters[4].code, 0x2105);
+        CHECK_EQ_INT(TestTram_Code(22 * 80 + 22), glyphs[4].code);
+        CHECK(boxes[0].lines[0].glyphs == glyphs);
+        CHECK_EQ_INT(glyphs[4].code, 0x2105);
     }
     TestVideo_Free();
 }
