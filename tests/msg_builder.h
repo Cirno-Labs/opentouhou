@@ -11,8 +11,7 @@
 #define MSG_BUILDER_MAX_SCRIPTS 32
 #define MSG_BUILDER_MAX_SCRIPT_BYTES 2048
 #define MSG_BUILDER_MAX_SIZE                                                   \
-    (4 + 4 * MSG_BUILDER_MAX_SCRIPTS                                           \
-     + MSG_BUILDER_MAX_SCRIPTS * MSG_BUILDER_MAX_SCRIPT_BYTES)
+    (4 + MSG_BUILDER_MAX_SCRIPTS * (4 + MSG_BUILDER_MAX_SCRIPT_BYTES))
 
 typedef struct {
     uint8_t bytes[MSG_BUILDER_MAX_SCRIPT_BYTES];

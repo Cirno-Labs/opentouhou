@@ -407,10 +407,9 @@ TEST(new_game_initializes_records_and_registers_in_original_order)
     const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[0];
     CHECK_EQ_INT(card->header.magic, 0x4b544143);
     CHECK_EQ_INT(card->header.reserved[0], random_values[4] >> 8);
-    CHECK_EQ_INT(
-        card->bonus,
-        (int32_t)((uint32_t)random_values[6]
-                  | (uint32_t)random_values[7] << 16));
+    const uint32_t bonus =
+        (uint32_t)random_values[6] | (uint32_t)random_values[7] << 16;
+    CHECK_EQ_INT(card->bonus, (int32_t)bonus);
     CHECK_EQ_INT(card->checksum, random_values[9] & 0xff);
     CHECK_EQ_INT(card->history[0], random_values[9] >> 8);
     CHECK_EQ_INT(card->name_bytes[0], random_values[12] & 0xff);
