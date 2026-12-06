@@ -3,6 +3,7 @@
 // Hosts a game inside the shell: its files, settings, patches and input
 // requests, run through the loop that shell/game/desc.h describes.
 
+#include "shell/game/clock.h"
 #include "shell/game/desc.h"
 #include "shell/game/files.h"
 #include "shell/game/patches.h"

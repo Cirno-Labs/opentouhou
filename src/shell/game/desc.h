@@ -9,8 +9,6 @@
 // input and patches set up once, then ticks and draws delegated to the
 // game's own callbacks.
 
-#define SHELL_TICK_RATE 60
-
 typedef struct {
     // Identifies the game in paths and settings, as in "th06".
     const char *id;

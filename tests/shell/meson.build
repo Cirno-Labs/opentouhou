@@ -55,6 +55,7 @@ test(
     '../../src/shell/game/clock.c',
     implicit_include_directories: false,
     link_with: test_lib,
+    dependencies: [sdl3],
   ),
   suite: 'unit',
 )
@@ -135,18 +136,6 @@ test(
     'TEST_DIR': tests_tmp / 'shell_host',
     'SDL_VIDEODRIVER': 'dummy',
   },
-  suite: 'unit',
-)
-
-test(
-  'shell/game/tick_rate',
-  executable(
-    'test_tick_rate',
-    'test_tick_rate.c',
-    '../../src/shell/game/tick_rate.c',
-    implicit_include_directories: false,
-    link_with: test_lib,
-  ),
   suite: 'unit',
 )
 
