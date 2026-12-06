@@ -343,7 +343,7 @@ static bool M_TakeDamage(ENEMY *const enemy)
     if (hurt >= M_HURT_CAP) {
         hurt = M_HURT_CAP;
     }
-    Session_AddScore((uint32_t)(hurt / 5 * 10));
+    Session_AddScore(hurt / 5 * 10);
     if (m_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
         hurt = M_SpellCardDamage(hurt, by_bomb);
     }
@@ -397,7 +397,7 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
         break;
     case ENEMY_DEATH_REMOVE:
     case ENEMY_DEATH_KEEP:
-        Session_AddScore((uint32_t)enemy->score);
+        Session_AddScore(enemy->score);
         if (enemy->flags.death == ENEMY_DEATH_KEEP) {
             enemy->flags.shootable = false;
         } else {

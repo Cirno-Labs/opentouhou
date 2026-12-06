@@ -60,7 +60,7 @@ ECL_STEP EnemyEcl_EndSpellCard(
                 const int32_t bonus = g_Enemies->spell_card.bonus
                     + g_Enemies->spell_card.bonus * g_Gui->boss.seconds / 10;
                 Gui_ShowSpellCardBonus(bonus);
-                Session_AddScore((uint32_t)bonus);
+                Session_AddScore(bonus);
                 Progress_AddSpellCardCapture(
                     g_Enemies->spell_card.index,
                     g_Session->run.character * 2 + g_Session->run.shot_type);

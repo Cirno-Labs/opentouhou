@@ -143,7 +143,8 @@ void Session_CountScore(void);
 // and restores the start lives and bombs with no power.
 void Session_Continue(void);
 
-void Session_AddScore(uint32_t points);
+// Adds points to the score.
+void Session_AddScore(int32_t points);
 
 // Shows the whole score at once.
 void Session_ShowScore(void);
