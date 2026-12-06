@@ -186,7 +186,7 @@ RESULT PmdData_LoadEffects(
     return OK;
 }
 
-const uint8_t *PmdData_Instrument(
+const uint8_t *PmdData_FindEffectInstrument(
     const PMD_EFFECTS *const bank, const uint8_t id)
 {
     if (bank == nullptr || bank->bytes == nullptr) {
@@ -202,7 +202,7 @@ const uint8_t *PmdData_Instrument(
     return nullptr;
 }
 
-const uint8_t *PmdData_SongInstrument(
+const uint8_t *PmdData_FindSongInstrument(
     const PMD_SONG *const music, const uint8_t id)
 {
     if (music == nullptr || music->bytes == nullptr) {

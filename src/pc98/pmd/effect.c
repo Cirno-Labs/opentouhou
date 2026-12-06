@@ -78,7 +78,7 @@ static RESULT M_Program(PMD_EFFECT_PLAYER *const player, const uint8_t id)
         .instrument_offset = player->instrument_offset,
         .instrument_count = (uint16_t)((size - player->instrument_offset) / 26),
     };
-    const uint8_t *const parameters = PmdData_Instrument(&bank, id);
+    const uint8_t *const parameters = PmdData_FindEffectInstrument(&bank, id);
     FAIL_IF(parameters == nullptr, "Missing EFC instrument %u", id);
     player->channel.program = id;
     PmdRegisters_Program(&player->channel.fm, parameters, player->chip);
