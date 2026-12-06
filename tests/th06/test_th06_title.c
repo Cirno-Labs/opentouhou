@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/scene_test.h"
 #include "tests/shell_fake.h"
@@ -188,7 +189,7 @@ static void M_ConfirmSelects(void)
 
 static bool M_TitleRemoved(void)
 {
-    for (const CHAIN_ELEM *elem = g_Chain->calc.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = ChainProbe_GetCalc()->next; elem != nullptr;
          elem = elem->next) {
         if (elem->priority == 2) {
             return false;

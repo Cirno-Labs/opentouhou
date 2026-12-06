@@ -296,6 +296,20 @@ static void M_Despawn(ENEMY *const enemy)
     Replay_MarkEvent(REPLAY_EVENT_ENEMY_GONE);
 }
 
+static void M_KillAll(void)
+{
+    for (int32_t i = 0; i < ENEMY_COUNT; i++) {
+        ENEMY *const enemy = &m_Enemies.enemies[i];
+        if (!enemy->flags.active || enemy->flags.boss) {
+            continue;
+        }
+        enemy->life = 0;
+        if (!enemy->flags.shootable && enemy->script.death_sub >= 0) {
+            M_StartDeathSub(enemy);
+        }
+    }
+}
+
 // Returns whether a life callback started.
 static bool M_CheckLifeCallback(ENEMY *const enemy)
 {
@@ -310,7 +324,7 @@ static bool M_CheckLifeCallback(ENEMY *const enemy)
         enemy->callbacks.life[i] = -1;
         enemy->callbacks.time = -1;
         M_ResetScript(enemy);
-        Enemy_KillAll();
+        M_KillAll();
         return true;
     }
     return false;
@@ -360,7 +374,7 @@ static bool M_CheckTimeCallback(ENEMY *const enemy)
         lost -= lost % 10;
         Session_LoseCherry(lost);
     }
-    Enemy_KillAll();
+    M_KillAll();
     M_ResetScript(enemy);
     return true;
 }
@@ -1207,6 +1221,14 @@ static void M_SetScore(ENEMY *const enemy, const int32_t score)
     enemy->max_life = enemy->life;
 }
 
+static void M_RenewPresentation(ENEMY *const enemy)
+{
+    Anm_RenewPresentation(&enemy->vm);
+    for (int32_t i = 0; i < ENEMY_SPRITE_COUNT; i++) {
+        Anm_RenewPresentation(&enemy->vms[i]);
+    }
+}
+
 static ENEMY *M_TakeSlot(void)
 {
     ENEMY *const enemy = M_FreeSlot();
@@ -1214,7 +1236,7 @@ static ENEMY *M_TakeSlot(void)
         return nullptr;
     }
     *enemy = m_Template;
-    Enemy_RenewPresentation(enemy);
+    M_RenewPresentation(enemy);
     return enemy;
 }
 
@@ -1248,14 +1270,6 @@ ENEMY *Enemy_SpawnWithVars(
         M_SetScore(enemy, score);
     }
     return enemy;
-}
-
-void Enemy_RenewPresentation(ENEMY *const enemy)
-{
-    Anm_RenewPresentation(&enemy->vm);
-    for (int32_t i = 0; i < ENEMY_SPRITE_COUNT; i++) {
-        Anm_RenewPresentation(&enemy->vms[i]);
-    }
 }
 
 void Enemy_ClampPos(ENEMY *const enemy)
@@ -1300,20 +1314,6 @@ static int32_t M_PopBonus(
         *bonus = max_bonus;
     }
     return popped;
-}
-
-void Enemy_KillAll(void)
-{
-    for (int32_t i = 0; i < ENEMY_COUNT; i++) {
-        ENEMY *const enemy = &m_Enemies.enemies[i];
-        if (!enemy->flags.active || enemy->flags.boss) {
-            continue;
-        }
-        enemy->life = 0;
-        if (!enemy->flags.shootable && enemy->script.death_sub >= 0) {
-            M_StartDeathSub(enemy);
-        }
-    }
 }
 
 int32_t Enemy_ClearForBonus(const int32_t max_bonus, const int32_t start)

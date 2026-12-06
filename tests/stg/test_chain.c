@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/test.h"
 
 #include "core/base/hook.h"
@@ -208,7 +209,7 @@ TEST(removing_every_element_is_not_an_empty_run)
     FIXTURE fixture;
     BUILD(&fixture, false, { '1', CHAIN_REMOVE, 0 });
     CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
 }
 
 TEST(stopping_on_the_first_callback_is_not_an_empty_run)
@@ -331,6 +332,6 @@ TEST(release_removes_the_update_chain_first_in_order)
     }
     Chain_Shutdown();
     CHECK_EQ_STR(fixture.log.text, "123");
-    CHECK(g_Chain->calc.next == nullptr);
-    CHECK(g_Chain->draw.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
+    CHECK(ChainProbe_GetDraw()->next == nullptr);
 }

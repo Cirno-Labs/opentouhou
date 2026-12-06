@@ -9,8 +9,3 @@ RESULT Gui_RegisterDraw(void)
 void Gui_RemoveDraw(void)
 {
 }
-
-CHAIN_STATUS Gui_Draw(void)
-{
-    return CHAIN_CONTINUE;
-}

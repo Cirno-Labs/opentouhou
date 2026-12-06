@@ -318,9 +318,3 @@ RESULT Ascii_Register(void)
     Chain_InitElem(&m_DrawElem2, M_Draw2, &m_AsciiText);
     return Chain_AddDraw(&m_DrawElem2, 10);
 }
-
-void Ascii_Remove(void)
-{
-    Chain_Remove(&m_CalcElem);
-    Chain_Remove(&m_DrawElem);
-}

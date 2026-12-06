@@ -76,9 +76,6 @@ void Item_DropDeathItems(VEC3 pos, bool last_life);
 // Makes every item fly to the player, from a slow rise.
 void Item_CollectAll(void);
 
-// Makes every homing item fall again, from a slow rise.
-void Item_DropPulled(void);
-
 // Records the items left by the last Item_Update, and indicators above the
 // play area for those above it.
 void Item_Draw(void);

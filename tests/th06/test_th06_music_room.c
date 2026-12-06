@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
 #include "tests/scene_test.h"
@@ -301,7 +302,9 @@ TEST(cancel_returns_to_the_title_after_a_confirm_in_the_same_calc)
     M_Run(9);
     M_Tick((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
     CHECK(M_Plays("bgm/th06_00.mid"));
-    CHECK(g_Chain->calc.next != nullptr && g_Chain->calc.next->next == nullptr);
+    CHECK(
+        ChainProbe_GetCalc()->next != nullptr
+        && ChainProbe_GetCalc()->next->next == nullptr);
     M_Tick((BUTTONS_SAMPLE) {});
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
     M_Teardown();

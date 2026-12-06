@@ -432,15 +432,14 @@ TEST(collect_all_pulls_every_item_in_from_a_slow_rise)
     M_Teardown();
 }
 
-TEST(drop_pulled_lets_homing_items_fall_from_a_slow_rise)
+TEST(death_items_let_homing_items_fall_from_a_slow_rise)
 {
     M_Setup();
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     Item_Spawn((VEC3) { 20.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     Item_CollectAll();
     M_Frame();
-    Item_Spawn((VEC3) { 30.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_THROWN);
-    Item_DropPulled();
+    Item_DropDeathItems((VEC3) { 30.0f, 300.0f, 0.0f }, false);
     const ITEM *const items = Item_GetSlots();
     for (int32_t i = 0; i < 2; i++) {
         CHECK_EQ_INT(items[i].state, ITEM_FALLING);

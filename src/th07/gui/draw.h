@@ -41,11 +41,9 @@ typedef struct {
 
 extern const GUI_DRAW *const g_GuiDraw;
 
-// Draws the interface of a frame: the HUD, the banners and the dialogue.
-CHAIN_STATUS Gui_Draw(void);
-
-// Adds the draw element of the interface (priority 12), which runs
-// Gui_Draw. g_Gui must be set up by Gui_Register first.
+// Adds the draw element of the interface (priority 12), which draws the
+// dialogue, the banners, the HUD and the popups. g_Gui must be set up by
+// Gui_Register first.
 RESULT Gui_RegisterDraw(void);
 
 // Removes the draw element.

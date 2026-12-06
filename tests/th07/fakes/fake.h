@@ -182,7 +182,6 @@ typedef struct {
     int32_t death_drop_count;
     VEC3 death_drop_pos;
     bool death_drop_last_life;
-    int32_t drop_pulled_count;
     int32_t clears_to_ask; // the next Item_Update calls that ask for a clear
     void (*on_reset)(void);
     void (*on_update)(void);

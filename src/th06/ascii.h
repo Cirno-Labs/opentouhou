@@ -62,10 +62,6 @@ extern const ASCII_TEXT *const g_AsciiText;
 // Loads the ASCII fonts and capture sprites, then initializes the state.
 RESULT Ascii_Register(void);
 
-// Removes the update and priority-15 draw elements and releases the fonts.
-// Keeps the priority-10 draw element until the chain releases it.
-void Ascii_Remove(void);
-
 // Clears strings, menus and popups, then resets the drawing style and glyphs.
 // Keeps capture_background.
 void Ascii_Reset(void);
