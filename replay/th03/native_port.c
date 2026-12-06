@@ -1,10 +1,15 @@
 #include "replay/harness/native.h"
 #include "replay/th03/harness.h"
+#include "th03/gameplay.h"
+#include "th03/player.h"
 #include "th03/program.h"
+#include "th03/random.h"
+#include "th03/score.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
+#include "core/hash/crc32.h"
 
 #include <string.h>
 
@@ -41,10 +46,6 @@ static void M_Sample(void *const context, uint32_t *const row)
 {
     const TH03_NATIVE *const native = context;
     const SESSION *const session = g_Session;
-    GAMEPLAY_VIEW battle = {};
-    if (Scene_IsOpen(SCENE_BATTLE)) {
-        Gameplay_GetView(&battle);
-    }
     memset(row, 0, TH03_COLUMN_COUNT * sizeof(*row));
     row[TH03_COLUMN_buttons] = native->buttons;
     row[TH03_COLUMN_program] = *g_ProgramKind;
@@ -60,36 +61,42 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH03_COLUMN_rank] = (uint32_t)session->options.rank;
     row[TH03_COLUMN_music] = (uint32_t)session->options.music;
     row[TH03_COLUMN_keys] = (uint32_t)session->options.keys;
-    row[TH03_COLUMN_battle_frame] = battle.frame;
-    row[TH03_COLUMN_result_frame] = battle.result_frame;
-    row[TH03_COLUMN_random_seed] = battle.random_seed;
-    row[TH03_COLUMN_random_ring_crc] = battle.random_ring_crc;
-    row[TH03_COLUMN_random_cursor] = battle.random_cursor;
     row[TH03_COLUMN_stage] = session->stage;
     row[TH03_COLUMN_lives] = session->lives;
     row[TH03_COLUMN_credits] = session->credits;
     row[TH03_COLUMN_winner] = session->winner;
-    row[TH03_COLUMN_round] = battle.round;
-    row[TH03_COLUMN_p1_wins] = battle.wins[0];
-    row[TH03_COLUMN_p1_x] = (uint16_t)battle.centers[0].x;
-    row[TH03_COLUMN_p1_y] = (uint16_t)battle.centers[0].y;
-    row[TH03_COLUMN_p1_halfhearts] = (uint8_t)battle.players[0].halfhearts;
-    row[TH03_COLUMN_p1_gauge_charged] = battle.players[0].gauge_charged;
-    row[TH03_COLUMN_p1_gauge_available] = battle.players[0].gauge_available;
-    row[TH03_COLUMN_p1_bombs] = battle.players[0].bombs;
-    row[TH03_COLUMN_p1_hyper] = battle.players[0].hyper_active;
-    row[TH03_COLUMN_p1_score] = battle.scores[0];
-    row[TH03_COLUMN_p2_wins] = battle.wins[1];
-    row[TH03_COLUMN_p2_x] = (uint16_t)battle.centers[1].x;
-    row[TH03_COLUMN_p2_y] = (uint16_t)battle.centers[1].y;
-    row[TH03_COLUMN_p2_halfhearts] = (uint8_t)battle.players[1].halfhearts;
-    row[TH03_COLUMN_p2_gauge_charged] = battle.players[1].gauge_charged;
-    row[TH03_COLUMN_p2_gauge_available] = battle.players[1].gauge_available;
-    row[TH03_COLUMN_p2_bombs] = battle.players[1].bombs;
-    row[TH03_COLUMN_p2_hyper] = battle.players[1].hyper_active;
-    row[TH03_COLUMN_p2_score] = battle.scores[1];
     row[TH03_COLUMN_font_profile] = TH03_FONT_PROFILE_SHINONOME;
     row[TH03_COLUMN_reference_profile] = native->reference_profile;
+    if (!Scene_IsOpen(SCENE_BATTLE)) {
+        return;
+    }
+    const PLAYER *const p1 = &g_Players->players[0];
+    const PLAYER *const p2 = &g_Players->players[1];
+    row[TH03_COLUMN_battle_frame] = g_Gameplay->frame;
+    row[TH03_COLUMN_result_frame] = g_Gameplay->result_frame;
+    row[TH03_COLUMN_random_seed] = g_Random->seed;
+    row[TH03_COLUMN_random_ring_crc] =
+        Crc32_Compute(g_Random->ring, sizeof(g_Random->ring));
+    row[TH03_COLUMN_random_cursor] = g_Random->cursor;
+    row[TH03_COLUMN_round] = g_Gameplay->round;
+    row[TH03_COLUMN_p1_wins] = g_Gameplay->wins[0];
+    row[TH03_COLUMN_p1_x] = (uint16_t)p1->center.x;
+    row[TH03_COLUMN_p1_y] = (uint16_t)p1->center.y;
+    row[TH03_COLUMN_p1_halfhearts] = (uint8_t)p1->halfhearts;
+    row[TH03_COLUMN_p1_gauge_charged] = p1->gauge_charged;
+    row[TH03_COLUMN_p1_gauge_available] = p1->gauge_available;
+    row[TH03_COLUMN_p1_bombs] = p1->bombs;
+    row[TH03_COLUMN_p1_hyper] = p1->hyper_active;
+    row[TH03_COLUMN_p1_score] = Score_GetValue(0);
+    row[TH03_COLUMN_p2_wins] = g_Gameplay->wins[1];
+    row[TH03_COLUMN_p2_x] = (uint16_t)p2->center.x;
+    row[TH03_COLUMN_p2_y] = (uint16_t)p2->center.y;
+    row[TH03_COLUMN_p2_halfhearts] = (uint8_t)p2->halfhearts;
+    row[TH03_COLUMN_p2_gauge_charged] = p2->gauge_charged;
+    row[TH03_COLUMN_p2_gauge_available] = p2->gauge_available;
+    row[TH03_COLUMN_p2_bombs] = p2->bombs;
+    row[TH03_COLUMN_p2_hyper] = p2->hyper_active;
+    row[TH03_COLUMN_p2_score] = Score_GetValue(1);
 }
 
 static void M_VSync(void *const arg, void *const data)

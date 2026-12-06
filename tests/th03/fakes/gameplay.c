@@ -4,6 +4,9 @@
 
 #include <string.h>
 
+static GAMEPLAY m_Gameplay;
+const GAMEPLAY *const g_Gameplay = &m_Gameplay;
+
 RESULT GameplayAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
@@ -35,10 +38,4 @@ void Gameplay_Resume(const bool quit, const INPUT_FRAME *const input)
 void Gameplay_End(void)
 {
     Fake_Called("Gameplay_End");
-}
-
-void Gameplay_GetView(GAMEPLAY_VIEW *const out)
-{
-    Fake_Called("Gameplay_GetView");
-    memset(out, 0, sizeof(*out));
 }

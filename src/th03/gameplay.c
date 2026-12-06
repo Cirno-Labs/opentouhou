@@ -26,7 +26,6 @@
 #include "th03/target.h"
 
 #include "core/base/assert.h"
-#include "core/hash/crc32.h"
 
 #include <string.h>
 
@@ -60,6 +59,7 @@ typedef struct {
 } M_EVENTS;
 
 typedef struct {
+    GAMEPLAY counters;
     const GAMEPLAY_ASSETS *assets;
     const PI_IMAGE *enemy;
     INPUT_FRAME input;
@@ -67,15 +67,11 @@ typedef struct {
     GAMEPLAY_PHASE pause_resume;
     M_RESULT result;
     DEFEAT defeat;
-    uint32_t frame;
-    uint16_t result_frame;
     uint16_t demo_frame;
     uint16_t safety[2];
     int16_t shift[2];
     uint8_t characters[2];
     uint8_t images[2];
-    uint8_t wins[2];
-    uint8_t round;
     uint8_t speed;
     uint8_t bullet_speed;
     uint8_t cpu_damage;
@@ -85,7 +81,7 @@ typedef struct {
     uint8_t page_back;
     uint8_t page_front;
     bool quit_requested;
-} GAMEPLAY;
+} M_GAMEPLAY;
 
 static const uint16_t m_Safety[10][6] = {
     { 100, 50, 20, 0, 0, 0 },
@@ -100,7 +96,9 @@ static const uint16_t m_Safety[10][6] = {
     { 65530, 2000, 1800, 1300, 1000, 700 },
 };
 
-static GAMEPLAY m_Gameplay;
+static M_GAMEPLAY m_Gameplay;
+
+const GAMEPLAY *const g_Gameplay = &m_Gameplay.counters;
 
 static const uint16_t m_CpuSafety[4] = { 1000, 1900, 4000, 65535 };
 
@@ -108,7 +106,7 @@ static PLAYFIELD_FRAME M_Frame(void)
 {
     return (PLAYFIELD_FRAME) {
         { m_Gameplay.shift[0], m_Gameplay.shift[1] },
-        m_Gameplay.result_frame,
+        m_Gameplay.counters.result_frame,
         m_Gameplay.speed,
     };
 }
@@ -140,11 +138,11 @@ static void M_Round(const bool retry)
             ? 8
             : 0;
     uint8_t boss = rank == DIFFICULTY_EASY
-        ? g_Session->stage / 2 + m_Gameplay.round
-        : g_Session->stage + m_Gameplay.round * 2 + bonus;
+        ? g_Session->stage / 2 + m_Gameplay.counters.round
+        : g_Session->stage + m_Gameplay.counters.round * 2 + bonus;
     m_Gameplay.speed = rank == DIFFICULTY_LUNATIC
         ? 96
-        : (m_Gameplay.round << (rank == DIFFICULTY_EASY ? 4 : 5))
+        : (m_Gameplay.counters.round << (rank == DIFFICULTY_EASY ? 4 : 5))
             + (rank == DIFFICULTY_HARD ? 32 : 0);
     if (m_Gameplay.speed > 127) {
         m_Gameplay.speed = 127;
@@ -170,7 +168,7 @@ static void M_Round(const bool retry)
         }
     }
     if (g_Session->mode == SESSION_STORY) {
-        int16_t column = m_Gameplay.round - g_Session->credits + 3;
+        int16_t column = m_Gameplay.counters.round - g_Session->credits + 3;
         if (column > 5) {
             column = 5;
         }
@@ -185,7 +183,7 @@ static void M_Round(const bool retry)
         }
         m_Gameplay.safety[1] = safety > 65535 ? 65535 : (uint16_t)safety;
     }
-    m_Gameplay.frame = m_Gameplay.result_frame = 0;
+    m_Gameplay.counters.frame = m_Gameplay.counters.result_frame = 0;
     m_Gameplay.reset_frames = 1;
     m_Gameplay.defeat = DEFEAT_NONE;
     m_Gameplay.quit_requested = false;
@@ -213,7 +211,9 @@ static void M_Round(const bool retry)
     Gauge_BeginRound(levels, boss);
     Hud_BeginRound(
         g_Session->mode,
-        g_Session->mode == SESSION_STORY ? g_Session->stage : m_Gameplay.round);
+        g_Session->mode == SESSION_STORY //
+            ? g_Session->stage
+            : m_Gameplay.counters.round);
     m_Gameplay.phase = GAMEPLAY_UPDATE;
 }
 
@@ -226,15 +226,16 @@ static void M_Retry(void)
     }
     Video_AccessPage(1);
     Video_ShowPage(0);
-    Session_Reseed(m_Gameplay.frame);
-    m_Gameplay.round++;
+    Session_Reseed(m_Gameplay.counters.frame);
+    m_Gameplay.counters.round++;
     M_Round(true);
     Background_ResetVelocity();
     Audio_ResetEffects();
     Hud_Wipe();
     Palette_Import(m_Gameplay.enemy->palette);
     Palette_Show();
-    Hud_DrawStatic(m_Gameplay.assets->gaiji, g_Session, m_Gameplay.wins);
+    Hud_DrawStatic(
+        m_Gameplay.assets->gaiji, g_Session, m_Gameplay.counters.wins);
     Palette_SetTone(100);
 }
 
@@ -276,7 +277,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
         const BOSS_INPUT boss = {
             .combat = M_Combat(),
             .palette = m_Gameplay.enemy->palette,
-            .frame = m_Gameplay.frame,
+            .frame = m_Gameplay.counters.frame,
         };
         Boss_Update(p, &boss);
         Bomb_Update(p, m_Gameplay.enemy->palette);
@@ -321,8 +322,8 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
         }
         const PLAYER_INPUT player = {
             .boss_target = Boss_GetTarget(p),
-            .frame = m_Gameplay.frame,
-            .result_frame = m_Gameplay.result_frame,
+            .frame = m_Gameplay.counters.frame,
+            .result_frame = m_Gameplay.counters.result_frame,
             .palette_tone = g_Palette->tone,
             .foreground_shift = m_Gameplay.shift[p],
             .banner = m_Gameplay.defeat == DEFEAT_BANNER,
@@ -346,7 +347,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
                 m_Gameplay.loser = p;
             } else {
                 const PLAYER_LOSS loss = Player_UpdateLoss(
-                    p, m_Gameplay.shift[p], m_Gameplay.result_frame);
+                    p, m_Gameplay.shift[p], m_Gameplay.counters.result_frame);
                 if (loss.active) {
                     m_Gameplay.reset_frames = 2;
                     m_Gameplay.shift[p] = loss.foreground_shift;
@@ -359,12 +360,12 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
                     if (loss.finished) {
                         m_Gameplay.defeat = DEFEAT_BANNER;
                         const uint8_t winner = p ^ 1;
-                        m_Gameplay.wins[winner]++;
+                        m_Gameplay.counters.wins[winner]++;
                         Session_SetWinner(winner);
-                        m_Gameplay.result_frame = 0;
+                        m_Gameplay.counters.result_frame = 0;
                         Hud_DrawWins(
                             m_Gameplay.assets->gaiji, winner,
-                            m_Gameplay.wins[winner]);
+                            m_Gameplay.counters.wins[winner]);
                     }
                 }
             }
@@ -375,7 +376,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
 
 static void M_Exit(const M_RESULT result)
 {
-    Session_Reseed(m_Gameplay.frame);
+    Session_Reseed(m_Gameplay.counters.frame);
     m_Gameplay.result = result;
     m_Gameplay.phase = GAMEPLAY_DONE;
 }
@@ -396,7 +397,7 @@ static bool M_Draw(void)
         const BOSS_INPUT boss = {
             .combat = M_Combat(),
             .palette = m_Gameplay.enemy->palette,
-            .frame = m_Gameplay.frame,
+            .frame = m_Gameplay.counters.frame,
         };
         Boss_Draw(
             p, &assets->shots[m_Gameplay.images[p]][1], &assets->frame, &boss);
@@ -410,12 +411,13 @@ static bool M_Draw(void)
     const COMBAT_INPUT combat = M_Combat();
     Combat_HitFireballs(&combat);
     Combat_DrawFireballs(m_Gameplay.enemy, &assets->frame, m_Gameplay.shift);
-    Effects_DrawHits(&assets->frame, m_Gameplay.result_frame);
+    Effects_DrawHits(&assets->frame, m_Gameplay.counters.result_frame);
     for (uint8_t p = 0; p < 2; p++) {
         const PI_IMAGE *const extra = &assets->shots[m_Gameplay.images[p]][1];
         Extra_Draw(p, normal[p], extra, &assets->frame, m_Gameplay.shift);
         Charge_Draw(
-            p, normal[p], extra, m_Gameplay.result_frame, m_Gameplay.shift[p]);
+            p, normal[p], extra, m_Gameplay.counters.result_frame,
+            m_Gameplay.shift[p]);
     }
     const BFNT *const players[2] = {
         &assets->players[m_Gameplay.images[0]],
@@ -423,7 +425,7 @@ static bool M_Draw(void)
     };
     Player_Draw(
         players, &assets->rings, m_Gameplay.enemy, m_Gameplay.shift,
-        m_Gameplay.result_frame, m_Gameplay.page_back != 0);
+        m_Gameplay.counters.result_frame, m_Gameplay.page_back != 0);
     Effects_DrawBursts();
     const BULLET_IMAGES bullets = {
         .normal = { normal[0], normal[1] },
@@ -436,19 +438,20 @@ static bool M_Draw(void)
     Bullets_Draw(&bullets, m_Gameplay.shift);
     if (m_Gameplay.defeat == DEFEAT_BANNER) {
         Hud_DrawDefeat(
-            &assets->loss, m_Gameplay.loser, m_Gameplay.result_frame);
+            &assets->loss, m_Gameplay.loser, m_Gameplay.counters.result_frame);
         const bool story = g_Session->mode == SESSION_STORY;
-        const bool match = story
+        const bool match = story //
             ? g_Session->winner == 0
-            : m_Gameplay.wins[0] >= 2 || m_Gameplay.wins[1] >= 2;
+            : m_Gameplay.counters.wins[0] >= 2
+                || m_Gameplay.counters.wins[1] >= 2;
         if (match) {
             Results_Draw(
                 assets->results, assets->gaiji, g_Session, m_Gameplay.loser ^ 1,
-                m_Gameplay.result_frame);
+                m_Gameplay.counters.result_frame);
         }
         const uint16_t finish =
             match ? (g_Session->stage < STAGE_9 ? 320 : 460) : 160;
-        if (m_Gameplay.result_frame == finish) {
+        if (m_Gameplay.counters.result_frame == finish) {
             Hud_BeginCover();
         } else if (Hud_IsCovered()) {
             if (match || (story && g_Session->lives == 0)) {
@@ -463,7 +466,7 @@ static bool M_Draw(void)
             return false;
         }
     }
-    Hud_DrawGauges(m_Gameplay.enemy, m_Gameplay.result_frame);
+    Hud_DrawGauges(m_Gameplay.enemy, m_Gameplay.counters.result_frame);
     if (Score_Draw(assets->gaiji)) {
         Audio_PlayEffect(8);
     }
@@ -473,7 +476,7 @@ static bool M_Draw(void)
     };
     Hud_DrawWarnings(portraits);
     Hud_DrawIntro(&assets->round);
-    Score_DrawCombos(assets->gaiji, m_Gameplay.result_frame);
+    Score_DrawCombos(assets->gaiji, m_Gameplay.counters.result_frame);
     Hud_UpdateTransition();
     if (g_Session->demo != 0) {
         if (m_Gameplay.demo_frame < 7000) {
@@ -490,17 +493,17 @@ static bool M_Draw(void)
 
 static void M_Advance(void)
 {
-    m_Gameplay.frame++;
-    m_Gameplay.result_frame++;
-    if (m_Gameplay.result_frame % 64 == 0) {
+    m_Gameplay.counters.frame++;
+    m_Gameplay.counters.result_frame++;
+    if (m_Gameplay.counters.result_frame % 64 == 0) {
         if (m_Gameplay.speed < 127) {
             m_Gameplay.speed++;
         }
-        if (m_Gameplay.result_frame % 1024 == 0) {
+        if (m_Gameplay.counters.result_frame % 1024 == 0) {
             Random_Fill();
             Player_AdvanceDamage();
         }
-        if (m_Gameplay.result_frame < 2000) {
+        if (m_Gameplay.counters.result_frame < 2000) {
             Player_ResetControlFrames();
         }
     }
@@ -566,7 +569,7 @@ RESULT Gameplay_Begin(
     Palette_SetTone(100);
     Audio_ResetEffects();
     Hud_Wipe();
-    Hud_DrawStatic(assets->gaiji, g_Session, m_Gameplay.wins);
+    Hud_DrawStatic(assets->gaiji, g_Session, m_Gameplay.counters.wins);
     Audio_StartSong();
     return OK;
 }
@@ -618,7 +621,8 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 Hud_UpdateWarning(
                     p, m_Gameplay.assets->gaiji, m_Gameplay.enemy->palette);
             }
-            Background_Update(m_Gameplay.frame, m_Gameplay.result_frame);
+            Background_Update(
+                m_Gameplay.counters.frame, m_Gameplay.counters.result_frame);
             Background_Draw(m_Gameplay.enemy);
             if (M_Draw()) {
                 m_Gameplay.phase = GAMEPLAY_PRESENT;
@@ -682,21 +686,4 @@ void Gameplay_Resume(const bool quit, const INPUT_FRAME *const input)
 void Gameplay_End(void)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
-}
-
-void Gameplay_GetView(GAMEPLAY_VIEW *const out)
-{
-    *out = (GAMEPLAY_VIEW) {
-        .frame = m_Gameplay.frame,
-        .result_frame = m_Gameplay.result_frame,
-        .random_seed = g_Random->seed,
-        .random_ring_crc =
-            Crc32_Compute(g_Random->ring, sizeof(g_Random->ring)),
-        .random_cursor = g_Random->cursor,
-        .round = m_Gameplay.round,
-        .wins = { m_Gameplay.wins[0], m_Gameplay.wins[1] },
-        .centers = { Player_GetCenter(0), Player_GetCenter(1) },
-        .players = { Player_GetHud(0), Player_GetHud(1) },
-        .scores = { Score_GetValue(0), Score_GetValue(1) },
-    };
 }
