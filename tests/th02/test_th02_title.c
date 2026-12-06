@@ -231,11 +231,12 @@ static void M_Init(FIXTURE *const f)
     Draw_ChargerInit();
     Palette_Init();
     Text_InitConsole(0xe1);
-    memset(&g_Settings, 0, sizeof(g_Settings));
-    g_Settings.difficulty = DIFFICULTY_NORMAL;
-    g_Settings.music = SETTINGS_MUSIC_FM;
-    g_Settings.bombs = 3;
-    g_Settings.lives = 2;
+    Settings_Set(&(SETTINGS) {
+        .difficulty = DIFFICULTY_NORMAL,
+        .music = SETTINGS_MUSIC_FM,
+        .bombs = 3,
+        .lives = 2,
+    });
     Session_Init();
     TestSaves_InitScores(nullptr);
     TestInit_Begin();
@@ -434,7 +435,7 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     CHECK(!M_Gate(MENU_PAGE_OPTIONS).input_allowed);
     M_Edge(0);
     M_Edge(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(g_Settings.difficulty, DIFFICULTY_HARD);
+    CHECK_EQ_INT(g_Settings->difficulty, DIFFICULTY_HARD);
     M_Edge(0);
     M_Edge(GAME_KEY_CANCEL);
     CHECK(g_Menu->page != MENU_PAGE_OPTIONS);
@@ -444,7 +445,7 @@ TEST(options_enter_after_the_menu_wait_and_return_after_their_own_wait)
     CHECK(!M_Gate(MENU_PAGE_MAIN).drawn);
     M_Edge(0);
     CHECK(M_Gate(MENU_PAGE_MAIN).drawn);
-    CHECK_EQ_INT(g_Settings.difficulty, DIFFICULTY_HARD);
+    CHECK_EQ_INT(g_Settings->difficulty, DIFFICULTY_HARD);
     M_Free(&f);
 }
 

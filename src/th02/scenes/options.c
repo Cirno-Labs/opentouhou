@@ -121,13 +121,13 @@ static void M_PutRender(
 static void M_Put(const int8_t selection, const uint16_t attribute)
 {
     M_PutRender(
-        &g_Settings, g_Assets->title.glyphs, g_Assets->options.reduction,
+        g_Settings, g_Assets->title.glyphs, g_Assets->options.reduction,
         selection, attribute);
 }
 
 static void M_Restart(void)
 {
-    Audio_RestartMusic(g_Settings.music != SETTINGS_MUSIC_OFF);
+    Audio_RestartMusic(g_Settings->music != SETTINGS_MUSIC_OFF);
 }
 
 static int32_t M_Ring(
@@ -140,40 +140,44 @@ static int32_t M_Ring(
 static void M_Change(const int32_t direction)
 {
     const int8_t selection = g_Menu->selection;
-    SETTINGS *const settings = &g_Settings;
+    SETTINGS settings = *g_Settings;
     M_Put(selection, TRAM_YELLOW);
     switch (selection) {
     case 0:
-        settings->difficulty = M_Ring(settings->difficulty, 3, direction);
+        settings.difficulty = M_Ring(settings.difficulty, 3, direction);
         break;
     case 1:
-        settings->music = M_Ring(settings->music, 2, direction);
-        M_Restart();
+        settings.music = M_Ring(settings.music, 2, direction);
         break;
     case 2:
-        settings->lives = M_Ring(settings->lives, 4, direction);
+        settings.lives = M_Ring(settings.lives, 4, direction);
         break;
     case 3:
-        settings->bombs = M_Ring(settings->bombs, 3, direction);
+        settings.bombs = M_Ring(settings.bombs, 3, direction);
         break;
     case 4:
         Session_SetReduceEffects(!g_Session->reduce_effects);
-        settings->reduce_effects = g_Session->reduce_effects;
+        settings.reduce_effects = g_Session->reduce_effects;
         break;
+    }
+    Settings_Set(&settings);
+    if (selection == 1) {
+        M_Restart();
     }
     M_Put(selection, TRAM_WHITE);
 }
 
 static void M_Reset(void)
 {
-    SETTINGS *const settings = &g_Settings;
-    settings->difficulty = DIFFICULTY_NORMAL;
-    settings->music = SETTINGS_MUSIC_FM;
+    SETTINGS settings = *g_Settings;
+    settings.difficulty = DIFFICULTY_NORMAL;
+    settings.music = SETTINGS_MUSIC_FM;
+    settings.lives = 2;
+    settings.bombs = 3;
+    settings.reduce_effects = false;
+    Settings_Set(&settings);
     M_Restart();
-    settings->lives = 2;
-    settings->bombs = 3;
     Session_ResetOptions();
-    settings->reduce_effects = false;
     for (int8_t i = 0; i < 5; i++) {
         M_Put(i, TRAM_YELLOW);
     }

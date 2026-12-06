@@ -37,7 +37,9 @@ static void M_Seed(void *context)
 
 static void M_Configure(void *context)
 {
-    g_Settings.fix_bomb_transition_overread = false;
+    SETTINGS settings = *g_Settings;
+    settings.fix_bomb_transition_overread = false;
+    Settings_Set(&settings);
 }
 
 // Supplies the date and clock samples that the game's own input schema
@@ -156,10 +158,10 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_main_input] = main.input_allowed;
     row[TH02_COLUMN_options_ready] = options.drawn;
     row[TH02_COLUMN_options_input] = options.input_allowed;
-    row[TH02_COLUMN_difficulty] = (uint32_t)g_Settings.difficulty;
-    row[TH02_COLUMN_music] = (uint32_t)g_Settings.music;
-    row[TH02_COLUMN_bombs] = (uint32_t)g_Settings.bombs;
-    row[TH02_COLUMN_lives] = (uint32_t)g_Settings.lives;
+    row[TH02_COLUMN_difficulty] = (uint32_t)g_Settings->difficulty;
+    row[TH02_COLUMN_music] = (uint32_t)g_Settings->music;
+    row[TH02_COLUMN_bombs] = (uint32_t)g_Settings->bombs;
+    row[TH02_COLUMN_lives] = (uint32_t)g_Settings->lives;
     row[TH02_COLUMN_reduce_effects] = g_Session->reduce_effects;
 }
 

@@ -33,7 +33,7 @@ static void M_Start(void)
         &assets->gameplay,
         demo ? &assets->demos[session->demo_num - 1] : nullptr,
         g_Scores->sections[session->rank].records[0].score,
-        g_Settings.fix_bomb_transition_overread);
+        g_Settings->fix_bomb_transition_overread);
     Gameplay_BeginStage(
         &assets->stages[session->stage],
         &assets->stage_patterns[session->stage],

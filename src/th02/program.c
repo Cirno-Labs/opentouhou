@@ -169,6 +169,14 @@ static void M_PrepareInput(void *const input)
     }
 }
 
+static RESULT M_ImportSettings(VFS *const files)
+{
+    SETTINGS settings = *g_Settings;
+    MUST(Saves_ImportSettings(files, Shell_GetUserFiles(), &settings));
+    Settings_Set(&settings);
+    return OK;
+}
+
 static RESULT M_Init(void)
 {
     m_Program.display.font_saved = false;
@@ -183,9 +191,7 @@ static RESULT M_Init(void)
     Arena_Init(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
     VFS *const files = Shell_GetFiles();
     MUST(Data_MountArchive(files));
-    Result_Log(
-        Saves_ImportSettings(files, Shell_GetUserFiles(), &g_Settings),
-        LOG_LEVEL_WARNING);
+    Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
     MUST(Fonts_Load(&m_Program.display.font));
     MUST(M_LoadAssets(files));
     const FONTS_TRAM_LOADER tram_font =
@@ -206,7 +212,7 @@ static RESULT M_Init(void)
     }
     Audio_InitMusic(
         m_Program.audio.pmd, m_Program.audio.output, &m_Assets.music,
-        g_Settings.music != SETTINGS_MUSIC_OFF);
+        g_Settings->music != SETTINGS_MUSIC_OFF);
     m_Program.display.saved_gaiji = *g_TextGaiji;
     m_Program.display.font_saved = true;
     Video_Init(Arena_Allocator(&m_Arena));
@@ -218,7 +224,7 @@ static RESULT M_Init(void)
     Palette_Init();
 
     Session_Init();
-    Session_SetReduceEffects(g_Settings.reduce_effects);
+    Session_SetReduceEffects(g_Settings->reduce_effects);
     MUST(Scene_Register());
     MUST(Present_Init());
     m_Program.initialized = true;

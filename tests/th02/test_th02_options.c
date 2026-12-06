@@ -37,7 +37,7 @@ static void M_Init(
     TestVideo_Fill(0, 9);
     TestVideo_Fill(1, 6);
     TestTram_Fill(0x99, 0x99);
-    g_Settings = settings;
+    Settings_Set(&settings);
     TestSession_Set(session);
     fake_Assets.title.glyphs = &f->glyphs;
     Text_InitConsole(0x81);
@@ -82,18 +82,25 @@ static void M_Select(const int row)
 
 static const SETTINGS m_Settings = { 1, 1, 3, 2, false, true };
 
+static void M_SetMusic(const int32_t music)
+{
+    SETTINGS settings = *g_Settings;
+    settings.music = music;
+    Settings_Set(&settings);
+}
+
 TEST(option_gate_requires_release_and_does_not_reset_idle)
 {
     FIXTURE f;
     M_Init(&f, 0, m_Settings, (SESSION) {});
     const int32_t before = g_Session->frame;
     CHECK(!M_Frame(GAME_KEY_RIGHT));
-    CHECK_EQ_INT(g_Settings.difficulty, 1);
+    CHECK_EQ_INT(g_Settings->difficulty, 1);
     M_Frame(GAME_KEY_CANCEL);
     CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);
     M_Frame(0);
     M_Frame(GAME_KEY_RIGHT | GAME_KEY_LEFT);
-    CHECK_EQ_INT(g_Settings.difficulty, 1);
+    CHECK_EQ_INT(g_Settings->difficulty, 1);
     CHECK_EQ_INT(g_Session->frame, before + 4);
     CHECK_EQ_INT(g_Menu->idle_frame, 4);
     CHECK(!g_Menu->gates[MENU_PAGE_OPTIONS].input_allowed);
@@ -118,13 +125,13 @@ TEST(music_changes_restart_the_music_in_both_directions)
     M_Frame(0);
     M_Select(1);
     M_Frame(GAME_KEY_RIGHT | GAME_KEY_LEFT);
-    CHECK_EQ_INT(g_Settings.music, SETTINGS_MUSIC_FM);
+    CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_FM);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 2);
     CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 1);
-    g_Settings.music = SETTINGS_MUSIC_MIDI;
+    M_SetMusic(SETTINGS_MUSIC_MIDI);
     M_Frame(0);
     M_Frame(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(g_Settings.music, SETTINGS_MUSIC_OFF);
+    CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_OFF);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 3);
     CHECK_EQ_INT(Fake_GetReturn("Audio_RestartMusic:on", -1), 0);
     M_Free(&f);
@@ -139,12 +146,12 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
     M_Frame(0);
     M_Select(5);
     M_Frame(GAME_KEY_SHOT);
-    CHECK_EQ_INT(g_Settings.difficulty, 1);
-    CHECK_EQ_INT(g_Settings.music, 1);
-    CHECK_EQ_INT(g_Settings.bombs, 3);
-    CHECK_EQ_INT(g_Settings.lives, 2);
-    CHECK(!g_Settings.fix_bomb_transition_overread);
-    CHECK(!g_Settings.reduce_effects && !g_Session->reduce_effects);
+    CHECK_EQ_INT(g_Settings->difficulty, 1);
+    CHECK_EQ_INT(g_Settings->music, 1);
+    CHECK_EQ_INT(g_Settings->bombs, 3);
+    CHECK_EQ_INT(g_Settings->lives, 2);
+    CHECK(!g_Settings->fix_bomb_transition_overread);
+    CHECK(!g_Settings->reduce_effects && !g_Session->reduce_effects);
     CHECK_EQ_INT(g_Session->unused_2, 1);
     CHECK_EQ_INT(g_Session->score, 1234);
     CHECK_EQ_INT(Fake_CallCount("Audio_RestartMusic"), 1);
@@ -201,7 +208,7 @@ TEST(option_rank_and_music_keep_source_alignment_and_swapped_font_slots)
 {
     FIXTURE f;
     M_Init(&f, 1, m_Settings, (SESSION) {});
-    g_Settings.music = SETTINGS_MUSIC_MIDI;
+    M_SetMusic(SETTINGS_MUSIC_MIDI);
     M_Frame(0);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 42), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 44), 0x3657);

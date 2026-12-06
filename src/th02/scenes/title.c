@@ -287,7 +287,7 @@ typedef struct {
 } TITLE_MENU_EVENTS;
 
 typedef struct {
-    SETTINGS *settings;
+    const SETTINGS *settings;
     const TITLE_ASSETS *assets;
     uint8_t demo;
     bool extra_unlocked;
@@ -403,7 +403,7 @@ static void M_MenuInit(void)
 }
 
 static void M_MenuBegin(
-    SETTINGS *const settings, const TITLE_ASSETS *const assets,
+    const SETTINGS *const settings, const TITLE_ASSETS *const assets,
     const bool extra_unlocked, const uint8_t demo)
 {
     M_MenuInit();
@@ -495,7 +495,7 @@ typedef struct {
 
 typedef struct {
     const TITLE_ASSETS *assets;
-    SETTINGS *settings;
+    const SETTINGS *settings;
     const HIGH_SCORES *scores;
     uint8_t next_demo;
     uint8_t last_demo;
@@ -681,7 +681,7 @@ static void M_Clear(void)
     Session_CancelStart();
     M_MenuInit();
     m_Opening.assets = &g_Assets->title;
-    m_Opening.settings = &g_Settings;
+    m_Opening.settings = g_Settings;
     m_Opening.scores = g_Scores;
 }
 
@@ -701,7 +701,7 @@ RESULT Title_LoadAssets(
 // Starts the demo that the menu chose, then MAIN or MAINE.
 static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
 {
-    Session_BeginDemo(&g_Settings, events->demo);
+    Session_BeginDemo(g_Settings, events->demo);
     Session_ConfigureDemo();
     Shell_RequestSaveSettings();
     m_Opening.last_demo = events->demo;

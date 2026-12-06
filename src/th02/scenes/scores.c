@@ -638,7 +638,7 @@ static RESULT M_BrowseBegin(const SCENE from)
     if (demo) {
         Palette_SetTone(100);
     }
-    M_BeginView(&m_Scores, &g_Settings, &g_Assets->scores, demo ? 350 : 2000);
+    M_BeginView(&m_Scores, g_Settings, &g_Assets->scores, demo ? 350 : 2000);
     M_BrowseStep();
     return OK;
 }
