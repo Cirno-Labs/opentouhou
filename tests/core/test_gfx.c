@@ -2,7 +2,7 @@
 
 #include "core/base/memory.h"
 #include "core/gfx/backend.h"
-#include "core/math/vec.h"
+#include "core/math/mat4.h"
 
 #include <math.h>
 #include <string.h>
@@ -733,9 +733,9 @@ TEST(a_projection_pixel_offset_keeps_the_viewport_and_depth)
     const MAT4 world = Mat4_Identity();
     const VEC3 points[] = { { 3, 4, 100 }, { 3, 4, 500 } };
     for (size_t i = 0; i < 2; i++) {
-        const VEC3 before = Vec3_Project(
+        const VEC3 before = Mat4_Project(
             points[i], &view.viewport, &view.projection, &view.view, &world);
-        const VEC3 after = Vec3_Project(
+        const VEC3 after = Mat4_Project(
             points[i], &shifted.viewport, &shifted.projection, &shifted.view,
             &world);
         CHECK(fabsf(after.x - before.x - 0.5f) < 0.0001f);

@@ -2,7 +2,7 @@
 
 #include "th06/anm.h"
 
-#include "core/math/vec.h"
+#include "core/math/mat4.h"
 
 // Holds the play area, the area the player moves in, the viewport that
 // gameplay draws through and the camera over it. ScreenEffect_Shake

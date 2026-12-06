@@ -753,7 +753,7 @@ static void M_DrawProjected(
     matrix.m[3][0] = vm->pos.x;
     matrix.m[3][1] = vm->pos.y;
     matrix.m[3][2] = vm->pos.z;
-    const VEC3 center = Vec3_Project(
+    const VEC3 center = Mat4_Project(
         (VEC3) {}, &view->viewport, &view->projection, &view->view, &matrix);
     const VEC3 right = Vec3_Normalize(
         (VEC3) { view->view.m[0][0], view->view.m[0][1], view->view.m[0][2] });
@@ -762,7 +762,7 @@ static void M_DrawProjected(
     matrix.m[3][0] += right.x * width * vm->scale_x;
     matrix.m[3][1] += right.y * width * vm->scale_x;
     matrix.m[3][2] += right.z * width * vm->scale_x;
-    const VEC3 edge = Vec3_Project(
+    const VEC3 edge = Mat4_Project(
         (VEC3) {}, &view->viewport, &view->projection, &view->view, &matrix);
     vm->scale_x = Vec3_Length(Vec3_Sub(edge, center)) / width;
     vm->scale_y = vm->scale_x;
