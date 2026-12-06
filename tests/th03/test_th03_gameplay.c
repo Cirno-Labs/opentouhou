@@ -5,7 +5,6 @@
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
 #include "th03/collision.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/gameplay.h"
@@ -17,6 +16,7 @@
 #include "th03/score.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -111,7 +111,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     fixture->enemy = M_Picture(allocator, 640, 192, 4);
     M_Assets(allocator, &fake_Assets.battle);
     Video_Init(allocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitRam();
     if (demo == 0) {
         CHECK(Result_Ignore(Session_BeginVersus(1)));

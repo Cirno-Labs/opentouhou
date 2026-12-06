@@ -2,14 +2,15 @@
 
 #include "th03/audio.h"
 #include "th03/display/draw.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
+#include "th03/display/video.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/random.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

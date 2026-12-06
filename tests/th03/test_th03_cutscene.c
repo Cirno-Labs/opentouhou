@@ -1,11 +1,11 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/audio.h"
 #include "th03/cutscene.h"
-#include "th03/display/palette.h"
 #include "th03/display/video.h"
 #include "th03/settings.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -42,7 +42,7 @@ static void M_Begin(
     M_SetDebouncing(false);
     Arena_Init(&fixture->arena, "Cutscene test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     fixture->script = (CUTSCENE_SCRIPT) { commands, count };
     Cutscene_Begin(&fixture->script);
 }

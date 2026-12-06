@@ -5,8 +5,8 @@
 #include "th02/assets/loaders/sprites.h"
 #include "th02/assets/state.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
 #include "th02/display/text.h"
+#include "th02/display/video.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/program.h"
@@ -18,6 +18,7 @@
 #include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/palette.h"
 #include "shell/game/files.h"
 
 #include <string.h>

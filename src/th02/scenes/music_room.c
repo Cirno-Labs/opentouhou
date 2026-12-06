@@ -3,7 +3,6 @@
 #include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/program.h"
@@ -14,6 +13,7 @@
 #include "core/base/types.h"
 #include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/palette.h"
 #include "shell/game/files.h"
 
 #include <string.h>

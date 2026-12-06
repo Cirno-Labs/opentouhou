@@ -4,8 +4,10 @@
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/display/palette.h"
+#include "th03/display/video.h"
 #include "th03/scenes/pause.h"
+
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -17,7 +19,7 @@ static void M_Init(void)
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Pause_Init();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_SetTone(150);
 }
 

@@ -4,7 +4,9 @@
 // deterministic starting palette (usually zeroed) before exercising the
 // module under test.
 
-#include "th02/display/palette.h"
+#include "th02/display/video.h"
+
+#include "pc98/zun/palette.h"
 
 static inline void TestPalette_FillColors(const uint8_t value)
 {
@@ -15,6 +17,7 @@ static inline void TestPalette_FillColors(const uint8_t value)
 
 static inline void TestPalette_Zero(void)
 {
+    Palette_Init(Video_SetDac);
     Palette_SetToneQuiet(0);
     TestPalette_FillColors(0);
 }

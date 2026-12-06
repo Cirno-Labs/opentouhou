@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "th03/display/palette.h"
 #include "th03/display/present.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -7,6 +6,7 @@
 #include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
+#include "pc98/zun/palette.h"
 
 #include <SDL3/SDL.h>
 #include <stdlib.h>
@@ -138,7 +138,7 @@ TEST(presents_pages_modes_palette_and_digital_text_without_advancing_state)
     ARENA arena;
     Arena_Init(&arena, "TH03 presenter test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     M_Pages();
     M_Text();
     CHECK(Result_Ignore(Present_Init()));

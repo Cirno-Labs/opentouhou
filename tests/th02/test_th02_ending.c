@@ -11,7 +11,6 @@
 #include "th02/assets/loaders/pictures.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/program.h"
 #include "th02/scenes/ending.h"
@@ -20,6 +19,7 @@
 #include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -66,7 +66,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     const ALLOCATOR *const allocator = Arena_Allocator(&f->arena);
     Video_Init(allocator);
     Draw_ClipReset();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     TestVSync_Set(0, 0, 0);
     Patterns_Init(&f->assets.title, allocator);
     uint8_t title[16 * 32];

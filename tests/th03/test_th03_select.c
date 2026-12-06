@@ -3,12 +3,12 @@
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/scenes/select.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -47,7 +47,7 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     Fake_Reset();
     Arena_Init(&fixture->arena, "TH03 select test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitRam();
     SELECT_ASSETS *const assets = &fake_Assets.select;
     TEXT_GLYPH *const gaiji = fake_Assets.title.gaiji;

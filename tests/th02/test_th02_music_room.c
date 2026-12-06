@@ -72,7 +72,7 @@ static FIXTURE *M_Init(void)
     Video_SetSplit(123, 41, 82);
     Draw_ClipReset();
     Draw_ChargerInit();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     TestInit_Begin();
     CHECK(IS_OK(g_SceneMusicRoom.init()));
     MUSIC_ROOM_ASSETS *const assets = &fake_Assets.music_room;

@@ -5,7 +5,6 @@
 #include "th02/bullets.h"
 #include "th02/dialogue.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
 #include "th02/display/video.h"
 #include "th02/hud.h"
 #include "th02/items.h"
@@ -19,6 +18,7 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

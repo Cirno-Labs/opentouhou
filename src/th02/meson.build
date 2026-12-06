@@ -31,7 +31,6 @@ th02_lib = static_library(
   'input.c',
   'menu.c',
   'assets/loaders/tiles.c',
-  'display/palette.c',
   'display/draw.c',
   'display/patterns.c',
   'assets/loaders/scripts.c',
@@ -53,6 +52,7 @@ th02_lib = static_library(
   'display/video.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
+  link_with: [pc98_game_lib],
 )
 
 th02_version = custom_target(

@@ -6,12 +6,13 @@
 #include "tests/th02/th02_video.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
+#include "th02/display/video.h"
 #include "th02/effects.h"
 #include "th02/random.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -31,7 +32,7 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
     memset(f, 0, sizeof(*f));
     TestVideo_Init();
     Draw_ClipReset();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Draw_ChargerInit();
     f->slowdown = 1;
     Background_Init();

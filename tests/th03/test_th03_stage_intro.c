@@ -4,12 +4,12 @@
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/scenes/stage_intro.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -67,7 +67,7 @@ static void M_Init(FIXTURE *const fixture)
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "TH03 stage intro test", 8 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitRam();
     for (size_t i = 0; i < 6; i++) {
         fake_Assets.stage_intro.backgrounds[i] = M_Picture(

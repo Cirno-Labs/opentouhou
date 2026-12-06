@@ -50,7 +50,6 @@ th03_lib = static_library(
   'assets/loaders/winner.c',
   'display/patterns.c',
   'display/video.c',
-  'display/palette.c',
   'display/text.c',
   'display/draw.c',
   'display/present.c',
@@ -60,7 +59,7 @@ th03_lib = static_library(
   'assets/loaders/saves.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_scene_strategy_lib, shell_scene_lib],
+  link_with: [pc98_game_lib, pc98_scene_strategy_lib, shell_scene_lib],
 )
 
 th03_version = custom_target(

@@ -3,7 +3,6 @@
 #include "th03/assets/loaders/pictures.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
-#include "th03/display/palette.h"
 #include "th03/display/video.h"
 #include "th03/session.h"
 #include "th03/settings.h"
@@ -12,6 +11,7 @@
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "core/base/string.h"
+#include "pc98/zun/palette.h"
 
 #include <stdio.h>
 #include <string.h>

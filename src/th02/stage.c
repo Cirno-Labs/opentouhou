@@ -1,7 +1,6 @@
 #include "th02/stage.h"
 
 #include "th02/background.h"
-#include "th02/display/palette.h"
 #include "th02/display/text.h"
 #include "th02/effects.h"
 #include "th02/enemies.h"
@@ -10,6 +9,7 @@
 #include "th02/session.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

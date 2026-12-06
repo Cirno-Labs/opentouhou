@@ -36,7 +36,7 @@ static void M_Begin(FIXTURE *const fixture)
     Video_ShowPage(1);
     Video_SetSplit(123, 456, 789);
     Draw_ClipReset();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitConsole(0xe1);
     TestSession_Set((SESSION) { .shot_type = 2, .frame = 1234 });
     SELECT_ASSETS *const assets = &fake_Assets.select;

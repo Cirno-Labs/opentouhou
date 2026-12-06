@@ -4,11 +4,11 @@
 #include "tests/th03/fakes/input.h"
 #include "tests/th03/fakes/program.h"
 #include "tests/th03/fakes/scene.h"
-#include "th03/display/palette.h"
 #include "th03/display/video.h"
 #include "th03/scenes/game_over.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -91,7 +91,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t credits)
     }
     M_Session(credits, &(const SETTINGS) {});
     Video_Init(allocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_SCORES)));
     M_CheckSongs();
     CHECK_EQ_INT(g_Session->scores[0][0], 0);

@@ -229,7 +229,7 @@ static void M_Init(FIXTURE *const f)
     Text_InitRam();
     Draw_ClipReset();
     Draw_ChargerInit();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitConsole(0xe1);
     Settings_Set(&(SETTINGS) {
         .difficulty = DIFFICULTY_NORMAL,

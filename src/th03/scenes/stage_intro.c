@@ -6,7 +6,6 @@
 #include "th03/assets/state.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
-#include "th03/display/palette.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/gameplay.h"
@@ -16,6 +15,7 @@
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -9,7 +9,6 @@
 #include "th02/bomb.h"
 #include "th02/bosses/boss.h"
 #include "th02/display/draw.h"
-#include "th02/display/palette.h"
 #include "th02/display/present.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
@@ -33,6 +32,7 @@
 #include "core/vfs.h"
 #include "pc98/pmd.h"
 #include "pc98/pmd/data.h"
+#include "pc98/zun/palette.h"
 #include "shell/game.h"
 
 #include <string.h>
@@ -219,7 +219,7 @@ static RESULT M_Init(void)
     Text_InitConsole(TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
     Draw_ChargerInit();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
 
     Session_Init();
     Session_SetReduceEffects(g_Settings->reduce_effects);

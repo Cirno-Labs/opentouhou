@@ -1,7 +1,8 @@
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
-#include "th03/display/palette.h"
 #include "th03/random.h"
+
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

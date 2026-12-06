@@ -1,6 +1,4 @@
-#include "th02/display/palette.h"
-
-#include "th02/assets/loaders/pictures.h"
+#include "pc98/zun/palette.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
@@ -8,6 +6,8 @@
 #include <string.h>
 
 static PALETTE_STATE m_Palette;
+static PALETTE_SET_DAC *m_SetDac;
+
 const PALETTE_STATE *const g_Palette = &m_Palette;
 
 static uint8_t M_Component(
@@ -26,8 +26,10 @@ void Palette_GetDefaultColors(uint8_t colors[16][3])
     }
 }
 
-void Palette_Init(void)
+void Palette_Init(PALETTE_SET_DAC *const set_dac)
 {
+    ASSERT(set_dac != nullptr);
+    m_SetDac = set_dac;
     memset(&m_Palette, 0, sizeof(m_Palette));
     Palette_GetDefaultColors(m_Palette.colors);
     m_Palette.tone = 100;
@@ -42,18 +44,13 @@ void Palette_Import(const GFX_COLOR colors[16])
     }
 }
 
-RESULT Palette_Recolor(READER *const reader)
-{
-    return Pictures_LoadPalette(reader, m_Palette.colors);
-}
-
 void Palette_Show(void)
 {
     const int32_t tone = CLAMP(m_Palette.tone, 0, 200);
     const uint8_t invert = tone > 100 ? 15 : 0;
     const int32_t factor = tone > 100 ? 200 - tone : tone;
     for (uint8_t i = 0; i < 16; i++) {
-        Video_SetDac(
+        m_SetDac(
             i, M_Component(m_Palette.colors[i][0] >> 4, factor, invert),
             M_Component(m_Palette.colors[i][1] >> 4, factor, invert),
             M_Component(m_Palette.colors[i][2] >> 4, factor, invert));
