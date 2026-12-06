@@ -39,3 +39,7 @@ int32_t GfxTexture_GetHeight(const GFX_TEXTURE *texture);
 void GfxTexture_Upload(GFX_TEXTURE *texture, GFX_RECT rect, const IMAGE *image);
 
 void GfxTexture_Free(GFX_TEXTURE *texture);
+
+// Frees the backend handle of every texture, for Gfx_Shutdown. The
+// textures stay and keep only their size.
+void GfxTexture_FreeHandles(const GFX_BACKEND *backend);
