@@ -50,7 +50,7 @@ static void M_Init(FIXTURE *const f, const char *const name)
 
 static void M_Free(FIXTURE *const f)
 {
-    Score_Close();
+    Score_End();
     Vfs_Destroy(f->user_files);
     Mem_Free(f->directory);
     Arena_Free(&f->arena);

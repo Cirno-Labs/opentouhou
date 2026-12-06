@@ -29,9 +29,9 @@ bool Score_OnInput(void)
     return Fake_GetReturn("Score_OnInput", false) != 0;
 }
 
-void Score_Close(void)
+void Score_End(void)
 {
-    Fake_Called("Score_Close");
+    Fake_Called("Score_End");
 }
 
 void Score_SyncSession(void)

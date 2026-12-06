@@ -465,7 +465,7 @@ bool Score_Tick(const INPUT_SAMPLE *const raw)
     }
 }
 
-void Score_Close(void)
+void Score_End(void)
 {
     memset(&m_Registration, 0, sizeof(m_Registration));
     m_ScoreAssets = nullptr;
