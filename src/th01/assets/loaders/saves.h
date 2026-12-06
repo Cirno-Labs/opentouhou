@@ -1,5 +1,8 @@
 #pragma once
 
+// The save files: the high score lists REYHIES.DAT to REYHILU.DAT, one per
+// difficulty, read from the user folder or else imported from the original.
+
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "core/vfs.h"
@@ -36,15 +39,17 @@ typedef struct {
 // Inserts entry before equal scores and returns its place, or
 // HIGH_SCORE_LIST_SIZE when it does not qualify. The name must encode to
 // sixteen CP932 bytes.
-int32_t ScoreData_Insert(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
+int32_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
 
-// Loads each difficulty from user_files, else original, else defaults; never
-// writes original. An invalid user file is reported and kept unwritten.
-RESULT ScoreData_Load(VFS *original, VFS *user_files, HIGH_SCORES *out);
+// Loads each difficulty from user_files, else original_files, else defaults;
+// never writes original_files. An invalid user file is reported and kept
+// unwritten.
+RESULT Saves_LoadHighScores(
+    VFS *original_files, VFS *user_files, HIGH_SCORES *out);
 
-// Queues a difficulty for ScoreData_WriteSaves.
-void ScoreData_Queue(HIGH_SCORES *high_scores, int32_t difficulty);
+// Queues a difficulty for Saves_SaveHighScores.
+void Saves_QueueHighScores(HIGH_SCORES *high_scores, int32_t difficulty);
 
 // Writes the queued lists to user_files atomically, clearing the queue even
 // on failure.
-RESULT ScoreData_WriteSaves(HIGH_SCORES *high_scores);
+RESULT Saves_SaveHighScores(HIGH_SCORES *high_scores);

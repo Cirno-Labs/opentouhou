@@ -2,7 +2,7 @@
 #include "replay/th01/harness.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th01/assets/loaders/score_data.h"
+#include "th01/assets/loaders/saves.h"
 #include "th01/input.h"
 #include "th01/settings.h"
 
@@ -70,11 +70,11 @@ TEST(staged_score_files_hold_the_default_lists)
     }
     VFS *const user_files = Vfs_Create(&g_HeapAllocator);
     HIGH_SCORES defaults;
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, user_files, &defaults)));
+    CHECK(Result_Ignore(Saves_LoadHighScores(nullptr, user_files, &defaults)));
     VFS *const vfs = M_Stage(files, HIGH_SCORE_LIST_COUNT);
     HIGH_SCORES staged;
-    CHECK(
-        Result_Log(ScoreData_Load(vfs, user_files, &staged), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        Saves_LoadHighScores(vfs, user_files, &staged), LOG_LEVEL_ERROR));
     Vfs_Destroy(vfs);
     Vfs_Destroy(user_files);
     for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;

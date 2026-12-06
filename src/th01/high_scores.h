@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/assets/loaders/score_data.h"
+#include "th01/assets/loaders/saves.h"
 #include "th01/display/draw.h"
 #include "th01/display/palette.h"
 #include "th01/input.h"

@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th01/th01_wait.h"
-#include "th01/assets/loaders/score_data.h"
+#include "th01/assets/loaders/saves.h"
 #include "th01/high_scores.h"
 #include "th01/input.h"
 #include "th01/wait.h"
@@ -82,7 +82,7 @@ static HIGH_SCORE_LIST M_Saved(const FIXTURE *const f)
 {
     CHECK(Result_Ignore(HighScores_FlushSaves()));
     HIGH_SCORES loaded;
-    CHECK(Result_Ignore(ScoreData_Load(nullptr, f->user_files, &loaded)));
+    CHECK(Result_Ignore(Saves_LoadHighScores(nullptr, f->user_files, &loaded)));
     return loaded.lists[1];
 }
 
