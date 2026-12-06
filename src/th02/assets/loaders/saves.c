@@ -3,7 +3,7 @@
 #include "th02/session.h"
 
 #include "core/base/assert.h"
-#include "core/vfs/open.h"
+#include "core/vfs/mount.h"
 
 #include <string.h>
 
