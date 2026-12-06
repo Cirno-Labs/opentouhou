@@ -3,7 +3,7 @@
 // Builds the files that the boss strategies load, and runs one boss through
 // its strategy as gameplay does, with the Orb sweeping the playfield.
 
-#include "th01/assets/loaders/grf.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/bosses/strategy.h"
 #include "th01/display/draw.h"
 

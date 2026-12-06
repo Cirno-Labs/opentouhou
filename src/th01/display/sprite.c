@@ -160,3 +160,67 @@ void Sprite_RestoreWave(
         Sprite_Restore16(x, Math16_Wrap(top + y), width, 1);
     }
 }
+
+static void M_PelletRow(
+    const uint8_t *const mask, const uint16_t offset, const bool restore,
+    const uint8_t color)
+{
+    for (int32_t byte = 0; byte < 2; byte++) {
+        const uint32_t address = ((uint32_t)offset + byte) & 0x7fffu;
+        if (address >= 32000) {
+            continue;
+        }
+        const uint8_t planes = offset + byte >= 0x10000 //
+            ? 4
+            : offset + byte >= 0x8000 //
+                ? 6
+                : 15;
+        for (int32_t bit = 0; bit < 8; bit++) {
+            if ((mask[byte] & (0x80u >> bit)) != 0) {
+                const uint32_t pixel = address * 8 + bit;
+                g_Video->pages[g_Video->drawing_page][pixel] = restore
+                    ? (g_Video->pages[g_Video->drawing_page][pixel]
+                       | (g_Video->pages[1][pixel] & planes))
+                    : color;
+            }
+        }
+    }
+}
+
+void Sprite_PelletPut(
+    const PELLET_ASSETS *const assets, const int16_t left, const int16_t top,
+    const int16_t image)
+{
+    uint16_t offset = (uint16_t)(((uint16_t)left >> 3) + top * 80);
+    for (int32_t row = 0; row < 8; row++) {
+        M_PelletRow(
+            assets->pellets[image][(uint16_t)left & 7][row], offset, false, 7);
+        offset = (uint16_t)(offset + 80);
+        if (Math16_Wrap(offset) >= 32000) {
+            return;
+        }
+    }
+}
+
+void Sprite_PelletCloud(
+    const PELLET_ASSETS *const assets, const int16_t left, const int16_t top,
+    const int16_t image, const bool restore)
+{
+    const uint16_t origin = (uint16_t)(left / 8 - (left % 8 < 0) + top * 80);
+    uint16_t offset = origin;
+    for (int32_t row = 0; row < 16; row++) {
+        M_PelletRow(assets->clouds[image][row], offset, false, restore ? 0 : 7);
+        offset = (uint16_t)(offset + 80);
+    }
+    if (restore) {
+        offset = origin;
+        for (int32_t row = 0; row < 16; row++) {
+            const uint8_t *const mask = assets->clouds[image][row];
+            if (mask[0] != 0 || mask[1] != 0) {
+                Video_SelectDrawingPage(0);
+                M_PelletRow(mask, offset, true, 0);
+            }
+            offset = (uint16_t)(offset + 80);
+        }
+    }
+}

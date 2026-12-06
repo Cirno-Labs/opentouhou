@@ -1,7 +1,6 @@
 #pragma once
 
-#include "th01/assets/loaders/bos.h"
-#include "th01/assets/loaders/ptn.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/display/video.h"
 
 // Draws a full PTN image (quarter -1) or quarter 0..3 in reading order,
@@ -36,3 +35,12 @@ void Sprite_PlayerErase(
 void Sprite_PlayerOverlap(
     const BOS *sprites, int32_t put_image, int32_t erase_image,
     int16_t put_left, int16_t put_top, int16_t erase_left, int16_t erase_top);
+
+// Draws pellet image 0..2 in color 7 on the drawing page.
+void Sprite_PelletPut(
+    const PELLET_ASSETS *assets, int16_t left, int16_t top, int16_t image);
+
+// Draws or restores 16 by 16 delay cloud 0 or 1, with X rounded down to 8.
+void Sprite_PelletCloud(
+    const PELLET_ASSETS *assets, int16_t left, int16_t top, int16_t image,
+    bool restore);
