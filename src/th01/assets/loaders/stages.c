@@ -1,8 +1,8 @@
-#include "th01/assets/loaders/stage_data.h"
+#include "th01/assets/loaders/stages.h"
 
 #include <string.h>
 
-RESULT StageData_Load(
+RESULT Stages_Load(
     READER *const reader, const ALLOCATOR *const allocator,
     STAGE_DATA *const out)
 {

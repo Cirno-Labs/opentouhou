@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/assets/loaders/stage_data.h"
+#include "th01/assets/loaders/stages.h"
 
 #include "core/base/arena.h"
 #include "core/io/file.h"
@@ -35,7 +35,7 @@ static RESULT M_Load(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    return StageData_Load(&reader, allocator, out);
+    return Stages_Load(&reader, allocator, out);
 }
 
 TEST(expands_low_nibbles_from_bit_three_at_the_left)
@@ -148,7 +148,7 @@ TEST(ignores_all_header_fields_and_preserves_reader_boundaries)
     STORAGE storage;
     const ALLOCATOR allocator = M_Init(&storage);
     STAGE_DATA data;
-    CHECK(Result_Ignore(StageData_Load(&reader, &allocator, &data)));
+    CHECK(Result_Ignore(Stages_Load(&reader, &allocator, &data)));
     CHECK_EQ_INT(Reader_Tell(&reader), 7 + M_SIZE);
     CHECK_EQ_INT(Reader_Remaining(&reader), 3);
     CHECK_EQ_INT(Reader_ReadU8(&reader), 0xa5);
@@ -175,7 +175,7 @@ TEST(rejects_every_truncated_prefix_without_an_allocation)
     Reader_OpenBuffer(&failed, bytes, sizeof(bytes), nullptr);
     Reader_Seek(&failed, sizeof(bytes) + 1);
     STAGE_DATA data;
-    CHECK(!Result_Ignore(StageData_Load(&failed, &allocator, &data)));
+    CHECK(!Result_Ignore(Stages_Load(&failed, &allocator, &data)));
     CHECK(data.stages == nullptr);
     CHECK_EQ_INT(storage.allocations, 0);
     Arena_Free(&storage.arena);
@@ -239,7 +239,7 @@ TEST(a_late_file_read_failure_returns_no_layouts_and_allocates_nothing)
     Arena_Alloc(&storage.arena, 16);
     const size_t used = storage.arena.used;
     STAGE_DATA data;
-    CHECK(!Result_Ignore(StageData_Load(&reader, &allocator, &data)));
+    CHECK(!Result_Ignore(Stages_Load(&reader, &allocator, &data)));
     CHECK(Reader_Failed(&reader));
     CHECK(data.stages == nullptr);
     CHECK_EQ_INT(storage.allocations, 0);
