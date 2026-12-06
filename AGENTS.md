@@ -7,14 +7,17 @@ agents.
 
 # Shaping work
 
-- Before writing code, agree with the user on the module map and the
-  public headers: types, names, signatures and how errors are
-  reported.
-- Work one area at a time. Look at every module in the area, propose
+- Before writing code, settle the module map and the public headers
+  yourself: types, names, signatures and how errors are reported.
+  Follow CONTRIBUTING and the shape the other games already have.
+  Write the design into the worker's brief and the review notes; the
+  user judges it in review. Agree it in chat first only when the user
+  asks for that upfront.
+- Work one area at a time. Look at every module in the area, settle
   the layout and names for all of them together, then build the area
   as one pull request.
-- Start workers only after the design is agreed, and run one at a
-  time.
+- Start workers only after the design is written down, and run one at
+  a time.
 
 # Checking your work
 
