@@ -146,7 +146,7 @@ void Sound_Reset(void);
 // plays nothing; a negative index or a larger one is ignored.
 void Sound_Queue(int32_t sound);
 
-// Asks for the track named as path with "wav" over the three characters
+// Asks for the track named as path with "wav" over the three bytes
 // after its last dot, which replaces the music that plays, and drops a
 // fade, pause or resume asked for earlier in the tick. A path without a
 // dot, or one that does not fit in SOUND_PATH_SIZE, is ignored.

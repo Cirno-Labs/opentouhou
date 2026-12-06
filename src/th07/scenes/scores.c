@@ -293,16 +293,16 @@ static void M_MoveCharIndex(M_BOARD *const board)
     }
 }
 
-// Returns the position that the next character of a name goes to. A
-// cursor at the end of the name replaces the last character.
+// Returns the position that the next byte of a name goes to. A cursor
+// at the end of the name replaces the last byte.
 static int32_t M_NamePosition(const M_BOARD *const board)
 {
     return board->cursor >= M_NAME_LENGTH ? M_NAME_LENGTH - 1 : board->cursor;
 }
 
-// Writes the chosen character at the cursor. Returns false for the end
+// Writes the chosen byte at the cursor. Returns false for the end
 // mark, which writes nothing.
-static bool M_TypeCharacter(M_BOARD *const board, uint8_t *const name)
+static bool M_TypeByte(M_BOARD *const board, uint8_t *const name)
 {
     const int32_t position = M_NamePosition(board);
     if (board->char_index < M_ALPHABET_SPACE) {
@@ -326,9 +326,9 @@ static void M_AdvanceNameCursor(M_BOARD *const board)
     Sound_Queue(SOUND_OK);
 }
 
-// Moves the cursor back and blanks both the character there and the one
+// Moves the cursor back and blanks both the byte there and the one
 // where the cursor was.
-static void M_EraseNameCharacter(M_BOARD *const board, uint8_t *const name)
+static void M_EraseNameByte(M_BOARD *const board, uint8_t *const name)
 {
     const int32_t position = M_NamePosition(board);
     if (board->cursor > 0) {
@@ -418,7 +418,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
     M_MoveCharIndex(board);
     uint8_t *const name = board->named->name;
     if (Buttons_IsRepeated(BUTTONS_MASK_ok)) {
-        if (!M_TypeCharacter(board, name)) {
+        if (!M_TypeByte(board, name)) {
             Sound_Queue(SOUND_CANCEL);
             M_EndNameEntry(board);
             return;
@@ -426,7 +426,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
         M_AdvanceNameCursor(board);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_cancel)) {
-        M_EraseNameCharacter(board, name);
+        M_EraseNameByte(board, name);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
         Sound_Queue(SOUND_CANCEL);
@@ -578,7 +578,7 @@ static void M_UpdateReplayName(M_BOARD *const board)
     }
     M_MoveCharIndex(board);
     if (Buttons_IsRepeated(BUTTONS_MASK_ok)) {
-        if (!M_TypeCharacter(board, board->name)) {
+        if (!M_TypeByte(board, board->name)) {
             M_SaveReplay(board);
             board->frame = 0;
             board->state = M_STATE_LEAVE;
@@ -587,11 +587,11 @@ static void M_UpdateReplayName(M_BOARD *const board)
                 board->last_name.name, sizeof(board->last_name.name),
                 board->name, sizeof(board->name));
         }
-        // The original goes on after the save as after any character.
+        // The original goes on after the save as after any byte.
         M_AdvanceNameCursor(board);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_cancel)) {
-        M_EraseNameCharacter(board, board->name);
+        M_EraseNameByte(board, board->name);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
         M_ChooseSlot(board);

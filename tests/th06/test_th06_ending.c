@@ -57,7 +57,7 @@ TEST(a_line_splits_into_halves_of_32_bytes)
     Ending_FreeScript(&script);
 }
 
-TEST(text_converts_from_cp932_and_a_cut_character_drops_its_half)
+TEST(text_converts_from_cp932_and_a_cut_code_point_drops_its_half)
 {
     const char text[] = M_KOUMA
         "\r\n"

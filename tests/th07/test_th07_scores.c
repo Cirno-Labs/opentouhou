@@ -342,7 +342,7 @@ TEST(name_entry_saves_the_named_score_and_the_last_name)
     M_Teardown();
 }
 
-TEST(erasing_blanks_the_character_before_the_cursor_and_at_it)
+TEST(erasing_blanks_the_byte_before_the_cursor_and_at_it)
 {
     M_Setup("erase");
     M_StartGame(5000000);
@@ -365,7 +365,7 @@ TEST(erasing_blanks_the_character_before_the_cursor_and_at_it)
 
 // The menu key also counts as the cancel key, which erases, before it ends
 // the name.
-TEST(the_menu_key_erases_the_last_character_and_ends_the_name)
+TEST(the_menu_key_erases_the_last_byte_and_ends_the_name)
 {
     M_Setup("menu_key");
     M_StartGame(5000000);

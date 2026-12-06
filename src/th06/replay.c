@@ -486,7 +486,7 @@ RESULT Replay_Prepare(
     FAIL_IF(
         info == nullptr || info->name == nullptr || info->date == nullptr,
         "replay name or date is missing");
-    FAIL_IF(strlen(info->date) != 8, "replay date must have eight characters");
+    FAIL_IF(strlen(info->date) != 8, "replay date must have eight bytes");
     for (int32_t i = 0; i < 8; i++) {
         FAIL_IF((uint8_t)info->date[i] > 0x7f, "replay date is not ASCII");
     }

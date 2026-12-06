@@ -88,7 +88,7 @@ void Replay_Free(REPLAY_FILE *file);
 void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 
 // Converts info to the stored form. Reports failure when the name or date
-// is missing, the date is not eight ASCII characters, or the name is longer
+// is missing, the date is not eight ASCII bytes, or the name is longer
 // than eight CP932 bytes.
 RESULT Replay_Prepare(const REPLAY_SAVE_INFO *info, REPLAY_FORMAT_SAVE *out);
 

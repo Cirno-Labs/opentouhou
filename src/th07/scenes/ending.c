@@ -478,7 +478,7 @@ static M_STEP M_RunScript(M_ENDING *const ending)
                 M_EndLine(ending, start, had_text);
                 goto done;
             }
-            // The original reads text two bytes (one CP932 character) at
+            // The original reads text two bytes (one CP932 code) at
             // a time into a fixed buffer with no bound check; the port
             // keeps only the line's start and lets Ending_GetScriptLine
             // decode the whole line at once.
