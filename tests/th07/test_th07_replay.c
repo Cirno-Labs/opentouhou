@@ -714,7 +714,7 @@ TEST(write_then_read_round_trips_every_field)
     const uint8_t random[3] = { 0xc3, 0x5a, 0x11 };
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Log(Replay_Write(&file, &writer, random), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Write(&writer, &file, random), LOG_LEVEL_ERROR));
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
     CHECK(Result_Log(Writer_Close(&writer), LOG_LEVEL_ERROR));

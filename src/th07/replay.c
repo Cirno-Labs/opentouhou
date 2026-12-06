@@ -931,11 +931,11 @@ static RESULT M_WriteFile(REPLAY_FILE *const file, WRITER *const writer)
     random[0] = (uint8_t)(Random_U16InRange(128) + 64);
     random[1] = (uint8_t)Random_U16InRange(256);
     random[2] = (uint8_t)Random_U16InRange(256);
-    return Replay_Write(file, writer, random);
+    return Replay_Write(writer, file, random);
 }
 
 RESULT Replay_Write(
-    const REPLAY_FILE *const file, WRITER *const writer,
+    WRITER *const writer, const REPLAY_FILE *const file,
     const uint8_t random[3])
 {
     return M_Encode(file, random, writer);

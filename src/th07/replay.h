@@ -147,7 +147,7 @@ RESULT Replay_Read(READER *reader, REPLAY_FILE **out);
 // rates, compresses them with Lzss_Encode, then stores the checksum and
 // encrypts the body with a key that starts at random[0].
 RESULT Replay_Write(
-    const REPLAY_FILE *file, WRITER *writer, const uint8_t random[3]);
+    WRITER *writer, const REPLAY_FILE *file, const uint8_t random[3]);
 
 // Releases a file returned by Replay_Read. Accepts nullptr.
 void Replay_Free(REPLAY_FILE *file);
