@@ -12,12 +12,12 @@ if node.found()
 endif
 
 test(
-  'shell/game/request_queue',
+  'shell/game/requests',
   executable(
-    'test_request_queue',
-    'test_request_queue.c',
+    'test_requests',
+    'test_requests.c',
     '../input_backend_fake.c',
-    '../../src/shell/game/request_queue.c',
+    '../../src/shell/game/requests.c',
     implicit_include_directories: false,
     link_with: [
       core_input_lib, core_config_lib, core_ini_lib, core_io_lib,
@@ -77,11 +77,11 @@ test(
 )
 
 test(
-  'shell/data',
+  'shell/game/data',
   executable(
     'test_shell_data',
     'test_shell_data.c',
-    '../../src/shell/data.c',
+    '../../src/shell/game/data.c',
     implicit_include_directories: false,
     link_with: [
       core_vfs_lib, core_archive_lib, core_hash_lib, core_io_lib,

@@ -1,4 +1,4 @@
-#include "shell/game/request_queue.h"
+#include "shell/game/requests.h"
 
 #include "core/base/log.h"
 #include "core/input/codes.h"
@@ -46,8 +46,7 @@ static void M_ResetPad(
     }
 }
 
-bool ShellRequests_ReadPadPress(
-    INPUT_STATE *const input, INPUT_BINDING *const out)
+bool Shell_ReadPadPress(INPUT_STATE *const input, INPUT_BINDING *const out)
 {
     INPUT_BINDING gamepad;
     INPUT_BINDING joystick;
@@ -89,7 +88,7 @@ static bool M_IsBound(
     return false;
 }
 
-void ShellRequests_PollPresses(
+void Shell_PollPresses(
     SHELL_INPUT_PRESSES *const presses, INPUT_STATE *const input,
     const INPUT_SCHEMA *const skipped)
 {
@@ -103,19 +102,19 @@ void ShellRequests_PollPresses(
         presses->key = key;
     }
     INPUT_BINDING pad;
-    if (ShellRequests_ReadPadPress(input, &pad) && !presses->pad_pending) {
+    if (Shell_ReadPadPress(input, &pad) && !presses->pad_pending) {
         presses->pad_pending = true;
         presses->pad = pad;
     }
 }
 
-void ShellRequests_ClearPresses(SHELL_INPUT_PRESSES *const presses)
+void Shell_ClearPresses(SHELL_INPUT_PRESSES *const presses)
 {
     presses->key_pending = false;
     presses->pad_pending = false;
 }
 
-void ShellRequests_Add(
+void Shell_QueueRequest(
     SHELL_REQUESTS *const requests, const SHELL_REQUEST request)
 {
     if (requests->count >= SHELL_REQUEST_COUNT) {
@@ -125,7 +124,7 @@ void ShellRequests_Add(
     requests->items[requests->count++] = request;
 }
 
-void ShellRequests_ApplyInput(
+void Shell_ApplyQueuedBindings(
     SHELL_REQUESTS *const requests, INPUT_STATE *const input,
     const INPUT_SCHEMA *const schema)
 {

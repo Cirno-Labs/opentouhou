@@ -70,7 +70,7 @@ th03_tests = [
   {'name': 'unlocks', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'}},
   {'name': 'saves_settings', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_settings'}},
   {'name': 'saves_scores', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_scores'}},
-  {'name': 'archives', 'sources': ['../../src/shell/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'archives'}},
+  {'name': 'archives', 'sources': ['../../src/shell/game/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'archives'}},
   {'name': 'harness', 'libs': ['th03_harness_lib', 'harness_lib']},
 ]
 

@@ -22,12 +22,12 @@ shell_scene_lib = static_library(
 
 shell_game_lib = static_library(
   'shell_game',
-  'data.c',
+  'game/data.c',
   'game/clock.c',
   'game/files.c',
   'game/hotkeys.c',
   'game/input.c',
-  'game/request_queue.c',
+  'game/requests.c',
   'game/run.c',
   'game/screenshot.c',
   'game/settings.c',
@@ -38,12 +38,12 @@ shell_game_lib = static_library(
 
 # The stand-ins for shell/game where a game runs without it (see null.h).
 shell_null_files = files(
-  'data.c',
+  'game/data.c',
   'null/files.c',
 )
 shell_null_devices = files(
   'null/devices.c',
-  'game/request_queue.c',
+  'game/requests.c',
 )
 
 # The built-in files of the games below builtin. Each game lists the ones

@@ -3,7 +3,7 @@
 #include "core/base/assert.h"
 #include "core/base/memory.h"
 #include "shell/game/clock.h"
-#include "shell/game/request_queue.h"
+#include "shell/game/requests.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -74,7 +74,7 @@ SHELL_HOTKEYS Shell_SampleInput(void)
     Input_Read(m_Input, &g_ShellHotkeysSchema, &hotkeys);
     Input_Debounce(&g_ShellHotkeysSchema, &m_Hotkeys, &hotkeys, &edges);
     m_Hotkeys = hotkeys;
-    ShellRequests_PollPresses(&m_Presses, m_Input, &g_ShellHotkeysSchema);
+    Shell_PollPresses(&m_Presses, m_Input, &g_ShellHotkeysSchema);
     return edges;
 }
 
@@ -85,8 +85,8 @@ const void *Shell_GetTickInput(void)
 
 void Shell_ApplyInputRequests(void)
 {
-    ShellRequests_ClearPresses(&m_Presses);
-    ShellRequests_ApplyInput(&m_Requests, m_Input, m_Schema);
+    Shell_ClearPresses(&m_Presses);
+    Shell_ApplyQueuedBindings(&m_Requests, m_Input, m_Schema);
 }
 
 void Shell_CloseInput(void)
@@ -136,18 +136,18 @@ void Shell_RequestBind(const size_t action, const INPUT_BINDING binding)
 {
     ASSERT(action < m_Schema->count);
     const SHELL_REQUEST request = { SHELL_REQUEST_BIND, action, binding };
-    ShellRequests_Add(&m_Requests, request);
+    Shell_QueueRequest(&m_Requests, request);
 }
 
 void Shell_RequestUnbind(const size_t action, const INPUT_BINDING binding)
 {
     ASSERT(action < m_Schema->count);
     const SHELL_REQUEST request = { SHELL_REQUEST_UNBIND, action, binding };
-    ShellRequests_Add(&m_Requests, request);
+    Shell_QueueRequest(&m_Requests, request);
 }
 
 void Shell_RequestResetPadBindings(void)
 {
     const SHELL_REQUEST request = { .type = SHELL_REQUEST_RESET_PAD };
-    ShellRequests_Add(&m_Requests, request);
+    Shell_QueueRequest(&m_Requests, request);
 }
