@@ -10,12 +10,17 @@
 // whether they carry them. Only shell/game and the
 // replay harness's native backend, which stands in for it, use this.
 
+// Mounts the zip of the game's built-in files, which the build makes from
+// the files that the game lists in its meson.build, at the root of files,
+// below every other source, so that game data and patches override it.
+RESULT Shell_MountBuiltinFiles(VFS *files);
+
 // Forgets every added font, as FontRegistry_Reset does, and adds the
 // built-in fonts.
-RESULT ShellFonts_Reset(bool use_system);
+RESULT Shell_ResetFonts(bool use_system);
 
 // Adds each .ttf, .ttc, .otf and .otc file directly below dir in files, in
 // byte order of their names, as a font, and each .bdf, .bmp and .rom file
 // as a font file under its name. Logs a file that does not add as a warning
 // and leaves it out. A missing dir adds nothing.
-void ShellFonts_AddDir(VFS *files, const char *dir);
+void Shell_AddFontDir(VFS *files, const char *dir);

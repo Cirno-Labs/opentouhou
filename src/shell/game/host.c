@@ -16,7 +16,6 @@
 #include "shell/fatal.h"
 #include "shell/folders.h"
 #include "shell/game.h"
-#include "shell/game/builtin.h"
 #include "shell/game/clock.h"
 #include "shell/game/entry.h"
 #include "shell/game/fonts.h"
@@ -339,7 +338,7 @@ static RESULT M_Init(
     LOG_INFO("%s %s", ctx->desc->id, ctx->desc->version);
     LOG_INFO("Folder mode: %s", Folders_GetModeName(ctx->folders.mode));
     MUST(M_CheckData(ctx), "%s failed to start", ctx->desc->id);
-    MUST(ShellBuiltin_Mount(ctx->files));
+    MUST(Shell_MountBuiltinFiles(ctx->files));
     ctx->user_files = Vfs_Create(&g_HeapAllocator);
     if (ctx->folders.user_dir != nullptr) {
         MUST(Vfs_MountDir(ctx->user_files, "", ctx->folders.user_dir, 0, true));
@@ -367,8 +366,8 @@ static RESULT M_Init(
     if (ctx->desc->load_settings != nullptr) {
         ctx->desc->load_settings(ctx->ini);
     }
-    MUST(ShellFonts_Reset(true));
-    ShellFonts_AddDir(ctx->files, "opentouhou/fonts");
+    MUST(Shell_ResetFonts(true));
+    Shell_AddFontDir(ctx->files, "opentouhou/fonts");
     M_OpenPatches(ctx);
     if (ctx->settings.fullscreen
         && !Result_Log(M_SetFullscreen(ctx, true), LOG_LEVEL_WARNING)) {

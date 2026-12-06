@@ -1,14 +1,31 @@
 #include "shell/game/fonts.h"
 
+#include "core/archive.h"
+#include "core/archive/formats/zip.h"
 #include "core/base/array.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
 #include "core/vfs.h"
-#include "shell/game/builtin.h"
 
+#include <stdint.h>
 #include <string.h>
+
+extern const uint8_t g_ShellBuiltinFiles[];
+extern const size_t g_ShellBuiltinFilesSize;
+
+RESULT Shell_MountBuiltinFiles(VFS *const files)
+{
+    READER reader;
+    Reader_OpenBuffer(
+        &reader, g_ShellBuiltinFiles, g_ShellBuiltinFilesSize,
+        "built-in files");
+    ARCHIVE *archive;
+    MUST(Archive_Open(&g_ZipFormat, &reader, &g_HeapAllocator, &archive));
+    Vfs_MountSource(files, "", Archive_ToSource(archive, ""), INT32_MIN);
+    return OK;
+}
 
 typedef ARRAY(char *) M_NAMES;
 
@@ -63,19 +80,19 @@ static RESULT M_Add(
     return result;
 }
 
-RESULT ShellFonts_Reset(const bool use_system)
+RESULT Shell_ResetFonts(const bool use_system)
 {
     FontRegistry_Reset(use_system);
     VFS *const files = Vfs_Create(&g_HeapAllocator);
-    const RESULT result = ShellBuiltin_Mount(files);
+    const RESULT result = Shell_MountBuiltinFiles(files);
     if (IS_OK(result)) {
-        ShellFonts_AddDir(files, "fonts");
+        Shell_AddFontDir(files, "fonts");
     }
     Vfs_Destroy(files);
     return result;
 }
 
-void ShellFonts_AddDir(VFS *const files, const char *const dir)
+void Shell_AddFontDir(VFS *const files, const char *const dir)
 {
     M_NAMES names;
     Array_Init(&names, &g_HeapAllocator);

@@ -55,7 +55,6 @@ shell_embed_binary = files('../../tools/meson/embed_binary')
 # native backends link them, with the game's built-in files.
 shell_fonts_lib = static_library(
   'shell_fonts',
-  'game/builtin.c',
   'game/fonts.c',
   implicit_include_directories: false,
 )
