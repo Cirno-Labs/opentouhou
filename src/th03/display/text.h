@@ -43,12 +43,12 @@ void Text_SetVisible(bool visible);
 
 // Writes one or two half-cells from a resolved 8x16 or 16x16 glyph.
 void Text_PutGlyph(
-    uint8_t column, uint8_t row, const TEXT_GLYPH *glyph, uint8_t attribute);
+    uint16_t column, uint16_t row, const TEXT_GLYPH *glyph, uint16_t attribute);
 
 // Changes only attributes in an inclusive cell rectangle.
 void Text_FillAttributes(
-    uint8_t left, uint8_t top, uint8_t right, uint8_t bottom,
-    uint8_t attribute);
+    uint16_t left, uint16_t top, uint16_t right, uint16_t bottom,
+    uint16_t attribute);
 
 // Advances the 128-edge blink cycle: 32 hidden, then 96 visible edges.
 void Text_AdvanceBlink(void);

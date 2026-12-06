@@ -25,15 +25,16 @@ void Text_SetVisible(const bool visible)
 }
 
 void Text_PutGlyph(
-    const uint8_t column, const uint8_t row, const TEXT_GLYPH *const glyph,
-    const uint8_t attribute)
+    const uint16_t column, const uint16_t row, const TEXT_GLYPH *const glyph,
+    const uint16_t attribute)
 {
     ASSERT(column < TEXT_COLUMNS && row < TEXT_ROWS);
+    ASSERT(attribute <= UINT8_MAX);
     ASSERT(glyph->advance == 8 || glyph->advance == 16);
     ASSERT(column + glyph->advance / 8 <= TEXT_COLUMNS);
     for (size_t half = 0; half < glyph->advance / 8; half++) {
         TEXT_CELL *const cell = &m_Text.cells[row][column + half];
-        cell->attribute = attribute;
+        cell->attribute = (uint8_t)attribute;
         for (size_t y = 0; y < 16; y++) {
             cell->rows[y] = (uint8_t)(glyph->rows[y] >> (8 - half * 8));
         }
@@ -41,14 +42,15 @@ void Text_PutGlyph(
 }
 
 void Text_FillAttributes(
-    const uint8_t left, const uint8_t top, const uint8_t right,
-    const uint8_t bottom, const uint8_t attribute)
+    const uint16_t left, const uint16_t top, const uint16_t right,
+    const uint16_t bottom, const uint16_t attribute)
 {
+    ASSERT(attribute <= UINT8_MAX);
     ASSERT(left <= right && right < TEXT_COLUMNS);
     ASSERT(top <= bottom && bottom < TEXT_ROWS);
     for (size_t y = top; y <= bottom; y++) {
         for (size_t x = left; x <= right; x++) {
-            m_Text.cells[y][x].attribute = attribute;
+            m_Text.cells[y][x].attribute = (uint8_t)attribute;
         }
     }
 }

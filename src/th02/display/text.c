@@ -220,13 +220,13 @@ TEXT_GAIJI Text_ToGaiji(const char *const text)
 }
 
 void Text_FillAttributes(
-    const uint16_t x1, const uint16_t y1, const uint16_t x2, const uint16_t y2,
-    const uint16_t attribute)
+    const uint16_t left, const uint16_t top, const uint16_t right,
+    const uint16_t bottom, const uint16_t attribute)
 {
-    ASSERT(x1 <= x2 && x2 < TRAM_COLUMNS);
-    ASSERT(y1 <= y2 && y2 < TRAM_ROWS);
-    for (size_t y = y1; y <= y2; y++) {
-        for (size_t x = x1; x <= x2; x++) {
+    ASSERT(left <= right && right < TRAM_COLUMNS);
+    ASSERT(top <= bottom && bottom < TRAM_ROWS);
+    for (size_t y = top; y <= bottom; y++) {
+        for (size_t x = left; x <= right; x++) {
             m_Tram.attributes[y * TRAM_COLUMNS + x] = attribute;
         }
     }
@@ -264,11 +264,11 @@ void Text_PutText(
 }
 
 void Text_PutGlyph(
-    const uint16_t x, const uint16_t y, const TEXT_GLYPH *const glyph,
+    const uint16_t column, const uint16_t row, const TEXT_GLYPH *const glyph,
     const uint16_t attribute)
 {
-    const uint16_t segment = M_Segment(y);
-    const uint16_t offset = (uint16_t)(x * 2u);
+    const uint16_t segment = M_Segment(row);
+    const uint16_t offset = (uint16_t)(column * 2u);
     const uint16_t code = glyph->wide ? glyph->single_code : glyph->code;
     M_Store(segment, (uint16_t)(offset + 0x2000), attribute);
     M_Store(segment, offset, code);
