@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_vsync.h"
+#include "th02/input.h"
 #include "th02/wait.h"
 
 #include "core/base/utils.h"
@@ -48,17 +49,17 @@ TEST(delay_discards_old_count_on_entry_and_retains_count_on_completion)
     Wait_Delay(&delay, 2);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_WaitVSync->count2, 51);
-    CHECK(!Wait_Ready(&delay, nullptr, 0));
+    CHECK(!Wait_Ready(&delay, false, 0));
     Wait_VSync();
-    CHECK(!Wait_Ready(&delay, nullptr, 0));
+    CHECK(!Wait_Ready(&delay, false, 0));
     Wait_VSync();
-    CHECK(Wait_Ready(&delay, nullptr, 0));
+    CHECK(Wait_Ready(&delay, false, 0));
     CHECK_EQ_INT(g_WaitVSync->count1, 2);
     CHECK_EQ_INT(g_WaitVSync->count2, 53);
-    CHECK(Wait_Ready(&delay, nullptr, 0));
+    CHECK(Wait_Ready(&delay, false, 0));
     Wait_Delay(&delay, 0);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
-    CHECK(Wait_Ready(&delay, nullptr, 0));
+    CHECK(Wait_Ready(&delay, false, 0));
 }
 
 TEST(delay_comparison_keeps_unsigned_thresholds)
@@ -72,10 +73,10 @@ TEST(delay_comparison_keeps_unsigned_thresholds)
         const uint16_t frames = thresholds[i];
         Wait_Delay(&delay, frames);
         for (uint32_t frame = 0; frame < frames; frame++) {
-            CHECK(!Wait_Ready(&delay, nullptr, 0));
+            CHECK(!Wait_Ready(&delay, false, 0));
             Wait_VSync();
         }
-        CHECK(Wait_Ready(&delay, nullptr, 0));
+        CHECK(Wait_Ready(&delay, false, 0));
         CHECK_EQ_INT(g_WaitVSync->count1, frames);
     }
 }
@@ -85,16 +86,16 @@ TEST(raw_wait_completes_on_a_counter_change_and_keeps_delay_counts)
     TestVSync_Set(65535, 31, 0);
     WAIT wait;
     Wait_Edge(&wait);
-    CHECK(!Wait_Ready(&wait, nullptr, 0));
+    CHECK(!Wait_Ready(&wait, false, 0));
     Wait_VSync();
-    CHECK(Wait_Ready(&wait, nullptr, 0));
+    CHECK(Wait_Ready(&wait, false, 0));
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_WaitVSync->count2, 32);
     TestVSync_SetFrame(wait.count);
-    CHECK(!Wait_Ready(&wait, nullptr, 0));
+    CHECK(!Wait_Ready(&wait, false, 0));
     WAIT delay;
     Wait_Delay(&delay, 1);
-    CHECK(!Wait_Ready(&delay, nullptr, 0));
+    CHECK(!Wait_Ready(&delay, false, 0));
 }
 
 TEST(key_frames_needs_two_clear_release_samples_before_a_new_press_pair)
@@ -102,18 +103,18 @@ TEST(key_frames_needs_two_clear_release_samples_before_a_new_press_pair)
     const INPUT_SAMPLE held = { .shot = true };
     const INPUT_SAMPLE clear = {};
     WAIT wait;
-    Wait_KeyFrames(&wait, &held);
-    CHECK(!Wait_StepKey(&wait, &clear));
-    CHECK(!Wait_StepKey(&wait, &clear));
+    Wait_KeyFrames(&wait, Input_HasWaitKey(&held));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&clear)));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&clear)));
     CHECK_EQ_INT(wait.key_phase, WAIT_KEY_RELEASE);
-    CHECK(!Wait_StepKey(&wait, &held));
-    CHECK(!Wait_StepKey(&wait, &clear));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&held)));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&clear)));
     CHECK_EQ_INT(wait.key_phase, WAIT_KEY_PRESS);
-    CHECK(!Wait_StepKey(&wait, &clear));
-    CHECK(Wait_StepKey(&wait, &held));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&clear)));
+    CHECK(Wait_StepKey(&wait, Input_HasWaitKey(&held)));
     CHECK_EQ_INT(wait.key_phase, WAIT_KEY_DONE);
     const WAIT completed = wait;
-    CHECK(Wait_StepKey(&wait, &clear));
+    CHECK(Wait_StepKey(&wait, Input_HasWaitKey(&clear)));
     CHECK(memcmp(&wait, &completed, sizeof(wait)) == 0);
 }
 
@@ -122,13 +123,13 @@ TEST(key_frames_ignores_taps_between_pair_endpoints_and_space_during_wait)
     const INPUT_SAMPLE clear = {}, held = { .ok = true },
                        space = { .space = true };
     WAIT wait;
-    Wait_KeyFrames(&wait, &clear);
-    CHECK(!Wait_StepKey(&wait, &held));
-    CHECK(!Wait_StepKey(&wait, &clear));
+    Wait_KeyFrames(&wait, Input_HasWaitKey(&clear));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&held)));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&clear)));
     CHECK_EQ_INT(wait.key_phase, WAIT_KEY_PRESS);
-    CHECK(!Wait_StepKey(&wait, &held));
-    CHECK(!Wait_StepKey(&wait, &space));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&held)));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&space)));
     CHECK_EQ_INT(wait.key_phase, WAIT_KEY_PRESS);
-    CHECK(!Wait_StepKey(&wait, &clear));
-    CHECK(Wait_StepKey(&wait, &held));
+    CHECK(!Wait_StepKey(&wait, Input_HasWaitKey(&clear)));
+    CHECK(Wait_StepKey(&wait, Input_HasWaitKey(&held)));
 }

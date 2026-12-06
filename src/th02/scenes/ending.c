@@ -539,7 +539,7 @@ static void M_Measure(
 {
     m_Credits.after_measure = next;
     m_Credits.phase = CREDITS_MEASURE;
-    Wait_Measure(&m_Credits.wait, measure, active);
+    Wait_Measure(&m_Credits.wait, measure, active, 100);
 }
 
 static void M_Title(const int16_t top)
@@ -612,14 +612,14 @@ static bool M_UpdateCredits(
             return false;
 
         case CREDITS_MEASURE:
-            if (!Wait_Ready(&m_Credits.wait, input, measure)) {
+            if (!Wait_Ready(&m_Credits.wait, false, measure)) {
                 return false;
             }
             m_Credits.phase = m_Credits.after_measure;
             break;
 
         case CREDITS_TITLE:
-            if (!Wait_Ready(&m_Credits.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Credits.wait, false, 0)) {
                 return false;
             }
             if (m_Credits.title_frame == 11) {
@@ -634,7 +634,7 @@ static bool M_UpdateCredits(
             return false;
 
         case CREDITS_MOVE:
-            if (!Wait_Ready(&m_Credits.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Credits.wait, false, 0)) {
                 return false;
             }
             if (m_Credits.title_top == 368) {
@@ -661,7 +661,7 @@ static bool M_UpdateCredits(
             break;
 
         case CREDITS_TEXT: {
-            if (!Wait_Ready(&m_Credits.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Credits.wait, false, 0)) {
                 return false;
             }
             ENDING_TEXT_EVENT event;
@@ -682,7 +682,7 @@ static bool M_UpdateCredits(
             break;
 
         case CREDITS_ROTATION:
-            if (!Wait_Ready(&m_Credits.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Credits.wait, false, 0)) {
                 return false;
             }
             if (!M_StepRotation(&m_Credits.rotation)) {
@@ -695,7 +695,7 @@ static bool M_UpdateCredits(
             return false;
 
         case CREDITS_PICTURE_HOLD:
-            if (!Wait_Ready(&m_Credits.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Credits.wait, false, 0)) {
                 return false;
             }
             Palette_SetTone(100);
@@ -725,7 +725,7 @@ static bool M_UpdateCredits(
             return false;
 
         case CREDITS_FADE:
-            if (!Wait_Ready(&m_Credits.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Credits.wait, false, 0)) {
                 return false;
             }
             m_Credits.phase = CREDITS_DONE;
@@ -1028,12 +1028,12 @@ static bool M_UpdateStory(
             break;
 
         case STORY_MEASURE_BEGIN:
-            Wait_Measure(&m_Story.wait, 5, music_active);
+            Wait_Measure(&m_Story.wait, 5, music_active, 100);
             m_Story.phase = STORY_MEASURE;
             break;
 
         case STORY_MEASURE:
-            if (!Wait_Ready(&m_Story.wait, input, measure)) {
+            if (!Wait_Ready(&m_Story.wait, false, measure)) {
                 return false;
             }
             m_Story.phase = STORY_SHIFT;
@@ -1048,14 +1048,14 @@ static bool M_UpdateStory(
             break;
 
         case STORY_DELAY:
-            if (!Wait_Ready(&m_Story.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Story.wait, false, 0)) {
                 return false;
             }
             m_Story.phase = m_Story.after_wait;
             break;
 
         case STORY_FADE:
-            if (!Wait_Ready(&m_Story.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Story.wait, false, 0)) {
                 return false;
             }
             m_Story.phase = m_Story.after_wait;
@@ -1154,7 +1154,7 @@ static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
             return false;
 
         case VERDICT_FADE_IN:
-            if (!Wait_Ready(&m_Verdict.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Verdict.wait, false, 0)) {
                 return false;
             }
             M_DelayVerdict(100);
@@ -1162,7 +1162,7 @@ static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
             return false;
 
         case VERDICT_ROW: {
-            if (!Wait_Ready(&m_Verdict.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Verdict.wait, false, 0)) {
                 return false;
             }
             ASSERT(m_Verdict.row < ARRAY_SIZE(m_Rows));
@@ -1183,7 +1183,7 @@ static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
         }
 
         case VERDICT_REVEAL:
-            if (!Wait_Ready(&m_Verdict.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Verdict.wait, false, 0)) {
                 return false;
             }
             if (!M_StepReveal(&m_Verdict.reveal)) {
@@ -1195,12 +1195,12 @@ static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
                 m_Verdict.phase = VERDICT_NEXT_ROW;
                 return false;
             }
-            Wait_Key(&m_Verdict.wait, input);
+            Wait_Key(&m_Verdict.wait, Input_HasWaitKey(input));
             m_Verdict.phase = VERDICT_CONFIRM;
             return false;
 
         case VERDICT_NEXT_ROW:
-            if (!Wait_Ready(&m_Verdict.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Verdict.wait, false, 0)) {
                 return false;
             }
             m_Verdict.row++;
@@ -1208,14 +1208,14 @@ static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
             break;
 
         case VERDICT_CONFIRM:
-            if (!Wait_Ready(&m_Verdict.wait, input, 0)) {
+            if (!Wait_Ready(&m_Verdict.wait, Input_HasWaitKey(input), 0)) {
                 return false;
             }
             M_FadeVerdict(PALETTE_BLACK_OUT, 5, VERDICT_FADE_OUT);
             return false;
 
         case VERDICT_FADE_OUT:
-            if (!Wait_Ready(&m_Verdict.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Verdict.wait, false, 0)) {
                 return false;
             }
             m_Verdict.phase = VERDICT_DONE;
@@ -1312,7 +1312,7 @@ static bool M_Run(
     while (true) {
         switch (m_Ending.phase) {
         case ENDING_PREPARE:
-            if (!Wait_Ready(&m_Ending.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Ending.wait, false, 0)) {
                 return false;
             }
             if (m_Ending.session->difficulty == SESSION_EXTRA_DIFFICULTY) {
@@ -1358,7 +1358,7 @@ static bool M_Run(
             return true;
 
         case ENDING_FINISH_IN:
-            if (!Wait_Ready(&m_Ending.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Ending.wait, false, 0)) {
                 return false;
             }
             Wait_Delay(&m_Ending.wait, 150);
@@ -1366,7 +1366,7 @@ static bool M_Run(
             return false;
 
         case ENDING_FINISH_HOLD:
-            if (!Wait_Ready(&m_Ending.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Ending.wait, false, 0)) {
                 return false;
             }
             const ENDING_IMAGE image =
@@ -1375,19 +1375,19 @@ static bool M_Run(
                 : ENDING_IMAGE_EXTRA_UNLOCK;
             M_ApplyImagePalette(&m_Ending.assets->images, image);
             M_DrawImage(&m_Ending.assets->images, image);
-            Wait_Key(&m_Ending.wait, input);
+            Wait_Key(&m_Ending.wait, Input_HasWaitKey(input));
             m_Ending.phase = ENDING_FINISH_KEY;
             return false;
 
         case ENDING_FINISH_KEY:
-            if (Wait_Ready(&m_Ending.wait, input, 0)) {
+            if (Wait_Ready(&m_Ending.wait, Input_HasWaitKey(input), 0)) {
                 M_FadeEnding(PALETTE_BLACK_OUT, 5);
                 m_Ending.phase = ENDING_FINISH_OUT;
             }
             return false;
 
         case ENDING_FINISH_OUT:
-            if (!Wait_Ready(&m_Ending.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_Ending.wait, false, 0)) {
                 return false;
             }
             if (m_Ending.session->difficulty != SESSION_EXTRA_DIFFICULTY) {

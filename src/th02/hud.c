@@ -181,7 +181,7 @@ bool Hud_UpdateWipe(HUD_WIPE *const wipe)
     if (wipe->complete) {
         return true;
     }
-    if (!Wait_Ready(&wipe->wait, nullptr, 0)) {
+    if (!Wait_Ready(&wipe->wait, false, 0)) {
         return false;
     }
     wipe->frame++;

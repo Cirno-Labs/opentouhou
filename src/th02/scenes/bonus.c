@@ -9,6 +9,7 @@
 #include "th02/effects.h"
 #include "th02/gameplay.h"
 #include "th02/hud.h"
+#include "th02/input.h"
 #include "th02/items.h"
 #include "th02/performance.h"
 #include "th02/player.h"
@@ -98,7 +99,7 @@ static void M_Row(
 
 static void M_Wait(const INPUT_SAMPLE *const input)
 {
-    Wait_Key(&m_Bonus.wait, input);
+    Wait_Key(&m_Bonus.wait, Input_HasWaitKey(input));
 }
 
 static RESULT M_Init(void)
@@ -220,7 +221,7 @@ static void M_Update(void)
         M_Leave();
         return;
     }
-    if (!Wait_Ready(&m_Bonus.wait, g_Input, 0)) {
+    if (!Wait_Ready(&m_Bonus.wait, Input_HasWaitKey(g_Input), 0)) {
         return;
     }
     if (--m_Bonus.waits != 0) {

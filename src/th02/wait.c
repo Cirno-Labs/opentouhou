@@ -49,21 +49,21 @@ static void M_Frames(WAIT *const wait, const uint16_t frames)
     m_VSync.count1 = 0;
 }
 
-static void M_BeginKey(WAIT *const wait, const INPUT_SAMPLE *const input)
+static void M_BeginKey(WAIT *const wait, const bool key)
 {
     M_Begin(wait, WAIT_KEY);
     wait->key_frames_left = 2;
-    wait->key_pending = Input_HasWaitKey(input);
+    wait->key_pending = key;
 }
 
-static bool M_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
+static bool M_Key(WAIT *const wait, const bool key)
 {
     if (wait->key_phase == WAIT_KEY_DONE) {
         return true;
     }
     while (wait->key_frames < 2 && wait->key_frames < m_VSync.count1) {
         wait->key_frames++;
-        if (Wait_StepKey(wait, input)) {
+        if (Wait_StepKey(wait, key)) {
             return true;
         }
     }
@@ -91,18 +91,18 @@ void Wait_Edge(WAIT *const wait)
     wait->count = m_VSync.count1;
 }
 
-void Wait_Key(WAIT *const wait, const INPUT_SAMPLE *const input)
+void Wait_Key(WAIT *const wait, const bool key)
 {
-    M_BeginKey(wait, input);
+    M_BeginKey(wait, key);
     M_Frames(wait, 2);
 }
 
-void Wait_KeyFrames(WAIT *const wait, const INPUT_SAMPLE *const input)
+void Wait_KeyFrames(WAIT *const wait, const bool key)
 {
-    M_BeginKey(wait, input);
+    M_BeginKey(wait, key);
 }
 
-bool Wait_StepKey(WAIT *const wait, const INPUT_SAMPLE *const input)
+bool Wait_StepKey(WAIT *const wait, const bool key)
 {
     ASSERT(
         wait->key_phase >= WAIT_KEY_RELEASE
@@ -115,7 +115,7 @@ bool Wait_StepKey(WAIT *const wait, const INPUT_SAMPLE *const input)
     if (wait->key_frames_left != 0) {
         return false;
     }
-    const bool held = Input_HasWaitKey(input);
+    const bool held = key;
     if (wait->key_phase == WAIT_KEY_RELEASE) {
         if (!wait->key_pending && !held) {
             wait->key_phase = WAIT_KEY_PRESS;
@@ -138,16 +138,17 @@ void Wait_Fade(
     wait->count = m_VSync.count1;
 }
 
-void Wait_Measure(WAIT *const wait, const uint16_t measure, const bool music)
+void Wait_Measure(
+    WAIT *const wait, const uint16_t measure, const bool music,
+    const uint16_t fallback_frames)
 {
     M_Begin(wait, WAIT_MEASURE);
     wait->measure = measure;
     wait->music = music;
-    M_Frames(wait, music ? 1 : 100);
+    M_Frames(wait, music ? 1 : fallback_frames);
 }
 
-bool Wait_Ready(
-    WAIT *const wait, const INPUT_SAMPLE *const input, const uint16_t measure)
+bool Wait_Ready(WAIT *const wait, const bool key, const uint16_t measure)
 {
     switch (wait->kind) {
     case WAIT_READY:
@@ -157,7 +158,7 @@ bool Wait_Ready(
     case WAIT_EDGE:
         return m_VSync.count1 != wait->count;
     case WAIT_KEY:
-        return M_Key(wait, input);
+        return M_Key(wait, key);
     case WAIT_FADE:
         if (m_VSync.count1 == wait->count) {
             return false;

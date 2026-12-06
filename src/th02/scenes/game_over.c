@@ -150,7 +150,7 @@ static GAME_OVER_RESULT M_Step(const uint16_t keys)
             m_GameOver.phase = GAME_OVER_ANIMATE;
             return GAME_OVER_WAIT;
         case GAME_OVER_ANIMATE:
-            if (!Wait_Ready(&m_GameOver.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_GameOver.wait, false, 0)) {
                 return GAME_OVER_WAIT;
             }
             if (m_GameOver.row > 12) {
@@ -162,7 +162,7 @@ static GAME_OVER_RESULT M_Step(const uint16_t keys)
             m_GameOver.phase = GAME_OVER_DELAY;
             return GAME_OVER_WAIT;
         case GAME_OVER_DELAY:
-            if (!Wait_Ready(&m_GameOver.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_GameOver.wait, false, 0)) {
                 return GAME_OVER_WAIT;
             }
             m_GameOver.phase = GAME_OVER_KEY;
@@ -177,7 +177,7 @@ static GAME_OVER_RESULT M_Step(const uint16_t keys)
         case GAME_OVER_REGISTER:
             return GAME_OVER_NAME;
         case GAME_OVER_CHOICE:
-            if (!Wait_Ready(&m_GameOver.wait, nullptr, 0)) {
+            if (!Wait_Ready(&m_GameOver.wait, false, 0)) {
                 return GAME_OVER_WAIT;
             }
             if (m_GameOver.input_state == 0 && keys == 0) {

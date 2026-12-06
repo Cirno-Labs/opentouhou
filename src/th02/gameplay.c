@@ -139,7 +139,7 @@ static bool M_DemoInput(void)
             m_Gameplay.demo_fading = true;
             Wait_Fade(&m_Gameplay.wait, PALETTE_BLACK_OUT, 10);
         }
-        if (!Wait_Ready(&m_Gameplay.wait, nullptr, 0)) {
+        if (!Wait_Ready(&m_Gameplay.wait, false, 0)) {
             return false;
         }
         Stage_Quit();
@@ -627,7 +627,7 @@ static GAMEPLAY_RESULT M_Update(const INPUT_SAMPLE *const input)
         M_FinishStageSetup();
     }
     if (m_Gameplay.phase == GAMEPLAY_PREPARE) {
-        if (!Wait_Ready(&m_Gameplay.wait, nullptr, 0)) {
+        if (!Wait_Ready(&m_Gameplay.wait, false, 0)) {
             return GAMEPLAY_RUNNING;
         }
         M_Stage();
