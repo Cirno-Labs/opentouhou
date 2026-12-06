@@ -103,8 +103,8 @@ GAMEPLAY_ASSETS *Th01TestAssets_Create(const ALLOCATOR *const a)
     };
     memcpy(f->music_bytes, (const uint8_t[]) { 0x90, 255, 0xff }, 3);
     f->track = (MDRV_TRACK) { .channel = 0x80 };
-    for (int32_t i = 0; i < GAMEPLAY_SONG_COUNT; i++) {
-        f->assets.songs[i] = (MDRV_MUSIC) {
+    for (int32_t i = 0; i < MUSIC_SONG_COUNT; i++) {
+        f->assets.music.songs[i] = (MDRV_MUSIC) {
             .bytes = f->music_bytes,
             .size = 3,
             .fm_offset = 3,
