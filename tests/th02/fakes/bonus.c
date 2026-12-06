@@ -2,8 +2,8 @@
 
 #include "tests/th02/fakes/fake.h"
 #include "th02/gameplay.h"
+#include "th02/high_scores.h"
 #include "th02/program.h"
-#include "th02/scenes/high_scores.h"
 
 static RESULT M_Begin(const SCENE from)
 {

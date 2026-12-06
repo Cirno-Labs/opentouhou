@@ -7,6 +7,7 @@
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
+#include "th02/high_scores.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/score.h"
@@ -104,11 +105,6 @@ typedef struct {
 } HIGH_SCORES_VIEWER;
 
 static HIGH_SCORES_VIEWER m_Viewer;
-static HIGH_SCORES m_HighScores;
-// The high scores changed since they were last written.
-static bool m_SavePending;
-
-const HIGH_SCORES *const g_HighScores = &m_HighScores;
 
 static const char m_Title[] = "HI SCORE";
 static const char m_NameHeader[] = "NAME";
@@ -587,7 +583,7 @@ static void M_EntryUpdate(void)
 {
     const HIGH_SCORES_ENTRY_EVENTS events = M_UpdateEntry(g_Input);
     if (events.save_section) {
-        m_SavePending = true;
+        HighScores_QueueSave();
     }
     if (events.result == HIGH_SCORES_ENTRY_COMPLETE) {
         Scene_Notify(m_Ending ? SCENE_EVENT_DONE : SCENE_EVENT_CONTINUE_PROMPT);
@@ -611,8 +607,9 @@ static RESULT M_EntryBegin(const SCENE from)
         .day = (uint8_t)(date % 100),
         .month = (uint8_t)(date / 100 % 100),
     };
-    M_BeginEntry(
-        &m_HighScores.lists[session->difficulty], &run, m_Ending, g_Input);
+    HIGH_SCORE_LIST *const list =
+        &HighScores_Edit()->lists[session->difficulty];
+    M_BeginEntry(list, &run, m_Ending, g_Input);
     M_EntryUpdate();
     return OK;
 }
@@ -639,8 +636,7 @@ static RESULT M_BrowseBegin(const SCENE from)
     if (demo) {
         Palette_SetTone(100);
     }
-    M_BeginView(
-        &m_HighScores, g_Settings, &g_Assets->scores, demo ? 350 : 2000);
+    M_BeginView(g_HighScores, g_Settings, &g_Assets->scores, demo ? 350 : 2000);
     M_BrowseStep();
     return OK;
 }
@@ -656,9 +652,7 @@ static void M_BrowseUpdate(void)
 // Loads the high scores once for both scenes.
 static RESULT M_BrowseInit(void)
 {
-    m_SavePending = false;
-    return Saves_LoadHighScores(
-        Shell_GetFiles(), Shell_GetUserFiles(), &m_HighScores);
+    return HighScores_Load();
 }
 
 const SCENE_STRATEGY g_SceneScoreBrowse = {
@@ -666,21 +660,3 @@ const SCENE_STRATEGY g_SceneScoreBrowse = {
     .begin = M_BrowseBegin,
     .update = M_BrowseUpdate,
 };
-
-int8_t HighScores_MarkClear(
-    const uint8_t shot_type, const bool extra, const uint16_t continues_used)
-{
-    const int8_t place =
-        Saves_MarkClear(&m_HighScores, shot_type, extra, continues_used);
-    m_SavePending |= place >= 0;
-    return place;
-}
-
-RESULT HighScores_FlushSaves(void)
-{
-    if (!m_SavePending) {
-        return OK;
-    }
-    m_SavePending = false;
-    return Saves_SaveHighScores(Shell_GetUserFiles(), &m_HighScores);
-}

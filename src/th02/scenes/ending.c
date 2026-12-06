@@ -9,8 +9,8 @@
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
+#include "th02/high_scores.h"
 #include "th02/input.h"
-#include "th02/scenes/high_scores.h"
 #include "th02/session.h"
 #include "th02/wait.h"
 
