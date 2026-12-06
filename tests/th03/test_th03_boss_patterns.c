@@ -1,6 +1,6 @@
+#include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
 #include "tests/th03/fakes/extra.h"
-#include "tests/th03/fakes/random.h"
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/charge.h"

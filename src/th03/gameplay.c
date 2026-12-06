@@ -17,7 +17,6 @@
 #include "th03/hud.h"
 #include "th03/input.h"
 #include "th03/player.h"
-#include "th03/random.h"
 #include "th03/results.h"
 #include "th03/scene.h"
 #include "th03/score.h"
@@ -26,6 +25,7 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -189,7 +189,7 @@ static void M_Round(const bool retry)
     m_Gameplay.quit_requested = false;
     memset(m_Gameplay.damage_all, 0, sizeof(m_Gameplay.damage_all));
     memset(m_Gameplay.shift, 0, sizeof(m_Gameplay.shift));
-    Random_Fill();
+    Random_FillBackward();
     Bullets_BeginRound();
     Combat_BeginRound();
     Extra_BeginRound();
@@ -501,7 +501,7 @@ static void M_Advance(void)
             m_Gameplay.speed++;
         }
         if (m_Gameplay.counters.result_frame % 1024 == 0) {
-            Random_Fill();
+            Random_FillBackward();
             Player_AdvanceDamage();
         }
         if (m_Gameplay.counters.result_frame < 2000) {

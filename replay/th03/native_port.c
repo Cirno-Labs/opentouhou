@@ -3,13 +3,13 @@
 #include "th03/gameplay.h"
 #include "th03/player.h"
 #include "th03/program.h"
-#include "th03/random.h"
 #include "th03/score.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/hash/crc32.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

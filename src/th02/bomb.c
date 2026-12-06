@@ -9,12 +9,12 @@
 #include "th02/effects.h"
 #include "th02/hud.h"
 #include "th02/performance.h"
-#include "th02/random.h"
 #include "th02/score.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

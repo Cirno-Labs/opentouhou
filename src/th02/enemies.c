@@ -7,12 +7,12 @@
 #include "th02/effects.h"
 #include "th02/items.h"
 #include "th02/player.h"
-#include "th02/random.h"
 #include "th02/score.h"
 #include "th02/shots.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

@@ -36,7 +36,6 @@ th02_lib = static_library(
   'assets/loaders/scripts.c',
   'display/present.c',
   'display/text.c',
-  'random.c',
   'performance.c',
   'score.c',
   'assets/loaders/saves.c',

@@ -50,6 +50,7 @@ pc98_scene_strategy_lib = static_library(
 pc98_game_lib = static_library(
   'pc98_game',
   'zun/palette.c',
+  'zun/random.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
 )

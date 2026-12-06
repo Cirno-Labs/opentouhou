@@ -5,10 +5,10 @@
 #include "th03/effects.h"
 #include "th03/input.h"
 #include "th03/player.h"
-#include "th03/random.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 static GFX_COLOR m_Colors[16];
 static int16_t m_Shifts[2];
@@ -22,7 +22,7 @@ static void M_Begin(const uint8_t character)
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    Random_Fill();
+    Random_FillBackward();
     const SETTINGS settings = {};
     Session_Init(&settings);
     FakeAudio_Reset();

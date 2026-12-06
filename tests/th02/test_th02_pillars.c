@@ -1,7 +1,7 @@
+#include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
 #include "tests/th02/fakes/player.h"
 #include "tests/th02/fakes/playfield.h"
-#include "tests/th02/fakes/random.h"
 #include "tests/th02/th02_player_graphics.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_video.h"
@@ -9,7 +9,8 @@
 #include "th02/display/draw.h"
 #include "th02/pillars.h"
 #include "th02/player.h"
-#include "th02/random.h"
+
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -176,7 +177,7 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                     Pillars_Update(frame, &f.graphics.patterns);
                     const int32_t values[] = {
                         g_Player->hit,
-                        fake_Rng.cursor,
+                        fake_Random.cursor,
                         g_DrawGrcg->mode,
                         g_Video->drawing_page,
                     };

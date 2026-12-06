@@ -10,12 +10,12 @@
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
-#include "th03/random.h"
 #include "th03/score.h"
 #include "th03/shots.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 static BOSS_INPUT m_Input;
 static GFX_COLOR m_Colors[16];
@@ -49,7 +49,7 @@ static void M_Begin(const uint8_t character)
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    Random_Fill();
+    Random_FillBackward();
     Session_Init(&(const SETTINGS) {});
     CHECK(Result_Ignore(Session_BeginVersus(1)));
     Score_Begin();

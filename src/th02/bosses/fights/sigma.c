@@ -8,7 +8,6 @@
 #include "th02/pillars.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
-#include "th02/random.h"
 #include "th02/score.h"
 #include "th02/shots.h"
 #include "th02/stage.h"
@@ -17,6 +16,7 @@
 #include "core/base/result.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

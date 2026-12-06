@@ -1,10 +1,10 @@
 #include "th03/collision.h"
 #include "th03/input.h"
 #include "th03/player.h"
-#include "th03/random.h"
 #include "th03/target.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

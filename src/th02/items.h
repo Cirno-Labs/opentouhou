@@ -4,7 +4,8 @@
 #include "th02/hud.h"
 #include "th02/performance.h"
 #include "th02/playfield.h"
-#include "th02/random.h"
+
+#include "pc98/zun/random.h"
 
 #define ITEM_COUNT 20
 

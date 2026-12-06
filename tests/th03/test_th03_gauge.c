@@ -5,9 +5,9 @@
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
-#include "th03/random.h"
 
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 static GFX_COLOR m_Colors[16];
 static PLAYFIELD_FRAME m_Frame;
@@ -25,7 +25,7 @@ static void M_Begin(const uint8_t character, const uint8_t level)
     Bullets_Init();
     Random_Reset();
     Random_Seed(0x12345678);
-    Random_Fill();
+    Random_FillBackward();
     memset(&m_Frame, 0, sizeof(m_Frame));
     m_Frame.speed = 64;
     for (size_t i = 0; i < 16; i++) {

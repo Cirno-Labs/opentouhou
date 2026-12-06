@@ -3,9 +3,9 @@
 #include "th03/audio.h"
 #include "th03/collision.h"
 #include "th03/enemies.h"
-#include "th03/random.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

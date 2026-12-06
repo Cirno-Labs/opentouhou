@@ -4,9 +4,10 @@
 # needs the built-in sprite sheets, whether it wants the default program
 # fake (fakes/program.c + fakes/fake.c; 'program: false' omits it),
 # whether it links th02_main_lib ('main: true': the program and scenes),
-# and a 'fakes' list of other module fakes it links (fakes/<name>.c). A
-# fake is a complete definition of its module's header, so on every linker
-# here it is never shadowed by th02_lib's real member (see
+# and a 'fakes' list of other module fakes it links (fakes/<name>.c;
+# pc98/<path> is ../pc98/fakes/<path>.c). A fake is a complete definition
+# of its module's header, so on every linker here it is never shadowed by
+# the real member of th02_lib or pc98_game_lib (see
 # th02-step11-design-fable.md section 2).
 th02_tests = [
   {'name': 'input'},
@@ -30,7 +31,7 @@ th02_tests = [
   {'name': 'background'},
   {'name': 'dialogue', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['background', 'playfield', 'player', 'score']},
   {'name': 'stage', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['background', 'enemies', 'playfield']},
-  {'name': 'effects', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['playfield', 'random']},
+  {'name': 'effects', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['playfield', 'pc98/zun/random']},
   {'name': 'bomb_assets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true},
   {'name': 'fonts', 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib'], 'deps': ['sdl3_ttf', 'text_system', 'cc_libm']},
   {'name': 'sound_effects', 'libs': ['core_hash_lib', 'core_io_lib']},
@@ -47,13 +48,13 @@ th02_tests = [
   {'name': 'gaiji', 'libs': ['core_io_lib']},
   {'name': 'palette', 'libs': ['core_io_lib']},
   {'name': 'mpn', 'libs': ['core_io_lib']},
-  {'name': 'items', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'player', 'playfield', 'random', 'score']},
-  {'name': 'bomb', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'playfield', 'random', 'score']},
-  {'name': 'player', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['bullets', 'performance', 'playfield', 'random', 'score']},
-  {'name': 'pillars', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['player', 'playfield', 'random']},
-  {'name': 'enemies', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'player', 'playfield', 'random', 'score']},
+  {'name': 'items', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'player', 'playfield', 'pc98/zun/random', 'score']},
+  {'name': 'bomb', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'playfield', 'pc98/zun/random', 'score']},
+  {'name': 'player', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['bullets', 'performance', 'playfield', 'pc98/zun/random', 'score']},
+  {'name': 'pillars', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['player', 'playfield', 'pc98/zun/random']},
+  {'name': 'enemies', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['performance', 'player', 'playfield', 'pc98/zun/random', 'score']},
   {'name': 'boss', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'fakes': ['score']},
-  {'name': 'gameplay', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true, 'fakes': ['audio', 'random', 'score', 'performance']},
+  {'name': 'gameplay', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'sprites': true, 'fakes': ['audio', 'pc98/zun/random', 'score', 'performance']},
   {'name': 'ending', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['audio', 'saves', 'scene']},
   {'name': 'stages', 'libs': ['core_io_lib']},
   {'name': 'bonus', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['pc98_dep'], 'main': true, 'fakes': ['bomb', 'effects', 'gameplay', 'items', 'performance', 'player', 'saves', 'scene', 'score', 'stage']},
@@ -78,7 +79,11 @@ foreach t : th02_tests
     ]
   endif
   foreach f : t.get('fakes', [])
-    t_sources += ['fakes/' + f + '.c']
+    if f.startswith('pc98/')
+      t_sources += ['../pc98/fakes/' + f.substring(5) + '.c']
+    else
+      t_sources += ['fakes/' + f + '.c']
+    endif
   endforeach
   t_libs = t.get('main', false) ? [th02_main_lib, th02_lib] : [th02_lib]
   foreach l : t.get('libs', [])
@@ -125,16 +130,6 @@ test(
     'test_th02_session.c',
     implicit_include_directories: false,
     link_with: [test_lib, th02_lib, core_base_lib],
-  ),
-  suite: 'unit',
-)
-test(
-  'th02/random',
-  executable(
-    'test_th02_random',
-    'test_th02_random.c',
-    implicit_include_directories: false,
-    link_with: [th02_lib, core_base_lib],
   ),
   suite: 'unit',
 )

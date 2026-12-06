@@ -2,9 +2,10 @@
 
 #include "th02/background.h"
 #include "th02/player.h"
-#include "th02/random.h"
 #include "th02/score.h"
 #include "th02/stage.h"
+
+#include "pc98/zun/random.h"
 
 void Th02_SampleGameplay(TH02_GAMEPLAY_SAMPLE *const out)
 {
