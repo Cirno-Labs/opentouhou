@@ -1,7 +1,7 @@
 #pragma once
 
+#include "pc98/pmd/data.h"
 #include "pc98/pmd/part.h"
-#include "pc98/pmd_data.h"
 
 // Plays one sound effect sequence over a part, independent of and able
 // to interrupt the music tracks.

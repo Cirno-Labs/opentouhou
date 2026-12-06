@@ -1,15 +1,17 @@
 #pragma once
 
-#include "pc98/pmd_data.h"
+#include "core/io/reader.h"
 
-// Holds the loaded PMD song and effect bank, as pmd_data.h's loaders
-// fill them and the driver's parts read them.
+// Loads PMD 4.8 song and effect bank files into the structures the PMD
+// driver's parts read.
 
+#define PMD_EFFECT_COUNT 127
+#define PMD_INSTRUMENT_SIZE 25
 #define PMD_TRACK_COUNT 11
 #define PMD_RHYTHM_LIMIT 128
 #define PMD_MEMO_LIMIT 134
 
-struct PMD_SONG {
+typedef struct {
     const uint8_t *bytes;
     size_t size;
     uint16_t tracks[PMD_TRACK_COUNT];
@@ -18,15 +20,24 @@ struct PMD_SONG {
     uint16_t instrument_offset;
     uint16_t instrument_count;
     uint16_t command_end;
-};
+} PMD_SONG;
 
-struct PMD_EFFECTS {
+typedef struct {
     const uint8_t *bytes;
     size_t size;
     uint16_t offsets[PMD_EFFECT_COUNT];
     uint16_t instrument_offset;
     uint16_t instrument_count;
-};
+} PMD_EFFECTS;
+
+// Loads a PMD 4.8 OPN song with embedded instruments.
+RESULT PmdData_LoadSong(
+    READER *reader, const ALLOCATOR *allocator, PMD_SONG **out);
+
+// Loads an OPN EFC bank; shared streams and duplicate instruments retain
+// their file order. Allocator owns the bank after the reader closes.
+RESULT PmdData_LoadEffects(
+    READER *reader, const ALLOCATOR *allocator, PMD_EFFECTS **out);
 
 const uint8_t *PmdData_Instrument(const PMD_EFFECTS *bank, uint8_t id);
 

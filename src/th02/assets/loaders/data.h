@@ -5,7 +5,7 @@
 
 #include "core/base/types.h"
 #include "core/vfs.h"
-#include "pc98/pmd_data.h"
+#include "pc98/pmd/data.h"
 
 #define DATA_ARCHIVE "東方封魔.録"
 

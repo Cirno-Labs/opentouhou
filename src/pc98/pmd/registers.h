@@ -1,7 +1,7 @@
 #pragma once
 
 #include "pc98/pmd/chip.h"
-#include "pc98/pmd_data.h"
+#include "pc98/pmd/data.h"
 
 // Writes PMD's FM and SSG voice parameters to the chip's registers from
 // instrument data.
