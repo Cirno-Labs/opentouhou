@@ -105,7 +105,7 @@ static bool M_IsWanted(
 }
 
 // Returns the URL of path below server, with every byte other than an
-// unreserved character or '/' percent-escaped.
+// unreserved byte or '/' percent-escaped.
 static char *M_FileUrl(
     ARENA *const arena, const char *const server, const char *const path,
     const uint32_t crc)

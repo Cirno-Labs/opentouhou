@@ -118,9 +118,9 @@ static RESULT M_Open(
         }
         const char *cursor = text + cluster->offset;
         size_t remaining = size - (size_t)cluster->offset;
-        const Uint32 codepoint = SDL_StepUTF8(&cursor, &remaining);
+        const Uint32 code_point = SDL_StepUTF8(&cursor, &remaining);
         for (const FONT *f = font; f != nullptr; f = f->fallback) {
-            if (TTF_FontHasGlyph(f->font, codepoint)) {
+            if (TTF_FontHasGlyph(f->font, code_point)) {
                 cluster->adjust = M_Adjust(font, f->font);
                 break;
             }

@@ -48,12 +48,12 @@ void FontRom_Free(FONT_ROM *rom);
 // out of range. BDF fonts take JIS rows 0x29, 0x2a and 0x2b21 from ANK.
 const uint16_t *FontRom_Cell(const FONT_ROM *rom, uint16_t code, bool wide);
 
-// Gives the cell of a Unicode character as the original's CP932 bytes
+// Gives the cell of a Unicode code point as the original's CP932 bytes
 // read it from the ROM: U+0020 through U+007E and U+FF61 through U+FF9F
 // take the 8x16 cell of their byte, so '\' draws the ROM's yen sign, and
-// other characters the 16x16 cell of their JIS X 0208 code, NEC's row 13
+// other code points the 16x16 cell of their JIS X 0208 code, NEC's row 13
 // included. Returns whether the ROM has a cell for code_point; CP932's IBM
-// extensions and characters outside CP932 have none. Allocates while it
+// extensions and code points outside CP932 have none. Allocates while it
 // converts, so call it while loading.
 bool FontRom_Glyph(
     const FONT_ROM *rom, uint32_t code_point, uint16_t rows[16],

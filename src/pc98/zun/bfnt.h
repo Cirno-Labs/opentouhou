@@ -10,7 +10,7 @@ typedef struct {
     int32_t width;
     int32_t height;
     int32_t count;
-    uint16_t first; // character code of the first image, for glyph banks
+    uint16_t first; // code point of the first image, for glyph banks
     uint8_t bits_per_pixel; // 4 for sprites, 1 for masks
     bool has_palette;
     GFX_COLOR palette[16];

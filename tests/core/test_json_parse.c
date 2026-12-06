@@ -445,9 +445,9 @@ TEST(reports_bad_strings)
     CHECK_ERROR("\"a\nb\"", "line 1, column 3: line break in string");
     CHECK_ERROR("'a\rb'", "line 1, column 3: line break in string");
     CHECK_ERROR(
-        "\"a\x01\"", "line 1, column 3: unescaped control character in string");
+        "\"a\x01\"", "line 1, column 3: unescaped control byte in string");
     CHECK_ERROR(
-        "\"a\0\"", "line 1, column 3: unescaped control character in string");
+        "\"a\0\"", "line 1, column 3: unescaped control byte in string");
     CHECK_ERROR("'abc\"", "line 1, column 1: unterminated string");
 }
 
@@ -467,7 +467,7 @@ TEST(reports_invalid_utf8_in_strings)
     CHECK_ERROR("{'\xFE': 1}", "line 1, column 3: invalid UTF-8 in string");
 }
 
-TEST(counts_columns_in_characters)
+TEST(counts_columns_in_code_points)
 {
     CHECK_ERROR("{\"東方\": 1 2}", "line 1, column 10: expected ',' or '}'");
     CHECK_ERROR(

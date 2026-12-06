@@ -94,9 +94,9 @@ TEST(only_the_given_size_is_converted)
     Mem_Free(utf8);
 }
 
-TEST(every_double_byte_character_round_trips)
+TEST(every_double_byte_code_round_trips)
 {
-    int32_t characters = 0;
+    int32_t codes = 0;
     int32_t failures = 0;
     for (int lead = 0x81; lead <= 0xFC; lead++) {
         if (lead >= 0xA0 && lead <= 0xDF) {
@@ -108,7 +108,7 @@ TEST(every_double_byte_character_round_trips)
             if (!Result_Ignore(Cp932_Decode(bytes, 2, &utf8))) {
                 continue;
             }
-            characters++;
+            codes++;
             char *cp932;
             char *again = nullptr;
             if (!Result_Ignore(Cp932_Encode(utf8, strlen(utf8), &cp932))) {
@@ -124,7 +124,7 @@ TEST(every_double_byte_character_round_trips)
         }
     }
     CHECK_EQ_INT(failures, 0);
-    CHECK_EQ_INT(characters, 9604);
+    CHECK_EQ_INT(codes, 9604);
 }
 
 TEST(invalid_cp932_fails)
@@ -158,7 +158,7 @@ TEST(invalid_utf8_fails)
     CHECK(M_Utf8Fails("ab\0cd", 5));
 }
 
-TEST(characters_without_a_cp932_form_fail)
+TEST(code_points_without_a_cp932_form_fail)
 {
     char *output;
     const RESULT result = Cp932_Encode("東方é", 8, &output);

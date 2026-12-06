@@ -13,7 +13,7 @@
 #define M_MAX_FIELDS 4
 #define M_MAX_KEYS 32
 
-// Splits text in place at runs of the characters in seps into up to
+// Splits text in place at runs of the bytes in seps into up to
 // capacity fields. Returns their number, or capacity + 1 when there are
 // more.
 static size_t M_Split(

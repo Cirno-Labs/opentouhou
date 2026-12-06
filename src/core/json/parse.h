@@ -37,7 +37,7 @@
 //
 // Bad text is never fatal. The failure message gives the position of the
 // error, such as "line 3, column 17: expected ',' or '}'". Lines and columns
-// count from 1, and a column counts UTF-8 characters, not bytes. Invalid
+// count from 1, and a column counts code points, not bytes. Invalid
 // UTF-8 in a string is a failure.
 RESULT Json_Parse(
     const char *text, size_t size, const ALLOCATOR *allocator,

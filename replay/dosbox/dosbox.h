@@ -105,7 +105,7 @@ typedef struct {
     uint8_t id;
 } DOSBOX_SITE;
 
-// Holds the PC-98 key code that a button presses and the character that
+// Holds the PC-98 key code that a button presses and the byte that
 // goes with it into the key buffer.
 typedef struct {
     uint32_t mask;

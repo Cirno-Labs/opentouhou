@@ -130,7 +130,7 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
 WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 # A game as a word part of a name: th06_, TH06, g_Th06, initTh06.
 GAME_RE = re.compile(r"(?:^|_)(?i:th)\d\d(?!\d)|(?<=[a-z])T[hH]\d\d(?!\d)")
-# Comments, strings and character literals, which hold no names.
+# Comments, strings and char literals, which hold no names.
 TEXT_RE = re.compile(
     r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S
 )

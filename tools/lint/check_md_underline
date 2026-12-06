@@ -4,7 +4,7 @@
 Takes the paths of Markdown and text files. A setext heading, a title line
 that starts a block with a line of = or - below it, has an underline
 exactly as wide as the title,
-counting wide characters as two columns. --fix sets each underline to
+counting wide code points as two columns. --fix sets each underline to
 that width instead.
 """
 
@@ -19,7 +19,7 @@ MESSAGE = "make the underline as wide as the heading"
 
 
 def width(text: str) -> int:
-    """Return the columns text takes, wide characters counting two."""
+    """Return the columns text takes, wide code points counting two."""
     return sum(2 if unicodedata.east_asian_width(char) in "WF" else 1 for char in text)
 
 

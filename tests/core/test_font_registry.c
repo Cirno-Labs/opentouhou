@@ -258,7 +258,7 @@ static void M_MakeOtherFace(uint8_t *const data)
         const uint8_t *const entry = name + 6 + i * 12;
         const int32_t id = entry[6] << 8 | entry[7];
         uint8_t *const text = name + storage + (entry[10] << 8 | entry[11]);
-        // Macintosh names have a byte for the first character, others two.
+        // Macintosh names have a byte for the first code point, others two.
         uint8_t *const first = entry[1] == 1 ? text : text + 1;
         if (id == 2) {
             *first = 'X';

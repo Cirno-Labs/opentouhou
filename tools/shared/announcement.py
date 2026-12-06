@@ -2,7 +2,7 @@
 
 The message holds one embed per program: its product name and version,
 its changelog section, a link to its page on the site and its icon.
-Discord limits a message's embeds to 6000 characters in all, so the
+Discord limits a message's embeds to 6000 code points in all, so the
 longest changelogs lose their last entries first, with a note that the
 rest is on the site.
 """
@@ -37,7 +37,7 @@ def entries(changes: str) -> list[str]:
 
 def fit(lines: list[str], limit: int) -> str:
     """Join lines, leaving out the last ones and noting it when they pass
-    limit characters."""
+    limit code points."""
     text = "\n".join(lines)
     if len(text) <= limit:
         return text
