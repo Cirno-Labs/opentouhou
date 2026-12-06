@@ -13,8 +13,7 @@ struct PMD_OUTPUT {
     float previous_output[2];
 };
 
-RESULT PmdOutput_Create(
-    const ALLOCATOR *const allocator, PMD_OUTPUT **const out)
+RESULT PmdOutput_Open(const ALLOCATOR *const allocator, PMD_OUTPUT **const out)
 {
     *out = nullptr;
     const AUDIO_GROUP group = AUDIO_GROUP_MUSIC;
@@ -55,7 +54,7 @@ RESULT PmdOutput_Render(PMD_OUTPUT *const output, PMD *const pmd, size_t frames)
     return OK;
 }
 
-void PmdOutput_Free(PMD_OUTPUT *const output)
+void PmdOutput_Close(PMD_OUTPUT *const output)
 {
     if (output != nullptr) {
         AudioLive_Free(output->input);

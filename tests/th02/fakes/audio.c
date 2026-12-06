@@ -6,17 +6,17 @@
 
 #include <string.h>
 
-RESULT PmdOutput_Create(const ALLOCATOR *allocator, PMD_OUTPUT **out)
+RESULT PmdOutput_Open(const ALLOCATOR *allocator, PMD_OUTPUT **out)
 {
-    Fake_Called("PmdOutput_Create");
-    return Fake_GetReturn("PmdOutput_Create", 0) != 0
-        ? FAIL("PmdOutput_Create fake failure")
+    Fake_Called("PmdOutput_Open");
+    return Fake_GetReturn("PmdOutput_Open", 0) != 0
+        ? FAIL("PmdOutput_Open fake failure")
         : OK;
 }
 
-void PmdOutput_Free(PMD_OUTPUT *output)
+void PmdOutput_Close(PMD_OUTPUT *output)
 {
-    Fake_Called("PmdOutput_Free");
+    Fake_Called("PmdOutput_Close");
 }
 
 void Audio_InitMusic(
