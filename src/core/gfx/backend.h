@@ -51,7 +51,7 @@ typedef struct {
     int32_t count;
 } GFX_BATCH;
 
-typedef struct {
+struct GFX_BACKEND {
     RESULT (*init)(SDL_Window *window, int32_t width, int32_t height);
     void (*shutdown)(void);
     // Creates a texture from top-down RGBA pixels, or with undefined
@@ -90,7 +90,7 @@ typedef struct {
     // Sets Gfx_SetScreen16Bit's depth between passes, clearing the screen.
     // nullptr accepts it.
     RESULT (*set_screen_16bit)(bool on);
-} GFX_BACKEND;
+};
 
 extern const GFX_BACKEND g_GfxBackendNull;
 

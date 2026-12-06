@@ -212,13 +212,15 @@ core_audio_lib = static_library(
   dependencies: [sdl3, avformat, avcodec, avutil, swresample, cc_libm],
 )
 
-# core/gfx's frontend batches, keeps the last two ticks and blends them
+# core/gfx batches, keeps the last two ticks and blends them
 # without a GPU, so the tests link it alone. The OpenGL backend, with
 # Gfx_Init, is a separate library.
 core_gfx_lib = static_library(
   'core_gfx',
   'gfx/backend_null.c',
-  'gfx/frontend.c',
+  'gfx/draw.c',
+  'gfx/output.c',
+  'gfx/texture.c',
   implicit_include_directories: false,
   dependencies: [cc_libm],
 )

@@ -7,6 +7,7 @@
 // color and rectangle types gfx/ calls take and return.
 
 typedef struct GFX_TEXTURE GFX_TEXTURE;
+typedef struct GFX_BACKEND GFX_BACKEND;
 
 typedef struct {
     uint8_t red;

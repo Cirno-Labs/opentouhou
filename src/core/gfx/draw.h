@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/base/result.h"
 #include "core/gfx/types.h"
 
 // Returns the view of the logical screen in its own pixels: x right,
@@ -49,3 +50,39 @@ void Gfx_EndTick(void);
 // Clears the viewport of the current view mid-tick, in draw order: the
 // color to color with GFX_CLEAR_COLOR, the depth to 1 with GFX_CLEAR_DEPTH.
 void Gfx_Clear(uint32_t flags, GFX_COLOR color);
+
+// Sets whether the logical screen holds 16-bit color (5-6-5 bits, no
+// alpha), as a 16-bit back buffer does: each draw's blended result is
+// rounded to it. Off by default. Changing it clears the screen.
+RESULT Gfx_SetScreen16Bit(bool on);
+
+// Returns whether the renderer is started.
+bool Gfx_IsStarted(void);
+
+// Shows the last tick in the window, letterboxed, at its aspect ratio.
+// With interpolate off, scales the tick's logical-screen image. With it
+// on, draws the last tick again at window resolution, with positions
+// blended toward the previous tick by t (0 to 1), so motion is finer than
+// one logical pixel. It uses the textures as they stand after the tick: a
+// texture change made between draws inside one tick can show up to one
+// tick early.
+RESULT Gfx_Present(bool interpolate, float t, const GFX_OUTPUT *output);
+
+// Starts drawing on backend for Gfx_InitBackend, with a logical screen of
+// width x height. Stop frees what the last ticks held, for Gfx_Shutdown.
+void Gfx_StartDraw(const GFX_BACKEND *backend, int32_t width, int32_t height);
+void Gfx_StopDraw(void);
+
+// Returns the backend that draws, or nullptr while the renderer is stopped.
+const GFX_BACKEND *Gfx_GetBackend(void);
+
+// Returns the size of the logical screen, 0 x 0 while stopped.
+void Gfx_GetScreenSize(int32_t *width, int32_t *height);
+
+// Hands the quads queued so far in the tick to the backend, before a
+// texture changes or the screen is read back.
+void Gfx_Flush(void);
+
+// Takes a freed texture and its backend handle, and frees both when the
+// next tick begins, because the last tick may still draw it.
+void Gfx_RetireTexture(GFX_TEXTURE *texture, void *handle);

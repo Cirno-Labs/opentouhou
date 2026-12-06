@@ -1,3 +1,5 @@
+#include "core/gfx/draw.h"
+
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/base/hash_map.h"
@@ -7,16 +9,6 @@
 
 #include <math.h>
 #include <string.h>
-
-struct GFX_TEXTURE {
-    int32_t width;
-    int32_t height;
-    bool indexed;
-    void *handle; // the backend's, nullptr without a backend
-    // Links the live textures, or the freed ones that wait for the next
-    // tick, because the last tick may still draw them.
-    GFX_TEXTURE *next;
-};
 
 typedef struct {
     uint64_t id;
@@ -66,6 +58,14 @@ typedef struct {
     bool drawn;
 } M_TICK;
 
+// A texture freed while the last tick may still draw it.
+typedef struct {
+    GFX_TEXTURE *texture;
+    void *handle;
+} M_RETIRED;
+
+typedef ARRAY(M_RETIRED) M_RETIRED_ARRAY;
+
 typedef struct {
     const GFX_BACKEND *backend;
     bool started;
@@ -77,8 +77,7 @@ typedef struct {
     bool in_tick;
     int32_t view;
     int32_t flushed;
-    GFX_TEXTURE *textures;
-    GFX_TEXTURE *freed;
+    M_RETIRED_ARRAY retired;
     M_PASS_VIEW_ARRAY pass_views;
     M_VERTEX_ARRAY blended;
     bool screen_16bit; // the depth the backend holds
@@ -139,27 +138,16 @@ static void M_FreeTick(M_TICK *const tick)
     HashMap_Free(&tick->view_counts);
 }
 
-static void M_Unlink(GFX_TEXTURE *const texture)
+static void M_ReleaseRetired(void)
 {
-    GFX_TEXTURE **link = &m_Frontend.textures;
-    while (*link != nullptr && *link != texture) {
-        link = &(*link)->next;
-    }
-    if (*link != nullptr) {
-        *link = texture->next;
-    }
-}
-
-static void M_ReleaseFreed(void)
-{
-    while (m_Frontend.freed != nullptr) {
-        GFX_TEXTURE *const texture = m_Frontend.freed;
-        m_Frontend.freed = texture->next;
-        if (texture->handle != nullptr) {
-            m_Frontend.backend->free_texture(texture->handle);
+    for (int32_t i = m_Frontend.retired.count - 1; i >= 0; i--) {
+        const M_RETIRED *const retired = &m_Frontend.retired.items[i];
+        if (retired->handle != nullptr) {
+            m_Frontend.backend->free_texture(retired->handle);
         }
-        Mem_Free(texture);
+        Mem_Free(retired->texture);
     }
+    Array_Clear(&m_Frontend.retired);
 }
 
 static bool M_SameMatrix(const MAT4 *const a, const MAT4 *const b)
@@ -231,19 +219,6 @@ static void M_BuildPassViews(const M_VIEW_ARRAY *const views)
     for (int32_t i = 0; i < views->count; i++) {
         Array_Append(&m_Frontend.pass_views, M_PassView(&views->items[i]));
     }
-}
-
-static void M_Flush(void)
-{
-    M_TICK *const tick = M_Current();
-    if (!m_Frontend.in_tick || tick->batches.count == m_Frontend.flushed) {
-        return;
-    }
-    M_BuildPassViews(&tick->views);
-    m_Frontend.backend->draw(
-        m_Frontend.pass_views.items, tick->batches.items + m_Frontend.flushed,
-        tick->batches.count - m_Frontend.flushed, tick->vertices.items);
-    m_Frontend.flushed = tick->batches.count;
 }
 
 static GFX_PASS_OUTPUT M_ScreenOutput(void)
@@ -455,50 +430,6 @@ bool Gfx_IsStarted(void)
     return m_Frontend.started;
 }
 
-RESULT Gfx_InitBackend(
-    const GFX_BACKEND *const backend, SDL_Window *const window,
-    const int32_t width, const int32_t height)
-{
-    FAIL_IF(m_Frontend.started, "The renderer is already started");
-    FAIL_IF(width <= 0 || height <= 0, "Invalid logical screen size");
-    MUST(backend->init(window, width, height));
-    GFX_TEXTURE *const textures = m_Frontend.textures;
-    memset(&m_Frontend, 0, sizeof(m_Frontend));
-    m_Frontend.backend = backend;
-    m_Frontend.started = true;
-    m_Frontend.width = width;
-    m_Frontend.height = height;
-    m_Frontend.textures = textures;
-    M_InitTick(&m_Frontend.ticks[0]);
-    M_InitTick(&m_Frontend.ticks[1]);
-    Array_Init(&m_Frontend.pass_views, &g_HeapAllocator);
-    Array_Init(&m_Frontend.blended, &g_HeapAllocator);
-    return OK;
-}
-
-void Gfx_Shutdown(void)
-{
-    if (!m_Frontend.started) {
-        return;
-    }
-    M_ReleaseFreed();
-    for (GFX_TEXTURE *texture = m_Frontend.textures; texture != nullptr;
-         texture = texture->next) {
-        if (texture->handle != nullptr) {
-            m_Frontend.backend->free_texture(texture->handle);
-            texture->handle = nullptr;
-        }
-    }
-    M_FreeTick(&m_Frontend.ticks[0]);
-    M_FreeTick(&m_Frontend.ticks[1]);
-    Array_Free(&m_Frontend.pass_views);
-    Array_Free(&m_Frontend.blended);
-    m_Frontend.backend->shutdown();
-    GFX_TEXTURE *const textures = m_Frontend.textures;
-    memset(&m_Frontend, 0, sizeof(m_Frontend));
-    m_Frontend.textures = textures;
-}
-
 uint64_t Gfx_GetQuadId(const int32_t index)
 {
     return Array_Get(&M_Current()->quads, index)->id;
@@ -532,153 +463,6 @@ GFX_PASS_OUTPUT GfxOutput_Fit(
         .border = output->border,
         .filter = output->filter,
     };
-}
-
-RESULT GfxTexture_Create(const IMAGE *const image, GFX_TEXTURE **const out)
-{
-    *out = nullptr;
-    FAIL_IF(
-        image == nullptr || image->pixels == nullptr || image->width <= 0
-            || image->height <= 0,
-        "Invalid texture image");
-    GFX_TEXTURE *const texture = Mem_AllocZ(sizeof(*texture));
-    texture->width = image->width;
-    texture->height = image->height;
-    if (m_Frontend.started) {
-        const RESULT result = m_Frontend.backend->create_texture(
-            image->width, image->height, image->pixels, &texture->handle);
-        if (!IS_OK(result)) {
-            Mem_Free(texture);
-            return result;
-        }
-    }
-    texture->next = m_Frontend.textures;
-    m_Frontend.textures = texture;
-    *out = texture;
-    return OK;
-}
-
-RESULT GfxTexture_CreateIndexed(
-    const int32_t width, const int32_t height, GFX_TEXTURE **const out)
-{
-    *out = nullptr;
-    FAIL_IF(width <= 0 || height <= 0, "Invalid texture size");
-    GFX_TEXTURE *const texture = Mem_AllocZ(sizeof(*texture));
-    texture->width = width;
-    texture->height = height;
-    texture->indexed = true;
-    if (m_Frontend.started) {
-        if (m_Frontend.backend->create_indexed == nullptr) {
-            Mem_Free(texture);
-            return FAIL("Indexed textures are not supported by this backend");
-        }
-        const RESULT result =
-            m_Frontend.backend->create_indexed(width, height, &texture->handle);
-        if (!IS_OK(result)) {
-            Mem_Free(texture);
-            return result;
-        }
-    }
-    texture->next = m_Frontend.textures;
-    m_Frontend.textures = texture;
-    *out = texture;
-    return OK;
-}
-
-void GfxTexture_UploadIndices(
-    GFX_TEXTURE *const texture, const GFX_RECT rect,
-    const uint8_t *const indices)
-{
-    ASSERT(texture->indexed && indices != nullptr);
-    ASSERT(
-        rect.x >= 0 && rect.y >= 0 && rect.width >= 0 && rect.height >= 0
-        && (int64_t)rect.x + rect.width <= texture->width
-        && (int64_t)rect.y + rect.height <= texture->height);
-    if (texture->handle == nullptr || rect.width == 0 || rect.height == 0) {
-        return;
-    }
-    M_Flush();
-    m_Frontend.backend->upload_indices(texture->handle, rect, indices);
-}
-
-void GfxTexture_UploadPalette(
-    GFX_TEXTURE *const texture, const int32_t first, const int32_t count,
-    const GFX_COLOR *const colors)
-{
-    ASSERT(texture->indexed && colors != nullptr);
-    ASSERT(first >= 0 && count >= 0 && (int64_t)first + count <= 256);
-    if (texture->handle == nullptr || count == 0) {
-        return;
-    }
-    M_Flush();
-    m_Frontend.backend->upload_palette(texture->handle, first, count, colors);
-}
-
-RESULT GfxTexture_CreateEmpty(
-    const int32_t width, const int32_t height, GFX_TEXTURE **const out)
-{
-    *out = nullptr;
-    FAIL_IF(width <= 0 || height <= 0, "Invalid texture size");
-    GFX_TEXTURE *const texture = Mem_AllocZ(sizeof(*texture));
-    texture->width = width;
-    texture->height = height;
-    if (m_Frontend.started) {
-        const RESULT result = m_Frontend.backend->create_texture(
-            width, height, nullptr, &texture->handle);
-        if (!IS_OK(result)) {
-            Mem_Free(texture);
-            return result;
-        }
-    }
-    texture->next = m_Frontend.textures;
-    m_Frontend.textures = texture;
-    *out = texture;
-    return OK;
-}
-
-int32_t GfxTexture_GetWidth(const GFX_TEXTURE *const texture)
-{
-    return texture->width;
-}
-
-int32_t GfxTexture_GetHeight(const GFX_TEXTURE *const texture)
-{
-    return texture->height;
-}
-
-void *GfxTexture_GetHandle(const GFX_TEXTURE *const texture)
-{
-    return texture->handle;
-}
-
-void GfxTexture_Upload(
-    GFX_TEXTURE *const texture, const GFX_RECT rect, const IMAGE *const image)
-{
-    ASSERT(!texture->indexed);
-    ASSERT(
-        rect.x >= 0 && rect.y >= 0 && rect.width == image->width
-        && rect.height == image->height
-        && (int64_t)rect.x + rect.width <= texture->width
-        && (int64_t)rect.y + rect.height <= texture->height);
-    if (texture->handle == nullptr || rect.width <= 0 || rect.height <= 0) {
-        return;
-    }
-    M_Flush();
-    m_Frontend.backend->upload_texture(texture->handle, rect, image);
-}
-
-void GfxTexture_Free(GFX_TEXTURE *const texture)
-{
-    if (texture == nullptr) {
-        return;
-    }
-    M_Unlink(texture);
-    if (!m_Frontend.started) {
-        Mem_Free(texture);
-        return;
-    }
-    texture->next = m_Frontend.freed;
-    m_Frontend.freed = texture;
 }
 
 GFX_VIEW GfxView_GetScreen(void)
@@ -748,7 +532,7 @@ void Gfx_BeginTick(const GFX_COLOR clear)
         Gfx_EndTick();
     }
     Result_Log(M_ApplyScreenDepth(), LOG_LEVEL_ERROR);
-    M_ReleaseFreed();
+    M_ReleaseRetired();
     m_Frontend.current = 1 - m_Frontend.current;
     M_TICK *const tick = M_Current();
     M_ClearTick(tick);
@@ -804,7 +588,7 @@ void Gfx_Clear(const uint32_t flags, const GFX_COLOR color)
     if (!m_Frontend.in_tick) {
         return;
     }
-    M_Flush();
+    Gfx_Flush();
     M_TICK *const tick = M_Current();
     M_BuildPassViews(&tick->views);
     Array_Append(
@@ -824,7 +608,7 @@ void Gfx_EndTick(void)
     if (!m_Frontend.in_tick) {
         return;
     }
-    M_Flush();
+    Gfx_Flush();
     m_Frontend.backend->end_pass();
     m_Frontend.in_tick = false;
     M_Current()->drawn = true;
@@ -879,49 +663,59 @@ RESULT Gfx_Present(
     return OK;
 }
 
-RESULT Gfx_ReadScreen(const ALLOCATOR *const allocator, IMAGE *const out)
+void Gfx_Flush(void)
 {
-    *out = (IMAGE) {};
-    FAIL_IF(!m_Frontend.started, "The renderer is not started");
-    return m_Frontend.backend->read_pixels(GFX_PASS_SCREEN, allocator, out);
+    M_TICK *const tick = M_Current();
+    if (!m_Frontend.in_tick || tick->batches.count == m_Frontend.flushed) {
+        return;
+    }
+    M_BuildPassViews(&tick->views);
+    m_Frontend.backend->draw(
+        m_Frontend.pass_views.items, tick->batches.items + m_Frontend.flushed,
+        tick->batches.count - m_Frontend.flushed, tick->vertices.items);
+    m_Frontend.flushed = tick->batches.count;
 }
 
-RESULT Gfx_ReadOutput(const ALLOCATOR *const allocator, IMAGE *const out)
+void Gfx_StartDraw(
+    const GFX_BACKEND *const backend, const int32_t width, const int32_t height)
 {
-    *out = (IMAGE) {};
-    FAIL_IF(!m_Frontend.started, "The renderer is not started");
-    return m_Frontend.backend->read_pixels(GFX_PASS_WINDOW, allocator, out);
+    memset(&m_Frontend, 0, sizeof(m_Frontend));
+    m_Frontend.backend = backend;
+    m_Frontend.started = true;
+    m_Frontend.width = width;
+    m_Frontend.height = height;
+    M_InitTick(&m_Frontend.ticks[0]);
+    M_InitTick(&m_Frontend.ticks[1]);
+    Array_Init(&m_Frontend.pass_views, &g_HeapAllocator);
+    Array_Init(&m_Frontend.blended, &g_HeapAllocator);
+    Array_Init(&m_Frontend.retired, &g_HeapAllocator);
 }
 
-RESULT Gfx_ReadScreenRect(
-    const GFX_RECT source, const ALLOCATOR *const allocator, IMAGE *const out)
+void Gfx_StopDraw(void)
 {
-    *out = (IMAGE) {};
-    FAIL_IF(!m_Frontend.started, "The renderer is not started");
-    FAIL_IF(
-        source.x < 0 || source.y < 0 || source.width <= 0 || source.height <= 0
-            || source.width > m_Frontend.width - source.x
-            || source.height > m_Frontend.height - source.y,
-        "The rectangle is outside the screen");
-    M_Flush();
-    IMAGE screen;
-    MUST(m_Frontend.backend->read_pixels(
-        GFX_PASS_SCREEN, &g_HeapAllocator, &screen));
-    if (screen.width != m_Frontend.width
-        || screen.height != m_Frontend.height) {
-        Image_Free(&screen);
-        return FAIL("The screen read back has the wrong size");
-    }
-    *out = Image_Create(source.width, source.height, allocator);
-    for (int32_t row = 0; row < source.height; row++) {
-        memcpy(
-            out->pixels + (size_t)row * (size_t)source.width * 4,
-            screen.pixels
-                + ((size_t)(source.y + row) * (size_t)screen.width
-                   + (size_t)source.x)
-                    * 4,
-            (size_t)source.width * 4);
-    }
-    Image_Free(&screen);
-    return OK;
+    M_ReleaseRetired();
+    M_FreeTick(&m_Frontend.ticks[0]);
+    M_FreeTick(&m_Frontend.ticks[1]);
+    Array_Free(&m_Frontend.pass_views);
+    Array_Free(&m_Frontend.blended);
+    Array_Free(&m_Frontend.retired);
+    memset(&m_Frontend, 0, sizeof(m_Frontend));
+}
+
+const GFX_BACKEND *Gfx_GetBackend(void)
+{
+    return m_Frontend.backend;
+}
+
+void Gfx_GetScreenSize(int32_t *const width, int32_t *const height)
+{
+    *width = m_Frontend.width;
+    *height = m_Frontend.height;
+}
+
+void Gfx_RetireTexture(GFX_TEXTURE *const texture, void *const handle)
+{
+    Array_Append(
+        &m_Frontend.retired,
+        ((M_RETIRED) { .texture = texture, .handle = handle }));
 }
