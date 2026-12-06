@@ -9,11 +9,11 @@
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
-#include "th03/random.h"
 #include "th03/score.h"
 #include "th03/shots.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

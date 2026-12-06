@@ -1,9 +1,9 @@
 #include "th03/effects.h"
 
 #include "th03/display/draw.h"
-#include "th03/random.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

@@ -52,6 +52,19 @@ test(
   ],
   suite: 'unit',
 )
+foreach part : ['random']
+  test(
+    'pc98/' + part,
+    executable(
+      'test_pc98_' + part,
+      'test_pc98_' + part + '.c',
+      implicit_include_directories: false,
+      link_with: [test_lib, pc98_game_lib],
+      dependencies: [pc98_dep, test_deps],
+    ),
+    suite: 'unit',
+  )
+endforeach
 test(
   'pc98/scene_strategy',
   executable(

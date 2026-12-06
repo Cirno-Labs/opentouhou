@@ -1,5 +1,5 @@
+#include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
-#include "tests/th03/fakes/random.h"
 #include "th03/collision.h"
 #include "th03/combat.h"
 #include "th03/display/video.h"

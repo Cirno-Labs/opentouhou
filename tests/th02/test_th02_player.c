@@ -1,9 +1,9 @@
+#include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
 #include "tests/th02/fakes/bullets.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/playfield.h"
-#include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_player_graphics.h"
 #include "tests/th02/th02_sound.h"
@@ -209,7 +209,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     Player_Init();
     Player_BeginStage(0);
     Random_Reset();
-    memset(fake_Rng.ring, 1, sizeof(fake_Rng.ring));
+    memset(fake_Random.ring, 1, sizeof(fake_Random.ring));
     fake_Playfield = (PLAYFIELD_PAGES) {};
     Player_Control(0);
     Player_Hit();
@@ -237,7 +237,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 2);
-    CHECK_EQ_INT(fake_Rng.cursor, 0);
+    CHECK_EQ_INT(fake_Random.cursor, 0);
     CHECK_EQ_INT(g_Video->pages[0][399 * VIDEO_WIDTH + 208], 5);
     for (size_t frame = 2; frame < 24; frame++) {
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
@@ -267,7 +267,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
         CHECK_EQ_INT(item->drift_x, (int)i - 2);
     }
     CHECK_EQ_INT(g_Items->slots[5].state, ENTITY_FREE);
-    CHECK_EQ_INT(fake_Rng.cursor, 9);
+    CHECK_EQ_INT(fake_Random.cursor, 9);
     for (size_t frame = 25; frame <= 42; frame++) {
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
         CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs)

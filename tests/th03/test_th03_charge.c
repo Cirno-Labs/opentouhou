@@ -3,10 +3,10 @@
 #include "th03/display/video.h"
 #include "th03/effects.h"
 #include "th03/player.h"
-#include "th03/random.h"
 #include "th03/target.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/random.h"
 
 static const MATH16_VECTOR m_Center = { 2304, 5376 };
 static const MATH16_VECTOR m_Radius = { 320, 320 };
@@ -18,7 +18,7 @@ static void M_Begin(const uint8_t character)
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    Random_Fill();
+    Random_FillBackward();
     Charge_Init(characters);
     Charge_BeginRound();
     Effects_Init();

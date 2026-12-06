@@ -8,12 +8,12 @@
 #include "th03/effects.h"
 #include "th03/gauge.h"
 #include "th03/input.h"
-#include "th03/random.h"
 #include "th03/session.h"
 #include "th03/shots.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

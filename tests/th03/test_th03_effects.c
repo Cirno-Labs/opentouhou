@@ -1,9 +1,9 @@
 #include "tests/test.h"
 #include "th03/display/video.h"
 #include "th03/effects.h"
-#include "th03/random.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/random.h"
 
 static void M_Begin(ARENA *const arena)
 {
@@ -78,7 +78,7 @@ TEST(quads_consume_one_angle_and_rotate_on_each_actual_draw)
     M_Begin(&arena);
     Random_Reset();
     Random_Seed(0x12345678);
-    Random_Fill();
+    Random_FillBackward();
     const uint8_t cursor = g_Random->cursor;
     Effects_AddRotatingQuad(0, (MATH16_VECTOR) { 2304, 3200 }, 0);
     CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + 1));
@@ -92,7 +92,7 @@ TEST(quads_consume_one_angle_and_rotate_on_each_actual_draw)
     Effects_Init();
     Random_Reset();
     Random_Seed(0x12345678);
-    Random_Fill();
+    Random_FillBackward();
     Effects_AddRotatingQuad(0, (MATH16_VECTOR) { 2304, 3200 }, 0);
     for (size_t i = 0; i < 8; i++) {
         Effects_UpdateHits();

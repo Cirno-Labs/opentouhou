@@ -1,8 +1,8 @@
+#include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/player.h"
 #include "tests/th02/fakes/playfield.h"
-#include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_sound.h"
 #include "th02/background.h"
@@ -43,7 +43,7 @@ static FIXTURE *M_New(void)
     memset(&fake_Performance, 0, sizeof(fake_Performance));
     Draw_ChargerInit();
     Background_Init();
-    memset(&fake_Rng, 0, sizeof(fake_Rng));
+    memset(&fake_Random, 0, sizeof(fake_Random));
     FIXTURE *const fixture = Mem_AllocZ(sizeof(*fixture));
     Arena_Init(&fixture->arena, "enemy tests", 1024 * 1024);
     TestSound_Init(&fixture->sound);
@@ -106,14 +106,14 @@ TEST(schedule_uses_exact_row_equality_and_midboss_still_consumes_row)
     fixture->lines[1].position = 9;
     fixture->lines[1].formations[0] = 0;
     Enemies_Spawn(&fixture->data, fake_Playfield.back, 11, 0);
-    CHECK_EQ_INT(fake_Rng.cursor, 0);
+    CHECK_EQ_INT(fake_Random.cursor, 0);
     Enemies_Spawn(&fixture->data, fake_Playfield.back, 10, 0);
-    CHECK_EQ_INT(fake_Rng.cursor, 2);
+    CHECK_EQ_INT(fake_Random.cursor, 2);
     Enemies_Spawn(&fixture->data, fake_Playfield.back, 10, 0);
-    CHECK_EQ_INT(fake_Rng.cursor, 2);
+    CHECK_EQ_INT(fake_Random.cursor, 2);
     Enemies_Spawn(&fixture->data, fake_Playfield.back, 9, 1);
-    CHECK_EQ_INT(fake_Rng.cursor, 2);
+    CHECK_EQ_INT(fake_Random.cursor, 2);
     Enemies_Spawn(&fixture->data, fake_Playfield.back, 9, 0);
-    CHECK_EQ_INT(fake_Rng.cursor, 2);
+    CHECK_EQ_INT(fake_Random.cursor, 2);
     M_Free(fixture);
 }

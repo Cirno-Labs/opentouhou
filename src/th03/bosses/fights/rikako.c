@@ -2,7 +2,8 @@
 #include "th03/bosses/boss.h"
 #include "th03/bullets.h"
 #include "th03/extra.h"
-#include "th03/random.h"
+
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

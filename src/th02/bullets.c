@@ -5,10 +5,10 @@
 #include "th02/display/video.h"
 #include "th02/performance.h"
 #include "th02/player.h"
-#include "th02/random.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

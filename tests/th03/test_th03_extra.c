@@ -6,10 +6,10 @@
 #include "th03/effects.h"
 #include "th03/extra.h"
 #include "th03/player.h"
-#include "th03/random.h"
 #include "th03/shots.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/random.h"
 
 static EXTRA_INPUT m_Input;
 static const MATH16_VECTOR m_Center = { 2304, 3200 };
@@ -26,7 +26,7 @@ static void M_Begin(const uint8_t character)
     Bullets_Init();
     Random_Reset();
     Random_Seed(0x12345678);
-    Random_Fill();
+    Random_FillBackward();
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.frame.speed = 64;
     m_Input.bullet_speed = 8;

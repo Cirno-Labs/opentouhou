@@ -10,8 +10,9 @@ th03_program_sources = files(
 # resolved below with get_variable), its suite env, whether it links
 # th03_main_lib ('main: true': the program and scenes), and a 'fakes' list
 # of the module fakes it links (fakes/<name>.c, with the shared call log
-# fakes/fake.c). A fake is a complete definition of its module's header,
-# so th03_lib's real member is never pulled in beside it.
+# fakes/fake.c; pc98/<path> is ../pc98/fakes/<path>.c). A fake is a
+# complete definition of its module's header, so the real member of
+# th03_lib or pc98_game_lib is never pulled in beside it.
 th03_tests = [
   {'name': 'music_room', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'ending', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
@@ -20,7 +21,6 @@ th03_tests = [
   {'name': 'winner', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'scores', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'scores'}},
   {'name': 'input', 'main': true},
-  {'name': 'random', 'main': true},
   {'name': 'session', 'main': true},
   {'name': 'results', 'main': true},
   {'name': 'gameplay', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
@@ -39,19 +39,19 @@ th03_tests = [
   {'name': 'dialogue', 'main': true, 'fakes': ['cutscene', 'gameplay', 'input', 'program', 'scene']},
   {'name': 'select', 'main': true, 'fakes': ['input', 'program', 'scene']},
   {'name': 'stage_intro', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
-  {'name': 'hud', 'main': true, 'fakes': ['audio', 'random']},
+  {'name': 'hud', 'main': true, 'fakes': ['audio', 'pc98/zun/random']},
   {'name': 'hud_counters', 'main': true, 'fakes': ['audio']},
   {'name': 'warnings', 'main': true, 'fakes': ['audio']},
   {'name': 'pause', 'main': true, 'fakes': ['audio', 'cutscene', 'gameplay', 'input', 'program', 'scene']},
-  {'name': 'background', 'main': true, 'fakes': ['random']},
-  {'name': 'enemies', 'main': true, 'fakes': ['random']},
+  {'name': 'background', 'main': true, 'fakes': ['pc98/zun/random']},
+  {'name': 'enemies', 'main': true, 'fakes': ['pc98/zun/random']},
   {'name': 'collision', 'main': true},
   {'name': 'shots', 'main': true},
-  {'name': 'player', 'main': true, 'fakes': ['audio', 'random']},
-  {'name': 'player_cpu', 'main': true, 'fakes': ['random']},
+  {'name': 'player', 'main': true, 'fakes': ['audio', 'pc98/zun/random']},
+  {'name': 'player_cpu', 'main': true, 'fakes': ['pc98/zun/random']},
   {'name': 'score', 'main': true},
-  {'name': 'bullets', 'main': true, 'fakes': ['random']},
-  {'name': 'combat', 'main': true, 'fakes': ['random']},
+  {'name': 'bullets', 'main': true, 'fakes': ['pc98/zun/random']},
+  {'name': 'combat', 'main': true, 'fakes': ['pc98/zun/random']},
   {'name': 'charge', 'main': true},
   {'name': 'effects', 'main': true},
   {'name': 'extra', 'main': true},
@@ -60,7 +60,7 @@ th03_tests = [
   {'name': 'bomb', 'main': true, 'fakes': ['audio']},
   {'name': 'player_weapons', 'main': true, 'fakes': ['audio', 'charge', 'gauge', 'shots']},
   {'name': 'boss', 'main': true, 'fakes': ['audio']},
-  {'name': 'boss_patterns', 'main': true, 'fakes': ['audio', 'extra', 'random']},
+  {'name': 'boss_patterns', 'main': true, 'fakes': ['audio', 'extra', 'pc98/zun/random']},
   {'name': 'opening_assets', 'main': true, 'fakes': ['input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'opening_assets'}},
   {'name': 'select_assets', 'main': true, 'fakes': ['input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'select_assets'}},
   {'name': 'winner_assets', 'main': true, 'fakes': ['fonts', 'input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'winner_assets'}},
@@ -81,7 +81,11 @@ foreach t : th03_tests
     t_sources += ['fakes/fake.c']
   endif
   foreach f : t.get('fakes', [])
-    t_sources += ['fakes/' + f + '.c']
+    if f.startswith('pc98/')
+      t_sources += ['../pc98/fakes/' + f.substring(5) + '.c']
+    else
+      t_sources += ['fakes/' + f + '.c']
+    endif
   endforeach
   t_libs = [test_lib]
   if t.get('main', false)

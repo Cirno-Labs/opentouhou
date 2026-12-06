@@ -6,10 +6,10 @@
 #include "th02/display/draw.h"
 #include "th02/effects.h"
 #include "th02/input.h"
-#include "th02/random.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

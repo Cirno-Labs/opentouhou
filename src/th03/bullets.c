@@ -3,10 +3,10 @@
 #include "th03/collision.h"
 #include "th03/display/draw.h"
 #include "th03/player.h"
-#include "th03/random.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

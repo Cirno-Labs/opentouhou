@@ -1,6 +1,6 @@
+#include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
 #include "tests/th03/fakes/audio.h"
-#include "tests/th03/fakes/random.h"
 #include "th03/bomb.h"
 #include "th03/charge.h"
 #include "th03/collision.h"

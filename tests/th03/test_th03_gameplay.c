@@ -11,12 +11,12 @@
 #include "th03/gauge.h"
 #include "th03/hud.h"
 #include "th03/player.h"
-#include "th03/random.h"
 #include "th03/scenes/pause.h"
 #include "th03/score.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

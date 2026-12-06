@@ -1,8 +1,8 @@
+#include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/player.h"
 #include "tests/th02/fakes/playfield.h"
-#include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_player_graphics.h"
 #include "tests/th02/th02_sound.h"
@@ -22,7 +22,7 @@ static void M_Init(FIXTURE *const fixture)
     TestPlayerGraphics_Init(&fixture->graphics);
     Items_Init();
     Items_BeginStage(4);
-    memset(&fake_Rng, 0, sizeof(fake_Rng));
+    memset(&fake_Random, 0, sizeof(fake_Random));
     Score_Init();
     memset(&fake_Performance, 0, sizeof(fake_Performance));
     Text_InitRam();
@@ -66,9 +66,9 @@ TEST(gameover_drops_do_not_consume_rng)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    fake_Rng.cursor = 2;
+    fake_Random.cursor = 2;
     Items_Drop(300, 320, true);
-    CHECK_EQ_INT(fake_Rng.cursor, 2);
+    CHECK_EQ_INT(fake_Random.cursor, 2);
     for (size_t i = 0; i < 5; i++) {
         CHECK_EQ_INT(g_Items->slots[i].kind, ITEM_BIG_POWER);
         CHECK_EQ_INT(g_Items->slots[i].state, ENTITY_ACTIVE);

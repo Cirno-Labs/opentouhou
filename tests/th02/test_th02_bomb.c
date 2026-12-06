@@ -1,7 +1,7 @@
+#include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/playfield.h"
-#include "tests/th02/fakes/random.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/th02_palette.h"
 #include "tests/th02/th02_sound.h"
@@ -11,10 +11,10 @@
 #include "th02/display/text.h"
 #include "th02/effects.h"
 #include "th02/player.h"
-#include "th02/random.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -55,7 +55,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t type)
     Draw_ChargerInit();
     Background_Init();
     Text_InitRam();
-    memset(&fake_Rng, 0, sizeof(fake_Rng));
+    memset(&fake_Random, 0, sizeof(fake_Random));
     memset(fixture, 0, sizeof(*fixture));
     Player_Init();
     Arena_Init(&fixture->arena, "Bomb controller", 1024 * 1024);
@@ -124,7 +124,7 @@ TEST(transition_fix_preserves_complete_animation_state_and_random_stream)
                 BOMB_SNAPSHOT observed = {};
                 observed.bomb = *g_Bomb;
                 observed.player = *g_Player;
-                observed.random = fake_Rng;
+                observed.random = fake_Random;
                 observed.score = *g_Score;
                 observed.performance = fake_Performance;
                 observed.palette = *g_Palette;
