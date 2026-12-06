@@ -153,11 +153,6 @@ void Program_SkipLogo(void)
     m_SkipLogo = true;
 }
 
-bool Program_SkipsLogo(void)
-{
-    return m_SkipLogo;
-}
-
 // Starts the original program the current scene runs in when it differs
 // from from's: resets the clock and the kept input.
 static void M_Enter(const SCENE from)
@@ -174,7 +169,8 @@ static void M_Enter(const SCENE from)
 // over before the tick's own scene update.
 static bool M_Start(void)
 {
-    return Result_Log(Scene_Register(M_Enter), LOG_LEVEL_ERROR);
+    const SCENE first = m_SkipLogo ? SCENE_OPENING : SCENE_LOGO;
+    return Result_Log(Scene_Register(first, M_Enter), LOG_LEVEL_ERROR);
 }
 
 static bool M_Tick(const void *const input)

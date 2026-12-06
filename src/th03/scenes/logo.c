@@ -3,7 +3,6 @@
 #include "th03/assets/state.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
-#include "th03/program.h"
 #include "th03/wait.h"
 
 #include "pc98/zun/logo1.h"
@@ -32,10 +31,6 @@ static void M_Draw(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    if (Program_SkipsLogo()) {
-        Scene_Notify(SCENE_EVENT_LOGO_END);
-        return OK;
-    }
     memset(&m_Logo, 0, sizeof(m_Logo));
     m_Logo.edges = g_WaitVSync->edges;
     Video_BeginLogo(&m_Logo.logo);

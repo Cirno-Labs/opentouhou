@@ -47,8 +47,8 @@ enum SCENE_EVENT : int32_t {
 typedef void (*SCENE_ENTER)(SCENE from);
 
 // Runs the init of every scene, starts the driver on the scenes and their
-// edges and begins the first scene. enter runs before each scene begins.
-RESULT Scene_Register(SCENE_ENTER enter);
+// edges and begins first. enter runs before each scene begins.
+RESULT Scene_Register(SCENE first, SCENE_ENTER enter);
 
 // Updates the open scenes, then applies the switch that they asked for;
 // returns false when the program quits.

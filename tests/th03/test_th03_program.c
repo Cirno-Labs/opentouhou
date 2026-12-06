@@ -258,3 +258,17 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }
+
+// The skip stays set for the rest of the process, which only
+// fake_Scene.first shows.
+TEST(a_skipped_logo_starts_the_program_at_the_opening)
+{
+    FakeShell_Reset();
+    Program_SkipLogo();
+    CHECK(Result_Ignore(M_InitReference()));
+    const INPUT_SAMPLE samples[2] = {};
+    CHECK(g_GameDesc.tick(samples));
+    CHECK_EQ_INT(fake_Scene.first, SCENE_OPENING);
+    g_GameDesc.shutdown();
+    NullShell_CloseFiles();
+}
