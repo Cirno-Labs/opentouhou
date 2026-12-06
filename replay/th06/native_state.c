@@ -152,7 +152,7 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
     row[TH06_COLUMN_rng_seed] = g_Random->seed;
     row[TH06_COLUMN_rng_generated] = (uint32_t)g_Random->generated;
 
-    const PLAYER *const player = &g_Player;
+    const PLAYER *const player = g_Player;
     uint32_t shot_count;
     const uint32_t shot_hash = M_HashShots(player, &shot_count);
     row[TH06_COLUMN_player_x] = State_F32(player->pos.x);

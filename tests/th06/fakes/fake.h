@@ -227,6 +227,8 @@ extern FAKE_GAMEPLAY fake_Gameplay;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.
 extern GUI fake_GuiState;
+// What g_Player shows.
+extern PLAYER fake_PlayerState;
 extern FAKE_ITEM fake_Item;
 extern FAKE_PLAYER fake_Player;
 extern FAKE_SCREEN_EFFECT fake_ScreenEffect;

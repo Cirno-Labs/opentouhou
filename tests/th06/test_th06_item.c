@@ -46,8 +46,8 @@ static void M_Setup(void)
     SESSION session = *g_Session;
     session.rank.max = 99;
     Session_Restore(&session);
-    memset(&g_Player, 0, sizeof(g_Player));
-    g_Player.pos.y = 400.0f;
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    fake_PlayerState.pos.y = 400.0f;
     m_ClearCount = 0;
     fake_Gui = (FAKE_GUI) {};
     fake_Player = (FAKE_PLAYER) {};
@@ -209,7 +209,7 @@ TEST(a_thrown_item_never_homes_at_full_power)
 {
     M_Setup();
     Session_SetPower(128);
-    g_Player.pos.y = 0.0f;
+    fake_PlayerState.pos.y = 0.0f;
     Item_Spawn((VEC3) { 200.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_THROWN);
     for (int32_t frame = 0; frame < 80; frame++) {
         M_Frame();
@@ -223,7 +223,7 @@ TEST(full_power_above_the_line_makes_items_home_for_good)
 {
     M_Setup();
     Session_SetPower(128);
-    g_Player.pos.y = 127.5f;
+    fake_PlayerState.pos.y = 127.5f;
     fake_Player.angle_from = 2.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     float vx;
@@ -238,7 +238,7 @@ TEST(full_power_above_the_line_makes_items_home_for_good)
         fake_Player.graze_box_pos[0].x == 10.0f + vx
         && fake_Player.graze_box_pos[0].y == 300.0f + vy);
     const VEC3 last = fake_Player.graze_box_pos[0];
-    g_Player.pos.y = 300.0f;
+    fake_PlayerState.pos.y = 300.0f;
     M_Frame();
     CHECK_EQ_INT(fake_Player.angle_from_count, 2);
     CHECK(
@@ -251,7 +251,7 @@ TEST(items_do_not_home_at_the_line)
 {
     M_Setup();
     Session_SetPower(128);
-    g_Player.pos.y = 128.0f;
+    fake_PlayerState.pos.y = 128.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.angle_from_count, 0);
@@ -262,7 +262,7 @@ TEST(items_do_not_home_below_full_power)
 {
     M_Setup();
     Session_SetPower(127);
-    g_Player.pos.y = 0.0f;
+    fake_PlayerState.pos.y = 0.0f;
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     M_Frame();
     CHECK_EQ_INT(fake_Player.angle_from_count, 0);

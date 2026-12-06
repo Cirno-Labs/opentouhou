@@ -256,7 +256,7 @@ static bool M_Update(ITEM *const item)
     }
     if (item->state == ITEM_HOMING
         || (g_Session->player.power >= M_FULL_POWER
-            && g_Player.pos.y < M_COLLECT_LINE)) {
+            && g_Player->pos.y < M_COLLECT_LINE)) {
         M_Home(item);
     } else {
         item->velocity.x = 0.0f;

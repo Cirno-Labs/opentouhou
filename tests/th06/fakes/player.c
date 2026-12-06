@@ -4,7 +4,8 @@
 
 #include "tests/th06/fakes/fake.h"
 
-PLAYER g_Player;
+PLAYER fake_PlayerState;
+const PLAYER *const g_Player = &fake_PlayerState;
 FAKE_PLAYER fake_Player;
 
 RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
@@ -86,5 +87,5 @@ bool Player_IsBombing(void)
 
 void Player_SetHomingTarget(const VEC3 pos)
 {
-    g_Player.homing_target = pos;
+    fake_PlayerState.homing_target = pos;
 }

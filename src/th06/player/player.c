@@ -46,7 +46,8 @@
 #define M_EFFECT_DEATH ((EFFECT_TYPE)(EFFECT_PARTICLE + 2))
 #define M_COLOR_SHOCKWAVE COLOR_ARGB(0xff, 0x40, 0x40, 0xff)
 
-PLAYER g_Player;
+static PLAYER m_Player;
+const PLAYER *const g_Player = &m_Player;
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
@@ -100,8 +101,8 @@ static bool M_TouchesClearArea(const VEC3 min, const VEC3 max)
 
 static bool M_IsDyingOrRespawning(void)
 {
-    return g_Player.state.value == PLAYER_DYING
-        || g_Player.state.value == PLAYER_RESPAWNING;
+    return m_Player.state.value == PLAYER_DYING
+        || m_Player.state.value == PLAYER_RESPAWNING;
 }
 
 static void M_Graze(const VEC3 pos)
@@ -109,7 +110,7 @@ static void M_Graze(const VEC3 pos)
     if (!g_Bomb->running) {
         Session_AddGraze();
     }
-    const VEC3 mid = Vec3_Scale(Vec3_Add(g_Player.pos, pos), 1.0f / 2.0f);
+    const VEC3 mid = Vec3_Scale(Vec3_Add(m_Player.pos, pos), 1.0f / 2.0f);
     Effect_Spawn(EFFECT_SMALL_PARTICLE, mid, 1, COLOR_WHITE);
     Session_AddScore(500);
     Session_AddRank(6);
@@ -119,35 +120,35 @@ static void M_Graze(const VEC3 pos)
 static void M_Die(void)
 {
     Enemy_FailSpellCard();
-    Effect_Spawn(EFFECT_SHOCKWAVE, g_Player.pos, 1, M_COLOR_SHOCKWAVE);
-    Effect_Spawn(M_EFFECT_DEATH, g_Player.pos, 16, COLOR_WHITE);
-    g_Player.state.value = PLAYER_DYING;
-    Timer_Set(&g_Player.state.timer, 0);
+    Effect_Spawn(EFFECT_SHOCKWAVE, m_Player.pos, 1, M_COLOR_SHOCKWAVE);
+    Effect_Spawn(M_EFFECT_DEATH, m_Player.pos, 16, COLOR_WHITE);
+    m_Player.state.value = PLAYER_DYING;
+    Timer_Set(&m_Player.state.timer, 0);
     Sound_Queue(SOUND_PLAYER_DEATH);
     Session_AddDeaths(1);
     for (int32_t i = 0; i < PLAYER_LASER_COUNT; i++) {
-        Timer_Set(&g_Player.shots.laser_timers[i], 2);
+        Timer_Set(&m_Player.shots.laser_timers[i], 2);
     }
 }
 
 // Moves a slide in one frame on, setting the options' offset.
 static void M_SlideIn(float *const side_x, float *const side_y)
 {
-    TIMER *const timer = &g_Player.options.timer;
+    TIMER *const timer = &m_Player.options.timer;
     Timer_Tick(timer);
     float t = (float)timer->current / (float)M_OPTION_SLIDE_FRAMES;
     *side_y = (1.0f - t) * 32.0f + -32.0f;
     t = t * t;
     *side_x = -16.0f * t + 24.0f;
     if (timer->current >= M_OPTION_SLIDE_FRAMES) {
-        g_Player.options.state = PLAYER_OPTIONS_IN;
+        m_Player.options.state = PLAYER_OPTIONS_IN;
     }
 }
 
 // Moves a slide out one frame on, setting the options' offset.
 static void M_SlideOut(float *const side_x, float *const side_y)
 {
-    TIMER *const timer = &g_Player.options.timer;
+    TIMER *const timer = &m_Player.options.timer;
     Timer_Tick(timer);
     float t = (float)timer->current / (float)M_OPTION_SLIDE_FRAMES;
     *side_y = 32.0f * t + -32.0f;
@@ -155,15 +156,15 @@ static void M_SlideOut(float *const side_x, float *const side_y)
     t = 1.0f - t;
     *side_x = -16.0f * t + 24.0f;
     if (timer->current >= M_OPTION_SLIDE_FRAMES) {
-        g_Player.options.state = PLAYER_OPTIONS_OUT;
+        m_Player.options.state = PLAYER_OPTIONS_OUT;
     }
 }
 
 // Turns a slide back to state, from where the other one was.
 static void M_TurnSlide(const PLAYER_OPTIONS state)
 {
-    TIMER *const timer = &g_Player.options.timer;
-    g_Player.options.state = state;
+    TIMER *const timer = &m_Player.options.timer;
+    m_Player.options.state = state;
     Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
 }
 
@@ -171,18 +172,18 @@ static void M_TurnSlide(const PLAYER_OPTIONS state)
 // and out otherwise.
 static void M_MoveOptions(void)
 {
-    TIMER *const timer = &g_Player.options.timer;
-    const bool focused = g_Player.move.focused;
+    TIMER *const timer = &m_Player.options.timer;
+    const bool focused = m_Player.move.focused;
     float side_x = 0.0f;
     float side_y = 0.0f;
-    g_Player.options.pos[0] = g_Player.pos;
-    g_Player.options.pos[1] = g_Player.pos;
+    m_Player.options.pos[0] = m_Player.pos;
+    m_Player.options.pos[1] = m_Player.pos;
     if (g_Session->player.power < M_OPTIONS_MIN_POWER) {
-        g_Player.options.state = PLAYER_OPTIONS_NONE;
-    } else if (g_Player.options.state == PLAYER_OPTIONS_NONE) {
-        g_Player.options.state = PLAYER_OPTIONS_OUT;
+        m_Player.options.state = PLAYER_OPTIONS_NONE;
+    } else if (m_Player.options.state == PLAYER_OPTIONS_NONE) {
+        m_Player.options.state = PLAYER_OPTIONS_OUT;
     }
-    switch (g_Player.options.state) {
+    switch (m_Player.options.state) {
     case PLAYER_OPTIONS_NONE:
         Timer_Set(timer, 0);
         break;
@@ -192,7 +193,7 @@ static void M_MoveOptions(void)
         if (!focused) {
             break;
         }
-        g_Player.options.state = PLAYER_OPTIONS_SLIDING_IN;
+        m_Player.options.state = PLAYER_OPTIONS_SLIDING_IN;
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_IN:
         M_SlideIn(&side_x, &side_y);
@@ -208,7 +209,7 @@ static void M_MoveOptions(void)
         if (focused) {
             break;
         }
-        g_Player.options.state = PLAYER_OPTIONS_SLIDING_OUT;
+        m_Player.options.state = PLAYER_OPTIONS_SLIDING_OUT;
         [[fallthrough]];
     case PLAYER_OPTIONS_SLIDING_OUT:
         M_SlideOut(&side_x, &side_y);
@@ -218,25 +219,25 @@ static void M_MoveOptions(void)
         }
         break;
     }
-    g_Player.options.pos[0].x -= side_x;
-    g_Player.options.pos[1].x += side_x;
-    g_Player.options.pos[0].y += side_y;
-    g_Player.options.pos[1].y += side_y;
+    m_Player.options.pos[0].x -= side_x;
+    m_Player.options.pos[1].x += side_x;
+    m_Player.options.pos[0].y += side_y;
+    m_Player.options.pos[1].y += side_y;
 }
 
 // Starts the turning script on a change of the horizontal move.
 static void M_Turn(const float dx)
 {
-    const float last_x = g_Player.move.last_x;
+    const float last_x = m_Player.move.last_x;
     if (dx < 0.0f && last_x >= 0.0f) {
-        Anm_StartScript(&g_Player.vm, M_SCRIPT_TURN_LEFT);
+        Anm_StartScript(&m_Player.vm, M_SCRIPT_TURN_LEFT);
     } else if (dx == 0.0f && last_x < 0.0f) {
-        Anm_StartScript(&g_Player.vm, M_SCRIPT_FROM_LEFT);
+        Anm_StartScript(&m_Player.vm, M_SCRIPT_FROM_LEFT);
     }
     if (dx > 0.0f && last_x <= 0.0f) {
-        Anm_StartScript(&g_Player.vm, M_SCRIPT_TURN_RIGHT);
+        Anm_StartScript(&m_Player.vm, M_SCRIPT_TURN_RIGHT);
     } else if (dx == 0.0f && last_x > 0.0f) {
-        Anm_StartScript(&g_Player.vm, M_SCRIPT_FROM_RIGHT);
+        Anm_StartScript(&m_Player.vm, M_SCRIPT_FROM_RIGHT);
     }
 }
 
@@ -246,12 +247,12 @@ static void M_Move(void)
 {
     const BUTTONS_SAMPLE *const held = &g_Buttons->held;
     const bool focused = held->focus;
-    g_Player.move.focused = focused;
+    m_Player.move.focused = focused;
     const float straight =
-        focused ? g_Player.move.speed_focused : g_Player.move.speed;
+        focused ? m_Player.move.speed_focused : m_Player.move.speed;
     const float diagonal = focused //
-        ? g_Player.move.speed_diagonal_focused
-        : g_Player.move.speed_diagonal;
+        ? m_Player.move.speed_diagonal_focused
+        : m_Player.move.speed_diagonal;
     const float step = (held->up || held->down) && (held->left || held->right)
         ? diagonal
         : straight;
@@ -268,36 +269,36 @@ static void M_Move(void)
         dy = step;
     }
     M_Turn(dx);
-    g_Player.move.last_x = dx;
-    g_Player.pos.x += dx * g_Player.move.speed_scale_x;
-    g_Player.pos.y += dy * g_Player.move.speed_scale_y;
+    m_Player.move.last_x = dx;
+    m_Player.pos.x += dx * m_Player.move.speed_scale_x;
+    m_Player.pos.y += dy * m_Player.move.speed_scale_y;
 
     const PLAY_RECT *const area = &g_Playfield->player_area;
-    if (g_Player.pos.x < area->x) {
-        g_Player.pos.x = area->x;
-    } else if (area->x + area->width < g_Player.pos.x) {
-        g_Player.pos.x = area->x + area->width;
+    if (m_Player.pos.x < area->x) {
+        m_Player.pos.x = area->x;
+    } else if (area->x + area->width < m_Player.pos.x) {
+        m_Player.pos.x = area->x + area->width;
     }
-    if (g_Player.pos.y < area->y) {
-        g_Player.pos.y = area->y;
-    } else if (area->y + area->height < g_Player.pos.y) {
-        g_Player.pos.y = area->y + area->height;
+    if (m_Player.pos.y < area->y) {
+        m_Player.pos.y = area->y;
+    } else if (area->y + area->height < m_Player.pos.y) {
+        m_Player.pos.y = area->y + area->height;
     }
-    g_Player.box.hitbox_min = Vec3_Sub(g_Player.pos, g_Player.box.hitbox_size);
-    g_Player.box.hitbox_max = Vec3_Add(g_Player.pos, g_Player.box.hitbox_size);
-    g_Player.box.graze_min = Vec3_Sub(g_Player.pos, g_Player.box.graze_size);
-    g_Player.box.graze_max = Vec3_Add(g_Player.pos, g_Player.box.graze_size);
+    m_Player.box.hitbox_min = Vec3_Sub(m_Player.pos, m_Player.box.hitbox_size);
+    m_Player.box.hitbox_max = Vec3_Add(m_Player.pos, m_Player.box.hitbox_size);
+    m_Player.box.graze_min = Vec3_Sub(m_Player.pos, m_Player.box.graze_size);
+    m_Player.box.graze_max = Vec3_Add(m_Player.pos, m_Player.box.graze_size);
     M_MoveOptions();
 
     if (held->shoot && !Gui_IsMsgRunning()) {
-        Player_StartFiring();
+        Player_StartFiring(&m_Player);
     }
 }
 
 // Applies what the bomb asks of the player in the current frame.
 static void M_ApplyBomb(const BOMB_RESULT result)
 {
-    PLAYER *const player = &g_Player;
+    PLAYER *const player = &m_Player;
     player->move.speed_scale_y = result.speed_scale;
     player->move.speed_scale_x = result.speed_scale;
     if (result.invulnerable) {
@@ -308,8 +309,8 @@ static void M_ApplyBomb(const BOMB_RESULT result)
 static void M_StartBomb(void)
 {
     Session_AddBombsUsed(1);
-    const BOMB_RESULT result = Bomb_Start(g_Player.pos, g_Player.homing_target);
-    Timer_Set(&g_Player.state.timer, result.invulnerable_frames);
+    const BOMB_RESULT result = Bomb_Start(m_Player.pos, m_Player.homing_target);
+    Timer_Set(&m_Player.state.timer, result.invulnerable_frames);
     M_ApplyBomb(result);
     Enemy_BombSpellCard();
     Session_SubRank(200);
@@ -319,7 +320,7 @@ static void M_DropItems(PLAYER_RESULT *const result)
 {
     Session_SetPowerItemCombo(0);
     result->drop_items = true;
-    result->drop_pos = g_Player.pos;
+    result->drop_pos = m_Player.pos;
     result->last_life = g_Session->player.lives <= 0;
     if (g_Session->player.lives > 0) {
         if (g_Session->player.power <= 16) {
@@ -336,7 +337,7 @@ static void M_DropItems(PLAYER_RESULT *const result)
 
 static void M_UpdateRespawning(void)
 {
-    PLAYER *const player = &g_Player;
+    PLAYER *const player = &m_Player;
     const int32_t frames = player->state.timer.current;
     player->state.respawn_clear_frames = M_RESPAWN_CLEAR_FRAMES;
     const float progress = 1.0f - (float)frames / (float)M_RESPAWN_FRAMES;
@@ -364,7 +365,7 @@ static void M_UpdateRespawning(void)
 // opens the continue menu without starting it when no life is left.
 static void M_UpdateDying(PLAYER_RESULT *const result)
 {
-    PLAYER *const player = &g_Player;
+    PLAYER *const player = &m_Player;
     if (player->state.bomb_window != 0) {
         player->state.bomb_window--;
         if (player->state.bomb_window == 0) {
@@ -409,7 +410,7 @@ static void M_UpdateDying(PLAYER_RESULT *const result)
 
 static void M_UpdateInvulnerable(void)
 {
-    PLAYER *const player = &g_Player;
+    PLAYER *const player = &m_Player;
     player->state.timer.current -= 1;
     if (player->state.timer.current <= 0) {
         player->state.value = PLAYER_ALIVE;
@@ -427,7 +428,7 @@ static void M_UpdateInvulnerable(void)
 
 PLAYER_RESULT Player_UpdateState(void)
 {
-    PLAYER *const player = &g_Player;
+    PLAYER *const player = &m_Player;
     PLAYER_RESULT result = {};
     if (GameTime_IsFrozen()) {
         return result;
@@ -459,7 +460,7 @@ PLAYER_RESULT Player_UpdateState(void)
 
 void Player_UpdateMove(void)
 {
-    PLAYER *const player = &g_Player;
+    PLAYER *const player = &m_Player;
     if (GameTime_IsFrozen()) {
         return;
     }
@@ -467,20 +468,20 @@ void Player_UpdateMove(void)
         M_Move();
     }
     Anm_Step(&player->vm);
-    Player_UpdateShots();
+    Player_UpdateShots(player);
     if (player->options.state != PLAYER_OPTIONS_NONE) {
         Anm_Step(&player->option_vms[0]);
         Anm_Step(&player->option_vms[1]);
     }
     player->homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
-    Player_UpdateFiring();
+    Player_UpdateFiring(player);
 }
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    Player_DrawShots(PLAYER_BULLET_FLYING);
-    Bomb_Draw(g_Player.pos);
-    PLAYER *const player = &g_Player;
+    Player_DrawShots(&m_Player, PLAYER_BULLET_FLYING);
+    Bomb_Draw(m_Player.pos);
+    PLAYER *const player = &m_Player;
     ANM_DRAW draw = Playfield_GetScreenDraw();
     draw.interpolate = true;
     player->vm.pos = (VEC3) {
@@ -507,7 +508,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
-    Player_DrawShots(PLAYER_BULLET_HIT);
+    Player_DrawShots(&m_Player, PLAYER_BULLET_HIT);
     return CHAIN_CONTINUE;
 }
 
@@ -516,7 +517,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 // frames.
 static RESULT M_Added(void *const arg)
 {
-    PLAYER *const player = &g_Player;
+    PLAYER *const player = &m_Player;
     const uint8_t character = g_Session->run.character;
     if (character < ARRAY_SIZE(m_SpritePaths)) {
         if (!g_Session->run.stage_cleared) {
@@ -566,9 +567,9 @@ static void M_Deleted(void *const arg)
 
 RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&m_Player, 0, sizeof(m_Player));
     Bomb_Reset();
-    Timer_Set(&g_Player.state.timer, 0);
+    Timer_Set(&m_Player.state.timer, 0);
     Chain_InitElem(&m_CalcElem, calc, nullptr);
     m_CalcElem.added = M_Added;
     m_CalcElem.deleted = M_Deleted;
@@ -588,8 +589,8 @@ void Player_Remove(void)
 
 float Player_GetAngleFrom(const VEC3 pos)
 {
-    const float x = g_Player.pos.x - pos.x;
-    const float y = g_Player.pos.y - pos.y;
+    const float x = m_Player.pos.x - pos.x;
+    const float y = m_Player.pos.y - pos.y;
     if (y == 0.0f && x == 0.0f) {
         return MATH_HALF_PI;
     }
@@ -598,8 +599,8 @@ float Player_GetAngleFrom(const VEC3 pos)
 
 float Player_GetAngleTo(const VEC3 pos)
 {
-    const float x = pos.x - g_Player.pos.x;
-    const float y = pos.y - g_Player.pos.y;
+    const float x = pos.x - m_Player.pos.x;
+    const float y = pos.y - m_Player.pos.y;
     if (y == 0.0f && x == 0.0f) {
         return MATH_HALF_PI;
     }
@@ -615,10 +616,10 @@ PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
         return PLAYER_CONTACT_CLEARED;
     }
     if (!M_Overlap(
-            g_Player.box.hitbox_min, g_Player.box.hitbox_max, min, max)) {
+            m_Player.box.hitbox_min, m_Player.box.hitbox_max, min, max)) {
         return PLAYER_CONTACT_NONE;
     }
-    if (g_Player.state.value == PLAYER_ALIVE) {
+    if (m_Player.state.value == PLAYER_ALIVE) {
         M_Die();
     }
     return PLAYER_CONTACT_BOX;
@@ -641,7 +642,7 @@ PLAYER_CONTACT Player_CheckGraze(const VEC3 pos, const VEC3 size)
     }
     if (M_IsDyingOrRespawning()
         || !M_Overlap(
-            g_Player.box.hitbox_min, g_Player.box.hitbox_max, min, max)) {
+            m_Player.box.hitbox_min, m_Player.box.hitbox_max, min, max)) {
         return PLAYER_CONTACT_NONE;
     }
     M_Graze(pos);
@@ -652,17 +653,17 @@ void Player_CheckLaserHit(
     const VEC3 pos, const VEC3 size, const VEC3 origin, const float angle,
     const bool can_graze)
 {
-    const VEC3 offset = Vec3_Sub(g_Player.pos, origin);
+    const VEC3 offset = Vec3_Sub(m_Player.pos, origin);
     VEC3 turned = {};
     Angle_Rotate2D(&turned, &offset, angle);
     const VEC3 center = Vec3_Add(turned, origin);
-    const VEC3 hit_min = Vec3_Sub(center, g_Player.box.hitbox_size);
-    const VEC3 hit_max = Vec3_Add(center, g_Player.box.hitbox_size);
+    const VEC3 hit_min = Vec3_Sub(center, m_Player.box.hitbox_size);
+    const VEC3 hit_max = Vec3_Add(center, m_Player.box.hitbox_size);
     VEC3 min;
     VEC3 max;
     M_Box(pos, size, &min, &max);
     if (M_Overlap(hit_min, hit_max, min, max)) {
-        if (g_Player.state.value == PLAYER_ALIVE) {
+        if (m_Player.state.value == PLAYER_ALIVE) {
             M_Die();
         }
         return;
@@ -677,19 +678,19 @@ void Player_CheckLaserHit(
     if (!M_Overlap(hit_min, hit_max, min, max) || M_IsDyingOrRespawning()) {
         return;
     }
-    M_Graze(g_Player.pos);
+    M_Graze(m_Player.pos);
 }
 
 bool Player_TouchesGrazeBox(const VEC3 pos, const VEC3 size)
 {
-    if (g_Player.state.value != PLAYER_ALIVE
-        && g_Player.state.value != PLAYER_INVULNERABLE) {
+    if (m_Player.state.value != PLAYER_ALIVE
+        && m_Player.state.value != PLAYER_INVULNERABLE) {
         return false;
     }
     VEC3 min;
     VEC3 max;
     M_Box(pos, size, &min, &max);
-    return M_Overlap(g_Player.box.graze_min, g_Player.box.graze_max, min, max);
+    return M_Overlap(m_Player.box.graze_min, m_Player.box.graze_max, min, max);
 }
 
 bool Player_IsBombing(void)
@@ -699,5 +700,11 @@ bool Player_IsBombing(void)
 
 void Player_SetHomingTarget(const VEC3 pos)
 {
-    g_Player.homing_target = pos;
+    m_Player.homing_target = pos;
+}
+
+int32_t Player_CalcDamage(
+    const VEC3 pos, const VEC3 size, bool *const hit_by_bomb)
+{
+    return Player_CalcShotDamage(&m_Player, pos, size, hit_by_bomb);
 }

@@ -144,7 +144,7 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     Playfield_Reset();
     Session_Reset();
     Session_SetStageCleared(false);
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     fake_Gui = (FAKE_GUI) {};
     fake_Player = (FAKE_PLAYER) {};
     fake_Player.touch_x = NAN;
