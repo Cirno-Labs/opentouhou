@@ -141,12 +141,15 @@ TEST(world_setters_and_reset_store_their_fields)
 
 static void M_MakeText(
     const uint8_t *const bytes, const size_t size,
-    const ALLOCATOR *const allocator, TEXT_STRING *const out)
+    const ALLOCATOR *const allocator, FONTS_TRAM_TEXT *const out)
 {
+    TEXT_FONT font = TestTram_OpenFont();
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    CHECK(Result_Ignore(Text_ReadString(&reader, size, allocator, out)));
+    CHECK(Result_Ignore(
+        Fonts_ReadTramText(&reader, size, &font, allocator, out)));
     Reader_Close(&reader);
+    FontRom_Free(font.rom);
 }
 
 static void M_Assets(
@@ -177,7 +180,7 @@ TEST(stage_and_music_titles_follow_separate_world_boundaries)
     STAGE_TITLE_ASSETS assets;
     M_Assets(&g_HeapAllocator, &assets);
     for (uint8_t stage = 0; stage < 6; stage++) {
-        Text_InitRam();
+        TestTram_Init();
         Stage_Begin(&assets, stage, false, false);
         CHECK_EQ_INT(TestTram_Code(12 * 80 + 22), 0);
         Stage_RevealTitle();
@@ -196,7 +199,7 @@ TEST(stage_and_music_titles_follow_separate_world_boundaries)
         CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), ' ');
         Stage_UpdateTitle(160);
         CHECK_EQ_INT(TestTram_Code(13 * 80 + 18), ' ');
-        const TEXT_GLYPH z = { .code = 'Z', .wide = false };
+        const TEXT_GLYPH z = TestTram_Glyph('Z', false);
         Text_PutGlyph(18, 13, &z, TestTram_Attribute(13 * 80 + 18));
         Stage_UpdateTitle(160);
         CHECK_EQ_INT(TestTram_Code(13 * 80 + 18), 'Z');
@@ -212,7 +215,7 @@ TEST(demo_keeps_blinking_banner_and_boss_entry_restarts_music_title)
     STAGE_TITLE_ASSETS assets;
     M_Assets(&g_HeapAllocator, &assets);
 
-    Text_InitRam();
+    TestTram_Init();
     Stage_Begin(&assets, 2, true, false);
     Stage_RevealTitle();
     static TEST_TRAM before;

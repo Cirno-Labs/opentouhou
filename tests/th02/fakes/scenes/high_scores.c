@@ -30,7 +30,8 @@ static void M_EntryUpdate(void)
 }
 
 RESULT HighScoresAssets_Load(
-    VFS *files, const ALLOCATOR *allocator, HIGH_SCORES_ASSETS *out)
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    HIGH_SCORES_ASSETS *out)
 {
     memset(out, 0, sizeof(*out));
     return OK;

@@ -193,19 +193,24 @@ static const char *const m_Difficulties[] = {
     "LUNATIC",
 };
 
-static void M_Glyph(const uint16_t x, const uint16_t y, const uint8_t code)
+static void M_Glyph(
+    const HIGH_SCORES_ASSETS *const assets, const uint16_t x, const uint16_t y,
+    const uint8_t code)
 {
-    const TEXT_GLYPH glyph = { .code = code };
-    Text_PutGlyph(x, y, &glyph, TRAM_WHITE);
+    ASSERT(
+        code >= HIGH_SCORES_DATE_FIRST
+        && code < HIGH_SCORES_DATE_FIRST + HIGH_SCORES_DATE_GLYPHS);
+    Text_PutGlyph(
+        x, y, &assets->dates[code - HIGH_SCORES_DATE_FIRST], TRAM_WHITE);
 }
 
 static void M_Number(
-    const uint16_t x, const uint16_t y, const int16_t value,
-    const uint16_t digits)
+    const HIGH_SCORES_ASSETS *const assets, const uint16_t x, const uint16_t y,
+    const int16_t value, const uint16_t digits)
 {
     int16_t divisor = digits == 4 ? 1000 : 10;
     for (uint16_t i = 0; i < digits; i++) {
-        M_Glyph(x + i, y, (uint8_t)('0' + value / divisor % 10));
+        M_Glyph(assets, x + i, y, (uint8_t)('0' + value / divisor % 10));
         divisor /= 10;
     }
 }
@@ -238,11 +243,11 @@ static void M_Table(
         Text_PutText(
             48, y, &assets->shot_types[entry->shot_type], UINT16_MAX,
             TRAM_WHITE);
-        M_Number(56, y, entry->year, 4);
-        M_Glyph(60, y, '/');
-        M_Number(61, y, (int8_t)entry->month, 2);
-        M_Glyph(63, y, '/');
-        M_Number(64, y, (int8_t)entry->day, 2);
+        M_Number(assets, 56, y, entry->year, 4);
+        M_Glyph(assets, 60, y, '/');
+        M_Number(assets, 61, y, (int8_t)entry->month, 2);
+        M_Glyph(assets, 63, y, '/');
+        M_Number(assets, 64, y, (int8_t)entry->day, 2);
     }
     for (int16_t i = 0; i < HIGH_SCORE_LIST_SIZE - 1; i++) {
         Text_PutGaiji(9, 7 + i, GAIJI_DIGIT_0 + 1 + i, TRAM_WHITE);

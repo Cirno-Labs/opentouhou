@@ -1,17 +1,18 @@
 #pragma once
 
 // Text RAM: the PC-98's 80x25 text layer over the graphics, the writes that
-// fill it, its blink, the console, and the CP932 strings, gaiji glyphs and
-// numbers it shows.
+// fill it, its blink, the console, and the gaiji glyphs and numbers it
+// shows. Cells hold resolved half-cell masks; each write preserves
+// neighboring cells.
+
+#include "th02/assets/loaders/fonts.h"
 
 #include "core/base/result.h"
 #include "core/base/types.h"
-#include "core/io/reader.h"
 #include "pc98/zun/bfnt.h"
 
 #define TRAM_COLUMNS 80
 #define TRAM_ROWS 25
-#define TRAM_PLANE_CELLS 4096
 
 // Text attributes: a color in bits 5..7 (the digital color minus one), and
 // flags. A cell shows only with TRAM_VISIBLE, which every color includes.
@@ -31,11 +32,14 @@
 #define TRAM_WHITE         0xe1
 // clang-format on
 
-// Text RAM, hidden tail and full attribute words included, and the blink
-// cycle kept in step with the physical VSync.
 typedef struct {
-    uint16_t codes[TRAM_PLANE_CELLS];
-    uint16_t attributes[TRAM_PLANE_CELLS];
+    uint8_t rows[16];
+    uint8_t attribute;
+} TEXT_CELL;
+
+// Text RAM and the blink cycle kept in step with the physical VSync.
+typedef struct {
+    TEXT_CELL cells[TRAM_ROWS][TRAM_COLUMNS];
     uint8_t blink_frame;
     bool visible;
 } TEXT_DISPLAY;
@@ -82,44 +86,18 @@ typedef struct {
     uint8_t glyphs[16];
 } TEXT_GAIJI;
 
-// Returns a row of a glyph cell, leftmost dot in bit 15.
-typedef struct {
-    uint16_t (*row)(const void *context, uint16_t code, bool wide, uint8_t y);
-    const void *context;
-} FONTS_TRAM_LOADER;
-
-typedef struct {
-    uint16_t code;
-    uint16_t partial_code;
-    uint16_t source_end;
-    uint16_t single_code;
-    uint32_t text_offset;
-    bool wide;
-} TEXT_GLYPH;
-
-// Decoded text, owned by its loading allocator.
-typedef struct {
-    const char *text;
-    const TEXT_GLYPH *glyphs;
-    int32_t count;
-    uint16_t source_size;
-} TEXT_STRING;
-
 // Clears text RAM, restarts the blink and shows the layer.
 void Text_InitRam(void);
 void Text_SetVisible(bool visible);
 
-// Sets the font that scanout reads glyph rows from; the loader is copied.
-void Text_SetFont(const FONTS_TRAM_LOADER *font);
+// Fills the visible layer with blank masks and attribute.
+void Text_Clear(uint8_t attribute);
 
-// Fill touches only the visible 80x25 cells.
-void Text_Fill(uint16_t code, uint16_t attribute);
-
-// Writes a two-cell gaiji; addresses wrap at 16 bits, and stores outside
-// text RAM are dropped.
+// Writes a two-cell gaiji from the current bank. Cells run on across rows
+// and stores past the visible layer are dropped.
 void Text_PutGaiji(uint16_t x, uint16_t y, uint16_t glyph, uint16_t attribute);
 
-// Writes a gaiji string, the cursor wrapping at 16 bits.
+// Writes a gaiji string from the current bank.
 void Text_PutGaijiString(
     uint16_t x, uint16_t y, const uint8_t *glyphs, uint16_t attribute);
 
@@ -127,19 +105,13 @@ void Text_PutGaijiString(
 // gaiji IDs; any other byte is fatal.
 TEXT_GAIJI Text_ToGaiji(const char *text);
 
-// Reads a CP932 field of up to 65535 bytes, all of it even past zero,
-// keeping noncanonical selectors.
-RESULT Text_ReadString(
-    READER *reader, size_t byte_size, const ALLOCATOR *allocator,
-    TEXT_STRING *out);
-
-// Writes the first bytes of text, cutting a wide glyph into its
-// partial code.
+// Writes the glyphs of the first source_bytes bytes of text, a wide glyph
+// cut short by its lead byte's cells.
 void Text_PutText(
-    uint16_t x, uint16_t y, const TEXT_STRING *text, uint16_t source_bytes,
+    uint16_t x, uint16_t y, const FONTS_TRAM_TEXT *text, uint16_t source_bytes,
     uint16_t attribute);
 
-// Writes one glyph, wide ones by their single code.
+// Writes one or two half-cells from a resolved 8x16 or 16x16 glyph.
 void Text_PutGlyph(
     uint16_t column, uint16_t row, const TEXT_GLYPH *glyph, uint16_t attribute);
 
@@ -155,7 +127,7 @@ void Text_InitConsole(uint8_t attribute);
 // cursor.
 void Text_ClearConsole(void);
 
-// Sets the gaiji bank that text RAM shows.
+// Sets the gaiji bank that later gaiji writes take their masks from.
 void Text_SetGaiji(const GAIJI *gaiji);
 
 // Advances the 128-edge blink cycle, 32 hidden and 96 visible, on each
@@ -168,9 +140,8 @@ void Text_SampleClock(uint64_t microseconds);
 // Registers all 256 16x16 two-color glyphs of font.
 RESULT Text_RegisterGaiji(GAIJI *bank, const BFNT *font);
 
-// Renders text RAM through the gaiji bank and font as transparent 0 and
-// digital colors 1..8; as in hardware, underlines reach four pixels into
-// the next cell.
+// Reads transparent zero or digital colors 1..8, independent of the DAC;
+// as in hardware, underlines reach four pixels into the next cell.
 void Text_Scanout(uint8_t *pixels, size_t stride);
 
 // Draws the last digits of value, up to eight, without leading zeros; the
@@ -180,5 +151,5 @@ void Text_PutNumber(
     uint16_t left, uint16_t top, uint8_t digits, int32_t value,
     uint8_t attribute, bool show_zero);
 
-// The gaiji bank that text RAM shows.
+// The gaiji bank that gaiji writes take their masks from.
 extern const GAIJI *const g_TextGaiji;

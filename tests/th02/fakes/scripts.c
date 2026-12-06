@@ -4,7 +4,8 @@
 
 #include <string.h>
 
-RESULT Scripts_LoadPauseLabels(const ALLOCATOR *allocator, PAUSE_ASSETS *out)
+RESULT Scripts_LoadPauseLabels(
+    const TEXT_FONT *font, const ALLOCATOR *allocator, PAUSE_ASSETS *out)
 {
     Fake_Called("Scripts_LoadPauseLabels");
     return Fake_GetReturn("Scripts_LoadPauseLabels", 0) != 0
@@ -17,7 +18,8 @@ void Scripts_FreePauseLabels(PAUSE_ASSETS *assets)
     Fake_Called("Scripts_FreePauseLabels");
 }
 
-RESULT Scripts_LoadBonusLabels(const ALLOCATOR *allocator, BONUS_ASSETS *out)
+RESULT Scripts_LoadBonusLabels(
+    const TEXT_FONT *font, const ALLOCATOR *allocator, BONUS_ASSETS *out)
 {
     Fake_Called("Scripts_LoadBonusLabels");
     return Fake_GetReturn("Scripts_LoadBonusLabels", 0) != 0
@@ -31,7 +33,8 @@ void Scripts_FreeBonusLabels(BONUS_ASSETS *assets)
 }
 
 RESULT Scripts_LoadDialogue(
-    VFS *files, uint8_t stage, const ALLOCATOR *allocator, DIALOGUE_ASSETS *out)
+    VFS *files, uint8_t stage, const TEXT_FONT *font,
+    const ALLOCATOR *allocator, DIALOGUE_ASSETS *out)
 {
     Fake_Called("Scripts_LoadDialogue");
     return Fake_GetReturn("Scripts_LoadDialogue", 0) != 0
@@ -45,7 +48,7 @@ void Scripts_FreeDialogue(DIALOGUE_ASSETS *assets)
 }
 
 RESULT Scripts_LoadStageTitles(
-    const ALLOCATOR *allocator, STAGE_TITLE_ASSETS *out)
+    const TEXT_FONT *font, const ALLOCATOR *allocator, STAGE_TITLE_ASSETS *out)
 {
     Fake_Called("Scripts_LoadStageTitles");
     return Fake_GetReturn("Scripts_LoadStageTitles", 0) != 0
@@ -58,7 +61,7 @@ void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *assets)
     Fake_Called("Scripts_FreeStageTitles");
 }
 
-RESULT Scripts_LoadDialogueScripts(DIALOGUE_SCRIPTS *out)
+RESULT Scripts_LoadDialogueScripts(const TEXT_FONT *font, DIALOGUE_SCRIPTS *out)
 {
     Fake_Called("Scripts_LoadDialogueScripts");
     return Fake_GetReturn("Scripts_LoadDialogueScripts", 0) != 0

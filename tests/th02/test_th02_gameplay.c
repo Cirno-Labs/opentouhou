@@ -7,6 +7,7 @@
 #include "tests/th02/th02_session.h"
 #include "tests/th02/th02_sound.h"
 #include "tests/th02/th02_sprites.h"
+#include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/assets/loaders/sprites.h"
@@ -45,17 +46,10 @@ typedef struct {
     bool fix_bomb_transition_overread;
 } FIXTURE;
 
-static uint16_t M_FontRow(
-    const void *const context, const uint16_t code, const bool wide,
-    const uint8_t y)
-{
-    return 0;
-}
-
 static void M_Start(FIXTURE *const fixture)
 {
-    const FONTS_TRAM_LOADER font = { .row = M_FontRow };
-    Gameplay_Init(&font);
+    const TEXT_GLYPH bomb_glyph = { .advance = 8 };
+    Gameplay_Init(&bomb_glyph);
     Gameplay_Begin(
         &fixture->assets, nullptr, 123456,
         fixture->fix_bomb_transition_overread);
@@ -66,7 +60,7 @@ static void M_Start(FIXTURE *const fixture)
 static void M_FixtureInit(FIXTURE *const fixture)
 {
     Fake_Reset();
-    Text_InitRam();
+    TestTram_Init();
     TestVSync_Set(0, 0, 0);
     memset(fixture, 0, sizeof(*fixture));
     Arena_Init(&fixture->arena, "Gameplay test", 2 * 1024 * 1024);
@@ -477,6 +471,16 @@ static void M_Empty(const GAMEPLAY_ASSETS *const assets)
     }
 }
 
+static RESULT M_LoadGameplay(
+    VFS *const files, const ALLOCATOR *const allocator,
+    GAMEPLAY_ASSETS *const out)
+{
+    TEXT_FONT font = TestTram_OpenFont();
+    const RESULT result = Sprites_LoadGameplay(files, &font, allocator, out);
+    FontRom_Free(font.rom);
+    return result;
+}
+
 TEST(cache_outlives_namespace_and_program)
 {
     TEST_ALLOCATOR readers;
@@ -489,7 +493,7 @@ TEST(cache_outlives_namespace_and_program)
     CHECK(IS_OK(Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
     GAMEPLAY_ASSETS *const assets = Mem_AllocZ(sizeof(*assets));
     CHECK(Result_Log(
-        Sprites_LoadGameplay(files, Arena_Allocator(&arena), assets),
+        M_LoadGameplay(files, Arena_Allocator(&arena), assets),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(readers.live_blocks, 0);
     CHECK_EQ_INT(readers.size_errors, 0);
@@ -556,8 +560,8 @@ TEST(every_open_and_decode_failure_closes_readers_and_frees_partial_cache)
             Mem_Free(source->files[4].bytes);
             source->files[4] = M_Backdrop(true);
         }
-        CHECK(!Result_Ignore(
-            Sprites_LoadGameplay(files, &patterns.allocator, assets)));
+        CHECK(
+            !Result_Ignore(M_LoadGameplay(files, &patterns.allocator, assets)));
         M_Empty(assets);
         CHECK_EQ_INT(patterns.live_blocks, 0);
         CHECK_EQ_INT(patterns.live_bytes, 0);

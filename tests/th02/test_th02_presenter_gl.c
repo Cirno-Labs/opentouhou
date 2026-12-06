@@ -157,23 +157,13 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
     Arena_Free(&arena);
 }
 
-static uint16_t M_TestRow(
-    const void *const context, const uint16_t code, const bool wide,
-    const uint8_t y)
-{
-    return code == 'A' //
-        ? 0xaa00
-        : code == 'B' //
-            ? 0x5500
-            : code == 'C' //
-                ? 0xff00
-                : 0;
-}
-
 static void M_PutCell(
-    const uint16_t cell, const uint16_t code, const uint16_t attribute)
+    const uint16_t cell, const uint8_t mask, const uint16_t attribute)
 {
-    const TEXT_GLYPH glyph = { .code = code, .wide = false };
+    TEXT_GLYPH glyph = { .advance = 8 };
+    for (size_t y = 0; y < 16; y++) {
+        glyph.rows[y] = (uint16_t)(mask << 8);
+    }
     Text_PutGlyph(cell % TRAM_COLUMNS, cell / TRAM_COLUMNS, &glyph, attribute);
 }
 
@@ -189,21 +179,19 @@ TEST(text_overlay_keeps_digital_colors_blink_and_gaiji)
     M_Pages();
     CHECK(Result_Ignore(Present_Init()));
 
-    Text_InitRam();
-    M_PutCell(0, 'A', 0x01);
-    M_PutCell(1, 'B', 0xe1);
-    M_PutCell(2, 'C', 0x23);
-    Text_PutGaiji(3, 0, 1, 0x81);
-    M_PutCell(5, 'D', 0x65);
-    static TEST_TRAM before;
-    TestTram_Read(&before);
+    TestTram_Init();
     GAIJI gaiji = {};
     for (size_t y = 0; y < 16; y++) {
         gaiji.rows[1][y] = 0x4081;
     }
-    const FONTS_TRAM_LOADER font = { M_TestRow, nullptr };
     Text_SetGaiji(&gaiji);
-    Text_SetFont(&font);
+    M_PutCell(0, 0xaa, 0x01);
+    M_PutCell(1, 0x55, 0xe1);
+    M_PutCell(2, 0xff, 0x23);
+    Text_PutGaiji(3, 0, 1, 0x81);
+    M_PutCell(5, 0, 0x65);
+    static TEST_TRAM before;
+    TestTram_Read(&before);
     GFX_COLOR *const expected =
         Mem_Alloc(VIDEO_VISIBLE_SIZE * sizeof(*expected));
     for (size_t mode = 0; mode < 3; mode++) {

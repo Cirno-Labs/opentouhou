@@ -97,7 +97,7 @@ TEST(firing_emits_real_shots_before_bomb)
     TestSound_Init(&sound);
     Player_Init();
     Player_BeginStage(0);
-    Text_InitRam();
+    TestTram_Init();
     Score_Init();
     fake_Score.bombs = 3;
     memset(&fake_Performance, 0, sizeof(fake_Performance));
@@ -197,7 +197,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     Effects_InitSparks();
     Items_Init();
     memset(&fake_Performance, 0, sizeof(fake_Performance));
-    Text_InitRam();
+    TestTram_Init();
     TEST_PLAYER_GRAPHICS graphics;
     TestPlayerGraphics_Init(&graphics);
     Player_Init();

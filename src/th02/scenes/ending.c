@@ -167,12 +167,12 @@ static void M_PutText(
 {
     int32_t count = 0;
     while (count < line->count
-           && line->cells.glyphs[count].source_end <= bytes) {
+           && line->tram.glyphs[count].source_end <= bytes) {
         count++;
     }
     if (count < line->count) {
         const uint16_t previous =
-            count == 0 ? 0 : line->cells.glyphs[count - 1].source_end;
+            count == 0 ? 0 : line->tram.glyphs[count - 1].source_end;
         ASSERT(bytes == previous);
     }
     Draw_Text(line->glyphs, count, left, top, style);
@@ -1291,7 +1291,7 @@ static void M_Open(
     }
     Video_AccessPage(0);
     Video_ShowPage(0);
-    Text_Fill(' ', 0xe1);
+    Text_Clear(0xe1);
     Wait_Delay(&m_Ending.wait, 100);
 }
 

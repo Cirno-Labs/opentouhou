@@ -97,7 +97,7 @@ static bool M_Update(const INPUT_SAMPLE *const input)
 TEST(normal_bonus_draws_rows_and_awards_existing_delta)
 {
     TestPalette_Zero();
-    Text_InitRam();
+    TestTram_Init();
     TEST_SOUND sound;
     TestSound_Init(&sound);
     Score_Init();
@@ -134,7 +134,7 @@ TEST(normal_bonus_draws_rows_and_awards_existing_delta)
 TEST(normal_bonus_wraps_word_rows_before_signed_division)
 {
     TestPalette_Zero();
-    Text_InitRam();
+    TestTram_Init();
     Score_Init();
     const M_RUN run = {
         .difficulty = -128,
@@ -163,7 +163,7 @@ TEST(extra_bonus_uses_low_word_time_and_discards_fractional_tens)
     const uint32_t frames[] = { 0, 19999, 20000, 20001, 65535, 65536 + 19999 };
     const int32_t amounts[] = { 21000, 15000, 15000, 15000, 21000, 15000 };
     for (size_t i = 0; i < sizeof(frames) / sizeof(*frames); i++) {
-        Text_InitRam();
+        TestTram_Init();
         Score_Init();
         run.sigma_frames = frames[i];
         M_Grant(&run, true);
@@ -176,7 +176,7 @@ TEST(extra_bonus_uses_low_word_time_and_discards_fractional_tens)
 TEST(bonus_keeps_pending_delta_and_transfer_for_repeated_awards)
 {
     TestPalette_Zero();
-    Text_InitRam();
+    TestTram_Init();
     Score_Init();
     fake_Score.value = 100;
     fake_Score.delta = 10;
@@ -197,11 +197,11 @@ TEST(overlay_wipe_preserves_hud_borders_and_plane_tails)
     Hud_WipePlayfield();
     static TEST_TRAM tram;
     TestTram_Read(&tram);
-    for (size_t i = 0; i < TRAM_PLANE_CELLS; i++) {
+    for (size_t i = 0; i < TEST_TRAM_CELLS; i++) {
         const size_t x = i % 80;
         const size_t y = i / 80;
         const bool playfield = x >= 4 && x < 52 && y >= 1 && y < 24;
-        CHECK_EQ_INT(tram.cells[i].code, playfield ? 0x20 : 0x5a);
+        CHECK_EQ_INT(tram.cells[i].code, playfield ? 0 : 0x5a);
         CHECK_EQ_INT(tram.cells[i].attribute, playfield ? 0xe1 : 0x5b);
     }
 }
@@ -229,17 +229,13 @@ TEST(overlay_numbers_force_zero_and_keep_skipped_cells)
 TEST(bonus_rows_and_equation_keep_original_positions)
 {
     TestPalette_Zero();
-    Text_InitRam();
+    TestTram_Init();
     Score_Init();
-    const TEXT_GLYPH glyph = { .code = 'L', .source_end = 1 };
+    const TEXT_GLYPH cells = TestTram_Glyph('L', false);
+    const FONTS_TRAM_GLYPH glyph = { cells, cells, 1 };
     BONUS_ASSETS *const assets = &fake_Assets.gameplay.bonus;
     memset(assets, 0, sizeof(*assets));
-    assets->labels[BONUS_EXTRA_TIME] = (TEXT_STRING) {
-        .text = "L",
-        .glyphs = &glyph,
-        .count = 1,
-        .source_size = 1,
-    };
+    assets->labels[BONUS_EXTRA_TIME] = (FONTS_TRAM_TEXT) { &glyph, 1 };
     const M_RUN run = { .point_items = 123, .sigma_frames = 19990 };
     M_Grant(&run, true);
     CHECK_EQ_INT(TestTram_Code(12 * 80 + 8), 'L');
@@ -249,7 +245,7 @@ TEST(bonus_rows_and_equation_keep_original_positions)
     CHECK_EQ_INT(M_Number(10, 18, 3), 123);
     CHECK_EQ_INT(M_Number(22, 18, 5), 50010);
     CHECK_EQ_INT(M_Number(36, 18, 7), 6151230);
-    Text_InitRam();
+    TestTram_Init();
     const M_RUN normal = { .point_items = 12 };
     M_Grant(&normal, false);
     CHECK_EQ_INT(M_Number(10, 18, 3), 12);
@@ -300,7 +296,7 @@ static void M_Init(TEST_SOUND *const sound)
     TestPalette_Zero();
     TestVSync_Set(0, 0, 0);
     CHECK(IS_OK(g_SceneBonus.init()));
-    Text_InitRam();
+    TestTram_Init();
     Palette_Init(Video_SetDac);
     Score_Init();
     fake_Score.value = 99990;

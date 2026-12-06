@@ -70,7 +70,7 @@ static void M_Text(
     const uint16_t bytes)
 {
     ASSERT(box < render->assets->count && line < 2 && bytes <= 36);
-    const TEXT_STRING *const text =
+    const FONTS_TRAM_TEXT *const text =
         render->show_continues && box == render->continued_box && line == 0
         ? &render->continued_line
         : &render->assets->boxes[box].lines[line];
@@ -313,11 +313,11 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
 
 void Dialogue_WriteContinues(
     DIALOGUE_RENDER *const render, const uint8_t box,
-    const TEXT_GLYPH digits[10], const uint16_t continues)
+    const FONTS_TRAM_GLYPH digits[10], const uint16_t continues)
 {
     ASSERT(continues > 0 && continues <= 99);
     ASSERT(box < render->assets->count);
-    const TEXT_STRING *const text = &render->assets->boxes[box].lines[0];
+    const FONTS_TRAM_TEXT *const text = &render->assets->boxes[box].lines[0];
     ASSERT(text->count <= 36);
     memcpy(
         render->continued_glyphs, text->glyphs,
@@ -325,17 +325,15 @@ void Dialogue_WriteContinues(
     unsigned replaced = 0;
     uint16_t previous = 0;
     for (int32_t i = 0; i < text->count; i++) {
-        TEXT_GLYPH *const glyph = &render->continued_glyphs[i];
+        FONTS_TRAM_GLYPH *const glyph = &render->continued_glyphs[i];
         const uint16_t end = glyph->source_end;
         if (previous == 8 || previous == 10) {
-            ASSERT(glyph->wide && end == previous + 2);
+            ASSERT(glyph->full.advance == 16 && end == previous + 2);
             const unsigned digit =
                 previous == 8 ? continues / 10 : continues % 10;
             if (previous == 10 || digit != 0) {
-                const uint32_t offset = glyph->text_offset;
                 *glyph = digits[digit];
                 glyph->source_end = end;
-                glyph->text_offset = offset;
             }
             replaced++;
         }

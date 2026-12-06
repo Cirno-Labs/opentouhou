@@ -84,10 +84,10 @@ static void M_Door(void)
 {
     const uint8_t step = m_Screen.door_step++;
     if (step < 40) {
-        const TEXT_GLYPH space = { .code = ' ' };
+        const TEXT_GLYPH blank = { .advance = 8 };
         for (uint16_t y = 0; y < TRAM_ROWS; y++) {
-            Text_PutGlyph(39 - step, y, &space, TRAM_WHITE);
-            Text_PutGlyph(40 + step, y, &space, TRAM_WHITE);
+            Text_PutGlyph(39 - step, y, &blank, TRAM_WHITE);
+            Text_PutGlyph(40 + step, y, &blank, TRAM_WHITE);
         }
     }
     Palette_SetTone(200 - step * 2);
@@ -162,7 +162,7 @@ static TITLE_EVENTS M_ScreenUpdate(void)
     }
     switch (m_Screen.phase) {
     case TITLE_PREPARE:
-        Text_Fill(' ', TRAM_BLACK | TRAM_REVERSE);
+        Text_Clear(TRAM_BLACK | TRAM_REVERSE);
         m_Screen.phase = TITLE_MENU_BACKGROUND;
         break;
     case TITLE_MENU_BACKGROUND:

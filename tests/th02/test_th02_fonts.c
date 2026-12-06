@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "th02/assets/loaders/fonts.h"
 #include "th02/display/draw.h"
+#include "th02/display/text.h"
 #include "th02/display/video.h"
 
 #include "core/base/arena.h"
@@ -50,19 +51,17 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
     CHECK_EQ_INT(text.glyphs[0].rows[0], 0x4000);
     CHECK_EQ_INT(text.glyphs[1].rows[0], 0x2001);
     CHECK_EQ_INT(text.glyphs[2].rows[0], 0x1002);
-    const FONTS_TRAM_LOADER view = Fonts_GetTramLoader(&font);
-    CHECK_EQ_INT(view.row(view.context, 'A', false, 0), 0x8000);
-    CHECK_EQ_INT(view.row(view.context, 0x6202, true, 0), 0x2001);
-    CHECK_EQ_INT(view.row(view.context, 0x700d, true, 0), 0x1002);
-    CHECK_EQ_INT(view.row(view.context, 0, true, 0), 0);
-    CHECK_EQ_INT(view.row(view.context, 256, false, 0), 0);
+    CHECK_EQ_INT(text.tram.count, 3);
+    CHECK_EQ_INT(text.tram.glyphs[0].full.rows[0], 0x8000);
+    CHECK_EQ_INT(text.tram.glyphs[1].full.rows[0], 0x2001);
+    CHECK_EQ_INT(text.tram.glyphs[2].full.rows[0], 0x1002);
+    TEXT_GLYPH glyph;
+    CHECK(Result_Ignore(Fonts_LoadTramGlyph(&font, 'A', &glyph)));
+    CHECK_EQ_INT(glyph.rows[0], 0x8000);
 
     Text_InitRam();
-    Text_PutText(0, 0, &text.cells, UINT16_MAX, 0xe1);
-    GAIJI gaiji = {};
+    Text_PutText(0, 0, &text.tram, UINT16_MAX, 0xe1);
     uint8_t *const pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);
-    Text_SetGaiji(&gaiji);
-    Text_SetFont(&view);
     Text_Scanout(pixels, VIDEO_WIDTH);
     CHECK_EQ_INT(pixels[0], 8);
     CHECK_EQ_INT(pixels[1], 0);
@@ -107,8 +106,9 @@ TEST(bundled_bdf_names_supply_graphics_ascii_after_a_bad_preferred_font)
     FontRegistry_AddFile("shnm8x16r.bdf", "test", half, sizeof(half) - 1);
     TEXT_FONT font;
     CHECK(Result_Ignore(Fonts_Load(&font)));
-    const FONTS_TRAM_LOADER font_view = Fonts_GetTramLoader(&font);
-    CHECK_EQ_INT(font_view.row(font_view.context, 'A', false, 0), 0xa500);
+    TEXT_GLYPH glyph;
+    CHECK(Result_Ignore(Fonts_LoadTramGlyph(&font, 'A', &glyph)));
+    CHECK_EQ_INT(glyph.rows[0], 0xa500);
     ARENA arena;
     Arena_Init(&arena, "bdf graphics text", 8192);
     FONTS_TEXT text;
@@ -138,7 +138,7 @@ TEST(missing_fonts_and_unsupported_graphics_selectors_fail_explicitly)
     CHECK(!Result_Ignore(M_ReadText(
         &font, field, sizeof(field), Arena_Allocator(&arena), &text)));
     CHECK_EQ_INT(arena.used, 0);
-    CHECK(text.glyphs == nullptr && text.cells.text == nullptr);
+    CHECK(text.glyphs == nullptr && text.tram.glyphs == nullptr);
     Fonts_Free(&font);
     FontRegistry_Reset(false);
     Arena_Free(&arena);
