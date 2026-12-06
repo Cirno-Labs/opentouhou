@@ -59,7 +59,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             return;
         }
         if ((boss->frame % 2) == 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Bullets_SetAngle(m_Angles[0]);
             Bullets_SetPattern(BULLET_MIRROR);
             Bullets_SetOrigin(other, s->center);
@@ -125,7 +125,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetAnimated(true);
         }
         if ((boss->frame % 2) == 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
         if (boss->frame >= 128) {
             M_Finish(boss);
@@ -139,7 +139,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             || remainder == boss->parameters[MIMA_TRAIL_PERIOD] / 2) {
             Bullets_SetPattern(
                 remainder == boss->parameters[MIMA_TRAIL_PERIOD] / 2 ? 18 : 24);
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Bullets_SetAngle(0);
             Bullets_SetOrigin(
                 other,
@@ -172,7 +172,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetPattern(BULLET_RING2);
             Bullets_SetSpeed(boss->parameters[MIMA_ORBIT_SPEED]);
             Boss_AddBullets(tick);
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             m_Angles[3] = (uint8_t)(m_Angles[3] + m_Angles[2]);
         }
         if (boss->frame >= 72) {

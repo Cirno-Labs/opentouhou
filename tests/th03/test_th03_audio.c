@@ -156,7 +156,7 @@ TEST(null_driver_and_silent_attack_results_issue_no_requests)
     Audio_UpdateEffects();
     M_Check(&fixture, -1);
     Audio_InitEffects(fixture.actual);
-    Audio_PlayEffect(-1);
+    Audio_PlayEffect(AUDIO_EFFECT_NONE);
     Audio_UpdateEffects();
     M_Check(&fixture, -1);
     M_Close(&fixture);

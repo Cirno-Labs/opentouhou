@@ -356,7 +356,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
                     if (loss.started) {
                         m_Gameplay.defeat = DEFEAT_EXPLOSION;
                         m_Gameplay.damage_all[p ^ 1] = 1;
-                        Audio_PlayEffect(14);
+                        Audio_PlayEffect(AUDIO_EFFECT_DEFEAT);
                     }
                     if (loss.finished) {
                         m_Gameplay.defeat = DEFEAT_BANNER;
@@ -469,7 +469,7 @@ static bool M_Draw(void)
     }
     Hud_DrawGauges(m_Gameplay.enemy, m_Gameplay.counters.result_frame);
     if (Score_Draw(assets->gaiji)) {
-        Audio_PlayEffect(8);
+        Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
     }
     const SPRITE_BANK *const portraits[2] = {
         &assets->portraits[m_Gameplay.images[0]],

@@ -171,7 +171,7 @@ static void M_Knockback(const uint8_t index)
 {
     PLAYER *const player = &m_Players.players[index];
     if (player->knockback_time == 64) {
-        Audio_PlayEffect(2);
+        Audio_PlayEffect(AUDIO_EFFECT_KNOCKBACK);
         player->knockback_angle = Random_RingU16() & 63;
         if (player->center.x < 2304) {
             if (player->center.y > 2944) {
@@ -284,7 +284,7 @@ static void M_AddShots(const uint8_t index)
         amulet.x = Math16_Wrap(center.x + 384);
         M_ApplyCharge(index, Charge_AddHyper(index, amulet));
     }
-    Audio_PlayEffect(1);
+    Audio_PlayEffect(AUDIO_EFFECT_SHOT);
     Shots_Add(
         index, center,
         player->shot_mode == 3 //
@@ -310,7 +310,7 @@ bool Player_UseBomb(const uint8_t index, const int16_t foreground_shift)
         if (player->gauge_available < 4080) {
             return false;
         }
-        Audio_PlayEffect(7);
+        Audio_PlayEffect(AUDIO_EFFECT_BURST);
         player->hyper_active = true;
         Effects_AddExplosion(index, player->center, foreground_shift);
         hyper = true;
@@ -412,7 +412,7 @@ PLAYER_ACTION Player_Update(
                     player->spell_ready_frames = 0;
                 }
                 if (player->gauge_charged == 384) {
-                    Audio_PlayEffect(9);
+                    Audio_PlayEffect(AUDIO_EFFECT_CHARGING);
                 }
             } else if (++player->spell_ready_frames >= 128) {
                 action.suppress_collision = M_ReleaseCharge(index);

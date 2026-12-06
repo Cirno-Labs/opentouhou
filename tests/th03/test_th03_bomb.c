@@ -74,9 +74,9 @@ TEST(all_nine_bombs_expire_on_update_180_and_restore_their_field_color)
             M_Advance(p, 1);
             CHECK_EQ_INT(
                 FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 1);
-            CHECK_EQ_INT(
-                FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0),
-                c == 3 ? 17 : 18);
+            const AUDIO_EFFECT start =
+                c == 3 ? AUDIO_EFFECT_ELLEN_BOMB : AUDIO_EFFECT_BOMB;
+            CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0), start);
             M_Advance(p, 178);
             CHECK(Bomb_IsActive(p));
             Palette_SetColor(p, 120, 0, 120);
@@ -179,7 +179,7 @@ TEST(bomb_and_hyper_requests_preserve_stock_guards_and_skill_penalties)
             FakeAudio_GetValue(
                 FAKE_AUDIO_PLAY_EFFECT,
                 FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY) - 1),
-            7);
+            AUDIO_EFFECT_BURST);
         CHECK(!M_Request(p, 0));
         CHECK_EQ_INT(g_Session->skill, p == 0 ? 67 : 70);
         CHECK(!Bomb_IsActive(p));

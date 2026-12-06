@@ -62,19 +62,19 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Bullets_SetImage(tick->player, BULLET_IMAGE_STANDARD);
         if (boss->frame < 36) {
             if ((boss->frame % 2) == 0) {
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 Boss_AddBullets(tick);
                 m_Angles[0] = (uint8_t)(m_Angles[0] + 8);
             }
         } else if (boss->frame == 36) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             for (uint16_t i = 0; i < 8; ++i) {
                 Boss_AddBullets(tick);
                 m_Angles[0] = (uint8_t)(m_Angles[0] + 8);
                 Bullets_SetAngle(m_Angles[0]);
             }
         } else if (boss->frame <= 44 && (boss->frame % 2) == 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Boss_AddBullets(tick);
             m_Angles[0] = (uint8_t)(m_Angles[0] + 8);
         }
@@ -109,7 +109,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     } else if (s->mode >= 11 && s->mode <= 17) {
         Boss_MoveSine(boss);
         if (boss->frame % boss->parameters[ELLEN_PELLET_PERIOD] == 1) {
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Bullets_SetPattern(BULLET_FAN4);
             Bullets_SetOrigin(other, s->center);
             Bullets_SetAngle(m_Angles[1]);

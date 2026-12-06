@@ -65,7 +65,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                 Bullets_SetAngle((uint8_t)(angle + delta));
                 Boss_AddBullets(tick);
             }
-            Audio_PlayEffect(5);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         } else if (boss->frame > 80) {
             M_Finish(boss);
         }
@@ -85,7 +85,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                     (uint8_t)(i * 256 / boss->parameters[RIKAKO_EXTRA_COUNT]),
                     0, &tick->input->combat.frame);
             }
-            Audio_PlayEffect(5);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         } else if (boss->frame == 64) {
             Bullets_SetType(BULLET_PELLET);
             Bullets_SetPattern(BULLET_RING);
@@ -97,7 +97,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                 Bullets_AdvanceSpeed(8);
                 Boss_AddBullets(tick);
             }
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         } else if (boss->frame > 80) {
             M_Finish(boss);
         }
@@ -119,7 +119,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Bullets_SetSpeed(boss->parameters[RIKAKO_FAN_SPEED]);
         if (remainder == 1 || remainder == 5 || remainder == 9
             || remainder == 13) {
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Boss_AddBullets(tick);
             Bullets_SetAngle((uint8_t)(m_Angles[0] + 128));
             Boss_AddBullets(tick);

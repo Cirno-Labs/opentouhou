@@ -46,7 +46,7 @@ static void M_Ring(const BOSS_TICK *tick, uint16_t speed, uint16_t count)
     Bullets_SetSpeed((uint8_t)(speed));
     Bullets_SetCount((uint8_t)(count));
     Boss_AddBullets(tick);
-    Audio_PlayEffect(10);
+    Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
 }
 
 static void M_Begin(BOSS_FIGHT *boss, const BOSS_TICK *tick)
@@ -81,7 +81,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetOrigin(other, s->center);
             Bullets_SetSpeed(48);
             Boss_AddBullets(tick);
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         }
         if (boss->frame > 100) {
             M_Finish(boss);
@@ -119,7 +119,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetOrigin(other, s->center);
             Bullets_SetSpeed(48);
             Boss_AddBullets(tick);
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             return;
         }
         if (boss->frame > 80) {
@@ -169,7 +169,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                 Bullets_SetSpeed(boss->parameters[KANA_ROTATING_SPEED]);
                 Bullets_SetAngle(m_Angles[0]);
                 Boss_AddBullets(tick);
-                Audio_PlayEffect(10);
+                Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             }
             if (boss->frame > 64) {
                 m_Angles[0] = (uint8_t)(m_Angles[0] + m_Angles[1]);

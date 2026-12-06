@@ -34,7 +34,7 @@ static void M_Prepare(
             }
         }
         if (frame % 4 == 0) {
-            Audio_PlayEffect(5);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         }
     } else {
         Bomb_Fade(player, frame, shifts);
@@ -55,7 +55,7 @@ static void M_DrawOver(const BOMB_DRAW *const draw)
 }
 
 const BOMB_STRATEGY g_BombRikako = {
-    .sound = 18,
+    .sound = AUDIO_EFFECT_BOMB,
     .flash_end = 64,
     .portrait_start = 64,
     .portrait_end = 128,

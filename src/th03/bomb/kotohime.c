@@ -22,7 +22,7 @@ static void M_Prepare(
     } else if (frame < 128) {
         Bomb_Shake(player, frame, shifts);
         if ((frame & 3) < 2) {
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Palette_SetToneQuiet(170);
         } else {
             Palette_SetToneQuiet(100);
@@ -40,7 +40,7 @@ static void M_Prepare(
 }
 
 const BOMB_STRATEGY g_BombKotohime = {
-    .sound = 18,
+    .sound = AUDIO_EFFECT_BOMB,
     .flash_end = 64,
     .portrait_start = 64,
     .portrait_end = 128,

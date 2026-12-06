@@ -24,7 +24,7 @@ static void M_Prepare(
         Bomb_Gray(player, -frame * 3);
     } else if (frame < 144) {
         if ((frame & 1) == 0) {
-            Audio_PlayEffect(16);
+            Audio_PlayEffect(AUDIO_EFFECT_RUMBLE);
         }
         Bomb_Color(player, (frame & 1) != 0 ? 0 : 100, 0, 0);
         if (frame % 8 == 0) {
@@ -74,7 +74,7 @@ static int16_t M_DrawUnder(const BOMB_DRAW *const draw)
 }
 
 const BOMB_STRATEGY g_BombMima = {
-    .sound = 18,
+    .sound = AUDIO_EFFECT_BOMB,
     .flash_end = 81,
     .portrait_start = 81,
     .portrait_end = 144,

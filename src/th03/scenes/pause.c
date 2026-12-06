@@ -43,7 +43,7 @@ static PAUSE m_Pause;
 static void M_Beep(void)
 {
     Audio_ResetEffects();
-    Audio_PlayEffect(21);
+    Audio_PlayEffect(AUDIO_EFFECT_PAUSE);
     Audio_UpdateEffects();
 }
 

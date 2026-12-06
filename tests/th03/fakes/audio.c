@@ -126,7 +126,7 @@ void Audio_ResetEffects(void)
     M_Log(FAKE_AUDIO_RESET_EFFECTS, 0);
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     Fake_Called("Audio_PlayEffect");
     if (id >= 0) {

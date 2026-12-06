@@ -17,7 +17,7 @@ static void M_Init(void)
 
 static CHARGE_RESULT M_Add(const uint8_t player, const MATH16_VECTOR center)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     m_Shots[player][0].animation = 0;
     m_Shots[player][0].center = center;
     result.stop_shooting = true;
@@ -31,7 +31,7 @@ static CHARGE_RESULT M_Update(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR *const boss)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     if (m_Shots[player][7].age == 0) {
         return result;
     }
@@ -44,7 +44,7 @@ static CHARGE_RESULT M_Update(
         if (shot->age != 1) {
             if (--shot->age == 1) {
                 shot->center = center;
-                result.sound = 15;
+                result.sound = AUDIO_EFFECT_CHARGE_FIRE;
             }
         } else {
             shot->center.y = Math16_Wrap(shot->center.y - 224);
@@ -67,7 +67,7 @@ static CHARGE_HIT M_Hit(const uint8_t player, const CHARGE_TARGET *const target)
     const MATH16_VECTOR left = target->left;
     const MATH16_VECTOR right = target->right;
     const int16_t foreground_shift = target->foreground_shift;
-    CHARGE_HIT hit = { .sound = -1 };
+    CHARGE_HIT hit = { .sound = AUDIO_EFFECT_NONE };
     for (int16_t i = 7; i >= 0; i--) {
         const CHIYURI_SHOT *const shot = &m_Shots[player][i];
         if (shot->age == 0) {

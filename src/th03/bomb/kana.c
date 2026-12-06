@@ -22,7 +22,7 @@ static void M_Prepare(
     } else if (frame < 128) {
         Bomb_Shake(player, frame, shifts);
         if ((frame & 3) < 2) {
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Bomb_Gray(player, 160);
         } else {
             Bomb_Gray(player, 0);
@@ -43,7 +43,7 @@ static void M_Prepare(
 }
 
 const BOMB_STRATEGY g_BombKana = {
-    .sound = 18,
+    .sound = AUDIO_EFFECT_BOMB,
     .flash_end = 0,
     .portrait_start = 64,
     .portrait_end = 128,

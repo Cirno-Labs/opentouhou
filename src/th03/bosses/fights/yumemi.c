@@ -75,7 +75,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         if (boss->frame == 32) {
             Boss_AddEffect(tick, m_Yumemi.origin, BOSS_EXPLOSION);
             s->render_mode = 2;
-            Audio_PlayEffect(5);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         }
         if ((boss->frame % 4) == 0) {
             Bullets_SetType(BULLET_STANDARD);
@@ -117,7 +117,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             s->render_mode = 2;
         }
         if ((boss->frame % 2) == 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Bullets_SetOrigin(other, m_Yumemi.origin);
             Bullets_SetAngle(m_Yumemi.angle);
             Bullets_SetSpeed((uint8_t)(boss->parameters[YUMEMI_AIMED_SPEED]
@@ -226,7 +226,7 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     case BOSS_ENTERING:
         if (boss->frame == 24 || boss->frame == 72) {
             Audio_ResetEffects();
-            Audio_PlayEffect(5);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         }
         if (boss->frame != 96) {
             return;

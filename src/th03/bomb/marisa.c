@@ -19,7 +19,7 @@ static void M_Prepare(
         Bomb_Gray(player, -frame * 4);
     } else if (frame < 128) {
         if ((frame & 1) != 0) {
-            Audio_PlayEffect(16);
+            Audio_PlayEffect(AUDIO_EFFECT_RUMBLE);
         }
         Bomb_Shake(player, frame, shifts);
         if (frame % 8 == 0) {
@@ -51,7 +51,7 @@ static void M_DrawOver(const BOMB_DRAW *const draw)
 }
 
 const BOMB_STRATEGY g_BombMarisa = {
-    .sound = 18,
+    .sound = AUDIO_EFFECT_BOMB,
     .flash_end = 64,
     .portrait_start = 64,
     .portrait_end = 128,

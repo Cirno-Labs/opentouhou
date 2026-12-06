@@ -2,6 +2,7 @@
 
 // Runs all nine charge-shot families and their shared Reimu hit cadence.
 
+#include "th03/audio.h"
 #include "th03/display/draw.h"
 
 #include "pc98/zun/math16.h"
@@ -10,13 +11,13 @@
 typedef struct {
     uint8_t damage;
     bool one_hit;
-    int16_t sound;
+    AUDIO_EFFECT sound;
 } CHARGE_HIT;
 
-// A sound ID or -1, and the changes to the owning player's charged gauge
-// and shot.
+// An effect or AUDIO_EFFECT_NONE, and the changes to the owning player's
+// charged gauge and shot.
 typedef struct {
-    int16_t sound;
+    AUDIO_EFFECT sound;
     bool clear_charge;
     bool stop_shooting;
     bool resume_shooting;

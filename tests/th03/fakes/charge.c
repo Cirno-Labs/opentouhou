@@ -39,7 +39,7 @@ CHARGE_RESULT Charge_Update(
     const MATH16_VECTOR *const boss)
 {
     Fake_Called("Charge_Update");
-    return (CHARGE_RESULT) { .sound = -1 };
+    return (CHARGE_RESULT) { .sound = AUDIO_EFFECT_NONE };
 }
 
 CHARGE_HIT Charge_Hit(
@@ -48,7 +48,7 @@ CHARGE_HIT Charge_Hit(
     const int16_t foreground_shift)
 {
     Fake_Called("Charge_Hit");
-    return (CHARGE_HIT) { .sound = -1 };
+    return (CHARGE_HIT) { .sound = AUDIO_EFFECT_NONE };
 }
 
 void Charge_Draw(
