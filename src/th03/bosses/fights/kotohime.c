@@ -56,7 +56,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     if (s->mode >= 12 && s->mode <= 14) {
         Boss_MoveSine(boss);
         if (boss->frame % boss->parameters[KOTOHIME_FAN_PERIOD] == 1) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Bullets_SetType(BULLET_PELLET);
             Bullets_SetAngle((uint8_t)(boss->frame));
             Bullets_SetSpeed(boss->parameters[KOTOHIME_FAN_SPEED]);
@@ -143,7 +143,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             }
         }
     }
-    Audio_PlayEffect(3);
+    Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     s->render_mode = 0;
     s->mode = BOSS_SELECTING;
     boss->frame = 0;

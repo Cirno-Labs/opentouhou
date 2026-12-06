@@ -31,7 +31,7 @@ static void M_Ring(
 
 static CHARGE_RESULT M_Add(const uint8_t player, const MATH16_VECTOR center)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     YUMEMI_SHOT *const shot = &m_Shots[player];
     shot->state = 1;
     shot->frame = 0;
@@ -43,7 +43,7 @@ static CHARGE_RESULT M_Update(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR *const boss)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     YUMEMI_SHOT *const shot = &m_Shots[player];
     if (shot->state == 0) {
         return result;
@@ -54,11 +54,11 @@ static CHARGE_RESULT M_Update(
         if (frame >= 64 || shot->center.y <= 0) {
             shot->state = 2;
             shot->frame = 0;
-            result.sound = 7;
+            result.sound = AUDIO_EFFECT_BURST;
         }
     } else {
         if (frame >= 24 && frame % 2 == 0) {
-            result.sound = 15;
+            result.sound = AUDIO_EFFECT_CHARGE_FIRE;
         }
         if (frame >= 64) {
             shot->state = 0;
@@ -74,7 +74,7 @@ static CHARGE_HIT M_Hit(const uint8_t player, const CHARGE_TARGET *const target)
     const MATH16_VECTOR left = target->left;
     const MATH16_VECTOR right = target->right;
     const int16_t foreground_shift = target->foreground_shift;
-    CHARGE_HIT hit = { .sound = -1 };
+    CHARGE_HIT hit = { .sound = AUDIO_EFFECT_NONE };
     YUMEMI_SHOT *const shot = &m_Shots[player];
     if (shot->state == 0) {
         return hit;
@@ -86,7 +86,7 @@ static CHARGE_HIT M_Hit(const uint8_t player, const CHARGE_TARGET *const target)
             && Math16_Wrap(shot->center.y + 128) >= left.y) {
             shot->state = 2;
             shot->frame = 0;
-            hit.sound = 7;
+            hit.sound = AUDIO_EFFECT_BURST;
         }
     } else if (
         Math16_Wrap(shot->center.x - 896) <= right.x

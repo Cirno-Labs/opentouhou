@@ -25,7 +25,7 @@ static void M_UpdateAll(
                     b->player, (MATH16_VECTOR) { b->center.x, 5888 },
                     input->frame.foreground_shift[b->player]);
             } else if (a->frame == 16) {
-                Audio_PlayEffect(20);
+                Audio_PlayEffect(AUDIO_EFFECT_LASER);
             } else if (a->frame > 40 && a->frame < 112) {
                 Collision_MarkSlope(other, a->center.x, b->center.x, 2);
             } else if (a->frame > 136) {

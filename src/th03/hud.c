@@ -486,7 +486,7 @@ bool Hud_BeginWarningFlash(const TEXT_GLYPH gaiji[256])
         return false;
     }
     Audio_ResetEffects();
-    Audio_PlayEffect(19);
+    Audio_PlayEffect(AUDIO_EFFECT_WARNING);
     Audio_UpdateEffects();
     Hud_DrawLevels(gaiji);
     for (uint8_t p = 0; p < 2; p++) {

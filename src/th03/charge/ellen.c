@@ -32,7 +32,7 @@ static void M_BeginRound(void)
 
 static CHARGE_RESULT M_Add(const uint8_t player, const MATH16_VECTOR center)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     for (uint8_t i = 0; i < 32; i++) {
         ELLEN_SHOT *const shot = &m_Shots[player][i];
         shot->state = i * 2;
@@ -59,14 +59,14 @@ static CHARGE_RESULT M_AddHyper(
         shot->length = 80;
         break;
     }
-    return (CHARGE_RESULT) { .sound = -1 };
+    return (CHARGE_RESULT) { .sound = AUDIO_EFFECT_NONE };
 }
 
 static CHARGE_RESULT M_Update(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR *const boss)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     bool active = false;
     for (size_t i = 0; i < 32; i++) {
         active |= m_Shots[player][i].state != 0;
@@ -99,7 +99,7 @@ static CHARGE_RESULT M_Update(
             }
         } else {
             if (--shot->state == 1) {
-                result.sound = 1;
+                result.sound = AUDIO_EFFECT_SHOT;
             }
             shot->center = center;
         }
@@ -113,7 +113,7 @@ static CHARGE_HIT M_Hit(const uint8_t player, const CHARGE_TARGET *const target)
     const MATH16_VECTOR left = target->left;
     const MATH16_VECTOR right = target->right;
     const int16_t foreground_shift = target->foreground_shift;
-    CHARGE_HIT hit = { .sound = -1 };
+    CHARGE_HIT hit = { .sound = AUDIO_EFFECT_NONE };
     for (size_t i = 0; i < 32; i++) {
         ELLEN_SHOT *const shot = &m_Shots[player][i];
         const MATH16_VECTOR p = shot->center;

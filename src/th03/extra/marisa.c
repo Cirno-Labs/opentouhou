@@ -63,7 +63,7 @@ static void M_Update(
     } else {
         e->frame = 0;
         e->state = 1;
-        Audio_PlayEffect(20);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
     }
     e->frame++;
 }

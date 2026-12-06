@@ -56,7 +56,7 @@ static void M_Explosion(
             0xffff);
     }
     if (m_Bosses.fight.frame == 1) {
-        Audio_PlayEffect(16);
+        Audio_PlayEffect(AUDIO_EFFECT_RUMBLE);
     }
     if (length >= 200) {
         Score_Add(tick->player ^ 1, 2560);
@@ -263,7 +263,7 @@ void Boss_Update(const uint8_t player, const BOSS_INPUT *const input)
             m_Bosses.fight.state.count = 1 + (Random_RingU16() & 7);
             m_Bosses.fight.frame = 0;
             Gauge_LaunchBoss(player);
-            Audio_PlayEffect(18);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             Boss_Restore(&tick, player ^ 1);
             m_Bosses.active[player ^ 1] = true;
             strategy->begin(&m_Bosses.fight, &tick);

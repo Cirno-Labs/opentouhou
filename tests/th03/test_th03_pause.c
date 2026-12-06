@@ -57,7 +57,7 @@ static void M_CheckBeep(const size_t at)
     CHECK_EQ_INT(fake_Audio.count, at + 3);
     CHECK_EQ_INT(fake_Audio.calls[at].kind, FAKE_AUDIO_RESET_EFFECTS);
     CHECK_EQ_INT(fake_Audio.calls[at + 1].kind, FAKE_AUDIO_PLAY_EFFECT);
-    CHECK_EQ_INT(fake_Audio.calls[at + 1].value, 21);
+    CHECK_EQ_INT(fake_Audio.calls[at + 1].value, AUDIO_EFFECT_PAUSE);
     CHECK_EQ_INT(fake_Audio.calls[at + 2].kind, FAKE_AUDIO_UPDATE_EFFECTS);
 }
 

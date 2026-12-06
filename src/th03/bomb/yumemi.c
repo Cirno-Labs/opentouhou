@@ -13,7 +13,7 @@ static void M_Prepare(
         Bomb_Gray(player, frame * 4);
     } else if (frame < 144) {
         if (frame % 8 == 0) {
-            Audio_PlayEffect(5);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             Palette_SetTone(140);
             Effects_AddRotatingQuad(
                 player, (MATH16_VECTOR) { 2304, 2944 }, shifts[player]);
@@ -57,7 +57,7 @@ static int16_t M_DrawUnder(const BOMB_DRAW *const draw)
 }
 
 const BOMB_STRATEGY g_BombYumemi = {
-    .sound = 18,
+    .sound = AUDIO_EFFECT_BOMB,
     .flash_end = 0,
     .portrait_start = 65,
     .portrait_end = 144,

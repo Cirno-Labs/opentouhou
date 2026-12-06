@@ -17,7 +17,7 @@ static void M_Prepare(
         Bomb_Shake(player, frame, shifts);
         Palette_SetToneQuiet((frame & 3) < 2 ? 60 : 120);
         if (frame % 16 == 0) {
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             const int16_t distance = (frame - 64) * 32;
             const MATH16_VECTOR centers[4] = {
                 { 2304 - distance, 2944 },
@@ -36,7 +36,7 @@ static void M_Prepare(
 }
 
 const BOMB_STRATEGY g_BombChiyuri = {
-    .sound = 18,
+    .sound = AUDIO_EFFECT_BOMB,
     .flash_end = 64,
     .portrait_start = 64,
     .portrait_end = 144,

@@ -89,7 +89,7 @@ TEST(simultaneous_portraits_require_actual_draws_and_one_shared_flash)
     CHECK_EQ_INT(fake_Audio.count, 3);
     CHECK_EQ_INT(fake_Audio.calls[0].kind, FAKE_AUDIO_RESET_EFFECTS);
     CHECK_EQ_INT(fake_Audio.calls[1].kind, FAKE_AUDIO_PLAY_EFFECT);
-    CHECK_EQ_INT(fake_Audio.calls[1].value, 19);
+    CHECK_EQ_INT(fake_Audio.calls[1].value, AUDIO_EFFECT_WARNING);
     CHECK_EQ_INT(fake_Audio.calls[2].kind, FAKE_AUDIO_UPDATE_EFFECTS);
     CHECK_EQ_INT(g_Text->cells[11][44].rows[0], 80);
     CHECK_EQ_INT(g_Text->cells[11][4].rows[0], 80);

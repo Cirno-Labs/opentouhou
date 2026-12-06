@@ -38,7 +38,7 @@ static void M_Prepare(
         m_SpawnCount = 0;
     } else if (frame < 128) {
         if ((frame & 1) != 0) {
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Bomb_Color(player, 255, 128, 128);
         } else {
             Bomb_Color(player, 0, 0, 32);
@@ -101,7 +101,7 @@ static void M_DrawOver(const BOMB_DRAW *const draw)
 }
 
 const BOMB_STRATEGY g_BombEllen = {
-    .sound = 17,
+    .sound = AUDIO_EFFECT_ELLEN_BOMB,
     .flash_end = 64,
     .portrait_start = 64,
     .portrait_end = 128,

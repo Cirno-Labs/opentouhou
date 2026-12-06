@@ -4,6 +4,7 @@
 // survives round retries until the active controller expires.
 
 #include "th03/assets/loaders/sprites.h"
+#include "th03/audio.h"
 #include "th03/display/draw.h"
 
 #include "core/gfx/types.h"
@@ -35,7 +36,7 @@ typedef struct {
 // the frame is below flash_end; the portrait shows from portrait_start up
 // to portrait_end.
 typedef struct {
-    uint8_t sound;
+    AUDIO_EFFECT sound;
     uint8_t flash_end;
     uint8_t portrait_start;
     uint8_t portrait_end;

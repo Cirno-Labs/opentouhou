@@ -67,7 +67,7 @@ static void M_Update(
     } else {
         e->duration = 0;
         e->state = 1;
-        Audio_PlayEffect(10);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
     }
     e->duration = Math16_Wrap(e->duration + 1);
 }

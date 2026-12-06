@@ -33,7 +33,7 @@ static void M_Prepare(
         Bomb_Color(player, frame * 4, frame * 3, frame * 3);
     } else if (frame < 112) {
         if ((frame & 1) != 0) {
-            Audio_PlayEffect(16);
+            Audio_PlayEffect(AUDIO_EFFECT_RUMBLE);
         }
         Palette_SetToneQuiet(frame <= 96 ? (frame & 1) * 80 + 100 : 100);
         Bomb_Shake(player, frame, shifts);
@@ -83,7 +83,7 @@ static void M_DrawOver(const BOMB_DRAW *const draw)
 }
 
 const BOMB_STRATEGY g_BombReimu = {
-    .sound = 18,
+    .sound = AUDIO_EFFECT_BOMB,
     .flash_end = 64,
     .portrait_start = 64,
     .portrait_end = 97,

@@ -25,7 +25,7 @@ static void M_Begin(const uint8_t character)
     Target_Init();
 }
 
-static int16_t M_Update(void)
+static AUDIO_EFFECT M_Update(void)
 {
     return Charge_Update(0, Player_GetCenter(0), nullptr).sound;
 }
@@ -41,15 +41,18 @@ TEST(all_nine_families_report_their_initial_damage_and_sound_contracts)
     for (uint8_t character = 0; character < 9; character++) {
         for (uint8_t player = 0; player < 2; player++) {
             M_Begin(character);
-            CHECK_EQ_INT(
-                Charge_Add(player, m_Center).sound,
-                character == 2 || character == 4 ? 6 : -1);
+            const bool starts = character == 2 || character == 4;
+            const AUDIO_EFFECT start =
+                starts ? AUDIO_EFFECT_CHARGE_START : AUDIO_EFFECT_NONE;
+            CHECK_EQ_INT(Charge_Add(player, m_Center).sound, start);
             const uint8_t cursor = g_Random->cursor;
             const CHARGE_HIT hit = M_Hit(player, 0);
             const uint8_t step = character == 6 ? 8 : hit.damage != 0 ? 2 : 0;
             CHECK_EQ_INT(hit.damage, damage[character]);
             CHECK_EQ_INT(hit.one_hit, character == 4);
-            CHECK_EQ_INT(hit.sound, character == 8 ? 7 : -1);
+            const AUDIO_EFFECT burst =
+                character == 8 ? AUDIO_EFFECT_BURST : AUDIO_EFFECT_NONE;
+            CHECK_EQ_INT(hit.sound, burst);
             CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + step));
         }
     }
@@ -86,22 +89,22 @@ TEST(mima_round_reset_retains_the_controller_and_resumes_its_schedule)
     M_Begin(1);
     Charge_Add(0, m_Center);
     for (size_t i = 0; i < 3; i++) {
-        CHECK_EQ_INT(M_Update(), -1);
+        CHECK_EQ_INT(M_Update(), AUDIO_EFFECT_NONE);
     }
-    CHECK_EQ_INT(M_Update(), 13);
+    CHECK_EQ_INT(M_Update(), AUDIO_EFFECT_MIMA_CHARGE);
     Charge_BeginRound();
     CHECK_EQ_INT(M_Hit(0, 0).damage, 0);
     for (size_t i = 0; i < 3; i++) {
-        CHECK_EQ_INT(M_Update(), -1);
+        CHECK_EQ_INT(M_Update(), AUDIO_EFFECT_NONE);
     }
-    CHECK_EQ_INT(M_Update(), 13);
+    CHECK_EQ_INT(M_Update(), AUDIO_EFFECT_MIMA_CHARGE);
     CHECK_EQ_INT(M_Hit(0, 0).damage, 1);
 }
 
 TEST(marisa_beam_hits_above_its_head_and_expires_after_thirty_seven_updates)
 {
     M_Begin(2);
-    CHECK_EQ_INT(Charge_Add(0, m_Center).sound, 6);
+    CHECK_EQ_INT(Charge_Add(0, m_Center).sound, AUDIO_EFFECT_CHARGE_START);
     const MATH16_VECTOR above = { m_Center.x, 1200 };
     CHECK_EQ_INT(Charge_Hit(0, above, m_Radius, 0, 0).damage, 1);
     for (size_t i = 0; i < 36; i++) {
@@ -119,7 +122,7 @@ TEST(ellen_waits_for_its_launch_tick_and_consumes_projectiles_on_hit)
     Charge_Add(0, m_Center);
     CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + 32));
     CHECK_EQ_INT(M_Hit(0, 0).damage, 0);
-    CHECK_EQ_INT(M_Update(), 1);
+    CHECK_EQ_INT(M_Update(), AUDIO_EFFECT_SHOT);
     CHECK_EQ_INT(M_Hit(0, 0).damage, 2);
     CHECK_EQ_INT(M_Hit(0, 0).damage, 0);
 }
@@ -165,11 +168,11 @@ TEST(chiyuri_and_yumemi_separate_launch_events_from_damage)
     const uint8_t cursor = g_Random->cursor;
     const CHARGE_HIT trigger = M_Hit(0, 0);
     CHECK_EQ_INT(trigger.damage, 0);
-    CHECK_EQ_INT(trigger.sound, 7);
+    CHECK_EQ_INT(trigger.sound, AUDIO_EFFECT_BURST);
     CHECK_EQ_INT(g_Random->cursor, cursor);
     const CHARGE_HIT blast = M_Hit(0, 0);
     CHECK_EQ_INT(blast.damage, 1);
-    CHECK_EQ_INT(blast.sound, -1);
+    CHECK_EQ_INT(blast.sound, AUDIO_EFFECT_NONE);
 }
 
 TEST(draws_are_read_only_for_every_charge_family)

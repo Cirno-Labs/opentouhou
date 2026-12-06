@@ -160,7 +160,7 @@ void Audio_ResetEffects(void)
     m_Frame = 0;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     if (m_Pmd == nullptr || id < 0) {
         return;

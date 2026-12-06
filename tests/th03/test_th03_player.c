@@ -343,14 +343,16 @@ TEST(knockback_moves_for_thirty_two_ticks_then_retains_other_players_velocity)
     for (size_t i = 0; i < 32; i++) {
         const PLAYER_ACTION motion = M_Update(0, GAME_KEY_RIGHT);
         CHECK(motion.suppress_collision);
-        CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 2), 1);
+        CHECK_EQ_INT(
+            FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, AUDIO_EFFECT_KNOCKBACK), 1);
         M_Update(1, GAME_KEY_RIGHT);
     }
     CHECK_EQ_INT(fake_Random.cursor, (uint8_t)(cursor + 1));
     CHECK_EQ_INT(Player_GetCenter(0).x, 1312);
     const PLAYER_ACTION still = M_Update(0, GAME_KEY_RIGHT);
     CHECK(still.suppress_collision);
-    CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 2), 1);
+    CHECK_EQ_INT(
+        FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, AUDIO_EFFECT_KNOCKBACK), 1);
     M_Draw(&fixture);
     M_CheckPose(0, 82, 160, 7);
     for (size_t i = 0; i < 31; i++) {

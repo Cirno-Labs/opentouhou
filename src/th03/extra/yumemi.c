@@ -78,7 +78,7 @@ static void M_Update(
         e->radius = 16;
         e->frame = 0;
         e->state = 1;
-        Audio_PlayEffect(7);
+        Audio_PlayEffect(AUDIO_EFFECT_BURST);
     }
     e->frame++;
 }

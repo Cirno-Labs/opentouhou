@@ -30,9 +30,11 @@ static void M_Begin(const uint8_t character)
     m_Frame = 0;
     memset(&fake_Shots, 0, sizeof(fake_Shots));
     memset(&fake_Charge, 0, sizeof(fake_Charge));
-    fake_Charge.add = (CHARGE_RESULT) { .sound = 6 };
-    fake_Charge.add_hyper =
-        (CHARGE_RESULT) { .sound = -1, .stop_shooting = character == 2 };
+    fake_Charge.add = (CHARGE_RESULT) { .sound = AUDIO_EFFECT_CHARGE_START };
+    fake_Charge.add_hyper = (CHARGE_RESULT) {
+        .sound = AUDIO_EFFECT_NONE,
+        .stop_shooting = character == 2,
+    };
     memset(&fake_Gauge, 0, sizeof(fake_Gauge));
     fake_Gauge.released = 1024;
     FakeAudio_Reset();
@@ -99,9 +101,13 @@ TEST(held_shot_releases_charge_and_posts_neighbor_sounds_in_order)
     CHECK_EQ_INT(fake_Shots.adds, 1);
     CHECK_EQ_INT(fake_Shots.pairs, 1);
     CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 3);
-    CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0), 1);
-    CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 1), 9);
-    CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 2), 6);
+    CHECK_EQ_INT(
+        FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0), AUDIO_EFFECT_SHOT);
+    CHECK_EQ_INT(
+        FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 1), AUDIO_EFFECT_CHARGING);
+    CHECK_EQ_INT(
+        FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 2),
+        AUDIO_EFFECT_CHARGE_START);
 }
 
 TEST(full_charge_fires_after_128_ready_ticks_and_routes_the_saved_charge)

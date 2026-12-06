@@ -48,7 +48,7 @@ static void M_Beam(
 
 static CHARGE_RESULT M_Add(const uint8_t player, const MATH16_VECTOR center)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     MARISA_SHOT *const shot = &m_Shots[player];
     shot->active = true;
     shot->frame = 0;
@@ -57,7 +57,7 @@ static CHARGE_RESULT M_Add(const uint8_t player, const MATH16_VECTOR center)
             (MATH16_VECTOR) { center.x, Math16_Wrap(center.y - 256) };
     }
     result.stop_shooting = true;
-    result.sound = 6;
+    result.sound = AUDIO_EFFECT_CHARGE_START;
     return result;
 }
 
@@ -65,7 +65,7 @@ static CHARGE_RESULT M_AddHyper(
     const uint8_t player, const MATH16_VECTOR center)
 {
     MARISA_SHOT *const shot = &m_Shots[player];
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     if (!shot->active) {
         result = Charge_Add(player, center);
     }
@@ -78,7 +78,7 @@ static CHARGE_RESULT M_Update(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR *const boss)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     MARISA_SHOT *const shot = &m_Shots[player];
     if (!shot->active) {
         return result;
@@ -105,7 +105,7 @@ static CHARGE_HIT M_Hit(const uint8_t player, const CHARGE_TARGET *const target)
     const MATH16_VECTOR left = target->left;
     const MATH16_VECTOR right = target->right;
     const int16_t foreground_shift = target->foreground_shift;
-    CHARGE_HIT hit = { .sound = -1 };
+    CHARGE_HIT hit = { .sound = AUDIO_EFFECT_NONE };
     const MARISA_SHOT *const shot = &m_Shots[player];
     if (!shot->active) {
         return hit;

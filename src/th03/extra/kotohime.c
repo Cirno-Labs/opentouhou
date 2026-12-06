@@ -37,7 +37,7 @@ static void M_UpdateAll(
             if (e->center.y >= e->duration) {
                 if (e->angle == 4 || e->angle == 8 || e->angle == 12
                     || e->angle == 16) {
-                    Audio_PlayEffect(3);
+                    Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                     Effects_AddExplosion(
                         other, e->center, input->frame.foreground_shift[other]);
                 }

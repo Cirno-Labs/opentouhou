@@ -17,12 +17,12 @@ static void M_Init(void)
 
 static CHARGE_RESULT M_Add(const uint8_t player, const MATH16_VECTOR center)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     KOTOHIME_SHOT *const shot = &m_Shots[player];
     shot->active = true;
     shot->center = center;
     shot->velocity_y = -16;
-    result.sound = 6;
+    result.sound = AUDIO_EFFECT_CHARGE_START;
     return result;
 }
 
@@ -30,7 +30,7 @@ static CHARGE_RESULT M_Update(
     const uint8_t player, const MATH16_VECTOR center,
     const MATH16_VECTOR *const boss)
 {
-    CHARGE_RESULT result = { .sound = -1 };
+    CHARGE_RESULT result = { .sound = AUDIO_EFFECT_NONE };
     KOTOHIME_SHOT *const shot = &m_Shots[player];
     if (!shot->active) {
         return result;
@@ -51,7 +51,7 @@ static CHARGE_HIT M_Hit(const uint8_t player, const CHARGE_TARGET *const target)
     const MATH16_VECTOR left = target->left;
     const MATH16_VECTOR right = target->right;
     const int16_t foreground_shift = target->foreground_shift;
-    CHARGE_HIT hit = { .sound = -1 };
+    CHARGE_HIT hit = { .sound = AUDIO_EFFECT_NONE };
     const KOTOHIME_SHOT *const shot = &m_Shots[player];
     const MATH16_VECTOR p = shot->center;
     if (shot->active && Math16_Wrap(p.x - right.x) <= 640

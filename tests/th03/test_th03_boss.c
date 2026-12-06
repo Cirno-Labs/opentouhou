@@ -112,7 +112,9 @@ TEST(all_nine_launches_consume_the_request_and_publish_the_opponents_target)
             CHECK_EQ_INT(target->y, 3328);
             CHECK_EQ_INT(
                 FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), 1);
-            CHECK_EQ_INT(FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0), 18);
+            CHECK_EQ_INT(
+                FakeAudio_GetValue(FAKE_AUDIO_PLAY_EFFECT, 0),
+                AUDIO_EFFECT_BOMB);
         }
     }
 }
