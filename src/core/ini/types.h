@@ -32,6 +32,3 @@
 // or LF for a file with none.
 
 typedef struct INI INI;
-
-// Releases ini and everything it owns.
-void Ini_Free(INI *ini);

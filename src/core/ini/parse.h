@@ -17,3 +17,6 @@ RESULT Ini_Load(const char *path, const ALLOCATOR *allocator, INI **out);
 // problem in the text is a line kept verbatim, logged as a warning.
 RESULT Ini_Parse(
     const char *text, size_t size, const ALLOCATOR *allocator, INI **out);
+
+// Releases ini and everything it owns.
+void Ini_Free(INI *ini);

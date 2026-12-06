@@ -33,7 +33,6 @@ io/writer.c
 
 [ini]
 ini/edit.c
-ini/lookup.c
 ini/parse.c
 ini/struct.c
 ini/write.c
