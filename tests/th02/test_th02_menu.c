@@ -1,6 +1,18 @@
 #include "tests/test.h"
 #include "th02/input.h"
-#include "th02/menu.h"
+
+#include "pc98/zun/menu.h"
+
+// The keys and rules of the title's menus.
+static const MENU_STRATEGY m_Strategy = {
+    .up = GAME_KEY_UP,
+    .down = GAME_KEY_DOWN,
+    .left = GAME_KEY_LEFT,
+    .right = GAME_KEY_RIGHT,
+    .confirm = GAME_KEY_OK | GAME_KEY_SHOT,
+    .cancel = GAME_KEY_CANCEL,
+    .keep_idle = MENU_PAGE_OPTIONS,
+};
 
 static MENU_EVENTS M_Press(const uint16_t keys)
 {
@@ -10,6 +22,7 @@ static MENU_EVENTS M_Press(const uint16_t keys)
 
 TEST(first_update_closes_the_gate_and_skip_jumps_rows)
 {
+    Menu_Init(&m_Strategy);
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 1u << 1, false);
     MENU_EVENTS events = Menu_Update(GAME_KEY_DOWN);
@@ -26,6 +39,7 @@ TEST(first_update_closes_the_gate_and_skip_jumps_rows)
 
 TEST(options_keep_the_idle_frame)
 {
+    Menu_Init(&m_Strategy);
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, false);
     M_Press(0);
@@ -43,6 +57,7 @@ TEST(options_keep_the_idle_frame)
 
 TEST(suspend_takes_back_the_frame_and_resume_carries_it_on)
 {
+    Menu_Init(&m_Strategy);
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, false);
     Menu_Update(0);

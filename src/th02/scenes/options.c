@@ -6,12 +6,12 @@
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/menu.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
 
 #include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "pc98/zun/menu.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>

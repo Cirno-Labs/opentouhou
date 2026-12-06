@@ -14,7 +14,6 @@
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
-#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
@@ -28,6 +27,7 @@
 
 #include "core/base/arena.h"
 #include "core/base/utils.h"
+#include "pc98/zun/menu.h"
 
 #include <string.h>
 
@@ -230,6 +230,7 @@ static void M_Init(FIXTURE *const f)
     Draw_ClipReset();
     Draw_ChargerInit();
     Palette_Init(Video_SetDac);
+    Menu_Init(&g_TitleMenu);
     Text_InitConsole(0xe1);
     Settings_Set(&(SETTINGS) {
         .difficulty = DIFFICULTY_NORMAL,

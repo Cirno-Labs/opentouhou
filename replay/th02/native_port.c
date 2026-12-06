@@ -5,7 +5,6 @@
 #include "replay/th02/start.h"
 #include "th02/bosses/boss.h"
 #include "th02/display/video.h"
-#include "th02/menu.h"
 #include "th02/program.h"
 #include "th02/session.h"
 #include "th02/settings.h"
@@ -14,6 +13,7 @@
 #include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
+#include "pc98/zun/menu.h"
 #include "shell/game/files.h"
 
 #include <string.h>

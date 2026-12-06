@@ -233,7 +233,7 @@ pc98/vsync    the 24 kHz-mode VSync cadence on the host clock
 pc98/zun      master.lib and ZUN code the games share: 16-bit math,
               random numbers and the ring of their bytes, Pi images,
               BFNT sprites, PF archives, the logo, the palette and its
-              fades
+              fades, the menu
 ```
 
 Dependencies inside `core` go down this list, except that `gfx` and

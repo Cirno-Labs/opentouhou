@@ -61,3 +61,6 @@ const SCENE_STRATEGY g_SceneOpening = {
     .begin = M_OpeningBegin,
     .update = M_OpeningUpdate,
 };
+
+// No menu runs over the fake title.
+const MENU_STRATEGY g_TitleMenu = {};

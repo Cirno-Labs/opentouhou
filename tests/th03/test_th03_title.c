@@ -6,10 +6,10 @@
 #include "tests/th03/fakes/scene.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/menu.h"
 #include "th03/scenes/title.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/menu.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
@@ -49,6 +49,7 @@ static void M_InitReveal(ARENA *const arena)
     Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
+    Menu_Init(&g_TitleMenu);
     CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
     TITLE_ASSETS *const assets = &fake_Assets.title;
     FakeAudio_Reset();
@@ -178,6 +179,7 @@ static void M_Init(ARENA *const arena)
     Session_Init(&(const SETTINGS) {});
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
+    Menu_Init(&g_TitleMenu);
     CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
     TITLE_ASSETS *const assets = &fake_Assets.title;
     Arena_Init(arena, "TH03 opening test", 2 * 1024 * 1024);

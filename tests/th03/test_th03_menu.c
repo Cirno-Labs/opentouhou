@@ -1,7 +1,24 @@
 #include "tests/test.h"
 #include "th03/input.h"
-#include "th03/menu.h"
 #include "th03/session.h"
+
+#include "pc98/zun/menu.h"
+
+static bool M_LockConfirm(void)
+{
+    return g_Session->options.fix_debouncing;
+}
+
+// The keys and rules of the title's menus.
+static const MENU_STRATEGY m_Strategy = {
+    .up = GAME_KEY_UP,
+    .down = GAME_KEY_DOWN,
+    .left = GAME_KEY_LEFT,
+    .right = GAME_KEY_RIGHT,
+    .confirm = GAME_KEY_OK | GAME_KEY_SHOT,
+    .cancel = GAME_KEY_CANCEL,
+    .lock_confirm = M_LockConfirm,
+};
 
 static MENU_EVENTS M_Press(const uint16_t keys)
 {
@@ -11,6 +28,7 @@ static MENU_EVENTS M_Press(const uint16_t keys)
 
 TEST(gate_admits_held_input_only_when_begun_open)
 {
+    Menu_Init(&m_Strategy);
     Session_Init(&(const SETTINGS) {});
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, true);
@@ -32,6 +50,7 @@ TEST(gate_admits_held_input_only_when_begun_open)
 
 TEST(update_reports_choice_cancel_and_both_adjust_keys)
 {
+    Menu_Init(&m_Strategy);
     Session_Init(&(const SETTINGS) {});
     Menu_End();
     Menu_Begin(MENU_PAGE_OPTIONS, 3, 1, 0, true);
@@ -50,6 +69,7 @@ TEST(update_reports_choice_cancel_and_both_adjust_keys)
 
 TEST(skip_rows_and_idle_frame)
 {
+    Menu_Init(&m_Strategy);
     Session_Init(&(const SETTINGS) {});
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 1u << 1, true);
@@ -69,6 +89,7 @@ TEST(skip_rows_and_idle_frame)
 
 TEST(debouncing_requires_a_fresh_confirmation_and_keeps_directions)
 {
+    Menu_Init(&m_Strategy);
     for (size_t fix = 0; fix < 2; fix++) {
         Session_Init(&(const SETTINGS) { .fix_debouncing = fix != 0 });
         Menu_End();
@@ -87,6 +108,7 @@ TEST(debouncing_requires_a_fresh_confirmation_and_keeps_directions)
 
 TEST(a_following_page_keeps_the_confirm_lock)
 {
+    Menu_Init(&m_Strategy);
     Session_Init(&(const SETTINGS) { .fix_debouncing = true });
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 4, 0, true);
@@ -100,6 +122,7 @@ TEST(a_following_page_keeps_the_confirm_lock)
 
 TEST(suspend_takes_back_the_frame_and_resume_carries_it_on)
 {
+    Menu_Init(&m_Strategy);
     Session_Init(&(const SETTINGS) {});
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, false);
