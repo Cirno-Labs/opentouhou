@@ -112,7 +112,7 @@ static void M_Flash(
     Audio_PlayEffect(SOUND_EFFECT_HIT);
     Draw_SpriteRollPlane(
         M_Pattern(patterns, 136), boss->position[g_PlayfieldPages->back].x, top,
-        0, 0xffc0);
+        0, 15);
 }
 
 static int16_t M_RolledTop(const int16_t top)
@@ -596,8 +596,7 @@ static void M_Flight(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     for (size_t i = 0; i < MEIRA_TRAIL_COUNT; i++) {
         if (trail[i].x != position->x && trail[i].y != position->y) {
             Draw_SpriteRollPlane(
-                M_Pattern(patterns, 147), trail[i].x, M_Top(trail[i].y), 0,
-                0xffc1);
+                M_Pattern(patterns, 147), trail[i].x, M_Top(trail[i].y), 0, 14);
         }
     }
 }
@@ -660,7 +659,7 @@ static void M_HitAndDraw(
         != 0) {
         Audio_PlayEffect(SOUND_EFFECT_HIT);
         Draw_SpriteRollPlane(
-            M_Pattern(patterns, boss->sprite), position.x, top, 0, 0xffc0);
+            M_Pattern(patterns, boss->sprite), position.x, top, 0, 15);
         if (boss->damage >= 2400) {
             boss->defeated = 1;
             Score_AddPoints(30000);

@@ -104,7 +104,7 @@ static bool M_Hit(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         Audio_PlayEffect(SOUND_EFFECT_HIT);
         Draw_SpriteRollPlane(
             M_Pattern(patterns, boss->sprite), m_Rika.current.x,
-            m_Rika.current.y, 0, 0xffc0);
+            m_Rika.current.y, 0, 15);
     } else {
         boss->defeated = 1;
         Score_AddPoints(20000);
@@ -326,7 +326,7 @@ static void M_MidbossUpdate(
             if (boss->damage <= 300 || rolled >= 304) {
                 Audio_PlayEffect(SOUND_EFFECT_HIT);
                 Draw_SpriteRollPlane(
-                    M_Pattern(patterns, 148), position->x, rolled, 0, 0xffc0);
+                    M_Pattern(patterns, 148), position->x, rolled, 0, 15);
             } else {
                 Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
                 boss->defeated = 1;

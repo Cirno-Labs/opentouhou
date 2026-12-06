@@ -5,7 +5,7 @@
 
 #include "core/base/arena.h"
 
-TEST(source_planes_and_selected_destination_bits_are_independent)
+TEST(source_planes_and_destination_colors_are_independent)
 {
     ARENA arena;
     Arena_Init(&arena, "plane test", 1024 * 1024);
@@ -17,17 +17,12 @@ TEST(source_planes_and_selected_destination_bits_are_independent)
         .storage_size = sizeof(data),
     };
     for (uint8_t plane = 0; plane < 5; plane++) {
-        for (uint16_t disabled = 0; disabled < 16; disabled++) {
+        for (uint8_t color = 0; color < 16; color++) {
             TestVideo_Fill(0, 5);
-            Draw_SpritePlane(&pattern, 0, 0, plane, 0xffc0 | disabled);
+            Draw_SpritePlane(&pattern, 0, 0, plane, color);
             for (size_t x = 0; x < 8; x++) {
-                CHECK_EQ_INT(
-                    g_Video->pages[0][x],
-                    x == plane ? (5 | (15 ^ disabled)) : 5);
+                CHECK_EQ_INT(g_Video->pages[0][x], x == plane ? 5 | color : 5);
             }
-            TestVideo_Fill(0, 15);
-            Draw_SpritePlane(&pattern, 0, 0, plane, 0x00c0 | disabled);
-            CHECK_EQ_INT(g_Video->pages[0][plane], disabled);
         }
     }
     Arena_Free(&arena);
@@ -47,10 +42,11 @@ TEST(tile_alignment_and_rolling_preserve_pages_and_display_state)
     Video_AccessPage(1);
     Video_SetSplit(77, 123, 456);
     TestVideo_Fill(1, 2);
-    Draw_SpriteRollPlane(&pattern, 639, 399, 0, 0xa5ce);
+    Draw_SpriteRollPlane(&pattern, 639, 399, 0, 1);
     CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE - 1], 3);
     CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE], 3);
-    CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE + 1], 2);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE + 6], 3);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE + 7], 2);
     CHECK_EQ_INT(g_Video->pages[1][639], 3);
     CHECK_EQ_INT(g_Video->pages[1][640], 3);
     CHECK_EQ_INT(g_Video->pages[0][639], 0);

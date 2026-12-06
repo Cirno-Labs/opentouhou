@@ -120,14 +120,13 @@ void Draw_SpriteRect(const PATTERN *pattern, int16_t left, int16_t top);
 // switches of its records on the charger.
 void Draw_SpriteRollTiny(const PATTERN *pattern, int16_t left, int16_t top);
 
-// Draws source plane 0..4 as coverage; mode's low bits disable planes and
-// its high byte is their tile, which the charger keeps afterwards.
+// ORs color into the pixels that source plane 0..4 covers.
 void Draw_SpritePlane(
     const PATTERN *pattern, int16_t left, int16_t top, uint8_t source_plane,
-    uint16_t mode);
+    uint8_t color);
 void Draw_SpriteRollPlane(
     const PATTERN *pattern, int16_t left, int16_t top, uint8_t source_plane,
-    uint16_t mode);
+    uint8_t color);
 
 // Draws a sprite scaled and clipped to the clip bounds, ignoring coverage
 // and color zero; nonpositive scales reverse the box.
