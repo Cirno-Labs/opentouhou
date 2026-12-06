@@ -20,7 +20,7 @@ typedef enum {
     SOUND_EFFECT_GUST       = 10, // Sariel's gust or star petals.
     SOUND_EFFECT_STRIKE     = 11, // The player's strike, slide or deflect.
     SOUND_EFFECT_SPAWN      = 12, // Konngara's snake; also Mima's pillars.
-    SOUND_EFFECT_TITLE_TEXT = 14, // A title screen character drawn.
+    SOUND_EFFECT_TITLE_TEXT = 14, // A title screen glyph drawn.
     SOUND_EFFECT_ITEM       = 15, // An item picked up; also an extra life.
     SOUND_EFFECT_SHOT_HIT   = 16, // A shot deflects a pellet or hits a boss.
     SOUND_EFFECT_TIME_UP    = 17, // The stage timer runs out.

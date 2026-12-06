@@ -295,14 +295,14 @@ void Th01TestBoss_Begin(
     HudHp_Init(a);
     GAME_TEXT_GLYPH glyphs[96] = {};
     for (uint32_t i = 0; i < 90; i++) {
-        glyphs[i] = (GAME_TEXT_GLYPH) { .codepoint = 0xff01 + i, .width = 16 };
+        glyphs[i] = (GAME_TEXT_GLYPH) { .code_point = 0xff01 + i, .width = 16 };
     }
     const uint32_t others[] = {
         0x3000, 0x9b54, 0x754c, 0x3078, 0x5730, 0x7344,
     };
     for (int32_t i = 0; i < 6; i++) {
         glyphs[90 + i] =
-            (GAME_TEXT_GLYPH) { .codepoint = others[i], .width = 16 };
+            (GAME_TEXT_GLYPH) { .code_point = others[i], .width = 16 };
     }
     CHECK(Result_Ignore(Text_LoadGlyphs(glyphs, 96, a, &fight->font)));
     fight->stage = (PTN) { .count = 4, .pixels = Allocator_Alloc(a, 4096) };

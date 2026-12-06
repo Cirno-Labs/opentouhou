@@ -36,7 +36,7 @@ static void M_Init(FIXTURE *const f)
     HudHp_Rerender(8);
     GAME_TEXT_GLYPH glyphs[10] = {};
     for (int32_t i = 0; i < 10; i++) {
-        glyphs[i].codepoint = 0xff10 + i;
+        glyphs[i].code_point = 0xff10 + i;
         glyphs[i].width = 16;
         glyphs[i].rows[0] = 0x8000u >> i;
     }

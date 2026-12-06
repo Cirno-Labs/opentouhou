@@ -108,13 +108,13 @@ RESULT Options_LoadAssets(
         m_MusicModes,  m_Lives,      m_TrackTitles,
     };
     const int32_t counts[] = { 5, 2, 4, 2, 5, M_TRACK_COUNT };
-    char characters[4096] = "0123456789";
+    char code_points[4096] = "0123456789";
     for (size_t group = 0; group < ARRAY_SIZE(groups); group++) {
         for (int32_t i = 0; i < counts[group]; i++) {
-            strcat(characters, groups[group][i]);
+            strcat(code_points, groups[group][i]);
         }
     }
-    return Text_Load(rom, characters, allocator, &out->font);
+    return Text_Load(rom, code_points, allocator, &out->font);
 }
 
 void Options_Init(void)

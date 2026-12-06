@@ -30,7 +30,7 @@ typedef struct {
 
 static HUD m_Hud;
 
-static const char m_HudCharacters[] =
+static const char m_HudCodePoints[] =
     " !\"#$%&'()*+,-./"
     "0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
     "abcdefghijklmnopqrstuvwxyz{|}~"
@@ -164,7 +164,7 @@ RESULT Hud_LoadFont(
     const FONT_ROM *const rom, const ALLOCATOR *const allocator,
     GAME_TEXT_FONT *const out)
 {
-    return Text_Load(rom, m_HudCharacters, allocator, out);
+    return Text_Load(rom, m_HudCodePoints, allocator, out);
 }
 
 RESULT Hud_ValidateAssets(
@@ -181,7 +181,7 @@ RESULT Hud_ValidateAssets(
             return FAIL("HUD requires fullwidth numerals");
         }
     }
-    for (const char *p = m_HudCharacters; *p != '\0' && (uint8_t)*p < 128;
+    for (const char *p = m_HudCodePoints; *p != '\0' && (uint8_t)*p < 128;
          p++) {
         const GAME_TEXT_GLYPH *const glyph =
             Text_Find(font, (uint32_t)(uint8_t)*p);

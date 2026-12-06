@@ -89,12 +89,12 @@ RESULT Title_LoadAssets(
     MUST(M_LoadImage(vfs, "REIIDEN2.grp", allocator, &out->title));
     MUST(M_LoadImage(vfs, "REIIDEN3.grp", allocator, &out->revealed));
     MUST(M_LoadImage(vfs, "op_win.grp", allocator, &out->window));
-    char characters[256];
-    strcpy(characters, m_Prompt);
+    char code_points[256];
+    strcpy(code_points, m_Prompt);
     for (int32_t i = 0; i < 4; i++) {
-        strcat(characters, m_MainMenuItems[i]);
+        strcat(code_points, m_MainMenuItems[i]);
     }
-    return Text_Load(rom, characters, allocator, &out->font);
+    return Text_Load(rom, code_points, allocator, &out->font);
 }
 
 static void M_Image(const PI_IMAGE *const image, const int32_t key)

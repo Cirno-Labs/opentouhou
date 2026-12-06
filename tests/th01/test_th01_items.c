@@ -33,12 +33,12 @@ static void M_Init(CASE *const c)
     GAME_TEXT_GLYPH glyphs[97] = {};
     for (int32_t i = 0; i < 95; i++) {
         glyphs[i] =
-            (GAME_TEXT_GLYPH) { .codepoint = (uint32_t)(i + 32), .width = 8 };
+            (GAME_TEXT_GLYPH) { .code_point = (uint32_t)(i + 32), .width = 8 };
         // Distinguish changing popup digits without depending on a ROM font.
         glyphs[i].rows[0] = (uint16_t)((i + 32) << 8);
     }
-    glyphs[95] = (GAME_TEXT_GLYPH) { .codepoint = 0xff11, .width = 16 };
-    glyphs[96] = (GAME_TEXT_GLYPH) { .codepoint = 0x842c, .width = 16 };
+    glyphs[95] = (GAME_TEXT_GLYPH) { .code_point = 0xff11, .width = 16 };
+    glyphs[96] = (GAME_TEXT_GLYPH) { .code_point = 0x842c, .width = 16 };
     CHECK(Result_Ignore(
         Text_LoadGlyphs(glyphs, 97, Arena_Allocator(&c->arena), &c->font)));
     CHECK(Result_Ignore(Items_ValidateAssets(&c->sprites, &c->font)));

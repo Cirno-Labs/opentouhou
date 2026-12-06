@@ -64,18 +64,18 @@ static const char m_Digits[][4] = {
     "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
 };
 
-static void M_Character(const uint32_t codepoint, char out[9])
+static void M_Utf8(const uint32_t code_point, char out[9])
 {
-    out[0] = (char)(0xe0 | (codepoint >> 12));
-    out[1] = (char)(0x80 | ((codepoint >> 6) & 0x3f));
-    out[2] = (char)(0x80 | (codepoint & 0x3f));
+    out[0] = (char)(0xe0 | (code_point >> 12));
+    out[1] = (char)(0x80 | ((code_point >> 6) & 0x3f));
+    out[2] = (char)(0x80 | (code_point & 0x3f));
     out[3] = '\0';
 }
 
 static void M_Cell(const int32_t row, const int32_t column, char out[9])
 {
     if (row < 4) {
-        M_Character(
+        M_Utf8(
             (row < 2 ? 0xff41u : 0xff21u) + (uint32_t)((row % 2) * 18 + column),
             out);
     } else if (row == 4) {
@@ -273,7 +273,7 @@ RESULT Score_LoadAssets(
         out->gameover.width != VIDEO_WIDTH
             || out->gameover.height != VIDEO_HEIGHT,
         "GAME_O.GRP must be a 640 by 400 image");
-    char characters[8192] =
+    char code_points[8192] =
         "東方靈異伝　強者の記録イージーノーマルハードルナティック"
         "霊位名前得点ステージ・ルート靈神太元帥明王天仙地人女陰陽師媒修業者"
         "＿＿＿＿＿＿＿＿魔界地獄－社無完 "
@@ -282,11 +282,11 @@ RESULT Score_LoadAssets(
         "０１２３４５６７８９！？＃＆＊§☆◆∞∴♂♀…“”／．・SP←→終";
     for (int32_t rank = 0; rank < SCORE_RANKS; rank++) {
         for (int32_t i = 0; i < SCORE_PLACES; i++) {
-            strcat(characters, m_Saves.tables[rank].entries[i].name);
-            strcat(characters, m_Saves.tables[rank].entries[i].route);
+            strcat(code_points, m_Saves.tables[rank].entries[i].name);
+            strcat(code_points, m_Saves.tables[rank].entries[i].route);
         }
     }
-    return Text_Load(rom, characters, allocator, &out->font);
+    return Text_Load(rom, code_points, allocator, &out->font);
 }
 
 bool Score_OnInput(void)
