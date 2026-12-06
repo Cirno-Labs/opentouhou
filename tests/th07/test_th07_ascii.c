@@ -95,7 +95,7 @@ static RESULT M_Start(
 {
     Playfield_Reset();
     Session_Reset();
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     GfxRecorder_Start();
     GameTime_Resume();
     m_Directory = TestDir_Prepare(case_name);
@@ -114,7 +114,7 @@ static RESULT M_Start(
     Playfield_ResetArea();
     Playfield_Update();
     Playfield_SetViewport(true);
-    g_Player.pos = (VEC3) { 1000.0f, 1000.0f, 0.0f };
+    fake_PlayerState.pos = (VEC3) { 1000.0f, 1000.0f, 0.0f };
     if (started != 0) {
         M_SetEntries(started);
     }
@@ -293,7 +293,7 @@ TEST(popups_fade_near_the_player_and_swap_digits_late)
     M_Run(52);
     Ascii_AddPopup(
         (VEC3) { 10.0f, 20.0f, 0.0f }, 105, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
-    g_Player.pos = (VEC3) { 74.0f, 68.0f, 0.0f };
+    fake_PlayerState.pos = (VEC3) { 74.0f, 68.0f, 0.0f };
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
     CHECK_EQ_INT(M_Sprite(0), 1);
@@ -313,14 +313,14 @@ TEST(popup_alpha_bounds)
     Ascii_AddPopup2((VEC3) { 10.0f, 20.0f, 0.0f }, 3, COLOR_WHITE);
     M_Run(56);
     Ascii_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
-    g_Player.pos = (VEC3) { 42.75f, 77.75f, 0.0f };
+    fake_PlayerState.pos = (VEC3) { 42.75f, 77.75f, 0.0f };
     M_Draw();
     CHECK_EQ_INT(M_Color(0) >> 24, 0x6d);
     CHECK_EQ_INT(M_Sprite(1), 3 + 0x15);
     M_Teardown();
     M_Setup("popup_alpha_near");
     Ascii_AddPopup((VEC3) { 10.0f, 20.0f, 0.0f }, 1, COLOR_WHITE);
-    g_Player.pos = (VEC3) { 42.0f, 36.0f, 0.0f };
+    fake_PlayerState.pos = (VEC3) { 42.0f, 36.0f, 0.0f };
     M_Draw();
     CHECK_EQ_INT(M_Color(0) >> 24, 0x50);
     M_Teardown();
@@ -339,7 +339,7 @@ TEST(boss_markers_fade_near_the_player_and_turn_blue)
         Ascii_MoveBossMarker(i, (VEC3) { xs[i], 470.0f, 0.0f });
     }
     Ascii_ColorBossMarker(3, true);
-    g_Player.pos.x = 160.0f;
+    fake_PlayerState.pos.x = 160.0f;
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 3);
     CHECK_EQ_INT(M_Sprite(0), 0x106);
@@ -353,7 +353,7 @@ TEST(boss_markers_beyond_64_pixels_stay_dim)
 {
     M_SetupStarted("boss_markers_far", 1u << 6);
     Ascii_MoveBossMarker(0, (VEC3) { 392.0f, 470.0f, 0.0f });
-    g_Player.pos.x = 296.0f;
+    fake_PlayerState.pos.x = 296.0f;
     M_Draw();
     CHECK_EQ_INT(M_Color(0), COLOR_ARGB(0xb0, 0xff, 0xff, 0xff));
     M_Teardown();
@@ -422,7 +422,7 @@ TEST(summary_pulses_during_the_border_with_the_bomb_icon)
     SESSION session = *g_Session;
     session.cherry.plus = 777 + 27000;
     Session_Restore(&session);
-    g_Player.border_state = PLAYER_BORDER_RUNNING;
+    fake_PlayerState.border_state = PLAYER_BORDER_RUNNING;
     M_Draw();
     const int32_t count = GfxRecorder_QuadCount();
     CHECK_EQ_INT(count, 1 + 1 + 1 + 5 + 1);
@@ -440,7 +440,7 @@ TEST(summary_hides_the_bomb_icon_unless_the_border_runs)
 {
     M_SetupStarted("summary_border_pending", 0x38);
     M_ShowSummary();
-    g_Player.border_state = PLAYER_BORDER_PENDING;
+    fake_PlayerState.border_state = PLAYER_BORDER_PENDING;
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1 + 1 + 1 + 1);
     M_Teardown();

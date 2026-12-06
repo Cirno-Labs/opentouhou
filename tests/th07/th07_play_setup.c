@@ -125,7 +125,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     Session_Reset();
     Session_SetStage(1);
     Session_SetDifficulty(1);
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Ascii, 0, sizeof(fake_Ascii));

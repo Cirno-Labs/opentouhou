@@ -405,10 +405,10 @@ static void M_RunMsg(GUI_RESULT *const result)
             m_Msg.scripts[m_Gui.msg.script].instrs[m_Gui.msg.pc].time);
     }
     // Ends a pending Border too, which then awards its bonus.
-    if (g_Player.border_state != PLAYER_BORDER_NONE) {
+    if (g_Player->border_state != PLAYER_BORDER_NONE) {
         Player_EndBorder();
     }
-    if (g_Player.state.value != PLAYER_DYING) {
+    if (g_Player->state.value != PLAYER_DYING) {
         Item_CollectAll();
     }
     switch (M_RunInstrs(result)) {

@@ -419,7 +419,7 @@ static int32_t M_CherryPoints(const ENEMY *const enemy, const int32_t hurt)
 {
     const int32_t stage = g_Session->run.stage;
     const int32_t level = stage >= STAGE_5 ? 10 : stage * 2;
-    const bool focused = g_Player.move.focused;
+    const bool focused = g_Player->move.focused;
     int32_t points = enemy->flags.boss && !focused
         ? hurt / (10 - level / 3) * 10
         : hurt / (30 - level) * 10;
@@ -469,7 +469,7 @@ static int32_t M_SpellCardDamage(const int32_t hurt, const bool by_bomb)
 
 static void M_ApplyDamage(ENEMY *const enemy, int32_t hurt, const bool by_bomb)
 {
-    if ((enemy->flags.boss || !g_Player.move.focused) && !Player_IsBombing()) {
+    if ((enemy->flags.boss || !g_Player->move.focused) && !Player_IsBombing()) {
         int32_t points = M_CherryPoints(enemy, hurt);
         if (g_Session->run.shot_index == 0) {
             // Odd frames take 20 and 30 points down to 10 and 20.
@@ -502,7 +502,7 @@ static void M_ApplyDamage(ENEMY *const enemy, int32_t hurt, const bool by_bomb)
 
 static float M_AngleFromPlayer(const VEC3 pos)
 {
-    return X87_Atan2(pos.y - g_Player.pos.y, pos.x - g_Player.pos.x);
+    return X87_Atan2(pos.y - g_Player->pos.y, pos.x - g_Player->pos.x);
 }
 
 static bool M_InAimWindow(const VEC3 pos)
@@ -518,15 +518,16 @@ static void M_UpdateTargets(const ENEMY *const enemy)
 {
     const VEC3 pos = enemy->move.pos;
     if (enemy->flags.boss) {
-        const VEC3 toward = Vec3_Sub(pos, g_Player.pos);
-        const VEC3 homing = Vec3_Sub(g_Player.homing_target, g_Player.pos);
-        if (!g_Player.target_found || fabsf(homing.x) > fabsf(toward.x)) {
+        const VEC3 toward = Vec3_Sub(pos, g_Player->pos);
+        const VEC3 homing = Vec3_Sub(g_Player->homing_target, g_Player->pos);
+        if (!g_Player->target_found || fabsf(homing.x) > fabsf(toward.x)) {
             Player_SetHomingTarget(pos);
         }
         if (g_Session->run.character == M_AIMING_CHARACTER) {
-            const VEC3 aim = Vec3_Sub(g_Player.aim_target, g_Player.pos);
+            const VEC3 aim = Vec3_Sub(g_Player->aim_target, g_Player->pos);
             if (M_InAimWindow(pos)
-                && (!g_Player.target_found || fabsf(aim.x) > fabsf(toward.x))) {
+                && (!g_Player->target_found
+                    || fabsf(aim.x) > fabsf(toward.x))) {
                 Player_SetAimTarget(pos);
                 Player_MarkTargetFound();
             }
@@ -534,14 +535,14 @@ static void M_UpdateTargets(const ENEMY *const enemy)
             Player_MarkTargetFound();
         }
     }
-    if (g_Player.target_found) {
+    if (g_Player->target_found) {
         return;
     }
-    if (g_Player.homing_target.y < pos.y) {
+    if (g_Player->homing_target.y < pos.y) {
         Player_SetHomingTarget(pos);
     }
     if (g_Session->run.character == M_AIMING_CHARACTER
-        && g_Player.aim_target.y < M_AIM_NONE && M_InAimWindow(pos)) {
+        && g_Player->aim_target.y < M_AIM_NONE && M_InAimWindow(pos)) {
         Player_SetAimTarget(pos);
     }
 }
@@ -820,7 +821,7 @@ static void M_UpdateEnemy(ENEMY *const enemy, const int32_t slot, bool *hit)
 {
     // A halted enemy flashes by the hit of the enemy updated before it.
     if (enemy->flags.halted_by_bomb
-        && (Player_IsBombing() || g_Player.state.value != PLAYER_ALIVE)) {
+        && (Player_IsBombing() || g_Player->state.value != PLAYER_ALIVE)) {
         Timer_SubAt(&enemy->callbacks.timer, 1, GameTime_GetSpeed());
     } else {
         if (!M_RunScript(enemy)) {

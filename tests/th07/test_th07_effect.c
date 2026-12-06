@@ -91,7 +91,7 @@ static void M_Setup(const char *const case_name, const int32_t stage)
 {
     Playfield_Reset();
     Session_Reset();
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
     SETTINGS settings = *g_Settings;
     settings.effects_quality = 2;
@@ -405,7 +405,7 @@ TEST(a_player_aura_follows_the_player_until_its_script_ends)
     Anm_SetScriptEntry(0x2c2, &m_Short);
     EFFECT *const effect =
         Effect_SpawnReserved(EFFECT_PLAYER_AURA, m_Origin, 2, 0);
-    g_Player.pos = (VEC3) { 5.0f, 6.0f, 0.0f };
+    fake_PlayerState.pos = (VEC3) { 5.0f, 6.0f, 0.0f };
     Chain_RunCalc();
     CHECK(effect->pos.x == 5.0f && effect->pos.y == 6.0f);
     Chain_RunCalc();

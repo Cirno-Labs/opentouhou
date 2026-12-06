@@ -124,7 +124,7 @@ static void M_DrawBossMarkers(ASCII_TEXT *const text, const ANM_DRAW *draw)
         if (marker->pos.x < 56.0f || marker->pos.x > 392.0f) {
             continue;
         }
-        const float distance = fabsf(marker->pos.x - 32.0f - g_Player.pos.x);
+        const float distance = fabsf(marker->pos.x - 32.0f - g_Player->pos.x);
         if (distance < 64.0f) {
             Anm_SetAlpha(
                 marker, (uint8_t)X87_Ftol(distance * 128.0f / 64.0f + 48.0f));
@@ -228,8 +228,8 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 static uint8_t M_PopupAlpha(const ASCII_POPUP *const popup)
 {
-    const float dx = g_Player.pos.x - popup->pos.x;
-    const float dy = g_Player.pos.y - popup->pos.y;
+    const float dx = g_Player->pos.x - popup->pos.x;
+    const float dy = g_Player->pos.y - popup->pos.y;
     const int32_t distance = X87_Ftol(dx * dx + dy * dy);
     if (distance > 0x1000) {
         return 0xd0;
@@ -323,7 +323,7 @@ static void M_DrawSummary(ASCII_TEXT *const text, ANM_DRAW *const draw)
     digit->pos.y = text->summary.pos.y + 2.0f;
     const int32_t plus = g_Session->cherry.plus - offset;
     float step;
-    if (g_Player.border_state != PLAYER_BORDER_NONE) {
+    if (g_Player->border_state != PLAYER_BORDER_NONE) {
         int32_t pulse = plus % 4000;
         if (pulse >= 2000) {
             pulse = 4000 - pulse;
@@ -343,7 +343,7 @@ static void M_DrawSummary(ASCII_TEXT *const text, ANM_DRAW *const draw)
     M_DrawSummaryNumber(text, plus, 10000, 5, step, draw);
     digit->scale_x = 1.0f;
     digit->scale_y = 1.0f;
-    if (g_Player.border_state == PLAYER_BORDER_RUNNING) {
+    if (g_Player->border_state == PLAYER_BORDER_RUNNING) {
         text->summary_bomb_icon.pos = text->summary.pos;
         text->summary_bomb_icon.pos.x += 24.0f;
         text->summary_bomb_icon.pos.y += 8.0f;

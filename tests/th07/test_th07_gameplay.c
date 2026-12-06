@@ -263,8 +263,8 @@ static void M_Setup(void)
     GameTime_SlowDown(0.5f);
     const SETTINGS settings = { .lives = 3 };
     Settings_Set(&settings);
-    memset(&g_Player, 0, sizeof(g_Player));
-    g_Player.shot_type.bombs = 3.0f;
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    fake_PlayerState.shot_type.bombs = 3.0f;
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_Item, 0, sizeof(fake_Item));

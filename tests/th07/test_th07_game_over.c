@@ -53,7 +53,7 @@ static void M_Setup(void)
     Playfield_Reset();
     Session_Reset();
     Progress_Reset();
-    memset(&g_Player, 0, sizeof(g_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     FakeShell_Reset();
     g_FakeShell.wall_clock = 5000;
@@ -261,7 +261,7 @@ TEST(game_over_continue_resets_the_run_and_counts_the_continue)
     session.cherry.offset = 321;
     session.cherry.value = 40000;
     Session_Restore(&session);
-    g_Player.shot_type.bombs = 3.0f;
+    fake_PlayerState.shot_type.bombs = 3.0f;
     M_Open();
     for (int32_t i = 0; i < 30; i++) {
         M_Update(0);

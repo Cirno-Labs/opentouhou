@@ -1,6 +1,6 @@
 // Implements th07/player/player.h: answers the aim and contact
-// queries from fake_Player and records them there; there is no player to
-// move.
+// queries from fake_Player and the damage queries from fake_PlayerShots,
+// and records them there; there is no player to move.
 #include "th07/player.h"
 
 #include "tests/th07/fakes/fake.h"
@@ -8,8 +8,10 @@
 
 #include "core/base/utils.h"
 
-PLAYER g_Player;
+PLAYER fake_PlayerState;
+const PLAYER *const g_Player = &fake_PlayerState;
 FAKE_PLAYER fake_Player;
+FAKE_PLAYER_SHOTS fake_PlayerShots;
 
 RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
 {
@@ -83,7 +85,7 @@ void Player_StartBorder(void)
 void Player_AddCherry(const int32_t amount)
 {
     Session_AddCherry(amount);
-    if (amount > 0 && g_Player.border_state == PLAYER_BORDER_NONE
+    if (amount > 0 && fake_PlayerState.border_state == PLAYER_BORDER_NONE
         && Session_FillBorder(amount)) {
         Player_StartBorder();
     }
@@ -106,15 +108,26 @@ bool Player_IsBombing(void)
 
 void Player_SetHomingTarget(const VEC3 pos)
 {
-    g_Player.homing_target = pos;
+    fake_PlayerState.homing_target = pos;
 }
 
 void Player_SetAimTarget(const VEC3 pos)
 {
-    g_Player.aim_target = pos;
+    fake_PlayerState.aim_target = pos;
 }
 
 void Player_MarkTargetFound(void)
 {
-    g_Player.target_found = true;
+    fake_PlayerState.target_found = true;
+}
+
+int32_t Player_CalcDamage(
+    const VEC3 pos, const VEC3 size, bool *const hit_by_bomb)
+{
+    fake_PlayerShots.damage_count++;
+    if (fake_PlayerShots.on_calc_damage != nullptr) {
+        return fake_PlayerShots.on_calc_damage(pos, size, hit_by_bomb);
+    }
+    *hit_by_bomb = fake_PlayerShots.hit_by_bomb;
+    return fake_PlayerShots.damage;
 }

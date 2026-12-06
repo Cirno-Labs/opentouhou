@@ -180,7 +180,7 @@ static bool M_CollectBigPower(
 // below the line.
 static int32_t M_PointValue(const ITEM *const item)
 {
-    const float line = g_Player.shot_type.item_line;
+    const float line = g_Player->shot_type.item_line;
     if (item->pos.y < line || item->full_value) {
         return M_POINT_VALUE;
     }
@@ -189,7 +189,7 @@ static int32_t M_PointValue(const ITEM *const item)
 
 static uint32_t M_PointColor(const ITEM *const item)
 {
-    return item->pos.y < g_Player.shot_type.item_line || item->full_value
+    return item->pos.y < g_Player->shot_type.item_line || item->full_value
         ? M_YELLOW
         : COLOR_WHITE;
 }
@@ -287,7 +287,7 @@ static int32_t M_GrazeValue(void)
 static void M_CollectStar(
     const ITEM *const item, const int32_t slot, int32_t *const amount)
 {
-    *amount = g_Player.state.bomb_started ? 100 : M_GrazeValue();
+    *amount = g_Player->state.bomb_started ? 100 : M_GrazeValue();
     Ascii_AddPopup2(item->pos, *amount, COLOR_WHITE);
     Session_AddScore(*amount);
     if (!Player_IsBombing()) {
@@ -380,14 +380,14 @@ static bool M_IsPulled(const ITEM *const item)
 {
     const bool above_line = (M_Power() >= M_FULL_POWER
                              || g_Session->run.difficulty >= DIFFICULTY_EXTRA)
-        && g_Player.pos.y < g_Player.shot_type.item_line;
+        && g_Player->pos.y < g_Player->shot_type.item_line;
     return item->state == ITEM_HOMING || above_line
-        || g_Player.border_state == PLAYER_BORDER_RUNNING;
+        || g_Player->border_state == PLAYER_BORDER_RUNNING;
 }
 
 static void M_Pull(ITEM *const item)
 {
-    if (g_Player.state.value == PLAYER_RESPAWNING) {
+    if (g_Player->state.value == PLAYER_RESPAWNING) {
         // Drops the item from a slow rise, at its sideways speed.
         item->velocity.y = M_RISE_SPEED;
         item->state = ITEM_FALLING;
@@ -395,10 +395,10 @@ static void M_Pull(ITEM *const item)
     }
     const float angle = Player_GetAngleFrom(item->pos);
     X87_SinCosScale(
-        angle, g_Player.shot_type.item_pull_speed, &item->velocity.x,
+        angle, g_Player->shot_type.item_pull_speed, &item->velocity.x,
         &item->velocity.y);
     item->state = ITEM_HOMING;
-    if (g_Player.border_state == PLAYER_BORDER_RUNNING) {
+    if (g_Player->border_state == PLAYER_BORDER_RUNNING) {
         item->full_value = true;
     }
 }
@@ -471,7 +471,7 @@ void Item_Reset(void)
 
 ITEM_RESULT Item_Update(void)
 {
-    const float collect = g_Player.shot_type.item_collect_size;
+    const float collect = g_Player->shot_type.item_collect_size;
     const VEC3 size = { collect, collect, 16.0f };
     int32_t first = 0;
     if (m_ClearAsked) {
