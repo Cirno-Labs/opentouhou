@@ -8,7 +8,6 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/menu.h"
-#include "th02/program.h"
 #include "th02/settings.h"
 #include "th02/wait.h"
 

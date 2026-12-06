@@ -6,7 +6,6 @@
 #include "th02/assets/loaders/fonts.h"
 #include "th02/assets/loaders/saves.h"
 #include "th02/scene.h"
-#include "th02/scenes/title.h"
 #include "th02/session.h"
 
 #include "shell/game.h"
