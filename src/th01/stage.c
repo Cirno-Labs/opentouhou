@@ -5,10 +5,9 @@
 #include "th01/hud.h"
 #include "th01/items.h"
 #include "th01/pellets.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -85,8 +84,7 @@ void Stage_HitTestCards(void)
             || (g_Player->bomb_damaging
                 && g_Player->bomb_frame % (uint32_t)objects->card_count
                     == (uint32_t)i
-                && MasterRng_Next(&g_Rng) % 4 != 0
-                && card->flag == STAGE_CARD_ALIVE)) {
+                && Random_U15() % 4 != 0 && card->flag == STAGE_CARD_ALIVE)) {
             card->flag = STAGE_CARD_FLIPPING;
             const bool lunatic = (DIFFICULTY)g_Session->settings.difficulty
                 == DIFFICULTY_LUNATIC;

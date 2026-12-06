@@ -11,7 +11,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/scenes/route_select.h"
 #include "th01/stage_group.h"
 #include "th01/stage_objects.h"

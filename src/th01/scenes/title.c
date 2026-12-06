@@ -6,7 +6,7 @@
 #include "th01/input.h"
 #include "th01/menu.h"
 #include "th01/program.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
@@ -14,7 +14,6 @@
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
-#include "pc98/zun/master_rng.h"
 
 #include <string.h>
 
@@ -90,7 +89,7 @@ static void M_Lines(void)
     for (int32_t i = 0; i < 2; i++) {
         int32_t y;
         do {
-            y = MasterRng_Next(&g_Rng) % VIDEO_HEIGHT;
+            y = Random_U15() % VIDEO_HEIGHT;
         } while (m_Title.drawn_rows[y]);
         m_Title.drawn_rows[y] = true;
         m_Title.line_y[i] = y;
@@ -106,7 +105,7 @@ static void M_Window(void)
     Palette_Import(&m_Title.palette.resource, g_Assets->title.window.palette);
     Video_CopyRect(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
     m_Title.phase = M_MAIN;
-    Rng_Seed(g_Session->frame_rand);
+    Random_Seed(g_Session->frame_rand);
     Menu_Begin(MENU_PAGE_MAIN, 4, 0, 0, true);
 }
 
@@ -179,7 +178,7 @@ static RESULT M_Begin(const SCENE from)
     m_Title.phase = M_FADE;
     Menu_End();
     Session_Reseed(0);
-    Rng_Seed(1);
+    Random_Seed(1);
     Options_Init();
     Palette_Init(&m_Title.palette);
     Video_SelectDrawingPage(1);

@@ -12,14 +12,13 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/stage_group.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 #include "pc98/zun/sprite_sheet.h"
@@ -546,7 +545,7 @@ static void M_InitHop(const MIMA_ASSETS *const assets, const PTN *const miko)
 {
     m_Mima.hop = 255;
     m_Mima.spread_interval = 4;
-    m_Mima.direction = (uint8_t)(MasterRng_Next(&g_Rng) % 2);
+    m_Mima.direction = (uint8_t)(Random_U15() % 2);
     m_Mima.spread_speed = 16;
 }
 
@@ -647,14 +646,14 @@ static void M_Pillars(const MIMA_ASSETS *const assets, const PTN *const miko)
             m_Mima.pillar_time[i] = 128;
             m_Mima.pillar_bottom[i] = 400;
         }
-        m_Mima.pillar_x[0] = (int16_t)(16 + MasterRng_Next(&g_Rng) % 48);
-        m_Mima.pillar_x[1] = (int16_t)(624 - MasterRng_Next(&g_Rng) % 48);
-        m_Mima.pillar_x[2] = (int16_t)(64 + MasterRng_Next(&g_Rng) % 224);
-        m_Mima.pillar_x[3] = (int16_t)(336 + MasterRng_Next(&g_Rng) % 224);
-        m_Mima.pillar_x[4] = (int16_t)(128 + MasterRng_Next(&g_Rng) % 160);
-        m_Mima.pillar_x[5] = (int16_t)(336 + MasterRng_Next(&g_Rng) % 160);
-        m_Mima.pillar_x[6] = (int16_t)(64 + MasterRng_Next(&g_Rng) % 224);
-        m_Mima.pillar_x[7] = (int16_t)(336 + MasterRng_Next(&g_Rng) % 224);
+        m_Mima.pillar_x[0] = (int16_t)(16 + Random_U15() % 48);
+        m_Mima.pillar_x[1] = (int16_t)(624 - Random_U15() % 48);
+        m_Mima.pillar_x[2] = (int16_t)(64 + Random_U15() % 224);
+        m_Mima.pillar_x[3] = (int16_t)(336 + Random_U15() % 224);
+        m_Mima.pillar_x[4] = (int16_t)(128 + Random_U15() % 160);
+        m_Mima.pillar_x[5] = (int16_t)(336 + Random_U15() % 160);
+        m_Mima.pillar_x[6] = (int16_t)(64 + Random_U15() % 224);
+        m_Mima.pillar_x[7] = (int16_t)(336 + Random_U15() % 224);
         m_Mima.pattern_state = Boss_ByDifficulty(40, 45, 50, 55);
         Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
     }

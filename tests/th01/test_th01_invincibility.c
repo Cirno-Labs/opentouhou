@@ -2,7 +2,7 @@
 #include "tests/th01/th01_sprites.h"
 #include "th01/invincibility.h"
 #include "th01/player/character.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -56,16 +56,16 @@ TEST(sprite_restart_draws_three_random_values_per_new_slot)
     INVINCIBILITY_ASSETS assets = {};
     Player_Init();
     Player_MoveTo(300);
-    g_Rng = 41;
+    Random_Seed(41);
     Invincibility_UpdateAndRender(&state, &assets);
     CHECK_EQ_INT(state.frame[0], 255);
     const size_t used = arena.used;
     const INVINCIBILITY before = state;
     Invincibility_UpdateAndRender(&state, &assets);
     CHECK_EQ_INT(memcmp(&state, &before, sizeof(state)), 0);
-    CHECK_EQ_INT(g_Rng, 41);
+    CHECK_EQ_INT(g_Random->seed, 41);
     Player_BecomeInvincible();
-    uint32_t expected = g_Rng;
+    uint32_t expected = g_Random->seed;
     INVINCIBILITY expected_state = {};
     for (int32_t i = 0; i < 8; i++) {
         expected_state.left[i] =
@@ -74,13 +74,13 @@ TEST(sprite_restart_draws_three_random_values_per_new_slot)
         expected_state.frame[i] = (int16_t)(MasterRng_Next(&expected) % 7 + 2);
     }
     Invincibility_UpdateAndRender(&state, &assets);
-    CHECK_EQ_INT(g_Rng, expected);
+    CHECK_EQ_INT(g_Random->seed, expected);
     CHECK_EQ_INT(memcmp(&state, &expected_state, sizeof(state)), 0);
     CHECK_EQ_INT(arena.used, used);
     Player_EndInvincibility();
     Invincibility_UpdateAndRender(&state, &assets);
     CHECK_EQ_INT(state.frame[0], 255);
-    CHECK_EQ_INT(g_Rng, expected);
+    CHECK_EQ_INT(g_Random->seed, expected);
     Arena_Free(&arena);
 }
 
@@ -93,7 +93,7 @@ TEST(rect_restore_keeps_the_original_word_width)
     INVINCIBILITY state = {};
     INVINCIBILITY_ASSETS assets = {};
     Player_Init();
-    g_Rng = 1;
+    Random_Seed(1);
     for (int32_t i = 0; i < 8; i++) {
         state.left[i] = 1;
         state.top[i] = 100;
@@ -101,6 +101,6 @@ TEST(rect_restore_keeps_the_original_word_width)
     Invincibility_UpdateAndRender(&state, &assets);
     CHECK_EQ_INT(g_Video->pages[0][100 * 640 + 31], 7);
     CHECK_EQ_INT(g_Video->pages[0][100 * 640 + 32], 0);
-    CHECK_EQ_INT(g_Rng, 1);
+    CHECK_EQ_INT(g_Random->seed, 1);
     Arena_Free(&arena);
 }

@@ -13,7 +13,7 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/stage_group.h"
@@ -21,7 +21,6 @@
 #include "th01/wave.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 #include "pc98/zun/sprite_sheet.h"
@@ -232,14 +231,14 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Elis.status.hp = 14;
     m_Elis.finished = false;
     HudHp_Begin(6, 10);
-    Rng_Seed(g_Session->frame_rand);
+    Random_Seed(g_Session->frame_rand);
     Pellets_Interlace();
     Particles_Init();
 }
 
 static uint16_t M_Random(const ELIS_ASSETS *const assets, const PTN *const miko)
 {
-    return MasterRng_Next(&g_Rng);
+    return Random_U15();
 }
 
 static int16_t M_CenterX(const int16_t form)

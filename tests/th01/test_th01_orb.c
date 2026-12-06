@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th01/th01_video.h"
 #include "th01/orb.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/memory.h"
 
@@ -75,13 +75,13 @@ TEST(gravity_keeps_stored_clamp_separate_from_extended_displacement)
 TEST(force_modes_keep_rounding_frame_and_immediate_rules)
 {
     M_Fresh();
-    g_Rng = 42;
+    Random_Seed(42);
     M_SetVelocityY(0x1.3fd7025f9f050p1);
     M_SetForce(g_Orb->force, 16);
     Orb_NewForce(ORB_FORCE_SURFACE, 123.0);
     CHECK(g_Orb->force == -0x1.f2f34124876e4p0);
     CHECK_EQ_INT(g_Orb->force_frame, 0);
-    CHECK_EQ_INT(g_Rng, 42);
+    CHECK_EQ_INT(g_Random->seed, 42);
     M_SetVelocityY(-3.25);
     M_SetForce(g_Orb->force, (uint16_t)-7);
     Orb_NewForce(ORB_FORCE_TOP, 123.0);
@@ -100,7 +100,7 @@ TEST(force_modes_keep_rounding_frame_and_immediate_rules)
 TEST(top_force_from_zero_speed_is_negative_zero)
 {
     M_Fresh();
-    g_Rng = 1;
+    Random_Seed(1);
     uint64_t bits;
     M_SetVelocityY(0.0);
     Orb_NewForce(ORB_FORCE_TOP, 0.0);
@@ -124,17 +124,17 @@ TEST(surface_rng_draws_twice_and_second_can_override_left)
         M_Fresh();
         Orb_SetVelocityX(ORB_X_STILL);
         M_SetForce(g_Orb->force, 16);
-        g_Rng = cases[i].seed;
+        Random_Seed(cases[i].seed);
         Orb_NewForce(ORB_FORCE_SURFACE, 0.0);
         CHECK_EQ_INT(g_Orb->velocity_x, cases[i].velocity);
-        CHECK_EQ_INT(g_Rng, cases[i].after);
+        CHECK_EQ_INT(g_Random->seed, cases[i].after);
     }
     M_Fresh();
     Orb_SetVelocityX(ORB_X_STILL);
     M_SetForce(g_Orb->force, 17);
-    g_Rng = 1663;
+    Random_Seed(1663);
     Orb_NewForce(ORB_FORCE_SURFACE, 0.0);
-    CHECK_EQ_INT(g_Rng, 1663);
+    CHECK_EQ_INT(g_Random->seed, 1663);
     CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_STILL);
 }
 
@@ -174,7 +174,7 @@ TEST(flight_sequence_applies_force_age_before_motion_and_wraps_last_image)
     };
     static const int16_t images[] = { 0, 0, 1, 1, 1, 2, 2, 2, 3, 0, 0, 0 };
     M_Fresh();
-    g_Rng = 1;
+    Random_Seed(1);
     bool bottom = false;
     for (size_t i = 0; i < sizeof(tops) / sizeof(*tops); i++) {
         Orb_AdvanceForceFrame();
@@ -184,7 +184,7 @@ TEST(flight_sequence_applies_force_age_before_motion_and_wraps_last_image)
         CHECK_EQ_INT(Orb_Image(), images[i]);
     }
     CHECK(!bottom);
-    CHECK_EQ_INT(g_Rng, 1);
+    CHECK_EQ_INT(g_Random->seed, 1);
     Orb_SetVelocityX(ORB_X_RIGHT_4);
     Orb_AdvanceMotion();
     Orb_AdvanceMotion();
@@ -200,7 +200,7 @@ TEST(flight_sequence_applies_force_age_before_motion_and_wraps_last_image)
 TEST(boundary_bounces_use_strict_tests_and_report_only_the_bottom)
 {
     M_Fresh();
-    g_Rng = 1;
+    Random_Seed(1);
     Orb_SetTop(367);
     M_SetForce(1, 0);
     CHECK(!Orb_AdvanceMotion());
@@ -222,7 +222,7 @@ TEST(boundary_bounces_use_strict_tests_and_report_only_the_bottom)
 TEST(portal_suspends_motion_but_preserves_main_loop_force_age)
 {
     M_Fresh();
-    g_Rng = 1;
+    Random_Seed(1);
     for (int i = 0; i < INT16_MAX; i++) {
         Orb_AdvanceMotion();
     }
@@ -245,7 +245,7 @@ TEST(portal_suspends_motion_but_preserves_main_loop_force_age)
 TEST(player_contact_uses_strict_deltas_and_both_invincibility_flags)
 {
     M_Fresh();
-    g_Rng = 1;
+    Random_Seed(1);
     ORB_PLAYER player = { .left = g_Orb->left, .top = g_Orb->top };
     CHECK(Orb_PlayerHitTest(&player, 0));
     player.left += 24;
@@ -261,13 +261,13 @@ TEST(player_contact_uses_strict_deltas_and_both_invincibility_flags)
     player.invincible = false;
     player.invincible_against_orb = true;
     CHECK(!Orb_PlayerHitTest(&player, 0));
-    CHECK_EQ_INT(g_Rng, 1);
+    CHECK_EQ_INT(g_Random->seed, 1);
 }
 
 TEST(player_repulsion_keeps_center_rng_bug_and_enum_order)
 {
     M_Fresh();
-    g_Rng = 5;
+    Random_Seed(5);
     ORB_PLAYER player = {
         .left = g_Orb->left,
         .top = g_Orb->top,
@@ -276,11 +276,11 @@ TEST(player_repulsion_keeps_center_rng_bug_and_enum_order)
     CHECK(!Orb_PlayerHitTest(&player, 3));
     CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_LEFT_4);
     CHECK(g_Orb->force == -12.0);
-    CHECK_EQ_INT(g_Rng, 2099511571);
-    g_Rng = 1;
+    CHECK_EQ_INT(g_Random->seed, 2099511571);
+    Random_Seed(1);
     CHECK(!Orb_PlayerHitTest(&player, 1));
     CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_STILL);
-    CHECK_EQ_INT(g_Rng, 2156045615);
+    CHECK_EQ_INT(g_Random->seed, 2156045615);
     static const ORB_VELOCITY_X speeds[] = {
         ORB_X_STILL, ORB_X_LEFT_4, ORB_X_RIGHT_4, ORB_X_RIGHT_8, ORB_X_LEFT_8,
     };
@@ -289,10 +289,10 @@ TEST(player_repulsion_keeps_center_rng_bug_and_enum_order)
         CHECK_EQ_INT(g_Orb->velocity_x, speeds[i]);
         CHECK(g_Orb->force == -10.0);
     }
-    const uint32_t after = g_Rng;
+    const uint32_t after = g_Random->seed;
     player.left += 40;
     CHECK(!Orb_PlayerHitTest(&player, 3));
-    CHECK_EQ_INT(g_Rng, after);
+    CHECK_EQ_INT(g_Random->seed, after);
     CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_LEFT_8);
     player.left--;
     player.top += 31;

@@ -4,13 +4,12 @@
 #include "th01/display/tram.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -54,7 +53,7 @@ static void M_Rain(void)
         return;
     }
     for (uint32_t i = 0; i <= (uint32_t)g_Session->settings.difficulty; i++) {
-        const int16_t left = (int16_t)(MasterRng_Next(&g_Rng) % 640);
+        const int16_t left = (int16_t)(Random_U15() % 640);
         Pellets_AddGroup(
             g_Session->settings.difficulty, left, 64, PELLET_GROUP_RANDOM_WIDE,
             48);

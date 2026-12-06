@@ -9,14 +9,13 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/stage_group.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 
@@ -604,7 +603,7 @@ static void M_LeftLasers(
     if (m_Kikuri.status.frame >= 250 && m_Kikuri.status.frame <= 400
         && (m_Kikuri.status.frame - 250) % 30 == 0) {
         Audio_PlayEffect(SOUND_EFFECT_LASER);
-        const int16_t offset = (int16_t)(MasterRng_Next(&g_Rng) % 120 - 60);
+        const int16_t offset = (int16_t)(Random_U15() % 120 - 60);
         M_Laser(
             assets, miko, (m_Kikuri.status.frame - 250) / 30, 307,
             Math16_Wrap(g_Player->left + offset), m_Kikuri.pattern_state, 4);
@@ -650,7 +649,7 @@ static void M_VerticalLasers(
     if (m_Kikuri.status.frame % 10 == 0) {
         const int32_t i = (m_Kikuri.status.frame - 100) / 10;
         const int16_t offset =
-            (int16_t)(MasterRng_Next(&g_Rng) % (m_Kikuri.random_range * 2 + 1)
+            (int16_t)(Random_U15() % (m_Kikuri.random_range * 2 + 1)
                       - m_Kikuri.random_range);
         const int16_t x = Math16_Wrap(i * 64 + offset);
         ShootoutLasers_Spawn(

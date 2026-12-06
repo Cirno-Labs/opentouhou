@@ -18,7 +18,7 @@
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/scene.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
@@ -110,7 +110,7 @@ static void M_StartFrames(void)
 {
     g_Gameplay.wait_for_shot = false;
     Input_Consume(GAME_INPUT_PRESS_SHOT);
-    Rng_Seed(g_Session->frame_rand);
+    Random_Seed(g_Session->frame_rand);
     Input_OpenBombWindow();
     Stage_StartFrames();
     m_LifePhase = GP_LIFE_FRAME_BEGIN;

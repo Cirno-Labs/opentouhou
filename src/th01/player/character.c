@@ -4,7 +4,7 @@
 #include "th01/hud.h"
 #include "th01/pellets.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"

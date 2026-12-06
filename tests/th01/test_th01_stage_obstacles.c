@@ -8,7 +8,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/player/shots.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
@@ -42,7 +42,7 @@ static void M_Init(CASE *const state)
     Orb_UpdateVelocityY();
     Orb_NewForce(ORB_FORCE_IMMEDIATE, -8);
     Orb_Teleport(500, 350);
-    g_Rng = 1;
+    Random_Seed(1);
     Arena_Init(&state->arena, "stage obstacles", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
     state->sprites =
@@ -59,10 +59,10 @@ static void M_Init(CASE *const state)
 static void M_Begin(CASE *const state)
 {
     const STAGE_DATA data = { .stages = state->layouts };
-    const uint32_t rng = g_Rng;
+    const uint32_t rng = g_Random->seed;
     StageObjects_Init(
         &data, 0, true, Arena_Allocator(&state->arena), &state->sprites);
-    g_Rng = rng;
+    Random_Seed(rng);
     memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 2, VIDEO_PAGE_SIZE);
     Video_SelectDrawingPage(0);
@@ -171,7 +171,7 @@ TEST(turret_types_difficulty_intervals_rng_and_reset_order)
             M_Begin(&state);
             const size_t used = state.arena.used;
             const int32_t interval = type < 8 ? 200 : 100;
-            const uint32_t initial_rng = g_Rng;
+            const uint32_t initial_rng = g_Random->seed;
             for (int32_t frame = 1; frame <= interval + 17; frame++) {
                 Stage_UpdateObstacles(&state.sprites, false);
                 CHECK_EQ_INT(
@@ -189,7 +189,7 @@ TEST(turret_types_difficulty_intervals_rng_and_reset_order)
             if (difficulty != 0 && (type - 2) % 6 == 1) {
                 MasterRng_Next(&expected);
             }
-            CHECK_EQ_INT(g_Rng, expected);
+            CHECK_EQ_INT(g_Random->seed, expected);
             const int32_t pellets = M_Pellets();
             for (int32_t frame = 0; frame < interval + 9; frame++) {
                 Stage_UpdateObstacles(&state.sprites, false);
@@ -233,7 +233,7 @@ TEST(portal_counts_destinations_rng_and_exact_keyframes)
         for (uint32_t seed = 1; seed < 40; seed++) {
             CASE state;
             M_Init(&state);
-            g_Rng = seed;
+            Random_Seed(seed);
             for (int32_t i = 0; i < count * 2; i++) {
                 state.layouts[0].cells[2][i * 2].obstacle =
                     i % 2 == 0 ? STAGE_DATA_PORTAL : STAGE_DATA_BUMPER;
@@ -257,7 +257,7 @@ TEST(portal_counts_destinations_rng_and_exact_keyframes)
                 CHECK_EQ_INT(g_Orb->in_portal, frame < 40);
                 CHECK_EQ_INT(g_StageObjects->portal_active, frame < 60);
                 CHECK_EQ_INT(
-                    g_Rng,
+                    g_Random->seed,
                     frame < 20 //
                         ? seed
                         : frame < 40 //
@@ -359,11 +359,11 @@ TEST(turret_pellets_precede_the_following_portal)
     CHECK_EQ_INT(g_StageObjects->entered_portal, 1);
     CHECK(g_Orb->in_portal);
     CHECK_EQ_INT(M_Pellets(), 0);
-    uint32_t expected = g_Rng;
+    uint32_t expected = g_Random->seed;
     CHECK_EQ_INT(M_Destination(&state, 1, &expected), 1);
     Stage_UpdateObstacles(&state.sprites, false);
     CHECK_EQ_INT(M_Pellets(), 1);
-    CHECK_EQ_INT(g_Rng, expected);
+    CHECK_EQ_INT(g_Random->seed, expected);
     CHECK_EQ_INT(g_StageObjects->destination_left, 128);
     Arena_Free(&state.arena);
 }

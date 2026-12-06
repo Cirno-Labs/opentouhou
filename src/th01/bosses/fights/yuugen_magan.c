@@ -11,13 +11,12 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/rng.h"
+#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
 #include "th01/stage_group.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 
@@ -502,7 +501,7 @@ static void M_Missiles(
     if (m_YuugenMagan.status.frame == 100 || m_YuugenMagan.subphase % 4 == 1) {
         if (m_YuugenMagan.subphase == 0) {
             m_YuugenMagan.subphase =
-                (int16_t)((MasterRng_Next(&g_Rng) % (clock ? 2 : 3)) * 4 + 1);
+                (int16_t)((Random_U15() % (clock ? 2 : 3)) * 4 + 1);
             m_YuugenMagan.target_left = Math16_Wrap(g_Player->left - 8);
             m_YuugenMagan.angle =
                 (uint8_t)(Math16_Angle(
