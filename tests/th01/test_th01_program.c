@@ -8,12 +8,12 @@
 #include "th01/assets/loaders/ending.h"
 #include "th01/assets/loaders/options.h"
 #include "th01/assets/loaders/title.h"
+#include "th01/high_scores.h"
 #include "th01/program.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
-#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 
@@ -56,7 +56,7 @@ typedef struct {
         switch_begins;
     // The event that the faked title notifies on its next update.
     SCENE_EVENT title_event;
-    SCORE_CONTEXT score_context;
+    HIGH_SCORES_CONTEXT score_context;
     HIGH_SCORE score_entry;
     HIGH_SCORES *high_scores;
     const ARENA *arena;
@@ -184,15 +184,15 @@ RESULT ScoreData_WriteSaves(HIGH_SCORES *high_scores)
     return OK;
 }
 
-RESULT Score_LoadAssets(
+RESULT HighScores_LoadAssets(
     VFS *vfs, VFS *user_files, const FONT_ROM *rom, const ALLOCATOR *allocator,
-    SCORE_ASSETS *out)
+    HIGH_SCORES_ASSETS *out)
 {
     MUST(ScoreData_Load(vfs, user_files, &m_Saves));
     return M_Asset();
 }
 
-void Score_SyncSession(void)
+void HighScores_SyncSession(void)
 {
     TestSession_Edit()->table_high_score =
         (uint32_t)m_Saves.lists[g_Session->settings.difficulty]
@@ -200,7 +200,7 @@ void Score_SyncSession(void)
             .score;
 }
 
-RESULT Score_FlushSaves(void)
+RESULT HighScores_FlushSaves(void)
 {
     return ScoreData_WriteSaves(&m_Saves);
 }
@@ -225,7 +225,7 @@ static void M_TitleUpdate(void)
     if (event == SCENE_EVENT_START) {
         Session_Reseed(1);
         Session_Begin(SESSION_START, g_Settings);
-        Score_SyncSession();
+        HighScores_SyncSession();
     } else if (event == SCENE_EVENT_SHUTDOWN && m_Fixture.queue_on_quit) {
         m_Fixture.high_scores->pending[0] = true;
     }
@@ -244,20 +244,20 @@ const SCENE_STRATEGY g_SceneOptions = {
     .update = M_TitleUpdate,
 };
 
-void Score_End(void)
+void HighScores_End(void)
 {
 }
 
-void Score_Begin(
-    const SCORE_ASSETS *assets, SCORE_CONTEXT context, int32_t difficulty,
-    const HIGH_SCORE *entry)
+void HighScores_Begin(
+    const HIGH_SCORES_ASSETS *assets, HIGH_SCORES_CONTEXT context,
+    int32_t difficulty, const HIGH_SCORE *entry)
 {
     m_Fixture.score_context = context;
     m_Fixture.score_entry = *entry;
     m_Fixture.score_begins++;
 }
 
-bool Score_Tick(const INPUT_SAMPLE *input)
+bool HighScores_Tick(const INPUT_SAMPLE *input)
 {
     m_Fixture.score_ticks++;
     if (m_Fixture.finish_score) {
@@ -490,7 +490,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     }
     CHECK_EQ_INT(SceneTest_Top(), SCENE_SCORE_ENTRY);
     CHECK_EQ_INT(m_Fixture.score_begins, 1);
-    CHECK_EQ_INT(m_Fixture.score_context, SCORE_GAMEOVER);
+    CHECK_EQ_INT(m_Fixture.score_context, HIGH_SCORES_GAMEOVER);
     CHECK_EQ_INT(m_Fixture.score_entry.score, 12345);
     CHECK_EQ_INT(m_Fixture.score_entry.stage, 5);
     CHECK_EQ_STR(m_Fixture.score_entry.route, "社");
@@ -517,7 +517,7 @@ TEST(ending_registration_saves_before_switching_back_to_opening)
     m_Fixture.finish_ending = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(SceneTest_Top(), SCENE_SCORE_ENTRY);
-    CHECK_EQ_INT(m_Fixture.score_context, SCORE_ENDING);
+    CHECK_EQ_INT(m_Fixture.score_context, HIGH_SCORES_ENDING);
     CHECK_EQ_INT(m_Fixture.score_entry.score, 12345);
     CHECK_EQ_INT(m_Fixture.score_entry.stage, 50);
     CHECK_EQ_STR(m_Fixture.score_entry.route, "完");

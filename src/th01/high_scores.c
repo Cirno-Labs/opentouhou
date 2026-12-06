@@ -1,4 +1,4 @@
-#include "th01/score.h"
+#include "th01/high_scores.h"
 
 #include "th01/assets/loaders/fonts.h"
 #include "th01/display/draw.h"
@@ -10,18 +10,18 @@
 #include <string.h>
 
 typedef enum {
-    SCORE_FADE_WAIT,
-    SCORE_ENTRY_INPUT,
-    SCORE_ENTRY_DELAY,
-    SCORE_RELEASE,
-    SCORE_DONE,
-} SCORE_PHASE;
+    HIGH_SCORES_FADE_WAIT,
+    HIGH_SCORES_ENTRY_INPUT,
+    HIGH_SCORES_ENTRY_DELAY,
+    HIGH_SCORES_RELEASE,
+    HIGH_SCORES_DONE,
+} HIGH_SCORES_PHASE;
 
 typedef struct {
     PALETTE_FADE fade;
     VSYNC_WAIT wait;
-    SCORE_CONTEXT context;
-    SCORE_PHASE phase;
+    HIGH_SCORES_CONTEXT context;
+    HIGH_SCORES_PHASE phase;
     int32_t difficulty;
     int32_t place;
     int32_t row;
@@ -29,12 +29,12 @@ typedef struct {
     int32_t cursor;
     int32_t inputs;
     char slots[8][9];
-} SCORE_SCENE;
+} HIGH_SCORES_ENTRY;
 
 static HIGH_SCORES m_HighScores;
-static SCORE_SCENE m_Registration;
+static HIGH_SCORES_ENTRY m_Registration;
 
-static const SCORE_ASSETS *m_ScoreAssets;
+static const HIGH_SCORES_ASSETS *m_Assets;
 
 static const char *const m_DifficultyLabels[] = {
     "　イージー　",
@@ -106,7 +106,7 @@ static void M_TableText(
         .reverse = reverse,
         .clear_background = clear,
     };
-    Draw_Text(&m_ScoreAssets->font, text, left, top, color, &style);
+    Draw_Text(&m_Assets->font, text, left, top, color, &style);
 }
 
 static void M_EntryScore(
@@ -156,7 +156,7 @@ static void M_Name(void)
 
 static void M_Initial(void)
 {
-    const bool gameover = m_Registration.context == SCORE_GAMEOVER;
+    const bool gameover = m_Registration.context == HIGH_SCORES_GAMEOVER;
     Video_SelectDrawingPage(1);
     M_TableText(m_Title, 0, gameover ? 384 : 0, 7, DRAW_TEXT_BOLD, false, true);
     M_TableText(
@@ -197,7 +197,7 @@ static void M_Initial(void)
     Input_ResetGame();
     if (m_Registration.place == HIGH_SCORE_LIST_SIZE) {
         Input_HoldConfirm();
-        m_Registration.phase = SCORE_RELEASE;
+        m_Registration.phase = HIGH_SCORES_RELEASE;
         return;
     }
     for (int32_t row = 0; row < 6; row++) {
@@ -209,7 +209,7 @@ static void M_Initial(void)
             M_Alphabet(row, col, row == 0 && col == 0);
         }
     }
-    m_Registration.phase = SCORE_ENTRY_INPUT;
+    m_Registration.phase = HIGH_SCORES_ENTRY_INPUT;
 }
 
 static void M_Complete(void)
@@ -222,7 +222,7 @@ static void M_Complete(void)
     }
     Input_Consume(GAME_INPUT_PRESS_OK);
     ScoreData_Queue(&m_HighScores, m_Registration.difficulty);
-    m_Registration.phase = SCORE_DONE;
+    m_Registration.phase = HIGH_SCORES_DONE;
 }
 
 static bool M_Shot(const int32_t row, const int32_t column)
@@ -247,7 +247,7 @@ static bool M_Shot(const int32_t row, const int32_t column)
             m_Registration.cursor++;
         }
     }
-    const bool jump = was_last && m_Registration.context == SCORE_GAMEOVER
+    const bool jump = was_last && m_Registration.context == HIGH_SCORES_GAMEOVER
         && !(row == 5 && column >= 15);
     M_Name();
     if (jump) {
@@ -259,13 +259,13 @@ static bool M_Shot(const int32_t row, const int32_t column)
     return false;
 }
 
-RESULT Score_LoadAssets(
+RESULT HighScores_LoadAssets(
     VFS *const vfs, VFS *const user_files, const FONT_ROM *const rom,
-    const ALLOCATOR *const allocator, SCORE_ASSETS *const out)
+    const ALLOCATOR *const allocator, HIGH_SCORES_ASSETS *const out)
 {
     Result_Log(
         ScoreData_Load(vfs, user_files, &m_HighScores), LOG_LEVEL_WARNING);
-    *out = (SCORE_ASSETS) {};
+    *out = (HIGH_SCORES_ASSETS) {};
     READER reader;
     MUST(Vfs_Open(vfs, "GAME_O.GRP", VFS_IN_MEMORY, &reader));
     const RESULT image = Pi_Load(&reader, allocator, &out->gameover);
@@ -293,7 +293,7 @@ RESULT Score_LoadAssets(
     return Fonts_LoadText(rom, code_points, allocator, &out->font);
 }
 
-bool Score_OnInput(void)
+bool HighScores_OnInput(void)
 {
     const int32_t old_row = m_Registration.row,
                   old_column = m_Registration.column;
@@ -363,12 +363,12 @@ bool Score_OnInput(void)
     return false;
 }
 
-void Score_Begin(
-    const SCORE_ASSETS *const assets, const SCORE_CONTEXT context,
+void HighScores_Begin(
+    const HIGH_SCORES_ASSETS *const assets, const HIGH_SCORES_CONTEXT context,
     const int32_t difficulty, const HIGH_SCORE *const entry)
 {
     memset(&m_Registration, 0, sizeof(m_Registration));
-    m_ScoreAssets = assets;
+    m_Assets = assets;
     m_Registration.context = context;
     m_Registration.difficulty = difficulty;
     HIGH_SCORE inserted = *entry;
@@ -380,7 +380,7 @@ void Score_Begin(
     }
     Video_SelectVisiblePage(0);
     Video_SetScroll(0);
-    if (context == SCORE_ENDING) {
+    if (context == HIGH_SCORES_ENDING) {
         M_Initial();
         return;
     }
@@ -396,14 +396,14 @@ void Score_Begin(
     Palette_SetQuiet(&saved);
     Palette_BeginFade(&m_Registration.fade, PALETTE_FADE_BLACK_IN);
     Wait_BeginEdge(&m_Registration.wait);
-    m_Registration.phase = SCORE_FADE_WAIT;
+    m_Registration.phase = HIGH_SCORES_FADE_WAIT;
 }
 
-bool Score_Tick(const INPUT_SAMPLE *const raw)
+bool HighScores_Tick(const INPUT_SAMPLE *const raw)
 {
     while (true) {
         switch (m_Registration.phase) {
-        case SCORE_FADE_WAIT:
+        case HIGH_SCORES_FADE_WAIT:
             if (!Wait_EdgeReady(&m_Registration.wait)) {
                 return false;
             }
@@ -414,18 +414,18 @@ bool Score_Tick(const INPUT_SAMPLE *const raw)
             }
             M_Initial();
             break;
-        case SCORE_ENTRY_DELAY:
-            const bool waiting = m_Registration.context == SCORE_ENDING
+        case HIGH_SCORES_ENTRY_DELAY:
+            const bool waiting = m_Registration.context == HIGH_SCORES_ENDING
                 ? g_WaitVSync->count1 < 4
                 : !Wait_DelayReady(4);
             if (waiting) {
                 return false;
             }
             m_Registration.inputs++;
-            m_Registration.phase = SCORE_ENTRY_INPUT;
+            m_Registration.phase = HIGH_SCORES_ENTRY_INPUT;
             break;
-        case SCORE_ENTRY_INPUT: {
-            if (m_Registration.context == SCORE_ENDING) {
+        case HIGH_SCORES_ENTRY_INPUT: {
+            if (m_Registration.context == HIGH_SCORES_ENDING) {
                 Input_SenseEnding(raw);
             } else {
                 Input_SenseGame(raw, false);
@@ -434,9 +434,9 @@ bool Score_Tick(const INPUT_SAMPLE *const raw)
                 || g_Input->horizontal == GAME_INPUT_LEFT
                 || g_Input->horizontal == GAME_INPUT_RIGHT || g_Input->shot
                 || g_Input->strike;
-            const bool enter = Score_OnInput();
+            const bool enter = HighScores_OnInput();
             if (enter || g_Input->ok
-                || (m_Registration.context == SCORE_GAMEOVER
+                || (m_Registration.context == HIGH_SCORES_GAMEOVER
                     && m_Registration.inputs > 1000)) {
                 M_Complete();
                 return true;
@@ -444,36 +444,36 @@ bool Score_Tick(const INPUT_SAMPLE *const raw)
             if (!action) {
                 return false;
             }
-            if (m_Registration.context == SCORE_ENDING) {
+            if (m_Registration.context == HIGH_SCORES_ENDING) {
                 Wait_ResetFrame();
             }
-            m_Registration.phase = SCORE_ENTRY_DELAY;
+            m_Registration.phase = HIGH_SCORES_ENTRY_DELAY;
             break;
         }
-        case SCORE_RELEASE:
-            if (m_Registration.context == SCORE_ENDING) {
+        case HIGH_SCORES_RELEASE:
+            if (m_Registration.context == HIGH_SCORES_ENDING) {
                 Input_SenseEnding(raw);
             } else {
                 Input_SenseGame(raw, false);
             }
             if (!g_Input->ok || !g_Input->shot) {
-                m_Registration.phase = SCORE_DONE;
+                m_Registration.phase = HIGH_SCORES_DONE;
                 return true;
             }
             return false;
-        case SCORE_DONE:
+        case HIGH_SCORES_DONE:
             return true;
         }
     }
 }
 
-void Score_End(void)
+void HighScores_End(void)
 {
     memset(&m_Registration, 0, sizeof(m_Registration));
-    m_ScoreAssets = nullptr;
+    m_Assets = nullptr;
 }
 
-void Score_SyncSession(void)
+void HighScores_SyncSession(void)
 {
     Session_SetTableHighScore(
         (uint32_t)m_HighScores.lists[g_Session->settings.difficulty]
@@ -481,7 +481,7 @@ void Score_SyncSession(void)
             .score);
 }
 
-RESULT Score_FlushSaves(void)
+RESULT HighScores_FlushSaves(void)
 {
     return ScoreData_WriteSaves(&m_HighScores);
 }

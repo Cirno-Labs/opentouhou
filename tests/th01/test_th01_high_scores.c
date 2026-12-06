@@ -2,8 +2,8 @@
 #include "tests/test_dir.h"
 #include "tests/th01/th01_wait.h"
 #include "th01/assets/loaders/score_data.h"
+#include "th01/high_scores.h"
 #include "th01/input.h"
-#include "th01/score.h"
 #include "th01/wait.h"
 
 #include "core/base/arena.h"
@@ -16,7 +16,7 @@ typedef struct {
     ARENA arena;
     char *directory;
     VFS *user_files;
-    SCORE_ASSETS assets;
+    HIGH_SCORES_ASSETS assets;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const f, const char *const name)
@@ -26,21 +26,21 @@ static void M_Init(FIXTURE *const f, const char *const name)
     Input_Init();
     Arena_Init(&f->arena, "score", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
-    // Score_LoadAssets loads the lists before it opens GAME_O.GRP, which
+    // HighScores_LoadAssets loads the lists before it opens GAME_O.GRP, which
     // this archive lacks; the test builds the image itself.
     VFS *const archive = Vfs_Create(&g_HeapAllocator);
     f->directory = TestDir_Prepare(name);
     f->user_files = Vfs_Create(&g_HeapAllocator);
     CHECK(
         Result_Ignore(Vfs_MountDir(f->user_files, "", f->directory, 0, true)));
-    CHECK(!Result_Ignore(Score_LoadAssets(
+    CHECK(!Result_Ignore(HighScores_LoadAssets(
         archive, f->user_files, nullptr, Arena_Allocator(&f->arena),
         &f->assets)));
     Vfs_Destroy(archive);
     // Writes the default lists the load queued, as the program does at the
     // end of its tick.
-    CHECK(Result_Ignore(Score_FlushSaves()));
-    f->assets = (SCORE_ASSETS) {};
+    CHECK(Result_Ignore(HighScores_FlushSaves()));
+    f->assets = (HIGH_SCORES_ASSETS) {};
     f->assets.gameover.pixels = Arena_Alloc(&f->arena, VIDEO_PAGE_SIZE);
     memset(f->assets.gameover.pixels, 1, VIDEO_PAGE_SIZE);
     for (int32_t i = 0; i < 16; i++) {
@@ -50,23 +50,23 @@ static void M_Init(FIXTURE *const f, const char *const name)
 
 static void M_Free(FIXTURE *const f)
 {
-    Score_End();
+    HighScores_End();
     Vfs_Destroy(f->user_files);
     Mem_Free(f->directory);
     Arena_Free(&f->arena);
 }
 
 static void M_Begin(
-    FIXTURE *const f, const SCORE_CONTEXT context, const int32_t score)
+    FIXTURE *const f, const HIGH_SCORES_CONTEXT context, const int32_t score)
 {
     const HIGH_SCORE entry = { .score = score, .stage = 13, .route = "魔" };
-    Score_Begin(&f->assets, context, 1, &entry);
+    HighScores_Begin(&f->assets, context, 1, &entry);
 }
 
 static bool M_Tick(const INPUT_SAMPLE raw)
 {
     Wait_VSync();
-    return Score_Tick(&raw);
+    return HighScores_Tick(&raw);
 }
 
 // Senses a release and then raw, as the ending does, and applies it.
@@ -74,13 +74,13 @@ static bool M_Press(const INPUT_SAMPLE raw)
 {
     Input_SenseEnding(&(INPUT_SAMPLE) {});
     Input_SenseEnding(&raw);
-    return Score_OnInput();
+    return HighScores_OnInput();
 }
 
 // Writes the queued lists and returns the Normal list read back.
 static HIGH_SCORE_LIST M_Saved(const FIXTURE *const f)
 {
-    CHECK(Result_Ignore(Score_FlushSaves()));
+    CHECK(Result_Ignore(HighScores_FlushSaves()));
     HIGH_SCORES loaded;
     CHECK(Result_Ignore(ScoreData_Load(nullptr, f->user_files, &loaded)));
     return loaded.lists[1];
@@ -119,7 +119,7 @@ TEST(gameover_fades_before_input_and_preserves_shared_counters)
     M_Init(&f, "gameover");
     Th01Test_SetVSync(100, 65516);
     const uint64_t edges = g_WaitVSync->edges;
-    M_Begin(&f, SCORE_GAMEOVER, 9999);
+    M_Begin(&f, HIGH_SCORES_GAMEOVER, 9999);
     CHECK_EQ_INT(g_WaitVSync->count1, 100);
     CHECK(!M_Tick((INPUT_SAMPLE) { .shot = true }));
     CHECK_EQ_INT(g_Video->palette[0].red, 17);
@@ -149,7 +149,7 @@ TEST(name_slots_edit_and_gameover_last_slot_jumps_to_enter)
 {
     FIXTURE f;
     M_Init(&f, "name");
-    M_Begin(&f, SCORE_ENDING, 9000);
+    M_Begin(&f, HIGH_SCORES_ENDING, 9000);
     for (int32_t i = 0; i < 9; i++) {
         CHECK(!M_Press((INPUT_SAMPLE) { .shot = true }));
         CHECK(!M_Press((INPUT_SAMPLE) { .right = true }));
@@ -159,7 +159,7 @@ TEST(name_slots_edit_and_gameover_last_slot_jumps_to_enter)
     const HIGH_SCORE_LIST first = M_Saved(&f);
     CHECK_EQ_STR(first.entries[0].name, "ａｂｃｄｅｆｇｉ");
 
-    M_Begin(&f, SCORE_GAMEOVER, 9000);
+    M_Begin(&f, HIGH_SCORES_GAMEOVER, 9000);
     for (int32_t i = 0; i < 16; i++) {
         M_Tick((INPUT_SAMPLE) {});
     }
@@ -195,7 +195,7 @@ TEST(grid_navigation_wraps_and_skips_every_hole)
 {
     FIXTURE f;
     M_Init(&f, "grid");
-    M_Begin(&f, SCORE_ENDING, 9000);
+    M_Begin(&f, HIGH_SCORES_ENDING, 9000);
     const INPUT_SAMPLE moves[] = {
         { .right = true },
         { .down = true },
@@ -216,7 +216,7 @@ TEST(grid_navigation_wraps_and_skips_every_hole)
     M_Free(&f);
 
     M_Init(&f, "grid-special");
-    M_Begin(&f, SCORE_ENDING, 9000);
+    M_Begin(&f, HIGH_SCORES_ENDING, 9000);
     CHECK(!M_Press((INPUT_SAMPLE) { .left = true }));
     CHECK_EQ_INT(M_Selected(), 17);
     CHECK(!M_Press((INPUT_SAMPLE) {
@@ -236,7 +236,7 @@ TEST(results_input_wait_resets_at_entry_and_preserves_elapsed_count)
 {
     FIXTURE f;
     M_Init(&f, "wait");
-    M_Begin(&f, SCORE_ENDING, 9000);
+    M_Begin(&f, HIGH_SCORES_ENDING, 9000);
     for (int32_t i = 0; i < 5; i++) {
         CHECK(!M_Tick((INPUT_SAMPLE) { .shot = true }));
     }
@@ -257,14 +257,14 @@ TEST(nonqualifying_score_waits_for_a_sensed_press_and_release)
 {
     FIXTURE f;
     M_Init(&f, "nonqualifying");
-    M_Begin(&f, SCORE_ENDING, -1);
+    M_Begin(&f, HIGH_SCORES_ENDING, -1);
     CHECK_EQ_INT(M_Selected(), -1);
     for (int32_t i = 0; i < 5; i++) {
         CHECK(!M_Tick((INPUT_SAMPLE) {}));
     }
     CHECK(!M_Tick((INPUT_SAMPLE) { .shot = true }));
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    M_Begin(&f, SCORE_ENDING, -1);
+    M_Begin(&f, HIGH_SCORES_ENDING, -1);
     CHECK(!M_Tick((INPUT_SAMPLE) { .ok = true }));
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     M_Free(&f);
@@ -277,7 +277,7 @@ TEST(results_retain_background_palette)
     memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     Video_SetDac(7, 2, 4, 6);
-    M_Begin(&f, SCORE_ENDING, 9000);
+    M_Begin(&f, HIGH_SCORES_ENDING, 9000);
     CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 639], 4);
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 639], 6);
     CHECK_EQ_INT(g_Video->pages[1][0], 0);
@@ -312,9 +312,9 @@ TEST(only_gameover_entry_times_out_after_a_thousand_inputs)
 {
     FIXTURE f;
     M_Init(&f, "timeout");
-    M_Begin(&f, SCORE_ENDING, 9000);
+    M_Begin(&f, HIGH_SCORES_ENDING, 9000);
     CHECK_EQ_INT(M_MoveUntilDone(1100), -1);
-    M_Begin(&f, SCORE_GAMEOVER, 9000);
+    M_Begin(&f, HIGH_SCORES_GAMEOVER, 9000);
     for (int32_t i = 0; i < 16; i++) {
         M_Tick((INPUT_SAMPLE) {});
     }
@@ -328,7 +328,7 @@ TEST(results_ignore_keypad_and_never_generate_bomb_taps)
 {
     FIXTURE f;
     M_Init(&f, "keypad");
-    M_Begin(&f, SCORE_ENDING, 9000);
+    M_Begin(&f, HIGH_SCORES_ENDING, 9000);
     CHECK(
         !M_Tick((INPUT_SAMPLE) { .keypad_down = true, .keypad_right = true }));
     CHECK_EQ_INT(M_Selected(), 0);
