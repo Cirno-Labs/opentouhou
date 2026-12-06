@@ -82,8 +82,9 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Bullets_SetAngle(m_Yumemi.angle);
             Bullets_SetPattern(BULLET_RING);
             Bullets_SetOrigin(other, m_Yumemi.origin);
-            Bullets_SetSpeed((uint8_t)(boss->parameters[YUMEMI_RING_SPEED]
-                                       + m_Yumemi.speed));
+            const int32_t speed =
+                boss->parameters[YUMEMI_RING_SPEED] + m_Yumemi.speed;
+            Bullets_SetSpeed((uint8_t)speed);
             Bullets_SetCount(boss->parameters[YUMEMI_RING_COUNT]);
             Boss_AddBullets(tick);
             m_Yumemi.angle = (uint8_t)(m_Yumemi.angle + m_Yumemi.delta);
@@ -120,8 +121,9 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Bullets_SetOrigin(other, m_Yumemi.origin);
             Bullets_SetAngle(m_Yumemi.angle);
-            Bullets_SetSpeed((uint8_t)(boss->parameters[YUMEMI_AIMED_SPEED]
-                                       + (Random_RingU16() & 31)));
+            const int32_t speed =
+                boss->parameters[YUMEMI_AIMED_SPEED] + (Random_RingU16() & 31);
+            Bullets_SetSpeed((uint8_t)speed);
             Bullets_SetType((uint8_t)(1 + (Random_RingU16() & 1)));
             Bullets_SetPattern(m_AimedPatternGroups[Random_RingU16() % 5]);
             Boss_AddBullets(tick);

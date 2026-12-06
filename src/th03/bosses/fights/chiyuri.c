@@ -266,10 +266,8 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         break;
     }
     Bullets_SetAnimated(true);
-    s->render_frame =
-        (uint8_t)((s->render_frame
-                   + (!(tick->input->combat.frame.result_frame % 4)))
-                  & 3);
+    const int32_t step = !(tick->input->combat.frame.result_frame % 4);
+    s->render_frame = (uint8_t)((s->render_frame + step) & 3);
     if (s->move_phase != 0) {
         --s->move_phase;
         if (s->move_phase != 0) {
@@ -296,9 +294,8 @@ static void M_Draw(
                 ? 512
                 : 768;
         const int16_t radius = Math16_Wrap(start - boss->frame * 8);
-        const uint8_t phase =
-            (uint8_t)(s->move_phase
-                      + (boss->frame >= 32 && boss->frame < 64 ? -4 : 4));
+        const int32_t turn = boss->frame >= 32 && boss->frame < 64 ? -4 : 4;
+        const uint8_t phase = (uint8_t)(s->move_phase + turn);
         for (uint8_t i = 0; i < 16; i++) {
             Boss_PutCentered(
                 tick, extra, 192 + s->render_frame * 32, 48, 32, 16,

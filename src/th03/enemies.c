@@ -173,10 +173,12 @@ static bool M_Run(ENEMY *const enemy, const MATH16_VECTOR player)
             if (M_Move(enemy)) {
                 return true;
             }
-            if ((op[0] == 8 && enemy->center.y >= player.y - 512
-                 && enemy->center.y <= player.y + 512)
-                || (op[0] == 9 && enemy->center.x >= player.x - 256
-                    && enemy->center.x <= player.x + 256)) {
+            const bool in_row = op[0] == 8 && enemy->center.y >= player.y - 512
+                && enemy->center.y <= player.y + 512;
+            const bool in_column = op[0] == 9
+                && enemy->center.x >= player.x - 256
+                && enemy->center.x <= player.x + 256;
+            if (in_row || in_column) {
                 enemy->instruction_frame = 0;
                 enemy->script_ip += size;
                 continue;

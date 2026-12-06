@@ -98,8 +98,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                 Extra_AddSpecial(
                     tick->player, s->center, angle, boss->frame == 48 ? 2 : 254,
                     &tick->input->combat.frame);
-                angle = (uint8_t)(angle
-                                  + 256 / boss->parameters[ELLEN_EXTRA_COUNT]);
+                const int32_t step = 256 / boss->parameters[ELLEN_EXTRA_COUNT];
+                angle = (uint8_t)(angle + step);
             }
             if (boss->frame == 96) {
                 s->mode = BOSS_SELECTING;

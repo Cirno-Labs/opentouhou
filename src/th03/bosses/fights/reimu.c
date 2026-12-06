@@ -127,10 +127,10 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         }
         if (boss->frame < 80) {
             for (uint16_t i = 0; i < boss->parameters[REIMU_ORB_COUNT]; ++i) {
+                const int32_t spread =
+                    i * 256 / boss->parameters[REIMU_ORB_COUNT];
                 m_Reimu.orbit[i] = Boss_GetOrbitPoint(
-                    s->center,
-                    (uint8_t)(i * 256 / boss->parameters[REIMU_ORB_COUNT]
-                              + m_Reimu.angle),
+                    s->center, (uint8_t)(spread + m_Reimu.angle),
                     boss->frame < 24 ? boss->frame * 32 : 768);
             }
             m_Reimu.angle = (uint8_t)(m_Reimu.angle + 8);
@@ -143,11 +143,12 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             }
         } else if (boss->frame == 80) {
             for (uint16_t i = 0; i < boss->parameters[REIMU_ORB_COUNT]; ++i) {
+                const int32_t spread =
+                    i * 256 / boss->parameters[REIMU_ORB_COUNT];
                 Extra_AddSpecial(
                     tick->player, m_Reimu.orbit[i],
-                    (uint8_t)(i * 256 / boss->parameters[REIMU_ORB_COUNT]
-                              + m_Reimu.angle),
-                    0, &tick->input->combat.frame);
+                    (uint8_t)(spread + m_Reimu.angle), 0,
+                    &tick->input->combat.frame);
             }
             M_Finish(boss);
             s->render_mode = 0;

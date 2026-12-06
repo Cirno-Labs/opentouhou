@@ -26,12 +26,11 @@ static void M_Emit(BOSS_FIGHT *boss, const BOSS_TICK *tick, bool randomize)
         if (randomize) {
             Bullets_SetAngle((uint8_t)(Random_RingU16()));
         }
+        const int32_t spread = i * 256 / boss->parameters[KOTOHIME_RING_COUNT];
         Bullets_SetOrigin(
             other,
             Boss_GetOrbitPoint(
-                s->center,
-                (uint8_t)(i * 256 / boss->parameters[KOTOHIME_RING_COUNT]
-                          + s->move_phase),
+                s->center, (uint8_t)(spread + s->move_phase),
                 Math16_Wrap(s->effect_radius)));
         Boss_AddBullets(tick);
     }
@@ -126,17 +125,16 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Bullets_SetPattern(BULLET_SINGLE);
         Bullets_SetType(BULLET_STANDARD);
         for (uint16_t i = 0; i < boss->parameters[KOTOHIME_RING_COUNT]; ++i) {
-            const uint8_t angle =
-                (uint8_t)(s->move_phase
-                          + i * 256 / boss->parameters[KOTOHIME_RING_COUNT]);
+            const int32_t spread =
+                i * 256 / boss->parameters[KOTOHIME_RING_COUNT];
+            const uint8_t angle = (uint8_t)(s->move_phase + spread);
             Bullets_SetOrigin(
                 other,
                 Boss_GetOrbitPoint(
                     s->center, angle, Math16_Wrap(s->effect_radius)));
             for (uint16_t j = 0; j < boss->parameters[KOTOHIME_RAYS]; ++j) {
-                Bullets_SetAngle(
-                    (uint8_t)(64 + angle
-                              + j * 128 / boss->parameters[KOTOHIME_RAYS]));
+                const int32_t ray = j * 128 / boss->parameters[KOTOHIME_RAYS];
+                Bullets_SetAngle((uint8_t)(64 + angle + ray));
                 Bullets_SetSpeed(
                     (uint8_t)(16 + j * 48 / boss->parameters[KOTOHIME_RAYS]));
                 Boss_AddBullets(tick);
