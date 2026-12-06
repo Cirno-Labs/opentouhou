@@ -74,12 +74,12 @@ static void M_Curve(
     const int16_t frequency_x, const int16_t frequency_y, const uint8_t color)
 {
     for (int32_t base = 0; base < 256; base++) {
-        const uint8_t x =
-            (uint8_t)(Math16_Wrap((uint8_t)(base + offset_x) * frequency_x)
-                      / 256);
-        const uint8_t y =
-            (uint8_t)(Math16_Wrap((uint8_t)(base + offset_y) * frequency_y)
-                      / 256);
+        const int16_t wave_x =
+            Math16_Wrap((uint8_t)(base + offset_x) * frequency_x);
+        const uint8_t x = (uint8_t)(wave_x / 256);
+        const int16_t wave_y =
+            Math16_Wrap((uint8_t)(base + offset_y) * frequency_y);
+        const uint8_t y = (uint8_t)(wave_y / 256);
         Draw_Pixel(
             Math16_PolarX(320, radius, x), Math16_PolarY(200, radius, y),
             color);

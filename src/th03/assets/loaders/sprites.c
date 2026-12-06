@@ -30,9 +30,9 @@ static RESULT M_Decode(
                 pixel->active = true;
                 if (grouped_mask) {
                     const size_t group = at & ~(size_t)3;
-                    pixel->active = (planes[group] | planes[group + 1]
-                                     | planes[group + 2] | planes[group + 3])
-                        != 0;
+                    const int32_t bits = planes[group] | planes[group + 1]
+                        | planes[group + 2] | planes[group + 3];
+                    pixel->active = bits != 0;
                 }
                 for (size_t plane = 0; plane < 4; plane++) {
                     if ((planes[(plane + 1) * plane_size + at] & bit) != 0) {

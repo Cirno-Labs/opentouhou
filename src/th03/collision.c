@@ -274,8 +274,9 @@ bool Collision_Query(
     }
     // A negative first column uses an unsigned byte product and skips its
     // reads, retaining the bit offset instead of the normal column stride.
-    uint16_t address = (uint16_t)(MAP_BASE + player * MAP_SIZE
-                                  + (uint8_t)column * MAP_HEIGHT + top);
+    const int32_t map_start = MAP_BASE + player * MAP_SIZE;
+    uint16_t address =
+        (uint16_t)(map_start + (uint8_t)column * MAP_HEIGHT + top);
     while (true) {
         if (column >= MAP_COLUMNS) {
             return false;
