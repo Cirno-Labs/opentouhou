@@ -97,7 +97,7 @@ static RESULT M_LoadMissiles(
 {
     READER reader;
     MUST(Vfs_Open(vfs, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
-    RESULT result = Ptn_Load(&reader, a, out);
+    RESULT result = Sprites_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }

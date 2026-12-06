@@ -3,7 +3,7 @@
 // Applies the hits to a boss and runs its defeat. BOSS_HIT has a function
 // of its own and keeps its prefix.
 
-#include "th01/assets/loaders/ptn.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/display/palette.h"
 #include "th01/wait.h"
 

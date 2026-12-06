@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/assets/loaders/bos.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/orb.h"
 
 #define BOSS_ENTITY_SLOTS 4

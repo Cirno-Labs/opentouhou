@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/assets/loaders/ptn.h"
+#include "th01/assets/loaders/sprites.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -44,7 +44,7 @@ static RESULT M_Load(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    return Ptn_Load(&reader, allocator, out);
+    return Sprites_LoadPtn(&reader, allocator, out);
 }
 
 TEST(loads_all_colors_in_multiple_planar_images)
@@ -119,7 +119,8 @@ TEST(preserves_color_key_and_owns_pixels_after_reader_close)
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     PTN sprites;
     CHECK(Result_Log(
-        Ptn_Load(&reader, Arena_Allocator(&arena), &sprites), LOG_LEVEL_ERROR));
+        Sprites_LoadPtn(&reader, Arena_Allocator(&arena), &sprites),
+        LOG_LEVEL_ERROR));
     CHECK_EQ_INT(Reader_Remaining(&reader), 0);
     Reader_Close(&reader);
     memset(bytes, 0, sizeof(bytes));

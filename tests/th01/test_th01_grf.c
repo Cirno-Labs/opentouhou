@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/assets/loaders/grf.h"
+#include "th01/assets/loaders/sprites.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -69,7 +69,7 @@ static RESULT M_Load(
 {
     READER reader;
     Reader_OpenBuffer(&reader, file->bytes, size, nullptr);
-    return Grf_Load(&reader, allocator, out);
+    return Sprites_LoadGrf(&reader, allocator, out);
 }
 
 TEST(decodes_literal_masks_with_most_significant_bit_first)
@@ -165,7 +165,8 @@ TEST(keeps_unused_planes_and_palette_out_of_the_mask)
     READER reader;
     Reader_OpenBuffer(&reader, file.bytes, file.size, nullptr);
     GRF mask;
-    CHECK(Result_Ignore(Grf_Load(&reader, Arena_Allocator(&arena), &mask)));
+    CHECK(Result_Ignore(
+        Sprites_LoadGrf(&reader, Arena_Allocator(&arena), &mask)));
     CHECK_EQ_INT(Reader_Remaining(&reader), 1);
     CHECK_EQ_INT(Reader_ReadU8(&reader), 0xff);
     Reader_Close(&reader);

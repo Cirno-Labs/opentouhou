@@ -5,7 +5,7 @@
 // route select change it through the verbs; the stage time belongs to
 // stage_timer.c (g_StageTimer).
 
-#include "th01/assets/loaders/pellet_assets.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/bosses/boss.h"
 #include "th01/display/draw.h"
 #include "th01/player.h"

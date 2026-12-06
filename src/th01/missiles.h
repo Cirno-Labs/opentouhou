@@ -7,8 +7,8 @@
 // Clears all state for a new gameplay session.
 void Missiles_Init(void);
 
-// Validates boss3_m.ptn loaded with Ptn_Load into the caller's asset arena.
-// Maps the source PTN bank to local images 0..3 and explosion image 4.
+// Validates boss3_m.ptn loaded with Sprites_LoadPtn into the caller's asset
+// arena. Maps the source PTN bank to local images 0..3 and explosion image 4.
 RESULT Missiles_ValidateSprites(const PTN *sprites);
 
 // Adds a missile in the first free slot; returns false when the pool is full.

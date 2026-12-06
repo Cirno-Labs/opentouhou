@@ -1,4 +1,4 @@
-#include "th01/assets/loaders/grc.h"
+#include "th01/assets/loaders/sprites.h"
 #include "th01/audio.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
@@ -264,7 +264,7 @@ static RESULT M_LoadGrc(
 {
     READER reader;
     MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &reader));
-    const RESULT result = Grc_Load(&reader, a, out);
+    const RESULT result = Sprites_LoadGrc(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }

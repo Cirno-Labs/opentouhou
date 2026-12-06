@@ -71,7 +71,7 @@ static RESULT M_LoadRipples(
 {
     READER reader;
     MUST(Vfs_Open(vfs, "TAMAYEN.PTN", VFS_IN_MEMORY, &reader));
-    const RESULT result = Ptn_Load(&reader, a, out);
+    const RESULT result = Sprites_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
