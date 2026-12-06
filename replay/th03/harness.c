@@ -4,8 +4,10 @@
 
 #include <string.h>
 
-#define M_BINDING(name, mask) { #name, mask },
-static const BINDING m_Bindings[] = { TH03_BUTTONS(M_BINDING) };
+#define M_BINDING(name, mask) { #name, mask, nullptr },
+#define M_ALIAS(name, action, mask) { #name, mask, #action },
+static const BINDING m_Bindings[] = { TH03_BUTTONS(M_BINDING, M_ALIAS) };
+#undef M_ALIAS
 #undef M_BINDING
 
 #define M_COLUMN(name, kind) { #name, COLUMN_##kind },

@@ -72,14 +72,15 @@ static RESULT M_MapButtons(M_NATIVE *const native)
         size_t found = schema->count;
         for (size_t j = 0; j < schema->count; j++) {
             if (schema->actions[j].type == INPUT_ACTION_BUTTON
-                && strcmp(schema->actions[j].name, binding->name) == 0) {
+                && strcmp(schema->actions[j].name, Game_GetAction(binding))
+                    == 0) {
                 found = j;
                 break;
             }
         }
         FAIL_IF(
             found == schema->count, "%s has no button %s", game->id,
-            binding->name);
+            Game_GetAction(binding));
         native->buttons[i] = (M_BUTTON) {
             .mask = binding->mask,
             .offset = schema->actions[found].offset,

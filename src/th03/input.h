@@ -18,7 +18,7 @@ typedef enum {
     GAME_KEY_DOWN_RIGHT = 0x800,
     GAME_KEY_CANCEL = 0x1000,
     GAME_KEY_OK = 0x2000,
-    GAME_KEY_Q = 0x4000,
+    GAME_KEY_QUIT = 0x4000,
 } GAME_KEY;
 
 typedef struct {
@@ -26,10 +26,12 @@ typedef struct {
     bool down;
     bool left;
     bool right;
-    bool space;
+    // Shoots in the single group only, like shot there.
+    bool alt_shot;
     bool cancel;
     bool ok;
-    bool q;
+    // Quits the battle from the pause.
+    bool quit;
     bool shot;
     bool bomb;
     bool p1_up;

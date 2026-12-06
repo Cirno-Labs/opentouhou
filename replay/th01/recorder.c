@@ -174,7 +174,7 @@ static uint32_t M_Buttons(const uint8_t *const input)
         const BINDING *const binding = &g_Th01Harness.bindings[i];
         for (size_t j = 0; j < g_InputSchema.count; j++) {
             const INPUT_ACTION *const action = &g_InputSchema.actions[j];
-            if (strcmp(action->name, binding->name) == 0
+            if (strcmp(action->name, Game_GetAction(binding)) == 0
                 && *(const bool *)(input + action->offset)) {
                 buttons |= binding->mask;
             }

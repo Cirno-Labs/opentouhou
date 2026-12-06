@@ -6,12 +6,14 @@
 // Describes one game to the harness. Shared code knows a game only
 // through this table and the game's port (backend.h).
 
-// Names one bit of the button word that scripts hold.
-// On the native backend, the name is also the action in the game's
-// INPUT_SCHEMA.
+// Names one bit of the button word that scripts hold. The name is the key
+// that a case records.
 typedef struct {
     const char *name;
     uint32_t mask;
+    // Names the action in the game's INPUT_SCHEMA that the bit drives on the
+    // native backend, or nullptr when it is name.
+    const char *action;
 } BINDING;
 
 typedef enum {
@@ -68,6 +70,9 @@ typedef struct {
     // route through Driver_Fps.
     bool shows_fps;
 } HARNESS_GAME;
+
+// Returns the name of the action that binding drives.
+const char *Game_GetAction(const BINDING *binding);
 
 // Returns the binding named name, or nullptr.
 const BINDING *Game_FindBinding(const HARNESS_GAME *game, const char *name);

@@ -63,7 +63,7 @@ static M_RESULT M_Step(const uint16_t keys)
         }
         break;
     case PAUSE_COMMAND:
-        if ((keys & GAME_KEY_Q) != 0) {
+        if ((keys & GAME_KEY_QUIT) != 0) {
             m_Pause.phase = PAUSE_IDLE;
             return M_QUIT;
         }

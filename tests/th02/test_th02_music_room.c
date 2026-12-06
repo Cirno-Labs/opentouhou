@@ -29,7 +29,7 @@ static void M_Sense(const uint16_t keys)
     sample.shot = (keys & GAME_KEY_SHOT) != 0;
     sample.cancel = (keys & GAME_KEY_CANCEL) != 0;
     sample.ok = (keys & GAME_KEY_OK) != 0;
-    sample.q = (keys & GAME_KEY_Q) != 0;
+    sample.quit = (keys & GAME_KEY_QUIT) != 0;
     Input_Latch(&sample);
 }
 

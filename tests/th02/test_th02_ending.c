@@ -475,12 +475,12 @@ TEST(
         CHECK(!M_Update(&sample, false, 0).complete);
         CHECK_EQ_INT(g_WaitVSync->count1, i % 2 == 0 ? 1 : 0);
     }
-    sample = (INPUT_SAMPLE) { .space = true, .up = true, .q = true };
+    sample = (INPUT_SAMPLE) { .alt_shot = true, .up = true, .quit = true };
     for (size_t i = 0; i < 12; i++) {
         Wait_VSync();
         CHECK(!M_Update(&sample, false, 0).complete);
     }
-    sample.extra_group_0 = true;
+    sample.advance_0 = true;
     Wait_VSync();
     CHECK(!M_Update(&sample, false, 0).complete);
     Wait_VSync();

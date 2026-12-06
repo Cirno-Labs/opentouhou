@@ -670,12 +670,12 @@ TEST(space_accelerates_but_confirmation_ignores_space_and_movement)
     DIALOGUE_RUNTIME runtime = { .box = 9 };
     DIALOGUE_SEQUENCE sequence;
     M_BeginBox(&sequence, &runtime);
-    const INPUT_SAMPLE input = { .space = true };
+    const INPUT_SAMPLE input = { .alt_shot = true };
     CHECK(!Dialogue_Update(&sequence, &input));
     CHECK_EQ_INT(runtime.keys, GAME_KEY_SHOT);
     CHECK(!M_Step(&sequence, &input));
     CHECK(!M_Step(&sequence, &input));
-    const INPUT_SAMPLE movement = { .up = true, .q = true };
+    const INPUT_SAMPLE movement = { .up = true, .quit = true };
     for (size_t i = 0; i < 6; i++) {
         CHECK(!M_Step(&sequence, &movement));
     }
@@ -700,7 +700,7 @@ TEST(confirmation_releases_held_key_before_any_mapped_press)
     for (size_t i = 0; i < 4; i++) {
         CHECK(!M_Step(&sequence, &idle));
     }
-    const INPUT_SAMPLE extra = { .extra_group_3 = true };
+    const INPUT_SAMPLE extra = { .advance_3 = true };
     CHECK(!M_Step(&sequence, &extra));
     CHECK(M_Step(&sequence, &extra));
     CHECK_EQ_INT(runtime.box, 1);

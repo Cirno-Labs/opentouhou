@@ -222,7 +222,7 @@ TEST(pause_waits_freeze_controls_and_quit_finishes_the_interrupted_iteration)
     M_Edge(none);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
     const STEP events =
-        M_Edge((INPUT_FRAME) { .single = GAME_KEY_Q | GAME_KEY_CANCEL });
+        M_Edge((INPUT_FRAME) { .single = GAME_KEY_QUIT | GAME_KEY_CANCEL });
     CHECK_EQ_INT(events.next, SCENE_EVENT_ABORT_GAME);
     CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, 21), 1);
     CHECK_EQ_INT(Player_GetCenter(0).x, 2368);
@@ -309,7 +309,7 @@ TEST(quitting_inside_a_warning_finishes_all_flash_edges_before_exit)
     M_Edge((INPUT_FRAME) { .single = GAME_KEY_CANCEL });
     M_Edge(none);
     CHECK_EQ_INT(
-        M_Edge((INPUT_FRAME) { .single = GAME_KEY_Q }).next,
+        M_Edge((INPUT_FRAME) { .single = GAME_KEY_QUIT }).next,
         FAKE_SCENE_NO_EVENT);
     for (uint8_t i = 0; i < 26; i++) {
         const STEP events = M_Edge(none);

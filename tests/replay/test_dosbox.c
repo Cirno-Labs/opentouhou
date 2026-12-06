@@ -183,7 +183,7 @@ static const DOSBOX_HOST m_Host = {
     .pin_clock = M_PinClock,
 };
 
-static const BINDING m_Bindings[] = { { "shot", 0x1 } };
+static const BINDING m_Bindings[] = { { "shot", 0x1, nullptr } };
 static const COLUMN m_Columns[] = { { "count1", COLUMN_U32 } };
 static const COLUMN m_Starts[] = { { "level", COLUMN_U32 } };
 

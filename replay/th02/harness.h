@@ -14,7 +14,7 @@ enum { TH02_COLUMNS(M_COLUMN) TH02_COLUMN_COUNT };
 enum { TH02_START_FIELDS(M_START) TH02_START_COUNT };
 #undef M_START
 
-#define TH02_BUTTONS(X)                                                        \
+#define TH02_BUTTONS(X, A)                                                     \
     X(up, 0x1)                                                                 \
     X(down, 0x2)                                                               \
     X(left, 0x4)                                                               \
@@ -24,24 +24,24 @@ enum { TH02_START_FIELDS(M_START) TH02_START_COUNT };
     X(down_left, 0x40)                                                         \
     X(down_right, 0x80)                                                        \
     X(shot, 0x100)                                                             \
-    X(space, 0x200)                                                            \
+    A(space, alt_shot, 0x200)                                                  \
     X(bomb, 0x400)                                                             \
     X(cancel, 0x800)                                                           \
     X(ok, 0x1000)                                                              \
-    X(q, 0x2000)                                                               \
+    A(q, quit, 0x2000)                                                         \
     X(keypad_up, 0x4000)                                                       \
     X(keypad_down, 0x8000)                                                     \
     X(keypad_left, 0x10000)                                                    \
     X(keypad_right, 0x20000)                                                   \
-    X(extra_group_0, 0x40000)                                                  \
-    X(extra_group_3, 0x80000)                                                  \
-    X(extra_group_5, 0x100000)                                                 \
-    X(extra_group_1, 0x200000)                                                 \
-    X(extra_group_2, 0x400000)                                                 \
-    X(extra_group_4, 0x800000)                                                 \
-    X(extra_group_6, 0x1000000)                                                \
-    X(extra_group_7, 0x2000000)                                                \
-    X(logo_aliases, 0x4000000)
+    A(extra_group_0, advance_0, 0x40000)                                       \
+    A(extra_group_3, advance_3, 0x80000)                                       \
+    A(extra_group_5, advance_5, 0x100000)                                      \
+    A(extra_group_1, skip_logo_1, 0x200000)                                    \
+    A(extra_group_2, skip_logo_2, 0x400000)                                    \
+    A(extra_group_4, skip_logo_4, 0x800000)                                    \
+    A(extra_group_6, skip_logo_6, 0x1000000)                                   \
+    A(extra_group_7, skip_logo_7, 0x2000000)                                   \
+    A(logo_aliases, skip_logo_7, 0x4000000)
 
 extern const HARNESS_GAME g_Th02Harness;
 

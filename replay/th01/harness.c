@@ -28,7 +28,7 @@ static const char m_Config[] = "REIIDEN\x01\x01\x01\x02";
 static_assert(sizeof(m_Config) - 1 == 11);
 
 static const BINDING m_Bindings[] = {
-#define M_BINDING(name, mask) { #name, mask },
+#define M_BINDING(name, mask) { #name, mask, nullptr },
     TH01_BUTTONS(M_BINDING)
 #undef M_BINDING
 };
