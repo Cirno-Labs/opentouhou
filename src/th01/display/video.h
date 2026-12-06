@@ -52,9 +52,11 @@ void Video_Shutdown(void);
 void Video_SelectDrawingPage(int32_t page);
 void Video_SelectVisiblePage(int32_t page);
 
+// Clears the drawing page to index 0.
+void Video_Clear(void);
+
 // Draws on the drawing page with color masked to four bits, clipped to the
 // screen. Line and box endpoints are inclusive and may be reversed.
-void Video_Clear(uint8_t color);
 void Video_Pixel(int32_t x, int32_t y, uint8_t color);
 void Video_HorizontalLine(
     int32_t left, int32_t right, int32_t y, uint8_t color);
@@ -104,7 +106,7 @@ void Video_Read(int32_t page, GFX_RECT source, uint8_t *pixels, int32_t stride);
 
 // Sets a raw DAC entry, masking each component to four bits. Expands each
 // nibble by 17 for display and forces alpha to 255, including for index 0.
-void Video_SetDac(int32_t index, int32_t red, int32_t green, int32_t blue);
+void Video_SetDac(uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
 
 // Sets the DAC from the upper four bits of each channel, ignoring alpha.
 // palette may alias g_Video->palette.

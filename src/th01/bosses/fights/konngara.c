@@ -1211,7 +1211,7 @@ static void M_Sleeve(const KONNGARA_ASSETS *const assets)
 static void M_BeginDeath(const KONNGARA_ASSETS *const assets)
 {
     Text_Clear();
-    Video_Clear(0);
+    Video_Clear();
     Audio_StopSong();
     m_Konngara.defeating = true;
     m_Konngara.defeat_stage = KONNGARA_DEFEAT_KUJI;
@@ -1232,7 +1232,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                 continue;
             }
             if (m_Konngara.animation_frame != 7) {
-                Video_Clear(0);
+                Video_Clear();
             }
             const int16_t flash = m_Konngara.animation_frame % 2 == 0 ? 15 : 0;
             Palette_SetColor(0, flash, flash, flash);

@@ -40,9 +40,10 @@ static int32_t M_Clamp(const int32_t value, const int32_t maximum)
 static void M_Show(const PALETTE *const colors)
 {
     for (int32_t i = 0; i < 16; i++) {
+        const int8_t *const color = colors->colors[i];
         Video_SetDac(
-            i, colors->colors[i][0], colors->colors[i][1],
-            colors->colors[i][2]);
+            (uint8_t)i, (uint8_t)color[0], (uint8_t)color[1],
+            (uint8_t)color[2]);
     }
 }
 
@@ -70,9 +71,10 @@ void Palette_SetColor(
     m_Palette.saved.colors[index][0] = (int8_t)M_Clamp(red, 15);
     m_Palette.saved.colors[index][1] = (int8_t)M_Clamp(green, 15);
     m_Palette.saved.colors[index][2] = (int8_t)M_Clamp(blue, 15);
+    const int8_t *const color = m_Palette.saved.colors[index];
     Video_SetDac(
-        index, m_Palette.saved.colors[index][0],
-        m_Palette.saved.colors[index][1], m_Palette.saved.colors[index][2]);
+        (uint8_t)index, (uint8_t)color[0], (uint8_t)color[1],
+        (uint8_t)color[2]);
 }
 
 void Palette_Set(const PALETTE *const colors)
@@ -110,7 +112,7 @@ void Palette_ShowSolid(
     const int32_t red, const int32_t green, const int32_t blue)
 {
     for (int32_t i = 0; i < 16; i++) {
-        Video_SetDac(i, red, green, blue);
+        Video_SetDac((uint8_t)i, (uint8_t)red, (uint8_t)green, (uint8_t)blue);
     }
 }
 
@@ -130,9 +132,9 @@ void Palette_StepTo(const PALETTE *const target, const bool only_brighten)
     Palette_Set(&m_Palette.saved);
 }
 
-void Palette_SetTone(int32_t tone)
+void Palette_SetTone(const int16_t requested)
 {
-    tone = M_Clamp(tone, 200);
+    const int32_t tone = M_Clamp(requested, 200);
     for (int32_t i = 1; i < 16; i++) {
         for (int32_t c = 0; c < 3; c++) {
             const int32_t value = m_Palette.resource.colors[i][c];
@@ -149,7 +151,7 @@ void Palette_SetTone(int32_t tone)
 void Palette_ShowResource(const bool use_tone)
 {
     if (use_tone) {
-        Palette_SetTone(m_Palette.tone);
+        Palette_SetTone((int16_t)m_Palette.tone);
     } else {
         Palette_Set(&m_Palette.resource);
     }

@@ -261,9 +261,9 @@ void Video_SelectVisiblePage(const int32_t page)
     m_Video.visible_page = page;
 }
 
-void Video_Clear(const uint8_t color)
+void Video_Clear(void)
 {
-    memset(m_Video.pages[m_Video.drawing_page], color & 15, VIDEO_PAGE_SIZE);
+    memset(m_Video.pages[m_Video.drawing_page], 0, VIDEO_PAGE_SIZE);
 }
 
 void Video_Pixel(const int32_t x, const int32_t y, const uint8_t color)
@@ -462,10 +462,10 @@ void Video_Read(
 }
 
 void Video_SetDac(
-    const int32_t index, const int32_t red, const int32_t green,
-    const int32_t blue)
+    const uint8_t index, const uint8_t red, const uint8_t green,
+    const uint8_t blue)
 {
-    ASSERT(index >= 0 && index < 16);
+    ASSERT(index < 16);
     m_Video.palette[index] = (GFX_COLOR) {
         (uint8_t)((red & 15) * 17),
         (uint8_t)((green & 15) * 17),

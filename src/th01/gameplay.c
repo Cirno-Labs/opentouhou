@@ -758,7 +758,7 @@ void Gameplay_Reset(void)
     Video_SelectDrawingPage(0);
     Video_SelectVisiblePage(0);
     Video_SetScroll(0);
-    Video_Clear(0);
+    Video_Clear();
     Hud_Load(&m_Assets->hud, Gameplay_StageSprites(), &m_Assets->hud_font);
 }
 

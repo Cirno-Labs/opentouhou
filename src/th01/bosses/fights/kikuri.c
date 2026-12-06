@@ -803,7 +803,7 @@ static void M_BeginLife(void)
 
 static void M_FinishEntrance(void)
 {
-    Video_Clear(0);
+    Video_Clear();
 }
 
 const BOSS_STRATEGY g_BossKikuri = {

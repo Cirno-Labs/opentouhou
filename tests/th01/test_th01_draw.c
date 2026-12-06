@@ -168,7 +168,7 @@ static void M_Setup(ARENA *const arena)
 {
     Arena_Init(arena, "text test", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
-    Video_Clear(3);
+    Th01Test_Fill(3);
 }
 
 static DRAW_TEXT_FONT M_Font(const ALLOCATOR *const allocator)
@@ -441,7 +441,7 @@ TEST(drawing_preserves_other_page_selectors_palette_and_cache)
     M_Setup(&arena);
     Video_SelectDrawingPage(1);
     Video_SelectVisiblePage(0);
-    Video_Clear(4);
+    Th01Test_Fill(4);
     Video_SetDac(0, 3, 7, 10);
     GFX_COLOR palette[16];
     memcpy(palette, g_Video->palette, sizeof(palette));
