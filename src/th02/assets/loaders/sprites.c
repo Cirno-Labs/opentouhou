@@ -447,8 +447,7 @@ static RESULT M_BombLoad(
             files, "bomb1.bft", 80, (uint8_t *)out->text, sizeof(out->text)));
     }
     MUST(Pictures_Load(
-        files, m_BombPaths[shot_type], VFS_STREAM, out->allocator,
-        &out->illustration));
+        files, m_BombPaths[shot_type], out->allocator, &out->illustration));
     FAIL_IF(
         out->illustration.width != m_BombWidths[shot_type]
             || out->illustration.height != m_BombHeights[shot_type],
