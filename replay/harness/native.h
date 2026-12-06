@@ -2,7 +2,7 @@
 
 #include "replay/harness/backend.h"
 
-#include "shell/game/game.h"
+#include "shell/game/desc.h"
 
 // Runs a native game under the driver. The backend program calls
 // Native_Main, which starts the game with the staged files

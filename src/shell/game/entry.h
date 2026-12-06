@@ -1,6 +1,6 @@
 #pragma once
 
-#include "shell/game/game.h"
+#include "shell/game/desc.h"
 
 // Runs a game from the SDL main callbacks. The entry file of each game
 // defines SDL_MAIN_USE_CALLBACKS, includes <SDL3/SDL_main.h> and forwards
