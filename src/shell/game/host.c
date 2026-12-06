@@ -19,8 +19,7 @@
 #include "shell/game/clock.h"
 #include "shell/game/entry.h"
 #include "shell/game/fonts.h"
-#include "shell/game/hotkeys.h"
-#include "shell/game/request_queue.h"
+#include "shell/game/input.h"
 #include "shell/game/screenshot.h"
 #include "shell/game/settings.h"
 #include "shell/game/window.h"
@@ -55,13 +54,6 @@ typedef struct SHELL_CONTEXT SHELL_CONTEXT;
 struct SHELL_CONTEXT {
     const GAME_DESC *desc;
     bool game_init_called;
-    INPUT_STATE *input;
-    // Holds desc->input_schema->players input structs, one after
-    // another.
-    void *input_buffer;
-    // Holds the input struct of each device kind, as Input_GetDevice writes
-    // it.
-    void *device_input[INPUT_DEVICE_COUNT];
     FOLDERS folders;
     VFS *files;
     VFS *user_files;
@@ -77,11 +69,8 @@ struct SHELL_CONTEXT {
     INI *loaded_settings;
     SHELL_SETTINGS settings;
     PATCH_STACK *patches;
-    SHELL_HOTKEYS hotkeys;
-    SHELL_HOTKEYS hotkeys_edges;
     bool screenshot_pending;
-    SHELL_REQUESTS requests;
-    SHELL_INPUT_PRESSES presses;
+    bool save_settings_requested;
 };
 
 static SHELL_CONTEXT m_Context;
@@ -127,7 +116,7 @@ static void M_WriteSettings(const SHELL_CONTEXT *const ctx, INI *const ini)
     if (ctx->desc->save_settings != nullptr) {
         ctx->desc->save_settings(ini);
     }
-    Input_Save(ctx->input, ini);
+    Shell_SaveInput(ini);
 }
 
 // Reads config.ini again so that an edit made while the game ran, such as
@@ -311,22 +300,9 @@ static RESULT M_Init(
         Shell_SetFullscreen(true);
     }
 
-    ctx->input = Input_Create(ctx->desc->input_schema, &g_HeapAllocator);
-    Input_AddSchema(ctx->input, &g_ShellHotkeysSchema);
-    Input_Load(ctx->input, ctx->ini);
+    Shell_OpenInput(ctx->desc->input_schema, ctx->ini);
     MUST(Ini_Parse("", 0, &g_HeapAllocator, &ctx->loaded_settings));
     M_WriteSettings(ctx, ctx->loaded_settings);
-
-    ctx->input_buffer = Allocator_AllocZ(
-        &g_HeapAllocator,
-        ctx->desc->input_schema->size
-            * (size_t)ctx->desc->input_schema->players);
-    for (int device = 0; device < INPUT_DEVICE_COUNT; device++) {
-        ctx->device_input[device] = Allocator_AllocZ(
-            &g_HeapAllocator,
-            ctx->desc->input_schema->size
-                * (size_t)ctx->desc->input_schema->players);
-    }
 
     Result_Log(Audio_Init(), LOG_LEVEL_WARNING);
 
@@ -352,75 +328,17 @@ const PATCH_STACK *Shell_GetPatches(void)
 
 static void M_ApplyRequests(SHELL_CONTEXT *const ctx)
 {
-    ShellRequests_ApplyInput(
-        &ctx->requests, ctx->input, ctx->desc->input_schema);
+    Shell_ApplyInputRequests();
     Shell_ApplyFullscreenRequest();
-    if (ctx->requests.save_settings) {
-        ctx->requests.save_settings = false;
+    if (ctx->save_settings_requested) {
+        ctx->save_settings_requested = false;
         M_SaveSettings(ctx);
     }
 }
 
 void Shell_RequestSaveSettings(void)
 {
-    m_Context.requests.save_settings = true;
-}
-
-bool Shell_GetPadPress(INPUT_BINDING *const out)
-{
-    if (m_Context.presses.pad_pending) {
-        *out = m_Context.presses.pad;
-    }
-    return m_Context.presses.pad_pending;
-}
-
-bool Shell_GetKeyPress(INPUT_BINDING *const out)
-{
-    if (m_Context.presses.key_pending) {
-        *out = m_Context.presses.key;
-    }
-    return m_Context.presses.key_pending;
-}
-
-void Shell_GetDeviceInput(const INPUT_DEVICE device, void *const out)
-{
-    ASSERT(device < INPUT_DEVICE_COUNT);
-    memcpy(
-        out, m_Context.device_input[device],
-        m_Context.desc->input_schema->size
-            * (size_t)m_Context.desc->input_schema->players);
-}
-
-size_t Shell_GetBindings(
-    const size_t action, INPUT_BINDING *const out, const size_t capacity)
-{
-    ASSERT(action < m_Context.desc->input_schema->count);
-    return Input_GetBindings(
-        m_Context.input, m_Context.desc->input_schema, 0, action, out,
-        capacity);
-}
-
-void Shell_RequestBind(const size_t action, const INPUT_BINDING binding)
-{
-    ASSERT(action < m_Context.desc->input_schema->count);
-    ShellRequests_Add(
-        &m_Context.requests,
-        (SHELL_REQUEST) { SHELL_REQUEST_BIND, action, binding });
-}
-
-void Shell_RequestUnbind(const size_t action, const INPUT_BINDING binding)
-{
-    ASSERT(action < m_Context.desc->input_schema->count);
-    ShellRequests_Add(
-        &m_Context.requests,
-        (SHELL_REQUEST) { SHELL_REQUEST_UNBIND, action, binding });
-}
-
-void Shell_RequestResetPadBindings(void)
-{
-    ShellRequests_Add(
-        &m_Context.requests,
-        (SHELL_REQUEST) { .type = SHELL_REQUEST_RESET_PAD });
+    m_Context.save_settings_requested = true;
 }
 
 SHELL_STATUS Shell_Init(const GAME_DESC *const desc, int argc, char *argv[])
@@ -466,55 +384,22 @@ SHELL_STATUS Shell_Event(const SDL_Event *const event)
     return SHELL_CONTINUE;
 }
 
-// Writes the schema's clock fields into every player's copy of
-// ctx->input_buffer, by role.
-static void M_FillClocks(const SHELL_CONTEXT *const ctx)
-{
-    const INPUT_SCHEMA *const schema = ctx->desc->input_schema;
-    if (schema->clock_count == 0) {
-        return;
-    }
-    const uint64_t frame_us = Shell_GetWallClock() * 1000;
-    for (int32_t player = 0; player < schema->players; player++) {
-        uint8_t *const out =
-            (uint8_t *)ctx->input_buffer + (size_t)player * schema->size;
-        for (size_t i = 0; i < schema->clock_count; i++) {
-            const INPUT_CLOCK_FIELD *const field = &schema->clocks[i];
-            const uint64_t value = field->role == INPUT_CLOCK_HOST_ORIGIN
-                ? Shell_GetStartTime()
-                : frame_us;
-            *(uint64_t *)(out + field->offset) = value;
-        }
-    }
-}
-
 SHELL_STATUS Shell_Iterate(void)
 {
     SHELL_CONTEXT *const ctx = &m_Context;
 
     const int ticks = Shell_AdvanceClock();
-    Input_Update(ctx->input, ctx->input_buffer);
-    M_FillClocks(ctx);
-    for (int device = 0; device < INPUT_DEVICE_COUNT; device++) {
-        Input_GetDevice(ctx->input, device, ctx->device_input[device]);
-    }
-    SHELL_HOTKEYS hotkeys;
-    Input_Read(ctx->input, &g_ShellHotkeysSchema, &hotkeys);
-    Input_Debounce(
-        &g_ShellHotkeysSchema, &ctx->hotkeys, &hotkeys, &ctx->hotkeys_edges);
-    ctx->hotkeys = hotkeys;
-    if (ctx->hotkeys_edges.fullscreen) {
+    const SHELL_HOTKEYS hotkeys = Shell_SampleInput();
+    if (hotkeys.fullscreen) {
         Shell_SetFullscreen(!Shell_IsFullscreen());
     }
-    if (ctx->hotkeys_edges.screenshot) {
+    if (hotkeys.screenshot) {
         ctx->screenshot_pending = true;
     }
-    ShellRequests_PollPresses(&ctx->presses, ctx->input, &g_ShellHotkeysSchema);
     for (int i = 0; i < ticks; i++) {
         Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
-        const bool running = ctx->desc->tick(ctx->input_buffer);
+        const bool running = ctx->desc->tick(Shell_GetTickInput());
         Gfx_EndTick();
-        ShellRequests_ClearPresses(&ctx->presses);
         Shell_ClearTickRate();
         M_ApplyRequests(ctx);
         if (!running) {
@@ -567,21 +452,7 @@ void Shell_Quit(void)
     Ini_Free(ctx->ini);
     Mem_Free(ctx->ini_path);
     Folders_Free(&ctx->folders);
-    if (ctx->input_buffer != nullptr) {
-        Allocator_Free(
-            &g_HeapAllocator, ctx->input_buffer,
-            ctx->desc->input_schema->size
-                * (size_t)ctx->desc->input_schema->players);
-    }
-    for (int device = 0; device < INPUT_DEVICE_COUNT; device++) {
-        if (ctx->device_input[device] != nullptr) {
-            Allocator_Free(
-                &g_HeapAllocator, ctx->device_input[device],
-                ctx->desc->input_schema->size
-                    * (size_t)ctx->desc->input_schema->players);
-        }
-    }
-    Input_Destroy(ctx->input);
+    Shell_CloseInput();
     Shell_CloseWindow();
     LogFile_Close();
 #ifdef __EMSCRIPTEN__

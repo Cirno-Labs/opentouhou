@@ -26,6 +26,7 @@ shell_game_lib = static_library(
   'game/clock.c',
   'game/host.c',
   'game/hotkeys.c',
+  'game/input.c',
   'game/request_queue.c',
   'game/screenshot.c',
   'game/settings.c',
