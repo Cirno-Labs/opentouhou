@@ -21,6 +21,8 @@ typedef enum {
     AUDIO_GROUP_INTERFACE,
 } AUDIO_GROUP;
 
+#define AUDIO_GROUP_COUNT 3
+
 // Counts source sample frames. One frame contains one sample per channel.
 // Repeats the half-open range [begin, end) after playing the intro once.
 typedef struct {
@@ -45,3 +47,11 @@ typedef struct {
     float pitch;
     AUDIO_LOOP loop;
 } AUDIO_PLAY_OPTIONS;
+
+// Describes raw PCM: signed 16-bit little-endian samples, the channels of
+// each sample frame interleaved. One or two channels.
+
+typedef struct {
+    uint32_t sample_rate;
+    uint32_t channels;
+} AUDIO_PCM_FORMAT;

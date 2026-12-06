@@ -198,7 +198,13 @@ core_image_lib = static_library(
 
 core_audio_lib = static_library(
   'core_audio',
-  'audio/engine.c',
+  'audio/device.c',
+  'audio/job.c',
+  'audio/live.c',
+  'audio/mixer.c',
+  'audio/playback.c',
+  'audio/sample.c',
+  'audio/stream.c',
   'audio/decoder.c',
   'audio/resampler.c',
   host_machine.system() == 'emscripten' ? 'audio/backend_web.c' : 'audio/backend_sdl.c',

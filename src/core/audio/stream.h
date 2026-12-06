@@ -4,13 +4,8 @@
 #include "core/base/result.h"
 #include "core/io/reader.h"
 
-// Describes raw PCM: signed 16-bit little-endian samples, the channels of
-// each sample frame interleaved. One or two channels.
-
-typedef struct {
-    uint32_t sample_rate;
-    uint32_t channels;
-} AUDIO_PCM_FORMAT;
+// Plays long audio such as music from a buffer that the decoder thread
+// keeps filled ahead of the mixer.
 
 // Copies the path and queues loading and buffering of a paused stream.
 // Performs opening, reading, decoding and format conversion on the worker.
@@ -68,3 +63,13 @@ RESULT AudioStream_Fade(
 // Decoder failures stop playback,
 // set FAILED and remain available through GetResult until this call.
 void AudioStream_Free(AUDIO_STREAM *stream);
+
+// Decodes ahead for each stream and frees each released one, on the
+// decoder thread. Returns whether there was work.
+bool AudioStream_Pump(void);
+
+// Adds every stream to out, for the mixer callback with Audio_Lock held.
+void AudioStream_MixAll(float *out, uint32_t frames);
+
+// Frees every stream, for Audio_Shutdown after the decoder thread ends.
+void AudioStream_FreeAll(void);

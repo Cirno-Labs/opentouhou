@@ -3,8 +3,13 @@
 #include "core/audio/types.h"
 #include "core/base/result.h"
 
-// Controls one running playback: a sample instance or a stream, started
-// by AudioSample_Play or by loading a stream.
+// Plays a decoded sample: each playback is one independent instance with
+// its own position, volume, pan, pitch and loop.
+
+// Starts an independent playback of a ready sample. Reports incomplete loading.
+RESULT AudioPlayback_Start(
+    AUDIO_SAMPLE *sample, const AUDIO_PLAY_OPTIONS *options,
+    AUDIO_PLAYBACK **out);
 
 // Reports the source end or an explicit stop. Paused playback is not finished.
 bool AudioPlayback_IsFinished(const AUDIO_PLAYBACK *playback);
@@ -19,3 +24,9 @@ RESULT AudioPlayback_SetLoop(AUDIO_PLAYBACK *playback, AUDIO_LOOP loop);
 
 // Stops playback and releases the playback pointer.
 void AudioPlayback_Free(AUDIO_PLAYBACK *playback);
+
+// Adds every playback to out, for the mixer callback with Audio_Lock held.
+void AudioPlayback_MixAll(float *out, uint32_t frames);
+
+// Frees every playback, for Audio_Shutdown.
+void AudioPlayback_FreeAll(void);

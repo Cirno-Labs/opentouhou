@@ -66,7 +66,7 @@ TEST(sdl_device_plays_a_sample_to_completion)
     M_CheckResult(AudioSample_GetResult(sample));
     AUDIO_PLAY_OPTIONS options = M_Options();
     AUDIO_PLAYBACK *playback = nullptr;
-    M_CheckResult(AudioSample_Play(sample, &options, &playback));
+    M_CheckResult(AudioPlayback_Start(sample, &options, &playback));
     AudioSample_Free(sample);
     deadline = SDL_GetTicks() + WAIT_MILLISECONDS;
     while (!AudioPlayback_IsFinished(playback) && SDL_GetTicks() < deadline) {
