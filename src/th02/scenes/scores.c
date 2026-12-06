@@ -19,7 +19,7 @@
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "pc98/zun/palette.h"
-#include "shell/game/files.h"
+#include "shell/game.h"
 
 #include <string.h>
 

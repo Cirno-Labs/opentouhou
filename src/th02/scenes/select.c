@@ -18,7 +18,6 @@
 #include "core/base/hook.h"
 #include "pc98/zun/palette.h"
 #include "shell/game.h"
-#include "shell/game/files.h"
 
 #include <string.h>
 

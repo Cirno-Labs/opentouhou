@@ -16,7 +16,7 @@
 #include "core/base/utils.h"
 #include "core/config.h"
 #include "core/io/file.h"
-#include "shell/game/files.h"
+#include "shell/game.h"
 #include "shell/game/fonts.h"
 
 #include <inttypes.h>

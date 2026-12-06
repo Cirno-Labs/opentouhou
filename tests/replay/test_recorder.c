@@ -6,7 +6,7 @@
 #include "core/base/utils.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
-#include "shell/game/files.h"
+#include "shell/game.h"
 
 #include <stddef.h>
 #include <stdlib.h>
