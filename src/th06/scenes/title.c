@@ -28,10 +28,6 @@
 #define M_IDLE_FRAMES 720
 #define M_DEMO_FADE_FRAME 3600 // the calc on which the demo fades out
 
-#define M_OPENING                                                              \
-    (BUTTONS_MASK_ok | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                   \
-     | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end)
-
 // The options and the select run pushed over the title while it is in
 // M_STATE_PUSHED; M_STATE_LEAVE removes the title.
 typedef enum {
@@ -231,7 +227,9 @@ static CHAIN_STATUS M_StartTitle(M_MENU *const menu)
 // Returns whether the title still waits for its key.
 static bool M_WaitForKey(M_MENU *const menu)
 {
-    if (menu->state_frames < 30 || !Buttons_IsRepeated(M_OPENING)) {
+    const uint16_t opening = BUTTONS_MASK_ok | BUTTONS_MASK_bomb
+        | BUTTONS_MASK_menu | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end;
+    if (menu->state_frames < 30 || !Buttons_IsRepeated(opening)) {
         return true;
     }
     menu->state_frames = 0;

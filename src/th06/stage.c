@@ -418,8 +418,9 @@ static CHAIN_STATUS M_Update(void *const arg)
     }
     const STAGE_INSTR *const instr = M_RunScript();
     if (instr->frame != -1) {
-        const float t = ((float)m_Stage.script.time.current
-                         - (float)m_Stage.camera.key_frame)
+        const float elapsed = (float)m_Stage.script.time.current
+            - (float)m_Stage.camera.key_frame;
+        const float t = elapsed
             / (float)(m_Stage.camera.next_key_frame - m_Stage.camera.key_frame);
         const VEC3 next = m_Stage.camera.next_key_pos;
         const VEC3 key = m_Stage.camera.key_pos;

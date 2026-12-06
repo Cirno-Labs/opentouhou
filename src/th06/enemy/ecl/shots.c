@@ -21,18 +21,16 @@ ECL_STEP EnemyEcl_Fire(
     shooter->type = EnemyEcl_GetArgShort(instr, 0);
     shooter->aim = (BULLET_AIM)(instr->opcode - ECL_OP_FIRE_FAN_AT_PLAYER);
     shooter->columns = (int16_t)EnemyEcl_GetIntOperand(enemy, &instr->args[1]);
-    shooter->columns = (int16_t)(shooter->columns
-                                 + EnemyEcl_LerpRank(
-                                     enemy->shots.rank_columns_low,
-                                     enemy->shots.rank_columns_high));
+    const int32_t extra_columns = EnemyEcl_LerpRank(
+        enemy->shots.rank_columns_low, enemy->shots.rank_columns_high);
+    shooter->columns = (int16_t)(shooter->columns + extra_columns);
     if (shooter->columns <= 0) {
         shooter->columns = 1;
     }
     shooter->rows = (int16_t)EnemyEcl_GetIntOperand(enemy, &instr->args[2]);
-    shooter->rows =
-        (int16_t)(shooter->rows
-                  + EnemyEcl_LerpRank(
-                      enemy->shots.rank_rows_low, enemy->shots.rank_rows_high));
+    const int32_t extra_rows = EnemyEcl_LerpRank(
+        enemy->shots.rank_rows_low, enemy->shots.rank_rows_high);
+    shooter->rows = (int16_t)(shooter->rows + extra_rows);
     if (shooter->rows <= 0) {
         shooter->rows = 1;
     }
