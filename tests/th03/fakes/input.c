@@ -6,13 +6,21 @@
 
 INPUT_FRAME fake_Input;
 FAKE_KEPT fake_Kept;
+INPUT_SAMPLE fake_Samples[2];
 const INPUT_FRAME *const g_Input = &fake_Input;
 const INPUT_FRAME *const g_InputKept = &fake_Kept.frame;
+const INPUT_SAMPLE *const g_InputSamples = fake_Samples;
 const INPUT_SCHEMA g_InputSchema = {};
 
 void Input_Sense(const INPUT_SAMPLE samples[2])
 {
     Fake_Called("Input_Sense");
+}
+
+bool Input_HasLogoKey(const INPUT_SAMPLE samples[2])
+{
+    Fake_Called("Input_HasLogoKey");
+    return false;
 }
 
 void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)

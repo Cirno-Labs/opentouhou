@@ -56,6 +56,10 @@ const INPUT_FRAME *const g_Input = &m_Input;
 static INPUT_FRAME m_Kept;
 const INPUT_FRAME *const g_InputKept = &m_Kept;
 
+static INPUT_SAMPLE m_Samples[2];
+
+const INPUT_SAMPLE *const g_InputSamples = m_Samples;
+
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT_SAMPLE, m_Actions, m_Clocks, 2);
 
@@ -69,6 +73,7 @@ static uint16_t M_Pad(const INPUT_SAMPLE *const sample)
 
 void Input_Sense(const INPUT_SAMPLE samples[2])
 {
+    memcpy(m_Samples, samples, sizeof(m_Samples));
     const INPUT_SAMPLE *const first = &samples[0];
     const INPUT_SAMPLE *const second = &samples[1];
     const uint16_t p1 = (first->p1_up ? GAME_KEY_UP : 0)
@@ -102,6 +107,22 @@ void Input_Sense(const INPUT_SAMPLE samples[2])
     m_Input.single = single;
     m_Input.players[0] = p1;
     m_Input.players[1] = p2;
+}
+
+static bool M_HasLogoKey(const INPUT_SAMPLE *const sample)
+{
+    return sample->up || sample->down || sample->left || sample->right
+        || sample->alt_shot || sample->cancel || sample->ok || sample->quit
+        || sample->shot || sample->bomb || sample->p1_up || sample->p1_down
+        || sample->p1_left || sample->p1_right || sample->p1_up_left
+        || sample->p1_up_right || sample->p1_down_left || sample->p1_down_right
+        || sample->p2_shot || sample->p2_bomb || sample->pad_up
+        || sample->pad_down || sample->pad_left || sample->pad_right;
+}
+
+bool Input_HasLogoKey(const INPUT_SAMPLE samples[2])
+{
+    return M_HasLogoKey(&samples[0]) || M_HasLogoKey(&samples[1]);
 }
 
 void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)

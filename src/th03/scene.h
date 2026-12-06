@@ -6,7 +6,8 @@
 
 // Names a scene.
 enum SCENE : int32_t {
-    SCENE_OPENING = 1,
+    SCENE_LOGO = 1,
+    SCENE_OPENING,
     SCENE_TITLE,
     SCENE_SELECT,
     SCENE_MUSIC_ROOM,
@@ -33,6 +34,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_START, // a story, a match or a demo; the session says which
     SCENE_EVENT_INTRO_END,
+    SCENE_EVENT_LOGO_END,
     SCENE_EVENT_PAUSE,
     SCENE_EVENT_RESUME_GAME, // the pause closes and the battle goes on
     SCENE_EVENT_ABORT_GAME, // the player abandons the battle

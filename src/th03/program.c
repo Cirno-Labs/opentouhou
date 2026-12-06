@@ -3,6 +3,7 @@
 #include "th03/assets/loaders/data.h"
 #include "th03/assets/loaders/fonts.h"
 #include "th03/assets/loaders/gameplay.h"
+#include "th03/assets/loaders/logo.h"
 #include "th03/assets/loaders/saves.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
@@ -37,12 +38,14 @@ typedef struct {
 static const char *const m_DataFiles[] = {
     DATA_OPENING_ARCHIVE,
     DATA_BATTLE_ARCHIVE,
+    "TOUHOU.DAT",
 };
 
 static PROGRAM m_Program;
 static ARENA m_Arena;
 static TEXT_FONT m_Font;
 static PROGRAM_ASSETS m_Assets;
+static bool m_SkipLogo;
 
 const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 
@@ -86,6 +89,8 @@ static RESULT M_Init(void)
     }
     Audio_InitEffects(m_Program.pmd);
     MUST(Fonts_Load(&m_Font));
+    MUST(LogoAssets_Load(
+        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.logo));
     MUST(TitleAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));
     MUST(SelectAssets_Load(
@@ -126,7 +131,7 @@ static RESULT M_Init(void)
 
 static PROGRAM_KIND M_Kind(const SCENE scene)
 {
-    if (scene == SCENE_NONE) {
+    if (scene == SCENE_NONE || scene == SCENE_LOGO) {
         return PROGRAM_STARTUP;
     }
     switch (scene) {
@@ -141,6 +146,16 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
     default:
         return PROGRAM_MAINL;
     }
+}
+
+void Program_SkipLogo(void)
+{
+    m_SkipLogo = true;
+}
+
+bool Program_SkipsLogo(void)
+{
+    return m_SkipLogo;
 }
 
 void Program_Enter(const SCENE from)

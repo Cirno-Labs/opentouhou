@@ -24,7 +24,7 @@ th03_tests = [
   {'name': 'session', 'main': true},
   {'name': 'results', 'main': true},
   {'name': 'gameplay', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
-  {'name': 'program', 'sources': th03_program_sources, 'main': true, 'fakes': ['cutscene', 'data', 'ending', 'fonts', 'game_over', 'gameplay', 'music_room', 'present', 'saves', 'scene', 'high_scores', 'select', 'stage_intro', 'title', 'winner']},
+  {'name': 'program', 'sources': th03_program_sources, 'main': true, 'fakes': ['cutscene', 'data', 'ending', 'fonts', 'game_over', 'gameplay', 'logo', 'music_room', 'present', 'saves', 'scene', 'high_scores', 'select', 'stage_intro', 'title', 'winner']},
   {'name': 'wait', 'main': true},
   {'name': 'sprites', 'main': true},
   {'name': 'fonts', 'main': true},

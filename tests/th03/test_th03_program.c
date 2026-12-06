@@ -141,9 +141,10 @@ TEST(failed_startup_can_be_shutdown_and_retried)
     M_SetDifficulty(0);
     CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
-    CHECK_EQ_INT(g_GameDesc.data_file_count, 2);
+    CHECK_EQ_INT(g_GameDesc.data_file_count, 3);
     CHECK_EQ_STR(g_GameDesc.data_files[0], "夢時空1.DAT");
     CHECK_EQ_STR(g_GameDesc.data_files[1], "夢時空2.DAT");
+    CHECK_EQ_STR(g_GameDesc.data_files[2], "TOUHOU.DAT");
 }
 
 TEST(archive_failure_is_reported_before_the_program_can_tick)

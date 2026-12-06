@@ -4,6 +4,7 @@
 #include "th03/assets/loaders/game_over.h"
 #include "th03/assets/loaders/gameplay.h"
 #include "th03/assets/loaders/high_scores.h"
+#include "th03/assets/loaders/logo.h"
 #include "th03/assets/loaders/music_room.h"
 #include "th03/assets/loaders/select.h"
 #include "th03/assets/loaders/stage_intro.h"
@@ -14,6 +15,7 @@
 
 typedef struct {
     MUSIC_ASSETS music;
+    BFNT logo;
     TITLE_ASSETS title;
     MUSIC_ROOM_ASSETS music_room;
     SELECT_ASSETS select;

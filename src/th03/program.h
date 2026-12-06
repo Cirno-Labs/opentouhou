@@ -28,6 +28,13 @@ extern const PROGRAM_KIND *const g_ProgramKind;
 
 extern const GAME_DESC g_GameDesc;
 
+// Starts at the opening without the launcher logo, as the replay's
+// reference runs OP without ZUN -3. Takes effect at the program's init.
+void Program_SkipLogo(void);
+
+// Reports whether Program_SkipLogo was called.
+bool Program_SkipsLogo(void);
+
 // Starts the original program the current scene runs in when it differs
 // from from's: resets the clock and the kept input.
 void Program_Enter(SCENE from);

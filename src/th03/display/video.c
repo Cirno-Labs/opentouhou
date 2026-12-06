@@ -103,6 +103,21 @@ void Video_Scanout(uint8_t *const pixels, const size_t stride)
     }
 }
 
+void Video_BeginLogo(ZUN_LOGO1 *const logo)
+{
+    ZunLogo1_Init(logo, m_Pages);
+    Video_AccessPage(logo->drawing_page);
+    Video_ShowPage(logo->visible_page);
+}
+
+bool Video_TickLogo(ZUN_LOGO1 *const logo, const uint8_t *const sprites)
+{
+    const bool running = ZunLogo1_Tick(logo, m_Pages, sprites);
+    Video_AccessPage(logo->drawing_page);
+    Video_ShowPage(logo->visible_page);
+    return running;
+}
+
 void Video_SetPalette(const GFX_COLOR palette[16])
 {
     memcpy(m_Video.palette, palette, sizeof(m_Video.palette));

@@ -20,6 +20,17 @@ void Program_Enter(const SCENE from)
     Fake_Called("Program_Enter");
 }
 
+void Program_SkipLogo(void)
+{
+    Fake_Called("Program_SkipLogo");
+}
+
+bool Program_SkipsLogo(void)
+{
+    Fake_Called("Program_SkipsLogo");
+    return false;
+}
+
 void Shell_RequestSaveSettings(void)
 {
     Fake_Called("Shell_RequestSaveSettings");
