@@ -1,9 +1,9 @@
 #pragma once
 
-// The current stage of the run: score, frame, boss, the card combo and
-// flip cycle, and the flags that carry a stage clear into the next stage.
-// Gameplay, the bosses and the route select change it through the verbs;
-// the stage time belongs to stage_timer.c (g_StageTimer).
+// The current stage of the run: frame, boss and card flip cycle, and the flags
+// that carry a stage clear into the next stage. Gameplay, the bosses and the
+// route select change it through the verbs; the stage time belongs to
+// stage_timer.c (g_StageTimer).
 
 #include "th01/assets/loaders/pellet_assets.h"
 #include "th01/bosses/boss.h"
@@ -22,11 +22,8 @@ typedef enum {
 } STAGE_PELLET_GROUP;
 
 typedef struct {
-    uint32_t score;
     uint32_t frame;
     BOSS boss;
-    int16_t combo;
-    int16_t maximum_combo;
     uint8_t flip_cycle;
     bool cleared;
     // True until the first stage transition of the session.
@@ -41,9 +38,9 @@ extern const STAGE_STATE *const g_Stage;
 // first_stage set.
 void Stage_Init(void);
 
-// Starts a run's gameplay with the session score. Draw flip_cycle once per
-// gameplay begin as Random_U15() % 60, not at each stage change.
-void Stage_BeginRun(uint32_t score, uint8_t flip_cycle);
+// Starts a run's gameplay. Draw flip_cycle once per gameplay begin as
+// Random_U15() % 60, not at each stage change.
+void Stage_BeginRun(uint8_t flip_cycle);
 
 // Enters a stage with its boss, or BOSS_NONE.
 void Stage_Enter(BOSS boss);
@@ -75,12 +72,6 @@ void Stage_Advance(void);
 
 // Marks the game as cleared after the final boss.
 void Stage_FinishGame(void);
-
-// Breaks the card combo.
-void Stage_BreakCombo(void);
-
-// Adds points to the score, wrapping in unsigned 32 bits.
-void Stage_AddScore(uint32_t points);
 
 // Validates all ten cached halfwidth score digits before simulation.
 RESULT Stage_ValidateScoreFont(const DRAW_TEXT_FONT *font);

@@ -5,6 +5,7 @@
 #include "th01/display/draw.h"
 #include "th01/extend.h"
 #include "th01/pellets.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/stage.h"
 #include "th01/stage_timer.h"
@@ -232,12 +233,12 @@ static void M_StageCommit(const DRAW_TEXT_FONT *const font)
         M_Text(font, m_Labels[i], i == 6 ? 112 : 0, rows[i], i == 6 ? 10 : 7);
     }
     M_StageMetric(font, 3, Math16_Wrap(g_StageTimer->time * 3));
-    M_StageMetric(font, 5, Math16_Wrap(g_Stage->maximum_combo * 100));
+    M_StageMetric(font, 5, Math16_Wrap(g_Score->maximum_combo * 100));
     M_StageMetric(
         font, 7,
         Math16_Wrap(g_Session->lives * 200 + g_Player->remaining_bombs * 100));
     M_StageMetric(font, 9, Math16_Wrap((m_Bonus.run.stage_number - 1) * 200));
-    Stage_AddScore(m_Bonus.score_bonus);
+    Score_AddPoints(m_Bonus.score_bonus);
     const uint32_t bits = m_Bonus.score_bonus;
     Session_StoreStageBonus(
         (m_Bonus.run.stage_number - 1) % 5,
@@ -257,7 +258,7 @@ static void M_StageCommit(const DRAW_TEXT_FONT *const font)
     char text[19];
     M_Digits(text, digits, 6);
     M_Text(font, text, 192, 11, 7);
-    Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
+    Score_Put();
     Extend_Update();
     M_Confirm();
 }
@@ -279,7 +280,7 @@ static void M_Prepare(const uint64_t host_tick)
 {
     int32_t value;
     if (m_Total.metric == 4) {
-        Stage_AddScore(m_Bonus.score_bonus);
+        Score_AddPoints(m_Bonus.score_bonus);
         const int16_t div = Math16_Wrap((int32_t)(m_Bonus.score_bonus / 10000));
         const int16_t rem = (int16_t)(m_Bonus.score_bonus % 10000);
         m_Total.digits[0] = (int16_t)(div / 10);
@@ -296,7 +297,7 @@ static void M_Prepare(const uint64_t host_tick)
             value = (uint16_t)(g_StageTimer->time * 5);
             break;
         case 1:
-            value = Math16_Wrap(g_Stage->maximum_combo * 200);
+            value = Math16_Wrap(g_Score->maximum_combo * 200);
             break;
         case 2:
             value = Math16_Wrap(g_Session->lives * 500);

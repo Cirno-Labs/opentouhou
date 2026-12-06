@@ -5,6 +5,8 @@
 #include "th01/display/draw.h"
 #include "th01/display/shape.h"
 #include "th01/hud.h"
+#include "th01/player.h"
+#include "th01/score.h"
 #include "th01/session.h"
 
 #include "core/base/utils.h"
@@ -81,12 +83,12 @@ static void M_Collect(ITEM *const item, const bool bomb)
         item->flag = ITEM_COLLECTED;
     } else {
         if (bomb) {
-            Stage_AddScore(10000);
+            Score_AddPoints(10000);
         } else {
             Session_RaisePointValue();
-            Stage_AddScore(g_Session->point_value);
+            Score_AddPoints(g_Session->point_value);
         }
-        Hud_ScoreAndCombo(g_Stage->score, g_Stage->combo);
+        Score_Put();
         item->flag = ITEM_COLLECTED_OVER_CAP;
     }
     Audio_PlayEffect(SOUND_EFFECT_ITEM);

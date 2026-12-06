@@ -14,6 +14,7 @@
 #include "th01/scenes/ending.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 
@@ -481,7 +482,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
     M_Play();
-    Stage_BeginRun(12345, g_Stage->flip_cycle);
+    Score_Set(12345);
     TestSession_Edit()->stage_id = 4;
     Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     CHECK_EQ_INT(SceneTest_Top(), SCENE_GAME_OVER);

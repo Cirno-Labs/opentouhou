@@ -10,6 +10,7 @@
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/random.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/stage.h"
@@ -114,7 +115,8 @@ TEST(card_scores_caps_widths_and_synchronous_order)
             M_Init(&state, 0);
             M_Combo(&state, combos[variant]);
             Items_Init();
-            Stage_BeginRun(0, 0);
+            Score_Set(0);
+            Stage_BeginRun(0);
             TestSession_Edit()->stage_id = 19;
             TestSession_Edit()->settings.difficulty = difficulty;
             const ORB orb = *g_Orb;
@@ -126,10 +128,10 @@ TEST(card_scores_caps_widths_and_synchronous_order)
             if (expected > 25600) {
                 expected = 25600;
             }
-            CHECK_EQ_INT(g_Stage->score, expected);
-            CHECK_EQ_INT(g_Stage->combo, Math16_Wrap(combos[variant] + 1));
+            CHECK_EQ_INT(g_Score->value, expected);
+            CHECK_EQ_INT(g_Score->combo, Math16_Wrap(combos[variant] + 1));
             CHECK_EQ_INT(
-                g_Stage->maximum_combo,
+                g_Score->maximum_combo,
                 combos[variant] == 32767 ? 32767 : combos[variant] + 1);
             CHECK_EQ_INT(g_StageObjects->cards[0].flag, STAGE_CARD_FLIPPING);
             CHECK(memcmp(&orb, g_Orb, sizeof(ORB)) == 0);
@@ -149,7 +151,7 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
             if (damaging) {
                 Player_StartBombDamage();
             }
-            Stage_BeginRun(g_Stage->score, (uint8_t)cycle);
+            Stage_BeginRun((uint8_t)cycle);
             const uint32_t rng = g_Random->seed;
             Stage_HitTestCards();
             const uint8_t next = (uint8_t)(cycle + 1);
@@ -173,7 +175,7 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
             // The orb flips the card (FLIPPING), or runs it out (REMOVED).
             if (flag != STAGE_CARD_ALIVE) {
                 Stage_HitTestCards();
-                Stage_BreakCombo();
+                Score_BreakCombo();
             }
             if (flag == STAGE_CARD_REMOVED) {
                 for (int32_t frame = 0; frame < 30; frame++) {
@@ -188,7 +190,7 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
             const bool selected = MasterRng_Next(&expected) % 4 != 0;
             Stage_HitTestCards();
             CHECK_EQ_INT(g_Random->seed, expected);
-            CHECK_EQ_INT(g_Stage->combo, selected && flag == 0);
+            CHECK_EQ_INT(g_Score->combo, selected && flag == 0);
             Arena_Free(&state.arena);
         }
     }
@@ -234,7 +236,7 @@ TEST(score_popups_render_before_card_animation_and_clear_at_28)
     const int16_t combos[] = { 0, 6, 7, 22, 23, 36 };
     const uint32_t scores[] = { 100, 820, 1080, 9780, 10680, 25600 };
     for (int32_t i = 0; i < 6; i++) {
-        Stage_BreakCombo();
+        Score_BreakCombo();
         M_Combo(&state, combos[i]);
         Stage_HitTestCards();
         const STAGE_CARD *const card = &g_StageObjects->cards[0];
@@ -270,7 +272,7 @@ TEST(card_contact_bounds_and_portal_do_not_change_orb)
             Orb_EnterPortal();
             const ORB orb = *g_Orb;
             Stage_HitTestCards();
-            CHECK_EQ_INT(g_Stage->combo, x > 0 && x < 4 && y > 0 && y < 4);
+            CHECK_EQ_INT(g_Score->combo, x > 0 && x < 4 && y > 0 && y < 4);
             CHECK(memcmp(&orb, g_Orb, sizeof(ORB)) == 0);
             Arena_Free(&state.arena);
         }

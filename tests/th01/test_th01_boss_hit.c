@@ -10,6 +10,7 @@
 #include "th01/hud_hp.h"
 #include "th01/orb.h"
 #include "th01/player.h"
+#include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 
@@ -58,11 +59,11 @@ TEST(real_hud_health_and_flash_follow_hit_order)
     FIXTURE f;
     M_Init(&f);
     const uint8_t colors[] = { 2 };
-    Stage_BeginRun(UINT32_MAX - 5, g_Stage->flip_cycle);
+    Score_Set(UINT32_MAX - 5);
     Orb_Teleport(303, 0);
     BossHit_UpdateAndRender(
         &f.hit, &f.hp, &f.baseline, colors, 1, 10, true, (BOSS_SHOT_HITBOX) {});
-    CHECK_EQ_INT(g_Stage->score, 4);
+    CHECK_EQ_INT(g_Score->value, 4);
     CHECK_EQ_INT(g_Session->high_score, 4);
     CHECK_EQ_INT(g_Orb->velocity_x, ORB_X_RIGHT_4);
     CHECK_EQ_INT(f.hp, 7);
@@ -83,7 +84,7 @@ TEST(shot_collision_while_invincible_only_decays_the_shot)
         &f.hit, &f.hp, &f.baseline, nullptr, 0, 3000, true,
         (BOSS_SHOT_HITBOX) { 100, 100, 40, 40 });
     CHECK_EQ_INT(f.hp, 8);
-    CHECK_EQ_INT(g_Stage->score, 0);
+    CHECK_EQ_INT(g_Score->value, 0);
     CHECK(!g_Shots->slots[0].moving);
     CHECK_EQ_INT(g_Shots->slots[0].decay_frame, 1);
     CHECK_EQ_INT(f.hit.frame, 1);
@@ -109,7 +110,7 @@ TEST(bomb_damage_ignores_invincibility_on_its_real_cadence)
         &f.hit, &f.hp, &f.baseline, colors, 1, -1, false,
         (BOSS_SHOT_HITBOX) {});
     CHECK_EQ_INT(f.hp, 7);
-    CHECK_EQ_INT(g_Stage->score, UINT32_MAX);
+    CHECK_EQ_INT(g_Score->value, UINT32_MAX);
     Arena_Free(&f.arena);
 }
 
