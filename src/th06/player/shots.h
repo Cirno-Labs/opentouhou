@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-// Fires, moves, hits and draws the shots of the player (player/player.h),
+// Fires, moves, hits and draws the shots of the player (player/character.h),
 // from the shot type of its character (player/shot_type.h).
 
 typedef struct PLAYER PLAYER;

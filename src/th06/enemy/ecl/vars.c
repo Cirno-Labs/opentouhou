@@ -1,6 +1,6 @@
 #include "th06/enemy/ecl/vars.h"
 
-#include "th06/enemy/enemy.h"
+#include "th06/enemy/manager.h"
 #include "th06/player.h"
 #include "th06/session.h"
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th07/enemy/ecl/ecl.h"
+#include "th07/enemy/ecl/vm.h"
 
 // Reads the operands, arguments and variables of enemy scripts, and
 // holds the helpers that several opcode handlers share.

@@ -1,4 +1,4 @@
-#include "th07/anm/anm.h"
+#include "th07/anm/vm.h"
 
 #include "th07/anm/texture.h"
 #include "th07/game_time.h"

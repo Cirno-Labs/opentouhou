@@ -20,9 +20,9 @@ LOADER.exec_module(MODULE)
 FILES = {
     "src/th07/ecl.h": '#include "th07/ecl/file.h"\n',
     "src/th07/ecl/file.h": "RESULT Ecl_Load(const char *path);\n",
-    "src/th07/ecl/ecl.h": "void Ecl_RunEnemy(ENEMY *enemy);\n",
-    "src/th06/enemy.h": '#include "th06/enemy/enemy.h"\n',
-    "src/th06/enemy/enemy.h": "void Enemy_Spawn(ENEMY *enemy);\n",
+    "src/th07/ecl/vm.h": "void Ecl_RunEnemy(ENEMY *enemy);\n",
+    "src/th06/enemy.h": '#include "th06/enemy/manager.h"\n',
+    "src/th06/enemy/manager.h": "void Enemy_Spawn(ENEMY *enemy);\n",
     "src/th06/enemy/ecl/file.h": "RESULT EnemyEcl_Load(const char *path);\n",
     "src/th06/enemy/ecl/vars.h": "int32_t EnemyEcl_GetIntArg(ENEMY *enemy);\n",
     "src/th06/bullet.h": '#include "th06/bullet/core.h"\n',
@@ -59,7 +59,7 @@ class UmbrellaIncludesTest(unittest.TestCase):
 
     def test_the_module_itself_may_include_its_parts(self) -> None:
         text = '#include "th07/ecl/file.h"\n'
-        self.assertEqual(errors("src/th07/ecl/ecl.c", text), [])
+        self.assertEqual(errors("src/th07/ecl/vm.c", text), [])
         self.assertEqual(errors("src/th07/ecl.h", text), [])
 
     def test_a_directory_of_several_prefixes_is_not_split(self) -> None:

@@ -1,4 +1,4 @@
-#include "th07/player/player.h"
+#include "th07/player/character.h"
 
 #include "th07/anm.h"
 #include "th07/ascii.h"

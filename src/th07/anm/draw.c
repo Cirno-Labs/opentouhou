@@ -1,7 +1,7 @@
 #include "th07/anm/draw.h"
 
-#include "th07/anm/anm.h"
 #include "th07/anm/texture.h"
+#include "th07/anm/vm.h"
 
 #include "core/base/color.h"
 #include "core/math/x87.h"

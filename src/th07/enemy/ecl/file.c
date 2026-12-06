@@ -1,6 +1,6 @@
 #include "th07/enemy/ecl/file.h"
 
-#include "th07/enemy/enemy.h"
+#include "th07/enemy/manager.h"
 #include "th07/session.h"
 
 #include "core/base/assert.h"

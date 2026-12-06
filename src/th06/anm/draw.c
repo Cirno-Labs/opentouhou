@@ -1,7 +1,7 @@
 #include "th06/anm/draw.h"
 
-#include "th06/anm/anm.h"
 #include "th06/anm/texture.h"
+#include "th06/anm/vm.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"

@@ -1,9 +1,9 @@
-#include "th07/enemy/ecl/ecl.h"
+#include "th07/enemy/ecl/vm.h"
 
 #include "th07/anm.h"
 #include "th07/bullet.h"
 #include "th07/enemy/ecl/vars.h"
-#include "th07/enemy/enemy.h"
+#include "th07/enemy/manager.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/session.h"

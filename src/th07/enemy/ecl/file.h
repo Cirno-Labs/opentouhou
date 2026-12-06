@@ -6,13 +6,13 @@
 #include <stdint.h>
 
 // Loads an enemy script file (ECL) and holds it as module state, so that
-// the runner (ecl/ecl.h) and the timelines of enemy.h can read it.
+// the runner (ecl/vm.h) and the timelines of enemy.h can read it.
 
 #define ECL_ARG_COUNT 16
 #define ECL_SPELL_CARD_COUNT 141
 
 // Lists the opcodes: the name, the number and the handler of each,
-// which ecl/ecl.h declares as EnemyEcl_<handler>. Opcodes 0, 127 and
+// which ecl/vm.h declares as EnemyEcl_<handler>. Opcodes 0, 127 and
 // 141 do nothing. A file with an opcode that is not in this list fails
 // the load. LOOP decrements a counter and jumps while it is above 0. 59
 // to 61 move in one mode for a number of frames. 64 to 72 fire with

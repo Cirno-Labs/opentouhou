@@ -1,5 +1,5 @@
 #include "th07/enemy/ecl/vars.h"
-#include "th07/enemy/enemy.h"
+#include "th07/enemy/manager.h"
 #include "th07/player.h"
 
 #include "core/math/x87.h"

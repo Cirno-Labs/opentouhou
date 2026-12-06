@@ -1,4 +1,4 @@
-#include "th06/player/player.h"
+#include "th06/player/character.h"
 
 #include "th06/anm.h"
 #include "th06/bomb.h"
