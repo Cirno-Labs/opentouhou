@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "th01/display/video.h"
-#include "th01/player/shots.h"
 #include "th01/random.h"
+#include "th01/shots.h"
 
 #include "core/base/memory.h"
 

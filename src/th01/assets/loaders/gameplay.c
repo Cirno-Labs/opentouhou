@@ -4,7 +4,7 @@
 #include "th01/bosses/strategy.h"
 #include "th01/items.h"
 #include "th01/miss.h"
-#include "th01/player/shots.h"
+#include "th01/shots.h"
 
 #define M_LOAD(name, loader, out)                                              \
     do {                                                                       \
