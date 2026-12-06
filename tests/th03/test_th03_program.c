@@ -19,10 +19,19 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
+static void M_SetRank(const int32_t rank)
+{
+    SETTINGS settings = *g_Settings;
+    settings.rank = rank;
+    Settings_Set(&settings);
+}
+
 static RESULT M_InitReference(void)
 {
     Fake_Reset();
-    g_Settings.fix_debouncing = false;
+    SETTINGS settings = *g_Settings;
+    settings.fix_debouncing = false;
+    Settings_Set(&settings);
     return g_GameDesc.init();
 }
 
@@ -126,10 +135,10 @@ TEST(effect_pcm_uses_sampled_elapsed_time_and_shutdown_unbinds_it)
 
 TEST(failed_startup_can_be_shutdown_and_retried)
 {
-    g_Settings.rank = 4;
+    M_SetRank(4);
     CHECK(!Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
-    g_Settings.rank = 0;
+    M_SetRank(0);
     CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
     CHECK_EQ_INT(g_GameDesc.data_file_count, 2);
@@ -164,7 +173,7 @@ TEST(music_load_failure_can_be_shutdown_and_retried)
 
 TEST(original_settings_are_imported_before_the_resident_session_begins)
 {
-    const SETTINGS saved = g_Settings;
+    const SETTINGS saved = *g_Settings;
     fake_ImportSettings = true;
     Hook_Clear();
     CHECK(
@@ -178,7 +187,7 @@ TEST(original_settings_are_imported_before_the_resident_session_begins)
     g_GameDesc.shutdown();
     fake_ImportSettings = false;
     Hook_Clear();
-    g_Settings = saved;
+    Settings_Set(&saved);
     NullShell_CloseFiles();
 }
 

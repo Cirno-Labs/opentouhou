@@ -30,7 +30,9 @@ static void M_Seed(void *context)
 
 static void M_Configure(void *const context)
 {
-    g_Settings.fix_debouncing = false;
+    SETTINGS settings = *g_Settings;
+    settings.fix_debouncing = false;
+    Settings_Set(&settings);
 }
 
 static void M_Start(void *const arg, void *const data)

@@ -25,6 +25,13 @@ static size_t M_Sounds(void)
         + FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT_NOW, FAKE_AUDIO_ANY);
 }
 
+static void M_SetDebouncing(const bool fix)
+{
+    SETTINGS settings = *g_Settings;
+    settings.fix_debouncing = fix;
+    Settings_Set(&settings);
+}
+
 static void M_Begin(
     FIXTURE *const fixture, const CUTSCENE_COMMAND *const commands,
     const int32_t count)
@@ -32,7 +39,7 @@ static void M_Begin(
     memset(fixture, 0, sizeof(*fixture));
     Wait_BeginApplication();
     FakeAudio_Reset();
-    g_Settings.fix_debouncing = false;
+    M_SetDebouncing(false);
     Arena_Init(&fixture->arena, "Cutscene test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Palette_Init();
@@ -205,7 +212,7 @@ TEST(zero_delays_and_immediate_ok_reset_the_shared_counter)
 
 TEST(debouncing_consumes_one_confirmation_per_dialogue_wait)
 {
-    const SETTINGS saved = g_Settings;
+    const SETTINGS saved = *g_Settings;
     for (size_t kind = 0; kind < 2; kind++) {
         for (size_t fix = 0; fix < 2; fix++) {
             const CUTSCENE_COMMAND_KIND wait =
@@ -219,7 +226,7 @@ TEST(debouncing_consumes_one_confirmation_per_dialogue_wait)
             };
             FIXTURE fixture;
             M_Begin(&fixture, commands, ARRAY_SIZE(commands));
-            g_Settings.fix_debouncing = fix != 0;
+            M_SetDebouncing(fix != 0);
             Cutscene_Begin(&fixture.script);
             fake_Audio.music_on = kind != 0;
             CHECK_EQ_INT(M_Poll(GAME_KEY_SHOT).complete, fix == 0);
@@ -244,12 +251,12 @@ TEST(debouncing_consumes_one_confirmation_per_dialogue_wait)
             Arena_Free(&fixture.arena);
         }
     }
-    g_Settings = saved;
+    Settings_Set(&saved);
 }
 
 TEST(debouncing_does_not_reuse_a_page_confirmation_for_the_next_wait)
 {
-    const SETTINGS saved = g_Settings;
+    const SETTINGS saved = *g_Settings;
     for (size_t kind = 0; kind < 2; kind++) {
         for (size_t fix = 0; fix < 2; fix++) {
             const CUTSCENE_COMMAND commands[] = {
@@ -265,7 +272,7 @@ TEST(debouncing_does_not_reuse_a_page_confirmation_for_the_next_wait)
             };
             FIXTURE fixture;
             M_Begin(&fixture, commands, ARRAY_SIZE(commands));
-            g_Settings.fix_debouncing = fix != 0;
+            M_SetDebouncing(fix != 0);
             Cutscene_Begin(&fixture.script);
             fake_Audio.music_on = kind != 0;
             CHECK(!M_Poll(0).complete);
@@ -283,5 +290,5 @@ TEST(debouncing_does_not_reuse_a_page_confirmation_for_the_next_wait)
             Arena_Free(&fixture.arena);
         }
     }
-    g_Settings = saved;
+    Settings_Set(&saved);
 }

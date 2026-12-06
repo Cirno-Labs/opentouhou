@@ -21,8 +21,14 @@ typedef struct {
     bool fix_debouncing;
 } SETTINGS;
 
-extern SETTINGS g_Settings;
+extern const SETTINGS *const g_Settings;
 extern const CONFIG_SCHEMA g_SettingsSchema;
+
+// Puts the defaults in place.
+void Settings_Reset(void);
+
+// Replaces every setting.
+void Settings_Set(const SETTINGS *settings);
 
 // Loads the settings from config.ini, as Config_Load does.
 void Settings_Load(const INI *ini);

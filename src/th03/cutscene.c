@@ -657,7 +657,7 @@ static void M_Command(
             if (op->value != 0) {
                 if (!*confirm) {
                     m_Cutscene.phase = CUTSCENE_WAITING_OK;
-                } else if (g_Settings.fix_debouncing) {
+                } else if (g_Settings->fix_debouncing) {
                     *confirm = false;
                 }
             }
@@ -786,7 +786,7 @@ void Cutscene_Begin(const CUTSCENE_SCRIPT *const script)
     m_Cutscene.interval = 1;
     m_Cutscene.color = 15;
     m_Cutscene.weight = 2;
-    m_Cutscene.confirm_held = g_Settings.fix_debouncing;
+    m_Cutscene.confirm_held = g_Settings->fix_debouncing;
     Video_SetMode(VIDEO_400_LINES);
     Video_ScrollUp(0);
     M_Snapshot();
@@ -798,7 +798,7 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
     const uint16_t keys = input->single | input->players[0];
     const bool held = (keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0;
     bool confirm =
-        held && (!g_Settings.fix_debouncing || !m_Cutscene.confirm_held);
+        held && (!g_Settings->fix_debouncing || !m_Cutscene.confirm_held);
     m_Cutscene.confirm_held = held;
     while (true) {
         switch (m_Cutscene.phase) {
@@ -837,7 +837,7 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
                 m_Cutscene.phase = CUTSCENE_PRESSING;
             }
             if (keys != 0) {
-                if (g_Settings.fix_debouncing) {
+                if (g_Settings->fix_debouncing) {
                     confirm = false;
                 }
                 M_After(keys);
@@ -852,7 +852,7 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             if (!confirm && !Wait_Ready(&m_Cutscene.wait, false, 0)) {
                 return events;
             }
-            if (g_Settings.fix_debouncing) {
+            if (g_Settings->fix_debouncing) {
                 confirm = false;
             }
             M_After(keys);
@@ -864,7 +864,7 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
                     &m_Cutscene.wait, false, Audio_GetSongMeasure())) {
                 return events;
             }
-            if (m_Cutscene.measure_key && g_Settings.fix_debouncing) {
+            if (m_Cutscene.measure_key && g_Settings->fix_debouncing) {
                 confirm = false;
             }
             M_After(keys);
