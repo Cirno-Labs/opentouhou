@@ -19,6 +19,17 @@ static void M_Setup(void)
     Random_SetSeed(1234);
 }
 
+static int32_t M_DrawQuads(void)
+{
+    GfxRecorder_Start();
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    const int32_t count = GfxRecorder_QuadCount();
+    GfxRecorder_Stop();
+    return count;
+}
+
 static bool M_PlayAreaIsAtRest(void)
 {
     const PLAY_RECT *const area = &g_Playfield->area;
@@ -30,22 +41,20 @@ TEST(a_fade_ends_after_its_duration_and_removes_its_draw_element)
 {
     M_Setup();
     ScreenEffect_FadeIn(4, 0xffffff);
-    CHECK(g_Chain->draw.next != nullptr);
-    for (int i = 0; i < 4; i++) {
-        Chain_RunCalc();
-        CHECK(g_Chain->calc.next != nullptr);
+    CHECK(M_DrawQuads() > 0);
+    for (int i = 0; i < 5; i++) {
+        CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
     }
-    Chain_RunCalc();
-    CHECK(g_Chain->calc.next == nullptr);
-    CHECK(g_Chain->draw.next == nullptr);
+    CHECK(Chain_RunCalc() == CHAIN_RUN_QUIT);
+    CHECK_EQ_INT(M_DrawQuads(), 0);
 }
 
 TEST(a_shake_has_no_draw_element)
 {
     M_Setup();
     ScreenEffect_Shake(3, 8, 0);
-    CHECK(g_Chain->calc.next != nullptr);
-    CHECK(g_Chain->draw.next == nullptr);
+    CHECK_EQ_INT(M_DrawQuads(), 0);
+    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
 }
 
 TEST(a_shake_moves_the_edges_as_the_rng_picks)
@@ -74,7 +83,7 @@ TEST(a_shake_ends_with_the_play_area_at_rest)
     Chain_RunCalc();
     Chain_RunCalc();
     Chain_RunCalc();
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(Chain_RunCalc() == CHAIN_RUN_QUIT);
     CHECK(M_PlayAreaIsAtRest());
 }
 
@@ -87,7 +96,7 @@ TEST(a_shake_holds_still_while_the_game_is_frozen)
     for (int i = 0; i < 5; i++) {
         Chain_RunCalc();
     }
-    CHECK(g_Chain->calc.next != nullptr);
+    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
     CHECK(M_PlayAreaIsAtRest());
     CHECK(g_Random->seed == before.seed);
 }
@@ -102,7 +111,7 @@ TEST(releasing_the_chain_frees_every_effect)
         Chain_Shutdown();
         Chain_Init();
     }
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(Chain_RunCalc() == CHAIN_RUN_QUIT);
 }
 
 TEST(fades_record_the_original_rectangles_and_preceding_calc_alpha)

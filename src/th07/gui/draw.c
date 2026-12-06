@@ -546,7 +546,7 @@ static void M_UpdateBossBar(void)
     }
 }
 
-CHAIN_STATUS Gui_Draw(void)
+static CHAIN_STATUS M_Draw(void *const arg)
 {
     Anm_SetShake(0.0f, 0.0f);
     M_DrawMsg();
@@ -554,11 +554,6 @@ CHAIN_STATUS Gui_Draw(void)
     M_DrawHud();
     M_DrawPopups();
     return CHAIN_CONTINUE;
-}
-
-static CHAIN_STATUS M_Draw(void *const arg)
-{
-    return Gui_Draw();
 }
 
 RESULT Gui_RegisterDraw(void)

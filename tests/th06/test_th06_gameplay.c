@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
 #include "th06/bullet.h"
@@ -500,7 +501,7 @@ TEST(module_failure_keeps_the_element_for_original_cleanup)
     m_Fail = 'E';
     CHECK(!Result_Ignore(SceneStrategy_Begin(&g_SceneGameplay, SCENE_TITLE)));
     CHECK_EQ_STR(m_Events, "DSPBE");
-    CHECK(g_Chain->calc.next != nullptr);
+    CHECK(ChainProbe_GetCalc()->next != nullptr);
     SceneStrategy_End(SCENE_NONE);
     CHECK_EQ_STR(m_Events, "DSPBEsbpelfgr");
 }

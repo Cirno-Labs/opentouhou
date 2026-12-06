@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th06/fakes/fake.h"
@@ -188,8 +189,8 @@ TEST(recording_keeps_input_changes_and_masks_live_controls)
     CHECK_EQ_INT(stage->rng_seed, 0x1234);
     CHECK_EQ_INT(stage->point_items_total, 55);
     CHECK_EQ_INT(stage->power_item_combo, 6);
-    CHECK(g_Chain->calc.next == nullptr);
-    CHECK(g_Chain->draw.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
+    CHECK(ChainProbe_GetDraw()->next == nullptr);
     Replay_Free(file);
 }
 
@@ -362,8 +363,8 @@ TEST(playback_save_discards_without_writing_or_using_rng)
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
     CHECK_EQ_INT(g_Random->seed, before.seed);
     CHECK_EQ_INT(g_Random->generated, before.generated);
-    CHECK(g_Chain->calc.next == nullptr);
-    CHECK(g_Chain->draw.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
+    CHECK(ChainProbe_GetDraw()->next == nullptr);
     CHECK(Result_Ignore(Writer_Close(&writer)));
 }
 
@@ -378,7 +379,7 @@ TEST(missing_stage_failure_can_be_discarded_and_registered_again)
     CHECK_EQ_INT(Chain_RunCalc(), CHAIN_RUN_CONTINUE);
     Replay_EndStage();
     Replay_Discard();
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
     Session_SetStage(1);
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
     Chain_Shutdown();
@@ -399,7 +400,7 @@ TEST(invalid_save_metadata_keeps_recording_and_rng_unchanged_for_retry)
     CHECK_EQ_INT(g_Random->seed, before.seed);
     CHECK_EQ_INT(g_Random->generated, before.generated);
     CHECK_EQ_INT(Writer_Tell(&writer), 0);
-    CHECK(g_Chain->calc.next != nullptr);
+    CHECK(ChainProbe_GetCalc()->next != nullptr);
     CHECK(Result_Ignore(Writer_Close(&writer)));
     REPLAY_FILE *const file = M_Save();
     if (file == nullptr) {

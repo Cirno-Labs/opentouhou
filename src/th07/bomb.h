@@ -118,12 +118,8 @@ void Bomb_ClearAreas(void);
 // *hits to the number of boxes that touch it.
 int32_t Bomb_DamageEnemy(VEC3 min, VEC3 max, int32_t *hits);
 
-// Sets the first free clear area, else the last, to a width by height box
-// at pos that lasts until the next update.
-void Bomb_AddClearArea(VEC3 pos, float width, float height, ITEM_TYPE item);
-
-// Is like Bomb_AddClearArea for a circle of radius that grows by growth
-// each frame for frames frames.
+// Sets the first free clear area, else the last, to a circle of radius at
+// pos that grows by growth each frame for frames frames.
 void Bomb_AddClearCircle(
     VEC3 pos, float radius, float growth, int32_t frames, ITEM_TYPE item);
 

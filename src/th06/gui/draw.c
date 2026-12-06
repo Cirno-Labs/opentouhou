@@ -387,7 +387,7 @@ static void M_DrawPopups(void)
     Ascii_SetInArena(false);
 }
 
-CHAIN_STATUS Gui_Draw(void)
+static CHAIN_STATUS M_Draw(void *const arg)
 {
     M_DrawMsg();
     M_DrawBanners();
@@ -448,13 +448,6 @@ static void M_UpdateBossBar(void)
             }
         }
     }
-}
-
-// Places the sprites of the boss bar and the frame where the drawing
-// places them, because their scripts may move or scale them from there.
-static CHAIN_STATUS M_Draw(void *const arg)
-{
-    return Gui_Draw();
 }
 
 RESULT Gui_RegisterDraw(void)

@@ -1,10 +1,12 @@
 #include "stg/chain.h"
 
-static CHAIN m_Chain;
-const CHAIN *const g_Chain = &m_Chain;
-
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+
+static struct {
+    CHAIN_ELEM calc;
+    CHAIN_ELEM draw;
+} m_Chain;
 
 static RESULT M_Add(
     CHAIN_ELEM *const head, CHAIN_ELEM *const elem, const int16_t priority)

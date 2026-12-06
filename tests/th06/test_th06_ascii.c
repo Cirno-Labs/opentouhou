@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
@@ -103,30 +104,24 @@ TEST(register_loads_the_fonts_and_capture_in_original_order)
     CHECK_EQ_INT(fake_Anm.loads[0].first_sprite, 0);
     CHECK_EQ_INT(fake_Anm.loads[1].first_sprite, 0x77);
     CHECK_EQ_INT(fake_Anm.loads[2].first_sprite, 0x718);
-    CHECK_EQ_INT(g_Chain->calc.next->priority, 1);
-    CHECK_EQ_INT(g_Chain->draw.next->priority, 10);
-    CHECK_EQ_INT(g_Chain->draw.next->next->priority, 15);
+    CHECK_EQ_INT(ChainProbe_GetCalc()->next->priority, 1);
+    CHECK_EQ_INT(ChainProbe_GetDraw()->next->priority, 10);
+    CHECK_EQ_INT(ChainProbe_GetDraw()->next->next->priority, 15);
     CHECK_EQ_INT(g_AsciiText->digit.anchor, 0);
     CHECK_EQ_INT(g_AsciiText->digit.sprite, 0);
     CHECK_EQ_INT(g_AsciiText->glyph.sprite, 0x20);
     CHECK(g_AsciiText->digit.pos.z == 0.1f);
 }
 
-TEST(removal_releases_fonts_and_leaves_the_second_draw_callback)
+TEST(removal_from_the_chain_releases_the_fonts)
 {
     M_Setup();
     M_Register();
-    Ascii_Remove();
+    Chain_Shutdown();
     CHECK_EQ_INT(fake_Anm.release_count, 3);
     CHECK_EQ_INT(fake_Anm.releases[0], 1);
     CHECK_EQ_INT(fake_Anm.releases[1], 2);
     CHECK_EQ_INT(fake_Anm.releases[2], 3);
-    CHECK(g_Chain->calc.next == nullptr);
-    CHECK(g_Chain->draw.next != nullptr);
-    CHECK_EQ_INT(g_Chain->draw.next->priority, 10);
-    CHECK(g_Chain->draw.next->next == nullptr);
-    Ascii_Remove();
-    CHECK_EQ_INT(fake_Anm.release_count, 3);
 }
 
 TEST(failed_font_registration_keeps_cleanup_available)
@@ -135,9 +130,9 @@ TEST(failed_font_registration_keeps_cleanup_available)
     fake_Anm.fail_slot = 2;
     CHECK(!Result_Ignore(Ascii_Register()));
     CHECK_EQ_INT(fake_Anm.load_count, 2);
-    CHECK(g_Chain->calc.next != nullptr);
-    CHECK(g_Chain->draw.next == nullptr);
-    Ascii_Remove();
+    CHECK(ChainProbe_GetCalc()->next != nullptr);
+    CHECK(ChainProbe_GetDraw()->next == nullptr);
+    Chain_Shutdown();
     CHECK_EQ_INT(fake_Anm.release_count, 3);
 }
 

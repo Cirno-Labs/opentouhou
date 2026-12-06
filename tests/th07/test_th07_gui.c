@@ -231,7 +231,9 @@ static void M_Draw(void)
 {
     Gfx_BeginTick((GFX_COLOR) {});
     Ascii_Reset();
-    CHECK(Gui_Draw() == CHAIN_CONTINUE);
+    CHECK(IS_OK(Gui_RegisterDraw()));
+    Chain_RunDraw();
+    Gui_RemoveDraw();
     Gfx_EndTick();
 }
 

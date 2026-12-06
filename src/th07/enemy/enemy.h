@@ -440,15 +440,8 @@ ENEMY *Enemy_SpawnWithVars(
 // set.
 void Enemy_ClampPos(ENEMY *enemy);
 
-// Renews sprite presentation identities after an instant position change.
-void Enemy_RenewPresentation(ENEMY *enemy);
-
 // Makes the orbit effects of enemy fade out and forgets them.
 void Enemy_FadeOutOrbits(ENEMY *enemy);
-
-// Kills every active enemy except the bosses: sets its life to 0, and
-// starts the death subroutine of one that cannot be shot.
-void Enemy_KillAll(void);
 
 // Kills every active enemy except the bosses, and starts the death
 // subroutine of those that cannot be shot. Each grazeable enemy, and every

@@ -56,11 +56,6 @@ void Item_CollectAll(void)
     fake_Item.collect_all_count++;
 }
 
-void Item_DropPulled(void)
-{
-    fake_Item.drop_pulled_count++;
-}
-
 void Item_Draw(void)
 {
     if (fake_Item.on_draw != nullptr) {

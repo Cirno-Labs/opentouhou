@@ -105,87 +105,7 @@ static int32_t M_ByteLength(const char *const text)
     return count;
 }
 
-static RESULT M_Format(
-    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
-    const char *const format, va_list args, const int32_t alignment)
-{
-    FAIL_IF(
-        vm == nullptr || vm->sprite_data == nullptr || format == nullptr,
-        "Text VM has no sprite or format");
-    va_list measure;
-    va_copy(measure, args);
-    const int size = vsnprintf(nullptr, 0, format, measure);
-    va_end(measure);
-    FAIL_IF(size < 0 || size > 65535, "Invalid or excessive formatted text");
-    char *const text = Mem_Alloc((size_t)size + 1);
-    vsnprintf(text, (size_t)size + 1, format, args);
-    const ANM_SPRITE *const sprite = vm->sprite_data;
-    int32_t font_width = vm->font_width;
-    int32_t x = X87_Ftol(sprite->x0);
-    if (alignment != 0) {
-        font_width = font_width > 0 ? font_width : 15;
-        const int32_t count = M_ByteLength(text);
-        float advance;
-        if (count >= 0) {
-            advance = (float)count * (float)font_width * sprite->scale_x;
-        } else {
-            const bool translated = Translation_HasBaseTsa();
-            const int32_t font = translated
-                ? font_width
-                : X87_Ftol((float)font_width * sprite->scale_x);
-            int32_t measured;
-            const RESULT measuring = M_Measure(text, font, &measured);
-            if (!IS_OK(measuring)) {
-                Mem_Free(text);
-                return measuring;
-            }
-            if (translated) {
-                const int32_t half = measured / 2;
-                advance = alignment == 1
-                    ? (float)(half + 4) * 2.0f
-                    : (float)(half * 2 + 16) * sprite->scale_x;
-            } else {
-                advance = (float)measured * (float)font / (float)(font - 1);
-            }
-        }
-        x = alignment == 1
-            ? X87_Ftol(
-                  sprite->x0 + sprite->width * sprite->scale_x - advance / 2.0f)
-            : X87_Ftol(
-                  sprite->x0 + sprite->width * sprite->scale_x / 2.0f
-                  - advance / 4.0f);
-    }
-    const RESULT result = Anm_RenderTextToTextureIndex(
-        sprite->slot, x, X87_Ftol(sprite->y0), X87_Ftol(sprite->texture_width),
-        font_width, vm->font_height, color, shadow, text, sprite->scale_x,
-        sprite->scale_y);
-    Mem_Free(text);
-    vm->shown = true;
-    return result;
-}
-
-RESULT Anm_InitText(const char *const family)
-{
-    if (m_Font != nullptr) {
-        return OK;
-    }
-    MUST(Text_Init());
-    if (!Result_Ignore(Translation_OpenFont(family, 30.0f, &m_Font))) {
-        LOG_WARNING(
-            "No font opens, so text is not drawn. Install MS Gothic, or put "
-            "a font in opentouhou/fonts/ of the data folder.");
-    }
-    return OK;
-}
-
-void Anm_ShutdownText(void)
-{
-    Font_Free(m_Font);
-    m_Font = nullptr;
-    Text_Shutdown();
-}
-
-RESULT Anm_RenderTextToTextureIndex(
+static RESULT M_RenderTextToTextureIndex(
     const int32_t texture, const int32_t x, const int32_t y,
     const int32_t width, int32_t font_height, int32_t dest_height,
     const uint32_t color, const uint32_t shadow, const char *const text,
@@ -260,6 +180,86 @@ RESULT Anm_RenderTextToTextureIndex(
         Anm_UpdateTexture(texture, (GFX_RECT) { 0, y, width, dest }, &source);
     Image_Free(&source);
     return result;
+}
+
+static RESULT M_Format(
+    ANM_VM *const vm, const uint32_t color, const uint32_t shadow,
+    const char *const format, va_list args, const int32_t alignment)
+{
+    FAIL_IF(
+        vm == nullptr || vm->sprite_data == nullptr || format == nullptr,
+        "Text VM has no sprite or format");
+    va_list measure;
+    va_copy(measure, args);
+    const int size = vsnprintf(nullptr, 0, format, measure);
+    va_end(measure);
+    FAIL_IF(size < 0 || size > 65535, "Invalid or excessive formatted text");
+    char *const text = Mem_Alloc((size_t)size + 1);
+    vsnprintf(text, (size_t)size + 1, format, args);
+    const ANM_SPRITE *const sprite = vm->sprite_data;
+    int32_t font_width = vm->font_width;
+    int32_t x = X87_Ftol(sprite->x0);
+    if (alignment != 0) {
+        font_width = font_width > 0 ? font_width : 15;
+        const int32_t count = M_ByteLength(text);
+        float advance;
+        if (count >= 0) {
+            advance = (float)count * (float)font_width * sprite->scale_x;
+        } else {
+            const bool translated = Translation_HasBaseTsa();
+            const int32_t font = translated
+                ? font_width
+                : X87_Ftol((float)font_width * sprite->scale_x);
+            int32_t measured;
+            const RESULT measuring = M_Measure(text, font, &measured);
+            if (!IS_OK(measuring)) {
+                Mem_Free(text);
+                return measuring;
+            }
+            if (translated) {
+                const int32_t half = measured / 2;
+                advance = alignment == 1
+                    ? (float)(half + 4) * 2.0f
+                    : (float)(half * 2 + 16) * sprite->scale_x;
+            } else {
+                advance = (float)measured * (float)font / (float)(font - 1);
+            }
+        }
+        x = alignment == 1
+            ? X87_Ftol(
+                  sprite->x0 + sprite->width * sprite->scale_x - advance / 2.0f)
+            : X87_Ftol(
+                  sprite->x0 + sprite->width * sprite->scale_x / 2.0f
+                  - advance / 4.0f);
+    }
+    const RESULT result = M_RenderTextToTextureIndex(
+        sprite->slot, x, X87_Ftol(sprite->y0), X87_Ftol(sprite->texture_width),
+        font_width, vm->font_height, color, shadow, text, sprite->scale_x,
+        sprite->scale_y);
+    Mem_Free(text);
+    vm->shown = true;
+    return result;
+}
+
+RESULT Anm_InitText(const char *const family)
+{
+    if (m_Font != nullptr) {
+        return OK;
+    }
+    MUST(Text_Init());
+    if (!Result_Ignore(Translation_OpenFont(family, 30.0f, &m_Font))) {
+        LOG_WARNING(
+            "No font opens, so text is not drawn. Install MS Gothic, or put "
+            "a font in opentouhou/fonts/ of the data folder.");
+    }
+    return OK;
+}
+
+void Anm_ShutdownText(void)
+{
+    Font_Free(m_Font);
+    m_Font = nullptr;
+    Text_Shutdown();
 }
 
 RESULT Anm_RenderText(

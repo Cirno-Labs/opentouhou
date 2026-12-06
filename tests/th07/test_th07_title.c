@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/patch_builder.h"
 #include "tests/scene_test.h"
@@ -284,7 +285,7 @@ static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
 
 static bool M_TitleAdded(void)
 {
-    for (const CHAIN_ELEM *elem = g_Chain->calc.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = ChainProbe_GetCalc()->next; elem != nullptr;
          elem = elem->next) {
         if (elem->priority == 3) {
             return true;
@@ -296,7 +297,7 @@ static bool M_TitleAdded(void)
 static int M_FadeCount(void)
 {
     int count = 0;
-    for (const CHAIN_ELEM *elem = g_Chain->draw.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = ChainProbe_GetDraw()->next; elem != nullptr;
          elem = elem->next) {
         count += elem->priority == 17;
     }

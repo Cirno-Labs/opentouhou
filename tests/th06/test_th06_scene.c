@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/scene_test.h"
 #include "tests/shell_fake.h"
@@ -92,7 +93,7 @@ static void M_Teardown(void)
 static int32_t M_CountCalcs(const int16_t priority)
 {
     int32_t count = 0;
-    for (const CHAIN_ELEM *elem = g_Chain->calc.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = ChainProbe_GetCalc()->next; elem != nullptr;
          elem = elem->next) {
         count += elem->priority == priority;
     }

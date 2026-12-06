@@ -588,10 +588,6 @@ TEST(a_clear_circle_grows_and_is_freed_after_its_frames)
     CHECK(area->radius == 14.0f);
     Bomb_ClearAreas();
     CHECK(area->radius == 0.0f);
-    Bomb_AddClearArea((VEC3) { 1.0f, 1.0f, 0.0f }, 4.0f, 4.0f, ITEM_POWER);
-    CHECK(area->width == 4.0f && area->item == ITEM_POWER);
-    Bomb_ClearAreas();
-    CHECK(area->width == 0.0f);
     M_TearDown();
 }
 
@@ -600,20 +596,20 @@ TEST(the_clear_areas_take_the_first_free_else_the_last)
     M_SetUp("clear_slots", M_REIMU_A);
     const VEC3 pos = { 1.0f, 1.0f, 0.0f };
     const BOMB_CLEAR_AREA *const areas = g_Bomb->clear_areas;
-    Bomb_AddClearArea(pos, 4.0f, 4.0f, ITEM_POWER);
-    CHECK(areas[0].width == 4.0f);
+    Bomb_AddClearCircle(pos, 4.0f, 0.0f, 0, ITEM_POWER);
+    CHECK(areas[0].radius == 4.0f);
     Bomb_AddClearCircle(pos, 4.0f, 0.0f, 9, ITEM_POWER);
     CHECK(areas[1].radius == 4.0f);
     Bomb_ClearAreas();
-    CHECK(areas[0].width == 0.0f && areas[1].radius == 4.0f);
-    Bomb_AddClearArea(pos, 5.0f, 5.0f, ITEM_POWER);
-    CHECK(areas[0].width == 5.0f);
+    CHECK(areas[0].radius == 0.0f && areas[1].radius == 4.0f);
+    Bomb_AddClearCircle(pos, 5.0f, 0.0f, 9, ITEM_POWER);
+    CHECK(areas[0].radius == 5.0f);
     for (int32_t i = 2; i < BOMB_CLEAR_AREA_COUNT; i++) {
-        Bomb_AddClearArea(pos, 1.0f, 1.0f, ITEM_POWER);
+        Bomb_AddClearCircle(pos, 1.0f, 0.0f, 9, ITEM_POWER);
     }
-    Bomb_AddClearArea(pos, 6.0f, 6.0f, ITEM_POWER);
-    CHECK(areas[BOMB_CLEAR_AREA_COUNT - 1].width == 6.0f);
-    CHECK(areas[BOMB_CLEAR_AREA_COUNT - 2].width == 1.0f);
+    Bomb_AddClearCircle(pos, 6.0f, 0.0f, 9, ITEM_POWER);
+    CHECK(areas[BOMB_CLEAR_AREA_COUNT - 1].radius == 6.0f);
+    CHECK(areas[BOMB_CLEAR_AREA_COUNT - 2].radius == 1.0f);
     M_TearDown();
 }
 

@@ -76,10 +76,6 @@ extern const ASCII_TEXT *const g_AsciiText;
 // and starts the summary, boss marker and bomb icon scripts.
 RESULT Ascii_Register(void);
 
-// Removes the update and priority-16 draw elements and releases the fonts.
-// Keeps the priority-11 draw element until the chain releases it.
-void Ascii_Remove(void);
-
 // Clears strings, menus and popups, then resets the drawing style and glyphs.
 // Keeps the summary, boss markers, demo icon and capture_background, and
 // sends summary_interrupt to the summary again.

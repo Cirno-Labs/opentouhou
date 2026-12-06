@@ -568,7 +568,7 @@ void Item_CollectAll(void)
     }
 }
 
-void Item_DropPulled(void)
+static void M_DropPulled(void)
 {
     for (int32_t i = 0; i < ITEM_COUNT; i++) {
         ITEM *const item = &m_Items[i];
@@ -586,7 +586,7 @@ void Item_DropDeathItems(const VEC3 pos, const bool last_life)
         for (int32_t i = 0; i < 5; i++) {
             Item_Spawn(pos, ITEM_POWER, ITEM_THROWN);
         }
-        Item_DropPulled();
+        M_DropPulled();
     } else {
         for (int32_t i = 0; i < 5; i++) {
             Item_Spawn(pos, ITEM_FULL_POWER, ITEM_THROWN);

@@ -46,11 +46,6 @@ int32_t Bomb_DamageEnemy(const VEC3 min, const VEC3 max, int32_t *const hits)
     return fake_Bomb.damage;
 }
 
-void Bomb_AddClearArea(
-    const VEC3 pos, const float width, const float height, const ITEM_TYPE item)
-{
-}
-
 void Bomb_AddClearCircle(
     const VEC3 pos, const float radius, const float growth,
     const int32_t frames, const ITEM_TYPE item)

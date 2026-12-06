@@ -14,10 +14,6 @@ RESULT Ascii_Register(void)
     return OK;
 }
 
-void Ascii_Remove(void)
-{
-}
-
 void Ascii_Reset(void)
 {
     if (fake_Ascii.on_initialize != nullptr) {

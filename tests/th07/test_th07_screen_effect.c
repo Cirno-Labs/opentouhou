@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
@@ -95,16 +96,16 @@ TEST(a_fade_ends_after_its_duration_and_removes_its_draw_element)
 {
     M_Setup();
     ScreenEffect_FadeIn(4, 0xffffff);
-    CHECK(g_Chain->draw.next != nullptr);
-    CHECK_EQ_INT(g_Chain->calc.next->priority, 15);
-    CHECK_EQ_INT(g_Chain->draw.next->priority, 17);
+    CHECK(ChainProbe_GetDraw()->next != nullptr);
+    CHECK_EQ_INT(ChainProbe_GetCalc()->next->priority, 15);
+    CHECK_EQ_INT(ChainProbe_GetDraw()->next->priority, 17);
     for (int i = 0; i < 4; i++) {
         Chain_RunCalc();
-        CHECK(g_Chain->calc.next != nullptr);
+        CHECK(ChainProbe_GetCalc()->next != nullptr);
     }
     Chain_RunCalc();
-    CHECK(g_Chain->calc.next == nullptr);
-    CHECK(g_Chain->draw.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
+    CHECK(ChainProbe_GetDraw()->next == nullptr);
     M_Teardown();
 }
 
@@ -119,7 +120,7 @@ TEST(a_fade_runs_at_the_game_speed)
     // 1.5 of 2 frames.
     CHECK_EQ_INT(M_DrawnAlpha(0), 191);
     Chain_RunCalc();
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
     M_Teardown();
 }
 
@@ -182,7 +183,7 @@ TEST(a_flash_fades_the_play_area_from_its_alpha)
     Chain_RunCalc();
     CHECK_EQ_INT(M_DrawnAlpha(0), 32);
     Chain_RunCalc();
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
     M_Teardown();
 }
 
@@ -207,7 +208,7 @@ TEST(each_flash_after_the_first_starts_a_frame_in)
         CHECK_EQ_INT(M_DrawnAlpha(0), expected[i]);
     }
     Chain_RunCalc();
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
     M_Teardown();
 }
 
@@ -215,8 +216,8 @@ TEST(a_shake_has_no_draw_element)
 {
     M_Setup();
     ScreenEffect_Shake(3, 8, 0);
-    CHECK(g_Chain->calc.next != nullptr);
-    CHECK(g_Chain->draw.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next != nullptr);
+    CHECK(ChainProbe_GetDraw()->next == nullptr);
     M_Teardown();
 }
 
@@ -244,7 +245,7 @@ TEST(a_shake_moves_every_sprite_as_the_rng_picks)
         }
         CHECK(g_Random->seed == expected.seed);
         Chain_RunCalc();
-        CHECK(g_Chain->calc.next == nullptr);
+        CHECK(ChainProbe_GetCalc()->next == nullptr);
     }
     CHECK(moved > 0);
     Anm_SetShake(0.0f, 0.0f);
@@ -266,7 +267,7 @@ TEST(a_shake_ends_and_leaves_its_last_offset)
         Random_RestoreSeed(drawn.seed);
         moved += last.x != 0.5f || last.y != 0.5f;
         Chain_RunCalc();
-        CHECK(g_Chain->calc.next == nullptr);
+        CHECK(ChainProbe_GetCalc()->next == nullptr);
         CHECK(g_Random->seed == drawn.seed);
         const VEC3 after = M_SpriteCorner();
         CHECK(after.x == last.x);
@@ -284,7 +285,7 @@ TEST(a_shake_ends_at_once_early_in_a_stage)
     const RANDOM before = *g_Random;
     ScreenEffect_Shake(30, 8, 0);
     Chain_RunCalc();
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
     CHECK(g_Random->seed == before.seed);
     M_Teardown();
 }
@@ -297,7 +298,7 @@ TEST(shakes_started_every_frame_all_run)
         Chain_RunCalc();
     }
     int count = 0;
-    for (const CHAIN_ELEM *elem = g_Chain->calc.next; elem != nullptr;
+    for (const CHAIN_ELEM *elem = ChainProbe_GetCalc()->next; elem != nullptr;
          elem = elem->next) {
         count++;
     }
@@ -315,6 +316,6 @@ TEST(releasing_the_chain_frees_every_effect)
         Chain_Shutdown();
         Chain_Init();
     }
-    CHECK(g_Chain->calc.next == nullptr);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
     M_Teardown();
 }

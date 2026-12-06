@@ -41,18 +41,11 @@ typedef struct CHAIN_ELEM {
 // Raised after each calc pass, including before a restart; data is nullptr.
 #define CHAIN_EVENT_CALC_END "chain/calc_end"
 
-// Holds the update and draw chains. Each lists elements by priority,
-// lower first; an element added at an existing priority runs after the
-// elements already there.
-typedef struct {
-    CHAIN_ELEM calc;
-    CHAIN_ELEM draw;
-} CHAIN;
+// The game has one update chain and one draw chain. Each lists elements
+// by priority, lower first; an element added at an existing priority runs
+// after the elements already there.
 
-// Shows the game's one chain.
-extern const CHAIN *const g_Chain;
-
-// Empties g_Chain.
+// Empties both chains.
 void Chain_Init(void);
 
 // Sets callback and arg and clears everything else.
