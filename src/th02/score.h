@@ -16,6 +16,9 @@ typedef struct {
 
 extern const SCORE *const g_Score;
 
+// Draws the score, the highest score, lives and bombs on the HUD.
+void Score_Put(void);
+
 // Clears the score state for a new run.
 void Score_Init(void);
 

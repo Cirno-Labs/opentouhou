@@ -53,6 +53,14 @@ static void M_Render(const bool bombs)
     }
 }
 
+void Score_Put(void)
+{
+    Hud_DrawScore(6, m_Score.value);
+    Hud_DrawScore(4, m_Score.highest);
+    Hud_DrawLives(m_Score.lives);
+    Hud_DrawBombs(m_Score.bombs);
+}
+
 void Score_Init(void)
 {
     memset(&m_Score, 0, sizeof(m_Score));

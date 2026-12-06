@@ -16,8 +16,7 @@ TEST(hud_score_keeps_first_quotient_and_separate_continue_cell)
         CHECK_EQ_INT(TestTram_Code(6 * 80 + x), 0x2057);
     }
     CHECK_EQ_INT(TestTram_Code(6 * 80 + 70), 0xa5);
-    const SCORE score = { .value = 10000000, .highest_continues = 3 };
-    Hud_Put(&score, 10, 0, 1);
+    Hud_Put(10, 3, 0, 1);
     CHECK_EQ_INT(TestTram_Code(6 * 80 + 70), 0x2957);
     CHECK_EQ_INT(TestTram_Code(4 * 80 + 70), 0x2357);
     Hud_DrawScore(4, -1);
@@ -84,7 +83,7 @@ TEST(hud_full_draw_preserves_score_state_and_extend_sound_waits_for_update)
     fake_Score.bombs = 2;
     fake_Score.highest_continues = 7;
     const SCORE before = fake_Score;
-    CHECK_EQ_INT(Hud_Put(g_Score, 3, 4, 80), 9);
+    CHECK_EQ_INT(Hud_Put(3, g_Score->highest_continues, 4, 80), 9);
     CHECK(memcmp(&fake_Score, &before, sizeof(fake_Score)) == 0);
     CHECK_EQ_INT(TestTram_Code(22 * 80 + 57), 0x2e57);
     CHECK_EQ_INT(TestTram_Attribute(22 * 80 + 57), 0x41);
