@@ -2,7 +2,7 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/bosses/hit.h"
+#include "th01/bosses/defeat.h"
 #include "th01/display/palette.h"
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
