@@ -57,7 +57,7 @@ th01_lib = static_library(
   'display/text.c',
   'display/draw.c',
   'assets/loaders/pictures.c',
-  'assets/loaders/stage_data.c',
+  'assets/loaders/stages.c',
   'stage_group.c',
   'stage_objects.c',
   'stage.c',
