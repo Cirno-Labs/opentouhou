@@ -27,3 +27,7 @@ int8_t HighScores_MarkClear(
 // Writes HUUHI.DAT to the user files when the high scores changed since the
 // last write.
 RESULT HighScores_FlushSaves(void);
+
+// Returns internal_score * 10 + continues with 32-bit wrap, the units of the
+// lists; ending scores are already in these units.
+int32_t HighScores_GetMainScore(int32_t internal_score, uint16_t continues);

@@ -43,3 +43,9 @@ RESULT HighScores_FlushSaves(void)
     m_SavePending = false;
     return Saves_SaveHighScores(Shell_GetUserFiles(), &m_HighScores);
 }
+
+int32_t HighScores_GetMainScore(
+    const int32_t internal_score, const uint16_t continues)
+{
+    return (int32_t)((uint32_t)internal_score * 10u + continues);
+}

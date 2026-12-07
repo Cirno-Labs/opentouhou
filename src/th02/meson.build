@@ -73,6 +73,7 @@ th02_main_lib = static_library(
   'scenes/options.c',
   'scenes/pause.c',
   'scenes/high_scores.c',
+  'scenes/name_entry.c',
   'scenes/select.c',
   'scenes/title.c',
   th02_version,

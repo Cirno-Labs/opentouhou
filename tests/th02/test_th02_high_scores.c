@@ -12,6 +12,7 @@
 #include "th02/input.h"
 #include "th02/program.h"
 #include "th02/scenes/high_scores.h"
+#include "th02/scenes/name_entry.h"
 #include "th02/wait.h"
 
 #include "core/base/utils.h"
@@ -101,7 +102,7 @@ static void M_BeginEntry(const int32_t score, const bool ending)
     m_Input.date = 20261122;
     Input_Store(&m_Input);
     CHECK(
-        IS_OK(g_SceneScoreEntry.begin(ending ? SCENE_ENDING : SCENE_GAMEPLAY)));
+        IS_OK(g_SceneNameEntry.begin(ending ? SCENE_ENDING : SCENE_GAMEPLAY)));
 }
 
 TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
@@ -116,18 +117,18 @@ TEST(qualified_entry_binds_text_and_date_and_requests_save_only_once)
         CHECK_EQ_INT(entry->month, 11);
         CHECK_EQ_INT(entry->day, 22);
         CHECK_EQ_INT(entry->shot_type, 2);
-        CHECK(!M_Update(&g_SceneScoreEntry, false));
+        CHECK(!M_Update(&g_SceneNameEntry, false));
         m_Input.shot = false;
-        CHECK(!M_Update(&g_SceneScoreEntry, true));
-        CHECK(!M_Update(&g_SceneScoreEntry, true));
+        CHECK(!M_Update(&g_SceneNameEntry, true));
+        CHECK(!M_Update(&g_SceneNameEntry, true));
         m_Input.shot = true;
-        CHECK(!M_Update(&g_SceneScoreEntry, true));
+        CHECK(!M_Update(&g_SceneNameEntry, true));
         CHECK_EQ_INT(entry->name_glyphs[0], 0xaa);
         m_Input.shot = false;
-        M_Update(&g_SceneScoreEntry, true);
-        M_Update(&g_SceneScoreEntry, true);
+        M_Update(&g_SceneNameEntry, true);
+        M_Update(&g_SceneNameEntry, true);
         m_Input.cancel = true;
-        CHECK(M_Update(&g_SceneScoreEntry, true));
+        CHECK(M_Update(&g_SceneNameEntry, true));
         CHECK(m_Saved);
         CHECK_EQ_INT(
             fake_Scene.event,
@@ -144,18 +145,18 @@ TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
     M_BeginEntry(999, false);
     const HIGH_SCORES saved = *g_HighScores;
     for (size_t frame = 0; frame < 8; frame++) {
-        CHECK(!M_Update(&g_SceneScoreEntry, true));
+        CHECK(!M_Update(&g_SceneNameEntry, true));
     }
     m_Input.shot = false;
     m_Input.alt_shot = true;
     for (size_t frame = 0; frame < 4; frame++) {
-        CHECK(!M_Update(&g_SceneScoreEntry, true));
+        CHECK(!M_Update(&g_SceneNameEntry, true));
     }
     m_Input.alt_shot = false;
     m_Input.shot = true;
     bool done = false;
     for (size_t frame = 0; frame < 4 && !done; frame++) {
-        done = M_Update(&g_SceneScoreEntry, true);
+        done = M_Update(&g_SceneNameEntry, true);
         CHECK(!m_Saved);
     }
     CHECK(done);
@@ -179,20 +180,20 @@ static void M_BeginView(const bool held)
     TestVSync_Set(0, 0, 0);
     m_Input.shot = held;
     Input_Store(&m_Input);
-    CHECK(IS_OK(g_SceneScoreBrowse.begin(SCENE_TITLE)));
+    CHECK(IS_OK(g_SceneHighScores.begin(SCENE_TITLE)));
 }
 
 TEST(view_opening_key_must_be_released_before_a_later_press_exits)
 {
     M_BeginView(true);
     for (int frame = 0; frame < 3; frame++) {
-        CHECK(!M_Update(&g_SceneScoreBrowse, true));
+        CHECK(!M_Update(&g_SceneHighScores, true));
     }
     m_Input.shot = false;
-    CHECK(!M_Update(&g_SceneScoreBrowse, true));
+    CHECK(!M_Update(&g_SceneHighScores, true));
     m_Input.ok = true;
-    CHECK(!M_Update(&g_SceneScoreBrowse, true));
-    CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 20);
+    CHECK(!M_Update(&g_SceneHighScores, true));
+    CHECK_EQ_INT(M_Run(&g_SceneHighScores), 20);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
     TestVideo_Free();
 }
@@ -200,7 +201,7 @@ TEST(view_opening_key_must_be_released_before_a_later_press_exits)
 TEST(view_timeout_runs_duration_plus_one_frames_before_the_final_hold)
 {
     M_BeginView(false);
-    CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 2000 + 1 + 20);
+    CHECK_EQ_INT(M_Run(&g_SceneHighScores), 2000 + 1 + 20);
     TestVideo_Free();
 }
 
@@ -213,8 +214,8 @@ TEST(view_any_key_exits_after_a_clear_poll)
     for (size_t i = 0; i < ARRAY_SIZE(keys); i++) {
         M_BeginView(false);
         *keys[i] = true;
-        CHECK(!M_Update(&g_SceneScoreBrowse, true));
-        CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 20);
+        CHECK(!M_Update(&g_SceneHighScores, true));
+        CHECK_EQ_INT(M_Run(&g_SceneHighScores), 20);
         TestVideo_Free();
     }
 }
@@ -246,12 +247,12 @@ TEST(view_begin_preserves_hidden_memory_and_shows_the_purple_rectangle)
             CHECK_EQ_INT(g_Video->pages[page][index], expected);
         }
     }
-    CHECK(!M_Update(&g_SceneScoreBrowse, true));
+    CHECK(!M_Update(&g_SceneHighScores, true));
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     m_Input.shot = true;
-    CHECK(!M_Update(&g_SceneScoreBrowse, true));
-    CHECK_EQ_INT(M_Run(&g_SceneScoreBrowse), 20);
+    CHECK(!M_Update(&g_SceneHighScores, true));
+    CHECK_EQ_INT(M_Run(&g_SceneHighScores), 20);
     CHECK_EQ_INT(g_DrawClip->left, 0);
     CHECK_EQ_INT(g_DrawClip->right, 639);
     CHECK_EQ_INT(g_DrawClip->bottom, 399);
@@ -274,7 +275,7 @@ TEST(view_table_uses_live_difficulty_and_preserves_blank_digits_and_raw_dates)
     const HIGH_SCORES before = *g_HighScores;
     TestVSync_Set(0, 0, 0);
     Input_Store(&m_Input);
-    CHECK(IS_OK(g_SceneScoreBrowse.begin(SCENE_TITLE)));
+    CHECK(IS_OK(g_SceneHighScores.begin(SCENE_TITLE)));
     for (size_t x = 26; x < 42; x++) {
         CHECK_EQ_INT(TestTram_Code(7 * 80 + x), 0x5a);
     }

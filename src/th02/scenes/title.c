@@ -668,11 +668,11 @@ static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 static RESULT M_Begin(const SCENE from)
 {
     if (from == SCENE_MUSIC_ROOM
-        || (from == SCENE_SCORE_BROWSE
+        || (from == SCENE_HIGH_SCORES
             && m_Opening.program.phase == M_PHASE_SCORES)) {
         const TITLE_MENU_EVENTS menu = M_Resume(0);
         M_Handle(&menu);
-    } else if (from == SCENE_SCORE_BROWSE) {
+    } else if (from == SCENE_HIGH_SCORES) {
         // After a demo, the browse began OP before it showed the scores.
         Video_ShowPage(0);
         Video_AccessPage(0);

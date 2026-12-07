@@ -7,6 +7,7 @@
 #include "th02/scenes/high_scores.h"
 #include "th02/scenes/logo.h"
 #include "th02/scenes/music_room.h"
+#include "th02/scenes/name_entry.h"
 #include "th02/scenes/options.h"
 #include "th02/scenes/pause.h"
 #include "th02/scenes/select.h"
@@ -17,9 +18,9 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &g_SceneOpening,
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
-    [SCENE_SCORE_BROWSE] = &g_SceneScoreBrowse,
+    [SCENE_HIGH_SCORES] = &g_SceneHighScores,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
-    [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
+    [SCENE_NAME_ENTRY] = &g_SceneNameEntry,
     [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_BONUS] = &g_SceneBonus,
@@ -33,12 +34,12 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_LOGO_END, .switch_to = SCENE_TITLE }),
     [SCENE_OPENING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
-        { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_SCORE_BROWSE }),
+        { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_HIGH_SCORES }),
     [SCENE_TITLE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
         { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
-        { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_SCORE_BROWSE },
+        { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_HIGH_SCORES },
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .switch_to = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_OPEN_ENDING, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
@@ -48,17 +49,17 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY },
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_OPENING }),
-    [SCENE_SCORE_BROWSE] =
+    [SCENE_HIGH_SCORES] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
     [SCENE_MUSIC_ROOM] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
-    [SCENE_SCORE_ENTRY] = SCENE_EDGES_OF(
+    [SCENE_NAME_ENTRY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_CONTINUE_PROMPT, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY }),
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY }),
     [SCENE_PAUSE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
         { .on = SCENE_EVENT_ABORT_GAME, .pop = true }),

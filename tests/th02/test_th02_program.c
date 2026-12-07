@@ -4,7 +4,7 @@
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/game_over.h"
 #include "tests/th02/fakes/saves.h"
-#include "tests/th02/fakes/scenes/high_scores.h"
+#include "tests/th02/fakes/scenes/name_entry.h"
 #include "tests/th02/fakes/score.h"
 #include "tests/th02/fakes/title.h"
 #include "tests/th02/th02_vsync.h"
@@ -41,7 +41,7 @@ static void M_Begin(START *const start)
     FakeShell_Reset();
     Fake_Reset();
     memset(&fake_Title, 0, sizeof(fake_Title));
-    memset(&fake_Scores, 0, sizeof(fake_Scores));
+    memset(&fake_NameEntry, 0, sizeof(fake_NameEntry));
     memset(&fake_Saves, 0, sizeof(fake_Saves));
     Score_Init();
     Hook_Clear();
@@ -112,17 +112,18 @@ TEST(ending_completion_enters_name_entry_and_saves_at_tick_end)
     fake_Title.action = TITLE_MENU_NONE;
     Fake_Reset();
     Fake_Return(Ending_Update, 1);
-    fake_Scores.complete = false;
+    fake_NameEntry.complete = false;
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(
         trace, "Ending_Update HighScores_BeginEntry HighScores_UpdateEntry");
-    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_NAME_ENTRY);
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_ENDING);
     Fake_Reset();
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(trace, "HighScores_UpdateEntry");
-    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
-    fake_Scores = (FAKE_SCORES) { .complete = true, .save_section = true };
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_NAME_ENTRY);
+    fake_NameEntry =
+        (FAKE_NAME_ENTRY) { .complete = true, .save_section = true };
     CHECK(M_Tick(&input, trace));
     CHECK_EQ_STR(
         trace, "HighScores_UpdateEntry Title_Begin Saves_SaveHighScores");
@@ -144,7 +145,8 @@ TEST(save_and_audio_failures_stop_future_ticks)
         fake_Title.action = TITLE_MENU_NONE;
         Fake_Reset();
         Fake_Return(Ending_Update, 1);
-        fake_Scores = (FAKE_SCORES) { .complete = true, .save_section = true };
+        fake_NameEntry =
+            (FAKE_NAME_ENTRY) { .complete = true, .save_section = true };
         Fake_Return(Saves_SaveHighScores, audio == 0);
         Fake_Return(Audio_Failed, audio != 0);
         CHECK(!M_Tick(&input, trace));
@@ -199,15 +201,15 @@ TEST(game_over_registers_then_resumes_or_leaves_for_the_title)
         CHECK(!M_Playing());
         Fake_Reset();
         Fake_Return(GameOver_Update, FAKE_GAME_OVER_NAME);
-        fake_Scores.complete = false;
+        fake_NameEntry.complete = false;
         CHECK(M_Tick(&input, trace));
         CHECK_EQ_STR(
             trace,
             "GameOver_Update HighScores_BeginEntry HighScores_UpdateEntry");
-        CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_ENTRY);
+        CHECK_EQ_INT(SceneTest_Bottom(), SCENE_NAME_ENTRY);
         CHECK(*g_ProgramKind != PROGRAM_ENDING);
         Fake_Reset();
-        fake_Scores.complete = true;
+        fake_NameEntry.complete = true;
         Fake_Return(
             GameOver_Update,
             resume != 0 ? FAKE_GAME_OVER_RESUME : FAKE_GAME_OVER_EXIT);

@@ -52,8 +52,8 @@ static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
         return &g_SceneLogo;
     case SCENE_OPENING:
         return &g_SceneOpening;
-    case SCENE_SCORE_BROWSE:
-        return &g_SceneScoreBrowse;
+    case SCENE_HIGH_SCORES:
+        return &g_SceneHighScores;
     case SCENE_MUSIC_ROOM:
         return &g_SceneMusicRoom;
     case SCENE_OPTIONS:
@@ -74,7 +74,7 @@ static void M_Switch(const SCENE scene, const SCENE from)
     fake_Scene.stack.depth = 1;
     m_Scene = M_Strategy(scene);
     const bool opening = from == SCENE_OPENING || from == SCENE_TITLE
-        || from == SCENE_MUSIC_ROOM || from == SCENE_SCORE_BROWSE
+        || from == SCENE_MUSIC_ROOM || from == SCENE_HIGH_SCORES
         || from == SCENE_OPTIONS || from == SCENE_SELECT;
     if (!opening) {
         Wait_BeginProgram();
@@ -97,7 +97,7 @@ static void M_Return(const SCENE from)
     M_Switch(SCENE_OPENING, from);
     M_Switch(
         fake_Scene.event == SCENE_EVENT_OPEN_SCORES //
-            ? SCENE_SCORE_BROWSE
+            ? SCENE_HIGH_SCORES
             : SCENE_TITLE,
         SCENE_OPENING);
 }
@@ -175,12 +175,12 @@ static SCENE_EVENT M_Step(const uint16_t keys, const bool skip_logo)
     if (request == SCENE_EVENT_LOGO_END && m_Scene == &g_SceneLogo) {
         M_Switch(SCENE_TITLE, SCENE_LOGO);
     } else if (request == SCENE_EVENT_OPEN_SCORES && m_Scene == &g_SceneTitle) {
-        M_Switch(SCENE_SCORE_BROWSE, SCENE_TITLE);
+        M_Switch(SCENE_HIGH_SCORES, SCENE_TITLE);
     } else if (
         request == SCENE_EVENT_OPEN_MUSIC_ROOM && m_Scene == &g_SceneTitle) {
         M_Switch(SCENE_MUSIC_ROOM, SCENE_TITLE);
-    } else if (request == SCENE_EVENT_DONE && m_Scene == &g_SceneScoreBrowse) {
-        M_Switch(SCENE_TITLE, SCENE_SCORE_BROWSE);
+    } else if (request == SCENE_EVENT_DONE && m_Scene == &g_SceneHighScores) {
+        M_Switch(SCENE_TITLE, SCENE_HIGH_SCORES);
     } else if (request == SCENE_EVENT_DONE && m_Scene == &g_SceneMusicRoom) {
         M_Switch(SCENE_TITLE, SCENE_MUSIC_ROOM);
     }

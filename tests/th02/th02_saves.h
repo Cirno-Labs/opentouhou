@@ -77,7 +77,7 @@ static inline void TestSaves_InitScores(const HIGH_SCORES *const high_scores)
             Vfs_Write(fake_ProgramUserFiles, "HUUHI.DAT", bytes, size)));
         Mem_Free(bytes);
     }
-    CHECK(Result_Ignore(g_SceneScoreBrowse.init()));
+    CHECK(Result_Ignore(g_SceneHighScores.init()));
     Vfs_Destroy(fake_ProgramUserFiles);
     Vfs_Destroy(fake_ProgramFiles);
     fake_ProgramFiles = files;
