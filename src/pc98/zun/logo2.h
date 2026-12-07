@@ -56,6 +56,6 @@ void Logo2_Tick(LOGO2 *logo, const LOGO2_ASSETS *assets, uint16_t frame);
 
 // Loads op/zun00.pi, which must be 640 by 400, and the four four-bit
 // firework banks op/zun02, zun04, zun01 and zun03.bft, at least twenty
-// patterns in all. The op/ folder is th04's archive layout. Leaves out
-// empty on failure; the allocator keeps partial loads.
+// patterns in all. op/ is where the game mounts its opening archive.
+// Leaves out empty on failure; the allocator keeps partial loads.
 RESULT Logo2_Load(VFS *files, const ALLOCATOR *allocator, LOGO2_ASSETS *out);
