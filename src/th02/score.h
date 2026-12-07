@@ -3,6 +3,8 @@
 #include "core/base/types.h"
 
 typedef struct {
+    // Signed, unlike the other games' scores: the high score lists compare
+    // it signed.
     int32_t value;
     int32_t delta;
     int32_t highest;
