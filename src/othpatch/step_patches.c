@@ -8,8 +8,8 @@
 #include "core/io/locale.h"
 #include "core/io/path.h"
 #include "core/json/get.h"
+#include "core/os/folders.h"
 #include "core/patch/language.h"
-#include "shell/folders.h"
 
 #include <ctype.h>
 #include <string.h>

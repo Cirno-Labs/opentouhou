@@ -32,7 +32,7 @@ class LayersTest(unittest.TestCase):
         self.assertEqual(errors("src/th06/main.c", '#include "th07/th07.h"\n'), [0])
 
     def test_othpatch_without_shell_game(self) -> None:
-        text = '#include "shell/folders.h"\n#include "shell/game.h"\n'
+        text = '#include "core/os/folders.h"\n#include "shell/game.h"\n'
         self.assertEqual(errors("src/othpatch/main.c", text), [1])
 
     def test_test_helpers_but_not_other_areas(self) -> None:

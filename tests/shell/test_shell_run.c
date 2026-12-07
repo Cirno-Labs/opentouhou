@@ -4,8 +4,8 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/file.h"
+#include "core/os/log_file.h"
 #include "shell/game.h"
-#include "shell/log_file.h"
 
 #include <string.h>
 

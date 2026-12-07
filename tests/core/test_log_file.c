@@ -5,7 +5,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/file.h"
-#include "shell/log_file.h"
+#include "core/os/log_file.h"
 
 #include <SDL3/SDL.h>
 #include <stdio.h>

@@ -61,22 +61,6 @@ test(
 )
 
 test(
-  'shell/folders',
-  executable(
-    'test_folders',
-    'test_folders.c',
-    implicit_include_directories: false,
-    link_with: [shell_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  env: {
-    'TEST_DIR': tests_tmp / 'folders',
-    'XDG_DATA_HOME': tests_tmp / 'folders',
-  },
-  suite: 'unit',
-)
-
-test(
   'shell/game/data',
   executable(
     'test_shell_data',
@@ -90,34 +74,6 @@ test(
     dependencies: [zlib, sdl3],
   ),
   env: {'TEST_DIR': tests_tmp / 'shell_data'},
-  suite: 'unit',
-)
-
-test(
-  'shell/fatal',
-  executable(
-    'test_fatal',
-    'test_fatal.c',
-    '../../src/shell/fatal.c',
-    '../../src/shell/log_file.c',
-    implicit_include_directories: false,
-    link_with: [core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  suite: 'unit',
-)
-
-test(
-  'shell/log_file',
-  executable(
-    'test_log_file',
-    'test_log_file.c',
-    '../../src/shell/log_file.c',
-    implicit_include_directories: false,
-    link_with: [core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  env: {'TEST_DIR': tests_tmp / 'log_file'},
   suite: 'unit',
 )
 

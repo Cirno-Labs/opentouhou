@@ -185,6 +185,51 @@ test(
   suite: ['unit', 'core'],
 )
 
+# The tests of core/os.
+test(
+  'core/os/folders',
+  executable(
+    'test_folders',
+    'test_folders.c',
+    implicit_include_directories: false,
+    link_with: [core_os_lib, core_io_lib, core_base_lib],
+    dependencies: [sdl3],
+  ),
+  env: {
+    'TEST_DIR': tests_tmp / 'folders',
+    'XDG_DATA_HOME': tests_tmp / 'folders',
+  },
+  suite: 'unit',
+)
+
+test(
+  'core/os/fatal',
+  executable(
+    'test_fatal',
+    'test_fatal.c',
+    '../../src/core/os/fatal.c',
+    '../../src/core/os/log_file.c',
+    implicit_include_directories: false,
+    link_with: [core_io_lib, core_base_lib],
+    dependencies: [sdl3],
+  ),
+  suite: 'unit',
+)
+
+test(
+  'core/os/log_file',
+  executable(
+    'test_log_file',
+    'test_log_file.c',
+    '../../src/core/os/log_file.c',
+    implicit_include_directories: false,
+    link_with: [core_io_lib, core_base_lib],
+    dependencies: [sdl3],
+  ),
+  env: {'TEST_DIR': tests_tmp / 'log_file'},
+  suite: 'unit',
+)
+
 if build_games
   test(
     'core/audio/device',

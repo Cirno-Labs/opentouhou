@@ -12,7 +12,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/file.h"
-#include "shell/folders.h"
+#include "core/os/folders.h"
 
 #define M_DEFAULT_REPO "https://srv.thpatch.net/repo.js"
 

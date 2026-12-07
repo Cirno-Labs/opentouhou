@@ -1,7 +1,7 @@
-#include "shell/fatal.h"
+#include "core/os/fatal.h"
 
 #include "core/base/log.h"
-#include "shell/log_file.h"
+#include "core/os/log_file.h"
 
 #include <SDL3/SDL.h>
 #include <stdio.h>

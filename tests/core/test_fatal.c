@@ -1,6 +1,6 @@
 #include "tests/test.h"
 
-#include "shell/fatal.h"
+#include "core/os/fatal.h"
 
 TEST(uses_box_by_default)
 {

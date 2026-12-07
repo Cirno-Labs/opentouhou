@@ -94,6 +94,17 @@ core_archive_lib = static_library(
 # othpatch links core/base, core/json, core/io, core/ini, core/archive and
 # core/patch's selection only, so a build of othpatch alone needs none of the libraries
 # below.
+# The folder rules, the log file and the fatal box serve every program, so
+# othpatch links this library too. It needs core/base and core/io only.
+core_os_lib = static_library(
+  'core_os',
+  'os/fatal.c',
+  'os/folders.c',
+  'os/log_file.c',
+  implicit_include_directories: false,
+  dependencies: [sdl3],
+)
+
 if not build_games
   subdir_done()
 endif
