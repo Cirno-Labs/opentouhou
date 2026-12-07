@@ -524,7 +524,7 @@ static RESULT M_RunScript(
             enemy->frames_per_cel = code[2];
             break;
         case ENEMY_OP_SOUND:
-            Audio_PlayEffect(code[1]);
+            Audio_PlayEffect((AUDIO_EFFECT)code[1]);
             break;
         case ENEMY_OP_SET_PATTERN:
             enemy->pattern = code[1];
@@ -599,7 +599,7 @@ static void M_Kill(ENEMY *const enemy)
     Items_Add(
         enemy->current,
         enemy->item == 0xff ? ITEM_NEXT_DROP : (ITEM_KIND)enemy->item);
-    Audio_PlayEffect(3);
+    Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     Score_Add((uint16_t)enemy->score);
     Sparks_AddRandom(enemy->current, 64, 8);
     m_Enemies.view.gone++;
@@ -758,7 +758,7 @@ RESULT Enemies_Update(
                 frame);
             if (damage != 0) {
                 if (enemy->hp == -2) {
-                    Audio_PlayEffect(10);
+                    Audio_PlayEffect(AUDIO_EFFECT_INVINCIBLE_HIT);
                 } else if (damage < enemy->hp) {
                     enemy->hp = Math16_Wrap(enemy->hp - damage);
                     enemy->damaged = 1;

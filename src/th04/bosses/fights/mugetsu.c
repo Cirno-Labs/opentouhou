@@ -106,7 +106,7 @@ static uint8_t M_Transition(BOSS_FIGHT *const fight, const uint16_t frame)
         }
         if (state->phase_frame < 48) {
             if (state->phase_frame == 24) {
-                Audio_PlayEffect(8);
+                Audio_PlayEffect(AUDIO_EFFECT_GATHER);
             }
             state->sprite = frame % 2 != 0 ? 130 : 129;
             return 0;
@@ -159,7 +159,7 @@ static uint8_t M_Transition(BOSS_FIGHT *const fight, const uint16_t frame)
     if (state->phase_frame < limit) {
         if (mugetsu->transition == BOSS_MUGETSU_LONG_TELEPORT
             && state->phase_frame == 48) {
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
         }
         state->sprite = frame % 2 != 0 ? 130 : 129;
         return 0;
@@ -178,7 +178,7 @@ static bool M_Hit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
                 fight->state.current, (MATH16_VECTOR) { 768, 768 }, true,
                 input->bombing, input->frame)
             != 0) {
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_INVINCIBLE_HIT);
         }
     } else if (fight->state.sprite != 0 && fight->state.sprite <= 130) {
         return Boss_Hit(fight, input);
@@ -235,14 +235,14 @@ static RESULT M_Attack(
             MUST(M_Fire(&value, input, false, false, player_hit));
             value.speed += 3;
             value.angle += fight->extra[15] != 0 ? 4 : -4;
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         } else if (step == 3) {
             M_FinishAttack(state);
         }
         break;
     case ATTACK_CROSS_TURNS:
         if (step == 1) {
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             value.spawn_type = BULLET_SPRITE;
             value.pattern = 59;
             value.angle = 0;
@@ -272,7 +272,7 @@ static RESULT M_Attack(
             value.count = 2;
             MUST(M_Fire(&value, input, false, false, player_hit));
             if (input->frame % 4 == 0) {
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else if (step == 3) {
             M_FinishAttack(state);
@@ -287,7 +287,7 @@ static RESULT M_Attack(
             value.speed = 16;
             value.angle = (uint8_t)Random_RingU16();
             MUST(M_Fire(&value, input, false, false, player_hit));
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         } else if (step == 2) {
             M_FinishAttack(state);
         }
@@ -312,7 +312,7 @@ static RESULT M_Attack(
             value.angle = 128;
             Bullets_SetSpecialAngle(192);
             MUST(M_Fire(&value, input, true, false, player_hit));
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         } else if (step == 3) {
             M_FinishAttack(state);
         }
@@ -332,7 +332,7 @@ static RESULT M_Attack(
                 Math16_Wrap(state->current.y - 416 + Random_RingU16() % 512);
             value.angle = (uint8_t)Random_RingU16();
             MUST(M_Fire(&value, input, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         } else if (step == 3) {
             M_FinishAttack(state);
         }
@@ -414,7 +414,7 @@ static RESULT M_Update(
         if (state->phase_frame > 128) {
             state->phase++;
             state->phase_frame = 0;
-            Audio_PlayEffect(13);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             Background_SetMaskColor(15);
             Boss_SetBombingBackground(BOSS_BACKGROUND_EXTRA);
         }
@@ -533,7 +533,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             out->palette_changed = true;
             Player_SetInvincibility(255);
         }

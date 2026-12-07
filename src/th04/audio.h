@@ -5,6 +5,27 @@
 #include "core/vfs.h"
 #include "pc98/pmd.h"
 
+// clang-format off
+typedef enum {
+    AUDIO_EFFECT_NONE           = -1, // No effect.
+    AUDIO_EFFECT_SHOT           = 1,  // The player's shot; also a menu step.
+    AUDIO_EFFECT_MISS           = 2,  // The player is hit.
+    AUDIO_EFFECT_PATTERN_FIRE   = 3,  // A boss pattern fires; also enemy death.
+    AUDIO_EFFECT_HIT            = 4,  // A boss or a midboss takes damage.
+    AUDIO_EFFECT_LASER          = 5,  // A laser is shot.
+    AUDIO_EFFECT_LASER_BEAM     = 6,  // A laser widens; also some boss cues.
+    AUDIO_EFFECT_EXTEND         = 7,  // An extra life.
+    AUDIO_EFFECT_GATHER         = 8,  // Bullets gather before a pattern.
+    AUDIO_EFFECT_BLAST          = 9,  // A heavy boss pattern; also a bomb.
+    AUDIO_EFFECT_INVINCIBLE_HIT = 10, // A shot hits an invincible target.
+    AUDIO_EFFECT_ITEM           = 11, // Item pickup; also a menu choice.
+    AUDIO_EFFECT_PHASE_END      = 12, // A boss or a midboss phase ends.
+    AUDIO_EFFECT_BOMB           = 13, // The player's bomb; also a last phase.
+    AUDIO_EFFECT_EXPLOSION      = 15, // A boss explosion; also the logo.
+} AUDIO_EFFECT;
+
+// clang-format on
+
 typedef enum {
     MUSIC_OFF,
     MUSIC_FM26,
@@ -67,10 +88,11 @@ uint16_t Audio_GetSongMeasure(void);
 // Clears the priority hold without stopping the sounding voice.
 void Audio_ResetEffects(void);
 
-// Queues supported IDs 0..16 when effects are enabled. Equal priority
-// restarts the hold. Update issues the request and advances its BYTE frame.
-void Audio_PlayEffect(int16_t id);
+// Queues supported IDs 0..16 when effects are enabled; NONE does nothing.
+// Equal priority restarts the hold. Update issues the request and advances
+// its BYTE frame.
+void Audio_PlayEffect(AUDIO_EFFECT id);
 void Audio_UpdateEffects(void);
 
 // Resets priority and starts playback immediately.
-void Audio_ForceEffect(int16_t id);
+void Audio_ForceEffect(AUDIO_EFFECT id);

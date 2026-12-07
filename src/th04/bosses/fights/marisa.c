@@ -111,7 +111,7 @@ static void M_UpdateBits(
         if (bit->hp <= 0) {
             bit->pattern = 4;
             bit->flag = 128;
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Score_Add(5120);
             Sparks_AddRandom(bit->center, 64, 8);
             continue;
@@ -183,7 +183,7 @@ static uint8_t M_Entry(BOSS_STATE *const state)
     }
     if (state->phase_frame == 16) {
         state->sprite = 130;
-        Audio_PlayEffect(8);
+        Audio_PlayEffect(AUDIO_EFFECT_GATHER);
     } else if (state->phase_frame == 30) {
         Effects_AddCircle(
             (MATH16_VECTOR) {
@@ -195,7 +195,7 @@ static uint8_t M_Entry(BOSS_STATE *const state)
         state->sprite = (uint8_t)((state->phase_frame - 32) / 4 + 128);
     } else if (state->phase_frame == 64) {
         state->sprite = 130;
-        Audio_PlayEffect(15);
+        Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         return 2;
     }
     return state->phase_frame < 64 ? 0 : 1;
@@ -275,7 +275,7 @@ static bool M_Hit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
     const uint16_t damage = Shots_Hit(
         state->current, fight->hit_radius, true, input->bombing, input->frame);
     if (damage != 0) {
-        Audio_PlayEffect(4);
+        Audio_PlayEffect(AUDIO_EFFECT_HIT);
     }
     state->damage = (uint8_t)damage;
     state->hp =
@@ -467,7 +467,7 @@ static RESULT M_Pattern(
                     }
                 }
             }
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
         if (state->phase_frame >= 160) {
             M_Reverse(fight, 1);
@@ -493,7 +493,7 @@ static RESULT M_Pattern(
             }
             value.speed += 4;
             Bullets_SetTemplate(&value);
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
         if (state->phase_frame >= 160) {
             for (size_t i = 0; i < 4; i++) {
@@ -525,7 +525,7 @@ static RESULT M_Pattern(
                 M_Tune(&value);
                 value.speed = 64;
                 Bullets_SetTemplate(&value);
-                Audio_PlayEffect(9);
+                Audio_PlayEffect(AUDIO_EFFECT_BLAST);
                 MUST(M_FireBits(fight, &value, input, player_hit));
             } else if (state->phase_frame <= 384) {
                 for (size_t i = 0; i < 4; i++) {
@@ -547,7 +547,7 @@ static RESULT M_Pattern(
             value.angle = 128;
             value.delta = 8;
             Bullets_SetTemplate(&value);
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         }
         if (state->phase_frame % 2 != 0) {
             break;
@@ -566,7 +566,7 @@ static RESULT M_Pattern(
         }
         fight->extra[15]++;
         if (fight->extra[15] < 4) {
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         } else {
             M_Finish(state);
         }
@@ -579,7 +579,7 @@ static RESULT M_Pattern(
                     value.count = 28;
                 }
                 MUST(M_FireBits(fight, &value, input, player_hit));
-                Audio_PlayEffect(9);
+                Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             }
             if (state->phase_frame >= 160) {
                 M_Reverse(fight, 2);
@@ -615,7 +615,7 @@ static RESULT M_Pattern(
             }
             MUST(M_Fire(&value, input, true, false, false, player_hit));
         }
-        Audio_PlayEffect(15);
+        Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         break;
     case 5:
         if (marisa->alive != 0) {
@@ -643,7 +643,7 @@ static RESULT M_Pattern(
                         value.angle += 32;
                     }
                 }
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else {
             MUST(M_FlyStep(fight, 128, &done));
@@ -655,7 +655,7 @@ static RESULT M_Pattern(
                 MUST(M_Stack(&value, input, false, player_hit));
                 value.angle -= 8;
                 Bullets_SetTemplate(&value);
-                Audio_PlayEffect(15);
+                Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             }
             if (value.angle > 128 && value.angle <= 224) {
                 M_Finish(state);
@@ -671,7 +671,7 @@ static RESULT M_Pattern(
             if (state->phase_frame <= 128) {
                 if (input->frame % 4 == 0) {
                     MUST(M_FireBits(fight, &value, input, player_hit));
-                    Audio_PlayEffect(9);
+                    Audio_PlayEffect(AUDIO_EFFECT_BLAST);
                 }
             } else if (state->phase_frame <= 192) {
                 if (input->frame % 4 != 0) {
@@ -705,7 +705,7 @@ static RESULT M_Pattern(
                 MUST(M_Stack(&value, input, false, player_hit));
                 value.angle += 8;
                 Bullets_SetTemplate(&value);
-                Audio_PlayEffect(15);
+                Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             }
             if (state->phase_frame >= 192) {
                 M_Finish(state);
@@ -736,7 +736,7 @@ static RESULT M_Pattern(
                     M_Tune(&value);
                     MUST(M_FireBits(fight, &value, input, player_hit));
                 }
-                Audio_PlayEffect(9);
+                Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             }
             if (state->phase_frame >= 160) {
                 M_Reverse(fight, 1);
@@ -751,7 +751,7 @@ static RESULT M_Pattern(
             if (state->phase_frame % 8 == 0) {
                 value.angle = 0;
                 MUST(M_Stack(&value, input, true, player_hit));
-                Audio_PlayEffect(15);
+                Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             }
         }
         break;
@@ -776,7 +776,7 @@ static RESULT M_Pattern(
             MUST(M_Fire(&value, input, false, false, false, player_hit));
             value.angle += fight->extra[15];
             Bullets_SetTemplate(&value);
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
         if (state->phase_frame >= 128) {
             M_Finish(state);
@@ -869,7 +869,7 @@ static RESULT M_Update(
             Palette_SetColor(0, 0, 0, 7);
             out->palette_changed = true;
             state->phase_frame = 0;
-            Audio_PlayEffect(13);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             Boss_SetBombingBackground(BOSS_BACKGROUND_OPPONENT);
             Background_SetMaskColor(15);
             marisa->palette_direction = 0;
@@ -945,7 +945,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             Palette_SetColor(0, 0, g_Palette->colors[0][1], 0);
             out->palette_changed = true;
             Player_SetInvincibility(255);

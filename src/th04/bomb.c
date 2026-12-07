@@ -152,7 +152,7 @@ static bool M_DrawCharacter(const uint16_t stage_frame)
                 (MATH16_VECTOR) { Math16_FromPixel(x), Math16_FromPixel(y) },
                 true);
         }
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     M_DrawStars();
     return palette_changed;
@@ -248,7 +248,7 @@ BOMB_FRAME_RESULT Bomb_UpdateAndDraw(
         result.palette_changed = M_DrawCharacter(stage_frame);
     } else if (m_Bomb.frame < 226) {
         if (m_Bomb.frame == 176) {
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             result.scroll = BOMB_SCROLL_RESUME;
             Items_SetPull(false);
         }

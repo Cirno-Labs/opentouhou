@@ -133,7 +133,7 @@ static RESULT M_Sweep(
     if (state->phase_frame % 16 == 15) {
         value.origin = (MATH16_VECTOR) { yuuka->sweep_x, state->current.y };
         MUST(M_Fire(&value, input, false, false, player_hit));
-        Audio_PlayEffect(3);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     }
     return OK;
 }
@@ -161,7 +161,7 @@ static RESULT M_Clouds(
         if (yuuka->cloud_accumulator >= 16) {
             value.angle += state->phase_frame < 128 ? 7 : -7;
             MUST(M_Fire(&value, input, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             yuuka->cloud_step++;
             yuuka->cloud_accumulator -= 16;
         }
@@ -184,11 +184,11 @@ static RESULT M_Clouds(
             Bullets_SetTemplate(&value);
             yuuka->cloud_step = 1;
             yuuka->cloud_accumulator = 0;
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             value.pattern = 76;
             Bullets_SetTemplate(&value);
         } else {
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
     } else if (state->phase_frame == 288) {
         M_FinishAttack(state);
@@ -233,7 +233,7 @@ static RESULT M_Gather(
     if (state->phase_frame >= 32 && state->phase_frame % 16 == 0) {
         value.angle = (uint8_t)Random_RingU16();
         MUST(M_Fire(&value, input, true, false, player_hit));
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     return OK;
 }
@@ -261,7 +261,7 @@ static RESULT M_SpeedupRing(
         MUST(M_Fire(&value, input, true, false, player_hit));
         value.count += 3;
         Bullets_SetTemplate(&value);
-        Audio_PlayEffect(3);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     }
     return OK;
 }
@@ -289,7 +289,7 @@ static RESULT M_AimedSpread(
     if (state->phase_frame % 8 == 7) {
         value.delta -= 4;
         MUST(M_Fire(&value, input, false, false, player_hit));
-        Audio_PlayEffect(3);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     }
     return OK;
 }
@@ -310,7 +310,7 @@ static RESULT M_LaserBurst(
     case 48:
         value.angle = 0;
         Bullets_SetTemplate(&value);
-        Audio_PlayEffect(8);
+        Audio_PlayEffect(AUDIO_EFFECT_GATHER);
         yuuka->palette_tone = 100;
         [[fallthrough]];
     case 56:
@@ -382,7 +382,7 @@ static RESULT M_LaserBurst(
         MUST(M_Fire(&value, input, false, false, player_hit));
         value.angle += 2;
         Bullets_SetTemplate(&value);
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     if (state->phase_frame >= 192 && input->frame % 2 != 0) {
         value.spawn_type = BULLET_SPRITE;
@@ -438,7 +438,7 @@ static RESULT M_MirroredStreams(
     value.angle = (uint8_t)(128 - fight->extra[15]);
     MUST(M_Fire(&value, input, true, false, player_hit));
     fight->extra[15] += 9;
-    Audio_PlayEffect(3);
+    Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     return OK;
 }
 
@@ -471,7 +471,7 @@ static RESULT M_Update(
         if (state->phase_frame > 128) {
             state->phase++;
             state->phase_frame = 0;
-            Audio_PlayEffect(13);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             fight->yuuka5.move_state = 0;
             Background_SetMaskColor(15);
             Boss_SetBombingBackground(BOSS_BACKGROUND_YUUKA5);
@@ -615,7 +615,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             Palette_SetColor(0, 0, 0, 0);
             out->palette_changed = true;
             Player_SetInvincibility(255);

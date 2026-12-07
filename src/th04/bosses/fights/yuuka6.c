@@ -273,7 +273,7 @@ static void M_Gather(
     if (kind == GATHER_SIDE) {
         switch (state->phase_frame) {
         case 16:
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
             value.radius = 5120;
             value.center = (MATH16_VECTOR) {
                 Math16_Wrap(state->current.x + 384),
@@ -307,7 +307,7 @@ static void M_Gather(
     } else if (kind == GATHER_CENTER) {
         switch (state->phase_frame) {
         case 48:
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
             value.radius = 5120;
             value.center = (MATH16_VECTOR) {
                 state->current.x,
@@ -330,7 +330,7 @@ static void M_Gather(
     } else if (kind == GATHER_DUAL) {
         switch (state->phase_frame) {
         case 32:
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
             value.radius = 5120;
             value.ring_points = 8;
             value.color = 9;
@@ -367,7 +367,7 @@ static void M_Gather(
     } else {
         switch (state->phase_frame) {
         case 16:
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
             value.radius = 5120;
             value.center = state->current;
             value.ring_points = 16;
@@ -418,7 +418,7 @@ static void M_AddSafetyCircle(
     };
     circle->filled_radius = 8;
     circle->ring_distance = 80;
-    Audio_PlayEffect(8);
+    Audio_PlayEffect(AUDIO_EFFECT_GATHER);
 }
 
 static RESULT M_UpdateEntities(
@@ -454,11 +454,11 @@ static RESULT M_UpdateEntities(
             cross->center, (MATH16_VECTOR) { 192, 192 }, false, input->bombing,
             input->frame));
         if (cross->damage != 0) {
-            Audio_PlayEffect(4);
+            Audio_PlayEffect(AUDIO_EFFECT_HIT);
         }
         cross->hp = Math16_Wrap(cross->hp - cross->damage);
         if (cross->hp <= 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Score_Add(3000);
             cross->flag = 16;
             cross->age = 0;
@@ -531,7 +531,7 @@ static RESULT M_UpdateEntities(
                 value.speed = 48;
                 MUST(M_Fire(&value, input, false, false, player_hit));
             }
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
     } else if (clock < 176) {
         circle->ring_distance = Math16_Wrap(circle->ring_distance + 16);
@@ -608,7 +608,7 @@ static RESULT M_Attack(
             MUST(M_Fire(&value, input, true, true, player_hit));
             Bullets_SetSpecialAngle(64);
             MUST(M_Fire(&value, input, true, true, player_hit));
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             value.speed += 16;
         } else if (state->phase_frame == 80) {
             M_FinishAttack(state);
@@ -635,7 +635,7 @@ static RESULT M_Attack(
                 value.speed = (uint8_t)(60 - state->phase_frame / 2);
                 MUST(M_Fire(&value, input, false, false, player_hit));
                 if (input->frame % 4 == 0) {
-                    Audio_PlayEffect(9);
+                    Audio_PlayEffect(AUDIO_EFFECT_BLAST);
                 }
             }
         }
@@ -669,7 +669,7 @@ static RESULT M_Attack(
                 value.angle = (uint8_t)Random_RingU16();
                 value.origin.x = Math16_Wrap(value.origin.x + 704);
                 MUST(M_Fire(&value, input, true, true, player_hit));
-                Audio_PlayEffect(9);
+                Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             }
         } else if (state->phase_frame > 80) {
             M_FinishAttack(state);
@@ -717,7 +717,7 @@ static RESULT M_Attack(
             value.delta = 10;
             M_Tune(&value);
             MUST(M_Fire(&value, input, false, true, player_hit));
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             value.spawn_type = BULLET_PELLET;
             value.group = BULLET_RANDOM_SPEED;
             value.count = 4;
@@ -749,7 +749,7 @@ static RESULT M_Attack(
                 value.angle = 96;
                 MUST(M_Fire(&value, input, false, false, player_hit));
                 value.speed += 12;
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else {
             M_EndForward(fight);
@@ -795,7 +795,7 @@ static RESULT M_Attack(
                 MUST(M_RandomSpread(&value, fight->extra[15]));
                 value.origin.x = yuuka->mirror.x;
                 MUST(M_Fire(&value, input, false, false, player_hit));
-                Audio_PlayEffect(9);
+                Audio_PlayEffect(AUDIO_EFFECT_BLAST);
                 fight->extra[15] += 6;
             }
         } else {
@@ -814,7 +814,7 @@ static RESULT M_Attack(
                 MUST(M_Fire(&value, input, false, true, player_hit));
             }
             if (input->frame % 4 == 0) {
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
             if (state->phase_frame >= 112) {
                 value.angle += state->angle;
@@ -825,7 +825,7 @@ static RESULT M_Attack(
                 MUST(M_Fire(&value, input, false, true, player_hit));
             }
             if (input->frame % 4 == 0) {
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else {
             state->sprite = 146;
@@ -858,7 +858,7 @@ static RESULT M_Attack(
         if (state->phase_frame > 48) {
             state->sprite = input->frame % 4 / 2 * 2 + 146;
             if (input->frame % 8 == 0) {
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 value.angle += 2;
                 value.group = BULLET_RING;
                 value.spawn_type = BULLET_SPRITE;
@@ -882,7 +882,7 @@ static RESULT M_Attack(
             if (input->frame % 8 == 0) {
                 M_AddCross(fight, (uint8_t)Random_RingU16());
                 M_AddCross(fight, (uint8_t)Random_RingU16());
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else {
             state->sprite = 146;
@@ -940,7 +940,7 @@ static RESULT M_Attack(
                 MUST(M_Fire(&value, input, false, false, player_hit));
                 value.origin.x = yuuka->mirror.x;
                 MUST(M_Fire(&value, input, false, false, player_hit));
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else {
             M_EndForward(fight);
@@ -977,7 +977,7 @@ static bool M_MirrorHit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
         fight->yuuka6.mirror, (MATH16_VECTOR) { 384, 768 }, false,
         input->bombing, input->frame);
     if (fight->yuuka6.mirror_damage != 0) {
-        Audio_PlayEffect(4);
+        Audio_PlayEffect(AUDIO_EFFECT_HIT);
     }
     fight->state.hp =
         Math16_Wrap(fight->state.hp - fight->yuuka6.mirror_damage);
@@ -1013,7 +1013,7 @@ static RESULT M_Update(
         if (state->phase_frame > 128) {
             state->phase++;
             state->phase_frame = 0;
-            Audio_PlayEffect(13);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             yuuka->previous_pattern = 0;
             Boss_SetBombingBackground(BOSS_BACKGROUND_YUUKA6);
             Background_SetMaskColor(15);
@@ -1252,7 +1252,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             out->palette_changed = true;
             Player_SetInvincibility(255);
         }

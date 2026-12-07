@@ -108,7 +108,7 @@ static void M_Bomb(void)
     Bomb_Start();
     m_Player.view.invincibility = 255;
     Bullets_SetClearTime(192);
-    Audio_PlayEffect(13);
+    Audio_PlayEffect(AUDIO_EFFECT_BOMB);
     Items_SetPull(true);
     Session_RecordPlayerStatistics(
         session->misses, (uint8_t)(session->bombs_used + 1));
@@ -132,7 +132,7 @@ static PLAYER_UPDATE M_Miss(void)
         Shots_SetPower(power - MIN(power / 4, 16));
         Items_LoseDream();
         Shots_RefreshLevel();
-        Audio_PlayEffect(2);
+        Audio_PlayEffect(AUDIO_EFFECT_MISS);
         Performance_RecordMiss();
         Session_RecordPlayerStatistics(
             (uint8_t)(session->misses + 1), session->bombs_used);
@@ -291,7 +291,7 @@ PLAYER_UPDATE Player_Update(
         if (Shots_UpdateFire(
                 (input.actions & GAME_KEY_SHOT) != 0, m_Player.view.position,
                 m_Player.view.options, homing, tail)) {
-            Audio_PlayEffect(1);
+            Audio_PlayEffect(AUDIO_EFFECT_SHOT);
         }
     } else {
         M_MovePosition();

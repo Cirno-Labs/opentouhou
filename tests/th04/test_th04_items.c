@@ -99,7 +99,7 @@ void PointNumbers_Add(
     m_TimesTwo = times_two;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     M_Event('E');
 }

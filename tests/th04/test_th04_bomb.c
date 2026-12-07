@@ -140,7 +140,7 @@ void Effects_AddCircle(const MATH16_VECTOR center, const bool growing)
     m_Circles++;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     CHECK(id == 9 || id == 15);
     if (id == 9) {

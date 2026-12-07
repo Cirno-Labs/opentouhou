@@ -65,11 +65,11 @@ static void M_UpdateScythe(
             state->sprite = (uint8_t)((elly->scythe_frame >> 3) + 134);
         }
         if (elly->scythe_frame == 0) {
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
             goto advance_frame;
         }
         if (elly->scythe_frame == 56) {
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             elly->scythe_flag = 1;
             elly->current = state->current;
             goto advance_frame;
@@ -319,13 +319,13 @@ static RESULT M_OrbitPattern(
             MUST(M_Fire(&value, input, false, false, player_hit));
             value.angle = (uint8_t)(-value.angle - 3);
             Bullets_SetTemplate(&value);
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
         break;
     case 6:
         if (state->phase_frame % 16 == 0) {
             MUST(M_Fire(&value, input, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
         break;
     case 8:
@@ -337,7 +337,7 @@ static RESULT M_OrbitPattern(
             value.count = 16;
             value.angle = 0;
             MUST(M_Fire(&value, input, false, true, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
         if (state->hp <= 200) {
             value.spawn_type = BULLET_PELLET;
@@ -389,14 +389,14 @@ static RESULT M_GatherPattern(
         value.angle = (uint8_t)Random_RingU16();
         value.origin.y = Math16_Wrap(value.origin.y + 1024);
         MUST(M_Fire(&value, input, false, false, player_hit));
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     const int16_t frame = state->phase_frame;
     if (mode == 7) {
         return frame >= 80 ? M_Burst(state, input, player_hit) : OK;
     }
     if (frame % 4 == 0) {
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     if (mode == 1) {
         if (frame == 72) {
@@ -571,7 +571,7 @@ static RESULT M_Update(
         if (input->frame >= 9240) {
             state->phase++;
             state->phase_frame = 0;
-            Audio_PlayEffect(13);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             state->velocity.y = 8;
             Boss_SetBombingBackground(BOSS_BACKGROUND_ELLY);
             Background_SetMaskColor(0);
@@ -644,7 +644,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             Player_SetInvincibility(255);
             elly->scythe_mode = 0;
             elly->scythe_flag = 0;

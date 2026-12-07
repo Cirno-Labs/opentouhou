@@ -86,7 +86,7 @@ uint8_t Performance_GetValue(void)
     return 16;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     m_Sounds++;
     if (id == 3) {

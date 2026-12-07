@@ -119,7 +119,7 @@ static uint8_t M_Aim(const MATH16_VECTOR player)
 }
 
 static int16_t M_Hit(
-    const MATH16_VECTOR radius, const int16_t sound, const bool bombing,
+    const MATH16_VECTOR radius, const AUDIO_EFFECT sound, const bool bombing,
     const uint16_t frame)
 {
     const int16_t damage = Math16_Wrap(
@@ -256,7 +256,7 @@ static RESULT M_UpdateOne(
                 Math16_Wrap(actor->current.y + g_Background->fraction);
             m_Midboss.one_vram_y = M_PhysicalY(actor->current.y, scroll_active);
             Sparks_AddCircle(actor->current, 48, 32);
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
     } else if (actor->phase == 1 || actor->phase == 2) {
         const uint8_t phase = actor->phase;
@@ -276,7 +276,7 @@ static RESULT M_UpdateOne(
                 m_Midboss.one_vram_y = M_PhysicalY(
                     Math16_Wrap(actor->current.y - 256), scroll_active);
                 Sparks_AddCircle(actor->current, 48, 32);
-                Audio_PlayEffect(9);
+                Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             }
         } else if (actor->sprite < 146) {
             if (actor->phase_frame % 8 == 0) {
@@ -290,7 +290,7 @@ static RESULT M_UpdateOne(
             phase == 1 //
                 ? (MATH16_VECTOR) { 256, 192 }
                 : (MATH16_VECTOR) { 384, 256 },
-            10, bombing, frame);
+            AUDIO_EFFECT_INVINCIBLE_HIT, bombing, frame);
     } else if (actor->phase == 3) {
         M_Move();
         bool defeated = g_Background->speed > 2;
@@ -310,7 +310,7 @@ static RESULT M_UpdateOne(
                 actor->hp = Math16_Wrap(actor->hp - damage);
                 if (actor->hp > 0) {
                     actor->damaged = 1;
-                    Audio_PlayEffect(4);
+                    Audio_PlayEffect(AUDIO_EFFECT_HIT);
                 } else {
                     Bullets_SetZap(1);
                     M_Bonus(5);
@@ -324,7 +324,7 @@ static RESULT M_UpdateOne(
             actor->phase_frame = 0;
             actor->velocity.y = 0;
             Sparks_AddCircle(actor->current, 128, 48);
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             Background_SetSpeed(4);
         }
     } else {
@@ -341,7 +341,7 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
     BULLET_TEMPLATE value = g_Bullets->template;
     if (m_Midboss.two_pattern == 0) {
         if (frame % 8 == 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             value.angle = (uint8_t)((m_Midboss.two_direction << 5) + 32);
             if ((frame / 8 & 1) != 0) {
                 value.spawn_type = BULLET_CLOUD_FORWARDS;
@@ -365,7 +365,7 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
         }
     } else if (m_Midboss.two_pattern == 1) {
         if (frame % 8 == 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             value.angle = (uint8_t)((m_Midboss.two_direction << 5) + 32);
             value.speed = (uint8_t)(frame / 2 + 32);
             value.group = BULLET_RING;
@@ -376,7 +376,7 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
         }
     } else if (m_Midboss.two_pattern == 2) {
         if (frame % 4 == 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             value.speed = 64;
             value.group = BULLET_SINGLE;
             value.angle = (uint8_t)((m_Midboss.two_direction << 5) + 8);
@@ -402,7 +402,7 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
             actor->angle = M_Aim(player);
         }
         if (relative % 8 == 0) {
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             value.speed = 40;
             value.group = BULLET_SPREAD;
             value.count = 5;
@@ -492,7 +492,9 @@ static RESULT M_UpdateTwo(
     if (actor->phase == 0) {
         M_Move();
         M_Advance();
-        M_Hit((MATH16_VECTOR) { 384, 384 }, 10, bombing, frame);
+        M_Hit(
+            (MATH16_VECTOR) { 384, 384 }, AUDIO_EFFECT_INVINCIBLE_HIT, bombing,
+            frame);
         if (actor->phase_frame >= 96) {
             actor->phase++;
             actor->phase_frame = 0;
@@ -516,13 +518,14 @@ static RESULT M_UpdateTwo(
             MUST(M_TwoPattern(player, player_hit));
         }
         if (!defeated) {
-            const int16_t damage =
-                M_Hit((MATH16_VECTOR) { 384, 384 }, 10, bombing, frame);
+            const int16_t damage = M_Hit(
+                (MATH16_VECTOR) { 384, 384 }, AUDIO_EFFECT_INVINCIBLE_HIT,
+                bombing, frame);
             if (damage != 0) {
                 actor->hp = Math16_Wrap(actor->hp - damage);
                 actor->damaged = 1;
                 if (actor->hp > 0) {
-                    Audio_PlayEffect(4);
+                    Audio_PlayEffect(AUDIO_EFFECT_HIT);
                 } else {
                     Bullets_SetZap(1);
                     M_Bonus((uint16_t)(18 - m_Midboss.two_count));
@@ -539,7 +542,7 @@ static RESULT M_UpdateTwo(
             actor->velocity.x = 0;
             actor->velocity.y = -16;
             Sparks_AddCircle(actor->current, 128, 48);
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
         }
     } else if (actor->phase == 2) {
         M_Move();
@@ -586,7 +589,7 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             Bullets_SetTemplate(&value);
             Bullets_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
     } else if (m_Midboss.three_pattern == 1) {
         if (frame >= 32) {
@@ -601,7 +604,7 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             Bullets_SetTemplate(&value);
             Bullets_TuneTemplate();
             MUST(M_Fire(player, false, true, player_hit));
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
     } else if (m_Midboss.three_pattern == 2) {
         if (frame == 1) {
@@ -617,7 +620,7 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             Bullets_SetTemplate(&value);
             Bullets_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
     } else if (m_Midboss.three_pattern == 3) {
         if (frame == 1) {
@@ -633,7 +636,7 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             Bullets_SetTemplate(&value);
             Bullets_TuneTemplate();
             MUST(M_Fire(player, false, true, player_hit));
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             actor->angle += 6;
         }
     }
@@ -688,7 +691,9 @@ static RESULT M_UpdateThree(
     if (actor->phase == 0) {
         M_Move();
         M_Advance();
-        M_Hit((MATH16_VECTOR) { 384, 384 }, 10, bombing, frame);
+        M_Hit(
+            (MATH16_VECTOR) { 384, 384 }, AUDIO_EFFECT_INVINCIBLE_HIT, bombing,
+            frame);
         if (actor->phase_frame >= 20) {
             actor->phase++;
             actor->phase_frame = 0;
@@ -714,8 +719,8 @@ static RESULT M_UpdateThree(
             || actor->current.x >= 6144) {
             actor->phase = 3;
         }
-        const int16_t damage =
-            M_Hit((MATH16_VECTOR) { 384, 384 }, 4, bombing, frame);
+        const int16_t damage = M_Hit(
+            (MATH16_VECTOR) { 384, 384 }, AUDIO_EFFECT_HIT, bombing, frame);
         if (damage != 0) {
             actor->hp = Math16_Wrap(actor->hp - damage);
             actor->damaged = 1;
@@ -727,7 +732,7 @@ static RESULT M_UpdateThree(
                 actor->phase_frame = 0;
                 actor->velocity.x = 0;
                 Sparks_AddCircle(actor->current, 96, 48);
-                Audio_PlayEffect(12);
+                Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
                 Items_Add(actor->current, ITEM_LIFE);
             }
         }
@@ -750,7 +755,7 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
     if (frame <= 24) {
         actor->sprite = (uint8_t)(frame / 8);
         if (frame == 24) {
-            Audio_PlayEffect(6);
+            Audio_PlayEffect(AUDIO_EFFECT_LASER_BEAM);
             if (pattern == 2) {
                 value.angle = actor->current.x < 3072 ? 54 : 86;
                 Bullets_SetTemplate(&value);
@@ -780,7 +785,7 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                 value.angle = (uint8_t)(Random_RingU16() % 96 - 48);
                 Bullets_SetTemplate(&value);
                 MUST(M_Fire(player, false, false, player_hit));
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else if (frame < 152) {
             actor->sprite = (uint8_t)((159 - frame) / 8);
@@ -814,7 +819,7 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                 Bullets_SetTemplate(&value);
                 Bullets_TuneTemplate();
                 MUST(M_Fire(player, false, true, player_hit));
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else if (frame < 144) {
             actor->sprite = (uint8_t)((151 - frame) / 8);
@@ -831,7 +836,7 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                     : (uint8_t)(value.angle - 8);
                 const uint8_t previous_angle = value.angle;
                 Bullets_SetTemplate(&value);
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 value.spawn_type = BULLET_SPRITE;
                 value.pattern = 58;
                 Bullets_SetTemplate(&value);
@@ -874,7 +879,7 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                 value.angle = (uint8_t)(128 - value.angle);
             }
             Bullets_SetTemplate(&value);
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             value.angle += 6;
             Bullets_SetTemplate(&value);
         }
@@ -913,7 +918,9 @@ static RESULT M_UpdateFour(
     if (actor->phase == 0) {
         M_Move();
         M_Advance();
-        M_Hit((MATH16_VECTOR) { 384, 384 }, 10, bombing, frame);
+        M_Hit(
+            (MATH16_VECTOR) { 384, 384 }, AUDIO_EFFECT_INVINCIBLE_HIT, bombing,
+            frame);
         if (actor->phase_frame >= 48) {
             actor->phase++;
             actor->phase_frame = 0;
@@ -939,8 +946,8 @@ static RESULT M_UpdateFour(
             || actor->current.x >= 6144) {
             actor->phase = MIDBOSS_FINISHED;
         }
-        const int16_t damage =
-            M_Hit((MATH16_VECTOR) { 384, 384 }, 4, bombing, frame);
+        const int16_t damage = M_Hit(
+            (MATH16_VECTOR) { 384, 384 }, AUDIO_EFFECT_HIT, bombing, frame);
         if (damage != 0) {
             actor->hp = Math16_Wrap(actor->hp - damage);
             actor->damaged = 1;
@@ -953,7 +960,7 @@ static RESULT M_UpdateFour(
                 actor->phase_frame = 0;
                 actor->velocity.x = 0;
                 Sparks_AddCircle(actor->current, 96, 48);
-                Audio_PlayEffect(12);
+                Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
                 Items_Add(
                     actor->current,
                     actor->start_frame == 2800 ? ITEM_BOMB : ITEM_LIFE);
@@ -1037,7 +1044,7 @@ static RESULT M_ExtraRing(
     Bullets_TuneTemplate();
     MUST(M_Fire(player, false, false, player_hit));
     if (cloud) {
-        Audio_PlayEffect(3);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     } else if (dual) {
         value = g_Bullets->template;
         value.group = BULLET_RING;
@@ -1070,7 +1077,7 @@ static RESULT M_ExtraBounce(
     Bullets_TuneTemplate();
     Bullets_SetSpecialControl(2);
     MUST(M_Fire(player, true, false, player_hit));
-    Audio_PlayEffect(9);
+    Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     return OK;
 }
 
@@ -1082,7 +1089,7 @@ static RESULT M_ExtraEvents(const MATH16_VECTOR player, bool *const player_hit)
     case 258:
     case 266:
     case 274:
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         Items_Add(actor->current, ITEM_DREAM);
         break;
     case 290:
@@ -1097,7 +1104,7 @@ static RESULT M_ExtraEvents(const MATH16_VECTOR player, bool *const player_hit)
     case 498:
     case 506:
     case 514: {
-        Audio_PlayEffect(3);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         BULLET_TEMPLATE value = g_Bullets->template;
         value.group = BULLET_SPREAD_AIMED;
         value.count = 5;
@@ -1113,11 +1120,11 @@ static RESULT M_ExtraEvents(const MATH16_VECTOR player, bool *const player_hit)
     case 358:
     case 366:
     case 374:
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         Items_Add(actor->current, ITEM_BIG_POWER);
         break;
     case 450:
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         Items_Add(actor->current, ITEM_LIFE);
         break;
     }

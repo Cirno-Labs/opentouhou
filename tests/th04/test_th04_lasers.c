@@ -6,7 +6,7 @@
 static unsigned m_AddEffects;
 static unsigned m_GrowEffects;
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     CHECK(id == 5 || id == 6);
     if (id == 5) {

@@ -130,7 +130,7 @@ TEST(disabling_effects_freezes_the_pending_hold_until_reenabled)
     SETTINGS settings = m_Settings;
     settings.sound_effects = 0;
     CHECK(Result_Ignore(Audio_Configure(&settings)));
-    Audio_PlayEffect(-1);
+    Audio_PlayEffect(AUDIO_EFFECT_NONE);
     Audio_UpdateEffects();
     CHECK(!driver->effect.playing);
     CHECK(Result_Ignore(Audio_Configure(&m_Settings)));
@@ -296,7 +296,7 @@ TEST(fresh_ending_beeper_is_empty_and_configure_does_not_reload_it)
     CHECK(Result_Ignore(Audio_Configure(&settings)));
     for (int16_t id = 0; id <= 16; id++) {
         Audio_ResetEffects();
-        Audio_PlayEffect(id);
+        Audio_PlayEffect((AUDIO_EFFECT)id);
         Audio_UpdateEffects();
     }
     Beeper_Render(samples, ARRAY_SIZE(samples));

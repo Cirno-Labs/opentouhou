@@ -720,7 +720,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 Bullets_SetClearTime(MAX(g_Bullets->clear_time, 20));
                 Hud_DrawLives(g_Session->lives);
                 Transition_ShowPopup(TRANSITION_POPUP_EXTEND);
-                Audio_PlayEffect(7);
+                Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
             }
             if (m_Gameplay.next_stage) {
                 Stage_End();

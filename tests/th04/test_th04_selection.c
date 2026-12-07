@@ -38,7 +38,7 @@ void Audio_ResetEffects(void)
     m_ForceStep = 1;
 }
 
-void Audio_PlayEffect(const int16_t effect)
+void Audio_PlayEffect(const AUDIO_EFFECT effect)
 {
     CHECK_EQ_INT(m_ForceStep, 1);
     CHECK(m_EffectCount < ARRAY_SIZE(m_Effects));
@@ -52,7 +52,7 @@ void Audio_UpdateEffects(void)
     m_ForceStep = 0;
 }
 
-void Audio_ForceEffect(const int16_t id)
+void Audio_ForceEffect(const AUDIO_EFFECT id)
 {
     Audio_ResetEffects();
     Audio_PlayEffect(id);

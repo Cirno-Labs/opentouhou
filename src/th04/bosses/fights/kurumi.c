@@ -71,7 +71,7 @@ static void M_AddRay(
         ray->target.y = Math16_Wrap(fight->state.current.y - 160);
         ray->origin = ray->target;
         ray->velocity = Math16_Vector(256, angle);
-        Audio_PlayEffect(5);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
         break;
     }
 }
@@ -109,7 +109,7 @@ static RESULT M_UpdateRays(
                     Bullets_SetTemplate(&value);
                 }
                 ray->flag++;
-                Audio_PlayEffect(6);
+                Audio_PlayEffect(AUDIO_EFFECT_LASER_BEAM);
                 Effects_SetCircleColor(9);
                 Effects_AddCircle(g_Bullets->template.origin, true);
             }
@@ -164,7 +164,7 @@ static RESULT M_RayPhase(
                 false);
         }
         Effects_SetCircleColor(15);
-        Audio_PlayEffect(8);
+        Audio_PlayEffect(AUDIO_EFFECT_GATHER);
         return OK;
     }
     if (frame == 64) {
@@ -279,7 +279,7 @@ static RESULT M_Stacks(
         if (fight->extra[13] > 10) {
             M_StackAngles(fight);
         }
-        Audio_PlayEffect(15);
+        Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
     }
     BULLET_TEMPLATE value = g_Bullets->template;
     value.spawn_type = BULLET_CLOUD_FORWARDS;
@@ -393,13 +393,13 @@ static RESULT M_Update(
             if (state->phase_frame >= 320) {
                 state->phase++;
                 state->phase_frame = 0;
-                Audio_PlayEffect(13);
+                Audio_PlayEffect(AUDIO_EFFECT_BOMB);
                 fight->kurumi_unknown = 0;
                 Boss_SetBombingBackground(BOSS_BACKGROUND_KURUMI);
                 Background_SetMaskColor(0);
             }
         } else if (state->phase_frame == 128) {
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
         }
         Boss_HitInvincible(fight, input);
         break;
@@ -409,7 +409,7 @@ static RESULT M_Update(
             Boss_NextPhase(fight, BOSS_EXPLOSION_NONE, 3300);
             state->mode = 3;
             state->angle = 192;
-            Audio_PlayEffect(6);
+            Audio_PlayEffect(AUDIO_EFFECT_LASER_BEAM);
         }
         break;
     case 2:
@@ -501,7 +501,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             Palette_SetColor(
                 0, 0, g_Palette->colors[0][1], g_Palette->colors[0][2]);
             out->palette_changed = true;

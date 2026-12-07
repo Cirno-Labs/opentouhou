@@ -214,7 +214,7 @@ static void M_Collect(const ITEM *const item)
         Performance_Raise(3);
         Session_SetResources((uint8_t)(g_Session->lives + 1), g_Session->bombs);
         Hud_DrawLives(g_Session->lives);
-        Audio_PlayEffect(7);
+        Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
         Transition_ShowPopup(TRANSITION_POPUP_EXTEND);
         points = 100;
         break;
@@ -416,7 +416,7 @@ void Items_Update(const MATH16_VECTOR player, const uint8_t miss_time)
         if (miss_time == 0 && (uint16_t)(player.x + 384 - moved.x) <= 768
             && (uint16_t)(player.y + 384 - moved.y) <= 608) {
             M_Collect(item);
-            Audio_PlayEffect(11);
+            Audio_PlayEffect(AUDIO_EFFECT_ITEM);
             item->flag = ITEM_REMOVE;
             continue;
         }

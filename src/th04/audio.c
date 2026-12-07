@@ -370,9 +370,9 @@ void Audio_ResetEffects(void)
     m_Driver.frame = 0;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
-    if (m_Audio.effects == EFFECTS_OFF) {
+    if (m_Audio.effects == EFFECTS_OFF || id == AUDIO_EFFECT_NONE) {
         return;
     }
     ASSERT(id >= 0 && (uint16_t)id < ARRAY_SIZE(m_Priorities));
@@ -402,7 +402,7 @@ void Audio_UpdateEffects(void)
     }
 }
 
-void Audio_ForceEffect(const int16_t id)
+void Audio_ForceEffect(const AUDIO_EFFECT id)
 {
     Audio_ResetEffects();
     Audio_PlayEffect(id);
