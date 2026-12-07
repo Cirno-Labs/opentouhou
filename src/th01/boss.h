@@ -1,6 +1,6 @@
 #pragma once
 
-// Runs the boss fights, whose strategies sit in boss/, draws the boss
+// Runs the boss fights, whose opponents sit in boss/, draws the boss
 // sprites, and applies the hits to a boss and runs its defeat.
 
 #include "th01/assets/loaders/sprites.h"
@@ -65,7 +65,7 @@ typedef struct {
     bool update_on_life_begin;
     // The battle music, or -1 for none started by gameplay.
     int8_t song;
-} BOSS_STRATEGY;
+} BOSS_OPPONENT;
 
 #define BOSS_ENTITY_SLOTS 4
 #define BOSS_ANIMATION_SLOTS 2
@@ -172,16 +172,16 @@ RESULT Boss_LoadBos(
 RESULT Boss_LoadBackground(
     VFS *files, const char *name, const ALLOCATOR *allocator, PI_IMAGE *out);
 
-extern const BOSS_STRATEGY g_BossSingyoku;
-extern const BOSS_STRATEGY g_BossYuugenMagan;
-extern const BOSS_STRATEGY g_BossMima;
-extern const BOSS_STRATEGY g_BossKikuri;
-extern const BOSS_STRATEGY g_BossElis;
-extern const BOSS_STRATEGY g_BossSariel;
-extern const BOSS_STRATEGY g_BossKonngara;
+extern const BOSS_OPPONENT g_BossSingyoku;
+extern const BOSS_OPPONENT g_BossYuugenMagan;
+extern const BOSS_OPPONENT g_BossMima;
+extern const BOSS_OPPONENT g_BossKikuri;
+extern const BOSS_OPPONENT g_BossElis;
+extern const BOSS_OPPONENT g_BossSariel;
+extern const BOSS_OPPONENT g_BossKonngara;
 
 // Returns the lifecycle of a boss other than BOSS_NONE.
-const BOSS_STRATEGY *Boss_GetStrategy(BOSS boss);
+const BOSS_OPPONENT *Boss_GetOpponent(BOSS boss);
 
 // Clears borrowed sprite banks for a new gameplay session.
 void BossEntity_InitAll(void);

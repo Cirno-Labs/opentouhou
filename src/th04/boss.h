@@ -263,17 +263,17 @@ typedef struct {
         BOSS_FIGHT *fight, const PATTERN_IMAGE patterns[256], uint16_t frame,
         bool *palette_changed);
     void (*fill_backdrop)(uint8_t color);
-} BOSS_STRATEGY;
+} BOSS_OPPONENT;
 
-extern const BOSS_STRATEGY g_BossOrange;
-extern const BOSS_STRATEGY g_BossKurumi;
-extern const BOSS_STRATEGY g_BossElly;
-extern const BOSS_STRATEGY g_BossReimu;
-extern const BOSS_STRATEGY g_BossMarisa;
-extern const BOSS_STRATEGY g_BossYuuka5;
-extern const BOSS_STRATEGY g_BossYuuka6;
-extern const BOSS_STRATEGY g_BossGengetsu;
-extern const BOSS_STRATEGY g_BossMugetsu;
+extern const BOSS_OPPONENT g_BossOrange;
+extern const BOSS_OPPONENT g_BossKurumi;
+extern const BOSS_OPPONENT g_BossElly;
+extern const BOSS_OPPONENT g_BossReimu;
+extern const BOSS_OPPONENT g_BossMarisa;
+extern const BOSS_OPPONENT g_BossYuuka5;
+extern const BOSS_OPPONENT g_BossYuuka6;
+extern const BOSS_OPPONENT g_BossGengetsu;
+extern const BOSS_OPPONENT g_BossMugetsu;
 extern const BOSS *const g_Boss;
 
 // Loads the Stage 1..6 first 2048 mask bytes. Extra loads both sisters'
@@ -354,7 +354,7 @@ RESULT Boss_DrawBackground(
 RESULT Boss_DrawForeground(
     const PATTERN_IMAGE patterns[256], uint16_t frame, bool *palette_changed);
 
-// Strategy operations; all state belongs to this Boss owner.
+// Opponent operations; all state belongs to this Boss owner.
 bool Boss_Hit(BOSS_FIGHT *fight, const BOSS_INPUT *input);
 void Boss_HitInvincible(BOSS_FIGHT *fight, const BOSS_INPUT *input);
 void Boss_AddSmallExplosion(const BOSS_FIGHT *fight, BOSS_EXPLOSION kind);

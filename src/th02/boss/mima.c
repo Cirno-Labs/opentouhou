@@ -1708,7 +1708,7 @@ static const BOSS_TALK_CUSTOM m_CustomTalk = {
     .update = M_TalkUpdate,
 };
 
-const BOSS_STRATEGY g_BossMima = {
+const BOSS_OPPONENT g_BossMima = {
     .init = M_Init,
     .begin = M_Begin,
     .invalidate = M_Invalidate,

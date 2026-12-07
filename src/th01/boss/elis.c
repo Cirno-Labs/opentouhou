@@ -1726,7 +1726,7 @@ static const PI_IMAGE *M_StageBackground(const void *const data)
     return &assets->background;
 }
 
-const BOSS_STRATEGY g_BossElis = {
+const BOSS_OPPONENT g_BossElis = {
     .assets_size = sizeof(ELIS_ASSETS),
     .load_assets = M_LoadAssets,
     .init = M_Init,

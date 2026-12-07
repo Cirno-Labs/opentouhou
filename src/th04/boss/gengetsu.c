@@ -779,7 +779,7 @@ static RESULT M_DrawForeground(
     return OK;
 }
 
-const BOSS_STRATEGY g_BossGengetsu = {
+const BOSS_OPPONENT g_BossGengetsu = {
     .update = M_Update,
     .draw_foreground = M_DrawForeground,
 };

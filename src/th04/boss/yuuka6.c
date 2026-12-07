@@ -1356,7 +1356,7 @@ static RESULT M_DrawForeground(
     return M_DrawEntities(fight, patterns);
 }
 
-const BOSS_STRATEGY g_BossYuuka6 = {
+const BOSS_OPPONENT g_BossYuuka6 = {
     .start_stage = M_StartStage,
     .update = M_Update,
     .draw_foreground = M_DrawForeground,

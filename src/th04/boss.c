@@ -68,7 +68,7 @@ static_assert(sizeof(BOSS_BURST) == 16);
 static struct {
     BOSS view;
     BOSS_FIGHT fight;
-    const BOSS_STRATEGY *strategy;
+    const BOSS_OPPONENT *opponent;
     const BOSS_ASSETS *assets;
     const SPRITE_BANK *backdrop;
     const TRANSITION_MASKS *masks;
@@ -86,7 +86,7 @@ static struct {
 
 const BOSS *const g_Boss = &m_Boss.view;
 
-static const BOSS_STRATEGY *const m_Strategies[] = {
+static const BOSS_OPPONENT *const m_Opponents[] = {
     &g_BossOrange,
     &g_BossKurumi,
     &g_BossElly,
@@ -451,31 +451,31 @@ void Boss_StartStage(
     m_Boss.masks = &assets->masks;
     m_Boss.backdrop = assets->stage == STAGE_SIX ? nullptr : &assets->backdrop;
     if (assets->stage == STAGE_EXTRA) {
-        m_Boss.strategy = &g_BossMugetsu;
+        m_Boss.opponent = &g_BossMugetsu;
         m_Boss.fill_backdrop = M_FillExtraBackdrop;
     } else if (assets->stage == STAGE_FOUR) {
-        m_Boss.strategy =
+        m_Boss.opponent =
             player == CHARACTER_REIMU ? &g_BossMarisa : &g_BossReimu;
         if (player == CHARACTER_REIMU) {
             ASSERT(assets->alternate_backdrop.pixels != nullptr);
             m_Boss.backdrop = &assets->alternate_backdrop;
         }
     } else if (assets->stage == STAGE_FIVE) {
-        m_Boss.strategy = &g_BossYuuka5;
+        m_Boss.opponent = &g_BossYuuka5;
     } else if (assets->stage == STAGE_SIX) {
-        m_Boss.strategy = &g_BossYuuka6;
+        m_Boss.opponent = &g_BossYuuka6;
     } else {
-        m_Boss.strategy = m_Strategies[assets->stage];
+        m_Boss.opponent = m_Opponents[assets->stage];
     }
-    if (m_Boss.strategy->fill_backdrop != nullptr) {
-        m_Boss.fill_backdrop = m_Boss.strategy->fill_backdrop;
+    if (m_Boss.opponent->fill_backdrop != nullptr) {
+        m_Boss.fill_backdrop = m_Boss.opponent->fill_backdrop;
     }
-    m_Boss.strategy->start_stage(&m_Boss.fight, rank);
+    m_Boss.opponent->start_stage(&m_Boss.fight, rank);
 }
 
 BOSS_BACKGROUND Boss_Activate(void)
 {
-    ASSERT(m_Boss.begun && !m_Boss.failed && m_Boss.strategy != nullptr);
+    ASSERT(m_Boss.begun && !m_Boss.failed && m_Boss.opponent != nullptr);
     m_Boss.active = true;
     if (m_Boss.assets->stage == STAGE_EXTRA) {
         return BOSS_BACKGROUND_EXTRA;
@@ -520,7 +520,7 @@ RESULT Boss_Update(
         Boss_UpdateDefeat(&m_Boss.fight, input, homing, slowdown, out);
         return OK;
     }
-    const RESULT result = m_Boss.strategy->update(
+    const RESULT result = m_Boss.opponent->update(
         &m_Boss.fight, input, homing, player_hit, slowdown, out);
     m_Boss.failed = !IS_OK(result);
     return result;
@@ -529,7 +529,7 @@ RESULT Boss_Update(
 void Boss_ResumeDeparture(void)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && m_Boss.suspended);
-    if (m_Boss.strategy == &g_BossMugetsu) {
+    if (m_Boss.opponent == &g_BossMugetsu) {
         Boss_Reset();
         BOSS_FIGHT *const fight = &m_Boss.fight;
         fight->extra[0] = 1;
@@ -537,7 +537,7 @@ void Boss_ResumeDeparture(void)
         fight->state.previous = fight->state.current;
         fight->state.sprite = 128;
         fight->hit_radius = (MATH16_VECTOR) { 384, 768 };
-        m_Boss.strategy = &g_BossGengetsu;
+        m_Boss.opponent = &g_BossGengetsu;
         m_Boss.backdrop = &m_Boss.assets->alternate_backdrop;
         m_Boss.masks = &m_Boss.assets->alternate_masks;
         Player_SetBombDisabled(false);
@@ -573,7 +573,7 @@ RESULT Boss_DrawBackground(
                 ? M_DrawYuuka5Background(tiles)
                 : background == BOSS_BACKGROUND_OPPONENT
                     ? Boss_DrawOpponentBackground(&m_Boss.fight, tiles)
-                    : m_Strategies[background - BOSS_BACKGROUND_ORANGE]
+                    : m_Opponents[background - BOSS_BACKGROUND_ORANGE]
                           ->draw_background(&m_Boss.fight, tiles);
     m_Boss.failed = !IS_OK(result);
     return result;
@@ -587,7 +587,7 @@ RESULT Boss_DrawForeground(
     if (!m_Boss.active) {
         return OK;
     }
-    const RESULT result = m_Boss.strategy->draw_foreground(
+    const RESULT result = m_Boss.opponent->draw_foreground(
         &m_Boss.fight, patterns, frame, palette_changed);
     m_Boss.failed = !IS_OK(result);
     return result;
@@ -709,7 +709,7 @@ void Boss_UpdateDefeat(
         }
         return;
     }
-    if (m_Boss.strategy == &g_BossMugetsu) {
+    if (m_Boss.opponent == &g_BossMugetsu) {
         if (!m_Boss.departing) {
             out->departure = (TRANSITION_STEP) {
                 .event = TRANSITION_DIALOGUE,

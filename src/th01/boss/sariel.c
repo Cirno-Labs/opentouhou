@@ -2712,7 +2712,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     return M_Tail(assets);
 }
 
-const BOSS_STRATEGY g_BossSariel = {
+const BOSS_OPPONENT g_BossSariel = {
     .assets_size = sizeof(SARIEL_ASSETS),
     .load_assets = M_LoadAssets,
     .init = M_Init,

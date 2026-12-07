@@ -1187,7 +1187,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     }
 }
 
-const BOSS_STRATEGY g_BossSigma = {
+const BOSS_OPPONENT g_BossSigma = {
     .init = M_Init,
     .begin = M_Begin,
     .invalidate = M_Invalidate,

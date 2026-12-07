@@ -219,4 +219,4 @@ static void M_Draw(
     }
 }
 
-const BOSS_STRATEGY g_BossKotohime = { nullptr, M_Begin, M_Update, M_Draw };
+const BOSS_OPPONENT g_BossKotohime = { nullptr, M_Begin, M_Update, M_Draw };

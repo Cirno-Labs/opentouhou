@@ -567,7 +567,7 @@ static const PI_IMAGE *M_StageBackground(const void *const data)
     return &assets->background;
 }
 
-const BOSS_STRATEGY g_BossSingyoku = {
+const BOSS_OPPONENT g_BossSingyoku = {
     .assets_size = sizeof(SINGYOKU_ASSETS),
     .load_assets = M_LoadAssets,
     .init = M_Init,

@@ -1,7 +1,7 @@
 #pragma once
 
-// Builds the files that the boss strategies load, and runs one boss through
-// its strategy as gameplay does, with the Orb sweeping the playfield.
+// Builds the files that the opponents load, and runs one boss through
+// its opponent as gameplay does, with the Orb sweeping the playfield.
 
 #include "th01/assets/loaders/sprites.h"
 #include "th01/boss.h"
@@ -14,7 +14,7 @@ typedef struct {
     ARENA arena;
     char *directory;
     VFS *vfs;
-    const BOSS_STRATEGY *strategy;
+    const BOSS_OPPONENT *opponent;
     const void *assets;
     PTN miko;
     PTN stage;
@@ -29,7 +29,7 @@ void Th01TestBoss_WriteBos(
     const char *directory, const char *name, int32_t width, int32_t height,
     int32_t count);
 
-// Writes every file that the boss strategies load, except the built-in
+// Writes every file that the opponents load, except the built-in
 // sprite sheets, into directory. The sprites cover no pixel.
 void Th01TestBoss_WriteFiles(const char *directory);
 
@@ -37,9 +37,9 @@ void Th01TestBoss_WriteFiles(const char *directory);
 // TEST_SPRITE_DIR. Vfs_Destroy releases it.
 VFS *Th01TestBoss_Mount(const char *directory);
 
-// Loads the assets of strategy from vfs, and stops the test on failure.
+// Loads the assets of opponent from vfs, and stops the test on failure.
 const void *Th01TestBoss_Load(
-    const BOSS_STRATEGY *strategy, VFS *vfs, const ALLOCATOR *allocator);
+    const BOSS_OPPONENT *opponent, VFS *vfs, const ALLOCATOR *allocator);
 
 // Checks that boss loads from the files of Th01TestBoss_WriteFiles and
 // fails to load without the file named missing.

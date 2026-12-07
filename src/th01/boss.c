@@ -83,9 +83,9 @@ void Boss_AnnounceSetup(void)
     Hook_Call(BOSS_EVENT_SETUP, &m_Selected->hp);
 }
 
-const BOSS_STRATEGY *Boss_GetStrategy(const BOSS boss)
+const BOSS_OPPONENT *Boss_GetOpponent(const BOSS boss)
 {
-    static const BOSS_STRATEGY *const strategies[] = {
+    static const BOSS_OPPONENT *const opponents[] = {
         [BOSS_SINGYOKU] = &g_BossSingyoku,
         [BOSS_YUUGENMAGAN] = &g_BossYuugenMagan,
         [BOSS_MIMA] = &g_BossMima,
@@ -95,7 +95,7 @@ const BOSS_STRATEGY *Boss_GetStrategy(const BOSS boss)
         [BOSS_KONNGARA] = &g_BossKonngara,
     };
     ASSERT(boss > BOSS_NONE && boss < BOSS_COUNT);
-    return strategies[boss];
+    return opponents[boss];
 }
 
 typedef struct {

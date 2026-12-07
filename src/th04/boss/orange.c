@@ -574,7 +574,7 @@ static void M_FillBackdrop(const uint8_t color)
     Draw_BoxFill(&m_Screen, 32, 264, 415, 383, 0);
 }
 
-const BOSS_STRATEGY g_BossOrange = {
+const BOSS_OPPONENT g_BossOrange = {
     .start_stage = M_StartStage,
     .update = M_Update,
     .draw_background = M_DrawBackground,

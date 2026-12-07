@@ -105,11 +105,11 @@ void Gameplay_SyncSession(void)
     Session_Store(g_Score->value, g_Player->remaining_bombs, g_Pellets->speed);
 }
 
-// Returns the strategy of the boss of the stage, or nullptr without a boss.
-static const BOSS_STRATEGY *M_Boss(void)
+// Returns the opponent of the boss of the stage, or nullptr without a boss.
+static const BOSS_OPPONENT *M_Boss(void)
 {
     const BOSS boss = g_Stage->boss;
-    return boss == BOSS_NONE ? nullptr : Boss_GetStrategy(boss);
+    return boss == BOSS_NONE ? nullptr : Boss_GetOpponent(boss);
 }
 
 // Returns the loaded assets of the boss of the stage.
@@ -166,7 +166,7 @@ void Gameplay_Draw(
 
 static void M_BossSetup(const uint64_t host_tick)
 {
-    const BOSS_STRATEGY *const boss = M_Boss();
+    const BOSS_OPPONENT *const boss = M_Boss();
     if (boss == nullptr) {
         Boss_Deselect();
         return;
@@ -202,7 +202,7 @@ static void M_TitleChar(void)
 static void M_StageBackground(void)
 {
     const GAMEPLAY_ASSETS *const a = m_Assets;
-    const BOSS_STRATEGY *const boss = M_Boss();
+    const BOSS_OPPONENT *const boss = M_Boss();
     const PI_IMAGE *const background =
         boss != nullptr && boss->background != nullptr
         ? boss->background(M_BossAssets())
@@ -248,7 +248,7 @@ static void M_StageBegin(const uint64_t host_tick)
         Stage_MarkFirstStage();
         Items_Reset();
     }
-    const BOSS_STRATEGY *const boss = M_Boss();
+    const BOSS_OPPONENT *const boss = M_Boss();
     if (boss != nullptr && boss->resume_setup != nullptr) {
         m_StagePhase = GP_STAGE_BOSS_SETUP;
     } else if (boss != nullptr && boss->begin_entrance != nullptr) {
@@ -379,7 +379,7 @@ static void M_DefaultActors(void)
 
 static bool M_BossTick(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
-    const BOSS_STRATEGY *const boss = M_Boss();
+    const BOSS_OPPONENT *const boss = M_Boss();
     return boss == nullptr || M_BossCall(boss->update, raw, host_tick);
 }
 
@@ -392,7 +392,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     Score_Put();
     Input_DisableBomb(60);
     Stage_UpdateObstacles(Gameplay_StageSprites(), true);
-    const BOSS_STRATEGY *const boss = M_Boss();
+    const BOSS_OPPONENT *const boss = M_Boss();
     const int32_t song = boss != nullptr ? boss->song : Session_GetStageGroup();
     if (!m_Gameplay.bgm_started && song >= 0) {
         Audio_LoadSong((MUSIC_ID)song);
@@ -737,7 +737,7 @@ void Gameplay_Reset(void)
     Text_SetVisible(true);
     BossEntity_InitAll();
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
-        Boss_GetStrategy(boss)->init();
+        Boss_GetOpponent(boss)->init();
     }
     Session_ShowTableHighScore();
     Player_SetBombs(g_Session->bombs);

@@ -1200,7 +1200,7 @@ static BOSS_RESULT M_Update(
     return BOSS_RUNNING;
 }
 
-const BOSS_STRATEGY g_BossStones = {
+const BOSS_OPPONENT g_BossStones = {
     .init = M_Init,
     .begin = M_Begin,
     .invalidate = M_Invalidate,

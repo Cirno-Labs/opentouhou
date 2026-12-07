@@ -1133,7 +1133,7 @@ static const PI_IMAGE *M_StageBackground(const void *const data)
     return &assets->background;
 }
 
-const BOSS_STRATEGY g_BossYuugenMagan = {
+const BOSS_OPPONENT g_BossYuugenMagan = {
     .assets_size = sizeof(YUUGEN_MAGAN_ASSETS),
     .load_assets = M_LoadAssets,
     .init = M_Init,

@@ -856,7 +856,7 @@ static void M_Prepare(BOSS_STATE *const boss)
     boss->sprite = 141;
 }
 
-const BOSS_STRATEGY g_BossMeira = {
+const BOSS_OPPONENT g_BossMeira = {
     .init = M_Init,
     .begin = M_Begin,
     .invalidate = M_Invalidate,
