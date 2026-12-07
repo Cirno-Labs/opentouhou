@@ -44,7 +44,7 @@ static struct {
     PALETTE_FADE fade;
     HIGH_SCORES_PHASE phase;
     VSYNC_WAIT edge;
-    uint32_t seed;
+    RANDOM_STATE random;
     int16_t holds[4];
     int8_t place;
     uint8_t letter;
@@ -303,7 +303,7 @@ static void M_Start(
     m_Scores.list = &high_scores->lists[session->options.difficulty];
     m_Scores.session = session;
     Wait_BeginEdge(&m_Scores.edge);
-    m_Scores.seed = session->seed;
+    RandomState_Seed(&m_Scores.random, session->seed);
     m_Scores.place = M_Insert();
     m_Scores.name_first = true;
     m_Scores.enter_locked = session->options.fix_debouncing;
@@ -365,7 +365,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 m_Scores.place >= 0 ? HIGH_SCORES_NAME : HIGH_SCORES_RELEASE;
         } else {
             Saves_PrepareList(
-                m_Scores.list, &m_Scores.seed, m_Scores.session->stage,
+                m_Scores.list, &m_Scores.random, m_Scores.session->stage,
                 m_Scores.session->credits);
             events.save_scores = true;
             m_Scores.phase =

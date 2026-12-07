@@ -181,7 +181,7 @@ void Th01Native_Sample(void *const context, uint32_t *const row)
     } else if (program == 4) {
         const END_RESULT *const result = g_EndResult;
         row[TH01_COLUMN_vsync_count1] = M_I32((int16_t)g_WaitVSync->count1);
-        row[TH01_COLUMN_rng] = result->random;
+        row[TH01_COLUMN_rng] = result->random.seed;
         row[TH01_COLUMN_route] = (uint32_t)result->route;
         row[TH01_COLUMN_score] = result->score;
     } else if (program == 3) {

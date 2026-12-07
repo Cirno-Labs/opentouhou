@@ -11,9 +11,9 @@
 #include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/types.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 #include "shell/game.h"
 
 #include <string.h>
@@ -47,7 +47,7 @@ typedef struct {
     const TITLE_ASSETS *title;
     MUSIC_ROOM_BUFFERS buffers;
     MUSIC_POLYGONS polygons;
-    uint32_t seed;
+    RANDOM_STATE random;
     uint8_t logical_page;
 } MUSIC_ROOM_RENDER_STATE;
 
@@ -86,30 +86,31 @@ static const MUSIC_ID m_RoomSongs[MUSIC_ROOM_TRACK_COUNT] = {
 };
 
 static void M_InitPolygon(
-    MUSIC_POLYGON *const polygon, uint32_t *const seed, const bool respawn)
+    MUSIC_POLYGON *const polygon, RANDOM_STATE *const random,
+    const bool respawn)
 {
-    polygon->x = MasterRng_Next(seed) % 640;
-    polygon->y_subpixel = respawn ? -1600 : MasterRng_Next(seed) % 6400;
+    polygon->x = RandomState_U15(random) % 640;
+    polygon->y_subpixel = respawn ? -1600 : RandomState_U15(random) % 6400;
     polygon->velocity_x = respawn //
-        ? 8 - (MasterRng_Next(seed) & 15)
-        : 4 - (MasterRng_Next(seed) & 7);
+        ? 8 - (RandomState_U15(random) & 15)
+        : 4 - (RandomState_U15(random) & 7);
     if (polygon->velocity_x == 0) {
         polygon->velocity_x = 1;
     }
-    polygon->velocity_y_subpixel = 32 + (MasterRng_Next(seed) & 3) * 16;
-    polygon->angle = (uint8_t)MasterRng_Next(seed);
-    polygon->angular_velocity = (int8_t)(4 - (MasterRng_Next(seed) & 7));
+    polygon->velocity_y_subpixel = 32 + (RandomState_U15(random) & 3) * 16;
+    polygon->angle = (uint8_t)RandomState_U15(random);
+    polygon->angular_velocity = (int8_t)(4 - (RandomState_U15(random) & 7));
     if (polygon->angular_velocity == 0) {
         polygon->angular_velocity = 4;
     }
 }
 
 static void M_UpdateAndRenderPolygons(
-    MUSIC_POLYGONS *const state, uint32_t *const seed)
+    MUSIC_POLYGONS *const state, RANDOM_STATE *const random)
 {
     if (!state->initialized) {
         for (size_t i = 0; i < MUSIC_POLYGON_COUNT; i++) {
-            M_InitPolygon(&state->polygons[i], seed, false);
+            M_InitPolygon(&state->polygons[i], random, false);
         }
         state->initialized = true;
     }
@@ -136,7 +137,7 @@ static void M_UpdateAndRenderPolygons(
             polygon->velocity_x = Math16_Wrap(-(int32_t)polygon->velocity_x);
         }
         if (polygon->y_subpixel >= 8000) {
-            M_InitPolygon(polygon, seed, true);
+            M_InitPolygon(polygon, random, true);
         }
         Draw_Polygon(g_DrawClip, vertices, count, 1, DRAW_OR);
     }
@@ -224,7 +225,7 @@ static void M_Comment(const uint8_t selection)
 static void M_InitRender(void)
 {
     memset(&m_Render, 0, sizeof(m_Render));
-    m_Render.seed = 1;
+    RandomState_Seed(&m_Render.random, 1);
 }
 
 static void M_BeginRender(
@@ -265,7 +266,7 @@ static void M_BeginRender(
 static void M_Frame(void)
 {
     M_Blue(false);
-    M_UpdateAndRenderPolygons(&m_Render.polygons, &m_Render.seed);
+    M_UpdateAndRenderPolygons(&m_Render.polygons, &m_Render.random);
 }
 
 static void M_Flip(const uint8_t drawing_page, const uint8_t visible_page)

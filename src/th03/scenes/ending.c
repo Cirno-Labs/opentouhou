@@ -13,9 +13,9 @@
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -61,7 +61,7 @@ typedef struct {
     ENDING_PHASE phase;
     STAFF_PHASE staff;
     FLAKE flakes[80];
-    uint32_t seed;
+    RANDOM_STATE random;
     int16_t frame;
     int16_t centers[2];
     int16_t speed;
@@ -174,15 +174,15 @@ static void M_Snow(void)
         }
         flake->alive = true;
         if ((i & 3) != 0) {
-            flake->position.x = MasterRng_Next(&m_Ending.seed) % 10112;
+            flake->position.x = RandomState_U15(&m_Ending.random) % 10112;
             flake->position.y = 0;
         } else {
             flake->position.x = 10112;
-            flake->position.y = MasterRng_Next(&m_Ending.seed) % 6272;
+            flake->position.y = RandomState_U15(&m_Ending.random) % 6272;
         }
-        const uint8_t angle = MasterRng_Next(&m_Ending.seed) % 32 + 80;
-        const int16_t length = MasterRng_Next(&m_Ending.seed) % 64 + 48;
-        flake->cel = MasterRng_Next(&m_Ending.seed) & 3;
+        const uint8_t angle = RandomState_U15(&m_Ending.random) % 32 + 80;
+        const int16_t length = RandomState_U15(&m_Ending.random) % 64 + 48;
+        flake->cel = RandomState_U15(&m_Ending.random) & 3;
         flake->velocity = Math16_Vector(length, angle);
     }
     for (size_t i = 0; i < m_Ending.limit; i++) {
@@ -296,7 +296,7 @@ static void M_Setup(void)
         M_ClearInterior();
     }
     Video_ShowPage(1);
-    m_Ending.seed = session->seed;
+    RandomState_Seed(&m_Ending.random, session->seed);
     m_Ending.limit = 80;
     m_Ending.alpha_requested = true;
     m_Ending.auto_adjust = true;

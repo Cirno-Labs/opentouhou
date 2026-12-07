@@ -15,7 +15,6 @@
 #include "th01/stage_timer.h"
 
 #include "core/base/arena.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -77,10 +76,10 @@ TEST(miss_keeps_initial_artifacts_and_uses_one_random_draw)
     TestSession_Edit()->settings.difficulty = DIFFICULTY_NORMAL;
     TestSession_Edit()->lives = 2;
     CHECK(IS_OK(Miss_ValidateSprites(&state.miko, &state.stage)));
-    uint32_t rng = g_Random->seed;
-    const int32_t expected_image = MasterRng_Next(&rng) % 8 == 0 ? 23 : 22;
+    RANDOM_STATE rng = { .seed = g_Random->seed };
+    const int32_t expected_image = RandomState_U15(&rng) % 8 == 0 ? 23 : 22;
     Miss_Begin(&state.miko, &state.stage);
-    CHECK_EQ_INT(g_Random->seed, rng);
+    CHECK_EQ_INT(g_Random->seed, rng.seed);
     CHECK_EQ_INT(Th01Test_Pixel(0, 304, 352), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 304, 368), expected_image % 14 + 1);
     CHECK_EQ_INT(Th01Test_Pixel(0, 100, 100), 4);

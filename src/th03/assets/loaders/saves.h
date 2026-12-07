@@ -6,6 +6,7 @@
 #include "th03/settings.h"
 
 #include "core/vfs.h"
+#include "pc98/zun/random.h"
 
 #define HIGH_SCORE_LIST_COUNT 4
 #define HIGH_SCORE_LIST_SIZE 10
@@ -48,7 +49,8 @@ bool Saves_AreCharactersUnlocked(const HIGH_SCORES *high_scores);
 // Prepares one difficulty for persistence with three master-LCG draws. A stage
 // 99 clear with all three credits remaining sets its persistent unlock marker.
 void Saves_PrepareList(
-    HIGH_SCORE_LIST *list, uint32_t *seed, uint8_t stage, uint8_t credits);
+    HIGH_SCORE_LIST *list, RANDOM_STATE *random, uint8_t stage,
+    uint8_t credits);
 
 // Imports the original YUME.CFG only when config.ini is absent. An empty
 // config.ini blocks import. DOS process bytes have no native meaning.

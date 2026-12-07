@@ -5,7 +5,6 @@
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -65,22 +64,23 @@ TEST(sprite_restart_draws_three_random_values_per_new_slot)
     CHECK_EQ_INT(memcmp(&state, &before, sizeof(state)), 0);
     CHECK_EQ_INT(g_Random->seed, 41);
     Player_BecomeInvincible();
-    uint32_t expected = g_Random->seed;
+    RANDOM_STATE expected = { .seed = g_Random->seed };
     INVINCIBILITY expected_state = {};
     for (int32_t i = 0; i < 8; i++) {
         expected_state.left[i] =
-            (int16_t)(MasterRng_Next(&expected) % 48 + 292);
-        expected_state.top[i] = (int16_t)(MasterRng_Next(&expected) % 48 + 352);
-        expected_state.frame[i] = (int16_t)(MasterRng_Next(&expected) % 7 + 2);
+            (int16_t)(RandomState_U15(&expected) % 48 + 292);
+        expected_state.top[i] =
+            (int16_t)(RandomState_U15(&expected) % 48 + 352);
+        expected_state.frame[i] = (int16_t)(RandomState_U15(&expected) % 7 + 2);
     }
     Invincibility_UpdateAndRender(&state, &assets);
-    CHECK_EQ_INT(g_Random->seed, expected);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     CHECK_EQ_INT(memcmp(&state, &expected_state, sizeof(state)), 0);
     CHECK_EQ_INT(arena.used, used);
     Player_EndInvincibility();
     Invincibility_UpdateAndRender(&state, &assets);
     CHECK_EQ_INT(state.frame[0], 255);
-    CHECK_EQ_INT(g_Random->seed, expected);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     Arena_Free(&arena);
 }
 

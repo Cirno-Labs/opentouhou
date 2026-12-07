@@ -25,8 +25,6 @@ pc98_lib = static_library(
   'present.c',
   'vsync.c',
   'zun/bfnt.c',
-  'zun/logo1.c',
-  'zun/master_rng.c',
   'zun/math16.c',
   'zun/pf.c',
   'zun/pi.c',
@@ -49,6 +47,7 @@ pc98_scene_strategy_lib = static_library(
 # The game modules that the games share.
 pc98_game_lib = static_library(
   'pc98_game',
+  'zun/logo1.c',
   'zun/logo2.c',
   'zun/menu.c',
   'zun/palette.c',

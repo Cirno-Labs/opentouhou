@@ -109,7 +109,7 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
     M_Begin();
     CHECK_EQ_INT(g_EndResult->score, 0xffffffff);
     CHECK_EQ_INT(g_EndResult->highest_score, 0x80000000);
-    CHECK_EQ_INT(g_EndResult->random, 1234);
+    CHECK_EQ_INT(g_EndResult->random.seed, 1234);
     CHECK_EQ_INT(g_EndResult->total, 98319);
     CHECK_EQ_INT(g_EndResult->continues[0], 65535);
     CHECK_EQ_INT(g_Session->score, 0);
@@ -147,7 +147,7 @@ TEST(results_use_signed_scores)
         M_Begin();
         CHECK(M_RunToEnd() > 0);
         CHECK_EQ_INT(g_EndResult->skill, expected[i] + 10);
-        CHECK_EQ_INT(g_EndResult->random, 1);
+        CHECK_EQ_INT(g_EndResult->random.seed, 1);
         Arena_Free(&f.arena);
     }
 }

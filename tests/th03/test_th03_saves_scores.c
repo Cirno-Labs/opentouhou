@@ -323,9 +323,9 @@ TEST(
         Saves_LoadHighScores(fixture.original, fixture.user, &high_scores)));
     for (uint8_t credits = 0; credits <= 3; credits++) {
         HIGH_SCORE_LIST *const list = &high_scores.lists[credits];
-        uint32_t seed = 0x12345678;
-        Saves_PrepareList(list, &seed, 99, credits);
-        CHECK_EQ_INT(seed, 0x3f10cd47);
+        RANDOM_STATE random = { .seed = 0x12345678 };
+        Saves_PrepareList(list, &random, 99, credits);
+        CHECK_EQ_INT(random.seed, 0x3f10cd47);
         CHECK_EQ_INT(list->keys[0], 0x5e);
         CHECK_EQ_INT(list->keys[1], 0x0e);
         CHECK_EQ_INT(list->reserved, 0x10);
@@ -340,10 +340,10 @@ TEST(
         CHECK_EQ_INT(
             loaded.lists[difficulty].clear_marker, difficulty == 3 ? 99 : 18);
     }
-    uint32_t seed = 1;
-    Saves_PrepareList(&loaded.lists[0], &seed, 8, 3);
+    RANDOM_STATE random = { .seed = 1 };
+    Saves_PrepareList(&loaded.lists[0], &random, 8, 3);
     CHECK_EQ_INT(loaded.lists[0].clear_marker, 18);
-    Saves_PrepareList(&loaded.lists[3], &seed, 4, 0);
+    Saves_PrepareList(&loaded.lists[3], &random, 4, 0);
     CHECK_EQ_INT(loaded.lists[3].clear_marker, 99);
     M_Close(&fixture);
 }

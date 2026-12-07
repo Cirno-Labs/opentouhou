@@ -3,6 +3,7 @@
 #include "core/gfx/types.h"
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"
+#include "pc98/zun/random.h"
 
 // Animates ZUN's launcher logo, as the PC-98 games open with it, from
 // nothing but circle and star positions.
@@ -25,7 +26,7 @@ typedef struct {
     int32_t period;
     int32_t phase;
     int32_t amplitude;
-    uint32_t random;
+    RANDOM_STATE random;
     bool half_tick;
     uint8_t drawing_page;
     uint8_t visible_page;

@@ -14,7 +14,6 @@
 #include "th01/wait.h"
 
 #include "core/base/arena.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/random.h"
 
 typedef struct {
@@ -190,25 +189,25 @@ TEST(full_pool_consumes_x_only_and_cycle_and_frame_wrap)
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
         CHECK(g_Pellets->slots[i].moving);
     }
-    uint32_t expected = g_Random->seed;
+    RANDOM_STATE expected = { .seed = g_Random->seed };
     for (int32_t i = 0; i < 4; i++) {
-        MasterRng_Next(&expected);
+        RandomState_U15(&expected);
     }
     CHECK(StageTimer_TickAndPut());
     CHECK_EQ_INT(g_StageTimer->frames_since_hurry, 0);
     CHECK_EQ_INT(g_StageTimer->hurry_cycle, 0);
-    CHECK_EQ_INT(g_Random->seed, expected);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     CHECK(StageTimer_TickAndPut());
-    CHECK_EQ_INT(g_Random->seed, expected);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     while (g_StageTimer->frames_since_hurry < 499) {
         CHECK(StageTimer_TickAndPut());
     }
-    expected = g_Random->seed;
+    expected.seed = g_Random->seed;
     for (int32_t i = 0; i < 4; i++) {
-        MasterRng_Next(&expected);
+        RandomState_U15(&expected);
     }
     CHECK(StageTimer_TickAndPut());
-    CHECK_EQ_INT(g_Random->seed, expected);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     Arena_Free(&f.arena);
 }
 
