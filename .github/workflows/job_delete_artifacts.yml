@@ -1,0 +1,30 @@
+name: Delete the artifacts
+
+# Artifacts only carry files from one job to another: the account's
+# artifact storage is small. The calling job grants actions: write.
+on:
+  workflow_call:
+    inputs:
+      run_id:
+        type: string
+        description: "The run whose artifacts are deleted"
+        required: true
+
+jobs:
+  delete:
+    name: Delete the artifacts
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete the artifacts of the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | "\(.id) \(.name)"' > artifacts.txt
+          while read -r id name; do
+            echo "Deleting $name"
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id"
+          done < artifacts.txt
