@@ -14,9 +14,9 @@
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/json.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/chain.h"
 #include "stg/script_diff.h"
 
@@ -139,7 +139,7 @@ static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
     *out = (ENDING_SCRIPT) {};
     READER reader;
     MUST(
-        Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader),
         "the ending cannot be read");
     const size_t size = Reader_Remaining(&reader);
     uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);

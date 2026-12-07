@@ -1,8 +1,8 @@
 #include "th04/high_scores.h"
 
 #include "core/base/assert.h"
+#include "core/host.h"
 #include "pc98/zun/random.h"
-#include "shell/game.h"
 
 #include <string.h>
 
@@ -71,7 +71,7 @@ RESULT HighScores_Load(void)
 {
     ASSERT(!m_Store.loaded);
     MUST(Saves_LoadHighScores(
-        Shell_GetFiles(), Shell_GetUserFiles(), &m_Store.file));
+        Host_GetFiles(), Host_GetUserFiles(), &m_Store.file));
     m_Store.loaded = true;
     return OK;
 }
@@ -200,7 +200,7 @@ RESULT HighScores_FlushSaves(void)
         return OK;
     }
     m_Store.save_pending = false;
-    return Saves_SaveHighScores(Shell_GetUserFiles(), &m_Store.file);
+    return Saves_SaveHighScores(Host_GetUserFiles(), &m_Store.file);
 }
 
 void HighScores_LoadTop(

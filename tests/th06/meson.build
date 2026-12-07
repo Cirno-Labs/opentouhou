@@ -15,7 +15,6 @@ th06_test_libs = [
   core_io_lib, core_math_lib, core_base_lib, core_gfx_lib, core_image_lib, test_fonts_lib,
 ]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
-shell_fake = files('../shell_fake.c') + shell_null_files
 th06_tests = {
     'th06/ascii': {
       'sources': [
@@ -176,7 +175,7 @@ foreach name, t : th06_tests
       'test_' + part,
       t.get('main', 'test_' + part + '.c'),
       t.get('sources', []),
-      shell_fake,
+      test_host_fake,
       c_args: t.get('c_args', []),
       implicit_include_directories: false,
       link_with: th06_test_libs,

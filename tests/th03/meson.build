@@ -1,9 +1,8 @@
 # The program test boots the real program over the audio backend and
-# shell fakes.
+# host fakes.
 th03_program_sources = files(
   '../audio_backend_fake.c',
-  '../shell_fake.c',
-) + shell_null_files
+) + test_host_fake
 
 # Each entry describes one th03 test executable beyond its own
 # 'test_th03_<name>.c': extra sources, extra libs (named as variables,
@@ -69,7 +68,7 @@ th03_tests = [
   {'name': 'unlocks', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'}},
   {'name': 'saves_settings', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_settings'}},
   {'name': 'saves_scores', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_scores'}},
-  {'name': 'archives', 'sources': ['../../src/shell/game/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'archives'}},
+  {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'archives'}},
   {'name': 'harness', 'libs': ['th03_harness_lib', 'harness_lib']},
 ]
 
@@ -84,6 +83,9 @@ foreach t : th03_tests
       t_sources += ['../pc98/fakes/' + f.substring(5) + '.c']
     else
       t_sources += ['fakes/' + f + '.c']
+      if f == 'program'
+        t_sources += test_host_fake
+      endif
     endif
   endforeach
   t_libs = [test_lib]

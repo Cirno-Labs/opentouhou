@@ -9,7 +9,7 @@
 
 #include "core/base/utils.h"
 #include "core/gfx.h"
-#include "shell/game.h"
+#include "core/host.h"
 #include "stg/chain.h"
 
 #include <stdio.h>
@@ -188,10 +188,10 @@ static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
 {
     Title_Return(TITLE_RETURN_MENU, 6);
     Sound_Queue(SOUND_CANCEL);
-    // The original restarts to change the window mode. shell/game changes
+    // The original restarts to change the window mode. the SDL host changes
     // it after the tick instead.
-    if (options->pending_windowed != (Shell_IsFullscreen() ? 0 : 1)) {
-        Shell_RequestFullscreen(options->pending_windowed == 0);
+    if (options->pending_windowed != (Host_IsFullscreen() ? 0 : 1)) {
+        Host_RequestFullscreen(options->pending_windowed == 0);
     }
     // The original restarts for a new color depth too.
     Result_Log(
@@ -321,8 +321,8 @@ static M_MAPPING M_CurrentMapping(void)
     M_MAPPING mapping = {};
     for (size_t row = 0; row < M_KEY_ROW_COUNT; row++) {
         INPUT_BINDING bindings[16];
-        size_t count = Shell_GetBindings(
-            m_KeyActions[row], bindings, ARRAY_SIZE(bindings));
+        size_t count =
+            Host_GetBindings(m_KeyActions[row], bindings, ARRAY_SIZE(bindings));
         if (count > ARRAY_SIZE(bindings)) {
             count = ARRAY_SIZE(bindings);
         }
@@ -382,12 +382,12 @@ static void M_ReassignButton(
     }
 }
 
-// Asks shell/game for the bindings that make the rows true: the pad defaults
+// Asks the SDL host for the bindings that make the rows true: the pad defaults
 // first when they were chosen, then each row that changed.
 static void M_CommitMapping(const M_OPTIONS *const options)
 {
     if (options->reset_pad) {
-        Shell_RequestResetPadBindings();
+        Host_RequestResetPadBindings();
     }
     for (size_t i = 0; i < M_KEY_ROW_COUNT; i++) {
         const M_PAD_BUTTON *const before = &options->committed.buttons[i];
@@ -396,10 +396,10 @@ static void M_CommitMapping(const M_OPTIONS *const options)
             continue;
         }
         if (before->bound) {
-            Shell_RequestUnbind(m_KeyActions[i], before->binding);
+            Host_RequestUnbind(m_KeyActions[i], before->binding);
         }
         if (after->bound) {
-            Shell_RequestBind(m_KeyActions[i], after->binding);
+            Host_RequestBind(m_KeyActions[i], after->binding);
         }
     }
 }
@@ -462,10 +462,10 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
         M_ShowHelp(options);
         M_ShowMapping(options);
         Title_Highlight(0x41, 2, g_Settings->shoot_focuses ? 1 : 0);
-        // shell/game reports a press once, as the original assigns a held
+        // the SDL host reports a press once, as the original assigns a held
         // button once.
         INPUT_BINDING pressed;
-        if (Shell_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
+        if (Host_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
             && options->cursor < M_KEY_ROW_COUNT) {
             M_PAD_BUTTON *const row =
                 &options->mapping.buttons[options->cursor];
@@ -528,7 +528,7 @@ static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Options, 0, sizeof(m_Options));
     M_SetState(&m_Options, M_STATE_OPTIONS);
-    m_Options.pending_windowed = Shell_IsFullscreen() ? 0 : 1;
+    m_Options.pending_windowed = Host_IsFullscreen() ? 0 : 1;
     return OK;
 }
 

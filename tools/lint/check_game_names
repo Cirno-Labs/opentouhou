@@ -13,7 +13,7 @@ from functools import cache
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[2]
-SHARED = ("core", "shell", "stg", "pc98")
+SHARED = ("core", "stg", "pc98")
 GAME_RE = re.compile(r"^src/th(\d\d)/")
 WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 # Comments, strings and char literals, which hold no names.

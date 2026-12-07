@@ -3,8 +3,8 @@
 #include "th06/files.h"
 
 #include "core/base/assert.h"
+#include "core/host.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 
 #include <string.h>
 
@@ -44,7 +44,7 @@ static RESULT M_Decode(
     const char *const path, const uint32_t color_key, IMAGE *const out)
 {
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader));
     const RESULT result = Image_Decode(&reader, &g_HeapAllocator, out);
     Reader_Close(&reader);
     MUST(result);

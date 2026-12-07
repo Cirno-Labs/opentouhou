@@ -7,11 +7,11 @@
 #include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/json.h"
 #include "core/patch.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 
 #include <string.h>
 
@@ -41,13 +41,13 @@ TEST(all_six_present_loads_an_archive_file_and_a_loose_file)
 
     READER reader;
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "card.txt", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "card.txt", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "from-archive"));
     Reader_Close(&reader);
 
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "extra.txt", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "extra.txt", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "from-loose"));
     Reader_Close(&reader);
@@ -71,7 +71,7 @@ TEST(an_archive_file_wins_over_a_loose_file_of_the_same_name)
 
     READER reader;
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "same.txt", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "same.txt", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "archive-version"));
     Reader_Close(&reader);
@@ -95,13 +95,13 @@ TEST(stream_opens_an_archive_file_and_a_loose_file)
 
     READER reader;
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "bgm/th06_01.pos", VFS_STREAM, &reader),
+        Vfs_Open(Host_GetFiles(), "bgm/th06_01.pos", VFS_STREAM, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "from-archive"));
     Reader_Close(&reader);
 
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "th06_01.wav", VFS_STREAM, &reader),
+        Vfs_Open(Host_GetFiles(), "th06_01.wav", VFS_STREAM, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "from-loose"));
     Reader_Close(&reader);
@@ -186,7 +186,7 @@ TEST(a_patch_file_replaces_the_archived_file)
 
     READER reader;
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "data/end00.end", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "data/end00.end", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "patched"));
     Reader_Close(&reader);
@@ -211,7 +211,7 @@ TEST(a_gameplay_anm_of_a_patch_is_not_used)
 
     READER reader;
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "data/eff01.anm", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "data/eff01.anm", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "archive"));
     Reader_Close(&reader);

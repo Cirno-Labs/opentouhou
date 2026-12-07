@@ -14,7 +14,6 @@
 #include "pc98/zun/math16.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
-#include "shell/game.h"
 
 #include <string.h>
 

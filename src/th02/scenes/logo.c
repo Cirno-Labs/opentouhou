@@ -8,7 +8,6 @@
 
 #include "core/base/arena.h"
 #include "pc98/zun/logo1.h"
-#include "shell/game.h"
 
 #include <string.h>
 

@@ -4,9 +4,9 @@
 
 #include "core/audio.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "core/math.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/wave.h"
 
 #include <string.h>
@@ -131,7 +131,7 @@ static RESULT M_ReadWave(
 static RESULT M_LoadEffect(const int32_t file)
 {
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), m_Files[file], VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(Host_GetFiles(), m_Files[file], VFS_IN_MEMORY, &reader));
     M_WAVE wave;
     RESULT result = M_ReadWave(&reader, m_Files[file], &wave);
     if (IS_OK(result)) {
@@ -177,7 +177,7 @@ static AUDIO_LOOP M_ReadLoop(const char *const path, const M_WAVE *const wave)
     AUDIO_LOOP loop = { .enabled = true, .begin = 0, .end = frames };
     READER reader;
     if (!Result_Ignore(
-            Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader))) {
+            Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader))) {
         return loop;
     }
     const int64_t begin = (int64_t)Reader_ReadI32(&reader) * M_POS_BYTES;
@@ -203,7 +203,7 @@ static RESULT M_OpenMusic(const char *const path)
     MUST(M_SetExtension(path, "wav", wave_path));
     MUST(M_SetExtension(path, "pos", pos_path));
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), wave_path, VFS_STREAM, &reader));
+    MUST(Vfs_Open(Host_GetFiles(), wave_path, VFS_STREAM, &reader));
     M_WAVE wave;
     RESULT result = M_ReadWave(&reader, wave_path, &wave);
     if (IS_OK(result) && (wave.data_size == 0 || wave.block_align == 0)) {

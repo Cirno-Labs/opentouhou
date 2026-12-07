@@ -89,10 +89,10 @@ typedef struct {
 } INPUT_ACTION;
 
 typedef enum {
-    // The wall clock, in microseconds, when the shell sampled this frame's
+    // The wall clock, in microseconds, when the host sampled this frame's
     // input.
     INPUT_CLOCK_FRAME,
-    // The wall clock, in microseconds, when the shell started. Constant
+    // The wall clock, in microseconds, when the host started. Constant
     // for the run.
     INPUT_CLOCK_HOST_ORIGIN,
 } INPUT_CLOCK_ROLE;
@@ -107,7 +107,7 @@ typedef struct {
 typedef struct {
     const INPUT_ACTION *actions;
     size_t count;
-    // Sets the clock fields that the shell fills once per display frame,
+    // Sets the clock fields that the host fills once per display frame,
     // before any ticks. nullptr for none.
     const INPUT_CLOCK_FIELD *clocks;
     size_t clock_count;
@@ -165,7 +165,7 @@ typedef struct {
                       [INPUT_DEVICE_JOYSTICK] = (joystick_) },                 \
     }
 
-// Declares a clock field: a uint64_t field that the shell fills with a
+// Declares a clock field: a uint64_t field that the host fills with a
 // clock reading, in microseconds, once per display frame before any ticks.
 #define INPUT_CLOCK(type_, field_, role_)                                      \
     {                                                                          \

@@ -1,8 +1,8 @@
 #include "th07/player/shot_type.h"
 
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 
 #define M_HEADER_SIZE 0x34
 #define M_TABLE_SIZE 8
@@ -149,7 +149,7 @@ RESULT Player_LoadShotType(const char *const path, SHOT_TYPE *const out)
     *out = (SHOT_TYPE) {};
     READER reader;
     MUST(
-        Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader),
         "the shot type cannot be read");
     const RESULT result = Player_ReadShotType(&reader, out);
     Reader_Close(&reader);

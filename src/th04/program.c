@@ -21,6 +21,7 @@
 #include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+#include "core/host.h"
 #include "pc98/present.h"
 #include "pc98/zun/palette.h"
 
@@ -97,12 +98,12 @@ static RESULT M_Load(void)
             || g_Settings.bombs > 2 || g_Settings.bgm < 0 || g_Settings.bgm > 2
             || g_Settings.sound_effects < 0 || g_Settings.sound_effects > 2,
         "Invalid TH04 settings");
-    MUST(Settings_ImportOriginal(Shell_GetFiles(), Shell_GetUserFiles()));
-    MUST(Data_MountArchives(Shell_GetFiles()));
+    MUST(Settings_ImportOriginal(Host_GetFiles(), Host_GetUserFiles()));
+    MUST(Data_MountArchives(Host_GetFiles()));
     MUST(HighScores_Load());
     m_Program.scores_loaded = true;
     MUST(Audio_InitDriver(
-        Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
+        Host_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
     Session_Init(&g_Settings);
     Session_Announce();
@@ -112,40 +113,39 @@ static RESULT M_Load(void)
     MUST(Fonts_Load(&m_Assets.font));
     m_Program.font_loaded = true;
     MUST(OpeningAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.opening));
     MUST(SelectionAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.selection));
     MUST(HighScoresAssets_Load(
-        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.scores));
+        Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.scores));
     MUST(MusicRoomAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.music));
     MUST(GameplayAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.gameplay));
     MUST(DialogueAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.dialogue));
     MUST(PauseAssets_Load(
         &m_Assets.font, Arena_Allocator(&m_Arena), &m_Assets.pause));
     MUST(GameOverAssets_Load(
         &m_Assets.font, Arena_Allocator(&m_Arena), &m_Assets.game_over));
     MUST(NameEntryAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.name_entry));
     MUST(CutsceneAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.cutscene));
     MUST(StaffRollAssets_Load(
-        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.staff_roll));
+        Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.staff_roll));
     MUST(VerdictAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.verdict));
     MUST(CongratulationsAssets_Load(
-        Shell_GetFiles(), Arena_Allocator(&m_Arena),
-        &m_Assets.congratulations));
+        Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.congratulations));
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();

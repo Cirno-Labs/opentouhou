@@ -1,8 +1,8 @@
 #include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
+#include "tests/host_fake.h"
 #include "tests/patch_builder.h"
 #include "tests/scene_test.h"
-#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/test_fonts.h"
@@ -195,9 +195,9 @@ static void M_Setup(const char *const case_name)
     memset(&fake_Gameplay, 0, sizeof(fake_Gameplay));
     Progress_Reset();
     Replay_Reset();
-    FakeShell_Reset();
+    FakeHost_Reset();
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
-        FakeShell_SetDeviceInput(
+        FakeHost_SetDeviceInput(
             (INPUT_DEVICE)device, &m_NoInput, sizeof(m_NoInput));
     }
     Settings_Reset();
@@ -683,15 +683,15 @@ TEST(the_options_change_the_settings_and_the_window_mode)
     CHECK(!g_Settings->sound);
     M_Press(m_Down);
     M_Press(m_Right);
-    CHECK_EQ_INT(g_FakeShell.request_count, 0);
+    CHECK_EQ_INT(g_FakeHost.request_count, 0);
     M_Press(m_Down);
     M_Press(m_Left);
     CHECK(g_Settings->slowdown);
     M_Press(m_Bomb);
     M_Press(m_Bomb);
-    CHECK_EQ_INT(g_FakeShell.request_count, 1);
-    CHECK_EQ_INT(g_FakeShell.requests[0].kind, 'f');
-    CHECK_EQ_INT(g_FakeShell.requests[0].action, 1);
+    CHECK_EQ_INT(g_FakeHost.request_count, 1);
+    CHECK_EQ_INT(g_FakeHost.requests[0].kind, 'f');
+    CHECK_EQ_INT(g_FakeHost.requests[0].action, 1);
     M_Run(10);
     M_Press(m_Shoot);
     M_Run(30);
@@ -726,7 +726,7 @@ static INPUT_BINDING M_Binding(const char *const name)
 
 static void M_Bind(const BUTTONS_ACTION action, const char *const name)
 {
-    g_FakeShell.bindings[action][g_FakeShell.binding_counts[action]++] =
+    g_FakeHost.bindings[action][g_FakeHost.binding_counts[action]++] =
         M_Binding(name);
 }
 
@@ -744,24 +744,23 @@ TEST(the_key_config_swaps_a_pressed_button_with_its_row)
 {
     M_Setup("keys");
     M_OpenKeyConfig();
-    g_FakeShell.pad_pending = true;
-    g_FakeShell.pad_press = M_Binding("west");
+    g_FakeHost.pad_pending = true;
+    g_FakeHost.pad_press = M_Binding("west");
     M_Tick(m_NoInput);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_OK);
     M_PressTimes(m_Up, 1);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(g_FakeShell.request_count, 4);
-    CHECK_EQ_INT(g_FakeShell.requests[0].kind, 'u');
-    CHECK_EQ_INT(g_FakeShell.requests[0].action, BUTTONS_ACTION_shoot);
-    CHECK_EQ_INT(g_FakeShell.requests[1].kind, 'b');
-    CHECK_EQ_INT(g_FakeShell.requests[1].action, BUTTONS_ACTION_shoot);
+    CHECK_EQ_INT(g_FakeHost.request_count, 4);
+    CHECK_EQ_INT(g_FakeHost.requests[0].kind, 'u');
+    CHECK_EQ_INT(g_FakeHost.requests[0].action, BUTTONS_ACTION_shoot);
+    CHECK_EQ_INT(g_FakeHost.requests[1].kind, 'b');
+    CHECK_EQ_INT(g_FakeHost.requests[1].action, BUTTONS_ACTION_shoot);
     CHECK(
-        g_FakeShell.requests[1].binding.codes[0] == M_Binding("west").codes[0]);
-    CHECK_EQ_INT(g_FakeShell.requests[3].kind, 'b');
-    CHECK_EQ_INT(g_FakeShell.requests[3].action, BUTTONS_ACTION_focus);
+        g_FakeHost.requests[1].binding.codes[0] == M_Binding("west").codes[0]);
+    CHECK_EQ_INT(g_FakeHost.requests[3].kind, 'b');
+    CHECK_EQ_INT(g_FakeHost.requests[3].action, BUTTONS_ACTION_focus);
     CHECK(
-        g_FakeShell.requests[3].binding.codes[0]
-        == M_Binding("south").codes[0]);
+        g_FakeHost.requests[3].binding.codes[0] == M_Binding("south").codes[0]);
     M_Teardown();
 }
 
@@ -782,7 +781,7 @@ TEST(the_key_config_toggles_shoot_focus_and_restores_defaults)
     CHECK(g_Settings->shoot_focuses);
     M_Press(m_Down);
     M_Press(m_Shoot);
-    CHECK_EQ_INT(g_FakeShell.requests[0].kind, 'r');
+    CHECK_EQ_INT(g_FakeHost.requests[0].kind, 'r');
     M_Teardown();
 }
 

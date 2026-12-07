@@ -21,9 +21,10 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
+#include "core/host.h"
+#include "core/host/sdl.h"
 #include "core/patch.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/note.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
@@ -52,7 +53,7 @@ static void M_KeepDemos(void)
         const char *const path = Title_GetDemoPath(i);
         READER reader;
         if (!Result_Log(
-                Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader),
+                Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader),
                 LOG_LEVEL_WARNING)) {
             continue;
         }
@@ -70,14 +71,14 @@ static void M_KeepDemos(void)
 static RESULT M_Init(void)
 {
     MUST(Files_Mount());
-    Files_SetPatches(Shell_GetPatches());
-    Translation_Init(Shell_GetPatches(), &g_TranslationGame);
-    if (Patch_ChangesGameplay(Shell_GetPatches())) {
+    Files_SetPatches(Host_GetPatches());
+    Translation_Init(Host_GetPatches(), &g_TranslationGame);
+    if (Patch_ChangesGameplay(Host_GetPatches())) {
         LOG_INFO("The patches change gameplay, so replays are not saved");
         Saves_RefuseReplays(true);
     }
     MUST(Anm_InitText(Translation_GetFont()));
-    Note_Init(Shell_GetPatches());
+    Note_Init(Host_GetPatches());
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     M_KeepDemos();

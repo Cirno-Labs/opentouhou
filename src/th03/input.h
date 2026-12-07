@@ -1,7 +1,7 @@
 #pragma once
 
 // Samples both controller slots and the original single/P1/P2 keyboard
-// groups. Shell input contains two consecutive INPUT_SAMPLE values.
+// groups. Host input contains two consecutive INPUT_SAMPLE values.
 
 #include "core/input/schema.h"
 

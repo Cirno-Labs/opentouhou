@@ -7,9 +7,9 @@
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 
 #include <string.h>
 
@@ -391,7 +391,7 @@ RESULT EnemyEcl_Load(void)
     ASSERT(stage >= 0 && stage < (int32_t)ARRAY_SIZE(m_Paths));
     const char *const path = m_Paths[stage];
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
     const RESULT result = M_Parse(&reader);
     Reader_Close(&reader);
     if (!IS_OK(result)) {

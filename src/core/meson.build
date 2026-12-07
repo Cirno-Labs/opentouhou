@@ -112,6 +112,13 @@ core_scene_lib = static_library(
   implicit_include_directories: false,
 )
 
+# The calls through the host that Host_Use selects. It needs core/base only.
+core_host_lib = static_library(
+  'core_host',
+  'host/table.c',
+  implicit_include_directories: false,
+)
+
 if not build_games
   subdir_done()
 endif
@@ -270,7 +277,46 @@ core_dep = declare_dependency(
     core_patch_select_lib, core_archive_lib, core_vfs_lib,
     core_config_lib, core_ini_lib, core_audio_lib, core_text_lib,
     core_image_lib, core_io_lib, core_json_lib, core_math_lib, core_args_lib,
-    core_hash_lib, core_base_lib,
+    core_hash_lib, core_host_lib, core_base_lib,
   ],
   dependencies: [text_system, cc_libm],
+)
+
+core_host_sdl_lib = static_library(
+  'core_host_sdl',
+  'host/requests.c',
+  'host/sdl/clock.c',
+  'host/sdl/data.c',
+  'host/sdl/files.c',
+  'host/sdl/hotkeys.c',
+  'host/sdl/input.c',
+  'host/sdl/run.c',
+  'host/sdl/screenshot.c',
+  'host/sdl/settings.c',
+  'host/sdl/window.c',
+  implicit_include_directories: false,
+  dependencies: [sdl3],
+)
+
+# The fonts and built-in files of each game: the game executables and the
+# native backends link them, with the game's built-in files.
+core_host_fonts_lib = static_library(
+  'core_host_fonts',
+  'host/sdl/fonts.c',
+  implicit_include_directories: false,
+)
+
+# The null host, for the programs and tests that run a game without the
+# SDL host (see core/host/null.h).
+core_host_null_files = files(
+  'host/null.c',
+  'host/requests.c',
+  'host/sdl/data.c',
+)
+
+# The SDL host runs the game, so only a game executable links it. The
+# harness's backends, the recorders and the tests select other hosts.
+core_host_sdl_dep = declare_dependency(
+  link_with: [core_host_sdl_lib, core_host_fonts_lib, core_os_lib],
+  dependencies: core_dep,
 )

@@ -1,7 +1,7 @@
 #include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
+#include "tests/host_fake.h"
 #include "tests/scene_test.h"
-#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
@@ -63,7 +63,7 @@ static RESULT M_Register(void)
 
 static void M_SetDevice(const INPUT_DEVICE device, const BUTTONS_SAMPLE *input)
 {
-    FakeShell_SetDeviceInput(device, input, sizeof(*input));
+    FakeHost_SetDeviceInput(device, input, sizeof(*input));
 }
 
 static void M_WriteImage(const char *const name)
@@ -140,7 +140,7 @@ static void M_Setup(const char *const case_name)
     Progress_Reset();
     Buttons_Clear();
     Buttons_ClearPlay();
-    FakeShell_Reset();
+    FakeHost_Reset();
     for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
         M_SetDevice((INPUT_DEVICE)device, &m_NoInput);
     }
@@ -164,7 +164,7 @@ static void M_Teardown(void)
     Mem_Free(m_Directory);
 }
 
-// Runs a tick within a frame, as the shell does.
+// Runs a tick within a frame, as the host does.
 static bool M_Tick(const BUTTONS_SAMPLE *const input)
 {
     Sound_Reset();

@@ -28,6 +28,7 @@
 
 #include "core/base/arena.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "pc98/zun/menu.h"
 
 #include <string.h>
@@ -162,7 +163,7 @@ static SCENE_EVENT M_Step(const uint16_t keys, const bool skip_logo)
             request = M_STAY;
         }
     }
-    const int saves = Fake_CallCount("Shell_RequestSaveSettings");
+    const int saves = Fake_CallCount("Host_RequestSaveSettings");
     const SCENE_EVENT event = M_Update(m_Scene);
     if (event == SCENE_EVENT_OPEN_OPTIONS) {
         M_Push(SCENE_OPTIONS);
@@ -171,7 +172,7 @@ static SCENE_EVENT M_Step(const uint16_t keys, const bool skip_logo)
     } else if (event != M_STAY) {
         request = event;
     }
-    m_Saves += Fake_CallCount("Shell_RequestSaveSettings") - saves;
+    m_Saves += Fake_CallCount("Host_RequestSaveSettings") - saves;
     if (request == SCENE_EVENT_LOGO_END && m_Scene == &g_SceneLogo) {
         M_Switch(SCENE_TITLE, SCENE_LOGO);
     } else if (request == SCENE_EVENT_OPEN_SCORES && m_Scene == &g_SceneTitle) {

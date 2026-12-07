@@ -74,7 +74,7 @@ if host_machine.system() == 'emscripten'
   endif
 endif
 
-# Code in src/ is included from src/, "shell/game.h", and the rest from the
+# Code in src/ is included from src/, "core/host.h", and the rest from the
 # repository root, "tests/test.h". A header that the build generates is
 # included from the build's src/ at the same path, "th06/version.h".
 # tools/lint/check_layers keeps each layer to the layers that it may use.
@@ -179,7 +179,7 @@ if build_games
           name + '_builtin_files',
           input: builtin_zip,
           output: name + '_builtin_files.c',
-          command: [python3, shell_embed_binary, '@OUTPUT@', 'g_ShellBuiltinFiles', '@INPUT@'],
+          command: [python3, shell_embed_binary, '@OUTPUT@', 'g_SdlHostBuiltinFiles', '@INPUT@'],
         ),
       ),
     }
@@ -188,7 +188,7 @@ if build_games
       game['sources'],
       link_with: game.get('link_with', []) + [builtin_libs[name]],
       implicit_include_directories: false,
-      dependencies: [shell_game_dep, stg_dep, sdl3] + external_deps,
+      dependencies: [core_host_sdl_dep, stg_dep, sdl3] + external_deps,
       win_subsystem: get_option('buildtype') == 'release' ? 'windows' : 'console',
     )
     if host_machine.system() == 'emscripten' and 'title' in game
@@ -444,7 +444,7 @@ if build_games
       'replay/th01/recorder.c',
       implicit_include_directories: false,
       link_with: [
-        bot_lib, shell_fonts_lib, th01_program_lib, th01_harness_lib, th01_lib, core_hash_lib, harness_lib,
+        bot_lib, core_host_fonts_lib, th01_program_lib, th01_harness_lib, th01_lib, core_hash_lib, harness_lib,
         builtin_libs['th01'],
       ],
       dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
@@ -455,7 +455,7 @@ if build_games
       'replay/th02/recorder.c',
       implicit_include_directories: false,
       link_with: [
-        bot_lib, shell_fonts_lib, th02_main_lib, th02_harness_lib, th02_lib, harness_lib,
+        bot_lib, core_host_fonts_lib, th02_main_lib, th02_harness_lib, th02_lib, harness_lib,
         builtin_libs['th02'],
       ],
       dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
@@ -466,7 +466,7 @@ if build_games
       'replay/th04/recorder.c',
       implicit_include_directories: false,
       link_with: [
-        bot_lib, shell_fonts_lib, th04_main_lib, th04_harness_lib, th04_lib, harness_lib,
+        bot_lib, core_host_fonts_lib, th04_main_lib, th04_harness_lib, th04_lib, harness_lib,
         builtin_libs['th04'],
       ],
       dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
@@ -492,7 +492,7 @@ if build_games
 endif
 
 if build_othpatch
-  # othpatch downloads patches. It is a program on core and shell alone, and
+  # othpatch downloads patches. It is a program on core alone, and
   # the only one that links curl.
   subdir('src/othpatch')
   executable(

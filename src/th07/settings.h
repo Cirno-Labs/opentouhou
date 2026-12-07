@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 
-// Holds the game settings and optional fixes. shell/game keeps them in
+// Holds the game settings and optional fixes. the SDL host keeps them in
 // the [game] and [fixes] sections of config.ini. The
 // title's option menu changes them during a tick, as the original changes
 // its configuration.
@@ -14,9 +14,9 @@
 //   option flags of the original's configuration tool;
 // - the pad axis thresholds, which core's [input] settings own.
 //
-// The window mode and the pad button mapping are the shell's [video]
+// The window mode and the pad button mapping are the host's [video]
 // fullscreen and [input] bindings. The title's options change them through
-// shell/game.
+// the SDL host.
 
 typedef enum {
     SETTINGS_MUSIC_OFF = 0,

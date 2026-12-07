@@ -11,7 +11,7 @@
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/gfx.h"
-#include "shell/game.h"
+#include "core/host.h"
 #include "stg/chain.h"
 
 #include <stdio.h>
@@ -79,7 +79,7 @@ static M_OPTIONS m_Options;
 // fullscreen, 1 for windowed.
 static int32_t M_CurrentWindowed(void)
 {
-    return Shell_IsFullscreen() ? 0 : 1;
+    return Host_IsFullscreen() ? 0 : 1;
 }
 
 // Returns the number that the configuration shows for a pad button, from
@@ -130,8 +130,7 @@ static M_MAPPING M_CurrentMapping(void)
     M_MAPPING mapping = {};
     for (size_t action = 0; action < M_MAPPING_COUNT; action++) {
         INPUT_BINDING bindings[16];
-        size_t count =
-            Shell_GetBindings(action, bindings, ARRAY_SIZE(bindings));
+        size_t count = Host_GetBindings(action, bindings, ARRAY_SIZE(bindings));
         if (count > ARRAY_SIZE(bindings)) {
             count = ARRAY_SIZE(bindings);
         }
@@ -191,13 +190,13 @@ static void M_ReassignButton(
     }
 }
 
-// Asks shell/game for the bindings that make the rows true: the pad defaults
+// Asks the SDL host for the bindings that make the rows true: the pad defaults
 // first when they were chosen, then each row that changed. Sets the
 // shared focus of the buttons by the shoot and focus rows.
 static void M_CommitMapping(const M_OPTIONS *const options)
 {
     if (options->reset_pad) {
-        Shell_RequestResetPadBindings();
+        Host_RequestResetPadBindings();
     }
     for (size_t i = 0; i < M_MAPPING_COUNT; i++) {
         const M_PAD_BUTTON *const before = &options->committed.buttons[i];
@@ -206,10 +205,10 @@ static void M_CommitMapping(const M_OPTIONS *const options)
             continue;
         }
         if (before->bound) {
-            Shell_RequestUnbind(i, before->binding);
+            Host_RequestUnbind(i, before->binding);
         }
         if (after->bound) {
-            Shell_RequestBind(i, after->binding);
+            Host_RequestBind(i, after->binding);
         }
     }
     const M_PAD_BUTTON *const buttons = options->mapping.buttons;
@@ -383,10 +382,10 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     case 8:
         Title_Interrupt(2);
         Sound_Queue(SOUND_CANCEL);
-        // The original restarts to change the window mode. shell/game
+        // The original restarts to change the window mode. the SDL host
         // changes it after the tick instead.
         if (options->pending_windowed != M_CurrentWindowed()) {
-            Shell_RequestFullscreen(options->pending_windowed == 0);
+            Host_RequestFullscreen(options->pending_windowed == 0);
         }
         // The original restarts for a new color depth too.
         Result_Log(
@@ -437,7 +436,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
         return;
     }
     INPUT_BINDING pressed;
-    if (Shell_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
+    if (Host_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
         && options->cursor < M_MAPPING_COUNT) {
         Sound_Queue(SOUND_OK);
         M_PAD_BUTTON *const row = &options->mapping.buttons[options->cursor];

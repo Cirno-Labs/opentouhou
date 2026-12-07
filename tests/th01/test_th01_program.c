@@ -1,3 +1,4 @@
+#include "tests/host_fake.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -96,7 +97,7 @@ static VFS *M_Files(const char *const name, const bool data)
     return vfs;
 }
 
-VFS *Shell_GetFiles(void)
+static VFS *M_GetFiles(void)
 {
     static VFS *files;
     CHECK(!m_Fixture.in_tick);
@@ -106,7 +107,7 @@ VFS *Shell_GetFiles(void)
     return files;
 }
 
-VFS *Shell_GetUserFiles(void)
+static VFS *M_GetUserFiles(void)
 {
     static VFS *files;
     CHECK(!m_Fixture.in_tick);
@@ -116,7 +117,7 @@ VFS *Shell_GetUserFiles(void)
     return files;
 }
 
-bool Shell_GetKeyPress(INPUT_BINDING *key)
+static bool M_GetKeyPress(INPUT_BINDING *key)
 {
     return false;
 }
@@ -543,4 +544,13 @@ TEST(vsync_hook_runs_before_each_reference_vsync_and_scene_changes)
     CHECK_EQ_INT(g_Session->frame_rand, 1);
     Hook_Clear();
     M_Shutdown();
+}
+
+// Puts the entries below in the host before the cases run.
+__attribute__((constructor)) static void M_UseHost(void)
+{
+    HOST *const host = FakeHost_Edit();
+    host->get_files = M_GetFiles;
+    host->get_user_files = M_GetUserFiles;
+    host->get_key_press = M_GetKeyPress;
 }

@@ -1,14 +1,14 @@
 #include "tests/th06/th06_data.h"
 
+#include "tests/host_fake.h"
 #include "tests/pbg3_builder.h"
-#include "tests/shell_fake.h"
 #include "th06/files.h"
 
 #include "core/base/assert.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
-#include "shell/null.h"
+#include "core/host/null.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -72,12 +72,12 @@ void Th06Data_WriteFile(
 
 RESULT Th06Data_Mount(const char *const directory)
 {
-    ASSERT(Result_Ignore(NullShell_OpenFiles(directory, directory)));
+    ASSERT(Result_Ignore(NullHost_OpenFiles(directory, directory)));
     return Files_Mount();
 }
 
 void Th06Data_Unmount(void)
 {
     Files_SetPatches(nullptr);
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }

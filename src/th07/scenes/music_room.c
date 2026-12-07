@@ -10,8 +10,8 @@
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/chain.h"
 #include "stg/translation.h"
 
@@ -311,8 +311,8 @@ static RESULT M_Begin(const SCENE from)
     Anm_StartScript(&room->background, M_FIRST_SPRITE);
     room->state_frames = 0;
     READER reader;
-    MUST(Vfs_Open(
-        Shell_GetFiles(), "data/musiccmt.txt", VFS_IN_MEMORY, &reader));
+    MUST(
+        Vfs_Open(Host_GetFiles(), "data/musiccmt.txt", VFS_IN_MEMORY, &reader));
     room->tunes = Mem_AllocArrZ(MUSIC_ROOM_TUNE_COUNT, sizeof(MUSIC_ROOM_TUNE));
     const RESULT result =
         MusicRoom_ReadComments(&reader, room->tunes, &room->tune_count);

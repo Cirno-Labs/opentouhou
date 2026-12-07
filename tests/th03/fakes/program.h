@@ -1,8 +1,8 @@
 #pragma once
 
 // A fake th03/program.c for the scene tests: fake_Assets, which
-// g_Assets shows, for the test to fill, and a Shell_RequestSaveSettings
-// that only logs. Shell_GetFiles and Shell_GetUserFiles return
+// g_Assets shows, for the test to fill, and a Host_RequestSaveSettings
+// that only logs. Host_GetFiles and Host_GetUserFiles return
 // fake_ProgramFiles and fake_ProgramUserFiles.
 
 #include "th03/assets/state.h"

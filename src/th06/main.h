@@ -1,6 +1,6 @@
 #pragma once
 
-#include "shell/game.h"
+#include "core/host/sdl.h"
 
-// Describes th06 to shell/game.
+// Describes th06 to the SDL host.
 extern const GAME_DESC g_GameDesc;

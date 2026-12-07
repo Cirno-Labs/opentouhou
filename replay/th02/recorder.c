@@ -16,12 +16,12 @@
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/config.h"
+#include "core/host.h"
+#include "core/host/sdl/fonts.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
-#include "shell/game.h"
-#include "shell/game/fonts.h"
 
 #include <SDL3/SDL_stdinc.h>
 #include <inttypes.h>
@@ -175,7 +175,7 @@ static void M_MountUserFiles(void)
     *source = (M_USER_SOURCE) {
         .base = { .funcs = &m_UserFuncs, .name = "memory" },
     };
-    Vfs_MountSource(Shell_GetUserFiles(), "", &source->base, 0);
+    Vfs_MountSource(Host_GetUserFiles(), "", &source->base, 0);
 }
 
 static RESULT M_SetStart(const char *const name, const char *const value)
@@ -200,8 +200,8 @@ static RESULT M_SetStart(const char *const name, const char *const value)
 // bomb profile.
 static RESULT M_Start(void)
 {
-    MUST(Shell_MountBuiltinFiles(Shell_GetFiles()));
-    MUST(Shell_ResetFonts(false));
+    MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
+    MUST(SdlHost_ResetFonts(false));
     M_MountUserFiles();
     Settings_Reset();
     m_StartApplied = false;

@@ -39,7 +39,6 @@ th07_play_fakes = [
   'fakes/stage.c',
 ]
 test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
-shell_fake = files('../shell_fake.c') + shell_null_files
 th07_tests = {
     'th07/buttons': {'deps': [test_deps]},
     'th07/gui': {
@@ -333,7 +332,7 @@ foreach name, t : th07_tests
       'test_' + part,
       t.get('main', 'test_' + part + '.c'),
       t.get('sources', []),
-      shell_fake,
+      test_host_fake,
       c_args: t.get('c_args', []),
       implicit_include_directories: false,
       link_with: th07_test_libs,

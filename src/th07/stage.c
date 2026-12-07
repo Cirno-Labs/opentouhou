@@ -10,10 +10,10 @@
 #include "core/base/color.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/math/x87.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/chain.h"
 
 #include <stdio.h>
@@ -258,7 +258,7 @@ static RESULT M_Load(const int32_t stage)
         snprintf(path, sizeof(path), "data/stage%d.std", stage);
     }
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
     const RESULT result = M_Parse(&reader);
     Reader_Close(&reader);
     MUST(result, "%s", path);

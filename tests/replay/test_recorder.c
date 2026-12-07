@@ -4,9 +4,9 @@
 
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -109,7 +109,7 @@ static void M_Reset(void)
 
 static RESULT M_Start(void)
 {
-    Vfs_MountSource(Shell_GetFiles(), "", &m_Source, 0);
+    Vfs_MountSource(Host_GetFiles(), "", &m_Source, 0);
     m_OpenSources++;
     m_MostOpenSources = MAX(m_MostOpenSources, m_OpenSources);
     M_Reset();

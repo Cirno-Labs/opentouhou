@@ -1,7 +1,7 @@
 #include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
+#include "tests/host_fake.h"
 #include "tests/scene_test.h"
-#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/anm_builder.h"
@@ -105,7 +105,7 @@ static bool M_TitleRuns(void)
     return M_CountCalcs(2) != 0;
 }
 
-// Runs a tick within a frame, as the shell does.
+// Runs a tick within a frame, as the host does.
 static bool M_Tick(const BUTTONS_SAMPLE *const input)
 {
     Gfx_BeginTick((GFX_COLOR) {});
@@ -264,10 +264,10 @@ TEST(a_tick_counts_the_measured_tick_rate)
     Session_SetPlaying(true);
     M_Tick(&m_NoInput);
     CHECK(Saves_GetClock()->expected_frames == 0.0f);
-    g_FakeShell.tick_rate_measured = true;
-    g_FakeShell.tick_rate = 45.0f;
+    g_FakeHost.tick_rate_measured = true;
+    g_FakeHost.tick_rate = 45.0f;
     M_Tick(&m_NoInput);
-    CHECK(!g_FakeShell.tick_rate_measured);
+    CHECK(!g_FakeHost.tick_rate_measured);
     CHECK(Saves_GetClock()->expected_frames == 60.0f);
     CHECK(Saves_GetClock()->achieved_frames == 48.0f);
     Session_SetPlaying(false);

@@ -108,7 +108,11 @@ if not build_games
   subdir_done()
 endif
 
-subdir('shell')
+# The host that every test running game code on a host links: the null host
+# with the fake entries of host_fake.c, selected before the cases run.
+test_host_fake = files('host_fake.c') + core_host_null_files
+
+subdir('core/host')
 subdir('stg')
 subdir('replay')
 subdir('th01')

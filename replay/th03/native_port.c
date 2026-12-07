@@ -9,6 +9,7 @@
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/hash/crc32.h"
+#include "core/host.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -117,7 +118,7 @@ static void M_PrepareInput(
     samples[0].right |= samples[0].p2_bomb;
     samples[0].p2_shot |= samples[0].left;
     samples[0].p2_bomb |= samples[0].right;
-    uint64_t time = Shell_GetWallClock() * 1000;
+    uint64_t time = Host_GetWallClock() * 1000;
     Driver_RecordClock(driver, TH03_CLOCK_FRAME, time);
     Driver_Clock(driver, TH03_CLOCK_FRAME, &time);
     samples[0].frame_microseconds = time;

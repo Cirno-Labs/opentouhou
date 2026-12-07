@@ -2,51 +2,9 @@ if not build_games
   subdir_done()
 endif
 
-shell_game_lib = static_library(
-  'shell_game',
-  'game/data.c',
-  'game/clock.c',
-  'game/files.c',
-  'game/hotkeys.c',
-  'game/input.c',
-  'game/requests.c',
-  'game/run.c',
-  'game/screenshot.c',
-  'game/settings.c',
-  'game/window.c',
-  implicit_include_directories: false,
-  dependencies: [sdl3],
-)
-
-# The stand-ins for shell/game where a game runs without it (see null.h).
-shell_null_files = files(
-  'game/data.c',
-  'null/files.c',
-)
-shell_null_devices = files(
-  'null/devices.c',
-  'game/requests.c',
-)
-
 # The built-in files of the games below builtin. Each game lists the ones
 # that it carries, and the build packs them into a zip that is linked into
 # that game's programs (see the games in meson.build).
 shell_builtin_dir = meson.current_source_dir() / 'builtin'
 shell_pack_zip = files('../../tools/meson/pack_zip')
 shell_embed_binary = files('../../tools/meson/embed_binary')
-
-# The fonts and built-in files of each game: the game executables and the
-# native backends link them, with the game's built-in files.
-shell_fonts_lib = static_library(
-  'shell_fonts',
-  'game/fonts.c',
-  implicit_include_directories: false,
-)
-
-# shell/game runs the game, so only a game executable links it. The
-# harness's backends, the recorders and the tests replace its game-facing
-# functions with stand-ins.
-shell_game_dep = declare_dependency(
-  link_with: [shell_game_lib, shell_fonts_lib, core_os_lib],
-  dependencies: core_dep,
-)

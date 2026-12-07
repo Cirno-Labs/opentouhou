@@ -1,4 +1,4 @@
-#include "tests/shell_fake.h"
+#include "tests/host_fake.h"
 #include "tests/test.h"
 #include "th06/buttons.h"
 
@@ -247,13 +247,13 @@ TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
 
 static void M_SetDevice(const INPUT_DEVICE device, const BUTTONS_SAMPLE input)
 {
-    FakeShell_SetDeviceInput(device, &input, sizeof(input));
+    FakeHost_SetDeviceInput(device, &input, sizeof(input));
 }
 
-// Resets the fake shell with no device down.
+// Resets the fake host with no device down.
 static void M_Reset(void)
 {
-    FakeShell_Reset();
+    FakeHost_Reset();
     M_SetDevice(INPUT_DEVICE_KEYBOARD, (BUTTONS_SAMPLE) {});
     M_SetDevice(INPUT_DEVICE_GAMEPAD, (BUTTONS_SAMPLE) {});
     M_SetDevice(INPUT_DEVICE_JOYSTICK, (BUTTONS_SAMPLE) {});
@@ -290,7 +290,7 @@ static void M_ResetButtons(void)
 static void M_Bind(const size_t action, const char *const name)
 {
     INPUT_BINDING *const binding =
-        &g_FakeShell.bindings[action][g_FakeShell.binding_counts[action]++];
+        &g_FakeHost.bindings[action][g_FakeHost.binding_counts[action]++];
     CHECK(Input_BindingFromName(name, binding));
 }
 
@@ -380,7 +380,7 @@ TEST(unshared_focus_is_the_inputs)
 
 TEST(read_shared_focus_finds_a_pad_binding_of_shoot_and_focus)
 {
-    FakeShell_Reset();
+    FakeHost_Reset();
     M_Bind(BUTTONS_ACTION_shoot, "z");
     M_Bind(BUTTONS_ACTION_shoot, "joy_button_3");
     M_Bind(BUTTONS_ACTION_focus, "z");
@@ -391,5 +391,5 @@ TEST(read_shared_focus_finds_a_pad_binding_of_shoot_and_focus)
     M_Bind(BUTTONS_ACTION_focus, "joy_button_3");
     Buttons_ReadSharedFocus();
     CHECK(g_Buttons->shared_focus);
-    FakeShell_Reset();
+    FakeHost_Reset();
 }

@@ -15,15 +15,14 @@ harness_lib = static_library(
   ],
   dependencies: [zlib, cc_libm],
 )
-# The native backend stands in for shell/game, so a native backend program
-# links it instead of shell/game.
+# The native backend runs a game on a host of its own, made from the null
+# host, so a native backend program links it instead of the SDL host.
 harness_native_lib = static_library(
   'harness_native',
   'harness/native.c',
-  shell_null_files,
-  shell_null_devices,
+  core_host_null_files,
   implicit_include_directories: false,
-  link_with: shell_fonts_lib,
+  link_with: core_host_fonts_lib,
   dependencies: [sdl3, cc_libm],
 )
 
@@ -74,16 +73,15 @@ th07_harness_lib = static_library(
   dependencies: [sdl3],
 )
 
-# The recorder of new replay files: the bot, its program and the shell/game
-# functions that it stands in for.
+# The recorder of new replay files: the bot, its program and the host that
+# it runs the games on.
 bot_lib = static_library(
   'bot',
   'bot/bot.c',
   'bot/main.c',
-  'bot/shell.c',
+  'bot/host.c',
   'bot/snapshot.c',
-  shell_null_files,
-  shell_null_devices,
+  core_host_null_files,
   implicit_include_directories: false,
   dependencies: [sdl3, cc_libm],
 )

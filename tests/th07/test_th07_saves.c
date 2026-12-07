@@ -1,5 +1,5 @@
+#include "tests/host_fake.h"
 #include "tests/random_reference.h"
-#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/fakes/fake.h"
@@ -11,10 +11,10 @@
 #include "th07/session.h"
 
 #include "core/base/memory.h"
+#include "core/host/null.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
-#include "shell/null.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
 
@@ -121,7 +121,7 @@ static void M_SetUp(const char *const user_dir)
     Session_SetShotIndex(2);
     Session_SetDifficulty(2);
     Random_Seed(0x1234);
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, user_dir)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, user_dir)));
     Saves_Load();
     Progress_LoadPlayStats();
 }
@@ -130,7 +130,7 @@ static void M_TearDown(void)
 {
     Saves_Free();
     ReplayFiles_Clear();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 // Opens a user directory whose score.dat holds a high score of score.
@@ -149,9 +149,9 @@ static char *M_OpenWithScore(const char *const name, const uint32_t score)
 // Adds played time up to hours, from fewer, as the wall clock moves.
 static void M_SetPlayHours(const uint32_t hours)
 {
-    g_FakeShell.wall_clock = 0;
+    g_FakeHost.wall_clock = 0;
     Progress_StartPlayTime();
-    g_FakeShell.wall_clock =
+    g_FakeHost.wall_clock =
         (uint64_t)(hours - g_Progress->play_stats.play_hours) * 3600000;
     Progress_AddPlayTime();
 }

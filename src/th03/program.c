@@ -19,6 +19,7 @@
 #include "core/audio/device.h"
 #include "core/base/arena.h"
 #include "core/base/hook.h"
+#include "core/host.h"
 #include "pc98/pmd/output.h"
 #include "pc98/present.h"
 #include "pc98/zun/logo1.h"
@@ -54,8 +55,7 @@ const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 static RESULT M_ImportSettings(void)
 {
     SETTINGS settings = *g_Settings;
-    MUST(Saves_ImportSettings(
-        Shell_GetFiles(), Shell_GetUserFiles(), &settings));
+    MUST(Saves_ImportSettings(Host_GetFiles(), Host_GetUserFiles(), &settings));
     Settings_Set(&settings);
     return OK;
 }
@@ -73,12 +73,12 @@ static RESULT M_Init(void)
             || g_Settings->music < 0 || g_Settings->music > 2
             || g_Settings->keys < 0 || g_Settings->keys > 2,
         "Invalid TH03 settings");
-    MUST(Data_MountArchives(Shell_GetFiles()));
+    MUST(Data_MountArchives(Host_GetFiles()));
     Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);
     Session_Init(g_Settings);
     Arena_Init(&m_Arena, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
-        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.music));
+        Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.music));
     MUST(Pmd_Init(
         m_Assets.music.effects, PMD_BOARD_86, 0, Arena_Allocator(&m_Arena),
         &m_Program.pmd));
@@ -89,35 +89,31 @@ static RESULT M_Init(void)
     }
     Audio_InitEffects(m_Program.pmd);
     MUST(Fonts_Load(&m_Font));
-    MUST(Logo1_Load(
-        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.logo));
+    MUST(
+        Logo1_Load(Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.logo));
     MUST(TitleAssets_Load(
-        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));
+        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));
     MUST(SelectAssets_Load(
-        Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.select));
+        Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.select));
     MUST(StageIntroAssets_Load(
-        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.stage_intro));
     MUST(GameplayAssets_Load(
-        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
-        &m_Assets.battle));
+        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.battle));
     MUST(HighScoresAssets_Load(
-        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
-        &m_Assets.scores));
+        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.scores));
     MUST(WinnerAssets_Load(
-        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
-        &m_Assets.winner));
+        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.winner));
     MUST(GameOverAssets_Load(
-        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.game_over));
     MUST(CutsceneAssets_Load(
-        Shell_GetFiles(), &m_Font, m_Assets.title.gaiji,
+        Host_GetFiles(), &m_Font, m_Assets.title.gaiji,
         Arena_Allocator(&m_Arena), &m_Assets.cutscenes));
     MUST(EndingAssets_Load(
-        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
-        &m_Assets.ending));
+        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.ending));
     MUST(MusicRoomAssets_Load(
-        Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.music_room));
     Video_Init(Arena_Allocator(&m_Arena));
     Palette_Init(Video_SetDac);

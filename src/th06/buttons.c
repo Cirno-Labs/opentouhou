@@ -1,7 +1,7 @@
 #include "th06/buttons.h"
 
 #include "core/base/utils.h"
-#include "shell/game.h"
+#include "core/host.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -100,10 +100,10 @@ void Buttons_ReadSharedFocus(void)
     INPUT_BINDING shoot[M_MAX_BINDINGS];
     INPUT_BINDING focus[M_MAX_BINDINGS];
     const size_t shoot_count =
-        MIN(Shell_GetBindings(BUTTONS_ACTION_shoot, shoot, M_MAX_BINDINGS),
+        MIN(Host_GetBindings(BUTTONS_ACTION_shoot, shoot, M_MAX_BINDINGS),
             (size_t)M_MAX_BINDINGS);
     const size_t focus_count =
-        MIN(Shell_GetBindings(BUTTONS_ACTION_focus, focus, M_MAX_BINDINGS),
+        MIN(Host_GetBindings(BUTTONS_ACTION_focus, focus, M_MAX_BINDINGS),
             (size_t)M_MAX_BINDINGS);
     m_Buttons.shared_focus = false;
     for (size_t i = 0; i < focus_count; i++) {
@@ -120,9 +120,9 @@ void Buttons_Update(void)
         BUTTONS_SAMPLE keyboard;
         BUTTONS_SAMPLE gamepad;
         BUTTONS_SAMPLE joystick;
-        Shell_GetDeviceInput(INPUT_DEVICE_KEYBOARD, &keyboard);
-        Shell_GetDeviceInput(INPUT_DEVICE_GAMEPAD, &gamepad);
-        Shell_GetDeviceInput(INPUT_DEVICE_JOYSTICK, &joystick);
+        Host_GetDeviceInput(INPUT_DEVICE_KEYBOARD, &keyboard);
+        Host_GetDeviceInput(INPUT_DEVICE_GAMEPAD, &gamepad);
+        Host_GetDeviceInput(INPUT_DEVICE_JOYSTICK, &joystick);
         const bool shoot = gamepad.shoot || joystick.shoot;
         int32_t *const frames = &m_Buttons.shot_held_frames;
         if (shoot) {

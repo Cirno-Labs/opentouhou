@@ -6,7 +6,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
-#include "shell/null.h"
+#include "core/host/null.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -271,7 +271,7 @@ static RESULT M_Restart(
     const M_INPUTS *const script)
 {
     game->stop();
-    MUST(NullShell_OpenFiles(data, nullptr));
+    MUST(NullHost_OpenFiles(data, nullptr));
     Recorder_ResetClock();
     MUST(game->start());
     for (int32_t i = 0; i < script->frames; i++) {
@@ -1104,13 +1104,14 @@ static RESULT M_Run(const RECORDER_GAME *const game, const M_ARGS *const args)
 static RESULT M_Main(const RECORDER_GAME *const game, const M_ARGS *const args)
 {
     MUST(M_SetStarts(game, args));
-    NullShell_SetInputSchema(game->input_schema);
-    RESULT result = NullShell_OpenFiles(args->data, nullptr);
+    Recorder_UseHost();
+    NullHost_SetInputSchema(game->input_schema);
+    RESULT result = NullHost_OpenFiles(args->data, nullptr);
     if (IS_OK(result)) {
         result = M_Run(game, args);
     }
     game->stop();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
     return result;
 }
 

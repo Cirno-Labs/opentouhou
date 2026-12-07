@@ -31,7 +31,7 @@ void Th06Data_WriteArchives(const char *directory, int32_t skip);
 void Th06Data_WriteFile(
     const char *directory, const char *name, const void *data, size_t size);
 
-// Makes directory both the game's data and user files through the shell
+// Makes directory both the game's data and user files through the host
 // fake, as in portable mode, and mounts the archives in it.
 RESULT Th06Data_Mount(const char *directory);
 

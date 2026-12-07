@@ -8,8 +8,8 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/host.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
 
@@ -45,7 +45,7 @@ typedef struct {
 } M_CHUNKS;
 
 typedef struct {
-    char *path; // in Shell_GetUserFiles
+    char *path; // in Host_GetUserFiles
     uint8_t *data;
     size_t size;
 } M_PENDING;
@@ -681,7 +681,7 @@ static void M_ReadFile(
     const char *const name, const char *const label, SAVED_REPLAY *const out)
 {
     *out = (SAVED_REPLAY) {};
-    VFS *const files = Shell_GetUserFiles();
+    VFS *const files = Host_GetUserFiles();
     READER reader;
     if (Vfs_Exists(files, name)
         && Result_Log(
@@ -732,7 +732,7 @@ static void M_ReadUserReplay(void *const user, const char *const name)
 static void M_ReadUserReplays(void)
 {
     int32_t found = 0;
-    Vfs_List(Shell_GetUserFiles(), M_REPLAY_DIR, M_ReadUserReplay, &found);
+    Vfs_List(Host_GetUserFiles(), M_REPLAY_DIR, M_ReadUserReplay, &found);
 }
 
 // Forgets the replays read before, then reads the numbered slots and the
@@ -772,7 +772,7 @@ static void M_LoadScore(READER *const reader)
 void Saves_Load(void)
 {
     Saves_Free();
-    VFS *const files = Shell_GetUserFiles();
+    VFS *const files = Host_GetUserFiles();
     READER reader;
     if (Vfs_Exists(files, M_SCORE_PATH)
         && Result_Log(
@@ -787,7 +787,7 @@ void Saves_Load(void)
 static RESULT M_Write(const M_PENDING *const pending)
 {
     return Vfs_Write(
-        Shell_GetUserFiles(), pending->path, pending->data, pending->size);
+        Host_GetUserFiles(), pending->path, pending->data, pending->size);
 }
 
 RESULT Saves_Write(void)

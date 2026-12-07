@@ -3,7 +3,7 @@
 #include "th07/settings.h"
 
 #include "core/base/utils.h"
-#include "shell/game.h"
+#include "core/host.h"
 
 static const INPUT_ACTION m_Actions[] = {
 #define M_BUTTON(field_, bit_, keyboard_, gamepad_, joystick_)                 \
@@ -55,8 +55,8 @@ static uint16_t M_Read(
     if (shoot_focuses) {
         BUTTONS_SAMPLE gamepad;
         BUTTONS_SAMPLE joystick;
-        Shell_GetDeviceInput(INPUT_DEVICE_GAMEPAD, &gamepad);
-        Shell_GetDeviceInput(INPUT_DEVICE_JOYSTICK, &joystick);
+        Host_GetDeviceInput(INPUT_DEVICE_GAMEPAD, &gamepad);
+        Host_GetDeviceInput(INPUT_DEVICE_JOYSTICK, &joystick);
         const bool shoot = gamepad.shoot || joystick.shoot;
         int32_t *const frames = &m_Buttons.shot_held_frames;
         bool focus = false;

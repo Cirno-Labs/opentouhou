@@ -1,5 +1,5 @@
 #include "tests/gfx_recorder.h"
-#include "tests/shell_fake.h"
+#include "tests/host_fake.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
@@ -60,8 +60,8 @@ static void M_SetUpWith(const bool renderer)
     Progress_Reset();
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
-    FakeShell_Reset();
-    g_FakeShell.wall_clock = 5000;
+    FakeHost_Reset();
+    g_FakeHost.wall_clock = 5000;
     Sound_Reset();
     GameTime_Resume();
     if (renderer) {
@@ -120,8 +120,8 @@ static CHAIN_STATUS M_Update(const uint16_t mask)
     Buttons_Latch(&held);
     // No pad holds shoot, so the shoot_focuses setting adds no focus.
     const BUTTONS_SAMPLE no_pad = {};
-    FakeShell_SetDeviceInput(INPUT_DEVICE_GAMEPAD, &no_pad, sizeof(no_pad));
-    FakeShell_SetDeviceInput(INPUT_DEVICE_JOYSTICK, &no_pad, sizeof(no_pad));
+    FakeHost_SetDeviceInput(INPUT_DEVICE_GAMEPAD, &no_pad, sizeof(no_pad));
+    FakeHost_SetDeviceInput(INPUT_DEVICE_JOYSTICK, &no_pad, sizeof(no_pad));
     Buttons_Update();
     return g_ScenePause.update();
 }
@@ -273,7 +273,7 @@ TEST(pause_resume_closes_after_twenty_frames)
     CHECK_EQ_INT(g_SoundEvents->pause, SOUND_RESUME_MUSIC);
     // The play clock restarted at 5000.
     const uint32_t played = g_Progress->play_stats.play_seconds;
-    g_FakeShell.wall_clock = 6000;
+    g_FakeHost.wall_clock = 6000;
     Progress_AddPlayTime();
     CHECK_EQ_INT(g_Progress->play_stats.play_seconds, played + 1);
     CHECK_EQ_INT(fake_Scene.request_count, 0);

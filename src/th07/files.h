@@ -6,11 +6,11 @@
 #include "core/json/types.h"
 #include "core/patch/stack.h"
 
-// Mounts th07's data files into Shell_GetFiles: th07.dat above the data
+// Mounts th07's data files into Host_GetFiles: th07.dat above the data
 // directory, which keeps the files the archive does not have, and the
 // files of thcrap patches above them. The archive finds a file by the last
 // component of its path. Callers open files with Vfs_Open on
-// Shell_GetFiles, VFS_STREAM for thbgm.dat.
+// Host_GetFiles, VFS_STREAM for thbgm.dat.
 
 // Describes th07 to thcrap patches: build v1.00b, the layout that keeps
 // the archive's directories, and these kinds of files. ECL, STD and SHT
@@ -26,16 +26,16 @@ extern const PATCH_GAME g_PatchGame;
 // data_files: th07.dat and thbgm.dat.
 extern const char *const g_FilesData[FILES_DATA_COUNT];
 
-// Mounts th07.dat of Shell_GetFiles into it at priority 11. An archive that
+// Mounts th07.dat of Host_GetFiles into it at priority 11. An archive that
 // is missing, or that has no th07_0100b.ver, is a failure: the original
 // refuses to start without the version file of 1.00b. So is a thbgm.dat
 // that is missing or is not that of 1.00, which the original refuses as
 // well.
 RESULT Files_Mount(void);
 
-// Mounts the files of patches into Shell_GetFiles above the archive, so
+// Mounts the files of patches into Host_GetFiles above the archive, so
 // that a file of a patch replaces the archived file of the same name. The
-// stack must stay open while Shell_GetFiles holds it. A nullptr stack
+// stack must stay open while Host_GetFiles holds it. A nullptr stack
 // mounts nothing.
 void Files_SetPatches(const PATCH_STACK *patches);
 

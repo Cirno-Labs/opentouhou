@@ -1,4 +1,4 @@
-#include "tests/shell_fake.h"
+#include "tests/host_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/fakes/fake.h"
@@ -7,10 +7,10 @@
 #include "th06/session.h"
 
 #include "core/base/memory.h"
+#include "core/host/null.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
-#include "shell/null.h"
 #include "stg/replay_files.h"
 
 #include <SDL3/SDL.h>
@@ -111,7 +111,7 @@ TEST(open_reads_the_score_file_and_the_replay_slots)
     CHECK(Result_Log(File_MakeDir(replay_dir), LOG_LEVEL_ERROR));
     uint8_t *const replay = M_ReplayBytes(&size);
     M_Save(replay_path, replay, size);
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, directory)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, directory)));
     Saves_Load();
     CHECK_EQ_INT(Saves_GetHighScore(Saves_GetScoreFile(), 2, 1), 4000000);
     CHECK(!Saves_GetSlot(0)->valid);
@@ -141,7 +141,7 @@ TEST(open_treats_an_invalid_score_file_as_empty)
     uint8_t *const junk = Mem_AllocZ(40);
     junk[5] = 1;
     M_Save(score_path, junk, 40);
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, directory)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, directory)));
     Saves_Load();
     CHECK(Saves_GetScoreFile()->data == nullptr);
     Saves_Free();
@@ -153,7 +153,7 @@ TEST(put_score_reads_back_at_once_and_writes_after_the_tick)
 {
     char *const directory = TestDir_Prepare("put_score");
     char *const score_path = TestDir_Join(directory, "score.dat");
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, directory)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, directory)));
     Saves_Load();
     size_t size;
     uint8_t *const data = M_ScoreBytes(5000000, &size);
@@ -176,7 +176,7 @@ TEST(put_replay_creates_the_replay_directory)
 {
     char *const directory = TestDir_Prepare("put_replay");
     char *const replay_path = TestDir_Join(directory, "replay/th6_15.rpy");
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, directory)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, directory)));
     Saves_Load();
     size_t size;
     uint8_t *const data = M_ReplayBytes(&size);
@@ -194,7 +194,7 @@ TEST(put_replay_creates_the_replay_directory)
 
 TEST(saves_without_a_user_folder_stay_in_memory_and_fail_to_write)
 {
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, nullptr)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, nullptr)));
     Saves_Load();
     size_t size;
     uint8_t *const score = M_ScoreBytes(6000000, &size);
@@ -212,7 +212,7 @@ TEST(a_failed_write_is_dropped)
     char *const blocker = TestDir_Join(directory, "replay");
     uint8_t *const byte = Mem_AllocZ(1);
     M_Save(blocker, byte, 1);
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, directory)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, directory)));
     Saves_Load();
     size_t size;
     uint8_t *const replay = M_ReplayBytes(&size);
@@ -300,7 +300,7 @@ TEST(list_gives_the_slots_then_the_user_replays)
     char *const junk_path = TestDir_Join(replay_dir, "th6_ud0002.rpy");
     M_Save(junk_path, Mem_AllocZ(8), 8);
     Mem_Free(junk_path);
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, directory)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, directory)));
     Saves_Load();
     static SAVED_REPLAY list[SAVED_REPLAY_COUNT];
     CHECK_EQ_INT(Saves_ListReplays(list), 4);
@@ -327,7 +327,7 @@ TEST(list_gives_the_slots_then_the_user_replays)
 
 TEST(list_follows_a_saved_slot)
 {
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, nullptr)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, nullptr)));
     Saves_Load();
     static SAVED_REPLAY list[SAVED_REPLAY_COUNT];
     CHECK_EQ_INT(Saves_ListReplays(list), 0);
@@ -350,7 +350,7 @@ TEST(a_scan_finds_a_new_user_replay_and_drops_a_deleted_one)
     size_t size;
     uint8_t *const first_replay = M_ReplayBytes(&size);
     M_Save(first, first_replay, size);
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, directory)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, directory)));
     Saves_Load();
     static SAVED_REPLAY list[SAVED_REPLAY_COUNT];
     CHECK_EQ_INT(Saves_ListReplays(list), 1);
@@ -382,7 +382,7 @@ TEST(a_scan_finds_a_new_user_replay_and_drops_a_deleted_one)
 
 TEST(a_saved_slot_is_kept_for_playback)
 {
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, nullptr)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, nullptr)));
     Saves_Load();
     size_t size;
     uint8_t *const data = M_ReplayBytes(&size);
