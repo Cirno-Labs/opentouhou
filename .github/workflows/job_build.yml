@@ -227,12 +227,13 @@ jobs:
           path: .cache/images/othpatch.tar.zst
           key: ${{ steps.othpatch-cache.outputs.cache-primary-key }}
 
-      # The packages of a pull request go into one artifact that only
-      # carries them to "Link the pull request builds", which hosts them
-      # and deletes the artifact. The names gain the target, because the
+      # When the repository variable PR_BUILDS_ENABLE is true, the
+      # packages of a pull request go into one artifact that only carries
+      # them to "Link the pull request builds", which hosts them and
+      # deletes the artifact. The names gain the target, because the
       # debug and release builds name their files the same.
       - name: Name the packages for the pull request
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && vars.PR_BUILDS_ENABLE == 'true' }}
         env:
           TARGET: ${{ inputs.target }}
         run: |
@@ -248,7 +249,7 @@ jobs:
           done
 
       - name: Upload the packages for the pull request
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && vars.PR_BUILDS_ENABLE == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-${{ inputs.platform }}-${{ inputs.target }}

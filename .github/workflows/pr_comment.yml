@@ -6,6 +6,10 @@ name: Link the pull request builds
 # request: it copies the packages of the build to the file server, writes
 # one comment that links them and deletes the artifacts of the run.
 #
+# Hosting is off unless the repository variable PR_BUILDS_ENABLE is true;
+# then the builds upload no packages, and this only deletes the artifacts
+# that the tests left.
+#
 # The packages of a pull request from this repository, or from a fork of
 # someone who has contributed before, are hosted. Those of anyone else
 # stay in the run's artifacts, which expire after a day. A build that
@@ -29,7 +33,7 @@ permissions:
 jobs:
   host:
     name: Host
-    if: github.event.workflow_run.event == 'pull_request'
+    if: github.event.workflow_run.event == 'pull_request' && vars.PR_BUILDS_ENABLE == 'true'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -186,15 +190,22 @@ jobs:
               });
             }
 
-  # Hosted builds are deleted, and so are those of a pull request that is
-  # no longer open, such as one that auto-merge merged before its macOS
-  # build ended. Other artifacts stay for their day: a failed run keeps
-  # them for "Re-run failed jobs", and a maintainer can fetch the builds
-  # of a pull request that is not hosted.
+  # The artifacts of a successful run are deleted when hosting is off, when
+  # its builds are hosted, and when its pull request is no longer open,
+  # such as one that auto-merge merged before its macOS build ended. Other
+  # artifacts stay for their day: a failed run keeps them for "Re-run
+  # failed jobs", and a maintainer can fetch the builds of a pull request
+  # that is not hosted.
   delete:
     name: Delete
     needs: host
-    if: needs.host.outputs.hosted == 'true' || (needs.host.outputs.open == 'false' && github.event.workflow_run.conclusion == 'success')
+    if: >-
+      !cancelled()
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && (vars.PR_BUILDS_ENABLE != 'true'
+        || needs.host.outputs.hosted == 'true'
+        || needs.host.outputs.open == 'false')
     permissions:
       actions: write
     uses: ./.github/workflows/job_delete_artifacts.yml
