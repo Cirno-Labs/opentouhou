@@ -186,7 +186,7 @@ static void M_ResetSettings(void)
 static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
 {
     Menu_SetReturn(MENU_RETURN_MENU, 6);
-    Sound_Queue(SOUND_CANCEL);
+    Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     // The original restarts to change the window mode. the SDL host changes
     // it after the tick instead.
     if (options->pending_windowed != (Host_IsFullscreen() ? 0 : 1)) {
@@ -228,11 +228,11 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         }
         if (Buttons_IsRepeated(BUTTONS_MASK_left)
             && M_ChangeOption(options, -1)) {
-            Sound_Queue(SOUND_SELECT);
+            Sound_PlayEffect(SOUND_EFFECT_SELECT);
         }
         if (Buttons_IsRepeated(BUTTONS_MASK_right)
             && M_ChangeOption(options, 1)) {
-            Sound_Queue(SOUND_SELECT);
+            Sound_PlayEffect(SOUND_EFFECT_SELECT);
         }
         if (g_Buttons->word != 0) {
             options->menu_idle_frames = 0;
@@ -244,12 +244,12 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
             switch (options->cursor) {
             case 6:
                 M_ResetSettings();
-                Sound_Queue(SOUND_OK);
+                Sound_PlayEffect(SOUND_EFFECT_OK);
                 break;
             case 7:
                 options->cursor = 0;
                 M_SetState(options, M_STATE_KEY_CONFIG);
-                Sound_Queue(SOUND_OK);
+                Sound_PlayEffect(SOUND_EFFECT_OK);
                 return CHAIN_CONTINUE;
             case 8:
                 return M_LeaveOptions(options);
@@ -264,7 +264,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
             Menu_SetSprite(Menu_GetSprite(options->cursor + 9), 1);
             options->cursor = 8;
             Menu_SetSprite(Menu_GetSprite(options->cursor + 9), 0);
-            Sound_Queue(SOUND_CANCEL);
+            Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         }
         break;
     default:
@@ -429,7 +429,7 @@ static void M_ShowMapping(M_OPTIONS *const options)
 
 static CHAIN_STATUS M_LeaveKeyConfig(M_OPTIONS *const options)
 {
-    Sound_Queue(SOUND_CANCEL);
+    Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     M_SetState(options, M_STATE_OPTIONS);
     M_CommitMapping(options);
     options->cursor = 7;
@@ -471,7 +471,7 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
             const M_PAD_BUTTON button = { true, pressed };
             M_ReassignButton(options, &button, *row);
             *row = button;
-            Sound_Queue(SOUND_OK);
+            Sound_PlayEffect(SOUND_EFFECT_OK);
         }
         // Left and right in one calc toggle twice.
         if (options->cursor == 9) {
@@ -492,7 +492,7 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
         }
         if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
             if (options->cursor == 10) {
-                Sound_Queue(SOUND_OK);
+                Sound_PlayEffect(SOUND_EFFECT_OK);
                 options->mapping = M_DefaultMapping();
                 options->committed = options->mapping;
                 options->reset_pad = true;

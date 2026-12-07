@@ -607,8 +607,8 @@ TEST(a_new_power_level_shows_the_level_up)
     CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
     CHECK_EQ_INT(
         fake_Ascii.popups[0].color, COLOR_ARGB(0xff, 0xff, 0xc0, 0xa0));
-    CHECK(M_IsQueued(SOUND_POWER_UP));
-    CHECK(M_IsQueued(SOUND_ITEM));
+    CHECK(M_IsQueued(SOUND_EFFECT_POWER_UP));
+    CHECK(M_IsQueued(SOUND_EFFECT_ITEM));
     M_Teardown();
 }
 
@@ -866,7 +866,7 @@ TEST(point_items_win_every_extend_they_reach)
     CHECK(g_Session->player.bombs == 5.0f);
     M_CheckDraws(before, 3);
     CHECK_EQ_INT(g_Session->rank.value, 16);
-    CHECK(M_IsQueued(SOUND_EXTEND));
+    CHECK(M_IsQueued(SOUND_EFFECT_EXTEND));
     M_Teardown();
 }
 
@@ -916,7 +916,7 @@ TEST(a_life_item_adds_a_life_then_a_bomb_up_to_eight)
     const RANDOM_STATE before = *g_Random;
     M_Collect(ITEM_LIFE, 300.0f);
     CHECK(g_Session->player.lives == 8.0f);
-    CHECK(M_IsQueued(SOUND_EXTEND));
+    CHECK(M_IsQueued(SOUND_EFFECT_EXTEND));
     CHECK_EQ_INT(g_Session->rank.value, 12);
     M_Collect(ITEM_LIFE, 300.0f);
     CHECK(g_Session->player.lives == 8.0f);
@@ -925,7 +925,7 @@ TEST(a_life_item_adds_a_life_then_a_bomb_up_to_eight)
     M_CheckDraws(before, 2);
     Sound_Reset();
     M_Collect(ITEM_LIFE, 300.0f);
-    CHECK(!M_IsQueued(SOUND_EXTEND));
+    CHECK(!M_IsQueued(SOUND_EFFECT_EXTEND));
     CHECK_EQ_INT(g_Session->rank.value, 14);
     M_CheckDraws(before, 2);
     M_Teardown();
@@ -969,7 +969,7 @@ TEST(a_full_power_item_fills_the_power)
     CHECK_EQ_INT(g_Session->score.value, 100);
     CHECK_EQ_INT(m_ClearCount, 1);
     CHECK_EQ_INT(fake_Gui.full_power_popup_count, 1);
-    CHECK(M_IsQueued(SOUND_POWER_UP));
+    CHECK(M_IsQueued(SOUND_EFFECT_POWER_UP));
     CHECK_EQ_INT(fake_Ascii.popup_count, 2);
     CHECK_EQ_INT(fake_Ascii.popups[0].value, -1);
     CHECK_EQ_INT(fake_Ascii.popups[1].value, 1000);
@@ -981,7 +981,7 @@ TEST(a_full_power_item_fills_the_power)
     M_CollectAtTouch();
     CHECK_EQ_INT(g_Session->score.value, 200);
     CHECK_EQ_INT(m_ClearCount, 1);
-    CHECK(!M_IsQueued(SOUND_POWER_UP));
+    CHECK(!M_IsQueued(SOUND_EFFECT_POWER_UP));
     CHECK_EQ_INT(g_Session->rank.sub, 0);
     M_Teardown();
 }
@@ -1107,11 +1107,11 @@ TEST(every_collect_marks_the_item_event)
     M_Frame();
     CHECK_EQ_INT(fake_Replay.events, REPLAY_EVENT_ITEM);
     CHECK_EQ_INT(fake_Replay.event_count, 2);
-    CHECK(M_IsQueued(SOUND_ITEM));
+    CHECK(M_IsQueued(SOUND_EFFECT_ITEM));
     Sound_Reset();
     M_Frame();
     CHECK_EQ_INT(fake_Replay.event_count, 2);
-    CHECK(!M_IsQueued(SOUND_ITEM));
+    CHECK(!M_IsQueued(SOUND_EFFECT_ITEM));
     M_Teardown();
 }
 

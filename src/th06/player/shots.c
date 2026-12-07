@@ -119,7 +119,7 @@ static M_FIRE M_FireShot(
     bullet->type = (PLAYER_BULLET_TYPE)shot->type;
     bullet->damage = shot->damage;
     if (shot->sound >= 0) {
-        Sound_Queue(shot->sound);
+        Sound_PlayEffect(shot->sound);
     }
     return last ? M_FIRE_FIRED_LAST : M_FIRE_FIRED;
 }

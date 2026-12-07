@@ -242,7 +242,7 @@ static float M_Aim(
 static void M_PlaySound(const BULLET *const bullet)
 {
     if (bullet->sound >= 0) {
-        Sound_Queue(bullet->sound);
+        Sound_PlayEffect(bullet->sound);
     }
 }
 
@@ -1105,7 +1105,7 @@ void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
         }
     }
     if ((shooter->flags & BULLET_FLAG_SOUND) != 0) {
-        Sound_Queue(shooter->sound);
+        Sound_PlayEffect(shooter->sound);
     }
 }
 

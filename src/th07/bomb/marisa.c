@@ -57,7 +57,7 @@ static void M_MarisaA(BOMB *const bomb)
             X87_SinCosScale(angle, 2.0f, &star->velocity.x, &star->velocity.y);
             star->velocity.z = 0.0f;
         }
-        Sound_Queue(SOUND_POWER_1);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_1);
         ScreenEffect_Shake(120, 4, 1);
         Bomb_SetDrain(bomb, 8000, 0.3f);
     } else {
@@ -99,7 +99,7 @@ static void M_LaunchMilkyWayStar(BOMB *const bomb, const int32_t i)
     angle = M_MilkyWayAngle();
     X87_SinCosScale(angle, 0.24f, &star->acceleration.x, &star->acceleration.y);
     star->acceleration.z = 0.0f;
-    Sound_Queue(SOUND_SHOT_0);
+    Sound_PlayEffect(SOUND_EFFECT_SHOT_0);
     ScreenEffect_Shake(120, 4, 1);
     bomb->damage_boxes[i].damage_dealt = 0;
 }
@@ -182,7 +182,7 @@ static void M_MarisaB(BOMB *const bomb)
             laser->pos = bomb->player_pos;
             laser->laser_angle = (float)i * MATH_TWO_PI / 3.0f - MATH_HALF_PI;
         }
-        Sound_Queue(SOUND_SPARK);
+        Sound_PlayEffect(SOUND_EFFECT_SPARK);
         bomb->speed_scale = 0.4f;
         Bomb_SetDrain(bomb, 8000, 0.35f);
     } else {
@@ -242,7 +242,7 @@ static void M_MarisaBFocused(BOMB *const bomb)
             Anm_StartScriptAtOrigin(&part->vms[i], i + M_SPARK_FIRST_SCRIPT);
             bomb->parts[i].pos = bomb->player_pos;
         }
-        Sound_Queue(SOUND_SPARK);
+        Sound_PlayEffect(SOUND_EFFECT_SPARK);
         bomb->speed_scale = 0.2f;
         Bomb_SetDrain(bomb, 10000, 0.41f);
     } else {

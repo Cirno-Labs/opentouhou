@@ -178,7 +178,7 @@ static void M_OpenScreen(M_TITLE *const title, const M_STATE state)
     title->fade_to_color = COLOR_ARGB(0xff, 0x00, 0x00, 0x00);
     title->fade_frame = 0;
     title->fade_in_frames = 60;
-    Sound_Queue(SOUND_OK);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
 }
 
 static void M_Push(M_TITLE *const title, const SCENE_EVENT event)
@@ -235,7 +235,7 @@ static void M_UpdateTitleMenu(M_TITLE *const title)
                 Session_SetPractice(false);
                 Session_SetDifficulty(DIFFICULTY_EXTRA);
             } else {
-                Sound_Queue(SOUND_CANCEL);
+                Sound_PlayEffect(SOUND_EFFECT_CANCEL);
             }
             break;
         case 2:
@@ -253,20 +253,20 @@ static void M_UpdateTitleMenu(M_TITLE *const title)
             title->state = M_STATE_MUSIC_ROOM;
             title->state_frames = 0;
             Menu_Interrupt(4);
-            Sound_Queue(SOUND_OK);
+            Sound_PlayEffect(SOUND_EFFECT_OK);
             break;
         case 6:
             title->state = M_STATE_PUSHED;
             title->state_frames = 0;
             Menu_Interrupt(3);
             title->cursor = 0;
-            Sound_Queue(SOUND_OK);
+            Sound_PlayEffect(SOUND_EFFECT_OK);
             break;
         case 7:
             title->state = M_STATE_QUIT;
             title->state_frames = 0;
             Menu_Interrupt(4);
-            Sound_Queue(SOUND_CANCEL);
+            Sound_PlayEffect(SOUND_EFFECT_CANCEL);
             break;
         default:
             break;
@@ -276,11 +276,11 @@ static void M_UpdateTitleMenu(M_TITLE *const title)
         title->state = M_STATE_QUIT;
         title->state_frames = 0;
         Menu_Interrupt(4);
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         title->cursor = 7;
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     }
     // The options open after quit and cancel, which may still change the
     // state and the cursor.
@@ -364,7 +364,7 @@ static void M_UpdateReplays(M_TITLE *const title)
             }
             title->state_frames = 0;
             title->cursor = 0;
-            Sound_Queue(SOUND_OK);
+            Sound_PlayEffect(SOUND_EFFECT_OK);
             while (!M_StagePresent(title, title->cursor)) {
                 title->cursor++;
                 if (title->cursor >= 7) {
@@ -377,7 +377,7 @@ static void M_UpdateReplays(M_TITLE *const title)
         title->state = M_STATE_CLOSE_REPLAYS;
         title->state_frames = 0;
         Menu_Interrupt(4);
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         title->cursor = 0;
     }
 }
@@ -435,7 +435,7 @@ static CHAIN_STATUS M_UpdateReplayStage(M_TITLE *const title)
         title->state = M_STATE_REPLAYS;
         title->state_frames = 0;
         Menu_Interrupt(4);
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         Menu_Interrupt(15);
         title->cursor = title->replay_cursor;
     }

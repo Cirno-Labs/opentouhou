@@ -638,7 +638,7 @@ TEST(a_collected_item_queues_the_item_sound)
     Session_SetPower(10);
     Sound_Reset();
     M_Collect(ITEM_POWER, 300.0f);
-    M_CheckQueue(SOUND_ITEM, -1);
+    M_CheckQueue(SOUND_EFFECT_ITEM, -1);
     M_Frame();
     M_CheckQueue(-1, -1);
     M_Teardown();
@@ -650,7 +650,7 @@ TEST(a_new_power_level_queues_the_power_up_sound)
     Session_SetPower(7);
     Sound_Reset();
     M_Collect(ITEM_POWER, 300.0f);
-    M_CheckQueue(SOUND_POWER_UP, SOUND_ITEM);
+    M_CheckQueue(SOUND_EFFECT_POWER_UP, SOUND_EFFECT_ITEM);
     M_Teardown();
 }
 
@@ -660,9 +660,9 @@ TEST(a_life_item_queues_the_extend_sound_also_at_eight_lives)
     Session_SetLives(7);
     Sound_Reset();
     M_Collect(ITEM_LIFE, 300.0f);
-    M_CheckQueue(SOUND_EXTEND, SOUND_ITEM);
+    M_CheckQueue(SOUND_EFFECT_EXTEND, SOUND_EFFECT_ITEM);
     M_Collect(ITEM_LIFE, 300.0f);
-    M_CheckQueue(SOUND_EXTEND, SOUND_ITEM);
+    M_CheckQueue(SOUND_EFFECT_EXTEND, SOUND_EFFECT_ITEM);
     M_Teardown();
 }
 
@@ -672,9 +672,9 @@ TEST(a_full_power_item_queues_the_power_up_sound_below_full_power)
     Session_SetPower(20);
     Sound_Reset();
     M_Collect(ITEM_FULL_POWER, 300.0f);
-    M_CheckQueue(SOUND_POWER_UP, SOUND_ITEM);
+    M_CheckQueue(SOUND_EFFECT_POWER_UP, SOUND_EFFECT_ITEM);
     M_Collect(ITEM_FULL_POWER, 300.0f);
-    M_CheckQueue(SOUND_ITEM, -1);
+    M_CheckQueue(SOUND_EFFECT_ITEM, -1);
     M_Teardown();
 }
 

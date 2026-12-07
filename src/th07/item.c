@@ -125,7 +125,7 @@ static bool M_AddPower(
     }
     if (level != previous_level) {
         Ascii_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
-        Sound_Queue(SOUND_POWER_UP);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_UP);
     } else {
         Ascii_AddPopup(item->pos, 10, COLOR_WHITE);
     }
@@ -223,7 +223,7 @@ static void M_AddLifeOrBomb(void)
     } else {
         return;
     }
-    Sound_Queue(SOUND_EXTEND);
+    Sound_PlayEffect(SOUND_EFFECT_EXTEND);
     Session_AddRank(200);
 }
 
@@ -265,7 +265,7 @@ static bool M_CollectFullPower(const ITEM *const item, const int32_t slot)
     const bool clear = M_Power() < M_FULL_POWER;
     if (clear) {
         Gui_ShowFullPowerPopup();
-        Sound_Queue(SOUND_POWER_UP);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_UP);
         Ascii_AddPopup(item->pos, -1, M_LEVEL_UP_COLOR);
         M_ConvertPowerItems(slot);
     }
@@ -505,7 +505,7 @@ ITEM_RESULT Item_Update(void)
         item->drawn = true;
     }
     if (m_Collected) {
-        Sound_Queue(SOUND_ITEM);
+        Sound_PlayEffect(SOUND_EFFECT_ITEM);
     }
     return (ITEM_RESULT) {};
 }

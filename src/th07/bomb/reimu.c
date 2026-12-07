@@ -64,7 +64,7 @@ static void M_BurstOrb(
     box->size.y = 256.0f;
     box->damage = M_ORB_BURST_DAMAGE;
     Bomb_AddClearCircle(orb->pos, radius, growth, frames, ITEM_STAR);
-    Sound_Queue(SOUND_SHOT_0_ALT);
+    Sound_PlayEffect(SOUND_EFFECT_SHOT_0_ALT);
     ScreenEffect_Shake(16, 8, 0);
 }
 
@@ -123,7 +123,7 @@ static void M_ReimuA(BOMB *const bomb)
         orb->burst_timer = 0;
         bomb->damage_boxes[i].damage_dealt = 0;
         M_StartOrbScripts(orb);
-        Sound_Queue(SOUND_GUN);
+        Sound_PlayEffect(SOUND_EFFECT_GUN);
     }
     for (int32_t i = 0; i < M_ORB_COUNT; i++) {
         BOMB_PART *const orb = &bomb->parts[i];
@@ -170,7 +170,7 @@ static void M_LaunchHomingOrb(BOMB *const bomb, const int32_t i)
         angle, orb->homing_speed, &orb->velocity.x, &orb->velocity.y);
     bomb->damage_boxes[i].damage_dealt = 0;
     M_StartOrbScripts(orb);
-    Sound_Queue(SOUND_GUN);
+    Sound_PlayEffect(SOUND_EFFECT_GUN);
 }
 
 // Steers a flying orb to the homing target, or to the player when there
@@ -272,7 +272,7 @@ static void M_ReimuB(BOMB *const bomb)
             Anm_StartScriptAtOrigin(
                 &bomb->parts[i].vms[0], i + M_BARRIER_FIRST_SCRIPT);
         }
-        Sound_Queue(SOUND_POWER_1);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_1);
         BOMB_PART *const parts = bomb->parts;
         parts[0].pos = (VEC3) { bomb->player_pos.x, 224.0f, 0.42f };
         parts[1].pos = (VEC3) { 192.0f, bomb->player_pos.y, 0.415f };
@@ -327,7 +327,7 @@ static void M_ReimuBFocused(BOMB *const bomb)
         for (int32_t i = 0; i < M_BOUNDARY_SPRITES; i++) {
             Anm_StartScriptAtOrigin(&part->vms[i], i + M_BOUNDARY_FIRST_SCRIPT);
         }
-        Sound_Queue(SOUND_POWER_1);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_1);
         ScreenEffect_Shake(60, 2, 6);
         bomb->start_pos = bomb->player_pos;
         Bomb_SetDrain(bomb, 3000, 0.17f);

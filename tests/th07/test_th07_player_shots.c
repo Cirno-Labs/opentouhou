@@ -188,7 +188,7 @@ TEST(a_shot_starts_from_its_option_with_its_offset_and_velocity)
     shot.size_y = 24.0f;
     shot.angle = -1.2f;
     shot.kind = SHOT_KIND_PIERCING;
-    shot.sound = SOUND_PLAYER_SHOT;
+    shot.sound = SOUND_EFFECT_PLAYER_SHOT;
     const PLAYER_BULLET *const bullet = M_FireOne(shot);
     CHECK(bullet->pos.x == 219.0f && bullet->pos.y == 379.0f);
     CHECK(bullet->pos.z == 0.495f);
@@ -205,7 +205,7 @@ TEST(a_shot_starts_from_its_option_with_its_offset_and_velocity)
     CHECK(bullet->vm.z_write_off);
     CHECK(bullet->shot == &m_Shots[0]);
     CHECK_EQ_INT(bullet->timer.current, 0);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_PLAYER_SHOT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_PLAYER_SHOT);
     M_TearDown();
 }
 

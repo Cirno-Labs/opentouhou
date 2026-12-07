@@ -116,8 +116,8 @@ static void M_Reset(void)
     enemy->script.periodic.sub = -1;
     enemy->shots.rank_speed_low = -0.15f;
     enemy->shots.rank_speed_high = 0.15f;
-    enemy->shots.shooter.sound = SOUND_SHOT_0;
-    enemy->shots.shooter.bullet_sound = SOUND_KIRA_0;
+    enemy->shots.shooter.sound = SOUND_EFFECT_SHOT_0;
+    enemy->shots.shooter.bullet_sound = SOUND_EFFECT_KIRA_0;
 }
 
 static void M_ResetRankGrowth(ENEMY *const enemy)
@@ -657,7 +657,7 @@ static void M_Die(ENEMY *const enemy, const int32_t slot, const bool by_bomb)
     default:
         break;
     }
-    Sound_Queue(slot % 2 + SOUND_ENEMY_DEATH_0);
+    Sound_PlayEffect(slot % 2 + SOUND_EFFECT_ENEMY_DEATH_0);
     if (enemy->death.effect >= 0) {
         M_SpawnDeathEffect(enemy);
         Effect_Spawn(
@@ -678,7 +678,7 @@ static void M_UpdateHitFlash(ENEMY *const enemy, const bool hit)
         enemy->hit_flash_frames--;
         vm->use_color2 = false;
     } else if (hit) {
-        Sound_Queue(SOUND_DAMAGE);
+        Sound_PlayEffect(SOUND_EFFECT_DAMAGE);
         vm->color2 = (vm->color & 0xff000000u) | M_FLASH_COLOR;
         vm->use_color2 = true;
         enemy->hit_flash_frames = 1;

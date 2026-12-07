@@ -115,7 +115,7 @@ static void M_StarPattern(ENEMY *const enemy, const int32_t *const arg)
             shooter->speed1 = speed;
             shooter->angle1 -= 0.5235988f * progress;
         }
-        Sound_Queue(SOUND_SHOT_0_QUIET);
+        Sound_PlayEffect(SOUND_EFFECT_SHOT_0_QUIET);
     }
     state->int_vars[2]++;
 }
@@ -190,7 +190,7 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
             shooter.color = 3;
             Bullet_FirePattern(&shooter);
         }
-        Sound_Queue(SOUND_SHOT_0);
+        Sound_PlayEffect(SOUND_EFFECT_SHOT_0);
     }
     state->int_vars[2]++;
 }

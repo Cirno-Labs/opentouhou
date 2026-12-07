@@ -734,7 +734,7 @@ void Gui_ShowBombName(const int32_t sprite, const char *const name)
             "%s", name),
         LOG_LEVEL_WARNING);
     Gui_ShowBombBar();
-    Sound_Queue(SOUND_CARD);
+    Sound_PlayEffect(SOUND_EFFECT_CARD);
 }
 
 void Gui_EndBombName(void)
@@ -772,7 +772,7 @@ void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
             "%s", name),
         LOG_LEVEL_WARNING);
     Gui_ShowSpellBars();
-    Sound_Queue(SOUND_CARD);
+    Sound_PlayEffect(SOUND_EFFECT_CARD);
 }
 
 void Gui_EndSpellCardName(void)

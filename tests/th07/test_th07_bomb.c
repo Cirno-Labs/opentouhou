@@ -442,7 +442,7 @@ TEST(the_orbs_fan_out_every_6_frames_mirrored_on_the_right)
         M_RunTo(12);
         CHECK_EQ_INT(g_Bomb->parts[0].state, 1);
         CHECK_EQ_INT(g_Bomb->parts[1].state, 0);
-        CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GUN);
+        CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_GUN);
         M_RunTo(18);
         const BOMB_PART *const orb = &g_Bomb->parts[1];
         const float sign = side == 0 ? 1.0f : -1.0f;
@@ -471,7 +471,7 @@ TEST(the_orbs_launch_into_12_parts_but_only_8_move)
     const BOMB_PART *const orb = &g_Bomb->parts[11];
     CHECK_EQ_INT(orb->state, 1);
     CHECK_EQ_INT(orb->vms[0].script_index, 0x485);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GUN);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_GUN);
     M_RunTo(84);
     CHECK(orb->pos.x == M_START_X && orb->pos.y == M_START_Y);
     CHECK(orb->speed == 15.0f);
@@ -521,7 +521,7 @@ TEST(a_bursting_orb_loses_its_400_box_to_the_flying_box)
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_PARTICLE + 2);
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 8);
     CHECK_EQ_INT(fake_Effect.spawns[1].type, EFFECT_SHOCKWAVE);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_0_ALT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_SHOT_0_ALT);
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 16, 8, 0));
     CHECK_EQ_INT(orb->vms[0].pending_interrupt, 0);
     CHECK(orb->vms[0].pc < 0);
@@ -730,7 +730,7 @@ TEST(the_barriers_start_through_the_player)
 {
     M_SetUp("reimu_b_start", M_REIMU_B);
     M_StartBombAt(false, (VEC3) { 100.0f, 300.0f, 0.0f });
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_POWER_1);
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 60, 2, 6));
     const BOMB_PART *const parts = g_Bomb->parts;
     CHECK(parts[0].pos.x == 100.0f && parts[0].pos.y == 224.0f);
@@ -805,7 +805,7 @@ TEST(the_stars_go_out_in_eight_directions)
 {
     M_SetUp("marisa_a_start", M_MARISA_A);
     M_StartBomb(false);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_POWER_1);
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 120, 4, 1));
     for (int32_t i = 0; i < 8; i++) {
         const BOMB_PART *const star = &g_Bomb->parts[i];
@@ -872,7 +872,7 @@ TEST(a_milky_way_star_draws_its_velocity_then_its_acceleration)
     CHECK(star->velocity.x == velocity.x + acceleration.x);
     CHECK(star->velocity.y == velocity.y + acceleration.y);
     CHECK(star->trail[0].x == M_START_X && star->trail[7].y == M_START_Y);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_0);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_SHOT_0);
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 120, 4, 1));
     M_TearDown();
 }
@@ -927,7 +927,7 @@ TEST(the_lasers_turn_away_from_the_start_side_faster_over_time)
         M_SetUp("marisa_b_turn", M_MARISA_B);
         const float x = side == 0 ? 100.0f : M_START_X;
         M_StartBombAt(false, (VEC3) { x, M_START_Y, 0.0f });
-        CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SPARK);
+        CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_SPARK);
         const BOMB_PART *const laser = &g_Bomb->parts[1];
         float angle = MATH_TWO_PI / 3.0f - MATH_HALF_PI;
         CHECK(laser->laser_angle == angle);
@@ -1052,7 +1052,7 @@ TEST(the_knives_start_with_the_knife_effect)
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 1);
     CHECK_EQ_INT(fake_Effect.spawns[0].color, COLOR_WHITE);
     CHECK(g_Bomb->parts[0].effect == &fake_Effect.effects[0]);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_0);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_POWER_0);
     M_TearDown();
 }
 
@@ -1217,13 +1217,13 @@ TEST(the_doll_restarts_its_sound_and_shake_on_each_call)
     Bomb_Update(m_Pos, m_Target);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 1);
     CHECK(M_SameShake(&fake_ScreenEffect.calls[0], 120, 4, 1));
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_POWER_1);
     Sound_Reset();
     const int32_t generated = g_Random->generated;
     Bomb_Update(m_Pos, m_Target);
     CHECK_EQ_INT(g_Bomb->timer.current, 21);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 2);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_POWER_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_POWER_1);
     CHECK_EQ_INT(g_Random->generated, generated);
     GameTime_Resume();
     M_RunTo(115);
@@ -1316,7 +1316,7 @@ TEST(the_square_stops_the_bullets_at_frames_0_60_and_120)
     M_SetUp("sakuya_b_stop", M_SAKUYA_B);
     M_StartBomb(false);
     CHECK_EQ_INT(fake_Bullet.stop_count, 1);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SPARK);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_SPARK);
     M_RunTo(59);
     CHECK_EQ_INT(fake_Bullet.stop_count, 1);
     M_RunTo(60);

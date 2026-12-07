@@ -628,7 +628,7 @@ TEST(extend_queues_its_sound_only_below_eight_lives)
     Session_Restore(&session);
     Session_SetLives(2);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EXTEND);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_EXTEND);
 }
 
 TEST(stage_music_plays_on_add_and_stops_on_removal)

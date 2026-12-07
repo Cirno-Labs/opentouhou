@@ -212,9 +212,9 @@ TEST(pause_navigation_waits_four_frames_and_wraps_through_retry)
     M_Open();
     M_Wait(2);
     M_Update(M_UP);
-    CHECK(!M_Queued(SOUND_PLAYER_SHOT));
+    CHECK(!M_Queued(SOUND_EFFECT_PLAYER_SHOT));
     M_Update(M_UP);
-    CHECK(M_Queued(SOUND_PLAYER_SHOT));
+    CHECK(M_Queued(SOUND_EFFECT_PLAYER_SHOT));
     M_Update(0);
     M_Draw();
     CHECK_EQ_INT(M_Color(3), COLOR_WHITE);
@@ -251,7 +251,7 @@ TEST(pause_in_a_replay_skips_and_freezes_retry)
     M_Draw();
     CHECK_EQ_INT(M_Color(1), COLOR_WHITE);
     M_Update(M_RETRY);
-    CHECK(!M_Queued(SOUND_OK));
+    CHECK(!M_Queued(SOUND_EFFECT_OK));
     M_Teardown();
 }
 
@@ -260,7 +260,7 @@ TEST(pause_resume_closes_after_twenty_frames)
     M_Setup();
     M_OpenReady();
     CHECK_EQ_INT(M_Update(M_SHOOT), CHAIN_CONTINUE);
-    CHECK(M_Queued(SOUND_OK));
+    CHECK(M_Queued(SOUND_EFFECT_OK));
     M_Draw();
     for (int32_t i = 0; i < 4; i++) {
         CHECK(M_Width(i) == 6.0f);
@@ -308,7 +308,7 @@ TEST(pause_quit_confirms_and_requests_the_title)
     M_OpenReady();
     M_Update(M_DOWN);
     M_Update(M_SHOOT);
-    CHECK(M_Queued(SOUND_OK));
+    CHECK(M_Queued(SOUND_EFFECT_OK));
     M_Draw();
     for (int32_t i = 4; i < 7; i++) {
         CHECK(M_Width(i) == 4.0f);
@@ -318,9 +318,9 @@ TEST(pause_quit_confirms_and_requests_the_title)
     CHECK_EQ_INT(M_Color(5), M_DIM);
     CHECK_EQ_INT(M_Color(6), M_HIGHLIGHT);
     M_Update(M_UP);
-    CHECK(M_Queued(SOUND_PLAYER_SHOT));
+    CHECK(M_Queued(SOUND_EFFECT_PLAYER_SHOT));
     M_Update(M_SHOOT);
-    CHECK(M_Queued(SOUND_OK));
+    CHECK(M_Queued(SOUND_EFFECT_OK));
     M_Draw();
     CHECK_EQ_INT(M_Color(5), M_HIGHLIGHT);
     M_Wait(19);
@@ -360,15 +360,15 @@ TEST(pause_menu_quit_and_retry_buttons_act_at_once)
     M_Setup();
     M_Open();
     M_Update(M_MENU);
-    CHECK(M_Queued(SOUND_OK));
+    CHECK(M_Queued(SOUND_EFFECT_OK));
     CHECK_EQ_INT(M_Draw(), 8);
     for (int32_t i = 0; i < 8; i++) {
         CHECK(M_Width(i) == 6.0f);
     }
     M_Update(M_QUIT);
-    CHECK(M_Queued(SOUND_OK));
+    CHECK(M_Queued(SOUND_EFFECT_OK));
     M_Update(M_RETRY);
-    CHECK(!M_Queued(SOUND_OK));
+    CHECK(!M_Queued(SOUND_EFFECT_OK));
     M_Wait(19);
     CHECK_EQ_INT(fake_Scene.last_request, SCENE_EVENT_ABORT_GAME);
     M_Teardown();

@@ -208,7 +208,7 @@ static uint32_t M_GetHighScore(uint8_t *const continues)
 
 static void M_QueueSound(const int32_t sound)
 {
-    M_Event(sound == SOUND_PAUSE ? 'Q' : '?');
+    M_Event(sound == SOUND_EFFECT_PAUSE ? 'Q' : '?');
 }
 
 static void M_PlayMusic(const char *const path)

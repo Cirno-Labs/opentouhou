@@ -147,14 +147,14 @@ static void M_MoveCursorVertical(M_BOARD *const board, const int32_t count)
         if (board->cursor < 0) {
             board->cursor += count;
         }
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
         board->cursor++;
         if (board->cursor >= count) {
             board->cursor -= count;
         }
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
 }
 
@@ -166,7 +166,7 @@ static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
         if (board->cursor < 0) {
             board->cursor += count;
         }
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
         return true;
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
@@ -174,7 +174,7 @@ static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
         if (board->cursor >= count) {
             board->cursor -= count;
         }
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
         return true;
     }
     return false;
@@ -190,7 +190,7 @@ static void M_MoveCharIndex(M_BOARD *const board)
                 board->char_index += M_ALPHABET_SIZE;
             }
         } while (m_NameAlphabet[board->char_index] == ' ');
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
         do {
@@ -199,7 +199,7 @@ static void M_MoveCharIndex(M_BOARD *const board)
                 board->char_index -= M_ALPHABET_SIZE;
             }
         } while (m_NameAlphabet[board->char_index] == ' ');
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
         do {
@@ -211,7 +211,7 @@ static void M_MoveCharIndex(M_BOARD *const board)
                 board->char_index = 15;
             }
         } while (m_NameAlphabet[board->char_index] == ' ');
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
         do {
@@ -220,7 +220,7 @@ static void M_MoveCharIndex(M_BOARD *const board)
                 board->char_index -= 16;
             }
         } while (m_NameAlphabet[board->char_index] == ' ');
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
 }
 
@@ -239,7 +239,7 @@ static void M_AdvanceNameCursor(M_BOARD *const board)
             board->char_index = M_ALPHABET_END;
         }
     }
-    Sound_Queue(SOUND_OK);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
 }
 
 // Moves the cursor back and writes a space where the cursor was, as the
@@ -253,7 +253,7 @@ static void M_EraseNameByte(M_BOARD *const board, uint8_t *const name)
         board->cursor--;
         name[position] = ' ';
     }
-    Sound_Queue(SOUND_CANCEL);
+    Sound_PlayEffect(SOUND_EFFECT_CANCEL);
 }
 
 static void M_EndNameEntry(M_BOARD *const board)
@@ -315,7 +315,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
     uint8_t *const name = board->named->name;
     if (Buttons_IsRepeated(BUTTONS_MASK_ok)) {
         if (board->char_index == M_ALPHABET_END) {
-            Sound_Queue(SOUND_CANCEL);
+            Sound_PlayEffect(SOUND_EFFECT_CANCEL);
             M_EndNameEntry(board);
             return;
         }
@@ -328,7 +328,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
         M_EraseNameByte(board, name);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         M_EndNameEntry(board);
     }
 }
@@ -336,7 +336,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
 static void M_Leave(M_BOARD *const board)
 {
     board->frame = 0;
-    Sound_Queue(SOUND_CANCEL);
+    Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     board->state = M_STATE_LEAVE;
     M_Interrupt(board, 2);
 }
@@ -371,7 +371,7 @@ static void M_ListSlots(M_BOARD *const board)
     M_MoveCursorVertical(board, SAVED_REPLAY_SLOT_COUNT);
     board->replay_slot = board->cursor;
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         board->replay_slot = board->cursor;
         board->frame = 0;
         memcpy(
@@ -387,7 +387,7 @@ static void M_ListSlots(M_BOARD *const board)
         board->char_index = 0;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         board->state = M_STATE_REPLAY_PROMPT;
         M_Interrupt(board, 2);
         board->frame = 0;
@@ -396,7 +396,7 @@ static void M_ListSlots(M_BOARD *const board)
 
 static void M_ChooseSlot(M_BOARD *const board)
 {
-    Sound_Queue(SOUND_OK);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
     board->state = M_STATE_REPLAY_SLOTS;
     M_Interrupt(board, 10);
     board->frame = 0;
@@ -635,7 +635,7 @@ static void M_UpdateMenu(M_BOARD *const board)
         case 6:
             M_Interrupt(board, 2);
             board->state = M_STATE_LEAVE;
-            Sound_Queue(SOUND_CANCEL);
+            Sound_PlayEffect(SOUND_EFFECT_CANCEL);
             break;
         default:
             break;
@@ -643,13 +643,13 @@ static void M_UpdateMenu(M_BOARD *const board)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         board->cursor = 6;
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     }
 }
 
 static void M_ReturnToMenu(M_BOARD *const board, int32_t *const saved)
 {
-    Sound_Queue(SOUND_CANCEL);
+    Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     board->state = M_STATE_OPEN_MENU;
     board->frame = 1;
     M_Interrupt(board, 1);
@@ -669,7 +669,7 @@ static void M_UpdateUnlock(M_BOARD *const board)
     if (board->cheat_progress >= 10) {
         Progress_ClearAllStages();
         board->cheat_progress = 0;
-        Sound_Queue(SOUND_EXTEND);
+        Sound_PlayEffect(SOUND_EFFECT_EXTEND);
         return;
     }
     const uint16_t step = board->cheat_progress < 5 //

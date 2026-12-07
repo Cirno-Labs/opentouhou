@@ -102,7 +102,7 @@ static int32_t M_MoveCursorSideways(M_SELECT *const select, const int32_t count)
         if (select->cursor < 0) {
             select->cursor += count;
         }
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
         return -1;
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
@@ -110,7 +110,7 @@ static int32_t M_MoveCursorSideways(M_SELECT *const select, const int32_t count)
         if (select->cursor >= count) {
             select->cursor -= count;
         }
-        Sound_Queue(SOUND_SELECT);
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
         return 1;
     }
     return 0;
@@ -309,7 +309,7 @@ static CHAIN_STATUS M_DifficultyUpdate(M_SELECT *const select)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Settings_SetDifficulty(extra ? select->cursor + 4 : select->cursor);
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         const M_STATE normal =
             M_SelectState(M_STATE_CHARACTER, M_STATE_PRACTICE_CHARACTER);
         M_SetState(select, extra ? M_STATE_EXTRA_CHARACTER : normal);
@@ -318,7 +318,7 @@ static CHAIN_STATUS M_DifficultyUpdate(M_SELECT *const select)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Settings_SetDifficulty(extra ? select->cursor + 4 : select->cursor);
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         select->sub_state = M_SUB_END;
         select->state_frames = 0;
         Menu_Interrupt(6);
@@ -374,7 +374,7 @@ static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Session_SetCharacter((uint8_t)select->cursor);
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         M_SetState(
             select,
             select->state == M_STATE_EXTRA_CHARACTER
@@ -384,7 +384,7 @@ static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
         return CHAIN_CONTINUE;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         Session_SetCharacter((uint8_t)select->cursor);
         M_SetState(
             select,
@@ -452,7 +452,7 @@ static CHAIN_STATUS M_ShotUpdate(M_SELECT *const select)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Session_SetShotType((uint8_t)select->cursor);
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         if (!g_Session->run.in_practice) {
             Session_SetDifficulty(g_Settings->difficulty);
             Session_SetStage(
@@ -466,7 +466,7 @@ static CHAIN_STATUS M_ShotUpdate(M_SELECT *const select)
         return M_Again();
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         Session_SetShotType((uint8_t)select->cursor);
         M_SetState(
             select,
@@ -514,13 +514,13 @@ static CHAIN_STATUS M_PracticeStageUpdate(M_SELECT *const select)
     }
     Menu_MoveCursor(&select->cursor, count);
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         Session_SetDifficulty(g_Settings->difficulty);
         Session_SetStage(select->cursor);
         return M_StartPlay();
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         select->cursor = g_Session->run.shot_type;
         // The original goes back to the shot select of a normal start,
         // which still starts a practice.

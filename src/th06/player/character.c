@@ -114,7 +114,7 @@ static void M_Graze(const VEC3 pos)
     Effect_Spawn(EFFECT_SMALL_PARTICLE, mid, 1, COLOR_WHITE);
     Session_AddScore(500);
     Session_AddRank(6);
-    Sound_Queue(SOUND_GRAZE);
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
 }
 
 static void M_Die(void)
@@ -124,7 +124,7 @@ static void M_Die(void)
     Effect_Spawn(M_EFFECT_DEATH, m_Player.pos, 16, COLOR_WHITE);
     m_Player.state.value = PLAYER_DYING;
     Timer_Set(&m_Player.state.timer, 0);
-    Sound_Queue(SOUND_PLAYER_DEATH);
+    Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
     Session_AddDeaths(1);
     for (int32_t i = 0; i < PLAYER_LASER_COUNT; i++) {
         Timer_Set(&m_Player.shots.laser_timers[i], 2);

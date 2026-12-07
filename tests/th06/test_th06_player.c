@@ -507,7 +507,7 @@ TEST(a_shot_queues_the_sound_of_its_table_entry_when_it_fires)
     M_SetupAlive("shot_sound", 0, 0);
     Sound_Reset();
     M_Shoot();
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_PLAYER_SHOT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_PLAYER_SHOT);
     Sound_Reset();
     M_Frame();
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
@@ -932,7 +932,7 @@ TEST(a_death_queues_the_death_sound)
     M_SetupAlive("die_sound", 0, 0);
     Sound_Reset();
     CHECK(Player_CheckHit(g_Player->pos, m_Small) == PLAYER_CONTACT_BOX);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_PLAYER_DEATH);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_PLAYER_DEATH);
     M_Teardown();
 }
 
@@ -997,7 +997,7 @@ TEST(a_graze_queues_the_graze_sound)
     M_SetupAlive("graze_sound", 0, 0);
     Sound_Reset();
     CHECK(Player_CheckGraze(g_Player->pos, m_Small) == PLAYER_CONTACT_BOX);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GRAZE);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_GRAZE);
     M_Teardown();
 }
 

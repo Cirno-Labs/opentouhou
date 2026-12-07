@@ -217,10 +217,10 @@ TEST(game_over_give_up_waits_thirty_frames_then_shows_the_result)
     M_Open();
     for (int32_t i = 0; i < 29; i++) {
         M_Update(M_SHOOT);
-        CHECK(!M_Queued(SOUND_OK));
+        CHECK(!M_Queued(SOUND_EFFECT_OK));
     }
     M_Update(M_SHOOT);
-    CHECK(M_Queued(SOUND_OK));
+    CHECK(M_Queued(SOUND_EFFECT_OK));
     for (int32_t i = 0; i < 19; i++) {
         M_Update(0);
     }
@@ -266,10 +266,10 @@ TEST(game_over_continue_resets_the_run_and_counts_the_continue)
         M_Update(0);
     }
     M_Update(M_UP);
-    CHECK(M_Queued(SOUND_PLAYER_SHOT));
+    CHECK(M_Queued(SOUND_EFFECT_PLAYER_SHOT));
     const int32_t generated = g_Random->generated;
     M_Update(M_SHOOT);
-    CHECK(M_Queued(SOUND_OK));
+    CHECK(M_Queued(SOUND_EFFECT_OK));
     for (int32_t i = 0; i < 30; i++) {
         M_Update(0);
     }

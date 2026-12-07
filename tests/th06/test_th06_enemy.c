@@ -931,7 +931,7 @@ TEST(a_hit_queues_the_damage_sound_as_the_flash_starts)
     fake_Player.damage = 1;
     Sound_Reset();
     M_Frame();
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_DAMAGE);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_DAMAGE);
     Sound_Reset();
     M_Frame();
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
@@ -949,9 +949,9 @@ TEST(a_death_queues_the_sound_of_the_slot_parity_then_the_hit)
     fake_Player.damage = 5;
     Sound_Reset();
     M_Frame();
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_ENEMY_DEATH_0);
-    CHECK_EQ_INT(g_SoundEvents->queue[1], SOUND_DAMAGE);
-    CHECK_EQ_INT(g_SoundEvents->queue[2], SOUND_ENEMY_DEATH_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_ENEMY_DEATH_0);
+    CHECK_EQ_INT(g_SoundEvents->queue[1], SOUND_EFFECT_DAMAGE);
+    CHECK_EQ_INT(g_SoundEvents->queue[2], SOUND_EFFECT_ENEMY_DEATH_1);
     M_End();
 }
 

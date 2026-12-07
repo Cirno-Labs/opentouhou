@@ -117,7 +117,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Menu_Interrupt(4);
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         int32_t cursor = 1;
         if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
             Settings_SetDifficulty(select->cursor);
@@ -133,7 +133,7 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
     select->state = M_STATE_CHARACTER;
     select->frames = 0;
     Menu_Interrupt(7);
-    Sound_Queue(SOUND_OK);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
     if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
         Menu_GetSprite(select->cursor + 0x51)->pending_interrupt = 8;
         Session_SetDifficulty(select->cursor);
@@ -182,7 +182,7 @@ static void M_UpdateCharacter(M_SELECT *const select)
             select->cursor = (select->cursor + 1) % 2;
             skip_right = true;
         } else {
-            Sound_Queue(SOUND_SELECT);
+            Sound_PlayEffect(SOUND_EFFECT_SELECT);
             M_ShowCharacters(select, 9, 0xc);
         }
     }
@@ -191,7 +191,7 @@ static void M_UpdateCharacter(M_SELECT *const select)
         if (M_CharacterLocked(select->cursor)) {
             select->cursor = (select->cursor + 1) % 2;
         } else {
-            Sound_Queue(SOUND_SELECT);
+            Sound_PlayEffect(SOUND_EFFECT_SELECT);
             M_ShowCharacters(select, 10, 0xb);
         }
     }
@@ -199,7 +199,7 @@ static void M_UpdateCharacter(M_SELECT *const select)
         select->state = M_STATE_DIFFICULTY;
         select->frames = 0;
         M_OpenDifficulty(select);
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         return;
     }
     if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
@@ -219,7 +219,7 @@ static void M_UpdateCharacter(M_SELECT *const select)
     } else {
         select->cursor = 1 - g_Session->run.shot_type;
     }
-    Sound_Queue(SOUND_OK);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
 }
 
 // Starts a game from the selects and leaves the title. The Extra stage and
@@ -235,7 +235,7 @@ static CHAIN_STATUS M_StartGame(void)
     }
     const SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_GAME };
     Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
-    Sound_Queue(SOUND_OK);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
     Sound_StopMusic();
     Menu_SetReturn(MENU_RETURN_LEAVE, 0);
     Scene_Notify(SCENE_EVENT_DONE);
@@ -283,7 +283,7 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
         Menu_Interrupt(7);
         M_ClearOtherPair(0x5c, g_Session->run.character);
         Menu_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt = 0;
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         Session_SetShotType((uint8_t)select->cursor);
         select->cursor = g_Session->run.character;
         M_ClearOtherPair(0x56, select->cursor);
@@ -318,7 +318,7 @@ static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
         select->frames = 0;
         M_BackToSelects(0xd);
         select->cursor = g_Session->run.shot_type;
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         return CHAIN_CONTINUE;
     }
     if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {

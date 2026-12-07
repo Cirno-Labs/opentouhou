@@ -37,7 +37,7 @@
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
 static char *m_Directory;
 static BUTTONS_SAMPLE m_Input;
-static int32_t m_Sounds[SOUND_COUNT];
+static int32_t m_Sounds[SOUND_EFFECT_COUNT];
 
 // Writes result00.anm: each of the screen's sprites shows its sprite and
 // waits, from the start and after any interrupt.
@@ -148,7 +148,7 @@ static void M_Tick(void)
     Chain_RunCalc();
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
         const int32_t sound = g_SoundEvents->queue[i];
-        if (sound >= 0 && sound < SOUND_COUNT) {
+        if (sound >= 0 && sound < SOUND_EFFECT_COUNT) {
             m_Sounds[sound]++;
         }
     }
@@ -326,7 +326,7 @@ TEST(the_unlock_sequence_on_hard_marks_every_stage_cleared)
             CHECK_EQ_INT(g_Progress->clears[shot].with_continues[d], 99);
         }
     }
-    CHECK_EQ_INT(m_Sounds[SOUND_EXTEND], 1);
+    CHECK_EQ_INT(m_Sounds[SOUND_EFFECT_EXTEND], 1);
     M_Teardown();
 }
 

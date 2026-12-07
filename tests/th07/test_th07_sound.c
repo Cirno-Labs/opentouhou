@@ -31,7 +31,7 @@ static const char *const m_EffectFiles[EFFECT_FILE_COUNT] = {
 };
 
 // Holds the file and the volume, in hundredths of a decibel, of each sound.
-static const int32_t m_SoundTable[SOUND_COUNT][2] = {
+static const int32_t m_SoundTable[SOUND_EFFECT_COUNT][2] = {
     { 0, -2000 },  { 0, -2500 },  { 1, -1200 },  { 1, -1500 },  { 2, -1000 },
     { 3, -400 },   { 4, -400 },   { 5, -1500 },  { 6, -1700 },  { 7, -1900 },
     { 8, -1000 },  { 9, -1000 },  { 10, -1700 }, { 11, -1200 }, { 12, -900 },
@@ -250,7 +250,7 @@ static float M_PlayEffect(const int32_t sound)
 {
     const Uint64 deadline = SDL_GetTicks() + WAIT_MILLISECONDS;
     while (SDL_GetTicks() < deadline) {
-        Sound_Queue(sound);
+        Sound_PlayEffect(sound);
         Sound_Update();
         const float output = M_Mix();
         if (output != 0.0f) {
@@ -300,11 +300,11 @@ TEST(queue_holds_five_sounds_in_order)
 {
     Sound_Reset();
     const int32_t sounds[] = {
-        SOUND_GRAZE,  SOUND_ITEM,  SOUND_DAMAGE,
-        SOUND_BORDER, SOUND_PAUSE, SOUND_EXTEND,
+        SOUND_EFFECT_GRAZE,  SOUND_EFFECT_ITEM,  SOUND_EFFECT_DAMAGE,
+        SOUND_EFFECT_BORDER, SOUND_EFFECT_PAUSE, SOUND_EFFECT_EXTEND,
     };
     for (size_t i = 0; i < ARRAY_SIZE(sounds); i++) {
-        Sound_Queue(sounds[i]);
+        Sound_PlayEffect(sounds[i]);
     }
     M_CheckQueue(sounds);
 }
@@ -312,13 +312,16 @@ TEST(queue_holds_five_sounds_in_order)
 TEST(queue_skips_a_sound_already_queued_and_takes_indices_up_to_0x7f)
 {
     Sound_Reset();
-    Sound_Queue(SOUND_GRAZE);
-    Sound_Queue(SOUND_GRAZE);
-    Sound_Queue(-1);
-    Sound_Queue(0x80);
-    Sound_Queue(0x7f);
-    Sound_Queue(SOUND_COUNT);
-    M_CheckQueue((const int32_t[]) { SOUND_GRAZE, 0x7f, SOUND_COUNT, -1, -1 });
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
+    Sound_PlayEffect(-1);
+    Sound_PlayEffect(0x80);
+    Sound_PlayEffect(0x7f);
+    Sound_PlayEffect(SOUND_EFFECT_COUNT);
+    const int32_t queue[] = {
+        SOUND_EFFECT_GRAZE, 0x7f, SOUND_EFFECT_COUNT, -1, -1,
+    };
+    M_CheckQueue(queue);
 }
 
 TEST(play_names_the_wav_track_and_ignores_a_path_without_a_dot)
@@ -447,7 +450,7 @@ TEST(each_sound_plays_its_file_at_its_volume)
 {
     char *const directory = M_Prepare("volumes", -1, 16, m_Tracks, 1);
     CHECK(Result_Log(M_Start(directory), LOG_LEVEL_ERROR));
-    for (int32_t sound = 0; sound < SOUND_COUNT; sound++) {
+    for (int32_t sound = 0; sound < SOUND_EFFECT_COUNT; sound++) {
         const float expected = M_EffectFileValue(m_SoundTable[sound][0])
             * M_Gain(m_SoundTable[sound][1]);
         M_CheckNear(M_PlayEffect(sound), expected);
@@ -462,15 +465,15 @@ TEST(sounds_stay_queued_while_sound_is_off)
     SETTINGS settings = *g_Settings;
     settings.sound = false;
     Settings_Set(&settings);
-    Sound_Queue(SOUND_GRAZE);
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
     Sound_Update();
     M_CheckNear(M_Mix(), 0.0f);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_GRAZE);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_GRAZE);
     settings = *g_Settings;
     settings.sound = true;
     Settings_Set(&settings);
     M_CheckNear(
-        M_PlayEffect(SOUND_GRAZE), M_EffectFileValue(24) * M_Gain(-900));
+        M_PlayEffect(SOUND_EFFECT_GRAZE), M_EffectFileValue(24) * M_Gain(-900));
     M_Stop(directory);
 }
 
@@ -479,7 +482,7 @@ TEST(a_missing_effect_file_silences_every_effect_but_not_the_music)
     char *const directory = M_Prepare("missing_effect", 29, 16, m_Tracks, 1);
     CHECK(!Result_Ignore(M_Start(directory)));
     for (int32_t i = 0; i < 10; i++) {
-        Sound_Queue(SOUND_PLAYER_SHOT);
+        Sound_PlayEffect(SOUND_EFFECT_PLAYER_SHOT);
         Sound_Update();
         M_CheckNear(M_Mix(), 0.0f);
     }
@@ -664,7 +667,7 @@ TEST(player_without_audio_reports_failure_and_clears_the_events)
     settings.music = SETTINGS_MUSIC_WAVE;
     Settings_Set(&settings);
     CHECK(!Result_Ignore(Sound_Init()));
-    Sound_Queue(SOUND_GRAZE);
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
     Sound_PlayMusic("bgm/th07_01.mid");
     Sound_Update();
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
