@@ -146,7 +146,7 @@ typedef struct {
 static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
 {
     Th01Test_ResetWorld();
-    Input_Init();
+    Input_Clear();
     StageTimer_Init();
     Video_Init(a);
     Hud_Init(a);

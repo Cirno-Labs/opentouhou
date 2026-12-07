@@ -31,14 +31,14 @@ static void M_Draw(const bool quit)
         144, 7, DRAW_TEXT_BLACK, false);
     Gameplay_Draw("●", quit ? 224 : 256, 144, 7, DRAW_TEXT_NORMAL, false);
     m_Pause.selection = 0;
-    Input_ResetMenu();
+    Input_ClearMenu();
     m_Pause.waiting = false;
 }
 
 static void M_Resume(void)
 {
     Colors_Set(g_StageColors);
-    Input_ResetGame();
+    Input_ClearGame();
     Sprite_Restore16(232, 128, 176, 32);
     Scene_Notify(SCENE_EVENT_RESUME_GAME);
 }
@@ -110,7 +110,7 @@ static bool M_Step(void)
         if (!Wait_DelayReady(20)) {
             return false;
         }
-        Input_ResetMenu();
+        Input_ClearMenu();
         if (m_Pause.selection != 0 && g_Input->paused) {
             M_Draw(true);
             m_Pause.phase = M_QUIT_CONFIRM;

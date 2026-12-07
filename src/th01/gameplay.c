@@ -390,7 +390,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     Player_Reset(g_Session->settings.difficulty);
     M_DefaultActors();
-    Input_ResetMenu();
+    Input_ClearMenu();
     Input_Consume(INPUT_PRESS_PAUSE);
     Score_Put();
     Input_DisableBomb(60);
@@ -402,7 +402,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         Audio_StartSong();
         m_Gameplay.bgm_started = true;
     }
-    Input_ResetGame();
+    Input_ClearGame();
     Player_ResumeInvincibility();
     if (boss != nullptr && boss->update_on_life_begin) {
         m_LifePhase = GP_LIFE_BOSS_BEGIN;
@@ -734,7 +734,7 @@ void Gameplay_Reset(void)
     Bonus_Init();
     Hud_Reset();
     HudHp_Reset();
-    Input_Init();
+    Input_Clear();
     StageTimer_Init();
     Wait_BeginProgram();
     Text_Clear();

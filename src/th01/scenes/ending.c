@@ -627,7 +627,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
         }
         case END_INPUT:
             if (!m_Ending.sensing) {
-                Input_ResetGame();
+                Input_ClearGame();
                 m_Ending.sensing = true;
             }
             if (m_Ending.waiting) {

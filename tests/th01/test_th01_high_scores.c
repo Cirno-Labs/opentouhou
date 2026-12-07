@@ -23,7 +23,7 @@ static void M_Init(FIXTURE *const f, const char *const name)
 {
     *f = (FIXTURE) {};
     Wait_BeginApplication();
-    Input_Init();
+    Input_Clear();
     Arena_Init(&f->arena, "score", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
     // HighScores_LoadAssets loads the lists before it opens GAME_O.GRP, which

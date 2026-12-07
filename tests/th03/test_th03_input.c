@@ -68,6 +68,6 @@ TEST(interface_input_keeps_p1_in_single)
     Input_ClearSingle();
     CHECK_EQ_INT(g_InputKept->single, 0);
     CHECK_EQ_INT(g_InputKept->players[0], 0x20);
-    Input_Reset();
+    Input_Clear();
     CHECK_EQ_INT(g_InputKept->players[0], 0);
 }

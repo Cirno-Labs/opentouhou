@@ -62,7 +62,7 @@ static void M_Case(CASE *const state)
     Player_SetBombs(3);
     Orb_Teleport(304, 368);
     Random_Seed(1);
-    Input_Init();
+    Input_Clear();
     Player_Reset(DIFFICULTY_NORMAL);
 }
 

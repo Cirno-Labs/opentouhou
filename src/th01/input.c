@@ -192,12 +192,12 @@ static void M_ResetRepeat(void)
     m_Input.bomb = false;
 }
 
-void Input_Init(void)
+void Input_Clear(void)
 {
     memset(&m_Input, 0, sizeof(m_Input));
 }
 
-void Input_ResetGame(void)
+void Input_ClearGame(void)
 {
     const INPUT_SAMPLE previous = m_Input.previous;
     const int16_t bomb_frame = m_Input.bomb_frame;
@@ -207,7 +207,7 @@ void Input_ResetGame(void)
     M_ResetRepeat();
 }
 
-void Input_ResetMenu(void)
+void Input_ClearMenu(void)
 {
     m_Input.horizontal = INPUT_NONE;
     m_Input.shot = false;

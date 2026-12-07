@@ -211,7 +211,7 @@ static void M_StageMetric(
 
 static void M_Confirm(void)
 {
-    Input_ResetGame();
+    Input_ClearGame();
     Input_HoldConfirm();
     m_Bonus.run.phase = BONUS_CONFIRM;
 }
@@ -584,7 +584,7 @@ bool Bonus_ResumeTotal(
                 m_Total.phase = BONUS_TOTAL_PREPARE_METRIC;
                 break;
             }
-            Input_ResetGame();
+            Input_ClearGame();
             Input_HoldConfirm();
             Session_StoreGroupContinues(m_Total.stage_number / 5 - 1);
             m_Total.phase = BONUS_TOTAL_CONFIRM;

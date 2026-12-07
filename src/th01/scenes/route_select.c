@@ -150,7 +150,7 @@ static bool M_Start(
     memset(&m_Selection, 0, sizeof(m_Selection));
     m_Selection.phase = ROUTE_SELECT_INITIAL_WAIT;
     M_Draw(assets);
-    Input_ResetGame();
+    Input_ClearGame();
     return M_Resume(assets, raw);
 }
 

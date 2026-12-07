@@ -32,9 +32,9 @@ void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)
     };
 }
 
-void Input_Reset(void)
+void Input_Clear(void)
 {
-    Fake_Called("Input_Reset");
+    Fake_Called("Input_Clear");
     memset(&fake_Kept, 0, sizeof(fake_Kept));
 }
 
