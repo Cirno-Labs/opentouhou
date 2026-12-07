@@ -94,10 +94,7 @@ typedef struct {
 // Resolves resource names from at most twelve CP932 bytes to UTF-8.
 // Requires 128 by 128 alpha/color portraits within six player, four normal
 // boss or three Extra slots.
-// Leaves out empty on failure and releases partial allocations.
+// The allocator keeps all storage, including partial loads.
 RESULT DialogueAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     DIALOGUE_ASSETS *out);
-
-// Requires Dialogue_End and Gameplay_End before releasing borrowed banks.
-void DialogueAssets_Free(DIALOGUE_ASSETS *assets, const ALLOCATOR *allocator);

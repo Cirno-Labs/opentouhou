@@ -282,11 +282,10 @@ extern const BOSS *const g_Boss;
 // Stage 4 owns both opponent backdrops.
 // Allows trailing mask bytes. Retains the intro
 // palette without importing it. Game imports it at the original setup
-// load point, before StartStage's Stage 1 overrides. Leaves out empty on
-// failure.
+// load point, before StartStage's Stage 1 overrides. The allocator keeps
+// all storage, including partial loads.
 RESULT Boss_Load(
     VFS *files, STAGE stage, const ALLOCATOR *allocator, BOSS_ASSETS *out);
-void Boss_Free(BOSS_ASSETS *assets, const ALLOCATOR *allocator);
 
 // Starts fresh MAIN state, including all retained case fields.
 void Boss_Begin(void);

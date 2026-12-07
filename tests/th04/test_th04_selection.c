@@ -144,7 +144,7 @@ static SELECTION_EVENTS M_Step(
 static void M_Release(FIXTURE *const f)
 {
     Mem_Free(f->assets.background.pixels);
-    Sprites_Free(&f->portraits, &g_HeapAllocator);
+    Mem_Free((void *)f->portraits.pixels);
     Video_Shutdown();
 }
 

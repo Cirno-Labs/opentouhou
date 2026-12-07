@@ -73,9 +73,7 @@ typedef struct {
 
 // Preloads all eight ending scripts, picture bindings and glyphs. Keeps
 // two-byte CP932 interpreter units and twelve-byte resource-name limits.
-// Leaves out empty and releases partial allocations on failure.
+// The allocator keeps all storage, including partial loads.
 RESULT CutsceneAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     CUTSCENE_ASSETS *out);
-
-void CutsceneAssets_Free(CUTSCENE_ASSETS *assets, const ALLOCATOR *allocator);

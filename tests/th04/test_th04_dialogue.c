@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
@@ -12,6 +11,7 @@
 #include "th04/scenes/dialogue.h"
 #include "th04/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/cp932.h"
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
@@ -27,7 +27,7 @@ static const char *m_Missing;
 static bool m_BadPortrait;
 static TEXT_FONT m_Font;
 static VFS *m_Files;
-static TEST_ALLOCATOR m_Memory;
+static ARENA m_Memory;
 static DIALOGUE_ASSETS m_Assets;
 static PATTERN_IMAGE m_Patterns[256];
 static uint16_t m_PatternCount;
@@ -244,7 +244,7 @@ static void M_Init(void)
     CHECK(Result_Ignore(Fonts_Load(&m_Font)));
     m_Files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(m_Files, "", &m_Source, 0);
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Text_SetFont(&m_Font, nullptr);
@@ -257,12 +257,10 @@ static void M_Free(void)
 {
     Dialogue_End();
     memset(m_Patterns, 0, sizeof(m_Patterns));
-    DialogueAssets_Free(&m_Assets, &m_Memory.allocator);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
-    CHECK_EQ_INT(m_Memory.size_errors, 0);
     Text_ShutdownRam();
     Video_Shutdown();
     Fonts_Free(&m_Font);
+    Arena_Free(&m_Memory);
     Vfs_Destroy(m_Files);
     FontRegistry_Reset(false);
 }
@@ -270,7 +268,8 @@ static void M_Free(void)
 static void M_Load(void)
 {
     CHECK(Result_Log(
-        DialogueAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets),
+        DialogueAssets_Load(
+            m_Files, &m_Font, Arena_Allocator(&m_Memory), &m_Assets),
         LOG_LEVEL_ERROR));
     fake_Assets.dialogue = m_Assets;
     Dialogue_Begin(&fake_Assets.dialogue);
@@ -333,7 +332,7 @@ static void M_Finish(void)
     CHECK(false);
 }
 
-TEST(dialogue_preloads_quietly_and_unwinds_partial_resources)
+TEST(dialogue_preloads_quietly_and_reports_failures)
 {
     M_Init();
     Palette_SetToneQuiet(37);
@@ -357,7 +356,7 @@ TEST(dialogue_preloads_quietly_and_unwinds_partial_resources)
                 : nullptr;
         m_OverrideText = variant == 2 ? "\\l,AUTH.BFT \\#\\#" : "0あ";
         const RESULT result = DialogueAssets_Load(
-            m_Files, &m_Font, &m_Memory.allocator, &m_Assets);
+            m_Files, &m_Font, Arena_Allocator(&m_Memory), &m_Assets);
         if (variant == 0) {
             CHECK(Result_Log(result, LOG_LEVEL_ERROR));
             for (size_t character = 0; character < CHARACTER_COUNT;
@@ -369,16 +368,10 @@ TEST(dialogue_preloads_quietly_and_unwinds_partial_resources)
             }
         } else {
             CHECK(!Result_Ignore(result));
-            const DIALOGUE_ASSETS empty = {};
-            CHECK_EQ_INT(memcmp(&empty, &m_Assets, sizeof(empty)), 0);
         }
         CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
         CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
         CHECK_EQ_INT(m_EffectCount, 0);
-        DialogueAssets_Free(&m_Assets, &m_Memory.allocator);
-        DialogueAssets_Free(&m_Assets, &m_Memory.allocator);
-        CHECK_EQ_INT(m_Memory.live_blocks, 0);
-        CHECK_EQ_INT(m_Memory.size_errors, 0);
     }
     M_Free();
 }

@@ -58,8 +58,6 @@ typedef struct {
 RESULT Sprites_LoadCdg(
     READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);
 
-void Sprites_Free(SPRITE_BANK *bank, const ALLOCATOR *allocator);
-
 // Loads four-bit BFNT images into five top-down planes, alpha first.
 // Converts the selected local image range into tiny packets when at most
 // four nonzero colors occur. Retains raw bytes on conversion failure and
@@ -70,14 +68,10 @@ RESULT Sprites_LoadPatterns(
     READER *reader, const ALLOCATOR *allocator, uint16_t tiny_first,
     uint16_t tiny_count, PATTERN_BANK *out);
 
-void Sprites_FreePatterns(PATTERN_BANK *bank, const ALLOCATOR *allocator);
-
 // Decodes MPN tiles into count images of 16 by 16 indices and expands the
 // high nibble of each palette channel. Allows trailing bytes.
 RESULT Sprites_LoadTiles(
     READER *reader, const ALLOCATOR *allocator, TILE_IMAGES *out);
-
-void Sprites_FreeTiles(TILE_IMAGES *tiles, const ALLOCATOR *allocator);
 
 // Loads exactly 16 transition cels of 128 bytes. Leaves out unchanged on
 // failure.

@@ -376,32 +376,5 @@ RESULT CutsceneAssets_Load(
     const ALLOCATOR *const allocator, CUTSCENE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(files, font, allocator, out);
-    if (!IS_OK(result)) {
-        CutsceneAssets_Free(out, allocator);
-    }
-    return result;
-}
-
-void CutsceneAssets_Free(
-    CUTSCENE_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    CUTSCENE_DATA *const data = (CUTSCENE_DATA *)assets->data;
-    if (data != nullptr) {
-        for (size_t character = 0; character < CHARACTER_COUNT; character++) {
-            for (size_t shot = 0; shot < SHOT_COUNT; shot++) {
-                for (size_t ending = 0; ending < 2; ending++) {
-                    CUT_COMMANDS *const commands =
-                        &data->scripts[character][shot][ending].commands;
-                    for (int32_t i = 0; i < commands->count; i++) {
-                        Fonts_FreeText(&commands->items[i].text, allocator);
-                        Pictures_Free(&commands->items[i].picture, allocator);
-                    }
-                    Array_Free(commands);
-                }
-            }
-        }
-        Allocator_Free(allocator, data, sizeof(*data));
-    }
-    memset(assets, 0, sizeof(*assets));
+    return M_Load(files, font, allocator, out);
 }

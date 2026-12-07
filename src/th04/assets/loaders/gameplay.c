@@ -198,43 +198,7 @@ RESULT GameplayAssets_Load(
     const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(files, font, allocator, out);
-    if (!IS_OK(result)) {
-        GameplayAssets_Free(out, allocator);
-        return result;
-    }
+    MUST(M_Load(files, font, allocator, out));
     out->font = font;
     return OK;
-}
-
-void GameplayAssets_Free(
-    GAMEPLAY_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(assets->eyes); i++) {
-        Sprites_Free(&assets->eyes[i], allocator);
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(assets->heroes); i++) {
-        Sprites_FreePatterns(&assets->heroes[i], allocator);
-        Bomb_Free(&assets->bombs[i], allocator);
-    }
-    Sprites_FreePatterns(&assets->death, allocator);
-    Sprites_FreePatterns(&assets->large_patterns, allocator);
-    Sprites_FreePatterns(&assets->small_patterns, allocator);
-    Hud_Free(&assets->hud, allocator);
-    Transition_Free(&assets->transition, allocator);
-    StageBonus_Free(&assets->bonus, allocator);
-    for (size_t i = 0; i < ARRAY_SIZE(assets->stages); i++) {
-        GAMEPLAY_STAGE_ASSETS *const stage = &assets->stages[i];
-        Scripts_FreeStage(&stage->script, allocator);
-        Scripts_FreeMap(&stage->map, allocator);
-        Sprites_FreeTiles(&stage->tiles, allocator);
-        Sprites_FreePatterns(&stage->patterns, allocator);
-        Boss_Free(&stage->boss, allocator);
-        Sprites_Free(&stage->stars, allocator);
-    }
-    Sprites_FreeTiles(&assets->marisa_stage_one_tiles, allocator);
-    for (size_t i = 0; i < ARRAY_SIZE(assets->demos); i++) {
-        Scripts_FreeDemo(&assets->demos[i], allocator);
-    }
-    memset(assets, 0, sizeof(*assets));
 }

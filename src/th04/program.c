@@ -71,16 +71,6 @@ static void M_Shutdown(void)
     if (m_Program.video_initialized) {
         Video_Shutdown();
     }
-    if (m_Program.arena_initialized) {
-        DialogueAssets_Free(&m_Assets.dialogue, Arena_Allocator(&m_Arena));
-        GameOverAssets_Free(&m_Assets.game_over, Arena_Allocator(&m_Arena));
-        NameEntryAssets_Free(&m_Assets.name_entry, Arena_Allocator(&m_Arena));
-        CutsceneAssets_Free(&m_Assets.cutscene, Arena_Allocator(&m_Arena));
-        StaffRollAssets_Free(&m_Assets.staff_roll, Arena_Allocator(&m_Arena));
-        VerdictAssets_Free(&m_Assets.verdict, Arena_Allocator(&m_Arena));
-        CongratulationsAssets_Free(
-            &m_Assets.congratulations, Arena_Allocator(&m_Arena));
-    }
     if (m_Program.font_loaded) {
         Fonts_Free(&m_Assets.font);
     }

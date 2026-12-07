@@ -1,10 +1,10 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "tests/test_dir.h"
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprites.h"
 #include "th04/display/video.h"
 
+#include "core/base/arena.h"
 #include "pc98/zun/palette.h"
 
 static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
@@ -62,18 +62,18 @@ TEST(packed_patterns_conversion_range_failure_and_retained_tail)
         bytes[33 + image * 128] = 0x48;
     }
     bytes[32 + 2 * 128 + 2] = 0xf0;
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     PATTERN_BANK raw;
     CHECK(Result_Ignore(
-        Sprites_LoadPatterns(&reader, &memory.allocator, 0, 0, &raw)));
+        Sprites_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 0, &raw)));
     Reader_Close(&reader);
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     PATTERN_BANK converted;
-    CHECK(Result_Ignore(
-        Sprites_LoadPatterns(&reader, &memory.allocator, 1, 2, &converted)));
+    CHECK(Result_Ignore(Sprites_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 1, 2, &converted)));
     Reader_Close(&reader);
     memset(bytes, 0xff, sizeof(bytes));
     CHECK_EQ_INT(converted.width, 16);
@@ -93,32 +93,27 @@ TEST(packed_patterns_conversion_range_failure_and_retained_tail)
     CHECK_EQ_INT(packet[136], 0);
     CHECK_EQ_INT(packet[137], 0);
     CHECK(memcmp(packet + 138, raw.bytes + 160 + 138, 22) == 0);
-    Sprites_FreePatterns(&raw, &memory.allocator);
-    Sprites_FreePatterns(&converted, &memory.allocator);
-    Sprites_FreePatterns(&converted, &memory.allocator);
-    CHECK_EQ_INT(memory.live_bytes, 0);
-    CHECK_EQ_INT(memory.size_errors, 0);
+    Arena_Free(&memory);
 }
 
 TEST(packed_patterns_empty_conversion_and_invalid_inputs)
 {
     uint8_t bytes[32 + 128];
     size_t size = M_Bfnt(bytes, 16, 16, 1);
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     READER reader;
     PATTERN_BANK bank;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     CHECK(Result_Ignore(
-        Sprites_LoadPatterns(&reader, &memory.allocator, 0, 1, &bank)));
+        Sprites_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 1, &bank)));
     CHECK_EQ_INT(bank.bytes[0], 0);
     CHECK_EQ_INT(bank.bytes[1], 0);
-    Sprites_FreePatterns(&bank, &memory.allocator);
     Reader_Close(&reader);
     for (size_t length = 0; length < size; length++) {
         Reader_OpenBuffer(&reader, bytes, length, nullptr);
-        CHECK(!Result_Ignore(
-            Sprites_LoadPatterns(&reader, &memory.allocator, 0, 1, &bank)));
+        CHECK(!Result_Ignore(Sprites_LoadPatterns(
+            &reader, Arena_Allocator(&memory), 0, 1, &bank)));
         CHECK(bank.bytes == nullptr);
         CHECK_EQ_INT(bank.count, 0);
         Reader_Close(&reader);
@@ -132,7 +127,8 @@ TEST(packed_patterns_empty_conversion_and_invalid_inputs)
     for (size_t i = 0; i < 3; i++) {
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
         CHECK(!Result_Ignore(Sprites_LoadPatterns(
-            &reader, &memory.allocator, ranges[i][0], ranges[i][1], &bank)));
+            &reader, Arena_Allocator(&memory), ranges[i][0], ranges[i][1],
+            &bank)));
         CHECK(bank.bytes == nullptr);
         Reader_Close(&reader);
     }
@@ -142,23 +138,21 @@ TEST(packed_patterns_empty_conversion_and_invalid_inputs)
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
         CHECK_EQ_INT(
             Result_Ignore(Sprites_LoadPatterns(
-                &reader, &memory.allocator, 0, converted, &bank)),
+                &reader, Arena_Allocator(&memory), 0, converted, &bank)),
             converted == 0);
         if (converted == 0) {
             CHECK_EQ_INT(bank.bytes[0], 0xc0);
             CHECK_EQ_INT(bank.bytes[2], 0xc0);
             CHECK_EQ_INT(bank.bytes[8], 0x40);
         }
-        Sprites_FreePatterns(&bank, &memory.allocator);
         Reader_Close(&reader);
     }
     bytes[5] = 0;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     CHECK(!Result_Ignore(
-        Sprites_LoadPatterns(&reader, &memory.allocator, 0, 0, &bank)));
+        Sprites_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 0, &bank)));
     Reader_Close(&reader);
-    CHECK_EQ_INT(memory.live_blocks, 0);
-    CHECK_EQ_INT(memory.size_errors, 0);
+    Arena_Free(&memory);
 }
 
 TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
@@ -172,15 +166,15 @@ TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
         bytes[34 + color * 3] = color * 13 + 2;
     }
     bytes[80] = 0x12;
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     Palette_Init(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     READER reader;
     PATTERN_BANK bank;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     CHECK(Result_Ignore(
-        Sprites_LoadPatterns(&reader, &memory.allocator, 0, 1, &bank)));
+        Sprites_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 1, &bank)));
     Reader_Close(&reader);
     CHECK(bank.has_palette);
     CHECK_EQ_INT(
@@ -195,40 +189,33 @@ TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
         CHECK_EQ_INT(bank.palette[color].blue, color * 9 + 1);
         CHECK_EQ_INT(bank.palette[color].alpha, color == 0 ? 0 : 255);
     }
-    Sprites_FreePatterns(&bank, &memory.allocator);
-    CHECK(!bank.has_palette);
-    CHECK(bank.bytes == nullptr);
-    CHECK_EQ_INT(bank.palette[15].red, 0);
-    CHECK_EQ_INT(bank.palette[15].alpha, 0);
-    Sprites_FreePatterns(&bank, &memory.allocator);
     memset(bytes, 0, sizeof(bytes));
     M_Bfnt(bytes, 16, 16, 1);
     bytes[5] = 0x83;
     for (size_t size = 0; size < sizeof(bytes); size++) {
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
-        CHECK(!Result_Ignore(
-            Sprites_LoadPatterns(&reader, &memory.allocator, 0, 0, &bank)));
+        CHECK(!Result_Ignore(Sprites_LoadPatterns(
+            &reader, Arena_Allocator(&memory), 0, 0, &bank)));
         CHECK(!bank.has_palette);
         CHECK(bank.bytes == nullptr);
         CHECK_EQ_INT(bank.palette[15].green, 0);
         Reader_Close(&reader);
     }
-    CHECK_EQ_INT(memory.live_blocks, 0);
-    CHECK_EQ_INT(memory.size_errors, 0);
+    Arena_Free(&memory);
 }
 
 TEST(cdg_layouts_orientation_and_lifetime)
 {
     for (uint8_t layout = 0; layout <= 2; layout++) {
-        TEST_ALLOCATOR memory;
-        TestAllocator_Init(&memory);
+        ARENA memory;
+        Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
         uint8_t bytes[96];
         const size_t size = M_Cdg(bytes, layout);
         READER reader;
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
         SPRITE_BANK bank;
-        CHECK(
-            Result_Ignore(Sprites_LoadCdg(&reader, &memory.allocator, &bank)));
+        CHECK(Result_Ignore(
+            Sprites_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
         Reader_Close(&reader);
         memset(bytes, 0, sizeof(bytes));
         CHECK_EQ_INT(bank.width, 32);
@@ -244,10 +231,7 @@ TEST(cdg_layouts_orientation_and_lifetime)
                     : 9);
         CHECK_EQ_INT(bank.pixels[1].mask, layout == CDG_COLORS);
         CHECK(bank.pixels[64 + 32 + 1].mask);
-        Sprites_Free(&bank, &memory.allocator);
-        Sprites_Free(&bank, &memory.allocator);
-        CHECK_EQ_INT(memory.live_bytes, 0);
-        CHECK_EQ_INT(memory.size_errors, 0);
+        Arena_Free(&memory);
     }
 }
 
@@ -255,14 +239,14 @@ TEST(cdg_truncation_and_invalid_geometry_allocate_nothing)
 {
     uint8_t bytes[96];
     const size_t size = M_Cdg(bytes, CDG_ALPHA_COLORS);
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     for (size_t length = 0; length < size; length++) {
         READER reader;
         Reader_OpenBuffer(&reader, bytes, length, nullptr);
         SPRITE_BANK bank = { .width = 1 };
-        CHECK(
-            !Result_Ignore(Sprites_LoadCdg(&reader, &memory.allocator, &bank)));
+        CHECK(!Result_Ignore(
+            Sprites_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
         CHECK(bank.pixels == nullptr);
         CHECK_EQ_INT(bank.width, 0);
         Reader_Close(&reader);
@@ -274,11 +258,11 @@ TEST(cdg_truncation_and_invalid_geometry_allocate_nothing)
         READER reader;
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
         SPRITE_BANK bank;
-        CHECK(
-            !Result_Ignore(Sprites_LoadCdg(&reader, &memory.allocator, &bank)));
+        CHECK(!Result_Ignore(
+            Sprites_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
         Reader_Close(&reader);
     }
-    CHECK_EQ_INT(memory.live_blocks, 0);
+    Arena_Free(&memory);
 }
 
 TEST(mpn_planes_palette_truncation_and_trailing_bytes)
@@ -291,21 +275,22 @@ TEST(mpn_planes_palette_truncation_and_trailing_bytes)
     bytes[54 + 32 + 1] = 0x01;
     bytes[54 + 64 + 30] = 0x40;
     bytes[54 + 96 + 31] = 0x01;
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     for (size_t length = 0; length < 182; length++) {
         READER reader;
         Reader_OpenBuffer(&reader, bytes, length, nullptr);
         TILE_IMAGES tiles;
         CHECK(!Result_Ignore(
-            Sprites_LoadTiles(&reader, &memory.allocator, &tiles)));
+            Sprites_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
         CHECK(tiles.pixels == nullptr);
         Reader_Close(&reader);
     }
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     TILE_IMAGES tiles;
-    CHECK(Result_Ignore(Sprites_LoadTiles(&reader, &memory.allocator, &tiles)));
+    CHECK(Result_Ignore(
+        Sprites_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
     CHECK_EQ_INT(Reader_Remaining(&reader), 1);
     Reader_Close(&reader);
     CHECK_EQ_INT(tiles.count, 1);
@@ -316,9 +301,7 @@ TEST(mpn_planes_palette_truncation_and_trailing_bytes)
     CHECK_EQ_INT(tiles.pixels[15], 2);
     CHECK_EQ_INT(tiles.pixels[15 * 16 + 1], 4);
     CHECK_EQ_INT(tiles.pixels[255], 8);
-    Sprites_FreeTiles(&tiles, &memory.allocator);
-    CHECK_EQ_INT(memory.live_bytes, 0);
-    CHECK_EQ_INT(memory.size_errors, 0);
+    Arena_Free(&memory);
 }
 
 TEST(transition_mask_extents)
@@ -364,13 +347,12 @@ TEST(palette_range_and_missing_picture)
     CHECK(!Result_Ignore(
         Pictures_Load(files, "absent.pi", &g_HeapAllocator, &image)));
     CHECK_EQ_INT(image.width, 0);
-    Pictures_Free(&image, &g_HeapAllocator);
     Vfs_Destroy(files);
     Mem_Free(path);
     Mem_Free(directory);
 }
 
-TEST(picture_load_free_and_truncated_stream)
+TEST(picture_load_and_truncated_stream)
 {
     const uint8_t bytes[] = {
         'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P',  'C',
@@ -381,27 +363,23 @@ TEST(picture_load_free_and_truncated_stream)
     TestDir_Write(path, bytes, sizeof(bytes));
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     PI_IMAGE image;
     CHECK(Result_Ignore(
-        Pictures_Load(files, "TEST.PI", &memory.allocator, &image)));
+        Pictures_Load(files, "TEST.PI", Arena_Allocator(&memory), &image)));
     CHECK_EQ_INT(image.width, 2);
     CHECK_EQ_INT(image.height, 1);
     CHECK_EQ_INT(image.pixels[0], 1);
     CHECK_EQ_INT(image.pixels[1], 14);
-    Pictures_Free(&image, &memory.allocator);
-    Pictures_Free(&image, &memory.allocator);
-    CHECK_EQ_INT(memory.live_bytes, 0);
-    CHECK_EQ_INT(memory.size_errors, 0);
     for (size_t size = 0; size < sizeof(bytes); size++) {
         TestDir_Write(path, bytes, size);
         CHECK(!Result_Ignore(
-            Pictures_Load(files, "TEST.PI", &memory.allocator, &image)));
+            Pictures_Load(files, "TEST.PI", Arena_Allocator(&memory), &image)));
         CHECK(image.pixels == nullptr);
-        CHECK_EQ_INT(memory.live_blocks, 0);
     }
     Vfs_Destroy(files);
     Mem_Free(path);
     Mem_Free(directory);
+    Arena_Free(&memory);
 }

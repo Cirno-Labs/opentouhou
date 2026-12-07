@@ -117,31 +117,9 @@ RESULT Scripts_LoadStage(
     stage.storage_size = size;
     stage.waves = waves;
     stage.spawns = spawns;
-    if (!IS_OK(result)) {
-        Scripts_FreeStage(&stage, allocator);
-        return result;
-    }
+    MUST(result);
     *out = stage;
     return OK;
-}
-
-void Scripts_FreeStage(
-    STAGE_SCRIPT *const stage, const ALLOCATOR *const allocator)
-{
-    if (stage->storage != nullptr) {
-        Allocator_Free(allocator, (void *)stage->storage, stage->storage_size);
-    }
-    if (stage->waves != nullptr) {
-        Allocator_Free(
-            allocator, (void *)stage->waves,
-            stage->wave_count * sizeof(*stage->waves));
-    }
-    if (stage->spawns != nullptr) {
-        Allocator_Free(
-            allocator, (void *)stage->spawns,
-            stage->spawn_count * sizeof(*stage->spawns));
-    }
-    memset(stage, 0, sizeof(*stage));
 }
 
 static RESULT M_ParseMap(
@@ -194,16 +172,6 @@ RESULT Scripts_LoadMap(
     return OK;
 }
 
-void Scripts_FreeMap(STAGE_MAP *const map, const ALLOCATOR *const allocator)
-{
-    if (map->sections != nullptr) {
-        Allocator_Free(
-            allocator, (void *)map->sections,
-            map->count * sizeof(*map->sections));
-    }
-    memset(map, 0, sizeof(*map));
-}
-
 RESULT Scripts_ValidateStage(
     const STAGE_SCRIPT *const stage, const STAGE_MAP *const map)
 {
@@ -230,14 +198,6 @@ RESULT Scripts_LoadDemo(
     out->actions = bytes;
     out->focus = bytes + 4000;
     return OK;
-}
-
-void Scripts_FreeDemo(DEMO_DATA *const demo, const ALLOCATOR *const allocator)
-{
-    if (demo->actions != nullptr) {
-        Allocator_Free(allocator, (void *)demo->actions, 8000);
-    }
-    memset(demo, 0, sizeof(*demo));
 }
 
 RESULT Scripts_LoadText(

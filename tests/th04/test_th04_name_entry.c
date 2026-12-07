@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
@@ -13,6 +12,7 @@
 #include "th04/session.h"
 #include "th04/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
 #include "pc98/zun/palette.h"
@@ -564,7 +564,7 @@ static const VFS_SOURCE_FUNCS m_AssetFunctions = {
     .close = M_CloseAsset,
 };
 
-TEST(loader_is_quiet_and_releases_all_partial_allocations)
+TEST(loader_is_quiet_and_reports_each_failure)
 {
     FontRegistry_Reset(false);
     uint8_t *const rom = Mem_AllocZ(288768);
@@ -583,13 +583,13 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
     const PALETTE_STATE palette = *g_Palette;
     Random_Seed(777);
     const RANDOM_STATE random = *g_Random;
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     for (m_LoadVariant = 0; m_LoadVariant < 4; m_LoadVariant++) {
         M_LoadFiles();
         NAME_ENTRY_ASSETS assets;
-        const RESULT result =
-            NameEntryAssets_Load(files, &font, &memory.allocator, &assets);
+        const RESULT result = NameEntryAssets_Load(
+            files, &font, Arena_Allocator(&memory), &assets);
         if (m_LoadVariant == 0) {
             CHECK(Result_Log(result, LOG_LEVEL_ERROR));
             CHECK_EQ_INT(assets.background.width, VIDEO_WIDTH);
@@ -597,19 +597,14 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
             CHECK(assets.slow_notice.count > 20);
         } else {
             CHECK(!Result_Ignore(result));
-            const NAME_ENTRY_ASSETS empty = {};
-            CHECK_EQ_INT(memcmp(&assets, &empty, sizeof(assets)), 0);
         }
-        NameEntryAssets_Free(&assets, &memory.allocator);
-        NameEntryAssets_Free(&assets, &memory.allocator);
-        CHECK_EQ_INT(memory.live_blocks, 0);
-        CHECK_EQ_INT(memory.size_errors, 0);
         CHECK_EQ_INT(memcmp(g_Palette, &palette, sizeof(palette)), 0);
         CHECK_EQ_INT(memcmp(g_Random, &random, sizeof(random)), 0);
     }
     Vfs_Destroy(files);
     Fonts_Free(&font);
     FontRegistry_Reset(false);
+    Arena_Free(&memory);
 }
 
 TEST(scene_opens_the_next_screen_by_the_ending)

@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/bosses/boss.h"
@@ -18,6 +17,7 @@
 #include "th04/sparks.h"
 #include "th04/stage.h"
 
+#include "core/base/arena.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -857,7 +857,7 @@ static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
     bytes[at + 1] = (uint8_t)(value >> 8);
 }
 
-TEST(loader_preserves_palette_allows_mask_tail_and_frees_each_failure)
+TEST(loader_preserves_palette_allows_mask_tail_and_fails_short_files)
 {
     memset(m_IntroBytes, 0, sizeof(m_IntroBytes));
     memcpy(m_IntroBytes, "BFNT\x1a", 5);
@@ -870,8 +870,8 @@ TEST(loader_preserves_palette_allows_mask_tail_and_frees_each_failure)
     memset(m_MaskBytes, 0xa5, sizeof(m_MaskBytes));
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "main", &m_Source, 0);
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     Palette_Init(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     for (STAGE stage = STAGE_ONE; stage <= STAGE_FOUR; stage++) {
@@ -897,7 +897,7 @@ TEST(loader_preserves_palette_allows_mask_tail_and_frees_each_failure)
             m_MaskSize = failure == 2 ? 2047 : sizeof(m_MaskBytes);
             BOSS_ASSETS assets;
             const bool success = Result_Ignore(
-                Boss_Load(files, stage, &memory.allocator, &assets));
+                Boss_Load(files, stage, Arena_Allocator(&memory), &assets));
             CHECK(success == (failure == complete));
             if (success) {
                 CHECK_EQ_INT(assets.stage, stage);
@@ -907,28 +907,19 @@ TEST(loader_preserves_palette_allows_mask_tail_and_frees_each_failure)
                 CHECK_EQ_INT(assets.intro.palette[0].blue, 17);
                 CHECK_EQ_INT(assets.masks.bytes[15][127], 0xa5);
                 CHECK_EQ_INT(assets.backdrop.height, height);
-                CHECK_EQ_INT(memory.live_blocks, stage == STAGE_FOUR ? 3 : 2);
                 if (stage == STAGE_FOUR) {
                     CHECK_EQ_INT(assets.alternate_backdrop.width, 256);
                     CHECK_EQ_INT(assets.alternate_backdrop.height, 256);
                 }
-            } else {
-                CHECK(assets.intro.bytes == nullptr);
-                CHECK(assets.backdrop.pixels == nullptr);
-                CHECK(assets.alternate_backdrop.pixels == nullptr);
-                CHECK_EQ_INT(memory.live_blocks, 0);
             }
-            Boss_Free(&assets, &memory.allocator);
-            Boss_Free(&assets, &memory.allocator);
-            CHECK_EQ_INT(memory.live_blocks, 0);
         }
     }
     CHECK_EQ_INT(
         memcmp(g_Palette->colors, before.colors, sizeof(before.colors)), 0);
     CHECK_EQ_INT(g_Palette->tone, before.tone);
     CHECK_EQ_INT(g_Palette->output, before.output);
-    CHECK_EQ_INT(memory.size_errors, 0);
     Vfs_Destroy(files);
+    Arena_Free(&memory);
 }
 
 TEST(yuuka5_retains_setup_state_and_stops_scheduler_at_first_active_update)
@@ -1546,30 +1537,29 @@ TEST(yuuka6_frees_the_old_backdrop_borrow_and_loads_only_masks)
     M_End();
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "main", &m_Source, 0);
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     m_LoadStage = STAGE_SIX;
     m_IntroSize = 0;
     m_BackdropSize = 0;
     m_MaskSize = sizeof(m_MaskBytes);
-    CHECK(Result_Ignore(Boss_Load(files, STAGE_SIX, &memory.allocator, &next)));
+    CHECK(Result_Ignore(
+        Boss_Load(files, STAGE_SIX, Arena_Allocator(&memory), &next)));
     CHECK(next.intro.bytes == nullptr);
     CHECK(next.backdrop.pixels == nullptr);
-    CHECK_EQ_INT(memory.live_blocks, 0);
-    Boss_Free(&next, &memory.allocator);
     m_MaskSize = 2047;
-    CHECK(
-        !Result_Ignore(Boss_Load(files, STAGE_SIX, &memory.allocator, &next)));
-    CHECK_EQ_INT(memory.live_blocks, 0);
+    CHECK(!Result_Ignore(
+        Boss_Load(files, STAGE_SIX, Arena_Allocator(&memory), &next)));
     Vfs_Destroy(files);
+    Arena_Free(&memory);
 }
 
-TEST(extra_loads_both_sisters_without_a_bmt_and_cleans_partial_failures)
+TEST(extra_loads_both_sisters_without_a_bmt_and_fails_short_files)
 {
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "main", &m_Source, 0);
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     m_LoadStage = STAGE_EXTRA;
     memset(m_BackdropBytes, 0, sizeof(m_BackdropBytes));
     M_Word(m_BackdropBytes, 0, 384 * 192 / 8);
@@ -1586,22 +1576,20 @@ TEST(extra_loads_both_sisters_without_a_bmt_and_cleans_partial_failures)
         m_AlternateMaskShort = failure == 2;
         BOSS_ASSETS assets;
         CHECK(
-            Result_Ignore(
-                Boss_Load(files, STAGE_EXTRA, &memory.allocator, &assets))
+            Result_Ignore(Boss_Load(
+                files, STAGE_EXTRA, Arena_Allocator(&memory), &assets))
             == (failure == 0));
         if (failure == 0) {
             CHECK(assets.intro.bytes == nullptr);
             CHECK_EQ_INT(assets.backdrop.height, 192);
             CHECK_EQ_INT(assets.alternate_backdrop.height, 192);
             CHECK_EQ_INT(assets.alternate_masks.bytes[15][127], 0xa5);
-            CHECK_EQ_INT(memory.live_blocks, 2);
         }
-        Boss_Free(&assets, &memory.allocator);
-        CHECK_EQ_INT(memory.live_blocks, 0);
     }
     m_AlternateShort = false;
     m_AlternateMaskShort = false;
     Vfs_Destroy(files);
+    Arena_Free(&memory);
 }
 
 TEST(mugetsu_sister_return_defers_the_update_and_retains_the_defeat_delay)

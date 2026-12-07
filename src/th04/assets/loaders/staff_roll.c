@@ -55,27 +55,5 @@ RESULT StaffRollAssets_Load(
     STAFF_ROLL_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(files, allocator, out);
-    if (!IS_OK(result)) {
-        StaffRollAssets_Free(out, allocator);
-    }
-    return result;
-}
-
-void StaffRollAssets_Free(
-    STAFF_ROLL_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    STAFF_ROLL_DATA *const data = (STAFF_ROLL_DATA *)assets->data;
-    if (data != nullptr) {
-        for (size_t i = 0; i < 2; i++) {
-            Pictures_Free(&data->backgrounds[i], allocator);
-        }
-        for (size_t i = 0; i < 9; i++) {
-            for (size_t member = 0; member < 2; member++) {
-                Sprites_Free(&data->sprites[i][member], allocator);
-            }
-        }
-        Allocator_Free(allocator, data, sizeof(*data));
-    }
-    memset(assets, 0, sizeof(*assets));
+    return M_Load(files, allocator, out);
 }

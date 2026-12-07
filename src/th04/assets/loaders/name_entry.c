@@ -40,23 +40,5 @@ RESULT NameEntryAssets_Load(
     const ALLOCATOR *const allocator, NAME_ENTRY_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT status = M_Load(files, font, allocator, out);
-    if (!IS_OK(status)) {
-        NameEntryAssets_Free(out, allocator);
-    }
-    return status;
-}
-
-void NameEntryAssets_Free(
-    NAME_ENTRY_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    Pictures_Free(&assets->background, allocator);
-    if (assets->numerals.pixels != nullptr) {
-        Allocator_Free(
-            allocator, (void *)assets->numerals.pixels,
-            (size_t)assets->numerals.width * assets->numerals.height
-                * assets->numerals.count);
-    }
-    Fonts_FreeText(&assets->slow_notice, allocator);
-    memset(assets, 0, sizeof(*assets));
+    return M_Load(files, font, allocator, out);
 }

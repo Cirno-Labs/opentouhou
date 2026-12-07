@@ -361,42 +361,5 @@ RESULT DialogueAssets_Load(
     const ALLOCATOR *const allocator, DIALOGUE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(files, font, allocator, out);
-    if (!IS_OK(result)) {
-        DialogueAssets_Free(out, allocator);
-    }
-    return result;
-}
-
-void DialogueAssets_Free(
-    DIALOGUE_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    DIALOGUE_DATA *const data = (DIALOGUE_DATA *)assets->data;
-    if (data != nullptr) {
-        for (size_t character = 0; character < CHARACTER_COUNT; character++) {
-            for (size_t i = 0; i < 8; i++) {
-                DIALOGUE_SCRIPT *const script = &data->scripts[character][i];
-                for (int32_t command = 0; command < script->count; command++) {
-                    Fonts_FreeText(&script->commands[command].text, allocator);
-                }
-                if (script->commands != nullptr) {
-                    Allocator_Free(
-                        allocator, script->commands,
-                        script->capacity * sizeof(*script->commands));
-                }
-            }
-        }
-        for (size_t i = 0; i < ARRAY_SIZE(data->faces); i++) {
-            Sprites_Free(&data->faces[i], allocator);
-        }
-        DIALOGUE_BANK *bank = data->banks;
-        while (bank != nullptr) {
-            DIALOGUE_BANK *const next = bank->next;
-            Sprites_FreePatterns(&bank->bank, allocator);
-            Allocator_Free(allocator, bank, sizeof(*bank));
-            bank = next;
-        }
-        Allocator_Free(allocator, data, sizeof(*data));
-    }
-    memset(assets, 0, sizeof(*assets));
+    return M_Load(files, font, allocator, out);
 }

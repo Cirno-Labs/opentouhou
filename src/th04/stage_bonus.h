@@ -16,11 +16,10 @@ typedef struct {
     FONTS_TEXT modifiers[11];
 } STAGE_BONUS_ASSETS;
 
-// Resolves compiled bonus labels. Leaves out empty on failure and releases
-// partial allocations. Borrows no font data after loading.
+// Resolves compiled bonus labels. Borrows no font data after loading.
+// The allocator keeps all storage, including partial loads.
 RESULT StageBonus_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator, STAGE_BONUS_ASSETS *out);
-void StageBonus_Free(STAGE_BONUS_ASSETS *assets, const ALLOCATOR *allocator);
 
 // Draws and awards the ordinary clear bonus synchronously. Borrows assets
 // and Session for this call. Requires active Items, Shots, Bullets and Score.

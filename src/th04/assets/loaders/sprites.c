@@ -107,17 +107,6 @@ RESULT Sprites_LoadCdg(
     return OK;
 }
 
-void Sprites_Free(SPRITE_BANK *const bank, const ALLOCATOR *const allocator)
-{
-    if (bank->pixels != nullptr) {
-        Allocator_Free(
-            allocator, (void *)bank->pixels,
-            (size_t)bank->width * bank->height * bank->count
-                * sizeof(*bank->pixels));
-    }
-    memset(bank, 0, sizeof(*bank));
-}
-
 RESULT Sprites_LoadPatterns(
     READER *const reader, const ALLOCATOR *const allocator,
     const uint16_t tiny_first, const uint16_t tiny_count,
@@ -167,17 +156,6 @@ RESULT Sprites_LoadPatterns(
     };
     memcpy(out->palette, source.palette, sizeof(out->palette));
     return OK;
-}
-
-void Sprites_FreePatterns(
-    PATTERN_BANK *const bank, const ALLOCATOR *const allocator)
-{
-    if (bank->bytes != nullptr) {
-        Allocator_Free(
-            allocator, (void *)bank->bytes,
-            (size_t)bank->width * bank->height / 8 * 5 * bank->count);
-    }
-    memset(bank, 0, sizeof(*bank));
 }
 
 RESULT Sprites_LoadTiles(
@@ -231,16 +209,6 @@ RESULT Sprites_LoadTiles(
     tiles.pixels = pixels;
     *out = tiles;
     return OK;
-}
-
-void Sprites_FreeTiles(
-    TILE_IMAGES *const tiles, const ALLOCATOR *const allocator)
-{
-    if (tiles->pixels != nullptr) {
-        Allocator_Free(
-            allocator, (void *)tiles->pixels, (size_t)tiles->count * 256);
-    }
-    memset(tiles, 0, sizeof(*tiles));
 }
 
 RESULT Sprites_LoadMasks(READER *const reader, TRANSITION_MASKS *const out)

@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
@@ -16,6 +15,7 @@
 #include "th04/session.h"
 #include "th04/wait.h"
 
+#include "core/base/arena.h"
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
 #include "pc98/zun/palette.h"
@@ -24,7 +24,7 @@
 
 static VFS *m_Files;
 static TEXT_FONT m_Font;
-static TEST_ALLOCATOR m_Memory;
+static ARENA m_Memory;
 static SESSION *m_Session;
 static TEXT_GLYPH m_Gaiji[256];
 static AUDIO m_Audio;
@@ -133,16 +133,6 @@ RESULT Pictures_Load(
     return OK;
 }
 
-void Pictures_Free(PI_IMAGE *const picture, const ALLOCATOR *const allocator)
-{
-    if (picture->pixels != nullptr) {
-        Allocator_Free(
-            allocator, picture->pixels,
-            (size_t)picture->width * picture->height);
-    }
-    memset(picture, 0, sizeof(*picture));
-}
-
 static bool M_Contains(const VFS_SOURCE *source, const char *const path)
 {
     return Str_StartsWith(path, "op/");
@@ -219,7 +209,7 @@ static void M_Init(void)
     CHECK(Result_Ignore(Fonts_Load(&m_Font)));
     m_Files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(m_Files, "", &m_Source, 0);
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Wait_BeginApplication();
@@ -235,8 +225,7 @@ static void M_Init(void)
 
 static void M_Free(void)
 {
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
-    CHECK_EQ_INT(m_Memory.size_errors, 0);
+    Arena_Free(&m_Memory);
     Text_ShutdownRam();
     Video_Shutdown();
     Fonts_Free(&m_Font);
@@ -289,7 +278,8 @@ static unsigned M_Cutscene(const INPUT_SAMPLE *const sample)
 {
     CUTSCENE_ASSETS *const assets = &fake_Assets.cutscene;
     CHECK(Result_Log(
-        CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, assets),
+        CutsceneAssets_Load(
+            m_Files, &m_Font, Arena_Allocator(&m_Memory), assets),
         LOG_LEVEL_ERROR));
     const unsigned opens = m_Opens;
     M_Begin(&g_SceneCutscene, SCENE_MAINE, sample);
@@ -299,7 +289,6 @@ static unsigned M_Cutscene(const INPUT_SAMPLE *const sample)
 static void M_CutsceneEnd(void)
 {
     g_SceneCutscene.end(SCENE_STAFF_ROLL);
-    CutsceneAssets_Free(&fake_Assets.cutscene, &m_Memory.allocator);
 }
 
 TEST(cutscene_uses_fixed_quarter_stride_and_owned_row400_scratch)
@@ -451,30 +440,26 @@ TEST(cutscene_force_effect_aliases_and_raw_fade_boundary)
     M_Free();
 }
 
-TEST(ending_loaders_release_partial_resources)
+TEST(ending_loaders_report_missing_and_short_files)
 {
     M_Init();
     CUTSCENE_ASSETS cutscene;
     m_Missing = "op/_ED101.TXT";
-    CHECK(!Result_Ignore(
-        CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &cutscene)));
-    CHECK(cutscene.data == nullptr);
+    CHECK(!Result_Ignore(CutsceneAssets_Load(
+        m_Files, &m_Font, Arena_Allocator(&m_Memory), &cutscene)));
     STAFF_ROLL_ASSETS staff;
     m_Missing = "op/SFF9B.CDG";
     CHECK(!Result_Ignore(
-        StaffRollAssets_Load(m_Files, &m_Memory.allocator, &staff)));
-    CHECK(staff.data == nullptr);
+        StaffRollAssets_Load(m_Files, Arena_Allocator(&m_Memory), &staff)));
     VERDICT_ASSETS verdict;
     m_Missing = nullptr;
     m_ShortCommentary = true;
-    CHECK(!Result_Ignore(
-        VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &verdict)));
-    CHECK(verdict.data == nullptr);
+    CHECK(!Result_Ignore(VerdictAssets_Load(
+        m_Files, &m_Font, Arena_Allocator(&m_Memory), &verdict)));
     CONGRATULATIONS_ASSETS congratulations;
     m_Missing = "op/CONG14.PI";
     CHECK(!Result_Ignore(CongratulationsAssets_Load(
-        m_Files, &m_Memory.allocator, &congratulations)));
-    CHECK(congratulations.data == nullptr);
+        m_Files, Arena_Allocator(&m_Memory), &congratulations)));
     M_Free();
 }
 
@@ -482,8 +467,8 @@ TEST(verdict_publishes_completion_only_during_drawing)
 {
     M_Init();
     VERDICT_ASSETS *const assets = &fake_Assets.verdict;
-    CHECK(Result_Ignore(
-        VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, assets)));
+    CHECK(Result_Ignore(VerdictAssets_Load(
+        m_Files, &m_Font, Arena_Allocator(&m_Memory), assets)));
     m_Session->score[7] = 255;
     const unsigned opens = m_Opens;
     const INPUT_SAMPLE empty = {};
@@ -508,7 +493,6 @@ TEST(verdict_publishes_completion_only_during_drawing)
     CHECK(M_Done());
     CHECK_EQ_INT(m_Opens, opens);
     g_SceneVerdict.end(SCENE_CONGRATULATIONS);
-    VerdictAssets_Free(assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -516,8 +500,8 @@ TEST(congratulations_uses_extra_sequence_and_requires_release_then_press)
 {
     M_Init();
     CONGRATULATIONS_ASSETS *const assets = &fake_Assets.congratulations;
-    CHECK(Result_Ignore(
-        CongratulationsAssets_Load(m_Files, &m_Memory.allocator, assets)));
+    CHECK(Result_Ignore(CongratulationsAssets_Load(
+        m_Files, Arena_Allocator(&m_Memory), assets)));
     m_Session->end_sequence = END_SEQUENCE_EXTRA;
     m_Session->stage = STAGE_ONE;
     m_Session->character = CHARACTER_MARISA;
@@ -546,7 +530,6 @@ TEST(congratulations_uses_extra_sequence_and_requires_release_then_press)
     M_Step(&g_SceneCongratulations, &empty);
     CHECK(M_Done());
     g_SceneCongratulations.end(SCENE_VERDICT);
-    CongratulationsAssets_Free(assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -555,7 +538,7 @@ TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
     M_Init();
     STAFF_ROLL_ASSETS *const assets = &fake_Assets.staff_roll;
     CHECK(Result_Ignore(
-        StaffRollAssets_Load(m_Files, &m_Memory.allocator, assets)));
+        StaffRollAssets_Load(m_Files, Arena_Allocator(&m_Memory), assets)));
     m_Audio.music = MUSIC_FM86;
     M_Begin(&g_SceneStaffRoll, SCENE_CUTSCENE, nullptr);
     for (unsigned edge = 0; edge < 240; edge++) {
@@ -588,7 +571,6 @@ TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
     CHECK(M_Failed());
     CHECK_EQ_INT(m_Songs, 2);
     g_SceneStaffRoll.end(SCENE_VERDICT);
-    StaffRollAssets_Free(assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -618,19 +600,18 @@ TEST(cutscene_and_staff_roll_scenes_open_the_next_screen)
     m_PictureWidth = 320;
     m_Script = "\\p,P.PI \\=1\\$";
     CUTSCENE_ASSETS *const cutscene = &fake_Assets.cutscene;
-    CHECK(Result_Ignore(
-        CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, cutscene)));
+    CHECK(Result_Ignore(CutsceneAssets_Load(
+        m_Files, &m_Font, Arena_Allocator(&m_Memory), cutscene)));
     const INPUT_SAMPLE cancel = { .cancel = true };
     M_SceneRun(&cancel);
     CHECK(Result_Ignore(g_SceneCutscene.begin(SCENE_MAINE)));
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_STAFF_ROLL);
     g_SceneCutscene.end(SCENE_STAFF_ROLL);
-    CutsceneAssets_Free(cutscene, &m_Memory.allocator);
 
     STAFF_ROLL_ASSETS *const staff = &fake_Assets.staff_roll;
     CHECK(Result_Ignore(
-        StaffRollAssets_Load(m_Files, &m_Memory.allocator, staff)));
+        StaffRollAssets_Load(m_Files, Arena_Allocator(&m_Memory), staff)));
     m_Audio.music = MUSIC_FM86;
     M_SceneRun(nullptr);
     CHECK(Result_Ignore(g_SceneStaffRoll.begin(SCENE_CUTSCENE)));
@@ -645,7 +626,6 @@ TEST(cutscene_and_staff_roll_scenes_open_the_next_screen)
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_VERDICT);
     g_SceneStaffRoll.end(SCENE_VERDICT);
-    StaffRollAssets_Free(staff, &m_Memory.allocator);
     M_Free();
 }
 
@@ -669,8 +649,8 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
 {
     M_Init();
     VERDICT_ASSETS *const verdict = &fake_Assets.verdict;
-    CHECK(Result_Ignore(
-        VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, verdict)));
+    CHECK(Result_Ignore(VerdictAssets_Load(
+        m_Files, &m_Font, Arena_Allocator(&m_Memory), verdict)));
     m_Session->score[7] = 255;
     const INPUT_SAMPLE empty = {};
     const INPUT_SAMPLE pressed = { .shot = true };
@@ -692,11 +672,10 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     M_CheckNext(scene, END_SEQUENCE_BAD, 1, delay, 4);
     M_CheckNext(scene, END_SEQUENCE_SCORE, 1, SCENE_EVENT_RETURN_OPENING, 4);
     g_SceneVerdict.end(SCENE_CONGRATULATIONS);
-    VerdictAssets_Free(verdict, &m_Memory.allocator);
 
     CONGRATULATIONS_ASSETS *const congrats = &fake_Assets.congratulations;
-    CHECK(Result_Ignore(
-        CongratulationsAssets_Load(m_Files, &m_Memory.allocator, congrats)));
+    CHECK(Result_Ignore(CongratulationsAssets_Load(
+        m_Files, Arena_Allocator(&m_Memory), congrats)));
     m_Session->end_sequence = END_SEQUENCE_EXTRA;
     m_Session->stage = STAGE_ONE;
     m_Session->character = CHARACTER_MARISA;
@@ -716,6 +695,5 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     M_CheckNext(next, END_SEQUENCE_EXTRA, 1, SCENE_EVENT_OPEN_VERDICT, 0);
     M_CheckNext(next, END_SEQUENCE_GOOD, 1, delay, 4);
     g_SceneCongratulations.end(SCENE_VERDICT);
-    CongratulationsAssets_Free(congrats, &m_Memory.allocator);
     M_Free();
 }

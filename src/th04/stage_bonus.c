@@ -177,30 +177,7 @@ RESULT StageBonus_Load(
     STAGE_BONUS_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(font, allocator, out);
-    if (!IS_OK(result)) {
-        StageBonus_Free(out, allocator);
-    }
-    return result;
-}
-
-void StageBonus_Free(
-    STAGE_BONUS_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    Fonts_FreeText(&assets->stage, allocator);
-    Fonts_FreeText(&assets->power, allocator);
-    Fonts_FreeText(&assets->dream, allocator);
-    Fonts_FreeText(&assets->graze, allocator);
-    Fonts_FreeText(&assets->point, allocator);
-    Fonts_FreeText(&assets->total, allocator);
-    Fonts_FreeText(&assets->bomb_extend, allocator);
-    Fonts_FreeText(&assets->all_clear, allocator);
-    for (size_t i = 0; i < ARRAY_SIZE(assets->lives); i++) {
-        Fonts_FreeText(&assets->lives[i], allocator);
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(assets->modifiers); i++) {
-        Fonts_FreeText(&assets->modifiers[i], allocator);
-    }
+    return M_Load(font, allocator, out);
 }
 
 void StageBonus_AwardClear(

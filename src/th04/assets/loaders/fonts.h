@@ -36,8 +36,6 @@ RESULT Fonts_LoadText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);
 
-void Fonts_FreeText(FONTS_TEXT *text, const ALLOCATOR *allocator);
-
 // Resolves a Unicode character through the text RAM font selectors.
 RESULT Fonts_LoadTramGlyph(
     const TEXT_FONT *font, uint32_t code_point, TEXT_GLYPH *out);

@@ -129,16 +129,6 @@ RESULT Fonts_LoadText(
     return OK;
 }
 
-void Fonts_FreeText(FONTS_TEXT *const text, const ALLOCATOR *const allocator)
-{
-    if (text->glyphs != nullptr) {
-        Allocator_Free(
-            allocator, (void *)text->glyphs,
-            (size_t)text->count * sizeof(*text->glyphs));
-    }
-    memset(text, 0, sizeof(*text));
-}
-
 RESULT Fonts_LoadTramGlyph(
     const TEXT_FONT *const font, const uint32_t code_point,
     TEXT_GLYPH *const out)

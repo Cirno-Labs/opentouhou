@@ -82,17 +82,16 @@ typedef struct {
 extern const TRANSITION *const g_Transition;
 
 // Reads 2048 bytes from TXT.BB and 1024 from TXT2.BB in the main namespace,
-// allowing trailing data. Resolves compiled title text once. Leaves out
-// empty on failure and releases partial allocations.
+// allowing trailing data. Resolves compiled title text once. The
+// allocator keeps all storage, including partial loads.
 RESULT Transition_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     TRANSITION_ASSETS *out);
-void Transition_Free(TRANSITION_ASSETS *assets, const ALLOCATOR *allocator);
 
 void Transition_Begin(void);
 void Transition_End(void);
 
-// Borrows assets until replacement or End, before Free. Selects entry and
+// Borrows assets until replacement or End. Selects entry and
 // disables the popup while retaining all process clocks and popup payload.
 void Transition_StartStage(
     const TRANSITION_ASSETS *assets, STAGE stage, CHARACTER character);

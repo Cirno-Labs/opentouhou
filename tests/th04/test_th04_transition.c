@@ -1,8 +1,9 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "th04/background.h"
 #include "th04/display/text.h"
 #include "th04/transition.h"
+
+#include "core/base/arena.h"
 
 static BACKGROUND m_Background;
 
@@ -14,7 +15,7 @@ static bool m_Truncated;
 static size_t m_OpenCount;
 static TEXT_FONT m_Font;
 static TRANSITION_ASSETS m_Assets;
-static TEST_ALLOCATOR m_Memory;
+static ARENA m_Memory;
 static size_t m_DrawCount;
 static size_t m_InvalidCount;
 static uint8_t m_FirstCel;
@@ -90,7 +91,7 @@ static VFS *M_Files(void)
 
 static void M_PrepareAssets(void)
 {
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     m_Truncated = false;
     m_OpenCount = 0;
     for (size_t i = 0; i < sizeof(m_MaskOut); i++) {
@@ -106,8 +107,8 @@ static void M_PrepareAssets(void)
     Reader_Close(&reader);
     Mem_Free(rom);
     VFS *const files = M_Files();
-    CHECK(Result_Ignore(
-        Transition_Load(files, &m_Font, &m_Memory.allocator, &m_Assets)));
+    CHECK(Result_Ignore(Transition_Load(
+        files, &m_Font, Arena_Allocator(&m_Memory), &m_Assets)));
     Vfs_Destroy(files);
     memset(&m_Background, 0, sizeof(m_Background));
     m_DrawCount = 0;
@@ -120,11 +121,8 @@ static void M_PrepareAssets(void)
 static void M_FreeAssets(void)
 {
     Transition_End();
-    Transition_Free(&m_Assets, &m_Memory.allocator);
-    Transition_Free(&m_Assets, &m_Memory.allocator);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
-    CHECK_EQ_INT(m_Memory.size_errors, 0);
     Fonts_Free(&m_Font);
+    Arena_Free(&m_Memory);
     Text_ShutdownRam();
 }
 
@@ -435,21 +433,19 @@ TEST(popup_overhang_erasure_keeps_the_multicharacter_jis_pair)
     M_FreeAssets();
 }
 
-TEST(truncated_masks_and_unavailable_fonts_leave_assets_empty)
+TEST(truncated_masks_and_unavailable_fonts_fail_the_load)
 {
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     m_Truncated = true;
     VFS *const files = M_Files();
     const TEXT_FONT font = {};
     CHECK(!Result_Ignore(
-        Transition_Load(files, &font, &m_Memory.allocator, &m_Assets)));
+        Transition_Load(files, &font, Arena_Allocator(&m_Memory), &m_Assets)));
     CHECK_EQ_INT(m_Assets.masks.bytes[0][0], 0);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
     m_Truncated = false;
     CHECK(!Result_Ignore(
-        Transition_Load(files, &font, &m_Memory.allocator, &m_Assets)));
+        Transition_Load(files, &font, Arena_Allocator(&m_Memory), &m_Assets)));
     CHECK_EQ_INT(m_Assets.stage_titles[0].count, 0);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
-    Transition_Free(&m_Assets, &m_Memory.allocator);
     Vfs_Destroy(files);
+    Arena_Free(&m_Memory);
 }

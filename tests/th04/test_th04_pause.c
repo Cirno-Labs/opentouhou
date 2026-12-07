@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "th04/assets/loaders/fonts.h"
@@ -10,9 +9,11 @@
 #include "th04/scenes/pause.h"
 #include "th04/wait.h"
 
+#include "core/base/arena.h"
+
 static TEXT_FONT m_Font;
 static PAUSE_ASSETS m_Assets;
-static TEST_ALLOCATOR m_Memory;
+static ARENA m_Memory;
 static const uint8_t m_EraseRows[] = { 12, 14, 15 };
 
 static unsigned m_Resumes;
@@ -39,7 +40,7 @@ static uint16_t M_Gaiji(const uint8_t glyph)
 
 static void M_Prepare(const uint16_t inherited)
 {
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     uint8_t *const rom = Mem_AllocZ(288768);
     READER reader;
     Reader_OpenBuffer(&reader, rom, 288768, nullptr);
@@ -47,7 +48,7 @@ static void M_Prepare(const uint16_t inherited)
     Reader_Close(&reader);
     Mem_Free(rom);
     CHECK(Result_Ignore(
-        PauseAssets_Load(&m_Font, &m_Memory.allocator, &m_Assets)));
+        PauseAssets_Load(&m_Font, Arena_Allocator(&m_Memory), &m_Assets)));
     CHECK_EQ_INT(m_Assets.blank_row.count, 4);
     Text_InitRam();
     Wait_BeginApplication();
@@ -59,11 +60,8 @@ static void M_Prepare(const uint16_t inherited)
 static void M_End(void)
 {
     g_ScenePause.end(SCENE_GAMEPLAY);
-    PauseAssets_Free(&m_Assets, &m_Memory.allocator);
-    PauseAssets_Free(&m_Assets, &m_Memory.allocator);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
-    CHECK_EQ_INT(m_Memory.size_errors, 0);
     Fonts_Free(&m_Font);
+    Arena_Free(&m_Memory);
     Text_ShutdownRam();
 }
 
@@ -245,17 +243,16 @@ TEST(inactive_clock_uses_host_raw_poll_but_never_completes_menu_delay)
     M_End();
 }
 
-TEST(failed_load_is_empty_and_free_is_safe)
+TEST(failed_load_leaves_the_blank_row_empty)
 {
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     const TEXT_FONT missing = {};
     PAUSE_ASSETS assets = {};
     CHECK(!Result_Ignore(
-        PauseAssets_Load(&missing, &m_Memory.allocator, &assets)));
+        PauseAssets_Load(&missing, Arena_Allocator(&m_Memory), &assets)));
     CHECK(assets.blank_row.glyphs == nullptr);
     CHECK_EQ_INT(assets.blank_row.count, 0);
-    PauseAssets_Free(&assets, &m_Memory.allocator);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
+    Arena_Free(&m_Memory);
 }
 
 TEST(scene_closes_and_resumes_gameplay_with_the_choice)
