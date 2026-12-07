@@ -1,0 +1,231 @@
+opentouhou th04
+===============
+
+oth04 is an unofficial native port of the PC-98 game 東方幻想郷 ~
+Lotus Land Story (Touhou 4) for Windows, Linux and macOS, faithful
+frame for frame. It needs your own copy of the game data to run.
+
+
+Differences from the original
+-----------------------------
+
+The program plays as the original game does, and your scores keep the
+format of the original. Beyond the original, it has:
+
+- Native packages for Windows, Linux and macOS, with no PC-98
+  emulator.
+- The game data read from the game folder, a zip of it, or a PC-98
+  hard disk image.
+- Settings in config.ini, taken from MIKO.CFG on the first start.
+- Rebindable keys, gamepad and joystick buttons.
+- Sharp, smooth or integer scaling of the screen to any window size,
+  and full screen with F11 or Alt+Enter.
+- Screenshots in PNG or JPEG with F12 or Print Screen.
+- Portable mode, and --user-dir to keep your files in another folder.
+- The bundled Shinonome 16 font for the text of the PC-98 font ROM, or
+  your own dump of the ROM.
+- Updates through othpatch.
+- A message box when the game cannot start, and a log of the last
+  start.
+
+The program has no MIDI output: choose an FM music setting to hear
+music.
+
+
+Installing
+----------
+
+Keep the original game files together in one folder. Put the files of
+the package beside them, next to 幻想郷ED.DAT and 東方幻想.郷:
+
+- Windows: oth04.exe and othpatch.exe
+- Linux: oth04.AppImage and othpatch. If they do not start, make them
+  executable.
+- macOS: oth04.app and othpatch
+
+Then start the program. It keeps new settings and scores in your user
+folder and reads the original game files without changing them. Keep
+othpatch beside the program, under its supplied name.
+
+In the commands below, use oth04.exe and othpatch.exe on Windows,
+./oth04.AppImage and ./othpatch on Linux, or ./othpatch on macOS.
+
+On macOS, the program has no developer signature, and macOS runs a
+downloaded program from a temporary copy that cannot see the files
+beside it. Before the first start, open Terminal in the game folder
+and type:
+
+    xattr -dr com.apple.quarantine oth04.app othpatch
+
+To keep the program in a different folder, give it the game folder:
+
+    oth04 --data <folder of the game>
+
+On macOS, the program inside oth04.app takes the arguments:
+
+    oth04.app/Contents/MacOS/oth04 --data <folder of the game>
+
+--data also takes a zip of the game folder, or a PC-98 hard disk image
+(.hdi), bare or in a zip. The program reads these without unpacking
+them.
+
+To see all arguments and the folders that the program uses, type:
+
+    oth04 --help
+
+The program draws PC-98 text in the bundled Shinonome 16 font. To use
+your own font ROM dump, put it in opentouhou/fonts/ in the game
+folder: FONT.ROM as T98Tools makes it, or NEC.BMP, ANEX86.BMP or
+FREECG98.BMP in Anex86's format. The program takes the first that it
+finds, in that order.
+
+The package also includes oth04_readme.txt and oth04_licenses.txt.
+Their names keep them separate from the original game's documents.
+
+
+Your files
+----------
+
+The program keeps your files in your user folder:
+
+- config.ini, the settings
+- GENSOU.SCR, the scores and the clear records that unlock Extra
+- screenshots/
+- oth04.log, the log of the last start. Send it with a bug report.
+
+The user folder is:
+
+- Windows: %APPDATA%\opentouhou\th04\
+- Linux: ~/.local/share/opentouhou/th04/
+- macOS: ~/Library/Application Support/opentouhou/th04/
+
+On Linux, $XDG_DATA_HOME replaces ~/.local/share when it is set.
+
+On the first start without a config.ini, the program imports valid
+settings from MIKO.CFG in the game folder, when present. Until the
+user folder has a GENSOU.SCR, it reads the scores from GENSOU.SCR in
+the game folder. It creates GENSOU.SCR in the user folder and writes
+new scores there. The score file has the original game's format. The
+original settings and scores stay unchanged.
+
+To use a different user folder, start the program with:
+
+    oth04 --user-dir <folder>
+
+
+Portable mode
+-------------
+
+Put an empty file named portable.txt beside the program. The program
+then keeps your files in userdata/ beside it. --user-dir overrides
+this folder.
+
+
+Keys
+----
+
+- Arrow keys or keypad direction keys: move. Keypad 7, 9, 1 and 3
+  move diagonally.
+- Z or Space: shoot. X: use a bomb when one is available. Hold Shift
+  to move at half speed.
+- Return, Z or Space: confirm a menu choice. Up and Down select a
+  row; Left and Right change an option. Escape returns from menus.
+- At selection, the arrows choose the character, Reimu or Marisa,
+  and the shot type, A or B.
+- Escape during play: pause. Up and Down select resume or quit, and
+  Return, Z or Space confirms. Escape resumes, and Q leaves the game
+  at once.
+- During high-score name entry, the arrows select a character and
+  Return, Z or Space enters it. X erases. Choose the end mark, or
+  press Escape, to finish the name.
+- Any key other than Shift ends a demo.
+- F11 or Alt+Enter: switch between window and full screen.
+- F12 or Print Screen: save a screenshot.
+
+On a gamepad, the directional pad or left stick moves, south shoots,
+east uses a bomb, the left shoulder moves at half speed, start
+confirms and back pauses or returns. A joystick moves with its hat or
+axes, and buttons 0, 1 and 2 shoot, use a bomb and move at half
+speed. Change bindings in the [input.keyboard], [input.gamepad] and
+[input.joystick] sections of config.ini.
+
+Clear the game on Normal or a harder rank without continuing to
+unlock Extra.
+
+
+Settings
+--------
+
+config.ini holds the video, screenshot, input and game settings.
+The Options menu changes the [game] settings.
+
+- [game] rank: the difficulty, easy, normal, hard or lunatic; normal
+  by default.
+- [game] lives: 1 to 6, 3 by default.
+- [game] bombs: 0 to 2, 2 by default.
+- [game] music: fm86 by default, as on the PC-9801-86 board with six
+  FM voices and rhythm; fm26, as on the PC-9801-26K board with three
+  FM voices and SSG drums; or off.
+- [game] sound_effects: fm by default, beep for the PC-98 beeper, or
+  off.
+- [game] turbo: true by default; false selects the original's slow
+  mode.
+- [game] setup_complete: false until the sound setup of the first
+  start is done. false shows that setup again.
+- [video] fullscreen: false by default. F11 and Alt+Enter change it.
+- [video] scaling: sharp, smooth or integer. sharp is the default;
+  smooth softens edges, and integer uses whole multiples of 640x400
+  with a black border.
+- [screenshot] resolution: native or window, native by default.
+  format: png or jpg, png by default. jpeg_quality: 1 to 100, 90 by
+  default.
+
+
+Updates
+-------
+
+Keep othpatch beside the game, under its supplied name. Each run
+checks for newer releases of the games beside it and of othpatch,
+and asks before installing them:
+
+    othpatch
+
+To accept available updates without a question:
+
+    othpatch --update
+
+Development builds are never replaced by release updates. Updates
+keep your settings and scores. For folder details or all arguments:
+
+    othpatch --verbose
+    othpatch --help
+
+
+Credits
+-------
+
+- ZUN: the original game, characters, art and music.
+- SDL, SDL_ttf, FreeType, HarfBuzz, FFmpeg, libjpeg-turbo, zlib, curl
+  and Mbed TLS: libraries used by the game and updater.
+- Shinonome 16 (東雲フォント): the bundled text font, by Yasuyuki
+  Furukawa and the /efont/ project.
+- KAJA: PMD and its documentation.
+- libvgm contributors, including Jarek Burczynski, Tatsuyuki Satoh,
+  Couriersud and Hiromitsu Shioya: the OPNA sound cores and recreated
+  rhythm data.
+
+Special thanks to the projects behind this port:
+
+- N0zoM1z0: the reconstructed TH04 source this port was based on.
+  https://github.com/N0zoM1z0/th04
+- nmlgc and the ReC98 contributors: the reconstruction work behind
+  that source.
+  https://github.com/nmlgc/ReC98
+- Koizuka and contributors: master.lib; やなぎさわ and BERO: PiLoad.
+  The port reproduces both.
+
+Source and documentation:
+https://github.com/Cirno-Labs/opentouhou
+Full licensing details are in oth04_licenses.txt.
+
+This is an unofficial port, not endorsed by ZUN.

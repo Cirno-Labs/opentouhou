@@ -87,11 +87,28 @@ th04_main_lib = static_library(
   link_with: [pc98_scene_strategy_lib, shell_scene_lib],
 )
 
+th04_sources = [files('entry.c')]
+if host_machine.system() == 'windows'
+  th04_sources += import('windows').compile_resources(
+    'th04.rc',
+    args: ['--include-dir', meson.current_build_dir(),
+           '--include-dir', meson.project_source_root() / 'tools/packaging/th04'],
+    depends: th04_version,
+    depend_files: files('../../tools/packaging/th04/icon.ico'),
+  )
+endif
+
 games += {
   'th04': {
-    'sources': [files('entry.c')],
-    'fonts': ['fonts/shnmk16.bdf',
-    'fonts/shnm8x16r.bdf'],
+    'sources': th04_sources,
+    'title': '東方幻想郷',
+    'title_en': 'Touhou 04',
+    'subtitle_en': 'Lotus Land Story',
+    'hdi': true,
+    'fonts': [
+      'fonts/shnmk16.bdf',
+      'fonts/shnm8x16r.bdf',
+    ],
     'link_with': [th04_main_lib, th04_lib],
   },
 }

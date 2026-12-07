@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Touhou 4: Lotus Land Story
+Name[ja]=東方幻想郷 ~ Lotus Land Story
+Comment=Play Touhou 4 with your original game data
+Exec=oth04
+Icon=th04
+Categories=Game;ArcadeGame;
+Terminal=false
