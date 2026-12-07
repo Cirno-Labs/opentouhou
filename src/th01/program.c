@@ -9,7 +9,6 @@
 #include "th01/gameplay.h"
 #include "th01/high_scores.h"
 #include "th01/input.h"
-#include "th01/name_entry.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
 #include "th01/scenes/title.h"
@@ -161,7 +160,6 @@ static void M_Shutdown(void)
     Arena_Free(&m_Arena);
     Text_ShutdownRam();
     Video_Shutdown();
-    NameEntry_End();
     memset(&m_Assets, 0, sizeof(m_Assets));
 }
 
