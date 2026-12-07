@@ -126,7 +126,7 @@ TEST(scene_wait_matches_driver_phase_across_start_counter_wrap_and_fades)
             Audio_StartSong();
             M_Advance(
                 &fixture, (uint32_t)((uint64_t)counts[count] * 737280 / 832));
-            const uint8_t speed = count % 2 == 0 ? 15 : 40;
+            const int8_t speed = count % 2 == 0 ? 15 : 40;
             Audio_FadeSong(speed);
             const uint32_t blocks[] = { 1, 0, 137, 800, 2047 };
             uint32_t remaining = boundaries[phase][count].frames - 1;

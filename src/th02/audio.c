@@ -236,12 +236,12 @@ void Audio_SwitchSong(const MUSIC_ID song)
     Audio_StartSong();
 }
 
-void Audio_FadeSong(const uint8_t speed)
+void Audio_FadeSong(const int8_t speed)
 {
-    ASSERT(speed != 0 && speed < 128);
+    ASSERT(speed > 0);
     if (m_AudioClock.pmd != nullptr && m_Music.on) {
-        m_Music.fade.speed = speed;
-        Pmd_Fade(m_AudioClock.pmd, (int8_t)speed);
+        m_Music.fade.speed = (uint8_t)speed;
+        Pmd_Fade(m_AudioClock.pmd, speed);
     }
 }
 

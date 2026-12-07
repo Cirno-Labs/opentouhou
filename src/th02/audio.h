@@ -58,7 +58,7 @@ void Audio_StopSong(void);
 void Audio_SwitchSong(MUSIC_ID song);
 
 // Fades the song out at speed 1..127 while the music is on.
-void Audio_FadeSong(uint8_t speed);
+void Audio_FadeSong(int8_t speed);
 
 // Reports whether the fade reached silence; true while unbound.
 bool Audio_IsSongFaded(void);

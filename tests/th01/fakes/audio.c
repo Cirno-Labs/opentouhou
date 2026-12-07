@@ -39,7 +39,7 @@ void Audio_StartSong(void)
     Fake_Called("Audio_StartSong");
 }
 
-void Audio_FadeSong(const uint8_t speed)
+void Audio_FadeSong(const int8_t speed)
 {
     Fake_Called("Audio_FadeSong");
 }
@@ -62,7 +62,7 @@ void Audio_ForceStartSong(void)
     fake_Audio.plays++;
 }
 
-void Audio_ForceFadeSong(const uint8_t speed)
+void Audio_ForceFadeSong(const int8_t speed)
 {
     Fake_Called("Audio_ForceFadeSong");
     fake_Audio.fades++;

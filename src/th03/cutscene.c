@@ -336,7 +336,7 @@ static void M_Command(
         M_Fade(PALETTE_WHITE_OUT, op->value);
         break;
     case CUTSCENE_MUSIC_FADE:
-        Audio_FadeSong(op->value);
+        Audio_FadeSong((int8_t)op->value);
         break;
     case CUTSCENE_GAIJI:
         for (int32_t page = 1; page >= 0; page--) {

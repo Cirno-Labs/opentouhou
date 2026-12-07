@@ -110,6 +110,8 @@ RESULT Audio_FindSong(const char *name, MUSIC_ID *out);
 RESULT Audio_LoadSong(MUSIC_ID song);
 void Audio_StartSong(void);
 void Audio_StopSong(void);
+
+// Fades out at a positive PMD speed and in at a negative one.
 void Audio_FadeSong(int8_t speed);
 
 // Reports whether music and effects are enabled.
