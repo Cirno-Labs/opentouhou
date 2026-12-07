@@ -112,10 +112,11 @@ static struct {
     bool stage_started;
 } m_Gameplay;
 
-static const char *const m_Songs[7][2] = {
-    { "ST00", "ST10" }, { "ST01", "ST01" }, { "ST02", "ST02" },
-    { "ST03", "ST03" }, { "ST04", "ST04" }, { "ST05", "ST05" },
-    { "ST06", "ST06" },
+static const MUSIC_ID m_Songs[7][2] = {
+    { MUSIC_ST00, MUSIC_ST10 }, { MUSIC_ST01, MUSIC_ST01 },
+    { MUSIC_ST02, MUSIC_ST02 }, { MUSIC_ST03, MUSIC_ST03 },
+    { MUSIC_ST04, MUSIC_ST04 }, { MUSIC_ST05, MUSIC_ST05 },
+    { MUSIC_ST06, MUSIC_ST06 },
 };
 
 static const TEXT_GLYPH m_Space = { .selector = ' ', .advance = 8 };

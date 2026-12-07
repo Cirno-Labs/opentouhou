@@ -268,7 +268,7 @@ static RESULT M_Start(void)
         Saves_MarkCleared(session->shot);
     }
     Audio_StopSong();
-    MUST(Audio_LoadSong("name"));
+    MUST(Audio_LoadSong(MUSIC_NAME));
     Audio_StartSong();
     Fade_Begin(&m_Registration.fade, PALETTE_BLACK_IN, 2);
     m_Registration.phase = REGISTRATION_FADE_IN;

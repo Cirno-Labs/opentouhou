@@ -85,7 +85,7 @@ TEST(effect_priority_inclusive_duration_reset_and_music_off)
 TEST(arrangement_switches_change_music_without_reinstalling_the_board)
 {
     M_Begin(PMD_BOARD_86, &m_Settings);
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     PMD *const driver = FakeAudioOutput_GetDriver();
     const PMD_SONG *const fm86 = driver->sequence.music;
     Audio_StartSong();
@@ -94,7 +94,7 @@ TEST(arrangement_switches_change_music_without_reinstalling_the_board)
     SETTINGS settings = m_Settings;
     settings.bgm = 1;
     CHECK(Result_Ignore(Audio_Configure(&settings)));
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     CHECK(driver->sequence.music != fm86);
     CHECK_EQ_INT(driver->board, PMD_BOARD_86);
     CHECK_EQ_INT(driver->effect.channel.fm.channel, 5);
@@ -108,7 +108,7 @@ TEST(arrangement_switches_change_music_without_reinstalling_the_board)
 TEST(output_failure_completes_simulation_time_before_retry)
 {
     M_Begin(PMD_BOARD_86, &m_Settings);
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     Audio_StartSong();
     FakeAudioOutput_FailNextRender();
     CHECK(!Result_Ignore(Audio_Advance(100000000)));
@@ -142,7 +142,7 @@ TEST(disabling_effects_freezes_the_pending_hold_until_reenabled)
 TEST(exact_measure_deadline_and_decreasing_time_admission)
 {
     M_Begin(PMD_BOARD_86, &m_Settings);
-    CHECK(Result_Ignore(Audio_LoadSong("SAME")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     Audio_StartSong();
     CHECK(Result_Ignore(Audio_Advance(73846153)));
     CHECK_EQ_INT(Audio_GetSongMeasure(), 0);
@@ -181,7 +181,7 @@ TEST(service_deadline_rounds_up_and_survives_process_changes)
 static uint64_t M_Schedule(const bool split)
 {
     M_Begin(PMD_BOARD_86, &m_Settings);
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     Audio_StartSong();
     Audio_PlayEffect(4);
     Audio_UpdateEffects();
@@ -208,7 +208,7 @@ TEST(deadline_driven_service_preserves_music_and_effect_pcm)
 {
     const uint64_t expected = M_Schedule(false);
     M_Begin(PMD_BOARD_86, &m_Settings);
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     Audio_StartSong();
     Audio_PlayEffect(4);
     Audio_UpdateEffects();
@@ -231,7 +231,7 @@ TEST(deadline_driven_service_preserves_music_and_effect_pcm)
 TEST(process_changes_keep_resident_song_clock_and_use_separate_namespaces)
 {
     M_Begin(PMD_BOARD_86, &m_Settings);
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     Audio_StartSong();
     CHECK(Result_Ignore(Audio_Advance(100000000)));
     PMD *const driver = FakeAudioOutput_GetDriver();
@@ -242,7 +242,7 @@ TEST(process_changes_keep_resident_song_clock_and_use_separate_namespaces)
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_MAIN, &m_Settings)));
     CHECK(driver->sequence.music == opening);
     CHECK(Audio_GetSongMeasure() > measure);
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     CHECK(driver->sequence.music != opening);
     Audio_StartSong();
     CHECK(Result_Ignore(Audio_Advance(150000000)));
@@ -253,7 +253,7 @@ TEST(process_changes_keep_resident_song_clock_and_use_separate_namespaces)
     CHECK(Result_Ignore(Audio_Advance(160000000)));
     Audio_EndProcess();
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &m_Settings)));
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     CHECK(driver->sequence.music == opening);
     CHECK_EQ_INT(
         Opna_Time(driver->chip.opna), UINT64_C(160000000) * 39936 / 1000000);
@@ -263,14 +263,14 @@ TEST(process_changes_keep_resident_song_clock_and_use_separate_namespaces)
 TEST(disabled_music_skips_load_stop_start_and_fade)
 {
     M_Begin(PMD_BOARD_86, &m_Settings);
-    CHECK(Result_Ignore(Audio_LoadSong("same")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     Audio_StartSong();
     PMD *const driver = FakeAudioOutput_GetDriver();
     SETTINGS settings = m_Settings;
     settings.bgm = 0;
     CHECK(Result_Ignore(Audio_Configure(&settings)));
     const PMD before = *driver;
-    CHECK(Result_Ignore(Audio_LoadSong("missing")));
+    CHECK(Result_Ignore(Audio_LoadSong(MUSIC_NAME)));
     Audio_StopSong();
     Audio_StartSong();
     Audio_FadeSong(8);
@@ -340,8 +340,12 @@ TEST(failed_loads_release_resources_and_allow_retry)
         Vfs_Destroy(files);
     }
     M_Begin(PMD_BOARD_86, &m_Settings);
-    CHECK(!Result_Ignore(Audio_LoadSong("../same")));
-    CHECK(!Result_Ignore(Audio_LoadSong("missing")));
+    MUSIC_ID song = MUSIC_COUNT;
+    CHECK(Result_Ignore(Audio_FindSong("ST00B", &song)));
+    CHECK_EQ_INT(song, MUSIC_ST00B);
+    CHECK(!Result_Ignore(Audio_FindSong("../op", &song)));
+    CHECK(!Result_Ignore(Audio_FindSong("missing", &song)));
+    CHECK(!Result_Ignore(Audio_LoadSong(MUSIC_NAME)));
     SETTINGS bad = m_Settings;
     bad.bgm = 3;
     CHECK(!Result_Ignore(Audio_Configure(&bad)));

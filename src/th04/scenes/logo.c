@@ -223,7 +223,7 @@ RESULT Logo_Begin(const LOGO_ASSETS *const assets)
     for (uint8_t color = 0; color < 15; color++) {
         Palette_SetColor(color, 0, 0, 0);
     }
-    const RESULT song = Audio_LoadSong("logo");
+    const RESULT song = Audio_LoadSong(MUSIC_LOGO);
     if (!IS_OK(song)) {
         m_Logo.phase = LOGO_FAILED;
         return song;
@@ -242,7 +242,7 @@ bool Logo_Update(const INPUT_SAMPLE *const sample)
     while (true) {
         switch (m_Logo.phase) {
         case LOGO_MEASURE:
-            if (g_Audio->music == MUSIC_OFF) {
+            if (!Audio_IsMusicOn()) {
                 Wait_ResetCount();
             } else if (Audio_GetSongMeasure() < 2) {
                 return false;

@@ -306,7 +306,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         m_Cutscene.phase = CUT_FADING;
         break;
     case CUT_MUSIC_FADE:
-        if (g_Audio->music != MUSIC_OFF) {
+        if (Audio_IsMusicOn()) {
             const uint16_t driver = (uint16_t)(0x200u + value);
             FAIL_IF(
                 (driver >> 8) != 2,
@@ -362,11 +362,14 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         m_Cutscene.mask = 0;
         m_Cutscene.phase = CUT_PICTURE_MASK;
         break;
-    case CUT_MUSIC_LOAD:
+    case CUT_MUSIC_LOAD: {
         Audio_StopSong();
-        MUST(Audio_LoadSong(command->name));
+        MUSIC_ID song;
+        MUST(Audio_FindSong(command->name, &song));
+        MUST(Audio_LoadSong(song));
         Audio_StartSong();
         break;
+    }
     case CUT_MUSIC_STOP:
         Audio_StopSong();
         break;
@@ -378,7 +381,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         const uint8_t id = (uint8_t)value;
         if (id != UINT8_MAX) {
             FAIL_IF(
-                g_Audio->effects != EFFECTS_OFF && id > 16,
+                Audio_AreEffectsOn() && id > 16,
                 "Invalid cutscene sound effect at byte %u", command->offset);
             Audio_PlayEffect((AUDIO_EFFECT)id);
         }
@@ -408,7 +411,7 @@ static void M_AfterBox(const INPUT_SAMPLE *const sample)
     m_Cutscene.phase = CUT_RUN;
     if (command->kind == CUT_DELAY || command->kind == CUT_MEASURE) {
         if (!m_Cutscene.fast_forward) {
-            if (command->kind == CUT_MEASURE && g_Audio->music != MUSIC_OFF) {
+            if (command->kind == CUT_MEASURE && Audio_IsMusicOn()) {
                 m_Cutscene.phase = CUT_MUSIC_WAIT;
             } else {
                 Wait_Delay(

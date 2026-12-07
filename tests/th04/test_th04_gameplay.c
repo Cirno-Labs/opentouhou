@@ -62,7 +62,7 @@ static unsigned m_SaveEnds;
 static unsigned m_Songs;
 static bool m_FailScore;
 static uint8_t m_LastScoreRank;
-static const char *m_ExpectedSong;
+static MUSIC_ID m_ExpectedSong;
 static const uint8_t m_FinalBody[54 * 2880];
 
 RESULT Audio_BeginProcess(const PROGRAM_KIND program, const SETTINGS *settings)
@@ -77,9 +77,9 @@ void Audio_EndProcess(void)
     m_AudioEnds++;
 }
 
-RESULT Audio_LoadSong(const char *const base)
+RESULT Audio_LoadSong(const MUSIC_ID song)
 {
-    CHECK_EQ_STR(base, m_ExpectedSong);
+    CHECK_EQ_INT(song, m_ExpectedSong);
     m_Songs++;
     return OK;
 }
@@ -186,7 +186,7 @@ static void M_Init(void)
     };
     m_AudioBegins = m_AudioEnds = m_SaveBegins = m_SaveEnds = m_Songs = 0;
     m_FailScore = false;
-    m_ExpectedSong = "ST00";
+    m_ExpectedSong = MUSIC_ST00;
     Input_Clear();
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
     Session_Init(&settings);
@@ -273,7 +273,7 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
 {
     for (STAGE target = STAGE_SIX; target <= STAGE_EXTRA; target++) {
         M_Init();
-        m_ExpectedSong = target == STAGE_SIX ? "ST05" : "ST06";
+        m_ExpectedSong = target == STAGE_SIX ? MUSIC_ST05 : MUSIC_ST06;
         GAMEPLAY_STAGE_ASSETS *const stage = &m_Assets.stages[target];
         *stage = m_Assets.stages[STAGE_ONE];
         stage->patterns = M_Patterns(32, 32, 16);

@@ -43,11 +43,26 @@ static bool m_FailSong;
 
 static bool m_ShortCommentary;
 
-const AUDIO *const g_Audio = &m_Audio;
-
-RESULT Audio_LoadSong(const char *const base)
+bool Audio_IsMusicOn(void)
 {
-    CHECK_EQ_STR(base, "staff");
+    return m_Audio.music != MUSIC_OFF;
+}
+
+bool Audio_AreEffectsOn(void)
+{
+    return m_Audio.effects != EFFECTS_OFF;
+}
+
+RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
+{
+    FAIL_IF(!Str_EqualIgnoreCase(name, "staff"), "Unexpected song %s", name);
+    *out = MUSIC_STAFF;
+    return OK;
+}
+
+RESULT Audio_LoadSong(const MUSIC_ID song)
+{
+    CHECK_EQ_INT(song, MUSIC_STAFF);
     m_Songs++;
     FAIL_IF(m_FailSong, "Authored music failure");
     return OK;

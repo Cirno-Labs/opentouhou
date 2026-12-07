@@ -54,6 +54,12 @@ static struct {
     bool started;
 } m_Driver;
 
+static const char *const m_SongNames[MUSIC_COUNT] = {
+    "op",    "st00",  "st10",  "st00b", "st01",  "st01b", "st02",  "st02b",
+    "st03",  "st03c", "st03b", "st04",  "st04b", "st05",  "st05b", "st06",
+    "st06b", "st06c", "end1",  "end2",  "staff", "name",  "logo",
+};
+
 static const uint8_t m_Priorities[17] = {
     0, 0, 32, 16, 2, 18, 18, 64, 16, 17, 2, 18, 32, 32, 32, 32, 0,
 };
@@ -323,13 +329,26 @@ uint64_t Audio_GetNextServiceTime(void)
     return fraction > UINT64_MAX - base ? UINT64_MAX : base + fraction;
 }
 
-RESULT Audio_LoadSong(const char *const base)
+RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
 {
+    for (size_t song = 0; song < MUSIC_COUNT; song++) {
+        if (Str_EqualIgnoreCase(name, m_SongNames[song])) {
+            *out = (MUSIC_ID)song;
+            return OK;
+        }
+    }
+    return FAIL("Unknown TH04 song %s", name);
+}
+
+RESULT Audio_LoadSong(const MUSIC_ID song)
+{
+    ASSERT(song >= 0 && song < MUSIC_COUNT);
     if (m_Audio.music == MUSIC_OFF) {
         return OK;
     }
     Audio_StopSong();
     char path[18];
+    const char *const base = m_SongNames[song];
     MUST(M_Path(path, base, m_Audio.music == MUSIC_FM26 ? "m26" : "m86"));
     const RESOURCE *const resource = M_Find(path);
     FAIL_IF(resource == nullptr, "Missing TH04 song %s", path);
@@ -356,6 +375,16 @@ void Audio_FadeSong(const int8_t speed)
     if (m_Audio.music != MUSIC_OFF) {
         Pmd_Fade(m_Driver.pmd, speed);
     }
+}
+
+bool Audio_IsMusicOn(void)
+{
+    return m_Audio.music != MUSIC_OFF;
+}
+
+bool Audio_AreEffectsOn(void)
+{
+    return m_Audio.effects != EFFECTS_OFF;
 }
 
 uint16_t Audio_GetSongMeasure(void)

@@ -26,6 +26,34 @@ typedef enum {
 
 // clang-format on
 
+// Songs, each named by its file base.
+typedef enum {
+    MUSIC_OP, // Title, menus and the music room.
+    MUSIC_ST00, // Stage 1, Reimu.
+    MUSIC_ST10, // Stage 1, Marisa.
+    MUSIC_ST00B, // Stage 1 boss.
+    MUSIC_ST01, // Stage 2.
+    MUSIC_ST01B, // Stage 2 boss.
+    MUSIC_ST02, // Stage 3.
+    MUSIC_ST02B, // Stage 3 boss.
+    MUSIC_ST03, // Stage 4.
+    MUSIC_ST03C, // A stage 4 boss theme.
+    MUSIC_ST03B, // A stage 4 boss theme.
+    MUSIC_ST04, // Stage 5.
+    MUSIC_ST04B, // Stage 5 boss.
+    MUSIC_ST05, // Stage 6.
+    MUSIC_ST05B, // Stage 6 boss.
+    MUSIC_ST06, // Extra stage.
+    MUSIC_ST06B, // An extra boss theme.
+    MUSIC_ST06C, // An extra boss theme.
+    MUSIC_END1, // First ending theme.
+    MUSIC_END2, // Second ending theme.
+    MUSIC_STAFF, // Staff roll.
+    MUSIC_NAME, // Score registration and the score list.
+    MUSIC_LOGO, // The startup logo.
+    MUSIC_COUNT,
+} MUSIC_ID;
+
 typedef enum {
     MUSIC_OFF,
     MUSIC_FM26,
@@ -74,12 +102,19 @@ RESULT Audio_Advance(uint64_t elapsed_nanoseconds);
 // deadline. Does not advance time; remains available between processes.
 uint64_t Audio_GetNextServiceTime(void);
 
+// Resolves a script's song name, ignoring case.
+RESULT Audio_FindSong(const char *name, MUSIC_ID *out);
+
 // Stops before loading the current namespace's M26 or M86 arrangement.
-// Disabled music skips loading and driver commands. Names are 8.3 bases.
-RESULT Audio_LoadSong(const char *base);
+// Disabled music skips loading and driver commands.
+RESULT Audio_LoadSong(MUSIC_ID song);
 void Audio_StartSong(void);
 void Audio_StopSong(void);
 void Audio_FadeSong(int8_t speed);
+
+// Reports whether music and effects are enabled.
+bool Audio_IsMusicOn(void);
+bool Audio_AreEffectsOn(void);
 
 // Returns the resident measure at the last serviced time. Requires music
 // enabled; scenes must use their non-musical timing when music is off.

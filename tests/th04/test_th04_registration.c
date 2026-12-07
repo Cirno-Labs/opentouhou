@@ -54,9 +54,9 @@ void Audio_StopSong(void)
     M_Audio('s');
 }
 
-RESULT Audio_LoadSong(const char *const base)
+RESULT Audio_LoadSong(const MUSIC_ID song)
 {
-    CHECK_EQ_STR(base, "name");
+    CHECK_EQ_INT(song, MUSIC_NAME);
     M_Audio('n');
     return OK;
 }
