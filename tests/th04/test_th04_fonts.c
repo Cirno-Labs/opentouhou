@@ -1,7 +1,7 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "th04/assets/loaders/fonts.h"
 
+#include "core/base/arena.h"
 #include "core/text/font_registry.h"
 
 static TEXT_FONT M_Font(void)
@@ -52,11 +52,11 @@ TEST(graphics_uses_direct_ank_and_full_jis)
 TEST(font_text_owns_glyphs_and_rejects_bad_characters)
 {
     TEXT_FONT font = M_Font();
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     FONTS_TEXT text;
-    CHECK(
-        Result_Ignore(Fonts_LoadText(&font, "Aｱあ", &memory.allocator, &text)));
+    CHECK(Result_Ignore(
+        Fonts_LoadText(&font, "Aｱあ", Arena_Allocator(&memory), &text)));
     CHECK_EQ_INT(text.count, 3);
     CHECK_EQ_INT(text.glyphs[0].rows[0], 0x8100);
     CHECK_EQ_INT(text.glyphs[1].rows[1], 0x4200);
@@ -64,19 +64,17 @@ TEST(font_text_owns_glyphs_and_rejects_bad_characters)
     Fonts_Free(&font);
     FontRegistry_Reset(false);
     CHECK_EQ_INT(text.glyphs[2].rows[2], 0x8421);
-    Fonts_FreeText(&text, &memory.allocator);
-    Fonts_FreeText(&text, &memory.allocator);
     font = M_Font();
-    CHECK(Result_Ignore(Fonts_LoadText(&font, "", &memory.allocator, &text)));
+    CHECK(Result_Ignore(
+        Fonts_LoadText(&font, "", Arena_Allocator(&memory), &text)));
     CHECK_EQ_INT(text.count, 0);
     CHECK(text.glyphs == nullptr);
-    CHECK(
-        !Result_Ignore(Fonts_LoadText(&font, "A髙", &memory.allocator, &text)));
+    CHECK(!Result_Ignore(
+        Fonts_LoadText(&font, "A髙", Arena_Allocator(&memory), &text)));
     CHECK(text.glyphs == nullptr);
-    CHECK_EQ_INT(memory.live_bytes, 0);
     const char malformed[] = { (char)0xc0, (char)0xaf, 0 };
     CHECK(!Result_Ignore(
-        Fonts_LoadText(&font, malformed, &memory.allocator, &text)));
+        Fonts_LoadText(&font, malformed, Arena_Allocator(&memory), &text)));
     TEXT_GLYPH glyph;
     const char *const invalid[] = { "", "AB", "😀", malformed };
     for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); i++) {
@@ -85,9 +83,8 @@ TEST(font_text_owns_glyphs_and_rejects_bad_characters)
     }
     Fonts_Free(&font);
     CHECK(!Result_Ignore(Fonts_LoadGlyph(&font, "A", &glyph)));
-    CHECK_EQ_INT(memory.live_blocks, 0);
-    CHECK_EQ_INT(memory.size_errors, 0);
     FontRegistry_Reset(false);
+    Arena_Free(&memory);
 }
 
 TEST(font_registry_skips_invalid_rom)

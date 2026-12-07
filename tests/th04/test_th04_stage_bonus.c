@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "tests/th04/th04_session.h"
 #include "th04/bullets.h"
 #include "th04/display/text.h"
@@ -10,11 +9,12 @@
 #include "th04/shots.h"
 #include "th04/stage_bonus.h"
 
+#include "core/base/arena.h"
 #include "pc98/zun/palette.h"
 
 static TEXT_FONT m_Font;
 static STAGE_BONUS_ASSETS m_Assets;
-static TEST_ALLOCATOR m_Memory;
+static ARENA m_Memory;
 static SESSION *m_Session;
 static SCORE m_Score;
 
@@ -84,7 +84,7 @@ void Hud_DrawBombs(const uint8_t bombs)
 
 static void M_Begin(void)
 {
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     uint8_t *const bytes = Mem_AllocZ(288768);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 288768, nullptr);
@@ -92,8 +92,7 @@ static void M_Begin(void)
     Reader_Close(&reader);
     Mem_Free(bytes);
     CHECK(Result_Ignore(
-        StageBonus_Load(&m_Font, &m_Memory.allocator, &m_Assets)));
-    CHECK_EQ_INT(m_Memory.live_blocks, 21);
+        StageBonus_Load(&m_Font, Arena_Allocator(&m_Memory), &m_Assets)));
     m_Session = TestSession_Edit();
     memset(m_Session, 0, sizeof(*m_Session));
     m_Session->program = PROGRAM_MAIN;
@@ -122,11 +121,8 @@ static void M_Begin(void)
 
 static void M_End(void)
 {
-    StageBonus_Free(&m_Assets, &m_Memory.allocator);
-    StageBonus_Free(&m_Assets, &m_Memory.allocator);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
-    CHECK_EQ_INT(m_Memory.size_errors, 0);
     Fonts_Free(&m_Font);
+    Arena_Free(&m_Memory);
     Text_ShutdownRam();
 }
 
@@ -219,16 +215,15 @@ TEST(extra_all_clear_ignores_configured_difficulty)
     }
 }
 
-TEST(invalid_font_leaves_all_bonus_assets_empty_and_freeable)
+TEST(invalid_font_leaves_all_bonus_assets_empty)
 {
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     const TEXT_FONT invalid = {};
     STAGE_BONUS_ASSETS assets;
     memset(&assets, 0xa5, sizeof(assets));
     CHECK(!Result_Ignore(
-        StageBonus_Load(&invalid, &m_Memory.allocator, &assets)));
+        StageBonus_Load(&invalid, Arena_Allocator(&m_Memory), &assets)));
     const STAGE_BONUS_ASSETS empty = {};
     CHECK_EQ_INT(memcmp(&assets, &empty, sizeof(assets)), 0);
-    StageBonus_Free(&assets, &m_Memory.allocator);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
+    Arena_Free(&m_Memory);
 }

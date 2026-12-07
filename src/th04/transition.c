@@ -316,25 +316,7 @@ RESULT Transition_Load(
     const ALLOCATOR *const allocator, TRANSITION_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(files, font, allocator, out);
-    if (!IS_OK(result)) {
-        Transition_Free(out, allocator);
-    }
-    return result;
-}
-
-void Transition_Free(
-    TRANSITION_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    ASSERT(m_Overlay.assets != assets);
-    for (size_t i = 0; i < ARRAY_SIZE(assets->stage_titles); i++) {
-        Fonts_FreeText(&assets->stage_titles[i], allocator);
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(assets->bgm_titles); i++) {
-        Fonts_FreeText(&assets->bgm_titles[i], allocator);
-    }
-    Fonts_FreeText(&assets->blank_row, allocator);
-    memset(assets, 0, sizeof(*assets));
+    return M_Load(files, font, allocator, out);
 }
 
 void Transition_Begin(void)

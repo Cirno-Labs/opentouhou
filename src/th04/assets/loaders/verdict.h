@@ -44,9 +44,7 @@ typedef struct {
 
 // Preloads the verdict picture, compiled labels and 26 fixed commentary
 // records. Terminates each record at byte 28 before CP932 conversion.
-// Leaves out empty and releases partial allocations on failure.
+// The allocator keeps all storage, including partial loads.
 RESULT VerdictAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     VERDICT_ASSETS *out);
-
-void VerdictAssets_Free(VERDICT_ASSETS *assets, const ALLOCATOR *allocator);

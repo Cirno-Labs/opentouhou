@@ -127,13 +127,6 @@ RESULT Hud_Load(
     return Fonts_LoadText(font, "　　×　　", allocator, &out->high_count);
 }
 
-void Hud_Free(HUD_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    ASSERT(m_Hud.assets != assets);
-    Fonts_FreeText(&assets->high_count, allocator);
-    memset(assets, 0, sizeof(*assets));
-}
-
 void Hud_Begin(const HUD_ASSETS *const assets)
 {
     ASSERT(m_Hud.assets == nullptr);

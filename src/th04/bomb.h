@@ -36,14 +36,14 @@ typedef struct {
 extern const BOMB *const g_Bomb;
 
 // Loads the selected character's masks and colors-only 384 by 274 picture.
-// Borrows a 16 by 16 bank covering global 120/local 92 through Free. Local 92
-// must remain unconverted raw five-plane data. Leaves out empty on failure.
+// Borrows a 16 by 16 bank covering global 120/local 92. Local 92 must
+// remain unconverted raw five-plane data. The allocator keeps all storage,
+// including partial loads.
 RESULT Bomb_Load(
     VFS *files, CHARACTER character, const PATTERN_BANK *small_patterns,
     const ALLOCATOR *allocator, BOMB_ASSETS *out);
-void Bomb_Free(BOMB_ASSETS *assets, const ALLOCATOR *allocator);
 
-// Starts fresh MAIN bomb state, borrowing assets until End, before Free.
+// Starts fresh MAIN bomb state, borrowing assets until End.
 void Bomb_Begin(const BOMB_ASSETS *assets, CHARACTER character);
 void Bomb_End(void);
 

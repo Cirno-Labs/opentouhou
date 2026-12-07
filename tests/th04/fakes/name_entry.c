@@ -70,13 +70,6 @@ RESULT NameEntryAssets_Load(
     return OK;
 }
 
-void NameEntryAssets_Free(
-    NAME_ENTRY_ASSETS *const assets, const ALLOCATOR *allocator)
-{
-    CHECK(!m_Active);
-    memset(assets, 0, sizeof(*assets));
-}
-
 static void M_NameEntryBegin(
     const NAME_ENTRY_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {

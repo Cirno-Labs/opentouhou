@@ -169,19 +169,9 @@ RESULT Bomb_Load(
         "Invalid bomb character");
     ASSERT(small_patterns->width == 16 && small_patterns->height == 16);
     ASSERT(small_patterns->count >= 93 && small_patterns->bytes != nullptr);
-    const RESULT result = M_Load(files, character, allocator, out);
-    if (!IS_OK(result)) {
-        Bomb_Free(out, allocator);
-        return result;
-    }
+    MUST(M_Load(files, character, allocator, out));
     out->small_patterns = small_patterns;
     return OK;
-}
-
-void Bomb_Free(BOMB_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    Sprites_Free(&assets->picture, allocator);
-    memset(assets, 0, sizeof(*assets));
 }
 
 void Bomb_Begin(const BOMB_ASSETS *const assets, const CHARACTER character)

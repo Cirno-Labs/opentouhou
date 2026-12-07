@@ -15,10 +15,7 @@ typedef struct {
 } NAME_ENTRY_ASSETS;
 
 // Loads immutable MAINE name entry resources without changing palette,
-// RNG or saves. Leaves out empty and releases partial allocations on failure.
+// RNG or saves. The allocator keeps all storage, including partial loads.
 RESULT NameEntryAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     NAME_ENTRY_ASSETS *out);
-
-void NameEntryAssets_Free(
-    NAME_ENTRY_ASSETS *assets, const ALLOCATOR *allocator);

@@ -13,9 +13,3 @@ RESULT PauseAssets_Load(
     memset(out, 0, sizeof(*out));
     return Fonts_LoadText(font, "    ", allocator, &out->blank_row);
 }
-
-void PauseAssets_Free(
-    PAUSE_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    Fonts_FreeText(&assets->blank_row, allocator);
-}

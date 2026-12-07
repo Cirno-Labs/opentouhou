@@ -11,5 +11,3 @@ typedef struct {
 
 RESULT GameOverAssets_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator, GAME_OVER_ASSETS *out);
-
-void GameOverAssets_Free(GAME_OVER_ASSETS *assets, const ALLOCATOR *allocator);

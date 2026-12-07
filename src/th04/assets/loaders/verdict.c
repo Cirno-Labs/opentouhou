@@ -74,26 +74,5 @@ RESULT VerdictAssets_Load(
     const ALLOCATOR *const allocator, VERDICT_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(files, font, allocator, out);
-    if (!IS_OK(result)) {
-        VerdictAssets_Free(out, allocator);
-    }
-    return result;
-}
-
-void VerdictAssets_Free(
-    VERDICT_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    VERDICT_DATA *const data = (VERDICT_DATA *)assets->data;
-    if (data != nullptr) {
-        Pictures_Free(&data->picture, allocator);
-        for (size_t i = 0; i < VERDICT_TEXT_COUNT; i++) {
-            Fonts_FreeText(&data->text[i], allocator);
-        }
-        for (size_t i = 0; i < 26; i++) {
-            Fonts_FreeText(&data->commentary[i], allocator);
-        }
-        Allocator_Free(allocator, data, sizeof(*data));
-    }
-    memset(assets, 0, sizeof(*assets));
+    return M_Load(files, font, allocator, out);
 }

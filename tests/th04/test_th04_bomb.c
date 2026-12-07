@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/bomb.h"
@@ -8,6 +7,7 @@
 #include "th04/effects.h"
 #include "th04/items.h"
 
+#include "core/base/arena.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -280,7 +280,7 @@ TEST(
     M_End();
 }
 
-TEST(loader_selects_character_assets_and_cleans_up_rejected_picture_geometry)
+TEST(loader_selects_character_assets_and_rejects_bad_picture_geometry)
 {
     memset(m_CdgBytes, 0, sizeof(m_CdgBytes));
     m_CdgBytes[0] = 0x60;
@@ -294,22 +294,18 @@ TEST(loader_selects_character_assets_and_cleans_up_rejected_picture_geometry)
     m_CdgBytes[16 + 273 * 48] = 0x80;
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "main", &m_Source, 0);
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
          character++) {
         m_Character = character;
         m_OpenCount = 0;
         BOMB_ASSETS assets;
         CHECK(Result_Ignore(Bomb_Load(
-            files, character, &m_Patterns, &memory.allocator, &assets)));
+            files, character, &m_Patterns, Arena_Allocator(&memory), &assets)));
         CHECK_EQ_INT(m_OpenCount, 2);
         CHECK(assets.small_patterns == &m_Patterns);
         CHECK_EQ_INT(assets.picture.pixels[0].color, 1);
-        CHECK_EQ_INT(memory.live_blocks, 1);
-        Bomb_Free(&assets, &memory.allocator);
-        Bomb_Free(&assets, &memory.allocator);
-        CHECK_EQ_INT(memory.live_blocks, 0);
     }
     m_CdgBytes[2] = 192;
     m_CdgBytes[3] = 0;
@@ -318,10 +314,7 @@ TEST(loader_selects_character_assets_and_cleans_up_rejected_picture_geometry)
     m_CdgBytes[8] = 6;
     BOMB_ASSETS assets;
     CHECK(!Result_Ignore(Bomb_Load(
-        files, m_Character, &m_Patterns, &memory.allocator, &assets)));
-    const BOMB_ASSETS empty = {};
-    CHECK_EQ_INT(memcmp(&assets, &empty, sizeof(assets)), 0);
-    CHECK_EQ_INT(memory.live_blocks, 0);
-    CHECK_EQ_INT(memory.size_errors, 0);
+        files, m_Character, &m_Patterns, Arena_Allocator(&memory), &assets)));
     Vfs_Destroy(files);
+    Arena_Free(&memory);
 }

@@ -396,21 +396,9 @@ RESULT Boss_Load(
     FAIL_IF(
         stage < STAGE_ONE || stage > STAGE_EXTRA, "Unsupported boss stage %d",
         stage);
-    const RESULT result = M_Load(files, stage, allocator, out);
-    if (!IS_OK(result)) {
-        Boss_Free(out, allocator);
-        return result;
-    }
+    MUST(M_Load(files, stage, allocator, out));
     out->stage = stage;
     return OK;
-}
-
-void Boss_Free(BOSS_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    Sprites_FreePatterns(&assets->intro, allocator);
-    Sprites_Free(&assets->backdrop, allocator);
-    Sprites_Free(&assets->alternate_backdrop, allocator);
-    memset(assets, 0, sizeof(*assets));
 }
 
 void Boss_Begin(void)

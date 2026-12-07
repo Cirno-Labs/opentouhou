@@ -10,5 +10,3 @@ typedef struct {
 
 RESULT PauseAssets_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator, PAUSE_ASSETS *out);
-
-void PauseAssets_Free(PAUSE_ASSETS *assets, const ALLOCATOR *allocator);

@@ -66,15 +66,11 @@ typedef struct {
 RESULT Scripts_LoadStage(
     READER *reader, const ALLOCATOR *allocator, STAGE_SCRIPT *out);
 
-void Scripts_FreeStage(STAGE_SCRIPT *stage, const ALLOCATOR *allocator);
-
 // Loads MAP sections and decodes visible VRAM addresses into tile indices.
 // Ignores the eight storage-only words in each row. Leaves out empty on
 // failure.
 RESULT Scripts_LoadMap(
     READER *reader, const ALLOCATOR *allocator, STAGE_MAP *out);
-
-void Scripts_FreeMap(STAGE_MAP *map, const ALLOCATOR *allocator);
 
 // Checks that every STD order entry names a loaded MAP section.
 RESULT Scripts_ValidateStage(const STAGE_SCRIPT *stage, const STAGE_MAP *map);
@@ -82,8 +78,6 @@ RESULT Scripts_ValidateStage(const STAGE_SCRIPT *stage, const STAGE_MAP *map);
 // Loads exactly two 4000-byte demo banks. Leaves out empty on failure.
 RESULT Scripts_LoadDemo(
     READER *reader, const ALLOCATOR *allocator, DEMO_DATA *out);
-
-void Scripts_FreeDemo(DEMO_DATA *demo, const ALLOCATOR *allocator);
 
 // Converts at most 65535 CP932 bytes to NUL-terminated UTF-8. Rejects NUL
 // bytes and invalid encoding; preserves commands and names as text.

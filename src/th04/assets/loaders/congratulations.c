@@ -37,24 +37,5 @@ RESULT CongratulationsAssets_Load(
     CONGRATULATIONS_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(files, allocator, out);
-    if (!IS_OK(result)) {
-        CongratulationsAssets_Free(out, allocator);
-    }
-    return result;
-}
-
-void CongratulationsAssets_Free(
-    CONGRATULATIONS_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    CONGRATULATIONS_DATA *const data = (CONGRATULATIONS_DATA *)assets->data;
-    if (data != nullptr) {
-        for (size_t character = 0; character < CHARACTER_COUNT; character++) {
-            for (size_t rank = 0; rank < 5; rank++) {
-                Pictures_Free(&data->pictures[character][rank], allocator);
-            }
-        }
-        Allocator_Free(allocator, data, sizeof(*data));
-    }
-    memset(assets, 0, sizeof(*assets));
+    return M_Load(files, allocator, out);
 }

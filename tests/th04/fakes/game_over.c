@@ -67,13 +67,6 @@ RESULT GameOverAssets_Load(
     return OK;
 }
 
-void GameOverAssets_Free(
-    GAME_OVER_ASSETS *const assets, const ALLOCATOR *allocator)
-{
-    CHECK(!m_Active);
-    memset(assets, 0, sizeof(*assets));
-}
-
 static void M_GameOverBegin(const GAME_OVER_ASSETS *assets)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());

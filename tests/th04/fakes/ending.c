@@ -89,13 +89,6 @@ RESULT CutsceneAssets_Load(
     return OK;
 }
 
-void CutsceneAssets_Free(
-    CUTSCENE_ASSETS *const assets, const ALLOCATOR *allocator)
-{
-    CHECK(m_Screen != FAKE_ENDING_CUTSCENE);
-    memset(assets, 0, sizeof(*assets));
-}
-
 static void M_OpenCutscene(
     const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
@@ -121,13 +114,6 @@ RESULT StaffRollAssets_Load(
     memset(out, 0, sizeof(*out));
     FAIL_IF(m_FailLoad == FAKE_ENDING_STAFF, "Authored staff load failure");
     return OK;
-}
-
-void StaffRollAssets_Free(
-    STAFF_ROLL_ASSETS *const assets, const ALLOCATOR *allocator)
-{
-    CHECK(m_Screen != FAKE_ENDING_STAFF);
-    memset(assets, 0, sizeof(*assets));
 }
 
 static void M_OpenStaffRoll(const STAFF_ROLL_ASSETS *assets)
@@ -157,13 +143,6 @@ RESULT VerdictAssets_Load(
     return OK;
 }
 
-void VerdictAssets_Free(
-    VERDICT_ASSETS *const assets, const ALLOCATOR *allocator)
-{
-    CHECK(m_Screen != FAKE_ENDING_VERDICT);
-    memset(assets, 0, sizeof(*assets));
-}
-
 static void M_OpenVerdict(
     const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
@@ -189,13 +168,6 @@ RESULT CongratulationsAssets_Load(
         m_FailLoad == FAKE_ENDING_CONGRATULATIONS,
         "Authored congratulations load failure");
     return OK;
-}
-
-void CongratulationsAssets_Free(
-    CONGRATULATIONS_ASSETS *const assets, const ALLOCATOR *allocator)
-{
-    CHECK(m_Screen != FAKE_ENDING_CONGRATULATIONS);
-    memset(assets, 0, sizeof(*assets));
 }
 
 static void M_OpenCongratulations(const CONGRATULATIONS_ASSETS *assets)

@@ -93,16 +93,6 @@ RESULT DialogueAssets_Load(
     return OK;
 }
 
-void DialogueAssets_Free(
-    DIALOGUE_ASSETS *const assets, const ALLOCATOR *allocator)
-{
-    CHECK(!m_Active);
-    if (assets->data != nullptr) {
-        CHECK(FakeFonts_IsLoaded());
-    }
-    memset(assets, 0, sizeof(*assets));
-}
-
 void Dialogue_Begin(const DIALOGUE_ASSETS *assets)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());

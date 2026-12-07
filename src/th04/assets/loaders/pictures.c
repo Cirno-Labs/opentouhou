@@ -14,15 +14,6 @@ RESULT Pictures_Load(
     return result;
 }
 
-void Pictures_Free(PI_IMAGE *const image, const ALLOCATOR *const allocator)
-{
-    if (image->pixels != nullptr) {
-        Allocator_Free(
-            allocator, image->pixels, (size_t)image->width * image->height);
-    }
-    memset(image, 0, sizeof(*image));
-}
-
 RESULT Pictures_LoadPalette(
     VFS *const files, const char *const path, GFX_COLOR out[16])
 {

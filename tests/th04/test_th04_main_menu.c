@@ -159,9 +159,9 @@ static void M_End(FIXTURE *const f)
     MainMenu_End();
     MainMenu_End();
     Video_Shutdown();
-    Sprites_Free(&f->assets.numerals, &g_HeapAllocator);
-    Sprites_Free(&f->assets.labels, &g_HeapAllocator);
-    Sprites_Free(&f->assets.cursors, &g_HeapAllocator);
+    Mem_Free((void *)f->assets.numerals.pixels);
+    Mem_Free((void *)f->assets.labels.pixels);
+    Mem_Free((void *)f->assets.cursors.pixels);
     Mem_Free(f->background.pixels);
 }
 

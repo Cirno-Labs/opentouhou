@@ -24,9 +24,8 @@ typedef struct {
 // Resolves the compiled high-count label. Leaves out empty on failure.
 RESULT Hud_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator, HUD_ASSETS *out);
-void Hud_Free(HUD_ASSETS *assets, const ALLOCATOR *allocator);
 
-// Starts MAIN's HUD state. Borrows assets until End, before Free.
+// Starts MAIN's HUD state. Borrows assets until End.
 void Hud_Begin(const HUD_ASSETS *assets);
 void Hud_End(void);
 

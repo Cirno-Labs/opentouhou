@@ -1,22 +1,24 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "th04/display/text.h"
 #include "th04/hud.h"
 
+#include "core/base/arena.h"
+
 static TEXT_FONT m_Font;
 static HUD_ASSETS m_Assets;
-static TEST_ALLOCATOR m_Memory;
+static ARENA m_Memory;
 
 static void M_Begin(void)
 {
-    TestAllocator_Init(&m_Memory);
+    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     uint8_t *const bytes = Mem_AllocZ(288768);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 288768, nullptr);
     CHECK(Result_Ignore(FontRom_ReadT98(&reader, &m_Font.rom)));
     Reader_Close(&reader);
     Mem_Free(bytes);
-    CHECK(Result_Ignore(Hud_Load(&m_Font, &m_Memory.allocator, &m_Assets)));
+    CHECK(Result_Ignore(
+        Hud_Load(&m_Font, Arena_Allocator(&m_Memory), &m_Assets)));
     CHECK_EQ_INT(m_Assets.high_count.count, 5);
     CHECK_EQ_INT(m_Assets.high_count.glyphs[0].selector, 0x2121);
     CHECK_EQ_INT(m_Assets.high_count.glyphs[2].selector, 0x215f);
@@ -28,11 +30,8 @@ static void M_End(void)
 {
     Hud_End();
     Hud_End();
-    Hud_Free(&m_Assets, &m_Memory.allocator);
-    Hud_Free(&m_Assets, &m_Memory.allocator);
-    CHECK_EQ_INT(m_Memory.live_blocks, 0);
-    CHECK_EQ_INT(m_Memory.size_errors, 0);
     Fonts_Free(&m_Font);
+    Arena_Free(&m_Memory);
     Text_ShutdownRam();
 }
 
@@ -131,14 +130,13 @@ TEST(hp_survives_full_hud_redraw_and_drops_immediately_after_slow_rise)
 
 TEST(failed_asset_load_leaves_empty_output_for_cleanup)
 {
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
     const TEXT_FONT font = {};
     HUD_ASSETS assets;
-    CHECK(!Result_Ignore(Hud_Load(&font, &memory.allocator, &assets)));
+    CHECK(!Result_Ignore(Hud_Load(&font, Arena_Allocator(&memory), &assets)));
     CHECK(assets.high_count.glyphs == nullptr);
     CHECK_EQ_INT(assets.high_count.count, 0);
-    Hud_Free(&assets, &memory.allocator);
-    CHECK_EQ_INT(memory.live_blocks, 0);
     Hud_End();
+    Arena_Free(&memory);
 }

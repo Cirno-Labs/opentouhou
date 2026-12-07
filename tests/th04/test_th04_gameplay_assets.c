@@ -1,8 +1,8 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
 
+#include "core/base/arena.h"
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
 #include "pc98/zun/palette.h"
@@ -150,7 +150,7 @@ static VFS_SOURCE m_Source = {
     .funcs = &m_Functions,
 };
 
-TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
+TEST(immutable_assets_load_all_banks_and_report_deep_failures)
 {
     FontRegistry_Reset(false);
     uint8_t *const rom = Mem_AllocZ(288768);
@@ -160,8 +160,8 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
     CHECK(Result_Ignore(Fonts_Load(&font)));
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "", &m_Source, 0);
-    TEST_ALLOCATOR memory;
-    TestAllocator_Init(&memory);
+    ARENA memory;
+    Arena_Init(&memory, "TH04 test", 256 * 1024 * 1024);
     Palette_Init(Video_SetDac);
     Palette_SetToneQuiet(37);
     const PALETTE_STATE palette = *g_Palette;
@@ -198,8 +198,8 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
                                                         : nullptr;
         m_BadEye = variant == 3;
         GAMEPLAY_ASSETS assets;
-        const RESULT result =
-            GameplayAssets_Load(files, &font, &memory.allocator, &assets);
+        const RESULT result = GameplayAssets_Load(
+            files, &font, Arena_Allocator(&memory), &assets);
         if (variant == 0) {
             const bool success = Result_Log(result, LOG_LEVEL_ERROR);
             CHECK(success);
@@ -228,17 +228,12 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
             CHECK_EQ_INT(assets.demos[3].focus[0], 45);
         } else {
             CHECK(!Result_Ignore(result));
-            const GAMEPLAY_ASSETS empty = {};
-            CHECK_EQ_INT(memcmp(&empty, &assets, sizeof(assets)), 0);
         }
         CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
         CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
-        GameplayAssets_Free(&assets, &memory.allocator);
-        GameplayAssets_Free(&assets, &memory.allocator);
-        CHECK_EQ_INT(memory.live_blocks, 0);
-        CHECK_EQ_INT(memory.size_errors, 0);
     }
     Vfs_Destroy(files);
     Fonts_Free(&font);
     FontRegistry_Reset(false);
+    Arena_Free(&memory);
 }
