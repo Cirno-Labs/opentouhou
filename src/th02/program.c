@@ -33,6 +33,7 @@
 #include "pc98/pmd.h"
 #include "pc98/pmd/data.h"
 #include "pc98/present.h"
+#include "pc98/zun/logo1.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 #include "shell/game.h"
@@ -76,7 +77,7 @@ static RESULT M_LoadSceneAssets(VFS *const files)
 {
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Arena);
     const TEXT_FONT *const font = &m_Program.display.font;
-    MUST(Sprites_LoadLogo(files, allocator, &m_Assets.logo));
+    MUST(ZunLogo1_Load(files, allocator, &m_Assets.logo));
     MUST(TitleAssets_Load(files, allocator, &m_Assets.title));
     MUST(OptionsAssets_Load(font, allocator, &m_Assets.options));
     MUST(MusicRoomAssets_Load(files, font, allocator, &m_Assets.music_room));

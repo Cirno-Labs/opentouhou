@@ -1,6 +1,8 @@
 #pragma once
 
 #include "core/gfx/types.h"
+#include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
 
 // Animates ZUN's launcher logo, as the PC-98 games open with it, from
 // nothing but circle and star positions.
@@ -42,3 +44,8 @@ bool ZunLogo1_Tick(
 // Fades the upper four bits of each color by the logo's tone.
 void ZunLogo1_Palette(
     const ZUN_LOGO1 *logo, const GFX_COLOR source[16], GFX_COLOR out[16]);
+
+// Loads the logo's sixteen 64x16 sprites and their palette from TOUHOU.DAT,
+// the launcher file that th01, th02 and th03 share. Allocates the pixels
+// from allocator.
+RESULT ZunLogo1_Load(VFS *files, const ALLOCATOR *allocator, BFNT *out);

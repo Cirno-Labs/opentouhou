@@ -73,14 +73,6 @@ void Sprites_FillDemoBombSlack(
     Fake_Called("Sprites_FillDemoBombSlack");
 }
 
-RESULT Sprites_LoadLogo(VFS *files, const ALLOCATOR *allocator, BFNT *out)
-{
-    Fake_Called("Sprites_LoadLogo");
-    return Fake_GetReturn("Sprites_LoadLogo", 0) != 0
-        ? FAIL("Sprites_LoadLogo fake failure")
-        : OK;
-}
-
 RESULT Sprites_LoadGaiji(VFS *files, VFS_MODE mode, TEXT_GLYPH out[256])
 {
     Fake_Called("Sprites_LoadGaiji");

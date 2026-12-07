@@ -163,6 +163,7 @@ test(
     'fakes/options.c',
     'fakes/gameplay.c',
     'fakes/logo.c',
+    '../pc98/fakes/zun/logo1.c',
     'fakes/select.c',
     'fakes/title.c',
     'fakes/present.c',

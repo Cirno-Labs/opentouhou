@@ -145,10 +145,6 @@ void Sprites_BuildBombTail(
 void Sprites_FillDemoBombSlack(
     const PATTERN_BANK *patterns, uint8_t slack[BOMB_TAIL_SLACK]);
 
-// Loads the score header's two sprites and the gaiji font, both shared by
-// the opening's title and gameplay.
-RESULT Sprites_LoadLogo(VFS *files, const ALLOCATOR *allocator, BFNT *out);
-
 // Registers the CP932 gaiji font shared by the opening, ending and gameplay.
 RESULT Sprites_LoadGaiji(VFS *files, VFS_MODE mode, TEXT_GLYPH out[256]);
 
