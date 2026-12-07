@@ -40,7 +40,7 @@ th04_tests = [
   {'name': 'enemies'},
   {'name': 'stage'},
   {'name': 'gameplay'},
-  {'name': 'gameplay_assets'},
+  {'name': 'gameplay_assets', 'sources': shell_null_files},
   {'name': 'midboss'},
   {'name': 'boss'},
   {'name': 'transition'},

@@ -27,6 +27,7 @@ th04_lib = static_library(
   'assets/loaders/staff_roll.c',
   'assets/loaders/setup.c',
   'assets/loaders/selection.c',
+  'assets/loaders/saves.c',
   'assets/loaders/scores.c',
   'assets/loaders/name_entry.c',
   'assets/loaders/pause.c',

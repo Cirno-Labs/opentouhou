@@ -157,7 +157,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 return OK;
             }
             Title_End();
-            MUST(HighScores_ReadClearData());
+            HighScores_ReadClearData();
             M_ActivateBank(&m_Opening.assets->score_numerals);
             M_ActivateBank(&m_Opening.assets->score_labels);
             MainMenu_Begin(

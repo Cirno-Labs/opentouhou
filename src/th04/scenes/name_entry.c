@@ -64,11 +64,11 @@ static void M_Numeral(
 
 static RESULT M_Table(const CHARACTER character)
 {
-    const HIGH_SCORE_SECTION *const section = &g_HighScores->first;
-    for (uint8_t place = 0; place < HIGH_SCORES_PLACES; place++) {
-        uint8_t name[HIGH_SCORES_SECTION_SIZE];
+    const HIGH_SCORE_LIST *const list = &g_HighScores->first;
+    for (uint8_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        uint8_t name[HIGH_SCORE_LIST_BYTES];
         size_t length;
-        MUST(HighScores_GetSectionName(place, name, &length));
+        MUST(Saves_GetName(list, place, name, &length));
         const bool selected =
             place == m_NameEntry.place && character == g_Session->character;
         const int16_t left = character == CHARACTER_REIMU ? 16 : 320;
@@ -80,7 +80,7 @@ static RESULT M_Table(const CHARACTER character)
             Draw_Gaiji(m_NameEntry.gaiji, name, length, left, top, 16, 12);
         }
         const int bank = selected ? 10 : 0;
-        const int high = (int)section->scores[place][7] - 0xa0;
+        const int high = (int)list->scores[place][7] - 0xa0;
         int16_t x = character == CHARACTER_REIMU ? 172 : 480;
         if (high >= 10) {
             M_Numeral(x - 32, top, (uint16_t)(high / 10 + bank));
@@ -89,9 +89,9 @@ static RESULT M_Table(const CHARACTER character)
         for (int digit = 6; digit >= 0; digit--, x += 16) {
             M_Numeral(
                 x, top,
-                (uint16_t)((int)section->scores[place][digit] + bank - 0xa0));
+                (uint16_t)((int)list->scores[place][digit] + bank - 0xa0));
         }
-        const uint8_t stage = section->stages[place];
+        const uint8_t stage = list->stages[place];
         const int16_t stage_x = character == CHARACTER_REIMU ? 292 : 600;
         Draw_Gaiji(m_NameEntry.gaiji, &stage, 1, stage_x + 2, top + 2, 16, 14);
         Draw_Gaiji(
@@ -109,9 +109,10 @@ static void M_Alphabet(const uint16_t attribute)
 
 static RESULT M_Name(void)
 {
-    uint8_t name[HIGH_SCORES_SECTION_SIZE];
+    uint8_t name[HIGH_SCORE_LIST_BYTES];
     size_t length;
-    MUST(HighScores_GetSectionName(m_NameEntry.place, name, &length));
+    const HIGH_SCORE_LIST *const list = &g_HighScores->first;
+    MUST(Saves_GetName(list, m_NameEntry.place, name, &length));
     const int16_t column = g_Session->character == CHARACTER_REIMU ? 2 : 40;
     const int16_t row = m_NameEntry.place == 0 ? 6 : m_NameEntry.place + 7;
     const int16_t left = column * 8;
@@ -122,14 +123,20 @@ static RESULT M_Name(void)
     Text_PutGaijiText(column, row, name, length, TEXT_RED);
     Text_PutGaiji(
         column + m_NameEntry.name_cursor * 2, row,
-        g_HighScores->first.names[m_NameEntry.place][m_NameEntry.name_cursor],
+        list->names[m_NameEntry.place][m_NameEntry.name_cursor],
         TEXT_RED | TEXT_REVERSE);
     return OK;
 }
 
+static void M_SetGlyph(const uint8_t glyph)
+{
+    const uint8_t place = m_NameEntry.place;
+    HighScores_Edit()->first.names[place][m_NameEntry.name_cursor] = glyph;
+}
+
 static RESULT M_Back(void)
 {
-    HighScores_SetName(m_NameEntry.place, m_NameEntry.name_cursor, 2);
+    M_SetGlyph(2);
     if (m_NameEntry.name_cursor != 0) {
         m_NameEntry.name_cursor--;
     }
@@ -178,22 +185,20 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
             const uint8_t glyph =
                 m_Alphabet[m_NameEntry.row * 17 + m_NameEntry.column];
             if (glyph == 0xd5) {
-                MUST(HighScores_SaveSection());
+                HighScores_QueueSave();
                 M_Exit();
                 return OK;
             }
             if (glyph == 0xce) {
                 MUST(M_Back());
             } else if (glyph == 0xcf) {
-                if (m_NameEntry.name_cursor < HIGH_SCORES_NAME_LENGTH - 1) {
+                if (m_NameEntry.name_cursor < HIGH_SCORE_NAME_LENGTH - 1) {
                     m_NameEntry.name_cursor++;
                 }
                 MUST(M_Name());
             } else {
-                HighScores_SetName(
-                    m_NameEntry.place, m_NameEntry.name_cursor,
-                    glyph == 0xcd ? 2 : glyph);
-                if (m_NameEntry.name_cursor == HIGH_SCORES_NAME_LENGTH - 1) {
+                M_SetGlyph(glyph == 0xcd ? 2 : glyph);
+                if (m_NameEntry.name_cursor == HIGH_SCORE_NAME_LENGTH - 1) {
                     M_Alphabet(TEXT_WHITE);
                     m_NameEntry.column = 16;
                     m_NameEntry.row = 2;
@@ -208,7 +213,7 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
             MUST(M_Back());
         }
         if ((keys & GAME_KEY_CANCEL) != 0) {
-            MUST(HighScores_SaveSection());
+            HighScores_QueueSave();
             M_Exit();
             return OK;
         }
@@ -241,15 +246,14 @@ static RESULT M_Start(void)
     if (m_NameEntry.assets->numerals.has_palette) {
         Palette_Import(m_NameEntry.assets->numerals.palette);
     }
-    bool recreated;
-    MUST(HighScores_LoadSection(
-        (CHARACTER)(1 - session->character), m_NameEntry.rank, &recreated));
-    MUST(M_Table((CHARACTER)(1 - session->character)));
-    MUST(HighScores_LoadSection(
-        session->character, m_NameEntry.rank, &recreated));
+    const CHARACTER other = (CHARACTER)(1 - session->character);
+    HighScores_LoadList(other, m_NameEntry.rank);
+    MUST(M_Table(other));
+    HighScores_LoadList(session->character, m_NameEntry.rank);
     if (session->options.turbo || m_NameEntry.rank == 4) {
-        m_NameEntry.place = HighScores_InsertScore(
-            session->score, session->stage, session->end_sequence);
+        HIGH_SCORE_LIST *const list = &HighScores_Edit()->first;
+        m_NameEntry.place = Saves_InsertScore(
+            list, session->score, session->stage, session->end_sequence);
     }
     MUST(M_Table(session->character));
     if (!session->options.turbo && m_NameEntry.rank != 4) {
@@ -260,7 +264,7 @@ static RESULT M_Start(void)
     if (session->end_sequence == END_SEQUENCE_GOOD
         || session->end_sequence == END_SEQUENCE_EXTRA
         || m_NameEntry.rank == 0) {
-        HighScores_MarkCleared(session->shot);
+        HighScores_MarkClear(session->shot);
     }
     Audio_StopSong();
     MUST(Audio_LoadSong(MUSIC_NAME));
@@ -285,8 +289,8 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (!Fade_Update(&m_NameEntry.fade)) {
                 return OK;
             }
-            if (m_NameEntry.place == HIGH_SCORES_NO_ENTRY) {
-                MUST(HighScores_SaveSection());
+            if (m_NameEntry.place == HIGH_SCORE_NO_ENTRY) {
+                HighScores_QueueSave();
                 m_NameEntry.phase = NAME_ENTRY_RELEASE_POLL;
             } else {
                 for (int16_t row = 0; row < 3; row++) {
@@ -351,7 +355,7 @@ void NameEntry_Begin(
     memset(&m_NameEntry, 0, sizeof(m_NameEntry));
     m_NameEntry.assets = assets;
     m_NameEntry.gaiji = gaiji;
-    m_NameEntry.place = HIGH_SCORES_NO_ENTRY;
+    m_NameEntry.place = HIGH_SCORE_NO_ENTRY;
     m_NameEntry.rank =
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank;
 }

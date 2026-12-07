@@ -8,22 +8,19 @@
 static const uint16_t m_Rewards[] = { 100, 250, 400, 500, 2560 };
 static uint8_t m_Stored[8];
 static uint8_t m_Rank;
-static bool m_FailLoad;
 static unsigned m_Loads;
 static unsigned m_Draws;
 static unsigned m_Popups;
 static unsigned m_Raises;
 static unsigned m_Phase;
 
-RESULT HighScores_LoadTop(
+void HighScores_LoadTop(
     const CHARACTER character, const uint8_t rank, uint8_t out[8])
 {
     CHECK_EQ_INT(character, CHARACTER_REIMU);
     CHECK_EQ_INT(rank, m_Rank);
     m_Loads++;
-    FAIL_IF(m_FailLoad, "Authored score-store failure");
     memcpy(out, m_Stored, 8);
-    return OK;
 }
 
 void Hud_DrawScores(const uint8_t score[8], const uint8_t high_score[8])
@@ -55,7 +52,6 @@ static void M_Begin(const uint8_t rank)
 {
     memset(m_Stored, 0, sizeof(m_Stored));
     m_Rank = rank;
-    m_FailLoad = false;
     m_Loads = 0;
     m_Draws = 0;
     m_Popups = 0;
@@ -178,10 +174,6 @@ TEST(process_replacement_discards_pending_delta_and_failed_begin_can_end)
     M_Update();
     CHECK_EQ_INT(m_Draws, 0);
     Score_End();
-    m_FailLoad = true;
-    CHECK(!Result_Ignore(Score_Begin(CHARACTER_REIMU, 1)));
-    CHECK_EQ_INT(m_Loads, 2);
     Score_End();
-    Score_End();
-    CHECK_EQ_INT(m_Loads, 2);
+    CHECK_EQ_INT(m_Loads, 1);
 }

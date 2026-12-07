@@ -61,7 +61,7 @@ static void M_Gaiji(
     Draw_Gaiji(m_Scores.gaiji, glyphs, count, left, top, 16, color);
 }
 
-static const HIGH_SCORE_SECTION *M_Section(const int column)
+static const HIGH_SCORE_LIST *M_List(const int column)
 {
     return column == 0 ? &g_HighScores->first : &g_HighScores->second;
 }
@@ -74,26 +74,26 @@ static RESULT M_Render(void)
         Palette_Show();
         Draw_Picture(&m_Scores.assets->background, 0, 0, UINT16_MAX);
     }
-    for (uint8_t place = 0; place < HIGH_SCORES_PLACES; place++) {
+    for (uint8_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
         const int16_t top = place == 0 ? 96 : 112 + place * 16;
         for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
              character++) {
-            uint8_t name[HIGH_SCORES_SECTION_SIZE];
+            uint8_t name[HIGH_SCORE_LIST_BYTES];
             size_t length;
-            MUST(HighScores_GetRankingName(character, place, name, &length));
+            MUST(Saves_GetName(M_List(character), place, name, &length));
             M_Gaiji(
                 name, length, character == CHARACTER_REIMU ? 8 : 320, top,
                 place == 0 ? 7 : 2);
         }
         for (int column = 0; column < 2; column++) {
-            const int first = (int)M_Section(column)->scores[place][7] - 0xa0;
+            const int first = (int)M_List(column)->scores[place][7] - 0xa0;
             if (first >= 10) {
                 M_Pattern(column == 0 ? 140 : 448, top, first / 10);
             }
         }
         for (int digit = 7; digit >= 0; digit--) {
             for (int column = 0; column < 2; column++) {
-                int image = (int)M_Section(column)->scores[place][digit] - 0xa0;
+                int image = (int)M_List(column)->scores[place][digit] - 0xa0;
                 if (digit == 7) {
                     image %= 10;
                 }
@@ -102,7 +102,7 @@ static RESULT M_Render(void)
             }
         }
         for (int column = 0; column < 2; column++) {
-            uint8_t glyph = M_Section(column)->stages[place];
+            uint8_t glyph = M_List(column)->stages[place];
             if (glyph == 0xff) {
                 glyph = 0xef;
             }
@@ -131,8 +131,7 @@ static void M_Poll(const INPUT_SAMPLE *const sample, const SCORES_PHASE phase)
 static RESULT M_Browse(const SCORES_PHASE phase)
 {
     Palette_SetTone(0);
-    bool recreated;
-    MUST(HighScores_LoadRanking(m_Scores.rank, &recreated));
+    HighScores_LoadRanking(m_Scores.rank);
     MUST(M_Render());
     M_Fade(phase, PALETTE_BLACK_IN);
     return OK;
@@ -197,8 +196,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             switch (m_Scores.phase) {
             case SCORES_ENTRY_OUT: {
                 m_Scores.rank = m_Scores.configured_rank;
-                bool recreated;
-                MUST(HighScores_LoadRanking(m_Scores.rank, &recreated));
+                HighScores_LoadRanking(m_Scores.rank);
                 MUST(M_Render());
                 M_Fade(SCORES_ENTRY_IN, PALETTE_BLACK_IN);
                 break;
@@ -235,7 +233,7 @@ void Scores_Begin(
     const BFNT *const labels, const uint8_t configured_rank)
 {
     ASSERT(m_Scores.assets == nullptr);
-    ASSERT(configured_rank < HIGH_SCORES_RANKS);
+    ASSERT(configured_rank < HIGH_SCORE_RANK_COUNT);
     ASSERT(
         numerals->width == 16 && numerals->height == 16
         && numerals->count >= 10);
