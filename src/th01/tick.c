@@ -13,7 +13,6 @@ void Tick_Reset(void)
 void Tick_Begin(const INPUT_BINDING *const key_press, const bool reference_edge)
 {
     Input_LatchIntro(&m_Tick.intro_pressed, g_InputSample, key_press);
-    m_Tick.host_tick++;
     m_Tick.reference_edge = reference_edge;
 }
 

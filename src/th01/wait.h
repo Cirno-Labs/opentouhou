@@ -10,6 +10,8 @@ typedef struct {
     uint16_t count1;
     uint16_t count2;
     uint64_t edges;
+    // Host ticks since the application began.
+    uint64_t ticks;
 } VSYNC_COUNTERS;
 
 extern const VSYNC_COUNTERS *const g_WaitVSync;
@@ -20,13 +22,13 @@ typedef struct {
 } VSYNC_WAIT;
 
 typedef enum {
-    WAIT_IDLE,
+    WAIT_READY,
     WAIT_DELAY,
     WAIT_SCROLL,
     WAIT_TICKS,
 } WAIT_KIND;
 
-// One suspended wait of the original's blocking code. Zero is idle.
+// One suspended wait of the original's blocking code. Zero is over.
 typedef struct {
     WAIT_KIND kind;
     VSYNC_WAIT edge;
@@ -68,17 +70,18 @@ bool Wait_EdgeReady(const VSYNC_WAIT *wait);
 // count1 only on success; zero frames succeed at once.
 bool Wait_DelayReady(uint16_t frames);
 
-// Each returns whether the wait is already over, and otherwise arms it.
-// Polls once at once, as Wait_DelayReady.
-bool Wait_Delay(WAIT *wait, uint16_t frames);
+// Waits frames VSyncs, polled as Wait_DelayReady.
+void Wait_Delay(WAIT *wait, uint16_t frames);
 
 // Sets the scroll line at the next VSync edge.
-bool Wait_Scroll(WAIT *wait, int16_t line);
+void Wait_Scroll(WAIT *wait, int16_t line);
 
-// Waits ticks 60 Hz host ticks from now.
-bool Wait_Ticks(WAIT *wait, uint64_t now, uint8_t ticks);
+// Waits ticks host ticks.
+void Wait_Ticks(WAIT *wait, uint8_t ticks);
 
-// Polls an armed wait and is idle again once it is over. An idle wait is
-// over.
-bool Wait_Ready(WAIT *wait, uint64_t now);
+// Reports whether the wait is over, and is over from then on; a zeroed wait
+// is.
+bool Wait_Ready(WAIT *wait);
+
+// Reports whether no wait is armed, without polling.
 bool Wait_Idle(const WAIT *wait);

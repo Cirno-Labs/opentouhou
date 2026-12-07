@@ -2,7 +2,6 @@
 
 #include "th01/display/video.h"
 
-#include "core/base/assert.h"
 #include "pc98/vsync.h"
 
 #include <string.h>
@@ -29,6 +28,7 @@ void Wait_BeginProgram(void)
 
 bool Wait_HostTick(void)
 {
+    m_VSync.ticks++;
     return VSync_Advance(&m_Clock);
 }
 
@@ -70,40 +70,30 @@ bool Wait_DelayReady(const uint16_t frames)
     return true;
 }
 
-bool Wait_Delay(WAIT *const wait, const uint16_t frames)
+void Wait_Delay(WAIT *const wait, const uint16_t frames)
 {
-    if (Wait_DelayReady(frames)) {
-        return true;
-    }
     wait->kind = WAIT_DELAY;
     wait->frames = frames;
-    return false;
 }
 
-bool Wait_Scroll(WAIT *const wait, const int16_t line)
+void Wait_Scroll(WAIT *const wait, const int16_t line)
 {
     wait->kind = WAIT_SCROLL;
     wait->scroll = line;
     Wait_BeginEdge(&wait->edge);
-    return false;
 }
 
-bool Wait_Ticks(WAIT *const wait, const uint64_t now, const uint8_t ticks)
+void Wait_Ticks(WAIT *const wait, const uint8_t ticks)
 {
     wait->kind = WAIT_TICKS;
-    wait->since = now;
+    wait->since = m_VSync.ticks;
     wait->ticks = ticks;
-    if (now - wait->since < ticks) {
-        return false;
-    }
-    wait->kind = WAIT_IDLE;
-    return true;
 }
 
-bool Wait_Ready(WAIT *const wait, const uint64_t now)
+bool Wait_Ready(WAIT *const wait)
 {
     switch (wait->kind) {
-    case WAIT_IDLE:
+    case WAIT_READY:
         return true;
     case WAIT_DELAY:
         if (!Wait_DelayReady(wait->frames)) {
@@ -117,17 +107,16 @@ bool Wait_Ready(WAIT *const wait, const uint64_t now)
         Video_SetScroll(wait->scroll);
         break;
     case WAIT_TICKS:
-        ASSERT(now >= wait->since);
-        if (now - wait->since < wait->ticks) {
+        if (m_VSync.ticks - wait->since < wait->ticks) {
             return false;
         }
         break;
     }
-    wait->kind = WAIT_IDLE;
+    wait->kind = WAIT_READY;
     return true;
 }
 
 bool Wait_Idle(const WAIT *const wait)
 {
-    return wait->kind == WAIT_IDLE;
+    return wait->kind == WAIT_READY;
 }

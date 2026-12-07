@@ -416,14 +416,15 @@ static bool M_ResumeEntrance(
     if (!m_Konngara.entrance_active) {
         return true;
     }
-    if (!Wait_Ready(&m_Konngara.wait, 0)) {
+    if (!Wait_Ready(&m_Konngara.wait)) {
         return false;
     }
     while (true) {
         switch (m_Konngara.entrance_stage) {
         case KONNGARA_ENTRANCE_SCROLL:
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_SCROLL_STEP;
-            return Wait_Scroll(&m_Konngara.wait, m_Konngara.scroll_line);
+            Wait_Scroll(&m_Konngara.wait, m_Konngara.scroll_line);
+            return false;
         case KONNGARA_ENTRANCE_SCROLL_STEP:
             m_Konngara.scroll_line += m_Konngara.scroll_speed;
             for (int32_t quarter = 0; quarter < 4; quarter++) {
@@ -446,17 +447,20 @@ static bool M_ResumeEntrance(
             }
             m_Konngara.scroll_frame++;
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_SCROLL;
-            if (!Wait_Delay(&m_Konngara.wait, 1)) {
+            Wait_Delay(&m_Konngara.wait, 1);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
         case KONNGARA_ENTRANCE_SCROLL_END:
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_SHAKE_DELAY;
-            return Wait_Scroll(&m_Konngara.wait, 0);
+            Wait_Scroll(&m_Konngara.wait, 0);
+            return false;
         case KONNGARA_ENTRANCE_SHAKE_DELAY:
             m_Konngara.animation_frame = 0;
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_SHAKE;
-            if (!Wait_Delay(&m_Konngara.wait, 40)) {
+            Wait_Delay(&m_Konngara.wait, 40);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
@@ -467,15 +471,17 @@ static bool M_ResumeEntrance(
                 continue;
             }
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_SHAKE_STEP;
-            return Wait_Scroll(
+            Wait_Scroll(
                 &m_Konngara.wait, 416 - m_Konngara.animation_frame % 2 * 32);
+            return false;
         case KONNGARA_ENTRANCE_SHAKE_STEP:
             if (m_Konngara.animation_frame % 8 == 0) {
                 Audio_PlayEffect(AUDIO_EFFECT_SHAKE);
             }
             m_Konngara.animation_frame++;
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_SHAKE;
-            if (!Wait_Delay(&m_Konngara.wait, 1)) {
+            Wait_Delay(&m_Konngara.wait, 1);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
@@ -486,7 +492,8 @@ static bool M_ResumeEntrance(
                 continue;
             }
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_PAN_STEP;
-            return Wait_Scroll(&m_Konngara.wait, m_Konngara.scroll_line);
+            Wait_Scroll(&m_Konngara.wait, m_Konngara.scroll_line);
+            return false;
         case KONNGARA_ENTRANCE_PAN_STEP:
             for (int32_t i = 0; i < 32 * 80; i++) {
                 const uint16_t offset =
@@ -500,7 +507,8 @@ static bool M_ResumeEntrance(
             Video_SelectDrawingPage(0);
             m_Konngara.scroll_line -= 32;
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_PAN;
-            if (!Wait_Delay(&m_Konngara.wait, 1)) {
+            Wait_Delay(&m_Konngara.wait, 1);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
@@ -510,18 +518,21 @@ static bool M_ResumeEntrance(
                 continue;
             }
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_TREMBLE_STEP;
-            return Wait_Scroll(
+            Wait_Scroll(
                 &m_Konngara.wait, 416 - m_Konngara.animation_frame % 2 * 16);
+            return false;
         case KONNGARA_ENTRANCE_TREMBLE_STEP:
             m_Konngara.animation_frame++;
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_TREMBLE;
-            if (!Wait_Delay(&m_Konngara.wait, 1)) {
+            Wait_Delay(&m_Konngara.wait, 1);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
         case KONNGARA_ENTRANCE_FLASH_DELAY:
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_FLASH;
-            if (!Wait_Delay(&m_Konngara.wait, 30)) {
+            Wait_Delay(&m_Konngara.wait, 30);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
@@ -544,7 +555,8 @@ static bool M_ResumeEntrance(
             }
             M_WhiteIn(assets);
             m_Konngara.animation_frame++;
-            if (!Wait_Delay(&m_Konngara.wait, 10)) {
+            Wait_Delay(&m_Konngara.wait, 10);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
@@ -1219,7 +1231,7 @@ static void M_BeginDeath(const KONNGARA_ASSETS *const assets)
 
 static bool M_Death(const KONNGARA_ASSETS *const assets)
 {
-    if (!Wait_Ready(&m_Konngara.wait, 0)) {
+    if (!Wait_Ready(&m_Konngara.wait)) {
         return false;
     }
     while (true) {
@@ -1237,7 +1249,8 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             Colors_SetColor(0, flash, flash, flash);
             M_Grx(assets, m_Konngara.animation_frame);
             m_Konngara.animation_frame++;
-            if (!Wait_Delay(&m_Konngara.wait, 10)) {
+            Wait_Delay(&m_Konngara.wait, 10);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
@@ -1248,8 +1261,9 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                 Audio_PlayEffect(AUDIO_EFFECT_PELLET);
             }
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SHAKE_STEP;
-            return Wait_Scroll(
+            Wait_Scroll(
                 &m_Konngara.wait, 408 + m_Konngara.status.frame % 2 * 16);
+            return false;
         case KONNGARA_DEFEAT_SHAKE_STEP:
             if (m_Konngara.status.frame > 64) {
                 Text_FillAttributes(
@@ -1263,13 +1277,15 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                 continue;
             }
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SHAKE;
-            if (!Wait_Delay(&m_Konngara.wait, 1)) {
+            Wait_Delay(&m_Konngara.wait, 1);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;
         case KONNGARA_DEFEAT_SCROLL:
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SCROLL_STEP;
-            return Wait_Scroll(&m_Konngara.wait, m_Konngara.scroll_line);
+            Wait_Scroll(&m_Konngara.wait, m_Konngara.scroll_line);
+            return false;
         case KONNGARA_DEFEAT_SCROLL_STEP:
             m_Konngara.scroll_line += 32;
             if (m_Konngara.scroll_line > 400) {
@@ -1287,7 +1303,8 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                 M_BlackOut(assets);
                 if (g_Colors->saved.colors[7][0] == 0) {
                     m_Konngara.defeat_stage = KONNGARA_DEFEAT_CLEAR;
-                    return Wait_Scroll(&m_Konngara.wait, 0);
+                    Wait_Scroll(&m_Konngara.wait, 0);
+                    return false;
                 }
                 if (m_Konngara.scroll_frame < 220) {
                     Audio_PlayEffect(AUDIO_EFFECT_PELLET);
@@ -1295,7 +1312,8 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             }
             m_Konngara.scroll_frame++;
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SCROLL;
-            if (!Wait_Delay(&m_Konngara.wait, 1)) {
+            Wait_Delay(&m_Konngara.wait, 1);
+            if (!Wait_Ready(&m_Konngara.wait)) {
                 return false;
             }
             continue;

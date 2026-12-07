@@ -5,7 +5,6 @@
 #include "th01/input.h"
 
 typedef struct {
-    uint64_t host_tick;
     // A reference VSync falls in this tick.
     bool reference_edge;
     // A key latched since the opening last cleared the key buffer.

@@ -748,8 +748,7 @@ static void M_BirdsFire(const SARIEL_ASSETS *const assets, const int16_t group)
     }
 }
 
-static bool M_BirdsUpdate(
-    const SARIEL_ASSETS *const assets, const uint64_t tick)
+static bool M_BirdsUpdate(const SARIEL_ASSETS *const assets)
 {
     SARIEL_BIRDS *const birds = &m_Sariel.birds;
     for (int32_t i = 0; i < 30; i++) {
@@ -789,7 +788,7 @@ static bool M_BirdsUpdate(
             && birds->left[i] < g_Player->left + 8 && birds->top[i] > 344
             && birds->top[i] < 384) {
             Player_Hit();
-            Wait_Ticks(&m_Sariel.wait, tick, 6);
+            Wait_Ticks(&m_Sariel.wait, 6);
             m_Sariel.resume_stage = SARIEL_RESUME_BIRD_HIT;
             return false;
         }
@@ -1050,7 +1049,8 @@ static bool M_Gust(const SARIEL_ASSETS *const assets)
         m_Sariel.status.frame = 49;
         if (m_Sariel.gust.id >= 3) {
             m_Sariel.resume_stage = SARIEL_RESUME_GUST_END;
-            return Wait_Scroll(&m_Sariel.wait, 0);
+            Wait_Scroll(&m_Sariel.wait, 0);
+            return false;
         }
     }
     return true;
@@ -1539,15 +1539,17 @@ static bool M_Shake(const SARIEL_ASSETS *const assets)
     if (m_Sariel.status.frame < 50) {
         if (m_Sariel.status.frame % 8 == 0 || m_Sariel.status.frame % 8 == 4) {
             m_Sariel.resume_stage = SARIEL_RESUME_SHAKE;
-            return Wait_Scroll(
+            Wait_Scroll(
                 &m_Sariel.wait, m_Sariel.status.frame % 8 == 0 ? 396 : 404);
+            return false;
         }
         if (m_Sariel.status.frame % 4 == 0) {
             Audio_PlayEffect(AUDIO_EFFECT_PELLET);
         }
     } else if (m_Sariel.status.frame == 50) {
         m_Sariel.resume_stage = SARIEL_RESUME_SHAKE_END;
-        return Wait_Scroll(&m_Sariel.wait, 0);
+        Wait_Scroll(&m_Sariel.wait, 0);
+        return false;
     }
     return true;
 }
@@ -2092,7 +2094,7 @@ static bool M_ResumeEntrance(
     if (!m_Sariel.entrance_active) {
         return true;
     }
-    if (!Wait_Ready(&m_Sariel.wait, tick)) {
+    if (!Wait_Ready(&m_Sariel.wait)) {
         return false;
     }
     while (true) {
@@ -2100,15 +2102,18 @@ static bool M_ResumeEntrance(
         case SARIEL_ENTRANCE_SCROLL:
             if (m_Sariel.scroll_line < 0) {
                 m_Sariel.sequence_stage = SARIEL_ENTRANCE_DIAGONAL;
-                return Wait_Scroll(&m_Sariel.wait, 0);
+                Wait_Scroll(&m_Sariel.wait, 0);
+                return false;
             }
             m_Sariel.sequence_stage = SARIEL_ENTRANCE_SCROLL_STEP;
-            return Wait_Scroll(&m_Sariel.wait, m_Sariel.scroll_line);
+            Wait_Scroll(&m_Sariel.wait, m_Sariel.scroll_line);
+            return false;
         case SARIEL_ENTRANCE_SCROLL_STEP:
             M_CopyRows(assets, m_Sariel.scroll_line, 1);
             m_Sariel.scroll_line--;
             m_Sariel.sequence_stage = SARIEL_ENTRANCE_SCROLL;
-            if (!Wait_Delay(&m_Sariel.wait, 1)) {
+            Wait_Delay(&m_Sariel.wait, 1);
+            if (!Wait_Ready(&m_Sariel.wait)) {
                 return false;
             }
             continue;
@@ -2151,10 +2156,9 @@ static int16_t M_InvertRings(
     return outside;
 }
 
-static bool M_RingEntrance(
-    const SARIEL_ASSETS *const assets, const uint64_t tick)
+static bool M_RingEntrance(const SARIEL_ASSETS *const assets)
 {
-    if (!Wait_Ready(&m_Sariel.wait, tick)) {
+    if (!Wait_Ready(&m_Sariel.wait)) {
         return false;
     }
     while (true) {
@@ -2187,8 +2191,11 @@ static bool M_RingEntrance(
             m_Sariel.sequence = SARIEL_SEQUENCE_NONE;
             return true;
         }
-        if (m_Sariel.status.frame % 2 != 0 && !Wait_Delay(&m_Sariel.wait, 1)) {
-            return false;
+        if (m_Sariel.status.frame % 2 != 0) {
+            Wait_Delay(&m_Sariel.wait, 1);
+            if (!Wait_Ready(&m_Sariel.wait)) {
+                return false;
+            }
         }
     }
 }
@@ -2221,7 +2228,7 @@ static void M_BeginTransform(const SARIEL_ASSETS *const assets)
 
 static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
 {
-    if (!Wait_Ready(&m_Sariel.wait, tick)) {
+    if (!Wait_Ready(&m_Sariel.wait)) {
         return false;
     }
     while (true) {
@@ -2235,13 +2242,15 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
                     M_Palette(assets, &m_Sariel.boss_palette);
                 }
                 m_Sariel.sequence_stage = SARIEL_TRANSFORM_SHAKE_STEP;
-                return Wait_Scroll(
+                Wait_Scroll(
                     &m_Sariel.wait, m_Sariel.status.frame % 2 == 0 ? 416 : 386);
+                return false;
             }
             if (m_Sariel.status.frame == 200) {
                 M_Palette(assets, &m_Sariel.boss_palette);
                 m_Sariel.sequence_stage = SARIEL_TRANSFORM_SHAKE_STEP;
-                return Wait_Scroll(&m_Sariel.wait, 0);
+                Wait_Scroll(&m_Sariel.wait, 0);
+                return false;
             }
             COLORS resource = g_Colors->resource;
             for (int32_t i = 0; i < 3; i++) {
@@ -2258,13 +2267,15 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
             M_CopyOther(assets);
             M_Hud(assets);
             m_Sariel.sequence_stage = SARIEL_TRANSFORM_SECOND_FORM;
-            return Wait_Scroll(&m_Sariel.wait, 0);
+            Wait_Scroll(&m_Sariel.wait, 0);
+            return false;
         case SARIEL_TRANSFORM_SHAKE_STEP:
             if (m_Sariel.status.frame < 200 && m_Sariel.status.frame % 4 == 0) {
                 Audio_PlayEffect(AUDIO_EFFECT_SHAKE);
             }
             m_Sariel.sequence_stage = SARIEL_TRANSFORM_SHAKE;
-            if (!Wait_Delay(&m_Sariel.wait, 1)) {
+            Wait_Delay(&m_Sariel.wait, 1);
+            if (!Wait_Ready(&m_Sariel.wait)) {
                 return false;
             }
             continue;
@@ -2302,9 +2313,9 @@ static void M_BeginDefeat(const SARIEL_ASSETS *const assets)
     m_Sariel.sequence_stage = SARIEL_DEFEAT_SHAKE;
 }
 
-static bool M_Defeat(const SARIEL_ASSETS *const assets, const uint64_t tick)
+static bool M_Defeat(const SARIEL_ASSETS *const assets)
 {
-    if (!Wait_Ready(&m_Sariel.wait, tick)) {
+    if (!Wait_Ready(&m_Sariel.wait)) {
         return false;
     }
     while (true) {
@@ -2313,8 +2324,9 @@ static bool M_Defeat(const SARIEL_ASSETS *const assets, const uint64_t tick)
             m_Sariel.status.frame = Math16_Wrap(m_Sariel.status.frame + 1);
             if (m_Sariel.status.frame < 230) {
                 m_Sariel.sequence_stage = SARIEL_DEFEAT_SHAKE_STEP;
-                return Wait_Scroll(
+                Wait_Scroll(
                     &m_Sariel.wait, m_Sariel.status.frame % 2 == 0 ? 416 : 386);
+                return false;
             }
             m_Sariel.sequence_stage = SARIEL_DEFEAT_SHAKE_STEP;
             continue;
@@ -2337,11 +2349,13 @@ static bool M_Defeat(const SARIEL_ASSETS *const assets, const uint64_t tick)
                 }
                 if (m_Sariel.status.frame > 230) {
                     m_Sariel.sequence_stage = SARIEL_DEFEAT_BONUS;
-                    return Wait_Scroll(&m_Sariel.wait, 0);
+                    Wait_Scroll(&m_Sariel.wait, 0);
+                    return false;
                 }
             }
             m_Sariel.sequence_stage = SARIEL_DEFEAT_SHAKE;
-            if (!Wait_Delay(&m_Sariel.wait, 2)) {
+            Wait_Delay(&m_Sariel.wait, 2);
+            if (!Wait_Ready(&m_Sariel.wait)) {
                 return false;
             }
             continue;
@@ -2593,16 +2607,16 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         return true;
     }
     if (m_Sariel.sequence == SARIEL_SEQUENCE_RINGS) {
-        return M_RingEntrance(assets, tick);
+        return M_RingEntrance(assets);
     }
     if (m_Sariel.sequence == SARIEL_SEQUENCE_TRANSFORM) {
         return M_Transform(assets, tick);
     }
     if (m_Sariel.sequence == SARIEL_SEQUENCE_DEFEAT) {
-        return M_Defeat(assets, tick);
+        return M_Defeat(assets);
     }
     if (m_Sariel.resume_stage != SARIEL_RESUME_NONE) {
-        if (!Wait_Ready(&m_Sariel.wait, tick)) {
+        if (!Wait_Ready(&m_Sariel.wait)) {
             return false;
         }
         const uint8_t resume = m_Sariel.resume_stage;
@@ -2640,7 +2654,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         m_Sariel.stage_palette = m_Sariel.boss_palette;
         Random_Seed(g_Session->frame_rand);
         m_Sariel.sequence = SARIEL_SEQUENCE_RINGS;
-        return M_RingEntrance(assets, tick);
+        return M_RingEntrance(assets);
     }
     if (m_Sariel.status.phase == SARIEL_PHASE_TRANSFORM) {
         M_BeginTransform(assets);
@@ -2648,7 +2662,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     }
     if (m_Sariel.status.phase == SARIEL_PHASE_DEFEAT) {
         M_BeginDefeat(assets);
-        return M_Defeat(assets, tick);
+        return M_Defeat(assets);
     }
     m_Sariel.call_phase = m_Sariel.status.phase;
     if (m_Sariel.status.phase >= SARIEL_PHASE_GUST_1
@@ -2691,7 +2705,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     }
     const bool birds = m_Sariel.status.phase == SARIEL_PHASE_BIRDS
         || m_Sariel.status.phase == SARIEL_PHASE_VERTICAL_BIRDS;
-    if (birds && !M_BirdsUpdate(assets, tick)) {
+    if (birds && !M_BirdsUpdate(assets)) {
         return false;
     }
     if (!M_Pattern(assets)) {

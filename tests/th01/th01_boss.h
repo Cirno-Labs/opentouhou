@@ -20,7 +20,6 @@ typedef struct {
     PTN stage;
     GRF mask;
     DRAW_TEXT_FONT font;
-    uint64_t tick;
     int32_t spot;
 } TH01_TEST_BOSS;
 

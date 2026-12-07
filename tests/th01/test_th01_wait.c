@@ -87,65 +87,74 @@ TEST(idle_wait_is_ready_at_once)
     WAIT wait;
     memset(&wait, 0, sizeof(wait));
     CHECK(Wait_Idle(&wait));
-    CHECK(Wait_Ready(&wait, 0));
+    CHECK(Wait_Ready(&wait));
     CHECK(Wait_Idle(&wait));
 }
 
-TEST(delay_polls_once_and_arms_on_failure)
+TEST(delay_arms_and_polls_as_delay_ready)
 {
     Wait_BeginApplication();
     WAIT wait;
     memset(&wait, 0, sizeof(wait));
-    CHECK(!Wait_Delay(&wait, 2));
+    Wait_Delay(&wait, 2);
     CHECK(!Wait_Idle(&wait));
-    CHECK(!Wait_Ready(&wait, 0));
+    CHECK(!Wait_Ready(&wait));
     Wait_VSync();
-    CHECK(!Wait_Ready(&wait, 0));
+    CHECK(!Wait_Ready(&wait));
     Wait_VSync();
-    CHECK(Wait_Ready(&wait, 0));
+    CHECK(Wait_Ready(&wait));
     CHECK(Wait_Idle(&wait));
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
 }
 
-TEST(delay_succeeds_at_once_without_arming)
+TEST(delay_of_zero_is_ready_at_once)
 {
     Wait_BeginApplication();
     WAIT wait;
     memset(&wait, 0, sizeof(wait));
-    CHECK(Wait_Delay(&wait, 0));
+    Wait_Delay(&wait, 0);
+    CHECK(Wait_Ready(&wait));
     CHECK(Wait_Idle(&wait));
 }
 
-TEST(scroll_always_arms_and_sets_scroll_on_the_next_edge)
+TEST(scroll_sets_scroll_on_the_next_edge)
 {
     Wait_BeginApplication();
     WAIT wait;
     memset(&wait, 0, sizeof(wait));
-    CHECK(!Wait_Scroll(&wait, 37));
+    Wait_Scroll(&wait, 37);
     CHECK(!Wait_Idle(&wait));
-    CHECK(!Wait_Ready(&wait, 0));
+    CHECK(!Wait_Ready(&wait));
     Wait_VSync();
     Video_SetScroll(0);
-    CHECK(Wait_Ready(&wait, 0));
+    CHECK(Wait_Ready(&wait));
     CHECK(Wait_Idle(&wait));
     CHECK_EQ_INT(g_Video->scroll_top, 37);
 }
 
 TEST(ticks_waits_the_given_host_ticks)
 {
+    Wait_BeginApplication();
     WAIT wait;
     memset(&wait, 0, sizeof(wait));
-    CHECK(!Wait_Ticks(&wait, 100, 6));
+    Wait_Ticks(&wait, 6);
     CHECK(!Wait_Idle(&wait));
-    CHECK(!Wait_Ready(&wait, 103));
-    CHECK(!Wait_Ready(&wait, 105));
-    CHECK(Wait_Ready(&wait, 106));
+    for (int32_t i = 0; i < 5; i++) {
+        CHECK(!Wait_Ready(&wait));
+        Wait_HostTick();
+    }
+    CHECK(!Wait_Ready(&wait));
+    Wait_HostTick();
+    CHECK(Wait_Ready(&wait));
     CHECK(Wait_Idle(&wait));
+    CHECK_EQ_INT(g_WaitVSync->ticks, 6);
 }
 
 TEST(ticks_of_zero_is_ready_at_once)
 {
     WAIT wait;
     memset(&wait, 0, sizeof(wait));
-    CHECK(Wait_Ticks(&wait, 100, 0));
+    Wait_Ticks(&wait, 0);
+    CHECK(Wait_Ready(&wait));
     CHECK(Wait_Idle(&wait));
 }

@@ -1188,7 +1188,8 @@ static bool M_TransformFinish(
         M_Both(assets, miko, &m_Elis.attack, 1, true);
     }
     m_Elis.transform_stage = ELIS_TRANSFORM_SWAPPED;
-    return Wait_Scroll(&m_Elis.wait, 400);
+    Wait_Scroll(&m_Elis.wait, 400);
+    return false;
 }
 
 static bool M_Transform(
@@ -1203,8 +1204,9 @@ static bool M_Transform(
         assets, miko, bat ? &m_Elis.girl_rifts : &m_Elis.bat_rifts, !bat, 20,
         100, true);
     if (m_Elis.status.frame >= 20 && m_Elis.status.frame % 2 == 0) {
-        return Wait_Scroll(
+        Wait_Scroll(
             &m_Elis.wait, Math16_Wrap(400 - m_Elis.status.frame % 4 * 2));
+        return false;
     }
     return M_TransformFinish(assets, miko);
 }
@@ -1357,9 +1359,7 @@ static void M_SafetyAfterHit(
     }
 }
 
-static int16_t M_Safety(
-    const ELIS_ASSETS *const assets, const PTN *const miko,
-    const uint64_t host_tick)
+static int16_t M_Safety(const ELIS_ASSETS *const assets, const PTN *const miko)
 {
     ELIS_CIRCLE *const circle = &m_Elis.safety_circle;
     if (m_Elis.status.frame < 10) {
@@ -1404,7 +1404,7 @@ static int16_t M_Safety(
         if (!g_Player->invincible
             && (Math16_Wrap(m_Elis.safety_left + 104) <= g_Player->left
                 || Math16_Wrap(m_Elis.safety_left - 128) >= g_Player->left)) {
-            Wait_Ticks(&m_Elis.wait, host_tick, 6);
+            Wait_Ticks(&m_Elis.wait, 6);
             return -1;
         }
         M_SafetyAfterHit(assets, miko);
@@ -1483,8 +1483,7 @@ static int16_t M_AimedRing(
 }
 
 static int16_t M_GirlPhase5(
-    const ELIS_ASSETS *const assets, const PTN *const miko,
-    const uint64_t host_tick)
+    const ELIS_ASSETS *const assets, const PTN *const miko)
 {
     if (m_Elis.girl_pattern == 0) {
         m_Elis.girl_pattern = M_Random(assets, miko) % 3 + 1;
@@ -1500,7 +1499,7 @@ static int16_t M_GirlPhase5(
         result = M_SymmetricArc(assets, miko);
         break;
     case 2:
-        result = M_Safety(assets, miko, host_tick);
+        result = M_Safety(assets, miko);
         break;
     case 3:
         result = M_AimedRing(assets, miko);
@@ -1547,9 +1546,7 @@ static void M_AfterTransform(void)
     }
 }
 
-static bool M_Phase5(
-    const ELIS_ASSETS *const assets, const PTN *const miko,
-    const uint64_t host_tick)
+static bool M_Phase5(const ELIS_ASSETS *const assets, const PTN *const miko)
 {
     if (m_Elis.form == ELIS_FORM_BAT) {
         if (m_Elis.phase5_subphase == 0) {
@@ -1566,7 +1563,7 @@ static bool M_Phase5(
         }
     } else {
         if (m_Elis.phase5_subphase == 0) {
-            const int16_t result = M_GirlPhase5(assets, miko, host_tick);
+            const int16_t result = M_GirlPhase5(assets, miko);
             if (result < 0) {
                 return false;
             }
@@ -1615,7 +1612,6 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const ELIS_ASSETS *const assets = data;
     const PTN *const miko = ctx->miko;
-    const uint64_t host_tick = ctx->host_tick;
     if (m_Elis.finished) {
         return true;
     }
@@ -1624,7 +1620,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     }
     if (!Wait_Idle(&m_Elis.wait)) {
         const WAIT_KIND kind = m_Elis.wait.kind;
-        if (!Wait_Ready(&m_Elis.wait, host_tick)) {
+        if (!Wait_Ready(&m_Elis.wait)) {
             return false;
         }
         if (kind == WAIT_SCROLL) {
@@ -1719,7 +1715,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
                 m_Elis.bat.image = 2;
             }
         }
-        if (!M_Phase5(assets, miko, host_tick)) {
+        if (!M_Phase5(assets, miko)) {
             return false;
         }
     }
