@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Added the initial TH04 host with original data checks.
+- Added native packages for Windows, Linux and macOS, and the web
+  player, which plays the game in a browser.
 - Added TH04 startup, title, options and character selection menus with
   their music transitions.
 - Added TH04 score browsing and the music room.
