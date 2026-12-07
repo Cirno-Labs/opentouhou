@@ -21,7 +21,6 @@ static FAKE_OPENING_FAILURE m_Failure;
 static OPENING_ACTION m_Action;
 static bool m_Active;
 static bool m_AudioStarted;
-static bool m_Suspended;
 
 void FakeOpening_Reset(void)
 {
@@ -33,7 +32,6 @@ void FakeOpening_Reset(void)
     m_Failure = FAKE_OPENING_OK;
     m_Action = OPENING_NONE;
     m_Active = m_AudioStarted = false;
-    m_Suspended = false;
 }
 
 void FakeOpening_Fail(const FAKE_OPENING_FAILURE failure)
@@ -99,7 +97,6 @@ RESULT Opening_Begin(
     m_Session = session;
     m_Clock = clock;
     m_Input = input;
-    m_Suspended = false;
     m_Active = true;
     Saves_BeginProcess(PROGRAM_OPENING);
     MUST(Audio_BeginProcess(PROGRAM_OPENING, &session->options));
@@ -113,13 +110,13 @@ RESULT Opening_Begin(
 RESULT Opening_Update(const INPUT_SAMPLE *sample)
 {
     CHECK(m_Active);
-    CHECK(!m_Suspended);
+    // The driver updates the opening again once the scene over it closes.
+    CHECK(Scene_GetTop() == SCENE_OPENING);
     CHECK(m_Count < ARRAY_SIZE(m_Steps));
     m_Steps[m_Count++] = FakeOpening_Observe();
     FAIL_IF(
         m_Failure == FAKE_OPENING_UPDATE, "Synthetic opening update failure");
     const OPENING_ACTION action = m_Action;
-    m_Suspended = action != OPENING_NONE;
     m_Action = OPENING_NONE;
     switch (action) {
     case OPENING_GAME:
@@ -144,12 +141,6 @@ RESULT Opening_Update(const INPUT_SAMPLE *sample)
         break;
     }
     return OK;
-}
-
-void Opening_Return(void)
-{
-    CHECK(m_Suspended);
-    m_Suspended = false;
 }
 
 void Opening_End(void)

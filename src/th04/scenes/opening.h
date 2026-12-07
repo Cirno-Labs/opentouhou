@@ -14,15 +14,13 @@ RESULT Opening_Begin(
     INPUT_FRAME *input);
 
 // Drains ready work at the last serviced sound/VSync time. Samples only at
-// original input requests. Suspends foreign calls before the menu suffix.
+// original input requests. Holds while a scene is pushed over it, and
+// resumes the menu on the shared latch that scene left, without another
+// reset or sample.
 // Replaces OP with a demo without a suffix; quits after its last wait.
 // Requires End after failure. Loads no assets; score recreation may write
 // the user score file through Saves.
 RESULT Opening_Update(const INPUT_SAMPLE *sample);
-
-// Resumes GAME, EXTRA, SCORES or MUSIC on the next Update at the same time.
-// Uses the shared latch left by that screen, without another reset/sample.
-void Opening_Return(void);
 
 // Ends owned processes and text bindings before the parent releases assets.
 // Leaves session program changes to the parent.

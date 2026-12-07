@@ -121,7 +121,6 @@ static void M_SelectionUpdate(void)
     if (result.complete) {
         if (result.cancelled) {
             Scene_Notify(SCENE_EVENT_DONE);
-            Opening_Return();
         } else {
             Scene_Notify(SCENE_EVENT_START);
         }
@@ -151,7 +150,6 @@ static void M_ScoresUpdate(void)
     bool complete;
     if (M_Check(Scores_Update(g_SceneRun.sample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
-        Opening_Return();
     }
 }
 
@@ -180,7 +178,6 @@ static void M_MusicUpdate(void)
     bool complete;
     if (M_Check(MusicRoom_Update(g_SceneRun.sample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
-        Opening_Return();
     }
 }
 

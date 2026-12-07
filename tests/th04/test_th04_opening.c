@@ -12,6 +12,18 @@
 
 static OPENING_EVENTS m_Events;
 static SESSION *m_Session;
+static SCENE m_Top = SCENE_OPENING;
+
+SCENE Scene_GetTop(void)
+{
+    return m_Top;
+}
+
+// Closes the scene that the opening pushed.
+static void M_Return(void)
+{
+    m_Top = SCENE_OPENING;
+}
 
 void Scene_Notify(const SCENE_EVENT event)
 {
@@ -19,12 +31,15 @@ void Scene_Notify(const SCENE_EVENT event)
     case SCENE_EVENT_OPEN_SELECTION:
         m_Events.action =
             m_Session->stage == STAGE_EXTRA ? OPENING_EXTRA : OPENING_GAME;
+        m_Top = SCENE_SELECTION;
         break;
     case SCENE_EVENT_OPEN_SCORES:
         m_Events.action = OPENING_SCORES;
+        m_Top = SCENE_SCORES;
         break;
     case SCENE_EVENT_OPEN_MUSIC:
         m_Events.action = OPENING_MUSIC;
+        m_Top = SCENE_MUSIC;
         break;
     case SCENE_EVENT_START:
         m_Events.action = OPENING_DEMO;
@@ -169,6 +184,7 @@ static void M_Init(
 {
     memset(f, 0, sizeof(*f));
     m_Session = &f->session;
+    m_Top = SCENE_OPENING;
     f->saved = g_Settings;
     Arena_Init(&f->arena, "authored opening fixture", 2 * 1024 * 1024);
     f->assets = Arena_AllocZ(&f->arena, sizeof(*f->assets));
@@ -346,7 +362,7 @@ TEST(foreign_return_uses_shared_latch_and_completes_the_suffix_once)
     CHECK_EQ_INT(f.session.seed, before + 1);
     const INPUT_SAMPLE released = {};
     Input_Reset(&f.input, &released);
-    Opening_Return();
+    M_Return();
     CHECK_EQ_INT(M_Update(GAME_KEY_CANCEL).action, OPENING_NONE);
     CHECK_EQ_INT(f.input.actions, 0);
     CHECK_EQ_INT(f.session.seed, before + 2);
@@ -375,7 +391,7 @@ TEST(scores_return_cancel_waits_one_count_before_quitting)
     const uint32_t seed = f.session.seed;
     const INPUT_SAMPLE cancel = { .cancel = true };
     Input_Reset(&f.input, &cancel);
-    Opening_Return();
+    M_Return();
     CHECK(!M_Update(0).quit);
     CHECK_EQ_INT(f.session.seed, seed + 1);
     CHECK(!M_Update(0).quit);
