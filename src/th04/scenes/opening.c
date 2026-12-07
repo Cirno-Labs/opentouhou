@@ -84,8 +84,8 @@ static RESULT M_Menu(void)
             Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
             break;
         case MAIN_MENU_SCORES:
-            m_Opening.foreign = SCENE_SCORES;
-            Scene_Notify(SCENE_EVENT_OPEN_SCORES);
+            m_Opening.foreign = SCENE_HIGH_SCORES;
+            Scene_Notify(SCENE_EVENT_OPEN_HIGH_SCORES);
             break;
         case MAIN_MENU_MUSIC:
             m_Opening.foreign = SCENE_MUSIC;

@@ -6,7 +6,7 @@
 #include "th04/display/video.h"
 #include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/scenes/scores.h"
+#include "th04/scenes/high_scores.h"
 #include "th04/wait.h"
 
 #include "pc98/zun/palette.h"
@@ -224,10 +224,10 @@ TEST(song_and_name_failures_stop_updates_until_end)
 static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
 {
     Input_Store(&sample);
-    g_SceneScores.update();
+    g_SceneHighScores.update();
     for (unsigned i = 0; i < edges; i++) {
         Wait_VSync();
-        g_SceneScores.update();
+        g_SceneHighScores.update();
     }
 }
 
@@ -245,7 +245,7 @@ TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
     fake_Scene = (FAKE_SCENE) {};
     const INPUT_SAMPLE clear = {};
     Input_Store(&clear);
-    CHECK(Result_Ignore(g_SceneScores.begin(SCENE_OPENING)));
+    CHECK(Result_Ignore(g_SceneHighScores.begin(SCENE_OPENING)));
     M_SceneStep(35, (INPUT_SAMPLE) {});
     CHECK_EQ_INT(m_RankCount, 1);
     CHECK_EQ_INT(m_Ranks[0], 2);
@@ -257,6 +257,6 @@ TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
     }
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
-    g_SceneScores.end(SCENE_OPENING);
+    g_SceneHighScores.end(SCENE_OPENING);
     M_Release(&f);
 }

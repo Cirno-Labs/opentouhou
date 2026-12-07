@@ -1,4 +1,4 @@
-#include "th04/scenes/scores.h"
+#include "th04/scenes/high_scores.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/state.h"
@@ -148,9 +148,69 @@ static RESULT M_Right(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
+static bool M_Fading(void)
+{
+    switch (m_Scores.phase) {
+    case SCORES_ENTRY_OUT:
+    case SCORES_ENTRY_IN:
+    case SCORES_LEFT_IN:
+    case SCORES_RIGHT_IN:
+    case SCORES_EXIT_OUT:
+    case SCORES_EXIT_IN:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static RESULT M_Choose(const INPUT_SAMPLE *const sample)
+{
+    const uint16_t leave = GAME_KEY_OK | GAME_KEY_SHOT | GAME_KEY_CANCEL;
+    if ((m_Scores.keys & leave) != 0) {
+        Audio_FadeSong(1);
+        M_Fade(SCORES_EXIT_OUT, PALETTE_BLACK_OUT);
+    } else if ((m_Scores.keys & GAME_KEY_LEFT) != 0 && m_Scores.rank > 0) {
+        m_Scores.rank--;
+        MUST(M_Browse(SCORES_LEFT_IN));
+    } else {
+        MUST(M_Right(sample));
+    }
+    return OK;
+}
+
+static RESULT M_Release(const INPUT_SAMPLE *const sample)
+{
+    if (m_Scores.keys != 0) {
+        M_Poll(sample, SCORES_RELEASE);
+        return OK;
+    }
+    Audio_StopSong();
+    MUST(Audio_LoadSong(MUSIC_OP));
+    Audio_StartSong();
+    m_Scores.phase = SCORES_COMPLETE;
+    return OK;
+}
+
+static void M_ExitOut(void)
+{
+    Video_AccessPage(1);
+    Palette_Import(m_Scores.menu_background->palette);
+    Palette_Show();
+    Draw_Picture(m_Scores.menu_background, 0, 0, UINT16_MAX);
+    Video_CopyPage(0);
+    M_Fade(SCORES_EXIT_IN, PALETTE_BLACK_IN);
+}
+
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
-    while (true) {
+    while (m_Scores.phase != SCORES_COMPLETE) {
+        if (M_Fading() && !Fade_Update(&m_Scores.fade)) {
+            return OK;
+        }
+        if ((m_Scores.phase == SCORES_POLL || m_Scores.phase == SCORES_RELEASE)
+            && !Wait_Ready(&m_Scores.wait)) {
+            return OK;
+        }
         switch (m_Scores.phase) {
         case SCORES_START:
             Audio_StopSong();
@@ -159,72 +219,36 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Audio_FadeSong(-128);
             M_Fade(SCORES_ENTRY_OUT, PALETTE_BLACK_OUT);
             break;
+        case SCORES_ENTRY_OUT:
+            m_Scores.rank = m_Scores.configured_rank;
+            HighScores_LoadRanking(m_Scores.rank);
+            MUST(M_Render());
+            M_Fade(SCORES_ENTRY_IN, PALETTE_BLACK_IN);
+            break;
+        case SCORES_ENTRY_IN:
+        case SCORES_RIGHT_IN:
+            M_Poll(sample, SCORES_POLL);
+            break;
         case SCORES_POLL:
+            MUST(M_Choose(sample));
+            break;
+        case SCORES_LEFT_IN:
+            MUST(M_Right(sample));
+            break;
+        case SCORES_EXIT_OUT:
+            M_ExitOut();
+            break;
+        case SCORES_EXIT_IN:
+            M_Poll(sample, SCORES_RELEASE);
+            break;
         case SCORES_RELEASE:
-            if (!Wait_Ready(&m_Scores.wait)) {
-                return OK;
-            }
-            if (m_Scores.phase == SCORES_RELEASE) {
-                if (m_Scores.keys != 0) {
-                    M_Poll(sample, SCORES_RELEASE);
-                } else {
-                    Audio_StopSong();
-                    MUST(Audio_LoadSong(MUSIC_OP));
-                    Audio_StartSong();
-                    m_Scores.phase = SCORES_COMPLETE;
-                }
-            } else if (
-                (m_Scores.keys
-                 & (GAME_KEY_OK | GAME_KEY_SHOT | GAME_KEY_CANCEL))
-                != 0) {
-                Audio_FadeSong(1);
-                M_Fade(SCORES_EXIT_OUT, PALETTE_BLACK_OUT);
-            } else if (
-                (m_Scores.keys & GAME_KEY_LEFT) != 0 && m_Scores.rank > 0) {
-                m_Scores.rank--;
-                MUST(M_Browse(SCORES_LEFT_IN));
-            } else {
-                MUST(M_Right(sample));
-            }
+            MUST(M_Release(sample));
             break;
         case SCORES_COMPLETE:
-            return OK;
-        default:
-            if (!Fade_Update(&m_Scores.fade)) {
-                return OK;
-            }
-            switch (m_Scores.phase) {
-            case SCORES_ENTRY_OUT: {
-                m_Scores.rank = m_Scores.configured_rank;
-                HighScores_LoadRanking(m_Scores.rank);
-                MUST(M_Render());
-                M_Fade(SCORES_ENTRY_IN, PALETTE_BLACK_IN);
-                break;
-            }
-            case SCORES_ENTRY_IN:
-            case SCORES_RIGHT_IN:
-                M_Poll(sample, SCORES_POLL);
-                break;
-            case SCORES_LEFT_IN:
-                MUST(M_Right(sample));
-                break;
-            case SCORES_EXIT_OUT:
-                Video_AccessPage(1);
-                Palette_Import(m_Scores.menu_background->palette);
-                Palette_Show();
-                Draw_Picture(m_Scores.menu_background, 0, 0, UINT16_MAX);
-                Video_CopyPage(0);
-                M_Fade(SCORES_EXIT_IN, PALETTE_BLACK_IN);
-                break;
-            case SCORES_EXIT_IN:
-                M_Poll(sample, SCORES_RELEASE);
-                break;
-            default:
-                ASSERT(false);
-            }
             break;
         }
     }
+    return OK;
 }
 
 void Scores_Begin(
@@ -288,7 +312,7 @@ static void M_SceneEnd(const SCENE next)
     Scores_End();
 }
 
-const SCENE_STRATEGY g_SceneScores = {
+const SCENE_STRATEGY g_SceneHighScores = {
     .begin = M_SceneBegin,
     .update = M_SceneUpdate,
     .end = M_SceneEnd,

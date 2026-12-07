@@ -71,7 +71,7 @@ th04_lib = static_library(
   'scenes/main_menu.c',
   'scenes/opening.c',
   'scenes/selection.c',
-  'scenes/scores.c',
+  'scenes/high_scores.c',
   'scenes/music_room.c',
   'scenes/pause.c',
   'scenes/dialogue.c',
