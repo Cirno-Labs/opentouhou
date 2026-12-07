@@ -1364,7 +1364,7 @@ void Draw_Pellet(
     const int16_t left, const int16_t top, const bool bottom,
     const uint8_t color)
 {
-    const uint8_t *const rows = Patterns_GetPellet(bottom);
+    const uint8_t *const rows = Patterns_GetPelletRows(bottom);
     const uint16_t shifted = (uint16_t)((uint16_t)top << 6);
     uint16_t address = (uint16_t)((left / 8 - (left % 8 < 0 ? 1 : 0)) + shifted
                                   + (shifted >> 2));
@@ -1400,5 +1400,5 @@ void Draw_GatherPoint(
     const int16_t left, const int16_t top, const uint8_t color)
 {
     ASSERT(top >= 0 && top < 400);
-    M_MaskGlyph(Patterns_GetPellet(false), 8, left, top, color);
+    M_MaskGlyph(Patterns_GetPelletRows(false), 8, left, top, color);
 }

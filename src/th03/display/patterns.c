@@ -60,7 +60,8 @@ const uint8_t *Patterns_GetScoreDigit(const uint8_t digit)
     return m_Score[digit];
 }
 
-const uint32_t *Patterns_GetPellet(const uint8_t cel, const uint8_t preshift)
+const uint32_t *Patterns_GetShiftedPellet(
+    const uint8_t cel, const uint8_t preshift)
 {
     ASSERT(cel < 2 && preshift < 16);
     return m_Pellets[cel][preshift];

@@ -303,7 +303,7 @@ TEST(compiled_digits_and_pellet_bottom_roll)
     }
     Video_Clear();
     Draw_Pellet(32, 399, true, 9);
-    const uint8_t *const bottom = Patterns_GetPellet(true);
+    const uint8_t *const bottom = Patterns_GetPelletRows(true);
     for (size_t y = 0; y < 5; y++) {
         const uint8_t row = bottom[y == 0 ? 0 : y - 1];
         for (size_t x = 0; x < 8; x++) {
@@ -550,7 +550,7 @@ TEST(gather_point_keeps_all_eight_rows_in_one_color_and_rolls)
     for (int16_t shift = 0; shift < 16; shift++) {
         Video_Clear();
         Draw_GatherPoint(32 + shift, 396, 0x1d);
-        const uint8_t *const rows = Patterns_GetPellet(false);
+        const uint8_t *const rows = Patterns_GetPelletRows(false);
         for (size_t y = 0; y < 8; y++) {
             for (size_t x = 0; x < 8; x++) {
                 CHECK_EQ_INT(
