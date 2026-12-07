@@ -82,6 +82,10 @@ extern const INPUT_SAMPLE *const g_InputSamples;
 // to its player group.
 void Input_Store(const INPUT_SAMPLE samples[2]);
 
+// Returns the single group's held keys of one sample as GAME_KEY_* bits:
+// the arrows, Player 2's keypad, shot, bomb, cancel, ok and quit.
+uint16_t Input_Sense(const INPUT_SAMPLE *sample);
+
 // Reports a key that skips the launcher logo; Player 2's keypad directions
 // do not.
 bool Input_HasLogoKey(const INPUT_SAMPLE *sample);

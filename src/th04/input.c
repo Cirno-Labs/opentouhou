@@ -47,23 +47,20 @@ static const INPUT_CLOCK_FIELD m_Clocks[] = {
 const INPUT_SCHEMA g_InputSchema =
     INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT_SAMPLE, m_Actions, m_Clocks, 1);
 
-INPUT_FRAME Input_Sense(const INPUT_SAMPLE *const sample)
+uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
 {
-    return (INPUT_FRAME) {
-        .actions = (sample->up || sample->pad_up ? GAME_KEY_UP : 0)
-            | (sample->down || sample->pad_down ? GAME_KEY_DOWN : 0)
-            | (sample->left || sample->pad_left ? GAME_KEY_LEFT : 0)
-            | (sample->right || sample->pad_right ? GAME_KEY_RIGHT : 0)
-            | (sample->up_left ? GAME_KEY_UP_LEFT : 0)
-            | (sample->up_right ? GAME_KEY_UP_RIGHT : 0)
-            | (sample->down_left ? GAME_KEY_DOWN_LEFT : 0)
-            | (sample->down_right ? GAME_KEY_DOWN_RIGHT : 0)
-            | (sample->shot || sample->space ? GAME_KEY_SHOT : 0)
-            | (sample->bomb ? GAME_KEY_BOMB : 0)
-            | (sample->cancel ? GAME_KEY_CANCEL : 0)
-            | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_Q : 0),
-        .focus = sample->focus,
-    };
+    return (sample->up || sample->pad_up ? GAME_KEY_UP : 0)
+        | (sample->down || sample->pad_down ? GAME_KEY_DOWN : 0)
+        | (sample->left || sample->pad_left ? GAME_KEY_LEFT : 0)
+        | (sample->right || sample->pad_right ? GAME_KEY_RIGHT : 0)
+        | (sample->up_left ? GAME_KEY_UP_LEFT : 0)
+        | (sample->up_right ? GAME_KEY_UP_RIGHT : 0)
+        | (sample->down_left ? GAME_KEY_DOWN_LEFT : 0)
+        | (sample->down_right ? GAME_KEY_DOWN_RIGHT : 0)
+        | (sample->shot || sample->space ? GAME_KEY_SHOT : 0)
+        | (sample->bomb ? GAME_KEY_BOMB : 0)
+        | (sample->cancel ? GAME_KEY_CANCEL : 0)
+        | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_Q : 0);
 }
 
 void Input_Store(const INPUT_SAMPLE *const sample)
@@ -73,14 +70,14 @@ void Input_Store(const INPUT_SAMPLE *const sample)
 
 void Input_Reset(const INPUT_SAMPLE *const sample)
 {
-    m_Latch = Input_Sense(sample);
+    m_Latch.actions = Input_Sense(sample);
+    m_Latch.focus = sample->focus;
 }
 
 void Input_Accumulate(const INPUT_SAMPLE *const sample)
 {
-    const INPUT_FRAME sensed = Input_Sense(sample);
-    m_Latch.actions |= sensed.actions;
-    m_Latch.focus = sensed.focus;
+    m_Latch.actions |= Input_Sense(sample);
+    m_Latch.focus = sample->focus;
 }
 
 void Input_Set(const INPUT_FRAME frame)

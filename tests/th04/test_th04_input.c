@@ -4,14 +4,14 @@
 TEST(diagonals_use_th04_bits_without_normalizing_directions)
 {
     INPUT_SAMPLE sample = { .up_right = true };
-    CHECK_EQ_INT(Input_Sense(&sample).actions, 0x0200);
+    CHECK_EQ_INT(Input_Sense(&sample), 0x0200);
     sample.up_right = false;
     sample.down_left = true;
-    CHECK_EQ_INT(Input_Sense(&sample).actions, 0x0400);
+    CHECK_EQ_INT(Input_Sense(&sample), 0x0400);
     sample.up = sample.down = sample.left = sample.right = true;
-    CHECK_EQ_INT(Input_Sense(&sample).actions, 0x040f);
+    CHECK_EQ_INT(Input_Sense(&sample), 0x040f);
     sample.up_left = sample.up_right = sample.down_right = true;
-    CHECK_EQ_INT(Input_Sense(&sample).actions, 0x0f0f);
+    CHECK_EQ_INT(Input_Sense(&sample), 0x0f0f);
 }
 
 TEST(action_latch_accumulates_but_focus_is_a_fresh_sample)
@@ -42,9 +42,9 @@ TEST(native_controls_keep_original_shot_bomb_quit_and_diagonal_domains)
         .pad_up = true,
         .pad_right = true,
     };
-    const INPUT_FRAME sensed = Input_Sense(&sample);
-    CHECK_EQ_INT(sensed.actions, 0x7039);
-    CHECK_EQ_INT(sensed.actions & GAME_KEY_UP_RIGHT, 0);
+    const uint16_t sensed = Input_Sense(&sample);
+    CHECK_EQ_INT(sensed, 0x7039);
+    CHECK_EQ_INT(sensed & GAME_KEY_UP_RIGHT, 0);
     CHECK_EQ_INT(g_InputSchema.players, 1);
     CHECK_EQ_INT(g_InputSchema.size, sizeof(INPUT_SAMPLE));
     CHECK_EQ_INT(g_InputSchema.clock_count, 3);
