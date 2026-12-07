@@ -13,7 +13,7 @@ test(
   ),
   env: {
     'TEST_DIR': tests_tmp / 'stg_note',
-    'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts',
+    'TEST_FONT_DIR': meson.project_source_root() / 'data' / 'fonts',
   },
   suite: 'unit',
 )

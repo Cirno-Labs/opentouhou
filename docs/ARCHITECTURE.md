@@ -32,8 +32,8 @@ public header describes the module itself.
   JavaScript beside it, and in
   a program's entry point, `main_<platform>.c`. Meson picks one platform
   per build. Public headers never include platform
-  headers. Only `core` and `shell` use SDL, and the entry file of each
-  game, which includes only `SDL_main.h`.
+  headers. Only `core` uses SDL, and the entry file of each game, which
+  includes only `SDL_main.h`.
 - The web build ships later but constrains the design now: the main
   loop returns to the browser every frame, threads are optional, and
   files live in browser storage.
@@ -42,30 +42,27 @@ public header describes the module itself.
 
 ```
 src/core/      every game: platform, rendering, audio, input, text,
-               files, patches, maths
-src/shell/     the frame that turns core into a program: folders, log
-               file, fatal errors, the scene driver and the main loop
-               of the games
+               files, patches, maths, the scene driver, and the host
+               that runs a game
 src/stg/       what the shooting games share beyond core
 src/pc98/      PC-98 audio chips, music formats, driver playback and
                the scene stack
 src/thXX/      one directory per game
-src/othpatch/  the patch downloader and updater, a program on core and shell
+src/othpatch/  the patch downloader and updater, a program on core
 ```
 
 - `core` depends on no other layer, has no game concepts and holds no
   program code.
-- `shell` depends on `core`. `stg` depends on `core` and never on
-  `shell`. A game depends on `core`, `stg` and `shell`. othpatch depends
-  on `core` and `shell`, but not on `shell/game`. Games never depend on
-  each other.
+- `stg` depends on `core`. A game depends on `core` and `stg`. othpatch
+  depends on `core`, but not on `core/host`. Games never depend on each
+  other.
 - Code moves into `stg` when a second game needs it, not before.
 - `pc98` depends only on `core`. Games can depend on `pc98`; `core`,
-  `shell` and `stg` never depend on it. Game-specific audio controls and
+  and `stg` never depend on it. Game-specific audio controls and
   balance settings belong to the game.
 - `tools/lint/check_layers` enforces this: each directory includes only
   the headers of its own layer and its dependencies. Code includes
-  `shell/game.h`, from `src/`.
+  `core/host.h`, from `src/`.
 
 Inside a layer, each module has one public header that other modules
 include: `src/core/vfs.h`. Its code is one source file beside the
@@ -78,9 +75,9 @@ group of related modules together in one folder.
 ## Program structure
 
 Each game owns its entry point: one entry file defines SDL3's main
-callbacks and forwards each of them to `shell/game`. `shell/game/run`
-owns the main loop and drives the game through one table that the game
-passes to it:
+callbacks, selects the SDL host with `Host_Use(&g_SdlHost)` and forwards
+each callback to `core/host/sdl`. `core/host/sdl/run` owns the main
+loop and drives the game through one table that the game passes to it:
 
 ```c
 typedef struct {
@@ -111,14 +108,17 @@ image on screen. Each display frame reads the input devices, runs as
 many ticks as the clock allows, and shows the last tick in the window.
 
 A game reaches state that is not part of its simulation, such as its
-input bindings and the window mode, through shell/game. It reads values
-that shell/game took before the ticks of the display frame, and it asks
-for changes. shell/game queues the requests and applies them after the
-tick that made them, so that this state never changes during a tick.
+input bindings and the window mode, through the `Host_` calls of
+`core/host.h`, which go to the `HOST` table that the program selected:
+the SDL host in a game, the null host or a fake in the tests and the
+replays. It reads values that the host took before the ticks of the
+display frame, and it asks for changes. The host queues the requests and
+applies them after the tick that made them, so that this state never
+changes during a tick.
 
 An input schema can declare clock fields, each filled with a wall clock
 reading, in microseconds, by role: the display frame's own clock, or the
-host's start origin. shell/game writes them into the sampled input once
+host's start origin. The SDL host writes them into the sampled input once
 per display frame, before the ticks; the game only reads them. The
 replay harness records these values and supplies them during playback.
 
@@ -134,7 +134,7 @@ display frame then shows the last tick's logical screen, scaled.
 ### Scenes
 
 A game is a stack of scenes, such as the title, gameplay, pause and the
-ending, which `shell/scene` runs for every game. A scene tells the driver
+ending, which `core/scene` runs for every game. A scene tells the driver
 what happened with `Scene_Notify`. The game's table of edges says where
 that leads: a switch to a scene, a push of one, or a pop. An event with
 no edge is ignored, as the originals ignore it.
@@ -178,7 +178,7 @@ stores its state is the game's own decision.
   back.
 - It never reads the clock, the file system after loading, audio or
   window state, or anything another thread writes. A value such as a
-  measured frame rate comes from `shell/game` as a per-tick value that
+  measured frame rate comes from the host as a per-tick value that
   replays record.
 
 ### Floating point
@@ -221,9 +221,11 @@ core/text     fonts by family name, layout, text to texture, font
 core/audio    device, mixer, sources, DSP
 core/config   our settings
 core/input    devices, bindings, per-player input for each tick
-shell         folder rules, the log file, fatal error boxes, the
-              built-in fonts, the scene driver
-shell/game    the GAME_DESC driver and main loop (run), and the game's
+core/os       folder rules, the log file, fatal error boxes
+core/scene    the scene driver
+core/host     the HOST table of what a game asks of its host, the
+              null host, and the SDL host: the GAME_DESC driver and
+              main loop (run), the built-in fonts, and the game's
               files, settings, input, window and clock
 pc98/opna     YM2608 register, timer and sample synthesis
 pc98/mdrv     MDRV data readers and the MDRV98 driver on one OPNA
@@ -239,8 +241,8 @@ pc98/zun      master.lib and ZUN code the games share: 16-bit math,
 
 Dependencies inside `core` go down this list, except that `gfx` and
 `text` use `image`, and `patch` uses `text` to add the fonts of
-patches. `shell` uses `core/base` and `core/io`, and `shell/game` uses
-everything.
+patches. `core/os` uses `core/base` and `core/io`, `core/scene` uses
+`core/base`, and `core/host` uses everything.
 
 Two rules hold across modules:
 
@@ -261,8 +263,9 @@ ECL.
 
 ## Data, saves and config
 
-- A game reads and writes every file through the two VFS of
-  `shell/game`: its data files, read-only, and its user files.
+- A game reads and writes every file through the two VFS of its host,
+  `Host_GetFiles` and `Host_GetUserFiles`: its data files, read-only,
+  and its user files.
 - Original data is read from the data directory and never written.
 - Scores and replays are saved in the original format, in the user
   directory.

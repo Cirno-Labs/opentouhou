@@ -99,9 +99,8 @@ mode, the keys, the settings and othpatch.
 
 ```
 src/core/      shared by every game: rendering, input, audio, text,
-               file IO, settings
-src/shell/     the program around core: folders, log file, window,
-               main loop, frame pacing
+               file IO, settings, folders, log file, and the host that
+               runs a game: window, main loop, frame pacing
 src/pc98/      shared by the PC-98 games: MDRV and PMD music on the
                OPNA sound chip, VSync timing, ZUN's archives and images
 src/stg/       shared by the Windows shooting games: archives, random

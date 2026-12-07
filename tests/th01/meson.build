@@ -45,7 +45,7 @@ th01_core_libs = [
 # is never pulled in beside it.
 th01_tests = [
   {'name': 'program', 'sources': th01_program_sources + th01_boss_fixtures, 'main': true, 'files': true, 'libs': ['core_audio_lib', 'core_text_lib', 'core_image_lib', 'core_hash_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
-  {'name': 'draw', 'main': true, 'fakes': ['program'], 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib', 'core_base_lib', 'test_fonts_lib'], 'deps': ['sdl3_ttf', 'cc_libm'], 'env': {'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'}},
+  {'name': 'draw', 'main': true, 'fakes': ['program'], 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib', 'core_base_lib', 'test_fonts_lib'], 'deps': ['sdl3_ttf', 'cc_libm'], 'env': {'TEST_FONT_DIR': meson.project_source_root() / 'data' / 'fonts'}},
   {'name': 'title', 'sources': ['../input_backend_fake.c'], 'main': true, 'fakes': ['audio', 'program', 'high_scores'], 'libs': ['core_text_lib', 'core_image_lib', 'core_input_lib', 'core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'cc_libm']},
   {'name': 'input', 'sources': ['../input_backend_fake.c'], 'libs': ['core_input_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib']},
   {'name': 'audio', 'sources': ['../audio_backend_fake.c'], 'libs': ['core_audio_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},

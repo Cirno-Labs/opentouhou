@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const source = readFileSync(path.join(__dirname, '../../src/shell/web/data.js'), 'utf8');
+const source = readFileSync(path.join(__dirname, '../../src/core/host/sdl/web/data.js'), 'utf8');
 const data = vm.runInNewContext(source + '\nGameData;', { Blob, Uint8Array, Error });
 
 function file(name, content, relative = '') {

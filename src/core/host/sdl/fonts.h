@@ -4,11 +4,11 @@
 #include "core/vfs/types.h"
 
 // Adds the fonts that a game opens by family name to the font registry
-// (core/text/font_registry.h). The built-in fonts are the files below
-// src/shell/builtin that a game lists in its meson.build, which the build
-// packs into a zip in that game's programs; the meson option font chooses
-// whether they carry them. Only the SDL host and the
-// replay harness's native backend, which stands in for it, use this.
+// (core/text/font_registry.h). The built-in fonts are the files below data/
+// that a game lists in its meson.build, which the build packs into a zip in
+// that game's programs; the meson option font chooses whether they carry
+// them. Only the SDL host, the replay harness's native backend and the
+// recorders, which run a game without it, use this.
 
 // Mounts the zip of the game's built-in files, which the build makes from
 // the files that the game lists in its meson.build, at the root of files,

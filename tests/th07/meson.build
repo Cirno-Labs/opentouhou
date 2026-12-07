@@ -38,7 +38,7 @@ th07_play_fakes = [
   'fakes/screen_effect.c',
   'fakes/stage.c',
 ]
-test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
+test_fonts = meson.project_source_root() / 'data' / 'fonts'
 th07_tests = {
     'th07/buttons': {'deps': [test_deps]},
     'th07/gui': {

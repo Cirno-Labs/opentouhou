@@ -14,7 +14,7 @@ th06_test_libs = [
   core_patch_lib, core_json_lib, core_vfs_lib, core_audio_lib, core_config_lib, core_ini_lib,
   core_io_lib, core_math_lib, core_base_lib, core_gfx_lib, core_image_lib, test_fonts_lib,
 ]
-test_fonts = meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts'
+test_fonts = meson.project_source_root() / 'data' / 'fonts'
 th06_tests = {
     'th06/ascii': {
       'sources': [
