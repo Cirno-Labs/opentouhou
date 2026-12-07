@@ -2,6 +2,8 @@
 #include "tests/test_allocator.h"
 #include "th04/display/video.h"
 
+static GFX_COLOR m_Palette[16];
+
 static uint8_t M_Index(const size_t index)
 {
     return (uint8_t)((index * 7 + index / 997 + (index >> 3)) & 15);
@@ -80,7 +82,7 @@ TEST(scroll_split_zero_run_and_plane_wrap)
         CHECK_EQ_INT(g_Video->scroll, top);
         const VIDEO before = *g_Video;
         memset(output, 0xcc, stride * VIDEO_HEIGHT);
-        Video_Scanout(output, stride);
+        Video_Scanout(output, stride, m_Palette);
         CHECK(memcmp(&before, g_Video, sizeof(before)) == 0);
         for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
             for (size_t x = 0; x < VIDEO_WIDTH; x++) {

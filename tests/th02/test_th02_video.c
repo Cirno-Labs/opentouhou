@@ -8,6 +8,8 @@
 
 #include <string.h>
 
+static GFX_COLOR m_Palette[16];
+
 static void M_Init(ARENA *const arena)
 {
     Arena_Init(arena, "TH02 video test", 1024 * 1024);
@@ -126,7 +128,7 @@ TEST(circular_scroll_keeps_every_source_row_in_order)
         CHECK_EQ_INT(g_Video->first_lines, 400 - top);
         CHECK_EQ_INT(g_Video->first_address, top * 40);
         CHECK_EQ_INT(g_Video->second_address, 0);
-        Video_Scanout(output, VIDEO_WIDTH);
+        Video_Scanout(output, VIDEO_WIDTH, m_Palette);
         for (size_t y = 0; y < 400; y++) {
             const size_t source = (y + top) % 400 * VIDEO_WIDTH;
             CHECK_EQ_INT(output[y * VIDEO_WIDTH], M_Index(source));
@@ -148,7 +150,7 @@ TEST(split_horizontal_pan_reads_hidden_pixels_and_preserves_output_padding)
     const size_t stride = VIDEO_WIDTH + 5;
     uint8_t *const output = Mem_Alloc(stride * VIDEO_HEIGHT);
     memset(output, 0xcc, stride * VIDEO_HEIGHT);
-    Video_Scanout(output, stride);
+    Video_Scanout(output, stride, m_Palette);
     for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
         const size_t source = y < 300 //
             ? (y + 100) * VIDEO_WIDTH + 16
@@ -178,7 +180,7 @@ TEST(zero_length_and_out_of_range_scroll_keep_the_first_region_address)
         Video_ScrollUp(tops[i]);
         CHECK_EQ_INT(g_Video->first_lines, 0);
         CHECK_EQ_INT(g_Video->first_address, 16000);
-        Video_Scanout(output, VIDEO_WIDTH);
+        Video_Scanout(output, VIDEO_WIDTH, m_Palette);
         for (size_t pixel = 0; pixel < VIDEO_VISIBLE_SIZE; pixel++) {
             const size_t source =
                 (VIDEO_VISIBLE_SIZE + pixel) % VIDEO_PAGE_SIZE;
@@ -188,7 +190,7 @@ TEST(zero_length_and_out_of_range_scroll_keep_the_first_region_address)
     Video_SetSplit(UINT16_MAX, UINT16_MAX, 0);
     CHECK_EQ_INT(g_Video->first_lines, 400);
     CHECK_EQ_INT(g_Video->first_address, UINT16_MAX);
-    Video_Scanout(output, VIDEO_WIDTH);
+    Video_Scanout(output, VIDEO_WIDTH, m_Palette);
     for (size_t pixel = 0; pixel < VIDEO_VISIBLE_SIZE; pixel++) {
         CHECK_EQ_INT(
             output[pixel],

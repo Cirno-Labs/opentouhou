@@ -248,9 +248,11 @@ void Video_ScrollUp(const uint16_t line)
     Video_SetSplit(VIDEO_HEIGHT - top, top * 40, 0);
 }
 
-void Video_Scanout(uint8_t *const pixels, const size_t stride)
+void Video_Scanout(
+    uint8_t *const pixels, const size_t stride, GFX_COLOR palette[16])
 {
     ASSERT(stride >= VIDEO_WIDTH);
+    memcpy(palette, m_Video.palette, sizeof(m_Video.palette));
     const uint8_t *const page = m_Video.pages[m_Video.visible_page];
     for (size_t row = 0; row < VIDEO_HEIGHT; row++) {
         const bool second =

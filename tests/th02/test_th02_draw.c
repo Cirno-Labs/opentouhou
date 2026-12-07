@@ -8,6 +8,8 @@
 
 #include <string.h>
 
+static GFX_COLOR m_Palette[16];
+
 TEST(gaiji_masks_replace_only_covered_pixels_and_preserve_the_other_page)
 {
     ARENA arena;
@@ -181,7 +183,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
 
         uint8_t *const screen = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE);
         Video_ScrollUp(399);
-        Video_Scanout(screen, 640);
+        Video_Scanout(screen, 640, m_Palette);
         for (size_t y = 0; y < 400; y++) {
             const size_t world_y = (y + 399) % 400;
             for (size_t x = 0; x < 640; x++) {

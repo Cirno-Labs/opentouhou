@@ -9,6 +9,6 @@ void Present_Shutdown(void)
 {
 }
 
-void Present_Draw(PRESENT_SCANOUT, const GFX_COLOR[16], PRESENT_SCANOUT)
+void Present_Draw(PRESENT_GRAPHICS, PRESENT_SCANOUT)
 {
 }

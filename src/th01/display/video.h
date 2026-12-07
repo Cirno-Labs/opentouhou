@@ -117,7 +117,8 @@ void Video_SetPalette(const GFX_COLOR palette[16]);
 void Video_SetScroll(int16_t top);
 
 // Reads the completed visible graphics without advancing any state.
-void Video_Scanout(uint8_t *pixels, size_t stride);
+// Copies the displayed palette into palette.
+void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
 // Toggles plane_bit (1, 2, 4 or 8) in a 32 by 32 square on the drawing page.
 // Returns false without drawing outside 0..607 by 0..367; rounds X down to 8.

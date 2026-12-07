@@ -539,9 +539,11 @@ void Video_CopyDoubled(
     Video_AccessPage(0);
 }
 
-void Video_Scanout(uint8_t *const pixels, const size_t stride)
+void Video_Scanout(
+    uint8_t *const pixels, const size_t stride, GFX_COLOR palette[16])
 {
     ASSERT(stride >= VIDEO_WIDTH);
+    memcpy(palette, m_Video.palette, sizeof(m_Video.palette));
     const uint8_t *const page = m_Video.pages[m_Video.visible_page];
     for (int32_t y = 0; y < VIDEO_HEIGHT; y++) {
         const int32_t row = (y + m_Video.scroll_top) % VIDEO_HEIGHT;

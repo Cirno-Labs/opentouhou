@@ -110,7 +110,8 @@ void Video_SetSplit(
 void Video_ScrollUp(uint16_t line);
 
 // Renders the visible pages, wrapping within each plane.
-void Video_Scanout(uint8_t *pixels, size_t stride);
+// Copies the displayed palette into palette.
+void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
 // Starts the launcher logo, which clears the visible area of both pages,
 // and selects its drawing and visible pages.

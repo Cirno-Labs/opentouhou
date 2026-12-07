@@ -141,7 +141,7 @@ static bool M_Tick(const void *const input)
     if (running) {
         const bool shown = Scene_IsOpen(SCENE_GAMEPLAY) && g_Text->visible;
         const PRESENT_SCANOUT text = shown ? Text_Scanout : nullptr;
-        Present_Draw(Video_Scanout, g_Video->palette, text);
+        Present_Draw(Video_Scanout, text);
     }
     M_Save();
     return running;

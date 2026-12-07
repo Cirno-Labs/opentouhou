@@ -58,7 +58,8 @@ void Video_CopyRect(
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
 // Reads the completed visible graphics without advancing any state.
-void Video_Scanout(uint8_t *pixels, size_t stride);
+// Copies the displayed palette into palette.
+void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
 // Starts the launcher logo, which clears the visible area of both pages,
 // and selects its drawing and visible pages.
