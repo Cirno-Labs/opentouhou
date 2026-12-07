@@ -2,8 +2,8 @@
 
 // Loads what the continue screen draws: its backgrounds, choices and digits.
 
-#include "th03/assets/loaders/fonts.h"
-#include "th03/assets/loaders/sprites.h"
+#include "th03/assets/loaders/font_assets.h"
+#include "th03/assets/loaders/sprite_assets.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"

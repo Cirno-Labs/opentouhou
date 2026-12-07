@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
-#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/pause.h"
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
@@ -60,7 +60,7 @@ static void M_Prepare(const uint16_t inherited)
 static void M_End(void)
 {
     g_ScenePause.end(SCENE_GAMEPLAY);
-    Fonts_Free(&m_Font);
+    FontAssets_Free(&m_Font);
     Arena_Free(&m_Memory);
     Text_ShutdownRam();
 }

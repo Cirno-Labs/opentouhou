@@ -1,6 +1,6 @@
 #include "th02/assets/loaders/ending.h"
 
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 
 #include "core/base/memory.h"
 #include "pc98/zun/sprite_sheet.h"
@@ -70,9 +70,9 @@ static RESULT M_LoadAll(
             files, m_StoryPaths[i], font, allocator, &out->story[i],
             &out->verdict[i]));
     }
-    MUST(Sprites_LoadEndingTitles(
+    MUST(SpriteAssets_LoadEndingTitles(
         files, allocator, &out->title, out->title_palette));
-    MUST(Sprites_LoadGaiji(files, VFS_STREAM, out->gaiji));
+    MUST(SpriteAssets_LoadGaiji(files, VFS_STREAM, out->gaiji));
     return Pictures_LoadEnding(files, allocator, &out->images);
 }
 

@@ -3,7 +3,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th01/th01_world.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/text.h"
 #include "th01/display/video.h"
 #include "th01/input.h"
@@ -305,7 +305,7 @@ void Th01TestBoss_Begin(
         glyphs[90 + i] =
             (DRAW_TEXT_GLYPH) { .code_point = others[i], .width = 16 };
     }
-    CHECK(Result_Ignore(Fonts_LoadGlyphs(glyphs, 96, a, &fight->font)));
+    CHECK(Result_Ignore(FontAssets_LoadGlyphs(glyphs, 96, a, &fight->font)));
     fight->stage = (PTN) { .count = 4, .pixels = Allocator_Alloc(a, 4096) };
     memset(fight->stage.pixels, PTN_TRANSPARENT, 4096);
     fight->miko = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };

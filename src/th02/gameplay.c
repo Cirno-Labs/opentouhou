@@ -1,6 +1,6 @@
 #include "th02/gameplay.h"
 
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
@@ -516,10 +516,10 @@ void Gameplay_Begin(
 {
     const SESSION *const session = g_Session;
     const bool demo_run = session->demo_num != 0;
-    Sprites_BuildBombTail(
+    SpriteAssets_BuildBombTail(
         &m_BombGlyph, demo_run, demo_run ? m_NoSlack : m_BombSlack, m_BombTail);
     if (demo_run) {
-        Sprites_FillDemoBombSlack(&assets->patterns, m_BombSlack);
+        SpriteAssets_FillDemoBombSlack(&assets->patterns, m_BombSlack);
     }
     Heap_End();
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));

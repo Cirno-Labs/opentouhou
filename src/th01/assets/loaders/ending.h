@@ -3,7 +3,7 @@
 // Loads what the ending draws: its sheets and the glyphs of its story and
 // results.
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/draw.h"
 
 #include "core/vfs.h"

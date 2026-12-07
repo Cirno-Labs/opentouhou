@@ -3,7 +3,7 @@
 // Runs the boss fights, whose opponents sit in boss/, draws the boss
 // sprites, and applies the hits to a boss and runs its defeat.
 
-#include "th01/assets/loaders/sprites.h"
+#include "th01/assets/loaders/sprite_assets.h"
 #include "th01/display/colors.h"
 #include "th01/input.h"
 #include "th01/orb.h"

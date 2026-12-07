@@ -3,7 +3,7 @@
 // Runs all nine Bomb controllers and their shared animation state, which
 // survives round retries until the active controller expires.
 
-#include "th03/assets/loaders/sprites.h"
+#include "th03/assets/loaders/sprite_assets.h"
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 

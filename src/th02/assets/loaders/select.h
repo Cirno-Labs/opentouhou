@@ -3,7 +3,7 @@
 // Loads what the shot type selection draws: its background, the three
 // portraits and the texts.
 
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/loaders/pictures.h"
 
 #include "core/vfs.h"

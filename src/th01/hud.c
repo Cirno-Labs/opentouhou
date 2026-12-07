@@ -1,6 +1,6 @@
 #include "th01/hud.h"
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
 #include "th01/session.h"
@@ -171,7 +171,7 @@ RESULT Hud_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     DRAW_TEXT_FONT *const out)
 {
-    return Fonts_LoadText(font, m_HudCodePoints, allocator, out);
+    return FontAssets_LoadText(font, m_HudCodePoints, allocator, out);
 }
 
 RESULT Hud_ValidateAssets(

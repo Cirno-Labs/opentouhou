@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 #include "th02/hud.h"
 #include "th02/performance.h"
 #include "th02/playfield.h"

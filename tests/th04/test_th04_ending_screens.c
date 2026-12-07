@@ -3,7 +3,7 @@
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
 #include "th04/assets/loaders/pictures.h"
-#include "th04/assets/loaders/sprites.h"
+#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
@@ -206,7 +206,7 @@ static void M_Init(void)
     }
     FontRegistry_AddFile("FONT.ROM", "authored ending font", rom, 288768);
     Mem_Free(rom);
-    CHECK(Result_Ignore(Fonts_Load(&m_Font)));
+    CHECK(Result_Ignore(FontAssets_Load(&m_Font)));
     m_Files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(m_Files, "", &m_Source, 0);
     Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
@@ -228,7 +228,7 @@ static void M_Free(void)
     Arena_Free(&m_Memory);
     Text_ShutdownRam();
     Video_Shutdown();
-    Fonts_Free(&m_Font);
+    FontAssets_Free(&m_Font);
     Vfs_Destroy(m_Files);
     FontRegistry_Reset(false);
 }

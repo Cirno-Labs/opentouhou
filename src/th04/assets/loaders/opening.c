@@ -32,7 +32,7 @@ RESULT OpeningAssets_Load(
     assets.font = font;
     BFNT gaiji = {};
     MUST(M_LoadBank(files, "op/gameft.bft", allocator, &gaiji));
-    MUST(Fonts_LoadGaiji(&gaiji, assets.gaiji));
+    MUST(FontAssets_LoadGaiji(&gaiji, assets.gaiji));
     if (!session->options.setup_complete) {
         MUST(SetupAssets_Load(files, font, allocator, &assets.setup));
     }

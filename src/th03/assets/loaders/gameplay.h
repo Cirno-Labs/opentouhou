@@ -3,9 +3,9 @@
 // Loads the banks that a battle draws with and the enemy formations of
 // ENEDAT.DAT with their enemy scripts.
 
-#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/font_assets.h"
 #include "th03/assets/loaders/pictures.h"
-#include "th03/assets/loaders/sprites.h"
+#include "th03/assets/loaders/sprite_assets.h"
 
 #include "core/vfs.h"
 

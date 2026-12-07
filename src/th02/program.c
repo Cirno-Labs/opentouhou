@@ -1,7 +1,7 @@
 #include "th02/program.h"
 
 #include "th02/assets/loaders/data.h"
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/loaders/gameplay.h"
 #include "th02/assets/loaders/saves.h"
 #include "th02/assets/state.h"
@@ -188,10 +188,10 @@ static RESULT M_Init(void)
     VFS *const files = Host_GetFiles();
     MUST(Data_MountArchive(files));
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
-    MUST(Fonts_Load(&m_Program.display.font));
+    MUST(FontAssets_Load(&m_Program.display.font));
     MUST(M_LoadAssets(files));
     TEXT_GLYPH bomb_glyph;
-    MUST(Fonts_LoadTramGlyph(&m_Program.display.font, 'V', &bomb_glyph));
+    MUST(FontAssets_LoadTramGlyph(&m_Program.display.font, 'V', &bomb_glyph));
     Gameplay_Init(&bomb_glyph);
     PMD_EFFECTS *effect_bank;
     MUST(Data_LoadEffects(files, Arena_Allocator(&m_Arena), &effect_bank));
@@ -296,7 +296,7 @@ static void M_Shutdown(void)
         m_Program.display.font_saved = false;
     }
     Present_Shutdown();
-    Fonts_Free(&m_Program.display.font);
+    FontAssets_Free(&m_Program.display.font);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     PmdOutput_Close(m_Program.audio.output);
     m_Program.audio.output = nullptr;

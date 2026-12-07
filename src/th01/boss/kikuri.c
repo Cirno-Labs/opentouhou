@@ -68,7 +68,7 @@ static RESULT M_LoadRipples(
 {
     READER reader;
     MUST(Vfs_Open(files, "TAMAYEN.PTN", VFS_IN_MEMORY, &reader));
-    const RESULT result = Sprites_LoadPtn(&reader, a, out);
+    const RESULT result = SpriteAssets_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
@@ -104,7 +104,7 @@ static RESULT M_LoadAssets(
     MUST(Boss_LoadBos(files, "TAMASII2.BOS", a, &loaded.tears));
     MUST(M_LoadRipples(files, a, &loaded.ripples));
     MUST(Boss_LoadBackground(files, "BOSS4.GRP", a, &loaded.background));
-    MUST(Stages_LoadGroup(files, 6, a, &loaded.next_group));
+    MUST(StageAssets_LoadGroup(files, 6, a, &loaded.next_group));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;

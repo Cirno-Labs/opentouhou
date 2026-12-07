@@ -1,4 +1,4 @@
-#include "th01/assets/loaders/sprites.h"
+#include "th01/assets/loaders/sprite_assets.h"
 #include "th01/audio.h"
 #include "th01/boss.h"
 #include "th01/display/colors.h"
@@ -126,7 +126,7 @@ static RESULT M_LoadGrc(
 {
     READER reader;
     MUST(Vfs_Open(files, "BOSS5_GR.GRC", VFS_IN_MEMORY, &reader));
-    const RESULT result = Sprites_LoadGrc(&reader, a, out);
+    const RESULT result = SpriteAssets_LoadGrc(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
@@ -136,7 +136,7 @@ static RESULT M_LoadMissiles(
 {
     READER reader;
     MUST(Vfs_Open(files, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
-    const RESULT result = Sprites_LoadPtn(&reader, a, out);
+    const RESULT result = SpriteAssets_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
@@ -189,7 +189,7 @@ static RESULT M_LoadAssets(
     MUST(M_LoadGrc(files, a, &loaded.spheres));
     MUST(M_LoadMissiles(files, a, &loaded.missiles));
     MUST(Boss_LoadBackground(files, "BOSS5.GRP", a, &loaded.background));
-    MUST(Stages_LoadGroup(files, 5, a, &loaded.next_group));
+    MUST(StageAssets_LoadGroup(files, 5, a, &loaded.next_group));
     MUST(M_LoadStar(files, a, &loaded.star));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);

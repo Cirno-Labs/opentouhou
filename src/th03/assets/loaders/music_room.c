@@ -40,7 +40,7 @@ static RESULT M_Comments(
             }
             char *text;
             MUST(Cp932_Decode(bytes, length, &text));
-            const RESULT result = Fonts_LoadText(
+            const RESULT result = FontAssets_LoadText(
                 font, text, allocator, &out->comments[track][line]);
             Mem_Free(text);
             MUST(result);
@@ -59,7 +59,8 @@ RESULT MusicRoomAssets_Load(
         out->background.width != 640 || out->background.height != 400,
         "Invalid Music Room picture dimensions");
     for (size_t i = 0; i < ARRAY_SIZE(m_Choices); i++) {
-        MUST(Fonts_LoadText(font, m_Choices[i], allocator, &out->choices[i]));
+        MUST(FontAssets_LoadText(
+            font, m_Choices[i], allocator, &out->choices[i]));
     }
     READER reader;
     MUST(Vfs_Open(files, "MUSIC.TXT", VFS_STREAM, &reader));

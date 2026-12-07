@@ -1,6 +1,6 @@
 #include "th01/bonus.h"
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/audio.h"
 #include "th01/display/draw.h"
 #include "th01/extend.h"
@@ -356,7 +356,7 @@ RESULT Bonus_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     DRAW_TEXT_FONT *const out)
 {
-    return Fonts_LoadText(font, m_CodePoints, allocator, out);
+    return FontAssets_LoadText(font, m_CodePoints, allocator, out);
 }
 
 RESULT Bonus_ValidateStageAssets(
@@ -461,7 +461,7 @@ RESULT Bonus_LoadTotalAssets(
     Reader_Close(&reader);
     MUST(result);
     MUST(Vfs_Open(files, "NUMB.PTN", VFS_IN_MEMORY, &reader));
-    result = Sprites_LoadPtn(&reader, allocator, &loaded.numerals);
+    result = SpriteAssets_LoadPtn(&reader, allocator, &loaded.numerals);
     Reader_Close(&reader);
     MUST(result);
     Colors_Import(&loaded.palette, loaded.background.palette);

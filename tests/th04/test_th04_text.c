@@ -22,7 +22,7 @@ TEST(native_selectors_pair_halves_and_independent_attributes)
 {
     TEXT_FONT font = M_Font();
     TEXT_GLYPH glyph;
-    CHECK(Result_Ignore(Fonts_LoadGlyph(&font, "あ", &glyph)));
+    CHECK(Result_Ignore(FontAssets_LoadGlyph(&font, "あ", &glyph)));
     CHECK_EQ_INT(glyph.selector, 0x2422);
     Text_InitRam();
     Text_SetFont(&font, nullptr);
@@ -47,7 +47,7 @@ TEST(native_selectors_pair_halves_and_independent_attributes)
     CHECK_EQ_INT(g_Text->codes[2][0], 0x2284);
     Mem_Free(pixels);
     Text_ShutdownRam();
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
 }
 
 TEST(gaiji_selectors_and_reverse_blink)

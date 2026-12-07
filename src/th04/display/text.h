@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/font_assets.h"
 
 #define TEXT_COLUMNS 80
 #define TEXT_ROWS 25
@@ -39,7 +39,7 @@ void Text_SetVisible(bool visible);
 
 // Writes native selector words with original segment/WORD cursor arithmetic.
 // Single glyphs interleave attribute/character stores; strings write all
-// character words before the attribute span. Glyphs come from Fonts_Load*.
+// character words before the attribute span. Glyphs come from FontAssets_Load*.
 void Text_PutGlyph(
     int16_t column, int16_t row, const TEXT_GLYPH *glyph, uint16_t attribute);
 void Text_PutText(

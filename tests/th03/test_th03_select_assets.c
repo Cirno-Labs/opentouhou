@@ -79,11 +79,11 @@ TEST(loads_select_resources_into_allocator_owned_storage)
         CHECK_EQ_INT(assets.portraits[i].count, 2);
         SPRITE_PIXEL pixel;
         CHECK(Result_Ignore(
-            Sprites_GetPixel(&assets.portraits[i], 0, 0, 191, &pixel)));
+            SpriteAssets_GetPixel(&assets.portraits[i], 0, 0, 191, &pixel)));
         CHECK(pixel.clear);
         CHECK_EQ_INT(pixel.color, 1);
         CHECK(Result_Ignore(
-            Sprites_GetPixel(&assets.portraits[i], 1, 0, 191, &pixel)));
+            SpriteAssets_GetPixel(&assets.portraits[i], 1, 0, 191, &pixel)));
         CHECK(!pixel.clear);
         CHECK_EQ_INT(pixel.color, 0);
     }

@@ -2,8 +2,8 @@
 
 // Loads what the Staff Roll draws: its pictures, palette and verdict labels.
 
-#include "th03/assets/loaders/fonts.h"
-#include "th03/assets/loaders/sprites.h"
+#include "th03/assets/loaders/font_assets.h"
+#include "th03/assets/loaders/sprite_assets.h"
 
 #include "core/gfx/types.h"
 #include "core/vfs.h"

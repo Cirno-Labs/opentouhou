@@ -2,7 +2,7 @@
 
 // Loads what the character select draws: its portraits, panels and palette.
 
-#include "th03/assets/loaders/sprites.h"
+#include "th03/assets/loaders/sprite_assets.h"
 
 #include "core/gfx/types.h"
 #include "core/vfs.h"

@@ -7,7 +7,7 @@
 #include "th02/assets/loaders/music_room.h"
 #include "th02/assets/loaders/options.h"
 #include "th02/assets/loaders/select.h"
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 #include "th02/assets/loaders/title.h"
 #include "th02/session.h"
 

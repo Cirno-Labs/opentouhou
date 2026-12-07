@@ -153,11 +153,11 @@ static RESULT M_Load(
     const BOMB_STRATEGY *const strategy = &m_Strategies[character];
     READER reader;
     MUST(Vfs_Open(files, strategy->mask_path, VFS_STREAM, &reader));
-    RESULT result = Sprites_LoadMasks(&reader, &out->masks);
+    RESULT result = SpriteAssets_LoadMasks(&reader, &out->masks);
     Reader_Close(&reader);
     MUST(result);
     MUST(Vfs_Open(files, strategy->picture_path, VFS_STREAM, &reader));
-    result = Sprites_LoadCdg(&reader, allocator, &out->picture);
+    result = SpriteAssets_LoadCdg(&reader, allocator, &out->picture);
     Reader_Close(&reader);
     MUST(result);
     FAIL_IF(

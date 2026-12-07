@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th02/th02_sprites.h"
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -166,7 +166,7 @@ TEST(tail_holds_the_gaiji_backup_block_after_the_masks)
     }
     for (int32_t demo = 0; demo < 2; demo++) {
         memset(tail, 0xab, sizeof(tail));
-        Sprites_BuildBombTail(&glyph, demo != 0, slack, tail);
+        SpriteAssets_BuildBombTail(&glyph, demo != 0, slack, tail);
         const uint16_t next = demo != 0 ? 0x6f87 : 0x72f3;
         for (size_t i = 0; i < 24; i++) {
             CHECK_EQ_INT(
@@ -199,7 +199,7 @@ TEST(demo_slack_is_the_end_of_the_48th_small_pattern)
     bank.entries[95].data = data;
     bank.entries[95].storage_size = sizeof(data);
     uint8_t slack[BOMB_TAIL_SLACK];
-    Sprites_FillDemoBombSlack(&bank, slack);
+    SpriteAssets_FillDemoBombSlack(&bank, slack);
     for (size_t i = 0; i < BOMB_TAIL_SLACK; i++) {
         CHECK_EQ_INT(slack[i], 152 + i);
     }
@@ -221,7 +221,7 @@ TEST(selected_cache_keeps_owned_pixels_masks_and_optional_text_after_close)
             Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
         BOMB_ASSETS assets;
         CHECK(Result_Log(
-            Sprites_LoadBomb(files, type, &pixels.allocator, &assets),
+            SpriteAssets_LoadBomb(files, type, &pixels.allocator, &assets),
             LOG_LEVEL_ERROR));
         CHECK_EQ_INT(readers.live_blocks, 0);
         CHECK_EQ_INT(source->opened[0], 1);
@@ -287,7 +287,7 @@ TEST(failures_close_readers_and_free_decoded_images_without_publishing_a_cache)
         }
         BOMB_ASSETS assets;
         CHECK(!Result_Ignore(
-            Sprites_LoadBomb(files, 1, &pixels.allocator, &assets)));
+            SpriteAssets_LoadBomb(files, 1, &pixels.allocator, &assets)));
         M_Empty(&assets);
         CHECK_EQ_INT(pixels.live_blocks, 0);
         CHECK_EQ_INT(readers.live_blocks, 0);

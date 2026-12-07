@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -31,7 +31,7 @@ TEST(bfnt_registration_keeps_glyph_order_and_both_halves)
     CHECK(loaded);
     TEXT_GLYPH bank[256];
     if (loaded) {
-        CHECK(Result_Ignore(Fonts_LoadGaiji(&font, bank)));
+        CHECK(Result_Ignore(FontAssets_LoadGaiji(&font, bank)));
     }
     Arena_Free(&arena);
     if (loaded) {
@@ -83,10 +83,10 @@ TEST(invalid_fonts_preserve_the_previous_bank)
             font.pixels = nullptr;
             break;
         }
-        CHECK(!Result_Ignore(Fonts_LoadGaiji(&font, bank)));
+        CHECK(!Result_Ignore(FontAssets_LoadGaiji(&font, bank)));
         CHECK(memcmp(bank, saved, sizeof(bank)) == 0);
     }
-    CHECK(Result_Ignore(Fonts_LoadGaiji(&valid, bank)));
+    CHECK(Result_Ignore(FontAssets_LoadGaiji(&valid, bank)));
     for (size_t glyph = 0; glyph < 256; glyph++) {
         for (size_t y = 0; y < 16; y++) {
             CHECK_EQ_INT(bank[glyph].rows[y], 0);

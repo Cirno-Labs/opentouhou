@@ -1,7 +1,7 @@
 #include "tests/th04/fakes/game_over.h"
 
 #include "tests/test.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/th04_session.h"
 #include "th04/assets/loaders/game_over.h"
@@ -63,7 +63,7 @@ RESULT GameOverAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(m_FailLoad, "Authored Game Over load failure");
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     return OK;
 }
 

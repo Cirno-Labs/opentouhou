@@ -5,7 +5,7 @@
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/th01_video.h"
 #include "th01/assets/loaders/data.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/draw.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
@@ -162,9 +162,9 @@ static void M_Init(ARENA *const arena)
         { .code_point = 0xff32, .width = 16, .rows = { 0x1000 } },
         { .code_point = 0xff28, .width = 16, .rows = { 0x0800 } },
     };
-    CHECK(IS_OK(Fonts_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
-    CHECK(IS_OK(
-        Fonts_LoadGlyphs(glyphs, 4, allocator, &fake_Assets.options.font)));
+    CHECK(IS_OK(FontAssets_LoadGlyphs(glyphs, 4, allocator, &assets->font)));
+    CHECK(IS_OK(FontAssets_LoadGlyphs(
+        glyphs, 4, allocator, &fake_Assets.options.font)));
     Settings_Set(&(SETTINGS) { .difficulty = 1 });
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
     Scene_Init(&m_Flow, &g_HeapAllocator);

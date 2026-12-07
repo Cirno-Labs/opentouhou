@@ -2,7 +2,7 @@
 
 // Loads the glyphs that the options and the music test draw.
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/draw.h"
 
 typedef struct {

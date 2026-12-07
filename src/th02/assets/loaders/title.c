@@ -1,6 +1,6 @@
 #include "th02/assets/loaders/title.h"
 
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 
 #include "core/base/utils.h"
 
@@ -49,7 +49,7 @@ static RESULT M_LoadAll(
     VFS *const files, const ALLOCATOR *const allocator,
     TITLE_ASSETS *const assets)
 {
-    MUST(Sprites_LoadGaiji(files, VFS_STREAM, assets->gaiji));
+    MUST(SpriteAssets_LoadGaiji(files, VFS_STREAM, assets->gaiji));
     MUST(M_LoadScreen(files, allocator, assets));
     return OK;
 }

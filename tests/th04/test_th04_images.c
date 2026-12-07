@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "th04/assets/loaders/pictures.h"
-#include "th04/assets/loaders/sprites.h"
+#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/display/video.h"
 
 #include "core/base/arena.h"
@@ -67,12 +67,12 @@ TEST(packed_patterns_conversion_range_failure_and_retained_tail)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     PATTERN_BANK raw;
-    CHECK(Result_Ignore(
-        Sprites_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 0, &raw)));
+    CHECK(Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 0, 0, &raw)));
     Reader_Close(&reader);
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     PATTERN_BANK converted;
-    CHECK(Result_Ignore(Sprites_LoadPatterns(
+    CHECK(Result_Ignore(SpriteAssets_LoadPatterns(
         &reader, Arena_Allocator(&memory), 1, 2, &converted)));
     Reader_Close(&reader);
     memset(bytes, 0xff, sizeof(bytes));
@@ -105,14 +105,14 @@ TEST(packed_patterns_empty_conversion_and_invalid_inputs)
     READER reader;
     PATTERN_BANK bank;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    CHECK(Result_Ignore(
-        Sprites_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 1, &bank)));
+    CHECK(Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 0, 1, &bank)));
     CHECK_EQ_INT(bank.bytes[0], 0);
     CHECK_EQ_INT(bank.bytes[1], 0);
     Reader_Close(&reader);
     for (size_t length = 0; length < size; length++) {
         Reader_OpenBuffer(&reader, bytes, length, nullptr);
-        CHECK(!Result_Ignore(Sprites_LoadPatterns(
+        CHECK(!Result_Ignore(SpriteAssets_LoadPatterns(
             &reader, Arena_Allocator(&memory), 0, 1, &bank)));
         CHECK(bank.bytes == nullptr);
         CHECK_EQ_INT(bank.count, 0);
@@ -126,7 +126,7 @@ TEST(packed_patterns_empty_conversion_and_invalid_inputs)
 
     for (size_t i = 0; i < 3; i++) {
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
-        CHECK(!Result_Ignore(Sprites_LoadPatterns(
+        CHECK(!Result_Ignore(SpriteAssets_LoadPatterns(
             &reader, Arena_Allocator(&memory), ranges[i][0], ranges[i][1],
             &bank)));
         CHECK(bank.bytes == nullptr);
@@ -137,7 +137,7 @@ TEST(packed_patterns_empty_conversion_and_invalid_inputs)
     for (uint16_t converted = 0; converted < 2; converted++) {
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
         CHECK_EQ_INT(
-            Result_Ignore(Sprites_LoadPatterns(
+            Result_Ignore(SpriteAssets_LoadPatterns(
                 &reader, Arena_Allocator(&memory), 0, converted, &bank)),
             converted == 0);
         if (converted == 0) {
@@ -149,8 +149,8 @@ TEST(packed_patterns_empty_conversion_and_invalid_inputs)
     }
     bytes[5] = 0;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    CHECK(!Result_Ignore(
-        Sprites_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 0, &bank)));
+    CHECK(!Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 0, 0, &bank)));
     Reader_Close(&reader);
     Arena_Free(&memory);
 }
@@ -173,8 +173,8 @@ TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
     READER reader;
     PATTERN_BANK bank;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(Result_Ignore(
-        Sprites_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 1, &bank)));
+    CHECK(Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 0, 1, &bank)));
     Reader_Close(&reader);
     CHECK(bank.has_palette);
     CHECK_EQ_INT(
@@ -194,7 +194,7 @@ TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
     bytes[5] = 0x83;
     for (size_t size = 0; size < sizeof(bytes); size++) {
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
-        CHECK(!Result_Ignore(Sprites_LoadPatterns(
+        CHECK(!Result_Ignore(SpriteAssets_LoadPatterns(
             &reader, Arena_Allocator(&memory), 0, 0, &bank)));
         CHECK(!bank.has_palette);
         CHECK(bank.bytes == nullptr);
@@ -215,7 +215,7 @@ TEST(cdg_layouts_orientation_and_lifetime)
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
         SPRITE_BANK bank;
         CHECK(Result_Ignore(
-            Sprites_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
+            SpriteAssets_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
         Reader_Close(&reader);
         memset(bytes, 0, sizeof(bytes));
         CHECK_EQ_INT(bank.width, 32);
@@ -246,7 +246,7 @@ TEST(cdg_truncation_and_invalid_geometry_allocate_nothing)
         Reader_OpenBuffer(&reader, bytes, length, nullptr);
         SPRITE_BANK bank = { .width = 1 };
         CHECK(!Result_Ignore(
-            Sprites_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
+            SpriteAssets_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
         CHECK(bank.pixels == nullptr);
         CHECK_EQ_INT(bank.width, 0);
         Reader_Close(&reader);
@@ -259,7 +259,7 @@ TEST(cdg_truncation_and_invalid_geometry_allocate_nothing)
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
         SPRITE_BANK bank;
         CHECK(!Result_Ignore(
-            Sprites_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
+            SpriteAssets_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
         Reader_Close(&reader);
     }
     Arena_Free(&memory);
@@ -282,7 +282,7 @@ TEST(mpn_planes_palette_truncation_and_trailing_bytes)
         Reader_OpenBuffer(&reader, bytes, length, nullptr);
         TILE_IMAGES tiles;
         CHECK(!Result_Ignore(
-            Sprites_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
+            SpriteAssets_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
         CHECK(tiles.pixels == nullptr);
         Reader_Close(&reader);
     }
@@ -290,7 +290,7 @@ TEST(mpn_planes_palette_truncation_and_trailing_bytes)
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     TILE_IMAGES tiles;
     CHECK(Result_Ignore(
-        Sprites_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
+        SpriteAssets_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
     CHECK_EQ_INT(Reader_Remaining(&reader), 1);
     Reader_Close(&reader);
     CHECK_EQ_INT(tiles.count, 1);
@@ -313,7 +313,7 @@ TEST(transition_mask_extents)
     for (size_t i = 0; i < 4; i++) {
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizes[i], nullptr);
-        const bool ok = Result_Ignore(Sprites_LoadMasks(&reader, &masks));
+        const bool ok = Result_Ignore(SpriteAssets_LoadMasks(&reader, &masks));
         CHECK_EQ_INT(ok, sizes[i] == 2048);
         Reader_Close(&reader);
     }

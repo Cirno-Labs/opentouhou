@@ -1,7 +1,7 @@
 #include "th04/assets/loaders/staff_roll.h"
 
 #include "th04/assets/loaders/pictures.h"
-#include "th04/assets/loaders/sprites.h"
+#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
@@ -36,7 +36,8 @@ static RESULT M_Load(
             READER reader;
             MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
             SPRITE_BANK *const bank = &data->sprites[i][member];
-            const RESULT result = Sprites_LoadCdg(&reader, allocator, bank);
+            const RESULT result =
+                SpriteAssets_LoadCdg(&reader, allocator, bank);
             Reader_Close(&reader);
             MUST(result);
             FAIL_IF(

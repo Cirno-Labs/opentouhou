@@ -2,7 +2,7 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/item_pool.h"
@@ -73,7 +73,7 @@ static void M_Init(CASE *const state, const uint8_t hp)
         digits[i].width = 8;
         digits[i].rows[0] = 0x8000;
     }
-    CHECK(IS_OK(Fonts_LoadGlyphs(
+    CHECK(IS_OK(FontAssets_LoadGlyphs(
         digits, 10, Arena_Allocator(&state->arena), &state->font)));
     Hud_Init(Arena_Allocator(&state->arena));
     Hud_Load(nullptr, &state->sprites, &state->font);

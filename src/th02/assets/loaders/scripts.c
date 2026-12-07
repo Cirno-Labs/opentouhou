@@ -31,7 +31,7 @@ static RESULT M_Text(
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
     const RESULT result =
-        Fonts_ReadTramText(&reader, size, font, allocator, out);
+        FontAssets_ReadTramText(&reader, size, font, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
@@ -146,7 +146,7 @@ static RESULT M_Boxes(
     }
     for (uint8_t box = 0; box < out->count; box++) {
         for (size_t line = 0; line < 2; line++) {
-            MUST(Fonts_ReadTramText(
+            MUST(FontAssets_ReadTramText(
                 reader, 36, font, &out->allocator,
                 &out->boxes[box].lines[line]));
             Reader_Skip(reader, 4);
@@ -172,7 +172,7 @@ static RESULT M_LoadDialogue(
         blank[i + 1] = 0x40;
     }
     Reader_OpenBuffer(&reader, blank, sizeof(blank), nullptr);
-    const RESULT text = Fonts_ReadTramText(
+    const RESULT text = FontAssets_ReadTramText(
         &reader, sizeof(blank), font, &out->allocator, &out->blank);
     Reader_Close(&reader);
     MUST(text);
@@ -275,7 +275,7 @@ static RESULT M_Digit(
     Reader_OpenBuffer(&reader, bytes, 2, nullptr);
     FONTS_TRAM_TEXT text;
     const RESULT result =
-        Fonts_ReadTramText(&reader, 2, font, &g_HeapAllocator, &text);
+        FontAssets_ReadTramText(&reader, 2, font, &g_HeapAllocator, &text);
     Reader_Close(&reader);
     MUST(result);
     const bool valid = text.count == 1 && text.glyphs[0].full.advance == 16;
@@ -346,7 +346,7 @@ RESULT Scripts_LoadEndingStory(
         Allocator_AllocZ(allocator, count * sizeof(*lines));
     for (size_t i = 0; i < count; i++) {
         READER field = Reader_Slice(reader, 46);
-        const RESULT result = Fonts_ReadGlyphs(
+        const RESULT result = FontAssets_ReadGlyphs(
             &field, ENDING_TEXT_LINE_BYTES, font, allocator, &lines[i]);
         Reader_Close(&field);
         MUST(result);
@@ -378,7 +378,7 @@ RESULT Scripts_LoadEndingVerdict(
     for (size_t i = 0; i < 12 && IS_OK(result); i++) {
         READER string;
         Reader_OpenBuffer(&string, bytes + i * 46, size + 1 - i * 46, nullptr);
-        result = Fonts_ReadGlyphs(
+        result = FontAssets_ReadGlyphs(
             &string, Reader_Remaining(&string), font, allocator, &lines[i]);
         Reader_Close(&string);
     }
@@ -439,7 +439,8 @@ static RESULT M_Graphics(
     const size_t size = strlen(bytes);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
-    const RESULT result = Fonts_ReadGlyphs(&reader, size, font, allocator, out);
+    const RESULT result =
+        FontAssets_ReadGlyphs(&reader, size, font, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
@@ -584,7 +585,7 @@ RESULT Scripts_LoadMusicComments(
     for (size_t i = 0; i < track_count * lines_per_track && IS_OK(result);
          i++) {
         READER field = Reader_Slice(&comments, 42);
-        result = Fonts_ReadGlyphs(&field, 40, font, allocator, &out[i]);
+        result = FontAssets_ReadGlyphs(&field, 40, font, allocator, &out[i]);
         Reader_Close(&field);
     }
     Reader_Close(&comments);

@@ -1,7 +1,7 @@
 #include "th02/scenes/ending.h"
 
 #include "th02/assets/loaders/ending.h"
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/saves.h"
 #include "th02/assets/state.h"

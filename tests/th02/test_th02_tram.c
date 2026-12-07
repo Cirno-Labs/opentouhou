@@ -292,8 +292,8 @@ static RESULT M_Read(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    const RESULT result =
-        Fonts_ReadTramText(&reader, size, font, Arena_Allocator(arena), text);
+    const RESULT result = FontAssets_ReadTramText(
+        &reader, size, font, Arena_Allocator(arena), text);
     Reader_Close(&reader);
     return result;
 }
@@ -370,8 +370,8 @@ TEST(field_boundaries_and_zero_termination_do_not_read_following_bytes)
     FONTS_TRAM_TEXT text;
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(Result_Ignore(
-        Fonts_ReadTramText(&reader, 3, &font, Arena_Allocator(&arena), &text)));
+    CHECK(Result_Ignore(FontAssets_ReadTramText(
+        &reader, 3, &font, Arena_Allocator(&arena), &text)));
     CHECK_EQ_INT(text.count, 1);
     CHECK_EQ_INT(Reader_Tell(&reader), 3);
     CHECK_EQ_INT(Reader_ReadU8(&reader), 'B');
@@ -405,9 +405,9 @@ TEST(invalid_original_text_leaves_no_final_allocations)
     Reader_OpenBuffer(&reader, nullptr, 0, nullptr);
     const ALLOCATOR *const allocator = Arena_Allocator(&arena);
     CHECK(!Result_Ignore(
-        Fonts_ReadTramText(&reader, 1, &font, allocator, &text)));
+        FontAssets_ReadTramText(&reader, 1, &font, allocator, &text)));
     CHECK(!Result_Ignore(
-        Fonts_ReadTramText(&reader, 65536, &font, allocator, &text)));
+        FontAssets_ReadTramText(&reader, 65536, &font, allocator, &text)));
     Reader_Close(&reader);
     CHECK_EQ_INT(arena.used, 0);
     Arena_Free(&arena);
@@ -436,13 +436,13 @@ TEST(tram_glyphs_take_their_ank_cell)
 {
     TEXT_FONT font = TestTram_OpenFont();
     TEXT_GLYPH glyph;
-    CHECK(Result_Ignore(Fonts_LoadTramGlyph(&font, 'V', &glyph)));
+    CHECK(Result_Ignore(FontAssets_LoadTramGlyph(&font, 'V', &glyph)));
     CHECK_EQ_INT(glyph.advance, 8);
     CHECK_EQ_INT(glyph.rows[0], 0x5600);
     CHECK_EQ_INT(glyph.rows[1], 0);
     FontRom_Free(font.rom);
     const TEXT_FONT missing = {};
-    CHECK(!Result_Ignore(Fonts_LoadTramGlyph(&missing, 'V', &glyph)));
+    CHECK(!Result_Ignore(FontAssets_LoadTramGlyph(&missing, 'V', &glyph)));
 }
 
 TEST(gaiji_text_puts_n_before_m_and_pads_with_zeros)

@@ -1,6 +1,6 @@
 #include "th01/assets/loaders/title.h"
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/loaders/pictures.h"
 #include "th01/display/video.h"
 
@@ -23,6 +23,6 @@ RESULT TitleAssets_Load(
     MUST(M_LoadImage(files, "REIIDEN3.grp", allocator, &out->revealed));
     MUST(M_LoadImage(files, "op_win.grp", allocator, &out->window));
     // The code points of the main menu and its prompt.
-    return Fonts_LoadText(
+    return FontAssets_LoadText(
         font, " 　ＡＣＥＨＩＫＮＯＰＱＲＳＴＵＹ", allocator, &out->font);
 }

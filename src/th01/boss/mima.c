@@ -89,7 +89,7 @@ static RESULT M_LoadMissiles(
 {
     READER reader;
     MUST(Vfs_Open(files, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
-    const RESULT result = Sprites_LoadPtn(&reader, a, out);
+    const RESULT result = SpriteAssets_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
@@ -142,7 +142,7 @@ static RESULT M_LoadAssets(
     MUST(Boss_LoadBos(files, "BOSS3_2.BOS", a, &loaded.animation));
     MUST(Boss_LoadBackground(files, "BOSS3.GRP", a, &loaded.background));
     MUST(M_LoadMissiles(files, a, &loaded.missiles));
-    MUST(Stages_LoadGroup(files, 4, a, &loaded.next_group));
+    MUST(StageAssets_LoadGroup(files, 4, a, &loaded.next_group));
     MUST(M_LoadPillars(files, &loaded.pillars));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);

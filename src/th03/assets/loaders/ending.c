@@ -50,7 +50,7 @@ RESULT EndingAssets_Load(
         READER reader;
         MUST(Vfs_Open(files, m_PicturePaths[i], VFS_STREAM, &reader));
         const RESULT result =
-            Sprites_LoadCdg(&reader, allocator, &out->pictures[i]);
+            SpriteAssets_LoadCdg(&reader, allocator, &out->pictures[i]);
         Reader_Close(&reader);
         MUST(result, "%s", m_PicturePaths[i]);
         FAIL_IF(
@@ -59,14 +59,14 @@ RESULT EndingAssets_Load(
             "Invalid Staff Roll picture geometry: %s", m_PicturePaths[i]);
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Names); i++) {
-        MUST(Fonts_LoadText(font, m_Names[i], allocator, &out->names[i]));
+        MUST(FontAssets_LoadText(font, m_Names[i], allocator, &out->names[i]));
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Difficulties); i++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_Difficulties[i], allocator, &out->difficulties[i]));
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Digits); i++) {
-        MUST(Fonts_LoadGlyph(font, m_Digits[i], &out->digits[i]));
+        MUST(FontAssets_LoadGlyph(font, m_Digits[i], &out->digits[i]));
     }
-    return Fonts_LoadGlyph(font, "点", &out->unit);
+    return FontAssets_LoadGlyph(font, "点", &out->unit);
 }

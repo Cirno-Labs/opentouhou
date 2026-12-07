@@ -5,7 +5,7 @@
 // stage 2, the color vortex of stage 3, the portal reveal of stage 4,
 // and the lightning flashes stages 1 and 2 share.
 
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 #include "th02/display/draw.h"
 #include "th02/playfield.h"
 

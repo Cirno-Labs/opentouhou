@@ -2,7 +2,7 @@
 
 #include "tests/test_dir.h"
 #include "tests/th01/th01_boss.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/boss.h"
 #include "th01/display/draw.h"
 
@@ -68,8 +68,8 @@ GAMEPLAY_ASSETS *Th01TestAssets_Create(const ALLOCATOR *const a)
         glyphs[342 + i] =
             (DRAW_TEXT_GLYPH) { .code_point = route[i], .width = 16 };
     }
-    ASSERT(
-        Result_Ignore(Fonts_LoadGlyphs(glyphs, 347, a, &f->assets.hud_font)));
+    ASSERT(Result_Ignore(
+        FontAssets_LoadGlyphs(glyphs, 347, a, &f->assets.hud_font)));
     f->assets.menu_font = f->assets.hud_font;
     f->assets.item_font = f->assets.hud_font;
     f->assets.bonus_font = f->assets.hud_font;

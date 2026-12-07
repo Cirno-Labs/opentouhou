@@ -84,7 +84,7 @@ static RESULT M_Portrait(
 {
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-    const RESULT result = Sprites_LoadMrs(&reader, allocator, out);
+    const RESULT result = SpriteAssets_LoadMrs(&reader, allocator, out);
     Reader_Close(&reader);
     return result;
 }
@@ -128,9 +128,9 @@ RESULT GameplayAssets_Load(
     MUST(M_Bank(files, "ZIKICW.BF2", allocator, 32, 16, 16, 4, &out->rings));
     BFNT gaiji;
     MUST(M_Bank(files, "GAMEFT.BFT", allocator, 16, 16, 256, 1, &gaiji));
-    MUST(Fonts_LoadGaiji(&gaiji, out->gaiji));
+    MUST(FontAssets_LoadGaiji(&gaiji, out->gaiji));
     for (uint8_t i = 0; i < 9; i++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_ResultLabels[i], allocator, &out->results[i]));
     }
     READER reader;

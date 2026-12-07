@@ -3,7 +3,7 @@
 // The stage's scripted enemies: spawning, their 64-byte movement scripts and
 // shot/collision handling.
 
-#include "th02/assets/loaders/stages.h"
+#include "th02/assets/loaders/stage_assets.h"
 #include "th02/display/patterns.h"
 #include "th02/playfield.h"
 

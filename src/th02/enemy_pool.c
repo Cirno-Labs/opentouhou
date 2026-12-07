@@ -562,7 +562,8 @@ void EnemyPool_Update(
         if (!render) {
             continue;
         }
-        const int16_t interval = Stages_GetAimedInterval(formation, difficulty);
+        const int16_t interval =
+            StageAssets_GetAimedInterval(formation, difficulty);
         if (interval > 1 && enemy->age % interval == 0) {
             M_Pellet(enemy, formation, g_PlayfieldPages->back, 0);
         }

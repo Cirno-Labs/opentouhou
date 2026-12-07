@@ -2,11 +2,11 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/dialogue.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/th04_session.h"
-#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/name_entry.h"
 #include "th04/input.h"
 #include "th04/session.h"
@@ -66,7 +66,7 @@ RESULT NameEntryAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(m_FailLoad, "Authored name_entry load failure");
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     return OK;
 }
 
@@ -75,7 +75,7 @@ static void M_NameEntryBegin(
 {
     CHECK(!m_Active && !FakeGameplay_IsActive());
     CHECK(!FakeDialogue_IsActive() && !FakeGameOver_IsActive());
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     CHECK_EQ_INT(g_Session->program, PROGRAM_ENDING);
     m_Session = TestSession_Edit();
     m_Clock = g_WaitVSync;
@@ -97,7 +97,7 @@ static void M_NameEntryEnd(void)
     if (!m_Active) {
         return;
     }
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     m_Active = false;
 }
 

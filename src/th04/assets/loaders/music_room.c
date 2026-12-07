@@ -50,7 +50,7 @@ static RESULT M_Comments(
             char *utf8;
             MUST(Cp932_Decode(
                 (const char *)text, strlen((const char *)text), &utf8));
-            const RESULT loaded = Fonts_LoadText(
+            const RESULT loaded = FontAssets_LoadText(
                 font, utf8, allocator, &assets->comments[track][line]);
             Mem_Free(utf8);
             MUST(loaded);
@@ -71,7 +71,8 @@ RESULT MusicRoomAssets_Load(
             || assets.background.height != VIDEO_HEIGHT,
         "Music Room background must be 640 by 400");
     for (size_t i = 0; i < ARRAY_SIZE(m_Choices); i++) {
-        MUST(Fonts_LoadText(font, m_Choices[i], allocator, &assets.choices[i]));
+        MUST(FontAssets_LoadText(
+            font, m_Choices[i], allocator, &assets.choices[i]));
     }
     MUST(M_Comments(files, font, allocator, &assets));
     *out = assets;

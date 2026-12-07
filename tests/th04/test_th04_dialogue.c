@@ -241,7 +241,7 @@ static void M_Init(void)
     uint8_t *const rom = Mem_AllocZ(288768);
     FontRegistry_AddFile("FONT.ROM", "authored dialogue font", rom, 288768);
     Mem_Free(rom);
-    CHECK(Result_Ignore(Fonts_Load(&m_Font)));
+    CHECK(Result_Ignore(FontAssets_Load(&m_Font)));
     m_Files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(m_Files, "", &m_Source, 0);
     Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
@@ -259,7 +259,7 @@ static void M_Free(void)
     memset(m_Patterns, 0, sizeof(m_Patterns));
     Text_ShutdownRam();
     Video_Shutdown();
-    Fonts_Free(&m_Font);
+    FontAssets_Free(&m_Font);
     Arena_Free(&m_Memory);
     Vfs_Destroy(m_Files);
     FontRegistry_Reset(false);

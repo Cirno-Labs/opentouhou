@@ -13,7 +13,7 @@ RESULT OptionsAssets_Load(
     OPTIONS_ASSETS *const assets)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Reduction); i++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_Reduction[i], allocator, &assets->reduction[i]));
     }
     return OK;

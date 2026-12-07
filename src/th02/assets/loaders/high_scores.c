@@ -1,7 +1,7 @@
 #include "th02/assets/loaders/high_scores.h"
 
 #include "th02/assets/loaders/pictures.h"
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 
 #include "core/base/cp932.h"
 #include "core/base/utils.h"
@@ -22,7 +22,7 @@ static RESULT M_LoadText(
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
     const RESULT result =
-        Fonts_ReadTramText(&reader, size, font, allocator, out);
+        FontAssets_ReadTramText(&reader, size, font, allocator, out);
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
@@ -44,7 +44,7 @@ RESULT HighScoresAssets_Load(
     const ALLOCATOR *const allocator, HIGH_SCORES_ASSETS *const assets)
 {
     PATTERN_BANK bank;
-    MUST(Sprites_LoadScoreHeader(files, allocator, &bank));
+    MUST(SpriteAssets_LoadScoreHeader(files, allocator, &bank));
     memcpy(assets->logo, bank.entries, sizeof(assets->logo));
 
     uint8_t colors[16][3];
@@ -64,7 +64,7 @@ RESULT HighScoresAssets_Load(
             m_ShotTypes[i], false, font, allocator, &assets->shot_types[i]));
     }
     for (size_t i = 0; i < HIGH_SCORES_DATE_GLYPHS; i++) {
-        MUST(Fonts_LoadTramGlyph(
+        MUST(FontAssets_LoadTramGlyph(
             font, HIGH_SCORES_DATE_FIRST + i, &assets->dates[i]));
     }
     return OK;

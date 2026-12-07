@@ -5,7 +5,7 @@
 // shows. Cells hold resolved half-cell masks; each write preserves
 // neighboring cells.
 
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 
 #include "core/base/result.h"
 #include "core/base/types.h"

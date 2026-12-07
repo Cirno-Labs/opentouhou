@@ -12,13 +12,13 @@ th04_audio_live_sources = [
 # complete definition of its module's header, so the real member of
 # th04_lib is never pulled in beside it.
 th04_tests = [
-  {'name': 'program', 'sources': ['sound.c'] + test_host_fake, 'main': true, 'fakes': ['data', 'present', 'fonts', 'opening', 'selection', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
+  {'name': 'program', 'sources': ['sound.c'] + test_host_fake, 'main': true, 'fakes': ['data', 'present', 'font_assets', 'opening', 'selection', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
   {'name': 'session'},
   {'name': 'settings'},
   {'name': 'input'},
   {'name': 'wait'},
   {'name': 'scripts'},
-  {'name': 'fonts'},
+  {'name': 'font_assets'},
   {'name': 'video'},
   {'name': 'palette'},
   {'name': 'draw'},

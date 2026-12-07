@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/text.h"
 #include "th01/display/video.h"
 #include "th01/hud.h"
@@ -43,7 +43,7 @@ static void M_Init(FIXTURE *const f)
             glyphs[i].rows[y] = i == 0 ? 0 : 0x8000;
         }
     }
-    CHECK(Result_Ignore(Fonts_LoadGlyphs(glyphs, 105, a, &f->font)));
+    CHECK(Result_Ignore(FontAssets_LoadGlyphs(glyphs, 105, a, &f->font)));
     f->mask.coverage = Allocator_AllocZ(a, 640 * 66);
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_AllocZ(a, 1024) };
     Hud_Load(&f->mask, &f->sprites, &f->font);

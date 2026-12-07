@@ -20,8 +20,8 @@ TEST(scene_names_come_from_requested_id_not_header)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     STAGE_GROUP group;
-    CHECK(Result_Ignore(
-        Stages_LoadGroupReader(&reader, 2, Arena_Allocator(&arena), &group)));
+    CHECK(Result_Ignore(StageAssets_LoadGroupReader(
+        &reader, 2, Arena_Allocator(&arena), &group)));
     CHECK_EQ_STR(group.background, "ST2.GRP");
     CHECK_EQ_STR(group.music, "ST2.MDT");
     CHECK_EQ_INT(group.id, 2);
@@ -47,7 +47,7 @@ TEST(cached_activation_borrows_independent_layouts)
         bytes[22 + id / 4] = (uint8_t)(8 >> (id % 4));
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-        CHECK(Result_Ignore(Stages_LoadGroupReader(
+        CHECK(Result_Ignore(StageAssets_LoadGroupReader(
             &reader, id, Arena_Allocator(&arena), &cache[id])));
         Reader_Close(&reader);
     }
@@ -77,15 +77,15 @@ TEST(invalid_or_truncated_scenes_allocate_nothing)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 22, nullptr);
     STAGE_GROUP out = { .id = 6 };
-    CHECK(!Result_Ignore(
-        Stages_LoadGroupReader(&reader, 1, Arena_Allocator(&arena), &out)));
+    CHECK(!Result_Ignore(StageAssets_LoadGroupReader(
+        &reader, 1, Arena_Allocator(&arena), &out)));
     CHECK(out.layouts.stages == nullptr);
     CHECK_EQ_INT(out.id, 0);
     CHECK_EQ_INT(arena.used, 0);
     Reader_Close(&reader);
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(!Result_Ignore(
-        Stages_LoadGroupReader(&reader, 7, Arena_Allocator(&arena), &out)));
+    CHECK(!Result_Ignore(StageAssets_LoadGroupReader(
+        &reader, 7, Arena_Allocator(&arena), &out)));
     CHECK_EQ_INT(arena.used, 0);
     Reader_Close(&reader);
     Arena_Free(&arena);

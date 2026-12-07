@@ -3,7 +3,7 @@
 #include "tests/th01/th01_sprites.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/bonus.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
@@ -163,7 +163,7 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
             glyphs[i + 2].rows[row] = 0x8000;
         }
     }
-    CHECK(Result_Ignore(Fonts_LoadGlyphs(glyphs, 96, a, &f->font)));
+    CHECK(Result_Ignore(FontAssets_LoadGlyphs(glyphs, 96, a, &f->font)));
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };
     memset(f->sprites.pixels, 3, 1024);
     f->mask.coverage = Allocator_AllocZ(a, 640 * 66);

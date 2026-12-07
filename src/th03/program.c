@@ -2,7 +2,7 @@
 
 #include "th03/assets/loaders/cutscene.h"
 #include "th03/assets/loaders/data.h"
-#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/font_assets.h"
 #include "th03/assets/loaders/gameplay.h"
 #include "th03/assets/loaders/saves.h"
 #include "th03/assets/state.h"
@@ -88,7 +88,7 @@ static RESULT M_Init(void)
             LOG_LEVEL_WARNING);
     }
     Audio_InitEffects(m_Program.pmd);
-    MUST(Fonts_Load(&m_Font));
+    MUST(FontAssets_Load(&m_Font));
     MUST(
         Logo1_Load(Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.logo));
     MUST(TitleAssets_Load(
@@ -224,7 +224,7 @@ static void M_Shutdown(void)
     Audio_InitEffects(nullptr);
     PmdOutput_Close(m_Program.audio);
     Present_Shutdown();
-    Fonts_Free(&m_Font);
+    FontAssets_Free(&m_Font);
     Arena_Free(&m_Arena);
     Text_ShutdownRam();
     Video_Shutdown();

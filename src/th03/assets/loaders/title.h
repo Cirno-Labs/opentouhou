@@ -2,7 +2,7 @@
 
 // Loads what the title draws: its pictures, the menu window and the gaiji.
 
-#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/font_assets.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"

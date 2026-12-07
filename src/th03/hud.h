@@ -4,8 +4,8 @@
 // functions advance animation, so each runs once per drawn battle frame,
 // not once per shown frame.
 
-#include "th03/assets/loaders/fonts.h"
-#include "th03/assets/loaders/sprites.h"
+#include "th03/assets/loaders/font_assets.h"
+#include "th03/assets/loaders/sprite_assets.h"
 #include "th03/session.h"
 
 #include "pc98/zun/bfnt.h"

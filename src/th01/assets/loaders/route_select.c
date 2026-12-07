@@ -1,6 +1,6 @@
 #include "th01/assets/loaders/route_select.h"
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/draw.h"
 #include "th01/orb.h"
 
@@ -12,7 +12,7 @@ RESULT RouteSelectAssets_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     DRAW_TEXT_FONT *const out)
 {
-    return Fonts_LoadText(font, m_CodePoints, allocator, out);
+    return FontAssets_LoadText(font, m_CodePoints, allocator, out);
 }
 
 RESULT RouteSelectAssets_Validate(const ROUTE_SELECT_ASSETS *const assets)

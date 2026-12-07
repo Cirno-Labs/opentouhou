@@ -1,72 +1,12 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/stage_assets.h"
 
 #include "core/base/arena.h"
-#include "core/base/memory.h"
 #include "core/io/reader.h"
 
 #include <string.h>
 
-typedef struct {
-    char path[11];
-    uint8_t *bytes;
-    size_t size;
-} FILE_ENTRY;
-
-typedef struct {
-    VFS_SOURCE base;
-    FILE_ENTRY files[6];
-    TEST_ALLOCATOR *readers;
-    int32_t fail_index;
-} SOURCE;
-
-static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
-{
-    const SOURCE *const source = (const SOURCE *)base;
-    for (size_t i = 0; i < ARRAY_SIZE(source->files); i++) {
-        if (strcmp(source->files[i].path, path) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static RESULT M_Open(
-    VFS_SOURCE *const base, const char *const path, const VFS_MODE mode,
-    READER *const out)
-{
-    SOURCE *const source = (SOURCE *)base;
-    for (size_t i = 0; i < ARRAY_SIZE(source->files); i++) {
-        const FILE_ENTRY *const file = &source->files[i];
-        if (strcmp(file->path, path) != 0) {
-            continue;
-        }
-        FAIL_IF((int32_t)i == source->fail_index, "Synthetic open failure");
-        uint8_t *const bytes =
-            Allocator_Alloc(&source->readers->allocator, file->size);
-        memcpy(bytes, file->bytes, file->size);
-        Reader_OpenOwnedBuffer(
-            out, bytes, file->size, &source->readers->allocator, nullptr);
-        return OK;
-    }
-    return FAIL("Unknown synthetic stage resource");
-}
-
-static void M_Close(VFS_SOURCE *const base)
-{
-    SOURCE *const source = (SOURCE *)base;
-    for (size_t i = 0; i < ARRAY_SIZE(source->files); i++) {
-        Mem_Free(source->files[i].bytes);
-    }
-    Mem_Free(source);
-}
-
-static const VFS_SOURCE_FUNCS m_Funcs = {
-    .contains = M_Contains,
-    .open = M_Open,
-    .close = M_Close,
-};
+#define M_SIZE 176
 
 static void M_U16(uint8_t *const bytes, const uint16_t value)
 {
@@ -74,221 +14,281 @@ static void M_U16(uint8_t *const bytes, const uint16_t value)
     bytes[1] = (uint8_t)(value >> 8);
 }
 
-static SOURCE *M_Source(TEST_ALLOCATOR *const readers, const uint8_t stage)
+static void M_U32(uint8_t *const bytes, const uint32_t value)
 {
-    SOURCE *const source = Mem_AllocZ(sizeof(*source));
-    source->base.funcs = &m_Funcs;
-    source->base.name = "synthetic stage";
-    source->readers = readers;
-    source->fail_index = -1;
-    static const char *const names[] = {
-        "stage0.bft", "stage0.bmt", "stage0.bbt",
-        "stage0.map", "stage0.mpn", "stage0.dt1",
-    };
-    for (size_t i = 0; i < 6; i++) {
-        FILE_ENTRY *const file = &source->files[i];
-        memcpy(file->path, names[i], 11);
-        file->path[5] += stage;
-        file->size = i < 3 ? 88 : i == 3 ? 3082 : i == 4 ? 310 : 143;
-        file->bytes = Mem_AllocZ(file->size);
-        if (i < 3) {
-            memcpy(file->bytes, "BFNT\x1a", 5);
-            file->bytes[5] = i == 1 ? 3 : 0x83;
-            M_U16(file->bytes + 8, 8);
-            M_U16(file->bytes + 10, 2);
-            M_U16(file->bytes + 12, 10);
-            M_U16(file->bytes + 14, 10);
-            if (i != 1) {
-                memset(file->bytes + 32, (int)(i + 2) * 16, 48);
-            }
-            memset(file->bytes + (i == 1 ? 32 : 80), (int)(i + 1) * 17, 8);
-        }
-    }
-    memset(source->files[3].bytes + 10, 1, 3072);
-    uint8_t *const mpn = source->files[4].bytes;
-    memcpy(mpn, "MPTN", 4);
-    mpn[4] = 1;
-    memset(mpn + 6, 0x30, 48);
-    memset(mpn + 54, 0xff, 32);
-    memset(mpn + 54 + 128, 0xff, 32);
-    uint8_t *const dt1 = source->files[5].bytes;
-    M_U16(dt1, 139);
-    M_U16(dt1 + 4, 3);
-    M_U16(dt1 + 9, 1);
-    M_U16(dt1 + 19, 128);
-    M_U16(dt1 + 21, 1);
-    M_U16(dt1 + 23, 1);
-    M_U16(dt1 + 33, 2);
-    M_U16(dt1 + 37, 1);
-    dt1[39] = 0x80;
-    dt1[40] = 0xff;
-    M_U16(dt1 + 41, 3);
-    M_U16(dt1 + 43, 7);
-    M_U16(dt1 + 93, 1);
-    memset(dt1 + 45, 0xff, 48);
-    memset(dt1 + 95, 0xff, 48);
-    dt1[45] = 0;
-    return source;
+    M_U16(bytes, (uint16_t)value);
+    M_U16(bytes + 2, (uint16_t)(value >> 16));
 }
 
-static void M_Pattern(PATTERN_BANK *const bank, const uint16_t slot)
+static void M_File(uint8_t bytes[M_SIZE])
 {
-    uint8_t pixels[16];
-    memset(pixels, 7, sizeof(pixels));
-    CHECK(Result_Ignore(Patterns_Put(bank, slot, 8, 2, pixels, 0)));
+    memset(bytes, 0, M_SIZE);
+    M_U32(bytes, M_SIZE - 4);
+    M_U16(bytes + 4, 3);
+    bytes[6] = 2;
+    bytes[7] = 1;
+    bytes[8] = 2;
+    M_U16(bytes + 9, 2);
+    M_U16(bytes + 11, (uint16_t)-2);
+    M_U16(bytes + 13, (uint16_t)-16);
+    M_U16(bytes + 15, (uint16_t)-4);
+    M_U16(bytes + 17, 9);
+    M_U16(bytes + 19, 17);
+    M_U16(bytes + 21, 3);
+    M_U16(bytes + 23, 5);
+    M_U16(bytes + 25, 7);
+    bytes[27] = 6;
+    bytes[28] = (uint8_t)-7;
+    M_U32(bytes + 29, (uint32_t)-123456);
+    M_U16(bytes + 33, (uint16_t)-2);
+    bytes[35] = 0x80;
+    bytes[36] = (uint8_t)-3;
+    M_U16(bytes + 37, (uint16_t)-3);
+    bytes[39] = 1;
+    bytes[40] = 2;
+    bytes[41] = 3;
+    bytes[42] = 0xff;
+    memcpy(bytes + 43, bytes + 11, 28);
+    bytes[71] = 0xfe;
+    bytes[72] = 0;
+    bytes[73] = 0x66;
+    M_U16(bytes + 74, 2);
+    M_U16(bytes + 76, 12);
+    memset(bytes + 78, 0xff, 48);
+    bytes[78] = 0;
+    bytes[125] = 1;
+    M_U16(bytes + 126, 5);
+    memset(bytes + 128, 0xff, 48);
+    bytes[143] = 1;
 }
 
-static void M_Startup(PATTERN_BANK *const bank, TEST_ALLOCATOR *const allocator)
+static RESULT M_Load(
+    const void *const bytes, const size_t size, ARENA *const arena,
+    STAGE_DATA *const data)
 {
-    Patterns_Init(bank, &allocator->allocator);
-    for (uint16_t slot = 0; slot < 128; slot++) {
-        M_Pattern(bank, slot);
-    }
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    const RESULT result =
+        StageAssets_Load(&reader, Arena_Allocator(arena), data);
+    Reader_Close(&reader);
+    return result;
 }
 
-static void M_Empty(const STAGE_ASSETS *const assets)
+TEST(loads_signed_formations_shared_scripts_and_unsorted_schedule_rows)
 {
-    const uint8_t *const bytes = (const uint8_t *)assets;
-    for (size_t i = 0; i < sizeof(*assets); i++) {
-        CHECK_EQ_INT(bytes[i], 0);
-    }
-}
-
-TEST(all_stages_keep_owned_data_after_namespace_close_and_replace_patterns)
-{
-    TEST_ALLOCATOR readers;
-    TEST_ALLOCATOR patterns;
-    TestAllocator_Init(&readers);
+    uint8_t bytes[M_SIZE];
+    M_File(bytes);
     ARENA arena;
-    Arena_Create(&arena, "stage data", 1024 * 1024);
-    TestAllocator_Init(&patterns);
-    PATTERN_BANK bank;
-    M_Startup(&bank, &patterns);
-    const PATTERN common = bank.entries[127];
-    for (uint8_t stage = 0; stage < 6; stage++) {
-        M_Pattern(&bank, 192);
-        VFS *const files = Vfs_Create(&g_HeapAllocator);
-        SOURCE *const source = M_Source(&readers, stage);
-        Vfs_MountSource(files, "", &source->base, 0);
-        STAGE_ASSETS assets;
-        CHECK(Result_Log(
-            Sprites_LoadStage(
-                files, stage, Arena_Allocator(&arena), &bank, &assets),
-            LOG_LEVEL_ERROR));
-        CHECK_EQ_INT(readers.live_blocks, 0);
-        Vfs_Destroy(files);
-        CHECK_EQ_INT(assets.stage, stage);
-        CHECK_EQ_INT(assets.pattern_first, 128);
-        CHECK_EQ_INT(assets.pattern_count, 3);
-        CHECK_EQ_INT(bank.next, 131);
-        CHECK_EQ_INT(patterns.live_blocks, 131);
-        CHECK(memcmp(&common, &bank.entries[127], sizeof(common)) == 0);
-        for (uint16_t slot = 128; slot < 131; slot++) {
-            CHECK_EQ_INT(bank.entries[slot].size, 0x0102);
-            CHECK_EQ_INT(bank.entries[slot].data[0], 0xff);
-            CHECK_EQ_INT(bank.entries[slot].data[2], slot == 129 ? 0 : 0xff);
-        }
-        CHECK_EQ_INT(bank.entries[192].size, 0);
-        CHECK(assets.has_sprite_palette);
-        CHECK_EQ_INT(assets.sprite_palette[1].red, 64);
-        CHECK_EQ_INT(assets.background.map.sections[15].tiles[7][23], 1);
-        CHECK_EQ_INT(assets.background.tiles.count, 2);
-        CHECK_EQ_INT(assets.background.tiles.pixels[511], 1);
-        CHECK_EQ_INT(assets.background.tiles.palette[0].red, 48);
-        CHECK_EQ_INT(assets.data.map_count, 3);
-        CHECK_EQ_INT(assets.data.formations[0].pattern, 128);
-        CHECK_EQ_INT(assets.data.scripts[0].bytes[0], 0x80);
-        CHECK_EQ_INT(assets.data.line_count, 2);
-        CHECK_EQ_INT(assets.data.declared_line_count, 3);
-        CHECK_EQ_INT(assets.data.lines[0].position, 7);
-        CHECK_EQ_INT(patterns.live_blocks, 131);
-        Arena_Reset(&arena);
+    Arena_Create(&arena, "stage data test", 32768);
+    STAGE_DATA data;
+    const bool loaded = Result_Log(
+        M_Load(bytes, sizeof(bytes), &arena, &data), LOG_LEVEL_ERROR);
+    CHECK(loaded);
+    if (loaded) {
+        CHECK_EQ_INT(data.map_count, 3);
+        CHECK_EQ_INT(data.map[0], 2);
+        CHECK_EQ_INT(data.map[1], 1);
+        CHECK_EQ_INT(data.map[2], 2);
+        CHECK_EQ_INT(data.formation_count, 2);
+        const STAGE_FORMATION *const formation = &data.formations[0];
+        CHECK_EQ_INT(formation->reserved_00, -2);
+        CHECK_EQ_INT(formation->spawn_top, -16);
+        CHECK_EQ_INT(formation->bullet_offset_x, -4);
+        CHECK_EQ_INT(formation->bullet_offset_y, 9);
+        CHECK_EQ_INT(formation->pattern, 17);
+        CHECK_EQ_INT(formation->image_count, 3);
+        CHECK_EQ_INT(formation->frames_per_image, 5);
+        CHECK_EQ_INT(formation->kill_pattern_offset, 7);
+        CHECK_EQ_INT(formation->item, 6);
+        CHECK_EQ_INT(formation->reserved_11, -7);
+        CHECK_EQ_INT(formation->score, -123456);
+        CHECK_EQ_INT(formation->hp, -2);
+        CHECK_EQ_INT(formation->player_collision_disabled, 0x80);
+        CHECK_EQ_INT(formation->reserved_19, -3);
+        CHECK_EQ_INT(formation->aimed_interval, -3);
+        CHECK_EQ_INT(data.script_count, 1);
+        CHECK_EQ_INT(data.formations[0].script, 0);
+        CHECK_EQ_INT(data.formations[1].script, 0);
+        CHECK_EQ_INT(data.scripts[0].size, 3);
+        CHECK(memcmp(data.scripts[0].bytes, "\x01\x02\x03\x00", 4) == 0);
+        CHECK_EQ_INT(data.declared_line_count, 2);
+        CHECK_EQ_INT(data.line_count, 2);
+        CHECK_EQ_INT(data.lines[0].position, 12);
+        CHECK_EQ_INT(data.lines[1].position, 5);
+        CHECK_EQ_INT(data.lines[0].formations[0], 0);
+        CHECK_EQ_INT(data.lines[0].formations[1], -1);
+        CHECK_EQ_INT(data.lines[0].formations[47], 1);
+        CHECK_EQ_INT(data.lines[1].formations[15], 1);
+    }
+    memset(bytes, 0, sizeof(bytes));
+    if (loaded) {
+        CHECK_EQ_INT(data.formations[1].score, -123456);
+        CHECK_EQ_INT(data.lines[1].position, 5);
     }
     Arena_Free(&arena);
-    Patterns_Reset(&bank);
-    CHECK_EQ_INT(patterns.live_blocks, 0);
-    CHECK_EQ_INT(readers.size_errors + patterns.size_errors, 0);
 }
 
-TEST(open_decode_and_capacity_failures_preserve_entire_existing_bank)
+TEST(uses_the_dos_length_and_leaves_outer_trailing_bytes_unread)
 {
-    TEST_ALLOCATOR readers;
-    TEST_ALLOCATOR data;
-    TEST_ALLOCATOR patterns;
-    TestAllocator_Init(&readers);
-    TestAllocator_Init(&data);
-    TestAllocator_Init(&patterns);
-    PATTERN_BANK bank;
-    M_Startup(&bank, &patterns);
-    M_Pattern(&bank, 130);
-    PATTERN_BANK saved;
-    for (int32_t failure = 0; failure < 16; failure++) {
-        VFS *const files = Vfs_Create(&g_HeapAllocator);
-        SOURCE *const source = M_Source(&readers, 3);
-        Vfs_MountSource(files, "", &source->base, 0);
-        if (failure < 6) {
-            source->fail_index = failure;
-        } else if (failure < 12) {
-            source->files[failure - 6].size = 1;
-        } else if (failure == 12) {
-            source->files[1].bytes[5] = 0;
-        } else if (failure == 13) {
-            bank.next = 511;
-        } else if (failure == 14) {
-            CHECK(Result_Ignore(Patterns_Cancel(&bank, 2)));
-        }
-        saved = bank;
-        STAGE_ASSETS assets;
-        CHECK(!Result_Ignore(Sprites_LoadStage(
-            files, failure == 15 ? 6 : 3, &data.allocator, &bank, &assets)));
-        M_Empty(&assets);
-        CHECK(memcmp(&bank, &saved, sizeof(bank)) == 0);
-        CHECK_EQ_INT(readers.live_blocks, 0);
-        CHECK_EQ_INT(data.live_blocks, 0);
-        CHECK_EQ_INT(data.live_bytes, 0);
-        CHECK_EQ_INT(patterns.live_blocks, failure >= 14 ? 128 : 129);
-        if (failure == 13) {
-            bank.next = 131;
-        }
-        Vfs_Destroy(files);
-    }
-    Patterns_Reset(&bank);
-    CHECK_EQ_INT(patterns.live_blocks, 0);
-    CHECK_EQ_INT(
-        readers.size_errors + data.size_errors + patterns.size_errors, 0);
-}
-
-TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
-{
-    TEST_ALLOCATOR readers;
-    TEST_ALLOCATOR patterns;
-    TestAllocator_Init(&readers);
+    uint8_t bytes[M_SIZE + 1];
+    M_File(bytes);
+    M_U32(bytes, 0x10000 + M_SIZE - 4);
+    bytes[M_SIZE] = 0x5a;
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     ARENA arena;
-    Arena_Create(&arena, "stage data", 1024 * 1024);
-    TestAllocator_Init(&patterns);
-    PATTERN_BANK bank;
-    M_Startup(&bank, &patterns);
-    M_Pattern(&bank, 192);
-    M_Pattern(&bank, 193);
-    const PATTERN upper = bank.entries[193];
-    M_Pattern(&bank, 194);
-    bank.next = 194;
-    VFS *const files = Vfs_Create(&g_HeapAllocator);
-    SOURCE *const source = M_Source(&readers, 5);
-    Vfs_MountSource(files, "", &source->base, 0);
-    STAGE_ASSETS assets;
+    Arena_Create(&arena, "stage data test", 32768);
+    STAGE_DATA data;
     CHECK(Result_Log(
-        Sprites_LoadStage(files, 5, Arena_Allocator(&arena), &bank, &assets),
+        StageAssets_Load(&reader, Arena_Allocator(&arena), &data),
         LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(assets.pattern_first, 194);
-    CHECK_EQ_INT(assets.pattern_count, 3);
-    CHECK_EQ_INT(bank.next, 197);
-    CHECK_EQ_INT(bank.entries[192].size, 0);
-    CHECK(memcmp(&upper, &bank.entries[193], sizeof(upper)) == 0);
-    CHECK_EQ_INT(patterns.live_blocks, 132);
-    Vfs_Destroy(files);
+    CHECK_EQ_INT(Reader_Tell(&reader), M_SIZE);
+    CHECK_EQ_INT(Reader_ReadU8(&reader), 0x5a);
+    Reader_Close(&reader);
     Arena_Free(&arena);
-    Patterns_Reset(&bank);
-    CHECK_EQ_INT(patterns.live_blocks + readers.live_blocks, 0);
-    CHECK_EQ_INT(readers.size_errors + patterns.size_errors, 0);
+}
+
+TEST(reports_missing_whole_schedule_rows_without_inventing_contents)
+{
+    uint8_t bytes[M_SIZE];
+    M_File(bytes);
+    M_U16(bytes + 74, 6);
+    ARENA arena;
+    Arena_Create(&arena, "stage data test", 32768);
+    STAGE_DATA data;
+    const bool loaded = Result_Log(
+        M_Load(bytes, sizeof(bytes), &arena, &data), LOG_LEVEL_ERROR);
+    CHECK(loaded);
+    if (loaded) {
+        CHECK_EQ_INT(data.declared_line_count, 6);
+        CHECK_EQ_INT(data.line_count, 2);
+        CHECK_EQ_INT(data.lines[1].position, 5);
+    }
+    Arena_Free(&arena);
+}
+
+TEST(rejects_all_truncated_file_prefixes_without_arena_allocations)
+{
+    uint8_t bytes[M_SIZE];
+    M_File(bytes);
+    ARENA arena;
+    Arena_Create(&arena, "stage data test", 32768);
+    for (size_t size = 0; size < sizeof(bytes); size++) {
+        STAGE_DATA data;
+        CHECK(!Result_Ignore(M_Load(bytes, size, &arena, &data)));
+        CHECK(data.map == nullptr && data.formations == nullptr);
+        CHECK(data.scripts == nullptr && data.lines == nullptr);
+        CHECK_EQ_INT(data.line_count, 0);
+        CHECK_EQ_INT(arena.used, 0);
+    }
+    Arena_Free(&arena);
+}
+
+TEST(rejects_invalid_counts_indices_references_and_partial_rows)
+{
+    const size_t offsets[] = { 4, 4, 6, 9, 9, 72, 74, 78, 0 };
+    const uint16_t values[] = {
+        321, 0xffff, 16, 129, 0xffff, 1, 0xffff, 2, M_SIZE - 5,
+    };
+    ARENA arena;
+    Arena_Create(&arena, "stage data test", 32768);
+    for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
+        uint8_t bytes[M_SIZE];
+        M_File(bytes);
+        if (offsets[i] == 6 || offsets[i] == 72 || offsets[i] == 78) {
+            bytes[offsets[i]] = (uint8_t)values[i];
+        } else if (offsets[i] == 0) {
+            M_U32(bytes, values[i]);
+        } else {
+            M_U16(bytes + offsets[i], values[i]);
+        }
+        STAGE_DATA data;
+        CHECK(!Result_Ignore(M_Load(bytes, sizeof(bytes), &arena, &data)));
+        CHECK(data.lines == nullptr);
+        CHECK_EQ_INT(arena.used, 0);
+    }
+    Arena_Free(&arena);
+}
+
+TEST(accepts_64_script_bytes_and_rejects_longer_or_unterminated_scripts)
+{
+    ARENA arena;
+    Arena_Create(&arena, "stage data test", 32768);
+    for (size_t length = 64; length <= 65; length++) {
+        uint8_t bytes[128] = {};
+        const size_t size = 4 + 2 + 2 + 28 + length + 1 + 2;
+        M_U32(bytes, (uint32_t)size - 4);
+        M_U16(bytes + 6, 1);
+        memset(bytes + 36, 1, length);
+        bytes[36 + length] = 0xff;
+        STAGE_DATA data;
+        const bool loaded = Result_Ignore(M_Load(bytes, size, &arena, &data));
+        CHECK(loaded == (length == 64));
+        if (loaded) {
+            CHECK_EQ_INT(data.scripts[0].size, 64);
+            CHECK_EQ_INT(data.scripts[0].bytes[63], 1);
+        } else {
+            CHECK_EQ_INT(arena.used, 0);
+        }
+        Arena_Reset(&arena);
+        bytes[36 + length] = 1;
+        CHECK(!Result_Ignore(M_Load(bytes, size, &arena, &data)));
+        CHECK_EQ_INT(arena.used, 0);
+    }
+    Arena_Free(&arena);
+}
+
+TEST(enforces_the_inline_script_table_limit)
+{
+    uint8_t bytes[2048] = {};
+    M_U16(bytes + 6, 41);
+    size_t position = 8;
+    for (size_t i = 0; i < 41; i++) {
+        position += 28;
+        bytes[position++] = 0;
+        bytes[position++] = 0xff;
+    }
+    position += 2;
+    M_U32(bytes, (uint32_t)position - 4);
+    ARENA arena;
+    Arena_Create(&arena, "stage data test", 32768);
+    STAGE_DATA data;
+    CHECK(!Result_Ignore(M_Load(bytes, position, &arena, &data)));
+    CHECK_EQ_INT(arena.used, 0);
+    Arena_Free(&arena);
+}
+
+TEST(empty_tables_allocate_nothing_from_the_asset_arena)
+{
+    uint8_t bytes[10] = { 6 };
+    ARENA arena;
+    Arena_Create(&arena, "stage data test", 32768);
+    STAGE_DATA data;
+    CHECK(Result_Log(
+        M_Load(bytes, sizeof(bytes), &arena, &data), LOG_LEVEL_ERROR));
+    CHECK(data.map == nullptr && data.formations == nullptr);
+    CHECK(data.scripts == nullptr && data.lines == nullptr);
+    CHECK_EQ_INT(data.line_count, 0);
+    CHECK_EQ_INT(data.declared_line_count, 0);
+    CHECK_EQ_INT(arena.used, 0);
+    Arena_Free(&arena);
+}
+
+TEST(difficulty_adjustments_preserve_signed_shift_and_wrap)
+{
+    STAGE_FORMATION formation = { .aimed_interval = -3 };
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 0), -6);
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 1), -3);
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 2), -2);
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 3), -2);
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 255), -3);
+    formation.aimed_interval = INT16_MAX;
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 0), -2);
+    formation.aimed_interval = INT16_MIN;
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 0), 0);
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 2), -16384);
+    formation.aimed_interval = INT16_MIN + 1;
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 0), 2);
+    formation.aimed_interval = 3;
+    CHECK_EQ_INT(StageAssets_GetAimedInterval(&formation, 3), 1);
 }

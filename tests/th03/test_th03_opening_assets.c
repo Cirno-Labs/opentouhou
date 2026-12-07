@@ -93,7 +93,7 @@ static void M_Font(TEXT_FONT *const font)
     rom[0x800 + ' ' * 16] = 0x80;
     FontRegistry_AddFile("FONT.ROM", "generated opening assets", rom, 288768);
     Mem_Free(rom);
-    CHECK(Result_Ignore(Fonts_Load(font)));
+    CHECK(Result_Ignore(FontAssets_Load(font)));
 }
 
 TEST(loads_generated_opening_assets_and_keeps_pixels_after_the_files_close)
@@ -123,7 +123,7 @@ TEST(loads_generated_opening_assets_and_keeps_pixels_after_the_files_close)
     CHECK_EQ_INT(assets.gaiji[255].rows[0], 1);
     CHECK_EQ_INT(assets.space.rows[0], 0x8000);
     CHECK_EQ_INT(assets.space.advance, 8);
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     FontRegistry_Reset(false);
     Arena_Free(&arena);
     Mem_Free(directory);
@@ -151,7 +151,7 @@ TEST(rejects_incompatible_scene_geometry_and_missing_font_with_group_cleanup)
         Arena_Free(&arena);
         Mem_Free(directory);
     }
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     FontRegistry_Reset(false);
 }
 
@@ -202,7 +202,7 @@ TEST(loads_generated_stage_pictures_and_padded_unicode_before_simulation)
     CHECK(Result_Ignore(
         StageIntroAssets_Load(files, &font, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     FontRegistry_Reset(false);
     CHECK_EQ_INT(assets.backgrounds[0].pixels[0], 1);
     CHECK_EQ_INT(assets.backgrounds[0].pixels[1], 14);
@@ -240,6 +240,6 @@ TEST(rejects_incompatible_stage_picture_number_bank_and_missing_picture)
         Arena_Free(&arena);
         Mem_Free(directory);
     }
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     FontRegistry_Reset(false);
 }

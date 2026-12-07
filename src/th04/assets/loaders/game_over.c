@@ -19,5 +19,5 @@ RESULT GameOverAssets_Load(
     GAME_OVER_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    return Fonts_LoadText(font, "  ", allocator, &out->erase);
+    return FontAssets_LoadText(font, "  ", allocator, &out->erase);
 }

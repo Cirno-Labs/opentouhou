@@ -44,7 +44,7 @@ static RESULT M_Load(
             || data->picture.height != VIDEO_HEIGHT,
         "Verdict picture must be 640 by 400");
     for (size_t i = 0; i < VERDICT_TEXT_COUNT; i++) {
-        MUST(Fonts_LoadText(font, m_Text[i], allocator, &data->text[i]));
+        MUST(FontAssets_LoadText(font, m_Text[i], allocator, &data->text[i]));
     }
     READER reader;
     MUST(Vfs_Open(files, "op/_UDE.TXT", VFS_STREAM, &reader));
@@ -62,7 +62,7 @@ static RESULT M_Load(
         char *text;
         MUST(Cp932_Decode((const char *)records[i], length, &text));
         const RESULT result =
-            Fonts_LoadText(font, text, allocator, &data->commentary[i]);
+            FontAssets_LoadText(font, text, allocator, &data->commentary[i]);
         Mem_Free(text);
         MUST(result);
     }

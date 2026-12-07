@@ -33,16 +33,17 @@ RESULT SelectionAssets_Load(
         "Selection background must be 640 by 400");
     for (size_t character = 0; character < 2; character++) {
         for (size_t line = 0; line < 2; line++) {
-            MUST(Fonts_LoadText(
+            MUST(FontAssets_LoadText(
                 font, m_CharacterTitles[character][line], allocator,
                 &assets.character_titles[character][line]));
-            MUST(Fonts_LoadText(
+            MUST(FontAssets_LoadText(
                 font, m_ShotTitles[character][line], allocator,
                 &assets.shot_titles[character][line]));
         }
     }
-    MUST(Fonts_LoadText(font, "サブウェポンの選択", allocator, &assets.choose));
-    MUST(Fonts_LoadText(font, "☆", allocator, &assets.cleared));
+    MUST(FontAssets_LoadText(
+        font, "サブウェポンの選択", allocator, &assets.choose));
+    MUST(FontAssets_LoadText(font, "☆", allocator, &assets.cleared));
     *out = assets;
     return OK;
 }

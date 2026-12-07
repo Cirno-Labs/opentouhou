@@ -49,7 +49,8 @@ RESULT StageIntroAssets_Load(
     }
     READER reader;
     MUST(Vfs_Open(files, "ST.CD2", VFS_STREAM, &reader));
-    const RESULT result = Sprites_LoadCdg(&reader, allocator, &out->numbers);
+    const RESULT result =
+        SpriteAssets_LoadCdg(&reader, allocator, &out->numbers);
     Reader_Close(&reader);
     MUST(result);
     FAIL_IF(
@@ -57,8 +58,9 @@ RESULT StageIntroAssets_Load(
             || out->numbers.count != 10,
         "Invalid stage-number sprites");
     for (size_t i = 0; i < 9; i++) {
-        MUST(Fonts_LoadText(font, m_Titles[i], allocator, &out->titles[i]));
-        MUST(Fonts_LoadText(font, m_Names[i], allocator, &out->names[i]));
+        MUST(
+            FontAssets_LoadText(font, m_Titles[i], allocator, &out->titles[i]));
+        MUST(FontAssets_LoadText(font, m_Names[i], allocator, &out->names[i]));
     }
     return OK;
 }

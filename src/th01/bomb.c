@@ -28,7 +28,7 @@ static RESULT M_Load(
 {
     READER reader;
     MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
-    const RESULT result = Sprites_LoadGrc(&reader, allocator, out);
+    const RESULT result = SpriteAssets_LoadGrc(&reader, allocator, out);
     Reader_Close(&reader);
     return result;
 }

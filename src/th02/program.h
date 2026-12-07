@@ -3,7 +3,7 @@
 // The program: init, assets, the tick around the scenes, and the original
 // program a replay records.
 
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/loaders/saves.h"
 #include "th02/scene.h"
 #include "th02/session.h"

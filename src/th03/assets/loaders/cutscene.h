@@ -3,7 +3,7 @@
 // Loads the campaign scripts that cutscenes play, decoded into commands.
 
 #include "th03/assets/loaders/data.h"
-#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/font_assets.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"

@@ -73,7 +73,7 @@ static void M_Shutdown(void)
         Video_Shutdown();
     }
     if (m_Program.font_loaded) {
-        Fonts_Free(&m_Assets.font);
+        FontAssets_Free(&m_Assets.font);
     }
     if (m_Program.arena_initialized) {
         Arena_Free(&m_Arena);
@@ -110,7 +110,7 @@ static RESULT M_Load(void)
     m_Program.session_initialized = true;
     Arena_Create(&m_Arena, "TH04 assets", 32 * 1024 * 1024);
     m_Program.arena_initialized = true;
-    MUST(Fonts_Load(&m_Assets.font));
+    MUST(FontAssets_Load(&m_Assets.font));
     m_Program.font_loaded = true;
     MUST(OpeningAssets_Load(
         Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),

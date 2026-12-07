@@ -17,7 +17,8 @@ RESULT GameOverAssets_Load(
         "Invalid continue background geometry");
     READER reader;
     MUST(Vfs_Open(files, "CONTI.CD2", VFS_STREAM, &reader));
-    const RESULT result = Sprites_LoadCdg(&reader, allocator, &out->choices);
+    const RESULT result =
+        SpriteAssets_LoadCdg(&reader, allocator, &out->choices);
     Reader_Close(&reader);
     MUST(result);
     FAIL_IF(
@@ -26,7 +27,7 @@ RESULT GameOverAssets_Load(
         "Invalid continue choices geometry");
     for (uint8_t digit = 0; digit < 4; digit++) {
         const char text[2] = { (char)('0' + digit), '\0' };
-        MUST(Fonts_LoadGlyph(font, text, &out->digits[digit]));
+        MUST(FontAssets_LoadGlyph(font, text, &out->digits[digit]));
     }
     return OK;
 }

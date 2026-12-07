@@ -572,7 +572,7 @@ TEST(loader_is_quiet_and_reports_each_failure)
     FontRegistry_AddFile("FONT.ROM", "authored name_entry font", rom, 288768);
     Mem_Free(rom);
     TEXT_FONT font;
-    CHECK(Result_Ignore(Fonts_Load(&font)));
+    CHECK(Result_Ignore(FontAssets_Load(&font)));
     VFS_SOURCE source = {
         .name = "authored name_entry assets",
         .funcs = &m_AssetFunctions,
@@ -603,7 +603,7 @@ TEST(loader_is_quiet_and_reports_each_failure)
         CHECK_EQ_INT(memcmp(g_Random, &random, sizeof(random)), 0);
     }
     Vfs_Destroy(files);
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     FontRegistry_Reset(false);
     Arena_Free(&memory);
 }

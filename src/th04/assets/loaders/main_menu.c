@@ -46,7 +46,7 @@ static RESULT M_LoadBank(
 {
     READER reader;
     MUST(Vfs_Open(files, name, VFS_STREAM, &reader));
-    const RESULT result = Sprites_LoadCdg(&reader, allocator, out);
+    const RESULT result = SpriteAssets_LoadCdg(&reader, allocator, out);
     Reader_Close(&reader);
     MUST(result);
     FAIL_IF(
@@ -75,7 +75,7 @@ RESULT MainMenuAssets_Load(
         files, "op/sl.cd2", allocator, 256, 244, 2, CDG_COLORS,
         &assets.picture));
     for (size_t i = 0; i < ARRAY_SIZE(m_Descriptions); i++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_Descriptions[i], allocator, &assets.descriptions[i]));
     }
     *out = assets;

@@ -1,7 +1,7 @@
 #include "tests/th04/fakes/music_room.h"
 
 #include "tests/test.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "th04/assets/loaders/music_room.h"
 #include "th04/input.h"
 
@@ -62,7 +62,7 @@ RESULT MusicRoomAssets_Load(
 static void M_MusicRoomBegin(const MUSIC_ROOM_ASSETS *assets)
 {
     CHECK(!m_Active);
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     CHECK(m_Process);
     m_Active = true;
 }
@@ -82,7 +82,7 @@ static void M_MusicRoomEnd(void)
     if (!m_Active) {
         return;
     }
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     m_Active = false;
 }
 

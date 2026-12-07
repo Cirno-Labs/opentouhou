@@ -89,7 +89,7 @@ static RESULT M_RegisterSheet(
         sprites->width != width || sprites->height != height
             || sprites->count != count || sprites->bits_per_pixel != 4,
         "Invalid gameplay sprite sheet dimensions");
-    MUST(Sprites_AppendPatterns(&assets->patterns, sprites));
+    MUST(SpriteAssets_AppendPatterns(&assets->patterns, sprites));
     if (sprites->has_palette) {
         memcpy(
             assets->sprite_palette, sprites->palette,
@@ -115,7 +115,7 @@ static RESULT M_LoadShared(
     for (size_t i = 0; i < ARRAY_SIZE(m_PlayerSheets); i++) {
         BFNT sprites;
         MUST(
-            Sprites_LoadBfnt(
+            SpriteAssets_LoadBfnt(
                 files, m_PlayerSheets[i].path, VFS_IN_MEMORY, &g_HeapAllocator,
                 &sprites),
             "%s", m_PlayerSheets[i].path);
@@ -128,7 +128,7 @@ static RESULT M_LoadShared(
     for (uint16_t slot = 48; slot < 128; slot++) {
         MUST(Patterns_ConvertTiny(&out->patterns, slot));
     }
-    return Sprites_LoadGaiji(files, VFS_IN_MEMORY, out->gaiji);
+    return SpriteAssets_LoadGaiji(files, VFS_IN_MEMORY, out->gaiji);
 }
 
 RESULT GameplayAssets_Load(
@@ -138,14 +138,14 @@ RESULT GameplayAssets_Load(
     memset(out, 0, sizeof(*out));
     MUST(M_LoadShared(files, font, allocator, out));
     for (uint8_t shot = 0; shot < SHOT_TYPE_COUNT; shot++) {
-        MUST(Sprites_LoadBomb(files, shot, allocator, &out->bombs[shot]));
+        MUST(SpriteAssets_LoadBomb(files, shot, allocator, &out->bombs[shot]));
     }
-    MUST(Sprites_LoadMarisa(files, allocator, &out->bosses.marisa));
-    MUST(Sprites_LoadMima(files, allocator, &out->bosses.mima));
-    MUST(Sprites_LoadSigma(files, allocator, &out->bosses.sigma));
+    MUST(SpriteAssets_LoadMarisa(files, allocator, &out->bosses.marisa));
+    MUST(SpriteAssets_LoadMima(files, allocator, &out->bosses.mima));
+    MUST(SpriteAssets_LoadSigma(files, allocator, &out->bosses.sigma));
     for (uint8_t stage = 0; stage < STAGE_COUNT; stage++) {
         out->stage_patterns[stage] = out->patterns;
-        MUST(Sprites_LoadStage(
+        MUST(SpriteAssets_LoadStage(
             files, stage, allocator, &out->stage_patterns[stage],
             &out->stages[stage]));
         MUST(Scripts_LoadDialogue(

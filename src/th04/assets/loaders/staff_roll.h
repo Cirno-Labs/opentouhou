@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/assets/loaders/sprites.h"
+#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/wait.h"
 
 #include "core/vfs.h"

@@ -11,5 +11,5 @@ RESULT PauseAssets_Load(
     PAUSE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    return Fonts_LoadText(font, "    ", allocator, &out->blank_row);
+    return FontAssets_LoadText(font, "    ", allocator, &out->blank_row);
 }
