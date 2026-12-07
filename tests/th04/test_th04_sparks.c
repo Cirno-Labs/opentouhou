@@ -1,8 +1,9 @@
 #include "tests/test.h"
 #include "th04/background.h"
 #include "th04/display/draw.h"
-#include "th04/random.h"
 #include "th04/sparks.h"
+
+#include "pc98/zun/random.h"
 
 typedef struct {
     int16_t left;
@@ -46,8 +47,10 @@ static void M_Begin(void)
 {
     memset(&m_Background, 0, sizeof(m_Background));
     M_ClearCalls();
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Sparks_Begin();
     Sparks_SeedAngles();
 }
@@ -63,8 +66,10 @@ static uint32_t M_After(uint32_t seed, const size_t count)
 TEST(initialization_consumes_direct_rng_without_changing_the_shared_ring)
 {
     M_ClearCalls();
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     const RANDOM_STATE before = *g_Random;
     Sparks_Begin();
     Sparks_SeedAngles();

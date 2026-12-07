@@ -7,9 +7,10 @@
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
+
+#include "pc98/zun/random.h"
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 static const CLIP m_Playfield = { 32, 16, 415, 383 };
@@ -43,8 +44,8 @@ static int M_Entry(BOSS_STATE *const state)
         return 1;
     }
     if (state->phase_frame == 16) {
-        const int16_t x = (int16_t)(Random_NextRing() % 5120 + 512);
-        const int16_t y = (int16_t)(Random_NextRing() % 1536 + 1024);
+        const int16_t x = (int16_t)(Random_RingU16() % 5120 + 512);
+        const int16_t y = (int16_t)(Random_RingU16() % 1536 + 1024);
         state->velocity.x = Math16_Wrap(x - state->current.x) / 64;
         state->velocity.y = Math16_Wrap(y - state->current.y) / 64;
         GATHER_TEMPLATE gather = g_Bullets->gather_template;
@@ -83,7 +84,7 @@ static RESULT M_Rings(
     bool *const player_hit)
 {
     if (state->phase_frame == 86) {
-        state->phase_state = (uint8_t)(Random_NextRing() & 1);
+        state->phase_state = (uint8_t)(Random_RingU16() & 1);
         state->angle = state->phase_state == 0 ? 0 : 128;
         state->phase_state = state->phase_state == 0 ? 11 : 245;
     }
@@ -235,13 +236,13 @@ static RESULT M_Bounce(
     value.count = state->hp <= 700 ? (input->rank < 3 ? 2 : 4) : 1;
     value.speed = 32;
     value.spawn_type =
-        (Random_NextRing() & 1) == 0 ? BULLET_PELLET : BULLET_CLOUD_FORWARDS;
-    value.angle = (uint8_t)Random_NextRing();
+        (Random_RingU16() & 1) == 0 ? BULLET_PELLET : BULLET_CLOUD_FORWARDS;
+    value.angle = (uint8_t)Random_RingU16();
     MUST(M_Fire(&value, input, false, false, true, player_hit));
     value.origin.x = Math16_Wrap(value.origin.x + 1024);
     value.spawn_type =
-        (Random_NextRing() & 1) == 0 ? BULLET_PELLET : BULLET_CLOUD_FORWARDS;
-    value.angle = (uint8_t)Random_NextRing();
+        (Random_RingU16() & 1) == 0 ? BULLET_PELLET : BULLET_CLOUD_FORWARDS;
+    value.angle = (uint8_t)Random_RingU16();
     MUST(M_Fire(&value, input, false, false, false, player_hit));
     return OK;
 }
@@ -403,7 +404,7 @@ static RESULT M_Update(
             state->phase_frame = 0;
             const uint8_t cursor = g_Random->cursor;
             do {
-                state->mode = (uint8_t)((Random_NextRing() & 3) + 1);
+                state->mode = (uint8_t)((Random_RingU16() & 3) + 1);
                 FAIL_IF(
                     state->mode == fight->extra[14]
                         && g_Random->cursor == cursor,

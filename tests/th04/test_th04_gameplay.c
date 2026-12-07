@@ -9,10 +9,11 @@
 #include "th04/gameplay.h"
 #include "th04/input.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/score.h"
+
+#include "pc98/zun/random.h"
 
 static GAMEPLAY_EVENT m_Event;
 

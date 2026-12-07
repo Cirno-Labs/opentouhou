@@ -7,9 +7,10 @@
 #include "th04/hud.h"
 #include "th04/midboss.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/shots.h"
 #include "th04/stage.h"
+
+#include "pc98/zun/random.h"
 
 typedef enum {
     ATTACK_ACCELERATING_RING,
@@ -215,7 +216,7 @@ static RESULT M_Attack(
             value.count = 32;
             value.pattern = 76;
             value.spawn_type = BULLET_SPRITE;
-            value.angle = (uint8_t)Random_NextRing();
+            value.angle = (uint8_t)Random_RingU16();
             value.speed = 112;
             MUST(M_Fire(&value, input, false, false, player_hit));
         }
@@ -228,8 +229,8 @@ static RESULT M_Attack(
             value.group = BULLET_RING;
             value.count = 8;
             value.speed = 32;
-            value.angle = (uint8_t)Random_NextRing();
-            fight->extra[15] = (uint8_t)(Random_NextRing() & 1);
+            value.angle = (uint8_t)Random_RingU16();
+            fight->extra[15] = (uint8_t)(Random_RingU16() & 1);
         } else if (step == 2 && input->frame % 4 == 0) {
             MUST(M_Fire(&value, input, false, false, player_hit));
             value.speed += 3;
@@ -284,7 +285,7 @@ static RESULT M_Attack(
             value.group = BULLET_RING;
             value.count = 40;
             value.speed = 16;
-            value.angle = (uint8_t)Random_NextRing();
+            value.angle = (uint8_t)Random_RingU16();
             MUST(M_Fire(&value, input, false, false, player_hit));
             Audio_PlayEffect(15);
         } else if (step == 2) {
@@ -299,15 +300,15 @@ static RESULT M_Attack(
         } else if (step == 2 && input->frame % 2 != 0) {
             value.spawn_type = BULLET_SPRITE;
             value.pattern = 58;
-            value.speed = (uint8_t)((Random_NextRing() & 63) + 16);
+            value.speed = (uint8_t)((Random_RingU16() & 63) + 16);
             value.origin.x =
-                Math16_Wrap(state->current.x - 512 + Random_NextRing() % 1024);
+                Math16_Wrap(state->current.x - 512 + Random_RingU16() % 1024);
             value.origin.y =
-                Math16_Wrap(state->current.y - 416 + Random_NextRing() % 512);
+                Math16_Wrap(state->current.y - 416 + Random_RingU16() % 512);
             value.angle = 0;
             Bullets_SetSpecialAngle(64);
             MUST(M_Fire(&value, input, true, false, player_hit));
-            value.speed = (uint8_t)((Random_NextRing() & 63) + 16);
+            value.speed = (uint8_t)((Random_RingU16() & 63) + 16);
             value.angle = 128;
             Bullets_SetSpecialAngle(192);
             MUST(M_Fire(&value, input, true, false, player_hit));
@@ -322,14 +323,14 @@ static RESULT M_Attack(
             value.count = 32;
             M_Tune(&value);
         } else if (step == 2 && input->frame % 8 == 0) {
-            value.spawn_type = (uint8_t)(Random_NextRing() & 1);
+            value.spawn_type = (uint8_t)(Random_RingU16() & 1);
             value.pattern = 57;
-            value.speed = (uint8_t)((Random_NextRing() & 63) + 16);
+            value.speed = (uint8_t)((Random_RingU16() & 63) + 16);
             value.origin.x =
-                Math16_Wrap(state->current.x - 512 + Random_NextRing() % 1024);
+                Math16_Wrap(state->current.x - 512 + Random_RingU16() % 1024);
             value.origin.y =
-                Math16_Wrap(state->current.y - 416 + Random_NextRing() % 512);
-            value.angle = (uint8_t)Random_NextRing();
+                Math16_Wrap(state->current.y - 416 + Random_RingU16() % 512);
+            value.angle = (uint8_t)Random_RingU16();
             MUST(M_Fire(&value, input, false, false, player_hit));
             Audio_PlayEffect(3);
         } else if (step == 3) {
@@ -347,13 +348,13 @@ static RESULT M_SelectAttack(BOSS_FIGHT *const fight)
 {
     BOSS_STATE *const state = &fight->state;
     BOSS_MUGETSU *const mugetsu = &fight->mugetsu;
-    if ((Random_NextRing() & 3) == 0) {
+    if ((Random_RingU16() & 3) == 0) {
         mugetsu->transition = BOSS_MUGETSU_FIRST;
     } else {
         mugetsu->transition = BOSS_MUGETSU_TELEPORT;
         const uint8_t cursor = g_Random->cursor;
         while (true) {
-            const uint8_t mode = (uint8_t)(Random_NextRing() % 5);
+            const uint8_t mode = (uint8_t)(Random_RingU16() % 5);
             if (mode != state->phase_state) {
                 state->phase_state = mode;
                 mugetsu->anchor.x = Math16_Wrap(mode * 1024 + 1024);

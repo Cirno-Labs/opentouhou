@@ -2,10 +2,10 @@
 #include "tests/test_allocator.h"
 #include "th04/display/palette.h"
 #include "th04/gameplay.h"
-#include "th04/random.h"
 
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
+#include "pc98/zun/random.h"
 
 static uint8_t m_Bytes[65536];
 static const char *m_Missing;
@@ -165,7 +165,9 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
     Palette_SetToneQuiet(37);
     const PALETTE_STATE palette = *g_Palette;
     Random_Seed(777);
-    Random_Fill();
+    Random_Init(RANDOM_RING_END_CURSOR);
+    Random_FillBackward();
+    Random_Rewind();
     const RANDOM_STATE random = *g_Random;
     for (size_t variant = 0; variant < 14; variant++) {
         m_Missing = variant == 1 //

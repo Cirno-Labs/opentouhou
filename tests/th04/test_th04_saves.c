@@ -1,7 +1,8 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "th04/random.h"
 #include "th04/saves.h"
+
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -125,6 +126,7 @@ static void M_Begin(
     VFS *const original, VFS *const user, const PROGRAM_KIND program)
 {
     CHECK(Result_Log(Saves_Init(original, user), LOG_LEVEL_ERROR));
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(0x12345678);
     Saves_BeginProcess(program);

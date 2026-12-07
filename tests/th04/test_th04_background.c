@@ -2,7 +2,8 @@
 #include "th04/background.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
-#include "th04/random.h"
+
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -422,9 +423,11 @@ TEST(stars_invalidate_previous_centers_even_when_drawing_freezes)
 TEST(yuuka_background_advances_at_draw_and_retains_stage_lifetimes)
 {
     M_Begin();
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(4);
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Palette_Init();
     Palette_SetColor(0, 17, 29, 41);
     bool changed = false;
@@ -520,8 +523,10 @@ TEST(yuuka_background_reports_mask_and_angle_errors_after_the_draw_prefix)
 TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
 {
     M_Begin();
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Palette_Init();
     bool changed = false;
     CHECK(
@@ -553,8 +558,10 @@ TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
     M_End();
 
     M_Begin();
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Palette_Init();
     changed = false;
     CHECK(

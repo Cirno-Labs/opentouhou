@@ -10,11 +10,12 @@
 #include "th04/lasers.h"
 #include "th04/midboss.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
 #include "th04/stage.h"
+
+#include "pc98/zun/random.h"
 
 typedef enum {
     ANIMATION_CLOSE,
@@ -569,7 +570,7 @@ static void M_EndForward(BOSS_FIGHT *const fight)
 static RESULT M_RandomSpread(BULLET_TEMPLATE *const value, const uint8_t range)
 {
     Bullets_SetTemplate(value);
-    const uint16_t random = Random_NextRing();
+    const uint16_t random = Random_RingU16();
     FAIL_IF(range == 0, "Zero Yuuka spread divisor");
     value->angle = (uint8_t)(random % (range * 2) + 64 - range);
     return OK;
@@ -659,13 +660,13 @@ static RESULT M_Attack(
                 value.group = BULLET_RANDOM_SPEED;
                 value.count = 4;
                 value.special_motion = BULLET_GRAVITY;
-                value.speed = Random_NextRing() % 24 + 8;
+                value.speed = Random_RingU16() % 24 + 8;
                 value.origin.x = Math16_Wrap(state->current.x - 320);
-                value.angle = (uint8_t)Random_NextRing();
+                value.angle = (uint8_t)Random_RingU16();
                 Bullets_SetSpecialControl(1);
                 M_Tune(&value);
                 MUST(M_Fire(&value, input, true, true, player_hit));
-                value.angle = (uint8_t)Random_NextRing();
+                value.angle = (uint8_t)Random_RingU16();
                 value.origin.x = Math16_Wrap(value.origin.x + 704);
                 MUST(M_Fire(&value, input, true, true, player_hit));
                 Audio_PlayEffect(9);
@@ -696,7 +697,7 @@ static RESULT M_Attack(
         if (state->phase == 6) {
             value.spawn_type = BULLET_SPRITE;
             value.pattern = 60;
-            value.angle = (uint8_t)Random_NextRing();
+            value.angle = (uint8_t)Random_RingU16();
             value.group = BULLET_RING;
             value.count = 16;
             value.speed = 30;
@@ -786,7 +787,7 @@ static RESULT M_Attack(
                 value.pattern = 92;
                 value.group = BULLET_SPREAD;
                 value.count = 5;
-                value.speed = (Random_NextRing() & 31) + 12;
+                value.speed = (Random_RingU16() & 31) + 12;
                 value.delta = 16;
                 MUST(M_RandomSpread(&value, fight->extra[15]));
                 value.origin.x = state->current.x;
@@ -844,7 +845,7 @@ static RESULT M_Attack(
             value.speed = 144;
             state->angle = input->rank == 0 //
                 ? 0
-                : (Random_NextRing() & 1) != 0 //
+                : (Random_RingU16() & 1) != 0 //
                     ? 1
                     : 255;
         } else if (
@@ -879,8 +880,8 @@ static RESULT M_Attack(
         if (state->phase_frame > 48) {
             state->sprite = input->frame % 4 / 2 * 2 + 146;
             if (input->frame % 8 == 0) {
-                M_AddCross(fight, (uint8_t)Random_NextRing());
-                M_AddCross(fight, (uint8_t)Random_NextRing());
+                M_AddCross(fight, (uint8_t)Random_RingU16());
+                M_AddCross(fight, (uint8_t)Random_RingU16());
                 Audio_PlayEffect(3);
             }
         } else {
@@ -1030,7 +1031,7 @@ static RESULT M_Update(
             state->phase_frame = 0;
             yuuka->animation_frame = 0;
             yuuka->sprite_flag = 1;
-            yuuka->fly_path = Random_NextRing() & 1;
+            yuuka->fly_path = Random_RingU16() & 1;
         }
         break;
     case 2: {
@@ -1073,7 +1074,7 @@ static RESULT M_Update(
             MUST(M_Attack(fight, input, ATTACK_SAFETY_CIRCLE, player_hit));
         } else if (
             state->mode == 255
-            && M_Move(fight, (int16_t)(Random_NextRing() % 4608 + 768), 1280)) {
+            && M_Move(fight, (int16_t)(Random_RingU16() % 4608 + 768), 1280)) {
             state->mode = 0;
             timeout = state->phase_state >= 10;
         }
@@ -1141,10 +1142,10 @@ static RESULT M_Update(
             MUST(M_Attack(fight, input, attack, player_hit));
         } else if (
             state->mode == 255
-            && M_Move(fight, (int16_t)(Random_NextRing() % 2304 + 768), 1280)) {
+            && M_Move(fight, (int16_t)(Random_RingU16() % 2304 + 768), 1280)) {
             const uint8_t cursor = g_Random->cursor;
             while (true) {
-                state->mode = Random_NextRing() % 3;
+                state->mode = Random_RingU16() % 3;
                 if (state->mode != yuuka->previous_pattern) {
                     break;
                 }

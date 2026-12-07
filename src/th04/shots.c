@@ -4,12 +4,12 @@
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 #include "th04/hud.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/sparks.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -266,7 +266,7 @@ static void M_Aim(SHOT *const shot, const int16_t angle)
 
 static int16_t M_Jitter(const uint16_t mask, const int16_t base)
 {
-    return Math16_Wrap((Random_NextRing() & mask) + base);
+    return Math16_Wrap((Random_RingU16() & mask) + base);
 }
 
 static void M_Home(

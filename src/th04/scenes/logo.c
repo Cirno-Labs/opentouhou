@@ -6,9 +6,9 @@
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
-#include "th04/random.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -74,8 +74,8 @@ static void M_Spawn(const SPAWN *const spawn)
             pyro->origin.x = Math16_FromPixel(spawn->x);
             pyro->origin.y = Math16_FromPixel(spawn->y);
             pyro->previous_distance = pyro->distance = 0;
-            pyro->speed = Random_Next() % 224 + 64;
-            pyro->angle = (uint8_t)Random_Next();
+            pyro->speed = Random_U15() % 224 + 64;
+            pyro->angle = (uint8_t)Random_U15();
             pyro->pattern = spawn->pattern;
             if (++count == spawn->count) {
                 break;

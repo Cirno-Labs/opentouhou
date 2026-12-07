@@ -7,12 +7,12 @@
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
-#include "th04/random.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -134,7 +134,7 @@ static void M_Bonus(void)
     }
     const uint32_t penalty = (1000000u - recovered) / 100u;
     if (penalty != 0) {
-        bonus += Random_Next() % penalty;
+        bonus += Random_U15() % penalty;
     }
     bonus *= 100u;
     if (bonus > 1000000u) {

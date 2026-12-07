@@ -8,13 +8,13 @@
 #include "th04/hud.h"
 #include "th04/items.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -143,13 +143,13 @@ static void M_Bonus(const uint16_t units)
     const int16_t left = Math16_Wrap(m_Midboss.actor.current.x - 1024);
     const int16_t top = Math16_Wrap(m_Midboss.actor.current.y - 1024);
     for (uint16_t i = 0; i < units; i++) {
-        int16_t x = Math16_Wrap(left + Random_NextRing() % 2048);
+        int16_t x = Math16_Wrap(left + Random_RingU16() % 2048);
         if (x < 0) {
             x = 0;
         } else if (x > 6144) {
             x = 6144;
         }
-        const int16_t y = Math16_Wrap(top + Random_NextRing() % 2048);
+        const int16_t y = Math16_Wrap(top + Random_RingU16() % 2048);
         PointNumbers_Add((MATH16_VECTOR) { x, y }, 1280, true, false);
     }
 }
@@ -461,7 +461,7 @@ static bool M_TwoPause(void)
         gather.radius = 1536;
         Bullets_SetGatherTemplate(&gather);
         if (m_Midboss.two_direction == 1) {
-            if ((Random_NextRing() & 1) != 0) {
+            if ((Random_RingU16() & 1) != 0) {
                 actor->sprite = 1;
                 m_Midboss.two_direction = 0;
                 actor->velocity.x = -48;
@@ -597,7 +597,7 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             value.group = BULLET_RING;
             value.count = 32;
             value.speed = 40;
-            value.angle = (uint8_t)Random_NextRing();
+            value.angle = (uint8_t)Random_RingU16();
             Bullets_SetTemplate(&value);
             Bullets_TuneTemplate();
             MUST(M_Fire(player, false, true, player_hit));
@@ -621,7 +621,7 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
         }
     } else if (m_Midboss.three_pattern == 3) {
         if (frame == 1) {
-            actor->angle = (uint8_t)Random_NextRing();
+            actor->angle = (uint8_t)Random_RingU16();
         }
         if (frame % 6 == 0) {
             value.spawn_type = BULLET_SPRITE;
@@ -693,8 +693,8 @@ static RESULT M_UpdateThree(
             actor->phase++;
             actor->phase_frame = 0;
             actor->velocity.x = actor->velocity.y = 0;
-            m_Midboss.three_pattern = Random_NextRing() & 3;
-            m_Midboss.three_mirror = Random_NextRing() & 1;
+            m_Midboss.three_pattern = Random_RingU16() & 3;
+            m_Midboss.three_mirror = Random_RingU16() & 1;
             m_Midboss.three_count = 0;
         }
     } else if (actor->phase == 1) {
@@ -768,16 +768,16 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                 value.group = BULLET_SPREAD_AIMED;
                 value.count = 2;
                 value.delta = 6;
-                value.speed = (uint8_t)(Random_NextRing() % 24 + 32);
-                value.angle = (uint8_t)(Random_NextRing() % 96 - 48);
+                value.speed = (uint8_t)(Random_RingU16() % 24 + 32);
+                value.angle = (uint8_t)(Random_RingU16() % 96 - 48);
                 Bullets_SetTemplate(&value);
                 Bullets_TuneTemplate();
                 MUST(M_Fire(player, false, false, player_hit));
                 value = g_Bullets->template;
                 value.spawn_type = BULLET_SPRITE;
                 value.pattern = 58;
-                value.speed = (uint8_t)(Random_NextRing() % 24 + 32);
-                value.angle = (uint8_t)(Random_NextRing() % 96 - 48);
+                value.speed = (uint8_t)(Random_RingU16() % 24 + 32);
+                value.angle = (uint8_t)(Random_RingU16() % 96 - 48);
                 Bullets_SetTemplate(&value);
                 MUST(M_Fire(player, false, false, player_hit));
                 Audio_PlayEffect(3);
@@ -792,8 +792,8 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
         if (frame <= 120) {
             if ((frame & 7) == 0) {
                 value.group = BULLET_SPREAD_AIMED;
-                value.count = (uint8_t)((Random_NextRing() & 3) * 2 + 1);
-                value.delta = (uint8_t)((Random_NextRing() & 7) + 10);
+                value.count = (uint8_t)((Random_RingU16() & 3) * 2 + 1);
+                value.delta = (uint8_t)((Random_RingU16() & 7) + 10);
                 value.speed = 50;
                 value.angle = 0;
                 Bullets_SetTemplate(&value);
@@ -1027,7 +1027,7 @@ static RESULT M_ExtraRing(
     }
     value.group = BULLET_RING;
     value.count = 32;
-    value.angle = (uint8_t)Random_NextRing();
+    value.angle = (uint8_t)Random_RingU16();
     value.speed = cloud //
         ? (uint8_t)(m_Midboss.actor.phase_frame / 4 + 10)
         : dual //
@@ -1042,7 +1042,7 @@ static RESULT M_ExtraRing(
         value = g_Bullets->template;
         value.group = BULLET_RING;
         value.count = 16;
-        value.angle = (uint8_t)Random_NextRing();
+        value.angle = (uint8_t)Random_RingU16();
         value.speed = 48;
         Bullets_SetTemplate(&value);
         Bullets_TuneTemplate();
@@ -1065,7 +1065,7 @@ static RESULT M_ExtraBounce(
     value.delta = 12;
     value.pattern = 59;
     value.speed = 32;
-    value.angle = (uint8_t)((Random_NextRing() & 15) + 184);
+    value.angle = (uint8_t)((Random_RingU16() & 15) + 184);
     Bullets_SetTemplate(&value);
     Bullets_TuneTemplate();
     Bullets_SetSpecialControl(2);

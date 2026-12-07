@@ -7,13 +7,13 @@
 #include "th04/hud.h"
 #include "th04/performance.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/transition.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -281,7 +281,7 @@ void Items_ResetStageCounters(void)
 void Items_StartStage(void)
 {
     ASSERT(m_Items.active);
-    m_Items.drop_cycle = Random_Next() & 15;
+    m_Items.drop_cycle = Random_U15() & 15;
     memset(m_Items.splashes, 0, SPLASH_COUNT * sizeof(ITEM_SPLASH));
     m_Items.splash_cursor = 0;
     m_Items.pulling = false;
@@ -342,8 +342,8 @@ void Items_Add(const MATH16_VECTOR position, ITEM_KIND kind)
 void Items_AddMiss(const MATH16_VECTOR player)
 {
     ASSERT(m_Items.active);
-    const uint16_t big_slot = Random_NextRing() % 5;
-    while (Random_NextRing() % 5 == big_slot) {}
+    const uint16_t big_slot = Random_RingU16() % 5;
+    while (Random_RingU16() % 5 == big_slot) {}
     const uint8_t field = player.x < 128 * 16 //
         ? 0
         : player.x <= 256 * 16 //
@@ -361,7 +361,7 @@ void Items_AddMiss(const MATH16_VECTOR player)
         item->velocity = m_MissVelocities[field][spawned];
         item->pulled = 0;
         uint8_t kind =
-            big_slot == spawned ? ITEM_BIG_POWER : Random_NextRing() & 1;
+            big_slot == spawned ? ITEM_BIG_POWER : Random_RingU16() & 1;
         if (g_Session->lives == 1) {
             kind = ITEM_FULL_POWER;
         }

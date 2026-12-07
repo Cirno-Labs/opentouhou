@@ -1,8 +1,7 @@
 #include "th04/saves.h"
 
-#include "th04/random.h"
-
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -83,11 +82,11 @@ static void M_Encode(HIGH_SCORE_SECTION *const section)
     uint8_t bytes[HIGH_SCORES_SECTION_SIZE];
     M_Pack(section, bytes);
     section->checksum = M_Checksum(bytes);
-    const uint16_t key = Random_Next();
+    const uint16_t key = Random_U15();
     section->keys[0] = (uint8_t)key;
     section->keys[1] = m_Store.program == PROGRAM_MAIN //
         ? (uint8_t)(key >> 8)
-        : (uint8_t)Random_Next();
+        : (uint8_t)Random_U15();
     bytes[0] = section->keys[0];
     bytes[1] = section->keys[1];
     bytes[2] = (uint8_t)section->checksum;

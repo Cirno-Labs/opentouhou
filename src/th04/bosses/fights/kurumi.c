@@ -7,8 +7,9 @@
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/sparks.h"
+
+#include "pc98/zun/random.h"
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 static const CLIP m_Playfield = { 32, 16, 415, 383 };
@@ -176,9 +177,9 @@ static RESULT M_RayPhase(
                 M_AddRay(fight, 192, 104);
             }
         } else if (left) {
-            M_AddRay(fight, -192, (uint8_t)(24 - (Random_NextRing() & 15)));
+            M_AddRay(fight, -192, (uint8_t)(24 - (Random_RingU16() & 15)));
         } else {
-            const uint8_t angle = (uint8_t)((Random_NextRing() & 15) + 104);
+            const uint8_t angle = (uint8_t)((Random_RingU16() & 15) + 104);
             M_AddRay(fight, 192, angle);
             if (!right) {
                 M_AddRay(fight, -192, (uint8_t)(128 - angle));
@@ -234,14 +235,14 @@ static RESULT M_Turning(
     value.count = 16;
     value.special_motion = BULLET_TURN;
     value.speed = 48;
-    value.angle = (uint8_t)Random_NextRing();
+    value.angle = (uint8_t)Random_RingU16();
     Bullets_SetTemplate(&value);
     Bullets_SetSpecialControl(1);
     Bullets_SetSpecialAngle((fight->kurumi_turn_toggle & 1) != 0 ? 64 : 192);
     MUST(M_Fire(&value, input, true, false, true, player_hit));
     Bullets_SetSpecialAngle((uint8_t)(g_Bullets->special_angle + 128));
     value.speed = 32;
-    value.angle = (uint8_t)Random_NextRing();
+    value.angle = (uint8_t)Random_RingU16();
     MUST(M_Fire(&value, input, true, false, false, player_hit));
     fight->kurumi_turn_toggle++;
     return OK;
@@ -249,8 +250,8 @@ static RESULT M_Turning(
 
 static void M_StackAngles(BOSS_FIGHT *const fight)
 {
-    fight->extra[15] = (uint8_t)(-32 - (Random_NextRing() & 15));
-    fight->extra[14] = (uint8_t)((Random_NextRing() & 15) + 160);
+    fight->extra[15] = (uint8_t)(-32 - (Random_RingU16() & 15));
+    fight->extra[14] = (uint8_t)((Random_RingU16() & 15) + 160);
     fight->extra[13] = 0;
 }
 
@@ -301,7 +302,7 @@ static RESULT M_Stacks(
     value.delta = 9;
     value.angle = 0;
     value.spawn_type = BULLET_PELLET;
-    value.speed = (uint8_t)((Random_NextRing() & 15) + 32);
+    value.speed = (uint8_t)((Random_RingU16() & 15) + 32);
     value.special_motion = BULLET_MOTION_NONE;
     MUST(M_Fire(&value, input, true, false, true, player_hit));
     return OK;
@@ -319,7 +320,7 @@ static RESULT M_OrbitRings(
     }
     state->phase_frame = 0;
     state->mode =
-        (uint8_t)((late ? Random_NextRing() % 3 : Random_NextRing() & 3) + 1);
+        (uint8_t)((late ? Random_RingU16() % 3 : Random_RingU16() & 3) + 1);
     state->phase_state++;
     if (state->phase_state > 10) {
         *next_phase = true;
@@ -331,7 +332,7 @@ static RESULT M_OrbitRings(
     value.pattern = 55;
     value.group = BULLET_RING;
     value.count = 22;
-    value.angle = (uint8_t)Random_NextRing();
+    value.angle = (uint8_t)Random_RingU16();
     Bullets_SetTemplate(&value);
     Bullets_TuneTemplate();
     value = g_Bullets->template;

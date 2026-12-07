@@ -3,10 +3,10 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
-#include "th04/random.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -243,9 +243,9 @@ static void M_ScatterYuukaShapes(const bool diagonal, const uint8_t speed)
 {
     for (size_t i = 0; i < 56; i++) {
         YUUKA_SHAPE *const shape = &m_Yuuka6.shapes[i];
-        shape->position.x = (int16_t)(Random_NextRing() % 6144);
-        shape->position.y = (int16_t)(Random_NextRing() % 5888);
-        shape->angle = diagonal ? (uint8_t)((Random_NextRing() & 15) - 72) : 64;
+        shape->position.x = (int16_t)(Random_RingU16() % 6144);
+        shape->position.y = (int16_t)(Random_RingU16() % 5888);
+        shape->angle = diagonal ? (uint8_t)((Random_RingU16() & 15) - 72) : 64;
         shape->speed = speed;
     }
 }
@@ -542,8 +542,8 @@ RESULT Background_DrawYuuka6(
             return OK;
         }
         for (size_t i = 0; i < 56; i++) {
-            m_Yuuka6.shapes[i].position.x = (int16_t)(Random_NextRing() % 6144);
-            m_Yuuka6.shapes[i].position.y = (int16_t)(Random_NextRing() % 5888);
+            m_Yuuka6.shapes[i].position.x = (int16_t)(Random_RingU16() % 6144);
+            m_Yuuka6.shapes[i].position.y = (int16_t)(Random_RingU16() % 5888);
             m_Yuuka6.shapes[i].angle = 96;
             m_Yuuka6.shapes[i].speed = 16;
         }

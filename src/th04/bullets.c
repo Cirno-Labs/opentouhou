@@ -7,13 +7,13 @@
 #include "th04/hud.h"
 #include "th04/performance.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/sparks.h"
 #include "th04/transition.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -217,16 +217,16 @@ static RESULT M_Group(
     case BULLET_FORCE_RANDOM:
     case BULLET_RANDOM:
     case BULLET_RANDOM_SPEED:
-        offset = Math16_Wrap(Random_NextRing());
+        offset = Math16_Wrap(Random_RingU16());
         if (value->group == BULLET_RANDOM_SPEED) {
-            speed = (uint8_t)(speed + (Random_NextRing() & 31));
+            speed = (uint8_t)(speed + (Random_RingU16() & 31));
         }
         *complete = value->group == BULLET_FORCE_RANDOM
             || (int16_t)index >= (int16_t)value->count - 1;
         aim = false;
         break;
     case BULLET_RANDOM_AIMED:
-        offset = (int16_t)(Random_NextRing() & 31) - 16;
+        offset = (int16_t)(Random_RingU16() & 31) - 16;
         *complete = (int16_t)index >= (int16_t)value->count - 1;
         break;
     case BULLET_SINGLE:

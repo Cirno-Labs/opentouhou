@@ -5,9 +5,9 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
-#include "th04/random.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

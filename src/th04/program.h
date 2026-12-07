@@ -3,10 +3,10 @@
 // Owns application assets and resident sound/VSync service around the scenes.
 
 #include "th04/gameplay.h"
-#include "th04/random.h"
 #include "th04/scene.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/random.h"
 #include "shell/game.h"
 
 typedef struct {

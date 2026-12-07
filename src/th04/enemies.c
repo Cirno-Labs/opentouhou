@@ -6,13 +6,13 @@
 #include "th04/display/draw.h"
 #include "th04/items.h"
 #include "th04/performance.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -426,7 +426,7 @@ static RESULT M_RunScript(
             M_Velocity(enemy);
             break;
         case ENEMY_OP_RANDOM_ANGLE:
-            enemy->angle = (uint8_t)Random_NextRing();
+            enemy->angle = (uint8_t)Random_RingU16();
             break;
         case ENEMY_OP_SET_ANGLE_SPEED:
         case ENEMY_OP_MIRROR_ANGLE_SPEED:
@@ -493,7 +493,7 @@ static RESULT M_RunScript(
             enemy->autofire_interval = M_Interval(code[1]);
             break;
         case ENEMY_OP_RANDOM_BULLET_ANGLE:
-            enemy->bullet.angle = (uint8_t)Random_NextRing();
+            enemy->bullet.angle = (uint8_t)Random_RingU16();
             break;
         case ENEMY_OP_AUTOFIRE_OFF:
             enemy->autofire = 0;
@@ -680,10 +680,10 @@ void Enemies_Add(const uint8_t script, MATH16_VECTOR origin, const uint8_t item)
         enemy->ip = 0;
         enemy->script = m_Enemies.scripts[script].offset;
         if (origin.x == 999 * 16) {
-            origin.x = Random_NextRing() % (384 * 16);
+            origin.x = Random_RingU16() % (384 * 16);
         }
         if (origin.y == 999 * 16) {
-            origin.y = Random_NextRing() % (368 * 16);
+            origin.y = Random_RingU16() % (368 * 16);
         }
         enemy->current = origin;
         enemy->item = item;
@@ -697,7 +697,7 @@ void Enemies_Add(const uint8_t script, MATH16_VECTOR origin, const uint8_t item)
         enemy->can_be_damaged = 0;
         enemy->collision = 0;
         enemy->left_half = origin.x < 192 * 16;
-        enemy->autofire_frame = (uint8_t)Random_NextRing();
+        enemy->autofire_frame = (uint8_t)Random_RingU16();
         enemy->autofire_interval = 128;
         enemy->bullet.group = BULLET_FORCE_AIMED;
         enemy->bullet.spawn_type = BULLET_PELLET;

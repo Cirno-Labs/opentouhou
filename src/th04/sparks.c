@@ -2,9 +2,9 @@
 
 #include "th04/background.h"
 #include "th04/display/draw.h"
-#include "th04/random.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -79,7 +79,7 @@ void Sparks_SeedAngles(void)
     ASSERT(m_Sparks.active);
     for (size_t i = 0; i < ARRAY_SIZE(m_Sparks.slots); i++) {
         SPARK *const spark = &m_Sparks.slots[i];
-        spark->angle = (spark->angle & 0xff00u) | (uint8_t)Random_Next();
+        spark->angle = (spark->angle & 0xff00u) | (uint8_t)Random_U15();
     }
     m_Sparks.ring_offset &= 0xff00u;
 }
@@ -95,8 +95,7 @@ void Sparks_AddRandom(
         SPARK *const spark = M_Slot();
         if (spark->flag == SPARK_FREE) {
             M_Start(spark, center);
-            const int16_t speed =
-                Math16_Wrap(radius + (Random_NextRing() & 31));
+            const int16_t speed = Math16_Wrap(radius + (Random_RingU16() & 31));
             spark->velocity = Math16_Vector(speed, (uint8_t)spark->angle);
         }
         M_Advance();

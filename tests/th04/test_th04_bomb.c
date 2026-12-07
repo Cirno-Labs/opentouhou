@@ -8,7 +8,8 @@
 #include "th04/display/video.h"
 #include "th04/effects.h"
 #include "th04/items.h"
-#include "th04/random.h"
+
+#include "pc98/zun/random.h"
 
 static uint8_t m_PatternBytes[93 * 160];
 static const PATTERN_BANK m_Patterns = {
@@ -173,9 +174,11 @@ static void M_Begin(const CHARACTER character)
     m_CircleColor = 13;
     m_EventCount = 0;
     m_Events[0] = 0;
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Video_Init(&g_HeapAllocator);
     Palette_Init();
     Palette_SetColor(14, 32, 64, 96);

@@ -15,7 +15,6 @@ th04_tests = [
   {'name': 'program', 'sources': ['sound.c'] + shell_null_files, 'main': true, 'fakes': ['data', 'present', 'fonts', 'opening', 'selection', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'registration', 'ending']},
   {'name': 'session'},
   {'name': 'settings'},
-  {'name': 'random'},
   {'name': 'input'},
   {'name': 'wait'},
   {'name': 'scripts'},

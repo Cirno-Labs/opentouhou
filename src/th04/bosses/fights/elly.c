@@ -7,9 +7,10 @@
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
+
+#include "pc98/zun/random.h"
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 
@@ -375,17 +376,17 @@ static RESULT M_GatherPattern(
         value.speed = 32;
         value.group = BULLET_RING;
         value.count = 16;
-        value.angle = (uint8_t)Random_NextRing();
+        value.angle = (uint8_t)Random_RingU16();
         value.origin.x = Math16_Wrap(value.origin.x - 512);
         MUST(M_Fire(&value, input, false, true, player_hit));
-        value.angle = (uint8_t)Random_NextRing();
+        value.angle = (uint8_t)Random_RingU16();
         value.origin.x = Math16_Wrap(value.origin.x + 1024);
         MUST(M_Fire(&value, input, false, false, player_hit));
-        value.angle = (uint8_t)Random_NextRing();
+        value.angle = (uint8_t)Random_RingU16();
         value.origin.x = Math16_Wrap(value.origin.x - 512);
         value.origin.y = Math16_Wrap(value.origin.y - 512);
         MUST(M_Fire(&value, input, false, false, player_hit));
-        value.angle = (uint8_t)Random_NextRing();
+        value.angle = (uint8_t)Random_RingU16();
         value.origin.y = Math16_Wrap(value.origin.y + 1024);
         MUST(M_Fire(&value, input, false, false, player_hit));
         Audio_PlayEffect(9);

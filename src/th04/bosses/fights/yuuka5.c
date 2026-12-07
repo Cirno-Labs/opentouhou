@@ -9,8 +9,9 @@
 #include "th04/lasers.h"
 #include "th04/midboss.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/stage.h"
+
+#include "pc98/zun/random.h"
 
 static const uint8_t m_LaserRadii[] = { 144, 160, 168, 180 };
 
@@ -47,8 +48,8 @@ static bool M_Move(BOSS_FIGHT *const fight, const bool centered)
         }
         state->phase_frame = 0;
         yuuka->move_state = 2;
-        const int16_t x = centered ? 3072 : Random_NextRing() % 4096 + 1024;
-        const int16_t y = centered ? 1280 : Random_NextRing() % 1024 + 1024;
+        const int16_t x = centered ? 3072 : Random_RingU16() % 4096 + 1024;
+        const int16_t y = centered ? 1280 : Random_RingU16() % 1024 + 1024;
         state->velocity.x = Math16_Wrap(x - state->current.x) / 64;
         state->velocity.y = Math16_Wrap(y - state->current.y) / 64;
         return false;
@@ -230,7 +231,7 @@ static RESULT M_Gather(
         Bullets_SetSpecialControl(1);
     }
     if (state->phase_frame >= 32 && state->phase_frame % 16 == 0) {
-        value.angle = (uint8_t)Random_NextRing();
+        value.angle = (uint8_t)Random_RingU16();
         MUST(M_Fire(&value, input, true, false, player_hit));
         Audio_PlayEffect(9);
     }

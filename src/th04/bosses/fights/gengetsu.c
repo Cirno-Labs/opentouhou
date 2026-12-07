@@ -8,8 +8,9 @@
 #include "th04/hud.h"
 #include "th04/lasers.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/shots.h"
+
+#include "pc98/zun/random.h"
 
 typedef enum {
     ATTACK_RING,
@@ -182,7 +183,7 @@ static RESULT M_ContinuousAttack(
             value->count = 32;
             value->pattern = 76;
             value->spawn_type = BULLET_SPRITE;
-            value->angle = (uint8_t)Random_NextRing();
+            value->angle = (uint8_t)Random_RingU16();
             value->speed = 112;
             MUST(M_Fire(value, input, false, false, player_hit));
         }
@@ -191,16 +192,16 @@ static RESULT M_ContinuousAttack(
     if (attack == ATTACK_RANDOM_RING) {
         state->sprite = 128;
         if (input->frame % 8 == 0) {
-            value->angle = (uint8_t)Random_NextRing();
+            value->angle = (uint8_t)Random_RingU16();
             value->origin.x = Math16_Wrap(
-                Random_NextRing() % 1024 + Math16_Wrap(state->current.x - 512));
+                Random_RingU16() % 1024 + Math16_Wrap(state->current.x - 512));
             value->origin.y = Math16_Wrap(
-                Random_NextRing() % 512 + Math16_Wrap(state->current.y - 416));
+                Random_RingU16() % 512 + Math16_Wrap(state->current.y - 416));
             value->group = BULLET_RING;
             value->count = 16;
             value->spawn_type = BULLET_SPRITE;
             value->pattern = 76;
-            value->speed = (uint8_t)((Random_NextRing() & 63) + 16);
+            value->speed = (uint8_t)((Random_RingU16() & 63) + 16);
             MUST(M_Fire(value, input, false, false, player_hit));
             Audio_PlayEffect(3);
         }
@@ -209,14 +210,14 @@ static RESULT M_ContinuousAttack(
     if (attack == ATTACK_CLOUD_RING) {
         state->sprite = input->frame % 2 != 0 ? 134 : 130;
         if (input->frame % 4 == 0) {
-            value->spawn_type = (uint8_t)(Random_NextRing() & 1);
+            value->spawn_type = (uint8_t)(Random_RingU16() & 1);
             value->origin.x = Math16_Wrap(
-                Random_NextRing() % 1024 + Math16_Wrap(state->current.x - 512));
+                Random_RingU16() % 1024 + Math16_Wrap(state->current.x - 512));
             value->origin.y = Math16_Wrap(
-                Random_NextRing() % 512 + Math16_Wrap(state->current.y - 416));
+                Random_RingU16() % 512 + Math16_Wrap(state->current.y - 416));
             value->group = BULLET_RING;
             value->count = 32;
-            value->angle = (uint8_t)Random_NextRing();
+            value->angle = (uint8_t)Random_RingU16();
             value->speed = 100;
             MUST(M_Fire(value, input, false, false, player_hit));
             Audio_PlayEffect(3);
@@ -245,7 +246,7 @@ static RESULT M_ContinuousAttack(
     value->count = 3;
     value->pattern = 57;
     value->origin.y = Math16_Wrap(
-        Random_NextRing() % 512 + Math16_Wrap(state->current.y - 416));
+        Random_RingU16() % 512 + Math16_Wrap(state->current.y - 416));
     value->origin.x = Math16_Wrap(state->current.x + fight->extra[15] * 16);
     value->angle = fight->extra[14];
     MUST(M_Fire(value, input, false, false, player_hit));
@@ -271,10 +272,10 @@ static RESULT M_Attack(
         return M_ContinuousAttack(fight, attack, &value, input, player_hit);
     }
     if (attack == ATTACK_COLUMNS && state->phase_frame == 1) {
-        const bool randomized = (Random_NextRing() & 1) != 0;
+        const bool randomized = (Random_RingU16() & 1) != 0;
         for (size_t i = 0; i < 16; i++) {
             fight->columns[i].position.x = Math16_Wrap(
-                i * 384 + (randomized ? Random_NextRing() % 192 + 96 : 192));
+                i * 384 + (randomized ? Random_RingU16() % 192 + 96 : 192));
             fight->columns[i].position.y = 0;
         }
     }
@@ -287,7 +288,7 @@ static RESULT M_Attack(
             value.speed = 70;
             value.group = BULLET_RING;
             value.count = 90;
-            value.angle = (uint8_t)Random_NextRing();
+            value.angle = (uint8_t)Random_RingU16();
             MUST(M_Fire(&value, input, false, false, player_hit));
             Audio_PlayEffect(9);
         } else if (step == 4) {
@@ -304,8 +305,8 @@ static RESULT M_Attack(
                 &fight->extra[15]));
             fight->extra[15] -= 64;
         } else if (step == 3 && input->frame % 2 == 0) {
-            value.speed = (uint8_t)((Random_NextRing() & 63) + 8);
-            value.count = (uint8_t)((Random_NextRing() & 3) + 5);
+            value.speed = (uint8_t)((Random_RingU16() & 63) + 8);
+            value.count = (uint8_t)((Random_RingU16() & 3) + 5);
             value.angle = fight->extra[15];
             MUST(M_Fire(&value, input, false, false, player_hit));
             value.angle = (uint8_t)(128 - fight->extra[15]);
@@ -324,14 +325,14 @@ static RESULT M_Attack(
             value.group = BULLET_SINGLE;
             value.spawn_type = BULLET_SPRITE;
             value.pattern = 59;
-            value.speed = (uint8_t)((Random_NextRing() & 63) + 42);
+            value.speed = (uint8_t)((Random_RingU16() & 63) + 42);
             value.origin.x =
-                Math16_Wrap(state->current.x - 512 + Random_NextRing() % 1024);
+                Math16_Wrap(state->current.x - 512 + Random_RingU16() % 1024);
             value.origin.y =
-                Math16_Wrap(state->current.y - 512 + Random_NextRing() % 512);
+                Math16_Wrap(state->current.y - 512 + Random_RingU16() % 512);
             value.angle = 224;
             MUST(M_Fire(&value, input, true, false, player_hit));
-            value.speed = (uint8_t)((Random_NextRing() & 63) + 42);
+            value.speed = (uint8_t)((Random_RingU16() & 63) + 42);
             value.angle = 160;
             MUST(M_Fire(&value, input, true, false, player_hit));
             Audio_PlayEffect(9);
@@ -357,12 +358,12 @@ static RESULT M_Attack(
                 value.group = BULLET_SINGLE;
                 value.spawn_type = BULLET_SPRITE;
                 value.pattern = 58;
-                value.speed = (uint8_t)((Random_NextRing() & 63) + 16);
+                value.speed = (uint8_t)((Random_RingU16() & 63) + 16);
                 value.origin.x = Math16_Wrap(
-                    state->current.x - 512 + Random_NextRing() % 1024);
+                    state->current.x - 512 + Random_RingU16() % 1024);
                 value.origin.y = Math16_Wrap(
-                    state->current.y - 416 + Random_NextRing() % 512);
-                value.speed = (uint8_t)((Random_NextRing() & 63) + 16);
+                    state->current.y - 416 + Random_RingU16() % 512);
+                value.speed = (uint8_t)((Random_RingU16() & 63) + 16);
                 value.angle = 128;
                 Bullets_SetSpecialAngle(192);
                 MUST(M_Fire(&value, input, true, false, player_hit));
@@ -378,7 +379,7 @@ static RESULT M_Attack(
                 gather.color = 14;
                 value.spawn_type = BULLET_PELLET;
                 gather.center.y = value.origin.y;
-                gather.center.x = Math16_Wrap(Random_NextRing() % 5120 + 512);
+                gather.center.x = Math16_Wrap(Random_RingU16() % 5120 + 512);
                 value.group = BULLET_RING_AIMED;
                 value.count = 16;
                 value.speed = 64;
@@ -585,7 +586,7 @@ static RESULT M_Update(
             if (state->phase_frame == 1) {
                 fight->gengetsu.wave_target = (state->phase_state & 1) != 0
                     ? MIN(MAX(input->player.x, 512), 5632)
-                    : Math16_Wrap(Random_NextRing() % 4096 + 1024);
+                    : Math16_Wrap(Random_RingU16() % 4096 + 1024);
             }
             if (M_Wave(fight)) {
                 if (phase == 2) {
