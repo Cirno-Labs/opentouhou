@@ -1,11 +1,5 @@
 #include "th04/scene.h"
 
-#include "th04/assets/state.h"
-#include "th04/audio.h"
-#include "th04/display/text.h"
-#include "th04/gameplay.h"
-#include "th04/saves.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/dialogue.h"
@@ -21,77 +15,8 @@
 #include "th04/scenes/staff_roll.h"
 #include "th04/scenes/verdict.h"
 
-static void M_EndMain(void)
-{
-    Dialogue_End();
-    g_SceneRun.dialogue_started = false;
-    Gameplay_End();
-    g_SceneRun.gameplay_started = false;
-}
-
-static void M_OpeningUpdate(void)
-{
-    if (IS_OK(g_SceneRun.result)) {
-        SceneRun_Check(Opening_Update(g_SceneRun.sample));
-    }
-}
-
-static RESULT M_OpeningBegin(const SCENE from)
-{
-    SceneRun_ClearInput();
-    if (from != SCENE_NONE) {
-        if (g_SceneRun.gameplay_started) {
-            M_EndMain();
-            Session_ReturnToOpening(
-                &g_SceneRun.session, &g_SceneRun.statistics);
-        } else {
-            Saves_EndProcess();
-            Audio_EndProcess();
-            g_SceneRun.ending_started = false;
-            Session_EndEnding(&g_SceneRun.session);
-        }
-        SceneRun_ClearVideo();
-        if (from != SCENE_GAMEPLAY) {
-            Text_Clear(0);
-        }
-        Palette_Init();
-        Palette_Show();
-        Wait_Begin(&g_SceneRun.clock, 0);
-    }
-    g_SceneRun.opening_started = true;
-    if (!SceneRun_Check(Opening_Begin(
-            &g_Assets->opening, &g_SceneRun.session, &g_SceneRun.clock,
-            &g_SceneRun.input))) {
-        return OK;
-    }
-    MusicRoom_BeginProcess();
-    g_SceneRun.music_process_started = true;
-    if (g_SceneRun.sample != nullptr) {
-        M_OpeningUpdate();
-    }
-    return OK;
-}
-
-static void M_OpeningEnd(const SCENE next)
-{
-    MusicRoom_EndProcess();
-    g_SceneRun.music_process_started = false;
-    if (next == SCENE_GAMEPLAY && !g_SceneRun.session.demo_prepared) {
-        Audio_FadeSong(10);
-    }
-    Opening_End();
-    g_SceneRun.opening_started = false;
-    Wait_End(&g_SceneRun.clock);
-}
-
-static const SCENE_STRATEGY m_Opening = {
-    .begin = M_OpeningBegin,
-    .update = M_OpeningUpdate,
-    .end = M_OpeningEnd,
-};
-
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_OPENING] = &m_Opening,
+    [SCENE_OPENING] = &g_SceneOpening,
     [SCENE_SELECTION] = &g_SceneSelection,
     [SCENE_SCORES] = &g_SceneScores,
     [SCENE_MUSIC] = &g_SceneMusicRoom,
