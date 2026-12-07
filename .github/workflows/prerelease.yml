@@ -72,6 +72,15 @@ jobs:
       - test_win
       - build_mac
       - build_web
+    # The macOS runners often time out, so the snapshot does not wait for
+    # them: it is published once the other builds pass, without macOS
+    # packages when the macOS build failed.
+    if: >-
+      !cancelled()
+      && needs.build_linux.result == 'success'
+      && needs.build_win.result == 'success'
+      && needs.test_win.result == 'success'
+      && needs.build_web.result == 'success'
     runs-on: ubuntu-latest
     environment: release
     # Every job that writes the index is in this group, so that two
