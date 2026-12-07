@@ -135,21 +135,21 @@ typedef struct {
 static KONNGARA m_Konngara;
 
 static RESULT M_LoadBody(
-    VFS *const vfs, const ALLOCATOR *const a, GRZ *const out)
+    VFS *const files, const ALLOCATOR *const a, GRZ *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, "BOSS8.GRZ", VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, "BOSS8.GRZ", VFS_IN_MEMORY, &reader));
     const RESULT result = Pictures_LoadGrz(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
 
 static RESULT M_LoadMasks(
-    VFS *const vfs, const ALLOCATOR *const a, KONNGARA_ASSETS *const out)
+    VFS *const files, const ALLOCATOR *const a, KONNGARA_ASSETS *const out)
 {
     uint8_t *shapes;
     size_t size;
-    MUST(SpriteSheet_Load(vfs, "shape8x8.bmp", 8, 8, a, &shapes, &size));
+    MUST(SpriteSheet_Load(files, "shape8x8.bmp", 8, 8, a, &shapes, &size));
     FAIL_IF(size != 7 * 8, "Invalid shape8x8.bmp size");
     out->diamond = shapes;
     out->flake = shapes + 2 * 8;
@@ -194,17 +194,17 @@ static RESULT M_ValidateAssets(const KONNGARA_ASSETS *const a)
 }
 
 static RESULT M_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const a, void *const data)
+    VFS *const files, const ALLOCATOR *const a, void *const data)
 {
     KONNGARA_ASSETS *const out = data;
     *out = (KONNGARA_ASSETS) {};
     KONNGARA_ASSETS loaded = {};
-    MUST(Boss_LoadBos(vfs, "BOSS8_1.BOS", a, &loaded.head));
-    MUST(Boss_LoadBos(vfs, "BOSS8_E1.BOS", a, &loaded.face));
-    MUST(Boss_LoadBos(vfs, "BOSS8_E2.BOS", a, &loaded.aim));
-    MUST(M_LoadBody(vfs, a, &loaded.body));
-    MUST(Boss_LoadBackground(vfs, "BOSS7_D1.GRP", a, &loaded.scroll));
-    MUST(Boss_LoadBackground(vfs, "BOSS8_A1.GRP", a, &loaded.upper));
+    MUST(Boss_LoadBos(files, "BOSS8_1.BOS", a, &loaded.head));
+    MUST(Boss_LoadBos(files, "BOSS8_E1.BOS", a, &loaded.face));
+    MUST(Boss_LoadBos(files, "BOSS8_E2.BOS", a, &loaded.aim));
+    MUST(M_LoadBody(files, a, &loaded.body));
+    MUST(Boss_LoadBackground(files, "BOSS7_D1.GRP", a, &loaded.scroll));
+    MUST(Boss_LoadBackground(files, "BOSS8_A1.GRP", a, &loaded.upper));
     const char *const names[] = {
         "BOSS8_D1.GRP",
         "BOSS8_D2.GRP",
@@ -212,9 +212,9 @@ static RESULT M_LoadAssets(
         "BOSS8_D4.GRP",
     };
     for (int32_t i = 0; i < 4; i++) {
-        MUST(Boss_LoadBackground(vfs, names[i], a, &loaded.layers[i]));
+        MUST(Boss_LoadBackground(files, names[i], a, &loaded.layers[i]));
     }
-    MUST(M_LoadMasks(vfs, a, &loaded));
+    MUST(M_LoadMasks(files, a, &loaded));
     MUST(M_ValidateAssets(&loaded));
     *out = loaded;
     return OK;

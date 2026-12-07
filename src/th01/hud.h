@@ -1,15 +1,15 @@
 #pragma once
 
+#include "th01/assets/loaders/fonts.h"
 #include "th01/assets/loaders/sprites.h"
 #include "th01/display/draw.h"
 
 #include "core/base/memory.h"
-#include "core/text/font_rom.h"
 
 // Caches fullwidth numerals and separate ASCII stage, difficulty and timer
-// glyphs from rom.
+// glyphs from font.
 RESULT Hud_LoadFont(
-    const FONT_ROM *rom, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
 RESULT Hud_ValidateAssets(
     const GRF *mask, const PTN *sprites, const DRAW_TEXT_FONT *font);
 

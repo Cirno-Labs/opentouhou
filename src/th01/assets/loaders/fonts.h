@@ -22,8 +22,8 @@ RESULT Fonts_LoadGlyphs(
     const DRAW_TEXT_GLYPH *glyphs, int32_t count, const ALLOCATOR *allocator,
     DRAW_TEXT_FONT *out);
 
-// Caches the distinct code points of a UTF-8 string with their cells from rom.
-// A code point without a cell is cached blank, with a warning.
+// Caches the distinct code points of a UTF-8 string with their cells from
+// font. A code point without a cell is cached blank, with a warning.
 RESULT Fonts_LoadText(
-    const FONT_ROM *rom, const char *text, const ALLOCATOR *allocator,
+    const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     DRAW_TEXT_FONT *out);

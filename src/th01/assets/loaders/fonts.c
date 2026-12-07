@@ -117,17 +117,18 @@ RESULT Fonts_LoadGlyphs(
 }
 
 RESULT Fonts_LoadText(
-    const FONT_ROM *const rom, const char *const text,
+    const TEXT_FONT *const font, const char *const text,
     const ALLOCATOR *const allocator, DRAW_TEXT_FONT *const out)
 {
     *out = (DRAW_TEXT_FONT) {};
     FAIL_IF(
-        rom == nullptr || text == nullptr, "Missing font ROM or code points");
+        font == nullptr || font->rom == nullptr || text == nullptr,
+        "Missing font ROM or code points");
     GLYPH_ARRAY glyphs;
     Array_Init(&glyphs, &g_HeapAllocator);
     RESULT result = M_Glyphs(text, &glyphs);
     for (int32_t i = 0; IS_OK(result) && i < glyphs.count; i++) {
-        M_Copy(rom, &glyphs.items[i]);
+        M_Copy(font->rom, &glyphs.items[i]);
     }
     if (IS_OK(result) && glyphs.count != 0) {
         const size_t size =

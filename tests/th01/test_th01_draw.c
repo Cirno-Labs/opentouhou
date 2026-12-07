@@ -482,11 +482,12 @@ TEST(empty_text_is_a_noop_with_every_background_effect)
 TEST(rom_cache_is_unique_and_survives_the_rom)
 {
     FONT_ROM *const rom = M_TestRom();
+    const TEXT_FONT text_font = { rom };
     ARENA arena;
     M_Setup(&arena);
     DRAW_TEXT_FONT font;
-    CHECK(IS_OK(
-        Fonts_LoadText(rom, "AあＡｱ　 A\n", Arena_Allocator(&arena), &font)));
+    CHECK(IS_OK(Fonts_LoadText(
+        &text_font, "AあＡｱ　 A\n", Arena_Allocator(&arena), &font)));
     FontRom_Free(rom);
     CHECK_EQ_INT(font.count, 6);
     const DRAW_TEXT_GLYPH *const a = Draw_FindGlyph(&font, 'A');
@@ -522,10 +523,12 @@ TEST(rom_cache_is_unique_and_survives_the_rom)
 TEST(code_points_without_a_cell_are_cached_blank)
 {
     FONT_ROM *const rom = M_TestRom();
+    const TEXT_FONT text_font = { rom };
     ARENA arena;
     Arena_Init(&arena, "blank glyphs", 4096);
     DRAW_TEXT_FONT font;
-    CHECK(IS_OK(Fonts_LoadText(rom, "ⅰé亜", Arena_Allocator(&arena), &font)));
+    CHECK(IS_OK(
+        Fonts_LoadText(&text_font, "ⅰé亜", Arena_Allocator(&arena), &font)));
     CHECK_EQ_INT(font.count, 3);
     for (int32_t i = 0; i < font.count; i++) {
         CHECK_EQ_INT(font.glyphs[i].width, 16);
@@ -547,11 +550,13 @@ TEST(rom_load_validation_does_not_allocate_from_the_caller)
     CHECK(font.glyphs == nullptr && font.count == 0);
     CHECK_EQ_INT(arena.used, 0);
     FONT_ROM *const rom = M_TestRom();
-    CHECK(!Result_Ignore(
-        Fonts_LoadText(rom, "A\xe3\x81", Arena_Allocator(&arena), &font)));
+    const TEXT_FONT text_font = { rom };
+    CHECK(!Result_Ignore(Fonts_LoadText(
+        &text_font, "A\xe3\x81", Arena_Allocator(&arena), &font)));
     CHECK(font.glyphs == nullptr && font.count == 0);
     CHECK_EQ_INT(arena.used, 0);
-    CHECK(IS_OK(Fonts_LoadText(rom, "", Arena_Allocator(&arena), &font)));
+    CHECK(
+        IS_OK(Fonts_LoadText(&text_font, "", Arena_Allocator(&arena), &font)));
     CHECK(font.glyphs == nullptr && font.count == 0);
     CHECK_EQ_INT(arena.used, 0);
     FontRom_Free(rom);
@@ -587,22 +592,23 @@ TEST(built_in_shinonome_inks_every_code_point_that_th01_draws)
     uint8_t *const half = TestFonts_Read("shnm8x16r.bdf", &half_size);
     FONT_ROM *const rom =
         M_Rom((const char *)full, full_size, (const char *)half, half_size);
+    const TEXT_FONT text_font = { rom };
     Mem_Free(full);
     Mem_Free(half);
     ARENA arena;
     Arena_Init(&arena, "drawn glyphs", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&arena);
     DRAW_TEXT_FONT font;
-    CHECK(IS_OK(Hud_LoadFont(rom, allocator, &font)));
+    CHECK(IS_OK(Hud_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
-    CHECK(IS_OK(Items_LoadFont(rom, allocator, &font)));
+    CHECK(IS_OK(Items_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
-    CHECK(IS_OK(Bonus_LoadFont(rom, allocator, &font)));
+    CHECK(IS_OK(Bonus_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
-    CHECK(IS_OK(RouteSelectAssets_LoadFont(rom, allocator, &font)));
+    CHECK(IS_OK(RouteSelectAssets_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
     for (size_t i = 0; i < ARRAY_SIZE(m_Drawn); i++) {
-        CHECK(IS_OK(Fonts_LoadText(rom, m_Drawn[i], allocator, &font)));
+        CHECK(IS_OK(Fonts_LoadText(&text_font, m_Drawn[i], allocator, &font)));
         M_CheckInked(&font);
     }
     FontRom_Free(rom);

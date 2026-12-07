@@ -189,10 +189,10 @@ void Items_Init(void)
 }
 
 RESULT Items_LoadFont(
-    const FONT_ROM *const rom, const ALLOCATOR *const allocator,
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     DRAW_TEXT_FONT *const out)
 {
-    return Fonts_LoadText(rom, m_CodePoints, allocator, out);
+    return Fonts_LoadText(font, m_CodePoints, allocator, out);
 }
 
 RESULT Items_ValidateAssets(

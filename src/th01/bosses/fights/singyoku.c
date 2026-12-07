@@ -405,15 +405,16 @@ static RESULT M_ValidateAssets(const SINGYOKU_ASSETS *const assets)
 }
 
 static RESULT M_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const allocator, void *const data)
+    VFS *const files, const ALLOCATOR *const allocator, void *const data)
 {
     SINGYOKU_ASSETS *const out = data;
     *out = (SINGYOKU_ASSETS) {};
     SINGYOKU_ASSETS loaded = {};
-    MUST(Boss_LoadBos(vfs, "BOSS1.BOS", allocator, &loaded.sphere));
-    MUST(Boss_LoadBos(vfs, "BOSS1_2.BOS", allocator, &loaded.flash));
-    MUST(Boss_LoadBos(vfs, "BOSS1_3.BOS", allocator, &loaded.person));
-    MUST(Boss_LoadBackground(vfs, "BOSS1.GRP", allocator, &loaded.background));
+    MUST(Boss_LoadBos(files, "BOSS1.BOS", allocator, &loaded.sphere));
+    MUST(Boss_LoadBos(files, "BOSS1_2.BOS", allocator, &loaded.flash));
+    MUST(Boss_LoadBos(files, "BOSS1_3.BOS", allocator, &loaded.person));
+    MUST(
+        Boss_LoadBackground(files, "BOSS1.GRP", allocator, &loaded.background));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;

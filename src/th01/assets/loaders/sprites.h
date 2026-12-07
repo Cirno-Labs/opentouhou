@@ -66,4 +66,4 @@ RESULT Sprites_LoadGrf(READER *reader, const ALLOCATOR *allocator, GRF *out);
 // Loads pellet.bmp in eight pre-shifted copies and the clouds of pellet_c.bmp
 // from the caller's grouped allocator; leaves out null on failure.
 RESULT Sprites_LoadPellets(
-    VFS *vfs, const ALLOCATOR *allocator, PELLET_ASSETS **out);
+    VFS *files, const ALLOCATOR *allocator, PELLET_ASSETS **out);

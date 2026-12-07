@@ -32,22 +32,22 @@ int16_t Boss_ByDifficulty(
 }
 
 RESULT Boss_LoadBos(
-    VFS *const vfs, const char *const name, const ALLOCATOR *const allocator,
+    VFS *const files, const char *const name, const ALLOCATOR *const allocator,
     BOS *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
     const RESULT result = Sprites_LoadBos(&reader, allocator, out);
     Reader_Close(&reader);
     return result;
 }
 
 RESULT Boss_LoadBackground(
-    VFS *const vfs, const char *const name, const ALLOCATOR *const allocator,
+    VFS *const files, const char *const name, const ALLOCATOR *const allocator,
     PI_IMAGE *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
     const RESULT result = Pi_Load(&reader, allocator, out);
     Reader_Close(&reader);
     return result;

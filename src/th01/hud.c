@@ -169,10 +169,10 @@ static void M_Resource(
 }
 
 RESULT Hud_LoadFont(
-    const FONT_ROM *const rom, const ALLOCATOR *const allocator,
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     DRAW_TEXT_FONT *const out)
 {
-    return Fonts_LoadText(rom, m_HudCodePoints, allocator, out);
+    return Fonts_LoadText(font, m_HudCodePoints, allocator, out);
 }
 
 RESULT Hud_ValidateAssets(

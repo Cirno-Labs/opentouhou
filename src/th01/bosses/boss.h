@@ -36,7 +36,7 @@ typedef struct {
 // Optional operations are nullptr.
 typedef struct {
     size_t assets_size;
-    RESULT (*load_assets)(VFS *vfs, const ALLOCATOR *allocator, void *out);
+    RESULT (*load_assets)(VFS *files, const ALLOCATOR *allocator, void *out);
     // Resets the boss state, before the first fight of a game.
     void (*init)(void);
     // Selects g_Boss and binds the assets.
@@ -85,11 +85,11 @@ int16_t Boss_ByDifficulty(
 
 // Loads the named BOS file.
 RESULT Boss_LoadBos(
-    VFS *vfs, const char *name, const ALLOCATOR *allocator, BOS *out);
+    VFS *files, const char *name, const ALLOCATOR *allocator, BOS *out);
 
 // Loads the named PI image.
 RESULT Boss_LoadBackground(
-    VFS *vfs, const char *name, const ALLOCATOR *allocator, PI_IMAGE *out);
+    VFS *files, const char *name, const ALLOCATOR *allocator, PI_IMAGE *out);
 
 extern const BOSS_STRATEGY g_BossSingyoku;
 extern const BOSS_STRATEGY g_BossYuugenMagan;
