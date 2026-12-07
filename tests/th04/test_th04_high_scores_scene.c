@@ -2,6 +2,7 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/scores.h"
 #include "th04/audio.h"
 #include "th04/display/video.h"
 #include "th04/high_scores.h"
@@ -31,6 +32,7 @@ static int16_t m_Fades[16];
 static size_t m_FadeCount;
 static char m_Order[64];
 static size_t m_OrderCount;
+static bool m_Begun;
 
 static void M_Order(const char kind)
 {
@@ -119,17 +121,43 @@ static void M_Prepare(FIXTURE *const f)
 static void M_Init(FIXTURE *const f, const uint8_t rank)
 {
     M_Prepare(f);
-    Scores_Begin(
-        &f->assets, &f->menu, f->gaiji, &f->numerals, &f->labels, rank);
+    TestSession_Edit()->options.rank = rank;
+    fake_Assets.scores = f->assets;
+    fake_Assets.opening.title.background = f->menu;
+    memcpy(fake_Assets.opening.gaiji, f->gaiji, sizeof(f->gaiji));
+    fake_Assets.opening.score_numerals = f->numerals;
+    fake_Assets.opening.score_labels = f->labels;
+    m_Begun = false;
+}
+
+// Runs one step of the scene with sample: its begin, which runs its first
+// update, then updates. Fails when it shut the program down; completes
+// when it closed.
+static RESULT M_Update(const INPUT_SAMPLE *const sample, bool *const complete)
+{
+    fake_Scene = (FAKE_SCENE) {};
+    Input_Store(sample);
+    if (m_Begun) {
+        g_SceneHighScores.update();
+    } else {
+        m_Begun = true;
+        CHECK(Result_Ignore(g_SceneHighScores.begin(SCENE_OPENING)));
+    }
+    const bool notified = fake_Scene.notifies > 0;
+    *complete = notified && fake_Scene.event == SCENE_EVENT_DONE;
+    if (notified && fake_Scene.event == SCENE_EVENT_SHUTDOWN) {
+        return FAIL("High scores scene shut down");
+    }
+    return OK;
 }
 
 static bool M_Step(FIXTURE *const f, unsigned edges, const INPUT_SAMPLE sample)
 {
     bool complete;
-    CHECK(Result_Ignore(Scores_Update(&sample, &complete)));
+    CHECK(Result_Ignore(M_Update(&sample, &complete)));
     for (unsigned i = 0; i < edges; i++) {
         Wait_VSync();
-        CHECK(Result_Ignore(Scores_Update(&sample, &complete)));
+        CHECK(Result_Ignore(M_Update(&sample, &complete)));
     }
     return complete;
 }
@@ -145,7 +173,7 @@ static void M_Release(FIXTURE *const f)
 
 static void M_End(FIXTURE *const f)
 {
-    Scores_End();
+    g_SceneHighScores.end(SCENE_OPENING);
     M_Release(f);
 }
 
@@ -208,14 +236,14 @@ TEST(song_and_name_failures_stop_updates_until_end)
         }
         const INPUT_SAMPLE sample = {};
         bool complete;
-        bool success = Result_Ignore(Scores_Update(&sample, &complete));
+        bool success = Result_Ignore(M_Update(&sample, &complete));
         for (unsigned i = 0; success && i < 18; i++) {
             Wait_VSync();
-            success = Result_Ignore(Scores_Update(&sample, &complete));
+            success = Result_Ignore(M_Update(&sample, &complete));
         }
         CHECK(!success);
         const size_t count = m_OrderCount;
-        CHECK(!Result_Ignore(Scores_Update(&sample, &complete)));
+        CHECK(!Result_Ignore(M_Update(&sample, &complete)));
         CHECK_EQ_INT(m_OrderCount, count);
         M_End(&f);
     }
@@ -234,14 +262,8 @@ static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
 TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
 {
     FIXTURE f;
-    M_Prepare(&f);
+    M_Init(&f, 2);
     Input_Clear();
-    TestSession_Edit()->options.rank = 2;
-    fake_Assets.scores = f.assets;
-    fake_Assets.opening.title.background = f.menu;
-    memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));
-    fake_Assets.opening.score_numerals = f.numerals;
-    fake_Assets.opening.score_labels = f.labels;
     fake_Scene = (FAKE_SCENE) {};
     const INPUT_SAMPLE clear = {};
     Input_Store(&clear);
