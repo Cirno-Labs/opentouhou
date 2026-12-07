@@ -22,6 +22,7 @@ typedef enum {
     NAME_ENTRY_ENTRY_INPUT,
     NAME_ENTRY_ENTRY_DELAY,
     NAME_ENTRY_RELEASE,
+    NAME_ENTRY_SWITCH, // after the ending, back to OP
     NAME_ENTRY_DONE,
 } NAME_ENTRY_PHASE;
 
@@ -219,6 +220,20 @@ static void M_Initial(void)
     m_NameEntry.phase = NAME_ENTRY_ENTRY_INPUT;
 }
 
+// Ends the entry and syncs the session's high score leader; returns to Game
+// Over, or after the ending begins the switch back to OP.
+static void M_Finish(void)
+{
+    HighScores_SyncSession();
+    if (m_NameEntry.context == NAME_ENTRY_ENDING) {
+        Ending_BeginSwitch();
+        m_NameEntry.phase = NAME_ENTRY_SWITCH;
+    } else {
+        m_NameEntry.phase = NAME_ENTRY_DONE;
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
 static void M_Complete(void)
 {
     HIGH_SCORE_LIST *const list =
@@ -230,7 +245,7 @@ static void M_Complete(void)
     }
     Input_Consume(INPUT_PRESS_OK);
     HighScores_QueueSave(m_NameEntry.difficulty);
-    m_NameEntry.phase = NAME_ENTRY_DONE;
+    M_Finish();
 }
 
 static bool M_Shot(const int32_t row, const int32_t column)
@@ -371,18 +386,19 @@ static void M_BeginEntry(
     m_NameEntry.phase = NAME_ENTRY_FADE_WAIT;
 }
 
-static bool M_Tick(const INPUT_SAMPLE *const raw)
+static void M_Update(void)
 {
+    const INPUT_SAMPLE *const raw = g_InputSample;
     while (true) {
         switch (m_NameEntry.phase) {
         case NAME_ENTRY_FADE_WAIT:
             if (!Wait_EdgeReady(&m_NameEntry.wait)) {
-                return false;
+                return;
             }
             Colors_FadeStep(&m_NameEntry.fade);
             if (m_NameEntry.fade.remaining != 0) {
                 Wait_BeginEdge(&m_NameEntry.wait);
-                return false;
+                return;
             }
             M_Initial();
             break;
@@ -391,7 +407,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 ? Wait_Frames() < 4
                 : !Wait_DelayReady(4);
             if (waiting) {
-                return false;
+                return;
             }
             m_NameEntry.inputs++;
             m_NameEntry.phase = NAME_ENTRY_ENTRY_INPUT;
@@ -411,10 +427,10 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 || (m_NameEntry.context == NAME_ENTRY_GAMEOVER
                     && m_NameEntry.inputs > 1000)) {
                 M_Complete();
-                return true;
+                return;
             }
             if (!action) {
-                return false;
+                return;
             }
             if (m_NameEntry.context == NAME_ENTRY_ENDING) {
                 Wait_ResetFrame();
@@ -429,12 +445,18 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 Input_SenseGame(raw, false);
             }
             if (!g_Input->ok || !g_Input->shot) {
-                m_NameEntry.phase = NAME_ENTRY_DONE;
-                return true;
+                M_Finish();
+                return;
             }
-            return false;
+            return;
+        case NAME_ENTRY_SWITCH:
+            if (Ending_SwitchTick()) {
+                Ending_Clear();
+                Scene_Notify(SCENE_EVENT_RUN_OVER);
+            }
+            return;
         case NAME_ENTRY_DONE:
-            return true;
+            return;
         }
     }
 }
@@ -444,10 +466,6 @@ static void M_End(const SCENE next)
     memset(&m_NameEntry, 0, sizeof(m_NameEntry));
     m_Assets = nullptr;
 }
-
-// Name entry after the ending, then its switch back to OP.
-static bool m_Ending;
-static bool m_Switching;
 
 static void M_BeginGameover(void)
 {
@@ -481,35 +499,12 @@ static void M_BeginEnding(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    m_Ending = from == SCENE_ENDING;
-    m_Switching = false;
-    if (m_Ending) {
+    if (from == SCENE_ENDING) {
         M_BeginEnding();
     } else {
         M_BeginGameover();
     }
     return OK;
-}
-
-static void M_Update(void)
-{
-    if (m_Switching) {
-        if (Ending_SwitchTick()) {
-            Ending_Clear();
-            Scene_Notify(SCENE_EVENT_RUN_OVER);
-        }
-        return;
-    }
-    if (!M_Tick(g_InputSample)) {
-        return;
-    }
-    HighScores_SyncSession();
-    if (m_Ending) {
-        Ending_BeginSwitch();
-        m_Switching = true;
-    } else {
-        Scene_Notify(SCENE_EVENT_DONE);
-    }
 }
 
 const SCENE_STRATEGY g_SceneNameEntry = {
