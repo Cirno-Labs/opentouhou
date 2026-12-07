@@ -47,7 +47,7 @@ void Audio_SwitchSong(MUSIC_ID song)
     Fake_SetReturn("Audio_SwitchSong:song", song);
 }
 
-void Audio_FadeSong(uint8_t speed)
+void Audio_FadeSong(int8_t speed)
 {
     Fake_Called("Audio_FadeSong");
 }

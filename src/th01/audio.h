@@ -62,14 +62,14 @@ void Audio_Advance(void);
 // Selects the song that Audio_StartSong and Audio_ForceStartSong play.
 void Audio_LoadSong(MUSIC_ID song);
 
-// Ignored while the session's music setting is off. Fades run at speed
+// Ignored while the session's music setting is off. Fades out at speed
 // 1..127.
 void Audio_StartSong(void);
-void Audio_FadeSong(uint8_t speed);
+void Audio_FadeSong(int8_t speed);
 void Audio_StopSong(void);
 void Audio_PlayEffect(AUDIO_EFFECT id);
 
 // Act whatever the music setting, for the title, options and ending.
 void Audio_ForceStartSong(void);
-void Audio_ForceFadeSong(uint8_t speed);
+void Audio_ForceFadeSong(int8_t speed);
 void Audio_ForceStopSong(void);

@@ -91,7 +91,7 @@ void Audio_RestartMusic(const bool on)
     M_Log(FAKE_AUDIO_RESTART_MUSIC, on);
 }
 
-void Audio_FadeSong(const uint8_t speed)
+void Audio_FadeSong(const int8_t speed)
 {
     Fake_Called("Audio_FadeSong");
     M_Log(FAKE_AUDIO_FADE_SONG, speed);

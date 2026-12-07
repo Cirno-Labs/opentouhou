@@ -55,7 +55,7 @@ void Audio_RestartMusic(bool on);
 
 // Fades at speed 1..127. Fade completion uses the sampled clock, including
 // Timer A overflows before the next whole audio sample.
-void Audio_FadeSong(uint8_t speed);
+void Audio_FadeSong(int8_t speed);
 bool Audio_IsSongFaded(void);
 
 // Reports enabled FM music and its deterministic driver measure.

@@ -108,7 +108,7 @@ void Audio_StartSong(void)
     }
 }
 
-void Audio_FadeSong(const uint8_t speed)
+void Audio_FadeSong(const int8_t speed)
 {
     if (M_IsMusicOn()) {
         Audio_ForceFadeSong(speed);
@@ -136,10 +136,10 @@ void Audio_ForceStartSong(void)
     Mdrv_Play(m_Driver, m_Song);
 }
 
-void Audio_ForceFadeSong(const uint8_t speed)
+void Audio_ForceFadeSong(const int8_t speed)
 {
-    ASSERT(speed != 0 && speed < 128);
-    Mdrv_Fade(m_Driver, speed);
+    ASSERT(speed > 0);
+    Mdrv_Fade(m_Driver, (uint8_t)speed);
 }
 
 void Audio_ForceStopSong(void)

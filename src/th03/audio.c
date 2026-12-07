@@ -125,12 +125,12 @@ void Audio_RestartMusic(const bool on)
     Audio_StartSong();
 }
 
-void Audio_FadeSong(const uint8_t speed)
+void Audio_FadeSong(const int8_t speed)
 {
-    ASSERT(speed != 0 && speed < 128);
+    ASSERT(speed > 0);
     if (m_Music.pmd != nullptr && m_Music.on) {
-        m_Music.speed = speed;
-        Pmd_Fade(m_Music.pmd, (int8_t)speed);
+        m_Music.speed = (uint8_t)speed;
+        Pmd_Fade(m_Music.pmd, speed);
     }
 }
 
