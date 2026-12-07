@@ -51,7 +51,7 @@ void Text_PutGaijiText(
     uint16_t attribute);
 
 void Text_FillAttributes(
-    uint8_t left, uint8_t top, uint8_t right, uint8_t bottom,
+    uint16_t left, uint16_t top, uint16_t right, uint16_t bottom,
     uint16_t attribute);
 
 // Advances the 128-edge blink cycle: 32 hidden, then 96 visible edges.
