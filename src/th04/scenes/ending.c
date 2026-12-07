@@ -23,12 +23,12 @@ void Ending_ReturnToOpening(const SCENE from)
 {
     if (g_SceneRun.gameplay_started) {
         M_EndMain();
-        Session_ReturnToOpening(&g_SceneRun.session, &g_SceneRun.statistics);
+        Session_ReturnToOpening(&g_SceneRun.statistics);
     } else {
         Saves_EndProcess();
         Audio_EndProcess();
         g_SceneRun.ending_started = false;
-        Session_EndEnding(&g_SceneRun.session);
+        Session_EndEnding();
     }
     SceneRun_ClearVideo();
     if (from != SCENE_GAMEPLAY) {
@@ -45,19 +45,17 @@ static RESULT M_MaineBegin(const SCENE from)
     SceneRun_ClearInput();
     SceneRun_ClearVideo();
     Text_Clear(0);
-    Session_EndGameplay(
-        &g_SceneRun.session, &g_SceneRun.statistics,
-        g_SceneRun.session.end_sequence);
+    Session_EndGameplay(&g_SceneRun.statistics, g_Session->end_sequence);
     Palette_Init();
     Wait_Begin(&g_SceneRun.clock, 0);
     Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
     if (!SceneRun_Check(
-            Audio_BeginProcess(PROGRAM_ENDING, &g_SceneRun.session.options))) {
+            Audio_BeginProcess(PROGRAM_ENDING, &g_Session->options))) {
         return OK;
     }
     Saves_BeginProcess(PROGRAM_ENDING);
     g_SceneRun.ending_started = true;
-    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
+    const END_SEQUENCE sequence = g_Session->end_sequence;
     Scene_Notify(
         sequence == END_SEQUENCE_SCORE || sequence == END_SEQUENCE_EXTRA
             ? SCENE_EVENT_OPEN_REGISTRATION_DELAY

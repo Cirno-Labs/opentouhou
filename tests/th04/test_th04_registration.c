@@ -2,6 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
@@ -24,7 +25,7 @@ typedef struct {
 
 typedef struct {
     REGISTRATION_ASSETS assets;
-    SESSION session;
+    SESSION *session;
     TEXT_GLYPH gaiji[256];
     INPUT_FRAME input;
     WAIT_CLOCK clock;
@@ -150,11 +151,12 @@ static void M_Init(FIXTURE *const f)
         .bombs = 2,
         .turbo = true,
     };
-    Session_Init(&f->session, &settings);
-    Session_BeginNormal(&f->session, CHARACTER_REIMU, SHOT_A);
+    Session_Init(&settings);
+    f->session = TestSession_Edit();
+    Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     RUN_STATISTICS statistics = {};
     memcpy(statistics.score, score, 8);
-    Session_EndGameplay(&f->session, &statistics, END_SEQUENCE_SCORE);
+    Session_EndGameplay(&statistics, END_SEQUENCE_SCORE);
     Saves_BeginProcess(PROGRAM_ENDING);
     f->baseline_writes = f->user.writes;
     f->assets.background = (PI_IMAGE) {
@@ -192,7 +194,7 @@ static void M_Init(FIXTURE *const f)
 
 static void M_Begin(FIXTURE *const f)
 {
-    Registration_Begin(&f->assets, &f->session, f->gaiji, &f->clock, &f->input);
+    Registration_Begin(&f->assets, f->gaiji, &f->clock, &f->input);
     f->active = true;
 }
 
@@ -275,9 +277,9 @@ TEST(unranked_save_precedes_acknowledgement_and_retains_easy_clear)
 {
     FIXTURE f;
     M_Init(&f);
-    f.session.options.rank = 0;
-    f.session.options.turbo = false;
-    f.session.shot = SHOT_B;
+    f.session->options.rank = 0;
+    f.session->options.turbo = false;
+    f.session->shot = SHOT_B;
     M_Begin(&f);
     const INPUT_SAMPLE held = { .shot = true };
     CHECK(!M_Step(&f, held));
@@ -393,8 +395,8 @@ TEST(signed_owned_numerals_and_unowned_draws_preserve_the_score_bytes)
 {
     FIXTURE f;
     M_Init(&f);
-    f.session.score[7] = 160;
-    f.session.score[6] = 200;
+    f.session->score[7] = 160;
+    f.session->score[6] = 200;
     M_Editing(&f);
     CHECK_EQ_INT(g_Video->pages[0][96 * VIDEO_WIDTH + 156], 3);
     CHECK_EQ_INT(g_Video->pages[0][96 * VIDEO_WIDTH + 172], 6);
@@ -569,12 +571,11 @@ TEST(scene_opens_the_next_screen_by_the_ending)
     for (unsigned variant = 0; variant < 3; variant++) {
         FIXTURE f;
         M_Init(&f);
-        f.session.options.rank = 0;
-        f.session.options.turbo = false;
-        f.session.shot = SHOT_B;
+        f.session->options.rank = 0;
+        f.session->options.turbo = false;
+        f.session->shot = SHOT_B;
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
         g_SceneRun.clock = f.clock;
-        g_SceneRun.session = f.session;
         fake_Assets.registration = f.assets;
         memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));
         fake_Scene = (FAKE_SCENE) {};
@@ -588,7 +589,7 @@ TEST(scene_opens_the_next_screen_by_the_ending)
             g_SceneRegistration.update();
         }
         CHECK_EQ_INT(fake_Scene.notifies, 0);
-        g_SceneRun.session.end_sequence = sequences[variant];
+        TestSession_Edit()->end_sequence = sequences[variant];
         Palette_SetTone(100);
         sample = (INPUT_SAMPLE) { .shot = true };
         for (unsigned edge = 0; edge < 60 && fake_Scene.notifies == 0; edge++) {

@@ -5,6 +5,10 @@
 
 #include "th04/settings.h"
 
+// Raised once the startup assets load, before the first scene; data is the
+// SESSION, which a subscriber may change.
+#define PROGRAM_EVENT_START "program/start"
+
 typedef enum {
     PROGRAM_OPENING,
     PROGRAM_MAIN,
@@ -81,49 +85,53 @@ typedef struct {
     bool demo_prepared;
 } SESSION;
 
-void Session_Init(SESSION *session, const SETTINGS *settings);
-void Session_ApplyOptions(SESSION *session, const SETTINGS *settings);
-void Session_AdvanceMenuSeed(SESSION *session);
-void Session_MarkLogoShown(SESSION *session);
-void Session_CompleteStartup(SESSION *session, uint32_t seed, bool logo_shown);
+// The session, which only the Session_* verbs change.
+extern const SESSION *const g_Session;
+
+void Session_Init(const SETTINGS *settings);
+
+// Raises PROGRAM_EVENT_START with the session.
+void Session_Announce(void);
+
+void Session_ApplyOptions(const SETTINGS *settings);
+void Session_AdvanceMenuSeed(void);
+void Session_MarkLogoShown(void);
+void Session_CompleteStartup(uint32_t seed, bool logo_shown);
 
 // Publishes selection's stage and credit resources while OP stays active.
 // Preserves the previous shot, demo state and process generator.
-void Session_PrepareSelection(SESSION *session, bool extra);
+void Session_PrepareSelection(bool extra);
 
 // Publishes the selected loadout before selection's final fade.
-void Session_ChooseSelection(
-    SESSION *session, CHARACTER character, SHOT_TYPE shot);
-void Session_BeginNormal(SESSION *session, CHARACTER character, SHOT_TYPE shot);
-void Session_BeginExtra(SESSION *session, CHARACTER character, SHOT_TYPE shot);
+void Session_ChooseSelection(CHARACTER character, SHOT_TYPE shot);
+void Session_BeginNormal(CHARACTER character, SHOT_TYPE shot);
+void Session_BeginExtra(CHARACTER character, SHOT_TYPE shot);
 
 // Publishes the next demo's resource stage before entering MAIN. MAIN's
 // stage stays zero until Session_InitDemo runs after gameplay setup.
-void Session_PrepareDemo(SESSION *session);
-void Session_BeginDemo(SESSION *session);
-void Session_InitGameplay(SESSION *session);
-void Session_InitDemo(SESSION *session);
-void Session_SetResources(SESSION *session, uint8_t lives, uint8_t bombs);
-void Session_RecordPlayerStatistics(
-    SESSION *session, uint8_t misses, uint8_t bombs);
-void Session_AddGraze(SESSION *session, uint16_t amount);
-void Session_AdvanceStage(SESSION *session);
-void Session_SetResourceStage(SESSION *session, STAGE stage);
-void Session_PrepareScore(SESSION *session);
+void Session_PrepareDemo(void);
+void Session_BeginDemo(void);
+void Session_InitGameplay(void);
+void Session_InitDemo(void);
+void Session_SetResources(uint8_t lives, uint8_t bombs);
+void Session_RecordPlayerStatistics(uint8_t misses, uint8_t bombs);
+void Session_AddGraze(uint16_t amount);
+void Session_AdvanceStage(void);
+void Session_SetResourceStage(STAGE stage);
+void Session_PrepareScore(void);
 
 // Publishes the ending route before MAIN's fade, without replacing MAIN.
-void Session_PrepareEnding(SESSION *session, END_SEQUENCE sequence);
-void Session_PrepareExtra(SESSION *session);
+void Session_PrepareEnding(END_SEQUENCE sequence);
+void Session_PrepareExtra(void);
 
 // Publishes the completed run and replaces MAIN with MAINE.
 void Session_EndGameplay(
-    SESSION *session, const RUN_STATISTICS *statistics, END_SEQUENCE sequence);
-void Session_ReturnToOpening(
-    SESSION *session, const RUN_STATISTICS *statistics);
+    const RUN_STATISTICS *statistics, END_SEQUENCE sequence);
+void Session_ReturnToOpening(const RUN_STATISTICS *statistics);
 
 // Seeds the verdict when it begins, not when MAINE begins. Score-only
 // and Extra registration use MAINE's initial process seed until then.
-void Session_BeginVerdict(SESSION *session);
-void Session_CompleteVerdict(SESSION *session, uint16_t stage_frames);
-void Session_EndEnding(SESSION *session);
-void Session_EndOpening(SESSION *session);
+void Session_BeginVerdict(void);
+void Session_CompleteVerdict(uint16_t stage_frames);
+void Session_EndEnding(void);
+void Session_EndOpening(void);

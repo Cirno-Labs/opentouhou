@@ -204,9 +204,10 @@ void StageBonus_Free(
 }
 
 void StageBonus_AwardClear(
-    const STAGE_BONUS_ASSETS *const assets, SESSION *const session,
-    const STAGE stage, const bool boss_defeated)
+    const STAGE_BONUS_ASSETS *const assets, const STAGE stage,
+    const bool boss_defeated)
 {
+    const SESSION *const session = g_Session;
     ASSERT(
         session->program == PROGRAM_MAIN && stage >= STAGE_ONE
         && stage <= STAGE_EXTRA);
@@ -249,8 +250,7 @@ void StageBonus_AwardClear(
     } else if (before <= 200000) {
         Performance_Lower(1);
     }
-    Session_SetResources(
-        session, session->lives, (uint8_t)(session->bombs + 1));
+    Session_SetResources(session->lives, (uint8_t)(session->bombs + 1));
     Hud_DrawBombs(session->bombs);
     if (session->misses <= stage) {
         Performance_Raise(2);
@@ -261,9 +261,9 @@ void StageBonus_AwardClear(
 }
 
 void StageBonus_AwardAllClear(
-    const STAGE_BONUS_ASSETS *const assets, const SESSION *const session,
-    const bool boss_defeated)
+    const STAGE_BONUS_ASSETS *const assets, const bool boss_defeated)
 {
+    const SESSION *const session = g_Session;
     ASSERT(session->program == PROGRAM_MAIN);
     Palette_SetTone(60);
     Score_DisableExtends();

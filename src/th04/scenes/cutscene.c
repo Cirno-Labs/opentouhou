@@ -529,10 +529,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 void Cutscene_Begin(
-    const CUTSCENE_ASSETS *const assets, const SESSION *const session,
-    const TEXT_GLYPH gaiji[256], WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const CUTSCENE_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
+    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
 {
+    const SESSION *const session = g_Session;
     ASSERT(m_Cutscene.assets == nullptr && assets->data != nullptr);
     ASSERT(session->character < CHARACTER_COUNT && session->shot < SHOT_COUNT);
     ASSERT(session->ending_type == '0' || session->ending_type == '1');
@@ -584,8 +584,8 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Cutscene_Begin(
-        &g_Assets->cutscene, &g_SceneRun.session, g_Assets->opening.gaiji,
-        &g_SceneRun.clock, &g_SceneRun.input);
+        &g_Assets->cutscene, g_Assets->opening.gaiji, &g_SceneRun.clock,
+        &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

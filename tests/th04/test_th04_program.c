@@ -744,7 +744,7 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
         FakeOpening_Fail(FAKE_OPENING_BEGIN);
         const INPUT_SAMPLE held = { .ok = true, .focus = true };
         CHECK(!M_Tick(&held));
-        CHECK_EQ_INT(g_SceneRun.session.program, PROGRAM_OPENING);
+        CHECK_EQ_INT(g_Session->program, PROGRAM_OPENING);
         CHECK_EQ_INT(g_SceneRun.input.actions, 0);
         CHECK(!g_SceneRun.input.focus);
         g_GameDesc.shutdown();

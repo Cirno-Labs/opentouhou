@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
@@ -19,7 +20,7 @@
 typedef struct {
     GAME_OVER_ASSETS assets;
     HUD_ASSETS hud;
-    SESSION session;
+    SESSION *session;
     WAIT_CLOCK clock;
     INPUT_FRAME input;
 } FIXTURE;
@@ -92,10 +93,11 @@ static void M_Prepare(FIXTURE *const f)
         .bombs = 2,
         .turbo = true,
     };
-    Session_Init(&f->session, &settings);
-    Session_BeginNormal(&f->session, CHARACTER_REIMU, SHOT_A);
-    Session_InitGameplay(&f->session);
-    Session_SetResources(&f->session, 1, 0);
+    Session_Init(&settings);
+    f->session = TestSession_Edit();
+    Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
+    Session_InitGameplay();
+    Session_SetResources(1, 0);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Palette_Init();
@@ -105,7 +107,7 @@ static void M_Prepare(FIXTURE *const f)
     Performance_Begin(1);
     CHECK(Result_Ignore(Score_Begin(CHARACTER_REIMU, 1)));
     Shots_Begin(CHARACTER_REIMU, SHOT_A, &m_Patterns);
-    Items_Begin(&f->session, &m_Patterns);
+    Items_Begin(&m_Patterns);
     Transition_Begin();
     Shots_SetPower(128);
     Shots_RefreshLevel();
@@ -118,7 +120,7 @@ static void M_Prepare(FIXTURE *const f)
 static void M_Init(FIXTURE *const f)
 {
     M_Prepare(f);
-    GameOver_Begin(&f->assets, &f->session, &f->clock, &f->input);
+    GameOver_Begin(&f->assets, &f->clock, &f->input);
 }
 
 static void M_Release(void)
@@ -179,8 +181,8 @@ TEST(held_input_waits_for_release_then_continue_saves_before_resetting)
     CHECK_EQ_INT(m_PowerAtSave, 128);
     CHECK_EQ_INT(memcmp(score, m_SavedScore, 8), 0);
     CHECK_EQ_INT(g_ShotPower->power, 1);
-    CHECK_EQ_INT(f.session.lives, 3);
-    CHECK_EQ_INT(f.session.bombs, 2);
+    CHECK_EQ_INT(f.session->lives, 3);
+    CHECK_EQ_INT(f.session->bombs, 2);
     CHECK_EQ_INT(g_Score->digits[0], 1);
     for (unsigned digit = 1; digit < 8; digit++) {
         CHECK_EQ_INT(g_Score->digits[digit], 0);
@@ -202,8 +204,8 @@ TEST(continue_write_failure_preserves_resources_and_never_retries)
     CHECK(!Result_Ignore(M_Run(&f, false, &result)));
     CHECK_EQ_INT(m_Saves, 1);
     CHECK_EQ_INT(g_ShotPower->power, 128);
-    CHECK_EQ_INT(f.session.lives, 1);
-    CHECK_EQ_INT(f.session.bombs, 0);
+    CHECK_EQ_INT(f.session->lives, 1);
+    CHECK_EQ_INT(f.session->bombs, 0);
     CHECK_EQ_INT(memcmp(g_Score->digits, score, 8), 0);
     const INPUT_SAMPLE sample = {};
     CHECK(!Result_Ignore(GameOver_Update(&sample, &result)));
@@ -218,7 +220,7 @@ TEST(refusal_or_unavailable_credit_fades_to_score_without_resuming_main)
         FIXTURE f;
         M_Init(&f);
         if (variant == 1) {
-            f.session.stage = STAGE_EXTRA;
+            f.session->stage = STAGE_EXTRA;
         } else if (variant == 2) {
             Score_Continue();
             Score_Continue();
@@ -227,9 +229,9 @@ TEST(refusal_or_unavailable_credit_fades_to_score_without_resuming_main)
         GAME_OVER_RESULT result;
         CHECK(Result_Ignore(M_Run(&f, variant == 0, &result)));
         CHECK_EQ_INT(result, GAME_OVER_SCORE);
-        CHECK_EQ_INT(f.session.program, PROGRAM_MAIN);
-        CHECK_EQ_INT(f.session.end_sequence, END_SEQUENCE_SCORE);
-        CHECK_EQ_INT(f.session.lives, 1);
+        CHECK_EQ_INT(f.session->program, PROGRAM_MAIN);
+        CHECK_EQ_INT(f.session->end_sequence, END_SEQUENCE_SCORE);
+        CHECK_EQ_INT(f.session->lives, 1);
         CHECK_EQ_INT(g_ShotPower->power, 128);
         CHECK_EQ_INT(g_Palette->tone, 0);
         CHECK_EQ_INT(m_Saves, 0);
@@ -242,7 +244,7 @@ TEST(stage_six_returns_bad_ending_before_any_draw_or_wait)
 {
     FIXTURE f;
     M_Init(&f);
-    f.session.stage = STAGE_SIX;
+    f.session->stage = STAGE_SIX;
     Palette_SetTone(37);
     const TEXT_DISPLAY text = *g_Text;
     const WAIT_CLOCK clock = f.clock;
@@ -271,11 +273,10 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
         FIXTURE f;
         M_Prepare(&f);
         if (variant == 2) {
-            f.session.stage = STAGE_SIX;
+            f.session->stage = STAGE_SIX;
         }
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
         g_SceneRun.clock = f.clock;
-        g_SceneRun.session = f.session;
         fake_Assets.game_over = f.assets;
         fake_Scene = (FAKE_SCENE) {};
         INPUT_SAMPLE sample = { .shot = true };
@@ -297,7 +298,7 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
         CHECK_EQ_INT(fake_Scene.event, events[variant]);
         CHECK_EQ_INT(m_Resumes, variant == 0 ? 1 : 0);
         if (variant == 2) {
-            const SESSION *const session = &g_SceneRun.session;
+            const SESSION *const session = g_Session;
             CHECK_EQ_INT(session->end_sequence, END_SEQUENCE_BAD);
         }
         g_SceneGameOver.end(SCENE_GAMEPLAY);

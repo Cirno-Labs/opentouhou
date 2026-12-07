@@ -40,7 +40,6 @@ typedef struct {
 static struct {
     const MAIN_MENU_ASSETS *assets;
     const PI_IMAGE *background;
-    SESSION *session;
     GATE main;
     GATE options;
     MAIN_MENU_ACTION pending;
@@ -102,13 +101,13 @@ static void M_MainRow(const int8_t choice, const uint8_t color)
         Draw_Sprite(&m_Menu.assets->cursors, 0, 256, top);
         Draw_Sprite(&m_Menu.assets->cursors, 1, 352, top);
         M_Description(
-            choice == MAIN_GAME ? 22 + m_Menu.session->options.rank : choice);
+            choice == MAIN_GAME ? 22 + g_Session->options.rank : choice);
     }
 }
 
 static void M_OptionRow(const int8_t choice, const uint8_t color)
 {
-    const SETTINGS *const options = &m_Menu.session->options;
+    const SETTINGS *const options = &g_Session->options;
     const int16_t top = M_OptionTop(choice);
     int16_t cursor_left = 224;
     uint8_t description = 0;
@@ -216,7 +215,7 @@ static void M_Move(const int8_t direction)
 static RESULT M_RestartSong(void)
 {
     Audio_StopSong();
-    MUST(Audio_Configure(&m_Menu.session->options));
+    MUST(Audio_Configure(&g_Session->options));
     MUST(Audio_LoadSong("op"));
     Audio_StartSong();
     return OK;
@@ -231,7 +230,7 @@ static void M_LeaveOptions(void)
 
 static RESULT M_ChangeOption(const bool right)
 {
-    SETTINGS options = m_Menu.session->options;
+    SETTINGS options = g_Session->options;
     switch (m_Menu.selection) {
     case OPTION_RANK:
         options.rank = (options.rank + (right ? 1 : 3)) % 4;
@@ -254,7 +253,7 @@ static RESULT M_ChangeOption(const bool right)
     default:
         break;
     }
-    Session_ApplyOptions(m_Menu.session, &options);
+    Session_ApplyOptions(&options);
     if (m_Menu.selection == OPTION_BGM) {
         MUST(M_RestartSong());
     }
@@ -267,14 +266,14 @@ static RESULT M_Options(const uint16_t keys)
     bool right = (keys & GAME_KEY_RIGHT) != 0;
     if ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
         if (m_Menu.selection == OPTION_RESET) {
-            SETTINGS options = m_Menu.session->options;
+            SETTINGS options = g_Session->options;
             options.rank = 1;
             options.lives = 3;
             options.bombs = 2;
             options.bgm = 2;
             options.sound_effects = 1;
             options.turbo = true;
-            Session_ApplyOptions(m_Menu.session, &options);
+            Session_ApplyOptions(&options);
             MUST(M_RestartSong());
             m_Menu.options.initialized = false;
         } else if (m_Menu.selection == OPTION_QUIT) {
@@ -368,13 +367,12 @@ static void M_Return(void)
 
 void MainMenu_Begin(
     const MAIN_MENU_ASSETS *const assets, const PI_IMAGE *const background,
-    SESSION *const session, const bool extra_unlocked)
+    const bool extra_unlocked)
 {
     ASSERT(m_Menu.assets == nullptr);
     memset(&m_Menu, 0, sizeof(m_Menu));
     m_Menu.assets = assets;
     m_Menu.background = background;
-    m_Menu.session = session;
     m_Menu.extra_unlocked = extra_unlocked;
 }
 

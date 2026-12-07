@@ -18,18 +18,17 @@ static void M_Update(void)
 static RESULT M_Begin(const SCENE from)
 {
     SceneRun_ClearInput();
-    SESSION *const session = &g_SceneRun.session;
+    const SESSION *const session = g_Session;
     if (session->demo_prepared) {
-        Session_BeginDemo(session);
+        Session_BeginDemo();
     } else if (session->stage == STAGE_EXTRA) {
-        Session_BeginExtra(session, session->character, session->shot);
+        Session_BeginExtra(session->character, session->shot);
     } else {
-        Session_BeginNormal(session, session->character, session->shot);
+        Session_BeginNormal(session->character, session->shot);
     }
     g_SceneRun.gameplay_started = true;
     if (!SceneRun_Check(Gameplay_Begin(
-            &g_Assets->gameplay, session, &g_SceneRun.clock,
-            &g_SceneRun.input))) {
+            &g_Assets->gameplay, &g_SceneRun.clock, &g_SceneRun.input))) {
         return OK;
     }
     Dialogue_Begin(&g_Assets->dialogue, &g_SceneRun.clock, &g_SceneRun.input);

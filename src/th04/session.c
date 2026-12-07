@@ -3,6 +3,7 @@
 #include "th04/random.h"
 
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 
 #include <string.h>
 
@@ -12,6 +13,10 @@ typedef struct {
     SHOT_TYPE shot;
 } DEMO;
 
+static SESSION m_Session;
+
+const SESSION *const g_Session = &m_Session;
+
 static const DEMO m_Demos[] = {
     { STAGE_FOUR, CHARACTER_REIMU, SHOT_A },
     { STAGE_ONE, CHARACTER_MARISA, SHOT_A },
@@ -19,252 +24,247 @@ static const DEMO m_Demos[] = {
     { STAGE_TWO, CHARACTER_MARISA, SHOT_B },
 };
 
-static void M_Enter(SESSION *const session, const PROGRAM_KIND program)
+static void M_Enter(const PROGRAM_KIND program)
 {
-    session->program = program;
+    m_Session.program = program;
     Random_Reset();
 }
 
 static void M_Begin(
-    SESSION *const session, const STAGE stage, const uint8_t lives,
-    const uint8_t bombs, const CHARACTER character, const SHOT_TYPE shot)
+    const STAGE stage, const uint8_t lives, const uint8_t bombs,
+    const CHARACTER character, const SHOT_TYPE shot)
 {
-    ASSERT(session->program == PROGRAM_OPENING);
+    ASSERT(m_Session.program == PROGRAM_OPENING);
     ASSERT(character >= CHARACTER_REIMU && character < CHARACTER_COUNT);
     ASSERT(shot >= SHOT_A && shot < SHOT_COUNT);
-    session->stage = session->resource_stage = session->demo_stage = stage;
-    session->stage_character = (uint8_t)('0' + stage);
-    session->credit_lives = lives;
-    session->credit_bombs = bombs;
-    session->character = character;
-    session->shot = shot;
-    session->demo = 0;
-    session->misses = session->bombs_used = 0;
-    session->end_sequence = END_SEQUENCE_IN_GAME;
-    M_Enter(session, PROGRAM_MAIN);
-    Random_Seed(session->seed);
+    m_Session.stage = m_Session.resource_stage = m_Session.demo_stage = stage;
+    m_Session.stage_character = (uint8_t)('0' + stage);
+    m_Session.credit_lives = lives;
+    m_Session.credit_bombs = bombs;
+    m_Session.character = character;
+    m_Session.shot = shot;
+    m_Session.demo = 0;
+    m_Session.misses = m_Session.bombs_used = 0;
+    m_Session.end_sequence = END_SEQUENCE_IN_GAME;
+    M_Enter(PROGRAM_MAIN);
+    Random_Seed(m_Session.seed);
 }
 
-static void M_Record(
-    SESSION *const session, const RUN_STATISTICS *const statistics)
+static void M_Record(const RUN_STATISTICS *const statistics)
 {
-    memcpy(session->score, statistics->score, sizeof(session->score));
-    session->statistics = *statistics;
+    memcpy(m_Session.score, statistics->score, sizeof(m_Session.score));
+    m_Session.statistics = *statistics;
 }
 
-void Session_Init(SESSION *const session, const SETTINGS *const settings)
+void Session_Init(const SETTINGS *const settings)
 {
-    memset(session, 0, sizeof(*session));
-    session->options = *settings;
-    session->program = PROGRAM_OPENING;
-    session->stage_character = session->ending_type = '0';
+    memset(&m_Session, 0, sizeof(m_Session));
+    m_Session.options = *settings;
+    m_Session.program = PROGRAM_OPENING;
+    m_Session.stage_character = m_Session.ending_type = '0';
     Random_Reset();
 }
 
-void Session_ApplyOptions(
-    SESSION *const session, const SETTINGS *const settings)
+void Session_Announce(void)
 {
-    ASSERT(session->program == PROGRAM_OPENING);
-    session->options = *settings;
+    Hook_Call(PROGRAM_EVENT_START, &m_Session);
 }
 
-void Session_AdvanceMenuSeed(SESSION *const session)
+void Session_ApplyOptions(const SETTINGS *const settings)
 {
-    ASSERT(session->program == PROGRAM_OPENING);
-    session->seed++;
+    ASSERT(m_Session.program == PROGRAM_OPENING);
+    m_Session.options = *settings;
 }
 
-void Session_MarkLogoShown(SESSION *const session)
+void Session_AdvanceMenuSeed(void)
 {
-    ASSERT(session->program == PROGRAM_OPENING);
-    session->logo_shown = true;
+    ASSERT(m_Session.program == PROGRAM_OPENING);
+    m_Session.seed++;
 }
 
-void Session_CompleteStartup(
-    SESSION *const session, const uint32_t seed, const bool logo_shown)
+void Session_MarkLogoShown(void)
 {
-    ASSERT(session->program == PROGRAM_OPENING);
+    ASSERT(m_Session.program == PROGRAM_OPENING);
+    m_Session.logo_shown = true;
+}
+
+void Session_CompleteStartup(const uint32_t seed, const bool logo_shown)
+{
+    ASSERT(m_Session.program == PROGRAM_OPENING);
     Random_Seed(seed);
-    session->logo_shown |= logo_shown;
+    m_Session.logo_shown |= logo_shown;
 }
 
-void Session_PrepareSelection(SESSION *const session, const bool extra)
+void Session_PrepareSelection(const bool extra)
 {
-    ASSERT(session->program == PROGRAM_OPENING);
-    session->stage = session->resource_stage = extra ? STAGE_EXTRA : STAGE_ONE;
-    session->stage_character = (uint8_t)('0' + session->stage);
-    session->credit_lives = extra ? 3 : (uint8_t)session->options.lives;
-    session->credit_bombs = extra ? 2 : (uint8_t)session->options.bombs;
-    session->character = CHARACTER_REIMU;
+    ASSERT(m_Session.program == PROGRAM_OPENING);
+    m_Session.stage = m_Session.resource_stage =
+        extra ? STAGE_EXTRA : STAGE_ONE;
+    m_Session.stage_character = (uint8_t)('0' + m_Session.stage);
+    m_Session.credit_lives = extra ? 3 : (uint8_t)m_Session.options.lives;
+    m_Session.credit_bombs = extra ? 2 : (uint8_t)m_Session.options.bombs;
+    m_Session.character = CHARACTER_REIMU;
 }
 
-void Session_ChooseSelection(
-    SESSION *const session, const CHARACTER character, const SHOT_TYPE shot)
+void Session_ChooseSelection(const CHARACTER character, const SHOT_TYPE shot)
 {
-    ASSERT(session->program == PROGRAM_OPENING);
+    ASSERT(m_Session.program == PROGRAM_OPENING);
     ASSERT(character >= CHARACTER_REIMU && character < CHARACTER_COUNT);
     ASSERT(shot >= SHOT_A && shot < SHOT_COUNT);
-    session->character = character;
-    session->shot = shot;
+    m_Session.character = character;
+    m_Session.shot = shot;
 }
 
-void Session_BeginNormal(
-    SESSION *const session, const CHARACTER character, const SHOT_TYPE shot)
+void Session_BeginNormal(const CHARACTER character, const SHOT_TYPE shot)
 {
     M_Begin(
-        session, STAGE_ONE, (uint8_t)session->options.lives,
-        (uint8_t)session->options.bombs, character, shot);
+        STAGE_ONE, (uint8_t)m_Session.options.lives,
+        (uint8_t)m_Session.options.bombs, character, shot);
 }
 
-void Session_BeginExtra(
-    SESSION *const session, const CHARACTER character, const SHOT_TYPE shot)
+void Session_BeginExtra(const CHARACTER character, const SHOT_TYPE shot)
 {
-    M_Begin(session, STAGE_EXTRA, 3, 2, character, shot);
+    M_Begin(STAGE_EXTRA, 3, 2, character, shot);
 }
 
-void Session_PrepareDemo(SESSION *const session)
+void Session_PrepareDemo(void)
 {
-    ASSERT(session->program == PROGRAM_OPENING && !session->demo_prepared);
-    session->demo =
-        (uint8_t)(session->demo >= ARRAY_SIZE(m_Demos) ? 1 : session->demo + 1);
-    const DEMO *const demo = &m_Demos[session->demo - 1];
-    session->stage = STAGE_ONE;
-    session->resource_stage = session->demo_stage = demo->stage;
-    session->stage_character = (uint8_t)('0' + demo->stage);
-    session->credit_lives = session->credit_bombs = 3;
-    session->character = demo->character;
-    session->shot = demo->shot;
-    session->demo_prepared = true;
+    ASSERT(m_Session.program == PROGRAM_OPENING && !m_Session.demo_prepared);
+    const bool wraps = m_Session.demo >= ARRAY_SIZE(m_Demos);
+    m_Session.demo = (uint8_t)(wraps ? 1 : m_Session.demo + 1);
+    const DEMO *const demo = &m_Demos[m_Session.demo - 1];
+    m_Session.stage = STAGE_ONE;
+    m_Session.resource_stage = m_Session.demo_stage = demo->stage;
+    m_Session.stage_character = (uint8_t)('0' + demo->stage);
+    m_Session.credit_lives = m_Session.credit_bombs = 3;
+    m_Session.character = demo->character;
+    m_Session.shot = demo->shot;
+    m_Session.demo_prepared = true;
 }
 
-void Session_BeginDemo(SESSION *const session)
+void Session_BeginDemo(void)
 {
-    ASSERT(session->program == PROGRAM_OPENING && session->demo_prepared);
-    session->demo_prepared = false;
-    M_Enter(session, PROGRAM_MAIN);
-    Random_Seed(session->seed);
+    ASSERT(m_Session.program == PROGRAM_OPENING && m_Session.demo_prepared);
+    m_Session.demo_prepared = false;
+    M_Enter(PROGRAM_MAIN);
+    Random_Seed(m_Session.seed);
 }
 
-void Session_InitGameplay(SESSION *const session)
+void Session_InitGameplay(void)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
-    session->graze = 0;
-    session->misses = session->bombs_used = 0;
-    session->end_sequence = END_SEQUENCE_IN_GAME;
+    ASSERT(m_Session.program == PROGRAM_MAIN);
+    m_Session.graze = 0;
+    m_Session.misses = m_Session.bombs_used = 0;
+    m_Session.end_sequence = END_SEQUENCE_IN_GAME;
 }
 
-void Session_InitDemo(SESSION *const session)
+void Session_InitDemo(void)
 {
     ASSERT(
-        session->program == PROGRAM_MAIN && session->demo != 0
-        && session->stage == STAGE_ONE);
-    session->stage = session->demo_stage;
-    session->stage_character = (uint8_t)('0' + session->stage);
+        m_Session.program == PROGRAM_MAIN && m_Session.demo != 0
+        && m_Session.stage == STAGE_ONE);
+    m_Session.stage = m_Session.demo_stage;
+    m_Session.stage_character = (uint8_t)('0' + m_Session.stage);
     Random_Seed(318);
 }
 
-void Session_SetResources(
-    SESSION *const session, const uint8_t lives, const uint8_t bombs)
+void Session_SetResources(const uint8_t lives, const uint8_t bombs)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
-    session->lives = lives;
-    session->bombs = bombs;
+    ASSERT(m_Session.program == PROGRAM_MAIN);
+    m_Session.lives = lives;
+    m_Session.bombs = bombs;
 }
 
-void Session_RecordPlayerStatistics(
-    SESSION *const session, const uint8_t misses, const uint8_t bombs)
+void Session_RecordPlayerStatistics(const uint8_t misses, const uint8_t bombs)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
-    session->misses = misses;
-    session->bombs_used = bombs;
+    ASSERT(m_Session.program == PROGRAM_MAIN);
+    m_Session.misses = misses;
+    m_Session.bombs_used = bombs;
 }
 
-void Session_AddGraze(SESSION *const session, const uint16_t amount)
+void Session_AddGraze(const uint16_t amount)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
-    session->graze = (uint16_t)(session->graze + amount);
+    ASSERT(m_Session.program == PROGRAM_MAIN);
+    m_Session.graze = (uint16_t)(m_Session.graze + amount);
 }
 
-void Session_AdvanceStage(SESSION *const session)
+void Session_AdvanceStage(void)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
-    session->stage = (STAGE)(uint8_t)(session->stage + 1u);
-    session->stage_character++;
+    ASSERT(m_Session.program == PROGRAM_MAIN);
+    m_Session.stage = (STAGE)(uint8_t)(m_Session.stage + 1u);
+    m_Session.stage_character++;
 }
 
-void Session_SetResourceStage(SESSION *const session, const STAGE stage)
+void Session_SetResourceStage(const STAGE stage)
 {
-    ASSERT(session->program == PROGRAM_MAIN && stage == session->stage);
-    session->resource_stage = stage;
+    ASSERT(m_Session.program == PROGRAM_MAIN && stage == m_Session.stage);
+    m_Session.resource_stage = stage;
 }
 
-void Session_PrepareScore(SESSION *const session)
+void Session_PrepareScore(void)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
-    session->end_sequence = END_SEQUENCE_SCORE;
+    ASSERT(m_Session.program == PROGRAM_MAIN);
+    m_Session.end_sequence = END_SEQUENCE_SCORE;
 }
 
-void Session_PrepareEnding(SESSION *const session, const END_SEQUENCE sequence)
+void Session_PrepareEnding(const END_SEQUENCE sequence)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
+    ASSERT(m_Session.program == PROGRAM_MAIN);
     ASSERT(sequence == END_SEQUENCE_GOOD || sequence == END_SEQUENCE_BAD);
-    session->end_sequence = sequence;
-    session->ending_type = sequence == END_SEQUENCE_GOOD ? '0' : '1';
+    m_Session.end_sequence = sequence;
+    m_Session.ending_type = sequence == END_SEQUENCE_GOOD ? '0' : '1';
 }
 
-void Session_PrepareExtra(SESSION *const session)
+void Session_PrepareExtra(void)
 {
     ASSERT(
-        session->program == PROGRAM_MAIN && session->stage == STAGE_EXTRA
-        && session->resource_stage == STAGE_EXTRA);
-    session->end_sequence = END_SEQUENCE_EXTRA;
+        m_Session.program == PROGRAM_MAIN && m_Session.stage == STAGE_EXTRA
+        && m_Session.resource_stage == STAGE_EXTRA);
+    m_Session.end_sequence = END_SEQUENCE_EXTRA;
 }
 
 void Session_EndGameplay(
-    SESSION *const session, const RUN_STATISTICS *const statistics,
-    const END_SEQUENCE sequence)
+    const RUN_STATISTICS *const statistics, const END_SEQUENCE sequence)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
+    ASSERT(m_Session.program == PROGRAM_MAIN);
     ASSERT(
         sequence == END_SEQUENCE_GOOD || sequence == END_SEQUENCE_BAD
         || sequence == END_SEQUENCE_EXTRA || sequence == END_SEQUENCE_SCORE);
-    M_Record(session, statistics);
-    session->end_sequence = sequence;
+    M_Record(statistics);
+    m_Session.end_sequence = sequence;
     if (sequence == END_SEQUENCE_GOOD || sequence == END_SEQUENCE_BAD) {
-        session->ending_type = sequence == END_SEQUENCE_GOOD ? '0' : '1';
+        m_Session.ending_type = sequence == END_SEQUENCE_GOOD ? '0' : '1';
     }
-    M_Enter(session, PROGRAM_ENDING);
+    M_Enter(PROGRAM_ENDING);
 }
 
-void Session_ReturnToOpening(
-    SESSION *const session, const RUN_STATISTICS *const statistics)
+void Session_ReturnToOpening(const RUN_STATISTICS *const statistics)
 {
-    ASSERT(session->program == PROGRAM_MAIN);
-    M_Record(session, statistics);
-    M_Enter(session, PROGRAM_OPENING);
+    ASSERT(m_Session.program == PROGRAM_MAIN);
+    M_Record(statistics);
+    M_Enter(PROGRAM_OPENING);
 }
 
-void Session_BeginVerdict(SESSION *const session)
+void Session_BeginVerdict(void)
 {
-    ASSERT(session->program == PROGRAM_ENDING);
-    Random_Seed(session->seed);
+    ASSERT(m_Session.program == PROGRAM_ENDING);
+    Random_Seed(m_Session.seed);
 }
 
-void Session_CompleteVerdict(
-    SESSION *const session, const uint16_t stage_frames)
+void Session_CompleteVerdict(const uint16_t stage_frames)
 {
-    ASSERT(session->program == PROGRAM_ENDING);
-    session->statistics.stage_frames = stage_frames;
+    ASSERT(m_Session.program == PROGRAM_ENDING);
+    m_Session.statistics.stage_frames = stage_frames;
 }
 
-void Session_EndEnding(SESSION *const session)
+void Session_EndEnding(void)
 {
-    ASSERT(session->program == PROGRAM_ENDING);
-    M_Enter(session, PROGRAM_OPENING);
+    ASSERT(m_Session.program == PROGRAM_ENDING);
+    M_Enter(PROGRAM_OPENING);
 }
 
-void Session_EndOpening(SESSION *const session)
+void Session_EndOpening(void)
 {
-    ASSERT(session->program == PROGRAM_OPENING);
-    M_Enter(session, PROGRAM_EXITED);
+    ASSERT(m_Session.program == PROGRAM_OPENING);
+    M_Enter(PROGRAM_EXITED);
 }

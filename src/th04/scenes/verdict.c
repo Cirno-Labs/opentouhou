@@ -36,7 +36,6 @@ static const uint8_t m_Ranks[5][7] = {
 
 static struct {
     const VERDICT_ASSETS *assets;
-    SESSION *session;
     const TEXT_GLYPH *gaiji;
     WAIT_CLOCK *clock;
     INPUT_FRAME *input;
@@ -113,9 +112,9 @@ static uint32_t M_SignedDivide(const uint32_t value, const uint32_t denominator)
 
 static void M_Bonus(void)
 {
-    SESSION *const session = m_Verdict.session;
+    const SESSION *const session = g_Session;
     const RUN_STATISTICS *const statistics = &session->statistics;
-    Session_BeginVerdict(session);
+    Session_BeginVerdict();
     uint32_t bonus = (6u - session->credit_lives) * 500u;
     if (session->credit_bombs == 0) {
         bonus += 2500;
@@ -148,7 +147,7 @@ static void M_Bonus(void)
 
 static void M_Skill(void)
 {
-    const SESSION *const session = m_Verdict.session;
+    const SESSION *const session = g_Session;
     m_Verdict.skill = M_SignedDivide(m_Verdict.skill, 5);
     if (session->score[7] >= 9) {
         m_Verdict.skill += 600000;
@@ -231,7 +230,7 @@ static void M_Skill(void)
 
 static bool M_Draw(void)
 {
-    SESSION *const session = m_Verdict.session;
+    const SESSION *const session = g_Session;
     const RUN_STATISTICS *const statistics = &session->statistics;
     Video_AccessPage(0);
     Video_ShowPage(0);
@@ -256,7 +255,7 @@ static bool M_Draw(void)
     M_Text(VERDICT_TIMES, 288, 144, 14);
     if ((!extra && session->end_sequence == END_SEQUENCE_GOOD)
         || (extra && session->end_sequence == END_SEQUENCE_EXTRA)) {
-        Session_CompleteVerdict(session, extra ? 12000 : 44000);
+        Session_CompleteVerdict(extra ? 12000 : 44000);
     }
     M_Percentage(168, extra ? 12000 : 44000, statistics->stage_frames);
     M_Percentage(192, statistics->enemies_gone, statistics->enemies_killed);
@@ -291,15 +290,14 @@ static bool M_Draw(void)
 }
 
 void Verdict_Begin(
-    const VERDICT_ASSETS *const assets, SESSION *const session,
-    const TEXT_GLYPH gaiji[256], WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const VERDICT_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
+    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
 {
+    const SESSION *const session = g_Session;
     ASSERT(m_Verdict.assets == nullptr && assets->data != nullptr);
     ASSERT(session->program == PROGRAM_ENDING);
     memset(&m_Verdict, 0, sizeof(m_Verdict));
     m_Verdict.assets = assets;
-    m_Verdict.session = session;
     m_Verdict.gaiji = gaiji;
     m_Verdict.clock = clock;
     m_Verdict.input = input;
@@ -389,7 +387,7 @@ static void M_SceneUpdate(void)
     if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_SceneRun.sample)) {
         return;
     }
-    const SESSION *const session = &g_SceneRun.session;
+    const SESSION *const session = g_Session;
     if (session->end_sequence == END_SEQUENCE_GOOD
         || (session->end_sequence == END_SEQUENCE_BAD
             && session->options.rank == 0)) {
@@ -406,8 +404,8 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Verdict_Begin(
-        &g_Assets->verdict, &g_SceneRun.session, g_Assets->opening.gaiji,
-        &g_SceneRun.clock, &g_SceneRun.input);
+        &g_Assets->verdict, g_Assets->opening.gaiji, &g_SceneRun.clock,
+        &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/bullets.h"
@@ -28,7 +29,7 @@ static const PATTERN_BANK m_Patterns = {
     .bytes = m_Bytes,
 };
 
-static SESSION m_Session;
+static SESSION *m_Session;
 static char m_Events[1024];
 static size_t m_EventCount;
 static uint32_t m_Score;
@@ -159,9 +160,10 @@ static void M_Begin(void)
 {
     memset(&m_Power, 0, sizeof(m_Power));
     m_Power.power = 1;
-    memset(&m_Session, 0, sizeof(m_Session));
-    m_Session.program = PROGRAM_MAIN;
-    m_Session.lives = 3;
+    m_Session = TestSession_Edit();
+    memset(m_Session, 0, sizeof(*m_Session));
+    m_Session->program = PROGRAM_MAIN;
+    m_Session->lives = 3;
     memset(&m_Background, 0, sizeof(m_Background));
     m_EventCount = 0;
     m_Events[0] = 0;
@@ -170,7 +172,7 @@ static void M_Begin(void)
     Random_Reset();
     Random_Seed(318);
     Random_Fill();
-    Items_Begin(&m_Session, &m_Patterns);
+    Items_Begin(&m_Patterns);
     Items_StartStage();
 }
 
@@ -279,7 +281,7 @@ TEST(
 TEST(last_life_miss_drops_use_full_power_without_splashes)
 {
     M_Begin();
-    m_Session.lives = 1;
+    m_Session->lives = 1;
     Items_AddMiss((MATH16_VECTOR) { 192 * 16, 100 * 16 });
     CHECK_EQ_INT(g_Items->spawned, 5);
     CHECK_EQ_INT(g_Random->cursor, 7);

@@ -69,7 +69,6 @@ typedef enum {
 
 static struct {
     const GAMEPLAY_ASSETS *assets;
-    SESSION *session;
     WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     PLAYER_ASSETS player_assets;
@@ -147,7 +146,7 @@ static void M_ClearStagePatterns(void)
 
 static void M_Hud(void)
 {
-    const SESSION *const session = m_Gameplay.session;
+    const SESSION *const session = g_Session;
     HUD_VALUES values = {
         .character = session->character,
         .rank = m_Gameplay.rank,
@@ -208,9 +207,10 @@ static void M_ResetStage(void)
 }
 
 static RESULT M_Begin(
-    const GAMEPLAY_ASSETS *const assets, SESSION *const session,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    const GAMEPLAY_ASSETS *const assets, WAIT_CLOCK *const clock,
+    INPUT_FRAME *const input)
 {
+    const SESSION *const session = g_Session;
     FAIL_IF(
         session->program != PROGRAM_MAIN
             || (session->stage != STAGE_ONE && session->stage != STAGE_EXTRA)
@@ -233,8 +233,8 @@ static RESULT M_Begin(
     m_Gameplay.audio_started = true;
     Saves_BeginProcess(PROGRAM_MAIN);
     m_Gameplay.saves_started = true;
-    Session_InitGameplay(session);
-    Session_SetResources(session, session->credit_lives, session->credit_bombs);
+    Session_InitGameplay();
+    Session_SetResources(session->credit_lives, session->credit_bombs);
     for (int16_t row = 0; row < TEXT_ROWS; row++) {
         for (int16_t column = 0; column < TEXT_COLUMNS; column++) {
             Text_PutGlyph(column, row, &m_Space, TEXT_BLACK | TEXT_REVERSE);
@@ -251,7 +251,7 @@ static RESULT M_Begin(
     m_Gameplay.performance_started = true;
     if (session->demo != 0) {
         FAIL_IF(session->demo > ARRAY_SIZE(assets->demos), "Invalid MAIN demo");
-        Session_InitDemo(session);
+        Session_InitDemo();
     }
     FAIL_IF(
         session->stage > STAGE_EXTRA
@@ -267,9 +267,9 @@ static RESULT M_Begin(
     m_Gameplay.player_assets.hero = &assets->heroes[session->character];
     m_Gameplay.player_assets.death = &assets->death;
     m_Gameplay.player_assets.small_patterns = &assets->small_patterns;
-    Player_Begin(session, &m_Gameplay.player_assets);
+    Player_Begin(&m_Gameplay.player_assets);
     Bomb_Begin(&assets->bombs[session->character], session->character);
-    Items_Begin(session, &assets->small_patterns);
+    Items_Begin(&assets->small_patterns);
     Enemies_Begin(m_Gameplay.rank);
     Midboss_Begin();
     Boss_Begin();
@@ -337,7 +337,7 @@ static RESULT M_Background(void)
 static RESULT M_StartStage(void)
 {
     const GAMEPLAY_ASSETS *const assets = m_Gameplay.assets;
-    const SESSION *const session = m_Gameplay.session;
+    const SESSION *const session = g_Session;
     const STAGE stage = m_Gameplay.stage;
     const GAMEPLAY_STAGE_ASSETS *const current = &assets->stages[stage];
     if (m_Gameplay.pattern_count == 0) {
@@ -409,7 +409,7 @@ static RESULT M_Boss(void)
         m_Gameplay.palette_changed = true;
     }
     if (step.add_graze) {
-        Session_AddGraze(m_Gameplay.session, g_Bullets->graze);
+        Session_AddGraze(g_Bullets->graze);
     }
     switch (step.event) {
     case TRANSITION_CONTINUE:
@@ -419,8 +419,7 @@ static RESULT M_Boss(void)
             M_ClearStagePatterns();
         }
         m_Gameplay.event = m_Gameplay.stage == STAGE_FIVE
-                && (g_Score->digits[0] != 0
-                    || m_Gameplay.session->options.rank == 0)
+                && (g_Score->digits[0] != 0 || g_Session->options.rank == 0)
             ? GAMEPLAY_DIALOGUE_BAD_ENDING
             : GAMEPLAY_DIALOGUE_AFTER_BOSS;
         Scene_Notify(
@@ -430,30 +429,28 @@ static RESULT M_Boss(void)
         return OK;
     case TRANSITION_BONUS:
         StageBonus_AwardClear(
-            &m_Gameplay.assets->bonus, m_Gameplay.session, m_Gameplay.stage,
-            update.defeated);
+            &m_Gameplay.assets->bonus, m_Gameplay.stage, update.defeated);
         break;
     case TRANSITION_ALL_CLEAR:
-        StageBonus_AwardAllClear(
-            &m_Gameplay.assets->bonus, m_Gameplay.session, update.defeated);
+        StageBonus_AwardAllClear(&m_Gameplay.assets->bonus, update.defeated);
         break;
     case TRANSITION_FADE:
         Audio_FadeSong(10);
         break;
     case TRANSITION_NEXT_STAGE:
-        Session_AdvanceStage(m_Gameplay.session);
+        Session_AdvanceStage();
         m_Gameplay.quit = true;
         m_Gameplay.next_stage = true;
         Wait_Delay(&m_Gameplay.wait, m_Gameplay.clock, 1);
         m_Gameplay.phase = GAMEPLAY_BOSS_WAIT;
         return OK;
     case TRANSITION_END_GAME:
-        Session_PrepareEnding(m_Gameplay.session, END_SEQUENCE_GOOD);
+        Session_PrepareEnding(END_SEQUENCE_GOOD);
         m_Gameplay.event = GAMEPLAY_ENDING;
         Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
         return OK;
     case TRANSITION_END_EXTRA:
-        Session_PrepareExtra(m_Gameplay.session);
+        Session_PrepareExtra();
         m_Gameplay.event = GAMEPLAY_ENDING;
         Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
         return OK;
@@ -488,8 +485,7 @@ static RESULT M_Draw(void)
     PointNumbers_Draw(m_Gameplay.scroll_active);
     Bullets_Draw(m_Gameplay.scroll_active);
     Effects_DrawCircles();
-    Transition_UpdateOverlay(
-        m_Gameplay.session->demo != 0, m_Gameplay.scroll_active);
+    Transition_UpdateOverlay(g_Session->demo != 0, m_Gameplay.scroll_active);
     Transition_UpdatePopup();
     Effects_ApplyShake(m_Gameplay.frame);
     return OK;
@@ -501,11 +497,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         switch (m_Gameplay.phase) {
         case GAMEPLAY_STAGE_START:
             FAIL_IF(
-                m_Gameplay.session->stage > STAGE_EXTRA,
-                "TH04 gameplay stage not connected: %u",
-                m_Gameplay.session->stage + 1);
-            m_Gameplay.stage = m_Gameplay.session->stage;
-            Session_SetResourceStage(m_Gameplay.session, m_Gameplay.stage);
+                g_Session->stage > STAGE_EXTRA,
+                "TH04 gameplay stage not connected: %u", g_Session->stage + 1);
+            m_Gameplay.stage = g_Session->stage;
+            Session_SetResourceStage(m_Gameplay.stage);
             if (m_Gameplay.stage_started) {
                 Wait_ResetCount2(m_Gameplay.clock);
             }
@@ -557,15 +552,15 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Video_AccessPage(1);
             Video_ShowPage(0);
             Background_DrawAll();
-            if (m_Gameplay.session->demo == 0) {
+            if (g_Session->demo == 0) {
                 MUST(Audio_LoadSong(
-                    m_Songs[m_Gameplay.stage][m_Gameplay.session->character]));
+                    m_Songs[m_Gameplay.stage][g_Session->character]));
                 Audio_StartSong();
             }
             m_Gameplay.background = GAMEPLAY_BG_TILES;
             Transition_StartStage(
                 &m_Gameplay.assets->transition, m_Gameplay.stage,
-                m_Gameplay.session->character);
+                g_Session->character);
             Wait_Delay(&m_Gameplay.wait, m_Gameplay.clock, 1);
             m_Gameplay.phase = GAMEPLAY_LOOP_DELAY;
             break;
@@ -578,10 +573,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case GAMEPLAY_FRAME_START:
             Input_Accumulate(m_Gameplay.input, sample);
-            if (m_Gameplay.session->demo != 0) {
+            if (g_Session->demo != 0) {
                 if (m_Gameplay.input->actions == 0) {
                     const DEMO_DATA *const demo =
-                        &m_Gameplay.assets->demos[m_Gameplay.session->demo - 1];
+                        &m_Gameplay.assets->demos[g_Session->demo - 1];
                     m_Gameplay.input->actions = demo->actions[m_Gameplay.frame];
                     m_Gameplay.input->focus =
                         demo->focus[m_Gameplay.frame] != 0;
@@ -717,17 +712,15 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.back_page ^= 1;
             Audio_UpdateEffects();
             m_Gameplay.frame++;
-            const uint8_t lives = m_Gameplay.session->lives;
+            const uint8_t lives = g_Session->lives;
             if (m_Gameplay.frame % (lives >= 10 ? 1000 : 6000 - lives * 500)
                 == 0) {
                 Performance_Raise(1);
             }
             if (Score_UpdateAndDraw() == SCORE_EXTEND_REACHED && lives <= 99) {
-                Session_SetResources(
-                    m_Gameplay.session, (uint8_t)(lives + 1),
-                    m_Gameplay.session->bombs);
+                Session_SetResources((uint8_t)(lives + 1), g_Session->bombs);
                 Bullets_SetClearTime(MAX(g_Bullets->clear_time, 20));
-                Hud_DrawLives(m_Gameplay.session->lives);
+                Hud_DrawLives(g_Session->lives);
                 Transition_ShowPopup(TRANSITION_POPUP_EXTEND);
                 Audio_PlayEffect(7);
             }
@@ -760,18 +753,17 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 RESULT Gameplay_Begin(
-    const GAMEPLAY_ASSETS *const assets, SESSION *const session,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    const GAMEPLAY_ASSETS *const assets, WAIT_CLOCK *const clock,
+    INPUT_FRAME *const input)
 {
     ASSERT(!m_Gameplay.begun);
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     m_Gameplay.assets = assets;
-    m_Gameplay.session = session;
     m_Gameplay.clock = clock;
     m_Gameplay.input = input;
     m_Gameplay.phase = GAMEPLAY_STAGE_START;
     m_Gameplay.begun = true;
-    const RESULT result = M_Begin(assets, session, clock, input);
+    const RESULT result = M_Begin(assets, clock, input);
     m_Gameplay.failed = !IS_OK(result);
     return result;
 }
@@ -813,7 +805,7 @@ void Gameplay_ResumeDialogue(void)
         || m_Gameplay.event == GAMEPLAY_DIALOGUE_AFTER_BOSS
         || m_Gameplay.event == GAMEPLAY_DIALOGUE_BAD_ENDING);
     if (m_Gameplay.event == GAMEPLAY_DIALOGUE_BAD_ENDING) {
-        Session_PrepareEnding(m_Gameplay.session, END_SEQUENCE_BAD);
+        Session_PrepareEnding(END_SEQUENCE_BAD);
         m_Gameplay.event = GAMEPLAY_ENDING;
         Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
         return;
@@ -826,7 +818,7 @@ void Gameplay_ResumeDialogue(void)
         m_Gameplay.background = GAMEPLAY_BG_BOSS;
         uint8_t bgm_title = (uint8_t)(2 + m_Gameplay.stage * 2);
         if (m_Gameplay.stage == STAGE_FOUR
-            && m_Gameplay.session->character == CHARACTER_MARISA) {
+            && g_Session->character == CHARACTER_MARISA) {
             bgm_title = 16;
         }
         Transition_StartBossTitle(bgm_title);

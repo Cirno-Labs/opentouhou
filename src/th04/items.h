@@ -29,7 +29,7 @@ extern const ITEMS *const g_Items;
 
 // Starts fresh MAIN state. Borrows Session and a 16 by 16 pattern bank
 // covering global patterns 44..50 until End. Performs no stage reset.
-void Items_Begin(SESSION *session, const PATTERN_BANK *small_patterns);
+void Items_Begin(const PATTERN_BANK *small_patterns);
 void Items_End(void);
 
 // Clears the 32 active slots, retaining unused backing and splash state.

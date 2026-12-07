@@ -36,7 +36,6 @@ static const uint8_t m_Alphabet[51] = {
 
 static struct {
     const REGISTRATION_ASSETS *assets;
-    const SESSION *session;
     const TEXT_GLYPH *gaiji;
     WAIT_CLOCK *clock;
     INPUT_FRAME *input;
@@ -69,8 +68,8 @@ static RESULT M_Table(const CHARACTER character)
         uint8_t name[HIGH_SCORES_SECTION_SIZE];
         size_t length;
         MUST(Saves_GetSectionName(place, name, &length));
-        const bool selected = place == m_Registration.place
-            && character == m_Registration.session->character;
+        const bool selected =
+            place == m_Registration.place && character == g_Session->character;
         const int16_t left = character == CHARACTER_REIMU ? 16 : 320;
         const int16_t top = place == 0 ? 96 : place * 16 + 112;
         Draw_Gaiji(
@@ -115,8 +114,7 @@ static RESULT M_Name(void)
     uint8_t name[HIGH_SCORES_SECTION_SIZE];
     size_t length;
     MUST(Saves_GetSectionName(m_Registration.place, name, &length));
-    const int16_t column =
-        m_Registration.session->character == CHARACTER_REIMU ? 2 : 40;
+    const int16_t column = g_Session->character == CHARACTER_REIMU ? 2 : 40;
     const int16_t row =
         m_Registration.place == 0 ? 6 : m_Registration.place + 7;
     const int16_t left = column * 8;
@@ -238,7 +236,7 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
 
 static RESULT M_Start(void)
 {
-    const SESSION *const session = m_Registration.session;
+    const SESSION *const session = g_Session;
     Palette_SetTone(0);
     Video_AccessPage(1);
     Palette_Import(m_Registration.assets->background.palette);
@@ -354,15 +352,14 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 void Registration_Begin(
-    const REGISTRATION_ASSETS *const assets, const SESSION *const session,
-    const TEXT_GLYPH gaiji[256], WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const REGISTRATION_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
+    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
 {
+    const SESSION *const session = g_Session;
     ASSERT(m_Registration.assets == nullptr);
     ASSERT(session->program == PROGRAM_ENDING);
     memset(&m_Registration, 0, sizeof(m_Registration));
     m_Registration.assets = assets;
-    m_Registration.session = session;
     m_Registration.gaiji = gaiji;
     m_Registration.clock = clock;
     m_Registration.input = input;
@@ -398,7 +395,7 @@ static void M_SceneUpdate(void)
         || !complete) {
         return;
     }
-    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
+    const END_SEQUENCE sequence = g_Session->end_sequence;
     if (sequence == END_SEQUENCE_EXTRA) {
         Palette_SetTone(0);
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
@@ -413,8 +410,8 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Registration_Begin(
-        &g_Assets->registration, &g_SceneRun.session, g_Assets->opening.gaiji,
-        &g_SceneRun.clock, &g_SceneRun.input);
+        &g_Assets->registration, g_Assets->opening.gaiji, &g_SceneRun.clock,
+        &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

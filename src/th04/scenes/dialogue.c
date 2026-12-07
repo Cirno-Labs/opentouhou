@@ -483,7 +483,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    const SESSION *const session = &g_SceneRun.session;
+    const SESSION *const session = g_Session;
     const DIALOGUE_ASSETS *const assets = &g_Assets->dialogue;
     Dialogue_Start(
         Scene_GetTop() == SCENE_DIALOGUE_BAD

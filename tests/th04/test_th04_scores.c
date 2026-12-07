@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
@@ -242,7 +243,7 @@ TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
     M_Prepare(&f);
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     g_SceneRun.clock = f.clock;
-    g_SceneRun.session.options.rank = 2;
+    TestSession_Edit()->options.rank = 2;
     fake_Assets.scores = f.assets;
     fake_Assets.opening.title.background = f.menu;
     memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));

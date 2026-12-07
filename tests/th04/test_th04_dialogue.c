@@ -2,6 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
@@ -586,8 +587,8 @@ TEST(dialogue_scene_starts_the_stage_or_bad_script_and_resumes_main)
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     fake_Assets.dialogue = m_Assets;
     fake_Assets.dialogue.bad[CHARACTER_REIMU] = m_Assets.stage[0][1];
-    g_SceneRun.session.character = CHARACTER_REIMU;
-    g_SceneRun.session.stage = STAGE_ONE;
+    TestSession_Edit()->character = CHARACTER_REIMU;
+    TestSession_Edit()->stage = STAGE_ONE;
     Palette_SetTone(100);
     M_RunScene(SCENE_DIALOGUE_BAD);
     CHECK_EQ_INT(g_Palette->tone, 100);

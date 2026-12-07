@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/audio_output.h"
 #include "tests/th04/fakes/fonts.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/saves.h"
@@ -81,8 +82,8 @@ bool FakeOpening_IsActive(void)
 }
 
 RESULT OpeningAssets_Load(
-    VFS *files, const TEXT_FONT *const font, const SESSION *session,
-    const ALLOCATOR *const allocator, OPENING_ASSETS *const out)
+    VFS *files, const TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    OPENING_ASSETS *const out)
 {
     FakeAudioOutput_Reset();
     m_Count = 0;
@@ -94,15 +95,15 @@ RESULT OpeningAssets_Load(
 }
 
 RESULT Opening_Begin(
-    const OPENING_ASSETS *assets, SESSION *const session,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    const OPENING_ASSETS *assets, WAIT_CLOCK *const clock,
+    INPUT_FRAME *const input)
 {
-    m_Session = session;
+    m_Session = TestSession_Edit();
     m_Clock = clock;
     m_Input = input;
     m_Active = true;
     Saves_BeginProcess(PROGRAM_OPENING);
-    MUST(Audio_BeginProcess(PROGRAM_OPENING, &session->options));
+    MUST(Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options));
     m_AudioStarted = true;
     FAIL_IF(m_Failure == FAKE_OPENING_BEGIN, "Synthetic opening begin failure");
     const INPUT_SAMPLE held = { .bomb = true };
@@ -124,7 +125,7 @@ RESULT Opening_Update(const INPUT_SAMPLE *sample)
     switch (action) {
     case OPENING_GAME:
     case OPENING_EXTRA:
-        Session_PrepareSelection(m_Session, action == OPENING_EXTRA);
+        Session_PrepareSelection(action == OPENING_EXTRA);
         Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
         break;
     case OPENING_SCORES:
@@ -134,7 +135,7 @@ RESULT Opening_Update(const INPUT_SAMPLE *sample)
         Scene_Notify(SCENE_EVENT_OPEN_MUSIC);
         break;
     case OPENING_DEMO:
-        Session_PrepareDemo(m_Session);
+        Session_PrepareDemo();
         Scene_Notify(SCENE_EVENT_START);
         break;
     case OPENING_NONE:
@@ -176,9 +177,8 @@ static RESULT M_SceneBegin(const SCENE from)
         Ending_ReturnToOpening(from);
     }
     g_SceneRun.opening_started = true;
-    if (!SceneRun_Check(Opening_Begin(
-            nullptr, &g_SceneRun.session, &g_SceneRun.clock,
-            &g_SceneRun.input))) {
+    if (!SceneRun_Check(
+            Opening_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input))) {
         return OK;
     }
     MusicRoom_BeginProcess();

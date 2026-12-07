@@ -20,7 +20,6 @@ static struct {
     MATH16_VECTOR previous;
     MATH16_VECTOR velocity;
     MATH16_VECTOR previous_options;
-    SESSION *session;
     const PLAYER_ASSETS *assets;
     uint16_t previous_input;
     uint16_t explosion_radius;
@@ -92,7 +91,7 @@ static void M_MovePosition(void)
 
 static void M_Bomb(void)
 {
-    SESSION *const session = m_Player.session;
+    const SESSION *const session = g_Session;
     if (g_Bomb->active || session->bombs == 0 || m_Player.bomb_disabled) {
         return;
     }
@@ -104,8 +103,7 @@ static void M_Bomb(void)
         m_Player.view.hit = false;
         m_Player.respawn_time = 0;
     }
-    Session_SetResources(
-        session, session->lives, (uint8_t)(session->bombs - 1));
+    Session_SetResources(session->lives, (uint8_t)(session->bombs - 1));
     Hud_DrawBombs(session->bombs);
     Bomb_Start();
     m_Player.view.invincibility = 255;
@@ -113,7 +111,7 @@ static void M_Bomb(void)
     Audio_PlayEffect(13);
     Items_SetPull(true);
     Session_RecordPlayerStatistics(
-        session, session->misses, (uint8_t)(session->bombs_used + 1));
+        session->misses, (uint8_t)(session->bombs_used + 1));
 }
 
 static PLAYER_UPDATE M_Miss(void)
@@ -123,7 +121,7 @@ static PLAYER_UPDATE M_Miss(void)
     if (m_Player.view.miss_time > 32) {
         return result;
     }
-    SESSION *const session = m_Player.session;
+    const SESSION *const session = g_Session;
     if (m_Player.view.miss_time == 32) {
         m_Player.velocity.x = 0;
         m_Player.velocity.y = 0;
@@ -137,7 +135,7 @@ static PLAYER_UPDATE M_Miss(void)
         Audio_PlayEffect(2);
         Performance_RecordMiss();
         Session_RecordPlayerStatistics(
-            session, (uint8_t)(session->misses + 1), session->bombs_used);
+            (uint8_t)(session->misses + 1), session->bombs_used);
     }
     m_Player.explosion_radius = (uint16_t)(m_Player.explosion_radius + 112);
     m_Player.explosion_angle += 8;
@@ -156,10 +154,9 @@ static PLAYER_UPDATE M_Miss(void)
     m_Player.velocity.x = 0;
     m_Player.velocity.y = -32;
     if (session->lives > 1) {
-        Session_SetResources(
-            session, (uint8_t)(session->lives - 1), session->bombs);
+        Session_SetResources((uint8_t)(session->lives - 1), session->bombs);
         Hud_DrawLives(session->lives);
-        Session_SetResources(session, session->lives, session->credit_bombs);
+        Session_SetResources(session->lives, session->credit_bombs);
         Hud_DrawBombs(session->bombs);
         Bullets_SetClearTime(32);
     } else {
@@ -188,8 +185,9 @@ static bool M_ExplosionVisible(const MATH16_VECTOR point)
         && point.x < 392 * 16;
 }
 
-void Player_Begin(SESSION *const session, const PLAYER_ASSETS *const assets)
+void Player_Begin(const PLAYER_ASSETS *const assets)
 {
+    const SESSION *const session = g_Session;
     ASSERT(!m_Player.begun && session->program == PROGRAM_MAIN);
     ASSERT(session->character >= 0 && session->character < CHARACTER_COUNT);
     ASSERT(assets->hero->width == 32 && assets->hero->height == 48);
@@ -203,7 +201,6 @@ void Player_Begin(SESSION *const session, const PLAYER_ASSETS *const assets)
         assets->small_patterns->count >= 12
         && assets->small_patterns->bytes != nullptr);
     memset(&m_Player, 0, sizeof(m_Player));
-    m_Player.session = session;
     m_Player.assets = assets;
     m_Player.option_image = session->character == CHARACTER_REIMU ? 10 : 11;
     m_Player.begun = true;

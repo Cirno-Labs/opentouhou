@@ -48,7 +48,6 @@ static const uint8_t m_Credit[] = { 0xac, 0xbb, 0xae, 0xad, 0xb2, 0xbd };
 
 static struct {
     const GAME_OVER_ASSETS *assets;
-    SESSION *session;
     WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
@@ -102,7 +101,7 @@ static void M_FinalOut(void)
 static void M_Menu(void)
 {
     const uint8_t credits = (uint8_t)(3 - g_Score->digits[0]);
-    if (m_GameOver.session->stage == STAGE_EXTRA || credits == 0) {
+    if (g_Session->stage == STAGE_EXTRA || credits == 0) {
         M_FinalOut();
         return;
     }
@@ -116,14 +115,14 @@ static void M_Menu(void)
 
 static RESULT M_Continue(void)
 {
-    SESSION *const session = m_GameOver.session;
+    const SESSION *const session = g_Session;
     MUST(Saves_SaveContinue(
         session->character,
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank,
         session->stage, session->options.turbo, g_Score->digits));
     Shots_SetPower(1);
     Items_ResetDreamCount();
-    Session_SetResources(session, session->credit_lives, session->credit_bombs);
+    Session_SetResources(session->credit_lives, session->credit_bombs);
     Shots_RefreshLevel();
     Hud_DrawLives(session->lives);
     Hud_DrawBombs(session->bombs);
@@ -142,7 +141,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         m_GameOver.wait.kind = WAIT_READY;
         switch (m_GameOver.phase) {
         case GAME_OVER_START:
-            if (m_GameOver.session->stage == STAGE_SIX) {
+            if (g_Session->stage == STAGE_SIX) {
                 m_GameOver.result = GAME_OVER_BAD_ENDING;
                 m_GameOver.phase = GAME_OVER_COMPLETE;
                 break;
@@ -167,7 +166,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 Palette_SetTone(100);
                 m_GameOver.phase = GAME_OVER_FINAL_IN;
             } else {
-                Session_PrepareScore(m_GameOver.session);
+                Session_PrepareScore();
                 Audio_FadeSong(4);
                 Palette_BeginFade(
                     &m_GameOver.fade, m_GameOver.clock, PALETTE_BLACK_OUT, 4);
@@ -289,13 +288,13 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 void GameOver_Begin(
-    const GAME_OVER_ASSETS *const assets, SESSION *const session,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    const GAME_OVER_ASSETS *const assets, WAIT_CLOCK *const clock,
+    INPUT_FRAME *const input)
 {
+    const SESSION *const session = g_Session;
     ASSERT(m_GameOver.assets == nullptr && session->program == PROGRAM_MAIN);
     memset(&m_GameOver, 0, sizeof(m_GameOver));
     m_GameOver.assets = assets;
-    m_GameOver.session = session;
     m_GameOver.clock = clock;
     m_GameOver.input = input;
 }
@@ -330,7 +329,7 @@ static void M_SceneUpdate(void)
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumeGameOver();
     } else if (result == GAME_OVER_BAD_ENDING) {
-        Session_PrepareEnding(&g_SceneRun.session, END_SEQUENCE_BAD);
+        Session_PrepareEnding(END_SEQUENCE_BAD);
         Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
     } else if (result == GAME_OVER_SCORE) {
         Scene_Notify(SCENE_EVENT_OPEN_MAINE);
@@ -340,9 +339,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     g_SceneRun.game_over_started = true;
-    GameOver_Begin(
-        &g_Assets->game_over, &g_SceneRun.session, &g_SceneRun.clock,
-        &g_SceneRun.input);
+    GameOver_Begin(&g_Assets->game_over, &g_SceneRun.clock, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

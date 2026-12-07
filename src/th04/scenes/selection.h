@@ -26,8 +26,7 @@ typedef struct {
 // deterministic replacement requires release before the first action.
 void Selection_Begin(
     const SELECTION_ASSETS *assets, const SPRITE_BANK *portraits,
-    SESSION *session, WAIT_CLOCK *clock, INPUT_FRAME *input,
-    const uint8_t cleared[2][5]);
+    WAIT_CLOCK *clock, INPUT_FRAME *input, const uint8_t cleared[2][5]);
 
 // Drains ready work through the next original wait or completion. Samples
 // only at input requests and preserves the raw mask across page swaps.

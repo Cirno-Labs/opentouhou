@@ -12,8 +12,8 @@
 // Borrows assets, MAINE Session, gaiji, clock and input until End.
 // Requires active MAINE audio and initialized graphics and palette.
 void Cutscene_Begin(
-    const CUTSCENE_ASSETS *assets, const SESSION *session,
-    const TEXT_GLYPH gaiji[256], WAIT_CLOCK *clock, INPUT_FRAME *input);
+    const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256],
+    WAIT_CLOCK *clock, INPUT_FRAME *input);
 
 // Drains ready work through the next original wait or completion. Keeps
 // picture metadata after pixel release. Reports unowned effect, CGROM,

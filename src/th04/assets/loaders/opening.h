@@ -21,5 +21,5 @@ typedef struct {
 // Borrows font until End. Leaves out empty on failure; release the arena
 // to discard partial allocations.
 RESULT OpeningAssets_Load(
-    VFS *files, const TEXT_FONT *font, const SESSION *session,
-    const ALLOCATOR *allocator, OPENING_ASSETS *out);
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    OPENING_ASSETS *out);

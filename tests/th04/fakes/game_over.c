@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "tests/th04/th04_session.h"
 #include "th04/scene_run.h"
 
 static WAIT_CLOCK *m_Clock;
@@ -39,7 +40,7 @@ void FakeGameOver_Complete(
     CHECK(m_Active);
     m_Result = result;
     if (result == GAME_OVER_SCORE) {
-        Session_PrepareScore(m_Session);
+        Session_PrepareScore();
     }
     *m_Input = input;
 }
@@ -73,14 +74,14 @@ void GameOverAssets_Free(
 }
 
 void GameOver_Begin(
-    const GAME_OVER_ASSETS *assets, SESSION *const session,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    const GAME_OVER_ASSETS *assets, WAIT_CLOCK *const clock,
+    INPUT_FRAME *const input)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());
-    CHECK_EQ_INT(session->program, PROGRAM_MAIN);
+    CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
     m_Active = true;
     m_Clock = clock;
-    m_Session = session;
+    m_Session = TestSession_Edit();
     m_Input = input;
     m_Result = GAME_OVER_WAIT;
 }
@@ -114,7 +115,7 @@ static void M_SceneUpdate(void)
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumeGameOver();
     } else if (result == GAME_OVER_BAD_ENDING) {
-        Session_PrepareEnding(&g_SceneRun.session, END_SEQUENCE_BAD);
+        Session_PrepareEnding(END_SEQUENCE_BAD);
         Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
     } else if (result == GAME_OVER_SCORE) {
         Scene_Notify(SCENE_EVENT_OPEN_MAINE);
@@ -124,8 +125,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     g_SceneRun.game_over_started = true;
-    GameOver_Begin(
-        nullptr, &g_SceneRun.session, &g_SceneRun.clock, &g_SceneRun.input);
+    GameOver_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

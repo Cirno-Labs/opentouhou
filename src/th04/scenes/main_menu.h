@@ -26,7 +26,7 @@ typedef struct {
 // Keeps the active raw palette and DAC. Starts separate main/options gates.
 void MainMenu_Begin(
     const MAIN_MENU_ASSETS *assets, const PI_IMAGE *background,
-    SESSION *session, bool extra_unlocked);
+    bool extra_unlocked);
 
 // Processes one merged action mask in original order. Reports the page
 // chosen before processing in main_iteration, even when changing pages.

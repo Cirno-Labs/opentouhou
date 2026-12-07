@@ -2,6 +2,7 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
@@ -48,9 +49,9 @@ void FakeGameplay_PrepareEnding(const END_SEQUENCE sequence, const int32_t rank)
     m_Session->options.rank = rank;
     if (sequence == END_SEQUENCE_EXTRA) {
         m_Session->stage = m_Session->resource_stage = STAGE_EXTRA;
-        Session_PrepareExtra(m_Session);
+        Session_PrepareExtra();
     } else {
-        Session_PrepareEnding(m_Session, sequence);
+        Session_PrepareEnding(sequence);
     }
     m_Event = GAMEPLAY_ENDING;
 }
@@ -100,18 +101,18 @@ RESULT GameplayAssets_Load(
 }
 
 RESULT Gameplay_Begin(
-    const GAMEPLAY_ASSETS *assets, SESSION *const session,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    const GAMEPLAY_ASSETS *assets, WAIT_CLOCK *const clock,
+    INPUT_FRAME *const input)
 {
     CHECK(!m_Active);
-    CHECK_EQ_INT(session->program, PROGRAM_MAIN);
+    CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
     CHECK(!clock->active);
-    m_Session = session;
+    m_Session = TestSession_Edit();
     m_Clock = clock;
     m_Input = input;
     m_Active = true;
     Wait_Begin(clock, 0);
-    MUST(Audio_BeginProcess(PROGRAM_MAIN, &session->options));
+    MUST(Audio_BeginProcess(PROGRAM_MAIN, &g_Session->options));
     Saves_BeginProcess(PROGRAM_MAIN);
     return OK;
 }
@@ -181,7 +182,7 @@ void Gameplay_ResumeDialogue(void)
     m_DialogueResumes++;
     m_DialogueInput = *m_Input;
     if (m_Event == GAMEPLAY_DIALOGUE_BAD_ENDING) {
-        Session_PrepareEnding(m_Session, END_SEQUENCE_BAD);
+        Session_PrepareEnding(END_SEQUENCE_BAD);
         m_Event = GAMEPLAY_ENDING;
     } else {
         m_Event = GAMEPLAY_RUNNING;
