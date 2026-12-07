@@ -1,6 +1,4 @@
 #include "tests/test.h"
-#include "tests/th01/fakes/fake.h"
-#include "tests/th01/fakes/player.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
@@ -9,7 +7,6 @@
 #include "th01/hud.h"
 #include "th01/orb.h"
 #include "th01/pellets.h"
-#include "th01/player.h"
 #include "th01/session.h"
 #include "th01/shots.h"
 
@@ -28,7 +25,6 @@ typedef struct {
 static void M_Init(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
-    Fake_Reset();
     Th01Test_ResetWorld();
     Arena_Init(&f->arena, "hud", 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
@@ -77,8 +73,7 @@ TEST(resources_snap_before_selection_and_restore_opaque_color15)
     memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     TestSession_Edit()->lives = 2;
-    fake_Player.remaining_bombs = 1;
-    Hud_SnapResources();
+    Hud_SnapResources(1);
     CHECK_EQ_INT(Th01Test_Pixel(1, 128, 0), 3);
     CHECK_EQ_INT(Th01Test_Pixel(1, 129, 0), 15);
     TestSession_Edit()->lives = 1;
@@ -89,8 +84,7 @@ TEST(resources_snap_before_selection_and_restore_opaque_color15)
     TestSession_Edit()->lives = 2;
     Hud_LivesPut(1);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
-    fake_Player.remaining_bombs = 0;
-    Hud_BombsPut(1);
+    Hud_BombsPut(0, 1);
     CHECK_EQ_INT(Th01Test_Pixel(0, 128, 16), 15);
     Arena_Free(&f.arena);
 }
@@ -122,7 +116,7 @@ TEST(redraw_forces_leading_zeroes_and_keeps_resident_high_score)
     FIXTURE f;
     M_Init(&f);
     TestSession_Edit()->high_score = 100;
-    Hud_Redraw(true, 0, 1, 0);
+    Hud_Redraw(true, 0, 0, 1, 0);
     CHECK_EQ_INT(g_Session->high_score, 100);
     CHECK_EQ_INT(Th01Test_Pixel(0, 256, 16), 7);
     CHECK_EQ_INT(Th01Test_Pixel(1, 256, 16), 7);

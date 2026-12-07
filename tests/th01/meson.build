@@ -67,7 +67,7 @@ th01_tests = [
   {'name': 'particles', 'files': true},
   {'name': 'interleave', 'files': true},
   {'name': 'transition', 'files': true},
-  {'name': 'hud', 'files': true, 'fakes': ['player']},
+  {'name': 'hud', 'files': true},
   {'name': 'hud_hp', 'files': true},
   {'name': 'extend', 'files': true},
   {'name': 'stage_timer', 'files': true},

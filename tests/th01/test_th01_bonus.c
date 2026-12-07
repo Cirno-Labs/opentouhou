@@ -40,7 +40,9 @@ static void M_Ready(const int32_t count)
 static void M_Timer(const uint16_t time)
 {
     TestSession_Edit()->stage_id = 0;
-    StageTimer_Redraw(false, false, 0, g_Score->value, g_Score->combo);
+    StageTimer_Redraw(
+        false, false, 0, g_Player->remaining_bombs, g_Score->value,
+        g_Score->combo);
     while (g_StageTimer->time < time) {
         StageTimer_ExtendAndPut();
     }

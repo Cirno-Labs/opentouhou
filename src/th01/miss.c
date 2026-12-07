@@ -92,7 +92,7 @@ static void M_Finish(
         Player_SetBombs(5);
     } else {
         Player_SetBombs(bombs);
-        Hud_BombsPut(previous);
+        Hud_BombsPut(g_Player->remaining_bombs, previous);
     }
     StageTimer_ExtendAndPut();
     Pellets_SpeedLower(0, -2);
