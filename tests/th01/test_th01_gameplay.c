@@ -6,6 +6,7 @@
 #include "tests/th01/th01_world.h"
 #include "th01/audio.h"
 #include "th01/bonus.h"
+#include "th01/display/text.h"
 #include "th01/orb.h"
 #include "th01/player.h"
 #include "th01/scene.h"
@@ -118,6 +119,7 @@ static void M_Init(FIXTURE *const f)
     Arena_Init(&f->arena, "gameplay", 64 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
+    Text_InitRam();
     Session_Init();
     SESSION *const session = TestSession_Edit();
     session->lives = 4;

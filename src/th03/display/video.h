@@ -31,6 +31,11 @@ extern const VIDEO *const g_Video;
 
 // Allocates zeroed pages from allocator, including the hidden tails.
 void Video_Init(const ALLOCATOR *allocator);
+
+// Clears the state. The pages stay with the allocator that Video_Init
+// took.
+void Video_Shutdown(void);
+
 void Video_AccessPage(uint8_t page);
 void Video_ShowPage(uint8_t page);
 void Video_SetMode(VIDEO_MODE mode);

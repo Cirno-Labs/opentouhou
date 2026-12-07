@@ -82,6 +82,7 @@ typedef struct {
 
 // Clears text RAM, restarts the blink and shows the layer.
 void Text_InitRam(void);
+void Text_ShutdownRam(void);
 void Text_SetVisible(bool visible);
 
 // Fills the visible layer with blank masks and attribute.

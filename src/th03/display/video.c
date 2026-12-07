@@ -22,6 +22,12 @@ void Video_Init(const ALLOCATOR *const allocator)
     }
 }
 
+void Video_Shutdown(void)
+{
+    memset(&m_Video, 0, sizeof(m_Video));
+    memset(m_Pages, 0, sizeof(m_Pages));
+}
+
 void Video_AccessPage(const uint8_t page)
 {
     m_Video.drawing_page = page & 1;

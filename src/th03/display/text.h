@@ -36,6 +36,7 @@ typedef struct {
 extern const TEXT_DISPLAY *const g_Text;
 
 void Text_InitRam(void);
+void Text_ShutdownRam(void);
 
 // Fills the visible layer with blank masks and attribute.
 void Text_Clear(uint16_t attribute);

@@ -13,6 +13,11 @@ void Text_InitRam(void)
     m_Text.visible = true;
 }
 
+void Text_ShutdownRam(void)
+{
+    memset(&m_Text, 0, sizeof(m_Text));
+}
+
 void Text_Clear(const uint16_t attribute)
 {
     memset(m_Text.cells, 0, sizeof(m_Text.cells));

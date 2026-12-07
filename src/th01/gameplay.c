@@ -703,7 +703,6 @@ void Gameplay_Init(
     StageObjects_Prepare(allocator);
     Hud_Init(allocator);
     HudHp_Init(allocator);
-    Text_InitRam();
     Colors_Init();
     Hud_Load(&assets->hud, Gameplay_StageSprites(), &assets->hud_font);
 }

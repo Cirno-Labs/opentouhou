@@ -100,6 +100,7 @@ static RESULT M_Init(void)
             || m_Assets.logo.count != 16 || !m_Assets.logo.has_palette,
         "TOUHOU.DAT must contain sixteen 64 by 16 logo sprites");
     Video_Init(Arena_Allocator(&m_Arena));
+    Text_InitRam();
     Wait_BeginApplication();
     Input_ClearIntro();
     Menu_Init(&g_TitleMenu);
@@ -155,6 +156,7 @@ static void M_Shutdown(void)
     Ending_Shutdown();
     Gameplay_Shutdown();
     Arena_Free(&m_Arena);
+    Text_ShutdownRam();
     Video_Shutdown();
     HighScores_End();
     memset(&m_Assets, 0, sizeof(m_Assets));

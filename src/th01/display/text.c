@@ -29,6 +29,12 @@ void Text_InitRam(void)
     m_Text.visible = true;
 }
 
+void Text_ShutdownRam(void)
+{
+    memset(m_Pixels, 0, sizeof(m_Pixels));
+    m_Text.visible = false;
+}
+
 void Text_SetVisible(const bool visible)
 {
     m_Text.visible = visible;

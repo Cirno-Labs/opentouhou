@@ -341,6 +341,8 @@ static void M_Shutdown(void)
     m_Program.audio.pmd = nullptr;
     Arena_Free(&m_Arena);
     Gameplay_End();
+    Text_ShutdownRam();
+    Video_Shutdown();
     memset(&m_Assets, 0, sizeof(m_Assets));
 }
 

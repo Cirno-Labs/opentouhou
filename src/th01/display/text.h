@@ -34,8 +34,9 @@ typedef struct {
 
 extern const TEXT_DISPLAY *const g_Text;
 
-// Clears the layer and shows it.
+// Clears the layer and shows it, or clears and hides it.
 void Text_InitRam(void);
+void Text_ShutdownRam(void);
 void Text_SetVisible(bool visible);
 
 // Clears the layer to transparency.
