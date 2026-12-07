@@ -41,7 +41,7 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_End(const SCENE next)
 {
-    m_Registering = next == SCENE_SCORE_ENTRY;
+    m_Registering = next == SCENE_NAME_ENTRY;
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {

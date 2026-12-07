@@ -74,7 +74,7 @@ static M_RESULT M_Frame(const uint16_t keys)
 // Ends into the name entry and begins again from it, with keys held.
 static M_RESULT M_Resume(const uint16_t keys)
 {
-    g_SceneGameOver.end(SCENE_SCORE_ENTRY);
+    g_SceneGameOver.end(SCENE_NAME_ENTRY);
     M_Latch(keys);
     CHECK(IS_OK(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
     return M_Result();

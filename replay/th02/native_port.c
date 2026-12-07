@@ -122,7 +122,7 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH02_COLUMN_buttons] = native->buttons;
     const SCENE scene = g_SceneStack->scenes[0];
     if (scene != SCENE_LOGO && scene != SCENE_TITLE
-        && scene != SCENE_SCORE_BROWSE && scene != SCENE_MUSIC_ROOM) {
+        && scene != SCENE_HIGH_SCORES && scene != SCENE_MUSIC_ROOM) {
         const bool ending = *g_ProgramKind == PROGRAM_ENDING;
         row[TH02_COLUMN_program] = ending ? 4 : 3;
         if (ending) {

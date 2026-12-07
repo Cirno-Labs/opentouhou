@@ -7,7 +7,6 @@
 #include "th02/high_scores.h"
 #include "th02/input.h"
 #include "th02/performance.h"
-#include "th02/scenes/high_scores.h"
 #include "th02/scenes/pause.h"
 #include "th02/score.h"
 #include "th02/session.h"
@@ -118,7 +117,7 @@ static void M_UpdateHeld(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    if (from == SCENE_SCORE_ENTRY) {
+    if (from == SCENE_NAME_ENTRY) {
         m_Held = true;
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     } else {

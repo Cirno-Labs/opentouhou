@@ -170,6 +170,7 @@ test(
     'fakes/score.c',
     'fakes/high_scores.c',
     'fakes/scenes/high_scores.c',
+    'fakes/scenes/name_entry.c',
     'fakes/scripts.c',
     'fakes/sprites.c',
     implicit_include_directories: false,

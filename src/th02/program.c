@@ -189,7 +189,7 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
         return PROGRAM_MAIN;
     case SCENE_ENDING:
         return PROGRAM_ENDING;
-    case SCENE_SCORE_ENTRY:
+    case SCENE_NAME_ENTRY:
         return m_Program.program;
     default:
         return PROGRAM_OPENING;

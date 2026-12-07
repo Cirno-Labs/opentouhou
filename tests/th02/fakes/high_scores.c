@@ -1,5 +1,7 @@
 #include "th02/high_scores.h"
 
+#include "tests/th02/fakes/fake.h"
+
 // A fake th02/high_scores.c: every recorded clear queues a save, which
 // HighScores_FlushSaves hands to Saves_SaveHighScores.
 
@@ -38,4 +40,10 @@ RESULT HighScores_FlushSaves(void)
     }
     m_SavePending = false;
     return Saves_SaveHighScores(nullptr, &m_HighScores);
+}
+
+int32_t HighScores_GetMainScore(int32_t internal_score, uint16_t continues)
+{
+    Fake_Called("HighScores_GetMainScore");
+    return (int32_t)Fake_GetReturn("HighScores_GetMainScore", 0);
 }

@@ -2,10 +2,10 @@
 
 #include "th02/display/text.h"
 #include "th02/gameplay.h"
+#include "th02/high_scores.h"
 #include "th02/hud.h"
 #include "th02/input.h"
 #include "th02/player.h"
-#include "th02/scenes/high_scores.h"
 #include "th02/score.h"
 #include "th02/session.h"
 #include "th02/wait.h"
@@ -244,7 +244,7 @@ static RESULT M_Begin(SCENE)
 // Keeps the state for the return from the name entry.
 static void M_End(const SCENE next)
 {
-    if (next != SCENE_SCORE_ENTRY) {
+    if (next != SCENE_NAME_ENTRY) {
         M_Clear();
     }
 }
