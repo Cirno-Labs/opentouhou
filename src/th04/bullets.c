@@ -510,7 +510,7 @@ static void M_DrawPellets(void)
         pellet->first = address;
         pellet->second = ((uint16_t)left & 7) * 8;
     }
-    const uint8_t *const rows = Patterns_GetPellet(true);
+    const uint8_t *const rows = Patterns_GetPelletRows(true);
     for (size_t i = 0; i < m_Bullets.pellet_count; i++) {
         const PELLET *const pellet = &m_Bullets.pellets[i];
         uint16_t address = pellet->first;

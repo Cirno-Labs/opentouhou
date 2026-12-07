@@ -15,15 +15,15 @@ TEST(score_digits_use_top_down_masks)
 TEST(pellet_preshifts_retain_transfer_cel_dots)
 {
     for (uint8_t shift = 0; shift < 16; shift++) {
-        const uint32_t *const solid = Patterns_GetPellet(0, shift);
+        const uint32_t *const solid = Patterns_GetShiftedPellet(0, shift);
         CHECK_EQ_INT(solid[0], 0x3c000000u >> shift);
         CHECK_EQ_INT(solid[1], 0xff000000u >> shift);
-        const uint32_t *const transfer = Patterns_GetPellet(1, shift);
+        const uint32_t *const transfer = Patterns_GetShiftedPellet(1, shift);
         CHECK_EQ_INT(transfer[0], 0x18000000u >> shift);
         if (shift != 6 && shift != 14) {
             CHECK_EQ_INT(transfer[1], transfer[2]);
         }
     }
-    CHECK_EQ_INT(Patterns_GetPellet(1, 6)[2], 0x01040000);
-    CHECK_EQ_INT(Patterns_GetPellet(1, 14)[2], 0x00010400);
+    CHECK_EQ_INT(Patterns_GetShiftedPellet(1, 6)[2], 0x01040000);
+    CHECK_EQ_INT(Patterns_GetShiftedPellet(1, 14)[2], 0x00010400);
 }

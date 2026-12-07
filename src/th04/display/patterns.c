@@ -68,7 +68,7 @@ const uint8_t *Patterns_GetSpark(const uint8_t cel)
     return m_Sparks[cel];
 }
 
-const uint8_t *Patterns_GetPellet(const bool bottom)
+const uint8_t *Patterns_GetPelletRows(const bool bottom)
 {
     return bottom ? m_PelletBottom[0] : m_PelletTop[0];
 }
