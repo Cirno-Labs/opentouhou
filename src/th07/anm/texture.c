@@ -417,7 +417,7 @@ RESULT Anm_CopyTextureRect(
     return result;
 }
 
-bool Anm_SetPendingCopy(
+bool Anm_RequestScreenCopy(
     const int32_t slot, const GFX_RECT source, const GFX_RECT dest)
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
@@ -429,7 +429,7 @@ bool Anm_SetPendingCopy(
     return true;
 }
 
-RESULT Anm_DoPendingCopy(void)
+RESULT Anm_MakeScreenCopy(void)
 {
     const M_PENDING_COPY copy = m_PendingCopy;
     m_PendingCopy.slot = -1;

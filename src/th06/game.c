@@ -43,7 +43,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     Note_Draw();
     const CHAIN_RUN run = Chain_RunCalc();
     GameTime_Resume();
-    Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_WARNING);
+    Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_WARNING);
     if (run == CHAIN_RUN_RESET) {
         Game_Shutdown();
         return Result_Log(Game_Init(), LOG_LEVEL_ERROR);

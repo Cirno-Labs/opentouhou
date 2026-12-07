@@ -93,7 +93,7 @@ static void M_Setup(void)
 static void M_Teardown(void)
 {
     Anm_Shutdown();
-    Result_Ignore(Anm_DoPendingCopy());
+    Result_Ignore(Anm_MakeScreenCopy());
     GfxRecorder_Stop();
 }
 

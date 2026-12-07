@@ -309,14 +309,14 @@ static RESULT M_CopyBackBuffer(const int32_t slot, const GFX_RECT rectangle)
     return result;
 }
 
-void Anm_SetPendingCopy(const int32_t slot, const GFX_RECT rectangle)
+void Anm_RequestScreenCopy(const int32_t slot, const GFX_RECT rectangle)
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
     m_PendingTexture = slot;
     m_PendingRectangle = rectangle;
 }
 
-RESULT Anm_DoPendingCopy(void)
+RESULT Anm_MakeScreenCopy(void)
 {
     if (m_PendingTexture < 0) {
         return OK;

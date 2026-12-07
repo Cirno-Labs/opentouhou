@@ -106,7 +106,7 @@ static void M_Setup(void)
 static void M_Teardown(void)
 {
     Anm_Shutdown();
-    Result_Ignore(Anm_DoPendingCopy());
+    Result_Ignore(Anm_MakeScreenCopy());
     GfxRecorder_Stop();
 }
 
@@ -193,7 +193,7 @@ TEST(pause_opens_ten_lines_and_runs_resume_at_once)
     CHECK_EQ_INT(M_Color(1), COLOR_WHITE);
     CHECK_EQ_INT(M_Color(2), M_PAUSE_DIM);
     CHECK_EQ_INT(M_Color(3), M_PAUSE_DIM);
-    CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
+    CHECK(Anm_RequestScreenCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     M_Teardown();
 }
 
@@ -422,7 +422,7 @@ TEST(pause_capture_copies_the_play_area_scaled_to_the_sprite)
     sprite.height = 500.0f;
     Anm_SetSpriteEntry(0, &sprite);
     CHECK_EQ_INT(M_Open(), CHAIN_CONTINUE);
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     CHECK_EQ_INT(M_TexturePixel(3, 5), 0xff0000ff);
     CHECK_EQ_INT(M_TexturePixel(502, 5), 0xff0000ff);
@@ -444,12 +444,12 @@ TEST(pause_retries_opening_while_a_copy_is_pending)
 {
     M_Setup();
     fake_Ascii.state.capture_background = true;
-    CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
+    CHECK(Anm_RequestScreenCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     M_Open();
     // The sprites wait unstepped, so none has taken its interrupt.
     CHECK_EQ_INT(M_Draw(), 8);
     CHECK(M_Width(0) == 16.0f);
-    Result_Ignore(Anm_DoPendingCopy());
+    Result_Ignore(Anm_MakeScreenCopy());
     M_Update(0);
     M_Draw();
     CHECK(M_Width(1) == 4.0f);
@@ -461,7 +461,7 @@ TEST(pause_without_a_renderer_opens_with_no_copy)
     M_SetUpWith(false);
     fake_Ascii.state.capture_background = true;
     M_Open();
-    CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
+    CHECK(Anm_RequestScreenCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     Anm_Shutdown();
-    Result_Ignore(Anm_DoPendingCopy());
+    Result_Ignore(Anm_MakeScreenCopy());
 }

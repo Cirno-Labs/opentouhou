@@ -975,11 +975,11 @@ static void M_CheckCopied(const int32_t slot)
 
 TEST(a_pending_copy_refuses_another_until_it_is_made)
 {
-    CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
-    CHECK(!Anm_SetPendingCopy(201, m_CopySource, m_CopyDest));
-    CHECK(IS_OK(Anm_DoPendingCopy()));
-    CHECK(Anm_SetPendingCopy(201, m_CopySource, m_CopyDest));
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(Anm_RequestScreenCopy(200, m_CopySource, m_CopyDest));
+    CHECK(!Anm_RequestScreenCopy(201, m_CopySource, m_CopyDest));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
+    CHECK(Anm_RequestScreenCopy(201, m_CopySource, m_CopyDest));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
 }
 
 TEST(a_pending_copy_scales_the_screen_into_dest)
@@ -987,13 +987,13 @@ TEST(a_pending_copy_scales_the_screen_into_dest)
     GfxRecorder_Start();
     M_SetScreen(m_CopySource);
     CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 0);
-    CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(Anm_RequestScreenCopy(200, m_CopySource, m_CopyDest));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     M_CheckCopied(200);
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     Anm_FreeTexture(200);
     GfxRecorder_Stop();
@@ -1006,8 +1006,8 @@ TEST(a_pending_copy_shrinks_the_screen_with_a_dithered_triangle_filter)
     GfxRecorder_Start();
     M_SetScreen(source);
     CHECK(IS_OK(Anm_CreateTexture(200, 8, 8, ANM_TEXTURE_R5G6B5)));
-    CHECK(Anm_SetPendingCopy(200, source, dest));
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(Anm_RequestScreenCopy(200, source, dest));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
     IMAGE expected = M_Gradient(source.width, source.height);
     Image_DownsampleTriangleDithered(
         &expected, dest.width, dest.height, IMAGE_DEPTH_RGB8,
@@ -1022,11 +1022,11 @@ TEST(a_pending_copy_into_a_texture_not_loaded_does_nothing)
 {
     GfxRecorder_Start();
     M_SetScreen(m_CopySource);
-    CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(Anm_RequestScreenCopy(200, m_CopySource, m_CopyDest));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 0);
-    CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(Anm_RequestScreenCopy(200, m_CopySource, m_CopyDest));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
     GfxRecorder_Stop();
 }
 
@@ -1034,16 +1034,16 @@ TEST(a_failed_pending_copy_is_dropped)
 {
     GfxRecorder_Start();
     CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
-    CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
-    CHECK(!Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_INFO));
+    CHECK(Anm_RequestScreenCopy(200, m_CopySource, m_CopyDest));
+    CHECK(!Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_INFO));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
     M_SetScreen(m_CopySource);
-    CHECK(IS_OK(Anm_DoPendingCopy()));
+    CHECK(IS_OK(Anm_MakeScreenCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
-    CHECK(Anm_SetPendingCopy(200, (GFX_RECT) { 638, 0, 4, 3 }, m_CopyDest));
-    CHECK(!Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_INFO));
-    CHECK(Anm_SetPendingCopy(200, m_CopySource, (GFX_RECT) { 6, 4, 8, 6 }));
-    CHECK(!Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_INFO));
+    CHECK(Anm_RequestScreenCopy(200, (GFX_RECT) { 638, 0, 4, 3 }, m_CopyDest));
+    CHECK(!Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_INFO));
+    CHECK(Anm_RequestScreenCopy(200, m_CopySource, (GFX_RECT) { 6, 4, 8, 6 }));
+    CHECK(!Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_INFO));
     CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(200))->pixels[0], 0);
     Anm_FreeTexture(200);
     GfxRecorder_Stop();
@@ -1053,7 +1053,7 @@ static int32_t m_ReadsInCalc;
 
 static CHAIN_STATUS M_RequestCopy(void *const arg)
 {
-    CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
+    CHECK(Anm_RequestScreenCopy(200, m_CopySource, m_CopyDest));
     return CHAIN_CONTINUE;
 }
 

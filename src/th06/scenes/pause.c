@@ -95,7 +95,7 @@ static bool M_Moved(void)
 
 static void M_StartBackground(ANM_VM *const background)
 {
-    Anm_SetPendingCopy(3, (GFX_RECT) { 32, 16, 384, 448 });
+    Anm_RequestScreenCopy(3, (GFX_RECT) { 32, 16, 384, 448 });
     Anm_StartScript(background, 0x718);
     background->pos = (VEC3) { 32.0f, 16.0f, 0.0f };
 }

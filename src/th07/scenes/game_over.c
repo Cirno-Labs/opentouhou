@@ -90,7 +90,7 @@ static bool M_StartBackground(ANM_VM *const background)
         };
     }
     if (Gfx_IsStarted()
-        && !Anm_SetPendingCopy(4, (GFX_RECT) { 32, 16, 384, 448 }, dest)) {
+        && !Anm_RequestScreenCopy(4, (GFX_RECT) { 32, 16, 384, 448 }, dest)) {
         return false;
     }
     background->pos = (VEC3) { 32.0f, 16.0f, 0.0f };

@@ -689,7 +689,7 @@ TEST(the_next_stage_lays_the_tiles_out)
     CHECK_EQ_INT(g_Gui->loading.snapshot.pending_interrupt, 1);
     CHECK_EQ_INT(g_Gui->loading.icon.sprite, -1);
     // The snapshot's copy is pending.
-    CHECK(!Anm_SetPendingCopy(
+    CHECK(!Anm_RequestScreenCopy(
         M_SNAPSHOT_TEXTURE_SLOT, (GFX_RECT) {}, (GFX_RECT) {}));
     M_TearDown();
 }
