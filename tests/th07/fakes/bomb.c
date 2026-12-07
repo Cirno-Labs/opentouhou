@@ -57,7 +57,7 @@ void Bomb_AddClearCircle(
     fake_Bomb.circle_count++;
 }
 
-void Bomb_Draw(const ANM_DRAW *const draw, const VEC3 player_pos)
+void Bomb_Draw(const VEC3 player_pos, const ANM_DRAW *const draw)
 {
     fake_Bomb.draw_count++;
 }

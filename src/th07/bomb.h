@@ -3,6 +3,8 @@
 #include "th07/anm.h"
 #include "th07/effect.h"
 #include "th07/item.h"
+#include "th07/session.h"
+#include "th07/strings.h"
 
 #include "core/math/vec.h"
 #include "stg/timer.h"
@@ -13,13 +15,22 @@
 // bomb moves its parts, sets the damage boxes and clear areas that act
 // this frame, keeps the player invulnerable and ends after its duration.
 // Parts move and timers run at GameTime_GetSpeed. The clear areas also hold
-// those of a Border break.
+// those of a Border break. Each character's bombs sit in bomb/,
+// one strategy per shot type and focus.
 
 #define BOMB_PART_COUNT 0x80
 #define BOMB_SPRITE_COUNT 8 // per part
 #define BOMB_TRAIL_COUNT 0x20
 #define BOMB_DAMAGE_BOX_COUNT 0x60
 #define BOMB_CLEAR_AREA_COUNT 0x60
+// The x of the homing target when there is none, or less.
+#define BOMB_NO_TARGET -100.0f
+// The frame on which a bomb starts to shake the screen.
+#define BOMB_SHAKE_FRAME 60
+// The states of a part.
+#define BOMB_PART_FREE 0
+#define BOMB_PART_FLYING 1
+#define BOMB_PART_BURST 2
 
 // Holds one of the parts that a bomb moves.
 typedef struct {
@@ -89,7 +100,29 @@ typedef struct {
     // and the bomb sets those that act in that frame.
     BOMB_DAMAGE_BOX damage_boxes[BOMB_DAMAGE_BOX_COUNT];
     BOMB_CLEAR_AREA clear_areas[BOMB_CLEAR_AREA_COUNT];
+    // The player position and homing target that the running Bomb_Start,
+    // Bomb_Update or Bomb_Draw got.
+    VEC3 player_pos;
+    VEC3 target;
+    // What the running bomb asks of the player, from its start.
+    int32_t invulnerable_frames;
+    float speed_scale;
+    bool flat_star_score;
 } BOMB;
+
+// One bomb of a shot type and focus: the sprite beside its name, its name,
+// and the hooks that run it for a frame and draw it.
+typedef struct {
+    int32_t portrait;
+    STRING name;
+    void (*update)(BOMB *bomb);
+    void (*draw)(BOMB *bomb, const ANM_DRAW *draw);
+} BOMB_STRATEGY;
+
+// Each character's bombs, by shot_type * 2 + focused.
+extern const BOMB_STRATEGY g_BombReimu[SHOT_TYPE_COUNT * 2];
+extern const BOMB_STRATEGY g_BombMarisa[SHOT_TYPE_COUNT * 2];
+extern const BOMB_STRATEGY g_BombSakuya[SHOT_TYPE_COUNT * 2];
 
 extern const BOMB *const g_Bomb;
 
@@ -97,7 +130,8 @@ extern const BOMB *const g_Bomb;
 void Bomb_Reset(void);
 
 // Starts the bomb of g_Session->run.shot_index, the focused one with
-// focused, and runs its first frame, as Bomb_Update does.
+// focused, and runs its first frame, as Bomb_Update does. Unlike th06's,
+// the original has a focused bomb for each shot type.
 BOMB_RESULT Bomb_Start(bool focused, VEC3 player_pos, VEC3 target);
 
 // Takes the cherry drain on a frame that the bomb timer ticks, then runs
@@ -125,5 +159,38 @@ void Bomb_AddClearCircle(
 
 // Tints the stage over the first and last 60 frames of the running bomb,
 // then places its sprites in the play area, with the player at player_pos,
-// and draws them with draw.
-void Bomb_Draw(const ANM_DRAW *draw, VEC3 player_pos);
+// and draws them with draw. Unlike th06's, the original draws the bomb in
+// the player's drawing pass, so draw comes from the caller.
+void Bomb_Draw(VEC3 player_pos, const ANM_DRAW *draw);
+
+// Shows the name of the running bomb, for a strategy's first frame.
+void Bomb_ShowName(void);
+
+// Returns whether the bomb's timer ticked to frame this frame.
+bool Bomb_HasTickedTo(const BOMB *bomb, int32_t frame);
+
+// Returns whether the bomb runs its first frame.
+bool Bomb_IsStarting(const BOMB *bomb);
+
+// Ends the bomb once its duration is over, and returns whether it did.
+bool Bomb_EndIfOver(BOMB *bomb);
+
+// Ticks the bomb's timer at GameTime_GetSpeed, at the end of a strategy's
+// frame.
+void Bomb_FinishFrame(BOMB *bomb);
+
+// Sets the cherry drain of each frame to share of the cherry, less on the
+// harder difficulties, over the duration, in tens and at least minimum over
+// the duration.
+void Bomb_SetDrain(BOMB *bomb, int32_t minimum, float share);
+
+// Sets the first free clear area, else the last, to a box of width and
+// height at pos for this frame, and returns it.
+BOMB_CLEAR_AREA *Bomb_AddClearArea(
+    BOMB *bomb, VEC3 pos, float width, float height, ITEM_TYPE item);
+
+// Moves vm to pos in the play area, at depth 0.
+void Bomb_Place(ANM_VM *vm, VEC3 pos);
+
+// Turns vm to angle.
+void Bomb_Turn(ANM_VM *vm, float angle);

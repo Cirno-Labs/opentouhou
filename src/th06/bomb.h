@@ -1,6 +1,8 @@
 #pragma once
 
 #include "th06/anm.h"
+#include "th06/session.h"
+#include "th06/strings.h"
 
 #include "core/math/vec.h"
 #include "stg/timer.h"
@@ -10,12 +12,17 @@
 // Runs the bombs of the four shot types: the orbs of Reimu A, the pillars
 // of Reimu B, the stars of Marisa A and the beam of Marisa B. Each bomb
 // sets the boxes that damage enemies and clear bullets, keeps the player
-// invulnerable, and ends after its duration.
+// invulnerable, and ends after its duration. Each character's bombs sit in
+// bomb/, one strategy per shot type.
 
 #define BOMB_PART_COUNT 8
 #define BOMB_SPRITE_COUNT 32
 #define BOMB_DAMAGE_BOX_COUNT 32
 #define BOMB_CLEAR_AREA_COUNT 16
+// The x of the homing target when there is none, or less.
+#define BOMB_NO_TARGET -100.0f
+// The frame on which a bomb starts to shake the screen.
+#define BOMB_SHAKE_FRAME 60
 
 // Holds one of the parts that a bomb moves: the orbs of Reimu A, the
 // pillars of Reimu B, the stars of Marisa A. For an orb of Reimu A, state
@@ -66,7 +73,27 @@ typedef struct {
     // and the bomb sets those that act in that frame.
     BOMB_DAMAGE_BOX damage_boxes[BOMB_DAMAGE_BOX_COUNT];
     BOMB_CLEAR_AREA clear_areas[BOMB_CLEAR_AREA_COUNT];
+    // The player position and homing target that the running Bomb_Start,
+    // Bomb_Update or Bomb_Draw got.
+    VEC3 player_pos;
+    VEC3 target;
+    // What the running bomb asks of the player, from its start.
+    int32_t invulnerable_frames;
+    float speed_scale;
 } BOMB;
+
+// One shot type's bomb: the sprite beside its name, its name, and the
+// hooks that run it for a frame and draw it.
+typedef struct {
+    int32_t portrait;
+    STRING name;
+    void (*update)(BOMB *bomb);
+    void (*draw)(BOMB *bomb, const ANM_DRAW *draw);
+} BOMB_STRATEGY;
+
+// Each character's bombs, by shot_type.
+extern const BOMB_STRATEGY g_BombReimu[SHOT_TYPE_COUNT];
+extern const BOMB_STRATEGY g_BombMarisa[SHOT_TYPE_COUNT];
 
 extern const BOMB *const g_Bomb;
 
@@ -98,3 +125,23 @@ int32_t Bomb_DamageEnemy(VEC3 min, VEC3 max, int32_t *hits);
 // Records the active bomb, with the player at player_pos, and updates its
 // sprite positions.
 void Bomb_Draw(VEC3 player_pos);
+
+// Shows the name of the run's bomb, for a strategy's first frame.
+void Bomb_ShowName(void);
+
+// Returns whether the bomb runs its first frame.
+bool Bomb_IsStarting(const BOMB *bomb);
+
+// Ends the bomb once its duration is over, and returns whether it did.
+bool Bomb_EndIfOver(BOMB *bomb);
+
+// Returns whether the bomb sets its boxes this frame: on the frames that
+// are not a multiple of every.
+bool Bomb_IsBoxFrame(const BOMB *bomb, int32_t every);
+
+// Ticks the bomb's timer, at the end of a strategy's frame.
+void Bomb_FinishFrame(BOMB *bomb);
+
+// Moves vm to pos in the play area, at depth 0, offset by the vm's
+// pos_offset with offset.
+void Bomb_Place(ANM_VM *vm, VEC3 pos, bool offset);
