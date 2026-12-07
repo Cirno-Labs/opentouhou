@@ -106,7 +106,7 @@ static RESULT M_Init(void)
         Arena_Allocator(&m_Arena), gameplay->music.songs, MUSIC_SONG_COUNT,
         &gameplay->effects));
     Gameplay_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
-    MUST(Scene_Register());
+    MUST(Scene_Register(SCENE_LOGO, nullptr));
     MUST(Present_Init(Arena_Allocator(&m_Arena)));
     m_Initialized = true;
     return OK;
