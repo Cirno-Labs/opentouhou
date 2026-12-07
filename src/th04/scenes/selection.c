@@ -168,7 +168,7 @@ static void M_CharacterBegin(void)
     M_CharacterPicture();
     Video_CopyPage(0);
     m_Selection.phase = SELECTION_CHARACTER_FADE;
-    Fade_Begin(&m_Selection.fade, PALETTE_BLACK_IN, 1);
+    Fade_Begin(&m_Selection.fade, PALETTE_FADE_FROM_BLACK, 1);
 }
 
 static void M_ShotBegin(void)
@@ -193,14 +193,14 @@ static void M_ShotBegin(void)
     M_ShotTitles();
     Video_CopyPage(0);
     m_Selection.phase = SELECTION_SHOT_FADE;
-    Fade_Begin(&m_Selection.fade, PALETTE_WHITE_IN, 1);
+    Fade_Begin(&m_Selection.fade, PALETTE_FADE_FROM_WHITE, 1);
 }
 
 static void M_Leave(const bool cancelled)
 {
     m_Selection.cancelled = cancelled;
     m_Selection.phase = SELECTION_LEAVE;
-    Fade_Begin(&m_Selection.fade, PALETTE_BLACK_OUT, 1);
+    Fade_Begin(&m_Selection.fade, PALETTE_FADE_TO_BLACK, 1);
 }
 
 static void M_Actions(void)

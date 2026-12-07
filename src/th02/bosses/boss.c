@@ -359,7 +359,7 @@ static bool M_TalkUpdate(
         }
         ASSERT(talk->place != nullptr);
         talk->place(boss);
-        M_TalkFade(PALETTE_WHITE_OUT, BOSS_TALK_WHITE_OUT);
+        M_TalkFade(PALETTE_FADE_TO_WHITE, BOSS_TALK_WHITE_OUT);
     }
     if (m_Flow.phase == BOSS_TALK_WHITE_OUT) {
         if (!Wait_Ready(&m_Talk.wait)) {
@@ -371,7 +371,7 @@ static bool M_TalkUpdate(
             M_Music(session->stage);
             m_Flow.music_started = true;
         }
-        M_TalkFade(PALETTE_WHITE_IN, BOSS_TALK_WHITE_IN);
+        M_TalkFade(PALETTE_FADE_FROM_WHITE, BOSS_TALK_WHITE_IN);
     }
     if (m_Flow.phase == BOSS_TALK_WHITE_IN) {
         if (!Wait_Ready(&m_Talk.wait)) {

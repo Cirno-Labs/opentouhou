@@ -46,7 +46,7 @@ static void M_FadeUpdate(void)
 static RESULT M_FadeBegin(const SCENE from)
 {
     Audio_FadeSong(4);
-    Fade_Begin(&m_MainFade, PALETTE_BLACK_OUT, 16);
+    Fade_Begin(&m_MainFade, PALETTE_FADE_TO_BLACK, 16);
     M_FadeUpdate();
     return OK;
 }

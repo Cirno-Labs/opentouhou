@@ -10,7 +10,7 @@ static const int16_t m_Targets[] = { 100, 0, 100, 200 };
 void Fade_Begin(
     FADE *const fade, const PALETTE_FADE_KIND kind, const int16_t speed)
 {
-    ASSERT(kind >= PALETTE_BLACK_IN && kind <= PALETTE_WHITE_OUT);
+    ASSERT(kind >= PALETTE_FADE_FROM_BLACK && kind <= PALETTE_FADE_TO_WHITE);
     memset(fade, 0, sizeof(*fade));
     fade->tone = m_Starts[kind];
     Palette_SetToneQuiet(fade->tone);

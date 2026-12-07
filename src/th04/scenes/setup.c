@@ -212,7 +212,7 @@ void Setup_Begin(const SETUP_ASSETS *const assets)
     Palette_Show();
     Draw_Picture(&assets->picture, 0, 0, UINT16_MAX);
     Video_CopyPage(0);
-    Fade_Begin(&m_Setup.fade, PALETTE_BLACK_IN, 1);
+    Fade_Begin(&m_Setup.fade, PALETTE_FADE_FROM_BLACK, 1);
 }
 
 SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
@@ -292,7 +292,7 @@ SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
                 m_Setup.sound_effects = m_Setup.selection;
                 m_Setup.sound_effects_committed = true;
                 m_Setup.phase = SETUP_FADE_OUT;
-                Fade_Begin(&m_Setup.fade, PALETTE_BLACK_OUT, 1);
+                Fade_Begin(&m_Setup.fade, PALETTE_FADE_TO_BLACK, 1);
             }
             break;
         case SETUP_BETWEEN:

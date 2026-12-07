@@ -518,7 +518,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Palette_SetTone(0);
             Draw_OpaqueSprite(
                 &m_Gameplay.assets->eyes[m_Gameplay.eye], 0, 32, 112);
-            Fade_Begin(&m_Gameplay.fade, PALETTE_BLACK_IN, 1);
+            Fade_Begin(&m_Gameplay.fade, PALETTE_FADE_FROM_BLACK, 1);
             m_Gameplay.phase = GAMEPLAY_EYE_FADE;
             break;
         case GAMEPLAY_EYE_FADE:
@@ -536,7 +536,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (Wait_Count2() < 128) {
                 return OK;
             }
-            Fade_Begin(&m_Gameplay.fade, PALETTE_BLACK_OUT, 1);
+            Fade_Begin(&m_Gameplay.fade, PALETTE_FADE_TO_BLACK, 1);
             m_Gameplay.phase = GAMEPLAY_STAGE_FADE;
             break;
         case GAMEPLAY_STAGE_FADE:
@@ -585,7 +585,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                         break;
                     }
                 }
-                Fade_Begin(&m_Gameplay.fade, PALETTE_BLACK_OUT, 10);
+                Fade_Begin(&m_Gameplay.fade, PALETTE_FADE_TO_BLACK, 10);
                 m_Gameplay.phase = GAMEPLAY_DEMO_FADE;
                 break;
             }

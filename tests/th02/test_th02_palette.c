@@ -96,7 +96,8 @@ TEST(positive_fades_wait_for_alignment_and_the_full_requested_edge_count)
     const int16_t starts[] = { 0, 100, 200, 100 };
     const int16_t targets[] = { 100, 0, 100, 200 };
     const int16_t speeds[] = { 1, 2, 10, INT16_MAX };
-    for (int kind = PALETTE_BLACK_IN; kind <= PALETTE_WHITE_OUT; kind++) {
+    const int last = PALETTE_FADE_TO_WHITE;
+    for (int kind = PALETTE_FADE_FROM_BLACK; kind <= last; kind++) {
         for (size_t speed = 0; speed < sizeof(speeds) / sizeof(speeds[0]);
              speed++) {
             Palette_Init(Video_SetDac);
@@ -132,7 +133,7 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
         Palette_Init(Video_SetDac);
         M_ClearVideo(7, 123);
         PALETTE_FADE fade;
-        Palette_BeginFade(&fade, PALETTE_BLACK_IN, speeds[speed]);
+        Palette_BeginFade(&fade, PALETTE_FADE_FROM_BLACK, speeds[speed]);
         Palette_SetColor(7, 0, 0, 255);
         CHECK_EQ_INT(g_Video->palette[7].red, 123);
         CHECK(Palette_FadeVSync(&fade));
@@ -145,7 +146,7 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
     Palette_Init(Video_SetDac);
     M_ClearVideo(0, 0);
     PALETTE_FADE fade;
-    Palette_BeginFade(&fade, PALETTE_BLACK_IN, 2);
+    Palette_BeginFade(&fade, PALETTE_FADE_FROM_BLACK, 2);
     for (int edge = 1; edge <= 17; edge++) {
         Palette_SetColor(7, 0, 0x53, 0xff);
         CHECK(!Palette_FadeVSync(&fade));

@@ -577,7 +577,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 return events;
             }
             Audio_FadeSong(16);
-            Palette_BeginFade(&m_Ending.fade, PALETTE_BLACK_OUT, 4);
+            Palette_BeginFade(&m_Ending.fade, PALETTE_FADE_TO_BLACK, 4);
             Wait_BeginEdge(&m_Ending.edge);
             m_Ending.phase = ENDING_BLACK_OUT;
             break;

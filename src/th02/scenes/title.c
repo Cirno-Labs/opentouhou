@@ -217,7 +217,7 @@ static TITLE_EVENTS M_ScreenUpdate(void)
     case TITLE_FADE_BEGIN:
         Palette_Import(m_Screen.assets->menu_palette);
         Palette_Show();
-        Palette_BeginFade(&m_Screen.fade, PALETTE_WHITE_IN, 6);
+        Palette_BeginFade(&m_Screen.fade, PALETTE_FADE_FROM_WHITE, 6);
         events.wait = TITLE_WAIT_VSYNC;
         events.count = 1;
         m_Screen.phase = TITLE_FADE;

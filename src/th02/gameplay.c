@@ -137,7 +137,7 @@ static bool M_DemoInput(void)
                 return true;
             }
             m_Gameplay.demo_fading = true;
-            Wait_Fade(&m_Gameplay.wait, PALETTE_BLACK_OUT, 10);
+            Wait_Fade(&m_Gameplay.wait, PALETTE_FADE_TO_BLACK, 10);
         }
         if (!Wait_Ready(&m_Gameplay.wait)) {
             return false;

@@ -101,7 +101,7 @@ static void M_Start(
     Palette_Show();
     Draw_Sprite(&assets->logo, 0, 352, 300, false, false);
     Audio_StartSong();
-    M_Fade(WINNER_BLACK_IN, PALETTE_BLACK_IN, 2);
+    M_Fade(WINNER_BLACK_IN, PALETTE_FADE_FROM_BLACK, 2);
 }
 
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
@@ -153,7 +153,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 Palette_Show();
                 M_Measure(WINNER_FLASH, 11, 4);
             } else {
-                M_Fade(WINNER_WHITE_IN, PALETTE_WHITE_IN, 1);
+                M_Fade(WINNER_WHITE_IN, PALETTE_FADE_FROM_WHITE, 1);
             }
             break;
         case WINNER_LOGO:
@@ -193,7 +193,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             const bool pressed = (input->single | input->players[0]) != 0;
             m_Winner.input_locked &= pressed;
             if (pressed && !m_Winner.input_locked) {
-                M_Fade(WINNER_BLACK_OUT, PALETTE_BLACK_OUT, 1);
+                M_Fade(WINNER_BLACK_OUT, PALETTE_FADE_TO_BLACK, 1);
             } else {
                 Wait_Delay(&m_Winner.wait, 1);
             }

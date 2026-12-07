@@ -176,7 +176,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             } else {
                 Session_PrepareScore();
                 Audio_FadeSong(4);
-                Fade_Begin(&m_GameOver.fade, PALETTE_BLACK_OUT, 4);
+                Fade_Begin(&m_GameOver.fade, PALETTE_FADE_TO_BLACK, 4);
                 m_GameOver.phase = GAME_OVER_BLACKOUT;
             }
             break;

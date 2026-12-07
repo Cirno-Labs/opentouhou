@@ -259,7 +259,7 @@ static RESULT M_Update(void)
             Audio_StopSong();
             MUST(Audio_LoadSong(MUSIC_STAFF));
             Audio_StartSong();
-            Fade_Begin(&m_Staff.fade, PALETTE_BLACK_IN, 12);
+            Fade_Begin(&m_Staff.fade, PALETTE_FADE_FROM_BLACK, 12);
             m_Staff.phase = STAFF_FIRST_FADE;
             break;
         case STAFF_FIRST_FADE:
@@ -302,7 +302,7 @@ static RESULT M_Update(void)
             if (!M_Dissolve(STAFF_TWO, STAFF_DIAGONAL, 192, 128, 288, 200)) {
                 return OK;
             }
-            Fade_Begin(&m_Staff.fade, PALETTE_BLACK_OUT, 4);
+            Fade_Begin(&m_Staff.fade, PALETTE_FADE_TO_BLACK, 4);
             m_Staff.phase = STAFF_CHANGE_FADE_OUT;
             break;
         case STAFF_CHANGE_FADE_OUT:
@@ -311,7 +311,7 @@ static RESULT M_Update(void)
             }
             M_FreeSlots();
             M_Background(2);
-            Fade_Begin(&m_Staff.fade, PALETTE_BLACK_IN, 4);
+            Fade_Begin(&m_Staff.fade, PALETTE_FADE_FROM_BLACK, 4);
             m_Staff.phase = STAFF_CHANGE_FADE_IN;
             break;
         case STAFF_CHANGE_FADE_IN:
@@ -398,7 +398,7 @@ static RESULT M_Update(void)
             break;
         case STAFF_FINISH:
             M_FreeSlots();
-            Fade_Begin(&m_Staff.fade, PALETTE_BLACK_OUT, 4);
+            Fade_Begin(&m_Staff.fade, PALETTE_FADE_TO_BLACK, 4);
             m_Staff.phase = STAFF_LAST_FADE;
             break;
         case STAFF_LAST_FADE:

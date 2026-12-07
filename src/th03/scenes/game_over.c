@@ -90,7 +90,7 @@ static void M_Over(void)
     Audio_StopSong();
     Audio_LoadSong(MUSIC_GAME_OVER);
     Audio_StartSong();
-    M_Fade(GAME_OVER_BLACK_IN, PALETTE_BLACK_IN);
+    M_Fade(GAME_OVER_BLACK_IN, PALETTE_FADE_FROM_BLACK);
 }
 
 static void M_Start(const GAME_OVER_ASSETS *const assets)
@@ -107,7 +107,7 @@ static void M_Start(const GAME_OVER_ASSETS *const assets)
         M_Background(&assets->continuing);
         M_Choices();
         M_Credits();
-        M_Fade(GAME_OVER_CHOICE_IN, PALETTE_BLACK_IN);
+        M_Fade(GAME_OVER_CHOICE_IN, PALETTE_FADE_FROM_BLACK);
     }
 }
 
@@ -184,13 +184,13 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 return events;
             }
             Audio_FadeSong(3);
-            M_Fade(GAME_OVER_CHOICE_OUT, PALETTE_BLACK_OUT);
+            M_Fade(GAME_OVER_CHOICE_OUT, PALETTE_FADE_TO_BLACK);
             return events;
         case GAME_OVER_MEASURE:
             if (!Wait_MeasureReady(&m_GameOver.wait, Audio_GetSongMeasure())) {
                 return events;
             }
-            M_Fade(GAME_OVER_BLACK_OUT, PALETTE_BLACK_OUT);
+            M_Fade(GAME_OVER_BLACK_OUT, PALETTE_FADE_TO_BLACK);
             break;
         case GAME_OVER_DONE:
             events.result = m_GameOver.result;

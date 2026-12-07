@@ -324,16 +324,16 @@ static void M_Command(
         }
         break;
     case CUTSCENE_BLACK_IN:
-        M_Fade(PALETTE_BLACK_IN, op->value);
+        M_Fade(PALETTE_FADE_FROM_BLACK, op->value);
         break;
     case CUTSCENE_BLACK_OUT:
-        M_Fade(PALETTE_BLACK_OUT, op->value);
+        M_Fade(PALETTE_FADE_TO_BLACK, op->value);
         break;
     case CUTSCENE_WHITE_IN:
-        M_Fade(PALETTE_WHITE_IN, op->value);
+        M_Fade(PALETTE_FADE_FROM_WHITE, op->value);
         break;
     case CUTSCENE_WHITE_OUT:
-        M_Fade(PALETTE_WHITE_OUT, op->value);
+        M_Fade(PALETTE_FADE_TO_WHITE, op->value);
         break;
     case CUTSCENE_MUSIC_FADE:
         Audio_FadeSong((int8_t)op->value);

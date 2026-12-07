@@ -171,7 +171,7 @@ static void M_BeginFlash(void)
     Session_SelectCharacter(
         m_Select.player,
         (uint8_t)(state->selected[m_Select.player] * 2 + 1 + m_Select.palette));
-    Palette_BeginFade(&m_Select.flash, PALETTE_WHITE_IN, 1);
+    Palette_BeginFade(&m_Select.flash, PALETTE_FADE_FROM_WHITE, 1);
     Wait_BeginEdge(&m_Select.flash_edge);
     state->phase = SELECT_CONFIRM;
 }

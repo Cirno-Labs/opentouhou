@@ -1461,12 +1461,12 @@ static void M_Post(BOSS_TALK *const talk)
     ASSERT(m_MimaTalk.operation < ARRAY_SIZE(m_Post));
     const M_OPERATION operation = m_Post[m_MimaTalk.operation];
     if (operation.kind == M_FLASH) {
-        M_Fade(talk, PALETTE_WHITE_OUT, 0, MIMA_TALK_FLASH_FORCE);
+        M_Fade(talk, PALETTE_FADE_TO_WHITE, 0, MIMA_TALK_FLASH_FORCE);
     } else if (operation.kind == M_DELAY) {
         m_MimaTalk.operation++;
         M_Delay(talk, operation.frames, MIMA_TALK_POST_RUN);
     } else if (operation.kind == M_WHITE_OUT) {
-        M_Fade(talk, PALETTE_WHITE_OUT, operation.frames, MIMA_TALK_DONE);
+        M_Fade(talk, PALETTE_FADE_TO_WHITE, operation.frames, MIMA_TALK_DONE);
     }
 }
 
@@ -1560,7 +1560,7 @@ static bool M_RunScript(
             if (m_MimaTalk.continues != 0) {
                 talk->runtime.box += 17;
             }
-            M_Fade(talk, PALETTE_WHITE_OUT, 1, MIMA_TALK_WINGED_BEGIN);
+            M_Fade(talk, PALETTE_FADE_TO_WHITE, 1, MIMA_TALK_WINGED_BEGIN);
             break;
         case MIMA_TALK_WINGED_BEGIN:
             Draw_ClipSetPlayfield();
@@ -1569,7 +1569,7 @@ static bool M_RunScript(
             Player_DrawScene(patterns);
             M_Effect(10, false);
             Boss_DrawBorder(patterns);
-            M_Fade(talk, PALETTE_WHITE_IN, 3, MIMA_TALK_WINGED);
+            M_Fade(talk, PALETTE_FADE_FROM_WHITE, 3, MIMA_TALK_WINGED);
             break;
         case MIMA_TALK_WINGED:
             Audio_SwitchSong(MUSIC_MIMA);
@@ -1602,7 +1602,7 @@ static bool M_RunScript(
             }
             if (m_MimaTalk.continues != 0) {
                 Audio_FadeSong(10);
-                M_Fade(talk, PALETTE_WHITE_OUT, 10, MIMA_TALK_FORM_END);
+                M_Fade(talk, PALETTE_FADE_TO_WHITE, 10, MIMA_TALK_FORM_END);
             } else {
                 M_SelectPatterns(patterns, &assets->mima, MIMA_BANK_SECOND);
                 Dialogue_SlideOut(sequence);
@@ -1631,7 +1631,7 @@ static bool M_RunScript(
         case MIMA_TALK_FLASH_FORCE:
             M_Effect(5, true);
             m_MimaTalk.operation++;
-            M_Fade(talk, PALETTE_WHITE_IN, 0, MIMA_TALK_POST_RUN);
+            M_Fade(talk, PALETTE_FADE_FROM_WHITE, 0, MIMA_TALK_POST_RUN);
             break;
         case MIMA_TALK_FADE:
         case MIMA_TALK_DELAY:

@@ -97,7 +97,7 @@ static M_EVENTS M_Start(const bool both_cpu, const INPUT_FRAME *const input)
     M_EVENTS events = { .result = M_WAIT };
     if (both_cpu) {
         m_Pause.phase = PAUSE_FADE;
-        Palette_BeginFade(&m_Pause.fade, PALETTE_BLACK_OUT, 1);
+        Palette_BeginFade(&m_Pause.fade, PALETTE_FADE_TO_BLACK, 1);
     } else {
         M_Beep();
         m_Pause.phase = PAUSE_RELEASE;

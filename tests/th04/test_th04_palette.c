@@ -69,7 +69,7 @@ TEST(fades_admit_irq_waits_and_keep_their_local_tone)
     Wait_BeginApplication();
     Wait_BeginProgram();
     FADE fade;
-    Fade_Begin(&fade, PALETTE_BLACK_IN, 1);
+    Fade_Begin(&fade, PALETTE_FADE_FROM_BLACK, 1);
     CHECK(!Fade_Update(&fade));
     Wait_VSync();
     CHECK(!Fade_Update(&fade));

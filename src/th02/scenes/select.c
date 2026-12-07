@@ -336,7 +336,7 @@ static void M_Step(const uint16_t keys)
             return;
         }
         if (wait == SHOT_SELECT_FADE_OUT) {
-            Palette_BeginFade(&m_Select.fade, PALETTE_BLACK_OUT, 1);
+            Palette_BeginFade(&m_Select.fade, PALETTE_FADE_TO_BLACK, 1);
             m_Select.stage = M_FADE_OUT;
             Wait_Edge(&m_Select.wait);
             return;
@@ -363,7 +363,7 @@ static RESULT M_Begin(SCENE)
     M_BeginRender(
         m_Select.assets,
         g_Session->stage == STAGE_EXTRA ? clears.extra : clears.game);
-    Palette_BeginFade(&m_Select.fade, PALETTE_BLACK_IN, 2);
+    Palette_BeginFade(&m_Select.fade, PALETTE_FADE_FROM_BLACK, 2);
     Wait_Edge(&m_Select.wait);
     return OK;
 }

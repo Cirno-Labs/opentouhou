@@ -107,7 +107,7 @@ static RESULT M_Menu(void)
     }
     if (events.main_iteration && m_Opening.idle >= 640) {
         Session_PrepareDemo();
-        Fade_Begin(&m_Opening.demo_fade, PALETTE_BLACK_OUT, 1);
+        Fade_Begin(&m_Opening.demo_fade, PALETTE_FADE_TO_BLACK, 1);
         m_Opening.phase = OPENING_DEMO_FADE;
         return OK;
     }
