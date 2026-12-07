@@ -57,7 +57,7 @@ typedef struct {
     const SESSION *session;
     WAIT wait;
     PALETTE_FADE fade;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     ENDING_PHASE phase;
     STAFF_PHASE staff;
     FLAKE flakes[80];
@@ -455,7 +455,7 @@ static void M_DrawFrame(const INPUT_FRAME *const input)
         m_Ending.key_held = keys != 0;
     }
     M_Snow();
-    if (m_Ending.auto_adjust && g_WaitVSync->count1 > 1) {
+    if (m_Ending.auto_adjust && Wait_Frames() > 1) {
         m_Ending.alpha_requested = false;
         m_Ending.limit = 50;
         m_Ending.auto_adjust = false;
@@ -578,15 +578,15 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             Audio_FadeSong(16);
             Palette_BeginFade(&m_Ending.fade, PALETTE_BLACK_OUT, 4);
-            m_Ending.edge = g_WaitVSync->edges;
+            Wait_BeginEdge(&m_Ending.edge);
             m_Ending.phase = ENDING_BLACK_OUT;
             break;
         }
         case ENDING_BLACK_OUT:
-            if (m_Ending.edge == g_WaitVSync->edges) {
+            if (!Wait_EdgeReady(&m_Ending.edge)) {
                 return events;
             }
-            m_Ending.edge = g_WaitVSync->edges;
+            Wait_BeginEdge(&m_Ending.edge);
             if (!Palette_FadeVSync(&m_Ending.fade)) {
                 return events;
             }
@@ -610,7 +610,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 events.sensed |= m_Ending.staff == STAFF_VERDICT;
                 M_DrawFrame(input);
             }
-            if (g_WaitVSync->count1 == 0) {
+            if (Wait_Frames() == 0) {
                 return events;
             }
             M_Present();

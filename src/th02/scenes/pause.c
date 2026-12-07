@@ -195,7 +195,7 @@ static RESULT M_Begin(SCENE)
 
 static void M_Update(void)
 {
-    if (g_WaitVSync->count1 >= 1) {
+    if (Wait_Frames() >= 1) {
         M_Run(0);
     }
 }

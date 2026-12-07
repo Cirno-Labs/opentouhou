@@ -15,7 +15,7 @@
 typedef struct {
     ZUN_LOGO1 logo;
     // The reference VSyncs counted by the last update.
-    uint64_t edges;
+    VSYNC_WAIT edge;
     // VSyncs left before the next step.
     uint8_t wait;
 } M_LOGO;
@@ -35,7 +35,7 @@ static void M_Draw(void)
 static RESULT M_Begin(SCENE)
 {
     memset(&m_Logo, 0, sizeof(m_Logo));
-    m_Logo.edges = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Logo.edge);
     Video_BeginLogo(&m_Logo.logo);
     M_Draw();
     return OK;
@@ -43,8 +43,8 @@ static RESULT M_Begin(SCENE)
 
 static void M_Update(void)
 {
-    const bool edge = g_WaitVSync->edges != m_Logo.edges;
-    m_Logo.edges = g_WaitVSync->edges;
+    const bool edge = Wait_EdgeReady(&m_Logo.edge);
+    Wait_BeginEdge(&m_Logo.edge);
     if (!edge || --m_Logo.wait != 0) {
         return;
     }

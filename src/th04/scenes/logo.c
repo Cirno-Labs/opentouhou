@@ -253,7 +253,7 @@ bool Logo_Update(const INPUT_SAMPLE *const sample)
             M_Draw(sample);
             break;
         case LOGO_WAIT:
-            if (g_WaitVSync->count1 < 2) {
+            if (Wait_Frames() < 2) {
                 return false;
             }
             M_FinishFrame();

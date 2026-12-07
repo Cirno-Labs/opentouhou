@@ -186,7 +186,7 @@ static bool M_Dissolve(
     }
     while (true) {
         if (m_Staff.dissolve.waiting) {
-            if (g_WaitVSync->count1 < 2) {
+            if (Wait_Frames() < 2) {
                 return false;
             }
             Wait_ResetFrame();

@@ -36,7 +36,7 @@ typedef struct {
     const PI_IMAGE *picture;
     WAIT wait;
     PALETTE_FADE fade;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     CUTSCENE_PHASE phase;
     CUTSCENE_AFTER after;
     int32_t command;
@@ -239,7 +239,7 @@ static void M_After(const uint16_t keys)
 static void M_Fade(const PALETTE_FADE_KIND kind, const uint16_t speed)
 {
     m_Cutscene.phase = CUTSCENE_FADING;
-    m_Cutscene.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Cutscene.edge);
     Palette_BeginFade(&m_Cutscene.fade, kind, speed);
 }
 
@@ -507,10 +507,10 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             M_After(keys);
             break;
         case CUTSCENE_FADING:
-            if (m_Cutscene.edge == g_WaitVSync->edges) {
+            if (!Wait_EdgeReady(&m_Cutscene.edge)) {
                 return events;
             }
-            m_Cutscene.edge = g_WaitVSync->edges;
+            Wait_BeginEdge(&m_Cutscene.edge);
             if (!Palette_FadeVSync(&m_Cutscene.fade)) {
                 return events;
             }

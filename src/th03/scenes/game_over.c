@@ -40,7 +40,7 @@ typedef struct {
     const GAME_OVER_ASSETS *assets;
     WAIT wait;
     PALETTE_FADE fade;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     GAME_OVER_PHASE phase;
     M_RESULT result;
     bool selected;
@@ -54,7 +54,7 @@ static const CLIP m_Screen = { 0, 0, 639, 399 };
 static void M_Fade(const GAME_OVER_PHASE phase, const PALETTE_FADE_KIND kind)
 {
     m_GameOver.phase = phase;
-    m_GameOver.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_GameOver.edge);
     Palette_BeginFade(&m_GameOver.fade, kind, 1);
 }
 
@@ -120,10 +120,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         case GAME_OVER_CHOICE_OUT:
         case GAME_OVER_BLACK_IN:
         case GAME_OVER_BLACK_OUT:
-            if (m_GameOver.edge == g_WaitVSync->edges) {
+            if (!Wait_EdgeReady(&m_GameOver.edge)) {
                 return events;
             }
-            m_GameOver.edge = g_WaitVSync->edges;
+            Wait_BeginEdge(&m_GameOver.edge);
             if (!Palette_FadeVSync(&m_GameOver.fade)) {
                 return events;
             }

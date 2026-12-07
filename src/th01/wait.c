@@ -51,6 +51,16 @@ void Wait_ResetFrame(void)
     m_VSync.count1 = 0;
 }
 
+uint16_t Wait_Frames(void)
+{
+    return m_VSync.count1;
+}
+
+uint64_t Wait_HostTicks(void)
+{
+    return m_VSync.ticks;
+}
+
 void Wait_BeginEdge(VSYNC_WAIT *const wait)
 {
     wait->edge = m_VSync.edges;

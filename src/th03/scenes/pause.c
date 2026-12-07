@@ -33,7 +33,7 @@ typedef struct {
 typedef struct {
     PAUSE_PHASE phase;
     PALETTE_FADE fade;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     bool both_cpu;
     // The input the battle resumes with.
     INPUT_FRAME input;
@@ -105,17 +105,17 @@ static M_EVENTS M_Start(const bool both_cpu, const INPUT_FRAME *const input)
         M_Step(input->single);
         Wait_ResetFrame();
     }
-    m_Pause.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Pause.edge);
     return events;
 }
 
 static M_EVENTS M_Poll(const INPUT_FRAME *const input)
 {
     M_EVENTS events = { .result = M_WAIT };
-    if (m_Pause.edge == g_WaitVSync->edges) {
+    if (!Wait_EdgeReady(&m_Pause.edge)) {
         return events;
     }
-    m_Pause.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Pause.edge);
     events.result = M_Step(input->single);
     events.sensed = events.result != M_RESUME && !m_Pause.both_cpu;
     if (events.result == M_WAIT && !m_Pause.both_cpu) {

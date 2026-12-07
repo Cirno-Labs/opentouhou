@@ -62,6 +62,22 @@ void Wait_ResetFrame(void);
 // Clears only the stage-setup counter, preserving cadence and count1.
 void Wait_ResetCount2(void);
 
+// Returns count1, the VSyncs since the last Wait_ResetFrame.
+uint16_t Wait_Frames(void);
+
+// Captures the current edge serial.
+void Wait_BeginEdge(VSYNC_WAIT *wait);
+
+// Reports whether a VSync has come since Wait_BeginEdge, whatever the
+// counters hold.
+bool Wait_EdgeReady(const VSYNC_WAIT *wait);
+
+// Returns count2, the VSyncs since the last Wait_ResetCount2.
+uint16_t Wait_Count2(void);
+
+// Returns the host ticks since the application began.
+uint64_t Wait_HostTicks(void);
+
 // Waits frames VSyncs; clears count1 even for zero frames.
 void Wait_Delay(WAIT *wait, uint16_t frames);
 

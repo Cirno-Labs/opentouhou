@@ -75,7 +75,7 @@ typedef struct {
     const TITLE_ASSETS *assets;
     WAIT wait;
     PALETTE_FADE fade;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     OPENING_PHASE phase;
     uint16_t idle_frame;
     int16_t box_left;
@@ -563,7 +563,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             if (++m_Opening.idle_frame > 520) {
                 Session_BeginDemo();
                 m_Opening.phase = OPENING_DEMO_FADE;
-                m_Opening.edge = g_WaitVSync->edges;
+                Wait_BeginEdge(&m_Opening.edge);
                 Wait_Cancel(&m_Opening.wait);
                 Palette_BeginFade(&m_Opening.fade, PALETTE_BLACK_OUT, 1);
                 return events;
@@ -662,10 +662,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             return events;
         }
         case OPENING_DEMO_FADE:
-            if (m_Opening.edge == g_WaitVSync->edges) {
+            if (!Wait_EdgeReady(&m_Opening.edge)) {
                 return events;
             }
-            m_Opening.edge = g_WaitVSync->edges;
+            Wait_BeginEdge(&m_Opening.edge);
             if (Palette_FadeVSync(&m_Opening.fade)) {
                 m_Opening.phase = OPENING_HANDOFF;
                 events.action = M_DEMO;

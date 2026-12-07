@@ -37,6 +37,21 @@ void Wait_ResetFrame(void)
     m_VSync.count1 = 0;
 }
 
+uint16_t Wait_Frames(void)
+{
+    return m_VSync.count1;
+}
+
+void Wait_BeginEdge(VSYNC_WAIT *const wait)
+{
+    wait->edge = m_VSync.edges;
+}
+
+bool Wait_EdgeReady(const VSYNC_WAIT *const wait)
+{
+    return wait->edge != m_VSync.edges;
+}
+
 void Wait_Cancel(WAIT *const wait)
 {
     memset(wait, 0, sizeof(*wait));

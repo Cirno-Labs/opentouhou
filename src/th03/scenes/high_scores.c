@@ -43,7 +43,7 @@ static struct {
     const SESSION *session;
     PALETTE_FADE fade;
     HIGH_SCORES_PHASE phase;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     uint32_t seed;
     int16_t holds[4];
     int8_t place;
@@ -302,7 +302,7 @@ static void M_Start(
     m_Scores.assets = assets;
     m_Scores.list = &high_scores->lists[session->options.difficulty];
     m_Scores.session = session;
-    m_Scores.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Scores.edge);
     m_Scores.seed = session->seed;
     m_Scores.place = M_Insert();
     m_Scores.name_first = true;
@@ -351,10 +351,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         events.complete = true;
         return events;
     }
-    if (m_Scores.edge == g_WaitVSync->edges) {
+    if (!Wait_EdgeReady(&m_Scores.edge)) {
         return events;
     }
-    m_Scores.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Scores.edge);
     if (m_Scores.phase == HIGH_SCORES_FADE_IN
         || m_Scores.phase == HIGH_SCORES_FADE_OUT) {
         if (!Palette_FadeVSync(&m_Scores.fade)) {
