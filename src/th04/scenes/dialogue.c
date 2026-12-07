@@ -249,12 +249,12 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         Fade_Begin(
             &m_Dialogue.fade,
             command->kind == DIALOGUE_BLACK_IN //
-                ? PALETTE_BLACK_IN
+                ? PALETTE_FADE_FROM_BLACK
                 : command->kind == DIALOGUE_BLACK_OUT //
-                    ? PALETTE_BLACK_OUT
-                    : command->kind == DIALOGUE_WHITE_IN //
-                        ? PALETTE_WHITE_IN
-                        : PALETTE_WHITE_OUT,
+                    ? PALETTE_FADE_TO_BLACK
+                    : command->kind == DIALOGUE_WHITE_IN
+                        ? PALETTE_FADE_FROM_WHITE
+                        : PALETTE_FADE_TO_WHITE,
             m_Dialogue.values[0]);
         m_Dialogue.phase = DIALOGUE_FADING;
         break;

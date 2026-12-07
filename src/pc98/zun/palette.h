@@ -23,10 +23,10 @@ typedef struct {
 extern const PALETTE_STATE *const g_Palette;
 
 typedef enum {
-    PALETTE_BLACK_IN,
-    PALETTE_BLACK_OUT,
-    PALETTE_WHITE_IN,
-    PALETTE_WHITE_OUT,
+    PALETTE_FADE_FROM_BLACK,
+    PALETTE_FADE_TO_BLACK,
+    PALETTE_FADE_FROM_WHITE,
+    PALETTE_FADE_TO_WHITE,
 } PALETTE_FADE_KIND;
 
 typedef struct {

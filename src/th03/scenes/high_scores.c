@@ -332,7 +332,7 @@ static void M_Start(
                 320 + letter / 16 * 24);
         }
     }
-    Palette_BeginFade(&m_Scores.fade, PALETTE_BLACK_IN, 2);
+    Palette_BeginFade(&m_Scores.fade, PALETTE_FADE_FROM_BLACK, 2);
 }
 
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
@@ -402,7 +402,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         if (m_Scores.fade_music) {
             Audio_FadeSong(16);
         }
-        Palette_BeginFade(&m_Scores.fade, PALETTE_BLACK_OUT, 2);
+        Palette_BeginFade(&m_Scores.fade, PALETTE_FADE_TO_BLACK, 2);
         m_Scores.phase = HIGH_SCORES_FADE_OUT;
     } else {
         Wait_ResetFrame();

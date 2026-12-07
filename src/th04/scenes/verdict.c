@@ -324,7 +324,7 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
             Palette_Show();
             Draw_Picture(&m_Verdict.assets->data->picture, 0, 0, UINT16_MAX);
             Video_CopyPage(0);
-            Fade_Begin(&m_Verdict.fade, PALETTE_BLACK_IN, 4);
+            Fade_Begin(&m_Verdict.fade, PALETTE_FADE_FROM_BLACK, 4);
             m_Verdict.phase = VERDICT_FADE_IN;
             break;
         case VERDICT_FADE_IN:
@@ -366,7 +366,7 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
             if (g_Input->actions == 0) {
                 m_Verdict.phase = VERDICT_PRESS_POLL;
             } else {
-                Fade_Begin(&m_Verdict.fade, PALETTE_BLACK_OUT, 2);
+                Fade_Begin(&m_Verdict.fade, PALETTE_FADE_TO_BLACK, 2);
                 m_Verdict.phase = VERDICT_FADE_OUT;
             }
             break;

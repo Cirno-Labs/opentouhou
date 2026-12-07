@@ -565,7 +565,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 m_Opening.phase = OPENING_DEMO_FADE;
                 Wait_BeginEdge(&m_Opening.edge);
                 Wait_Cancel(&m_Opening.wait);
-                Palette_BeginFade(&m_Opening.fade, PALETTE_BLACK_OUT, 1);
+                Palette_BeginFade(&m_Opening.fade, PALETTE_FADE_TO_BLACK, 1);
                 return events;
             }
             m_Opening.reveal = m_Opening.keys != 0;

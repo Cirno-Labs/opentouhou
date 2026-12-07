@@ -123,7 +123,7 @@ void Title_Begin(const TITLE_ASSETS *const assets, const bool demo)
     Video_CopyPage(0);
     Palette_Import(assets->slides[0].palette);
     Palette_Show();
-    Fade_Begin(&m_Title.fade, PALETTE_BLACK_IN, 4);
+    Fade_Begin(&m_Title.fade, PALETTE_FADE_FROM_BLACK, 4);
 }
 
 RESULT Title_Update(bool *const complete)

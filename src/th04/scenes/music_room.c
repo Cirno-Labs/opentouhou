@@ -252,7 +252,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 Audio_FadeSong(16);
                 Video_ShowPage(0);
                 Video_AccessPage(0);
-                Fade_Begin(&m_Music.fade, PALETTE_BLACK_OUT, 1);
+                Fade_Begin(&m_Music.fade, PALETTE_FADE_TO_BLACK, 1);
                 m_Music.phase = MUSIC_EXIT_FADE;
             }
             break;

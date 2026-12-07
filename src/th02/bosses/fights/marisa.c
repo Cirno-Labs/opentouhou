@@ -1611,7 +1611,7 @@ static bool M_TalkUpdate(
                 assets->marisa.combat.next != 0 ? &assets->marisa : nullptr,
                 true);
             M_Place(boss);
-            Wait_Fade(&talk->wait, PALETTE_WHITE_OUT, 1);
+            Wait_Fade(&talk->wait, PALETTE_FADE_TO_WHITE, 1);
             m_TalkPhase = MARISA_TALK_WHITE_OUT;
             break;
         case MARISA_TALK_WHITE_OUT:
@@ -1624,7 +1624,7 @@ static bool M_TalkUpdate(
             Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Audio_UpdateEffects();
             Boss_DrawBorder(patterns);
-            Wait_Fade(&talk->wait, PALETTE_WHITE_IN, 1);
+            Wait_Fade(&talk->wait, PALETTE_FADE_FROM_WHITE, 1);
             m_TalkPhase = MARISA_TALK_WHITE_IN;
             break;
         case MARISA_TALK_WHITE_IN:

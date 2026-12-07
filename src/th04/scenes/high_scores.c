@@ -135,7 +135,7 @@ static RESULT M_Browse(const SCORES_PHASE phase)
     Palette_SetTone(0);
     HighScores_LoadRanking(m_Scores.rank);
     MUST(M_Render());
-    M_Fade(phase, PALETTE_BLACK_IN);
+    M_Fade(phase, PALETTE_FADE_FROM_BLACK);
     return OK;
 }
 
@@ -170,7 +170,7 @@ static RESULT M_Choose(const INPUT_SAMPLE *const sample)
     const uint16_t leave = GAME_KEY_OK | GAME_KEY_SHOT | GAME_KEY_CANCEL;
     if ((m_Scores.keys & leave) != 0) {
         Audio_FadeSong(1);
-        M_Fade(SCORES_EXIT_OUT, PALETTE_BLACK_OUT);
+        M_Fade(SCORES_EXIT_OUT, PALETTE_FADE_TO_BLACK);
     } else if ((m_Scores.keys & GAME_KEY_LEFT) != 0 && m_Scores.rank > 0) {
         m_Scores.rank--;
         MUST(M_Browse(SCORES_LEFT_IN));
@@ -200,7 +200,7 @@ static void M_ExitOut(void)
     Palette_Show();
     Draw_Picture(m_Scores.menu_background, 0, 0, UINT16_MAX);
     Video_CopyPage(0);
-    M_Fade(SCORES_EXIT_IN, PALETTE_BLACK_IN);
+    M_Fade(SCORES_EXIT_IN, PALETTE_FADE_FROM_BLACK);
 }
 
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
@@ -219,13 +219,13 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MUST(Audio_LoadSong(MUSIC_NAME));
             Audio_StartSong();
             Audio_FadeSong(-128);
-            M_Fade(SCORES_ENTRY_OUT, PALETTE_BLACK_OUT);
+            M_Fade(SCORES_ENTRY_OUT, PALETTE_FADE_TO_BLACK);
             break;
         case SCORES_ENTRY_OUT:
             m_Scores.rank = m_Scores.configured_rank;
             HighScores_LoadRanking(m_Scores.rank);
             MUST(M_Render());
-            M_Fade(SCORES_ENTRY_IN, PALETTE_BLACK_IN);
+            M_Fade(SCORES_ENTRY_IN, PALETTE_FADE_FROM_BLACK);
             break;
         case SCORES_ENTRY_IN:
         case SCORES_RIGHT_IN:

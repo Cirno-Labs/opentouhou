@@ -104,7 +104,7 @@ static void M_FinishFrame(void)
     if (++m_Logo.frame < 170) {
         m_Logo.phase = LOGO_DRAW;
     } else {
-        Fade_Begin(&m_Logo.fade, PALETTE_BLACK_OUT, 1);
+        Fade_Begin(&m_Logo.fade, PALETTE_FADE_TO_BLACK, 1);
         m_Logo.phase = LOGO_FADE;
     }
 }

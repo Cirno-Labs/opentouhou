@@ -148,7 +148,7 @@ static void M_Start(
         M_Text(&assets->titles[character], player == 0 ? 80 : 336, 292);
         M_Text(&assets->names[character], player == 0 ? 128 : 384, 308);
     }
-    M_Fade(STAGE_INTRO_BLACK_IN, PALETTE_BLACK_IN);
+    M_Fade(STAGE_INTRO_BLACK_IN, PALETTE_FADE_FROM_BLACK);
 }
 
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
@@ -168,7 +168,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 return events;
             }
         }
-        M_Fade(STAGE_INTRO_WHITE_OUT, PALETTE_WHITE_OUT);
+        M_Fade(STAGE_INTRO_WHITE_OUT, PALETTE_FADE_TO_WHITE);
         return events;
     }
     if (!Wait_EdgeReady(&m_Intro.edge)) {
@@ -191,7 +191,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     case STAGE_INTRO_WHITE_OUT:
         Video_AccessPage(0);
         Video_Clear();
-        M_Fade(STAGE_INTRO_WHITE_IN, PALETTE_WHITE_IN);
+        M_Fade(STAGE_INTRO_WHITE_IN, PALETTE_FADE_FROM_WHITE);
         break;
     case STAGE_INTRO_WHITE_IN:
         Text_Clear(TEXT_BLACK | TEXT_REVERSE);

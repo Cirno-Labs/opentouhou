@@ -146,7 +146,7 @@ static RESULT M_Back(void)
 static void M_Exit(void)
 {
     Text_Clear(0);
-    Fade_Begin(&m_NameEntry.fade, PALETTE_BLACK_OUT, 1);
+    Fade_Begin(&m_NameEntry.fade, PALETTE_FADE_TO_BLACK, 1);
     m_NameEntry.phase = NAME_ENTRY_FADE_OUT;
 }
 
@@ -270,7 +270,7 @@ static RESULT M_Start(void)
     Audio_StopSong();
     MUST(Audio_LoadSong(MUSIC_NAME));
     Audio_StartSong();
-    Fade_Begin(&m_NameEntry.fade, PALETTE_BLACK_IN, 2);
+    Fade_Begin(&m_NameEntry.fade, PALETTE_FADE_FROM_BLACK, 2);
     m_NameEntry.phase = NAME_ENTRY_FADE_IN;
     return OK;
 }

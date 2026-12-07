@@ -115,7 +115,7 @@ void Palette_SetOutput(const PALETTE_OUTPUT output)
 void Palette_BeginFade(
     PALETTE_FADE *const fade, const PALETTE_FADE_KIND kind, const int16_t speed)
 {
-    ASSERT(kind >= PALETTE_BLACK_IN && kind <= PALETTE_WHITE_OUT);
+    ASSERT(kind >= PALETTE_FADE_FROM_BLACK && kind <= PALETTE_FADE_TO_WHITE);
     const int16_t starts[] = { 0, 100, 200, 100 };
     const int16_t targets[] = { 100, 0, 100, 200 };
     memset(fade, 0, sizeof(*fade));

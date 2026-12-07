@@ -713,7 +713,7 @@ static bool M_UpdateCredits(
             return false;
 
         case CREDITS_BLACK_OUT:
-            Wait_Fade(&m_Credits.wait, PALETTE_BLACK_OUT, 4);
+            Wait_Fade(&m_Credits.wait, PALETTE_FADE_TO_BLACK, 4);
             m_Credits.phase = CREDITS_FADE;
             return false;
 
@@ -829,7 +829,7 @@ static void M_BeforeLine(void)
             M_StageStory(ENDING_IMAGE_STORY_3);
         }
         M_PictureStory(m_Story.route == ENDING_STORY_GOOD ? 0 : 1);
-        M_FadeStory(PALETTE_BLACK_IN, 1, STORY_LINE_BEGIN);
+        M_FadeStory(PALETTE_FADE_FROM_BLACK, 1, STORY_LINE_BEGIN);
     } else if (m_Story.route == ENDING_STORY_BAD) {
         if (line == 4) {
             M_PictureStory(2);
@@ -837,7 +837,7 @@ static void M_BeforeLine(void)
             m_Story.phase = STORY_SCROLL;
         } else if (line == 24) {
             M_StageStory(ENDING_IMAGE_STORY_2);
-            M_FadeStory(PALETTE_BLACK_OUT, 2, STORY_CHANGE_PICTURE);
+            M_FadeStory(PALETTE_FADE_TO_BLACK, 2, STORY_CHANGE_PICTURE);
         } else if (line == 31) {
             M_PictureStory(1);
         }
@@ -851,7 +851,7 @@ static void M_BeforeLine(void)
         } else if (line == 14) {
             M_RecolorImage(&m_Story.assets->images, ENDING_COLOR_STORY_3);
         } else if (line == 16 || line == 40 || line == 67 || line == 84) {
-            M_FadeStory(PALETTE_BLACK_OUT, 2, STORY_CHANGE_PICTURE);
+            M_FadeStory(PALETTE_FADE_TO_BLACK, 2, STORY_CHANGE_PICTURE);
         }
     }
 }
@@ -949,7 +949,7 @@ static bool M_UpdateStory(
             M_StoryMusic(MUSIC_END1);
             Palette_SetTone(0);
             M_StageStory(ENDING_IMAGE_STORY_1);
-            M_FadeStory(PALETTE_BLACK_IN, 2, STORY_INTRO_HOLD);
+            M_FadeStory(PALETTE_FADE_FROM_BLACK, 2, STORY_INTRO_HOLD);
             break;
 
         case STORY_INTRO_HOLD:
@@ -962,7 +962,7 @@ static bool M_UpdateStory(
             break;
 
         case STORY_INTRO_BLACK_OUT:
-            M_FadeStory(PALETTE_BLACK_OUT, 1, STORY_BEFORE_LINE);
+            M_FadeStory(PALETTE_FADE_TO_BLACK, 1, STORY_BEFORE_LINE);
             break;
 
         case STORY_BEFORE_LINE:
@@ -998,7 +998,7 @@ static bool M_UpdateStory(
                         : ENDING_IMAGE_STORY_5);
                 M_PictureStory(m_Story.line == 16 ? 0 : m_Story.shot);
             }
-            M_FadeStory(PALETTE_BLACK_IN, 2, STORY_LINE_BEGIN);
+            M_FadeStory(PALETTE_FADE_FROM_BLACK, 2, STORY_LINE_BEGIN);
             break;
 
         case STORY_SCROLL:
@@ -1010,13 +1010,13 @@ static bool M_UpdateStory(
             break;
 
         case STORY_WHITE_OUT:
-            M_FadeStory(PALETTE_WHITE_OUT, 1, STORY_CREDITS_MUSIC);
+            M_FadeStory(PALETTE_FADE_TO_WHITE, 1, STORY_CREDITS_MUSIC);
             break;
 
         case STORY_CREDITS_MUSIC:
             M_StoryMusic(MUSIC_ENDING);
             M_ClearText();
-            M_FadeStory(PALETTE_WHITE_IN, 4, STORY_MEASURE_BEGIN);
+            M_FadeStory(PALETTE_FADE_FROM_WHITE, 4, STORY_MEASURE_BEGIN);
             break;
 
         case STORY_MEASURE_BEGIN:
@@ -1142,7 +1142,7 @@ static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
         case VERDICT_PREPARE:
             M_DrawStage(&m_Verdict.assets->images, ENDING_IMAGE_VERDICT, true);
             Video_CopyPage(0);
-            M_FadeVerdict(PALETTE_BLACK_IN, 4, VERDICT_FADE_IN);
+            M_FadeVerdict(PALETTE_FADE_FROM_BLACK, 4, VERDICT_FADE_IN);
             return false;
 
         case VERDICT_FADE_IN:
@@ -1203,7 +1203,7 @@ static bool M_UpdateVerdict(const INPUT_SAMPLE *const input)
             if (!Wait_KeyReady(&m_Verdict.wait, Input_HasWaitKey(input))) {
                 return false;
             }
-            M_FadeVerdict(PALETTE_BLACK_OUT, 5, VERDICT_FADE_OUT);
+            M_FadeVerdict(PALETTE_FADE_TO_BLACK, 5, VERDICT_FADE_OUT);
             return false;
 
         case VERDICT_FADE_OUT:
@@ -1254,7 +1254,7 @@ static void M_FinishEnding(void)
     }
     M_ApplyImagePalette(&m_Ending.assets->images, ENDING_IMAGE_ALL_CLEAR);
     M_DrawImage(&m_Ending.assets->images, ENDING_IMAGE_ALL_CLEAR);
-    M_FadeEnding(PALETTE_BLACK_IN, 2);
+    M_FadeEnding(PALETTE_FADE_FROM_BLACK, 2);
     m_Ending.phase = ENDING_FINISH_IN;
 }
 
@@ -1372,7 +1372,7 @@ static bool M_Run(
 
         case ENDING_FINISH_KEY:
             if (Wait_KeyReady(&m_Ending.wait, Input_HasWaitKey(input))) {
-                M_FadeEnding(PALETTE_BLACK_OUT, 5);
+                M_FadeEnding(PALETTE_FADE_TO_BLACK, 5);
                 m_Ending.phase = ENDING_FINISH_OUT;
             }
             return false;
