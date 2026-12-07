@@ -9,6 +9,10 @@
 #include "pc98/zun/random.h"
 #include "shell/game.h"
 
+// Raised on each physical edge before the logical VSync counters advance;
+// data is nullptr.
+#define PROGRAM_EVENT_VSYNC "program/vsync"
+
 typedef struct {
     bool initialized;
     SESSION session;

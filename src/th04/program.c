@@ -7,7 +7,6 @@
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
 #include "th04/high_scores.h"
-#include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/scene.h"
 #include "th04/scenes/dialogue.h"
@@ -21,6 +20,7 @@
 #include "core/audio/device.h"
 #include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "pc98/present.h"
 #include "pc98/zun/palette.h"
 
@@ -226,7 +226,7 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
     MUST(Audio_Advance(endpoint));
     m_Program.serviced_time = endpoint;
     if (Wait_HostTick()) {
-        Hooks_CallOnVSync();
+        Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
         Wait_VSync();
     }
     M_Drain(quit);
