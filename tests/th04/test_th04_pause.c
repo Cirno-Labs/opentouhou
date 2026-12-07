@@ -2,6 +2,8 @@
 #include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
+#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/pause.h"
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
 #include "th04/input.h"
@@ -15,6 +17,14 @@ static const uint8_t m_EraseRows[] = { 12, 14, 15 };
 
 static unsigned m_Resumes;
 static bool m_Quit;
+
+// What a step of the pause scene chose, read from its notices: it closes
+// and resumes gameplay with the choice once the menu completes.
+typedef enum {
+    PAUSE_WAIT,
+    PAUSE_RESUME,
+    PAUSE_QUIT,
+} PAUSE_RESULT;
 
 void Gameplay_ResumePause(const bool quit)
 {
@@ -43,12 +53,12 @@ static void M_Prepare(const uint16_t inherited)
     Wait_BeginApplication();
     Wait_BeginProgram();
     Input_Keep(&(INPUT_FRAME) { .actions = inherited });
-    Pause_Begin(&m_Assets);
+    fake_Assets.pause = m_Assets;
 }
 
 static void M_End(void)
 {
-    Pause_End();
+    g_ScenePause.end(SCENE_GAMEPLAY);
     PauseAssets_Free(&m_Assets, &m_Memory.allocator);
     PauseAssets_Free(&m_Assets, &m_Memory.allocator);
     CHECK_EQ_INT(m_Memory.live_blocks, 0);
@@ -57,16 +67,44 @@ static void M_End(void)
     Text_ShutdownRam();
 }
 
+static PAUSE_RESULT M_Result(void)
+{
+    if (m_Resumes == 0) {
+        CHECK_EQ_INT(fake_Scene.notifies, 0);
+        return PAUSE_WAIT;
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
+    return m_Quit ? PAUSE_QUIT : PAUSE_RESUME;
+}
+
+// Begins the scene with sample, which runs its first update.
+static PAUSE_RESULT M_Begin(const INPUT_SAMPLE *const sample)
+{
+    fake_Scene.notifies = m_Resumes = 0;
+    Input_Store(sample);
+    CHECK(Result_Ignore(g_ScenePause.begin(SCENE_GAMEPLAY)));
+    return M_Result();
+}
+
+static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
+{
+    fake_Scene.notifies = m_Resumes = 0;
+    Input_Store(sample);
+    g_ScenePause.update();
+    return M_Result();
+}
+
 static PAUSE_RESULT M_Edge(const INPUT_SAMPLE *const sample)
 {
     Wait_VSync();
-    return Pause_Update(sample);
+    return M_Update(sample);
 }
 
 static void M_StartPress(void)
 {
     const INPUT_SAMPLE clear = {};
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Begin(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(M_Edge(&clear), PAUSE_WAIT);
 }
 
@@ -89,15 +127,15 @@ TEST(raw_release_uses_host_ticks_without_waiting_for_a_counted_irq)
     Wait_BeginProgram();
     Wait_VSync();
     CHECK_EQ_INT(g_Text->codes[12][26], 0);
-    CHECK_EQ_INT(Pause_Update(&held), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Begin(&held), PAUSE_WAIT);
     CHECK_EQ_INT(g_WaitVSync->count1, 1);
     CHECK_EQ_INT(g_WaitVSync->count2, 1);
     CHECK(g_Input->focus);
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     CHECK_EQ_INT(g_Text->codes[12][26], 0);
     CHECK(!Wait_HostTick());
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_WaitVSync->count2, 1);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
@@ -106,7 +144,7 @@ TEST(raw_release_uses_host_ticks_without_waiting_for_a_counted_irq)
     CHECK(!g_Input->focus);
     const VSYNC_COUNTERS before = *g_WaitVSync;
     const INPUT_FRAME input = *g_Input;
-    Pause_End();
+    g_ScenePause.end(SCENE_GAMEPLAY);
     CHECK_EQ_INT(memcmp(g_WaitVSync, &before, sizeof(before)), 0);
     CHECK_EQ_INT(memcmp(g_Input, &input, sizeof(input)), 0);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
@@ -126,7 +164,7 @@ TEST(q_wins_after_one_direction_toggle_and_retains_labels_and_latch)
         .ok = true,
         .focus = true,
     };
-    CHECK_EQ_INT(Pause_Update(&all), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Update(&all), PAUSE_WAIT);
     CHECK_EQ_INT(g_Input->actions, 0);
     CHECK_EQ_INT(M_Edge(&all), PAUSE_QUIT);
     CHECK_EQ_INT(g_Text->attributes[14][26], TEXT_YELLOW);
@@ -138,7 +176,7 @@ TEST(q_wins_after_one_direction_toggle_and_retains_labels_and_latch)
             | GAME_KEY_SHOT | GAME_KEY_OK);
     CHECK(g_Input->focus);
     const INPUT_SAMPLE clear = {};
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_QUIT);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_QUIT);
     CHECK(g_Input->focus);
     M_End();
 }
@@ -169,19 +207,18 @@ TEST(confirmed_quit_waits_for_raw_release_and_a_new_visit_resets_selection)
     CHECK_EQ_INT(M_Edge(&choose), PAUSE_WAIT);
     CHECK_EQ_INT(g_WaitVSync->count1, 1);
     CHECK_EQ_INT(g_Text->attributes[15][26], TEXT_WHITE | TEXT_UNDERLINE);
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_DOWN | GAME_KEY_OK);
     CHECK(!Wait_HostTick());
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_QUIT);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_QUIT);
     CHECK_EQ_INT(g_WaitVSync->count1, 1);
     M_CheckErased();
-    Pause_End();
-    Pause_Begin(&m_Assets);
+    g_ScenePause.end(SCENE_GAMEPLAY);
     M_StartPress();
     const INPUT_SAMPLE shot = { .shot = true };
     CHECK_EQ_INT(M_Edge(&shot), PAUSE_WAIT);
     CHECK(Wait_HostTick());
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_RESUME);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_RESUME);
     M_CheckErased();
     M_End();
 }
@@ -192,11 +229,11 @@ TEST(inactive_clock_uses_host_raw_poll_but_never_completes_menu_delay)
     Wait_EndProgram();
     const INPUT_SAMPLE held = { .cancel = true };
     const INPUT_SAMPLE clear = {};
-    CHECK_EQ_INT(Pause_Update(&held), PAUSE_WAIT);
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Begin(&held), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     CHECK(!Wait_HostTick());
-    CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(g_Input->actions, 0);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
     const INPUT_SAMPLE q = { .q = true };
@@ -225,8 +262,6 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
 {
     for (unsigned quit = 0; quit < 2; quit++) {
         M_Prepare(0);
-        Pause_End();
-        fake_Assets.pause = m_Assets;
         Input_Clear();
         fake_Scene.notifies = m_Resumes = 0;
         const INPUT_SAMPLE clear = {};
