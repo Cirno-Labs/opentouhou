@@ -1,22 +1,15 @@
 #pragma once
 
 #include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/pause.h"
 #include "th04/input.h"
 #include "th04/wait.h"
-
-typedef struct {
-    FONTS_TEXT blank_row;
-} PAUSE_ASSETS;
 
 typedef enum {
     PAUSE_WAIT,
     PAUSE_RESUME,
     PAUSE_QUIT,
 } PAUSE_RESULT;
-
-RESULT Pause_Load(
-    const TEXT_FONT *font, const ALLOCATOR *allocator, PAUSE_ASSETS *out);
-void Pause_Free(PAUSE_ASSETS *assets, const ALLOCATOR *allocator);
 
 // Borrows assets, the resident clock and the shared input latch until End.
 // Requires End before another Begin. Performs no input polling at entry.

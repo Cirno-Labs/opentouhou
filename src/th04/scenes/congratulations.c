@@ -21,10 +21,6 @@ typedef enum {
     CONGRATULATIONS_COMPLETE,
 } CONGRATULATIONS_PHASE;
 
-struct CONGRATULATIONS_DATA {
-    PI_IMAGE pictures[CHARACTER_COUNT][5];
-};
-
 static struct {
     const CONGRATULATIONS_ASSETS *assets;
     const PI_IMAGE *picture;
@@ -34,56 +30,6 @@ static struct {
     PALETTE_FADE fade;
     CONGRATULATIONS_PHASE phase;
 } m_Congratulations;
-
-static RESULT M_Load(
-    VFS *const files, const ALLOCATOR *const allocator,
-    CONGRATULATIONS_ASSETS *const out)
-{
-    CONGRATULATIONS_DATA *const data =
-        Allocator_AllocZ(allocator, sizeof(*data));
-    out->data = data;
-    for (size_t character = 0; character < CHARACTER_COUNT; character++) {
-        for (size_t rank = 0; rank < 5; rank++) {
-            char path[32];
-            snprintf(path, sizeof(path), "op/CONG%zu%zu.PI", character, rank);
-            PI_IMAGE *const picture = &data->pictures[character][rank];
-            MUST(Pictures_Load(files, path, allocator, picture));
-            FAIL_IF(
-                picture->width != VIDEO_WIDTH
-                    || picture->height != VIDEO_HEIGHT,
-                "Congratulations picture must be 640 by 400: %s", path);
-        }
-    }
-    return OK;
-}
-
-RESULT Congratulations_Load(
-    VFS *const files, const ALLOCATOR *const allocator,
-    CONGRATULATIONS_ASSETS *const out)
-{
-    memset(out, 0, sizeof(*out));
-    const RESULT result = M_Load(files, allocator, out);
-    if (!IS_OK(result)) {
-        Congratulations_Free(out, allocator);
-    }
-    return result;
-}
-
-void Congratulations_Free(
-    CONGRATULATIONS_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    ASSERT(m_Congratulations.assets != assets);
-    CONGRATULATIONS_DATA *const data = (CONGRATULATIONS_DATA *)assets->data;
-    if (data != nullptr) {
-        for (size_t character = 0; character < CHARACTER_COUNT; character++) {
-            for (size_t rank = 0; rank < 5; rank++) {
-                Pictures_Free(&data->pictures[character][rank], allocator);
-            }
-        }
-        Allocator_Free(allocator, data, sizeof(*data));
-    }
-    memset(assets, 0, sizeof(*assets));
-}
 
 void Congratulations_Begin(
     const CONGRATULATIONS_ASSETS *const assets, const SESSION *const session,

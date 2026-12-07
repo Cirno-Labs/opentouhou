@@ -69,7 +69,7 @@ static void M_End(const FAKE_ENDING_SCREEN screen)
     m_Screen = FAKE_ENDING_NONE;
 }
 
-RESULT Cutscene_Load(
+RESULT CutsceneAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     CUTSCENE_ASSETS *const out)
 {
@@ -79,7 +79,8 @@ RESULT Cutscene_Load(
     return OK;
 }
 
-void Cutscene_Free(CUTSCENE_ASSETS *const assets, const ALLOCATOR *allocator)
+void CutsceneAssets_Free(
+    CUTSCENE_ASSETS *const assets, const ALLOCATOR *allocator)
 {
     CHECK(m_Screen != FAKE_ENDING_CUTSCENE);
     memset(assets, 0, sizeof(*assets));
@@ -105,7 +106,7 @@ void Cutscene_End(void)
     M_End(FAKE_ENDING_CUTSCENE);
 }
 
-RESULT StaffRoll_Load(
+RESULT StaffRollAssets_Load(
     VFS *files, const ALLOCATOR *allocator, STAFF_ROLL_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
@@ -113,7 +114,8 @@ RESULT StaffRoll_Load(
     return OK;
 }
 
-void StaffRoll_Free(STAFF_ROLL_ASSETS *const assets, const ALLOCATOR *allocator)
+void StaffRollAssets_Free(
+    STAFF_ROLL_ASSETS *const assets, const ALLOCATOR *allocator)
 {
     CHECK(m_Screen != FAKE_ENDING_STAFF);
     memset(assets, 0, sizeof(*assets));
@@ -137,7 +139,7 @@ void StaffRoll_End(void)
     M_End(FAKE_ENDING_STAFF);
 }
 
-RESULT Verdict_Load(
+RESULT VerdictAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     VERDICT_ASSETS *const out)
 {
@@ -146,7 +148,8 @@ RESULT Verdict_Load(
     return OK;
 }
 
-void Verdict_Free(VERDICT_ASSETS *const assets, const ALLOCATOR *allocator)
+void VerdictAssets_Free(
+    VERDICT_ASSETS *const assets, const ALLOCATOR *allocator)
 {
     CHECK(m_Screen != FAKE_ENDING_VERDICT);
     memset(assets, 0, sizeof(*assets));
@@ -170,7 +173,7 @@ void Verdict_End(void)
     M_End(FAKE_ENDING_VERDICT);
 }
 
-RESULT Congratulations_Load(
+RESULT CongratulationsAssets_Load(
     VFS *files, const ALLOCATOR *allocator, CONGRATULATIONS_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
@@ -180,7 +183,7 @@ RESULT Congratulations_Load(
     return OK;
 }
 
-void Congratulations_Free(
+void CongratulationsAssets_Free(
     CONGRATULATIONS_ASSETS *const assets, const ALLOCATOR *allocator)
 {
     CHECK(m_Screen != FAKE_ENDING_CONGRATULATIONS);

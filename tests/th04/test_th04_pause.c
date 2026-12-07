@@ -24,7 +24,8 @@ static void M_Prepare(const uint16_t inherited)
     CHECK(Result_Ignore(FontRom_ReadT98(&reader, &m_Font.rom)));
     Reader_Close(&reader);
     Mem_Free(rom);
-    CHECK(Result_Ignore(Pause_Load(&m_Font, &m_Memory.allocator, &m_Assets)));
+    CHECK(Result_Ignore(
+        PauseAssets_Load(&m_Font, &m_Memory.allocator, &m_Assets)));
     CHECK_EQ_INT(m_Assets.blank_row.count, 4);
     Text_InitRam();
     Wait_Init(&m_Clock);
@@ -37,8 +38,8 @@ static void M_Prepare(const uint16_t inherited)
 static void M_End(void)
 {
     Pause_End();
-    Pause_Free(&m_Assets, &m_Memory.allocator);
-    Pause_Free(&m_Assets, &m_Memory.allocator);
+    PauseAssets_Free(&m_Assets, &m_Memory.allocator);
+    PauseAssets_Free(&m_Assets, &m_Memory.allocator);
     CHECK_EQ_INT(m_Memory.live_blocks, 0);
     CHECK_EQ_INT(m_Memory.size_errors, 0);
     Fonts_Free(&m_Font);
@@ -202,9 +203,10 @@ TEST(failed_load_is_empty_and_free_is_safe)
     TestAllocator_Init(&m_Memory);
     const TEXT_FONT missing = {};
     PAUSE_ASSETS assets = {};
-    CHECK(!Result_Ignore(Pause_Load(&missing, &m_Memory.allocator, &assets)));
+    CHECK(!Result_Ignore(
+        PauseAssets_Load(&missing, &m_Memory.allocator, &assets)));
     CHECK(assets.blank_row.glyphs == nullptr);
     CHECK_EQ_INT(assets.blank_row.count, 0);
-    Pause_Free(&assets, &m_Memory.allocator);
+    PauseAssets_Free(&assets, &m_Memory.allocator);
     CHECK_EQ_INT(m_Memory.live_blocks, 0);
 }

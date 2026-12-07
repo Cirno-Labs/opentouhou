@@ -1,19 +1,12 @@
 #pragma once
 
 #include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/main_menu.h"
 #include "th04/assets/loaders/sprites.h"
 #include "th04/session.h"
 
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"
-
-typedef struct {
-    SPRITE_BANK numerals;
-    SPRITE_BANK labels;
-    SPRITE_BANK cursors;
-    SPRITE_BANK picture;
-    FONTS_TEXT descriptions[26];
-} MAIN_MENU_ASSETS;
 
 typedef enum {
     MAIN_MENU_NONE,
@@ -28,13 +21,6 @@ typedef struct {
     bool quit;
     bool main_iteration;
 } MAIN_MENU_EVENTS;
-
-// Loads the OP menu banks and compiled descriptions into the caller's OP
-// arena. Includes SL for the music room. Leaves out empty on failure;
-// the parent releases partial allocations.
-RESULT MainMenu_Load(
-    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    MAIN_MENU_ASSETS *out);
 
 // Borrows assets, the OP1 background and session until End.
 // Keeps the active raw palette and DAC. Starts separate main/options gates.

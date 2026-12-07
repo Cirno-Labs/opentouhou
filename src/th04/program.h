@@ -6,39 +6,9 @@
 #include "th04/gameplay.h"
 #include "th04/random.h"
 #include "th04/scene.h"
-#include "th04/scenes/congratulations.h"
-#include "th04/scenes/cutscene.h"
-#include "th04/scenes/dialogue.h"
-#include "th04/scenes/game_over.h"
-#include "th04/scenes/music_room.h"
-#include "th04/scenes/opening.h"
-#include "th04/scenes/pause.h"
-#include "th04/scenes/registration.h"
-#include "th04/scenes/scores.h"
-#include "th04/scenes/selection.h"
-#include "th04/scenes/staff_roll.h"
-#include "th04/scenes/verdict.h"
 
 #include "core/base/arena.h"
 #include "shell/game.h"
-
-typedef struct {
-    TEXT_FONT font;
-    ARENA arena;
-    OPENING_ASSETS opening;
-    SELECTION_ASSETS selection;
-    SCORES_ASSETS scores;
-    MUSIC_ROOM_ASSETS music;
-    GAMEPLAY_ASSETS gameplay;
-    PAUSE_ASSETS pause;
-    DIALOGUE_ASSETS dialogue;
-    GAME_OVER_ASSETS game_over;
-    REGISTRATION_ASSETS registration;
-    CUTSCENE_ASSETS cutscene;
-    STAFF_ROLL_ASSETS staff_roll;
-    VERDICT_ASSETS verdict;
-    CONGRATULATIONS_ASSETS congratulations;
-} PROGRAM_ASSETS;
 
 typedef struct {
     SESSION session;
@@ -58,7 +28,6 @@ typedef struct {
 } PROGRAM_RUN;
 
 typedef struct {
-    PROGRAM_ASSETS assets;
     PROGRAM_RUN run;
 } PROGRAM_SHARED;
 

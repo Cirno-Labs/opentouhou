@@ -227,7 +227,7 @@ static void M_Free(void)
 static void M_Cutscene(CUTSCENE_ASSETS *const assets)
 {
     CHECK(Result_Log(
-        Cutscene_Load(m_Files, &m_Font, &m_Memory.allocator, assets),
+        CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, assets),
         LOG_LEVEL_ERROR));
     Cutscene_Begin(assets, &m_Session, m_Gaiji, &m_Clock, &m_Input);
 }
@@ -268,7 +268,7 @@ TEST(cutscene_uses_fixed_quarter_stride_and_owned_row400_scratch)
         CHECK_EQ_INT(g_Video->visible_page, 0);
         CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && complete);
         Cutscene_End();
-        Cutscene_Free(&assets, &m_Memory.allocator);
+        CutsceneAssets_Free(&assets, &m_Memory.allocator);
         M_Free();
     }
 }
@@ -289,13 +289,13 @@ TEST(cutscene_retains_picture_metadata_and_failure_prefix)
     CHECK(!Result_Ignore(Cutscene_Update(&sample, &complete)));
     CHECK_EQ_INT(m_Opens, opens);
     Cutscene_End();
-    Cutscene_Free(&assets, &m_Memory.allocator);
+    CutsceneAssets_Free(&assets, &m_Memory.allocator);
     m_Script = "\\pp\\p@\\$";
     M_Cutscene(&assets);
     CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && complete);
     CHECK_EQ_INT(g_Palette->colors[0][0], 0);
     Cutscene_End();
-    Cutscene_Free(&assets, &m_Memory.allocator);
+    CutsceneAssets_Free(&assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -329,7 +329,7 @@ TEST(cutscene_picture_masks_publish_each_wait_boundary)
         CHECK_EQ_INT(g_Video->pages[0][400 * 640], M_Pixel(199 * 640));
     }
     Cutscene_End();
-    Cutscene_Free(&assets, &m_Memory.allocator);
+    CutsceneAssets_Free(&assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -347,19 +347,19 @@ TEST(cutscene_two_byte_units_gaiji_alias_and_actual_effect_use)
     }
     CHECK_EQ_INT(g_Video->pages[0][320 * 640 + 80], 0);
     Cutscene_End();
-    Cutscene_Free(&assets, &m_Memory.allocator);
+    CutsceneAssets_Free(&assets, &m_Memory.allocator);
     m_Script = "\\b999\\ga256\\k\\$";
     M_Cutscene(&assets);
     CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && !complete);
     CHECK_EQ_INT(g_Video->pages[1][320 * 640 + 80], 15);
     Cutscene_End();
-    Cutscene_Free(&assets, &m_Memory.allocator);
+    CutsceneAssets_Free(&assets, &m_Memory.allocator);
     m_Script = "\\b8AB\\$";
     M_Cutscene(&assets);
     CHECK(!Result_Ignore(Cutscene_Update(&sample, &complete)));
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     Cutscene_End();
-    Cutscene_Free(&assets, &m_Memory.allocator);
+    CutsceneAssets_Free(&assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -377,7 +377,7 @@ TEST(cutscene_quarter_failure_preserves_owned_prefix)
     CHECK_EQ_INT(g_Video->pages[0][(64 + 199) * 640 + 160], 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
     Cutscene_End();
-    Cutscene_Free(&assets, &m_Memory.allocator);
+    CutsceneAssets_Free(&assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -397,7 +397,7 @@ TEST(cutscene_force_effect_aliases_and_raw_fade_boundary)
     CHECK_EQ_INT(m_Effect, 0);
     CHECK_EQ_INT(m_Fade, 4);
     Cutscene_End();
-    Cutscene_Free(&assets, &m_Memory.allocator);
+    CutsceneAssets_Free(&assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -407,22 +407,23 @@ TEST(ending_loaders_release_partial_resources)
     CUTSCENE_ASSETS cutscene;
     m_Missing = "op/_ED101.TXT";
     CHECK(!Result_Ignore(
-        Cutscene_Load(m_Files, &m_Font, &m_Memory.allocator, &cutscene)));
+        CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &cutscene)));
     CHECK(cutscene.data == nullptr);
     STAFF_ROLL_ASSETS staff;
     m_Missing = "op/SFF9B.CDG";
-    CHECK(!Result_Ignore(StaffRoll_Load(m_Files, &m_Memory.allocator, &staff)));
+    CHECK(!Result_Ignore(
+        StaffRollAssets_Load(m_Files, &m_Memory.allocator, &staff)));
     CHECK(staff.data == nullptr);
     VERDICT_ASSETS verdict;
     m_Missing = nullptr;
     m_ShortCommentary = true;
     CHECK(!Result_Ignore(
-        Verdict_Load(m_Files, &m_Font, &m_Memory.allocator, &verdict)));
+        VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &verdict)));
     CHECK(verdict.data == nullptr);
     CONGRATULATIONS_ASSETS congratulations;
     m_Missing = "op/CONG14.PI";
-    CHECK(!Result_Ignore(
-        Congratulations_Load(m_Files, &m_Memory.allocator, &congratulations)));
+    CHECK(!Result_Ignore(CongratulationsAssets_Load(
+        m_Files, &m_Memory.allocator, &congratulations)));
     CHECK(congratulations.data == nullptr);
     M_Free();
 }
@@ -432,7 +433,7 @@ TEST(verdict_publishes_completion_only_during_drawing)
     M_Init();
     VERDICT_ASSETS assets;
     CHECK(Result_Ignore(
-        Verdict_Load(m_Files, &m_Font, &m_Memory.allocator, &assets)));
+        VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &assets)));
     m_Session.score[7] = 255;
     Verdict_Begin(&assets, &m_Session, m_Gaiji, &m_Clock, &m_Input);
     CHECK_EQ_INT(m_Session.statistics.stage_frames, 0);
@@ -455,7 +456,7 @@ TEST(verdict_publishes_completion_only_during_drawing)
     CHECK(Verdict_Update(&empty));
     CHECK_EQ_INT(m_Opens, opens);
     Verdict_End();
-    Verdict_Free(&assets, &m_Memory.allocator);
+    VerdictAssets_Free(&assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -464,7 +465,7 @@ TEST(congratulations_uses_extra_sequence_and_requires_release_then_press)
     M_Init();
     CONGRATULATIONS_ASSETS assets;
     CHECK(Result_Ignore(
-        Congratulations_Load(m_Files, &m_Memory.allocator, &assets)));
+        CongratulationsAssets_Load(m_Files, &m_Memory.allocator, &assets)));
     m_Session.end_sequence = END_SEQUENCE_EXTRA;
     m_Session.stage = STAGE_ONE;
     m_Session.character = CHARACTER_MARISA;
@@ -489,7 +490,7 @@ TEST(congratulations_uses_extra_sequence_and_requires_release_then_press)
     CHECK(complete);
     CHECK(Congratulations_Update(&empty));
     Congratulations_End();
-    Congratulations_Free(&assets, &m_Memory.allocator);
+    CongratulationsAssets_Free(&assets, &m_Memory.allocator);
     M_Free();
 }
 
@@ -497,7 +498,8 @@ TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
 {
     M_Init();
     STAFF_ROLL_ASSETS assets;
-    CHECK(Result_Ignore(StaffRoll_Load(m_Files, &m_Memory.allocator, &assets)));
+    CHECK(Result_Ignore(
+        StaffRollAssets_Load(m_Files, &m_Memory.allocator, &assets)));
     m_Audio.music = MUSIC_FM86;
     StaffRoll_Begin(&assets, &m_Clock);
     bool complete;
@@ -523,6 +525,6 @@ TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
     CHECK(!Result_Ignore(StaffRoll_Update(&complete)));
     CHECK_EQ_INT(m_Songs, 2);
     StaffRoll_End();
-    StaffRoll_Free(&assets, &m_Memory.allocator);
+    StaffRollAssets_Free(&assets, &m_Memory.allocator);
     M_Free();
 }

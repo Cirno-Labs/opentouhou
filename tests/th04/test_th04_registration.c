@@ -522,7 +522,7 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
         M_LoadFiles();
         REGISTRATION_ASSETS assets;
         const RESULT result =
-            Registration_Load(files, &font, &memory.allocator, &assets);
+            RegistrationAssets_Load(files, &font, &memory.allocator, &assets);
         if (m_LoadVariant == 0) {
             CHECK(Result_Log(result, LOG_LEVEL_ERROR));
             CHECK_EQ_INT(assets.background.width, VIDEO_WIDTH);
@@ -533,8 +533,8 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
             const REGISTRATION_ASSETS empty = {};
             CHECK_EQ_INT(memcmp(&assets, &empty, sizeof(assets)), 0);
         }
-        Registration_Free(&assets, &memory.allocator);
-        Registration_Free(&assets, &memory.allocator);
+        RegistrationAssets_Free(&assets, &memory.allocator);
+        RegistrationAssets_Free(&assets, &memory.allocator);
         CHECK_EQ_INT(memory.live_blocks, 0);
         CHECK_EQ_INT(memory.size_errors, 0);
         CHECK_EQ_INT(memcmp(g_Palette, &palette, sizeof(palette)), 0);

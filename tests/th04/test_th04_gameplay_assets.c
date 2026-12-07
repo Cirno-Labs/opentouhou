@@ -196,7 +196,7 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
         m_BadEye = variant == 3;
         GAMEPLAY_ASSETS assets;
         const RESULT result =
-            Gameplay_Load(files, &font, &memory.allocator, &assets);
+            GameplayAssets_Load(files, &font, &memory.allocator, &assets);
         if (variant == 0) {
             const bool success = Result_Log(result, LOG_LEVEL_ERROR);
             CHECK(success);
@@ -230,8 +230,8 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
         }
         CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
         CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
-        Gameplay_Free(&assets, &memory.allocator);
-        Gameplay_Free(&assets, &memory.allocator);
+        GameplayAssets_Free(&assets, &memory.allocator);
+        GameplayAssets_Free(&assets, &memory.allocator);
         CHECK_EQ_INT(memory.live_blocks, 0);
         CHECK_EQ_INT(memory.size_errors, 0);
     }

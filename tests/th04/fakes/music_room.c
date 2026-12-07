@@ -50,7 +50,7 @@ bool FakeMusicRoom_IsActive(void)
     return m_Active;
 }
 
-RESULT MusicRoom_Load(
+RESULT MusicRoomAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *const out)
 {

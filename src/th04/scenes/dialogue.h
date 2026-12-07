@@ -1,34 +1,12 @@
 #pragma once
 
+#include "th04/assets/loaders/dialogue.h"
 #include "th04/assets/loaders/fonts.h"
 #include "th04/input.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
 #include "core/vfs.h"
-
-typedef struct DIALOGUE_SCRIPT DIALOGUE_SCRIPT;
-typedef struct DIALOGUE_DATA DIALOGUE_DATA;
-
-typedef struct {
-    const DIALOGUE_SCRIPT *stage[CHARACTER_COUNT][7];
-    const DIALOGUE_SCRIPT *bad[CHARACTER_COUNT];
-    const DIALOGUE_DATA *data;
-} DIALOGUE_ASSETS;
-
-// Preloads all normal, Extra and bad-ending dialogue commands, portraits,
-// pattern banks and glyphs. Uses canonical CP932 encoding of bounded UTF-8
-// scripts and retains two-byte text units and original input poll points.
-// Resolves resource names from at most twelve CP932 bytes to UTF-8.
-// Requires 128 by 128 alpha/color portraits within six player, four normal
-// boss or three Extra slots.
-// Leaves out empty on failure and releases partial allocations.
-RESULT Dialogue_Load(
-    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    DIALOGUE_ASSETS *out);
-
-// Requires Dialogue_End and Gameplay_End before releasing borrowed banks.
-void Dialogue_Free(DIALOGUE_ASSETS *assets, const ALLOCATOR *allocator);
 
 // Starts fresh MAIN dialogue state. Borrows assets, the resident clock and
 // shared input latch until End. Requires active Gameplay and text services.

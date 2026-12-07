@@ -45,19 +45,6 @@ static void M_Poll(const INPUT_SAMPLE *const sample, const PAUSE_PHASE phase)
     m_Pause.phase = phase;
 }
 
-RESULT Pause_Load(
-    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
-    PAUSE_ASSETS *const out)
-{
-    memset(out, 0, sizeof(*out));
-    return Fonts_LoadText(font, "    ", allocator, &out->blank_row);
-}
-
-void Pause_Free(PAUSE_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    Fonts_FreeText(&assets->blank_row, allocator);
-}
-
 void Pause_Begin(
     const PAUSE_ASSETS *const assets, WAIT_CLOCK *const clock,
     INPUT_FRAME *const input)

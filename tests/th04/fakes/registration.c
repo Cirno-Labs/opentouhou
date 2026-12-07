@@ -54,7 +54,7 @@ WAIT_CLOCK FakeRegistration_GetClock(void)
     return *m_Clock;
 }
 
-RESULT Registration_Load(
+RESULT RegistrationAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     REGISTRATION_ASSETS *const out)
 {
@@ -64,7 +64,7 @@ RESULT Registration_Load(
     return OK;
 }
 
-void Registration_Free(
+void RegistrationAssets_Free(
     REGISTRATION_ASSETS *const assets, const ALLOCATOR *allocator)
 {
     CHECK(!m_Active);
