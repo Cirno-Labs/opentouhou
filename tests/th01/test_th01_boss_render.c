@@ -12,7 +12,7 @@ TEST(entity_word_guard_and_animation_raw_rgb_differ)
     Arena_Init(&arena, "boss render", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[1], 1, VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     uint8_t pixels[16] = {};
     uint8_t coverage[16] = {};
     pixels[7] = 4;
@@ -52,7 +52,7 @@ TEST(full_put_and_restore_have_different_right_edge_guards)
     CHECK_EQ_INT(Th01Test_Pixel(0, 632, 0), 10);
     CHECK_EQ_INT(Th01Test_Pixel(0, 0, 1), 10);
     CHECK_EQ_INT(Th01Test_Pixel(0, 8, 1), 0);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     BossEntity_RestorePut(&entity, 639, 0, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(Th01Test_Pixel(1, 639, 0), 0);

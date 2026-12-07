@@ -272,7 +272,7 @@ static void M_Snap(const ELIS_ASSETS *const assets, const PTN *const miko)
     Video_Read(
         1, (GFX_RECT) { m_Elis.girl.left / 8 * 8, m_Elis.girl.top, 128, 96 },
         m_Elis.background, 128);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 static void M_Background(const ELIS_ASSETS *const assets, const PTN *const miko)
@@ -303,10 +303,10 @@ static void M_Both(
     const ELIS_ASSETS *const assets, const PTN *const miko,
     BOSS_ENTITY *const e, const int16_t image, const bool erase_page0)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Background(assets, miko);
     M_Unlock(e, assets, miko, image, false);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     if (erase_page0) {
         M_Background(assets, miko);
     }
@@ -317,9 +317,9 @@ static void M_PutBoth(
     BOSS_ENTITY *const e, const ELIS_ASSETS *const assets,
     const PTN *const miko, const int16_t image)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Unlock(e, assets, miko, image, false);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     M_Unlock(e, assets, miko, image, false);
 }
 
@@ -591,9 +591,9 @@ static bool M_Teleport(
     M_Sync();
     switch (m_Elis.status.frame) {
     case 20:
-        Video_SelectDrawingPage(1);
+        Video_AccessPage(1);
         M_Background(assets, miko);
-        Video_SelectDrawingPage(0);
+        Video_AccessPage(0);
         M_Unlock(&m_Elis.girl, assets, miko, 2, false);
         m_Elis.girl.orb_inactive = true;
         break;
@@ -1016,7 +1016,7 @@ static int16_t M_CurvedRings(
         speed = 80;
     } else if (m_Elis.status.frame > 60) {
         m_Elis.status.frame = 0;
-        Video_SelectDrawingPage(1);
+        Video_AccessPage(1);
         M_Background(assets, miko);
         return 0;
     }
@@ -1166,9 +1166,9 @@ static bool M_TransformFinish(
         m_Elis.bat.left = Math16_Wrap(m_Elis.girl.left + 40);
         m_Elis.bat.top = Math16_Wrap(m_Elis.girl.top + 32);
         m_Elis.bat.image = 0;
-        Video_SelectDrawingPage(1);
+        Video_AccessPage(1);
         M_Background(assets, miko);
-        Video_SelectDrawingPage(0);
+        Video_AccessPage(0);
         M_Background(assets, miko);
     } else {
         Sprite_Restore16(m_Elis.bat.left, m_Elis.bat.top, 48, 32);

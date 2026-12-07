@@ -45,8 +45,8 @@ static void M_LoadVideo(const CASE *const state)
     memcpy(
         g_Video->pages[1], state->saved_pages + VIDEO_PAGE_SIZE,
         VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(state->saved_drawing_page);
-    Video_SelectVisiblePage(state->saved_visible_page);
+    Video_AccessPage(state->saved_drawing_page);
+    Video_ShowPage(state->saved_visible_page);
     Video_SetPalette(state->saved_palette);
     Video_SetScroll(state->saved_scroll_top);
 }
@@ -113,7 +113,7 @@ TEST(enumeration_snapshots_composition_and_copy_pages)
     };
     state.layouts[0].cells[1][0].card = true;
     state.layouts[0].cells[0][1].obstacle = STAGE_DATA_PORTAL;
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     uint32_t rng = g_Random->seed;
     MasterRng_Next(&rng);
     M_Begin(&state, true);
@@ -140,7 +140,7 @@ TEST(enumeration_snapshots_composition_and_copy_pages)
         }
     }
     const size_t used = state.arena.used;
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     StageObjects_PutBackgroundAndObject(&state.sprites, 96, 64, 17, 0);
     CHECK_EQ_INT(Th01Test_Pixel(1, 96, 64), 2);
     CHECK_EQ_INT(Th01Test_Pixel(1, 97, 64), (64 * 640 + 97) % 13);

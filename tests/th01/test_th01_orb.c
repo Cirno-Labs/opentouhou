@@ -306,8 +306,8 @@ TEST(render_restores_current_sprite_mask_at_quantized_previous_position)
     static uint8_t
         pixels[(ORB_FIRST_IMAGE + ORB_IMAGE_COUNT) * PTN_WIDTH * PTN_HEIGHT];
     Video_Init(&g_HeapAllocator);
-    Video_SelectDrawingPage(1);
-    Video_SelectVisiblePage(1);
+    Video_AccessPage(1);
+    Video_ShowPage(1);
     PTN sprites = {
         .count = ORB_FIRST_IMAGE + ORB_IMAGE_COUNT,
         .pixels = pixels,

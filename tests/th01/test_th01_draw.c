@@ -439,8 +439,8 @@ TEST(drawing_preserves_other_page_selectors_palette_and_cache)
 {
     ARENA arena;
     M_Setup(&arena);
-    Video_SelectDrawingPage(1);
-    Video_SelectVisiblePage(0);
+    Video_AccessPage(1);
+    Video_ShowPage(0);
     Th01Test_Fill(4);
     Video_SetDac(0, 3, 7, 10);
     GFX_COLOR palette[16];

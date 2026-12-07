@@ -81,7 +81,7 @@ TEST(mask_bytes_and_shifts_use_loaded_order_and_current_page)
 {
     Th01Test_ResetWorld();
     Video_Init(&g_HeapAllocator);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     SHOOTOUT_LASERS_ASSETS assets = {};
     assets.masks[7][3][0] = 0x10;
     assets.masks[7][3][1] = 0x40;
@@ -99,7 +99,7 @@ TEST(pool_order_preserves_page_change)
 {
     Th01Test_ResetWorld();
     Video_Init(&g_HeapAllocator);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     SHOOTOUT_LASERS_ASSETS assets;
     memset(&assets, 0xff, sizeof(assets));
     ShootoutLasers_Spawn(0, 100, 100, 100, 200, 8, 7, 0, 1);

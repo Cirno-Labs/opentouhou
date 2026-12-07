@@ -133,11 +133,11 @@ void Stage_UpdateCards(
         STAGE_CARD *const card = &objects->cards[i];
         if (card->flag == STAGE_CARD_FLIPPING) {
             if (card->flip_frame < 25 && card->flip_frame % 6 == 0) {
-                Video_SelectDrawingPage(1);
+                Video_AccessPage(1);
                 StageObjects_PutBackgroundAndObject(
                     sprites, card->left, card->top,
                     StageObjects_CardImage(card->hp, card->flip_frame), i);
-                Video_SelectDrawingPage(0);
+                Video_AccessPage(0);
                 StageObjects_PutBackgroundAndObject(
                     sprites, card->left, card->top,
                     StageObjects_CardImage(card->hp, card->flip_frame), i);
@@ -184,9 +184,9 @@ static void M_PutBoth(
     const PTN *const sprites, const STAGE_OBSTACLE *const obstacle,
     const int32_t image)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Put(sprites, obstacle, image);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     M_Put(sprites, obstacle, image);
 }
 

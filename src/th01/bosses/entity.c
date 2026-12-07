@@ -193,7 +193,7 @@ static void M_Full(
                         background[plane] =
                             M_ReadWord(1, plane, address) & ~coverage;
                     }
-                    Video_SelectDrawingPage(0);
+                    Video_AccessPage(0);
                     for (int32_t plane = 0; plane < 4; plane++) {
                         const uint16_t sprite =
                             M_SourceWord(sprites, image, source, plane);
@@ -202,7 +202,7 @@ static void M_Full(
                             (uint16_t)(background[plane] | sprite));
                     }
                 } else if (kind == BOSS_ERASE) {
-                    Video_SelectDrawingPage(0);
+                    Video_AccessPage(0);
                     M_EraseWord(0, address, coverage);
                     for (int32_t plane = 0; plane < 4; plane++) {
                         const int32_t back =
@@ -233,7 +233,7 @@ static void M_Full(
         }
     }
     if (kind == BOSS_ERASE) {
-        Video_SelectDrawingPage(0);
+        Video_AccessPage(0);
     }
 }
 
@@ -275,7 +275,7 @@ static void M_Line(
                 for (int32_t plane = 0; plane < 4; plane++) {
                     background[plane] = M_ReadWord(1, plane, address) & rotated;
                 }
-                Video_SelectDrawingPage(0);
+                Video_AccessPage(0);
                 for (int32_t plane = 0; plane < 4; plane++) {
                     const uint16_t foreground =
                         M_SourceWord(sprites, image, source, plane);

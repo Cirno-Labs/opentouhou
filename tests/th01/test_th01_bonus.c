@@ -192,7 +192,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     COLORS stage;
     memset(&stage, 11, sizeof(stage));
     Colors_SetStage(&stage);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Wait_BeginApplication();
     INPUT_SAMPLE raw = {};
     CHECK(!Bonus_BeginStage(&f.assets, &f.font, 4, &raw));

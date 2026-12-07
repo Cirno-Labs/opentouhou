@@ -217,9 +217,9 @@ TEST(overlay_drawing_leaves_graphics_pages_selectors_and_dac_unchanged)
     M_Init(&arena);
     Video_Init(Arena_Allocator(&arena));
     Th01Test_Fill(10);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Th01Test_Fill(7);
-    Video_SelectVisiblePage(1);
+    Video_ShowPage(1);
     Video_SetDac(2, 5, 6, 7);
     const VIDEO saved = *g_Video;
     const size_t used = arena.used;

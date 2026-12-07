@@ -24,7 +24,7 @@ static void M_Point(const int16_t point, const int16_t section_point)
     const int32_t left = 128 + point * 8;
     for (int32_t y = 48; y < 63; y++) {
         for (int32_t page = 1; page >= 0; page--) {
-            Video_SelectDrawingPage(page);
+            Video_AccessPage(page);
             for (int32_t x = 0; x < 7; x++) {
                 const uint8_t color = section_point < m_Health.first_redwhite //
                     ? 10
@@ -81,7 +81,7 @@ void HudHp_Decrement(const int16_t new_hp)
         .key = -1,
     };
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         Video_Blit(
             &image, (GFX_RECT) { 0, 0, 16, 16 }, 128 + new_hp / 2 * 16, 48);
     }

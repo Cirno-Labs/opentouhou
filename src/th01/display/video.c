@@ -95,7 +95,7 @@ static void M_FlushLine(
 
 static void M_RestoreRawLine(const uint16_t offset)
 {
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     for (uint32_t byte = offset; byte < (uint32_t)offset + 4; byte++) {
         uint32_t planar = byte;
         uint8_t mask = 15;
@@ -249,13 +249,13 @@ void Video_Shutdown(void)
     memset(&m_Video, 0, sizeof(m_Video));
 }
 
-void Video_SelectDrawingPage(const int32_t page)
+void Video_AccessPage(const int32_t page)
 {
     ASSERT(page >= 0 && page < 2);
     m_Video.drawing_page = page;
 }
 
-void Video_SelectVisiblePage(const int32_t page)
+void Video_ShowPage(const int32_t page)
 {
     ASSERT(page >= 0 && page < 2);
     m_Video.visible_page = page;
@@ -419,7 +419,7 @@ void Video_CopyRect(
 
 void Video_RestoreRect16(const GFX_RECT rectangle)
 {
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     if (rectangle.width <= 0 || rectangle.height <= 0) {
         return;
     }
@@ -536,7 +536,7 @@ void Video_CopyDoubled(
             }
         }
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 void Video_Scanout(uint8_t *const pixels, const size_t stride)

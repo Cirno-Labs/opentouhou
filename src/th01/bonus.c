@@ -89,7 +89,7 @@ void Bonus_RowShift32(const uint16_t y, const uint16_t transferred)
         memmove(row, row + 32, VIDEO_WIDTH - 32);
         memcpy(row + VIDEO_WIDTH - 32, source + transferred * 8, 32);
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 void Bonus_BeginRowTransition(void)
@@ -511,11 +511,11 @@ bool Bonus_ResumeTotal(
                 .stride = VIDEO_WIDTH,
                 .key = -1,
             };
-            Video_SelectDrawingPage(1);
+            Video_AccessPage(1);
             Video_Blit(
                 &image, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0);
             Colors_SetResource(&assets->palette);
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             Bonus_BeginRowTransition();
             m_Total.phase = BONUS_TOTAL_TRANSITION;
             break;

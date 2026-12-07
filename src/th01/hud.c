@@ -81,7 +81,7 @@ static void M_Copy(const int32_t left, const int32_t top, const int32_t width)
 {
     Video_CopyRect(
         0, (GFX_RECT) { left, top, width / 16 * 16, 16 }, 1, left, top);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 static int64_t M_Signed32(const uint32_t value)
@@ -104,14 +104,14 @@ static void M_Number(
                 || current / divisor % 10
                     != M_Signed32(previous) / divisor % 10) {
                 for (int32_t page = 1; page >= 0; page--) {
-                    Video_SelectDrawingPage(page);
+                    Video_AccessPage(page);
                     M_Put(bg + i * 256, left + i * 16, top);
                 }
             }
         }
     }
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         divisor = count == 7 ? 1000000 : 10;
         const uint32_t text_previous = m_Hud.force_numbers ? 0 : previous;
         for (int32_t i = 0; i < count; i++, divisor /= 10) {
@@ -151,13 +151,13 @@ static void M_Resource(
         const int32_t top = bomb ? 16 : i / 6 * 16;
         if (!initial && count < previous) {
             for (int32_t page = 1; page >= 0; page--) {
-                Video_SelectDrawingPage(page);
+                Video_AccessPage(page);
                 M_Put(bg + i * 256, left, top);
             }
         } else {
             M_Snap(bg + i * 256, left, top);
             if (!initial) {
-                Video_SelectDrawingPage(0);
+                Video_AccessPage(0);
             }
             Sprite_PtnPut(
                 m_Hud.sprites, 0, bomb ? 1 : 0, (int16_t)left, (int16_t)top);
@@ -239,7 +239,7 @@ void Hud_PutMask(void)
 {
     const VIDEO_MASK mask = { m_Hud.mask->coverage, 640, 66, 640 };
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         Video_Mask(&mask, (GFX_RECT) { 0, 0, 640, 66 }, 0, 0, 10);
     }
 }
@@ -263,7 +263,7 @@ void Hud_BombsPut(const int16_t previous)
 void Hud_ScoreAndCombo(const uint32_t score, const int16_t combo)
 {
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         for (int32_t bank = 1; bank <= 3; bank += 2) {
             const int32_t count = bank == 1 ? 7 : 2;
             const uint32_t value = bank == 1 ? score : (uint32_t)(int32_t)combo;
@@ -334,7 +334,7 @@ void Hud_PutStage(void)
         length++;
     }
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         M_DrawText(difficulty, 600 - length * 4, 48, 7, true);
         M_Put(m_Hud.stage, 608, 32);
         M_DrawText(text, 608, 32, 7, true);
@@ -345,13 +345,13 @@ void Hud_SnapNumbers(const bool first_stage, const uint32_t score)
 {
     for (int32_t bank = 1; bank >= 0; bank--) {
         if (first_stage) {
-            Video_SelectDrawingPage(1);
+            Video_AccessPage(1);
             for (int32_t i = 0; i < 7; i++) {
                 M_Snap(
                     m_Hud.numbers + (bank * 7 + i) * 256, 256 + i * 16,
                     bank * 16);
             }
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             const uint32_t value = bank == 1 ? score : g_Session->high_score;
             uint32_t divisor = 1000000;
             for (int32_t i = 0; i < 7; i++, divisor /= 10) {
@@ -359,7 +359,7 @@ void Hud_SnapNumbers(const bool first_stage, const uint32_t score)
                     m_Numerals[value / divisor % 10], 256 + i * 16, bank * 16,
                     7, bank == 0);
             }
-            Video_SelectDrawingPage(1);
+            Video_AccessPage(1);
         }
         for (int32_t i = 0; i < 2; i++) {
             uint8_t *const bg = m_Hud.numbers + ((bank + 2) * 7 + i) * 256;
@@ -370,7 +370,7 @@ void Hud_SnapNumbers(const bool first_stage, const uint32_t score)
             }
         }
         if (first_stage || bank == 1) {
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
         }
         for (int32_t i = 0; i < 2; i++) {
             M_DrawText(m_Numerals[0], 400 + i * 16, bank * 16, 7, bank == 0);
@@ -388,7 +388,7 @@ void Hud_SnapTimer(const uint16_t time)
     char text[5];
     M_Format(text, time, 4);
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         M_DrawText(text, 512, 0, 7, true);
     }
 }
@@ -398,7 +398,7 @@ void Hud_PutTimer(const uint16_t time)
     char text[5];
     M_Format(text, time, 4);
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         M_Put(m_Hud.timer, 512, 0);
         M_Put(m_Hud.timer + 256, 528, 0);
         M_DrawText(text, 512, 0, time < 200 ? 10 : 7, true);

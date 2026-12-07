@@ -49,8 +49,8 @@ void Video_Init(const ALLOCATOR *allocator);
 // took.
 void Video_Shutdown(void);
 
-void Video_SelectDrawingPage(int32_t page);
-void Video_SelectVisiblePage(int32_t page);
+void Video_AccessPage(int32_t page);
+void Video_ShowPage(int32_t page);
 
 // Clears the drawing page to index 0.
 void Video_Clear(void);

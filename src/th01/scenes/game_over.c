@@ -57,7 +57,7 @@ static void M_Menu(void)
 
 static void M_BeginContinue(void)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_CopyPage(1, 0);
     const char *const lines[] = {
         "ｃｏｎｔｉｎｕｅ？　　　  ",
@@ -69,7 +69,7 @@ static void M_BeginContinue(void)
     for (int32_t i = 0; i < 5; i++) {
         Gameplay_Draw(lines[i], 0, i * 16, i < 3 ? 7 : 1, DRAW_TEXT_BOLD, true);
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     Video_CopyDoubled(160, 64, 0, 0, 144, 16);
     m_GameOver.selection = 0;
     M_Menu();

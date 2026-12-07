@@ -11,8 +11,8 @@ static ZUN_LOGO1 m_Logo;
 
 static void M_ShowPages(void)
 {
-    Video_SelectDrawingPage(m_Logo.drawing_page);
-    Video_SelectVisiblePage(m_Logo.visible_page);
+    Video_AccessPage(m_Logo.drawing_page);
+    Video_ShowPage(m_Logo.visible_page);
 }
 
 static RESULT M_Begin(const SCENE from)

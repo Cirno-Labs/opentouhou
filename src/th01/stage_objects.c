@@ -50,7 +50,7 @@ static int32_t M_ObstacleImage(const STAGE_DATA_OBSTACLE type)
 static void M_Snapshot(
     const int16_t left, const int16_t top, const int32_t slot)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     const int32_t offset = M_Offset(left, top);
     for (int32_t y = 0; y < 32; y++) {
         for (int32_t x = 0; x < 32; x++) {
@@ -61,7 +61,7 @@ static void M_Snapshot(
             }
         }
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 static void M_CopySquare(const int16_t left, const int16_t top)
@@ -296,11 +296,11 @@ void StageObjects_CopyToBackground(void)
     for (int32_t i = 0; i < m_StageObjects.obstacle_count; i++) {
         M_CopySquare(
             m_StageObjects.obstacles[i].left, m_StageObjects.obstacles[i].top);
-        Video_SelectDrawingPage(0);
+        Video_AccessPage(0);
     }
     for (int32_t i = 0; i < m_StageObjects.card_count; i++) {
         M_CopySquare(m_StageObjects.cards[i].left, m_StageObjects.cards[i].top);
-        Video_SelectDrawingPage(0);
+        Video_AccessPage(0);
     }
 }
 
