@@ -80,14 +80,14 @@ static RESULT M_ReadOriginal(READER *const reader, SETTINGS *const out)
 }
 
 RESULT Settings_ImportOriginal(
-    VFS *const vfs, const VFS *const user_files, SETTINGS *const settings)
+    VFS *const files, const VFS *const user_files, SETTINGS *const settings)
 {
-    if (!Vfs_Exists(vfs, "REIIDEN.CFG")
+    if (!Vfs_Exists(files, "REIIDEN.CFG")
         || Vfs_Exists(user_files, "config.ini")) {
         return OK;
     }
     READER reader;
-    MUST(Vfs_Open(vfs, "REIIDEN.CFG", VFS_STREAM, &reader));
+    MUST(Vfs_Open(files, "REIIDEN.CFG", VFS_STREAM, &reader));
     const RESULT result = M_ReadOriginal(&reader, settings);
     Reader_Close(&reader);
     return result;

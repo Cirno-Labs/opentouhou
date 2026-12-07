@@ -1,5 +1,6 @@
 #pragma once
 
+#include "th01/assets/loaders/fonts.h"
 #include "th01/display/colors.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
@@ -7,7 +8,6 @@
 #include "th01/stage_timer.h"
 #include "th01/wait.h"
 
-#include "core/text/font_rom.h"
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"
 
@@ -40,11 +40,11 @@ void Bonus_Init(void);
 // Loads the stage box mask from bonusbox.bmp into caller asset storage;
 // leaves out null on error.
 RESULT Bonus_LoadStageAssets(
-    VFS *vfs, const ALLOCATOR *allocator, BONUS_STAGE_ASSETS **out);
+    VFS *files, const ALLOCATOR *allocator, BONUS_STAGE_ASSETS **out);
 
-// Caches stage labels and fullwidth numerals from rom.
+// Caches stage labels and fullwidth numerals from font.
 RESULT Bonus_LoadFont(
-    const FONT_ROM *rom, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
 RESULT Bonus_ValidateStageAssets(
     const BONUS_STAGE_ASSETS *assets, const DRAW_TEXT_FONT *font);
 
@@ -62,7 +62,7 @@ bool Bonus_Resume(
 
 // Loads CLEAR3.GRP and NUMB.PTN into the caller's grouped allocator.
 RESULT Bonus_LoadTotalAssets(
-    VFS *vfs, const ALLOCATOR *allocator, BONUS_TOTAL_ASSETS *out);
+    VFS *files, const ALLOCATOR *allocator, BONUS_TOTAL_ASSETS *out);
 RESULT Bonus_ValidateTotalAssets(const BONUS_TOTAL_ASSETS *assets);
 
 void Bonus_InitTotal(void);

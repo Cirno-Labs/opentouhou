@@ -7,13 +7,14 @@
 
 #include <string.h>
 
-RESULT Invincibility_LoadAssets(VFS *const vfs, INVINCIBILITY_ASSETS *const out)
+RESULT Invincibility_LoadAssets(
+    VFS *const files, INVINCIBILITY_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     uint8_t *shapes;
     size_t size;
     MUST(SpriteSheet_Load(
-        vfs, "shape8x8.bmp", 8, 8, &g_HeapAllocator, &shapes, &size));
+        files, "shape8x8.bmp", 8, 8, &g_HeapAllocator, &shapes, &size));
     if (size != 7 * 8) {
         Mem_Free(shapes);
         return FAIL("Invalid shape8x8.bmp size");

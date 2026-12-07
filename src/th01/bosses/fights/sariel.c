@@ -258,40 +258,40 @@ typedef enum {
 static SARIEL m_Sariel;
 
 static RESULT M_LoadGrc(
-    VFS *const vfs, const char *const name, const ALLOCATOR *const a,
+    VFS *const files, const char *const name, const ALLOCATOR *const a,
     GRC *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
     const RESULT result = Sprites_LoadGrc(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
 
 static RESULT M_LoadLeaf(
-    VFS *const vfs, const char *const name, const ALLOCATOR *const a,
+    VFS *const files, const char *const name, const ALLOCATOR *const a,
     const uint8_t **const out)
 {
     uint8_t *leaf;
     size_t size;
-    MUST(SpriteSheet_Load(vfs, name, 8, 8, a, &leaf, &size));
+    MUST(SpriteSheet_Load(files, name, 8, 8, a, &leaf, &size));
     FAIL_IF(size != 8, "Invalid %s size", name);
     *out = leaf;
     return OK;
 }
 
 static RESULT M_LoadMasks(
-    VFS *const vfs, const ALLOCATOR *const a, SARIEL_ASSETS *const out)
+    VFS *const files, const ALLOCATOR *const a, SARIEL_ASSETS *const out)
 {
     INTERLEAVE_ASSETS *interleave;
-    MUST(Interleave_LoadAssets(vfs, a, &interleave));
+    MUST(Interleave_LoadAssets(files, a, &interleave));
     uint8_t *shapes;
     size_t size;
-    MUST(SpriteSheet_Load(vfs, "shape8x8.bmp", 8, 8, a, &shapes, &size));
+    MUST(SpriteSheet_Load(files, "shape8x8.bmp", 8, 8, a, &shapes, &size));
     FAIL_IF(size != 7 * 8, "Invalid shape8x8.bmp size");
-    MUST(M_LoadLeaf(vfs, "leaf_s.bmp", a, &out->spark));
-    MUST(M_LoadLeaf(vfs, "leaf_l.bmp", a, &out->leaf_left));
-    MUST(M_LoadLeaf(vfs, "leaf_r.bmp", a, &out->leaf_right));
+    MUST(M_LoadLeaf(files, "leaf_s.bmp", a, &out->spark));
+    MUST(M_LoadLeaf(files, "leaf_l.bmp", a, &out->leaf_left));
+    MUST(M_LoadLeaf(files, "leaf_r.bmp", a, &out->leaf_right));
     out->star = shapes + 8;
     out->flake = shapes + 2 * 8;
     out->interleave = interleave;
@@ -339,28 +339,28 @@ static RESULT M_ValidateAssets(const SARIEL_ASSETS *const a)
 }
 
 static RESULT M_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const a, void *const data)
+    VFS *const files, const ALLOCATOR *const a, void *const data)
 {
     SARIEL_ASSETS *const out = data;
     *out = (SARIEL_ASSETS) {};
     SARIEL_ASSETS loaded = {};
-    MUST(Boss_LoadBos(vfs, "BOSS6_1.BOS", a, &loaded.shield));
-    MUST(Boss_LoadBos(vfs, "BOSS6_2.BOS", a, &loaded.wand));
-    MUST(Boss_LoadBos(vfs, "BOSS6_3.BOS", a, &loaded.dress));
-    MUST(M_LoadGrc(vfs, "BOSS6GR1.GRC", a, &loaded.vortex));
-    MUST(M_LoadGrc(vfs, "BOSS6GR2.GRC", a, &loaded.bird));
-    MUST(M_LoadGrc(vfs, "BOSS6GR3.GRC", a, &loaded.cross));
-    MUST(M_LoadGrc(vfs, "BOSS6GR4.GRC", a, &loaded.splash));
-    MUST(Boss_LoadBackground(vfs, "BOSS6_L.GRP", a, &loaded.lower));
-    MUST(Boss_LoadBackground(vfs, "BOSS6_H.GRP", a, &loaded.upper));
+    MUST(Boss_LoadBos(files, "BOSS6_1.BOS", a, &loaded.shield));
+    MUST(Boss_LoadBos(files, "BOSS6_2.BOS", a, &loaded.wand));
+    MUST(Boss_LoadBos(files, "BOSS6_3.BOS", a, &loaded.dress));
+    MUST(M_LoadGrc(files, "BOSS6GR1.GRC", a, &loaded.vortex));
+    MUST(M_LoadGrc(files, "BOSS6GR2.GRC", a, &loaded.bird));
+    MUST(M_LoadGrc(files, "BOSS6GR3.GRC", a, &loaded.cross));
+    MUST(M_LoadGrc(files, "BOSS6GR4.GRC", a, &loaded.splash));
+    MUST(Boss_LoadBackground(files, "BOSS6_L.GRP", a, &loaded.lower));
+    MUST(Boss_LoadBackground(files, "BOSS6_H.GRP", a, &loaded.upper));
     const char *const names[] = {
         "BOSS6_A1.GRP", "BOSS6_A2.GRP", "BOSS6_A3.GRP",
         "BOSS6_A4.GRP", "BOSS6_A5.GRP", "BOSS6_A6.GRP",
     };
     for (int32_t i = 0; i < 6; i++) {
-        MUST(Boss_LoadBackground(vfs, names[i], a, &loaded.backgrounds[i]));
+        MUST(Boss_LoadBackground(files, names[i], a, &loaded.backgrounds[i]));
     }
-    MUST(M_LoadMasks(vfs, a, &loaded));
+    MUST(M_LoadMasks(files, a, &loaded));
     MUST(M_ValidateAssets(&loaded));
     *out = loaded;
     return OK;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th01/assets/loaders/data.h"
+#include "th01/assets/loaders/fonts.h"
 #include "th01/bomb.h"
 #include "th01/bonus.h"
 #include "th01/bosses/boss.h"
@@ -10,7 +11,6 @@
 #include "th01/shootout_lasers.h"
 #include "th01/stage_group.h"
 
-#include "core/text/font_rom.h"
 #include "pc98/mdrv.h"
 
 typedef struct {
@@ -42,5 +42,5 @@ typedef struct {
 // Loads and validates every stage group, boss and music before simulation.
 // Retain the allocator group with the assets, also on failure.
 RESULT GameplayAssets_Load(
-    VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);

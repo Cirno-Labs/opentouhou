@@ -1,17 +1,16 @@
 #pragma once
 
+#include "th01/assets/loaders/fonts.h"
 #include "th01/assets/loaders/sprites.h"
 #include "th01/display/draw.h"
-
-#include "core/text/font_rom.h"
 
 // Clears all state for a new gameplay session.
 void Items_Init(void);
 
-// Caches all popup glyphs from rom in caller-owned asset storage before
+// Caches all popup glyphs from font in caller-owned asset storage before
 // ticks.
 RESULT Items_LoadFont(
-    const FONT_ROM *rom, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
 
 // Validates immutable sprites and every required glyph before updates.
 RESULT Items_ValidateAssets(const PTN *sprites, const DRAW_TEXT_FONT *font);

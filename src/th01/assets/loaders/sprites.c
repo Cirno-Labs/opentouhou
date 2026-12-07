@@ -239,18 +239,19 @@ static RESULT M_Fill(
 }
 
 RESULT Sprites_LoadPellets(
-    VFS *const vfs, const ALLOCATOR *const allocator, PELLET_ASSETS **const out)
+    VFS *const files, const ALLOCATOR *const allocator,
+    PELLET_ASSETS **const out)
 {
     *out = nullptr;
     uint8_t *pellets;
     size_t pellets_size;
     MUST(SpriteSheet_Load(
-        vfs, "pellet.bmp", 8, 8, &g_HeapAllocator, &pellets, &pellets_size));
+        files, "pellet.bmp", 8, 8, &g_HeapAllocator, &pellets, &pellets_size));
     uint8_t *clouds = nullptr;
     size_t clouds_size = 0;
     PELLET_ASSETS masks;
     RESULT result = SpriteSheet_Load(
-        vfs, "pellet_c.bmp", 16, 16, &g_HeapAllocator, &clouds, &clouds_size);
+        files, "pellet_c.bmp", 16, 16, &g_HeapAllocator, &clouds, &clouds_size);
     if (IS_OK(result)) {
         result = M_Fill(&masks, pellets, pellets_size, clouds, clouds_size);
     }

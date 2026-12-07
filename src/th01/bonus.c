@@ -340,23 +340,23 @@ void Bonus_Init(void)
 }
 
 RESULT Bonus_LoadStageAssets(
-    VFS *const vfs, const ALLOCATOR *const allocator,
+    VFS *const files, const ALLOCATOR *const allocator,
     BONUS_STAGE_ASSETS **const out)
 {
     *out = nullptr;
     uint8_t *box;
     size_t size;
-    MUST(SpriteSheet_Load(vfs, "bonusbox.bmp", 8, 4, allocator, &box, &size));
+    MUST(SpriteSheet_Load(files, "bonusbox.bmp", 8, 4, allocator, &box, &size));
     FAIL_IF(size != sizeof(BONUS_STAGE_ASSETS), "Invalid bonusbox.bmp size");
     *out = (BONUS_STAGE_ASSETS *)box;
     return OK;
 }
 
 RESULT Bonus_LoadFont(
-    const FONT_ROM *const rom, const ALLOCATOR *const allocator,
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     DRAW_TEXT_FONT *const out)
 {
-    return Fonts_LoadText(rom, m_CodePoints, allocator, out);
+    return Fonts_LoadText(font, m_CodePoints, allocator, out);
 }
 
 RESULT Bonus_ValidateStageAssets(
@@ -450,17 +450,17 @@ RESULT Bonus_ValidateTotalAssets(const BONUS_TOTAL_ASSETS *const a)
 }
 
 RESULT Bonus_LoadTotalAssets(
-    VFS *const vfs, const ALLOCATOR *const allocator,
+    VFS *const files, const ALLOCATOR *const allocator,
     BONUS_TOTAL_ASSETS *const out)
 {
     *out = (BONUS_TOTAL_ASSETS) {};
     BONUS_TOTAL_ASSETS loaded = {};
     READER reader;
-    MUST(Vfs_Open(vfs, "CLEAR3.GRP", VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, "CLEAR3.GRP", VFS_IN_MEMORY, &reader));
     RESULT result = Pi_Load(&reader, allocator, &loaded.background);
     Reader_Close(&reader);
     MUST(result);
-    MUST(Vfs_Open(vfs, "NUMB.PTN", VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, "NUMB.PTN", VFS_IN_MEMORY, &reader));
     result = Sprites_LoadPtn(&reader, allocator, &loaded.numerals);
     Reader_Close(&reader);
     MUST(result);

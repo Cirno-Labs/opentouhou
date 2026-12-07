@@ -141,20 +141,20 @@ RESULT Data_MountArchive(VFS *vfs)
 }
 
 RESULT TitleAssets_Load(
-    VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     TITLE_ASSETS *out)
 {
     return M_Asset();
 }
 
 RESULT OptionsAssets_Load(
-    const FONT_ROM *rom, const ALLOCATOR *allocator, OPTIONS_ASSETS *out)
+    const TEXT_FONT *font, const ALLOCATOR *allocator, OPTIONS_ASSETS *out)
 {
     return OK;
 }
 
 RESULT GameplayAssets_Load(
-    VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out)
 {
     MUST(M_Asset());
@@ -186,14 +186,14 @@ RESULT Saves_SaveHighScores(VFS *user_files, HIGH_SCORES *high_scores)
 }
 
 RESULT NameEntryAssets_Load(
-    VFS *files, const FONT_ROM *rom, const HIGH_SCORES *high_scores,
+    VFS *files, const TEXT_FONT *font, const HIGH_SCORES *high_scores,
     const ALLOCATOR *allocator, NAME_ENTRY_ASSETS *out)
 {
     return M_Asset();
 }
 
 RESULT EndingAssets_Load(
-    VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out)
 {
     return M_Asset();

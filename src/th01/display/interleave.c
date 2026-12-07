@@ -4,13 +4,14 @@
 #include "pc98/zun/sprite_sheet.h"
 
 RESULT Interleave_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const allocator,
+    VFS *const files, const ALLOCATOR *const allocator,
     INTERLEAVE_ASSETS **const out)
 {
     *out = nullptr;
     uint8_t *masks;
     size_t size;
-    MUST(SpriteSheet_Load(vfs, "ileave_m.bmp", 8, 8, allocator, &masks, &size));
+    MUST(SpriteSheet_Load(
+        files, "ileave_m.bmp", 8, 8, allocator, &masks, &size));
     FAIL_IF(size != sizeof(INTERLEAVE_ASSETS), "Invalid ileave_m.bmp size");
     *out = (INTERLEAVE_ASSETS *)masks;
     return OK;

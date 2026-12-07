@@ -108,13 +108,14 @@ void ShootoutLasers_Init(void)
 }
 
 RESULT ShootoutLasers_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const allocator,
+    VFS *const files, const ALLOCATOR *const allocator,
     SHOOTOUT_LASERS_ASSETS **const out)
 {
     *out = nullptr;
     uint8_t *masks;
     size_t size;
-    MUST(SpriteSheet_Load(vfs, "laser_s.bmp", 16, 8, allocator, &masks, &size));
+    MUST(SpriteSheet_Load(
+        files, "laser_s.bmp", 16, 8, allocator, &masks, &size));
     FAIL_IF(size != sizeof(SHOOTOUT_LASERS_ASSETS), "Invalid laser_s.bmp size");
     *out = (SHOOTOUT_LASERS_ASSETS *)masks;
     return OK;

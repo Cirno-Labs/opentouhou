@@ -23,7 +23,7 @@ void StageGroup_Init(void);
 RESULT StageGroup_LoadReader(
     READER *reader, uint8_t id, const ALLOCATOR *allocator, STAGE_GROUP *out);
 RESULT StageGroup_Load(
-    VFS *vfs, uint8_t id, const ALLOCATOR *allocator, STAGE_GROUP *out);
+    VFS *files, uint8_t id, const ALLOCATOR *allocator, STAGE_GROUP *out);
 
 // Selects a loaded group's layouts and graphics and music names, without
 // reading files or resetting actors.

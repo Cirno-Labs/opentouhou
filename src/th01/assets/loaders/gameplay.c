@@ -13,22 +13,22 @@
 #define M_LOAD(name, loader, out)                                              \
     do {                                                                       \
         READER asset_reader;                                                   \
-        MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &asset_reader));               \
+        MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &asset_reader));             \
         const RESULT asset_result = loader(&asset_reader, allocator, out);     \
         Reader_Close(&asset_reader);                                           \
         MUST(asset_result);                                                    \
     } while (false)
 
 static RESULT M_Fonts(
-    const FONT_ROM *const rom, const ALLOCATOR *const allocator,
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     GAMEPLAY_ASSETS *const out)
 {
-    MUST(Hud_LoadFont(rom, allocator, &out->hud_font));
-    MUST(Items_LoadFont(rom, allocator, &out->item_font));
-    MUST(Bonus_LoadFont(rom, allocator, &out->bonus_font));
-    MUST(RouteSelectAssets_LoadFont(rom, allocator, &out->route_font));
+    MUST(Hud_LoadFont(font, allocator, &out->hud_font));
+    MUST(Items_LoadFont(font, allocator, &out->item_font));
+    MUST(Bonus_LoadFont(font, allocator, &out->bonus_font));
+    MUST(RouteSelectAssets_LoadFont(font, allocator, &out->route_font));
     return Fonts_LoadText(
-        rom,
+        font,
         "0123456789０１２３４５６７８９ "
         "STAGEHARRYUP東方★靈異伝ＰＡＵＳＥ再開終了本当にしちゃうの？　うそ"
         "ですぅはいっ●ｃｏｎｔｉｎｕｅＹｅｓＮｏ",
@@ -36,15 +36,15 @@ static RESULT M_Fonts(
 }
 
 RESULT GameplayAssets_Load(
-    VFS *const vfs, const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    GAMEPLAY_ASSETS *const out)
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
 {
     *out = (GAMEPLAY_ASSETS) {};
     for (uint8_t i = 0; i < STAGE_GROUP_COUNT; i++) {
-        MUST(StageGroup_Load(vfs, i, allocator, &out->groups[i]));
+        MUST(StageGroup_Load(files, i, allocator, &out->groups[i]));
         const char *const background = out->groups[i].background;
         MUST(Pictures_Load(
-            vfs, background, VFS_IN_MEMORY, allocator, &out->backgrounds[i]));
+            files, background, VFS_IN_MEMORY, allocator, &out->backgrounds[i]));
     }
     M_LOAD("STG.PTN", Sprites_LoadPtn, &out->stage);
     M_LOAD("STG_B.PTN", Sprites_LoadPtn, &out->boss_stage);
@@ -52,21 +52,21 @@ RESULT GameplayAssets_Load(
     M_LOAD("MIKO_AC.BOS", Sprites_LoadBos, &out->miko_ac);
     M_LOAD("MIKO_AC2.BOS", Sprites_LoadBos, &out->miko_ac2);
     M_LOAD("MASK.GRF", Sprites_LoadGrf, &out->hud);
-    MUST(Bomb_LoadAssets(vfs, allocator, &out->bomb));
+    MUST(Bomb_LoadAssets(files, allocator, &out->bomb));
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
         const BOSS_STRATEGY *const strategy = Boss_GetStrategy(boss);
         void *const assets = Allocator_AllocZ(allocator, strategy->assets_size);
-        MUST(strategy->load_assets(vfs, allocator, assets));
+        MUST(strategy->load_assets(files, allocator, assets));
         out->bosses[boss] = assets;
     }
-    MUST(Bonus_LoadTotalAssets(vfs, allocator, &out->total));
-    MUST(Sprites_LoadPellets(vfs, allocator, &out->pellets));
-    MUST(ShootoutLasers_LoadAssets(vfs, allocator, &out->lasers));
-    MUST(Bonus_LoadStageAssets(vfs, allocator, &out->bonus));
-    MUST(Invincibility_LoadAssets(vfs, &out->invincibility));
-    MUST(M_Fonts(rom, allocator, out));
-    MUST(Data_LoadMusic(vfs, allocator, &out->music));
-    MUST(Data_LoadEffects(vfs, allocator, &out->effects));
+    MUST(Bonus_LoadTotalAssets(files, allocator, &out->total));
+    MUST(Sprites_LoadPellets(files, allocator, &out->pellets));
+    MUST(ShootoutLasers_LoadAssets(files, allocator, &out->lasers));
+    MUST(Bonus_LoadStageAssets(files, allocator, &out->bonus));
+    MUST(Invincibility_LoadAssets(files, &out->invincibility));
+    MUST(M_Fonts(font, allocator, out));
+    MUST(Data_LoadMusic(files, allocator, &out->music));
+    MUST(Data_LoadEffects(files, allocator, &out->effects));
     const PLAYER_SPRITES player = {
         .miko = &out->miko,
         .miko_ac = &out->miko_ac,

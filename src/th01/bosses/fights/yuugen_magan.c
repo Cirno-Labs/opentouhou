@@ -92,10 +92,10 @@ typedef struct {
 static YUUGEN_MAGAN m_YuugenMagan;
 
 static RESULT M_LoadMissiles(
-    VFS *const vfs, const ALLOCATOR *const a, PTN *const out)
+    VFS *const files, const ALLOCATOR *const a, PTN *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
     RESULT result = Sprites_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
@@ -120,15 +120,15 @@ static RESULT M_ValidateAssets(const YUUGEN_MAGAN_ASSETS *const a)
 }
 
 static RESULT M_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const a, void *const data)
+    VFS *const files, const ALLOCATOR *const a, void *const data)
 {
     YUUGEN_MAGAN_ASSETS *const out = data;
     *out = (YUUGEN_MAGAN_ASSETS) {};
     YUUGEN_MAGAN_ASSETS loaded = {};
-    MUST(Boss_LoadBos(vfs, "BOSS2.BOS", a, &loaded.eyes));
-    MUST(Boss_LoadBackground(vfs, "BOSS2.GRP", a, &loaded.background));
-    MUST(M_LoadMissiles(vfs, a, &loaded.missiles));
-    MUST(StageGroup_Load(vfs, 3, a, &loaded.next_group));
+    MUST(Boss_LoadBos(files, "BOSS2.BOS", a, &loaded.eyes));
+    MUST(Boss_LoadBackground(files, "BOSS2.GRP", a, &loaded.background));
+    MUST(M_LoadMissiles(files, a, &loaded.missiles));
+    MUST(StageGroup_Load(files, 3, a, &loaded.next_group));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;

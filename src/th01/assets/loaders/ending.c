@@ -4,8 +4,8 @@
 #include "th01/assets/loaders/pictures.h"
 
 RESULT EndingAssets_Load(
-    VFS *const vfs, const FONT_ROM *const rom, const ALLOCATOR *const allocator,
-    ENDING_ASSETS *const out)
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 {
     *out = (ENDING_ASSETS) {};
     static const char *const names[ENDING_SHEET_COUNT] = {
@@ -15,7 +15,7 @@ RESULT EndingAssets_Load(
     };
     for (int32_t i = 0; i < ENDING_SHEET_COUNT; i++) {
         MUST(Pictures_Load(
-            vfs, names[i], VFS_IN_MEMORY, allocator, &out->sheets[i]));
+            files, names[i], VFS_IN_MEMORY, allocator, &out->sheets[i]));
         FAIL_IF(
             out->sheets[i].width != 640 || out->sheets[i].height != 400,
             "Ending sheet must be a 640 by 400 image");
@@ -28,5 +28,5 @@ RESULT EndingAssets_Load(
         "パピホマミムモュラリルンヴー世丹九人今伝似号合回地堕墟子実帝度廃得"
         "数断方易最東林様樹檎殿炎点猿獄界異社神祠禁称終経総腐葉超越難靈静非"
         "面類高魔黄鼎（）０１２５６～";
-    return Fonts_LoadText(rom, code_points, allocator, &out->font);
+    return Fonts_LoadText(font, code_points, allocator, &out->font);
 }

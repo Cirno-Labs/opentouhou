@@ -66,10 +66,10 @@ typedef struct {
 static KIKURI m_Kikuri;
 
 static RESULT M_LoadRipples(
-    VFS *const vfs, const ALLOCATOR *const a, PTN *const out)
+    VFS *const files, const ALLOCATOR *const a, PTN *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, "TAMAYEN.PTN", VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, "TAMAYEN.PTN", VFS_IN_MEMORY, &reader));
     const RESULT result = Sprites_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
@@ -97,16 +97,16 @@ static RESULT M_ValidateAssets(const KIKURI_ASSETS *const a)
 }
 
 static RESULT M_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const a, void *const data)
+    VFS *const files, const ALLOCATOR *const a, void *const data)
 {
     KIKURI_ASSETS *const out = data;
     *out = (KIKURI_ASSETS) {};
     KIKURI_ASSETS loaded = {};
-    MUST(Boss_LoadBos(vfs, "TAMASII.BOS", a, &loaded.souls));
-    MUST(Boss_LoadBos(vfs, "TAMASII2.BOS", a, &loaded.tears));
-    MUST(M_LoadRipples(vfs, a, &loaded.ripples));
-    MUST(Boss_LoadBackground(vfs, "BOSS4.GRP", a, &loaded.background));
-    MUST(StageGroup_Load(vfs, 6, a, &loaded.next_group));
+    MUST(Boss_LoadBos(files, "TAMASII.BOS", a, &loaded.souls));
+    MUST(Boss_LoadBos(files, "TAMASII2.BOS", a, &loaded.tears));
+    MUST(M_LoadRipples(files, a, &loaded.ripples));
+    MUST(Boss_LoadBackground(files, "BOSS4.GRP", a, &loaded.background));
+    MUST(StageGroup_Load(files, 6, a, &loaded.next_group));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;

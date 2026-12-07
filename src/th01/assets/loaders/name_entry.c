@@ -6,7 +6,7 @@
 #include <string.h>
 
 RESULT NameEntryAssets_Load(
-    VFS *const files, const FONT_ROM *const rom,
+    VFS *const files, const TEXT_FONT *const font,
     const HIGH_SCORES *const high_scores, const ALLOCATOR *const allocator,
     NAME_ENTRY_ASSETS *const out)
 {
@@ -35,5 +35,5 @@ RESULT NameEntryAssets_Load(
             strcat(code_points, list->entries[i].route);
         }
     }
-    return Fonts_LoadText(rom, code_points, allocator, &out->font);
+    return Fonts_LoadText(font, code_points, allocator, &out->font);
 }

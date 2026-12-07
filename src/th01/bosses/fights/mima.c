@@ -87,21 +87,21 @@ typedef struct {
 static MIMA m_Mima;
 
 static RESULT M_LoadMissiles(
-    VFS *const vfs, const ALLOCATOR *const a, PTN *const out)
+    VFS *const files, const ALLOCATOR *const a, PTN *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
     const RESULT result = Sprites_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
 
-static RESULT M_LoadPillars(VFS *const vfs, MIMA_PILLARS *const out)
+static RESULT M_LoadPillars(VFS *const files, MIMA_PILLARS *const out)
 {
     uint8_t *masks;
     size_t size;
     MUST(SpriteSheet_Load(
-        vfs, "pillar.bmp", 32, 8, &g_HeapAllocator, &masks, &size));
+        files, "pillar.bmp", 32, 8, &g_HeapAllocator, &masks, &size));
     if (size != sizeof(out->masks)) {
         Mem_Free(masks);
         return FAIL("Invalid pillar.bmp size");
@@ -135,17 +135,17 @@ static RESULT M_ValidateAssets(const MIMA_ASSETS *const a)
 }
 
 static RESULT M_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const a, void *const data)
+    VFS *const files, const ALLOCATOR *const a, void *const data)
 {
     MIMA_ASSETS *const out = data;
     *out = (MIMA_ASSETS) {};
     MIMA_ASSETS loaded = {};
-    MUST(Boss_LoadBos(vfs, "BOSS3_1.BOS", a, &loaded.still));
-    MUST(Boss_LoadBos(vfs, "BOSS3_2.BOS", a, &loaded.animation));
-    MUST(Boss_LoadBackground(vfs, "BOSS3.GRP", a, &loaded.background));
-    MUST(M_LoadMissiles(vfs, a, &loaded.missiles));
-    MUST(StageGroup_Load(vfs, 4, a, &loaded.next_group));
-    MUST(M_LoadPillars(vfs, &loaded.pillars));
+    MUST(Boss_LoadBos(files, "BOSS3_1.BOS", a, &loaded.still));
+    MUST(Boss_LoadBos(files, "BOSS3_2.BOS", a, &loaded.animation));
+    MUST(Boss_LoadBackground(files, "BOSS3.GRP", a, &loaded.background));
+    MUST(M_LoadMissiles(files, a, &loaded.missiles));
+    MUST(StageGroup_Load(files, 4, a, &loaded.next_group));
+    MUST(M_LoadPillars(files, &loaded.pillars));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;

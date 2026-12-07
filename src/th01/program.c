@@ -46,12 +46,12 @@ static RESULT M_ImportSettings(VFS *const files)
 
 static RESULT M_LoadAssets(void)
 {
-    VFS *const vfs = Shell_GetFiles();
+    VFS *const files = Shell_GetFiles();
     RESULT result = OK;
     if (IS_OK(result)) {
-        Result_Log(M_ImportSettings(vfs), LOG_LEVEL_WARNING);
+        Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
         READER reader;
-        result = Vfs_Open(vfs, "TOUHOU.DAT", VFS_STREAM, &reader);
+        result = Vfs_Open(files, "TOUHOU.DAT", VFS_STREAM, &reader);
         if (IS_OK(result)) {
             result =
                 Bfnt_Load(&reader, Arena_Allocator(&m_Arena), &m_Assets.logo);
@@ -59,34 +59,33 @@ static RESULT M_LoadAssets(void)
         }
     }
     if (IS_OK(result)) {
-        result = Data_MountArchive(vfs);
+        result = Data_MountArchive(files);
     }
     TEXT_FONT font = {};
     if (IS_OK(result)) {
         result = Fonts_Load(&font);
     }
-    const FONT_ROM *const rom = font.rom;
     if (IS_OK(result)) {
         result = TitleAssets_Load(
-            vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.title);
+            files, &font, Arena_Allocator(&m_Arena), &m_Assets.title);
     }
     if (IS_OK(result)) {
         result = OptionsAssets_Load(
-            rom, Arena_Allocator(&m_Arena), &m_Assets.options);
+            &font, Arena_Allocator(&m_Arena), &m_Assets.options);
     }
     if (IS_OK(result)) {
         result = GameplayAssets_Load(
-            vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.gameplay);
+            files, &font, Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     }
     if (IS_OK(result)) {
         Result_Log(HighScores_Load(), LOG_LEVEL_WARNING);
         result = NameEntryAssets_Load(
-            vfs, rom, g_HighScores, Arena_Allocator(&m_Arena),
+            files, &font, g_HighScores, Arena_Allocator(&m_Arena),
             &m_Assets.name_entry);
     }
     if (IS_OK(result)) {
         result = EndingAssets_Load(
-            vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.ending);
+            files, &font, Arena_Allocator(&m_Arena), &m_Assets.ending);
     }
     Fonts_Free(&font);
     return result;

@@ -46,4 +46,4 @@ void Settings_Save(INI *ini);
 // Imports REIIDEN.CFG when user_files has no config.ini; an existing config.ini
 // wins even when empty. Keeps settings when REIIDEN.CFG is absent or invalid.
 RESULT Settings_ImportOriginal(
-    VFS *vfs, const VFS *user_files, SETTINGS *settings);
+    VFS *files, const VFS *user_files, SETTINGS *settings);

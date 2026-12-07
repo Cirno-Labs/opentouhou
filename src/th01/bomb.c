@@ -23,11 +23,11 @@ typedef struct {
 static BOMB m_Bomb;
 
 static RESULT M_Load(
-    VFS *const vfs, const char *const name, const ALLOCATOR *const allocator,
+    VFS *const files, const char *const name, const ALLOCATOR *const allocator,
     GRC *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
     const RESULT result = Sprites_LoadGrc(&reader, allocator, out);
     Reader_Close(&reader);
     return result;
@@ -111,12 +111,12 @@ RESULT Bomb_ValidateAssets(const BOMB_ASSETS *const assets)
 }
 
 RESULT Bomb_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const allocator, BOMB_ASSETS *const out)
+    VFS *const files, const ALLOCATOR *const allocator, BOMB_ASSETS *const out)
 {
     *out = (BOMB_ASSETS) {};
     BOMB_ASSETS assets = {};
-    MUST(M_Load(vfs, "KUZI1.GRC", allocator, &assets.kuji[0]));
-    MUST(M_Load(vfs, "KUZI2.GRC", allocator, &assets.kuji[1]));
+    MUST(M_Load(files, "KUZI1.GRC", allocator, &assets.kuji[0]));
+    MUST(M_Load(files, "KUZI2.GRC", allocator, &assets.kuji[1]));
     MUST(Bomb_ValidateAssets(&assets));
     *out = assets;
     return OK;

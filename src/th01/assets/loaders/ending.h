@@ -3,9 +3,9 @@
 // Loads what the ending draws: its sheets and the glyphs of its story and
 // results.
 
+#include "th01/assets/loaders/fonts.h"
 #include "th01/display/draw.h"
 
-#include "core/text/font_rom.h"
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"
 
@@ -16,8 +16,8 @@ typedef struct {
     DRAW_TEXT_FONT font;
 } ENDING_ASSETS;
 
-// Loads all ending sheets, the score background and glyphs from rom.
+// Loads all ending sheets, the score background and glyphs from font.
 // Discard the allocator group on failure.
 RESULT EndingAssets_Load(
-    VFS *vfs, const FONT_ROM *rom, const ALLOCATOR *allocator,
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out);

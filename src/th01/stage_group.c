@@ -33,7 +33,7 @@ RESULT StageGroup_LoadReader(
 }
 
 RESULT StageGroup_Load(
-    VFS *const vfs, const uint8_t id, const ALLOCATOR *const allocator,
+    VFS *const files, const uint8_t id, const ALLOCATOR *const allocator,
     STAGE_GROUP *const out)
 {
     *out = (STAGE_GROUP) {};
@@ -41,7 +41,7 @@ RESULT StageGroup_Load(
     char name[] = "STAGE0.DAT";
     name[5] = (char)('0' + id);
     READER reader;
-    MUST(Vfs_Open(vfs, name, VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
     RESULT result = StageGroup_LoadReader(&reader, id, allocator, out);
     Reader_Close(&reader);
     return result;

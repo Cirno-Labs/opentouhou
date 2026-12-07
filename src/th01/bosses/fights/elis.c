@@ -124,31 +124,31 @@ typedef enum {
 static ELIS m_Elis;
 
 static RESULT M_LoadGrc(
-    VFS *const vfs, const ALLOCATOR *const a, GRC *const out)
+    VFS *const files, const ALLOCATOR *const a, GRC *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, "BOSS5_GR.GRC", VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, "BOSS5_GR.GRC", VFS_IN_MEMORY, &reader));
     const RESULT result = Sprites_LoadGrc(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
 
 static RESULT M_LoadMissiles(
-    VFS *const vfs, const ALLOCATOR *const a, PTN *const out)
+    VFS *const files, const ALLOCATOR *const a, PTN *const out)
 {
     READER reader;
-    MUST(Vfs_Open(vfs, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(files, "BOSS3_M.PTN", VFS_IN_MEMORY, &reader));
     const RESULT result = Sprites_LoadPtn(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }
 
 static RESULT M_LoadStar(
-    VFS *const vfs, const ALLOCATOR *const a, const uint8_t **const out)
+    VFS *const files, const ALLOCATOR *const a, const uint8_t **const out)
 {
     uint8_t *shapes;
     size_t size;
-    MUST(SpriteSheet_Load(vfs, "shape8x8.bmp", 8, 8, a, &shapes, &size));
+    MUST(SpriteSheet_Load(files, "shape8x8.bmp", 8, 8, a, &shapes, &size));
     FAIL_IF(size != 7 * 8, "Invalid shape8x8.bmp size");
     *out = shapes + 8;
     return OK;
@@ -180,19 +180,19 @@ static RESULT M_ValidateAssets(const ELIS_ASSETS *const a)
 }
 
 static RESULT M_LoadAssets(
-    VFS *const vfs, const ALLOCATOR *const a, void *const data)
+    VFS *const files, const ALLOCATOR *const a, void *const data)
 {
     ELIS_ASSETS *const out = data;
     *out = (ELIS_ASSETS) {};
     ELIS_ASSETS loaded = {};
-    MUST(Boss_LoadBos(vfs, "BOSS5.BOS", a, &loaded.girl));
-    MUST(Boss_LoadBos(vfs, "BOSS5_2.BOS", a, &loaded.attack));
-    MUST(Boss_LoadBos(vfs, "BOSS5_3.BOS", a, &loaded.bat));
-    MUST(M_LoadGrc(vfs, a, &loaded.spheres));
-    MUST(M_LoadMissiles(vfs, a, &loaded.missiles));
-    MUST(Boss_LoadBackground(vfs, "BOSS5.GRP", a, &loaded.background));
-    MUST(StageGroup_Load(vfs, 5, a, &loaded.next_group));
-    MUST(M_LoadStar(vfs, a, &loaded.star));
+    MUST(Boss_LoadBos(files, "BOSS5.BOS", a, &loaded.girl));
+    MUST(Boss_LoadBos(files, "BOSS5_2.BOS", a, &loaded.attack));
+    MUST(Boss_LoadBos(files, "BOSS5_3.BOS", a, &loaded.bat));
+    MUST(M_LoadGrc(files, a, &loaded.spheres));
+    MUST(M_LoadMissiles(files, a, &loaded.missiles));
+    MUST(Boss_LoadBackground(files, "BOSS5.GRP", a, &loaded.background));
+    MUST(StageGroup_Load(files, 5, a, &loaded.next_group));
+    MUST(M_LoadStar(files, a, &loaded.star));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;
