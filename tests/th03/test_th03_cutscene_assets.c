@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th03/fakes/fonts.h"
-#include "th03/cutscene.h"
+#include "th03/assets/loaders/cutscene.h"
 
 #include "core/base/arena.h"
 #include "core/base/cp932.h"
@@ -43,7 +43,7 @@ TEST(loads_campaign_text_as_glyphs_and_resolves_commands_before_playback)
     TEXT_GLYPH gaiji[256] = {};
     CUTSCENE_ASSETS assets;
     memset(&fake_Fonts, 0, sizeof(fake_Fonts));
-    CHECK(Result_Ignore(Cutscene_Load(
+    CHECK(Result_Ignore(CutsceneAssets_Load(
         files, nullptr, gaiji, Arena_Allocator(&arena), &assets)));
     Vfs_Destroy(files);
     CHECK_EQ_INT(fake_Fonts.glyph_count, 56);
@@ -85,7 +85,7 @@ TEST(rejects_missing_stops_unknown_music_and_out_of_range_gaiji)
         Arena_Init(&arena, "Invalid cutscene test", 1024 * 1024);
         TEXT_GLYPH gaiji[256] = {};
         CUTSCENE_ASSETS assets;
-        CHECK(!Result_Ignore(Cutscene_Load(
+        CHECK(!Result_Ignore(CutsceneAssets_Load(
             files, nullptr, gaiji, Arena_Allocator(&arena), &assets)));
         Vfs_Destroy(files);
         Arena_Free(&arena);

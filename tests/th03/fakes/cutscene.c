@@ -4,12 +4,12 @@
 
 #include <string.h>
 
-RESULT Cutscene_Load(
+RESULT CutsceneAssets_Load(
 
     VFS *const files, const TEXT_FONT *const font, const TEXT_GLYPH gaiji[256],
     const ALLOCATOR *const allocator, CUTSCENE_ASSETS *const out)
 {
-    Fake_Called("Cutscene_Load");
+    Fake_Called("CutsceneAssets_Load");
     memset(out, 0, sizeof(*out));
     for (int32_t character = 0; character < 9; character++) {
         out->dialogue[character][0].count = 100 + character * 2;

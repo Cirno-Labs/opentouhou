@@ -64,6 +64,7 @@ th03_lib = static_library(
   'settings.c',
   'wait.c',
   'assets/loaders/fonts.c',
+  'assets/loaders/cutscene.c',
   'assets/loaders/ending.c',
   'assets/loaders/game_over.c',
   'assets/loaders/logo.c',

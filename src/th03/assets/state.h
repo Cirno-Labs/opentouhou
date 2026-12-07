@@ -1,5 +1,6 @@
 #pragma once
 
+#include "th03/assets/loaders/cutscene.h"
 #include "th03/assets/loaders/ending.h"
 #include "th03/assets/loaders/game_over.h"
 #include "th03/assets/loaders/gameplay.h"
@@ -11,7 +12,6 @@
 #include "th03/assets/loaders/title.h"
 #include "th03/assets/loaders/winner.h"
 #include "th03/audio.h"
-#include "th03/cutscene.h"
 
 typedef struct {
     MUSIC_ASSETS music;
