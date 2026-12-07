@@ -2,12 +2,14 @@
 
 #include "th04/assets/loaders/scripts.h"
 #include "th04/assets/loaders/sprites.h"
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
+#include "th04/scene_run.h"
 #include "th04/transition.h"
 
 #include "core/base/array.h"
@@ -465,3 +467,33 @@ void Dialogue_End(void)
 {
     memset(&m_Dialogue, 0, sizeof(m_Dialogue));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    bool complete;
+    if (SceneRun_Check(Dialogue_Update(g_SceneRun.sample, &complete))
+        && complete) {
+        Scene_Notify(SCENE_EVENT_DONE);
+        Gameplay_ResumeDialogue();
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    const SESSION *const session = &g_SceneRun.session;
+    const DIALOGUE_ASSETS *const assets = &g_Assets->dialogue;
+    Dialogue_Start(
+        Scene_GetTop() == SCENE_DIALOGUE_BAD
+            ? assets->bad[session->character]
+            : assets->stage[session->character][session->stage]);
+    M_SceneUpdate();
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneDialogue = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+};

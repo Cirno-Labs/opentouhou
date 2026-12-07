@@ -84,39 +84,10 @@ static void M_OpeningEnd(const SCENE next)
     Wait_End(&g_SceneRun.clock);
 }
 
-static void M_DialogueUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    bool complete;
-    if (SceneRun_Check(Dialogue_Update(g_SceneRun.sample, &complete))
-        && complete) {
-        Scene_Notify(SCENE_EVENT_DONE);
-        Gameplay_ResumeDialogue();
-    }
-}
-
-static RESULT M_DialogueBegin(const SCENE from)
-{
-    const SESSION *const session = &g_SceneRun.session;
-    Dialogue_Start(
-        Scene_GetTop() == SCENE_DIALOGUE_BAD
-            ? g_Assets->dialogue.bad[session->character]
-            : g_Assets->dialogue.stage[session->character][session->stage]);
-    M_DialogueUpdate();
-    return OK;
-}
-
 static const SCENE_STRATEGY m_Opening = {
     .begin = M_OpeningBegin,
     .update = M_OpeningUpdate,
     .end = M_OpeningEnd,
-};
-
-static const SCENE_STRATEGY m_Dialogue = {
-    .begin = M_DialogueBegin,
-    .update = M_DialogueUpdate,
 };
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
@@ -126,8 +97,8 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_MUSIC] = &g_SceneMusicRoom,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_PAUSE] = &g_ScenePause,
-    [SCENE_DIALOGUE] = &m_Dialogue,
-    [SCENE_DIALOGUE_BAD] = &m_Dialogue,
+    [SCENE_DIALOGUE] = &g_SceneDialogue,
+    [SCENE_DIALOGUE_BAD] = &g_SceneDialogue,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_MAIN_END_FADE] = &g_SceneMainEndFade,
     [SCENE_MAINE] = &g_SceneMaine,
