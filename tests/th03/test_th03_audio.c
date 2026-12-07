@@ -213,12 +213,12 @@ TEST(fade_completion_observes_the_timer_edge_before_the_next_pcm_sample)
     M_Begin(&fixture);
     Audio_SwitchSong(MUSIC_SCORE);
     Audio_FadeSong(16);
-    CHECK(Result_Ignore(Audio_Advance(2363076)));
+    CHECK(Result_Ignore(Audio_Advance(2363076000)));
     CHECK(!Audio_IsSongFaded());
-    CHECK(Result_Ignore(Audio_Advance(2363076)));
+    CHECK(Result_Ignore(Audio_Advance(2363076000)));
     CHECK(Result_Ignore(Audio_Advance(0)));
     CHECK(!Audio_IsSongFaded());
-    CHECK(Result_Ignore(Audio_Advance(2363077)));
+    CHECK(Result_Ignore(Audio_Advance(2363077000)));
     CHECK(Audio_IsSongFaded());
     Audio_StartSong();
     CHECK(!Audio_IsSongFaded());
