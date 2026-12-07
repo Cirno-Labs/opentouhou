@@ -7,7 +7,6 @@
 #include "th01/input.h"
 #include "th01/player.h"
 #include "th01/session.h"
-#include "th01/tick.h"
 #include "th01/wait.h"
 
 typedef enum {
@@ -59,7 +58,7 @@ static bool M_Poll(const bool quit)
         }
         m_Pause.waiting = false;
         if (g_Input->paused) {
-            Gameplay_Sense(g_Tick->raw);
+            Gameplay_Sense(g_InputSample);
             if (g_Player->is_hit) {
                 M_Quit();
                 return false;

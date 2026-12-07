@@ -57,12 +57,12 @@ static const INPUT_ACTION m_Actions[] = {
 
 const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(INPUT_SAMPLE, m_Actions, 1);
 
-static INPUT_SAMPLE m_Input;
-const INPUT_SAMPLE *const g_Input = &m_Input;
+static INPUT_SAMPLE m_Sample;
+const INPUT_SAMPLE *const g_InputSample = &m_Sample;
 
-void Input_Latch(const INPUT_SAMPLE *const sample)
+void Input_Store(const INPUT_SAMPLE *const sample)
 {
-    m_Input = *sample;
+    m_Sample = *sample;
 }
 
 uint16_t Input_Sense(const INPUT_SAMPLE *const sample)

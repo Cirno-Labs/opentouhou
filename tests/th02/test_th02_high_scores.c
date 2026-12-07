@@ -63,7 +63,7 @@ static bool M_Update(const SCENE_STRATEGY *const scene, const bool vsync)
     if (vsync) {
         Wait_VSync();
     }
-    Input_Latch(&m_Input);
+    Input_Store(&m_Input);
     const int notifies = Fake_CallCount("Scene_Notify");
     scene->update();
     CHECK(IS_OK(HighScores_FlushSaves()));
@@ -99,7 +99,7 @@ static void M_BeginEntry(const int32_t score, const bool ending)
     });
     m_Input.shot = true;
     m_Input.date = 20261122;
-    Input_Latch(&m_Input);
+    Input_Store(&m_Input);
     CHECK(
         IS_OK(g_SceneScoreEntry.begin(ending ? SCENE_ENDING : SCENE_GAMEPLAY)));
 }
@@ -178,7 +178,7 @@ static void M_BeginView(const bool held)
     M_Init();
     TestVSync_Set(0, 0, 0);
     m_Input.shot = held;
-    Input_Latch(&m_Input);
+    Input_Store(&m_Input);
     CHECK(IS_OK(g_SceneScoreBrowse.begin(SCENE_TITLE)));
 }
 
@@ -273,7 +273,7 @@ TEST(view_table_uses_live_difficulty_and_preserves_blank_digits_and_raw_dates)
     TestSaves_InitScores(&high_scores);
     const HIGH_SCORES before = *g_HighScores;
     TestVSync_Set(0, 0, 0);
-    Input_Latch(&m_Input);
+    Input_Store(&m_Input);
     CHECK(IS_OK(g_SceneScoreBrowse.begin(SCENE_TITLE)));
     for (size_t x = 26; x < 42; x++) {
         CHECK_EQ_INT(TestTram_Code(7 * 80 + x), 0x5a);

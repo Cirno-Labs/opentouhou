@@ -379,7 +379,7 @@ static M_EVENTS M_Step(const uint16_t keys)
 
 static void M_Run(void)
 {
-    const M_EVENTS events = M_Step(Input_Sense(g_Input));
+    const M_EVENTS events = M_Step(Input_Sense(g_InputSample));
     if (events.done) {
         Scene_Notify(SCENE_EVENT_DONE);
     } else if (events.wait_frame) {

@@ -682,14 +682,14 @@ static RESULT M_Begin(const SCENE from)
             M_BeginDisplay();
             M_BeginProgram();
         }
-        M_Run(Input_Sense(g_Input));
+        M_Run(Input_Sense(g_InputSample));
     }
     return OK;
 }
 
 static void M_Update(void)
 {
-    const TITLE_MENU_EVENTS menu = M_Run(Input_Sense(g_Input));
+    const TITLE_MENU_EVENTS menu = M_Run(Input_Sense(g_InputSample));
     M_Handle(&menu);
 }
 

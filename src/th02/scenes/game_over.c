@@ -212,7 +212,7 @@ static GAME_OVER_RESULT M_Step(const uint16_t keys)
 
 static void M_Update(void)
 {
-    const GAME_OVER_RESULT result = M_Step(Input_Sense(g_Input));
+    const GAME_OVER_RESULT result = M_Step(Input_Sense(g_InputSample));
     if (result == GAME_OVER_NAME) {
         Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     } else if (result == GAME_OVER_RESUME) {

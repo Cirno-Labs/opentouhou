@@ -583,7 +583,7 @@ static bool m_Ending;
 
 static void M_EntryUpdate(void)
 {
-    const HIGH_SCORES_ENTRY_EVENTS events = M_UpdateEntry(g_Input);
+    const HIGH_SCORES_ENTRY_EVENTS events = M_UpdateEntry(g_InputSample);
     if (events.save_section) {
         HighScores_QueueSave();
     }
@@ -600,7 +600,8 @@ static RESULT M_EntryBegin(const SCENE from)
         Score_Set(session->score);
     }
     Palette_SetTone(50);
-    const uint32_t date = g_Input->date != 0 ? g_Input->date : 19000101;
+    const uint32_t date =
+        g_InputSample->date != 0 ? g_InputSample->date : 19000101;
     const HIGH_SCORES_RUN run = {
         .score = session->score,
         .stage = m_Ending ? STAGE_ENDING : (uint8_t)(session->stage + 1),
@@ -611,7 +612,7 @@ static RESULT M_EntryBegin(const SCENE from)
     };
     HIGH_SCORE_LIST *const list =
         &HighScores_Edit()->lists[session->difficulty];
-    M_BeginEntry(list, &run, m_Ending, g_Input);
+    M_BeginEntry(list, &run, m_Ending, g_InputSample);
     M_EntryUpdate();
     return OK;
 }
@@ -623,7 +624,8 @@ const SCENE_STRATEGY g_SceneScoreEntry = {
 
 static void M_BrowseStep(void)
 {
-    const HIGH_SCORES_VIEW_EVENTS events = M_UpdateView(Input_Sense(g_Input));
+    const HIGH_SCORES_VIEW_EVENTS events =
+        M_UpdateView(Input_Sense(g_InputSample));
     if (events.done) {
         Scene_Notify(SCENE_EVENT_DONE);
     } else {

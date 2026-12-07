@@ -174,7 +174,7 @@ static RESULT M_Begin(SCENE)
     memset(&m_Bonus, 0, sizeof(m_Bonus));
     m_Bonus.waits = session->stage < STAGE_3 || extra ? 2 : 1;
     M_Grant(&g_Assets->gameplay.bonus, &run, extra);
-    M_Wait(g_Input);
+    M_Wait(g_InputSample);
     // Up is the mask the release/press wait senses.
     Stage_SetKeys(GAME_KEY_UP);
     return OK;
@@ -221,11 +221,11 @@ static void M_Update(void)
         M_Leave();
         return;
     }
-    if (!Wait_Ready(&m_Bonus.wait, Input_HasWaitKey(g_Input), 0)) {
+    if (!Wait_Ready(&m_Bonus.wait, Input_HasWaitKey(g_InputSample), 0)) {
         return;
     }
     if (--m_Bonus.waits != 0) {
-        M_Wait(g_Input);
+        M_Wait(g_InputSample);
         return;
     }
     if (g_Session->stage == STAGE_EXTRA) {

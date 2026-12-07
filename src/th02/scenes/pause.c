@@ -162,7 +162,7 @@ static PAUSE_RESULT M_Step(const uint16_t keys)
 // close resumes the stage and pops the menu.
 static void M_Run(uint16_t pause_keys)
 {
-    const uint16_t keys = Input_Sense(g_Input);
+    const uint16_t keys = Input_Sense(g_InputSample);
     while (true) {
         const PAUSE_RESULT result = M_Step(pause_keys);
         if (result == PAUSE_FRAME) {

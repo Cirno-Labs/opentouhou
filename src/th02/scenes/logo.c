@@ -49,7 +49,7 @@ static void M_Update(void)
         return;
     }
     const bool running = Video_TickLogo(&m_Logo.logo, g_Assets->logo.pixels);
-    if (running && !Input_HasLogoKey(g_Input)) {
+    if (running && !Input_HasLogoKey(g_InputSample)) {
         M_Draw();
     } else {
         Scene_Notify(SCENE_EVENT_LOGO_END);

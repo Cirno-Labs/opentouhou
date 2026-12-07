@@ -95,7 +95,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
 // Begins the scene over gameplay with raw held; returns whether it closed.
 static bool M_Start(const INPUT_SAMPLE *const raw)
 {
-    fake_Tick.raw = raw;
+    Input_Store(raw);
     fake_Scene.event = FAKE_SCENE_NO_EVENT;
     CHECK(Result_Ignore(g_SceneRouteSelect.begin(SCENE_GAMEPLAY)));
     return fake_Scene.event == SCENE_EVENT_DONE;
@@ -104,7 +104,7 @@ static bool M_Start(const INPUT_SAMPLE *const raw)
 // Runs one update of the scene with raw held; returns whether it closed.
 static bool M_Resume(const INPUT_SAMPLE *const raw)
 {
-    fake_Tick.raw = raw;
+    Input_Store(raw);
     fake_Scene.event = FAKE_SCENE_NO_EVENT;
     g_SceneRouteSelect.update();
     return fake_Scene.event == SCENE_EVENT_DONE;

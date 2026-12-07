@@ -177,7 +177,7 @@ static bool M_Start(void)
 
 static bool M_Tick(const void *const input)
 {
-    Input_Sense(input);
+    Input_Store(input);
     if (!m_Program.initialized) {
         return false;
     }

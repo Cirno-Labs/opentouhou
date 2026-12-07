@@ -7,10 +7,10 @@
 #include "th01/display/draw.h"
 #include "th01/display/video.h"
 #include "th01/gameplay.h"
+#include "th01/input.h"
 #include "th01/player.h"
 #include "th01/session.h"
 #include "th01/stage.h"
-#include "th01/tick.h"
 #include "th01/wait.h"
 
 #include <string.h>
@@ -174,7 +174,7 @@ static RESULT M_Init(void)
 static RESULT M_Begin(const SCENE from)
 {
     const ROUTE_SELECT_ASSETS assets = M_Assets();
-    if (M_Start(&assets, g_Tick->raw)) {
+    if (M_Start(&assets, g_InputSample)) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
     return OK;
@@ -183,7 +183,7 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     const ROUTE_SELECT_ASSETS assets = M_Assets();
-    if (M_Resume(&assets, g_Tick->raw)) {
+    if (M_Resume(&assets, g_InputSample)) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
 }

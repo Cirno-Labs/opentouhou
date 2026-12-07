@@ -13,9 +13,7 @@ void Tick_Reset(void)
     memset(&fake_Tick, 0, sizeof(fake_Tick));
 }
 
-void Tick_Begin(
-    const INPUT_SAMPLE *const raw, const INPUT_BINDING *const key_press,
-    const bool reference_edge)
+void Tick_Begin(const INPUT_BINDING *const key_press, const bool reference_edge)
 {
     Fake_Called("Tick_Begin");
 }

@@ -278,7 +278,7 @@ static bool M_Update(const void *const input)
             break;
         }
     }
-    Input_Latch(raw);
+    Input_Store(raw);
     if (!Scene_Update()) {
         return false;
     }

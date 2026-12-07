@@ -12,9 +12,9 @@ const INPUT_FRAME *const g_InputKept = &fake_Kept.frame;
 const INPUT_SAMPLE *const g_InputSamples = fake_Samples;
 const INPUT_SCHEMA g_InputSchema = {};
 
-void Input_Sense(const INPUT_SAMPLE samples[2])
+void Input_Store(const INPUT_SAMPLE samples[2])
 {
-    Fake_Called("Input_Sense");
+    Fake_Called("Input_Store");
 }
 
 bool Input_HasLogoKey(const INPUT_SAMPLE samples[2])

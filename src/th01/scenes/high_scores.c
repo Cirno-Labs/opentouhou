@@ -1,9 +1,9 @@
 #include "th01/scenes/high_scores.h"
 
 #include "th01/assets/state.h"
+#include "th01/input.h"
 #include "th01/scenes/ending.h"
 #include "th01/session.h"
-#include "th01/tick.h"
 
 #include <string.h>
 
@@ -62,7 +62,7 @@ static void M_Update(void)
         }
         return;
     }
-    if (!HighScores_Tick(g_Tick->raw)) {
+    if (!HighScores_Tick(g_InputSample)) {
         return;
     }
     HighScores_SyncSession();

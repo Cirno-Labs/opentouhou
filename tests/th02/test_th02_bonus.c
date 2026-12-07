@@ -77,7 +77,7 @@ static void M_Begin(
     fake_Bomb.stage_bombs = run->bombs_used;
     fake_Miss.stage_misses = run->misses;
     fake_Stage.world.extra_boss_frames = run->sigma_frames;
-    Input_Latch(input);
+    Input_Store(input);
     CHECK(IS_OK(g_SceneBonus.begin(SCENE_GAMEPLAY)));
 }
 
@@ -89,7 +89,7 @@ static void M_Grant(const M_RUN *const run, const bool extra)
 // Runs one frame with input latched; true once the scene popped.
 static bool M_Update(const INPUT_SAMPLE *const input)
 {
-    Input_Latch(input);
+    Input_Store(input);
     g_SceneBonus.update();
     return Fake_CallCount("Scene_Notify") != 0;
 }

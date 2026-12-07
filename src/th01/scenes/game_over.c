@@ -16,7 +16,6 @@
 #include "th01/session.h"
 #include "th01/shots.h"
 #include "th01/stage.h"
-#include "th01/tick.h"
 #include "th01/wait.h"
 
 #include "pc98/zun/random.h"
@@ -199,7 +198,7 @@ static bool M_Step(void)
     case M_SCORING:
         return false;
     case M_CONTINUE:
-        Gameplay_Sense(g_Tick->raw);
+        Gameplay_Sense(g_InputSample);
         m_GameOver.continue_frame++;
         m_GameOver.phase = M_CONTINUE_DELAY;
         return true;

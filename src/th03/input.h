@@ -76,10 +76,11 @@ extern const INPUT_FRAME *const g_InputKept;
 // Holds the two samples that the current tick runs with.
 extern const INPUT_SAMPLE *const g_InputSamples;
 
-// Samples this tick's frame into g_Input. The frame keeps the raw
-// single/P1/P2 groups, contradictory direction bits and dedicated
-// diagonals. Controller movement belongs only to its player group.
-void Input_Sense(const INPUT_SAMPLE samples[2]);
+// Stores this tick's two samples in g_InputSamples and senses their frame
+// into g_Input. The frame keeps the raw single/P1/P2 groups, contradictory
+// direction bits and dedicated diagonals. Controller movement belongs only
+// to its player group.
+void Input_Store(const INPUT_SAMPLE samples[2]);
 
 // Reports a key that skips the launcher logo in either sample; Player 2's
 // keypad directions do not.

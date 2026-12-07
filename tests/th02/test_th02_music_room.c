@@ -30,7 +30,7 @@ static void M_Sense(const uint16_t keys)
     sample.cancel = (keys & GAME_KEY_CANCEL) != 0;
     sample.ok = (keys & GAME_KEY_OK) != 0;
     sample.quit = (keys & GAME_KEY_QUIT) != 0;
-    Input_Latch(&sample);
+    Input_Store(&sample);
 }
 
 // Begins the room with keys held, as the title hands over.
