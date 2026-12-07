@@ -232,7 +232,7 @@ static void M_LoadSpriteAnm(
 {
     CHECK(Result_Log(Anm_Load(slot, name, first), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
-        Anm_LoadEmptyTexture(slot, width, height, ANM_TEXTURE_RGBA8),
+        Anm_CreateTexture(slot, width, height, ANM_TEXTURE_RGBA8),
         LOG_LEVEL_ERROR));
 }
 
@@ -1337,7 +1337,7 @@ static void M_SetupTextImages(
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
-        Anm_LoadEmptyTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_CreateTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Ascii_Reset();
     Chain_Init();
     GameTime_Freeze(false);
@@ -1621,7 +1621,7 @@ TEST(gui_drawing_records_the_hud_and_dialogue_gradient)
     }
     M_WriteAnm("data/front.anm", ids, ends, GUI_SPRITE_COUNT);
     CHECK(Result_Log(M_RegisterStage(1, nullptr), LOG_LEVEL_ERROR));
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0xd, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_CreateTexture(0xd, 64, 64, ANM_TEXTURE_RGBA8)));
     Gui_StartMsg(0);
     M_Run(61);
     CHECK_EQ_INT(g_Gui->msg.timer.current, 60);
@@ -1881,7 +1881,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
-        Anm_LoadEmptyTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_CreateTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Note_Init(m_Patches);
     Ascii_Reset();
     Chain_Init();

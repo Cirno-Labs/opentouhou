@@ -815,8 +815,8 @@ static void M_FillTexture(
 TEST(copy_texture_rect_copies_the_kept_pixels)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(201, 8, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(201, 8, 4, ANM_TEXTURE_RGBA8)));
     M_FillTexture(200, 4, 4, 0x102030ffu);
     CHECK(IS_OK(Anm_CopyTextureRect(
         201, (GFX_RECT) { 5, 1, 2, 2 }, 200, (GFX_RECT) { 1, 2, 2, 2 })));
@@ -837,8 +837,8 @@ TEST(copy_texture_rect_copies_the_kept_pixels)
 TEST(copy_texture_rect_scales_to_dest_and_its_format)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(201, 8, 8, ANM_TEXTURE_A1R5G5B5)));
+    CHECK(IS_OK(Anm_CreateTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(201, 8, 8, ANM_TEXTURE_A1R5G5B5)));
     IMAGE image = Image_Create(2, 2, &g_HeapAllocator);
     for (int32_t i = 0; i < 4; i++) {
         image.pixels[i * 4 + 0] = 0x47;
@@ -869,7 +869,7 @@ TEST(copy_texture_rect_scales_to_dest_and_its_format)
 TEST(copy_texture_rect_skips_textures_not_loaded)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(200, 2, 2, ANM_TEXTURE_RGBA8)));
     M_FillTexture(200, 2, 2, 0x102030ffu);
     CHECK(IS_OK(Anm_CopyTextureRect(
         201, (GFX_RECT) { 0, 0, 2, 2 }, 200, (GFX_RECT) { 0, 0, 2, 2 })));
@@ -883,8 +883,8 @@ TEST(copy_texture_rect_skips_textures_not_loaded)
 
 TEST(copy_texture_rect_outside_either_texture_fails)
 {
-    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(201, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(200, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(201, 4, 4, ANM_TEXTURE_RGBA8)));
     CHECK(!Result_Log(
         Anm_CopyTextureRect(
             201, (GFX_RECT) { 0, 0, 2, 2 }, 200, (GFX_RECT) { 3, 0, 2, 2 }),
@@ -986,7 +986,7 @@ TEST(a_pending_copy_scales_the_screen_into_dest)
 {
     GfxRecorder_Start();
     M_SetScreen(m_CopySource);
-    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
     CHECK(IS_OK(Anm_DoPendingCopy()));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 0);
     CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
@@ -1005,7 +1005,7 @@ TEST(a_pending_copy_shrinks_the_screen_with_a_dithered_triangle_filter)
     const GFX_RECT dest = { 1, 2, 3, 2 };
     GfxRecorder_Start();
     M_SetScreen(source);
-    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 8, 8, ANM_TEXTURE_R5G6B5)));
+    CHECK(IS_OK(Anm_CreateTexture(200, 8, 8, ANM_TEXTURE_R5G6B5)));
     CHECK(Anm_SetPendingCopy(200, source, dest));
     CHECK(IS_OK(Anm_DoPendingCopy()));
     IMAGE expected = M_Gradient(source.width, source.height);
@@ -1033,7 +1033,7 @@ TEST(a_pending_copy_into_a_texture_not_loaded_does_nothing)
 TEST(a_failed_pending_copy_is_dropped)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
     CHECK(Anm_SetPendingCopy(200, m_CopySource, m_CopyDest));
     CHECK(!Result_Log(Anm_DoPendingCopy(), LOG_LEVEL_INFO));
     CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
@@ -1067,7 +1067,7 @@ TEST(the_game_makes_the_pending_copy_after_the_draw_and_update_chains)
 {
     GfxRecorder_Start();
     M_SetScreen(m_CopySource);
-    CHECK(IS_OK(Anm_LoadEmptyTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
     Chain_Init();
     CHAIN_ELEM draw;
     CHAIN_ELEM calc;

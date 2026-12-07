@@ -156,7 +156,7 @@ static RESULT M_ReadList(
     uint8_t *const data = M_List(tracks, count, terminate, &size);
     READER reader;
     Reader_OpenBuffer(&reader, data, size, nullptr);
-    const RESULT result = Sound_ReadBgmList(&reader, &g_HeapAllocator, out);
+    const RESULT result = Sound_LoadBgmList(&reader, &g_HeapAllocator, out);
     Mem_Free(data);
     return result;
 }
@@ -414,7 +414,7 @@ TEST(list_ends_at_an_end_entry_of_one_byte)
     Reader_OpenBuffer(&reader, data, size + 1, nullptr);
     SOUND_BGM_LIST list;
     CHECK(Result_Log(
-        Sound_ReadBgmList(&reader, &g_HeapAllocator, &list), LOG_LEVEL_ERROR));
+        Sound_LoadBgmList(&reader, &g_HeapAllocator, &list), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(list.count, 3);
     Sound_FreeBgmList(&list);
     Mem_Free(data);

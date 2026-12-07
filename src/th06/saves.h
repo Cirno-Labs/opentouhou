@@ -209,14 +209,14 @@ void Saves_RefuseReplays(bool refuse);
 // shorter than its header, when its checksum does not match, when its
 // offsets reach past the data, or when the original's scan finds no TH6K
 // chunk. *out is then empty. Saves_FreeScoreFile releases *out in both cases.
-RESULT Saves_ReadScoreFile(READER *reader, SCORE_FILE *out);
+RESULT Saves_LoadScoreFile(READER *reader, SCORE_FILE *out);
 
 // Releases the bytes of file and leaves it empty.
 void Saves_FreeScoreFile(SCORE_FILE *file);
 
 // Fills list with the ten defaults of difficulty: "Nanashi ", stage 1,
 // from 1,000,000 down to 100,000.
-void Saves_InitHighScoreList(HIGH_SCORE_LIST *list, int32_t difficulty);
+void Saves_ResetHighScores(HIGH_SCORE_LIST *list, int32_t difficulty);
 
 // Inserts entry before the first entry whose score is not higher, so that
 // a tie places entry first. Returns the place of entry, from 0. A place of

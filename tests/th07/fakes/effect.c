@@ -44,7 +44,7 @@ EFFECT *Effect_SpawnReserved(
 {
     EFFECT *const effect = &fake_Effect.reserved[slot];
     *effect = (EFFECT) {};
-    Anm_InitVm(&effect->vm);
+    Anm_ResetVm(&effect->vm);
     effect->vm.color = color;
     effect->pos = pos;
     effect->active = true;

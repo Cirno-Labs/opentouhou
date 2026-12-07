@@ -227,7 +227,7 @@ static bool M_HasValidChunks(const SCORE_FILE *const file)
     return found;
 }
 
-RESULT Saves_ReadScoreFile(READER *const reader, SCORE_FILE *const out)
+RESULT Saves_LoadScoreFile(READER *const reader, SCORE_FILE *const out)
 {
     *out = (SCORE_FILE) {};
     const size_t size = Reader_Remaining(reader);
@@ -294,7 +294,7 @@ void Saves_FreeScoreFile(SCORE_FILE *const file)
     *file = (SCORE_FILE) {};
 }
 
-void Saves_InitHighScoreList(
+void Saves_ResetHighScores(
     HIGH_SCORE_LIST *const list, const int32_t difficulty)
 {
     memset(list, 0, sizeof(*list));
@@ -736,7 +736,7 @@ void Saves_LoadHighScoreLists(
          difficulty++) {
         for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
             HIGH_SCORE_LIST *const list = &lists[difficulty][shot];
-            Saves_InitHighScoreList(list, difficulty);
+            Saves_ResetHighScores(list, difficulty);
             Saves_LoadHighScores(file, list, shot, difficulty);
         }
     }
@@ -815,7 +815,7 @@ static void M_ReadReplay(
     READER reader;
     Reader_OpenBuffer(&reader, data, size, nullptr);
     REPLAY_FILE *file = nullptr;
-    if (!Result_Ignore(Replay_Read(&reader, &file))) {
+    if (!Result_Ignore(Replay_Load(&reader, &file))) {
         return;
     }
     if (strlen(path) < sizeof(out->path)) {
@@ -924,7 +924,7 @@ static void M_ScanReplays(void)
 static void M_LoadScore(READER *const reader)
 {
     Saves_FreeScoreFile(&m_Saves.score);
-    Result_Log(Saves_ReadScoreFile(reader, &m_Saves.score), LOG_LEVEL_INFO);
+    Result_Log(Saves_LoadScoreFile(reader, &m_Saves.score), LOG_LEVEL_INFO);
 }
 
 void Saves_Load(void)

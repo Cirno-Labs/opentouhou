@@ -69,7 +69,7 @@ static void M_SetUpWith(const bool renderer)
     }
     Anm_Init(&g_HeapAllocator);
     if (renderer) {
-        CHECK(IS_OK(Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
+        CHECK(IS_OK(Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
     }
     const ANM_SPRITE sprite = {
         .x1 = 16.0f,
@@ -413,7 +413,7 @@ TEST(pause_capture_copies_the_play_area_scaled_to_the_sprite)
     }
     GfxRecorder_SetScreen(&screen);
     Image_Free(&screen);
-    CHECK(IS_OK(Anm_LoadEmptyTexture(4, 512, 512, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(4, 512, 512, ANM_TEXTURE_RGBA8)));
     fake_Ascii.state.capture_background = true;
     ANM_SPRITE sprite = *Anm_GetSpriteEntry(0);
     sprite.x0 = 3.0f;

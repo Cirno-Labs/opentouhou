@@ -65,7 +65,7 @@ static bool m_MirroredAtStart[FAKE_MAX_CALLS];
 static ECL_RUN M_RunEnemy(ENEMY *const enemy)
 {
     if (enemy->vm.sprite_data == nullptr) {
-        Anm_InitVm(&enemy->vm);
+        Anm_ResetVm(&enemy->vm);
         Anm_SetSprite(&enemy->vm, M_SPRITE);
         const int32_t index = fake_Ecl.run_count - 1;
         if (index < FAKE_MAX_CALLS) {

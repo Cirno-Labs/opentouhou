@@ -309,7 +309,7 @@ static void M_Draw(void)
 static void M_InitSprite(ANM_VM *const vm, const int32_t sprite)
 {
     Anm_ClearVm(vm);
-    Anm_InitVm(vm);
+    Anm_ResetVm(vm);
     Anm_SetSprite(vm, sprite);
 }
 

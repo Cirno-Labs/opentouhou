@@ -9,7 +9,7 @@ FAKE_REPLAY fake_Replay;
 
 const REPLAY_PLAYBACK *const g_ReplayPlayback = &fake_Replay.playback;
 
-RESULT Replay_Read(READER *const reader, REPLAY_FILE **const out)
+RESULT Replay_Load(READER *const reader, REPLAY_FILE **const out)
 {
     return FAIL("fake replay");
 }

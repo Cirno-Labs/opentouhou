@@ -29,7 +29,7 @@ static void M_LoadCard(
     cards[index].header.magic = 0x4b544143;
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t s = 0; s < SCORE_SHOT_COUNT; s++) {
-            Saves_InitHighScoreList(&lists[d][s], d);
+            Saves_ResetHighScores(&lists[d][s], d);
         }
     }
     const SAVES_PROGRESS progress = { cards, clears, practice };

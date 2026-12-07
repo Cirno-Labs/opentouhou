@@ -689,7 +689,7 @@ void Gui_StartMsg(const int32_t index)
 
 void Gui_ShowNextStage(void)
 {
-    Anm_InitVm(&m_Gui.loading.caption);
+    Anm_ResetVm(&m_Gui.loading.caption);
     Anm_SetSprite(&m_Gui.loading.caption, M_CAPTION_SPRITE);
     m_Gui.next_stage_requested = true;
     m_Gui.msg.script = GUI_MSG_TO_NEXT_STAGE;

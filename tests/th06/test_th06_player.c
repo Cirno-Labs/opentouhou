@@ -1333,7 +1333,7 @@ TEST(the_last_death_opens_the_continue_menu)
 TEST(player_options_and_shots_record_distinct_motion)
 {
     M_SetupAlive("player_presentation", 0, 0);
-    CHECK(IS_OK(Anm_LoadEmptyTexture(5, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(5, 64, 64, ANM_TEXTURE_RGBA8)));
     Session_SetPower(8);
     Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
     Playfield_Update();

@@ -1437,12 +1437,12 @@ static RESULT M_LoadGraphics(M_BOARD *const board)
         Anm_StartScript(sprite, M_FIRST_SCRIPT + i);
     }
     Anm_ClearVm(&board->divider);
-    Anm_InitVm(&board->divider);
+    Anm_ResetVm(&board->divider);
     Anm_SetSprite(&board->divider, M_DIVIDER_SPRITE);
     for (int32_t i = 0; i < M_TEXT_SPRITE_COUNT; i++) {
         ANM_VM *const sprite = &board->text_sprites[i];
         Anm_ClearVm(sprite);
-        Anm_InitVm(sprite);
+        Anm_ResetVm(sprite);
         Anm_SetSprite(sprite, M_FIRST_TEXT_SPRITE + i);
         sprite->anchor = 3;
         sprite->font_width = 15;

@@ -1228,7 +1228,7 @@ TEST(item_draws_identify_each_item_left_by_the_update)
 {
     M_Setup();
     M_LoadAnm("item_presentation");
-    CHECK(IS_OK(Anm_LoadEmptyTexture(0, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(0, 64, 64, ANM_TEXTURE_RGBA8)));
     Item_Spawn((VEC3) { 50, 100, 0 }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 70, 100, 0 }, ITEM_POWER, ITEM_FALLING);
     M_Frame();

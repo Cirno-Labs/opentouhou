@@ -59,7 +59,7 @@ void Sound_FadeOutMusic(const float seconds)
     fake_Sound.music_fade = seconds;
 }
 
-RESULT Sound_ReadBgmList(
+RESULT Sound_LoadBgmList(
     READER *const reader, const ALLOCATOR *const allocator,
     SOUND_BGM_LIST *const out)
 {

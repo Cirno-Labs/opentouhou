@@ -212,9 +212,9 @@ void Ascii_Reset(void)
     m_AsciiText.scale_y = 1.0f;
     m_AsciiText.capture_background = capture_background;
     m_AsciiText.digit.anchor = 3;
-    Anm_InitVm(&m_AsciiText.digit);
+    Anm_ResetVm(&m_AsciiText.digit);
     Anm_SetSprite(&m_AsciiText.digit, 0);
-    Anm_InitVm(&m_AsciiText.glyph);
+    Anm_ResetVm(&m_AsciiText.glyph);
     Anm_SetSprite(&m_AsciiText.glyph, 0x20);
     m_AsciiText.digit.pos.z = 0.1f;
 }

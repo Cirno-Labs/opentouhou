@@ -664,7 +664,7 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
 {
     Random_Seed(5);
     Anm_Init(&g_HeapAllocator);
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 256, 128, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_CreateTexture(0, 256, 128, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 0,
         .width = 32.0f,
@@ -676,7 +676,7 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
     };
     ANM_VM vm;
     Anm_ClearVm(&vm);
-    Anm_InitVm(&vm);
+    Anm_ResetVm(&vm);
     vm.sprite_data = &sprite;
     vm.shown = true;
     vm.pos = (VEC3) { 100.25f, 50.75f, 0.5f };
@@ -751,7 +751,7 @@ TEST(anm_metadata_creates_blank_texture_and_high_texture_slots_are_independent)
     CHECK_EQ_INT(GfxTexture_GetWidth(Anm_GetTexture(3)), 64);
     CHECK_EQ_INT(GfxTexture_GetHeight(Anm_GetTexture(3)), 32);
     CHECK(Result_Ignore(
-        Anm_LoadEmptyTexture(ANM_TEXTURE_COUNT - 1, 4, 4, ANM_TEXTURE_RGBA8)));
+        Anm_CreateTexture(ANM_TEXTURE_COUNT - 1, 4, 4, ANM_TEXTURE_RGBA8)));
     Anm_Free(3);
     CHECK(Anm_GetTexture(3) == nullptr);
     CHECK(Anm_GetTexture(ANM_TEXTURE_COUNT - 1) != nullptr);
@@ -770,7 +770,7 @@ TEST(a_pending_copy_shrinks_the_screen_into_the_texture_once)
     GfxRecorder_SetScreen(&screen);
     Image_Free(&screen);
     Anm_Init(&g_HeapAllocator);
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(3, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_CreateTexture(3, 4, 4, ANM_TEXTURE_RGBA8)));
     GFX_TEXTURE *const texture = Anm_GetTexture(3);
     Gfx_BeginTick((GFX_COLOR) {});
     CHECK(Result_Ignore(Anm_DoPendingCopy()));
@@ -796,11 +796,11 @@ TEST(a_pending_copy_shrinks_the_screen_into_the_texture_once)
 TEST(presentation_identity_survives_motion_and_breaks_at_discontinuities)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = { .slot = 100, .width = 32, .height = 32 };
     ANM_VM vm;
     Anm_ClearVm(&vm);
-    Anm_InitVm(&vm);
+    Anm_ResetVm(&vm);
     vm.sprite_data = &sprite;
     vm.pos = (VEC3) { 100, 200, 0 };
     vm.uv_scale_x = 0.125f;
@@ -873,7 +873,7 @@ TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 128,
@@ -920,7 +920,7 @@ TEST(text_rows_lay_out_markup)
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 128,
@@ -952,7 +952,7 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 256,
@@ -1012,7 +1012,7 @@ static VEC2 M_Draw3DSize(void)
 {
     Random_Seed(5);
     Anm_Init(&g_HeapAllocator);
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 512, 512, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_CreateTexture(0, 512, 512, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 0,
         .x1 = 384.0f,
@@ -1026,7 +1026,7 @@ static VEC2 M_Draw3DSize(void)
     };
     ANM_VM vm;
     Anm_ClearVm(&vm);
-    Anm_InitVm(&vm);
+    Anm_ResetVm(&vm);
     vm.sprite_data = &sprite;
     vm.shown = true;
     vm.uv_scale_x = 384.0f / 512.0f;
@@ -1082,7 +1082,7 @@ static void M_CheckTextSurfaceGradient(void)
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 256, 64, ANM_TEXTURE_RGBA8)));
     CHECK(IS_OK(Anm_RenderTextToTextureIndex(
         100, 0, 16, 256, 15, 0xffffff, UINT32_MAX, " ")));
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(100));
@@ -1149,7 +1149,7 @@ TEST(text_takes_the_font_of_the_family)
     CHECK(IS_OK(Anm_InitText("IPAPGothic")));
     Anm_ShutdownText();
     CHECK(IS_OK(Anm_InitText("Aroania")));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 128,
@@ -1179,7 +1179,7 @@ TEST(headless_text_sets_shown_without_a_font_or_texture)
 TEST(texture_updates_keep_the_loaded_color_depth)
 {
     GfxRecorder_Start();
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 2, 2, ANM_TEXTURE_A4R4G4B4)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 2, 2, ANM_TEXTURE_A4R4G4B4)));
     IMAGE image = Image_Create(1, 1, &g_HeapAllocator);
     memcpy(image.pixels, (uint8_t[]) { 128, 33, 245, 128 }, 4);
     CHECK(IS_OK(Anm_UpdateTexture(100, (GFX_RECT) { 1, 1, 1, 1 }, &image)));
@@ -1372,7 +1372,7 @@ TEST(text_without_a_font_draws_nothing)
     GfxRecorder_Start();
     FontRegistry_Reset(false);
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 128, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .texture_width = 128,

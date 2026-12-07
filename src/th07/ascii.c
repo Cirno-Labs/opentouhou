@@ -418,9 +418,9 @@ void Ascii_Reset(void)
     text->scale_x = 1.0f;
     text->scale_y = 1.0f;
     // Retail anchors digit here, then InitVm clears the anchor again.
-    Anm_InitVm(&text->digit);
+    Anm_ResetVm(&text->digit);
     Anm_SetSprite(&text->digit, 0);
-    Anm_InitVm(&text->glyph);
+    Anm_ResetVm(&text->glyph);
     Anm_SetSprite(&text->glyph, 0x20);
     text->digit.pos.z = 0.1f;
     text->glyph_width = 14;

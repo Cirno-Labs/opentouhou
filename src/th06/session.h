@@ -133,7 +133,7 @@ void Session_ResumeReplay(void);
 
 // Zeroes the score value, which counts back up to the shown score, and
 // clears game_cleared.
-void Session_OpenStage(void);
+void Session_PrepareStage(void);
 
 // Counts the shown score toward the value and grants the extends and
 // the high score it reaches. Runs once a gameplay frame.

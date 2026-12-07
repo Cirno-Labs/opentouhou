@@ -158,7 +158,7 @@ static REPLAY_FILE *M_Save(void)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     REPLAY_FILE *file = nullptr;
-    CHECK(Result_Log(Replay_Read(&reader, &file), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_ERROR));
     Mem_Free(bytes);
     CHECK(Result_Ignore(Writer_Close(&writer)));
     return file;
@@ -419,7 +419,7 @@ TEST(playback_reads_the_kept_file_and_opens_no_file)
     READER reader;
     Reader_OpenBuffer(&reader, m_Bytes, m_Size, nullptr);
     REPLAY_FILE *file = nullptr;
-    CHECK(Result_Ignore(Replay_Read(&reader, &file)));
+    CHECK(Result_Ignore(Replay_Load(&reader, &file)));
     CHECK_EQ_INT(g_Session->run.difficulty, file->difficulty);
     CHECK_EQ_INT(g_Random->seed, file->stages[1]->rng_seed);
     CHECK_EQ_INT(g_Session->player.lives, file->stages[1]->lives);

@@ -197,7 +197,7 @@ static RESULT M_LoadTracks(void)
     READER reader;
     MUST(Vfs_Open(Host_GetFiles(), M_BGM_LIST_PATH, VFS_IN_MEMORY, &reader));
     const RESULT result =
-        Sound_ReadBgmList(&reader, &g_HeapAllocator, &m_Player.tracks);
+        Sound_LoadBgmList(&reader, &g_HeapAllocator, &m_Player.tracks);
     Reader_Close(&reader);
     return result;
 }
@@ -430,7 +430,7 @@ void Sound_FadeOutMusic(const float seconds)
     m_SoundEvents.fade_seconds = X87_Ftol(duration);
 }
 
-RESULT Sound_ReadBgmList(
+RESULT Sound_LoadBgmList(
     READER *const reader, const ALLOCATOR *const allocator,
     SOUND_BGM_LIST *const out)
 {

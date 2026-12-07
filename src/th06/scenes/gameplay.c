@@ -161,7 +161,7 @@ static RESULT M_StartStage(void)
         Saves_ResetFrames();
     }
     GameTime_Freeze(false);
-    Session_OpenStage();
+    Session_PrepareStage();
     if (replay_failed) {
         Scene_Notify(SCENE_EVENT_ABORT_GAME);
     }

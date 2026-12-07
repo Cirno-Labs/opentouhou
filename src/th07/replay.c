@@ -505,7 +505,7 @@ static RESULT M_Load(M_REPLAY *const replay)
     FAIL_IF(data == nullptr, "no replay is kept for %s", replay->path);
     READER reader;
     Reader_OpenBuffer(&reader, data, size, nullptr);
-    const RESULT result = Replay_Read(&reader, &replay->file);
+    const RESULT result = Replay_Load(&reader, &replay->file);
     Reader_Close(&reader);
     MUST(result, "%s", replay->path);
     return OK;
@@ -940,7 +940,7 @@ RESULT Replay_Write(
     return M_Encode(file, random, writer);
 }
 
-RESULT Replay_Read(READER *const reader, REPLAY_FILE **const out)
+RESULT Replay_Load(READER *const reader, REPLAY_FILE **const out)
 {
     *out = nullptr;
     const size_t size = Reader_Remaining(reader);

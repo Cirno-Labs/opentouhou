@@ -12,7 +12,7 @@ static void M_Setup(ANM_VM *const vm)
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
-        Anm_LoadEmptyTexture(0, 256, 64, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_CreateTexture(0, 256, 64, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     const ANM_SPRITE sprite = {
         .slot = 0,
         .x1 = 64.0f,
@@ -29,7 +29,7 @@ static void M_Setup(ANM_VM *const vm)
     };
     Anm_SetSpriteEntry(3, &sprite);
     Anm_ClearVm(vm);
-    Anm_InitVm(vm);
+    Anm_ResetVm(vm);
     Anm_SetSprite(vm, 3);
     Anm_SetShake(0.0f, 0.0f);
     Anm_ResetColorModulation();

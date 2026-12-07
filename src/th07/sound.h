@@ -169,7 +169,7 @@ void Sound_FadeOutMusic(float seconds);
 // Reads the entries of thbgm.fmt up to the one with an empty name, with
 // tracks from allocator. A list without that end entry, or with no track,
 // is a failure.
-RESULT Sound_ReadBgmList(
+RESULT Sound_LoadBgmList(
     READER *reader, const ALLOCATOR *allocator, SOUND_BGM_LIST *out);
 
 void Sound_FreeBgmList(SOUND_BGM_LIST *list);
