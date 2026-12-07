@@ -59,3 +59,6 @@ RESULT Scene_Register(SCENE first, SCENE_ENTER enter);
 // Updates the top scene, then applies the switch that it asked for;
 // returns false when the program quits.
 bool Scene_Update(void);
+
+// Ends the open scenes, top first, each as if it closed.
+void Scene_Shutdown(void);

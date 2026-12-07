@@ -36,6 +36,9 @@ RESULT SceneStrategy_Begin(const SCENE_STRATEGY *strategy, SCENE from);
 // Ends the top scene.
 void SceneStrategy_End(SCENE next);
 
+// Ends the open scenes, top first, each as if it closed.
+void SceneStrategy_EndAll(void);
+
 // Updates the open scenes top first, and after a pop the scene it
 // uncovers. top_only updates only the top scene, so that a pushed scene
 // holds the ones under it.

@@ -130,6 +130,18 @@ TEST(a_scene_begins_and_ends_on_top_of_the_stack)
     CHECK_EQ_INT(m_Next, SCENE_PLAY);
 }
 
+TEST(end_all_closes_every_open_scene_top_first)
+{
+    M_Setup();
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Menu, (SCENE)0)));
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Play, SCENE_MENU)));
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Pause, SCENE_PLAY)));
+    SceneStrategy_EndAll();
+    SceneStrategy_EndAll();
+    CHECK_EQ_STR(m_Log, "+M+P+U-U-M");
+    CHECK_EQ_INT(m_Next, 0);
+}
+
 TEST(a_scene_with_no_end_ends_quietly)
 {
     M_Setup();

@@ -138,3 +138,8 @@ bool Scene_Update(void)
     SceneStrategy_Update(true);
     return Scene_Apply() != SCENE_APPLY_QUIT;
 }
+
+void Scene_Shutdown(void)
+{
+    SceneStrategy_EndAll();
+}

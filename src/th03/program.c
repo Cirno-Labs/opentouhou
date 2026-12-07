@@ -10,7 +10,6 @@
 #include "th03/audio.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
-#include "th03/gameplay.h"
 #include "th03/high_scores.h"
 #include "th03/input.h"
 #include "th03/scene.h"
@@ -224,7 +223,7 @@ static bool M_Tick(const void *const input)
 
 static void M_Shutdown(void)
 {
-    Gameplay_End();
+    Scene_Shutdown();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     Audio_InitEffects(nullptr);
     PmdOutput_Close(m_Program.audio);

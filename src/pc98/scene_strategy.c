@@ -41,6 +41,13 @@ void SceneStrategy_End(const SCENE next)
     }
 }
 
+void SceneStrategy_EndAll(void)
+{
+    while (m_Depth > 0) {
+        SceneStrategy_End((SCENE)0);
+    }
+}
+
 void SceneStrategy_Update(const bool top_only)
 {
     for (int32_t i = m_Depth - 1; i >= 0; i--) {
