@@ -1,11 +1,14 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprites.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/staff_roll.h"
@@ -526,5 +529,145 @@ TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
     CHECK_EQ_INT(m_Songs, 2);
     StaffRoll_End();
     StaffRollAssets_Free(&assets, &m_Memory.allocator);
+    M_Free();
+}
+
+static void M_SceneRun(const INPUT_SAMPLE *const sample)
+{
+    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    g_SceneRun.clock = m_Clock;
+    g_SceneRun.session = m_Session;
+    g_SceneRun.sample = sample;
+    memcpy(fake_Assets.opening.gaiji, m_Gaiji, sizeof(m_Gaiji));
+    fake_Scene = (FAKE_SCENE) {};
+}
+
+static void M_SceneUpdate(
+    const SCENE_STRATEGY *const scene, const INPUT_SAMPLE *const sample)
+{
+    Wait_VSync(&g_SceneRun.clock);
+    g_SceneRun.sample = sample;
+    scene->update();
+}
+
+static void M_CheckFailureKept(const SCENE_STRATEGY *const scene)
+{
+    const unsigned notifies = fake_Scene.notifies;
+    g_SceneRun.result = FAIL("Synthetic failure");
+    scene->update();
+    CHECK_EQ_INT(fake_Scene.notifies, notifies);
+    Result_Ignore(g_SceneRun.result);
+    g_SceneRun.result = OK;
+}
+
+TEST(cutscene_and_staff_roll_scenes_open_the_next_screen)
+{
+    M_Init();
+    m_PictureWidth = 320;
+    m_Script = "\\p,P.PI \\=1\\$";
+    CUTSCENE_ASSETS *const cutscene = &fake_Assets.cutscene;
+    CHECK(Result_Ignore(
+        CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, cutscene)));
+    const INPUT_SAMPLE cancel = { .cancel = true };
+    M_SceneRun(&cancel);
+    CHECK(Result_Ignore(g_SceneCutscene.begin(SCENE_MAINE)));
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_STAFF_ROLL);
+    M_CheckFailureKept(&g_SceneCutscene);
+    g_SceneCutscene.end(SCENE_STAFF_ROLL);
+    CutsceneAssets_Free(cutscene, &m_Memory.allocator);
+
+    STAFF_ROLL_ASSETS *const staff = &fake_Assets.staff_roll;
+    CHECK(Result_Ignore(
+        StaffRollAssets_Load(m_Files, &m_Memory.allocator, staff)));
+    m_Audio.music = MUSIC_FM86;
+    M_SceneRun(nullptr);
+    CHECK(Result_Ignore(g_SceneStaffRoll.begin(SCENE_CUTSCENE)));
+    for (unsigned edge = 0; edge < 240; edge++) {
+        M_SceneUpdate(&g_SceneStaffRoll, nullptr);
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 0);
+    m_Measure = 48;
+    for (unsigned edge = 0; edge < 2200 && fake_Scene.notifies == 0; edge++) {
+        M_SceneUpdate(&g_SceneStaffRoll, nullptr);
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_VERDICT);
+    M_CheckFailureKept(&g_SceneStaffRoll);
+    g_SceneStaffRoll.end(SCENE_VERDICT);
+    StaffRollAssets_Free(staff, &m_Memory.allocator);
+    M_Free();
+}
+
+// Sets the ending and rank, then checks what one more update of a
+// finished screen opens and whether it fades the song.
+static void M_CheckNext(
+    const SCENE_STRATEGY *const scene, const END_SEQUENCE sequence,
+    const int32_t rank, const SCENE_EVENT event, const int8_t fade)
+{
+    g_SceneRun.session.end_sequence = sequence;
+    g_SceneRun.session.options.rank = rank;
+    fake_Scene.notifies = 0;
+    m_Fade = 0;
+    scene->update();
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, event);
+    CHECK_EQ_INT(m_Fade, fade);
+}
+
+TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
+{
+    M_Init();
+    VERDICT_ASSETS *const verdict = &fake_Assets.verdict;
+    CHECK(Result_Ignore(
+        VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, verdict)));
+    m_Session.score[7] = 255;
+    const INPUT_SAMPLE empty = {};
+    const INPUT_SAMPLE pressed = { .shot = true };
+    M_SceneRun(&empty);
+    CHECK(Result_Ignore(g_SceneVerdict.begin(SCENE_STAFF_ROLL)));
+    for (unsigned edge = 0; edge < 160; edge++) {
+        M_SceneUpdate(&g_SceneVerdict, &empty);
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 0);
+    for (unsigned edge = 0; edge < 100 && fake_Scene.notifies == 0; edge++) {
+        M_SceneUpdate(&g_SceneVerdict, &pressed);
+    }
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_CONGRATULATIONS);
+    const SCENE_STRATEGY *const scene = &g_SceneVerdict;
+    const SCENE_EVENT congratulations = SCENE_EVENT_OPEN_CONGRATULATIONS;
+    const SCENE_EVENT delay = SCENE_EVENT_OPEN_REGISTRATION_DELAY;
+    M_CheckNext(scene, END_SEQUENCE_GOOD, 1, congratulations, 0);
+    M_CheckNext(scene, END_SEQUENCE_BAD, 0, congratulations, 0);
+    M_CheckNext(scene, END_SEQUENCE_BAD, 1, delay, 4);
+    M_CheckNext(scene, END_SEQUENCE_SCORE, 1, SCENE_EVENT_RETURN_OPENING, 4);
+    M_CheckFailureKept(scene);
+    g_SceneVerdict.end(SCENE_CONGRATULATIONS);
+    VerdictAssets_Free(verdict, &m_Memory.allocator);
+
+    CONGRATULATIONS_ASSETS *const congrats = &fake_Assets.congratulations;
+    CHECK(Result_Ignore(
+        CongratulationsAssets_Load(m_Files, &m_Memory.allocator, congrats)));
+    m_Session.end_sequence = END_SEQUENCE_EXTRA;
+    m_Session.stage = STAGE_ONE;
+    m_Session.character = CHARACTER_MARISA;
+    M_SceneRun(&pressed);
+    CHECK(Result_Ignore(g_SceneCongratulations.begin(SCENE_REGISTRATION)));
+    for (unsigned edge = 0; edge < 30; edge++) {
+        M_SceneUpdate(&g_SceneCongratulations, &pressed);
+    }
+    for (unsigned edge = 0; edge < 2; edge++) {
+        M_SceneUpdate(&g_SceneCongratulations, &empty);
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 0);
+    for (unsigned edge = 0; edge < 100 && fake_Scene.notifies == 0; edge++) {
+        M_SceneUpdate(&g_SceneCongratulations, &pressed);
+    }
+    const SCENE_STRATEGY *const next = &g_SceneCongratulations;
+    M_CheckNext(next, END_SEQUENCE_EXTRA, 1, SCENE_EVENT_OPEN_VERDICT, 0);
+    M_CheckNext(next, END_SEQUENCE_GOOD, 1, delay, 4);
+    M_CheckFailureKept(next);
+    g_SceneCongratulations.end(SCENE_VERDICT);
+    CongratulationsAssets_Free(congrats, &m_Memory.allocator);
     M_Free();
 }

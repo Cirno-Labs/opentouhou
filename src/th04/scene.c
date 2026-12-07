@@ -180,116 +180,6 @@ static void M_RegistrationEnd(const SCENE next)
     Registration_End();
 }
 
-static void M_CutsceneUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    bool complete;
-    if (SceneRun_Check(Cutscene_Update(g_SceneRun.sample, &complete))
-        && complete) {
-        Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
-    }
-}
-
-static RESULT M_CutsceneBegin(const SCENE from)
-{
-    Cutscene_Begin(
-        &g_Assets->cutscene, &g_SceneRun.session, g_Assets->opening.gaiji,
-        &g_SceneRun.clock, &g_SceneRun.input);
-    M_CutsceneUpdate();
-    return OK;
-}
-
-static void M_CutsceneEnd(const SCENE next)
-{
-    Cutscene_End();
-}
-
-static void M_StaffRollUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    bool complete;
-    if (SceneRun_Check(StaffRoll_Update(&complete)) && complete) {
-        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
-    }
-}
-
-static RESULT M_StaffRollBegin(const SCENE from)
-{
-    StaffRoll_Begin(&g_Assets->staff_roll, &g_SceneRun.clock);
-    M_StaffRollUpdate();
-    return OK;
-}
-
-static void M_StaffRollEnd(const SCENE next)
-{
-    StaffRoll_End();
-}
-
-static void M_VerdictUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_SceneRun.sample)) {
-        return;
-    }
-    const SESSION *const session = &g_SceneRun.session;
-    if (session->end_sequence == END_SEQUENCE_GOOD
-        || (session->end_sequence == END_SEQUENCE_BAD
-            && session->options.rank == 0)) {
-        Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
-    } else {
-        Audio_FadeSong(4);
-        Scene_Notify(
-            session->end_sequence == END_SEQUENCE_BAD
-                ? SCENE_EVENT_OPEN_REGISTRATION_DELAY
-                : SCENE_EVENT_RETURN_OPENING);
-    }
-}
-
-static RESULT M_VerdictBegin(const SCENE from)
-{
-    Verdict_Begin(
-        &g_Assets->verdict, &g_SceneRun.session, g_Assets->opening.gaiji,
-        &g_SceneRun.clock, &g_SceneRun.input);
-    M_VerdictUpdate();
-    return OK;
-}
-
-static void M_VerdictEnd(const SCENE next)
-{
-    Verdict_End();
-}
-
-static void M_CongratulationsUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)
-        || !Congratulations_Update(g_SceneRun.sample)) {
-        return;
-    }
-    if (g_SceneRun.session.end_sequence == END_SEQUENCE_EXTRA) {
-        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
-    } else {
-        Audio_FadeSong(4);
-        Scene_Notify(SCENE_EVENT_OPEN_REGISTRATION_DELAY);
-    }
-}
-
-static RESULT M_CongratulationsBegin(const SCENE from)
-{
-    Congratulations_Begin(
-        &g_Assets->congratulations, &g_SceneRun.session, &g_SceneRun.clock,
-        &g_SceneRun.input);
-    M_CongratulationsUpdate();
-    return OK;
-}
-
-static void M_CongratulationsEnd(const SCENE next)
-{
-    Congratulations_End();
-}
-
 static const SCENE_STRATEGY m_Opening = {
     .begin = M_OpeningBegin,
     .update = M_OpeningUpdate,
@@ -313,30 +203,6 @@ static const SCENE_STRATEGY m_Registration = {
     .end = M_RegistrationEnd,
 };
 
-static const SCENE_STRATEGY m_Cutscene = {
-    .begin = M_CutsceneBegin,
-    .update = M_CutsceneUpdate,
-    .end = M_CutsceneEnd,
-};
-
-static const SCENE_STRATEGY m_StaffRoll = {
-    .begin = M_StaffRollBegin,
-    .update = M_StaffRollUpdate,
-    .end = M_StaffRollEnd,
-};
-
-static const SCENE_STRATEGY m_Verdict = {
-    .begin = M_VerdictBegin,
-    .update = M_VerdictUpdate,
-    .end = M_VerdictEnd,
-};
-
-static const SCENE_STRATEGY m_Congratulations = {
-    .begin = M_CongratulationsBegin,
-    .update = M_CongratulationsUpdate,
-    .end = M_CongratulationsEnd,
-};
-
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &m_Opening,
     [SCENE_SELECTION] = &g_SceneSelection,
@@ -351,10 +217,10 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_MAINE] = &g_SceneMaine,
     [SCENE_REGISTRATION_DELAY] = &g_SceneRegistrationDelay,
     [SCENE_REGISTRATION] = &m_Registration,
-    [SCENE_CUTSCENE] = &m_Cutscene,
-    [SCENE_STAFF_ROLL] = &m_StaffRoll,
-    [SCENE_VERDICT] = &m_Verdict,
-    [SCENE_CONGRATULATIONS] = &m_Congratulations,
+    [SCENE_CUTSCENE] = &g_SceneCutscene,
+    [SCENE_STAFF_ROLL] = &g_SceneStaffRoll,
+    [SCENE_VERDICT] = &g_SceneVerdict,
+    [SCENE_CONGRATULATIONS] = &g_SceneCongratulations,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {

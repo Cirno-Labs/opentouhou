@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/staff_roll.h"
@@ -207,3 +208,129 @@ void Congratulations_End(void)
 {
     M_End(FAKE_ENDING_CONGRATULATIONS);
 }
+
+// The fake screens' strategies open what the real ones open, without the
+// song fades.
+
+static void M_CutsceneUpdate(void)
+{
+    bool complete;
+    if (IS_OK(g_SceneRun.result)
+        && SceneRun_Check(Cutscene_Update(g_SceneRun.sample, &complete))
+        && complete) {
+        Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
+    }
+}
+
+static RESULT M_CutsceneBegin(const SCENE from)
+{
+    Cutscene_Begin(
+        nullptr, &g_SceneRun.session, nullptr, &g_SceneRun.clock,
+        &g_SceneRun.input);
+    M_CutsceneUpdate();
+    return OK;
+}
+
+static void M_CutsceneEnd(const SCENE next)
+{
+    Cutscene_End();
+}
+
+const SCENE_STRATEGY g_SceneCutscene = {
+    .begin = M_CutsceneBegin,
+    .update = M_CutsceneUpdate,
+    .end = M_CutsceneEnd,
+};
+
+static void M_StaffRollUpdate(void)
+{
+    bool complete;
+    if (IS_OK(g_SceneRun.result) && SceneRun_Check(StaffRoll_Update(&complete))
+        && complete) {
+        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
+    }
+}
+
+static RESULT M_StaffRollBegin(const SCENE from)
+{
+    StaffRoll_Begin(nullptr, &g_SceneRun.clock);
+    M_StaffRollUpdate();
+    return OK;
+}
+
+static void M_StaffRollEnd(const SCENE next)
+{
+    StaffRoll_End();
+}
+
+const SCENE_STRATEGY g_SceneStaffRoll = {
+    .begin = M_StaffRollBegin,
+    .update = M_StaffRollUpdate,
+    .end = M_StaffRollEnd,
+};
+
+static void M_VerdictUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_SceneRun.sample)) {
+        return;
+    }
+    const SESSION *const session = &g_SceneRun.session;
+    if (session->end_sequence == END_SEQUENCE_GOOD
+        || (session->end_sequence == END_SEQUENCE_BAD
+            && session->options.rank == 0)) {
+        Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
+    } else if (session->end_sequence == END_SEQUENCE_BAD) {
+        Scene_Notify(SCENE_EVENT_OPEN_REGISTRATION_DELAY);
+    } else {
+        Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+    }
+}
+
+static RESULT M_VerdictBegin(const SCENE from)
+{
+    Verdict_Begin(
+        nullptr, &g_SceneRun.session, nullptr, &g_SceneRun.clock,
+        &g_SceneRun.input);
+    M_VerdictUpdate();
+    return OK;
+}
+
+static void M_VerdictEnd(const SCENE next)
+{
+    Verdict_End();
+}
+
+const SCENE_STRATEGY g_SceneVerdict = {
+    .begin = M_VerdictBegin,
+    .update = M_VerdictUpdate,
+    .end = M_VerdictEnd,
+};
+
+static void M_CongratulationsUpdate(void)
+{
+    if (IS_OK(g_SceneRun.result) && Congratulations_Update(g_SceneRun.sample)) {
+        Scene_Notify(
+            g_SceneRun.session.end_sequence == END_SEQUENCE_EXTRA
+                ? SCENE_EVENT_OPEN_VERDICT
+                : SCENE_EVENT_OPEN_REGISTRATION_DELAY);
+    }
+}
+
+static RESULT M_CongratulationsBegin(const SCENE from)
+{
+    Congratulations_Begin(
+        nullptr, &g_SceneRun.session, &g_SceneRun.clock, &g_SceneRun.input);
+    M_CongratulationsUpdate();
+    return OK;
+}
+
+static void M_CongratulationsEnd(const SCENE next)
+{
+    Congratulations_End();
+}
+
+const SCENE_STRATEGY g_SceneCongratulations = {
+    .begin = M_CongratulationsBegin,
+    .update = M_CongratulationsUpdate,
+    .end = M_CongratulationsEnd,
+};

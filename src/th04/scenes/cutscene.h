@@ -3,6 +3,7 @@
 #include "th04/assets/loaders/cutscene.h"
 #include "th04/assets/loaders/fonts.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -20,3 +21,7 @@ void Cutscene_Begin(
 // Failure retains preceding effects and permits only End.
 RESULT Cutscene_Update(const INPUT_SAMPLE *sample, bool *complete);
 void Cutscene_End(void);
+
+// Runs the ending's cutscene on the shared input latch, then opens the
+// staff roll.
+extern const SCENE_STRATEGY g_SceneCutscene;

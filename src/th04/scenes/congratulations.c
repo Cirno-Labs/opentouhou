@@ -1,9 +1,12 @@
 #include "th04/scenes/congratulations.h"
 
 #include "th04/assets/loaders/pictures.h"
+#include "th04/assets/state.h"
+#include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/scene_run.h"
 
 #include "core/base/assert.h"
 
@@ -118,3 +121,37 @@ void Congratulations_End(void)
 {
     memset(&m_Congratulations, 0, sizeof(m_Congratulations));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)
+        || !Congratulations_Update(g_SceneRun.sample)) {
+        return;
+    }
+    if (g_SceneRun.session.end_sequence == END_SEQUENCE_EXTRA) {
+        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
+    } else {
+        Audio_FadeSong(4);
+        Scene_Notify(SCENE_EVENT_OPEN_REGISTRATION_DELAY);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    Congratulations_Begin(
+        &g_Assets->congratulations, &g_SceneRun.session, &g_SceneRun.clock,
+        &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    Congratulations_End();
+}
+
+const SCENE_STRATEGY g_SceneCongratulations = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

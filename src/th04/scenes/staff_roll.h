@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th04/assets/loaders/staff_roll.h"
+#include "th04/scene.h"
 #include "th04/wait.h"
 
 #include "core/vfs.h"
@@ -15,3 +16,6 @@ void StaffRoll_Begin(const STAFF_ROLL_ASSETS *assets, WAIT_CLOCK *clock);
 // Services no device clock. Failure retains preceding effects; End is required.
 RESULT StaffRoll_Update(bool *complete);
 void StaffRoll_End(void);
+
+// Runs the staff roll, then opens the verdict.
+extern const SCENE_STRATEGY g_SceneStaffRoll;

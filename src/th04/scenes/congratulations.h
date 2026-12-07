@@ -2,6 +2,7 @@
 
 #include "th04/assets/loaders/congratulations.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -17,3 +18,7 @@ void Congratulations_Begin(
 // completion after the final blackout. Services no device clock.
 bool Congratulations_Update(const INPUT_SAMPLE *sample);
 void Congratulations_End(void);
+
+// Shows the congratulations on the shared input latch. Then opens the
+// verdict after Extra; otherwise fades the song and delays registration.
+extern const SCENE_STRATEGY g_SceneCongratulations;

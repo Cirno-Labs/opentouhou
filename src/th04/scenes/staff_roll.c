@@ -2,10 +2,12 @@
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprites.h"
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/scene_run.h"
 
 #include "core/base/assert.h"
 
@@ -439,3 +441,32 @@ void StaffRoll_End(void)
 {
     memset(&m_Staff, 0, sizeof(m_Staff));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    bool complete;
+    if (SceneRun_Check(StaffRoll_Update(&complete)) && complete) {
+        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    StaffRoll_Begin(&g_Assets->staff_roll, &g_SceneRun.clock);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    StaffRoll_End();
+}
+
+const SCENE_STRATEGY g_SceneStaffRoll = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

@@ -1,10 +1,13 @@
 #include "th04/scenes/verdict.h"
 
 #include "th04/assets/loaders/pictures.h"
+#include "th04/assets/state.h"
+#include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
 #include "th04/random.h"
+#include "th04/scene_run.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
@@ -380,3 +383,42 @@ void Verdict_End(void)
 {
     memset(&m_Verdict, 0, sizeof(m_Verdict));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_SceneRun.sample)) {
+        return;
+    }
+    const SESSION *const session = &g_SceneRun.session;
+    if (session->end_sequence == END_SEQUENCE_GOOD
+        || (session->end_sequence == END_SEQUENCE_BAD
+            && session->options.rank == 0)) {
+        Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
+    } else {
+        Audio_FadeSong(4);
+        Scene_Notify(
+            session->end_sequence == END_SEQUENCE_BAD
+                ? SCENE_EVENT_OPEN_REGISTRATION_DELAY
+                : SCENE_EVENT_RETURN_OPENING);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    Verdict_Begin(
+        &g_Assets->verdict, &g_SceneRun.session, g_Assets->opening.gaiji,
+        &g_SceneRun.clock, &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    Verdict_End();
+}
+
+const SCENE_STRATEGY g_SceneVerdict = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

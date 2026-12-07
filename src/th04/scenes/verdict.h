@@ -3,6 +3,7 @@
 #include "th04/assets/loaders/fonts.h"
 #include "th04/assets/loaders/verdict.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -19,3 +20,8 @@ void Verdict_Begin(
 // which remains set until End. Services no device clock.
 bool Verdict_Update(const INPUT_SAMPLE *sample);
 void Verdict_End(void);
+
+// Shows the verdict on the shared input latch. Then opens the
+// congratulations after a good ending or an Easy bad one; otherwise fades
+// the song and delays registration after a bad ending or returns to OP.
+extern const SCENE_STRATEGY g_SceneVerdict;
