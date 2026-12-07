@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 // Records and plays original-format replays. Playback reads the replay
-// with Replay_Read. Playback restores each stage before gameplay starts and
+// with Replay_Load. Playback restores each stage before gameplay starts and
 // replaces its gameplay buttons at priority 5. Skippable dialogue restarts the
 // calc chain at priority 16. Recording samples button changes at priority 15.
 // Dates and frame-rate totals for saving come from outside the simulation.
@@ -79,9 +79,9 @@ typedef struct {
 // Reads, decrypts and validates an original-format replay. Allocates *out
 // on success; leaves it nullptr on failure. Keeps terminal entries after
 // the first end marker because stage finalization can run twice.
-RESULT Replay_Read(READER *reader, REPLAY_FILE **out);
+RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
 
-// Releases a file returned by Replay_Read. Accepts nullptr.
+// Releases a file returned by Replay_Load. Accepts nullptr.
 void Replay_Free(REPLAY_FILE *file);
 
 // Fills out from file.

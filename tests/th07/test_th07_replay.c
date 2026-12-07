@@ -194,7 +194,7 @@ static REPLAY_FILE *M_ReadBytes(const uint8_t *const bytes, const size_t size)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     REPLAY_FILE *replay = nullptr;
-    CHECK(Result_Log(Replay_Read(&reader, &replay), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Load(&reader, &replay), LOG_LEVEL_ERROR));
     Reader_Close(&reader);
     return replay;
 }
@@ -204,7 +204,7 @@ static void M_RejectBytes(const uint8_t *const bytes, const size_t size)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     REPLAY_FILE *replay = nullptr;
-    CHECK(!Result_Ignore(Replay_Read(&reader, &replay)));
+    CHECK(!Result_Ignore(Replay_Load(&reader, &replay)));
     CHECK(replay == nullptr);
     Reader_Close(&reader);
     Replay_Free(replay);

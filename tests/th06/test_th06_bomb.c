@@ -630,7 +630,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
     const int32_t alphas[4] = { 176, 88, 88, 88 };
     for (int32_t shot = 0; shot < 4; shot++) {
         M_Setup("bomb_draw", (uint8_t)(shot / 2), (uint8_t)(shot % 2));
-        CHECK(IS_OK(Anm_LoadEmptyTexture(5, 64, 64, ANM_TEXTURE_RGBA8)));
+        CHECK(IS_OK(Anm_CreateTexture(5, 64, 64, ANM_TEXTURE_RGBA8)));
         M_StartBomb();
         M_RunTo(frames[shot] - 1);
         Playfield_ResetArea();

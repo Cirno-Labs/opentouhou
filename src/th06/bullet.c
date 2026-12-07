@@ -946,7 +946,7 @@ LASER *Bullet_SpawnLaser(const BULLET_SHOOTER *const shooter)
         }
         Anm_StartScript(&laser->beam, shooter->type + M_FIRST_LASER_SCRIPT);
         Anm_SetSprite(&laser->beam, laser->beam.sprite + shooter->color);
-        Anm_InitVm(&laser->origin);
+        Anm_ResetVm(&laser->origin);
         M_SetOffsetSprite(
             &laser->origin, M_LASER_ORIGIN_SPRITE, M_COLOR_OFFSETS_16,
             shooter->color);

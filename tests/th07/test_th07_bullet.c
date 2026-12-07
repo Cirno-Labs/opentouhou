@@ -1670,7 +1670,7 @@ static void M_StartDraw(void)
 {
     GfxRecorder_Start();
     if (Anm_GetTexture(M_SLOT) == nullptr) {
-        CHECK(IS_OK(Anm_LoadEmptyTexture(M_SLOT, 256, 256, ANM_TEXTURE_RGBA8)));
+        CHECK(IS_OK(Anm_CreateTexture(M_SLOT, 256, 256, ANM_TEXTURE_RGBA8)));
     }
     Playfield_ResetArea();
     Playfield_Update();

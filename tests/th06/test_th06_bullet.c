@@ -1449,7 +1449,7 @@ TEST(clear_all_with_bonus_to_items_drops_a_star_at_each_laser_too)
 TEST(bullet_draws_keep_distinct_lifetimes_when_pool_slots_are_reused)
 {
     M_Setup("bullet_presentation");
-    CHECK(IS_OK(Anm_LoadEmptyTexture(6, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(6, 256, 256, ANM_TEXTURE_RGBA8)));
     Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
     Playfield_Update();
     BULLET_SHOOTER leaving = M_Shooter(0, 0.0f, 10.0f);

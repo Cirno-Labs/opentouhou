@@ -801,7 +801,7 @@ TEST(resave_writes_the_new_scores_with_three_new_keys)
     READER reader;
     Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
     REPLAY_FILE *file = nullptr;
-    CHECK(Result_Log(Replay_Read(&reader, &file), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_ERROR));
     Reader_Close(&reader);
     CHECK_EQ_INT(file->score, 7770);
     CHECK_EQ_INT(file->stages[7]->score, 7777);
@@ -909,7 +909,7 @@ TEST(save_writes_the_recording_with_its_name_and_three_new_keys)
     READER reader;
     Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
     REPLAY_FILE *file = nullptr;
-    CHECK(Result_Log(Replay_Read(&reader, &file), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_ERROR));
     Reader_Close(&reader);
     CHECK_EQ_STR(file->name, "KUU");
     CHECK_EQ_STR(file->date, "11/16");
@@ -942,7 +942,7 @@ TEST(save_writes_the_events_marked_in_each_calc)
     READER reader;
     Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
     REPLAY_FILE *file = nullptr;
-    CHECK(Result_Log(Replay_Read(&reader, &file), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_ERROR));
     Reader_Close(&reader);
     const REPLAY_STAGE *const stage = file->stages[2];
     CHECK_EQ_INT(stage->frames[1].events, REPLAY_EVENT_HIT);
@@ -968,7 +968,7 @@ TEST(recording_marks_a_pause_in_the_next_calc_only)
     READER reader;
     Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
     REPLAY_FILE *file = nullptr;
-    CHECK(Result_Log(Replay_Read(&reader, &file), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_ERROR));
     Reader_Close(&reader);
     const REPLAY_STAGE *const stage = file->stages[2];
     CHECK_EQ_INT(stage->frames[1].events, REPLAY_EVENT_PAUSE);
@@ -1050,7 +1050,7 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
     READER reader;
     Reader_OpenBuffer(&reader, m_Resaved, m_ResavedSize, nullptr);
     REPLAY_FILE *file = nullptr;
-    CHECK(Result_Log(Replay_Read(&reader, &file), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_ERROR));
     Reader_Close(&reader);
     const REPLAY_STAGE *const stage = file->stages[2];
     CHECK_EQ_INT(stage->frame_count, (int32_t)ARRAY_SIZE(words) + 1);

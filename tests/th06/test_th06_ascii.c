@@ -300,7 +300,7 @@ TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
         .u1 = 1.0f,
         .v1 = 1.0f,
     };
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_CreateTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
     M_UseSprite(&sprite);
     Ascii_AddString((VEC3) { 10.0f, 20.0f, 0.0f }, "AB");
     Gfx_BeginTick((GFX_COLOR) {});
@@ -328,7 +328,7 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
         .u1 = 1.0f,
         .v1 = 1.0f,
     };
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_CreateTexture(0, 8, 16, ANM_TEXTURE_RGBA8)));
     M_UseSprite(&sprite);
     Ascii_SetFrameRate(59.5f);
     Ascii_Reset();
@@ -384,7 +384,7 @@ TEST(point_popup_digits_keep_their_lifetime_across_shared_vm_updates)
     M_Register();
     GfxRecorder_Start();
     const ANM_SPRITE sprite = { .slot = 0, .width = 8, .height = 8 };
-    CHECK(IS_OK(Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
     M_UseSprite(&sprite);
     Playfield_SetCameraOffset((VEC3) { 0.0f, 0.0f, 1.0f });
     Playfield_Update();

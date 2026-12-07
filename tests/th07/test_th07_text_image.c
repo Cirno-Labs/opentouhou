@@ -164,7 +164,7 @@ TEST(translated_text_uses_the_patch_s_alignment_padding)
     char *const directory = M_SetUp("alignment_padding", false);
     M_UseFont();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 512, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 512, 64, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .slot = 100,
         .y0 = 16,

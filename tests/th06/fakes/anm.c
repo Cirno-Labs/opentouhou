@@ -75,7 +75,7 @@ void Anm_ClearVm(ANM_VM *const vm)
     vm->sprite = -1;
 }
 
-void Anm_InitVm(ANM_VM *const vm)
+void Anm_ResetVm(ANM_VM *const vm)
 {
     vm->anchor = 0;
     vm->scale_x = 1.0f;

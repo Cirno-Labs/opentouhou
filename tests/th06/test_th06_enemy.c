@@ -1421,7 +1421,7 @@ TEST(enemy_draws_do_not_share_copied_template_identities)
 {
     M_Begin("enemy_presentation");
     M_Load();
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = { .slot = 100, .width = 16, .height = 16 };
     ENEMY *const first = M_Spawn();
     ENEMY *const second = M_Spawn();

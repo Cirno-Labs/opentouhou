@@ -167,7 +167,7 @@ void Session_StartStage(void);
 
 // Zeroes the score value, which counts back up to the shown score, and
 // clears game_cleared.
-void Session_OpenStage(void);
+void Session_PrepareStage(void);
 
 // Counts the shown score toward the value and keeps the high score with
 // its continues. Runs once a gameplay frame.

@@ -367,7 +367,7 @@ TEST(stage_layers_record_current_fog_and_instance_geometry)
         .u1 = 1.0f,
         .v1 = 1.0f,
     };
-    CHECK(Result_Ignore(Anm_LoadEmptyTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(Result_Ignore(Anm_CreateTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
     ANM_VM *const vm = &g_Stage->data.sprites[0];
     vm->sprite_data = &sprite;
     vm->shown = true;
@@ -401,7 +401,7 @@ TEST(repeated_stage_instances_keep_separate_draw_parts)
     M_BuildStd(&std, script, 1, 0, 2);
     CHECK(IS_OK(M_SetupStd("stage_instance_presentation", &std)));
     const ANM_SPRITE sprite = { .slot = 4, .width = 4, .height = 4 };
-    CHECK(IS_OK(Anm_LoadEmptyTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(4, 4, 4, ANM_TEXTURE_RGBA8)));
     ANM_VM *const vm = &g_Stage->data.sprites[0];
     vm->sprite_data = &sprite;
     vm->shown = true;

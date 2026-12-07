@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 // Records and plays original-format replays, one frame per calc of a stage.
-// Playback reads the replay with Replay_Read and sets the buttons gameplay acts
+// Playback reads the replay with Replay_Load and sets the buttons gameplay acts
 // on at priority 5, with key repeat stepped on them. It restarts the calc chain
 // at priority 17 on 2 calcs of 3 during skippable dialogue and 4 of 5 during
 // fast playback without a boss. Recording marks pause events at 6 and keeps the
@@ -147,7 +147,7 @@ extern const REPLAY_PLAYBACK *const g_ReplayPlayback;
 // Allocates *out on success; leaves it nullptr on failure. Rejects a replay
 // recorded with scores disabled, as the original does, but keeps the
 // executable identity without checking it.
-RESULT Replay_Read(READER *reader, REPLAY_FILE **out);
+RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
 
 // Writes file as an original-format replay: lays out its stages and frame
 // rates, compresses them with Lzss_Encode, then stores the checksum and
@@ -155,7 +155,7 @@ RESULT Replay_Read(READER *reader, REPLAY_FILE **out);
 RESULT Replay_Write(
     WRITER *writer, const REPLAY_FILE *file, const uint8_t random[3]);
 
-// Releases a file returned by Replay_Read. Accepts nullptr.
+// Releases a file returned by Replay_Load. Accepts nullptr.
 void Replay_Free(REPLAY_FILE *file);
 
 // Fills out from file.

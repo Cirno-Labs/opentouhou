@@ -102,7 +102,7 @@ void Saves_RefuseReplays(const bool refuse)
 {
 }
 
-RESULT Saves_ReadScoreFile(READER *const reader, SCORE_FILE *const out)
+RESULT Saves_LoadScoreFile(READER *const reader, SCORE_FILE *const out)
 {
     memset(out, 0, sizeof(*out));
     return FAIL("the fake reads no score file");
@@ -112,7 +112,7 @@ void Saves_FreeScoreFile(SCORE_FILE *const file)
 {
 }
 
-void Saves_InitHighScoreList(
+void Saves_ResetHighScores(
     HIGH_SCORE_LIST *const list, const int32_t difficulty)
 {
     memset(list, 0, sizeof(*list));

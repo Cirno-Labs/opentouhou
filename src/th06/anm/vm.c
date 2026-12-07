@@ -359,7 +359,7 @@ void Anm_ClearVm(ANM_VM *const vm)
     Timer_Init(&vm->fade_timer);
 }
 
-void Anm_InitVm(ANM_VM *const vm)
+void Anm_ResetVm(ANM_VM *const vm)
 {
     Anm_RenewPresentation(vm);
     vm->rotation = (VEC3) {};
@@ -410,7 +410,7 @@ void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
 
 static void M_SetScript(ANM_VM *const vm, const ANM_SCRIPT *const script)
 {
-    Anm_InitVm(vm);
+    Anm_ResetVm(vm);
     vm->script = script;
     vm->pc = 0;
     Timer_Set(&vm->script_time, 0);

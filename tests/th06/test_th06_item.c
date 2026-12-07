@@ -761,7 +761,7 @@ TEST(item_draws_identify_each_spawn)
     M_WriteAnm();
     CHECK(IS_OK(Th06Data_Mount(m_Directory)));
     CHECK(IS_OK(Anm_Load(0, "item.anm", M_FIRST_SCRIPT)));
-    CHECK(IS_OK(Anm_LoadEmptyTexture(0, 64, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(0, 64, 64, ANM_TEXTURE_RGBA8)));
     Item_Spawn((VEC3) { 50, 100, 0 }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 70, 100, 0 }, ITEM_POWER, ITEM_FALLING);
     GfxRecorder_Start();

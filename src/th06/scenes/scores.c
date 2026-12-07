@@ -1127,7 +1127,7 @@ static RESULT M_LoadGraphics(M_BOARD *const board)
     for (int32_t i = 0; i < M_TEXT_SPRITE_COUNT; i++) {
         ANM_VM *const sprite = &board->text_sprites[i];
         Anm_ClearVm(sprite);
-        Anm_InitVm(sprite);
+        Anm_ResetVm(sprite);
         Anm_SetSprite(sprite, M_FIRST_TEXT_SPRITE + i);
         sprite->anchor = 3;
         sprite->font_width = 15;

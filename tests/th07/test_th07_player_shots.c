@@ -97,7 +97,7 @@ static void M_SetUp(void)
     Random_Seed(1234);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
-        Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+        Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     Anm_SetSpriteEntry(M_SPRITE, &sprite);
     for (int32_t i = 0x440; i < 0x460; i++) {
         Anm_SetScriptEntry(i, &m_Long);
@@ -114,7 +114,7 @@ static void M_SetUp(void)
     memset(&m_Player, 0, sizeof(m_Player));
     memset(&fake_Bomb, 0, sizeof(fake_Bomb));
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
-        Anm_InitVm(&m_Player.shots.bullets[i].vm);
+        Anm_ResetVm(&m_Player.shots.bullets[i].vm);
     }
     m_Player.pos = (VEC3) { 192.0f, 384.0f, 0.0f };
     m_Player.options.pos[0] = (VEC3) { 168.0f, 384.0f, 0.0f };

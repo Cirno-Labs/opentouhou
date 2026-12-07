@@ -328,7 +328,7 @@ RESULT Anm_LoadTextureAlpha(
     return result;
 }
 
-RESULT Anm_LoadEmptyTexture(
+RESULT Anm_CreateTexture(
     const int32_t slot, const int32_t width, const int32_t height,
     const ANM_TEXTURE_FORMAT format)
 {
@@ -495,7 +495,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
     }
     FAIL_IF(name == nullptr, "ANM names no image");
     if (name[0] == '@') {
-        MUST(Anm_LoadEmptyTexture(slot, width, height, format));
+        MUST(Anm_CreateTexture(slot, width, height, format));
     } else {
         MUST(Anm_LoadTexture(slot, name, format, color_key));
     }

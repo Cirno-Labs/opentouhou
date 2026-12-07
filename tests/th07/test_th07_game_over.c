@@ -61,7 +61,7 @@ static void M_Setup(void)
     GameTime_Resume();
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
-    CHECK(IS_OK(Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
         .x1 = 16.0f,
         .y1 = 8.0f,

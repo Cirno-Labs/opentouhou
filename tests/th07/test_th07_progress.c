@@ -39,7 +39,7 @@ static void M_SetUp(const int32_t index, const SPELL_CARD_HISTORY *const card)
     }
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t s = 0; s < SCORE_SHOT_COUNT; s++) {
-            Saves_InitHighScoreList(&lists[d][s], d);
+            Saves_ResetHighScores(&lists[d][s], d);
         }
     }
     const SAVES_PROGRESS progress = {

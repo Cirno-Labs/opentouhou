@@ -32,7 +32,7 @@ static uint8_t *M_ScoreBytes(const uint32_t score, size_t *const size)
     memcpy(cards[3].name_bytes, "Card", 5);
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t s = 0; s < SCORE_SHOT_COUNT; s++) {
-            Saves_InitHighScoreList(&lists[d][s], d);
+            Saves_ResetHighScores(&lists[d][s], d);
         }
     }
     const HIGH_SCORE entry = { .magic = HIGH_SCORE_MAGIC, .score = score };
@@ -565,7 +565,7 @@ static SCORE_FILE M_Read(const M_BYTES *const bytes)
     READER reader;
     Reader_OpenBuffer(&reader, bytes->data, (size_t)bytes->size, nullptr);
     SCORE_FILE file;
-    CHECK(Result_Log(Saves_ReadScoreFile(&reader, &file), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Saves_LoadScoreFile(&reader, &file), LOG_LEVEL_ERROR));
     return file;
 }
 
@@ -574,7 +574,7 @@ static bool M_ReadFails(const M_BYTES *const bytes)
     READER reader;
     Reader_OpenBuffer(&reader, bytes->data, (size_t)bytes->size, nullptr);
     SCORE_FILE file;
-    const RESULT result = Saves_ReadScoreFile(&reader, &file);
+    const RESULT result = Saves_LoadScoreFile(&reader, &file);
     const bool failed = !IS_OK(result);
     Result_Ignore(result);
     CHECK(file.data == nullptr);
@@ -599,7 +599,7 @@ static void M_ResetRecords(void)
     Saves_LoadPractice(&empty, m_Practice);
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         for (int32_t s = 0; s < SCORE_SHOT_COUNT; s++) {
-            Saves_InitHighScoreList(&m_Lists[d][s], d);
+            Saves_ResetHighScores(&m_Lists[d][s], d);
         }
     }
 }
@@ -715,7 +715,7 @@ TEST(load_skips_other_versions)
 TEST(defaults_count_down_from_a_million)
 {
     HIGH_SCORE_LIST list;
-    Saves_InitHighScoreList(&list, 3);
+    Saves_ResetHighScores(&list, 3);
     CHECK_EQ_INT(list.count, 10);
     for (int32_t i = 0; i < 10; i++) {
         CHECK_EQ_INT(list.entries[i].score, 1000000 - i * 100000);
@@ -729,7 +729,7 @@ TEST(defaults_count_down_from_a_million)
 TEST(insert_places_a_tie_first)
 {
     HIGH_SCORE_LIST list;
-    Saves_InitHighScoreList(&list, 0);
+    Saves_ResetHighScores(&list, 0);
     const HIGH_SCORE entry = { .magic = HIGH_SCORE_MAGIC, .score = 800000 };
     CHECK_EQ_INT(Saves_InsertHighScore(&list, &entry), 2);
     CHECK_EQ_INT(list.entries[2].magic, HIGH_SCORE_MAGIC);
@@ -741,7 +741,7 @@ TEST(insert_places_a_tie_first)
 TEST(insert_below_the_tenth_leaves_the_list)
 {
     HIGH_SCORE_LIST list;
-    Saves_InitHighScoreList(&list, 0);
+    Saves_ResetHighScores(&list, 0);
     const HIGH_SCORE entry = { .magic = HIGH_SCORE_MAGIC, .score = 100000 - 1 };
     CHECK_EQ_INT(Saves_InsertHighScore(&list, &entry), 10);
     CHECK_EQ_INT(list.entries[9].score, 100000);
@@ -965,7 +965,7 @@ TEST(write_then_read_round_trips_every_record)
 
     SCORE_FILE file = M_Read(&bytes);
     HIGH_SCORE_LIST list;
-    Saves_InitHighScoreList(&list, 4);
+    Saves_ResetHighScores(&list, 4);
     Saves_LoadHighScores(&file, &list, 1, 4);
     CHECK_EQ_INT(list.entries[0].score, 12345678);
     CHECK(memcmp(list.entries[0].name, "ROUND   ", 9) == 0);

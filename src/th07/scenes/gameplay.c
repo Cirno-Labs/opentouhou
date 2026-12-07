@@ -239,7 +239,7 @@ static RESULT M_StartStage(void)
     if (!g_Session->run.stage_cleared) {
         Saves_ResetFrames();
     }
-    Session_OpenStage();
+    Session_PrepareStage();
     m_Gameplay.calc_dropped = false;
     // Keeps a stage that begins again with a replay that failed to load:
     // the original switches scenes at most twice in a frame.

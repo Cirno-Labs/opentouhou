@@ -22,7 +22,7 @@ RESULT Anm_LoadTexture(
 RESULT Anm_LoadTextureAlpha(
     int32_t slot, const char *path, ANM_TEXTURE_FORMAT format,
     uint32_t color_key);
-RESULT Anm_LoadEmptyTexture(
+RESULT Anm_CreateTexture(
     int32_t slot, int32_t width, int32_t height, ANM_TEXTURE_FORMAT format);
 void Anm_FreeTexture(int32_t slot);
 

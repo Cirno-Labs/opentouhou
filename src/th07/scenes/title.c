@@ -267,7 +267,7 @@ static bool M_StartDemo(M_MENU *const menu)
         Reader_OpenBuffer(&reader, data, size, nullptr);
     }
     if (data == nullptr
-        || !Result_Log(Replay_Read(&reader, &file), LOG_LEVEL_WARNING)) {
+        || !Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_WARNING)) {
         LOG_ERROR("Demo Play is not ready");
         menu->idle_frames = 0;
         return false;

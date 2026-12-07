@@ -190,7 +190,7 @@ void Anm_RenewPresentation(ANM_VM *vm);
 void Anm_ClearVm(ANM_VM *vm);
 
 // Resets the animation state of vm, keeping pos, the sprite and the script.
-void Anm_InitVm(ANM_VM *vm);
+void Anm_ResetVm(ANM_VM *vm);
 
 // Shows sprite on vm. Does nothing when sprite is out of range or unused.
 void Anm_SetSprite(ANM_VM *vm, int32_t sprite);

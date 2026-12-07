@@ -138,7 +138,7 @@ void Session_StartStage(void)
     s->run.stage++;
 }
 
-void Session_OpenStage(void)
+void Session_PrepareStage(void)
 {
     m_Session.score.value = 0;
     m_Session.run.game_cleared = false;

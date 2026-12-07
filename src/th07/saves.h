@@ -264,14 +264,14 @@ void Saves_RefuseReplays(bool refuse);
 // found. *out is then empty. Saves_FreeScoreFile releases *out in both cases.
 // The game version chunks are kept without the check of the executable
 // that the original makes.
-RESULT Saves_ReadScoreFile(READER *reader, SCORE_FILE *out);
+RESULT Saves_LoadScoreFile(READER *reader, SCORE_FILE *out);
 
 // Releases the bytes of file and leaves it empty.
 void Saves_FreeScoreFile(SCORE_FILE *file);
 
 // Fills list with the ten defaults of difficulty: "--------", stage 1,
 // from 100,000 down to 10,000.
-void Saves_InitHighScoreList(HIGH_SCORE_LIST *list, int32_t difficulty);
+void Saves_ResetHighScores(HIGH_SCORE_LIST *list, int32_t difficulty);
 
 // Inserts entry before the first entry whose score is not higher, so that
 // a tie places entry first. Returns the place of entry, from 0. A place of

@@ -175,7 +175,7 @@ TEST(an_orbit_fades_out_over_sixteen_frames)
 TEST(effect_draws_identify_each_spawn_without_consuming_random_values)
 {
     M_Setup("effect_presentation", 2);
-    CHECK(IS_OK(Anm_LoadEmptyTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(100, 256, 256, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = { .slot = 100, .width = 16, .height = 16 };
     for (int32_t i = 0; i < 2; i++) {
         EFFECT *const effect =
