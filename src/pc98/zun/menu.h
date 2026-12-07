@@ -73,6 +73,14 @@ typedef struct {
     // after Menu_End, counts only once released; nullptr for never. A page
     // that follows another one keeps the lock.
     bool (*lock_confirm)(void);
+    // th01: up, down, left and right count on the update that presses
+    // them, and confirm and cancel while they are held. A page's gate
+    // holds back only the moves and the choice of its first update, and
+    // any key clears the idle frame. Left and right keep their last state
+    // per page; up and down keep one for press_apart and one shared by the
+    // other pages. Its pages never suspend.
+    bool press;
+    MENU_PAGE press_apart;
 } MENU_STRATEGY;
 
 // Sets the game's strategy, which lives until shutdown.

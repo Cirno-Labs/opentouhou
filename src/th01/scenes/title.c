@@ -5,7 +5,6 @@
 #include "th01/display/draw.h"
 #include "th01/display/palette.h"
 #include "th01/input.h"
-#include "th01/menu.h"
 #include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
@@ -14,6 +13,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+#include "pc98/zun/menu.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -251,6 +251,17 @@ static void M_Update(void)
     Wait_ResetFrame();
     M_MainMenu();
 }
+
+const MENU_STRATEGY g_TitleMenu = {
+    .up = GAME_KEY_UP,
+    .down = GAME_KEY_DOWN,
+    .left = GAME_KEY_LEFT,
+    .right = GAME_KEY_RIGHT,
+    .confirm = GAME_KEY_OK | GAME_KEY_SHOT,
+    .cancel = GAME_KEY_CANCEL,
+    .press = true,
+    .press_apart = MENU_PAGE_MAIN,
+};
 
 const SCENE_STRATEGY g_SceneTitle = {
     .begin = M_Begin,

@@ -8,7 +8,6 @@
 #include "th01/assets/loaders/data.h"
 #include "th01/assets/loaders/fonts.h"
 #include "th01/display/draw.h"
-#include "th01/menu.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
 #include "th01/session.h"
@@ -18,6 +17,7 @@
 #include "core/base/arena.h"
 #include "core/base/hook.h"
 #include "core/base/memory.h"
+#include "pc98/zun/menu.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -129,6 +129,7 @@ static void M_Init(ARENA *const arena)
     const ALLOCATOR *const allocator = Arena_Allocator(arena);
     Video_Init(allocator);
     Wait_BeginApplication();
+    Menu_Init(&g_TitleMenu);
     Fake_Reset();
     fake_Audio = (FAKE_AUDIO) {};
     m_Starts = 0;

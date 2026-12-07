@@ -9,6 +9,7 @@
 #include "th01/input.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
+#include "th01/scenes/title.h"
 #include "th01/session.h"
 #include "th01/settings.h"
 #include "th01/tick.h"
@@ -100,6 +101,7 @@ static RESULT M_Init(void)
     Video_Init(Arena_Allocator(&m_Arena));
     Wait_BeginApplication();
     Tick_Reset();
+    Menu_Init(&g_TitleMenu);
     Session_Init();
     const GAMEPLAY_ASSETS *const gameplay = &m_Assets.gameplay;
     MUST(Audio_InitMusic(
