@@ -198,7 +198,7 @@ static bool M_Tick(const void *const input)
             LOG_WARNING("TH03 MIDI playback is unavailable");
         }
     }
-    if (!Result_Log(Audio_Advance(elapsed), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(Audio_Advance(elapsed * 1000), LOG_LEVEL_ERROR)) {
         return false;
     }
     if (first_tick) {

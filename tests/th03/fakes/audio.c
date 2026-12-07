@@ -55,7 +55,7 @@ void Audio_InitMusic(
     Fake_Called("Audio_InitMusic");
 }
 
-RESULT Audio_Advance(const uint64_t elapsed_microseconds)
+RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
 {
     Fake_Called("Audio_Advance");
     return OK;

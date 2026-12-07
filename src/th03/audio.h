@@ -40,9 +40,9 @@ typedef enum {
 void Audio_InitMusic(
     PMD *pmd, PMD_OUTPUT *output, const MUSIC_ASSETS *songs, bool on);
 
-// Advances synthesis and fade observations to elapsed microseconds from
+// Advances synthesis and fade observations to elapsed nanoseconds from
 // the sampled host origin. Repeated or earlier times do not advance twice.
-RESULT Audio_Advance(uint64_t elapsed_microseconds);
+RESULT Audio_Advance(uint64_t elapsed_nanoseconds);
 
 // Loads a song even while music is off. Stop before replacing a playing song.
 void Audio_LoadSong(MUSIC_ID song);

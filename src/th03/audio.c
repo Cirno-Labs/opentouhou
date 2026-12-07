@@ -46,13 +46,15 @@ void Audio_InitMusic(
     m_Music.on = on;
 }
 
-RESULT Audio_Advance(const uint64_t elapsed_microseconds)
+RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
 {
     if (m_Music.pmd == nullptr) {
         return OK;
     }
-    const uint64_t units = elapsed_microseconds / 1000 * (48 * M_SAMPLE_PERIOD)
-        + elapsed_microseconds % 1000 * (48 * M_SAMPLE_PERIOD) / 1000;
+    const uint64_t milliseconds = elapsed_nanoseconds / 1000000;
+    const uint64_t fraction = elapsed_nanoseconds % 1000000;
+    const uint64_t units = milliseconds * (48 * M_SAMPLE_PERIOD)
+        + fraction * (48 * M_SAMPLE_PERIOD) / 1000000;
     if (units > m_Music.faded) {
         const uint64_t time = m_Music.phase + units - m_Music.faded;
         uint64_t overflows = time / M_TIMER_A_PERIOD;
@@ -72,8 +74,7 @@ RESULT Audio_Advance(const uint64_t elapsed_microseconds)
             }
         }
     }
-    const uint64_t target = elapsed_microseconds / 1000 * 48
-        + elapsed_microseconds % 1000 * 48 / 1000;
+    const uint64_t target = milliseconds * 48 + fraction * 48 / 1000000;
     if (target > m_Music.rendered) {
         MUST(PmdOutput_Render(
             m_Music.output, m_Music.pmd, target - m_Music.rendered));
