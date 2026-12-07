@@ -50,9 +50,9 @@ void Audio_StartSong(void)
     M_Order('p');
 }
 
-RESULT Audio_LoadSong(const char *const name)
+RESULT Audio_LoadSong(const MUSIC_ID song)
 {
-    M_Order(strcmp(name, "name") == 0 ? 'n' : 'o');
+    M_Order(song == MUSIC_NAME ? 'n' : 'o');
     m_Loads++;
     FAIL_IF(m_Loads == m_FailSong, "Injected score song failure");
     return OK;

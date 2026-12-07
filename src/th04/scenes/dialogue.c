@@ -277,10 +277,13 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         m_Dialogue.elapsed = 0;
         M_Poll(sample, DIALOGUE_RELEASE);
         break;
-    case DIALOGUE_MUSIC_LOAD:
-        MUST(Audio_LoadSong(command->name));
+    case DIALOGUE_MUSIC_LOAD: {
+        MUSIC_ID song;
+        MUST(Audio_FindSong(command->name, &song));
+        MUST(Audio_LoadSong(song));
         Audio_StartSong();
         break;
+    }
     case DIALOGUE_MUSIC_STOP:
         Audio_StopSong();
         break;
@@ -292,7 +295,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         const uint8_t id = (uint8_t)m_Dialogue.values[0];
         if (id != UINT8_MAX) {
             FAIL_IF(
-                g_Audio->effects != EFFECTS_OFF && id > 16,
+                Audio_AreEffectsOn() && id > 16,
                 "Invalid dialogue sound effect");
             Audio_PlayEffect((AUDIO_EFFECT)id);
         }

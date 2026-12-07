@@ -84,7 +84,7 @@ static RESULT M_Flash(void)
     Video_ShowPage(0);
     Video_AccessPage(0);
     if (!m_Title.demo) {
-        const RESULT song = Audio_LoadSong("op");
+        const RESULT song = Audio_LoadSong(MUSIC_OP);
         if (!IS_OK(song)) {
             m_Title.phase = TITLE_FAILED;
             return song;

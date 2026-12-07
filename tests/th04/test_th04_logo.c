@@ -11,7 +11,15 @@
 
 static AUDIO m_Audio;
 
-const AUDIO *const g_Audio = &m_Audio;
+bool Audio_IsMusicOn(void)
+{
+    return m_Audio.music != MUSIC_OFF;
+}
+
+bool Audio_AreEffectsOn(void)
+{
+    return m_Audio.effects != EFFECTS_OFF;
+}
 
 static uint16_t m_Measure;
 static unsigned m_Queries;
@@ -21,9 +29,9 @@ static unsigned m_Effects;
 static unsigned m_Updates;
 static bool m_FailSong;
 
-RESULT Audio_LoadSong(const char *const base)
+RESULT Audio_LoadSong(const MUSIC_ID song)
 {
-    CHECK_EQ_STR(base, "logo");
+    CHECK_EQ_INT(song, MUSIC_LOGO);
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Palette->colors[0][0], 0);
     CHECK_EQ_INT(g_Palette->colors[15][0], 255);

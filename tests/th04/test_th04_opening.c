@@ -16,6 +16,7 @@
 #include "th04/wait.h"
 
 #include "core/base/arena.h"
+#include "core/base/string.h"
 #include "pc98/zun/palette.h"
 
 static OPENING_EVENTS m_Events;
@@ -69,8 +70,6 @@ typedef struct {
 
 static AUDIO m_Audio;
 
-const AUDIO *const g_Audio = &m_Audio;
-
 static HIGH_SCORES m_Scores;
 
 const HIGH_SCORES *const g_HighScores = &m_Scores;
@@ -96,6 +95,23 @@ void Ending_ReturnToOpening(const SCENE from)
 {
     m_Returns++;
     m_ReturnFrom = from;
+}
+
+bool Audio_IsMusicOn(void)
+{
+    return m_Audio.music != MUSIC_OFF;
+}
+
+bool Audio_AreEffectsOn(void)
+{
+    return m_Audio.effects != EFFECTS_OFF;
+}
+
+RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
+{
+    FAIL_IF(!Str_EqualIgnoreCase(name, "op"), "Unexpected song %s", name);
+    *out = MUSIC_OP;
+    return OK;
 }
 
 void Audio_FadeSong(const int8_t speed)
@@ -124,12 +140,12 @@ void Audio_EndProcess(void)
     m_AudioEnds++;
 }
 
-RESULT Audio_LoadSong(const char *const base)
+RESULT Audio_LoadSong(const MUSIC_ID song)
 {
-    if (strcmp(base, "logo") == 0) {
+    if (song == MUSIC_LOGO) {
         m_LogoLoads++;
     } else {
-        CHECK_EQ_STR(base, "op");
+        CHECK_EQ_INT(song, MUSIC_OP);
         m_MenuLoads++;
     }
     FAIL_IF(m_FailSong, "Synthetic opening song failure");

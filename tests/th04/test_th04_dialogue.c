@@ -35,7 +35,15 @@ static unsigned m_Clears;
 static unsigned m_Appends;
 static AUDIO m_Audio;
 
-const AUDIO *const g_Audio = &m_Audio;
+bool Audio_IsMusicOn(void)
+{
+    return m_Audio.music != MUSIC_OFF;
+}
+
+bool Audio_AreEffectsOn(void)
+{
+    return m_Audio.effects != EFFECTS_OFF;
+}
 
 static int16_t m_Effects[16];
 static size_t m_EffectCount;
@@ -77,9 +85,16 @@ const PATTERN_IMAGE *Gameplay_GetPatterns(void)
     return m_Patterns;
 }
 
-RESULT Audio_LoadSong(const char *const base)
+RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
 {
-    CHECK_EQ_STR(base, "ST00B");
+    CHECK_EQ_STR(name, "ST00B");
+    *out = MUSIC_ST00B;
+    return OK;
+}
+
+RESULT Audio_LoadSong(const MUSIC_ID song)
+{
+    CHECK_EQ_INT(song, MUSIC_ST00B);
     m_MusicLoads++;
     return OK;
 }

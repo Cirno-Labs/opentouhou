@@ -37,10 +37,12 @@ typedef enum {
     MUSIC_COMPLETE,
 } MUSIC_PHASE;
 
-static const char *const m_Songs[] = {
-    "op",    "st00",  "st10",  "st00b", "st01",  "st01b", "st02",  "st02b",
-    "st03",  "st03c", "st03b", "st04",  "st04b", "st05",  "st05b", "st06",
-    "st06b", "st06c", "end1",  "end2",  "staff", "name",
+static const MUSIC_ID m_Songs[] = {
+    MUSIC_OP,    MUSIC_ST00,  MUSIC_ST10,  MUSIC_ST00B, MUSIC_ST01,
+    MUSIC_ST01B, MUSIC_ST02,  MUSIC_ST02B, MUSIC_ST03,  MUSIC_ST03C,
+    MUSIC_ST03B, MUSIC_ST04,  MUSIC_ST04B, MUSIC_ST05,  MUSIC_ST05B,
+    MUSIC_ST06,  MUSIC_ST06B, MUSIC_ST06C, MUSIC_END1,  MUSIC_END2,
+    MUSIC_STAFF, MUSIC_NAME,
 };
 
 static struct {
@@ -283,7 +285,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (!Fade_Update(&m_Music.fade)) {
                 return OK;
             }
-            MUST(Audio_LoadSong("op"));
+            MUST(Audio_LoadSong(MUSIC_OP));
             Audio_StartSong();
             m_Music.phase = MUSIC_COMPLETE;
             break;

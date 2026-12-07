@@ -18,9 +18,9 @@ void Audio_StopSong(void)
     m_Stops++;
 }
 
-RESULT Audio_LoadSong(const char *const base)
+RESULT Audio_LoadSong(const MUSIC_ID song)
 {
-    CHECK_EQ_STR(base, "op");
+    CHECK_EQ_INT(song, MUSIC_OP);
     CHECK_EQ_INT(m_Edge, 97);
     CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(g_Video->drawing_page, 0);

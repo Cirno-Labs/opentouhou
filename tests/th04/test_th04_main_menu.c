@@ -71,10 +71,10 @@ RESULT Audio_Configure(const SETTINGS *const settings)
     return OK;
 }
 
-RESULT Audio_LoadSong(const char *const base)
+RESULT Audio_LoadSong(const MUSIC_ID song)
 {
     M_Call('l');
-    CHECK_EQ_STR(base, "op");
+    CHECK_EQ_INT(song, MUSIC_OP);
     FAIL_IF(m_FailSong, "Synthetic menu song failure");
     return OK;
 }

@@ -13,8 +13,8 @@ typedef struct {
 } SOUND_SOURCE;
 
 static const char *const m_Names[] = {
-    "same.m26",
-    "same.m86",
+    "op.m26",
+    "op.m86",
     "miko.efc",
     "miko.efs",
 };
@@ -60,7 +60,7 @@ static RESULT M_Open(
     } else {
         const size_t index = Str_StartsWith(path, "main/") //
             ? 2
-            : Str_EqualIgnoreCase(name, "same.m26") //
+            : Str_EqualIgnoreCase(name, "op.m26") //
                 ? 0
                 : 1;
         Reader_OpenBuffer(

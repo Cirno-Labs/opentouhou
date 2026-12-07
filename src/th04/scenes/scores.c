@@ -155,7 +155,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         switch (m_Scores.phase) {
         case SCORES_START:
             Audio_StopSong();
-            MUST(Audio_LoadSong("name"));
+            MUST(Audio_LoadSong(MUSIC_NAME));
             Audio_StartSong();
             Audio_FadeSong(-128);
             M_Fade(SCORES_ENTRY_OUT, PALETTE_BLACK_OUT);
@@ -170,7 +170,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                     M_Poll(sample, SCORES_RELEASE);
                 } else {
                     Audio_StopSong();
-                    MUST(Audio_LoadSong("op"));
+                    MUST(Audio_LoadSong(MUSIC_OP));
                     Audio_StartSong();
                     m_Scores.phase = SCORES_COMPLETE;
                 }

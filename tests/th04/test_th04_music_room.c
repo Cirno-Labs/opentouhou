@@ -15,18 +15,17 @@ typedef struct {
     MUSIC_ROOM_ASSETS assets;
 } FIXTURE;
 
-static char m_Songs[16][16];
+static MUSIC_ID m_Songs[16];
 static size_t m_SongCount;
 static int16_t m_Fades[16];
 static size_t m_FadeCount;
 static bool m_FailSong;
 static unsigned m_Starts;
 
-RESULT Audio_LoadSong(const char *const name)
+RESULT Audio_LoadSong(const MUSIC_ID song)
 {
     CHECK(m_SongCount < ARRAY_SIZE(m_Songs));
-    CHECK(strlen(name) < sizeof(m_Songs[0]));
-    strcpy(m_Songs[m_SongCount++], name);
+    m_Songs[m_SongCount++] = song;
     FAIL_IF(m_FailSong, "Injected music-room song failure");
     return OK;
 }
@@ -132,10 +131,10 @@ TEST(play_and_cancel_keep_the_control_sample_through_comment_animation)
     CHECK_EQ_INT(m_SongCount, 0);
     M_Step(&f, 1, (INPUT_SAMPLE) {});
     CHECK_EQ_INT(m_SongCount, 1);
-    CHECK_EQ_STR(m_Songs[0], "st00");
+    CHECK_EQ_INT(m_Songs[0], MUSIC_ST00);
     CHECK_EQ_INT(m_Fades[1], 16);
     CHECK(M_Step(&f, 18, (INPUT_SAMPLE) {}));
-    CHECK_EQ_STR(m_Songs[1], "op");
+    CHECK_EQ_INT(m_Songs[1], MUSIC_OP);
     CHECK_EQ_INT(m_Starts, 2);
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
@@ -156,7 +155,7 @@ TEST(up_wraps_to_quit_and_exit_waits_for_release)
     CHECK_EQ_INT(m_Fades[0], 16);
     CHECK(M_Step(&f, 18, (INPUT_SAMPLE) {}));
     CHECK_EQ_INT(m_SongCount, 1);
-    CHECK_EQ_STR(m_Songs[0], "op");
+    CHECK_EQ_INT(m_Songs[0], MUSIC_OP);
     M_End(&f);
 }
 

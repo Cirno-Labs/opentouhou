@@ -235,7 +235,7 @@ static void M_Measure(
     const uint16_t measure, const uint16_t fallback, const STAFF_PHASE phase)
 {
     m_Staff.measure = measure;
-    m_Staff.musical_wait = g_Audio->music != MUSIC_OFF;
+    m_Staff.musical_wait = Audio_IsMusicOn();
     if (!m_Staff.musical_wait) {
         Wait_Delay(&m_Staff.wait, fallback);
     }
@@ -257,7 +257,7 @@ static RESULT M_Update(void)
             Palette_SetTone(0);
             M_Background(1);
             Audio_StopSong();
-            MUST(Audio_LoadSong("staff"));
+            MUST(Audio_LoadSong(MUSIC_STAFF));
             Audio_StartSong();
             Fade_Begin(&m_Staff.fade, PALETTE_BLACK_IN, 12);
             m_Staff.phase = STAFF_FIRST_FADE;
