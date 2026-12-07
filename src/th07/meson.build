@@ -20,7 +20,6 @@ th07_lib = static_library(
   'enemy/manager.c',
   'files.c',
   'game.c',
-  'game_timer.c',
   'gui/draw.c',
   'gui/state.c',
   'gui/text_image.c',

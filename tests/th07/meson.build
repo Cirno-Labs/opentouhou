@@ -82,7 +82,6 @@ th07_tests = {
       'part': 'th07_scores',
       'sources': th07_data + [
         'fakes/gameplay.c',
-        'fakes/game_timer.c',
         'fakes/gui.c',
       ],
       'env': ['TEST_DIR'],
@@ -115,7 +114,6 @@ th07_tests = {
         'fakes/effect.c',
         'fakes/enemy.c',
         'fakes/enemy_ecl_file.c',
-        'fakes/game_timer.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
         'fakes/item.c',
@@ -129,7 +127,6 @@ th07_tests = {
         'fakes/stage.c',
       ],
     },
-    'th07/game_timer': {'deps': [test_deps]},
     'th07/playfield': {'deps': [test_deps]},
     'th07/scene': {
       'sources': th07_data + ['fakes/gameplay.c'],

@@ -334,12 +334,6 @@ typedef struct {
     GAMEPLAY state; // what g_Gameplay shows
 } FAKE_GAMEPLAY;
 
-typedef struct {
-    int32_t starts;
-    int32_t stops;
-    int32_t measures;
-} FAKE_GAME_TIMER;
-
 extern FAKE_ASCII fake_Ascii;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
@@ -352,7 +346,6 @@ extern FAKE_ENEMY fake_Enemy;
 // What g_Enemies shows.
 extern ENEMY_MANAGER fake_Enemies;
 extern FAKE_GAMEPLAY fake_Gameplay;
-extern FAKE_GAME_TIMER fake_GameTimer;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.
 extern GUI fake_GuiState;

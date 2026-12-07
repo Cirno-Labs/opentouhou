@@ -1,3 +1,4 @@
+#include "tests/host_fake.h"
 #include "tests/test.h"
 #include "th07/progress.h"
 #include "th07/saves.h"
@@ -286,4 +287,113 @@ TEST(replays_count_no_plays_continues_or_clears)
     CHECK_EQ_INT(counts[6].plays[0], 0);
     CHECK_EQ_INT(counts[6].continues, 0);
     CHECK_EQ_INT(counts[0].clears, 0);
+}
+
+// Empties the progress, the session and the fake host, whose wall clock the
+// play and run times measure.
+static void M_SetUpClock(void)
+{
+    FakeHost_Reset();
+    Session_Reset();
+    Progress_Reset();
+}
+
+TEST(reset_play_time_measures_from_the_wall_clocks_start)
+{
+    M_SetUpClock();
+    g_FakeHost.wall_clock = 2100;
+    Progress_AddPlayTime();
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
+    CHECK_EQ_INT(stats->play_seconds, 2);
+    CHECK_EQ_INT(stats->play_milliseconds, 100);
+    g_FakeHost.wall_clock = 2500;
+    Progress_AddPlayTime();
+    CHECK_EQ_INT(stats->play_seconds, 2);
+    CHECK_EQ_INT(stats->play_milliseconds, 500);
+}
+
+TEST(a_wall_clock_going_backward_measures_from_its_start)
+{
+    M_SetUpClock();
+    g_FakeHost.wall_clock = 5000;
+    Progress_StartPlayTime();
+    g_FakeHost.wall_clock = 2000;
+    Progress_AddPlayTime();
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
+    CHECK_EQ_INT(stats->play_seconds, 2);
+    g_FakeHost.wall_clock = 2500;
+    Progress_AddPlayTime();
+    CHECK_EQ_INT(stats->play_seconds, 2);
+    CHECK_EQ_INT(stats->play_milliseconds, 500);
+}
+
+TEST(add_play_time_carries_into_seconds_minutes_and_hours)
+{
+    M_SetUpClock();
+    g_FakeHost.wall_clock = 0;
+    Progress_StartPlayTime();
+    g_FakeHost.wall_clock = (uint64_t)3661 * 1000 + 500;
+    Progress_AddPlayTime();
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
+    CHECK_EQ_INT(stats->play_hours, 1);
+    CHECK_EQ_INT(stats->play_minutes, 1);
+    CHECK_EQ_INT(stats->play_seconds, 1);
+    CHECK_EQ_INT(stats->play_milliseconds, 500);
+}
+
+TEST(start_play_time_moves_the_baseline_without_adding)
+{
+    M_SetUpClock();
+    g_FakeHost.wall_clock = 1000;
+    Progress_AddPlayTime();
+    g_FakeHost.wall_clock = 5000;
+    Progress_StartPlayTime();
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
+    CHECK_EQ_INT(stats->play_seconds, 1);
+    g_FakeHost.wall_clock = 6000;
+    Progress_AddPlayTime();
+    CHECK_EQ_INT(stats->play_seconds, 2);
+}
+
+TEST(stop_play_time_adds_the_played_time_then_stops)
+{
+    M_SetUpClock();
+    g_FakeHost.wall_clock = 1000;
+    Progress_StartPlayTime();
+    g_FakeHost.wall_clock = 3000;
+    Progress_StopPlayTime();
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
+    CHECK_EQ_INT(stats->play_seconds, 2);
+    // A stopped timer measures from the wall clock's start.
+    g_FakeHost.wall_clock = 4000;
+    Progress_AddPlayTime();
+    CHECK_EQ_INT(stats->play_seconds, 6);
+}
+
+TEST(stop_play_time_in_a_replay_adds_no_time)
+{
+    M_SetUpClock();
+    Session_SetReplay(true);
+    g_FakeHost.wall_clock = 1000;
+    Progress_StartPlayTime();
+    g_FakeHost.wall_clock = 3000;
+    Progress_StopPlayTime();
+    CHECK_EQ_INT(g_Progress->play_stats.play_seconds, 0);
+}
+
+TEST(add_run_time_carries_into_minutes_and_hours)
+{
+    M_SetUpClock();
+    g_FakeHost.wall_clock = 1000;
+    Progress_AddRunTime();
+    Progress_Reset();
+    g_FakeHost.wall_clock += (uint64_t)3661 * 1000 + 500;
+    Progress_AddRunTime();
+    g_FakeHost.wall_clock += 600;
+    Progress_AddRunTime();
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
+    CHECK_EQ_INT(stats->run_hours, 1);
+    CHECK_EQ_INT(stats->run_minutes, 1);
+    CHECK_EQ_INT(stats->run_seconds, 2);
+    CHECK_EQ_INT(stats->run_milliseconds, 100);
 }
