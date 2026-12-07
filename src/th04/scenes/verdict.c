@@ -290,7 +290,9 @@ static bool M_Draw(void)
     return false;
 }
 
-void Verdict_Begin(
+// Borrows assets and gaiji until End. Publishes
+// completion frames and reseeds the bonus at their original drawing phases.
+static void M_Begin(
     const VERDICT_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
@@ -301,7 +303,10 @@ void Verdict_Begin(
     m_Verdict.gaiji = gaiji;
 }
 
-bool Verdict_Update(const INPUT_SAMPLE *const sample)
+// Drains ready work through the next original wait. Retains raw score bytes,
+// WORD/DWORD arithmetic and gaiji string termination. Returns completion,
+// which remains set until End. Services no device clock.
+static bool M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Verdict.assets != nullptr);
     while (true) {
@@ -373,14 +378,14 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void Verdict_End(void)
+static void M_End(void)
 {
     memset(&m_Verdict, 0, sizeof(m_Verdict));
 }
 
 static void M_SceneUpdate(void)
 {
-    if (!Verdict_Update(g_InputSample)) {
+    if (!M_Update(g_InputSample)) {
         return;
     }
     const SESSION *const session = g_Session;
@@ -399,14 +404,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Verdict_Begin(&g_Assets->verdict, g_Assets->opening.gaiji);
+    M_Begin(&g_Assets->verdict, g_Assets->opening.gaiji);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    Verdict_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneVerdict = {

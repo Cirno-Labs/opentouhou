@@ -244,12 +244,62 @@ static void M_Free(void)
     FontRegistry_Reset(false);
 }
 
-static void M_Cutscene(CUTSCENE_ASSETS *const assets)
+// Forgets the notices and stores sample, if any, as the tick's input.
+static void M_Tick(const INPUT_SAMPLE *const sample)
 {
+    fake_Scene = (FAKE_SCENE) {};
+    if (sample != nullptr) {
+        Input_Store(sample);
+    }
+}
+
+// Begins scene with sample, which runs its first update.
+static void M_Begin(
+    const SCENE_STRATEGY *const scene, const SCENE from,
+    const INPUT_SAMPLE *const sample)
+{
+    memcpy(fake_Assets.opening.gaiji, m_Gaiji, sizeof(m_Gaiji));
+    M_Tick(sample);
+    CHECK(Result_Ignore(scene->begin(from)));
+}
+
+// Runs one update of scene with sample.
+static void M_Step(
+    const SCENE_STRATEGY *const scene, const INPUT_SAMPLE *const sample)
+{
+    M_Tick(sample);
+    scene->update();
+}
+
+// Whether the last step failed: it shut the program down.
+static bool M_Failed(void)
+{
+    return fake_Scene.notifies > 0 && fake_Scene.event == SCENE_EVENT_SHUTDOWN;
+}
+
+// Whether the last step completed the screen: it opened the next one.
+static bool M_Done(void)
+{
+    return fake_Scene.notifies > 0 && fake_Scene.event != SCENE_EVENT_SHUTDOWN;
+}
+
+// Loads the cutscene and returns the file opens so far, then begins its
+// scene with sample.
+static unsigned M_Cutscene(const INPUT_SAMPLE *const sample)
+{
+    CUTSCENE_ASSETS *const assets = &fake_Assets.cutscene;
     CHECK(Result_Log(
         CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, assets),
         LOG_LEVEL_ERROR));
-    Cutscene_Begin(assets, m_Gaiji);
+    const unsigned opens = m_Opens;
+    M_Begin(&g_SceneCutscene, SCENE_MAINE, sample);
+    return opens;
+}
+
+static void M_CutsceneEnd(void)
+{
+    g_SceneCutscene.end(SCENE_STAFF_ROLL);
+    CutsceneAssets_Free(&fake_Assets.cutscene, &m_Memory.allocator);
 }
 
 TEST(cutscene_uses_fixed_quarter_stride_and_owned_row400_scratch)
@@ -258,13 +308,10 @@ TEST(cutscene_uses_fixed_quarter_stride_and_owned_row400_scratch)
         M_Init();
         m_PictureWidth = 320;
         m_Script = variant == 0 ? "\\p,P.PI \\=1\\$" : "\\p,P.PI \\==1,1\\$";
-        CUTSCENE_ASSETS assets;
-        M_Cutscene(&assets);
-        const unsigned opens = m_Opens;
-        bool complete;
         const INPUT_SAMPLE sample = { .cancel = true };
-        CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)));
-        CHECK(complete);
+        const unsigned opens = M_Cutscene(&sample);
+        CHECK(!M_Failed());
+        CHECK(M_Done());
         CHECK_EQ_INT(m_Opens, opens);
         for (size_t row = 0; row < 200; row++) {
             CHECK_EQ_INT(
@@ -286,9 +333,9 @@ TEST(cutscene_uses_fixed_quarter_stride_and_owned_row400_scratch)
         }
         CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Video->visible_page, 0);
-        CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && complete);
-        Cutscene_End();
-        CutsceneAssets_Free(&assets, &m_Memory.allocator);
+        M_Step(&g_SceneCutscene, &sample);
+        CHECK(!M_Failed() && M_Done());
+        M_CutsceneEnd();
         M_Free();
     }
 }
@@ -297,25 +344,21 @@ TEST(cutscene_retains_picture_metadata_and_failure_prefix)
 {
     M_Init();
     m_Script = "\\p,P.PI \\p-\\pp\\p@\\$";
-    CUTSCENE_ASSETS assets;
-    M_Cutscene(&assets);
-    bool complete;
     const INPUT_SAMPLE sample = {};
-    CHECK(!Result_Ignore(Cutscene_Update(&sample, &complete)));
-    CHECK(!complete);
+    M_Cutscene(&sample);
+    CHECK(M_Failed());
     CHECK_EQ_INT(g_Palette->colors[0][0], 0x70);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     const unsigned opens = m_Opens;
-    CHECK(!Result_Ignore(Cutscene_Update(&sample, &complete)));
+    M_Step(&g_SceneCutscene, &sample);
+    CHECK(M_Failed());
     CHECK_EQ_INT(m_Opens, opens);
-    Cutscene_End();
-    CutsceneAssets_Free(&assets, &m_Memory.allocator);
+    M_CutsceneEnd();
     m_Script = "\\pp\\p@\\$";
-    M_Cutscene(&assets);
-    CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && complete);
+    M_Cutscene(&sample);
+    CHECK(!M_Failed() && M_Done());
     CHECK_EQ_INT(g_Palette->colors[0][0], 0);
-    Cutscene_End();
-    CutsceneAssets_Free(&assets, &m_Memory.allocator);
+    M_CutsceneEnd();
     M_Free();
 }
 
@@ -323,17 +366,16 @@ TEST(cutscene_picture_masks_publish_each_wait_boundary)
 {
     M_Init();
     m_Script = "\\p,P.PI \\==0,1\\k\\$";
-    CUTSCENE_ASSETS assets;
-    M_Cutscene(&assets);
-    bool complete;
     const INPUT_SAMPLE sample = {};
-    CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && !complete);
+    M_Cutscene(&sample);
+    CHECK(!M_Failed() && !M_Done());
     CHECK_EQ_INT(g_Video->pages[0][64 * 640 + 160], 0);
     CHECK_EQ_INT(g_Video->pages[0][65 * 640 + 163], M_Pixel(640 + 3));
     CHECK_EQ_INT(g_Video->pages[0][67 * 640 + 161], M_Pixel(3 * 640 + 1));
     for (size_t phase = 1; phase <= 4; phase++) {
         Wait_VSync();
-        CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && !complete);
+        M_Step(&g_SceneCutscene, &sample);
+        CHECK(!M_Failed() && !M_Done());
         CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Video->visible_page, 0);
         CHECK_EQ_INT(g_Video->pages[0][64 * 640 + 160], M_Pixel(0));
@@ -348,8 +390,7 @@ TEST(cutscene_picture_masks_publish_each_wait_boundary)
             g_Video->pages[0][64 * 640 + 162]);
         CHECK_EQ_INT(g_Video->pages[0][400 * 640], M_Pixel(199 * 640));
     }
-    Cutscene_End();
-    CutsceneAssets_Free(&assets, &m_Memory.allocator);
+    M_CutsceneEnd();
     M_Free();
 }
 
@@ -357,29 +398,24 @@ TEST(cutscene_two_byte_units_gaiji_alias_and_actual_effect_use)
 {
     M_Init();
     m_Script = "\\b0ABCD\\k\\$";
-    CUTSCENE_ASSETS assets;
-    M_Cutscene(&assets);
-    bool complete;
     const INPUT_SAMPLE sample = {};
-    CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && !complete);
+    M_Cutscene(&sample);
+    CHECK(!M_Failed() && !M_Done());
     for (size_t x = 80; x <= 104; x += 8) {
         CHECK_EQ_INT(g_Video->pages[1][320 * 640 + x], 15);
     }
     CHECK_EQ_INT(g_Video->pages[0][320 * 640 + 80], 0);
-    Cutscene_End();
-    CutsceneAssets_Free(&assets, &m_Memory.allocator);
+    M_CutsceneEnd();
     m_Script = "\\b999\\ga256\\k\\$";
-    M_Cutscene(&assets);
-    CHECK(Result_Ignore(Cutscene_Update(&sample, &complete)) && !complete);
+    M_Cutscene(&sample);
+    CHECK(!M_Failed() && !M_Done());
     CHECK_EQ_INT(g_Video->pages[1][320 * 640 + 80], 15);
-    Cutscene_End();
-    CutsceneAssets_Free(&assets, &m_Memory.allocator);
+    M_CutsceneEnd();
     m_Script = "\\b8AB\\$";
-    M_Cutscene(&assets);
-    CHECK(!Result_Ignore(Cutscene_Update(&sample, &complete)));
+    M_Cutscene(&sample);
+    CHECK(M_Failed());
     CHECK_EQ_INT(g_Video->drawing_page, 1);
-    Cutscene_End();
-    CutsceneAssets_Free(&assets, &m_Memory.allocator);
+    M_CutsceneEnd();
     M_Free();
 }
 
@@ -388,16 +424,13 @@ TEST(cutscene_quarter_failure_preserves_owned_prefix)
     M_Init();
     m_PictureHeight = 199;
     m_Script = "\\p,P.PI \\=0\\$";
-    CUTSCENE_ASSETS assets;
-    M_Cutscene(&assets);
-    bool complete;
     const INPUT_SAMPLE sample = {};
-    CHECK(!Result_Ignore(Cutscene_Update(&sample, &complete)));
+    M_Cutscene(&sample);
+    CHECK(M_Failed());
     CHECK_EQ_INT(g_Video->pages[0][(64 + 198) * 640 + 160], M_Pixel(198 * 640));
     CHECK_EQ_INT(g_Video->pages[0][(64 + 199) * 640 + 160], 0);
     CHECK_EQ_INT(g_Video->visible_page, 1);
-    Cutscene_End();
-    CutsceneAssets_Free(&assets, &m_Memory.allocator);
+    M_CutsceneEnd();
     M_Free();
 }
 
@@ -407,17 +440,14 @@ TEST(cutscene_force_effect_aliases_and_raw_fade_boundary)
     m_Audio.music = MUSIC_FM86;
     m_Audio.effects = EFFECTS_FM;
     m_Script = "\\e256\\e511\\fm4\\fm999\\$";
-    CUTSCENE_ASSETS assets;
-    M_Cutscene(&assets);
-    bool complete;
     const INPUT_SAMPLE sample = {};
-    CHECK(!Result_Ignore(Cutscene_Update(&sample, &complete)));
+    M_Cutscene(&sample);
+    CHECK(M_Failed());
     CHECK_EQ_INT(m_EffectResets, 2);
     CHECK_EQ_INT(m_EffectUpdates, 2);
     CHECK_EQ_INT(m_Effect, 0);
     CHECK_EQ_INT(m_Fade, 4);
-    Cutscene_End();
-    CutsceneAssets_Free(&assets, &m_Memory.allocator);
+    M_CutsceneEnd();
     M_Free();
 }
 
@@ -451,101 +481,114 @@ TEST(ending_loaders_release_partial_resources)
 TEST(verdict_publishes_completion_only_during_drawing)
 {
     M_Init();
-    VERDICT_ASSETS assets;
+    VERDICT_ASSETS *const assets = &fake_Assets.verdict;
     CHECK(Result_Ignore(
-        VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &assets)));
+        VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, assets)));
     m_Session->score[7] = 255;
-    Verdict_Begin(&assets, m_Gaiji);
-    CHECK_EQ_INT(m_Session->statistics.stage_frames, 0);
     const unsigned opens = m_Opens;
     const INPUT_SAMPLE empty = {};
-    CHECK(!Verdict_Update(&empty));
+    M_Begin(&g_SceneVerdict, SCENE_STAFF_ROLL, &empty);
+    CHECK(!M_Done());
     CHECK_EQ_INT(m_Session->statistics.stage_frames, 0);
     for (unsigned edge = 0; edge < 160; edge++) {
         Wait_VSync();
-        CHECK(!Verdict_Update(&empty));
+        M_Step(&g_SceneVerdict, &empty);
+        CHECK(!M_Done());
     }
     CHECK_EQ_INT(m_Session->statistics.stage_frames, 44000);
     const INPUT_SAMPLE pressed = { .shot = true };
     bool complete = false;
     for (unsigned edge = 0; edge < 100 && !complete; edge++) {
         Wait_VSync();
-        complete = Verdict_Update(&pressed);
+        M_Step(&g_SceneVerdict, &pressed);
+        complete = M_Done();
     }
     CHECK(complete);
-    CHECK(Verdict_Update(&empty));
+    M_Step(&g_SceneVerdict, &empty);
+    CHECK(M_Done());
     CHECK_EQ_INT(m_Opens, opens);
-    Verdict_End();
-    VerdictAssets_Free(&assets, &m_Memory.allocator);
+    g_SceneVerdict.end(SCENE_CONGRATULATIONS);
+    VerdictAssets_Free(assets, &m_Memory.allocator);
     M_Free();
 }
 
 TEST(congratulations_uses_extra_sequence_and_requires_release_then_press)
 {
     M_Init();
-    CONGRATULATIONS_ASSETS assets;
+    CONGRATULATIONS_ASSETS *const assets = &fake_Assets.congratulations;
     CHECK(Result_Ignore(
-        CongratulationsAssets_Load(m_Files, &m_Memory.allocator, &assets)));
+        CongratulationsAssets_Load(m_Files, &m_Memory.allocator, assets)));
     m_Session->end_sequence = END_SEQUENCE_EXTRA;
     m_Session->stage = STAGE_ONE;
     m_Session->character = CHARACTER_MARISA;
-    Congratulations_Begin(&assets);
     const INPUT_SAMPLE pressed = { .shot = true };
-    CHECK(!Congratulations_Update(&pressed));
+    M_Begin(&g_SceneCongratulations, SCENE_NAME_ENTRY, &pressed);
+    CHECK(!M_Done());
     CHECK_EQ_INT(g_Video->pages[0][0], 10);
     for (unsigned edge = 0; edge < 30; edge++) {
         Wait_VSync();
-        CHECK(!Congratulations_Update(&pressed));
+        M_Step(&g_SceneCongratulations, &pressed);
+        CHECK(!M_Done());
     }
     const INPUT_SAMPLE empty = {};
     for (unsigned edge = 0; edge < 2; edge++) {
         Wait_VSync();
-        CHECK(!Congratulations_Update(&empty));
+        M_Step(&g_SceneCongratulations, &empty);
+        CHECK(!M_Done());
     }
     bool complete = false;
     for (unsigned edge = 0; edge < 100 && !complete; edge++) {
         Wait_VSync();
-        complete = Congratulations_Update(&pressed);
+        M_Step(&g_SceneCongratulations, &pressed);
+        complete = M_Done();
     }
     CHECK(complete);
-    CHECK(Congratulations_Update(&empty));
-    Congratulations_End();
-    CongratulationsAssets_Free(&assets, &m_Memory.allocator);
+    M_Step(&g_SceneCongratulations, &empty);
+    CHECK(M_Done());
+    g_SceneCongratulations.end(SCENE_VERDICT);
+    CongratulationsAssets_Free(assets, &m_Memory.allocator);
     M_Free();
 }
 
 TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
 {
     M_Init();
-    STAFF_ROLL_ASSETS assets;
+    STAFF_ROLL_ASSETS *const assets = &fake_Assets.staff_roll;
     CHECK(Result_Ignore(
-        StaffRollAssets_Load(m_Files, &m_Memory.allocator, &assets)));
+        StaffRollAssets_Load(m_Files, &m_Memory.allocator, assets)));
     m_Audio.music = MUSIC_FM86;
-    StaffRoll_Begin(&assets);
-    bool complete;
+    M_Begin(&g_SceneStaffRoll, SCENE_CUTSCENE, nullptr);
     for (unsigned edge = 0; edge < 240; edge++) {
-        CHECK(Result_Ignore(StaffRoll_Update(&complete)) && !complete);
+        if (edge > 0) {
+            M_Step(&g_SceneStaffRoll, nullptr);
+        }
+        CHECK(!M_Failed() && !M_Done());
         Wait_VSync();
     }
     CHECK_EQ_INT(m_Songs, 1);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     const unsigned opens = m_Opens;
     m_Measure = 48;
+    bool complete = false;
     for (unsigned edge = 0; edge < 2200 && !complete; edge++) {
-        CHECK(Result_Ignore(StaffRoll_Update(&complete)));
+        M_Step(&g_SceneStaffRoll, nullptr);
+        CHECK(!M_Failed());
+        complete = M_Done();
         Wait_VSync();
     }
     CHECK(complete);
     CHECK_EQ_INT(m_Opens, opens);
-    CHECK(Result_Ignore(StaffRoll_Update(&complete)) && complete);
-    StaffRoll_End();
+    M_Step(&g_SceneStaffRoll, nullptr);
+    CHECK(!M_Failed() && M_Done());
+    g_SceneStaffRoll.end(SCENE_VERDICT);
     m_FailSong = true;
-    StaffRoll_Begin(&assets);
-    CHECK(!Result_Ignore(StaffRoll_Update(&complete)));
-    CHECK(!Result_Ignore(StaffRoll_Update(&complete)));
+    M_Begin(&g_SceneStaffRoll, SCENE_CUTSCENE, nullptr);
+    CHECK(M_Failed());
+    M_Step(&g_SceneStaffRoll, nullptr);
+    CHECK(M_Failed());
     CHECK_EQ_INT(m_Songs, 2);
-    StaffRoll_End();
-    StaffRollAssets_Free(&assets, &m_Memory.allocator);
+    g_SceneStaffRoll.end(SCENE_VERDICT);
+    StaffRollAssets_Free(assets, &m_Memory.allocator);
     M_Free();
 }
 
