@@ -3,7 +3,7 @@
 // Counts emulated PC-98 VSyncs and resumes frame, key and music waits.
 // The program supplies host pacing and the music position.
 
-#include "core/base/types.h"
+#include "pc98/vsync.h"
 
 typedef struct {
     uint16_t count1;
@@ -39,6 +39,16 @@ void Wait_VSync(void);
 
 // Restarts the shared delay and battle-frame counter.
 void Wait_ResetFrame(void);
+
+// Returns count1, the VSyncs since the last Wait_ResetFrame.
+uint16_t Wait_Frames(void);
+
+// Captures the current edge serial.
+void Wait_BeginEdge(VSYNC_WAIT *wait);
+
+// Reports whether a VSync has come since Wait_BeginEdge, whatever the
+// counters hold.
+bool Wait_EdgeReady(const VSYNC_WAIT *wait);
 void Wait_Cancel(WAIT *wait);
 void Wait_Delay(WAIT *wait, uint16_t frames);
 

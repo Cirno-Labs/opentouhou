@@ -9,13 +9,13 @@ static RESULT M_Begin(const SCENE from)
 {
     Gameplay_Begin(
         g_SceneStack->event == SCENE_EVENT_CONTINUE, g_InputSample,
-        g_WaitVSync->ticks);
+        Wait_HostTicks());
     return OK;
 }
 
 static void M_Update(void)
 {
-    Gameplay_Update(g_InputSample, g_WaitVSync->ticks);
+    Gameplay_Update(g_InputSample, Wait_HostTicks());
 }
 
 static void M_End(const SCENE next)

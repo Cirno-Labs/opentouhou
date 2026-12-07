@@ -611,7 +611,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             m_Gameplay.phase = GAMEPLAY_FLASH_SHOW;
             break;
         case GAMEPLAY_FLASH_SHOW:
-            if (g_WaitVSync->count1 == 0) {
+            if (Wait_Frames() == 0) {
                 goto waiting;
             }
             m_Gameplay.phase =
@@ -630,7 +630,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             break;
         case GAMEPLAY_PRESENT:
-            if (g_WaitVSync->count1 < m_Gameplay.reset_frames) {
+            if (Wait_Frames() < m_Gameplay.reset_frames) {
                 goto waiting;
             }
             Wait_ResetFrame();

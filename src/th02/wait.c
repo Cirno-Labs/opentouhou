@@ -37,6 +37,21 @@ void Wait_VSync(void)
     m_VSync.count2 = (uint16_t)(m_VSync.count2 + 1u);
 }
 
+uint16_t Wait_Frames(void)
+{
+    return m_VSync.count1;
+}
+
+void Wait_BeginEdge(VSYNC_WAIT *const wait)
+{
+    wait->edge = m_VSync.edges;
+}
+
+bool Wait_EdgeReady(const VSYNC_WAIT *const wait)
+{
+    return wait->edge != m_VSync.edges;
+}
+
 static void M_Begin(WAIT *const wait, const WAIT_KIND kind)
 {
     memset(wait, 0, sizeof(*wait));

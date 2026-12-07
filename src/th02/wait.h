@@ -4,6 +4,7 @@
 // of VSyncs, the next VSync, a key, a palette fade or a song measure,
 // checked each frame until they end.
 
+#include "pc98/vsync.h"
 #include "pc98/zun/palette.h"
 
 typedef struct {
@@ -55,6 +56,16 @@ bool Wait_HostTick(void);
 // Restarts count1, the VSyncs that the stage's frame has waited.
 void Wait_ResetFrame(void);
 void Wait_VSync(void);
+
+// Returns count1, the VSyncs since the last Wait_ResetFrame.
+uint16_t Wait_Frames(void);
+
+// Captures the current edge serial.
+void Wait_BeginEdge(VSYNC_WAIT *wait);
+
+// Reports whether a VSync has come since Wait_BeginEdge, whatever the
+// counters hold.
+bool Wait_EdgeReady(const VSYNC_WAIT *wait);
 
 // Clears the pending wait, leaving both interrupt counters.
 void Wait_Cancel(WAIT *wait);

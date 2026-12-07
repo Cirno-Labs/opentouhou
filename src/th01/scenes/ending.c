@@ -584,7 +584,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 Wait_ResetFrame();
                 m_Ending.waiting = true;
             }
-            if (g_WaitVSync->count1 < op->value) {
+            if (Wait_Frames() < op->value) {
                 return false;
             }
             m_Ending.waiting = false;
@@ -631,7 +631,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                 m_Ending.sensing = true;
             }
             if (m_Ending.waiting) {
-                if (g_WaitVSync->count1 < 1) {
+                if (Wait_Frames() < 1) {
                     return false;
                 }
                 m_Ending.waiting = false;

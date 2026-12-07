@@ -55,7 +55,7 @@ typedef struct {
     const TEXT_GLYPH *gaiji;
     PALETTE_FADE flash;
     INPUT_FRAME input;
-    uint64_t flash_edge;
+    VSYNC_WAIT flash_edge;
     uint8_t player;
     uint8_t palette;
     uint8_t shown;
@@ -172,7 +172,7 @@ static void M_BeginFlash(void)
         m_Select.player,
         (uint8_t)(state->selected[m_Select.player] * 2 + 1 + m_Select.palette));
     Palette_BeginFade(&m_Select.flash, PALETTE_WHITE_IN, 1);
-    m_Select.flash_edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Select.flash_edge);
     state->phase = SELECT_CONFIRM;
 }
 
@@ -286,7 +286,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     while (true) {
         switch (state->phase) {
         case SELECT_LOAD_WAIT:
-            if (g_WaitVSync->count1 < 30) {
+            if (Wait_Frames() < 30) {
                 return events;
             }
             if (state->kind == M_TWO_PLAYER) {
@@ -297,7 +297,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             state->phase = SELECT_PLAYER_WAIT;
             break;
         case SELECT_PLAYER_WAIT:
-            if (state->kind == M_TWO_PLAYER && g_WaitVSync->count1 < 16) {
+            if (state->kind == M_TWO_PLAYER && Wait_Frames() < 16) {
                 return events;
             }
             state->phase = SELECT_RENDER;
@@ -350,20 +350,20 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             state->phase = SELECT_FLIP;
             break;
         case SELECT_CONFIRM:
-            if (m_Select.flash_edge == g_WaitVSync->edges) {
+            if (!Wait_EdgeReady(&m_Select.flash_edge)) {
                 return events;
             }
-            m_Select.flash_edge = g_WaitVSync->edges;
+            Wait_BeginEdge(&m_Select.flash_edge);
             if (!Palette_FadeVSync(&m_Select.flash)) {
                 return events;
             }
             M_FinishFlash();
             break;
         case SELECT_FLIP:
-            if (g_WaitVSync->count1 < 3) {
+            if (Wait_Frames() < 3) {
                 return events;
             }
-            if (g_WaitVSync->count1 > 4 && state->trails > 1) {
+            if (Wait_Frames() > 4 && state->trails > 1) {
                 state->trails--;
             }
             Wait_ResetFrame();

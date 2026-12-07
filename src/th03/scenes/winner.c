@@ -44,7 +44,7 @@ typedef struct {
     const SELECT_ASSETS *portraits;
     WAIT wait;
     PALETTE_FADE fade;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     WINNER_PHASE phase;
     uint8_t character;
     uint8_t palette;
@@ -59,7 +59,7 @@ static void M_Fade(
     const WINNER_PHASE phase, const PALETTE_FADE_KIND kind, const int16_t speed)
 {
     m_Winner.phase = phase;
-    m_Winner.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Winner.edge);
     Palette_BeginFade(&m_Winner.fade, kind, speed);
 }
 
@@ -112,10 +112,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         case WINNER_BLACK_IN:
         case WINNER_WHITE_IN:
         case WINNER_BLACK_OUT:
-            if (m_Winner.edge == g_WaitVSync->edges) {
+            if (!Wait_EdgeReady(&m_Winner.edge)) {
                 return events;
             }
-            m_Winner.edge = g_WaitVSync->edges;
+            Wait_BeginEdge(&m_Winner.edge);
             if (!Palette_FadeVSync(&m_Winner.fade)) {
                 return events;
             }

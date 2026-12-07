@@ -4,7 +4,7 @@
 // of VSyncs, the next VSync, a scroll line set at the next VSync or a
 // number of host ticks, checked each frame until they end.
 
-#include "core/base/types.h"
+#include "pc98/vsync.h"
 
 typedef struct {
     uint16_t count1;
@@ -15,11 +15,6 @@ typedef struct {
 } VSYNC_COUNTERS;
 
 extern const VSYNC_COUNTERS *const g_WaitVSync;
-
-// Holds the edge serial at which a wait for the next VSync began.
-typedef struct {
-    uint64_t edge;
-} VSYNC_WAIT;
 
 typedef enum {
     WAIT_READY,
@@ -58,6 +53,12 @@ void Wait_Mask(bool masked);
 
 // Restarts count1, so that Wait_DelayReady counts from the current frame.
 void Wait_ResetFrame(void);
+
+// Returns count1, the VSyncs since the last Wait_ResetFrame.
+uint16_t Wait_Frames(void);
+
+// Returns the host ticks since the application began.
+uint64_t Wait_HostTicks(void);
 
 // Captures the current edge serial.
 void Wait_BeginEdge(VSYNC_WAIT *wait);

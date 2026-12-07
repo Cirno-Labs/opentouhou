@@ -533,7 +533,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.phase = GAMEPLAY_EYE_HOLD;
             break;
         case GAMEPLAY_EYE_HOLD:
-            if (g_WaitVSync->count2 < 128) {
+            if (Wait_Count2() < 128) {
                 return OK;
             }
             Fade_Begin(&m_Gameplay.fade, PALETTE_BLACK_OUT, 1);
@@ -686,13 +686,12 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case GAMEPLAY_DRAW:
             MUST(M_Draw());
             Input_Reset(sample);
-            m_Gameplay.slow_frames +=
-                g_WaitVSync->count1 >= m_Gameplay.slowdown;
+            m_Gameplay.slow_frames += Wait_Frames() >= m_Gameplay.slowdown;
             m_Gameplay.total_frames++;
             m_Gameplay.phase = GAMEPLAY_FRAME_WAIT;
             break;
         case GAMEPLAY_FRAME_WAIT:
-            if (g_WaitVSync->count1 < m_Gameplay.slowdown) {
+            if (Wait_Frames() < m_Gameplay.slowdown) {
                 return OK;
             }
             Wait_ResetFrame();

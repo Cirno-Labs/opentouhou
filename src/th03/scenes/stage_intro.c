@@ -44,7 +44,7 @@ typedef struct {
     const GAMEPLAY_ASSETS *battle;
     const SESSION *session;
     PALETTE_FADE fade;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     uint8_t characters[2];
 } STAGE_INTRO;
 
@@ -94,7 +94,7 @@ static void M_PrepareBattle(void)
 static void M_Fade(const STAGE_INTRO_PHASE phase, const PALETTE_FADE_KIND kind)
 {
     m_Intro.phase = phase;
-    m_Intro.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Intro.edge);
     Palette_BeginFade(&m_Intro.fade, kind, 1);
 }
 
@@ -159,10 +159,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         return events;
     }
     if (m_Intro.phase == STAGE_INTRO_HOLD) {
-        if (g_WaitVSync->count1 <= 32) {
+        if (Wait_Frames() <= 32) {
             return events;
         }
-        if (g_WaitVSync->count1 <= 96) {
+        if (Wait_Frames() <= 96) {
             events.sensed = true;
             if ((input->single | input->players[0]) == 0) {
                 return events;
@@ -171,10 +171,10 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         M_Fade(STAGE_INTRO_WHITE_OUT, PALETTE_WHITE_OUT);
         return events;
     }
-    if (m_Intro.edge == g_WaitVSync->edges) {
+    if (!Wait_EdgeReady(&m_Intro.edge)) {
         return events;
     }
-    m_Intro.edge = g_WaitVSync->edges;
+    Wait_BeginEdge(&m_Intro.edge);
     if (!Palette_FadeVSync(&m_Intro.fade)) {
         return events;
     }

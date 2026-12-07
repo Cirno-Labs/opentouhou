@@ -301,8 +301,8 @@ void Program_GetView(PROGRAM_VIEW *const out)
     }
     out->session = *g_Session;
     out->input = *g_Input;
-    out->count1 = g_WaitVSync->count1;
-    out->count2 = g_WaitVSync->count2;
+    out->count1 = Wait_Frames();
+    out->count2 = Wait_Count2();
     out->random = *g_Random;
     Gameplay_GetView(&out->gameplay);
 }

@@ -289,7 +289,7 @@ static STAGE_EVENT M_FinishTick(void)
 
 static STAGE_EVENT M_WaitTick(void)
 {
-    if (g_Stage->world.slowdown > g_WaitVSync->count1) {
+    if (g_Stage->world.slowdown > Wait_Frames()) {
         return m_Gameplay.loop.wait = STAGE_FRAME_WAIT;
     }
     Wait_ResetFrame();

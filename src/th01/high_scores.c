@@ -417,7 +417,7 @@ bool HighScores_Tick(const INPUT_SAMPLE *const raw)
             break;
         case HIGH_SCORES_ENTRY_DELAY:
             const bool waiting = m_Registration.context == HIGH_SCORES_ENDING
-                ? g_WaitVSync->count1 < 4
+                ? Wait_Frames() < 4
                 : !Wait_DelayReady(4);
             if (waiting) {
                 return false;
