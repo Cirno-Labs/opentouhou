@@ -17,6 +17,19 @@ typedef struct {
 
 extern const RANDOM_STATE *const g_Random;
 
+// The byte that the original keeps right after the ring, which the ring's
+// last word takes as its high byte.
+typedef enum {
+    // th02 and th03: zero.
+    RANDOM_RING_END_ZERO,
+    // th04: the cursor, so 255.
+    RANDOM_RING_END_CURSOR,
+} RANDOM_RING_END;
+
+// Sets the game's ring end, which Random_Reset keeps; RANDOM_RING_END_ZERO
+// until it is called.
+void Random_Init(RANDOM_RING_END end);
+
 // Clears the ring and cursor and restores seed 1.
 void Random_Reset(void);
 
@@ -28,11 +41,14 @@ uint16_t Random_U15(void);
 // th02 from the first byte to the last, th03 from the last to the first.
 void Random_Fill(void);
 void Random_FillBackward(void);
+
+// Moves the cursor back to the ring's first byte.
+void Random_Rewind(void);
 uint8_t Random_RingU8(void);
 uint8_t Random_RingU8And(uint8_t mask);
 
 // Returns the ring word at the cursor and advances one byte; as in retail,
-// the last word's high byte is zero instead of wrapping.
+// the last word's high byte is the ring end instead of wrapping.
 uint16_t Random_RingU16(void);
 
 // Returns a ring value in minimum..maximum; as in retail, equal bounds give
