@@ -271,7 +271,7 @@ void Dialogue_BeginSummon(
     summon->draw = draw;
     summon->radius = 150;
     Draw_ClipSetSummonArea();
-    Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+    Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
     M_Circles(summon->radius, false);
     Wait_Delay(&summon->wait, 1);
 }

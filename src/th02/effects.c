@@ -306,7 +306,7 @@ static void M_Vortex(uint8_t *const slowdown)
         return;
     }
     if (frame == 168) {
-        Audio_PlayEffect(SOUND_EFFECT_BLAST);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     } else if (frame < 200) {
         if (frame <= 180) {
             Palette_SetTone((frame & 1) * 70 + 100);

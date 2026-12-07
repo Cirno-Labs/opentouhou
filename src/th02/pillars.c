@@ -122,7 +122,7 @@ void Pillars_Add(
             p->duration = duration;
             p->cel = 0;
             p->pattern = (uint8_t)pattern;
-            Audio_PlayEffect(SOUND_EFFECT_PILLAR);
+            Audio_PlayEffect(AUDIO_EFFECT_PILLAR);
             return;
         }
     }
@@ -186,7 +186,7 @@ void Pillars_Update(const uint32_t frame, const PATTERN_BANK *const patterns)
                 p->phase++;
             }
             if (p->phase == 4) {
-                Audio_PlayEffect(SOUND_EFFECT_PILLAR_FALL);
+                Audio_PlayEffect(AUDIO_EFFECT_PILLAR_FALL);
             }
         } else if (p->phase == 4) {
             p->duration = Math16_Wrap(p->duration - 1);

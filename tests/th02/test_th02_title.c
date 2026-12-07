@@ -309,7 +309,7 @@ TEST(logo_title_and_menu_follow_the_clock_and_emit_audio_before_drawing)
     CHECK_EQ_INT(g_Session->frame, 1);
     CHECK_EQ_STR(M_Audio(), "StopSong,LoadSong,ForceEffect,StartSong");
     CHECK_EQ_INT(
-        Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_PILLAR);
+        Fake_GetReturn("Audio_ForceEffect:id", -1), AUDIO_EFFECT_PILLAR);
     CHECK_EQ_INT(g_Menu->selection, 0);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     M_Free(&f);
@@ -563,7 +563,7 @@ TEST(start_and_extra_apply_the_delay_before_saving_and_observe_both_fades)
         CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
         CHECK(!M_InMenu());
         CHECK_EQ_INT(
-            Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_ITEM);
+            Fake_GetReturn("Audio_ForceEffect:id", -1), AUDIO_EFFECT_ITEM);
         CHECK_EQ_INT(session->stage, 7);
         for (int i = 0; i < 19; i++) {
             M_Edge(GAME_KEY_OK);
@@ -735,6 +735,6 @@ TEST(program_return_refreshes_unlock_from_exact_score_markers)
     M_Edge(0);
     CHECK_EQ_INT(M_Edge(GAME_KEY_OK), M_STAY);
     CHECK(!M_InMenu());
-    CHECK_EQ_INT(Fake_GetReturn("Audio_ForceEffect:id", -1), SOUND_EFFECT_ITEM);
+    CHECK_EQ_INT(Fake_GetReturn("Audio_ForceEffect:id", -1), AUDIO_EFFECT_ITEM);
     M_Free(&f);
 }

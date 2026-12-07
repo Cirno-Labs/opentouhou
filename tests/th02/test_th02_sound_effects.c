@@ -54,14 +54,14 @@ TEST(equal_priority_restarts_and_reset_keeps_the_driver_voice)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+    Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 2);
-    Audio_PlayEffect(SOUND_EFFECT_SHOT);
+    Audio_PlayEffect(AUDIO_EFFECT_SHOT);
     Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
-    Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
+    Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 16);
     Audio_ResetEffects();
@@ -74,8 +74,8 @@ TEST(force_starts_immediately_and_overrides_higher_priority)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    Audio_PlayEffect(SOUND_EFFECT_EXTEND);
-    Audio_ForceEffect(SOUND_EFFECT_SHOT);
+    Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
+    Audio_ForceEffect(AUDIO_EFFECT_SHOT);
     TestSound_Check(&sound, 1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
@@ -92,7 +92,7 @@ TEST(unavailable_fm_ignores_requests_before_validating_the_id)
     Audio_ForceEffect(INT16_MAX);
     TestSound_Check(&sound, -1);
     Audio_InitEffects(sound.actual);
-    Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+    Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 2);
     TestSound_Free(&sound);
@@ -110,10 +110,10 @@ TEST(measured_effect_completions_advance_the_driver_before_playback)
         { .key = INPUT_TIME_EFFECT_KEY + 1, .microseconds = 1020000 },
     };
     Audio_Begin(clocks, ARRAY_SIZE(clocks));
-    Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+    Audio_ForceEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     Pmd_Render(sound.expected, nullptr, 480);
     Pmd_Effect(sound.expected, 2);
-    Audio_ForceEffect(SOUND_EFFECT_BOMB_2);
+    Audio_ForceEffect(AUDIO_EFFECT_BOMB_2);
     Pmd_Render(sound.expected, nullptr, 480);
     Pmd_Effect(sound.expected, 16);
     TestSound_Check(&sound, -1);
@@ -132,7 +132,7 @@ TEST(legacy_clocks_do_not_advance_effects_without_completion_samples)
         { .key = INPUT_TIME_ORIGIN, .microseconds = 1000000 },
     };
     Audio_Begin(clocks, ARRAY_SIZE(clocks));
-    Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+    Audio_ForceEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     TestSound_Check(&sound, 2);
     CHECK(!Audio_Failed());
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
@@ -168,7 +168,7 @@ TEST(effect_entry_precedes_pending_interrupts_in_the_completion_sample)
         { .key = INPUT_TIME_EFFECT_KEY, .microseconds = 1020000 },
     };
     Audio_Begin(clocks, ARRAY_SIZE(clocks));
-    Audio_ForceEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+    Audio_ForceEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     Pmd_Render(sound.expected, nullptr, 480);
     TestSound_Check(&sound, 2);
     CHECK(!Audio_Failed());

@@ -310,19 +310,19 @@ static bool M_TypeA(
         }
         if (frame < 86) {
             if ((frame & 3) == 0) {
-                Audio_PlayEffect(SOUND_EFFECT_BOMB_1);
+                Audio_PlayEffect(AUDIO_EFFECT_BOMB_1);
             }
             M_BombParticles(assets, g_PlayfieldPages->scroll, 15);
         }
         if (frame == 86) {
-            Audio_PlayEffect(SOUND_EFFECT_BOMB_3);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB_3);
         }
     } else if (frame == 136) {
         Palette_SetColor(
             0, m_Bomb.color_zero[0], m_Bomb.color_zero[1],
             m_Bomb.color_zero[2]);
         Palette_Show();
-        Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
+        Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
         Background_SetMode(m_Bomb.tile_modes[0]);
         *slowdown = 1;
         Palette_SetTone(200);
@@ -352,7 +352,7 @@ static bool M_TypeB(
     } else if (m_Bomb.frame < 132) {
         if (m_Bomb.frame > 32 && (m_Bomb.frame & 3) == 0) {
             if ((m_Bomb.frame & 7) == 4) {
-                Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
+                Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
             }
             M_Text(assets, m_Bomb.row);
             m_Bomb.row++;
@@ -370,7 +370,7 @@ static bool M_TypeB(
             M_Illustration(assets, g_PlayfieldPages->scroll, 32, 84);
         }
         if ((m_Bomb.frame & 3) == 0) {
-            Audio_PlayEffect(SOUND_EFFECT_BOMB_1);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB_1);
         }
         const int16_t frame = m_Bomb.frame;
         const int16_t ring = frame <= 140 //
@@ -385,7 +385,7 @@ static bool M_TypeB(
             (uint8_t)ring, false, 14);
         Palette_SetTone(Math16_Wrap(596 - frame * 3));
     } else if (m_Bomb.frame == 164) {
-        Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
+        Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
         Background_SetMode(m_Bomb.tile_modes[1]);
         *slowdown = 1;
         Palette_SetTone(200);
@@ -415,7 +415,7 @@ static bool M_TypeC(
         for (size_t i = 0; i < 48; i++) {
             m_Bomb.columns[i].y = 20;
         }
-        Audio_PlayEffect(SOUND_EFFECT_BOMB_3);
+        Audio_PlayEffect(AUDIO_EFFECT_BOMB_3);
     } else if (frame < 100) {
         Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 2);
         if (frame >= 80) {
@@ -434,7 +434,7 @@ static bool M_TypeC(
         Palette_SetTone(100);
         if ((frame & 1) != 0) {
             M_Illustration(assets, g_PlayfieldPages->scroll, 32, 16);
-            Audio_PlayEffect(SOUND_EFFECT_BOMB_2);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB_2);
         } else {
             Draw_BoxFill(g_DrawClip, 32, 0, 415, 399, 15);
         }
@@ -482,7 +482,7 @@ bool Bomb_Activate(void)
     m_Bomb.frame = 0;
     m_Bomb.stage_bombs++;
     Performance_CountBomb();
-    Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+    Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
     m_Bomb.center = (ENTITY_POINT) { 220, 196 };
     m_Bomb.circle_frame = 0;
     m_Bomb.circle_done = 0;

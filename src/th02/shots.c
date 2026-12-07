@@ -559,7 +559,7 @@ void Shots_Fire(
         if (weapon->cooldown[0] == 0) {
             M_Parameters(weapon);
             M_Emit(back);
-            Audio_PlayEffect(SOUND_EFFECT_SHOT);
+            Audio_PlayEffect(AUDIO_EFFECT_SHOT);
             weapon->cooldown[0] = 8;
             weapon->cycle[0]++;
             first_fired = true;
@@ -589,7 +589,7 @@ void Shots_Fire(
             weapon->cooldown[1] = 8;
             weapon->cycle[1]++;
         } else {
-            Audio_PlayEffect(SOUND_EFFECT_SHOT);
+            Audio_PlayEffect(AUDIO_EFFECT_SHOT);
             weapon->cooldown[1]--;
         }
     }

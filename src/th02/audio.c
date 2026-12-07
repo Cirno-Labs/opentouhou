@@ -303,7 +303,7 @@ void Audio_ResetEffects(void)
     m_Frame = 0;
 }
 
-void Audio_PlayEffect(const SOUND_EFFECT id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     if (m_Pmd == nullptr) {
         return;
@@ -332,7 +332,7 @@ void Audio_UpdateEffects(void)
     }
 }
 
-void Audio_ForceEffect(const SOUND_EFFECT id)
+void Audio_ForceEffect(const AUDIO_EFFECT id)
 {
     Audio_ResetEffects();
     Audio_PlayEffect(id);

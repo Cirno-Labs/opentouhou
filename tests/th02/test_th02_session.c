@@ -77,14 +77,14 @@ TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
         const SESSION before = *g_Session;
         SETTINGS settings = { 2, 0, 0, 4, false, true };
         SESSION_EVENTS events = Session_BeginStart(extra != 0);
-        CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_ITEM);
+        CHECK_EQ_INT(events.force_effect, AUDIO_EFFECT_ITEM);
         CHECK_EQ_INT(events.wait_frames, 20);
         CHECK(
             !events.save_settings && !events.select_shot && !events.enter_main);
         M_Check(g_Session, &before);
         settings.music = 2;
         events = Session_FinishStart(&settings);
-        CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
+        CHECK_EQ_INT(events.force_effect, AUDIO_EFFECT_NONE);
         CHECK_EQ_INT(events.wait_frames, 0);
         CHECK(events.save_settings && events.select_shot && !events.enter_main);
         SESSION expected = before;
@@ -105,7 +105,7 @@ TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
         CHECK_EQ_INT(settings.lives, 4);
         CHECK(!settings.reduce_effects);
         events = Session_FinishStart(&settings);
-        CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
+        CHECK_EQ_INT(events.force_effect, AUDIO_EFFECT_NONE);
         CHECK_EQ_INT(events.wait_frames, 0);
         CHECK(
             !events.save_settings && !events.select_shot && !events.enter_main);
@@ -136,7 +136,7 @@ TEST(demo_start_retains_prior_score_stage_power_and_highest_score)
     SESSION expected = *g_Session;
     const SETTINGS settings = { 3, 0, 0, 4, false, true };
     const SESSION_EVENTS events = Session_BeginDemo(&settings, 255);
-    CHECK_EQ_INT(events.force_effect, SOUND_EFFECT_NONE);
+    CHECK_EQ_INT(events.force_effect, AUDIO_EFFECT_NONE);
     CHECK_EQ_INT(events.wait_frames, 0);
     CHECK(events.save_settings && !events.select_shot && events.enter_main);
     expected.bombs = expected.start_bombs = 3;

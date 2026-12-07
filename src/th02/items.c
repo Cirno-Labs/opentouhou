@@ -269,7 +269,7 @@ static void M_CollectLife(const int16_t top)
     if (g_Score->lives < 5) {
         Score_GrantLife();
         Hud_DrawLives(g_Score->lives);
-        Audio_PlayEffect(SOUND_EFFECT_EXTEND);
+        Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
     }
 }
 
@@ -288,7 +288,7 @@ static bool M_Collect(ITEM *const item)
     }
     m_Collectors[item->kind](top);
     item->state = ENTITY_REMOVE;
-    Audio_PlayEffect(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(AUDIO_EFFECT_ITEM);
     Performance_CommitCollection();
     return true;
 }

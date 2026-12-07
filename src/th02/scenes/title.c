@@ -35,7 +35,7 @@ typedef struct {
 } TITLE_EVENTS;
 
 typedef struct {
-    SOUND_EFFECT force_effect;
+    AUDIO_EFFECT force_effect;
     bool complete;
 } TITLE_FLASH_EVENTS;
 
@@ -113,13 +113,13 @@ static TITLE_FLASH_EVENTS M_BeginFlash(
     memset(&m_Flash, 0, sizeof(m_Flash));
 
     m_Flash.images = images;
-    return (TITLE_FLASH_EVENTS) { .force_effect = SOUND_EFFECT_PILLAR };
+    return (TITLE_FLASH_EVENTS) { .force_effect = AUDIO_EFFECT_PILLAR };
 }
 
 // Advances the flash one frame; completion restores page zero.
 static TITLE_FLASH_EVENTS M_AdvanceFlash(void)
 {
-    TITLE_FLASH_EVENTS events = { .force_effect = SOUND_EFFECT_NONE };
+    TITLE_FLASH_EVENTS events = { .force_effect = AUDIO_EFFECT_NONE };
     if (m_Flash.frame == 18) {
         Video_ShowPage(0);
         m_Flash.images = nullptr;
