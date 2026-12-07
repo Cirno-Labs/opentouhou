@@ -18,7 +18,7 @@ extern const VSYNC_COUNTERS *const g_WaitVSync;
 typedef enum {
     WAIT_READY,
     WAIT_DELAY,
-    WAIT_EDGE,
+    WAIT_COUNTER,
     WAIT_KEY,
     WAIT_FADE,
     WAIT_MEASURE,
@@ -32,6 +32,8 @@ typedef enum {
 
 typedef struct {
     WAIT_KIND kind;
+    uint16_t frames;
+    // count1 when a counter or fade wait last looked.
     uint16_t count;
     uint16_t measure;
     WAIT_KEY_PHASE key_phase;
