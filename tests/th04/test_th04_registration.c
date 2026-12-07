@@ -1,11 +1,14 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/random.h"
 #include "th04/saves.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/registration.h"
 
 #include "core/base/string.h"
@@ -36,6 +39,7 @@ typedef struct {
 static const TEXT_GLYPH m_Notice = { .rows = { 0x2000 }, .advance = 16 };
 static char m_Audio[16];
 static size_t m_AudioCount;
+static int8_t m_Fade;
 
 static void M_Audio(const char event)
 {
@@ -54,6 +58,11 @@ RESULT Audio_LoadSong(const char *const base)
     CHECK_EQ_STR(base, "name");
     M_Audio('n');
     return OK;
+}
+
+void Audio_FadeSong(const int8_t speed)
+{
+    m_Fade = speed;
 }
 
 void Audio_StartSong(void)
@@ -543,4 +552,58 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
     Vfs_Destroy(files);
     Fonts_Free(&font);
     FontRegistry_Reset(false);
+}
+
+TEST(scene_opens_the_next_screen_by_the_ending)
+{
+    static const END_SEQUENCE sequences[] = {
+        END_SEQUENCE_EXTRA,
+        END_SEQUENCE_SCORE,
+        END_SEQUENCE_GOOD,
+    };
+    static const SCENE_EVENT events[] = {
+        SCENE_EVENT_OPEN_CONGRATULATIONS,
+        SCENE_EVENT_OPEN_VERDICT,
+        SCENE_EVENT_RETURN_OPENING,
+    };
+    for (unsigned variant = 0; variant < 3; variant++) {
+        FIXTURE f;
+        M_Init(&f);
+        f.session.options.rank = 0;
+        f.session.options.turbo = false;
+        f.session.shot = SHOT_B;
+        memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+        g_SceneRun.clock = f.clock;
+        g_SceneRun.session = f.session;
+        fake_Assets.registration = f.assets;
+        memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));
+        fake_Scene = (FAKE_SCENE) {};
+        m_Fade = 0;
+        INPUT_SAMPLE sample = { .shot = true };
+        g_SceneRun.sample = &sample;
+        CHECK(Result_Ignore(g_SceneRegistration.begin(SCENE_REGISTRATION)));
+        for (unsigned edge = 0; edge < 124; edge++) {
+            Wait_VSync(&g_SceneRun.clock);
+            sample = (INPUT_SAMPLE) { .shot = edge < 120 };
+            g_SceneRegistration.update();
+        }
+        CHECK_EQ_INT(fake_Scene.notifies, 0);
+        g_SceneRun.session.end_sequence = sequences[variant];
+        Palette_SetTone(100);
+        sample = (INPUT_SAMPLE) { .shot = true };
+        for (unsigned edge = 0; edge < 60 && fake_Scene.notifies == 0; edge++) {
+            Wait_VSync(&g_SceneRun.clock);
+            g_SceneRegistration.update();
+        }
+        CHECK(IS_OK(g_SceneRun.result));
+        CHECK_EQ_INT(fake_Scene.notifies, 1);
+        CHECK_EQ_INT(fake_Scene.event, events[variant]);
+        CHECK_EQ_INT(m_Fade, variant == 2 ? 4 : 0);
+        if (variant == 0) {
+            CHECK_EQ_INT(g_Palette->tone, 0);
+        }
+        g_SceneRegistration.end(SCENE_NONE);
+        f.active = false;
+        M_End(&f);
+    }
 }
