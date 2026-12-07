@@ -2,6 +2,7 @@
 #include "replay/th04/harness.h"
 #include "th04/hooks.h"
 #include "th04/program.h"
+#include "th04/settings.h"
 
 #include "core/hash/crc32.h"
 
@@ -19,6 +20,12 @@ static bool M_Idle(void *context)
 
 static void M_Seed(void *context)
 {
+}
+
+// Turns off the fixes, which the original lacks.
+static void M_Configure(void *const context)
+{
+    g_Settings.fix_bold_text = false;
 }
 
 static void M_Sample(void *const context, uint32_t *const row)
@@ -142,6 +149,7 @@ int main(int argc, char **argv)
         .game = &g_GameDesc,
         .prepare_input = M_PrepareInput,
         .hook = M_Hook,
+        .configure = M_Configure,
     };
     const int result = Native_Main(&port, argc, argv);
     Hooks_Set((HOOKS) {});

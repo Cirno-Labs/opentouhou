@@ -276,16 +276,31 @@ TEST(graphics_ank_effect_word_dots_and_dissolve_tables)
     Video_Init(&g_HeapAllocator);
     TEXT_GLYPH glyph = { .selector = 'A', .advance = 8 };
     glyph.rows[0] = 0x8000;
-    Draw_Text(&glyph, 1, 0, 0, 5, 1, 16);
+    Draw_Text(&glyph, 1, 0, 0, 5, 1, 16, false);
     CHECK_EQ_INT(M_Pixel(0, 0), 5);
     CHECK_EQ_INT(M_Pixel(15, 0), 5);
     CHECK_EQ_INT(M_Pixel(1, 0), 0);
     glyph.selector = ' ';
-    Draw_Text(&glyph, 1, 24, 0, 7, 1, 16);
+    Draw_Text(&glyph, 1, 24, 0, 7, 1, 16, false);
     CHECK_EQ_INT(M_Pixel(24, 0), 0);
     CHECK_EQ_INT(M_Pixel(39, 0), 0);
     CHECK_EQ_INT(Patterns_GetMask(PATTERN_FONT, 3, 1), 0x5555);
     CHECK_EQ_INT(Patterns_GetMask(PATTERN_TEXT_BOX, 3, 1), 0x4444);
+    Video_Shutdown();
+}
+
+TEST(bold_fix_draws_the_dots_of_an_aligned_ank_glyph_left_of_it)
+{
+    Video_Init(&g_HeapAllocator);
+    TEXT_GLYPH glyph = { .selector = 'A', .advance = 8 };
+    glyph.rows[0] = 0x8000;
+    Draw_Text(&glyph, 1, 8, 0, 5, 1, 16, true);
+    CHECK_EQ_INT(M_Pixel(8, 0), 5);
+    CHECK_EQ_INT(M_Pixel(7, 0), 5);
+    CHECK_EQ_INT(M_Pixel(23, 0), 0);
+    Draw_Text(&glyph, 1, 35, 0, 6, 1, 16, true);
+    CHECK_EQ_INT(M_Pixel(35, 0), 6);
+    CHECK_EQ_INT(M_Pixel(34, 0), 6);
     Video_Shutdown();
 }
 

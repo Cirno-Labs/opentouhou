@@ -1301,7 +1301,7 @@ void Draw_Quarter(
 void Draw_Text(
     const TEXT_GLYPH *const glyphs, const size_t count, const int16_t left,
     const int16_t top, const uint8_t color, const uint8_t effect,
-    const uint16_t spacing)
+    const uint16_t spacing, const bool fix_bold)
 {
     ASSERT(effect < 8);
     const uint16_t shifted = (uint16_t)((uint16_t)top << 6);
@@ -1319,9 +1319,11 @@ void Draw_Text(
                 const uint16_t row = M_Weight(glyph->rows[y] >> 8, effect, y);
                 const uint16_t rotated = M_Rotate(row, shift);
                 const uint16_t address = (uint16_t)(origin + y * 80);
+                const uint16_t spill = fix_bold && shift == 0
+                    ? (uint16_t)(address - 1)
+                    : (uint16_t)(address + 1);
                 M_ColorByte(address, (uint8_t)rotated, 0, color);
-                M_ColorByte(
-                    (uint32_t)address + 1, (uint8_t)(rotated >> 8), 0, color);
+                M_ColorByte(spill, (uint8_t)(rotated >> 8), 0, color);
             }
         }
         cursor =

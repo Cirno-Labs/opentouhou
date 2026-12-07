@@ -11,6 +11,8 @@ typedef struct {
     int32_t sound_effects;
     bool turbo;
     bool setup_complete;
+    // Draws bold half-width text without the original's stray dots.
+    bool fix_bold_text;
 } SETTINGS;
 
 extern SETTINGS g_Settings;
@@ -25,5 +27,6 @@ void Settings_Save(INI *ini);
 // Imports MIKO.CFG only while native config.ini is absent. Keeps rank FF as
 // pending setup with typed rank 1. Missing, short or invalid records use the
 // original factory options and request setup. Ignores DOS process metadata
-// and trailing bytes. I/O failure leaves settings unchanged. Writes no files.
+// and trailing bytes. Keeps the fixes. I/O failure leaves settings unchanged.
+// Writes no files.
 RESULT Settings_ImportOriginal(VFS *original_files, const VFS *user_files);

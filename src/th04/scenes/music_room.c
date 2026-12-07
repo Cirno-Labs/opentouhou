@@ -8,6 +8,7 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
+#include "th04/session.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
@@ -71,7 +72,9 @@ static void M_Text(
     const FONTS_TEXT *const text, const int16_t left, const int16_t top,
     const uint8_t color, const uint8_t effect)
 {
-    Draw_Text(text->glyphs, text->count, left, top, color, effect, 16);
+    Draw_Text(
+        text->glyphs, text->count, left, top, color, effect, 16,
+        g_Session->options.fix_bold_text);
 }
 
 static void M_Track(const uint8_t track, const uint8_t color)

@@ -258,8 +258,9 @@ static RESULT M_Start(void)
     MUST(M_Table(session->character));
     if (!session->options.turbo && m_NameEntry.rank != 4) {
         const FONTS_TEXT *const text = &m_NameEntry.assets->slow_notice;
-        Draw_Text(text->glyphs, text->count, 124, 196, 9, 2, 16);
-        Draw_Text(text->glyphs, text->count, 120, 192, 2, 2, 16);
+        const bool fix = g_Session->options.fix_bold_text;
+        Draw_Text(text->glyphs, text->count, 124, 196, 9, 2, 16, fix);
+        Draw_Text(text->glyphs, text->count, 120, 192, 2, 2, 16, fix);
     }
     if (session->end_sequence == END_SEQUENCE_GOOD
         || session->end_sequence == END_SEQUENCE_EXTRA

@@ -4,6 +4,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
+#include "th04/session.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/menu.h"
@@ -79,7 +80,9 @@ static void M_Description(const uint8_t id)
         width += text->glyphs[i].advance;
     }
     M_Restore(0, 384, 640, 16);
-    Draw_Text(text->glyphs, text->count, 624 - width, 384, 15, 2, 16);
+    Draw_Text(
+        text->glyphs, text->count, 624 - width, 384, 15, 2, 16,
+        g_Session->options.fix_bold_text);
 }
 
 static void M_MainRow(const int8_t choice, const uint8_t color)

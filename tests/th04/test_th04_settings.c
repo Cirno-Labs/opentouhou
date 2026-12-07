@@ -248,3 +248,24 @@ TEST(pending_setup_survives_native_configuration_save_and_reload)
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
+
+TEST(bold_text_fix_is_on_by_default_and_survives_the_import)
+{
+    INI *ini = nullptr;
+    CHECK(Result_Ignore(Ini_Parse("", 0, &g_HeapAllocator, &ini)));
+    SETTINGS loaded = {};
+    Config_Load(&g_SettingsSchema, ini, &loaded);
+    CHECK(loaded.fix_bold_text);
+    Ini_Free(ini);
+    CONFIG_SOURCE original = {};
+    CONFIG_SOURCE user = {};
+    VFS *const data = M_Files(&original, false);
+    VFS *const native = M_Files(&user, true);
+    for (int fix = 0; fix < 2; fix++) {
+        g_Settings.fix_bold_text = fix != 0;
+        CHECK(Result_Ignore(Settings_ImportOriginal(data, native)));
+        CHECK_EQ_INT(g_Settings.fix_bold_text, fix != 0);
+    }
+    Vfs_Destroy(data);
+    Vfs_Destroy(native);
+}

@@ -28,6 +28,13 @@ format of the original. Beyond the original, it has:
 - A message box when the game cannot start, and a log of the last
   start.
 
+It also fixes one fault of the original, which config.ini can turn off
+(see Settings):
+
+- bold_text, on by default: bold text draws its letters cleanly, where
+  the original repeats a part of each letter 15 pixels to its right,
+  as in the song titles of the music room.
+
 The program has no MIDI output: choose an FM music setting to hear
 music.
 
@@ -176,6 +183,8 @@ The Options menu changes the [game] settings.
 - [video] scaling: sharp, smooth or integer. sharp is the default;
   smooth softens edges, and integer uses whole multiples of 640x400
   with a black border.
+- [fixes] bold_text: true by default; false draws bold text with the
+  original's stray dots.
 - [screenshot] resolution: native or window, native by default.
   format: png or jpg, png by default. jpeg_quality: 1 to 100, 90 by
   default.
