@@ -1,11 +1,14 @@
 #include "th04/scenes/game_over.h"
 
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
+#include "th04/gameplay.h"
 #include "th04/hud.h"
 #include "th04/items.h"
 #include "th04/saves.h"
+#include "th04/scene_run.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/transition.h"
@@ -313,3 +316,45 @@ void GameOver_End(void)
 {
     memset(&m_GameOver, 0, sizeof(m_GameOver));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    GAME_OVER_RESULT result;
+    if (!SceneRun_Check(GameOver_Update(g_SceneRun.sample, &result))) {
+        return;
+    }
+    if (result == GAME_OVER_CONTINUE) {
+        Scene_Notify(SCENE_EVENT_DONE);
+        Gameplay_ResumeGameOver();
+    } else if (result == GAME_OVER_BAD_ENDING) {
+        Session_PrepareEnding(&g_SceneRun.session, END_SEQUENCE_BAD);
+        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
+    } else if (result == GAME_OVER_SCORE) {
+        Scene_Notify(SCENE_EVENT_OPEN_MAINE);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    g_SceneRun.game_over_started = true;
+    GameOver_Begin(
+        &g_Assets->game_over, &g_SceneRun.session, &g_SceneRun.clock,
+        &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    GameOver_End();
+    g_SceneRun.game_over_started = false;
+}
+
+const SCENE_STRATEGY g_SceneGameOver = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

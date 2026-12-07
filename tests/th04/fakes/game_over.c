@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "th04/scene_run.h"
 
 static WAIT_CLOCK *m_Clock;
 static SESSION *m_Session;
@@ -98,3 +99,45 @@ void GameOver_End(void)
     CHECK(m_Active && FakeGameplay_IsActive());
     m_Active = false;
 }
+
+// Forwards to the fake screen and opens what the real one opens.
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    GAME_OVER_RESULT result;
+    if (!SceneRun_Check(GameOver_Update(g_SceneRun.sample, &result))) {
+        return;
+    }
+    if (result == GAME_OVER_CONTINUE) {
+        Scene_Notify(SCENE_EVENT_DONE);
+        Gameplay_ResumeGameOver();
+    } else if (result == GAME_OVER_BAD_ENDING) {
+        Session_PrepareEnding(&g_SceneRun.session, END_SEQUENCE_BAD);
+        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
+    } else if (result == GAME_OVER_SCORE) {
+        Scene_Notify(SCENE_EVENT_OPEN_MAINE);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    g_SceneRun.game_over_started = true;
+    GameOver_Begin(
+        nullptr, &g_SceneRun.session, &g_SceneRun.clock, &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    GameOver_End();
+    g_SceneRun.game_over_started = false;
+}
+
+const SCENE_STRATEGY g_SceneGameOver = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

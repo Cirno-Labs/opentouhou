@@ -108,42 +108,6 @@ static RESULT M_DialogueBegin(const SCENE from)
     return OK;
 }
 
-static void M_GameOverUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    GAME_OVER_RESULT result;
-    if (!SceneRun_Check(GameOver_Update(g_SceneRun.sample, &result))) {
-        return;
-    }
-    if (result == GAME_OVER_CONTINUE) {
-        Scene_Notify(SCENE_EVENT_DONE);
-        Gameplay_ResumeGameOver();
-    } else if (result == GAME_OVER_BAD_ENDING) {
-        Session_PrepareEnding(&g_SceneRun.session, END_SEQUENCE_BAD);
-        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
-    } else if (result == GAME_OVER_SCORE) {
-        Scene_Notify(SCENE_EVENT_OPEN_MAINE);
-    }
-}
-
-static RESULT M_GameOverBegin(const SCENE from)
-{
-    g_SceneRun.game_over_started = true;
-    GameOver_Begin(
-        &g_Assets->game_over, &g_SceneRun.session, &g_SceneRun.clock,
-        &g_SceneRun.input);
-    M_GameOverUpdate();
-    return OK;
-}
-
-static void M_GameOverEnd(const SCENE next)
-{
-    GameOver_End();
-    g_SceneRun.game_over_started = false;
-}
-
 static void M_RegistrationUpdate(void)
 {
     if (!IS_OK(g_SceneRun.result)) {
@@ -191,12 +155,6 @@ static const SCENE_STRATEGY m_Dialogue = {
     .update = M_DialogueUpdate,
 };
 
-static const SCENE_STRATEGY m_GameOver = {
-    .begin = M_GameOverBegin,
-    .update = M_GameOverUpdate,
-    .end = M_GameOverEnd,
-};
-
 static const SCENE_STRATEGY m_Registration = {
     .begin = M_RegistrationBegin,
     .update = M_RegistrationUpdate,
@@ -212,7 +170,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_DIALOGUE] = &m_Dialogue,
     [SCENE_DIALOGUE_BAD] = &m_Dialogue,
-    [SCENE_GAME_OVER] = &m_GameOver,
+    [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_MAIN_END_FADE] = &g_SceneMainEndFade,
     [SCENE_MAINE] = &g_SceneMaine,
     [SCENE_REGISTRATION_DELAY] = &g_SceneRegistrationDelay,

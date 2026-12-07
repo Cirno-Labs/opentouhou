@@ -56,7 +56,7 @@ th04_tests = [
   {'name': 'music_room', 'fakes': ['program', 'scene']},
   {'name': 'pause', 'fakes': ['program', 'scene']},
   {'name': 'dialogue'},
-  {'name': 'game_over'},
+  {'name': 'game_over', 'fakes': ['program', 'scene']},
   {'name': 'registration'},
   {'name': 'ending_screens', 'fakes': ['program', 'scene']},
   {'name': 'saves', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'saves'}},
