@@ -1,12 +1,16 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/gameplay.h"
 #include "th04/hud.h"
 #include "th04/items.h"
 #include "th04/performance.h"
 #include "th04/saves.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/game_over.h"
 #include "th04/score.h"
 #include "th04/shots.h"
@@ -38,6 +42,7 @@ static unsigned m_Fades;
 static uint8_t m_SavedScore[8];
 static uint8_t m_PowerAtSave;
 static bool m_FailSave;
+static unsigned m_Resumes;
 
 RESULT Saves_LoadHighScore(CHARACTER character, uint8_t rank, uint8_t out[8])
 {
@@ -60,6 +65,11 @@ RESULT Saves_SaveContinue(
     return OK;
 }
 
+void Gameplay_ResumeGameOver(void)
+{
+    m_Resumes++;
+}
+
 void Audio_PlayEffect(int16_t id)
 {
 }
@@ -70,10 +80,10 @@ void Audio_FadeSong(const int8_t speed)
     m_Fades++;
 }
 
-static void M_Init(FIXTURE *const f)
+static void M_Prepare(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));
-    m_Saves = m_Fades = 0;
+    m_Saves = m_Fades = m_Resumes = 0;
     m_FailSave = false;
     f->assets.erase = (FONTS_TEXT) { m_Spaces, 2 };
     const SETTINGS settings = {
@@ -103,12 +113,16 @@ static void M_Init(FIXTURE *const f)
     for (unsigned frame = 0; frame < 32; frame++) {
         CHECK_EQ_INT(Score_UpdateAndDraw(), SCORE_EXTEND_NONE);
     }
+}
+
+static void M_Init(FIXTURE *const f)
+{
+    M_Prepare(f);
     GameOver_Begin(&f->assets, &f->session, &f->clock, &f->input);
 }
 
-static void M_End(void)
+static void M_Release(void)
 {
-    GameOver_End();
     Transition_End();
     Items_End();
     Shots_End();
@@ -117,6 +131,12 @@ static void M_End(void)
     Hud_End();
     Text_ShutdownRam();
     Video_Shutdown();
+}
+
+static void M_End(void)
+{
+    GameOver_End();
+    M_Release();
 }
 
 static RESULT M_Run(
@@ -238,4 +258,50 @@ TEST(stage_six_returns_bad_ending_before_any_draw_or_wait)
     CHECK_EQ_INT(m_Saves, 0);
     CHECK_EQ_INT(m_Fades, 0);
     M_End();
+}
+
+TEST(scene_resumes_main_or_opens_the_ending_by_result)
+{
+    static const SCENE_EVENT events[] = {
+        SCENE_EVENT_DONE,
+        SCENE_EVENT_OPEN_MAINE,
+        SCENE_EVENT_OPEN_MAIN_END_FADE,
+    };
+    for (unsigned variant = 0; variant < 3; variant++) {
+        FIXTURE f;
+        M_Prepare(&f);
+        if (variant == 2) {
+            f.session.stage = STAGE_SIX;
+        }
+        memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+        g_SceneRun.clock = f.clock;
+        g_SceneRun.session = f.session;
+        fake_Assets.game_over = f.assets;
+        fake_Scene = (FAKE_SCENE) {};
+        INPUT_SAMPLE sample = { .shot = true };
+        g_SceneRun.sample = &sample;
+        CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
+        CHECK(g_SceneRun.game_over_started);
+        for (unsigned edge = 0; edge < 1500 && fake_Scene.notifies == 0;
+             edge++) {
+            Wait_VSync(&g_SceneRun.clock);
+            const bool pressed = (edge / 8) % 2 != 0;
+            sample = (INPUT_SAMPLE) {
+                .shot = pressed && variant != 1,
+                .cancel = pressed && variant == 1,
+            };
+            g_SceneGameOver.update();
+        }
+        CHECK(IS_OK(g_SceneRun.result));
+        CHECK_EQ_INT(fake_Scene.notifies, 1);
+        CHECK_EQ_INT(fake_Scene.event, events[variant]);
+        CHECK_EQ_INT(m_Resumes, variant == 0 ? 1 : 0);
+        if (variant == 2) {
+            const SESSION *const session = &g_SceneRun.session;
+            CHECK_EQ_INT(session->end_sequence, END_SEQUENCE_BAD);
+        }
+        g_SceneGameOver.end(SCENE_GAMEPLAY);
+        CHECK(!g_SceneRun.game_over_started);
+        M_Release();
+    }
 }
