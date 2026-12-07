@@ -10,7 +10,7 @@
 #include <string.h>
 
 typedef struct {
-    ZUN_LOGO1 logo;
+    LOGO1 logo;
     // The reference VSyncs counted by the last update.
     VSYNC_WAIT edge;
     // VSyncs left before the next step.
@@ -28,7 +28,7 @@ static void M_ShowPages(void)
 static bool M_Tick(const uint8_t *const sprites)
 {
     const bool running =
-        ZunLogo1_Tick(&m_Logo.logo, Video_WritablePages(), sprites);
+        Logo1_Tick(&m_Logo.logo, Video_WritablePages(), sprites);
     M_ShowPages();
     return running;
 }
@@ -38,7 +38,7 @@ static void M_Draw(void)
     const BFNT *const sprites = &g_Assets->logo;
     M_Tick(sprites->pixels);
     GFX_COLOR palette[16];
-    ZunLogo1_Palette(&m_Logo.logo, sprites->palette, palette);
+    Logo1_Palette(&m_Logo.logo, sprites->palette, palette);
     Video_SetPalette(palette);
     m_Logo.wait = 2;
 }
@@ -47,7 +47,7 @@ static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Logo, 0, sizeof(m_Logo));
     Wait_BeginEdge(&m_Logo.edge);
-    ZunLogo1_Init(&m_Logo.logo, Video_WritablePages());
+    Logo1_Init(&m_Logo.logo, Video_WritablePages());
     M_ShowPages();
     M_Draw();
     return OK;

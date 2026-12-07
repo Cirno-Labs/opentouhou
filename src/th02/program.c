@@ -77,7 +77,7 @@ static RESULT M_LoadSceneAssets(VFS *const files)
 {
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Arena);
     const TEXT_FONT *const font = &m_Program.display.font;
-    MUST(ZunLogo1_Load(files, allocator, &m_Assets.logo));
+    MUST(Logo1_Load(files, allocator, &m_Assets.logo));
     MUST(TitleAssets_Load(files, allocator, &m_Assets.title));
     MUST(OptionsAssets_Load(font, allocator, &m_Assets.options));
     MUST(MusicRoomAssets_Load(files, font, allocator, &m_Assets.music_room));

@@ -22,10 +22,10 @@ typedef enum {
     LOGO_FAILED,
 } LOGO_PHASE;
 
-static ZUN_LOGO2 m_Fireworks;
+static LOGO2 m_Fireworks;
 
 static struct {
-    const ZUN_LOGO2_ASSETS *assets;
+    const LOGO2_ASSETS *assets;
     FADE fade;
     uint8_t colors[15][3];
     LOGO_PHASE phase;
@@ -39,7 +39,7 @@ static struct {
 static void M_DrawFireworks(void)
 {
     for (uint16_t i = 0; i < m_Fireworks.sprite_count; i++) {
-        const ZUN_LOGO2_SPRITE *const sprite = &m_Fireworks.sprites[i];
+        const LOGO2_SPRITE *const sprite = &m_Fireworks.sprites[i];
         Draw_ClippedPattern(
             sprite->bank, sprite->pattern, sprite->x, sprite->y);
     }
@@ -54,7 +54,7 @@ static void M_Draw(const INPUT_SAMPLE *const sample)
     if (g_Input->actions != 0) {
         m_Logo.skip = true;
     }
-    ZunLogo2_Tick(&m_Fireworks, m_Logo.assets, m_Logo.frame);
+    Logo2_Tick(&m_Fireworks, m_Logo.assets, m_Logo.frame);
     Draw_Picture(&m_Logo.assets->picture, 0, 0, UINT16_MAX);
     M_DrawFireworks();
     Input_KeepSample(sample);
@@ -109,7 +109,7 @@ static void M_FinishFrame(void)
     }
 }
 
-RESULT Logo_Begin(const ZUN_LOGO2_ASSETS *const assets)
+RESULT Logo_Begin(const LOGO2_ASSETS *const assets)
 {
     ASSERT(m_Logo.assets == nullptr);
     memset(&m_Logo, 0, sizeof(m_Logo));
@@ -135,7 +135,7 @@ RESULT Logo_Begin(const ZUN_LOGO2_ASSETS *const assets)
         return song;
     }
     Audio_StartSong();
-    ZunLogo2_Init(&m_Fireworks);
+    Logo2_Init(&m_Fireworks);
     return OK;
 }
 

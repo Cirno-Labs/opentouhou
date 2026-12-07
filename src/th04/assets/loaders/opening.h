@@ -8,7 +8,7 @@
 
 typedef struct {
     SETUP_ASSETS setup;
-    ZUN_LOGO2_ASSETS logo;
+    LOGO2_ASSETS logo;
     TITLE_ASSETS title;
     MAIN_MENU_ASSETS menu;
     const TEXT_FONT *font;

@@ -89,7 +89,7 @@ static RESULT M_Init(void)
     }
     Audio_InitEffects(m_Program.pmd);
     MUST(Fonts_Load(&m_Font));
-    MUST(ZunLogo1_Load(
+    MUST(Logo1_Load(
         Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.logo));
     MUST(TitleAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));

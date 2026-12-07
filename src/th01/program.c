@@ -51,8 +51,7 @@ static RESULT M_LoadAssets(void)
     RESULT result = OK;
     if (IS_OK(result)) {
         Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
-        result =
-            ZunLogo1_Load(files, Arena_Allocator(&m_Arena), &m_Assets.logo);
+        result = Logo1_Load(files, Arena_Allocator(&m_Arena), &m_Assets.logo);
     }
     if (IS_OK(result)) {
         result = Data_MountArchive(files);
