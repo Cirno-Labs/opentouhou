@@ -2,6 +2,7 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/game_over.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
@@ -44,6 +45,15 @@ static unsigned m_Fades;
 static uint8_t m_SavedScore[8];
 static uint8_t m_PowerAtSave;
 static unsigned m_Resumes;
+static bool m_Begun;
+
+// What a step of the scene chose, read from its notices.
+typedef enum {
+    GAME_OVER_WAIT,
+    GAME_OVER_CONTINUE,
+    GAME_OVER_SCORE,
+    GAME_OVER_BAD_ENDING,
+} GAME_OVER_RESULT;
 
 void HighScores_LoadTop(CHARACTER character, uint8_t rank, uint8_t out[8])
 {
@@ -116,7 +126,8 @@ static void M_Prepare(FIXTURE *const f)
 static void M_Init(FIXTURE *const f)
 {
     M_Prepare(f);
-    GameOver_Begin(&f->assets);
+    fake_Assets.game_over = f->assets;
+    m_Begun = false;
 }
 
 static void M_Release(void)
@@ -133,8 +144,41 @@ static void M_Release(void)
 
 static void M_End(void)
 {
-    GameOver_End();
+    g_SceneGameOver.end(SCENE_GAMEPLAY);
     M_Release();
+}
+
+// Runs one step of the scene with sample: its begin, which runs its first
+// update, then updates. Fails when it shut the program down.
+static RESULT M_Step(
+    const INPUT_SAMPLE *const sample, GAME_OVER_RESULT *const result)
+{
+    fake_Scene = (FAKE_SCENE) {};
+    Input_Store(sample);
+    if (m_Begun) {
+        g_SceneGameOver.update();
+    } else {
+        m_Begun = true;
+        CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
+    }
+    *result = GAME_OVER_WAIT;
+    if (fake_Scene.notifies == 0) {
+        return OK;
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    switch (fake_Scene.event) {
+    case SCENE_EVENT_DONE:
+        *result = GAME_OVER_CONTINUE;
+        return OK;
+    case SCENE_EVENT_OPEN_MAINE:
+        *result = GAME_OVER_SCORE;
+        return OK;
+    case SCENE_EVENT_OPEN_MAIN_END_FADE:
+        *result = GAME_OVER_BAD_ENDING;
+        return OK;
+    default:
+        return FAIL("Game Over scene shut down");
+    }
 }
 
 static RESULT M_Run(
@@ -146,7 +190,7 @@ static RESULT M_Run(
             .shot = pressed && !cancel,
             .cancel = pressed && cancel,
         };
-        const RESULT status = GameOver_Update(&sample, result);
+        const RESULT status = M_Step(&sample, result);
         if (!IS_OK(status) || *result != GAME_OVER_WAIT) {
             return status;
         }
@@ -162,7 +206,7 @@ TEST(held_input_waits_for_release_then_continue_saves_before_resetting)
     const INPUT_SAMPLE held = { .shot = true };
     GAME_OVER_RESULT result;
     for (unsigned edge = 0; edge < 400; edge++) {
-        CHECK(Result_Ignore(GameOver_Update(&held, &result)));
+        CHECK(Result_Ignore(M_Step(&held, &result)));
         CHECK_EQ_INT(result, GAME_OVER_WAIT);
         Wait_VSync();
     }
@@ -226,7 +270,7 @@ TEST(stage_six_returns_bad_ending_before_any_draw_or_wait)
     const INPUT_FRAME input = *g_Input;
     const INPUT_SAMPLE sample = { .shot = true };
     GAME_OVER_RESULT result;
-    CHECK(Result_Ignore(GameOver_Update(&sample, &result)));
+    CHECK(Result_Ignore(M_Step(&sample, &result)));
     CHECK_EQ_INT(result, GAME_OVER_BAD_ENDING);
     CHECK_EQ_INT(memcmp(g_Text, &text, sizeof(text)), 0);
     CHECK_EQ_INT(memcmp(g_WaitVSync, &clock, sizeof(clock)), 0);

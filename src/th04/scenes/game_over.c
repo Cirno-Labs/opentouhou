@@ -49,6 +49,13 @@ static const uint8_t m_Yes[] = { 0xc2, 0xae, 0xbc };
 static const uint8_t m_No[] = { 0xb7, 0xb8 };
 static const uint8_t m_Credit[] = { 0xac, 0xbb, 0xae, 0xad, 0xb2, 0xbd };
 
+typedef enum {
+    GAME_OVER_WAIT,
+    GAME_OVER_CONTINUE,
+    GAME_OVER_SCORE,
+    GAME_OVER_BAD_ENDING,
+} GAME_OVER_RESULT;
+
 static struct {
     const GAME_OVER_ASSETS *assets;
     WAIT wait;
@@ -287,7 +294,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void GameOver_Begin(const GAME_OVER_ASSETS *const assets)
+// Borrows the suspended MAIN owners and assets until
+// End. Stage Six returns BAD_ENDING before drawing; Extra skips Continue.
+static void M_Begin(const GAME_OVER_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_GameOver.assets == nullptr && session->program == PROGRAM_MAIN);
@@ -295,7 +304,11 @@ void GameOver_Begin(const GAME_OVER_ASSETS *const assets)
     m_GameOver.assets = assets;
 }
 
-RESULT GameOver_Update(
+// Drains ready work through the next original wait or route. Saves Continue
+// before resetting its resources and score. CONTINUE resumes the same MAIN
+// call; SCORE and BAD_ENDING replace MAIN. Retains preceding effects on
+// failure and permits only End. The parent services resident audio time.
+static RESULT M_Step(
     const INPUT_SAMPLE *const sample, GAME_OVER_RESULT *const result)
 {
     ASSERT(m_GameOver.assets != nullptr);
@@ -307,7 +320,8 @@ RESULT GameOver_Update(
     return status;
 }
 
-void GameOver_End(void)
+// Drops borrows without erasing text or changing actors, input or clocks.
+static void M_End(void)
 {
     memset(&m_GameOver, 0, sizeof(m_GameOver));
 }
@@ -315,7 +329,7 @@ void GameOver_End(void)
 static void M_SceneUpdate(void)
 {
     GAME_OVER_RESULT result;
-    if (!Result_Log(GameOver_Update(g_InputSample, &result), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(M_Step(g_InputSample, &result), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;
     }
@@ -332,14 +346,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    GameOver_Begin(&g_Assets->game_over);
+    M_Begin(&g_Assets->game_over);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    GameOver_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {
