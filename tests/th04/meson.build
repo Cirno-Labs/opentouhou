@@ -1,156 +1,100 @@
-test(
-  'th04/program',
-  executable(
-    'test_th04_program',
-    'test_th04_program.c',
-    'sound.c',
-    'fakes/data.c',
-    'fakes/present.c',
-    'fakes/fonts.c',
-    'fakes/opening.c',
-    'fakes/selection.c',
-    'fakes/scores.c',
-    'fakes/music_room.c',
-    'fakes/audio_output.c',
-    'fakes/gameplay.c',
-    'fakes/dialogue.c',
-    'fakes/game_over.c',
-    'fakes/registration.c',
-    'fakes/ending.c',
-    shell_null_files,
-    implicit_include_directories: false,
-    link_with: [test_lib, th04_main_lib, th04_lib],
-    dependencies: [pc98_dep, test_deps],
-  ),
-  suite: 'unit',
-)
-
-foreach name : [
-  'session',
-  'settings',
-  'random',
-  'input',
-  'wait',
-  'scripts',
-  'fonts',
-  'video',
-  'palette',
-  'draw',
-  'text',
-  'background',
-  'effects',
-  'sparks',
-  'point_numbers',
-  'performance',
-  'hud',
-  'score',
-  'shots',
-  'bullets',
-  'lasers',
-  'items',
-  'stage_bonus',
-  'bomb',
-  'player',
-  'enemies',
-  'stage',
-  'gameplay',
-  'gameplay_assets',
-  'midboss',
-  'boss',
-  'transition',
-  'beeper',
-  'title',
-  'logo',
-  'setup',
-  'main_menu',
-  'opening',
-  'selection',
-  'scores',
-  'music_room',
-  'pause',
-  'dialogue',
-  'game_over',
-  'registration',
-  'ending_screens',
+# The live audio test renders over the audio backend fake.
+th04_audio_live_sources = [
+  'sound.c',
+  '../audio_backend_fake.c',
 ]
+
+# Each entry describes one th04 test executable beyond its own
+# 'test_th04_<name>.c': extra sources, extra libs (named as variables,
+# resolved below with get_variable), its suite env, whether it links
+# th04_main_lib ('main: true': the program and the scene driver), and a
+# 'fakes' list of the module fakes it links (fakes/<name>.c). A fake is a
+# complete definition of its module's header, so the real member of
+# th04_lib is never pulled in beside it.
+th04_tests = [
+  {'name': 'program', 'sources': ['sound.c'] + shell_null_files, 'main': true, 'fakes': ['data', 'present', 'fonts', 'opening', 'selection', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'registration', 'ending']},
+  {'name': 'session'},
+  {'name': 'settings'},
+  {'name': 'random'},
+  {'name': 'input'},
+  {'name': 'wait'},
+  {'name': 'scripts'},
+  {'name': 'fonts'},
+  {'name': 'video'},
+  {'name': 'palette'},
+  {'name': 'draw'},
+  {'name': 'text'},
+  {'name': 'background'},
+  {'name': 'effects'},
+  {'name': 'sparks'},
+  {'name': 'point_numbers'},
+  {'name': 'performance'},
+  {'name': 'hud'},
+  {'name': 'score'},
+  {'name': 'shots'},
+  {'name': 'bullets'},
+  {'name': 'lasers'},
+  {'name': 'items'},
+  {'name': 'stage_bonus'},
+  {'name': 'bomb'},
+  {'name': 'player'},
+  {'name': 'enemies'},
+  {'name': 'stage'},
+  {'name': 'gameplay'},
+  {'name': 'gameplay_assets'},
+  {'name': 'midboss'},
+  {'name': 'boss'},
+  {'name': 'transition'},
+  {'name': 'beeper'},
+  {'name': 'title'},
+  {'name': 'logo'},
+  {'name': 'setup'},
+  {'name': 'main_menu'},
+  {'name': 'opening'},
+  {'name': 'selection'},
+  {'name': 'scores'},
+  {'name': 'music_room'},
+  {'name': 'pause'},
+  {'name': 'dialogue'},
+  {'name': 'game_over'},
+  {'name': 'registration'},
+  {'name': 'ending_screens'},
+  {'name': 'saves', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'saves'}},
+  {'name': 'audio', 'sources': ['sound.c'], 'fakes': ['audio_output']},
+  {'name': 'audio_live', 'sources': th04_audio_live_sources},
+  {'name': 'archives', 'sources': ['../../src/shell/game/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th04' / 'archives'}},
+  {'name': 'images', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'images'}},
+]
+
+foreach t : th04_tests
+  t_name = t.get('name')
+  t_sources = ['test_th04_' + t_name + '.c'] + t.get('sources', [])
+  foreach f : t.get('fakes', [])
+    t_sources += ['fakes/' + f + '.c']
+  endforeach
+  t_libs = [test_lib]
+  if t.get('main', false)
+    t_libs += [th04_main_lib]
+  endif
+  t_libs += [th04_lib, shell_scene_lib]
+  foreach l : t.get('libs', [])
+    t_libs += [get_variable(l)]
+  endforeach
   test(
-    'th04/' + name,
+    'th04/' + t_name,
     executable(
-      'test_th04_' + name, 'test_th04_' + name + '.c',
+      'test_th04_' + t_name,
+      t_sources,
       implicit_include_directories: false,
-      link_with: [test_lib, th04_lib, shell_scene_lib],
+      link_with: t_libs,
       dependencies: [pc98_dep, test_deps],
     ),
     suite: 'unit',
+    env: t.get('env', {}),
   )
 endforeach
 
-test(
-  'th04/saves',
-  executable(
-    'test_th04_saves', 'test_th04_saves.c',
-    implicit_include_directories: false,
-    link_with: [test_lib, th04_lib, shell_scene_lib],
-    dependencies: [pc98_dep, test_deps],
-  ),
-  suite: 'unit',
-  env: {'TEST_DIR': tests_tmp / 'th04' / 'saves'},
-)
-
-test(
-  'th04/audio',
-  executable(
-    'test_th04_audio',
-    'test_th04_audio.c',
-    'sound.c',
-    'fakes/audio_output.c',
-    implicit_include_directories: false,
-    link_with: [test_lib, th04_lib, shell_scene_lib],
-    dependencies: [pc98_dep, test_deps],
-  ),
-  suite: 'unit',
-)
-
-test(
-  'th04/audio_live',
-  executable(
-    'test_th04_audio_live',
-    'test_th04_audio_live.c',
-    'sound.c',
-    '../audio_backend_fake.c',
-    implicit_include_directories: false,
-    link_with: [test_lib, th04_lib, shell_scene_lib],
-    dependencies: [pc98_dep, test_deps],
-  ),
-  suite: 'unit',
-)
-
-test(
-  'th04/archives',
-  executable(
-    'test_th04_archives',
-    'test_th04_archives.c',
-    '../../src/shell/game/data.c',
-    implicit_include_directories: false,
-    link_with: [test_lib, th04_lib, zip_builder_lib, hdi_builder_lib],
-    dependencies: [pc98_dep, test_deps],
-  ),
-  suite: 'unit',
-  env: {'TEST_DIR': tests_tmp / 'th04' / 'archives'},
-)
-
-test(
-  'th04/images',
-  executable(
-    'test_th04_images', 'test_th04_images.c',
-    implicit_include_directories: false,
-    link_with: [test_lib, th04_lib, shell_scene_lib],
-    dependencies: [pc98_dep, test_deps],
-  ),
-  suite: 'unit',
-  env: {'TEST_DIR': tests_tmp / 'th04' / 'images'},
-)
-
+# Needs a GL context; docs/BUILDING.md shows how to run it.
 executable(
   'test_th04_presenter_gl', 'test_th04_presenter_gl.c',
   implicit_include_directories: false,
