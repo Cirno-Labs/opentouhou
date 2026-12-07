@@ -140,6 +140,11 @@ Rules:
   `PmdFm_*`, and `pmd/driver.h` none of them. A type with functions
   of its own may carry its own prefix in its module's header
   (`ArchiveEntry_` in `archive/read.h`, `GfxView_` in `gfx/draw.h`).
+- A module that holds a fixed set of instances is a pool
+  (`BulletPool_`), and a function on one of its instances takes the
+  instance's prefix (`Bullet_IsLarge`); any other module that is one
+  thing takes the singular (`Player_`); collections and settings may
+  stay plural (`Settings_`). Two prefixes never differ only in number.
 - Do not write the same module twice for different bosses, effects
   or scenes. Write one module and give it a strategy table per case,
   like `g_BossMima`, a `BOSS_OPPONENT`. Add a strategy table only when
