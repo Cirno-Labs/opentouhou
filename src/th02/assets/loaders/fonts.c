@@ -316,21 +316,12 @@ RESULT Fonts_LoadTramGlyph(
 
 RESULT Fonts_LoadGaiji(const BFNT *const bank, TEXT_GLYPH out[256])
 {
-    FAIL_IF(
-        bank->width != 16 || bank->height != 16 || bank->count != 256
-            || bank->first != 0 || bank->bits_per_pixel != 1
-            || bank->has_palette || bank->pixels == nullptr,
-        "Invalid gaiji font");
+    uint16_t rows[256][16];
+    MUST(Bfnt_DecodeGaiji(bank, rows));
     for (size_t glyph = 0; glyph < 256; glyph++) {
         memset(&out[glyph], 0, sizeof(out[glyph]));
+        memcpy(out[glyph].rows, rows[glyph], sizeof(rows[glyph]));
         out[glyph].advance = 16;
-        for (size_t y = 0; y < 16; y++) {
-            for (size_t x = 0; x < 16; x++) {
-                out[glyph].rows[y] |=
-                    (uint16_t)bank->pixels[glyph * 256 + y * 16 + x]
-                    << (15 - x);
-            }
-        }
     }
     return OK;
 }
