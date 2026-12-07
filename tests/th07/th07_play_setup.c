@@ -117,7 +117,7 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     M_WriteOneSprite("data/eff01.anm");
     M_WriteOneSprite("data/stg1enm.anm");
     ASSERT(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(seed);
+    Random_Seed(seed);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Playfield_Reset();

@@ -107,7 +107,7 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     M_WriteAnm("data/eff04.anm", 0);
     M_WriteAnm("data/eff04b.anm", 0);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
         Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
@@ -277,7 +277,7 @@ TEST(a_drift_picks_its_step_at_spawn_scaled_by_the_game_speed)
 {
     M_Setup("drift", 9);
     GameTime_SlowDown(0.5f);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     EFFECT *effects[32];
     for (int32_t i = 0; i < 32; i++) {
         effects[i] = Effect_Spawn(EFFECT_PARTICLE + 5, m_Origin, 1, 0);
@@ -309,7 +309,7 @@ TEST(a_drift_picks_its_step_at_spawn_scaled_by_the_game_speed)
 TEST(a_fast_drift_slows_over_twenty_frames)
 {
     M_Setup("drift_fast", 9);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     EFFECT *const effect = Effect_Spawn(EFFECT_BOMB_SPARK, m_Origin, 1, 0);
     const float x =
         (RandomReference_F32(&expected) * 256.0f - 128.0f) * 4.0f / 33.0f;
@@ -342,7 +342,7 @@ TEST(an_orbit_draws_projected_and_fades_out_over_sixteen_frames)
 TEST(a_charge_comes_in_at_z_zero)
 {
     M_Setup("charge", 9);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     const VEC3 pos = { 100.0f, 200.0f, 5.0f };
     EFFECT *const effect = Effect_Spawn(EFFECT_CHARGE, pos, 1, 0);
     const float angle = RandomReference_F32(&expected) * MATH_TWO_PI - MATH_PI;
@@ -359,7 +359,7 @@ TEST(a_charge_comes_in_at_z_zero)
 TEST(a_burst_goes_out_at_the_angle_of_its_velocity)
 {
     M_Setup("burst", 9);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_BURST, m_Origin, (VEC3) { 1.0f, 0.0f, 0.0f }, 1, 0);
     const float length = RandomReference_F32(&expected) * 1.5f + 1.0f;
@@ -378,7 +378,7 @@ TEST(a_burst_goes_out_at_the_angle_of_its_velocity)
 TEST(a_burst_from_minus_990_picks_a_random_angle)
 {
     M_Setup("burst_random", 9);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_BURST + 10, m_Origin, (VEC3) { -990.0f, 0.0f, 0.0f }, 1, 0);
     const float angle = RandomReference_F32(&expected) * MATH_TWO_PI - MATH_PI;
@@ -438,7 +438,7 @@ TEST(a_petal_starts_around_the_camera_and_falls_through_its_view)
     M_SetCamera();
     Anm_SetScriptEntry(0x2bf, &m_Spin);
     GameTime_SlowDown(0.5f);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_PETAL_FALLING, m_Origin, (VEC3) { 0.0f, 0.0f, 0.5f }, 1, 0);
     const float x = RandomReference_F32(&expected) * 160.0f - 80.0f;
@@ -513,7 +513,7 @@ TEST(the_petal_sprite_shows_as_the_cherry_over_its_whole_maximum)
     Session_Restore(&session);
     int32_t shown = 0;
     for (int32_t i = 0; i < 200; i++) {
-        RANDOM expected = *g_Random;
+        RANDOM_STATE expected = *g_Random;
         for (int32_t j = 0; j < 10; j++) {
             RandomReference_F32(&expected);
         }
@@ -549,7 +549,7 @@ TEST(a_sinking_petal_always_shows_the_petal_sprite)
 {
     M_Setup("petal_sinking", 9);
     M_SetCamera();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     EFFECT *const effect = Effect_SpawnMoving(
         EFFECT_PETAL_SINKING, m_Origin, (VEC3) { 60.0f, 0.0f, 0.0f }, 1, 0);
     const float x = RandomReference_F32(&expected) * 160.0f - 80.0f;

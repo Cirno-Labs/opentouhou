@@ -47,7 +47,7 @@ static void M_Setup(const char *const case_name, const int32_t stage)
     M_WriteAnm("data/eff02.anm", 1, 1000);
     M_WriteAnm("effects.anm", 17, 2);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "effects.anm", 669), LOG_LEVEL_ERROR));
     Chain_Init();
@@ -122,7 +122,7 @@ TEST(a_drift_picks_its_velocity_on_the_first_frame_only)
     for (int i = 0; i < 32; i++) {
         effects[i] = Effect_Spawn(EFFECT_PARTICLE, m_Origin, 1, 0);
     }
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     Chain_RunCalc();
     // D3DX divides a vector by multiplying with the reciprocal, which
     // rounds differently from a division for some of these values.

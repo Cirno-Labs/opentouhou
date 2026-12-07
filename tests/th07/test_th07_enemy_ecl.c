@@ -674,7 +674,7 @@ TEST(operands_draw_random_values)
     M_INSTR(0, 0, 4, 1, 10030, 100);
     M_INSTR(0, 0, 4, 3, 10001, 10056);
     M_Start();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frames(1);
     CHECK_EQ_INT(M_Ints()[0], (int32_t)RandomReference_U32(&expected));
     CHECK(
@@ -871,7 +871,7 @@ TEST(interval_grows_at_rank_0_and_starts_at_a_random_phase)
     M_INSTR(0, 1, 73, 0, 0);
     M_Start();
     Session_SetRank(0);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.shots.interval, 120);
     const int32_t phase = (int32_t)RandomReference_U32InRange(&expected, 120);
@@ -1026,11 +1026,11 @@ TEST(dead_writes_still_evaluate_their_operand)
     M_INSTR(0, 0, 88, 1, 10056);
     M_INSTR(0, 0, 147, 1, 10055);
     M_Start();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frames(1);
     RandomReference_U32InRange(&expected, 1);
     RandomReference_U32(&expected);
-    CHECK(memcmp(&expected, g_Random, sizeof(RANDOM)) == 0);
+    CHECK(memcmp(&expected, g_Random, sizeof(RANDOM_STATE)) == 0);
     M_TearDown();
 }
 
@@ -1251,7 +1251,7 @@ TEST(random_angle_near_the_right_bound_mirrors_the_move_angle)
     m_Enemy.move.pos = (VEC3) { 150.0f, 0.0f, 0.0f };
     m_Enemy.move.angle = 0.25f;
     fake_PlayerState.pos.x = 300.0f;
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frames(1);
     const float drawn =
         RandomReference_F32InRange(&expected, M_HALF_PI) - M_QUARTER_PI;
@@ -1269,7 +1269,7 @@ TEST(random_angle_turns_from_the_left_bound_and_the_vertical_ones)
     M_Start();
     m_Enemy.move.pos = (VEC3) { 150.0f, 0.0f, 0.0f };
     fake_PlayerState.pos.x = 0.0f;
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frames(1);
     const float drawn = Angle_AddNormalize(
         RandomReference_F32InRange(&expected, M_HALF_PI) + M_THREE_QUARTER_PI,
@@ -1290,7 +1290,7 @@ TEST(random_angle_155_faces_the_player_or_the_left_edge)
     M_INSTR(0, 1, 155, 1, M_F(10004.0f));
     M_INSTR(0, 2, 155, 1, M_F(10004.0f));
     M_Start();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     m_Enemy.move.pos.x = 100.0f;
     fake_PlayerState.pos.x = 0.0f;
     M_Frames(1);
@@ -1726,7 +1726,7 @@ TEST(drops_spread_power_or_point_items)
     M_Start();
     m_Enemy.move.pos = (VEC3) { 100.0f, 200.0f, 0.0f };
     Session_SetPower(127.9f);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frames(1);
     CHECK_EQ_INT(fake_Item.spawn_count, 3);
     CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);

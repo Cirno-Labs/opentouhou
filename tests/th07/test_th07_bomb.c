@@ -160,7 +160,7 @@ static void M_SetUp(const char *const case_name, const uint8_t shot)
     Mem_Free(data);
     M_WriteAnm(shot / 2);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     char *const anm = Str_Format("data/player0%d.anm", shot / 2);
     CHECK(Result_Log(Anm_Load(10, anm, 0x400), LOG_LEVEL_ERROR));
@@ -645,7 +645,7 @@ TEST(a_homing_orb_launches_at_a_random_angle_into_parts_1_to_7)
     for (int32_t i = 0; i < 8; i++) {
         CHECK_EQ_INT(g_Bomb->parts[i].state, 0);
     }
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     M_RunTo(80);
     const float angle = RandomReference_F32(&rng) * MATH_TWO_PI - MATH_PI;
     CHECK_EQ_INT(g_Random->generated, rng.generated);
@@ -847,7 +847,7 @@ TEST(the_stars_set_their_boxes_two_frames_in_three)
 
 // Marisa A focused
 
-static float M_MilkyWayAngle(RANDOM *const rng)
+static float M_MilkyWayAngle(RANDOM_STATE *const rng)
 {
     return RandomReference_F32(rng) * 0.3926991f - 0.19634955f - MATH_HALF_PI;
 }
@@ -855,7 +855,7 @@ static float M_MilkyWayAngle(RANDOM *const rng)
 TEST(a_milky_way_star_draws_its_velocity_then_its_acceleration)
 {
     M_SetUp("marisa_a_focused_rng", M_MARISA_A);
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     m_Result = Bomb_Start(true, m_Pos, m_Target);
     const float angle = M_MilkyWayAngle(&rng);
     const float turn = M_MilkyWayAngle(&rng);
@@ -1031,7 +1031,7 @@ typedef struct {
     float turn;
 } M_KNIFE;
 
-static M_KNIFE M_DrawKnife(RANDOM *const rng)
+static M_KNIFE M_DrawKnife(RANDOM_STATE *const rng)
 {
     M_KNIFE knife;
     knife.angle = RandomReference_F32(rng) * MATH_TWO_PI - MATH_PI;
@@ -1063,7 +1063,7 @@ TEST(the_knives_fly_five_at_a_time_from_frame_60_to_120)
     m_Pos.x = 100.0f;
     M_RunTo(59);
     CHECK_EQ_INT(g_Bomb->parts[0].state, 0);
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     M_RunTo(60);
     M_KNIFE expected[5];
     for (int32_t i = 0; i < 5; i++) {
@@ -1171,7 +1171,7 @@ TEST(the_doll_throws_two_knives_every_2_frames_from_frame_20)
     M_StartBomb(true);
     M_RunTo(19);
     CHECK_EQ_INT(fake_ScreenEffect.call_count, 0);
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     M_RunTo(20);
     for (int32_t k = 0; k < 2; k++) {
         const int32_t i = k * 48;
@@ -1538,7 +1538,7 @@ TEST(each_bomb_draws_its_sprites_without_the_rng)
         M_SetUp("draw_each", cases[i].shot);
         M_StartBomb(cases[i].focused);
         M_RunTo(cases[i].frame);
-        const RANDOM rng = *g_Random;
+        const RANDOM_STATE rng = *g_Random;
         M_Draw();
         CHECK_EQ_INT(GfxRecorder_QuadCount(), cases[i].quads);
         CHECK_EQ_INT(g_Random->generated, rng.generated);

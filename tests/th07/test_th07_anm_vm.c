@@ -29,7 +29,7 @@ static ANM_SCRIPT m_Script;
 static void M_Setup(void)
 {
     GameTime_Resume();
-    Random_SetSeed(4);
+    Random_Seed(4);
     Anm_Init(&g_HeapAllocator);
     ANM_SPRITE sprite = {
         .slot = 0,
@@ -255,7 +255,7 @@ TEST(float_arithmetic)
 TEST(rand_draws_from_the_rng_in_order)
 {
     M_Setup();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     const uint32_t first = RandomReference_U32InRange(&expected, 1000);
     const float second = RandomReference_F32InRange(&expected, 2.5f);
     const uint32_t third = RandomReference_U32InRange(&expected, 7);

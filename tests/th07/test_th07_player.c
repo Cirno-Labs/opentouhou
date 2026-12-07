@@ -184,7 +184,7 @@ static void M_SetUpFiles(
     M_WriteAnm(anm);
     Mem_Free(anm);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Playfield_Reset();
@@ -639,7 +639,7 @@ TEST(the_player_under_the_summary_hides_it)
 TEST(a_bullet_on_the_hitbox_kills_and_marks_the_hit)
 {
     M_SetUpAlive("hit", 0);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     for (int32_t i = 0; i < 5; i++) {
         RandomReference_U32InRange(&expected, 100000);
     }

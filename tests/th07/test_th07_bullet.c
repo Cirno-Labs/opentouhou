@@ -147,7 +147,7 @@ static void M_Prepare(
     M_WriteEtama(large_sprite, type1_end);
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     memset(&fake_Scene, 0, sizeof(fake_Scene));
@@ -485,7 +485,7 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
         shooter.columns = 3;
         shooter.rows = 2;
         shooter.aim = (BULLET_AIM)aim;
-        RANDOM expected = *g_Random;
+        RANDOM_STATE expected = *g_Random;
         const int32_t first = g_Bullets->next_bullet;
         Bullet_FirePattern(&shooter);
         for (int32_t row = 0; row < 2; row++) {
@@ -543,7 +543,7 @@ TEST(a_full_pool_stops_the_pattern)
     BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 0.0f);
     shooter.columns = BULLET_COUNT + 1;
     shooter.aim = BULLET_AIM_RANDOM_ANGLE;
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     Bullet_FirePattern(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         RandomReference_F32(&expected);

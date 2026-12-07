@@ -128,7 +128,7 @@ static void M_Setup(
     M_WriteAnm("data/player00.anm");
     M_WriteAnm("data/player01.anm");
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Freeze(false);

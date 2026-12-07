@@ -120,7 +120,7 @@ static void M_SetUp(const char *const user_dir)
     Session_Reset();
     Session_SetShotIndex(2);
     Session_SetDifficulty(2);
-    Random_SetSeed(0x1234);
+    Random_Seed(0x1234);
     CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, user_dir)));
     Saves_Load();
     Progress_LoadPlayStats();
@@ -185,7 +185,7 @@ TEST(open_treats_an_invalid_score_file_as_empty)
 TEST(save_score_draws_the_key_and_random_byte)
 {
     M_SetUp(nullptr);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     const uint8_t key = (uint8_t)RandomReference_U16InRange(&expected, 256);
     const uint8_t random = (uint8_t)RandomReference_U16InRange(&expected, 256);
     Progress_Save();

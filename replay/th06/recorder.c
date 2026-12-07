@@ -99,7 +99,7 @@ static RESULT M_Start(void)
             m_StartNames[i].name);
     }
     MUST(Files_Mount());
-    Random_SetSeed(0);
+    Random_Seed(0);
     GameTime_Freeze(false);
     Playfield_Reset();
     Progress_Reset();

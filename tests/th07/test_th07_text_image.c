@@ -88,7 +88,7 @@ static char *M_SetUp(const char *const case_name, const bool with_images)
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
     Files_SetPatches(m_Patches);
     Translation_Init(m_Patches, &g_TranslationGame);
-    Random_SetSeed(4);
+    Random_Seed(4);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "text.anm", 0x700), LOG_LEVEL_ERROR));
     return directory;

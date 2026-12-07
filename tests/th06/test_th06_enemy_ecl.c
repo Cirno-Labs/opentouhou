@@ -138,7 +138,7 @@ static void M_Begin(const char *const case_name)
     Mem_Free(data);
     M_WriteSprites();
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(Anm_Load(0, "sprites.anm", 0), LOG_LEVEL_ERROR));
     GameTime_Freeze(false);
@@ -869,7 +869,7 @@ TEST(random_values_follow_the_generator)
     M_INSTR(0, 9, M_FloatVar(1), M_F(2.0f), M_F(5.0f));
     M_INSTR(0, 6, M_IntVar(2), 0);
     M_Load();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_State()->int_vars[2] = 9;
     M_Frame();
     CHECK_EQ_INT(
@@ -1216,7 +1216,7 @@ TEST(a_random_angle_turns_away_from_the_bounds)
     M_Instr0(1, 66);
     M_Load();
     m_Enemy.move.pos = (VEC3) { 50.0f, 224.0f, 0.0f };
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     CHECK(m_Enemy.flags.clamp_pos);
     CHECK(m_Enemy.move.bounds_max.y == 448.0f);
@@ -1322,7 +1322,7 @@ TEST(timed_shots_fire_every_interval)
     // The rank shortens the interval, and opcode 77 starts it at random.
     M_InitEnemy(&m_Enemy, 1);
     Session_SetRank(32);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(m_Enemy.shots.interval, 16);
     const int32_t start =
@@ -1734,7 +1734,7 @@ TEST(effects_and_items_drop_at_the_enemy)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 100.0f, 200.0f, 0.0f };
     Session_SetPower(0x10);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Effect.spawns[0].type, 4);
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 3);
@@ -1827,7 +1827,7 @@ TEST(shoot_from_random_point_fires_from_a_box)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 50.0f, 60.0f, 0.0f };
     m_Enemy.shots.offset = (VEC3) { 1.0f, 1.0f, 4.0f };
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.fire_count, 1);
     const float x =
@@ -1865,7 +1865,7 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
     m_Enemy.shots.shooter.speed2 = 0.5f;
     m_Enemy.move.pos = (VEC3) { 100.0f, 100.0f, 5.0f };
     fake_PlayerState.pos = (VEC3) { 200.0f, 300.0f, 0.0f };
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     float angles[6];
     angles[0] = RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
     angles[1] = Angle_AddNormalize(angles[0], 2.5132742f);
@@ -2057,7 +2057,7 @@ TEST(spark_circle_spawns_pairs_of_sparks)
     m_Enemy.move.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
     m_Enemy.sparks.angle = 0.78f;
     m_Enemy.sparks.timer = (TIMER) { .previous = 124, .current = 125 };
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     const float spark_angle = 0.78f + 0.017453292f - MATH_HALF_PI;
     CHECK(m_Enemy.sparks.angle == spark_angle);
@@ -2139,7 +2139,7 @@ TEST(two_ring_shots_fire_lasers_or_the_shooter)
     M_Load();
     m_Enemy.move.pos = (VEC3) { 192.0f, 100.0f, 0.0f };
     Session_SetDifficulty(0);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     VEC3 points[48];
     float angles[48];
@@ -2189,7 +2189,7 @@ TEST(shoot_from_large_bullets_counts_them)
     M_AddBullet(
         9, BULLET_SPAWNING_2, &m_LargeSprite, (VEC3) { 3.0f, 4.0f, 0.0f },
         1.0f);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.fire_count, 2);
     CHECK_EQ_INT(M_State()->int_vars[3], 2);
@@ -2218,7 +2218,7 @@ TEST(swirl_and_scatter_start_the_small_stopped_bullets)
     M_Call(ECL_FUNC_SCATTER_STOPPED_BULLETS, 0);
     M_Load();
     m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     const float base =
         RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
@@ -2360,7 +2360,7 @@ TEST(burst_around_large_bullets_counts_them_and_runs_the_sparks)
     m_Enemy.sparks.timer = (TIMER) { .previous = 1, .current = 1 };
     m_Enemy.move.pos = (VEC3) { 3.0f, 4.0f, 0.0f };
     fake_Bullet.burst_large = 1;
-    const RANDOM expected = *g_Random;
+    const RANDOM_STATE expected = *g_Random;
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.burst_count, 1);
     CHECK(
@@ -2391,7 +2391,7 @@ TEST(follow_life_sets_values_from_the_life)
     CHECK_EQ_INT(M_State()->int_vars[5], 40);
     M_InitEnemy(&m_Enemy, 1);
     m_Enemy.life = 1500;
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     float range = 320.0f - (float)1500 * 160.0f / 6000.0f;
     CHECK(

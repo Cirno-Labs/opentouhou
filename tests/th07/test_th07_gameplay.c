@@ -184,7 +184,7 @@ static RESULT M_ReplayRegister(const REPLAY_MODE mode, const char *const path)
     M_Event(mode == REPLAY_PLAY ? 'R' : 'W');
     if (mode == REPLAY_PLAY) {
         CHECK_EQ_STR(path, g_Gameplay->replay_path);
-        Random_SetSeed(0x9876);
+        Random_Seed(0x9876);
         m_ReplayGenerated = g_Random->generated;
         m_ReplaySeed = g_Random->seed;
     } else {
@@ -257,7 +257,7 @@ static void M_Setup(void)
     Gameplay_Reset();
     Progress_Reset();
     Session_Reset();
-    Random_SetSeed(1234);
+    Random_Seed(1234);
     Buttons_Clear();
     Buttons_ClearPlay();
     GameTime_SlowDown(0.5f);
@@ -360,9 +360,9 @@ static void M_Start(void)
 }
 
 // Returns the generator after count draws of Rng_U32InRange.
-static RANDOM M_After32(const RANDOM start, const int32_t count)
+static RANDOM_STATE M_After32(const RANDOM_STATE start, const int32_t count)
 {
-    RANDOM rng = start;
+    RANDOM_STATE rng = start;
     for (int32_t i = 0; i < count; i++) {
         RandomReference_U32InRange(&rng, 100000);
     }
@@ -370,9 +370,9 @@ static RANDOM M_After32(const RANDOM start, const int32_t count)
 }
 
 // Returns the cherry offset that a new game draws from start.
-static int32_t M_CherryOffset(const RANDOM start)
+static int32_t M_CherryOffset(const RANDOM_STATE start)
 {
-    RANDOM rng = start;
+    RANDOM_STATE rng = start;
     RandomReference_U32InRange(&rng, 0xffff);
     return (int32_t)RandomReference_U32InRange(&rng, 100000) + 6543;
 }
@@ -419,7 +419,7 @@ TEST(the_bullet_slot_runs_the_item_clears_then_the_bullets)
 TEST(new_game_takes_the_checksum_numbers_in_order)
 {
     M_Setup();
-    const RANDOM start = *g_Random;
+    const RANDOM_STATE start = *g_Random;
     CHECK(Result_Ignore(M_Begin()));
     // The block size and the 30 keys come before the player; the lives,
     // power, deaths and bombs used take two each after it.

@@ -94,7 +94,7 @@ static void M_SetUp(void)
         .scale_y = 1.0f,
     };
     GfxRecorder_Start();
-    Random_SetSeed(1234);
+    Random_Seed(1234);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
         Anm_LoadEmptyTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
@@ -547,7 +547,7 @@ TEST(a_rising_shot_speeds_up_upwards_by_a_random_step)
     shot.angle = 0.0f;
     shot.speed = 0.0f;
     PLAYER_BULLET *const bullet = M_FireOne(shot);
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     const float expected = 0.0f - (RandomReference_F32(&rng) * 0.1f + 0.27f);
     Player_UpdateShots(&m_Player);
     CHECK(bullet->velocity.y == expected);
@@ -836,7 +836,7 @@ TEST(a_lingering_shot_grows_and_turns_up_on_its_first_hit)
     shot.script = 0x446;
     shot.angle = -1.0f;
     PLAYER_BULLET *const bullet = M_FireOne(shot);
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     const float angle = RandomReference_F32(&rng) * 1.5707964f - 2.3561945f;
     float x;
     float y;
@@ -858,7 +858,7 @@ TEST(a_lingering_shot_draws_its_angle_with_any_script)
     SHOT shot = M_Plain();
     shot.hit = SHOT_HIT_LINGER;
     PLAYER_BULLET *const bullet = M_FireOne(shot);
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     RandomReference_F32(&rng);
     const VEC3 v = bullet->velocity;
     M_Damage(bullet->pos, (VEC3) { 8, 8, 0 });
