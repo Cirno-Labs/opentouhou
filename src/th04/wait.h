@@ -10,15 +10,6 @@ typedef struct {
     uint16_t count1;
     uint16_t count2;
     uint64_t edges;
-    // Host ticks since the application began.
-    uint64_t ticks;
-    VSYNC_CLOCK phase;
-    // The cadence that drops IRQs: each edge adds increment, and only one
-    // that carries out of 16 bits counts.
-    uint16_t accumulator;
-    uint16_t increment;
-    // The program has installed its VSync handler.
-    bool active;
 } VSYNC_COUNTERS;
 
 typedef enum {
@@ -45,9 +36,9 @@ extern const VSYNC_COUNTERS *const g_WaitVSync;
 // Clears the counters, the edge serial and the host phase.
 void Wait_BeginApplication(void);
 
-// Installs the program's VSync handler with its cadence increment and
-// clears both counters, keeping the host phase and the accumulator.
-void Wait_BeginProgram(uint16_t increment);
+// Installs the program's VSync handler and clears both counters, keeping
+// the edge serial and host phase.
+void Wait_BeginProgram(void);
 
 // Removes the program's VSync handler; edges still count.
 void Wait_EndProgram(void);
@@ -55,8 +46,11 @@ void Wait_EndProgram(void);
 // Reports a due VSync without counting it, so hooks sample the state first.
 bool Wait_HostTick(void);
 
-// Counts one physical edge and reports whether the IRQ advanced counters.
-bool Wait_VSync(void);
+// Reports whether a program's VSync handler is installed.
+bool Wait_HandlerInstalled(void);
+
+// Counts one physical edge, and one IRQ while a handler is installed.
+void Wait_VSync(void);
 
 // Restarts count1, so that a delay counts from the current frame.
 void Wait_ResetFrame(void);

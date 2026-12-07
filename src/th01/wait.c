@@ -10,6 +10,8 @@ static VSYNC_CLOCK m_Clock;
 static VSYNC_COUNTERS m_VSync;
 const VSYNC_COUNTERS *const g_WaitVSync = &m_VSync;
 
+// Host ticks since the application began.
+static uint64_t m_Ticks;
 static bool m_Masked;
 static bool m_TickEdge;
 
@@ -17,6 +19,7 @@ void Wait_BeginApplication(void)
 {
     memset(&m_Clock, 0, sizeof(m_Clock));
     memset(&m_VSync, 0, sizeof(m_VSync));
+    m_Ticks = 0;
     m_Masked = false;
     m_TickEdge = false;
 }
@@ -30,7 +33,7 @@ void Wait_BeginProgram(void)
 
 bool Wait_HostTick(void)
 {
-    m_VSync.ticks++;
+    m_Ticks++;
     m_TickEdge = false;
     return VSync_Advance(&m_Clock);
 }
@@ -67,7 +70,7 @@ uint16_t Wait_Frames(void)
 
 uint64_t Wait_HostTicks(void)
 {
-    return m_VSync.ticks;
+    return m_Ticks;
 }
 
 void Wait_BeginEdge(VSYNC_WAIT *const wait)
@@ -105,7 +108,7 @@ void Wait_Scroll(WAIT *const wait, const int16_t line)
 void Wait_Ticks(WAIT *const wait, const uint8_t ticks)
 {
     wait->kind = WAIT_TICKS;
-    wait->since = m_VSync.ticks;
+    wait->since = m_Ticks;
     wait->ticks = ticks;
 }
 
@@ -126,7 +129,7 @@ bool Wait_Ready(WAIT *const wait)
         Video_SetScroll(wait->scroll);
         break;
     case WAIT_TICKS:
-        if (m_VSync.ticks - wait->since < wait->ticks) {
+        if (m_Ticks - wait->since < wait->ticks) {
             return false;
         }
         break;

@@ -51,7 +51,7 @@ void Ending_ReturnToOpening(const SCENE from)
     }
     Palette_Reset();
     Palette_Show();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
 }
 
 static RESULT M_MaineBegin(const SCENE from)
@@ -63,7 +63,7 @@ static RESULT M_MaineBegin(const SCENE from)
     Text_Clear(0);
     Session_EndGameplay(&statistics, g_Session->end_sequence);
     Palette_Reset();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
     MUST(Audio_BeginProcess(PROGRAM_ENDING, &g_Session->options));
     Saves_BeginProcess(PROGRAM_ENDING);

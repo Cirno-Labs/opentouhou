@@ -190,7 +190,7 @@ static RESULT M_Load(void)
     MUST(Present_Init());
     m_Program.presentation_initialized = true;
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     MUST(Scene_Register(SCENE_OPENING, nullptr));
     m_Program.initialized = true;
     return OK;

@@ -284,7 +284,7 @@ static void M_Init(
     f->session->logo_shown = logo_shown;
     f->session->demo = demo;
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Menu_Init(&g_MainMenu);
@@ -589,7 +589,7 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
             .focus = true,
         });
         TestSession_Edit()->demo_prepared = false;
-        Wait_BeginProgram(0);
+        Wait_BeginProgram();
         CHECK(Result_Ignore(g_SceneOpening.begin(froms[variant])));
         CHECK_EQ_INT(m_Returns, 1);
         CHECK_EQ_INT(m_ReturnFrom, SCENE_GAMEPLAY);

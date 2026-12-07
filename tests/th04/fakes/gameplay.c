@@ -104,11 +104,11 @@ RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets)
 {
     CHECK(!m_Active);
     CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
-    CHECK(!g_WaitVSync->active);
+    CHECK(!Wait_HandlerInstalled());
     m_Session = TestSession_Edit();
     m_Clock = g_WaitVSync;
     m_Active = true;
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &g_Session->options));
     Saves_BeginProcess(PROGRAM_MAIN);
     return OK;

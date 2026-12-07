@@ -336,7 +336,7 @@ static bool M_Call(
         .miko = &fight->miko,
         .stage = &fight->stage,
         .raw = &raw,
-        .host_tick = g_WaitVSync->ticks,
+        .host_tick = Wait_HostTicks(),
     };
     return call(fight->assets, &ctx);
 }

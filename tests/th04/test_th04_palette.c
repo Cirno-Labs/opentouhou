@@ -67,18 +67,17 @@ TEST(fades_admit_irq_waits_and_keep_their_local_tone)
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Wait_BeginApplication();
-    Wait_BeginProgram(0x8000);
+    Wait_BeginProgram();
     FADE fade;
     Fade_Begin(&fade, PALETTE_BLACK_IN, 1);
     CHECK(!Fade_Update(&fade));
-    CHECK(Wait_VSync());
+    Wait_VSync();
     CHECK(!Fade_Update(&fade));
     CHECK_EQ_INT(g_Palette->tone, 0);
     Palette_SetToneQuiet(199);
-    CHECK(!Wait_VSync());
     CHECK(!Fade_Update(&fade));
     CHECK_EQ_INT(g_Palette->tone, 199);
-    CHECK(Wait_VSync());
+    Wait_VSync();
     CHECK(!Fade_Update(&fade));
     CHECK_EQ_INT(g_Palette->tone, 6);
     for (size_t edge = 0; edge < 32; edge++) {

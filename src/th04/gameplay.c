@@ -220,7 +220,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
             || session->shot >= SHOT_COUNT || session->options.rank < 0
             || session->options.rank > 3,
         "Invalid fresh MAIN session");
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     m_Gameplay.irq_started = true;
     Video_ScrollUp(0);
     Video_ShowPage(0);

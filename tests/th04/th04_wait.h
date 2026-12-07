@@ -5,11 +5,10 @@
 #include "tests/test.h"
 #include "th04/wait.h"
 
-// Counts counted IRQs until count1 is count; the clock must be active with
-// no cadence carry.
+// Counts IRQs until count1 is count; a handler must be installed.
 static inline void TestWait_SetCount1(const uint16_t count)
 {
-    CHECK(g_WaitVSync->active && g_WaitVSync->increment == 0);
+    CHECK(Wait_HandlerInstalled());
     Wait_ResetFrame();
     while (g_WaitVSync->count1 != count) {
         Wait_VSync();

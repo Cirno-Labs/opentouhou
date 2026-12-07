@@ -223,7 +223,7 @@ static void M_Init(void)
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     Palette_Init(Video_SetDac);
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
     Session_Init(&settings);

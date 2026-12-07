@@ -103,7 +103,7 @@ static void M_Prepare(FIXTURE *const f)
     Text_InitRam();
     Palette_Init(Video_SetDac);
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     Hud_Begin(&f->hud);
     Performance_Begin(1);
     CHECK(Result_Ignore(Score_Begin(CHARACTER_REIMU, 1)));
