@@ -2,7 +2,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/zip_builder.h"
-#include "th04/assets/data.h"
+#include "th04/assets/loaders/data.h"
 
 #include "core/base/cp932.h"
 #include "shell/game/data.h"

@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "th04/assets/fonts.h"
+#include "th04/assets/loaders/fonts.h"
 
 #include "core/text/font_registry.h"
 

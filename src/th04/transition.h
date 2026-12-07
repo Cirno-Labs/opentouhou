@@ -1,7 +1,7 @@
 #pragma once
 
-#include "th04/assets/fonts.h"
-#include "th04/assets/sprites.h"
+#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/sprites.h"
 #include "th04/session.h"
 
 #include "core/vfs.h"

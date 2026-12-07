@@ -1,7 +1,7 @@
 #include "th04/screens/dialogue.h"
 
-#include "th04/assets/scripts.h"
-#include "th04/assets/sprites.h"
+#include "th04/assets/loaders/scripts.h"
+#include "th04/assets/loaders/sprites.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"

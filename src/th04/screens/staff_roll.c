@@ -1,7 +1,7 @@
 #include "th04/screens/staff_roll.h"
 
-#include "th04/assets/pictures.h"
-#include "th04/assets/sprites.h"
+#include "th04/assets/loaders/pictures.h"
+#include "th04/assets/loaders/sprites.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"

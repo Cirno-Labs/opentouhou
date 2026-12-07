@@ -1,6 +1,6 @@
 #include "th04/gameplay.h"
 
-#include "th04/assets/pictures.h"
+#include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
 #include "th04/bullets.h"
 #include "th04/display/draw.h"

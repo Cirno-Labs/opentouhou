@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/assets/fonts.h"
+#include "th04/assets/loaders/fonts.h"
 
 #define TEXT_COLUMNS 80
 #define TEXT_ROWS 25

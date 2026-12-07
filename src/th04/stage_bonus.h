@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/assets/fonts.h"
+#include "th04/assets/loaders/fonts.h"
 #include "th04/session.h"
 
 typedef struct {

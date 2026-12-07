@@ -1,6 +1,6 @@
 #include "tests/th04/fakes/fonts.h"
 
-#include "th04/assets/fonts.h"
+#include "th04/assets/loaders/fonts.h"
 
 #include <string.h>
 

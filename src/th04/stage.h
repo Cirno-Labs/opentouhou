@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/assets/scripts.h"
+#include "th04/assets/loaders/scripts.h"
 
 // Validates a nonempty schedule, then binds Enemies to the same script and
 // starts its first wave. Requires active Enemies. Borrows immutable data

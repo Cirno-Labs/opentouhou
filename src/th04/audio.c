@@ -1,6 +1,6 @@
 #include "th04/audio.h"
 
-#include "th04/assets/data.h"
+#include "th04/assets/loaders/data.h"
 #include "th04/beeper.h"
 
 #include "core/audio/live.h"

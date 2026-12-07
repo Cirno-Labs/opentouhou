@@ -1,7 +1,7 @@
 #pragma once
 
-#include "th04/assets/scripts.h"
-#include "th04/assets/sprites.h"
+#include "th04/assets/loaders/scripts.h"
+#include "th04/assets/loaders/sprites.h"
 #include "th04/session.h"
 #include "th04/shots.h"
 
