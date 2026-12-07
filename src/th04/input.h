@@ -59,7 +59,8 @@ extern const INPUT_FRAME *const g_Input;
 // Holds the sample that the current tick runs with.
 extern const INPUT_SAMPLE *const g_InputSample;
 
-INPUT_FRAME Input_Sense(const INPUT_SAMPLE *sample);
+// Returns the held keys as GAME_KEY_* bits, keeping contradictory bits.
+uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 
 // Stores the sample of this tick, which the scenes read through
 // g_InputSample.

@@ -71,6 +71,31 @@ static uint16_t M_Pad(const INPUT_SAMPLE *const sample)
         | (sample->pad_right ? GAME_KEY_RIGHT : 0);
 }
 
+// Returns Player 2's keypad directions, which the single group shares.
+static uint16_t M_Keypad(const INPUT_SAMPLE *const sample)
+{
+    return (sample->p2_up ? GAME_KEY_UP : 0)
+        | (sample->p2_down ? GAME_KEY_DOWN : 0)
+        | (sample->p2_left ? GAME_KEY_LEFT : 0)
+        | (sample->p2_right ? GAME_KEY_RIGHT : 0)
+        | (sample->p2_up_left ? GAME_KEY_UP_LEFT : 0)
+        | (sample->p2_up_right ? GAME_KEY_UP_RIGHT : 0)
+        | (sample->p2_down_left ? GAME_KEY_DOWN_LEFT : 0)
+        | (sample->p2_down_right ? GAME_KEY_DOWN_RIGHT : 0);
+}
+
+uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
+{
+    return M_Keypad(sample) | (sample->shot ? GAME_KEY_SHOT : 0)
+        | (sample->bomb ? GAME_KEY_BOMB : 0) | (sample->up ? GAME_KEY_UP : 0)
+        | (sample->down ? GAME_KEY_DOWN : 0)
+        | (sample->left ? GAME_KEY_LEFT : 0)
+        | (sample->right ? GAME_KEY_RIGHT : 0)
+        | (sample->alt_shot ? GAME_KEY_SHOT : 0)
+        | (sample->cancel ? GAME_KEY_CANCEL : 0)
+        | (sample->ok ? GAME_KEY_OK : 0) | (sample->quit ? GAME_KEY_QUIT : 0);
+}
+
 void Input_Store(const INPUT_SAMPLE samples[2])
 {
     memcpy(m_Samples, samples, sizeof(m_Samples));
@@ -86,21 +111,8 @@ void Input_Store(const INPUT_SAMPLE samples[2])
         | (first->p1_down_right ? GAME_KEY_DOWN_RIGHT : 0)
         | (first->shot ? GAME_KEY_SHOT : 0) | (first->bomb ? GAME_KEY_BOMB : 0)
         | M_Pad(first);
-    const uint16_t keypad = (first->p2_up ? GAME_KEY_UP : 0)
-        | (first->p2_down ? GAME_KEY_DOWN : 0)
-        | (first->p2_left ? GAME_KEY_LEFT : 0)
-        | (first->p2_right ? GAME_KEY_RIGHT : 0)
-        | (first->p2_up_left ? GAME_KEY_UP_LEFT : 0)
-        | (first->p2_up_right ? GAME_KEY_UP_RIGHT : 0)
-        | (first->p2_down_left ? GAME_KEY_DOWN_LEFT : 0)
-        | (first->p2_down_right ? GAME_KEY_DOWN_RIGHT : 0);
-    const uint16_t single = keypad | (first->shot ? GAME_KEY_SHOT : 0)
-        | (first->bomb ? GAME_KEY_BOMB : 0) | (first->up ? GAME_KEY_UP : 0)
-        | (first->down ? GAME_KEY_DOWN : 0) | (first->left ? GAME_KEY_LEFT : 0)
-        | (first->right ? GAME_KEY_RIGHT : 0)
-        | (first->alt_shot ? GAME_KEY_SHOT : 0)
-        | (first->cancel ? GAME_KEY_CANCEL : 0) | (first->ok ? GAME_KEY_OK : 0)
-        | (first->quit ? GAME_KEY_QUIT : 0);
+    const uint16_t keypad = M_Keypad(first);
+    const uint16_t single = Input_Sense(first);
     const uint16_t p2 = keypad | M_Pad(second)
         | (first->p2_shot || second->shot ? GAME_KEY_SHOT : 0)
         | (first->p2_bomb || second->bomb ? GAME_KEY_BOMB : 0);

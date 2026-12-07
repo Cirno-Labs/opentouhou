@@ -17,6 +17,12 @@ void Input_Store(const INPUT_SAMPLE samples[2])
     Fake_Called("Input_Store");
 }
 
+uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
+{
+    Fake_Called("Input_Sense");
+    return 0;
+}
+
 bool Input_HasLogoKey(const INPUT_SAMPLE *const sample)
 {
     Fake_Called("Input_HasLogoKey");
