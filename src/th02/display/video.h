@@ -6,7 +6,6 @@
 
 #include "core/base/memory.h"
 #include "core/gfx/types.h"
-#include "pc98/zun/logo1.h"
 
 #define VIDEO_WIDTH 640
 #define VIDEO_HEIGHT 400
@@ -113,13 +112,9 @@ void Video_ScrollUp(uint16_t line);
 // Copies the displayed palette into palette.
 void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
-// Starts the launcher logo, which clears the visible area of both pages,
-// and selects its drawing and visible pages.
-void Video_BeginLogo(ZUN_LOGO1 *logo);
-
-// Advances the launcher logo by one VSync and selects its pages. Returns
-// false when its fade ends.
-bool Video_TickLogo(ZUN_LOGO1 *logo, const uint8_t *sprites);
+// Gives write access to both pages, for the launcher logo's direct
+// stores.
+uint8_t *const *Video_WritablePages(void);
 
 // Replaces all 16 DAC colors.
 void Video_SetPalette(const GFX_COLOR palette[16]);
