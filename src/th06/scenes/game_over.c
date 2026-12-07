@@ -81,7 +81,7 @@ static bool M_Open(M_MENU *const menu)
         }
         M_Interrupt(menu->sprites, 1);
         if (g_AsciiText->capture_background) {
-            Anm_SetPendingCopy(3, (GFX_RECT) { 32, 16, 384, 448 });
+            Anm_RequestScreenCopy(3, (GFX_RECT) { 32, 16, 384, 448 });
             Anm_StartScript(&menu->background, 0x718);
             menu->background.pos = (VEC3) { 32.0f, 16.0f, 0.0f };
         }

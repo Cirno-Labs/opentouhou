@@ -147,7 +147,7 @@ static void M_RequestSnapshot(void)
     }
     const ANM_SPRITE *const sprite = m_Gui.loading.snapshot.sprite_data;
     ASSERT(sprite != nullptr);
-    Anm_SetPendingCopy(
+    Anm_RequestScreenCopy(
         M_SNAPSHOT_TEXTURE_SLOT, (GFX_RECT) { 32, 16, 384, 448 },
         (GFX_RECT) {
             (int32_t)sprite->x0,

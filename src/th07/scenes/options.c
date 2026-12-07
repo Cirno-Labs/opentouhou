@@ -207,7 +207,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     case M_SUB_ENTER:
         if (options->input_lockout == 0) {
             Title_Interrupt(3);
-            Title_Highlight(9, 9, options->cursor);
+            Title_ShowChoice(9, 9, options->cursor);
             options->prev_cursor = -1;
         }
         options->sub_state = M_SUB_MENU;
@@ -215,15 +215,15 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         [[fallthrough]];
     case M_SUB_MENU:
         if (Title_MoveCursor(&options->cursor, 9) != 0) {
-            Title_Highlight(9, 9, options->cursor);
+            Title_ShowChoice(9, 9, options->cursor);
         }
         M_ShowHelp(options);
-        Title_Highlight(0x12, 5, g_Settings->lives);
-        Title_Highlight(0x17, 2, g_Settings->color);
-        Title_Highlight(0x19, 3, g_Settings->music);
-        Title_Highlight(0x1c, 2, g_Settings->sound ? 1 : 0);
-        Title_Highlight(0x1e, 2, options->pending_windowed);
-        Title_Highlight(0x20, 2, g_Settings->slowdown ? 1 : 0);
+        Title_ShowChoice(0x12, 5, g_Settings->lives);
+        Title_ShowChoice(0x17, 2, g_Settings->color);
+        Title_ShowChoice(0x19, 3, g_Settings->music);
+        Title_ShowChoice(0x1c, 2, g_Settings->sound ? 1 : 0);
+        Title_ShowChoice(0x1e, 2, options->pending_windowed);
+        Title_ShowChoice(0x20, 2, g_Settings->slowdown ? 1 : 0);
         if (options->input_lockout < 4) {
             break;
         }
@@ -443,7 +443,7 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
     case M_SUB_ENTER:
         if (options->input_lockout == 0) {
             Title_Interrupt(4);
-            Title_Highlight(0x23, 12, options->cursor);
+            Title_ShowChoice(0x23, 12, options->cursor);
             // The original also unbinds the pad's up and down while the
             // screen is open, so that they move the cursor only.
             options->mapping = M_CurrentMapping();
@@ -457,11 +457,11 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
         [[fallthrough]];
     case M_SUB_MENU: {
         if (Title_MoveCursor(&options->cursor, 12) != 0) {
-            Title_Highlight(0x23, 12, options->cursor);
+            Title_ShowChoice(0x23, 12, options->cursor);
         }
         M_ShowHelp(options);
         M_ShowMapping(options);
-        Title_Highlight(0x41, 2, g_Settings->shoot_focuses ? 1 : 0);
+        Title_ShowChoice(0x41, 2, g_Settings->shoot_focuses ? 1 : 0);
         // the SDL host reports a press once, as the original assigns a held
         // button once.
         INPUT_BINDING pressed;

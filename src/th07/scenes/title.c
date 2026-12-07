@@ -142,7 +142,7 @@ void Title_SetSprite(ANM_VM *const vm, const int32_t variant)
     Anm_SetSprite(vm, vm->base_sprite + variant);
 }
 
-void Title_Highlight(
+void Title_ShowChoice(
     const int32_t first, const int32_t count, const int32_t chosen)
 {
     for (int32_t i = 0; i < count; i++) {
@@ -387,7 +387,7 @@ static CHAIN_STATUS M_EnterTitle(M_MENU *const menu)
         Anm_StartVmSeries(menu->sprites, 0x900, M_VM_COUNT);
     }
     Title_Interrupt(2);
-    Title_Highlight(1, 8, menu->cursor);
+    Title_ShowChoice(1, 8, menu->cursor);
     menu->state_frames = 0;
     menu->prev_cursor = -1;
     menu->sub_state = M_SUB_MENU;
@@ -415,7 +415,7 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_MENU *const menu)
         while (!Progress_IsAnyExtraUnlocked() && menu->cursor == 1) {
             menu->cursor += moved;
         }
-        Title_Highlight(1, 8, menu->cursor);
+        Title_ShowChoice(1, 8, menu->cursor);
     }
     menu->idle_frames++;
     if (g_Buttons->word != 0) {

@@ -246,9 +246,9 @@ static M_STATE M_SelectState(const M_STATE normal, const M_STATE practice)
 static void M_HighlightDifficulty(M_SELECT *const select)
 {
     if (!M_IsExtraState(select->state)) {
-        Title_Highlight(0x43, 4, select->cursor);
+        Title_ShowChoice(0x43, 4, select->cursor);
     } else {
-        Title_Highlight(0xa2, 2, select->cursor);
+        Title_ShowChoice(0xa2, 2, select->cursor);
     }
 }
 

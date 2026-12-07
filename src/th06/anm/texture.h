@@ -49,8 +49,10 @@ void Anm_CopySurfaceToBackBuffer(
 void Anm_CopySurfaceRectToBackBuffer(
     int32_t surface, int32_t x, int32_t y, GFX_RECT rectangle);
 
-// Requests one copy after the current draw and update chains finish.
-void Anm_SetPendingCopy(int32_t slot, GFX_RECT rectangle);
+// Requests a copy of rectangle of the screen into the texture of slot, after
+// the current draw and update chains finish. th06 copies at the same
+// size, where th07 scales the copy, as the originals do.
+void Anm_RequestScreenCopy(int32_t slot, GFX_RECT rectangle);
 
-// Makes the requested copy.
-RESULT Anm_DoPendingCopy(void);
+// Makes the copy that Anm_RequestScreenCopy requested, if any.
+RESULT Anm_MakeScreenCopy(void);

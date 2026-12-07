@@ -46,13 +46,13 @@ RESULT Anm_CopyTextureRect(
 
 // Requests a copy of source of the screen, scaled to dest of the texture of
 // slot, after the draw and update chains. Returns false while a copy is
-// pending.
-bool Anm_SetPendingCopy(int32_t slot, GFX_RECT source, GFX_RECT dest);
+// pending. Unlike th06, the original scales the copy here.
+bool Anm_RequestScreenCopy(int32_t slot, GFX_RECT source, GFX_RECT dest);
 
-// Makes the copy that Anm_SetPendingCopy requested, if any: reads the
+// Makes the copy that Anm_RequestScreenCopy requested, if any: reads the
 // screen, shrinks it to dest with a dithered triangle filter, or enlarges it
 // with Image_Resize, and updates the texture.
-RESULT Anm_DoPendingCopy(void);
+RESULT Anm_MakeScreenCopy(void);
 
 RESULT Anm_LoadSurface(int32_t surface, const char *path);
 void Anm_FreeSurface(int32_t surface);

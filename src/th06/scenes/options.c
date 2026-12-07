@@ -405,7 +405,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
     Title_MoveCursor(&options->cursor, 11);
     int32_t vm = 0x22;
     for (int32_t i = 0; i < 11; i++) {
-        Title_Highlight(
+        Title_ShowChoice(
             Title_GetSprite(vm++), i, options->cursor, M_SELECTED_COLOR,
             M_UNSELECTED_COLOR, 0x73);
     }
@@ -413,7 +413,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
         ANM_VM *const sprite = Title_GetSprite(vm++);
         sprite->visible = options->mapping.buttons[i].bound;
         if (sprite->visible) {
-            Title_Highlight(
+            Title_ShowChoice(
                 sprite, i, options->cursor, M_SELECTED_COLOR,
                 M_UNSELECTED_COLOR, 0x73);
         }
@@ -428,7 +428,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
         const int32_t number = M_PadNumber(button->binding);
         Anm_SetSprite(sprite, (i % 2 == 0 ? number / 10 : number % 10) + 0x100);
         sprite->base_sprite = sprite->sprite;
-        Title_Highlight(
+        Title_ShowChoice(
             sprite, i / 2, options->cursor, M_SELECTED_COLOR,
             M_UNSELECTED_COLOR, 0x7a);
     }

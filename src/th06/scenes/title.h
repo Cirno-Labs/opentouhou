@@ -41,9 +41,10 @@ void Title_Interrupt(int16_t interrupt);
 // wrapping, and returns -1 when it moved up, 1 when down, else 0.
 int32_t Title_MoveCursor(int32_t *cursor, int32_t count);
 
-// Highlights vm, entry index, when it is at cursor, by sprite_offset and
-// the alpha of selected_color, and else by the alpha of color.
-void Title_Highlight(
+// Shows whether vm, entry index, is the choice at cursor: by sprite_offset
+// and the alpha of selected_color when it is, and else by the alpha of color.
+// th06 marks one entry per call; th07 marks a whole menu, as the originals do.
+void Title_ShowChoice(
     ANM_VM *vm, int32_t index, int32_t cursor, uint32_t selected_color,
     uint32_t color, int32_t sprite_offset);
 

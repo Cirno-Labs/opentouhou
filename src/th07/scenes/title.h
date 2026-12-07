@@ -66,8 +66,9 @@ void Title_Interrupt(int16_t interrupt);
 void Title_SetSprite(ANM_VM *vm, int32_t variant);
 
 // Shows variant 1 of count title sprites from first, and variant 0 of the
-// one at chosen.
-void Title_Highlight(int32_t first, int32_t count, int32_t chosen);
+// one at chosen. th07 marks a whole menu per call; th06 marks one entry, as
+// the originals do.
+void Title_ShowChoice(int32_t first, int32_t count, int32_t chosen);
 
 // Moves cursor through count entries by the repeated up and down,
 // wrapping, and returns -1 when it moved up, 1 when down, else 0.

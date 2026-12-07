@@ -506,7 +506,7 @@ TEST(the_stage_clear_clears_the_stage_and_starts_the_loading_screen)
     CHECK(g_Gui->loading.icon.script == Anm_GetScript(0x61e));
     CHECK(g_Gui->loading.snapshot.script == Anm_GetScript(0x725));
     // The snapshot's copy is pending, so another request is refused.
-    CHECK(!Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
+    CHECK(!Anm_RequestScreenCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     CHECK_EQ_INT(g_Session->player.extends, 2);
     GuiSetup_Run(1);
     CHECK(Gui_IsLoadingShown());
@@ -519,7 +519,7 @@ TEST(the_last_stage_clear_ends_the_extends)
     GuiSetup_Run(1);
     CHECK_EQ_INT(g_Session->player.extends, -1);
     CHECK(g_Gui->loading.icon.script == nullptr);
-    CHECK(Anm_SetPendingCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
+    CHECK(Anm_RequestScreenCopy(4, (GFX_RECT) {}, (GFX_RECT) {}));
     GuiSetup_TearDown();
 }
 
