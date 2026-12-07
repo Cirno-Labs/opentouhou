@@ -1635,7 +1635,7 @@ static bool M_RunScript(
             break;
         case MIMA_TALK_FADE:
         case MIMA_TALK_DELAY:
-            if (!Wait_Ready(&talk->wait, false, 0)) {
+            if (!Wait_Ready(&talk->wait)) {
                 return false;
             }
             m_MimaTalk.phase = m_MimaTalk.after_wait;

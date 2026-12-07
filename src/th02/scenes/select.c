@@ -370,7 +370,7 @@ static RESULT M_Begin(SCENE)
 
 static void M_Update(void)
 {
-    if (Wait_Ready(&m_Select.wait, false, 0)) {
+    if (Wait_Ready(&m_Select.wait)) {
         Wait_Cancel(&m_Select.wait);
         M_Step(Input_Sense(g_InputSample));
     }

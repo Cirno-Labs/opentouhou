@@ -49,17 +49,17 @@ TEST(delay_discards_old_count_on_entry_and_retains_count_on_completion)
     Wait_Delay(&delay, 2);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_WaitVSync->count2, 51);
-    CHECK(!Wait_Ready(&delay, false, 0));
+    CHECK(!Wait_Ready(&delay));
     Wait_VSync();
-    CHECK(!Wait_Ready(&delay, false, 0));
+    CHECK(!Wait_Ready(&delay));
     Wait_VSync();
-    CHECK(Wait_Ready(&delay, false, 0));
+    CHECK(Wait_Ready(&delay));
     CHECK_EQ_INT(g_WaitVSync->count1, 2);
     CHECK_EQ_INT(g_WaitVSync->count2, 53);
-    CHECK(Wait_Ready(&delay, false, 0));
+    CHECK(Wait_Ready(&delay));
     Wait_Delay(&delay, 0);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
-    CHECK(Wait_Ready(&delay, false, 0));
+    CHECK(Wait_Ready(&delay));
 }
 
 TEST(delay_comparison_keeps_unsigned_thresholds)
@@ -73,10 +73,10 @@ TEST(delay_comparison_keeps_unsigned_thresholds)
         const uint16_t frames = thresholds[i];
         Wait_Delay(&delay, frames);
         for (uint32_t frame = 0; frame < frames; frame++) {
-            CHECK(!Wait_Ready(&delay, false, 0));
+            CHECK(!Wait_Ready(&delay));
             Wait_VSync();
         }
-        CHECK(Wait_Ready(&delay, false, 0));
+        CHECK(Wait_Ready(&delay));
         CHECK_EQ_INT(g_WaitVSync->count1, frames);
     }
 }
@@ -86,16 +86,16 @@ TEST(raw_wait_completes_on_a_counter_change_and_keeps_delay_counts)
     TestVSync_Set(65535, 31, 0);
     WAIT wait;
     Wait_Edge(&wait);
-    CHECK(!Wait_Ready(&wait, false, 0));
+    CHECK(!Wait_Ready(&wait));
     Wait_VSync();
-    CHECK(Wait_Ready(&wait, false, 0));
+    CHECK(Wait_Ready(&wait));
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(g_WaitVSync->count2, 32);
     TestVSync_SetFrame(wait.count);
-    CHECK(!Wait_Ready(&wait, false, 0));
+    CHECK(!Wait_Ready(&wait));
     WAIT delay;
     Wait_Delay(&delay, 1);
-    CHECK(!Wait_Ready(&delay, false, 0));
+    CHECK(!Wait_Ready(&delay));
 }
 
 TEST(key_frames_needs_two_clear_release_samples_before_a_new_press_pair)

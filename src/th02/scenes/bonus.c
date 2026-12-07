@@ -221,7 +221,7 @@ static void M_Update(void)
         M_Leave();
         return;
     }
-    if (!Wait_Ready(&m_Bonus.wait, Input_HasWaitKey(g_InputSample), 0)) {
+    if (!Wait_KeyReady(&m_Bonus.wait, Input_HasWaitKey(g_InputSample))) {
         return;
     }
     if (--m_Bonus.waits != 0) {

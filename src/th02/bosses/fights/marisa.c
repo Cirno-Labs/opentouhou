@@ -1589,7 +1589,7 @@ static bool M_TalkUpdate(
             m_TalkPhase = MARISA_TALK_WAIT;
             break;
         case MARISA_TALK_WAIT:
-            if (!Wait_Ready(&talk->wait, false, 0)) {
+            if (!Wait_Ready(&talk->wait)) {
                 return false;
             }
             Dialogue_BeginSummon(&talk->summon, patterns, Boss_DrawSummon);
@@ -1615,7 +1615,7 @@ static bool M_TalkUpdate(
             m_TalkPhase = MARISA_TALK_WHITE_OUT;
             break;
         case MARISA_TALK_WHITE_OUT:
-            if (!Wait_Ready(&talk->wait, false, 0)) {
+            if (!Wait_Ready(&talk->wait)) {
                 return false;
             }
             Draw_BoxFill(g_DrawClip, 32, 16, 416, 320, 0);
@@ -1628,7 +1628,7 @@ static bool M_TalkUpdate(
             m_TalkPhase = MARISA_TALK_WHITE_IN;
             break;
         case MARISA_TALK_WHITE_IN:
-            if (!Wait_Ready(&talk->wait, false, 0)) {
+            if (!Wait_Ready(&talk->wait)) {
                 return false;
             }
             Audio_SwitchSong(MUSIC_BOSS3);

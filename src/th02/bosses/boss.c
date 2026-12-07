@@ -362,7 +362,7 @@ static bool M_TalkUpdate(
         M_TalkFade(PALETTE_WHITE_OUT, BOSS_TALK_WHITE_OUT);
     }
     if (m_Flow.phase == BOSS_TALK_WHITE_OUT) {
-        if (!Wait_Ready(&m_Talk.wait, false, 0)) {
+        if (!Wait_Ready(&m_Talk.wait)) {
             return false;
         }
         ASSERT(talk->draw_scene != nullptr);
@@ -374,7 +374,7 @@ static bool M_TalkUpdate(
         M_TalkFade(PALETTE_WHITE_IN, BOSS_TALK_WHITE_IN);
     }
     if (m_Flow.phase == BOSS_TALK_WHITE_IN) {
-        if (!Wait_Ready(&m_Talk.wait, false, 0)) {
+        if (!Wait_Ready(&m_Talk.wait)) {
             return false;
         }
         Dialogue_Continue(sequence, &assets->scripts, session->stage);
@@ -407,7 +407,7 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
         m_Flow.prepare_started = true;
         return false;
     }
-    if (!Wait_Ready(&m_Talk.wait, false, 0)) {
+    if (!Wait_Ready(&m_Talk.wait)) {
         return false;
     }
     Video_ScrollUp(0);

@@ -281,7 +281,7 @@ bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *const summon)
     if (summon->done) {
         return true;
     }
-    if (!Wait_Ready(&summon->wait, false, 0)) {
+    if (!Wait_Ready(&summon->wait)) {
         return false;
     }
     if (summon->radius != 0) {
@@ -472,7 +472,7 @@ bool Dialogue_Update(
         return true;
     }
     if (sequence->waiting) {
-        if (!Wait_Ready(&sequence->wait, false, 0)) {
+        if (!Wait_Ready(&sequence->wait)) {
             return false;
         }
         sequence->waiting = false;
