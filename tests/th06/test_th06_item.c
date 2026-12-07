@@ -36,7 +36,7 @@ static int32_t m_ClearCount; // the bullet clears that the items asked for
 
 static void M_Setup(void)
 {
-    Random_SetSeed(7);
+    Random_Seed(7);
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     GameTime_Freeze(false);
@@ -165,7 +165,7 @@ TEST(an_item_above_the_fall_out_line_stays)
 TEST(a_thrown_item_flies_to_a_random_target_then_falls)
 {
     M_Setup();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     Item_Spawn((VEC3) { 200.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_THROWN);
     const float tx = RandomReference_F32(&expected) * 288.0f + 48.0f;
     const float ty = RandomReference_F32(&expected) * 192.0f - 64.0f;
@@ -737,7 +737,7 @@ TEST(item_drawing_keeps_positions_and_indicator_state_headlessly)
     Item_Spawn((VEC3) { 50.0f, -80.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 70.0f, 120.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     const ITEM *const items = Item_GetSlots();
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     Item_Draw();
     CHECK(items[0].pos.y == -80.0f);
     CHECK(items[0].vm.pos.x == 82.0f);

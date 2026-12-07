@@ -126,7 +126,7 @@ static void M_Setup(
     M_WriteAnm("data/player00.anm");
     M_WriteAnm("data/player01.anm");
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Log(
         Anm_Load(
@@ -271,7 +271,7 @@ TEST(an_orb_launches_at_a_random_angle_and_steers_at_once)
     M_Setup("reimu_a_angle", 0, 0);
     M_StartBomb();
     M_RunTo(79);
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     M_RunTo(80);
     const float angle = RandomReference_F32(&rng) * 6.2831855f - 3.1415927f;
     BOMB_PART expected = {
@@ -635,7 +635,7 @@ TEST(bomb_drawing_records_each_shot_type_and_the_original_dim)
         M_RunTo(frames[shot] - 1);
         Playfield_ResetArea();
         GfxRecorder_Start();
-        RANDOM before = *g_Random;
+        RANDOM_STATE before = *g_Random;
         Gfx_BeginTick((GFX_COLOR) {});
         Bomb_Draw(m_Pos);
         Gfx_EndTick();

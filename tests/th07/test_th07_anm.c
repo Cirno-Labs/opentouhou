@@ -39,7 +39,7 @@ static void M_Setup(const char *const directory)
 {
     GfxRecorder_Start();
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(4);
+    Random_Seed(4);
     Anm_Init(&g_HeapAllocator);
 }
 

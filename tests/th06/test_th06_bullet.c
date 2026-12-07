@@ -136,7 +136,7 @@ static void M_Prepare(const char *const case_name, const int32_t flying_sprite)
     M_WriteEtama3();
     M_WriteEtama4(flying_sprite);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     Chain_Init();
@@ -419,7 +419,7 @@ TEST(the_random_modes_draw_the_angle_before_the_speed)
         shooter.columns = 3;
         shooter.rows = 2;
         shooter.aim = (BULLET_AIM)aim;
-        RANDOM expected = *g_Random;
+        RANDOM_STATE expected = *g_Random;
         const int32_t first = g_Bullets->next_bullet;
         Bullet_FirePattern(&shooter);
         for (int32_t row = 0; row < 2; row++) {
@@ -456,7 +456,7 @@ TEST(a_full_pool_stops_the_pattern)
     BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 0.0f);
     shooter.columns = BULLET_COUNT + 1;
     shooter.aim = BULLET_AIM_RANDOM_ANGLE;
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     Bullet_FirePattern(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         RandomReference_F32(&expected);
@@ -1519,7 +1519,7 @@ TEST(stop_all_stops_or_scatters_the_shown_bullets)
     CHECK(a->timer.current != 0 && c->timer.current != 0);
     const BULLET *const shown[] = { a, c };
     const uint16_t flags[] = { a->flags, c->flags };
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     Bullet_StopAll(1);
     for (int32_t i = 0; i < 2; i++) {
         const BULLET *const bullet = shown[i];
@@ -1550,7 +1550,7 @@ TEST(send_off_large_sends_one_in_four_off_up_to_the_count)
         }
         M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 2.0f);
         fake_Player.angle_to = 0.5f;
-        RANDOM expected = *g_Random;
+        RANDOM_STATE expected = *g_Random;
         Bullet_SendOffLarge(max, range, offset);
         int32_t count = max;
         int32_t sent = 0;
@@ -1622,7 +1622,7 @@ TEST(swirl_and_scatter_start_the_small_stopped_bullets)
         M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 1.0f);
     }
     M_Put(M_TYPE_SMALL, 0, (VEC3) {}, 0.0f);
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     Bullet_ScatterStopped();
     for (int32_t i = 0; i < 5; i += 4) {
         float x;
@@ -1643,7 +1643,7 @@ TEST(burst_around_large_bends_the_small_ones)
     M_Put(M_TYPE_LARGE, 0, (VEC3) { 100.0f, 100.0f, 0.0f }, 1.0f);
     M_Put(M_TYPE_SMALL, 3, (VEC3) { 110.0f, 130.0f, 0.0f }, 0.0f);
     M_Put(M_TYPE_SMALL, 0, (VEC3) { 300.0f, 300.0f, 0.0f }, 0.0f);
-    const RANDOM expected = *g_Random;
+    const RANDOM_STATE expected = *g_Random;
     CHECK_EQ_INT(Bullet_BurstAroundLarge((VEC3) {}), 1);
     const float large = X87_Atan2(100.0f, 100.0f);
     const float angle = (X87_Atan2(130.0f, 110.0f) - large) * 2.2f + large;

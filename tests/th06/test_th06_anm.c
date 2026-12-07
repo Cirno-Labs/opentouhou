@@ -41,7 +41,7 @@ static char *M_SetupFiles(
 static void M_Setup(const char *const directory)
 {
     CHECK(Result_Log(Th06Data_Mount(directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(4);
+    Random_Seed(4);
     Anm_Init(&g_HeapAllocator);
 }
 
@@ -262,7 +262,7 @@ TEST(step_random_sprite_uses_rng)
     M_Setup(directory);
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
 
-    RANDOM expected_rng;
+    RANDOM_STATE expected_rng;
     RandomReference_SetSeed(&expected_rng, 4);
     const uint16_t roll = RandomReference_U16InRange(&expected_rng, 3);
 
@@ -662,7 +662,7 @@ TEST(clear_menu_scripts_leaves_a_running_vm_running)
 
 TEST(draw_variants_copy_geometry_and_preserve_vm_state)
 {
-    Random_SetSeed(5);
+    Random_Seed(5);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 256, 128, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {
@@ -1010,7 +1010,7 @@ TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
 // size of the drawn quad.
 static VEC2 M_Draw3DSize(void)
 {
-    Random_SetSeed(5);
+    Random_Seed(5);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Ignore(Anm_LoadEmptyTexture(0, 512, 512, ANM_TEXTURE_RGBA8)));
     const ANM_SPRITE sprite = {

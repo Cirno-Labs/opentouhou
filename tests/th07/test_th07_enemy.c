@@ -133,7 +133,7 @@ static void M_SetUp(const char *const case_name)
     Mem_Free(data);
     M_WriteAnm();
     CHECK(Result_Log(Th07Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(M_SEED);
+    Random_Seed(M_SEED);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Playfield_Reset();
@@ -198,7 +198,7 @@ TEST(register_loads_the_stage_sprites_and_draws_the_drops)
 {
     M_SetUp("register");
     CHECK(Anm_GetSpriteEntry(M_SPRITE) != nullptr);
-    RANDOM rng;
+    RANDOM_STATE rng;
     RandomReference_SetSeed(&rng, M_SEED);
     const uint16_t counter = RandomReference_U16InRange(&rng, 3);
     const uint16_t index = RandomReference_U16InRange(&rng, 8);
@@ -310,7 +310,7 @@ TEST(timeline_random_spawns_draw_each_axis_at_or_below_minus_990)
     };
     fake_EclFile.timelines[0] = timeline;
     fake_EclFile.timeline_count = 1;
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     const float x = RandomReference_F32InRange(&rng, 368.0f);
     const float z = RandomReference_F32InRange(&rng, 800.0f);
     M_Frame();
@@ -377,7 +377,7 @@ TEST(timeline_starts_dialogue_sets_power_and_interrupts_a_boss)
     static ENEMY boss;
     Enemy_AssignBoss(1, &boss);
     fake_GuiState.boss.present = true;
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     Session_DrawChecksumKeys();
     const uint16_t seed = g_Random->seed;
     Random_RestoreSeed(rng.seed);

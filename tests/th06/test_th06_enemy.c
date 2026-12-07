@@ -144,7 +144,7 @@ static void M_LoadStage(const int32_t stage)
     const size_t size = EclBuilder_Build(&m_Builder, bytes, nullptr);
     Th06Data_WriteFile(m_Directory, "data/ecldata1.ecl", bytes, size);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Random_SetSeed(99);
+    Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Freeze(false);
@@ -285,7 +285,7 @@ TEST(a_random_spawn_draws_each_axis_at_or_below_minus_990)
         0, ECL_TIMELINE_SPAWN_RANDOM, 0, (VEC3) { -990.0f, -989.0f, -1000.0f },
         -1, -1, -1);
     M_Load();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     const float x = RandomReference_F32(&expected) * 368.0f;
     const float z = RandomReference_F32(&expected) * 800.0f;
@@ -304,7 +304,7 @@ TEST(a_random_spawn_draws_y_from_the_player_area_height)
         0, ECL_TIMELINE_SPAWN_RANDOM_MIRRORED_DEFAULT, 0,
         (VEC3) { 50.0f, -999.0f, 0.0f }, -1, -1, -1);
     M_Load();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     M_Frame();
     const ENEMY *const enemy = &g_Enemies->enemies[0];
     CHECK(enemy->move.pos.y == RandomReference_F32(&expected) * 416.0f);
@@ -475,7 +475,7 @@ TEST(registering_draws_the_drop_counter_and_index)
 {
     M_Begin("register");
     M_Load();
-    RANDOM expected;
+    RANDOM_STATE expected;
     RandomReference_SetSeed(&expected, 99);
     CHECK_EQ_INT(g_Enemies->drops.counter, RandomReference_U16(&expected) % 3);
     CHECK_EQ_INT(g_Enemies->drops.index, RandomReference_U16(&expected) % 8);

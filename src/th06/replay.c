@@ -301,7 +301,7 @@ static RESULT M_PlayAdded(void *const arg)
     session.run.shot_type = replay->file->shot % 2;
     session.run.difficulty = replay->file->difficulty;
     session.player.point_items_total = stage->point_items_total;
-    Random_SetSeed(stage->rng_seed);
+    Random_Seed(stage->rng_seed);
     session.rank.value = stage->rank;
     session.player.lives = (int8_t)stage->lives;
     session.player.bombs = (int8_t)stage->bombs;

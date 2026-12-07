@@ -93,7 +93,7 @@ static void M_Start(void)
     Playfield_Reset();
     Session_Reset();
     Saves_Load();
-    Random_SetSeed(0x1357);
+    Random_Seed(0x1357);
     Buttons_Clear();
     memset(&m_Input, 0, sizeof(m_Input));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
@@ -166,9 +166,9 @@ static void M_Press(const BUTTONS_SAMPLE input)
     M_Tick();
 }
 
-static RANDOM M_After(const int32_t draws)
+static RANDOM_STATE M_After(const int32_t draws)
 {
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     for (int32_t i = 0; i < draws; i++) {
         RandomReference_U16InRange(&rng, 256);
     }
@@ -218,7 +218,7 @@ TEST(practice_records_a_better_score_and_leaves_at_once)
     Session_Restore(&session);
     Progress_LoadTitleProgress();
     Progress_KeepPracticeScore(2, 2, 1, 500);
-    const RANDOM expected = M_After(2);
+    const RANDOM_STATE expected = M_After(2);
     M_Begin(SCENE_SCORE_ENTRY);
     CHECK(Anm_GetScript(0x100) == nullptr);
     CHECK_EQ_INT(g_Progress->practice[2][2][1].score, 777);
@@ -421,7 +421,7 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     M_Run(31);
     M_Press((BUTTONS_SAMPLE) { .up = true });
     M_Press((BUTTONS_SAMPLE) { .left = true });
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     RandomReference_U16InRange(&expected, 128);
     for (int32_t i = 0; i < 5; i++) {
         RandomReference_U16InRange(&expected, 256);
@@ -528,7 +528,7 @@ TEST(the_browser_leaves_from_its_last_entry)
     CHECK_EQ_INT(m_Sounds[SOUND_CANCEL], 2);
     M_Run(55);
     CHECK(SceneTest_Bottom() != SCENE_TITLE);
-    const RANDOM expected = M_After(2);
+    const RANDOM_STATE expected = M_After(2);
     M_Tick();
     M_Tick();
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);

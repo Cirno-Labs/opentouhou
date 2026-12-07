@@ -105,7 +105,7 @@ static RESULT M_Start(void)
     }
     MUST(Files_Mount());
     Settings_Reset();
-    Random_SetSeed(0);
+    Random_Seed(0);
     Playfield_Reset();
     Progress_Reset();
     Replay_Reset();

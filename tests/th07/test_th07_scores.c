@@ -114,7 +114,7 @@ static void M_Setup(const char *const case_name)
     Progress_LoadPlayStats();
     Saves_SetDate("12/24");
     Saves_ResetFrames();
-    Random_SetSeed(0x1357);
+    Random_Seed(0x1357);
     Buttons_Clear();
     Buttons_ClearPlay();
     memset(&m_Input, 0, sizeof(m_Input));
@@ -178,9 +178,9 @@ static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
     }
 }
 
-static RANDOM M_After(const int32_t draws_128, const int32_t draws_256)
+static RANDOM_STATE M_After(const int32_t draws_128, const int32_t draws_256)
 {
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     for (int32_t i = 0; i < draws_128; i++) {
         RandomReference_U16InRange(&rng, 128);
     }
@@ -246,7 +246,7 @@ TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_BROWSE);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(58);
-    const RANDOM expected = M_After(0, 2);
+    const RANDOM_STATE expected = M_After(0, 2);
     M_Tick();
     CHECK(memcmp(g_Random, &expected, sizeof(expected)) == 0);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_SCORE_BROWSE);
@@ -474,7 +474,7 @@ TEST(saving_a_replay_writes_a_slot_that_plays_back)
     M_PassStatistics();
     M_SaveToSlot2();
     M_EndReplayName();
-    const RANDOM expected = M_After(1, 2);
+    const RANDOM_STATE expected = M_After(1, 2);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     CHECK(memcmp(g_Random, &expected, sizeof(expected)) == 0);
     M_Run(61);

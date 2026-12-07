@@ -47,8 +47,8 @@ TEST(each_add_takes_two_checksum_numbers)
     };
     for (size_t i = 0; i < sizeof(adds) / sizeof(adds[0]); i++) {
         M_Setup();
-        Random_SetSeed(0x1234);
-        RANDOM expected = *g_Random;
+        Random_Seed(0x1234);
+        RANDOM_STATE expected = *g_Random;
         RandomReference_U32InRange(&expected, 100000);
         RandomReference_U32InRange(&expected, 100000);
         adds[i](3);

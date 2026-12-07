@@ -249,7 +249,7 @@ static void M_SetUp(const int32_t stage)
     SESSION session = *g_Session;
     session.cherry.offset = M_CHERRY_OFFSET;
     Session_Restore(&session);
-    Random_SetSeed(0x4321);
+    Random_Seed(0x4321);
 }
 
 static void M_Observer(const int16_t priority)
@@ -769,7 +769,7 @@ TEST(marking_an_event_without_a_recording_does_nothing)
 // Plays a replay of difficulty with frames in slot, then resaves it with
 // a changed score. Sets *before to the RNG as the resave starts.
 static void M_PlayAndResave(
-    const uint8_t difficulty, const int32_t slot, RANDOM *const before)
+    const uint8_t difficulty, const int32_t slot, RANDOM_STATE *const before)
 {
     M_SPEC spec = { .difficulty = difficulty };
     M_Frames(&spec.slots[slot], 0x10, 4);
@@ -786,7 +786,7 @@ static void M_PlayAndResave(
 TEST(resave_writes_the_new_scores_with_three_new_keys)
 {
     M_SetUp(8);
-    RANDOM rng;
+    RANDOM_STATE rng;
     M_PlayAndResave(5, 7, &rng);
     uint8_t random[3];
     random[0] = (uint8_t)(RandomReference_U16InRange(&rng, 128) + 64);
@@ -825,7 +825,7 @@ TEST(resave_does_nothing_while_the_score_is_unchanged)
     M_SPEC spec = { .difficulty = 5 };
     M_Frames(&spec.slots[7], 0x10, 4);
     M_Play(&spec);
-    const RANDOM rng = *g_Random;
+    const RANDOM_STATE rng = *g_Random;
     M_Resave();
     CHECK_EQ_INT(m_Resaves, 0);
     CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
@@ -839,7 +839,7 @@ TEST(the_replay_fix_keeps_the_source_recording_when_playback_ends)
     SETTINGS settings = *g_Settings;
     settings.fix_replay_desync = true;
     Settings_Set(&settings);
-    RANDOM rng;
+    RANDOM_STATE rng;
     M_PlayAndResave(5, 7, &rng);
     CHECK_EQ_INT(m_Resaves, 0);
     CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
@@ -850,7 +850,7 @@ TEST(the_replay_fix_keeps_the_source_recording_when_playback_ends)
 TEST(resave_of_another_config_ends_playback_without_a_write)
 {
     M_SetUp(3);
-    RANDOM rng;
+    RANDOM_STATE rng;
     M_PlayAndResave(1, 3, &rng);
     CHECK_EQ_INT(m_Resaves, 0);
     CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);
@@ -862,7 +862,7 @@ TEST(resave_ignores_the_config_in_practice_extra_and_phantasm)
 {
     M_SetUp(3);
     Session_SetPractice(true);
-    RANDOM rng;
+    RANDOM_STATE rng;
     M_PlayAndResave(1, 3, &rng);
     CHECK_EQ_INT(m_Resaves, 1);
     M_TearDown();
@@ -899,7 +899,7 @@ static const REPLAY_SAVE_INFO m_SaveInfo = {
 TEST(save_writes_the_recording_with_its_name_and_three_new_keys)
 {
     M_Record(3, false);
-    RANDOM rng = *g_Random;
+    RANDOM_STATE rng = *g_Random;
     RandomReference_U16InRange(&rng, 128);
     RandomReference_U16InRange(&rng, 256);
     RandomReference_U16InRange(&rng, 256);
@@ -1074,7 +1074,7 @@ TEST(the_input_lag_fix_records_a_bomb_on_its_press_for_stock_playback)
 TEST(save_of_a_slow_mode_recording_or_a_playback_writes_nothing)
 {
     M_Record(3, true);
-    const RANDOM rng = *g_Random;
+    const RANDOM_STATE rng = *g_Random;
     M_Save(&m_SaveInfo);
     CHECK_EQ_INT(m_Resaves, 0);
     CHECK(memcmp(g_Random, &rng, sizeof(rng)) == 0);

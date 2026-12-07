@@ -107,7 +107,7 @@ static void M_SetUp(void)
     Session_SetRank(19);
     Session_SetPlaying(true);
     Session_SetDemo(true);
-    Random_SetSeed(0x4321);
+    Random_Seed(0x4321);
 }
 
 static void M_Fixture(void)
@@ -248,7 +248,7 @@ TEST(saving_repeats_stage_termination_and_advances_rng_four_times)
     CHECK(Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
     Chain_RunCalc();
     Replay_EndStage();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     RandomReference_U16InRange(&expected, 128);
     for (int32_t i = 0; i < 3; i++) {
         RandomReference_U16InRange(&expected, 256);
@@ -356,7 +356,7 @@ TEST(playback_save_discards_without_writing_or_using_rng)
     M_SetUp();
     M_Fixture();
     CHECK(Result_Ignore(Replay_Register(REPLAY_PLAY, "synthetic.rpy")));
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     CHECK(Result_Ignore(Replay_Save(&writer, nullptr)));
@@ -395,7 +395,7 @@ TEST(invalid_save_metadata_keeps_recording_and_rng_unchanged_for_retry)
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     const REPLAY_SAVE_INFO info = { "Name too long", "11/10/26", 60.0f, 60.0f };
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     CHECK(!Result_Ignore(Replay_Save(&writer, &info)));
     CHECK_EQ_INT(g_Random->seed, before.seed);
     CHECK_EQ_INT(g_Random->generated, before.generated);

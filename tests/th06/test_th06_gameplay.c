@@ -269,7 +269,7 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     M_Event(mode == 1 ? 'R' : 'W');
     m_ReplayGenerated = g_Random->generated;
     if (m_RestoreReplay) {
-        Random_SetSeed(0x9876);
+        Random_Seed(0x9876);
         SESSION session = *g_Session;
         session.score.shown = 20000000;
         session.score.value = 20000000;
@@ -348,7 +348,7 @@ static void M_Setup(void)
     static const SCENE_STRATEGY *const gameplay[] = { &g_SceneGameplay };
     CHECK(Result_Ignore(SceneStrategy_InitAll(gameplay, 1)));
     Session_Reset();
-    Random_SetSeed(1234);
+    Random_Seed(1234);
     Buttons_Clear();
     Session_SetDifficulty(1);
     Session_SetLives(3);
@@ -383,7 +383,7 @@ static void M_Start(void)
 TEST(new_game_initializes_records_and_registers_in_original_order)
 {
     M_Setup();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     uint16_t random_values[32];
     for (int32_t i = 0; i < 2048; i++) {
         const uint16_t value = RandomReference_U16(&expected);
@@ -452,7 +452,7 @@ TEST(next_stage_keeps_totals_and_score_before_final_reset)
     Session_Restore(&session);
     SceneStrategy_End(SCENE_NONE);
     m_Stack.event = SCENE_EVENT_NEXT_STAGE;
-    Random_SetSeed(4321);
+    Random_Seed(4321);
     m_EventCount = 0;
     CHECK(Result_Ignore(SceneStrategy_Begin(&g_SceneGameplay, SCENE_GAMEPLAY)));
     CHECK_EQ_STR(m_Events, "SPBELFGW");

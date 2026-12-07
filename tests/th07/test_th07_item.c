@@ -42,7 +42,7 @@ static int32_t m_ClearCount; // the bullet clears that the items asked for
 
 static void M_Setup(void)
 {
-    Random_SetSeed(7);
+    Random_Seed(7);
     Anm_Init(&g_HeapAllocator);
     Playfield_Reset();
     Session_Reset();
@@ -139,7 +139,7 @@ static int32_t M_Plus(void)
 
 // Checks that g_Random moved from before by updates checksum updates of two
 // draws each.
-static void M_CheckDraws(RANDOM before, const int32_t updates)
+static void M_CheckDraws(RANDOM_STATE before, const int32_t updates)
 {
     for (int32_t i = 0; i < updates * 2; i++) {
         RandomReference_U32InRange(&before, 100000);
@@ -229,7 +229,7 @@ TEST(items_move_and_fall_at_the_game_speed)
 TEST(a_thrown_item_flies_to_a_random_target_then_falls)
 {
     M_Setup();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     Item_Spawn((VEC3) { 200.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_THROWN);
     const float tx = RandomReference_F32(&expected) * 288.0f + 48.0f;
     const float ty = RandomReference_F32(&expected) * 192.0f - 64.0f;
@@ -585,7 +585,7 @@ TEST(a_power_item_below_full_power_adds_one_power)
     M_Setup();
     Session_SetPower(10.0f);
     Session_SetPowerItemCombo(5);
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     M_Collect(ITEM_POWER, 300.0f);
     CHECK(g_Session->player.power == 11.0f);
     M_CheckDraws(before, 1);
@@ -621,7 +621,7 @@ TEST(reaching_full_power_clears_the_bullets_and_converts_the_others)
     Item_Spawn((VEC3) { 30.0f, 300.0f, 0.0f }, ITEM_POINT, ITEM_FALLING);
     Item_Spawn((VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn((VEC3) { 40.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     fake_Player.touch_x = M_TOUCH_X;
     M_Frame();
     CHECK(g_Session->player.power == 128.0f);
@@ -717,7 +717,7 @@ TEST(a_big_power_item_adds_eight_power_and_keeps_the_combo)
     M_Setup();
     Session_SetPower(10.0f);
     Session_SetPowerItemCombo(5);
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     M_Collect(ITEM_BIG_POWER, 300.0f);
     CHECK(g_Session->player.power == 18.0f);
     M_CheckDraws(before, 1);
@@ -858,7 +858,7 @@ TEST(point_items_win_every_extend_they_reach)
     session.player.point_items_total = 199;
     Session_Restore(&session);
     Session_SetLives(7.0f);
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     M_Collect(ITEM_POINT, 0.0f);
     CHECK_EQ_INT(g_Session->player.extends, 3);
     CHECK_EQ_INT(g_Session->player.next_extend_items, 300);
@@ -913,7 +913,7 @@ TEST(a_life_item_adds_a_life_then_a_bomb_up_to_eight)
     M_Setup();
     Session_SetLives(7.0f);
     Session_SetBombs(7.0f);
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     M_Collect(ITEM_LIFE, 300.0f);
     CHECK(g_Session->player.lives == 8.0f);
     CHECK(M_IsQueued(SOUND_EXTEND));
@@ -935,7 +935,7 @@ TEST(a_bomb_item_adds_a_bomb_up_to_eight)
 {
     M_Setup();
     Session_SetBombs(7.5f);
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     M_Collect(ITEM_BOMB, 300.0f);
     CHECK(g_Session->player.bombs == 8.5f);
     M_CheckDraws(before, 1);
@@ -962,7 +962,7 @@ TEST(a_full_power_item_fills_the_power)
     Item_Spawn((VEC3) { 10.0f, 300.0f, 0.0f }, ITEM_POWER, ITEM_FALLING);
     Item_Spawn(
         (VEC3) { M_TOUCH_X, 300.0f, 0.0f }, ITEM_FULL_POWER, ITEM_FALLING);
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     M_CollectAtTouch();
     CHECK(g_Session->player.power == 128.0f);
     M_CheckDraws(before, 1);
@@ -1208,7 +1208,7 @@ TEST(item_drawing_keeps_positions_and_indicator_state_headlessly)
     items[0].vm.z_write_off = false;
     items[1].pos.y = 120.0f;
     items[2].active = false;
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     Item_Draw();
     CHECK(items[0].vm.pos.x == 82.0f);
     CHECK(items[0].vm.pos.y == 24.0f);

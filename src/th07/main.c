@@ -96,7 +96,7 @@ static RESULT M_Init(void)
         .settings = *g_Settings,
     };
     Hook_Call(GAME_EVENT_START, &start);
-    Random_SetSeed(start.rng_seed);
+    Random_Seed(start.rng_seed);
     Settings_Set(&start.settings);
     Result_Log(
         Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),

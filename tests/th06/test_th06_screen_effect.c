@@ -16,7 +16,7 @@ static void M_Setup(void)
     GameTime_Freeze(false);
     Playfield_Reset();
     Session_Reset();
-    Random_SetSeed(1234);
+    Random_Seed(1234);
 }
 
 static int32_t M_DrawQuads(void)
@@ -60,7 +60,7 @@ TEST(a_shake_has_no_draw_element)
 TEST(a_shake_moves_the_edges_as_the_rng_picks)
 {
     M_Setup();
-    RANDOM expected = *g_Random;
+    RANDOM_STATE expected = *g_Random;
     ScreenEffect_Shake(3, 8, 0);
     for (int frame = 1; frame < 3; frame++) {
         Chain_RunCalc();
@@ -91,7 +91,7 @@ TEST(a_shake_holds_still_while_the_game_is_frozen)
 {
     M_Setup();
     GameTime_Freeze(true);
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     ScreenEffect_Shake(2, 8, 0);
     for (int i = 0; i < 5; i++) {
         Chain_RunCalc();
@@ -123,7 +123,7 @@ TEST(fades_record_the_original_rectangles_and_preceding_calc_alpha)
     Chain_RunCalc();
     Chain_RunCalc();
     Gfx_BeginTick((GFX_COLOR) {});
-    const RANDOM before = *g_Random;
+    const RANDOM_STATE before = *g_Random;
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
