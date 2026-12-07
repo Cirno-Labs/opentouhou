@@ -17,7 +17,6 @@ extern const VSYNC_COUNTERS *const g_WaitVSync;
 typedef enum {
     WAIT_READY,
     WAIT_DELAY,
-    WAIT_KEY,
     WAIT_MEASURE,
 } WAIT_KIND;
 
@@ -25,9 +24,7 @@ typedef struct {
     WAIT_KIND kind;
     uint16_t frames;
     uint16_t measure;
-    bool sampled;
     bool music;
-    bool released;
 } WAIT;
 
 void Wait_BeginApplication(void);
@@ -44,12 +41,15 @@ void Wait_VSync(void);
 void Wait_ResetFrame(void);
 void Wait_Cancel(WAIT *wait);
 void Wait_Delay(WAIT *wait, uint16_t frames);
-void Wait_Key(WAIT *wait);
 
 // Keeps the frame counter while music is active; resets it for fallback delay.
 void Wait_Measure(
     WAIT *wait, uint16_t measure, bool music, uint16_t fallback_frames);
 
-// Samples key release/press at each edge; measure is a recorded or
-// deterministic driver observation, never a device-thread reading.
-bool Wait_Ready(WAIT *wait, bool key, uint16_t measure);
+// Reports whether the wait is over; a zeroed wait is.
+bool Wait_Ready(WAIT *wait);
+
+// Reports whether a measure wait is over, as Wait_Ready does for the other
+// kinds. measure is a recorded or deterministic driver observation, never a
+// device-thread reading.
+bool Wait_MeasureReady(WAIT *wait, uint16_t measure);

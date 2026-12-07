@@ -40,36 +40,21 @@ TEST(delay_and_music_waits_use_only_supplied_observations)
 {
     WAIT wait = {};
     Wait_BeginApplication();
-    CHECK(Wait_Ready(&wait, false, 0));
+    CHECK(Wait_Ready(&wait));
     Wait_Delay(&wait, 2);
-    CHECK(!Wait_Ready(&wait, false, 0));
+    CHECK(!Wait_Ready(&wait));
     Wait_VSync();
-    CHECK(!Wait_Ready(&wait, false, 0));
+    CHECK(!Wait_Ready(&wait));
     Wait_VSync();
-    CHECK(Wait_Ready(&wait, false, 0));
+    CHECK(Wait_Ready(&wait));
     Wait_Measure(&wait, 12, true, 100);
     CHECK_EQ_INT(g_WaitVSync->count1, 2);
-    CHECK(!Wait_Ready(&wait, false, 11));
-    CHECK(Wait_Ready(&wait, false, 12));
+    CHECK(!Wait_MeasureReady(&wait, 11));
+    CHECK(Wait_MeasureReady(&wait, 12));
     Wait_Measure(&wait, 12, false, 2);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
-    CHECK(!Wait_Ready(&wait, false, 999));
+    CHECK(!Wait_MeasureReady(&wait, 999));
     Wait_VSync();
     Wait_VSync();
-    CHECK(Wait_Ready(&wait, false, 0));
-}
-
-TEST(key_wait_requires_release_then_a_new_press_on_a_later_edge)
-{
-    WAIT wait;
-    Wait_Key(&wait);
-    CHECK(!Wait_Ready(&wait, true, 0));
-    Wait_VSync();
-    CHECK(!Wait_Ready(&wait, true, 0));
-    Wait_VSync();
-    CHECK(!Wait_Ready(&wait, false, 0));
-    CHECK(!Wait_Ready(&wait, true, 0));
-    Wait_VSync();
-    CHECK(Wait_Ready(&wait, true, 0));
-    CHECK(Wait_Ready(&wait, false, 0));
+    CHECK(Wait_Ready(&wait));
 }

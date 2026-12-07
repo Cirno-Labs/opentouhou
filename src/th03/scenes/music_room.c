@@ -212,7 +212,7 @@ static void M_Start(const MUSIC_ROOM_ASSETS *const assets)
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
     M_EVENTS events = {};
-    if (!Wait_Ready(&m_Room.wait, false, 0)) {
+    if (!Wait_Ready(&m_Room.wait)) {
         return events;
     }
     if (m_Room.phase == MUSIC_COMMENT) {

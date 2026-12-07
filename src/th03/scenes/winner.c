@@ -131,7 +131,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
         case WINNER_FIRST_MEASURE:
         case WINNER_SECOND_MEASURE:
         case WINNER_FLASH:
-            if (!Wait_Ready(&m_Winner.wait, false, Audio_GetSongMeasure())) {
+            if (!Wait_MeasureReady(&m_Winner.wait, Audio_GetSongMeasure())) {
                 return events;
             }
             if (m_Winner.phase == WINNER_FIRST_MEASURE) {
@@ -157,7 +157,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             break;
         case WINNER_LOGO:
-            if (!Wait_Ready(&m_Winner.wait, false, 0)) {
+            if (!Wait_Ready(&m_Winner.wait)) {
                 return events;
             }
             if (m_Winner.cel < 4) {
@@ -171,7 +171,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             break;
         case WINNER_TEXT:
-            if (!Wait_Ready(&m_Winner.wait, false, 0)) {
+            if (!Wait_Ready(&m_Winner.wait)) {
                 return events;
             }
             for (size_t line = 0; line < 3; line++) {
@@ -186,7 +186,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             events.caption_ready = true;
             return events;
         case WINNER_INPUT:
-            if (!Wait_Ready(&m_Winner.wait, false, 0)) {
+            if (!Wait_Ready(&m_Winner.wait)) {
                 return events;
             }
             events.sensed = true;
