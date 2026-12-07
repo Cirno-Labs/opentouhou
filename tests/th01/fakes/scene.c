@@ -5,7 +5,7 @@
 FAKE_SCENE fake_Scene;
 const SCENE_STACK *const g_SceneStack = &fake_Scene.stack;
 
-RESULT Scene_Register(void)
+RESULT Scene_Register(const SCENE first, const SCENE_ENTER enter)
 {
     Fake_Called("Scene_Register");
     return OK;
