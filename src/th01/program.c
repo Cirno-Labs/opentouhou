@@ -4,7 +4,8 @@
 #include "th01/assets/loaders/fonts.h"
 #include "th01/assets/state.h"
 #include "th01/audio.h"
-#include "th01/display/present.h"
+#include "th01/display/text.h"
+#include "th01/display/video.h"
 #include "th01/gameplay.h"
 #include "th01/input.h"
 #include "th01/scene.h"
@@ -18,6 +19,7 @@
 #include "core/base/arena.h"
 #include "core/base/hook.h"
 #include "core/vfs.h"
+#include "pc98/present.h"
 
 #include <string.h>
 
@@ -108,7 +110,7 @@ static RESULT M_Init(void)
         &gameplay->effects));
     Gameplay_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     MUST(Scene_Register(SCENE_LOGO, nullptr));
-    MUST(Present_Init(Arena_Allocator(&m_Arena)));
+    MUST(Present_Init());
     m_Initialized = true;
     return OK;
 }
@@ -136,7 +138,9 @@ static bool M_Tick(const void *const input)
     }
     const bool running = Scene_Update();
     if (running) {
-        Present_Draw(Scene_IsOpen(SCENE_GAMEPLAY));
+        const bool shown = Scene_IsOpen(SCENE_GAMEPLAY) && g_Tram->visible;
+        const PRESENT_SCANOUT text = shown ? Text_Scanout : nullptr;
+        Present_Draw(Video_Scanout, g_Video->palette, text);
     }
     M_Save();
     return running;

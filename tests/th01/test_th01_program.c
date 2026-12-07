@@ -61,7 +61,7 @@ typedef struct {
     HIGH_SCORE score_entry;
     HIGH_SCORES *high_scores;
     const ARENA *arena;
-    GFX_TEXTURE textures[3];
+    GFX_TEXTURE textures[2];
 } MAIN_FIXTURE;
 
 static MAIN_FIXTURE m_Fixture;
@@ -334,7 +334,7 @@ RESULT GfxTexture_CreateIndexed(
     *out = nullptr;
     const int step = ++m_Fixture.texture_step;
     FAIL_IF(step == m_Fixture.fail_texture, "authored texture failure");
-    CHECK(step >= 1 && step <= 3);
+    CHECK(step >= 1 && step <= 2);
     *out = &m_Fixture.textures[step - 1];
     (*out)->alive = true;
     m_Fixture.textures_live++;
@@ -367,6 +367,15 @@ void Gfx_DrawQuad(
     uint64_t id)
 {
     CHECK(texture != nullptr && texture->alive);
+}
+
+GFX_VIEW GfxView_GetScreen(void)
+{
+    return (GFX_VIEW) {};
+}
+
+void Gfx_SetView(const GFX_VIEW *view)
+{
 }
 
 static void M_Reset(void)
@@ -425,7 +434,7 @@ TEST(real_program_initializes_public_gameplay_headless_and_with_audio)
             CHECK(Result_Ignore(Audio_Init()));
         }
         CHECK(Result_Log(g_GameDesc.init(), LOG_LEVEL_ERROR));
-        CHECK_EQ_INT(m_Fixture.textures_live, 3);
+        CHECK_EQ_INT(m_Fixture.textures_live, 2);
         M_Play();
         M_Shutdown();
     }
@@ -433,7 +442,7 @@ TEST(real_program_initializes_public_gameplay_headless_and_with_audio)
 
 TEST(real_program_partial_init_cleanup_never_writes_scores)
 {
-    for (int failure = 1; failure <= 9; failure++) {
+    for (int failure = 1; failure <= 8; failure++) {
         M_Reset();
         CHECK(Result_Ignore(Audio_Init()));
         if (failure <= 6) {

@@ -33,7 +33,6 @@ th02_lib = static_library(
   'display/draw.c',
   'display/patterns.c',
   'assets/loaders/scripts.c',
-  'display/present.c',
   'display/text.c',
   'performance.c',
   'score.c',

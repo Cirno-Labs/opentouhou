@@ -1,15 +1,23 @@
 #include "tests/test.h"
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
-#include "th02/display/present.h"
+#include "th02/display/text.h"
+#include "th02/display/video.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
+#include "pc98/present.h"
 
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <string.h>
+
+static void M_Present(void)
+{
+    const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
+    Present_Draw(Video_Scanout, g_Video->palette, text);
+}
 
 static SDL_Window *m_Window;
 static SDL_GLContext m_Context;
@@ -132,7 +140,7 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
             M_Background(expected);
             Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
             Text_SetVisible(false);
-            Present_Draw();
+            M_Present();
             M_CheckScreen(expected);
             CHECK(memcmp(g_Video, &before, sizeof(*g_Video)) == 0);
         }
@@ -219,7 +227,7 @@ TEST(text_overlay_keeps_digital_colors_blink_and_gaiji)
         while ((g_Text->blink_frame >= 32) != (mode == 0)) {
             Text_AdvanceBlink();
         }
-        Present_Draw();
+        M_Present();
         M_CheckScreen(expected);
         CHECK(TestTram_Equals(&before));
     }

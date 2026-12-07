@@ -1,4 +1,4 @@
-#include "th02/display/present.h"
+#include "pc98/present.h"
 
 #include "tests/th02/fakes/fake.h"
 
@@ -17,7 +17,7 @@ void Present_Shutdown(void)
     Fake_Called("Present_Shutdown");
 }
 
-void Present_Draw(void)
+void Present_Draw(PRESENT_SCANOUT, const GFX_COLOR[16], PRESENT_SCANOUT)
 {
     Fake_Called("Present_Draw");
 }

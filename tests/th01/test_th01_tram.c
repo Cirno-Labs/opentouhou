@@ -40,21 +40,6 @@ TEST(init_clears_and_shows_the_layer)
     CHECK_EQ_INT(M_Count(0), VIDEO_PAGE_SIZE);
 }
 
-TEST(fixed_palette_separates_transparency_and_opaque_black)
-{
-    CHECK_EQ_INT(g_TramPalette[0].red, 0);
-    CHECK_EQ_INT(g_TramPalette[0].green, 0);
-    CHECK_EQ_INT(g_TramPalette[0].blue, 0);
-    CHECK_EQ_INT(g_TramPalette[0].alpha, 0);
-    for (int32_t color = 0; color < 8; color++) {
-        const GFX_COLOR actual = g_TramPalette[color + 1];
-        CHECK_EQ_INT(actual.red, (color & 2) != 0 ? 255 : 0);
-        CHECK_EQ_INT(actual.green, (color & 4) != 0 ? 255 : 0);
-        CHECK_EQ_INT(actual.blue, (color & 1) != 0 ? 255 : 0);
-        CHECK_EQ_INT(actual.alpha, 255);
-    }
-}
-
 TEST(hide_show_and_clear_preserve_the_other_state)
 {
     ARENA arena;
@@ -256,7 +241,6 @@ TEST(overlay_drawing_leaves_graphics_pages_selectors_and_dac_unchanged)
         CHECK_EQ_INT(g_Video->pages[1][i], 7);
     }
     Video_SetDac(2, 0, 0, 0);
-    CHECK_EQ_INT(g_TramPalette[3].red, 255);
     Arena_Free(&arena);
 }
 

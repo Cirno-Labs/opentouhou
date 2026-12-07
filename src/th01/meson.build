@@ -1,7 +1,6 @@
 th01_lib = static_library(
   'th01_lib',
   'audio.c',
-  'display/present.c',
   'bosses/boss.c',
   'bosses/entity.c',
   'bosses/defeat.c',

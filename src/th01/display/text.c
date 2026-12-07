@@ -4,12 +4,6 @@
 
 #include <string.h>
 
-const GFX_COLOR g_TramPalette[9] = {
-    { 0, 0, 0, 0 },       { 0, 0, 0, 255 },     { 0, 0, 255, 255 },
-    { 255, 0, 0, 255 },   { 255, 0, 255, 255 }, { 0, 255, 0, 255 },
-    { 0, 255, 255, 255 }, { 255, 255, 0, 255 }, { 255, 255, 255, 255 },
-};
-
 static uint8_t m_Pixels[VIDEO_PAGE_SIZE];
 static TRAM m_Tram = { m_Pixels, false };
 const TRAM *const g_Tram = &m_Tram;
@@ -121,4 +115,13 @@ void Text_PutKanji16Reverse(const DRAW_TEXT_GLYPH *const glyph)
     ASSERT(glyph->width == 16);
     Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
     M_PutGlyph16(glyph, 192, 80, TRAM_TRANSPARENT, TRAM_BLACK);
+}
+
+void Text_Scanout(uint8_t *const pixels, const size_t stride)
+{
+    ASSERT(stride >= VIDEO_WIDTH);
+    for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
+        memcpy(
+            pixels + y * stride, m_Tram.pixels + y * VIDEO_WIDTH, VIDEO_WIDTH);
+    }
 }

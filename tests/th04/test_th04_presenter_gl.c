@@ -1,15 +1,21 @@
 #include "tests/test.h"
-#include "th04/display/present.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 
 #include "core/base/memory.h"
 #include "core/gfx.h"
+#include "pc98/present.h"
 #include "pc98/zun/palette.h"
 
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <string.h>
+
+static void M_Present(void)
+{
+    const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
+    Present_Draw(Video_Scanout, g_Video->palette, text);
+}
 
 static SDL_Window *m_Window;
 static SDL_GLContext m_Context;
@@ -129,7 +135,7 @@ TEST(presents_scrolled_pages_and_digital_text_without_mutating_simulation)
             const TEXT_DISPLAY text = *g_Text;
             for (size_t repeat = 0; repeat < 2; repeat++) {
                 Gfx_BeginTick((GFX_COLOR) { 255, 0, 255, 255 });
-                Present_Draw();
+                M_Present();
                 Gfx_EndTick();
                 IMAGE image;
                 CHECK(Result_Ignore(Gfx_ReadScreen(&g_HeapAllocator, &image)));

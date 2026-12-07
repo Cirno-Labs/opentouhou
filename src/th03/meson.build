@@ -79,7 +79,6 @@ th03_lib = static_library(
   'display/video.c',
   'display/text.c',
   'display/draw.c',
-  'display/present.c',
   'assets/loaders/data.c',
   'assets/loaders/sprites.c',
   'assets/loaders/saves.c',
