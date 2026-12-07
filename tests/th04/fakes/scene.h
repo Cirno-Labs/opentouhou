@@ -1,6 +1,6 @@
 #pragma once
 
-// A fake th04/scene.c and shell/scene.c for the scene glue tests: each
+// A fake th04/scene.c and core/scene.c for the scene glue tests: each
 // notify is counted and its event kept in fake_Scene, and Scene_IsOpen
 // answers whether a scene is fake_Scene.top.
 

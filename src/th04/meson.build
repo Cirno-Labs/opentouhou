@@ -83,7 +83,7 @@ th04_lib = static_library(
   'scenes/ending.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_game_lib, shell_scene_lib],
+  link_with: [pc98_game_lib, core_scene_lib],
 )
 
 th04_version = custom_target(
@@ -100,7 +100,7 @@ th04_main_lib = static_library(
   th04_version,
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_scene_strategy_lib, shell_scene_lib],
+  link_with: [pc98_scene_strategy_lib, core_scene_lib],
 )
 
 th04_sources = [files('entry.c')]

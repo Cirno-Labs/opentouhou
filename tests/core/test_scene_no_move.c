@@ -1,4 +1,4 @@
-#include "shell/scene.h"
+#include "core/scene.h"
 
 #include <stdlib.h>
 

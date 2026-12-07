@@ -1,4 +1,4 @@
-#include "shell/scene.h"
+#include "core/scene.h"
 
 #include "core/base/assert.h"
 #include "core/base/log.h"
@@ -206,4 +206,9 @@ bool Scene_IsOpen(const SCENE scene)
         }
     }
     return false;
+}
+
+bool Scene_IsStarted(void)
+{
+    return m_Begun;
 }

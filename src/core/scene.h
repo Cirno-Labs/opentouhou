@@ -106,3 +106,6 @@ SCENE_APPLY_RESULT Scene_Apply(void);
 
 // Returns whether scene is on the stack.
 bool Scene_IsOpen(SCENE scene);
+
+// Returns whether a scene has begun since Scene_Init.
+bool Scene_IsStarted(void);

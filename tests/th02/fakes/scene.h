@@ -1,6 +1,6 @@
 #pragma once
 
-// A fake th02/scene.c and shell/scene.c: g_SceneStack shows
+// A fake th02/scene.c and core/scene.c: g_SceneStack shows
 // fake_Scene.stack, which the test sets, and every call logs through
 // fake.h, with the last event kept in fake_Scene.
 

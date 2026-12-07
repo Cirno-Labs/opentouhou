@@ -1,8 +1,8 @@
 #pragma once
 
 #include "core/base/result.h"
+#include "core/scene.h"
 #include "pc98/scene_strategy.h"
-#include "shell/scene.h"
 
 // Names a scene.
 enum SCENE : int32_t {
