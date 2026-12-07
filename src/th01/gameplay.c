@@ -3,8 +3,7 @@
 #include "th01/assets/loaders/gameplay.h"
 #include "th01/audio.h"
 #include "th01/bomb.h"
-#include "th01/bosses/boss.h"
-#include "th01/bosses/entity.h"
+#include "th01/boss.h"
 #include "th01/display/colors.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
@@ -736,7 +735,7 @@ void Gameplay_Reset(void)
     Wait_BeginProgram();
     Text_Clear();
     Text_SetVisible(true);
-    BossEntity_Init();
+    BossEntity_InitAll();
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
         Boss_GetStrategy(boss)->init();
     }

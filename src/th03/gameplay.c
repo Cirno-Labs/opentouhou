@@ -3,7 +3,7 @@
 #include "th03/audio.h"
 #include "th03/background.h"
 #include "th03/bomb.h"
-#include "th03/bosses/boss.h"
+#include "th03/boss.h"
 #include "th03/bullets.h"
 #include "th03/charge.h"
 #include "th03/collision.h"

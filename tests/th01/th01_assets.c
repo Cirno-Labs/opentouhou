@@ -3,7 +3,7 @@
 #include "tests/test_dir.h"
 #include "tests/th01/th01_boss.h"
 #include "th01/assets/loaders/fonts.h"
-#include "th01/bosses/boss.h"
+#include "th01/boss.h"
 #include "th01/display/draw.h"
 
 #include "core/base/assert.h"

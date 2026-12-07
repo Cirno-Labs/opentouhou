@@ -1,7 +1,7 @@
 #pragma once
 
 #include "tests/test.h"
-#include "th02/bosses/boss.h"
+#include "th02/boss.h"
 
 #include "core/base/hook.h"
 

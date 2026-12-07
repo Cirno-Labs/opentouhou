@@ -7,7 +7,7 @@
 #include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/bomb.h"
-#include "th02/bosses/boss.h"
+#include "th02/boss.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"

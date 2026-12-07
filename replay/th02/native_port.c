@@ -3,7 +3,7 @@
 #include "replay/th02/gameplay_sample.h"
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
-#include "th02/bosses/boss.h"
+#include "th02/boss.h"
 #include "th02/display/video.h"
 #include "th02/program.h"
 #include "th02/session.h"

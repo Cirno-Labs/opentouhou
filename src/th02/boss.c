@@ -1,0 +1,564 @@
+#include "th02/boss.h"
+
+#include "th02/audio.h"
+#include "th02/background.h"
+#include "th02/dialogue.h"
+#include "th02/display/draw.h"
+#include "th02/display/video.h"
+#include "th02/heap.h"
+#include "th02/player.h"
+#include "th02/score.h"
+#include "th02/shots.h"
+#include "th02/stage.h"
+
+#include "core/base/assert.h"
+#include "core/base/hook.h"
+#include "pc98/zun/math16.h"
+#include "pc98/zun/palette.h"
+
+#include <string.h>
+
+static void M_Init(BOSS_STATE *const boss)
+{
+    memset(boss, 0, sizeof(*boss));
+    boss->angle = 0x20;
+}
+
+void Boss_ResetState(BOSS_STATE *const boss)
+{
+    boss->phase_frame = 0;
+    boss->damage = 0;
+    boss->defeated = 0;
+    boss->hit_flash = 0;
+}
+
+void Boss_ResetDamage(int16_t *const damage, const int16_t threshold)
+{
+    *damage = 0;
+    BOSS_PHASE_EVENT event = { .damage = damage, .threshold = threshold };
+    Hook_Call(BOSS_EVENT_PHASE, &event);
+}
+
+int16_t Boss_Hit(
+    int16_t *const total, const int16_t left, const int16_t top,
+    const int16_t width, const int16_t height, const int16_t multiplier,
+    const uint8_t bomb_frame_mask)
+{
+    const SHOT_HIT_INPUT input = {
+        .frame = g_Stage->world.frame,
+        .back = g_PlayfieldPages->back,
+        .bomb_frame_mask = bomb_frame_mask,
+    };
+    const int16_t damage = Shots_Hit(input, left, top, width, height);
+    Score_AddDamage(damage);
+    *total = Math16_Wrap(*total + (int32_t)damage * multiplier);
+    return damage;
+}
+
+void Boss_SelectPatterns(
+    PATTERN_BANK *const target, const PATTERN_BANK *const bank,
+    const GFX_COLOR *const palette)
+{
+    Heap_SelectPatterns(bank);
+    memcpy(
+        &target->entries[128], &bank->entries[128],
+        (PATTERN_LIMIT - 128) * sizeof(PATTERN));
+    target->next = bank->next;
+    if (palette != nullptr) {
+        Palette_Import(palette);
+    }
+}
+
+static const PATTERN *M_ScenePattern(
+    const PATTERN_BANK *const patterns, const int16_t id)
+{
+    ASSERT(id >= 0 && id < PATTERN_LIMIT);
+    const PATTERN *const pattern = &patterns->entries[id];
+    ASSERT(pattern->data != nullptr);
+    return pattern;
+}
+
+static int16_t M_SceneRoll(const int16_t top)
+{
+    const int16_t result = Math16_Wrap(top + g_PlayfieldPages->scroll);
+    return result >= 400 ? result - 400 : result;
+}
+
+void Boss_DrawBorder(const PATTERN_BANK *const patterns)
+{
+    const int16_t first = M_SceneRoll(320);
+    const int16_t second = first + 32 >= 400 ? first + 32 - 400 : first + 32;
+    for (int i = 0; i < 12; i++) {
+        const int16_t sprite = i < 3 ? 34 + i : i == 11 ? 38 : 37;
+        Draw_SpriteRoll(M_ScenePattern(patterns, sprite), 32 + i * 32, first);
+        Draw_SpriteRoll(
+            M_ScenePattern(patterns, sprite + 8), 32 + i * 32, second);
+    }
+}
+
+void Boss_DrawSummon(const PATTERN_BANK *const patterns)
+{
+    for (int i = 0; i < 64; i++) {
+        Draw_Sprite(
+            M_ScenePattern(patterns, 128 + i), 96 + (i % 8) * 32, (i / 8) * 32);
+    }
+    Player_DrawScene(patterns);
+    Boss_DrawBorder(patterns);
+}
+
+void Boss_DrawFlash(
+    const PATTERN_BANK *const patterns, const int16_t sprite,
+    const ENTITY_POINT position, const uint8_t parts, const uint8_t height)
+{
+    const unsigned shift = (uint16_t)position.x & 7;
+    const int32_t column = position.x / 8 - (position.x % 8 < 0);
+    const uint16_t start = (uint16_t)(column + (int32_t)position.y * 80);
+    for (int part = 0; part < parts; part++) {
+        const PATTERN *const pattern = M_ScenePattern(patterns, sprite + part);
+        ASSERT(
+            pattern->size == (0x0600 | height)
+            && pattern->storage_size >= (size_t)height * 30);
+        uint16_t offset = (uint16_t)(start + part * 6);
+        for (int row = 0; row < height; row++, offset += 80) {
+            const int16_t y = Math16_Wrap(position.y + row);
+            if (y >= 384) {
+                break;
+            }
+            for (int col = 0; col < 6; col++) {
+                const int16_t x = Math16_Wrap(position.x + part * 48 + col * 8);
+                if (x <= 0 || x >= 416 || y < 16) {
+                    continue;
+                }
+                const uint16_t bits = pattern->data[row * 6 + col];
+                const uint16_t dots =
+                    (uint16_t)((bits >> shift) + (bits << (16 - shift)));
+                for (unsigned byte = 0; byte < 2; byte++) {
+                    const uint16_t address = (uint16_t)(offset + col + byte);
+                    const uint8_t mask = (uint8_t)(dots >> (byte * 8));
+                    for (uint8_t plane = 0; plane < 4; plane++) {
+                        const uint8_t old = Video_ReadPlaneByte(
+                            g_Video->drawing_page, plane, address);
+                        Video_WritePlaneByte(
+                            plane, address,
+                            (old & ~mask) | (plane == 2 ? mask : 0));
+                    }
+                }
+            }
+        }
+    }
+}
+
+static void M_ExplosionSides(void)
+{
+    CLIP clip = *g_DrawClip;
+    clip.left = 0;
+    clip.right = VIDEO_WIDTH - 1;
+    const uint8_t pages[] = { g_PlayfieldPages->front, g_PlayfieldPages->back };
+    for (size_t i = 0; i < ARRAY_SIZE(pages); i++) {
+        Video_AccessPage(pages[i]);
+        Draw_BoxFill(&clip, 16, 0, 31, 399, 0);
+        Draw_BoxFill(&clip, 416, 0, 431, 399, 0);
+    }
+}
+
+static void M_ExplosionCircle(
+    const int16_t center_x, const int16_t center_y, const int16_t radius,
+    const bool cleanup, const uint8_t color)
+{
+    const uint8_t size = (uint8_t)((radius >> 6) + 1);
+    for (unsigned angle = 0; angle < 256; angle += 2) {
+        const int16_t left = Math16_PolarX(center_x, radius, angle);
+        const int16_t top = Math16_PolarY(center_y, radius, angle);
+        if (left <= 24 || left >= 416 || top <= 8 || top >= 384) {
+            continue;
+        }
+        if (cleanup) {
+            Background_Mark(g_PlayfieldPages->scroll, left, top, size, size);
+        } else {
+            int16_t rolled = Math16_Wrap(top + g_PlayfieldPages->scroll);
+            if (rolled >= 400) {
+                rolled -= 400;
+            }
+            Draw_Square(left, rolled, size, color);
+        }
+    }
+}
+
+static void M_ExplosionBurst(
+    const PATTERN_BANK *const patterns, const uint8_t skew,
+    const int16_t center_x, const int16_t center_y, const int16_t frame,
+    const bool cleanup)
+{
+    const int16_t radius = frame * 16;
+    const uint16_t image = frame / 6 + 88;
+    for (unsigned i = 0; i < 256; i += 4) {
+        const uint8_t angle = (uint8_t)(i + frame);
+        const int16_t left = Math16_PolarX(center_x, radius, angle);
+        const int16_t top = Math16_PolarY(center_y, radius, angle + skew);
+        if (left < 16 || left >= 416 || top <= 0 || top >= 384) {
+            continue;
+        }
+        if (cleanup) {
+            Background_Mark(g_PlayfieldPages->scroll, left, top, 16, 16);
+        } else if (left > 16) {
+            int16_t rolled = Math16_Wrap(top + g_PlayfieldPages->scroll);
+            if (rolled >= 400) {
+                rolled -= 400;
+            }
+            const PATTERN *const pattern = &patterns->entries[image];
+            ASSERT(pattern->data != nullptr);
+            Draw_SpriteRollTiny(pattern, left, rolled);
+        }
+    }
+}
+
+void Boss_DrawExplosion(
+    const PATTERN_BANK *const patterns, const uint8_t angle, int16_t center_x,
+    const int16_t center_y, int16_t frame)
+{
+    if (frame < 0 || frame >= 58) {
+        return;
+    }
+    ASSERT(g_PlayfieldPages->front < 2 && g_PlayfieldPages->back < 2);
+    ASSERT(g_PlayfieldPages->scroll >= 0 && g_PlayfieldPages->scroll <= 400);
+    if (frame == 0) {
+        M_ExplosionSides();
+    }
+    if (frame < 32) {
+        if (frame == 1) {
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
+        }
+        center_x = Math16_Wrap(center_x + 7);
+        if (frame >= 2) {
+            M_ExplosionCircle(
+                center_x, center_y, (int16_t)(240 - (frame - 2) * 8), true, 0);
+        }
+        if (frame < 30) {
+            const uint8_t color = (uint8_t)((frame & 1) * 11 + 4);
+            M_ExplosionCircle(
+                center_x, center_y, (int16_t)(240 - frame * 8), false, color);
+        }
+        return;
+    }
+    frame -= 32;
+    if (frame == 0) {
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
+    }
+    if (frame >= 2) {
+        M_ExplosionBurst(patterns, angle, center_x, center_y, frame - 2, true);
+        Background_RepaintDirty();
+    }
+    Stage_SetSlowdown(1);
+    if (frame >= 24) {
+        return;
+    }
+    M_ExplosionBurst(patterns, angle, center_x, center_y, frame, false);
+    Stage_SetSlowdown(2);
+    if (frame <= 8) {
+        Palette_SetTone((int16_t)((frame & 1) * 70 + 100));
+    }
+    if (frame <= 20) {
+        const uint16_t offset = frame & 1;
+        Video_SetSplit(
+            400 - g_PlayfieldPages->scroll,
+            (uint16_t)(g_PlayfieldPages->scroll * 40 + offset), offset);
+        Stage_SetSlowdown(3);
+    }
+}
+
+// The common talk flow's own phases; a custom talk never visits these.
+typedef enum {
+    BOSS_TALK_EXTRA_ENTER,
+    BOSS_TALK_INTRO,
+    BOSS_TALK_WHITE_OUT,
+    BOSS_TALK_WHITE_IN,
+    BOSS_TALK_GENERIC,
+} BOSS_TALK_PHASE;
+
+typedef struct {
+    BOSS_TALK_PHASE phase;
+    bool started;
+    bool post;
+    bool music_started;
+    bool prepare_started;
+    bool prepared;
+} BOSS_TALK_FLOW;
+
+static BOSS_TALK m_Talk;
+static BOSS_TALK_FLOW m_Flow;
+static BOSS_STATE m_BossState;
+static BOSS_FIGHT m_Fight;
+
+static const MUSIC_ID m_BossSongs[] = {
+    MUSIC_BOSS1, MUSIC_BOSS4, MUSIC_BOSS2, MUSIC_BOSS3, MUSIC_MIMA, MUSIC_BOSS5,
+};
+
+static void M_TalkFade(
+    const PALETTE_FADE_KIND kind, const BOSS_TALK_PHASE phase)
+{
+    Wait_Fade(&m_Talk.wait, kind, 1);
+    m_Flow.phase = phase;
+}
+
+static void M_Music(const uint8_t stage)
+{
+    Audio_SwitchSong(m_BossSongs[stage]);
+}
+
+static void M_TalkBegin(
+    PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
+    const SESSION *const session, const bool post,
+    const BOSS_TALK_HOOKS *const talk)
+{
+    if (!post && talk->music == BOSS_TALK_MUSIC_BEFORE) {
+        M_Music(session->stage);
+        m_Flow.music_started = true;
+    }
+    const DIALOGUE_ASSETS *const stage = &assets->stages[session->stage];
+    if (!post && talk->extra_background) {
+        Background_SetMode(TILE_DISABLED);
+        Dialogue_BeginPart(
+            &m_Talk.sequence, patterns, stage, &m_Talk.runtime, nullptr, 0);
+        m_Flow.phase = BOSS_TALK_EXTRA_ENTER;
+    } else if (!post && talk->place != nullptr) {
+        Dialogue_BeginIntro(
+            &m_Talk.sequence, patterns, stage, &m_Talk.runtime, session->stage);
+        m_Flow.phase = BOSS_TALK_INTRO;
+    } else {
+        Dialogue_Begin(
+            &m_Talk.sequence, patterns, stage, &assets->scripts,
+            &m_Talk.runtime, session->stage, post);
+        m_Flow.phase = BOSS_TALK_GENERIC;
+    }
+}
+
+static bool M_TalkUpdate(
+    BOSS_STATE *const boss, PATTERN_BANK *const patterns,
+    const BOSS_ASSETS *const assets, const SESSION *const session,
+    const bool post, const INPUT_SAMPLE *const input,
+    const BOSS_TALK_HOOKS *const talk)
+{
+    DIALOGUE_SEQUENCE *const sequence = &m_Talk.sequence;
+    if (m_Flow.phase == BOSS_TALK_EXTRA_ENTER) {
+        if (!Dialogue_Update(sequence, input)) {
+            return false;
+        }
+        if (talk->select_patterns != nullptr) {
+            talk->select_patterns(patterns, assets, 0);
+        }
+        Draw_ClipSetPlayfield();
+        sequence->intro_faces[0] = 255;
+        sequence->intro_faces[1] = 0;
+        sequence->intro_faces[2] = 255;
+        Dialogue_NextPart(sequence, sequence->intro_faces, 3);
+        m_Flow.phase = BOSS_TALK_INTRO;
+    }
+    if (m_Flow.phase == BOSS_TALK_INTRO) {
+        if (!Dialogue_Update(sequence, input)) {
+            return false;
+        }
+        ASSERT(talk->place != nullptr);
+        talk->place(boss);
+        M_TalkFade(PALETTE_FADE_TO_WHITE, BOSS_TALK_WHITE_OUT);
+    }
+    if (m_Flow.phase == BOSS_TALK_WHITE_OUT) {
+        if (!Wait_Ready(&m_Talk.wait)) {
+            return false;
+        }
+        ASSERT(talk->draw_scene != nullptr);
+        talk->draw_scene(boss, patterns);
+        if (talk->music == BOSS_TALK_MUSIC_REVEAL) {
+            M_Music(session->stage);
+            m_Flow.music_started = true;
+        }
+        M_TalkFade(PALETTE_FADE_FROM_WHITE, BOSS_TALK_WHITE_IN);
+    }
+    if (m_Flow.phase == BOSS_TALK_WHITE_IN) {
+        if (!Wait_Ready(&m_Talk.wait)) {
+            return false;
+        }
+        Dialogue_Continue(sequence, &assets->scripts, session->stage);
+        m_Flow.phase = BOSS_TALK_GENERIC;
+    }
+    const bool ready = Dialogue_Update(sequence, input);
+    if (ready && !post && talk->music == BOSS_TALK_MUSIC_AFTER
+        && !m_Flow.music_started) {
+        M_Music(session->stage);
+        m_Flow.music_started = true;
+    }
+    return ready;
+}
+
+// Prepares the dialogue with a one-VSync wait; returns true when ready.
+static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
+{
+    if (m_Flow.prepared) {
+        return true;
+    }
+    ASSERT(g_PlayfieldPages->front < 2 && g_PlayfieldPages->back < 2);
+    if (!m_Flow.prepare_started) {
+        Player_SyncPositionY(g_PlayfieldPages->front);
+        Background_RewindPages();
+        Video_AccessPage(0);
+        Video_Clear();
+        Video_AccessPage(1);
+        Video_Clear();
+        Wait_Delay(&m_Talk.wait, 1);
+        m_Flow.prepare_started = true;
+        return false;
+    }
+    if (!Wait_Ready(&m_Talk.wait)) {
+        return false;
+    }
+    Video_ScrollUp(0);
+    Video_AccessPage(g_PlayfieldPages->front);
+    Draw_SpriteRoll(
+        &patterns->entries[0], g_Player->current.x, g_Player->current.y);
+    Player_PlaceOption(g_PlayfieldPages->back);
+    Player_SyncOptions(g_PlayfieldPages->back, g_PlayfieldPages->front);
+    const ENTITY_POINT option = g_Player->option[g_PlayfieldPages->back];
+    const PATTERN *const pattern = &patterns->entries[72];
+    Draw_SpriteRollTiny(pattern, option.x, option.y);
+    Draw_SpriteRollTiny(pattern, Math16_Wrap(option.x + 48), option.y);
+    m_Flow.prepared = true;
+    return true;
+}
+
+static const BOSS_STRATEGY *const m_Strategies[6] = {
+    &g_BossRika,   &g_BossMeira, &g_BossStones,
+    &g_BossMarisa, &g_BossMima,  &g_BossSigma,
+};
+
+static const BOSS_STRATEGY *M_GetStrategy(const uint8_t stage)
+{
+    ASSERT(stage < ARRAY_SIZE(m_Strategies));
+    return m_Strategies[stage];
+}
+
+// Runs the stage's pre- or post-fight dialogue through its strategy's talk
+// hooks; returns true when done. Skips the dialogue when its stage text or
+// strategy is missing.
+static bool M_UpdateTalk(const bool post, const INPUT_SAMPLE *const input)
+{
+    PATTERN_BANK *const patterns = m_Fight.patterns;
+    const BOSS_ASSETS *const assets = m_Fight.assets;
+    const SESSION *const session = g_Session;
+    const uint8_t stage = session->stage;
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
+    if (strategy == nullptr) {
+        return true;
+    }
+    const BOSS_TALK_HOOKS *const talk = &strategy->talk;
+    const BOSS_TALK_CUSTOM *const custom = strategy->custom_talk;
+    if (!post && !m_Flow.started && talk->prepare != nullptr) {
+        talk->prepare(&m_BossState);
+    }
+    if (assets->stages[stage].boxes == nullptr) {
+        return true;
+    }
+    if (!m_Flow.started || m_Flow.post != post) {
+        if (!post && stage >= STAGE_4 && !M_PrepareTalk(patterns)) {
+            return false;
+        }
+        m_Flow.started = true;
+        m_Flow.post = post;
+        if (custom != nullptr) {
+            custom->begin(&m_Talk, &m_BossState, &m_Fight, post);
+        } else {
+            M_TalkBegin(patterns, assets, session, post, talk);
+        }
+    }
+    const bool ready = custom != nullptr
+        ? custom->update(&m_Talk, &m_BossState, &m_Fight, post, input)
+        : M_TalkUpdate(
+              &m_BossState, patterns, assets, session, post, input, talk);
+    Stage_SetKeys(m_Talk.runtime.keys);
+    return ready;
+}
+
+static void M_InitAllStrategies(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Strategies); i++) {
+        if (m_Strategies[i] != nullptr) {
+            m_Strategies[i]->init();
+        }
+    }
+}
+
+void Boss_InitFight(void)
+{
+    M_Init(&m_BossState);
+    M_InitAllStrategies();
+}
+
+void Boss_BeginStage(void)
+{
+    memset(&m_Talk, 0, sizeof(m_Talk));
+    memset(&m_Flow, 0, sizeof(m_Flow));
+    Boss_ResetState(&m_BossState);
+}
+
+bool Boss_BeginFight(
+    const BOSS_FIGHT *const fight, const INPUT_SAMPLE *const input)
+{
+    m_Fight = *fight;
+    if (!M_UpdateTalk(false, input)) {
+        return false;
+    }
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
+    if (strategy != nullptr) {
+        strategy->begin(&m_BossState, &m_Fight);
+    }
+    return true;
+}
+
+void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
+{
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
+    if (strategy != nullptr) {
+        strategy->invalidate(&m_BossState, reduce_effects);
+    }
+}
+
+BOSS_RESULT Boss_Update(const INPUT_SAMPLE *const input)
+{
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
+    if (strategy == nullptr) {
+        return BOSS_FINISHED;
+    }
+    const BOSS_RESULT result = strategy->update(&m_BossState, &m_Fight);
+    if (result != BOSS_WAIT || strategy->transition == nullptr) {
+        return result;
+    }
+    return strategy->transition(&m_Talk, &m_BossState, &m_Fight, input);
+}
+
+bool Boss_EndFight(const INPUT_SAMPLE *const input)
+{
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
+    return strategy == nullptr || !strategy->post_dialogue
+        || M_UpdateTalk(true, input);
+}
+
+bool Boss_HasMidboss(const uint8_t stage)
+{
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
+    return strategy != nullptr && strategy->midboss_update != nullptr;
+}
+
+bool Boss_InvalidateMidboss(const uint8_t stage)
+{
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
+    return strategy != nullptr && strategy->midboss_invalidate != nullptr
+        && strategy->midboss_invalidate(&m_BossState);
+}
+
+void Boss_UpdateMidboss(
+    const PATTERN_BANK *const patterns, const uint8_t stage,
+    const uint8_t difficulty)
+{
+    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
+    if (strategy != nullptr && strategy->midboss_update != nullptr) {
+        strategy->midboss_update(&m_BossState, patterns, difficulty);
+    }
+}

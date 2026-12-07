@@ -4,7 +4,7 @@
 #include "th04/assets/loaders/scripts.h"
 #include "th04/background.h"
 #include "th04/bomb.h"
-#include "th04/bosses/boss.h"
+#include "th04/boss.h"
 #include "th04/hud.h"
 #include "th04/stage_bonus.h"
 #include "th04/transition.h"

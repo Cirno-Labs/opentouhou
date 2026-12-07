@@ -5,7 +5,7 @@
 #include "th01/assets/loaders/stages.h"
 #include "th01/bomb.h"
 #include "th01/bonus.h"
-#include "th01/bosses/boss.h"
+#include "th01/boss.h"
 #include "th01/display/draw.h"
 #include "th01/invincibility.h"
 #include "th01/pellets.h"

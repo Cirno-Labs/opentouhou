@@ -4,7 +4,7 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
-#include "th02/bosses/boss.h"
+#include "th02/boss.h"
 #include "th02/bullets.h"
 #include "th02/effects.h"
 #include "th02/enemies.h"
