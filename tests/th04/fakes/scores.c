@@ -43,7 +43,7 @@ RESULT ScoresAssets_Load(
     return OK;
 }
 
-void Scores_Begin(
+static void M_ScoresBegin(
     const SCORES_ASSETS *assets, const PI_IMAGE *menu_background,
     const TEXT_GLYPH gaiji[256], const BFNT *numerals, const BFNT *labels,
     uint8_t configured_rank)
@@ -53,7 +53,8 @@ void Scores_Begin(
     m_Active = true;
 }
 
-RESULT Scores_Update(const INPUT_SAMPLE *const sample, bool *const complete)
+static RESULT M_ScoresUpdate(
+    const INPUT_SAMPLE *const sample, bool *const complete)
 {
     CHECK(m_Active);
     Input_KeepSample(sample);
@@ -62,7 +63,7 @@ RESULT Scores_Update(const INPUT_SAMPLE *const sample, bool *const complete)
     return OK;
 }
 
-void Scores_End(void)
+static void M_ScoresEnd(void)
 {
     if (!m_Active) {
         return;
@@ -75,7 +76,8 @@ void Scores_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete = false;
-    if (!Result_Log(Scores_Update(g_InputSample, &complete), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(
+            M_ScoresUpdate(g_InputSample, &complete), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
         Scene_Notify(SCENE_EVENT_DONE);
@@ -84,14 +86,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Scores_Begin(nullptr, nullptr, nullptr, nullptr, nullptr, 0);
+    M_ScoresBegin(nullptr, nullptr, nullptr, nullptr, nullptr, 0);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    Scores_End();
+    M_ScoresEnd();
 }
 
 const SCENE_STRATEGY g_SceneHighScores = {

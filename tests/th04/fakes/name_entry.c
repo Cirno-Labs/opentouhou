@@ -75,7 +75,7 @@ void NameEntryAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void NameEntry_Begin(
+static void M_NameEntryBegin(
     const NAME_ENTRY_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
     CHECK(!m_Active && !FakeGameplay_IsActive());
@@ -88,7 +88,8 @@ void NameEntry_Begin(
     m_Complete = false;
 }
 
-RESULT NameEntry_Update(const INPUT_SAMPLE *sample, bool *const complete)
+static RESULT M_NameEntryUpdate(
+    const INPUT_SAMPLE *sample, bool *const complete)
 {
     CHECK(m_Active);
     FAIL_IF(m_FailUpdate, "Authored name_entry update failure");
@@ -96,7 +97,7 @@ RESULT NameEntry_Update(const INPUT_SAMPLE *sample, bool *const complete)
     return OK;
 }
 
-void NameEntry_End(void)
+static void M_NameEntryEnd(void)
 {
     if (!m_Active) {
         return;
@@ -110,7 +111,7 @@ void NameEntry_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete = false;
-    const RESULT result = NameEntry_Update(g_InputSample, &complete);
+    const RESULT result = M_NameEntryUpdate(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;
@@ -130,14 +131,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    NameEntry_Begin(nullptr, nullptr);
+    M_NameEntryBegin(nullptr, nullptr);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    NameEntry_End();
+    M_NameEntryEnd();
 }
 
 const SCENE_STRATEGY g_SceneNameEntry = {
