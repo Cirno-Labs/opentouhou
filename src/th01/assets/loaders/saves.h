@@ -29,11 +29,19 @@ typedef struct {
     HIGH_SCORE entries[HIGH_SCORE_LIST_SIZE];
 } HIGH_SCORE_LIST;
 
+// The state of a difficulty's user file.
+typedef enum {
+    // Holds the list.
+    HIGH_SCORE_FILE_SAVED,
+    // Missing, or behind a change of the list.
+    HIGH_SCORE_FILE_UNSAVED,
+    // Failed to load; never written.
+    HIGH_SCORE_FILE_BROKEN,
+} HIGH_SCORE_FILE;
+
 typedef struct {
     HIGH_SCORE_LIST lists[HIGH_SCORE_LIST_COUNT];
-    bool pending[HIGH_SCORE_LIST_COUNT];
-    bool writable[HIGH_SCORE_LIST_COUNT];
-    VFS *user_files;
+    HIGH_SCORE_FILE files[HIGH_SCORE_LIST_COUNT];
 } HIGH_SCORES;
 
 // Inserts entry before equal scores and returns its place, or
@@ -42,14 +50,11 @@ typedef struct {
 int32_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
 
 // Loads each difficulty from user_files, else original_files, else defaults;
-// never writes original_files. An invalid user file is reported and kept
-// unwritten.
+// never writes original_files. A list without a user file is unsaved; an
+// invalid user file is reported and broken.
 RESULT Saves_LoadHighScores(
     VFS *original_files, VFS *user_files, HIGH_SCORES *out);
 
-// Queues a difficulty for Saves_SaveHighScores.
-void Saves_QueueHighScores(HIGH_SCORES *high_scores, int32_t difficulty);
-
-// Writes the queued lists to user_files atomically, clearing the queue even
+// Writes the unsaved lists to user_files atomically, marking them saved even
 // on failure.
-RESULT Saves_SaveHighScores(HIGH_SCORES *high_scores);
+RESULT Saves_SaveHighScores(VFS *user_files, HIGH_SCORES *high_scores);

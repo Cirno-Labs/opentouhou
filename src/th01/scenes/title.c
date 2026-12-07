@@ -4,6 +4,7 @@
 #include "th01/audio.h"
 #include "th01/display/colors.h"
 #include "th01/display/draw.h"
+#include "th01/high_scores.h"
 #include "th01/input.h"
 #include "th01/scenes/options.h"
 #include "th01/session.h"
