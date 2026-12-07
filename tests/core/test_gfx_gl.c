@@ -154,7 +154,7 @@ TEST(clear_and_texture_orientation)
     M_CheckPixel(&image, 6, 3, WHITE, 0);
     M_CheckPixel(&image, 3, 6, BLACK, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(blend_modes)
@@ -193,7 +193,7 @@ TEST(color_ops_modulate_or_add_and_alpha_multiplies)
     M_CheckPixel(&image, 0, 0, (GFX_COLOR) { 64, 16, 0, 255 }, 2);
     M_CheckPixel(&image, 4, 0, (GFX_COLOR) { 128, 96, 64, 255 }, 2);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(alpha_test_discards_alpha_below_four_with_its_depth)
@@ -224,7 +224,7 @@ TEST(alpha_test_discards_alpha_below_four_with_its_depth)
     M_CheckPixel(&image, 4, 1, RED, 0);
     M_CheckPixel(&image, 6, 1, WHITE, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(depth_less_equal_always_and_off)
@@ -357,7 +357,7 @@ TEST(repeat_wraps_and_clamp_stretches_the_edge)
     M_CheckPixel(&image, 2, 4, GREEN, 0);
     M_CheckPixel(&image, 6, 4, GREEN, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(a_linear_filter_blends_the_texels_that_a_pixel_covers)
@@ -376,7 +376,7 @@ TEST(a_linear_filter_blends_the_texels_that_a_pixel_covers)
         (nearest[0] == 255 && nearest[1] == 0)
         || (nearest[0] == 0 && nearest[1] == 255));
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(a_viewport_remaps_and_scissors_its_view)
@@ -456,7 +456,7 @@ TEST(a_smooth_output_blends_the_pixels_that_it_scales)
             Image_Free(&image);
         }
     }
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(a_sharp_output_keeps_a_linear_sprite_inside_its_texels)
@@ -481,7 +481,7 @@ TEST(a_sharp_output_keeps_a_linear_sprite_inside_its_texels)
     M_CheckPixel(&image, 8, 0, RED, 0);
     M_CheckPixel(&image, 8, 15, RED, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 static IMAGE M_SmoothOutput(void)
@@ -527,7 +527,7 @@ TEST(a_smooth_output_keeps_a_linear_sprite_inside_its_texels)
     M_CheckPixel(&image, 8, 0, RED, 0);
     M_CheckPixel(&image, 8, 15, RED, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(a_smooth_output_still_tiles_a_repeating_quad)
@@ -547,7 +547,7 @@ TEST(a_smooth_output_still_tiles_a_repeating_quad)
     M_CheckPixel(&image, 14, 4, (GFX_COLOR) { 32, 223, 0, 255 }, 2);
     M_CheckPixel(&image, 0, 4, (GFX_COLOR) { 159, 96, 0, 255 }, 2);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(present_draws_finer_than_a_logical_pixel)
@@ -580,7 +580,7 @@ TEST(upload_changes_only_the_quads_drawn_after_it)
     M_CheckPixel(&image, 4, 0, GREEN, 0);
     Image_Free(&image);
     Image_Free(&green);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(the_screen_reads_back_without_window_scaling_or_borders)
@@ -650,7 +650,7 @@ TEST(alpha_test_keeps_fractional_alpha_until_the_comparison)
     M_CheckPixel(&image, 1, 1, RED, 0);
     M_CheckPixel(&image, 6, 1, WHITE, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(quads_interpolate_across_the_strip_diagonal)
@@ -691,7 +691,7 @@ TEST(indexed_uploads_preserve_rows_and_palette_indices)
     M_CheckPixel(&image, 3, 7, GREEN, 0);
     M_CheckPixel(&image, 7, 7, RED, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(index_and_palette_updates_preserve_draw_order)
@@ -716,8 +716,8 @@ TEST(index_and_palette_updates_preserve_draw_order)
     M_CheckPixel(&image, 4, 0, GREEN, 0);
     M_CheckPixel(&image, 6, 0, WHITE, 0);
     Image_Free(&image);
-    GfxTexture_Free(rgba);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(rgba);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(indexed_textures_use_palette_alpha_and_nearest_sampling)
@@ -739,7 +739,7 @@ TEST(indexed_textures_use_palette_alpha_and_nearest_sampling)
     M_CheckPixel(&image, 3, 0, BLUE, 0);
     M_CheckPixel(&image, 4, 0, GREEN, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }
 
 TEST(indexed_partial_upload_and_palette_only_tick)
@@ -766,5 +766,5 @@ TEST(indexed_partial_upload_and_palette_only_tick)
     M_CheckPixel(&image, 3, 7, BLUE, 0);
     M_CheckPixel(&image, 7, 7, RED, 0);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
 }

@@ -64,7 +64,7 @@ TEST(loads_select_resources_into_allocator_owned_storage)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
     ARENA arena;
-    Arena_Init(&arena, "select assets", 8 * 1024 * 1024);
+    Arena_Create(&arena, "select assets", 8 * 1024 * 1024);
     SELECT_ASSETS assets;
     CHECK(Result_Ignore(
         SelectAssets_Load(files, Arena_Allocator(&arena), &assets)));
@@ -99,7 +99,7 @@ TEST(rejects_short_palette_wrong_bank_geometry_and_truncated_planes)
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
         ARENA arena;
-        Arena_Init(&arena, "invalid select assets", 8 * 1024 * 1024);
+        Arena_Create(&arena, "invalid select assets", 8 * 1024 * 1024);
         SELECT_ASSETS assets;
         CHECK(!Result_Ignore(
             SelectAssets_Load(files, Arena_Allocator(&arena), &assets)));

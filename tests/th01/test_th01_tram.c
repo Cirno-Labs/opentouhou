@@ -9,7 +9,7 @@
 
 static void M_Init(ARENA *const arena)
 {
-    Arena_Init(arena, "tram test", 2 * 1024 * 1024);
+    Arena_Create(arena, "tram test", 2 * 1024 * 1024);
     Text_InitRam();
 }
 

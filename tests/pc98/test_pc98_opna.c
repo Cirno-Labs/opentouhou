@@ -56,9 +56,9 @@ static void M_Timer(
 static void M_Init(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));
-    Arena_Init(&f->arena, "opna test", 1024 * 1024);
+    Arena_Create(&f->arena, "opna test", 1024 * 1024);
     f->allocator = (ALLOCATOR) { .alloc = M_Allocate, .context = f };
-    f->chip = Opna_Init(&f->allocator, M_Timer, f);
+    f->chip = Opna_Create(&f->allocator, M_Timer, f);
     CHECK_EQ_INT(f->allocations, 1);
 }
 

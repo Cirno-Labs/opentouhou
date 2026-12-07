@@ -10,7 +10,7 @@ static GFX_COLOR m_Palette[16];
 TEST(page_selectors_and_masks_preserve_independent_indexed_storage)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH03 video test", 1024 * 1024);
+    Arena_Create(&arena, "TH03 video test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     CHECK(g_Video->pages[0] != g_Video->pages[1]);
     CHECK_EQ_INT(g_Video->mode, VIDEO_400_LINES);
@@ -35,7 +35,7 @@ TEST(clear_and_copy_preserve_storage_outside_the_selected_mode)
 {
     for (int mode = VIDEO_400_LINES; mode <= VIDEO_200_LINES; mode++) {
         ARENA arena;
-        Arena_Init(&arena, "TH03 video test", 1024 * 1024);
+        Arena_Create(&arena, "TH03 video test", 1024 * 1024);
         Video_Init(Arena_Allocator(&arena));
         const size_t size = mode == VIDEO_200_LINES //
             ? VIDEO_VISIBLE_SIZE / 2
@@ -69,7 +69,7 @@ TEST(clear_and_copy_preserve_storage_outside_the_selected_mode)
 TEST(scanout_doubles_battle_rows_and_preserves_menu_rows_and_padding)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH03 video test", 1024 * 1024);
+    Arena_Create(&arena, "TH03 video test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Video_AccessPage(1);
     for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
@@ -97,7 +97,7 @@ TEST(scanout_doubles_battle_rows_and_preserves_menu_rows_and_padding)
 TEST(rectangles_restore_other_pages_and_copy_overlapping_rows)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH03 rectangle test", 1024 * 1024);
+    Arena_Create(&arena, "TH03 rectangle test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     for (size_t y = 0; y < 6; y++) {
         Video_WritePixel(y * VIDEO_WIDTH + 16, 0, y + 1);
@@ -118,7 +118,7 @@ TEST(rectangles_restore_other_pages_and_copy_overlapping_rows)
 TEST(scanout_scroll_wraps_without_moving_the_stored_pages)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH03 scroll test", 1024 * 1024);
+    Arena_Create(&arena, "TH03 scroll test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Video_WritePixel(0, 0, 1);
     Video_WritePixel(396 * 640, 0, 2);

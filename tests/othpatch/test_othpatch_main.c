@@ -1028,7 +1028,7 @@ TEST(help_and_version_print_and_succeed)
 static char *M_GamePath(const M_CASE *const test)
 {
     ARENA arena;
-    Arena_Init(&arena, "main test", 1 << 16);
+    Arena_Create(&arena, "main test", 1 << 16);
     const char *const path = Install_GetGamePath(
         Install_GetPlatform(), test->program, "th06", &arena);
     char *const relative = Str_Dup(path + strlen(test->program) + 1);
@@ -1348,7 +1348,7 @@ TEST(game_without_a_release_skips_the_upgrade_but_downloads_its_patches)
 {
     M_CASE test = M_PrepareUpdate("two_games", "0.1.0", "0.2.0");
     ARENA arena;
-    Arena_Init(&arena, "main test", 1 << 16);
+    Arena_Create(&arena, "main test", 1 << 16);
     const char *const th99_path = Install_GetGamePath(
         Install_GetPlatform(), test.program, "th99", &arena);
     FakeProgram_Write(

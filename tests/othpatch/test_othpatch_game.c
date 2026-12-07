@@ -115,7 +115,7 @@ typedef struct {
 static void M_FindInit(M_FIND *const find, const char *const name)
 {
     find->dir = name != nullptr ? TestDir_Prepare(name) : nullptr;
-    Arena_Init(&find->arena, "test", 1 << 16);
+    Arena_Create(&find->arena, "test", 1 << 16);
     find->games = (GAME_LIST) {};
     find->out = tmpfile();
 }

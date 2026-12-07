@@ -12,7 +12,7 @@ TEST(first_spawn_skips_zero_and_uses_shared_randomness)
 {
     Th01Test_ResetWorld();
     ARENA arena;
-    Arena_Init(&arena, "particles", 1024 * 1024);
+    Arena_Create(&arena, "particles", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Video_AccessPage(1);
     Particles_Init();

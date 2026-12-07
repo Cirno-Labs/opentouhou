@@ -416,7 +416,7 @@ TEST(source_and_readers_share_an_arena_until_it_is_reset)
         bytes, 1, "SECOND.TXT", M_DATA_OFFSET + 32, (const uint8_t *)"second",
         6, 6, 0xf388);
     ARENA arena;
-    Arena_Init(&arena, "PF assets", 16384);
+    Arena_Create(&arena, "PF assets", 16384);
     VFS_SOURCE *source;
     CHECK(Result_Ignore(
         M_Open(bytes, sizeof(bytes), Arena_Allocator(&arena), &source)));

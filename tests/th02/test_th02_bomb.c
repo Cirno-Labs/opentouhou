@@ -57,7 +57,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t type)
     memset(&fake_Random, 0, sizeof(fake_Random));
     memset(fixture, 0, sizeof(*fixture));
     Player_Init();
-    Arena_Init(&fixture->arena, "Bomb controller", 1024 * 1024);
+    Arena_Create(&fixture->arena, "Bomb controller", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Draw_ClipReset();
     fixture->assets.shot_type = type;

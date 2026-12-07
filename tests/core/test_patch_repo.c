@@ -20,15 +20,15 @@ typedef struct {
 // Opens the network whose first repository is <dir>/first.
 static void M_Open(M_CASE *const test)
 {
-    Arena_Init(&test->arena, "test", M_ARENA_SIZE);
+    Arena_Create(&test->arena, "test", M_ARENA_SIZE);
     char *const dir_url = TestDir_FileUrl(test->dir);
     char *const url = Str_Format("%s/first/repo.js", dir_url);
     Mem_Free(dir_url);
     CHECK(Result_Log(
-        PatchRepo_Open(url, Server_Fetch, &test->arena, &test->network),
+        PatchRepo_Load(url, Server_Fetch, &test->arena, &test->network),
         LOG_LEVEL_ERROR));
     Mem_Free(url);
-    Array_Init(&test->list, Arena_Allocator(&test->arena));
+    Array_Create(&test->list, Arena_Allocator(&test->arena));
 }
 
 static void M_Close(M_CASE *const test)
@@ -68,12 +68,12 @@ TEST(open_of_a_missing_repository_fails)
 {
     char *const dir = TestDir_Prepare("open_missing");
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     char *const dir_url = TestDir_FileUrl(dir);
     char *const url = Str_Format("%s/none/", dir_url);
     Mem_Free(dir_url);
     PATCH_NETWORK *network;
-    const RESULT result = PatchRepo_Open(url, Server_Fetch, &arena, &network);
+    const RESULT result = PatchRepo_Load(url, Server_Fetch, &arena, &network);
     CHECK(!IS_OK(result));
     Result_Ignore(result);
     Mem_Free(url);

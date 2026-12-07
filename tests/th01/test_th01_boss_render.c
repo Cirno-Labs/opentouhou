@@ -9,7 +9,7 @@
 TEST(entity_word_guard_and_animation_raw_rgb_differ)
 {
     ARENA arena;
-    Arena_Init(&arena, "boss render", 1024 * 1024);
+    Arena_Create(&arena, "boss render", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[1], 1, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
@@ -38,7 +38,7 @@ TEST(entity_word_guard_and_animation_raw_rgb_differ)
 TEST(full_put_and_restore_have_different_right_edge_guards)
 {
     ARENA arena;
-    Arena_Init(&arena, "boss edge", 1024 * 1024);
+    Arena_Create(&arena, "boss edge", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t pixels[16];
     uint8_t coverage[16];
@@ -65,7 +65,7 @@ TEST(full_put_and_restore_have_different_right_edge_guards)
 TEST(restored_line_keeps_signed_foreground_shift)
 {
     ARENA arena;
-    Arena_Init(&arena, "boss line", 1024 * 1024);
+    Arena_Create(&arena, "boss line", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[0], 2, VIDEO_PAGE_SIZE);
     uint8_t pixels[16] = {};
@@ -87,7 +87,7 @@ TEST(restored_line_keeps_signed_foreground_shift)
 TEST(locked_movement_includes_a_separate_unlock_call)
 {
     ARENA arena;
-    Arena_Init(&arena, "boss lock", 1024 * 1024);
+    Arena_Create(&arena, "boss lock", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     const uint8_t pixels[16] = {};
     const uint8_t coverage[16] = {};

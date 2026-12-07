@@ -44,7 +44,7 @@ static FIXTURE *M_New(void)
     Background_Init();
     memset(&fake_Random, 0, sizeof(fake_Random));
     FIXTURE *const fixture = Mem_AllocZ(sizeof(*fixture));
-    Arena_Init(&fixture->arena, "enemy tests", 1024 * 1024);
+    Arena_Create(&fixture->arena, "enemy tests", 1024 * 1024);
     TestSound_Init(&fixture->sound);
     Video_Init(Arena_Allocator(&fixture->arena));
     Draw_ClipReset();

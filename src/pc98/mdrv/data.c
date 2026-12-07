@@ -218,7 +218,7 @@ RESULT MdrvData_LoadMusic(
 {
     *out = (MDRV_MUSIC) {};
     ARENA work;
-    Arena_Init(&work, "MDT loading", M_WORK_CAPACITY);
+    Arena_Create(&work, "MDT loading", M_WORK_CAPACITY);
     READER record;
     MDRV_MUSIC music = {};
     RESULT result = M_ReadRecord(reader, &work, &record);
@@ -254,7 +254,7 @@ RESULT MdrvData_LoadEffects(
 {
     *out = (MDRV_EFFECTS) {};
     ARENA work;
-    Arena_Init(&work, "MDE loading", M_WORK_CAPACITY);
+    Arena_Create(&work, "MDE loading", M_WORK_CAPACITY);
     READER record;
     MDRV_EFFECTS effects = {};
     RESULT result = M_ReadRecord(reader, &work, &record);

@@ -302,7 +302,7 @@ TEST(original_text_keeps_source_byte_reveal_boundaries)
 {
     TEXT_FONT font = TestTram_OpenFont();
     ARENA arena;
-    Arena_Init(&arena, "original text", 8192);
+    Arena_Create(&arena, "original text", 8192);
     uint8_t bytes[] = { 'A', 0x82, 0xa0, 0xb1, 0 };
     FONTS_TRAM_TEXT text;
     CHECK(Result_Ignore(M_Read(&font, bytes, sizeof(bytes), &arena, &text)));
@@ -344,7 +344,7 @@ TEST(noncanonical_original_selectors_keep_their_own_cells)
 {
     TEXT_FONT font = TestTram_OpenFont();
     ARENA arena;
-    Arena_Init(&arena, "text aliases", 4096);
+    Arena_Create(&arena, "text aliases", 4096);
     const uint8_t bytes[] = { 0x87, 0x90, 0x81, 0xe0 };
     FONTS_TRAM_TEXT text;
     CHECK(Result_Ignore(M_Read(&font, bytes, sizeof(bytes), &arena, &text)));
@@ -365,7 +365,7 @@ TEST(field_boundaries_and_zero_termination_do_not_read_following_bytes)
 {
     TEXT_FONT font = TestTram_OpenFont();
     ARENA arena;
-    Arena_Init(&arena, "bounded text", 4096);
+    Arena_Create(&arena, "bounded text", 4096);
     const uint8_t bytes[] = { 'A', 0, 0xff, 'B' };
     FONTS_TRAM_TEXT text;
     READER reader;
@@ -386,7 +386,7 @@ TEST(invalid_original_text_leaves_no_final_allocations)
 {
     TEXT_FONT font = TestTram_OpenFont();
     ARENA arena;
-    Arena_Init(&arena, "invalid original text", 4096);
+    Arena_Create(&arena, "invalid original text", 4096);
     const uint8_t truncated[] = { 0x82 };
     const uint8_t invalid[] = { 0x82, 0x20 };
     const uint8_t extension[] = { 0xfd, 'A' };

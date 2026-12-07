@@ -73,7 +73,7 @@ TEST(sdl_device_plays_a_sample_to_completion)
         SDL_Delay(1);
     }
     CHECK(AudioPlayback_IsFinished(playback));
-    AudioPlayback_Free(playback);
+    AudioPlayback_Destroy(playback);
     Audio_Shutdown();
 }
 

@@ -214,7 +214,7 @@ TEST(deflection_is_invisible_and_decay_ends_after_frame_21)
     const PLAYER_SPRITES sprites = { .miko = &miko };
     PLAYER_BOMB_CONTINUATION continuation = {};
     ARENA arena;
-    Arena_Init(&arena, "hud", 64 * 1024);
+    Arena_Create(&arena, "hud", 64 * 1024);
     Hud_Init(Arena_Allocator(&arena));
     Player_SetBombs(1);
     Input_Clear();

@@ -21,7 +21,7 @@ static PATCH_STACK *m_Patches;
 RESULT SdlHost_FindFolders(
     const FOLDERS_INPUT *const input, const char *const game_id)
 {
-    return Folders_Find(input, game_id, &m_Folders);
+    return Folders_Load(input, game_id, &m_Folders);
 }
 
 const FOLDERS *SdlHost_GetFolders(void)

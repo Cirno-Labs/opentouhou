@@ -66,7 +66,7 @@ TEST(stage_spans_offsets_and_signed_spawns)
     uint8_t bytes[64];
     const size_t size = M_Stage(bytes);
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size + 1, nullptr);
     STAGE_SCRIPT stage;
@@ -101,7 +101,7 @@ TEST(stage_spans_offsets_and_signed_spawns)
 TEST(stage_invalid_ranges_and_every_truncated_prefix)
 {
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     for (size_t size = 0; size < 55; size++) {
         for (size_t rewrite = 0; rewrite < 2; rewrite++) {
             uint8_t bytes[64];
@@ -138,7 +138,7 @@ TEST(empty_schedule_and_opaque_wave_marker)
 {
     const uint8_t markers[] = { 0, 0xff, 0xaa };
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     for (size_t i = 0; i < sizeof(markers); i++) {
         uint8_t bytes[64];
         M_Stage(bytes);
@@ -164,7 +164,7 @@ TEST(map_visible_addresses_and_cross_validation)
     uint8_t bytes[648];
     M_Map(bytes);
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     STAGE_MAP map;
@@ -195,7 +195,7 @@ TEST(map_visible_addresses_and_cross_validation)
 TEST(map_invalid_extents_addresses_and_padding)
 {
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     uint8_t bytes[648];
     M_Map(bytes);
     for (size_t size = 0; size < sizeof(bytes); size++) {
@@ -237,7 +237,7 @@ TEST(demo_banks_extent_and_ownership)
     bytes[4000] = 1;
     bytes[7999] = 3;
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     const size_t sizes[] = { 0, 7999, 8000, 8001 };
     for (size_t i = 0; i < 4; i++) {
         READER reader;
@@ -260,7 +260,7 @@ TEST(demo_banks_extent_and_ownership)
 TEST(script_text_encoding_commands_and_failures)
 {
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     char *bytes;
     const char *const text = "\\n0霊夢。\\p01,\\wait 2\r\n";
     CHECK(Result_Ignore(Cp932_Encode(text, strlen(text), &bytes)));
@@ -316,7 +316,7 @@ static const READER_SOURCE_FUNCS m_FailingSource = {
 TEST(demo_io_failure_leaves_the_bank_empty)
 {
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     READER reader;
     bool closed = false;
     Reader_OpenSource(&reader, &m_FailingSource, &closed, 8000, nullptr);

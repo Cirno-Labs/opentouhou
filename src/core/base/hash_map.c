@@ -158,7 +158,7 @@ static void M_Grow(HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout)
     *map = grown;
 }
 
-void HashMap_InitImpl(
+void HashMap_CreateImpl(
     HASH_MAP_IMPL *const map, const ALLOCATOR *const allocator)
 {
     *map = (HASH_MAP_IMPL) { .allocator = allocator };

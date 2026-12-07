@@ -15,7 +15,7 @@ typedef struct {
 static int32_t M_Use(void)
 {
     HASH_MAP(FONT_KEY, int32_t) cache;
-    HashMap_Init(&cache, &g_HeapAllocator);
+    HashMap_Create(&cache, &g_HeapAllocator);
 #ifdef BREAK
     const int32_t *const value = HashMap_Get(&cache, ((SPRITE) { 1 }));
 #else

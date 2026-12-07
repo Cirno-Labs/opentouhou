@@ -164,7 +164,7 @@ static RESULT M_FindConfig(
     *out = nullptr;
     const FOLDERS_INPUT input = { .exe_dir = exe_dir };
     FOLDERS folders;
-    const RESULT result = Folders_Find(&input, game, &folders);
+    const RESULT result = Folders_Load(&input, game, &folders);
     if (IS_OK(result)) {
         *out =
             Path_Join(Arena_Allocator(arena), folders.user_dir, "config.ini");

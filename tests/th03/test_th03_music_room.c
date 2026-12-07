@@ -77,7 +77,7 @@ static void M_Init(FIXTURE *const fixture, const uint16_t keys)
     Wait_BeginApplication();
     Fake_Reset();
     FakeAudio_Reset();
-    Arena_Init(&fixture->arena, "Music Room test", 2 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "Music Room test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     fake_Assets.music_room.background.width = 640;
     fake_Assets.music_room.background.height = 400;

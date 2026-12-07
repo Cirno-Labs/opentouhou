@@ -41,8 +41,8 @@ static void M_Init(
     Reader_OpenBuffer(&reader, bytes, 256 + size + 28, nullptr);
     CHECK(Result_Ignore(PmdData_LoadEffects(
         &reader, &fixture->allocator.allocator, &fixture->bank)));
-    Arena_Init(&fixture->arena, "EFC chip test", 4 * 1024 * 1024);
-    PmdChip_Init(
+    Arena_Create(&fixture->arena, "EFC chip test", 4 * 1024 * 1024);
+    PmdChip_Create(
         &fixture->chip, Arena_Allocator(&fixture->arena), nullptr, nullptr);
     CHECK(Result_Ignore(PmdEffect_Init(
         &fixture->player, fixture->bank, &fixture->allocator.allocator,

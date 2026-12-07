@@ -217,7 +217,7 @@ TEST(json_files_merge_in_patch_order_with_the_build_last)
     PatchBuilder_Write(dir, "a/top/th06/spells.js", "{'0': 'Moon'}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 20);
+    Arena_Create(&arena, "test", 1 << 20);
     char buffer[256];
     M_Dump(
         Patch_LoadJson(
@@ -253,7 +253,7 @@ TEST(the_settings_merge_the_game_over_global)
     PatchBuilder_Write(dir, "a/top/th07.js", "{font: 'Other'}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 20);
+    Arena_Create(&arena, "test", 1 << 20);
     char buffer[64];
     M_Dump(
         Patch_LoadSettings(stack, Arena_Allocator(&arena)), buffer,
@@ -272,7 +272,7 @@ TEST(the_settings_of_a_game_alone_are_its_file)
     PatchBuilder_Write(dir, "a/only/th06.js", "{font: 'Game'}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 20);
+    Arena_Create(&arena, "test", 1 << 20);
     char buffer[64];
     M_Dump(
         Patch_LoadSettings(stack, Arena_Allocator(&arena)), buffer,
@@ -292,7 +292,7 @@ TEST(a_broken_json_file_is_left_out_of_the_merge)
     PatchBuilder_Write(dir, "a/top/themes.js", "{a: ");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 20);
+    Arena_Create(&arena, "test", 1 << 20);
     char buffer[64];
     M_Dump(
         Patch_LoadJson(stack, PATCH_ROOT, "themes.js", Arena_Allocator(&arena)),
@@ -314,7 +314,7 @@ TEST(a_diff_merges_the_jdiff_of_the_game_file)
         dir, "a/top/th06/msg1.v1.02h.dat.jdiff", "{'0': {'2_0': ['c']}}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 20);
+    Arena_Create(&arena, "test", 1 << 20);
     char buffer[128];
     M_Dump(
         Patch_LoadDiff(stack, "data/msg1.dat", Arena_Allocator(&arena)), buffer,

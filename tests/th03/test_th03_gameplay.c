@@ -106,7 +106,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
-    Arena_Init(&fixture->arena, "TH03 Gameplay", 32 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "TH03 Gameplay", 32 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     fixture->enemy = M_Picture(allocator, 640, 192, 4);
     M_Assets(allocator, &fake_Assets.battle);

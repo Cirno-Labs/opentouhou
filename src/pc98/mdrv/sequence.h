@@ -23,7 +23,7 @@ typedef struct {
 } MDRV_SEQUENCE;
 
 // Allocates a sequence for size bytes of commands and capacity tracks.
-void MdrvSequence_Init(
+void MdrvSequence_Create(
     MDRV_SEQUENCE *sequence, size_t size, uint16_t capacity,
     const ALLOCATOR *allocator);
 

@@ -11,7 +11,7 @@
 static AUDIO_RESAMPLER *M_Open(const uint32_t rate)
 {
     AUDIO_RESAMPLER *resampler = nullptr;
-    CHECK(Result_Log(AudioResampler_Open(rate, &resampler), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(AudioResampler_Create(rate, &resampler), LOG_LEVEL_ERROR));
     return resampler;
 }
 
@@ -51,7 +51,7 @@ TEST(output_rate_passes_frames_and_positions_through)
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(count, 0);
     Mem_Free(input);
-    AudioResampler_Free(resampler);
+    AudioResampler_Destroy(resampler);
 }
 
 TEST(second_at_44100_hz_gives_a_second_at_the_output_rate)
@@ -89,7 +89,7 @@ TEST(second_at_44100_hz_gives_a_second_at_the_output_rate)
     total += count;
     CHECK_EQ_INT(total, 48000);
     Mem_Free(input);
-    AudioResampler_Free(resampler);
+    AudioResampler_Destroy(resampler);
 }
 
 TEST(short_input_flushes_to_its_whole_length)
@@ -114,7 +114,7 @@ TEST(short_input_flushes_to_its_whole_length)
         total += count;
         CHECK_EQ_INT(total, lengths[i]);
         Mem_Free(input);
-        AudioResampler_Free(resampler);
+        AudioResampler_Destroy(resampler);
     }
 }
 
@@ -140,7 +140,7 @@ TEST(positions_follow_a_jump_in_the_source)
         CHECK_EQ_INT(positions[i], at < 500 ? at : 2000 + at - 500);
     }
     Mem_Free(input);
-    AudioResampler_Free(resampler);
+    AudioResampler_Destroy(resampler);
 }
 
 TEST(reset_starts_a_new_signal)
@@ -166,12 +166,12 @@ TEST(reset_starts_a_new_signal)
     CHECK(output[0] == start);
     CHECK_EQ_INT(positions[0], 7);
     Mem_Free(input);
-    AudioResampler_Free(resampler);
+    AudioResampler_Destroy(resampler);
 }
 
 TEST(rejects_a_zero_rate)
 {
     AUDIO_RESAMPLER *resampler = nullptr;
-    CHECK(!Result_Ignore(AudioResampler_Open(0, &resampler)));
+    CHECK(!Result_Ignore(AudioResampler_Create(0, &resampler)));
     CHECK(resampler == nullptr);
 }

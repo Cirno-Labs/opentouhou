@@ -63,10 +63,10 @@ static struct {
 static void M_Init(void)
 {
     if (!m_Registry.initialized) {
-        Array_Init(&m_Registry.files, &g_HeapAllocator);
-        HashMap_Init(&m_Registry.faces, &g_HeapAllocator);
-        HashMap_Init(&m_Registry.asked, &g_HeapAllocator);
-        HashMap_Init(&m_Registry.named, &g_HeapAllocator);
+        Array_Create(&m_Registry.files, &g_HeapAllocator);
+        HashMap_Create(&m_Registry.faces, &g_HeapAllocator);
+        HashMap_Create(&m_Registry.asked, &g_HeapAllocator);
+        HashMap_Create(&m_Registry.named, &g_HeapAllocator);
         m_Registry.initialized = true;
     }
 }
@@ -209,7 +209,7 @@ static void M_ReadFaceNames(
     const uint32_t name_count = M_ReadBe(name + 2, 2);
     const size_t storage = M_ReadBe(name + 4, 2);
     M_NAME_ARRAY families;
-    Array_Init(&families, &g_HeapAllocator);
+    Array_Create(&families, &g_HeapAllocator);
     for (uint32_t j = 0; j < name_count; j++) {
         const size_t entry = 6 + (size_t)j * 12;
         if (entry + 12 > length) {
@@ -263,7 +263,7 @@ static RESULT M_ReadNames(
     const char *const source, const uint8_t *const data, const size_t size,
     M_NAME_ARRAY *const names)
 {
-    Array_Init(names, &g_HeapAllocator);
+    Array_Create(names, &g_HeapAllocator);
     FAIL_IF(data == nullptr || size < 12, "%s is not a font file", source);
     const uint32_t tag = M_ReadBe(data, 4);
     if (tag == 0x74746366) {

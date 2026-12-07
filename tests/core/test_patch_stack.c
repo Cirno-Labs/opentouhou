@@ -219,7 +219,7 @@ TEST(the_fonts_of_a_patch_join_the_registry)
     CHECK(!Result_Ignore(FontRegistry_Open("IPAPGothic", 30, &font)));
     PATCH_STACK *const stack = M_Open(dir, nullptr);
     CHECK(Result_Ignore(FontRegistry_Open("IPAPGothic", 30, &font)));
-    Font_Free(font);
+    Font_Close(font);
     const void *rom = nullptr;
     size_t rom_size = 0;
     CHECK(FontRegistry_FindFile("FONT.ROM", &rom, &rom_size));

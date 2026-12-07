@@ -80,7 +80,7 @@ static void M_Merge(
     MEMBER_INDEX index;
     const bool indexed = count >= M_INDEX_MIN_COUNT;
     if (indexed) {
-        HashMap_Init(&index, &g_HeapAllocator);
+        HashMap_Create(&index, &g_HeapAllocator);
         for (int32_t i = 0; i < count; i++) {
             HashMap_Put(&index, members[i].key, i);
         }

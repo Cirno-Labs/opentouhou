@@ -95,7 +95,7 @@ static void M_AddPatch(
         },
     };
     patch.name = patch.entry.id + strlen(repo) + 1;
-    Array_Init(&patch.dependencies, allocator);
+    Array_Create(&patch.dependencies, allocator);
     const JSON_VALUE *const patch_js =
         Patch_ReadJsonFile(patch_js_path, allocator);
     if (patch_js != nullptr && patch_js->type != JSON_OBJECT) {
@@ -513,7 +513,7 @@ static void M_Decide(PATCH_SELECTION *const selection)
     bool *const allowed = Arena_AllocArrZ(arena, count, sizeof(bool));
     bool *const in = Arena_AllocArrZ(arena, count, sizeof(bool));
     M_INDICES closure;
-    Array_Init(&closure, Arena_Allocator(arena));
+    Array_Create(&closure, Arena_Allocator(arena));
 
     const int32_t language = selection->language;
     if (language >= 0) {
@@ -588,7 +588,7 @@ static void M_Order(PATCH_SELECTION *const selection)
     if (selection->language >= 0
         && patches->items[selection->language].entry.load) {
         M_INDICES closure;
-        Array_Init(&closure, Arena_Allocator(&selection->arena));
+        Array_Create(&closure, Arena_Allocator(&selection->arena));
         M_Close(patches, selection->language, in, &closure);
         M_Place(selection, in);
     }
@@ -767,14 +767,14 @@ RESULT Patch_Select(
     static const PATCH_CHOICE fallback = { .enabled = true };
     const PATCH_CHOICE *const used = choice != nullptr ? choice : &fallback;
     PATCH_SELECTION *const selection = Mem_AllocZ(sizeof(*selection));
-    Arena_Init(&selection->arena, "patch selection", M_ARENA_CAPACITY);
+    Arena_Create(&selection->arena, "patch selection", M_ARENA_CAPACITY);
     ARENA *const arena = &selection->arena;
     selection->dir = M_Format(arena, "%s", dir);
     selection->game_id =
         game_id != nullptr ? M_Format(arena, "%s", game_id) : nullptr;
     selection->enabled = used->enabled;
-    Array_Init(&selection->patches, Arena_Allocator(arena));
-    Array_Init(&selection->order, Arena_Allocator(arena));
+    Array_Create(&selection->patches, Arena_Allocator(arena));
+    Array_Create(&selection->order, Arena_Allocator(arena));
     if (File_Exists(dir)) {
         const RESULT result = M_FindPatches(selection);
         if (!IS_OK(result)) {

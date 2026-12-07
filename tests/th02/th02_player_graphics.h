@@ -19,7 +19,7 @@ static inline void TestPlayerGraphics_Init(TEST_PLAYER_GRAPHICS *const graphics)
 {
     memset(graphics, 0, sizeof(*graphics));
     Background_Init();
-    Arena_Init(&graphics->arena, "player graphics test", 2 * 1024 * 1024);
+    Arena_Create(&graphics->arena, "player graphics test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&graphics->arena);
     Video_Init(allocator);
     Draw_ClipReset();

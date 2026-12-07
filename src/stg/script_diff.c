@@ -166,7 +166,7 @@ static void M_PatchScript(
         .last_opcode = -1,
         .noted = entry,
     };
-    Array_Init(&state.out, &g_HeapAllocator);
+    Array_Create(&state.out, &g_HeapAllocator);
     for (int32_t i = 0; i < script->count; i++) {
         MSG_INSTR instr = script->instrs[i];
         if (format.is_final(instr.opcode)) {
@@ -205,7 +205,7 @@ uint8_t *ScriptDiff_ApplyEnd(
     size_t *const out_size)
 {
     M_BYTES out;
-    Array_Init(&out, &g_HeapAllocator);
+    Array_Create(&out, &g_HeapAllocator);
     int32_t line = 0;
     size_t at = 0;
     while (at < size) {

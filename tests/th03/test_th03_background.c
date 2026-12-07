@@ -19,7 +19,7 @@ static void M_Random(void)
 
 static PI_IMAGE M_Picture(ARENA *const arena)
 {
-    Arena_Init(arena, "TH03 background test", 2 * 1024 * 1024);
+    Arena_Create(arena, "TH03 background test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Video_SetMode(VIDEO_200_LINES);
     PI_IMAGE enemy = {

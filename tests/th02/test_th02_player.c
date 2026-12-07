@@ -127,7 +127,7 @@ TEST(firing_emits_real_shots_before_bomb)
 TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH02 player render test", 1024 * 1024);
+    Arena_Create(&arena, "TH02 player render test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     TestVideo_Fill(0, 6);
     TestVideo_Fill(1, 12);

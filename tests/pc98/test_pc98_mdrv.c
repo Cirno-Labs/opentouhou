@@ -35,7 +35,7 @@ static void M_Init(
     const uint8_t channel)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "MDRV", 16 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "MDRV", 16 * 1024 * 1024);
     fixture->allocator = (ALLOCATOR) { .alloc = M_Alloc, .context = fixture };
     fixture->frames =
         Arena_Alloc(&fixture->arena, M_FRAMES * sizeof(*fixture->frames));
@@ -102,7 +102,7 @@ static MDRV *M_Start(FIXTURE *const fixture, const uint8_t fm_balance)
 {
     MDRV *mdrv = nullptr;
     CHECK(Result_Log(
-        Mdrv_Init(
+        Mdrv_Create(
             fixture->songs, 2, &fixture->effect_bank, fm_balance, 8,
             &fixture->allocator, &mdrv),
         LOG_LEVEL_ERROR));
@@ -142,21 +142,21 @@ TEST(init_validates_before_allocation)
     M_Init(&fixture, code, sizeof(code), 0x80);
     const size_t allocations = fixture.allocations;
     MDRV *mdrv = nullptr;
-    CHECK(!Result_Ignore(Mdrv_Init(
+    CHECK(!Result_Ignore(Mdrv_Create(
         fixture.songs, 2, &fixture.effect_bank, 128, 0, &fixture.allocator,
         &mdrv)));
-    CHECK(!Result_Ignore(Mdrv_Init(
+    CHECK(!Result_Ignore(Mdrv_Create(
         fixture.songs, 2, &fixture.effect_bank, 0, 64, &fixture.allocator,
         &mdrv)));
     fixture.tracks[1][0].channel = 0x20;
-    CHECK(!Result_Ignore(Mdrv_Init(
+    CHECK(!Result_Ignore(Mdrv_Create(
         fixture.songs, 2, &fixture.effect_bank, 8, 8, &fixture.allocator,
         &mdrv)));
     fixture.songs[1].track_count = 7;
     for (size_t i = 0; i < 7; i++) {
         fixture.tracks[1][i] = (MDRV_TRACK) { .channel = 0x80, .offset = 32 };
     }
-    CHECK(!Result_Ignore(Mdrv_Init(
+    CHECK(!Result_Ignore(Mdrv_Create(
         fixture.songs, 2, &fixture.effect_bank, 8, 8, &fixture.allocator,
         &mdrv)));
     CHECK(mdrv == nullptr);
@@ -171,7 +171,7 @@ TEST(init_reads_instrument_banks)
     M_Init(&fixture, code, sizeof(code), 0x80);
     fixture.songs[1].size = 799;
     MDRV *mdrv = nullptr;
-    CHECK(!Result_Ignore(Mdrv_Init(
+    CHECK(!Result_Ignore(Mdrv_Create(
         fixture.songs, 2, &fixture.effect_bank, 8, 8, &fixture.allocator,
         &mdrv)));
     CHECK(mdrv == nullptr);

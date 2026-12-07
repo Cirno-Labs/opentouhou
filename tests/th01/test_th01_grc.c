@@ -38,7 +38,7 @@ static RESULT M_Load(
 TEST(loads_cross_byte_masks_and_multiple_images)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRC test", 1024 * 1024);
+    Arena_Create(&arena, "GRC test", 1024 * 1024);
     uint8_t bytes[64 + 2 * 6];
     const size_t size = M_File(bytes, 2);
     GRC sprites;
@@ -66,7 +66,7 @@ TEST(loads_cross_byte_masks_and_multiple_images)
 TEST(loads_all_eight_images_and_ignores_palette_bytes)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRC test", 1024 * 1024);
+    Arena_Create(&arena, "GRC test", 1024 * 1024);
     uint8_t bytes[64 + GRC_MAX_IMAGES * 6];
     const size_t size = M_File(bytes, GRC_MAX_IMAGES);
     GRC sprites;
@@ -83,7 +83,7 @@ TEST(loads_all_eight_images_and_ignores_palette_bytes)
 TEST(owns_masks_after_reader_close_and_does_not_consume_trailing_data)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRC test", 1024 * 1024);
+    Arena_Create(&arena, "GRC test", 1024 * 1024);
     uint8_t bytes[64 + 6 + 1];
     const size_t size = M_File(bytes, 1);
     bytes[size] = 0x5a;
@@ -106,7 +106,7 @@ TEST(owns_masks_after_reader_close_and_does_not_consume_trailing_data)
 TEST(rejects_every_truncated_prefix)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRC test", 1024 * 1024);
+    Arena_Create(&arena, "GRC test", 1024 * 1024);
     uint8_t bytes[64 + 2 * 6];
     const size_t size = M_File(bytes, 2);
     for (size_t prefix = 0; prefix < size; prefix++) {
@@ -123,7 +123,7 @@ TEST(rejects_every_truncated_prefix)
 TEST(rejects_invalid_signature_dimensions_and_counts)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRC test", 1024 * 1024);
+    Arena_Create(&arena, "GRC test", 1024 * 1024);
     const int32_t offsets[] = { 0, 4, 5, 6, 7, 8, 8 };
     const uint8_t values[] = { 'X', 0, 0xff, 0, 0xff, 0, 9 };
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
@@ -142,7 +142,7 @@ TEST(rejects_invalid_signature_dimensions_and_counts)
 TEST(rejects_legacy_size_overflow_before_allocating)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRC test", 1024 * 1024);
+    Arena_Create(&arena, "GRC test", 1024 * 1024);
     uint8_t bytes[64 + 6];
     const size_t size = M_File(bytes, 1);
     bytes[4] = 0;
@@ -160,7 +160,7 @@ TEST(rejects_legacy_size_overflow_before_allocating)
 TEST(assets_share_an_arena_and_release_together)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRC assets", 4096);
+    Arena_Create(&arena, "GRC assets", 4096);
     uint8_t bytes[64 + 6];
     const size_t size = M_File(bytes, 1);
     GRC first;
@@ -216,7 +216,7 @@ TEST(a_late_file_read_failure_keeps_the_asset_arena_unchanged)
     }
     CHECK_EQ_INT(fclose(file), 0);
     ARENA arena;
-    Arena_Init(&arena, "GRC assets", 1024 * 1024);
+    Arena_Create(&arena, "GRC assets", 1024 * 1024);
     uint8_t *const sentinel = Arena_Alloc(&arena, 16);
     memset(sentinel, 0x3c, 16);
     const size_t used = arena.used;

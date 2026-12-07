@@ -40,7 +40,7 @@ static RESULT M_ReadArgs(
 {
     const HANDLE in = GetStdHandle(STD_INPUT_HANDLE);
     ARRAY(char) text;
-    Array_Init(&text, Arena_Allocator(arena));
+    Array_Create(&text, Arena_Allocator(arena));
     char buffer[4096];
     DWORD read;
     while (ReadFile(in, buffer, sizeof(buffer), &read, nullptr) && read > 0) {
@@ -132,7 +132,7 @@ static void M_Present(IDirect3DDevice8 *const device)
 static RESULT M_Attach(const RETAIL_PORT *const port)
 {
     m_Retail.port = port;
-    Arena_Init(&m_Retail.arena, "retail run", M_ARENA_SIZE);
+    Arena_Create(&m_Retail.arena, "retail run", M_ARENA_SIZE);
     int argc;
     char **argv;
     MUST(M_ReadArgs(&m_Retail.arena, &argc, &argv));

@@ -313,7 +313,7 @@ RESULT GfxTexture_CreateIndexed(
     return OK;
 }
 
-void GfxTexture_Free(GFX_TEXTURE *texture)
+void GfxTexture_Destroy(GFX_TEXTURE *texture)
 {
     if (texture != nullptr) {
         CHECK(texture->alive);

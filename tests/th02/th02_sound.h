@@ -18,7 +18,7 @@ typedef struct {
 static inline void TestSound_Init(TEST_SOUND *const sound)
 {
     memset(sound, 0, sizeof(*sound));
-    Arena_Init(&sound->arena, "TH02 sound test", 4 * 1024 * 1024);
+    Arena_Create(&sound->arena, "TH02 sound test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&sound->arena);
     uint8_t bytes[256 + 127 * 7 + 28] = {};
     for (uint16_t id = 0; id < 127; id++) {
@@ -45,9 +45,9 @@ static inline void TestSound_Init(TEST_SOUND *const sound)
     CHECK(Result_Ignore(PmdData_LoadEffects(&reader, allocator, &bank)));
     Reader_Close(&reader);
     CHECK(Result_Ignore(
-        Pmd_Init(bank, PMD_BOARD_86, 200, allocator, &sound->actual)));
+        Pmd_Create(bank, PMD_BOARD_86, 200, allocator, &sound->actual)));
     CHECK(Result_Ignore(
-        Pmd_Init(bank, PMD_BOARD_86, 200, allocator, &sound->expected)));
+        Pmd_Create(bank, PMD_BOARD_86, 200, allocator, &sound->expected)));
     Audio_InitEffects(sound->actual);
 }
 

@@ -120,7 +120,7 @@ TEST(default_font_renders_japanese)
     }
     CHECK(visible > 100);
     Image_Free(&image);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -156,7 +156,7 @@ TEST(shadow_offsets_and_width_scale)
     CHECK(red && white);
     Image_Free(&styled);
     Image_Free(&original);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -178,7 +178,7 @@ TEST(empty_and_invalid_text)
     CHECK(!Result_Ignore(
         Text_Render(font, "a", &style, &g_HeapAllocator, &image)));
     CHECK(image.pixels == nullptr);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -215,7 +215,7 @@ TEST(measure_matches_glyph_bounds)
         CHECK_EQ_INT(height, image.height);
         Image_Free(&image);
     }
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -236,7 +236,7 @@ TEST(resize_uses_loaded_font_data)
     CHECK(resized_width > width);
     CHECK(resized_height > height);
     CHECK(!Result_Ignore(Font_SetSize(font, NAN)));
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -286,8 +286,8 @@ TEST(the_font_cell_is_its_em)
         == 0);
     Image_Free(&image);
     Image_Free(&expected);
-    Font_Free(em);
-    Font_Free(bundled);
+    Font_Close(em);
+    Font_Close(bundled);
     M_Shutdown();
 }
 
@@ -323,9 +323,9 @@ TEST(rounded_cells_use_whole_em_pixels_and_windows_baselines)
     Image_Free(&expected);
     CHECK(!Result_Ignore(Font_SetSizeRounded(font, NAN, &offset)));
     CHECK(!Result_Ignore(Font_SetSizeRounded(font, 30, nullptr)));
-    Font_Free(low_ascent);
-    Font_Free(em);
-    Font_Free(font);
+    Font_Close(low_ascent);
+    Font_Close(em);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -352,7 +352,7 @@ TEST(gdi_raster_uses_quantized_glyph_coverage)
     }
     CHECK(visible > opaque && opaque > 0);
     Image_Free(&image);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -400,8 +400,8 @@ TEST(a_tall_cell_shrinks_the_em)
     CHECK(IS_OK(
         Text_Measure(half, "Night Sign", &style, &half_width, &half_height)));
     CHECK_EQ_INT(width, half_width);
-    Font_Free(half);
-    Font_Free(tall);
+    Font_Close(half);
+    Font_Close(tall);
     M_Shutdown();
 }
 
@@ -440,7 +440,7 @@ TEST(faces_change_the_glyphs)
     CHECK(IS_OK(Text_Measure(font, "Reimu", &style, &width, &height)));
     CHECK(italic_width >= width);
     CHECK_EQ_INT(M_CountInk(font, "Reimu", &style), plain);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -475,7 +475,7 @@ TEST(bold_on_a_bold_font_changes_nothing)
     const int32_t plain = M_CountInk(font, "Reimu", &style);
     style.face = TEXT_FACE_BOLD;
     CHECK_EQ_INT(M_CountInk(font, "Reimu", &style), plain);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -501,7 +501,7 @@ TEST(synthetic_bold_advances_one_pixel_per_glyph_at_every_size)
         CHECK_EQ_INT(image.height, height);
         Image_Free(&image);
     }
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -544,7 +544,7 @@ TEST(synthetic_bold_moves_glyphs_without_scaling_their_pixels)
     Image_Free(&markup);
     Image_Free(&repeated);
     Image_Free(&single);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -570,7 +570,7 @@ TEST(synthetic_bold_keeps_shaped_text_and_decorations_within_its_bounds)
         CHECK_EQ_INT(image.height, height);
         Image_Free(&image);
     }
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -637,7 +637,7 @@ TEST(a_line_without_markup_renders_as_plain_text)
     CHECK_EQ_INT(height, plain_height);
     Image_Free(&markup);
     Image_Free(&plain);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -661,7 +661,7 @@ TEST(center_aligns_the_text_in_its_column)
         M_FirstInk(&image), column / 2 - text / 2 + M_FirstInk(&alone));
     Image_Free(&alone);
     Image_Free(&image);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -680,7 +680,7 @@ TEST(right_aligns_the_text_at_the_column_end)
     CHECK_EQ_INT(M_FirstInk(&image), column - text + M_FirstInk(&alone));
     Image_Free(&alone);
     Image_Free(&image);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -696,7 +696,7 @@ TEST(left_and_faces_keep_the_text_width)
     CHECK_EQ_INT(
         M_Width(font, "<l$Reimu$Reimu Hakurei>!"),
         M_Width(font, "Reimu Hakurei") + M_Width(font, "!"));
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -711,7 +711,7 @@ TEST(a_spacer_draws_nothing)
     CHECK(IS_OK(Text_RenderMarkup(
         font, "<s$hidden>", &style, &g_HeapAllocator, &image)));
     CHECK(image.pixels == nullptr);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -720,7 +720,7 @@ TEST(a_translator_note_is_left_out)
     FONT *const font = M_OpenMarkupFont();
     CHECK_EQ_INT(M_Width(font, "Hello\x14note"), M_Width(font, "Hello"));
     CHECK_EQ_INT(M_Width(font, "\x14note"), 0);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -736,7 +736,7 @@ TEST(incomplete_markup_is_text)
     CHECK_EQ_INT(M_Width(font, "<text>"), width);
     CHECK_EQ_INT(
         M_Width(font, "x<c$a>"), M_Width(font, "x") + M_Width(font, "a"));
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -771,7 +771,7 @@ TEST(gdi_latin_text_keeps_individual_letters_and_advances)
     }
     CHECK_EQ_INT(pen, line.width);
     Image_Free(&line);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -814,7 +814,7 @@ TEST(gdi_mixed_latin_and_han_keep_individual_glyphs)
     }
     CHECK_EQ_INT(pen, line.width);
     Image_Free(&line);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -837,7 +837,7 @@ TEST(gdi_combining_accents_keep_shaped_advances)
         CHECK(IS_OK(Text_Measure(font, texts[i], &style, &shaped, &height)));
         CHECK_EQ_INT(gdi, shaped);
     }
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -861,7 +861,7 @@ static void M_CheckFallbackEm(
         expected, "十　あ", &style, &expected_width, &expected_height)));
     CHECK_EQ_INT(width, expected_width);
     CHECK_EQ_INT(height, expected_height);
-    Font_Free(expected);
+    Font_Close(expected);
 }
 
 TEST(fallback_glyphs_take_the_base_em)
@@ -878,7 +878,7 @@ TEST(fallback_glyphs_take_the_base_em)
     M_CheckFallbackEm(font, fallback);
     CHECK(IS_OK(Font_SetSize(font, 35)));
     M_CheckFallbackEm(font, fallback);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -929,7 +929,7 @@ TEST(each_face_has_its_gdi_advances)
         CHECK_EQ_INT(width, m_Advances[i].latin);
         CHECK(IS_OK(Text_Measure(font, "　", &style, &width, &height)));
         CHECK_EQ_INT(width, m_Advances[i].space);
-        Font_Free(font);
+        Font_Close(font);
     }
     M_Shutdown();
 }
@@ -966,7 +966,7 @@ TEST(a_kanji_line_takes_ms_gothics_width_in_the_text_font)
     CHECK(IS_OK(Text_Measure(
         font, "東方紅魔郷東方紅魔郷東方紅魔郷東", &style, &width, &height)));
     CHECK_EQ_INT(width, 2 * 248);
-    Font_Free(font);
+    Font_Close(font);
     M_Shutdown();
 }
 
@@ -993,8 +993,8 @@ static bool M_DrawsAs(const char *const family, const char *const other)
             == 0;
     Image_Free(&other_image);
     Image_Free(&image);
-    Font_Free(other_font);
-    Font_Free(font);
+    Font_Close(other_font);
+    Font_Close(font);
     return same;
 }
 

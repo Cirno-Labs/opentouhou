@@ -111,7 +111,7 @@ static void M_Init(FIXTURE *const fixture)
     Wait_BeginApplication();
     Fake_Reset();
     FakeAudio_Reset();
-    Arena_Init(&fixture->arena, "TH03 scores test", 4 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "TH03 scores test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     M_Assets(allocator, &fake_Assets.scores);
     memset((uint8_t *)fake_Assets.scores.background.pixels, 2, 640 * 400);

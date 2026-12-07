@@ -15,7 +15,7 @@ static char *M_ApplyEnd(
     const char *const script, const size_t size, const char *const diff)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 16);
+    Arena_Create(&arena, "test", 1 << 16);
     JSON_VALUE *tree = nullptr;
     if (!Result_Log(
             Json_Parse(diff, strlen(diff), Arena_Allocator(&arena), &tree),
@@ -178,7 +178,7 @@ static void M_Teardown(void)
 static void M_ApplyMsg(const char *const diff)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 16);
+    Arena_Create(&arena, "test", 1 << 16);
     JSON_VALUE *tree = nullptr;
     CHECK(Result_Log(
         Json_Parse(diff, strlen(diff), Arena_Allocator(&arena), &tree),

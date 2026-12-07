@@ -8,7 +8,7 @@
 TEST(opaque_copies_ignore_coverage_round_x_and_overwrite_zero)
 {
     ARENA arena;
-    Arena_Init(&arena, "opaque sprite test", 1024 * 1024);
+    Arena_Create(&arena, "opaque sprite test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t data[10] = { 0, 0, 0x80, 0, 0x40, 0, 0x20, 0, 0x10, 0 };
     const PATTERN pattern = {
@@ -35,7 +35,7 @@ TEST(opaque_copies_ignore_coverage_round_x_and_overwrite_zero)
 TEST(hidden_rows_and_physical_plane_aliases_are_preserved)
 {
     ARENA arena;
-    Arena_Init(&arena, "opaque sprite test", 1024 * 1024);
+    Arena_Create(&arena, "opaque sprite test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t data[10] = { 0, 0, 0x80, 0x80, 0x40, 0x40, 0x20, 0x20, 0x10, 0x10 };
     const PATTERN pattern = {

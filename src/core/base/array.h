@@ -10,7 +10,7 @@
 // Example:
 // typedef ARRAY(SPRITE) SPRITE_ARRAY;
 // SPRITE_ARRAY sprites;
-// Array_Init(&sprites, &g_HeapAllocator);
+// Array_Create(&sprites, &g_HeapAllocator);
 // Array_Append(&sprites, sprite);
 // SPRITE *const first = &sprites.items[0];
 // Array_Free(&sprites);
@@ -35,8 +35,8 @@
 
 // Prepares an empty array. It allocates nothing until the first element is
 // added.
-#define Array_Init(array_, allocator_)                                         \
-    Array_InitImpl(ARRAY_IMPL_OF(array_), (allocator_))
+#define Array_Create(array_, allocator_)                                       \
+    Array_CreateImpl(ARRAY_IMPL_OF(array_), (allocator_))
 
 // Releases the storage and leaves the array empty, ready for reuse with the
 // same allocator.
@@ -110,7 +110,7 @@ typedef ARRAY(void) ARRAY_IMPL;
         typeof((array_)->items): (items_),                                     \
         const typeof(*(array_)->items) *: (items_))
 
-void Array_InitImpl(ARRAY_IMPL *array, const ALLOCATOR *allocator);
+void Array_CreateImpl(ARRAY_IMPL *array, const ALLOCATOR *allocator);
 void Array_FreeImpl(ARRAY_IMPL *array, size_t item_size);
 void Array_EnsureCapacityImpl(
     ARRAY_IMPL *array, size_t item_size, int32_t capacity);

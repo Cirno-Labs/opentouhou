@@ -8,7 +8,7 @@
 
 static void M_Init(ARENA *const arena)
 {
-    Arena_Init(arena, "video test", 2 * 1024 * 1024);
+    Arena_Create(arena, "video test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
 }
 
@@ -404,7 +404,7 @@ TEST(dac_masks_nibbles_and_keeps_color_zero_opaque)
 TEST(transparent_cells_and_byte_rounding)
 {
     ARENA arena;
-    Arena_Init(&arena, "scale2x", 1024 * 1024);
+    Arena_Create(&arena, "scale2x", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
     for (int32_t x = 0; x < 32; x++) {
@@ -441,7 +441,7 @@ TEST(transparent_cells_and_byte_rounding)
 TEST(empty_words_preserve_selector)
 {
     ARENA arena;
-    Arena_Init(&arena, "scale2x", 1024 * 1024);
+    Arena_Create(&arena, "scale2x", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Video_AccessPage(1);
     Video_CopyDoubled(0, 0, 0, 0, 15, 16);
@@ -455,7 +455,7 @@ TEST(empty_words_preserve_selector)
 TEST(last_source_row_and_destination_word)
 {
     ARENA arena;
-    Arena_Init(&arena, "scale2x", 1024 * 1024);
+    Arena_Create(&arena, "scale2x", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
     g_Video->pages[1][399 * VIDEO_WIDTH + 624] = 1;

@@ -151,7 +151,7 @@ int Main_Run(
         return 0;
     }
     ARENA arena;
-    Arena_Init(&arena, "othpatch", M_ARENA_SIZE);
+    Arena_Create(&arena, "othpatch", M_ARENA_SIZE);
     if (exe_dir != nullptr && !args.list) {
         GAME_LIST games = {};
         Game_FindBeside(&games, &arena, exe_dir, out);

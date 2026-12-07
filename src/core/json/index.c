@@ -4,7 +4,7 @@ void Json_BuildIndex(
     const JSON_VALUE *const object, const ALLOCATOR *const allocator,
     JSON_INDEX *const out)
 {
-    HashMap_Init(out, allocator);
+    HashMap_Create(out, allocator);
     if (object == nullptr || object->type != JSON_OBJECT) {
         return;
     }

@@ -31,7 +31,7 @@ static void M_AllocatorFree(
 {
 }
 
-void Arena_Init(
+void Arena_Create(
     ARENA *const arena, const char *const name, const size_t capacity)
 {
     // Mem_Alloc leaves the block uninitialized, so the pages of the region

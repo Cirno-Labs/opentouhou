@@ -65,7 +65,7 @@ static void M_Init(FIXTURE *const f, const char *const name)
     *f = (FIXTURE) {};
     Wait_BeginApplication();
     Input_Clear();
-    Arena_Init(&f->arena, "score", 2 * 1024 * 1024);
+    Arena_Create(&f->arena, "score", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
     // The archive lacks GAME_O.GRP; the test builds the image itself.
     f->directory = TestDir_Prepare(name);

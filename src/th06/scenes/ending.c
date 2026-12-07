@@ -182,7 +182,7 @@ static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
     Reader_Close(&reader);
     if (IS_OK(result)) {
         ARENA arena;
-        Arena_Init(&arena, "ending jdiff", M_DIFF_ARENA_CAPACITY);
+        Arena_Create(&arena, "ending jdiff", M_DIFF_ARENA_CAPACITY);
         const JSON_VALUE *const diff =
             Files_LoadDiff(path, Arena_Allocator(&arena));
         if (diff != nullptr) {

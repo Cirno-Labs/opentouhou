@@ -10,7 +10,7 @@
 
 static void M_Init(ARENA *const arena, PATTERN_BANK *const bank)
 {
-    Arena_Init(arena, "clipped sprite test", 1024 * 1024);
+    Arena_Create(arena, "clipped sprite test", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Patterns_Init(bank, &g_HeapAllocator);
 }

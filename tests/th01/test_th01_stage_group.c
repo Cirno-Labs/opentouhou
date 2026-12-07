@@ -13,7 +13,7 @@ TEST(scene_names_come_from_requested_id_not_header)
 {
     Th01Test_ResetWorld();
     ARENA arena;
-    Arena_Init(&arena, "group", 65536);
+    Arena_Create(&arena, "group", 65536);
     uint8_t bytes[M_SIZE] = {};
     memset(bytes, 0xff, 22);
     bytes[22 + 4 * 250] = 8;
@@ -35,7 +35,7 @@ TEST(cached_activation_borrows_independent_layouts)
 {
     Th01Test_ResetWorld();
     ARENA arena;
-    Arena_Init(&arena, "groups", 2 * 1024 * 1024);
+    Arena_Create(&arena, "groups", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&arena);
     Video_Init(allocator);
     StageObjects_Prepare(allocator);
@@ -72,7 +72,7 @@ TEST(invalid_or_truncated_scenes_allocate_nothing)
 {
     Th01Test_ResetWorld();
     ARENA arena;
-    Arena_Init(&arena, "group", 65536);
+    Arena_Create(&arena, "group", 65536);
     uint8_t bytes[M_SIZE] = {};
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 22, nullptr);

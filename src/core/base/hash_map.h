@@ -10,7 +10,7 @@
 // Example:
 // typedef HASH_MAP(FONT_KEY, FONT) FONT_CACHE;
 // FONT_CACHE cache;
-// HashMap_Init(&cache, &g_HeapAllocator);
+// HashMap_Create(&cache, &g_HeapAllocator);
 // bool found;
 // FONT *const font = HashMap_GetOrPut(&cache, key, &found);
 // HashMap_Free(&cache);
@@ -44,8 +44,8 @@
     }
 
 // Prepares an empty map. It allocates nothing until the first entry is put.
-#define HashMap_Init(map_, allocator_)                                         \
-    HashMap_InitImpl(HASH_MAP_IMPL_OF(map_), (allocator_))
+#define HashMap_Create(map_, allocator_)                                       \
+    HashMap_CreateImpl(HASH_MAP_IMPL_OF(map_), (allocator_))
 
 // Releases every entry and the storage, and leaves the map empty, ready for
 // reuse with the same allocator.
@@ -121,7 +121,7 @@ typedef struct {
 
 #define HASH_MAP_FIRST(first_, ...) first_
 
-void HashMap_InitImpl(HASH_MAP_IMPL *map, const ALLOCATOR *allocator);
+void HashMap_CreateImpl(HASH_MAP_IMPL *map, const ALLOCATOR *allocator);
 void HashMap_FreeImpl(HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout);
 void *HashMap_GetImpl(
     const HASH_MAP_IMPL *map, HASH_MAP_LAYOUT layout, const void *key);

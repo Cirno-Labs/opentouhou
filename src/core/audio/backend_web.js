@@ -62,7 +62,7 @@ const WebAudio = (() => {
           }
         },
         release(module, state, pcm) {
-          this.stop().then(() => module['_AudioWeb_Release'](state, pcm))
+          this.stop().then(() => module['_AudioWeb_Free'](state, pcm))
             .catch(error => console.error('Cannot close audio output:', error));
         },
         async stop() {

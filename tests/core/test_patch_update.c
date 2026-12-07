@@ -74,13 +74,13 @@ static M_CASE M_Prepare(const char *const name, const char *const files)
 
 static RESULT M_Update(M_CASE *const test, PATCH_COUNTS *const counts)
 {
-    Arena_Init(&test->arena, "test", M_ARENA_SIZE);
-    Array_Init(&test->list, Arena_Allocator(&test->arena));
+    Arena_Create(&test->arena, "test", M_ARENA_SIZE);
+    Array_Create(&test->list, Arena_Allocator(&test->arena));
     char *const server_url = TestDir_FileUrl(test->server);
     char *const url = Str_Format("%s/first/", server_url);
     Mem_Free(server_url);
     PATCH_NETWORK *network;
-    RESULT result = PatchRepo_Open(url, Server_Fetch, &test->arena, &network);
+    RESULT result = PatchRepo_Load(url, Server_Fetch, &test->arena, &network);
     Mem_Free(url);
     if (IS_OK(result)) {
         result = PatchRepo_AddPatch(network, "first/p", &test->list);
@@ -319,7 +319,7 @@ TEST(list_installed_reads_the_update_flag)
     PatchBuilder_Write(dir, "r/c/readme.txt", "no patch");
     PatchBuilder_Write(dir, "r/repo.js", "{}");
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     PATCH_INSTALLED_LIST list;
     CHECK(Result_Log(
         PatchUpdate_ListInstalled(dir, &arena, &list), LOG_LEVEL_ERROR));
@@ -339,7 +339,7 @@ TEST(list_installed_of_a_missing_folder_is_empty)
     char *const dir = TestDir_Prepare("installed_missing");
     char *const missing = TestDir_Join(dir, "missing");
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     PATCH_INSTALLED_LIST list;
     CHECK(Result_Log(
         PatchUpdate_ListInstalled(missing, &arena, &list), LOG_LEVEL_ERROR));

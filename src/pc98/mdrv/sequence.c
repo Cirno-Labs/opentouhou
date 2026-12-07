@@ -546,7 +546,7 @@ RESULT MdrvSequence_Validate(const MDRV_MUSIC *const song)
     return OK;
 }
 
-void MdrvSequence_Init(
+void MdrvSequence_Create(
     MDRV_SEQUENCE *const sequence, const size_t size, const uint16_t capacity,
     const ALLOCATOR *const allocator)
 {

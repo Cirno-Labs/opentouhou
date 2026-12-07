@@ -177,7 +177,7 @@ int Retail_Launch(
     const RETAIL_PROGRAM *const program, const int argc, char **const argv)
 {
     ARENA arena;
-    Arena_Init(&arena, "retail launch", M_ARENA_SIZE);
+    Arena_Create(&arena, "retail launch", M_ARENA_SIZE);
     int status = 2;
     RUN run;
     bool help = false;

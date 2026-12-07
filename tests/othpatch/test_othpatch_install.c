@@ -39,7 +39,7 @@ static void M_Prepare(M_CASE *const test, const char *const name)
         .othpatch_version = { 0, 1, 0 },
         .new_othpatch = FakeProgram_Build(M_NEW_OTHPATCH, 0),
     };
-    Arena_Init(&test->arena, "install test", 1 << 20);
+    Arena_Create(&test->arena, "install test", 1 << 20);
 }
 
 static RESULT M_Install(
@@ -384,7 +384,7 @@ TEST(leftovers_are_removed_and_other_files_stay)
 TEST(game_path_names_the_executable)
 {
     ARENA arena;
-    Arena_Init(&arena, "install test", 1 << 16);
+    Arena_Create(&arena, "install test", 1 << 16);
     CHECK_EQ_STR(
         Install_GetGamePath(&g_InstallLinux, "/a/", "th06", &arena),
         "/a/oth06.AppImage");

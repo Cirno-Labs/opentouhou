@@ -67,7 +67,7 @@ typedef struct {
 // than the opcode reads, an opcode above limits->last_op, a text without
 // its NUL or not in CP932, and a side, a line or a song out of range fail
 // and leave out empty.
-RESULT Msg_Read(READER *reader, const MSG_LIMITS *limits, MSG_FILE *out);
+RESULT Msg_Load(READER *reader, const MSG_LIMITS *limits, MSG_FILE *out);
 
 void Msg_Free(MSG_FILE *file);
 

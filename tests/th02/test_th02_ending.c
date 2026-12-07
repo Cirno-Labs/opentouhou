@@ -59,7 +59,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     TestPalette_Zero();
     Text_InitRam();
     memset(f, 0, sizeof(*f));
-    Arena_Init(&f->arena, "Ending owner test", 8 * 1024 * 1024);
+    Arena_Create(&f->arena, "Ending owner test", 8 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&f->arena);
     Video_Init(allocator);
     Draw_ClipReset();
@@ -579,7 +579,7 @@ static TEXT_FONT M_OpenFont(void)
 TEST(ending_records_own_text_and_masks_and_ignore_padding)
 {
     ARENA arena;
-    Arena_Init(&arena, "ending text records", 8192);
+    Arena_Create(&arena, "ending text records", 8192);
     uint8_t bytes[92] = { 0x82, 0xa0, 'A', 'B' };
     for (size_t i = 46; i < 90; i += 2) {
         bytes[i] = 0x82;
@@ -614,7 +614,7 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
     TEXT_FONT font = M_OpenFont();
     for (size_t i = 0; i < ARRAY_SIZE(sizes); i++) {
         ARENA arena;
-        Arena_Init(&arena, "invalid ending text", 8192);
+        Arena_Create(&arena, "invalid ending text", 8192);
         memset(bytes, 0, sizeof(bytes));
         if (i == 4) {
             bytes[43] = 0x82;
@@ -640,7 +640,7 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
 TEST(ending_labels_decode_the_built_in_text_masks_and_difficulty_strings)
 {
     ARENA arena;
-    Arena_Init(&arena, "ending labels", 65536);
+    Arena_Create(&arena, "ending labels", 65536);
     TEXT_FONT font = M_OpenFont();
     ENDING_LABELS labels;
     CHECK(Result_Ignore(
@@ -655,7 +655,7 @@ TEST(ending_labels_decode_the_built_in_text_masks_and_difficulty_strings)
     CHECK_EQ_INT(labels.difficulties[0][0], 0xcf);
     Arena_Free(&arena);
 
-    Arena_Init(&arena, "ending labels fail", 65536);
+    Arena_Create(&arena, "ending labels fail", 65536);
     FontRom_Free(font.rom);
     font.rom = nullptr;
     CHECK(!Result_Ignore(
@@ -675,7 +675,7 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
         titles[i * 46 + 45] = '\n';
     }
     ARENA arena;
-    Arena_Init(&arena, "verdict title overlay", 1024 * 1024);
+    Arena_Create(&arena, "verdict title overlay", 1024 * 1024);
     READER previous;
     READER next;
     Reader_OpenBuffer(&previous, story, sizeof(story), nullptr);

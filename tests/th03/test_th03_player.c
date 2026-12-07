@@ -28,7 +28,7 @@ typedef struct {
 
 static FIXTURE M_Fixture(ARENA *const arena)
 {
-    Arena_Init(arena, "player poses", 1024 * 1024);
+    Arena_Create(arena, "player poses", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     FIXTURE fixture = {};
     uint8_t *const enemy = Arena_Alloc(arena, 640 * 192);

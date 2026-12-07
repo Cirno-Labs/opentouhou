@@ -12,7 +12,7 @@ static GFX_COLOR m_Palette[16];
 
 static void M_Init(ARENA *const arena)
 {
-    Arena_Init(arena, "TH02 video test", 1024 * 1024);
+    Arena_Create(arena, "TH02 video test", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
 }
 

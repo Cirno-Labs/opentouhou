@@ -53,7 +53,7 @@ static void M_InitReveal(ARENA *const arena)
     CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
     TITLE_ASSETS *const assets = &fake_Assets.title;
     FakeAudio_Reset();
-    Arena_Init(arena, "TH03 title test", 2 * 1024 * 1024);
+    Arena_Create(arena, "TH03 title test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Palette_Init(Video_SetDac);
     Text_InitRam();
@@ -182,7 +182,7 @@ static void M_Init(ARENA *const arena)
     Menu_Init(&g_TitleMenu);
     CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NONE)));
     TITLE_ASSETS *const assets = &fake_Assets.title;
-    Arena_Init(arena, "TH03 opening test", 2 * 1024 * 1024);
+    Arena_Create(arena, "TH03 opening test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Palette_Init(Video_SetDac);
     Text_InitRam();

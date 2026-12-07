@@ -238,7 +238,7 @@ static void M_TakeBatch(
         if (IS_OK(result)) {
             result = M_WriteFile(entry->part, fetch->data, fetch->size);
         }
-        PatchFetch_Release(fetch);
+        PatchFetch_Free(fetch);
         if (IS_OK(result)) {
             entry->state = M_ENTRY_ARRIVED;
         } else if (IS_OK(*first)) {
@@ -350,7 +350,7 @@ static RESULT M_FetchFileList(
         if (IS_OK(last)) {
             return OK;
         }
-        PatchFetch_Release(out);
+        PatchFetch_Free(out);
     }
     return last;
 }
@@ -368,7 +368,7 @@ static RESULT M_Update(
     PATCH_FETCH list;
     MUST(M_FetchFileList(arena, patch, fetch, &list));
     if (list.size > M_MAX_FILE_LIST_SIZE) {
-        PatchFetch_Release(&list);
+        PatchFetch_Free(&list);
         return FAIL("files.js is larger than %zu bytes", M_MAX_FILE_LIST_SIZE);
     }
     uint8_t *const list_text = Arena_Alloc(arena, list.size);
@@ -376,7 +376,7 @@ static RESULT M_Update(
         memcpy(list_text, list.data, list.size);
     }
     const size_t list_size = list.size;
-    PatchFetch_Release(&list);
+    PatchFetch_Free(&list);
     JSON_VALUE *files;
     MUST(
         Json_Parse(
@@ -384,7 +384,7 @@ static RESULT M_Update(
         "files.js");
 
     M_ENTRY_LIST entries;
-    Array_Init(&entries, Arena_Allocator(arena));
+    Array_Create(&entries, Arena_Allocator(arena));
     MUST(M_ReadEntries(arena, patch_dir, files, games, game_count, &entries));
     MUST(M_FetchEntries(arena, patch, fetch, progress, &entries));
 
@@ -420,7 +420,7 @@ static RESULT M_HasGameFiles(
     JSON_VALUE *files = nullptr;
     const RESULT parsed = Json_Parse(
         (const char *)list.data, list.size, Arena_Allocator(arena), &files);
-    PatchFetch_Release(&list);
+    PatchFetch_Free(&list);
     MUST(parsed, "files.js");
     FAIL_IF(files->type != JSON_OBJECT, "files.js is not an object");
     for (int32_t i = 0; i < files->object.count; i++) {
@@ -440,7 +440,7 @@ RESULT PatchUpdate_HasGameFiles(
 {
     *out = false;
     ARENA arena;
-    Arena_Init(&arena, "files", M_ARENA_SIZE);
+    Arena_Create(&arena, "files", M_ARENA_SIZE);
     const RESULT result =
         M_HasGameFiles(&arena, patch, games, game_count, fetch, out);
     Arena_Free(&arena);
@@ -460,7 +460,7 @@ RESULT PatchUpdate_Patch(
         .entry = entry,
     };
     ARENA arena;
-    Arena_Init(&arena, "update", M_ARENA_SIZE);
+    Arena_Create(&arena, "update", M_ARENA_SIZE);
     const RESULT result = M_Update(
         &arena, dir, patch, games, game_count, fetch, &progress, counts);
     Arena_Free(&arena);
@@ -508,7 +508,7 @@ static RESULT M_ListPatches(
 RESULT PatchUpdate_ListInstalled(
     const char *const dir, ARENA *const arena, PATCH_INSTALLED_LIST *const out)
 {
-    Array_Init(out, Arena_Allocator(arena));
+    Array_Create(out, Arena_Allocator(arena));
     FILE_LIST repos;
     if (!File_Exists(dir)) {
         return OK;
@@ -533,7 +533,7 @@ static RESULT M_Remove(
     const char *const patch_dir = M_Join(arena, dir, id);
     typedef ARRAY(char *) M_FOLDERS;
     M_FOLDERS folders;
-    Array_Init(&folders, Arena_Allocator(arena));
+    Array_Create(&folders, Arena_Allocator(arena));
     const char *const files_js = M_Join(arena, patch_dir, "files.js");
     READER reader;
     if (Result_Ignore(Reader_OpenFile(&reader, files_js))) {
@@ -581,7 +581,7 @@ static RESULT M_Remove(
 RESULT PatchUpdate_RemovePatch(const char *const dir, const char *const id)
 {
     ARENA arena;
-    Arena_Init(&arena, "remove", M_ARENA_SIZE);
+    Arena_Create(&arena, "remove", M_ARENA_SIZE);
     const RESULT result = M_Remove(&arena, dir, id);
     Arena_Free(&arena);
     return result;

@@ -34,7 +34,7 @@ static void M_Init(FIXTURE *const fixture)
     TestTram_Init();
     memset(fixture, 0, sizeof(*fixture));
     memset(&fake_Player, 0, sizeof(fake_Player));
-    Arena_Init(&fixture->arena, "dialogue slide test", 2 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "dialogue slide test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     TestVideo_Fill(0, 15);
     TestVideo_Fill(1, 15);
@@ -414,7 +414,7 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
     TestAllocator_Init(&readers);
     for (uint8_t stage = 0; stage < 6; stage++) {
         ARENA arena;
-        Arena_Init(&arena, "dialogue", 16 * 1024 * 1024);
+        Arena_Create(&arena, "dialogue", 16 * 1024 * 1024);
         SOURCE *const source = M_Source(&readers, stage);
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         Vfs_MountSource(files, "", &source->base, 0);

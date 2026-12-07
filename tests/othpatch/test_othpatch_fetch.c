@@ -28,7 +28,7 @@ TEST(file_url_reads_the_file_and_ignores_the_query)
     fetch.result = OK;
     CHECK_EQ_INT(fetch.size, 5);
     CHECK(fetch.data != nullptr && memcmp(fetch.data, "hello", 5) == 0);
-    PatchFetch_Release(&fetch);
+    PatchFetch_Free(&fetch);
     Mem_Free(url);
     Mem_Free(dir);
 }
@@ -46,7 +46,7 @@ TEST(file_url_of_an_empty_file_gives_no_bytes)
     fetch.result = OK;
     CHECK_EQ_INT(fetch.size, 0);
     CHECK(fetch.data != nullptr);
-    PatchFetch_Release(&fetch);
+    PatchFetch_Free(&fetch);
     Mem_Free(url);
     Mem_Free(dir);
 }
@@ -60,7 +60,7 @@ TEST(file_url_of_a_missing_file_fails)
     PATCH_FETCH fetch = M_Fetch(url);
     CHECK(!IS_OK(fetch.result));
     CHECK(fetch.data == nullptr);
-    PatchFetch_Release(&fetch);
+    PatchFetch_Free(&fetch);
     Mem_Free(url);
     Mem_Free(dir);
 }
@@ -76,7 +76,7 @@ TEST(file_url_with_a_host_or_a_bad_escape_fails)
     for (size_t i = 0; i < ARRAY_SIZE(urls); i++) {
         PATCH_FETCH fetch = M_Fetch(urls[i]);
         CHECK(!IS_OK(fetch.result));
-        PatchFetch_Release(&fetch);
+        PatchFetch_Free(&fetch);
     }
 }
 
@@ -85,7 +85,7 @@ TEST(other_schemes_fail)
     PATCH_FETCH fetch = M_Fetch("ftp://example.com/file");
     CHECK(!IS_OK(fetch.result));
     CHECK(strstr(fetch.result.message, "only http, https and file") != nullptr);
-    PatchFetch_Release(&fetch);
+    PatchFetch_Free(&fetch);
 }
 
 TEST(run_fetches_more_urls_than_transfers)
@@ -113,7 +113,7 @@ TEST(run_fetches_more_urls_than_transfers)
         CHECK(
             fetches[i].size == strlen(content)
             && memcmp(fetches[i].data, content, fetches[i].size) == 0);
-        PatchFetch_Release(&fetches[i]);
+        PatchFetch_Free(&fetches[i]);
         Mem_Free(urls[i]);
     }
     Mem_Free(dir);

@@ -245,7 +245,7 @@ TEST(a_dialogue_jdiff_is_found_by_its_archive_name)
     Files_SetPatches(stack);
 
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 16);
+    Arena_Create(&arena, "test", 1 << 16);
     const JSON_VALUE *const diff =
         Files_LoadDiff("data/msg1.dat", Arena_Allocator(&arena));
     CHECK(diff != nullptr && Json_Get(diff, "0") != nullptr);

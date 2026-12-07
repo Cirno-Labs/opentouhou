@@ -305,7 +305,7 @@ static RESULT M_ReadPcm(
     return OK;
 }
 
-void AudioDecoder_Free(AUDIO_DECODER *const decoder)
+void AudioDecoder_Close(AUDIO_DECODER *const decoder)
 {
     if (decoder != nullptr) {
         M_Close(decoder);

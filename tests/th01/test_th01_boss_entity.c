@@ -29,7 +29,7 @@ static void M_PlaceOrb(
 TEST(shared_slots_rebind_without_changing_other_metadata)
 {
     ARENA arena;
-    Arena_Init(&arena, "entity", 1024 * 1024);
+    Arena_Create(&arena, "entity", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t first_pixels[16];
     uint8_t second_pixels[16];

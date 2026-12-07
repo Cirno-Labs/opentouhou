@@ -129,7 +129,7 @@ extern const GUI *const g_Gui;
 // g_Gui and loads the interface, the portraits of the character and the
 // loading screen. On the next stage, it keeps them, copies the play area
 // into the snapshot and lays the tiles out. Another stage, a missing file
-// or a dialogue file that Msg_Read rejects fails the add.
+// or a dialogue file that Msg_Load rejects fails the add.
 RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the interface and the dialogue script for a frame. Returns what

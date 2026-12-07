@@ -12,7 +12,7 @@
 // The folders follow the rule in src/core/os/folders.h.
 
 // Finds the folders of the game game_id from the command line's input, as
-// Folders_Find does.
+// Folders_Load does.
 RESULT SdlHost_FindFolders(const FOLDERS_INPUT *input, const char *game_id);
 
 // Returns the folders that SdlHost_FindFolders found.

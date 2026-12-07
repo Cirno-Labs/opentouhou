@@ -13,7 +13,7 @@ static const char m_Circle200[9][10] = {
 
 static void M_Init(ARENA *const arena)
 {
-    Arena_Init(arena, "TH03 drawing test", 2 * 1024 * 1024);
+    Arena_Create(arena, "TH03 drawing test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
 }
 

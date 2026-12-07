@@ -19,7 +19,7 @@ static ARENA m_Arena;
 static const JSON_VALUE *M_ParseSized(const char *const text, const size_t size)
 {
     if (m_Arena.base == nullptr) {
-        Arena_Init(&m_Arena, "json test", 64 << 20);
+        Arena_Create(&m_Arena, "json test", 64 << 20);
     }
     Arena_Reset(&m_Arena);
     JSON_VALUE *value = nullptr;

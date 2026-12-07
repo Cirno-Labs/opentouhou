@@ -166,7 +166,7 @@ void GfxTexture_Upload(
     backend->upload_texture(texture->handle, rect, image);
 }
 
-void GfxTexture_Free(GFX_TEXTURE *const texture)
+void GfxTexture_Destroy(GFX_TEXTURE *const texture)
 {
     const GFX_BACKEND *const backend = Gfx_GetBackend();
     if (texture == nullptr) {
@@ -180,7 +180,7 @@ void GfxTexture_Free(GFX_TEXTURE *const texture)
     Gfx_RetireTexture(texture, texture->handle);
 }
 
-void GfxTexture_FreeHandles(const GFX_BACKEND *const backend)
+void GfxTexture_DestroyHandles(const GFX_BACKEND *const backend)
 {
     for (GFX_TEXTURE *at = m_Textures; at != nullptr; at = at->next) {
         if (at->handle != nullptr) {

@@ -83,7 +83,7 @@ TEST(aligned_rectangles_and_vertical_wrap_mark_exact_rows)
 TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
 {
     ARENA arena;
-    Arena_Init(&arena, "cache alias drawing", 1024 * 1024);
+    Arena_Create(&arena, "cache alias drawing", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     uint8_t pixels[2 * 256] = {};
@@ -127,7 +127,7 @@ TEST(cache_aliases_keep_mode_ring_and_redraw_effects)
 TEST(flush_uses_column_order_and_the_black_copy_latch)
 {
     ARENA arena;
-    Arena_Init(&arena, "cache copy order", 1024 * 1024);
+    Arena_Create(&arena, "cache copy order", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     uint8_t pixels[10 * 256] = {};
@@ -181,7 +181,7 @@ TEST(flush_uses_column_order_and_the_black_copy_latch)
 TEST(black_tiles_take_the_last_word_a_tile_copy_read)
 {
     ARENA arena;
-    Arena_Init(&arena, "black tile latch", 1024 * 1024);
+    Arena_Create(&arena, "black tile latch", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     uint8_t pixels[256] = {};
@@ -214,7 +214,7 @@ TEST(black_tiles_take_the_last_word_a_tile_copy_read)
 TEST(set_tile_with_an_image_past_the_sheet_reads_the_ring_as_an_address)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH02 tile render test", 1024 * 1024);
+    Arena_Create(&arena, "TH02 tile render test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     TestVideo_Fill(0, 3);
     TestVideo_Fill(1, 12);
@@ -252,7 +252,7 @@ TEST(set_tile_with_an_image_past_the_sheet_reads_the_ring_as_an_address)
 TEST(black_and_disabled_passes_keep_page_side_effects)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH02 black tiles test", 1024 * 1024);
+    Arena_Create(&arena, "TH02 black tiles test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     TestVideo_Fill(0, 15);
     TestVideo_Fill(1, 7);
@@ -281,7 +281,7 @@ TEST(black_and_disabled_passes_keep_page_side_effects)
 TEST(set_tile_updates_one_ring_entry_and_preserves_page_specific_sources)
 {
     ARENA arena;
-    Arena_Init(&arena, "tile ring writes", 1024 * 1024);
+    Arena_Create(&arena, "tile ring writes", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     uint8_t pixels[10 * 256] = {};
@@ -315,7 +315,7 @@ TEST(set_tile_updates_one_ring_entry_and_preserves_page_specific_sources)
 TEST(set_tile_left_of_the_field_writes_the_mode_byte)
 {
     ARENA arena;
-    Arena_Init(&arena, "tile ring alias", 1024 * 1024);
+    Arena_Create(&arena, "tile ring alias", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     for (size_t y = 0; y < 16; y++) {
@@ -333,7 +333,7 @@ TEST(set_tile_left_of_the_field_writes_the_mode_byte)
 TEST(set_tile_resolves_source_aliases_after_updating_copy_parameters)
 {
     ARENA arena;
-    Arena_Init(&arena, "tile source aliases", 1024 * 1024);
+    Arena_Create(&arena, "tile source aliases", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     Background_SetMode(TILE_IMAGES);
@@ -377,7 +377,7 @@ static void M_ScrollPages(void)
 TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
 {
     ARENA arena;
-    Arena_Init(&arena, "tile scroll map end", 1024 * 1024);
+    Arena_Create(&arena, "tile scroll map end", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     Background_SetMode(TILE_BLACK);
@@ -402,7 +402,7 @@ TEST(reset_and_map_end_keep_the_cache_and_draw_parameters)
 TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
 {
     ARENA arena;
-    Arena_Init(&arena, "tile scroll wrap drawing", 1024 * 1024);
+    Arena_Create(&arena, "tile scroll wrap drawing", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     MAP_SECTION sections[MAP_SECTION_COUNT] = {};
@@ -436,7 +436,7 @@ TEST(a_scrolled_row_lands_in_the_pending_row_and_the_ring)
 TEST(scroll_draws_partial_strips_on_both_pages_and_the_extra_back_column)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH02 tile scrolling test", 1024 * 1024);
+    Arena_Create(&arena, "TH02 tile scrolling test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Background_Init();
     static uint8_t pixels[TILE_SOURCE_COUNT * 256];
@@ -496,7 +496,7 @@ TEST(page_scroll_setters_store_their_fields)
 TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH02 tile setup test", 1024 * 1024);
+    Arena_Create(&arena, "TH02 tile setup test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     TestVideo_Fill(0, 11);
     TestVideo_Fill(1, 12);
@@ -561,7 +561,7 @@ TEST(source_strip_and_stage_screen_keep_the_unfilled_last_row)
 TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH02 full black redraw test", 1024 * 1024);
+    Arena_Create(&arena, "TH02 full black redraw test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     TestVideo_Fill(0, 15);
     TestVideo_Fill(1, 7);
@@ -592,7 +592,7 @@ TEST(full_redraw_in_disabled_mode_blacks_an_inclusive_byte_rectangle)
 TEST(source_strip_uses_only_loaded_tiles_and_blanks_unloaded_slots)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH02 bounded tile sources", 1024 * 1024);
+    Arena_Create(&arena, "TH02 bounded tile sources", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     const uint16_t counts[] = { 0, 1, 27, 99, 100, 101 };
     for (size_t c = 0; c < ARRAY_SIZE(counts); c++) {

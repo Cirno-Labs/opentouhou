@@ -28,7 +28,7 @@ static void M_Init(CASE *const c)
 {
     *c = (CASE) {};
     Th01Test_ResetWorld();
-    Arena_Init(&c->arena, "items", 1024 * 1024);
+    Arena_Create(&c->arena, "items", 1024 * 1024);
     Video_Init(Arena_Allocator(&c->arena));
     c->sprites =
         (PTN) { .count = 34, .pixels = Arena_Alloc(&c->arena, 34 * 1024) };

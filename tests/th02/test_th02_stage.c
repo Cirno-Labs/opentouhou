@@ -179,7 +179,7 @@ static void M_Assets(
 TEST(stage_and_music_titles_follow_separate_world_boundaries)
 {
     ARENA arena;
-    Arena_Init(&arena, "stage titles", 4 * 1024 * 1024);
+    Arena_Create(&arena, "stage titles", 4 * 1024 * 1024);
     STAGE_TITLE_ASSETS assets;
     M_Assets(Arena_Allocator(&arena), &assets);
     for (uint8_t stage = 0; stage < 6; stage++) {
@@ -216,7 +216,7 @@ TEST(stage_and_music_titles_follow_separate_world_boundaries)
 TEST(demo_keeps_blinking_banner_and_boss_entry_restarts_music_title)
 {
     ARENA arena;
-    Arena_Init(&arena, "stage titles", 4 * 1024 * 1024);
+    Arena_Create(&arena, "stage titles", 4 * 1024 * 1024);
     STAGE_TITLE_ASSETS assets;
     M_Assets(Arena_Allocator(&arena), &assets);
 

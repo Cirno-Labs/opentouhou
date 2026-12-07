@@ -18,7 +18,7 @@ static int32_t M_CodePoints(const char *const text)
 TEST(bonus_cache_decodes_the_built_in_labels)
 {
     ARENA arena;
-    Arena_Init(&arena, "bonus labels", 4 * 1024 * 1024);
+    Arena_Create(&arena, "bonus labels", 4 * 1024 * 1024);
     BONUS_ASSETS assets;
     TEXT_FONT font = TestTram_OpenFont();
     CHECK(Result_Ignore(
@@ -36,7 +36,7 @@ TEST(bonus_cache_decodes_the_built_in_labels)
 TEST(built_in_table_loads)
 {
     ARENA arena;
-    Arena_Init(&arena, "stage titles", 4 * 1024 * 1024);
+    Arena_Create(&arena, "stage titles", 4 * 1024 * 1024);
     STAGE_TITLE_ASSETS assets;
     TEXT_FONT font = TestTram_OpenFont();
     CHECK(Result_Ignore(

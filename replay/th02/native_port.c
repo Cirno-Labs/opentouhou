@@ -180,7 +180,7 @@ static void M_Hook(void *const context, DRIVER *const driver)
 int main(int argc, char **argv)
 {
     TH02_NATIVE native = {};
-    Array_Init(&native.clocks, &g_HeapAllocator);
+    Array_Create(&native.clocks, &g_HeapAllocator);
     const NATIVE_PORT port = {
         .port = {
             .game = &g_Th02Harness,

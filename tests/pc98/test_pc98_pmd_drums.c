@@ -27,8 +27,8 @@ static void M_Init(FIXTURE *const fixture)
         .priorities = { 1, 2 },
         .offsets = { 6, 18 },
     };
-    Arena_Init(&fixture->arena, "SSG effects test", 4 * 1024 * 1024);
-    PmdChip_Init(
+    Arena_Create(&fixture->arena, "SSG effects test", 4 * 1024 * 1024);
+    PmdChip_Create(
         &fixture->chip, Arena_Allocator(&fixture->arena), nullptr, nullptr);
     PmdChip_Write(&fixture->chip, 7, 0xbf);
     PmdDrums_Init(&fixture->effects, &fixture->bank, &fixture->chip);

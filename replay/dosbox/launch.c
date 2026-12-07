@@ -194,7 +194,7 @@ int Dosbox_Launch(
     const DOSBOX_PROGRAM *const program, const int argc, char **const argv)
 {
     ARENA arena;
-    Arena_Init(&arena, "dosbox launch", M_ARENA_SIZE);
+    Arena_Create(&arena, "dosbox launch", M_ARENA_SIZE);
     int status = 2;
     RUN run;
     bool help = false;

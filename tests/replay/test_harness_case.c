@@ -50,7 +50,7 @@ TEST(a_manifest_round_trips)
     CHECK(
         strstr(text, "1 = stage files/x.rpy -> replay/slot.rpy\n") != nullptr);
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     READER reader;
     Reader_OpenBuffer(&reader, text, strlen(text), "case.ini");
     CASE_MANIFEST read;
@@ -93,7 +93,7 @@ TEST(a_manifest_round_trips_its_backend_options)
     char *const text = M_Take(&writer);
     CHECK(strstr(text, "[backend]\nclock = pinned\n") != nullptr);
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     READER reader;
     Reader_OpenBuffer(&reader, text, strlen(text), "case.ini");
     CASE_MANIFEST read;
@@ -119,7 +119,7 @@ TEST(a_bad_backend_option_is_rejected)
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         ARENA arena;
-        Arena_Init(&arena, "test", M_ARENA_SIZE);
+        Arena_Create(&arena, "test", M_ARENA_SIZE);
         READER reader;
         Reader_OpenBuffer(&reader, texts[i], strlen(texts[i]), "case.ini");
         CASE_MANIFEST read;
@@ -134,7 +134,7 @@ TEST(a_manifest_of_another_format_is_rejected)
 {
     const char *const text = "[case]\nformat = 1\ngame = test\n";
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     READER reader;
     Reader_OpenBuffer(&reader, text, strlen(text), "case.ini");
     CASE_MANIFEST read = { .frames = 9 };
@@ -153,7 +153,7 @@ TEST(a_manifest_without_a_choice_is_rejected)
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         ARENA arena;
-        Arena_Init(&arena, "test", M_ARENA_SIZE);
+        Arena_Create(&arena, "test", M_ARENA_SIZE);
         READER reader;
         Reader_OpenBuffer(&reader, texts[i], strlen(texts[i]), "case.ini");
         CASE_MANIFEST read;
@@ -183,7 +183,7 @@ TEST(a_bad_staging_step_is_rejected)
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         ARENA arena;
-        Arena_Init(&arena, "test", M_ARENA_SIZE);
+        Arena_Create(&arena, "test", M_ARENA_SIZE);
         READER reader;
         Reader_OpenBuffer(&reader, texts[i], strlen(texts[i]), "case.ini");
         CASE_MANIFEST read;

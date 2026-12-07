@@ -16,7 +16,7 @@ static ARENA m_Arena;
 static const JSON_VALUE *M_Parse(const char *const text)
 {
     if (m_Arena.base == nullptr) {
-        Arena_Init(&m_Arena, "json test", 1 << 20);
+        Arena_Create(&m_Arena, "json test", 1 << 20);
     }
     return TestJson_Parse(Arena_Allocator(&m_Arena), text);
 }

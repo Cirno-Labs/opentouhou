@@ -18,4 +18,4 @@ RESULT Deflate_Open(
     DEFLATE_INDEX **index, READER *out);
 
 // Releases an index after every reader that uses it has closed.
-void Deflate_FreeIndex(DEFLATE_INDEX *index);
+void Deflate_Close(DEFLATE_INDEX *index);

@@ -31,7 +31,7 @@ static void M_Case(CASE *const state)
 {
     memset(state, 0, sizeof(*state));
     Th01Test_ResetWorld();
-    Arena_Init(&state->arena, "player", 256 * 1024);
+    Arena_Create(&state->arena, "player", 256 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&state->arena);
     Video_Init(&g_HeapAllocator);
     Hud_Init(a);

@@ -426,7 +426,7 @@ RESULT FontRom_ReadBdf(
     return M_Finish(result, rom, out);
 }
 
-RESULT FontRom_Open(
+RESULT FontRom_Load(
     const char *const name, const char *const half, FONT_ROM **const out)
 {
     *out = nullptr;

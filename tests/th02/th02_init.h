@@ -17,7 +17,7 @@
 
 static inline void TestInit_Begin(void)
 {
-    Arena_Init(&fake_ProgramArena, "scene inits", 1024 * 1024);
+    Arena_Create(&fake_ProgramArena, "scene inits", 1024 * 1024);
     fake_ProgramFiles = Vfs_Create(&g_HeapAllocator);
     uint8_t *const rom = Mem_AllocZ(TEST_INIT_FONT_ROM_SIZE);
     READER reader;

@@ -138,7 +138,7 @@ static RESULT M_Init(VFS *const files, const bool live_output)
     const RESOURCE *const effects = M_Find(DATA_OPENING_PREFIX "/miko.efc");
     FAIL_IF(effects == nullptr, "Missing TH04 resident effect bank");
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Driver.arena);
-    MUST(Pmd_Init(
+    MUST(Pmd_Create(
         effects->effects, m_Driver.board, 0, allocator, &m_Driver.pmd));
     if (live_output) {
         MUST(PmdOutput_Open(allocator, &m_Driver.output));
@@ -219,8 +219,8 @@ RESULT Audio_InitDriver(
     FAIL_IF(
         files == nullptr || board < PMD_BOARD_26 || board > PMD_BOARD_YMF288,
         "Invalid TH04 audio driver configuration");
-    Arena_Init(&m_Driver.arena, "TH04 audio", 16 * 1024 * 1024);
-    Array_Init(&m_Driver.resources, Arena_Allocator(&m_Driver.arena));
+    Arena_Create(&m_Driver.arena, "TH04 audio", 16 * 1024 * 1024);
+    Array_Create(&m_Driver.resources, Arena_Allocator(&m_Driver.arena));
     m_Driver.board = board;
     m_Driver.clock8 = clock8;
     const RESULT result = M_Init(files, live_output);
@@ -234,7 +234,7 @@ void Audio_ShutdownDriver(void)
 {
     Audio_EndProcess();
     PmdOutput_Close(m_Driver.output);
-    AudioLive_Free(m_Driver.beep_output);
+    AudioLive_Destroy(m_Driver.beep_output);
     Arena_Free(&m_Driver.arena);
     memset(&m_Driver, 0, sizeof(m_Driver));
 }

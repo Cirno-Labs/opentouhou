@@ -166,7 +166,7 @@ static void M_CheckInked(const DRAW_TEXT_FONT *const font)
 
 static void M_Setup(ARENA *const arena)
 {
-    Arena_Init(arena, "text test", 1024 * 1024);
+    Arena_Create(arena, "text test", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Th01Test_Fill(3);
 }
@@ -221,7 +221,7 @@ static int32_t M_Measure(
 TEST(bitmap_loading_sorts_copies_and_preserves_caller_storage)
 {
     ARENA arena;
-    Arena_Init(&arena, "glyphs", 4096);
+    Arena_Create(&arena, "glyphs", 4096);
     DRAW_TEXT_GLYPH glyphs[] = {
         { .code_point = 0x3042, .rows = { 0x8001 }, .width = 16 },
         { .code_point = 'A', .rows = { 0x8100 }, .width = 8 },
@@ -244,7 +244,7 @@ TEST(bitmap_loading_sorts_copies_and_preserves_caller_storage)
 TEST(invalid_bitmap_records_leave_no_caller_allocations)
 {
     ARENA arena;
-    Arena_Init(&arena, "invalid glyphs", 4096);
+    Arena_Create(&arena, "invalid glyphs", 4096);
     DRAW_TEXT_FONT font;
     DRAW_TEXT_GLYPH glyphs[2] = {
         { .code_point = 'A', .width = 8 },
@@ -525,7 +525,7 @@ TEST(code_points_without_a_cell_are_cached_blank)
     FONT_ROM *const rom = M_TestRom();
     const TEXT_FONT text_font = { rom };
     ARENA arena;
-    Arena_Init(&arena, "blank glyphs", 4096);
+    Arena_Create(&arena, "blank glyphs", 4096);
     DRAW_TEXT_FONT font;
     CHECK(IS_OK(
         Fonts_LoadText(&text_font, "ⅰé亜", Arena_Allocator(&arena), &font)));
@@ -543,7 +543,7 @@ TEST(code_points_without_a_cell_are_cached_blank)
 TEST(rom_load_validation_does_not_allocate_from_the_caller)
 {
     ARENA arena;
-    Arena_Init(&arena, "failed font", 4096);
+    Arena_Create(&arena, "failed font", 4096);
     DRAW_TEXT_FONT font;
     CHECK(!Result_Ignore(
         Fonts_LoadText(nullptr, "A", Arena_Allocator(&arena), &font)));
@@ -596,7 +596,7 @@ TEST(built_in_shinonome_inks_every_code_point_that_th01_draws)
     Mem_Free(full);
     Mem_Free(half);
     ARENA arena;
-    Arena_Init(&arena, "drawn glyphs", 1024 * 1024);
+    Arena_Create(&arena, "drawn glyphs", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&arena);
     DRAW_TEXT_FONT font;
     CHECK(IS_OK(Hud_LoadFont(&text_font, allocator, &font)));

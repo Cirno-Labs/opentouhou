@@ -16,9 +16,9 @@ RESULT AudioJob_CheckReader(const READER *const reader)
 
 void AudioJob_Close(AUDIO_JOB *const job)
 {
-    AudioDecoder_Free(job->decoder);
+    AudioDecoder_Close(job->decoder);
     job->decoder = nullptr;
-    AudioResampler_Free(job->resampler);
+    AudioResampler_Destroy(job->resampler);
     job->resampler = nullptr;
     job->output_count = 0;
     job->output_offset = 0;
@@ -44,7 +44,7 @@ RESULT AudioJob_Open(AUDIO_JOB *const job)
     } else {
         MUST(AudioDecoder_Open(&job->reader, &job->decoder));
     }
-    MUST(AudioResampler_Open(
+    MUST(AudioResampler_Create(
         AudioDecoder_GetInfo(job->decoder).sample_rate, &job->resampler));
     job->opened = true;
     return OK;

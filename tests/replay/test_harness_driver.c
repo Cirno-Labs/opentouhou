@@ -274,7 +274,7 @@ TEST(a_capture_replays_to_a_match)
         .file_count = 2,
         .note = "test",
     };
-    Array_Init(&capture.shots.frames, &g_HeapAllocator);
+    Array_Create(&capture.shots.frames, &g_HeapAllocator);
     Array_Append(&capture.shots.frames, 1u);
     capture.shots.every = 4;
     CHECK(!M_Run(&port, &capture));
@@ -298,7 +298,7 @@ TEST(a_capture_replays_to_a_match)
         .out_dir = replay_dir,
         .against_dir = capture_dir,
     };
-    Array_Init(&replay.shots.frames, &g_HeapAllocator);
+    Array_Create(&replay.shots.frames, &g_HeapAllocator);
     Array_Append(&replay.shots.frames, 1u);
     replay.shots.every = 4;
     CHECK(!M_Run(&port, &replay));
@@ -533,7 +533,7 @@ TEST(a_command_line_gives_every_option)
         "/x/a=b.rpy", "--file",  "/y=c/d",   "--headless", nullptr,
     };
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     RUN run;
     CHECK(M_Parse(args, &arena, &run));
     CHECK_EQ_INT(run.role, RUN_CAPTURE);
@@ -586,7 +586,7 @@ TEST(a_replay_against_another_run_differs_by_its_shots)
         first,  "--shots", "1,4",     "--against", "",   nullptr,
     };
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     RUN replay;
     args[9] = nullptr;
     CHECK(M_Parse(args, &arena, &replay));
@@ -648,7 +648,7 @@ TEST(a_command_line_must_fit_its_role)
     };
     for (size_t i = 0; i < ARRAY_SIZE(lines); i++) {
         ARENA arena;
-        Arena_Init(&arena, "test", M_ARENA_SIZE);
+        Arena_Create(&arena, "test", M_ARENA_SIZE);
         RUN run;
         CHECK(!M_Parse(lines[i], &arena, &run));
         Arena_Free(&arena);
@@ -815,7 +815,7 @@ static uint32_t M_Draws(
         .headless = headless,
         .fast = fast,
     };
-    Array_Init(&replay.shots.frames, &g_HeapAllocator);
+    Array_Create(&replay.shots.frames, &g_HeapAllocator);
     for (uint32_t frame = 0; frame < 32; frame++) {
         if ((shots >> frame & 1) != 0) {
             Array_Append(&replay.shots.frames, frame);
@@ -894,7 +894,7 @@ TEST(a_shot_list_can_come_from_a_file)
         "--out", "/o",     "--shots",  spec,     nullptr,
     };
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     RUN run;
     CHECK(M_Parse(args, &arena, &run));
     CHECK_EQ_INT(run.shots.frames.count, 2);

@@ -46,7 +46,7 @@ float Font_GetEmSize(const FONT *font);
 RESULT Font_SetEmToCell(FONT *font);
 
 // Frees font and its fallback.
-void Font_Free(FONT *font);
+void Font_Close(FONT *font);
 
 // Give the other parts of core/text what they draw with: the SDL_ttf font
 // that shapes the text, the FreeType face that rasterizes it as GDI does,

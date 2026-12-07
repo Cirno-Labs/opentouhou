@@ -63,7 +63,7 @@ TEST(packed_patterns_conversion_range_failure_and_retained_tail)
     }
     bytes[32 + 2 * 128 + 2] = 0xf0;
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     PATTERN_BANK raw;
@@ -101,7 +101,7 @@ TEST(packed_patterns_empty_conversion_and_invalid_inputs)
     uint8_t bytes[32 + 128];
     size_t size = M_Bfnt(bytes, 16, 16, 1);
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     READER reader;
     PATTERN_BANK bank;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
@@ -167,7 +167,7 @@ TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
     }
     bytes[80] = 0x12;
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     Palette_Init(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     READER reader;
@@ -208,7 +208,7 @@ TEST(cdg_layouts_orientation_and_lifetime)
 {
     for (uint8_t layout = 0; layout <= 2; layout++) {
         ARENA memory;
-        Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+        Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
         uint8_t bytes[96];
         const size_t size = M_Cdg(bytes, layout);
         READER reader;
@@ -240,7 +240,7 @@ TEST(cdg_truncation_and_invalid_geometry_allocate_nothing)
     uint8_t bytes[96];
     const size_t size = M_Cdg(bytes, CDG_ALPHA_COLORS);
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     for (size_t length = 0; length < size; length++) {
         READER reader;
         Reader_OpenBuffer(&reader, bytes, length, nullptr);
@@ -276,7 +276,7 @@ TEST(mpn_planes_palette_truncation_and_trailing_bytes)
     bytes[54 + 64 + 30] = 0x40;
     bytes[54 + 96 + 31] = 0x01;
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     for (size_t length = 0; length < 182; length++) {
         READER reader;
         Reader_OpenBuffer(&reader, bytes, length, nullptr);
@@ -364,7 +364,7 @@ TEST(picture_load_and_truncated_stream)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     PI_IMAGE image;
     CHECK(Result_Ignore(
         Pictures_Load(files, "TEST.PI", Arena_Allocator(&memory), &image)));

@@ -120,7 +120,7 @@ TEST(graphics_present_both_pages_split_scroll_hidden_tail_and_palette_changes)
         return;
     }
     ARENA arena;
-    Arena_Init(&arena, "presenter graphics", 1024 * 1024);
+    Arena_Create(&arena, "presenter graphics", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     M_Pages();
     CHECK(Result_Ignore(Present_Init()));
@@ -182,7 +182,7 @@ TEST(text_overlay_keeps_digital_colors_blink_and_gaiji)
         return;
     }
     ARENA arena;
-    Arena_Init(&arena, "presenter text", 1024 * 1024);
+    Arena_Create(&arena, "presenter text", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     M_Pages();
     CHECK(Result_Ignore(Present_Init()));

@@ -19,7 +19,7 @@ static ARENA m_Arena;
 static const ALLOCATOR *M_Arena(void)
 {
     if (m_Arena.base == nullptr) {
-        Arena_Init(&m_Arena, "json test", 16 << 20);
+        Arena_Create(&m_Arena, "json test", 16 << 20);
     }
     return Arena_Allocator(&m_Arena);
 }
@@ -181,8 +181,8 @@ TEST(merge_handles_large_objects)
     // to 2999, with the source's values marked by a minus sign.
     TEST_JSON_TEXT target_text;
     TEST_JSON_TEXT source_text;
-    Array_Init(&target_text, &g_HeapAllocator);
-    Array_Init(&source_text, &g_HeapAllocator);
+    Array_Create(&target_text, &g_HeapAllocator);
+    Array_Create(&source_text, &g_HeapAllocator);
     TestJson_Append(&target_text, "{");
     TestJson_Append(&source_text, "{");
     for (int32_t i = 0; i < 2000; i++) {

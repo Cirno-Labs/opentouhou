@@ -221,8 +221,8 @@ PATCH_STRINGS *Patch_LoadStrings(
     const PATCH_STACK *const stack, const uint32_t image_base)
 {
     PATCH_STRINGS *const strings = Mem_AllocZ(sizeof(*strings));
-    Arena_Init(&strings->arena, "patch strings", M_ARENA_CAPACITY);
-    HashMap_Init(&strings->locations, &g_HeapAllocator);
+    Arena_Create(&strings->arena, "patch strings", M_ARENA_CAPACITY);
+    HashMap_Create(&strings->locations, &g_HeapAllocator);
     const ALLOCATOR *const allocator = Arena_Allocator(&strings->arena);
     Json_BuildIndex(
         Patch_LoadJson(stack, PATCH_ROOT, "stringdefs.js", allocator),
@@ -296,7 +296,7 @@ bool Patch_SameConversions(const char *const a, const char *const b)
 char *Patch_PlainText(const char *const text)
 {
     M_TEXT out;
-    Array_Init(&out, &g_HeapAllocator);
+    Array_Create(&out, &g_HeapAllocator);
     M_AppendPlain(&out, text, strlen(text));
     Array_Append(&out, '\0');
     char *const result = Str_Dup(out.items);

@@ -14,7 +14,7 @@ typedef struct {
 static int32_t M_Use(void)
 {
     HASH_MAP(int32_t, FONT) fonts;
-    HashMap_Init(&fonts, &g_HeapAllocator);
+    HashMap_Create(&fonts, &g_HeapAllocator);
 #ifdef BREAK
     SPRITE *const value = HashMap_GetOrPut(&fonts, 1);
     const int32_t result = value->id;

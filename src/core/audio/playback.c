@@ -160,7 +160,7 @@ RESULT AudioPlayback_SetLoop(
     return OK;
 }
 
-void AudioPlayback_Free(AUDIO_PLAYBACK *const playback)
+void AudioPlayback_Destroy(AUDIO_PLAYBACK *const playback)
 {
     if (playback == nullptr) {
         return;
@@ -171,7 +171,7 @@ void AudioPlayback_Free(AUDIO_PLAYBACK *const playback)
         link = &(*link)->next;
     }
     *link = playback->next;
-    AudioSample_Release(playback->sample);
+    AudioSample_Drop(playback->sample);
     Audio_Unlock();
     Mem_Free(playback);
 }
@@ -183,7 +183,7 @@ void AudioPlayback_MixAll(float *const out, const uint32_t frames)
     }
 }
 
-void AudioPlayback_FreeAll(void)
+void AudioPlayback_DestroyAll(void)
 {
     while (m_Playbacks != nullptr) {
         AUDIO_PLAYBACK *const playback = m_Playbacks;

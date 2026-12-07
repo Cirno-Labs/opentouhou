@@ -105,7 +105,7 @@ TEST(loads_generated_opening_assets_and_keeps_pixels_after_the_files_close)
     TEXT_FONT font;
     M_Font(&font);
     ARENA arena;
-    Arena_Init(&arena, "opening asset test", 2 * 1024 * 1024);
+    Arena_Create(&arena, "opening asset test", 2 * 1024 * 1024);
     TITLE_ASSETS assets;
     CHECK(Result_Ignore(
         TitleAssets_Load(files, &font, Arena_Allocator(&arena), &assets)));
@@ -141,7 +141,7 @@ TEST(rejects_incompatible_scene_geometry_and_missing_font_with_group_cleanup)
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
         ARENA arena;
-        Arena_Init(&arena, "invalid opening assets", 2 * 1024 * 1024);
+        Arena_Create(&arena, "invalid opening assets", 2 * 1024 * 1024);
         TITLE_ASSETS assets;
         CHECK(!Result_Ignore(
             TitleAssets_Load(files, &font, Arena_Allocator(&arena), &assets)));
@@ -197,7 +197,7 @@ TEST(loads_generated_stage_pictures_and_padded_unicode_before_simulation)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
     ARENA arena;
-    Arena_Init(&arena, "stage intro assets", 8 * 1024 * 1024);
+    Arena_Create(&arena, "stage intro assets", 8 * 1024 * 1024);
     STAGE_INTRO_ASSETS assets;
     CHECK(Result_Ignore(
         StageIntroAssets_Load(files, &font, Arena_Allocator(&arena), &assets)));
@@ -231,7 +231,7 @@ TEST(rejects_incompatible_stage_picture_number_bank_and_missing_picture)
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
         ARENA arena;
-        Arena_Init(&arena, "invalid stage assets", 8 * 1024 * 1024);
+        Arena_Create(&arena, "invalid stage assets", 8 * 1024 * 1024);
         STAGE_INTRO_ASSETS assets;
         CHECK(!Result_Ignore(StageIntroAssets_Load(
             files, &font, Arena_Allocator(&arena), &assets)));

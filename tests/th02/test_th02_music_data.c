@@ -34,7 +34,7 @@ static PMD *M_Driver(const ALLOCATOR *const allocator)
     CHECK(Result_Ignore(PmdData_LoadEffects(&reader, allocator, &bank)));
     Reader_Close(&reader);
     PMD *pmd;
-    CHECK(Result_Ignore(Pmd_Init(bank, PMD_BOARD_86, 200, allocator, &pmd)));
+    CHECK(Result_Ignore(Pmd_Create(bank, PMD_BOARD_86, 200, allocator, &pmd)));
     return pmd;
 }
 
@@ -112,7 +112,7 @@ TEST(owns_sliced_record_shared_starts_and_voices)
     CHECK_EQ_INT(music->rhythm_count, 2);
     CHECK_EQ_INT(music->instrument_count, 3);
     ARENA playback;
-    Arena_Init(&playback, "loaded song playback", 4 * 1024 * 1024);
+    Arena_Create(&playback, "loaded song playback", 4 * 1024 * 1024);
     PMD *const pmd = M_Driver(Arena_Allocator(&playback));
     Pmd_Load(pmd, music);
     Pmd_Start(pmd);
@@ -202,7 +202,7 @@ TEST(whole_music_cache_survives_namespace_closure_and_failed_load)
     VFS *files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
     ARENA arena;
-    Arena_Init(&arena, "song assets", 4 * 1024 * 1024);
+    Arena_Create(&arena, "song assets", 4 * 1024 * 1024);
     MUSIC_ASSETS assets;
     CHECK(!Result_Ignore(
         Data_LoadMusic(files, Arena_Allocator(&arena), &assets)));

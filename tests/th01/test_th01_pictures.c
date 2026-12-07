@@ -151,7 +151,7 @@ TEST(decodes_all_colors_and_keeps_opaque_zero_separate_from_skips)
     const uint8_t planes[] = { 0x55, 0x33, 0x0f, 0, 0x55, 0x33, 0x0f, 0xff };
     const GRZ_BUILDER frame = M_Frame(1, &rle, planes, sizeof(planes));
     ARENA arena;
-    Arena_Init(&arena, "grx colors", M_CAPACITY);
+    Arena_Create(&arena, "grx colors", M_CAPACITY);
     GRX image;
     CHECK(Result_Log(M_LoadFrame(&frame, &arena, &image), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(image.stream_count, 1);
@@ -178,7 +178,7 @@ TEST(zero_count_run_skips_one_cell_without_reading_a_command)
     const uint8_t planes[] = { 0xff, 0, 0, 0 };
     const GRZ_BUILDER frame = M_Frame(1, &rle, planes, sizeof(planes));
     ARENA arena;
-    Arena_Init(&arena, "grx zero run", M_CAPACITY);
+    Arena_Create(&arena, "grx zero run", M_CAPACITY);
     GRX image;
     CHECK(Result_Log(M_LoadFrame(&frame, &arena, &image), LOG_LEVEL_ERROR));
     for (int32_t i = 0; i < 8; i++) {
@@ -200,7 +200,7 @@ TEST(nonzero_runs_include_the_common_final_put_or_skip)
     };
     const GRZ_BUILDER frame = M_Frame(1, &rle, planes, sizeof(planes));
     ARENA arena;
-    Arena_Init(&arena, "grx runs", M_CAPACITY);
+    Arena_Create(&arena, "grx runs", M_CAPACITY);
     GRX image;
     CHECK(Result_Log(M_LoadFrame(&frame, &arena, &image), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(image.pixels[0], 1);
@@ -221,7 +221,7 @@ TEST(streams_share_coverage_but_keep_independent_planar_data)
     const uint8_t planes[] = { 0xff, 0, 0, 0, 0, 0, 0, 0xff };
     const GRZ_BUILDER frame = M_Frame(2, &rle, planes, 4);
     ARENA arena;
-    Arena_Init(&arena, "grx streams", M_CAPACITY);
+    Arena_Create(&arena, "grx streams", M_CAPACITY);
     GRX image;
     CHECK(Result_Log(M_LoadFrame(&frame, &arena, &image), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(image.stream_count, 2);
@@ -242,7 +242,7 @@ TEST(clips_long_final_runs_to_the_visible_frame)
     const uint8_t planes[] = { 0, 0xff, 0xff, 0xff };
     const GRZ_BUILDER frame = M_Frame(1, &rle, planes, sizeof(planes));
     ARENA arena;
-    Arena_Init(&arena, "grx edge", M_CAPACITY);
+    Arena_Create(&arena, "grx edge", M_CAPACITY);
     GRX image;
     CHECK(Result_Log(M_LoadFrame(&frame, &arena, &image), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(image.coverage[M_PIXELS - 9], 0);
@@ -261,7 +261,7 @@ TEST(loads_unordered_and_duplicate_frame_offsets)
     M_SetDword(&file, 8, second_offset);
     M_SetDword(&file, 12, 96);
     ARENA arena;
-    Arena_Init(&arena, "grz offsets", M_CAPACITY);
+    Arena_Create(&arena, "grz offsets", M_CAPACITY);
     GRZ images;
     CHECK(Result_Log(M_Load(&file, &arena, &images), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(images.count, 2);
@@ -285,7 +285,7 @@ TEST(supports_sixteen_frames_and_sixteen_streams)
     }
     const GRZ_BUILDER file = M_Container(frames, 16);
     ARENA arena;
-    Arena_Init(&arena, "grz capacities", M_CAPACITY);
+    Arena_Create(&arena, "grz capacities", M_CAPACITY);
     GRZ images;
     CHECK(Result_Log(M_Load(&file, &arena, &images), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(images.count, 16);
@@ -305,7 +305,7 @@ TEST(rejects_every_truncated_container_prefix_without_using_the_arena)
     const GRZ_BUILDER frame = M_OneCell(planes);
     const GRZ_BUILDER file = M_Container(&frame, 1);
     ARENA arena;
-    Arena_Init(&arena, "grz truncated", M_CAPACITY);
+    Arena_Create(&arena, "grz truncated", M_CAPACITY);
     for (size_t size = 0; size < file.size; size++) {
         READER reader;
         Reader_OpenBuffer(&reader, file.bytes, size, nullptr);
@@ -329,7 +329,7 @@ TEST(rejects_invalid_container_counts_sizes_and_offsets)
         'X', 0, 17, 95, 0xffffffff, 95, 0x7fffffff, 0xffffffff, 'X', 0, 17, 16,
     };
     ARENA arena;
-    Arena_Init(&arena, "grz invalid", M_CAPACITY);
+    Arena_Create(&arena, "grz invalid", M_CAPACITY);
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
         GRZ_BUILDER file = valid;
         if (offsets[i] == 8 || offsets[i] == 72) {
@@ -355,7 +355,7 @@ TEST(rejects_short_rle_planar_and_late_frames_without_partial_results)
     const GRZ_BUILDER short_planar = M_Frame(1, &rle, planes, 3);
     const GRZ_BUILDER valid = M_Frame(1, &rle, planes, 4);
     ARENA arena;
-    Arena_Init(&arena, "grz short streams", M_CAPACITY);
+    Arena_Create(&arena, "grz short streams", M_CAPACITY);
     GRX image;
     CHECK(!Result_Ignore(M_LoadFrame(&short_rle, &arena, &image)));
     M_CheckEmpty(&image);
@@ -394,7 +394,7 @@ TEST(keeps_container_relative_offsets_and_trailing_reader_data)
     Reader_OpenBuffer(&reader, file.bytes, file.size, nullptr);
     Reader_Skip(&reader, sizeof(prefix));
     ARENA arena;
-    Arena_Init(&arena, "grz reader range", M_CAPACITY);
+    Arena_Create(&arena, "grz reader range", M_CAPACITY);
     GRZ images;
     CHECK(Result_Log(
         Pictures_LoadGrz(&reader, Arena_Allocator(&arena), &images),
@@ -439,7 +439,7 @@ TEST(results_outlive_readers_and_share_the_asset_arena)
     const uint8_t planes[] = { 0xff, 0, 0, 0 };
     GRZ_BUILDER frame = M_OneCell(planes);
     ARENA arena;
-    Arena_Init(&arena, "grz lifetime", M_CAPACITY);
+    Arena_Create(&arena, "grz lifetime", M_CAPACITY);
     READER reader;
     Reader_OpenBuffer(&reader, frame.bytes, frame.size, nullptr);
     GRX first;

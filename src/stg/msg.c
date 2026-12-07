@@ -174,7 +174,7 @@ static RESULT M_Read(
     return OK;
 }
 
-RESULT Msg_Read(
+RESULT Msg_Load(
     READER *const reader, const MSG_LIMITS *const limits, MSG_FILE *const out)
 {
     memset(out, 0, sizeof(*out));

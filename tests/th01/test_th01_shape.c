@@ -9,7 +9,7 @@
 TEST(arc_cache_boundaries_and_defined_first_restore)
 {
     ARENA arena;
-    Arena_Init(&arena, "shape", 1024 * 1024);
+    Arena_Create(&arena, "shape", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Shape_EllipseArcPut(100, 100, 16, 16, 7, 64, 0, 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 116, 100), 0);

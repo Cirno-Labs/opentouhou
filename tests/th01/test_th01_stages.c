@@ -25,7 +25,7 @@ static void *M_Alloc(void *const context, const size_t size)
 static ALLOCATOR M_Init(STORAGE *const storage)
 {
     *storage = (STORAGE) {};
-    Arena_Init(&storage->arena, "Stage layouts", 65536);
+    Arena_Create(&storage->arena, "Stage layouts", 65536);
     return (ALLOCATOR) { .alloc = M_Alloc, .context = storage };
 }
 

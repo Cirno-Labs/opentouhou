@@ -52,7 +52,7 @@ RESULT Present_Init(void)
 void Present_Shutdown(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Layers); i++) {
-        GfxTexture_Free(m_Layers[i]);
+        GfxTexture_Destroy(m_Layers[i]);
         Mem_Free(m_Pixels[i]);
     }
     memset(m_Layers, 0, sizeof(m_Layers));

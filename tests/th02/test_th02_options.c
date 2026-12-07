@@ -32,7 +32,7 @@ static void M_Init(
     TestVSync_Set(0, 0, 0);
     TestTram_Init();
     memset(f, 0, sizeof(*f));
-    Arena_Init(&f->arena, "Options test", 1024 * 1024);
+    Arena_Create(&f->arena, "Options test", 1024 * 1024);
     Video_Init(Arena_Allocator(&f->arena));
     TestVideo_Fill(0, 9);
     TestVideo_Fill(1, 6);

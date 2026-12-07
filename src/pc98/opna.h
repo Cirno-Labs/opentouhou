@@ -26,7 +26,7 @@ typedef void (*OPNA_TIMER_CALLBACK)(
 // register operations and Render. Initialize instances serially: the backend
 // builds shared immutable lookup tables on first initialization. An instance
 // must have one owner; do not call it from concurrent threads.
-OPNA *Opna_Init(
+OPNA *Opna_Create(
     const ALLOCATOR *allocator, OPNA_TIMER_CALLBACK callback, void *context);
 void Opna_Reset(OPNA *chip);
 

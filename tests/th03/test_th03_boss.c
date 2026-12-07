@@ -64,7 +64,7 @@ static void M_Begin(const uint8_t character)
 
 static void M_Images(ARENA *const arena)
 {
-    Arena_Init(arena, "Boss images", 2 * 1024 * 1024);
+    Arena_Create(arena, "Boss images", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     memset(&m_Extra, 0, sizeof(m_Extra));
     m_Extra.width = 320;

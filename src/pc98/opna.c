@@ -127,7 +127,7 @@ static void M_AdvanceTo(OPNA *const chip, const uint64_t end)
     }
 }
 
-OPNA *Opna_Init(
+OPNA *Opna_Create(
     const ALLOCATOR *const allocator, const OPNA_TIMER_CALLBACK callback,
     void *const context)
 {

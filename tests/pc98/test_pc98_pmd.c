@@ -64,7 +64,7 @@ static void M_InitEffectStreamBoard(
     const uint8_t initial_timer_b, const PMD_BOARD board)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "PMD test", 4 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "PMD test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     uint8_t song[129] = {};
     for (size_t i = 0; i < 11; i++) {
@@ -106,7 +106,7 @@ static void M_InitEffectStreamBoard(
     fixture->effects = bank;
     Reader_Close(&reader);
     CHECK(Result_Ignore(
-        Pmd_Init(bank, board, initial_timer_b, allocator, &fixture->pmd)));
+        Pmd_Create(bank, board, initial_timer_b, allocator, &fixture->pmd)));
     Pmd_Load(fixture->pmd, fixture->song);
     Pmd_Start(fixture->pmd);
 }
@@ -331,7 +331,7 @@ TEST(missing_effects_fail_before_allocating_a_driver)
     allocator.allocations_left = 0;
     PMD *pmd;
     CHECK(!Result_Ignore(
-        Pmd_Init(nullptr, PMD_BOARD_26, 200, &allocator.allocator, &pmd)));
+        Pmd_Create(nullptr, PMD_BOARD_26, 200, &allocator.allocator, &pmd)));
     CHECK(pmd == nullptr);
     CHECK_EQ_INT(allocator.live_blocks, 0);
 }

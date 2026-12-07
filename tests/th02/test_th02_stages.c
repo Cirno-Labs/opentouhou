@@ -78,7 +78,7 @@ TEST(loads_signed_formations_shared_scripts_and_unsorted_schedule_rows)
     uint8_t bytes[M_SIZE];
     M_File(bytes);
     ARENA arena;
-    Arena_Init(&arena, "stage data test", 32768);
+    Arena_Create(&arena, "stage data test", 32768);
     STAGE_DATA data;
     const bool loaded = Result_Log(
         M_Load(bytes, sizeof(bytes), &arena, &data), LOG_LEVEL_ERROR);
@@ -136,7 +136,7 @@ TEST(uses_the_dos_length_and_leaves_outer_trailing_bytes_unread)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     ARENA arena;
-    Arena_Init(&arena, "stage data test", 32768);
+    Arena_Create(&arena, "stage data test", 32768);
     STAGE_DATA data;
     CHECK(Result_Log(
         Stages_Load(&reader, Arena_Allocator(&arena), &data), LOG_LEVEL_ERROR));
@@ -152,7 +152,7 @@ TEST(reports_missing_whole_schedule_rows_without_inventing_contents)
     M_File(bytes);
     M_U16(bytes + 74, 6);
     ARENA arena;
-    Arena_Init(&arena, "stage data test", 32768);
+    Arena_Create(&arena, "stage data test", 32768);
     STAGE_DATA data;
     const bool loaded = Result_Log(
         M_Load(bytes, sizeof(bytes), &arena, &data), LOG_LEVEL_ERROR);
@@ -170,7 +170,7 @@ TEST(rejects_all_truncated_file_prefixes_without_arena_allocations)
     uint8_t bytes[M_SIZE];
     M_File(bytes);
     ARENA arena;
-    Arena_Init(&arena, "stage data test", 32768);
+    Arena_Create(&arena, "stage data test", 32768);
     for (size_t size = 0; size < sizeof(bytes); size++) {
         STAGE_DATA data;
         CHECK(!Result_Ignore(M_Load(bytes, size, &arena, &data)));
@@ -189,7 +189,7 @@ TEST(rejects_invalid_counts_indices_references_and_partial_rows)
         321, 0xffff, 16, 129, 0xffff, 1, 0xffff, 2, M_SIZE - 5,
     };
     ARENA arena;
-    Arena_Init(&arena, "stage data test", 32768);
+    Arena_Create(&arena, "stage data test", 32768);
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
         uint8_t bytes[M_SIZE];
         M_File(bytes);
@@ -211,7 +211,7 @@ TEST(rejects_invalid_counts_indices_references_and_partial_rows)
 TEST(accepts_64_script_bytes_and_rejects_longer_or_unterminated_scripts)
 {
     ARENA arena;
-    Arena_Init(&arena, "stage data test", 32768);
+    Arena_Create(&arena, "stage data test", 32768);
     for (size_t length = 64; length <= 65; length++) {
         uint8_t bytes[128] = {};
         const size_t size = 4 + 2 + 2 + 28 + length + 1 + 2;
@@ -249,7 +249,7 @@ TEST(enforces_the_inline_script_table_limit)
     position += 2;
     M_U32(bytes, (uint32_t)position - 4);
     ARENA arena;
-    Arena_Init(&arena, "stage data test", 32768);
+    Arena_Create(&arena, "stage data test", 32768);
     STAGE_DATA data;
     CHECK(!Result_Ignore(M_Load(bytes, position, &arena, &data)));
     CHECK_EQ_INT(arena.used, 0);
@@ -260,7 +260,7 @@ TEST(empty_tables_allocate_nothing_from_the_asset_arena)
 {
     uint8_t bytes[10] = { 6 };
     ARENA arena;
-    Arena_Init(&arena, "stage data test", 32768);
+    Arena_Create(&arena, "stage data test", 32768);
     STAGE_DATA data;
     CHECK(Result_Log(
         M_Load(bytes, sizeof(bytes), &arena, &data), LOG_LEVEL_ERROR));

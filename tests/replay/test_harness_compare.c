@@ -45,7 +45,7 @@ static void M_Close(M_EXPECTED *const expected)
 TEST(equal_rows_match)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     M_EXPECTED expected;
     M_Expect(&arena, &expected);
     STATE_COMPARE *const compare =
@@ -63,7 +63,7 @@ TEST(equal_rows_match)
 TEST(the_first_difference_keeps_both_rows)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     M_EXPECTED expected;
     M_Expect(&arena, &expected);
     STATE_COMPARE *const compare =
@@ -89,7 +89,7 @@ TEST(the_first_difference_keeps_both_rows)
 TEST(a_list_hash_differs_in_the_running_hash_and_at_the_check)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     M_EXPECTED expected;
     M_Expect(&arena, &expected);
     STATE_COMPARE *const compare =
@@ -114,7 +114,7 @@ TEST(a_list_hash_differs_in_the_running_hash_and_at_the_check)
 TEST(missing_rows_differ)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", M_ARENA_SIZE);
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
     M_EXPECTED expected;
     M_Expect(&arena, &expected);
     STATE_COMPARE *const compare =

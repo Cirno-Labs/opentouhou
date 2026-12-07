@@ -104,7 +104,7 @@ static RESULT M_ReadShotList(char *text, SHOTS *const out)
 static RESULT M_ReadShots(
     const char *const spec, ARENA *const arena, SHOTS *const out)
 {
-    Array_Init(&out->frames, Arena_Allocator(arena));
+    Array_Create(&out->frames, Arena_Allocator(arena));
     out->every = 0;
     if (spec == nullptr || spec[0] == '\0') {
         return OK;

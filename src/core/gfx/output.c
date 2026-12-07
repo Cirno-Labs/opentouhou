@@ -25,7 +25,7 @@ void Gfx_Shutdown(void)
         return;
     }
     Gfx_StopDraw();
-    GfxTexture_FreeHandles(backend);
+    GfxTexture_DestroyHandles(backend);
     backend->shutdown();
 }
 

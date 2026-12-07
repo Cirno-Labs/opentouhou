@@ -19,12 +19,12 @@ typedef struct {
 static void M_Begin(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "TH03 audio test", 4 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "TH03 audio test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     CHECK(Result_Ignore(TestSound_Load(allocator, &fixture->songs)));
-    CHECK(Result_Ignore(Pmd_Init(
+    CHECK(Result_Ignore(Pmd_Create(
         fixture->songs.effects, PMD_BOARD_86, 0, allocator, &fixture->actual)));
-    CHECK(Result_Ignore(Pmd_Init(
+    CHECK(Result_Ignore(Pmd_Create(
         fixture->songs.effects, PMD_BOARD_86, 0, allocator,
         &fixture->expected)));
     Audio_InitEffects(fixture->actual);

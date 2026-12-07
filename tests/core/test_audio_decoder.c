@@ -81,7 +81,7 @@ TEST(mono_duplicates_at_source_rate)
     M_CheckSamples(decoder, 0, 777, 1);
     CHECK(Result_Log(AudioDecoder_Seek(decoder, 555), LOG_LEVEL_ERROR));
     M_CheckSamples(decoder, 555, 777, 1);
-    AudioDecoder_Free(decoder);
+    AudioDecoder_Close(decoder);
     Reader_Close(&reader);
 }
 
@@ -102,7 +102,7 @@ TEST(stereo_and_repeated_seeks_preserve_samples)
         M_CheckSamples(decoder, (uint32_t)positions[i], 1234, 2);
     }
     CHECK(!Result_Ignore(AudioDecoder_Seek(decoder, 1235)));
-    AudioDecoder_Free(decoder);
+    AudioDecoder_Close(decoder);
     Reader_Close(&reader);
 }
 
@@ -113,5 +113,5 @@ TEST(rejects_unknown_audio)
     AUDIO_DECODER *decoder = nullptr;
     CHECK(!Result_Ignore(AudioDecoder_Open(&reader, &decoder)));
     CHECK(decoder == nullptr);
-    AudioDecoder_Free(decoder);
+    AudioDecoder_Close(decoder);
 }

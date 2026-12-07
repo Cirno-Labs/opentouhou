@@ -72,7 +72,7 @@ TEST(loads_all_winner_captions_as_unicode_at_the_file_boundary)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
     ARENA arena;
-    Arena_Init(&arena, "winner assets", 2 * 1024 * 1024);
+    Arena_Create(&arena, "winner assets", 2 * 1024 * 1024);
     WINNER_ASSETS assets;
     memset(&fake_Fonts, 0, sizeof(fake_Fonts));
     CHECK(Result_Ignore(
@@ -96,7 +96,7 @@ TEST(rejects_incomplete_banks_palettes_messages_and_cp932_sequences)
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
         ARENA arena;
-        Arena_Init(&arena, "winner assets", 2 * 1024 * 1024);
+        Arena_Create(&arena, "winner assets", 2 * 1024 * 1024);
         WINNER_ASSETS assets;
         memset(&fake_Fonts, 0, sizeof(fake_Fonts));
         CHECK(!Result_Ignore(WinnerAssets_Load(

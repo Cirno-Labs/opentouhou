@@ -261,7 +261,7 @@ void Th01TestBoss_CheckLoad(const BOSS boss, const char *const missing)
     char *const directory = TestDir_Prepare("load");
     Th01TestBoss_WriteFiles(directory);
     ARENA arena;
-    Arena_Init(&arena, "boss", 16 * 1024 * 1024);
+    Arena_Create(&arena, "boss", 16 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&arena);
     VFS *vfs = Th01TestBoss_Mount(directory);
     CHECK(Th01TestBoss_Load(strategy, vfs, a) != nullptr);
@@ -281,7 +281,7 @@ void Th01TestBoss_Begin(
     TH01_TEST_BOSS *const fight, const BOSS boss, const int32_t difficulty)
 {
     *fight = (TH01_TEST_BOSS) {};
-    Arena_Init(&fight->arena, "boss", 16 * 1024 * 1024);
+    Arena_Create(&fight->arena, "boss", 16 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&fight->arena);
     fight->directory = TestDir_Prepare("boss");
     Th01TestBoss_WriteFiles(fight->directory);

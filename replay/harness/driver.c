@@ -280,20 +280,20 @@ RESULT Driver_Open(
         .backend = backend,
         .game = port->game,
     };
-    Arena_Init(&driver->arena, "harness driver", M_ARENA_SIZE);
-    Array_Init(&driver->script.inputs, &g_HeapAllocator);
-    Array_Init(&driver->script.fps, &g_HeapAllocator);
-    Array_Init(&driver->script.dates, &g_HeapAllocator);
-    Array_Init(&driver->script.clocks, &g_HeapAllocator);
-    Array_Init(&driver->script.starts, &g_HeapAllocator);
-    Array_Init(&driver->recorded.inputs, &g_HeapAllocator);
-    Array_Init(&driver->recorded.fps, &g_HeapAllocator);
-    Array_Init(&driver->recorded.dates, &g_HeapAllocator);
-    Array_Init(&driver->recorded.clocks, &g_HeapAllocator);
-    Array_Init(&driver->recorded.starts, &g_HeapAllocator);
-    Array_Init(&driver->steps, Arena_Allocator(&driver->arena));
-    Array_Init(&driver->entries, Arena_Allocator(&driver->arena));
-    Array_Init(&driver->staged, Arena_Allocator(&driver->arena));
+    Arena_Create(&driver->arena, "harness driver", M_ARENA_SIZE);
+    Array_Create(&driver->script.inputs, &g_HeapAllocator);
+    Array_Create(&driver->script.fps, &g_HeapAllocator);
+    Array_Create(&driver->script.dates, &g_HeapAllocator);
+    Array_Create(&driver->script.clocks, &g_HeapAllocator);
+    Array_Create(&driver->script.starts, &g_HeapAllocator);
+    Array_Create(&driver->recorded.inputs, &g_HeapAllocator);
+    Array_Create(&driver->recorded.fps, &g_HeapAllocator);
+    Array_Create(&driver->recorded.dates, &g_HeapAllocator);
+    Array_Create(&driver->recorded.clocks, &g_HeapAllocator);
+    Array_Create(&driver->recorded.starts, &g_HeapAllocator);
+    Array_Create(&driver->steps, Arena_Allocator(&driver->arena));
+    Array_Create(&driver->entries, Arena_Allocator(&driver->arena));
+    Array_Create(&driver->staged, Arena_Allocator(&driver->arena));
     Array_AppendSlice(&driver->staged, port->files, (int32_t)port->file_count);
     driver->row = Arena_AllocArrZ(
         &driver->arena, port->game->column_count + port->game->choice_count,
@@ -727,7 +727,7 @@ static void M_WriteReport(DRIVER *const driver, WRITER *const out)
 static RESULT M_WriteCase(DRIVER *const driver, const ZIP_ENTRY *const state)
 {
     ARRAY(ZIP_ENTRY) entries;
-    Array_Init(&entries, Arena_Allocator(&driver->arena));
+    Array_Create(&entries, Arena_Allocator(&driver->arena));
     Array_Append(&entries, M_Entry(driver, "case.ini", M_WriteManifest));
     Array_Append(&entries, M_Entry(driver, "inputs.txt", M_WriteInputs));
     Array_Append(&entries, *state);

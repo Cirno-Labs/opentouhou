@@ -39,7 +39,7 @@ TEST(loads_campaign_text_as_glyphs_and_resolves_commands_before_playback)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
     ARENA arena;
-    Arena_Init(&arena, "Cutscene assets test", 1024 * 1024);
+    Arena_Create(&arena, "Cutscene assets test", 1024 * 1024);
     TEXT_GLYPH gaiji[256] = {};
     CUTSCENE_ASSETS assets;
     memset(&fake_Fonts, 0, sizeof(fake_Fonts));
@@ -82,7 +82,7 @@ TEST(rejects_missing_stops_unknown_music_and_out_of_range_gaiji)
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
         ARENA arena;
-        Arena_Init(&arena, "Invalid cutscene test", 1024 * 1024);
+        Arena_Create(&arena, "Invalid cutscene test", 1024 * 1024);
         TEXT_GLYPH gaiji[256] = {};
         CUTSCENE_ASSETS assets;
         CHECK(!Result_Ignore(CutsceneAssets_Load(

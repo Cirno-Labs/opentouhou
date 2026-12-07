@@ -53,7 +53,7 @@ TEST(font_text_owns_glyphs_and_rejects_bad_characters)
 {
     TEXT_FONT font = M_Font();
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     FONTS_TEXT text;
     CHECK(Result_Ignore(
         Fonts_LoadText(&font, "Aｱあ", Arena_Allocator(&memory), &text)));

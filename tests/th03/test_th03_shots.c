@@ -35,7 +35,7 @@ static PI_IMAGE M_Circles(ARENA *const arena)
 
 static void M_Init(ARENA *const arena)
 {
-    Arena_Init(arena, "shot fixtures", 1024 * 1024);
+    Arena_Create(arena, "shot fixtures", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Effects_Init();
     Shots_Init();

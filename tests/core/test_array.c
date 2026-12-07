@@ -19,7 +19,7 @@ typedef ARRAY(SPRITE) SPRITE_ARRAY;
 static INT_ARRAY M_Of(const int32_t *const values, const int32_t count)
 {
     INT_ARRAY array;
-    Array_Init(&array, &g_HeapAllocator);
+    Array_Create(&array, &g_HeapAllocator);
     Array_AppendSlice(&array, values, count);
     return array;
 }
@@ -37,7 +37,7 @@ TEST(a_new_array_is_empty_and_allocates_nothing)
     TEST_ALLOCATOR test;
     TestAllocator_Init(&test);
     INT_ARRAY array;
-    Array_Init(&array, &test.allocator);
+    Array_Create(&array, &test.allocator);
     CHECK_EQ_INT(array.count, 0);
     CHECK(array.items == nullptr);
     CHECK_EQ_INT(test.live_blocks, 0);
@@ -49,7 +49,7 @@ TEST(append_keeps_order_through_growth)
     TEST_ALLOCATOR test;
     TestAllocator_Init(&test);
     INT_ARRAY array;
-    Array_Init(&array, &test.allocator);
+    Array_Create(&array, &test.allocator);
     for (int32_t i = 0; i < 1000; i++) {
         Array_Append(&array, i);
     }
@@ -69,7 +69,7 @@ TEST(append_keeps_order_through_growth)
 TEST(struct_items_are_typed)
 {
     SPRITE_ARRAY sprites;
-    Array_Init(&sprites, &g_HeapAllocator);
+    Array_Create(&sprites, &g_HeapAllocator);
     Array_Append(&sprites, ((SPRITE) { .x = 1.5f, .id = 7 }));
     SPRITE *const added = Array_AddOne(&sprites);
     *added = (SPRITE) { .y = 2.0f, .id = 8 };
@@ -144,7 +144,7 @@ TEST(clear_keeps_the_storage)
 TEST(ensure_capacity_grows_only)
 {
     INT_ARRAY array;
-    Array_Init(&array, &g_HeapAllocator);
+    Array_Create(&array, &g_HeapAllocator);
     Array_EnsureCapacity(&array, 100);
     CHECK_EQ_INT(array.capacity, 100);
     Array_EnsureCapacity(&array, 10);
@@ -166,8 +166,8 @@ TEST(free_leaves_a_reusable_array)
 TEST(macro_arguments_are_evaluated_once)
 {
     INT_ARRAY arrays[2];
-    Array_Init(&arrays[0], &g_HeapAllocator);
-    Array_Init(&arrays[1], &g_HeapAllocator);
+    Array_Create(&arrays[0], &g_HeapAllocator);
+    Array_Create(&arrays[1], &g_HeapAllocator);
     int32_t index = 0;
     Array_Append(&arrays[index++], 5);
     CHECK_EQ_INT(index, 1);
@@ -181,9 +181,9 @@ TEST(macro_arguments_are_evaluated_once)
 TEST(an_array_in_an_arena_survives_a_restore)
 {
     ARENA arena;
-    Arena_Init(&arena, "sim", 1 << 16);
+    Arena_Create(&arena, "sim", 1 << 16);
     INT_ARRAY *const array = Arena_Alloc(&arena, sizeof(INT_ARRAY));
-    Array_Init(array, Arena_Allocator(&arena));
+    Array_Create(array, Arena_Allocator(&arena));
     for (int32_t i = 0; i < 10; i++) {
         Array_Append(array, i);
     }

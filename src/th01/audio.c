@@ -42,7 +42,7 @@ RESULT Audio_InitDriver(
 {
     m_Output = nullptr;
     memset(&m_Music, 0, sizeof(m_Music));
-    MUST(Mdrv_Init(songs, song_count, effects, 8, 8, allocator, &m_Driver));
+    MUST(Mdrv_Create(songs, song_count, effects, 8, 8, allocator, &m_Driver));
     if (Audio_IsInitialized()) {
         Result_Log(M_CreateOutput(allocator), LOG_LEVEL_WARNING);
     }
@@ -52,7 +52,7 @@ RESULT Audio_InitDriver(
 void Audio_ShutdownDriver(void)
 {
     if (m_Output != nullptr) {
-        AudioLive_Free(m_Output->input);
+        AudioLive_Destroy(m_Output->input);
     }
     m_Output = nullptr;
     m_Driver = nullptr;

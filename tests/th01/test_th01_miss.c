@@ -49,7 +49,7 @@ static void M_Init(CASE *const state, const int16_t left, const int16_t bombs)
     Input_SenseGame(&both, false);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);
     Input_SenseGame(&both, false);
-    Arena_Init(&state->arena, "miss", 1024 * 1024);
+    Arena_Create(&state->arena, "miss", 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
     memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 2, VIDEO_PAGE_SIZE);

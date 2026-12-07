@@ -131,7 +131,7 @@ static void M_Tick(const INPUT_SAMPLE input)
 
 static void M_Init(ARENA *const arena)
 {
-    Arena_Init(arena, "title test", 4 * 1024 * 1024);
+    Arena_Create(arena, "title test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(arena);
     Video_Init(allocator);
     Wait_BeginApplication();

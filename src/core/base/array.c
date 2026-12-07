@@ -28,7 +28,7 @@ static void M_Grow(
     Array_EnsureCapacityImpl(array, item_size, capacity);
 }
 
-void Array_InitImpl(ARRAY_IMPL *const array, const ALLOCATOR *const allocator)
+void Array_CreateImpl(ARRAY_IMPL *const array, const ALLOCATOR *const allocator)
 {
     *array = (ARRAY_IMPL) { .allocator = allocator };
 }

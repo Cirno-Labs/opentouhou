@@ -68,7 +68,7 @@ TEST(preserves_plane_order_and_independent_coverage)
     const uint8_t colors[8] = { 0, 0, 15, 15, 1, 2, 4, 8 };
     const uint8_t coverage[8] = { 0, 1, 0, 1, 1, 1, 1, 1 };
     ARENA arena;
-    Arena_Init(&arena, "BOS test", 4096);
+    Arena_Create(&arena, "BOS test", 4096);
     BOS sprites;
     CHECK(Result_Log(
         M_Load(bytes, sizeof(bytes), Arena_Allocator(&arena), &sprites),
@@ -92,8 +92,8 @@ TEST(loads_odd_byte_widths_all_frames_and_full_header_ranges)
     };
     ARENA staging;
     ARENA assets;
-    Arena_Init(&staging, "BOS synthetic", 1024 * 1024);
-    Arena_Init(&assets, "BOS assets", 2 * 1024 * 1024);
+    Arena_Create(&staging, "BOS synthetic", 1024 * 1024);
+    Arena_Create(&assets, "BOS assets", 2 * 1024 * 1024);
     for (size_t i = 0; i < sizeof(dimensions) / sizeof(dimensions[0]); i++) {
         const int32_t width = dimensions[i][0];
         const int32_t height = dimensions[i][1];
@@ -128,7 +128,7 @@ TEST(loads_odd_byte_widths_all_frames_and_full_header_ranges)
 TEST(owns_data_after_reader_close_and_respects_reader_position)
 {
     ARENA arena;
-    Arena_Init(&arena, "BOS assets", 4096);
+    Arena_Create(&arena, "BOS assets", 4096);
     uint8_t bytes[5 + 64 + 5 + 1] = {};
     const size_t size = M_File(bytes + 5, 1, 1, 1);
     bytes[5 + size] = 0x5a;
@@ -160,7 +160,7 @@ TEST(owns_data_after_reader_close_and_respects_reader_position)
 TEST(rejects_every_truncated_prefix_without_allocating_assets)
 {
     ARENA arena;
-    Arena_Init(&arena, "BOS assets", 4096);
+    Arena_Create(&arena, "BOS assets", 4096);
     uint8_t bytes[64 + 2 * 3 * 3 * 5];
     const size_t size = M_File(bytes, 3, 3, 2);
     for (size_t prefix = 0; prefix < size; prefix++) {
@@ -180,7 +180,7 @@ TEST(rejects_every_truncated_prefix_without_allocating_assets)
 TEST(rejects_bad_signature_and_zero_dimensions_or_count)
 {
     ARENA arena;
-    Arena_Init(&arena, "BOS assets", 4096);
+    Arena_Create(&arena, "BOS assets", 4096);
     const int32_t offsets[] = { 0, 1, 2, 3, 4, 6, 8 };
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
         uint8_t bytes[69];
@@ -203,8 +203,8 @@ TEST(late_io_failure_preserves_existing_arena_assets)
     const char *const path = "test_th01_bos_truncated.bin";
     ARENA staging;
     ARENA assets;
-    Arena_Init(&staging, "BOS synthetic", 512 * 1024);
-    Arena_Init(&assets, "BOS assets", 4096);
+    Arena_Create(&staging, "BOS synthetic", 512 * 1024);
+    Arena_Create(&assets, "BOS assets", 4096);
     const size_t file_size = 64 + 255 * 255 * 5;
     uint8_t *const file_bytes = Arena_Alloc(&staging, file_size);
     M_File(file_bytes, 255, 255, 1);

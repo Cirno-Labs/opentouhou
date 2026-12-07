@@ -196,8 +196,8 @@ static void M_AddPatch(PATCH_STACK *const stack, const PATCH_ENTRY *const entry)
             .dir = entry->dir,
         },
     };
-    HashMap_Init(&patch->root, &g_HeapAllocator);
-    HashMap_Init(&patch->game, &g_HeapAllocator);
+    HashMap_Create(&patch->root, &g_HeapAllocator);
+    HashMap_Create(&patch->game, &g_HeapAllocator);
     M_IndexDir(&patch->root, patch->info.dir, "", stack->game.build, false, 0);
     M_AddFonts(patch, entry);
     char *const game_dir =
@@ -286,7 +286,7 @@ RESULT Patch_OpenStack(
             choice->language);
     }
     PATCH_STACK *const stack = Mem_AllocZ(sizeof(*stack));
-    Arena_Init(&stack->arena, "patch stack", M_ARENA_CAPACITY);
+    Arena_Create(&stack->arena, "patch stack", M_ARENA_CAPACITY);
     stack->selection = selection;
     stack->game_id = Str_Dup(game_id);
     stack->game = *game;
@@ -415,7 +415,7 @@ static void M_List(
     const M_SOURCE *const source = (const M_SOURCE *)base;
     const PATCH_STACK *const stack = source->stack;
     M_KEY_SET visited;
-    HashMap_Init(&visited, &g_HeapAllocator);
+    HashMap_Create(&visited, &g_HeapAllocator);
     for (int32_t i = stack->count - 1; i >= 0; i--) {
         const PATCH_FILES *const files = &stack->patches[i].game;
         for (int32_t j = 0; HashMap_Next(files, &j); j++) {

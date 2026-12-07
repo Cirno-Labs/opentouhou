@@ -131,7 +131,7 @@ static void M_FreeMsg(void)
 static void M_PatchMsg(const char *const path)
 {
     ARENA arena;
-    Arena_Init(&arena, "dialogue jdiff", M_DIFF_ARENA_CAPACITY);
+    Arena_Create(&arena, "dialogue jdiff", M_DIFF_ARENA_CAPACITY);
     const JSON_VALUE *const diff =
         Files_LoadDiff(path, Arena_Allocator(&arena));
     ScriptDiff_ApplyMsg(
@@ -150,7 +150,7 @@ static RESULT M_LoadMsg(const char *const path)
     M_FreeMsg();
     READER reader;
     MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
-    const RESULT result = Msg_Read(&reader, &m_MsgLimits, &m_Msg);
+    const RESULT result = Msg_Load(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
     M_PatchMsg(path);

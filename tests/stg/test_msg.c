@@ -19,7 +19,7 @@ static RESULT M_Read(const MSG_BUILDER *const msg, MSG_FILE *const file)
     const size_t size = MsgBuilder_Build(msg, bytes);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    return Msg_Read(&reader, &m_Limits, file);
+    return Msg_Load(&reader, &m_Limits, file);
 }
 
 // Checks that msg fails to read and leaves the file empty.
@@ -92,12 +92,12 @@ TEST(a_short_header_fails_the_read)
     static const uint8_t bytes[2] = { 1, 0 };
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-    CHECK(!Result_Ignore(Msg_Read(&reader, &m_Limits, &file)));
+    CHECK(!Result_Ignore(Msg_Load(&reader, &m_Limits, &file)));
     CHECK_EQ_INT(file.count, 0);
     // A count of offsets that the file cannot hold fails too.
     static const uint8_t many[8] = { 9, 0, 0, 0, 8, 0, 0, 0 };
     Reader_OpenBuffer(&reader, many, sizeof(many), nullptr);
-    CHECK(!Result_Ignore(Msg_Read(&reader, &m_Limits, &file)));
+    CHECK(!Result_Ignore(Msg_Load(&reader, &m_Limits, &file)));
     CHECK(file.scripts == nullptr);
 }
 
@@ -276,6 +276,6 @@ TEST(an_opcode_past_the_last_one_fails_the_read)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     MSG_FILE file = { .count = 7 };
-    CHECK(!Result_Ignore(Msg_Read(&reader, &limits, &file)));
+    CHECK(!Result_Ignore(Msg_Load(&reader, &limits, &file)));
     CHECK_EQ_INT(file.count, 0);
 }

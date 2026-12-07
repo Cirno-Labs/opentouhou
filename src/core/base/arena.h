@@ -37,7 +37,7 @@ typedef struct {
 // Reserves capacity bytes. The fatal error for a full arena gives its name,
 // which must stay valid for the life of the arena. The ARENA itself must not
 // move while its allocator is in use.
-void Arena_Init(ARENA *arena, const char *name, size_t capacity);
+void Arena_Create(ARENA *arena, const char *name, size_t capacity);
 
 // Releases the region. Every block and every snapshot of the arena becomes
 // invalid.

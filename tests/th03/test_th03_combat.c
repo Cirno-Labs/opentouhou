@@ -171,7 +171,7 @@ TEST(direct_fireball_hits_check_health_before_decrementing_and_transfer_red)
     CHECK_EQ_INT(g_Session->scores[1][0], 0);
     CHECK_EQ_INT(g_Session->scores[1][1], 5);
     ARENA arena;
-    Arena_Init(&arena, "Fireball transfer test", 2 * 1024 * 1024);
+    Arena_Create(&arena, "Fireball transfer test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t *const pixels = Arena_Alloc(&arena, 640 * 192);
     memset(pixels, 0, 640 * 192);
@@ -200,7 +200,7 @@ TEST(a_player_aimed_fireball_arrival_beyond_the_edge_does_not_wrap_screen_rows)
     }
     M_Arrive(center, 4991);
     ARENA arena;
-    Arena_Init(&arena, "Fireball edge test", 2 * 1024 * 1024);
+    Arena_Create(&arena, "Fireball edge test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t *const pixels = Arena_Alloc(&arena, 640 * 192);
     memset(pixels, 1, 640 * 192);

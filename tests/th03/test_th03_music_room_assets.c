@@ -51,7 +51,7 @@ static void M_Load(const uint8_t invalid)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
     ARENA arena;
-    Arena_Init(&arena, "Music Room assets", 2 * 1024 * 1024);
+    Arena_Create(&arena, "Music Room assets", 2 * 1024 * 1024);
     MUSIC_ROOM_ASSETS assets;
     memset(&fake_Fonts, 0, sizeof(fake_Fonts));
     memset(&fake_Pictures, 0, sizeof(fake_Pictures));
