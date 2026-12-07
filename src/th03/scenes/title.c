@@ -261,7 +261,7 @@ static bool M_RevealUpdate(void)
     if (m_Reveal.phase == REVEAL_COMPLETE) {
         return true;
     }
-    if (!Wait_Ready(&m_Reveal.wait, false, 0)) {
+    if (!Wait_Ready(&m_Reveal.wait)) {
         return false;
     }
     while (true) {
@@ -541,7 +541,7 @@ static M_CHOICE M_Choose(
 static M_EVENTS M_Step(const INPUT_FRAME *const input)
 {
     M_EVENTS events = {};
-    if (!Wait_Ready(&m_Opening.wait, false, 0)) {
+    if (!Wait_Ready(&m_Opening.wait)) {
         return events;
     }
     while (true) {

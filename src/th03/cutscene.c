@@ -449,14 +449,14 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
                 &confirm);
             break;
         case CUTSCENE_DELAYING:
-            if (!Wait_Ready(&m_Cutscene.wait, false, 0)) {
+            if (!Wait_Ready(&m_Cutscene.wait)) {
                 return events;
             }
             M_After(keys);
             break;
         case CUTSCENE_RELEASING:
         case CUTSCENE_PRESSING:
-            if (!Wait_Ready(&m_Cutscene.wait, false, 0)) {
+            if (!Wait_Ready(&m_Cutscene.wait)) {
                 return events;
             }
             if (m_Cutscene.phase == CUTSCENE_PRESSING && m_Cutscene.timeout != 0
@@ -486,7 +486,7 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
             break;
         case CUTSCENE_WAITING_OK:
             events.sensed = true;
-            if (!confirm && !Wait_Ready(&m_Cutscene.wait, false, 0)) {
+            if (!confirm && !Wait_Ready(&m_Cutscene.wait)) {
                 return events;
             }
             if (g_Settings->fix_debouncing) {
@@ -497,8 +497,8 @@ CUTSCENE_EVENTS Cutscene_Update(const INPUT_FRAME *const input)
         case CUTSCENE_WAITING_MEASURE:
             events.sensed |= m_Cutscene.measure_key;
             if (!(m_Cutscene.measure_key && confirm)
-                && !Wait_Ready(
-                    &m_Cutscene.wait, false, Audio_GetSongMeasure())) {
+                && !Wait_MeasureReady(
+                    &m_Cutscene.wait, Audio_GetSongMeasure())) {
                 return events;
             }
             if (m_Cutscene.measure_key && g_Settings->fix_debouncing) {

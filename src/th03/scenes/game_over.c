@@ -157,7 +157,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             break;
         case GAME_OVER_CHOICE:
-            if (!Wait_Ready(&m_GameOver.wait, false, 0)) {
+            if (!Wait_Ready(&m_GameOver.wait)) {
                 return events;
             }
             events.sensed = true;
@@ -187,7 +187,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             M_Fade(GAME_OVER_CHOICE_OUT, PALETTE_BLACK_OUT);
             return events;
         case GAME_OVER_MEASURE:
-            if (!Wait_Ready(&m_GameOver.wait, false, Audio_GetSongMeasure())) {
+            if (!Wait_MeasureReady(&m_GameOver.wait, Audio_GetSongMeasure())) {
                 return events;
             }
             M_Fade(GAME_OVER_BLACK_OUT, PALETTE_BLACK_OUT);

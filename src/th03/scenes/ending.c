@@ -560,7 +560,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     while (true) {
         switch (m_Ending.phase) {
         case ENDING_WAIT:
-            if (!Wait_Ready(&m_Ending.wait, false, 0)) {
+            if (!Wait_Ready(&m_Ending.wait)) {
                 return events;
             }
             Video_AccessPage(0);
@@ -599,7 +599,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             M_Setup();
             break;
         case ENDING_SYNC:
-            if (!Wait_Ready(&m_Ending.wait, false, 0)) {
+            if (!Wait_Ready(&m_Ending.wait)) {
                 return events;
             }
             Wait_ResetFrame();
