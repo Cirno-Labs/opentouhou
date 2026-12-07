@@ -30,7 +30,7 @@ void PmdChip_Write(
         if ((value & 2) == 0) {
             chip->next_b = UINT64_MAX;
         } else if ((chip->timer_control & 2) == 0) {
-            chip->next_b = Opna_Time(chip->opna) + M_PeriodB(chip);
+            chip->next_b = Opna_GetTime(chip->opna) + M_PeriodB(chip);
         }
         chip->timer_control = value;
     } else if (reg == 0x2d) {

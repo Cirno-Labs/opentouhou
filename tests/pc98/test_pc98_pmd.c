@@ -268,10 +268,10 @@ TEST(resident_effect_reload_preserves_music_timer_and_pcm_continuity)
     Pmd_Render(reference.pmd, nullptr, 1234);
     CHECK(reloaded.pmd->effect.playing);
     const PMD before = *reloaded.pmd;
-    const uint64_t time = Opna_Time(reloaded.pmd->chip.opna);
+    const uint64_t time = Opna_GetTime(reloaded.pmd->chip.opna);
     CHECK(Result_Ignore(Pmd_LoadEffects(reloaded.pmd, reloaded.effects)));
     CHECK(memcmp(&before, reloaded.pmd, sizeof(before)) == 0);
-    CHECK_EQ_INT(Opna_Time(reloaded.pmd->chip.opna), time);
+    CHECK_EQ_INT(Opna_GetTime(reloaded.pmd->chip.opna), time);
     OPNA_FRAME actual[1024];
     OPNA_FRAME expected[1024];
     Pmd_Render(reloaded.pmd, actual, ARRAY_SIZE(actual));
@@ -316,10 +316,10 @@ TEST(measure_query_observes_timer_b_between_output_samples)
     CHECK_EQ_INT(Pmd_Measure(partial.pmd), 0);
     Pmd_AdvanceTo(partial.pmd, after);
     CHECK_EQ_INT(Pmd_Measure(partial.pmd), 1);
-    CHECK_EQ_INT(Opna_Time(partial.pmd->chip.opna), after);
+    CHECK_EQ_INT(Opna_GetTime(partial.pmd->chip.opna), after);
     Pmd_Render(partial.pmd, actual + 775, 1);
     CHECK(memcmp(expected, actual, sizeof(expected)) == 0);
-    CHECK_EQ_INT(Opna_Time(partial.pmd->chip.opna), 645632);
+    CHECK_EQ_INT(Opna_GetTime(partial.pmd->chip.opna), 645632);
     Arena_Free(&partial.arena);
     Arena_Free(&whole.arena);
 }

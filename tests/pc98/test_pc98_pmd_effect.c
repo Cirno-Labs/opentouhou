@@ -103,11 +103,11 @@ TEST(bank_reload_replaces_mutations_without_restarting_an_active_note)
     replacement.bytes = bytes;
     fixture.player.work[260] = 0x45;
     const PMD_EFFECT_PLAYER before = fixture.player;
-    const uint64_t time = Opna_Time(fixture.chip.opna);
+    const uint64_t time = Opna_GetTime(fixture.chip.opna);
     CHECK(Result_Ignore(PmdEffect_Load(&fixture.player, &replacement)));
     CHECK(memcmp(&before, &fixture.player, sizeof(before)) == 0);
     CHECK_EQ_INT(fixture.player.work[260], 0x47);
-    CHECK_EQ_INT(Opna_Time(fixture.chip.opna), time);
+    CHECK_EQ_INT(Opna_GetTime(fixture.chip.opna), time);
     CHECK(Result_Ignore(PmdEffect_Step(&fixture.player, 0, false)));
     CHECK(Result_Ignore(PmdEffect_Step(&fixture.player, 0, false)));
     CHECK_EQ_INT(fixture.player.channel.pitch.note, 0x47);

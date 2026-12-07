@@ -59,7 +59,7 @@ FAKE_OPENING_STEP FakeOpening_Observe(void)
 {
     const PMD *const driver = FakeAudioOutput_GetDriver();
     return (FAKE_OPENING_STEP) {
-        .chip_time = driver == nullptr ? 0 : Opna_Time(driver->chip.opna),
+        .chip_time = driver == nullptr ? 0 : Opna_GetTime(driver->chip.opna),
         .edges = m_Clock->edges,
         .count = m_Clock->count1,
         .actions = g_Input->actions,

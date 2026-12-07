@@ -47,7 +47,7 @@ static void M_Timer(
         Opna_Write(chip, 0x10, 1 << ((time / 11520) % 6));
     }
     if (f->acknowledge) {
-        CHECK(Opna_Irq(chip));
+        CHECK(Opna_IsIrqAsserted(chip));
         CHECK((Opna_ReadPort(chip, 0) & (1 << timer)) != 0);
         Opna_Write(chip, 0x27, f->disable_b ? 0x35 : 0x3f);
     }
@@ -120,12 +120,12 @@ TEST(reset_silence_and_no_render_allocation)
     for (unsigned bus = 0; bus < 5; bus++) {
         CHECK_EQ_INT(M_Energy(out, 1024, bus), 0);
     }
-    CHECK(!Opna_Irq(f.chip));
-    CHECK_EQ_INT(Opna_Time(f.chip), 1024 * 832);
+    CHECK(!Opna_IsIrqAsserted(f.chip));
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 1024 * 832);
     M_AllVoices(f.chip);
     Opna_Render(f.chip, nullptr, 48000);
     Opna_Reset(f.chip);
-    CHECK_EQ_INT(Opna_Time(f.chip), 0);
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 0);
     Opna_Render(f.chip, out, 1024);
     for (unsigned bus = 0; bus < 5; bus++) {
         CHECK_EQ_INT(M_Energy(out, 1024, bus), 0);
@@ -267,11 +267,11 @@ TEST(next_timer_deadline_tracks_running_intervals_without_advancing)
     Opna_Render(f.chip, nullptr, 13);
     Opna_AdvanceTo(f.chip, 11519);
     CHECK_EQ_INT(Opna_GetNextTimerTime(f.chip), 11520);
-    CHECK_EQ_INT(Opna_Time(f.chip), 11519);
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 11519);
     CHECK_EQ_INT(f.count, 0);
     Opna_AdvanceTo(f.chip, 11520);
     CHECK_EQ_INT(f.count, 2);
-    CHECK(!Opna_Irq(f.chip));
+    CHECK(!Opna_IsIrqAsserted(f.chip));
     CHECK_EQ_INT(Opna_GetNextTimerTime(f.chip), 23040);
     Opna_Write(f.chip, 0x27, 0);
     CHECK(Opna_GetNextTimerTime(f.chip) == UINT64_MAX);
@@ -287,17 +287,17 @@ TEST(timer_exact_boundaries_irq_reload_and_disable)
     M_Timers(f.chip);
     Opna_Render(f.chip, nullptr, 13);
     CHECK_EQ_INT(f.count, 0);
-    CHECK(!Opna_Irq(f.chip));
+    CHECK(!Opna_IsIrqAsserted(f.chip));
     Opna_Render(f.chip, nullptr, 1);
     CHECK_EQ_INT(f.count, 2);
     CHECK_EQ_INT(f.events[0], 16 * 144 * 5);
     CHECK_EQ_INT(f.events[0], f.events[1]);
     CHECK_EQ_INT(f.timers[0], 0);
     CHECK_EQ_INT(f.timers[1], 1);
-    CHECK(Opna_Irq(f.chip));
+    CHECK(Opna_IsIrqAsserted(f.chip));
     CHECK_EQ_INT(Opna_ReadPort(f.chip, 0) & 3, 3);
     Opna_Write(f.chip, 0x27, 0x3f);
-    CHECK(!Opna_Irq(f.chip));
+    CHECK(!Opna_IsIrqAsserted(f.chip));
     CHECK_EQ_INT(Opna_ReadPort(f.chip, 0) & 3, 0);
     Opna_Write(f.chip, 0x26, 254);
     Opna_Render(f.chip, nullptr, 14);
@@ -312,7 +312,7 @@ TEST(timer_exact_boundaries_irq_reload_and_disable)
     Opna_Write(f.chip, 0x27, 3);
     Opna_Render(f.chip, nullptr, 14);
     CHECK_EQ_INT(f.count, 2);
-    CHECK(!Opna_Irq(f.chip));
+    CHECK(!Opna_IsIrqAsserted(f.chip));
     CHECK_EQ_INT(Opna_ReadPort(f.chip, 0) & 3, 0);
     Arena_Free(&f.arena);
 }
@@ -323,7 +323,7 @@ TEST(partial_advance_services_exact_deadlines_before_next_sample)
     M_Init(&f);
     M_Timers(f.chip);
     Opna_Render(f.chip, nullptr, 13);
-    CHECK_EQ_INT(Opna_Time(f.chip), 10816);
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 10816);
     Opna_AdvanceTo(f.chip, 11519);
     CHECK_EQ_INT(f.count, 0);
     Opna_AdvanceTo(f.chip, 11520);
@@ -333,9 +333,9 @@ TEST(partial_advance_services_exact_deadlines_before_next_sample)
     CHECK_EQ_INT(f.timers[0], 0);
     CHECK_EQ_INT(f.timers[1], 1);
     Opna_Render(f.chip, nullptr, 0);
-    CHECK_EQ_INT(Opna_Time(f.chip), 11520);
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 11520);
     Opna_Render(f.chip, nullptr, 1);
-    CHECK_EQ_INT(Opna_Time(f.chip), 11648);
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 11648);
     CHECK_EQ_INT(f.count, 2);
     Arena_Free(&f.arena);
 }
@@ -353,10 +353,10 @@ TEST(partial_ssg_integral_survives_writes_and_reset)
     OPNA_FRAME mixed;
     Opna_Render(f.chip, &mixed, 1);
     CHECK_EQ_INT(mixed.ssg[0], 1890);
-    CHECK_EQ_INT(Opna_Time(f.chip), 1664);
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 1664);
     Opna_AdvanceTo(f.chip, 2000);
     Opna_Reset(f.chip);
-    CHECK_EQ_INT(Opna_Time(f.chip), 0);
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 0);
     Opna_Write(f.chip, 7, 0x3f);
     Opna_Write(f.chip, 8, 15);
     Opna_Render(f.chip, &mixed, 1);
@@ -416,7 +416,7 @@ TEST(timer_callback_writes_precede_same_time_timer_b)
         CHECK_EQ_INT(f.timers[i], 0);
         CHECK_EQ_INT(f.events[i], (i + 1) * 16 * 144 * 5);
     }
-    CHECK(!Opna_Irq(f.chip));
+    CHECK(!Opna_IsIrqAsserted(f.chip));
     Arena_Free(&f.arena);
 }
 
@@ -462,7 +462,7 @@ TEST(long_clock_phase_and_single_frame_chunks)
     for (size_t i = 0; i < 48000 * 10; i++) {
         Opna_Render(f.chip, nullptr, 1);
     }
-    CHECK_EQ_INT(Opna_Time(f.chip), 7987200ULL * 5 * 10);
+    CHECK_EQ_INT(Opna_GetTime(f.chip), 7987200ULL * 5 * 10);
     CHECK_EQ_INT(f.count, (7987200ULL * 10) / (256 * 16 * 144));
     for (size_t i = 0; i < f.count; i++) {
         CHECK_EQ_INT(f.events[i], (i + 1) * 256ULL * 16 * 144 * 5);
@@ -565,8 +565,8 @@ TEST(timer_output_boundary_and_irq_masks)
     CHECK_EQ_INT(f.count, 24);
     Opna_Render(f.chip, nullptr, 1);
     CHECK_EQ_INT(f.count, 26);
-    CHECK_EQ_INT(f.events[25], Opna_Time(f.chip));
-    CHECK(!Opna_Irq(f.chip));
+    CHECK_EQ_INT(f.events[25], Opna_GetTime(f.chip));
+    CHECK(!Opna_IsIrqAsserted(f.chip));
     Opna_Reset(f.chip);
     f.count = 0;
     f.acknowledge = false;
@@ -574,11 +574,11 @@ TEST(timer_output_boundary_and_irq_masks)
     Opna_Write(f.chip, 0x29, 0x1c);
     Opna_Render(f.chip, nullptr, 14);
     CHECK_EQ_INT(Opna_ReadPort(f.chip, 0) & 3, 3);
-    CHECK(!Opna_Irq(f.chip));
+    CHECK(!Opna_IsIrqAsserted(f.chip));
     Opna_Write(f.chip, 0x29, 0x1f);
-    CHECK(Opna_Irq(f.chip));
+    CHECK(Opna_IsIrqAsserted(f.chip));
     Opna_Write(f.chip, 0x27, 0x3f);
-    CHECK(!Opna_Irq(f.chip));
+    CHECK(!Opna_IsIrqAsserted(f.chip));
     Opna_Write(f.chip, 0x24, 255);
     Opna_Write(f.chip, 0x25, 3);
     Opna_Write(f.chip, 0x26, 254);

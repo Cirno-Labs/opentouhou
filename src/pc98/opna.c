@@ -190,7 +190,7 @@ uint8_t Opna_ReadPort(OPNA *const chip, const uint8_t port)
     return ym2608_read(chip->fm, port);
 }
 
-bool Opna_Irq(const OPNA *const chip)
+bool Opna_IsIrqAsserted(const OPNA *const chip)
 {
     return chip->irq;
 }
@@ -229,7 +229,7 @@ void Opna_AdvanceTo(OPNA *const chip, const uint64_t time)
     chip->rendering = false;
 }
 
-uint64_t Opna_Time(const OPNA *const chip)
+uint64_t Opna_GetTime(const OPNA *const chip)
 {
     return chip->time;
 }
