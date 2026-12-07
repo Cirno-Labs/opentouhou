@@ -421,7 +421,10 @@ void Dialogue_Begin(const DIALOGUE_ASSETS *const assets)
     m_Dialogue.assets = assets;
 }
 
-void Dialogue_Start(const DIALOGUE_SCRIPT *const script)
+// Starts one dialogue call on the displayed page. Resumes the current script
+// cursor when reused; replacing it discards that cursor. Retains text cursor,
+// speaker, numeric default and Extra's byte exit counter across calls.
+static void M_Start(const DIALOGUE_SCRIPT *const script)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);
     ASSERT(
@@ -453,7 +456,12 @@ void Dialogue_Start(const DIALOGUE_SCRIPT *const script)
     memset(&m_Dialogue.wait, 0, sizeof(m_Dialogue.wait));
 }
 
-RESULT Dialogue_Update(const INPUT_SAMPLE *const sample, bool *const complete)
+// Drains ready work through the next original wait or completion. Uses the
+// shared live numeric default and exact reset/sense pairs. Retains completion
+// until Start or End. Failure retains preceding effects and permits only End.
+// Resolves absolute CDG aliases within loaded portrait bindings. Reports
+// aliases to unrelated Gameplay CDGs as unsupported.
+static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);
     ASSERT(m_Dialogue.phase != DIALOGUE_IDLE);
@@ -471,7 +479,7 @@ void Dialogue_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete;
-    const RESULT result = Dialogue_Update(g_InputSample, &complete);
+    const RESULT result = M_Step(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
@@ -484,7 +492,7 @@ static RESULT M_SceneBegin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     const DIALOGUE_ASSETS *const assets = &g_Assets->dialogue;
-    Dialogue_Start(
+    M_Start(
         Scene_IsOpen(SCENE_DIALOGUE_BAD)
             ? assets->bad[session->character]
             : assets->stage[session->character][session->stage]);
