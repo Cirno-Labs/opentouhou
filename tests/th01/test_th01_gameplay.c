@@ -33,20 +33,22 @@ static RESULT M_BeginNothing(const SCENE from)
 }
 
 // Name entry finishes in its first tick.
-static void M_UpdateScoreEntry(void)
+static void M_UpdateNameEntry(void)
 {
     Scene_Notify(SCENE_EVENT_DONE);
 }
 
-static const SCENE_STRATEGY m_ScoreEntry = {
+static const SCENE_STRATEGY m_SceneNameEntry = {
     .begin = M_BeginNothing,
-    .update = M_UpdateScoreEntry,
+    .update = M_UpdateNameEntry,
 };
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_GAMEPLAY] = &g_SceneGameplay, [SCENE_PAUSE] = &g_ScenePause,
-    [SCENE_BONUS] = &g_SceneBonus,       [SCENE_GAME_OVER] = &g_SceneGameOver,
-    [SCENE_SCORE_ENTRY] = &m_ScoreEntry,
+    [SCENE_GAMEPLAY] = &g_SceneGameplay,
+    [SCENE_PAUSE] = &g_ScenePause,
+    [SCENE_BONUS] = &g_SceneBonus,
+    [SCENE_GAME_OVER] = &g_SceneGameOver,
+    [SCENE_NAME_ENTRY] = &m_SceneNameEntry,
 };
 
 static const SCENE_EDGE m_GameplayEdges[] = {
@@ -57,7 +59,7 @@ static const SCENE_EDGE m_GameplayEdges[] = {
 };
 
 static const SCENE_EDGE m_GameOverEdges[] = {
-    { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY },
+    { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_NAME_ENTRY },
     { .on = SCENE_EVENT_DONE, .pop = true },
 };
 
@@ -75,7 +77,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_PAUSE] = { m_PauseEdges, ARRAY_SIZE(m_PauseEdges) },
     [SCENE_BONUS] = { m_DoneEdges, ARRAY_SIZE(m_DoneEdges) },
     [SCENE_GAME_OVER] = { m_GameOverEdges, ARRAY_SIZE(m_GameOverEdges) },
-    [SCENE_SCORE_ENTRY] = { m_DoneEdges, ARRAY_SIZE(m_DoneEdges) },
+    [SCENE_NAME_ENTRY] = { m_DoneEdges, ARRAY_SIZE(m_DoneEdges) },
 };
 
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
@@ -201,7 +203,7 @@ TEST(the_last_life_lost_opens_game_over_then_the_score_entry)
     TestSession_Edit()->lives = 0;
     Player_EndInvincibility();
     Player_Hit();
-    CHECK(M_RunUntilTop(&f, SCENE_SCORE_ENTRY, 1000));
+    CHECK(M_RunUntilTop(&f, SCENE_NAME_ENTRY, 1000));
     CHECK_EQ_INT(g_Session->lives, 0);
     CHECK_EQ_INT(g_Session->continues_total, 0);
     Arena_Free(&f.arena);
@@ -218,7 +220,7 @@ static int32_t M_ContinueConfirmTick(const bool fix)
     TestSession_Edit()->lives = 0;
     Player_EndInvincibility();
     Player_Hit();
-    CHECK(M_RunUntilTop(&f, SCENE_SCORE_ENTRY, 1000));
+    CHECK(M_RunUntilTop(&f, SCENE_NAME_ENTRY, 1000));
     M_Tick(&f, (INPUT_SAMPLE) { .shot = true });
     int32_t confirmed = 0;
     for (int32_t i = 1; i <= 40 && confirmed == 0; i++) {

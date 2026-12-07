@@ -13,7 +13,7 @@ enum SCENE : int32_t {
     SCENE_PAUSE,
     SCENE_BONUS,
     SCENE_GAME_OVER,
-    SCENE_SCORE_ENTRY,
+    SCENE_NAME_ENTRY,
     SCENE_ENDING,
     SCENE_ROUTE_SELECT,
     SCENE_COUNT,
@@ -24,7 +24,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_OPTIONS,
     SCENE_EVENT_OPEN_ROUTE_SELECT,
     SCENE_EVENT_DONE, // the scene is finished
-    SCENE_EVENT_RUN_OVER, // the score entry after the ending ends the run
+    SCENE_EVENT_RUN_OVER, // the name entry after the ending ends the run
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_START,
     SCENE_EVENT_LOGO_END,

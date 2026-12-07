@@ -4,8 +4,8 @@
 #include "th01/scenes/ending.h"
 #include "th01/scenes/game_over.h"
 #include "th01/scenes/gameplay.h"
-#include "th01/scenes/high_scores.h"
 #include "th01/scenes/logo.h"
+#include "th01/scenes/name_entry.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/pause.h"
 #include "th01/scenes/route_select.h"
@@ -19,7 +19,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_BONUS] = &g_SceneBonus,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
-    [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
+    [SCENE_NAME_ENTRY] = &g_SceneNameEntry,
     [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_ROUTE_SELECT] = &g_SceneRouteSelect,
 };
@@ -46,13 +46,13 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_ABORT_GAME, .pop = true }),
     [SCENE_BONUS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY },
+        { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_NAME_ENTRY },
         { .on = SCENE_EVENT_DONE, .pop = true }),
-    [SCENE_SCORE_ENTRY] = SCENE_EDGES_OF(
+    [SCENE_NAME_ENTRY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .pop = true },
         { .on = SCENE_EVENT_RUN_OVER, .switch_to = SCENE_TITLE }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY }),
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY }),
     [SCENE_ROUTE_SELECT] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };

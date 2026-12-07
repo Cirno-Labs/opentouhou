@@ -6,13 +6,14 @@
 #include "tests/th01/th01_world.h"
 #include "th01/assets/loaders/data.h"
 #include "th01/assets/loaders/ending.h"
+#include "th01/assets/loaders/name_entry.h"
 #include "th01/assets/loaders/options.h"
 #include "th01/assets/loaders/title.h"
 #include "th01/high_scores.h"
-#include "th01/name_entry.h"
 #include "th01/program.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
+#include "th01/scenes/name_entry.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
 #include "th01/score.h"
@@ -54,12 +55,12 @@ typedef struct {
     int flush_calls;
     int written;
     int opening_begins;
-    int score_begins, score_ticks, ending_begins, ending_ticks, ending_clears,
-        switch_begins;
+    int score_begins;
+    int ending_begins;
+    int ending_ticks;
     // The event that the faked title notifies on its next update.
     SCENE_EVENT title_event;
-    NAME_ENTRY_CONTEXT score_context;
-    HIGH_SCORE score_entry;
+    SCENE score_from;
     HIGH_SCORES *high_scores;
     const ARENA *arena;
     GFX_TEXTURE textures[2];
@@ -234,27 +235,27 @@ const MENU_STRATEGY g_TitleMenu = {
     .edge_keys = true,
 };
 
-void NameEntry_End(void)
+static RESULT M_NameEntryBegin(const SCENE from)
 {
-}
-
-void NameEntry_Begin(
-    const NAME_ENTRY_ASSETS *assets, NAME_ENTRY_CONTEXT context,
-    int32_t difficulty, const HIGH_SCORE *entry)
-{
-    m_Fixture.score_context = context;
-    m_Fixture.score_entry = *entry;
+    m_Fixture.score_from = from;
     m_Fixture.score_begins++;
+    return OK;
 }
 
-bool NameEntry_Tick(const INPUT_SAMPLE *input)
+static void M_NameEntryUpdate(void)
 {
-    m_Fixture.score_ticks++;
-    if (m_Fixture.finish_score) {
-        m_Fixture.high_scores->files[0] = HIGH_SCORE_FILE_UNSAVED;
+    if (!m_Fixture.finish_score) {
+        return;
     }
-    return m_Fixture.finish_score;
+    m_Fixture.high_scores->files[0] = HIGH_SCORE_FILE_UNSAVED;
+    const bool ending = m_Fixture.score_from == SCENE_ENDING;
+    Scene_Notify(ending ? SCENE_EVENT_RUN_OVER : SCENE_EVENT_DONE);
 }
+
+const SCENE_STRATEGY g_SceneNameEntry = {
+    .begin = M_NameEntryBegin,
+    .update = M_NameEntryUpdate,
+};
 
 void Ending_Shutdown(void)
 {
@@ -296,21 +297,6 @@ const SCENE_STRATEGY g_SceneEnding = {
     .begin = M_EndingBegin,
     .update = M_EndingUpdate,
 };
-
-void Ending_Clear(void)
-{
-    m_Fixture.ending_clears++;
-}
-
-void Ending_BeginSwitch(void)
-{
-    m_Fixture.switch_begins++;
-}
-
-bool Ending_SwitchTick(void)
-{
-    return true;
-}
 
 RESULT GfxTexture_CreateIndexed(
     int32_t width, int32_t height, GFX_TEXTURE **out)
@@ -484,21 +470,17 @@ TEST(gameover_name_entry_saves_before_returning_to_continue)
     TestSession_Edit()->stage_id = 4;
     Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     CHECK_EQ_INT(SceneTest_Top(), SCENE_GAME_OVER);
-    for (int i = 0; i < 1000 && SceneTest_Top() != SCENE_SCORE_ENTRY; i++) {
+    for (int i = 0; i < 1000 && SceneTest_Top() != SCENE_NAME_ENTRY; i++) {
         CHECK(M_Tick((INPUT_SAMPLE) {}));
     }
-    CHECK_EQ_INT(SceneTest_Top(), SCENE_SCORE_ENTRY);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_NAME_ENTRY);
     CHECK_EQ_INT(m_Fixture.score_begins, 1);
-    CHECK_EQ_INT(m_Fixture.score_context, NAME_ENTRY_GAMEOVER);
-    CHECK_EQ_INT(m_Fixture.score_entry.score, 12345);
-    CHECK_EQ_INT(m_Fixture.score_entry.stage, 5);
-    CHECK_EQ_STR(m_Fixture.score_entry.route, "社");
+    CHECK_EQ_INT(m_Fixture.score_from, SCENE_GAME_OVER);
     m_Fixture.finish_score = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(SceneTest_Top(), SCENE_GAME_OVER);
     CHECK(m_Fixture.high_scores->files[0] == HIGH_SCORE_FILE_SAVED);
     CHECK_EQ_INT(m_Fixture.written, 1);
-    CHECK_EQ_INT(m_Fixture.switch_begins, 0);
     M_Shutdown();
     CHECK_EQ_INT(m_Fixture.written, 1);
 }
@@ -515,21 +497,14 @@ TEST(ending_name_entry_saves_before_switching_back_to_opening)
     CHECK_EQ_INT(m_Fixture.ending_ticks, 1);
     m_Fixture.finish_ending = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    CHECK_EQ_INT(SceneTest_Top(), SCENE_SCORE_ENTRY);
-    CHECK_EQ_INT(m_Fixture.score_context, NAME_ENTRY_ENDING);
-    CHECK_EQ_INT(m_Fixture.score_entry.score, 12345);
-    CHECK_EQ_INT(m_Fixture.score_entry.stage, 50);
-    CHECK_EQ_STR(m_Fixture.score_entry.route, "完");
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_NAME_ENTRY);
+    CHECK_EQ_INT(m_Fixture.score_from, SCENE_ENDING);
     m_Fixture.finish_score = true;
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    CHECK_EQ_INT(m_Fixture.switch_begins, 1);
     CHECK(m_Fixture.high_scores->files[0] == HIGH_SCORE_FILE_SAVED);
     CHECK_EQ_INT(m_Fixture.written, 1);
-    CHECK(M_Tick((INPUT_SAMPLE) {}));
     CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
-    CHECK_EQ_INT(m_Fixture.ending_clears, 1);
     CHECK_EQ_INT(m_Fixture.opening_begins, 2);
-    CHECK_EQ_INT(m_Fixture.written, 1);
     M_Shutdown();
 }
 

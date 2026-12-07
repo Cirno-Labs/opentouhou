@@ -112,7 +112,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
 
 static bool M_Playing(void)
 {
-    return Scene_IsOpen(SCENE_GAMEPLAY) && !Scene_IsOpen(SCENE_SCORE_ENTRY);
+    return Scene_IsOpen(SCENE_GAMEPLAY) && !Scene_IsOpen(SCENE_NAME_ENTRY);
 }
 
 // Counts each life lost in gameplay as a setback.

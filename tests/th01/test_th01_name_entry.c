@@ -1,11 +1,14 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th01/fakes/program.h"
+#include "tests/th01/fakes/scene.h"
+#include "tests/th01/th01_session.h"
 #include "tests/th01/th01_wait.h"
 #include "th01/assets/loaders/saves.h"
 #include "th01/high_scores.h"
 #include "th01/input.h"
-#include "th01/name_entry.h"
+#include "th01/scenes/ending.h"
+#include "th01/scenes/name_entry.h"
 #include "th01/wait.h"
 
 #include "core/base/arena.h"
@@ -13,6 +16,42 @@
 #include "core/vfs.h"
 
 #include <string.h>
+
+// A fake th01/scenes/ending.c: the result that the name entry reads after
+// the ending, and the switch back to OP that follows it, which ends after two
+// ticks.
+typedef struct {
+    END_RESULT result;
+    int switch_begins;
+    int switch_ticks;
+    int clears;
+} FAKE_ENDING;
+
+static FAKE_ENDING m_Ending;
+
+const END_RESULT *const g_EndResult = &m_Ending.result;
+
+const SCENE_STRATEGY g_SceneEnding = {};
+
+void Ending_Clear(void)
+{
+    m_Ending.clears++;
+}
+
+void Ending_BeginSwitch(void)
+{
+    m_Ending.switch_begins++;
+}
+
+bool Ending_SwitchTick(void)
+{
+    m_Ending.switch_ticks++;
+    return m_Ending.switch_ticks == 2;
+}
+
+void Ending_Shutdown(void)
+{
+}
 
 typedef struct {
     ARENA arena;
@@ -48,24 +87,41 @@ static void M_Init(FIXTURE *const f, const char *const name)
 
 static void M_Free(FIXTURE *const f)
 {
-    NameEntry_End();
+    g_SceneNameEntry.end(0);
     fake_ProgramUserFiles = nullptr;
     Vfs_Destroy(f->user_files);
     Mem_Free(f->directory);
     Arena_Free(&f->arena);
 }
 
-static void M_Begin(
-    FIXTURE *const f, const NAME_ENTRY_CONTEXT context, const int32_t score)
+// Begins the name entry from Game Over, for stage 13 of Makai, or from
+// the ending, on Normal.
+static void M_Begin(FIXTURE *const f, const SCENE from, const int32_t score)
 {
-    const HIGH_SCORE entry = { .score = score, .stage = 13, .route = "魔" };
-    NameEntry_Begin(&f->assets, context, 1, &entry);
+    fake_Assets.name_entry = f->assets;
+    SESSION *const session = TestSession_Edit();
+    session->settings.difficulty = 1;
+    session->score = (uint32_t)score;
+    session->stage_id = 12;
+    session->route = SESSION_ROUTE_MAKAI;
+    memset(&m_Ending, 0, sizeof(m_Ending));
+    m_Ending.result.score = (uint32_t)score;
+    m_Ending.result.difficulty = 1;
+    m_Ending.result.route = SESSION_END_MAKAI;
+    CHECK(Result_Ignore(g_SceneNameEntry.begin(from)));
 }
 
+// Runs one tick on raw. Returns true when the name entry completes: it
+// returns to Game Over, or begins the switch back to OP after the ending.
 static bool M_Tick(const INPUT_SAMPLE raw)
 {
     Wait_VSync();
-    return NameEntry_Tick(&raw);
+    Input_Store(&raw);
+    const int switch_begins = m_Ending.switch_begins;
+    fake_Scene.event = FAKE_SCENE_NO_EVENT;
+    g_SceneNameEntry.update();
+    return fake_Scene.event == SCENE_EVENT_DONE
+        || m_Ending.switch_begins > switch_begins;
 }
 
 // Senses a release and then raw, as the ending does, and applies it.
@@ -118,7 +174,7 @@ TEST(gameover_fades_before_input_and_preserves_shared_counters)
     M_Init(&f, "gameover");
     Th01Test_SetVSync(100, 65516);
     const uint64_t edges = g_WaitVSync->edges;
-    M_Begin(&f, NAME_ENTRY_GAMEOVER, 9999);
+    M_Begin(&f, SCENE_GAME_OVER, 9999);
     CHECK_EQ_INT(g_WaitVSync->count1, 100);
     CHECK(!M_Tick((INPUT_SAMPLE) { .shot = true }));
     CHECK_EQ_INT(g_Video->palette[0].red, 17);
@@ -148,7 +204,7 @@ TEST(name_slots_edit_and_gameover_last_slot_jumps_to_enter)
 {
     FIXTURE f;
     M_Init(&f, "name");
-    M_Begin(&f, NAME_ENTRY_ENDING, 9000);
+    M_Begin(&f, SCENE_ENDING, 9000);
     for (int32_t i = 0; i < 9; i++) {
         CHECK(!M_Press((INPUT_SAMPLE) { .shot = true }));
         CHECK(!M_Press((INPUT_SAMPLE) { .right = true }));
@@ -158,7 +214,7 @@ TEST(name_slots_edit_and_gameover_last_slot_jumps_to_enter)
     const HIGH_SCORE_LIST first = M_Saved(&f);
     CHECK_EQ_STR(first.entries[0].name, "ａｂｃｄｅｆｇｉ");
 
-    M_Begin(&f, NAME_ENTRY_GAMEOVER, 9000);
+    M_Begin(&f, SCENE_GAME_OVER, 9000);
     for (int32_t i = 0; i < 16; i++) {
         M_Tick((INPUT_SAMPLE) {});
     }
@@ -194,7 +250,7 @@ TEST(grid_navigation_wraps_and_skips_every_hole)
 {
     FIXTURE f;
     M_Init(&f, "grid");
-    M_Begin(&f, NAME_ENTRY_ENDING, 9000);
+    M_Begin(&f, SCENE_ENDING, 9000);
     const INPUT_SAMPLE moves[] = {
         { .right = true },
         { .down = true },
@@ -215,7 +271,7 @@ TEST(grid_navigation_wraps_and_skips_every_hole)
     M_Free(&f);
 
     M_Init(&f, "grid-special");
-    M_Begin(&f, NAME_ENTRY_ENDING, 9000);
+    M_Begin(&f, SCENE_ENDING, 9000);
     CHECK(!M_Press((INPUT_SAMPLE) { .left = true }));
     CHECK_EQ_INT(M_Selected(), 17);
     CHECK(!M_Press((INPUT_SAMPLE) {
@@ -235,7 +291,7 @@ TEST(results_input_wait_resets_at_entry_and_preserves_elapsed_count)
 {
     FIXTURE f;
     M_Init(&f, "wait");
-    M_Begin(&f, NAME_ENTRY_ENDING, 9000);
+    M_Begin(&f, SCENE_ENDING, 9000);
     for (int32_t i = 0; i < 5; i++) {
         CHECK(!M_Tick((INPUT_SAMPLE) { .shot = true }));
     }
@@ -256,14 +312,14 @@ TEST(nonqualifying_score_waits_for_a_sensed_press_and_release)
 {
     FIXTURE f;
     M_Init(&f, "nonqualifying");
-    M_Begin(&f, NAME_ENTRY_ENDING, -1);
+    M_Begin(&f, SCENE_ENDING, -1);
     CHECK_EQ_INT(M_Selected(), -1);
     for (int32_t i = 0; i < 5; i++) {
         CHECK(!M_Tick((INPUT_SAMPLE) {}));
     }
     CHECK(!M_Tick((INPUT_SAMPLE) { .shot = true }));
     CHECK(M_Tick((INPUT_SAMPLE) {}));
-    M_Begin(&f, NAME_ENTRY_ENDING, -1);
+    M_Begin(&f, SCENE_ENDING, -1);
     CHECK(!M_Tick((INPUT_SAMPLE) { .ok = true }));
     CHECK(M_Tick((INPUT_SAMPLE) {}));
     M_Free(&f);
@@ -276,7 +332,7 @@ TEST(results_retain_background_palette)
     memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     Video_SetDac(7, 2, 4, 6);
-    M_Begin(&f, NAME_ENTRY_ENDING, 9000);
+    M_Begin(&f, SCENE_ENDING, 9000);
     CHECK_EQ_INT(g_Video->pages[0][399 * 640 + 639], 4);
     CHECK_EQ_INT(g_Video->pages[1][399 * 640 + 639], 6);
     CHECK_EQ_INT(g_Video->pages[1][0], 0);
@@ -311,9 +367,9 @@ TEST(only_gameover_entry_times_out_after_a_thousand_inputs)
 {
     FIXTURE f;
     M_Init(&f, "timeout");
-    M_Begin(&f, NAME_ENTRY_ENDING, 9000);
+    M_Begin(&f, SCENE_ENDING, 9000);
     CHECK_EQ_INT(M_MoveUntilDone(1100), -1);
-    M_Begin(&f, NAME_ENTRY_GAMEOVER, 9000);
+    M_Begin(&f, SCENE_GAME_OVER, 9000);
     for (int32_t i = 0; i < 16; i++) {
         M_Tick((INPUT_SAMPLE) {});
     }
@@ -327,7 +383,7 @@ TEST(results_ignore_keypad_and_never_generate_bomb_taps)
 {
     FIXTURE f;
     M_Init(&f, "keypad");
-    M_Begin(&f, NAME_ENTRY_ENDING, 9000);
+    M_Begin(&f, SCENE_ENDING, 9000);
     CHECK(
         !M_Tick((INPUT_SAMPLE) { .keypad_down = true, .keypad_right = true }));
     CHECK_EQ_INT(M_Selected(), 0);
@@ -340,5 +396,43 @@ TEST(results_ignore_keypad_and_never_generate_bomb_taps)
     CHECK(!g_Input->bomb);
     CHECK_EQ_INT(g_Input->shot_presses, 0);
     CHECK_EQ_INT(g_Input->strike_presses, 0);
+    M_Free(&f);
+}
+
+TEST(ending_entry_switches_back_to_opening_after_name_entry)
+{
+    FIXTURE f;
+    M_Init(&f, "switch");
+    M_Begin(&f, SCENE_ENDING, 9000);
+    CHECK(M_Tick((INPUT_SAMPLE) { .ok = true }));
+    CHECK_EQ_INT(m_Ending.switch_begins, 1);
+    const HIGH_SCORE_LIST saved = M_Saved(&f);
+    CHECK_EQ_STR(saved.entries[0].route, "完");
+    CHECK_EQ_INT(saved.entries[0].stage, SCORE_STAGE_MAKAI_CLEAR);
+    CHECK_EQ_INT(saved.entries[0].score, 9000);
+    CHECK(!M_Tick((INPUT_SAMPLE) {}));
+    CHECK(fake_Scene.event == FAKE_SCENE_NO_EVENT);
+    CHECK(!M_Tick((INPUT_SAMPLE) {}));
+    CHECK(fake_Scene.event == SCENE_EVENT_RUN_OVER);
+    CHECK_EQ_INT(m_Ending.clears, 1);
+    CHECK_EQ_INT(m_Ending.switch_begins, 1);
+    M_Free(&f);
+}
+
+TEST(gameover_entry_names_the_route_from_the_stage)
+{
+    FIXTURE f;
+    M_Init(&f, "route");
+    fake_Assets.name_entry = f.assets;
+    SESSION *const session = TestSession_Edit();
+    session->settings.difficulty = 1;
+    session->score = 9000;
+    session->stage_id = 4;
+    session->route = SESSION_ROUTE_MAKAI;
+    CHECK(Result_Ignore(g_SceneNameEntry.begin(SCENE_GAME_OVER)));
+    const HIGH_SCORE *const entry = &g_HighScores->lists[1].entries[0];
+    CHECK_EQ_STR(entry->route, "社");
+    CHECK_EQ_INT(entry->stage, 5);
+    CHECK_EQ_INT(entry->score, 9000);
     M_Free(&f);
 }
