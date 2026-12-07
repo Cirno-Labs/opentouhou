@@ -11,12 +11,14 @@ static VSYNC_COUNTERS m_VSync;
 const VSYNC_COUNTERS *const g_WaitVSync = &m_VSync;
 
 static bool m_Masked;
+static bool m_TickEdge;
 
 void Wait_BeginApplication(void)
 {
     memset(&m_Clock, 0, sizeof(m_Clock));
     memset(&m_VSync, 0, sizeof(m_VSync));
     m_Masked = false;
+    m_TickEdge = false;
 }
 
 void Wait_BeginProgram(void)
@@ -29,7 +31,13 @@ void Wait_BeginProgram(void)
 bool Wait_HostTick(void)
 {
     m_VSync.ticks++;
+    m_TickEdge = false;
     return VSync_Advance(&m_Clock);
+}
+
+bool Wait_TickEdge(void)
+{
+    return m_TickEdge;
 }
 
 void Wait_VSync(void)
@@ -39,6 +47,7 @@ void Wait_VSync(void)
         m_VSync.count2 = (uint16_t)(m_VSync.count2 + 1u);
     }
     m_VSync.edges++;
+    m_TickEdge = true;
 }
 
 void Wait_Mask(const bool masked)

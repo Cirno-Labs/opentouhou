@@ -2,7 +2,8 @@
 
 #include "th01/assets/state.h"
 #include "th01/display/video.h"
-#include "th01/tick.h"
+#include "th01/input.h"
+#include "th01/wait.h"
 
 #include "pc98/zun/logo1.h"
 
@@ -23,10 +24,10 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_Update(void)
 {
-    if (!g_Tick->reference_edge) {
+    if (!Wait_TickEdge()) {
         return;
     }
-    if (g_Tick->intro_pressed) {
+    if (Input_IntroPressed()) {
         Scene_Notify(SCENE_EVENT_LOGO_END);
         return;
     }

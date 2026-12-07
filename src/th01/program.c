@@ -12,7 +12,6 @@
 #include "th01/scenes/title.h"
 #include "th01/session.h"
 #include "th01/settings.h"
-#include "th01/tick.h"
 #include "th01/version.h"
 #include "th01/wait.h"
 
@@ -100,7 +99,7 @@ static RESULT M_Init(void)
         "TOUHOU.DAT must contain sixteen 64 by 16 logo sprites");
     Video_Init(Arena_Allocator(&m_Arena));
     Wait_BeginApplication();
-    Tick_Reset();
+    Input_ClearIntro();
     Menu_Init(&g_TitleMenu);
     Session_Init();
     const GAMEPLAY_ASSETS *const gameplay = &m_Assets.gameplay;
@@ -127,7 +126,7 @@ static bool M_Tick(const void *const input)
     const bool key_pressed = Shell_GetKeyPress(&key);
     const bool reference_edge = Wait_HostTick();
     Input_Store(input);
-    Tick_Begin(key_pressed ? &key : nullptr, reference_edge);
+    Input_LatchIntro(g_InputSample, key_pressed ? &key : nullptr);
     if (reference_edge) {
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
     }

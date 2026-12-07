@@ -115,7 +115,12 @@ void Input_DisableBomb(int16_t frames);
 // Sets the bomb window at its edge, so the next double tap counts afresh.
 void Input_OpenBombWindow(void);
 
-// Sets pending on a key press or bound confirmation, ignoring modifiers.
-// Misses taps that begin and end between polls.
-void Input_LatchIntro(
-    bool *pending, const INPUT_SAMPLE *raw, const INPUT_BINDING *key_press);
+// Latches a key press (none if nullptr) or bound confirmation for the
+// opening, ignoring modifiers. Misses taps that begin and end between polls.
+void Input_LatchIntro(const INPUT_SAMPLE *raw, const INPUT_BINDING *key_press);
+
+// Reports a key latched since the opening last cleared the key buffer.
+bool Input_IntroPressed(void);
+
+// Drops the latched key, as the opening clears the key buffer.
+void Input_ClearIntro(void);

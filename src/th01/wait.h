@@ -41,10 +41,16 @@ void Wait_BeginApplication(void);
 // which the 8259 delivers once the new program unmasks it.
 void Wait_BeginProgram(void);
 
-// Reports a due VSync without counting it, so hooks sample the state first.
+// Starts a host tick and reports a due VSync without counting it, so hooks
+// sample the state first.
 bool Wait_HostTick(void);
 
-// Counts one VSync. While masked, only the edge serial advances.
+// Reports whether Wait_VSync has run since the last Wait_HostTick: the
+// reference VSync that the scenes step on falls in this tick.
+bool Wait_TickEdge(void);
+
+// Counts one VSync in the current host tick. While masked, only the edge
+// serial advances.
 void Wait_VSync(void);
 
 // Masks or unmasks the VSync interrupt, as the original does during the

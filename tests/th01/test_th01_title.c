@@ -3,7 +3,6 @@
 #include "tests/th01/fakes/audio.h"
 #include "tests/th01/fakes/fake.h"
 #include "tests/th01/fakes/program.h"
-#include "tests/th01/fakes/tick.h"
 #include "tests/th01/th01_video.h"
 #include "th01/assets/loaders/data.h"
 #include "th01/assets/loaders/fonts.h"
@@ -108,14 +107,21 @@ static bool M_UpdateScenes(void)
     return Scene_Apply() != SCENE_APPLY_QUIT;
 }
 
+// Runs a reference VSync, keeping the latched intro key.
+static bool M_RunLatched(const INPUT_SAMPLE input)
+{
+    Input_Store(&input);
+    Wait_HostTick();
+    Wait_VSync();
+    return M_UpdateScenes();
+}
+
 // Runs a reference VSync; returns false once the program quits.
 static bool M_Run(const INPUT_SAMPLE input, const bool key)
 {
-    Input_Store(&input);
-    fake_Tick.reference_edge = true;
-    fake_Tick.intro_pressed = key;
-    Wait_VSync();
-    return M_UpdateScenes();
+    Input_ClearIntro();
+    Input_LatchIntro(&(INPUT_SAMPLE) { .ok = key }, nullptr);
+    return M_RunLatched(input);
 }
 
 static void M_Tick(const INPUT_SAMPLE input)
@@ -163,12 +169,13 @@ static void M_Init(ARENA *const arena)
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
     Scene_Init(&m_Flow, &g_HeapAllocator);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
-    fake_Tick.reference_edge = false;
+    Input_LatchIntro(&(INPUT_SAMPLE) { .ok = true }, nullptr);
+    Wait_HostTick();
     CHECK(M_UpdateScenes());
     CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     CHECK_EQ_INT(fake_Audio.plays, 1);
     CHECK_EQ_INT(fake_Audio.song, 15);
-    CHECK_EQ_INT(Fake_CallCount("Tick_ClearIntro"), 1);
+    CHECK(!Input_IntroPressed());
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
 }
 
@@ -319,15 +326,15 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     CHECK(!g_Menu->gates[g_Menu->page].drawn);
     CHECK_EQ_INT(g_Menu->selection, 0);
     const uint32_t frame_rand = g_Session->frame_rand;
-    const int clears = Fake_CallCount("Tick_ClearIntro");
+    Input_LatchIntro(&(INPUT_SAMPLE) { .ok = true }, nullptr);
     for (int32_t i = 0; i < 14; i++) {
-        M_Tick((INPUT_SAMPLE) { .down = true });
+        CHECK(M_RunLatched((INPUT_SAMPLE) { .down = true }));
         CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
-        CHECK_EQ_INT(Fake_CallCount("Tick_ClearIntro"), clears);
+        CHECK(Input_IntroPressed());
     }
-    M_Tick((INPUT_SAMPLE) { .down = true });
+    CHECK(M_RunLatched((INPUT_SAMPLE) { .down = true }));
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 1);
-    CHECK_EQ_INT(Fake_CallCount("Tick_ClearIntro"), clears + 1);
+    CHECK(!Input_IntroPressed());
     M_Tick((INPUT_SAMPLE) { .down = true });
     CHECK_EQ_INT(g_Menu->selection, 0);
     CHECK_EQ_INT(g_Menu->page, MENU_PAGE_OPTIONS);

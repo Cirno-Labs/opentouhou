@@ -40,6 +40,9 @@ const INPUT_SAMPLE *const g_InputSample = &m_Sample;
 static INPUT_FRAME m_Input;
 const INPUT_FRAME *const g_Input = &m_Input;
 
+// A key latched since the opening last cleared the key buffer.
+static bool m_IntroPressed;
+
 static bool M_ChangedPair(
     const bool first, const bool second, bool *const previous_first,
     bool *const previous_second)
@@ -278,12 +281,21 @@ uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
     return keys;
 }
 
+bool Input_IntroPressed(void)
+{
+    return m_IntroPressed;
+}
+
+void Input_ClearIntro(void)
+{
+    m_IntroPressed = false;
+}
+
 void Input_LatchIntro(
-    bool *const pending, const INPUT_SAMPLE *const raw,
-    const INPUT_BINDING *const key_press)
+    const INPUT_SAMPLE *const raw, const INPUT_BINDING *const key_press)
 {
     if (raw->shot || raw->strike || raw->ok || raw->cancel) {
-        *pending = true;
+        m_IntroPressed = true;
     }
     if (key_press == nullptr || key_press->device != INPUT_DEVICE_KEYBOARD
         || key_press->count == 0 || key_press->count > INPUT_CHORD_MAX) {
@@ -294,6 +306,6 @@ void Input_LatchIntro(
         && (trigger < KEY_LEFT_MODIFIERS
             || trigger >= KEY_RIGHT_MODIFIERS + KEY_MODIFIER_COUNT)
         && trigger != 0x39 && trigger != 0x47 && trigger != 0x53) {
-        *pending = true;
+        m_IntroPressed = true;
     }
 }

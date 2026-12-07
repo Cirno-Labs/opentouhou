@@ -8,7 +8,6 @@
 #include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
-#include "th01/tick.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -131,7 +130,7 @@ static void M_MainMenu(void)
         return;
     }
     Session_AdvanceFrame();
-    Tick_ClearIntro();
+    Input_ClearIntro();
     // Cancel wins over the options.
     if (events.cancel || events.chosen == 3) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
@@ -189,7 +188,7 @@ static RESULT M_Begin(const SCENE from)
     Colors_ImportResource(assets->revealed.palette);
     Video_SelectDrawingPage(0);
     Colors_BeginFade(&m_Title.fade, COLORS_FADE_BLACK_IN);
-    Tick_ClearIntro();
+    Input_ClearIntro();
     Audio_LoadSong(MUSIC_REIMU);
     Audio_ForceStartSong();
     // OP starts after a program switch, unless the logo ran first: count
@@ -204,7 +203,7 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_Update(void)
 {
-    if (!g_Tick->reference_edge) {
+    if (!Wait_TickEdge()) {
         return;
     }
     if (m_Title.phase == M_EXIT_FADE) {
@@ -237,7 +236,7 @@ static void M_Update(void)
         m_Title.phase = M_PROMPT;
         [[fallthrough]];
     case M_PROMPT:
-        if (!g_Tick->intro_pressed) {
+        if (!Input_IntroPressed()) {
             M_Prompt();
             return;
         }
