@@ -31,3 +31,8 @@ void Scene_NotifyWith(
     Fake_Called("Scene_NotifyWith");
     fake_Scene.event = event;
 }
+
+void Scene_Shutdown(void)
+{
+    Fake_Called("Scene_Shutdown");
+}

@@ -17,6 +17,11 @@ bool Scene_Update(void)
     return true;
 }
 
+void Scene_Shutdown(void)
+{
+    Fake_Called("Scene_Shutdown");
+}
+
 void Scene_Notify(const SCENE_EVENT event)
 {
     Fake_Called("Scene_Notify");

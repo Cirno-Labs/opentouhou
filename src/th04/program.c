@@ -10,20 +10,9 @@
 #include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/scene.h"
-#include "th04/scenes/congratulations.h"
-#include "th04/scenes/cutscene.h"
 #include "th04/scenes/dialogue.h"
 #include "th04/scenes/ending.h"
-#include "th04/scenes/game_over.h"
-#include "th04/scenes/high_scores.h"
 #include "th04/scenes/main_menu.h"
-#include "th04/scenes/music_room.h"
-#include "th04/scenes/name_entry.h"
-#include "th04/scenes/opening.h"
-#include "th04/scenes/pause.h"
-#include "th04/scenes/selection.h"
-#include "th04/scenes/staff_roll.h"
-#include "th04/scenes/verdict.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/version.h"
@@ -63,22 +52,11 @@ static struct {
 
 static void M_Shutdown(void)
 {
-    // Each End does nothing when its screen is not open.
-    Selection_End();
-    Scores_End();
-    MusicRoom_End();
-    Pause_End();
-    NameEntry_End();
-    Cutscene_End();
-    StaffRoll_End();
-    Verdict_End();
-    Congratulations_End();
-    GameOver_End();
+    Scene_Shutdown();
+    // The processes that outlive their scenes end here.
     Dialogue_End();
     Gameplay_End();
     Ending_End();
-    MusicRoom_EndProcess();
-    Opening_End();
     Wait_EndProgram();
     if (m_Program.session_initialized
         && g_Session->program == PROGRAM_OPENING) {

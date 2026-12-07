@@ -324,6 +324,7 @@ static bool M_Tick(const void *const input)
 static void M_Shutdown(void)
 {
     M_FinishTick();
+    Scene_Shutdown();
     m_Program.initialized = false;
     if (m_Program.display.font_saved) {
         Text_SetGaiji(m_Program.display.saved_gaiji);

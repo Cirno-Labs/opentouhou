@@ -152,6 +152,7 @@ static bool M_Tick(const void *const input)
 static void M_Shutdown(void)
 {
     M_Save();
+    Scene_Shutdown();
     m_Initialized = false;
     Audio_ShutdownDriver();
     Present_Shutdown();
