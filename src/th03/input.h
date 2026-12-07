@@ -82,9 +82,9 @@ extern const INPUT_SAMPLE *const g_InputSamples;
 // to its player group.
 void Input_Store(const INPUT_SAMPLE samples[2]);
 
-// Reports a key that skips the launcher logo in either sample; Player 2's
-// keypad directions do not.
-bool Input_HasLogoKey(const INPUT_SAMPLE samples[2]);
+// Reports a key that skips the launcher logo; Player 2's keypad directions
+// do not.
+bool Input_HasLogoKey(const INPUT_SAMPLE *sample);
 
 // Keeps frame as the input the original last read. Interface input merges
 // single with players[0]; key-vs-key input keeps the groups separate.

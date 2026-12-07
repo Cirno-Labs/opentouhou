@@ -17,7 +17,7 @@ void Input_Store(const INPUT_SAMPLE samples[2])
     Fake_Called("Input_Store");
 }
 
-bool Input_HasLogoKey(const INPUT_SAMPLE samples[2])
+bool Input_HasLogoKey(const INPUT_SAMPLE *const sample)
 {
     Fake_Called("Input_HasLogoKey");
     return false;

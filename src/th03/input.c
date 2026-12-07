@@ -109,7 +109,7 @@ void Input_Store(const INPUT_SAMPLE samples[2])
     m_Input.players[1] = p2;
 }
 
-static bool M_HasLogoKey(const INPUT_SAMPLE *const sample)
+bool Input_HasLogoKey(const INPUT_SAMPLE *const sample)
 {
     return sample->up || sample->down || sample->left || sample->right
         || sample->alt_shot || sample->cancel || sample->ok || sample->quit
@@ -118,11 +118,6 @@ static bool M_HasLogoKey(const INPUT_SAMPLE *const sample)
         || sample->p1_up_right || sample->p1_down_left || sample->p1_down_right
         || sample->p2_shot || sample->p2_bomb || sample->pad_up
         || sample->pad_down || sample->pad_left || sample->pad_right;
-}
-
-bool Input_HasLogoKey(const INPUT_SAMPLE samples[2])
-{
-    return M_HasLogoKey(&samples[0]) || M_HasLogoKey(&samples[1]);
 }
 
 void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)
