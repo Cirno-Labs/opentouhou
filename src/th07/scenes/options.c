@@ -2,7 +2,7 @@
 
 #include "th07/anm.h"
 #include "th07/buttons.h"
-#include "th07/scenes/title.h"
+#include "th07/menu.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
 #include "th07/strings.h"
@@ -17,7 +17,6 @@
 
 #define M_CALC_PRIORITY 2
 #define M_MENU_IDLE_FRAMES 3600
-#define M_TITLE_MUSIC "bgm/th07_01.mid"
 #define M_KEY_ROW_COUNT 9
 
 typedef enum {
@@ -117,7 +116,7 @@ static CHAIN_STATUS M_Count(M_OPTIONS *const options)
 static void M_ShowHelp(M_OPTIONS *const options)
 {
     if (options->prev_cursor != options->cursor) {
-        Title_ShowHelp(options->cursor);
+        Menu_ShowHelp(options->cursor);
     }
     options->prev_cursor = options->cursor;
 }
@@ -154,7 +153,7 @@ static bool M_ChangeOption(M_OPTIONS *const options, const int32_t step)
         Sound_StopMusic();
         M_CycleSetting(&settings.music, 3, step);
         Settings_Set(&settings);
-        Sound_PlayMusic(M_TITLE_MUSIC);
+        Sound_PlayMusic(MENU_MUSIC);
         break;
     case 3:
         M_ToggleSetting(&settings.sound);
@@ -186,7 +185,7 @@ static void M_ResetSettings(void)
 
 static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
 {
-    Title_Return(TITLE_RETURN_MENU, 6);
+    Menu_SetReturn(MENU_RETURN_MENU, 6);
     Sound_Queue(SOUND_CANCEL);
     // The original restarts to change the window mode. the SDL host changes
     // it after the tick instead.
@@ -206,24 +205,24 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     switch (options->sub_state) {
     case M_SUB_ENTER:
         if (options->input_lockout == 0) {
-            Title_Interrupt(3);
-            Title_ShowChoice(9, 9, options->cursor);
+            Menu_Interrupt(3);
+            Menu_ShowChoice(9, 9, options->cursor);
             options->prev_cursor = -1;
         }
         options->sub_state = M_SUB_MENU;
-        Title_RenderHelp(m_OptionsHelp, ARRAY_SIZE(m_OptionsHelp));
+        Menu_RenderHelp(m_OptionsHelp, ARRAY_SIZE(m_OptionsHelp));
         [[fallthrough]];
     case M_SUB_MENU:
-        if (Title_MoveCursor(&options->cursor, 9) != 0) {
-            Title_ShowChoice(9, 9, options->cursor);
+        if (Menu_MoveCursor(&options->cursor, 9) != 0) {
+            Menu_ShowChoice(9, 9, options->cursor);
         }
         M_ShowHelp(options);
-        Title_ShowChoice(0x12, 5, g_Settings->lives);
-        Title_ShowChoice(0x17, 2, g_Settings->color);
-        Title_ShowChoice(0x19, 3, g_Settings->music);
-        Title_ShowChoice(0x1c, 2, g_Settings->sound ? 1 : 0);
-        Title_ShowChoice(0x1e, 2, options->pending_windowed);
-        Title_ShowChoice(0x20, 2, g_Settings->slowdown ? 1 : 0);
+        Menu_ShowChoice(0x12, 5, g_Settings->lives);
+        Menu_ShowChoice(0x17, 2, g_Settings->color);
+        Menu_ShowChoice(0x19, 3, g_Settings->music);
+        Menu_ShowChoice(0x1c, 2, g_Settings->sound ? 1 : 0);
+        Menu_ShowChoice(0x1e, 2, options->pending_windowed);
+        Menu_ShowChoice(0x20, 2, g_Settings->slowdown ? 1 : 0);
         if (options->input_lockout < 4) {
             break;
         }
@@ -262,9 +261,9 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
             if (options->cursor == 8) {
                 return M_LeaveOptions(options);
             }
-            Title_SetSprite(Title_GetSprite(options->cursor + 9), 1);
+            Menu_SetSprite(Menu_GetSprite(options->cursor + 9), 1);
             options->cursor = 8;
-            Title_SetSprite(Title_GetSprite(options->cursor + 9), 0);
+            Menu_SetSprite(Menu_GetSprite(options->cursor + 9), 0);
             Sound_Queue(SOUND_CANCEL);
         }
         break;
@@ -414,8 +413,8 @@ static void M_ShowButtonDigits(ANM_VM *const vm, const M_PAD_BUTTON *button)
         vm[1].visible = false;
         return;
     }
-    Title_SetSprite(&vm[0], number / 10 * 2);
-    Title_SetSprite(&vm[1], number % 10 * 2);
+    Menu_SetSprite(&vm[0], number / 10 * 2);
+    Menu_SetSprite(&vm[1], number % 10 * 2);
     vm[0].visible = true;
     vm[1].visible = true;
 }
@@ -424,7 +423,7 @@ static void M_ShowMapping(M_OPTIONS *const options)
 {
     for (int32_t i = 0; i < M_KEY_ROW_COUNT; i++) {
         M_ShowButtonDigits(
-            Title_GetSprite(0x2f + i * 2), &options->mapping.buttons[i]);
+            Menu_GetSprite(0x2f + i * 2), &options->mapping.buttons[i]);
     }
 }
 
@@ -442,8 +441,8 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
     switch (options->sub_state) {
     case M_SUB_ENTER:
         if (options->input_lockout == 0) {
-            Title_Interrupt(4);
-            Title_ShowChoice(0x23, 12, options->cursor);
+            Menu_Interrupt(4);
+            Menu_ShowChoice(0x23, 12, options->cursor);
             // The original also unbinds the pad's up and down while the
             // screen is open, so that they move the cursor only.
             options->mapping = M_CurrentMapping();
@@ -453,15 +452,15 @@ static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
             options->prev_cursor = -1;
         }
         options->sub_state = M_SUB_MENU;
-        Title_RenderHelp(m_KeyConfigHelp, ARRAY_SIZE(m_KeyConfigHelp));
+        Menu_RenderHelp(m_KeyConfigHelp, ARRAY_SIZE(m_KeyConfigHelp));
         [[fallthrough]];
     case M_SUB_MENU: {
-        if (Title_MoveCursor(&options->cursor, 12) != 0) {
-            Title_ShowChoice(0x23, 12, options->cursor);
+        if (Menu_MoveCursor(&options->cursor, 12) != 0) {
+            Menu_ShowChoice(0x23, 12, options->cursor);
         }
         M_ShowHelp(options);
         M_ShowMapping(options);
-        Title_ShowChoice(0x41, 2, g_Settings->shoot_focuses ? 1 : 0);
+        Menu_ShowChoice(0x41, 2, g_Settings->shoot_focuses ? 1 : 0);
         // the SDL host reports a press once, as the original assigns a held
         // button once.
         INPUT_BINDING pressed;
