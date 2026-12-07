@@ -10,9 +10,9 @@
 
 typedef struct {
     PI_IMAGE background;
-} SCORES_ASSETS;
+} HIGH_SCORES_ASSETS;
 
 // Loads HI01 into the caller's OP arena. Leaves out empty on failure;
 // release the arena to discard partial allocations.
-RESULT ScoresAssets_Load(
-    VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *out);
+RESULT HighScoresAssets_Load(
+    VFS *files, const ALLOCATOR *allocator, HIGH_SCORES_ASSETS *out);

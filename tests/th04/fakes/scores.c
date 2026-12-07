@@ -3,7 +3,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "th04/assets/loaders/fonts.h"
-#include "th04/assets/loaders/scores.h"
+#include "th04/assets/loaders/high_scores.h"
 #include "th04/input.h"
 
 #include "core/vfs.h"
@@ -41,8 +41,8 @@ bool FakeScores_IsActive(void)
     return m_Active;
 }
 
-RESULT ScoresAssets_Load(
-    VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *const out)
+RESULT HighScoresAssets_Load(
+    VFS *files, const ALLOCATOR *allocator, HIGH_SCORES_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(m_FailLoad, "Synthetic scores load failure");
@@ -50,7 +50,7 @@ RESULT ScoresAssets_Load(
 }
 
 static void M_ScoresBegin(
-    const SCORES_ASSETS *assets, const PI_IMAGE *menu_background,
+    const HIGH_SCORES_ASSETS *assets, const PI_IMAGE *menu_background,
     const TEXT_GLYPH gaiji[256], const BFNT *numerals, const BFNT *labels,
     uint8_t configured_rank)
 {

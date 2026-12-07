@@ -32,7 +32,7 @@ typedef enum {
 } SCORES_PHASE;
 
 static struct {
-    const SCORES_ASSETS *assets;
+    const HIGH_SCORES_ASSETS *assets;
     const PI_IMAGE *menu_background;
     const TEXT_GLYPH *gaiji;
     const BFNT *numerals;
@@ -257,9 +257,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 // configured_rank after the entry blackout. Requires OP's active HighScores
 // process and initialized sound, video and palette.
 static void M_Begin(
-    const SCORES_ASSETS *const assets, const PI_IMAGE *const menu_background,
-    const TEXT_GLYPH gaiji[256], const BFNT *const numerals,
-    const BFNT *const labels, const uint8_t configured_rank)
+    const HIGH_SCORES_ASSETS *const assets,
+    const PI_IMAGE *const menu_background, const TEXT_GLYPH gaiji[256],
+    const BFNT *const numerals, const BFNT *const labels,
+    const uint8_t configured_rank)
 {
     ASSERT(m_Scores.assets == nullptr);
     ASSERT(configured_rank < HIGH_SCORE_RANK_COUNT);
