@@ -657,7 +657,7 @@ TEST(a_bullet_on_the_hitbox_kills_and_marks_the_hit)
     CHECK_EQ_INT(g_Random->generated, expected.generated);
     CHECK_EQ_INT(g_Random->seed, expected.seed);
     CHECK(fake_Effect.reserved_types[3] == EFFECT_SHOCKWAVE);
-    CHECK(M_Queued(SOUND_PLAYER_DEATH));
+    CHECK(M_Queued(SOUND_EFFECT_PLAYER_DEATH));
     CHECK_EQ_INT(g_Player->clear_item, ITEM_STAR);
     M_TearDown();
 }
@@ -727,7 +727,7 @@ TEST(a_hit_in_the_border_breaks_it)
     CHECK_EQ_INT(effect->vm.interp_ease[ANM_INTERP_ALPHA], ANM_EASE_IN2);
     CHECK(effect->vm.color_from >> 24 == 0xffu);
     CHECK(effect->vm.color_to >> 24 == 0u);
-    CHECK(M_Queued(SOUND_SHOT_0) && M_Queued(SOUND_BONUS));
+    CHECK(M_Queued(SOUND_EFFECT_SHOT_0) && M_Queued(SOUND_EFFECT_BONUS));
     M_TearDown();
 }
 
@@ -780,7 +780,7 @@ TEST(a_graze_reaches_20_past_the_bullet_to_the_graze_box)
     CHECK_EQ_INT(g_Session->player.graze_total, 1);
     CHECK_EQ_INT(g_Session->score.value, 200);
     CHECK_EQ_INT(g_Session->rank.sub, 6);
-    CHECK(M_Queued(SOUND_GRAZE));
+    CHECK(M_Queued(SOUND_EFFECT_GRAZE));
     CHECK(fake_Effect.spawns[0].type == M_EFFECT_GRAZE);
     CHECK_EQ_INT(fake_Effect.spawns[0].count, 1);
     CHECK(
@@ -1188,7 +1188,7 @@ TEST(the_border_starts_for_540_frames)
     CHECK_EQ_INT(g_Player->state.border_length.current, 540);
     CHECK(fake_Replay.events == REPLAY_EVENT_BORDER);
     CHECK_EQ_INT(fake_Gui.border_start_popup_count, 1);
-    CHECK(M_Queued(SOUND_BORDER) && M_Queued(SOUND_BONUS_2));
+    CHECK(M_Queued(SOUND_EFFECT_BORDER) && M_Queued(SOUND_EFFECT_BONUS_2));
     CHECK(fake_Effect.reserved_types[4] == EFFECT_BORDER);
     const ANM_VM *const vm = &fake_Effect.reserved[4].vm;
     CHECK_EQ_INT(vm->interp_length[ANM_INTERP_SCALE], 540);
@@ -1299,7 +1299,7 @@ TEST(the_end_of_the_border_awards_the_cherry)
     CHECK_EQ_INT(g_Session->cherry.plus, 1000);
     CHECK(g_Player->effects.border == nullptr);
     CHECK(!fake_Effect.reserved[4].active);
-    CHECK(M_Queued(SOUND_BONUS));
+    CHECK(M_Queued(SOUND_EFFECT_BONUS));
     M_TearDown();
 }
 

@@ -12,7 +12,7 @@
 #include <string.h>
 
 // The original has 0x80 sound buffers, of which the sound table fills the
-// first SOUND_COUNT.
+// first SOUND_EFFECT_COUNT.
 #define M_SLOT_COUNT 0x80
 
 static SOUND_EVENTS m_SoundEvents = { .queue = { -1, -1, -1 } };
@@ -41,7 +41,7 @@ typedef struct {
     bool enabled;
     bool effects_loaded;
     AUDIO_SAMPLE *samples[M_FILE_COUNT];
-    AUDIO_PLAYBACK *playbacks[SOUND_COUNT];
+    AUDIO_PLAYBACK *playbacks[SOUND_EFFECT_COUNT];
     AUDIO_STREAM *music;
     bool music_starting;
     bool fading;
@@ -61,7 +61,7 @@ static const char *const m_Files[M_FILE_COUNT] = {
     "data/wav/graze.wav",    "data/wav/powerup.wav",
 };
 
-static const M_SOUND m_Sounds[SOUND_COUNT] = {
+static const M_SOUND m_Sounds[SOUND_EFFECT_COUNT] = {
     { 0, -1500 },  { 0, -2000 },  { 1, -1200 },  { 1, -1400 },  { 2, -1000 },
     { 3, -500 },   { 4, -500 },   { 5, -1700 },  { 6, -1700 },  { 7, -1700 },
     { 8, -1000 },  { 9, -1000 },  { 10, -1900 }, { 11, -1200 }, { 12, -900 },
@@ -143,7 +143,7 @@ static RESULT M_LoadEffect(const int32_t file)
 
 static void M_FreeEffects(void)
 {
-    for (int32_t i = 0; i < SOUND_COUNT; i++) {
+    for (int32_t i = 0; i < SOUND_EFFECT_COUNT; i++) {
         AudioPlayback_Destroy(m_Player.playbacks[i]);
         m_Player.playbacks[i] = nullptr;
     }
@@ -295,7 +295,7 @@ static void M_PlayQueued(void)
         if (sound < 0) {
             break;
         }
-        if (!m_Player.effects_loaded || sound >= SOUND_COUNT) {
+        if (!m_Player.effects_loaded || sound >= SOUND_EFFECT_COUNT) {
             continue;
         }
         AUDIO_PLAYBACK **const playback = &m_Player.playbacks[sound];
@@ -322,7 +322,7 @@ void Sound_Reset(void)
     }
 }
 
-void Sound_Queue(const int32_t sound)
+void Sound_PlayEffect(const int32_t sound)
 {
     if (sound < 0 || sound >= M_SLOT_COUNT) {
         return;

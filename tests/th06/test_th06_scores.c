@@ -37,7 +37,7 @@
 static char *m_Directory;
 static PATCH_STACK *m_Patches;
 static BUTTONS_SAMPLE m_Input;
-static int32_t m_Sounds[SOUND_COUNT];
+static int32_t m_Sounds[SOUND_EFFECT_COUNT];
 
 // Writes an ANM file whose scripts each show its one sprite on their
 // second frame, also after any interrupt, and then wait.
@@ -123,7 +123,7 @@ static void M_CountSounds(void)
 {
     for (int32_t i = 0; i < SOUND_QUEUE_SIZE; i++) {
         const int32_t sound = g_SoundEvents->queue[i];
-        if (sound >= 0 && sound < SOUND_COUNT) {
+        if (sound >= 0 && sound < SOUND_EFFECT_COUNT) {
             m_Sounds[sound]++;
         }
     }
@@ -486,7 +486,7 @@ TEST(the_unlock_sequence_marks_every_game_cleared)
     M_Tick();
     CHECK_EQ_INT(g_Progress->clears[3].with_continues[4], 99);
     CHECK_EQ_INT(g_Progress->clears[0].without_continues[0], 99);
-    CHECK_EQ_INT(m_Sounds[SOUND_EXTEND], 1);
+    CHECK_EQ_INT(m_Sounds[SOUND_EFFECT_EXTEND], 1);
     M_Teardown();
 }
 
@@ -525,7 +525,7 @@ TEST(the_browser_leaves_from_its_last_entry)
     M_Run(20);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
-    CHECK_EQ_INT(m_Sounds[SOUND_CANCEL], 2);
+    CHECK_EQ_INT(m_Sounds[SOUND_EFFECT_CANCEL], 2);
     M_Run(55);
     CHECK(SceneTest_Bottom() != SCENE_TITLE);
     const RANDOM_STATE expected = M_After(2);

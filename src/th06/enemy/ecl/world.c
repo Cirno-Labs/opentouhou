@@ -106,7 +106,7 @@ ECL_STEP EnemyEcl_SetTurns(
 ECL_STEP EnemyEcl_PlaySound(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Sound_Queue(instr->args[0]);
+    Sound_PlayEffect(instr->args[0]);
     return ECL_STEP_NEXT;
 }
 

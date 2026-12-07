@@ -334,7 +334,7 @@ static CHAIN_STATUS M_Update(void)
         if (g_Session->run.stage != STAGE_6 || g_Gui->frames >= 300) {
             Sound_PauseMusic();
         }
-        Sound_Queue(SOUND_PAUSE);
+        Sound_PlayEffect(SOUND_EFFECT_PAUSE);
         // Retail behaviour is unchecked here: a replay that the player
         // pauses adds its time too.
         Progress_AddPlayTime();

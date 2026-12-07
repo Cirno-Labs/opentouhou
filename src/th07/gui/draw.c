@@ -236,7 +236,7 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
     Ascii_SetColor(alpha | timer_color);
     const int32_t shown_seconds = seconds > 99 ? 99 : seconds;
     if (shown_seconds < 10 && m_Draw.boss_seconds_drawn != seconds) {
-        Sound_Queue(SOUND_TIMEOUT);
+        Sound_PlayEffect(SOUND_EFFECT_TIMEOUT);
     }
     Ascii_AddFormat((VEC3) { 384.0f, 16.0f, 0.0f }, "%.2d", shown_seconds);
     Ascii_SetColor(COLOR_WHITE);

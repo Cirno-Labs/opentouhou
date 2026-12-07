@@ -47,7 +47,7 @@ static void M_LaunchOrb(BOMB *const bomb, const int32_t i)
         Anm_StartScriptAtOrigin(
             &bomb->vms[i * M_ORB_SPRITES + k], k + M_ORB_FIRST_SCRIPT);
     }
-    Sound_Queue(SOUND_GUN);
+    Sound_PlayEffect(SOUND_EFFECT_GUN);
 }
 
 static void M_BurstOrb(BOMB *const bomb, const int32_t i)
@@ -65,7 +65,7 @@ static void M_BurstOrb(BOMB *const bomb, const int32_t i)
     box->damage = 200;
     bomb->clear_areas[i].width = 256.0f;
     bomb->clear_areas[i].height = 256.0f;
-    Sound_Queue(SOUND_SHOT_0_LOUD);
+    Sound_PlayEffect(SOUND_EFFECT_SHOT_0_LOUD);
     ScreenEffect_Shake(16, 8, 0);
 }
 
@@ -180,7 +180,7 @@ static void M_ReimuB(BOMB *const bomb)
         for (int32_t i = 0; i < M_PILLAR_COUNT; i++) {
             Anm_StartScriptAtOrigin(&bomb->vms[i], i + M_PILLAR_FIRST_SCRIPT);
         }
-        Sound_Queue(SOUND_POWER_1);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_1);
         bomb->parts[0].pos = (VEC3) { bomb->player_pos.x, 224.0f, 0.42f };
         bomb->parts[1].pos = (VEC3) { 192.0f, bomb->player_pos.y, 0.415f };
         bomb->parts[2].pos = (VEC3) { bomb->player_pos.x, 224.0f, 0.41f };

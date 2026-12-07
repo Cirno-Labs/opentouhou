@@ -1000,7 +1000,7 @@ TEST(the_boss_timer_queues_its_sound_when_it_changes_below_10)
     Gui_ShowBossSeconds(9);
     Sound_Reset();
     Chain_RunDraw();
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_TIMEOUT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_TIMEOUT);
     Sound_Reset();
     Chain_RunDraw();
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
@@ -1009,7 +1009,7 @@ TEST(the_boss_timer_queues_its_sound_when_it_changes_below_10)
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     Gui_ShowBossSeconds(8);
     Chain_RunDraw();
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_TIMEOUT);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_TIMEOUT);
     M_Teardown();
 }
 
@@ -1571,10 +1571,10 @@ TEST(the_names_queue_the_card_sound)
     M_Setup("names_sound");
     Sound_Reset();
     Gui_ShowBombName(0x4a1, "name");
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_CARD);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_CARD);
     Sound_Reset();
     Gui_ShowSpellCardName(1, "name");
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_CARD);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_CARD);
     M_Teardown();
 }
 

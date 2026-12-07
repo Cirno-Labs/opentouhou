@@ -133,7 +133,7 @@ void Session_CountScore(void)
         && m_ExtendScores[s->score.next_extend] <= s->score.shown) {
         if (s->player.lives < 8) {
             s->player.lives++;
-            Sound_Queue(SOUND_EXTEND);
+            Sound_PlayEffect(SOUND_EFFECT_EXTEND);
         }
         s->score.next_extend++;
         Session_AddRank(200);

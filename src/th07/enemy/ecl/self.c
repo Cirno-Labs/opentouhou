@@ -120,7 +120,7 @@ ECL_STEP EnemyEcl_EndSpellCard(
                 boss->orbits.effects[ENEMY_SPELL_CIRCLE] = nullptr;
             }
         }
-        Sound_Queue(M_SOUND_SPELL_END);
+        Sound_PlayEffect(M_SOUND_SPELL_END);
     }
     Stage_EndSpellCard();
     return ECL_STEP_NEXT;

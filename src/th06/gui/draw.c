@@ -279,7 +279,7 @@ static void M_DrawHud(void)
         const int32_t seconds =
             g_Gui->boss.seconds > 99 ? 99 : g_Gui->boss.seconds;
         if (seconds < 10 && m_Draw.boss_seconds_drawn != g_Gui->boss.seconds) {
-            Sound_Queue(SOUND_TIMEOUT);
+            Sound_PlayEffect(SOUND_EFFECT_TIMEOUT);
         }
         Ascii_AddFormat((VEC3) { 384, 16, 0 }, "%.2d", seconds);
         Ascii_SetColor(COLOR_WHITE);

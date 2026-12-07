@@ -180,8 +180,8 @@ static void M_BreakBorder(void)
         effect->axis.x = X87_Cos(angle);
         effect->axis.y = X87_Sin(angle);
     }
-    Sound_Queue(SOUND_SHOT_0);
-    Sound_Queue(SOUND_BONUS);
+    Sound_PlayEffect(SOUND_EFFECT_SHOT_0);
+    Sound_PlayEffect(SOUND_EFFECT_BONUS);
     Replay_MarkEvent(REPLAY_EVENT_BORDER_BROKEN);
 }
 
@@ -237,7 +237,7 @@ static void M_Graze(const VEC3 pos)
         Effect_Spawn(M_EFFECT_GRAZE, mid, 1, COLOR_WHITE);
     }
     Session_AddRank(6);
-    Sound_Queue(SOUND_GRAZE);
+    Sound_PlayEffect(SOUND_EFFECT_GRAZE);
     Enemy_AddGrazeBonus(2500 + M_Cherry() / 1500 * 20);
     Session_AddScore(2000);
     if (border) {
@@ -255,7 +255,7 @@ static void M_Die(void)
     Effect_Spawn(M_EFFECT_DEATH, m_Player.pos, 16, COLOR_WHITE);
     m_Player.state.value = PLAYER_DYING;
     Timer_Set(&m_Player.state.timer, 0);
-    Sound_Queue(SOUND_PLAYER_DEATH);
+    Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
 }
 
 // Marks the hit, then breaks a running Border or kills a live player.
@@ -1204,8 +1204,8 @@ void Player_StartBorder(void)
     vm->rotation_speed.z *= -1.0f;
     player->effects.border = effect;
     Gui_ShowBorderStartPopup();
-    Sound_Queue(SOUND_BORDER);
-    Sound_Queue(SOUND_BONUS_2);
+    Sound_PlayEffect(SOUND_EFFECT_BORDER);
+    Sound_PlayEffect(SOUND_EFFECT_BONUS_2);
     Replay_MarkEvent(REPLAY_EVENT_BORDER);
 }
 
@@ -1218,7 +1218,7 @@ void Player_EndBorder(void)
     Session_AddScore(bonus);
     Gui_ShowBorderBonusPopup(bonus);
     Session_SetBorder(0);
-    Sound_Queue(SOUND_BONUS);
+    Sound_PlayEffect(SOUND_EFFECT_BONUS);
     if (player->state.value == PLAYER_RESPAWNING) {
         player->vm.scale_x = 1.0f;
         player->vm.scale_y = 1.0f;

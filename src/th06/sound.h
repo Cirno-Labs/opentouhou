@@ -36,40 +36,40 @@
 // Names the sound effects by their index in the sound table. ECL scripts
 // and the player's shot tables give these indices as numbers.
 typedef enum {
-    SOUND_PLAYER_SHOT = 0,
-    SOUND_PLAYER_SHOT_QUIET = 1,
-    SOUND_ENEMY_DEATH_0 = 2,
-    SOUND_ENEMY_DEATH_1 = 3,
-    SOUND_PLAYER_DEATH = 4,
-    SOUND_POWER_0 = 5,
-    SOUND_POWER_1 = 6,
-    SOUND_SHOT_0 = 7,
-    SOUND_SHOT_1 = 8,
-    SOUND_SHOT_2 = 9,
-    SOUND_OK = 10,
-    SOUND_CANCEL = 11,
-    SOUND_SELECT = 12,
-    SOUND_GUN = 13,
-    SOUND_CARD = 14,
-    SOUND_SHOT_0_LOUD = 15,
-    SOUND_LASER_0 = 16,
-    SOUND_LASER_1 = 17,
-    SOUND_ENEMY_DEATH_BIG = 18,
-    SOUND_SPARK = 19,
-    SOUND_DAMAGE = 20,
-    SOUND_ITEM = 21,
-    SOUND_SHOT_0_QUIET = 22,
-    SOUND_SHOT_1_QUIET = 23,
-    SOUND_SHOT_2_QUIET = 24,
-    SOUND_KIRA_0 = 25,
-    SOUND_KIRA_1 = 26,
-    SOUND_KIRA_2 = 27,
-    SOUND_EXTEND = 28,
-    SOUND_TIMEOUT = 29,
-    SOUND_GRAZE = 30,
-    SOUND_POWER_UP = 31,
-    SOUND_COUNT = 32,
-} SOUND;
+    SOUND_EFFECT_PLAYER_SHOT = 0,
+    SOUND_EFFECT_PLAYER_SHOT_QUIET = 1,
+    SOUND_EFFECT_ENEMY_DEATH_0 = 2,
+    SOUND_EFFECT_ENEMY_DEATH_1 = 3,
+    SOUND_EFFECT_PLAYER_DEATH = 4,
+    SOUND_EFFECT_POWER_0 = 5,
+    SOUND_EFFECT_POWER_1 = 6,
+    SOUND_EFFECT_SHOT_0 = 7,
+    SOUND_EFFECT_SHOT_1 = 8,
+    SOUND_EFFECT_SHOT_2 = 9,
+    SOUND_EFFECT_OK = 10,
+    SOUND_EFFECT_CANCEL = 11,
+    SOUND_EFFECT_SELECT = 12,
+    SOUND_EFFECT_GUN = 13,
+    SOUND_EFFECT_CARD = 14,
+    SOUND_EFFECT_SHOT_0_LOUD = 15,
+    SOUND_EFFECT_LASER_0 = 16,
+    SOUND_EFFECT_LASER_1 = 17,
+    SOUND_EFFECT_ENEMY_DEATH_BIG = 18,
+    SOUND_EFFECT_SPARK = 19,
+    SOUND_EFFECT_DAMAGE = 20,
+    SOUND_EFFECT_ITEM = 21,
+    SOUND_EFFECT_SHOT_0_QUIET = 22,
+    SOUND_EFFECT_SHOT_1_QUIET = 23,
+    SOUND_EFFECT_SHOT_2_QUIET = 24,
+    SOUND_EFFECT_KIRA_0 = 25,
+    SOUND_EFFECT_KIRA_1 = 26,
+    SOUND_EFFECT_KIRA_2 = 27,
+    SOUND_EFFECT_EXTEND = 28,
+    SOUND_EFFECT_TIMEOUT = 29,
+    SOUND_EFFECT_GRAZE = 30,
+    SOUND_EFFECT_POWER_UP = 31,
+    SOUND_EFFECT_COUNT = 32,
+} SOUND_EFFECT;
 
 typedef enum {
     SOUND_MUSIC_KEEP,
@@ -95,9 +95,9 @@ extern const SOUND_EVENTS *const g_SoundEvents;
 void Sound_Reset(void);
 
 // Queues sound effect sound, unless it is queued already or the queue is
-// full. An index from SOUND_COUNT to 0x7f takes a place in the queue and
+// full. An index from SOUND_EFFECT_COUNT to 0x7f takes a place in the queue and
 // plays nothing; a negative index or a larger one is ignored.
-void Sound_Queue(int32_t sound);
+void Sound_PlayEffect(int32_t sound);
 
 // Asks for the music at path, which replaces the music that plays, and
 // drops a fade asked for earlier in the tick. A path that does not fit in

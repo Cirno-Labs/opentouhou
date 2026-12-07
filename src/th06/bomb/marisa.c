@@ -38,7 +38,7 @@ static void M_MarisaA(BOMB *const bomb)
             star->velocity.y = X87_Sin(angle) * 2.0f;
             star->velocity.z = 0.0f;
         }
-        Sound_Queue(SOUND_POWER_1);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_1);
         ScreenEffect_Shake(120, 4, 1);
     } else {
         for (int32_t i = 0; i < M_STAR_COUNT; i++) {
@@ -80,7 +80,7 @@ static void M_MarisaB(BOMB *const bomb)
             Anm_StartScriptAtOrigin(&bomb->vms[i], i + M_BEAM_FIRST_SCRIPT);
             bomb->parts[i].pos = bomb->player_pos;
         }
-        Sound_Queue(SOUND_SPARK);
+        Sound_PlayEffect(SOUND_EFFECT_SPARK);
         bomb->speed_scale = M_BEAM_SPEED_SCALE;
     } else {
         if (bomb->timer.current == BOMB_SHAKE_FRAME) {

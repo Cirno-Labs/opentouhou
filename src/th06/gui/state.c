@@ -642,7 +642,7 @@ void Gui_ShowBombName(const int32_t sprite, const char *const name)
         Anm_RenderText(&m_Gui.banners.bomb_name, 0xf0f0ff, 0, "%s", name),
         LOG_LEVEL_WARNING);
     m_Gui.banners.bomb_width = M_BannerWidth(&m_Gui.banners.bomb_name, name);
-    Sound_Queue(SOUND_CARD);
+    Sound_PlayEffect(SOUND_EFFECT_CARD);
 }
 
 void Gui_EndBombName(void)
@@ -665,7 +665,7 @@ void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
             : Anm_RenderTextRightAligned(vm, 0xfff0f0, 0, "%s", name),
         LOG_LEVEL_WARNING);
     m_Gui.banners.spell_width = M_BannerWidth(vm, name);
-    Sound_Queue(SOUND_CARD);
+    Sound_PlayEffect(SOUND_EFFECT_CARD);
 }
 
 void Gui_EndSpellCardName(void)

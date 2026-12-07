@@ -582,7 +582,7 @@ TEST(removed_enemies_score_and_drop_their_item)
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_PARTICLE + 2);
     CHECK_EQ_INT(fake_Effect.spawns[1].type, 1);
     CHECK_EQ_INT(fake_Effect.spawns[2].count, 4);
-    CHECK_EQ_INT(fake_Sound.sounds[0], SOUND_ENEMY_DEATH_0);
+    CHECK_EQ_INT(fake_Sound.sounds[0], SOUND_EFFECT_ENEMY_DEATH_0);
     M_TearDown();
 }
 
@@ -605,7 +605,7 @@ TEST(surviving_enemies_spawn_their_effect_four_times_and_still_sound)
     CHECK_EQ_INT(fake_Effect.spawn_count, 5);
     CHECK_EQ_INT(fake_Effect.spawns[3].type, 2);
     CHECK_EQ_INT(fake_Effect.spawns[4].type, EFFECT_PARTICLE);
-    CHECK_EQ_INT(fake_Sound.sounds[1], SOUND_ENEMY_DEATH_1);
+    CHECK_EQ_INT(fake_Sound.sounds[1], SOUND_EFFECT_ENEMY_DEATH_1);
     CHECK((fake_Replay.events & REPLAY_EVENT_ENEMY_GONE) != 0);
     M_TearDown();
 }

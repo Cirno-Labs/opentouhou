@@ -713,7 +713,7 @@ TEST(the_options_close_after_an_idle_minute)
     M_Run(3600 - 6);
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Run(1);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_CANCEL);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_CANCEL);
     M_Teardown();
 }
 
@@ -747,7 +747,7 @@ TEST(the_key_config_swaps_a_pressed_button_with_its_row)
     g_FakeHost.pad_pending = true;
     g_FakeHost.pad_press = M_Binding("west");
     M_Tick(m_NoInput);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_OK);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_OK);
     M_PressTimes(m_Up, 1);
     M_Press(m_Shoot);
     CHECK_EQ_INT(g_FakeHost.request_count, 4);
@@ -863,7 +863,7 @@ TEST(a_held_key_cuts_the_splash_short_at_the_120th_calc)
     }
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Tick(m_Bomb);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_OK);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_OK);
     M_Run(58);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     M_Tick(m_NoInput);

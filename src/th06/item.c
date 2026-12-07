@@ -101,7 +101,7 @@ static bool M_AddPower(const VEC3 pos, const int32_t amount)
             ? COLOR_ARGB(0xff, 0x80, 0xc0, 0xff)
             : COLOR_WHITE);
     if (level != previous_level) {
-        Sound_Queue(SOUND_POWER_UP);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_UP);
     }
     return full;
 }
@@ -185,13 +185,13 @@ static bool M_Collect(const ITEM *const item)
             Session_AddLives(1);
         }
         Session_AddRank(200);
-        Sound_Queue(SOUND_EXTEND);
+        Sound_PlayEffect(SOUND_EFFECT_EXTEND);
         break;
     case ITEM_FULL_POWER:
         if (g_Session->player.power < M_FULL_POWER) {
             full = true;
             Gui_ShowFullPowerPopup();
-            Sound_Queue(SOUND_POWER_UP);
+            Sound_PlayEffect(SOUND_EFFECT_POWER_UP);
             Ascii_AddPopup(item->pos, -1, COLOR_ARGB(0xff, 0x80, 0xc0, 0xff));
         }
         Session_SetPower(M_FULL_POWER);
@@ -313,7 +313,7 @@ ITEM_RESULT Item_Update(void)
         Anm_Step(&item->vm);
     }
     if (m_Collected) {
-        Sound_Queue(SOUND_ITEM);
+        Sound_PlayEffect(SOUND_EFFECT_ITEM);
     }
     return (ITEM_RESULT) {};
 }

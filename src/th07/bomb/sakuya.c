@@ -33,7 +33,7 @@ static void M_SpawnKnifeEffect(BOMB *const bomb)
 {
     bomb->parts[0].effect =
         Effect_Spawn(EFFECT_KNIFE_BOMB, bomb->player_pos, 1, COLOR_WHITE);
-    Sound_Queue(SOUND_POWER_0);
+    Sound_PlayEffect(SOUND_EFFECT_POWER_0);
 }
 
 // Throws knife i from 24 out of where the bomb started, at a random angle,
@@ -210,7 +210,7 @@ static void M_SakuyaAFocused(BOMB *const bomb)
             }
         }
         // Restarts on each call, not each frame.
-        Sound_Queue(SOUND_POWER_1);
+        Sound_PlayEffect(SOUND_EFFECT_POWER_1);
         ScreenEffect_Shake(120, 4, 1);
     }
     for (int32_t i = 0; i < M_KNIFE_COUNT; i++) {
@@ -240,7 +240,7 @@ static void M_SakuyaB(BOMB *const bomb)
         for (int32_t i = 0; i < M_SQUARE_COUNT; i++) {
             bomb->parts[i].state = BOMB_PART_FREE;
         }
-        Sound_Queue(SOUND_SPARK);
+        Sound_PlayEffect(SOUND_EFFECT_SPARK);
         Bomb_SetDrain(bomb, 5500, 0.26f);
         bomb->speed_scale = 2.0f;
         Bullet_StopAll();
@@ -323,7 +323,7 @@ static void M_SakuyaBFocused(BOMB *const bomb)
             part->acceleration = (VEC3) { 0.0f, -0.008f, 0.0f };
         }
         bomb->speed_scale = 1.5f;
-        Sound_Queue(SOUND_SPARK);
+        Sound_PlayEffect(SOUND_EFFECT_SPARK);
         Bomb_SetDrain(bomb, 6000, 0.29f);
     }
     // Acts on each call, not each frame.

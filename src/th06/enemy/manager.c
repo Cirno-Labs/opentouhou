@@ -421,7 +421,8 @@ static void M_Die(ENEMY *const enemy, const bool by_bomb)
     default:
         break;
     }
-    Sound_Queue((int32_t)(enemy - m_Enemies.enemies) % 2 + SOUND_ENEMY_DEATH_0);
+    Sound_PlayEffect(
+        (int32_t)(enemy - m_Enemies.enemies) % 2 + SOUND_EFFECT_ENEMY_DEATH_0);
     Effect_Spawn(
         (EFFECT_TYPE)enemy->death.effect, enemy->move.pos, 1, COLOR_WHITE);
     Effect_Spawn(
@@ -442,7 +443,7 @@ static void M_UpdateHitFlash(ENEMY *const enemy, const int32_t life_before)
         enemy->hit_flash_frames--;
         enemy->vm.color_op = false;
     } else if (life_before > enemy->life) {
-        Sound_Queue(SOUND_DAMAGE);
+        Sound_PlayEffect(SOUND_EFFECT_DAMAGE);
         enemy->vm.color_op = true;
         enemy->hit_flash_frames = M_HIT_FLASH_FRAMES;
     } else {

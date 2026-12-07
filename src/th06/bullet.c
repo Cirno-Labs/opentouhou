@@ -933,7 +933,7 @@ void Bullet_FirePattern(const BULLET_SHOOTER *const shooter)
         }
     }
     if ((shooter->flags & BULLET_FLAG_SOUND) != 0) {
-        Sound_Queue(shooter->sound);
+        Sound_PlayEffect(shooter->sound);
     }
 }
 

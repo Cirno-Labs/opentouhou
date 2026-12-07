@@ -251,7 +251,7 @@ ECL_STEP EnemyEcl_ClearEnemies(
 ECL_STEP EnemyEcl_PlaySound(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Sound_Queue(EnemyEcl_GetIntArg(enemy, instr, 0));
+    Sound_PlayEffect(EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
 

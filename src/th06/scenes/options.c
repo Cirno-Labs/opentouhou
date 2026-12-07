@@ -261,7 +261,7 @@ static void M_HighlightOption(
 static void M_CycleSetting(
     int32_t *const value, const int32_t count, const int32_t step)
 {
-    Sound_Queue(SOUND_SELECT);
+    Sound_PlayEffect(SOUND_EFFECT_SELECT);
     *value += step;
     if (*value < 0) {
         *value = count - 1;
@@ -353,7 +353,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         options->cursor = 8;
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     }
     if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
         M_ChangeOption(options, 1);
@@ -367,7 +367,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         options->frames = 0;
         Menu_Interrupt(5);
         options->cursor = 0;
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         // The original also unbinds the pad's up and down while the screen
         // is open, so that they move the cursor only.
         options->mapping = M_CurrentMapping();
@@ -381,7 +381,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         break;
     case 8:
         Menu_Interrupt(2);
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         // The original restarts to change the window mode. the SDL host
         // changes it after the tick instead.
         if (options->pending_windowed != M_CurrentWindowed()) {
@@ -438,7 +438,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
     INPUT_BINDING pressed;
     if (Host_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
         && options->cursor < M_MAPPING_COUNT) {
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         M_PAD_BUTTON *const row = &options->mapping.buttons[options->cursor];
         const M_PAD_BUTTON button = { true, pressed };
         M_ReassignButton(
@@ -459,7 +459,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
         options->frames = 0;
         Menu_Interrupt(3);
         options->cursor = 7;
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         M_CommitMapping(options);
     }
 }

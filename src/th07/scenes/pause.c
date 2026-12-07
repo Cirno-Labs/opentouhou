@@ -142,12 +142,12 @@ static bool M_Confirmed(void)
 
 static void M_PlayMove(void)
 {
-    Sound_Queue(SOUND_PLAYER_SHOT);
+    Sound_PlayEffect(SOUND_EFFECT_PLAYER_SHOT);
 }
 
 static void M_StartClose(M_PAUSE_MENU *const menu, const M_PAUSE_STATE state)
 {
-    Sound_Queue(SOUND_OK);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
     menu->state = state;
     M_InterruptShown(menu->sprites, M_PAUSE_VM_COUNT);
     menu->state_frames = 0;
@@ -207,7 +207,7 @@ static void M_OnResume(M_PAUSE_MENU *const menu)
     M_MoveLine(
         menu, in_replay ? M_PAUSE_ON_QUIT : M_PAUSE_ON_RETRY, M_PAUSE_ON_QUIT);
     if (M_Confirmed()) {
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         M_Interrupt(menu->sprites, 0, M_PAUSE_LINE_END, 2);
         menu->state = M_PAUSE_RESUMING;
         menu->state_frames = 0;
@@ -218,7 +218,7 @@ static void M_OnResume(M_PAUSE_MENU *const menu)
 // Opens the question of confirm_state from the line chosen.
 static void M_Ask(M_PAUSE_MENU *const menu, const M_PAUSE_STATE confirm_state)
 {
-    Sound_Queue(SOUND_OK);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
     M_Interrupt(menu->sprites, 0, M_PAUSE_LINE_END, 2);
     M_Interrupt(menu->sprites, M_PAUSE_LINE_END, M_PAUSE_CONFIRM_END, 1);
     menu->state = confirm_state;
@@ -265,7 +265,7 @@ static void M_OnYes(M_PAUSE_MENU *const menu, const bool retry)
         M_PlayMove();
     }
     if (M_Confirmed()) {
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         M_Interrupt(menu->sprites, M_PAUSE_LINE_END, M_PAUSE_CONFIRM_END, 2);
         menu->state = retry ? M_PAUSE_RETRYING : M_PAUSE_QUITTING;
         menu->state_frames = 0;
@@ -285,7 +285,7 @@ static void M_OnNo(M_PAUSE_MENU *const menu, const bool retry)
         M_PlayMove();
     }
     if (M_Confirmed()) {
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         M_Interrupt(menu->sprites, 0, M_PAUSE_LINE_END, 1);
         M_Interrupt(menu->sprites, M_PAUSE_LINE_END, M_PAUSE_CONFIRM_END, 2);
         menu->state = retry ? M_PAUSE_ON_RETRY : M_PAUSE_ON_QUIT;

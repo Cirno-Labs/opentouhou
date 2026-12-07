@@ -476,13 +476,13 @@ TEST(the_sound_flag_queues_the_sound_also_from_a_full_pool)
     BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 0.0f);
     shooter.columns = BULLET_COUNT + 1;
     shooter.flags = BULLET_FLAG_SOUND;
-    shooter.sound = SOUND_SHOT_1;
+    shooter.sound = SOUND_EFFECT_SHOT_1;
     Sound_Reset();
     Bullet_FirePattern(&shooter);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_SHOT_1);
     Sound_Reset();
     Bullet_FirePattern(&shooter);
-    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_SHOT_1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_SHOT_1);
     M_Teardown();
 }
 
@@ -490,7 +490,7 @@ TEST(a_shooter_without_the_sound_flag_queues_nothing)
 {
     M_Setup("no_sound");
     BULLET_SHOOTER shooter = M_Shooter(0, 0.0f, 0.0f);
-    shooter.sound = SOUND_SHOT_1;
+    shooter.sound = SOUND_EFFECT_SHOT_1;
     Sound_Reset();
     Bullet_FirePattern(&shooter);
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);

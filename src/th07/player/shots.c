@@ -60,7 +60,7 @@ static void M_FireShot(
     bullet->kind = shot->kind;
     bullet->damage = shot->damage;
     if (shot->sound >= 0) {
-        Sound_Queue(shot->sound);
+        Sound_PlayEffect(shot->sound);
     }
     Anm_StartScript(&bullet->vm, shot->script);
 }

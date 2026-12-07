@@ -345,7 +345,7 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_TITLE *const title)
         return M_Count(title);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         bool stay;
         const CHAIN_STATUS status = M_ConfirmTitleEntry(title, &stay);
         if (!stay) {
@@ -356,7 +356,7 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_TITLE *const title)
         Menu_SetSprite(Menu_GetSprite(title->cursor + 1), 1);
         title->cursor = 7;
         Menu_SetSprite(Menu_GetSprite(title->cursor + 1), 0);
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     }
     return M_Count(title);
 }
@@ -427,14 +427,14 @@ static void M_UpdateReplayList(M_TITLE *const title)
             if (title->cursor < 0) {
                 title->cursor += title->replay_count;
             }
-            Sound_Queue(SOUND_SELECT);
+            Sound_PlayEffect(SOUND_EFFECT_SELECT);
         }
         if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
             title->cursor += M_PAGE;
             if (title->cursor >= title->replay_count) {
                 title->cursor -= title->replay_count;
             }
-            Sound_Queue(SOUND_SELECT);
+            Sound_PlayEffect(SOUND_EFFECT_SELECT);
         }
     }
     title->replay_cursor = title->cursor;
@@ -445,7 +445,7 @@ static void M_UpdateReplayList(M_TITLE *const title)
         if (title->replay_count == 0) {
             return;
         }
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
         title->sub_state = M_SUB_REPLAY_STAGE;
         M_MarkReplay(title, 15);
         title->cursor = 0;
@@ -455,7 +455,7 @@ static void M_UpdateReplayList(M_TITLE *const title)
         return;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Sound_Queue(SOUND_CANCEL);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         title->sub_state = M_SUB_REPLAY_LEAVE;
         title->state_frames = 0;
         Menu_Interrupt(16);
@@ -607,7 +607,7 @@ static CHAIN_STATUS M_UpdateSplash(M_TITLE *const title)
     if (title->splash_frames >= 120 && title->splash_frames < 840 && word != 0
         && word != (title->splash_previous & M_SKIP_SPLASH)) {
         title->splash_frames = 840;
-        Sound_Queue(SOUND_OK);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
     }
     title->splash_frames++;
     if (title->splash_frames < M_SPLASH_FRAMES) {

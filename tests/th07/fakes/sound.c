@@ -14,7 +14,7 @@ void Sound_Reset(void)
 {
 }
 
-void Sound_Queue(const int32_t sound)
+void Sound_PlayEffect(const int32_t sound)
 {
     const int32_t index = MIN(fake_Sound.sound_count, FAKE_MAX_CALLS - 1);
     fake_Sound.sounds[index] = sound;

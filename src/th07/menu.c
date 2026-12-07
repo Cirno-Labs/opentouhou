@@ -74,7 +74,7 @@ int32_t Menu_MoveCursor(int32_t *const cursor, const int32_t count)
     } else {
         return 0;
     }
-    Sound_Queue(SOUND_SELECT);
+    Sound_PlayEffect(SOUND_EFFECT_SELECT);
     if (*cursor < 0) {
         *cursor = count - 1;
     }
