@@ -41,7 +41,7 @@ RESULT GameplayAssets_Load(
 {
     *out = (GAMEPLAY_ASSETS) {};
     for (uint8_t i = 0; i < STAGE_GROUP_COUNT; i++) {
-        MUST(StageGroup_Load(files, i, allocator, &out->groups[i]));
+        MUST(Stages_LoadGroup(files, i, allocator, &out->groups[i]));
         const char *const background = out->groups[i].background;
         MUST(Pictures_Load(
             files, background, VFS_IN_MEMORY, allocator, &out->backgrounds[i]));

@@ -2,6 +2,7 @@
 
 #include "th01/display/sprite.h"
 
+#include "core/base/assert.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -16,6 +17,12 @@ static STAGE_OBJECTS m_StageObjects;
 const STAGE_OBJECTS *const g_StageObjects = &m_StageObjects;
 
 static STAGE_OBJECT_STORAGE m_Storage;
+
+typedef struct {
+    const STAGE_GROUP *active;
+} STAGE_OBJECTS_GROUP;
+
+static STAGE_OBJECTS_GROUP m_Group;
 
 static const uint8_t m_CardAnimation[5][5] = {
     { 17, 18, 19, 20, 21 }, { 14, 15, 16, 18, 17 }, { 11, 12, 13, 15, 14 },
@@ -340,4 +347,23 @@ void StageObjects_ResetPortals(void)
 void StageObjects_SetVerticalBarActive(const bool active)
 {
     m_StageObjects.vertical_bar_active = active;
+}
+
+void StageObjects_InitGroup(void)
+{
+    memset(&m_Group, 0, sizeof(m_Group));
+}
+
+void StageObjects_ActivateGroup(const STAGE_GROUP *const group)
+{
+    ASSERT(group != nullptr && group->id < STAGE_GROUP_COUNT);
+    ASSERT(group->layouts.stages != nullptr);
+    m_Group.active = group;
+}
+
+void StageObjects_BeginGroupStage(
+    const int16_t stage_id, const bool first_in_group, const PTN *const sprites)
+{
+    StageObjects_InitPrepared(
+        &m_Group.active->layouts, stage_id, first_in_group, sprites);
 }

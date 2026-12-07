@@ -2,6 +2,7 @@
 
 #include "th01/assets/loaders/data.h"
 #include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/stages.h"
 #include "th01/bomb.h"
 #include "th01/bonus.h"
 #include "th01/bosses/boss.h"
@@ -9,7 +10,6 @@
 #include "th01/invincibility.h"
 #include "th01/pellets.h"
 #include "th01/shootout_lasers.h"
-#include "th01/stage_group.h"
 
 #include "pc98/mdrv.h"
 

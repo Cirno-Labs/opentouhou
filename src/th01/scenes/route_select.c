@@ -120,7 +120,7 @@ static bool M_Resume(
             m_Selection.holding_down = g_Input->down;
             if (g_Input->shot || g_Input->ok) {
                 Audio_PlayEffect(AUDIO_EFFECT_CONFIRM);
-                StageGroup_Activate(
+                StageObjects_ActivateGroup(
                     m_Selection.selection == 0 //
                         ? assets->makai
                         : assets->jigoku);

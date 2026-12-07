@@ -14,7 +14,6 @@
 #include "th01/player.h"
 #include "th01/scenes/route_select.h"
 #include "th01/shots.h"
-#include "th01/stage_group.h"
 #include "th01/stage_objects.h"
 
 #include "core/base/arena.h"
@@ -70,11 +69,11 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         bytes[22] = (uint8_t)(8 >> id);
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-        CHECK(Result_Ignore(StageGroup_LoadReader(
+        CHECK(Result_Ignore(Stages_LoadGroupReader(
             &reader, id, Arena_Allocator(arena), &f->cache[id])));
         Reader_Close(&reader);
     }
-    StageGroup_Activate(&f->cache[0]);
+    StageObjects_ActivateGroup(&f->cache[0]);
     TestSession_Edit()->route = 1;
     f->assets = (ROUTE_SELECT_ASSETS) {
         &f->font,
@@ -119,7 +118,7 @@ static uint8_t M_Selection(void)
 // stage places (each test group puts one at id * 32).
 static int16_t M_ActiveGroup(const FIXTURE *const f)
 {
-    StageGroup_BeginStage(0, true, &f->stage);
+    StageObjects_BeginGroupStage(0, true, &f->stage);
     CHECK_EQ_INT(g_StageObjects->card_count, 1);
     return g_StageObjects->cards[0].left / 32;
 }

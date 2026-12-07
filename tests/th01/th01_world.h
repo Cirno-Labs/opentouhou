@@ -20,7 +20,6 @@
 #include "th01/shootout_lasers.h"
 #include "th01/shots.h"
 #include "th01/stage.h"
-#include "th01/stage_group.h"
 #include "th01/stage_objects.h"
 
 #include "pc98/zun/random.h"
@@ -47,7 +46,7 @@ static inline void Th01Test_ResetWorld(void)
     Particles_Reset();
     Bomb_Init();
     Miss_Init();
-    StageGroup_Init();
+    StageObjects_InitGroup();
     Bonus_Init();
     Extend_Reset(0);
     TestSession_Edit()->resident_lives = 0;

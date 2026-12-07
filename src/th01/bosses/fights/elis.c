@@ -13,7 +13,7 @@
 #include "th01/player.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/stage_group.h"
+#include "th01/stage_objects.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -191,7 +191,7 @@ static RESULT M_LoadAssets(
     MUST(M_LoadGrc(files, a, &loaded.spheres));
     MUST(M_LoadMissiles(files, a, &loaded.missiles));
     MUST(Boss_LoadBackground(files, "BOSS5.GRP", a, &loaded.background));
-    MUST(StageGroup_Load(files, 5, a, &loaded.next_group));
+    MUST(Stages_LoadGroup(files, 5, a, &loaded.next_group));
     MUST(M_LoadStar(files, a, &loaded.star));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
@@ -1584,7 +1584,7 @@ static bool M_Death(const ELIS_ASSETS *const assets, const PTN *const miko)
             &m_Elis.defeat, &m_Elis.post_defeat, miko, &g_Orb->top)) {
         return false;
     }
-    StageGroup_Activate(&assets->next_group);
+    StageObjects_ActivateGroup(&assets->next_group);
     m_Elis.defeating = false;
     m_Elis.finished = true;
     return true;

@@ -11,7 +11,7 @@
 #include "th01/player.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/stage_group.h"
+#include "th01/stage_objects.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -128,7 +128,7 @@ static RESULT M_LoadAssets(
     MUST(Boss_LoadBos(files, "BOSS2.BOS", a, &loaded.eyes));
     MUST(Boss_LoadBackground(files, "BOSS2.GRP", a, &loaded.background));
     MUST(M_LoadMissiles(files, a, &loaded.missiles));
-    MUST(StageGroup_Load(files, 3, a, &loaded.next_group));
+    MUST(Stages_LoadGroup(files, 3, a, &loaded.next_group));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;
@@ -967,7 +967,7 @@ static bool M_Death(
             &g_Orb->top)) {
         return false;
     }
-    StageGroup_Activate(&assets->next_group);
+    StageObjects_ActivateGroup(&assets->next_group);
     if (m_YuugenMagan.status.phase == YUUGEN_MAGAN_PHASE_STAR_SPAWN
         && !m_YuugenMagan.hit.invincible) {
         M_EnterStarRise(assets, miko);

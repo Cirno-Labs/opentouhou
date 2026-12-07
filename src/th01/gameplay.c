@@ -26,7 +26,6 @@
 #include "th01/shootout_lasers.h"
 #include "th01/shots.h"
 #include "th01/stage.h"
-#include "th01/stage_group.h"
 #include "th01/stage_objects.h"
 #include "th01/stage_timer.h"
 #include "th01/wait.h"
@@ -221,7 +220,7 @@ static void M_StageBackground(void)
         M_CopyPage(1, 0);
         Sprite_PtnPut(&a->miko, 0, -1, g_Player->left, PLAYER_TOP);
     }
-    StageGroup_BeginStage(
+    StageObjects_BeginGroupStage(
         g_Session->stage_id, g_Stage->first_stage, Gameplay_StageSprites());
     m_StagePhase = GP_STAGE_OBJECT_ENTRANCE;
 }
@@ -728,7 +727,7 @@ void Gameplay_Reset(void)
     Particles_Reset();
     Bomb_Init();
     Miss_Init();
-    StageGroup_Init();
+    StageObjects_InitGroup();
     Bonus_Init();
     Hud_Reset();
     Hud_ResetHp();
@@ -751,7 +750,7 @@ void Gameplay_Reset(void)
     Score_Set(g_Session->score);
     Stage_BeginRun((uint8_t)(Random_U15() % 60));
     m_Gameplay.boss_stage = g_Session->stage_id % 5 == 4;
-    StageGroup_Activate(&m_Assets->groups[Session_GetStageGroup()]);
+    StageObjects_ActivateGroup(&m_Assets->groups[Session_GetStageGroup()]);
     Video_AccessPage(0);
     Video_ShowPage(0);
     Video_SetScroll(0);
