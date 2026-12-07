@@ -12,7 +12,9 @@
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <string.h>
 
@@ -251,7 +253,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-void Scores_Begin(
+// Borrows pictures, OP gaiji and the SCNUM/HI_M banks until End. Starts at
+// configured_rank after the entry blackout. Requires OP's active HighScores
+// process and initialized sound, video and palette.
+static void M_Begin(
     const SCORES_ASSETS *const assets, const PI_IMAGE *const menu_background,
     const TEXT_GLYPH gaiji[256], const BFNT *const numerals,
     const BFNT *const labels, const uint8_t configured_rank)
@@ -271,7 +276,13 @@ void Scores_Begin(
     m_Scores.configured_rank = configured_rank;
 }
 
-RESULT Scores_Update(const INPUT_SAMPLE *const sample, bool *const complete)
+// Drains ready work through the next original wait or completion. Loads
+// ranking sections through HighScores; recreation may write the user score
+// file.
+// Preserves the sampled mask across both directional fades. Stops names at
+// a NUL within their packed section and fails if none exists. Ignores sprite
+// indices outside the twenty owned SUPER patterns. Requires End on failure.
+static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Scores.assets != nullptr);
     *complete = false;
@@ -282,7 +293,7 @@ RESULT Scores_Update(const INPUT_SAMPLE *const sample, bool *const complete)
     return result;
 }
 
-void Scores_End(void)
+static void M_End(void)
 {
     memset(&m_Scores, 0, sizeof(m_Scores));
 }
@@ -290,7 +301,7 @@ void Scores_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete;
-    if (!Result_Log(Scores_Update(g_InputSample, &complete), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(M_Step(g_InputSample, &complete), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
         Scene_Notify(SCENE_EVENT_DONE);
@@ -299,7 +310,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Scores_Begin(
+    M_Begin(
         &g_Assets->scores, &g_Assets->opening.title.background,
         g_Assets->opening.gaiji, &g_Assets->opening.score_numerals,
         &g_Assets->opening.score_labels, (uint8_t)g_Session->options.rank);
@@ -309,7 +320,7 @@ static RESULT M_SceneBegin(const SCENE from)
 
 static void M_SceneEnd(const SCENE next)
 {
-    Scores_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneHighScores = {

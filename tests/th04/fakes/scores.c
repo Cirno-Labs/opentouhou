@@ -2,7 +2,13 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
+#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/scores.h"
 #include "th04/input.h"
+
+#include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
+#include "pc98/zun/pi.h"
 
 static bool m_Active;
 static bool m_Complete;

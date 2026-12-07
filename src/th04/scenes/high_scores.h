@@ -1,31 +1,6 @@
 #pragma once
 
-#include "th04/assets/loaders/fonts.h"
-#include "th04/assets/loaders/scores.h"
-#include "th04/input.h"
 #include "th04/scene.h"
-#include "th04/wait.h"
-
-#include "core/vfs.h"
-#include "pc98/zun/bfnt.h"
-#include "pc98/zun/pi.h"
-
-// Borrows pictures, OP gaiji and the SCNUM/HI_M banks until End. Starts at
-// configured_rank after the entry blackout. Requires OP's active HighScores
-// process and initialized sound, video and palette.
-void Scores_Begin(
-    const SCORES_ASSETS *assets, const PI_IMAGE *menu_background,
-    const TEXT_GLYPH gaiji[256], const BFNT *numerals, const BFNT *labels,
-    uint8_t configured_rank);
-
-// Drains ready work through the next original wait or completion. Loads
-// ranking sections through HighScores; recreation may write the user score
-// file.
-// Preserves the sampled mask across both directional fades. Stops names at
-// a NUL within their packed section and fails if none exists. Ignores sprite
-// indices outside the twenty owned SUPER patterns. Requires End on failure.
-RESULT Scores_Update(const INPUT_SAMPLE *sample, bool *complete);
-void Scores_End(void);
 
 // Shows the score lists over OP's menu at the session's rank on the shared
 // input latch, then closes.
