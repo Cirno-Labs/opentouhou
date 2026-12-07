@@ -10,6 +10,8 @@ th06_lib = static_library(
   'anm/text.c',
   'ascii.c',
   'bomb.c',
+  'bomb/marisa.c',
+  'bomb/reimu.c',
   'bullet.c',
   'buttons.c',
   'effect.c',

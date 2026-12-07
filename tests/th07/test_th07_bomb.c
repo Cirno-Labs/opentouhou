@@ -1483,7 +1483,7 @@ static void M_Draw(void)
     Gfx_BeginTick((GFX_COLOR) {});
     ANM_DRAW draw = Anm_GetScreenDraw();
     draw.interpolate = true;
-    Bomb_Draw(&draw, m_Pos);
+    Bomb_Draw(m_Pos, &draw);
     Gfx_EndTick();
 }
 

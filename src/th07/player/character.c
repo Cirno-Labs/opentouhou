@@ -928,7 +928,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     const ANM_DRAW draw = Playfield_GetDraw();
     Player_DrawShots(player, PLAYER_BULLET_FLYING, &draw);
     if (g_Bomb->running) {
-        Bomb_Draw(&draw, player->pos);
+        Bomb_Draw(player->pos, &draw);
     }
     if (!g_Session->run.out_of_lives) {
         player->vm.pos = (VEC3) {
