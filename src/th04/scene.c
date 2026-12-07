@@ -108,42 +108,6 @@ static RESULT M_DialogueBegin(const SCENE from)
     return OK;
 }
 
-static void M_RegistrationUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    bool complete;
-    if (!SceneRun_Check(Registration_Update(g_SceneRun.sample, &complete))
-        || !complete) {
-        return;
-    }
-    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
-    if (sequence == END_SEQUENCE_EXTRA) {
-        Palette_SetTone(0);
-        Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
-    } else if (sequence == END_SEQUENCE_SCORE) {
-        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
-    } else {
-        Audio_FadeSong(4);
-        Scene_Notify(SCENE_EVENT_RETURN_OPENING);
-    }
-}
-
-static RESULT M_RegistrationBegin(const SCENE from)
-{
-    Registration_Begin(
-        &g_Assets->registration, &g_SceneRun.session, g_Assets->opening.gaiji,
-        &g_SceneRun.clock, &g_SceneRun.input);
-    M_RegistrationUpdate();
-    return OK;
-}
-
-static void M_RegistrationEnd(const SCENE next)
-{
-    Registration_End();
-}
-
 static const SCENE_STRATEGY m_Opening = {
     .begin = M_OpeningBegin,
     .update = M_OpeningUpdate,
@@ -153,12 +117,6 @@ static const SCENE_STRATEGY m_Opening = {
 static const SCENE_STRATEGY m_Dialogue = {
     .begin = M_DialogueBegin,
     .update = M_DialogueUpdate,
-};
-
-static const SCENE_STRATEGY m_Registration = {
-    .begin = M_RegistrationBegin,
-    .update = M_RegistrationUpdate,
-    .end = M_RegistrationEnd,
 };
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
@@ -174,7 +132,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_MAIN_END_FADE] = &g_SceneMainEndFade,
     [SCENE_MAINE] = &g_SceneMaine,
     [SCENE_REGISTRATION_DELAY] = &g_SceneRegistrationDelay,
-    [SCENE_REGISTRATION] = &m_Registration,
+    [SCENE_REGISTRATION] = &g_SceneRegistration,
     [SCENE_CUTSCENE] = &g_SceneCutscene,
     [SCENE_STAFF_ROLL] = &g_SceneStaffRoll,
     [SCENE_VERDICT] = &g_SceneVerdict,

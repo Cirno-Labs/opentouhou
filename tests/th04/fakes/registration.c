@@ -5,6 +5,7 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "th04/scene_run.h"
 
 static const SESSION *m_Session;
 static WAIT_CLOCK *m_Clock;
@@ -98,3 +99,43 @@ void Registration_End(void)
     CHECK(m_Active && FakeFonts_IsLoaded());
     m_Active = false;
 }
+
+// Forwards to the fake screen and opens what the real one opens, without
+// the palette and song changes.
+static void M_SceneUpdate(void)
+{
+    bool complete;
+    if (!IS_OK(g_SceneRun.result)
+        || !SceneRun_Check(Registration_Update(g_SceneRun.sample, &complete))
+        || !complete) {
+        return;
+    }
+    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
+    if (sequence == END_SEQUENCE_EXTRA) {
+        Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
+    } else if (sequence == END_SEQUENCE_SCORE) {
+        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
+    } else {
+        Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    Registration_Begin(
+        nullptr, &g_SceneRun.session, nullptr, &g_SceneRun.clock,
+        &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    Registration_End();
+}
+
+const SCENE_STRATEGY g_SceneRegistration = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

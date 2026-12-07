@@ -1,12 +1,14 @@
 #include "th04/scenes/registration.h"
 
 #include "th04/assets/loaders/pictures.h"
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/saves.h"
+#include "th04/scene_run.h"
 
 #include "core/base/assert.h"
 
@@ -385,3 +387,45 @@ void Registration_End(void)
 {
     memset(&m_Registration, 0, sizeof(m_Registration));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    bool complete;
+    if (!SceneRun_Check(Registration_Update(g_SceneRun.sample, &complete))
+        || !complete) {
+        return;
+    }
+    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
+    if (sequence == END_SEQUENCE_EXTRA) {
+        Palette_SetTone(0);
+        Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
+    } else if (sequence == END_SEQUENCE_SCORE) {
+        Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
+    } else {
+        Audio_FadeSong(4);
+        Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    Registration_Begin(
+        &g_Assets->registration, &g_SceneRun.session, g_Assets->opening.gaiji,
+        &g_SceneRun.clock, &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    Registration_End();
+}
+
+const SCENE_STRATEGY g_SceneRegistration = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

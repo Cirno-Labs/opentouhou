@@ -3,6 +3,7 @@
 #include "th04/assets/loaders/fonts.h"
 #include "th04/assets/loaders/registration.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -22,3 +23,8 @@ void Registration_Begin(
 // permits only End. The parent services resident audio time.
 RESULT Registration_Update(const INPUT_SAMPLE *sample, bool *complete);
 void Registration_End(void);
+
+// Runs the registration on the shared input latch. Then, after Extra,
+// blacks out the palette and opens the congratulations; after a score
+// ending, opens the verdict; otherwise fades the song and returns to OP.
+extern const SCENE_STRATEGY g_SceneRegistration;
