@@ -1,11 +1,11 @@
 #include "tests/test.h"
-#include "th04/display/palette.h"
 #include "th04/display/present.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 
 #include "core/base/memory.h"
 #include "core/gfx.h"
+#include "pc98/zun/palette.h"
 
 #include <SDL3/SDL.h>
 #include <stdlib.h>
@@ -100,7 +100,7 @@ TEST(presents_scrolled_pages_and_digital_text_without_mutating_simulation)
         return;
     }
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     M_Pages();
     Text_InitRam();
     TEXT_GLYPH *const gaiji = Mem_AllocZ(256 * sizeof(*gaiji));

@@ -4,7 +4,7 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/saves.h"
@@ -12,6 +12,7 @@
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -35,7 +36,7 @@ static struct {
     const BFNT *numerals;
     const BFNT *labels;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     SCORES_PHASE phase;
     uint16_t keys;
     uint8_t configured_rank;
@@ -116,7 +117,7 @@ static RESULT M_Render(void)
 static void M_Fade(const SCORES_PHASE phase, const PALETTE_FADE_KIND kind)
 {
     m_Scores.phase = phase;
-    Palette_BeginFade(&m_Scores.fade, kind, 1);
+    Fade_Begin(&m_Scores.fade, kind, 1);
 }
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const SCORES_PHASE phase)
@@ -190,7 +191,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case SCORES_COMPLETE:
             return OK;
         default:
-            if (!Palette_UpdateFade(&m_Scores.fade)) {
+            if (!Fade_Update(&m_Scores.fade)) {
                 return OK;
             }
             switch (m_Scores.phase) {

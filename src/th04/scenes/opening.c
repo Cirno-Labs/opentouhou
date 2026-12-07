@@ -2,7 +2,7 @@
 
 #include "th04/assets/state.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/input.h"
 #include "th04/saves.h"
@@ -14,6 +14,7 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -33,7 +34,7 @@ typedef enum {
 static struct {
     const OPENING_ASSETS *assets;
     WAIT wait;
-    PALETTE_FADE demo_fade;
+    FADE demo_fade;
     OPENING_PHASE phase;
     SCENE foreign; // the scene the menu opened over the opening
     int16_t idle;
@@ -102,7 +103,7 @@ static RESULT M_Menu(void)
     }
     if (events.main_iteration && m_Opening.idle >= 640) {
         Session_PrepareDemo();
-        Palette_BeginFade(&m_Opening.demo_fade, PALETTE_BLACK_OUT, 1);
+        Fade_Begin(&m_Opening.demo_fade, PALETTE_BLACK_OUT, 1);
         m_Opening.phase = OPENING_DEMO_FADE;
         return OK;
     }
@@ -185,7 +186,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MainMenu_Return(g_Input->actions);
             return M_Menu();
         case OPENING_DEMO_FADE:
-            if (Palette_UpdateFade(&m_Opening.demo_fade)) {
+            if (Fade_Update(&m_Opening.demo_fade)) {
                 m_Opening.phase = OPENING_DEMO_HANDOFF;
                 Scene_Notify(SCENE_EVENT_START);
             }

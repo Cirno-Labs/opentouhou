@@ -4,13 +4,14 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -30,7 +31,7 @@ static struct {
     const CONGRATULATIONS_ASSETS *assets;
     const PI_IMAGE *picture;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     CONGRATULATIONS_PHASE phase;
 } m_Congratulations;
 
@@ -63,11 +64,11 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
             Palette_Show();
             Draw_Picture(m_Congratulations.picture, 0, 0, UINT16_MAX);
             Video_CopyPage(0);
-            Palette_BeginFade(&m_Congratulations.fade, PALETTE_BLACK_IN, 1);
+            Fade_Begin(&m_Congratulations.fade, PALETTE_BLACK_IN, 1);
             m_Congratulations.phase = CONGRATULATIONS_FADE_IN;
             break;
         case CONGRATULATIONS_FADE_IN:
-            if (!Palette_UpdateFade(&m_Congratulations.fade)) {
+            if (!Fade_Update(&m_Congratulations.fade)) {
                 return false;
             }
             m_Congratulations.phase = CONGRATULATIONS_RELEASE_POLL;
@@ -92,13 +93,12 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
             if (g_Input->actions == 0) {
                 m_Congratulations.phase = CONGRATULATIONS_PRESS_POLL;
             } else {
-                Palette_BeginFade(
-                    &m_Congratulations.fade, PALETTE_BLACK_OUT, 4);
+                Fade_Begin(&m_Congratulations.fade, PALETTE_BLACK_OUT, 4);
                 m_Congratulations.phase = CONGRATULATIONS_FADE_OUT;
             }
             break;
         case CONGRATULATIONS_FADE_OUT:
-            if (!Palette_UpdateFade(&m_Congratulations.fade)) {
+            if (!Fade_Update(&m_Congratulations.fade)) {
                 return false;
             }
             m_Congratulations.phase = CONGRATULATIONS_COMPLETE;

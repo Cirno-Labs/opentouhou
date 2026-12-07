@@ -3,7 +3,6 @@
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/background.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
@@ -12,7 +11,9 @@
 #include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/score.h"
+#include "th04/wait.h"
 
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 static GAMEPLAY_EVENT m_Event;

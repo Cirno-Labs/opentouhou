@@ -4,8 +4,8 @@
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
+#include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
@@ -15,6 +15,7 @@
 #include "th04/wait.h"
 
 #include "core/base/arena.h"
+#include "pc98/zun/palette.h"
 
 static OPENING_EVENTS m_Events;
 static SESSION *m_Session;
@@ -261,7 +262,7 @@ static void M_Init(
     Wait_Init();
     Wait_Begin(0);
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Text_InitRam();
     memset(&m_Audio, 0, sizeof(m_Audio));
     memset(&m_Scores, 0, sizeof(m_Scores));

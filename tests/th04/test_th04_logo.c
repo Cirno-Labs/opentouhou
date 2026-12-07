@@ -1,10 +1,12 @@
 #include "tests/test.h"
 #include "tests/th04/th04_wait.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
+#include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/scenes/logo.h"
+#include "th04/wait.h"
 
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 static AUDIO m_Audio;
@@ -98,7 +100,7 @@ static void M_Load(LOGO_ASSETS *const assets)
     m_Queries = m_Loads = m_Starts = m_Effects = m_Updates = 0;
     m_FailSong = false;
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Wait_Init();
     Wait_Begin(0);
     Random_Init(RANDOM_RING_END_CURSOR);

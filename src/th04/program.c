@@ -3,7 +3,6 @@
 #include "th04/assets/loaders/data.h"
 #include "th04/assets/state.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/present.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
@@ -33,6 +32,7 @@
 #include "core/audio/device.h"
 #include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -182,7 +182,7 @@ static RESULT M_Load(void)
     m_Program.video_initialized = true;
     Text_InitRam();
     m_Program.text_initialized = true;
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Random_Init(RANDOM_RING_END_CURSOR);
     Palette_Show();
     MUST(Present_Init());

@@ -2,12 +2,12 @@
 #include "th04/background.h"
 #include "th04/bosses/boss.h"
 #include "th04/bullets.h"
-#include "th04/display/palette.h"
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/player.h"
 #include "th04/shots.h"
 
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>

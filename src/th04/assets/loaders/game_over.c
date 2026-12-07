@@ -1,7 +1,6 @@
 #include "th04/assets/loaders/game_over.h"
 
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/hud.h"
 #include "th04/items.h"
@@ -11,6 +10,7 @@
 #include "th04/transition.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

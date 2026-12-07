@@ -3,7 +3,6 @@
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
@@ -18,6 +17,8 @@
 #include "th04/shots.h"
 #include "th04/transition.h"
 #include "th04/wait.h"
+
+#include "pc98/zun/palette.h"
 
 typedef struct {
     GAME_OVER_ASSETS assets;
@@ -100,7 +101,7 @@ static void M_Prepare(FIXTURE *const f)
     Session_SetResources(1, 0);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Wait_Init();
     Wait_Begin(0);
     Hud_Begin(&f->hud);

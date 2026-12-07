@@ -3,7 +3,6 @@
 #include "th04/bosses/boss.h"
 #include "th04/bullets.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/player.h"
@@ -11,6 +10,7 @@
 #include "th04/shots.h"
 #include "th04/sparks.h"
 
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 static const int16_t m_BitHp[4] = { 220, 400, 280, 450 };

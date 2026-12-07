@@ -4,7 +4,7 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/session.h"
@@ -12,6 +12,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -40,7 +41,7 @@ static struct {
     const VERDICT_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     uint32_t skill;
     uint32_t cap;
     uint8_t rank;
@@ -316,11 +317,11 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
             Palette_Show();
             Draw_Picture(&m_Verdict.assets->data->picture, 0, 0, UINT16_MAX);
             Video_CopyPage(0);
-            Palette_BeginFade(&m_Verdict.fade, PALETTE_BLACK_IN, 4);
+            Fade_Begin(&m_Verdict.fade, PALETTE_BLACK_IN, 4);
             m_Verdict.phase = VERDICT_FADE_IN;
             break;
         case VERDICT_FADE_IN:
-            if (!Palette_UpdateFade(&m_Verdict.fade)) {
+            if (!Fade_Update(&m_Verdict.fade)) {
                 return false;
             }
             if (M_Draw()) {
@@ -356,12 +357,12 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
             if (g_Input->actions == 0) {
                 m_Verdict.phase = VERDICT_PRESS_POLL;
             } else {
-                Palette_BeginFade(&m_Verdict.fade, PALETTE_BLACK_OUT, 2);
+                Fade_Begin(&m_Verdict.fade, PALETTE_BLACK_OUT, 2);
                 m_Verdict.phase = VERDICT_FADE_OUT;
             }
             break;
         case VERDICT_FADE_OUT:
-            if (!Palette_UpdateFade(&m_Verdict.fade)) {
+            if (!Fade_Update(&m_Verdict.fade)) {
                 return false;
             }
             m_Verdict.phase = VERDICT_COMPLETE;

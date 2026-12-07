@@ -1,10 +1,11 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "th04/display/palette.h"
+#include "th04/display/video.h"
 #include "th04/gameplay.h"
 
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 static uint8_t m_Bytes[65536];
@@ -161,7 +162,7 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
     Vfs_MountSource(files, "", &m_Source, 0);
     TEST_ALLOCATOR memory;
     TestAllocator_Init(&memory);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_SetToneQuiet(37);
     const PALETTE_STATE palette = *g_Palette;
     Random_Seed(777);

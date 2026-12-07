@@ -5,7 +5,7 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/session.h"
@@ -14,6 +14,7 @@
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/palette.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -54,7 +55,7 @@ static struct {
     PI_IMAGE empty_picture;
     const TEXT_GLYPH *gaiji;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     uint8_t background[4][3840];
     int32_t cursor;
     int16_t x;
@@ -292,7 +293,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case CUT_BLACK_OUT:
     case CUT_WHITE_IN:
     case CUT_WHITE_OUT:
-        Palette_BeginFade(
+        Fade_Begin(
             &m_Cutscene.fade,
             command->kind == CUT_BLACK_IN //
                 ? PALETTE_BLACK_IN
@@ -479,7 +480,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Cutscene.phase = CUT_RUN;
             break;
         case CUT_FADING:
-            if (!Palette_UpdateFade(&m_Cutscene.fade)) {
+            if (!Fade_Update(&m_Cutscene.fade)) {
                 return OK;
             }
             m_Cutscene.phase = CUT_RUN;

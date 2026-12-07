@@ -2,11 +2,13 @@
 
 #include "th04/assets/state.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/gameplay.h"
 #include "th04/input.h"
 #include "th04/scenes/dialogue.h"
 #include "th04/session.h"
+
+#include "pc98/zun/palette.h"
 
 static void M_Update(void)
 {
@@ -32,11 +34,11 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-static PALETTE_FADE m_MainFade;
+static FADE m_MainFade;
 
 static void M_FadeUpdate(void)
 {
-    if (Palette_UpdateFade(&m_MainFade)) {
+    if (Fade_Update(&m_MainFade)) {
         Scene_Notify(SCENE_EVENT_OPEN_MAINE);
     }
 }
@@ -44,7 +46,7 @@ static void M_FadeUpdate(void)
 static RESULT M_FadeBegin(const SCENE from)
 {
     Audio_FadeSong(4);
-    Palette_BeginFade(&m_MainFade, PALETTE_BLACK_OUT, 16);
+    Fade_Begin(&m_MainFade, PALETTE_BLACK_OUT, 16);
     M_FadeUpdate();
     return OK;
 }

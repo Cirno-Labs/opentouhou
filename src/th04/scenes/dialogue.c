@@ -5,7 +5,7 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
@@ -18,6 +18,7 @@
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "core/base/string.h"
+#include "pc98/zun/palette.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -56,7 +57,7 @@ static struct {
     const DIALOGUE_COMMAND *command;
     const SPRITE_BANK *boss_faces;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     DIALOGUE_PHASE phase;
     int32_t cursor;
     int16_t x;
@@ -245,7 +246,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case DIALOGUE_BLACK_OUT:
     case DIALOGUE_WHITE_IN:
     case DIALOGUE_WHITE_OUT:
-        Palette_BeginFade(
+        Fade_Begin(
             &m_Dialogue.fade,
             command->kind == DIALOGUE_BLACK_IN //
                 ? PALETTE_BLACK_IN
@@ -319,7 +320,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (m_Dialogue.phase == DIALOGUE_FADING) {
-            if (!Palette_UpdateFade(&m_Dialogue.fade)) {
+            if (!Fade_Update(&m_Dialogue.fade)) {
                 return OK;
             }
             m_Dialogue.phase = DIALOGUE_RUN;

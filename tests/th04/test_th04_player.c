@@ -5,12 +5,13 @@
 #include "th04/bomb.h"
 #include "th04/bullets.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
 #include "th04/display/video.h"
 #include "th04/hud.h"
 #include "th04/items.h"
 #include "th04/performance.h"
 #include "th04/player.h"
+
+#include "pc98/zun/palette.h"
 
 static uint8_t m_HeroBytes[3 * 960];
 static uint8_t m_DeathBytes[1440];
@@ -247,7 +248,7 @@ static void M_Begin(void)
     m_Misses = m_PerformanceMisses = m_Limits = m_FireSounds = 0;
     m_Masks = m_Patterns = m_Options = m_Invalidations = 0;
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Player_Begin(&m_Assets);
     Player_ResetStage();
 }

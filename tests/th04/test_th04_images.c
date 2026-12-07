@@ -3,7 +3,9 @@
 #include "tests/test_dir.h"
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprites.h"
-#include "th04/display/palette.h"
+#include "th04/display/video.h"
+
+#include "pc98/zun/palette.h"
 
 static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
 {
@@ -172,7 +174,7 @@ TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
     bytes[80] = 0x12;
     TEST_ALLOCATOR memory;
     TestAllocator_Init(&memory);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     READER reader;
     PATTERN_BANK bank;

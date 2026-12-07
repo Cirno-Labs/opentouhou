@@ -5,7 +5,6 @@
 #include "tests/th04/th04_session.h"
 #include "tests/th04/th04_wait.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
@@ -16,6 +15,7 @@
 #include "core/base/cp932.h"
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 static uint8_t m_Bytes[65536];
@@ -235,7 +235,7 @@ static void M_Init(void)
     Text_SetFont(&m_Font, nullptr);
     Wait_Init();
     Wait_Begin(0);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
 }
 
 static void M_Free(void)
