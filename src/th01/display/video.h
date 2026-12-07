@@ -11,8 +11,8 @@
 // Pixel indices hold blue, red, green and intensity in bits 0 through 3.
 typedef struct {
     uint8_t *pages[2];
-    int32_t drawing_page;
-    int32_t visible_page;
+    uint8_t drawing_page;
+    uint8_t visible_page;
     GFX_COLOR palette[16];
     int16_t scroll_top;
 } VIDEO;
@@ -49,8 +49,8 @@ void Video_Init(const ALLOCATOR *allocator);
 // took.
 void Video_Shutdown(void);
 
-void Video_AccessPage(int32_t page);
-void Video_ShowPage(int32_t page);
+void Video_AccessPage(uint8_t page);
+void Video_ShowPage(uint8_t page);
 
 // Clears the drawing page to index 0.
 void Video_Clear(void);
@@ -87,7 +87,7 @@ void Video_Mask(
 // Copies between pages with the mapping and clipping of Video_Blit. Overlap
 // behaves as if all source pixels were read before any writes.
 void Video_CopyRect(
-    int32_t source_page, GFX_RECT source, int32_t destination_page, int32_t x,
+    uint8_t source_page, GFX_RECT source, uint8_t destination_page, int32_t x,
     int32_t y);
 
 // Restores page 1 to page 0, with the edges widened to multiples of 16.
@@ -102,7 +102,7 @@ void Video_CopyDoubled(
 
 // Reads a rectangle of page into rows of stride bytes with the mapping and
 // clipping of Video_Blit, leaving the bytes of off-screen pixels unchanged.
-void Video_Read(int32_t page, GFX_RECT source, uint8_t *pixels, int32_t stride);
+void Video_Read(uint8_t page, GFX_RECT source, uint8_t *pixels, int32_t stride);
 
 // Sets a raw DAC entry, masking each component to four bits. Expands each
 // nibble by 17 for display and forces alpha to 255, including for index 0.

@@ -38,7 +38,7 @@ extern const TEXT_DISPLAY *const g_Text;
 void Text_InitRam(void);
 
 // Fills the visible layer with blank masks and attribute.
-void Text_Clear(uint8_t attribute);
+void Text_Clear(uint16_t attribute);
 void Text_SetVisible(bool visible);
 
 // Writes one or two half-cells from a resolved 8x16 or 16x16 glyph.
