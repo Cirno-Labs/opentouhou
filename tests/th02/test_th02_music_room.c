@@ -6,6 +6,7 @@
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
 #include "th02/audio.h"
+#include "th02/display/draw.h"
 #include "th02/input.h"
 #include "th02/program.h"
 #include "th02/scenes/music_room.h"

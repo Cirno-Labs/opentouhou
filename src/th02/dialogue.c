@@ -2,6 +2,7 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
+#include "th02/display/draw.h"
 #include "th02/display/video.h"
 #include "th02/hud.h"
 #include "th02/player.h"
