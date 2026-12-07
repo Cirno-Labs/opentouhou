@@ -1,9 +1,9 @@
 #include "tests/test.h"
 #include "tests/th01/th01_video.h"
 #include "th01/orb.h"
-#include "th01/random.h"
 
 #include "core/base/memory.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

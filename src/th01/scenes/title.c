@@ -6,7 +6,6 @@
 #include "th01/display/palette.h"
 #include "th01/input.h"
 #include "th01/menu.h"
-#include "th01/random.h"
 #include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
@@ -15,6 +14,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

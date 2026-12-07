@@ -4,13 +4,13 @@
 #include "th01/display/text.h"
 #include "th01/hud.h"
 #include "th01/pellets.h"
-#include "th01/random.h"
 #include "th01/session.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

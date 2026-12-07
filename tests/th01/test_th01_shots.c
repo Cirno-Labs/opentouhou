@@ -1,9 +1,9 @@
 #include "tests/test.h"
 #include "th01/display/video.h"
-#include "th01/random.h"
 #include "th01/shots.h"
 
 #include "core/base/memory.h"
+#include "pc98/zun/random.h"
 
 // Places the Orb at rest with force age 90 and rotation frame 7.
 static void M_PlaceOrb(const int16_t left, const int16_t top)

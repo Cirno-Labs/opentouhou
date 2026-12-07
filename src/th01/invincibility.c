@@ -1,8 +1,8 @@
 #include "th01/invincibility.h"
 
 #include "th01/display/sprite.h"
-#include "th01/random.h"
 
+#include "pc98/zun/random.h"
 #include "pc98/zun/sprite_sheet.h"
 
 #include <string.h>

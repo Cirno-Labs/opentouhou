@@ -1,8 +1,9 @@
 #pragma once
 
-// The random generator of th02 and th03: master.lib's generator and a
-// 256-byte ring of its bytes read through a cursor, refilled from a seed.
-// Reads keep the original's quirks at the end of the ring and in ranges.
+// The random generator of the games: master.lib's generator and a 256-byte
+// ring of its bytes read through a cursor, refilled from a seed. th01 reads
+// only the generator. Reads keep the original's quirks at the end of the
+// ring and in ranges.
 
 #include "core/base/types.h"
 

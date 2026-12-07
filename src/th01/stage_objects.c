@@ -1,7 +1,8 @@
 #include "th01/stage_objects.h"
 
 #include "th01/display/sprite.h"
-#include "th01/random.h"
+
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

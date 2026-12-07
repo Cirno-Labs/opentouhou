@@ -1,11 +1,11 @@
 #include "th01/pellets.h"
 
 #include "th01/display/sprite.h"
-#include "th01/random.h"
 #include "th01/settings.h"
 #include "th01/shots.h"
 
 #include "pc98/zun/math16.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

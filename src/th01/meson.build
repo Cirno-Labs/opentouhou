@@ -24,7 +24,6 @@ th01_lib = static_library(
   'hud_hp.c',
   'extend.c',
   'shots.c',
-  'random.c',
   'assets/loaders/sprites.c',
   'shootout_lasers.c',
   'pellets.c',
@@ -62,7 +61,7 @@ th01_lib = static_library(
   'stage.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_scene_strategy_lib, shell_scene_lib],
+  link_with: [pc98_game_lib, pc98_scene_strategy_lib, shell_scene_lib],
 )
 
 th01_version = custom_target(
