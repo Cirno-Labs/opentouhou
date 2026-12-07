@@ -21,7 +21,7 @@ th03_tests = [
   {'name': 'high_scores', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'high_scores'}},
   {'name': 'input', 'main': true},
   {'name': 'session', 'main': true},
-  {'name': 'results', 'main': true},
+  {'name': 'battle_result', 'main': true},
   {'name': 'gameplay', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'program', 'sources': th03_program_sources, 'main': true, 'fakes': ['cutscene', 'data', 'ending', 'font_assets', 'game_over', 'gameplay', 'music_room', 'pc98/zun/logo1', 'present', 'saves', 'scene', 'high_scores', 'scenes/high_scores', 'select', 'stage_intro', 'title', 'winner']},
   {'name': 'wait', 'main': true},

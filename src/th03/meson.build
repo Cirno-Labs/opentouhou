@@ -2,7 +2,7 @@ th03_lib = static_library(
   'th03_lib',
   'cutscene.c',
   'gameplay.c',
-  'results.c',
+  'battle_result.c',
   'boss.c',
   'boss/reimu.c',
   'boss/mima.c',
