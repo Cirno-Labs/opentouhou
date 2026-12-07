@@ -10,7 +10,6 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
-#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -23,38 +22,10 @@ typedef enum {
     LOGO_FAILED,
 } LOGO_PHASE;
 
-typedef struct {
-    bool alive;
-    uint8_t age;
-    MATH16_VECTOR origin;
-    int16_t previous_distance;
-    int16_t distance;
-    int16_t speed;
-    uint8_t angle;
-    uint8_t pattern;
-} PYRO;
-
-typedef struct {
-    uint16_t frame;
-    int16_t x;
-    int16_t y;
-    uint16_t count;
-    uint8_t pattern;
-} SPAWN;
-
-static const SPAWN m_Spawns[] = {
-    { 0, 180, 180, 20, 0 },  { 16, 460, 220, 20, 10 },
-    { 24, 220, 160, 20, 0 }, { 32, 380, 240, 20, 10 },
-    { 40, 200, 190, 20, 0 }, { 44, 340, 200, 20, 10 },
-    { 48, 280, 170, 20, 0 }, { 52, 380, 260, 20, 10 },
-    { 56, 200, 190, 20, 0 }, { 60, 440, 210, 20, 10 },
-    { 64, 320, 200, 64, 0 }, { 68, 320, 200, 64, 10 },
-};
-
-static PYRO m_Pyros[256];
+static ZUN_LOGO2 m_Fireworks;
 
 static struct {
-    const LOGO_ASSETS *assets;
+    const ZUN_LOGO2_ASSETS *assets;
     FADE fade;
     uint8_t colors[15][3];
     LOGO_PHASE phase;
@@ -65,75 +36,15 @@ static struct {
     bool skip;
 } m_Logo;
 
-static void M_Spawn(const SPAWN *const spawn)
+static void M_DrawFireworks(void)
 {
-    uint16_t count = 0;
-    for (size_t i = 0; i < ARRAY_SIZE(m_Pyros); i++) {
-        PYRO *const pyro = &m_Pyros[i];
-        if (!pyro->alive) {
-            pyro->alive = true;
-            pyro->age = 0;
-            pyro->origin.x = Math16_FromPixel(spawn->x);
-            pyro->origin.y = Math16_FromPixel(spawn->y);
-            pyro->previous_distance = pyro->distance = 0;
-            pyro->speed = Random_U15() % 224 + 64;
-            pyro->angle = (uint8_t)Random_U15();
-            pyro->pattern = spawn->pattern;
-            if (++count == spawn->count) {
-                break;
-            }
-        }
+    for (uint16_t i = 0; i < m_Fireworks.sprite_count; i++) {
+        const ZUN_LOGO2_SPRITE *const sprite = &m_Fireworks.sprites[i];
+        Draw_ClippedPattern(
+            sprite->bank, sprite->pattern, sprite->x, sprite->y);
     }
-}
-
-static void M_Pattern(uint16_t pattern, const int16_t x, const int16_t y)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(m_Logo.assets->fireworks); i++) {
-        const BFNT *const bank = &m_Logo.assets->fireworks[i];
-        if (pattern < bank->count) {
-            Draw_ClippedPattern(bank, pattern, x, y);
-            return;
-        }
-        pattern -= bank->count;
-    }
-    ASSERT(false);
-}
-
-static void M_UpdatePyros(void)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(m_Pyros); i++) {
-        PYRO *const pyro = &m_Pyros[i];
-        if (!pyro->alive) {
-            continue;
-        }
-        pyro->age++;
-        if (pyro->age >= 40) {
-            pyro->alive = false;
-            pyro->age = 0;
-            continue;
-        }
-        int16_t x;
-        int16_t y;
-        if (pyro->age < 16) {
-            x = pyro->origin.x / 16 - 8;
-            y = pyro->origin.y / 16 - 8;
-        } else {
-            if (pyro->age == 16) {
-                Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
-            }
-            pyro->previous_distance = pyro->distance;
-            pyro->distance = Math16_Wrap(pyro->distance + pyro->speed);
-            const int16_t offset = pyro->age < 32 ? 128 : 256;
-            x = Math16_Wrap(
-                    Math16_PolarX(pyro->origin.x, pyro->distance, pyro->angle)
-                    - offset)
-                / 16;
-            y = Math16_Wrap(
-                    Math16_PolarY(pyro->origin.y, pyro->distance, pyro->angle)
-                    - offset)
-                / 16;
-        }
-        M_Pattern(pyro->pattern + pyro->age / 4, x, y);
+    for (uint16_t i = 0; i < m_Fireworks.explosions; i++) {
+        Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
     }
 }
 
@@ -143,14 +54,9 @@ static void M_Draw(const INPUT_SAMPLE *const sample)
     if (g_Input->actions != 0) {
         m_Logo.skip = true;
     }
-    for (size_t i = 0; i < ARRAY_SIZE(m_Spawns); i++) {
-        if (m_Spawns[i].frame == m_Logo.frame) {
-            M_Spawn(&m_Spawns[i]);
-            break;
-        }
-    }
+    ZunLogo2_Tick(&m_Fireworks, m_Logo.assets, m_Logo.frame);
     Draw_Picture(&m_Logo.assets->picture, 0, 0, UINT16_MAX);
-    M_UpdatePyros();
+    M_DrawFireworks();
     Input_KeepSample(sample);
     m_Logo.phase = LOGO_WAIT;
 }
@@ -203,7 +109,7 @@ static void M_FinishFrame(void)
     }
 }
 
-RESULT Logo_Begin(const LOGO_ASSETS *const assets)
+RESULT Logo_Begin(const ZUN_LOGO2_ASSETS *const assets)
 {
     ASSERT(m_Logo.assets == nullptr);
     memset(&m_Logo, 0, sizeof(m_Logo));
@@ -229,10 +135,7 @@ RESULT Logo_Begin(const LOGO_ASSETS *const assets)
         return song;
     }
     Audio_StartSong();
-    for (size_t i = 0; i < ARRAY_SIZE(m_Pyros); i++) {
-        m_Pyros[i].alive = false;
-        m_Pyros[i].age = 0;
-    }
+    ZunLogo2_Init(&m_Fireworks);
     return OK;
 }
 

@@ -34,7 +34,6 @@ th04_lib = static_library(
   'assets/loaders/opening.c',
   'assets/loaders/music_room.c',
   'assets/loaders/main_menu.c',
-  'assets/loaders/logo.c',
   'assets/loaders/gameplay.c',
   'assets/loaders/game_over.c',
   'assets/loaders/dialogue.c',

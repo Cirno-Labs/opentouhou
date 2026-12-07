@@ -1,17 +1,14 @@
 #pragma once
 
-#include "th04/assets/loaders/logo.h"
 #include "th04/input.h"
 #include "th04/wait.h"
 
-#include "core/vfs.h"
-#include "pc98/zun/bfnt.h"
-#include "pc98/zun/pi.h"
+#include "pc98/zun/logo2.h"
 
 // Borrows assets until End.
 // Starts LOGO and waits for measure two, or clears Count1 with music off.
 // Requires End after failure. The parent records completion in the session.
-RESULT Logo_Begin(const LOGO_ASSETS *assets);
+RESULT Logo_Begin(const ZUN_LOGO2_ASSETS *assets);
 
 // Resumes original sampling points and inherited two-count waits.
 // Uses the process RNG for fireworks. Returns true after completion.
