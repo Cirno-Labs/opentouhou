@@ -12,7 +12,7 @@
 #include "th04/wait.h"
 
 static SESSION *m_Session;
-static const WAIT_CLOCK *m_Clock;
+static const VSYNC_COUNTERS *m_Clock;
 static GAMEPLAY_EVENT m_Event;
 static PAUSE_RESULT m_Pause;
 static unsigned m_Resumes;
@@ -72,7 +72,7 @@ SESSION FakeGameplay_GetSession(void)
     return *m_Session;
 }
 
-WAIT_CLOCK FakeGameplay_GetClock(void)
+VSYNC_COUNTERS FakeGameplay_GetClock(void)
 {
     CHECK(m_Clock != nullptr);
     return *m_Clock;
@@ -104,11 +104,11 @@ RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets)
 {
     CHECK(!m_Active);
     CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
-    CHECK(!g_WaitClock->active);
+    CHECK(!g_WaitVSync->active);
     m_Session = TestSession_Edit();
-    m_Clock = g_WaitClock;
+    m_Clock = g_WaitVSync;
     m_Active = true;
-    Wait_Begin(0);
+    Wait_BeginProgram(0);
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &g_Session->options));
     Saves_BeginProcess(PROGRAM_MAIN);
     return OK;
@@ -214,7 +214,7 @@ void Gameplay_End(void)
     CHECK(FakeFonts_IsLoaded());
     Saves_EndProcess();
     Audio_EndProcess();
-    Wait_End();
+    Wait_EndProgram();
     m_Active = false;
 }
 

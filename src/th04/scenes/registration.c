@@ -278,7 +278,7 @@ static RESULT M_Start(void)
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
-        if (!Wait_IsReady(&m_Registration.wait)) {
+        if (!Wait_Ready(&m_Registration.wait)) {
             return OK;
         }
         m_Registration.wait.kind = WAIT_READY;

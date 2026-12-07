@@ -53,7 +53,7 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Congratulations.assets != nullptr);
     while (true) {
-        if (!Wait_IsReady(&m_Congratulations.wait)) {
+        if (!Wait_Ready(&m_Congratulations.wait)) {
             return false;
         }
         m_Congratulations.wait.kind = WAIT_READY;

@@ -192,7 +192,7 @@ static void M_Init(void)
     Session_Init(&settings);
     m_Session = TestSession_Edit();
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
-    Wait_Init();
+    Wait_BeginApplication();
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Text_InitRam();
@@ -242,19 +242,19 @@ TEST(failed_begin_releases_only_acquired_processes)
 {
     M_Init();
     m_Session->program = PROGRAM_OPENING;
-    const WAIT_CLOCK before = *g_WaitClock;
+    const VSYNC_COUNTERS before = *g_WaitVSync;
     CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets)));
     Gameplay_End();
-    CHECK_EQ_INT(memcmp(&before, g_WaitClock, sizeof(before)), 0);
+    CHECK_EQ_INT(memcmp(&before, g_WaitVSync, sizeof(before)), 0);
     CHECK_EQ_INT(m_AudioBegins, 0);
     m_Session->program = PROGRAM_MAIN;
     m_FailScore = true;
     CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets)));
     M_Edge();
-    const uint16_t count = g_WaitClock->count2;
+    const uint16_t count = g_WaitVSync->count2;
     M_End();
-    CHECK(!g_WaitClock->active);
-    CHECK_EQ_INT(g_WaitClock->count2, count);
+    CHECK(!g_WaitVSync->active);
+    CHECK_EQ_INT(g_WaitVSync->count2, count);
 }
 
 TEST(unsupported_later_demo_context_fails_before_actor_initialization)
@@ -376,7 +376,7 @@ TEST(
     }
     const INPUT_SAMPLE pause = { .cancel = true };
     CHECK_EQ_INT(M_Update(&pause).event, GAMEPLAY_RUNNING);
-    CHECK_EQ_INT(g_WaitClock->count2, 5);
+    CHECK_EQ_INT(g_WaitVSync->count2, 5);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->pages[0][112 * 640 + 32], 2);
@@ -387,7 +387,7 @@ TEST(
     for (size_t i = 0; i < 5; i++) {
         CHECK_EQ_INT(M_Update(&pause).event, GAMEPLAY_RUNNING);
         CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
-        CHECK_EQ_INT(g_WaitClock->count2, 5);
+        CHECK_EQ_INT(g_WaitVSync->count2, 5);
     }
     GAMEPLAY_EVENTS events = {};
     for (size_t i = 0; i < 200; i++) {
@@ -400,13 +400,13 @@ TEST(
     CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
     CHECK_EQ_INT(m_Songs, 1);
     CHECK_EQ_INT(M_Update(&pause).event, GAMEPLAY_PAUSE);
-    const uint16_t count = g_WaitClock->count2;
+    const uint16_t count = g_WaitVSync->count2;
     M_ResumePause(true);
     const INPUT_SAMPLE released = {};
     events = M_Update(&released);
     CHECK_EQ_INT(events.event, GAMEPLAY_RETURN_OPENING);
     CHECK_EQ_INT(events.statistics.frames, 1);
-    CHECK_EQ_INT(g_WaitClock->count2, count);
+    CHECK_EQ_INT(g_WaitVSync->count2, count);
     CHECK_EQ_INT(g_Palette->tone, 100);
     M_End();
 }

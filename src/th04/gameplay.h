@@ -40,7 +40,7 @@ typedef struct {
 // Borrows assets until End.
 // Requires Session's actual MAIN process handoff and active application
 // audio driver, application Saves, Video and text services. Owns MAIN's
-// Audio and Saves processes, Score and the fresh MAIN Wait_Begin point.
+// Audio and Saves processes, Score and the fresh MAIN Wait_BeginProgram point.
 // Does not enter MAIN twice or restart these owners on a stage/Continue.
 // Fresh resident entry is Stage 1 or Extra; demos start from Stage 1 and
 // then select their recorded stage. Stages 2..6 are reached within this

@@ -305,7 +305,7 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Verdict.assets != nullptr);
     while (true) {
-        if (!Wait_IsReady(&m_Verdict.wait)) {
+        if (!Wait_Ready(&m_Verdict.wait)) {
             return false;
         }
         m_Verdict.wait.kind = WAIT_READY;

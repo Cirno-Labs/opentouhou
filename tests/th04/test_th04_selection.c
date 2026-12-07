@@ -91,8 +91,8 @@ static void M_Init(FIXTURE *const f)
     f->assets.choose.count = f->assets.cleared.count = 1;
     Session_Init(&m_Options);
     f->session = TestSession_Edit();
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
 }
 
 static void M_Begin(FIXTURE *const f, const bool extra)

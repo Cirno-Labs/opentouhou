@@ -162,7 +162,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case SCORES_POLL:
         case SCORES_RELEASE:
-            if (!Wait_IsReady(&m_Scores.wait)) {
+            if (!Wait_Ready(&m_Scores.wait)) {
                 return OK;
             }
             if (m_Scores.phase == SCORES_RELEASE) {

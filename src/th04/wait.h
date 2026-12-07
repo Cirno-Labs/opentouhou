@@ -7,22 +7,26 @@
 #include "pc98/vsync.h"
 
 typedef struct {
-    VSYNC_CLOCK phase;
-    uint64_t edges;
-    uint64_t ticks;
     uint16_t count1;
     uint16_t count2;
+    uint64_t edges;
+    // Host ticks since the application began.
+    uint64_t ticks;
+    VSYNC_CLOCK phase;
+    // The cadence that drops IRQs: each edge adds increment, and only one
+    // that carries out of 16 bits counts.
     uint16_t accumulator;
     uint16_t increment;
+    // The program has installed its VSync handler.
     bool active;
-} WAIT_CLOCK;
+} VSYNC_COUNTERS;
 
 typedef enum {
     WAIT_READY,
     WAIT_DELAY,
     WAIT_COUNTER,
     WAIT_EDGE,
-    WAIT_TICK,
+    WAIT_TICKS,
 } WAIT_KIND;
 
 typedef struct {
@@ -30,33 +34,45 @@ typedef struct {
     uint16_t threshold;
     uint16_t count;
     uint64_t edge;
-    uint64_t tick;
+    uint64_t since;
 } WAIT;
 
-// The clock, which only the Wait_* verbs change.
-extern const WAIT_CLOCK *const g_WaitClock;
+// The VSync counters, which only the Wait_* verbs change.
+extern const VSYNC_COUNTERS *const g_WaitVSync;
 
-void Wait_Init(void);
+// Clears the counters, the edge serial and the host phase.
+void Wait_BeginApplication(void);
 
-// Clears both counters and preserves physical phase and cadence accumulator.
-void Wait_Begin(uint16_t increment);
-void Wait_End(void);
+// Installs the program's VSync handler with its cadence increment and
+// clears both counters, keeping the host phase and the accumulator.
+void Wait_BeginProgram(uint16_t increment);
+
+// Removes the program's VSync handler; edges still count.
+void Wait_EndProgram(void);
+
+// Reports a due VSync without counting it, so hooks sample the state first.
 bool Wait_HostTick(void);
 
 // Counts one physical edge and reports whether the IRQ advanced counters.
 bool Wait_VSync(void);
-void Wait_ResetCount(void);
+
+// Restarts count1, so that a delay counts from the current frame.
+void Wait_ResetFrame(void);
 
 // Clears only the stage-setup counter, preserving cadence and count1.
 void Wait_ResetCount2(void);
 
+// Waits frames VSyncs; clears count1 even for zero frames.
 void Wait_Delay(WAIT *wait, uint16_t frames);
 
-// Chooses IRQ-counter or physical-edge waiting at entry, without resetting
-// either counter. Changing IRQ ownership does not change this choice.
-void Wait_Next(WAIT *wait);
+// Waits for the next VSync. Chooses IRQ-counter or physical-edge waiting at
+// entry, without resetting either counter. Changing IRQ ownership does not
+// change this choice.
+void Wait_Edge(WAIT *wait);
 
-// Waits for the next host tick, edge or not: a raw key loop that spins
-// without waiting on the IRQ sees each tick's keys once, after its edge.
-void Wait_Poll(WAIT *wait);
-bool Wait_IsReady(const WAIT *wait);
+// Waits ticks host ticks, edge or not: a raw key loop that spins without
+// waiting on the IRQ sees each tick's keys once, after its edge.
+void Wait_Ticks(WAIT *wait, uint8_t ticks);
+
+// Reports whether the wait is over; a zeroed wait is.
+bool Wait_Ready(WAIT *wait);

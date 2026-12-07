@@ -9,9 +9,9 @@
 // no cadence carry.
 static inline void TestWait_SetCount1(const uint16_t count)
 {
-    CHECK(g_WaitClock->active && g_WaitClock->increment == 0);
-    Wait_ResetCount();
-    while (g_WaitClock->count1 != count) {
+    CHECK(g_WaitVSync->active && g_WaitVSync->increment == 0);
+    Wait_ResetFrame();
+    while (g_WaitVSync->count1 != count) {
         Wait_VSync();
     }
 }

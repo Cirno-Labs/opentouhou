@@ -109,8 +109,8 @@ static void M_Load(LOGO_ASSETS *const assets)
     m_FailSong = false;
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
 }
@@ -139,7 +139,7 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
     CHECK_EQ_INT(m_Loads, 1);
     CHECK_EQ_INT(m_Starts, 1);
     CHECK(!Logo_Update(&sample));
-    CHECK_EQ_INT(g_WaitClock->count1, 9);
+    CHECK_EQ_INT(g_WaitVSync->count1, 9);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_Q);
     CHECK(g_Input->focus);
     CHECK_EQ_INT(g_Random->seed, 1);
@@ -149,7 +149,7 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
     CHECK_EQ_INT(g_Random->seed, 1);
     m_Measure = 2;
     CHECK(!Logo_Update(&sample));
-    CHECK_EQ_INT(g_WaitClock->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(m_Updates, 1);
     CHECK_EQ_INT(g_Input->actions, 0);
     CHECK(!g_Input->focus);
@@ -178,7 +178,7 @@ TEST(music_off_resets_count_and_raw_bank_palettes_wait_for_publication)
     const INPUT_SAMPLE sample = {};
     CHECK(Result_Ignore(Logo_Begin(&assets)));
     CHECK(!Logo_Update(&sample));
-    CHECK_EQ_INT(g_WaitClock->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     CHECK_EQ_INT(m_Queries, 0);
     CHECK_EQ_INT(m_Updates, 0);
     CHECK_EQ_INT(g_Palette->colors[0][0], 203);

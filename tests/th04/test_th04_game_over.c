@@ -102,8 +102,8 @@ static void M_Prepare(FIXTURE *const f)
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Palette_Init(Video_SetDac);
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
     Hud_Begin(&f->hud);
     Performance_Begin(1);
     CHECK(Result_Ignore(Score_Begin(CHARACTER_REIMU, 1)));
@@ -248,14 +248,14 @@ TEST(stage_six_returns_bad_ending_before_any_draw_or_wait)
     f.session->stage = STAGE_SIX;
     Palette_SetTone(37);
     const TEXT_DISPLAY text = *g_Text;
-    const WAIT_CLOCK clock = *g_WaitClock;
+    const VSYNC_COUNTERS clock = *g_WaitVSync;
     const INPUT_FRAME input = *g_Input;
     const INPUT_SAMPLE sample = { .shot = true };
     GAME_OVER_RESULT result;
     CHECK(Result_Ignore(GameOver_Update(&sample, &result)));
     CHECK_EQ_INT(result, GAME_OVER_BAD_ENDING);
     CHECK_EQ_INT(memcmp(g_Text, &text, sizeof(text)), 0);
-    CHECK_EQ_INT(memcmp(g_WaitClock, &clock, sizeof(clock)), 0);
+    CHECK_EQ_INT(memcmp(g_WaitVSync, &clock, sizeof(clock)), 0);
     CHECK_EQ_INT(memcmp(g_Input, &input, sizeof(input)), 0);
     CHECK_EQ_INT(g_Palette->tone, 37);
     CHECK_EQ_INT(m_Saves, 0);

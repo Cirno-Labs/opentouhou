@@ -220,7 +220,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
             || session->shot >= SHOT_COUNT || session->options.rank < 0
             || session->options.rank > 3,
         "Invalid fresh MAIN session");
-    Wait_Begin(0);
+    Wait_BeginProgram(0);
     m_Gameplay.irq_started = true;
     Video_ScrollUp(0);
     Video_ShowPage(0);
@@ -533,7 +533,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.phase = GAMEPLAY_EYE_HOLD;
             break;
         case GAMEPLAY_EYE_HOLD:
-            if (g_WaitClock->count2 < 128) {
+            if (g_WaitVSync->count2 < 128) {
                 return OK;
             }
             Fade_Begin(&m_Gameplay.fade, PALETTE_BLACK_OUT, 1);
@@ -564,7 +564,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.phase = GAMEPLAY_LOOP_DELAY;
             break;
         case GAMEPLAY_LOOP_DELAY:
-            if (!Wait_IsReady(&m_Gameplay.wait)) {
+            if (!Wait_Ready(&m_Gameplay.wait)) {
                 return OK;
             }
             Input_Reset(sample);
@@ -665,7 +665,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MUST(M_Boss());
             break;
         case GAMEPLAY_BOSS_WAIT:
-            if (!Wait_IsReady(&m_Gameplay.wait)) {
+            if (!Wait_Ready(&m_Gameplay.wait)) {
                 return OK;
             }
             Boss_ResumeDeparture();
@@ -687,15 +687,15 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MUST(M_Draw());
             Input_Reset(sample);
             m_Gameplay.slow_frames +=
-                g_WaitClock->count1 >= m_Gameplay.slowdown;
+                g_WaitVSync->count1 >= m_Gameplay.slowdown;
             m_Gameplay.total_frames++;
             m_Gameplay.phase = GAMEPLAY_FRAME_WAIT;
             break;
         case GAMEPLAY_FRAME_WAIT:
-            if (g_WaitClock->count1 < m_Gameplay.slowdown) {
+            if (g_WaitVSync->count1 < m_Gameplay.slowdown) {
                 return OK;
             }
-            Wait_ResetCount();
+            Wait_ResetFrame();
             m_Gameplay.slowdown = 1;
             m_Gameplay.phase = GAMEPLAY_FRAME_END;
             break;
@@ -881,7 +881,7 @@ void Gameplay_End(void)
         Audio_EndProcess();
     }
     if (m_Gameplay.irq_started) {
-        Wait_End();
+        Wait_EndProgram();
     }
     if (m_Gameplay.font_started) {
         Text_SetFont(nullptr, nullptr);

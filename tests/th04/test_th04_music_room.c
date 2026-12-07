@@ -55,8 +55,8 @@ static void M_Prepare(FIXTURE *const f)
     f->assets.background.height = VIDEO_HEIGHT;
     f->assets.background.pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);
     memset(f->assets.background.pixels, 14, VIDEO_VISIBLE_SIZE);
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
     MusicRoom_BeginProcess();
 }
 

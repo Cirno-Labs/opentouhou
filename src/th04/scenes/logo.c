@@ -171,7 +171,7 @@ static void M_Ready(const INPUT_SAMPLE *const sample)
 
 static void M_FinishFrame(void)
 {
-    Wait_ResetCount();
+    Wait_ResetFrame();
     Video_AccessPage(m_Logo.page);
     m_Logo.page = 1 - m_Logo.page;
     Video_ShowPage(m_Logo.page);
@@ -243,7 +243,7 @@ bool Logo_Update(const INPUT_SAMPLE *const sample)
         switch (m_Logo.phase) {
         case LOGO_MEASURE:
             if (!Audio_IsMusicOn()) {
-                Wait_ResetCount();
+                Wait_ResetFrame();
             } else if (Audio_GetSongMeasure() < 2) {
                 return false;
             }
@@ -253,7 +253,7 @@ bool Logo_Update(const INPUT_SAMPLE *const sample)
             M_Draw(sample);
             break;
         case LOGO_WAIT:
-            if (g_WaitClock->count1 < 2) {
+            if (g_WaitVSync->count1 < 2) {
                 return false;
             }
             M_FinishFrame();

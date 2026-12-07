@@ -61,7 +61,7 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
         if (m_Pause.phase == PAUSE_COMPLETE) {
             return m_Pause.result;
         }
-        if (!Wait_IsReady(&m_Pause.wait)) {
+        if (!Wait_Ready(&m_Pause.wait)) {
             return PAUSE_WAIT;
         }
         if (m_Pause.phase == PAUSE_INITIAL_RELEASE
@@ -69,7 +69,7 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
             if (g_Input->actions != 0) {
                 Input_Reset(sample);
                 if (g_Input->actions != 0) {
-                    Wait_Poll(&m_Pause.wait);
+                    Wait_Ticks(&m_Pause.wait, 1);
                     return PAUSE_WAIT;
                 }
             }

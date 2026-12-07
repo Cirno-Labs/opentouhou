@@ -79,7 +79,7 @@ static void M_Shutdown(void)
     Ending_End();
     MusicRoom_EndProcess();
     Opening_End();
-    Wait_End();
+    Wait_EndProgram();
     if (m_Program.session_initialized
         && g_Session->program == PROGRAM_OPENING) {
         Session_EndOpening();
@@ -189,8 +189,8 @@ static RESULT M_Load(void)
     Palette_Show();
     MUST(Present_Init());
     m_Program.presentation_initialized = true;
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
     MUST(Scene_Register(SCENE_OPENING, nullptr));
     m_Program.initialized = true;
     return OK;
@@ -301,8 +301,8 @@ void Program_GetView(PROGRAM_VIEW *const out)
     }
     out->session = *g_Session;
     out->input = *g_Input;
-    out->count1 = g_WaitClock->count1;
-    out->count2 = g_WaitClock->count2;
+    out->count1 = g_WaitVSync->count1;
+    out->count2 = g_WaitVSync->count2;
     out->random = *g_Random;
     Gameplay_GetView(&out->gameplay);
 }
