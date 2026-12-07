@@ -79,7 +79,7 @@ RESULT Score_Begin(const CHARACTER character, const uint8_t rank)
     memset(&m_Score, 0, sizeof(m_Score));
     memset(&m_State, 0, sizeof(m_State));
     m_State.graze_reward = m_GrazeRewards[rank];
-    MUST(HighScores_LoadTop(character, rank, m_Score.high_score));
+    HighScores_LoadTop(character, rank, m_Score.high_score);
     m_State.active = true;
     return OK;
 }

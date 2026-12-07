@@ -117,10 +117,10 @@ static void M_Menu(void)
 static RESULT M_Continue(void)
 {
     const SESSION *const session = g_Session;
-    MUST(HighScores_SaveContinue(
+    HighScores_SaveContinue(
         session->character,
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank,
-        session->stage, session->options.turbo, g_Score->digits));
+        session->stage, session->options.turbo, g_Score->digits);
     Shots_SetPower(1);
     Items_ResetDreamCount();
     Session_SetResources(session->credit_lives, session->credit_bombs);

@@ -27,7 +27,6 @@ static uint8_t m_Ranks[64];
 static size_t m_RankCount;
 static unsigned m_Loads;
 static unsigned m_FailSong;
-static bool m_FailName;
 static int16_t m_Fades[16];
 static size_t m_FadeCount;
 static char m_Order[64];
@@ -65,33 +64,28 @@ void Audio_FadeSong(const int8_t speed)
     M_Order('f');
 }
 
-RESULT HighScores_LoadRanking(const uint8_t rank, bool *const recreated)
+bool HighScores_LoadRanking(const uint8_t rank)
 {
     CHECK(m_RankCount < ARRAY_SIZE(m_Ranks));
     m_Ranks[m_RankCount++] = rank;
-    *recreated = false;
-    return OK;
+    return false;
 }
 
-RESULT HighScores_GetRankingName(
-    CHARACTER character, const uint8_t place,
-    uint8_t out[HIGH_SCORES_SECTION_SIZE], size_t *const length)
+static void M_Names(HIGH_SCORE_LIST *const list)
 {
-    *length = 0;
-    FAIL_IF(m_FailName, "Injected unterminated ranking name");
-    memset(out, 0x80 + place, 8);
-    out[8] = 0;
-    *length = 8;
-    return OK;
+    for (uint8_t place = 0; place < HIGH_SCORE_LIST_SIZE; place++) {
+        memset(list->names[place], 0x80 + place, HIGH_SCORE_NAME_LENGTH);
+    }
 }
 
 static void M_Prepare(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));
     memset(&m_Scores, 0, sizeof(m_Scores));
+    M_Names(&m_Scores.first);
+    M_Names(&m_Scores.second);
     m_RankCount = m_Loads = m_FailSong = m_FadeCount = m_OrderCount = 0;
     m_Order[0] = 0;
-    m_FailName = false;
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     f->assets.background.width = f->menu.width = VIDEO_WIDTH;
@@ -209,7 +203,9 @@ TEST(song_and_name_failures_stop_updates_until_end)
         FIXTURE f;
         M_Init(&f, 1);
         m_FailSong = mode == 0 ? 1 : 0;
-        m_FailName = mode == 1;
+        if (mode == 1) {
+            memset(&m_Scores.first, 0x81, sizeof(m_Scores.first));
+        }
         const INPUT_SAMPLE sample = {};
         bool complete;
         bool success = Result_Ignore(Scores_Update(&sample, &complete));

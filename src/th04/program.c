@@ -52,7 +52,7 @@ static struct {
     uint8_t blink_frame;
     bool initialized;
     bool session_initialized;
-    bool scores_initialized;
+    bool scores_loaded;
     bool audio_initialized;
     bool arena_initialized;
     bool font_loaded;
@@ -112,8 +112,8 @@ static void M_Shutdown(void)
     if (m_Program.audio_initialized) {
         Audio_ShutdownDriver();
     }
-    if (m_Program.scores_initialized) {
-        HighScores_Shutdown();
+    if (m_Program.scores_loaded) {
+        HighScores_Unload();
     }
     Input_Clear();
     memset(&m_Assets, 0, sizeof(m_Assets));
@@ -131,8 +131,8 @@ static RESULT M_Load(void)
         "Invalid TH04 settings");
     MUST(Settings_ImportOriginal(Shell_GetFiles(), Shell_GetUserFiles()));
     MUST(Data_MountArchives(Shell_GetFiles()));
-    MUST(HighScores_Init(Shell_GetFiles(), Shell_GetUserFiles()));
-    m_Program.scores_initialized = true;
+    MUST(HighScores_Load());
+    m_Program.scores_loaded = true;
     MUST(Audio_InitDriver(
         Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
@@ -284,6 +284,9 @@ static bool M_Tick(const void *const input)
     const INPUT_SAMPLE *const sample = input;
     bool quit = false;
     if (!Result_Log(M_Advance(sample, &quit), LOG_LEVEL_ERROR)) {
+        return false;
+    }
+    if (!Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR)) {
         return false;
     }
     M_SampleBlink(sample->scanout_microseconds);

@@ -60,7 +60,6 @@ static unsigned m_AudioEnds;
 static unsigned m_SaveBegins;
 static unsigned m_SaveEnds;
 static unsigned m_Songs;
-static bool m_FailScore;
 static uint8_t m_LastScoreRank;
 static MUSIC_ID m_ExpectedSong;
 static const uint8_t m_FinalBody[54 * 2880];
@@ -111,12 +110,10 @@ void HighScores_EndProcess(void)
     m_SaveEnds++;
 }
 
-RESULT HighScores_LoadTop(CHARACTER character, uint8_t rank, uint8_t out[8])
+void HighScores_LoadTop(CHARACTER character, uint8_t rank, uint8_t out[8])
 {
     m_LastScoreRank = rank;
-    FAIL_IF(m_FailScore, "Authored high score failure");
     memset(out, 0, 8);
-    return OK;
 }
 
 static PATTERN_BANK M_Patterns(
@@ -185,7 +182,6 @@ static void M_Init(void)
         .spawn_count = 1,
     };
     m_AudioBegins = m_AudioEnds = m_SaveBegins = m_SaveEnds = m_Songs = 0;
-    m_FailScore = false;
     m_ExpectedSong = MUSIC_ST00;
     Input_Clear();
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
@@ -247,14 +243,7 @@ TEST(failed_begin_releases_only_acquired_processes)
     Gameplay_End();
     CHECK_EQ_INT(memcmp(&before, g_WaitVSync, sizeof(before)), 0);
     CHECK_EQ_INT(m_AudioBegins, 0);
-    m_Session->program = PROGRAM_MAIN;
-    m_FailScore = true;
-    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets)));
-    M_Edge();
-    const uint16_t count = g_WaitVSync->count2;
     M_End();
-    CHECK(!Wait_HandlerInstalled());
-    CHECK_EQ_INT(g_WaitVSync->count2, count);
 }
 
 TEST(unsupported_later_demo_context_fails_before_actor_initialization)

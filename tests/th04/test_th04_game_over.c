@@ -43,16 +43,14 @@ static unsigned m_Saves;
 static unsigned m_Fades;
 static uint8_t m_SavedScore[8];
 static uint8_t m_PowerAtSave;
-static bool m_FailSave;
 static unsigned m_Resumes;
 
-RESULT HighScores_LoadTop(CHARACTER character, uint8_t rank, uint8_t out[8])
+void HighScores_LoadTop(CHARACTER character, uint8_t rank, uint8_t out[8])
 {
     memset(out, 0, 8);
-    return OK;
 }
 
-RESULT HighScores_SaveContinue(
+void HighScores_SaveContinue(
     const CHARACTER character, const uint8_t rank, const STAGE stage,
     const bool turbo, const uint8_t digits[8])
 {
@@ -63,8 +61,6 @@ RESULT HighScores_SaveContinue(
     m_Saves++;
     m_PowerAtSave = g_ShotPower->power;
     memcpy(m_SavedScore, digits, 8);
-    FAIL_IF(m_FailSave, "Authored Continue write failure");
-    return OK;
 }
 
 void Gameplay_ResumeGameOver(void)
@@ -86,7 +82,6 @@ static void M_Prepare(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));
     m_Saves = m_Fades = m_Resumes = 0;
-    m_FailSave = false;
     f->assets.erase = (FONTS_TEXT) { m_Spaces, 2 };
     const SETTINGS settings = {
         .rank = 1,
@@ -190,27 +185,6 @@ TEST(held_input_waits_for_release_then_continue_saves_before_resetting)
     }
     CHECK_EQ_INT(g_Transition->overlay, OVERLAY_NONE);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK_EQ_INT(m_Fades, 0);
-    M_End();
-}
-
-TEST(continue_write_failure_preserves_resources_and_never_retries)
-{
-    FIXTURE f;
-    M_Init(&f);
-    uint8_t score[8];
-    memcpy(score, g_Score->digits, 8);
-    m_FailSave = true;
-    GAME_OVER_RESULT result;
-    CHECK(!Result_Ignore(M_Run(&f, false, &result)));
-    CHECK_EQ_INT(m_Saves, 1);
-    CHECK_EQ_INT(g_ShotPower->power, 128);
-    CHECK_EQ_INT(f.session->lives, 1);
-    CHECK_EQ_INT(f.session->bombs, 0);
-    CHECK_EQ_INT(memcmp(g_Score->digits, score, 8), 0);
-    const INPUT_SAMPLE sample = {};
-    CHECK(!Result_Ignore(GameOver_Update(&sample, &result)));
-    CHECK_EQ_INT(m_Saves, 1);
     CHECK_EQ_INT(m_Fades, 0);
     M_End();
 }

@@ -86,7 +86,6 @@ static unsigned m_MenuLoads;
 static uint16_t m_Measure;
 static bool m_FailAudio;
 static bool m_FailSong;
-static bool m_FailScan;
 static int8_t m_Fade;
 static unsigned m_Returns;
 static SCENE m_ReturnFrom;
@@ -197,11 +196,9 @@ void HighScores_EndProcess(void)
     m_ScoreEnds++;
 }
 
-RESULT HighScores_ReadClearData(void)
+void HighScores_ReadClearData(void)
 {
     m_Scans++;
-    FAIL_IF(m_FailScan, "Synthetic opening score failure");
-    return OK;
 }
 
 static void M_Bank(
@@ -294,7 +291,7 @@ static void M_Init(
     m_AudioBegins = m_AudioEnds = m_ScoreBegins = m_ScoreEnds = m_Scans = 0;
     m_Stops = m_Starts = m_LogoLoads = m_MenuLoads = 0;
     m_Measure = 0;
-    m_FailAudio = m_FailSong = m_FailScan = false;
+    m_FailAudio = m_FailSong = false;
 }
 
 static void M_End(FIXTURE *const f)
@@ -526,14 +523,13 @@ TEST(setup_finishes_before_audio_and_logo_flag_waits_for_completion)
     M_End(&f);
 }
 
-TEST(failed_begin_song_and_score_scan_remain_closed_until_end)
+TEST(failed_begin_and_song_remain_closed_until_end)
 {
-    for (unsigned failure = 0; failure < 3; failure++) {
+    for (unsigned failure = 0; failure < 2; failure++) {
         FIXTURE f;
         M_Init(&f, true, true, 0);
         m_FailAudio = failure == 0;
         m_FailSong = failure == 1;
-        m_FailScan = failure == 2;
         const bool begun = Result_Ignore(Opening_Begin(f.assets));
         CHECK_EQ_INT(begun, failure != 0);
         const INPUT_SAMPLE sample = {};
@@ -544,7 +540,7 @@ TEST(failed_begin_song_and_score_scan_remain_closed_until_end)
         }
         CHECK(!success);
         CHECK(!Result_Ignore(Opening_Update(&sample)));
-        CHECK_EQ_INT(m_Scans, failure == 2 ? 1 : 0);
+        CHECK_EQ_INT(m_Scans, 0);
         M_End(&f);
         CHECK_EQ_INT(m_AudioEnds, failure == 0 ? 0 : 1);
         CHECK_EQ_INT(m_ScoreEnds, 1);
