@@ -1,6 +1,8 @@
 #pragma once
 
 #include "th04/scenes/name_entry.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 void FakeNameEntry_Reset(void);
 void FakeNameEntry_FailLoad(bool fail);

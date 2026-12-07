@@ -346,7 +346,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void NameEntry_Begin(
+// Borrows assets and gaiji until End. Requires
+// active MAINE Audio/HighScores owners. The parent owns the entry delay.
+static void M_Begin(
     const NAME_ENTRY_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
@@ -360,7 +362,12 @@ void NameEntry_Begin(
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank;
 }
 
-RESULT NameEntry_Update(const INPUT_SAMPLE *const sample, bool *const complete)
+// Drains ready work through the next original wait or completion. Saves the
+// partial name on Cancel and saves unranked entries before acknowledgement.
+// Skips individual unowned numeral lookups after WORD scaling; preserves
+// owned aliases and stored bytes. Retains preceding effects on failure and
+// permits only End. The parent services resident audio time.
+static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_NameEntry.assets != nullptr);
     *complete = false;
@@ -371,7 +378,7 @@ RESULT NameEntry_Update(const INPUT_SAMPLE *const sample, bool *const complete)
     return status;
 }
 
-void NameEntry_End(void)
+static void M_End(void)
 {
     memset(&m_NameEntry, 0, sizeof(m_NameEntry));
 }
@@ -379,7 +386,7 @@ void NameEntry_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete;
-    const RESULT result = NameEntry_Update(g_InputSample, &complete);
+    const RESULT result = M_Step(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;
@@ -401,14 +408,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    NameEntry_Begin(&g_Assets->name_entry, g_Assets->opening.gaiji);
+    M_Begin(&g_Assets->name_entry, g_Assets->opening.gaiji);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    NameEntry_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneNameEntry = {
