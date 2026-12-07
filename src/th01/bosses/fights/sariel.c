@@ -9,7 +9,6 @@
 #include "th01/display/text.h"
 #include "th01/finite.h"
 #include "th01/hud.h"
-#include "th01/hud_hp.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/score.h"
@@ -402,7 +401,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Sariel.status.frame = 0;
     m_Sariel.finished = false;
     m_Sariel.boss_palette = g_Colors->saved;
-    HudHp_Begin(2, 8);
+    Hud_BeginHp(2, 8);
 }
 
 static uint16_t M_Random(const SARIEL_ASSETS *const assets)
@@ -977,7 +976,7 @@ static void M_GustFinish(const SARIEL_ASSETS *const assets, const int16_t image)
     m_Sariel.stage_palette = g_Colors->saved;
     Video_AccessPage(0);
     M_Hud(assets);
-    HudHp_Rerender(m_Sariel.status.hp);
+    Hud_RerenderHp(m_Sariel.status.hp);
     m_Sariel.status.frame = 0;
 }
 
@@ -2289,7 +2288,7 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
             m_Sariel.boss_palette = g_Colors->saved;
             m_Sariel.stage_palette = m_Sariel.boss_palette;
             m_Sariel.status.hp = 6;
-            HudHp_Begin(3, 10);
+            Hud_BeginHp(3, 10);
             m_Sariel.hp_bar_filled = false;
             M_Leaves(assets, 999);
             m_Sariel.sequence = SARIEL_SEQUENCE_NONE;
@@ -2686,7 +2685,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         || m_Sariel.status.phase == SARIEL_PHASE_SECOND_FORM;
     if (fills_hp_bar && !m_Sariel.hp_bar_filled) {
         m_Sariel.hp_bar_filled =
-            HudHp_Increment(m_Sariel.status.hp, m_Sariel.status.frame);
+            Hud_IncrementHp(m_Sariel.status.hp, m_Sariel.status.frame);
     }
     m_Sariel.status.frame = Math16_Wrap(m_Sariel.status.frame + 1);
     m_Sariel.hit.frame = Math16_Wrap(m_Sariel.hit.frame + 1);

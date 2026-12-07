@@ -11,7 +11,6 @@
 #include "th01/display/video.h"
 #include "th01/extend.h"
 #include "th01/hud.h"
-#include "th01/hud_hp.h"
 #include "th01/input.h"
 #include "th01/invincibility.h"
 #include "th01/items.h"
@@ -702,7 +701,7 @@ void Gameplay_Init(
     M_BeginStage();
     StageObjects_Prepare(allocator);
     Hud_Init(allocator);
-    HudHp_Init(allocator);
+    Hud_InitHp(allocator);
     Colors_Init();
     Hud_Load(&assets->hud, Gameplay_StageSprites(), &assets->hud_font);
 }
@@ -732,7 +731,7 @@ void Gameplay_Reset(void)
     StageGroup_Init();
     Bonus_Init();
     Hud_Reset();
-    HudHp_Reset();
+    Hud_ResetHp();
     Input_Clear();
     StageTimer_Init();
     Wait_BeginProgram();

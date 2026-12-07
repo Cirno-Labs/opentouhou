@@ -20,7 +20,6 @@ th01_lib = static_library(
   'bonus.c',
   'hud.c',
   'stage_timer.c',
-  'hud_hp.c',
   'extend.c',
   'shots.c',
   'assets/loaders/sprites.c',

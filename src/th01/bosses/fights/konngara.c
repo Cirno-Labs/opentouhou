@@ -6,7 +6,7 @@
 #include "th01/display/colors.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
-#include "th01/hud_hp.h"
+#include "th01/hud.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/score.h"
@@ -243,7 +243,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Konngara.face_expression = 0;
     m_Konngara.face_direction = 2;
     m_Konngara.finished = false;
-    HudHp_Begin(10, 16);
+    Hud_BeginHp(10, 16);
 }
 
 static uint16_t M_Random(const KONNGARA_ASSETS *const assets)
@@ -1432,7 +1432,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     if (m_Konngara.status.phase == KONNGARA_PHASE_PATTERNS_1
         && !m_Konngara.hp_bar_filled) {
         m_Konngara.hp_bar_filled =
-            HudHp_Increment(m_Konngara.status.hp, m_Konngara.status.frame);
+            Hud_IncrementHp(m_Konngara.status.hp, m_Konngara.status.frame);
     }
     m_Konngara.status.frame = Math16_Wrap(m_Konngara.status.frame + 1);
     m_Konngara.hit.frame = Math16_Wrap(m_Konngara.hit.frame + 1);

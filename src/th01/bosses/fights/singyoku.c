@@ -4,7 +4,7 @@
 #include "th01/bosses/entity.h"
 #include "th01/display/colors.h"
 #include "th01/display/sprite.h"
-#include "th01/hud_hp.h"
+#include "th01/hud.h"
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
@@ -451,7 +451,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Singyoku.sphere.orb_inactive = false;
     m_Singyoku.sphere.image = 0;
     m_Singyoku.status.hp = 8;
-    HudHp_Begin(2, 6);
+    Hud_BeginHp(2, 6);
     m_Singyoku.status.phase = SINGYOKU_PHASE_START;
     m_Singyoku.pending = SINGYOKU_IDLE;
     Particles_Init();
@@ -487,7 +487,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         if (m_Singyoku.status.phase == SINGYOKU_PHASE_SPHERE
             && !m_Singyoku.hp_bar_filled) {
             m_Singyoku.hp_bar_filled =
-                HudHp_Increment(m_Singyoku.status.hp, m_Singyoku.hit.frame);
+                Hud_IncrementHp(m_Singyoku.status.hp, m_Singyoku.hit.frame);
         }
         m_Singyoku.status.frame = Math16_Wrap(m_Singyoku.status.frame + 1);
         m_Singyoku.hit.frame = Math16_Wrap(m_Singyoku.hit.frame + 1);

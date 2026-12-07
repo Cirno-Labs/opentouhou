@@ -6,7 +6,7 @@
 #include "th01/display/colors.h"
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"
-#include "th01/hud_hp.h"
+#include "th01/hud.h"
 #include "th01/missiles.h"
 #include "th01/particles.h"
 #include "th01/pellets.h"
@@ -227,7 +227,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Elis.status.frame = 0;
     m_Elis.status.hp = 14;
     m_Elis.finished = false;
-    HudHp_Begin(6, 10);
+    Hud_BeginHp(6, 10);
     Random_Seed(g_Session->frame_rand);
     Pellets_Interlace();
     Particles_Init();
@@ -1655,7 +1655,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         if (m_Elis.status.phase == ELIS_PHASE_PATTERNS_1
             && !m_Elis.hp_bar_filled) {
             m_Elis.hp_bar_filled =
-                HudHp_Increment(m_Elis.status.hp, m_Elis.status.frame);
+                Hud_IncrementHp(m_Elis.status.hp, m_Elis.status.frame);
         }
         M_Common();
         if (m_Elis.pattern != 0) {
