@@ -124,16 +124,16 @@ static RESULT M_Load(
     MUST(M_ReadPrefix(files, "main/TXT.BB", out->masks.bytes, 2048));
     MUST(M_ReadPrefix(files, "main/TXT2.BB", out->masks.bytes[16], 1024));
     for (size_t i = 0; i < ARRAY_SIZE(m_StageTitles); i++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_StageTitles[i], allocator, &out->stage_titles[i]));
         out->stage_widths[i] = M_Width(&out->stage_titles[i]);
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_BgmTitles); i++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_BgmTitles[i], allocator, &out->bgm_titles[i]));
         out->bgm_widths[i] = M_Width(&out->bgm_titles[i]);
     }
-    return Fonts_LoadText(font, m_BlankRow, allocator, &out->blank_row);
+    return FontAssets_LoadText(font, m_BlankRow, allocator, &out->blank_row);
 }
 
 static void M_Put(

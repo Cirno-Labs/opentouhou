@@ -7,8 +7,8 @@
 // assets and its eye backdrop belong to background.c and assets/sprites.c.
 
 #include "th02/assets/loaders/scripts.h"
-#include "th02/assets/loaders/sprites.h"
-#include "th02/assets/loaders/stages.h"
+#include "th02/assets/loaders/sprite_assets.h"
+#include "th02/assets/loaders/stage_assets.h"
 
 typedef struct {
     uint32_t frame;

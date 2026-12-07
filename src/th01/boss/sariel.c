@@ -1,4 +1,4 @@
-#include "th01/assets/loaders/sprites.h"
+#include "th01/assets/loaders/sprite_assets.h"
 #include "th01/audio.h"
 #include "th01/boss.h"
 #include "th01/display/colors.h"
@@ -260,7 +260,7 @@ static RESULT M_LoadGrc(
 {
     READER reader;
     MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
-    const RESULT result = Sprites_LoadGrc(&reader, a, out);
+    const RESULT result = SpriteAssets_LoadGrc(&reader, a, out);
     Reader_Close(&reader);
     return result;
 }

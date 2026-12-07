@@ -121,7 +121,7 @@ static void M_Begin(void)
 
 static void M_End(void)
 {
-    Fonts_Free(&m_Font);
+    FontAssets_Free(&m_Font);
     Arena_Free(&m_Memory);
     Text_ShutdownRam();
 }

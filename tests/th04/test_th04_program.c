@@ -3,7 +3,7 @@
 #include "tests/th04/fakes/data.h"
 #include "tests/th04/fakes/dialogue.h"
 #include "tests/th04/fakes/ending.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/fakes/music_room.h"
@@ -46,7 +46,7 @@ static void M_Reset(void)
     FakeScores_Reset();
     FakeMusicRoom_Reset();
     FakeAudioOutput_Reset();
-    FakeFonts_FailLoad(false);
+    FakeFontAssets_FailLoad(false);
     m_Edges = 0;
     m_Frame = 0;
     Hook_Clear();
@@ -211,7 +211,7 @@ TEST(font_and_opening_failures_release_partial_initialization)
 {
     for (unsigned stage = 0; stage < 3; stage++) {
         M_Reset();
-        FakeFonts_FailLoad(stage == 0);
+        FakeFontAssets_FailLoad(stage == 0);
         FakeOpening_Fail(
             stage == 1 //
                 ? FAKE_OPENING_LOAD
@@ -219,7 +219,7 @@ TEST(font_and_opening_failures_release_partial_initialization)
                     ? FAKE_OPENING_BEGIN
                     : FAKE_OPENING_OK);
         CHECK(!Result_Ignore(g_GameDesc.init()));
-        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeFontAssets_IsLoaded());
         CHECK(!FakeOpening_IsActive());
         CHECK(g_Video->pages[0] == nullptr);
         g_GameDesc.shutdown();
@@ -227,7 +227,7 @@ TEST(font_and_opening_failures_release_partial_initialization)
         CHECK(Result_Ignore(g_GameDesc.init()));
         CHECK(FakeOpening_IsActive());
         g_GameDesc.shutdown();
-        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeFontAssets_IsLoaded());
         CHECK(!FakeOpening_IsActive());
         NullHost_CloseFiles();
     }
@@ -252,7 +252,7 @@ TEST(attract_demo_enters_main_with_its_recorded_stage)
         CHECK(M_Tick(&input));
         g_GameDesc.shutdown();
         CHECK(!FakeOpening_IsActive());
-        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeFontAssets_IsLoaded());
         NullHost_CloseFiles();
     }
 }
@@ -370,7 +370,7 @@ TEST(selection_load_failure_releases_preloaded_opening_assets)
     M_Reset();
     FakeSelection_FailLoad(true);
     CHECK(!Result_Ignore(g_GameDesc.init()));
-    CHECK(!FakeFonts_IsLoaded());
+    CHECK(!FakeFontAssets_IsLoaded());
     CHECK(!FakeOpening_IsActive());
     CHECK(!FakeSelection_IsActive());
     g_GameDesc.shutdown();
@@ -428,7 +428,7 @@ TEST(scores_and_music_failures_release_partial_and_active_screens)
         }
         g_GameDesc.shutdown();
         CHECK(!FakeScores_IsActive() && !FakeMusicRoom_IsActive());
-        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeFontAssets_IsLoaded());
         NullHost_CloseFiles();
         M_Reset();
         CHECK(Result_Ignore(g_GameDesc.init()));
@@ -491,7 +491,7 @@ TEST(gameplay_load_failure_releases_preloaded_owners)
     M_Reset();
     FakeGameplay_FailLoad(true);
     CHECK(!Result_Ignore(g_GameDesc.init()));
-    CHECK(!FakeFonts_IsLoaded());
+    CHECK(!FakeFontAssets_IsLoaded());
     CHECK(!FakeOpening_IsActive());
     CHECK(!FakeGameplay_IsActive());
     g_GameDesc.shutdown();
@@ -546,7 +546,7 @@ TEST(dialogue_failure_unwinds_before_main_and_font_owners)
     M_Reset();
     FakeDialogue_FailLoad(true);
     CHECK(!Result_Ignore(g_GameDesc.init()));
-    CHECK(!FakeFonts_IsLoaded());
+    CHECK(!FakeFontAssets_IsLoaded());
     g_GameDesc.shutdown();
     FakeDialogue_FailLoad(false);
     CHECK(Result_Ignore(g_GameDesc.init()));
@@ -563,7 +563,7 @@ TEST(dialogue_failure_unwinds_before_main_and_font_owners)
     g_GameDesc.shutdown();
     CHECK(!FakeDialogue_IsActive());
     CHECK(!FakeGameplay_IsActive());
-    CHECK(!FakeFonts_IsLoaded());
+    CHECK(!FakeFontAssets_IsLoaded());
     NullHost_CloseFiles();
 }
 
@@ -646,7 +646,7 @@ TEST(game_over_refusal_replaces_main_then_delays_name_entry)
     CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
     CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_OPENING);
     g_GameDesc.shutdown();
-    CHECK(!FakeFonts_IsLoaded());
+    CHECK(!FakeFontAssets_IsLoaded());
     NullHost_CloseFiles();
 }
 
@@ -684,7 +684,7 @@ TEST(game_over_and_name_entry_failures_release_their_borrows)
         g_GameDesc.shutdown();
         CHECK(!FakeGameOver_IsActive() && !FakeNameEntry_IsActive());
         CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
-        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeFontAssets_IsLoaded());
         NullHost_CloseFiles();
     }
 }
@@ -853,7 +853,7 @@ TEST(ending_load_and_update_failures_release_their_borrows)
         FakeEnding_FailLoad(screen);
         CHECK(!Result_Ignore(g_GameDesc.init()));
         g_GameDesc.shutdown();
-        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeFontAssets_IsLoaded());
         CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
         NullHost_CloseFiles();
     }
@@ -867,7 +867,7 @@ TEST(ending_load_and_update_failures_release_their_borrows)
         CHECK(!M_Tick(&sample));
         g_GameDesc.shutdown();
         CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
-        CHECK(!FakeFonts_IsLoaded());
+        CHECK(!FakeFontAssets_IsLoaded());
         NullHost_CloseFiles();
     }
 }

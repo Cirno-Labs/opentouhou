@@ -3,8 +3,8 @@
 // Draws into the selected graphics page. Coordinates are physical pixels
 // unless an operation explicitly accepts logical battle rows.
 
-#include "th03/assets/loaders/fonts.h"
-#include "th03/assets/loaders/sprites.h"
+#include "th03/assets/loaders/font_assets.h"
+#include "th03/assets/loaders/sprite_assets.h"
 
 #include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"

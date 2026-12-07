@@ -3,7 +3,7 @@
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
 #include "th04/assets/loaders/selection.h"
-#include "th04/assets/loaders/sprites.h"
+#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/audio.h"
 #include "th04/display/video.h"
 #include "th04/high_scores.h"

@@ -53,7 +53,7 @@ static void M_Font(TEXT_FONT *const font)
     uint8_t *const rom = Mem_AllocZ(288768);
     FontRegistry_AddFile("FONT.ROM", "generated battle assets", rom, 288768);
     Mem_Free(rom);
-    CHECK(Result_Ignore(Fonts_Load(font)));
+    CHECK(Result_Ignore(FontAssets_Load(font)));
 }
 
 static void M_Save(
@@ -146,11 +146,11 @@ TEST(
         CHECK_EQ_INT(assets.players[i].pixels[1], i % 15 + 1);
         SPRITE_PIXEL pixel;
         CHECK(Result_Ignore(
-            Sprites_GetPixel(&assets.bombs[i], 0, 0, 183, &pixel)));
+            SpriteAssets_GetPixel(&assets.bombs[i], 0, 0, 183, &pixel)));
         CHECK(pixel.active && pixel.clear);
         CHECK_EQ_INT(pixel.color, 1);
         CHECK(Result_Ignore(
-            Sprites_GetPixel(&assets.portraits[i], 0, 0, 183, &pixel)));
+            SpriteAssets_GetPixel(&assets.portraits[i], 0, 0, 183, &pixel)));
         CHECK(pixel.active && pixel.clear);
         CHECK_EQ_INT(pixel.color, 1);
     }
@@ -173,7 +173,7 @@ TEST(
     CHECK_EQ_INT(assets.formations.count, 2);
     CHECK_EQ_INT(assets.formations.items[1].scripts[0].size, 1);
     CHECK_EQ_INT(assets.formations.items[1].scripts[0].data[0], 0);
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     Arena_Free(&arena);
     Mem_Free(directory);
 }
@@ -195,7 +195,7 @@ TEST(rejects_invalid_late_palette_banks_common_patterns_and_formation_extents)
         CHECK(!Result_Ignore(GameplayAssets_Load(
             files, &font, Arena_Allocator(&arena), &assets)));
         Vfs_Destroy(files);
-        Fonts_Free(&font);
+        FontAssets_Free(&font);
         Arena_Free(&arena);
         Mem_Free(directory);
     }
@@ -216,7 +216,7 @@ static bool M_LoadFormations(
     const ALLOCATOR *const allocator = Arena_Allocator(arena);
     const RESULT result = GameplayAssets_Load(files, &font, allocator, out);
     Vfs_Destroy(files);
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     Mem_Free(directory);
     return Result_Ignore(result);
 }

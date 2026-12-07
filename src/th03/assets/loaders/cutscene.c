@@ -299,7 +299,7 @@ static RESULT M_Parse(
             MUST(Cp932_Decode(bytes, sizeof(bytes), &text));
             command.kind = CUTSCENE_GLYPH;
             const RESULT result =
-                Fonts_LoadGlyph(loader->font, text, &command.data.glyph);
+                FontAssets_LoadGlyph(loader->font, text, &command.data.glyph);
             Mem_Free(text);
             MUST(result);
         }

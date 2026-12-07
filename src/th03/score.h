@@ -3,7 +3,7 @@
 // Keeps both BCD scores, combo totals and records, and the two story
 // extends. Combo expiry and extends advance only on actual battle draws.
 
-#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/font_assets.h"
 #include "th03/session.h"
 
 // Resets scores and combos for a new battle, keeping player zero's story

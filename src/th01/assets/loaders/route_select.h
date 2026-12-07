@@ -3,9 +3,9 @@
 // Loads and checks what the route selection draws: its labels, the cursor
 // sprite and the cached Makai and Jigoku groups.
 
-#include "th01/assets/loaders/fonts.h"
-#include "th01/assets/loaders/sprites.h"
-#include "th01/assets/loaders/stages.h"
+#include "th01/assets/loaders/font_assets.h"
+#include "th01/assets/loaders/sprite_assets.h"
+#include "th01/assets/loaders/stage_assets.h"
 #include "th01/display/draw.h"
 
 typedef struct {

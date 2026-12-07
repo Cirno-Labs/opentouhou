@@ -148,7 +148,7 @@ static void M_MakeText(
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     CHECK(Result_Ignore(
-        Fonts_ReadTramText(&reader, size, &font, allocator, out)));
+        FontAssets_ReadTramText(&reader, size, &font, allocator, out)));
     Reader_Close(&reader);
     FontRom_Free(font.rom);
 }

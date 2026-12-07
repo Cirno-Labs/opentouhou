@@ -1,6 +1,6 @@
 #include "th01/assets/loaders/ending.h"
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/loaders/pictures.h"
 
 RESULT EndingAssets_Load(
@@ -28,5 +28,5 @@ RESULT EndingAssets_Load(
         "パピホマミムモュラリルンヴー世丹九人今伝似号合回地堕墟子実帝度廃得"
         "数断方易最東林様樹檎殿炎点猿獄界異社神祠禁称終経総腐葉超越難靈静非"
         "面類高魔黄鼎（）０１２５６～";
-    return Fonts_LoadText(font, code_points, allocator, &out->font);
+    return FontAssets_LoadText(font, code_points, allocator, &out->font);
 }

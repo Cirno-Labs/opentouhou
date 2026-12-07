@@ -3,7 +3,7 @@
 // Draws the 80x25 text overlay independently of graphics page and mode.
 // Stores resolved half-cell masks; each write preserves neighboring cells.
 
-#include "th03/assets/loaders/fonts.h"
+#include "th03/assets/loaders/font_assets.h"
 
 #define TEXT_COLUMNS 80
 #define TEXT_ROWS 25

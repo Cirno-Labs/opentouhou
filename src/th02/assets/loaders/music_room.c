@@ -36,7 +36,7 @@ RESULT MusicRoomAssets_Load(
             || assets->background.view.height != VIDEO_HEIGHT,
         "op3.pi must be 640 by 400 pixels");
     for (size_t i = 0; i < ARRAY_SIZE(m_MusicChoices); i++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_MusicChoices[i], allocator, &assets->choices[i]));
     }
     return Scripts_LoadMusicComments(

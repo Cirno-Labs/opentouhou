@@ -1,6 +1,6 @@
 #include "th01/item_pool.h"
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/audio.h"
 #include "th01/display/draw.h"
 #include "th01/display/shape.h"
@@ -192,7 +192,7 @@ RESULT ItemPool_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     DRAW_TEXT_FONT *const out)
 {
-    return Fonts_LoadText(font, m_CodePoints, allocator, out);
+    return FontAssets_LoadText(font, m_CodePoints, allocator, out);
 }
 
 RESULT ItemPool_ValidateAssets(

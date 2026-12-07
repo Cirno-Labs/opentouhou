@@ -1,7 +1,7 @@
 #pragma once
 
-#include "th04/assets/loaders/fonts.h"
-#include "th04/assets/loaders/sprites.h"
+#include "th04/assets/loaders/font_assets.h"
+#include "th04/assets/loaders/sprite_assets.h"
 
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"

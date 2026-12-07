@@ -133,7 +133,7 @@ static RESULT M_LoadExtra(
             i == 0 ? &out->backdrop : &out->alternate_backdrop;
         READER reader;
         MUST(Vfs_Open(files, m_ExtraBackdrops[i], VFS_STREAM, &reader));
-        RESULT result = Sprites_LoadCdg(&reader, allocator, bank);
+        RESULT result = SpriteAssets_LoadCdg(&reader, allocator, bank);
         Reader_Close(&reader);
         MUST(result);
         FAIL_IF(
@@ -169,12 +169,13 @@ static RESULT M_Load(
     }
     if (stage != STAGE_FIVE) {
         MUST(Vfs_Open(files, m_IntroPaths[stage], VFS_STREAM, &reader));
-        result = Sprites_LoadPatterns(&reader, allocator, 0, 0, &out->intro);
+        result =
+            SpriteAssets_LoadPatterns(&reader, allocator, 0, 0, &out->intro);
         Reader_Close(&reader);
         MUST(result);
     }
     MUST(Vfs_Open(files, m_BackdropPaths[stage], VFS_STREAM, &reader));
-    result = Sprites_LoadCdg(&reader, allocator, &out->backdrop);
+    result = SpriteAssets_LoadCdg(&reader, allocator, &out->backdrop);
     Reader_Close(&reader);
     MUST(result);
     const uint16_t backdrop_width = stage == STAGE_FIVE //
@@ -194,7 +195,8 @@ static RESULT M_Load(
         "Invalid boss backdrop geometry or layout");
     if (stage == STAGE_FOUR) {
         MUST(Vfs_Open(files, "main/ST03BK2.CDG", VFS_STREAM, &reader));
-        result = Sprites_LoadCdg(&reader, allocator, &out->alternate_backdrop);
+        result =
+            SpriteAssets_LoadCdg(&reader, allocator, &out->alternate_backdrop);
         Reader_Close(&reader);
         MUST(result);
         FAIL_IF(

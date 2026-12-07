@@ -2,7 +2,7 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/item_pool.h"
@@ -42,8 +42,8 @@ static void M_Init(CASE *const c)
     }
     glyphs[95] = (DRAW_TEXT_GLYPH) { .code_point = 0xff11, .width = 16 };
     glyphs[96] = (DRAW_TEXT_GLYPH) { .code_point = 0x842c, .width = 16 };
-    CHECK(Result_Ignore(
-        Fonts_LoadGlyphs(glyphs, 97, Arena_Allocator(&c->arena), &c->font)));
+    CHECK(Result_Ignore(FontAssets_LoadGlyphs(
+        glyphs, 97, Arena_Allocator(&c->arena), &c->font)));
     CHECK(Result_Ignore(ItemPool_ValidateAssets(&c->sprites, &c->font)));
     Hud_Init(Arena_Allocator(&c->arena));
     Hud_Load(nullptr, &c->sprites, &c->font);

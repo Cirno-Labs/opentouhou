@@ -1,7 +1,7 @@
 #include "tests/th04/fakes/gameplay.h"
 
 #include "tests/test.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/th04_session.h"
 #include "th04/assets/loaders/pause.h"
 #include "th04/audio.h"
@@ -98,7 +98,7 @@ RESULT GameplayAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(m_FailLoad, "Synthetic gameplay load failure");
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     out->font = font;
     return OK;
 }
@@ -214,7 +214,7 @@ void Gameplay_End(void)
         return;
     }
     CHECK(!m_Pausing);
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     HighScores_EndProcess();
     Audio_EndProcess();
     Wait_EndProgram();

@@ -73,15 +73,15 @@ RESULT SetupAssets_Load(
             || assets.windows.bits_per_pixel != 4 || assets.windows.count < 9,
         "Setup windows require nine four-bit 16 by 16 patterns");
     for (size_t submenu = 0; submenu < 2; submenu++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_Captions[submenu], allocator, &assets.captions[submenu]));
         for (size_t choice = 0; choice < 3; choice++) {
-            MUST(Fonts_LoadText(
+            MUST(FontAssets_LoadText(
                 font, m_Choices[submenu][choice], allocator,
                 &assets.choices[submenu][choice]));
         }
         for (size_t line = 0; line < 9; line++) {
-            MUST(Fonts_LoadText(
+            MUST(FontAssets_LoadText(
                 font, m_HelpText[submenu][line], allocator,
                 &assets.help[submenu][line]));
         }

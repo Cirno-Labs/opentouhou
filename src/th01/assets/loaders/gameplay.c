@@ -1,7 +1,7 @@
 #include "th01/assets/loaders/gameplay.h"
 
 #include "th01/assets/loaders/data.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/loaders/pictures.h"
 #include "th01/assets/loaders/route_select.h"
 #include "th01/boss.h"
@@ -27,7 +27,7 @@ static RESULT M_Fonts(
     MUST(ItemPool_LoadFont(font, allocator, &out->item_font));
     MUST(Bonus_LoadFont(font, allocator, &out->bonus_font));
     MUST(RouteSelectAssets_LoadFont(font, allocator, &out->route_font));
-    return Fonts_LoadText(
+    return FontAssets_LoadText(
         font,
         "0123456789０１２３４５６７８９ "
         "STAGEHARRYUP東方★靈異伝ＰＡＵＳＥ再開終了本当にしちゃうの？　うそ"
@@ -41,17 +41,17 @@ RESULT GameplayAssets_Load(
 {
     *out = (GAMEPLAY_ASSETS) {};
     for (uint8_t i = 0; i < STAGE_GROUP_COUNT; i++) {
-        MUST(Stages_LoadGroup(files, i, allocator, &out->groups[i]));
+        MUST(StageAssets_LoadGroup(files, i, allocator, &out->groups[i]));
         const char *const background = out->groups[i].background;
         MUST(Pictures_Load(
             files, background, VFS_IN_MEMORY, allocator, &out->backgrounds[i]));
     }
-    M_LOAD("STG.PTN", Sprites_LoadPtn, &out->stage);
-    M_LOAD("STG_B.PTN", Sprites_LoadPtn, &out->boss_stage);
-    M_LOAD("MIKO.PTN", Sprites_LoadPtn, &out->miko);
-    M_LOAD("MIKO_AC.BOS", Sprites_LoadBos, &out->miko_ac);
-    M_LOAD("MIKO_AC2.BOS", Sprites_LoadBos, &out->miko_ac2);
-    M_LOAD("MASK.GRF", Sprites_LoadGrf, &out->hud);
+    M_LOAD("STG.PTN", SpriteAssets_LoadPtn, &out->stage);
+    M_LOAD("STG_B.PTN", SpriteAssets_LoadPtn, &out->boss_stage);
+    M_LOAD("MIKO.PTN", SpriteAssets_LoadPtn, &out->miko);
+    M_LOAD("MIKO_AC.BOS", SpriteAssets_LoadBos, &out->miko_ac);
+    M_LOAD("MIKO_AC2.BOS", SpriteAssets_LoadBos, &out->miko_ac2);
+    M_LOAD("MASK.GRF", SpriteAssets_LoadGrf, &out->hud);
     MUST(Bomb_LoadAssets(files, allocator, &out->bomb));
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
         const BOSS_OPPONENT *const opponent = Boss_GetOpponent(boss);
@@ -60,7 +60,7 @@ RESULT GameplayAssets_Load(
         out->bosses[boss] = assets;
     }
     MUST(Bonus_LoadTotalAssets(files, allocator, &out->total));
-    MUST(Sprites_LoadPellets(files, allocator, &out->pellets));
+    MUST(SpriteAssets_LoadPellets(files, allocator, &out->pellets));
     MUST(ShootoutLaserPool_LoadAssets(files, allocator, &out->lasers));
     MUST(Bonus_LoadStageAssets(files, allocator, &out->bonus));
     MUST(Invincibility_LoadAssets(files, &out->invincibility));

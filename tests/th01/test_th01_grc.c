@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th01/assets/loaders/sprites.h"
+#include "th01/assets/loaders/sprite_assets.h"
 
 #include "core/base/arena.h"
 #include "core/io/file.h"
@@ -32,7 +32,7 @@ static RESULT M_Load(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    return Sprites_LoadGrc(&reader, allocator, out);
+    return SpriteAssets_LoadGrc(&reader, allocator, out);
 }
 
 TEST(loads_cross_byte_masks_and_multiple_images)
@@ -91,7 +91,7 @@ TEST(owns_masks_after_reader_close_and_does_not_consume_trailing_data)
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     GRC sprites;
     CHECK(Result_Log(
-        Sprites_LoadGrc(&reader, Arena_Allocator(&arena), &sprites),
+        SpriteAssets_LoadGrc(&reader, Arena_Allocator(&arena), &sprites),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(Reader_ReadU8(&reader), 0x5a);
     Reader_Close(&reader);
@@ -222,7 +222,7 @@ TEST(a_late_file_read_failure_keeps_the_asset_arena_unchanged)
     const size_t used = arena.used;
     GRC sprites;
     CHECK(!Result_Ignore(
-        Sprites_LoadGrc(&reader, Arena_Allocator(&arena), &sprites)));
+        SpriteAssets_LoadGrc(&reader, Arena_Allocator(&arena), &sprites)));
     CHECK(sprites.coverage == nullptr);
     CHECK_EQ_INT(sprites.count, 0);
     CHECK_EQ_INT(arena.used, used);

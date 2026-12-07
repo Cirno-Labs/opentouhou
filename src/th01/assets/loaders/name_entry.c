@@ -1,6 +1,6 @@
 #include "th01/assets/loaders/name_entry.h"
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/video.h"
 
 #include <string.h>
@@ -35,5 +35,5 @@ RESULT NameEntryAssets_Load(
             strcat(code_points, list->entries[i].route);
         }
     }
-    return Fonts_LoadText(font, code_points, allocator, &out->font);
+    return FontAssets_LoadText(font, code_points, allocator, &out->font);
 }

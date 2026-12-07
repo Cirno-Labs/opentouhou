@@ -155,18 +155,18 @@ static RESULT M_Load(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     STAGE_BONUS_ASSETS *const out)
 {
-    MUST(Fonts_LoadText(font, m_Labels[0], allocator, &out->stage));
-    MUST(Fonts_LoadText(font, m_Labels[1], allocator, &out->power));
-    MUST(Fonts_LoadText(font, m_Labels[2], allocator, &out->dream));
-    MUST(Fonts_LoadText(font, m_Labels[3], allocator, &out->graze));
-    MUST(Fonts_LoadText(font, m_Labels[4], allocator, &out->point));
-    MUST(Fonts_LoadText(font, m_Labels[5], allocator, &out->total));
-    MUST(Fonts_LoadText(font, m_Labels[6], allocator, &out->bomb_extend));
-    MUST(Fonts_LoadText(font, m_Labels[7], allocator, &out->all_clear));
-    MUST(Fonts_LoadText(font, m_Labels[8], allocator, &out->lives[0]));
-    MUST(Fonts_LoadText(font, m_Labels[9], allocator, &out->lives[1]));
+    MUST(FontAssets_LoadText(font, m_Labels[0], allocator, &out->stage));
+    MUST(FontAssets_LoadText(font, m_Labels[1], allocator, &out->power));
+    MUST(FontAssets_LoadText(font, m_Labels[2], allocator, &out->dream));
+    MUST(FontAssets_LoadText(font, m_Labels[3], allocator, &out->graze));
+    MUST(FontAssets_LoadText(font, m_Labels[4], allocator, &out->point));
+    MUST(FontAssets_LoadText(font, m_Labels[5], allocator, &out->total));
+    MUST(FontAssets_LoadText(font, m_Labels[6], allocator, &out->bomb_extend));
+    MUST(FontAssets_LoadText(font, m_Labels[7], allocator, &out->all_clear));
+    MUST(FontAssets_LoadText(font, m_Labels[8], allocator, &out->lives[0]));
+    MUST(FontAssets_LoadText(font, m_Labels[9], allocator, &out->lives[1]));
     for (size_t i = 0; i < ARRAY_SIZE(m_Modifiers); i++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_Modifiers[i], allocator, &out->modifiers[i]));
     }
     return OK;

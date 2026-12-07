@@ -30,7 +30,7 @@ static RESULT M_Load(
         out->numerals.width != 16 || out->numerals.height != 16
             || out->numerals.count != 20 || out->numerals.bits_per_pixel != 4,
         "NameEntry numerals must contain twenty 16 by 16 color images");
-    return Fonts_LoadText(
+    return FontAssets_LoadText(
         font, "スローモードでのプレイでは、スコアは記録されません", allocator,
         &out->slow_notice);
 }

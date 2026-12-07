@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th01/assets/loaders/sprites.h"
+#include "th01/assets/loaders/sprite_assets.h"
 #include "th01/display/video.h"
 
 // Draws a full PTN image (quarter -1) or quarter 0..3 in reading order,

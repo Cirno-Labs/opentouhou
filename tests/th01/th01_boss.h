@@ -3,7 +3,7 @@
 // Builds the files that the opponents load, and runs one boss through
 // its opponent as gameplay does, with the Orb sweeping the playfield.
 
-#include "th01/assets/loaders/sprites.h"
+#include "th01/assets/loaders/sprite_assets.h"
 #include "th01/boss.h"
 #include "th01/display/draw.h"
 

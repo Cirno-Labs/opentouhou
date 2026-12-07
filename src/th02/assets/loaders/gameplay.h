@@ -2,7 +2,7 @@
 
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/scripts.h"
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 #include "th02/display/patterns.h"
 #include "th02/display/text.h"
 #include "th02/session.h"

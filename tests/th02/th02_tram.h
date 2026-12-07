@@ -5,7 +5,7 @@
 // word that the original stores in each cell: row 0 holds its low byte and
 // row 1 its high byte.
 
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 #include "th02/display/text.h"
 
 #include "core/base/memory.h"

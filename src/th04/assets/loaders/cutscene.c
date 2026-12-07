@@ -303,7 +303,7 @@ static RESULT M_Compile(CUT_LOADER *const loader, CUT_SCRIPT *const script)
             MUST(Reader_Result(&loader->reader));
             char *text;
             MUST(Cp932_Decode(unit, sizeof(unit), &text));
-            const RESULT result = Fonts_LoadText(
+            const RESULT result = FontAssets_LoadText(
                 loader->font, text, loader->allocator, &command->text);
             Mem_Free(text);
             MUST(result);

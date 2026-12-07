@@ -2,7 +2,7 @@
 
 // Loads the labels that the options menu draws.
 
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 
 typedef struct {
     // The effects label, then its two values.

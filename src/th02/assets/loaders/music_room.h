@@ -3,7 +3,7 @@
 // Loads what the Music Room draws: its background, the track choices and
 // their comments.
 
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/loaders/pictures.h"
 
 #include "core/vfs.h"

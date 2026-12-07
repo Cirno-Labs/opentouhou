@@ -180,7 +180,7 @@ Rules:
 - Names follow `docs/glossary.md`. A new term that more than one game
   needs goes into the glossary before code uses it.
 - Function names contain a verb. Getters use `Get`:
-  `Boss_GetDamage`, `Fonts_GetGlyphLoader`.
+  `Boss_GetDamage`, `FontAssets_GetGlyphLoader`.
   The random readers are exempt: `Random_U16` and
   `Random_F32InRange` say what they return.
 - Use one word for one concept. If the type is `GAME_OVER_RESULT`, the

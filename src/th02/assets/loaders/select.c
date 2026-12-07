@@ -62,7 +62,7 @@ RESULT SelectAssets_Load(
         &assets->cleared,
     };
     for (size_t i = 0; i < ARRAY_SIZE(fields); i++) {
-        MUST(Fonts_LoadText(font, m_Shots[i], allocator, fields[i]));
+        MUST(FontAssets_LoadText(font, m_Shots[i], allocator, fields[i]));
     }
     return OK;
 }

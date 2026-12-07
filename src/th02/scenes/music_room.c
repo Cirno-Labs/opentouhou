@@ -1,6 +1,6 @@
 #include "th02/scenes/music_room.h"
 
-#include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/display/draw.h"

@@ -30,7 +30,7 @@ static void M_End(void)
 {
     Hud_End();
     Hud_End();
-    Fonts_Free(&m_Font);
+    FontAssets_Free(&m_Font);
     Arena_Free(&m_Memory);
     Text_ShutdownRam();
 }

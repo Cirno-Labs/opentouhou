@@ -1,9 +1,9 @@
 #include "tests/th04/fakes/dialogue.h"
 
 #include "tests/test.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/fakes/gameplay.h"
-#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/state.h"
 #include "th04/input.h"
 #include "th04/session.h"
@@ -75,7 +75,7 @@ RESULT DialogueAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(m_FailLoad, "Authored dialogue load failure");
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     memset(&m_Data, 0, sizeof(m_Data));
     out->data = &m_Data;
     for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
@@ -96,7 +96,7 @@ RESULT DialogueAssets_Load(
 void Dialogue_Begin(const DIALOGUE_ASSETS *assets)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     m_Active = true;
 }
 
@@ -126,7 +126,7 @@ void Dialogue_End(void)
         return;
     }
     CHECK(FakeGameplay_IsActive());
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     m_Active = false;
     m_Showing = false;
 }

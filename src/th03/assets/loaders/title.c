@@ -40,7 +40,7 @@ RESULT TitleAssets_Load(
         "Invalid menu window patterns");
     BFNT gaiji;
     MUST(M_Bank(files, "MIKOFT.BFT", allocator, &gaiji));
-    MUST(Fonts_LoadGaiji(&gaiji, out->gaiji));
-    MUST(Fonts_LoadTramGlyph(font, U' ', &out->space));
+    MUST(FontAssets_LoadGaiji(&gaiji, out->gaiji));
+    MUST(FontAssets_LoadTramGlyph(font, U' ', &out->space));
     return OK;
 }

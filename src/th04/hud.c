@@ -124,7 +124,7 @@ RESULT Hud_Load(
     HUD_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    return Fonts_LoadText(font, "　　×　　", allocator, &out->high_count);
+    return FontAssets_LoadText(font, "　　×　　", allocator, &out->high_count);
 }
 
 void Hud_Begin(const HUD_ASSETS *const assets)

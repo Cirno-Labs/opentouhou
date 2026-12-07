@@ -1,8 +1,8 @@
 #include "tests/th04/fakes/scores.h"
 
 #include "tests/test.h"
-#include "tests/th04/fakes/fonts.h"
-#include "th04/assets/loaders/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
+#include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/high_scores.h"
 #include "th04/input.h"
 
@@ -55,7 +55,7 @@ static void M_ScoresBegin(
     uint8_t configured_rank)
 {
     CHECK(!m_Active);
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     m_Active = true;
 }
 
@@ -74,7 +74,7 @@ static void M_ScoresEnd(void)
     if (!m_Active) {
         return;
     }
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     m_Active = false;
 }
 

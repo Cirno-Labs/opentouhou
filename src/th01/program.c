@@ -1,7 +1,7 @@
 #include "th01/program.h"
 
 #include "th01/assets/loaders/data.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/state.h"
 #include "th01/audio.h"
 #include "th01/display/text.h"
@@ -59,7 +59,7 @@ static RESULT M_LoadAssets(void)
     }
     TEXT_FONT font = {};
     if (IS_OK(result)) {
-        result = Fonts_Load(&font);
+        result = FontAssets_Load(&font);
     }
     if (IS_OK(result)) {
         result = TitleAssets_Load(
@@ -83,7 +83,7 @@ static RESULT M_LoadAssets(void)
         result = EndingAssets_Load(
             files, &font, Arena_Allocator(&m_Arena), &m_Assets.ending);
     }
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     return result;
 }
 

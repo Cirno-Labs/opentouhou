@@ -1,6 +1,6 @@
 #include "th02/scenes/logo.h"
 
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/sprite_assets.h"
 #include "th02/assets/state.h"
 #include "th02/display/video.h"
 #include "th02/input.h"

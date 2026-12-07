@@ -1,12 +1,12 @@
 #include "tests/th04/fakes/ending.h"
 
 #include "tests/test.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/th04_session.h"
 #include "th04/assets/loaders/congratulations.h"
 #include "th04/assets/loaders/cutscene.h"
-#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/staff_roll.h"
 #include "th04/assets/loaders/verdict.h"
 #include "th04/input.h"
@@ -61,7 +61,7 @@ static void M_Begin(
     const FAKE_ENDING_SCREEN screen, const SESSION *const session)
 {
     CHECK_EQ_INT(m_Screen, FAKE_ENDING_NONE);
-    CHECK(!FakeGameplay_IsActive() && FakeFonts_IsLoaded());
+    CHECK(!FakeGameplay_IsActive() && FakeFontAssets_IsLoaded());
     if (session != nullptr) {
         CHECK_EQ_INT(session->program, PROGRAM_ENDING);
         m_Session = TestSession_Edit();
@@ -75,7 +75,7 @@ static void M_End(const FAKE_ENDING_SCREEN screen)
     if (m_Screen != screen) {
         return;
     }
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     m_Screen = FAKE_ENDING_NONE;
 }
 

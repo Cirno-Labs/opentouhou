@@ -2,9 +2,9 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/audio_output.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/th04_session.h"
-#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/opening.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
@@ -149,7 +149,7 @@ static RESULT M_OpeningUpdate(const INPUT_SAMPLE *sample)
 static void M_OpeningEnd(void)
 {
     if (m_Active) {
-        CHECK(FakeFonts_IsLoaded());
+        CHECK(FakeFontAssets_IsLoaded());
         CHECK_EQ_INT(m_Marker[0], 0xa5);
         CHECK_EQ_INT(m_Marker[4095], 0xa5);
         if (m_AudioStarted) {

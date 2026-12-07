@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/setup.h"
 #include "th04/input.h"
 #include "th04/wait.h"

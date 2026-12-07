@@ -2,7 +2,7 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/orb.h"
@@ -37,7 +37,7 @@ static void M_Init(FIXTURE *const f)
         glyphs[i].rows[0] = i < 95 ? 0x8000 : (uint16_t)(0x8000u >> (i - 95));
     }
     glyphs[0].rows[0] = 0;
-    CHECK(Result_Ignore(Fonts_LoadGlyphs(glyphs, 105, a, &f->font)));
+    CHECK(Result_Ignore(FontAssets_LoadGlyphs(glyphs, 105, a, &f->font)));
     f->sprites = (PTN) { .count = 1, .pixels = Allocator_Alloc(a, 1024) };
     memset(f->sprites.pixels, 15, 1024);
     for (int32_t y = 0; y < 16; y++) {

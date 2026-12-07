@@ -121,7 +121,7 @@ static void M_PrepareAssets(void)
 static void M_FreeAssets(void)
 {
     Transition_End();
-    Fonts_Free(&m_Font);
+    FontAssets_Free(&m_Font);
     Arena_Free(&m_Memory);
     Text_ShutdownRam();
 }

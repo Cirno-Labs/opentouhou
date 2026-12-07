@@ -1,11 +1,11 @@
 #include "tests/th04/fakes/selection.h"
 
 #include "tests/test.h"
-#include "tests/th04/fakes/fonts.h"
+#include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/th04_session.h"
-#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/selection.h"
-#include "th04/assets/loaders/sprites.h"
+#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/input.h"
 #include "th04/session.h"
 
@@ -57,7 +57,7 @@ static void M_SelectionBegin(
     const uint8_t cleared[2][5])
 {
     CHECK(!m_Active);
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     CHECK_EQ_INT(g_Session->program, PROGRAM_OPENING);
     m_Session = TestSession_Edit();
     m_Active = true;
@@ -68,7 +68,7 @@ static void M_SelectionEnd(void)
     if (!m_Active) {
         return;
     }
-    CHECK(FakeFonts_IsLoaded());
+    CHECK(FakeFontAssets_IsLoaded());
     m_Active = false;
 }
 

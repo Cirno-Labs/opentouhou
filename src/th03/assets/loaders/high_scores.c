@@ -27,8 +27,8 @@ RESULT HighScoresAssets_Load(
         snprintf(path, sizeof(path), "RFT%zu.CDG", difficulty);
         READER reader;
         MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-        const RESULT result =
-            Sprites_LoadCdg(&reader, allocator, &out->difficulties[difficulty]);
+        const RESULT result = SpriteAssets_LoadCdg(
+            &reader, allocator, &out->difficulties[difficulty]);
         Reader_Close(&reader);
         MUST(result);
         FAIL_IF(
@@ -56,7 +56,7 @@ RESULT HighScoresAssets_Load(
         }
     }
     for (size_t character = 0; character < 10; character++) {
-        MUST(Fonts_LoadText(
+        MUST(FontAssets_LoadText(
             font, m_Characters[character], allocator,
             &out->characters[character]));
     }

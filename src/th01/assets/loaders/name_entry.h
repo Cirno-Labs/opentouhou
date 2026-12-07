@@ -3,7 +3,7 @@
 // Loads what the name entry draws: GAME_O.GRP and the glyphs of its text and
 // of the names in the high scores.
 
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/loaders/saves.h"
 #include "th01/display/draw.h"
 

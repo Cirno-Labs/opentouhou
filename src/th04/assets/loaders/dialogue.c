@@ -1,7 +1,7 @@
 #include "th04/assets/loaders/dialogue.h"
 
 #include "th04/assets/loaders/scripts.h"
-#include "th04/assets/loaders/sprites.h"
+#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/text.h"
@@ -116,8 +116,8 @@ static RESULT M_Patterns(
     snprintf(path, sizeof(path), "main/%s", name);
     READER reader;
     MUST(Vfs_Open(loader->files, path, VFS_STREAM, &reader));
-    const RESULT result =
-        Sprites_LoadPatterns(&reader, loader->allocator, 0, 0, &bank->bank);
+    const RESULT result = SpriteAssets_LoadPatterns(
+        &reader, loader->allocator, 0, 0, &bank->bank);
     Reader_Close(&reader);
     MUST(result);
     FAIL_IF(
@@ -248,7 +248,7 @@ static RESULT M_Compile(
             MUST(Reader_Result(&loader->reader));
             char *text;
             MUST(Cp932_Decode(unit, sizeof(unit), &text));
-            const RESULT result = Fonts_LoadText(
+            const RESULT result = FontAssets_LoadText(
                 loader->font, text, loader->allocator, &command->text);
             Mem_Free(text);
             MUST(result);
@@ -308,7 +308,7 @@ static RESULT M_Load(
         READER reader;
         MUST(Vfs_Open(files, m_FacePaths[i], VFS_STREAM, &reader));
         const RESULT result =
-            Sprites_LoadCdg(&reader, allocator, &data->faces[i]);
+            SpriteAssets_LoadCdg(&reader, allocator, &data->faces[i]);
         Reader_Close(&reader);
         MUST(result);
         const size_t max_faces = i < 2 //

@@ -71,7 +71,7 @@ static RESULT M_LoadPatterns(
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
     const RESULT result =
-        Sprites_LoadPatterns(&reader, allocator, first, count, out);
+        SpriteAssets_LoadPatterns(&reader, allocator, first, count, out);
     Reader_Close(&reader);
     return result;
 }
@@ -82,7 +82,7 @@ static RESULT M_LoadTiles(
 {
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-    const RESULT result = Sprites_LoadTiles(&reader, allocator, out);
+    const RESULT result = SpriteAssets_LoadTiles(&reader, allocator, out);
     Reader_Close(&reader);
     return result;
 }
@@ -107,7 +107,7 @@ static RESULT M_LoadStage(
     MUST(Scripts_ValidateStage(&out->script, &out->map));
     if (stage == STAGE_FIVE) {
         MUST(Vfs_Open(files, "main/ST04.CDG", VFS_STREAM, &reader));
-        result = Sprites_LoadCdg(&reader, allocator, &out->stars);
+        result = SpriteAssets_LoadCdg(&reader, allocator, &out->stars);
         Reader_Close(&reader);
         MUST(result);
         FAIL_IF(
@@ -128,13 +128,13 @@ static RESULT M_Load(
     RESULT result = Bfnt_Load(&reader, &g_HeapAllocator, &gaiji);
     Reader_Close(&reader);
     MUST(result);
-    result = Fonts_LoadGaiji(&gaiji, out->gaiji);
+    result = FontAssets_LoadGaiji(&gaiji, out->gaiji);
     Mem_Free((void *)gaiji.pixels);
     MUST(result);
     MUST(Pictures_LoadPalette(files, "main/EYE.RGB", out->eye_palette));
     for (size_t i = 0; i < ARRAY_SIZE(out->eyes); i++) {
         MUST(Vfs_Open(files, m_EyePaths[i], VFS_STREAM, &reader));
-        result = Sprites_LoadCdg(&reader, allocator, &out->eyes[i]);
+        result = SpriteAssets_LoadCdg(&reader, allocator, &out->eyes[i]);
         Reader_Close(&reader);
         MUST(result);
         FAIL_IF(

@@ -12,7 +12,7 @@ static RESULT M_Sprites(
 {
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-    const RESULT result = Sprites_LoadCdg(&reader, allocator, out);
+    const RESULT result = SpriteAssets_LoadCdg(&reader, allocator, out);
     Reader_Close(&reader);
     MUST(result);
     FAIL_IF(

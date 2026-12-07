@@ -5,7 +5,7 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"
-#include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/loaders/route_select.h"
 #include "th01/display/draw.h"
 #include "th01/input.h"
@@ -59,7 +59,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         }
     }
     CHECK(Result_Ignore(
-        Fonts_LoadGlyphs(glyphs, 96, Arena_Allocator(arena), &f->font)));
+        FontAssets_LoadGlyphs(glyphs, 96, Arena_Allocator(arena), &f->font)));
     f->stage = (PTN) { .count = 4, .pixels = Arena_Alloc(arena, 4096) };
     memset(f->stage.pixels, PTN_TRANSPARENT, 4096);
     f->stage.pixels[3 * 1024] = 7;
@@ -69,7 +69,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         bytes[22] = (uint8_t)(8 >> id);
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-        CHECK(Result_Ignore(Stages_LoadGroupReader(
+        CHECK(Result_Ignore(StageAssets_LoadGroupReader(
             &reader, id, Arena_Allocator(arena), &f->cache[id])));
         Reader_Close(&reader);
     }

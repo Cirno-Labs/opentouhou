@@ -157,7 +157,7 @@ TEST(immutable_assets_load_all_banks_and_report_deep_failures)
     FontRegistry_AddFile("FONT.ROM", "authored gameplay font", rom, 288768);
     Mem_Free(rom);
     TEXT_FONT font;
-    CHECK(Result_Ignore(Fonts_Load(&font)));
+    CHECK(Result_Ignore(FontAssets_Load(&font)));
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "", &m_Source, 0);
     ARENA memory;
@@ -233,7 +233,7 @@ TEST(immutable_assets_load_all_banks_and_report_deep_failures)
         CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
     }
     Vfs_Destroy(files);
-    Fonts_Free(&font);
+    FontAssets_Free(&font);
     FontRegistry_Reset(false);
     Arena_Free(&memory);
 }
