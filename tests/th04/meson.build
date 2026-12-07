@@ -75,7 +75,7 @@ foreach t : th04_tests
   if t.get('main', false)
     t_libs += [th04_main_lib]
   endif
-  t_libs += [th04_lib, shell_scene_lib]
+  t_libs += [th04_lib, core_scene_lib]
   foreach l : t.get('libs', [])
     t_libs += [get_variable(l)]
   endforeach

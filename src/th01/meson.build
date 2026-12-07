@@ -59,7 +59,7 @@ th01_lib = static_library(
   'stage.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_game_lib, pc98_scene_strategy_lib, shell_scene_lib],
+  link_with: [pc98_game_lib, pc98_scene_strategy_lib, core_scene_lib],
 )
 
 th01_version = custom_target(
@@ -86,7 +86,7 @@ th01_program_lib = static_library(
   th01_version,
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_scene_strategy_lib, shell_scene_lib],
+  link_with: [pc98_scene_strategy_lib, core_scene_lib],
 )
 
 # The sprite sheets of upstream's src/reiiden/sprites, which the programs

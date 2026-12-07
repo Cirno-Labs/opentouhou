@@ -2,7 +2,7 @@
 #include "tests/test_allocator.h"
 
 #include "core/base/utils.h"
-#include "shell/scene.h"
+#include "core/scene.h"
 
 #include <string.h>
 

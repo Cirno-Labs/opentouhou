@@ -76,11 +76,9 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
 };
 
 static CHAIN_ELEM m_Elem;
-static bool m_Started;
 
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 {
-    m_Started = true;
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 
@@ -126,12 +124,6 @@ RESULT Scene_Register(void)
 {
     MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
     Scene_Init(&g_SceneFlow, &g_HeapAllocator);
-    m_Started = false;
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
     return Chain_AddCalc(&m_Elem, 0);
-}
-
-bool Scene_IsStarted(void)
-{
-    return m_Started;
 }

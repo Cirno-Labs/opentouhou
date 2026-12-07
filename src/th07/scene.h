@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/base/result.h"
-#include "shell/scene.h"
+#include "core/scene.h"
 #include "stg/scene_strategy.h"
 
 #include <stdint.h>
@@ -66,6 +66,3 @@ extern const SCENE_FLOW g_SceneFlow;
 // Runs the init of every scene, starts the driver on g_SceneFlow and adds
 // the element that runs first in every calc.
 RESULT Scene_Register(void);
-
-// Returns whether a scene has begun since Scene_Register.
-bool Scene_IsStarted(void);

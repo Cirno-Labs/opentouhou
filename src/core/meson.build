@@ -105,6 +105,13 @@ core_os_lib = static_library(
   dependencies: [sdl3],
 )
 
+# The scene driver of every game. It needs core/base only.
+core_scene_lib = static_library(
+  'core_scene',
+  'scene.c',
+  implicit_include_directories: false,
+)
+
 if not build_games
   subdir_done()
 endif

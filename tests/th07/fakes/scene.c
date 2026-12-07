@@ -1,4 +1,4 @@
-// Implements th07/scene.h and shell/scene.h: records the events in
+// Implements th07/scene.h and core/scene.h: records the events in
 // fake_Scene; no scene runs.
 #include "th07/scene.h"
 

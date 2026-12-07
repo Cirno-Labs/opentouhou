@@ -82,7 +82,7 @@ th03_lib = static_library(
   'assets/loaders/saves.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_game_lib, pc98_scene_strategy_lib, shell_scene_lib],
+  link_with: [pc98_game_lib, pc98_scene_strategy_lib, core_scene_lib],
 )
 
 th03_version = custom_target(
@@ -112,7 +112,7 @@ th03_main_lib = static_library(
   th03_version,
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_scene_strategy_lib, shell_scene_lib],
+  link_with: [pc98_scene_strategy_lib, core_scene_lib],
 )
 
 th03_sources = [files('entry.c')]

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "shell/scene.h"
+#include "core/scene.h"
 
 #include <stddef.h>
 
