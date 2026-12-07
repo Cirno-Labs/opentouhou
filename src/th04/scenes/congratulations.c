@@ -35,7 +35,9 @@ static struct {
     CONGRATULATIONS_PHASE phase;
 } m_Congratulations;
 
-void Congratulations_Begin(const CONGRATULATIONS_ASSETS *const assets)
+// Borrows assets until End. Preserves
+// inherited text RAM and font state. The parent owns Extra's entry tone.
+static void M_Begin(const CONGRATULATIONS_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Congratulations.assets == nullptr && assets->data != nullptr);
@@ -49,7 +51,9 @@ void Congratulations_Begin(const CONGRATULATIONS_ASSETS *const assets)
         &assets->data->pictures[session->character][rank];
 }
 
-bool Congratulations_Update(const INPUT_SAMPLE *const sample)
+// Drains the picture, fade and paired release/press wait. Returns sticky
+// completion after the final blackout. Services no device clock.
+static bool M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Congratulations.assets != nullptr);
     while (true) {
@@ -109,14 +113,14 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void Congratulations_End(void)
+static void M_End(void)
 {
     memset(&m_Congratulations, 0, sizeof(m_Congratulations));
 }
 
 static void M_SceneUpdate(void)
 {
-    if (!Congratulations_Update(g_InputSample)) {
+    if (!M_Update(g_InputSample)) {
         return;
     }
     if (g_Session->end_sequence == END_SEQUENCE_EXTRA) {
@@ -129,14 +133,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Congratulations_Begin(&g_Assets->congratulations);
+    M_Begin(&g_Assets->congratulations);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    Congratulations_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneCongratulations = {

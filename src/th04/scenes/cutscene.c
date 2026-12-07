@@ -527,7 +527,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void Cutscene_Begin(
+// Borrows assets and gaiji until End.
+// Requires active MAINE audio and initialized graphics and palette.
+static void M_Begin(
     const CUTSCENE_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
@@ -549,7 +551,11 @@ void Cutscene_Begin(
     M_Snapshot();
 }
 
-RESULT Cutscene_Update(const INPUT_SAMPLE *const sample, bool *const complete)
+// Drains ready work through the next original wait or completion. Keeps
+// picture metadata after pixel release. Reports unowned effect, CGROM,
+// pixel and enabled non-fade driver aliases only at their actual use.
+// Failure retains preceding effects and permits only End.
+static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Cutscene.assets != nullptr);
     *complete = false;
@@ -560,7 +566,7 @@ RESULT Cutscene_Update(const INPUT_SAMPLE *const sample, bool *const complete)
     return result;
 }
 
-void Cutscene_End(void)
+static void M_End(void)
 {
     memset(&m_Cutscene, 0, sizeof(m_Cutscene));
 }
@@ -568,7 +574,7 @@ void Cutscene_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete;
-    const RESULT result = Cutscene_Update(g_InputSample, &complete);
+    const RESULT result = M_Step(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
@@ -578,14 +584,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Cutscene_Begin(&g_Assets->cutscene, g_Assets->opening.gaiji);
+    M_Begin(&g_Assets->cutscene, g_Assets->opening.gaiji);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    Cutscene_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneCutscene = {

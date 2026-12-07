@@ -413,14 +413,20 @@ static RESULT M_Update(void)
     }
 }
 
-void StaffRoll_Begin(const STAFF_ROLL_ASSETS *const assets)
+// Borrows assets until End. Requires active audio
+// and initialized graphics and palette. Polls no input.
+static void M_Begin(const STAFF_ROLL_ASSETS *const assets)
 {
     ASSERT(m_Staff.assets == nullptr && assets->data != nullptr);
     memset(&m_Staff, 0, sizeof(m_Staff));
     m_Staff.assets = assets;
 }
 
-RESULT StaffRoll_Update(bool *const complete)
+// Drains ready work through the next source wait or completion. Preserves
+// inherited dissolve counters and freed-slot dimensions. Skips only source
+// reads outside each 32000-byte snapshot plane, preserving destination bits.
+// Services no device clock. Failure retains preceding effects; End is required.
+static RESULT M_Step(bool *const complete)
 {
     ASSERT(m_Staff.assets != nullptr);
     *complete = false;
@@ -431,7 +437,7 @@ RESULT StaffRoll_Update(bool *const complete)
     return result;
 }
 
-void StaffRoll_End(void)
+static void M_End(void)
 {
     memset(&m_Staff, 0, sizeof(m_Staff));
 }
@@ -439,7 +445,7 @@ void StaffRoll_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete;
-    if (!Result_Log(StaffRoll_Update(&complete), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(M_Step(&complete), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
@@ -448,14 +454,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    StaffRoll_Begin(&g_Assets->staff_roll);
+    M_Begin(&g_Assets->staff_roll);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    StaffRoll_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneStaffRoll = {
