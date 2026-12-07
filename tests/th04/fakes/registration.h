@@ -8,4 +8,4 @@ void FakeRegistration_FailUpdate(bool fail);
 void FakeRegistration_Complete(void);
 bool FakeRegistration_IsActive(void);
 SESSION FakeRegistration_GetSession(void);
-WAIT_CLOCK FakeRegistration_GetClock(void);
+VSYNC_COUNTERS FakeRegistration_GetClock(void);

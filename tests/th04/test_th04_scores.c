@@ -118,8 +118,8 @@ static void M_Prepare(FIXTURE *const f)
         memset(m_Scores.first.scores[i], 0xa0, 8);
         memset(m_Scores.second.scores[i], 0xa0, 8);
     }
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
 }
 
 static void M_Init(FIXTURE *const f, const uint8_t rank)

@@ -51,8 +51,8 @@ static void M_Begin(FIXTURE *const f)
     }
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
     Setup_Begin(&f->assets);
 }
 
@@ -85,14 +85,14 @@ static SETUP_EVENTS M_Tick(FIXTURE *const f, const uint16_t keys)
     const SETUP_EVENTS events = Setup_Update(&sample);
     const INPUT_FRAME latch = *g_Input;
     const PALETTE_STATE palette = *g_Palette;
-    const uint16_t count = g_WaitClock->count1;
+    const uint16_t count = g_WaitVSync->count1;
     const SETUP_EVENTS repeated = Setup_Update(&sample);
     CHECK_EQ_INT(repeated.complete, events.complete);
     CHECK_EQ_INT(repeated.bgm, events.bgm);
     CHECK_EQ_INT(repeated.sound_effects, events.sound_effects);
     CHECK_EQ_INT(g_Input->actions, latch.actions);
     CHECK_EQ_INT(g_Input->focus, latch.focus);
-    CHECK_EQ_INT(g_WaitClock->count1, count);
+    CHECK_EQ_INT(g_WaitVSync->count1, count);
     CHECK(memcmp(&palette, g_Palette, sizeof(palette)) == 0);
     return events;
 }

@@ -283,8 +283,8 @@ static void M_Init(
     f->session = TestSession_Edit();
     f->session->logo_shown = logo_shown;
     f->session->demo = demo;
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Menu_Init(&g_MainMenu);
@@ -410,7 +410,7 @@ TEST(foreign_return_uses_shared_latch_and_completes_the_suffix_once)
     CHECK_EQ_INT(M_Update(GAME_KEY_CANCEL).action, OPENING_NONE);
     CHECK_EQ_INT(g_Input->actions, 0);
     CHECK_EQ_INT(f.session->seed, before + 2);
-    CHECK_EQ_INT(g_WaitClock->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
     M_Update(GAME_KEY_CANCEL);
     CHECK_EQ_INT(f.session->seed, before + 2);
     CHECK_EQ_INT(g_Input->actions, 0);
@@ -463,7 +463,7 @@ TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
     CHECK_EQ_INT(f.session->demo_stage, STAGE_FOUR);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(f.session->seed, 640);
-    CHECK_EQ_INT(g_WaitClock->count1, 1);
+    CHECK_EQ_INT(g_WaitVSync->count1, 1);
     CHECK_EQ_INT(M_Update(0).action, OPENING_NONE);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     CHECK_EQ_INT(f.session->seed, 640);
@@ -589,7 +589,7 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
             .focus = true,
         });
         TestSession_Edit()->demo_prepared = false;
-        Wait_Begin(0);
+        Wait_BeginProgram(0);
         CHECK(Result_Ignore(g_SceneOpening.begin(froms[variant])));
         CHECK_EQ_INT(m_Returns, 1);
         CHECK_EQ_INT(m_ReturnFrom, SCENE_GAMEPLAY);

@@ -314,13 +314,13 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
             M_Poll(sample);
             break;
         case SELECTION_DELAY:
-            if (!Wait_IsReady(&m_Selection.wait)) {
+            if (!Wait_Ready(&m_Selection.wait)) {
                 goto waiting;
             }
             m_Selection.phase = SELECTION_POLL;
             break;
         case SELECTION_SYNC_FIRST:
-            if (!Wait_IsReady(&m_Selection.wait)) {
+            if (!Wait_Ready(&m_Selection.wait)) {
                 goto waiting;
             }
             Video_ShowPage(1);
@@ -329,7 +329,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
             m_Selection.phase = SELECTION_SYNC_SECOND;
             break;
         case SELECTION_SYNC_SECOND:
-            if (!Wait_IsReady(&m_Selection.wait)) {
+            if (!Wait_Ready(&m_Selection.wait)) {
                 goto waiting;
             }
             Video_ShowPage(0);

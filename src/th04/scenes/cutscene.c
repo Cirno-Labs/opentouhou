@@ -429,7 +429,7 @@ static void M_AfterBox(const INPUT_SAMPLE *const sample)
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
-        if (!Wait_IsReady(&m_Cutscene.wait)) {
+        if (!Wait_Ready(&m_Cutscene.wait)) {
             return OK;
         }
         m_Cutscene.wait.kind = WAIT_READY;

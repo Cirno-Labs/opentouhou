@@ -189,8 +189,8 @@ static void M_Init(FIXTURE *const f)
     Text_InitRam();
     Text_SetFont(nullptr, f->gaiji);
     Palette_Init(Video_SetDac);
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
 }
 
 static void M_Begin(FIXTURE *const f)

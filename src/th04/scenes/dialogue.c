@@ -328,7 +328,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             m_Dialogue.phase = DIALOGUE_RUN;
         }
-        if (!Wait_IsReady(&m_Dialogue.wait)) {
+        if (!Wait_Ready(&m_Dialogue.wait)) {
             return OK;
         }
         memset(&m_Dialogue.wait, 0, sizeof(m_Dialogue.wait));

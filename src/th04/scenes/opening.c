@@ -170,7 +170,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Input_Reset(sample);
             return M_Menu();
         case OPENING_WAIT:
-            if (!Wait_IsReady(&m_Opening.wait)) {
+            if (!Wait_Ready(&m_Opening.wait)) {
                 return OK;
             }
             if (m_Opening.quit) {
@@ -285,7 +285,7 @@ static void M_SceneEnd(const SCENE next)
         Audio_FadeSong(10);
     }
     Opening_End();
-    Wait_End();
+    Wait_EndProgram();
 }
 
 const SCENE_STRATEGY g_SceneOpening = {

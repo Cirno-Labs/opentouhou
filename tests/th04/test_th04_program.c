@@ -446,9 +446,9 @@ TEST(main_pause_and_quit_preserve_the_clock_epoch)
     CHECK(M_Tick(&input));
     FakeGameplay_Request(GAMEPLAY_PAUSE);
     CHECK(M_Tick(&input));
-    const WAIT_CLOCK paused = FakeGameplay_GetClock();
+    const VSYNC_COUNTERS paused = FakeGameplay_GetClock();
     CHECK(M_Tick(&input));
-    const WAIT_CLOCK later = FakeGameplay_GetClock();
+    const VSYNC_COUNTERS later = FakeGameplay_GetClock();
     CHECK(later.edges > paused.edges);
     CHECK(later.count1 > paused.count1);
     FakeGameplay_CompletePause(false);
@@ -517,7 +517,7 @@ TEST(dialogue_returns_to_the_same_main_call_and_shared_input)
         CHECK_EQ_INT(FakeDialogue_GetStarts(), i + 1);
         CHECK_EQ_INT(FakeDialogue_GetStage(), STAGE_ONE);
         CHECK_EQ_INT(FakeDialogue_GetCharacter(), CHARACTER_MARISA);
-        const WAIT_CLOCK before = FakeGameplay_GetClock();
+        const VSYNC_COUNTERS before = FakeGameplay_GetClock();
         CHECK(M_Tick(&sample));
         CHECK(FakeGameplay_GetClock().edges > before.edges);
         CHECK_EQ_INT(FakeGameplay_GetDialogueResumes(), i);
@@ -577,7 +577,7 @@ TEST(game_over_continue_returns_to_the_same_main_and_input)
     FakeGameplay_Request(GAMEPLAY_GAME_OVER);
     CHECK(M_Tick(&sample));
     CHECK(FakeGameOver_IsActive());
-    const WAIT_CLOCK before = FakeGameOver_GetClock();
+    const VSYNC_COUNTERS before = FakeGameOver_GetClock();
     CHECK(M_Tick(&sample));
     CHECK(FakeGameOver_GetClock().edges > before.edges);
     FakeGameOver_Complete(

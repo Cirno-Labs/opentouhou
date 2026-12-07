@@ -77,8 +77,8 @@ static void M_Load(TITLE_ASSETS *const assets)
     m_FailSong = false;
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
 }
 
 static void M_End(TITLE_ASSETS *const assets)
@@ -168,10 +168,10 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
                 }
             }
             const PALETTE_STATE before = *g_Palette;
-            const uint16_t count = g_WaitClock->count1;
+            const uint16_t count = g_WaitVSync->count1;
             CHECK_EQ_INT(M_Update(), m_Edge == 175);
             CHECK(memcmp(&before, g_Palette, sizeof(before)) == 0);
-            CHECK_EQ_INT(g_WaitClock->count1, count);
+            CHECK_EQ_INT(g_WaitVSync->count1, count);
         }
         M_End(&assets);
     }

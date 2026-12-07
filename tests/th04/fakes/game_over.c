@@ -8,7 +8,7 @@
 #include "th04/session.h"
 #include "th04/wait.h"
 
-static const WAIT_CLOCK *m_Clock;
+static const VSYNC_COUNTERS *m_Clock;
 static SESSION *m_Session;
 static GAME_OVER_RESULT m_Result;
 static bool m_Active;
@@ -50,7 +50,7 @@ bool FakeGameOver_IsActive(void)
     return m_Active;
 }
 
-WAIT_CLOCK FakeGameOver_GetClock(void)
+VSYNC_COUNTERS FakeGameOver_GetClock(void)
 {
     CHECK(m_Clock != nullptr);
     return *m_Clock;
@@ -78,7 +78,7 @@ void GameOver_Begin(const GAME_OVER_ASSETS *assets)
     CHECK(!m_Active && FakeGameplay_IsActive());
     CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
     m_Active = true;
-    m_Clock = g_WaitClock;
+    m_Clock = g_WaitVSync;
     m_Session = TestSession_Edit();
     m_Result = GAME_OVER_WAIT;
 }

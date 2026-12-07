@@ -136,7 +136,7 @@ static RESULT M_Continue(void)
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
-        if (!Wait_IsReady(&m_GameOver.wait)) {
+        if (!Wait_Ready(&m_GameOver.wait)) {
             return OK;
         }
         m_GameOver.wait.kind = WAIT_READY;

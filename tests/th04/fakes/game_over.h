@@ -7,4 +7,4 @@ void FakeGameOver_FailLoad(bool fail);
 void FakeGameOver_FailUpdate(bool fail);
 void FakeGameOver_Complete(GAME_OVER_RESULT result, INPUT_FRAME input);
 bool FakeGameOver_IsActive(void);
-WAIT_CLOCK FakeGameOver_GetClock(void);
+VSYNC_COUNTERS FakeGameOver_GetClock(void);

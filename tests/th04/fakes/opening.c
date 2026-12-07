@@ -17,7 +17,7 @@
 #include <string.h>
 
 static SESSION *m_Session;
-static const WAIT_CLOCK *m_Clock;
+static const VSYNC_COUNTERS *m_Clock;
 static uint8_t *m_Marker;
 static FAKE_OPENING_STEP m_Steps[512];
 static size_t m_Count;
@@ -97,7 +97,7 @@ RESULT OpeningAssets_Load(
 RESULT Opening_Begin(const OPENING_ASSETS *assets)
 {
     m_Session = TestSession_Edit();
-    m_Clock = g_WaitClock;
+    m_Clock = g_WaitVSync;
     m_Active = true;
     Saves_BeginProcess(PROGRAM_OPENING);
     MUST(Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options));
@@ -185,7 +185,7 @@ static void M_SceneEnd(const SCENE next)
 {
     MusicRoom_EndProcess();
     Opening_End();
-    Wait_End();
+    Wait_EndProgram();
 }
 
 const SCENE_STRATEGY g_SceneOpening = {

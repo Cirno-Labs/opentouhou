@@ -220,7 +220,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (m_Music.waiting) {
-            if (!Wait_IsReady(&m_Music.wait)) {
+            if (!Wait_Ready(&m_Music.wait)) {
                 return OK;
             }
             m_Music.waiting = false;

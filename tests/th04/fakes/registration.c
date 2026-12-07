@@ -11,7 +11,7 @@
 #include "th04/wait.h"
 
 static const SESSION *m_Session;
-static const WAIT_CLOCK *m_Clock;
+static const VSYNC_COUNTERS *m_Clock;
 static bool m_Active;
 static bool m_Complete;
 static bool m_FailLoad;
@@ -52,7 +52,7 @@ SESSION FakeRegistration_GetSession(void)
     return *m_Session;
 }
 
-WAIT_CLOCK FakeRegistration_GetClock(void)
+VSYNC_COUNTERS FakeRegistration_GetClock(void)
 {
     CHECK(m_Clock != nullptr);
     return *m_Clock;
@@ -83,7 +83,7 @@ void Registration_Begin(
     CHECK(FakeFonts_IsLoaded());
     CHECK_EQ_INT(g_Session->program, PROGRAM_ENDING);
     m_Session = TestSession_Edit();
-    m_Clock = g_WaitClock;
+    m_Clock = g_WaitVSync;
     m_Active = true;
     m_Complete = false;
 }

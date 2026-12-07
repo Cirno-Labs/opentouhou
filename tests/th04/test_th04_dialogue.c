@@ -248,8 +248,8 @@ static void M_Init(void)
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Text_SetFont(&m_Font, nullptr);
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
     Palette_Init(Video_SetDac);
 }
 

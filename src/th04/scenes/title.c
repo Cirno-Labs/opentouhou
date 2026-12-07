@@ -141,7 +141,7 @@ RESULT Title_Update(bool *const complete)
         Video_AccessPage(1);
         m_Title.phase = TITLE_SLIDE;
         M_Slide();
-    } else if (m_Title.phase != TITLE_COMPLETE && Wait_IsReady(&m_Title.wait)) {
+    } else if (m_Title.phase != TITLE_COMPLETE && Wait_Ready(&m_Title.wait)) {
         m_Title.frame++;
         switch (m_Title.phase) {
         case TITLE_SLIDE:

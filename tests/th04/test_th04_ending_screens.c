@@ -222,8 +222,8 @@ static void M_Init(void)
     TestAllocator_Init(&m_Memory);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
-    Wait_Init();
-    Wait_Begin(0);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0);
     Palette_Init(Video_SetDac);
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
     Session_Init(&settings);

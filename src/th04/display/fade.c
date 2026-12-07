@@ -18,7 +18,7 @@ void Fade_Begin(
     fade->target = m_Targets[kind];
     fade->delta = fade->target > fade->tone ? 6 : -6;
     fade->active = true;
-    Wait_Next(&fade->wait);
+    Wait_Edge(&fade->wait);
 }
 
 bool Fade_Update(FADE *const fade)
@@ -26,7 +26,7 @@ bool Fade_Update(FADE *const fade)
     if (!fade->active) {
         return true;
     }
-    if (!Wait_IsReady(&fade->wait)) {
+    if (!Wait_Ready(&fade->wait)) {
         return false;
     }
     if (!fade->shown) {
@@ -48,6 +48,6 @@ bool Fade_Update(FADE *const fade)
         }
         fade->remaining = fade->speed > 0 ? fade->speed : 0;
     }
-    Wait_Next(&fade->wait);
+    Wait_Edge(&fade->wait);
     return false;
 }

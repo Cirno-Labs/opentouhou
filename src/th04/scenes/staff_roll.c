@@ -186,10 +186,10 @@ static bool M_Dissolve(
     }
     while (true) {
         if (m_Staff.dissolve.waiting) {
-            if (g_WaitClock->count1 < 2) {
+            if (g_WaitVSync->count1 < 2) {
                 return false;
             }
-            Wait_ResetCount();
+            Wait_ResetFrame();
             Video_ShowPage(m_Staff.dissolve.page);
             m_Staff.dissolve.page = 1 - m_Staff.dissolve.page;
             Video_AccessPage(m_Staff.dissolve.page);
@@ -245,7 +245,7 @@ static void M_Measure(
 static RESULT M_Update(void)
 {
     while (true) {
-        if (!Wait_IsReady(&m_Staff.wait)
+        if (!Wait_Ready(&m_Staff.wait)
             || (m_Staff.musical_wait
                 && Audio_GetSongMeasure() < m_Staff.measure)) {
             return OK;

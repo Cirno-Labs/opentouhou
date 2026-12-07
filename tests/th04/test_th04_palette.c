@@ -66,8 +66,8 @@ TEST(fades_admit_irq_waits_and_keep_their_local_tone)
 {
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
-    Wait_Init();
-    Wait_Begin(0x8000);
+    Wait_BeginApplication();
+    Wait_BeginProgram(0x8000);
     FADE fade;
     Fade_Begin(&fade, PALETTE_BLACK_IN, 1);
     CHECK(!Fade_Update(&fade));
@@ -100,7 +100,7 @@ TEST(fade_modes_speed_groups_and_gdc_fallback)
         for (size_t speed = 0; speed < sizeof(speeds) / sizeof(*speeds);
              speed++) {
             Palette_Init(Video_SetDac);
-            Wait_Init();
+            Wait_BeginApplication();
             FADE fade;
             Fade_Begin(&fade, (PALETTE_FADE_KIND)kind, speeds[speed]);
             size_t edges = 0;
@@ -114,7 +114,7 @@ TEST(fade_modes_speed_groups_and_gdc_fallback)
                 edges, 1 + 17 * (speeds[speed] > 0 ? speeds[speed] : 0));
             CHECK(!fade.active);
             CHECK_EQ_INT(g_Palette->tone, targets[kind]);
-            CHECK_EQ_INT(g_WaitClock->count1, 0);
+            CHECK_EQ_INT(g_WaitVSync->count1, 0);
         }
     }
     Video_Shutdown();

@@ -223,7 +223,7 @@ SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
         if (Fade_Update(&m_Setup.fade)) {
             m_Setup.phase = SETUP_COMPLETE;
         }
-    } else if (m_Setup.phase != SETUP_COMPLETE && Wait_IsReady(&m_Setup.wait)) {
+    } else if (m_Setup.phase != SETUP_COMPLETE && Wait_Ready(&m_Setup.wait)) {
         switch (m_Setup.phase) {
         case SETUP_CHOICE_DROP:
             if (++m_Setup.row < m_Choice.height * 2 - 3) {
