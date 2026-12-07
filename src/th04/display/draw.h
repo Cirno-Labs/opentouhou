@@ -165,10 +165,12 @@ void Draw_Quarter(
     uint16_t mask);
 
 // Draws loaded glyphs through the WORD effects kernel. ANK starts in AL;
-// spacing and address cursors retain their original WORD aliases.
+// spacing and address cursors retain their original WORD aliases. The
+// original leaves the dots a weight adds left of a byte-aligned ANK glyph 15
+// pixels to its right; fix_bold draws them left of the glyph instead.
 void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
-    uint8_t color, uint8_t effect, uint16_t spacing);
+    uint8_t color, uint8_t effect, uint16_t spacing, bool fix_bold);
 void Draw_Gaiji(
     const TEXT_GLYPH bank[256], const uint8_t *glyphs, size_t count,
     int16_t left, int16_t top, uint16_t step, uint8_t color);

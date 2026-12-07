@@ -67,7 +67,9 @@ static void M_Text(
     const FONTS_TEXT *const text, const int16_t left, const int16_t top,
     const uint8_t color, const uint8_t effect)
 {
-    Draw_Text(text->glyphs, text->count, left, top, color, effect, 16);
+    Draw_Text(
+        text->glyphs, text->count, left, top, color, effect, 16,
+        g_Session->options.fix_bold_text);
 }
 
 static void M_Snapshot(const CHARACTER character, const bool restore)

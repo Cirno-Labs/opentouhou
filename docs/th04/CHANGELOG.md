@@ -15,3 +15,7 @@
 - Added TH04 ending cutscenes, the staff roll, verdict and congratulations.
 - Added import of original TH04 options on the first native run.
 - Added TH04 high-score storage in the user folder.
+- Added a default-on fix for bold text, which the original draws with
+  a part of each letter repeated 15 pixels to its right, as in the song
+  titles of the music room; disabling `[fixes] bold_text` restores the
+  original.

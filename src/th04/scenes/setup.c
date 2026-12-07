@@ -5,6 +5,7 @@
 #include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
+#include "th04/session.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
@@ -112,7 +113,9 @@ static void M_Text(
     const FONTS_TEXT *const text, const int16_t left, const int16_t top,
     const uint8_t color)
 {
-    Draw_Text(text->glyphs, text->count, left, top, color, 2, 16);
+    Draw_Text(
+        text->glyphs, text->count, left, top, color, 2, 16,
+        g_Session->options.fix_bold_text);
 }
 
 static void M_Choice(const uint8_t mode, const uint8_t color)

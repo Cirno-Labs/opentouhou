@@ -246,7 +246,8 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
             command->offset);
         Draw_Text(
             command->text.glyphs, command->text.count, m_Cutscene.x,
-            m_Cutscene.y, m_Cutscene.color, scaled / 2, 16);
+            m_Cutscene.y, m_Cutscene.color, scaled / 2, 16,
+            g_Session->options.fix_bold_text);
         M_Advance();
         break;
     }

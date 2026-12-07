@@ -54,7 +54,9 @@ static void M_Text(
     const uint8_t color)
 {
     const FONTS_TEXT *const loaded = &m_Verdict.assets->data->text[text];
-    Draw_Text(loaded->glyphs, loaded->count, left, top, color, 2, 16);
+    Draw_Text(
+        loaded->glyphs, loaded->count, left, top, color, 2, 16,
+        g_Session->options.fix_bold_text);
 }
 
 static void M_Gaiji(
@@ -339,7 +341,9 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
         case VERDICT_COMMENTARY: {
             const FONTS_TEXT *const text =
                 &m_Verdict.assets->data->commentary[m_Verdict.line];
-            Draw_Text(text->glyphs, text->count, 64, 360, 15, 2, 16);
+            Draw_Text(
+                text->glyphs, text->count, 64, 360, 15, 2, 16,
+                g_Session->options.fix_bold_text);
             m_Verdict.phase = VERDICT_RELEASE_POLL;
             break;
         }
