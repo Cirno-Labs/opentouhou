@@ -245,6 +245,10 @@ const SCENE_STRATEGY g_SceneOptions = {
     .update = M_TitleUpdate,
 };
 
+const MENU_STRATEGY g_TitleMenu = {
+    .press = true,
+};
+
 void HighScores_End(void)
 {
 }

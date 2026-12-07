@@ -19,6 +19,10 @@ static bool m_Resumed;
 // The gate and idle frame from before the last update took its keys.
 static bool m_UntakenAllowed;
 static uint16_t m_UntakenIdle;
+// With press: the keys of the last update, up and down by M_VerticalSlot
+// and left and right by page.
+static uint16_t m_HeldVertical[MENU_PAGE_COUNT];
+static uint16_t m_HeldSide[MENU_PAGE_COUNT];
 
 const MENU *const g_Menu = &m_Menu;
 
@@ -72,6 +76,56 @@ static void M_Take(
     }
 }
 
+// Returns the keys of mask that are down now and were not in the last
+// update, and keeps them as the last update's.
+static uint16_t M_Pressed(
+    uint16_t *const held, const uint16_t keys, const uint16_t mask)
+{
+    const uint16_t pressed = keys & mask & (uint16_t)~*held;
+    *held = keys & mask;
+    return pressed;
+}
+
+static void M_UpdatePress(
+    MENU_GATE *const gate, const uint16_t keys, MENU_EVENTS *const events)
+{
+    const MENU_STRATEGY *const strategy = m_Strategy;
+    const MENU_PAGE page = m_Menu.page;
+    const MENU_PAGE slot =
+        page == strategy->press_apart ? page : MENU_PAGE_NONE;
+    const uint16_t vertical = strategy->up | strategy->down;
+    const uint16_t side = strategy->left | strategy->right;
+    const uint16_t pressed = M_Pressed(&m_HeldVertical[slot], keys, vertical)
+        | M_Pressed(&m_HeldSide[page], keys, side);
+    events->cancel = (keys & strategy->cancel) != 0;
+    if (keys != 0 && !m_KeepIdle) {
+        m_Menu.idle_frame = 0;
+    }
+    const bool right = (pressed & strategy->right) != 0;
+    const bool left = (pressed & strategy->left) != 0;
+    if (right && left) {
+        events->adjust = MENU_ADJUST_BOTH;
+    } else if (right || left) {
+        events->adjust = right ? 1 : -1;
+    }
+    if (gate->input_allowed) {
+        const int8_t from = m_Menu.selection;
+        if ((pressed & strategy->up) != 0) {
+            M_Move(-1);
+        }
+        if ((pressed & strategy->down) != 0) {
+            M_Move(1);
+        }
+        if (m_Menu.selection != from) {
+            events->moved_from = from;
+        }
+        if ((keys & strategy->confirm) != 0) {
+            events->chosen = m_Menu.selection;
+        }
+    }
+    gate->input_allowed = true;
+}
+
 MENU_EVENTS Menu_Update(const uint16_t input)
 {
     ASSERT(m_Menu.page != MENU_PAGE_NONE);
@@ -94,6 +148,11 @@ MENU_EVENTS Menu_Update(const uint16_t input)
             m_Menu.idle_frame = 0;
         }
         events.redraw = true;
+    }
+    if (m_Strategy->press) {
+        M_UpdatePress(gate, input, &events);
+        m_Menu.idle_frame = (uint16_t)(m_Menu.idle_frame + 1u);
+        return events;
     }
     const uint16_t confirm = m_Strategy->confirm;
     m_ConfirmLocked &= (input & confirm) != 0;
@@ -136,6 +195,7 @@ MENU_EVENTS Menu_Update(const uint16_t input)
 void Menu_Suspend(void)
 {
     ASSERT(m_Menu.page != MENU_PAGE_NONE && !m_Menu.suspended);
+    ASSERT(!m_Strategy->press);
     m_Menu.gates[m_Menu.page].input_allowed = m_UntakenAllowed;
     m_Menu.idle_frame = m_UntakenIdle;
     m_Menu.suspended = true;
@@ -152,5 +212,7 @@ void Menu_Resume(void)
 void Menu_End(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
+    memset(m_HeldVertical, 0, sizeof(m_HeldVertical));
+    memset(m_HeldSide, 0, sizeof(m_HeldSide));
     m_Resumed = false;
 }

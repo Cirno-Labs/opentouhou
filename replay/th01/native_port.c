@@ -4,7 +4,6 @@
 #include "replay/th01/native_state.h"
 #include "replay/th01/start.h"
 #include "th01/bosses/boss.h"
-#include "th01/menu.h"
 #include "th01/program.h"
 #include "th01/scene.h"
 #include "th01/settings.h"
@@ -13,6 +12,7 @@
 #include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
+#include "pc98/zun/menu.h"
 
 // Runs th01 on the native backend as th01native.
 
