@@ -1,4 +1,4 @@
-#include "th04/assets/fonts.h"
+#include "th04/assets/loaders/fonts.h"
 
 #include "core/base/cp932.h"
 #include "core/text/font_registry.h"

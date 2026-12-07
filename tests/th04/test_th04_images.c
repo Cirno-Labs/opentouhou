@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/test_dir.h"
-#include "th04/assets/pictures.h"
-#include "th04/assets/sprites.h"
+#include "th04/assets/loaders/pictures.h"
+#include "th04/assets/loaders/sprites.h"
 #include "th04/display/palette.h"
 
 static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)

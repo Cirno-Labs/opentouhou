@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/assets/sprites.h"
+#include "th04/assets/loaders/sprites.h"
 #include "th04/session.h"
 
 #include "pc98/zun/math16.h"

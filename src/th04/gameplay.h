@@ -1,7 +1,7 @@
 #pragma once
 
-#include "th04/assets/fonts.h"
-#include "th04/assets/scripts.h"
+#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/scripts.h"
 #include "th04/background.h"
 #include "th04/bomb.h"
 #include "th04/bosses/boss.h"

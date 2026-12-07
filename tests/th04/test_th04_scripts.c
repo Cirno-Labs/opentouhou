@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
-#include "th04/assets/scripts.h"
+#include "th04/assets/loaders/scripts.h"
 
 #include "core/base/cp932.h"
 
