@@ -3,9 +3,23 @@
 #include "th04/assets/loaders/scripts.h"
 #include "th04/assets/loaders/sprites.h"
 #include "th04/session.h"
-#include "th04/shots.h"
 
 #include "pc98/zun/math16.h"
+
+typedef struct {
+    MATH16_VECTOR position;
+    uint8_t angle;
+    uint8_t speed;
+} SHOT_TAIL_SHAPE;
+
+// The background values that shot allocations past the active pool alias in
+// the original; Shots_UpdateFire reads and writes them through this copy.
+typedef struct {
+    uint8_t mask_color;
+    uint8_t background_state;
+    uint8_t background_fade;
+    SHOT_TAIL_SHAPE shapes[12];
+} SHOT_TAIL_VALUES;
 
 typedef struct {
     uint8_t ring[25][24];

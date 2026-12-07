@@ -1,22 +1,10 @@
 #pragma once
 
 #include "th04/assets/loaders/sprites.h"
+#include "th04/background.h"
 #include "th04/session.h"
 
 #include "pc98/zun/math16.h"
-
-typedef struct {
-    MATH16_VECTOR position;
-    uint8_t angle;
-    uint8_t speed;
-} SHOT_TAIL_SHAPE;
-
-typedef struct {
-    uint8_t mask_color;
-    uint8_t background_state;
-    uint8_t background_fade;
-    SHOT_TAIL_SHAPE shapes[12];
-} SHOT_TAIL_VALUES;
 
 typedef struct {
     uint8_t power;
