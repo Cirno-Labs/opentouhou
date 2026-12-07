@@ -4,7 +4,7 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/random.h"
-#include "th04/screens/music_room.h"
+#include "th04/scenes/music_room.h"
 
 typedef struct {
     MUSIC_ROOM_ASSETS assets;

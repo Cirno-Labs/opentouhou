@@ -5,7 +5,7 @@
 #include "th04/audio.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
-#include "th04/screens/pause.h"
+#include "th04/scenes/pause.h"
 
 static SESSION *m_Session;
 static WAIT_CLOCK *m_Clock;

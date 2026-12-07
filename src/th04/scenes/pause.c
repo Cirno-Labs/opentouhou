@@ -1,4 +1,4 @@
-#include "th04/screens/pause.h"
+#include "th04/scenes/pause.h"
 
 #include "th04/display/text.h"
 

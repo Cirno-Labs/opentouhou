@@ -6,7 +6,7 @@
 #include "th04/display/text.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
-#include "th04/screens/opening.h"
+#include "th04/scenes/opening.h"
 
 #include "core/base/arena.h"
 

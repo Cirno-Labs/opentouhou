@@ -1,4 +1,4 @@
-#include "th04/screens/main_menu.h"
+#include "th04/scenes/main_menu.h"
 
 #include "th04/audio.h"
 #include "th04/display/draw.h"

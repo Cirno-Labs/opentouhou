@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "th04/display/palette.h"
-#include "th04/screens/setup.h"
+#include "th04/scenes/setup.h"
 
 static const TEXT_GLYPH m_Glyph = {
     .rows = { 0x8000 },

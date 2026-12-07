@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/screens/dialogue.h"
+#include "th04/scenes/dialogue.h"
 
 void FakeDialogue_Reset(void);
 void FakeDialogue_FailLoad(bool fail);

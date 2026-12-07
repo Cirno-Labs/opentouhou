@@ -3,10 +3,10 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
-#include "th04/screens/congratulations.h"
-#include "th04/screens/cutscene.h"
-#include "th04/screens/staff_roll.h"
-#include "th04/screens/verdict.h"
+#include "th04/scenes/congratulations.h"
+#include "th04/scenes/cutscene.h"
+#include "th04/scenes/staff_roll.h"
+#include "th04/scenes/verdict.h"
 
 static FAKE_ENDING_SCREEN m_Screen;
 static FAKE_ENDING_SCREEN m_FailLoad;

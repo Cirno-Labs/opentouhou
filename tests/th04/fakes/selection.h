@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/screens/selection.h"
+#include "th04/scenes/selection.h"
 
 void FakeSelection_Reset(void);
 void FakeSelection_FailLoad(bool fail);

@@ -6,7 +6,7 @@
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
 #include "th04/random.h"
-#include "th04/screens/dialogue.h"
+#include "th04/scenes/dialogue.h"
 
 #include "core/base/cp932.h"
 #include "core/base/string.h"

@@ -3,7 +3,7 @@
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
 #include "th04/saves.h"
-#include "th04/screens/scores.h"
+#include "th04/scenes/scores.h"
 
 typedef struct {
     SCORES_ASSETS assets;

@@ -1,4 +1,4 @@
-#include "th04/screens/congratulations.h"
+#include "th04/scenes/congratulations.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/display/draw.h"

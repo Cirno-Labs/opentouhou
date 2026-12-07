@@ -1,4 +1,4 @@
-#include "th04/screens/logo.h"
+#include "th04/scenes/logo.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"

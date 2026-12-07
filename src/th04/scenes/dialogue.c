@@ -1,4 +1,4 @@
-#include "th04/screens/dialogue.h"
+#include "th04/scenes/dialogue.h"
 
 #include "th04/assets/loaders/scripts.h"
 #include "th04/assets/loaders/sprites.h"

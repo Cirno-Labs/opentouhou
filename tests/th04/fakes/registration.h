@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/screens/registration.h"
+#include "th04/scenes/registration.h"
 
 void FakeRegistration_Reset(void);
 void FakeRegistration_FailLoad(bool fail);
