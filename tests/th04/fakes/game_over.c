@@ -73,7 +73,7 @@ void GameOverAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void GameOver_Begin(const GAME_OVER_ASSETS *assets)
+static void M_GameOverBegin(const GAME_OVER_ASSETS *assets)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());
     CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
@@ -83,7 +83,7 @@ void GameOver_Begin(const GAME_OVER_ASSETS *assets)
     m_Result = GAME_OVER_WAIT;
 }
 
-RESULT GameOver_Update(
+static RESULT M_GameOverUpdate(
     const INPUT_SAMPLE *sample, GAME_OVER_RESULT *const result)
 {
     CHECK(m_Active && FakeGameplay_IsActive());
@@ -92,7 +92,7 @@ RESULT GameOver_Update(
     return OK;
 }
 
-void GameOver_End(void)
+static void M_GameOverEnd(void)
 {
     if (!m_Active) {
         return;
@@ -105,7 +105,8 @@ void GameOver_End(void)
 static void M_SceneUpdate(void)
 {
     GAME_OVER_RESULT result = GAME_OVER_WAIT;
-    if (!Result_Log(GameOver_Update(g_InputSample, &result), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(
+            M_GameOverUpdate(g_InputSample, &result), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;
     }
@@ -122,14 +123,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    GameOver_Begin(nullptr);
+    M_GameOverBegin(nullptr);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    GameOver_End();
+    M_GameOverEnd();
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {

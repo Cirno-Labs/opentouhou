@@ -49,7 +49,7 @@ RESULT SelectionAssets_Load(
     return OK;
 }
 
-void Selection_Begin(
+static void M_SelectionBegin(
     const SELECTION_ASSETS *assets, const SPRITE_BANK *portraits,
     const uint8_t cleared[2][5])
 {
@@ -60,7 +60,7 @@ void Selection_Begin(
     m_Active = true;
 }
 
-SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
+static SELECTION_EVENTS M_SelectionUpdate(const INPUT_SAMPLE *const sample)
 {
     CHECK(m_Active);
     Input_KeepSample(sample);
@@ -75,7 +75,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
     };
 }
 
-void Selection_End(void)
+static void M_SelectionEnd(void)
 {
     if (!m_Active) {
         return;
@@ -87,7 +87,7 @@ void Selection_End(void)
 // Forwards to the fake screen and closes or starts MAIN, as the real one.
 static void M_SceneUpdate(void)
 {
-    const SELECTION_EVENTS result = Selection_Update(g_InputSample);
+    const SELECTION_EVENTS result = M_SelectionUpdate(g_InputSample);
     if (result.complete) {
         Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
     }
@@ -95,14 +95,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Selection_Begin(nullptr, nullptr, nullptr);
+    M_SelectionBegin(nullptr, nullptr, nullptr);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    Selection_End();
+    M_SelectionEnd();
 }
 
 const SCENE_STRATEGY g_SceneSelection = {

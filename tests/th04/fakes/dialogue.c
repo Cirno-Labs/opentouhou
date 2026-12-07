@@ -118,7 +118,7 @@ void Dialogue_Start(const DIALOGUE_SCRIPT *const script)
     m_Complete = false;
 }
 
-RESULT Dialogue_Update(const INPUT_SAMPLE *sample, bool *const complete)
+static RESULT M_DialogueUpdate(const INPUT_SAMPLE *sample, bool *const complete)
 {
     CHECK(m_Active && m_Showing);
     FAIL_IF(m_FailUpdate, "Authored dialogue update failure");
@@ -144,7 +144,7 @@ void Dialogue_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete = false;
-    const RESULT result = Dialogue_Update(g_InputSample, &complete);
+    const RESULT result = M_DialogueUpdate(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {

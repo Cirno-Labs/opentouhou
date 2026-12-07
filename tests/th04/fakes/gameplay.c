@@ -225,47 +225,28 @@ RESULT PauseAssets_Load(
     return OK;
 }
 
-void Pause_Begin(const PAUSE_ASSETS *assets)
-{
-    CHECK(m_Active && !m_Pausing);
-    m_Pausing = true;
-    m_Pause = PAUSE_WAIT;
-}
-
-PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *sample)
-{
-    CHECK(m_Pausing);
-    return m_Pause;
-}
-
-void Pause_End(void)
-{
-    if (!m_Pausing) {
-        return;
-    }
-    m_Pausing = false;
-}
-
 // Closes over gameplay and resumes it with the choice, as the real one.
 static void M_PauseUpdate(void)
 {
-    const PAUSE_RESULT result = Pause_Update(g_InputSample);
-    if (result != PAUSE_WAIT) {
+    CHECK(m_Pausing);
+    if (m_Pause != PAUSE_WAIT) {
         Scene_Notify(SCENE_EVENT_DONE);
-        Gameplay_ResumePause(result == PAUSE_QUIT);
+        Gameplay_ResumePause(m_Pause == PAUSE_QUIT);
     }
 }
 
 static RESULT M_PauseBegin(const SCENE from)
 {
-    Pause_Begin(nullptr);
+    CHECK(m_Active && !m_Pausing);
+    m_Pausing = true;
+    m_Pause = PAUSE_WAIT;
     M_PauseUpdate();
     return OK;
 }
 
 static void M_PauseEnd(const SCENE next)
 {
-    Pause_End();
+    m_Pausing = false;
 }
 
 const SCENE_STRATEGY g_ScenePause = {

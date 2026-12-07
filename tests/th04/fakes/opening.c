@@ -94,7 +94,7 @@ RESULT OpeningAssets_Load(
     return OK;
 }
 
-RESULT Opening_Begin(const OPENING_ASSETS *assets)
+static RESULT M_OpeningBegin(const OPENING_ASSETS *assets)
 {
     m_Session = TestSession_Edit();
     m_Clock = g_WaitVSync;
@@ -108,7 +108,7 @@ RESULT Opening_Begin(const OPENING_ASSETS *assets)
     return OK;
 }
 
-RESULT Opening_Update(const INPUT_SAMPLE *sample)
+static RESULT M_OpeningUpdate(const INPUT_SAMPLE *sample)
 {
     CHECK(m_Active);
     // The driver updates the opening again once the scene over it closes.
@@ -144,7 +144,7 @@ RESULT Opening_Update(const INPUT_SAMPLE *sample)
     return OK;
 }
 
-void Opening_End(void)
+static void M_OpeningEnd(void)
 {
     if (m_Active) {
         CHECK(FakeFonts_IsLoaded());
@@ -162,7 +162,7 @@ void Opening_End(void)
 // fade into MAIN.
 static void M_SceneUpdate(void)
 {
-    if (!Result_Log(Opening_Update(g_InputSample), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(M_OpeningUpdate(g_InputSample), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     }
 }
@@ -173,7 +173,7 @@ static RESULT M_SceneBegin(const SCENE from)
     if (from != SCENE_NONE) {
         Ending_ReturnToOpening(from);
     }
-    MUST(Opening_Begin(nullptr));
+    MUST(M_OpeningBegin(nullptr));
     MusicRoom_BeginProcess();
     if (from != SCENE_NONE) {
         M_SceneUpdate();
@@ -184,7 +184,7 @@ static RESULT M_SceneBegin(const SCENE from)
 static void M_SceneEnd(const SCENE next)
 {
     MusicRoom_EndProcess();
-    Opening_End();
+    M_OpeningEnd();
     Wait_EndProgram();
 }
 

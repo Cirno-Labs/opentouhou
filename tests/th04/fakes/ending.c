@@ -91,12 +91,13 @@ void CutsceneAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void Cutscene_Begin(const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256])
+static void M_OpenCutscene(
+    const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
     M_Begin(FAKE_ENDING_CUTSCENE, g_Session);
 }
 
-RESULT Cutscene_Update(const INPUT_SAMPLE *sample, bool *const complete)
+static RESULT M_StepCutscene(const INPUT_SAMPLE *sample, bool *const complete)
 {
     CHECK_EQ_INT(m_Screen, FAKE_ENDING_CUTSCENE);
     FAIL_IF(m_FailUpdate, "Authored cutscene update failure");
@@ -104,7 +105,7 @@ RESULT Cutscene_Update(const INPUT_SAMPLE *sample, bool *const complete)
     return OK;
 }
 
-void Cutscene_End(void)
+static void M_CloseCutscene(void)
 {
     M_End(FAKE_ENDING_CUTSCENE);
 }
@@ -124,12 +125,12 @@ void StaffRollAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void StaffRoll_Begin(const STAFF_ROLL_ASSETS *assets)
+static void M_OpenStaffRoll(const STAFF_ROLL_ASSETS *assets)
 {
     M_Begin(FAKE_ENDING_STAFF, nullptr);
 }
 
-RESULT StaffRoll_Update(bool *const complete)
+static RESULT M_StepStaffRoll(bool *const complete)
 {
     CHECK_EQ_INT(m_Screen, FAKE_ENDING_STAFF);
     FAIL_IF(m_FailUpdate, "Authored staff update failure");
@@ -137,7 +138,7 @@ RESULT StaffRoll_Update(bool *const complete)
     return OK;
 }
 
-void StaffRoll_End(void)
+static void M_CloseStaffRoll(void)
 {
     M_End(FAKE_ENDING_STAFF);
 }
@@ -158,18 +159,19 @@ void VerdictAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void Verdict_Begin(const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256])
+static void M_OpenVerdict(
+    const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
     M_Begin(FAKE_ENDING_VERDICT, g_Session);
 }
 
-bool Verdict_Update(const INPUT_SAMPLE *sample)
+static bool M_StepVerdict(const INPUT_SAMPLE *sample)
 {
     CHECK_EQ_INT(m_Screen, FAKE_ENDING_VERDICT);
     return m_Complete;
 }
 
-void Verdict_End(void)
+static void M_CloseVerdict(void)
 {
     M_End(FAKE_ENDING_VERDICT);
 }
@@ -191,18 +193,18 @@ void CongratulationsAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void Congratulations_Begin(const CONGRATULATIONS_ASSETS *assets)
+static void M_OpenCongratulations(const CONGRATULATIONS_ASSETS *assets)
 {
     M_Begin(FAKE_ENDING_CONGRATULATIONS, g_Session);
 }
 
-bool Congratulations_Update(const INPUT_SAMPLE *sample)
+static bool M_StepCongratulations(const INPUT_SAMPLE *sample)
 {
     CHECK_EQ_INT(m_Screen, FAKE_ENDING_CONGRATULATIONS);
     return m_Complete;
 }
 
-void Congratulations_End(void)
+static void M_CloseCongratulations(void)
 {
     M_End(FAKE_ENDING_CONGRATULATIONS);
 }
@@ -213,7 +215,7 @@ void Congratulations_End(void)
 static void M_CutsceneUpdate(void)
 {
     bool complete = false;
-    const RESULT result = Cutscene_Update(g_InputSample, &complete);
+    const RESULT result = M_StepCutscene(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
@@ -223,14 +225,14 @@ static void M_CutsceneUpdate(void)
 
 static RESULT M_CutsceneBegin(const SCENE from)
 {
-    Cutscene_Begin(nullptr, nullptr);
+    M_OpenCutscene(nullptr, nullptr);
     M_CutsceneUpdate();
     return OK;
 }
 
 static void M_CutsceneEnd(const SCENE next)
 {
-    Cutscene_End();
+    M_CloseCutscene();
 }
 
 const SCENE_STRATEGY g_SceneCutscene = {
@@ -242,7 +244,7 @@ const SCENE_STRATEGY g_SceneCutscene = {
 static void M_StaffRollUpdate(void)
 {
     bool complete = false;
-    if (!Result_Log(StaffRoll_Update(&complete), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(M_StepStaffRoll(&complete), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
@@ -251,14 +253,14 @@ static void M_StaffRollUpdate(void)
 
 static RESULT M_StaffRollBegin(const SCENE from)
 {
-    StaffRoll_Begin(nullptr);
+    M_OpenStaffRoll(nullptr);
     M_StaffRollUpdate();
     return OK;
 }
 
 static void M_StaffRollEnd(const SCENE next)
 {
-    StaffRoll_End();
+    M_CloseStaffRoll();
 }
 
 const SCENE_STRATEGY g_SceneStaffRoll = {
@@ -269,7 +271,7 @@ const SCENE_STRATEGY g_SceneStaffRoll = {
 
 static void M_VerdictUpdate(void)
 {
-    if (!Verdict_Update(g_InputSample)) {
+    if (!M_StepVerdict(g_InputSample)) {
         return;
     }
     const SESSION *const session = g_Session;
@@ -286,14 +288,14 @@ static void M_VerdictUpdate(void)
 
 static RESULT M_VerdictBegin(const SCENE from)
 {
-    Verdict_Begin(nullptr, nullptr);
+    M_OpenVerdict(nullptr, nullptr);
     M_VerdictUpdate();
     return OK;
 }
 
 static void M_VerdictEnd(const SCENE next)
 {
-    Verdict_End();
+    M_CloseVerdict();
 }
 
 const SCENE_STRATEGY g_SceneVerdict = {
@@ -304,7 +306,7 @@ const SCENE_STRATEGY g_SceneVerdict = {
 
 static void M_CongratulationsUpdate(void)
 {
-    if (Congratulations_Update(g_InputSample)) {
+    if (M_StepCongratulations(g_InputSample)) {
         Scene_Notify(
             g_Session->end_sequence == END_SEQUENCE_EXTRA
                 ? SCENE_EVENT_OPEN_VERDICT
@@ -314,14 +316,14 @@ static void M_CongratulationsUpdate(void)
 
 static RESULT M_CongratulationsBegin(const SCENE from)
 {
-    Congratulations_Begin(nullptr);
+    M_OpenCongratulations(nullptr);
     M_CongratulationsUpdate();
     return OK;
 }
 
 static void M_CongratulationsEnd(const SCENE next)
 {
-    Congratulations_End();
+    M_CloseCongratulations();
 }
 
 const SCENE_STRATEGY g_SceneCongratulations = {

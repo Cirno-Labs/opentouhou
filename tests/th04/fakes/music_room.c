@@ -58,7 +58,7 @@ RESULT MusicRoomAssets_Load(
     return OK;
 }
 
-void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets)
+static void M_MusicRoomBegin(const MUSIC_ROOM_ASSETS *assets)
 {
     CHECK(!m_Active);
     CHECK(FakeFonts_IsLoaded());
@@ -66,7 +66,8 @@ void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets)
     m_Active = true;
 }
 
-RESULT MusicRoom_Update(const INPUT_SAMPLE *const sample, bool *const complete)
+static RESULT M_MusicRoomUpdate(
+    const INPUT_SAMPLE *const sample, bool *const complete)
 {
     CHECK(m_Active);
     Input_KeepSample(sample);
@@ -75,7 +76,7 @@ RESULT MusicRoom_Update(const INPUT_SAMPLE *const sample, bool *const complete)
     return OK;
 }
 
-void MusicRoom_End(void)
+static void M_MusicRoomEnd(void)
 {
     if (!m_Active) {
         return;
@@ -88,7 +89,7 @@ void MusicRoom_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete = false;
-    const RESULT result = MusicRoom_Update(g_InputSample, &complete);
+    const RESULT result = M_MusicRoomUpdate(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
@@ -98,14 +99,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    MusicRoom_Begin(nullptr);
+    M_MusicRoomBegin(nullptr);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    MusicRoom_End();
+    M_MusicRoomEnd();
 }
 
 const SCENE_STRATEGY g_SceneMusicRoom = {
