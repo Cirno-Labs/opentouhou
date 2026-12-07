@@ -2,6 +2,7 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
+#include "th04/scene_run.h"
 
 static INPUT_FRAME *m_Input;
 static bool m_Active;
@@ -85,3 +86,32 @@ void MusicRoom_End(void)
     CHECK(FakeFonts_IsLoaded());
     m_Active = false;
 }
+
+// Forwards to the fake screen and closes on completion, as the real one.
+static void M_SceneUpdate(void)
+{
+    bool complete;
+    if (IS_OK(g_SceneRun.result)
+        && SceneRun_Check(MusicRoom_Update(g_SceneRun.sample, &complete))
+        && complete) {
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    MusicRoom_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    MusicRoom_End();
+}
+
+const SCENE_STRATEGY g_SceneMusicRoom = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

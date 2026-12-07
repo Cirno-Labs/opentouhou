@@ -1,12 +1,14 @@
 #include "th04/scenes/music_room.h"
 
 #include "th04/assets/loaders/pictures.h"
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/random.h"
+#include "th04/scene_run.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
@@ -352,3 +354,33 @@ void MusicRoom_End(void)
 {
     memset(&m_Music, 0, sizeof(m_Music));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    bool complete;
+    if (SceneRun_Check(MusicRoom_Update(g_SceneRun.sample, &complete))
+        && complete) {
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    MusicRoom_Begin(&g_Assets->music, &g_SceneRun.clock, &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    MusicRoom_End();
+}
+
+const SCENE_STRATEGY g_SceneMusicRoom = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

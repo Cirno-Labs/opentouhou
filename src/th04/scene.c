@@ -114,59 +114,6 @@ static void M_SelectionEnd(const SCENE next)
     Selection_End();
 }
 
-static void M_ScoresUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    bool complete;
-    if (SceneRun_Check(Scores_Update(g_SceneRun.sample, &complete))
-        && complete) {
-        Scene_Notify(SCENE_EVENT_DONE);
-    }
-}
-
-static RESULT M_ScoresBegin(const SCENE from)
-{
-    Scores_Begin(
-        &g_Assets->scores, &g_Assets->opening.title.background,
-        g_Assets->opening.gaiji, &g_Assets->opening.score_numerals,
-        &g_Assets->opening.score_labels,
-        (uint8_t)g_SceneRun.session.options.rank, &g_SceneRun.clock,
-        &g_SceneRun.input);
-    M_ScoresUpdate();
-    return OK;
-}
-
-static void M_ScoresEnd(const SCENE next)
-{
-    Scores_End();
-}
-
-static void M_MusicUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    bool complete;
-    if (SceneRun_Check(MusicRoom_Update(g_SceneRun.sample, &complete))
-        && complete) {
-        Scene_Notify(SCENE_EVENT_DONE);
-    }
-}
-
-static RESULT M_MusicBegin(const SCENE from)
-{
-    MusicRoom_Begin(&g_Assets->music, &g_SceneRun.clock, &g_SceneRun.input);
-    M_MusicUpdate();
-    return OK;
-}
-
-static void M_MusicEnd(const SCENE next)
-{
-    MusicRoom_End();
-}
-
 static void M_DialogueUpdate(void)
 {
     if (!IS_OK(g_SceneRun.result)) {
@@ -385,18 +332,6 @@ static const SCENE_STRATEGY m_Selection = {
     .end = M_SelectionEnd,
 };
 
-static const SCENE_STRATEGY m_Scores = {
-    .begin = M_ScoresBegin,
-    .update = M_ScoresUpdate,
-    .end = M_ScoresEnd,
-};
-
-static const SCENE_STRATEGY m_Music = {
-    .begin = M_MusicBegin,
-    .update = M_MusicUpdate,
-    .end = M_MusicEnd,
-};
-
 static const SCENE_STRATEGY m_Dialogue = {
     .begin = M_DialogueBegin,
     .update = M_DialogueUpdate,
@@ -441,8 +376,8 @@ static const SCENE_STRATEGY m_Congratulations = {
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &m_Opening,
     [SCENE_SELECTION] = &m_Selection,
-    [SCENE_SCORES] = &m_Scores,
-    [SCENE_MUSIC] = &m_Music,
+    [SCENE_SCORES] = &g_SceneScores,
+    [SCENE_MUSIC] = &g_SceneMusicRoom,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_DIALOGUE] = &m_Dialogue,
