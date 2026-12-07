@@ -4,8 +4,8 @@
 #include "th06/session.h"
 
 #include "core/base/memory.h"
+#include "core/host/null.h"
 #include "core/io/writer.h"
-#include "shell/null.h"
 
 #include <string.h>
 
@@ -19,7 +19,7 @@ static void M_LoadCard(
     static PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
                                   [SCORE_PRACTICE_DIFFICULTY_COUNT];
     static HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, nullptr)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, nullptr)));
     Saves_Load();
     const SCORE_FILE empty = {};
     Saves_LoadClears(&empty, clears);

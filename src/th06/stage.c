@@ -9,10 +9,10 @@
 #include "core/base/color.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/math/x87.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/chain.h"
 
 #include <string.h>
@@ -216,7 +216,7 @@ static RESULT M_Load(const char *const anm_path, const char *const data_path)
     MUST(Anm_Load(M_ANM_SLOT, anm_path, M_FIRST_SPRITE));
     READER reader;
     MUST(
-        Vfs_Open(Shell_GetFiles(), data_path, VFS_IN_MEMORY, &reader), "%s",
+        Vfs_Open(Host_GetFiles(), data_path, VFS_IN_MEMORY, &reader), "%s",
         data_path);
     const RESULT result = M_Parse(&reader);
     Reader_Close(&reader);

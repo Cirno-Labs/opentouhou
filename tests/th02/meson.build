@@ -76,7 +76,7 @@ foreach t : th02_tests
     t_sources += [
       'fakes/program.c',
       'fakes/fake.c',
-    ]
+    ] + test_host_fake
   endif
   foreach f : t.get('fakes', [])
     if f.startswith('pc98/')
@@ -151,7 +151,7 @@ test(
   executable(
     'test_th02_program',
     'test_th02_program.c',
-    files('../shell_fake.c') + shell_null_files,
+    test_host_fake,
     'fakes/fake.c',
     'fakes/data.c',
     'fakes/audio.c',

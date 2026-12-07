@@ -1,4 +1,4 @@
-#include "tests/shell_fake.h"
+#include "tests/host_fake.h"
 #include "tests/test.h"
 #include "th07/buttons.h"
 #include "th07/settings.h"
@@ -234,17 +234,17 @@ static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_NoInput;
 
 // Holds or releases the shoot of the device kind, and of the input that
-// the shell merges from every device.
+// the host merges from every device.
 static const BUTTONS_SAMPLE *M_PadShoot(
     const INPUT_DEVICE device, const bool held)
 {
-    FakeShell_Reset();
+    FakeHost_Reset();
     for (int32_t other = 0; other < INPUT_DEVICE_COUNT; other++) {
-        FakeShell_SetDeviceInput(
+        FakeHost_SetDeviceInput(
             (INPUT_DEVICE)other, &m_NoInput, sizeof(m_NoInput));
     }
     const BUTTONS_SAMPLE *const input = held ? &m_Shoot : &m_NoInput;
-    FakeShell_SetDeviceInput(device, input, sizeof(*input));
+    FakeHost_SetDeviceInput(device, input, sizeof(*input));
     return input;
 }
 

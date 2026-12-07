@@ -20,19 +20,17 @@ def errors(path: str, text: str) -> list[int]:
 
 class LayersTest(unittest.TestCase):
     def test_own_layer_and_dependencies_pass(self) -> None:
-        text = (
-            '#include "core/vfs.h"\n#include "shell/game.h"\n#include "th06/th06.h"\n'
-        )
+        text = '#include "core/vfs.h"\n#include "core/host.h"\n#include "th06/th06.h"\n'
         self.assertEqual(errors("src/th06/stage/stage.c", text), [])
 
     def test_layer_above_fails(self) -> None:
-        self.assertEqual(errors("src/core/vfs.c", '#include "shell/game.h"\n'), [0])
+        self.assertEqual(errors("src/core/vfs.c", '#include "stg/random.h"\n'), [0])
 
     def test_other_game_fails(self) -> None:
         self.assertEqual(errors("src/th06/main.c", '#include "th07/th07.h"\n'), [0])
 
-    def test_othpatch_without_shell_game(self) -> None:
-        text = '#include "core/os/folders.h"\n#include "shell/game.h"\n'
+    def test_othpatch_without_the_host(self) -> None:
+        text = '#include "core/os/folders.h"\n#include "core/host/sdl.h"\n'
         self.assertEqual(errors("src/othpatch/main.c", text), [1])
 
     def test_test_helpers_but_not_other_areas(self) -> None:

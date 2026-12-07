@@ -23,7 +23,7 @@ IncludeCategories:
   - Regex: '^"pc98/opna/vendor/'
     Priority: 2
     SortPriority: 4
-  - Regex: '^"(core|pc98|shell|stg)/'
+  - Regex: '^"(core|pc98|stg)/'
     Priority: 2
     SortPriority: 2
   - Regex: '^"'

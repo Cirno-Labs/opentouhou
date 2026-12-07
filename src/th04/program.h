@@ -6,8 +6,8 @@
 #include "th04/scene.h"
 
 #include "core/base/arena.h"
+#include "core/host/sdl.h"
 #include "pc98/zun/random.h"
-#include "shell/game.h"
 
 // Raised on each physical edge before the logical VSync counters advance;
 // data is nullptr.

@@ -4,8 +4,8 @@
 #include "th07/session.h"
 
 #include "core/base/memory.h"
+#include "core/host/null.h"
 #include "core/io/writer.h"
-#include "shell/null.h"
 
 #include <string.h>
 
@@ -24,7 +24,7 @@ static void M_SetUp(const int32_t index, const SPELL_CARD_HISTORY *const card)
     static const PLAY_STATS play_stats = {
         .header = { .magic = 0x54534c50, .size = 0x160, .version = 1 },
     };
-    CHECK(Result_Ignore(NullShell_OpenFiles(nullptr, nullptr)));
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, nullptr)));
     Saves_Load();
     const SCORE_FILE empty = {};
     Saves_LoadClears(&empty, clears);
@@ -64,7 +64,7 @@ static void M_SetUp(const int32_t index, const SPELL_CARD_HISTORY *const card)
 static void M_TearDown(void)
 {
     Saves_Free();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 static void M_Capture(const int32_t count)

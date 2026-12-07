@@ -11,6 +11,7 @@
 #include "th03/scenes/high_scores.h"
 
 #include "core/base/arena.h"
+#include "core/host.h"
 #include "core/io/file.h"
 #include "pc98/zun/palette.h"
 
@@ -181,7 +182,7 @@ static void M_Begin(const SCENE from)
     M_CheckSongs();
     CHECK(fake_Audio.count >= 1);
     CHECK_EQ_INT(fake_Audio.calls[0].kind, FAKE_AUDIO_STOP_SONG);
-    CHECK_EQ_INT(Fake_CallCount("Shell_RequestSaveSettings"), 1);
+    CHECK_EQ_INT(Fake_CallCount("Host_RequestSaveSettings"), 1);
     fake_Audio.count--;
     memmove(
         fake_Audio.calls, fake_Audio.calls + 1,

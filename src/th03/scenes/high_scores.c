@@ -14,8 +14,8 @@
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
+#include "core/host.h"
 #include "pc98/zun/palette.h"
-#include "shell/game.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -443,7 +443,7 @@ static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     Audio_StopSong();
-    Shell_RequestSaveSettings();
+    Host_RequestSaveSettings();
     Session_ShowScores(from == SCENE_TITLE);
     M_Start(&g_Assets->scores, HighScores_Edit(), session);
     return OK;

@@ -2,7 +2,7 @@
 
 #include "th01/session.h"
 
-#include "shell/game.h"
+#include "core/host.h"
 
 static HIGH_SCORES m_HighScores;
 // The user files of the load, which the writes go to.
@@ -12,8 +12,8 @@ const HIGH_SCORES *const g_HighScores = &m_HighScores;
 
 RESULT HighScores_Load(void)
 {
-    m_UserFiles = Shell_GetUserFiles();
-    return Saves_LoadHighScores(Shell_GetFiles(), m_UserFiles, &m_HighScores);
+    m_UserFiles = Host_GetUserFiles();
+    return Saves_LoadHighScores(Host_GetFiles(), m_UserFiles, &m_HighScores);
 }
 
 HIGH_SCORES *HighScores_Edit(void)

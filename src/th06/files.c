@@ -4,9 +4,9 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "core/patch.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/pbg3.h"
 
 #include <string.h>
@@ -57,7 +57,7 @@ static PATCH_FILE_KIND M_Classify(const char *const name)
 static RESULT M_MountArchive(const char *const name, const int32_t priority)
 {
     READER file;
-    MUST(Vfs_Open(Shell_GetFiles(), name, VFS_STREAM, &file));
+    MUST(Vfs_Open(Host_GetFiles(), name, VFS_STREAM, &file));
     ARCHIVE *archive;
     MUST(Archive_Open(&g_Pbg3Format, &file, &g_HeapAllocator, &archive));
     if (Archive_Find(archive, "ver0102.dat") == nullptr) {
@@ -65,7 +65,7 @@ static RESULT M_MountArchive(const char *const name, const int32_t priority)
         return FAIL("%s has no ver0102.dat", name);
     }
     Vfs_MountSource(
-        Shell_GetFiles(), "", Archive_ToSource(archive, ""), priority);
+        Host_GetFiles(), "", Archive_ToSource(archive, ""), priority);
     return OK;
 }
 
@@ -90,7 +90,7 @@ void Files_SetPatches(const PATCH_STACK *const patches)
     m_Patches = patches;
     if (patches != nullptr) {
         Vfs_MountSource(
-            Shell_GetFiles(), "", Patch_CreateSource(patches, &g_HeapAllocator),
+            Host_GetFiles(), "", Patch_CreateSource(patches, &g_HeapAllocator),
             M_PATCH_PRIORITY);
     }
 }

@@ -4,9 +4,9 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "core/patch.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/pbg4.h"
 
 #include <string.h>
@@ -86,7 +86,7 @@ static PATCH_FILE_KIND M_Classify(const char *const path)
 static RESULT M_MountArchive(const char *const name, const int32_t priority)
 {
     READER file;
-    MUST(Vfs_Open(Shell_GetFiles(), name, VFS_STREAM, &file));
+    MUST(Vfs_Open(Host_GetFiles(), name, VFS_STREAM, &file));
     ARCHIVE *archive;
     MUST(Archive_Open(&g_Pbg4Format, &file, &g_HeapAllocator, &archive));
     if (Archive_Find(archive, M_VERSION_FILE) == nullptr) {
@@ -94,7 +94,7 @@ static RESULT M_MountArchive(const char *const name, const int32_t priority)
         return FAIL("%s has no %s", name, M_VERSION_FILE);
     }
     Vfs_MountSource(
-        Shell_GetFiles(), "", Archive_ToSource(archive, ""), priority);
+        Host_GetFiles(), "", Archive_ToSource(archive, ""), priority);
     return OK;
 }
 
@@ -102,7 +102,7 @@ static RESULT M_MountArchive(const char *const name, const int32_t priority)
 static RESULT M_CheckMusic(void)
 {
     READER file;
-    MUST(Vfs_Open(Shell_GetFiles(), M_MUSIC_FILE, VFS_STREAM, &file));
+    MUST(Vfs_Open(Host_GetFiles(), M_MUSIC_FILE, VFS_STREAM, &file));
     char magic[4];
     Reader_ReadBytes(&file, magic, sizeof(magic));
     const uint32_t version = Reader_ReadU32(&file);
@@ -204,7 +204,7 @@ void Files_SetPatches(const PATCH_STACK *const patches)
     m_Patches = patches;
     if (patches != nullptr) {
         Vfs_MountSource(
-            Shell_GetFiles(), "",
+            Host_GetFiles(), "",
             M_WrapPatchSource(Patch_CreateSource(patches, &g_HeapAllocator)),
             M_PATCH_PRIORITY);
     }

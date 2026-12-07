@@ -1,8 +1,8 @@
 #include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
+#include "tests/host_fake.h"
 #include "tests/patch_builder.h"
 #include "tests/scene_test.h"
-#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/th07_anm_builder.h"
@@ -194,8 +194,8 @@ static void M_WriteData(const char *const case_name, const int32_t tunes)
 static void M_ClearPads(void)
 {
     const BUTTONS_SAMPLE none = {};
-    FakeShell_SetDeviceInput(INPUT_DEVICE_GAMEPAD, &none, sizeof(none));
-    FakeShell_SetDeviceInput(INPUT_DEVICE_JOYSTICK, &none, sizeof(none));
+    FakeHost_SetDeviceInput(INPUT_DEVICE_GAMEPAD, &none, sizeof(none));
+    FakeHost_SetDeviceInput(INPUT_DEVICE_JOYSTICK, &none, sizeof(none));
 }
 
 static void M_Setup(const char *const case_name, const int32_t tunes)

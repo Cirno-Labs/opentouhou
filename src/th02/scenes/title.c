@@ -15,9 +15,9 @@
 #include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "core/vfs.h"
 #include "pc98/zun/palette.h"
-#include "shell/game.h"
 
 #include <string.h>
 
@@ -639,7 +639,7 @@ static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
 {
     Session_BeginDemo(g_Settings, events->demo);
     Session_ConfigureDemo();
-    Shell_RequestSaveSettings();
+    Host_RequestSaveSettings();
     m_Opening.last_demo = events->demo;
     Scene_Notify(
         g_Session->stage == STAGE_ENDING //

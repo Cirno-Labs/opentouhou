@@ -7,7 +7,7 @@ test(
     c_args: ['-DSDL_MAIN_HANDLED'],
     implicit_include_directories: false,
     dependencies: [sdl3],
-    link_with: test_lib,
+    link_with: [test_lib, core_host_lib],
   ),
   suite: 'unit',
 )
@@ -18,7 +18,7 @@ th01_boss_fixtures = files('th01_boss.c')
 th01_program_sources = files(
   '../audio_backend_fake.c',
   'th01_assets.c',
-)
+) + test_host_fake
 th01_gameplay_sources = files(
   '../audio_backend_fake.c',
   'th01_assets.c',
@@ -115,6 +115,9 @@ foreach t : th01_tests
   foreach f : t.get('fakes', [])
     t_sources += ['fakes/' + f + '.c']
   endforeach
+  if 'program' in t.get('fakes', [])
+    t_sources += test_host_fake
+  endif
   t_libs = t.get('main', false) ? [th01_program_lib, th01_lib] : [th01_lib]
   foreach l : t.get('libs', th01_core_libs)
     t_libs += [get_variable(l)]

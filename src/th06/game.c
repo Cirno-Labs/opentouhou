@@ -12,7 +12,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
-#include "shell/game.h"
+#include "core/host.h"
 #include "stg/note.h"
 
 RESULT Game_Init(void)
@@ -35,7 +35,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     Buttons_Latch(input);
     float tick_rate;
-    if (Shell_GetTickRate(&tick_rate)) {
+    if (Host_GetTickRate(&tick_rate)) {
         Saves_CountFrames(tick_rate);
         Ascii_SetFrameRate(tick_rate);
     }

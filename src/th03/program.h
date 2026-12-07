@@ -11,7 +11,7 @@
 #include "th03/wait.h"
 
 #include "core/base/arena.h"
-#include "shell/game.h"
+#include "core/host/sdl.h"
 
 // Raised before each emulated VSync; data is nullptr.
 #define PROGRAM_EVENT_VSYNC "program/vsync"

@@ -1,9 +1,10 @@
 #include "th03/program.h"
 
+#include "tests/host_fake.h"
 #include "tests/th03/fakes/fake.h"
 #include "th03/assets/state.h"
 
-#include "shell/game.h"
+#include "core/host/sdl.h"
 
 PROGRAM_ASSETS fake_Assets;
 VFS *fake_ProgramFiles;
@@ -20,17 +21,17 @@ void Program_SkipLogo(void)
     Fake_Called("Program_SkipLogo");
 }
 
-void Shell_RequestSaveSettings(void)
+static void M_RequestSaveSettings(void)
 {
-    Fake_Called("Shell_RequestSaveSettings");
+    Fake_Called("Host_RequestSaveSettings");
 }
 
-VFS *Shell_GetFiles(void)
+static VFS *M_GetFiles(void)
 {
     return fake_ProgramFiles;
 }
 
-VFS *Shell_GetUserFiles(void)
+static VFS *M_GetUserFiles(void)
 {
     return fake_ProgramUserFiles;
 }
@@ -58,3 +59,12 @@ const GAME_DESC g_GameDesc = {
     .tick = M_Tick,
     .shutdown = M_Shutdown,
 };
+
+// Puts the entries below in the host before the cases run.
+__attribute__((constructor)) static void M_UseHost(void)
+{
+    HOST *const host = FakeHost_Edit();
+    host->request_save_settings = M_RequestSaveSettings;
+    host->get_files = M_GetFiles;
+    host->get_user_files = M_GetUserFiles;
+}

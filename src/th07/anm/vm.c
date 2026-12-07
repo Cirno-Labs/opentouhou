@@ -6,11 +6,11 @@
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/angle.h"
 #include "stg/note.h"
 #include "stg/random.h"
@@ -357,7 +357,7 @@ RESULT Anm_Load(
     ASSERT(slot >= 0 && slot < ANM_SLOT_COUNT);
     Note_Remove();
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
     int32_t end;
     const RESULT result = M_LoadChain(&reader, slot, first_sprite, &end);
     Reader_Close(&reader);

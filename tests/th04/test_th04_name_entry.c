@@ -1,3 +1,4 @@
+#include "tests/host_fake.h"
 #include "tests/test.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
@@ -42,12 +43,12 @@ typedef struct {
 static VFS *m_OriginalFiles;
 static VFS *m_UserFiles;
 
-VFS *Shell_GetFiles(void)
+static VFS *M_GetFiles(void)
 {
     return m_OriginalFiles;
 }
 
-VFS *Shell_GetUserFiles(void)
+static VFS *M_GetUserFiles(void)
 {
     return m_UserFiles;
 }
@@ -655,4 +656,12 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         }
         M_End(&f);
     }
+}
+
+// Puts the entries below in the host before the cases run.
+__attribute__((constructor)) static void M_UseHost(void)
+{
+    HOST *const host = FakeHost_Edit();
+    host->get_files = M_GetFiles;
+    host->get_user_files = M_GetUserFiles;
 }

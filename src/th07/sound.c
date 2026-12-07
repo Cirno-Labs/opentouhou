@@ -5,9 +5,9 @@
 
 #include "core/audio.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/math.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/wave.h"
 
 #include <string.h>
@@ -157,7 +157,7 @@ static RESULT M_LoadBgmTrack(
 static RESULT M_LoadEffect(const int32_t file)
 {
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), m_Files[file], VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(Host_GetFiles(), m_Files[file], VFS_IN_MEMORY, &reader));
     RESULT result = Wave_Check(&reader, m_Files[file]);
     if (IS_OK(result)) {
         result = AudioSample_Load(&reader, &m_Player.samples[file]);
@@ -195,7 +195,7 @@ static RESULT M_LoadEffects(void)
 static RESULT M_LoadTracks(void)
 {
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), M_BGM_LIST_PATH, VFS_IN_MEMORY, &reader));
+    MUST(Vfs_Open(Host_GetFiles(), M_BGM_LIST_PATH, VFS_IN_MEMORY, &reader));
     const RESULT result =
         Sound_ReadBgmList(&reader, &g_HeapAllocator, &m_Player.tracks);
     Reader_Close(&reader);
@@ -224,7 +224,7 @@ static RESULT M_OpenMusic(const char *const path)
 {
     const int32_t track = Sound_FindBgmTrack(&m_Player.tracks, path);
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), M_BGM_PATH, VFS_STREAM, &reader));
+    MUST(Vfs_Open(Host_GetFiles(), M_BGM_PATH, VFS_STREAM, &reader));
     const RESULT result = M_LoadBgmTrack(
         &m_Player.tracks.tracks[track], &reader, &m_Player.music);
     Reader_Close(&reader);

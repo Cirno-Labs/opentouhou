@@ -1,6 +1,6 @@
 #pragma once
 
-// Measures wall clock time for the play statistics, from shell/game's
+// Measures wall clock time for the play statistics, from the SDL host's
 // requests.h; th07/game_time.h steps the simulation instead.
 
 #include <stdint.h>

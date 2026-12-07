@@ -5,7 +5,7 @@
 #include "th04/assets/loaders/data.h"
 
 #include "core/base/cp932.h"
-#include "shell/game/data.h"
+#include "core/host/sdl/data.h"
 
 static void M_Archive(
     uint8_t bytes[84], const char *const name, const char content[4])
@@ -94,7 +94,7 @@ TEST(program_banks_keep_different_members_through_folder_zip_and_hdi)
             Mem_Free(second_path);
         }
         VFS *const files = Vfs_Create(&g_HeapAllocator);
-        CHECK(Result_Ignore(Shell_MountData(
+        CHECK(Result_Ignore(SdlHost_MountData(
             files, layout == 0 ? directory : container, DATA_OPENING_ARCHIVE)));
         CHECK(Result_Ignore(Data_MountArchives(files)));
         M_CheckContent(files, "OP/gameft.bft", "menu");

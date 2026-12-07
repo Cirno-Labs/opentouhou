@@ -1,10 +1,10 @@
 #include "th07/game_timer.h"
 
-#include "shell/game.h"
+#include "core/host.h"
 
 void GameTimer_Start(GAME_TIMER *const timer)
 {
-    timer->start = Shell_GetWallClock();
+    timer->start = Host_GetWallClock();
 }
 
 void GameTimer_Stop(GAME_TIMER *const timer)
@@ -14,7 +14,7 @@ void GameTimer_Stop(GAME_TIMER *const timer)
 
 uint64_t GameTimer_Measure(GAME_TIMER *const timer)
 {
-    const uint64_t now = Shell_GetWallClock();
+    const uint64_t now = Host_GetWallClock();
     if (now < timer->start) {
         timer->start = 0;
     }

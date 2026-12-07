@@ -1,9 +1,10 @@
 #include "th02/program.h"
 
+#include "tests/host_fake.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/program.h"
 
-#include "shell/game.h"
+#include "core/host/sdl.h"
 
 static PROGRAM_KIND m_Kind;
 
@@ -15,19 +16,19 @@ TEXT_FONT fake_ProgramFont;
 const PROGRAM_ASSETS *const g_Assets = &fake_Assets;
 const PROGRAM_KIND *const g_ProgramKind = &m_Kind;
 
-VFS *Shell_GetFiles(void)
+static VFS *M_GetFiles(void)
 {
     return fake_ProgramFiles;
 }
 
-VFS *Shell_GetUserFiles(void)
+static VFS *M_GetUserFiles(void)
 {
     return fake_ProgramUserFiles;
 }
 
-void Shell_RequestSaveSettings(void)
+static void M_RequestSaveSettings(void)
 {
-    Fake_Called("Shell_RequestSaveSettings");
+    Fake_Called("Host_RequestSaveSettings");
 }
 
 static RESULT M_Init(void)
@@ -63,4 +64,13 @@ bool Program_Failed(void)
 {
     Fake_Called("Program_Failed");
     return false;
+}
+
+// Puts the entries below in the host before the cases run.
+__attribute__((constructor)) static void M_UseHost(void)
+{
+    HOST *const host = FakeHost_Edit();
+    host->get_files = M_GetFiles;
+    host->get_user_files = M_GetUserFiles;
+    host->request_save_settings = M_RequestSaveSettings;
 }

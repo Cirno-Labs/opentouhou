@@ -16,8 +16,8 @@
 #include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+#include "core/host.h"
 #include "pc98/zun/palette.h"
-#include "shell/game.h"
 
 #include <string.h>
 
@@ -353,7 +353,7 @@ static void M_Step(const uint16_t keys)
 static RESULT M_Begin(SCENE)
 {
     Session_FinishStart(g_Settings);
-    Shell_RequestSaveSettings();
+    Host_RequestSaveSettings();
     Text_ClearConsole();
     CLEARS clears;
     memset(&clears, 0, sizeof(clears));

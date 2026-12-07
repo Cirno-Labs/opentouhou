@@ -1,6 +1,6 @@
 #include "th03/high_scores.h"
 
-#include "shell/game.h"
+#include "core/host.h"
 
 static HIGH_SCORES m_HighScores;
 
@@ -13,7 +13,7 @@ RESULT HighScores_Load(void)
 {
     m_SavePending = false;
     return Saves_LoadHighScores(
-        Shell_GetFiles(), Shell_GetUserFiles(), &m_HighScores);
+        Host_GetFiles(), Host_GetUserFiles(), &m_HighScores);
 }
 
 HIGH_SCORES *HighScores_Edit(void)
@@ -32,5 +32,5 @@ RESULT HighScores_FlushSaves(void)
         return OK;
     }
     m_SavePending = false;
-    return Saves_SaveHighScores(Shell_GetUserFiles(), &m_HighScores);
+    return Saves_SaveHighScores(Host_GetUserFiles(), &m_HighScores);
 }

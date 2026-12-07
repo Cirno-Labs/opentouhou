@@ -7,6 +7,7 @@
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/hash/crc32.h"
+#include "core/host.h"
 
 #include <string.h>
 
@@ -116,7 +117,7 @@ static void M_PrepareInput(
     TH04_NATIVE *const native = context;
     native->buttons = Driver_Buttons(driver, 0);
     INPUT_SAMPLE *const sample = input;
-    uint64_t time = Shell_GetWallClock() * 1000;
+    uint64_t time = Host_GetWallClock() * 1000;
     Driver_RecordClock(driver, TH04_CLOCK_FRAME, time);
     Driver_Clock(driver, TH04_CLOCK_FRAME, &time);
     sample->frame_microseconds = time;

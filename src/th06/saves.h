@@ -13,7 +13,7 @@
 // that the simulation reads and saves them without the file system: a
 // tick never opens a file. The whole replay files go to th06/replay's
 // store, which playback reads. Every file is read and written through
-// Shell_GetUserFiles, in the original format, after the tick that saved
+// Host_GetUserFiles, in the original format, after the tick that saved
 // it.
 //
 // The replay menu asks for a scan of the replay directory when it opens,
@@ -60,7 +60,7 @@ typedef struct {
 // Holds a replay of the replay directory as the menus show it.
 typedef struct {
     bool valid;
-    // Holds the path of the file in Shell_GetUserFiles, as
+    // Holds the path of the file in Host_GetUserFiles, as
     // the replay path of SCENE_EVENT_START_ARGS takes it.
     char path[SAVED_REPLAY_PATH_SIZE];
     char label[8]; // "No.01" to "No.15", or "User "
@@ -159,7 +159,7 @@ typedef struct {
 // invalid file counts as empty. Also reads the first 45 files of replay/
 // whose names match th6_ud????.rpy, in byte order, as the original reads
 // the first 45 that Windows lists. A replay's path is its path in
-// Shell_GetUserFiles, spelled as listed.
+// Host_GetUserFiles, spelled as listed.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports

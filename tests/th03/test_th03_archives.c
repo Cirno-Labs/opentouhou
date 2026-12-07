@@ -4,9 +4,9 @@
 #include "tests/zip_builder.h"
 #include "th03/assets/loaders/data.h"
 
+#include "core/host/sdl/data.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
-#include "shell/game/data.h"
 
 static void M_Archive(
     uint8_t bytes[84], const char *const name, const char content[4])
@@ -108,7 +108,7 @@ TEST(both_archives_resolve_through_folder_zip_and_hdi_mounts)
             Mem_Free(hdi.data);
         }
         VFS *const files = Vfs_Create(&g_HeapAllocator);
-        CHECK(Result_Ignore(Shell_MountData(
+        CHECK(Result_Ignore(SdlHost_MountData(
             files, layout == 0 ? directory : container, DATA_OPENING_ARCHIVE)));
         const bool mounted =
             Result_Log(Data_MountArchives(files), LOG_LEVEL_ERROR);

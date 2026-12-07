@@ -6,11 +6,11 @@
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/json.h"
 #include "core/patch.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 
 #include <string.h>
 
@@ -49,13 +49,13 @@ TEST(loads_an_archive_file_by_its_name_and_a_loose_file)
 
     READER reader;
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "data/text.anm", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "data/text.anm", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "from-archive"));
     Reader_Close(&reader);
 
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "loose.dat", VFS_STREAM, &reader),
+        Vfs_Open(Host_GetFiles(), "loose.dat", VFS_STREAM, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "from-loose"));
     Reader_Close(&reader);
@@ -78,7 +78,7 @@ TEST(an_archive_file_wins_over_a_loose_file_of_the_same_name)
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
     READER reader;
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "same.txt", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "same.txt", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "archive-version"));
     Reader_Close(&reader);
@@ -173,12 +173,12 @@ TEST(a_patch_file_replaces_the_archived_file_by_its_path)
 
     READER reader;
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "data/end00.end", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "data/end00.end", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "patched"));
     Reader_Close(&reader);
     CHECK(Result_Log(
-        Vfs_Open(Shell_GetFiles(), "data/eff01.anm", VFS_IN_MEMORY, &reader),
+        Vfs_Open(Host_GetFiles(), "data/eff01.anm", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "archive"));
     Reader_Close(&reader);
@@ -217,8 +217,7 @@ TEST(a_patch_file_replaces_a_nested_path_by_its_archive_name)
     READER reader;
     CHECK(Result_Log(
         Vfs_Open(
-            Shell_GetFiles(), "data/title/th07logo.jpg", VFS_IN_MEMORY,
-            &reader),
+            Host_GetFiles(), "data/title/th07logo.jpg", VFS_IN_MEMORY, &reader),
         LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(&reader, "patched"));
     Reader_Close(&reader);

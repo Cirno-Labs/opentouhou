@@ -15,8 +15,8 @@
 
 #include "core/base/assert.h"
 #include "core/base/result.h"
+#include "core/host.h"
 #include "pc98/zun/palette.h"
-#include "shell/game.h"
 
 #include <string.h>
 
@@ -692,7 +692,7 @@ static void M_Run(void)
         Input_Keep(g_Input, true);
     }
     if (events.quit) {
-        Shell_RequestSaveSettings();
+        Host_RequestSaveSettings();
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (events.action == M_STORY) {
         Session_BeginStory();

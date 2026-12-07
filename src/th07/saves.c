@@ -8,8 +8,8 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/lzss.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
@@ -53,7 +53,7 @@ typedef struct {
 } M_CHUNKS;
 
 typedef struct {
-    char *path; // in Shell_GetUserFiles
+    char *path; // in Host_GetUserFiles
     uint8_t *data;
     size_t size;
 } M_PENDING;
@@ -778,7 +778,7 @@ static void M_FreePending(M_PENDING *const pending)
     memset(pending, 0, sizeof(*pending));
 }
 
-// Queues the write of data to path, in Shell_GetUserFiles, in place of a
+// Queues the write of data to path, in Host_GetUserFiles, in place of a
 // write to the same path still queued. Takes path and data.
 static void M_Queue(char *const path, uint8_t *const data, const size_t size)
 {
@@ -832,7 +832,7 @@ static void M_ReadFile(
     const char *const name, const char *const label, SAVED_REPLAY *const out)
 {
     memset(out, 0, sizeof(*out));
-    VFS *const files = Shell_GetUserFiles();
+    VFS *const files = Host_GetUserFiles();
     READER reader;
     if (Vfs_Exists(files, name)
         && Result_Log(
@@ -883,7 +883,7 @@ static void M_ReadUserReplay(void *const user, const char *const name)
 static void M_ReadUserReplays(void)
 {
     int32_t found = 0;
-    Vfs_List(Shell_GetUserFiles(), M_REPLAY_DIR, M_ReadUserReplay, &found);
+    Vfs_List(Host_GetUserFiles(), M_REPLAY_DIR, M_ReadUserReplay, &found);
 }
 
 static void M_Forget(SAVED_REPLAY *const replays, const int32_t count)
@@ -930,7 +930,7 @@ static void M_LoadScore(READER *const reader)
 void Saves_Load(void)
 {
     Saves_Free();
-    VFS *const files = Shell_GetUserFiles();
+    VFS *const files = Host_GetUserFiles();
     READER reader;
     if (Vfs_Exists(files, M_SCORE_PATH)
         && Result_Log(
@@ -945,7 +945,7 @@ void Saves_Load(void)
 static RESULT M_Write(const M_PENDING *const pending)
 {
     return Vfs_Write(
-        Shell_GetUserFiles(), pending->path, pending->data, pending->size);
+        Host_GetUserFiles(), pending->path, pending->data, pending->size);
 }
 
 RESULT Saves_Write(void)

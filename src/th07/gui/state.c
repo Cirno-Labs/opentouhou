@@ -22,10 +22,10 @@
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/gfx.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/json.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/chain.h"
 #include "stg/note.h"
 #include "stg/script_diff.h"
@@ -503,7 +503,7 @@ static RESULT M_LoadMsg(const char *const path)
 {
     Msg_Free(&m_Msg);
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
     const RESULT result = Msg_Read(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);

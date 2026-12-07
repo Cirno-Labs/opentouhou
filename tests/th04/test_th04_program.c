@@ -21,7 +21,7 @@
 #include "th04/wait.h"
 
 #include "core/base/hook.h"
-#include "shell/null/files.h"
+#include "core/host/null.h"
 
 static unsigned m_Edges;
 static uint64_t m_Frame;
@@ -107,7 +107,7 @@ TEST(host_runs_opening_at_timer_deadlines_and_physical_edges)
     g_GameDesc.shutdown();
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(host_rejects_invalid_settings_before_initialization)
@@ -124,7 +124,7 @@ TEST(host_rejects_invalid_settings_before_initialization)
     g_Settings = saved;
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(archive_errors_leave_shutdown_and_retry_valid)
@@ -136,7 +136,7 @@ TEST(archive_errors_leave_shutdown_and_retry_valid)
     FakeData_FailMount(false);
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(presentation_failure_releases_video_and_allows_retry)
@@ -152,7 +152,7 @@ TEST(presentation_failure_releases_video_and_allows_retry)
     CHECK(g_Video->pages[0] != nullptr);
     g_GameDesc.shutdown();
     CHECK(g_Video->pages[0] == nullptr);
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(timer_tied_to_host_endpoint_runs_before_the_edge_continuation)
@@ -182,7 +182,7 @@ TEST(timer_tied_to_host_endpoint_runs_before_the_edge_continuation)
     CHECK_EQ_INT(m_HookSteps[edges].edges, edges);
     Hook_Clear();
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(text_blink_samples_scanout_independently_of_irq_edges)
@@ -204,7 +204,7 @@ TEST(text_blink_samples_scanout_independently_of_irq_edges)
     CHECK_EQ_INT(g_Text->blink_frame, 48);
     Hook_Clear();
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(font_and_opening_failures_release_partial_initialization)
@@ -229,7 +229,7 @@ TEST(font_and_opening_failures_release_partial_initialization)
         g_GameDesc.shutdown();
         CHECK(!FakeFonts_IsLoaded());
         CHECK(!FakeOpening_IsActive());
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -253,7 +253,7 @@ TEST(attract_demo_enters_main_with_its_recorded_stage)
         g_GameDesc.shutdown();
         CHECK(!FakeOpening_IsActive());
         CHECK(!FakeFonts_IsLoaded());
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -280,7 +280,7 @@ TEST(fresh_main_clears_selection_or_attract_input_before_startup)
         CHECK_EQ_INT(g_Input->actions, 0);
         CHECK(!g_Input->focus);
         g_GameDesc.shutdown();
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -306,7 +306,7 @@ TEST(opening_and_audio_failures_stop_without_admitting_a_physical_edge)
         Hook_Clear();
         g_GameDesc.shutdown();
         CHECK(!FakeOpening_IsActive());
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -334,7 +334,7 @@ TEST(selection_cancellation_returns_to_the_suspended_menu)
         CHECK_EQ_INT(FakeOpening_GetStep(steps).actions, GAME_KEY_OK);
         CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 0);
         g_GameDesc.shutdown();
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -361,7 +361,7 @@ TEST(selection_choice_fades_music_before_entering_main)
             session.stage, action == OPENING_EXTRA ? STAGE_EXTRA : STAGE_ONE);
         g_GameDesc.shutdown();
         CHECK(!FakeSelection_IsActive());
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -377,7 +377,7 @@ TEST(selection_load_failure_releases_preloaded_opening_assets)
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(scores_and_music_suspend_opening_and_return_the_shared_latch)
@@ -406,7 +406,7 @@ TEST(scores_and_music_suspend_opening_and_return_the_shared_latch)
         CHECK(FakeOpening_GetSteps() > steps);
         CHECK_EQ_INT(FakeOpening_GetStep(steps).actions, GAME_KEY_OK);
         g_GameDesc.shutdown();
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -429,11 +429,11 @@ TEST(scores_and_music_failures_release_partial_and_active_screens)
         g_GameDesc.shutdown();
         CHECK(!FakeScores_IsActive() && !FakeMusicRoom_IsActive());
         CHECK(!FakeFonts_IsLoaded());
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
         M_Reset();
         CHECK(Result_Ignore(g_GameDesc.init()));
         g_GameDesc.shutdown();
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -483,7 +483,7 @@ TEST(main_pause_and_quit_preserve_the_clock_epoch)
     CHECK_EQ_INT(session.statistics.frames, 123);
     CHECK_EQ_INT(session.score[2], 4);
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(gameplay_load_failure_releases_preloaded_owners)
@@ -495,7 +495,7 @@ TEST(gameplay_load_failure_releases_preloaded_owners)
     CHECK(!FakeOpening_IsActive());
     CHECK(!FakeGameplay_IsActive());
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(dialogue_returns_to_the_same_main_call_and_shared_input)
@@ -538,7 +538,7 @@ TEST(dialogue_returns_to_the_same_main_call_and_shared_input)
     CHECK(!FakeGameplay_IsActive());
     CHECK(FakeOpening_IsActive());
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(dialogue_failure_unwinds_before_main_and_font_owners)
@@ -564,7 +564,7 @@ TEST(dialogue_failure_unwinds_before_main_and_font_owners)
     CHECK(!FakeDialogue_IsActive());
     CHECK(!FakeGameplay_IsActive());
     CHECK(!FakeFonts_IsLoaded());
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(game_over_continue_returns_to_the_same_main_and_input)
@@ -593,7 +593,7 @@ TEST(game_over_continue_returns_to_the_same_main_and_input)
     CHECK(FakeGameplay_GetGameOverInput().focus);
     CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_MAIN);
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(game_over_refusal_replaces_main_then_delays_name_entry)
@@ -647,7 +647,7 @@ TEST(game_over_refusal_replaces_main_then_delays_name_entry)
     CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_OPENING);
     g_GameDesc.shutdown();
     CHECK(!FakeFonts_IsLoaded());
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(game_over_and_name_entry_failures_release_their_borrows)
@@ -685,7 +685,7 @@ TEST(game_over_and_name_entry_failures_release_their_borrows)
         CHECK(!FakeGameOver_IsActive() && !FakeNameEntry_IsActive());
         CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
         CHECK(!FakeFonts_IsLoaded());
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -750,7 +750,7 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
         CHECK_EQ_INT(g_Input->actions, 0);
         CHECK(!g_Input->focus);
         g_GameDesc.shutdown();
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -782,7 +782,7 @@ TEST(normal_endings_run_cutscene_staff_verdict_then_name_entry)
         CHECK(FakeOpening_IsActive());
         CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_OPENING);
         g_GameDesc.shutdown();
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
     g_Settings = saved;
 }
@@ -801,7 +801,7 @@ TEST(extra_registers_before_congratulations_and_verdict)
     CHECK(FakeOpening_IsActive());
     CHECK(!FakeNameEntry_IsActive());
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(bad_dialogue_and_game_over_use_the_main_ending_fade)
@@ -841,7 +841,7 @@ TEST(bad_dialogue_and_game_over_use_the_main_ending_fade)
         CHECK_EQ_INT(FakeEnding_GetSession().end_sequence, END_SEQUENCE_BAD);
         CHECK_EQ_INT(FakeEnding_GetSession().statistics.frames, 123);
         g_GameDesc.shutdown();
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -855,7 +855,7 @@ TEST(ending_load_and_update_failures_release_their_borrows)
         g_GameDesc.shutdown();
         CHECK(!FakeFonts_IsLoaded());
         CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
     for (unsigned variant = 0; variant < 2; variant++) {
         M_EnterEnding(END_SEQUENCE_GOOD, 1);
@@ -868,6 +868,6 @@ TEST(ending_load_and_update_failures_release_their_borrows)
         g_GameDesc.shutdown();
         CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
         CHECK(!FakeFonts_IsLoaded());
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }

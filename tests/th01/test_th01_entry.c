@@ -1,14 +1,14 @@
 #include "tests/test.h"
 #include "th01/program.h"
 
-#include "shell/game.h"
+#include "core/host/sdl.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
 
 SDL_AppResult SDL_AppIterate(void *appstate);
 
-static SHELL_STATUS m_Status;
+static SDL_HOST_STATUS m_Status;
 static int m_Ticks;
 static char m_Order[8];
 static int m_Count;
@@ -21,18 +21,19 @@ static bool M_Tick(const void *input)
 }
 
 const GAME_DESC g_GameDesc = { .tick = M_Tick };
+const HOST g_SdlHost;
 
-SHELL_STATUS Shell_Init(const GAME_DESC *desc, int argc, char *argv[])
+SDL_HOST_STATUS SdlHost_Init(const GAME_DESC *desc, int argc, char *argv[])
 {
-    return SHELL_CONTINUE;
+    return SDL_HOST_CONTINUE;
 }
 
-SHELL_STATUS Shell_Event(const SDL_Event *event)
+SDL_HOST_STATUS SdlHost_Event(const SDL_Event *event)
 {
-    return SHELL_CONTINUE;
+    return SDL_HOST_CONTINUE;
 }
 
-SHELL_STATUS Shell_Iterate(void)
+SDL_HOST_STATUS SdlHost_Iterate(void)
 {
     for (int i = 0; i < 3; i++) {
         g_GameDesc.tick(nullptr);
@@ -40,16 +41,16 @@ SHELL_STATUS Shell_Iterate(void)
     return m_Status;
 }
 
-void Shell_Quit(void)
+void SdlHost_Quit(void)
 {
 }
 
 TEST(host_returns_each_status_after_running_its_ticks)
 {
-    const SHELL_STATUS statuses[] = {
-        SHELL_CONTINUE,
-        SHELL_SUCCESS,
-        SHELL_FAILURE,
+    const SDL_HOST_STATUS statuses[] = {
+        SDL_HOST_CONTINUE,
+        SDL_HOST_SUCCESS,
+        SDL_HOST_FAILURE,
     };
     for (size_t i = 0; i < 3; i++) {
         m_Status = statuses[i];

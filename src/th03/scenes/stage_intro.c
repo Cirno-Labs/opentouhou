@@ -14,8 +14,8 @@
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
+#include "core/host.h"
 #include "pc98/zun/palette.h"
-#include "shell/game.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -236,7 +236,7 @@ static RESULT M_Begin(const SCENE from)
         }
     }
     Audio_StopSong();
-    Shell_RequestSaveSettings();
+    Host_RequestSaveSettings();
     M_Start(
         &g_Assets->stage_intro, &g_Assets->battle, &g_Assets->select, session);
     return OK;

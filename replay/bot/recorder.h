@@ -71,7 +71,7 @@ typedef struct {
     // Sets the start value name, given with --start name=value, before the
     // first start.
     RESULT (*set_start)(const char *name, const char *value);
-    // Loads the game from Shell_GetFiles and brings it to the run's first
+    // Loads the game from Host_GetFiles and brings it to the run's first
     // frame. Runs again after stop for a fresh run.
     RESULT (*start)(void);
     // Writes the input of the run's frame-th frame and returns true while
@@ -94,6 +94,10 @@ typedef struct {
 // Returns a negative number, 0 or a positive number when a is lower than,
 // equal to or higher than b.
 int Recorder_CompareScores(RECORDER_SCORE a, RECORDER_SCORE b);
+
+// Selects the recorders' host: the null host, which reports full speed
+// every half second of ticks.
+void Recorder_UseHost(void);
 
 // Restarts the tick rate that the recorder reports, as a fresh run starts.
 void Recorder_ResetClock(void);

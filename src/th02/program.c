@@ -29,6 +29,8 @@
 #include "core/audio.h"
 #include "core/base/arena.h"
 #include "core/base/hook.h"
+#include "core/host.h"
+#include "core/host/sdl.h"
 #include "core/vfs.h"
 #include "pc98/pmd.h"
 #include "pc98/pmd/data.h"
@@ -36,7 +38,6 @@
 #include "pc98/zun/logo1.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
-#include "shell/game.h"
 
 #include <string.h>
 #include <time.h>
@@ -108,7 +109,7 @@ static void M_PrepareInput(void *const input)
     if (raw->clock_count == 0) {
         m_Program.live_clocks[0] = (INPUT_TIME_SAMPLE) {
             .key = INPUT_TIME_FRAME,
-            .microseconds = Shell_GetWallClock() * 1000,
+            .microseconds = Host_GetWallClock() * 1000,
         };
         m_Program.live_clocks[1] = (INPUT_TIME_SAMPLE) {
             .key = INPUT_TIME_ORIGIN,
@@ -136,7 +137,7 @@ static void M_PrepareInput(void *const input)
 static RESULT M_ImportSettings(VFS *const files)
 {
     SETTINGS settings = *g_Settings;
-    MUST(Saves_ImportSettings(files, Shell_GetUserFiles(), &settings));
+    MUST(Saves_ImportSettings(files, Host_GetUserFiles(), &settings));
     Settings_Set(&settings);
     return OK;
 }
@@ -184,7 +185,7 @@ static RESULT M_Init(void)
     Audio_InitEffects(nullptr);
     Wait_BeginApplication();
     Arena_Init(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
-    VFS *const files = Shell_GetFiles();
+    VFS *const files = Host_GetFiles();
     MUST(Data_MountArchive(files));
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
     MUST(Fonts_Load(&m_Program.display.font));
@@ -197,7 +198,7 @@ static RESULT M_Init(void)
     MUST(Pmd_Init(
         effect_bank, PMD_BOARD_86, 0, Arena_Allocator(&m_Arena),
         &m_Program.audio.pmd));
-    m_Program.host_origin = Shell_GetWallClock() * 1000;
+    m_Program.host_origin = Host_GetWallClock() * 1000;
     Audio_InitEffects(m_Program.audio.pmd);
     if (Audio_IsInitialized()) {
         Result_Log(

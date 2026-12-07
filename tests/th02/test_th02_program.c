@@ -1,5 +1,5 @@
+#include "tests/host_fake.h"
 #include "tests/scene_test.h"
-#include "tests/shell_fake.h"
 #include "tests/test.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/game_over.h"
@@ -38,7 +38,7 @@ static void M_Start(void *const arg, void *const data)
 
 static void M_Begin(START *const start)
 {
-    FakeShell_Reset();
+    FakeHost_Reset();
     Fake_Reset();
     memset(&fake_Title, 0, sizeof(fake_Title));
     memset(&fake_NameEntry, 0, sizeof(fake_NameEntry));

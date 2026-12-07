@@ -12,7 +12,7 @@ th04_audio_live_sources = [
 # complete definition of its module's header, so the real member of
 # th04_lib is never pulled in beside it.
 th04_tests = [
-  {'name': 'program', 'sources': ['sound.c'] + shell_null_files, 'main': true, 'fakes': ['data', 'present', 'fonts', 'opening', 'selection', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
+  {'name': 'program', 'sources': ['sound.c'] + test_host_fake, 'main': true, 'fakes': ['data', 'present', 'fonts', 'opening', 'selection', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
   {'name': 'session'},
   {'name': 'settings'},
   {'name': 'input'},
@@ -40,7 +40,7 @@ th04_tests = [
   {'name': 'enemies'},
   {'name': 'stage'},
   {'name': 'gameplay'},
-  {'name': 'gameplay_assets', 'sources': shell_null_files},
+  {'name': 'gameplay_assets', 'sources': test_host_fake},
   {'name': 'midboss'},
   {'name': 'boss'},
   {'name': 'transition'},
@@ -56,12 +56,12 @@ th04_tests = [
   {'name': 'pause', 'fakes': ['program', 'scene']},
   {'name': 'dialogue', 'fakes': ['program', 'scene']},
   {'name': 'game_over', 'fakes': ['program', 'scene']},
-  {'name': 'name_entry', 'fakes': ['program', 'scene']},
+  {'name': 'name_entry', 'sources': test_host_fake, 'fakes': ['program', 'scene']},
   {'name': 'ending_screens', 'fakes': ['program', 'scene']},
-  {'name': 'high_scores', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'high_scores'}},
+  {'name': 'high_scores', 'sources': test_host_fake, 'env': {'TEST_DIR': tests_tmp / 'th04' / 'high_scores'}},
   {'name': 'audio', 'sources': ['sound.c'], 'fakes': ['audio_output']},
   {'name': 'audio_live', 'sources': th04_audio_live_sources},
-  {'name': 'archives', 'sources': ['../../src/shell/game/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th04' / 'archives'}},
+  {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th04' / 'archives'}},
   {'name': 'images', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'images'}},
 ]
 

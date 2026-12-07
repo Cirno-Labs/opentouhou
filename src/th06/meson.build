@@ -1,7 +1,7 @@
 # Everything but main.c and entry.c, so the native backend and the tests link it too.
-# The shell/game functions that it calls come from shell/game in the game,
-# from replay/harness/native.c in the native backend and from
-# tests/shell_fake.c in the tests.
+# The Host_ calls that it makes go to the host that the program selects:
+# the SDL host in the game, the native backend's in replay/harness/native.c
+# and tests/host_fake.c in the tests.
 th06_lib = static_library(
   'th06_lib',
   'anm/vm.c',

@@ -38,7 +38,7 @@ typedef struct {
 #undef M_STICK_FIELD
 } BUTTONS_SAMPLE;
 
-// The index of each action in the input schema, for Shell_GetBindings.
+// The index of each action in the input schema, for Host_GetBindings.
 typedef enum {
 #define M_ACTION_INDEX(field_, ...) BUTTONS_ACTION_##field_,
     BUTTONS_ACTIONS(M_ACTION_INDEX, M_ACTION_INDEX)
@@ -77,14 +77,14 @@ typedef struct {
 // Holds the buttons of the current calc.
 extern const BUTTONS *const g_Buttons;
 
-// Stores the sample the shell read for this tick, from Game_Tick. The
+// Stores the sample the host read for this tick, from Game_Tick. The
 // scene's calc later turns it into held and pressed buttons with
 // Buttons_Update.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
 
 // Reads input into the word, then steps the repeat. With the shoot_focuses
 // setting, a pad's held shoot also focuses, from the gamepad and joystick
-// input of Shell_GetDeviceInput.
+// input of Host_GetDeviceInput.
 void Buttons_Update(void);
 
 // Adds the buttons of input to the word, without a new previous word or

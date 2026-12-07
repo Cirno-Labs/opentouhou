@@ -19,6 +19,7 @@
 
 #include "core/base/arena.h"
 #include "core/base/hook.h"
+#include "core/host.h"
 #include "core/vfs.h"
 #include "pc98/present.h"
 #include "pc98/zun/logo1.h"
@@ -27,7 +28,7 @@
 
 #define M_ASSET_CAPACITY (64 * 1024 * 1024)
 
-static_assert(SHELL_TICK_RATE == 60);
+static_assert(HOST_TICK_RATE == 60);
 
 static const char *const m_DataFiles[] = { "TOUHOU.DAT" };
 static ARENA m_Arena;
@@ -40,14 +41,14 @@ static bool m_Initialized;
 static RESULT M_ImportSettings(VFS *const files)
 {
     SETTINGS settings = *g_Settings;
-    MUST(Settings_ImportOriginal(files, Shell_GetUserFiles(), &settings));
+    MUST(Settings_ImportOriginal(files, Host_GetUserFiles(), &settings));
     Settings_Set(&settings);
     return OK;
 }
 
 static RESULT M_LoadAssets(void)
 {
-    VFS *const files = Shell_GetFiles();
+    VFS *const files = Host_GetFiles();
     RESULT result = OK;
     if (IS_OK(result)) {
         Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
@@ -118,7 +119,7 @@ static void M_Save(void)
 static bool M_Tick(const void *const input)
 {
     INPUT_BINDING key;
-    const bool key_pressed = Shell_GetKeyPress(&key);
+    const bool key_pressed = Host_GetKeyPress(&key);
     const bool reference_edge = Wait_HostTick();
     Input_Store(input);
     Input_LatchIntro(g_InputSample, key_pressed ? &key : nullptr);

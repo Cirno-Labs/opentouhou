@@ -15,9 +15,9 @@
 #include "core/base/hook.h"
 #include "core/base/utils.h"
 #include "core/config.h"
+#include "core/host.h"
+#include "core/host/sdl/fonts.h"
 #include "core/io/file.h"
-#include "shell/game.h"
-#include "shell/game/fonts.h"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -79,8 +79,8 @@ static RESULT M_SetStart(const char *const name, const char *const value)
 // that the original lacks.
 static RESULT M_Start(void)
 {
-    MUST(Shell_MountBuiltinFiles(Shell_GetFiles()));
-    MUST(Shell_ResetFonts(false));
+    MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
+    MUST(SdlHost_ResetFonts(false));
     Settings_Reset();
     SETTINGS settings = *g_Settings;
     settings.fix_debouncing = false;

@@ -8,13 +8,13 @@
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/config.h"
+#include "core/host.h"
+#include "core/host/null.h"
+#include "core/host/sdl/data.h"
+#include "core/host/sdl/fonts.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/vfs/normalize.h"
-#include "shell/game/data.h"
-#include "shell/game/files.h"
-#include "shell/game/fonts.h"
-#include "shell/null/files.h"
 
 #include <SDL3/SDL_stdinc.h>
 #include <inttypes.h>
@@ -155,7 +155,7 @@ static void M_MountUserFiles(void)
     M_USER_SOURCE *const source = Mem_AllocZ(sizeof(*source));
     source->base.funcs = &m_UserFuncs;
     source->base.name = "memory";
-    Vfs_MountSource(Shell_GetUserFiles(), "", &source->base, 0);
+    Vfs_MountSource(Host_GetUserFiles(), "", &source->base, 0);
 }
 
 static RESULT M_SetStart(const char *const name, const char *const value)
@@ -191,11 +191,11 @@ static RESULT M_Start(void)
 {
     // The shared recorder opens the image without a game marker. Mount it
     // exactly as the native backend does, below the TH04 archive directory.
-    MUST(NullShell_OpenFiles(nullptr, nullptr));
-    MUST(Shell_MountData(
-        Shell_GetFiles(), m_DataPath, g_GameDesc.data_files[0]));
-    MUST(Shell_MountBuiltinFiles(Shell_GetFiles()));
-    MUST(Shell_ResetFonts(false));
+    MUST(NullHost_OpenFiles(nullptr, nullptr));
+    MUST(SdlHost_MountData(
+        Host_GetFiles(), m_DataPath, g_GameDesc.data_files[0]));
+    MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
+    MUST(SdlHost_ResetFonts(false));
     M_MountUserFiles();
     Config_SetDefaults(&g_SettingsSchema, &g_Settings);
     m_InGameplay = false;

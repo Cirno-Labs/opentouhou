@@ -2,16 +2,16 @@
 
 #include "replay/harness/backend.h"
 
-#include "shell/game.h"
+#include "core/host/sdl.h"
 
 // Runs a native game under the driver. The backend program calls
 // Native_Main, which starts the game with the staged files
 // (Driver_MountStaged) over its data files and its user files, work/
 // (Driver_MountWork) over its user files only, no sound and no patches, then
 // runs one tick per frame without interpolation until Driver_Done. It stands in
-// for shell/game with shell/null.h: each tick's input holds the bindings of
-// Driver_Buttons, the tick rate is what Driver_Fps returns, and the wall clock
-// counts the frames' milliseconds, rounded up. A tick draws only when
+// for the SDL host with core/host/null.h: each tick's input holds the bindings
+// of Driver_Buttons, the tick rate is what Driver_Fps returns, and the wall
+// clock counts the frames' milliseconds, rounded up. A tick draws only when
 // Driver_WantsDraw, and a headless run opens no video. Text uses the
 // built-in fonts alone, never the system's, so that runs draw alike.
 

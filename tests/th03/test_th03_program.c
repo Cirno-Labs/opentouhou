@@ -1,4 +1,4 @@
-#include "tests/shell_fake.h"
+#include "tests/host_fake.h"
 #include "tests/test.h"
 #include "tests/th03/fakes/data.h"
 #include "tests/th03/fakes/fake.h"
@@ -13,8 +13,8 @@
 #include "core/audio.h"
 #include "core/audio/backend.h"
 #include "core/base/hook.h"
+#include "core/host/null.h"
 #include "pc98/zun/palette.h"
-#include "shell/null.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -66,7 +66,7 @@ static void M_VSync(void *const context, void *const data)
 TEST(startup_ticks_and_shutdown_repeat)
 {
     for (size_t run = 0; run < 2; run++) {
-        FakeShell_Reset();
+        FakeHost_Reset();
         CHECK(Result_Ignore(M_InitReference()));
         INPUT_SAMPLE samples[2] = {};
         for (size_t i = 0; i < 60; i++) {
@@ -81,7 +81,7 @@ TEST(startup_ticks_and_shutdown_repeat)
         g_GameDesc.shutdown();
         g_GameDesc.shutdown();
         CHECK(!g_GameDesc.tick(samples));
-        NullShell_CloseFiles();
+        NullHost_CloseFiles();
     }
 }
 
@@ -99,7 +99,7 @@ static void M_Mix(float *const samples, const uint32_t frames)
 
 TEST(effect_pcm_uses_sampled_elapsed_time_and_shutdown_unbinds_it)
 {
-    FakeShell_Reset();
+    FakeHost_Reset();
     CHECK(Result_Ignore(Audio_Init()));
     CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE samples[2] = {};
@@ -130,7 +130,7 @@ TEST(effect_pcm_uses_sampled_elapsed_time_and_shutdown_unbinds_it)
         CHECK(pcm[i] == 0);
     }
     Audio_Shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(failed_startup_can_be_shutdown_and_retried)
@@ -157,7 +157,7 @@ TEST(archive_failure_is_reported_before_the_program_can_tick)
     fake_DataFailure = false;
     CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(music_load_failure_can_be_shutdown_and_retried)
@@ -169,7 +169,7 @@ TEST(music_load_failure_can_be_shutdown_and_retried)
     fake_MusicFailure = false;
     CHECK(Result_Ignore(M_InitReference()));
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(original_settings_are_imported_before_the_resident_session_begins)
@@ -189,7 +189,7 @@ TEST(original_settings_are_imported_before_the_resident_session_begins)
     fake_ImportSettings = false;
     Hook_Clear();
     Settings_Set(&saved);
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
@@ -215,12 +215,12 @@ TEST(replay_hooks_start_once_and_sample_before_each_delivered_edge)
     CHECK_EQ_INT(m_Edges, 56);
     g_GameDesc.shutdown();
     Hook_Clear();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
 {
-    FakeShell_Reset();
+    FakeHost_Reset();
     CHECK(Result_Ignore(M_InitReference()));
     INPUT_SAMPLE samples[2] = {};
     samples[0].shot = true;
@@ -256,19 +256,19 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
     fake_Scene.stack.scenes[0] = SCENE_STAGE_INTRO;
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }
 
 // The skip stays set for the rest of the process, which only
 // fake_Scene.first shows.
 TEST(a_skipped_logo_starts_the_program_at_the_opening)
 {
-    FakeShell_Reset();
+    FakeHost_Reset();
     Program_SkipLogo();
     CHECK(Result_Ignore(M_InitReference()));
     const INPUT_SAMPLE samples[2] = {};
     CHECK(g_GameDesc.tick(samples));
     CHECK_EQ_INT(fake_Scene.first, SCENE_OPENING);
     g_GameDesc.shutdown();
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }

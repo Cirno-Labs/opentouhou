@@ -6,8 +6,8 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/host/null.h"
 #include "core/io/writer.h"
-#include "shell/null.h"
 #include "stg/lzss.h"
 
 #include <SDL3/SDL.h>
@@ -130,12 +130,12 @@ uint8_t *Th07Data_BuildSht(const TH07_SHT *const sht, size_t *const size)
 
 RESULT Th07Data_Mount(const char *const directory)
 {
-    ASSERT(Result_Ignore(NullShell_OpenFiles(directory, directory)));
+    ASSERT(Result_Ignore(NullHost_OpenFiles(directory, directory)));
     return Files_Mount();
 }
 
 void Th07Data_Unmount(void)
 {
     Files_SetPatches(nullptr);
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
 }

@@ -3,12 +3,13 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
+#include "core/host.h"
+#include "core/host/null.h"
+#include "core/host/sdl.h"
+#include "core/host/sdl/data.h"
+#include "core/host/sdl/fonts.h"
 #include "core/ini.h"
 #include "core/text/font_registry.h"
-#include "shell/game.h"
-#include "shell/game/data.h"
-#include "shell/game/fonts.h"
-#include "shell/null.h"
 
 #include <SDL3/SDL.h>
 #define SDL_MAIN_HANDLED
@@ -24,7 +25,7 @@ typedef struct {
     size_t offset;
 } M_BUTTON;
 
-// Holds a native run; the shell/game functions below read it.
+// Holds a native run; the host entries below read it.
 typedef struct {
     const NATIVE_PORT *port;
     RUN run;
@@ -38,7 +39,7 @@ typedef struct {
     void *input;
     size_t input_size;
     uint32_t frame;
-    // Holds the rate that the game was last shown, and whether the shell
+    // Holds the rate that the game was last shown, and whether the host
     // reports a rate to the game's next tick.
     FPS shown;
     bool rate_pending;
@@ -46,7 +47,10 @@ typedef struct {
 
 static M_NATIVE *m_Native;
 
-bool Shell_GetTickRate(float *const out)
+// The null host with the clocks below.
+static HOST m_Host;
+
+static bool M_GetTickRate(float *const out)
 {
     if (m_Native->rate_pending) {
         *out = m_Native->shown.rate;
@@ -54,7 +58,7 @@ bool Shell_GetTickRate(float *const out)
     return m_Native->rate_pending;
 }
 
-uint64_t Shell_GetWallClock(void)
+static uint64_t M_GetWallClock(void)
 {
     const double frame_rate = m_Native->port->port.game->frame_rate;
     return (uint64_t)ceil((double)m_Native->frame * 1000.0 / frame_rate);
@@ -88,7 +92,7 @@ static RESULT M_MapButtons(M_NATIVE *const native)
     }
     native->input_size = schema->size * (size_t)schema->players;
     native->input = Arena_AllocZ(&native->arena, native->input_size);
-    NullShell_SetInputSchema(schema);
+    NullHost_SetInputSchema(schema);
     return OK;
 }
 
@@ -160,15 +164,19 @@ static RESULT M_Start(M_NATIVE *const native)
     FAIL_IF(run->live, "a native run cannot be live");
     MUST(M_MapButtons(native));
     MUST(Driver_Open(&port->port, run, "native", &native->driver));
-    MUST(NullShell_OpenFiles(nullptr, nullptr));
-    MUST(Shell_MountData(
-        Shell_GetFiles(), run->game_dir,
+    m_Host = g_NullHost;
+    m_Host.get_tick_rate = M_GetTickRate;
+    m_Host.get_wall_clock = M_GetWallClock;
+    Host_Use(&m_Host);
+    MUST(NullHost_OpenFiles(nullptr, nullptr));
+    MUST(SdlHost_MountData(
+        Host_GetFiles(), run->game_dir,
         port->game->data_file_count > 0 ? port->game->data_files[0] : nullptr));
-    MUST(Shell_MountBuiltinFiles(Shell_GetFiles()));
-    MUST(Shell_ResetFonts(run->system_fonts));
-    Driver_MountStaged(native->driver, Shell_GetFiles());
-    Driver_MountStaged(native->driver, Shell_GetUserFiles());
-    MUST(Driver_MountWork(native->driver, Shell_GetUserFiles()));
+    MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
+    MUST(SdlHost_ResetFonts(run->system_fonts));
+    Driver_MountStaged(native->driver, Host_GetFiles());
+    Driver_MountStaged(native->driver, Host_GetUserFiles());
+    MUST(Driver_MountWork(native->driver, Host_GetUserFiles()));
     if (!run->headless) {
         MUST(M_OpenVideo(native));
     }
@@ -204,7 +212,7 @@ static RESULT M_Frame(M_NATIVE *const native)
         Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
     }
     const bool running = native->port->game->tick(native->input);
-    NullShell_EndTick();
+    NullHost_EndTick();
     if (draw) {
         Gfx_EndTick();
     }
@@ -235,7 +243,7 @@ static void M_Stop(M_NATIVE *const native)
     if (native->game_started) {
         native->port->game->shutdown();
     }
-    NullShell_CloseFiles();
+    NullHost_CloseFiles();
     FontRegistry_Reset(false);
     Gfx_Shutdown();
     if (native->gl != nullptr) {

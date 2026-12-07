@@ -6,10 +6,10 @@
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/math/x87.h"
 #include "core/vfs.h"
-#include "shell/game.h"
 #include "stg/angle.h"
 #include "stg/note.h"
 #include "stg/random.h"
@@ -238,7 +238,7 @@ RESULT Anm_Load(
     Note_Remove();
     Anm_Free(slot);
     READER reader;
-    MUST(Vfs_Open(Shell_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
     RESULT result = M_Parse(&reader, slot, first_sprite);
     if (IS_OK(result)) {
         result = Anm_ReadTexture(&reader, slot);
