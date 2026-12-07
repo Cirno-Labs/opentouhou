@@ -1,6 +1,6 @@
 #include "th07/anm/texture.h"
 
-#include "th07/files.h"
+#include "th07/data.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
@@ -485,7 +485,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
         MUST(M_CreateTextureFromImage(slot, reader, format));
         if (name != nullptr) {
             M_IMAGE_PATCH context = { reader, &m_Textures[slot] };
-            MUST(Files_VisitPatches(name, M_PatchImage, &context));
+            MUST(Data_VisitPatches(name, M_PatchImage, &context));
             const IMAGE *const image = &m_Textures[slot].image;
             GfxTexture_Upload(
                 m_Textures[slot].texture,
@@ -503,7 +503,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
         const char *alpha;
         MUST(M_ReadName(reader, alpha_offset, &alpha));
         // As thcrap, a patched image keeps its alpha unless the mask is too.
-        if (!Files_IsPatched(name) || Files_IsPatched(alpha)) {
+        if (!Data_IsPatched(name) || Data_IsPatched(alpha)) {
             MUST(Anm_LoadTextureAlpha(slot, alpha, format, color_key));
         }
     }

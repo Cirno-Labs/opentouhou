@@ -1,6 +1,6 @@
 #include "tests/th07/th07_data.h"
 
-#include "th07/files.h"
+#include "th07/data.h"
 
 #include "core/base/assert.h"
 #include "core/base/log.h"
@@ -131,11 +131,11 @@ uint8_t *Th07Data_BuildSht(const TH07_SHT *const sht, size_t *const size)
 RESULT Th07Data_Mount(const char *const directory)
 {
     ASSERT(Result_Ignore(NullHost_OpenFiles(directory, directory)));
-    return Files_Mount();
+    return Data_Mount();
 }
 
 void Th07Data_Unmount(void)
 {
-    Files_SetPatches(nullptr);
+    Data_SetPatches(nullptr);
     NullHost_CloseFiles();
 }

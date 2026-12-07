@@ -8,7 +8,7 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/buttons.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/game.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"

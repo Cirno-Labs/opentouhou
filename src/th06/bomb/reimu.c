@@ -1,7 +1,7 @@
 #include "th06/anm.h"
 #include "th06/bomb.h"
-#include "th06/effect.h"
-#include "th06/item.h"
+#include "th06/effect_pool.h"
+#include "th06/item_pool.h"
 #include "th06/screen_effect.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -54,8 +54,9 @@ static void M_BurstOrb(BOMB *const bomb, const int32_t i)
 {
     BOMB_PART *const orb = &bomb->parts[i];
     BOMB_DAMAGE_BOX *const box = &bomb->damage_boxes[i];
-    Effect_Spawn((EFFECT_TYPE)(EFFECT_PARTICLE + 2), orb->pos, 8, COLOR_WHITE);
-    Effect_Spawn(EFFECT_SHOCKWAVE, orb->pos, 1, M_COLOR_SHOCKWAVE);
+    EffectPool_Spawn(
+        (EFFECT_TYPE)(EFFECT_PARTICLE + 2), orb->pos, 8, COLOR_WHITE);
+    EffectPool_Spawn(EFFECT_SHOCKWAVE, orb->pos, 1, M_COLOR_SHOCKWAVE);
     orb->state = 2;
     for (int32_t k = 0; k < M_ORB_SPRITES; k++) {
         bomb->vms[i * M_ORB_SPRITES + k].pending_interrupt = 1;
@@ -123,8 +124,9 @@ static void M_ReimuA(BOMB *const bomb)
         for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
             bomb->parts[i].state = 0;
         }
-        Item_CollectAll();
-        Effect_Spawn(EFFECT_SHOCKWAVE, bomb->player_pos, 1, M_COLOR_SHOCKWAVE);
+        ItemPool_CollectAll();
+        EffectPool_Spawn(
+            EFFECT_SHOCKWAVE, bomb->player_pos, 1, M_COLOR_SHOCKWAVE);
         bomb->clear_areas[8] = (BOMB_CLEAR_AREA) {
             bomb->player_pos.x,
             bomb->player_pos.y,
@@ -173,7 +175,7 @@ static void M_ReimuB(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 140;
         bomb->invulnerable_frames = 200;

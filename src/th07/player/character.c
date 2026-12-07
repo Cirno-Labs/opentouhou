@@ -4,7 +4,7 @@
 #include "th07/ascii.h"
 #include "th07/bomb.h"
 #include "th07/buttons.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
@@ -152,7 +152,7 @@ static void M_BreakBorder(void)
 {
     PLAYER *const player = &m_Player;
     M_EndEffect(&player->effects.border);
-    EFFECT *effect = Effect_SpawnReserved(
+    EFFECT *effect = EffectPool_SpawnReserved(
         EFFECT_BORDER, player->pos, M_SLOT_BORDER, COLOR_WHITE);
     ANM_VM *const vm = &effect->vm;
     Timer_Set(&vm->interp_time[ANM_INTERP_SCALE], 0);
@@ -167,7 +167,7 @@ static void M_BreakBorder(void)
     vm->color_to &= 0xffffffu;
     vm->int_vars[0] = M_BORDER_FADE_FRAMES;
     player->effects.border = effect;
-    Enemy_FailSpellCard();
+    EnemyPool_FailSpellCard();
     player->border_state = PLAYER_BORDER_NONE;
     player->state.value = PLAYER_INVULNERABLE;
     Timer_Set(&player->state.timer, M_AFTER_BORDER_FRAMES);
@@ -176,7 +176,7 @@ static void M_BreakBorder(void)
     Bomb_AddClearCircle(player->pos, 32.0f, 16.0f, 50, ITEM_BORDER_STAR);
     float angle = -MATH_PI;
     for (int32_t i = 0; i < M_BREAK_SPARKS; i++, angle += MATH_PI / 16.0f) {
-        effect = Effect_Spawn(EFFECT_DIVERGE, player->pos, 1, COLOR_WHITE);
+        effect = EffectPool_Spawn(EFFECT_DIVERGE, player->pos, 1, COLOR_WHITE);
         effect->axis.x = X87_Cos(angle);
         effect->axis.y = X87_Sin(angle);
     }
@@ -232,13 +232,13 @@ static void M_Graze(const VEC3 pos)
     }
     const VEC3 mid = Vec3_Scale(Vec3_Add(m_Player.pos, pos), 1.0f / 2.0f);
     if (border && !focused) {
-        Effect_Spawn(M_EFFECT_GRAZE, mid, 3, M_COLOR_GRAZE_BORDER);
+        EffectPool_Spawn(M_EFFECT_GRAZE, mid, 3, M_COLOR_GRAZE_BORDER);
     } else {
-        Effect_Spawn(M_EFFECT_GRAZE, mid, 1, COLOR_WHITE);
+        EffectPool_Spawn(M_EFFECT_GRAZE, mid, 1, COLOR_WHITE);
     }
     Session_AddRank(6);
     Sound_PlayEffect(SOUND_EFFECT_GRAZE);
-    Enemy_AddGrazeBonus(2500 + M_Cherry() / 1500 * 20);
+    EnemyPool_AddGrazeBonus(2500 + M_Cherry() / 1500 * 20);
     Session_AddScore(2000);
     if (border) {
         const int32_t gain = focused ? 30 : 80;
@@ -250,9 +250,9 @@ static void M_Graze(const VEC3 pos)
 static void M_Die(void)
 {
     Session_DrawChecksumKeys();
-    Effect_SpawnReserved(
+    EffectPool_SpawnReserved(
         EFFECT_SHOCKWAVE, m_Player.pos, M_SLOT_SHOCKWAVE, M_COLOR_SHOCKWAVE);
-    Effect_Spawn(M_EFFECT_DEATH, m_Player.pos, 16, COLOR_WHITE);
+    EffectPool_Spawn(M_EFFECT_DEATH, m_Player.pos, 16, COLOR_WHITE);
     m_Player.state.value = PLAYER_DYING;
     Timer_Set(&m_Player.state.timer, 0);
     Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
@@ -282,7 +282,7 @@ static float M_SlideT(const TIMER *const timer)
 
 static void M_StartFocusAura(void)
 {
-    m_Player.effects.focus = Effect_SpawnReserved(
+    m_Player.effects.focus = EffectPool_SpawnReserved(
         EFFECT_PLAYER_AURA, m_Player.pos, M_SLOT_FOCUS, COLOR_WHITE);
 }
 
@@ -607,8 +607,8 @@ static void M_StartBombAura(void)
     if (player->effects.bomb_aura != nullptr) {
         player->effects.bomb_aura->active = false;
     }
-    EFFECT *const effect =
-        Effect_SpawnReserved(EFFECT_SPELL_CIRCLE, player->pos, 0, COLOR_WHITE);
+    EFFECT *const effect = EffectPool_SpawnReserved(
+        EFFECT_SPELL_CIRCLE, player->pos, 0, COLOR_WHITE);
     ANM_VM *const vm = &effect->vm;
     Timer_Set(&vm->interp_time[ANM_INTERP_SCALE], 0);
     vm->interp_length[ANM_INTERP_SCALE] = player->state.timer.current;
@@ -644,7 +644,7 @@ static void M_StartBomb(void)
     Timer_Set(&player->state.timer, result.invulnerable_frames);
     M_StartBombAura();
     M_ApplyBomb(result);
-    Enemy_BombSpellCard();
+    EnemyPool_BombSpellCard();
     Session_SubRank(200);
     player->state.bomb_window += M_BOMB_WINDOW_GAIN;
     if (player->state.bomb_window > player->shot_type.bomb_window) {
@@ -754,7 +754,7 @@ static bool M_UpdateDying(PLAYER_RESULT *const result)
         if (player->state.bomb_window == 0) {
             Replay_MarkEvent(REPLAY_EVENT_DEATH);
             Session_SetPowerItemCombo(0);
-            Enemy_FailSpellCard();
+            EnemyPool_FailSpellCard();
             Session_AddDeaths(1);
             M_DropItems(result);
             Session_SubRank(1600);
@@ -1192,7 +1192,7 @@ void Player_StartBorder(void)
         player->effects.border->active = false;
     }
     M_EndEffect(&player->effects.bomb_aura);
-    EFFECT *const effect = Effect_SpawnReserved(
+    EFFECT *const effect = EffectPool_SpawnReserved(
         EFFECT_BORDER, player->pos, M_SLOT_BORDER, COLOR_WHITE);
     ANM_VM *const vm = &effect->vm;
     Timer_Set(&vm->interp_time[ANM_INTERP_SCALE], 0);

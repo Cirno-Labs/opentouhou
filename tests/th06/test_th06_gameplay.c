@@ -1,13 +1,13 @@
 #include "tests/chain_probe.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
-#include "th06/bullet.h"
+#include "th06/bullet_pool.h"
 #include "th06/buttons.h"
-#include "th06/effect.h"
+#include "th06/effect_pool.h"
 #include "th06/enemy.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
-#include "th06/item.h"
+#include "th06/item_pool.h"
 #include "th06/player.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"
@@ -49,7 +49,7 @@ static CHAIN_ELEM m_AfterElem;
 static CHAIN_STATUS (*m_BulletCalc)(void *arg);
 static CHAIN_STATUS (*m_BulletDraw)(void *arg);
 static int32_t m_ItemClears; // the item updates left that ask for a clear
-static char m_EventAtItemReset; // the last event before Item_Reset
+static char m_EventAtItemReset; // the last event before ItemPool_Reset
 
 // Holds or releases the buttons of mask, as a calc reads them.
 static void M_SetButton(const uint16_t mask, const bool down)
@@ -109,7 +109,7 @@ RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))
     return M_Register('P');
 }
 
-RESULT Bullet_Register(
+RESULT BulletPool_Register(
     CHAIN_STATUS (*const calc)(void *arg),
     CHAIN_STATUS (*const draw)(void *arg))
 {
@@ -118,34 +118,34 @@ RESULT Bullet_Register(
     return M_Register('B');
 }
 
-BULLET_DROPS Bullet_Update(void)
+BULLET_DROPS BulletPool_Update(void)
 {
     M_Event('u');
     return (BULLET_DROPS) {};
 }
 
-BULLET_DROPS Bullet_ClearAllToItems(void)
+BULLET_DROPS BulletPool_ClearAllToItems(void)
 {
     M_Event('c');
     return (BULLET_DROPS) {};
 }
 
-void Bullet_DrawLasers(void)
+void BulletPool_DrawLasers(void)
 {
     M_Event('z');
 }
 
-void Bullet_DrawBullets(void)
+void BulletPool_DrawBullets(void)
 {
     M_Event('x');
 }
 
-void Item_Reset(void)
+void ItemPool_Reset(void)
 {
     m_EventAtItemReset = m_EventCount > 0 ? m_Events[m_EventCount - 1] : '\0';
 }
 
-ITEM_RESULT Item_Update(void)
+ITEM_RESULT ItemPool_Update(void)
 {
     M_Event('i');
     const bool clear = m_ItemClears > 0;
@@ -153,27 +153,27 @@ ITEM_RESULT Item_Update(void)
     return (ITEM_RESULT) { .clear_bullets = clear };
 }
 
-void Item_SpawnDrops(const ITEM_DROP *const drops, const int32_t count)
+void ItemPool_SpawnDrops(const ITEM_DROP *const drops, const int32_t count)
 {
     M_Event('n');
 }
 
-void Item_Draw(void)
+void ItemPool_Draw(void)
 {
     M_Event('y');
 }
 
-RESULT Enemy_Register(void)
+RESULT EnemyPool_Register(void)
 {
     return M_Register('E');
 }
 
-RESULT Enemy_Load(void)
+RESULT EnemyPool_Load(void)
 {
     return M_Register('L');
 }
 
-RESULT Effect_Register(void)
+RESULT EffectPool_Register(void)
 {
     return M_Register('F');
 }
@@ -199,7 +199,7 @@ void Stage_Remove(void)
     M_Event('s');
 }
 
-void Bullet_Remove(void)
+void BulletPool_Remove(void)
 {
     M_Event('b');
 }
@@ -218,25 +218,25 @@ void Player_UpdateMove(void)
 {
 }
 
-void Item_DropDeathItems(const VEC3 pos, const bool last_life)
+void ItemPool_DropDeathItems(const VEC3 pos, const bool last_life)
 {
 }
 
-void Bullet_ClearAll(void)
+void BulletPool_ClearAll(void)
 {
 }
 
-void Enemy_Remove(void)
+void EnemyPool_Remove(void)
 {
     M_Event('e');
 }
 
-void Enemy_Free(void)
+void EnemyPool_Free(void)
 {
     M_Event('l');
 }
 
-void Effect_Remove(void)
+void EffectPool_Remove(void)
 {
     M_Event('f');
 }

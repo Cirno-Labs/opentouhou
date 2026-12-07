@@ -1,9 +1,9 @@
 #include "th07/enemy/ecl/vm.h"
 
 #include "th07/anm.h"
-#include "th07/bullet.h"
+#include "th07/bullet_pool.h"
 #include "th07/enemy/ecl/vars.h"
-#include "th07/enemy/manager.h"
+#include "th07/enemy/pool.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/session.h"
@@ -231,8 +231,8 @@ static void M_UpdateHiddenByBomb(ENEMY *const enemy)
     if (!enemy->flags.boss || g_Session->run.stage < M_STAGE_EXTRA) {
         return;
     }
-    if (Player_IsBombing() && g_Enemies->spell_card.state != ENEMY_SPELL_NONE
-        && g_Enemies->spell_card.index >= M_HIDDEN_SPELL_CARDS) {
+    if (Player_IsBombing() && g_EnemyPool->spell_card.state != ENEMY_SPELL_NONE
+        && g_EnemyPool->spell_card.index >= M_HIDDEN_SPELL_CARDS) {
         enemy->flags.hidden_by_bomb = true;
         enemy->bomb_hide_frames = 1;
     } else if (enemy->bomb_hide_frames > 0) {
@@ -431,7 +431,7 @@ restart:
             if (enemy->shots.timer.current >= enemy->shots.interval) {
                 enemy->shots.shooter.pos =
                     Vec3_Add(enemy->move.pos, enemy->shots.offset);
-                Bullet_FirePattern(&enemy->shots.shooter);
+                BulletPool_FirePattern(&enemy->shots.shooter);
                 Timer_Set(&enemy->shots.timer, 0);
             }
         }

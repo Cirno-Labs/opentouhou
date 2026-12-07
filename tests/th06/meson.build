@@ -72,16 +72,16 @@ th06_tests = {
     'th06/playfield': {'deps': [test_deps]},
     'th06/bomb': {
       'sources': th06_data + [
-        'fakes/effect.c',
+        'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
         'fakes/screen_effect.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th06/bullet': {
+    'th06/bullet_pool': {
       'sources': th06_data + [
         'fakes/gui.c',
         'fakes/gui_draw.c',
@@ -89,9 +89,9 @@ th06_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th06/item': {
+    'th06/item_pool': {
       'sources': th06_data + [
-        'fakes/bullet.c',
+        'fakes/bullet_pool.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
         'fakes/player.c',
@@ -101,11 +101,11 @@ th06_tests = {
     'th06/player': {
       'sources': th06_data + [
         'fakes/bomb.c',
-        'fakes/bullet.c',
-        'fakes/effect.c',
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/gui.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
@@ -127,12 +127,12 @@ th06_tests = {
         'ecl_builder.c',
         '../pbg3_builder.c',
         'th06_data.c',
-        'fakes/bullet.c',
-        'fakes/effect.c',
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
         'fakes/player.c',
         'fakes/stage.c',
       ],
@@ -141,21 +141,21 @@ th06_tests = {
     'th06/enemy': {
       'sources': th06_data + [
         'ecl_builder.c',
-        'fakes/bullet.c',
-        'fakes/effect.c',
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
         'fakes/player.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th06/effect': {'sources': th06_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
+    'th06/effect_pool': {'sources': th06_data, 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
     'th06/gui': {
       'sources': th06_data + ['fakes/stage.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
-    'th06/files': {
+    'th06/data': {
       'sources': [
         '../pbg3_builder.c',
         'th06_data.c',

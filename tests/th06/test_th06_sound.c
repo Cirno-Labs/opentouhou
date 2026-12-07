@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/th06_data.h"
-#include "th06/files.h"
+#include "th06/data.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
 

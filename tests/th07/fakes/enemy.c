@@ -1,4 +1,4 @@
-// Implements th07/enemy.h: shows fake_Enemies as g_Enemies, records the
+// Implements th07/enemy.h: shows fake_Enemies as g_EnemyPool, records the
 // calls in fake_Enemy and runs no enemies.
 #include "th07/enemy.h"
 
@@ -7,32 +7,32 @@
 
 #include <string.h>
 
-ENEMY_MANAGER fake_Enemies;
-const ENEMY_MANAGER *const g_Enemies = &fake_Enemies;
+ENEMY_POOL fake_Enemies;
+const ENEMY_POOL *const g_EnemyPool = &fake_Enemies;
 FAKE_ENEMY fake_Enemy;
 
 static ENEMY m_Enemy;
 
-RESULT Enemy_Register(void)
+RESULT EnemyPool_Register(void)
 {
     return fake_Enemy.on_register != nullptr ? fake_Enemy.on_register() : OK;
 }
 
-void Enemy_Remove(void)
+void EnemyPool_Remove(void)
 {
     if (fake_Enemy.on_remove != nullptr) {
         fake_Enemy.on_remove();
     }
 }
 
-RESULT Enemy_Load(void)
+RESULT EnemyPool_Load(void)
 {
     return fake_Enemy.on_load != nullptr //
         ? fake_Enemy.on_load()
         : EnemyEcl_Load();
 }
 
-void Enemy_Free(void)
+void EnemyPool_Free(void)
 {
     if (fake_Enemy.on_free != nullptr) {
         fake_Enemy.on_free();
@@ -41,7 +41,7 @@ void Enemy_Free(void)
     }
 }
 
-ENEMY *Enemy_Spawn(
+ENEMY *EnemyPool_Spawn(
     const int32_t sub, const VEC3 pos, const int32_t life, const int32_t item,
     const int32_t score, const bool mirrored)
 {
@@ -49,7 +49,7 @@ ENEMY *Enemy_Spawn(
     return &m_Enemy;
 }
 
-ENEMY *Enemy_SpawnWithVars(
+ENEMY *EnemyPool_SpawnWithVars(
     const int32_t sub, const VEC3 pos, const int32_t life, const int32_t item,
     const int32_t score, const ECL_VARS *const vars)
 {
@@ -72,7 +72,7 @@ void Enemy_FadeOutOrbits(ENEMY *const enemy)
     fake_Enemy.release_orbits_count++;
 }
 
-int32_t Enemy_ClearForBonus(const int32_t max_bonus, const int32_t start)
+int32_t EnemyPool_ClearForBonus(const int32_t max_bonus, const int32_t start)
 {
     fake_Enemy.clear_count++;
     fake_Enemy.clear_max_bonus = max_bonus;
@@ -80,7 +80,7 @@ int32_t Enemy_ClearForBonus(const int32_t max_bonus, const int32_t start)
     return 0;
 }
 
-void Enemy_StartSpellCard(
+void EnemyPool_StartSpellCard(
     const int32_t index, const int32_t bonus, const int32_t seconds)
 {
     fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
@@ -92,28 +92,28 @@ void Enemy_StartSpellCard(
     fake_Enemies.spell_card.bonus_step = bonus / seconds;
 }
 
-void Enemy_TickSpellCardBonus(const int32_t start_bonus, const bool keep)
+void EnemyPool_TickSpellCardBonus(const int32_t start_bonus, const bool keep)
 {
 }
 
-void Enemy_AddGrazeBonus(const int32_t bonus)
+void EnemyPool_AddGrazeBonus(const int32_t bonus)
 {
     fake_Enemies.spell_card.graze_bonus += bonus;
 }
 
-void Enemy_EndSpellCard(void)
+void EnemyPool_EndSpellCard(void)
 {
     fake_Enemies.spell_card.state = ENEMY_SPELL_NONE;
     Session_SetSpellCard(false);
 }
 
-void Enemy_FailSpellCard(void)
+void EnemyPool_FailSpellCard(void)
 {
     fake_Enemies.spell_card.bonus = 0;
     fake_Enemies.spell_card.capturable = false;
 }
 
-void Enemy_BombSpellCard(void)
+void EnemyPool_BombSpellCard(void)
 {
     fake_Enemies.spell_card.bonus = 0;
     fake_Enemies.spell_card.capturable = false;
@@ -121,7 +121,7 @@ void Enemy_BombSpellCard(void)
         fake_Enemies.spell_card.state != ENEMY_SPELL_NONE;
 }
 
-void Enemy_AssignBoss(const int32_t index, ENEMY *const enemy)
+void EnemyPool_AssignBoss(const int32_t index, ENEMY *const enemy)
 {
     fake_Enemies.bosses[index] = enemy;
 }

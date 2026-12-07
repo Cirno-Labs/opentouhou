@@ -3,7 +3,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/game.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -70,8 +70,8 @@ static void M_KeepDemos(void)
 
 static RESULT M_Init(void)
 {
-    MUST(Files_Mount());
-    Files_SetPatches(Host_GetPatches());
+    MUST(Data_Mount());
+    Data_SetPatches(Host_GetPatches());
     Translation_Init(Host_GetPatches(), &g_TranslationGame);
     if (Patch_ChangesGameplay(Host_GetPatches())) {
         LOG_INFO("The patches change gameplay, so replays are not saved");
@@ -150,8 +150,8 @@ const GAME_DESC g_GameDesc = {
     .load_settings = Settings_Load,
     .save_settings = Settings_Save,
     .patch_game = &g_PatchGame,
-    .data_files = g_FilesData,
-    .data_file_count = FILES_DATA_COUNT,
+    .data_files = g_DataArchives,
+    .data_file_count = DATA_ARCHIVE_COUNT,
     .init = M_Init,
     .tick = M_Tick,
     .shutdown = M_Shutdown,

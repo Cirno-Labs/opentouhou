@@ -3,7 +3,7 @@
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"

@@ -1,8 +1,8 @@
 #include "th06/anm.h"
-#include "th06/effect.h"
+#include "th06/effect_pool.h"
 #include "th06/enemy/ecl/vars.h"
-#include "th06/enemy/manager.h"
-#include "th06/item.h"
+#include "th06/enemy/pool.h"
+#include "th06/item_pool.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/stage.h"
@@ -36,7 +36,7 @@ ECL_STEP EnemyEcl_Spawn(
     pos.x = EnemyEcl_GetFloatOperand(enemy, &pos.x);
     pos.y = EnemyEcl_GetFloatOperand(enemy, &pos.y);
     pos.z = EnemyEcl_GetFloatOperand(enemy, &pos.z);
-    Enemy_Spawn(
+    EnemyPool_Spawn(
         instr->args[0], pos, EnemyEcl_GetArgShort(instr, 8),
         EnemyEcl_GetArgShort(instr, 9), instr->args[5]);
     return ECL_STEP_NEXT;
@@ -49,7 +49,7 @@ ECL_STEP EnemyEcl_AddOrbit(
         instr->args[0] >= 0
         && instr->args[0] < (int32_t)ARRAY_SIZE(m_OrbitColors));
     ASSERT(enemy->orbits.count >= 0 && enemy->orbits.count < ENEMY_ORBIT_COUNT);
-    EFFECT *const effect = Effect_Spawn(
+    EFFECT *const effect = EffectPool_Spawn(
         EFFECT_ORBIT, enemy->move.pos, 1, m_OrbitColors[instr->args[0]]);
     enemy->orbits.effects[enemy->orbits.count] = effect;
     effect->axis = EnemyEcl_GetArgVec3(instr, 1);
@@ -67,9 +67,10 @@ ECL_STEP EnemyEcl_DropItems(
         pos.x += Random_F32InRange(144.0f) - 72.0f;
         pos.y += Random_F32InRange(144.0f) - 72.0f;
         if (g_Session->player.power < 0x80) {
-            Item_Spawn(pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
+            ItemPool_Spawn(
+                pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
         } else {
-            Item_Spawn(pos, ITEM_POINT, ITEM_FALLING);
+            ItemPool_Spawn(pos, ITEM_POINT, ITEM_FALLING);
         }
     }
     return ECL_STEP_NEXT;
@@ -113,7 +114,7 @@ ECL_STEP EnemyEcl_PlaySound(
 ECL_STEP EnemyEcl_SpawnEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Effect_Spawn(
+    EffectPool_Spawn(
         (EFFECT_TYPE)instr->args[0], enemy->move.pos, instr->args[1],
         (uint32_t)instr->args[2]);
     return ECL_STEP_NEXT;
@@ -122,7 +123,7 @@ ECL_STEP EnemyEcl_SpawnEffect(
 ECL_STEP EnemyEcl_DropItem(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Item_Spawn(enemy->move.pos, (ITEM_TYPE)instr->args[0], ITEM_FALLING);
+    ItemPool_Spawn(enemy->move.pos, (ITEM_TYPE)instr->args[0], ITEM_FALLING);
     return ECL_STEP_NEXT;
 }
 
@@ -136,7 +137,7 @@ ECL_STEP EnemyEcl_ResumeStage(
 ECL_STEP EnemyEcl_KillAll(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Enemy_KillAll();
+    EnemyPool_KillAll();
     return ECL_STEP_NEXT;
 }
 

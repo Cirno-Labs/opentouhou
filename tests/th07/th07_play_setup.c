@@ -6,13 +6,13 @@
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/bullet.h"
-#include "th07/effect.h"
+#include "th07/bullet_pool.h"
+#include "th07/data.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy.h"
-#include "th07/files.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -47,7 +47,7 @@ static void M_AddScript(
     AnmBuilder_End(anm, index);
 }
 
-// Writes etama.anm as th07/bullet's test does.
+// Writes etama.anm as th07/bullet_pool's test does.
 static void M_WriteEtama(void)
 {
     static ANM_BUILDER builder;
@@ -93,15 +93,15 @@ static void M_WriteOneSprite(const char *const name)
 // Runs the bullets and spawns their drops, as the game manager does.
 static CHAIN_STATUS M_CalcBullets(void *const arg)
 {
-    const BULLET_DROPS drops = Bullet_Update();
-    Item_SpawnDrops(drops.drops, drops.count);
+    const BULLET_DROPS drops = BulletPool_Update();
+    ItemPool_SpawnDrops(drops.drops, drops.count);
     return CHAIN_CONTINUE;
 }
 
 static CHAIN_STATUS M_DrawBullets(void *const arg)
 {
-    Bullet_DrawLasers();
-    Bullet_DrawBullets();
+    BulletPool_DrawLasers();
+    BulletPool_DrawBullets();
     return CHAIN_CONTINUE;
 }
 
@@ -141,9 +141,9 @@ const char *PlaySetup_SetUp(const char *const case_name, const uint16_t seed)
     Session_SetStageCleared(false);
     GameTime_Resume();
     ASSERT(Result_Log(
-        Bullet_Register(M_CalcBullets, M_DrawBullets), LOG_LEVEL_ERROR));
-    ASSERT(Result_Log(Effect_Register(), LOG_LEVEL_ERROR));
-    ASSERT(Result_Log(Enemy_Register(), LOG_LEVEL_ERROR));
+        BulletPool_Register(M_CalcBullets, M_DrawBullets), LOG_LEVEL_ERROR));
+    ASSERT(Result_Log(EffectPool_Register(), LOG_LEVEL_ERROR));
+    ASSERT(Result_Log(EnemyPool_Register(), LOG_LEVEL_ERROR));
     for (int32_t i = 0x2ab; i <= 0x304; i++) {
         Anm_SetScriptEntry(i, Anm_GetScript(0x2dc));
     }

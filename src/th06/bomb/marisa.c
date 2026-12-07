@@ -1,6 +1,6 @@
 #include "th06/anm.h"
 #include "th06/bomb.h"
-#include "th06/item.h"
+#include "th06/item_pool.h"
 #include "th06/playfield.h"
 #include "th06/screen_effect.h"
 #include "th06/session.h"
@@ -25,7 +25,7 @@ static void M_MarisaA(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 250;
         bomb->invulnerable_frames = 300;
@@ -72,7 +72,7 @@ static void M_MarisaB(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 300;
         bomb->invulnerable_frames = 360;

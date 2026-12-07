@@ -3,7 +3,7 @@
 #include "tests/test.h"
 #include "tests/th06/fakes/fake.h"
 #include "th06/buttons.h"
-#include "th06/files.h"
+#include "th06/data.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/playfield.h"
@@ -31,7 +31,7 @@ static CHAIN_ELEM m_InputElem;
 static CHAIN_ELEM m_ObserverElem;
 static BUTTONS_SAMPLE m_Input;
 
-RESULT Files_Load(const char *const path, READER *const out)
+RESULT Data_Load(const char *const path, READER *const out)
 {
     m_Loads++;
     Reader_OpenBuffer(out, m_Bytes, m_Size, nullptr);

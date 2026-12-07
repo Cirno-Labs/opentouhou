@@ -15,9 +15,9 @@ th07_test_libs = [
   core_image_lib, test_fonts_lib,
 ]
 th07_gui_fakes = [
-  'fakes/bullet.c',
+  'fakes/bullet_pool.c',
   'fakes/enemy.c',
-  'fakes/item.c',
+  'fakes/item_pool.c',
   'fakes/player.c',
   'fakes/replay.c',
   'fakes/saves.c',
@@ -30,7 +30,7 @@ th07_play_fakes = [
   'fakes/ascii.c',
   'fakes/gui.c',
   'fakes/gui_draw.c',
-  'fakes/item.c',
+  'fakes/item_pool.c',
   'fakes/player.c',
   'fakes/replay.c',
   'fakes/saves.c',
@@ -110,13 +110,13 @@ th07_tests = {
     'th07/gameplay': {
       'sources': [
         'fakes/ascii.c',
-        'fakes/bullet.c',
-        'fakes/effect.c',
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/enemy_ecl_file.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
         'fakes/player.c',
         'fakes/playfield.c',
         'fakes/replay.c',
@@ -213,8 +213,8 @@ th07_tests = {
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th07/files': {'sources': ['th07_data.c'], 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
-    'th07/effect': {
+    'th07/data': {'sources': ['th07_data.c'], 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
+    'th07/effect_pool': {
       'sources': th07_data + [
         'fakes/player.c',
         'fakes/stage.c',
@@ -224,12 +224,12 @@ th07_tests = {
     'th07/player_shot_type': {'sources': ['th07_data.c'], 'env': ['TEST_DIR']},
     'th07/bomb': {
       'sources': th07_data + [
-        'fakes/bullet.c',
-        'fakes/effect.c',
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
         'fakes/playfield.c',
         'fakes/replay.c',
         'fakes/scene.c',
@@ -238,11 +238,11 @@ th07_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th07/item': {
+    'th07/item_pool': {
       'sources': th07_data + [
         'fakes/ascii.c',
-        'fakes/bullet.c',
-        'fakes/effect.c',
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
@@ -255,13 +255,13 @@ th07_tests = {
     'th07/enemy': {
       'sources': th07_data + [
         'fakes/ascii.c',
-        'fakes/bullet.c',
-        'fakes/effect.c',
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/enemy_ecl.c',
         'fakes/enemy_ecl_file.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
         'fakes/player.c',
         'fakes/playfield.c',
         'fakes/replay.c',
@@ -287,22 +287,22 @@ th07_tests = {
     'th07/player': {
       'sources': th07_data + [
         'fakes/bomb.c',
-        'fakes/bullet.c',
-        'fakes/effect.c',
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/gui.c',
         'fakes/gui_draw.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
         'fakes/replay.c',
         'fakes/scene.c',
         'fakes/stage.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th07/bullet': {
+    'th07/bullet_pool': {
       'sources': th07_data + [
         'fakes/ascii.c',
-        'fakes/item.c',
+        'fakes/item_pool.c',
         'fakes/player.c',
         'fakes/scene.c',
         'fakes/sound.c',
@@ -312,7 +312,7 @@ th07_tests = {
     'th07/player_shots': {'sources': [
       '../gfx_recorder.c',
       'fakes/bomb.c',
-      'fakes/effect.c',
+      'fakes/effect_pool.c',
       'fakes/gui.c',
       'fakes/gui_draw.c',
     ]},

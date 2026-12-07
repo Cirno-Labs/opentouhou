@@ -1,34 +1,34 @@
-// Implements th06/enemy.h: shows fake_Enemies as g_Enemies, records the
+// Implements th06/enemy.h: shows fake_Enemies as g_EnemyPool, records the
 // calls in fake_Enemy and runs no enemies.
 #include "th06/enemy.h"
 
 #include "tests/th06/fakes/fake.h"
 #include "th06/enemy/ecl/file.h"
 
-ENEMY_MANAGER fake_Enemies;
-const ENEMY_MANAGER *const g_Enemies = &fake_Enemies;
+ENEMY_POOL fake_Enemies;
+const ENEMY_POOL *const g_EnemyPool = &fake_Enemies;
 FAKE_ENEMY fake_Enemy;
 
-RESULT Enemy_Register(void)
+RESULT EnemyPool_Register(void)
 {
     return OK;
 }
 
-void Enemy_Remove(void)
+void EnemyPool_Remove(void)
 {
 }
 
-RESULT Enemy_Load(void)
+RESULT EnemyPool_Load(void)
 {
     return EnemyEcl_Load();
 }
 
-void Enemy_Free(void)
+void EnemyPool_Free(void)
 {
     EnemyEcl_Free();
 }
 
-ENEMY *Enemy_Spawn(
+ENEMY *EnemyPool_Spawn(
     const int32_t sub, const VEC3 pos, const int16_t life, const int16_t item,
     const int32_t score)
 {
@@ -52,12 +52,12 @@ void Enemy_FadeOutOrbits(ENEMY *const enemy)
     fake_Enemy.release_orbits_count++;
 }
 
-void Enemy_KillAll(void)
+void EnemyPool_KillAll(void)
 {
     fake_Enemy.kill_all_count++;
 }
 
-void Enemy_StartSpellCard(const int32_t index, const int32_t bonus)
+void EnemyPool_StartSpellCard(const int32_t index, const int32_t bonus)
 {
     fake_Enemies.spell_card.capturable = true;
     fake_Enemies.spell_card.state = ENEMY_SPELL_RUNNING;
@@ -65,24 +65,24 @@ void Enemy_StartSpellCard(const int32_t index, const int32_t bonus)
     fake_Enemies.spell_card.bonus = bonus;
 }
 
-void Enemy_EndSpellCard(void)
+void EnemyPool_EndSpellCard(void)
 {
     fake_Enemies.spell_card.state = ENEMY_SPELL_NONE;
 }
 
-void Enemy_FailSpellCard(void)
+void EnemyPool_FailSpellCard(void)
 {
     fake_Enemies.spell_card.capturable = false;
 }
 
-void Enemy_BombSpellCard(void)
+void EnemyPool_BombSpellCard(void)
 {
     fake_Enemies.spell_card.capturable = false;
     fake_Enemies.spell_card.bombed =
         fake_Enemies.spell_card.state != ENEMY_SPELL_NONE;
 }
 
-void Enemy_AssignBoss(const int32_t index, ENEMY *const enemy)
+void EnemyPool_AssignBoss(const int32_t index, ENEMY *const enemy)
 {
     fake_Enemies.bosses[index] = enemy;
 }

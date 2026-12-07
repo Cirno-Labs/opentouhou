@@ -3,7 +3,7 @@
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/buttons.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
@@ -37,7 +37,7 @@ static int32_t m_StageGenerated;
 static uint16_t m_StageSeed;
 static int32_t m_ReplayGenerated;
 static uint16_t m_ReplaySeed;
-static char m_EventAtItemReset; // the last event before Item_Reset
+static char m_EventAtItemReset; // the last event before ItemPool_Reset
 static int32_t m_AfterCalls;
 static SCENE_EVENT_START_ARGS m_Start;
 static CHAIN_ELEM m_AfterElem;

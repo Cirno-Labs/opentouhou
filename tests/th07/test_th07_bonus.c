@@ -4,7 +4,7 @@
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/playfield.h"
 #include "th07/scenes/bonus.h"
 #include "th07/session.h"

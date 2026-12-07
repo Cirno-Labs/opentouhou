@@ -1,6 +1,6 @@
 #include "th06/anm/texture.h"
 
-#include "th06/files.h"
+#include "th06/data.h"
 
 #include "core/base/assert.h"
 #include "core/host.h"
@@ -48,7 +48,7 @@ static RESULT M_Decode(
     const RESULT result = Image_Decode(&reader, &g_HeapAllocator, out);
     Reader_Close(&reader);
     MUST(result);
-    if (color_key != 0 && !Files_IsPatched(path)) {
+    if (color_key != 0 && !Data_IsPatched(path)) {
         Image_ColorKey(out, color_key & 0xffffff);
     }
     return OK;
@@ -207,7 +207,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
         FAIL_IF(
             memchr(alpha, '\0', Reader_Size(reader) - alpha_offset) == nullptr,
             "Unterminated ANM alpha image name");
-        if (!Files_IsPatched(name) || Files_IsPatched(alpha)) {
+        if (!Data_IsPatched(name) || Data_IsPatched(alpha)) {
             MUST(Anm_LoadTextureAlpha(slot, alpha, format, color_key));
         }
     }

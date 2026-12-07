@@ -2,13 +2,13 @@
 
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/bullet.h"
+#include "th07/bullet_pool.h"
 #include "th07/buttons.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -46,13 +46,13 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
         Session_SetOutOfLives(true);
     }
     if (result.collect_items) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
     }
     if (result.drop_items) {
-        Item_DropDeathItems(result.drop_pos, result.last_life);
+        ItemPool_DropDeathItems(result.drop_pos, result.last_life);
     }
     if (result.clear_bullets) {
-        Bullet_ClearAll();
+        BulletPool_ClearAll();
     }
     Player_UpdateMove();
     return CHAIN_CONTINUE;
@@ -62,21 +62,21 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
 // chain, clearing the bullets whenever the items ask for it.
 static CHAIN_STATUS M_CalcBullets(void *const arg)
 {
-    while (Item_Update().clear_bullets) {
-        const BULLET_DROPS drops = Bullet_ClearAllToItems();
-        Item_SpawnDrops(drops.drops, drops.count);
+    while (ItemPool_Update().clear_bullets) {
+        const BULLET_DROPS drops = BulletPool_ClearAllToItems();
+        ItemPool_SpawnDrops(drops.drops, drops.count);
     }
-    const BULLET_DROPS drops = Bullet_Update();
-    Item_SpawnDrops(drops.drops, drops.count);
+    const BULLET_DROPS drops = BulletPool_Update();
+    ItemPool_SpawnDrops(drops.drops, drops.count);
     return CHAIN_CONTINUE;
 }
 
 // Draws the items between the lasers and the bullets.
 static CHAIN_STATUS M_DrawBullets(void *const arg)
 {
-    Bullet_DrawLasers();
-    Item_Draw();
-    Bullet_DrawBullets();
+    BulletPool_DrawLasers();
+    ItemPool_Draw();
+    BulletPool_DrawBullets();
     return CHAIN_CONTINUE;
 }
 
@@ -217,11 +217,11 @@ static RESULT M_StartStage(void)
     }
     Session_SetRngSeed(g_Random->seed);
     MUST(Stage_Register(), "stage background");
-    MUST(Bullet_Register(M_CalcBullets, M_DrawBullets), "bullets");
-    Item_Reset();
-    MUST(Enemy_Register(), "enemies");
-    MUST(Enemy_Load(), "enemy scripts");
-    MUST(Effect_Register(), "effects");
+    MUST(BulletPool_Register(M_CalcBullets, M_DrawBullets), "bullets");
+    ItemPool_Reset();
+    MUST(EnemyPool_Register(), "enemies");
+    MUST(EnemyPool_Load(), "enemy scripts");
+    MUST(EffectPool_Register(), "effects");
     MUST(Gui_Register(M_CalcGui), "interface");
     MUST(Gui_RegisterDraw(), "interface");
     if (!g_Session->run.in_replay) {
@@ -254,11 +254,11 @@ static void M_EndStage(void)
 {
     Sound_StopMusic();
     Stage_Remove();
-    Bullet_Remove();
+    BulletPool_Remove();
     Player_Remove();
-    Enemy_Remove();
-    Enemy_Free();
-    Effect_Remove();
+    EnemyPool_Remove();
+    EnemyPool_Free();
+    EffectPool_Remove();
     Gui_Remove();
     Gui_RemoveDraw();
     Replay_EndStage();
@@ -309,7 +309,7 @@ static bool M_DropsSlowMode(void)
 {
     m_Gameplay.calc_dropped = false;
     m_Gameplay.drop_frames++;
-    const int32_t bullets = Bullet_Count();
+    const int32_t bullets = BulletPool_Count();
     const uint32_t frames = m_Gameplay.drop_frames;
     if ((bullets >= 320 && frames % 3 == 0)
         || (bullets < 320 && bullets >= 224 && frames % 4 == 0)

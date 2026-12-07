@@ -1,7 +1,7 @@
 #include "th07/anm.h"
 #include "th07/bomb.h"
 #include "th07/game_time.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -45,7 +45,7 @@ static void M_MarisaA(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 200;
         bomb->invulnerable_frames = 250;
@@ -115,7 +115,7 @@ static void M_MarisaAFocused(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 260;
         bomb->invulnerable_frames = 310;
@@ -171,7 +171,7 @@ static void M_MarisaB(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         bomb->start_pos = bomb->player_pos;
         Bomb_ShowName();
         bomb->duration = 300;
@@ -234,7 +234,7 @@ static void M_MarisaBFocused(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 340;
         bomb->invulnerable_frames = 390;

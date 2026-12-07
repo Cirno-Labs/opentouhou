@@ -1,10 +1,10 @@
 #include "th06/anm.h"
-#include "th06/bullet.h"
-#include "th06/effect.h"
+#include "th06/bullet_pool.h"
+#include "th06/effect_pool.h"
 #include "th06/enemy/ecl/vm.h"
-#include "th06/enemy/manager.h"
+#include "th06/enemy/pool.h"
 #include "th06/game_time.h"
-#include "th06/item.h"
+#include "th06/item_pool.h"
 #include "th06/player.h"
 #include "th06/session.h"
 #include "th06/sound.h"
@@ -51,8 +51,8 @@ static bool M_IsShown(const BULLET *const bullet)
 static void M_FreezeBullets(ENEMY *const enemy, const int32_t *const arg)
 {
     const int32_t choice = M_FuncArg(arg);
-    Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
-    Bullet_StopAll(choice);
+    EffectPool_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
+    BulletPool_StopAll(choice);
 }
 
 static void M_ShootFromRandomPoint(ENEMY *const enemy, const int32_t *const arg)
@@ -65,7 +65,7 @@ static void M_ShootFromRandomPoint(ENEMY *const enemy, const int32_t *const arg)
     range *= 0.75f;
     shooter->pos.y =
         Random_F32InRange(range) + enemy->move.pos.y - range / 2.0f;
-    Bullet_FirePattern(shooter);
+    BulletPool_FirePattern(shooter);
 }
 
 // Every sixth frame until int_vars[2] reaches int_vars[3], fires five
@@ -111,7 +111,7 @@ static void M_StarPattern(ENEMY *const enemy, const int32_t *const arg)
             shooter->pos = Vec3_Add(center, from);
             const float speed = shooter->speed1;
             shooter->speed1 += Random_F32InRange(shooter->speed2);
-            Bullet_FirePattern(shooter);
+            BulletPool_FirePattern(shooter);
             shooter->speed1 = speed;
             shooter->angle1 -= 0.5235988f * progress;
         }
@@ -135,12 +135,12 @@ static void M_FreezeOrSendOff(ENEMY *const enemy, const int32_t *const arg)
 {
     const int32_t mode = M_FuncArg(arg);
     if (mode < 2) {
-        Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
+        EffectPool_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
         GameTime_Freeze((int8_t)mode != 0);
     } else if (g_Session->run.difficulty <= DIFFICULTY_NORMAL) {
-        Bullet_SendOffLarge(14, 2.3561945f, MATH_QUARTER_PI);
+        BulletPool_SendOffLarge(14, 2.3561945f, MATH_QUARTER_PI);
     } else {
-        Bullet_SendOffLarge(52, MATH_TWO_PI, 0.0f);
+        BulletPool_SendOffLarge(52, MATH_TWO_PI, 0.0f);
     }
     enemy->script.state.int_vars[2] = 0;
 }
@@ -188,7 +188,7 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
                 shooter.angle1 = angle;
             }
             shooter.color = 3;
-            Bullet_FirePattern(&shooter);
+            BulletPool_FirePattern(&shooter);
         }
         Sound_PlayEffect(SOUND_EFFECT_SHOT_0);
     }
@@ -197,8 +197,8 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
 
 static void M_SpawnSpark(const VEC3 pos, const int32_t k)
 {
-    EFFECT *const effect =
-        Effect_Spawn(EFFECT_SPARK, pos, 1, COLOR_ARGB(0xff, 0x30, 0x30, 0xff));
+    EFFECT *const effect = EffectPool_Spawn(
+        EFFECT_SPARK, pos, 1, COLOR_ARGB(0xff, 0x30, 0x30, 0xff));
     effect->velocity.x = (Random_F32() * 40.0f - 20.0f) / 60.0f;
     effect->velocity.y = 8.0f * (float)k / 60.0f - 0.26666668f;
     effect->velocity.z = 0.0f;
@@ -292,10 +292,10 @@ static void M_TwoRingShots(ENEMY *const enemy, const int32_t *const arg)
                     shooter.laser_end_hit_frames = 16;
                     shooter.flags = BULLET_FLAG_SPAWN_1;
                     shooter.aim = BULLET_AIM_FAN;
-                    Bullet_SpawnLaser(&shooter);
+                    BulletPool_SpawnLaser(&shooter);
                 } else {
                     enemy->shots.shooter.pos = shooter.pos;
-                    Bullet_FirePattern(&enemy->shots.shooter);
+                    BulletPool_FirePattern(&enemy->shots.shooter);
                 }
                 at[i].x += X87_Cos(angle) * radius;
                 at[i].y += X87_Sin(angle) * radius;
@@ -314,7 +314,7 @@ static void M_ShootFromLargeBullets(
     int32_t count = 0;
     BULLET_SHOOTER shooter = {};
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (!M_IsShown(bullet) || !Bullet_IsLarge(bullet)) {
             continue;
         }
@@ -327,7 +327,7 @@ static void M_ShootFromLargeBullets(
         shooter.rows = 1;
         shooter.flags = BULLET_FLAG_SPAWN_3;
         shooter.aim = BULLET_AIM_FAN;
-        Bullet_FirePattern(&shooter);
+        BulletPool_FirePattern(&shooter);
         count++;
     }
     enemy->script.state.int_vars[3] = count;
@@ -336,8 +336,8 @@ static void M_ShootFromLargeBullets(
 static void M_SwirlStoppedBullets(ENEMY *const enemy, const int32_t *const arg)
 {
     const float base = Random_F32InRange(MATH_TWO_PI) - MATH_PI;
-    Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
-    Bullet_SwirlStopped(enemy->move.pos, base);
+    EffectPool_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
+    BulletPool_SwirlStopped(enemy->move.pos, base);
 }
 
 // Is like M_SwirlStoppedBullets, each bullet accelerating in a random
@@ -346,8 +346,8 @@ static void M_ScatterStoppedBullets(
     ENEMY *const enemy, const int32_t *const arg)
 {
     Random_F32InRange(MATH_TWO_PI);
-    Effect_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
-    Bullet_ScatterStopped();
+    EffectPool_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
+    BulletPool_ScatterStopped();
 }
 
 // Runs M_SparkCircle while the enemy has life. A bomb makes the enemy
@@ -386,7 +386,7 @@ static void M_ShootFromLasers(ENEMY *const enemy, const int32_t *const arg)
             shooter->pos = (VEC3) { 64.0f, 0.0f, 0.0f };
             Angle_Rotate2D(&shooter->pos, &shooter->pos, laser->angle);
             shooter->pos = Vec3_Add(shooter->pos, enemy->move.pos);
-            Bullet_FirePattern(shooter);
+            BulletPool_FirePattern(shooter);
         }
     }
 }
@@ -408,7 +408,7 @@ static void M_ArenaCircleShots(ENEMY *const enemy, const int32_t *const arg)
             shooter.pos.x += 192.0f;
             shooter.pos.y += 224.0f;
             shooter.angle1 = angle + state->float_vars[1];
-            Bullet_FirePattern(&shooter);
+            BulletPool_FirePattern(&shooter);
         }
     }
     state->int_vars[3]++;
@@ -432,7 +432,7 @@ static void M_ShootAlongLasers(ENEMY *const enemy, const int32_t *const arg)
                 s * r + laser->pos.y,
                 0.0f,
             };
-            Bullet_FirePattern(&enemy->shots.shooter);
+            BulletPool_FirePattern(&enemy->shots.shooter);
             r += 48.0f;
         }
         enemy->script.state.int_vars[3]++;
@@ -446,7 +446,7 @@ static void M_ShootAlongLasers(ENEMY *const enemy, const int32_t *const arg)
 static void M_BurstAroundLargeBullets(
     ENEMY *const enemy, const int32_t *const arg)
 {
-    const int32_t count = Bullet_BurstAroundLarge(enemy->move.pos);
+    const int32_t count = BulletPool_BurstAroundLarge(enemy->move.pos);
     M_SparksAndBombShield(enemy, arg);
     enemy->script.state.int_vars[3] = count;
 }

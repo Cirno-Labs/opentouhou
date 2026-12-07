@@ -7,12 +7,12 @@
 
 #include "th07/ascii.h"
 #include "th07/bomb.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy.h"
 #include "th07/enemy/ecl/file.h"
 #include "th07/enemy/ecl/vm.h"
 #include "th07/gui.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/replay.h"
@@ -76,11 +76,11 @@ typedef struct {
     int32_t clear_to_items_count;
     int32_t clear_with_bonus_count;
     int32_t clear_max_bonus;
-    // What Bullet_ClearAllWithBonus and Bullet_Count return.
+    // What BulletPool_ClearAllWithBonus and BulletPool_Count return.
     int32_t bonus;
     int32_t count;
     int32_t stop_count;
-    // Hold the callbacks of the chain slots that Bullet_Register takes.
+    // Hold the callbacks of the chain slots that BulletPool_Register takes.
     CHAIN_STATUS (*calc)(void *arg);
     CHAIN_STATUS (*draw)(void *arg);
     RESULT (*on_register)(void);
@@ -117,7 +117,7 @@ typedef struct {
     // The effect each spawn returns.
     EFFECT effects[FAKE_MAX_CALLS];
     int32_t spawn_count;
-    // Effect_SpawnReserved starts reserved[slot] with a fresh script and
+    // EffectPool_SpawnReserved starts reserved[slot] with a fresh script and
     // records its type.
     EFFECT reserved[EFFECT_RESERVED_COUNT];
     EFFECT_TYPE reserved_types[EFFECT_RESERVED_COUNT];
@@ -182,7 +182,8 @@ typedef struct {
     int32_t death_drop_count;
     VEC3 death_drop_pos;
     bool death_drop_last_life;
-    int32_t clears_to_ask; // the next Item_Update calls that ask for a clear
+    int32_t
+        clears_to_ask; // the next ItemPool_Update calls that ask for a clear
     void (*on_reset)(void);
     void (*on_update)(void);
     void (*on_spawn_drops)(void);
@@ -337,14 +338,14 @@ typedef struct {
 extern FAKE_ASCII fake_Ascii;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
-// The bullets behind g_Bullets, which tests fill.
-extern BULLET_MANAGER fake_Bullets;
+// The bullets behind g_BulletPool, which tests fill.
+extern BULLET_POOL fake_Bullets;
 extern FAKE_ECL_FILE fake_EclFile;
 extern FAKE_ECL fake_Ecl;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_ENEMY fake_Enemy;
-// What g_Enemies shows.
-extern ENEMY_MANAGER fake_Enemies;
+// What g_EnemyPool shows.
+extern ENEMY_POOL fake_Enemies;
 extern FAKE_GAMEPLAY fake_Gameplay;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.

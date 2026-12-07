@@ -1,8 +1,8 @@
-#include "th06/bullet.h"
+#include "th06/bullet_pool.h"
 #include "th06/enemy/ecl/vars.h"
-#include "th06/enemy/manager.h"
+#include "th06/enemy/pool.h"
 #include "th06/gui.h"
-#include "th06/item.h"
+#include "th06/item_pool.h"
 #include "th06/progress.h"
 #include "th06/saves.h"
 #include "th06/session.h"
@@ -33,9 +33,9 @@ ECL_STEP EnemyEcl_StartSpellCard(
         Translation_GetSpellName(EnemyEcl_GetArgShort(instr, 1), instr->text));
     const int32_t index = EnemyEcl_GetArgShort(instr, 1);
     ASSERT(index >= 0 && index < ECL_SPELL_CARD_COUNT);
-    Enemy_StartSpellCard(index, m_SpellCardBonuses[index]);
-    const BULLET_DROPS drops = Bullet_ClearAllToItems();
-    Item_SpawnDrops(drops.drops, drops.count);
+    EnemyPool_StartSpellCard(index, m_SpellCardBonuses[index]);
+    const BULLET_DROPS drops = BulletPool_ClearAllToItems();
+    ItemPool_SpawnDrops(drops.drops, drops.count);
     Stage_StartSpellCard();
     enemy->shots.rank_speed_low = -0.5f;
     enemy->shots.rank_speed_high = 0.5f;
@@ -44,30 +44,32 @@ ECL_STEP EnemyEcl_StartSpellCard(
     enemy->shots.rank_rows_low = 0;
     enemy->shots.rank_rows_high = 0;
     Progress_AddSpellCardAttempt(
-        g_Enemies->spell_card.index, instr->text, g_Enemies->spell_card.bonus);
+        g_EnemyPool->spell_card.index, instr->text,
+        g_EnemyPool->spell_card.bonus);
     return ECL_STEP_NEXT;
 }
 
 ECL_STEP EnemyEcl_EndSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    if (g_Enemies->spell_card.state != ENEMY_SPELL_NONE) {
+    if (g_EnemyPool->spell_card.state != ENEMY_SPELL_NONE) {
         Gui_EndSpellCardName();
-        if (g_Enemies->spell_card.state == ENEMY_SPELL_RUNNING) {
-            const BULLET_DROPS drops = Bullet_ClearAllWithBonus(0x3200, true);
-            Item_SpawnDrops(drops.drops, drops.count);
-            if (g_Enemies->spell_card.capturable) {
-                const int32_t bonus = g_Enemies->spell_card.bonus
-                    + g_Enemies->spell_card.bonus * g_Gui->boss.seconds / 10;
+        if (g_EnemyPool->spell_card.state == ENEMY_SPELL_RUNNING) {
+            const BULLET_DROPS drops =
+                BulletPool_ClearAllWithBonus(0x3200, true);
+            ItemPool_SpawnDrops(drops.drops, drops.count);
+            if (g_EnemyPool->spell_card.capturable) {
+                const int32_t bonus = g_EnemyPool->spell_card.bonus
+                    + g_EnemyPool->spell_card.bonus * g_Gui->boss.seconds / 10;
                 Gui_ShowSpellCardBonus(bonus);
                 Session_AddScore(bonus);
                 Progress_AddSpellCardCapture(
-                    g_Enemies->spell_card.index,
+                    g_EnemyPool->spell_card.index,
                     g_Session->run.character * 2 + g_Session->run.shot_type);
                 Session_AddSpellCardCapture();
             }
         }
-        Enemy_EndSpellCard();
+        EnemyPool_EndSpellCard();
     }
     Stage_EndSpellCard();
     return ECL_STEP_NEXT;
@@ -79,14 +81,14 @@ ECL_STEP EnemyEcl_SetBoss(
     const int32_t index = instr->args[0];
     if (index >= 0) {
         ASSERT(index < ENEMY_BOSS_COUNT);
-        Enemy_AssignBoss(index, enemy);
+        EnemyPool_AssignBoss(index, enemy);
         Gui_ShowBoss();
         enemy->flags.boss = true;
         enemy->boss_index = (uint8_t)index;
     } else {
         Gui_HideBoss();
         ASSERT(enemy->boss_index < ENEMY_BOSS_COUNT);
-        Enemy_AssignBoss(enemy->boss_index, nullptr);
+        EnemyPool_AssignBoss(enemy->boss_index, nullptr);
         enemy->flags.boss = false;
     }
     return ECL_STEP_NEXT;

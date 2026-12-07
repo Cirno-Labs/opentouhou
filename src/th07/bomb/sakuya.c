@@ -1,9 +1,9 @@
 #include "th07/anm.h"
 #include "th07/bomb.h"
-#include "th07/bullet.h"
-#include "th07/effect.h"
+#include "th07/bullet_pool.h"
+#include "th07/effect_pool.h"
 #include "th07/game_time.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/playfield.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
@@ -32,7 +32,7 @@
 static void M_SpawnKnifeEffect(BOMB *const bomb)
 {
     bomb->parts[0].effect =
-        Effect_Spawn(EFFECT_KNIFE_BOMB, bomb->player_pos, 1, COLOR_WHITE);
+        EffectPool_Spawn(EFFECT_KNIFE_BOMB, bomb->player_pos, 1, COLOR_WHITE);
     Sound_PlayEffect(SOUND_EFFECT_POWER_0);
 }
 
@@ -91,7 +91,7 @@ static void M_SakuyaA(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 160;
         bomb->invulnerable_frames = 210;
@@ -173,7 +173,7 @@ static void M_MoveDollKnife(BOMB *const bomb, const int32_t i)
     } else if (box->damage_dealt < M_KNIFE_SPENT) {
         Anm_StartScriptAtOrigin(&knife->vms[0], M_KNIFE_HIT_SCRIPT);
         box->damage_dealt = M_KNIFE_SPENT;
-        Effect_Spawn(EFFECT_EXPLOSION, knife->pos, 1, M_COLOR_KNIFE_HIT);
+        EffectPool_Spawn(EFFECT_EXPLOSION, knife->pos, 1, M_COLOR_KNIFE_HIT);
     }
     Anm_Step(&knife->vms[0]);
     Timer_TickAt(&knife->timer, GameTime_GetSpeed());
@@ -189,7 +189,7 @@ static void M_SakuyaAFocused(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 250;
         bomb->invulnerable_frames = 290;
@@ -233,7 +233,7 @@ static void M_SakuyaB(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 160;
         bomb->invulnerable_frames = 260;
@@ -243,13 +243,13 @@ static void M_SakuyaB(BOMB *const bomb)
         Sound_PlayEffect(SOUND_EFFECT_SPARK);
         Bomb_SetDrain(bomb, 5500, 0.26f);
         bomb->speed_scale = 2.0f;
-        Bullet_StopAll();
+        BulletPool_StopAll();
     }
     if (Bomb_HasTickedTo(bomb, 60)) {
-        Bullet_StopAll();
+        BulletPool_StopAll();
     }
     if (Bomb_HasTickedTo(bomb, 120)) {
-        Bullet_StopAll();
+        BulletPool_StopAll();
     }
     if (Bomb_HasTickedTo(bomb, 30)) {
         for (int32_t i = 0; i < M_SQUARE_COUNT; i++) {
@@ -305,7 +305,7 @@ static void M_SakuyaBFocused(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 300;
         bomb->invulnerable_frames = 420;
@@ -336,10 +336,10 @@ static void M_SakuyaBFocused(BOMB *const bomb)
     box->damage = 1;
     if (Bomb_HasTickedTo(bomb, 40)) {
         ScreenEffect_Shake(60, 1, 7);
-        Bullet_StopAll();
+        BulletPool_StopAll();
     }
     if (Bomb_HasTickedTo(bomb, 100)) {
-        Bullet_StopAll();
+        BulletPool_StopAll();
         ScreenEffect_Shake(70, 24, 0);
     }
     for (int32_t i = 0; i < M_PRIVATE_SQUARE_COUNT; i++) {

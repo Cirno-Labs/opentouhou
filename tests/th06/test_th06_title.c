@@ -10,7 +10,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/files.h"
+#include "th06/data.h"
 #include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"

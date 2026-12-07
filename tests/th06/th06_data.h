@@ -1,6 +1,6 @@
 #pragma once
 
-// Writes th06 data directories for tests: the six archives Files_Mount
+// Writes th06 data directories for tests: the six archives Data_Mount
 // mounts, built in memory, and loose files.
 
 #include "core/base/result.h"
@@ -15,7 +15,7 @@ typedef struct {
     const char *content;
 } TH06_DATA_FILE;
 
-// Names the archives, in the order Files_Mount mounts them.
+// Names the archives, in the order Data_Mount mounts them.
 extern const char *const g_Th06Archives[TH06_ARCHIVE_COUNT];
 
 // Writes the archive name in directory, holding files.

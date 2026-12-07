@@ -1,8 +1,8 @@
 #pragma once
 
 #include "th07/anm.h"
-#include "th07/effect.h"
-#include "th07/item.h"
+#include "th07/effect_pool.h"
+#include "th07/item_pool.h"
 #include "th07/session.h"
 #include "th07/strings.h"
 

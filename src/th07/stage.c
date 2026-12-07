@@ -1,7 +1,7 @@
 #include "th07/stage.h"
 
 #include "th07/anm.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/playfield.h"
@@ -393,7 +393,7 @@ static bool M_RunInstr(const STAGE_INSTR *const instr)
                 || instr->args.z != end->eye.z) {
                 M_RenewPresentation();
             }
-            Effect_OffsetPetals(Vec3_Sub(instr->args, end->eye));
+            EffectPool_OffsetPetals(Vec3_Sub(instr->args, end->eye));
             m_Stage.camera.jumped = false;
         }
         start->eye = end->eye;
@@ -917,7 +917,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
     if (M_LayersShown()) {
         M_DrawLayer(2);
         M_DrawLayer(3);
-        Effect_DrawPetals();
+        EffectPool_DrawPetals();
         if (m_Stage.spell_card.state == 1) {
             Anm_DrawRect(
                 (GFX_RECT) { 32, 16, 384, 448 },

@@ -169,8 +169,8 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
 {
     ANM_VM *const digit = &m_Draw.spell_score_digit;
     int32_t score =
-        g_Enemies->spell_card.bonus + g_Enemies->spell_card.graze_bonus;
-    if (!g_Enemies->spell_card.capturable) {
+        g_EnemyPool->spell_card.bonus + g_EnemyPool->spell_card.graze_bonus;
+    if (!g_EnemyPool->spell_card.capturable) {
         score = 0;
     }
     digit->pos = m_Draw.spell_score_bar.pos;
@@ -188,7 +188,7 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
         score %= divisor;
     }
     const SPELL_CARD_HISTORY *const card =
-        &g_Progress->spell_cards[g_Enemies->spell_card.index];
+        &g_Progress->spell_cards[g_EnemyPool->spell_card.index];
     M_DrawCount(digit, 36.0f, card->captures[g_Session->run.shot_index], draw);
     M_DrawCount(digit, 14.0f, card->attempts[g_Session->run.shot_index], draw);
 }

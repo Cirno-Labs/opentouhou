@@ -1,7 +1,7 @@
-#include "th06/bullet.h"
+#include "th06/bullet_pool.h"
 #include "th06/enemy/ecl/vars.h"
-#include "th06/enemy/manager.h"
-#include "th06/item.h"
+#include "th06/enemy/pool.h"
+#include "th06/item_pool.h"
 #include "th06/player.h"
 
 #include "core/base/assert.h"
@@ -58,7 +58,7 @@ ECL_STEP EnemyEcl_Fire(
     int32_t color = EnemyEcl_GetArgShort(instr, 1);
     shooter->color = (int16_t)EnemyEcl_GetIntOperand(enemy, &color);
     if (!enemy->flags.hold_fire) {
-        Bullet_FirePattern(shooter);
+        BulletPool_FirePattern(shooter);
     }
     return ECL_STEP_NEXT;
 }
@@ -88,7 +88,8 @@ ECL_STEP EnemyEcl_SpawnLaser(
     ASSERT(
         enemy->shots.laser_index >= 0
         && enemy->shots.laser_index < ENEMY_LASER_COUNT);
-    enemy->shots.lasers[enemy->shots.laser_index] = Bullet_SpawnLaser(shooter);
+    enemy->shots.lasers[enemy->shots.laser_index] =
+        BulletPool_SpawnLaser(shooter);
     return ECL_STEP_NEXT;
 }
 
@@ -148,7 +149,7 @@ ECL_STEP EnemyEcl_FireAgain(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->shots.shooter.pos = Vec3_Add(enemy->move.pos, enemy->shots.offset);
-    Bullet_FirePattern(&enemy->shots.shooter);
+    BulletPool_FirePattern(&enemy->shots.shooter);
     return ECL_STEP_NEXT;
 }
 
@@ -232,8 +233,8 @@ ECL_STEP EnemyEcl_ForgetLasers(
 ECL_STEP EnemyEcl_ClearBullets(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const BULLET_DROPS drops = Bullet_ClearAllToItems();
-    Item_SpawnDrops(drops.drops, drops.count);
+    const BULLET_DROPS drops = BulletPool_ClearAllToItems();
+    ItemPool_SpawnDrops(drops.drops, drops.count);
     return ECL_STEP_NEXT;
 }
 

@@ -8,14 +8,14 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/bomb.h"
-#include "th07/bullet.h"
+#include "th07/bullet_pool.h"
 #include "th07/buttons.h"
-#include "th07/effect.h"
+#include "th07/data.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy.h"
-#include "th07/files.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/player.h"
 #include "th07/playfield.h"
 #include "th07/replay.h"
@@ -44,13 +44,13 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
         Session_SetOutOfLives(true);
     }
     if (result.collect_items) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
     }
     if (result.drop_items) {
-        Item_DropDeathItems(result.drop_pos, result.last_life);
+        ItemPool_DropDeathItems(result.drop_pos, result.last_life);
     }
     if (result.clear_bullets) {
-        Bullet_ClearAll();
+        BulletPool_ClearAll();
     }
     Player_UpdateMove();
     return CHAIN_CONTINUE;
@@ -709,8 +709,8 @@ TEST(a_hit_in_the_border_breaks_it)
     CHECK_EQ_INT(g_Player->state.timer.current, 40);
     CHECK_EQ_INT(g_Player->state.bomb_cooldown, 40);
     CHECK_EQ_INT(g_Session->cherry.plus, 1000);
-    CHECK(!g_Enemies->spell_card.capturable);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 0);
+    CHECK(!g_EnemyPool->spell_card.capturable);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 0);
     CHECK_EQ_INT(fake_Bomb.circle_count, 1);
     const FAKE_CLEAR_CIRCLE *const circle = &fake_Bomb.circles[0];
     CHECK(circle->radius == 32.0f && circle->growth == 16.0f);
@@ -799,7 +799,7 @@ TEST(a_graze_adds_to_the_graze_bonus_by_the_cherry)
     session.cherry.value = 1000 + 3100;
     Session_Restore(&session);
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
-    CHECK_EQ_INT(g_Enemies->spell_card.graze_bonus, 2500 + 2 * 20);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.graze_bonus, 2500 + 2 * 20);
     M_TearDown();
 }
 
@@ -937,9 +937,9 @@ TEST(the_bomb_button_starts_a_bomb)
     CHECK(g_Session->player.bombs == 2.0f);
     CHECK(g_Session->stats.bombs_used == 1.0f);
     CHECK(fake_Replay.events == REPLAY_EVENT_BOMB);
-    CHECK(g_Enemies->spell_card.bombed);
-    CHECK(!g_Enemies->spell_card.capturable);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 0);
+    CHECK(g_EnemyPool->spell_card.bombed);
+    CHECK(!g_EnemyPool->spell_card.capturable);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 0);
     CHECK_EQ_INT(g_Session->rank.value, 18);
     // The bomb clears bomb_started; a running one keeps it.
     M_Frame();
@@ -1080,7 +1080,7 @@ TEST(the_life_goes_when_the_window_closes)
     CHECK(g_Session->stats.deaths == 1.0f);
     CHECK(g_Session->player.power == 24.0f);
     CHECK_EQ_INT(g_Session->player.power_item_combo, 0);
-    CHECK(!g_Enemies->spell_card.capturable);
+    CHECK(!g_EnemyPool->spell_card.capturable);
     CHECK_EQ_INT(fake_Item.death_drop_count, 1);
     CHECK(!fake_Item.death_drop_last_life);
     CHECK(fake_Item.death_drop_pos.x == x);

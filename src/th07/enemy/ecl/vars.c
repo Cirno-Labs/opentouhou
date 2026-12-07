@@ -1,6 +1,6 @@
 #include "th07/enemy/ecl/vars.h"
 
-#include "th07/enemy/manager.h"
+#include "th07/enemy/pool.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/session.h"
@@ -535,7 +535,7 @@ float EnemyEcl_LerpRankFloat(const float low, const float high)
 ENEMY *EnemyEcl_GetBoss(const int32_t index)
 {
     ASSERT(index >= 0 && index < ENEMY_BOSS_COUNT);
-    return g_Enemies->bosses[index];
+    return g_EnemyPool->bosses[index];
 }
 
 ECL_STEP EnemyEcl_SetInterp(

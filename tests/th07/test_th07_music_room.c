@@ -10,7 +10,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/scene.h"
 #include "th07/scenes/music_room.h"
 #include "th07/sound.h"

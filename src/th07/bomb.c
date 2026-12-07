@@ -3,7 +3,7 @@
 #include "th07/anm.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/playfield.h"
 #include "th07/session.h"
 #include "th07/stage.h"

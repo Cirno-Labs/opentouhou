@@ -2,7 +2,7 @@
 
 #include "tests/host_fake.h"
 #include "tests/pbg3_builder.h"
-#include "th06/files.h"
+#include "th06/data.h"
 
 #include "core/base/assert.h"
 #include "core/base/log.h"
@@ -73,11 +73,11 @@ void Th06Data_WriteFile(
 RESULT Th06Data_Mount(const char *const directory)
 {
     ASSERT(Result_Ignore(NullHost_OpenFiles(directory, directory)));
-    return Files_Mount();
+    return Data_Mount();
 }
 
 void Th06Data_Unmount(void)
 {
-    Files_SetPatches(nullptr);
+    Data_SetPatches(nullptr);
     NullHost_CloseFiles();
 }
