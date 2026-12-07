@@ -8,7 +8,6 @@
 #include "th01/extend.h"
 #include "th01/gameplay.h"
 #include "th01/hud.h"
-#include "th01/hud_hp.h"
 #include "th01/items.h"
 #include "th01/miss.h"
 #include "th01/missiles.h"
@@ -57,5 +56,5 @@ static inline void Th01Test_ResetWorld(void)
     TestSession_Edit()->point_value = 0;
     TestSession_Edit()->stage_id = 0;
     Hud_Reset();
-    HudHp_Reset();
+    Hud_ResetHp();
 }

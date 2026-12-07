@@ -7,7 +7,6 @@
 #include "th01/display/colors.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
-#include "th01/hud_hp.h"
 #include "th01/orb.h"
 #include "th01/player.h"
 #include "th01/score.h"
@@ -35,8 +34,8 @@ static void M_Init(FIXTURE *const f)
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
     Hud_Init(a);
-    HudHp_Init(a);
-    HudHp_Rerender(8);
+    Hud_InitHp(a);
+    Hud_RerenderHp(8);
     DRAW_TEXT_GLYPH glyphs[10] = {};
     for (int32_t i = 0; i < 10; i++) {
         glyphs[i].code_point = 0xff10 + i;

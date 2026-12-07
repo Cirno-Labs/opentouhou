@@ -51,3 +51,25 @@ void Hud_Redraw(bool first_stage, uint16_t time, uint32_t score, int16_t combo);
 
 // Draws a centered red text line of at most five glyphs.
 void Hud_PutMessage(const char *text);
+
+// Allocates the HP bar's background cells in a caller-owned arena.
+// Keep them alive across boss phases.
+void Hud_InitHp(const ALLOCATOR *allocator);
+
+// Selects red, striped and white HP sections without changing snapshots.
+void Hud_BeginHp(uint16_t first_redwhite, uint16_t first_white);
+
+// Empties the bar and keeps the snapshot storage.
+void Hud_ResetHp(void);
+
+// Snapshots cell i at x=128+i*16, despite drawing point i at x=128+i*8.
+// Snapshots use the currently selected page; drawing finishes on page 0.
+void Hud_RerenderHp(int16_t total);
+
+// Restores the two-point cell containing new_hp on both pages.
+// Keeps the original's wrong-section redraw for odd thresholds.
+void Hud_DecrementHp(int16_t new_hp);
+
+// Snapshots and draws exactly current. Completes only at total-1==current,
+// including when a changing total has already fallen below current.
+bool Hud_IncrementHp(int16_t total, int16_t current);

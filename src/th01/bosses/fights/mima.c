@@ -5,7 +5,7 @@
 #include "th01/display/colors.h"
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"
-#include "th01/hud_hp.h"
+#include "th01/hud.h"
 #include "th01/missiles.h"
 #include "th01/particles.h"
 #include "th01/pellets.h"
@@ -201,7 +201,7 @@ static bool M_ResumeSetup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Mima.status.frame = 0;
     m_Mima.status.phase = MIMA_PHASE_START;
     m_Mima.status.hp = 12;
-    HudHp_Begin(2, 6);
+    Hud_BeginHp(2, 6);
     Particles_Init();
     Missiles_Reset();
     Colors_SetStage(&g_Colors->saved);
@@ -912,7 +912,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     if (m_Mima.status.phase == MIMA_PHASE_FIRST) {
         if (!m_Mima.hp_bar_filled) {
             m_Mima.hp_bar_filled =
-                HudHp_Increment(m_Mima.status.hp, m_Mima.status.frame);
+                Hud_IncrementHp(m_Mima.status.hp, m_Mima.status.frame);
         }
         m_Mima.status.frame = Math16_Wrap(m_Mima.status.frame + 1);
         m_Mima.hit.frame = Math16_Wrap(m_Mima.hit.frame + 1);

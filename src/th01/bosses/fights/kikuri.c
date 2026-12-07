@@ -3,7 +3,7 @@
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
 #include "th01/display/colors.h"
-#include "th01/hud_hp.h"
+#include "th01/hud.h"
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
@@ -141,7 +141,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Kikuri.status.frame = 0;
     m_Kikuri.status.hp = 14;
     m_Kikuri.finished = false;
-    HudHp_Begin(6, 10);
+    Hud_BeginHp(6, 10);
     for (int32_t i = 0; i < 2; i++) {
         BossEntity_SetPosition(
             &m_Kikuri.souls[i], 0, 0, (BOSS_BOUNDS) { 32, 576, 64, 400 });
@@ -689,7 +689,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     if (m_Kikuri.status.phase == KIKURI_PHASE_SPIRAL) {
         if (!m_Kikuri.hp_bar_filled) {
             m_Kikuri.hp_bar_filled =
-                HudHp_Increment(m_Kikuri.status.hp, m_Kikuri.status.frame);
+                Hud_IncrementHp(m_Kikuri.status.hp, m_Kikuri.status.frame);
         }
         M_Common();
         M_SymmetricSpiral(assets, miko);

@@ -5,7 +5,6 @@
 #include "th01/bosses/boss.h"
 #include "th01/display/colors.h"
 #include "th01/hud.h"
-#include "th01/hud_hp.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
@@ -184,7 +183,7 @@ void BossHit_UpdateAndRender(
         Score_AddPoints((uint32_t)(int32_t)hit_score);
         Score_Put();
         Audio_PlayEffect(AUDIO_EFFECT_BOSS_HIT);
-        HudHp_Decrement(*hp);
+        Hud_DecrementHp(*hp);
     }
     if (hit->invincible && hit->frame < 40) {
         if (hit->frame % 4 == 2) {

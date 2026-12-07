@@ -293,7 +293,7 @@ void Th01TestBoss_Begin(
     Video_Init(a);
     Text_InitRam();
     Hud_Init(a);
-    HudHp_Init(a);
+    Hud_InitHp(a);
     DRAW_TEXT_GLYPH glyphs[96] = {};
     for (uint32_t i = 0; i < 90; i++) {
         glyphs[i] = (DRAW_TEXT_GLYPH) { .code_point = 0xff01 + i, .width = 16 };

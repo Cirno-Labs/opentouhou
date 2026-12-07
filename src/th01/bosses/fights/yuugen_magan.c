@@ -3,7 +3,7 @@
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
 #include "th01/display/colors.h"
-#include "th01/hud_hp.h"
+#include "th01/hud.h"
 #include "th01/line_bullets.h"
 #include "th01/missiles.h"
 #include "th01/particles.h"
@@ -170,7 +170,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_YuugenMagan.status.phase = YUUGEN_MAGAN_PHASE_ENTRANCE;
     m_YuugenMagan.status.hp = 16;
     m_YuugenMagan.finished = false;
-    HudHp_Begin(8, 12);
+    Hud_BeginHp(8, 12);
     Particles_Init();
     Missiles_Reset();
 }
@@ -338,7 +338,7 @@ static void M_Entrance(
     const YUUGEN_MAGAN_ASSETS *const assets, const PTN *const miko)
 {
     if (!m_YuugenMagan.hp_bar_filled) {
-        m_YuugenMagan.hp_bar_filled = HudHp_Increment(
+        m_YuugenMagan.hp_bar_filled = Hud_IncrementHp(
             m_YuugenMagan.status.hp, m_YuugenMagan.status.frame);
     }
     m_YuugenMagan.status.frame = Math16_Wrap(m_YuugenMagan.status.frame + 1);

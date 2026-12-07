@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
-#include "th01/hud_hp.h"
+#include "th01/hud.h"
 
 #include "core/base/arena.h"
 
@@ -13,11 +13,11 @@ TEST(pattern_mask_and_odd_boundary_decrement)
     ARENA arena;
     Arena_Init(&arena, "hp", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    HudHp_Init(Arena_Allocator(&arena));
-    HudHp_Begin(3, 5);
+    Hud_InitHp(Arena_Allocator(&arena));
+    Hud_BeginHp(3, 5);
     memset(g_Video->pages[0], 15, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 2, VIDEO_PAGE_SIZE);
-    HudHp_Rerender(8);
+    Hud_RerenderHp(8);
     for (int32_t page = 0; page < 2; page++) {
         CHECK_EQ_INT(Th01Test_Pixel(page, 128, 48), 10);
         CHECK_EQ_INT(Th01Test_Pixel(page, 128 + 3 * 8, 48), 10);
@@ -26,13 +26,13 @@ TEST(pattern_mask_and_odd_boundary_decrement)
         CHECK_EQ_INT(Th01Test_Pixel(page, 135, 48), page == 0 ? 15 : 2);
         CHECK_EQ_INT(Th01Test_Pixel(page, 128, 63), page == 0 ? 15 : 2);
     }
-    HudHp_Decrement(3);
+    Hud_DecrementHp(3);
     for (int32_t page = 0; page < 2; page++) {
         CHECK_EQ_INT(Th01Test_Pixel(page, 144, 48), 10);
         CHECK_EQ_INT(Th01Test_Pixel(page, 145, 48), 7);
         CHECK_EQ_INT(Th01Test_Pixel(page, 152, 48), 15);
     }
-    HudHp_Decrement(2);
+    Hud_DecrementHp(2);
     CHECK_EQ_INT(Th01Test_Pixel(0, 144, 48), 15);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     Arena_Free(&arena);
@@ -44,25 +44,25 @@ TEST(snapshots_follow_selected_page_and_completion_is_equality)
     ARENA arena;
     Arena_Init(&arena, "hp", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    HudHp_Init(Arena_Allocator(&arena));
-    HudHp_Begin(4, 8);
+    Hud_InitHp(Arena_Allocator(&arena));
+    Hud_BeginHp(4, 8);
     memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     Video_AccessPage(1);
-    CHECK(!HudHp_Increment(8, 0));
-    CHECK(!HudHp_Increment(8, 8));
-    CHECK(HudHp_Increment(8, 7));
-    HudHp_Decrement(0);
+    CHECK(!Hud_IncrementHp(8, 0));
+    CHECK(!Hud_IncrementHp(8, 8));
+    CHECK(Hud_IncrementHp(8, 7));
+    Hud_DecrementHp(0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 128, 48), 6);
     CHECK_EQ_INT(Th01Test_Pixel(1, 128, 48), 6);
     uint8_t before[16];
     memcpy(before, g_Video->pages[0] + 48 * 640 + 128, 16);
-    HudHp_Rerender(33);
-    HudHp_Decrement(-1);
-    CHECK(!HudHp_Increment(8, 32));
+    Hud_RerenderHp(33);
+    Hud_DecrementHp(-1);
+    CHECK(!Hud_IncrementHp(8, 32));
     CHECK(memcmp(before, g_Video->pages[0] + 48 * 640 + 128, 16) == 0);
     // Point 7 was snapped from page 0 at x=240 and restores to both pages.
-    HudHp_Decrement(14);
+    Hud_DecrementHp(14);
     CHECK_EQ_INT(Th01Test_Pixel(1, 240, 48), 3);
     Arena_Free(&arena);
 }
