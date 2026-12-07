@@ -2,6 +2,7 @@
 
 #include "th03/audio.h"
 #include "th03/background.h"
+#include "th03/battle_result.h"
 #include "th03/bomb.h"
 #include "th03/boss.h"
 #include "th03/bullet_pool.h"
@@ -17,7 +18,6 @@
 #include "th03/hud.h"
 #include "th03/input.h"
 #include "th03/player.h"
-#include "th03/results.h"
 #include "th03/scene.h"
 #include "th03/score.h"
 #include "th03/shot_pool.h"
@@ -445,7 +445,7 @@ static bool M_Draw(void)
             : m_Gameplay.counters.wins[0] >= 2
                 || m_Gameplay.counters.wins[1] >= 2;
         if (match) {
-            Results_Draw(
+            BattleResult_Draw(
                 assets->results, assets->gaiji, g_Session, m_Gameplay.loser ^ 1,
                 m_Gameplay.counters.result_frame);
         }
@@ -544,7 +544,7 @@ RESULT Gameplay_Begin(
     Bomb_Init(m_Gameplay.characters);
     EffectPool_Init();
     Hud_Init();
-    Results_Init();
+    BattleResult_Init();
     if (g_Session->mode != SESSION_STORY) {
         m_Gameplay.safety[0] = m_Gameplay.safety[1] =
             g_Session->cpu[0] && g_Session->cpu[1]
