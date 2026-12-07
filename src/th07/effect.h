@@ -1,5 +1,18 @@
 #pragma once
 
+// The effects and the stage include each other, as the original's units do.
+// Each module draws through its own chain elem; the petals are the one
+// exception:
+// - they follow the stage's camera;
+// - the stage's script offsets them;
+// - the original draws them inside the stage's draw, between its layers.
+// Splitting the stage's draw into two elems with the petals between would
+// break the pair, but:
+// - it leaves the original's structure, which makes checking against it
+//   harder;
+// - it moves draw order, which the replays do not check and only a screen
+//   grid against the retail game does.
+
 #include "th07/anm.h"
 
 #include "core/base/result.h"
