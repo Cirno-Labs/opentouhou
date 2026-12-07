@@ -34,7 +34,6 @@ static const CLIP m_Screen = {
 static struct {
     const SELECTION_ASSETS *assets;
     const SPRITE_BANK *portraits;
-    SESSION *session;
     WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     PALETTE_FADE fade;
@@ -131,9 +130,8 @@ static void M_CharacterPicture(void)
 
 static void M_ShotTitles(void)
 {
-    const int rank = m_Selection.session->stage == STAGE_EXTRA
-        ? 4
-        : m_Selection.session->options.rank;
+    const int rank =
+        g_Session->stage == STAGE_EXTRA ? 4 : g_Session->options.rank;
     for (int i = 0; i < 2; i++) {
         const SHOT_TYPE shot = i == 0 ? m_Selection.shot : 1 - m_Selection.shot;
         const int16_t top = 316 + shot * 24;
@@ -210,8 +208,7 @@ static void M_Actions(void)
     if ((m_Selection.keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
         M_ForceEffect(11);
         if (m_Selection.shot_page) {
-            Session_ChooseSelection(
-                m_Selection.session, m_Selection.character, m_Selection.shot);
+            Session_ChooseSelection(m_Selection.character, m_Selection.shot);
             M_Leave(false);
         } else {
             m_Selection.shot =
@@ -277,9 +274,10 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
 
 void Selection_Begin(
     const SELECTION_ASSETS *const assets, const SPRITE_BANK *const portraits,
-    SESSION *const session, WAIT_CLOCK *const clock, INPUT_FRAME *const input,
+    WAIT_CLOCK *const clock, INPUT_FRAME *const input,
     const uint8_t cleared[2][5])
 {
+    const SESSION *const session = g_Session;
     ASSERT(m_Selection.assets == nullptr);
     ASSERT(session->program == PROGRAM_OPENING);
     ASSERT(session->stage == STAGE_ONE || session->stage == STAGE_EXTRA);
@@ -289,7 +287,6 @@ void Selection_Begin(
     memset(&m_Selection, 0, sizeof(m_Selection));
     m_Selection.assets = assets;
     m_Selection.portraits = portraits;
-    m_Selection.session = session;
     m_Selection.clock = clock;
     m_Selection.input = input;
     m_Selection.previous = 9;
@@ -386,8 +383,7 @@ static RESULT M_SceneBegin(const SCENE from)
 {
     Selection_Begin(
         &g_Assets->selection, &g_Assets->opening.menu.picture,
-        &g_SceneRun.session, &g_SceneRun.clock, &g_SceneRun.input,
-        g_HighScores->cleared);
+        &g_SceneRun.clock, &g_SceneRun.input, g_HighScores->cleared);
     M_SceneUpdate();
     return OK;
 }

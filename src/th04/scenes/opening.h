@@ -11,8 +11,7 @@
 // Borrows assets, session, clock and the shared input latch until End.
 // Requires initialized application audio, scores, video and text RAM.
 RESULT Opening_Begin(
-    const OPENING_ASSETS *assets, SESSION *session, WAIT_CLOCK *clock,
-    INPUT_FRAME *input);
+    const OPENING_ASSETS *assets, WAIT_CLOCK *clock, INPUT_FRAME *input);
 
 // Drains ready work at the last serviced sound/VSync time. Samples only at
 // original input requests. Holds while a scene is pushed over it, and

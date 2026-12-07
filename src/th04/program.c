@@ -106,8 +106,8 @@ static void M_Shutdown(void)
     }
     Wait_End(&g_SceneRun.clock);
     if (m_Program.session_initialized
-        && g_SceneRun.session.program == PROGRAM_OPENING) {
-        Session_EndOpening(&g_SceneRun.session);
+        && g_Session->program == PROGRAM_OPENING) {
+        Session_EndOpening();
     }
     if (m_Program.presentation_initialized) {
         Present_Shutdown();
@@ -163,15 +163,16 @@ static RESULT M_Load(void)
     MUST(Audio_InitDriver(
         Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
-    Session_Init(&g_SceneRun.session, &g_Settings);
+    Session_Init(&g_Settings);
+    Session_Announce();
     m_Program.session_initialized = true;
     Arena_Init(&m_Arena, "TH04 assets", 32 * 1024 * 1024);
     m_Program.arena_initialized = true;
     MUST(Fonts_Load(&m_Assets.font));
     m_Program.font_loaded = true;
     MUST(OpeningAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, &g_SceneRun.session,
-        Arena_Allocator(&m_Arena), &m_Assets.opening));
+        Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.opening));
     MUST(SelectionAssets_Load(
         Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.selection));
@@ -324,7 +325,7 @@ void Program_GetView(PROGRAM_VIEW *const out)
     if (!m_Program.initialized) {
         return;
     }
-    out->session = g_SceneRun.session;
+    out->session = *g_Session;
     out->input = g_SceneRun.input;
     out->count1 = g_SceneRun.clock.count1;
     out->count2 = g_SceneRun.clock.count2;

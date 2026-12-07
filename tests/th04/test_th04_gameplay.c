@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/display/palette.h"
@@ -41,7 +42,7 @@ void Scene_Notify(const SCENE_EVENT event)
 }
 
 static GAMEPLAY_ASSETS m_Assets;
-static SESSION m_Session;
+static SESSION *m_Session;
 static WAIT_CLOCK m_Clock;
 static INPUT_FRAME m_Input;
 static uint8_t m_Patterns[100 * 640];
@@ -187,8 +188,9 @@ static void M_Init(void)
     m_ExpectedSong = "ST00";
     memset(&m_Input, 0, sizeof(m_Input));
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
-    Session_Init(&m_Session, &settings);
-    Session_BeginNormal(&m_Session, CHARACTER_REIMU, SHOT_A);
+    Session_Init(&settings);
+    m_Session = TestSession_Edit();
+    Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     Wait_Init(&m_Clock);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
@@ -224,7 +226,7 @@ static void M_ResumeDialogue(void)
 static GAMEPLAY_EVENTS M_Update(const INPUT_SAMPLE *const sample)
 {
     CHECK(Result_Log(Gameplay_Update(sample), LOG_LEVEL_ERROR));
-    GAMEPLAY_EVENTS events = { .event = m_Event, .stage = m_Session.stage };
+    GAMEPLAY_EVENTS events = { .event = m_Event, .stage = m_Session->stage };
     Gameplay_GetStatistics(&events.statistics);
     return events;
 }
@@ -237,17 +239,15 @@ static void M_Edge(void)
 TEST(failed_begin_releases_only_acquired_processes)
 {
     M_Init();
-    m_Session.program = PROGRAM_OPENING;
+    m_Session->program = PROGRAM_OPENING;
     const WAIT_CLOCK before = m_Clock;
-    CHECK(!Result_Ignore(
-        Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
     Gameplay_End();
     CHECK_EQ_INT(memcmp(&before, &m_Clock, sizeof(before)), 0);
     CHECK_EQ_INT(m_AudioBegins, 0);
-    m_Session.program = PROGRAM_MAIN;
+    m_Session->program = PROGRAM_MAIN;
     m_FailScore = true;
-    CHECK(!Result_Ignore(
-        Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
     M_Edge();
     const uint16_t count = m_Clock.count2;
     M_End();
@@ -258,12 +258,11 @@ TEST(failed_begin_releases_only_acquired_processes)
 TEST(unsupported_later_demo_context_fails_before_actor_initialization)
 {
     M_Init();
-    m_Session.demo = 1;
-    m_Session.demo_stage = STAGE_EXTRA;
+    m_Session->demo = 1;
+    m_Session->demo_stage = STAGE_EXTRA;
     memset(&m_Assets, 0, sizeof(m_Assets));
-    CHECK(!Result_Ignore(
-        Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
-    CHECK_EQ_INT(m_Session.stage, STAGE_EXTRA);
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
+    CHECK_EQ_INT(m_Session->stage, STAGE_EXTRA);
     CHECK_EQ_INT(g_Random->seed, 318);
     M_End();
 }
@@ -281,14 +280,14 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
         if (target == STAGE_EXTRA) {
             stage->boss.backdrop = m_Assets.bombs[0].picture;
             stage->boss.alternate_backdrop = stage->boss.backdrop;
-            const SETTINGS settings = m_Session.options;
-            Session_Init(&m_Session, &settings);
-            Session_BeginExtra(&m_Session, CHARACTER_REIMU, SHOT_A);
+            const SETTINGS settings = m_Session->options;
+            Session_Init(&settings);
+            m_Session = TestSession_Edit();
+            Session_BeginExtra(CHARACTER_REIMU, SHOT_A);
         }
-        CHECK(Result_Ignore(
-            Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
+        CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
         for (size_t i = 0; target == STAGE_SIX && i < 5; i++) {
-            Session_AdvanceStage(&m_Session);
+            Session_AdvanceStage();
         }
         const INPUT_SAMPLE pause = { .cancel = true };
         GAMEPLAY_EVENTS events = M_Update(&pause);
@@ -358,12 +357,11 @@ TEST(
     }
     Video_ScrollUp(123);
     Video_ShowPage(1);
-    CHECK(Result_Ignore(
-        Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
     CHECK_EQ_INT(g_Video->scroll, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
-    CHECK_EQ_INT(m_Session.lives, 3);
-    CHECK_EQ_INT(m_Session.bombs, 2);
+    CHECK_EQ_INT(m_Session->lives, 3);
+    CHECK_EQ_INT(m_Session->bombs, 2);
     for (int row = 0; row < TEXT_ROWS; row++) {
         for (int column = 0; column < TEXT_COLUMNS; column++) {
             CHECK_EQ_INT(g_Text->codes[row][column], ' ');
@@ -414,8 +412,7 @@ TEST(
 TEST(natural_death_yields_and_continue_resumes_after_player)
 {
     M_Init();
-    CHECK(Result_Ignore(
-        Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
     const INPUT_SAMPLE pause = { .cancel = true };
     GAMEPLAY_EVENTS events = M_Update(&pause);
     for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {
@@ -427,7 +424,7 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
     M_ResumePause(false);
     Player_SetInvincibility(0);
     Player_MarkHit();
-    Session_SetResources(&m_Session, 1, 0);
+    Session_SetResources(1, 0);
     const INPUT_SAMPLE released = {};
     events = M_Update(&released);
     for (size_t i = 0; i < 100 && events.event != GAMEPLAY_GAME_OVER; i++) {
@@ -435,10 +432,10 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
         events = M_Update(&released);
     }
     CHECK_EQ_INT(events.event, GAMEPLAY_GAME_OVER);
-    CHECK_EQ_INT(m_Session.misses, 1);
+    CHECK_EQ_INT(m_Session->misses, 1);
     CHECK_EQ_INT(g_Player->position.y, 368 * 16);
     CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_GAME_OVER);
-    Session_SetResources(&m_Session, 3, 2);
+    Session_SetResources(3, 2);
     Score_Continue();
     M_ResumeGameOver();
     CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_RUNNING);
@@ -449,9 +446,8 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
 TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
 {
     M_Init();
-    m_Session.shot = SHOT_B;
-    CHECK(Result_Ignore(
-        Gameplay_Begin(&m_Assets, &m_Session, &m_Clock, &m_Input)));
+    m_Session->shot = SHOT_B;
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
     const INPUT_SAMPLE pause = { .cancel = true };
     GAMEPLAY_EVENTS events = M_Update(&pause);
     for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {
@@ -499,7 +495,7 @@ TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
     Background_SetShotTail(&tail);
     Player_SetInvincibility(0);
     Player_MarkHit();
-    Session_SetResources(&m_Session, 1, 0);
+    Session_SetResources(1, 0);
     const INPUT_SAMPLE released = {};
     for (size_t i = 0; i < 100 && events.event != GAMEPLAY_GAME_OVER; i++) {
         M_Edge();

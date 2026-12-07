@@ -50,7 +50,6 @@ static struct {
     ITEMS view;
     ITEM slots[36];
     ITEM_SPLASH splashes[9];
-    SESSION *session;
     const PATTERN_BANK *patterns;
     uint8_t splash_cursor;
     uint8_t drop_cycle;
@@ -207,18 +206,14 @@ static void M_Collect(const ITEM *const item)
         }
         break;
     case ITEM_BOMB:
-        Session_SetResources(
-            m_Items.session, m_Items.session->lives,
-            (uint8_t)(m_Items.session->bombs + 1));
+        Session_SetResources(g_Session->lives, (uint8_t)(g_Session->bombs + 1));
         points = 100;
-        Hud_DrawBombs(m_Items.session->bombs);
+        Hud_DrawBombs(g_Session->bombs);
         break;
     case ITEM_LIFE:
         Performance_Raise(3);
-        Session_SetResources(
-            m_Items.session, (uint8_t)(m_Items.session->lives + 1),
-            m_Items.session->bombs);
-        Hud_DrawLives(m_Items.session->lives);
+        Session_SetResources((uint8_t)(g_Session->lives + 1), g_Session->bombs);
+        Hud_DrawLives(g_Session->lives);
         Audio_PlayEffect(7);
         Transition_ShowPopup(TRANSITION_POPUP_EXTEND);
         points = 100;
@@ -254,14 +249,13 @@ static int16_t M_PhysicalY(const int16_t y, const bool scroll_active)
     return top;
 }
 
-void Items_Begin(
-    SESSION *const session, const PATTERN_BANK *const small_patterns)
+void Items_Begin(const PATTERN_BANK *const small_patterns)
 {
+    const SESSION *const session = g_Session;
     ASSERT(!m_Items.active && session->program == PROGRAM_MAIN);
     ASSERT(small_patterns->width == 16 && small_patterns->height == 16);
     ASSERT(small_patterns->count >= 23 && small_patterns->bytes != nullptr);
     memset(&m_Items, 0, sizeof(m_Items));
-    m_Items.session = session;
     m_Items.patterns = small_patterns;
     m_Items.active = true;
 }
@@ -368,7 +362,7 @@ void Items_AddMiss(const MATH16_VECTOR player)
         item->pulled = 0;
         uint8_t kind =
             big_slot == spawned ? ITEM_BIG_POWER : Random_NextRing() & 1;
-        if (m_Items.session->lives == 1) {
+        if (g_Session->lives == 1) {
             kind = ITEM_FULL_POWER;
         }
         item->kind = kind;

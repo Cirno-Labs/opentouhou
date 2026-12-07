@@ -47,8 +47,7 @@ typedef struct {
 // then select their recorded stage. Stages 2..6 are reached within this
 // MAIN lifetime. Extra starts its own MAIN process and runs both sisters.
 RESULT Gameplay_Begin(
-    const GAMEPLAY_ASSETS *assets, SESSION *session, WAIT_CLOCK *clock,
-    INPUT_FRAME *input);
+    const GAMEPLAY_ASSETS *assets, WAIT_CLOCK *clock, INPUT_FRAME *input);
 
 // Drains ready work through the next original wait or scene request.
 // Samples input only at source requests, preserves whole-frame actor and

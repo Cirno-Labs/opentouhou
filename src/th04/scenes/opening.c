@@ -30,7 +30,6 @@ typedef enum {
 
 static struct {
     const OPENING_ASSETS *assets;
-    SESSION *session;
     WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
@@ -45,15 +44,14 @@ static void M_Title(void)
 {
     m_Opening.phase = OPENING_TITLE;
     Title_Begin(
-        &m_Opening.assets->title, m_Opening.clock,
-        m_Opening.session->demo != 0);
+        &m_Opening.assets->title, m_Opening.clock, g_Session->demo != 0);
 }
 
 static RESULT M_StartSound(void)
 {
-    MUST(Audio_BeginProcess(PROGRAM_OPENING, &m_Opening.session->options));
+    MUST(Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options));
     m_Opening.audio_started = true;
-    if (!m_Opening.session->logo_shown) {
+    if (!g_Session->logo_shown) {
         m_Opening.phase = OPENING_LOGO;
         MUST(Logo_Begin(
             &m_Opening.assets->logo, m_Opening.clock, m_Opening.input));
@@ -74,15 +72,14 @@ static RESULT M_Menu(void)
 {
     MAIN_MENU_EVENTS events;
     const RESULT result = MainMenu_Update(m_Opening.input->actions, &events);
-    g_Settings = m_Opening.session->options;
+    g_Settings = g_Session->options;
     MUST(result);
     if (events.action != MAIN_MENU_NONE) {
         m_Opening.phase = OPENING_FOREIGN;
         switch (events.action) {
         case MAIN_MENU_GAME:
         case MAIN_MENU_EXTRA:
-            Session_PrepareSelection(
-                m_Opening.session, events.action == MAIN_MENU_EXTRA);
+            Session_PrepareSelection(events.action == MAIN_MENU_EXTRA);
             Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
             break;
         case MAIN_MENU_SCORES:
@@ -102,7 +99,7 @@ static RESULT M_Menu(void)
         return OK;
     }
     if (events.main_iteration && m_Opening.idle >= 640) {
-        Session_PrepareDemo(m_Opening.session);
+        Session_PrepareDemo();
         Palette_BeginFade(
             &m_Opening.demo_fade, m_Opening.clock, PALETTE_BLACK_OUT, 1);
         m_Opening.phase = OPENING_DEMO_FADE;
@@ -111,7 +108,7 @@ static RESULT M_Menu(void)
     m_Opening.idle = m_Opening.input->actions == 0
         ? Math16_Wrap((int32_t)m_Opening.idle + 1)
         : 0;
-    Session_AdvanceMenuSeed(m_Opening.session);
+    Session_AdvanceMenuSeed();
     m_Opening.quit = events.quit;
     Wait_Delay(&m_Opening.wait, m_Opening.clock, 1);
     m_Opening.phase = OPENING_WAIT;
@@ -124,7 +121,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         switch (m_Opening.phase) {
         case OPENING_SETUP: {
             const SETUP_EVENTS setup = Setup_Update(sample);
-            SETTINGS settings = m_Opening.session->options;
+            SETTINGS settings = g_Session->options;
             if (setup.bgm_committed) {
                 settings.bgm = setup.bgm;
             }
@@ -135,7 +132,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 settings.rank = 1;
                 settings.setup_complete = true;
             }
-            Session_ApplyOptions(m_Opening.session, &settings);
+            Session_ApplyOptions(&settings);
             g_Settings = settings;
             if (!setup.complete) {
                 return OK;
@@ -149,7 +146,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 return OK;
             }
             Logo_End();
-            Session_MarkLogoShown(m_Opening.session);
+            Session_MarkLogoShown();
             M_Title();
             break;
         case OPENING_TITLE: {
@@ -164,7 +161,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             M_ActivateBank(&m_Opening.assets->score_labels);
             MainMenu_Begin(
                 &m_Opening.assets->menu, &m_Opening.assets->title.background,
-                m_Opening.session, g_HighScores->extra_unlocked != 0);
+                g_HighScores->extra_unlocked != 0);
             m_Opening.phase = OPENING_MENU;
             break;
         }
@@ -205,9 +202,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 RESULT Opening_Begin(
-    const OPENING_ASSETS *const assets, SESSION *const session,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    const OPENING_ASSETS *const assets, WAIT_CLOCK *const clock,
+    INPUT_FRAME *const input)
 {
+    const SESSION *const session = g_Session;
     ASSERT(m_Opening.assets == nullptr && session->program == PROGRAM_OPENING);
     ASSERT(
         session->options.setup_complete
@@ -215,7 +213,6 @@ RESULT Opening_Begin(
     ASSERT(session->logo_shown || assets->logo.picture.pixels != nullptr);
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.assets = assets;
-    m_Opening.session = session;
     m_Opening.clock = clock;
     m_Opening.input = input;
     Saves_BeginProcess(PROGRAM_OPENING);
@@ -278,8 +275,7 @@ static RESULT M_SceneBegin(const SCENE from)
     }
     g_SceneRun.opening_started = true;
     if (!SceneRun_Check(Opening_Begin(
-            &g_Assets->opening, &g_SceneRun.session, &g_SceneRun.clock,
-            &g_SceneRun.input))) {
+            &g_Assets->opening, &g_SceneRun.clock, &g_SceneRun.input))) {
         return OK;
     }
     MusicRoom_BeginProcess();
@@ -294,7 +290,7 @@ static void M_SceneEnd(const SCENE next)
 {
     MusicRoom_EndProcess();
     g_SceneRun.music_process_started = false;
-    if (next == SCENE_GAMEPLAY && !g_SceneRun.session.demo_prepared) {
+    if (next == SCENE_GAMEPLAY && !g_Session->demo_prepared) {
         Audio_FadeSong(10);
     }
     Opening_End();

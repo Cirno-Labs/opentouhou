@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/th04/th04_session.h"
 #include "th04/bullets.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
@@ -13,7 +14,7 @@
 static TEXT_FONT m_Font;
 static STAGE_BONUS_ASSETS m_Assets;
 static TEST_ALLOCATOR m_Memory;
-static SESSION m_Session;
+static SESSION *m_Session;
 static SCORE m_Score;
 
 const SCORE *const g_Score = &m_Score;
@@ -75,7 +76,7 @@ void Performance_Lower(const int8_t amount)
 
 void Hud_DrawBombs(const uint8_t bombs)
 {
-    CHECK_EQ_INT(m_Session.bombs, bombs);
+    CHECK_EQ_INT(m_Session->bombs, bombs);
     m_Bombs = bombs;
     M_Event('H');
 }
@@ -92,15 +93,16 @@ static void M_Begin(void)
     CHECK(Result_Ignore(
         StageBonus_Load(&m_Font, &m_Memory.allocator, &m_Assets)));
     CHECK_EQ_INT(m_Memory.live_blocks, 21);
-    memset(&m_Session, 0, sizeof(m_Session));
-    m_Session.program = PROGRAM_MAIN;
-    m_Session.stage = STAGE_THREE;
-    m_Session.options.rank = 2;
-    m_Session.credit_lives = 4;
-    m_Session.lives = 3;
-    m_Session.bombs = 3;
-    m_Session.misses = 3;
-    m_Session.bombs_used = 9;
+    m_Session = TestSession_Edit();
+    memset(m_Session, 0, sizeof(*m_Session));
+    m_Session->program = PROGRAM_MAIN;
+    m_Session->stage = STAGE_THREE;
+    m_Session->options.rank = 2;
+    m_Session->credit_lives = 4;
+    m_Session->lives = 3;
+    m_Session->bombs = 3;
+    m_Session->misses = 3;
+    m_Session->bombs_used = 9;
     memset(&m_Score, 0, sizeof(m_Score));
     m_Score.digits[0] = 1;
     memset(&m_Power, 0, sizeof(m_Power));
@@ -142,7 +144,7 @@ static void M_CheckGaiji(
 TEST(clear_uses_resident_stage_for_points_and_explicit_stage_for_performance)
 {
     M_Begin();
-    StageBonus_AwardClear(&m_Assets, &m_Session, STAGE_FIVE, true);
+    StageBonus_AwardClear(&m_Assets, STAGE_FIVE, true);
     CHECK_EQ_INT(m_Award, 8736);
     CHECK_EQ_INT(m_Performance, 0);
     CHECK_EQ_INT(m_Bombs, 4);
@@ -163,7 +165,7 @@ TEST(timeout_zeroes_award_before_modifiers_but_keeps_clear_side_effects)
 {
     M_Begin();
     Text_Clear(TEXT_BLUE);
-    StageBonus_AwardClear(&m_Assets, &m_Session, STAGE_FIVE, false);
+    StageBonus_AwardClear(&m_Assets, STAGE_FIVE, false);
     CHECK_EQ_INT(m_Award, 0);
     CHECK_EQ_INT(m_Bombs, 4);
     CHECK_EQ_STR(m_Events, "PSLHR");
@@ -181,14 +183,14 @@ TEST(timeout_zeroes_award_before_modifiers_but_keeps_clear_side_effects)
 TEST(extra_all_clear_disables_extends_and_keeps_word_life_underflow)
 {
     M_Begin();
-    m_Session.stage = STAGE_EXTRA;
-    m_Session.options.rank = 1;
-    m_Session.credit_lives = 3;
-    m_Session.lives = 0;
+    m_Session->stage = STAGE_EXTRA;
+    m_Session->options.rank = 1;
+    m_Session->credit_lives = 3;
+    m_Session->lives = 0;
     m_Score.digits[0] = 0;
-    StageBonus_AwardAllClear(&m_Assets, &m_Session, true);
+    StageBonus_AwardAllClear(&m_Assets, true);
     CHECK_EQ_INT(m_Award, 645360);
-    CHECK_EQ_INT(m_Session.bombs, 3);
+    CHECK_EQ_INT(m_Session->bombs, 3);
     CHECK_EQ_INT(m_Bombs, 0);
     CHECK_EQ_INT(m_Performance, 0);
     CHECK_EQ_STR(m_Events, "PDS");
@@ -202,13 +204,13 @@ TEST(extra_all_clear_ignores_configured_difficulty)
 {
     for (int8_t rank = 0; rank < 4; rank++) {
         M_Begin();
-        m_Session.stage = STAGE_EXTRA;
-        m_Session.options.rank = rank;
-        m_Session.credit_lives = 3;
-        m_Session.lives = 2;
+        m_Session->stage = STAGE_EXTRA;
+        m_Session->options.rank = rank;
+        m_Session->credit_lives = 3;
+        m_Session->lives = 2;
         m_Score.digits[0] = 0;
         Text_Clear(TEXT_BLUE);
-        StageBonus_AwardAllClear(&m_Assets, &m_Session, true);
+        StageBonus_AwardAllClear(&m_Assets, true);
         CHECK_EQ_INT(m_Award, 50000);
         CHECK_EQ_INT(g_Text->attributes[20][6], TEXT_BLUE);
         CHECK_EQ_STR(m_Events, "PDS");

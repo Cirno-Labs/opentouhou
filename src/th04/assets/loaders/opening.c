@@ -23,9 +23,10 @@ static RESULT M_LoadBank(
 }
 
 RESULT OpeningAssets_Load(
-    VFS *const files, const TEXT_FONT *const font, const SESSION *const session,
+    VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, OPENING_ASSETS *const out)
 {
+    const SESSION *const session = g_Session;
     memset(out, 0, sizeof(*out));
     OPENING_ASSETS assets = {};
     assets.font = font;

@@ -35,9 +35,10 @@ static struct {
 } m_Congratulations;
 
 void Congratulations_Begin(
-    const CONGRATULATIONS_ASSETS *const assets, const SESSION *const session,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    const CONGRATULATIONS_ASSETS *const assets, WAIT_CLOCK *const clock,
+    INPUT_FRAME *const input)
 {
+    const SESSION *const session = g_Session;
     ASSERT(m_Congratulations.assets == nullptr && assets->data != nullptr);
     ASSERT(session->program == PROGRAM_ENDING);
     const uint8_t rank = session->end_sequence == END_SEQUENCE_EXTRA
@@ -128,7 +129,7 @@ static void M_SceneUpdate(void)
         || !Congratulations_Update(g_SceneRun.sample)) {
         return;
     }
-    if (g_SceneRun.session.end_sequence == END_SEQUENCE_EXTRA) {
+    if (g_Session->end_sequence == END_SEQUENCE_EXTRA) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     } else {
         Audio_FadeSong(4);
@@ -139,8 +140,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Congratulations_Begin(
-        &g_Assets->congratulations, &g_SceneRun.session, &g_SceneRun.clock,
-        &g_SceneRun.input);
+        &g_Assets->congratulations, &g_SceneRun.clock, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

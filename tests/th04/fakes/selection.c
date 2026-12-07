@@ -2,6 +2,7 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
+#include "tests/th04/th04_session.h"
 #include "th04/scene_run.h"
 
 static SESSION *m_Session;
@@ -51,13 +52,12 @@ RESULT SelectionAssets_Load(
 
 void Selection_Begin(
     const SELECTION_ASSETS *assets, const SPRITE_BANK *portraits,
-    SESSION *const session, WAIT_CLOCK *clock, INPUT_FRAME *const input,
-    const uint8_t cleared[2][5])
+    WAIT_CLOCK *clock, INPUT_FRAME *const input, const uint8_t cleared[2][5])
 {
     CHECK(!m_Active);
     CHECK(FakeFonts_IsLoaded());
-    CHECK_EQ_INT(session->program, PROGRAM_OPENING);
-    m_Session = session;
+    CHECK_EQ_INT(g_Session->program, PROGRAM_OPENING);
+    m_Session = TestSession_Edit();
     m_Input = input;
     m_Active = true;
 }
@@ -67,7 +67,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
     CHECK(m_Active);
     Input_Reset(m_Input, sample);
     if (m_Complete && !m_Cancelled) {
-        Session_ChooseSelection(m_Session, CHARACTER_MARISA, SHOT_B);
+        Session_ChooseSelection(CHARACTER_MARISA, SHOT_B);
     }
     return (SELECTION_EVENTS) {
         .complete = m_Complete,
@@ -99,8 +99,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Selection_Begin(
-        nullptr, nullptr, &g_SceneRun.session, &g_SceneRun.clock,
-        &g_SceneRun.input, nullptr);
+        nullptr, nullptr, &g_SceneRun.clock, &g_SceneRun.input, nullptr);
     M_SceneUpdate();
     return OK;
 }

@@ -5,6 +5,7 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "tests/th04/th04_session.h"
 #include "th04/scene_run.h"
 
 static const SESSION *m_Session;
@@ -73,14 +74,14 @@ void RegistrationAssets_Free(
 }
 
 void Registration_Begin(
-    const REGISTRATION_ASSETS *assets, const SESSION *const session,
-    const TEXT_GLYPH gaiji[256], WAIT_CLOCK *const clock, INPUT_FRAME *input)
+    const REGISTRATION_ASSETS *assets, const TEXT_GLYPH gaiji[256],
+    WAIT_CLOCK *const clock, INPUT_FRAME *input)
 {
     CHECK(!m_Active && !FakeGameplay_IsActive());
     CHECK(!FakeDialogue_IsActive() && !FakeGameOver_IsActive());
     CHECK(FakeFonts_IsLoaded());
-    CHECK_EQ_INT(session->program, PROGRAM_ENDING);
-    m_Session = session;
+    CHECK_EQ_INT(g_Session->program, PROGRAM_ENDING);
+    m_Session = TestSession_Edit();
     m_Clock = clock;
     m_Active = true;
     m_Complete = false;
@@ -110,7 +111,7 @@ static void M_SceneUpdate(void)
         || !complete) {
         return;
     }
-    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
+    const END_SEQUENCE sequence = g_Session->end_sequence;
     if (sequence == END_SEQUENCE_EXTRA) {
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
     } else if (sequence == END_SEQUENCE_SCORE) {
@@ -122,9 +123,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Registration_Begin(
-        nullptr, &g_SceneRun.session, nullptr, &g_SceneRun.clock,
-        &g_SceneRun.input);
+    Registration_Begin(nullptr, nullptr, &g_SceneRun.clock, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

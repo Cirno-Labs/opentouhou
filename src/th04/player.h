@@ -34,7 +34,7 @@ extern const PLAYER *const g_Player;
 // Starts fresh MAIN state. Borrows Session, assets and banks until End.
 // Requires raw hero 32 by 48/count 3, raw death 48 by 48/count 1 and a
 // 16 by 16 bank covering global option patterns 38/39 until End.
-void Player_Begin(SESSION *session, const PLAYER_ASSETS *assets);
+void Player_Begin(const PLAYER_ASSETS *assets);
 void Player_End(void);
 
 // Resets the source stage position, hit/miss, respawn and invincibility fields.

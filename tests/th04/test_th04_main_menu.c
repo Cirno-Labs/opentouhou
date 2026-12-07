@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
@@ -8,7 +9,7 @@
 typedef struct {
     MAIN_MENU_ASSETS assets;
     PI_IMAGE background;
-    SESSION session;
+    SESSION *session;
 } FIXTURE;
 
 static const TEXT_GLYPH m_Glyphs[] = {
@@ -128,7 +129,8 @@ static void M_Begin(FIXTURE *const f, const bool extra)
         .turbo = true,
         .setup_complete = true,
     };
-    Session_Init(&f->session, &settings);
+    Session_Init(&settings);
+    f->session = TestSession_Edit();
     m_Configured = settings;
     m_FailSong = m_FailConfigure = false;
     M_ClearCalls();
@@ -139,7 +141,7 @@ static void M_Begin(FIXTURE *const f, const bool extra)
     Video_AccessPage(1);
     Draw_Picture(&f->background, 0, 0, UINT16_MAX);
     Video_CopyPage(0);
-    MainMenu_Begin(&f->assets, &f->background, &f->session, extra);
+    MainMenu_Begin(&f->assets, &f->background, extra);
 }
 
 static void M_End(FIXTURE *const f)
@@ -297,57 +299,57 @@ TEST(option_wraps_confirm_priority_deferred_effects_and_reset)
     M_Options();
     for (int32_t rank = 0; rank < 4; rank++) {
         M_Press(GAME_KEY_RIGHT);
-        CHECK_EQ_INT(f.session.options.rank, (rank + 2) % 4);
+        CHECK_EQ_INT(f.session->options.rank, (rank + 2) % 4);
     }
     M_Press(GAME_KEY_OK | GAME_KEY_RIGHT);
-    CHECK_EQ_INT(f.session.options.rank, 2);
+    CHECK_EQ_INT(f.session->options.rank, 2);
     M_Press(GAME_KEY_OK | GAME_KEY_LEFT);
-    CHECK_EQ_INT(f.session.options.rank, 2);
+    CHECK_EQ_INT(f.session->options.rank, 2);
     M_Press(GAME_KEY_DOWN);
     for (int32_t i = 0; i < 4; i++) {
         M_Press(GAME_KEY_RIGHT);
     }
-    CHECK_EQ_INT(f.session.options.lives, 1);
+    CHECK_EQ_INT(f.session->options.lives, 1);
     M_Press(GAME_KEY_LEFT);
-    CHECK_EQ_INT(f.session.options.lives, 6);
+    CHECK_EQ_INT(f.session->options.lives, 6);
     M_Press(GAME_KEY_DOWN);
     M_Press(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(f.session.options.bombs, 0);
+    CHECK_EQ_INT(f.session->options.bombs, 0);
     M_Press(GAME_KEY_LEFT);
-    CHECK_EQ_INT(f.session.options.bombs, 2);
+    CHECK_EQ_INT(f.session->options.bombs, 2);
     M_Press(GAME_KEY_DOWN);
     M_ClearCalls();
     M_Press(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(f.session.options.bgm, 0);
+    CHECK_EQ_INT(f.session->options.bgm, 0);
     CHECK_EQ_INT(m_Configured.bgm, 0);
     CHECK_EQ_STR(m_Calls, "sclp");
     M_Press(GAME_KEY_DOWN);
     M_ClearCalls();
     M_Press(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(f.session.options.sound_effects, 0);
+    CHECK_EQ_INT(f.session->options.sound_effects, 0);
     M_Press(GAME_KEY_RIGHT);
-    CHECK_EQ_INT(f.session.options.sound_effects, 2);
+    CHECK_EQ_INT(f.session->options.sound_effects, 2);
     M_Press(GAME_KEY_LEFT);
-    CHECK_EQ_INT(f.session.options.sound_effects, 0);
+    CHECK_EQ_INT(f.session->options.sound_effects, 0);
     CHECK_EQ_INT(m_Configured.sound_effects, 1);
     CHECK_EQ_INT(m_CallCount, 0);
     M_Press(GAME_KEY_DOWN);
     M_Press(GAME_KEY_RIGHT);
-    CHECK(!f.session.options.turbo);
+    CHECK(!f.session->options.turbo);
     M_Press(GAME_KEY_LEFT);
-    CHECK(f.session.options.turbo);
+    CHECK(f.session->options.turbo);
     M_Press(GAME_KEY_DOWN);
     M_ClearCalls();
     const MAIN_MENU_EVENTS reset = M_Press(GAME_KEY_OK);
     CHECK(!reset.main_iteration);
     CHECK_EQ_STR(m_Calls, "sclp");
-    CHECK_EQ_INT(f.session.options.rank, 1);
-    CHECK_EQ_INT(f.session.options.lives, 3);
-    CHECK_EQ_INT(f.session.options.bombs, 2);
-    CHECK_EQ_INT(f.session.options.bgm, 2);
-    CHECK_EQ_INT(f.session.options.sound_effects, 1);
-    CHECK(f.session.options.turbo);
-    CHECK(f.session.options.setup_complete);
+    CHECK_EQ_INT(f.session->options.rank, 1);
+    CHECK_EQ_INT(f.session->options.lives, 3);
+    CHECK_EQ_INT(f.session->options.bombs, 2);
+    CHECK_EQ_INT(f.session->options.bgm, 2);
+    CHECK_EQ_INT(f.session->options.sound_effects, 1);
+    CHECK(f.session->options.turbo);
+    CHECK(f.session->options.setup_complete);
     M_Update(GAME_KEY_OK);
     CHECK_EQ_STR(m_Calls, "sclp");
     M_End(&f);
@@ -365,7 +367,7 @@ TEST(option_quit_with_right_edits_effects_before_main_return)
     CHECK(!quit.quit);
     CHECK_EQ_STR(m_Calls, "reu");
     CHECK_EQ_INT(m_Effects[0], 11);
-    CHECK_EQ_INT(f.session.options.sound_effects, 0);
+    CHECK_EQ_INT(f.session->options.sound_effects, 0);
     CHECK_EQ_INT(m_Configured.sound_effects, 1);
     CHECK_EQ_INT(M_Pixel(320, 288), 8);
     CHECK(M_Update(GAME_KEY_DOWN).main_iteration);
@@ -393,7 +395,7 @@ TEST(audio_restart_failures_stop_after_the_failed_command)
         m_FailSong = stage == 1;
         MAIN_MENU_EVENTS events;
         CHECK(!Result_Ignore(MainMenu_Update(GAME_KEY_RIGHT, &events)));
-        CHECK_EQ_INT(f.session.options.bgm, 0);
+        CHECK_EQ_INT(f.session->options.bgm, 0);
         CHECK_EQ_STR(m_Calls, stage == 0 ? "sc" : "scl");
         M_End(&f);
     }

@@ -2,6 +2,7 @@
 #include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
+#include "tests/th04/th04_session.h"
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprites.h"
 #include "th04/audio.h"
@@ -24,7 +25,7 @@ static TEXT_FONT m_Font;
 static TEST_ALLOCATOR m_Memory;
 static WAIT_CLOCK m_Clock;
 static INPUT_FRAME m_Input;
-static SESSION m_Session;
+static SESSION *m_Session;
 static TEXT_GLYPH m_Gaiji[256];
 static AUDIO m_Audio;
 static const char *m_Script;
@@ -210,10 +211,11 @@ static void M_Init(void)
     Wait_Begin(&m_Clock, 0);
     Palette_Init();
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
-    Session_Init(&m_Session, &settings);
-    Session_BeginNormal(&m_Session, CHARACTER_REIMU, SHOT_A);
+    Session_Init(&settings);
+    m_Session = TestSession_Edit();
+    Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     const RUN_STATISTICS statistics = { .frames = 1000 };
-    Session_EndGameplay(&m_Session, &statistics, END_SEQUENCE_GOOD);
+    Session_EndGameplay(&statistics, END_SEQUENCE_GOOD);
 }
 
 static void M_Free(void)
@@ -232,7 +234,7 @@ static void M_Cutscene(CUTSCENE_ASSETS *const assets)
     CHECK(Result_Log(
         CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, assets),
         LOG_LEVEL_ERROR));
-    Cutscene_Begin(assets, &m_Session, m_Gaiji, &m_Clock, &m_Input);
+    Cutscene_Begin(assets, m_Gaiji, &m_Clock, &m_Input);
 }
 
 TEST(cutscene_uses_fixed_quarter_stride_and_owned_row400_scratch)
@@ -437,18 +439,18 @@ TEST(verdict_publishes_completion_only_during_drawing)
     VERDICT_ASSETS assets;
     CHECK(Result_Ignore(
         VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &assets)));
-    m_Session.score[7] = 255;
-    Verdict_Begin(&assets, &m_Session, m_Gaiji, &m_Clock, &m_Input);
-    CHECK_EQ_INT(m_Session.statistics.stage_frames, 0);
+    m_Session->score[7] = 255;
+    Verdict_Begin(&assets, m_Gaiji, &m_Clock, &m_Input);
+    CHECK_EQ_INT(m_Session->statistics.stage_frames, 0);
     const unsigned opens = m_Opens;
     const INPUT_SAMPLE empty = {};
     CHECK(!Verdict_Update(&empty));
-    CHECK_EQ_INT(m_Session.statistics.stage_frames, 0);
+    CHECK_EQ_INT(m_Session->statistics.stage_frames, 0);
     for (unsigned edge = 0; edge < 160; edge++) {
         Wait_VSync(&m_Clock);
         CHECK(!Verdict_Update(&empty));
     }
-    CHECK_EQ_INT(m_Session.statistics.stage_frames, 44000);
+    CHECK_EQ_INT(m_Session->statistics.stage_frames, 44000);
     const INPUT_SAMPLE pressed = { .shot = true };
     bool complete = false;
     for (unsigned edge = 0; edge < 100 && !complete; edge++) {
@@ -469,10 +471,10 @@ TEST(congratulations_uses_extra_sequence_and_requires_release_then_press)
     CONGRATULATIONS_ASSETS assets;
     CHECK(Result_Ignore(
         CongratulationsAssets_Load(m_Files, &m_Memory.allocator, &assets)));
-    m_Session.end_sequence = END_SEQUENCE_EXTRA;
-    m_Session.stage = STAGE_ONE;
-    m_Session.character = CHARACTER_MARISA;
-    Congratulations_Begin(&assets, &m_Session, &m_Clock, &m_Input);
+    m_Session->end_sequence = END_SEQUENCE_EXTRA;
+    m_Session->stage = STAGE_ONE;
+    m_Session->character = CHARACTER_MARISA;
+    Congratulations_Begin(&assets, &m_Clock, &m_Input);
     const INPUT_SAMPLE pressed = { .shot = true };
     CHECK(!Congratulations_Update(&pressed));
     CHECK_EQ_INT(g_Video->pages[0][0], 10);
@@ -536,7 +538,6 @@ static void M_SceneRun(const INPUT_SAMPLE *const sample)
 {
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     g_SceneRun.clock = m_Clock;
-    g_SceneRun.session = m_Session;
     g_SceneRun.sample = sample;
     memcpy(fake_Assets.opening.gaiji, m_Gaiji, sizeof(m_Gaiji));
     fake_Scene = (FAKE_SCENE) {};
@@ -605,8 +606,8 @@ static void M_CheckNext(
     const SCENE_STRATEGY *const scene, const END_SEQUENCE sequence,
     const int32_t rank, const SCENE_EVENT event, const int8_t fade)
 {
-    g_SceneRun.session.end_sequence = sequence;
-    g_SceneRun.session.options.rank = rank;
+    TestSession_Edit()->end_sequence = sequence;
+    TestSession_Edit()->options.rank = rank;
     fake_Scene.notifies = 0;
     m_Fade = 0;
     scene->update();
@@ -621,7 +622,7 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     VERDICT_ASSETS *const verdict = &fake_Assets.verdict;
     CHECK(Result_Ignore(
         VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, verdict)));
-    m_Session.score[7] = 255;
+    m_Session->score[7] = 255;
     const INPUT_SAMPLE empty = {};
     const INPUT_SAMPLE pressed = { .shot = true };
     M_SceneRun(&empty);
@@ -648,9 +649,9 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     CONGRATULATIONS_ASSETS *const congrats = &fake_Assets.congratulations;
     CHECK(Result_Ignore(
         CongratulationsAssets_Load(m_Files, &m_Memory.allocator, congrats)));
-    m_Session.end_sequence = END_SEQUENCE_EXTRA;
-    m_Session.stage = STAGE_ONE;
-    m_Session.character = CHARACTER_MARISA;
+    m_Session->end_sequence = END_SEQUENCE_EXTRA;
+    m_Session->stage = STAGE_ONE;
+    m_Session->character = CHARACTER_MARISA;
     M_SceneRun(&pressed);
     CHECK(Result_Ignore(g_SceneCongratulations.begin(SCENE_REGISTRATION)));
     for (unsigned edge = 0; edge < 30; edge++) {

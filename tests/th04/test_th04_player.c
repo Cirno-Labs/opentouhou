@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/bomb.h"
@@ -53,7 +54,7 @@ static SHOT_POWER m_Power;
 
 const SHOT_POWER *const g_ShotPower = &m_Power;
 
-static SESSION m_Session;
+static SESSION *m_Session;
 static SHOT_TAIL_VALUES m_Tail;
 static char m_Events[256];
 static size_t m_EventCount;
@@ -130,20 +131,20 @@ void Items_LoseDream(void)
 
 void Performance_RecordMiss(void)
 {
-    CHECK_EQ_INT(m_Session.misses, 0);
+    CHECK_EQ_INT(m_Session->misses, 0);
     m_PerformanceMisses++;
     M_Event('R');
 }
 
 void Hud_DrawLives(const uint8_t lives)
 {
-    CHECK_EQ_INT(lives, m_Session.lives);
+    CHECK_EQ_INT(lives, m_Session->lives);
     M_Event('L');
 }
 
 void Hud_DrawBombs(const uint8_t bombs)
 {
-    CHECK_EQ_INT(bombs, m_Session.bombs);
+    CHECK_EQ_INT(bombs, m_Session->bombs);
     M_Event('B');
 }
 
@@ -229,11 +230,12 @@ static PLAYER_UPDATE M_Update(const uint16_t actions, const bool focus)
 
 static void M_Begin(void)
 {
-    memset(&m_Session, 0, sizeof(m_Session));
-    m_Session.program = PROGRAM_MAIN;
-    m_Session.character = CHARACTER_REIMU;
-    m_Session.lives = m_Session.bombs = 3;
-    m_Session.credit_bombs = 2;
+    m_Session = TestSession_Edit();
+    memset(m_Session, 0, sizeof(*m_Session));
+    m_Session->program = PROGRAM_MAIN;
+    m_Session->character = CHARACTER_REIMU;
+    m_Session->lives = m_Session->bombs = 3;
+    m_Session->credit_bombs = 2;
     memset(&m_Tail, 0, sizeof(m_Tail));
     memset(&m_Power, 0, sizeof(m_Power));
     m_Power.power = 100;
@@ -246,7 +248,7 @@ static void M_Begin(void)
     m_Masks = m_Patterns = m_Options = m_Invalidations = 0;
     Video_Init(&g_HeapAllocator);
     Palette_Init();
-    Player_Begin(&m_Session, &m_Assets);
+    Player_Begin(&m_Assets);
     Player_ResetStage();
 }
 
@@ -315,8 +317,8 @@ TEST(hit_uses_post_decrement_invincibility_and_deathbomb_keeps_startup_order)
     CHECK_EQ_INT(g_Player->miss_time, 0);
     CHECK_EQ_INT(g_Player->invincibility, 255);
     CHECK(!g_Player->hit && m_Bomb.active);
-    CHECK_EQ_INT(m_Session.bombs, 2);
-    CHECK_EQ_INT(m_Session.bombs_used, 1);
+    CHECK_EQ_INT(m_Session->bombs, 2);
+    CHECK_EQ_INT(m_Session->bombs_used, 1);
     CHECK_EQ_INT(m_Misses, 0);
     CHECK_EQ_STR(m_Events, "KBSC3I");
     M_End();
@@ -341,16 +343,16 @@ TEST(miss_loss_is_delayed_and_stage_reset_clears_respawn_motion)
     }
     CHECK_EQ_STR(m_Events, "OMPDH2R");
     CHECK_EQ_INT(m_Power.power, 84);
-    CHECK_EQ_INT(m_Session.misses, 1);
-    CHECK_EQ_INT(m_Session.lives, 3);
+    CHECK_EQ_INT(m_Session->misses, 1);
+    CHECK_EQ_INT(m_Session->lives, 3);
     M_Update(GAME_KEY_BOMB, false);
     CHECK(!m_Bomb.active);
-    CHECK_EQ_INT(m_Session.bombs, 3);
+    CHECK_EQ_INT(m_Session->bombs, 3);
     while (g_Player->miss_time != 0) {
         CHECK_EQ_INT(M_Update(0, false).result, PLAYER_RUNNING);
     }
-    CHECK_EQ_INT(m_Session.lives, 2);
-    CHECK_EQ_INT(m_Session.bombs, 2);
+    CHECK_EQ_INT(m_Session->lives, 2);
+    CHECK_EQ_INT(m_Session->bombs, 2);
     CHECK_EQ_INT(g_Player->position.y, 368 * 16);
     CHECK_EQ_INT(g_Player->options.y, 320 * 16);
     CHECK_EQ_INT(g_Palette->tone, 100);
@@ -363,7 +365,7 @@ TEST(miss_loss_is_delayed_and_stage_reset_clears_respawn_motion)
 TEST(last_life_yields_only_after_the_completed_player_update)
 {
     M_Begin();
-    m_Session.lives = 1;
+    m_Session->lives = 1;
     M_ExpireInvincibility();
     Player_MarkHit();
     M_Update(0, false);
@@ -375,9 +377,9 @@ TEST(last_life_yields_only_after_the_completed_player_update)
     CHECK(!last.palette_changed);
     CHECK_EQ_INT(g_Player->miss_time, 0);
     CHECK_EQ_INT(g_Player->position.y, 368 * 16);
-    CHECK_EQ_INT(m_Session.lives, 1);
-    CHECK_EQ_INT(m_Session.bombs, 3);
-    CHECK_EQ_INT(m_Session.misses, 1);
+    CHECK_EQ_INT(m_Session->lives, 1);
+    CHECK_EQ_INT(m_Session->bombs, 3);
+    CHECK_EQ_INT(m_Session->misses, 1);
     M_End();
 }
 
