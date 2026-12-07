@@ -8,7 +8,8 @@ name: Link the pull request builds
 #
 # The packages of a pull request from this repository, or from a fork of
 # someone who has contributed before, are hosted. Those of anyone else
-# stay in the run's artifacts, which expire after a day.
+# stay in the run's artifacts, which expire after a day. A build that
+# ends after its pull request was merged or closed is not hosted.
 #
 # The repository variable PR_BUILDS_HOST names the user@host that rsync
 # writes to, PR_BUILDS_URL the public URL of that folder, and the secrets
@@ -34,6 +35,7 @@ jobs:
       actions: read
       pull-requests: write
     outputs:
+      open: ${{ steps.pull.outputs.open }}
       hosted: ${{ steps.upload.outputs.done }}
     steps:
       - name: Find the pull request
@@ -50,8 +52,9 @@ jobs:
               owner, repo, state: 'open', per_page: 100,
             });
             const pull = pulls.find((item) => item.head.sha === run.head_sha);
+            core.setOutput('open', pull === undefined ? 'false' : 'true');
             if (pull === undefined) {
-              core.warning(`No open pull request has the commit ${run.head_sha}.`);
+              core.notice(`No open pull request has the commit ${run.head_sha}, so its builds are deleted.`);
               return;
             }
             const contributors = ['OWNER', 'MEMBER', 'COLLABORATOR', 'CONTRIBUTOR'];
@@ -183,13 +186,15 @@ jobs:
               });
             }
 
-  # Only hosted builds are deleted. Other artifacts stay for their day:
-  # a failed run keeps them for "Re-run failed jobs", and a maintainer
-  # can fetch the builds of a pull request that is not hosted.
+  # Hosted builds are deleted, and so are those of a pull request that is
+  # no longer open, such as one that auto-merge merged before its macOS
+  # build ended. Other artifacts stay for their day: a failed run keeps
+  # them for "Re-run failed jobs", and a maintainer can fetch the builds
+  # of a pull request that is not hosted.
   delete:
     name: Delete
     needs: host
-    if: needs.host.outputs.hosted == 'true'
+    if: needs.host.outputs.hosted == 'true' || (needs.host.outputs.open == 'false' && github.event.workflow_run.conclusion == 'success')
     permissions:
       actions: write
     uses: ./.github/workflows/job_delete_artifacts.yml
