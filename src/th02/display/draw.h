@@ -19,11 +19,6 @@ typedef enum {
     DRAW_OR,
 } DRAW_BLEND;
 
-typedef struct {
-    const uint16_t *rows;
-    bool wide;
-} DRAW_TEXT_GLYPH;
-
 // Resets g_DrawClip to the full screen.
 void Draw_ClipReset(void);
 
@@ -123,8 +118,8 @@ void Draw_GaijiString(
     const TEXT_GLYPH *gaiji, int16_t left, int16_t top, int16_t step,
     const uint8_t *glyphs, uint8_t color);
 
-// Draws text with col_and_fx bits 0..3 color, 4..5 weight, 6..8 spacing,
+// Draws text with effects bits 0..3 color, 4..5 weight, 6..8 spacing,
 // without vertical clipping.
 void Draw_Text(
-    const DRAW_TEXT_GLYPH *glyphs, int32_t count, int16_t left, int16_t top,
-    uint16_t col_and_fx);
+    const TEXT_GLYPH *glyphs, int32_t count, int16_t left, int16_t top,
+    uint16_t effects);

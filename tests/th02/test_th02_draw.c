@@ -88,8 +88,7 @@ TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
     Arena_Init(&arena, "normal text test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    const uint16_t rows[16] = { 0xa000 };
-    const DRAW_TEXT_GLYPH glyph = { rows, false };
+    const TEXT_GLYPH glyph = { { 0xa000 }, 8 };
     const uint16_t expected[] = { 0xa000, 0xe000, 0x6000, 0xe000 };
     for (uint16_t weight = 0; weight < 4; weight++) {
         TestVideo_Fill(0, 7);
@@ -109,11 +108,10 @@ TEST(normal_text_spacing_and_right_edge_use_the_cached_cell_width)
     Arena_Init(&arena, "normal text edge test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    const uint16_t rows[16] = { 0x8000 };
-    const DRAW_TEXT_GLYPH glyphs[] = {
-        { rows, false },
-        { rows, true },
-        { rows, false },
+    const TEXT_GLYPH glyphs[] = {
+        { { 0x8000 }, 8 },
+        { { 0x8000 }, 16 },
+        { { 0x8000 }, 8 },
     };
     Draw_Text(glyphs, 3, 0, 0, (7 << 6) | 5);
     CHECK_EQ_INT(g_Video->pages[0][0], 5);
@@ -136,8 +134,7 @@ TEST(normal_text_keeps_hidden_tail_and_negative_top_wrapping)
     Arena_Init(&arena, "normal text address test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    const uint16_t rows[16] = { 0x8000, 0, 0x8000 };
-    const DRAW_TEXT_GLYPH glyph = { rows, true };
+    const TEXT_GLYPH glyph = { { 0x8000, 0, 0x8000 }, 16 };
     Video_AccessPage(1);
     Draw_Text(&glyph, 1, 4, 400, 3);
     CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE + 4], 3);
@@ -175,11 +172,10 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         }
         CHECK(Result_Ignore(Patterns_Put(&patterns, 0, 16, 16, pixels, 0)));
         Draw_SpriteRect(&patterns.entries[0], 80, 80);
-        uint16_t rows[16];
+        TEXT_GLYPH glyph = { .advance = 16 };
         for (size_t y = 0; y < 16; y++) {
-            rows[y] = 0x8000u >> y;
+            glyph.rows[y] = (uint16_t)(0x8000u >> y);
         }
-        const DRAW_TEXT_GLYPH glyph = { rows, true };
         Draw_Text(&glyph, 1, 88, 88, 15);
         Draw_BoxFill(g_DrawClip, 92, 92, 93, 93, 3);
 

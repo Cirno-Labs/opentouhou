@@ -213,21 +213,18 @@ static RESULT M_ResolveGraphics(
     return OK;
 }
 
-static const DRAW_TEXT_GLYPH *M_CopyGraphics(
+static const TEXT_GLYPH *M_CopyGraphics(
     const CACHED_GLYPH *const cached, const size_t count,
     const ALLOCATOR *const allocator)
 {
     if (count == 0) {
         return nullptr;
     }
-    const size_t descriptor_size = Mem_ArrSize(count, sizeof(DRAW_TEXT_GLYPH));
-    const size_t rows_size = Mem_ArrSize(count, 16 * sizeof(uint16_t));
-    DRAW_TEXT_GLYPH *const glyphs =
-        Allocator_Alloc(allocator, descriptor_size + rows_size);
-    uint16_t *const rows = (uint16_t *)((uint8_t *)glyphs + descriptor_size);
+    TEXT_GLYPH *const glyphs =
+        Allocator_Alloc(allocator, Mem_ArrSize(count, sizeof(TEXT_GLYPH)));
     for (size_t i = 0; i < count; i++) {
-        memcpy(&rows[i * 16], cached[i].rows, sizeof(cached[i].rows));
-        glyphs[i] = (DRAW_TEXT_GLYPH) { &rows[i * 16], cached[i].wide };
+        memcpy(glyphs[i].rows, cached[i].rows, sizeof(cached[i].rows));
+        glyphs[i].advance = cached[i].wide ? 16 : 8;
     }
     return glyphs;
 }

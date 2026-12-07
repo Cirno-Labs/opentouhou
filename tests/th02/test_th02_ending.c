@@ -28,12 +28,10 @@ typedef struct {
 
     ENDING_ASSETS assets;
     FONTS_TEXT lines[94];
-    DRAW_TEXT_GLYPH glyphs[22];
+    TEXT_GLYPH glyphs[22];
     FONTS_TRAM_GLYPH cells[22];
-    uint16_t rows[16];
     FONTS_TEXT titles[12];
-    DRAW_TEXT_GLYPH title_glyphs[12];
-    uint16_t title_masks[12][16];
+    TEXT_GLYPH title_glyphs[12];
     SESSION session;
     bool extra_unlocked;
 } ENDING_FIXTURE;
@@ -74,9 +72,8 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
         CHECK(Result_Ignore(
             Patterns_Put(&f->assets.title, slot, 16, 32, title, 0)));
     }
-    f->rows[0] = 0x8000;
     for (size_t glyph = 0; glyph < 22; glyph++) {
-        f->glyphs[glyph] = (DRAW_TEXT_GLYPH) { f->rows, true };
+        f->glyphs[glyph] = (TEXT_GLYPH) { { 0x8000 }, 16 };
         f->cells[glyph].source_end = (uint16_t)((glyph + 1) * 2);
     }
     for (size_t line = 0; line < ARRAY_SIZE(f->lines); line++) {
@@ -505,8 +502,7 @@ static ENDING_FIXTURE *M_VerdictRows(const int32_t score, const int16_t skill)
         f->assets.labels.text[i].count = 1;
     }
     for (size_t i = 0; i < 12; i++) {
-        f->title_masks[i][0] = (uint16_t)(0x8000u >> i);
-        f->title_glyphs[i] = (DRAW_TEXT_GLYPH) { f->title_masks[i], true };
+        f->title_glyphs[i] = (TEXT_GLYPH) { { (uint16_t)(0x8000u >> i) }, 16 };
         f->titles[i] = f->lines[0];
         f->titles[i].glyphs = &f->title_glyphs[i];
         f->titles[i].count = 1;
