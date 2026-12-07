@@ -167,12 +167,12 @@ static bool M_Walk(PATCH_NETWORK *const network)
             Result_Ignore(M_AddRepo(
                 network, network->urls.items[start + i], &fetches[i]));
         }
-        PatchFetch_Release(&fetches[i]);
+        PatchFetch_Free(&fetches[i]);
     }
     return true;
 }
 
-RESULT PatchRepo_Open(
+RESULT PatchRepo_Load(
     const char *const url, const PATCH_FETCH_FN fetch, ARENA *const arena,
     PATCH_NETWORK **const out)
 {
@@ -180,9 +180,9 @@ RESULT PatchRepo_Open(
     PATCH_NETWORK *const network = Arena_AllocZ(arena, sizeof(*network));
     network->arena = arena;
     network->fetch = fetch;
-    Array_Init(&network->repos, Arena_Allocator(arena));
-    Array_Init(&network->urls, Arena_Allocator(arena));
-    Array_Init(&network->patches, Arena_Allocator(arena));
+    Array_Create(&network->repos, Arena_Allocator(arena));
+    Array_Create(&network->urls, Arena_Allocator(arena));
+    Array_Create(&network->patches, Arena_Allocator(arena));
 
     const char *folder = M_FolderUrl(arena, url);
     if (Str_EndsWith(url, "repo.js")) {
@@ -197,11 +197,11 @@ RESULT PatchRepo_Open(
     if (!IS_OK(repo_js.result)) {
         const RESULT result = repo_js.result;
         repo_js.result = OK;
-        PatchFetch_Release(&repo_js);
+        PatchFetch_Free(&repo_js);
         return result;
     }
     const RESULT added = M_AddRepo(network, folder, &repo_js);
-    PatchFetch_Release(&repo_js);
+    PatchFetch_Free(&repo_js);
     MUST(added, "%srepo.js", folder);
     *out = network;
     return OK;
@@ -296,11 +296,11 @@ static RESULT M_GetPatch(
         if (IS_OK(last)) {
             break;
         }
-        PatchFetch_Release(&fetch);
+        PatchFetch_Free(&fetch);
     }
     MUST(last);
     if (fetch.size > M_MAX_JSON_SIZE) {
-        PatchFetch_Release(&fetch);
+        PatchFetch_Free(&fetch);
         return FAIL(
             "patch.js of %s/%s is larger than %zu bytes", repo->id, name,
             M_MAX_JSON_SIZE);
@@ -316,7 +316,7 @@ static RESULT M_GetPatch(
     }
     patch->text = text;
     patch->size = fetch.size;
-    PatchFetch_Release(&fetch);
+    PatchFetch_Free(&fetch);
     JSON_VALUE *root;
     MUST(
         Json_Parse(
@@ -422,7 +422,7 @@ RESULT PatchRepo_AddPatch(
     MUST(M_Resolve(network, id, PatchRepo_GetFirst(network), &patch));
     const int32_t old_count = list->count;
     PATCH_REMOTE_LIST stack;
-    Array_Init(&stack, Arena_Allocator(network->arena));
+    Array_Create(&stack, Arena_Allocator(network->arena));
     const RESULT result = M_Add(network, patch, &stack, list);
     if (!IS_OK(result)) {
         list->count = old_count;

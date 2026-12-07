@@ -209,7 +209,7 @@ static void M_Init(void)
     CHECK(Result_Ignore(Fonts_Load(&m_Font)));
     m_Files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(m_Files, "", &m_Source, 0);
-    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Wait_BeginApplication();

@@ -76,10 +76,10 @@ static RESULT M_Init(void)
     MUST(Data_MountArchives(Host_GetFiles()));
     Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);
     Session_Init(g_Settings);
-    Arena_Init(&m_Arena, "TH03 assets", 32 * 1024 * 1024);
+    Arena_Create(&m_Arena, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
         Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.music));
-    MUST(Pmd_Init(
+    MUST(Pmd_Create(
         m_Assets.music.effects, PMD_BOARD_86, 0, Arena_Allocator(&m_Arena),
         &m_Program.pmd));
     if (Audio_IsInitialized()) {

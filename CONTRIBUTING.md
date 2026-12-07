@@ -169,9 +169,13 @@ Rules:
   field and the return value are also called `result`.
 - Names inside a game do not repeat the game: `g_Settings`, not
   `g_Th02Settings`.
-- Lifecycle functions use exactly these pairs: `Begin` and `End` for
-  a scene or a run, `Init` and `Shutdown` for a system, `Load` and
-  `Free` for data.
+- Lifecycle functions come in pairs, and each type ends with the one
+  verb its kind takes: `Begin` and `End` for a scene or a run; `Init`
+  and `Shutdown` for a system; `Load` (or `Create`, when built empty)
+  and `Free` for data; `Create` and `Destroy` for an object that owns
+  other resources or callbacks; `Open` and `Close` for a handle on a
+  file, archive, device or connection; `Hold` and `Drop` for a shared
+  reference. An object its arena frees takes `Create` and no end verb.
 - Name inputs and fields after what they do, never after a key:
   `unlock_start`, not `home`. Keys appear only in the default
   bindings.

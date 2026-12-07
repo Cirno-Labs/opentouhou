@@ -151,7 +151,7 @@ static FONT *M_OpenDefault(const float pixel_height)
         M_OpenLinked(M_FREE_GOTHIC, M_FREE_UI_GOTHIC, pixel_height);
     if (free_font != nullptr
         && !Result_Log(Font_SetEmToCell(free_font), LOG_LEVEL_WARNING)) {
-        Font_Free(free_font);
+        Font_Close(free_font);
         return nullptr;
     }
     return free_font;
@@ -168,7 +168,7 @@ void Translation_Init(
     m_StageNames = Mem_AllocArrZ((size_t)game->stage_count + 1, sizeof(char *));
     m_Strings = Mem_AllocArrZ((size_t)game->string_count, sizeof(char *));
     ARENA arena;
-    Arena_Init(&arena, "translation", M_ARENA_CAPACITY);
+    Arena_Create(&arena, "translation", M_ARENA_CAPACITY);
     const ALLOCATOR *const allocator = Arena_Allocator(&arena);
     PATCH_STRINGS *const strings = Patch_LoadStrings(patches, game->image_base);
     M_TranslateStrings(strings);

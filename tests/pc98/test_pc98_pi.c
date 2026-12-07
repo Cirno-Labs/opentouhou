@@ -112,7 +112,7 @@ static void M_CheckPixels(
 TEST(loads_nibble_and_byte_rgb_palettes_separately)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     for (int32_t zn = 0; zn < 2; zn++) {
         PI_BUILDER file = M_Header(zn != 0, 8, 1, true, nullptr, 0);
         M_Alternating(&file, 8);
@@ -136,7 +136,7 @@ TEST(loads_nibble_and_byte_rgb_palettes_separately)
 TEST(loads_the_complete_default_palette)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     PI_BUILDER file = M_Header(true, 8, 1, false, nullptr, 0);
     M_Alternating(&file, 8);
     PI_IMAGE image;
@@ -154,7 +154,7 @@ TEST(loads_the_complete_default_palette)
 TEST(decodes_every_move_to_front_rank)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     const char *const ranks[] = {
         "10",     "11",     "000",    "001",    "01000",  "01001",
         "01010",  "01011",  "011000", "011001", "011010", "011011",
@@ -181,7 +181,7 @@ TEST(final_literal_consumes_its_stop_bit_and_rejects_truncation)
     READER reader;
     Reader_OpenBuffer(&reader, file.bytes, file.size, nullptr);
     ARENA arena;
-    Arena_Init(&arena, "Pi final literal", 1024);
+    Arena_Create(&arena, "Pi final literal", 1024);
     PI_IMAGE image;
     CHECK(Result_Ignore(Pi_Load(&reader, Arena_Allocator(&arena), &image)));
     const uint8_t expected[] = { 1, 14, 10, 6 };
@@ -198,7 +198,7 @@ TEST(final_literal_consumes_its_stop_bit_and_rejects_truncation)
 TEST(keeps_images_independent_of_readers_and_other_loads)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     PI_BUILDER file = M_Header(true, 8, 1, true, nullptr, 0);
     M_Alternating(&file, 8);
     READER reader;
@@ -223,7 +223,7 @@ TEST(keeps_images_independent_of_readers_and_other_loads)
 TEST(exposes_embedded_position_and_first_transparency_record)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     const uint8_t extension[] = {
         1, 1, 44, 1, 255, 2, 0, 0, 0, 14, 2, 0, 0, 0, 3,
     };
@@ -242,7 +242,7 @@ TEST(exposes_embedded_position_and_first_transparency_record)
 TEST(skips_unknown_extension_records_to_the_image)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     const uint8_t extension[] = { 99, 1, 255, 255, 255, 255 };
     PI_BUILDER file = M_Header(true, 8, 1, true, extension, sizeof(extension));
     M_Alternating(&file, 8);
@@ -258,7 +258,7 @@ TEST(skips_unknown_extension_records_to_the_image)
 TEST(decodes_each_backreference_and_context_literals)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     const char *const positions[] = { "00", "01", "10", "110", "111" };
     for (int32_t mode = 0; mode < 5; mode++) {
         PI_BUILDER file = M_Header(true, 8, 1, true, nullptr, 0);
@@ -281,7 +281,7 @@ TEST(decodes_each_backreference_and_context_literals)
 TEST(compares_actual_distances_when_position_codes_alias)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     PI_BUILDER file = M_Header(true, 4, 2, true, nullptr, 0);
     M_Bits(&file, "011111001");
     M_Bits(&file, "000");
@@ -298,7 +298,7 @@ TEST(compares_actual_distances_when_position_codes_alias)
 TEST(keeps_the_horizontal_predictor_identity_for_solid_pairs)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     PI_BUILDER file = M_Header(true, 2, 2, true, nullptr, 0);
     M_Bits(&file, "01111110");
     M_Bits(&file, "000010");
@@ -313,7 +313,7 @@ TEST(keeps_the_horizontal_predictor_identity_for_solid_pairs)
 TEST(decodes_odd_width_and_partial_four_line_height)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     PI_BUILDER file = M_Header(true, 3, 5, true, nullptr, 0);
     M_Alternating(&file, 15);
     PI_IMAGE image;
@@ -332,7 +332,7 @@ TEST(decodes_odd_width_and_partial_four_line_height)
 TEST(bounds_long_overlapping_runs_to_the_image)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     PI_BUILDER file = M_Header(true, 2, 1, true, nullptr, 0);
     M_Alternating(&file, 2000000);
     PI_IMAGE image;
@@ -349,7 +349,7 @@ TEST(bounds_long_overlapping_runs_to_the_image)
 TEST(rejects_every_truncated_prefix)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     const uint8_t extension[] = { 1, 0, 3, 0, 4 };
     PI_BUILDER file = M_Header(true, 8, 3, true, extension, sizeof(extension));
     M_Alternating(&file, 24);
@@ -369,7 +369,7 @@ TEST(rejects_every_truncated_prefix)
 TEST(rejects_invalid_signatures_dimensions_planes_and_palette)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     const int32_t offsets[] = { 0, 7, 14, 15, 16, 17, 18 };
     const uint8_t values[] = { 'X', 8, 5, 1, 4, 0, 16 };
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
@@ -399,7 +399,7 @@ TEST(rejects_invalid_signatures_dimensions_planes_and_palette)
 TEST(rejects_incomplete_known_extensions)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     const uint8_t extension[] = { 2, 0, 0 };
     PI_BUILDER file = M_Header(true, 8, 1, true, extension, sizeof(extension));
     M_Alternating(&file, 8);
@@ -412,7 +412,7 @@ TEST(rejects_incomplete_known_extensions)
 TEST(rejects_unterminated_gamma_lengths)
 {
     ARENA arena;
-    Arena_Init(&arena, "Pi test", 1024 * 1024);
+    Arena_Create(&arena, "Pi test", 1024 * 1024);
     PI_BUILDER file = M_Header(true, 8, 1, true, nullptr, 0);
     M_Bits(&file, "01111100100");
     M_Bits(&file, "1111111111111111111111111111111");

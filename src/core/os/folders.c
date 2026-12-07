@@ -128,7 +128,7 @@ static RESULT M_FindUserDir(
     return Path_GetUserDir(game_id, &out->user_dir);
 }
 
-RESULT Folders_Find(
+RESULT Folders_Load(
     const FOLDERS_INPUT *const input, const char *const game_id,
     FOLDERS *const out)
 {

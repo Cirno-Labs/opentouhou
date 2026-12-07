@@ -10,7 +10,7 @@
 TEST(rmw_orders_endpoints_and_clips_inclusive_edges)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRCG test", 1024 * 1024);
+    Arena_Create(&arena, "GRCG test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -30,7 +30,7 @@ TEST(rmw_orders_endpoints_and_clips_inclusive_edges)
 TEST(color_writes_replace_only_the_masked_edge_pixels)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRCG test", 1024 * 1024);
+    Arena_Create(&arena, "GRCG test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -46,7 +46,7 @@ TEST(color_writes_replace_only_the_masked_edge_pixels)
 TEST(relative_coordinate_overflow_and_the_drawing_page_are_preserved)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRCG test", 1024 * 1024);
+    Arena_Create(&arena, "GRCG test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -67,7 +67,7 @@ TEST(relative_coordinate_overflow_and_the_drawing_page_are_preserved)
 TEST(rounded_corners_follow_original_integer_circle_rows)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRCG round test", 1024 * 1024);
+    Arena_Create(&arena, "GRCG round test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -89,7 +89,7 @@ TEST(rounded_corners_follow_original_integer_circle_rows)
 TEST(rounded_panels_clamp_radius_order_endpoints_and_preserve_other_page)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRCG radius test", 1024 * 1024);
+    Arena_Create(&arena, "GRCG radius test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -117,7 +117,7 @@ TEST(rounded_panels_clamp_radius_order_endpoints_and_preserve_other_page)
 TEST(lines_use_half_unit_rounding_in_both_directions)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRCG lines", 1024 * 1024);
+    Arena_Create(&arena, "GRCG lines", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -159,7 +159,7 @@ TEST(lines_use_half_unit_rounding_in_both_directions)
 TEST(vertical_lines_clip_to_inclusive_rows)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRCG vertical lines", 1024 * 1024);
+    Arena_Create(&arena, "GRCG vertical lines", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     const CLIP clip = { 3, 7, 10, 9 };
@@ -177,7 +177,7 @@ TEST(vertical_lines_clip_to_inclusive_rows)
 TEST(line_points_and_shallow_lines_touch_only_their_pixels)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRCG line write widths", 1024 * 1024);
+    Arena_Create(&arena, "GRCG line write widths", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();

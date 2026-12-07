@@ -30,7 +30,7 @@ static void M_Init(FIXTURE *const f)
 {
     *f = (FIXTURE) { .hp = 8 };
     TestSession_Edit()->lives = 3;
-    Arena_Init(&f->arena, "boss hit", 1024 * 1024);
+    Arena_Create(&f->arena, "boss hit", 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
     Hud_Init(a);

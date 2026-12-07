@@ -53,7 +53,7 @@ static void M_Find(
         .program = "/somewhere/oth06",
         .user_dir = user_dir,
     };
-    CHECK(Result_Log(Folders_Find(&input, "th06", out), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Folders_Load(&input, "th06", out), LOG_LEVEL_ERROR));
     Mem_Free(exe_dir);
 }
 
@@ -201,7 +201,7 @@ TEST(data_argument_wins_over_the_program_folder)
         .data_dir = "/games/th06",
     };
     FOLDERS folders;
-    CHECK(Result_Log(Folders_Find(&input, "th06", &folders), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Folders_Load(&input, "th06", &folders), LOG_LEVEL_ERROR));
     CHECK_EQ_STR(folders.data_dir, "/games/th06");
     CHECK_EQ_STR(folders.program_name, "th06");
     Folders_Free(&folders);
@@ -220,7 +220,7 @@ TEST(a_user_folder_that_cannot_be_made_fails_and_keeps_the_others)
         .exe_dir = exe_dir,
         .user_dir = user_arg,
     };
-    const RESULT result = Folders_Find(&input, "th06", &folders);
+    const RESULT result = Folders_Load(&input, "th06", &folders);
     CHECK(!IS_OK(result));
     Result_Ignore(result);
     CHECK(folders.user_dir == nullptr);
@@ -244,7 +244,7 @@ TEST(an_appimage_runs_from_the_folder_of_its_file)
         .program = "/tmp/.mount_oth06x/AppRun",
     };
     FOLDERS folders;
-    CHECK(Result_Log(Folders_Find(&input, "th06", &folders), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Folders_Load(&input, "th06", &folders), LOG_LEVEL_ERROR));
     char *const program_dir = Str_Format("%s/", dir);
     CHECK_EQ_STR(folders.program_dir, program_dir);
     CHECK_EQ_STR(folders.data_dir, program_dir);
@@ -271,7 +271,7 @@ TEST(appimage_counts_only_inside_its_mount)
             .program = "./oth06",
         };
         FOLDERS folders;
-        Result_Ignore(Folders_Find(&input, "th06", &folders));
+        Result_Ignore(Folders_Load(&input, "th06", &folders));
         CHECK_EQ_STR(folders.program_dir, "/opt/oth06/");
         CHECK_EQ_STR(folders.program_name, "oth06");
         Folders_Free(&folders);
@@ -293,7 +293,7 @@ TEST(a_bundle_runs_from_the_folder_that_holds_it)
         };
         FOLDERS folders;
         CHECK(Result_Log(
-            Folders_Find(&input, "th06", &folders), LOG_LEVEL_ERROR));
+            Folders_Load(&input, "th06", &folders), LOG_LEVEL_ERROR));
         char *const program_dir = Str_Format("%s/", dir);
         CHECK_EQ_STR(folders.program_dir, program_dir);
         CHECK_EQ_STR(folders.data_dir, program_dir);

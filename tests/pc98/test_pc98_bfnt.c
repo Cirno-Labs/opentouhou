@@ -38,7 +38,7 @@ TEST(color_pixels_and_embedded_palette_keep_the_original_component_order)
     bytes[80] = 0x1f;
     bytes[88] = 0x23;
     ARENA arena;
-    Arena_Init(&arena, "BFNT test", 8192);
+    Arena_Create(&arena, "BFNT test", 8192);
     BFNT sprites;
     const bool loaded = Result_Log(
         M_Load(bytes, sizeof(bytes), &arena, &sprites), LOG_LEVEL_ERROR);
@@ -77,7 +77,7 @@ TEST(color_files_without_a_palette_keep_the_first_code_point)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     ARENA arena;
-    Arena_Init(&arena, "BFNT test", 8192);
+    Arena_Create(&arena, "BFNT test", 8192);
     BFNT sprites;
     const bool loaded = Result_Log(
         Bfnt_Load(&reader, Arena_Allocator(&arena), &sprites), LOG_LEVEL_ERROR);
@@ -105,7 +105,7 @@ TEST(monochrome_masks_read_most_significant_bits_first)
     bytes[33] = 0x3c;
     bytes[34] = 0xff;
     ARENA arena;
-    Arena_Init(&arena, "BFNT test", 8192);
+    Arena_Create(&arena, "BFNT test", 8192);
     BFNT sprites;
     const bool loaded = Result_Log(
         M_Load(bytes, sizeof(bytes), &arena, &sprites), LOG_LEVEL_ERROR);
@@ -127,7 +127,7 @@ TEST(rejects_every_truncated_prefix_in_all_three_modes)
     const uint8_t modes[] = { 0, 3, 0x83 };
     const size_t sizes[] = { 36, 48, 96 };
     ARENA arena;
-    Arena_Init(&arena, "BFNT test", 8192);
+    Arena_Create(&arena, "BFNT test", 8192);
     for (size_t mode = 0; mode < 3; mode++) {
         uint8_t bytes[96] = {};
         M_Header(bytes, modes[mode]);
@@ -147,7 +147,7 @@ TEST(rejects_invalid_headers_without_asset_allocations)
     const size_t offsets[] = { 0, 5, 5, 5, 8, 8, 9, 10, 11, 12, 15, 28 };
     const uint8_t values[] = { 'X', 1, 0x80, 0xff, 0, 7, 8, 0, 1, 2, 2, 1 };
     ARENA arena;
-    Arena_Init(&arena, "BFNT test", 8192);
+    Arena_Create(&arena, "BFNT test", 8192);
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
         uint8_t bytes[96] = {};
         M_Header(bytes, 0x83);
@@ -169,7 +169,7 @@ TEST(supports_the_full_512_pattern_capacity)
     bytes[15] = 1;
     memset(bytes + 32, 0xa5, sizeof(bytes) - 32);
     ARENA arena;
-    Arena_Init(&arena, "BFNT test", 8192);
+    Arena_Create(&arena, "BFNT test", 8192);
     BFNT sprites;
     const bool loaded = Result_Log(
         M_Load(bytes, sizeof(bytes), &arena, &sprites), LOG_LEVEL_ERROR);
@@ -189,7 +189,7 @@ TEST(assets_share_an_arena_and_survive_reader_close)
     bytes[80] = 0x1f;
     bytes[88] = 0x23;
     ARENA arena;
-    Arena_Init(&arena, "BFNT assets", 1024);
+    Arena_Create(&arena, "BFNT assets", 1024);
     BFNT first;
     BFNT second;
     CHECK(Result_Log(

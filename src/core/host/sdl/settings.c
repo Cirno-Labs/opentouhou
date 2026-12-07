@@ -141,7 +141,7 @@ void SdlHost_ApplySaveRequest(void)
     }
 }
 
-void SdlHost_CloseSettings(void)
+void SdlHost_FreeSettings(void)
 {
     M_SaveSettings();
     Ini_Free(m_LoadedSettings);

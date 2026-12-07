@@ -121,8 +121,8 @@ TEST(a_script_rejects_bad_lines)
 TEST(a_recorded_script_writes_only_changes)
 {
     SCRIPT script = {};
-    Array_Init(&script.inputs, &g_HeapAllocator);
-    Array_Init(&script.fps, &g_HeapAllocator);
+    Array_Create(&script.inputs, &g_HeapAllocator);
+    Array_Create(&script.fps, &g_HeapAllocator);
     Script_RecordButtons(&script, 0, 0);
     Script_RecordButtons(&script, 1, 0x2);
     Script_RecordButtons(&script, 2, 0x2);
@@ -177,8 +177,8 @@ TEST(a_comment_after_the_first_line_is_not_a_description)
 TEST(a_record_twice_in_one_frame_keeps_the_last)
 {
     SCRIPT script = {};
-    Array_Init(&script.inputs, &g_HeapAllocator);
-    Array_Init(&script.fps, &g_HeapAllocator);
+    Array_Create(&script.inputs, &g_HeapAllocator);
+    Array_Create(&script.fps, &g_HeapAllocator);
     Script_RecordButtons(&script, 5, 0x1);
     Script_RecordButtons(&script, 5, 0x2);
     CHECK_EQ_INT(script.inputs.count, 1);
@@ -229,10 +229,10 @@ TEST(a_script_rejects_bad_dates_and_clocks)
 TEST(dates_and_clocks_record_in_frame_order_and_write_back)
 {
     SCRIPT script = {};
-    Array_Init(&script.inputs, &g_HeapAllocator);
-    Array_Init(&script.fps, &g_HeapAllocator);
-    Array_Init(&script.dates, &g_HeapAllocator);
-    Array_Init(&script.clocks, &g_HeapAllocator);
+    Array_Create(&script.inputs, &g_HeapAllocator);
+    Array_Create(&script.fps, &g_HeapAllocator);
+    Array_Create(&script.dates, &g_HeapAllocator);
+    Array_Create(&script.clocks, &g_HeapAllocator);
     Script_RecordDate(&script, 0, 20261127);
     Script_RecordDate(&script, 0, 20261128);
     CHECK_EQ_INT(script.dates.count, 1);

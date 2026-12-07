@@ -148,7 +148,7 @@ RESULT Ini_Parse(
 
     INI *const ini = Allocator_Alloc(allocator, sizeof(*ini));
     *ini = (INI) { .allocator = allocator, .default_newline = NEWLINE_LF };
-    Array_Init(&ini->lines, allocator);
+    Array_Create(&ini->lines, allocator);
     char *section = Str_DupWith(ini->allocator, "");
     bool found_default_newline = false;
     int line_number = 1;

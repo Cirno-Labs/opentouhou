@@ -27,7 +27,7 @@ TEST(loads_the_last_four_cels_of_the_shape_sheet)
 TEST(mask_spills_across_rows_and_keeps_rejected_selector)
 {
     ARENA arena;
-    Arena_Init(&arena, "invincibility", 1024 * 1024);
+    Arena_Create(&arena, "invincibility", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     INVINCIBILITY_ASSETS assets = {};
     assets.masks[0][0] = 0xff;
@@ -49,7 +49,7 @@ TEST(mask_spills_across_rows_and_keeps_rejected_selector)
 TEST(sprite_restart_draws_three_random_values_per_new_slot)
 {
     ARENA arena;
-    Arena_Init(&arena, "invincibility", 1024 * 1024);
+    Arena_Create(&arena, "invincibility", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     INVINCIBILITY state = {};
     INVINCIBILITY_ASSETS assets = {};
@@ -87,7 +87,7 @@ TEST(sprite_restart_draws_three_random_values_per_new_slot)
 TEST(rect_restore_keeps_the_original_word_width)
 {
     ARENA arena;
-    Arena_Init(&arena, "invincibility", 1024 * 1024);
+    Arena_Create(&arena, "invincibility", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
     INVINCIBILITY state = {};

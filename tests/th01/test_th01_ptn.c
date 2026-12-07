@@ -50,7 +50,7 @@ static RESULT M_Load(
 TEST(loads_all_colors_in_multiple_planar_images)
 {
     ARENA arena;
-    Arena_Init(&arena, "PTN test", 1024 * 1024);
+    Arena_Create(&arena, "PTN test", 1024 * 1024);
     uint8_t bytes[M_HEADER_SIZE + 2 * M_IMAGE_SIZE];
     const size_t size = M_File(bytes, 2);
     PTN sprites;
@@ -79,7 +79,7 @@ TEST(loads_all_colors_in_multiple_planar_images)
 TEST(reads_bytes_most_significant_bit_first_in_b_r_g_e_order)
 {
     ARENA arena;
-    Arena_Init(&arena, "PTN test", 1024 * 1024);
+    Arena_Create(&arena, "PTN test", 1024 * 1024);
     uint8_t bytes[M_HEADER_SIZE + M_IMAGE_SIZE];
     const size_t size = M_File(bytes, 1);
     uint8_t *const planes = bytes + M_HEADER_SIZE + 1;
@@ -112,7 +112,7 @@ TEST(reads_bytes_most_significant_bit_first_in_b_r_g_e_order)
 TEST(preserves_color_key_and_owns_pixels_after_reader_close)
 {
     ARENA arena;
-    Arena_Init(&arena, "PTN test", 1024 * 1024);
+    Arena_Create(&arena, "PTN test", 1024 * 1024);
     uint8_t bytes[M_HEADER_SIZE + M_IMAGE_SIZE];
     const size_t size = M_File(bytes, 1);
     READER reader;
@@ -135,7 +135,7 @@ TEST(preserves_color_key_and_owns_pixels_after_reader_close)
 TEST(loads_the_full_slot_capacity)
 {
     ARENA arena;
-    Arena_Init(&arena, "PTN test", 1024 * 1024);
+    Arena_Create(&arena, "PTN test", 1024 * 1024);
     uint8_t bytes[M_HEADER_SIZE + PTN_MAX_IMAGES * M_IMAGE_SIZE];
     const size_t size = M_File(bytes, PTN_MAX_IMAGES);
     PTN sprites;
@@ -152,7 +152,7 @@ TEST(loads_the_full_slot_capacity)
 TEST(rejects_every_truncated_prefix)
 {
     ARENA arena;
-    Arena_Init(&arena, "PTN test", 1024 * 1024);
+    Arena_Create(&arena, "PTN test", 1024 * 1024);
     uint8_t bytes[M_HEADER_SIZE + 2 * M_IMAGE_SIZE];
     const size_t size = M_File(bytes, 2);
     for (size_t prefix = 0; prefix < size; prefix++) {
@@ -169,7 +169,7 @@ TEST(rejects_every_truncated_prefix)
 TEST(rejects_bad_signature_signed_counts_and_palette)
 {
     ARENA arena;
-    Arena_Init(&arena, "PTN test", 1024 * 1024);
+    Arena_Create(&arena, "PTN test", 1024 * 1024);
     const int32_t offsets[] = { 0, 5, 5, 5, 6, 53 };
     const uint8_t values[] = { 'X', 0, 65, 0xff, 16, 0xff };
     for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
@@ -188,7 +188,7 @@ TEST(rejects_bad_signature_signed_counts_and_palette)
 TEST(assets_share_the_caller_arena_and_release_together)
 {
     ARENA arena;
-    Arena_Init(&arena, "PTN assets", 4096);
+    Arena_Create(&arena, "PTN assets", 4096);
     uint8_t bytes[M_HEADER_SIZE + M_IMAGE_SIZE];
     const size_t size = M_File(bytes, 1);
     PTN first;

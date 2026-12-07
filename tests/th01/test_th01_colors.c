@@ -8,7 +8,7 @@
 
 static void M_Init(ARENA *const arena)
 {
-    Arena_Init(arena, "colors test", 1024 * 1024);
+    Arena_Create(arena, "colors test", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Colors_Init();
 }

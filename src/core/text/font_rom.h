@@ -40,7 +40,7 @@ RESULT FontRom_ReadBdf(READER *full, READER *half, FONT_ROM **out);
 // full-width BDF, whose 8x16 cells come from the BDF half when it is not
 // nullptr. Tells the format from the data. Reports failure when the
 // registry has no such file or it does not read.
-RESULT FontRom_Open(const char *name, const char *half, FONT_ROM **out);
+RESULT FontRom_Load(const char *name, const char *half, FONT_ROM **out);
 
 void FontRom_Free(FONT_ROM *rom);
 

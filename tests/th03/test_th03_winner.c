@@ -37,7 +37,7 @@ static void M_Init(FIXTURE *const fixture)
     Wait_BeginApplication();
     Fake_Reset();
     FakeAudio_Reset();
-    Arena_Init(&fixture->arena, "Winner test", 1024 * 1024);
+    Arena_Create(&fixture->arena, "Winner test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Text_InitRam();
     Palette_Init(Video_SetDac);

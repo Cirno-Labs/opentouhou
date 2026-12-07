@@ -174,7 +174,7 @@ static RESULT M_Index(
     return OK;
 }
 
-void Deflate_FreeIndex(DEFLATE_INDEX *const index)
+void Deflate_Close(DEFLATE_INDEX *const index)
 {
     if (index == nullptr) {
         return;
@@ -215,7 +215,7 @@ RESULT Deflate_Open(
     }
     if (!IS_OK(result)) {
         if (build) {
-            Deflate_FreeIndex(source->index);
+            Deflate_Close(source->index);
         }
         M_Close(source);
         return result;

@@ -91,7 +91,7 @@ static VFS *M_Files(void)
 
 static void M_PrepareAssets(void)
 {
-    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     m_Truncated = false;
     m_OpenCount = 0;
     for (size_t i = 0; i < sizeof(m_MaskOut); i++) {
@@ -435,7 +435,7 @@ TEST(popup_overhang_erasure_keeps_the_multicharacter_jis_pair)
 
 TEST(truncated_masks_and_unavailable_fonts_fail_the_load)
 {
-    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     m_Truncated = true;
     VFS *const files = M_Files();
     const TEXT_FONT font = {};

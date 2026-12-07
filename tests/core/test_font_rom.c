@@ -441,30 +441,30 @@ TEST(open_finds_the_file_in_the_registry_and_tells_its_format)
     Mem_Free(t98);
 
     FONT_ROM *rom = nullptr;
-    CHECK(IS_OK(FontRom_Open("font.rom", nullptr, &rom)));
+    CHECK(IS_OK(FontRom_Load("font.rom", nullptr, &rom)));
     M_CheckMarkedCells(rom);
     FontRom_Free(rom);
 
-    CHECK(IS_OK(FontRom_Open("Nec.Bmp", nullptr, &rom)));
+    CHECK(IS_OK(FontRom_Load("Nec.Bmp", nullptr, &rom)));
     M_CheckMarkedCells(rom);
     FontRom_Free(rom);
 
-    CHECK(IS_OK(FontRom_Open("FULL.BDF", "HALF.BDF", &rom)));
+    CHECK(IS_OK(FontRom_Load("FULL.BDF", "HALF.BDF", &rom)));
     CHECK_EQ_INT(M_Row(rom, U'あ', 7, 16), 0x1234);
     CHECK_EQ_INT(M_Row(rom, '\\', 0, 8), 0x8100);
     FontRom_Free(rom);
 
-    CHECK(IS_OK(FontRom_Open("full.bdf", nullptr, &rom)));
+    CHECK(IS_OK(FontRom_Load("full.bdf", nullptr, &rom)));
     CHECK(M_Blank(rom, '\\'));
     FontRom_Free(rom);
 
-    CHECK(!Result_Ignore(FontRom_Open("ANEX86.BMP", nullptr, &rom)));
+    CHECK(!Result_Ignore(FontRom_Load("ANEX86.BMP", nullptr, &rom)));
     CHECK(rom == nullptr);
-    CHECK(!Result_Ignore(FontRom_Open("full.bdf", "missing.bdf", &rom)));
+    CHECK(!Result_Ignore(FontRom_Load("full.bdf", "missing.bdf", &rom)));
     CHECK(rom == nullptr);
-    CHECK(!Result_Ignore(FontRom_Open("junk.rom", nullptr, &rom)));
+    CHECK(!Result_Ignore(FontRom_Load("junk.rom", nullptr, &rom)));
     CHECK(rom == nullptr);
-    CHECK(!Result_Ignore(FontRom_Open("half.bdf", nullptr, &rom)));
+    CHECK(!Result_Ignore(FontRom_Load("half.bdf", nullptr, &rom)));
     CHECK(rom == nullptr);
     FontRegistry_Reset(false);
 }

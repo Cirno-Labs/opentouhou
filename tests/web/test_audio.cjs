@@ -100,7 +100,7 @@ test('an underrun emits silence without advancing past queued frames', async () 
 test('shared memory is released only after the audio context closes', async () => {
   const output = await prepare();
   let released = false;
-  output.backend.release({ _AudioWeb_Release(state, pcm) {
+  output.backend.release({ _AudioWeb_Free(state, pcm) {
     assert.equal(output.closed(), true);
     assert.equal(state, 0);
     assert.equal(pcm, 8);

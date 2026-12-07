@@ -21,7 +21,7 @@ static NODE *M_Push(ARENA *const arena, NODE *const head, const int32_t value)
 TEST(blocks_are_aligned_and_apart)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", 4096);
+    Arena_Create(&arena, "test", 4096);
     uint8_t *const a = Arena_Alloc(&arena, 3);
     uint8_t *const b = Arena_Alloc(&arena, 100);
     memset(a, 0xAA, 3);
@@ -36,7 +36,7 @@ TEST(blocks_are_aligned_and_apart)
 TEST(alloc_arr_returns_count_elements)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", 4096);
+    Arena_Create(&arena, "test", 4096);
     int32_t *const values = Arena_AllocArr(&arena, 10, sizeof(int32_t));
     CHECK_EQ_INT(arena.used, 10 * sizeof(int32_t));
     int32_t *const zeroed = Arena_AllocArrZ(&arena, 10, sizeof(int32_t));
@@ -48,7 +48,7 @@ TEST(alloc_arr_returns_count_elements)
 TEST(the_whole_capacity_can_be_used)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", 256);
+    Arena_Create(&arena, "test", 256);
     CHECK(Arena_Alloc(&arena, 256) == arena.base);
     CHECK_EQ_INT(arena.used, 256);
     Arena_Free(&arena);
@@ -57,7 +57,7 @@ TEST(the_whole_capacity_can_be_used)
 TEST(reset_starts_again_and_alloc_z_zeroes)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", 4096);
+    Arena_Create(&arena, "test", 4096);
     uint8_t *const first = Arena_Alloc(&arena, 64);
     memset(first, 0xAB, 64);
     Arena_Reset(&arena);
@@ -71,7 +71,7 @@ TEST(reset_starts_again_and_alloc_z_zeroes)
 TEST(restore_brings_back_contents_and_pointers)
 {
     ARENA arena;
-    Arena_Init(&arena, "sim", 1 << 20);
+    Arena_Create(&arena, "sim", 1 << 20);
     NODE *head = nullptr;
     for (int32_t i = 0; i < 100; i++) {
         head = M_Push(&arena, head, i);
@@ -111,7 +111,7 @@ TEST(restore_brings_back_contents_and_pointers)
 TEST(a_snapshot_restores_more_than_once)
 {
     ARENA arena;
-    Arena_Init(&arena, "sim", 4096);
+    Arena_Create(&arena, "sim", 4096);
     int32_t *const counter = Arena_Alloc(&arena, sizeof(int32_t));
     *counter = 5;
     ARENA_SNAPSHOT snapshot = {};
@@ -128,7 +128,7 @@ TEST(a_snapshot_restores_more_than_once)
 TEST(saving_again_reuses_the_snapshot)
 {
     ARENA arena;
-    Arena_Init(&arena, "sim", 4096);
+    Arena_Create(&arena, "sim", 4096);
     int32_t *const value = Arena_Alloc(&arena, sizeof(int32_t));
     ARENA_SNAPSHOT snapshot = {};
 
@@ -151,7 +151,7 @@ TEST(saving_again_reuses_the_snapshot)
 TEST(the_allocator_takes_blocks_from_the_arena)
 {
     ARENA arena;
-    Arena_Init(&arena, "test", 4096);
+    Arena_Create(&arena, "test", 4096);
     const ALLOCATOR *const allocator = Arena_Allocator(&arena);
 
     char *block = Allocator_Alloc(allocator, 8);

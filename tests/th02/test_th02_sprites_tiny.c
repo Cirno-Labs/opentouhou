@@ -10,7 +10,7 @@
 
 static void M_Init(ARENA *const arena)
 {
-    Arena_Init(arena, "tiny sprite test", 1024 * 1024);
+    Arena_Create(arena, "tiny sprite test", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
 }
 

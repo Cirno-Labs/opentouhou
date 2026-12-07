@@ -66,7 +66,7 @@ static void M_Select(PATCH_MANAGER *const manager)
 static RESULT M_Connect(PATCH_MANAGER *const manager)
 {
     if (manager->network == nullptr) {
-        MUST(PatchRepo_Open(
+        MUST(PatchRepo_Load(
             manager->repo_url, manager->fetch, &manager->arena,
             &manager->network));
     }
@@ -351,7 +351,7 @@ PATCH_MANAGER *PatchManager_Open(
 {
     PATCH_MANAGER *const manager = Mem_AllocZ(sizeof(*manager));
     ARENA *const arena = &manager->arena;
-    Arena_Init(arena, "patches", M_ARENA_SIZE);
+    Arena_Create(arena, "patches", M_ARENA_SIZE);
     manager->dir = M_Format(arena, "%s", dir);
     manager->repo_url = M_Format(arena, "%s", repo_url);
     manager->games =
@@ -361,7 +361,7 @@ PATCH_MANAGER *PatchManager_Open(
     }
     manager->game_count = game_count;
     manager->fetch = fetch;
-    Array_Init(&manager->done, Arena_Allocator(arena));
+    Array_Create(&manager->done, Arena_Allocator(arena));
     M_Select(manager);
     return manager;
 }
@@ -417,12 +417,12 @@ RESULT PatchManager_Install(
 {
     const ALLOCATOR *const allocator = Arena_Allocator(&manager->arena);
     PATCH_REMOTE_LIST list;
-    Array_Init(&list, allocator);
+    Array_Create(&list, allocator);
     MUST(M_Resolve(manager, name, &list));
     const int32_t target_count = list.count;
     MUST(M_CheckFiles(manager, list.items[target_count - 1], events));
     PATCH_REMOTE_LIST order;
-    Array_Init(&order, allocator);
+    Array_Create(&order, allocator);
     M_Queue(manager, &list, 0, true, &order, events);
     bool any;
     RESULT result = M_AddInstalled(manager, &list, events, &any);
@@ -439,14 +439,14 @@ RESULT PatchManager_Update(
 {
     const ALLOCATOR *const allocator = Arena_Allocator(&manager->arena);
     PATCH_REMOTE_LIST list;
-    Array_Init(&list, allocator);
+    Array_Create(&list, allocator);
     bool any;
     MUST(M_AddInstalled(manager, &list, events, &any));
     if (!any) {
         return OK;
     }
     PATCH_REMOTE_LIST order;
-    Array_Init(&order, allocator);
+    Array_Create(&order, allocator);
     M_Queue(manager, &list, 0, false, &order, events);
     const RESULT result = M_UpdateAll(manager, &order, events);
     M_Select(manager);

@@ -134,7 +134,7 @@ TEST(
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
     ARENA arena;
-    Arena_Init(&arena, "battle assets", 16 * 1024 * 1024);
+    Arena_Create(&arena, "battle assets", 16 * 1024 * 1024);
     TEXT_FONT font;
     M_Font(&font);
     GAMEPLAY_ASSETS assets;
@@ -188,7 +188,7 @@ TEST(rejects_invalid_late_palette_banks_common_patterns_and_formation_extents)
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
         ARENA arena;
-        Arena_Init(&arena, "invalid battle assets", 16 * 1024 * 1024);
+        Arena_Create(&arena, "invalid battle assets", 16 * 1024 * 1024);
         TEXT_FONT font;
         M_Font(&font);
         GAMEPLAY_ASSETS assets;
@@ -226,7 +226,7 @@ TEST(formations_keep_their_order_and_script_spans)
     uint8_t bytes[] = { 12, 0, 0, 0, 2, 0, 2, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0 };
     bytes[0] = sizeof(bytes) - 4;
     ARENA arena;
-    Arena_Init(&arena, "formations", 16 * 1024 * 1024);
+    Arena_Create(&arena, "formations", 16 * 1024 * 1024);
     GAMEPLAY_ASSETS assets;
     CHECK(M_LoadFormations("order", bytes, sizeof(bytes), &arena, &assets));
     const FORMATIONS *const formations = &assets.formations;
@@ -252,7 +252,7 @@ TEST(malformed_formations_fail_the_load)
         char name[16];
         snprintf(name, sizeof(name), "malformed%zu", i);
         ARENA arena;
-        Arena_Init(&arena, "malformed formations", 16 * 1024 * 1024);
+        Arena_Create(&arena, "malformed formations", 16 * 1024 * 1024);
         GAMEPLAY_ASSETS assets;
         CHECK(!M_LoadFormations(
             name, cases[i], sizeof(cases[i]), &arena, &assets));

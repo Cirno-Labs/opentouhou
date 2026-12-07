@@ -95,7 +95,7 @@ RESULT SdlHost_ResetFonts(const bool use_system)
 void SdlHost_AddFontDir(VFS *const files, const char *const dir)
 {
     M_NAMES names;
-    Array_Init(&names, &g_HeapAllocator);
+    Array_Create(&names, &g_HeapAllocator);
     Vfs_List(files, dir, M_Collect, &names);
     for (int32_t i = 0; i < names.count; i++) {
         char *const path = Str_Format("%s/%s", dir, names.items[i]);

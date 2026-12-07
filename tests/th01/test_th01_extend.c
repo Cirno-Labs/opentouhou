@@ -15,7 +15,7 @@
 static void M_Begin(ARENA *const arena)
 {
     Th01Test_ResetWorld();
-    Arena_Init(arena, "extend", 1024 * 1024);
+    Arena_Create(arena, "extend", 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(arena);
     Video_Init(a);
     Hud_Init(a);

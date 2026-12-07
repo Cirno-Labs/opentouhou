@@ -497,8 +497,8 @@ TEST(sample_playbacks_keep_data_after_sample_is_freed)
     AudioPlayback_SetPaused(first, false);
     M_Mix(output, 1);
     M_CheckNear(output[0], M_Left(2));
-    AudioPlayback_Free(first);
-    AudioPlayback_Free(second);
+    AudioPlayback_Destroy(first);
+    AudioPlayback_Destroy(second);
     Audio_Shutdown();
 }
 
@@ -520,7 +520,7 @@ TEST(sample_loop_plays_intro_once_and_restarts_at_zero)
     AudioPlayback_Restart(playback);
     M_Mix(output, 1);
     M_CheckNear(output[0], M_Left(0));
-    AudioPlayback_Free(playback);
+    AudioPlayback_Destroy(playback);
     AudioSample_Free(sample);
     Audio_Shutdown();
 }
@@ -549,7 +549,7 @@ TEST(sample_gain_balance_and_pitch_are_independent)
     CHECK(!Result_Ignore(AudioPlayback_SetPan(playback, INFINITY)));
     CHECK(!Result_Ignore(AudioPlayback_SetPitch(playback, NAN)));
     CHECK(!Result_Ignore(AudioPlayback_SetPitch(playback, INFINITY)));
-    AudioPlayback_Free(playback);
+    AudioPlayback_Destroy(playback);
     AudioSample_Free(sample);
     Audio_Shutdown();
 }
@@ -577,7 +577,7 @@ TEST(source_sample_rate_controls_output_playback_speed)
     CHECK(!AudioPlayback_IsFinished(playback));
     M_Mix(output, 1);
     CHECK(AudioPlayback_IsFinished(playback));
-    AudioPlayback_Free(playback);
+    AudioPlayback_Destroy(playback);
     AudioSample_Free(sample);
     Audio_Shutdown();
 }
@@ -605,7 +605,7 @@ TEST(sample_at_44100_hz_keeps_its_high_frequencies)
         left[i] = output[i * 2];
     }
     M_CheckSine(left, 200, 4600, 15000.0);
-    AudioPlayback_Free(playback);
+    AudioPlayback_Destroy(playback);
     AudioSample_Free(sample);
     Audio_Shutdown();
 }
@@ -632,7 +632,7 @@ TEST(group_mute_advances_position_and_group_pause_preserves_it)
     M_Mix(output, 1);
     M_CheckNear(output[0], M_Left(2) * 0.25f);
     M_CheckNear(output[1], M_Right(2) * 0.25f);
-    AudioPlayback_Free(playback);
+    AudioPlayback_Destroy(playback);
     AudioSample_Free(sample);
     Audio_Shutdown();
 }
@@ -658,7 +658,7 @@ TEST(sample_end_can_be_restarted)
     M_CheckNear(output[0], M_Left(1));
     M_CheckNear(output[2], 0.0f);
     CHECK(AudioPlayback_IsFinished(playback));
-    AudioPlayback_Free(playback);
+    AudioPlayback_Destroy(playback);
     AudioSample_Free(sample);
     Audio_Shutdown();
 }
@@ -1222,7 +1222,7 @@ TEST(shutdown_cancels_pending_loads_and_accepts_reinitialization)
     float output[2];
     M_Mix(output, 1);
     M_CheckNear(output[0], M_Left(0));
-    AudioPlayback_Free(playback);
+    AudioPlayback_Destroy(playback);
     AudioSample_Free(sample);
     Audio_Shutdown();
 }
@@ -1269,8 +1269,8 @@ TEST(live_bus_pause_advances_while_samples_and_streams_remain_paused)
     M_Mix(output, 1);
     M_CheckNear(output[0], M_Left(1) * 2 + 0.5f);
     M_CheckNear(output[1], M_Right(1) * 2 - 0.5f);
-    AudioLive_Free(input);
-    AudioPlayback_Free(playback);
+    AudioLive_Destroy(input);
+    AudioPlayback_Destroy(playback);
     AudioSample_Free(sample);
     AudioStream_Free(stream);
     Audio_Shutdown();

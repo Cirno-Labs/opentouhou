@@ -237,7 +237,7 @@ RESULT Fonts_Load(TEXT_FONT *const font)
         size_t size;
         if (FontRegistry_FindFile(m_FontFiles[i][0], &data, &size)
             && Result_Log(
-                FontRom_Open(m_FontFiles[i][0], m_FontFiles[i][1], &font->rom),
+                FontRom_Load(m_FontFiles[i][0], m_FontFiles[i][1], &font->rom),
                 LOG_LEVEL_WARNING)) {
             return OK;
         }

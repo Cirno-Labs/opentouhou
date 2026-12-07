@@ -44,7 +44,7 @@ static void M_Init(CASE *const state)
     Orb_NewForce(ORB_FORCE_IMMEDIATE, -8);
     Orb_Teleport(500, 350);
     Random_Seed(1);
-    Arena_Init(&state->arena, "stage obstacles", 2 * 1024 * 1024);
+    Arena_Create(&state->arena, "stage obstacles", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
     state->sprites =
         (PTN) { .count = 34, .pixels = Arena_Alloc(&state->arena, 34 * 1024) };

@@ -285,7 +285,7 @@ static RESULT M_LoadScript(
         Mem_Free(bytes);
         return FAIL("Dialogue exceeds 65535 encoded bytes");
     }
-    Array_Init(&loader->commands, loader->allocator);
+    Array_Create(&loader->commands, loader->allocator);
     loader->scenes = 0;
     loader->box = false;
     Reader_OpenBuffer(&loader->reader, bytes, size, path);

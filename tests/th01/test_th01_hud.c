@@ -26,7 +26,7 @@ static void M_Init(FIXTURE *const f)
 {
     *f = (FIXTURE) {};
     Th01Test_ResetWorld();
-    Arena_Init(&f->arena, "hud", 1024 * 1024);
+    Arena_Create(&f->arena, "hud", 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
     Hud_Init(a);

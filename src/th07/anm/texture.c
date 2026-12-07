@@ -345,7 +345,7 @@ void Anm_FreeTexture(const int32_t slot)
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
     M_TEXTURE *const texture = &m_Textures[slot];
-    GfxTexture_Free(texture->texture);
+    GfxTexture_Destroy(texture->texture);
     if (texture->image.pixels != nullptr) {
         Image_Free(&texture->image);
     }
@@ -527,7 +527,7 @@ RESULT Anm_LoadSurface(const int32_t surface, const char *const path)
 void Anm_FreeSurface(const int32_t surface)
 {
     ASSERT(surface >= 0 && surface < ANM_SURFACE_COUNT);
-    GfxTexture_Free(m_Surfaces[surface]);
+    GfxTexture_Destroy(m_Surfaces[surface]);
     m_Surfaces[surface] = nullptr;
 }
 

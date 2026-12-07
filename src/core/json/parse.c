@@ -741,7 +741,7 @@ RESULT Json_Parse(
         .size = size,
         .value_count = 1,
     };
-    Array_Init(&parser.counts, &g_HeapAllocator);
+    Array_Create(&parser.counts, &g_HeapAllocator);
     const RESULT result = M_ParseRoot(&parser, nullptr);
     if (!IS_OK(result)) {
         Array_Free(&parser.counts);

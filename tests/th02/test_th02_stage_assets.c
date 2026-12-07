@@ -160,7 +160,7 @@ TEST(all_stages_keep_owned_data_after_namespace_close_and_replace_patterns)
     TEST_ALLOCATOR patterns;
     TestAllocator_Init(&readers);
     ARENA arena;
-    Arena_Init(&arena, "stage data", 1024 * 1024);
+    Arena_Create(&arena, "stage data", 1024 * 1024);
     TestAllocator_Init(&patterns);
     PATTERN_BANK bank;
     M_Startup(&bank, &patterns);
@@ -264,7 +264,7 @@ TEST(upper_slots_preserve_append_cursor_and_retained_slots_are_replaced)
     TEST_ALLOCATOR patterns;
     TestAllocator_Init(&readers);
     ARENA arena;
-    Arena_Init(&arena, "stage data", 1024 * 1024);
+    Arena_Create(&arena, "stage data", 1024 * 1024);
     TestAllocator_Init(&patterns);
     PATTERN_BANK bank;
     M_Startup(&bank, &patterns);

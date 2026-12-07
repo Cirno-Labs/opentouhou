@@ -16,8 +16,8 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "SSG test", 4 * 1024 * 1024);
-    PmdChip_Init(
+    Arena_Create(&fixture->arena, "SSG test", 4 * 1024 * 1024);
+    PmdChip_Create(
         &fixture->chip, Arena_Allocator(&fixture->arena), nullptr, nullptr);
     PmdChip_Write(&fixture->chip, 7, 0xbf);
     PmdSsg_Init(&fixture->ssg, &fixture->control, &fixture->chip);

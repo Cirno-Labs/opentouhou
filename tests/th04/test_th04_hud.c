@@ -10,7 +10,7 @@ static ARENA m_Memory;
 
 static void M_Begin(void)
 {
-    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     uint8_t *const bytes = Mem_AllocZ(288768);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 288768, nullptr);
@@ -131,7 +131,7 @@ TEST(hp_survives_full_hud_redraw_and_drops_immediately_after_slow_rise)
 TEST(failed_asset_load_leaves_empty_output_for_cleanup)
 {
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     const TEXT_FONT font = {};
     HUD_ASSETS assets;
     CHECK(!Result_Ignore(Hud_Load(&font, Arena_Allocator(&memory), &assets)));

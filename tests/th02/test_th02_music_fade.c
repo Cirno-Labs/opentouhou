@@ -18,7 +18,7 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "Scene music wait", 4 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "Scene music wait", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     uint8_t song[67] = {};
     for (size_t i = 0; i < 11; i++) {
@@ -51,7 +51,7 @@ static void M_Init(FIXTURE *const fixture)
     CHECK(Result_Ignore(PmdData_LoadEffects(&reader, allocator, &bank)));
     Reader_Close(&reader);
     CHECK(Result_Ignore(
-        Pmd_Init(bank, PMD_BOARD_86, 200, allocator, &fixture->pmd)));
+        Pmd_Create(bank, PMD_BOARD_86, 200, allocator, &fixture->pmd)));
     Audio_InitMusic(fixture->pmd, nullptr, &fixture->songs, true);
     Audio_LoadSong(MUSIC_OP);
 }

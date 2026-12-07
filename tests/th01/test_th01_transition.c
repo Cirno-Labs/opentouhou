@@ -31,7 +31,7 @@ static int32_t M_Frames(const uint8_t color)
 TEST(zero_delay_finishes_and_supports_saved_palette_alias)
 {
     ARENA arena;
-    Arena_Init(&arena, "transition", 1024 * 1024);
+    Arena_Create(&arena, "transition", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
@@ -50,7 +50,7 @@ TEST(zero_delay_finishes_and_supports_saved_palette_alias)
 TEST(fractional_delays_include_the_final_empty_frame)
 {
     ARENA arena;
-    Arena_Init(&arena, "transition", 2 * 1024 * 1024);
+    Arena_Create(&arena, "transition", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
     INTERLEAVE_ASSETS assets;
@@ -86,7 +86,7 @@ TEST(fractional_delays_include_the_final_empty_frame)
 TEST(live_target_mutation_and_large_tick_gap)
 {
     ARENA arena;
-    Arena_Init(&arena, "transition", 1024 * 1024);
+    Arena_Create(&arena, "transition", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     INTERLEAVE_ASSETS assets = {};
     Colors_Init();
@@ -106,7 +106,7 @@ TEST(live_target_mutation_and_large_tick_gap)
 TEST(sub_tick_delays_catch_up_without_rounding_each_step)
 {
     ARENA arena;
-    Arena_Init(&arena, "transition", 1024 * 1024);
+    Arena_Create(&arena, "transition", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
     INTERLEAVE_ASSETS assets;

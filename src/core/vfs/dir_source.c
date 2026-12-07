@@ -401,8 +401,8 @@ RESULT VfsDirSource_Create(
     dir->name = Str_DupWith(allocator, path);
     dir->base.name = dir->name;
     dir->allocator = allocator;
-    HashMap_Init(&dir->entries, allocator);
-    Array_Init(&dir->order, allocator);
+    HashMap_Create(&dir->entries, allocator);
+    Array_Create(&dir->order, allocator);
     dir->writable = writable;
     if (!writable) {
         const RESULT result = M_Record(dir, path, "", 0);

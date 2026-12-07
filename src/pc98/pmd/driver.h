@@ -42,7 +42,7 @@ struct PMD {
 // Loads the first Timer B interval from initial_timer_b, then selects
 // the idle value 200 without reloading that interval.
 // Malformed playback data is fatal.
-RESULT Pmd_Init(
+RESULT Pmd_Create(
     const PMD_EFFECTS *effects, PMD_BOARD board, uint8_t initial_timer_b,
     const ALLOCATOR *allocator, PMD **out);
 

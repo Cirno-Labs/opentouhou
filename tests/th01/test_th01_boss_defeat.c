@@ -56,7 +56,7 @@ TEST(raw_wait_reuses_counter_without_replaying_lines)
 {
     Fake_Reset();
     ARENA arena;
-    Arena_Init(&arena, "defeat", 2 * 1024 * 1024);
+    Arena_Create(&arena, "defeat", 2 * 1024 * 1024);
     FIXTURE f;
     M_Init(&f, &arena, 14);
     Wait_BeginApplication();
@@ -92,7 +92,7 @@ TEST(restore_and_extra_fade_interval_precede_clear_flags)
 {
     Fake_Reset();
     ARENA arena;
-    Arena_Init(&arena, "defeat", 1024 * 1024);
+    Arena_Create(&arena, "defeat", 1024 * 1024);
     FIXTURE f;
     M_Init(&f, &arena, 14);
     Wait_BeginApplication();
@@ -128,7 +128,7 @@ TEST(singyoku_parameters_leave_route_and_gameplay_flags_pending)
 {
     Fake_Reset();
     ARENA arena;
-    Arena_Init(&arena, "defeat", 1024 * 1024);
+    Arena_Create(&arena, "defeat", 1024 * 1024);
     FIXTURE f;
     M_Init(&f, &arena, 15);
     f.origin = 80;
@@ -156,7 +156,7 @@ TEST(live_target_can_stop_below_a_raised_palette)
 {
     Fake_Reset();
     ARENA arena;
-    Arena_Init(&arena, "defeat", 1024 * 1024);
+    Arena_Create(&arena, "defeat", 1024 * 1024);
     FIXTURE f;
     M_Init(&f, &arena, 14);
     Wait_BeginApplication();

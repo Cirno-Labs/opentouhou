@@ -23,10 +23,10 @@ RESULT AudioPlayback_SetPitch(AUDIO_PLAYBACK *playback, float pitch);
 RESULT AudioPlayback_SetLoop(AUDIO_PLAYBACK *playback, AUDIO_LOOP loop);
 
 // Stops playback and releases the playback pointer.
-void AudioPlayback_Free(AUDIO_PLAYBACK *playback);
+void AudioPlayback_Destroy(AUDIO_PLAYBACK *playback);
 
 // Adds every playback to out, for the mixer callback with Audio_Lock held.
 void AudioPlayback_MixAll(float *out, uint32_t frames);
 
 // Frees every playback, for Audio_Shutdown.
-void AudioPlayback_FreeAll(void);
+void AudioPlayback_DestroyAll(void);

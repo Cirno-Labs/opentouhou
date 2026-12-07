@@ -136,7 +136,7 @@ static RESULT M_ReadTable(READER *const archive, ARCHIVE_TABLE *const table)
     FAIL_IF(Reader_Failed(archive), "header runs past the end");
 
     PBG3_ENTRY_ARRAY entries;
-    Array_Init(&entries, &g_HeapAllocator);
+    Array_Create(&entries, &g_HeapAllocator);
     const RESULT result =
         M_ReadEntries(archive, entry_count, table_offset, &entries);
     for (int32_t i = 0; i < entries.count; i++) {

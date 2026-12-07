@@ -76,7 +76,7 @@ static void M_MaximumCombo(const ALLOCATOR *const a, const int32_t count)
 TEST(rowshift_preserves_pixel_order_and_source)
 {
     ARENA arena;
-    Arena_Init(&arena, "bonus", 1024 * 1024);
+    Arena_Create(&arena, "bonus", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     for (int32_t y = 0; y < 2; y++) {
         for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
@@ -108,7 +108,7 @@ TEST(rowshift_preserves_pixel_order_and_source)
 TEST(row_transition_empty_scan_fades_and_final_delay)
 {
     ARENA arena;
-    Arena_Init(&arena, "bonus", 2 * 1024 * 1024);
+    Arena_Create(&arena, "bonus", 2 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&arena);
     Video_Init(a);
     memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
@@ -179,7 +179,7 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
 TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
 {
     ARENA arena;
-    Arena_Init(&arena, "bonus stage", 2 * 1024 * 1024);
+    Arena_Create(&arena, "bonus stage", 2 * 1024 * 1024);
     FIXTURE f = {};
     Th01Test_ResetWorld();
     M_Init(&f, Arena_Allocator(&arena));
@@ -238,7 +238,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
 TEST(stage_wrap_clamp_and_pending_bonus_accumulator)
 {
     ARENA arena;
-    Arena_Init(&arena, "bonus wraps", 2 * 1024 * 1024);
+    Arena_Create(&arena, "bonus wraps", 2 * 1024 * 1024);
     FIXTURE f = {};
     Th01Test_ResetWorld();
     M_Init(&f, Arena_Allocator(&arena));
@@ -302,7 +302,7 @@ static void M_InitTotal(TOTAL_FIXTURE *const f, const ALLOCATOR *const a)
 TEST(total_resets_transfers_animates_awards_and_records_continues)
 {
     ARENA arena;
-    Arena_Init(&arena, "bonus total", 2 * 1024 * 1024);
+    Arena_Create(&arena, "bonus total", 2 * 1024 * 1024);
     TOTAL_FIXTURE f = {};
     M_InitTotal(&f, Arena_Allocator(&arena));
     M_Timer(320);
@@ -392,7 +392,7 @@ static void M_RunTotal(TOTAL_FIXTURE *const f, const int16_t stage_number)
 TEST(total_metric_widths_clamp_after_wrapping_and_sum_wraps)
 {
     ARENA arena;
-    Arena_Init(&arena, "bonus metric widths", 4 * 1024 * 1024);
+    Arena_Create(&arena, "bonus metric widths", 4 * 1024 * 1024);
     TOTAL_FIXTURE f = {};
     M_InitTotal(&f, Arena_Allocator(&arena));
     // Timer 13108 * 5 wraps to 4 (40); combo 200 * 200 wraps to -25536

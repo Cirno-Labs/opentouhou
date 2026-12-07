@@ -14,7 +14,7 @@ typedef struct {
 static void M_Use(void)
 {
     ARRAY(SPRITE) sprites;
-    Array_Init(&sprites, &g_HeapAllocator);
+    Array_Create(&sprites, &g_HeapAllocator);
 #ifdef BREAK
     Array_Append(&sprites, ((POINT) { 1.0f }));
 #else

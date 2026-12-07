@@ -42,7 +42,7 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
     TEXT_FONT font;
     CHECK(Result_Ignore(Fonts_Load(&font)));
     ARENA arena;
-    Arena_Init(&arena, "text font integration", 1024 * 1024);
+    Arena_Create(&arena, "text font integration", 1024 * 1024);
     const uint8_t field[] = { 'A', 0x81, 0xe0, 0x87, 0x90 };
     FONTS_TEXT text;
     CHECK(Result_Ignore(M_ReadText(
@@ -110,7 +110,7 @@ TEST(bundled_bdf_names_supply_graphics_ascii_after_a_bad_preferred_font)
     CHECK(Result_Ignore(Fonts_LoadTramGlyph(&font, 'A', &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0xa500);
     ARENA arena;
-    Arena_Init(&arena, "bdf graphics text", 8192);
+    Arena_Create(&arena, "bdf graphics text", 8192);
     FONTS_TEXT text;
     CHECK(Result_Ignore(
         Fonts_LoadText(&font, "A", Arena_Allocator(&arena), &text)));
@@ -132,7 +132,7 @@ TEST(missing_fonts_and_unsupported_graphics_selectors_fail_explicitly)
     Mem_Free(bytes);
     CHECK(Result_Ignore(Fonts_Load(&font)));
     ARENA arena;
-    Arena_Init(&arena, "invalid text font selector", 8192);
+    Arena_Create(&arena, "invalid text font selector", 8192);
     const uint8_t field[] = { 0xf0, 0x40 };
     FONTS_TEXT text;
     CHECK(!Result_Ignore(M_ReadText(

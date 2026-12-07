@@ -29,7 +29,7 @@ static void M_Init(CASE *const state)
     Pellets_AddSingle(
         DIFFICULTY_NORMAL, 100, 100, 0, 16, PELLET_REGULAR, 0, 0, 0);
     Wait_BeginApplication();
-    Arena_Init(&state->arena, "bomb", 1024 * 1024);
+    Arena_Create(&state->arena, "bomb", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&state->arena);
     Video_Init(allocator);
     Hud_Init(allocator);

@@ -82,7 +82,7 @@ RESULT Sprites_LoadBos(
     const size_t packed_size = (size_t)count * plane_size * 5;
     FAIL_IF(packed_size > Reader_Remaining(reader), "Truncated BOS sprites");
     ARENA staging;
-    Arena_Init(&staging, "BOS staging", packed_size);
+    Arena_Create(&staging, "BOS staging", packed_size);
     const uint8_t *const packed =
         Reader_ReadAlloc(reader, packed_size, Arena_Allocator(&staging));
     RESULT result = Reader_Result(reader);

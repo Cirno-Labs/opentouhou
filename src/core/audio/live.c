@@ -140,7 +140,7 @@ void AudioLive_Clear(AUDIO_LIVE *const input)
     Audio_Unlock();
 }
 
-void AudioLive_Free(AUDIO_LIVE *const input)
+void AudioLive_Destroy(AUDIO_LIVE *const input)
 {
     if (input == nullptr) {
         return;
@@ -162,7 +162,7 @@ void AudioLive_MixAll(float *const out, const uint32_t frames)
     }
 }
 
-void AudioLive_FreeAll(void)
+void AudioLive_DestroyAll(void)
 {
     while (m_LiveInputs != nullptr) {
         AUDIO_LIVE *const input = m_LiveInputs;

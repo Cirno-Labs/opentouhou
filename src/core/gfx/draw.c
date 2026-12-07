@@ -99,15 +99,15 @@ static M_TICK *M_Previous(void)
 
 static void M_InitTick(M_TICK *const tick)
 {
-    Array_Init(&tick->vertices, &g_HeapAllocator);
-    Array_Init(&tick->quads, &g_HeapAllocator);
-    Array_Init(&tick->batches, &g_HeapAllocator);
-    Array_Init(&tick->clears, &g_HeapAllocator);
-    Array_Init(&tick->views, &g_HeapAllocator);
-    Array_Init(&tick->view_keys, &g_HeapAllocator);
-    HashMap_Init(&tick->quad_ids, &g_HeapAllocator);
-    HashMap_Init(&tick->view_ids, &g_HeapAllocator);
-    HashMap_Init(&tick->view_counts, &g_HeapAllocator);
+    Array_Create(&tick->vertices, &g_HeapAllocator);
+    Array_Create(&tick->quads, &g_HeapAllocator);
+    Array_Create(&tick->batches, &g_HeapAllocator);
+    Array_Create(&tick->clears, &g_HeapAllocator);
+    Array_Create(&tick->views, &g_HeapAllocator);
+    Array_Create(&tick->view_keys, &g_HeapAllocator);
+    HashMap_Create(&tick->quad_ids, &g_HeapAllocator);
+    HashMap_Create(&tick->view_ids, &g_HeapAllocator);
+    HashMap_Create(&tick->view_counts, &g_HeapAllocator);
     tick->drawn = false;
 }
 
@@ -686,9 +686,9 @@ void Gfx_StartDraw(
     m_Frontend.height = height;
     M_InitTick(&m_Frontend.ticks[0]);
     M_InitTick(&m_Frontend.ticks[1]);
-    Array_Init(&m_Frontend.pass_views, &g_HeapAllocator);
-    Array_Init(&m_Frontend.blended, &g_HeapAllocator);
-    Array_Init(&m_Frontend.retired, &g_HeapAllocator);
+    Array_Create(&m_Frontend.pass_views, &g_HeapAllocator);
+    Array_Create(&m_Frontend.blended, &g_HeapAllocator);
+    Array_Create(&m_Frontend.retired, &g_HeapAllocator);
 }
 
 void Gfx_StopDraw(void)

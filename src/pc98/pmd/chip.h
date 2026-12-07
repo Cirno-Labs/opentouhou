@@ -15,7 +15,7 @@ typedef struct {
     uint8_t last_noise;
 } PMD_CHIP;
 
-void PmdChip_Init(
+void PmdChip_Create(
     PMD_CHIP *chip, const ALLOCATOR *allocator, OPNA_TIMER_CALLBACK callback,
     void *context);
 

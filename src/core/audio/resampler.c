@@ -110,7 +110,7 @@ static RESULT M_Flush(AUDIO_RESAMPLER *const resampler, uint32_t *const total)
     return OK;
 }
 
-RESULT AudioResampler_Open(const uint32_t rate, AUDIO_RESAMPLER **const out)
+RESULT AudioResampler_Create(const uint32_t rate, AUDIO_RESAMPLER **const out)
 {
     *out = nullptr;
     FAIL_IF(
@@ -126,7 +126,7 @@ RESULT AudioResampler_Open(const uint32_t rate, AUDIO_RESAMPLER **const out)
             error = swr_init(resampler->context);
         }
         if (error < 0) {
-            AudioResampler_Free(resampler);
+            AudioResampler_Destroy(resampler);
             return M_Error("cannot start audio resampling", error);
         }
     }
@@ -134,7 +134,7 @@ RESULT AudioResampler_Open(const uint32_t rate, AUDIO_RESAMPLER **const out)
     return OK;
 }
 
-void AudioResampler_Free(AUDIO_RESAMPLER *const resampler)
+void AudioResampler_Destroy(AUDIO_RESAMPLER *const resampler)
 {
     if (resampler != nullptr) {
         swr_free(&resampler->context);

@@ -118,7 +118,7 @@ static RESULT M_ReadTable(READER *const archive, ARCHIVE_TABLE *const table)
 
     uint8_t *const unpacked = Mem_Alloc(table_size);
     PBG4_ENTRY_ARRAY entries;
-    Array_Init(&entries, &g_HeapAllocator);
+    Array_Create(&entries, &g_HeapAllocator);
     RESULT result = M_UnpackTable(archive, table_offset, table_size, unpacked);
     if (IS_OK(result)) {
         READER reader;

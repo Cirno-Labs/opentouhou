@@ -99,7 +99,7 @@ static RESULT M_NotFound(
 VFS *Vfs_Create(const ALLOCATOR *const allocator)
 {
     VFS *const vfs = Allocator_AllocZ(allocator, sizeof(*vfs));
-    Array_Init(&vfs->mounts, allocator);
+    Array_Create(&vfs->mounts, allocator);
     vfs->allocator = allocator;
     return vfs;
 }
@@ -275,7 +275,7 @@ void Vfs_List(
         return;
     }
     M_LISTED_ARRAY listed;
-    Array_Init(&listed, vfs->allocator);
+    Array_Create(&listed, vfs->allocator);
     for (int32_t i = 0; i < vfs->mounts.count; i++) {
         const VFS_MOUNT *const mount = &vfs->mounts.items[i];
         const char *const below =

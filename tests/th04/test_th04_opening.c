@@ -227,7 +227,7 @@ static void M_Init(
     m_Session = TestSession_Edit();
     m_Top = SCENE_OPENING;
     f->saved = g_Settings;
-    Arena_Init(&f->arena, "authored opening fixture", 2 * 1024 * 1024);
+    Arena_Create(&f->arena, "authored opening fixture", 2 * 1024 * 1024);
     f->assets = Arena_AllocZ(&f->arena, sizeof(*f->assets));
     PI_IMAGE *const background = &f->assets->title.background;
     background->width = 640;

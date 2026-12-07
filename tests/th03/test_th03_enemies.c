@@ -91,7 +91,7 @@ TEST(formation_randomization_matches_cold_and_retry_rng_draws)
 TEST(spawn_wait_timeout_and_stop_are_visible_at_the_original_ticks)
 {
     ARENA arena;
-    Arena_Init(&arena, "enemy drawing", 1024 * 1024);
+    Arena_Create(&arena, "enemy drawing", 1024 * 1024);
     const PI_IMAGE picture = M_Picture(&arena);
     const FORMATIONS formations = M_Formations(m_Linear, sizeof(m_Linear));
     M_Begin(&formations);
@@ -131,7 +131,7 @@ TEST(spawn_wait_timeout_and_stop_are_visible_at_the_original_ticks)
 TEST(all_speed_bands_select_sprite_size_and_health_cell_without_draw_mutation)
 {
     ARENA arena;
-    Arena_Init(&arena, "enemy size", 1024 * 1024);
+    Arena_Create(&arena, "enemy size", 1024 * 1024);
     const PI_IMAGE picture = M_Picture(&arena);
     const FORMATIONS formations = M_Formations(m_Linear, sizeof(m_Linear));
     const int16_t source_x[4] = { 32, 32, 128, 80 };
@@ -193,7 +193,7 @@ TEST(generated_movement_scripts_match_original_frame_sixteen_positions)
         { { 5, 33, 8, 251, 64 }, 5, 235, 40 },
     };
     ARENA arena;
-    Arena_Init(&arena, "enemy motion", 1024 * 1024);
+    Arena_Create(&arena, "enemy motion", 1024 * 1024);
     const PI_IMAGE picture = M_Picture(&arena);
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         uint8_t script[22] = {};

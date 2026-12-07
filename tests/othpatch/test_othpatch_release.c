@@ -38,7 +38,7 @@ static RESULT M_FindIn(
     M_CASE *const test, const char *const text, const char *const program,
     const char *const platform)
 {
-    Arena_Init(&test->arena, "release test", 1 << 20);
+    Arena_Create(&test->arena, "release test", 1 << 20);
     CHECK(Result_Log(
         Json_Parse(
             text, strlen(text), Arena_Allocator(&test->arena), &test->index),

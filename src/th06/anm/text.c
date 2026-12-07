@@ -158,7 +158,7 @@ RESULT Anm_InitText(const char *const family)
 
 void Anm_ShutdownText(void)
 {
-    Font_Free(m_Font);
+    Font_Close(m_Font);
     m_Font = nullptr;
     Font_Shutdown();
 }

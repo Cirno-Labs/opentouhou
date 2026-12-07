@@ -14,7 +14,7 @@ typedef struct {
     uint8_t *data;
     size_t size;
     // Holds the outcome, which must be consumed, such as by
-    // PatchFetch_Release.
+    // PatchFetch_Free.
     RESULT result;
 } PATCH_FETCH;
 
@@ -37,4 +37,4 @@ typedef void (*PATCH_FETCH_FN)(
     PATCH_FETCH *fetches, int32_t count, const PATCH_FETCH_PROGRESS *progress);
 
 // Releases the contents of a fetch and consumes its result.
-void PatchFetch_Release(PATCH_FETCH *fetch);
+void PatchFetch_Free(PATCH_FETCH *fetch);

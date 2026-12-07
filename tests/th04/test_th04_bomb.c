@@ -295,7 +295,7 @@ TEST(loader_selects_character_assets_and_rejects_bad_picture_geometry)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "main", &m_Source, 0);
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
          character++) {
         m_Character = character;

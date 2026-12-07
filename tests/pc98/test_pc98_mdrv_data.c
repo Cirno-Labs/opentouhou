@@ -119,7 +119,7 @@ TEST(loads_music_metadata_tracks_and_banks_without_decoding_commands)
 {
     const DATA_BUILDER data = M_Music();
     ARENA arena;
-    Arena_Init(&arena, "music", 65536);
+    Arena_Create(&arena, "music", 65536);
     MDRV_MUSIC music;
     CHECK(Result_Log(M_LoadMusic(&data, &arena, &music), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(music.track_count, 6);
@@ -148,7 +148,7 @@ TEST(loads_music_metadata_tracks_and_banks_without_decoding_commands)
 TEST(loads_absent_empty_and_independent_optional_text_fields)
 {
     ARENA arena;
-    Arena_Init(&arena, "metadata", 65536);
+    Arena_Create(&arena, "metadata", 65536);
     for (uint8_t flags = 0; flags < 8; flags++) {
         DATA_BUILDER data = M_Music();
         data.bytes[34] = flags << 5;
@@ -183,7 +183,7 @@ TEST(rejects_truncated_music_except_whole_optional_envelopes)
     DATA_BUILDER data = M_Music();
     const size_t size = data.size;
     ARENA arena;
-    Arena_Init(&arena, "music truncation", 65536);
+    Arena_Create(&arena, "music truncation", 65536);
     for (data.size = 0; data.size < size; data.size++) {
         if (data.size == 96 || data.size == 102) {
             MDRV_MUSIC music;
@@ -205,7 +205,7 @@ TEST(rejects_bad_music_versions_channels_metadata_and_bank_ranges)
         1, 2, 255, 0x86, 0x43, 0xc0, 0x11, 1, 0, 0x20, 0, 0,
     };
     ARENA arena;
-    Arena_Init(&arena, "invalid music", 65536);
+    Arena_Create(&arena, "invalid music", 65536);
     for (size_t i = 0; i < sizeof(values); i++) {
         DATA_BUILDER data = valid;
         data.bytes[positions[i]] = values[i];
@@ -224,7 +224,7 @@ TEST(rejects_bad_music_versions_channels_metadata_and_bank_ranges)
 TEST(rejects_optional_metadata_that_overlaps_tracks_or_banks)
 {
     ARENA arena;
-    Arena_Init(&arena, "metadata overlap", 65536);
+    Arena_Create(&arena, "metadata overlap", 65536);
     DATA_BUILDER data = M_Music();
     memset(data.bytes + 52, 'A', 12);
     M_BadMusic(&data, &arena);
@@ -242,7 +242,7 @@ TEST(loads_effect_channel_groups_and_envelope_bank)
 {
     const DATA_BUILDER data = M_Effects();
     ARENA arena;
-    Arena_Init(&arena, "effects", 65536);
+    Arena_Create(&arena, "effects", 65536);
     MDRV_EFFECTS effects;
     CHECK(Result_Log(M_LoadEffects(&data, &arena, &effects), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(effects.effect_count, 2);
@@ -269,7 +269,7 @@ TEST(allows_shared_effect_groups_and_stream_starts)
     M_Word(&data, 22, 24);
     M_Word(&data, 26, 28);
     ARENA arena;
-    Arena_Init(&arena, "shared effects", 65536);
+    Arena_Create(&arena, "shared effects", 65536);
     MDRV_EFFECTS effects;
     CHECK(Result_Log(M_LoadEffects(&data, &arena, &effects), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(effects.effects[1].block_offset, 24);
@@ -289,7 +289,7 @@ TEST(loads_three_effect_channels_and_unordered_groups)
     memcpy(data.bytes + 16, data.bytes + 20, 4);
     memcpy(data.bytes + 20, first, 4);
     ARENA arena;
-    Arena_Init(&arena, "three channels", 65536);
+    Arena_Create(&arena, "three channels", 65536);
     MDRV_EFFECTS effects;
     CHECK(Result_Log(M_LoadEffects(&data, &arena, &effects), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(effects.effects[1].channel_count, 3);
@@ -302,7 +302,7 @@ TEST(rejects_truncated_effects_except_whole_optional_envelopes)
     DATA_BUILDER data = M_Effects();
     const size_t size = data.size;
     ARENA arena;
-    Arena_Init(&arena, "effects truncation", 65536);
+    Arena_Create(&arena, "effects truncation", 65536);
     for (data.size = 0; data.size < size; data.size++) {
         if (data.size == 38 || data.size == 44) {
             MDRV_EFFECTS effects;
@@ -322,7 +322,7 @@ TEST(rejects_effect_versions_counts_and_channels)
     const size_t positions[] = { 0, 1, 2, 3, 16, 16, 17, 17 };
     const uint8_t values[] = { 0, 1, 255, 255, 0, 4, 0x80, 0x42 };
     ARENA arena;
-    Arena_Init(&arena, "bad effects", 65536);
+    Arena_Create(&arena, "bad effects", 65536);
     for (size_t i = 0; i < sizeof(values); i++) {
         DATA_BUILDER data = valid;
         data.bytes[positions[i]] = values[i];
@@ -339,7 +339,7 @@ TEST(rejects_effect_pointer_overlaps_and_out_of_range_streams)
         23, 37, 51, 23, 37, 65535, 25, 24, 27, 32, 38, 65535,
     };
     ARENA arena;
-    Arena_Init(&arena, "effect overlap", 65536);
+    Arena_Create(&arena, "effect overlap", 65536);
     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
         DATA_BUILDER data = valid;
         M_Word(&data, fields[i], offsets[i]);
@@ -351,7 +351,7 @@ TEST(rejects_effect_pointer_overlaps_and_out_of_range_streams)
 TEST(loads_empty_directories_and_empty_banks)
 {
     ARENA arena;
-    Arena_Init(&arena, "empty data", 65536);
+    Arena_Create(&arena, "empty data", 65536);
     DATA_BUILDER data = { .size = 12 };
     data.bytes[0] = 2;
     data.bytes[1] = 3;
@@ -385,7 +385,7 @@ TEST(loads_the_maximum_music_track_count)
     M_Word(&data, 1026, 1033);
     M_Word(&data, 1028, 1033);
     ARENA arena;
-    Arena_Init(&arena, "track limit", 65536);
+    Arena_Create(&arena, "track limit", 65536);
     MDRV_MUSIC music;
     CHECK(Result_Log(M_LoadMusic(&data, &arena, &music), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(music.tracks[254].offset, 1032);
@@ -406,7 +406,7 @@ TEST(loads_a_full_segment_with_a_long_cp932_title)
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     ARENA arena;
-    Arena_Init(&arena, "full segment", 512 * 1024);
+    Arena_Create(&arena, "full segment", 512 * 1024);
     MDRV_MUSIC music;
     CHECK(Result_Log(
         MdrvData_LoadMusic(&reader, Arena_Allocator(&arena), &music),
@@ -439,7 +439,7 @@ TEST(bounds_large_effect_counts_before_allocating_descriptors)
     bytes[65524] = 0xf6;
     bytes[65525] = 0xff;
     ARENA arena;
-    Arena_Init(&arena, "many effects", 512 * 1024);
+    Arena_Create(&arena, "many effects", 512 * 1024);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     MDRV_EFFECTS effects;
@@ -468,7 +468,7 @@ TEST(offsets_are_relative_to_entry_position_and_slice_origin)
         data.bytes + 7 + music_data.size, effect_data.bytes, effect_data.size);
     data.size = 7 + music_data.size + effect_data.size;
     ARENA arena;
-    Arena_Init(&arena, "origins", 65536);
+    Arena_Create(&arena, "origins", 65536);
     READER parent;
     Reader_OpenBuffer(&parent, data.bytes, data.size, nullptr);
     Reader_Skip(&parent, 3);
@@ -494,7 +494,7 @@ TEST(owns_data_after_owned_reader_and_source_storage_are_released)
 {
     DATA_BUILDER data = M_Music();
     ARENA arena;
-    Arena_Init(&arena, "asset lifetime", 65536);
+    Arena_Create(&arena, "asset lifetime", 65536);
     READER reader;
     Reader_OpenOwnedBuffer(
         &reader, Mem_Dup(data.bytes, data.size), data.size, &g_HeapAllocator,
@@ -542,7 +542,7 @@ TEST(file_slices_load_both_formats_and_keep_offsets_record_relative)
     Reader_Skip(&file, 7);
     READER slice = Reader_Slice(&file, music_data.size);
     ARENA arena;
-    Arena_Init(&arena, "file data", 65536);
+    Arena_Create(&arena, "file data", 65536);
     MDRV_MUSIC music;
     MDRV_EFFECTS effects;
     CHECK(Result_Log(
@@ -563,7 +563,7 @@ TEST(rejects_oversized_and_already_failed_readers_without_allocation)
 {
     uint8_t *const bytes = Mem_AllocZ(65537);
     ARENA arena;
-    Arena_Init(&arena, "reader failures", 65536);
+    Arena_Create(&arena, "reader failures", 65536);
     for (int32_t mode = 0; mode < 2; mode++) {
         READER reader;
         Reader_OpenBuffer(&reader, bytes, mode == 0 ? 65537 : 16, nullptr);
@@ -590,7 +590,7 @@ TEST(late_file_errors_publish_nothing_and_do_not_use_the_asset_arena)
     char *const directory = TestDir_Prepare("late_errors");
     char *const path = TestDir_Join(directory, "synthetic.dat");
     ARENA arena;
-    Arena_Init(&arena, "file errors", 65536);
+    Arena_Create(&arena, "file errors", 65536);
     for (int32_t mode = 0; mode < 2; mode++) {
         const DATA_BUILDER data = mode == 0 ? M_Music() : M_Effects();
         const size_t file_size = READER_BUFFER_SIZE + data.size;

@@ -40,7 +40,7 @@ static uint16_t M_Gaiji(const uint8_t glyph)
 
 static void M_Prepare(const uint16_t inherited)
 {
-    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     uint8_t *const rom = Mem_AllocZ(288768);
     READER reader;
     Reader_OpenBuffer(&reader, rom, 288768, nullptr);
@@ -245,7 +245,7 @@ TEST(inactive_clock_uses_host_raw_poll_but_never_completes_menu_delay)
 
 TEST(failed_load_leaves_the_blank_row_empty)
 {
-    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     const TEXT_FONT missing = {};
     PAUSE_ASSETS assets = {};
     CHECK(!Result_Ignore(

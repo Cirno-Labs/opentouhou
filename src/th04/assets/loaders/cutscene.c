@@ -319,7 +319,7 @@ static RESULT M_LoadScript(
     const ALLOCATOR *const allocator, const char *const path,
     CUT_SCRIPT *const script)
 {
-    Array_Init(&script->commands, allocator);
+    Array_Create(&script->commands, allocator);
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
     SCRIPT_TEXT source;

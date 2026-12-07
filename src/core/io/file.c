@@ -143,7 +143,7 @@ RESULT File_ListDir(
     const char *const path, const ALLOCATOR *const allocator,
     FILE_LIST *const list)
 {
-    Array_Init(list, allocator);
+    Array_Create(list, allocator);
     char *const system_path = IoBackend_SystemPath(path);
     const bool listed = SDL_EnumerateDirectory(system_path, M_AddName, list);
     Mem_Free(system_path);

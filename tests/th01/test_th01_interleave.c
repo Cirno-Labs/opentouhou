@@ -20,7 +20,7 @@ TEST(missing_sheet_leaves_assets_empty)
 TEST(loads_the_masks_from_the_built_in_sheet)
 {
     ARENA arena;
-    Arena_Init(&arena, "interleave", 1024 * 1024);
+    Arena_Create(&arena, "interleave", 1024 * 1024);
     VFS *const vfs = Th01Test_Sprites();
     INTERLEAVE_ASSETS *assets = nullptr;
     CHECK(IS_OK(Interleave_LoadAssets(vfs, Arena_Allocator(&arena), &assets)));
@@ -41,7 +41,7 @@ TEST(loads_the_masks_from_the_built_in_sheet)
 TEST(mixed_rows_choose_whole_indices_and_preserve_other_state)
 {
     ARENA arena;
-    Arena_Init(&arena, "interleave", 1024 * 1024);
+    Arena_Create(&arena, "interleave", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     memset(g_Video->pages[0], 9, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);

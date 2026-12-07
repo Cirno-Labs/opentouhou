@@ -8,7 +8,7 @@
 TEST(source_planes_and_destination_colors_are_independent)
 {
     ARENA arena;
-    Arena_Init(&arena, "plane test", 1024 * 1024);
+    Arena_Create(&arena, "plane test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t data[10] = { 0x80, 0, 0x40, 0, 0x20, 0, 0x10, 0, 8, 0 };
     const PATTERN pattern = {
@@ -31,7 +31,7 @@ TEST(source_planes_and_destination_colors_are_independent)
 TEST(tile_alignment_and_rolling_preserve_pages_and_display_state)
 {
     ARENA arena;
-    Arena_Init(&arena, "plane test", 1024 * 1024);
+    Arena_Create(&arena, "plane test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t data[10] = { 255, 255 };
     const PATTERN pattern = {

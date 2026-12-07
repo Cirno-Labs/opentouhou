@@ -273,7 +273,7 @@ void SdlHost_Quit(void)
     SdlHost_CloseFiles();
     FontRegistry_Reset(false);
     Audio_Shutdown();
-    SdlHost_CloseSettings();
+    SdlHost_FreeSettings();
     SdlHost_CloseInput();
     SdlHost_CloseWindow();
     LogFile_Close();

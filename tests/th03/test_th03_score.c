@@ -11,7 +11,7 @@ static TEXT_GLYPH m_Gaiji[256];
 // battle, and its scores.
 static void M_Begin(ARENA *const arena, const SESSION_MODE mode)
 {
-    Arena_Init(arena, "score display", 1024 * 1024);
+    Arena_Create(arena, "score display", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Text_InitRam();
     Text_Clear(TEXT_BLUE);

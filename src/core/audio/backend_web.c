@@ -104,7 +104,7 @@ void AudioBackend_Shutdown(void)
     }
 }
 
-EMSCRIPTEN_KEEPALIVE void AudioWeb_Release(void *const state, void *const pcm)
+EMSCRIPTEN_KEEPALIVE void AudioWeb_Free(void *const state, void *const pcm)
 {
     Mem_Free(state);
     Mem_Free(pcm);

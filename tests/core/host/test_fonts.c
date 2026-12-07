@@ -23,8 +23,8 @@ TEST(the_built_in_fonts_follow_the_font_option)
     const bool has_ui = Result_Ignore(FontRegistry_Open("IPAPGothic", 30, &ui));
     CHECK(has_gothic == TEST_BUILTIN_FONTS);
     CHECK(has_ui == TEST_BUILTIN_FONTS);
-    Font_Free(ui);
-    Font_Free(gothic);
+    Font_Close(ui);
+    Font_Close(gothic);
     FontRegistry_Reset(false);
     Font_Shutdown();
 }
@@ -56,7 +56,7 @@ TEST(a_folder_adds_its_fonts_and_font_files)
     SdlHost_AddFontDir(files, "fonts");
     FONT *opened = nullptr;
     CHECK(Result_Ignore(FontRegistry_Open("IPAPGothic", 30, &opened)));
-    Font_Free(opened);
+    Font_Close(opened);
     CHECK(!Result_Ignore(FontRegistry_Open("IPAGothic", 30, &opened)));
     const void *found = nullptr;
     size_t found_size = 0;

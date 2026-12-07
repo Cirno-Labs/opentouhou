@@ -40,7 +40,7 @@ static void M_Init(FIXTURE *const fixture)
         fixture->glyphs[i] = (FONTS_TRAM_GLYPH) { glyph, glyph, 1 };
         assets->labels[i] = (FONTS_TRAM_TEXT) { &fixture->glyphs[i], 1 };
     }
-    Arena_Init(&fixture->arena, "TH02 pause test", 1024 * 1024);
+    Arena_Create(&fixture->arena, "TH02 pause test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     TestVideo_Fill(0, 3);
     TestVideo_Fill(1, 12);
@@ -212,7 +212,7 @@ TEST(held_keys_must_be_released_before_the_menu_reads_them)
 TEST(pause_labels_decode_the_built_in_text)
 {
     ARENA arena;
-    Arena_Init(&arena, "pause labels", 4 * 1024 * 1024);
+    Arena_Create(&arena, "pause labels", 4 * 1024 * 1024);
     PAUSE_ASSETS assets;
     TEXT_FONT font = TestTram_OpenFont();
     CHECK(Result_Ignore(

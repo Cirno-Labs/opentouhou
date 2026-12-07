@@ -237,12 +237,12 @@ RESULT Font_Open(
     const RESULT raster = M_OpenFace(
         data, size, face_index, TTF_GetFontSize(face), &font->raster_face);
     if (!IS_OK(raster)) {
-        Font_Free(font);
+        Font_Close(font);
         return raster;
     }
     const RESULT metrics = M_UpdateBoldAdvance(font);
     if (!IS_OK(metrics)) {
-        Font_Free(font);
+        Font_Close(font);
         return metrics;
     }
     *out = font;
@@ -302,7 +302,7 @@ void Font_SetFallback(FONT *const font, FONT *const fallback)
 {
     if (font->fallback != nullptr) {
         TTF_RemoveFallbackFont(font->font, font->fallback->font);
-        Font_Free(font->fallback);
+        Font_Close(font->fallback);
     }
     font->fallback = fallback;
     if (fallback == nullptr) {
@@ -315,12 +315,12 @@ void Font_SetFallback(FONT *const font, FONT *const fallback)
     }
 }
 
-void Font_Free(FONT *const font)
+void Font_Close(FONT *const font)
 {
     if (font != nullptr) {
         M_CloseFace(font->raster_face);
         TTF_CloseFont(font->font);
-        Font_Free(font->fallback);
+        Font_Close(font->fallback);
         Mem_Free(font);
     }
 }

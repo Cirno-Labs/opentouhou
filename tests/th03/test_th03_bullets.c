@@ -16,7 +16,7 @@ typedef struct {
 
 static FIXTURE M_Begin(ARENA *const arena)
 {
-    Arena_Init(arena, "bullet pictures", 1024 * 1024);
+    Arena_Create(arena, "bullet pictures", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     FIXTURE fixture = {};
     for (uint8_t player = 0; player < 2; player++) {

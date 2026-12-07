@@ -192,7 +192,7 @@ void AudioSample_Hold(
     *count = sample->count;
 }
 
-void AudioSample_Release(AUDIO_SAMPLE *const sample)
+void AudioSample_Drop(AUDIO_SAMPLE *const sample)
 {
     sample->references--;
 }

@@ -125,7 +125,7 @@ RESULT Fonts_LoadText(
         font == nullptr || font->rom == nullptr || text == nullptr,
         "Missing font ROM or code points");
     GLYPH_ARRAY glyphs;
-    Array_Init(&glyphs, &g_HeapAllocator);
+    Array_Create(&glyphs, &g_HeapAllocator);
     RESULT result = M_Glyphs(text, &glyphs);
     for (int32_t i = 0; IS_OK(result) && i < glyphs.count; i++) {
         M_Copy(font->rom, &glyphs.items[i]);
@@ -150,7 +150,7 @@ RESULT Fonts_Load(TEXT_FONT *const font)
         size_t size;
         if (FontRegistry_FindFile(name, &data, &size)
             && Result_Log(
-                FontRom_Open(name, m_FontCandidates[i][1], &font->rom),
+                FontRom_Load(name, m_FontCandidates[i][1], &font->rom),
                 LOG_LEVEL_WARNING)) {
             LOG_INFO("Drawing text from %s", name);
             return OK;

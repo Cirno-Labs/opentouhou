@@ -21,7 +21,7 @@ static ARENA m_Arena;
 static const ALLOCATOR *M_Arena(void)
 {
     if (m_Arena.base == nullptr) {
-        Arena_Init(&m_Arena, "json test", 16 << 20);
+        Arena_Create(&m_Arena, "json test", 16 << 20);
     }
     return Arena_Allocator(&m_Arena);
 }
@@ -32,7 +32,7 @@ static const ALLOCATOR *M_Arena(void)
 static const JSON_VALUE *M_ParseStringdefs(void)
 {
     TEST_JSON_TEXT text;
-    Array_Init(&text, &g_HeapAllocator);
+    Array_Create(&text, &g_HeapAllocator);
     TestJson_Append(&text, "{\n\t// Strings of the main menu.\n");
     TestJson_Append(
         &text, "\t\"th06_title\": \"the Embodiment of Scarlet Devil\",\n");

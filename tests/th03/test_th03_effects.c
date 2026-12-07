@@ -7,7 +7,7 @@
 
 static void M_Begin(ARENA *const arena)
 {
-    Arena_Init(arena, "TH03 effects test", 2 * 1024 * 1024);
+    Arena_Create(arena, "TH03 effects test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Effects_Init();
 }

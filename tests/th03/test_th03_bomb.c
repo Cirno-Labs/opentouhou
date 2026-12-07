@@ -47,7 +47,7 @@ static void M_Advance(const uint8_t player, const size_t ticks)
 
 static BOMB_IMAGES M_Images(ARENA *const arena)
 {
-    Arena_Init(arena, "Bomb images test", 2 * 1024 * 1024);
+    Arena_Create(arena, "Bomb images test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     PI_IMAGE *const normal = Arena_AllocZ(arena, sizeof(*normal));
     normal->width = 320;

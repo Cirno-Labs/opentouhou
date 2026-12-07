@@ -426,7 +426,7 @@ static RESULT M_RenderLines(M_NOTE *const note, const M_LINE_ARRAY *const lines)
 static RESULT M_Render(M_NOTE *const note)
 {
     M_LINE_ARRAY lines;
-    Array_Init(&lines, &g_HeapAllocator);
+    Array_Create(&lines, &g_HeapAllocator);
     RESULT result = M_BreakLines(note, &lines);
     if (IS_OK(result)) {
         result = M_RenderLines(note, &lines);
@@ -503,7 +503,7 @@ void Note_Init(const PATCH_STACK *const patches)
         return;
     }
     ARENA arena;
-    Arena_Init(&arena, "translator notes", M_ARENA_CAPACITY);
+    Arena_Create(&arena, "translator notes", M_ARENA_CAPACITY);
     const JSON_VALUE *const notes = Json_Get(
         Patch_LoadSettings(patches, Arena_Allocator(&arena)), "tlnotes");
     m_Settings = m_Defaults;
@@ -519,7 +519,7 @@ void Note_Init(const PATCH_STACK *const patches)
             M_LoadFont(Json_GetString(font, nullptr)), LOG_LEVEL_INFO);
     }
     Arena_Free(&arena);
-    Array_Init(&m_Notes, &g_HeapAllocator);
+    Array_Create(&m_Notes, &g_HeapAllocator);
 }
 
 void Note_Shutdown(void)
@@ -528,13 +528,13 @@ void Note_Shutdown(void)
         for (int32_t i = 0; i < m_Notes.count; i++) {
             Mem_Free(m_Notes.items[i].text);
             if (m_Notes.items[i].texture != nullptr) {
-                GfxTexture_Free(m_Notes.items[i].texture);
+                GfxTexture_Destroy(m_Notes.items[i].texture);
             }
         }
         Array_Free(&m_Notes);
     }
     memset(&m_Notes, 0, sizeof(m_Notes));
-    Font_Free(m_Font);
+    Font_Close(m_Font);
     m_Font = nullptr;
     m_FontOffsetY = 0;
     m_Enabled = false;

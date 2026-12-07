@@ -63,7 +63,7 @@ static void M_FixtureInit(FIXTURE *const fixture)
     TestTram_Init();
     TestVSync_Set(0, 0, 0);
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "Gameplay test", 2 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "Gameplay test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     Video_Init(allocator);
     Draw_ClipReset();
@@ -478,7 +478,7 @@ TEST(cache_outlives_namespace_and_program)
     TEST_ALLOCATOR readers;
     TestAllocator_Init(&readers);
     ARENA arena;
-    Arena_Init(&arena, "gameplay assets", 16 * 1024 * 1024);
+    Arena_Create(&arena, "gameplay assets", 16 * 1024 * 1024);
     SOURCE *const source = M_Source(&readers);
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "", &source->base, 0);
@@ -526,7 +526,7 @@ TEST(every_open_and_decode_failure_closes_readers)
     GAMEPLAY_ASSETS *const assets = Mem_AllocZ(sizeof(*assets));
     for (int32_t failure = 0; failure < 11; failure++) {
         ARENA arena;
-        Arena_Init(&arena, "gameplay assets", 16 * 1024 * 1024);
+        Arena_Create(&arena, "gameplay assets", 16 * 1024 * 1024);
         SOURCE *const source = M_Source(&readers);
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         Vfs_MountSource(files, "", &source->base, 0);

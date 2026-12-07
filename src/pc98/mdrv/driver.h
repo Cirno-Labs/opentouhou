@@ -52,7 +52,7 @@ typedef struct {
 // Plays MDRV98 3.4f music and effects on one YM2608 at 48000 Hz. The FM
 // balance (0..127) and rhythm balance (0..63) subtract from the driver
 // volume.
-RESULT Mdrv_Init(
+RESULT Mdrv_Create(
     const MDRV_MUSIC *songs, size_t song_count, const MDRV_EFFECTS *effects,
     uint8_t fm_balance, uint8_t rhythm_balance, const ALLOCATOR *allocator,
     MDRV **out);

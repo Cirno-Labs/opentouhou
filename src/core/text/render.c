@@ -253,7 +253,7 @@ static RESULT M_Layout(
     const TEXT_STYLE *const style, M_LAYOUT *const layout)
 {
     *layout = (M_LAYOUT) {};
-    Array_Init(&layout->pieces, &g_HeapAllocator);
+    Array_Create(&layout->pieces, &g_HeapAllocator);
     FAIL_IF(text == nullptr || style == nullptr, "Invalid text or style");
     const char *const note = strchr(text, M_NOTE_START);
     const size_t size = note != nullptr ? (size_t)(note - text) : strlen(text);

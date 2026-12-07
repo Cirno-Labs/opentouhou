@@ -55,7 +55,7 @@ static void M_Init(CASE *const state)
     *state = (CASE) {};
     Th01Test_ResetWorld();
     Random_Seed(1);
-    Arena_Init(&state->arena, "stage objects", 3 * 1024 * 1024);
+    Arena_Create(&state->arena, "stage objects", 3 * 1024 * 1024);
     Video_Init(Arena_Allocator(&state->arena));
     state->saved_pages = Arena_Alloc(&state->arena, 2 * VIDEO_PAGE_SIZE);
     state->sprites =
@@ -332,7 +332,7 @@ TEST(prepared_storage_matches_allocated_stages_without_growth)
         }
     }
     ARENA records;
-    Arena_Init(&records, "stage runs", 40 * 1024 * 1024);
+    Arena_Create(&records, "stage runs", 40 * 1024 * 1024);
     STAGE_RUN *const allocated = Arena_Alloc(&records, 15 * sizeof(STAGE_RUN));
     STAGE_RUN *const prepared = Arena_Alloc(&records, 15 * sizeof(STAGE_RUN));
     memset(allocated, 0, 15 * sizeof(STAGE_RUN));
@@ -341,7 +341,7 @@ TEST(prepared_storage_matches_allocated_stages_without_growth)
     M_RunStages(&state, false, &records, allocated);
 
     ARENA storage;
-    Arena_Init(&storage, "stage storage", 1024 * 1024);
+    Arena_Create(&storage, "stage storage", 1024 * 1024);
     StageObjects_Clear();
     M_LoadVideo(&state);
     Random_Seed(rng);

@@ -134,7 +134,7 @@ static bool M_Poll(FIXTURE *const f, const INPUT_SAMPLE raw)
 TEST(held_confirmation_waits_then_activates_real_cached_scene)
 {
     ARENA arena;
-    Arena_Init(&arena, "route", 2 * 1024 * 1024);
+    Arena_Create(&arena, "route", 2 * 1024 * 1024);
     FIXTURE f;
     M_Setup(&f, &arena);
     const INPUT_SAMPLE held = {
@@ -179,7 +179,7 @@ TEST(held_confirmation_waits_then_activates_real_cached_scene)
 TEST(dual_direction_toggles_once_and_holds_do_not_repeat)
 {
     ARENA arena;
-    Arena_Init(&arena, "route", 2 * 1024 * 1024);
+    Arena_Create(&arena, "route", 2 * 1024 * 1024);
     FIXTURE f;
     M_Setup(&f, &arena);
     Wait_BeginApplication();
@@ -206,7 +206,7 @@ TEST(dual_direction_toggles_once_and_holds_do_not_repeat)
 TEST(transparent_scaled_spaces_preserve_backdrop)
 {
     ARENA arena;
-    Arena_Init(&arena, "route", 2 * 1024 * 1024);
+    Arena_Create(&arena, "route", 2 * 1024 * 1024);
     FIXTURE f;
     M_Setup(&f, &arena);
     Wait_BeginApplication();
@@ -231,7 +231,7 @@ TEST(transparent_scaled_spaces_preserve_backdrop)
 TEST(input_side_effects_and_asset_validation_remain_real)
 {
     ARENA arena;
-    Arena_Init(&arena, "route", 2 * 1024 * 1024);
+    Arena_Create(&arena, "route", 2 * 1024 * 1024);
     FIXTURE f;
     M_Setup(&f, &arena);
     ROUTE_SELECT_ASSETS bad = f.assets;

@@ -30,7 +30,7 @@ TEST(loads_planar_tiles_and_opaque_rgb_palette)
     memset(bytes + 54 + 128, 255, 128);
 
     ARENA arena;
-    Arena_Init(&arena, "MPN test", 1024);
+    Arena_Create(&arena, "MPN test", 1024);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     MPN tiles;
@@ -67,7 +67,7 @@ TEST(rejects_every_truncated_prefix_without_arena_allocations)
     uint8_t bytes[54 + 128] = {};
     M_Header(bytes, 1);
     ARENA arena;
-    Arena_Init(&arena, "MPN test", 1024);
+    Arena_Create(&arena, "MPN test", 1024);
     for (size_t size = 0; size < sizeof(bytes); size++) {
         READER reader;
         Reader_OpenBuffer(&reader, bytes, size, nullptr);
@@ -88,7 +88,7 @@ TEST(rejects_bad_signature_without_arena_allocations)
     M_Header(bytes, 1);
     bytes[3] = 'X';
     ARENA arena;
-    Arena_Init(&arena, "MPN test", 1024);
+    Arena_Create(&arena, "MPN test", 1024);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     MPN tiles;
@@ -113,7 +113,7 @@ TEST(loads_all_256_tiles_and_leaves_trailing_bytes_unread)
     }
     bytes[54 + 256 * 128] = 0x5a;
     ARENA arena;
-    Arena_Init(&arena, "MPN test", 65536);
+    Arena_Create(&arena, "MPN test", 65536);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 54 + 256 * 128 + 1, nullptr);
     MPN tiles;

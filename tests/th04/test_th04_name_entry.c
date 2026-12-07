@@ -585,7 +585,7 @@ TEST(loader_is_quiet_and_reports_each_failure)
     Random_Seed(777);
     const RANDOM_STATE random = *g_Random;
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     for (m_LoadVariant = 0; m_LoadVariant < 4; m_LoadVariant++) {
         M_LoadFiles();
         NAME_ENTRY_ASSETS assets;

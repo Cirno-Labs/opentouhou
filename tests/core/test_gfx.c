@@ -265,7 +265,7 @@ TEST(headless_textures_keep_their_size_and_draws_do_nothing)
     CHECK(Result_Log(Gfx_Present(true, 0.5f, &m_Output), LOG_LEVEL_ERROR));
     IMAGE image;
     CHECK(!Result_Ignore(Gfx_ReadScreen(&g_HeapAllocator, &image)));
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
     CHECK_EQ_INT(m_Recording.count, 0);
 }
 
@@ -305,8 +305,8 @@ TEST(state_texture_and_view_changes_split_batches)
     CHECK_EQ_INT(m_Recording.batches[3].view, 1);
     CHECK_EQ_INT(m_Recording.batches[3].first, 16);
     CHECK_EQ_INT(m_Recording.batches[3].count, 8);
-    GfxTexture_Free(a);
-    GfxTexture_Free(b);
+    GfxTexture_Destroy(a);
+    GfxTexture_Destroy(b);
     M_Stop();
 }
 
@@ -396,7 +396,7 @@ TEST(uploads_follow_the_batches_drawn_before_them)
     CHECK_EQ_INT(m_Recording.batch_counts[3], 1);
     CHECK_EQ_INT(m_Recording.batches[0].first, 4);
     Image_Free(&image);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
     M_Stop();
 }
 
@@ -407,7 +407,7 @@ TEST(a_freed_texture_stays_until_the_next_tick)
     CHECK(Result_Log(GfxTexture_CreateEmpty(4, 4, &texture), LOG_LEVEL_ERROR));
     Gfx_BeginTick((GFX_COLOR) {});
     M_Draw4(&m_Alpha, texture, 0.0f, 0);
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
     Gfx_EndTick();
     M_Present(1.0f);
     const EVENT present[] = { EVENT_BEGIN_WINDOW, EVENT_DRAW, EVENT_END };
@@ -766,7 +766,7 @@ TEST(indexed_textures_support_the_null_backend)
     M_Draw4(&m_Alpha, texture, 0.0f, 0);
     Gfx_EndTick();
     CHECK(Result_Log(Gfx_Present(false, 0.0f, &m_Output), LOG_LEVEL_ERROR));
-    GfxTexture_Free(texture);
+    GfxTexture_Destroy(texture);
     Gfx_Shutdown();
 }
 

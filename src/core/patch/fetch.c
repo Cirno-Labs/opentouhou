@@ -2,7 +2,7 @@
 
 #include "core/base/memory.h"
 
-void PatchFetch_Release(PATCH_FETCH *const fetch)
+void PatchFetch_Free(PATCH_FETCH *const fetch)
 {
     Mem_Free(fetch->data);
     fetch->data = nullptr;

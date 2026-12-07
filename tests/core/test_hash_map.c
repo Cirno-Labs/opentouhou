@@ -34,7 +34,7 @@ TEST(an_empty_map_contains_nothing)
     TEST_ALLOCATOR test;
     TestAllocator_Init(&test);
     INT_MAP map;
-    HashMap_Init(&map, &test.allocator);
+    HashMap_Create(&map, &test.allocator);
     CHECK(HashMap_Get(&map, 1) == nullptr);
     CHECK(!HashMap_Contains(&map, 1));
     CHECK(!HashMap_Remove(&map, 1));
@@ -49,7 +49,7 @@ TEST(put_then_get_through_growth)
     TEST_ALLOCATOR test;
     TestAllocator_Init(&test);
     INT_MAP map;
-    HashMap_Init(&map, &test.allocator);
+    HashMap_Create(&map, &test.allocator);
     for (int32_t i = 0; i < 5000; i++) {
         HashMap_Put(&map, i, i * 3);
     }
@@ -68,7 +68,7 @@ TEST(put_then_get_through_growth)
 TEST(put_replaces_the_value_of_a_key)
 {
     INT_MAP map;
-    HashMap_Init(&map, &g_HeapAllocator);
+    HashMap_Create(&map, &g_HeapAllocator);
     HashMap_Put(&map, 7, 1);
     HashMap_Put(&map, 7, 2);
     CHECK_EQ_INT(map.count, 1);
@@ -79,7 +79,7 @@ TEST(put_replaces_the_value_of_a_key)
 TEST(get_or_put_adds_a_zeroed_value_once)
 {
     FONT_CACHE cache;
-    HashMap_Init(&cache, &g_HeapAllocator);
+    HashMap_Create(&cache, &g_HeapAllocator);
     const FONT_KEY key = { .font = 1, .size = 16, .bold = 1 };
 
     bool found = true;
@@ -99,7 +99,7 @@ TEST(get_or_put_adds_a_zeroed_value_once)
 TEST(struct_keys_compare_every_field)
 {
     FONT_CACHE cache;
-    HashMap_Init(&cache, &g_HeapAllocator);
+    HashMap_Create(&cache, &g_HeapAllocator);
     FONT_KEY key = { .font = 1, .size = 16 };
     HashMap_Put(&cache, key, ((FONT) { .texture = 100 }));
     key.bold = 1;
@@ -119,7 +119,7 @@ TEST(string_keys_are_copied)
     TEST_ALLOCATOR test;
     TestAllocator_Init(&test);
     NAME_MAP map;
-    HashMap_Init(&map, &test.allocator);
+    HashMap_Create(&map, &test.allocator);
     char name[] = "title.anm";
     HashMap_Put(&map, name, 1);
     HashMap_Put(&map, "東方紅魔郷", 6);
@@ -139,7 +139,7 @@ TEST(string_keys_are_copied)
 TEST(remove_keeps_every_other_key_reachable)
 {
     INT_MAP map;
-    HashMap_Init(&map, &g_HeapAllocator);
+    HashMap_Create(&map, &g_HeapAllocator);
     for (int32_t i = 0; i < 2000; i++) {
         HashMap_Put(&map, i, i);
     }
@@ -168,7 +168,7 @@ TEST(remove_keeps_every_other_key_reachable)
 TEST(iteration_visits_every_entry_once)
 {
     NAME_MAP map;
-    HashMap_Init(&map, &g_HeapAllocator);
+    HashMap_Create(&map, &g_HeapAllocator);
     const char *const names[] = { "a", "bb", "ccc", "dddd", "eeeee" };
     for (int32_t i = 0; i < 5; i++) {
         HashMap_Put(&map, names[i], i);
@@ -191,7 +191,7 @@ TEST(clear_empties_the_map_for_reuse)
     TEST_ALLOCATOR test;
     TestAllocator_Init(&test);
     NAME_MAP map;
-    HashMap_Init(&map, &test.allocator);
+    HashMap_Create(&map, &test.allocator);
     HashMap_Put(&map, "a", 1);
     HashMap_Put(&map, "b", 2);
     HashMap_Clear(&map);
@@ -210,9 +210,9 @@ TEST(clear_empties_the_map_for_reuse)
 TEST(a_map_in_an_arena_survives_a_restore)
 {
     ARENA arena;
-    Arena_Init(&arena, "sim", 1 << 20);
+    Arena_Create(&arena, "sim", 1 << 20);
     NAME_MAP *const map = Arena_Alloc(&arena, sizeof(NAME_MAP));
-    HashMap_Init(map, Arena_Allocator(&arena));
+    HashMap_Create(map, Arena_Allocator(&arena));
     HashMap_Put(map, "reimu", 1);
     ARENA_SNAPSHOT snapshot = {};
     Arena_Save(&arena, &snapshot);

@@ -144,7 +144,7 @@ static RESULT M_LoadEffect(const int32_t file)
 static void M_FreeEffects(void)
 {
     for (int32_t i = 0; i < SOUND_COUNT; i++) {
-        AudioPlayback_Free(m_Player.playbacks[i]);
+        AudioPlayback_Destroy(m_Player.playbacks[i]);
         m_Player.playbacks[i] = nullptr;
     }
     for (int32_t i = 0; i < M_FILE_COUNT; i++) {

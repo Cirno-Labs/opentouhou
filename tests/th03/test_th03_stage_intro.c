@@ -65,7 +65,7 @@ static void M_Init(FIXTURE *const fixture)
     Fake_Reset();
     FakeAudio_Reset();
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "TH03 stage intro test", 8 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "TH03 stage intro test", 8 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Palette_Init(Video_SetDac);
     Text_InitRam();

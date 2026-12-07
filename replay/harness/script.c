@@ -308,11 +308,11 @@ RESULT Script_Read(
         return Reader_Result(in);
     }
     SCRIPT script = { .description = M_ReadDescription(text) };
-    Array_Init(&script.inputs, &g_HeapAllocator);
-    Array_Init(&script.fps, &g_HeapAllocator);
-    Array_Init(&script.dates, &g_HeapAllocator);
-    Array_Init(&script.clocks, &g_HeapAllocator);
-    Array_Init(&script.starts, &g_HeapAllocator);
+    Array_Create(&script.inputs, &g_HeapAllocator);
+    Array_Create(&script.fps, &g_HeapAllocator);
+    Array_Create(&script.dates, &g_HeapAllocator);
+    Array_Create(&script.clocks, &g_HeapAllocator);
+    Array_Create(&script.starts, &g_HeapAllocator);
     RESULT result = OK;
     char *rest = text;
     char *line;

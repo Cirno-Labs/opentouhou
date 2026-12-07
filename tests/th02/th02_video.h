@@ -16,7 +16,7 @@ static inline ARENA *TestVideo_Arena(void)
 // Allocates the pages from an arena that TestVideo_Free releases.
 static inline void TestVideo_Init(void)
 {
-    Arena_Init(TestVideo_Arena(), "Test video", VIDEO_PAGE_SIZE * 4);
+    Arena_Create(TestVideo_Arena(), "Test video", VIDEO_PAGE_SIZE * 4);
     Video_Init(Arena_Allocator(TestVideo_Arena()));
 }
 

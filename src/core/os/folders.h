@@ -72,7 +72,7 @@ typedef struct {
 // Finds the folders of game game_id and creates the user folder. Reports
 // failure when the user folder cannot be found or created; the other
 // folders are set then too.
-RESULT Folders_Find(
+RESULT Folders_Load(
     const FOLDERS_INPUT *input, const char *game_id, FOLDERS *out);
 
 // Returns the patches folder of the mode in folders, and creates it, as

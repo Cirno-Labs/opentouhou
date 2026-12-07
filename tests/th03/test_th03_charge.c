@@ -177,7 +177,7 @@ TEST(chiyuri_and_yumemi_separate_launch_events_from_damage)
 TEST(draws_are_read_only_for_every_charge_family)
 {
     ARENA arena;
-    Arena_Init(&arena, "charge drawing", 1024 * 1024);
+    Arena_Create(&arena, "charge drawing", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t *const normal_pixels = Arena_Alloc(&arena, 320 * 16);
     uint8_t *const extra_pixels = Arena_Alloc(&arena, 320 * 144);

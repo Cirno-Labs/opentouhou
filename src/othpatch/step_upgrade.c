@@ -38,7 +38,7 @@ static RESULT M_Fetch(
     const RESULT result = fetch->result;
     fetch->result = OK;
     if (!IS_OK(result)) {
-        PatchFetch_Release(fetch);
+        PatchFetch_Free(fetch);
     }
     return result;
 }
@@ -52,7 +52,7 @@ static void M_FormatVersion(
 }
 
 // Downloads the package of release and checks its SHA-256 digest. name is
-// the program that it holds. PatchFetch_Release releases *out.
+// the program that it holds. PatchFetch_Free releases *out.
 static RESULT M_Download(
     const M_UPDATE *const update, const char *const name,
     const RELEASE *const release, PATCH_FETCH *const out)
@@ -78,7 +78,7 @@ static RESULT M_Download(
     char digest[SHA256_HEX_SIZE];
     Sha256_ComputeHex(out->data, out->size, digest);
     if (!Str_EqualIgnoreCase(digest, release->sha256)) {
-        PatchFetch_Release(out);
+        PatchFetch_Free(out);
         return FAIL(
             "%s has the SHA-256 digest %s instead of %s", release->package,
             digest, release->sha256);
@@ -118,7 +118,7 @@ static const JSON_VALUE *M_GetReleases(M_UPDATE *const update)
             fetched = Json_Parse(
                 (const char *)fetch.data, fetch.size,
                 Arena_Allocator(run->arena), &update->releases);
-            PatchFetch_Release(&fetch);
+            PatchFetch_Free(&fetch);
         }
         if (!IS_OK(fetched)) {
             update->releases = nullptr;
@@ -238,7 +238,7 @@ static RESULT M_InstallGame(
         update->platform, update->run->exe_dir, game, fetch.data, fetch.size,
         update->othpatch_is_release ? &update->othpatch_version : nullptr,
         update->run->arena, othpatch_replaced);
-    PatchFetch_Release(&fetch);
+    PatchFetch_Free(&fetch);
     return result;
 }
 
@@ -302,7 +302,7 @@ static RESULT M_InstallOthpatch(
     const RESULT result = Install_Othpatch(
         update->platform, update->run->exe_dir, fetch.data, fetch.size,
         update->run->arena);
-    PatchFetch_Release(&fetch);
+    PatchFetch_Free(&fetch);
     return result;
 }
 

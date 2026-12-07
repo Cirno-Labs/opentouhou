@@ -84,7 +84,7 @@ void Hud_DrawBombs(const uint8_t bombs)
 
 static void M_Begin(void)
 {
-    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     uint8_t *const bytes = Mem_AllocZ(288768);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, 288768, nullptr);
@@ -217,7 +217,7 @@ TEST(extra_all_clear_ignores_configured_difficulty)
 
 TEST(invalid_font_leaves_all_bonus_assets_empty)
 {
-    Arena_Init(&m_Memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     const TEXT_FONT invalid = {};
     STAGE_BONUS_ASSETS assets;
     memset(&assets, 0xa5, sizeof(assets));

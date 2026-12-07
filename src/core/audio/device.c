@@ -51,10 +51,10 @@ void Audio_Shutdown(void)
     atomic_store(&m_Stop, true);
     SDL_WaitThread(m_Worker, nullptr);
     m_Worker = nullptr;
-    AudioPlayback_FreeAll();
+    AudioPlayback_DestroyAll();
     AudioSample_FreeAll();
     AudioStream_FreeAll();
-    AudioLive_FreeAll();
+    AudioLive_DestroyAll();
     Audio_CloseMixer();
 }
 

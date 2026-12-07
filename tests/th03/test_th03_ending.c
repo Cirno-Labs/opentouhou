@@ -65,7 +65,7 @@ static void M_Begin(FIXTURE *const fixture)
     Fake_Reset();
     FakeAudio_Reset();
     fake_Audio.song_faded = true;
-    Arena_Init(&fixture->arena, "Ending test", 2 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "Ending test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     M_Assets(allocator, &fake_Assets.ending);
     fixture->stop.kind = CUTSCENE_END;

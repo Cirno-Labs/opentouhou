@@ -320,7 +320,7 @@ static RESULT M_LoadScript(
     loader->reader = &reader;
     loader->number_default = 0;
     COMMAND_ARRAY commands;
-    Array_Init(&commands, &g_HeapAllocator);
+    Array_Create(&commands, &g_HeapAllocator);
     const RESULT result = M_Parse(loader, &commands);
     if (IS_OK(result)) {
         CUTSCENE_COMMAND *const storage = Allocator_Alloc(
@@ -354,7 +354,7 @@ RESULT CutsceneAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     PICTURE_ARRAY pictures;
-    Array_Init(&pictures, &g_HeapAllocator);
+    Array_Create(&pictures, &g_HeapAllocator);
     SCRIPT_LOADER loader = {
         .files = files,
         .font = font,

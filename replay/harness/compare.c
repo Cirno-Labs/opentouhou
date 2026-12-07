@@ -288,7 +288,7 @@ RESULT Compare_Shots(
 {
     *different = 0;
     M_FRAMES frames;
-    Array_Init(&frames, &g_HeapAllocator);
+    Array_Create(&frames, &g_HeapAllocator);
     M_AddFrames(run_dir, &frames);
     M_AddFrames(against_dir, &frames);
     qsort(

@@ -260,7 +260,7 @@ void Pmd_StopSsgEffect(PMD *const pmd)
     pmd->ssg.effect_id = pmd->drum.id;
 }
 
-RESULT Pmd_Init(
+RESULT Pmd_Create(
     const PMD_EFFECTS *const effects, const PMD_BOARD board,
     const uint8_t initial_timer_b, const ALLOCATOR *const allocator,
     PMD **const out)
@@ -273,10 +273,10 @@ RESULT Pmd_Init(
         "Invalid PMD board");
     PMD *const pmd = Allocator_AllocZ(allocator, sizeof(*pmd));
     pmd->board = board;
-    PmdSequence_Init(pmd, allocator);
+    PmdSequence_Create(pmd, allocator);
     PmdRhythm_Init(&pmd->rhythm, &pmd->chip, &pmd->control);
     pmd->control.fade.stop_on_end = true;
-    PmdChip_Init(&pmd->chip, allocator, M_Timer, pmd);
+    PmdChip_Create(&pmd->chip, allocator, M_Timer, pmd);
     PmdFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
     PmdSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
     if (board != PMD_BOARD_26) {

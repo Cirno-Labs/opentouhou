@@ -10,7 +10,7 @@
 TEST(zoom_ignores_coverage_and_treats_color_zero_as_transparent)
 {
     ARENA arena;
-    Arena_Init(&arena, "zoom test", 1024 * 1024);
+    Arena_Create(&arena, "zoom test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -37,7 +37,7 @@ TEST(zoom_ignores_coverage_and_treats_color_zero_as_transparent)
 TEST(zero_and_negative_scale_preserve_reversed_boxes_and_call_order)
 {
     ARENA arena;
-    Arena_Init(&arena, "zoom test", 1024 * 1024);
+    Arena_Create(&arena, "zoom test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -65,7 +65,7 @@ TEST(zero_and_negative_scale_preserve_reversed_boxes_and_call_order)
 TEST(endpoint_overflow_and_empty_images_keep_the_page_rules)
 {
     ARENA arena;
-    Arena_Init(&arena, "zoom test", 1024 * 1024);
+    Arena_Create(&arena, "zoom test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();

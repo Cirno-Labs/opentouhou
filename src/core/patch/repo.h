@@ -55,7 +55,7 @@ typedef struct PATCH_NETWORK PATCH_NETWORK;
 // the network and of what it returns comes from arena, so that releasing the
 // arena releases the network. A repo.js or patch.js larger than 1 MiB
 // counts as one that cannot be fetched.
-RESULT PatchRepo_Open(
+RESULT PatchRepo_Load(
     const char *url, PATCH_FETCH_FN fetch, ARENA *arena, PATCH_NETWORK **out);
 
 // Returns the first repository of a network.

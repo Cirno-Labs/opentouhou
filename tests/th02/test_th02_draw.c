@@ -13,7 +13,7 @@ static GFX_COLOR m_Palette[16];
 TEST(gaiji_masks_replace_only_covered_pixels_and_preserve_the_other_page)
 {
     ARENA arena;
-    Arena_Init(&arena, "gaiji drawing test", 1024 * 1024);
+    Arena_Create(&arena, "gaiji drawing test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -36,7 +36,7 @@ TEST(gaiji_masks_replace_only_covered_pixels_and_preserve_the_other_page)
 TEST(gaiji_carry_selects_the_original_next_code_including_id_255)
 {
     ARENA arena;
-    Arena_Init(&arena, "gaiji carry test", 1024 * 1024);
+    Arena_Create(&arena, "gaiji carry test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -60,7 +60,7 @@ TEST(gaiji_carry_selects_the_original_next_code_including_id_255)
 TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
 {
     ARENA arena;
-    Arena_Init(&arena, "gaiji string test", 1024 * 1024);
+    Arena_Create(&arena, "gaiji string test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_ClipReset();
@@ -87,7 +87,7 @@ TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
 TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
 {
     ARENA arena;
-    Arena_Init(&arena, "normal text test", 1024 * 1024);
+    Arena_Create(&arena, "normal text test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     const TEXT_GLYPH glyph = { { 0xa000 }, 8 };
@@ -107,7 +107,7 @@ TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
 TEST(normal_text_spacing_and_right_edge_use_the_cached_cell_width)
 {
     ARENA arena;
-    Arena_Init(&arena, "normal text edge test", 1024 * 1024);
+    Arena_Create(&arena, "normal text edge test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     const TEXT_GLYPH glyphs[] = {
@@ -133,7 +133,7 @@ TEST(normal_text_spacing_and_right_edge_use_the_cached_cell_width)
 TEST(normal_text_keeps_hidden_tail_and_negative_top_wrapping)
 {
     ARENA arena;
-    Arena_Init(&arena, "normal text address test", 1024 * 1024);
+    Arena_Create(&arena, "normal text address test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     const TEXT_GLYPH glyph = { { 0x8000, 0, 0x8000 }, 16 };
@@ -153,7 +153,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
 {
     for (uint8_t page = 0; page < 2; page++) {
         ARENA arena;
-        Arena_Init(&arena, "composed graphics scene", 1024 * 1024);
+        Arena_Create(&arena, "composed graphics scene", 1024 * 1024);
         Video_Init(Arena_Allocator(&arena));
         TestVideo_Fill(1 - page, 6);
 
@@ -229,7 +229,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
 TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
 {
     ARENA arena;
-    Arena_Init(&arena, "circle dots", 1024 * 1024);
+    Arena_Create(&arena, "circle dots", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Draw_ClipReset();
 
@@ -260,7 +260,7 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
 TEST(circle_dot_word_wraps_before_the_row_address)
 {
     ARENA arena;
-    Arena_Init(&arena, "circle dot alias", 1024 * 1024);
+    Arena_Create(&arena, "circle dot alias", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     TestVideo_Fill(0, 15);
@@ -275,7 +275,7 @@ TEST(circle_dot_word_wraps_before_the_row_address)
 TEST(circle_dot_keeps_neighbors_with_an_empty_second_mask)
 {
     ARENA arena;
-    Arena_Init(&arena, "circle dot masked write", 1024 * 1024);
+    Arena_Create(&arena, "circle dot masked write", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
     Draw_Square(7, 0, 1, 1);
@@ -288,7 +288,7 @@ TEST(circle_dot_keeps_neighbors_with_an_empty_second_mask)
 TEST(circle_outline_keeps_the_clipped_bottom_edge_rule)
 {
     ARENA arena;
-    Arena_Init(&arena, "circle drawing test", 1024 * 1024);
+    Arena_Create(&arena, "circle drawing test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Draw_ClipSetSummonArea();
 
@@ -321,7 +321,7 @@ TEST(circle_outline_keeps_the_clipped_bottom_edge_rule)
 TEST(zero_radius_circle_fill_uses_a_byte_write_and_larger_discs_use_lines)
 {
     ARENA arena;
-    Arena_Init(&arena, "circle fill test", 1024 * 1024);
+    Arena_Create(&arena, "circle fill test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Draw_ClipSetPlayfield();
 

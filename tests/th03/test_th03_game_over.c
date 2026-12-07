@@ -74,7 +74,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t credits)
     Wait_BeginApplication();
     Fake_Reset();
     FakeAudio_Reset();
-    Arena_Init(&fixture->arena, "Game Over test", 2 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "Game Over test", 2 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     M_Assets(allocator, &fake_Assets.game_over);
     memset((uint8_t *)fake_Assets.game_over.continuing.pixels, 2, 640 * 400);

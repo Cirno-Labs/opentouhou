@@ -21,7 +21,7 @@ TEST(bfnt_registration_keeps_glyph_order_and_both_halves)
         }
     }
     ARENA arena;
-    Arena_Init(&arena, "gaiji test", 131072);
+    Arena_Create(&arena, "gaiji test", 131072);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     BFNT font;

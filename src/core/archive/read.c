@@ -246,9 +246,9 @@ RESULT Archive_Open(
     archive->reader = *reader;
     archive->allocator = allocator;
     archive->table.allocator = allocator;
-    Array_Init(&archive->table.entries, allocator);
-    HashMap_Init(&archive->by_key, allocator);
-    HashMap_Init(&archive->by_source_path, allocator);
+    Array_Create(&archive->table.entries, allocator);
+    HashMap_Create(&archive->by_key, allocator);
+    HashMap_Create(&archive->by_source_path, allocator);
 
     // The format reads through a slice, so that a failed read leaves no error
     // flag on the archive's own reader.

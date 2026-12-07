@@ -93,7 +93,7 @@ static RESULT M_LoadSong(
     return Reader_Result(&reader);
 }
 
-RESULT Mdrv_Init(
+RESULT Mdrv_Create(
     const MDRV_MUSIC *const songs, const size_t song_count,
     const MDRV_EFFECTS *const effects, const uint8_t fm_balance,
     const uint8_t rhythm_balance, const ALLOCATOR *const allocator,
@@ -134,16 +134,16 @@ RESULT Mdrv_Init(
         M_ReadSsg(&reader, &mdrv->effect_programs[n]);
     }
     MUST(Reader_Result(&reader));
-    MdrvSequence_Init(&mdrv->music_sequence, max_size, max_tracks, allocator);
+    MdrvSequence_Create(&mdrv->music_sequence, max_size, max_tracks, allocator);
     mdrv->music_sequence.music = &songs[0];
-    MdrvSequence_Init(
+    MdrvSequence_Create(
         &mdrv->effect_sequence, effects->size, MDRV_EFFECT_MAX_CHANNELS,
         allocator);
     MDRV_SEQUENCE *const sequence = &mdrv->effect_sequence;
     sequence->commands_start = 16 + (uint32_t)effects->effect_count * 4;
     sequence->commands_end = effects->ssg_offset;
     memcpy(sequence->work, effects->bytes, effects->size);
-    mdrv->chip = Opna_Init(allocator, M_Timer, mdrv);
+    mdrv->chip = Opna_Create(allocator, M_Timer, mdrv);
     for (size_t i = 0; i < 6; i++) {
         mdrv->patterns[i] = m_DefaultEnvelope;
     }

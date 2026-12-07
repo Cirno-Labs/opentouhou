@@ -263,7 +263,7 @@ static RESULT M_OpenEntry(
 static void M_FreeEntry(void *const data)
 {
     ZIP_RECORD *const record = data;
-    Deflate_FreeIndex(record->index);
+    Deflate_Close(record->index);
 }
 
 const ARCHIVE_FORMAT g_ZipFormat = {

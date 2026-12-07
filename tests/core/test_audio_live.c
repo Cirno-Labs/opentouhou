@@ -108,7 +108,7 @@ TEST(create_checks_initialization_groups_and_capacity)
     CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, &input)));
     CHECK(input == nullptr);
     CHECK(!Result_Ignore(AudioLive_Submit(nullptr, nullptr, 0)));
-    AudioLive_Free(nullptr);
+    AudioLive_Destroy(nullptr);
     AudioLive_Clear(nullptr);
     M_CheckResult(Audio_Init());
     CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, nullptr)));
@@ -153,7 +153,7 @@ TEST(submit_copies_samples_and_group_descriptors)
     M_CheckNear(out[1], 0.0f);
     M_CheckNear(out[2], -0.15625f);
     M_CheckNear(out[3], 0.0f);
-    AudioLive_Free(input);
+    AudioLive_Destroy(input);
     Audio_Shutdown();
 }
 
@@ -191,7 +191,7 @@ TEST(three_buses_stay_synchronized_through_pause_and_mute)
     M_Mix(out, 1);
     M_CheckNear(out[0], 444);
     M_CheckNear(out[1], 444);
-    AudioLive_Free(input);
+    AudioLive_Destroy(input);
     Audio_Shutdown();
 }
 
@@ -218,7 +218,7 @@ TEST(ring_wrap_preserves_order_and_drops_oldest_frames_together)
     M_Submit(input, music + 18, effects + 18, 3);
     M_Mix(out, 4);
     M_CheckFrames(out, 9, 4);
-    AudioLive_Free(input);
+    AudioLive_Destroy(input);
     Audio_Shutdown();
 }
 
@@ -233,7 +233,7 @@ TEST(oversized_submit_replaces_backlog_with_newest_frames)
     float out[6];
     M_Mix(out, 3);
     M_CheckFrames(out, 4, 3);
-    AudioLive_Free(input);
+    AudioLive_Destroy(input);
     Audio_Shutdown();
 }
 
@@ -255,7 +255,7 @@ TEST(underrun_is_silent_and_new_frames_start_together)
     M_CheckFrames(out, 2, 1);
     M_CheckNear(out[2], 0);
     M_CheckNear(out[3], 0);
-    AudioLive_Free(input);
+    AudioLive_Destroy(input);
     Audio_Shutdown();
 }
 
@@ -281,7 +281,7 @@ TEST(invalid_bus_or_sample_leaves_every_queued_bus_unchanged)
     float out[4];
     M_Mix(out, 2);
     M_CheckFrames(out, 1, 2);
-    AudioLive_Free(input);
+    AudioLive_Destroy(input);
     Audio_Shutdown();
 }
 
@@ -297,12 +297,12 @@ TEST(clear_free_and_shutdown_release_independent_inputs)
     M_Submit(middle, music, effects, 1);
     M_Submit(last, music, effects, 1);
     AudioLive_Clear(first);
-    AudioLive_Free(middle);
+    AudioLive_Destroy(middle);
     float out[2];
     M_Mix(out, 1);
     M_CheckFrames(out, 1, 1);
     M_Submit(first, music, effects, 1);
-    AudioLive_Free(last);
+    AudioLive_Destroy(last);
     M_Mix(out, 1);
     M_CheckFrames(out, 1, 1);
     M_Submit(first, music, effects, 1);
@@ -319,9 +319,9 @@ TEST(clear_free_and_shutdown_release_independent_inputs)
     M_Mix(out, 1);
     M_CheckNear(out[0], 1);
     M_CheckNear(out[1], 0);
-    AudioLive_Free(single);
+    AudioLive_Destroy(single);
     Audio_Shutdown();
-    AudioLive_Free(nullptr);
+    AudioLive_Destroy(nullptr);
 }
 
 TEST(submit_clear_and_free_share_the_actual_mixer_lock)
@@ -333,7 +333,7 @@ TEST(submit_clear_and_free_share_the_actual_mixer_lock)
         SDL_CreateThread(M_CheckMixThread, "PCM mixer test", &check);
     CHECK(thread != nullptr);
     if (thread == nullptr) {
-        AudioLive_Free(input);
+        AudioLive_Destroy(input);
         Audio_Shutdown();
         return;
     }
@@ -355,7 +355,7 @@ TEST(submit_clear_and_free_share_the_actual_mixer_lock)
             AudioLive_Clear(input);
         }
     }
-    AudioLive_Free(input);
+    AudioLive_Destroy(input);
     const unsigned target = atomic_load(&check.mixes) + 4;
     M_WaitMixes(&check, target);
     atomic_store(&check.stop, true);

@@ -10,7 +10,7 @@
 
 static void M_Begin(ARENA *const arena)
 {
-    Arena_Init(arena, "TH03 results", 1024 * 1024);
+    Arena_Create(arena, "TH03 results", 1024 * 1024);
     Video_Init(Arena_Allocator(arena));
     Text_InitRam();
     Session_Init(&(const SETTINGS) {});

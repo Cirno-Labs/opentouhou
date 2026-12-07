@@ -259,7 +259,7 @@ int Native_Main(
     const NATIVE_PORT *const port, const int argc, char **const argv)
 {
     M_NATIVE native = { .port = port };
-    Arena_Init(&native.arena, "native run", M_ARENA_SIZE);
+    Arena_Create(&native.arena, "native run", M_ARENA_SIZE);
     m_Native = &native;
     SDL_SetMainReady();
     bool help = false;

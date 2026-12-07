@@ -34,7 +34,7 @@ static void M_Init(
     const uint8_t channel)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "MDRV producer", 4 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "MDRV producer", 4 * 1024 * 1024);
     fixture->allocator = (ALLOCATOR) { .alloc = M_Alloc, .context = fixture };
     for (size_t song = 0; song < 2; song++) {
         uint8_t *const bytes = fixture->bytes[song];
@@ -99,7 +99,7 @@ static void M_Init(
 static MDRV *M_Play(FIXTURE *const fixture)
 {
     MDRV *mdrv = nullptr;
-    CHECK(Result_Ignore(Mdrv_Init(
+    CHECK(Result_Ignore(Mdrv_Create(
         fixture->songs, 2, &fixture->effect_bank, 8, 8, &fixture->allocator,
         &mdrv)));
     Mdrv_Play(mdrv, 0);

@@ -947,7 +947,7 @@ const DOSBOX_GUEST *Dosbox_Start(
     m_Dosbox.delay_site = M_NO_SITE;
     m_Dosbox.last_wait = -1;
     m_Dosbox.polling = -1;
-    Arena_Init(&m_Dosbox.arena, "dosbox run", M_ARENA_SIZE);
+    Arena_Create(&m_Dosbox.arena, "dosbox run", M_ARENA_SIZE);
     if (host->abi != DOSBOX_HOOK_ABI) {
         LOG_ERROR(
             "the emulator has hook ABI %u, not %u", host->abi, DOSBOX_HOOK_ABI);

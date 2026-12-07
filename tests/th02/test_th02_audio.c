@@ -19,7 +19,7 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "OPN audio", 4 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "OPN audio", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     uint8_t song[67] = {};
     for (size_t part = 0; part < 11; part++) {
@@ -58,7 +58,7 @@ static void M_Init(FIXTURE *const fixture)
     CHECK(Result_Ignore(PmdData_LoadEffects(&reader, allocator, &effects)));
     Reader_Close(&reader);
     CHECK(Result_Ignore(
-        Pmd_Init(effects, PMD_BOARD_86, 200, allocator, &fixture->pmd)));
+        Pmd_Create(effects, PMD_BOARD_86, 200, allocator, &fixture->pmd)));
     Pmd_Load(fixture->pmd, music);
     Pmd_Start(fixture->pmd);
     Pmd_Effect(fixture->pmd, 0);

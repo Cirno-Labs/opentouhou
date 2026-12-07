@@ -154,10 +154,10 @@ static const GFX_BACKEND m_Backend = {
 
 void GfxRecorder_Start(void)
 {
-    Array_Init(&m_Quads, &g_HeapAllocator);
-    Array_Init(&m_Window, &g_HeapAllocator);
-    Array_Init(&m_WindowViews, &g_HeapAllocator);
-    Array_Init(&m_Textures, &g_HeapAllocator);
+    Array_Create(&m_Quads, &g_HeapAllocator);
+    Array_Create(&m_Window, &g_HeapAllocator);
+    Array_Create(&m_WindowViews, &g_HeapAllocator);
+    Array_Create(&m_Textures, &g_HeapAllocator);
     m_Copies = 0;
     m_Reads = 0;
     if (!Result_Log(

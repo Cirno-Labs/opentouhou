@@ -75,7 +75,7 @@ static RESULT M_Load(
 TEST(decodes_literal_masks_with_most_significant_bit_first)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     GRF_BUILDER file = M_Header(10);
     M_Literal(&file, 0x80);
     M_Literal(&file, 0x01);
@@ -99,7 +99,7 @@ TEST(decodes_literal_masks_with_most_significant_bit_first)
 TEST(custom_command_zero_count_emits_the_command_byte)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     GRF_BUILDER file = M_Header(0xa5);
     M_Literal(&file, 0xa5);
     M_FinishZero(&file);
@@ -115,7 +115,7 @@ TEST(custom_command_zero_count_emits_the_command_byte)
 TEST(a_nonzero_count_emits_one_more_byte_than_the_count)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     GRF_BUILDER file = M_Header(10);
     M_Run(&file, 1, 0x81);
     M_Literal(&file, 0x40);
@@ -135,7 +135,7 @@ TEST(a_nonzero_count_emits_one_more_byte_than_the_count)
 TEST(clips_the_final_zero_run_at_the_hud_boundary)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     GRF_BUILDER file = M_Header(10);
     while (file.decoded < 5120) {
         M_Run(&file, 255, 0);
@@ -156,7 +156,7 @@ TEST(clips_the_final_zero_run_at_the_hud_boundary)
 TEST(keeps_unused_planes_and_palette_out_of_the_mask)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     GRF_BUILDER file = M_Header(0);
     M_Literal(&file, 0x80);
     M_FinishZero(&file);
@@ -179,7 +179,7 @@ TEST(keeps_unused_planes_and_palette_out_of_the_mask)
 TEST(rejects_every_truncated_prefix_without_using_the_arena)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     GRF_BUILDER file = M_Header(10);
     M_Literal(&file, 0xff);
     M_FinishZero(&file);
@@ -196,7 +196,7 @@ TEST(rejects_every_truncated_prefix_without_using_the_arena)
 TEST(rejects_short_runs_and_short_decoded_masks_without_using_the_arena)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     for (int32_t length = 0; length < 4; length++) {
         GRF_BUILDER file = M_Header(10);
         const uint8_t stream[] = { 10, 255, 0, 10 };
@@ -215,7 +215,7 @@ TEST(rejects_short_runs_and_short_decoded_masks_without_using_the_arena)
 TEST(rejects_bad_magic)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     GRF_BUILDER file = M_Header(10);
     M_FinishZero(&file);
     file.bytes[0] = 'X';
@@ -230,7 +230,7 @@ TEST(rejects_bad_magic)
 TEST(reads_plane_sizes_of_spaces_up_to_the_end_of_the_file)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF test", 65536);
+    Arena_Create(&arena, "GRF test", 65536);
     GRF_BUILDER file = M_Header(10);
     M_Literal(&file, 0x80);
     M_FinishZero(&file);
@@ -247,7 +247,7 @@ TEST(reads_plane_sizes_of_spaces_up_to_the_end_of_the_file)
 TEST(masks_share_the_asset_arena_and_release_together)
 {
     ARENA arena;
-    Arena_Init(&arena, "GRF assets", 128 * 1024);
+    Arena_Create(&arena, "GRF assets", 128 * 1024);
     GRF_BUILDER file = M_Header(10);
     M_Literal(&file, 0x80);
     M_FinishZero(&file);

@@ -20,7 +20,7 @@ static void M_Init(const uint8_t stage)
     Wait_BeginApplication();
     memset(&fake_Kept, 0, sizeof(fake_Kept));
     fake_Scene.event = FAKE_SCENE_NO_EVENT;
-    Arena_Init(&m_Arena, "TH03 dialogue test", 2 * 1024 * 1024);
+    Arena_Create(&m_Arena, "TH03 dialogue test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&m_Arena));
     for (int32_t character = 0; character < 9; character++) {
         fake_Assets.cutscenes.dialogue[character][0].count =

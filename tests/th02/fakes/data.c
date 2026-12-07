@@ -31,7 +31,7 @@ RESULT Data_LoadMusic(VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out)
         : OK;
 }
 
-// A bank of 127 one-note effects, the smallest Pmd_Init accepts.
+// A bank of 127 one-note effects, the smallest Pmd_Create accepts.
 RESULT Data_LoadEffects(
     VFS *files, const ALLOCATOR *allocator, PMD_EFFECTS **out)
 {

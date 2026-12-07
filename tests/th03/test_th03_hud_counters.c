@@ -24,7 +24,7 @@ typedef struct {
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Arena_Init(&fixture->arena, "TH03 HUD counters", 2 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "TH03 HUD counters", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Video_SetMode(VIDEO_200_LINES);
     Text_InitRam();

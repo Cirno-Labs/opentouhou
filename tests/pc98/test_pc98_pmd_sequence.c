@@ -34,7 +34,7 @@ static void M_Init(FIXTURE *const fixture)
     M_Word(fixture->bytes + M_BYTES + 8, M_BYTES + 13);
     M_Word(fixture->bytes + M_BYTES + 10, 0xfe48);
     M_Word(fixture->bytes + M_BYTES + 12, 0xff00);
-    Arena_Init(&fixture->arena, "PMD parser test", 4 * 1024 * 1024);
+    Arena_Create(&fixture->arena, "PMD parser test", 4 * 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     uint8_t effects[259] = {};
     for (size_t i = 0; i < 127; i++) {
@@ -49,7 +49,7 @@ static void M_Init(FIXTURE *const fixture)
     CHECK(Result_Ignore(PmdData_LoadEffects(&reader, allocator, &bank)));
     Reader_Close(&reader);
     CHECK(Result_Ignore(
-        Pmd_Init(bank, PMD_BOARD_26, 200, allocator, &fixture->pmd)));
+        Pmd_Create(bank, PMD_BOARD_26, 200, allocator, &fixture->pmd)));
 }
 
 static void M_Stream(

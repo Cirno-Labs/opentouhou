@@ -871,7 +871,7 @@ TEST(loader_preserves_palette_allows_mask_tail_and_fails_short_files)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "main", &m_Source, 0);
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     Palette_Init(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     for (STAGE stage = STAGE_ONE; stage <= STAGE_FOUR; stage++) {
@@ -1538,7 +1538,7 @@ TEST(yuuka6_frees_the_old_backdrop_borrow_and_loads_only_masks)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "main", &m_Source, 0);
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     m_LoadStage = STAGE_SIX;
     m_IntroSize = 0;
     m_BackdropSize = 0;
@@ -1559,7 +1559,7 @@ TEST(extra_loads_both_sisters_without_a_bmt_and_fails_short_files)
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "main", &m_Source, 0);
     ARENA memory;
-    Arena_Init(&memory, "TH04 test", 64 * 1024 * 1024);
+    Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
     m_LoadStage = STAGE_EXTRA;
     memset(m_BackdropBytes, 0, sizeof(m_BackdropBytes));
     M_Word(m_BackdropBytes, 0, 384 * 192 / 8);

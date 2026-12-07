@@ -57,7 +57,7 @@ RESULT PmdOutput_Render(PMD_OUTPUT *const output, PMD *const pmd, size_t frames)
 void PmdOutput_Close(PMD_OUTPUT *const output)
 {
     if (output != nullptr) {
-        AudioLive_Free(output->input);
+        AudioLive_Destroy(output->input);
         output->input = nullptr;
     }
 }

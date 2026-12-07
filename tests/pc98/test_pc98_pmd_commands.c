@@ -14,7 +14,7 @@ typedef struct {
 static WRITE m_Writes[128];
 static size_t m_Count;
 
-void PmdChip_Init(
+void PmdChip_Create(
     PMD_CHIP *const chip, const ALLOCATOR *const allocator,
     const OPNA_TIMER_CALLBACK callback, void *const context)
 {
@@ -166,10 +166,10 @@ TEST(rhythm_attenuation_relative_commands_saturate_before_volume_scaling)
 TEST(an_ssg_track_can_attenuate_the_later_rhythm_part)
 {
     ARENA arena;
-    Arena_Init(&arena, "PMD cross-part attenuation", 1024 * 1024);
+    Arena_Create(&arena, "PMD cross-part attenuation", 1024 * 1024);
     PMD pmd;
     M_Begin(&pmd, PMD_BOARD_86);
-    PmdSequence_Init(&pmd, Arena_Allocator(&arena));
+    PmdSequence_Create(&pmd, Arena_Allocator(&arena));
     uint8_t bytes[128] = { [27] = 0x80, [65] = 0xe8, [66] = 20, [67] = 0x80 };
     const uint8_t ssg[] = { 0xc0, 249, 2, 0x0f, 1, 0x80 };
     memcpy(bytes + 33, ssg, sizeof(ssg));

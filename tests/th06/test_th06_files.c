@@ -233,7 +233,7 @@ TEST(a_diff_comes_from_the_patches)
     Files_SetPatches(stack);
 
     ARENA arena;
-    Arena_Init(&arena, "test", 1 << 16);
+    Arena_Create(&arena, "test", 1 << 16);
     const JSON_VALUE *const diff =
         Files_LoadDiff("data/msg1.dat", Arena_Allocator(&arena));
     CHECK(diff != nullptr && Json_Get(diff, "0") != nullptr);

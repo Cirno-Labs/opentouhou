@@ -53,4 +53,4 @@ void SdlHost_RequestSaveSettings(void);
 void SdlHost_ApplySaveRequest(void);
 
 // Saves the settings and frees config.ini.
-void SdlHost_CloseSettings(void);
+void SdlHost_FreeSettings(void);

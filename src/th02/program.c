@@ -184,7 +184,7 @@ static RESULT M_Init(void)
     m_Program.audio.output = nullptr;
     Audio_InitEffects(nullptr);
     Wait_BeginApplication();
-    Arena_Init(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
+    Arena_Create(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
     VFS *const files = Host_GetFiles();
     MUST(Data_MountArchive(files));
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
@@ -195,7 +195,7 @@ static RESULT M_Init(void)
     Gameplay_Init(&bomb_glyph);
     PMD_EFFECTS *effect_bank;
     MUST(Data_LoadEffects(files, Arena_Allocator(&m_Arena), &effect_bank));
-    MUST(Pmd_Init(
+    MUST(Pmd_Create(
         effect_bank, PMD_BOARD_86, 0, Arena_Allocator(&m_Arena),
         &m_Program.audio.pmd));
     m_Program.host_origin = Host_GetWallClock() * 1000;

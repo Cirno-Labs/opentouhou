@@ -55,7 +55,7 @@ TEST(saturated_allocations_preserve_each_familys_random_draw_order)
 TEST(all_nine_families_reach_visible_attack_frames)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH03 Extra test", 2 * 1024 * 1024);
+    Arena_Create(&arena, "TH03 Extra test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t *const pixels = Arena_Alloc(&arena, 320 * 144);
     memset(pixels, 1, 320 * 144);
@@ -95,7 +95,7 @@ TEST(all_nine_families_reach_visible_attack_frames)
 TEST(extra_appearance_clips_a_whole_column_at_the_screen_boundary)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH03 Extra clipping test", 2 * 1024 * 1024);
+    Arena_Create(&arena, "TH03 Extra clipping test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t *const pixels = Arena_Alloc(&arena, 320 * 144);
     memset(pixels, 0, 320 * 144);
@@ -123,7 +123,7 @@ TEST(extra_appearance_clips_a_whole_column_at_the_screen_boundary)
 TEST(kotohime_beams_clip_whole_columns_at_both_screen_edges)
 {
     ARENA arena;
-    Arena_Init(&arena, "TH03 Kotohime clipping test", 2 * 1024 * 1024);
+    Arena_Create(&arena, "TH03 Kotohime clipping test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     uint8_t *const pixels = Arena_Alloc(&arena, 320 * 128);
     memset(pixels, 3, 320 * 128);

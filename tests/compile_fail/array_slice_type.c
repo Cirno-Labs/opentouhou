@@ -6,7 +6,7 @@
 static void M_Use(void)
 {
     ARRAY(int32_t) values;
-    Array_Init(&values, &g_HeapAllocator);
+    Array_Create(&values, &g_HeapAllocator);
 #ifdef BREAK
     const int16_t more[] = { 1, 2 };
 #else

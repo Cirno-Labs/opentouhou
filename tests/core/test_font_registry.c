@@ -63,7 +63,7 @@ static int32_t M_FamilyWidth(const char *const family)
         return 0;
     }
     const int32_t width = M_Width(font);
-    Font_Free(font);
+    Font_Close(font);
     return width;
 }
 
@@ -92,8 +92,8 @@ static bool M_DrawsAs(const char *const family, const char *const reference)
     CHECK(IS_OK(FontRegistry_Open(family, 30, &font)));
     CHECK(IS_OK(FontRegistry_Open(reference, 30, &expected)));
     if (font == nullptr || expected == nullptr) {
-        Font_Free(font);
-        Font_Free(expected);
+        Font_Close(font);
+        Font_Close(expected);
         return false;
     }
     IMAGE image = M_Render(font, "Reimu 霊夢");
@@ -101,8 +101,8 @@ static bool M_DrawsAs(const char *const family, const char *const reference)
     const bool same = M_SameImage(&image, &other);
     Image_Free(&other);
     Image_Free(&image);
-    Font_Free(expected);
-    Font_Free(font);
+    Font_Close(expected);
+    Font_Close(font);
     return same;
 }
 
@@ -133,7 +133,7 @@ TEST(a_collection_opens_the_face_with_the_name)
     FONT *font = nullptr;
     CHECK(IS_OK(FontRegistry_Open("IPAPGothic", 30, &font)));
     IMAGE image = M_Render(font, "Reimu 霊夢");
-    Font_Free(font);
+    Font_Close(font);
     FontRegistry_Reset(false);
     CHECK(IS_OK(FontRegistry_Add("ui.ttf", ui, ui_size)));
     CHECK(IS_OK(FontRegistry_Open("IPAPGothic", 30, &font)));
@@ -141,7 +141,7 @@ TEST(a_collection_opens_the_face_with_the_name)
     CHECK(M_SameImage(&image, &expected));
     Image_Free(&expected);
     Image_Free(&image);
-    Font_Free(font);
+    Font_Close(font);
     Mem_Free(collection);
     Mem_Free(ui);
     Mem_Free(gothic);
@@ -357,7 +357,7 @@ TEST(a_fallback_draws_what_the_font_lacks)
     CHECK(IS_OK(Text_Measure(font, "Reimu", &style, &width, &height)));
     CHECK(width > 0);
     Font_SetFallback(font, nullptr);
-    Font_Free(font);
+    Font_Close(font);
     FontRegistry_Reset(false);
     Font_Shutdown();
 }

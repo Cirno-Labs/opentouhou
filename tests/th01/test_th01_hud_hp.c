@@ -11,7 +11,7 @@ TEST(pattern_mask_and_odd_boundary_decrement)
 {
     Th01Test_ResetWorld();
     ARENA arena;
-    Arena_Init(&arena, "hp", 1024 * 1024);
+    Arena_Create(&arena, "hp", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Hud_InitHp(Arena_Allocator(&arena));
     Hud_BeginHp(3, 5);
@@ -42,7 +42,7 @@ TEST(snapshots_follow_selected_page_and_completion_is_equality)
 {
     Th01Test_ResetWorld();
     ARENA arena;
-    Arena_Init(&arena, "hp", 1024 * 1024);
+    Arena_Create(&arena, "hp", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
     Hud_InitHp(Arena_Allocator(&arena));
     Hud_BeginHp(4, 8);

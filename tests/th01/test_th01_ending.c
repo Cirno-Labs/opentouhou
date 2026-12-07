@@ -25,7 +25,7 @@ static void M_Setup(FIXTURE *const f)
     fake_Audio = (FAKE_AUDIO) {};
     Wait_BeginApplication();
     Input_Clear();
-    Arena_Init(&f->arena, "ending", 2 * 1024 * 1024);
+    Arena_Create(&f->arena, "ending", 2 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
     uint8_t *const pixels = Allocator_Alloc(a, VIDEO_PAGE_SIZE);

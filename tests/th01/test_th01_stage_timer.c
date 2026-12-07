@@ -30,7 +30,7 @@ static void M_Init(FIXTURE *const f)
     Random_Seed(1);
     Wait_BeginApplication();
     StageTimer_Init();
-    Arena_Init(&f->arena, "timer", 2 * 1024 * 1024);
+    Arena_Create(&f->arena, "timer", 2 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&f->arena);
     Video_Init(a);
     Hud_Init(a);

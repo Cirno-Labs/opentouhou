@@ -90,7 +90,7 @@ static RESULT M_LoadAssets(void)
 static RESULT M_Init(void)
 {
     m_Initialized = false;
-    Arena_Init(&m_Arena, "TH01 assets", M_ASSET_CAPACITY);
+    Arena_Create(&m_Arena, "TH01 assets", M_ASSET_CAPACITY);
     MUST(M_LoadAssets());
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
