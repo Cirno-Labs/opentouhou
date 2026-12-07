@@ -5,7 +5,6 @@
 #include "th01/bomb.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/entity.h"
-#include "th01/bosses/strategy.h"
 #include "th01/display/palette.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
@@ -113,7 +112,7 @@ void Gameplay_SyncSession(void)
 static const BOSS_STRATEGY *M_Boss(void)
 {
     const BOSS boss = g_Stage->boss;
-    return boss == BOSS_NONE ? nullptr : BossStrategy_Get(boss);
+    return boss == BOSS_NONE ? nullptr : Boss_GetStrategy(boss);
 }
 
 // Returns the loaded assets of the boss of the stage.
@@ -742,7 +741,7 @@ void Gameplay_Reset(void)
     Text_SetVisible(true);
     BossEntity_Init();
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
-        BossStrategy_Get(boss)->init();
+        Boss_GetStrategy(boss)->init();
     }
     Session_ShowTableHighScore();
     Player_SetBombs(g_Session->bombs);

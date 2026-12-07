@@ -3,7 +3,6 @@ th01_lib = static_library(
   'audio.c',
   'display/present.c',
   'bosses/boss.c',
-  'bosses/strategy.c',
   'bosses/entity.c',
   'bosses/defeat.c',
   'bosses/fights/singyoku.c',

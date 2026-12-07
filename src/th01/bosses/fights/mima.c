@@ -2,7 +2,6 @@
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
-#include "th01/bosses/strategy.h"
 #include "th01/display/palette.h"
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"

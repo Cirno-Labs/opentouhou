@@ -257,7 +257,7 @@ const void *Th01TestBoss_Load(
 
 void Th01TestBoss_CheckLoad(const BOSS boss, const char *const missing)
 {
-    const BOSS_STRATEGY *const strategy = BossStrategy_Get(boss);
+    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(boss);
     char *const directory = TestDir_Prepare("load");
     Th01TestBoss_WriteFiles(directory);
     ARENA arena;
@@ -286,7 +286,7 @@ void Th01TestBoss_Begin(
     fight->directory = TestDir_Prepare("boss");
     Th01TestBoss_WriteFiles(fight->directory);
     fight->vfs = Th01TestBoss_Mount(fight->directory);
-    fight->strategy = BossStrategy_Get(boss);
+    fight->strategy = Boss_GetStrategy(boss);
     fight->assets = Th01TestBoss_Load(fight->strategy, fight->vfs, a);
     Th01Test_ResetWorld();
     Input_Init();
