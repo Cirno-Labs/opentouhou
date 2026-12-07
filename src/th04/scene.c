@@ -167,30 +167,6 @@ static void M_MusicEnd(const SCENE next)
     MusicRoom_End();
 }
 
-static void M_PauseUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    const PAUSE_RESULT result = Pause_Update(g_SceneRun.sample);
-    if (result != PAUSE_WAIT) {
-        Scene_Notify(SCENE_EVENT_DONE);
-        Gameplay_ResumePause(result == PAUSE_QUIT);
-    }
-}
-
-static RESULT M_PauseBegin(const SCENE from)
-{
-    Pause_Begin(&g_Assets->pause, &g_SceneRun.clock, &g_SceneRun.input);
-    M_PauseUpdate();
-    return OK;
-}
-
-static void M_PauseEnd(const SCENE next)
-{
-    Pause_End();
-}
-
 static void M_DialogueUpdate(void)
 {
     if (!IS_OK(g_SceneRun.result)) {
@@ -421,12 +397,6 @@ static const SCENE_STRATEGY m_Music = {
     .end = M_MusicEnd,
 };
 
-static const SCENE_STRATEGY m_Pause = {
-    .begin = M_PauseBegin,
-    .update = M_PauseUpdate,
-    .end = M_PauseEnd,
-};
-
 static const SCENE_STRATEGY m_Dialogue = {
     .begin = M_DialogueBegin,
     .update = M_DialogueUpdate,
@@ -474,7 +444,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_SCORES] = &m_Scores,
     [SCENE_MUSIC] = &m_Music,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
-    [SCENE_PAUSE] = &m_Pause,
+    [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_DIALOGUE] = &m_Dialogue,
     [SCENE_DIALOGUE_BAD] = &m_Dialogue,
     [SCENE_GAME_OVER] = &m_GameOver,

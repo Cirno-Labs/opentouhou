@@ -3,6 +3,7 @@
 #include "th04/assets/loaders/fonts.h"
 #include "th04/assets/loaders/pause.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/wait.h"
 
 typedef enum {
@@ -25,3 +26,7 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *sample);
 
 // Drops borrows without erasing text or changing input, clocks or audio.
 void Pause_End(void);
+
+// Runs the pause menu over gameplay, then closes and resumes gameplay, or
+// quits it, with the choice.
+extern const SCENE_STRATEGY g_ScenePause;

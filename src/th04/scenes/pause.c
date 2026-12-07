@@ -1,6 +1,9 @@
 #include "th04/scenes/pause.h"
 
+#include "th04/assets/state.h"
 #include "th04/display/text.h"
+#include "th04/gameplay.h"
+#include "th04/scene_run.h"
 
 #include "core/base/assert.h"
 
@@ -128,3 +131,33 @@ void Pause_End(void)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    const PAUSE_RESULT result = Pause_Update(g_SceneRun.sample);
+    if (result != PAUSE_WAIT) {
+        Scene_Notify(SCENE_EVENT_DONE);
+        Gameplay_ResumePause(result == PAUSE_QUIT);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    Pause_Begin(&g_Assets->pause, &g_SceneRun.clock, &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    Pause_End();
+}
+
+const SCENE_STRATEGY g_ScenePause = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

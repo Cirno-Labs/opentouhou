@@ -5,6 +5,7 @@
 #include "th04/audio.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/pause.h"
 
 static SESSION *m_Session;
@@ -244,6 +245,37 @@ void Pause_End(void)
     CHECK(m_Pausing);
     m_Pausing = false;
 }
+
+// Closes over gameplay and resumes it with the choice, as the real one.
+static void M_PauseUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    const PAUSE_RESULT result = Pause_Update(g_SceneRun.sample);
+    if (result != PAUSE_WAIT) {
+        Scene_Notify(SCENE_EVENT_DONE);
+        Gameplay_ResumePause(result == PAUSE_QUIT);
+    }
+}
+
+static RESULT M_PauseBegin(const SCENE from)
+{
+    Pause_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    M_PauseUpdate();
+    return OK;
+}
+
+static void M_PauseEnd(const SCENE next)
+{
+    Pause_End();
+}
+
+const SCENE_STRATEGY g_ScenePause = {
+    .begin = M_PauseBegin,
+    .update = M_PauseUpdate,
+    .end = M_PauseEnd,
+};
 
 void Gameplay_GetView(GAMEPLAY_VIEW *const out)
 {
