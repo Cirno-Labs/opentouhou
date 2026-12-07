@@ -1,6 +1,7 @@
 #include "tests/test.h"
-#include "th04/random.h"
 #include "th04/session.h"
+
+#include "pc98/zun/random.h"
 
 static const SETTINGS m_Options = {
     .rank = 2,
@@ -48,7 +49,7 @@ TEST(process_replacement_and_stage_replacement_have_different_rng_lifetimes)
     Session_AdvanceMenuSeed();
     Session_AdvanceMenuSeed();
     CHECK_EQ_INT(g_Random->seed, 1);
-    CHECK_EQ_INT(Random_Next(), 346);
+    CHECK_EQ_INT(Random_U15(), 346);
     CHECK_EQ_INT(session->seed, 3);
     Session_MarkLogoShown();
     Session_BeginNormal(CHARACTER_MARISA, SHOT_B);
@@ -56,10 +57,12 @@ TEST(process_replacement_and_stage_replacement_have_different_rng_lifetimes)
     CHECK_EQ_INT(session->credit_lives, 6);
     CHECK_EQ_INT(session->credit_bombs, 0);
     CHECK_EQ_INT(session->lives, 0);
-    CHECK_EQ_INT(Random_Next(), 1038);
-    Random_Fill();
+    CHECK_EQ_INT(Random_U15(), 1038);
+    Random_Init(RANDOM_RING_END_CURSOR);
+    Random_FillBackward();
+    Random_Rewind();
     const uint32_t seed = g_Random->seed;
-    Random_NextRing();
+    Random_RingU16();
     Session_AdvanceStage();
     CHECK_EQ_INT(session->stage, STAGE_TWO);
     CHECK_EQ_INT(session->resource_stage, STAGE_ONE);
@@ -89,8 +92,10 @@ TEST(selection_publishes_entry_and_loadout_without_replacing_op)
         Session_ReturnToOpening(&m_Statistics);
         Session_PrepareDemo();
         Random_Seed(123);
-        Random_Fill();
-        Random_NextRing();
+        Random_Init(RANDOM_RING_END_CURSOR);
+        Random_FillBackward();
+        Random_Rewind();
+        Random_RingU16();
         const RANDOM_STATE random = *g_Random;
         SESSION expected = *session;
         expected.stage = expected.resource_stage =
@@ -127,7 +132,7 @@ TEST(ending_is_published_before_main_is_replaced)
     Session_AddGraze(UINT16_MAX);
     Session_AddGraze(2);
     CHECK_EQ_INT(session->graze, 1);
-    Random_Next();
+    Random_U15();
     const uint32_t seed = g_Random->seed;
     Session_PrepareEnding(END_SEQUENCE_BAD);
     CHECK_EQ_INT(session->program, PROGRAM_MAIN);
@@ -143,7 +148,7 @@ TEST(ending_is_published_before_main_is_replaced)
     CHECK_EQ_INT(session->lives, 2);
     CHECK_EQ_INT(session->bombs, 1);
     CHECK_EQ_INT(session->statistics.frames, 90000);
-    Random_Next();
+    Random_U15();
     Session_BeginVerdict();
     CHECK_EQ_INT(g_Random->seed, session->seed);
     Session_CompleteVerdict(42);

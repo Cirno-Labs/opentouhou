@@ -6,8 +6,9 @@
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/shots.h"
+
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -233,9 +234,9 @@ static void M_RandomOrigin(
     BULLET_TEMPLATE *const value, const BOSS_STATE *const state)
 {
     value->origin.x =
-        Math16_Wrap(state->current.x - 512 + Random_NextRing() % 1024);
+        Math16_Wrap(state->current.x - 512 + Random_RingU16() % 1024);
     value->origin.y =
-        Math16_Wrap(state->current.y - 512 + Random_NextRing() % 1024);
+        Math16_Wrap(state->current.y - 512 + Random_RingU16() % 1024);
 }
 
 static void M_MoveAcross(BOSS_FIGHT *const fight, const bool reverse)
@@ -334,7 +335,7 @@ static RESULT M_OrbClouds(
             orb->move_speed = 56;
             orb->origin = state->current;
             MUST(M_AddSpinning(
-                fight, (uint8_t)Random_NextRing(), fight->extra[0]));
+                fight, (uint8_t)Random_RingU16(), fight->extra[0]));
             Audio_PlayEffect(8);
         }
         if (state->phase_frame >= 96) {
@@ -349,7 +350,7 @@ static RESULT M_OrbClouds(
         BULLET_TEMPLATE value = g_Bullets->template;
         if (state->phase_frame % 32 == 0) {
             M_RandomOrigin(&value, state);
-            value.angle = (uint8_t)Random_NextRing();
+            value.angle = (uint8_t)Random_RingU16();
             value.spawn_type = BULLET_CLOUD_BACKWARDS;
             value.pattern = 57;
             value.speed = 16;
@@ -363,14 +364,14 @@ static RESULT M_OrbClouds(
         }
         if (state->phase_frame % 32 == 16) {
             M_RandomOrigin(&value, state);
-            value.angle = (uint8_t)Random_NextRing();
+            value.angle = (uint8_t)Random_RingU16();
             value.spawn_type = BULLET_PELLET;
             value.speed = 24;
             value.group = BULLET_STACK;
             value.count = 4;
             value.delta = 8;
             M_Tune(&value);
-            value.angle = (uint8_t)Random_NextRing();
+            value.angle = (uint8_t)Random_RingU16();
             for (size_t i = 0; i < 12; i++) {
                 MUST(M_Fire(&value, input, false, false, false, player_hit));
                 value.angle += 21;
@@ -384,7 +385,7 @@ static RESULT M_OrbClouds(
     } else if (state->mode == 255) {
         state->phase_state++;
         fight->extra[10] = fight->extra[10] <= 2
-            ? (Random_NextRing() & 1) != 0 //
+            ? (Random_RingU16() & 1) != 0 //
                 ? (uint8_t)(fight->extra[10] + 1)
                 : 3
             : 0;
@@ -406,7 +407,7 @@ static RESULT M_PelletCloud(
     if (state->phase_frame % 4 == 0) {
         value.spawn_type = BULLET_PELLET;
         value.speed = 128;
-        value.angle = (uint8_t)((Random_NextRing() & 7) - 68);
+        value.angle = (uint8_t)((Random_RingU16() & 7) - 68);
         value.group = BULLET_SPREAD;
         value.count = fight->extra[3];
         value.delta = fight->extra[4];
@@ -459,7 +460,7 @@ static RESULT M_RandomAimed(
                 value.pattern = 57;
                 value.group = BULLET_RING;
                 value.count = 32;
-                value.angle = (uint8_t)Random_NextRing();
+                value.angle = (uint8_t)Random_RingU16();
                 value.speed = 48;
                 value.special_motion = BULLET_ACCELERATE;
                 Bullets_SetSpecialControl(1);
@@ -514,9 +515,9 @@ static RESULT M_OrbStream(
         }
         if (entry == 1) {
             if (state->phase_frame % 4 == 0) {
-                value.speed = (uint8_t)((Random_NextRing() & 31) + 16);
+                value.speed = (uint8_t)((Random_RingU16() & 31) + 16);
                 value.group = BULLET_SPREAD;
-                value.count = (uint8_t)((Random_NextRing() & 3) + 2);
+                value.count = (uint8_t)((Random_RingU16() & 3) + 2);
                 M_Tune(&value);
                 M_RandomOrigin(&value, state);
                 value.angle += fight->reimu.pattern8_angle;
@@ -589,14 +590,14 @@ static RESULT M_StackOctet(
     }
     if (state->phase_frame >= 32 && state->phase_frame % 16 == 0) {
         M_RandomOrigin(&value, state);
-        value.angle = (uint8_t)Random_NextRing();
+        value.angle = (uint8_t)Random_RingU16();
         value.spawn_type = BULLET_PELLET;
         value.speed = 24;
         value.group = BULLET_STACK;
         value.count = 4;
         value.delta = 10;
         M_Tune(&value);
-        value.angle = (uint8_t)Random_NextRing();
+        value.angle = (uint8_t)Random_RingU16();
         for (size_t i = 0; i < 8; i++) {
             MUST(M_Fire(&value, input, false, false, false, player_hit));
             value.angle += 32;

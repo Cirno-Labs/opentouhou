@@ -3,8 +3,9 @@
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/input.h"
-#include "th04/random.h"
 #include "th04/scenes/logo.h"
+
+#include "pc98/zun/random.h"
 
 static AUDIO m_Audio;
 
@@ -100,6 +101,7 @@ static void M_Load(LOGO_ASSETS *const assets)
     Palette_Init();
     Wait_Init();
     Wait_Begin(0);
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
 }
 

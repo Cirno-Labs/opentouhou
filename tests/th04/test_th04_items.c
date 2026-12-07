@@ -8,10 +8,11 @@
 #include "th04/items.h"
 #include "th04/performance.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/transition.h"
+
+#include "pc98/zun/random.h"
 
 static SHOT_POWER m_Power;
 
@@ -169,9 +170,11 @@ static void M_Begin(void)
     m_Events[0] = 0;
     m_Score = m_Reward = m_Dots = m_Images = m_Invalidations = 0;
     m_Yellow = m_TimesTwo = false;
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Items_Begin(&m_Patterns);
     Items_StartStage();
 }

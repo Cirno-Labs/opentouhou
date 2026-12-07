@@ -6,10 +6,11 @@
 #include "th04/enemies.h"
 #include "th04/items.h"
 #include "th04/performance.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
+
+#include "pc98/zun/random.h"
 
 static BACKGROUND m_Background;
 
@@ -181,9 +182,11 @@ static void M_Begin(const uint8_t *const code, const uint8_t size)
     m_Hits = m_Draws = m_WhiteDraws = m_Invalidations = m_Fires = m_Sounds = 0;
     m_EventCount = 0;
     m_Events[0] = 0;
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Enemies_Begin(1);
     Enemies_StartStage(&m_Script);
 }

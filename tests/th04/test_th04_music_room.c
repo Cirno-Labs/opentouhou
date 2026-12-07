@@ -6,9 +6,10 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
-#include "th04/random.h"
 #include "th04/scenes/music_room.h"
 #include "th04/wait.h"
+
+#include "pc98/zun/random.h"
 
 typedef struct {
     MUSIC_ROOM_ASSETS assets;
@@ -49,6 +50,7 @@ static void M_Prepare(FIXTURE *const f)
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Palette_Init();
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     f->assets.background.width = VIDEO_WIDTH;
     f->assets.background.height = VIDEO_HEIGHT;

@@ -7,10 +7,11 @@
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/player.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
+
+#include "pc98/zun/random.h"
 
 static const int16_t m_BitHp[4] = { 220, 400, 280, 450 };
 static const CLIP m_Playfield = { 32, 16, 415, 383 };
@@ -58,7 +59,7 @@ static RESULT M_Fire(
 
 static void M_InitBits(BOSS_FIGHT *const fight)
 {
-    uint8_t angle = (uint8_t)Random_NextRing();
+    uint8_t angle = (uint8_t)Random_RingU16();
     for (size_t i = 0; i < 4; i++) {
         BOSS_BIT *const bit = &fight->bits[i];
         bit->flag = 1;
@@ -207,7 +208,7 @@ static void M_MoveRandomly(BOSS_STATE *const state)
             ? 32
             : state->current.x >= 4352 //
                 ? -32
-                : (Random_NextRing() & 1) != 0 //
+                : (Random_RingU16() & 1) != 0 //
                     ? 16
                     : -16;
         if (state->current.y <= 1280) {
@@ -215,7 +216,7 @@ static void M_MoveRandomly(BOSS_STATE *const state)
         } else if (state->current.y >= 2304) {
             state->velocity.y = -16;
         } else {
-            const uint8_t direction = Random_NextRing() & 3;
+            const uint8_t direction = Random_RingU16() & 3;
             state->velocity.y = direction == 0 //
                 ? 16
                 : direction == 1 //
@@ -383,7 +384,7 @@ static void M_SetupPattern(
         value->group = BULLET_RING;
         value->speed = 56;
         M_Tune(value);
-        fight->extra[15] = (Random_NextRing() & 1) != 0 ? 255 : 1;
+        fight->extra[15] = (Random_RingU16() & 1) != 0 ? 255 : 1;
         break;
     }
 }
@@ -400,7 +401,7 @@ static RESULT M_Pattern(
     if (mode == 7) {
         if (entry == 2) {
             fight->extra[14] = 32;
-            fight->extra[15] = Random_NextRing() & 1;
+            fight->extra[15] = Random_RingU16() & 1;
         }
         if (M_Entry(state) != 1) {
             return OK;
@@ -551,13 +552,13 @@ static RESULT M_Pattern(
         if (state->phase_frame % 2 != 0) {
             break;
         }
-        value.count = (uint8_t)((Random_NextRing() & 3) + 1);
-        value.speed = (uint8_t)((Random_NextRing() & 31) + 16);
+        value.count = (uint8_t)((Random_RingU16() & 3) + 1);
+        value.speed = (uint8_t)((Random_RingU16() & 31) + 16);
         value.angle += (fight->extra[15] & 1) != 0 ? -8 : 8;
         value.origin.x = Math16_Wrap(value.origin.x - 96);
         MUST(M_Fire(&value, input, false, false, false, player_hit));
-        value.count = (uint8_t)((Random_NextRing() & 3) + 1);
-        value.speed = (uint8_t)((Random_NextRing() & 31) + 16);
+        value.count = (uint8_t)((Random_RingU16() & 3) + 1);
+        value.speed = (uint8_t)((Random_RingU16() & 31) + 16);
         value.origin.x = Math16_Wrap(value.origin.x + 192);
         MUST(M_Fire(&value, input, false, false, false, player_hit));
         if (value.angle != 0 && value.angle < 128) {
@@ -601,16 +602,16 @@ static RESULT M_Pattern(
         M_Tune(&value);
         for (size_t i = 0; i < 32; i++) {
             value.origin.x =
-                Math16_Wrap(state->current.x - 832 + Random_NextRing() % 1024);
+                Math16_Wrap(state->current.x - 832 + Random_RingU16() % 1024);
             value.origin.y =
-                Math16_Wrap(state->current.y - 640 + Random_NextRing() % 1024);
-            int16_t speed = (int16_t)(Random_NextRing() % 96 + 16);
+                Math16_Wrap(state->current.y - 640 + Random_RingU16() % 1024);
+            int16_t speed = (int16_t)(Random_RingU16() % 96 + 16);
             value.speed = (uint8_t)speed;
             if (speed >= 64) {
                 value.angle = 0;
             } else {
                 speed = 64 - speed;
-                value.angle = (uint8_t)(Random_NextRing() % speed - speed / 2);
+                value.angle = (uint8_t)(Random_RingU16() % speed - speed / 2);
             }
             MUST(M_Fire(&value, input, true, false, false, player_hit));
         }
@@ -647,7 +648,7 @@ static RESULT M_Pattern(
         } else {
             MUST(M_FlyStep(fight, 128, &done));
             if (fight->extra[15] == 0) {
-                value.angle = (uint8_t)(128 - (Random_NextRing() & 31));
+                value.angle = (uint8_t)(128 - (Random_RingU16() & 31));
                 fight->extra[15] = 1;
             }
             if (state->phase_frame % 8 == 0) {
@@ -677,19 +678,19 @@ static RESULT M_Pattern(
                     break;
                 }
                 value.origin.x = 0;
-                value.origin.y = (int16_t)(Random_NextRing() % 3072);
-                value.speed = (uint8_t)((Random_NextRing() & 31) + 16);
-                value.angle = (uint8_t)(48 - (Random_NextRing() & 31));
+                value.origin.y = (int16_t)(Random_RingU16() % 3072);
+                value.speed = (uint8_t)((Random_RingU16() & 31) + 16);
+                value.angle = (uint8_t)(48 - (Random_RingU16() & 31));
                 MUST(M_Fire(&value, input, true, false, false, player_hit));
                 value.origin.x = 6144;
-                value.origin.y = (int16_t)(Random_NextRing() % 3072);
-                value.speed = (uint8_t)((Random_NextRing() & 31) + 16);
-                value.angle = (uint8_t)((Random_NextRing() & 31) + 80);
+                value.origin.y = (int16_t)(Random_RingU16() % 3072);
+                value.speed = (uint8_t)((Random_RingU16() & 31) + 16);
+                value.angle = (uint8_t)((Random_RingU16() & 31) + 80);
                 MUST(M_Fire(&value, input, true, false, false, player_hit));
-                value.origin.x = (int16_t)(Random_NextRing() % 6144);
+                value.origin.x = (int16_t)(Random_RingU16() % 6144);
                 value.origin.y = 0;
-                value.speed = (uint8_t)((Random_NextRing() & 31) + 16);
-                value.angle = (uint8_t)((Random_NextRing() & 31) + 48);
+                value.speed = (uint8_t)((Random_RingU16() & 31) + 16);
+                value.angle = (uint8_t)((Random_RingU16() & 31) + 48);
                 MUST(M_Fire(&value, input, true, false, false, player_hit));
             } else if (state->phase_frame >= 256) {
                 M_Finish(state);
@@ -697,7 +698,7 @@ static RESULT M_Pattern(
         } else {
             MUST(M_FlyStep(fight, 160, &done));
             if (fight->extra[15] == 0) {
-                value.angle = Random_NextRing() & 31;
+                value.angle = Random_RingU16() & 31;
                 fight->extra[15] = 1;
             }
             if (state->phase_frame % 8 == 0) {
@@ -756,13 +757,13 @@ static RESULT M_Pattern(
         break;
     case 10:
         if (state->phase_frame % 2 == 0) {
-            value.count = (uint8_t)((Random_NextRing() & 3) + 1);
-            value.speed = (uint8_t)((Random_NextRing() & 31) + 32);
+            value.count = (uint8_t)((Random_RingU16() & 3) + 1);
+            value.speed = (uint8_t)((Random_RingU16() & 31) + 32);
             value.angle -= 8;
             value.origin.x = Math16_Wrap(value.origin.x - 96);
             MUST(M_Fire(&value, input, false, false, false, player_hit));
-            value.count = (uint8_t)((Random_NextRing() & 3) + 1);
-            value.speed = (uint8_t)((Random_NextRing() & 31) + 32);
+            value.count = (uint8_t)((Random_RingU16() & 3) + 1);
+            value.speed = (uint8_t)((Random_RingU16() & 31) + 32);
             value.origin.x = Math16_Wrap(value.origin.x + 192);
             MUST(M_Fire(&value, input, false, false, false, player_hit));
         }
@@ -798,13 +799,13 @@ static RESULT M_SelectPattern(BOSS_FIGHT *const fight)
             state->mode = 0;
             marisa->bitless_cycle = 0;
         } else {
-            state->mode = (uint8_t)((Random_NextRing() & 1) + 10);
+            state->mode = (uint8_t)((Random_RingU16() & 1) + 10);
         }
     } else {
         const uint8_t cursor = g_Random->cursor;
         uint8_t candidate;
         do {
-            candidate = (uint8_t)(Random_NextRing() % 7 + 1);
+            candidate = (uint8_t)(Random_RingU16() % 7 + 1);
             FAIL_IF(
                 candidate == marisa->previous_mode
                     && g_Random->cursor == cursor,

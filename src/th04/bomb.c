@@ -7,10 +7,10 @@
 #include "th04/display/video.h"
 #include "th04/effects.h"
 #include "th04/items.h"
-#include "th04/random.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -60,12 +60,12 @@ static void M_InitStars(void)
 {
     for (size_t i = 0; i < 48; i++) {
         BOMB_STAR *const star = &m_Bomb.stars[i];
-        star->center.x = Random_NextRing() % (384 * 16);
-        star->center.y = Random_NextRing() % (368 * 16);
+        star->center.x = Random_RingU16() % (384 * 16);
+        star->center.y = Random_RingU16() % (368 * 16);
         if (m_Bomb.character == CHARACTER_REIMU) {
             star->angle = 0xc0;
             while (star->center.x >= 128 * 16 && star->center.x <= 256 * 16) {
-                star->center.x = Random_NextRing() % (384 * 16);
+                star->center.x = Random_RingU16() % (384 * 16);
             }
             const int16_t distance = star->center.x <= 192 * 16
                 ? 130 * 16 - star->center.x
@@ -73,7 +73,7 @@ static void M_InitStars(void)
             star->speed = distance / 9;
         } else {
             star->angle = 0xe0;
-            star->speed = (uint8_t)((Random_NextRing() & 127) + 160);
+            star->speed = (uint8_t)((Random_RingU16() & 127) + 160);
         }
     }
 }
@@ -94,9 +94,9 @@ static void M_DrawStars(void)
                 star->center.y = 384 * 16;
             } else if ((i & 1) != 0) {
                 star->center.x = -128;
-                star->center.y = Random_NextRing() % (368 * 16);
+                star->center.y = Random_RingU16() % (368 * 16);
             } else {
-                star->center.x = Random_NextRing() % (384 * 16);
+                star->center.x = Random_RingU16() % (384 * 16);
                 star->center.y = 376 * 16;
             }
         }
@@ -141,11 +141,11 @@ static bool M_DrawCharacter(const uint16_t stage_frame)
             const int16_t y = (161 - m_Bomb.frame) * 3 + 40;
             if (m_Bomb.frame < 120) {
                 x = Math16_Wrap(
-                    x + Random_NextRing() % ((m_Bomb.frame - 80) * 8)
+                    x + Random_RingU16() % ((m_Bomb.frame - 80) * 8)
                     - (m_Bomb.frame - 64) * 4);
             } else {
                 x = Math16_Wrap(
-                    x + Random_NextRing() % ((161 - m_Bomb.frame) * 8)
+                    x + Random_RingU16() % ((161 - m_Bomb.frame) * 8)
                     - (161 - m_Bomb.frame) * 4);
             }
             Effects_AddCircle(

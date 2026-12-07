@@ -1,9 +1,8 @@
 #include "th04/session.h"
 
-#include "th04/random.h"
-
 #include "core/base/assert.h"
 #include "core/base/hook.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

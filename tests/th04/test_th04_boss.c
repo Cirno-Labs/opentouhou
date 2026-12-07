@@ -13,11 +13,12 @@
 #include "th04/midboss.h"
 #include "th04/player.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
 #include "th04/stage.h"
+
+#include "pc98/zun/random.h"
 
 static BULLETS m_Bullets;
 
@@ -451,8 +452,10 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     for (size_t i = 0; i < 256; i++) {
         m_Patterns[i] = (PATTERN_IMAGE) { &m_Bank, i };
     }
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Palette_Init();
     Transition_Begin();
     Boss_Begin();

@@ -2,10 +2,11 @@
 #include "th04/background.h"
 #include "th04/display/video.h"
 #include "th04/hud.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
+
+#include "pc98/zun/random.h"
 
 static const uint8_t m_Powers[] = { 1, 6, 12, 16, 24, 32, 48, 72, 96, 128 };
 static const uint16_t m_Damage[2][2][10] = {
@@ -64,9 +65,11 @@ static void M_Begin(const CHARACTER character, const SHOT_TYPE type)
     m_HudCalls = 0;
     m_Invalidations = 0;
     memset(m_Bytes, 0, sizeof(m_Bytes));
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Sparks_Begin();
     Shots_Begin(character, type, &m_Patterns);
 }

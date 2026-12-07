@@ -16,7 +16,6 @@
 #include "th04/performance.h"
 #include "th04/player.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/score.h"
@@ -26,6 +25,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -194,7 +194,8 @@ static void M_ResetStage(void)
     Shots_ResetPool();
     Shots_ResetFiring();
     Shots_RefreshLevel();
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Items_StartStage();
     Bomb_ResetStage();
     Sparks_SeedAngles();

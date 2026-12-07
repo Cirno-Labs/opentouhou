@@ -8,7 +8,6 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
-#include "th04/random.h"
 #include "th04/saves.h"
 #include "th04/scenes/registration.h"
 #include "th04/session.h"
@@ -16,6 +15,7 @@
 
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
+#include "pc98/zun/random.h"
 
 typedef struct {
     VFS_SOURCE source;
@@ -134,6 +134,7 @@ static void M_Init(FIXTURE *const f)
     Vfs_MountSource(f->data, "", &f->original.source, 0);
     Vfs_MountSource(f->files, "", &f->user.source, 0);
     CHECK(Result_Ignore(Saves_Init(f->data, f->files)));
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Saves_BeginProcess(PROGRAM_ENDING);
     bool recreated;

@@ -183,6 +183,7 @@ static RESULT M_Load(void)
     Text_InitRam();
     m_Program.text_initialized = true;
     Palette_Init();
+    Random_Init(RANDOM_RING_END_CURSOR);
     Palette_Show();
     MUST(Present_Init());
     m_Program.presentation_initialized = true;

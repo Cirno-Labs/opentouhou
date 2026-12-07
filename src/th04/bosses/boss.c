@@ -9,11 +9,11 @@
 #include "th04/items.h"
 #include "th04/player.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -648,13 +648,13 @@ void Boss_AddBonus(BOSS_FIGHT *const fight, const uint16_t units)
     const int16_t left = Math16_Wrap(fight->state.current.x - 1024);
     const int16_t top = Math16_Wrap(fight->state.current.y - 1024);
     for (uint16_t i = 0; i < units; i++) {
-        int16_t x = Math16_Wrap(left + Random_NextRing() % 2048);
+        int16_t x = Math16_Wrap(left + Random_RingU16() % 2048);
         if (x < 0) {
             x = 0;
         } else if (x > 6144) {
             x = 6144;
         }
-        const int16_t y = Math16_Wrap(top + Random_NextRing() % 2048);
+        const int16_t y = Math16_Wrap(top + Random_RingU16() % 2048);
         PointNumbers_Add((MATH16_VECTOR) { x, y }, 1280, true, false);
     }
     fight->timed_out = false;
@@ -670,8 +670,8 @@ void Boss_DropItems(const BOSS_FIGHT *const fight)
     const int16_t left = Math16_Wrap(fight->state.current.x - 1024);
     const int16_t top = Math16_Wrap(fight->state.current.y - 1024);
     for (size_t i = 0; i < 5; i++) {
-        const int16_t x = Math16_Wrap(left + Random_NextRing() % 2048);
-        const int16_t y = Math16_Wrap(top + Random_NextRing() % 2048);
+        const int16_t x = Math16_Wrap(left + Random_RingU16() % 2048);
+        const int16_t y = Math16_Wrap(top + Random_RingU16() % 2048);
         Items_Add((MATH16_VECTOR) { x, y }, m_Drops[set][i]);
     }
 }

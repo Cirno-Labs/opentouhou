@@ -8,11 +8,11 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
-#include "th04/random.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -107,13 +107,13 @@ static void M_Comment(const uint8_t effect)
 
 static void M_InitPolygon(POLYGON *const polygon, const bool initial)
 {
-    polygon->center.x = Random_Next() % VIDEO_WIDTH;
-    polygon->center.y = initial ? Random_Next() % (VIDEO_HEIGHT * 16) : -1600;
-    int16_t speed = (initial ? 4 : 8) - (Random_Next() & (initial ? 7 : 15));
+    polygon->center.x = Random_U15() % VIDEO_WIDTH;
+    polygon->center.y = initial ? Random_U15() % (VIDEO_HEIGHT * 16) : -1600;
+    int16_t speed = (initial ? 4 : 8) - (Random_U15() & (initial ? 7 : 15));
     polygon->velocity.x = speed == 0 ? 1 : speed;
-    polygon->velocity.y = 32 + ((Random_Next() & 3) << 4);
-    polygon->angle = (uint8_t)Random_Next();
-    polygon->angular_speed = (uint8_t)(4 - (Random_Next() & 7));
+    polygon->velocity.y = 32 + ((Random_U15() & 3) << 4);
+    polygon->angle = (uint8_t)Random_U15();
+    polygon->angular_speed = (uint8_t)(4 - (Random_U15() & 7));
     if (polygon->angular_speed == 0) {
         polygon->angular_speed = 4;
     }

@@ -2,7 +2,6 @@ th04_lib = static_library(
   'th04_lib',
   'settings.c',
   'session.c',
-  'random.c',
   'input.c',
   'wait.c',
   'hooks.c',
@@ -86,7 +85,7 @@ th04_lib = static_library(
   'scenes/ending.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
-  link_with: [shell_scene_lib],
+  link_with: [pc98_game_lib, shell_scene_lib],
 )
 
 th04_version = custom_target(

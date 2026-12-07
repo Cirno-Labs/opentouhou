@@ -8,12 +8,12 @@
 #include "th04/items.h"
 #include "th04/midboss.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
 
 #include "core/base/utils.h"
+#include "pc98/zun/random.h"
 
 typedef struct {
     uint16_t pattern;
@@ -226,9 +226,11 @@ static void M_Prepare(const STAGE stage)
     for (size_t i = 0; i < ARRAY_SIZE(m_Patterns); i++) {
         m_Patterns[i] = (PATTERN_IMAGE) { &m_Bank, i };
     }
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Midboss_Begin();
     Midboss_Reset();
     Midboss_StartStage(stage);

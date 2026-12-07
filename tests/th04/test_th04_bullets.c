@@ -6,10 +6,11 @@
 #include "th04/hud.h"
 #include "th04/performance.h"
 #include "th04/point_numbers.h"
-#include "th04/random.h"
 #include "th04/score.h"
 #include "th04/sparks.h"
 #include "th04/transition.h"
+
+#include "pc98/zun/random.h"
 
 static const BACKGROUND m_Background;
 
@@ -139,9 +140,11 @@ static void M_Begin(const uint8_t rank)
     m_Score = m_Bonus = 0;
     m_RewardCount = m_Popups = m_Sparks = m_GrazeAwards = m_GrazeDraws = 0;
     m_TinyCount = m_PelletCount = 0;
+    Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_Fill();
+    Random_FillBackward();
+    Random_Rewind();
     Video_Init(&g_HeapAllocator);
     Bullets_Begin(rank, false, &m_Small, &m_Large, &m_Hero);
     Bullets_ResetStage();

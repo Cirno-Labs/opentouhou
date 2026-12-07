@@ -10,13 +10,13 @@
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
 #include "th04/input.h"
-#include "th04/random.h"
 #include "th04/scenes/dialogue.h"
 #include "th04/wait.h"
 
 #include "core/base/cp932.h"
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
+#include "pc98/zun/random.h"
 
 static uint8_t m_Bytes[65536];
 static const char *m_OverrideName;
@@ -287,7 +287,9 @@ TEST(dialogue_preloads_quietly_and_unwinds_partial_resources)
     Palette_SetToneQuiet(37);
     const PALETTE_STATE palette = *g_Palette;
     Random_Seed(777);
-    Random_Fill();
+    Random_Init(RANDOM_RING_END_CURSOR);
+    Random_FillBackward();
+    Random_Rewind();
     const RANDOM_STATE random = *g_Random;
     for (size_t variant = 0; variant < 5; variant++) {
         m_Missing = variant == 1 //
