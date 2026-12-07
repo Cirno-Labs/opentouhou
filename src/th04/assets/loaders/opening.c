@@ -2,7 +2,7 @@
 
 #include "th04/audio.h"
 #include "th04/display/text.h"
-#include "th04/saves.h"
+#include "th04/high_scores.h"
 #include "th04/scene.h"
 
 #include "core/base/assert.h"

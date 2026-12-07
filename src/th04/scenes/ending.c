@@ -5,8 +5,8 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/scenes/dialogue.h"
 #include "th04/session.h"
 #include "th04/wait.h"
@@ -66,7 +66,7 @@ static RESULT M_MaineBegin(const SCENE from)
     Wait_BeginProgram();
     Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
     MUST(Audio_BeginProcess(PROGRAM_ENDING, &g_Session->options));
-    Saves_BeginProcess(PROGRAM_ENDING);
+    HighScores_BeginProcess(PROGRAM_ENDING);
     m_ProcessStarted = true;
     const END_SEQUENCE sequence = g_Session->end_sequence;
     Scene_Notify(
@@ -92,7 +92,7 @@ static RESULT M_NameEntryDelayBegin(const SCENE from)
 void Ending_End(void)
 {
     if (m_ProcessStarted) {
-        Saves_EndProcess();
+        HighScores_EndProcess();
         Audio_EndProcess();
         m_ProcessStarted = false;
     }

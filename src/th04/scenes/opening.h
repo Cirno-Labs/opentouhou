@@ -18,7 +18,7 @@ RESULT Opening_Begin(const OPENING_ASSETS *assets);
 // reset or sample.
 // Replaces OP with a demo without a suffix; quits after its last wait.
 // Requires End after failure. Loads no assets; score recreation may write
-// the user score file through Saves.
+// the user score file through HighScores.
 RESULT Opening_Update(const INPUT_SAMPLE *sample);
 
 // Ends owned processes and text bindings before the parent releases assets.

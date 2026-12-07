@@ -4,8 +4,8 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scenes/pause.h"
 #include "th04/session.h"
@@ -110,7 +110,7 @@ RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets)
     m_Active = true;
     Wait_BeginProgram();
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &g_Session->options));
-    Saves_BeginProcess(PROGRAM_MAIN);
+    HighScores_BeginProcess(PROGRAM_MAIN);
     return OK;
 }
 
@@ -212,7 +212,7 @@ void Gameplay_End(void)
     }
     CHECK(!m_Pausing);
     CHECK(FakeFonts_IsLoaded());
-    Saves_EndProcess();
+    HighScores_EndProcess();
     Audio_EndProcess();
     Wait_EndProgram();
     m_Active = false;

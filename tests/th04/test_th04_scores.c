@@ -4,8 +4,8 @@
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/video.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/scenes/scores.h"
 #include "th04/wait.h"
 
@@ -65,7 +65,7 @@ void Audio_FadeSong(const int8_t speed)
     M_Order('f');
 }
 
-RESULT Saves_LoadRanking(const uint8_t rank, bool *const recreated)
+RESULT HighScores_LoadRanking(const uint8_t rank, bool *const recreated)
 {
     CHECK(m_RankCount < ARRAY_SIZE(m_Ranks));
     m_Ranks[m_RankCount++] = rank;
@@ -73,7 +73,7 @@ RESULT Saves_LoadRanking(const uint8_t rank, bool *const recreated)
     return OK;
 }
 
-RESULT Saves_GetRankingName(
+RESULT HighScores_GetRankingName(
     CHARACTER character, const uint8_t place,
     uint8_t out[HIGH_SCORES_SECTION_SIZE], size_t *const length)
 {

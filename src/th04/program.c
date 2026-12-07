@@ -6,9 +6,9 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
+#include "th04/high_scores.h"
 #include "th04/hooks.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
@@ -113,7 +113,7 @@ static void M_Shutdown(void)
         Audio_ShutdownDriver();
     }
     if (m_Program.scores_initialized) {
-        Saves_Shutdown();
+        HighScores_Shutdown();
     }
     Input_Clear();
     memset(&m_Assets, 0, sizeof(m_Assets));
@@ -131,7 +131,7 @@ static RESULT M_Load(void)
         "Invalid TH04 settings");
     MUST(Settings_ImportOriginal(Shell_GetFiles(), Shell_GetUserFiles()));
     MUST(Data_MountArchives(Shell_GetFiles()));
-    MUST(Saves_Init(Shell_GetFiles(), Shell_GetUserFiles()));
+    MUST(HighScores_Init(Shell_GetFiles(), Shell_GetUserFiles()));
     m_Program.scores_initialized = true;
     MUST(Audio_InitDriver(
         Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));

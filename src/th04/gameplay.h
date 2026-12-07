@@ -39,8 +39,9 @@ typedef struct {
 // fades and counted waits run through Update without blocking Begin.
 // Borrows assets until End.
 // Requires Session's actual MAIN process handoff and active application
-// audio driver, application Saves, Video and text services. Owns MAIN's
-// Audio and Saves processes, Score and the fresh MAIN Wait_BeginProgram point.
+// audio driver, application HighScores, Video and text services. Owns
+// MAIN's Audio and HighScores processes, Score and the fresh MAIN
+// Wait_BeginProgram point.
 // Does not enter MAIN twice or restart these owners on a stage/Continue.
 // Fresh resident entry is Stage 1 or Extra; demos start from Stage 1 and
 // then select their recorded stage. Stages 2..6 are reached within this
@@ -85,7 +86,7 @@ RESULT Gameplay_AppendPatterns(const PATTERN_BANK *bank);
 const PATTERN_IMAGE *Gameplay_GetPatterns(void);
 
 // Drops all actor and source borrows before assets/font/arena release.
-// Ends owned MAIN Audio/Saves/Score state without changing Session's
+// Ends owned MAIN Audio/HighScores/Score state without changing Session's
 // program or ending the resident audio driver. Discards pending score delta.
 // Disables the owned MAIN IRQ without clearing its clock storage or epoch.
 void Gameplay_End(void);

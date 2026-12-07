@@ -58,7 +58,7 @@ th04_tests = [
   {'name': 'game_over', 'fakes': ['program', 'scene']},
   {'name': 'name_entry', 'fakes': ['program', 'scene']},
   {'name': 'ending_screens', 'fakes': ['program', 'scene']},
-  {'name': 'saves', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'saves'}},
+  {'name': 'high_scores', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'high_scores'}},
   {'name': 'audio', 'sources': ['sound.c'], 'fakes': ['audio_output']},
   {'name': 'audio_live', 'sources': th04_audio_live_sources},
   {'name': 'archives', 'sources': ['../../src/shell/game/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th04' / 'archives'}},

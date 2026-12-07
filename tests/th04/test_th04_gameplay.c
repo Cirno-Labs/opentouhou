@@ -6,9 +6,9 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
 #include "th04/player.h"
-#include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/score.h"
 #include "th04/wait.h"
@@ -100,18 +100,18 @@ void Audio_UpdateEffects(void)
 {
 }
 
-void Saves_BeginProcess(const PROGRAM_KIND program)
+void HighScores_BeginProcess(const PROGRAM_KIND program)
 {
     CHECK_EQ_INT(program, PROGRAM_MAIN);
     m_SaveBegins++;
 }
 
-void Saves_EndProcess(void)
+void HighScores_EndProcess(void)
 {
     m_SaveEnds++;
 }
 
-RESULT Saves_LoadHighScore(CHARACTER character, uint8_t rank, uint8_t out[8])
+RESULT HighScores_LoadTop(CHARACTER character, uint8_t rank, uint8_t out[8])
 {
     m_LastScoreRank = rank;
     FAIL_IF(m_FailScore, "Authored high score failure");

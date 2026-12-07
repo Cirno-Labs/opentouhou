@@ -11,7 +11,7 @@
 #include "pc98/zun/pi.h"
 
 // Borrows assets and gaiji until End. Requires
-// active MAINE Audio/Saves owners. The parent owns the entry delay.
+// active MAINE Audio/HighScores owners. The parent owns the entry delay.
 void NameEntry_Begin(
     const NAME_ENTRY_ASSETS *assets, const TEXT_GLYPH gaiji[256]);
 

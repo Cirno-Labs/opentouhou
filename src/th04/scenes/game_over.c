@@ -5,10 +5,10 @@
 #include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
+#include "th04/high_scores.h"
 #include "th04/hud.h"
 #include "th04/input.h"
 #include "th04/items.h"
-#include "th04/saves.h"
 #include "th04/score.h"
 #include "th04/session.h"
 #include "th04/shots.h"
@@ -117,7 +117,7 @@ static void M_Menu(void)
 static RESULT M_Continue(void)
 {
     const SESSION *const session = g_Session;
-    MUST(Saves_SaveContinue(
+    MUST(HighScores_SaveContinue(
         session->character,
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank,
         session->stage, session->options.turbo, g_Score->digits));

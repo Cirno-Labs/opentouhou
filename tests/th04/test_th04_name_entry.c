@@ -6,8 +6,8 @@
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/scenes/name_entry.h"
 #include "th04/session.h"
 #include "th04/wait.h"
@@ -133,19 +133,21 @@ static void M_Init(FIXTURE *const f)
     f->files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(f->data, "", &f->original.source, 0);
     Vfs_MountSource(f->files, "", &f->user.source, 0);
-    CHECK(Result_Ignore(Saves_Init(f->data, f->files)));
+    CHECK(Result_Ignore(HighScores_Init(f->data, f->files)));
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Saves_BeginProcess(PROGRAM_ENDING);
+    HighScores_BeginProcess(PROGRAM_ENDING);
     bool recreated;
-    CHECK(Result_Ignore(Saves_LoadSection(CHARACTER_REIMU, 1, &recreated)));
+    CHECK(
+        Result_Ignore(HighScores_LoadSection(CHARACTER_REIMU, 1, &recreated)));
     const uint8_t score[8] = { [7] = 1 };
-    CHECK_EQ_INT(Saves_InsertScore(score, STAGE_ONE, END_SEQUENCE_SCORE), 0);
+    CHECK_EQ_INT(
+        HighScores_InsertScore(score, STAGE_ONE, END_SEQUENCE_SCORE), 0);
     for (uint8_t index = 0; index < 8; index++) {
-        Saves_SetName(0, index, 0xbb);
+        HighScores_SetName(0, index, 0xbb);
     }
-    CHECK(Result_Ignore(Saves_SaveSection()));
-    Saves_EndProcess();
+    CHECK(Result_Ignore(HighScores_SaveSection()));
+    HighScores_EndProcess();
     const SETTINGS settings = {
         .rank = 1,
         .lives = 3,
@@ -158,7 +160,7 @@ static void M_Init(FIXTURE *const f)
     RUN_STATISTICS statistics = {};
     memcpy(statistics.score, score, 8);
     Session_EndGameplay(&statistics, END_SEQUENCE_SCORE);
-    Saves_BeginProcess(PROGRAM_ENDING);
+    HighScores_BeginProcess(PROGRAM_ENDING);
     f->baseline_writes = f->user.writes;
     f->assets.background = (PI_IMAGE) {
         .width = VIDEO_WIDTH,
@@ -225,8 +227,8 @@ static void M_End(FIXTURE *const f)
     if (f->active) {
         NameEntry_End();
     }
-    Saves_EndProcess();
-    Saves_Shutdown();
+    HighScores_EndProcess();
+    HighScores_Shutdown();
     Vfs_Destroy(f->data);
     Vfs_Destroy(f->files);
     Mem_Free((void *)f->assets.background.pixels);
@@ -262,10 +264,11 @@ TEST(equal_score_insertion_edits_the_selected_row_and_saves_combined_commands)
     CHECK_EQ_INT(g_Text->attributes[18][23], 0);
     NameEntry_End();
     f.active = false;
-    Saves_EndProcess();
-    Saves_BeginProcess(PROGRAM_ENDING);
+    HighScores_EndProcess();
+    HighScores_BeginProcess(PROGRAM_ENDING);
     bool recreated;
-    CHECK(Result_Ignore(Saves_LoadSection(CHARACTER_REIMU, 1, &recreated)));
+    CHECK(
+        Result_Ignore(HighScores_LoadSection(CHARACTER_REIMU, 1, &recreated)));
     CHECK(!recreated);
     CHECK_EQ_INT(g_HighScores->first.names[0][0], 0xaa);
     CHECK_EQ_INT(g_HighScores->first.names[0][1], 0xaa);
@@ -302,10 +305,11 @@ TEST(unranked_save_precedes_acknowledgement_and_retains_easy_clear)
     CHECK_EQ_INT(f.user.writes, f.baseline_writes + 1);
     NameEntry_End();
     f.active = false;
-    Saves_EndProcess();
-    Saves_BeginProcess(PROGRAM_ENDING);
+    HighScores_EndProcess();
+    HighScores_BeginProcess(PROGRAM_ENDING);
     bool recreated;
-    CHECK(Result_Ignore(Saves_LoadSection(CHARACTER_REIMU, 0, &recreated)));
+    CHECK(
+        Result_Ignore(HighScores_LoadSection(CHARACTER_REIMU, 0, &recreated)));
     CHECK_EQ_INT(g_HighScores->first.cleared, 2);
     M_End(&f);
 }
@@ -380,10 +384,11 @@ TEST(eight_letters_select_enter_and_confirmation_saves_without_bomb_deletion)
     CHECK(complete);
     NameEntry_End();
     f.active = false;
-    Saves_EndProcess();
-    Saves_BeginProcess(PROGRAM_ENDING);
+    HighScores_EndProcess();
+    HighScores_BeginProcess(PROGRAM_ENDING);
     bool recreated;
-    CHECK(Result_Ignore(Saves_LoadSection(CHARACTER_REIMU, 1, &recreated)));
+    CHECK(
+        Result_Ignore(HighScores_LoadSection(CHARACTER_REIMU, 1, &recreated)));
     for (unsigned index = 0; index < 8; index++) {
         CHECK_EQ_INT(g_HighScores->first.names[0][index], 0xaa);
     }
@@ -410,10 +415,11 @@ TEST(signed_owned_numerals_and_unowned_draws_preserve_the_score_bytes)
     CHECK(complete);
     NameEntry_End();
     f.active = false;
-    Saves_EndProcess();
-    Saves_BeginProcess(PROGRAM_ENDING);
+    HighScores_EndProcess();
+    HighScores_BeginProcess(PROGRAM_ENDING);
     bool recreated;
-    CHECK(Result_Ignore(Saves_LoadSection(CHARACTER_REIMU, 1, &recreated)));
+    CHECK(
+        Result_Ignore(HighScores_LoadSection(CHARACTER_REIMU, 1, &recreated)));
     CHECK_EQ_INT(g_HighScores->first.scores[0][7], 0x40);
     CHECK_EQ_INT(g_HighScores->first.scores[0][6], 0x68);
     M_End(&f);

@@ -9,6 +9,7 @@
 #include "th04/display/video.h"
 #include "th04/effects.h"
 #include "th04/enemies.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
 #include "th04/items.h"
 #include "th04/lasers.h"
@@ -16,7 +17,6 @@
 #include "th04/performance.h"
 #include "th04/player.h"
 #include "th04/point_numbers.h"
-#include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/score.h"
 #include "th04/shots.h"
@@ -232,7 +232,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Palette_Reset();
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &session->options));
     m_Gameplay.audio_started = true;
-    Saves_BeginProcess(PROGRAM_MAIN);
+    HighScores_BeginProcess(PROGRAM_MAIN);
     m_Gameplay.saves_started = true;
     Session_InitGameplay();
     Session_SetResources(session->credit_lives, session->credit_bombs);
@@ -874,7 +874,7 @@ void Gameplay_End(void)
         Performance_End();
     }
     if (m_Gameplay.saves_started) {
-        Saves_EndProcess();
+        HighScores_EndProcess();
     }
     if (m_Gameplay.audio_started) {
         Audio_EndProcess();

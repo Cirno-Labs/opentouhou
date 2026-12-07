@@ -6,8 +6,8 @@
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scenes/ending.h"
 #include "th04/scenes/music_room.h"
@@ -99,7 +99,7 @@ RESULT Opening_Begin(const OPENING_ASSETS *assets)
     m_Session = TestSession_Edit();
     m_Clock = g_WaitVSync;
     m_Active = true;
-    Saves_BeginProcess(PROGRAM_OPENING);
+    HighScores_BeginProcess(PROGRAM_OPENING);
     MUST(Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options));
     m_AudioStarted = true;
     FAIL_IF(m_Failure == FAKE_OPENING_BEGIN, "Synthetic opening begin failure");
@@ -153,7 +153,7 @@ void Opening_End(void)
         if (m_AudioStarted) {
             Audio_EndProcess();
         }
-        Saves_EndProcess();
+        HighScores_EndProcess();
         m_Active = m_AudioStarted = false;
     }
 }

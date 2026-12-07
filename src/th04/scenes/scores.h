@@ -11,7 +11,7 @@
 #include "pc98/zun/pi.h"
 
 // Borrows pictures, OP gaiji and the SCNUM/HI_M banks until End. Starts at
-// configured_rank after the entry blackout. Requires OP's active Saves
+// configured_rank after the entry blackout. Requires OP's active HighScores
 // process and initialized sound, video and palette.
 void Scores_Begin(
     const SCORES_ASSETS *assets, const PI_IMAGE *menu_background,
@@ -19,7 +19,8 @@ void Scores_Begin(
     uint8_t configured_rank);
 
 // Drains ready work through the next original wait or completion. Loads
-// ranking sections through Saves; recreation may write the user score file.
+// ranking sections through HighScores; recreation may write the user score
+// file.
 // Preserves the sampled mask across both directional fades. Stops names at
 // a NUL within their packed section and fails if none exists. Ignores sprite
 // indices outside the twenty owned SUPER patterns. Requires End on failure.

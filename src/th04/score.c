@@ -1,8 +1,8 @@
 #include "th04/score.h"
 
+#include "th04/high_scores.h"
 #include "th04/hud.h"
 #include "th04/performance.h"
-#include "th04/saves.h"
 #include "th04/transition.h"
 
 #include "core/base/assert.h"
@@ -79,7 +79,7 @@ RESULT Score_Begin(const CHARACTER character, const uint8_t rank)
     memset(&m_Score, 0, sizeof(m_Score));
     memset(&m_State, 0, sizeof(m_State));
     m_State.graze_reward = m_GrazeRewards[rank];
-    MUST(Saves_LoadHighScore(character, rank, m_Score.high_score));
+    MUST(HighScores_LoadTop(character, rank, m_Score.high_score));
     m_State.active = true;
     return OK;
 }
