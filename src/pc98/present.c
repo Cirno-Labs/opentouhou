@@ -59,14 +59,13 @@ void Present_Shutdown(void)
     memset(m_Pixels, 0, sizeof(m_Pixels));
 }
 
-void Present_Draw(
-    const PRESENT_SCANOUT graphics, const GFX_COLOR palette[16],
-    const PRESENT_SCANOUT text)
+void Present_Draw(const PRESENT_GRAPHICS graphics, const PRESENT_SCANOUT text)
 {
     const GFX_RECT screen = { 0, 0, PRESENT_WIDTH, PRESENT_HEIGHT };
     const GFX_VIEW view = GfxView_GetScreen();
     Gfx_SetView(&view);
-    graphics(m_Pixels[0], PRESENT_WIDTH);
+    GFX_COLOR palette[16];
+    graphics(m_Pixels[0], PRESENT_WIDTH, palette);
     GfxTexture_UploadIndices(m_Layers[0], screen, m_Pixels[0]);
     GfxTexture_UploadPalette(m_Layers[0], 0, 16, palette);
     const GFX_STATE opaque = {};

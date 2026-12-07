@@ -125,9 +125,11 @@ void Video_WritePlaneByte(
     }
 }
 
-void Video_Scanout(uint8_t *const pixels, const size_t stride)
+void Video_Scanout(
+    uint8_t *const pixels, const size_t stride, GFX_COLOR palette[16])
 {
     ASSERT(stride >= VIDEO_WIDTH);
+    memcpy(palette, m_Video.palette, sizeof(m_Video.palette));
     const uint8_t *const page = m_Pages[m_Video.visible_page];
     for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
         const size_t offset = m_Video.scroll < VIDEO_HEIGHT

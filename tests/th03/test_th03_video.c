@@ -5,6 +5,8 @@
 
 #include <string.h>
 
+static GFX_COLOR m_Palette[16];
+
 TEST(page_selectors_and_masks_preserve_independent_indexed_storage)
 {
     ARENA arena;
@@ -80,7 +82,7 @@ TEST(scanout_doubles_battle_rows_and_preserves_menu_rows_and_padding)
     for (int mode = VIDEO_400_LINES; mode <= VIDEO_200_LINES; mode++) {
         Video_SetMode(mode);
         const VIDEO before = *g_Video;
-        Video_Scanout(pixels, 648);
+        Video_Scanout(pixels, 648, m_Palette);
         for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
             const size_t row = mode == VIDEO_200_LINES ? y / 2 : y;
             CHECK_EQ_INT(pixels[y * 648], row % 16);
@@ -122,12 +124,12 @@ TEST(scanout_scroll_wraps_without_moving_the_stored_pages)
     Video_WritePixel(396 * 640, 0, 2);
     uint8_t *const pixels = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE);
     Video_ScrollUp(396);
-    Video_Scanout(pixels, VIDEO_WIDTH);
+    Video_Scanout(pixels, VIDEO_WIDTH, m_Palette);
     CHECK_EQ_INT(pixels[0], 2);
     CHECK_EQ_INT(pixels[4 * 640], 1);
     CHECK_EQ_INT(g_Video->pages[0][0], 1);
     Video_ScrollUp(400);
-    Video_Scanout(pixels, VIDEO_WIDTH);
+    Video_Scanout(pixels, VIDEO_WIDTH, m_Palette);
     CHECK_EQ_INT(pixels[0], 1);
     Arena_Free(&arena);
 }

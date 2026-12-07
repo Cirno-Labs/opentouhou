@@ -14,11 +14,14 @@
 // black, blue, red, magenta, green, cyan, yellow and white.
 typedef void (*PRESENT_SCANOUT)(uint8_t *pixels, size_t stride);
 
+// Writes the displayed graphics like PRESENT_SCANOUT, and the 16-color
+// palette that their indices pick from.
+typedef void (*PRESENT_GRAPHICS)(
+    uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
+
 RESULT Present_Init(void);
 void Present_Shutdown(void);
 
-// Draws the graphics layer through its 16-color palette, then the text
-// layer over it unless text is nullptr.
-void Present_Draw(
-    PRESENT_SCANOUT graphics, const GFX_COLOR palette[16],
-    PRESENT_SCANOUT text);
+// Draws the graphics layer through its palette, then the text layer over
+// it unless text is nullptr.
+void Present_Draw(PRESENT_GRAPHICS graphics, PRESENT_SCANOUT text);

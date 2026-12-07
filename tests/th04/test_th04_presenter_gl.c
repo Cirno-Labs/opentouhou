@@ -14,7 +14,7 @@
 static void M_Present(void)
 {
     const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
-    Present_Draw(Video_Scanout, g_Video->palette, text);
+    Present_Draw(Video_Scanout, text);
 }
 
 static SDL_Window *m_Window;

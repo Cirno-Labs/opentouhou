@@ -289,7 +289,7 @@ static bool M_Update(const void *const input)
         return false;
     }
     const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
-    Present_Draw(Video_Scanout, g_Video->palette, text);
+    Present_Draw(Video_Scanout, text);
     return true;
 }
 

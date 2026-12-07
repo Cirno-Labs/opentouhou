@@ -215,7 +215,7 @@ static bool M_Tick(const void *const input)
     const bool running = Scene_Update();
     Settings_Set(&g_Session->options);
     const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
-    Present_Draw(Video_Scanout, g_Video->palette, text);
+    Present_Draw(Video_Scanout, text);
     if (!Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR)) {
         return false;
     }

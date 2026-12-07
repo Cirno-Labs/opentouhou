@@ -49,7 +49,8 @@ uint8_t Video_ReadPlaneByte(uint8_t page, uint8_t plane, uint16_t offset);
 void Video_WritePlaneByte(uint8_t plane, uint16_t offset, uint8_t bits);
 
 // Reads visible indexed graphics without changing page storage or state.
-void Video_Scanout(uint8_t *pixels, size_t stride);
+// Copies the displayed palette into palette.
+void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
 // Expands four-bit channels into eight-bit RGB.
 void Video_SetDac(uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
