@@ -1,7 +1,7 @@
 #include "th03/collision.h"
+#include "th03/enemies.h"
 #include "th03/input.h"
 #include "th03/player.h"
-#include "th03/target.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/random.h"
@@ -267,7 +267,7 @@ static bool M_Approach(const uint8_t player, CPU_INPUT *const input)
 {
     const MATH16_VECTOR center = Player_GetCenter(player);
     const uint16_t direction =
-        M_Toward(center, Target_Select(player, input->boss_target));
+        M_Toward(center, Enemies_SelectTarget(player, input->boss_target));
     Random_RingU16();
     Player_Move(player, direction);
     M_Hit(player, 4, input);
@@ -295,7 +295,8 @@ static bool M_Dodge(const uint8_t player, CPU_INPUT *const input)
     }
     uint16_t direction;
     if (!input->hit) {
-        direction = M_Toward(origin, Target_Select(player, input->boss_target));
+        direction =
+            M_Toward(origin, Enemies_SelectTarget(player, input->boss_target));
     } else {
         const MATH16_VECTOR collision = Collision_GetLastHit();
         const int16_t dx = Math16_Wrap(collision.x - origin.x);
@@ -377,7 +378,7 @@ static uint16_t M_Control(
     const bool bomb = state->frame <= state->safety //
         ? M_Dodge(player, &cpu)
         : M_Approach(player, &cpu);
-    const uint8_t formation = Target_TakeFormation();
+    const uint8_t formation = Enemies_TakeFormation();
     if (bomb && Player_UseBomb(player, input->foreground_shift)) {
         action->damage_all = true;
     }

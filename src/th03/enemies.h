@@ -18,18 +18,20 @@ typedef struct {
     uint8_t chain;
 } ENEMY_SLOT;
 
-typedef struct {
-    MATH16_VECTOR center;
-    uint8_t formation_index;
-} ENEMY_TARGET;
+// Selects the player's enemy target: the smallest active formation index
+// in physical slot order. Returns the default point on a miss or clipped
+// aim; a clipped aim keeps the selected index, a miss marks 255. A nonnull
+// boss is the already transformed boss point; it bypasses enemy clipping
+// and marks 254. CPU aiming and character targeting share the marker, and a
+// dodge that does not select a target retains it.
+MATH16_VECTOR Enemies_SelectTarget(uint8_t player, const MATH16_VECTOR *boss);
 
-// Selects the smallest active formation index in physical slot order.
-// Returns the default point on a miss or clipped aim; a clipped aim keeps
-// the selected index. A miss has index 255.
-ENEMY_TARGET Enemies_FindTarget(uint8_t player);
+// Returns the current formation marker and clears it to zero.
+uint8_t Enemies_TakeFormation(void);
 
-// Validates scripts and clears state for a new battle. Reads
-// formations until the next Begin; on failure, keeps no pointer to them.
+// Validates scripts and clears state, the target marker too, for a new
+// battle. Reads formations until the next Begin; on failure, keeps no
+// pointer to them.
 RESULT Enemies_Begin(const FORMATIONS *formations);
 
 // Frees slots without clearing their payloads; rebuilds formation rings
