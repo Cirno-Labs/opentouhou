@@ -61,7 +61,7 @@ static void M_DrawRow(
         label < BONUS_EXTRA_CLEAR ? label : label - BONUS_EXTRA_CLEAR;
     const uint16_t y = 6 + row * 2;
     Text_PutText(8, y, &assets->labels[label], UINT16_MAX, 0xe1);
-    Text_PutNumber(22, y, 5, value, TRAM_WHITE, true);
+    Text_PutNumber(22, y, 5, value, TEXT_WHITE, true);
 }
 
 // Draws the total with six digits in normal play or seven in Extra.
@@ -71,11 +71,11 @@ static void M_DrawMultiply(
 {
     ASSERT(digits == 6 || digits == 7);
     Text_PutText(6, 18, &assets->point, UINT16_MAX, 0xe1);
-    Text_PutNumber(10, 18, 3, points, TRAM_WHITE, true);
+    Text_PutNumber(10, 18, 3, points, TEXT_WHITE, true);
     Text_PutText(18, 18, &assets->times, UINT16_MAX, 0xe1);
-    Text_PutNumber(22, 18, 5, sum_x10, TRAM_WHITE, true);
+    Text_PutNumber(22, 18, 5, sum_x10, TEXT_WHITE, true);
     Text_PutText(34, 18, &assets->equals, UINT16_MAX, 0xe1);
-    Text_PutNumber(50 - digits * 2, 18, digits, total_x10, TRAM_WHITE, true);
+    Text_PutNumber(50 - digits * 2, 18, digits, total_x10, TEXT_WHITE, true);
 }
 
 static int16_t M_Word(const int32_t value)

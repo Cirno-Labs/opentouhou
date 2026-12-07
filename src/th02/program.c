@@ -249,7 +249,7 @@ static RESULT M_Init(void)
     m_Program.display.font_saved = true;
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
-    Text_InitConsole(TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
+    Text_InitConsole(TEXT_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
     Palette_Init(Video_SetDac);
     Random_Init(RANDOM_RING_END_ZERO);

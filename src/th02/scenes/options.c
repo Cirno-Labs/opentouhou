@@ -140,7 +140,7 @@ static void M_Change(const int32_t direction)
 {
     const int8_t selection = g_Menu->selection;
     SETTINGS settings = *g_Settings;
-    M_Put(selection, TRAM_YELLOW);
+    M_Put(selection, TEXT_YELLOW);
     switch (selection) {
     case 0:
         settings.difficulty = M_Ring(settings.difficulty, 3, direction);
@@ -163,7 +163,7 @@ static void M_Change(const int32_t direction)
     if (selection == 1) {
         M_Restart();
     }
-    M_Put(selection, TRAM_WHITE);
+    M_Put(selection, TEXT_WHITE);
 }
 
 static void M_Reset(void)
@@ -178,7 +178,7 @@ static void M_Reset(void)
     M_Restart();
     Session_ResetOptions();
     for (int8_t i = 0; i < 5; i++) {
-        M_Put(i, TRAM_YELLOW);
+        M_Put(i, TEXT_YELLOW);
     }
 }
 
@@ -190,12 +190,12 @@ static bool M_Step(const uint16_t keys)
     if (menu.redraw) {
         M_InitRender(g_Assets->title.glyphs, g_Assets->options.reduction);
         for (int8_t i = 0; i < 7; i++) {
-            M_Put(i, selection == i ? TRAM_WHITE : TRAM_YELLOW);
+            M_Put(i, selection == i ? TEXT_WHITE : TEXT_YELLOW);
         }
     }
     if (menu.moved_from >= 0) {
-        M_Put(menu.moved_from, TRAM_YELLOW);
-        M_Put(selection, TRAM_WHITE);
+        M_Put(menu.moved_from, TEXT_YELLOW);
+        M_Put(selection, TEXT_WHITE);
     }
     if (menu.adjust == 1 || menu.adjust == MENU_ADJUST_BOTH) {
         M_Change(1);

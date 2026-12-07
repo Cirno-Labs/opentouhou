@@ -182,12 +182,12 @@ TEST(option_values_restore_the_source_width_and_select_page_zero)
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(TestTram_Code(18 * 80 + 49), 0x2357);
-    CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 49), TRAM_WHITE);
-    CHECK_EQ_INT(TestTram_Attribute(19 * 80 + 49), TRAM_YELLOW);
+    CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 49), TEXT_WHITE);
+    CHECK_EQ_INT(TestTram_Attribute(19 * 80 + 49), TEXT_YELLOW);
     TestVideo_Fill(1, 3);
     M_Frame(GAME_KEY_DOWN);
-    CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 49), TRAM_YELLOW);
-    CHECK_EQ_INT(TestTram_Attribute(19 * 80 + 49), TRAM_WHITE);
+    CHECK_EQ_INT(TestTram_Attribute(18 * 80 + 49), TEXT_YELLOW);
+    CHECK_EQ_INT(TestTram_Attribute(19 * 80 + 49), TEXT_WHITE);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         const bool restored =
             i / 640 >= 292 && i / 640 < 324 && i % 640 >= 392 && i % 640 < 424;
@@ -214,11 +214,11 @@ TEST(option_difficulty_and_music_keep_source_alignment_and_swapped_font_slots)
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 42), 0x4f57);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 44), 0x3657);
     CHECK_EQ_INT(TestTram_Code(16 * 80 + 50), 0x3757);
-    CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 50), TRAM_YELLOW);
+    CHECK_EQ_INT(TestTram_Attribute(16 * 80 + 50), TEXT_YELLOW);
     CHECK_EQ_INT(TestTram_Code(17 * 80 + 24), 0x3757);
     CHECK_EQ_INT(TestTram_Code(17 * 80 + 47), 0x3757);
     CHECK_EQ_INT(TestTram_Code(17 * 80 + 53), 0x3257);
-    CHECK_EQ_INT(TestTram_Attribute(17 * 80 + 54), TRAM_WHITE);
+    CHECK_EQ_INT(TestTram_Attribute(17 * 80 + 54), TEXT_WHITE);
     M_Free(&f);
 }
 
@@ -228,9 +228,9 @@ TEST(option_commands_keep_pages_and_init_keeps_hidden_tails)
     M_Init(&f, 5, m_Settings, (SESSION) {});
     M_Frame(0);
     CHECK_EQ_INT(TestTram_Code(21 * 80 + 35), 0x3b57);
-    CHECK_EQ_INT(TestTram_Attribute(21 * 80 + 35), TRAM_WHITE);
+    CHECK_EQ_INT(TestTram_Attribute(21 * 80 + 35), TEXT_WHITE);
     CHECK_EQ_INT(TestTram_Code(23 * 80 + 36), 0x3a57);
-    CHECK_EQ_INT(TestTram_Attribute(23 * 80 + 36), TRAM_YELLOW);
+    CHECK_EQ_INT(TestTram_Attribute(23 * 80 + 36), TEXT_YELLOW);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {

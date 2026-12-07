@@ -118,9 +118,9 @@ TEST(entry_grants_retained_delta_before_palette_pages_and_the_first_frame)
     CHECK_EQ_INT(fake_Score.extends, 1);
     CHECK_EQ_INT(fake_Score.lives, 5);
     CHECK_EQ_INT(TestTram_Code(80 + 4), 0);
-    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 58), 0x2157);
-    CHECK_EQ_INT(TestTram_Code(4 * TRAM_COLUMNS + 58), 0x2157);
-    CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 70), 0x0256);
+    CHECK_EQ_INT(TestTram_Code(6 * TEXT_COLUMNS + 58), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(4 * TEXT_COLUMNS + 58), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(17 * TEXT_COLUMNS + 70), 0x0256);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);

@@ -123,7 +123,7 @@ TEST(transition_waits_suspend_without_replaying_side_effects)
     M_RunTo(2);
     CHECK(!StageTimer_TickAndPut());
     CHECK_EQ_INT(g_StageTimer->phase, STAGE_TIMER_WAIT_HURRY);
-    CHECK_EQ_INT(g_Tram->pixels[80 * 640], 3);
+    CHECK_EQ_INT(g_Text->pixels[80 * 640], 3);
     for (int32_t i = 0; i < 26; i++) {
         Wait_VSync();
         CHECK(!StageTimer_TickAndPut());
@@ -132,8 +132,8 @@ TEST(transition_waits_suspend_without_replaying_side_effects)
     CHECK(!StageTimer_TickAndPut());
     CHECK_EQ_INT(g_StageTimer->phase, STAGE_TIMER_WAIT_UP);
     CHECK_EQ_INT(g_WaitVSync->count1, 0);
-    CHECK_EQ_INT(g_Tram->pixels[80 * 640], 1);
-    CHECK_EQ_INT(g_Tram->pixels[80 * 640 + 192], 3);
+    CHECK_EQ_INT(g_Text->pixels[80 * 640], 1);
+    CHECK_EQ_INT(g_Text->pixels[80 * 640 + 192], 3);
     for (int32_t i = 0; i < 27; i++) {
         Wait_VSync();
     }
@@ -141,7 +141,7 @@ TEST(transition_waits_suspend_without_replaying_side_effects)
     CHECK_EQ_INT(g_Pellets->speed, 2);
     CHECK_EQ_INT(g_StageTimer->frames_since_hurry, 0);
     CHECK_EQ_INT(g_StageTimer->hurry_cycle, 0);
-    CHECK_EQ_INT(g_Tram->pixels[80 * 640 + 192], 0);
+    CHECK_EQ_INT(g_Text->pixels[80 * 640 + 192], 0);
     Arena_Free(&f.arena);
 }
 

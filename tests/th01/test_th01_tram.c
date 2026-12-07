@@ -15,14 +15,14 @@ static void M_Init(ARENA *const arena)
 
 static uint8_t M_Pixel(const int32_t x, const int32_t y)
 {
-    return g_Tram->pixels[y * VIDEO_WIDTH + x];
+    return g_Text->pixels[y * VIDEO_WIDTH + x];
 }
 
 static int32_t M_Count(const uint8_t index)
 {
     int32_t count = 0;
     for (int32_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-        count += g_Tram->pixels[i] == index;
+        count += g_Text->pixels[i] == index;
     }
     return count;
 }
@@ -30,13 +30,13 @@ static int32_t M_Count(const uint8_t index)
 TEST(init_clears_and_shows_the_layer)
 {
     Text_InitRam();
-    CHECK(g_Tram->visible);
+    CHECK(g_Text->visible);
     CHECK_EQ_INT(M_Count(0), VIDEO_PAGE_SIZE);
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_RED);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_RED);
     Text_SetVisible(false);
     CHECK_EQ_INT(M_Count(3), VIDEO_PAGE_SIZE);
     Text_InitRam();
-    CHECK(g_Tram->visible);
+    CHECK(g_Text->visible);
     CHECK_EQ_INT(M_Count(0), VIDEO_PAGE_SIZE);
 }
 
@@ -44,16 +44,16 @@ TEST(hide_show_and_clear_preserve_the_other_state)
 {
     ARENA arena;
     M_Init(&arena);
-    Text_FillAttributes(0, 0, 0, 0, TRAM_WHITE);
+    Text_FillAttributes(0, 0, 0, 0, TEXT_WHITE);
     Text_SetVisible(false);
-    CHECK(!g_Tram->visible);
+    CHECK(!g_Text->visible);
     CHECK_EQ_INT(M_Pixel(0, 0), 8);
     Text_Clear();
-    CHECK(!g_Tram->visible);
+    CHECK(!g_Text->visible);
     CHECK_EQ_INT(M_Count(0), VIDEO_PAGE_SIZE);
-    Text_FillAttributes(79, 24, 79, 24, TRAM_BLACK);
+    Text_FillAttributes(79, 24, 79, 24, TEXT_BLACK);
     Text_SetVisible(true);
-    CHECK(g_Tram->visible);
+    CHECK(g_Text->visible);
     CHECK_EQ_INT(M_Pixel(639, 399), 1);
     Arena_Free(&arena);
 }
@@ -62,8 +62,8 @@ TEST(fill_covers_inclusive_cells_with_all_color_indices)
 {
     Text_InitRam();
     const uint16_t attributes[] = {
-        TRAM_TRANSPARENT, TRAM_BLACK, TRAM_BLUE,   TRAM_RED,   TRAM_MAGENTA,
-        TRAM_GREEN,       TRAM_CYAN,  TRAM_YELLOW, TRAM_WHITE,
+        TEXT_TRANSPARENT, TEXT_BLACK, TEXT_BLUE,   TEXT_RED,   TEXT_MAGENTA,
+        TEXT_GREEN,       TEXT_CYAN,  TEXT_YELLOW, TEXT_WHITE,
     };
     for (uint16_t i = 0; i < ARRAY_SIZE(attributes); i++) {
         const uint16_t column = (uint16_t)(i * 3);
@@ -77,7 +77,7 @@ TEST(fill_covers_inclusive_cells_with_all_color_indices)
         CHECK_EQ_INT(M_Pixel(left, 31), 0);
         CHECK_EQ_INT(M_Pixel(left, 64), 0);
     }
-    Text_FillAttributes(79, 24, 79, 24, TRAM_GREEN);
+    Text_FillAttributes(79, 24, 79, 24, TEXT_GREEN);
     CHECK_EQ_INT(M_Pixel(632, 384), 5);
     CHECK_EQ_INT(M_Pixel(639, 399), 5);
     CHECK_EQ_INT(M_Pixel(631, 399), 0);
@@ -94,7 +94,7 @@ TEST(halfwidth_dots_expand_into_exact_sixteen_pixel_blocks)
     };
     const DRAW_TEXT_GLYPH before = glyph;
     const DRAW_TEXT_GLYPH *const line[] = { &glyph };
-    Text_PutLine16(line, 1, TRAM_RED, TRAM_TRANSPARENT);
+    Text_PutLine16(line, 1, TEXT_RED, TEXT_TRANSPARENT);
     CHECK_EQ_INT(M_Count(3), 4 * 16 * 16);
     for (int32_t y = 80; y < 96; y++) {
         CHECK_EQ_INT(M_Pixel(256, y), 3);
@@ -115,14 +115,14 @@ TEST(fullwidth_composition_replaces_foreground_and_background)
 {
     ARENA arena;
     M_Init(&arena);
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLUE);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLUE);
     const DRAW_TEXT_GLYPH glyph = {
         .code_point = 0x6771,
         .rows = { 0x8001 },
         .width = 16,
     };
     const DRAW_TEXT_GLYPH *const line[] = { &glyph };
-    Text_PutLine16(line, 1, TRAM_TRANSPARENT, TRAM_BLACK);
+    Text_PutLine16(line, 1, TEXT_TRANSPARENT, TEXT_BLACK);
     CHECK_EQ_INT(M_Pixel(192, 80), 0);
     CHECK_EQ_INT(M_Pixel(207, 95), 0);
     CHECK_EQ_INT(M_Pixel(208, 80), 1);
@@ -140,7 +140,7 @@ TEST(five_letters_fill_the_source_stage_band_only)
 {
     ARENA arena;
     M_Init(&arena);
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_GREEN);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_GREEN);
     const DRAW_TEXT_GLYPH glyph = {
         .code_point = 'S',
         .rows = { 0x8000 },
@@ -149,7 +149,7 @@ TEST(five_letters_fill_the_source_stage_band_only)
     const DRAW_TEXT_GLYPH *const letters[] = {
         &glyph, &glyph, &glyph, &glyph, &glyph,
     };
-    Text_PutLine16(letters, 5, TRAM_RED, TRAM_TRANSPARENT);
+    Text_PutLine16(letters, 5, TEXT_RED, TEXT_TRANSPARENT);
     CHECK_EQ_INT(M_Count(3), 5 * 16 * 16);
     for (int32_t letter = 0; letter < 5; letter++) {
         CHECK_EQ_INT(M_Pixel(letter * 128, 80), 3);
@@ -161,7 +161,7 @@ TEST(five_letters_fill_the_source_stage_band_only)
     CHECK_EQ_INT(M_Pixel(0, 336), 5);
     CHECK_EQ_INT(M_Pixel(639, 399), 5);
     Text_FillAttributes(
-        0, 21, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_TRANSPARENT);
+        0, 21, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_TRANSPARENT);
     CHECK_EQ_INT(M_Pixel(639, 399), 0);
     Arena_Free(&arena);
 }
@@ -170,14 +170,14 @@ TEST(two_digits_and_up_are_centered_without_clearing_lower_rows)
 {
     ARENA arena;
     M_Init(&arena);
-    Text_FillAttributes(0, 21, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_WHITE);
+    Text_FillAttributes(0, 21, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_WHITE);
     const DRAW_TEXT_GLYPH glyph = {
         .code_point = '0',
         .rows = { 0x8100 },
         .width = 8,
     };
     const DRAW_TEXT_GLYPH *const digits[] = { &glyph, &glyph };
-    Text_PutLine16(digits, 2, TRAM_RED, TRAM_TRANSPARENT);
+    Text_PutLine16(digits, 2, TEXT_RED, TEXT_TRANSPARENT);
     CHECK_EQ_INT(M_Pixel(191, 80), 0);
     CHECK_EQ_INT(M_Pixel(192, 80), 3);
     CHECK_EQ_INT(M_Pixel(319, 95), 3);
@@ -199,7 +199,7 @@ TEST(reverse_kanji_covers_screen_except_centered_glyph_holes)
     };
     Text_SetVisible(false);
     Text_PutKanji16Reverse(&glyph);
-    CHECK(!g_Tram->visible);
+    CHECK(!g_Text->visible);
     CHECK_EQ_INT(M_Count(0), 4 * 16 * 16);
     CHECK_EQ_INT(M_Count(1), VIDEO_PAGE_SIZE - 4 * 16 * 16);
     CHECK_EQ_INT(M_Pixel(192, 80), 0);
@@ -248,8 +248,8 @@ TEST(empty_centered_line_clears_only_its_band)
 {
     ARENA arena;
     M_Init(&arena);
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_WHITE);
-    Text_PutLine16(nullptr, 0, TRAM_RED, TRAM_TRANSPARENT);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_WHITE);
+    Text_PutLine16(nullptr, 0, TEXT_RED, TEXT_TRANSPARENT);
     CHECK_EQ_INT(M_Count(0), 640 * 336);
     CHECK_EQ_INT(M_Count(8), 640 * 64);
     Arena_Free(&arena);

@@ -56,21 +56,21 @@ TEST(hud_power_keeps_zero_quirk_and_returns_shot_level)
 TEST(numbers_skip_leading_zeros_and_show_the_last_only_when_asked)
 {
     TestTram_Init();
-    Text_PutNumber(10, 2, 5, 304, TRAM_GREEN, true);
+    Text_PutNumber(10, 2, 5, 304, TEXT_GREEN, true);
     for (unsigned i = 0; i < 2; i++) {
-        CHECK_EQ_INT(TestTram_Code(2 * TRAM_COLUMNS + 10 + i * 2), 0);
+        CHECK_EQ_INT(TestTram_Code(2 * TEXT_COLUMNS + 10 + i * 2), 0);
     }
     const uint16_t three = ((GAIJI_DIGIT_0 + 3 - 128) << 8) | 0x57;
-    CHECK_EQ_INT(TestTram_Code(2 * TRAM_COLUMNS + 14), three);
-    CHECK_EQ_INT(TestTram_Attribute(2 * TRAM_COLUMNS + 14), TRAM_GREEN);
+    CHECK_EQ_INT(TestTram_Code(2 * TEXT_COLUMNS + 14), three);
+    CHECK_EQ_INT(TestTram_Attribute(2 * TEXT_COLUMNS + 14), TEXT_GREEN);
     TestTram_Init();
-    Text_PutNumber(10, 2, 3, 0, TRAM_WHITE, false);
+    Text_PutNumber(10, 2, 3, 0, TEXT_WHITE, false);
     for (unsigned i = 0; i < 6; i++) {
-        CHECK_EQ_INT(TestTram_Code(2 * TRAM_COLUMNS + 10 + i), 0);
+        CHECK_EQ_INT(TestTram_Code(2 * TEXT_COLUMNS + 10 + i), 0);
     }
-    Text_PutNumber(10, 2, 3, 0, TRAM_WHITE, true);
+    Text_PutNumber(10, 2, 3, 0, TEXT_WHITE, true);
     const uint16_t zero = ((GAIJI_DIGIT_0 - 128) << 8) | 0x57;
-    CHECK_EQ_INT(TestTram_Code(2 * TRAM_COLUMNS + 14), zero);
+    CHECK_EQ_INT(TestTram_Code(2 * TEXT_COLUMNS + 14), zero);
 }
 
 TEST(hud_full_draw_preserves_score_state_and_extend_sound_waits_for_update)

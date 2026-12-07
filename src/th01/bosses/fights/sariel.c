@@ -2072,7 +2072,7 @@ static void M_BeginEntrance(const void *const data)
         !m_Sariel.entrance_active && m_Sariel.sequence == SARIEL_SEQUENCE_NONE
         && Wait_Idle(&m_Sariel.wait));
     Pellets_Interlace();
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
     M_Pi(assets, &assets->lower, true);
     Video_SelectDrawingPage(1);
     M_Pi(assets, &assets->upper, true);

@@ -5,13 +5,13 @@
 #include <string.h>
 
 static uint8_t m_Pixels[VIDEO_PAGE_SIZE];
-static TRAM m_Tram = { m_Pixels, false };
-const TRAM *const g_Tram = &m_Tram;
+static TEXT_DISPLAY m_Text = { m_Pixels, false };
+const TEXT_DISPLAY *const g_Text = &m_Text;
 
 static uint8_t M_Index(const uint16_t attribute)
 {
     ASSERT(attribute <= 0xff);
-    if ((attribute & TRAM_VISIBLE) == 0) {
+    if ((attribute & TEXT_VISIBLE) == 0) {
         return 0;
     }
     return (uint8_t)((attribute >> 5) + 1);
@@ -26,30 +26,30 @@ static void M_Glyph(const DRAW_TEXT_GLYPH *const glyph)
 void Text_InitRam(void)
 {
     memset(m_Pixels, 0, sizeof(m_Pixels));
-    m_Tram.visible = true;
+    m_Text.visible = true;
 }
 
 void Text_SetVisible(const bool visible)
 {
-    m_Tram.visible = visible;
+    m_Text.visible = visible;
 }
 
 void Text_Clear(void)
 {
-    memset(m_Tram.pixels, 0, VIDEO_PAGE_SIZE);
+    memset(m_Text.pixels, 0, VIDEO_PAGE_SIZE);
 }
 
 void Text_FillAttributes(
     const uint16_t x1, const uint16_t y1, const uint16_t x2, const uint16_t y2,
     const uint16_t attribute)
 {
-    ASSERT(x1 <= x2 && x2 < TRAM_COLUMNS);
-    ASSERT(y1 <= y2 && y2 < TRAM_ROWS);
+    ASSERT(x1 <= x2 && x2 < TEXT_COLUMNS);
+    ASSERT(y1 <= y2 && y2 < TEXT_ROWS);
     const uint8_t index = M_Index(attribute);
     const size_t width = (size_t)(x2 - x1 + 1) * 8;
     const size_t left = (size_t)x1 * 8;
     for (size_t y = (size_t)y1 * 16; y < (size_t)(y2 + 1) * 16; y++) {
-        memset(m_Tram.pixels + y * VIDEO_WIDTH + left, index, width);
+        memset(m_Text.pixels + y * VIDEO_WIDTH + left, index, width);
     }
 }
 
@@ -82,7 +82,7 @@ static void M_PutGlyph16(
                 : background_index;
             for (int64_t y = clipped_top; y < clipped_bottom; y++) {
                 memset(
-                    m_Tram.pixels + y * VIDEO_WIDTH + clipped_left, index,
+                    m_Text.pixels + y * VIDEO_WIDTH + clipped_left, index,
                     (size_t)(clipped_right - clipped_left));
             }
         }
@@ -101,7 +101,7 @@ void Text_PutLine16(
         width += glyphs[i]->width;
     }
     ASSERT(width <= 40);
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, 20, background);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, 20, background);
     int32_t left = (VIDEO_WIDTH - width * 16) / 2;
     for (int32_t i = 0; i < count; i++) {
         M_PutGlyph16(glyphs[i], left, 80, foreground, background);
@@ -113,8 +113,8 @@ void Text_PutKanji16Reverse(const DRAW_TEXT_GLYPH *const glyph)
 {
     M_Glyph(glyph);
     ASSERT(glyph->width == 16);
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
-    M_PutGlyph16(glyph, 192, 80, TRAM_TRANSPARENT, TRAM_BLACK);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
+    M_PutGlyph16(glyph, 192, 80, TEXT_TRANSPARENT, TEXT_BLACK);
 }
 
 void Text_Scanout(uint8_t *const pixels, const size_t stride)
@@ -122,6 +122,6 @@ void Text_Scanout(uint8_t *const pixels, const size_t stride)
     ASSERT(stride >= VIDEO_WIDTH);
     for (size_t y = 0; y < VIDEO_HEIGHT; y++) {
         memcpy(
-            pixels + y * stride, m_Tram.pixels + y * VIDEO_WIDTH, VIDEO_WIDTH);
+            pixels + y * stride, m_Text.pixels + y * VIDEO_WIDTH, VIDEO_WIDTH);
     }
 }
