@@ -44,7 +44,9 @@ library is scored on the criteria that apply to it.
 - names: one prefix per module, named by role
 - state: who owns and writes global state; const views and verbs
 - dependencies: include direction, cycles, gameplay vs screens; calls
-  the written rules allow (such as the scene driver) are no dependency
+  the written rules allow (such as the scene driver) are no dependency;
+  a part's source including a sibling part's header in one split module
+  is no cycle unless the headers include each other
 - scenes: screens are strategies on the shared scene driver, with no
   hand-rolled mode flags or screen switches
 - seams: tests and replay harness reach in through service tables, not

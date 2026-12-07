@@ -155,7 +155,10 @@ Rules:
 - Two modules never include each other, and a lower module never
   includes the one that drives it: a boss does not include the program,
   and gameplay does not include a scene. The one exception is a
-  strategy table: it may include the module that runs it.
+  strategy table: it may include the module that runs it. The parts of
+  one split module are one module here: a part's source may include
+  another part's header, as long as the headers do not include each
+  other.
 
 ## Names
 
