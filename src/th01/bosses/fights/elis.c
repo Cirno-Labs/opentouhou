@@ -444,7 +444,7 @@ static bool M_SummonFlash(
     if (m_Elis.status.frame >= start && m_Elis.status.frame % 2 == 0
         && circle->frame == 0) {
         if (m_Elis.status.frame == start) {
-            Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
+            Audio_PlayEffect(AUDIO_EFFECT_TELEGRAPH);
         }
         M_SummonDots(
             assets, miko, circle, M_CenterX(ELIS_FORM_GIRL),
@@ -581,7 +581,7 @@ static void M_Rifts(
             M_Grc(assets, miko, r->x[i], r->y[i], image, color);
         }
     }
-    Audio_PlayEffect(SOUND_EFFECT_PELLET);
+    Audio_PlayEffect(AUDIO_EFFECT_PELLET);
 }
 
 static bool M_Teleport(
@@ -833,7 +833,7 @@ static int16_t M_LasersAcross(
             Math16_Wrap(m_Elis.girl.left + 60),
             Math16_Wrap(m_Elis.girl.top + 28), tx, 400, m_Elis.pattern_state,
             25, 4);
-        Audio_PlayEffect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
         if ((m_Elis.direction == 0 && tx >= 640)
             || (m_Elis.direction == 1 && tx <= 0)) {
             m_Elis.status.frame = 0;
@@ -958,7 +958,7 @@ static int16_t M_Star(const ELIS_ASSETS *const assets, const PTN *const miko)
     if (m_Elis.status.frame >= 10 && m_Elis.status.frame % 2 == 0
         && circle->frame == 0) {
         if (m_Elis.status.frame == 10) {
-            Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
+            Audio_PlayEffect(AUDIO_EFFECT_TELEGRAPH);
         }
         M_SummonDots(
             assets, miko, circle, M_CenterX(ELIS_FORM_GIRL),
@@ -1056,7 +1056,7 @@ static int16_t M_SphereClusters(
         && m_Elis.status.frame % 10 == 0) {
         if (m_Elis.status.frame <= 200) {
             const int32_t n = (m_Elis.status.frame - 100) / 10;
-            Audio_PlayEffect(SOUND_EFFECT_PELLET);
+            Audio_PlayEffect(AUDIO_EFFECT_PELLET);
             M_Grc(
                 assets, miko, m_Elis.sphere_x[n - 1], m_Elis.sphere_y[n - 1], 4,
                 4);
@@ -1321,14 +1321,14 @@ static int16_t M_SymmetricArc(
                 assets, miko, angle,
                 Math16_Wrap((i + m_Elis.pattern_state) * 16));
         }
-        Audio_PlayEffect(SOUND_EFFECT_PELLET);
+        Audio_PlayEffect(AUDIO_EFFECT_PELLET);
     } else if (m_Elis.status.frame == 80) {
         for (int32_t i = 0; i < 10; i++) {
             M_SymmetricFire(
                 assets, miko, (uint8_t)(i * 6),
                 Math16_Wrap((2 + m_Elis.pattern_state) * 16));
         }
-        Audio_PlayEffect(SOUND_EFFECT_PELLET);
+        Audio_PlayEffect(AUDIO_EFFECT_PELLET);
     } else if (m_Elis.status.frame >= 120) {
         m_Elis.status.frame = 0;
         return 0;
@@ -1376,7 +1376,7 @@ static int16_t M_Safety(
     if (m_Elis.status.frame >= 60 && m_Elis.status.frame % 2 == 0
         && circle->frame == 0) {
         if (m_Elis.status.frame == 60) {
-            Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
+            Audio_PlayEffect(AUDIO_EFFECT_TELEGRAPH);
             m_Elis.safety_left = g_Player->left;
         }
         M_SummonDots(
@@ -1477,7 +1477,7 @@ static int16_t M_AimedRing(
             assets, miko, m_Elis.status.frame / 10,
             Math16_Wrap(M_CenterX(ELIS_FORM_GIRL) - 4),
             Math16_Wrap(m_Elis.girl.top + 28), g_Player->left, 400, 50, 20, 8);
-        Audio_PlayEffect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
     }
     return 1;
 }

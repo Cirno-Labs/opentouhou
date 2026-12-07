@@ -91,7 +91,7 @@ static void M_Collect(ITEM *const item, const bool bomb)
         Score_Put();
         item->flag = ITEM_COLLECTED_OVER_CAP;
     }
-    Audio_PlayEffect(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(AUDIO_EFFECT_ITEM);
 }
 
 static void M_Popup(

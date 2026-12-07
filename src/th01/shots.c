@@ -40,7 +40,7 @@ static void M_Hit(SHOT *const shot)
     M_Restore(shot);
     shot->moving = false;
     shot->decay_frame = 1;
-    Audio_PlayEffect(SOUND_EFFECT_SHOT_HIT);
+    Audio_PlayEffect(AUDIO_EFFECT_SHOT_HIT);
 }
 
 RESULT Shots_ValidateSprites(const PTN *const sprites)
@@ -62,7 +62,7 @@ bool Shots_Add(const int16_t left, const int16_t top)
             shot->left = left;
             shot->top = top;
             shot->moving = true;
-            Audio_PlayEffect(SOUND_EFFECT_SHOT);
+            Audio_PlayEffect(AUDIO_EFFECT_SHOT);
             shot->decay_frame = 0;
             return true;
         }

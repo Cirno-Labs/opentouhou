@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 typedef struct {
-    SOUND_EFFECT effect;
+    AUDIO_EFFECT effect;
     MUSIC_ID song;
     int plays;
     int fades;

@@ -42,7 +42,7 @@ TEST(interlace_motion_and_explosion_lifetime)
     CHECK_EQ_INT(Fake_CallCount("Audio_PlayEffect"), 0);
     Missiles_UpdateAndRender(0, &sprites);
     CHECK_EQ_INT(Fake_CallCount("Audio_PlayEffect"), 1);
-    CHECK_EQ_INT(fake_Audio.effect, SOUND_EFFECT_PELLET);
+    CHECK_EQ_INT(fake_Audio.effect, AUDIO_EFFECT_PELLET);
     CHECK(!fake_Player.is_hit);
     Mem_Free(g_Video->pages[0]);
 }

@@ -42,7 +42,7 @@ void Extend_Update(void)
         Session_AddLife();
         Session_StoreResidentLives();
         Hud_LivesPut((int16_t)(g_Session->lives - 1));
-        Audio_PlayEffect(SOUND_EFFECT_ITEM);
+        Audio_PlayEffect(AUDIO_EFFECT_ITEM);
         Pellets_SpeedRaise(1);
     }
 }

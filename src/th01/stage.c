@@ -118,7 +118,7 @@ void Stage_HitTestCards(void)
                 Items_Add(
                     card->left, card->top, bomb && !g_Player->bomb_damaging);
             }
-            Audio_PlayEffect(SOUND_EFFECT_HIT);
+            Audio_PlayEffect(AUDIO_EFFECT_HIT);
         }
     }
 }

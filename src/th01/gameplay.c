@@ -197,7 +197,7 @@ static void M_Line(const char *const text)
 static void M_TitleChar(void)
 {
     const uint32_t chars[] = { 0x6771, 0x65b9, 0x2605, 0x9748, 0x7570, 0x4f1d };
-    Audio_PlayEffect(SOUND_EFFECT_TITLE_TEXT);
+    Audio_PlayEffect(AUDIO_EFFECT_TITLE_TEXT);
     Text_PutKanji16Reverse(
         Draw_FindGlyph(&m_Assets->menu_font, chars[m_TitleFrame]));
 }
@@ -510,7 +510,7 @@ static bool M_Exit(void)
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
         return false;
     }
-    Audio_PlayEffect(SOUND_EFFECT_MISS);
+    Audio_PlayEffect(AUDIO_EFFECT_MISS);
     Session_LoseLife();
     Session_StoreResidentLives();
     Miss_Begin(&m_Assets->miko, Gameplay_StageSprites());

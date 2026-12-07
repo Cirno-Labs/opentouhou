@@ -471,7 +471,7 @@ static bool M_ResumeEntrance(
                 &m_Konngara.wait, 416 - m_Konngara.animation_frame % 2 * 32);
         case KONNGARA_ENTRANCE_SHAKE_STEP:
             if (m_Konngara.animation_frame % 8 == 0) {
-                Audio_PlayEffect(SOUND_EFFECT_SHAKE);
+                Audio_PlayEffect(AUDIO_EFFECT_SHAKE);
             }
             m_Konngara.animation_frame++;
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_SHAKE;
@@ -631,7 +631,7 @@ static void M_Cross(const KONNGARA_ASSETS *const assets)
         }
         M_Group(assets, 312, 188, m_Konngara.pattern_state, 48);
         m_Konngara.pattern_state = Boss_ByDifficulty(18, 16, 14, 12);
-        Audio_PlayEffect(SOUND_EFFECT_SPAWN);
+        Audio_PlayEffect(AUDIO_EFFECT_SPAWN);
     } else if (m_Konngara.diamond_left[0] > 0) {
         for (int32_t i = 0; i < 4; i++) {
             M_Erase(
@@ -819,21 +819,21 @@ static void M_Snakes(const KONNGARA_ASSETS *const assets, const bool four)
         if (four) {
             m_Konngara.pattern_state = Boss_ByDifficulty(18, 16, 14, 12);
         }
-        Audio_PlayEffect(SOUND_EFFECT_SPAWN);
+        Audio_PlayEffect(AUDIO_EFFECT_SPAWN);
         return;
     }
     if (m_Konngara.status.frame < (four ? 400 : 500)) {
         M_SnakesUpdate(s, assets, count);
         if (m_Konngara.status.frame == 150) {
             M_SnakeSpawn(s, assets, 1, 312, 188);
-            Audio_PlayEffect(SOUND_EFFECT_SPAWN);
+            Audio_PlayEffect(AUDIO_EFFECT_SPAWN);
         }
         if (four
             && (m_Konngara.status.frame == 200
                 || m_Konngara.status.frame == 250)) {
             M_SnakeSpawn(
                 s, assets, m_Konngara.status.frame == 200 ? 2 : 3, 290, 200);
-            Audio_PlayEffect(SOUND_EFFECT_SPAWN);
+            Audio_PlayEffect(AUDIO_EFFECT_SPAWN);
         }
         if (!four
             && m_Konngara.status.frame
@@ -857,7 +857,7 @@ static void M_Snakes(const KONNGARA_ASSETS *const assets, const bool four)
                 M_Single(assets, x, y, angle, speed);
                 angle += 12;
             }
-            Audio_PlayEffect(SOUND_EFFECT_PELLET);
+            Audio_PlayEffect(AUDIO_EFFECT_PELLET);
         }
     } else {
         for (int32_t i = 0; i < count; i++) {
@@ -884,7 +884,7 @@ static void M_Rows(const KONNGARA_ASSETS *const assets)
         m_Konngara.row_top = 200;
         m_Konngara.row_speed = 48;
         m_Konngara.row_direction = 99;
-        Audio_PlayEffect(SOUND_EFFECT_SPAWN);
+        Audio_PlayEffect(AUDIO_EFFECT_SPAWN);
         m_Konngara.pattern_state = Boss_ByDifficulty(12, 10, 8, 6);
         return;
     }
@@ -1037,7 +1037,7 @@ static void M_Edges(const KONNGARA_ASSETS *const assets)
         m_Konngara.status.frame = 0;
     }
     if (m_Konngara.status.frame % 10 == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
     }
     if (m_Konngara.status.frame % m_Konngara.pattern_state == 0) {
         M_Rain(
@@ -1059,7 +1059,7 @@ static void M_SlashAnimate(const KONNGARA_ASSETS *const assets)
         if (m_Konngara.status.frame == frames[i]) {
             M_SlashPut(assets, i);
             if (i == 0) {
-                Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
+                Audio_PlayEffect(AUDIO_EFFECT_TELEGRAPH);
             }
         }
     }
@@ -1171,7 +1171,7 @@ static void M_Lasers(const KONNGARA_ASSETS *const assets)
         ShootoutLasers_Spawn(
             (m_Konngara.status.frame / 10) % 10, 410, 70, target, 400, 68, 7,
             30, 5);
-        Audio_PlayEffect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
         if ((!m_Konngara.laser_right_to_left && target >= 640)
             || (m_Konngara.laser_right_to_left && target <= 0)) {
             m_Konngara.status.frame = 0;
@@ -1200,7 +1200,7 @@ static void M_Sleeve(const KONNGARA_ASSETS *const assets)
                     PELLET_FALL_STRAIGHT_FROM_TOP_THEN_REGULAR, 48, 0, 0);
             }
         }
-        Audio_PlayEffect(SOUND_EFFECT_PELLET);
+        Audio_PlayEffect(AUDIO_EFFECT_PELLET);
     }
     if (m_Konngara.status.frame >= 300) {
         m_Konngara.status.frame = 0;
@@ -1245,7 +1245,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             m_Konngara.status.frame = Math16_Wrap(m_Konngara.status.frame + 1);
             if (m_Konngara.status.frame % 4 == 0) {
                 M_BlackOut(assets);
-                Audio_PlayEffect(SOUND_EFFECT_PELLET);
+                Audio_PlayEffect(AUDIO_EFFECT_PELLET);
             }
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SHAKE_STEP;
             return Wait_Scroll(
@@ -1278,7 +1278,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             if (m_Konngara.scroll_frame < 150) {
                 if (m_Konngara.scroll_frame % 8 == 0) {
                     Colors_StepTo(&g_Colors->resource, true);
-                    Audio_PlayEffect(SOUND_EFFECT_PELLET);
+                    Audio_PlayEffect(AUDIO_EFFECT_PELLET);
                 }
             } else if (m_Konngara.scroll_frame % 8 == 0) {
                 if (m_Konngara.scroll_frame == 192) {
@@ -1290,7 +1290,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                     return Wait_Scroll(&m_Konngara.wait, 0);
                 }
                 if (m_Konngara.scroll_frame < 220) {
-                    Audio_PlayEffect(SOUND_EFFECT_PELLET);
+                    Audio_PlayEffect(AUDIO_EFFECT_PELLET);
                 }
             }
             m_Konngara.scroll_frame++;

@@ -570,7 +570,7 @@ bool Bonus_ResumeTotal(
                 return false;
             }
             m_Total.credit -= 12;
-            Audio_PlayEffect(SOUND_EFFECT_HIT);
+            Audio_PlayEffect(AUDIO_EFFECT_HIT);
             m_Total.spin++;
             m_Total.phase = BONUS_TOTAL_DIGIT;
             break;
