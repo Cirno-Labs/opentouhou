@@ -6,6 +6,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scene_run.h"
@@ -60,7 +61,6 @@ typedef struct {
     ARENA arena;
     OPENING_ASSETS *assets;
     SESSION *session;
-    INPUT_FRAME input;
     SETTINGS saved;
 } FIXTURE;
 
@@ -314,7 +314,7 @@ static OPENING_EVENTS M_Press(FIXTURE *const f, const uint16_t keys)
 
 static void M_Begin(FIXTURE *const f)
 {
-    CHECK(Result_Ignore(Opening_Begin(f->assets, &f->input)));
+    CHECK(Result_Ignore(Opening_Begin(f->assets)));
     CHECK_EQ_INT(m_ScoreBegins, 1);
 }
 
@@ -343,10 +343,10 @@ TEST(title_to_menu_retains_raw_ranking_palette_without_publishing_it)
         CHECK_EQ_INT(g_Video->palette[1].red, 17);
         CHECK_EQ_INT(g_Text->attributes[0][0], TEXT_WHITE);
         const uint32_t seed = f.session->seed;
-        const INPUT_FRAME latch = f.input;
+        const INPUT_FRAME latch = *g_Input;
         M_Update(GAME_KEY_CANCEL);
         CHECK_EQ_INT(f.session->seed, seed);
-        CHECK_EQ_INT(f.input.actions, latch.actions);
+        CHECK_EQ_INT(g_Input->actions, latch.actions);
         Text_PutGaiji(0, 0, 1, TEXT_WHITE);
         uint8_t *const text = Mem_Alloc(VIDEO_VISIBLE_SIZE);
         Text_Scanout(text, VIDEO_WIDTH);
@@ -375,18 +375,18 @@ TEST(foreign_return_uses_shared_latch_and_completes_the_suffix_once)
     CHECK(!action.quit);
     CHECK_EQ_INT(f.session->seed, before + 1);
     M_Update(GAME_KEY_DOWN);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_OK | GAME_KEY_CANCEL);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_OK | GAME_KEY_CANCEL);
     CHECK_EQ_INT(f.session->seed, before + 1);
     const INPUT_SAMPLE released = {};
-    Input_Reset(&f.input, &released);
+    Input_Reset(&released);
     M_Return();
     CHECK_EQ_INT(M_Update(GAME_KEY_CANCEL).action, OPENING_NONE);
-    CHECK_EQ_INT(f.input.actions, 0);
+    CHECK_EQ_INT(g_Input->actions, 0);
     CHECK_EQ_INT(f.session->seed, before + 2);
     CHECK_EQ_INT(g_WaitClock->count1, 0);
     M_Update(GAME_KEY_CANCEL);
     CHECK_EQ_INT(f.session->seed, before + 2);
-    CHECK_EQ_INT(f.input.actions, 0);
+    CHECK_EQ_INT(g_Input->actions, 0);
     CHECK(!M_Tick(&f, GAME_KEY_CANCEL).quit);
     M_Tick(&f, 0);
     CHECK(!M_Tick(&f, GAME_KEY_CANCEL).quit);
@@ -394,7 +394,7 @@ TEST(foreign_return_uses_shared_latch_and_completes_the_suffix_once)
     CHECK(!M_Update(0).quit);
     CHECK(M_Tick(&f, 0).quit);
     CHECK_EQ_INT(f.session->seed, seed);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     M_End(&f);
 }
 
@@ -407,14 +407,14 @@ TEST(scores_return_cancel_waits_one_count_before_quitting)
     CHECK_EQ_INT(M_Press(&f, GAME_KEY_OK).action, OPENING_SCORES);
     const uint32_t seed = f.session->seed;
     const INPUT_SAMPLE cancel = { .cancel = true };
-    Input_Reset(&f.input, &cancel);
+    Input_Reset(&cancel);
     M_Return();
     CHECK(!M_Update(0).quit);
     CHECK_EQ_INT(f.session->seed, seed + 1);
     CHECK(!M_Update(0).quit);
     CHECK_EQ_INT(f.session->seed, seed + 1);
     CHECK(M_Tick(&f, 0).quit);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     M_End(&f);
 }
 
@@ -438,18 +438,18 @@ TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
     CHECK_EQ_INT(f.session->seed, 640);
     CHECK_EQ_INT(g_WaitClock->count1, 1);
     CHECK_EQ_INT(M_Update(0).action, OPENING_NONE);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     CHECK_EQ_INT(f.session->seed, 640);
     for (unsigned edge = 0; edge < 17; edge++) {
         CHECK_EQ_INT(M_Tick(&f, GAME_KEY_SHOT).action, OPENING_NONE);
         CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
         CHECK_EQ_INT(f.session->seed, 640);
-        CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+        CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     }
     CHECK_EQ_INT(g_Palette->tone, 4);
     CHECK_EQ_INT(M_Tick(&f, GAME_KEY_SHOT).action, OPENING_DEMO);
     CHECK_EQ_INT(g_Palette->tone, 0);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_CANCEL);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     CHECK_EQ_INT(M_Update(0).action, OPENING_NONE);
     CHECK_EQ_INT(m_AudioEnds, 0);
     Session_BeginDemo();
@@ -507,7 +507,7 @@ TEST(failed_begin_song_and_score_scan_remain_closed_until_end)
         m_FailAudio = failure == 0;
         m_FailSong = failure == 1;
         m_FailScan = failure == 2;
-        const bool begun = Result_Ignore(Opening_Begin(f.assets, &f.input));
+        const bool begun = Result_Ignore(Opening_Begin(f.assets));
         CHECK_EQ_INT(begun, failure != 0);
         const INPUT_SAMPLE sample = {};
         bool success = begun;
@@ -551,24 +551,25 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
     FIXTURE f;
     M_Init(&f, true, true, 0);
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    Input_Clear();
     m_Session = TestSession_Edit();
     fake_Assets.opening = *f.assets;
     m_Returns = 0;
     static const SCENE froms[] = { SCENE_GAMEPLAY, SCENE_NONE, SCENE_NONE };
     static const SCENE nexts[] = { SCENE_GAMEPLAY, SCENE_GAMEPLAY, SCENE_NONE };
     for (unsigned variant = 0; variant < 3; variant++) {
-        g_SceneRun.input = (INPUT_FRAME) {
+        Input_Set((INPUT_FRAME) {
             .actions = GAME_KEY_OK,
             .focus = true,
-        };
+        });
         TestSession_Edit()->demo_prepared = false;
         Wait_Begin(0);
         CHECK(Result_Ignore(g_SceneOpening.begin(froms[variant])));
         CHECK(IS_OK(g_SceneRun.result));
         CHECK_EQ_INT(m_Returns, 1);
         CHECK_EQ_INT(m_ReturnFrom, SCENE_GAMEPLAY);
-        CHECK_EQ_INT(g_SceneRun.input.actions, 0);
-        CHECK(!g_SceneRun.input.focus);
+        CHECK_EQ_INT(g_Input->actions, 0);
+        CHECK(!g_Input->focus);
         CHECK(g_SceneRun.opening_started);
         CHECK(g_SceneRun.music_process_started);
         m_Fade = 0;

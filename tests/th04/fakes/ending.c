@@ -4,6 +4,7 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/th04_session.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
@@ -90,9 +91,7 @@ void CutsceneAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void Cutscene_Begin(
-    const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    INPUT_FRAME *input)
+void Cutscene_Begin(const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
     M_Begin(FAKE_ENDING_CUTSCENE, g_Session);
 }
@@ -159,9 +158,7 @@ void VerdictAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void Verdict_Begin(
-    const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    INPUT_FRAME *input)
+void Verdict_Begin(const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
     M_Begin(FAKE_ENDING_VERDICT, g_Session);
 }
@@ -194,8 +191,7 @@ void CongratulationsAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void Congratulations_Begin(
-    const CONGRATULATIONS_ASSETS *assets, INPUT_FRAME *input)
+void Congratulations_Begin(const CONGRATULATIONS_ASSETS *assets)
 {
     M_Begin(FAKE_ENDING_CONGRATULATIONS, g_Session);
 }
@@ -218,7 +214,7 @@ static void M_CutsceneUpdate(void)
 {
     bool complete;
     if (IS_OK(g_SceneRun.result)
-        && SceneRun_Check(Cutscene_Update(g_SceneRun.sample, &complete))
+        && SceneRun_Check(Cutscene_Update(g_InputSample, &complete))
         && complete) {
         Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
     }
@@ -226,7 +222,7 @@ static void M_CutsceneUpdate(void)
 
 static RESULT M_CutsceneBegin(const SCENE from)
 {
-    Cutscene_Begin(nullptr, nullptr, &g_SceneRun.input);
+    Cutscene_Begin(nullptr, nullptr);
     M_CutsceneUpdate();
     return OK;
 }
@@ -271,7 +267,7 @@ const SCENE_STRATEGY g_SceneStaffRoll = {
 
 static void M_VerdictUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_SceneRun.sample)) {
+    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_InputSample)) {
         return;
     }
     const SESSION *const session = g_Session;
@@ -288,7 +284,7 @@ static void M_VerdictUpdate(void)
 
 static RESULT M_VerdictBegin(const SCENE from)
 {
-    Verdict_Begin(nullptr, nullptr, &g_SceneRun.input);
+    Verdict_Begin(nullptr, nullptr);
     M_VerdictUpdate();
     return OK;
 }
@@ -306,7 +302,7 @@ const SCENE_STRATEGY g_SceneVerdict = {
 
 static void M_CongratulationsUpdate(void)
 {
-    if (IS_OK(g_SceneRun.result) && Congratulations_Update(g_SceneRun.sample)) {
+    if (IS_OK(g_SceneRun.result) && Congratulations_Update(g_InputSample)) {
         Scene_Notify(
             g_Session->end_sequence == END_SEQUENCE_EXTRA
                 ? SCENE_EVENT_OPEN_VERDICT
@@ -316,7 +312,7 @@ static void M_CongratulationsUpdate(void)
 
 static RESULT M_CongratulationsBegin(const SCENE from)
 {
-    Congratulations_Begin(nullptr, &g_SceneRun.input);
+    Congratulations_Begin(nullptr);
     M_CongratulationsUpdate();
     return OK;
 }

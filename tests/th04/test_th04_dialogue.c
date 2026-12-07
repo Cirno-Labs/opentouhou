@@ -9,6 +9,7 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
+#include "th04/input.h"
 #include "th04/random.h"
 #include "th04/scene_run.h"
 #include "th04/scenes/dialogue.h"
@@ -28,7 +29,6 @@ static TEXT_FONT m_Font;
 static VFS *m_Files;
 static TEST_ALLOCATOR m_Memory;
 static DIALOGUE_ASSETS m_Assets;
-static INPUT_FRAME m_Input;
 static PATTERN_IMAGE m_Patterns[256];
 static uint16_t m_PatternCount;
 static unsigned m_Clears;
@@ -214,7 +214,7 @@ static void M_Init(void)
     m_OverrideName = m_OverrideText = m_SecondName = m_SecondText = nullptr;
     m_Missing = nullptr;
     m_BadPortrait = false;
-    memset(&m_Input, 0, sizeof(m_Input));
+    Input_Clear();
     memset(m_Patterns, 0, sizeof(m_Patterns));
     memset(&m_Audio, 0, sizeof(m_Audio));
     m_PatternCount = 128;
@@ -257,7 +257,7 @@ static void M_Load(void)
     CHECK(Result_Log(
         DialogueAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets),
         LOG_LEVEL_ERROR));
-    Dialogue_Begin(&m_Assets, &m_Input);
+    Dialogue_Begin(&m_Assets);
 }
 
 static bool M_Step(const INPUT_SAMPLE *const sample, const bool edge)
@@ -562,7 +562,7 @@ TEST(dialogue_commands_keep_raw_palette_roll_and_service_order)
 static void M_RunScene(const SCENE top)
 {
     const INPUT_SAMPLE released = {};
-    g_SceneRun.sample = &released;
+    Input_Store(&released);
     fake_Scene = (FAKE_SCENE) { .top = top };
     const unsigned resumes = m_DialogueResumes;
     CHECK(Result_Ignore(g_SceneDialogue.begin(SCENE_GAMEPLAY)));
@@ -585,6 +585,7 @@ TEST(dialogue_scene_starts_the_stage_or_bad_script_and_resumes_main)
     m_SecondText = "\\e\\ga9\\k2\\#\\#";
     M_Load();
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    Input_Clear();
     fake_Assets.dialogue = m_Assets;
     fake_Assets.dialogue.bad[CHARACTER_REIMU] = m_Assets.stage[0][1];
     TestSession_Edit()->character = CHARACTER_REIMU;

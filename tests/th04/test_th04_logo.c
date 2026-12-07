@@ -2,6 +2,7 @@
 #include "tests/th04/th04_wait.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
+#include "th04/input.h"
 #include "th04/random.h"
 #include "th04/scenes/logo.h"
 
@@ -119,16 +120,16 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
 {
     LOGO_ASSETS assets;
     M_Load(&assets);
-    INPUT_FRAME latch = { .actions = GAME_KEY_Q, .focus = true };
+    Input_Set((INPUT_FRAME) { .actions = GAME_KEY_Q, .focus = true });
     INPUT_SAMPLE sample = {};
     TestWait_SetCount1(9);
-    CHECK(Result_Ignore(Logo_Begin(&assets, &latch)));
+    CHECK(Result_Ignore(Logo_Begin(&assets)));
     CHECK_EQ_INT(m_Loads, 1);
     CHECK_EQ_INT(m_Starts, 1);
     CHECK(!Logo_Update(&sample));
     CHECK_EQ_INT(g_WaitClock->count1, 9);
-    CHECK_EQ_INT(latch.actions, GAME_KEY_Q);
-    CHECK(latch.focus);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_Q);
+    CHECK(g_Input->focus);
     CHECK_EQ_INT(g_Random->seed, 1);
     CHECK_EQ_INT(g_Video->pages[1][0], 0);
     m_Measure = 1;
@@ -138,8 +139,8 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
     CHECK(!Logo_Update(&sample));
     CHECK_EQ_INT(g_WaitClock->count1, 0);
     CHECK_EQ_INT(m_Updates, 1);
-    CHECK_EQ_INT(latch.actions, 0);
-    CHECK(!latch.focus);
+    CHECK_EQ_INT(g_Input->actions, 0);
+    CHECK(!g_Input->focus);
     CHECK_EQ_INT(g_Random->seed, UINT32_C(0xbedc6c79));
     CHECK_EQ_INT(g_Video->visible_page, 1);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
@@ -150,7 +151,7 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
     sample.shot = true;
     CHECK(!Logo_Update(&sample));
     CHECK_EQ_INT(m_Queries, queries);
-    CHECK_EQ_INT(latch.actions, 0);
+    CHECK_EQ_INT(g_Input->actions, 0);
     CHECK_EQ_INT(m_Updates, 1);
     M_End(&assets);
 }
@@ -161,9 +162,9 @@ TEST(music_off_resets_count_and_raw_bank_palettes_wait_for_publication)
     M_Load(&assets);
     m_Audio.music = MUSIC_OFF;
     TestWait_SetCount1(400);
-    INPUT_FRAME latch = {};
+    Input_Clear();
     const INPUT_SAMPLE sample = {};
-    CHECK(Result_Ignore(Logo_Begin(&assets, &latch)));
+    CHECK(Result_Ignore(Logo_Begin(&assets)));
     CHECK(!Logo_Update(&sample));
     CHECK_EQ_INT(g_WaitClock->count1, 0);
     CHECK_EQ_INT(m_Queries, 0);
@@ -184,9 +185,9 @@ TEST(full_logo_and_early_or_late_skip_keep_original_wait_and_rng_counts)
         LOGO_ASSETS assets;
         M_Load(&assets);
         m_Audio.music = MUSIC_OFF;
-        INPUT_FRAME latch = {};
+        Input_Clear();
         INPUT_SAMPLE sample = { .shot = skip_edges[mode] == 0 };
-        CHECK(Result_Ignore(Logo_Begin(&assets, &latch)));
+        CHECK(Result_Ignore(Logo_Begin(&assets)));
         CHECK(!Logo_Update(&sample));
         unsigned edge = 0;
         bool complete = false;
@@ -222,17 +223,17 @@ TEST(failed_logo_song_needs_end_and_can_restart)
 {
     LOGO_ASSETS assets;
     M_Load(&assets);
-    INPUT_FRAME latch = { .actions = GAME_KEY_OK };
+    Input_Set((INPUT_FRAME) { .actions = GAME_KEY_OK });
     m_FailSong = true;
-    CHECK(!Result_Ignore(Logo_Begin(&assets, &latch)));
+    CHECK(!Result_Ignore(Logo_Begin(&assets)));
     CHECK_EQ_INT(m_Loads, 1);
     CHECK_EQ_INT(m_Starts, 0);
-    CHECK_EQ_INT(latch.actions, GAME_KEY_OK);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_OK);
     CHECK_EQ_INT(g_Random->seed, 1);
     Logo_End();
     m_FailSong = false;
     m_Loads = 0;
-    CHECK(Result_Ignore(Logo_Begin(&assets, &latch)));
+    CHECK(Result_Ignore(Logo_Begin(&assets)));
     CHECK_EQ_INT(m_Starts, 1);
     M_End(&assets);
 }

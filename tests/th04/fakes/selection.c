@@ -3,10 +3,10 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/th04_session.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 
 static SESSION *m_Session;
-static INPUT_FRAME *m_Input;
 static bool m_FailLoad;
 static bool m_Active;
 static bool m_Complete;
@@ -15,7 +15,6 @@ static bool m_Cancelled;
 void FakeSelection_Reset(void)
 {
     m_Session = nullptr;
-    m_Input = nullptr;
     m_FailLoad = m_Active = m_Complete = m_Cancelled = false;
 }
 
@@ -52,20 +51,19 @@ RESULT SelectionAssets_Load(
 
 void Selection_Begin(
     const SELECTION_ASSETS *assets, const SPRITE_BANK *portraits,
-    INPUT_FRAME *const input, const uint8_t cleared[2][5])
+    const uint8_t cleared[2][5])
 {
     CHECK(!m_Active);
     CHECK(FakeFonts_IsLoaded());
     CHECK_EQ_INT(g_Session->program, PROGRAM_OPENING);
     m_Session = TestSession_Edit();
-    m_Input = input;
     m_Active = true;
 }
 
 SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
 {
     CHECK(m_Active);
-    Input_Reset(m_Input, sample);
+    Input_Reset(sample);
     if (m_Complete && !m_Cancelled) {
         Session_ChooseSelection(CHARACTER_MARISA, SHOT_B);
     }
@@ -92,7 +90,7 @@ static void M_SceneUpdate(void)
     if (!IS_OK(g_SceneRun.result)) {
         return;
     }
-    const SELECTION_EVENTS result = Selection_Update(g_SceneRun.sample);
+    const SELECTION_EVENTS result = Selection_Update(g_InputSample);
     if (result.complete) {
         Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
     }
@@ -100,7 +98,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Selection_Begin(nullptr, nullptr, &g_SceneRun.input, nullptr);
+    Selection_Begin(nullptr, nullptr, nullptr);
     M_SceneUpdate();
     return OK;
 }

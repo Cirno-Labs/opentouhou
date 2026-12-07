@@ -6,6 +6,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene_run.h"
 
@@ -32,7 +33,6 @@ static struct {
     const TEXT_GLYPH *gaiji;
     const BFNT *numerals;
     const BFNT *labels;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
     SCORES_PHASE phase;
@@ -120,8 +120,8 @@ static void M_Fade(const SCORES_PHASE phase, const PALETTE_FADE_KIND kind)
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const SCORES_PHASE phase)
 {
-    Input_Reset(m_Scores.input, sample);
-    m_Scores.keys = m_Scores.input->actions;
+    Input_Reset(sample);
+    m_Scores.keys = g_Input->actions;
     Wait_Delay(&m_Scores.wait, 1);
     m_Scores.phase = phase;
 }
@@ -230,8 +230,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 void Scores_Begin(
     const SCORES_ASSETS *const assets, const PI_IMAGE *const menu_background,
     const TEXT_GLYPH gaiji[256], const BFNT *const numerals,
-    const BFNT *const labels, const uint8_t configured_rank,
-    INPUT_FRAME *const input)
+    const BFNT *const labels, const uint8_t configured_rank)
 {
     ASSERT(m_Scores.assets == nullptr);
     ASSERT(configured_rank < HIGH_SCORES_RANKS);
@@ -246,7 +245,6 @@ void Scores_Begin(
     m_Scores.numerals = numerals;
     m_Scores.labels = labels;
     m_Scores.configured_rank = configured_rank;
-    m_Scores.input = input;
 }
 
 RESULT Scores_Update(const INPUT_SAMPLE *const sample, bool *const complete)
@@ -271,8 +269,7 @@ static void M_SceneUpdate(void)
         return;
     }
     bool complete;
-    if (SceneRun_Check(Scores_Update(g_SceneRun.sample, &complete))
-        && complete) {
+    if (SceneRun_Check(Scores_Update(g_InputSample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
 }
@@ -282,8 +279,7 @@ static RESULT M_SceneBegin(const SCENE from)
     Scores_Begin(
         &g_Assets->scores, &g_Assets->opening.title.background,
         g_Assets->opening.gaiji, &g_Assets->opening.score_numerals,
-        &g_Assets->opening.score_labels, (uint8_t)g_Session->options.rank,
-        &g_SceneRun.input);
+        &g_Assets->opening.score_labels, (uint8_t)g_Session->options.rank);
     M_SceneUpdate();
     return OK;
 }

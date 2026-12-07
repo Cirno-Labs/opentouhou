@@ -18,7 +18,7 @@ typedef struct {
     SHOT_TYPE shot;
 } SELECTION_EVENTS;
 
-// Borrows assets, SL portraits and input until End. Copies
+// Borrows assets and SL portraits until End. Copies
 // clear flags. Requires Session_PrepareSelection and two 256 by 244 COLORS
 // portraits. Derives Extra from the prepared stage.
 // Starts with a closed input gate, matching enabled original sound effects.
@@ -26,7 +26,7 @@ typedef struct {
 // deterministic replacement requires release before the first action.
 void Selection_Begin(
     const SELECTION_ASSETS *assets, const SPRITE_BANK *portraits,
-    INPUT_FRAME *input, const uint8_t cleared[2][5]);
+    const uint8_t cleared[2][5]);
 
 // Drains ready work through the next original wait or completion. Samples
 // only at input requests and preserves the raw mask across page swaps.

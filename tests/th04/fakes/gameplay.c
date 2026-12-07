@@ -4,6 +4,7 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scene_run.h"
@@ -11,7 +12,6 @@
 
 static SESSION *m_Session;
 static const WAIT_CLOCK *m_Clock;
-static INPUT_FRAME *m_Input;
 static GAMEPLAY_EVENT m_Event;
 static PAUSE_RESULT m_Pause;
 static unsigned m_Resumes;
@@ -27,7 +27,6 @@ void FakeGameplay_Reset(void)
 {
     m_Session = nullptr;
     m_Clock = nullptr;
-    m_Input = nullptr;
     m_Event = GAMEPLAY_RUNNING;
     m_Pause = PAUSE_WAIT;
     m_Resumes = 0;
@@ -100,14 +99,13 @@ RESULT GameplayAssets_Load(
     return OK;
 }
 
-RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets, INPUT_FRAME *const input)
+RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets)
 {
     CHECK(!m_Active);
     CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
     CHECK(!g_WaitClock->active);
     m_Session = TestSession_Edit();
     m_Clock = g_WaitClock;
-    m_Input = input;
     m_Active = true;
     Wait_Begin(0);
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &g_Session->options));
@@ -178,7 +176,7 @@ void Gameplay_ResumeDialogue(void)
         || m_Event == GAMEPLAY_DIALOGUE_AFTER_BOSS
         || m_Event == GAMEPLAY_DIALOGUE_BAD_ENDING);
     m_DialogueResumes++;
-    m_DialogueInput = *m_Input;
+    m_DialogueInput = *g_Input;
     if (m_Event == GAMEPLAY_DIALOGUE_BAD_ENDING) {
         Session_PrepareEnding(END_SEQUENCE_BAD);
         m_Event = GAMEPLAY_ENDING;
@@ -202,7 +200,7 @@ void Gameplay_ResumeGameOver(void)
     CHECK(m_Active && !m_Pausing);
     CHECK_EQ_INT(m_Event, GAMEPLAY_GAME_OVER);
     m_GameOverResumes++;
-    m_GameOverInput = *m_Input;
+    m_GameOverInput = *g_Input;
     m_Event = GAMEPLAY_RUNNING;
 }
 
@@ -223,10 +221,9 @@ RESULT PauseAssets_Load(
     return OK;
 }
 
-void Pause_Begin(const PAUSE_ASSETS *assets, INPUT_FRAME *const input)
+void Pause_Begin(const PAUSE_ASSETS *assets)
 {
     CHECK(m_Active && !m_Pausing);
-    CHECK(input == m_Input);
     m_Pausing = true;
     m_Pause = PAUSE_WAIT;
 }
@@ -251,7 +248,7 @@ static void M_PauseUpdate(void)
     if (!IS_OK(g_SceneRun.result)) {
         return;
     }
-    const PAUSE_RESULT result = Pause_Update(g_SceneRun.sample);
+    const PAUSE_RESULT result = Pause_Update(g_InputSample);
     if (result != PAUSE_WAIT) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumePause(result == PAUSE_QUIT);
@@ -260,7 +257,7 @@ static void M_PauseUpdate(void)
 
 static RESULT M_PauseBegin(const SCENE from)
 {
-    Pause_Begin(nullptr, &g_SceneRun.input);
+    Pause_Begin(nullptr);
     M_PauseUpdate();
     return OK;
 }

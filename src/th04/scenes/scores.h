@@ -16,7 +16,7 @@
 void Scores_Begin(
     const SCORES_ASSETS *assets, const PI_IMAGE *menu_background,
     const TEXT_GLYPH gaiji[256], const BFNT *numerals, const BFNT *labels,
-    uint8_t configured_rank, INPUT_FRAME *input);
+    uint8_t configured_rank);
 
 // Drains ready work through the next original wait or completion. Loads
 // ranking sections through Saves; recreation may write the user score file.

@@ -14,12 +14,6 @@ bool SceneRun_Check(const RESULT result)
     return IS_OK(result);
 }
 
-void SceneRun_ClearInput(void)
-{
-    g_SceneRun.input.actions = 0;
-    g_SceneRun.input.focus = false;
-}
-
 void SceneRun_ClearVideo(void)
 {
     Video_ScrollUp(0);

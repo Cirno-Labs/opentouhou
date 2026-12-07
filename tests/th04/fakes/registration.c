@@ -6,6 +6,7 @@
 #include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/th04_session.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 
 static const SESSION *m_Session;
@@ -74,8 +75,7 @@ void RegistrationAssets_Free(
 }
 
 void Registration_Begin(
-    const REGISTRATION_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    INPUT_FRAME *input)
+    const REGISTRATION_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
     CHECK(!m_Active && !FakeGameplay_IsActive());
     CHECK(!FakeDialogue_IsActive() && !FakeGameOver_IsActive());
@@ -110,7 +110,7 @@ static void M_SceneUpdate(void)
 {
     bool complete;
     if (!IS_OK(g_SceneRun.result)
-        || !SceneRun_Check(Registration_Update(g_SceneRun.sample, &complete))
+        || !SceneRun_Check(Registration_Update(g_InputSample, &complete))
         || !complete) {
         return;
     }
@@ -126,7 +126,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Registration_Begin(nullptr, nullptr, &g_SceneRun.input);
+    Registration_Begin(nullptr, nullptr);
     M_SceneUpdate();
     return OK;
 }

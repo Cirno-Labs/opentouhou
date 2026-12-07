@@ -13,10 +13,10 @@
 void MusicRoom_BeginProcess(void);
 void MusicRoom_EndProcess(void);
 
-// Borrows assets and input until End. Preserves process-local track
+// Borrows assets until End. Preserves process-local track
 // and polygon motion across visits. Requires an active music-room process
 // and initialized sound, video, text RAM and palette.
-void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets, INPUT_FRAME *input);
+void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets);
 
 // Drains ready work through the next original wait or completion. Preserves
 // the control sample through comment animation and services no device clock.

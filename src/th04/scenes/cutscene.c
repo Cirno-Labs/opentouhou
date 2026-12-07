@@ -7,6 +7,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 
 #include "core/base/array.h"
@@ -51,7 +52,6 @@ static struct {
     const PI_IMAGE *picture;
     PI_IMAGE empty_picture;
     const TEXT_GLYPH *gaiji;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
     uint8_t background[4][3840];
@@ -126,7 +126,7 @@ static void M_BoxMask(const uint8_t mask)
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const CUT_PHASE phase)
 {
-    Input_Reset(m_Cutscene.input, sample);
+    Input_Reset(sample);
     Wait_Delay(&m_Cutscene.wait, 1);
     m_Cutscene.phase = phase;
 }
@@ -227,9 +227,8 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     FAIL_IF(
         m_Cutscene.cursor >= m_Cutscene.script->commands.count,
         "Cutscene ended without a stop command");
-    Input_Reset(m_Cutscene.input, sample);
-    m_Cutscene.fast_forward =
-        (m_Cutscene.input->actions & GAME_KEY_CANCEL) != 0;
+    Input_Reset(sample);
+    m_Cutscene.fast_forward = (g_Input->actions & GAME_KEY_CANCEL) != 0;
     m_Cutscene.command =
         &m_Cutscene.script->commands.items[m_Cutscene.cursor++];
     const CUT_COMMAND *const command = m_Cutscene.command;
@@ -446,8 +445,8 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case CUT_RELEASE:
         case CUT_PRESS: {
-            Input_Accumulate(m_Cutscene.input, sample);
-            const bool pressed = m_Cutscene.input->actions != 0;
+            Input_Accumulate(sample);
+            const bool pressed = g_Input->actions != 0;
             if (m_Cutscene.phase == CUT_RELEASE) {
                 if (pressed) {
                     M_Poll(sample, CUT_RELEASE);
@@ -524,8 +523,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 void Cutscene_Begin(
-    const CUTSCENE_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    INPUT_FRAME *const input)
+    const CUTSCENE_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Cutscene.assets == nullptr && assets->data != nullptr);
@@ -537,7 +535,6 @@ void Cutscene_Begin(
         &assets->data->scripts[session->character][session->shot]
                               [session->ending_type - '0'];
     m_Cutscene.gaiji = gaiji;
-    m_Cutscene.input = input;
     m_Cutscene.picture = &m_Cutscene.empty_picture;
     m_Cutscene.x = 80;
     m_Cutscene.y = 320;
@@ -569,16 +566,14 @@ static void M_SceneUpdate(void)
         return;
     }
     bool complete;
-    if (SceneRun_Check(Cutscene_Update(g_SceneRun.sample, &complete))
-        && complete) {
+    if (SceneRun_Check(Cutscene_Update(g_InputSample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
     }
 }
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Cutscene_Begin(
-        &g_Assets->cutscene, g_Assets->opening.gaiji, &g_SceneRun.input);
+    Cutscene_Begin(&g_Assets->cutscene, g_Assets->opening.gaiji);
     M_SceneUpdate();
     return OK;
 }

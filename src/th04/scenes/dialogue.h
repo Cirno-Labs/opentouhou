@@ -9,10 +9,10 @@
 
 #include "core/vfs.h"
 
-// Starts fresh MAIN dialogue state. Borrows assets and the
-// shared input latch until End. Requires active Gameplay and text services.
+// Starts fresh MAIN dialogue state. Borrows assets until End.
+// Requires active Gameplay and text services.
 // Performs no input polling or asset I/O.
-void Dialogue_Begin(const DIALOGUE_ASSETS *assets, INPUT_FRAME *input);
+void Dialogue_Begin(const DIALOGUE_ASSETS *assets);
 
 // Starts one dialogue call on the displayed page. Resumes the current script
 // cursor when reused; replacing it discards that cursor. Retains text cursor,

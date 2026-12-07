@@ -8,10 +8,9 @@
 
 #include "core/vfs.h"
 
-// Borrows assets and input until End. Preserves
+// Borrows assets until End. Preserves
 // inherited text RAM and font state. The parent owns Extra's entry tone.
-void Congratulations_Begin(
-    const CONGRATULATIONS_ASSETS *assets, INPUT_FRAME *input);
+void Congratulations_Begin(const CONGRATULATIONS_ASSETS *assets);
 
 // Drains the picture, fade and paired release/press wait. Returns sticky
 // completion after the final blackout. Services no device clock.

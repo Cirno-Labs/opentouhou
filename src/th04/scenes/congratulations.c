@@ -6,6 +6,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 
 #include "core/base/assert.h"
@@ -27,14 +28,12 @@ typedef enum {
 static struct {
     const CONGRATULATIONS_ASSETS *assets;
     const PI_IMAGE *picture;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
     CONGRATULATIONS_PHASE phase;
 } m_Congratulations;
 
-void Congratulations_Begin(
-    const CONGRATULATIONS_ASSETS *const assets, INPUT_FRAME *const input)
+void Congratulations_Begin(const CONGRATULATIONS_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Congratulations.assets == nullptr && assets->data != nullptr);
@@ -46,7 +45,6 @@ void Congratulations_Begin(
     m_Congratulations.assets = assets;
     m_Congratulations.picture =
         &assets->data->pictures[session->character][rank];
-    m_Congratulations.input = input;
 }
 
 bool Congratulations_Update(const INPUT_SAMPLE *const sample)
@@ -75,7 +73,7 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
             break;
         case CONGRATULATIONS_RELEASE_POLL:
         case CONGRATULATIONS_PRESS_POLL:
-            Input_Reset(m_Congratulations.input, sample);
+            Input_Reset(sample);
             m_Congratulations.phase =
                 m_Congratulations.phase == CONGRATULATIONS_RELEASE_POLL
                 ? CONGRATULATIONS_RELEASE_SENSE
@@ -83,14 +81,14 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
             Wait_Delay(&m_Congratulations.wait, 1);
             return false;
         case CONGRATULATIONS_RELEASE_SENSE:
-            Input_Accumulate(m_Congratulations.input, sample);
-            m_Congratulations.phase = m_Congratulations.input->actions == 0
+            Input_Accumulate(sample);
+            m_Congratulations.phase = g_Input->actions == 0
                 ? CONGRATULATIONS_PRESS_POLL
                 : CONGRATULATIONS_RELEASE_POLL;
             break;
         case CONGRATULATIONS_PRESS_SENSE:
-            Input_Accumulate(m_Congratulations.input, sample);
-            if (m_Congratulations.input->actions == 0) {
+            Input_Accumulate(sample);
+            if (g_Input->actions == 0) {
                 m_Congratulations.phase = CONGRATULATIONS_PRESS_POLL;
             } else {
                 Palette_BeginFade(
@@ -117,8 +115,7 @@ void Congratulations_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)
-        || !Congratulations_Update(g_SceneRun.sample)) {
+    if (!IS_OK(g_SceneRun.result) || !Congratulations_Update(g_InputSample)) {
         return;
     }
     if (g_Session->end_sequence == END_SEQUENCE_EXTRA) {
@@ -131,7 +128,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Congratulations_Begin(&g_Assets->congratulations, &g_SceneRun.input);
+    Congratulations_Begin(&g_Assets->congratulations);
     M_SceneUpdate();
     return OK;
 }

@@ -270,14 +270,14 @@ TEST(fresh_main_clears_selection_or_attract_input_before_startup)
         const INPUT_SAMPLE held = { .ok = true, .focus = true };
         CHECK(M_Tick(&held));
         if (actions[i] != OPENING_DEMO) {
-            CHECK_EQ_INT(g_SceneRun.input.actions, GAME_KEY_OK);
-            CHECK(g_SceneRun.input.focus);
+            CHECK_EQ_INT(g_Input->actions, GAME_KEY_OK);
+            CHECK(g_Input->focus);
             FakeSelection_Complete(false);
             CHECK(M_Tick(&held));
         }
         CHECK(FakeGameplay_IsActive());
-        CHECK_EQ_INT(g_SceneRun.input.actions, 0);
-        CHECK(!g_SceneRun.input.focus);
+        CHECK_EQ_INT(g_Input->actions, 0);
+        CHECK(!g_Input->focus);
         g_GameDesc.shutdown();
         NullShell_CloseFiles();
     }
@@ -617,8 +617,8 @@ TEST(game_over_refusal_replaces_main_then_delays_registration)
     SESSION session = FakeGameplay_GetSession();
     CHECK_EQ_INT(session.program, PROGRAM_ENDING);
     CHECK_EQ_INT(session.end_sequence, END_SEQUENCE_SCORE);
-    CHECK_EQ_INT(g_SceneRun.input.actions, 0);
-    CHECK(!g_SceneRun.input.focus);
+    CHECK_EQ_INT(g_Input->actions, 0);
+    CHECK(!g_Input->focus);
     CHECK_EQ_INT(session.statistics.frames, 123);
     CHECK_EQ_INT(session.score[2], 4);
     for (unsigned frame = 0; frame < 130 && !FakeRegistration_IsActive();
@@ -736,17 +736,17 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
             CHECK(M_Tick(&sample));
             FakeGameplay_Request(GAMEPLAY_RETURN_OPENING);
         }
-        g_SceneRun.input = (INPUT_FRAME) {
+        Input_Set((INPUT_FRAME) {
             .actions = GAME_KEY_OK | GAME_KEY_LEFT,
             .focus = true,
-        };
+        });
         // Stop at OP Begin, before the fake samples its own startup key.
         FakeOpening_Fail(FAKE_OPENING_BEGIN);
         const INPUT_SAMPLE held = { .ok = true, .focus = true };
         CHECK(!M_Tick(&held));
         CHECK_EQ_INT(g_Session->program, PROGRAM_OPENING);
-        CHECK_EQ_INT(g_SceneRun.input.actions, 0);
-        CHECK(!g_SceneRun.input.focus);
+        CHECK_EQ_INT(g_Input->actions, 0);
+        CHECK(!g_Input->focus);
         g_GameDesc.shutdown();
         NullShell_CloseFiles();
     }

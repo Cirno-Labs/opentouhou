@@ -7,6 +7,7 @@
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/random.h"
 #include "th04/scene_run.h"
 
@@ -50,7 +51,6 @@ static struct {
 
 static struct {
     const MUSIC_ROOM_ASSETS *assets;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
     MUSIC_PHASE phase;
@@ -179,8 +179,8 @@ static void M_AfterControls(void)
 
 static void M_Controls(const INPUT_SAMPLE *const sample)
 {
-    Input_Reset(m_Music.input, sample);
-    m_Music.keys = m_Music.input->actions;
+    Input_Reset(sample);
+    m_Music.keys = g_Input->actions;
     if ((m_Music.keys & GAME_KEY_UP) != 0) {
         M_Track(m_Music.selected, 5);
         m_Music.selected =
@@ -237,8 +237,8 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case MUSIC_ENTRY_RELEASE:
         case MUSIC_EXIT_RELEASE:
-            Input_Reset(m_Music.input, sample);
-            if (m_Music.input->actions != 0) {
+            Input_Reset(sample);
+            if (g_Input->actions != 0) {
                 M_Animate(m_Music.phase);
             } else if (m_Music.phase == MUSIC_ENTRY_RELEASE) {
                 m_Music.phase = MUSIC_CONTROLS;
@@ -305,13 +305,11 @@ void MusicRoom_EndProcess(void)
     memset(&m_Process, 0, sizeof(m_Process));
 }
 
-void MusicRoom_Begin(
-    const MUSIC_ROOM_ASSETS *const assets, INPUT_FRAME *const input)
+void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *const assets)
 {
     ASSERT(m_Music.assets == nullptr && m_Process.active);
     memset(&m_Music, 0, sizeof(m_Music));
     m_Music.assets = assets;
-    m_Music.input = input;
     m_Music.selected = m_Process.playing;
     m_Music.page = 1;
     Text_Clear(TEXT_WHITE);
@@ -357,7 +355,7 @@ static void M_SceneUpdate(void)
         return;
     }
     bool complete;
-    if (SceneRun_Check(MusicRoom_Update(g_SceneRun.sample, &complete))
+    if (SceneRun_Check(MusicRoom_Update(g_InputSample, &complete))
         && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
@@ -365,7 +363,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    MusicRoom_Begin(&g_Assets->music, &g_SceneRun.input);
+    MusicRoom_Begin(&g_Assets->music);
     M_SceneUpdate();
     return OK;
 }

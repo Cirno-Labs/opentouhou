@@ -130,6 +130,7 @@ static void M_Shutdown(void)
     }
     Result_Ignore(g_SceneRun.result);
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    Input_Clear();
     memset(&m_Assets, 0, sizeof(m_Assets));
     memset(&m_Arena, 0, sizeof(m_Arena));
     memset(&m_Program, 0, sizeof(m_Program));
@@ -235,7 +236,7 @@ static bool M_Moved(const SCENE_STACK *const before)
 
 static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
 {
-    g_SceneRun.sample = sample;
+    Input_Store(sample);
     while (true) {
         const SCENE_STACK before = *g_SceneStack;
         if (IS_OK(g_SceneRun.result)) {
@@ -322,7 +323,7 @@ void Program_GetView(PROGRAM_VIEW *const out)
         return;
     }
     out->session = *g_Session;
-    out->input = g_SceneRun.input;
+    out->input = *g_Input;
     out->count1 = g_WaitClock->count1;
     out->count2 = g_WaitClock->count2;
     out->random = *g_Random;

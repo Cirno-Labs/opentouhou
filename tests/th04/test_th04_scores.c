@@ -5,6 +5,7 @@
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene_run.h"
 #include "th04/scenes/scores.h"
@@ -15,7 +16,6 @@ typedef struct {
     BFNT numerals;
     BFNT labels;
     TEXT_GLYPH gaiji[256];
-    INPUT_FRAME input;
 } FIXTURE;
 
 static HIGH_SCORES m_Scores;
@@ -125,8 +125,7 @@ static void M_Init(FIXTURE *const f, const uint8_t rank)
 {
     M_Prepare(f);
     Scores_Begin(
-        &f->assets, &f->menu, f->gaiji, &f->numerals, &f->labels, rank,
-        &f->input);
+        &f->assets, &f->menu, f->gaiji, &f->numerals, &f->labels, rank);
 }
 
 static bool M_Step(FIXTURE *const f, unsigned edges, const INPUT_SAMPLE sample)
@@ -227,13 +226,12 @@ TEST(song_and_name_failures_stop_updates_until_end)
 
 static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
 {
-    g_SceneRun.sample = &sample;
+    Input_Store(&sample);
     g_SceneScores.update();
     for (unsigned i = 0; i < edges; i++) {
         Wait_VSync();
         g_SceneScores.update();
     }
-    g_SceneRun.sample = nullptr;
 }
 
 TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
@@ -241,6 +239,7 @@ TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
     FIXTURE f;
     M_Prepare(&f);
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    Input_Clear();
     TestSession_Edit()->options.rank = 2;
     fake_Assets.scores = f.assets;
     fake_Assets.opening.title.background = f.menu;
@@ -249,14 +248,14 @@ TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
     fake_Assets.opening.score_labels = f.labels;
     fake_Scene = (FAKE_SCENE) {};
     const INPUT_SAMPLE clear = {};
-    g_SceneRun.sample = &clear;
+    Input_Store(&clear);
     CHECK(Result_Ignore(g_SceneScores.begin(SCENE_OPENING)));
     M_SceneStep(35, (INPUT_SAMPLE) {});
     CHECK_EQ_INT(m_RankCount, 1);
     CHECK_EQ_INT(m_Ranks[0], 2);
     M_SceneStep(36, (INPUT_SAMPLE) { .ok = true });
     CHECK_EQ_INT(fake_Scene.notifies, 0);
-    CHECK(g_SceneRun.input.actions & GAME_KEY_OK);
+    CHECK(g_Input->actions & GAME_KEY_OK);
     for (unsigned i = 0; i < 8 && fake_Scene.notifies == 0; i++) {
         M_SceneStep(1, (INPUT_SAMPLE) {});
     }

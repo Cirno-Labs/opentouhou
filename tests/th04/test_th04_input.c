@@ -17,19 +17,18 @@ TEST(diagonals_use_th04_bits_without_normalizing_directions)
 TEST(action_latch_accumulates_but_focus_is_a_fresh_sample)
 {
     INPUT_SAMPLE sample = { .shot = true, .focus = true };
-    INPUT_FRAME latch;
-    Input_Reset(&latch, &sample);
-    CHECK_EQ_INT(latch.actions, GAME_KEY_SHOT);
-    CHECK(latch.focus);
+    Input_Reset(&sample);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_SHOT);
+    CHECK(g_Input->focus);
     sample.shot = sample.focus = false;
     sample.bomb = sample.q = true;
-    Input_Accumulate(&latch, &sample);
-    CHECK_EQ_INT(latch.actions, 0x4030);
-    CHECK(!latch.focus);
+    Input_Accumulate(&sample);
+    CHECK_EQ_INT(g_Input->actions, 0x4030);
+    CHECK(!g_Input->focus);
     sample.bomb = sample.q = false;
-    Input_Reset(&latch, &sample);
-    CHECK_EQ_INT(latch.actions, 0);
-    CHECK(!latch.focus);
+    Input_Reset(&sample);
+    CHECK_EQ_INT(g_Input->actions, 0);
+    CHECK(!g_Input->focus);
 }
 
 TEST(native_controls_keep_original_shot_bomb_quit_and_diagonal_domains)

@@ -1,5 +1,13 @@
 #include "th04/input.h"
 
+#include <string.h>
+
+static INPUT_FRAME m_Latch;
+static INPUT_SAMPLE m_Sample;
+
+const INPUT_FRAME *const g_Input = &m_Latch;
+const INPUT_SAMPLE *const g_InputSample = &m_Sample;
+
 static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(INPUT_SAMPLE, up, "up, keypad_8", nullptr, nullptr),
     INPUT_BUTTON(INPUT_SAMPLE, down, "down, keypad_2", nullptr, nullptr),
@@ -58,15 +66,29 @@ INPUT_FRAME Input_Sense(const INPUT_SAMPLE *const sample)
     };
 }
 
-void Input_Reset(INPUT_FRAME *const latch, const INPUT_SAMPLE *const sample)
+void Input_Store(const INPUT_SAMPLE *const sample)
 {
-    *latch = Input_Sense(sample);
+    m_Sample = *sample;
 }
 
-void Input_Accumulate(
-    INPUT_FRAME *const latch, const INPUT_SAMPLE *const sample)
+void Input_Reset(const INPUT_SAMPLE *const sample)
+{
+    m_Latch = Input_Sense(sample);
+}
+
+void Input_Accumulate(const INPUT_SAMPLE *const sample)
 {
     const INPUT_FRAME sensed = Input_Sense(sample);
-    latch->actions |= sensed.actions;
-    latch->focus = sensed.focus;
+    m_Latch.actions |= sensed.actions;
+    m_Latch.focus = sensed.focus;
+}
+
+void Input_Set(const INPUT_FRAME frame)
+{
+    m_Latch = frame;
+}
+
+void Input_Clear(void)
+{
+    memset(&m_Latch, 0, sizeof(m_Latch));
 }
