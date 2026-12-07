@@ -1,5 +1,6 @@
 #include "th03/program.h"
 
+#include "th03/assets/loaders/cutscene.h"
 #include "th03/assets/loaders/data.h"
 #include "th03/assets/loaders/fonts.h"
 #include "th03/assets/loaders/gameplay.h"
@@ -7,7 +8,6 @@
 #include "th03/assets/loaders/saves.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
-#include "th03/cutscene.h"
 #include "th03/display/present.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -110,7 +110,7 @@ static RESULT M_Init(void)
     MUST(GameOverAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.game_over));
-    MUST(Cutscene_Load(
+    MUST(CutsceneAssets_Load(
         Shell_GetFiles(), &m_Font, m_Assets.title.gaiji,
         Arena_Allocator(&m_Arena), &m_Assets.cutscenes));
     MUST(EndingAssets_Load(
