@@ -4,7 +4,7 @@
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
-#include "th04/program.h"
+#include "th04/gameplay.h"
 #include "th04/saves.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
@@ -19,13 +19,15 @@
 #include "th04/scenes/staff_roll.h"
 #include "th04/scenes/verdict.h"
 
+SCENE_RUN g_SceneRun;
+
 static bool M_Check(const RESULT result)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         Result_Ignore(result);
         return false;
     }
-    g_Program.run.result = result;
+    g_SceneRun.result = result;
     return IS_OK(result);
 }
 
@@ -33,8 +35,8 @@ static bool M_Check(const RESULT result)
 // share this latch; only a process replacement clears it before startup.
 static void M_ClearInput(void)
 {
-    g_Program.run.input.actions = 0;
-    g_Program.run.input.focus = false;
+    g_SceneRun.input.actions = 0;
+    g_SceneRun.input.focus = false;
 }
 
 static void M_ClearVideo(void)
@@ -50,15 +52,15 @@ static void M_ClearVideo(void)
 static void M_EndMain(void)
 {
     Dialogue_End();
-    g_Program.run.dialogue_started = false;
+    g_SceneRun.dialogue_started = false;
     Gameplay_End();
-    g_Program.run.gameplay_started = false;
+    g_SceneRun.gameplay_started = false;
 }
 
 static void M_OpeningUpdate(void)
 {
-    if (IS_OK(g_Program.run.result)) {
-        M_Check(Opening_Update(g_Program.run.sample));
+    if (IS_OK(g_SceneRun.result)) {
+        M_Check(Opening_Update(g_SceneRun.sample));
     }
 }
 
@@ -66,15 +68,15 @@ static RESULT M_OpeningBegin(const SCENE from)
 {
     M_ClearInput();
     if (from != SCENE_NONE) {
-        if (g_Program.run.gameplay_started) {
+        if (g_SceneRun.gameplay_started) {
             M_EndMain();
             Session_ReturnToOpening(
-                &g_Program.run.session, &g_Program.run.statistics);
+                &g_SceneRun.session, &g_SceneRun.statistics);
         } else {
             Saves_EndProcess();
             Audio_EndProcess();
-            g_Program.run.ending_started = false;
-            Session_EndEnding(&g_Program.run.session);
+            g_SceneRun.ending_started = false;
+            Session_EndEnding(&g_SceneRun.session);
         }
         M_ClearVideo();
         if (from != SCENE_GAMEPLAY) {
@@ -82,17 +84,17 @@ static RESULT M_OpeningBegin(const SCENE from)
         }
         Palette_Init();
         Palette_Show();
-        Wait_Begin(&g_Program.run.clock, 0);
+        Wait_Begin(&g_SceneRun.clock, 0);
     }
-    g_Program.run.opening_started = true;
+    g_SceneRun.opening_started = true;
     if (!M_Check(Opening_Begin(
-            &g_Assets->opening, &g_Program.run.session, &g_Program.run.clock,
-            &g_Program.run.input))) {
+            &g_Assets->opening, &g_SceneRun.session, &g_SceneRun.clock,
+            &g_SceneRun.input))) {
         return OK;
     }
     MusicRoom_BeginProcess();
-    g_Program.run.music_process_started = true;
-    if (g_Program.run.sample != nullptr) {
+    g_SceneRun.music_process_started = true;
+    if (g_SceneRun.sample != nullptr) {
         M_OpeningUpdate();
     }
     return OK;
@@ -101,21 +103,21 @@ static RESULT M_OpeningBegin(const SCENE from)
 static void M_OpeningEnd(const SCENE next)
 {
     MusicRoom_EndProcess();
-    g_Program.run.music_process_started = false;
-    if (next == SCENE_GAMEPLAY && !g_Program.run.session.demo_prepared) {
+    g_SceneRun.music_process_started = false;
+    if (next == SCENE_GAMEPLAY && !g_SceneRun.session.demo_prepared) {
         Audio_FadeSong(10);
     }
     Opening_End();
-    g_Program.run.opening_started = false;
-    Wait_End(&g_Program.run.clock);
+    g_SceneRun.opening_started = false;
+    Wait_End(&g_SceneRun.clock);
 }
 
 static void M_SelectionUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
-    const SELECTION_EVENTS result = Selection_Update(g_Program.run.sample);
+    const SELECTION_EVENTS result = Selection_Update(g_SceneRun.sample);
     if (result.complete) {
         if (result.cancelled) {
             Scene_Notify(SCENE_EVENT_DONE);
@@ -130,7 +132,7 @@ static RESULT M_SelectionBegin(const SCENE from)
 {
     Selection_Begin(
         &g_Assets->selection, &g_Assets->opening.menu.picture,
-        &g_Program.run.session, &g_Program.run.clock, &g_Program.run.input,
+        &g_SceneRun.session, &g_SceneRun.clock, &g_SceneRun.input,
         g_HighScores->cleared);
     M_SelectionUpdate();
     return OK;
@@ -143,11 +145,11 @@ static void M_SelectionEnd(const SCENE next)
 
 static void M_ScoresUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
     bool complete;
-    if (M_Check(Scores_Update(g_Program.run.sample, &complete)) && complete) {
+    if (M_Check(Scores_Update(g_SceneRun.sample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
         Opening_Return();
     }
@@ -159,8 +161,8 @@ static RESULT M_ScoresBegin(const SCENE from)
         &g_Assets->scores, &g_Assets->opening.title.background,
         g_Assets->opening.gaiji, &g_Assets->opening.score_numerals,
         &g_Assets->opening.score_labels,
-        (uint8_t)g_Program.run.session.options.rank, &g_Program.run.clock,
-        &g_Program.run.input);
+        (uint8_t)g_SceneRun.session.options.rank, &g_SceneRun.clock,
+        &g_SceneRun.input);
     M_ScoresUpdate();
     return OK;
 }
@@ -172,12 +174,11 @@ static void M_ScoresEnd(const SCENE next)
 
 static void M_MusicUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
     bool complete;
-    if (M_Check(MusicRoom_Update(g_Program.run.sample, &complete))
-        && complete) {
+    if (M_Check(MusicRoom_Update(g_SceneRun.sample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
         Opening_Return();
     }
@@ -185,8 +186,7 @@ static void M_MusicUpdate(void)
 
 static RESULT M_MusicBegin(const SCENE from)
 {
-    MusicRoom_Begin(
-        &g_Assets->music, &g_Program.run.clock, &g_Program.run.input);
+    MusicRoom_Begin(&g_Assets->music, &g_SceneRun.clock, &g_SceneRun.input);
     M_MusicUpdate();
     return OK;
 }
@@ -198,15 +198,15 @@ static void M_MusicEnd(const SCENE next)
 
 static void M_GameplayUpdate(void)
 {
-    if (IS_OK(g_Program.run.result)) {
-        M_Check(Gameplay_Update(g_Program.run.sample));
+    if (IS_OK(g_SceneRun.result)) {
+        M_Check(Gameplay_Update(g_SceneRun.sample));
     }
 }
 
 static RESULT M_GameplayBegin(const SCENE from)
 {
     M_ClearInput();
-    SESSION *const session = &g_Program.run.session;
+    SESSION *const session = &g_SceneRun.session;
     if (session->demo_prepared) {
         Session_BeginDemo(session);
     } else if (session->stage == STAGE_EXTRA) {
@@ -214,30 +214,29 @@ static RESULT M_GameplayBegin(const SCENE from)
     } else {
         Session_BeginNormal(session, session->character, session->shot);
     }
-    g_Program.run.gameplay_started = true;
+    g_SceneRun.gameplay_started = true;
     if (!M_Check(Gameplay_Begin(
-            &g_Assets->gameplay, session, &g_Program.run.clock,
-            &g_Program.run.input))) {
+            &g_Assets->gameplay, session, &g_SceneRun.clock,
+            &g_SceneRun.input))) {
         return OK;
     }
-    Dialogue_Begin(
-        &g_Assets->dialogue, &g_Program.run.clock, &g_Program.run.input);
-    g_Program.run.dialogue_started = true;
+    Dialogue_Begin(&g_Assets->dialogue, &g_SceneRun.clock, &g_SceneRun.input);
+    g_SceneRun.dialogue_started = true;
     M_GameplayUpdate();
     return OK;
 }
 
 static void M_GameplayEnd(const SCENE next)
 {
-    Gameplay_GetStatistics(&g_Program.run.statistics);
+    Gameplay_GetStatistics(&g_SceneRun.statistics);
 }
 
 static void M_PauseUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
-    const PAUSE_RESULT result = Pause_Update(g_Program.run.sample);
+    const PAUSE_RESULT result = Pause_Update(g_SceneRun.sample);
     if (result != PAUSE_WAIT) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumePause(result == PAUSE_QUIT);
@@ -246,7 +245,7 @@ static void M_PauseUpdate(void)
 
 static RESULT M_PauseBegin(const SCENE from)
 {
-    Pause_Begin(&g_Assets->pause, &g_Program.run.clock, &g_Program.run.input);
+    Pause_Begin(&g_Assets->pause, &g_SceneRun.clock, &g_SceneRun.input);
     M_PauseUpdate();
     return OK;
 }
@@ -258,11 +257,11 @@ static void M_PauseEnd(const SCENE next)
 
 static void M_DialogueUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
     bool complete;
-    if (M_Check(Dialogue_Update(g_Program.run.sample, &complete)) && complete) {
+    if (M_Check(Dialogue_Update(g_SceneRun.sample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumeDialogue();
     }
@@ -270,7 +269,7 @@ static void M_DialogueUpdate(void)
 
 static RESULT M_DialogueBegin(const SCENE from)
 {
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = &g_SceneRun.session;
     Dialogue_Start(
         Scene_GetTop() == SCENE_DIALOGUE_BAD
             ? g_Assets->dialogue.bad[session->character]
@@ -281,18 +280,18 @@ static RESULT M_DialogueBegin(const SCENE from)
 
 static void M_GameOverUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
     GAME_OVER_RESULT result;
-    if (!M_Check(GameOver_Update(g_Program.run.sample, &result))) {
+    if (!M_Check(GameOver_Update(g_SceneRun.sample, &result))) {
         return;
     }
     if (result == GAME_OVER_CONTINUE) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumeGameOver();
     } else if (result == GAME_OVER_BAD_ENDING) {
-        Session_PrepareEnding(&g_Program.run.session, END_SEQUENCE_BAD);
+        Session_PrepareEnding(&g_SceneRun.session, END_SEQUENCE_BAD);
         Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
     } else if (result == GAME_OVER_SCORE) {
         Scene_Notify(SCENE_EVENT_OPEN_MAINE);
@@ -301,10 +300,10 @@ static void M_GameOverUpdate(void)
 
 static RESULT M_GameOverBegin(const SCENE from)
 {
-    g_Program.run.game_over_started = true;
+    g_SceneRun.game_over_started = true;
     GameOver_Begin(
-        &g_Assets->game_over, &g_Program.run.session, &g_Program.run.clock,
-        &g_Program.run.input);
+        &g_Assets->game_over, &g_SceneRun.session, &g_SceneRun.clock,
+        &g_SceneRun.input);
     M_GameOverUpdate();
     return OK;
 }
@@ -312,12 +311,12 @@ static RESULT M_GameOverBegin(const SCENE from)
 static void M_GameOverEnd(const SCENE next)
 {
     GameOver_End();
-    g_Program.run.game_over_started = false;
+    g_SceneRun.game_over_started = false;
 }
 
 static void M_MainFadeUpdate(void)
 {
-    if (Palette_UpdateFade(&g_Program.run.main_fade, &g_Program.run.clock)) {
+    if (Palette_UpdateFade(&g_SceneRun.main_fade, &g_SceneRun.clock)) {
         Scene_Notify(SCENE_EVENT_OPEN_MAINE);
     }
 }
@@ -326,7 +325,7 @@ static RESULT M_MainFadeBegin(const SCENE from)
 {
     Audio_FadeSong(4);
     Palette_BeginFade(
-        &g_Program.run.main_fade, &g_Program.run.clock, PALETTE_BLACK_OUT, 16);
+        &g_SceneRun.main_fade, &g_SceneRun.clock, PALETTE_BLACK_OUT, 16);
     M_MainFadeUpdate();
     return OK;
 }
@@ -338,18 +337,18 @@ static RESULT M_MaineBegin(const SCENE from)
     M_ClearVideo();
     Text_Clear(0);
     Session_EndGameplay(
-        &g_Program.run.session, &g_Program.run.statistics,
-        g_Program.run.session.end_sequence);
+        &g_SceneRun.session, &g_SceneRun.statistics,
+        g_SceneRun.session.end_sequence);
     Palette_Init();
-    Wait_Begin(&g_Program.run.clock, 0);
+    Wait_Begin(&g_SceneRun.clock, 0);
     Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
-    if (!M_Check(Audio_BeginProcess(
-            PROGRAM_ENDING, &g_Program.run.session.options))) {
+    if (!M_Check(
+            Audio_BeginProcess(PROGRAM_ENDING, &g_SceneRun.session.options))) {
         return OK;
     }
     Saves_BeginProcess(PROGRAM_ENDING);
-    g_Program.run.ending_started = true;
-    const END_SEQUENCE sequence = g_Program.run.session.end_sequence;
+    g_SceneRun.ending_started = true;
+    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
     Scene_Notify(
         sequence == END_SEQUENCE_SCORE || sequence == END_SEQUENCE_EXTRA
             ? SCENE_EVENT_OPEN_REGISTRATION_DELAY
@@ -359,28 +358,28 @@ static RESULT M_MaineBegin(const SCENE from)
 
 static void M_RegistrationDelayUpdate(void)
 {
-    if (Wait_IsReady(&g_Program.run.registration_wait, &g_Program.run.clock)) {
+    if (Wait_IsReady(&g_SceneRun.registration_wait, &g_SceneRun.clock)) {
         Scene_Notify(SCENE_EVENT_OPEN_REGISTRATION);
     }
 }
 
 static RESULT M_RegistrationDelayBegin(const SCENE from)
 {
-    Wait_Delay(&g_Program.run.registration_wait, &g_Program.run.clock, 100);
+    Wait_Delay(&g_SceneRun.registration_wait, &g_SceneRun.clock, 100);
     return OK;
 }
 
 static void M_RegistrationUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
     bool complete;
-    if (!M_Check(Registration_Update(g_Program.run.sample, &complete))
+    if (!M_Check(Registration_Update(g_SceneRun.sample, &complete))
         || !complete) {
         return;
     }
-    const END_SEQUENCE sequence = g_Program.run.session.end_sequence;
+    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
     if (sequence == END_SEQUENCE_EXTRA) {
         Palette_SetTone(0);
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
@@ -395,8 +394,8 @@ static void M_RegistrationUpdate(void)
 static RESULT M_RegistrationBegin(const SCENE from)
 {
     Registration_Begin(
-        &g_Assets->registration, &g_Program.run.session,
-        g_Assets->opening.gaiji, &g_Program.run.clock, &g_Program.run.input);
+        &g_Assets->registration, &g_SceneRun.session, g_Assets->opening.gaiji,
+        &g_SceneRun.clock, &g_SceneRun.input);
     M_RegistrationUpdate();
     return OK;
 }
@@ -408,11 +407,11 @@ static void M_RegistrationEnd(const SCENE next)
 
 static void M_CutsceneUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
     bool complete;
-    if (M_Check(Cutscene_Update(g_Program.run.sample, &complete)) && complete) {
+    if (M_Check(Cutscene_Update(g_SceneRun.sample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
     }
 }
@@ -420,8 +419,8 @@ static void M_CutsceneUpdate(void)
 static RESULT M_CutsceneBegin(const SCENE from)
 {
     Cutscene_Begin(
-        &g_Assets->cutscene, &g_Program.run.session, g_Assets->opening.gaiji,
-        &g_Program.run.clock, &g_Program.run.input);
+        &g_Assets->cutscene, &g_SceneRun.session, g_Assets->opening.gaiji,
+        &g_SceneRun.clock, &g_SceneRun.input);
     M_CutsceneUpdate();
     return OK;
 }
@@ -433,7 +432,7 @@ static void M_CutsceneEnd(const SCENE next)
 
 static void M_StaffRollUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)) {
+    if (!IS_OK(g_SceneRun.result)) {
         return;
     }
     bool complete;
@@ -444,7 +443,7 @@ static void M_StaffRollUpdate(void)
 
 static RESULT M_StaffRollBegin(const SCENE from)
 {
-    StaffRoll_Begin(&g_Assets->staff_roll, &g_Program.run.clock);
+    StaffRoll_Begin(&g_Assets->staff_roll, &g_SceneRun.clock);
     M_StaffRollUpdate();
     return OK;
 }
@@ -456,10 +455,10 @@ static void M_StaffRollEnd(const SCENE next)
 
 static void M_VerdictUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result) || !Verdict_Update(g_Program.run.sample)) {
+    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_SceneRun.sample)) {
         return;
     }
-    const SESSION *const session = &g_Program.run.session;
+    const SESSION *const session = &g_SceneRun.session;
     if (session->end_sequence == END_SEQUENCE_GOOD
         || (session->end_sequence == END_SEQUENCE_BAD
             && session->options.rank == 0)) {
@@ -476,8 +475,8 @@ static void M_VerdictUpdate(void)
 static RESULT M_VerdictBegin(const SCENE from)
 {
     Verdict_Begin(
-        &g_Assets->verdict, &g_Program.run.session, g_Assets->opening.gaiji,
-        &g_Program.run.clock, &g_Program.run.input);
+        &g_Assets->verdict, &g_SceneRun.session, g_Assets->opening.gaiji,
+        &g_SceneRun.clock, &g_SceneRun.input);
     M_VerdictUpdate();
     return OK;
 }
@@ -489,11 +488,11 @@ static void M_VerdictEnd(const SCENE next)
 
 static void M_CongratulationsUpdate(void)
 {
-    if (!IS_OK(g_Program.run.result)
-        || !Congratulations_Update(g_Program.run.sample)) {
+    if (!IS_OK(g_SceneRun.result)
+        || !Congratulations_Update(g_SceneRun.sample)) {
         return;
     }
-    if (g_Program.run.session.end_sequence == END_SEQUENCE_EXTRA) {
+    if (g_SceneRun.session.end_sequence == END_SEQUENCE_EXTRA) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     } else {
         Audio_FadeSong(4);
@@ -504,8 +503,8 @@ static void M_CongratulationsUpdate(void)
 static RESULT M_CongratulationsBegin(const SCENE from)
 {
     Congratulations_Begin(
-        &g_Assets->congratulations, &g_Program.run.session,
-        &g_Program.run.clock, &g_Program.run.input);
+        &g_Assets->congratulations, &g_SceneRun.session, &g_SceneRun.clock,
+        &g_SceneRun.input);
     M_CongratulationsUpdate();
     return OK;
 }
