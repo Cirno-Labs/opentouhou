@@ -34,6 +34,23 @@ static void M_Move(const int8_t delta)
     } while ((m_Skip & (1u << m_Menu.selection)) != 0);
 }
 
+static void M_Steer(const bool up, const bool down, MENU_EVENTS *const events)
+{
+    const int8_t from = m_Menu.selection;
+    if (up) {
+        M_Move(-1);
+    }
+    if (up && down) {
+        events->turned_at = m_Menu.selection;
+    }
+    if (down) {
+        M_Move(1);
+    }
+    if (m_Menu.selection != from) {
+        events->moved_from = from;
+    }
+}
+
 void Menu_Init(const MENU_STRATEGY *const strategy)
 {
     ASSERT(strategy != nullptr);
@@ -109,16 +126,9 @@ static void M_UpdatePress(
         events->adjust = right ? 1 : -1;
     }
     if (gate->input_allowed) {
-        const int8_t from = m_Menu.selection;
-        if ((pressed & strategy->up) != 0) {
-            M_Move(-1);
-        }
-        if ((pressed & strategy->down) != 0) {
-            M_Move(1);
-        }
-        if (m_Menu.selection != from) {
-            events->moved_from = from;
-        }
+        M_Steer(
+            (pressed & strategy->up) != 0, (pressed & strategy->down) != 0,
+            events);
         if ((keys & strategy->confirm) != 0) {
             events->chosen = m_Menu.selection;
         }
@@ -129,7 +139,11 @@ static void M_UpdatePress(
 MENU_EVENTS Menu_Update(const uint16_t input)
 {
     ASSERT(m_Menu.page != MENU_PAGE_NONE);
-    MENU_EVENTS events = { .moved_from = -1, .chosen = -1 };
+    MENU_EVENTS events = {
+        .moved_from = -1,
+        .turned_at = -1,
+        .chosen = -1,
+    };
     if (m_Menu.suspended) {
         return events;
     }
@@ -163,16 +177,9 @@ MENU_EVENTS Menu_Update(const uint16_t input)
         gate->input_allowed = true;
     }
     if (gate->input_allowed) {
-        const int8_t from = m_Menu.selection;
-        if ((keys & m_Strategy->up) != 0) {
-            M_Move(-1);
-        }
-        if ((keys & m_Strategy->down) != 0) {
-            M_Move(1);
-        }
-        if (m_Menu.selection != from) {
-            events.moved_from = from;
-        }
+        M_Steer(
+            (keys & m_Strategy->up) != 0, (keys & m_Strategy->down) != 0,
+            &events);
         const bool right = (keys & m_Strategy->right) != 0;
         const bool left = (keys & m_Strategy->left) != 0;
         if (right && left) {

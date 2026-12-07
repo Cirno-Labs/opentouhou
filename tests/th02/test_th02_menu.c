@@ -37,6 +37,19 @@ TEST(first_update_closes_the_gate_and_skip_jumps_rows)
     CHECK_EQ_INT(g_Menu->idle_frame, 1);
 }
 
+TEST(up_and_down_together_report_the_turn)
+{
+    Menu_Init(&m_Strategy);
+    Menu_End();
+    Menu_Begin(MENU_PAGE_MAIN, 6, 2, 1u << 1, false);
+    Menu_Update(0);
+    const MENU_EVENTS events = M_Press(GAME_KEY_UP | GAME_KEY_DOWN);
+    CHECK_EQ_INT(events.turned_at, 0);
+    CHECK_EQ_INT(events.moved_from, -1);
+    CHECK_EQ_INT(g_Menu->selection, 2);
+    CHECK_EQ_INT(M_Press(GAME_KEY_DOWN).turned_at, -1);
+}
+
 TEST(options_keep_the_idle_frame)
 {
     Menu_Init(&m_Strategy);
