@@ -5,8 +5,6 @@
 // text resolves into glyph masks while loading: graphics glyphs for
 // Draw_Text and text RAM glyphs for Text_PutText.
 
-#include "th02/display/draw.h"
-
 #include "core/io/reader.h"
 #include "core/text/font_rom.h"
 #include "pc98/zun/bfnt.h"
