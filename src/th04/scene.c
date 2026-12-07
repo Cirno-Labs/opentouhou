@@ -133,14 +133,3 @@ bool Scene_Update(void)
     SceneStrategy_Update(true);
     return Scene_Apply() != SCENE_APPLY_QUIT;
 }
-
-SCENE Scene_Get(void)
-{
-    return g_SceneStack->depth == 0 ? SCENE_NONE : g_SceneStack->scenes[0];
-}
-
-SCENE Scene_GetTop(void)
-{
-    const int32_t depth = g_SceneStack->depth;
-    return depth == 0 ? SCENE_NONE : g_SceneStack->scenes[depth - 1];
-}

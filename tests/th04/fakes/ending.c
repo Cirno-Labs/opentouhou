@@ -66,7 +66,9 @@ static void M_Begin(
 
 static void M_End(const FAKE_ENDING_SCREEN screen)
 {
-    CHECK_EQ_INT(m_Screen, screen);
+    if (m_Screen != screen) {
+        return;
+    }
     CHECK(FakeFonts_IsLoaded());
     m_Screen = FAKE_ENDING_NONE;
 }

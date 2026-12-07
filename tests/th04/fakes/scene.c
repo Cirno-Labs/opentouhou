@@ -8,7 +8,7 @@ void Scene_Notify(const SCENE_EVENT event)
     fake_Scene.event = event;
 }
 
-SCENE Scene_GetTop(void)
+bool Scene_IsOpen(const SCENE scene)
 {
-    return fake_Scene.top;
+    return scene == fake_Scene.top;
 }

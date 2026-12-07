@@ -58,33 +58,20 @@ static struct {
     bool video_initialized;
     bool text_initialized;
     bool presentation_initialized;
-    bool scenes_initialized;
 } m_Program;
 
 static void M_Shutdown(void)
 {
-    if (m_Program.scenes_initialized) {
-        if (Scene_GetTop() == SCENE_SELECTION) {
-            Selection_End();
-        } else if (Scene_GetTop() == SCENE_SCORES) {
-            Scores_End();
-        } else if (Scene_GetTop() == SCENE_MUSIC) {
-            MusicRoom_End();
-        }
-        if (Scene_GetTop() == SCENE_PAUSE) {
-            Pause_End();
-        } else if (Scene_GetTop() == SCENE_REGISTRATION) {
-            Registration_End();
-        } else if (Scene_GetTop() == SCENE_CUTSCENE) {
-            Cutscene_End();
-        } else if (Scene_GetTop() == SCENE_STAFF_ROLL) {
-            StaffRoll_End();
-        } else if (Scene_GetTop() == SCENE_VERDICT) {
-            Verdict_End();
-        } else if (Scene_GetTop() == SCENE_CONGRATULATIONS) {
-            Congratulations_End();
-        }
-    }
+    // Each End does nothing when its screen is not open.
+    Selection_End();
+    Scores_End();
+    MusicRoom_End();
+    Pause_End();
+    Registration_End();
+    Cutscene_End();
+    StaffRoll_End();
+    Verdict_End();
+    Congratulations_End();
     if (g_SceneRun.game_over_started) {
         GameOver_End();
     }
@@ -215,7 +202,6 @@ static RESULT M_Load(void)
     m_Program.presentation_initialized = true;
     Wait_Init();
     Wait_Begin(0);
-    m_Program.scenes_initialized = true;
     MUST(Scene_Register(SCENE_OPENING, nullptr));
     if (!IS_OK(g_SceneRun.result)) {
         const RESULT result = g_SceneRun.result;
@@ -236,12 +222,22 @@ static RESULT M_Init(void)
     return result;
 }
 
+// Returns whether the bottom or the top scene changed since before.
+static bool M_Moved(const SCENE_STACK *const before)
+{
+    const SCENE_STACK *const now = g_SceneStack;
+    if (now->depth == 0 || before->depth == 0) {
+        return now->depth != before->depth;
+    }
+    return now->scenes[0] != before->scenes[0]
+        || now->scenes[now->depth - 1] != before->scenes[before->depth - 1];
+}
+
 static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
 {
     g_SceneRun.sample = sample;
     while (true) {
-        const SCENE bottom = Scene_Get();
-        const SCENE top = Scene_GetTop();
+        const SCENE_STACK before = *g_SceneStack;
         if (IS_OK(g_SceneRun.result)) {
             *quit = !Scene_Update();
         }
@@ -250,7 +246,7 @@ static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
             g_SceneRun.result = OK;
             return result;
         }
-        if (*quit || (bottom == Scene_Get() && top == Scene_GetTop())) {
+        if (*quit || !M_Moved(&before)) {
             return OK;
         }
     }

@@ -80,7 +80,9 @@ RESULT MusicRoom_Update(const INPUT_SAMPLE *const sample, bool *const complete)
 
 void MusicRoom_End(void)
 {
-    CHECK(m_Active);
+    if (!m_Active) {
+        return;
+    }
     CHECK(FakeFonts_IsLoaded());
     m_Active = false;
 }

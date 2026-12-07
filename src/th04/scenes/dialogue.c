@@ -483,7 +483,7 @@ static RESULT M_SceneBegin(const SCENE from)
     const SESSION *const session = g_Session;
     const DIALOGUE_ASSETS *const assets = &g_Assets->dialogue;
     Dialogue_Start(
-        Scene_GetTop() == SCENE_DIALOGUE_BAD
+        Scene_IsOpen(SCENE_DIALOGUE_BAD)
             ? assets->bad[session->character]
             : assets->stage[session->character][session->stage]);
     M_SceneUpdate();

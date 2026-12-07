@@ -18,9 +18,9 @@ static OPENING_EVENTS m_Events;
 static SESSION *m_Session;
 static SCENE m_Top = SCENE_OPENING;
 
-SCENE Scene_GetTop(void)
+bool Scene_IsOpen(const SCENE scene)
 {
-    return m_Top;
+    return scene == SCENE_OPENING || scene == m_Top;
 }
 
 // Closes the scene that the opening pushed.

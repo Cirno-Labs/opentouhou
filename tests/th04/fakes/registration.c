@@ -97,7 +97,10 @@ RESULT Registration_Update(const INPUT_SAMPLE *sample, bool *const complete)
 
 void Registration_End(void)
 {
-    CHECK(m_Active && FakeFonts_IsLoaded());
+    if (!m_Active) {
+        return;
+    }
+    CHECK(FakeFonts_IsLoaded());
     m_Active = false;
 }
 
