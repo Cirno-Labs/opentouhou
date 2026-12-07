@@ -144,8 +144,8 @@ static void M_StartSpecial(CASE *const state, const int8_t special)
     M_Select(state, special);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_SPECIAL_FIRST);
     CHECK_EQ_INT(g_Player->mode_frame, 0);
-    Input_Consume(GAME_INPUT_PRESS_STRIKE);
-    Input_Consume(GAME_INPUT_PRESS_SHOT);
+    Input_Consume(INPUT_PRESS_STRIKE);
+    Input_Consume(INPUT_PRESS_SHOT);
 }
 
 // Releases the inputs and runs the current flip kick up to its last frame.
@@ -227,7 +227,7 @@ TEST(normal_shots_spawn_on_following_updates)
     M_Tick(&state);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_REGULAR);
     CHECK(!g_Input->shot);
-    CHECK_EQ_INT(g_Player->submode, GAME_INPUT_BOTH);
+    CHECK_EQ_INT(g_Player->submode, INPUT_BOTH);
     M_Tick(&state);
     Mem_Free(g_Video->pages[0]);
     Arena_Free(&state.arena);
@@ -282,7 +282,7 @@ TEST(slide_requires_release_and_strike_has_combo_priority)
         M_Tick(&state);
     }
     CHECK(!g_Player->combo_enabled);
-    Input_Consume(GAME_INPUT_PRESS_STRIKE);
+    Input_Consume(INPUT_PRESS_STRIKE);
     M_Tick(&state);
     CHECK(g_Player->combo_enabled);
     while (g_Player->mode_frame < 12) {
@@ -430,8 +430,8 @@ TEST(bomb_exclusion_checks_only_first_special_mode)
         M_Sense((INPUT_SAMPLE) {});
         M_Sense((INPUT_SAMPLE) { .shot = true, .strike = true });
         CHECK(g_Input->bomb);
-        Input_Consume(GAME_INPUT_PRESS_SHOT);
-        Input_Consume(GAME_INPUT_PRESS_STRIKE);
+        Input_Consume(INPUT_PRESS_SHOT);
+        Input_Consume(INPUT_PRESS_STRIKE);
         const int8_t cycle = g_Player->dash_cycle;
         M_Tick(&state);
         CHECK_EQ_INT(

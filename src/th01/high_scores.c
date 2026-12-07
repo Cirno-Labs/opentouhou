@@ -220,7 +220,7 @@ static void M_Complete(void)
     for (int32_t i = 0; i < 8; i++) {
         strcat(entry->name, m_Registration.slots[i]);
     }
-    Input_Consume(GAME_INPUT_PRESS_OK);
+    Input_Consume(INPUT_PRESS_OK);
     Saves_QueueHighScores(&m_HighScores, m_Registration.difficulty);
     m_Registration.phase = HIGH_SCORES_DONE;
 }
@@ -309,7 +309,7 @@ bool HighScores_OnInput(void)
             && m_Registration.column < 15) {
             m_Registration.row = 4;
         }
-        Input_Consume(GAME_INPUT_PRESS_UP);
+        Input_Consume(INPUT_PRESS_UP);
     } else if (g_Input->down) {
         m_Registration.row =
             m_Registration.row == 5 ? 0 : m_Registration.row + 1;
@@ -321,8 +321,8 @@ bool HighScores_OnInput(void)
             && m_Registration.column < 15) {
             m_Registration.row = 0;
         }
-        Input_Consume(GAME_INPUT_PRESS_DOWN);
-    } else if (g_Input->horizontal == GAME_INPUT_LEFT) {
+        Input_Consume(INPUT_PRESS_DOWN);
+    } else if (g_Input->horizontal == INPUT_LEFT) {
         m_Registration.column =
             m_Registration.column == 0 ? 17 : m_Registration.column - 1;
         if ((m_Registration.row == 1 || m_Registration.row == 3)
@@ -333,8 +333,8 @@ bool HighScores_OnInput(void)
             && m_Registration.column < 15) {
             m_Registration.column = 10;
         }
-        Input_Consume(GAME_INPUT_PRESS_HORIZONTAL);
-    } else if (g_Input->horizontal == GAME_INPUT_RIGHT) {
+        Input_Consume(INPUT_PRESS_HORIZONTAL);
+    } else if (g_Input->horizontal == INPUT_RIGHT) {
         m_Registration.column =
             m_Registration.column == 17 ? 0 : m_Registration.column + 1;
         if ((m_Registration.row == 1 || m_Registration.row == 3)
@@ -345,16 +345,16 @@ bool HighScores_OnInput(void)
             && m_Registration.column < 15) {
             m_Registration.column = 15;
         }
-        Input_Consume(GAME_INPUT_PRESS_HORIZONTAL);
+        Input_Consume(INPUT_PRESS_HORIZONTAL);
     } else if (g_Input->shot) {
         if (M_Shot(m_Registration.row, m_Registration.column)) {
             return true;
         }
-        Input_Consume(GAME_INPUT_PRESS_SHOT);
+        Input_Consume(INPUT_PRESS_SHOT);
         return false;
     } else if (g_Input->strike) {
         M_Shot(5, 15);
-        Input_Consume(GAME_INPUT_PRESS_STRIKE);
+        Input_Consume(INPUT_PRESS_STRIKE);
         return false;
     } else {
         return false;
@@ -432,8 +432,8 @@ bool HighScores_Tick(const INPUT_SAMPLE *const raw)
                 Input_SenseGame(raw, false);
             }
             const bool action = g_Input->up || g_Input->down
-                || g_Input->horizontal == GAME_INPUT_LEFT
-                || g_Input->horizontal == GAME_INPUT_RIGHT || g_Input->shot
+                || g_Input->horizontal == INPUT_LEFT
+                || g_Input->horizontal == INPUT_RIGHT || g_Input->shot
                 || g_Input->strike;
             const bool enter = HighScores_OnInput();
             if (enter || g_Input->ok

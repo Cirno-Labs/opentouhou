@@ -37,8 +37,8 @@ const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(INPUT_SAMPLE, m_Actions, 1);
 static INPUT_SAMPLE m_Sample;
 const INPUT_SAMPLE *const g_InputSample = &m_Sample;
 
-static GAME_INPUT m_Input;
-const GAME_INPUT *const g_Input = &m_Input;
+static INPUT_FRAME m_Input;
+const INPUT_FRAME *const g_Input = &m_Input;
 
 static bool M_ChangedPair(
     const bool first, const bool second, bool *const previous_first,
@@ -65,7 +65,7 @@ static void M_Horizontal(
 
 static void M_DoubleTap(uint8_t *const pressed, uint8_t *const other)
 {
-    if (m_Input.bomb_frame < GAME_INPUT_BOMB_WINDOW) {
+    if (m_Input.bomb_frame < INPUT_BOMB_WINDOW) {
         *pressed = (uint8_t)(*pressed + 1);
     } else {
         m_Input.bomb_frame = 0;
@@ -93,10 +93,10 @@ bool Input_SenseGame(const INPUT_SAMPLE *const raw, const bool debug)
     }
     M_Horizontal(
         raw->left, raw->keypad_left, &previous->left, &previous->keypad_left,
-        GAME_INPUT_LEFT);
+        INPUT_LEFT);
     M_Horizontal(
         raw->right, raw->keypad_right, &previous->right,
-        &previous->keypad_right, GAME_INPUT_RIGHT);
+        &previous->keypad_right, INPUT_RIGHT);
     if (raw->shot != previous->shot) {
         m_Input.shot = raw->shot;
         if (raw->shot) {
@@ -122,7 +122,7 @@ bool Input_SenseGame(const INPUT_SAMPLE *const raw, const bool debug)
     }
     previous->ok = raw->ok;
     if ((m_Input.shot_presses >= 2 && m_Input.strike_presses >= 2)
-        || (m_Input.horizontal == GAME_INPUT_BOTH && m_Input.shot)) {
+        || (m_Input.horizontal == INPUT_BOTH && m_Input.shot)) {
         m_Input.bomb = true;
         m_Input.shot_presses = 0;
         m_Input.strike_presses = 0;
@@ -151,13 +151,13 @@ void Input_SenseEnding(const INPUT_SAMPLE *const raw)
     }
     if (raw->left != previous->left) {
         m_Input.horizontal = raw->left
-            ? m_Input.horizontal | GAME_INPUT_LEFT
-            : m_Input.horizontal & (uint8_t)~GAME_INPUT_LEFT;
+            ? m_Input.horizontal | INPUT_LEFT
+            : m_Input.horizontal & (uint8_t)~INPUT_LEFT;
     }
     if (raw->right != previous->right) {
         m_Input.horizontal = raw->right
-            ? m_Input.horizontal | GAME_INPUT_RIGHT
-            : m_Input.horizontal & (uint8_t)~GAME_INPUT_RIGHT;
+            ? m_Input.horizontal | INPUT_RIGHT
+            : m_Input.horizontal & (uint8_t)~INPUT_RIGHT;
     }
     if (raw->shot != previous->shot) {
         m_Input.shot = raw->shot;
@@ -209,36 +209,36 @@ void Input_ResetGame(void)
 
 void Input_ResetMenu(void)
 {
-    m_Input.horizontal = GAME_INPUT_NONE;
+    m_Input.horizontal = INPUT_NONE;
     m_Input.shot = false;
     m_Input.ok = false;
 }
 
-void Input_Consume(const GAME_INPUT_PRESS press)
+void Input_Consume(const INPUT_PRESS press)
 {
     switch (press) {
-    case GAME_INPUT_PRESS_UP:
+    case INPUT_PRESS_UP:
         m_Input.up = false;
         break;
-    case GAME_INPUT_PRESS_DOWN:
+    case INPUT_PRESS_DOWN:
         m_Input.down = false;
         break;
-    case GAME_INPUT_PRESS_HORIZONTAL:
-        m_Input.horizontal = GAME_INPUT_NONE;
+    case INPUT_PRESS_HORIZONTAL:
+        m_Input.horizontal = INPUT_NONE;
         break;
-    case GAME_INPUT_PRESS_SHOT:
+    case INPUT_PRESS_SHOT:
         m_Input.shot = false;
         break;
-    case GAME_INPUT_PRESS_STRIKE:
+    case INPUT_PRESS_STRIKE:
         m_Input.strike = false;
         break;
-    case GAME_INPUT_PRESS_OK:
+    case INPUT_PRESS_OK:
         m_Input.ok = false;
         break;
-    case GAME_INPUT_PRESS_PAUSE:
+    case INPUT_PRESS_PAUSE:
         m_Input.paused = false;
         break;
-    case GAME_INPUT_PRESS_BOMB:
+    case INPUT_PRESS_BOMB:
         m_Input.bomb = false;
         break;
     }
@@ -262,7 +262,7 @@ void Input_DisableBomb(const int16_t frames)
 
 void Input_OpenBombWindow(void)
 {
-    m_Input.bomb_frame = GAME_INPUT_BOMB_WINDOW;
+    m_Input.bomb_frame = INPUT_BOMB_WINDOW;
 }
 
 uint16_t Input_Sense(const INPUT_SAMPLE *const sample)

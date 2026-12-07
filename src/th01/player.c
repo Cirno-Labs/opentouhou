@@ -127,9 +127,9 @@ static void M_SpecialStart(const bool deflect)
 static void M_SelectStrike(const int8_t direction)
 {
     const int8_t same =
-        direction == PLAYER_FACING_RIGHT ? GAME_INPUT_RIGHT : GAME_INPUT_LEFT;
+        direction == PLAYER_FACING_RIGHT ? INPUT_RIGHT : INPUT_LEFT;
     const int8_t other =
-        direction == PLAYER_FACING_RIGHT ? GAME_INPUT_LEFT : GAME_INPUT_RIGHT;
+        direction == PLAYER_FACING_RIGHT ? INPUT_LEFT : INPUT_RIGHT;
     const int32_t special = g_Input->horizontal == other //
         ? PLAYER_SPECIAL_FLIPKICK_STATIONARY
         : g_Input->horizontal == same //
@@ -141,9 +141,9 @@ static void M_SelectStrike(const int8_t direction)
 static void M_RegularMode(const PLAYER_SPRITES *const sprites)
 {
     int16_t image;
-    if (g_Input->horizontal == GAME_INPUT_RIGHT
-        || g_Input->horizontal == GAME_INPUT_LEFT) {
-        const bool right = g_Input->horizontal == GAME_INPUT_RIGHT;
+    if (g_Input->horizontal == INPUT_RIGHT
+        || g_Input->horizontal == INPUT_LEFT) {
+        const bool right = g_Input->horizontal == INPUT_RIGHT;
         m_Player.dash_direction =
             right ? PLAYER_FACING_RIGHT : PLAYER_FACING_LEFT;
         M_Draw(sprites, M_ERASE, m_Player.previous_ptn);
@@ -153,7 +153,7 @@ static void M_RegularMode(const PLAYER_SPRITES *const sprites)
         m_Player.previous_ptn = image;
         m_Player.submode = g_Input->horizontal;
     } else {
-        if (m_Player.submode == GAME_INPUT_NONE) {
+        if (m_Player.submode == INPUT_NONE) {
             image = m_Player.dash_direction != PLAYER_FACING_RIGHT
                 ? M_LEFT_STILL
                 : M_RIGHT_STILL;
@@ -163,45 +163,43 @@ static void M_RegularMode(const PLAYER_SPRITES *const sprites)
             M_Draw(sprites, M_PUT, image);
             m_Player.previous_ptn = image;
         }
-        m_Player.submode = GAME_INPUT_NONE;
+        m_Player.submode = INPUT_NONE;
     }
     if (g_Input->shot) {
         M_Draw(sprites, M_ERASE, m_Player.previous_ptn);
         m_Player.mode = PLAYER_MODE_SHOOT;
         m_Player.mode_frame = 0;
-        m_Player.submode = g_Input->horizontal == GAME_INPUT_BOTH
-            ? GAME_INPUT_NONE
+        m_Player.submode = g_Input->horizontal == INPUT_BOTH
+            ? INPUT_NONE
             : g_Input->horizontal;
-        if (m_Player.submode == GAME_INPUT_NONE) {
+        if (m_Player.submode == INPUT_NONE) {
             image = m_Player.dash_direction != PLAYER_FACING_RIGHT
                 ? M_LEFT_CAST
                 : M_RIGHT_CAST;
         } else {
-            image = m_Player.submode == GAME_INPUT_RIGHT //
-                ? M_RIGHT_SHOOT
-                : M_LEFT_SHOOT;
+            image =
+                m_Player.submode == INPUT_RIGHT ? M_RIGHT_SHOOT : M_LEFT_SHOOT;
         }
         M_Draw(sprites, M_PUT, image);
         m_Player.previous_ptn = image;
     }
     if (g_Input->strike) {
         M_Draw(sprites, M_ERASE, m_Player.previous_ptn);
-        if (g_Input->horizontal == GAME_INPUT_NONE
-            || g_Input->horizontal == GAME_INPUT_BOTH) {
+        if (g_Input->horizontal == INPUT_NONE
+            || g_Input->horizontal == INPUT_BOTH) {
             m_Player.mode_frame = 0;
             m_Player.mode = PLAYER_MODE_SWING_OR_SLIDE;
-            m_Player.submode = GAME_INPUT_NONE;
+            m_Player.submode = INPUT_NONE;
             m_Player.deflecting = true;
         } else {
             M_ActionSound();
             m_Player.mode_frame = 0;
             m_Player.mode = PLAYER_MODE_SWING_OR_SLIDE;
-            m_Player.submode = g_Input->horizontal % GAME_INPUT_BOTH;
+            m_Player.submode = g_Input->horizontal % INPUT_BOTH;
             m_Player.sliding = true;
             m_Player.combo_enabled = false;
             M_BosDraw(
-                sprites, false, M_PUT,
-                m_Player.submode == GAME_INPUT_RIGHT ? 3 : 1);
+                sprites, false, M_PUT, m_Player.submode == INPUT_RIGHT ? 3 : 1);
         }
         m_Player.invincible_against_orb = true;
     }
@@ -209,19 +207,18 @@ static void M_RegularMode(const PLAYER_SPRITES *const sprites)
 
 static void M_ShootMode(const PLAYER_SPRITES *const sprites)
 {
-    if (m_Player.submode == GAME_INPUT_NONE) {
+    if (m_Player.submode == INPUT_NONE) {
         if (m_Player.mode_frame == 0) {
             M_Shoot(0);
         } else if (m_Player.mode_frame >= 2) {
             m_Player.bomb_frame = 0;
             m_Player.mode = PLAYER_MODE_REGULAR;
-            Input_Consume(GAME_INPUT_PRESS_SHOT);
-            m_Player.submode = GAME_INPUT_BOTH;
+            Input_Consume(INPUT_PRESS_SHOT);
+            m_Player.submode = INPUT_BOTH;
         }
     } else if (
-        m_Player.submode == GAME_INPUT_RIGHT
-        || m_Player.submode == GAME_INPUT_LEFT) {
-        const bool right = m_Player.submode == GAME_INPUT_RIGHT;
+        m_Player.submode == INPUT_RIGHT || m_Player.submode == INPUT_LEFT) {
+        const bool right = m_Player.submode == INPUT_RIGHT;
         m_Player.dash_direction =
             right ? PLAYER_FACING_RIGHT : PLAYER_FACING_LEFT;
         M_Draw(sprites, M_ERASE, m_Player.previous_ptn);
@@ -233,7 +230,7 @@ static void M_ShootMode(const PLAYER_SPRITES *const sprites)
         if (m_Player.mode_frame >= 1) {
             M_Shoot(0);
             m_Player.bomb_frame = 0;
-            Input_Consume(GAME_INPUT_PRESS_SHOT);
+            Input_Consume(INPUT_PRESS_SHOT);
             m_Player.mode = PLAYER_MODE_REGULAR;
         }
     }
@@ -242,10 +239,10 @@ static void M_ShootMode(const PLAYER_SPRITES *const sprites)
 
 static void M_SwingOrSlide(const PLAYER_SPRITES *const sprites)
 {
-    if (m_Player.submode == GAME_INPUT_NONE) {
+    if (m_Player.submode == INPUT_NONE) {
         if (m_Player.mode_frame < 1) {
-            m_Player.submode = g_Input->horizontal % GAME_INPUT_BOTH;
-            if (m_Player.submode != GAME_INPUT_NONE) {
+            m_Player.submode = g_Input->horizontal % INPUT_BOTH;
+            if (m_Player.submode != INPUT_NONE) {
                 m_Player.mode_frame = 0;
                 m_Player.deflecting = false;
                 M_ActionSound();
@@ -263,17 +260,16 @@ static void M_SwingOrSlide(const PLAYER_SPRITES *const sprites)
                 m_Player.mode = PLAYER_MODE_REGULAR;
                 M_BosDraw(
                     sprites, true, M_ERASE, M_SwingImage(m_Player.mode_frame));
-                m_Player.submode = GAME_INPUT_BOTH;
+                m_Player.submode = INPUT_BOTH;
                 m_Player.mode_frame = 0;
-                Input_Consume(GAME_INPUT_PRESS_STRIKE);
+                Input_Consume(INPUT_PRESS_STRIKE);
                 m_Player.bomb_frame = 0;
                 m_Player.invincible_against_orb = false;
             }
         }
     } else if (
-        m_Player.submode == GAME_INPUT_RIGHT
-        || m_Player.submode == GAME_INPUT_LEFT) {
-        const bool right = m_Player.submode == GAME_INPUT_RIGHT;
+        m_Player.submode == INPUT_RIGHT || m_Player.submode == INPUT_LEFT) {
+        const bool right = m_Player.submode == INPUT_RIGHT;
         const int16_t base = right ? 2 : 0;
         const int16_t previous_left = m_Player.left;
         Player_MoveAndClamp(right ? 6 : -6);
@@ -286,7 +282,7 @@ static void M_SwingOrSlide(const PLAYER_SPRITES *const sprites)
         if (m_Player.mode_frame >= 12) {
             m_Player.mode = PLAYER_MODE_REGULAR;
             M_BosDraw(sprites, false, M_ERASE, base + m_Player.mode_frame % 2);
-            m_Player.submode = GAME_INPUT_BOTH;
+            m_Player.submode = INPUT_BOTH;
             m_Player.mode_frame = 0;
             m_Player.sliding = false;
             const int8_t direction =
@@ -302,7 +298,7 @@ static void M_SwingOrSlide(const PLAYER_SPRITES *const sprites)
                 M_SpecialStart(true);
                 return;
             }
-            Input_Consume(GAME_INPUT_PRESS_STRIKE);
+            Input_Consume(INPUT_PRESS_STRIKE);
             m_Player.bomb_frame = 0;
             if (right) {
                 m_Player.combo_enabled = false;
@@ -311,13 +307,13 @@ static void M_SwingOrSlide(const PLAYER_SPRITES *const sprites)
         }
     }
     m_Player.mode_frame = M_Wrap8(m_Player.mode_frame + 1);
-    if (m_Player.submode == GAME_INPUT_NONE) {
+    if (m_Player.submode == INPUT_NONE) {
         if (m_Player.mode_frame < 21) {
             M_Repel(m_Player.mode_frame);
         }
-    } else if (m_Player.submode == GAME_INPUT_RIGHT) {
+    } else if (m_Player.submode == INPUT_RIGHT) {
         M_Repel(ORB_REPEL_3_X_RIGHT_4);
-    } else if (m_Player.submode == GAME_INPUT_LEFT) {
+    } else if (m_Player.submode == INPUT_LEFT) {
         M_Repel(ORB_REPEL_3_X_LEFT_4);
     }
 }
@@ -472,7 +468,7 @@ void Player_Reset(const int32_t difficulty)
                 : 12;
     m_Player.bombing = false;
     m_Player.combo_enabled = false;
-    Input_Consume(GAME_INPUT_PRESS_BOMB);
+    Input_Consume(INPUT_PRESS_BOMB);
     m_Player.invincible_against_orb = false;
 }
 
@@ -600,7 +596,7 @@ bool Player_BeginUpdate(
         g_Input->bomb && m_Player.mode != PLAYER_MODE_SPECIAL_FIRST
         && m_Player.remaining_bombs != 0) {
         m_Player.bomb_flag = PLAYER_BOMB_START;
-        Input_Consume(GAME_INPUT_PRESS_BOMB);
+        Input_Consume(INPUT_PRESS_BOMB);
         Pellets_SpeedRaise(1);
     } else if (m_Player.mode == PLAYER_MODE_REGULAR) {
         M_RegularMode(sprites);
@@ -626,14 +622,14 @@ void Player_FinishBombUpdate(
     m_Player.bomb_flag = done ? PLAYER_BOMB_NONE : PLAYER_BOMB_ACTIVE;
     if (done) {
         m_Player.bombing = false;
-        Input_Consume(GAME_INPUT_PRESS_BOMB);
+        Input_Consume(INPUT_PRESS_BOMB);
         M_Draw(sprites, M_PUT, M_LEFT_STILL);
         m_Player.previous_ptn = M_LEFT_STILL;
     } else if (m_Player.bomb_frame > 60) {
         M_Draw(sprites, M_PUT, M_LEFT_CAST);
     }
-    Input_Consume(GAME_INPUT_PRESS_SHOT);
-    Input_Consume(GAME_INPUT_PRESS_STRIKE);
+    Input_Consume(INPUT_PRESS_SHOT);
+    Input_Consume(INPUT_PRESS_STRIKE);
     m_Player.mode = PLAYER_MODE_REGULAR;
     if (m_Player.bomb_flag == PLAYER_BOMB_NONE) {
         m_Player.deflecting = false;

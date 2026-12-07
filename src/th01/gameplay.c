@@ -391,7 +391,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     Player_Reset(g_Session->settings.difficulty);
     M_DefaultActors();
     Input_ResetMenu();
-    Input_Consume(GAME_INPUT_PRESS_PAUSE);
+    Input_Consume(INPUT_PRESS_PAUSE);
     Score_Put();
     Input_DisableBomb(60);
     Stage_UpdateObstacles(Gameplay_StageSprites(), true);
@@ -420,7 +420,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 static void M_StartFrames(void)
 {
     m_Gameplay.wait_for_shot = false;
-    Input_Consume(GAME_INPUT_PRESS_SHOT);
+    Input_Consume(INPUT_PRESS_SHOT);
     Random_Seed(g_Session->frame_rand);
     Input_OpenBombWindow();
     Stage_StartFrames();

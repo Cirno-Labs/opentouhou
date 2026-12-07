@@ -227,7 +227,7 @@ TEST(grid_navigation_wraps_and_skips_every_hole)
     CHECK_EQ_INT(M_Selected(), 2 * 18 + 17);
     CHECK(g_Input->shot && g_Input->strike);
     CHECK(!M_Press((INPUT_SAMPLE) { .left = true, .right = true }));
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_BOTH);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_BOTH);
     CHECK_EQ_INT(M_Selected(), 2 * 18 + 17);
     M_Free(&f);
 }

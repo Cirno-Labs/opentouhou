@@ -77,9 +77,9 @@ TEST(held_actions_do_not_reassert_consumed_flags)
     INPUT_SAMPLE raw = { .shot = true, .strike = true, .ok = true };
     CHECK(!Input_SenseGame(&raw, false));
     CHECK(g_Input->shot && g_Input->strike && g_Input->ok);
-    Input_Consume(GAME_INPUT_PRESS_SHOT);
-    Input_Consume(GAME_INPUT_PRESS_STRIKE);
-    Input_Consume(GAME_INPUT_PRESS_OK);
+    Input_Consume(INPUT_PRESS_SHOT);
+    Input_Consume(INPUT_PRESS_STRIKE);
+    Input_Consume(INPUT_PRESS_OK);
     Input_SenseGame(&raw, false);
     CHECK(!g_Input->shot && !g_Input->strike && !g_Input->ok);
     raw = (INPUT_SAMPLE) {};
@@ -101,27 +101,27 @@ TEST(changing_an_alias_reasserts_a_consumed_direction)
     };
     Input_SenseGame(&raw, false);
     CHECK(g_Input->up && g_Input->down);
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_BOTH);
-    Input_Consume(GAME_INPUT_PRESS_UP);
-    Input_Consume(GAME_INPUT_PRESS_DOWN);
-    Input_Consume(GAME_INPUT_PRESS_HORIZONTAL);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_BOTH);
+    Input_Consume(INPUT_PRESS_UP);
+    Input_Consume(INPUT_PRESS_DOWN);
+    Input_Consume(INPUT_PRESS_HORIZONTAL);
     Input_SenseGame(&raw, false);
     CHECK(!g_Input->up && !g_Input->down);
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_NONE);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_NONE);
     raw.keypad_up = raw.keypad_down = true;
     raw.keypad_left = raw.keypad_right = true;
     Input_SenseGame(&raw, false);
     CHECK(g_Input->up && g_Input->down);
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_BOTH);
-    Input_Consume(GAME_INPUT_PRESS_UP);
-    Input_Consume(GAME_INPUT_PRESS_HORIZONTAL);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_BOTH);
+    Input_Consume(INPUT_PRESS_UP);
+    Input_Consume(INPUT_PRESS_HORIZONTAL);
     raw.up = raw.left = raw.down = raw.right = false;
     Input_SenseGame(&raw, false);
     CHECK(g_Input->up && g_Input->down);
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_BOTH);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_BOTH);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);
     CHECK(!g_Input->up && !g_Input->down);
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_NONE);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_NONE);
 }
 
 TEST(bomb_needs_two_presses_of_both_buttons)
@@ -221,11 +221,11 @@ TEST(opposing_directions_and_held_shot_trigger_a_persistent_bomb)
     const INPUT_SAMPLE raw = { .left = true, .right = true, .shot = true };
     Input_SenseGame(&raw, false);
     CHECK(g_Input->bomb);
-    Input_Consume(GAME_INPUT_PRESS_BOMB);
+    Input_Consume(INPUT_PRESS_BOMB);
     Input_SenseGame(&raw, false);
     CHECK(g_Input->bomb);
-    Input_Consume(GAME_INPUT_PRESS_BOMB);
-    Input_Consume(GAME_INPUT_PRESS_SHOT);
+    Input_Consume(INPUT_PRESS_BOMB);
+    Input_Consume(INPUT_PRESS_SHOT);
     Input_SenseGame(&raw, false);
     CHECK(!g_Input->bomb);
 }
@@ -240,7 +240,7 @@ TEST(pause_precedes_return_and_uses_the_consumed_shot_flag)
     CHECK(g_Input->paused);
     raw.ok = false;
     Input_SenseGame(&raw, false);
-    Input_Consume(GAME_INPUT_PRESS_SHOT);
+    Input_Consume(INPUT_PRESS_SHOT);
     raw.ok = true;
     CHECK(!Input_SenseGame(&raw, false));
     raw.cancel = false;
@@ -297,14 +297,14 @@ TEST(menu_reset_keeps_held_history_and_other_flags)
     Input_SenseGame(&raw, false);
     Input_ResetMenu();
     CHECK(!g_Input->shot && !g_Input->ok);
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_NONE);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_NONE);
     CHECK(g_Input->up && g_Input->strike);
     Input_SenseGame(&raw, false);
     CHECK(!g_Input->shot && !g_Input->ok);
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_NONE);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_NONE);
     raw.keypad_left = true;
     Input_SenseGame(&raw, false);
-    CHECK_EQ_INT(g_Input->horizontal, GAME_INPUT_LEFT);
+    CHECK_EQ_INT(g_Input->horizontal, INPUT_LEFT);
 }
 
 TEST(debug_history_survives_reset_and_is_ignored_outside_debug)
