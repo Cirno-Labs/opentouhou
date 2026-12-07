@@ -1,7 +1,7 @@
 node = find_program('node', required: false)
 if node.found()
   test(
-    'shell/web/data',
+    'core/host/sdl/web/data',
     node,
     args: ['--test', files(
       '../../web/test_data.cjs',
@@ -140,6 +140,6 @@ test(
   suite: 'unit',
   env: {
     'TEST_DIR': tests_tmp / 'host_fonts',
-    'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts',
+    'TEST_FONT_DIR': meson.project_source_root() / 'data' / 'fonts',
   },
 )

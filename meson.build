@@ -123,7 +123,14 @@ foreach name, lib : external_libs
 endforeach
 
 subdir('src/core')
-subdir('src/shell')
+
+# The built-in files of the games below data. Each game lists the ones that
+# it carries, and the build packs them into a zip that is linked into that
+# game's programs (see the games below).
+builtin_dir = meson.current_source_dir() / 'data'
+pack_zip = files('tools/meson/pack_zip')
+embed_binary = files('tools/meson/embed_binary')
+
 if build_games
   subdir('src/stg')
   subdir('src/pc98')
@@ -133,7 +140,7 @@ if build_games
   # An executable is named after the game id with an o before it, as
   # oth06, so that it does not clash with the original game's executable
   # in the same folder. A game's 'fonts' lists its built-in fonts, as
-  # paths below src/shell/builtin, and its 'builtins' the other files that
+  # paths below data, and its 'builtins' the other files that
   # it carries, as paths below its 'builtin_dir'; its programs carry both
   # in a zip. A game with a 'title', the original's, gets a web page
   # o<game>.html.
@@ -149,7 +156,7 @@ if build_games
   if host_machine.system() == 'emscripten'
     # The web pages inline the sprite sheet of their progress bar's runner.
     web_runner = run_command(
-      python3, files('tools/web/data_url'), files('src/shell/web/reimu_run.png'),
+      python3, files('tools/web/data_url'), files('src/core/host/sdl/web/reimu_run.png'),
       check: true,
     ).stdout().strip()
   endif
@@ -157,9 +164,9 @@ if build_games
     builtin_names = get_option('font') == 'free' ? game['fonts'] : []
     builtin_inputs = []
     foreach builtin_name : builtin_names
-      builtin_inputs += files('src/shell/builtin' / builtin_name)
+      builtin_inputs += files('data' / builtin_name)
     endforeach
-    builtin_args = [shell_builtin_dir] + builtin_names
+    builtin_args = [builtin_dir] + builtin_names
     if 'builtins' in game
       foreach builtin_name : game['builtins']
         builtin_inputs += files(game['builtin_dir'] / builtin_name)
@@ -170,7 +177,7 @@ if build_games
       name + '_builtin_zip',
       input: builtin_inputs,
       output: name + '_builtin.zip',
-      command: [python3, shell_pack_zip, '@OUTPUT@'] + builtin_args,
+      command: [python3, pack_zip, '@OUTPUT@'] + builtin_args,
     )
     builtin_libs += {
       name: static_library(
@@ -179,7 +186,7 @@ if build_games
           name + '_builtin_files',
           input: builtin_zip,
           output: name + '_builtin_files.c',
-          command: [python3, shell_embed_binary, '@OUTPUT@', 'g_SdlHostBuiltinFiles', '@INPUT@'],
+          command: [python3, embed_binary, '@OUTPUT@', 'g_SdlHostBuiltinFiles', '@INPUT@'],
         ),
       ),
     }
@@ -193,11 +200,11 @@ if build_games
     )
     if host_machine.system() == 'emscripten' and 'title' in game
       configure_file(
-        input: 'src/shell/web/play.html.in',
+        input: 'src/core/host/sdl/web/play.html.in',
         output: 'o' + name + '.html',
         configuration: {
           'RUNNER': web_runner,
-          'GAME_DATA': import('fs').read('src/shell/web/data.js'),
+          'GAME_DATA': import('fs').read('src/core/host/sdl/web/data.js'),
           'WEB_AUDIO': import('fs').read('src/core/audio/backend_web.js'),
           'PROGRAM': 'o' + name,
           'GAME_ID': name,
@@ -324,8 +331,8 @@ if build_games
       th02_dosbox_font = custom_target(
         'th02_dosbox_font',
         input: files(
-          'src/shell/builtin/fonts/shnmk16.bdf',
-          'src/shell/builtin/fonts/shnm8x16r.bdf',
+          'data/fonts/shnmk16.bdf',
+          'data/fonts/shnm8x16r.bdf',
         ),
         output: 'th02-font.bmp',
         command: [pc98_font_bmp, '@INPUT0@', '@INPUT1@', '@OUTPUT@'],
@@ -359,13 +366,13 @@ if build_games
       )
       th03_launcher_source = custom_target(
         'th03_launcher_source', input: th03_launcher, output: 'th03_launcher.c',
-        command: [python3, shell_embed_binary, '@OUTPUT@', 'g_Th03Launcher', '@INPUT@'],
+        command: [python3, embed_binary, '@OUTPUT@', 'g_Th03Launcher', '@INPUT@'],
       )
       th03_dosbox_font = custom_target(
         'th03_dosbox_font',
         input: files(
-          'src/shell/builtin/fonts/shnmk16.bdf',
-          'src/shell/builtin/fonts/shnm8x16r.bdf',
+          'data/fonts/shnmk16.bdf',
+          'data/fonts/shnm8x16r.bdf',
         ),
         output: 'th03-font.bmp',
         command: [pc98_font_bmp, '@INPUT0@', '@INPUT1@', '@OUTPUT@'],
@@ -391,8 +398,8 @@ if build_games
       th04_dosbox_font = custom_target(
         'th04_dosbox_font',
         input: files(
-          'src/shell/builtin/fonts/shnmk16.bdf',
-          'src/shell/builtin/fonts/shnm8x16r.bdf',
+          'data/fonts/shnmk16.bdf',
+          'data/fonts/shnm8x16r.bdf',
         ),
         output: 'th04-font.bmp',
         command: [pc98_font_bmp, '@INPUT0@', '@INPUT1@', '@OUTPUT@'],

@@ -479,7 +479,7 @@ if build_games
     ),
     env: {
       'TEST_DIR': tests_tmp / 'patch_stack',
-      'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts',
+      'TEST_FONT_DIR': meson.project_source_root() / 'data' / 'fonts',
     },
     suite: 'unit',
   )
@@ -630,7 +630,7 @@ if build_games
       suite: 'unit',
       env: {
         'TEST_DIR': tests_tmp / variant[1],
-        'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts',
+        'TEST_FONT_DIR': meson.project_source_root() / 'data' / 'fonts',
       },
     )
   endforeach
@@ -651,7 +651,7 @@ if build_games
     ),
     suite: 'unit',
     env: {
-      'TEST_FONT_DIR': meson.project_source_root() / 'src' / 'shell' / 'builtin' / 'fonts',
+      'TEST_FONT_DIR': meson.project_source_root() / 'data' / 'fonts',
     },
   )
 

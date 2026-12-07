@@ -231,7 +231,7 @@ page that loads a game must be served with the
 `Cross-Origin-Opener-Policy: same-origin` and
 `Cross-Origin-Embedder-Policy: require-corp` headers. Each game with a
 web page also gets `o<game>.html`, made from
-`src/shell/web/play.html.in`. The page takes a zip of the original
+`src/core/host/sdl/web/play.html.in`. The page takes a zip of the original
 game's folder, or an .hdi bare or in a zip, keeps it in the browser's
 IndexedDB, writes it into the file system and calls main with
 `--data`. The page keeps the user

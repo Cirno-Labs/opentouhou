@@ -1006,7 +1006,7 @@
   });
   $('canvas').addEventListener('click', () => $('canvas').focus());
   // The game quits as from its menu, saves, and the page takes over.
-  $('exit').addEventListener('click', () => Module._Shell_RequestQuit?.());
+  $('exit').addEventListener('click', () => Module._SdlHost_RequestQuit?.());
   $('fullscreen').addEventListener('click', () => {
     $('stage').requestFullscreen();
     $('canvas').focus();
