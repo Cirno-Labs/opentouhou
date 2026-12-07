@@ -3,6 +3,8 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "th04/assets/state.h"
+#include "th04/scene_run.h"
 
 static DIALOGUE_DATA m_Data;
 static INPUT_FRAME *m_Input;
@@ -137,3 +139,34 @@ void Dialogue_End(void)
     m_Active = false;
     m_Showing = false;
 }
+
+// Starts the script the real one starts and forwards to the fake.
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    bool complete;
+    if (SceneRun_Check(Dialogue_Update(g_SceneRun.sample, &complete))
+        && complete) {
+        Scene_Notify(SCENE_EVENT_DONE);
+        Gameplay_ResumeDialogue();
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    const SESSION *const session = &g_SceneRun.session;
+    const DIALOGUE_ASSETS *const assets = &g_Assets->dialogue;
+    Dialogue_Start(
+        Scene_GetTop() == SCENE_DIALOGUE_BAD
+            ? assets->bad[session->character]
+            : assets->stage[session->character][session->stage]);
+    M_SceneUpdate();
+    return OK;
+}
+
+const SCENE_STRATEGY g_SceneDialogue = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+};

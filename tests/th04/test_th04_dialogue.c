@@ -1,11 +1,14 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
 #include "th04/random.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/dialogue.h"
 
 #include "core/base/cp932.h"
@@ -40,6 +43,13 @@ static unsigned m_Updates;
 static unsigned m_MusicLoads;
 static unsigned m_MusicStarts;
 static unsigned m_MusicStops;
+
+static unsigned m_DialogueResumes;
+
+void Gameplay_ResumeDialogue(void)
+{
+    m_DialogueResumes++;
+}
 
 void Gameplay_ClearStagePatterns(void)
 {
@@ -544,5 +554,49 @@ TEST(dialogue_commands_keep_raw_palette_roll_and_service_order)
     CHECK_EQ_INT(m_MusicLoads, 1);
     CHECK_EQ_INT(m_MusicStarts, 2);
     CHECK_EQ_INT(m_MusicStops, 1);
+    M_Free();
+}
+
+// Runs the dialogue scene from begin to its close, as the top scene top.
+static void M_RunScene(const SCENE top)
+{
+    const INPUT_SAMPLE released = {};
+    g_SceneRun.sample = &released;
+    fake_Scene = (FAKE_SCENE) { .top = top };
+    const unsigned resumes = m_DialogueResumes;
+    CHECK(Result_Ignore(g_SceneDialogue.begin(SCENE_GAMEPLAY)));
+    for (size_t edge = 0; edge < 2000 && fake_Scene.notifies == 0; edge++) {
+        Wait_VSync(&m_Clock);
+        g_SceneDialogue.update();
+    }
+    CHECK(IS_OK(g_SceneRun.result));
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
+    CHECK_EQ_INT(m_DialogueResumes, resumes + 1);
+}
+
+TEST(dialogue_scene_starts_the_stage_or_bad_script_and_resumes_main)
+{
+    M_Init();
+    m_OverrideName = "_DM00.TXT";
+    m_OverrideText = "0\\t37\\e\\#\\#\\#";
+    m_SecondName = "_DM01.TXT";
+    m_SecondText = "\\e\\ga9\\k2\\#\\#";
+    M_Load();
+    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    fake_Assets.dialogue = m_Assets;
+    fake_Assets.dialogue.bad[CHARACTER_REIMU] = m_Assets.stage[0][1];
+    g_SceneRun.session.character = CHARACTER_REIMU;
+    g_SceneRun.session.stage = STAGE_ONE;
+    Palette_SetTone(100);
+    M_RunScene(SCENE_DIALOGUE_BAD);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    M_RunScene(SCENE_DIALOGUE);
+    CHECK_EQ_INT(g_Palette->tone, 37);
+    g_SceneRun.result = FAIL("Synthetic failure");
+    g_SceneDialogue.update();
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    Result_Ignore(g_SceneRun.result);
+    g_SceneRun.result = OK;
     M_Free();
 }
