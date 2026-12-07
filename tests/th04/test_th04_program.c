@@ -249,7 +249,6 @@ TEST(attract_demo_enters_main_with_its_recorded_stage)
         CHECK_EQ_INT(session.demo, 1);
         CHECK_EQ_INT(session.demo_stage, STAGE_FOUR);
         CHECK(M_Tick(&input));
-        CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 0);
         g_GameDesc.shutdown();
         CHECK(!FakeOpening_IsActive());
         CHECK(!FakeFonts_IsLoaded());
@@ -347,13 +346,11 @@ TEST(selection_choice_fades_music_before_entering_main)
         const INPUT_SAMPLE input = {};
         CHECK(M_Tick(&input));
         CHECK(M_Tick(&input));
-        CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 0);
         FakeSelection_Complete(false);
         CHECK(M_Tick(&input));
         CHECK(FakeGameplay_IsActive());
         CHECK(!FakeOpening_IsActive());
         CHECK(FakeGameplay_GetClock().active);
-        CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 10);
         const SESSION session = FakeGameplay_GetSession();
         CHECK_EQ_INT(session.program, PROGRAM_MAIN);
         CHECK_EQ_INT(session.character, CHARACTER_MARISA);

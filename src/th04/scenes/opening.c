@@ -1,10 +1,14 @@
 #include "th04/scenes/opening.h"
 
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
+#include "th04/scene_run.h"
+#include "th04/scenes/ending.h"
+#include "th04/scenes/music_room.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -258,3 +262,48 @@ void Opening_End(void)
         memset(&m_Opening, 0, sizeof(m_Opening));
     }
 }
+
+static void M_SceneUpdate(void)
+{
+    if (IS_OK(g_SceneRun.result)) {
+        SceneRun_Check(Opening_Update(g_SceneRun.sample));
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    SceneRun_ClearInput();
+    if (from != SCENE_NONE) {
+        Ending_ReturnToOpening(from);
+    }
+    g_SceneRun.opening_started = true;
+    if (!SceneRun_Check(Opening_Begin(
+            &g_Assets->opening, &g_SceneRun.session, &g_SceneRun.clock,
+            &g_SceneRun.input))) {
+        return OK;
+    }
+    MusicRoom_BeginProcess();
+    g_SceneRun.music_process_started = true;
+    if (g_SceneRun.sample != nullptr) {
+        M_SceneUpdate();
+    }
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    MusicRoom_EndProcess();
+    g_SceneRun.music_process_started = false;
+    if (next == SCENE_GAMEPLAY && !g_SceneRun.session.demo_prepared) {
+        Audio_FadeSong(10);
+    }
+    Opening_End();
+    g_SceneRun.opening_started = false;
+    Wait_End(&g_SceneRun.clock);
+}
+
+const SCENE_STRATEGY g_SceneOpening = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};

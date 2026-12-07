@@ -1,11 +1,14 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/opening.h"
+#include "tests/th04/fakes/program.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
+#include "th04/scene_run.h"
+#include "th04/scenes/ending.h"
 #include "th04/scenes/opening.h"
 
 #include "core/base/arena.h"
@@ -82,6 +85,20 @@ static uint16_t m_Measure;
 static bool m_FailAudio;
 static bool m_FailSong;
 static bool m_FailScan;
+static int8_t m_Fade;
+static unsigned m_Returns;
+static SCENE m_ReturnFrom;
+
+void Ending_ReturnToOpening(const SCENE from)
+{
+    m_Returns++;
+    m_ReturnFrom = from;
+}
+
+void Audio_FadeSong(const int8_t speed)
+{
+    m_Fade = speed;
+}
 
 RESULT Audio_Configure(const SETTINGS *const settings)
 {
@@ -527,5 +544,42 @@ TEST(failed_menu_restart_keeps_native_settings_equal_to_session)
     CHECK_EQ_INT(f.session.options.bgm, 1);
     CHECK_EQ_INT(g_Settings.bgm, 1);
     CHECK(!Result_Ignore(Opening_Update(&right)));
+    M_End(&f);
+}
+
+TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
+{
+    FIXTURE f;
+    M_Init(&f, true, true, 0);
+    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    g_SceneRun.session = f.session;
+    g_SceneRun.clock = f.clock;
+    m_Session = &g_SceneRun.session;
+    fake_Assets.opening = *f.assets;
+    m_Returns = 0;
+    static const SCENE froms[] = { SCENE_GAMEPLAY, SCENE_NONE, SCENE_NONE };
+    static const SCENE nexts[] = { SCENE_GAMEPLAY, SCENE_GAMEPLAY, SCENE_NONE };
+    for (unsigned variant = 0; variant < 3; variant++) {
+        g_SceneRun.input = (INPUT_FRAME) {
+            .actions = GAME_KEY_OK,
+            .focus = true,
+        };
+        g_SceneRun.session.demo_prepared = false;
+        Wait_Begin(&g_SceneRun.clock, 0);
+        CHECK(Result_Ignore(g_SceneOpening.begin(froms[variant])));
+        CHECK(IS_OK(g_SceneRun.result));
+        CHECK_EQ_INT(m_Returns, 1);
+        CHECK_EQ_INT(m_ReturnFrom, SCENE_GAMEPLAY);
+        CHECK_EQ_INT(g_SceneRun.input.actions, 0);
+        CHECK(!g_SceneRun.input.focus);
+        CHECK(g_SceneRun.opening_started);
+        CHECK(g_SceneRun.music_process_started);
+        m_Fade = 0;
+        g_SceneRun.session.demo_prepared = variant == 1;
+        g_SceneOpening.end(nexts[variant]);
+        CHECK_EQ_INT(m_Fade, variant == 0 ? 10 : 0);
+        CHECK(!g_SceneRun.opening_started);
+        CHECK(!g_SceneRun.music_process_started);
+    }
     M_End(&f);
 }

@@ -19,6 +19,26 @@ static void M_EndMain(void)
     g_SceneRun.gameplay_started = false;
 }
 
+void Ending_ReturnToOpening(const SCENE from)
+{
+    if (g_SceneRun.gameplay_started) {
+        M_EndMain();
+        Session_ReturnToOpening(&g_SceneRun.session, &g_SceneRun.statistics);
+    } else {
+        Saves_EndProcess();
+        Audio_EndProcess();
+        g_SceneRun.ending_started = false;
+        Session_EndEnding(&g_SceneRun.session);
+    }
+    SceneRun_ClearVideo();
+    if (from != SCENE_GAMEPLAY) {
+        Text_Clear(0);
+    }
+    Palette_Init();
+    Palette_Show();
+    Wait_Begin(&g_SceneRun.clock, 0);
+}
+
 static RESULT M_MaineBegin(const SCENE from)
 {
     M_EndMain();

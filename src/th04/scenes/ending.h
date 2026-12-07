@@ -1,6 +1,7 @@
 #pragma once
 
-// The start of MAINE and the wait before its score registration.
+// The start of MAINE, the wait before its score registration, and the
+// way back from MAIN or MAINE to OP.
 
 #include "th04/scene.h"
 
@@ -11,3 +12,8 @@ extern const SCENE_STRATEGY g_SceneMaine;
 
 // Waits 100 counts, then opens score registration.
 extern const SCENE_STRATEGY g_SceneRegistrationDelay;
+
+// Ends MAIN and keeps its run, or ends MAINE's audio and saves processes,
+// whichever runs, for a return to OP. Then clears VRAM, and text unless
+// from gameplay, resets the palette and restarts the clock.
+void Ending_ReturnToOpening(SCENE from);

@@ -7,6 +7,9 @@
 #include "th04/display/text.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
+#include "th04/scene_run.h"
+#include "th04/scenes/ending.h"
+#include "th04/scenes/music_room.h"
 
 #include <string.h>
 
@@ -156,3 +159,47 @@ void Opening_End(void)
         m_Active = m_AudioStarted = false;
     }
 }
+
+// Runs the real one's process lifetimes around the fake, without the song
+// fade into MAIN.
+static void M_SceneUpdate(void)
+{
+    if (IS_OK(g_SceneRun.result)) {
+        SceneRun_Check(Opening_Update(g_SceneRun.sample));
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    SceneRun_ClearInput();
+    if (from != SCENE_NONE) {
+        Ending_ReturnToOpening(from);
+    }
+    g_SceneRun.opening_started = true;
+    if (!SceneRun_Check(Opening_Begin(
+            nullptr, &g_SceneRun.session, &g_SceneRun.clock,
+            &g_SceneRun.input))) {
+        return OK;
+    }
+    MusicRoom_BeginProcess();
+    g_SceneRun.music_process_started = true;
+    if (g_SceneRun.sample != nullptr) {
+        M_SceneUpdate();
+    }
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    MusicRoom_EndProcess();
+    g_SceneRun.music_process_started = false;
+    Opening_End();
+    g_SceneRun.opening_started = false;
+    Wait_End(&g_SceneRun.clock);
+}
+
+const SCENE_STRATEGY g_SceneOpening = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};
