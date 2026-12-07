@@ -16,8 +16,7 @@
 typedef struct {
     uint8_t background[VIDEO_VISIBLE_SIZE];
     uint8_t menu_pixels[VIDEO_VISIBLE_SIZE];
-    uint16_t rows[16];
-    DRAW_TEXT_GLYPH glyph;
+    TEXT_GLYPH glyph;
 } FIXTURE;
 
 static void M_Sense(const uint16_t keys)
@@ -84,12 +83,12 @@ static FIXTURE *M_Init(void)
     title->menu_background.view =
         (PICTURE_VIEW) { fixture->menu_pixels, 640, 400 };
     for (int i = 0; i < 16; i++) {
-        fixture->rows[i] = 0x8000;
+        fixture->glyph.rows[i] = 0x8000;
         assets->background.palette[i] = (GFX_COLOR) { i * 17, 0, 0, 255 };
         title->menu_background.palette[i] = title->menu_palette[i] =
             (GFX_COLOR) { 0, i * 17, 0, 255 };
     }
-    fixture->glyph = (DRAW_TEXT_GLYPH) { fixture->rows, false };
+    fixture->glyph.advance = 8;
     for (int i = 0; i <= MUSIC_ROOM_QUIT; i++) {
         assets->choices[i].glyphs = &fixture->glyph;
         assets->choices[i].count = 1;

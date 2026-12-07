@@ -37,7 +37,7 @@ typedef struct {
 
 typedef struct {
     FONTS_TRAM_TEXT tram;
-    const DRAW_TEXT_GLYPH *glyphs;
+    const TEXT_GLYPH *glyphs;
     int32_t count;
 } FONTS_TEXT;
 

@@ -1074,24 +1074,25 @@ void Draw_GaijiString(
 }
 
 void Draw_Text(
-    const DRAW_TEXT_GLYPH *const glyphs, const int32_t count,
-    const int16_t left, const int16_t top, const uint16_t col_and_fx)
+    const TEXT_GLYPH *const glyphs, const int32_t count, const int16_t left,
+    const int16_t top, const uint16_t effects)
 {
     ASSERT(count >= 0 && left >= 0);
     ASSERT(count == 0 || glyphs != nullptr);
-    const uint16_t weight = (col_and_fx >> 4) & 3;
-    const uint16_t spacing = (col_and_fx >> 6) & 7;
+    const uint16_t weight = (effects >> 4) & 3;
+    const uint16_t spacing = (effects >> 6) & 7;
     int32_t x = left;
     for (int32_t i = 0; i < count; i++) {
-        const DRAW_TEXT_GLYPH *const glyph = &glyphs[i];
-        const int32_t width = glyph->wide ? 16 : 8;
+        const TEXT_GLYPH *const glyph = &glyphs[i];
+        ASSERT(glyph->advance == 8 || glyph->advance == 16);
+        const int32_t width = glyph->advance;
         if (x > VIDEO_WIDTH - width) {
             break;
         }
         uint16_t rows[16];
         for (size_t y = 0; y < 16; y++) {
             uint16_t row = glyph->rows[y];
-            ASSERT(glyph->wide || (row & 255) == 0);
+            ASSERT(width == 16 || (row & 255) == 0);
             if (weight == 1 || weight == 3) {
                 row |= (uint16_t)(row << 1);
             }
@@ -1104,7 +1105,7 @@ void Draw_Text(
         }
         M_Gaiji(
             rows, (uint16_t)((uint16_t)top * 80u + (uint32_t)x / 8),
-            (uint16_t)x & 7, col_and_fx);
+            (uint16_t)x & 7, effects);
         x += width + spacing;
     }
 }
