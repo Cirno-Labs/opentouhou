@@ -91,8 +91,8 @@ void Text_Clear(uint16_t attribute);
 // and stores past the visible layer are dropped.
 void Text_PutGaiji(uint16_t x, uint16_t y, uint16_t glyph, uint16_t attribute);
 
-// Writes a gaiji string from the current bank.
-void Text_PutGaijiString(
+// Writes gaiji from the current bank up to a zero byte, two cells each.
+void Text_PutGaijiText(
     uint16_t x, uint16_t y, const uint8_t *glyphs, uint16_t attribute);
 
 // Converts up to 15 bytes of 'A' to 'Z', '0' to '9' and ' ' to their

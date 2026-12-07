@@ -57,7 +57,7 @@ static void M_Value(
     const int16_t x = 400 - length * 8;
     const int16_t y = 256 + selection * 16;
     const TEXT_GAIJI text = Text_ToGaiji(value);
-    Text_PutGaijiString(x / 8, y / 16, text.glyphs, attribute);
+    Text_PutGaijiText(x / 8, y / 16, text.glyphs, attribute);
     Video_RestoreRect16(x, y + 4, length * 16 + excess, 16);
     Draw_GaijiString(glyphs, x + 4, y + 4, 16, text.glyphs, 0);
 }
@@ -84,7 +84,7 @@ static void M_PutRender(
     const uint16_t attribute)
 {
     if (selection >= 0 && selection < 4) {
-        Text_PutGaijiString(
+        Text_PutGaijiText(
             24, 16 + selection, Text_ToGaiji(m_Labels[selection]).glyphs,
             attribute);
         if (selection == 0) {
@@ -111,9 +111,9 @@ static void M_PutRender(
         Video_RestoreRect16(360, 324, 128, 16);
         M_TextShadow(reduction, value, 364, 324);
     } else if (selection == 5) {
-        Text_PutGaijiString(35, 21, Text_ToGaiji(m_Reset).glyphs, attribute);
+        Text_PutGaijiText(35, 21, Text_ToGaiji(m_Reset).glyphs, attribute);
     } else if (selection == 6) {
-        Text_PutGaijiString(36, 23, Text_ToGaiji(m_Quit).glyphs, attribute);
+        Text_PutGaijiText(36, 23, Text_ToGaiji(m_Quit).glyphs, attribute);
     }
 }
 

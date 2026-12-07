@@ -635,7 +635,7 @@ static void M_CirclePart(
     }
 }
 
-void Draw_Dot(
+void Draw_Square(
     const int16_t left, const int16_t top, const uint8_t size,
     const uint8_t color)
 {

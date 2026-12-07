@@ -64,7 +64,7 @@ uint8_t Hud_DrawPower(const uint8_t power)
     ASSERT(power < 84);
     const uint8_t level = m_Levels[power >> 2];
     if (level == 9) {
-        Text_PutGaijiString(62, 20, m_Max, TEXT_WHITE);
+        Text_PutGaijiText(62, 20, m_Max, TEXT_WHITE);
     } else {
         uint8_t bar[] = {
             GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, 0,
@@ -76,7 +76,7 @@ uint8_t Hud_DrawPower(const uint8_t power)
             remaining -= 16;
         }
         bar[i] = GAIJI_POWER_BAR + (((int)power - 1) & 15);
-        Text_PutGaijiString(62, 20, bar, m_Colors[level]);
+        Text_PutGaijiText(62, 20, bar, m_Colors[level]);
     }
     return level;
 }
@@ -123,15 +123,15 @@ uint8_t Hud_Put(
     const uint8_t difficulty, const uint8_t power)
 {
     ASSERT(difficulty <= SESSION_EXTRA_DIFFICULTY);
-    Text_PutGaijiString(61, 5, m_Score, TEXT_YELLOW);
+    Text_PutGaijiText(61, 5, m_Score, TEXT_YELLOW);
     M_Continues(6, (int16_t)continues);
-    Text_PutGaijiString(60, 3, m_Highest, TEXT_YELLOW);
+    Text_PutGaijiText(60, 3, m_Highest, TEXT_YELLOW);
     M_Continues(4, highest_continues);
-    Text_PutGaijiString(57, 17, m_Lives, TEXT_YELLOW);
-    Text_PutGaijiString(57, 15, m_Bombs, TEXT_YELLOW);
-    Text_PutGaijiString(57, 20, m_Power, TEXT_YELLOW);
+    Text_PutGaijiText(57, 17, m_Lives, TEXT_YELLOW);
+    Text_PutGaijiText(57, 15, m_Bombs, TEXT_YELLOW);
+    Text_PutGaijiText(57, 20, m_Power, TEXT_YELLOW);
     const uint8_t level = Hud_DrawPower(power);
-    Text_PutGaijiString(
+    Text_PutGaijiText(
         57, 22, Text_ToGaiji(m_Difficulties[difficulty]).glyphs,
         difficulty == DIFFICULTY_EASY //
             ? TEXT_GREEN

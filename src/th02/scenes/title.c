@@ -296,12 +296,12 @@ static void M_MenuPutRender(
     if (selection >= 0 && selection < 6) {
         const uint16_t color =
             selection == 1 && !extra_unlocked ? TEXT_BLUE : attribute;
-        Text_PutGaijiString(
+        Text_PutGaijiText(
             (uint16_t)(40 - strlen(m_Items[selection])), 16 + selection,
             Text_ToGaiji(m_Items[selection]).glyphs, color);
     }
-    Text_PutGaijiString(26, 23, Text_ToGaiji(m_Difficulty).glyphs, TEXT_GREEN);
-    Text_PutGaijiString(
+    Text_PutGaijiText(26, 23, Text_ToGaiji(m_Difficulty).glyphs, TEXT_GREEN);
+    Text_PutGaijiText(
         38, 23, Text_ToGaiji(m_Difficulties[settings->difficulty]).glyphs,
         TEXT_GREEN);
 }
