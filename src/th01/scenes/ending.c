@@ -77,7 +77,7 @@ typedef struct {
 } ENDING_OPERATION;
 
 typedef struct {
-    PALETTE_FADE switch_fade;
+    COLORS_FADE switch_fade;
     VSYNC_WAIT switch_wait;
     ENDING_OPERATION operations[ENDING_OPERATION_CAPACITY];
     int32_t count;
@@ -531,8 +531,8 @@ static void M_Load(const int32_t index)
     const PI_IMAGE *const sheet = &m_Assets->sheets[index];
     memcpy(g_Video->pages[1], sheet->pixels, VIDEO_PAGE_SIZE);
     Video_SelectDrawingPage(1);
-    Palette_ImportResource(sheet->palette);
-    Palette_ShowResource(true);
+    Colors_ImportResource(sheet->palette);
+    Colors_ShowResource(true);
 }
 
 static void M_Start(void)
@@ -544,7 +544,7 @@ static void M_Start(void)
     m_Ending.waiting = false;
     m_Ending.sensing = false;
     m_Ending.timeout = 0;
-    Palette_Init();
+    Colors_Init();
     Video_SelectVisiblePage(0);
     Video_SetScroll(0);
     M_Story();
@@ -577,7 +577,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             Video_SelectDrawingPage(0);
             break;
         case END_TONE:
-            Palette_SetTone((int16_t)op->value);
+            Colors_SetTone((int16_t)op->value);
             break;
         case END_WAIT:
             if (!m_Ending.waiting) {
@@ -646,9 +646,9 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
         case END_REGISTER:
             Video_CopyRect(1, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0, 0);
             Video_SelectDrawingPage(0);
-            Palette_SetTone(50);
-            Palette_SetColor(3, 7, 15, 7);
-            Palette_SetColor(7, 15, 15, 15);
+            Colors_SetTone(50);
+            Colors_SetColor(3, 7, 15, 7);
+            Colors_SetColor(7, 15, 15, 15);
             break;
         }
         m_Ending.next++;
@@ -658,7 +658,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
 
 void Ending_BeginSwitch(void)
 {
-    Palette_BeginFade(&m_Ending.switch_fade, PALETTE_FADE_BLACK_OUT);
+    Colors_BeginFade(&m_Ending.switch_fade, COLORS_FADE_BLACK_OUT);
     Wait_BeginEdge(&m_Ending.switch_wait);
     Wait_Mask(true);
 }
@@ -668,7 +668,7 @@ bool Ending_SwitchTick(void)
     if (!Wait_EdgeReady(&m_Ending.switch_wait)) {
         return false;
     }
-    Palette_FadeStep(&m_Ending.switch_fade);
+    Colors_FadeStep(&m_Ending.switch_fade);
     if (m_Ending.switch_fade.remaining > 0) {
         Wait_BeginEdge(&m_Ending.switch_wait);
         return false;

@@ -100,7 +100,7 @@ void Bonus_BeginRowTransition(void)
     m_Transition.pending = true;
 }
 
-bool Bonus_ResumeRowTransition(const PALETTE *const target)
+bool Bonus_ResumeRowTransition(const COLORS *const target)
 {
     while (m_Transition.pending) {
         if (!m_Transition.waiting) {
@@ -134,7 +134,7 @@ bool Bonus_ResumeRowTransition(const PALETTE *const target)
         m_Transition.activated += 8;
         if (m_Transition.done != m_Transition.previous_done
             && (m_Transition.activated & 15) == 0) {
-            Palette_StepTo(target, false);
+            Colors_StepTo(target, false);
         }
         m_Transition.previous_done = m_Transition.done;
     }
@@ -390,7 +390,7 @@ bool Bonus_BeginStage(
     memset(&m_Bonus.run, 0, sizeof(m_Bonus.run));
     m_Bonus.run.phase = BONUS_STAGE_BOX;
     m_Bonus.run.stage_number = stage_number;
-    Palette_Set(g_StagePalette);
+    Colors_Set(g_StageColors);
     return Bonus_Resume(stage, font, raw);
 }
 
@@ -464,7 +464,7 @@ RESULT Bonus_LoadTotalAssets(
     result = Sprites_LoadPtn(&reader, allocator, &loaded.numerals);
     Reader_Close(&reader);
     MUST(result);
-    Palette_Import(&loaded.palette, loaded.background.palette);
+    Colors_Import(&loaded.palette, loaded.background.palette);
     MUST(Bonus_ValidateTotalAssets(&loaded));
     *out = loaded;
     return OK;
@@ -514,14 +514,14 @@ bool Bonus_ResumeTotal(
             Video_SelectDrawingPage(1);
             Video_Blit(
                 &image, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0);
-            Palette_SetResource(&assets->palette);
+            Colors_SetResource(&assets->palette);
             Video_SelectDrawingPage(0);
             Bonus_BeginRowTransition();
             m_Total.phase = BONUS_TOTAL_TRANSITION;
             break;
         }
         case BONUS_TOTAL_TRANSITION:
-            if (!Bonus_ResumeRowTransition(&g_Palette->resource)) {
+            if (!Bonus_ResumeRowTransition(&g_Colors->resource)) {
                 return false;
             }
             Sprite_PtnPut(

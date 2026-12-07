@@ -5,7 +5,7 @@
 #include "th01/bomb.h"
 #include "th01/bosses/boss.h"
 #include "th01/bosses/entity.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
 #include "th01/display/video.h"
@@ -44,7 +44,7 @@ typedef struct {
     bool boss_stage;
     bool waiting;
     bool bgm_started;
-    PALETTE_FADE switch_fade;
+    COLORS_FADE switch_fade;
     PLAYER_BOMB_CONTINUATION player_bomb;
     INVINCIBILITY invincibility;
 } GAMEPLAY;
@@ -213,10 +213,10 @@ static void M_StageBackground(void)
     Video_SelectDrawingPage(0);
     if (g_Stage->first_stage) {
         memcpy(g_Video->pages[0], background->pixels, VIDEO_PAGE_SIZE);
-        PALETTE stage;
-        Palette_Import(&stage, background->palette);
-        Palette_SetStage(&stage);
-        Palette_Set(g_StagePalette);
+        COLORS stage;
+        Colors_Import(&stage, background->palette);
+        Colors_SetStage(&stage);
+        Colors_Set(g_StageColors);
         M_CopyPage(0, 1);
     } else {
         M_CopyPage(1, 0);
@@ -448,7 +448,7 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
 static void M_BeginBlackOut(const SCENE_EVENT event)
 {
     m_BlackOutEvent = event;
-    Palette_BeginFade(&m_Gameplay.switch_fade, PALETTE_FADE_BLACK_OUT);
+    Colors_BeginFade(&m_Gameplay.switch_fade, COLORS_FADE_BLACK_OUT);
     Wait_BeginEdge(&m_Gameplay.wait);
     Wait_Mask(true);
     m_LifePhase = GP_LIFE_BLACK_OUT;
@@ -666,7 +666,7 @@ static bool M_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         if (!Wait_EdgeReady(&m_Gameplay.wait)) {
             return false;
         }
-        Palette_FadeStep(&m_Gameplay.switch_fade);
+        Colors_FadeStep(&m_Gameplay.switch_fade);
         if (m_Gameplay.switch_fade.remaining > 0) {
             Wait_BeginEdge(&m_Gameplay.wait);
             return true;
@@ -704,7 +704,7 @@ void Gameplay_Init(
     Hud_Init(allocator);
     HudHp_Init(allocator);
     Text_InitRam();
-    Palette_Init();
+    Colors_Init();
     Hud_Load(&assets->hud, Gameplay_StageSprites(), &assets->hud_font);
 }
 
@@ -714,8 +714,8 @@ void Gameplay_Reset(void)
     Stage_Leave();
     m_Gameplay.wait_for_shot = true;
     M_BeginStage();
-    Palette_Init();
-    Palette_SetStage(&(const PALETTE) {});
+    Colors_Init();
+    Colors_SetStage(&(const COLORS) {});
     Boss_Init();
     Player_Init();
     Orb_Init();

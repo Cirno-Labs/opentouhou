@@ -93,7 +93,7 @@ th01_tests = [
   {'name': 'invincibility', 'files': true},
   {'name': 'gameplay', 'sources': th01_gameplay_sources + th01_boss_fixtures, 'main': true, 'fakes': ['program', 'tick'], 'libs': th01_core_libs + ['core_text_lib', 'core_audio_lib'], 'deps': ['avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm'], 'files': true},
   {'name': 'video', 'files': true},
-  {'name': 'palette', 'files': true},
+  {'name': 'colors', 'files': true},
   {'name': 'tram', 'files': true},
   {'name': 'ptn', 'files': true},
   {'name': 'grc', 'files': true},

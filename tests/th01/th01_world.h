@@ -4,7 +4,7 @@
 #include "th01/bomb.h"
 #include "th01/bonus.h"
 #include "th01/bosses/boss.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/extend.h"
 #include "th01/gameplay.h"
 #include "th01/hud.h"
@@ -35,8 +35,8 @@ static inline void Th01Test_ResetWorld(void)
     Orb_Init();
     Shots_Init();
     Pellets_Init();
-    Palette_Init();
-    Palette_SetStage(&(const PALETTE) {});
+    Colors_Init();
+    Colors_SetStage(&(const COLORS) {});
     Boss_Init();
     Random_Seed(0);
     StageObjects_Clear();

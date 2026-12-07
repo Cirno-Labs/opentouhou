@@ -1,7 +1,7 @@
 #include "th01/scenes/pause.h"
 
+#include "th01/display/colors.h"
 #include "th01/display/draw.h"
-#include "th01/display/palette.h"
 #include "th01/display/sprite.h"
 #include "th01/gameplay.h"
 #include "th01/input.h"
@@ -38,7 +38,7 @@ static void M_Draw(const bool quit)
 
 static void M_Resume(void)
 {
-    Palette_Set(g_StagePalette);
+    Colors_Set(g_StageColors);
     Input_ResetGame();
     Sprite_Restore16(232, 128, 176, 32);
     Scene_Notify(SCENE_EVENT_RESUME_GAME);
@@ -129,7 +129,7 @@ static bool M_Step(void)
 static RESULT M_Begin(const SCENE from)
 {
     M_Draw(false);
-    PALETTE dark = g_Palette->saved;
+    COLORS dark = g_Colors->saved;
     for (int32_t i = 0; i < 16; i++) {
         if (i == 7) {
             continue;
@@ -138,7 +138,7 @@ static RESULT M_Begin(const SCENE from)
             dark.colors[i][c] = (int8_t)(dark.colors[i][c] * 40 / 100);
         }
     }
-    Palette_Set(&dark);
+    Colors_Set(&dark);
     m_Pause.phase = M_MENU;
     while (M_Step()) {}
     return OK;

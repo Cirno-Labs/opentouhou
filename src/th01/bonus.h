@@ -1,7 +1,7 @@
 #pragma once
 
+#include "th01/display/colors.h"
 #include "th01/display/draw.h"
-#include "th01/display/palette.h"
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/stage_timer.h"
@@ -18,7 +18,7 @@ typedef struct {
 typedef struct {
     PI_IMAGE background;
     PTN numerals;
-    PALETTE palette;
+    COLORS palette;
 } BONUS_TOTAL_ASSETS;
 
 // Shifts page 0 by 32 pixels, left on even rows and right on odd rows,
@@ -32,7 +32,7 @@ void Bonus_BeginRowTransition(void);
 
 // Includes the final two-count delay, clearing count1 only after each delay
 // succeeds.
-bool Bonus_ResumeRowTransition(const PALETTE *target);
+bool Bonus_ResumeRowTransition(const COLORS *target);
 
 // Clears stage and total bonus state for a new gameplay session.
 void Bonus_Init(void);

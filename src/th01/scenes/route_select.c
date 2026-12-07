@@ -3,8 +3,8 @@
 #include "th01/assets/loaders/route_select.h"
 #include "th01/assets/state.h"
 #include "th01/audio.h"
+#include "th01/display/colors.h"
 #include "th01/display/draw.h"
-#include "th01/display/palette.h"
 #include "th01/display/video.h"
 #include "th01/gameplay.h"
 #include "th01/player.h"
@@ -48,13 +48,13 @@ static const ROUTE_LINE m_Lines[] = {
 
 static void M_Palette(const uint8_t route)
 {
-    Palette_SetColor(route == SESSION_ROUTE_MAKAI ? 1 : 3, 15, 15, 15);
-    Palette_SetColor(route == SESSION_ROUTE_MAKAI ? 3 : 1, 9, 9, 9);
+    Colors_SetColor(route == SESSION_ROUTE_MAKAI ? 1 : 3, 15, 15, 15);
+    Colors_SetColor(route == SESSION_ROUTE_MAKAI ? 3 : 1, 9, 9, 9);
 }
 
 static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
 {
-    PALETTE saved = g_Palette->saved;
+    COLORS saved = g_Colors->saved;
     for (int32_t color = 0; color < 16; color++) {
         for (int32_t component = 0; component < 3; component++) {
             int8_t *const value = &saved.colors[color][component];
@@ -66,7 +66,7 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     for (int32_t component = 0; component < 3; component++) {
         saved.colors[7][component] = 15;
     }
-    Palette_Set(&saved);
+    Colors_Set(&saved);
     Video_SelectDrawingPage(1);
     Video_Clear();
     const DRAW_TEXT_STYLE style = { .clear_background = true };

@@ -2,7 +2,7 @@
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/display/sprite.h"
 #include "th01/hud_hp.h"
 #include "th01/particles.h"
@@ -24,7 +24,7 @@ typedef struct {
     BOS flash;
     BOS person;
     PI_IMAGE background;
-    PALETTE palette;
+    COLORS palette;
 } SINGYOKU_ASSETS;
 
 typedef enum {
@@ -48,8 +48,8 @@ typedef struct {
     BOSS_ENTITY flash;
     BOSS_ENTITY person;
     BOSS_HIT hit;
-    PALETTE boss_palette;
-    PALETTE post_defeat;
+    COLORS boss_palette;
+    COLORS post_defeat;
     BOSS_DEFEAT defeat;
     BOSS_STATE status;
     int16_t pattern;
@@ -326,9 +326,9 @@ static bool M_Entrance(void)
                 m_Singyoku.hit.invincible = false;
                 m_Singyoku.status.frame = 0;
                 m_Singyoku.hp_bar_filled = false;
-                Palette_Set(&m_Singyoku.boss_palette);
-                Palette_SetStage(&g_Palette->saved);
-                m_Singyoku.boss_palette = g_Palette->saved;
+                Colors_Set(&m_Singyoku.boss_palette);
+                Colors_SetStage(&g_Colors->saved);
+                m_Singyoku.boss_palette = g_Colors->saved;
                 m_Singyoku.sphere.orb_inactive = false;
                 m_Singyoku.hit.frame = 0;
                 m_Singyoku.pattern_state = Boss_ByDifficulty(70, 50, 30, 10);
@@ -348,16 +348,16 @@ static bool M_Entrance(void)
         }
         if (m_Singyoku.status.frame % 20 == 0) {
             const int32_t colors[] = { 5, 9, 15 };
-            PALETTE saved = g_Palette->saved;
+            COLORS saved = g_Colors->saved;
             for (int32_t component = 0; component < 3; component++) {
                 for (int32_t i = 0; i < 3; i++) {
                     int8_t *const value = &saved.colors[colors[i]][component];
-                    if (*value < g_StagePalette->colors[colors[i]][component]) {
+                    if (*value < g_StageColors->colors[colors[i]][component]) {
                         (*value)++;
                     }
                 }
             }
-            Palette_Set(&saved);
+            Colors_Set(&saved);
         }
         m_Singyoku.pending = SINGYOKU_ENTRANCE_DELAY;
     }
@@ -415,7 +415,7 @@ static RESULT M_LoadAssets(
     MUST(Boss_LoadBos(vfs, "BOSS1_3.BOS", allocator, &loaded.person));
     MUST(Boss_LoadBackground(vfs, "BOSS1.GRP", allocator, &loaded.background));
     MUST(M_ValidateAssets(&loaded));
-    Palette_Import(&loaded.palette, loaded.background.palette);
+    Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;
     return OK;
 }
@@ -440,10 +440,10 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     ASSERT(
         Result_Ignore(BossEntity_Bind(&m_Singyoku.person, 2, &assets->person)));
     m_Singyoku.post_defeat = assets->palette;
-    Palette_SetStage(&m_Singyoku.post_defeat);
-    Palette_Set(&m_Singyoku.post_defeat);
-    m_Singyoku.boss_palette = g_Palette->saved;
-    Palette_Set(&g_Palette->saved);
+    Colors_SetStage(&m_Singyoku.post_defeat);
+    Colors_Set(&m_Singyoku.post_defeat);
+    m_Singyoku.boss_palette = g_Colors->saved;
+    Colors_Set(&g_Colors->saved);
     BossEntity_SetPosition(
         &m_Singyoku.sphere, 640, 64, (BOSS_BOUNDS) { 0, 736, 64, 304 });
     BossEntity_SetOrbHitbox(&m_Singyoku.sphere, (BOSS_BOUNDS) { 8, 88, 8, 88 });
@@ -473,9 +473,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     if (m_Singyoku.status.phase == SINGYOKU_PHASE_START) {
         m_Singyoku.sphere.left = 272;
         m_Singyoku.sphere.top = 96;
-        Palette_SetColor(5, 0, 0, 0);
-        Palette_SetColor(9, 0, 0, 0);
-        Palette_SetColor(15, 0, 0, 0);
+        Colors_SetColor(5, 0, 0, 0);
+        Colors_SetColor(9, 0, 0, 0);
+        Colors_SetColor(15, 0, 0, 0);
         m_Singyoku.rotation_interval = 18;
         m_Singyoku.status.frame = 0;
         m_Singyoku.pending = SINGYOKU_ENTRANCE;

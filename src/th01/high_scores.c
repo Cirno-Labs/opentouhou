@@ -18,7 +18,7 @@ typedef enum {
 } HIGH_SCORES_PHASE;
 
 typedef struct {
-    PALETTE_FADE fade;
+    COLORS_FADE fade;
     VSYNC_WAIT wait;
     HIGH_SCORES_CONTEXT context;
     HIGH_SCORES_PHASE phase;
@@ -387,15 +387,15 @@ void HighScores_Begin(
     }
     Video_SelectDrawingPage(0);
     Video_Clear();
-    Palette_ShowSolid(0, 0, 0);
+    Colors_ShowSolid(0, 0, 0);
     const PI_IMAGE *const image = &assets->gameover;
     memcpy(g_Video->pages[1], image->pixels, VIDEO_PAGE_SIZE);
     memcpy(g_Video->pages[0], image->pixels, VIDEO_PAGE_SIZE);
-    Palette_Init();
-    PALETTE saved;
-    Palette_Import(&saved, image->palette);
-    Palette_SetQuiet(&saved);
-    Palette_BeginFade(&m_Registration.fade, PALETTE_FADE_BLACK_IN);
+    Colors_Init();
+    COLORS saved;
+    Colors_Import(&saved, image->palette);
+    Colors_SetQuiet(&saved);
+    Colors_BeginFade(&m_Registration.fade, COLORS_FADE_BLACK_IN);
     Wait_BeginEdge(&m_Registration.wait);
     m_Registration.phase = HIGH_SCORES_FADE_WAIT;
 }
@@ -408,7 +408,7 @@ bool HighScores_Tick(const INPUT_SAMPLE *const raw)
             if (!Wait_EdgeReady(&m_Registration.wait)) {
                 return false;
             }
-            Palette_FadeStep(&m_Registration.fade);
+            Colors_FadeStep(&m_Registration.fade);
             if (m_Registration.fade.remaining != 0) {
                 Wait_BeginEdge(&m_Registration.wait);
                 return false;

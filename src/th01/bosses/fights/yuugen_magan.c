@@ -2,7 +2,7 @@
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/hud_hp.h"
 #include "th01/line_bullets.h"
 #include "th01/missiles.h"
@@ -24,7 +24,7 @@ typedef struct {
     BOS eyes;
     PTN missiles;
     PI_IMAGE background;
-    PALETTE palette;
+    COLORS palette;
     STAGE_GROUP next_group;
 } YUUGEN_MAGAN_ASSETS;
 
@@ -71,8 +71,8 @@ typedef struct {
 typedef struct {
     BOSS_ENTITY eyes[5];
     BOSS_HIT hit;
-    PALETTE boss_palette;
-    PALETTE post_defeat;
+    COLORS boss_palette;
+    COLORS post_defeat;
     BOSS_DEFEAT defeat;
     YUUGEN_MAGAN_PENTAGRAM pentagram;
     BOSS_STATE status;
@@ -130,7 +130,7 @@ static RESULT M_LoadAssets(
     MUST(M_LoadMissiles(vfs, a, &loaded.missiles));
     MUST(StageGroup_Load(vfs, 3, a, &loaded.next_group));
     MUST(M_ValidateAssets(&loaded));
-    Palette_Import(&loaded.palette, loaded.background.palette);
+    Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;
     return OK;
 }
@@ -151,10 +151,10 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     for (int32_t i = 1; i < 5; i++) {
         BossEntity_CopyMetadata(&m_YuugenMagan.eyes[i], &m_YuugenMagan.eyes[0]);
     }
-    Palette_Set(&assets->palette);
-    m_YuugenMagan.boss_palette = g_Palette->saved;
-    m_YuugenMagan.post_defeat = g_Palette->saved;
-    Palette_SetStage(&m_YuugenMagan.post_defeat);
+    Colors_Set(&assets->palette);
+    m_YuugenMagan.boss_palette = g_Colors->saved;
+    m_YuugenMagan.post_defeat = g_Colors->saved;
+    Colors_SetStage(&m_YuugenMagan.post_defeat);
     const int16_t left[] = { 64, 512, 192, 384, 288 };
     const int16_t top[] = { 128, 128, 176, 176, 64 };
     for (int32_t i = 0; i < 5; i++) {
@@ -243,8 +243,8 @@ static void M_Common(void)
 static void M_Snap(
     const YUUGEN_MAGAN_ASSETS *const assets, const PTN *const miko)
 {
-    Palette_Set(g_StagePalette);
-    m_YuugenMagan.boss_palette = g_Palette->saved;
+    Colors_Set(g_StageColors);
+    m_YuugenMagan.boss_palette = g_Colors->saved;
 }
 
 static void M_Group(
@@ -296,16 +296,16 @@ static void M_Toggle(
     M_Lock(assets, miko, close | open);
     *frame = Math16_Wrap(*frame + 1);
     if (*frame % 10 != 0) {
-        // Palette_Set below replaces the saved colors with the stage ones.
-        PALETTE stage = *g_StagePalette;
-        if (dec < 3 && g_Palette->saved.colors[15][dec] > 0) {
+        // Colors_Set below replaces the saved colors with the stage ones.
+        COLORS stage = *g_StageColors;
+        if (dec < 3 && g_Colors->saved.colors[15][dec] > 0) {
             stage.colors[15][dec] = M_Byte(stage.colors[15][dec] - 1);
         }
         if (inc < 3) {
             stage.colors[15][inc] = M_Byte(stage.colors[15][inc] + 1);
         }
-        Palette_SetStage(&stage);
-        Palette_Set(g_StagePalette);
+        Colors_SetStage(&stage);
+        Colors_Set(g_StageColors);
     }
     if (*frame == 20) {
         M_Image(close, 2);
@@ -361,11 +361,11 @@ static void M_Entrance(
         Player_ClearHit();
     }
     if (m_YuugenMagan.status.frame % 40 == 0) {
-        PALETTE stage = *g_StagePalette;
+        COLORS stage = *g_StageColors;
         stage.colors[15][0] = M_Byte(stage.colors[15][0] + 1);
         stage.colors[15][1] = M_Byte(stage.colors[15][1] + 1);
-        Palette_SetStage(&stage);
-        Palette_Set(g_StagePalette);
+        Colors_SetStage(&stage);
+        Colors_Set(g_StageColors);
     }
     const int16_t open_at[] = { 100, 120, 140, 160, 180, 200 };
     bool opening = false;
