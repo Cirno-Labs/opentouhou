@@ -7,8 +7,9 @@
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/saves.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/selection.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 typedef struct {
     SELECTION_ASSETS assets;
@@ -314,7 +315,6 @@ TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
     for (unsigned cancel = 0; cancel < 2; cancel++) {
         FIXTURE f;
         M_Init(&f);
-        memset(&g_SceneRun, 0, sizeof(g_SceneRun));
         Input_Clear();
         Session_PrepareSelection(false);
         fake_Assets.selection = f.assets;

@@ -5,7 +5,8 @@
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/th04_session.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 static const WAIT_CLOCK *m_Clock;
 static SESSION *m_Session;
@@ -93,7 +94,10 @@ RESULT GameOver_Update(
 
 void GameOver_End(void)
 {
-    CHECK(m_Active && FakeGameplay_IsActive());
+    if (!m_Active) {
+        return;
+    }
+    CHECK(FakeGameplay_IsActive());
     m_Active = false;
 }
 
@@ -118,7 +122,6 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    g_SceneRun.game_over_started = true;
     GameOver_Begin(nullptr);
     M_SceneUpdate();
     return OK;
@@ -127,7 +130,6 @@ static RESULT M_SceneBegin(const SCENE from)
 static void M_SceneEnd(const SCENE next)
 {
     GameOver_End();
-    g_SceneRun.game_over_started = false;
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {

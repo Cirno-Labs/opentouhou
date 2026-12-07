@@ -9,7 +9,8 @@
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/saves.h"
-#include "th04/scene_run.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 #include "core/base/assert.h"
 

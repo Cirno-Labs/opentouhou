@@ -7,7 +7,8 @@
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/th04_session.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 static const SESSION *m_Session;
 static const WAIT_CLOCK *m_Clock;

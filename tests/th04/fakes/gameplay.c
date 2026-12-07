@@ -7,8 +7,9 @@
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/pause.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 static SESSION *m_Session;
 static const WAIT_CLOCK *m_Clock;
@@ -206,7 +207,10 @@ void Gameplay_ResumeGameOver(void)
 
 void Gameplay_End(void)
 {
-    CHECK(m_Active && !m_Pausing);
+    if (!m_Active) {
+        return;
+    }
+    CHECK(!m_Pausing);
     CHECK(FakeFonts_IsLoaded());
     Saves_EndProcess();
     Audio_EndProcess();

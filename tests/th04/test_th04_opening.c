@@ -9,9 +9,10 @@
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/ending.h"
 #include "th04/scenes/opening.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 #include "core/base/arena.h"
 
@@ -550,7 +551,6 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
 {
     FIXTURE f;
     M_Init(&f, true, true, 0);
-    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     Input_Clear();
     m_Session = TestSession_Edit();
     fake_Assets.opening = *f.assets;
@@ -569,14 +569,10 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
         CHECK_EQ_INT(m_ReturnFrom, SCENE_GAMEPLAY);
         CHECK_EQ_INT(g_Input->actions, 0);
         CHECK(!g_Input->focus);
-        CHECK(g_SceneRun.opening_started);
-        CHECK(g_SceneRun.music_process_started);
         m_Fade = 0;
         TestSession_Edit()->demo_prepared = variant == 1;
         g_SceneOpening.end(nexts[variant]);
         CHECK_EQ_INT(m_Fade, variant == 0 ? 10 : 0);
-        CHECK(!g_SceneRun.opening_started);
-        CHECK(!g_SceneRun.music_process_started);
     }
     M_End(&f);
 }

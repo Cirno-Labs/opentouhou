@@ -11,8 +11,8 @@
 #include "th04/gameplay.h"
 #include "th04/input.h"
 #include "th04/random.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/dialogue.h"
+#include "th04/wait.h"
 
 #include "core/base/cp932.h"
 #include "core/base/string.h"
@@ -583,7 +583,6 @@ TEST(dialogue_scene_starts_the_stage_or_bad_script_and_resumes_main)
     m_SecondName = "_DM01.TXT";
     m_SecondText = "\\e\\ga9\\k2\\#\\#";
     M_Load();
-    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     Input_Clear();
     fake_Assets.dialogue = m_Assets;
     fake_Assets.dialogue.bad[CHARACTER_REIMU] = m_Assets.stage[0][1];

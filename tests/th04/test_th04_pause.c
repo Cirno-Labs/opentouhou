@@ -5,8 +5,8 @@
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/pause.h"
+#include "th04/wait.h"
 
 static TEXT_FONT m_Font;
 static PAUSE_ASSETS m_Assets;
@@ -229,7 +229,6 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
         M_Prepare(0);
         Pause_End();
         fake_Assets.pause = m_Assets;
-        memset(&g_SceneRun, 0, sizeof(g_SceneRun));
         Input_Clear();
         fake_Scene.notifies = m_Resumes = 0;
         const INPUT_SAMPLE clear = {};

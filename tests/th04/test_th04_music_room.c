@@ -7,8 +7,8 @@
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/random.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/music_room.h"
+#include "th04/wait.h"
 
 typedef struct {
     MUSIC_ROOM_ASSETS assets;
@@ -193,7 +193,6 @@ TEST(scene_runs_on_the_shared_latch_and_closes_after_quit)
 {
     FIXTURE f;
     M_Prepare(&f);
-    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     Input_Clear();
     fake_Assets.music = f.assets;
     fake_Scene = (FAKE_SCENE) {};

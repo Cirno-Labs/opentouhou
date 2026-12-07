@@ -5,11 +5,11 @@
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/th04_session.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/staff_roll.h"
 #include "th04/scenes/verdict.h"
+#include "th04/session.h"
 
 static FAKE_ENDING_SCREEN m_Screen;
 static FAKE_ENDING_SCREEN m_FailLoad;

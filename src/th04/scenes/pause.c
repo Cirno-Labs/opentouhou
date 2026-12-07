@@ -4,7 +4,7 @@
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
+#include "th04/wait.h"
 
 #include "core/base/assert.h"
 

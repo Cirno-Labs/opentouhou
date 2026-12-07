@@ -7,8 +7,8 @@
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/saves.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/scores.h"
+#include "th04/wait.h"
 
 typedef struct {
     SCORES_ASSETS assets;
@@ -238,7 +238,6 @@ TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
 {
     FIXTURE f;
     M_Prepare(&f);
-    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     Input_Clear();
     TestSession_Edit()->options.rank = 2;
     fake_Assets.scores = f.assets;

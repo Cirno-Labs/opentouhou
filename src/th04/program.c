@@ -12,10 +12,10 @@
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/dialogue.h"
+#include "th04/scenes/ending.h"
 #include "th04/scenes/game_over.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/opening.h"
@@ -72,25 +72,12 @@ static void M_Shutdown(void)
     StaffRoll_End();
     Verdict_End();
     Congratulations_End();
-    if (g_SceneRun.game_over_started) {
-        GameOver_End();
-    }
-    if (g_SceneRun.dialogue_started) {
-        Dialogue_End();
-    }
-    if (g_SceneRun.gameplay_started) {
-        Gameplay_End();
-    }
-    if (g_SceneRun.ending_started) {
-        Saves_EndProcess();
-        Audio_EndProcess();
-    }
-    if (g_SceneRun.music_process_started) {
-        MusicRoom_EndProcess();
-    }
-    if (g_SceneRun.opening_started) {
-        Opening_End();
-    }
+    GameOver_End();
+    Dialogue_End();
+    Gameplay_End();
+    Ending_End();
+    MusicRoom_EndProcess();
+    Opening_End();
     Wait_End();
     if (m_Program.session_initialized
         && g_Session->program == PROGRAM_OPENING) {
@@ -128,7 +115,6 @@ static void M_Shutdown(void)
     if (m_Program.scores_initialized) {
         Saves_Shutdown();
     }
-    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     Input_Clear();
     memset(&m_Assets, 0, sizeof(m_Assets));
     memset(&m_Arena, 0, sizeof(m_Arena));

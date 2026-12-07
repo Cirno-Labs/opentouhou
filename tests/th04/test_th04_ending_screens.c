@@ -10,11 +10,12 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/staff_roll.h"
 #include "th04/scenes/verdict.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
@@ -535,7 +536,6 @@ TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
 
 static void M_SceneRun(const INPUT_SAMPLE *const sample)
 {
-    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     Input_Clear();
     if (sample != nullptr) {
         Input_Store(sample);
