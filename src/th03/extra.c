@@ -7,7 +7,6 @@
 #include "th03/session.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -135,14 +134,15 @@ MATH16_VECTOR Extra_Position(
 }
 
 static void M_Transition(
-    const EXTRA *const e, const uint8_t character, const uint8_t appear_frame,
-    const PI_IMAGE *const frame, const int16_t foreground_shift[2])
+    const EXTRA *const e, const EXTRA_STRATEGY *const strategy,
+    const uint8_t appear_frame, const PI_IMAGE *const frame,
+    const int16_t foreground_shift[2])
 {
     const MATH16_VECTOR p = Extra_Position(e, foreground_shift);
     const CLIP screen = { 0, 0, 639, 399 };
     if (e->state == 2) {
         const uint8_t age =
-            character == CHARACTER_MIMA ? (uint8_t)e->duration : e->frame;
+            strategy->fade_by_duration ? (uint8_t)e->duration : e->frame;
         if ((age & 1) == 0) {
             Extra_Sprite(
                 frame, (age & 7) <= 3 ? 352 : 320, 0, 32, 16, p.x - 16,
@@ -181,27 +181,16 @@ void Extra_Add(
     const PLAYFIELD_FRAME *const frame)
 {
     ASSERT(owner < 2);
-    const uint8_t character = m_Extras.characters[owner];
-    MATH16_VECTOR target = {};
-    uint8_t angle = 0;
-    uint8_t spin = 0;
-    if (character == CHARACTER_ELLEN) {
-        target.x = Random_RingU16() % 3200 + 704;
-        target.y = Random_RingU16() % 3200 + 1280;
-        spin = (Random_RingU16() & 1) != 0 ? 1 : 255;
-        angle = (uint8_t)Random_RingU16();
-    } else if (character == CHARACTER_KANA) {
-        target.x = Random_RingU16() % 4608;
-    }
-    const EXTRA_STRATEGY *const strategy = m_Strategies[character];
+    const EXTRA_STRATEGY *const strategy =
+        m_Strategies[m_Extras.characters[owner]];
     EXTRA_ADD add = {
         .center = center,
-        .target = target,
         .frame = frame,
         .owner = owner,
-        .angle = angle,
-        .spin = spin,
     };
+    if (strategy->prepare != nullptr) {
+        strategy->prepare(&add);
+    }
     for (size_t i = 0; i < strategy->add_count; i += strategy->step) {
         EXTRA *const e = &m_Extras.slots[owner][i];
         if (e->state == 0 && strategy->add(e, i, &add)) {
@@ -215,21 +204,14 @@ void Extra_AddSpecial(
     const uint8_t mode, const PLAYFIELD_FRAME *const frame)
 {
     ASSERT(owner < 2);
-    const uint8_t character = m_Extras.characters[owner];
-    if (character == CHARACTER_KOTOHIME) {
-        EXTRA *const e =
-            &m_Extras.slots[owner][m_Extras.slots[owner][8].state != 0 ? 9 : 8];
-        Extra_FlyInit(e, Player_GetCenter(owner), center, owner, 120, frame);
-        e->duration = 3072;
-        e->radius = 32;
-        e->angle = 0;
-        e->mode = 1;
+    const EXTRA_STRATEGY *const strategy =
+        m_Strategies[m_Extras.characters[owner]];
+    if (strategy->add_special_all != nullptr) {
+        strategy->add_special_all(m_Extras.slots[owner], owner, center, frame);
         return;
     }
-    const EXTRA_STRATEGY *const strategy = m_Strategies[character];
     ASSERT(strategy->add_special != nullptr);
-    const size_t first = character == CHARACTER_YUMEMI ? 8 : 0;
-    for (size_t i = first; i < strategy->count; i++) {
+    for (size_t i = strategy->special_first; i < strategy->count; i++) {
         EXTRA *const e = &m_Extras.slots[owner][i];
         if (e->state != 0) {
             continue;
@@ -268,9 +250,9 @@ void Extra_Draw(
     ASSERT(
         extra->width == 320 && (extra->height == 128 || extra->height == 144));
     ASSERT(frame->width == 640 && frame->height == 48);
-    const uint8_t character = m_Extras.characters[owner];
     const uint8_t other = owner ^ 1;
-    const EXTRA_STRATEGY *const strategy = m_Strategies[character];
+    const EXTRA_STRATEGY *const strategy =
+        m_Strategies[m_Extras.characters[owner]];
     const EXTRA_DRAW draw = {
         .clip = { other * 320, 0, other * 320 + 319, 399 },
         .normal = normal,
@@ -287,20 +269,19 @@ void Extra_Draw(
         }
         const MATH16_VECTOR p = Extra_Position(e, foreground_shift);
         if (e->state != 1) {
-            M_Transition(
-                e, character,
-                character <= CHARACTER_ELLEN ? e->state : e->frame, frame,
-                foreground_shift);
-            if (character == CHARACTER_CHIYURI) {
-                const EXTRA *const b = &m_Extras.slots[owner][i + 1];
-                M_Transition(b, character, b->frame, frame, foreground_shift);
+            const uint8_t appear =
+                strategy->appear_by_state ? e->state : e->frame;
+            M_Transition(e, strategy, appear, frame, foreground_shift);
+            for (size_t j = 1; j < strategy->step; j++) {
+                const EXTRA *const b = &m_Extras.slots[owner][i + j];
+                M_Transition(b, strategy, b->frame, frame, foreground_shift);
             }
             continue;
         }
         strategy->draw(&draw, e, i, p);
     }
-    if (character == CHARACTER_REIMU) {
-        for (size_t i = 0; i < 8; i++) {
+    if (strategy->age_on_draw) {
+        for (size_t i = 0; i < strategy->count; i++) {
             EXTRA *const e = &m_Extras.slots[owner][i];
             if (e->state != 0) {
                 e->frame++;

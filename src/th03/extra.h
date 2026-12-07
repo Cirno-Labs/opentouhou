@@ -65,16 +65,32 @@ typedef struct {
 // One character's Extra attacks. count is the number of slots, add_count
 // how many of them Extra_Add fills, and step the slots that one attack
 // takes. add returns whether it filled the slot and the add is done.
+// prepare draws the add's shared randomness before the first slot.
 // init clears the character's own state for a new battle. update runs
 // for each busy slot; a character that updates the whole field itself
-// sets update_all instead. Hooks a character does not need are null.
+// sets update_all instead. add_special fills the first free slot from
+// special_first; a character that picks its slot itself sets
+// add_special_all instead. A slot that is not in state 1 draws as a
+// transition: it appears by its state when appear_by_state, else by its
+// frame, and fades by its duration when fade_by_duration, else by its
+// frame. The other slots of a step transition with the first.
+// age_on_draw steps the busy slots' frames in Extra_Draw. Hooks a
+// character does not need are null.
 typedef struct {
     uint8_t count;
     uint8_t add_count;
     uint8_t step;
+    uint8_t special_first;
+    bool appear_by_state;
+    bool fade_by_duration;
+    bool age_on_draw;
     void (*init)(void);
+    void (*prepare)(EXTRA_ADD *add);
     bool (*add)(EXTRA *e, size_t i, EXTRA_ADD *add);
     void (*add_special)(EXTRA *e, uint8_t owner, uint8_t angle, uint8_t mode);
+    void (*add_special_all)(
+        EXTRA slots[16], uint8_t owner, MATH16_VECTOR center,
+        const PLAYFIELD_FRAME *frame);
     void (*update)(EXTRA *e, size_t i, uint8_t owner, const EXTRA_INPUT *input);
     void (*update_all)(
         EXTRA slots[16], uint8_t owner, const EXTRA_INPUT *input);

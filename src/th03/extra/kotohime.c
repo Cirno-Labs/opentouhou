@@ -3,6 +3,7 @@
 #include "th03/collision.h"
 #include "th03/effects.h"
 #include "th03/extra.h"
+#include "th03/player.h"
 
 #include "pc98/zun/random.h"
 
@@ -107,11 +108,26 @@ static void M_Draw(
     }
 }
 
+// Takes slot 8, or slot 9 whether or not it is busy, and flies from the
+// player.
+static void M_AddSpecialAll(
+    EXTRA slots[16], const uint8_t owner, const MATH16_VECTOR center,
+    const PLAYFIELD_FRAME *const frame)
+{
+    EXTRA *const e = &slots[slots[8].state != 0 ? 9 : 8];
+    Extra_FlyInit(e, Player_GetCenter(owner), center, owner, 120, frame);
+    e->duration = 3072;
+    e->radius = 32;
+    e->angle = 0;
+    e->mode = 1;
+}
+
 const EXTRA_STRATEGY g_ExtraKotohime = {
     .count = 10,
     .add_count = 8,
     .step = 1,
     .add = M_Add,
+    .add_special_all = M_AddSpecialAll,
     .update_all = M_UpdateAll,
     .draw = M_Draw,
 };

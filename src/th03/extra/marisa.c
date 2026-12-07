@@ -98,6 +98,7 @@ const EXTRA_STRATEGY g_ExtraMarisa = {
     .count = 14,
     .add_count = 14,
     .step = 1,
+    .appear_by_state = true,
     .add = M_Add,
     .add_special = M_AddSpecial,
     .update = M_Update,

@@ -143,6 +143,7 @@ const EXTRA_STRATEGY g_ExtraYumemi = {
     .count = 16,
     .add_count = 8,
     .step = 1,
+    .special_first = 8,
     .add = M_Add,
     .add_special = M_AddSpecial,
     .update = M_Update,
