@@ -395,6 +395,7 @@ static void M_DrawPause(M_PAUSE_MENU *const menu)
 
 static RESULT M_Begin(const SCENE from)
 {
+    memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.closed = false;
     return OK;
 }
@@ -426,8 +427,3 @@ const SCENE_STRATEGY g_ScenePause = {
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
 };
-
-void Pause_Reset(void)
-{
-    memset(&m_Pause, 0, sizeof(m_Pause));
-}

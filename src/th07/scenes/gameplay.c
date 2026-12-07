@@ -15,8 +15,6 @@
 #include "th07/replay.h"
 #include "th07/saves.h"
 #include "th07/scene.h"
-#include "th07/scenes/game_over.h"
-#include "th07/scenes/pause.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
 #include "th07/settings.h"
@@ -390,8 +388,6 @@ static RESULT M_Begin(const SCENE from)
         Session_SetStageCleared(false);
         Session_SetRetried(false);
     }
-    Pause_Reset();
-    GameOver_Reset();
     Session_SetStageFrames(0);
     MUST(M_StartStage());
     Ascii_Reset();

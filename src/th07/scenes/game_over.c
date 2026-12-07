@@ -177,7 +177,7 @@ static void M_OnChoice(M_MENU *const menu, const bool on_yes)
     }
 }
 
-// Closes the menu, keeping its sprites for the next opening.
+// Closes the menu.
 static void M_Close(M_MENU *const menu)
 {
     menu->state = M_OPEN;
@@ -188,6 +188,10 @@ static void M_Close(M_MENU *const menu)
 
 static RESULT M_Begin(const SCENE from)
 {
+    // Unlike the original, which keeps them between game overs, the yes
+    // and no offsets start at zero, so while the screen copy is pending
+    // they may draw one frame unraised.
+    memset(&m_Menu, 0, sizeof(m_Menu));
     return OK;
 }
 
@@ -288,8 +292,3 @@ const SCENE_STRATEGY g_SceneGameOver = {
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
 };
-
-void GameOver_Reset(void)
-{
-    memset(&m_Menu, 0, sizeof(m_Menu));
-}

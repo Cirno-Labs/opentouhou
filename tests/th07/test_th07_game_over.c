@@ -113,10 +113,9 @@ static CHAIN_STATUS M_Update(const uint16_t mask)
     return g_SceneGameOver.update();
 }
 
-// Opens the menu as the player does, then runs its first calc.
+// Opens the menu, then runs its first calc.
 static void M_Open(void)
 {
-    GameOver_Reset();
     Session_SetOutOfLives(true);
     CHECK(Result_Log(g_SceneGameOver.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_Update(0), CHAIN_CONTINUE);
