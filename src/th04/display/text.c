@@ -204,8 +204,8 @@ void Text_PutGaijiText(
 }
 
 void Text_FillAttributes(
-    const uint8_t left, const uint8_t top, const uint8_t right,
-    const uint8_t bottom, const uint16_t attribute)
+    const uint16_t left, const uint16_t top, const uint16_t right,
+    const uint16_t bottom, const uint16_t attribute)
 {
     ASSERT(
         left <= right && right < TEXT_COLUMNS && top <= bottom
