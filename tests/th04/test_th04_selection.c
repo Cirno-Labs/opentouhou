@@ -340,11 +340,6 @@ TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
         CHECK_EQ_INT(
             fake_Scene.event,
             cancel != 0 ? SCENE_EVENT_DONE : SCENE_EVENT_START);
-        g_SceneRun.result = FAIL("Synthetic failure");
-        M_SceneStep(1, (INPUT_SAMPLE) {});
-        CHECK_EQ_INT(fake_Scene.notifies, 1);
-        Result_Ignore(g_SceneRun.result);
-        g_SceneRun.result = OK;
         g_SceneSelection.end(SCENE_OPENING);
         M_Release(&f);
     }

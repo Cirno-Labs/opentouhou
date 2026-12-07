@@ -212,10 +212,11 @@ void Congratulations_End(void)
 
 static void M_CutsceneUpdate(void)
 {
-    bool complete;
-    if (IS_OK(g_SceneRun.result)
-        && SceneRun_Check(Cutscene_Update(g_InputSample, &complete))
-        && complete) {
+    bool complete = false;
+    const RESULT result = Cutscene_Update(g_InputSample, &complete);
+    if (!Result_Log(result, LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    } else if (complete) {
         Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
     }
 }
@@ -240,9 +241,10 @@ const SCENE_STRATEGY g_SceneCutscene = {
 
 static void M_StaffRollUpdate(void)
 {
-    bool complete;
-    if (IS_OK(g_SceneRun.result) && SceneRun_Check(StaffRoll_Update(&complete))
-        && complete) {
+    bool complete = false;
+    if (!Result_Log(StaffRoll_Update(&complete), LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    } else if (complete) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     }
 }
@@ -267,7 +269,7 @@ const SCENE_STRATEGY g_SceneStaffRoll = {
 
 static void M_VerdictUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_InputSample)) {
+    if (!Verdict_Update(g_InputSample)) {
         return;
     }
     const SESSION *const session = g_Session;
@@ -302,7 +304,7 @@ const SCENE_STRATEGY g_SceneVerdict = {
 
 static void M_CongratulationsUpdate(void)
 {
-    if (IS_OK(g_SceneRun.result) && Congratulations_Update(g_InputSample)) {
+    if (Congratulations_Update(g_InputSample)) {
         Scene_Notify(
             g_Session->end_sequence == END_SEQUENCE_EXTRA
                 ? SCENE_EVENT_OPEN_VERDICT

@@ -312,11 +312,9 @@ void GameOver_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
     GAME_OVER_RESULT result;
-    if (!SceneRun_Check(GameOver_Update(g_InputSample, &result))) {
+    if (!Result_Log(GameOver_Update(g_InputSample, &result), LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;
     }
     if (result == GAME_OVER_CONTINUE) {

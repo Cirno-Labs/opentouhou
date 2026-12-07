@@ -379,12 +379,13 @@ void Registration_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)) {
+    bool complete;
+    const RESULT result = Registration_Update(g_InputSample, &complete);
+    if (!Result_Log(result, LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;
     }
-    bool complete;
-    if (!SceneRun_Check(Registration_Update(g_InputSample, &complete))
-        || !complete) {
+    if (!complete) {
         return;
     }
     const END_SEQUENCE sequence = g_Session->end_sequence;

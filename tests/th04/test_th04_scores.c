@@ -261,11 +261,6 @@ TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
     }
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
-    g_SceneRun.result = FAIL("Synthetic failure");
-    M_SceneStep(1, (INPUT_SAMPLE) {});
-    CHECK_EQ_INT(fake_Scene.notifies, 1);
-    Result_Ignore(g_SceneRun.result);
-    g_SceneRun.result = OK;
     g_SceneScores.end(SCENE_OPENING);
     M_Release(&f);
 }

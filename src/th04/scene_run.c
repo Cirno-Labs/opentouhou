@@ -4,16 +4,6 @@
 
 SCENE_RUN g_SceneRun;
 
-bool SceneRun_Check(const RESULT result)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        Result_Ignore(result);
-        return false;
-    }
-    g_SceneRun.result = result;
-    return IS_OK(result);
-}
-
 void SceneRun_ClearVideo(void)
 {
     Video_ScrollUp(0);

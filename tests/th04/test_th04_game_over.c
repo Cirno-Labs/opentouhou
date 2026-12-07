@@ -293,7 +293,6 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
             Input_Store(&sample);
             g_SceneGameOver.update();
         }
-        CHECK(IS_OK(g_SceneRun.result));
         CHECK_EQ_INT(fake_Scene.notifies, 1);
         CHECK_EQ_INT(fake_Scene.event, events[variant]);
         CHECK_EQ_INT(m_Resumes, variant == 0 ? 1 : 0);

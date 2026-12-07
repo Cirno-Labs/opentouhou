@@ -11,8 +11,8 @@
 
 static void M_Update(void)
 {
-    if (IS_OK(g_SceneRun.result)) {
-        SceneRun_Check(Gameplay_Update(g_InputSample));
+    if (!Result_Log(Gameplay_Update(g_InputSample), LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
     }
 }
 
@@ -28,9 +28,7 @@ static RESULT M_Begin(const SCENE from)
         Session_BeginNormal(session->character, session->shot);
     }
     g_SceneRun.gameplay_started = true;
-    if (!SceneRun_Check(Gameplay_Begin(&g_Assets->gameplay))) {
-        return OK;
-    }
+    MUST(Gameplay_Begin(&g_Assets->gameplay));
     Dialogue_Begin(&g_Assets->dialogue);
     g_SceneRun.dialogue_started = true;
     M_Update();

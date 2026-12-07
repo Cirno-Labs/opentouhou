@@ -597,7 +597,6 @@ TEST(scene_opens_the_next_screen_by_the_ending)
             Wait_VSync();
             g_SceneRegistration.update();
         }
-        CHECK(IS_OK(g_SceneRun.result));
         CHECK_EQ_INT(fake_Scene.notifies, 1);
         CHECK_EQ_INT(fake_Scene.event, events[variant]);
         CHECK_EQ_INT(m_Fade, variant == 2 ? 4 : 0);

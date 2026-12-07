@@ -88,10 +88,11 @@ void MusicRoom_End(void)
 // Forwards to the fake screen and closes on completion, as the real one.
 static void M_SceneUpdate(void)
 {
-    bool complete;
-    if (IS_OK(g_SceneRun.result)
-        && SceneRun_Check(MusicRoom_Update(g_InputSample, &complete))
-        && complete) {
+    bool complete = false;
+    const RESULT result = MusicRoom_Update(g_InputSample, &complete);
+    if (!Result_Log(result, LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    } else if (complete) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
 }

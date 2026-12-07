@@ -437,11 +437,10 @@ void StaffRoll_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
     bool complete;
-    if (SceneRun_Check(StaffRoll_Update(&complete)) && complete) {
+    if (!Result_Log(StaffRoll_Update(&complete), LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    } else if (complete) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     }
 }

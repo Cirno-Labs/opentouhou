@@ -1,19 +1,16 @@
 #pragma once
 
-// Holds what the scenes share across the program: the first failure and
-// which processes are started.
+// Holds what the scenes share across the program: which processes are
+// started.
 
 #include "th04/display/palette.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
-#include "core/base/result.h"
-
 typedef struct {
     RUN_STATISTICS statistics;
     PALETTE_FADE main_fade;
     WAIT registration_wait;
-    RESULT result;
     bool opening_started;
     bool music_process_started;
     bool gameplay_started;
@@ -23,10 +20,6 @@ typedef struct {
 } SCENE_RUN;
 
 extern SCENE_RUN g_SceneRun;
-
-// Keeps result as the first failure and returns whether it is OK; once a
-// failure is kept, ignores result and returns false.
-bool SceneRun_Check(RESULT result);
 
 // Scrolls back and clears both VRAM pages, then shows page 0.
 void SceneRun_ClearVideo(void);

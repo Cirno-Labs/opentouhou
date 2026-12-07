@@ -128,7 +128,6 @@ static void M_Shutdown(void)
     if (m_Program.scores_initialized) {
         Saves_Shutdown();
     }
-    Result_Ignore(g_SceneRun.result);
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     Input_Clear();
     memset(&m_Assets, 0, sizeof(m_Assets));
@@ -204,11 +203,6 @@ static RESULT M_Load(void)
     Wait_Init();
     Wait_Begin(0);
     MUST(Scene_Register(SCENE_OPENING, nullptr));
-    if (!IS_OK(g_SceneRun.result)) {
-        const RESULT result = g_SceneRun.result;
-        g_SceneRun.result = OK;
-        return result;
-    }
     m_Program.initialized = true;
     return OK;
 }
@@ -234,28 +228,21 @@ static bool M_Moved(const SCENE_STACK *const before)
         || now->scenes[now->depth - 1] != before->scenes[before->depth - 1];
 }
 
-static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
+static void M_Drain(bool *const quit)
 {
-    Input_Store(sample);
     while (true) {
         const SCENE_STACK before = *g_SceneStack;
-        if (IS_OK(g_SceneRun.result)) {
-            *quit = !Scene_Update();
-        }
-        if (!IS_OK(g_SceneRun.result)) {
-            const RESULT result = g_SceneRun.result;
-            g_SceneRun.result = OK;
-            return result;
-        }
+        *quit = !Scene_Update();
         if (*quit || !M_Moved(&before)) {
-            return OK;
+            return;
         }
     }
 }
 
 static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
 {
-    MUST(M_Drain(sample, quit));
+    Input_Store(sample);
+    M_Drain(quit);
     if (*quit) {
         return OK;
     }
@@ -274,7 +261,7 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
         m_Program.serviced_time = deadline;
         const uint64_t next = Audio_GetNextServiceTime();
         FAIL_IF(next <= deadline, "TH04 sound deadline did not advance");
-        MUST(M_Drain(sample, quit));
+        M_Drain(quit);
         if (*quit) {
             return OK;
         }
@@ -286,7 +273,8 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
         Hooks_CallOnVSync();
         Wait_VSync();
     }
-    return M_Drain(sample, quit);
+    M_Drain(quit);
+    return OK;
 }
 
 static void M_SampleBlink(const uint64_t microseconds)
