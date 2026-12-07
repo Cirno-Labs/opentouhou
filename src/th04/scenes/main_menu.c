@@ -6,6 +6,7 @@
 #include "th04/input.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/menu.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
@@ -32,21 +33,12 @@ typedef enum {
     OPTION_COUNT,
 } OPTION_CHOICE;
 
-typedef struct {
-    bool initialized;
-    bool input_allowed;
-} GATE;
-
 static struct {
     const MAIN_MENU_ASSETS *assets;
     const PI_IMAGE *background;
-    GATE main;
-    GATE options;
     MAIN_MENU_ACTION pending;
     uint16_t returned_keys;
-    int8_t selection;
     bool returned;
-    bool in_options;
     bool extra_unlocked;
     bool quit;
     bool failed;
@@ -173,42 +165,48 @@ static void M_ForceEffect(const int16_t id)
     Audio_UpdateEffects();
 }
 
-static void M_InitMenu(void)
+static bool M_InOptions(void)
 {
-    GATE *const gate = m_Menu.in_options ? &m_Menu.options : &m_Menu.main;
-    gate->input_allowed = false;
-    if (m_Menu.in_options) {
-        M_Restore(272, 224, 160, 144);
-        for (int8_t choice = 0; choice < OPTION_COUNT; choice++) {
-            M_OptionRow(choice, choice == m_Menu.selection ? 8 : 1);
-        }
-    } else {
-        M_Restore(192, 224, 288, 160);
-        for (int8_t choice = 0; choice < MAIN_COUNT; choice++) {
-            M_MainRow(choice, choice == m_Menu.selection ? 8 : 1);
-        }
-    }
-    gate->initialized = true;
+    return g_Menu->page == MENU_PAGE_OPTIONS;
 }
 
-static void M_Move(const int8_t direction)
+static void M_Row(const int8_t choice, const uint8_t color)
 {
-    const int8_t count = m_Menu.in_options ? OPTION_COUNT : MAIN_COUNT;
-    if (m_Menu.in_options) {
-        M_OptionRow(m_Menu.selection, 1);
+    if (M_InOptions()) {
+        M_OptionRow(choice, color);
     } else {
-        M_MainRow(m_Menu.selection, 1);
+        M_MainRow(choice, color);
     }
-    m_Menu.selection = (m_Menu.selection + direction + count) % count;
-    if (!m_Menu.in_options && !m_Menu.extra_unlocked
-        && m_Menu.selection == MAIN_EXTRA) {
-        m_Menu.selection += direction;
-    }
-    if (m_Menu.in_options) {
-        M_OptionRow(m_Menu.selection, 8);
+}
+
+static void M_ShowMain(const int8_t selection)
+{
+    const uint8_t skip = m_Menu.extra_unlocked ? 0 : 1u << MAIN_EXTRA;
+    Menu_Begin(MENU_PAGE_MAIN, MAIN_COUNT, selection, skip, false);
+}
+
+static void M_ShowOptions(const int8_t selection)
+{
+    Menu_Begin(MENU_PAGE_OPTIONS, OPTION_COUNT, selection, 0, false);
+}
+
+static void M_Redraw(void)
+{
+    const int8_t count = M_InOptions() ? OPTION_COUNT : MAIN_COUNT;
+    if (M_InOptions()) {
+        M_Restore(272, 224, 160, 144);
     } else {
-        M_MainRow(m_Menu.selection, 8);
+        M_Restore(192, 224, 288, 160);
     }
+    for (int8_t choice = 0; choice < count; choice++) {
+        M_Row(choice, choice == g_Menu->selection ? 8 : 1);
+    }
+}
+
+static void M_Step(const int8_t from, const int8_t to)
+{
+    M_Row(from, 1);
+    M_Row(to, 8);
     M_ForceEffect(1);
 }
 
@@ -223,15 +221,14 @@ static RESULT M_RestartSong(void)
 
 static void M_LeaveOptions(void)
 {
-    m_Menu.options.initialized = false;
-    m_Menu.selection = MAIN_OPTIONS;
-    m_Menu.in_options = false;
+    M_ShowMain(MAIN_OPTIONS);
 }
 
 static RESULT M_ChangeOption(const bool right)
 {
+    const int8_t selection = g_Menu->selection;
     SETTINGS options = g_Session->options;
-    switch (m_Menu.selection) {
+    switch (selection) {
     case OPTION_RANK:
         options.rank = (options.rank + (right ? 1 : 3)) % 4;
         break;
@@ -254,65 +251,54 @@ static RESULT M_ChangeOption(const bool right)
         break;
     }
     Session_ApplyOptions(&options);
-    if (m_Menu.selection == OPTION_BGM) {
+    if (selection == OPTION_BGM) {
         MUST(M_RestartSong());
     }
-    M_OptionRow(m_Menu.selection, 8);
+    M_OptionRow(selection, 8);
     return OK;
 }
 
-static RESULT M_Options(const uint16_t keys)
+static RESULT M_Options(const MENU_EVENTS *const events)
 {
-    bool right = (keys & GAME_KEY_RIGHT) != 0;
-    if ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
-        if (m_Menu.selection == OPTION_RESET) {
-            SETTINGS options = g_Session->options;
-            options.rank = 1;
-            options.lives = 3;
-            options.bombs = 2;
-            options.bgm = 2;
-            options.sound_effects = 1;
-            options.turbo = true;
-            Session_ApplyOptions(&options);
-            MUST(M_RestartSong());
-            m_Menu.options.initialized = false;
-        } else if (m_Menu.selection == OPTION_QUIT) {
-            M_ForceEffect(11);
-            M_LeaveOptions();
-        } else {
-            right = true;
-        }
+    bool right = events->adjust == 1 || events->adjust == MENU_ADJUST_BOTH;
+    const bool left =
+        events->adjust == -1 || events->adjust == MENU_ADJUST_BOTH;
+    if (events->chosen == OPTION_RESET) {
+        SETTINGS options = g_Session->options;
+        options.rank = 1;
+        options.lives = 3;
+        options.bombs = 2;
+        options.bgm = 2;
+        options.sound_effects = 1;
+        options.turbo = true;
+        Session_ApplyOptions(&options);
+        MUST(M_RestartSong());
+        M_ShowOptions(OPTION_RESET);
+    } else if (events->chosen == OPTION_QUIT) {
+        M_ForceEffect(11);
+        M_LeaveOptions();
+    } else if (events->chosen >= 0) {
+        right = true;
     }
+    // After quit, the change applies to the option row that has the main
+    // page's selection.
     if (right) {
         MUST(M_ChangeOption(true));
     }
-    if ((keys & GAME_KEY_LEFT) != 0) {
+    if (left) {
         MUST(M_ChangeOption(false));
     }
-    if ((keys & GAME_KEY_CANCEL) != 0) {
+    if (events->cancel) {
         M_LeaveOptions();
-    }
-    if (keys != 0) {
-        m_Menu.options.input_allowed = false;
     }
     return OK;
 }
 
-static void M_MainSuffix(const uint16_t keys)
+static void M_Main(const MENU_EVENTS *const events, MAIN_MENU_EVENTS *const out)
 {
-    if ((keys & GAME_KEY_CANCEL) != 0) {
-        m_Menu.quit = true;
-    }
-    if (keys != 0) {
-        m_Menu.main.input_allowed = false;
-    }
-}
-
-static void M_Main(const uint16_t keys, MAIN_MENU_EVENTS *const out)
-{
-    if ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
+    if (events->chosen >= 0) {
         M_ForceEffect(11);
-        switch (m_Menu.selection) {
+        switch (events->chosen) {
         case MAIN_GAME:
             m_Menu.pending = MAIN_MENU_GAME;
             break;
@@ -326,30 +312,33 @@ static void M_Main(const uint16_t keys, MAIN_MENU_EVENTS *const out)
             m_Menu.pending = MAIN_MENU_MUSIC;
             break;
         case MAIN_OPTIONS:
-            m_Menu.main.initialized = false;
-            m_Menu.in_options = true;
-            m_Menu.selection = OPTION_RANK;
+            M_ShowOptions(OPTION_RANK);
             break;
         case MAIN_QUIT:
-            m_Menu.main.initialized = false;
+            M_ShowMain(MAIN_QUIT);
             m_Menu.quit = true;
             break;
         default:
             ASSERT(false);
         }
+        // The scene that the row opens takes over before cancel counts.
         if (m_Menu.pending != MAIN_MENU_NONE) {
             out->action = m_Menu.pending;
             return;
         }
     }
-    M_MainSuffix(keys);
+    if (events->cancel) {
+        m_Menu.quit = true;
+    }
 }
 
 static void M_Return(void)
 {
-    m_Menu.main.initialized = false;
     if (m_Menu.pending == MAIN_MENU_SCORES) {
-        M_MainSuffix(m_Menu.returned_keys);
+        if ((m_Menu.returned_keys & GAME_KEY_CANCEL) != 0) {
+            m_Menu.quit = true;
+        }
+        M_ShowMain(g_Menu->selection);
     } else {
         Video_AccessPage(1);
         Palette_Import(m_Menu.background->palette);
@@ -357,13 +346,21 @@ static void M_Return(void)
         Draw_Picture(m_Menu.background, 0, 0, UINT16_MAX);
         Video_CopyPage(0);
         Palette_SetTone(100);
-        m_Menu.in_options = false;
-        m_Menu.selection =
-            m_Menu.pending == MAIN_MENU_EXTRA ? MAIN_EXTRA : MAIN_GAME;
+        M_ShowMain(m_Menu.pending == MAIN_MENU_EXTRA ? MAIN_EXTRA : MAIN_GAME);
     }
     m_Menu.pending = MAIN_MENU_NONE;
     m_Menu.returned = false;
 }
+
+const MENU_STRATEGY g_MainMenu = {
+    .up = GAME_KEY_UP,
+    .down = GAME_KEY_DOWN,
+    .left = GAME_KEY_LEFT,
+    .right = GAME_KEY_RIGHT,
+    .confirm = GAME_KEY_OK | GAME_KEY_SHOT,
+    .cancel = GAME_KEY_CANCEL,
+    .keep_idle = MENU_PAGE_NONE,
+};
 
 void MainMenu_Begin(
     const MAIN_MENU_ASSETS *const assets, const PI_IMAGE *const background,
@@ -374,6 +371,7 @@ void MainMenu_Begin(
     m_Menu.assets = assets;
     m_Menu.background = background;
     m_Menu.extra_unlocked = extra_unlocked;
+    M_ShowMain(MAIN_GAME);
 }
 
 RESULT MainMenu_Update(const uint16_t keys, MAIN_MENU_EVENTS *const out)
@@ -381,34 +379,32 @@ RESULT MainMenu_Update(const uint16_t keys, MAIN_MENU_EVENTS *const out)
     ASSERT(m_Menu.assets != nullptr && !m_Menu.failed);
     ASSERT(m_Menu.pending == MAIN_MENU_NONE || m_Menu.returned);
     memset(out, 0, sizeof(*out));
-    out->main_iteration = !m_Menu.in_options;
+    const bool in_options = M_InOptions();
+    out->main_iteration = !in_options;
     if (m_Menu.returned) {
         M_Return();
+        out->quit = m_Menu.quit;
+        return OK;
+    }
+    const MENU_EVENTS events = Menu_Update(keys);
+    const int8_t selection = g_Menu->selection;
+    if (events.redraw) {
+        M_Redraw();
+    }
+    if (events.turned_at >= 0) {
+        M_Step(selection, events.turned_at);
+        M_Step(events.turned_at, selection);
+    } else if (events.moved_from >= 0) {
+        M_Step(events.moved_from, selection);
+    }
+    if (in_options) {
+        const RESULT result = M_Options(&events);
+        if (!IS_OK(result)) {
+            m_Menu.failed = true;
+            return result;
+        }
     } else {
-        GATE *const gate = m_Menu.in_options ? &m_Menu.options : &m_Menu.main;
-        if (!gate->initialized) {
-            M_InitMenu();
-        }
-        if (keys == 0) {
-            gate->input_allowed = true;
-        }
-        if (gate->input_allowed) {
-            if ((keys & GAME_KEY_UP) != 0) {
-                M_Move(-1);
-            }
-            if ((keys & GAME_KEY_DOWN) != 0) {
-                M_Move(1);
-            }
-            if (m_Menu.in_options) {
-                const RESULT result = M_Options(keys);
-                if (!IS_OK(result)) {
-                    m_Menu.failed = true;
-                    return result;
-                }
-            } else {
-                M_Main(keys, out);
-            }
-        }
+        M_Main(&events, out);
     }
     out->quit = m_Menu.quit;
     return OK;
@@ -425,4 +421,5 @@ void MainMenu_Return(const uint16_t returned_keys)
 void MainMenu_End(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
+    Menu_End();
 }
