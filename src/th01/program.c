@@ -21,6 +21,7 @@
 #include "core/base/hook.h"
 #include "core/vfs.h"
 #include "pc98/present.h"
+#include "pc98/zun/logo1.h"
 
 #include <string.h>
 
@@ -50,13 +51,8 @@ static RESULT M_LoadAssets(void)
     RESULT result = OK;
     if (IS_OK(result)) {
         Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
-        READER reader;
-        result = Vfs_Open(files, "TOUHOU.DAT", VFS_STREAM, &reader);
-        if (IS_OK(result)) {
-            result =
-                Bfnt_Load(&reader, Arena_Allocator(&m_Arena), &m_Assets.logo);
-            Reader_Close(&reader);
-        }
+        result =
+            ZunLogo1_Load(files, Arena_Allocator(&m_Arena), &m_Assets.logo);
     }
     if (IS_OK(result)) {
         result = Data_MountArchive(files);
@@ -96,10 +92,6 @@ static RESULT M_Init(void)
     m_Initialized = false;
     Arena_Init(&m_Arena, "TH01 assets", M_ASSET_CAPACITY);
     MUST(M_LoadAssets());
-    FAIL_IF(
-        m_Assets.logo.width != 64 || m_Assets.logo.height != 16
-            || m_Assets.logo.count != 16 || !m_Assets.logo.has_palette,
-        "TOUHOU.DAT must contain sixteen 64 by 16 logo sprites");
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
     Wait_BeginApplication();

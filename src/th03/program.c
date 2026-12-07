@@ -4,7 +4,6 @@
 #include "th03/assets/loaders/data.h"
 #include "th03/assets/loaders/fonts.h"
 #include "th03/assets/loaders/gameplay.h"
-#include "th03/assets/loaders/logo.h"
 #include "th03/assets/loaders/saves.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
@@ -22,6 +21,7 @@
 #include "core/base/hook.h"
 #include "pc98/pmd/output.h"
 #include "pc98/present.h"
+#include "pc98/zun/logo1.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -89,7 +89,7 @@ static RESULT M_Init(void)
     }
     Audio_InitEffects(m_Program.pmd);
     MUST(Fonts_Load(&m_Font));
-    MUST(LogoAssets_Load(
+    MUST(ZunLogo1_Load(
         Shell_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.logo));
     MUST(TitleAssets_Load(
         Shell_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));

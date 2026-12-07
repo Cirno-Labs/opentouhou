@@ -5,13 +5,14 @@
 #include "th03/assets/loaders/game_over.h"
 #include "th03/assets/loaders/gameplay.h"
 #include "th03/assets/loaders/high_scores.h"
-#include "th03/assets/loaders/logo.h"
 #include "th03/assets/loaders/music_room.h"
 #include "th03/assets/loaders/select.h"
 #include "th03/assets/loaders/stage_intro.h"
 #include "th03/assets/loaders/title.h"
 #include "th03/assets/loaders/winner.h"
 #include "th03/audio.h"
+
+#include "pc98/zun/bfnt.h"
 
 typedef struct {
     MUSIC_ASSETS music;

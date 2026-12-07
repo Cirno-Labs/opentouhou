@@ -512,17 +512,6 @@ void Sprites_FillDemoBombSlack(
         BOMB_TAIL_SLACK);
 }
 
-RESULT Sprites_LoadLogo(
-    VFS *const files, const ALLOCATOR *const allocator, BFNT *const out)
-{
-    MUST(M_Bfnt(files, "TOUHOU.DAT", VFS_STREAM, allocator, out));
-    FAIL_IF(
-        out->width != 64 || out->height != 16 || out->count != 16
-            || !out->has_palette || out->bits_per_pixel != 4,
-        "TOUHOU.DAT must contain sixteen 64 by 16 logo sprites");
-    return OK;
-}
-
 RESULT Sprites_LoadGaiji(
     VFS *const files, const VFS_MODE mode, TEXT_GLYPH out[256])
 {
