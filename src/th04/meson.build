@@ -83,6 +83,8 @@ th04_lib = static_library(
   'scenes/staff_roll.c',
   'scenes/verdict.c',
   'scenes/congratulations.c',
+  'scenes/gameplay.c',
+  'scenes/ending.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [shell_scene_lib],
