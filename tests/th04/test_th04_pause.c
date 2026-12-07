@@ -259,11 +259,6 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
         CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
         CHECK_EQ_INT(m_Resumes, 1);
         CHECK_EQ_INT(m_Quit, quit != 0);
-        g_SceneRun.result = FAIL("Synthetic failure");
-        g_ScenePause.update();
-        CHECK_EQ_INT(fake_Scene.notifies, 1);
-        Result_Ignore(g_SceneRun.result);
-        g_SceneRun.result = OK;
         g_ScenePause.end(SCENE_NONE);
         M_End();
     }

@@ -50,10 +50,7 @@ static RESULT M_MaineBegin(const SCENE from)
     Palette_Init();
     Wait_Begin(0);
     Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
-    if (!SceneRun_Check(
-            Audio_BeginProcess(PROGRAM_ENDING, &g_Session->options))) {
-        return OK;
-    }
+    MUST(Audio_BeginProcess(PROGRAM_ENDING, &g_Session->options));
     Saves_BeginProcess(PROGRAM_ENDING);
     g_SceneRun.ending_started = true;
     const END_SEQUENCE sequence = g_Session->end_sequence;

@@ -115,7 +115,7 @@ void Congratulations_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result) || !Congratulations_Update(g_InputSample)) {
+    if (!Congratulations_Update(g_InputSample)) {
         return;
     }
     if (g_Session->end_sequence == END_SEQUENCE_EXTRA) {

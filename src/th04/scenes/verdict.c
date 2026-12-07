@@ -378,7 +378,7 @@ void Verdict_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_InputSample)) {
+    if (!Verdict_Update(g_InputSample)) {
         return;
     }
     const SESSION *const session = g_Session;

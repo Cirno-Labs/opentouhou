@@ -300,7 +300,7 @@ TEST(opening_and_audio_failures_stop_without_admitting_a_physical_edge)
         }
         CHECK(!M_Tick(&input));
         CHECK_EQ_INT(m_Edges, 0);
-        CHECK_EQ_INT(FakePresent_GetDrawCount(), stage);
+        CHECK_EQ_INT(FakePresent_GetDrawCount(), 1);
         Hooks_Set((HOOKS) {});
         g_GameDesc.shutdown();
         CHECK(!FakeOpening_IsActive());

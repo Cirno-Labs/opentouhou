@@ -570,7 +570,6 @@ static void M_RunScene(const SCENE top)
         Wait_VSync();
         g_SceneDialogue.update();
     }
-    CHECK(IS_OK(g_SceneRun.result));
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
     CHECK_EQ_INT(m_DialogueResumes, resumes + 1);
@@ -595,10 +594,5 @@ TEST(dialogue_scene_starts_the_stage_or_bad_script_and_resumes_main)
     CHECK_EQ_INT(g_Palette->tone, 100);
     M_RunScene(SCENE_DIALOGUE);
     CHECK_EQ_INT(g_Palette->tone, 37);
-    g_SceneRun.result = FAIL("Synthetic failure");
-    g_SceneDialogue.update();
-    CHECK_EQ_INT(fake_Scene.notifies, 1);
-    Result_Ignore(g_SceneRun.result);
-    g_SceneRun.result = OK;
     M_Free();
 }

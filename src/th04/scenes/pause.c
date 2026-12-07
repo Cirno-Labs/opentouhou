@@ -127,9 +127,6 @@ void Pause_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
     const PAUSE_RESULT result = Pause_Update(g_InputSample);
     if (result != PAUSE_WAIT) {
         Scene_Notify(SCENE_EVENT_DONE);

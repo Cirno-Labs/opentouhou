@@ -161,8 +161,8 @@ void Opening_End(void)
 // fade into MAIN.
 static void M_SceneUpdate(void)
 {
-    if (IS_OK(g_SceneRun.result)) {
-        SceneRun_Check(Opening_Update(g_InputSample));
+    if (!Result_Log(Opening_Update(g_InputSample), LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
     }
 }
 
@@ -173,9 +173,7 @@ static RESULT M_SceneBegin(const SCENE from)
         Ending_ReturnToOpening(from);
     }
     g_SceneRun.opening_started = true;
-    if (!SceneRun_Check(Opening_Begin(nullptr))) {
-        return OK;
-    }
+    MUST(Opening_Begin(nullptr));
     MusicRoom_BeginProcess();
     g_SceneRun.music_process_started = true;
     if (from != SCENE_NONE) {

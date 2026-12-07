@@ -213,13 +213,6 @@ TEST(scene_runs_on_the_shared_latch_and_closes_after_quit)
     }
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
-    CHECK(IS_OK(g_SceneRun.result));
-    g_SceneRun.result = FAIL("Synthetic failure");
-    Wait_VSync();
-    g_SceneMusicRoom.update();
-    CHECK_EQ_INT(fake_Scene.notifies, 1);
-    Result_Ignore(g_SceneRun.result);
-    g_SceneRun.result = OK;
     g_SceneMusicRoom.end(SCENE_OPENING);
     M_Release(&f);
 }

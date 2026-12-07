@@ -363,9 +363,6 @@ void Selection_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
     const SELECTION_EVENTS result = Selection_Update(g_InputSample);
     if (result.complete) {
         Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);

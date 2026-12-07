@@ -245,9 +245,6 @@ void Pause_End(void)
 // Closes over gameplay and resumes it with the choice, as the real one.
 static void M_PauseUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
     const PAUSE_RESULT result = Pause_Update(g_InputSample);
     if (result != PAUSE_WAIT) {
         Scene_Notify(SCENE_EVENT_DONE);

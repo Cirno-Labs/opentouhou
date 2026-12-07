@@ -554,16 +554,6 @@ static void M_SceneUpdate(
     scene->update();
 }
 
-static void M_CheckFailureKept(const SCENE_STRATEGY *const scene)
-{
-    const unsigned notifies = fake_Scene.notifies;
-    g_SceneRun.result = FAIL("Synthetic failure");
-    scene->update();
-    CHECK_EQ_INT(fake_Scene.notifies, notifies);
-    Result_Ignore(g_SceneRun.result);
-    g_SceneRun.result = OK;
-}
-
 TEST(cutscene_and_staff_roll_scenes_open_the_next_screen)
 {
     M_Init();
@@ -577,7 +567,6 @@ TEST(cutscene_and_staff_roll_scenes_open_the_next_screen)
     CHECK(Result_Ignore(g_SceneCutscene.begin(SCENE_MAINE)));
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_STAFF_ROLL);
-    M_CheckFailureKept(&g_SceneCutscene);
     g_SceneCutscene.end(SCENE_STAFF_ROLL);
     CutsceneAssets_Free(cutscene, &m_Memory.allocator);
 
@@ -597,7 +586,6 @@ TEST(cutscene_and_staff_roll_scenes_open_the_next_screen)
     }
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_VERDICT);
-    M_CheckFailureKept(&g_SceneStaffRoll);
     g_SceneStaffRoll.end(SCENE_VERDICT);
     StaffRollAssets_Free(staff, &m_Memory.allocator);
     M_Free();
@@ -645,7 +633,6 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     M_CheckNext(scene, END_SEQUENCE_BAD, 0, congratulations, 0);
     M_CheckNext(scene, END_SEQUENCE_BAD, 1, delay, 4);
     M_CheckNext(scene, END_SEQUENCE_SCORE, 1, SCENE_EVENT_RETURN_OPENING, 4);
-    M_CheckFailureKept(scene);
     g_SceneVerdict.end(SCENE_CONGRATULATIONS);
     VerdictAssets_Free(verdict, &m_Memory.allocator);
 
@@ -670,7 +657,6 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     const SCENE_STRATEGY *const next = &g_SceneCongratulations;
     M_CheckNext(next, END_SEQUENCE_EXTRA, 1, SCENE_EVENT_OPEN_VERDICT, 0);
     M_CheckNext(next, END_SEQUENCE_GOOD, 1, delay, 4);
-    M_CheckFailureKept(next);
     g_SceneCongratulations.end(SCENE_VERDICT);
     CongratulationsAssets_Free(congrats, &m_Memory.allocator);
     M_Free();

@@ -562,11 +562,11 @@ void Cutscene_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
     bool complete;
-    if (SceneRun_Check(Cutscene_Update(g_InputSample, &complete)) && complete) {
+    const RESULT result = Cutscene_Update(g_InputSample, &complete);
+    if (!Result_Log(result, LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    } else if (complete) {
         Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
     }
 }

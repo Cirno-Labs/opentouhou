@@ -565,7 +565,6 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
         TestSession_Edit()->demo_prepared = false;
         Wait_Begin(0);
         CHECK(Result_Ignore(g_SceneOpening.begin(froms[variant])));
-        CHECK(IS_OK(g_SceneRun.result));
         CHECK_EQ_INT(m_Returns, 1);
         CHECK_EQ_INT(m_ReturnFrom, SCENE_GAMEPLAY);
         CHECK_EQ_INT(g_Input->actions, 0);

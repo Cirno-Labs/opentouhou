@@ -108,10 +108,13 @@ void Registration_End(void)
 // the palette and song changes.
 static void M_SceneUpdate(void)
 {
-    bool complete;
-    if (!IS_OK(g_SceneRun.result)
-        || !SceneRun_Check(Registration_Update(g_InputSample, &complete))
-        || !complete) {
+    bool complete = false;
+    const RESULT result = Registration_Update(g_InputSample, &complete);
+    if (!Result_Log(result, LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+        return;
+    }
+    if (!complete) {
         return;
     }
     const END_SEQUENCE sequence = g_Session->end_sequence;

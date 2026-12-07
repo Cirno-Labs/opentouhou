@@ -265,11 +265,10 @@ void Scores_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
     bool complete;
-    if (SceneRun_Check(Scores_Update(g_InputSample, &complete)) && complete) {
+    if (!Result_Log(Scores_Update(g_InputSample, &complete), LOG_LEVEL_ERROR)) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    } else if (complete) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
 }
