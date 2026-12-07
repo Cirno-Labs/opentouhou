@@ -77,9 +77,6 @@ RESULT Pictures_Load(
 RESULT Pictures_LoadBackdrop(
     VFS *files, const ALLOCATOR *allocator, STAGE_BACKDROP *out);
 
-// Frees the pixels once nothing borrows them; accepts zeroed storage.
-void Pictures_FreeBackdrop(STAGE_BACKDROP *backdrop);
-
 // Loads the ending images with up to 48 palette bytes, short files
 // included.
 RESULT Pictures_LoadEnding(

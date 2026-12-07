@@ -103,30 +103,18 @@ typedef struct {
 RESULT Scripts_LoadPauseLabels(
     const TEXT_FONT *font, const ALLOCATOR *allocator, PAUSE_ASSETS *out);
 
-// Frees the labels once the pause menu closes; accepts zeroed storage.
-void Scripts_FreePauseLabels(PAUSE_ASSETS *assets);
-
 // Loads the bonus labels; the allocator must free individually.
 RESULT Scripts_LoadBonusLabels(
     const TEXT_FONT *font, const ALLOCATOR *allocator, BONUS_ASSETS *out);
-
-// Frees the labels; accepts an empty cache.
-void Scripts_FreeBonusLabels(BONUS_ASSETS *assets);
 
 // Loads up to 64 80-byte boxes; the allocator must free individually.
 RESULT Scripts_LoadDialogue(
     VFS *files, uint8_t stage, const TEXT_FONT *font,
     const ALLOCATOR *allocator, DIALOGUE_ASSETS *out);
 
-// Frees the boxes once nothing draws them; accepts zeroed storage.
-void Scripts_FreeDialogue(DIALOGUE_ASSETS *assets);
-
 // Loads the stage and music titles; the allocator must free individually.
 RESULT Scripts_LoadStageTitles(
     const TEXT_FONT *font, const ALLOCATOR *allocator, STAGE_TITLE_ASSETS *out);
-
-// Frees the titles; accepts an empty cache.
-void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *assets);
 
 // Loads the static dialogue tables.
 RESULT Scripts_LoadDialogueScripts(

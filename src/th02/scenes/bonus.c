@@ -209,9 +209,9 @@ static void M_Leave(void)
     Audio_FadeSong(40);
     Draw_ClipReset();
     Gameplay_BeginStage(
-        &assets->stages[session->stage],
-        &assets->stage_patterns[session->stage],
-        &assets->bombs[session->shot_type]);
+        &assets->gameplay.stages[session->stage],
+        &assets->gameplay.stage_patterns[session->stage],
+        &assets->gameplay.bombs[session->shot_type]);
     Scene_Notify(SCENE_EVENT_DONE);
 }
 

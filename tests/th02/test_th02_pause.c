@@ -1,5 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/program.h"
 #include "tests/th02/fakes/stage.h"
@@ -210,22 +209,19 @@ TEST(held_keys_must_be_released_before_the_menu_reads_them)
     Arena_Free(&fixture.arena);
 }
 
-TEST(pause_labels_decode_the_built_in_text_and_free_cleanly)
+TEST(pause_labels_decode_the_built_in_text)
 {
-    TEST_ALLOCATOR allocator;
-    TestAllocator_Init(&allocator);
+    ARENA arena;
+    Arena_Init(&arena, "pause labels", 4 * 1024 * 1024);
     PAUSE_ASSETS assets;
     TEXT_FONT font = TestTram_OpenFont();
     CHECK(Result_Ignore(
-        Scripts_LoadPauseLabels(&font, &allocator.allocator, &assets)));
+        Scripts_LoadPauseLabels(&font, Arena_Allocator(&arena), &assets)));
     FontRom_Free(font.rom);
     CHECK_EQ_INT(assets.labels[4].count, 11);
     CHECK_EQ_INT(assets.labels[4].glyphs[10].source_end, 22);
     for (size_t i = 0; i < ARRAY_SIZE(assets.labels); i++) {
         CHECK(assets.labels[i].count > 0);
     }
-    Scripts_FreePauseLabels(&assets);
-    CHECK_EQ_INT(allocator.live_blocks, 0);
-    CHECK_EQ_INT(allocator.size_errors, 0);
-    Scripts_FreePauseLabels(&assets);
+    Arena_Free(&arena);
 }

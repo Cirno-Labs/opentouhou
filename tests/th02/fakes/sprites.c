@@ -4,6 +4,24 @@
 
 #include <string.h>
 
+RESULT Sprites_LoadBfnt(
+    VFS *files, const char *path, VFS_MODE mode, const ALLOCATOR *allocator,
+    BFNT *out)
+{
+    Fake_Called("Sprites_LoadBfnt");
+    return Fake_GetReturn("Sprites_LoadBfnt", 0) != 0
+        ? FAIL("Sprites_LoadBfnt fake failure")
+        : OK;
+}
+
+RESULT Sprites_AppendPatterns(PATTERN_BANK *bank, const BFNT *sprites)
+{
+    Fake_Called("Sprites_AppendPatterns");
+    return Fake_GetReturn("Sprites_AppendPatterns", 0) != 0
+        ? FAIL("Sprites_AppendPatterns fake failure")
+        : OK;
+}
+
 RESULT Sprites_LoadMarisa(
     VFS *files, const ALLOCATOR *allocator, MARISA_ASSETS *out)
 {
@@ -38,16 +56,6 @@ RESULT Sprites_LoadStage(
     Fake_Called("Sprites_LoadStage");
     return Fake_GetReturn("Sprites_LoadStage", 0) != 0
         ? FAIL("Sprites_LoadStage fake failure")
-        : OK;
-}
-
-RESULT Sprites_LoadGameplay(
-    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    GAMEPLAY_ASSETS *out)
-{
-    Fake_Called("Sprites_LoadGameplay");
-    return Fake_GetReturn("Sprites_LoadGameplay", 0) != 0
-        ? FAIL("Sprites_LoadGameplay fake failure")
         : OK;
 }
 

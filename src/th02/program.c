@@ -2,8 +2,8 @@
 
 #include "th02/assets/loaders/data.h"
 #include "th02/assets/loaders/fonts.h"
+#include "th02/assets/loaders/gameplay.h"
 #include "th02/assets/loaders/saves.h"
-#include "th02/assets/loaders/sprites.h"
 #include "th02/assets/state.h"
 #include "th02/audio.h"
 #include "th02/bomb.h"
@@ -91,46 +91,9 @@ static RESULT M_LoadAssets(VFS *const files)
     const TEXT_FONT *const font = &m_Program.display.font;
     MUST(M_LoadSceneAssets(files));
     MUST(Data_LoadDemos(files, m_Assets.demos));
-    RESULT result = Sprites_LoadGameplay(
-        files, font, Arena_Allocator(&m_Arena), &m_Assets.gameplay);
-    if (IS_OK(result)) {
-        for (uint8_t shot = 0; IS_OK(result) && shot < SHOT_TYPE_COUNT;
-             shot++) {
-            result = Sprites_LoadBomb(
-                files, shot, Arena_Allocator(&m_Arena), &m_Assets.bombs[shot]);
-        }
-        if (IS_OK(result)) {
-            result = Sprites_LoadMarisa(
-                files, Arena_Allocator(&m_Arena),
-                &m_Assets.gameplay.bosses.marisa);
-        }
-        if (IS_OK(result)) {
-            result = Sprites_LoadMima(
-                files, Arena_Allocator(&m_Arena),
-                &m_Assets.gameplay.bosses.mima);
-        }
-        if (IS_OK(result)) {
-            result = Sprites_LoadSigma(
-                files, Arena_Allocator(&m_Arena),
-                &m_Assets.gameplay.bosses.sigma);
-        }
-        for (uint8_t stage = 0; IS_OK(result) && stage < STAGE_COUNT; stage++) {
-            m_Assets.stage_patterns[stage] = m_Assets.gameplay.patterns;
-            result = Sprites_LoadStage(
-                files, stage, Arena_Allocator(&m_Arena),
-                &m_Assets.stage_patterns[stage], &m_Assets.stages[stage]);
-            if (IS_OK(result)) {
-                result = Scripts_LoadDialogue(
-                    files, stage, font, Arena_Allocator(&m_Arena),
-                    &m_Assets.gameplay.bosses.stages[stage]);
-            }
-        }
-    }
-    if (IS_OK(result)) {
-        result =
-            Data_LoadMusic(files, Arena_Allocator(&m_Arena), &m_Assets.music);
-    }
-    return result;
+    MUST(GameplayAssets_Load(
+        files, font, Arena_Allocator(&m_Arena), &m_Assets.gameplay));
+    return Data_LoadMusic(files, Arena_Allocator(&m_Arena), &m_Assets.music);
 }
 
 // Fills in the live wall clock and the local date when the input has
