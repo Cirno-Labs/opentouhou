@@ -2,7 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/buttons.h"
-#include "th06/scenes/title.h"
+#include "th06/menu.h"
 #include "th06/session.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
@@ -238,7 +238,7 @@ static void M_HighlightOption(
     const M_OPTIONS *const options, const int32_t sprite, const int32_t row,
     const int32_t value, const int32_t current)
 {
-    ANM_VM *const vm = Title_GetSprite(sprite);
+    ANM_VM *const vm = Menu_GetSprite(sprite);
     if (value != current) {
         Anm_SetSprite(vm, vm->base_sprite);
         vm->scale_x = 1.0f;
@@ -288,7 +288,7 @@ static void M_ChangeOption(M_OPTIONS *const options, const int32_t step)
         Sound_StopMusic();
         M_CycleSetting(&settings.music, 3, step);
         Settings_Set(&settings);
-        Sound_PlayMusic(TITLE_MUSIC);
+        Sound_PlayMusic(MENU_MUSIC);
         break;
     case 4:
         M_CycleSetting(&sound, 2, step);
@@ -317,7 +317,7 @@ static void M_ResetSettings(void)
 
 static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
 {
-    Title_MoveCursor(&options->cursor, 9);
+    Menu_MoveCursor(&options->cursor, 9);
     int32_t label = 8;
     for (int32_t i = 0; i < 9; i++) {
         if (i >= 5 && i <= 7) {
@@ -365,7 +365,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     case 7:
         options->state = M_STATE_PAD_CONFIG;
         options->frames = 0;
-        Title_Interrupt(5);
+        Menu_Interrupt(5);
         options->cursor = 0;
         Sound_Queue(SOUND_OK);
         // The original also unbinds the pad's up and down while the screen
@@ -377,10 +377,10 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     case 6:
         Sound_StopMusic();
         M_ResetSettings();
-        Sound_PlayMusic(TITLE_MUSIC);
+        Sound_PlayMusic(MENU_MUSIC);
         break;
     case 8:
-        Title_Interrupt(2);
+        Menu_Interrupt(2);
         Sound_Queue(SOUND_CANCEL);
         // The original restarts to change the window mode. the SDL host
         // changes it after the tick instead.
@@ -391,7 +391,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
         Result_Log(
             Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),
             LOG_LEVEL_WARNING);
-        Title_Return(TITLE_RETURN_MENU, 6);
+        Menu_SetReturn(MENU_RETURN_MENU, 6);
         Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_CONTINUE;
     default:
@@ -402,24 +402,24 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
 
 static void M_UpdatePadConfig(M_OPTIONS *const options)
 {
-    Title_MoveCursor(&options->cursor, 11);
+    Menu_MoveCursor(&options->cursor, 11);
     int32_t vm = 0x22;
     for (int32_t i = 0; i < 11; i++) {
-        Title_ShowChoice(
-            Title_GetSprite(vm++), i, options->cursor, M_SELECTED_COLOR,
+        Menu_ShowEntry(
+            Menu_GetSprite(vm++), i, options->cursor, M_SELECTED_COLOR,
             M_UNSELECTED_COLOR, 0x73);
     }
     for (int32_t i = 0; i < M_MAPPING_COUNT; i++) {
-        ANM_VM *const sprite = Title_GetSprite(vm++);
+        ANM_VM *const sprite = Menu_GetSprite(vm++);
         sprite->visible = options->mapping.buttons[i].bound;
         if (sprite->visible) {
-            Title_ShowChoice(
+            Menu_ShowEntry(
                 sprite, i, options->cursor, M_SELECTED_COLOR,
                 M_UNSELECTED_COLOR, 0x73);
         }
     }
     for (int32_t i = 0; i < M_MAPPING_COUNT * 2; i++) {
-        ANM_VM *const sprite = Title_GetSprite(vm++);
+        ANM_VM *const sprite = Menu_GetSprite(vm++);
         const M_PAD_BUTTON *const button = &options->mapping.buttons[i / 2];
         sprite->visible = button->bound;
         if (!sprite->visible) {
@@ -428,7 +428,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
         const int32_t number = M_PadNumber(button->binding);
         Anm_SetSprite(sprite, (i % 2 == 0 ? number / 10 : number % 10) + 0x100);
         sprite->base_sprite = sprite->sprite;
-        Title_ShowChoice(
+        Menu_ShowEntry(
             sprite, i / 2, options->cursor, M_SELECTED_COLOR,
             M_UNSELECTED_COLOR, 0x7a);
     }
@@ -457,7 +457,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
     } else if (options->cursor == 10) {
         options->state = M_STATE_OPTIONS;
         options->frames = 0;
-        Title_Interrupt(3);
+        Menu_Interrupt(3);
         options->cursor = 7;
         Sound_Queue(SOUND_CANCEL);
         M_CommitMapping(options);
@@ -480,13 +480,13 @@ static CHAIN_STATUS M_Update(void)
     return status;
 }
 
-// Opens the options at the title's cursor. The calc that opens them counts
+// Opens the options at the menu's cursor. The calc that opens them counts
 // as their first frame, as the title counts it.
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Options, 0, sizeof(m_Options));
     m_Options.state = M_STATE_OPTIONS;
-    m_Options.cursor = Title_GetCursor();
+    m_Options.cursor = g_Menu->cursor;
     m_Options.frames = 1;
     m_Options.pending_windowed = M_CurrentWindowed();
     return OK;

@@ -30,6 +30,7 @@ th06_lib = static_library(
   'gui/draw.c',
   'gui/text_image.c',
   'item.c',
+  'menu.c',
   'player/character.c',
   'player/shot_type.c',
   'player/shots.c',

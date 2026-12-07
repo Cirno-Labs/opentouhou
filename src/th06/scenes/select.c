@@ -3,8 +3,8 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
+#include "th06/menu.h"
 #include "th06/progress.h"
-#include "th06/scenes/title.h"
 #include "th06/session.h"
 #include "th06/settings.h"
 #include "th06/sound.h"
@@ -66,7 +66,7 @@ static RESULT M_LoadSelectResources(void)
     MUST(Anm_Load(0x21, "data/slpl00b.anm", 0x157));
     MUST(Anm_Load(0x22, "data/slpl01a.anm", 0x158));
     MUST(Anm_Load(0x23, "data/slpl01b.anm", 0x159));
-    Title_StartScripts(0x50, 0x150, 0x10, true);
+    Menu_StartScripts(0x50, 0x150, 0x10, true);
     return OK;
 }
 
@@ -74,8 +74,8 @@ static void M_ClearOtherPair(const int32_t first, const int32_t keep)
 {
     for (int32_t i = 0; i < 2; i++) {
         if (i != keep) {
-            Title_GetSprite(first + i * 2)->pending_interrupt = 0;
-            Title_GetSprite(first + i * 2 + 1)->pending_interrupt = 0;
+            Menu_GetSprite(first + i * 2)->pending_interrupt = 0;
+            Menu_GetSprite(first + i * 2 + 1)->pending_interrupt = 0;
         }
     }
 }
@@ -83,21 +83,21 @@ static void M_ClearOtherPair(const int32_t first, const int32_t keep)
 static void M_OpenDifficulty(M_SELECT *const select)
 {
     if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
-        Title_Interrupt(6);
+        Menu_Interrupt(6);
         select->cursor = g_Settings->difficulty;
     } else {
-        Title_Interrupt(0x12);
+        Menu_Interrupt(0x12);
         select->cursor = 0;
     }
 }
 
 static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
 {
-    ANM_VM *const extra = Title_GetSprite(0x55);
+    ANM_VM *const extra = Menu_GetSprite(0x55);
     if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
-        Title_MoveCursor(&select->cursor, 4);
+        Menu_MoveCursor(&select->cursor, 4);
         for (int32_t i = 0; i < 4; i++) {
-            ANM_VM *const entry = Title_GetSprite(0x51 + i);
+            ANM_VM *const entry = Menu_GetSprite(0x51 + i);
             if (i != select->cursor) {
                 entry->color = COLOR_ARGB(0x60, 0xff, 0xff, 0xff);
                 entry->pos_offset = (VEC3) {};
@@ -110,20 +110,20 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
         extra->visible = false;
     } else {
         for (int32_t i = 0; i < 4; i++) {
-            Title_GetSprite(0x51 + i)->visible = false;
+            Menu_GetSprite(0x51 + i)->visible = false;
         }
         extra->color = COLOR_WHITE;
         extra->pos_offset = (VEC3) { -6.0f, -6.0f, 0.0f };
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Title_Interrupt(4);
+        Menu_Interrupt(4);
         Sound_Queue(SOUND_CANCEL);
         int32_t cursor = 1;
         if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
             Settings_SetDifficulty(select->cursor);
             cursor = g_Session->run.in_practice ? 2 : 0;
         }
-        Title_Return(TITLE_RETURN_CLOSE, cursor);
+        Menu_SetReturn(MENU_RETURN_CLOSE, cursor);
         Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_CONTINUE;
     }
@@ -132,14 +132,14 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
     }
     select->state = M_STATE_CHARACTER;
     select->frames = 0;
-    Title_Interrupt(7);
+    Menu_Interrupt(7);
     Sound_Queue(SOUND_OK);
     if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
-        Title_GetSprite(select->cursor + 0x51)->pending_interrupt = 8;
+        Menu_GetSprite(select->cursor + 0x51)->pending_interrupt = 8;
         Session_SetDifficulty(select->cursor);
         select->cursor = g_Session->run.character;
     } else {
-        Title_GetSprite(0x55)->pending_interrupt = 8;
+        Menu_GetSprite(0x55)->pending_interrupt = 8;
         Session_SetDifficulty(DIFFICULTY_EXTRA);
         select->cursor = Progress_IsExtraUnlocked(g_Session->run.character * 2)
                 || Progress_IsExtraUnlocked(g_Session->run.character * 2 + 1)
@@ -163,8 +163,8 @@ static void M_ShowCharacters(
 {
     for (int32_t i = 0; i < 2; i++) {
         const int16_t interrupt = i == select->cursor ? chosen : other;
-        Title_GetSprite(0x56 + i * 2)->pending_interrupt = interrupt;
-        Title_GetSprite(0x56 + i * 2 + 1)->pending_interrupt = interrupt;
+        Menu_GetSprite(0x56 + i * 2)->pending_interrupt = interrupt;
+        Menu_GetSprite(0x56 + i * 2 + 1)->pending_interrupt = interrupt;
     }
 }
 
@@ -207,8 +207,8 @@ static void M_UpdateCharacter(M_SELECT *const select)
     }
     select->state = M_STATE_SHOT;
     select->frames = 0;
-    Title_Interrupt(0xd);
-    Title_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt = 0;
+    Menu_Interrupt(0xd);
+    Menu_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt = 0;
     M_ClearOtherPair(0x56, select->cursor);
     M_ClearOtherPair(0x5c, select->cursor);
     Session_SetCharacter((uint8_t)select->cursor);
@@ -237,33 +237,33 @@ static CHAIN_STATUS M_StartGame(void)
     Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     Sound_Queue(SOUND_OK);
     Sound_StopMusic();
-    Title_Return(TITLE_RETURN_LEAVE, 0);
+    Menu_SetReturn(MENU_RETURN_LEAVE, 0);
     Scene_Notify(SCENE_EVENT_DONE);
     return CHAIN_CONTINUE;
 }
 
 static void M_BackToSelects(const int16_t interrupt)
 {
-    Title_Interrupt(interrupt);
-    Title_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt = 0;
+    Menu_Interrupt(interrupt);
+    Menu_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt = 0;
     M_ClearOtherPair(0x56, g_Session->run.character);
     M_ClearOtherPair(0x5c, g_Session->run.character);
 }
 
 static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
 {
-    Title_MoveCursor(&select->cursor, 2);
+    Menu_MoveCursor(&select->cursor, 2);
     if (g_Session->run.difficulty == DIFFICULTY_EXTRA
         && !Progress_IsExtraUnlocked(
             g_Session->run.character * 2 + select->cursor)) {
         select->cursor = 1 - select->cursor;
     }
     for (int32_t i = 0; i < 2; i++) {
-        Title_GetSprite(0x5c + i * 2 + 1)->color_op = true;
+        Menu_GetSprite(0x5c + i * 2 + 1)->color_op = true;
     }
     for (int32_t i = 0; i < 2; i++) {
         ANM_VM *const vm =
-            Title_GetSprite(g_Session->run.character * 2 + 0x5c + i);
+            Menu_GetSprite(g_Session->run.character * 2 + 0x5c + i);
         vm->color_op = true;
         vm->shown = true;
         if (i != select->cursor) {
@@ -280,10 +280,9 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         select->state = M_STATE_CHARACTER;
         select->frames = 0;
-        Title_Interrupt(7);
+        Menu_Interrupt(7);
         M_ClearOtherPair(0x5c, g_Session->run.character);
-        Title_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt =
-            0;
+        Menu_GetSprite(g_Session->run.difficulty + 0x51)->pending_interrupt = 0;
         Sound_Queue(SOUND_CANCEL);
         Session_SetShotType((uint8_t)select->cursor);
         select->cursor = g_Session->run.character;
@@ -310,7 +309,7 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
 
 static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
 {
-    Title_MoveCursor(&select->cursor, M_PracticeStages());
+    Menu_MoveCursor(&select->cursor, M_PracticeStages());
     if (select->frames < 30) {
         return CHAIN_CONTINUE;
     }

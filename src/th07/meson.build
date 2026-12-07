@@ -27,6 +27,7 @@ th07_lib = static_library(
   'gui/state.c',
   'gui/text_image.c',
   'item.c',
+  'menu.c',
   'player/character.c',
   'player/shot_type.c',
   'player/shots.c',

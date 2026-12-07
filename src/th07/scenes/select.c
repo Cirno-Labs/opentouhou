@@ -3,9 +3,9 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
+#include "th07/menu.h"
 #include "th07/progress.h"
 #include "th07/scene.h"
-#include "th07/scenes/title.h"
 #include "th07/session.h"
 #include "th07/settings.h"
 #include "th07/sound.h"
@@ -87,11 +87,11 @@ static CHAIN_STATUS M_Count(M_SELECT *const select)
     return CHAIN_CONTINUE;
 }
 
-// Steps the title before the select runs again in this calc, as the
+// Steps the menu before the select runs again in this calc, as the
 // original's title calc does.
 static CHAIN_STATUS M_Again(void)
 {
-    Title_Step();
+    Menu_Step();
     return CHAIN_AGAIN;
 }
 
@@ -131,7 +131,7 @@ static CHAIN_STATUS M_StartPlay(void)
     const SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_GAME };
     Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     Sound_StopMusic();
-    Title_Return(TITLE_RETURN_LEAVE, 0);
+    Menu_SetReturn(MENU_RETURN_LEAVE, 0);
     Scene_Notify(SCENE_EVENT_DONE);
     return CHAIN_CONTINUE;
 }
@@ -195,7 +195,7 @@ static void M_ShowCharacter(
         0x50 + character,     0x53 + character,
     };
     for (size_t i = 0; i < ARRAY_SIZE(indices); i++) {
-        Title_GetSprite(indices[i])->visible = visible;
+        Menu_GetSprite(indices[i])->visible = visible;
     }
 }
 
@@ -217,7 +217,7 @@ static void M_ChooseCharacter(M_SELECT *const select, const bool clear)
             0x53 + character,
         };
         for (size_t i = 0; i < ARRAY_SIZE(indices); i++) {
-            ANM_VM *const vm = Title_GetSprite(indices[i]);
+            ANM_VM *const vm = Menu_GetSprite(indices[i]);
             vm->pending_interrupt = character == select->cursor ? 9 : 8;
             if (clear && character != select->cursor) {
                 vm->color &= 0xffffff;
@@ -230,11 +230,11 @@ static void M_MarkDifficulty(M_SELECT *const select)
 {
     const int32_t difficulty = g_Settings->difficulty;
     if (difficulty < DIFFICULTY_EXTRA) {
-        Title_GetSprite(difficulty + 0x43)->pending_interrupt = 9;
+        Menu_GetSprite(difficulty + 0x43)->pending_interrupt = 9;
     } else if (!Progress_IsAnyPhantasmUnlocked()) {
-        Title_GetSprite(0xa1)->pending_interrupt = 9;
+        Menu_GetSprite(0xa1)->pending_interrupt = 9;
     } else {
-        Title_GetSprite(difficulty + 0x9e)->pending_interrupt = 9;
+        Menu_GetSprite(difficulty + 0x9e)->pending_interrupt = 9;
     }
 }
 
@@ -246,9 +246,9 @@ static M_STATE M_SelectState(const M_STATE normal, const M_STATE practice)
 static void M_HighlightDifficulty(M_SELECT *const select)
 {
     if (!M_IsExtraState(select->state)) {
-        Title_ShowChoice(0x43, 4, select->cursor);
+        Menu_ShowChoice(0x43, 4, select->cursor);
     } else {
-        Title_ShowChoice(0xa2, 2, select->cursor);
+        Menu_ShowChoice(0xa2, 2, select->cursor);
     }
 }
 
@@ -266,12 +266,12 @@ static CHAIN_STATUS M_DifficultyBegin(M_SELECT *const select)
         }
         select->cursor = g_Settings->difficulty;
         if (!extra) {
-            Title_Interrupt(7);
+            Menu_Interrupt(7);
         } else if (!Progress_IsAnyPhantasmUnlocked()) {
-            Title_Interrupt(12);
+            Menu_Interrupt(12);
             select->cursor = 4;
         } else {
-            Title_Interrupt(22);
+            Menu_Interrupt(22);
         }
         if (!extra) {
             if (select->cursor >= 4) {
@@ -285,7 +285,7 @@ static CHAIN_STATUS M_DifficultyBegin(M_SELECT *const select)
         }
         M_HighlightDifficulty(select);
         select->state_frames = 0;
-        Title_HideHelp();
+        Menu_HideHelp();
     }
     if (select->returning) {
         M_SetState(select, M_STATE_PRACTICE_CHARACTER);
@@ -303,7 +303,7 @@ static CHAIN_STATUS M_DifficultyUpdate(M_SELECT *const select)
     const bool extra = M_IsExtraState(select->state);
     const int32_t count =
         !extra ? 4 : (Progress_IsAnyPhantasmUnlocked() ? 2 : 1);
-    if (Title_MoveCursor(&select->cursor, count) != 0
+    if (Menu_MoveCursor(&select->cursor, count) != 0
         && (!extra || count == 2)) {
         M_HighlightDifficulty(select);
     }
@@ -321,7 +321,7 @@ static CHAIN_STATUS M_DifficultyUpdate(M_SELECT *const select)
         Sound_Queue(SOUND_CANCEL);
         select->sub_state = M_SUB_END;
         select->state_frames = 0;
-        Title_Interrupt(6);
+        Menu_Interrupt(6);
     }
     return M_Count(select);
 }
@@ -334,7 +334,7 @@ static CHAIN_STATUS M_DifficultyEnd(M_SELECT *const select)
         if (!extra) {
             cursor = g_Session->run.in_practice ? 2 : 0;
         }
-        Title_Return(TITLE_RETURN_MENU, cursor);
+        Menu_SetReturn(MENU_RETURN_MENU, cursor);
         Session_SetPractice(false);
         Scene_Notify(SCENE_EVENT_DONE);
         return CHAIN_CONTINUE;
@@ -345,7 +345,7 @@ static CHAIN_STATUS M_DifficultyEnd(M_SELECT *const select)
 static CHAIN_STATUS M_CharacterBegin(M_SELECT *const select)
 {
     if (select->input_lockout == 0) {
-        Title_Interrupt(8);
+        Menu_Interrupt(8);
         M_MarkDifficulty(select);
         select->cursor = g_Session->run.character;
         M_SkipLocked(select, 3, M_CharacterOpen);
@@ -404,22 +404,22 @@ static void M_ShowShots(M_SELECT *const select)
     const int32_t character = g_Session->run.character;
     if (character < CHARACTER_COUNT) {
         M_ShowCharacter(select, character, true);
-        Title_GetSprite(0x50 + character)->visible = false;
-        Title_GetSprite(0x53 + character)->visible = false;
+        Menu_GetSprite(0x50 + character)->visible = false;
+        Menu_GetSprite(0x53 + character)->visible = false;
     }
 }
 
 static void M_HighlightShot(M_SELECT *const select)
 {
     const int32_t first = 0x48 + g_Session->run.character * 3;
-    Title_SetSprite(Title_GetSprite(first + 1 - select->cursor), 1);
-    Title_SetSprite(Title_GetSprite(first + select->cursor), 0);
+    Menu_SetSprite(Menu_GetSprite(first + 1 - select->cursor), 1);
+    Menu_SetSprite(Menu_GetSprite(first + select->cursor), 0);
 }
 
 static CHAIN_STATUS M_ShotBegin(M_SELECT *const select)
 {
     if (select->input_lockout == 0) {
-        Title_Interrupt(10);
+        Menu_Interrupt(10);
         M_MarkDifficulty(select);
         M_ShowCharacters(select, false);
         select->cursor = g_Session->run.shot_type;
@@ -444,7 +444,7 @@ static CHAIN_STATUS M_ShotBegin(M_SELECT *const select)
 
 static CHAIN_STATUS M_ShotUpdate(M_SELECT *const select)
 {
-    if (Title_MoveCursor(&select->cursor, 2) != 0) {
+    if (Menu_MoveCursor(&select->cursor, 2) != 0) {
         M_SkipLocked(select, 2, M_ShotOpen);
         if (g_Session->run.character < CHARACTER_COUNT) {
             M_HighlightShot(select);
@@ -494,7 +494,7 @@ static int32_t M_PracticeStages(void)
 static CHAIN_STATUS M_PracticeStageBegin(M_SELECT *const select)
 {
     if (select->input_lockout == 0) {
-        Title_Interrupt(18);
+        Menu_Interrupt(18);
         M_ShowCharacters(select, false);
         M_ShowShots(select);
         select->state_frames = 0;
@@ -512,7 +512,7 @@ static CHAIN_STATUS M_PracticeStageUpdate(M_SELECT *const select)
     if (select->cursor >= count) {
         select->cursor = 0;
     }
-    Title_MoveCursor(&select->cursor, count);
+    Menu_MoveCursor(&select->cursor, count);
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Sound_Queue(SOUND_OK);
         Session_SetDifficulty(g_Settings->difficulty);
@@ -535,7 +535,7 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
 {
     Ascii_SetColor(COLOR_WHITE);
     Ascii_SetHighlight(false);
-    VEC3 pos = Title_GetSprite(0x83)->pos;
+    VEC3 pos = Menu_GetSprite(0x83)->pos;
     Ascii_AddString(pos, g_Strings[STRING_PRACTICE_STAGE_HEADER]);
     pos.y += 16.0f;
     const int32_t shot =
@@ -626,8 +626,8 @@ static void M_Draw(void)
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Select, 0, sizeof(m_Select));
-    m_Select.returning = Title_IsReturningFromPractice();
-    switch (Title_GetCursor()) {
+    m_Select.returning = g_Menu->from_practice;
+    switch (g_Menu->cursor) {
     case 1:
         M_SetState(&m_Select, M_STATE_EXTRA_DIFFICULTY);
         break;

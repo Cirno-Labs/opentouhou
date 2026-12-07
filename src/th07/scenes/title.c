@@ -4,6 +4,7 @@
 #include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/game_time.h"
+#include "th07/menu.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
@@ -24,12 +25,9 @@
 
 #define M_CALC_PRIORITY 3
 #define M_DRAW_PRIORITY 0
-#define M_VM_COUNT 0xa4
-#define M_HELP_COUNT 0xe
 #define M_IDLE_FRAMES 900
 #define M_SPLASH_FRAMES 900
 #define M_PAGE 15
-#define M_TITLE_MUSIC "bgm/th07_01.mid"
 
 #define M_SKIP_SPLASH (BUTTONS_MASK_ok | BUTTONS_MASK_bomb)
 
@@ -44,8 +42,8 @@ typedef enum {
 } M_STATE;
 
 static const M_STATE m_ReturnStates[] = {
-    [TITLE_RETURN_MENU] = M_STATE_TITLE,
-    [TITLE_RETURN_LEAVE] = M_STATE_LEAVE,
+    [MENU_RETURN_MENU] = M_STATE_TITLE,
+    [MENU_RETURN_LEAVE] = M_STATE_LEAVE,
 };
 
 // Names the steps of the states. Each state starts at M_SUB_ENTER.
@@ -60,21 +58,14 @@ typedef enum {
 } M_SUB_STATE;
 
 typedef struct {
-    ANM_VM sprites[M_VM_COUNT];
-    bool sprites_started;
-    ANM_VM help_sprites[M_HELP_COUNT];
-    int32_t help; // the help sprite shown, or -1 for none
     int32_t cursor;
     int32_t prev_cursor;
     M_STATE state;
     M_STATE prev_state;
-    // Holds the state that a popping scene asked for, or the pushed one's.
-    M_STATE next_state;
     int32_t sub_state;
     int32_t state_frames;
     int32_t input_lockout;
     int32_t idle_frames;
-    bool returning_from_practice;
     SAVED_REPLAY replays[SAVED_REPLAY_COUNT];
     int32_t replay_count;
     int32_t replay_cursor;
@@ -88,7 +79,7 @@ typedef struct {
     // Holds the scene that the title began from.
     SCENE from;
     bool added;
-} M_MENU;
+} M_TITLE;
 
 static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
     "data/demo/demorpy0.rpy",
@@ -121,7 +112,7 @@ static const char *const m_StageNames[8] = {
     "Stage5  ", "Stage6  ", "Extra   ", "Phantasm",
 };
 
-static M_MENU m_Menu;
+static M_TITLE m_Title;
 static int32_t m_DemoIndex; // the demo played last
 static bool m_PhantasmWasOpen; // when the title last came up
 
@@ -137,101 +128,28 @@ static const char *M_StringName(
     return index >= 0 && (size_t)index < count ? g_Strings[names[index]] : "";
 }
 
-void Title_SetSprite(ANM_VM *const vm, const int32_t variant)
+static void M_ShowHelp(M_TITLE *const title)
 {
-    Anm_SetSprite(vm, vm->base_sprite + variant);
-}
-
-void Title_ShowChoice(
-    const int32_t first, const int32_t count, const int32_t chosen)
-{
-    for (int32_t i = 0; i < count; i++) {
-        Title_SetSprite(&m_Menu.sprites[first + i], 1);
+    if (title->prev_cursor != title->cursor) {
+        Menu_ShowHelp(title->cursor);
     }
-    Title_SetSprite(&m_Menu.sprites[first + chosen], 0);
+    title->prev_cursor = title->cursor;
 }
 
-void Title_Interrupt(const int16_t interrupt)
+static void M_SetState(M_TITLE *const title, const M_STATE state)
 {
-    Anm_SendInterrupt(m_Menu.sprites, M_VM_COUNT, interrupt);
+    title->prev_state = title->state;
+    title->state = state;
+    title->state_frames = 0;
+    title->input_lockout = 0;
+    title->sub_state = M_SUB_ENTER;
 }
 
-static void M_InterruptHelp(M_MENU *const menu, const int16_t interrupt)
+static CHAIN_STATUS M_Count(M_TITLE *const title)
 {
-    if (menu->help >= 0) {
-        menu->help_sprites[menu->help].pending_interrupt = interrupt;
-    }
-}
-
-void Title_RenderHelp(const STRING *const texts, const size_t count)
-{
-    for (size_t i = 0; i < count; i++) {
-        Result_Log(
-            Anm_RenderTextCentered(
-                &m_Menu.help_sprites[i], 0xfff0e0, 0x300000, "%s",
-                g_Strings[texts[i]]),
-            LOG_LEVEL_WARNING);
-    }
-}
-
-void Title_ShowHelp(const int32_t index)
-{
-    m_Menu.help = index;
-    m_Menu.help_sprites[index].pending_interrupt = 1;
-}
-
-void Title_HideHelp(void)
-{
-    m_Menu.help = -1;
-}
-
-static void M_ShowHelp(M_MENU *const menu)
-{
-    if (menu->prev_cursor != menu->cursor) {
-        Title_ShowHelp(menu->cursor);
-    }
-    menu->prev_cursor = menu->cursor;
-}
-
-static void M_SetState(M_MENU *const menu, const M_STATE state)
-{
-    menu->prev_state = menu->state;
-    menu->state = state;
-    menu->state_frames = 0;
-    menu->input_lockout = 0;
-    menu->sub_state = M_SUB_ENTER;
-}
-
-static CHAIN_STATUS M_Count(M_MENU *const menu)
-{
-    menu->state_frames++;
-    menu->input_lockout++;
+    title->state_frames++;
+    title->input_lockout++;
     return CHAIN_CONTINUE;
-}
-
-int32_t Title_MoveCursor(int32_t *const cursor, const int32_t count)
-{
-    if (count == 0) {
-        return 0;
-    }
-    int32_t moved;
-    if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
-        (*cursor)--;
-        moved = -1;
-    } else if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
-        (*cursor)++;
-        moved = 1;
-    } else {
-        return 0;
-    }
-    Sound_Queue(SOUND_SELECT);
-    if (*cursor < 0) {
-        *cursor = count - 1;
-    }
-    if (*cursor >= count) {
-        *cursor = 0;
-    }
-    return moved;
 }
 
 // Quits after a file failed to load. The original removes the title and
@@ -255,7 +173,7 @@ static bool M_SetReplayPath(
     return true;
 }
 
-static bool M_StartDemo(M_MENU *const menu)
+static bool M_StartDemo(M_TITLE *const title)
 {
     m_DemoIndex = (m_DemoIndex + 1) % TITLE_DEMO_COUNT;
     const char *const path = m_DemoPaths[m_DemoIndex];
@@ -269,7 +187,7 @@ static bool M_StartDemo(M_MENU *const menu)
     if (data == nullptr
         || !Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_WARNING)) {
         LOG_ERROR("Demo Play is not ready");
-        menu->idle_frames = 0;
+        title->idle_frames = 0;
         return false;
     }
     SCENE_EVENT_START_ARGS start = {
@@ -294,72 +212,73 @@ static bool M_StartDemo(M_MENU *const menu)
 }
 
 static void M_Push(
-    M_MENU *const menu, const M_STATE state, const SCENE_EVENT event)
+    M_TITLE *const title, const M_STATE state, const SCENE_EVENT event)
 {
-    M_SetState(menu, state);
-    menu->next_state = state;
+    M_SetState(title, state);
+    // The scene starts from the cursor and sets the return as it pops.
+    Menu_SetReturn(MENU_RETURN_NONE, title->cursor);
     Scene_Notify(event);
 }
 
 // Opens the select of the title menu's entry at the cursor.
-static void M_OpenSelect(M_MENU *const menu)
+static void M_OpenSelect(M_TITLE *const title)
 {
-    Title_Interrupt(5);
-    M_InterruptHelp(menu, 2);
-    M_Push(menu, M_STATE_SELECT, SCENE_EVENT_OPEN_SELECT);
+    Menu_Interrupt(5);
+    Menu_InterruptHelp(2);
+    M_Push(title, M_STATE_SELECT, SCENE_EVENT_OPEN_SELECT);
 }
 
-static void M_OpenReplays(M_MENU *const menu)
+static void M_OpenReplays(M_TITLE *const title)
 {
     Session_SetPractice(false);
-    M_SetState(menu, M_STATE_REPLAYS);
-    Title_Interrupt(13);
-    M_InterruptHelp(menu, 2);
+    M_SetState(title, M_STATE_REPLAYS);
+    Menu_Interrupt(13);
+    Menu_InterruptHelp(2);
 }
 
 // Runs the title menu's entry at the cursor. Sets stay when the title menu
 // stays and its calc goes on.
-static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
+static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title, bool *const stay)
 {
     *stay = false;
-    switch (menu->cursor) {
+    switch (title->cursor) {
     case 0:
     case 2:
-        Session_SetPractice(menu->cursor == 2);
-        M_OpenSelect(menu);
+        Session_SetPractice(title->cursor == 2);
+        M_OpenSelect(title);
         return CHAIN_CONTINUE;
     case 1:
         if (Progress_IsAnyExtraUnlocked()) {
             Session_SetPractice(false);
-            M_OpenSelect(menu);
+            M_OpenSelect(title);
             return CHAIN_CONTINUE;
         }
         // The original falls through to the replay menu.
         [[fallthrough]];
     case 3:
-        M_OpenReplays(menu);
+        M_OpenReplays(title);
         return CHAIN_CONTINUE;
     case 5:
         Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
-        M_InterruptHelp(menu, 2);
+        Menu_InterruptHelp(2);
         return CHAIN_REMOVE;
     case 4:
         Scene_Notify(SCENE_EVENT_OPEN_SCORES);
-        M_InterruptHelp(menu, 2);
+        Menu_InterruptHelp(2);
         return CHAIN_REMOVE;
     case 6:
-        menu->cursor = 0;
-        menu->input_lockout = 0;
-        menu->sub_state = M_SUB_OPEN_OPTIONS;
-        menu->state_frames = 0;
+        title->cursor = 0;
+        title->input_lockout = 0;
+        title->sub_state = M_SUB_OPEN_OPTIONS;
+        title->state_frames = 0;
         // Counts the frames once more, as the original runs the options'
         // calc here.
-        M_Count(menu);
+        M_Count(title);
         break;
     case 7:
-        menu->sub_state = M_SUB_QUIT;
-        menu->state_frames = 0;
-        Title_Interrupt(1);
+        title->sub_state = M_SUB_QUIT;
+        title->state_frames = 0;
+        Menu_Interrupt(1);
         break;
     default:
         break;
@@ -368,13 +287,13 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_MENU *const menu, bool *const stay)
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_EnterTitle(M_MENU *const menu)
+static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
 {
-    const SCENE previous = menu->from;
-    if (menu->prev_state == M_STATE_TITLE && previous != SCENE_SCORE_BROWSE) {
-        Sound_PlayMusic(M_TITLE_MUSIC);
+    const SCENE previous = title->from;
+    if (title->prev_state == M_STATE_TITLE && previous != SCENE_SCORE_BROWSE) {
+        Sound_PlayMusic(MENU_MUSIC);
     }
-    const M_STATE prev = menu->prev_state;
+    const M_STATE prev = title->prev_state;
     if (prev == M_STATE_TITLE || prev == M_STATE_SELECT
         || prev == M_STATE_REPLAYS) {
         const RESULT result = Anm_LoadSurface(0, "data/title/title00.jpg");
@@ -382,200 +301,198 @@ static CHAIN_STATUS M_EnterTitle(M_MENU *const menu)
             return M_FailLoad(result);
         }
     }
-    if (!menu->sprites_started) {
-        menu->sprites_started = true;
-        Anm_StartVmSeries(menu->sprites, 0x900, M_VM_COUNT);
-    }
-    Title_Interrupt(2);
-    Title_ShowChoice(1, 8, menu->cursor);
-    menu->state_frames = 0;
-    menu->prev_cursor = -1;
-    menu->sub_state = M_SUB_MENU;
-    menu->idle_frames = 0;
+    Menu_StartSprites();
+    Menu_Interrupt(2);
+    Menu_ShowChoice(1, 8, title->cursor);
+    title->state_frames = 0;
+    title->prev_cursor = -1;
+    title->sub_state = M_SUB_MENU;
+    title->idle_frames = 0;
     if (g_Session->run.in_replay) {
-        M_SetState(menu, M_STATE_REPLAYS);
-        Title_Interrupt(13);
-        M_InterruptHelp(menu, 2);
+        M_SetState(title, M_STATE_REPLAYS);
+        Menu_Interrupt(13);
+        Menu_InterruptHelp(2);
         Session_SetReplay(false);
         return CHAIN_AGAIN;
     }
-    if (menu->returning_from_practice) {
-        M_OpenSelect(menu);
-        menu->returning_from_practice = false;
+    if (g_Menu->from_practice) {
+        M_OpenSelect(title);
+        Menu_SetFromPractice(false);
         return CHAIN_AGAIN;
     }
-    Title_RenderHelp(m_TitleHelp, ARRAY_SIZE(m_TitleHelp));
+    Menu_RenderHelp(m_TitleHelp, ARRAY_SIZE(m_TitleHelp));
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_UpdateTitleMenu(M_MENU *const menu)
+static CHAIN_STATUS M_UpdateTitleMenu(M_TITLE *const title)
 {
-    const int32_t moved = Title_MoveCursor(&menu->cursor, 8);
+    const int32_t moved = Menu_MoveCursor(&title->cursor, 8);
     if (moved != 0) {
-        while (!Progress_IsAnyExtraUnlocked() && menu->cursor == 1) {
-            menu->cursor += moved;
+        while (!Progress_IsAnyExtraUnlocked() && title->cursor == 1) {
+            title->cursor += moved;
         }
-        Title_ShowChoice(1, 8, menu->cursor);
+        Menu_ShowChoice(1, 8, title->cursor);
     }
-    menu->idle_frames++;
+    title->idle_frames++;
     if (g_Buttons->word != 0) {
-        menu->idle_frames = 0;
+        title->idle_frames = 0;
     }
-    if (menu->idle_frames > M_IDLE_FRAMES && M_StartDemo(menu)) {
+    if (title->idle_frames > M_IDLE_FRAMES && M_StartDemo(title)) {
         return CHAIN_REMOVE;
     }
-    M_ShowHelp(menu);
-    if (menu->input_lockout < 10) {
-        return M_Count(menu);
+    M_ShowHelp(title);
+    if (title->input_lockout < 10) {
+        return M_Count(title);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Sound_Queue(SOUND_OK);
         bool stay;
-        const CHAIN_STATUS status = M_ConfirmTitleEntry(menu, &stay);
+        const CHAIN_STATUS status = M_ConfirmTitleEntry(title, &stay);
         if (!stay) {
             return status;
         }
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Title_SetSprite(&menu->sprites[menu->cursor + 1], 1);
-        menu->cursor = 7;
-        Title_SetSprite(&menu->sprites[menu->cursor + 1], 0);
+        Menu_SetSprite(Menu_GetSprite(title->cursor + 1), 1);
+        title->cursor = 7;
+        Menu_SetSprite(Menu_GetSprite(title->cursor + 1), 0);
         Sound_Queue(SOUND_CANCEL);
     }
-    return M_Count(menu);
+    return M_Count(title);
 }
 
-static CHAIN_STATUS M_UpdateTitle(M_MENU *const menu)
+static CHAIN_STATUS M_UpdateTitle(M_TITLE *const title)
 {
-    switch (menu->sub_state) {
+    switch (title->sub_state) {
     case M_SUB_ENTER: {
-        const CHAIN_STATUS status = M_EnterTitle(menu);
+        const CHAIN_STATUS status = M_EnterTitle(title);
         if (status != CHAIN_CONTINUE) {
             // The original returns 1 from the switch to another state.
             return status == CHAIN_AGAIN ? CHAIN_CONTINUE : status;
         }
-        return M_UpdateTitleMenu(menu);
+        return M_UpdateTitleMenu(title);
     }
     case M_SUB_MENU:
-        return M_UpdateTitleMenu(menu);
+        return M_UpdateTitleMenu(title);
     case M_SUB_QUIT:
-        if (menu->state_frames >= 60) {
+        if (title->state_frames >= 60) {
             Scene_Notify(SCENE_EVENT_SHUTDOWN);
             return CHAIN_REMOVE;
         }
         break;
     case M_SUB_OPEN_OPTIONS:
-        if (menu->state_frames >= 30) {
-            M_Push(menu, M_STATE_OPTIONS, SCENE_EVENT_OPEN_OPTIONS);
+        if (title->state_frames >= 30) {
+            M_Push(title, M_STATE_OPTIONS, SCENE_EVENT_OPEN_OPTIONS);
             return CHAIN_CONTINUE;
         }
         break;
     default:
         break;
     }
-    return M_Count(menu);
+    return M_Count(title);
 }
 
-static bool M_StagePresent(const M_MENU *const menu, const int32_t index)
+static bool M_StagePresent(const M_TITLE *const title, const int32_t index)
 {
-    return menu->replays[menu->replay_cursor].summary.stages[index + 1];
+    return title->replays[title->replay_cursor].summary.stages[index + 1];
 }
 
-static void M_CopyReplays(M_MENU *const menu)
+static void M_CopyReplays(M_TITLE *const title)
 {
-    menu->replay_count = Saves_ListReplays(menu->replays);
-    menu->replay_scan = Saves_GetReplayScan();
+    title->replay_count = Saves_ListReplays(title->replays);
+    title->replay_scan = Saves_GetReplayScan();
 }
 
-static void M_ChoosePlayback(M_MENU *const menu)
+static void M_ChoosePlayback(M_TITLE *const title)
 {
     for (int32_t i = 0; i < 3; i++) {
-        menu->sprites[0x9e + i].pending_interrupt = 21;
+        Menu_GetSprite(0x9e + i)->pending_interrupt = 21;
     }
-    menu->sprites[0x9e + menu->cursor].pending_interrupt = 20;
+    Menu_GetSprite(0x9e + title->cursor)->pending_interrupt = 20;
 }
 
-static void M_MarkReplay(M_MENU *const menu, const int16_t interrupt)
+static void M_MarkReplay(M_TITLE *const title, const int16_t interrupt)
 {
-    Title_Interrupt(interrupt);
-    menu->sprites[menu->replay_cursor % M_PAGE + 0x87].pending_interrupt = 17;
+    Menu_Interrupt(interrupt);
+    Menu_GetSprite(title->replay_cursor % M_PAGE + 0x87)->pending_interrupt =
+        17;
 }
 
-static void M_UpdateReplayList(M_MENU *const menu)
+static void M_UpdateReplayList(M_TITLE *const title)
 {
-    Title_MoveCursor(&menu->cursor, menu->replay_count);
-    if (menu->replay_count > M_PAGE) {
+    Menu_MoveCursor(&title->cursor, title->replay_count);
+    if (title->replay_count > M_PAGE) {
         if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
-            menu->cursor -= M_PAGE;
-            if (menu->cursor < 0) {
-                menu->cursor += menu->replay_count;
+            title->cursor -= M_PAGE;
+            if (title->cursor < 0) {
+                title->cursor += title->replay_count;
             }
             Sound_Queue(SOUND_SELECT);
         }
         if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
-            menu->cursor += M_PAGE;
-            if (menu->cursor >= menu->replay_count) {
-                menu->cursor -= menu->replay_count;
+            title->cursor += M_PAGE;
+            if (title->cursor >= title->replay_count) {
+                title->cursor -= title->replay_count;
             }
             Sound_Queue(SOUND_SELECT);
         }
     }
-    menu->replay_cursor = menu->cursor;
-    if (menu->state_frames < 10) {
+    title->replay_cursor = title->cursor;
+    if (title->state_frames < 10) {
         return;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        if (menu->replay_count == 0) {
+        if (title->replay_count == 0) {
             return;
         }
         Sound_Queue(SOUND_OK);
-        menu->sub_state = M_SUB_REPLAY_STAGE;
-        M_MarkReplay(menu, 15);
-        menu->cursor = 0;
-        while (menu->cursor < 7 && !M_StagePresent(menu, menu->cursor)) {
-            menu->cursor++;
+        title->sub_state = M_SUB_REPLAY_STAGE;
+        M_MarkReplay(title, 15);
+        title->cursor = 0;
+        while (title->cursor < 7 && !M_StagePresent(title, title->cursor)) {
+            title->cursor++;
         }
         return;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Sound_Queue(SOUND_CANCEL);
-        menu->sub_state = M_SUB_REPLAY_LEAVE;
-        menu->state_frames = 0;
-        Title_Interrupt(16);
+        title->sub_state = M_SUB_REPLAY_LEAVE;
+        title->state_frames = 0;
+        Menu_Interrupt(16);
     }
 }
 
-static void M_UpdateReplayStage(M_MENU *const menu)
+static void M_UpdateReplayStage(M_TITLE *const title)
 {
-    const int32_t moved = Title_MoveCursor(&menu->cursor, 7);
+    const int32_t moved = Menu_MoveCursor(&title->cursor, 7);
     if (moved < 0) {
-        while (!M_StagePresent(menu, menu->cursor)) {
-            menu->cursor--;
-            if (menu->cursor < 0) {
-                menu->cursor = 6;
+        while (!M_StagePresent(title, title->cursor)) {
+            title->cursor--;
+            if (title->cursor < 0) {
+                title->cursor = 6;
             }
         }
     } else if (moved > 0) {
-        while (!M_StagePresent(menu, menu->cursor)) {
-            menu->cursor++;
-            if (menu->cursor >= 7) {
-                menu->cursor = 0;
+        while (!M_StagePresent(title, title->cursor)) {
+            title->cursor++;
+            if (title->cursor >= 7) {
+                title->cursor = 0;
             }
         }
     }
-    menu->replay_stage = menu->cursor;
+    title->replay_stage = title->cursor;
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        M_MarkReplay(menu, 19);
-        menu->sub_state = M_SUB_REPLAY_PLAYBACK;
-        menu->cursor = 0;
-        M_ChoosePlayback(menu);
+        M_MarkReplay(title, 19);
+        title->sub_state = M_SUB_REPLAY_PLAYBACK;
+        title->cursor = 0;
+        M_ChoosePlayback(title);
         return;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        menu->sub_state = M_SUB_MENU;
-        menu->input_lockout = 0;
-        Title_Interrupt(14);
-        menu->cursor = menu->replay_cursor;
+        title->sub_state = M_SUB_MENU;
+        title->input_lockout = 0;
+        Menu_Interrupt(14);
+        title->cursor = title->replay_cursor;
     }
 }
 
@@ -600,125 +517,127 @@ static RESULT M_SetUpReplay(
     return OK;
 }
 
-static CHAIN_STATUS M_UpdateReplayPlayback(M_MENU *const menu)
+static CHAIN_STATUS M_UpdateReplayPlayback(M_TITLE *const title)
 {
-    if (Title_MoveCursor(&menu->cursor, 3) != 0) {
-        M_ChoosePlayback(menu);
+    if (Menu_MoveCursor(&title->cursor, 3) != 0) {
+        M_ChoosePlayback(title);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        const SAVED_REPLAY *const replay = &menu->replays[menu->replay_cursor];
+        const SAVED_REPLAY *const replay =
+            &title->replays[title->replay_cursor];
         if (Result_Log(
                 M_SetUpReplay(
-                    &replay->summary, replay->path, menu->replay_stage,
-                    (REPLAY_SPEED)menu->cursor),
+                    &replay->summary, replay->path, title->replay_stage,
+                    (REPLAY_SPEED)title->cursor),
                 LOG_LEVEL_ERROR)) {
             return CHAIN_REMOVE;
         }
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        menu->sub_state = M_SUB_REPLAY_STAGE;
-        menu->input_lockout = 0;
-        menu->cursor = menu->replay_stage;
-        M_MarkReplay(menu, 15);
+        title->sub_state = M_SUB_REPLAY_STAGE;
+        title->input_lockout = 0;
+        title->cursor = title->replay_stage;
+        M_MarkReplay(title, 15);
     }
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_UpdateReplays(M_MENU *const menu)
+static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
 {
     // A list that opened before the scan of the replay directory takes the
     // scanned list once it arrives.
-    if (menu->replay_scan != Saves_GetReplayScan()) {
-        M_CopyReplays(menu);
-        if (menu->cursor >= menu->replay_count) {
-            menu->cursor = 0;
+    if (title->replay_scan != Saves_GetReplayScan()) {
+        M_CopyReplays(title);
+        if (title->cursor >= title->replay_count) {
+            title->cursor = 0;
         }
-        menu->replay_cursor = menu->cursor;
+        title->replay_cursor = title->cursor;
     }
-    switch (menu->sub_state) {
+    switch (title->sub_state) {
     case M_SUB_ENTER:
-        if (menu->input_lockout == 0) {
-            if (menu->prev_state != M_STATE_REPLAYS) {
+        if (title->input_lockout == 0) {
+            if (title->prev_state != M_STATE_REPLAYS) {
                 const RESULT result =
                     Anm_LoadSurface(0, "data/title/select00.jpg");
                 if (!IS_OK(result)) {
                     return M_FailLoad(result);
                 }
             }
-            Title_Interrupt(14);
-            menu->cursor = 0;
-            menu->state_frames = 0;
-            menu->help = -1;
-            M_CopyReplays(menu);
+            Menu_Interrupt(14);
+            title->cursor = 0;
+            title->state_frames = 0;
+            Menu_HideHelp();
+            M_CopyReplays(title);
             Saves_RequestReplayScan();
         }
-        if (menu->input_lockout >= 30) {
-            menu->sub_state = M_SUB_MENU;
-            menu->state_frames = 0;
+        if (title->input_lockout >= 30) {
+            title->sub_state = M_SUB_MENU;
+            title->state_frames = 0;
         }
         break;
     case M_SUB_MENU:
-        M_UpdateReplayList(menu);
+        M_UpdateReplayList(title);
         break;
     case M_SUB_REPLAY_STAGE:
-        M_UpdateReplayStage(menu);
+        M_UpdateReplayStage(title);
         break;
     case M_SUB_REPLAY_PLAYBACK:
-        if (M_UpdateReplayPlayback(menu) == CHAIN_REMOVE) {
+        if (M_UpdateReplayPlayback(title) == CHAIN_REMOVE) {
             return CHAIN_REMOVE;
         }
         break;
     case M_SUB_REPLAY_LEAVE:
-        if (menu->state_frames >= 30) {
-            M_SetState(menu, M_STATE_TITLE);
-            menu->cursor = 3;
+        if (title->state_frames >= 30) {
+            M_SetState(title, M_STATE_TITLE);
+            title->cursor = 3;
             return CHAIN_CONTINUE;
         }
         break;
     default:
         break;
     }
-    return M_Count(menu);
+    return M_Count(title);
 }
 
-static RESULT M_FinishAdded(M_MENU *menu);
+static RESULT M_FinishAdded(M_TITLE *title);
 
-static CHAIN_STATUS M_UpdateSplash(M_MENU *const menu)
+static CHAIN_STATUS M_UpdateSplash(M_TITLE *const title)
 {
     const uint16_t word = g_Buttons->word & M_SKIP_SPLASH;
-    if (menu->splash_frames >= 120 && menu->splash_frames < 840 && word != 0
-        && word != (menu->splash_previous & M_SKIP_SPLASH)) {
-        menu->splash_frames = 840;
+    if (title->splash_frames >= 120 && title->splash_frames < 840 && word != 0
+        && word != (title->splash_previous & M_SKIP_SPLASH)) {
+        title->splash_frames = 840;
         Sound_Queue(SOUND_OK);
     }
-    menu->splash_frames++;
-    if (menu->splash_frames < M_SPLASH_FRAMES) {
+    title->splash_frames++;
+    if (title->splash_frames < M_SPLASH_FRAMES) {
         return CHAIN_CONTINUE;
     }
-    menu->splash = false;
+    title->splash = false;
     Anm_FreeSurface(0);
-    const RESULT result = M_FinishAdded(menu);
+    const RESULT result = M_FinishAdded(title);
     return IS_OK(result) ? CHAIN_CONTINUE : M_FailLoad(result);
 }
 
-static CHAIN_STATUS M_RunState(M_MENU *const menu)
+static CHAIN_STATUS M_RunState(M_TITLE *const title)
 {
-    switch (menu->state) {
+    switch (title->state) {
     case M_STATE_TITLE:
-        return M_UpdateTitle(menu);
+        return M_UpdateTitle(title);
     case M_STATE_REPLAYS:
-        return M_UpdateReplays(menu);
+        return M_UpdateReplays(title);
     case M_STATE_OPTIONS:
     case M_STATE_SELECT:
         // A scene that popped in this calc asked for the state that runs
         // from the next calc, or for leaving in this one.
-        if (menu->next_state == menu->state) {
+        if (g_Menu->return_to == MENU_RETURN_NONE) {
             break;
         }
-        if (menu->next_state == M_STATE_LEAVE) {
+        if (g_Menu->return_to == MENU_RETURN_LEAVE) {
             return CHAIN_REMOVE;
         }
-        M_SetState(menu, menu->next_state);
+        title->cursor = g_Menu->cursor;
+        M_SetState(title, m_ReturnStates[g_Menu->return_to]);
         break;
     case M_STATE_LEAVE:
         return CHAIN_REMOVE;
@@ -726,57 +645,30 @@ static CHAIN_STATUS M_RunState(M_MENU *const menu)
     return CHAIN_CONTINUE;
 }
 
-void Title_Step(void)
-{
-    M_MENU *const menu = &m_Menu;
-    if (menu->sprites_started) {
-        Anm_StepVms(menu->sprites, M_VM_COUNT);
-    }
-    if (menu->help >= 0) {
-        Anm_Step(&menu->help_sprites[menu->help]);
-    }
-}
-
 static CHAIN_STATUS M_Update(void)
 {
-    M_MENU *const menu = &m_Menu;
-    if (menu->splash) {
-        const CHAIN_STATUS status = M_UpdateSplash(menu);
+    M_TITLE *const title = &m_Title;
+    if (title->splash) {
+        const CHAIN_STATUS status = M_UpdateSplash(title);
         // The original runs the splash inside the calc that adds the
         // title, so the title's first update follows the splash's last
         // frame in the same calc.
-        if (menu->splash || status != CHAIN_CONTINUE) {
+        if (title->splash || status != CHAIN_CONTINUE) {
             return status;
         }
     }
-    const CHAIN_STATUS status = M_RunState(menu);
+    const CHAIN_STATUS status = M_RunState(title);
     if (status == CHAIN_REMOVE) {
         return CHAIN_REMOVE;
     }
-    Title_Step();
+    Menu_Step();
     return status;
 }
 
-static ANM_DRAW M_ScreenDraw(const uint32_t part)
-{
-    ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.view = Anm_GetScreenView(
-        (VIEWPORT) { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f }, ANM_VIEW_SCREEN);
-    draw.interpolate = true;
-    draw.part = part;
-    return draw;
-}
-
-static bool M_HasTexture(const ANM_VM *const vm)
-{
-    return vm->sprite_data != nullptr && vm->sprite_data->slot >= 0
-        && Anm_GetTexture(vm->sprite_data->slot) != nullptr;
-}
-
-static void M_DrawSplash(const M_MENU *const menu)
+static void M_DrawSplash(const M_TITLE *const title)
 {
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
-    const int32_t frame = menu->splash_frames;
+    const int32_t frame = title->splash_frames;
     const GFX_RECT screen = { 0, 0, 640, 480 };
     if (frame < 60) {
         Anm_DrawRect(screen, (uint32_t)((60 - frame) * 255 / 60) << 24);
@@ -790,37 +682,37 @@ static void M_SetRowColor(const bool chosen, const uint32_t other)
     Ascii_SetColor(chosen ? COLOR_WHITE : other);
 }
 
-static void M_DrawReplays(const M_MENU *const menu)
+static void M_DrawReplays(const M_TITLE *const title)
 {
-    const ANM_VM *text = &menu->sprites[0x86];
+    const ANM_VM *text = &g_Menu->sprites[0x86];
     Ascii_AddString(text->pos, g_Strings[STRING_MENU_REPLAY_HEADER]);
-    const int32_t top = menu->replay_cursor - menu->replay_cursor % M_PAGE;
-    for (int32_t j = top; j < top + M_PAGE && j < menu->replay_count; j++) {
-        const SAVED_REPLAY *const replay = &menu->replays[j];
+    const int32_t top = title->replay_cursor - title->replay_cursor % M_PAGE;
+    for (int32_t j = top; j < top + M_PAGE && j < title->replay_count; j++) {
+        const SAVED_REPLAY *const replay = &title->replays[j];
         text++;
-        Ascii_SetHighlight(j == menu->replay_cursor);
+        Ascii_SetHighlight(j == title->replay_cursor);
         M_SetRowColor(
-            j == menu->replay_cursor, COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
+            j == title->replay_cursor, COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
         Ascii_AddFormat(
             text->pos, g_Strings[STRING_MENU_REPLAY], replay->label,
             replay->summary.name, replay->summary.date,
             M_StringName(m_ShotNames, 6, replay->summary.shot),
             M_Name(m_DifficultyNames, 6, replay->summary.difficulty));
     }
-    if (menu->sub_state == M_SUB_REPLAY_STAGE
-        || menu->sub_state == M_SUB_REPLAY_PLAYBACK) {
+    if (title->sub_state == M_SUB_REPLAY_STAGE
+        || title->sub_state == M_SUB_REPLAY_PLAYBACK) {
         const REPLAY_SUMMARY *const summary =
-            &menu->replays[menu->replay_cursor].summary;
+            &title->replays[title->replay_cursor].summary;
         Ascii_SetColor(COLOR_WHITE);
         Ascii_SetHighlight(false);
         Ascii_AddFormat(
-            menu->sprites[0x85].pos, "       %2.3f%%",
+            g_Menu->sprites[0x85].pos, "       %2.3f%%",
             (double)summary->slowdown);
         Ascii_AddString(
-            menu->sprites[0x96].pos, g_Strings[STRING_MENU_STAGE_HEADER]);
+            g_Menu->sprites[0x96].pos, g_Strings[STRING_MENU_STAGE_HEADER]);
         for (int32_t i = 0; i < 7; i++) {
-            const bool chosen = i == menu->replay_stage;
-            if (menu->sub_state != M_SUB_REPLAY_PLAYBACK) {
+            const bool chosen = i == title->replay_stage;
+            if (title->sub_state != M_SUB_REPLAY_PLAYBACK) {
                 Ascii_SetHighlight(chosen);
                 M_SetRowColor(chosen, COLOR_ARGB(0xff, 0x80, 0x80, 0x80));
             } else {
@@ -833,7 +725,7 @@ static void M_DrawReplays(const M_MENU *const menu)
                 i < 6 || summary->difficulty <= DIFFICULTY_EXTRA
                 ? m_StageNames[i]
                 : m_StageNames[7];
-            const VEC3 pos = menu->sprites[0x97 + i].pos;
+            const VEC3 pos = g_Menu->sprites[0x97 + i].pos;
             if (summary->stages[i + 1]) {
                 Ascii_AddFormat(
                     pos, g_Strings[STRING_MENU_STAGE], name,
@@ -849,69 +741,48 @@ static void M_DrawReplays(const M_MENU *const menu)
 
 static void M_Draw(void)
 {
-    M_MENU *const menu = &m_Menu;
-    if (menu->splash) {
-        M_DrawSplash(menu);
+    M_TITLE *const title = &m_Title;
+    if (title->splash) {
+        M_DrawSplash(title);
         return;
     }
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
-    if (menu->state == M_STATE_REPLAYS) {
-        M_DrawReplays(menu);
+    if (title->state == M_STATE_REPLAYS) {
+        M_DrawReplays(title);
     }
-    for (int32_t i = 0; i < M_VM_COUNT; i++) {
-        if (M_HasTexture(&menu->sprites[i])) {
-            ANM_VM vm = menu->sprites[i];
-            vm.pos = Vec3_Add(vm.pos, vm.pos_offset);
-            const ANM_DRAW draw = M_ScreenDraw((uint32_t)i);
-            if (vm.rotation.z != 0.0f) {
-                Anm_Draw(&vm, &draw);
-            } else {
-                Anm_DrawUnrotated(&vm, &draw);
-            }
-        }
-    }
-    if (menu->help >= 0) {
-        const ANM_DRAW draw = M_ScreenDraw(M_VM_COUNT);
-        Anm_DrawUnrotated(&menu->help_sprites[menu->help], &draw);
-    }
+    Menu_Draw();
 }
 
 // Runs the part of the original's InitTitleScene after the Phantasm splash.
-static RESULT M_FinishAdded(M_MENU *const menu)
+static RESULT M_FinishAdded(M_TITLE *const title)
 {
-    menu->state = M_STATE_TITLE;
-    const SCENE previous = menu->from;
+    title->state = M_STATE_TITLE;
+    const SCENE previous = title->from;
     switch (previous) {
     case SCENE_GAMEPLAY:
     case SCENE_SCORE_ENTRY:
-        menu->cursor = g_Session->run.difficulty >= DIFFICULTY_EXTRA;
+        title->cursor = g_Session->run.difficulty >= DIFFICULTY_EXTRA;
         break;
     case SCENE_SCORE_BROWSE:
-        menu->cursor = 4;
+        title->cursor = 4;
         break;
     case SCENE_MUSIC_ROOM:
-        menu->cursor = 5;
+        title->cursor = 5;
         break;
     default:
-        menu->cursor = 0;
+        title->cursor = 0;
         break;
     }
-    menu->returning_from_practice = false;
     if (g_Session->run.in_practice) {
-        menu->cursor = 2;
-        menu->returning_from_practice = true;
+        title->cursor = 2;
+        Menu_SetFromPractice(true);
     }
     Session_SetPractice(false);
     MUST(Anm_Load(0x20, "data/title01.anm", 0x900));
     if (!g_Session->run.in_demo) {
         ScreenEffect_FadeIn(70, 0xffffff);
     }
-    for (int32_t i = 0; i < M_HELP_COUNT; i++) {
-        ANM_VM *const vm = &menu->help_sprites[i];
-        Anm_StartScript(vm, 0x706);
-        Anm_SetSprite(vm, vm->sprite + i);
-    }
-    menu->help = 0;
+    Menu_StartHelp();
     Session_SetDemo(false);
     return OK;
 }
@@ -925,16 +796,10 @@ static RESULT M_Init(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    M_MENU *const menu = &m_Menu;
-    *menu = (M_MENU) {};
-    for (int32_t i = 0; i < M_VM_COUNT; i++) {
-        Anm_ClearVm(&menu->sprites[i]);
-    }
-    for (int32_t i = 0; i < M_HELP_COUNT; i++) {
-        Anm_ClearVm(&menu->help_sprites[i]);
-    }
-    menu->help = -1;
-    menu->from = from;
+    M_TITLE *const title = &m_Title;
+    *title = (M_TITLE) {};
+    Menu_Clear();
+    title->from = from;
     GameTime_Resume();
     if (g_Session->run.in_replay) {
         Session_SetCharacter(CHARACTER_REIMU);
@@ -957,26 +822,26 @@ static RESULT M_Begin(const SCENE from)
         m_PhantasmWasOpen = open;
         Result_Log(
             Anm_LoadSurface(0, "data/title/phantasm.jpg"), LOG_LEVEL_WARNING);
-        menu->splash = true;
-        menu->splash_frames = 0;
-        menu->splash_previous = g_Buttons->previous_word;
-        menu->added = true;
+        title->splash = true;
+        title->splash_frames = 0;
+        title->splash_previous = g_Buttons->previous_word;
+        title->added = true;
         return OK;
     }
     m_PhantasmWasOpen = open;
-    MUST(M_FinishAdded(menu));
-    menu->added = true;
+    MUST(M_FinishAdded(title));
+    title->added = true;
     return OK;
 }
 
 static void M_End(const SCENE to)
 {
-    M_MENU *const menu = &m_Menu;
+    M_TITLE *const title = &m_Title;
     for (int32_t i = 0x20; i <= 0x29; i++) {
         Anm_Free(i);
     }
     Anm_FreeSurface(0);
-    menu->added = false;
+    title->added = false;
     // The original removes the game manager on this switch, which caps the
     // score.
     if (to == SCENE_ENDING) {
@@ -992,14 +857,14 @@ const char *Title_GetDemoPath(const int32_t index)
 
 bool Title_IsIdle(void)
 {
-    return m_Menu.added
-        && ((m_Menu.state == M_STATE_TITLE && m_Menu.sub_state == M_SUB_MENU)
-            || m_Menu.state == M_STATE_REPLAYS);
+    return m_Title.added
+        && ((m_Title.state == M_STATE_TITLE && m_Title.sub_state == M_SUB_MENU)
+            || m_Title.state == M_STATE_REPLAYS);
 }
 
 bool Title_IsSplashing(void)
 {
-    return m_Menu.added && m_Menu.splash;
+    return m_Title.added && m_Title.splash;
 }
 
 const SCENE_STRATEGY g_SceneTitle = {
@@ -1011,24 +876,3 @@ const SCENE_STRATEGY g_SceneTitle = {
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
 };
-
-ANM_VM *Title_GetSprite(const int32_t index)
-{
-    return &m_Menu.sprites[index];
-}
-
-int32_t Title_GetCursor(void)
-{
-    return m_Menu.cursor;
-}
-
-bool Title_IsReturningFromPractice(void)
-{
-    return m_Menu.returning_from_practice;
-}
-
-void Title_Return(const TITLE_RETURN to, const int32_t cursor)
-{
-    m_Menu.next_state = m_ReturnStates[to];
-    m_Menu.cursor = cursor;
-}
