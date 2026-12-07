@@ -39,7 +39,8 @@ With a reference game, also say where each part departs from it. A
 library is scored on the criteria that apply to it.
 
 - module map: one .c + one .h per module, split only when large, no
-  umbrella/part/single-function headers
+  umbrella/part/single-function headers; a module that is one opaque
+  strategy (a boss fight) stays whole however long
 - names: one prefix per module, named by role
 - state: who owns and writes global state; const views and verbs
 - dependencies: include direction, cycles, gameplay vs screens; calls
