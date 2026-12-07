@@ -6,7 +6,7 @@
 #include "th04/display/video.h"
 #include "th04/random.h"
 #include "th04/saves.h"
-#include "th04/screens/registration.h"
+#include "th04/scenes/registration.h"
 
 #include "core/base/string.h"
 #include "core/text/font_registry.h"

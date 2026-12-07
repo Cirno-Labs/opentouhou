@@ -3,7 +3,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/input.h"
-#include "th04/screens/main_menu.h"
+#include "th04/scenes/main_menu.h"
 
 typedef struct {
     MAIN_MENU_ASSETS assets;

@@ -2,7 +2,7 @@
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/random.h"
-#include "th04/screens/logo.h"
+#include "th04/scenes/logo.h"
 
 static AUDIO m_Audio;
 

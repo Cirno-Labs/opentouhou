@@ -1,4 +1,4 @@
-#include "th04/screens/staff_roll.h"
+#include "th04/scenes/staff_roll.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprites.h"

@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "th04/display/text.h"
-#include "th04/screens/pause.h"
+#include "th04/scenes/pause.h"
 
 static TEXT_FONT m_Font;
 static PAUSE_ASSETS m_Assets;

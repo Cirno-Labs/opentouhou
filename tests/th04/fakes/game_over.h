@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/screens/game_over.h"
+#include "th04/scenes/game_over.h"
 
 void FakeGameOver_Reset(void);
 void FakeGameOver_FailLoad(bool fail);

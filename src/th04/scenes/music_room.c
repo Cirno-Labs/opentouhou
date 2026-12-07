@@ -1,4 +1,4 @@
-#include "th04/screens/music_room.h"
+#include "th04/scenes/music_room.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"

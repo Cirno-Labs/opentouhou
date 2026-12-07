@@ -1,4 +1,4 @@
-#include "th04/screens/game_over.h"
+#include "th04/scenes/game_over.h"
 
 #include "th04/audio.h"
 #include "th04/display/palette.h"

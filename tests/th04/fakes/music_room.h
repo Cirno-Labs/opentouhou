@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/screens/music_room.h"
+#include "th04/scenes/music_room.h"
 
 void FakeMusicRoom_Reset(void);
 void FakeMusicRoom_FailLoad(bool fail);

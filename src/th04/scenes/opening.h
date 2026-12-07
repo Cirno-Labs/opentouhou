@@ -1,9 +1,9 @@
 #pragma once
 
-#include "th04/screens/logo.h"
-#include "th04/screens/main_menu.h"
-#include "th04/screens/setup.h"
-#include "th04/screens/title.h"
+#include "th04/scenes/logo.h"
+#include "th04/scenes/main_menu.h"
+#include "th04/scenes/setup.h"
+#include "th04/scenes/title.h"
 
 typedef struct {
     SETUP_ASSETS setup;

@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
-#include "th04/screens/title.h"
+#include "th04/scenes/title.h"
 
 static unsigned m_Stops;
 static unsigned m_Loads;

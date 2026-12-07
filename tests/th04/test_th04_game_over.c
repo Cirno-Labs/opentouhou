@@ -7,8 +7,8 @@
 #include "th04/items.h"
 #include "th04/performance.h"
 #include "th04/saves.h"
+#include "th04/scenes/game_over.h"
 #include "th04/score.h"
-#include "th04/screens/game_over.h"
 #include "th04/shots.h"
 #include "th04/transition.h"
 

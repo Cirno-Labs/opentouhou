@@ -1,4 +1,4 @@
-#include "th04/screens/verdict.h"
+#include "th04/scenes/verdict.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/display/draw.h"

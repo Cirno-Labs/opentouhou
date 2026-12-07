@@ -2,7 +2,7 @@
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
-#include "th04/screens/selection.h"
+#include "th04/scenes/selection.h"
 
 typedef struct {
     SELECTION_ASSETS assets;

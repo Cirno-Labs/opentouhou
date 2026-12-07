@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/screens/scores.h"
+#include "th04/scenes/scores.h"
 
 void FakeScores_Reset(void);
 void FakeScores_FailLoad(bool fail);
