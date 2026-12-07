@@ -17,7 +17,8 @@ RESULT HighScores_Load(void);
 HIGH_SCORES *HighScores_Edit(void);
 
 // Queues a write of a difficulty's list for the next HighScores_FlushSaves;
-// a list whose user file failed to load is never written.
+// a list whose user file failed to load is never written. Each difficulty
+// has its own file, and an entry rewrites only its own.
 void HighScores_QueueSave(int32_t difficulty);
 
 // Copies the leader of the current difficulty's list into the live session.
