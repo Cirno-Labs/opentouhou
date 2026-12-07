@@ -45,6 +45,10 @@ extern const VIDEO *const g_Video;
 // Allocates the pages, which live until shutdown.
 void Video_Init(const ALLOCATOR *allocator);
 
+// Clears the state. The pages stay with the allocator that Video_Init
+// took.
+void Video_Shutdown(void);
+
 // Selects the drawing page by its low bit.
 void Video_AccessPage(uint8_t page);
 void Video_ShowPage(uint8_t page);

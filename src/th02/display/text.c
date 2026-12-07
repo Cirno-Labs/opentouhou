@@ -62,6 +62,11 @@ void Text_InitRam(void)
     m_Text.visible = true;
 }
 
+void Text_ShutdownRam(void)
+{
+    memset(&m_Text, 0, sizeof(m_Text));
+}
+
 void Text_SetVisible(const bool visible)
 {
     m_Text.visible = visible;

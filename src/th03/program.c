@@ -231,6 +231,8 @@ static void M_Shutdown(void)
     Present_Shutdown();
     Fonts_Free(&m_Font);
     Arena_Free(&m_Arena);
+    Text_ShutdownRam();
+    Video_Shutdown();
     memset(&m_Program, 0, sizeof(m_Program));
     memset(&m_Assets, 0, sizeof(m_Assets));
     Wait_BeginApplication();
