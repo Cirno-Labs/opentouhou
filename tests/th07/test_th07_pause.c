@@ -133,10 +133,9 @@ static void M_Wait(const int32_t count)
     }
 }
 
-// Opens the menu as gameplay does, then runs its first calc.
+// Opens the menu, then runs its first calc.
 static CHAIN_STATUS M_Open(void)
 {
-    Pause_Reset();
     CHECK(Result_Log(g_ScenePause.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
     return M_Update(0);
 }

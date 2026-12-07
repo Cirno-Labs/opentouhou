@@ -8,8 +8,6 @@
 #include "th07/ascii.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
-#include "th07/scenes/game_over.h"
-#include "th07/scenes/pause.h"
 #include "th07/session.h"
 
 #include "core/base/assert.h"
@@ -35,8 +33,6 @@ static RESULT M_Begin(const SCENE from)
         Session_SetStageCleared(false);
         Session_SetRetried(false);
     }
-    Pause_Reset();
-    GameOver_Reset();
     fake_Gameplay.register_count++;
     fake_Gameplay.register_next_stage = g_Session->run.stage_cleared;
     fake_Gameplay.register_retry = g_Session->run.retried;
