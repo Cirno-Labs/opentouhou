@@ -21,3 +21,7 @@ typedef struct {
 // sprites may carry a palette and keep index 0 transparent; one-bit masks
 // hold 0 and 1.
 RESULT Bfnt_Load(READER *reader, const ALLOCATOR *allocator, BFNT *out);
+
+// Packs a bank of 256 two-color 16x16 gaiji into rows, bit 15 leftmost.
+// Keeps out unchanged if the bank does not have that geometry.
+RESULT Bfnt_DecodeGaiji(const BFNT *bank, uint16_t out[256][16]);

@@ -75,3 +75,23 @@ RESULT Bfnt_Load(
     *out = sprites;
     return OK;
 }
+
+RESULT Bfnt_DecodeGaiji(const BFNT *const bank, uint16_t out[256][16])
+{
+    FAIL_IF(
+        bank->width != 16 || bank->height != 16 || bank->count != 256
+            || bank->first != 0 || bank->bits_per_pixel != 1
+            || bank->has_palette || bank->pixels == nullptr,
+        "Invalid gaiji font");
+    for (size_t glyph = 0; glyph < 256; glyph++) {
+        for (size_t y = 0; y < 16; y++) {
+            uint16_t row = 0;
+            for (size_t x = 0; x < 16; x++) {
+                row |= (uint16_t)bank->pixels[glyph * 256 + y * 16 + x]
+                    << (15 - x);
+            }
+            out[glyph][y] = row;
+        }
+    }
+    return OK;
+}
