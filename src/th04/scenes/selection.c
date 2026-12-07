@@ -34,6 +34,13 @@ static const CLIP m_Screen = {
     .bottom = VIDEO_HEIGHT - 1,
 };
 
+typedef struct {
+    bool complete;
+    bool cancelled;
+    CHARACTER character;
+    SHOT_TYPE shot;
+} SELECTION_EVENTS;
+
 static struct {
     const SELECTION_ASSETS *assets;
     const SPRITE_BANK *portraits;
@@ -263,7 +270,13 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
     Wait_Delay(&m_Selection.wait, 1);
 }
 
-void Selection_Begin(
+// Borrows assets and SL portraits until End. Copies
+// clear flags. Requires Session_PrepareSelection and two 256 by 244 COLORS
+// portraits. Derives Extra from the prepared stage.
+// Starts with a closed input gate, matching enabled original sound effects.
+// With effects off, the original uses an uninitialized stack byte; this
+// deterministic replacement requires release before the first action.
+static void M_Begin(
     const SELECTION_ASSETS *const assets, const SPRITE_BANK *const portraits,
     const uint8_t cleared[2][5])
 {
@@ -295,7 +308,10 @@ void Selection_Begin(
     M_CharacterBegin();
 }
 
-SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
+// Drains ready work through the next original wait or completion. Samples
+// only at input requests and preserves the raw mask across page swaps.
+// Publishes the loadout before the final fade without replacing OP.
+static SELECTION_EVENTS M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Selection.assets != nullptr);
     while (true) {
@@ -351,14 +367,14 @@ waiting:
     };
 }
 
-void Selection_End(void)
+static void M_End(void)
 {
     memset(&m_Selection, 0, sizeof(m_Selection));
 }
 
 static void M_SceneUpdate(void)
 {
-    const SELECTION_EVENTS result = Selection_Update(g_InputSample);
+    const SELECTION_EVENTS result = M_Update(g_InputSample);
     if (result.complete) {
         Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
     }
@@ -366,7 +382,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Selection_Begin(
+    M_Begin(
         &g_Assets->selection, &g_Assets->opening.menu.picture,
         g_HighScores->cleared);
     M_SceneUpdate();
@@ -375,7 +391,7 @@ static RESULT M_SceneBegin(const SCENE from)
 
 static void M_SceneEnd(const SCENE next)
 {
-    Selection_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneSelection = {
