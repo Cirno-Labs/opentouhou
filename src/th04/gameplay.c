@@ -228,7 +228,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font, assets->gaiji);
     m_Gameplay.font_started = true;
-    Palette_Init(Video_SetDac);
+    Palette_Reset();
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &session->options));
     m_Gameplay.audio_started = true;
     Saves_BeginProcess(PROGRAM_MAIN);
