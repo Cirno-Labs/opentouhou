@@ -57,6 +57,17 @@ void StageObjects_InitPrepared(
     const STAGE_DATA *data, int16_t stage_id, bool first_in_group,
     const PTN *sprites);
 
+// Clears the selected group for a new gameplay session.
+void StageObjects_InitGroup(void);
+
+// Selects a loaded group's layouts, without reading files or resetting
+// actors.
+void StageObjects_ActivateGroup(const STAGE_GROUP *group);
+
+// Initializes prepared stage objects from the selected group's layouts.
+void StageObjects_BeginGroupStage(
+    int16_t stage_id, bool first_in_group, const PTN *sprites);
+
 // Validates immutable sprites before initialization. Ordinary layouts need
 // 32 images; boss slot 4 accepts the reduced seven-image stage set.
 RESULT StageObjects_ValidateSprites(const PTN *sprites, int16_t stage_id);

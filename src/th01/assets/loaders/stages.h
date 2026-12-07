@@ -4,6 +4,7 @@
 // five stages of a stage group.
 
 #include "core/io/reader.h"
+#include "core/vfs.h"
 
 #define STAGE_DATA_STAGE_COUNT 5
 #define STAGE_DATA_ROWS 10
@@ -45,6 +46,25 @@ typedef struct {
     const STAGE_DATA_STAGE *stages;
 } STAGE_DATA;
 
+#define STAGE_GROUP_COUNT 7
+
+// The layouts of one STAGE?.DAT and the names of its background and music.
+typedef struct {
+    STAGE_DATA layouts;
+    uint8_t id;
+    char background[8];
+    char music[8];
+} STAGE_GROUP;
+
 // Loads all five STAGE?.DAT layouts in one allocation, ignoring the header;
 // leaves out empty on failure. Keeps reader open.
 RESULT Stages_Load(READER *reader, const ALLOCATOR *allocator, STAGE_DATA *out);
+
+// Loads the five layouts of group 0..6 into the caller's grouped allocator;
+// LoadGroupReader keeps its reader open, LoadGroup opens and closes
+// STAGE{id}.DAT. Keep the group and its allocator alive while selected or
+// cached.
+RESULT Stages_LoadGroupReader(
+    READER *reader, uint8_t id, const ALLOCATOR *allocator, STAGE_GROUP *out);
+RESULT Stages_LoadGroup(
+    VFS *files, uint8_t id, const ALLOCATOR *allocator, STAGE_GROUP *out);

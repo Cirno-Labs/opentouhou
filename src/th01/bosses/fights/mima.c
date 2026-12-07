@@ -12,7 +12,7 @@
 #include "th01/player.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/stage_group.h"
+#include "th01/stage_objects.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -144,7 +144,7 @@ static RESULT M_LoadAssets(
     MUST(Boss_LoadBos(files, "BOSS3_2.BOS", a, &loaded.animation));
     MUST(Boss_LoadBackground(files, "BOSS3.GRP", a, &loaded.background));
     MUST(M_LoadMissiles(files, a, &loaded.missiles));
-    MUST(StageGroup_Load(files, 4, a, &loaded.next_group));
+    MUST(Stages_LoadGroup(files, 4, a, &loaded.next_group));
     MUST(M_LoadPillars(files, &loaded.pillars));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
@@ -876,7 +876,7 @@ static bool M_Death(const MIMA_ASSETS *const assets, const PTN *const miko)
             &m_Mima.defeat, &m_Mima.post_defeat, miko, &g_Orb->top)) {
         return false;
     }
-    StageGroup_Activate(&assets->next_group);
+    StageObjects_ActivateGroup(&assets->next_group);
     m_Mima.defeating = false;
     m_Mima.finished = true;
     return true;

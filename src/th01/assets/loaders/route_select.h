@@ -4,8 +4,9 @@
 // sprite and the cached Makai and Jigoku groups.
 
 #include "th01/assets/loaders/fonts.h"
+#include "th01/assets/loaders/sprites.h"
+#include "th01/assets/loaders/stages.h"
 #include "th01/display/draw.h"
-#include "th01/stage_group.h"
 
 typedef struct {
     const DRAW_TEXT_FONT *font;

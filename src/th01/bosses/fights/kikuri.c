@@ -9,7 +9,7 @@
 #include "th01/player.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
-#include "th01/stage_group.h"
+#include "th01/stage_objects.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -106,7 +106,7 @@ static RESULT M_LoadAssets(
     MUST(Boss_LoadBos(files, "TAMASII2.BOS", a, &loaded.tears));
     MUST(M_LoadRipples(files, a, &loaded.ripples));
     MUST(Boss_LoadBackground(files, "BOSS4.GRP", a, &loaded.background));
-    MUST(StageGroup_Load(files, 6, a, &loaded.next_group));
+    MUST(Stages_LoadGroup(files, 6, a, &loaded.next_group));
     MUST(M_ValidateAssets(&loaded));
     Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;
@@ -666,7 +666,7 @@ static bool M_Death(const KIKURI_ASSETS *const assets, const PTN *const miko)
             &m_Kikuri.defeat, &m_Kikuri.post_defeat, miko, &g_Orb->top)) {
         return false;
     }
-    StageGroup_Activate(&assets->next_group);
+    StageObjects_ActivateGroup(&assets->next_group);
     m_Kikuri.defeating = false;
     m_Kikuri.finished = true;
     return true;

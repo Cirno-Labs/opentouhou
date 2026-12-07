@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th01/th01_world.h"
-#include "th01/stage_group.h"
+#include "th01/stage_objects.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -21,7 +21,7 @@ TEST(scene_names_come_from_requested_id_not_header)
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     STAGE_GROUP group;
     CHECK(Result_Ignore(
-        StageGroup_LoadReader(&reader, 2, Arena_Allocator(&arena), &group)));
+        Stages_LoadGroupReader(&reader, 2, Arena_Allocator(&arena), &group)));
     CHECK_EQ_STR(group.background, "ST2.GRP");
     CHECK_EQ_STR(group.music, "ST2.MDT");
     CHECK_EQ_INT(group.id, 2);
@@ -47,19 +47,19 @@ TEST(cached_activation_borrows_independent_layouts)
         bytes[22 + id / 4] = (uint8_t)(8 >> (id % 4));
         READER reader;
         Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
-        CHECK(Result_Ignore(StageGroup_LoadReader(
+        CHECK(Result_Ignore(Stages_LoadGroupReader(
             &reader, id, Arena_Allocator(&arena), &cache[id])));
         Reader_Close(&reader);
     }
     const size_t used = arena.used;
-    StageGroup_Init();
+    StageObjects_InitGroup();
     arena.capacity = arena.used;
     const uint8_t ids[] = { 1, 2, 1, 6, 0 };
     for (size_t i = 0; i < sizeof(ids); i++) {
         const uint8_t id = ids[i];
-        StageGroup_Activate(&cache[id]);
+        StageObjects_ActivateGroup(&cache[id]);
         CHECK_EQ_INT(cache[id].background[2], '0' + id);
-        StageGroup_BeginStage(0, true, &sprites);
+        StageObjects_BeginGroupStage(0, true, &sprites);
         CHECK_EQ_INT(g_StageObjects->card_count, 1);
         CHECK_EQ_INT(g_StageObjects->cards[0].left, id * 32);
         CHECK_EQ_INT(g_StageObjects->cards[0].top, 64);
@@ -78,14 +78,14 @@ TEST(invalid_or_truncated_scenes_allocate_nothing)
     Reader_OpenBuffer(&reader, bytes, 22, nullptr);
     STAGE_GROUP out = { .id = 6 };
     CHECK(!Result_Ignore(
-        StageGroup_LoadReader(&reader, 1, Arena_Allocator(&arena), &out)));
+        Stages_LoadGroupReader(&reader, 1, Arena_Allocator(&arena), &out)));
     CHECK(out.layouts.stages == nullptr);
     CHECK_EQ_INT(out.id, 0);
     CHECK_EQ_INT(arena.used, 0);
     Reader_Close(&reader);
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
     CHECK(!Result_Ignore(
-        StageGroup_LoadReader(&reader, 7, Arena_Allocator(&arena), &out)));
+        Stages_LoadGroupReader(&reader, 7, Arena_Allocator(&arena), &out)));
     CHECK_EQ_INT(arena.used, 0);
     Reader_Close(&reader);
     Arena_Free(&arena);

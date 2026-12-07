@@ -42,3 +42,33 @@ RESULT Stages_Load(
     *out = (STAGE_DATA) { .stages = loaded };
     return OK;
 }
+
+RESULT Stages_LoadGroupReader(
+    READER *const reader, const uint8_t id, const ALLOCATOR *const allocator,
+    STAGE_GROUP *const out)
+{
+    *out = (STAGE_GROUP) {};
+    FAIL_IF(id >= STAGE_GROUP_COUNT, "Invalid stage group ID");
+    STAGE_GROUP loaded = { .id = id };
+    MUST(Stages_Load(reader, allocator, &loaded.layouts));
+    memcpy(loaded.background, "ST0.GRP", sizeof(loaded.background));
+    memcpy(loaded.music, "ST0.MDT", sizeof(loaded.music));
+    loaded.background[2] = loaded.music[2] = (char)('0' + id);
+    *out = loaded;
+    return OK;
+}
+
+RESULT Stages_LoadGroup(
+    VFS *const files, const uint8_t id, const ALLOCATOR *const allocator,
+    STAGE_GROUP *const out)
+{
+    *out = (STAGE_GROUP) {};
+    FAIL_IF(id >= STAGE_GROUP_COUNT, "Invalid stage group ID");
+    char name[] = "STAGE0.DAT";
+    name[5] = (char)('0' + id);
+    READER reader;
+    MUST(Vfs_Open(files, name, VFS_IN_MEMORY, &reader));
+    RESULT result = Stages_LoadGroupReader(&reader, id, allocator, out);
+    Reader_Close(&reader);
+    return result;
+}
