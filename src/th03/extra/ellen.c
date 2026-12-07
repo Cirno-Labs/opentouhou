@@ -2,6 +2,8 @@
 #include "th03/collision.h"
 #include "th03/extra.h"
 
+#include "pc98/zun/random.h"
+
 #include <string.h>
 
 static MATH16_VECTOR m_History[2][12][7];
@@ -101,11 +103,21 @@ static void M_Draw(
     }
 }
 
+static void M_Prepare(EXTRA_ADD *const add)
+{
+    add->target.x = Random_RingU16() % 3200 + 704;
+    add->target.y = Random_RingU16() % 3200 + 1280;
+    add->spin = (Random_RingU16() & 1) != 0 ? 1 : 255;
+    add->angle = (uint8_t)Random_RingU16();
+}
+
 const EXTRA_STRATEGY g_ExtraEllen = {
     .count = 12,
     .add_count = 12,
     .step = 1,
+    .appear_by_state = true,
     .init = M_Init,
+    .prepare = M_Prepare,
     .add = M_Add,
     .add_special = M_AddSpecial,
     .update = M_Update,

@@ -64,10 +64,16 @@ static void M_Draw(
         extra, 32, e->frame / 4 % 4 * 32, 32, 16, p.x - 16, p.y - 16, clip);
 }
 
+static void M_Prepare(EXTRA_ADD *const add)
+{
+    add->target.x = Random_RingU16() % 4608;
+}
+
 const EXTRA_STRATEGY g_ExtraKana = {
     .count = 8,
     .add_count = 8,
     .step = 1,
+    .prepare = M_Prepare,
     .add = M_Add,
     .add_special = M_AddSpecial,
     .update = M_Update,
