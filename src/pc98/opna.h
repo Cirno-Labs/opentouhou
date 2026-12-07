@@ -32,15 +32,15 @@ void Opna_Reset(OPNA *chip);
 
 // Writes one of the four address/data ports, or an atomic banked register
 // (000..1FF). Preserves the chip's address-latch and mode semantics. Reads
-// return backend status/data port values, including timer flags. Irq reports
-// the masked interrupt line. Reset selects three FM channels; register 29
-// bit 7 enables all six. Register writes occur at the current Time.
+// return backend status/data port values, including timer flags. IsIrqAsserted
+// reports the masked interrupt line. Reset selects three FM channels; register
+// 29 bit 7 enables all six. Register writes occur at the current Time.
 // Prescaler changes restart the FM and SSG sample-divider phases at Time;
 // running timer deadlines retain their loaded interval until the next reload.
 void Opna_WritePort(OPNA *chip, uint8_t port, uint8_t value);
 void Opna_Write(OPNA *chip, uint16_t reg, uint8_t value);
 uint8_t Opna_ReadPort(OPNA *chip, uint8_t port);
-bool Opna_Irq(const OPNA *chip);
+bool Opna_IsIrqAsserted(const OPNA *chip);
 
 // Renders 48000 frames per second at a rational 7987200 Hz chip clock.
 // Each frame holds the interval average of native sample-and-hold output,
@@ -59,8 +59,8 @@ bool Opna_Irq(const OPNA *chip);
 // if still due, then FM, then SSG. Complete these events before returning a
 // frame ending at that time. Externally issued writes then occur after those
 // events. Flags latch only with timer enable bits; overflow callbacks also
-// occur when flags are disabled. Irq is a level, so an uncleared flag need not
-// transition on every callback. No host time, files or device state enters
+// occur when flags are disabled. The IRQ is a level, so an uncleared flag need
+// not transition on every callback. No host time, files or device state enters
 // synthesis.
 void Opna_Render(OPNA *chip, OPNA_FRAME *output, size_t frames);
 
@@ -70,7 +70,7 @@ void Opna_Render(OPNA *chip, OPNA_FRAME *output, size_t frames);
 // Retains the partial integral; Render completes and emits that full sample.
 void Opna_AdvanceTo(OPNA *chip, uint64_t time);
 
-uint64_t Opna_Time(const OPNA *chip);
+uint64_t Opna_GetTime(const OPNA *chip);
 
 // Returns the earliest scheduled A/B timer time, in fifths of a chip cycle,
 // or UINT64_MAX when both are disabled. Ignores sample events and IRQ masks.

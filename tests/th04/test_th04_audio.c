@@ -113,7 +113,7 @@ TEST(output_failure_completes_simulation_time_before_retry)
     FakeAudioOutput_FailNextRender();
     CHECK(!Result_Ignore(Audio_Advance(100000000)));
     PMD *const driver = FakeAudioOutput_GetDriver();
-    CHECK_EQ_INT(Opna_Time(driver->chip.opna), 3993600);
+    CHECK_EQ_INT(Opna_GetTime(driver->chip.opna), 3993600);
     const uint16_t measure = Audio_GetSongMeasure();
     CHECK(!Result_Ignore(Audio_Advance(1000000)));
     CHECK(Result_Ignore(Audio_Advance(100000000)));
@@ -148,7 +148,7 @@ TEST(exact_measure_deadline_and_decreasing_time_admission)
     CHECK_EQ_INT(Audio_GetSongMeasure(), 0);
     CHECK(Result_Ignore(Audio_Advance(73846154)));
     CHECK_EQ_INT(Audio_GetSongMeasure(), 1);
-    CHECK_EQ_INT(Opna_Time(FakeAudioOutput_GetDriver()->chip.opna), 2949120);
+    CHECK_EQ_INT(Opna_GetTime(FakeAudioOutput_GetDriver()->chip.opna), 2949120);
     CHECK(Result_Ignore(Audio_Advance(73846154)));
     CHECK(!Result_Ignore(Audio_Advance(73846153)));
     CHECK_EQ_INT(Audio_GetSongMeasure(), 1);
@@ -164,10 +164,10 @@ TEST(service_deadline_rounds_up_and_survives_process_changes)
     PMD *const driver = FakeAudioOutput_GetDriver();
     CHECK_EQ_INT(Audio_GetNextServiceTime(), 18461539);
     CHECK(Result_Ignore(Audio_Advance(18461538)));
-    CHECK_EQ_INT(Opna_Time(driver->chip.opna), 737279);
+    CHECK_EQ_INT(Opna_GetTime(driver->chip.opna), 737279);
     CHECK_EQ_INT(Audio_GetNextServiceTime(), 18461539);
     CHECK(Result_Ignore(Audio_Advance(18461539)));
-    CHECK_EQ_INT(Opna_Time(driver->chip.opna), 737280);
+    CHECK_EQ_INT(Opna_GetTime(driver->chip.opna), 737280);
     CHECK_EQ_INT(Audio_GetNextServiceTime(), 36923077);
     Audio_EndProcess();
     CHECK_EQ_INT(Audio_GetNextServiceTime(), 36923077);
@@ -256,7 +256,7 @@ TEST(process_changes_keep_resident_song_clock_and_use_separate_namespaces)
     CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
     CHECK(driver->sequence.music == opening);
     CHECK_EQ_INT(
-        Opna_Time(driver->chip.opna), UINT64_C(160000000) * 39936 / 1000000);
+        Opna_GetTime(driver->chip.opna), UINT64_C(160000000) * 39936 / 1000000);
     Audio_ShutdownDriver();
 }
 
