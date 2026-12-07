@@ -1,7 +1,11 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/saves.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/selection.h"
 
 typedef struct {
@@ -12,6 +16,9 @@ typedef struct {
     INPUT_FRAME input;
     uint8_t cleared[2][5];
 } FIXTURE;
+
+static HIGH_SCORES m_HighScores;
+const HIGH_SCORES *const g_HighScores = &m_HighScores;
 
 static int16_t m_Effects[128];
 static size_t m_EffectCount;
@@ -97,12 +104,17 @@ static SELECTION_EVENTS M_Step(
     return events;
 }
 
-static void M_End(FIXTURE *const f)
+static void M_Release(FIXTURE *const f)
 {
-    Selection_End();
     Mem_Free(f->assets.background.pixels);
     Sprites_Free(&f->portraits, &g_HeapAllocator);
     Video_Shutdown();
+}
+
+static void M_End(FIXTURE *const f)
+{
+    Selection_End();
+    M_Release(f);
 }
 
 static uint8_t M_Pixel(const unsigned page, const int x, const int y)
@@ -286,4 +298,57 @@ TEST(clear_mark_keeps_normal_weight_and_shot_titles_keep_bold_weight)
     CHECK_EQ_INT(M_Pixel(0, 328, 316), 3);
     CHECK_EQ_INT(M_Pixel(0, 328, 340), 15);
     M_End(&f);
+}
+
+static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
+{
+    g_SceneRun.sample = &sample;
+    g_SceneSelection.update();
+    for (unsigned i = 0; i < edges; i++) {
+        Wait_VSync(&g_SceneRun.clock);
+        g_SceneSelection.update();
+    }
+    g_SceneRun.sample = nullptr;
+}
+
+TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
+{
+    for (unsigned cancel = 0; cancel < 2; cancel++) {
+        FIXTURE f;
+        M_Init(&f);
+        memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+        g_SceneRun.clock = f.clock;
+        g_SceneRun.session = f.session;
+        Session_PrepareSelection(&g_SceneRun.session, false);
+        fake_Assets.selection = f.assets;
+        fake_Assets.opening.menu.picture = f.portraits;
+        fake_Scene = (FAKE_SCENE) {};
+        const INPUT_SAMPLE clear = {};
+        g_SceneRun.sample = &clear;
+        CHECK(Result_Ignore(g_SceneSelection.begin(SCENE_OPENING)));
+        M_SceneStep(20, (INPUT_SAMPLE) {});
+        if (cancel != 0) {
+            M_SceneStep(1, (INPUT_SAMPLE) { .shot = true });
+            M_SceneStep(20, (INPUT_SAMPLE) {});
+            M_SceneStep(1, (INPUT_SAMPLE) { .cancel = true });
+            M_SceneStep(36, (INPUT_SAMPLE) { .cancel = true });
+        } else {
+            M_SceneStep(1, (INPUT_SAMPLE) { .ok = true });
+            M_SceneStep(20, (INPUT_SAMPLE) {});
+            M_SceneStep(1, (INPUT_SAMPLE) { .ok = true });
+            CHECK(g_SceneRun.input.actions & GAME_KEY_OK);
+            M_SceneStep(18, (INPUT_SAMPLE) {});
+        }
+        CHECK_EQ_INT(fake_Scene.notifies, 1);
+        CHECK_EQ_INT(
+            fake_Scene.event,
+            cancel != 0 ? SCENE_EVENT_DONE : SCENE_EVENT_START);
+        g_SceneRun.result = FAIL("Synthetic failure");
+        M_SceneStep(1, (INPUT_SAMPLE) {});
+        CHECK_EQ_INT(fake_Scene.notifies, 1);
+        Result_Ignore(g_SceneRun.result);
+        g_SceneRun.result = OK;
+        g_SceneSelection.end(SCENE_OPENING);
+        M_Release(&f);
+    }
 }

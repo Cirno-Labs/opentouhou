@@ -84,36 +84,6 @@ static void M_OpeningEnd(const SCENE next)
     Wait_End(&g_SceneRun.clock);
 }
 
-static void M_SelectionUpdate(void)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        return;
-    }
-    const SELECTION_EVENTS result = Selection_Update(g_SceneRun.sample);
-    if (result.complete) {
-        if (result.cancelled) {
-            Scene_Notify(SCENE_EVENT_DONE);
-        } else {
-            Scene_Notify(SCENE_EVENT_START);
-        }
-    }
-}
-
-static RESULT M_SelectionBegin(const SCENE from)
-{
-    Selection_Begin(
-        &g_Assets->selection, &g_Assets->opening.menu.picture,
-        &g_SceneRun.session, &g_SceneRun.clock, &g_SceneRun.input,
-        g_HighScores->cleared);
-    M_SelectionUpdate();
-    return OK;
-}
-
-static void M_SelectionEnd(const SCENE next)
-{
-    Selection_End();
-}
-
 static void M_DialogueUpdate(void)
 {
     if (!IS_OK(g_SceneRun.result)) {
@@ -326,12 +296,6 @@ static const SCENE_STRATEGY m_Opening = {
     .end = M_OpeningEnd,
 };
 
-static const SCENE_STRATEGY m_Selection = {
-    .begin = M_SelectionBegin,
-    .update = M_SelectionUpdate,
-    .end = M_SelectionEnd,
-};
-
 static const SCENE_STRATEGY m_Dialogue = {
     .begin = M_DialogueBegin,
     .update = M_DialogueUpdate,
@@ -375,7 +339,7 @@ static const SCENE_STRATEGY m_Congratulations = {
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &m_Opening,
-    [SCENE_SELECTION] = &m_Selection,
+    [SCENE_SELECTION] = &g_SceneSelection,
     [SCENE_SCORES] = &g_SceneScores,
     [SCENE_MUSIC] = &g_SceneMusicRoom,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,

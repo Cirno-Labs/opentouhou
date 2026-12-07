@@ -2,6 +2,7 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
+#include "th04/scene_run.h"
 
 static SESSION *m_Session;
 static INPUT_FRAME *m_Input;
@@ -82,3 +83,35 @@ void Selection_End(void)
     CHECK(FakeFonts_IsLoaded());
     m_Active = false;
 }
+
+// Forwards to the fake screen and closes or starts MAIN, as the real one.
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    const SELECTION_EVENTS result = Selection_Update(g_SceneRun.sample);
+    if (result.complete) {
+        Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    Selection_Begin(
+        nullptr, nullptr, &g_SceneRun.session, &g_SceneRun.clock,
+        &g_SceneRun.input, nullptr);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    Selection_End();
+}
+
+const SCENE_STRATEGY g_SceneSelection = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};
