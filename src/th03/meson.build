@@ -50,7 +50,6 @@ th03_lib = static_library(
   'score.c',
   'player/cpu.c',
   'player/human.c',
-  'target.c',
   'player.c',
   'shots.c',
   'effects.c',

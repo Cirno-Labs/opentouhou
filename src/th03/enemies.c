@@ -37,6 +37,11 @@ typedef struct {
 } ENEMY;
 
 typedef struct {
+    MATH16_VECTOR center;
+    uint8_t formation_index;
+} ENEMY_TARGET;
+
+typedef struct {
     const FORMATIONS *formations;
     ENEMY slots[ENEMY_COUNT];
     uint8_t formation_types[256];
@@ -44,6 +49,8 @@ typedef struct {
     uint8_t cursors[2];
     uint8_t alive[2];
     uint8_t speed;
+    // The formation marker that CPU aiming and character targeting share.
+    uint8_t target_formation;
 } ENEMIES;
 
 static ENEMIES m_Enemies;
@@ -302,7 +309,7 @@ static void M_Spawn(const uint8_t player, const uint8_t cursor)
     }
 }
 
-ENEMY_TARGET Enemies_FindTarget(const uint8_t player)
+static ENEMY_TARGET M_FindTarget(const uint8_t player)
 {
     ASSERT(player < 2);
     const ENEMY *selected = nullptr;
@@ -331,6 +338,25 @@ ENEMY_TARGET Enemies_FindTarget(const uint8_t player)
         }
     }
     return target;
+}
+
+MATH16_VECTOR Enemies_SelectTarget(
+    const uint8_t player, const MATH16_VECTOR *const boss)
+{
+    if (boss != nullptr) {
+        m_Enemies.target_formation = 254;
+        return *boss;
+    }
+    const ENEMY_TARGET target = M_FindTarget(player);
+    m_Enemies.target_formation = target.formation_index;
+    return target.center;
+}
+
+uint8_t Enemies_TakeFormation(void)
+{
+    const uint8_t formation = m_Enemies.target_formation;
+    m_Enemies.target_formation = 0;
+    return formation;
 }
 
 RESULT Enemies_Begin(const FORMATIONS *const formations)

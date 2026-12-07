@@ -21,7 +21,6 @@
 #include "th03/scene.h"
 #include "th03/score.h"
 #include "th03/shots.h"
-#include "th03/target.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
@@ -535,7 +534,6 @@ RESULT Gameplay_Begin(
     Random_Seed(g_Session->seed);
     Collision_Init();
     Player_Init(m_Gameplay.characters);
-    Target_Init();
     Shots_Init();
     Charge_Init(m_Gameplay.characters);
     Bullets_Init();
