@@ -40,6 +40,28 @@ typedef struct {
     uint16_t index;
 } SHOT_ALIVE_ENTRY;
 
+// One volley of main shots: the player's and options' centers, the
+// homing target, if any, and the angle of the fan's next shot.
+typedef struct {
+    MATH16_VECTOR player;
+    MATH16_VECTOR options;
+    MATH16_VECTOR homing;
+    int16_t angle;
+    uint8_t level;
+    bool target;
+} SHOT_VOLLEY;
+
+// One shot type's main shots. pattern is the sprite of the single shot
+// below level 2. From level 2 up, prepare (optional) runs first, count
+// sizes the volley and sets its first angle, and shoot places each shot
+// as remaining counts down.
+typedef struct {
+    int16_t pattern;
+    void (*prepare)(const SHOT_VOLLEY *volley);
+    uint8_t (*count)(SHOT_VOLLEY *volley);
+    void (*shoot)(SHOT_VOLLEY *volley, SHOT *shot, uint8_t remaining);
+} SHOT_STRATEGY;
+
 typedef struct {
     SHOT_POWER power;
     SHOT slots[SHOT_CAPACITY];
@@ -57,8 +79,7 @@ typedef struct {
     uint8_t laser_ring_cycle;
     MATH16_VECTOR laser_position;
     MATH16_VECTOR laser_previous;
-    CHARACTER character;
-    SHOT_TYPE type;
+    const SHOT_STRATEGY *strategy;
     const PATTERN_BANK *patterns;
     bool active;
 } SHOTS;
@@ -312,218 +333,299 @@ static void M_FireLaser(
     }
 }
 
+// Reimu's volleys gain extra shots on every second or third volley,
+// counted from the first volley of each press.
+static bool M_ReimuExtra(const bool restart, const uint8_t divisor)
+{
+    if (restart && m_Shots.time == 18) {
+        m_Shots.reimu_cycle = 0;
+    }
+    const bool extra = m_Shots.reimu_cycle % divisor == 0;
+    m_Shots.reimu_cycle++;
+    return extra;
+}
+
+// Reimu A: the main fan and homing side shots.
+
+static uint8_t M_CountReimuA(SHOT_VOLLEY *const volley)
+{
+    const uint8_t level = volley->level;
+    const bool extra = M_ReimuExtra(level != 8, level <= 4 ? 3 : 2);
+    volley->angle = level == 5 || level == 6 ? -72 : -70;
+    return m_ReimuACount[level - 2] + ((level != 8 && extra) ? 2 : 0);
+}
+
+static void M_ShootReimuA(
+    SHOT_VOLLEY *const volley, SHOT *const shot, const uint8_t remaining)
+{
+    const uint8_t level = volley->level;
+    if (level == 2 && remaining == 1) {
+        M_Aim(shot, M_Jitter(15, -72));
+        shot->pattern = 28;
+        shot->damage = 10;
+    } else if (level == 3 && remaining <= 2) {
+        M_Offset(shot, remaining == 2 ? -8 : 8);
+        shot->pattern = 28;
+        shot->damage = 9;
+    } else if (level >= 4 && remaining <= 3) {
+        M_Aim(shot, volley->angle);
+        volley->angle += level == 5 || level == 6 ? 8 : 6;
+        shot->pattern = 28;
+        shot->damage = m_ReimuADamage[level - 4];
+    } else if (level >= 7 && remaining <= 5) {
+        M_Offset(shot, remaining == 5 ? -24 : 24);
+        M_Aim(shot, remaining == 5 ? -72 : -56);
+        shot->pattern = 28;
+        shot->damage = 7;
+    } else {
+        const int left_remaining = level == 2 //
+            ? 3
+            : level == 3 //
+                ? 4
+                : level <= 6 //
+                    ? 5
+                    : remaining <= 7 //
+                        ? 7
+                        : 9;
+        const bool left = remaining == left_remaining;
+        M_Offset(shot, left ? -24 : 24);
+        shot->pattern = 30;
+        shot->damage = level <= 3 //
+            ? 10
+            : level <= 5 //
+                ? 9
+                : level == 6 //
+                    ? 8
+                    : 7;
+        if (level == 9 && remaining <= 7) {
+            shot->damage = 5;
+            if (volley->target) {
+                M_Home(shot, volley->player, volley->homing, M_Jitter(7, -4));
+            } else {
+                M_Aim(shot, remaining == 7 ? -76 : -52);
+            }
+        } else if (volley->target) {
+            const int16_t offset = level == 9 ? 0 : M_Jitter(7, -4);
+            M_Home(shot, volley->player, volley->homing, offset);
+        }
+    }
+}
+
+// Reimu B: the main fan and spreading side shots.
+
+static uint8_t M_CountReimuB(SHOT_VOLLEY *const volley)
+{
+    const uint8_t level = volley->level;
+    const bool extra = M_ReimuExtra(true, level <= 3 ? 3 : 2);
+    volley->angle = level >= 8 ? -72 : -70;
+    return m_ReimuBCount[level - 2] + (extra ? (level <= 4 ? 2 : 4) : 0);
+}
+
+static void M_ShootReimuB(
+    SHOT_VOLLEY *const volley, SHOT *const shot, const uint8_t remaining)
+{
+    const uint8_t level = volley->level;
+    const uint8_t core =
+        level == 2 ? 1 : (level == 3 ? 2 : (level <= 7 ? 3 : 5));
+    if (remaining <= core) {
+        if (level == 2) {
+            M_Aim(shot, M_Jitter(15, -72));
+        } else if (level == 3) {
+            M_Offset(shot, remaining == 2 ? -8 : 8);
+        } else {
+            M_Aim(shot, volley->angle);
+            volley->angle += level == 5 ? 7 : (level >= 8 ? 4 : 6);
+        }
+        shot->pattern = 28;
+        shot->damage = level <= 2 ? 10 : (level <= 4 ? 9 : 8);
+        return;
+    }
+    int16_t angle = -54;
+    if (level <= 4) {
+        const bool left = remaining == core + 2;
+        M_Offset(shot, left ? -24 : 24);
+        angle = left ? -72 : -56;
+    } else if (level <= 8) {
+        angle = m_ReimuBAngles[remaining - core - 1];
+        M_Offset(shot, remaining - core >= 3 ? -24 : 24);
+    } else {
+        switch (remaining) {
+        case 11:
+        case 10:
+            angle = -64;
+            break;
+        case 9:
+            angle = -84;
+            break;
+        case 8:
+            angle = -44;
+            break;
+        case 7:
+            angle = -74;
+            break;
+        default:
+            angle = -54;
+            break;
+        }
+        M_Offset(shot, (remaining & 1) != 0 ? -24 : 24);
+    }
+    M_Aim(shot, angle);
+    shot->pattern = 32;
+    shot->damage = level == 2 ? 10 : 9;
+}
+
+// Marisa A: the main fan, with the options firing the laser.
+
+static void M_PrepareMarisaA(const SHOT_VOLLEY *const volley)
+{
+    M_FireLaser(volley->level, volley->player, volley->options);
+}
+
+static uint8_t M_CountMarisaA(SHOT_VOLLEY *const volley)
+{
+    const uint8_t level = volley->level;
+    volley->angle = level <= 7 ? -72 : -76;
+    return level == 2 ? 1 : (level <= 4 ? 2 : (level <= 7 ? 3 : 5));
+}
+
+static void M_ShootMarisaA(
+    SHOT_VOLLEY *const volley, SHOT *const shot, const uint8_t remaining)
+{
+    const uint8_t level = volley->level;
+    shot->pattern = 34;
+    if (level == 2) {
+        M_Aim(shot, M_Jitter(7, -68));
+        shot->damage = 9;
+    } else if (level <= 4) {
+        M_Offset(shot, remaining == 2 ? -8 : 8);
+        shot->damage = 9;
+    } else {
+        M_Aim(shot, volley->angle);
+        volley->angle += level <= 7 ? 8 : 6;
+        shot->damage = level <= 7 ? 8 : 7;
+    }
+}
+
+// Marisa B: the main fan and side shots.
+
+static uint8_t M_CountMarisaB(SHOT_VOLLEY *const volley)
+{
+    const uint8_t level = volley->level;
+    volley->angle = level <= 6 ? -72 : -74;
+    return m_MarisaBCount[level - 2];
+}
+
+static void M_ShootMarisaB(
+    SHOT_VOLLEY *const volley, SHOT *const shot, const uint8_t remaining)
+{
+    const uint8_t level = volley->level;
+    const uint8_t core =
+        level == 2 ? 1 : (level <= 4 ? 2 : (level <= 7 ? 3 : 4));
+    if (remaining > core) {
+        shot->pattern = 36;
+        shot->damage = level <= 4 ? 6 : (level <= 8 ? 5 : 4);
+        if (level <= 5) {
+            M_Offset(shot, remaining == core + 2 ? -24 : 24);
+            if (level >= 4) {
+                shot->velocity = Math16_Vector(256, M_Jitter(7, -68));
+            } else {
+                shot->velocity.y = -256;
+            }
+        } else {
+            const int16_t *const offsets =
+                level == 9 ? m_MarisaOffsets6 : m_MarisaOffsets4;
+            M_Offset(shot, offsets[remaining - core - 1]);
+            shot->velocity.y = -256;
+        }
+        return;
+    }
+    shot->pattern = 34;
+    if (level == 2) {
+        M_Aim(shot, M_Jitter(7, -68));
+        shot->damage = 10;
+    } else if (level <= 4) {
+        M_Offset(shot, remaining == 2 ? -8 : 8);
+        shot->damage = 9;
+    } else {
+        if (level >= 8 && remaining == 3) {
+            M_Offset(shot, -8);
+        }
+        if (level >= 8 && remaining == 2) {
+            M_Offset(shot, 8);
+        }
+        M_Aim(shot, volley->angle);
+        if (!(level >= 8 && remaining == 3)) {
+            volley->angle += level <= 6 ? 8 : 10;
+        }
+        shot->damage = level <= 6 ? 9 : 8;
+    }
+}
+
+static const SHOT_STRATEGY m_Strategies[CHARACTER_COUNT][SHOT_COUNT] = {
+    [CHARACTER_REIMU] = {
+        [SHOT_A] = {
+            .pattern = 28,
+            .count = M_CountReimuA,
+            .shoot = M_ShootReimuA,
+        },
+        [SHOT_B] = {
+            .pattern = 28,
+            .count = M_CountReimuB,
+            .shoot = M_ShootReimuB,
+        },
+    },
+    [CHARACTER_MARISA] = {
+        [SHOT_A] = {
+            .pattern = 34,
+            .prepare = M_PrepareMarisaA,
+            .count = M_CountMarisaA,
+            .shoot = M_ShootMarisaA,
+        },
+        [SHOT_B] = {
+            .pattern = 34,
+            .count = M_CountMarisaB,
+            .shoot = M_ShootMarisaB,
+        },
+    },
+};
+
 static void M_Fire(
     const MATH16_VECTOR player, const MATH16_VECTOR options,
     const MATH16_VECTOR homing)
 {
-    const uint8_t level = m_Shots.power.level;
-    const bool reimu = m_Shots.character == CHARACTER_REIMU;
-    const bool route_a = m_Shots.type == SHOT_A;
-    const bool target = homing.y != -15984;
-    if (!reimu && route_a && level >= 2) {
-        M_FireLaser(level, player, options);
+    const SHOT_STRATEGY *const strategy = m_Shots.strategy;
+    SHOT_VOLLEY volley = {
+        .player = player,
+        .options = options,
+        .homing = homing,
+        .level = m_Shots.power.level,
+        .target = homing.y != -15984,
+    };
+    if (volley.level >= 2 && strategy->prepare != nullptr) {
+        strategy->prepare(&volley);
     }
     M_ResetAllocation();
-    if (level < 2) {
+    if (volley.level < 2) {
         SHOT shot;
         size_t index;
         if (M_Allocate(player, &shot, &index)) {
-            shot.pattern = reimu ? 28 : 34;
+            shot.pattern = strategy->pattern;
             shot.damage = 10;
-            if (level == 1) {
+            if (volley.level == 1) {
                 M_Aim(&shot, M_Jitter(7, -68));
             }
             M_WriteShot(index, &shot);
         }
         return;
     }
-    uint8_t count;
-    int16_t main_angle = -70;
-    if (reimu) {
-        if (!(route_a && level == 8) && m_Shots.time == 18) {
-            m_Shots.reimu_cycle = 0;
-        }
-        const uint8_t divisor = level <= 3 || (route_a && level == 4) ? 3 : 2;
-        const bool extra = m_Shots.reimu_cycle % divisor == 0;
-        if (route_a) {
-            count = m_ReimuACount[level - 2] + ((level != 8 && extra) ? 2 : 0);
-            main_angle = level == 5 || level == 6 ? -72 : -70;
-        } else {
-            count =
-                m_ReimuBCount[level - 2] + (extra ? (level <= 4 ? 2 : 4) : 0);
-            if (level >= 8) {
-                main_angle = -72;
-            }
-        }
-        m_Shots.reimu_cycle++;
-    } else if (route_a) {
-        count = level == 2 ? 1 : (level <= 4 ? 2 : (level <= 7 ? 3 : 5));
-        main_angle = level <= 7 ? -72 : -76;
-    } else {
-        count = m_MarisaBCount[level - 2];
-        main_angle = level <= 6 ? -72 : -74;
-    }
+    const uint8_t count = strategy->count(&volley);
     for (uint8_t remaining = count; remaining != 0; remaining--) {
         SHOT shot;
         size_t index;
         if (!M_Allocate(player, &shot, &index)) {
             break;
         }
-        if (reimu && route_a) {
-            if (level == 2 && remaining == 1) {
-                M_Aim(&shot, M_Jitter(15, -72));
-                shot.pattern = 28;
-                shot.damage = 10;
-            } else if (level == 3 && remaining <= 2) {
-                M_Offset(&shot, remaining == 2 ? -8 : 8);
-                shot.pattern = 28;
-                shot.damage = 9;
-            } else if (level >= 4 && remaining <= 3) {
-                M_Aim(&shot, main_angle);
-                main_angle += level == 5 || level == 6 ? 8 : 6;
-                shot.pattern = 28;
-                shot.damage = m_ReimuADamage[level - 4];
-            } else if (level >= 7 && remaining <= 5) {
-                M_Offset(&shot, remaining == 5 ? -24 : 24);
-                M_Aim(&shot, remaining == 5 ? -72 : -56);
-                shot.pattern = 28;
-                shot.damage = 7;
-            } else {
-                const int left_remaining = level == 2 //
-                    ? 3
-                    : level == 3 //
-                        ? 4
-                        : level <= 6 //
-                            ? 5
-                            : remaining <= 7 //
-                                ? 7
-                                : 9;
-                const bool left = remaining == left_remaining;
-                M_Offset(&shot, left ? -24 : 24);
-                shot.pattern = 30;
-                shot.damage = level <= 3 //
-                    ? 10
-                    : level <= 5 //
-                        ? 9
-                        : level == 6 //
-                            ? 8
-                            : 7;
-                if (level == 9 && remaining <= 7) {
-                    shot.damage = 5;
-                    if (target) {
-                        M_Home(&shot, player, homing, M_Jitter(7, -4));
-                    } else {
-                        M_Aim(&shot, remaining == 7 ? -76 : -52);
-                    }
-                } else if (target) {
-                    M_Home(
-                        &shot, player, homing,
-                        level == 9 ? 0 : M_Jitter(7, -4));
-                }
-            }
-        } else if (reimu) {
-            const uint8_t core =
-                level == 2 ? 1 : (level == 3 ? 2 : (level <= 7 ? 3 : 5));
-            if (remaining <= core) {
-                if (level == 2) {
-                    M_Aim(&shot, M_Jitter(15, -72));
-                } else if (level == 3) {
-                    M_Offset(&shot, remaining == 2 ? -8 : 8);
-                } else {
-                    M_Aim(&shot, main_angle);
-                    main_angle += level == 5 ? 7 : (level >= 8 ? 4 : 6);
-                }
-                shot.pattern = 28;
-                shot.damage = level <= 2 ? 10 : (level <= 4 ? 9 : 8);
-            } else {
-                int16_t angle;
-                if (level <= 4) {
-                    const bool left = remaining == core + 2;
-                    M_Offset(&shot, left ? -24 : 24);
-                    angle = left ? -72 : -56;
-                } else if (level <= 8) {
-                    angle = m_ReimuBAngles[remaining - core - 1];
-                    M_Offset(&shot, remaining - core >= 3 ? -24 : 24);
-                } else {
-                    switch (remaining) {
-                    case 11:
-                    case 10:
-                        angle = -64;
-                        break;
-                    case 9:
-                        angle = -84;
-                        break;
-                    case 8:
-                        angle = -44;
-                        break;
-                    case 7:
-                        angle = -74;
-                        break;
-                    default:
-                        angle = -54;
-                        break;
-                    }
-                    M_Offset(&shot, (remaining & 1) != 0 ? -24 : 24);
-                }
-                M_Aim(&shot, angle);
-                shot.pattern = 32;
-                shot.damage = level == 2 ? 10 : 9;
-            }
-        } else if (route_a) {
-            shot.pattern = 34;
-            if (level == 2) {
-                M_Aim(&shot, M_Jitter(7, -68));
-                shot.damage = 9;
-            } else if (level <= 4) {
-                M_Offset(&shot, remaining == 2 ? -8 : 8);
-                shot.damage = 9;
-            } else {
-                M_Aim(&shot, main_angle);
-                main_angle += level <= 7 ? 8 : 6;
-                shot.damage = level <= 7 ? 8 : 7;
-            }
-        } else {
-            const uint8_t core =
-                level == 2 ? 1 : (level <= 4 ? 2 : (level <= 7 ? 3 : 4));
-            if (remaining <= core) {
-                shot.pattern = 34;
-                if (level == 2) {
-                    M_Aim(&shot, M_Jitter(7, -68));
-                    shot.damage = 10;
-                } else if (level <= 4) {
-                    M_Offset(&shot, remaining == 2 ? -8 : 8);
-                    shot.damage = 9;
-                } else {
-                    if (level >= 8 && remaining == 3) {
-                        M_Offset(&shot, -8);
-                    }
-                    if (level >= 8 && remaining == 2) {
-                        M_Offset(&shot, 8);
-                    }
-                    M_Aim(&shot, main_angle);
-                    if (!(level >= 8 && remaining == 3)) {
-                        main_angle += level <= 6 ? 8 : 10;
-                    }
-                    shot.damage = level <= 6 ? 9 : 8;
-                }
-            } else {
-                shot.pattern = 36;
-                shot.damage = level <= 4 ? 6 : (level <= 8 ? 5 : 4);
-                if (level <= 5) {
-                    M_Offset(&shot, remaining == core + 2 ? -24 : 24);
-                    if (level >= 4) {
-                        shot.velocity = Math16_Vector(256, M_Jitter(7, -68));
-                    } else {
-                        shot.velocity.y = -256;
-                    }
-                } else {
-                    const int16_t *const offsets =
-                        level == 9 ? m_MarisaOffsets6 : m_MarisaOffsets4;
-                    M_Offset(&shot, offsets[remaining - core - 1]);
-                    shot.velocity.y = -256;
-                }
-            }
-        }
+        strategy->shoot(&volley, &shot, remaining);
         M_WriteShot(index, &shot);
     }
 }
@@ -623,8 +725,7 @@ void Shots_Begin(
         && small_patterns->width == 16 && small_patterns->height == 16
         && small_patterns->count >= 44);
     memset(&m_Shots, 0, sizeof(m_Shots));
-    m_Shots.character = character;
-    m_Shots.type = type;
+    m_Shots.strategy = &m_Strategies[character][type];
     m_Shots.patterns = small_patterns;
     m_Shots.power.power = 1;
     m_Shots.active = true;
