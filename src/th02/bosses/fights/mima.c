@@ -275,7 +275,7 @@ static void M_BodyHit(BOSS_STATE *const boss)
         != 0) {
         boss->hit_flash = 1;
         if (boss->damage >= 6000) {
-            Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+            Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
             boss->defeated = 1;
             Score_AddBonus(500000);
             Player_BeginInvincibility(BOSS_DEFEAT_INVINCIBILITY_FRAMES);
@@ -409,7 +409,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t difficulty)
         boss->sprite = 128;
         M_MoveToward(boss);
     } else if (boss->phase_frame == 70) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 131;
         m_Mima.beam_angle = 0x30;
         m_Mima.beam_spread = 0;
@@ -434,7 +434,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t difficulty)
         }
         Palette_SetTone(m_Mima.beam_tone);
     } else if (boss->phase_frame == 170) {
-        Audio_PlayEffect(SOUND_EFFECT_MIMA_BEAM);
+        Audio_PlayEffect(AUDIO_EFFECT_MIMA_BEAM);
         boss->sprite = 134;
     } else if (boss->phase_frame <= 198) {
         M_Position(boss)->y = (272 - ((boss->phase_frame & 3) * 60));
@@ -485,7 +485,7 @@ static void M_Orbit(
     int16_t top;
 
     if (boss->phase_frame == 40) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 131;
         m_Mima.orbit_center.x = (M_Position(boss)->x + 80);
         m_Mima.orbit_center.y = (M_Position(boss)->y + 64);
@@ -497,7 +497,7 @@ static void M_Orbit(
     } else if (boss->phase_frame < 80) {
         return;
     } else if (boss->phase_frame == 80) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
         for (i = 0, angle = m_Mima.orbit_angle; i < 4; i++, angle += 0x40) {
             m_Mima.sphere_position[0][i].x = m_Mima.sphere_position[1][i].x =
@@ -532,7 +532,7 @@ static void M_Orbit(
             }
             if (m_Mima.orbit_radius < 0x14) {
                 m_Mima.orbit_spinning = 0;
-                Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 Bullets_SetSpawnLayers(0);
                 for (i = 0; i < 4; i++) {
                     left = m_Mima.sphere_position[g_PlayfieldPages->back][i].x
@@ -574,7 +574,7 @@ static void M_Orbit(
                 (*velocity_x) = 0;
                 (*velocity_y) = 0;
                 m_Mima.orbit_spinning = 1;
-                Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 angle = (m_Mima.orbit_angle + 8);
                 for (i = 0; i < 4; i++, angle += 0x40) {
                     left = m_Mima.sphere_position[g_PlayfieldPages->back][i].x
@@ -649,13 +649,13 @@ static void M_Spiral(BOSS_STATE *const boss, const uint8_t difficulty)
         boss->sprite = 128;
         M_MoveToward(boss);
     } else if (boss->phase_frame == 70) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 131;
         m_Mima.spiral_speed = 20;
     } else if (boss->phase_frame < 100) {
         return;
     } else if (boss->phase_frame == 100) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
         m_Mima.spiral_angle = Random_RingU8();
     } else if (boss->phase_frame <= 160) {
@@ -684,7 +684,7 @@ static void M_Spiral(BOSS_STATE *const boss, const uint8_t difficulty)
             g_PlayfieldPages->back, m_Mima.lower_origin.x,
             m_Mima.lower_origin.y, m_Mima.spiral_angle, m_Mima.ball_group,
             m_Mima.spiral_speed);
-        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     }
 }
 
@@ -697,13 +697,13 @@ static void M_Fan(BOSS_STATE *const boss, const uint8_t difficulty)
         boss->sprite = 128;
         M_MoveToward(boss);
     } else if (boss->phase_frame == 70) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 131;
         m_Mima.fan_angle = -0x28;
     } else if (boss->phase_frame < 100) {
         return;
     } else if (boss->phase_frame == 100) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
     } else if (boss->phase_frame <= 132) {
         Bullets_AddPellets(
@@ -761,12 +761,12 @@ static void M_Drop(BOSS_STATE *const boss, const uint8_t difficulty)
         return;
     }
     if (boss->phase_frame == 10) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 131;
     } else if (boss->phase_frame < 40) {
         return;
     } else if (boss->phase_frame == 40) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
         if (m_Mima.phase == MIMA_CHANGE_FOUR) {
             Items_Add(m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BOMB);
@@ -775,10 +775,10 @@ static void M_Drop(BOSS_STATE *const boss, const uint8_t difficulty)
                 m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BIG_POWER);
         }
     } else if (boss->phase_frame == 60) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         Items_Add(m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BIG_POWER);
     } else if (boss->phase_frame == 80) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 128;
         if (m_Mima.phase == MIMA_CHANGE_TWO) {
             Items_Add(m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_LIFE);
@@ -798,12 +798,12 @@ static void M_Stars(BOSS_STATE *const boss, const uint8_t difficulty)
         boss->sprite = 128;
         M_MoveToward(boss);
     } else if (boss->phase_frame == 70) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 131;
     } else if (boss->phase_frame < 100) {
         return;
     } else if (boss->phase_frame == 100) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
         m_Mima.star_angle = Math16_Angle(
             (g_Player->current.y - m_Mima.lower_origin.y),
@@ -812,7 +812,7 @@ static void M_Stars(BOSS_STATE *const boss, const uint8_t difficulty)
         Bullets_SetTurnLimit(m_Mima.form);
     } else if (boss->phase_frame <= 300) {
         if ((boss->phase_frame % 8) == 0) {
-            Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             if (difficulty != DIFFICULTY_EASY) {
                 M_Star(+0x0A);
                 M_Star(-0x0A);
@@ -845,12 +845,12 @@ static void M_Cross(BOSS_STATE *const boss, const uint8_t difficulty)
         boss->sprite = 128;
         M_MoveToward(boss);
     } else if (boss->phase_frame == 70) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 131;
     } else if (boss->phase_frame < 120) {
         return;
     } else if (boss->phase_frame == 120) {
-        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         boss->sprite = 134;
         m_Mima.cross_angle = 0x04;
         Bullets_AddPellets(
@@ -863,7 +863,7 @@ static void M_Cross(BOSS_STATE *const boss, const uint8_t difficulty)
         m_Mima.cross_angle += 10;
     } else if (boss->phase_frame <= 160) {
         if ((boss->phase_frame % 10) == 0) {
-            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Bullets_AddPellets(
                 g_PlayfieldPages->back, m_Mima.lower_origin.x,
                 m_Mima.lower_origin.y, (m_Mima.cross_angle + 8), BULLET_FAN3,
@@ -890,7 +890,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t difficulty)
         return;
     }
     if (boss->phase_frame == 40) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 131;
         m_Mima.expand_center.x = (M_Position(boss)->x + 80);
         m_Mima.expand_center.y = (M_Position(boss)->y + 80);
@@ -899,7 +899,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t difficulty)
     } else if (boss->phase_frame < 80) {
         return;
     } else if (boss->phase_frame == 80) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
         for (i = 0, angle = m_Mima.expand_angle; i < 4; i++, angle += 0x40) {
             m_Mima.sphere_position[0][i].x = m_Mima.sphere_position[1][i].x =
@@ -919,7 +919,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t difficulty)
                 m_Mima.expand_center.y, m_Mima.expand_radius, angle);
             if (((180 - (difficulty * 16)) < m_Mima.expand_radius)
                 && ((boss->phase_frame & 3) == 0)) {
-                Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 if ((m_Mima.sphere_position[g_PlayfieldPages->back][i].x > 0)
                     && (m_Mima.sphere_position[g_PlayfieldPages->back][i].x
                         < 0x1A0)
@@ -957,7 +957,7 @@ static void M_Balls(BOSS_STATE *const boss, const uint8_t difficulty)
         m_Mima.ball_angle = 0;
     } else if (boss->phase_frame < 150) {
         if (boss->phase_frame & 1) {
-            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             Bullets_AddSprites(
                 g_PlayfieldPages->back, m_Mima.ball_origin.x,
                 m_Mima.ball_origin.y, m_Mima.ball_angle, BULLET_MIRROR, 86, 50);
@@ -978,7 +978,7 @@ static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t difficulty)
             ((g_Player->current.y + 12) - m_Mima.ball_origin.y),
             ((g_Player->current.x + 12) - m_Mima.ball_origin.x));
         m_Mima.cue_radius = 30;
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
     } else if (boss->phase_frame <= 80) {
         if (boss->phase_frame & 1) {
             M_Circles(0);
@@ -995,7 +995,7 @@ static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t difficulty)
             M_RandomPair();
         }
         if ((boss->phase_frame & 7) == 0) {
-            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
     } else {
         boss->phase_frame = 0;

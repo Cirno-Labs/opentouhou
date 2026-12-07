@@ -11,25 +11,25 @@
 
 // clang-format off
 typedef enum {
-    SOUND_EFFECT_NONE           = -1, // No effect.
-    SOUND_EFFECT_SHOT           = 1,  // The player's shot.
-    SOUND_EFFECT_BOSS_HEAVY_HIT = 2,  // Boss heavy hit; also miss, item drop.
-    SOUND_EFFECT_PATTERN_FIRE   = 3,  // Boss pattern fires; also enemy death.
-    SOUND_EFFECT_HIT            = 4,  // A boss or an enemy hit.
-    SOUND_EFFECT_MIMA_BEAM      = 5,  // Mima's beam.
-    SOUND_EFFECT_PILLAR         = 6,  // Pillar appears; also title flash.
-    SOUND_EFFECT_PILLAR_FALL    = 7,  // Pillar's last phase; also Marisa fan.
-    SOUND_EFFECT_EXTEND         = 8,  // An extra life or bomb.
-    SOUND_EFFECT_ATTACK_START   = 9,  // Boss attack begins; also bomb, summon.
-    SOUND_EFFECT_ATTACK_RELEASE = 10, // Boss attack fires; also dialogue.
-    SOUND_EFFECT_BIT_BLOCK      = 11, // Marisa's bit blocks a hit.
-    SOUND_EFFECT_ITEM           = 13, // Item pickup; also new game start.
-    SOUND_EFFECT_BLAST          = 14, // Boss blast; also the vortex.
-    SOUND_EFFECT_BOMB_1         = 15, // The bomb's first stage.
-    SOUND_EFFECT_BOMB_2         = 16, // The bomb's second stage.
-    SOUND_EFFECT_BOMB_3         = 17, // The bomb's third stage.
-    SOUND_EFFECT_EXPLOSION      = 18, // A boss explosion's first frame.
-} SOUND_EFFECT;
+    AUDIO_EFFECT_NONE           = -1, // No effect.
+    AUDIO_EFFECT_SHOT           = 1,  // The player's shot.
+    AUDIO_EFFECT_BOSS_HEAVY_HIT = 2,  // Boss heavy hit; also miss, item drop.
+    AUDIO_EFFECT_PATTERN_FIRE   = 3,  // Boss pattern fires; also enemy death.
+    AUDIO_EFFECT_HIT            = 4,  // A boss or an enemy hit.
+    AUDIO_EFFECT_MIMA_BEAM      = 5,  // Mima's beam.
+    AUDIO_EFFECT_PILLAR         = 6,  // Pillar appears; also title flash.
+    AUDIO_EFFECT_PILLAR_FALL    = 7,  // Pillar's last phase; also Marisa fan.
+    AUDIO_EFFECT_EXTEND         = 8,  // An extra life or bomb.
+    AUDIO_EFFECT_ATTACK_START   = 9,  // Boss attack begins; also bomb, summon.
+    AUDIO_EFFECT_ATTACK_RELEASE = 10, // Boss attack fires; also dialogue.
+    AUDIO_EFFECT_BIT_BLOCK      = 11, // Marisa's bit blocks a hit.
+    AUDIO_EFFECT_ITEM           = 13, // Item pickup; also new game start.
+    AUDIO_EFFECT_BLAST          = 14, // Boss blast; also the vortex.
+    AUDIO_EFFECT_BOMB_1         = 15, // The bomb's first stage.
+    AUDIO_EFFECT_BOMB_2         = 16, // The bomb's second stage.
+    AUDIO_EFFECT_BOMB_3         = 17, // The bomb's third stage.
+    AUDIO_EFFECT_EXPLOSION      = 18, // A boss explosion's first frame.
+} AUDIO_EFFECT;
 
 // clang-format on
 
@@ -79,8 +79,8 @@ void Audio_InitEffects(PMD *pmd);
 void Audio_ResetEffects(void);
 
 // Queues an effect for Update; equal or higher priority restarts the hold.
-void Audio_PlayEffect(SOUND_EFFECT id);
+void Audio_PlayEffect(AUDIO_EFFECT id);
 void Audio_UpdateEffects(void);
 
 // Resets priority and starts playback immediately.
-void Audio_ForceEffect(SOUND_EFFECT id);
+void Audio_ForceEffect(AUDIO_EFFECT id);

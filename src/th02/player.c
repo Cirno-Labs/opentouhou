@@ -255,7 +255,7 @@ static void M_UpdateMiss(
     ASSERT(g_PlayfieldPages->back < 2);
 
     if (m_Miss.frame == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+        Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
         m_Miss.active = 1;
         m_Miss.stage_misses++;
         Score_Commit();

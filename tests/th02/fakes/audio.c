@@ -110,7 +110,7 @@ void Audio_ResetEffects(void)
     Fake_Called("Audio_ResetEffects");
 }
 
-void Audio_PlayEffect(SOUND_EFFECT id)
+void Audio_PlayEffect(AUDIO_EFFECT id)
 {
     Fake_Called("Audio_PlayEffect");
 }
@@ -120,7 +120,7 @@ void Audio_UpdateEffects(void)
     Fake_Called("Audio_UpdateEffects");
 }
 
-void Audio_ForceEffect(SOUND_EFFECT id)
+void Audio_ForceEffect(AUDIO_EFFECT id)
 {
     Fake_Called("Audio_ForceEffect");
     Fake_SetReturn("Audio_ForceEffect:id", id);

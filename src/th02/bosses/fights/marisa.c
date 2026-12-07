@@ -214,7 +214,7 @@ static void M_MarisaRender(
         top -= 400;
     }
     if (boss->hit_flash != 0) {
-        Audio_PlayEffect(SOUND_EFFECT_HIT);
+        Audio_PlayEffect(AUDIO_EFFECT_HIT);
         Draw_SpriteRollPlane(
             M_Pattern(patterns, boss->sprite), m_Marisa.position.x, top, 0, 15);
         boss->hit_flash = 0;
@@ -259,7 +259,7 @@ static void M_MidbossHit(BOSS_STATE *const boss)
         boss->hit_flash = 1;
         const int16_t top = M_Top();
         if (boss->damage >= 400 && top < 336 && top > 96) {
-            Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+            Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
             boss->defeated = 1;
             Score_AddPoints(50000);
             Items_Add(
@@ -272,7 +272,7 @@ static void M_MidbossHit(BOSS_STATE *const boss)
 static void M_MidbossPellets(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % 16 == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         M_Pellets(96, 64, BULLET_SINGLE, 80);
     }
 }
@@ -280,7 +280,7 @@ static void M_MidbossPellets(const int16_t frame, const uint8_t difficulty)
 static void M_MidbossFan(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % 16 == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         M_Pellets(
             96, 64,
             difficulty == DIFFICULTY_EASY //
@@ -310,7 +310,7 @@ static void M_MidbossPillars(const int16_t frame, const uint8_t difficulty)
 static void M_MidbossRandom(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % 16 == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_PILLAR_FALL);
+        Audio_PlayEffect(AUDIO_EFFECT_PILLAR_FALL);
         for (int i = 0; i < 4; i++) {
             const uint8_t angle = Random_RingU8And(63) + 32;
             M_Pellets(m_Marisa.midboss_bullet_top, angle, BULLET_SINGLE, 70);
@@ -508,12 +508,12 @@ static void M_BodyHit(BOSS_STATE *const boss)
              (marisa->position.x + 24), (marisa->position.y + 24), 48, 48))
         != 0) {
         if (marisa->bit_state_sum >= 8) {
-            Audio_PlayEffect(SOUND_EFFECT_HIT);
+            Audio_PlayEffect(AUDIO_EFFECT_HIT);
             boss->hit_flash = 1;
             boss->damage = Math16_Wrap(
                 (int32_t)boss->damage + marisa->damage_enable * damage);
         } else {
-            Audio_PlayEffect(SOUND_EFFECT_BIT_BLOCK);
+            Audio_PlayEffect(AUDIO_EFFECT_BIT_BLOCK);
         }
         if (boss->damage >= 900) {
             boss->defeated = 1;
@@ -547,7 +547,7 @@ static void M_BitHits(void)
                     Items_Add(
                         ((*M_BitX(i)) + 8), ((*M_BitY(i)) + 8), ITEM_BIG_POWER);
                 }
-                Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+                Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
                 marisa->bit_state[i] = 1;
                 Score_AddPoints(5000);
             }
@@ -680,16 +680,16 @@ static void M_DrawBits(const PATTERN_BANK *const patterns)
 static void M_Cast(BOSS_STATE *const boss)
 {
     if (boss->phase_frame == 50) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 130;
     } else if (boss->phase_frame == 100) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 132;
     } else if (boss->phase_frame == 108) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
     } else if (boss->phase_frame == 116) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 136;
     } else if (boss->phase_frame == 130) {
         boss->sprite = 128;
@@ -752,7 +752,7 @@ static void M_AimedFans(BOSS_STATE *const boss, const uint8_t difficulty)
         return;
     }
     if (boss->phase_frame == 50) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 130;
     }
     if ((boss->phase_frame % 24) == 0) {
@@ -824,7 +824,7 @@ static void M_OpenBits(BOSS_STATE *const boss, const uint8_t difficulty)
         return;
     }
     if (boss->phase_frame == 100) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 130;
     } else if (boss->phase_frame == 130) {
         left = (marisa->position.x + 32);
@@ -896,7 +896,7 @@ static void M_CastAt(BOSS_STATE *const boss, int frame)
         return;
     }
     if (boss->phase_frame == frame) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 130;
     } else if ((frame + 30) == boss->phase_frame) {
         boss->sprite = 130;
@@ -1015,7 +1015,7 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t difficulty)
         (boss->phase_frame >= 150) && (boss->phase_frame < 250)
         && ((boss->phase_frame & 3) == 0)) {
         marisa->spin_angle += 3;
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         for (i = 0; i < MARISA_BIT_COUNT; i += 2) {
             if (marisa->bit_state[i] == 0) {
                 left = (*M_BitX(i));
@@ -1052,10 +1052,10 @@ static void M_Detonate(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if (boss->phase_frame == 50) {
         M_BitSpeed(-4, -4);
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 130;
     } else if (boss->phase_frame == 100) {
-        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         for (i = 0; i < MARISA_BIT_COUNT; i++) {
             if (marisa->bit_state[i] == 0) {
                 left = ((*M_BitX(i)) + 12);
@@ -1068,7 +1068,7 @@ static void M_Detonate(BOSS_STATE *const boss, const uint8_t difficulty)
             }
         }
     } else if (boss->phase_frame == 110) {
-        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         for (i = 0; i < MARISA_BIT_COUNT; i++) {
             if (marisa->bit_state[i] == 0) {
                 left = ((*M_BitX(i)) + 12);
@@ -1100,7 +1100,7 @@ static void M_Spin(BOSS_STATE *const boss, const uint8_t difficulty)
         M_CastAt(boss, 120);
     }
     if (boss->phase_frame == 50) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 130;
         marisa->ring_toggle = 0;
         marisa->bit_spin[0] = 0;
@@ -1115,7 +1115,7 @@ static void M_Spin(BOSS_STATE *const boss, const uint8_t difficulty)
         marisa->bit_speed[3] *= -1;
     }
     if ((boss->phase_frame > 70) && ((boss->phase_frame % 5) == 0)) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         for (i = 0; i < MARISA_BIT_COUNT; i++) {
             if (marisa->bit_state[i] == 0) {
                 left = ((*M_BitX(i)) + 12);
@@ -1152,7 +1152,7 @@ static void M_EdgeStars(BOSS_STATE *const boss, const uint8_t difficulty)
         M_CastAt(boss, 120);
     }
     if (boss->phase_frame == 50) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 130;
         Bullets_SetMotion(marisa->edge_direction, 0);
         Bullets_SetTurnLimit(64);
@@ -1167,7 +1167,7 @@ static void M_EdgeStars(BOSS_STATE *const boss, const uint8_t difficulty)
         boss->phase_frame = 0;
     }
     if ((boss->phase_frame > 70) && ((boss->phase_frame % 14) == 0)) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         if (boss->phase_frame <= 120) {
             for (i = 0; i < MARISA_BIT_COUNT; i++) {
                 if (marisa->bit_state[i] == 0) {
@@ -1287,7 +1287,7 @@ static void M_MidbossUpdate(
             position->y = Math16_Wrap(position->y + 2);
             marisa->position = *position;
             if ((boss->phase_frame & 7) == 0) {
-                Audio_PlayEffect(SOUND_EFFECT_PILLAR_FALL);
+                Audio_PlayEffect(AUDIO_EFFECT_PILLAR_FALL);
                 M_Pellets(marisa->midboss_bullet_top, 64, BULLET_SINGLE, 80);
             }
             if (boss->phase_frame >= 32) {
@@ -1621,7 +1621,7 @@ static bool M_TalkUpdate(
             Draw_BoxFill(g_DrawClip, 32, 16, 416, 320, 0);
             Draw_ClipSetPlayfield();
             M_DrawScene(boss, patterns);
-            Audio_PlayEffect(SOUND_EFFECT_ATTACK_RELEASE);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Audio_UpdateEffects();
             Boss_DrawBorder(patterns);
             Wait_Fade(&talk->wait, PALETTE_WHITE_IN, 1);

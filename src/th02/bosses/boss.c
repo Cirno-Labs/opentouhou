@@ -226,7 +226,7 @@ void Boss_DrawExplosion(
     }
     if (frame < 32) {
         if (frame == 1) {
-            Audio_PlayEffect(SOUND_EFFECT_EXPLOSION);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         }
         center_x = Math16_Wrap(center_x + 7);
         if (frame >= 2) {
@@ -242,7 +242,7 @@ void Boss_DrawExplosion(
     }
     frame -= 32;
     if (frame == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_BLAST);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     if (frame >= 2) {
         M_ExplosionBurst(patterns, angle, center_x, center_y, frame - 2, true);

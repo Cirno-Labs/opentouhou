@@ -41,13 +41,13 @@ static void M_Render(const bool bombs)
         if (m_Score.lives < 5) {
             m_Score.lives++;
             Hud_DrawLives(m_Score.lives);
-            Audio_PlayEffect(SOUND_EFFECT_EXTEND);
+            Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
         } else if (bombs) {
             if (m_Score.bombs < 5) {
                 m_Score.bombs++;
                 Hud_DrawBombs(m_Score.bombs);
             }
-            Audio_PlayEffect(SOUND_EFFECT_EXTEND);
+            Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
         }
         m_Score.extends++;
     }

@@ -61,7 +61,7 @@ typedef struct {
 } SESSION;
 
 typedef struct {
-    SOUND_EFFECT force_effect;
+    AUDIO_EFFECT force_effect;
     uint16_t wait_frames;
     bool save_settings;
     bool select_shot;

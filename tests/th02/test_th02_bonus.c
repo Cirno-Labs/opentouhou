@@ -264,7 +264,7 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
     Video_SetSplit(123, 456, 789);
     TEST_SOUND sound;
     TestSound_Init(&sound);
-    Audio_PlayEffect(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(AUDIO_EFFECT_ITEM);
     Score_Init();
     fake_Score.value = 99999;
     fake_Score.lives = 5;
@@ -304,7 +304,7 @@ static void M_Init(TEST_SOUND *const sound)
     fake_Score.transferred = 17;
     fake_Score.lives = 4;
     TestSound_Init(sound);
-    Audio_PlayEffect(SOUND_EFFECT_ITEM);
+    Audio_PlayEffect(AUDIO_EFFECT_ITEM);
 }
 
 TEST(bonus_awards_once_then_waits_for_counted_release_and_press)

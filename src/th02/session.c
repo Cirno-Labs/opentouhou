@@ -35,7 +35,7 @@ SESSION_EVENTS Session_BeginStart(const bool extra)
     m_Start.extra = extra;
     m_Start.active = true;
     return (SESSION_EVENTS) {
-        .force_effect = SOUND_EFFECT_ITEM,
+        .force_effect = AUDIO_EFFECT_ITEM,
         .wait_frames = 20,
     };
 }
@@ -43,7 +43,7 @@ SESSION_EVENTS Session_BeginStart(const bool extra)
 SESSION_EVENTS Session_FinishStart(const SETTINGS *const settings)
 {
     SESSION *const session = &m_Session;
-    SESSION_EVENTS events = { .force_effect = SOUND_EFFECT_NONE };
+    SESSION_EVENTS events = { .force_effect = AUDIO_EFFECT_NONE };
     if (!m_Start.active) {
         return events;
     }
@@ -84,7 +84,7 @@ SESSION_EVENTS Session_BeginDemo(
     session->demo_num = (int8_t)demo;
     session->shot_type = SHOT_TYPE_MOBILITY;
     return (SESSION_EVENTS) {
-        .force_effect = SOUND_EFFECT_NONE,
+        .force_effect = AUDIO_EFFECT_NONE,
         .save_settings = true,
         .enter_main = true,
     };

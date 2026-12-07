@@ -164,7 +164,7 @@ static int16_t M_Script(
         return 2;
     case 0x11:
         enemy->wait_frame = 0;
-        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         enemy->dying = 1;
         return 2;
     case 0x20:
@@ -514,7 +514,7 @@ void Enemies_Update(
                 M_EnemyHit(enemy, formation, g_PlayfieldPages->front, input);
             if (damage != 0) {
                 if (formation->hp == -2) {
-                    Audio_PlayEffect(SOUND_EFFECT_HIT);
+                    Audio_PlayEffect(AUDIO_EFFECT_HIT);
                 } else {
                     render = false;
                     enemy->damage = Math16_Wrap(enemy->damage + damage);
@@ -527,7 +527,7 @@ void Enemies_Update(
                         } else {
                             Items_AddRandom(item_left, top);
                         }
-                        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+                        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                         Score_AddPoints((uint32_t)formation->score);
                         if (difficulty == DIFFICULTY_LUNATIC) {
                             Bullets_AddPellets(
@@ -540,7 +540,7 @@ void Enemies_Update(
                         }
                         enemy->dying = 1;
                     } else {
-                        Audio_PlayEffect(SOUND_EFFECT_HIT);
+                        Audio_PlayEffect(AUDIO_EFFECT_HIT);
                         top = Math16_Wrap(top + g_PlayfieldPages->scroll);
                         if (top >= 400) {
                             top -= 400;

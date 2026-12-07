@@ -257,7 +257,7 @@ static int M_CircleAdd(
             c->radius_max = radius_max;
             c->cel = 26;
             c->radius = 64;
-            Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+            Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
             return 0;
         }
     }
@@ -278,7 +278,7 @@ static void M_Circles(const PATTERN_BANK *const patterns)
                 c->cel++;
                 if (c->cel >= 34) {
                     c->flag++;
-                    Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+                    Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 }
                 c->frame = 0;
                 c->radius -= 8;
@@ -406,7 +406,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     if (frame == 10) {
         m_Sigma.beam_width = 8;
         M_TalkDrawBody(boss, patterns);
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
     } else if (frame < 90) {
         M_TalkDrawBody(boss, patterns);
         if (g_PlayfieldPages->back == 0) {
@@ -420,7 +420,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
             Draw_VLine(g_DrawClip, Math16_Wrap(p.x + 64), 16, 383, 15);
         }
         if (frame == 89) {
-            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
     } else if (frame < 100) {
         M_ByteBox(
@@ -481,7 +481,7 @@ static void M_Sweep(BOSS_STATE *const boss)
         m_Sigma.sweep_velocity = ((g_Player->current.x < 208) ? 1 : -1);
     }
     if ((boss->phase_frame % 4) == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     }
     if (boss->phase_frame < 148) {
         M_Position(boss)->x = Math16_Wrap(
@@ -588,7 +588,7 @@ static void M_OrbitCircles(BOSS_STATE *const boss)
         return;
     }
     if (boss->phase_frame == 50) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
     }
     if (boss->phase_frame < 100) {
         boss->sprite = ((g_PlayfieldPages->back * 4) + 128);
@@ -658,7 +658,7 @@ static void M_BounceStream(BOSS_STATE *const boss)
         return;
     }
     if (boss->phase_frame == 50) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
     }
     if (boss->phase_frame < 100) {
         boss->sprite = ((g_PlayfieldPages->back * 4) + 128);
@@ -773,7 +773,7 @@ static void M_TrackingCircles(BOSS_STATE *const boss)
         return;
     }
     if (boss->phase_frame == 50) {
-        Audio_PlayEffect(SOUND_EFFECT_ATTACK_START);
+        Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
     }
     if (boss->phase_frame < 100) {
         boss->sprite = ((g_PlayfieldPages->back * 4) + 128);

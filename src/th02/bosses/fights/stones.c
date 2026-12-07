@@ -164,7 +164,7 @@ static void M_MidbossDraw(
     const int16_t top = M_Top(position.y);
     const PATTERN *const pattern = M_Pattern(patterns, m_Stones.sprite[0]);
     if (hit) {
-        Audio_PlayEffect(SOUND_EFFECT_HIT);
+        Audio_PlayEffect(AUDIO_EFFECT_HIT);
         Draw_SpriteRollPlane(pattern, position.x, top, 0, 15);
     } else {
         Draw_SpriteRoll(pattern, position.x, top);
@@ -331,7 +331,7 @@ static void M_Draw(const PATTERN_BANK *const patterns)
                 vram_top -= 400;
             }
             if (stones->flash[i] != 0) {
-                Audio_PlayEffect(SOUND_EFFECT_HIT);
+                Audio_PlayEffect(AUDIO_EFFECT_HIT);
                 M_Plane(
                     patterns, stones->position[i].x, vram_top,
                     stones->sprite[i], 0, 15);
@@ -435,7 +435,7 @@ static void M_Hits(void)
                 Items_Add(
                     (stones->position[i].x + 8), (stones->position[i].y + 12),
                     item);
-                Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+                Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
             } else {
                 Player_BeginInvincibility(BOSS_DEFEAT_INVINCIBILITY_FRAMES);
             }
@@ -791,7 +791,7 @@ static void M_AimedStreams(BOSS_STATE *const boss, const uint8_t difficulty)
                         (stones->position[i].y + 12), stones->aim_angle[i],
                         BULLET_SINGLE, (7 << 4));
                 }
-                Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else {
             Bullets_SetSpawnLayers(0);
@@ -801,7 +801,7 @@ static void M_AimedStreams(BOSS_STATE *const boss, const uint8_t difficulty)
                     (stones->position[i].y + 8), stones->aim_angle[STONE_NORTH],
                     BULLET_RING4, 86, (7 << 4));
             }
-            Audio_PlayEffect(SOUND_EFFECT_PATTERN_FIRE);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
     }
     if (boss->phase_frame >= 447) {
@@ -985,7 +985,7 @@ static void M_MidbossUpdate(
                     if (stones->damage[i] <= 280) {
                         M_MidbossDraw(patterns, i, true);
                     } else {
-                        Audio_PlayEffect(SOUND_EFFECT_BOSS_HEAVY_HIT);
+                        Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
                         stones->flag[i] = STONE_MIDBOSS_KILL;
                         Score_AddPoints(20000);
                     }
