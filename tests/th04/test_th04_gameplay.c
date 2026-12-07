@@ -194,6 +194,7 @@ static void M_Init(void)
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     Wait_Init();
     Video_Init(&g_HeapAllocator);
+    Palette_Init(Video_SetDac);
     Text_InitRam();
 }
 

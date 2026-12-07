@@ -45,6 +45,9 @@ typedef void PALETTE_SET_DAC(
 // Sets the stock colors, analog output and tone without showing them;
 // showing writes through set_dac.
 void Palette_Init(PALETTE_SET_DAC *set_dac);
+
+// Sets the stock colors, analog output and tone again without showing them.
+void Palette_Reset(void);
 void Palette_GetDefaultColors(uint8_t colors[16][3]);
 
 // Imports all eight channel bits and ignores alpha.

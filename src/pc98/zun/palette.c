@@ -43,6 +43,11 @@ void Palette_Init(PALETTE_SET_DAC *const set_dac)
 {
     ASSERT(set_dac != nullptr);
     m_SetDac = set_dac;
+    Palette_Reset();
+}
+
+void Palette_Reset(void)
+{
     memset(&m_Palette, 0, sizeof(m_Palette));
     Palette_GetDefaultColors(m_Palette.colors);
     m_Palette.tone = 100;
