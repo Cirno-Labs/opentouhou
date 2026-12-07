@@ -46,6 +46,9 @@ extern const MENU *const g_Menu;
 typedef struct {
     // The selection before up or down moved it.
     int8_t moved_from;
+    // With up and down taken together, which leave the selection where it
+    // was: the row that up moved to before down moved back; -1 otherwise.
+    int8_t turned_at;
     // The row that confirm chose, after up or down moved the selection.
     int8_t chosen;
     // 1 for right, -1 for left, 0 for neither, or MENU_ADJUST_BOTH.
