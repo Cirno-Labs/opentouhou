@@ -18,6 +18,12 @@ typedef enum {
     PAUSE_COMPLETE,
 } PAUSE_PHASE;
 
+typedef enum {
+    PAUSE_WAIT,
+    PAUSE_RESUME,
+    PAUSE_QUIT,
+} PAUSE_RESULT;
+
 static const uint8_t m_Title[] = { 0xf0, 0xf1 };
 static const uint8_t m_Resume[] = { 0xf2, 0xf3 };
 static const uint8_t m_Quit[] = { 0xf4, 0xf5 };
@@ -47,14 +53,21 @@ static void M_Poll(const INPUT_SAMPLE *const sample, const PAUSE_PHASE phase)
     m_Pause.phase = phase;
 }
 
-void Pause_Begin(const PAUSE_ASSETS *const assets)
+// Borrows assets until End.
+// Requires End before another Begin. Performs no input polling at entry.
+static void M_Begin(const PAUSE_ASSETS *const assets)
 {
     ASSERT(m_Pause.assets == nullptr);
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.assets = assets;
 }
 
-PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
+// Drains ready work through the next original wait or completion. Uses
+// paired release/press observations across each menu delay. Raw release
+// polls use Wait_Ticks without clearing either counter. Q skips final release
+// and text erasure. Retains the result and last input after completion.
+// Changes no actors or audio; the parent services resident time throughout.
+static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Pause.assets != nullptr);
     while (true) {
@@ -120,14 +133,15 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void Pause_End(void)
+// Drops borrows without erasing text or changing input, clocks or audio.
+static void M_End(void)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));
 }
 
 static void M_SceneUpdate(void)
 {
-    const PAUSE_RESULT result = Pause_Update(g_InputSample);
+    const PAUSE_RESULT result = M_Update(g_InputSample);
     if (result != PAUSE_WAIT) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumePause(result == PAUSE_QUIT);
@@ -136,14 +150,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Pause_Begin(&g_Assets->pause);
+    M_Begin(&g_Assets->pause);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    Pause_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_ScenePause = {

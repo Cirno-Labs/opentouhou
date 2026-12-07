@@ -1,30 +1,6 @@
 #pragma once
 
-#include "th04/assets/loaders/fonts.h"
-#include "th04/assets/loaders/pause.h"
-#include "th04/input.h"
 #include "th04/scene.h"
-#include "th04/wait.h"
-
-typedef enum {
-    PAUSE_WAIT,
-    PAUSE_RESUME,
-    PAUSE_QUIT,
-} PAUSE_RESULT;
-
-// Borrows assets until End.
-// Requires End before another Begin. Performs no input polling at entry.
-void Pause_Begin(const PAUSE_ASSETS *assets);
-
-// Drains ready work through the next original wait or completion. Uses
-// paired release/press observations across each menu delay. Raw release
-// polls use Wait_Ticks without clearing either counter. Q skips final release
-// and text erasure. Retains the result and last input after completion.
-// Changes no actors or audio; the parent services resident time throughout.
-PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *sample);
-
-// Drops borrows without erasing text or changing input, clocks or audio.
-void Pause_End(void);
 
 // Runs the pause menu over gameplay, then closes and resumes gameplay, or
 // quits it, with the choice.

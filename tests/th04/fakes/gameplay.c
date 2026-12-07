@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/pause.h"
 #include "th04/audio.h"
 #include "th04/high_scores.h"
 #include "th04/input.h"
@@ -14,7 +15,8 @@
 static SESSION *m_Session;
 static const VSYNC_COUNTERS *m_Clock;
 static GAMEPLAY_EVENT m_Event;
-static PAUSE_RESULT m_Pause;
+static bool m_PauseDone;
+static bool m_PauseQuit;
 static unsigned m_Resumes;
 static unsigned m_DialogueResumes;
 static INPUT_FRAME m_DialogueInput;
@@ -29,7 +31,7 @@ void FakeGameplay_Reset(void)
     m_Session = nullptr;
     m_Clock = nullptr;
     m_Event = GAMEPLAY_RUNNING;
-    m_Pause = PAUSE_WAIT;
+    m_PauseDone = m_PauseQuit = false;
     m_Resumes = 0;
     m_DialogueResumes = 0;
     m_GameOverResumes = 0;
@@ -86,7 +88,8 @@ unsigned FakeGameplay_GetPauseResumes(void)
 void FakeGameplay_CompletePause(const bool quit)
 {
     CHECK(m_Pausing);
-    m_Pause = quit ? PAUSE_QUIT : PAUSE_RESUME;
+    m_PauseDone = true;
+    m_PauseQuit = quit;
 }
 
 RESULT GameplayAssets_Load(
@@ -229,9 +232,9 @@ RESULT PauseAssets_Load(
 static void M_PauseUpdate(void)
 {
     CHECK(m_Pausing);
-    if (m_Pause != PAUSE_WAIT) {
+    if (m_PauseDone) {
         Scene_Notify(SCENE_EVENT_DONE);
-        Gameplay_ResumePause(m_Pause == PAUSE_QUIT);
+        Gameplay_ResumePause(m_PauseQuit);
     }
 }
 
@@ -239,7 +242,7 @@ static RESULT M_PauseBegin(const SCENE from)
 {
     CHECK(m_Active && !m_Pausing);
     m_Pausing = true;
-    m_Pause = PAUSE_WAIT;
+    m_PauseDone = m_PauseQuit = false;
     M_PauseUpdate();
     return OK;
 }
