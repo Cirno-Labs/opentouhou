@@ -34,7 +34,6 @@ static struct {
     OPENING_PHASE phase;
     int16_t idle;
     bool audio_started;
-    bool returned;
     bool quit;
 } m_Opening;
 
@@ -91,9 +90,9 @@ static RESULT M_Menu(void)
         case MAIN_MENU_NONE:
             break;
         }
-        if (m_Opening.returned) {
+        // A scene that closes at once leaves the opening on top again.
+        if (Scene_GetTop() == SCENE_OPENING) {
             MainMenu_Return(m_Opening.input->actions);
-            m_Opening.returned = false;
             return M_Menu();
         }
         return OK;
@@ -179,11 +178,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             break;
         case OPENING_FOREIGN:
-            if (!m_Opening.returned) {
+            if (Scene_GetTop() != SCENE_OPENING) {
                 return OK;
             }
             MainMenu_Return(m_Opening.input->actions);
-            m_Opening.returned = false;
             return M_Menu();
         case OPENING_DEMO_FADE:
             if (Palette_UpdateFade(&m_Opening.demo_fade, m_Opening.clock)) {
@@ -243,13 +241,6 @@ RESULT Opening_Update(const INPUT_SAMPLE *const sample)
         m_Opening.phase = OPENING_FAILED;
     }
     return result;
-}
-
-void Opening_Return(void)
-{
-    ASSERT(m_Opening.assets != nullptr && m_Opening.phase == OPENING_FOREIGN);
-    ASSERT(!m_Opening.returned);
-    m_Opening.returned = true;
 }
 
 void Opening_End(void)
