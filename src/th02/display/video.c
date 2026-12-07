@@ -272,19 +272,9 @@ void Video_Scanout(
     }
 }
 
-void Video_BeginLogo(ZUN_LOGO1 *const logo)
+uint8_t *const *Video_WritablePages(void)
 {
-    ZunLogo1_Init(logo, m_Pages);
-    Video_AccessPage(logo->drawing_page);
-    Video_ShowPage(logo->visible_page);
-}
-
-bool Video_TickLogo(ZUN_LOGO1 *const logo, const uint8_t *const sprites)
-{
-    const bool running = ZunLogo1_Tick(logo, m_Pages, sprites);
-    Video_AccessPage(logo->drawing_page);
-    Video_ShowPage(logo->visible_page);
-    return running;
+    return m_Pages;
 }
 
 void Video_SetPalette(const GFX_COLOR palette[16])
