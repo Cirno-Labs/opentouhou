@@ -3,7 +3,7 @@
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
@@ -189,8 +189,8 @@ typedef struct {
     BOSS_ANIMATION dress;
     BOSS_ANIMATION wand;
     BOSS_HIT hit;
-    PALETTE boss_palette;
-    PALETTE stage_palette;
+    COLORS boss_palette;
+    COLORS stage_palette;
     uint8_t wand_background[128 * 96];
     SARIEL_BIRDS birds;
     SARIEL_PARTICLES vertical;
@@ -401,7 +401,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Sariel.status.phase = SARIEL_PHASE_START;
     m_Sariel.status.frame = 0;
     m_Sariel.finished = false;
-    m_Sariel.boss_palette = g_Palette->saved;
+    m_Sariel.boss_palette = g_Colors->saved;
     HudHp_Begin(2, 8);
 }
 
@@ -444,22 +444,22 @@ static void M_Pi(
         .key = -1,
     };
     Video_Blit(&view, (GFX_RECT) { 0, 0, image->width, image->height }, 0, 0);
-    Palette_ImportResource(image->palette);
+    Colors_ImportResource(image->palette);
     if (show) {
-        Palette_Set(&g_Palette->resource);
+        Colors_Set(&g_Colors->resource);
     }
 }
 
-static void M_Palette(const SARIEL_ASSETS *const assets, const PALETTE *const p)
+static void M_Palette(const SARIEL_ASSETS *const assets, const COLORS *const p)
 {
-    Palette_Set(p);
+    Colors_Set(p);
 }
 
 static void M_Color(
     const SARIEL_ASSETS *const assets, const uint8_t i, const int16_t r,
     const int16_t g, const int16_t blue)
 {
-    Palette_SetColor(i, r, g, blue);
+    Colors_SetColor(i, r, g, blue);
 }
 
 static void M_CopyOther(const SARIEL_ASSETS *const assets)
@@ -695,9 +695,9 @@ static void M_Ray(
     m_Sariel.ray_previous_y = y;
 }
 
-static const PALETTE *M_TransitionTarget(const bool fade)
+static const COLORS *M_TransitionTarget(const bool fade)
 {
-    return fade ? &g_Palette->resource : &g_Palette->saved;
+    return fade ? &g_Colors->resource : &g_Colors->saved;
 }
 
 static void M_BirdsReset(void)
@@ -975,7 +975,7 @@ static void M_GustFinish(const SARIEL_ASSETS *const assets, const int16_t image)
     Video_SelectDrawingPage(1);
     M_Pi(assets, &assets->backgrounds[image], true);
     M_CopyOther(assets);
-    m_Sariel.stage_palette = g_Palette->saved;
+    m_Sariel.stage_palette = g_Colors->saved;
     Video_SelectDrawingPage(0);
     M_Hud(assets);
     HudHp_Rerender(m_Sariel.status.hp);
@@ -2129,7 +2129,7 @@ static bool M_ResumeEntrance(
             }
             Random_Seed(g_Session->frame_rand);
             m_Sariel.entrance_active = false;
-            Palette_SetStage(&m_Sariel.stage_palette);
+            Colors_SetStage(&m_Sariel.stage_palette);
             m_Sariel.sequence_stage = SARIEL_ENTRANCE_DONE;
             return true;
         default:
@@ -2210,7 +2210,7 @@ static void M_BeginTransform(const SARIEL_ASSETS *const assets)
     Video_SelectDrawingPage(1);
     // The absent BOSS6.GRP leaves the previous image and palette intact.
     M_Color(assets, 15, 0, 0, 0);
-    m_Sariel.boss_palette = g_Palette->saved;
+    m_Sariel.boss_palette = g_Colors->saved;
     M_CopyOther(assets);
     Video_SelectDrawingPage(1);
     M_Pi(assets, &assets->backgrounds[4], false);
@@ -2243,11 +2243,11 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
                 m_Sariel.sequence_stage = SARIEL_TRANSFORM_SHAKE_STEP;
                 return Wait_Scroll(&m_Sariel.wait, 0);
             }
-            PALETTE resource = g_Palette->resource;
+            COLORS resource = g_Colors->resource;
             for (int32_t i = 0; i < 3; i++) {
                 resource.colors[15][i] = 0;
             }
-            Palette_SetResource(&resource);
+            Colors_SetResource(&resource);
             ASSERT(Transition_BeginDiagonal(
                 M_TransitionTarget(true), assets->interleave, 0, tick));
             Video_SelectDrawingPage(1);
@@ -2275,7 +2275,7 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
             m_Sariel.patterns_done = 0;
             m_Sariel.status.phase = SARIEL_PHASE_SECOND_FORM;
             Player_EndInvincibility();
-            m_Sariel.boss_palette = g_Palette->saved;
+            m_Sariel.boss_palette = g_Colors->saved;
             m_Sariel.stage_palette = m_Sariel.boss_palette;
             m_Sariel.status.hp = 6;
             HudHp_Begin(3, 10);
@@ -2295,7 +2295,7 @@ static void M_BeginDefeat(const SARIEL_ASSETS *const assets)
     Video_SelectDrawingPage(1);
     M_Pi(assets, &assets->backgrounds[5], true);
     M_Color(assets, 6, 0, 0, 0);
-    m_Sariel.boss_palette = g_Palette->saved;
+    m_Sariel.boss_palette = g_Colors->saved;
     M_CopyOther(assets);
     Video_SelectDrawingPage(0);
     m_Sariel.sequence = SARIEL_SEQUENCE_DEFEAT;
@@ -2327,7 +2327,7 @@ static bool M_Defeat(const SARIEL_ASSETS *const assets, const uint64_t tick)
             }
             if (m_Sariel.status.frame > 190) {
                 if (m_Sariel.status.frame % 2 == 0) {
-                    PALETTE saved = g_Palette->saved;
+                    COLORS saved = g_Colors->saved;
                     for (int32_t i = 0; i < 16; i++) {
                         for (int32_t j = 0; j < 3; j++) {
                             saved.colors[i][j]--;
@@ -2395,7 +2395,7 @@ static void M_Pulse(const SARIEL_ASSETS *const assets)
         return;
     }
     M_Palette(assets, &m_Sariel.boss_palette);
-    PALETTE saved = g_Palette->saved;
+    COLORS saved = g_Colors->saved;
     int8_t *const color = saved.colors[6];
     if (m_Sariel.patterns_done == 0) {
         if (color[0] < 10) {
@@ -2423,7 +2423,7 @@ static void M_Pulse(const SARIEL_ASSETS *const assets)
         }
     }
     M_Palette(assets, &saved);
-    m_Sariel.boss_palette = g_Palette->saved;
+    m_Sariel.boss_palette = g_Colors->saved;
 }
 
 static bool M_Pattern(const SARIEL_ASSETS *const assets)
@@ -2574,7 +2574,7 @@ static void M_AfterGust(const SARIEL_ASSETS *const assets)
     M_PhaseNext(
         assets, phase == SARIEL_PHASE_GUST_4 ? SARIEL_PHASE_BIRDS : phase + 1);
     if (phase != SARIEL_PHASE_GUST_1) {
-        m_Sariel.boss_palette = g_Palette->saved;
+        m_Sariel.boss_palette = g_Colors->saved;
     }
     m_Sariel.patterns_until_next = phase == SARIEL_PHASE_GUST_1 //
         ? 1 + M_Random(assets) % 5
@@ -2636,7 +2636,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         m_Sariel.status.frame = -1;
         m_Sariel.hit.frame = 0;
         m_Sariel.hit.invincible = false;
-        m_Sariel.boss_palette = g_Palette->saved;
+        m_Sariel.boss_palette = g_Colors->saved;
         m_Sariel.stage_palette = m_Sariel.boss_palette;
         Random_Seed(g_Session->frame_rand);
         m_Sariel.sequence = SARIEL_SEQUENCE_RINGS;

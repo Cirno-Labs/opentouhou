@@ -111,8 +111,8 @@ TEST(row_transition_empty_scan_fades_and_final_delay)
     Video_Init(a);
     memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 7, VIDEO_PAGE_SIZE);
-    Palette_Set(&(const PALETTE) {});
-    PALETTE target;
+    Colors_Set(&(const COLORS) {});
+    COLORS target;
     memset(&target, 15, sizeof(target));
     Bonus_InitRowTransition();
     Wait_BeginApplication();
@@ -130,7 +130,7 @@ TEST(row_transition_empty_scan_fades_and_final_delay)
         CHECK_EQ_INT(g_WaitVSync->count1, 0);
     }
     CHECK(memcmp(g_Video->pages[0], g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
-    CHECK_EQ_INT(g_Palette->saved.colors[0][0], 15);
+    CHECK_EQ_INT(g_Colors->saved.colors[0][0], 15);
     CHECK_EQ_INT(g_Video->palette[0].red, 255);
     CHECK(Bonus_ResumeRowTransition(&target));
     Arena_Free(&arena);
@@ -189,9 +189,9 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     Input_DisableBomb(97);
     memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
-    PALETTE stage;
+    COLORS stage;
     memset(&stage, 11, sizeof(stage));
-    Palette_SetStage(&stage);
+    Colors_SetStage(&stage);
     Video_SelectDrawingPage(1);
     Wait_BeginApplication();
     INPUT_SAMPLE raw = {};
@@ -200,7 +200,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     CHECK_EQ_INT(Th01Test_Pixel(0, 32, 180), 5);
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 179), 6);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
-    CHECK_EQ_INT(g_Palette->saved.colors[0][0], 11);
+    CHECK_EQ_INT(g_Colors->saved.colors[0][0], 11);
     static uint8_t frozen[VIDEO_PAGE_SIZE];
     for (int32_t delay = 0; delay < 24; delay++) {
         const uint32_t score = g_Score->value;
@@ -277,7 +277,7 @@ static void M_InitTotal(TOTAL_FIXTURE *const f, const ALLOCATOR *const a)
         .has_palette = true,
     };
     memset(f->assets.background.pixels, 14, VIDEO_PAGE_SIZE);
-    memset(&f->assets.palette, 13, sizeof(PALETTE));
+    memset(&f->assets.palette, 13, sizeof(COLORS));
     f->assets.numerals =
         (PTN) { .count = 13, .pixels = Allocator_Alloc(a, 13 * 1024) };
     for (int32_t i = 0; i < 13; i++) {
@@ -325,14 +325,14 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     M_Ready(50);
     CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
     CHECK_EQ_INT(Th01Test_Pixel(1, 0, 0), 14);
-    CHECK_EQ_INT(g_Palette->resource.colors[0][0], 13);
+    CHECK_EQ_INT(g_Colors->resource.colors[0][0], 13);
     for (int32_t i = 0; i < 70; i++) {
         M_Ready(2);
         CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
     }
     CHECK_EQ_INT(Th01Test_Pixel(0, 224, 14), 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 256, 14), 5);
-    CHECK_EQ_INT(g_Palette->saved.colors[0][0], 13);
+    CHECK_EQ_INT(g_Colors->saved.colors[0][0], 13);
     M_Ready(30);
     CHECK(!Bonus_ResumeTotal(&f.assets, &raw, 0));
     CHECK_EQ_INT(g_Score->value, 390000);

@@ -21,7 +21,7 @@ typedef struct {
 static PAGE_TRANSITION m_Transition;
 
 static void M_DrawStep(
-    const PALETTE *const target, const INTERLEAVE_ASSETS *const assets)
+    const COLORS *const target, const INTERLEAVE_ASSETS *const assets)
 {
     int16_t tip_left = m_Transition.first_left;
     int16_t tip_top = m_Transition.first_top;
@@ -36,7 +36,7 @@ static void M_DrawStep(
         tip_left < VIDEO_WIDTH - 8 ? tip_left + 8 : tip_left;
     m_Transition.first_top = tip_left < VIDEO_WIDTH - 8 ? 0 : tip_top + 8;
     if (m_Transition.frame % 8 == 0) {
-        PALETTE current = g_Palette->saved;
+        COLORS current = g_Colors->saved;
         for (int32_t color = 0; color < 16; color++) {
             for (int32_t component = 0; component < 3; component++) {
                 int8_t *const value = &current.colors[color][component];
@@ -46,7 +46,7 @@ static void M_DrawStep(
                 }
             }
         }
-        Palette_Set(&current);
+        Colors_Set(&current);
     }
     tip_left = m_Transition.second_left;
     tip_top = m_Transition.second_top;
@@ -63,7 +63,7 @@ static void M_DrawStep(
 }
 
 bool Transition_BeginDiagonal(
-    const PALETTE *const target, const INTERLEAVE_ASSETS *const assets,
+    const COLORS *const target, const INTERLEAVE_ASSETS *const assets,
     const uint16_t step_ms, const uint64_t host_tick)
 {
     ASSERT(!m_Transition.active);
@@ -84,7 +84,7 @@ bool Transition_BeginDiagonal(
 }
 
 bool Transition_Advance(
-    const PALETTE *const target, const INTERLEAVE_ASSETS *const assets,
+    const COLORS *const target, const INTERLEAVE_ASSETS *const assets,
     const uint64_t host_tick)
 {
     if (!m_Transition.active) {

@@ -4,7 +4,7 @@
 // of its own and keeps its prefix.
 
 #include "th01/assets/loaders/sprites.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/wait.h"
 
 #include "core/base/result.h"
@@ -56,13 +56,13 @@ void BossDefeat_Begin(BOSS_DEFEAT *defeat, BOSS_DEFEAT_KIND kind);
 // sets stage_cleared and player.is_hit; SinGyoku leaves them to the caller,
 // which sets them after the route chooser's scene starts.
 bool BossDefeat_Resume(
-    BOSS_DEFEAT *defeat, const PALETTE *post_defeat, const PTN *miko,
+    BOSS_DEFEAT *defeat, const COLORS *post_defeat, const PTN *miko,
     const int16_t *origin_top);
 
 // Applies Orb and bomb hits: flashes, decrements HP, reflects
 // the Orb and adds hit_score. Shots hit even during invincibility.
 // Capture boss_palette before battle: flashing changes saved and the DAC.
 void BossHit_UpdateAndRender(
-    BOSS_HIT *hit, int16_t *hp, const PALETTE *boss_palette,
+    BOSS_HIT *hit, int16_t *hp, const COLORS *boss_palette,
     const uint8_t *flash_colors, uint8_t flash_count, int16_t hit_score,
     bool orb_hit, BOSS_SHOT_HITBOX shot_hitbox);

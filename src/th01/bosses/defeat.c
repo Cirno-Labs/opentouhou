@@ -3,7 +3,7 @@
 #include "th01/audio.h"
 #include "th01/bomb.h"
 #include "th01/bosses/boss.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/hud.h"
 #include "th01/hud_hp.h"
 #include "th01/player.h"
@@ -18,7 +18,7 @@
 
 static void M_Whiteout(void)
 {
-    PALETTE saved = g_Palette->saved;
+    COLORS saved = g_Colors->saved;
     for (int32_t color = 0; color < 16; color++) {
         for (int32_t component = 0; component < 3; component++) {
             int8_t *const value = &saved.colors[color][component];
@@ -27,13 +27,13 @@ static void M_Whiteout(void)
             }
         }
     }
-    Palette_Set(&saved);
+    Colors_Set(&saved);
 }
 
-static bool M_Whitein(const PALETTE *const post_defeat)
+static bool M_Whitein(const COLORS *const post_defeat)
 {
     int32_t done = 0;
-    PALETTE saved = g_Palette->saved;
+    COLORS saved = g_Colors->saved;
     for (int32_t color = 0; color < 16; color++) {
         for (int32_t component = 0; component < 3; component++) {
             int8_t *const value = &saved.colors[color][component];
@@ -46,14 +46,14 @@ static bool M_Whitein(const PALETTE *const post_defeat)
             }
         }
     }
-    Palette_Set(&saved);
+    Colors_Set(&saved);
     return done == 48;
 }
 
 static void M_Restore(BOSS_DEFEAT *const defeat, const PTN *const miko)
 {
     defeat->frame = 0;
-    Palette_SetGray(15);
+    Colors_SetGray(15);
     Video_SelectDrawingPage(1);
     Video_CopyRect(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
     Video_SelectDrawingPage(0);
@@ -78,7 +78,7 @@ void BossDefeat_Begin(BOSS_DEFEAT *const defeat, const BOSS_DEFEAT_KIND kind)
 }
 
 bool BossDefeat_Resume(
-    BOSS_DEFEAT *const defeat, const PALETTE *const post_defeat,
+    BOSS_DEFEAT *const defeat, const COLORS *const post_defeat,
     const PTN *const miko, const int16_t *const origin_top)
 {
     while (true) {
@@ -153,12 +153,12 @@ static void M_Flash(const uint8_t *const colors, const uint8_t count)
 {
     for (uint32_t i = 0; i < count; i++) {
         ASSERT(colors[i] < 16);
-        Palette_SetColor(colors[i], 15, 15, 15);
+        Colors_SetColor(colors[i], 15, 15, 15);
     }
 }
 
 void BossHit_UpdateAndRender(
-    BOSS_HIT *const hit, int16_t *const hp, const PALETTE *const boss_palette,
+    BOSS_HIT *const hit, int16_t *const hp, const COLORS *const boss_palette,
     const uint8_t *const flash_colors, const uint8_t flash_count,
     const int16_t hit_score, const bool orb_hit, const BOSS_SHOT_HITBOX box)
 {
@@ -190,10 +190,10 @@ void BossHit_UpdateAndRender(
         if (hit->frame % 4 == 2) {
             M_Flash(flash_colors, flash_count);
         } else if (hit->frame % 4 == 0) {
-            Palette_Set(boss_palette);
+            Colors_Set(boss_palette);
         }
     } else if (hit->frame > 40) {
-        Palette_Set(boss_palette);
+        Colors_Set(boss_palette);
         hit->frame = 0;
         hit->invincible = false;
     }

@@ -3,7 +3,7 @@
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"
 #include "th01/hud_hp.h"
@@ -31,7 +31,7 @@ typedef struct {
     GRC spheres;
     PTN missiles;
     PI_IMAGE background;
-    PALETTE palette;
+    COLORS palette;
     STAGE_GROUP next_group;
     const uint8_t *star;
 } ELIS_ASSETS;
@@ -65,8 +65,8 @@ typedef struct {
     BOSS_ENTITY attack;
     BOSS_ENTITY bat;
     BOSS_HIT hit;
-    PALETTE boss_palette;
-    PALETTE post_defeat;
+    COLORS boss_palette;
+    COLORS post_defeat;
     BOSS_DEFEAT defeat;
     uint8_t background[128 * 96];
     ELIS_RIFTS stars;
@@ -194,7 +194,7 @@ static RESULT M_LoadAssets(
     MUST(StageGroup_Load(vfs, 5, a, &loaded.next_group));
     MUST(M_LoadStar(vfs, a, &loaded.star));
     MUST(M_ValidateAssets(&loaded));
-    Palette_Import(&loaded.palette, loaded.background.palette);
+    Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;
     return OK;
 }
@@ -221,8 +221,8 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     BossEntity_SetPosition(&m_Elis.bat, 256, 96, bounds);
     BossEntity_SetOrbHitbox(&m_Elis.girl, (BOSS_BOUNDS) { 16, 112, -4, 80 });
     BossEntity_SetOrbHitbox(&m_Elis.bat, (BOSS_BOUNDS) { -8, 56, -8, 40 });
-    m_Elis.boss_palette = g_Palette->saved;
-    m_Elis.post_defeat = (PALETTE) {};
+    m_Elis.boss_palette = g_Colors->saved;
+    m_Elis.post_defeat = (COLORS) {};
     m_Elis.status.phase = ELIS_PHASE_ENTRANCE;
     m_Elis.status.frame = 0;
     m_Elis.status.hp = 14;
@@ -706,7 +706,7 @@ static bool M_Entrance(const ELIS_ASSETS *const assets, const PTN *const miko)
         m_Elis.entrance_stage = 0;
         m_Elis.entrance_angle = 0;
         m_Elis.hit.frame = 0;
-        m_Elis.boss_palette = g_Palette->saved;
+        m_Elis.boss_palette = g_Colors->saved;
         M_Snap(assets, miko);
     }
     if (m_Elis.entrance_waiting) {

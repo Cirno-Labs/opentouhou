@@ -1,8 +1,8 @@
 #pragma once
 
 #include "th01/assets/loaders/saves.h"
+#include "th01/display/colors.h"
 #include "th01/display/draw.h"
-#include "th01/display/palette.h"
 #include "th01/input.h"
 #include "th01/wait.h"
 

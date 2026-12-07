@@ -2,7 +2,7 @@
 #include "th01/bosses/boss.h"
 #include "th01/bosses/defeat.h"
 #include "th01/bosses/entity.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"
 #include "th01/hud_hp.h"
@@ -32,7 +32,7 @@ typedef struct {
     BOS animation;
     PTN missiles;
     PI_IMAGE background;
-    PALETTE palette;
+    COLORS palette;
     STAGE_GROUP next_group;
     MIMA_PILLARS pillars;
 } MIMA_ASSETS;
@@ -53,9 +53,9 @@ typedef struct {
     BOSS_ENTITY still;
     BOSS_ENTITY animation;
     BOSS_HIT hit;
-    PALETTE boss_palette;
-    PALETTE post_defeat;
-    PALETTE_FADE setup_fade;
+    COLORS boss_palette;
+    COLORS post_defeat;
+    COLORS_FADE setup_fade;
     VSYNC_WAIT setup_wait;
     BOSS_DEFEAT defeat;
     uint8_t background[128 * 160];
@@ -147,7 +147,7 @@ static RESULT M_LoadAssets(
     MUST(StageGroup_Load(vfs, 4, a, &loaded.next_group));
     MUST(M_LoadPillars(vfs, &loaded.pillars));
     MUST(M_ValidateAssets(&loaded));
-    Palette_Import(&loaded.palette, loaded.background.palette);
+    Colors_Import(&loaded.palette, loaded.background.palette);
     *out = loaded;
     return OK;
 }
@@ -170,12 +170,12 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Mima.still, 0, &assets->still)));
     ASSERT(Result_Ignore(
         BossEntity_Bind(&m_Mima.animation, 1, &assets->animation)));
-    Palette_Set(&assets->palette);
-    m_Mima.post_defeat = g_Palette->saved;
-    m_Mima.boss_palette = g_Palette->saved;
+    Colors_Set(&assets->palette);
+    m_Mima.post_defeat = g_Colors->saved;
+    m_Mima.boss_palette = g_Colors->saved;
     m_Mima.still.image = 0;
     m_Mima.animation.image = 1;
-    Palette_BeginFade(&m_Mima.setup_fade, PALETTE_FADE_WHITE_IN);
+    Colors_BeginFade(&m_Mima.setup_fade, COLORS_FADE_WHITE_IN);
     Wait_BeginEdge(&m_Mima.setup_wait);
     m_Mima.setup_active = true;
     m_Mima.finished = false;
@@ -189,7 +189,7 @@ static bool M_ResumeSetup(const void *const data, const BOSS_CONTEXT *const ctx)
     if (!Wait_EdgeReady(&m_Mima.setup_wait)) {
         return false;
     }
-    Palette_FadeStep(&m_Mima.setup_fade);
+    Colors_FadeStep(&m_Mima.setup_fade);
     if (m_Mima.setup_fade.remaining != 0) {
         Wait_BeginEdge(&m_Mima.setup_wait);
         return false;
@@ -204,7 +204,7 @@ static bool M_ResumeSetup(const void *const data, const BOSS_CONTEXT *const ctx)
     HudHp_Begin(2, 6);
     Particles_Init();
     Missiles_Reset();
-    Palette_SetStage(&g_Palette->saved);
+    Colors_SetStage(&g_Colors->saved);
     m_Mima.setup_active = false;
     return true;
 }
@@ -589,15 +589,15 @@ static void M_Hop(const MIMA_ASSETS *const assets, const PTN *const miko)
     }
     if (m_Mima.hop >= 4) {
         M_PutStill(assets, miko);
-        Palette_Set(g_StagePalette);
+        Colors_Set(g_StageColors);
         m_Mima.hop = 255;
         m_Mima.direction = (uint8_t)(1 - m_Mima.direction);
         m_Mima.meteor_active = true;
         m_Mima.status.frame = 0;
     } else {
         for (int32_t i = 0; i < 16; i++) {
-            const int8_t *const color = g_Palette->saved.colors[i];
-            Palette_SetColor(i, color[0] - 4, color[1] - 4, color[2] - 4);
+            const int8_t *const color = g_Colors->saved.colors[i];
+            Colors_SetColor(i, color[0] - 4, color[1] - 4, color[2] - 4);
         }
         m_Mima.hop++;
         m_Mima.status.frame = 1;
@@ -860,8 +860,8 @@ static bool M_Entrance(const MIMA_ASSETS *const assets, const PTN *const miko)
             m_Mima.status.phase = MIMA_PHASE_FIRST;
             m_Mima.pattern = 0;
             m_Mima.hp_bar_filled = false;
-            Palette_SetStage(&g_Palette->saved);
-            m_Mima.boss_palette = g_Palette->saved;
+            Colors_SetStage(&g_Colors->saved);
+            m_Mima.boss_palette = g_Colors->saved;
             M_InitHop(assets, miko);
             m_Mima.entrance_active = false;
             return true;

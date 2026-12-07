@@ -51,7 +51,7 @@ th01_lib = static_library(
   'assets/loaders/title.c',
   'gameplay.c',
   'display/video.c',
-  'display/palette.c',
+  'display/colors.c',
   'display/text.c',
   'display/draw.c',
   'assets/loaders/pictures.c',

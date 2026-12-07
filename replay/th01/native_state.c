@@ -3,7 +3,7 @@
 #include "replay/harness/state.h"
 #include "th01/audio.h"
 #include "th01/bosses/boss.h"
-#include "th01/display/palette.h"
+#include "th01/display/colors.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
 #include "th01/scene.h"
