@@ -219,7 +219,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             return OK;
         case GAME_OVER_RELEASE_POLL:
         case GAME_OVER_PRESS_POLL:
-            Input_Reset(sample);
+            Input_KeepSample(sample);
             m_GameOver.phase = m_GameOver.phase == GAME_OVER_RELEASE_POLL
                 ? GAME_OVER_RELEASE_SENSE
                 : GAME_OVER_PRESS_SENSE;
@@ -239,7 +239,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 Transition_ClearText();
                 M_Menu();
                 if (m_GameOver.phase == GAME_OVER_MENU) {
-                    Input_Reset(sample);
+                    Input_KeepSample(sample);
                 }
             }
             break;
@@ -268,7 +268,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 }
                 M_FinalOut();
             } else {
-                Input_Reset(sample);
+                Input_KeepSample(sample);
                 M_Delay();
                 return OK;
             }

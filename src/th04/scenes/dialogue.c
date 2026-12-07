@@ -105,7 +105,7 @@ static void M_Boxes(void)
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const DIALOGUE_PHASE phase)
 {
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     Wait_Delay(&m_Dialogue.wait, 1);
     m_Dialogue.phase = phase;
 }
@@ -195,7 +195,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     const DIALOGUE_COMMAND *const command =
         &m_Dialogue.script->commands[m_Dialogue.cursor];
     if (command->poll) {
-        Input_Reset(sample);
+        Input_KeepSample(sample);
     }
     m_Dialogue.cursor++;
     m_Dialogue.command = command;

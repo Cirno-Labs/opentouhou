@@ -567,7 +567,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (!Wait_Ready(&m_Gameplay.wait)) {
                 return OK;
             }
-            Input_Reset(sample);
+            Input_KeepSample(sample);
             m_Gameplay.phase = GAMEPLAY_FRAME_START;
             break;
         case GAMEPLAY_FRAME_START:
@@ -576,7 +576,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 if (g_Input->actions == 0) {
                     const DEMO_DATA *const demo =
                         &m_Gameplay.assets->demos[g_Session->demo - 1];
-                    Input_Set((INPUT_FRAME) {
+                    Input_Keep(&(INPUT_FRAME) {
                         .actions = demo->actions[m_Gameplay.frame],
                         .focus = demo->focus[m_Gameplay.frame] != 0,
                     });
@@ -685,7 +685,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         }
         case GAMEPLAY_DRAW:
             MUST(M_Draw());
-            Input_Reset(sample);
+            Input_KeepSample(sample);
             m_Gameplay.slow_frames += Wait_Frames() >= m_Gameplay.slowdown;
             m_Gameplay.total_frames++;
             m_Gameplay.phase = GAMEPLAY_FRAME_WAIT;

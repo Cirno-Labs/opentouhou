@@ -17,7 +17,7 @@ TEST(diagonals_use_th04_bits_without_normalizing_directions)
 TEST(action_latch_accumulates_but_focus_is_a_fresh_sample)
 {
     INPUT_SAMPLE sample = { .shot = true, .focus = true };
-    Input_Reset(&sample);
+    Input_KeepSample(&sample);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_SHOT);
     CHECK(g_Input->focus);
     sample.shot = sample.focus = false;
@@ -26,7 +26,7 @@ TEST(action_latch_accumulates_but_focus_is_a_fresh_sample)
     CHECK_EQ_INT(g_Input->actions, 0x4030);
     CHECK(!g_Input->focus);
     sample.bomb = sample.q = false;
-    Input_Reset(&sample);
+    Input_KeepSample(&sample);
     CHECK_EQ_INT(g_Input->actions, 0);
     CHECK(!g_Input->focus);
 }

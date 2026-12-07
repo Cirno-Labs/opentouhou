@@ -306,7 +306,7 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
         CHECK(Gameplay_GetPatterns()[144].bank == nullptr);
         CHECK_EQ_INT(Boss_GetPhase(), 0);
         Background_SetSpeed(0);
-        Input_Set((INPUT_FRAME) { .focus = g_Input->focus });
+        Input_Keep(&(INPUT_FRAME) { .focus = g_Input->focus });
         M_ResumePause(false);
         const INPUT_SAMPLE released = {};
         for (size_t i = 0; i < 10; i++) {
@@ -422,7 +422,7 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
         events = M_Update(&pause);
     }
     CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
-    Input_Set((INPUT_FRAME) { .focus = g_Input->focus });
+    Input_Keep(&(INPUT_FRAME) { .focus = g_Input->focus });
     M_ResumePause(false);
     Player_SetInvincibility(0);
     Player_MarkHit();
@@ -457,7 +457,7 @@ TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
         events = M_Update(&pause);
     }
     CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
-    Input_Set((INPUT_FRAME) { .focus = g_Input->focus });
+    Input_Keep(&(INPUT_FRAME) { .focus = g_Input->focus });
     M_ResumePause(false);
     SHOT_TAIL_VALUES tail = {
         .mask_color = 7,

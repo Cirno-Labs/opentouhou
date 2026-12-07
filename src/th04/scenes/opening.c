@@ -167,7 +167,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         }
         case OPENING_MENU:
-            Input_Reset(sample);
+            Input_KeepSample(sample);
             return M_Menu();
         case OPENING_WAIT:
             if (!Wait_Ready(&m_Opening.wait)) {

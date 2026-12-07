@@ -75,7 +75,7 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
             break;
         case CONGRATULATIONS_RELEASE_POLL:
         case CONGRATULATIONS_PRESS_POLL:
-            Input_Reset(sample);
+            Input_KeepSample(sample);
             m_Congratulations.phase =
                 m_Congratulations.phase == CONGRATULATIONS_RELEASE_POLL
                 ? CONGRATULATIONS_RELEASE_SENSE

@@ -737,7 +737,7 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
             CHECK(M_Tick(&sample));
             FakeGameplay_Request(GAMEPLAY_RETURN_OPENING);
         }
-        Input_Set((INPUT_FRAME) {
+        Input_Keep(&(INPUT_FRAME) {
             .actions = GAME_KEY_OK | GAME_KEY_LEFT,
             .focus = true,
         });

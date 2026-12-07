@@ -104,7 +104,7 @@ RESULT Opening_Begin(const OPENING_ASSETS *assets)
     m_AudioStarted = true;
     FAIL_IF(m_Failure == FAKE_OPENING_BEGIN, "Synthetic opening begin failure");
     const INPUT_SAMPLE held = { .bomb = true };
-    Input_Reset(&held);
+    Input_KeepSample(&held);
     return OK;
 }
 

@@ -151,7 +151,7 @@ static void M_Draw(const INPUT_SAMPLE *const sample)
     }
     Draw_Picture(&m_Logo.assets->picture, 0, 0, UINT16_MAX);
     M_UpdatePyros();
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     m_Logo.phase = LOGO_WAIT;
 }
 
@@ -165,7 +165,7 @@ static void M_Ready(const INPUT_SAMPLE *const sample)
     }
     Video_AccessPage(1);
     Video_ShowPage(0);
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     m_Logo.phase = LOGO_DRAW;
 }
 

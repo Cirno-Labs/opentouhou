@@ -42,7 +42,7 @@ static void M_Prepare(const uint16_t inherited)
     Text_InitRam();
     Wait_BeginApplication();
     Wait_BeginProgram();
-    Input_Set((INPUT_FRAME) { .actions = inherited });
+    Input_Keep(&(INPUT_FRAME) { .actions = inherited });
     Pause_Begin(&m_Assets);
 }
 
@@ -147,7 +147,7 @@ TEST(cancel_precedes_confirmation_and_a_released_latch_finishes_without_delay)
 {
     M_Prepare(0);
     M_StartPress();
-    Input_Set((INPUT_FRAME) {
+    Input_Keep(&(INPUT_FRAME) {
         .actions = GAME_KEY_DOWN | GAME_KEY_CANCEL | GAME_KEY_SHOT,
         .focus = true,
     });
@@ -236,7 +236,7 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
         Wait_VSync();
         g_ScenePause.update();
         if (quit == 0) {
-            Input_Set((INPUT_FRAME) {
+            Input_Keep(&(INPUT_FRAME) {
                 .actions = GAME_KEY_DOWN | GAME_KEY_CANCEL | GAME_KEY_SHOT,
                 .focus = true,
             });

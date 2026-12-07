@@ -132,7 +132,7 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
 {
     LOGO_ASSETS assets;
     M_Load(&assets);
-    Input_Set((INPUT_FRAME) { .actions = GAME_KEY_Q, .focus = true });
+    Input_Keep(&(INPUT_FRAME) { .actions = GAME_KEY_Q, .focus = true });
     INPUT_SAMPLE sample = {};
     TestWait_SetCount1(9);
     CHECK(Result_Ignore(Logo_Begin(&assets)));
@@ -235,7 +235,7 @@ TEST(failed_logo_song_needs_end_and_can_restart)
 {
     LOGO_ASSETS assets;
     M_Load(&assets);
-    Input_Set((INPUT_FRAME) { .actions = GAME_KEY_OK });
+    Input_Keep(&(INPUT_FRAME) { .actions = GAME_KEY_OK });
     m_FailSong = true;
     CHECK(!Result_Ignore(Logo_Begin(&assets)));
     CHECK_EQ_INT(m_Loads, 1);
