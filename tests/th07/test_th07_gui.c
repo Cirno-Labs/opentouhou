@@ -7,8 +7,8 @@
 #include "tests/th07/th07_gui_setup.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
+#include "th07/data.h"
 #include "th07/enemy.h"
-#include "th07/files.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/playfield.h"
@@ -508,7 +508,8 @@ TEST(the_spell_card_name_places_its_portrait_by_width)
 static void M_AddAttempts(const int32_t count)
 {
     for (int32_t i = 0; i < count; i++) {
-        Progress_AddSpellCardAttempt(g_Enemies->spell_card.index, "Moon Sign");
+        Progress_AddSpellCardAttempt(
+            g_EnemyPool->spell_card.index, "Moon Sign");
     }
 }
 
@@ -520,7 +521,7 @@ TEST(the_spell_score_draws_its_digits_by_sprite_data)
     CHECK(g_Gui->banners.spell_name.shown);
     M_AddAttempts(5);
     for (int32_t i = 0; i < 12; i++) {
-        Progress_AddSpellCardCapture(g_Enemies->spell_card.index, 0);
+        Progress_AddSpellCardCapture(g_EnemyPool->spell_card.index, 0);
     }
     CHECK(g_GuiDraw->spell_score_bar.pos.x == 200.0f);
     const ANM_VM *const digit = &g_GuiDraw->spell_score_digit;

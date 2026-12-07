@@ -1,7 +1,7 @@
-#include "th07/bullet.h"
-#include "th07/effect.h"
+#include "th07/bullet_pool.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy/ecl/vm.h"
-#include "th07/enemy/manager.h"
+#include "th07/enemy/pool.h"
 #include "th07/game_time.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
@@ -48,7 +48,7 @@ static int32_t M_Difficulty(void)
 static void M_WarpToBoss(ENEMY *const enemy, const int32_t arg)
 {
     ASSERT(arg >= 0 && arg < ENEMY_BOSS_COUNT);
-    const ENEMY *const boss = g_Enemies->bosses[arg];
+    const ENEMY *const boss = g_EnemyPool->bosses[arg];
     ASSERT(boss != nullptr);
     enemy->move.pos = boss->move.pos;
     enemy->move.velocity = boss->move.velocity;
@@ -60,7 +60,7 @@ static void M_SpinBullets(ENEMY *const enemy, const int32_t arg)
 {
     ScreenEffect_Shake(30, 12, 0);
     ScreenEffect_Flash(4, 3, COLOR_ARGB(0x80, 0xff, 0xcf, 0xcf));
-    Bullet_Spin(arg);
+    BulletPool_Spin(arg);
 }
 
 static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
@@ -88,9 +88,9 @@ static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
         break;
     }
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (!M_IsLive(bullet) || bullet->sprites.flying.sprite_data == nullptr
             || bullet->color != 2) {
             continue;
@@ -110,7 +110,7 @@ static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
         shooter.rows = 1;
         shooter.flags = BULLET_FLAG_SPAWN_1;
         shooter.aim = BULLET_AIM_RANDOM_ANGLE;
-        Bullet_SetShooterCommand(
+        BulletPool_SetShooterCommand(
             &shooter, 0,
             (BULLET_COMMAND) {
                 .args = {
@@ -120,7 +120,7 @@ static void M_FansFromNearBullets(ENEMY *const enemy, const int32_t arg)
                 .frames = 180,
                 .flag = BULLET_FLAG_ACCELERATE,
             });
-        Bullet_FirePattern(&shooter);
+        BulletPool_FirePattern(&shooter);
         Bullet_Free(bullet);
     }
 }
@@ -129,13 +129,13 @@ static void M_TallBulletToEffect(ENEMY *const enemy, const int32_t arg)
 {
     enemy->script.state.vars.floats[0] = -999.0f;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (!M_IsLive(bullet) || !(M_Height(bullet) >= M_TALL_HEIGHT)) {
             continue;
         }
         enemy->script.state.vars.floats[0] = bullet->pos.x;
         enemy->script.state.vars.floats[1] = bullet->pos.y;
-        Effect_Spawn(EFFECT_EXPLOSION_LARGE, bullet->pos, 1, COLOR_WHITE);
+        EffectPool_Spawn(EFFECT_EXPLOSION_LARGE, bullet->pos, 1, COLOR_WHITE);
         Bullet_Free(bullet);
         break;
     }
@@ -143,7 +143,7 @@ static void M_TallBulletToEffect(ENEMY *const enemy, const int32_t arg)
 
 static void M_CopyBossCircle(ENEMY *const enemy, const int32_t arg)
 {
-    const ENEMY *const boss = g_Enemies->bosses[0];
+    const ENEMY *const boss = g_EnemyPool->bosses[0];
     ASSERT(boss != nullptr);
     enemy->move.start = boss->move.pos;
     enemy->move.circle.radius = boss->move.circle.radius;
@@ -153,10 +153,10 @@ static void M_CopyBossCircle(ENEMY *const enemy, const int32_t arg)
 static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
 {
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     const bool lunatic = M_Difficulty() == 3;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (!M_IsLive(bullet) || bullet->sprites.flying.sprite_data == nullptr
             || !(
                 (arg == 0 && bullet->color == 6)
@@ -178,7 +178,7 @@ static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
         }
         shooter.rows = 1;
         shooter.flags = BULLET_FLAG_SPAWN_1;
-        Bullet_SetShooterCommand(
+        BulletPool_SetShooterCommand(
             &shooter, 0,
             (BULLET_COMMAND) {
                 .frames = 130,
@@ -198,7 +198,7 @@ static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
             shooter.color = 10;
         }
         shooter.aim = BULLET_AIM_FAN;
-        Bullet_FirePattern(&shooter);
+        BulletPool_FirePattern(&shooter);
         shooter.angle2 = 1.0471976f;
         if (arg == 0) {
             shooter.flags = BULLET_FLAG_STAY_OUTSIDE;
@@ -209,40 +209,40 @@ static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
         }
         shooter.speed1 = bullet->speed * 0.7f;
         shooter.columns = 2;
-        Bullet_FirePattern(&shooter);
+        BulletPool_FirePattern(&shooter);
         shooter.speed1 = bullet->speed * 0.85f;
         shooter.columns = 1;
-        Bullet_FirePattern(&shooter);
+        BulletPool_FirePattern(&shooter);
         Bullet_Free(bullet);
     }
 }
 
 static void M_TurnAtLaserEdges(ENEMY *const enemy, const int32_t arg)
 {
-    Bullet_TurnAtLaserEdges(enemy->callbacks.timer.current);
+    BulletPool_TurnAtLaserEdges(enemy->callbacks.timer.current);
 }
 
 static void M_DeflectOffLasers(ENEMY *const enemy, const int32_t arg)
 {
-    Bullet_DeflectOffLasers(enemy->callbacks.timer.current);
+    BulletPool_DeflectOffLasers(enemy->callbacks.timer.current);
 }
 
 static void M_StartPetalsFalling(ENEMY *const enemy, const int32_t arg)
 {
     ScreenEffect_Shake(80, 8, 0);
-    Effect_StartPetalsFalling();
+    EffectPool_StartPetalsFalling();
 }
 
 static void M_SlowDown(ENEMY *const enemy, const int32_t arg)
 {
     GameTime_SlowDown(1.0f / (float)arg);
     Stage_InterruptSpellBackgrounds(2);
-    Bullet_SlowDown();
+    BulletPool_SlowDown();
 }
 
 static void M_EndSlowDown(ENEMY *const enemy, const int32_t arg)
 {
-    Bullet_EndSlowDown();
+    BulletPool_EndSlowDown();
     // The original sets a flag of the app for a speed 1 / arg below 1,
     // which no script asks for.
     ASSERT(arg == 0 || arg == 1);
@@ -287,21 +287,21 @@ static void M_Burst(
         shooter->flags =
             alternate_spawn && (j & 1) != 0 ? BULLET_FLAG_SPAWN_1 : 0;
         shooter->aim = BULLET_AIM_FAN;
-        Bullet_SetShooterCommand(
+        BulletPool_SetShooterCommand(
             shooter, 0,
             (BULLET_COMMAND) {
                 .args = { Random_F32() * 0.008f + 0.01f, 0.0f },
                 .frames = 100,
                 .flag = BULLET_FLAG_CURVE,
             });
-        Bullet_FirePattern(shooter);
+        BulletPool_FirePattern(shooter);
     }
 }
 
 static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
 {
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     ScreenEffect_Flash(8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff));
     const int32_t difficulty = M_Difficulty();
     const int32_t count = difficulty == DIFFICULTY_EASY //
@@ -313,7 +313,7 @@ static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
                 : 25;
     const float reach = difficulty < DIFFICULTY_HARD ? 64.0f : 48.0f;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (bullet->state == BULLET_FREE) {
             continue;
         }
@@ -328,13 +328,13 @@ static void M_BurstTallBullets(ENEMY *const enemy, const int32_t arg)
 
 static void M_TurnBulletsBelow(ENEMY *const enemy, const int32_t arg)
 {
-    Bullet_TurnBelow(enemy->move.pos);
+    BulletPool_TurnBelow(enemy->move.pos);
 }
 
 static void M_AimTurnedBullets(ENEMY *const enemy, const int32_t arg)
 {
     ScreenEffect_Flash(16, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff));
-    Bullet_AimTurned();
+    BulletPool_AimTurned();
 }
 
 static bool M_IsUnturnedSprite(const BULLET *const bullet)
@@ -347,9 +347,9 @@ static bool M_IsUnturnedSprite(const BULLET *const bullet)
 static void M_FireBackFromUnturned(ENEMY *const enemy, const int32_t arg)
 {
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (bullet->state == BULLET_FREE || bullet->pattern_state != 0
             || !M_IsUnturnedSprite(bullet)) {
             continue;
@@ -364,7 +364,7 @@ static void M_FireBackFromUnturned(ENEMY *const enemy, const int32_t arg)
         shooter.rows = 1;
         shooter.flags = BULLET_FLAG_SPAWN_1;
         shooter.aim = BULLET_AIM_FAN;
-        Bullet_FirePattern(&shooter);
+        BulletPool_FirePattern(&shooter);
     }
 }
 
@@ -375,7 +375,7 @@ static void M_BulletsToEnemies(ENEMY *const enemy, const int32_t arg)
     float theta = -MATH_PI;
     ScreenEffect_Flash(12, 1, COLOR_ARGB(0x80, 0xcf, 0xcf, 0xff));
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (bullet->state == BULLET_FREE) {
             continue;
         }
@@ -384,7 +384,7 @@ static void M_BulletsToEnemies(ENEMY *const enemy, const int32_t arg)
             vars.floats[0] = bullet->angle;
             vars.floats[7] = theta;
             theta += M_QUARTER_PI;
-            Enemy_SpawnWithVars(sub, bullet->pos, 1, -2, 10, &vars);
+            EnemyPool_SpawnWithVars(sub, bullet->pos, 1, -2, 10, &vars);
             Bullet_Free(bullet);
         } else if (M_IsUnturnedSprite(bullet)) {
             Bullet_Free(bullet);
@@ -396,7 +396,7 @@ static void M_CountUnturned(ENEMY *const enemy, const int32_t arg)
 {
     enemy->script.state.vars.ints[0] = 0;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (bullet->state != BULLET_FREE && bullet->pattern_state == 0
             && bullet->sprites.flying.sprite == M_UNTURNED_SPRITE) {
             enemy->script.state.vars.ints[0]++;
@@ -412,11 +412,11 @@ static void M_PlayBossMusic(ENEMY *const enemy, const int32_t arg)
 static void M_BurstTallBulletsFixed(ENEMY *const enemy, const int32_t arg)
 {
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     const float reach = M_Difficulty() == 2 ? 128.0f : 180.0f;
     ScreenEffect_Flash(8, 1, COLOR_ARGB(0x50, 0xcf, 0xcf, 0xff));
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (bullet->state == BULLET_FREE) {
             continue;
         }
@@ -436,9 +436,9 @@ static void M_FireFromTall(
     const int16_t columns, const int32_t turn_frames, const float turn_speed)
 {
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_Bullets->bullets[i];
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
         if (bullet->state == BULLET_FREE
             || !(
                 (bullet->running & BULLET_FLAG_TURN) == 0
@@ -458,7 +458,7 @@ static void M_FireFromTall(
         shooter.aim = BULLET_AIM_RING;
         shooter.bullet_sound = 0x19;
         if (variant != 0) {
-            Bullet_SetShooterCommand(
+            BulletPool_SetShooterCommand(
                 &shooter, 0,
                 (BULLET_COMMAND) {
                     .args = { 0.0f, turn_speed },
@@ -467,7 +467,7 @@ static void M_FireFromTall(
                     .flag = BULLET_FLAG_TURN_AT_PLAYER,
                 });
         }
-        Bullet_FirePattern(&shooter);
+        BulletPool_FirePattern(&shooter);
     }
 }
 

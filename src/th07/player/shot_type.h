@@ -104,7 +104,7 @@ typedef struct {
 // *out is then empty.
 RESULT Player_ReadShotType(READER *reader, SHOT_TYPE *out);
 
-// Reads the shot type file at path through th07/files.
+// Reads the shot type file at path through th07/data.
 RESULT Player_LoadShotType(const char *path, SHOT_TYPE *out);
 
 // Frees the tables of shot_type and leaves it empty.

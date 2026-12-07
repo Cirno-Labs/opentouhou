@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th07/anm.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/player/shot_type.h"
 #include "th07/player/shots.h"
 

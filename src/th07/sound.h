@@ -26,7 +26,7 @@
 // neither is ported. g_Settings->music off starts, stops, fades, pauses and
 // resumes no music.
 //
-// The music is thbgm.dat, a 16-byte header that th07/files checks and
+// The music is thbgm.dat, a 16-byte header that th07/data checks and
 // then the raw PCM of every track, and bgm/thbgm.fmt, the list of the
 // tracks in it.
 //

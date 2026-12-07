@@ -1,7 +1,7 @@
-#include "th07/bullet.h"
+#include "th07/bullet_pool.h"
 #include "th07/enemy/ecl/vars.h"
-#include "th07/enemy/manager.h"
-#include "th07/item.h"
+#include "th07/enemy/pool.h"
+#include "th07/item_pool.h"
 #include "th07/player.h"
 
 #include "core/base/assert.h"
@@ -39,7 +39,7 @@ ECL_STEP EnemyEcl_Fire(
         EnemyEcl_GetFloatOperand(enemy, instr, instr->args[6].f, 0x80);
     shooter->speed2 =
         EnemyEcl_GetFloatOperand(enemy, instr, instr->args[4].f, 0x20);
-    if (g_Enemies->spell_card.state == ENEMY_SPELL_NONE) {
+    if (g_EnemyPool->spell_card.state == ENEMY_SPELL_NONE) {
         const int32_t extra_columns = EnemyEcl_LerpRank(
             enemy->shots.rank_columns_low, enemy->shots.rank_columns_high);
         shooter->columns = (int16_t)(shooter->columns + extra_columns);
@@ -71,7 +71,7 @@ ECL_STEP EnemyEcl_Fire(
     shooter->color = (int16_t)EnemyEcl_GetIntOperand(
         enemy, instr, EnemyEcl_GetArgShort(instr, 1), 2);
     if (!enemy->flags.hold_fire) {
-        Bullet_FirePattern(shooter);
+        BulletPool_FirePattern(shooter);
     }
     return ECL_STEP_NEXT;
 }
@@ -104,7 +104,8 @@ ECL_STEP EnemyEcl_SpawnLaser(
     shooter->aim = instr->opcode == ECL_OP_LASER_AT_PLAYER
         ? BULLET_AIM_FAN_AT_PLAYER
         : BULLET_AIM_FAN;
-    *M_GetLaser(enemy, enemy->shots.laser_index) = Bullet_SpawnLaser(shooter);
+    *M_GetLaser(enemy, enemy->shots.laser_index) =
+        BulletPool_SpawnLaser(shooter);
     return ECL_STEP_NEXT;
 }
 
@@ -158,7 +159,7 @@ ECL_STEP EnemyEcl_FireAgain(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->shots.shooter.pos = Vec3_Add(enemy->move.pos, enemy->shots.offset);
-    Bullet_FirePattern(&enemy->shots.shooter);
+    BulletPool_FirePattern(&enemy->shots.shooter);
     return ECL_STEP_NEXT;
 }
 
@@ -174,24 +175,24 @@ ECL_STEP EnemyEcl_SetShotOffset(
 ECL_STEP EnemyEcl_ClearBullets(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const BULLET_DROPS drops = Bullet_ClearAllToItems();
-    Item_SpawnDrops(drops.drops, drops.count);
+    const BULLET_DROPS drops = BulletPool_ClearAllToItems();
+    ItemPool_SpawnDrops(drops.drops, drops.count);
     return ECL_STEP_NEXT;
 }
 
 ECL_STEP EnemyEcl_DeleteBullets(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Bullet_ClearAll();
+    BulletPool_ClearAll();
     return ECL_STEP_NEXT;
 }
 
 ECL_STEP EnemyEcl_ClearBulletsInCircle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    const BULLET_DROPS drops = Bullet_ClearCircleToItems(
+    const BULLET_DROPS drops = BulletPool_ClearCircleToItems(
         enemy->move.pos, EnemyEcl_GetFloatArg(enemy, instr, 0));
-    Item_SpawnDrops(drops.drops, drops.count);
+    ItemPool_SpawnDrops(drops.drops, drops.count);
     return ECL_STEP_NEXT;
 }
 

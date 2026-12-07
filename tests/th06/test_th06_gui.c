@@ -9,7 +9,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/files.h"
+#include "th06/data.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/playfield.h"
@@ -338,7 +338,7 @@ static void M_SetupPatched(const char *const case_name, const char *const diff)
         LOG_LEVEL_ERROR));
     Mem_Free(patches);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Files_SetPatches(m_Patches);
+    Data_SetPatches(m_Patches);
     Anm_Init(&g_HeapAllocator);
     Ascii_Reset();
     Chain_Init();
@@ -1330,7 +1330,7 @@ static void M_SetupTextImages(
         LOG_LEVEL_ERROR));
     Mem_Free(patches);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Files_SetPatches(m_Patches);
+    Data_SetPatches(m_Patches);
     Translation_Init(m_Patches, &g_TranslationGame);
     Anm_Init(&g_HeapAllocator);
     TestFonts_UseBuiltin();
@@ -1873,7 +1873,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
         LOG_LEVEL_ERROR));
     Mem_Free(patches);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Files_SetPatches(m_Patches);
+    Data_SetPatches(m_Patches);
     Translation_Init(m_Patches, &g_TranslationGame);
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);

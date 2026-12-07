@@ -1,15 +1,15 @@
 #include "th07/gui/state.h"
 
 #include "th07/anm.h"
-#include "th07/bullet.h"
+#include "th07/bullet_pool.h"
 #include "th07/buttons.h"
+#include "th07/data.h"
 #include "th07/enemy.h"
-#include "th07/files.h"
 #include "th07/game_time.h"
 #include "th07/gui/draw.h"
 #include "th07/gui/state.h"
 #include "th07/gui/text_image.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/player.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
@@ -409,7 +409,7 @@ static void M_RunMsg(GUI_RESULT *const result)
         Player_EndBorder();
     }
     if (g_Player->state.value != PLAYER_DYING) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
     }
     switch (M_RunInstrs(result)) {
     case M_RUN_ENDED:
@@ -486,8 +486,7 @@ static void M_PatchMsg(const char *const path)
 {
     ARENA arena;
     Arena_Create(&arena, "dialogue jdiff", M_DIFF_ARENA_CAPACITY);
-    const JSON_VALUE *const diff =
-        Files_LoadDiff(path, Arena_Allocator(&arena));
+    const JSON_VALUE *const diff = Data_LoadDiff(path, Arena_Allocator(&arena));
     ScriptDiff_ApplyMsg(
         m_Msg.scripts, m_Msg.count, diff,
         (MSG_DIFF_FORMAT) {
@@ -661,10 +660,10 @@ void Gui_StartMsg(const int32_t index)
         m_Gui.msg.lines[i].script_index = -1;
     }
     m_Gui.msg.skippable = true;
-    const BULLET_DROPS drops = Bullet_ClearAllToItems();
-    Item_SpawnDrops(drops.drops, drops.count);
-    Enemy_ClearForBonus(0, 0);
-    Item_CollectAll();
+    const BULLET_DROPS drops = BulletPool_ClearAllToItems();
+    ItemPool_SpawnDrops(drops.drops, drops.count);
+    EnemyPool_ClearForBonus(0, 0);
+    ItemPool_CollectAll();
     if (index % 10 != 0) {
         return;
     }
@@ -676,11 +675,11 @@ void Gui_StartMsg(const int32_t index)
     case STAGE_6:
     case STAGE_PHANTASM:
         Stage_UseSpellBackgrounds(2, g_Stage->spell_background.count);
-        Bullet_ClearToBossStars();
+        BulletPool_ClearToBossStars();
         break;
     case STAGE_EXTRA:
         Stage_UseSpellBackgrounds(1, 2);
-        Bullet_ClearToBossStars();
+        BulletPool_ClearToBossStars();
         break;
     default:
         break;

@@ -1,9 +1,9 @@
 #include "th06/enemy/ecl/vm.h"
 
 #include "th06/anm.h"
-#include "th06/bullet.h"
+#include "th06/bullet_pool.h"
 #include "th06/enemy/ecl/vars.h"
-#include "th06/enemy/manager.h"
+#include "th06/enemy/pool.h"
 #include "th06/session.h"
 #include "th06/stage.h"
 
@@ -371,7 +371,7 @@ restart:
             if (enemy->shots.timer.current >= enemy->shots.interval) {
                 enemy->shots.shooter.pos =
                     Vec3_Add(enemy->move.pos, enemy->shots.offset);
-                Bullet_FirePattern(&enemy->shots.shooter);
+                BulletPool_FirePattern(&enemy->shots.shooter);
                 Timer_Set(&enemy->shots.timer, 0);
             }
         }

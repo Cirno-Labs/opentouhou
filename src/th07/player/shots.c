@@ -2,7 +2,7 @@
 
 #include "th07/anm.h"
 #include "th07/bomb.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player/character.h"
@@ -404,7 +404,7 @@ static bool M_Hit(
             M_Linger(bullet, Random_F32() * 1.5707964f - 2.3561945f);
         }
         if (bullet->timer.current % 6 == 0) {
-            Effect_Spawn(M_EFFECT_SHOT_HIT, pos, 1, COLOR_WHITE);
+            EffectPool_Spawn(M_EFFECT_SHOT_HIT, pos, 1, COLOR_WHITE);
         }
         return false;
     case SHOT_HIT_SPARK:
@@ -412,7 +412,7 @@ static bool M_Hit(
         if (player->shots.hit_counter % M_SPARK_HITS == 0) {
             VEC3 at = pos;
             at.x = bullet->pos.x;
-            Effect_Spawn(M_EFFECT_SHOT_HIT, at, 1, COLOR_WHITE);
+            EffectPool_Spawn(M_EFFECT_SHOT_HIT, at, 1, COLOR_WHITE);
         }
         return false;
     default:
@@ -644,7 +644,7 @@ int32_t Player_CalcShotDamage(
         if (bullet->state == PLAYER_BULLET_FLYING) {
             Anm_StartScript(
                 &bullet->vm, bullet->vm.script_index + M_SCRIPT_HIT_OFFSET);
-            Effect_Spawn(M_EFFECT_SHOT_HIT, bullet->pos, 1, COLOR_WHITE);
+            EffectPool_Spawn(M_EFFECT_SHOT_HIT, bullet->pos, 1, COLOR_WHITE);
             bullet->pos.z = 0.1f;
         }
         bullet->state = PLAYER_BULLET_HIT;
@@ -658,7 +658,7 @@ int32_t Player_CalcShotDamage(
     for (int32_t i = 0; i < hits; i++) {
         player->shots.hit_counter++;
         if (player->shots.hit_counter % M_BOX_SPARK_HITS == 0) {
-            Effect_Spawn(EFFECT_BOMB_SPARK, pos, 1, COLOR_WHITE);
+            EffectPool_Spawn(EFFECT_BOMB_SPARK, pos, 1, COLOR_WHITE);
         }
     }
     if (hits > 0 && g_Bomb->running) {
@@ -680,7 +680,7 @@ int32_t Player_CalcShotDamage(
         box->damage_dealt += box->damage;
         player->shots.hit_counter++;
         if (player->shots.hit_counter % M_BOX_SPARK_HITS == 0) {
-            Effect_Spawn(M_EFFECT_SHOT_HIT, pos, 1, COLOR_WHITE);
+            EffectPool_Spawn(M_EFFECT_SHOT_HIT, pos, 1, COLOR_WHITE);
         }
         if (g_Bomb->running) {
             *hit_by_bomb = true;

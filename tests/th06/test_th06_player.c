@@ -6,14 +6,14 @@
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/bomb.h"
-#include "th06/bullet.h"
+#include "th06/bullet_pool.h"
 #include "th06/buttons.h"
-#include "th06/effect.h"
+#include "th06/data.h"
+#include "th06/effect_pool.h"
 #include "th06/enemy.h"
-#include "th06/files.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
-#include "th06/item.h"
+#include "th06/item_pool.h"
 #include "th06/player.h"
 #include "th06/playfield.h"
 #include "th06/scene.h"
@@ -39,10 +39,10 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
         Session_SetOutOfLives(true);
     }
     if (result.drop_items) {
-        Item_DropDeathItems(result.drop_pos, result.last_life);
+        ItemPool_DropDeathItems(result.drop_pos, result.last_life);
     }
     if (result.clear_bullets) {
-        Bullet_ClearAll();
+        BulletPool_ClearAll();
     }
     Player_UpdateMove();
     return CHAIN_CONTINUE;
@@ -916,7 +916,7 @@ TEST(a_bullet_on_the_hitbox_kills_the_player)
     CHECK_EQ_INT(g_Player->state.value, PLAYER_DYING);
     CHECK_EQ_INT(g_Player->state.timer.current, 0);
     CHECK_EQ_INT(g_Session->stats.deaths, 1);
-    CHECK(!g_Enemies->spell_card.capturable);
+    CHECK(!g_EnemyPool->spell_card.capturable);
     CHECK_EQ_INT(g_Player->shots.laser_timers[1].current, 2);
     CHECK_EQ_INT(fake_Effect.spawn_count, 2);
     CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
@@ -1114,8 +1114,8 @@ TEST(the_bomb_button_starts_a_bomb)
     CHECK_EQ_INT(g_Session->player.bombs, 2);
     CHECK_EQ_INT(g_Session->stats.bombs_used, 1);
     CHECK_EQ_INT(g_Session->rank.value, 18);
-    CHECK(!g_Enemies->spell_card.capturable);
-    CHECK(g_Enemies->spell_card.bombed);
+    CHECK(!g_EnemyPool->spell_card.capturable);
+    CHECK(g_EnemyPool->spell_card.bombed);
     M_Frame();
     CHECK_EQ_INT(fake_Bomb.update_count, 2);
     CHECK_EQ_INT(g_Session->player.bombs, 2);
@@ -1129,7 +1129,7 @@ TEST(a_bomb_outside_a_spell_card_clears_bombed)
     fake_Enemies.spell_card.bombed = true;
     M_SetButton(BUTTONS_MASK_bomb, true);
     M_Frame();
-    CHECK(!g_Enemies->spell_card.bombed);
+    CHECK(!g_EnemyPool->spell_card.bombed);
     M_Teardown();
 }
 

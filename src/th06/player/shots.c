@@ -2,7 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/bomb.h"
-#include "th06/effect.h"
+#include "th06/effect_pool.h"
 #include "th06/player/character.h"
 #include "th06/player/shot_type.h"
 #include "th06/playfield.h"
@@ -71,7 +71,7 @@ static void M_Weaken(PLAYER_BULLET *const bullet)
         break;
     }
     if (bullet->timer.current % 6 == 0) {
-        Effect_Spawn(M_EFFECT_SHOT_HIT, bullet->pos, 1, COLOR_WHITE);
+        EffectPool_Spawn(M_EFFECT_SHOT_HIT, bullet->pos, 1, COLOR_WHITE);
     }
 }
 
@@ -329,7 +329,8 @@ int32_t Player_CalcShotDamage(
             if (bullet->state == PLAYER_BULLET_FLYING) {
                 Anm_StartScript(
                     &bullet->vm, bullet->vm.script_index + M_SCRIPT_HIT_OFFSET);
-                Effect_Spawn(M_EFFECT_SHOT_HIT, bullet->pos, 1, COLOR_WHITE);
+                EffectPool_Spawn(
+                    M_EFFECT_SHOT_HIT, bullet->pos, 1, COLOR_WHITE);
                 bullet->pos.z = 0.1f;
             }
             bullet->state = PLAYER_BULLET_HIT;
@@ -340,7 +341,7 @@ int32_t Player_CalcShotDamage(
             if (player->shots.hit_counter % 8 == 0) {
                 VEC3 at = pos;
                 at.x = bullet->pos.x;
-                Effect_Spawn(M_EFFECT_SHOT_HIT, at, 1, COLOR_WHITE);
+                EffectPool_Spawn(M_EFFECT_SHOT_HIT, at, 1, COLOR_WHITE);
             }
         }
     }
@@ -349,7 +350,7 @@ int32_t Player_CalcShotDamage(
     for (int32_t i = 0; i < hits; i++) {
         player->shots.hit_counter++;
         if (player->shots.hit_counter % 4 == 0) {
-            Effect_Spawn(EFFECT_BOMB_SPARK, pos, 1, COLOR_WHITE);
+            EffectPool_Spawn(EFFECT_BOMB_SPARK, pos, 1, COLOR_WHITE);
         }
     }
     *hit_by_bomb = hits > 0 && g_Bomb->running;

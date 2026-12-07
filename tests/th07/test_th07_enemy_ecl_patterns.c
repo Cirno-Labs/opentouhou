@@ -3,8 +3,8 @@
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_play_setup.h"
 #include "th07/anm.h"
-#include "th07/bullet.h"
-#include "th07/effect.h"
+#include "th07/bullet_pool.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy.h"
 #include "th07/enemy/ecl/vm.h"
 #include "th07/game_time.h"
@@ -96,8 +96,8 @@ static void M_TearDown(void)
 // takes.
 static int32_t M_NextSlot(void)
 {
-    int32_t slot = g_Bullets->next_bullet;
-    while (g_Bullets->bullets[slot].state != BULLET_FREE) {
+    int32_t slot = g_BulletPool->next_bullet;
+    while (g_BulletPool->bullets[slot].state != BULLET_FREE) {
         slot = (slot + 1) % BULLET_COUNT;
     }
     return slot;
@@ -107,17 +107,17 @@ static int32_t M_NextSlot(void)
 // slots before it, then freeing them again.
 static void M_SkipTo(const int32_t slot)
 {
-    ASSERT(g_Bullets->bullets[slot].state == BULLET_FREE);
+    ASSERT(g_BulletPool->bullets[slot].state == BULLET_FREE);
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     shooter.columns = 1;
     shooter.rows = 1;
     shooter.aim = BULLET_AIM_FAN;
     const BULLET *filled[BULLET_COUNT];
     int32_t count = 0;
     while (M_NextSlot() != slot) {
-        filled[count++] = &g_Bullets->bullets[M_NextSlot()];
-        Bullet_FirePattern(&shooter);
+        filled[count++] = &g_BulletPool->bullets[M_NextSlot()];
+        BulletPool_FirePattern(&shooter);
     }
     for (int32_t i = 0; i < count; i++) {
         Bullet_Free(filled[i]);
@@ -135,8 +135,8 @@ static void M_Run(const ECL_FUNC func, const int32_t arg)
 static void M_FreeBullets(void)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        if (g_Bullets->bullets[i].state != BULLET_FREE) {
-            Bullet_Free(&g_Bullets->bullets[i]);
+        if (g_BulletPool->bullets[i].state != BULLET_FREE) {
+            Bullet_Free(&g_BulletPool->bullets[i]);
         }
     }
     m_NextFired = M_FIRED;
@@ -147,7 +147,7 @@ static BULLET_SHOOTER M_Shooter(
     const float angle)
 {
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     shooter.type = type;
     shooter.color = color;
     shooter.pos = pos;
@@ -163,8 +163,8 @@ static const BULLET *M_FireAt(
     const int32_t slot, const BULLET_SHOOTER *const shooter)
 {
     M_SkipTo(slot);
-    Bullet_FirePattern(shooter);
-    return &g_Bullets->bullets[slot];
+    BulletPool_FirePattern(shooter);
+    return &g_BulletPool->bullets[slot];
 }
 
 // Puts a 16 high bullet in slot, flying from pos at speed and angle 0.
@@ -235,7 +235,7 @@ static void M_FadeBullets(void)
 // bullets in that column that should stay unturned are added.
 static void M_MarkTurned(const BULLET *const bullet)
 {
-    Bullet_TurnBelow((VEC3) { bullet->pos.x, bullet->pos.y - 1.0f, 0.0f });
+    BulletPool_TurnBelow((VEC3) { bullet->pos.x, bullet->pos.y - 1.0f, 0.0f });
     CHECK_EQ_INT(bullet->pattern_state, 1);
 }
 
@@ -243,20 +243,20 @@ static void M_MarkTurned(const BULLET *const bullet)
 static void M_MarkAimed(const BULLET *const bullet)
 {
     M_MarkTurned(bullet);
-    Bullet_AimTurned();
+    BulletPool_AimTurned();
     CHECK_EQ_INT(bullet->pattern_state, 2);
 }
 
 static const BULLET *M_Fired(const int32_t n)
 {
-    return &g_Bullets->bullets[M_FIRED + n];
+    return &g_BulletPool->bullets[M_FIRED + n];
 }
 
 static int32_t M_FiredCount(void)
 {
     int32_t count = 0;
     for (int32_t i = M_FIRED; i < BULLET_COUNT; i++) {
-        if (g_Bullets->bullets[i].state != BULLET_FREE) {
+        if (g_BulletPool->bullets[i].state != BULLET_FREE) {
             count++;
         }
     }
@@ -303,14 +303,14 @@ static VEC3 M_Polar(const float angle, const float speed)
 static LASER *M_AddLaser(const VEC3 pos, const float angle, const float width)
 {
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     shooter.pos = pos;
     shooter.angle1 = angle;
     shooter.aim = BULLET_AIM_FAN;
     shooter.laser.start_offset = 10.0f;
     shooter.laser.end_offset = 110.0f;
     shooter.laser.width = width;
-    LASER *const laser = Bullet_SpawnLaser(&shooter);
+    LASER *const laser = BulletPool_SpawnLaser(&shooter);
     CHECK_EQ_INT(laser->state, LASER_FIRING);
     return laser;
 }
@@ -321,7 +321,7 @@ TEST(warp_to_boss_takes_its_position_velocity_and_angle)
     m_Boss.move.pos = (VEC3) { 1.0f, 2.0f, 3.0f };
     m_Boss.move.velocity = (VEC3) { 4.0f, 5.0f, 6.0f };
     m_Boss.move.angle = 0.5f;
-    Enemy_AssignBoss(2, &m_Boss);
+    EnemyPool_AssignBoss(2, &m_Boss);
     M_Run(ECL_FUNC_WARP_TO_BOSS, 2);
     CHECK(m_Enemy.move.pos.x == 1.0f && m_Enemy.move.pos.z == 3.0f);
     CHECK(m_Enemy.move.velocity.y == 5.0f);
@@ -347,9 +347,9 @@ TEST(spin_bullets_curves_each_unturned_bullet_by_its_color)
     const BULLET_COMMAND turn = turned->commands[0];
     // Runs the start fast command, which leaves command 1 next.
     BULLET_SHOOTER shooter = M_Shooter(M_SMALL_TYPE, 2, pos, 2.0f, 0.0f);
-    Bullet_SetShooterCommand(
+    BulletPool_SetShooterCommand(
         &shooter, 0, (BULLET_COMMAND) { .flag = BULLET_FLAG_START_FAST });
-    Bullet_SetShooterCommand(
+    BulletPool_SetShooterCommand(
         &shooter, 1, (BULLET_COMMAND) { .flag = BULLET_FLAG_TURN });
     const BULLET *const red = M_FireAt(0, &shooter);
     CHECK_EQ_INT(red->next_command, 1);
@@ -481,7 +481,7 @@ TEST(tall_bullet_to_effect_replaces_the_first_tall_bullet)
     const BULLET *const second = M_AddTall(3, 0, (VEC3) { 70.0f, 80.0f, 0.0f });
     // The effect goes into the slot after this one.
     EFFECT *const before =
-        Effect_Spawn(EFFECT_EXPLOSION, (VEC3) {}, 1, COLOR_WHITE);
+        EffectPool_Spawn(EFFECT_EXPLOSION, (VEC3) {}, 1, COLOR_WHITE);
     M_Run(ECL_FUNC_TALL_BULLET_TO_EFFECT, 0);
     CHECK(m_Enemy.script.state.vars.floats[0] == 50.0f);
     CHECK(m_Enemy.script.state.vars.floats[1] == 60.0f);
@@ -514,7 +514,7 @@ TEST(copy_boss_circle_takes_the_circle_of_boss_0)
     m_Boss.move.circle.radius = 40.0f;
     m_Boss.move.circle.angular_velocity = 0.25f;
     m_Boss.move.circle.angle = 1.0f;
-    Enemy_AssignBoss(0, &m_Boss);
+    EnemyPool_AssignBoss(0, &m_Boss);
     M_Run(ECL_FUNC_COPY_BOSS_CIRCLE, 0);
     CHECK(m_Enemy.move.start.x == 10.0f && m_Enemy.move.start.z == 30.0f);
     CHECK(m_Enemy.move.circle.radius == 40.0f);
@@ -600,7 +600,8 @@ TEST(turn_at_laser_edges_turns_the_bullets_on_a_laser)
     CHECK(inside->velocity.x == v.x && inside->velocity.y == v.y);
     CHECK_EQ_INT(inside->pattern_state, 10);
     CHECK_EQ_INT(
-        inside->sprites.flying.sprite, g_Bullets->types[5].flying.sprite + 3);
+        inside->sprites.flying.sprite,
+        g_BulletPool->types[5].flying.sprite + 3);
     CHECK_EQ_INT(outside->pattern_state, 0);
     CHECK_EQ_INT(counting->pattern_state, 1);
     M_Run(ECL_FUNC_TURN_AT_LASER_EDGES, 0);
@@ -619,7 +620,7 @@ TEST(turn_at_laser_edges_only_ever_matches_lasers_0_and_1)
     // A laser turned to point down: along y from 110 to 210 at x 100.
     LASER *const down =
         M_AddLaser((VEC3) { 100.0f, 100.0f, 0.0f }, MATH_HALF_PI, 20.0f);
-    CHECK(down == &g_Bullets->lasers[1]);
+    CHECK(down == &g_BulletPool->lasers[1]);
     M_AddLaser((VEC3) { 100.0f, 100.0f, 0.0f }, 0.0f, 20.0f);
     const BULLET *const on_two =
         M_AddBullet(0, 3, (VEC3) { 200.0f, 100.0f, 0.0f }, 2.0f);
@@ -662,7 +663,8 @@ TEST(deflect_off_lasers_sends_bullets_along_its_normal)
     CHECK(bullet->velocity.x == v.x && bullet->velocity.y == v.y);
     CHECK_EQ_INT(bullet->pattern_state, -1);
     CHECK_EQ_INT(
-        bullet->sprites.flying.sprite, g_Bullets->types[5].flying.sprite + 3);
+        bullet->sprites.flying.sprite,
+        g_BulletPool->types[5].flying.sprite + 3);
     RandomReference_F32(&expected);
     CHECK(up->angle == X87_Atan2(-1.0f, 0.0f));
     CHECK_EQ_INT(outside->pattern_state, 0);
@@ -699,7 +701,7 @@ TEST(start_petals_falling_shakes_and_drops_the_petals)
 {
     M_SetUp("petals");
     EFFECT *const petal =
-        Effect_Spawn(EFFECT_PETAL_DRIFT, (VEC3) {}, 1, COLOR_WHITE);
+        EffectPool_Spawn(EFFECT_PETAL_DRIFT, (VEC3) {}, 1, COLOR_WHITE);
     petal->acceleration.z = 0.0f;
     M_Run(ECL_FUNC_START_PETALS_FALLING, 0);
     CHECK(M_ScreenIs(0, FAKE_SHAKE, 80, 8, 0));
@@ -764,7 +766,7 @@ static void M_CheckBurst(
         CHECK_EQ_INT(fired->color, colors[pick]);
         CHECK_EQ_INT(
             fired->sprites.flying.base_sprite,
-            g_Bullets->types[types[pick]].flying.base_sprite);
+            g_BulletPool->types[types[pick]].flying.base_sprite);
         CHECK(fired->angle == Angle_AddNormalize(angle, 0.0f));
         CHECK(fired->speed == 0.1f);
         CHECK(M_CommandIs(
@@ -864,7 +866,7 @@ TEST(aim_turned_bullets_accelerates_them_at_the_player)
     fake_Player.angle_from = 0.75f;
     BULLET_SHOOTER shooter =
         M_Shooter(M_SMALL_TYPE, 0, (VEC3) { 10.0f, 20.0f, 0.0f }, 2.0f, 0.0f);
-    Bullet_SetShooterCommand(
+    BulletPool_SetShooterCommand(
         &shooter, 1, (BULLET_COMMAND) { .flag = BULLET_FLAG_TURN });
     const BULLET *const bullet = M_FireAt(0, &shooter);
     M_MarkTurned(bullet);
@@ -936,7 +938,7 @@ TEST(bullets_to_enemies_spawns_the_next_subroutine_on_each)
     CHECK(m_Spawns[0].pos.x == 10.0f && m_Spawns[0].pos.y == 20.0f);
     CHECK(m_Spawns[1].vars.floats[0] == 0.25f);
     CHECK(m_Spawns[1].vars.floats[7] == -MATH_PI + 0.7853982f);
-    const ENEMY *const spawned = &g_Enemies->enemies[0];
+    const ENEMY *const spawned = &g_EnemyPool->enemies[0];
     CHECK(spawned->flags.active);
     CHECK_EQ_INT(spawned->life, 1);
     CHECK_EQ_INT(spawned->score, 10);
@@ -1011,7 +1013,7 @@ static void M_AddTallSources(const int16_t color)
     M_AddTall(0, color, (VEC3) { 10.0f, 319.0f, 0.0f });
     BULLET_SHOOTER turning =
         M_Shooter(M_TALL_TYPE, color, (VEC3) {}, 0.0f, 0.0f);
-    Bullet_SetShooterCommand(
+    BulletPool_SetShooterCommand(
         &turning, 0, (BULLET_COMMAND) { .flag = BULLET_FLAG_TURN });
     CHECK(M_FireAt(1, &turning)->running == BULLET_FLAG_TURN);
     M_AddTall(2, color, (VEC3) { 0.0f, 320.0f, 0.0f });

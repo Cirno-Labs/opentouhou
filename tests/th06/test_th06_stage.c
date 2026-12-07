@@ -4,7 +4,7 @@
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
-#include "th06/files.h"
+#include "th06/data.h"
 #include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/session.h"

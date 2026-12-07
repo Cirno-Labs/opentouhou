@@ -1,11 +1,11 @@
 #include "replay/th06/native_state.h"
 
 #include "replay/harness/state.h"
-#include "th06/bullet.h"
+#include "th06/bullet_pool.h"
 #include "th06/buttons.h"
 #include "th06/enemy.h"
 #include "th06/game_time.h"
-#include "th06/item.h"
+#include "th06/item_pool.h"
 #include "th06/player.h"
 #include "th06/scene.h"
 #include "th06/scenes/pause.h"
@@ -36,7 +36,7 @@ static uint32_t M_HashShots(const PLAYER *player, uint32_t *count)
     return hash;
 }
 
-static uint32_t M_HashBullets(const BULLET_MANAGER *bullets, uint32_t *count)
+static uint32_t M_HashBullets(const BULLET_POOL *bullets, uint32_t *count)
 {
     uint32_t hash = STATE_HASH_INIT;
     *count = 0;
@@ -63,7 +63,7 @@ static uint32_t M_HashBullets(const BULLET_MANAGER *bullets, uint32_t *count)
     return hash;
 }
 
-static uint32_t M_HashLasers(const BULLET_MANAGER *bullets, uint32_t *count)
+static uint32_t M_HashLasers(const BULLET_POOL *bullets, uint32_t *count)
 {
     uint32_t hash = STATE_HASH_INIT;
     *count = 0;
@@ -86,7 +86,7 @@ static uint32_t M_HashLasers(const BULLET_MANAGER *bullets, uint32_t *count)
     return hash;
 }
 
-static uint32_t M_HashEnemies(const ENEMY_MANAGER *enemies, uint32_t *count)
+static uint32_t M_HashEnemies(const ENEMY_POOL *enemies, uint32_t *count)
 {
     uint32_t hash = STATE_HASH_INIT;
     *count = 0;
@@ -161,7 +161,7 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
     row[TH06_COLUMN_shot_count] = shot_count;
     row[TH06_COLUMN_shot_hash] = shot_hash;
 
-    const BULLET_MANAGER *const bullets = g_Bullets;
+    const BULLET_POOL *const bullets = g_BulletPool;
     uint32_t bullet_count;
     row[TH06_COLUMN_bullet_hash] = M_HashBullets(bullets, &bullet_count);
     row[TH06_COLUMN_bullet_count] = bullet_count;
@@ -169,7 +169,7 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
     row[TH06_COLUMN_laser_hash] = M_HashLasers(bullets, &laser_count);
     row[TH06_COLUMN_laser_count] = laser_count;
 
-    const ENEMY_MANAGER *const enemies = g_Enemies;
+    const ENEMY_POOL *const enemies = g_EnemyPool;
     row[TH06_COLUMN_spell_card] = (uint8_t)enemies->spell_card.state
         | (uint8_t)enemies->spell_card.capturable << 8
         | (uint32_t)(uint16_t)enemies->spell_card.index << 16;
@@ -178,7 +178,7 @@ void Th06Native_Sample(void *const context, uint32_t *const row)
     row[TH06_COLUMN_enemy_hash] = M_HashEnemies(enemies, &enemy_count);
     row[TH06_COLUMN_enemy_count] = enemy_count;
 
-    const ITEM *const items = Item_GetSlots();
+    const ITEM *const items = ItemPool_GetSlots();
     uint32_t item_count;
     row[TH06_COLUMN_item_hash] = M_HashItems(items, &item_count);
     row[TH06_COLUMN_item_count] = item_count;

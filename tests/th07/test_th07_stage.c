@@ -5,8 +5,8 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
-#include "th07/effect.h"
-#include "th07/files.h"
+#include "th07/data.h"
+#include "th07/effect_pool.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -153,7 +153,7 @@ static RESULT M_Setup(
     Playfield_Reset();
     Playfield_Update();
     // Resets the effects, so no petal of an earlier test is drawn.
-    MUST(Effect_Register());
+    MUST(EffectPool_Register());
     return Stage_Register();
 }
 
@@ -172,7 +172,7 @@ static EFFECT *M_StartPetal(void)
     Anm_SetScriptEntry(M_PETAL_SCRIPT, Anm_GetScript(M_STAGE_SPRITE));
     Anm_SetSpriteEntry(M_PETAL_SPRITE, Anm_GetSpriteEntry(M_STAGE_SPRITE));
     EFFECT *const petal =
-        Effect_Spawn(EFFECT_PETAL_FALLING, (VEC3) {}, 1, COLOR_WHITE);
+        EffectPool_Spawn(EFFECT_PETAL_FALLING, (VEC3) {}, 1, COLOR_WHITE);
     petal->true_pos = (VEC3) { 0.0f, 0.0f, -100.0f };
     petal->step = (VEC3) {};
     petal->acceleration = (VEC3) {};

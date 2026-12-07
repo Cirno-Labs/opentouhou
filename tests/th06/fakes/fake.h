@@ -6,11 +6,11 @@
 // before use.
 
 #include "th06/bomb.h"
-#include "th06/bullet.h"
-#include "th06/effect.h"
+#include "th06/bullet_pool.h"
+#include "th06/effect_pool.h"
 #include "th06/enemy.h"
 #include "th06/gui.h"
-#include "th06/item.h"
+#include "th06/item_pool.h"
 #include "th06/player.h"
 #include "th06/scene.h"
 #include "th06/scenes/gameplay.h"
@@ -80,7 +80,7 @@ typedef struct {
     int32_t scatter_count;
     int32_t burst_count;
     VEC3 burst_center;
-    // What Bullet_BurstAroundLarge returns.
+    // What BulletPool_BurstAroundLarge returns.
     int32_t burst_large;
 } FAKE_BULLET;
 
@@ -217,12 +217,12 @@ typedef struct {
 extern FAKE_ANM fake_Anm;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
-// The bullets behind g_Bullets, which tests fill.
-extern BULLET_MANAGER fake_Bullets;
+// The bullets behind g_BulletPool, which tests fill.
+extern BULLET_POOL fake_Bullets;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_ENEMY fake_Enemy;
-// What g_Enemies shows.
-extern ENEMY_MANAGER fake_Enemies;
+// What g_EnemyPool shows.
+extern ENEMY_POOL fake_Enemies;
 extern FAKE_GAMEPLAY fake_Gameplay;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.

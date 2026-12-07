@@ -7,15 +7,15 @@
 #include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
-#include "th06/bullet.h"
-#include "th06/effect.h"
+#include "th06/bullet_pool.h"
+#include "th06/data.h"
+#include "th06/effect_pool.h"
 #include "th06/enemy.h"
 #include "th06/enemy/ecl/file.h"
 #include "th06/enemy/ecl/vm.h"
-#include "th06/files.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
-#include "th06/item.h"
+#include "th06/item_pool.h"
 #include "th06/player.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"
@@ -181,7 +181,7 @@ static void M_WriteFile(const uint8_t *const bytes, const size_t size)
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
 }
 
-// Sets enemy up as Enemy_Spawn would leave it, at frame 0 of sub.
+// Sets enemy up as EnemyPool_Spawn would leave it, at frame 0 of sub.
 static void M_InitEnemy(ENEMY *const enemy, const int16_t sub)
 {
     memset(enemy, 0, sizeof(*enemy));
@@ -1441,10 +1441,10 @@ TEST(a_spell_card_starts_and_counts_an_attempt)
     CHECK_EQ_INT(fake_Gui.spell_name_count, 1);
     CHECK_EQ_INT(fake_Gui.spell_name_sprite, 2);
     CHECK_EQ_STR(fake_Gui.spell_name, "Spell");
-    CHECK(g_Enemies->spell_card.capturable);
-    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_RUNNING);
-    CHECK_EQ_INT(g_Enemies->spell_card.index, 9);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 250000);
+    CHECK(g_EnemyPool->spell_card.capturable);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.state, ENEMY_SPELL_RUNNING);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.index, 9);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 250000);
     CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
     CHECK_EQ_INT(g_Stage->spell_card.state, 1);
     CHECK(m_Enemy.shots.rank_speed_low == -0.5f);
@@ -1510,7 +1510,7 @@ TEST(a_captured_spell_card_scores_its_bonus)
     const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[20];
     CHECK_EQ_INT(card->captures, 1);
     CHECK_EQ_INT(card->history[0], 2);
-    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.state, ENEMY_SPELL_NONE);
     CHECK_EQ_INT(g_Stage->spell_card.state, 0);
     M_End();
 }
@@ -1526,7 +1526,7 @@ TEST(an_ended_spell_card_scores_only_when_captured)
     M_Frame();
     CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
-    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.state, ENEMY_SPELL_NONE);
     M_InitEnemy(&m_Enemy, 0);
     fake_Enemies.spell_card.state = ENEMY_SPELL_TIMED_OUT;
     fake_Enemies.spell_card.capturable = true;
@@ -1534,7 +1534,7 @@ TEST(an_ended_spell_card_scores_only_when_captured)
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 2);
     CHECK_EQ_INT(fake_Bullet.clear_with_bonus_count, 1);
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
-    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.state, ENEMY_SPELL_NONE);
     M_InitEnemy(&m_Enemy, 0);
     Stage_StartSpellCard();
     M_Frame();
@@ -1680,13 +1680,13 @@ TEST(the_boss_opcode_names_and_releases_a_boss)
     M_INSTR(1, 101, M_U(-1));
     M_Load();
     M_Frame();
-    CHECK(g_Enemies->bosses[2] == &m_Enemy);
+    CHECK(g_EnemyPool->bosses[2] == &m_Enemy);
     CHECK(g_Gui->boss.present);
     CHECK(g_Gui->boss.health == 1.0f);
     CHECK(m_Enemy.flags.boss);
     CHECK_EQ_INT(m_Enemy.boss_index, 2);
     M_Frame();
-    CHECK(g_Enemies->bosses[2] == nullptr);
+    CHECK(g_EnemyPool->bosses[2] == nullptr);
     CHECK(!g_Gui->boss.present);
     CHECK(!m_Enemy.flags.boss);
     M_End();

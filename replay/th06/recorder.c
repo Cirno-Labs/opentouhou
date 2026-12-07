@@ -1,7 +1,7 @@
 #include "replay/bot/recorder.h"
 
 #include "th06/buttons.h"
-#include "th06/files.h"
+#include "th06/data.h"
 #include "th06/game.h"
 #include "th06/game_time.h"
 #include "th06/playfield.h"
@@ -98,7 +98,7 @@ static RESULT M_Start(void)
             m_Starts[i] < 0, "the start value %s is missing",
             m_StartNames[i].name);
     }
-    MUST(Files_Mount());
+    MUST(Data_Mount());
     Random_Seed(0);
     GameTime_Freeze(false);
     Playfield_Reset();

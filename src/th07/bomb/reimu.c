@@ -1,8 +1,8 @@
 #include "th07/anm.h"
 #include "th07/bomb.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/game_time.h"
-#include "th07/item.h"
+#include "th07/item_pool.h"
 #include "th07/screen_effect.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -53,8 +53,8 @@ static void M_BurstOrb(
 {
     BOMB_PART *const orb = &bomb->parts[i];
     BOMB_DAMAGE_BOX *const box = &bomb->damage_boxes[i];
-    Effect_Spawn(M_EFFECT_SPARKS, orb->pos, 8, COLOR_WHITE);
-    Effect_Spawn(EFFECT_SHOCKWAVE, orb->pos, 1, M_COLOR_SHOCKWAVE);
+    EffectPool_Spawn(M_EFFECT_SPARKS, orb->pos, 8, COLOR_WHITE);
+    EffectPool_Spawn(EFFECT_SHOCKWAVE, orb->pos, 1, M_COLOR_SHOCKWAVE);
     orb->state = BOMB_PART_BURST;
     for (int32_t k = 0; k < M_ORB_SPRITES; k++) {
         orb->vms[k].pending_interrupt = 1;
@@ -101,8 +101,9 @@ static void M_ReimuA(BOMB *const bomb)
         for (int32_t i = 0; i < M_ORB_CLEARED_PARTS; i++) {
             bomb->parts[i].state = BOMB_PART_FREE;
         }
-        Item_CollectAll();
-        Effect_Spawn(EFFECT_SHOCKWAVE, bomb->player_pos, 1, M_COLOR_SHOCKWAVE);
+        ItemPool_CollectAll();
+        EffectPool_Spawn(
+            EFFECT_SHOCKWAVE, bomb->player_pos, 1, M_COLOR_SHOCKWAVE);
         Bomb_AddClearCircle(bomb->player_pos, 32.0f, 8.0f, 16, ITEM_STAR);
         bomb->start_pos = bomb->player_pos;
         Bomb_SetDrain(bomb, 4000, 0.2f);
@@ -220,8 +221,9 @@ static void M_ReimuAFocused(BOMB *const bomb)
         for (int32_t i = 0; i < M_ORB_COUNT; i++) {
             bomb->parts[i].state = BOMB_PART_FREE;
         }
-        Item_CollectAll();
-        Effect_Spawn(EFFECT_SHOCKWAVE, bomb->player_pos, 1, M_COLOR_SHOCKWAVE);
+        ItemPool_CollectAll();
+        EffectPool_Spawn(
+            EFFECT_SHOCKWAVE, bomb->player_pos, 1, M_COLOR_SHOCKWAVE);
         Bomb_AddClearCircle(bomb->player_pos, 32.0f, 8.0f, 16, ITEM_STAR);
         Bomb_SetDrain(bomb, 5000, 0.22f);
         bomb->speed_scale = 0.6f;
@@ -264,7 +266,7 @@ static void M_ReimuB(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 140;
         bomb->invulnerable_frames = 200;
@@ -320,7 +322,7 @@ static void M_ReimuBFocused(BOMB *const bomb)
         return;
     }
     if (Bomb_IsStarting(bomb)) {
-        Item_CollectAll();
+        ItemPool_CollectAll();
         Bomb_ShowName();
         bomb->duration = 190;
         bomb->invulnerable_frames = 250;

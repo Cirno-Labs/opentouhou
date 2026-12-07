@@ -6,12 +6,12 @@
 #include "tests/th07/th07_play_setup.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/bullet.h"
-#include "th07/effect.h"
+#include "th07/bullet_pool.h"
+#include "th07/data.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy.h"
 #include "th07/enemy/ecl/file.h"
 #include "th07/enemy/ecl/vm.h"
-#include "th07/files.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/player.h"
@@ -90,7 +90,7 @@ static bool M_Loads(void)
     return M_LoadBytes(M_Build());
 }
 
-// Sets enemy up as Enemy_Spawn would leave it, at frame 0 of sub.
+// Sets enemy up as EnemyPool_Spawn would leave it, at frame 0 of sub.
 static void M_InitEnemy(ENEMY *const enemy, const int16_t sub)
 {
     memset(enemy, 0, sizeof(*enemy));
@@ -576,7 +576,7 @@ TEST(run_pending_interrupt_skips_the_next_instruction)
     M_Start();
     M_Frames(2);
     m_Enemy.script.pending_interrupt = 0;
-    Enemy_AssignBoss(1, &m_Other);
+    EnemyPool_AssignBoss(1, &m_Other);
     m_Other.script.pending_interrupt = -1;
     M_Frames(1);
     CHECK_EQ_INT(M_Shared(0), 0);
@@ -706,7 +706,7 @@ static int32_t M_BulletCount(void)
 {
     int32_t count = 0;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        if (g_Bullets->bullets[i].state != BULLET_FREE) {
+        if (g_BulletPool->bullets[i].state != BULLET_FREE) {
             count++;
         }
     }
@@ -778,7 +778,7 @@ TEST(fire_during_a_spell_card_skips_the_rank)
     M_Fire(0, 0, 1);
     M_Start();
     Session_SetRank(16);
-    Enemy_StartSpellCard(0, 0, 1);
+    EnemyPool_StartSpellCard(0, 0, 1);
     M_Frames(1);
     CHECK_EQ_INT(m_Enemy.shots.shooter.columns, 3);
     CHECK_EQ_INT(m_Enemy.shots.shooter.rows, 2);
@@ -799,7 +799,7 @@ TEST(fire_reads_its_variable_operands_from_their_mask_bits)
         0, 0, 65, 0xff, M_Pack(10000, 10001), 10002, 10002, M_F(10004.0f),
         M_F(10004.0f), M_F(10004.0f), M_F(10004.0f), 0);
     M_Start();
-    Enemy_StartSpellCard(0, 0, 1);
+    EnemyPool_StartSpellCard(0, 0, 1);
     M_Frames(1);
     const BULLET_SHOOTER *const shooter = &m_Enemy.shots.shooter;
     CHECK_EQ_INT(shooter->type, 2);
@@ -959,8 +959,8 @@ TEST(laser_opcodes_change_the_laser_of_a_slot)
     M_INSTR(0, 1, 152, 0, 1, M_F(0.25f));
     M_INSTR(0, 2, 86, 0, 1, M_F(0.25f));
     M_Start();
-    LASER *const laser =
-        Bullet_SpawnLaser(&(const BULLET_SHOOTER) { .aim = BULLET_AIM_FAN });
+    LASER *const laser = BulletPool_SpawnLaser(
+        &(const BULLET_SHOOTER) { .aim = BULLET_AIM_FAN });
     laser->angle = 1.0f;
     m_Enemy.shots.lasers[1] = laser;
     m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 30.0f };
@@ -989,9 +989,9 @@ TEST(laser_end_starts_the_ending_from_the_shown_width)
     M_Start();
     // Takes the laser slots 0 to 2.
     const BULLET_SHOOTER shooter = { .aim = BULLET_AIM_FAN };
-    LASER *const lasers = Bullet_SpawnLaser(&shooter);
-    Bullet_SpawnLaser(&shooter);
-    Bullet_SpawnLaser(&shooter);
+    LASER *const lasers = BulletPool_SpawnLaser(&shooter);
+    BulletPool_SpawnLaser(&shooter);
+    BulletPool_SpawnLaser(&shooter);
     for (int32_t i = 0; i < 3; i++) {
         lasers[i].active = true;
         lasers[i].state = LASER_FIRING;
@@ -1446,11 +1446,11 @@ TEST(spell_card_start_sets_the_card_and_its_circle_up)
     CHECK_EQ_STR(fake_Gui.spell_name, "abc");
     CHECK_EQ_INT(g_Stage->spell_card.state, 1);
     CHECK_EQ_INT(g_Stage->spell_card.frames, 0);
-    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_RUNNING);
-    CHECK(g_Enemies->spell_card.capturable);
-    CHECK_EQ_INT(g_Enemies->spell_card.index, 0);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus_step, 2000000 / 17);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 2000000);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.state, ENEMY_SPELL_RUNNING);
+    CHECK(g_EnemyPool->spell_card.capturable);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.index, 0);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus_step, 2000000 / 17);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 2000000);
     CHECK(m_Enemy.shots.rank_speed_low == -0.5f);
     CHECK(m_Enemy.shots.rank_speed_high == 0.5f);
     CHECK_EQ_INT(m_Enemy.shots.rank_columns_high, 0);
@@ -1483,17 +1483,17 @@ TEST(spell_card_bonus_falls_by_the_frame_and_drops_its_last_digit)
     M_StartSpellCard();
     M_Start();
     M_Frames(2);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 1998030);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 1998030);
     GameTime_SlowDown(0.5f);
     M_Frames(1);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 1996070);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 1996070);
     M_Frames(1);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 1995090);
-    Enemy_FailSpellCard();
-    const int32_t frames = g_Enemies->spell_card.bonus_timer.current;
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 1995090);
+    EnemyPool_FailSpellCard();
+    const int32_t frames = g_EnemyPool->spell_card.bonus_timer.current;
     M_Frames(1);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 0);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus_timer.current, frames);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 0);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus_timer.current, frames);
     M_TearDown();
 }
 
@@ -1505,8 +1505,8 @@ TEST(spell_card_bonus_holds_while_the_boss_keeps_the_card)
     M_Start();
     M_Frames(3);
     CHECK(m_Enemy.flags.keep_spell_card);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 2000000);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus_timer.current, 3);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 2000000);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus_timer.current, 3);
     M_TearDown();
 }
 
@@ -1518,8 +1518,8 @@ TEST(spell_card_end_captures_the_card)
     M_Start();
     M_Frames(1);
     const EFFECT *const circle = m_Enemy.orbits.effects[ENEMY_SPELL_CIRCLE];
-    Enemy_AddGrazeBonus(500);
-    CHECK_EQ_INT(g_Enemies->spell_card.bonus, 2000000);
+    EnemyPool_AddGrazeBonus(500);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.bonus, 2000000);
     const uint32_t score = g_Session->score.value;
     Sound_Reset();
     M_Frames(1);
@@ -1531,7 +1531,7 @@ TEST(spell_card_end_captures_the_card)
     CHECK_EQ_INT(card->max_bonus[SCORE_ALL_SHOTS], 2000500);
     CHECK_EQ_INT(g_Session->stats.spell_cards_captured, 1);
     CHECK_EQ_INT(g_Session->score.value - score, 2000500 / 10);
-    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_NONE);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.state, ENEMY_SPELL_NONE);
     CHECK_EQ_INT(g_Stage->spell_card.state, 0);
     CHECK(m_Enemy.orbits.effects[ENEMY_SPELL_CIRCLE] == nullptr);
     CHECK(!circle->active);
@@ -1551,9 +1551,9 @@ TEST(spell_card_end_without_a_capture_shows_no_bonus)
     EclBuilder_BeginSub(&m_Builder);
     M_Start();
     M_Frames(1);
-    Enemy_Spawn(1, (VEC3) { 100.0f, 100.0f, 0.0f }, -1, -2, -1, false);
+    EnemyPool_Spawn(1, (VEC3) { 100.0f, 100.0f, 0.0f }, -1, -2, -1, false);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_Enemies->spell_card.state, ENEMY_SPELL_TIMED_OUT);
+    CHECK_EQ_INT(g_EnemyPool->spell_card.state, ENEMY_SPELL_TIMED_OUT);
     M_Frames(1);
     CHECK_EQ_INT(fake_Gui.spell_name_ends, 1);
     CHECK_EQ_INT(fake_Gui.spell_bonus_count, 0);
@@ -1571,7 +1571,7 @@ static bool M_HiddenByBomb(const int32_t stage, const int32_t index)
     m_Enemy.flags.boss = true;
     Session_SetStage(stage);
     fake_Player.bombing = true;
-    Enemy_StartSpellCard(index, 0, 1);
+    EnemyPool_StartSpellCard(index, 0, 1);
     M_Frames(1);
     return m_Enemy.flags.hidden_by_bomb;
 }
@@ -1603,14 +1603,14 @@ TEST(boss_slot_sets_the_boss_bar_and_its_marker)
     M_INSTR(0, 1, 99, 0, M_NONE);
     M_Start();
     M_Frames(1);
-    CHECK(g_Enemies->bosses[2] == &m_Enemy);
+    CHECK(g_EnemyPool->bosses[2] == &m_Enemy);
     CHECK(m_Enemy.flags.boss);
     CHECK_EQ_INT(m_Enemy.boss_index, 2);
     CHECK(g_Gui->boss.present);
     CHECK(g_Gui->boss.health == 1.0f);
     CHECK_EQ_INT(g_AsciiText->boss_markers[2].pending_interrupt, 1);
     M_Frames(1);
-    CHECK(g_Enemies->bosses[2] == nullptr);
+    CHECK(g_EnemyPool->bosses[2] == nullptr);
     CHECK(!m_Enemy.flags.boss);
     CHECK(!g_Gui->boss.present);
     CHECK_EQ_INT(g_AsciiText->boss_markers[2].pending_interrupt, 2);
@@ -1625,12 +1625,12 @@ TEST(boss_slot_past_the_markers_keeps_them_and_the_bar)
     M_INSTR(0, 1, 99, 0, M_NONE);
     M_Start();
     M_Frames(1);
-    CHECK(g_Enemies->bosses[5] == &m_Enemy);
+    CHECK(g_EnemyPool->bosses[5] == &m_Enemy);
     for (int32_t i = 0; i < ASCII_BOSS_MARKER_COUNT; i++) {
         CHECK_EQ_INT(g_AsciiText->boss_markers[i].pending_interrupt, 0);
     }
     M_Frames(1);
-    CHECK(g_Enemies->bosses[5] == nullptr);
+    CHECK(g_EnemyPool->bosses[5] == nullptr);
     CHECK(g_Gui->boss.present);
     M_TearDown();
 }
@@ -1702,7 +1702,7 @@ TEST(effect_reads_its_color_through_the_variable_table)
     M_Start();
     m_Enemy.move.pos = (VEC3) { 7.0f, 8.0f, 0.0f };
     M_Frames(1);
-    EFFECT *const before = Effect_Spawn(EFFECT_EXPLOSION, (VEC3) {}, 1, 0);
+    EFFECT *const before = EffectPool_Spawn(EFFECT_EXPLOSION, (VEC3) {}, 1, 0);
     M_Frames(1);
     CHECK_EQ_INT(before[1].type, EFFECT_EXPLOSION);
     CHECK(before[1].pos.x == 7.0f);
@@ -1762,7 +1762,7 @@ TEST(child_spawns_with_the_variables_absolute_or_relative)
     M_Start();
     m_Enemy.move.pos = (VEC3) { 1.0f, 2.0f, 0.0f };
     M_Frames(1);
-    const ENEMY *const child = &g_Enemies->enemies[0];
+    const ENEMY *const child = &g_EnemyPool->enemies[0];
     CHECK(child->flags.active);
     CHECK_EQ_INT(child->script.state.sub, 1);
     CHECK_EQ_INT(child->script.state.vars.ints[0], 43);
@@ -1771,8 +1771,8 @@ TEST(child_spawns_with_the_variables_absolute_or_relative)
     CHECK_EQ_INT(child->death.item, 3);
     CHECK_EQ_INT(child->score, 100);
     M_Frames(1);
-    CHECK(g_Enemies->enemies[1].move.pos.x == 11.0f);
-    CHECK(g_Enemies->enemies[1].move.pos.y == 22.0f);
+    CHECK(g_EnemyPool->enemies[1].move.pos.x == 11.0f);
+    CHECK(g_EnemyPool->enemies[1].move.pos.y == 22.0f);
     M_TearDown();
 }
 
@@ -1784,7 +1784,7 @@ TEST(child_spawn_of_a_dead_enemy_does_nothing)
     M_Start();
     m_Enemy.life = 0;
     M_Frames(1);
-    CHECK(!g_Enemies->enemies[0].flags.active);
+    CHECK(!g_EnemyPool->enemies[0].flags.active);
     M_TearDown();
 }
 
@@ -1796,7 +1796,7 @@ TEST(bonus_clear_kills_the_other_enemies)
     EclBuilder_BeginSub(&m_Builder);
     M_Start();
     const ENEMY *const other =
-        Enemy_Spawn(1, (VEC3) { 100.0f, 100.0f, 0.0f }, 10, -2, -1, false);
+        EnemyPool_Spawn(1, (VEC3) { 100.0f, 100.0f, 0.0f }, 10, -2, -1, false);
     CHECK(other->flags.active);
     CHECK_EQ_INT(other->life, 10);
     M_Frames(1);
@@ -1914,15 +1914,15 @@ TEST(bullet_clears_free_the_bullets_near_or_all)
     // Bullets fly at z 0.1; at the enemy's z, bullet 0 lies on the edge.
     m_Enemy.move.pos.z = 0.1f;
     BULLET_SHOOTER shooter;
-    Bullet_ResetShooter(&shooter);
+    BulletPool_ResetShooter(&shooter);
     shooter.columns = 1;
     shooter.rows = 1;
     shooter.aim = BULLET_AIM_FAN;
     shooter.pos = (VEC3) { 6.0f, 8.0f, 0.0f };
-    Bullet_FirePattern(&shooter);
+    BulletPool_FirePattern(&shooter);
     shooter.pos.x = 7.0f;
-    Bullet_FirePattern(&shooter);
-    const BULLET *const bullets = g_Bullets->bullets;
+    BulletPool_FirePattern(&shooter);
+    const BULLET *const bullets = g_BulletPool->bullets;
     M_Frames(1);
     CHECK_EQ_INT(bullets[0].state, BULLET_FREE);
     CHECK_EQ_INT(fake_Item.spawn_count, 1);
@@ -1941,7 +1941,7 @@ TEST(spell_circle_detaches_or_moves_to_a_place)
     M_INSTR(0, 0, 149, 0, 1, M_F(1.0f), M_F(2.0f), M_F(3.0f));
     M_INSTR(0, 1, 149, 0, 2, M_F(1.0f), M_F(2.0f), M_F(3.0f));
     M_Start();
-    EFFECT *const circle = Effect_Spawn(EFFECT_EXPLOSION, (VEC3) {}, 1, 0);
+    EFFECT *const circle = EffectPool_Spawn(EFFECT_EXPLOSION, (VEC3) {}, 1, 0);
     m_Enemy.orbits.effects[ENEMY_SPELL_CIRCLE] = circle;
     M_Frames(1);
     CHECK(m_Enemy.flags.spell_circle_detached);

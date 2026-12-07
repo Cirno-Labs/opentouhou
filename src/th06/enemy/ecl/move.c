@@ -1,5 +1,5 @@
 #include "th06/enemy/ecl/vars.h"
-#include "th06/enemy/manager.h"
+#include "th06/enemy/pool.h"
 #include "th06/player.h"
 
 #include "core/math/common.h"

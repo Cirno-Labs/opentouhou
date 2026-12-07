@@ -8,7 +8,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/files.h"
+#include "th06/data.h"
 #include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"
@@ -436,7 +436,7 @@ static PATCH_STACK *M_Patch(const char *const diff)
         Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
         LOG_LEVEL_ERROR));
     Mem_Free(patches);
-    Files_SetPatches(stack);
+    Data_SetPatches(stack);
     return stack;
 }
 

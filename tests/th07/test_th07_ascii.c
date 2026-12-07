@@ -6,7 +6,7 @@
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/game_time.h"
 #include "th07/player.h"
 #include "th07/playfield.h"

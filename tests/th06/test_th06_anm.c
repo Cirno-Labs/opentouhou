@@ -7,7 +7,7 @@
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
-#include "th06/files.h"
+#include "th06/data.h"
 #include "th06/game_time.h"
 #include "th06/strings.h"
 
@@ -24,7 +24,7 @@
 
 #include <string.h>
 
-// Prepares a directory with the six archives Files_Mount needs and a loose
+// Prepares a directory with the six archives Data_Mount needs and a loose
 // ANM file built from builder.
 static char *M_SetupFiles(
     const char *const case_name, const char *const anm_name,
@@ -1265,7 +1265,7 @@ static int32_t M_LoadMaskedAlpha(
         LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     M_Setup(directory);
-    Files_SetPatches(stack);
+    Data_SetPatches(stack);
     CHECK(Result_Log(Anm_Load(3, "masked.anm", 0), LOG_LEVEL_ERROR));
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(3));
     const int32_t alpha = image != nullptr ? image->pixels[3] : -1;
@@ -1311,7 +1311,7 @@ TEST(a_patch_keeps_black_pixels_with_partial_alpha)
     CHECK(IS_OK(Anm_LoadTexture(
         100, "img.png", ANM_TEXTURE_A4R4G4B4, COLOR_ARGB(255, 0, 0, 0))));
     CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(100))->pixels[3], 0);
-    Files_SetPatches(stack);
+    Data_SetPatches(stack);
     CHECK(IS_OK(Anm_LoadTexture(
         100, "img.png", ANM_TEXTURE_A4R4G4B4, COLOR_ARGB(255, 0, 0, 0))));
     CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(100))->pixels[3], 153);

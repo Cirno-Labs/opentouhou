@@ -3,7 +3,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/session.h"
@@ -149,7 +149,7 @@ static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
         ARENA arena;
         Arena_Create(&arena, "ending jdiff", M_DIFF_ARENA_CAPACITY);
         const JSON_VALUE *const diff =
-            Files_LoadDiff(path, Arena_Allocator(&arena));
+            Data_LoadDiff(path, Arena_Allocator(&arena));
         if (diff != nullptr) {
             size_t patched_size;
             uint8_t *const patched =

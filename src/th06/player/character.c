@@ -3,7 +3,7 @@
 #include "th06/anm.h"
 #include "th06/bomb.h"
 #include "th06/buttons.h"
-#include "th06/effect.h"
+#include "th06/effect_pool.h"
 #include "th06/enemy.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
@@ -111,7 +111,7 @@ static void M_Graze(const VEC3 pos)
         Session_AddGraze();
     }
     const VEC3 mid = Vec3_Scale(Vec3_Add(m_Player.pos, pos), 1.0f / 2.0f);
-    Effect_Spawn(EFFECT_SMALL_PARTICLE, mid, 1, COLOR_WHITE);
+    EffectPool_Spawn(EFFECT_SMALL_PARTICLE, mid, 1, COLOR_WHITE);
     Session_AddScore(500);
     Session_AddRank(6);
     Sound_PlayEffect(SOUND_EFFECT_GRAZE);
@@ -119,9 +119,9 @@ static void M_Graze(const VEC3 pos)
 
 static void M_Die(void)
 {
-    Enemy_FailSpellCard();
-    Effect_Spawn(EFFECT_SHOCKWAVE, m_Player.pos, 1, M_COLOR_SHOCKWAVE);
-    Effect_Spawn(M_EFFECT_DEATH, m_Player.pos, 16, COLOR_WHITE);
+    EnemyPool_FailSpellCard();
+    EffectPool_Spawn(EFFECT_SHOCKWAVE, m_Player.pos, 1, M_COLOR_SHOCKWAVE);
+    EffectPool_Spawn(M_EFFECT_DEATH, m_Player.pos, 16, COLOR_WHITE);
     m_Player.state.value = PLAYER_DYING;
     Timer_Set(&m_Player.state.timer, 0);
     Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
@@ -312,7 +312,7 @@ static void M_StartBomb(void)
     const BOMB_RESULT result = Bomb_Start(m_Player.pos, m_Player.homing_target);
     Timer_Set(&m_Player.state.timer, result.invulnerable_frames);
     M_ApplyBomb(result);
-    Enemy_BombSpellCard();
+    EnemyPool_BombSpellCard();
     Session_SubRank(200);
 }
 

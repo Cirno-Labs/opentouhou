@@ -9,7 +9,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/scene.h"
@@ -445,7 +445,7 @@ static PATCH_STACK *M_Patch(const char *const diff)
         Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack),
         LOG_LEVEL_ERROR));
     Mem_Free(patches);
-    Files_SetPatches(stack);
+    Data_SetPatches(stack);
     return stack;
 }
 

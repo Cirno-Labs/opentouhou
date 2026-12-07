@@ -260,7 +260,7 @@ typedef struct {
     int16_t arg; // the subroutine of a spawn
     union {
         // A negative life or score is the subroutine's own. The item is
-        // as in Enemy_Spawn.
+        // as in EnemyPool_Spawn.
         struct {
             VEC3 pos;
             int32_t life;

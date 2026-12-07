@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/th07_data.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/player.h"
 
 #include "core/base/memory.h"

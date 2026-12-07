@@ -6,7 +6,7 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/gui.h"
 #include "th07/strings.h"
 
@@ -86,7 +86,7 @@ static char *M_SetUp(const char *const case_name, const bool with_images)
     Mem_Free(patches);
 
     CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
-    Files_SetPatches(m_Patches);
+    Data_SetPatches(m_Patches);
     Translation_Init(m_Patches, &g_TranslationGame);
     Random_Seed(4);
     Anm_Init(&g_HeapAllocator);

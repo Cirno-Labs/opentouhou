@@ -1,8 +1,8 @@
 #include "th07/anm.h"
-#include "th07/effect.h"
+#include "th07/effect_pool.h"
 #include "th07/enemy/ecl/vars.h"
-#include "th07/enemy/manager.h"
-#include "th07/item.h"
+#include "th07/enemy/pool.h"
+#include "th07/item_pool.h"
 #include "th07/player.h"
 #include "th07/session.h"
 #include "th07/sound.h"
@@ -58,9 +58,10 @@ static void M_ScatterItems(
         pos.x += Random_F32InRange(M_DROP_SPREAD) - 64.0f;
         pos.y += Random_F32InRange(M_DROP_SPREAD) - 64.0f;
         if (power && X87_Ftol(g_Session->player.power) < M_POWER_FULL) {
-            Item_Spawn(pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
+            ItemPool_Spawn(
+                pos, i == 0 ? ITEM_BIG_POWER : ITEM_POWER, ITEM_FALLING);
         } else {
-            Item_Spawn(pos, ITEM_POINT, ITEM_FALLING);
+            ItemPool_Spawn(pos, ITEM_POINT, ITEM_FALLING);
         }
     }
 }
@@ -71,7 +72,7 @@ ECL_STEP EnemyEcl_AddOrbit(
     const int32_t color = instr->args[0].i;
     ASSERT(color >= 0 && color < (int32_t)ARRAY_SIZE(m_OrbitColors));
     ASSERT(enemy->orbits.count >= 0 && enemy->orbits.count < ENEMY_ORBIT_COUNT);
-    EFFECT *const effect = Effect_Spawn(
+    EFFECT *const effect = EffectPool_Spawn(
         (EFFECT_TYPE)M_ORBIT_EFFECT, enemy->move.pos, 1, m_OrbitColors[color]);
     enemy->orbits.effects[enemy->orbits.count] = effect;
     effect->axis =
@@ -100,7 +101,7 @@ ECL_STEP EnemyEcl_Spawn(
     const int32_t life = EnemyEcl_GetIntArg(enemy, instr, 4);
     const int32_t item = EnemyEcl_GetIntArg(enemy, instr, 5);
     const int32_t score = EnemyEcl_GetIntArg(enemy, instr, 6);
-    Enemy_SpawnWithVars(
+    EnemyPool_SpawnWithVars(
         instr->args[0].i, pos, life, item, score, &enemy->script.state.vars);
     return ECL_STEP_NEXT;
 }
@@ -187,7 +188,8 @@ ECL_STEP EnemyEcl_SpawnEffect(
     const int32_t type = EnemyEcl_GetIntArg(enemy, instr, 0);
     const int32_t count = EnemyEcl_GetIntArg(enemy, instr, 1);
     const int32_t color = *EnemyEcl_GetIntVar(enemy, instr, 2);
-    Effect_Spawn((EFFECT_TYPE)type, enemy->move.pos, count, (uint32_t)color);
+    EffectPool_Spawn(
+        (EFFECT_TYPE)type, enemy->move.pos, count, (uint32_t)color);
     return ECL_STEP_NEXT;
 }
 
@@ -202,7 +204,7 @@ ECL_STEP EnemyEcl_SpawnMovingEffect(
     const int32_t type = EnemyEcl_GetIntArg(enemy, instr, 0);
     const int32_t count = EnemyEcl_GetIntArg(enemy, instr, 1);
     const int32_t color = *EnemyEcl_GetIntVar(enemy, instr, 2);
-    Effect_SpawnMoving(
+    EffectPool_SpawnMoving(
         (EFFECT_TYPE)type, enemy->move.pos, velocity, count, (uint32_t)color);
     return ECL_STEP_NEXT;
 }
@@ -214,7 +216,7 @@ ECL_STEP EnemyEcl_SetEffectColor(
     const float green = EnemyEcl_GetFloatArg(enemy, instr, 1);
     const float blue = EnemyEcl_GetFloatArg(enemy, instr, 2);
     const float alpha = EnemyEcl_GetFloatArg(enemy, instr, 3);
-    Effect_SetColorScale(red, green, blue, alpha);
+    EffectPool_SetColorScale(red, green, blue, alpha);
     return ECL_STEP_NEXT;
 }
 
@@ -235,7 +237,7 @@ ECL_STEP EnemyEcl_DropPointItems(
 ECL_STEP EnemyEcl_DropItem(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Item_Spawn(
+    ItemPool_Spawn(
         enemy->move.pos, (ITEM_TYPE)EnemyEcl_GetIntArg(enemy, instr, 0),
         ITEM_FALLING);
     return ECL_STEP_NEXT;
@@ -244,7 +246,7 @@ ECL_STEP EnemyEcl_DropItem(
 ECL_STEP EnemyEcl_ClearEnemies(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Enemy_ClearForBonus(ECL_CLEAR_BONUS, 0);
+    EnemyPool_ClearForBonus(ECL_CLEAR_BONUS, 0);
     return ECL_STEP_NEXT;
 }
 

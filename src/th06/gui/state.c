@@ -3,8 +3,8 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/effect.h"
-#include "th06/files.h"
+#include "th06/data.h"
+#include "th06/effect_pool.h"
 #include "th06/game_time.h"
 #include "th06/gui/draw.h"
 #include "th06/gui/text_image.h"
@@ -132,8 +132,7 @@ static void M_PatchMsg(const char *const path)
 {
     ARENA arena;
     Arena_Create(&arena, "dialogue jdiff", M_DIFF_ARENA_CAPACITY);
-    const JSON_VALUE *const diff =
-        Files_LoadDiff(path, Arena_Allocator(&arena));
+    const JSON_VALUE *const diff = Data_LoadDiff(path, Arena_Allocator(&arena));
     ScriptDiff_ApplyMsg(
         m_Msg.scripts, m_Msg.count, diff,
         (MSG_DIFF_FORMAT) {

@@ -5,7 +5,7 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
-#include "th07/files.h"
+#include "th07/data.h"
 #include "th07/game.h"
 
 #include "core/base/memory.h"
@@ -473,7 +473,7 @@ TEST(a_patch_blends_over_an_opaque_stored_image_by_its_name)
     Mem_Free(patches);
 
     M_Setup(directory);
-    Files_SetPatches(stack);
+    Data_SetPatches(stack);
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_Pixel(0, 0), 0xfe0000ff);
 
@@ -503,7 +503,7 @@ TEST(empty_patch_sprites_keep_the_image_from_earlier_layers)
     CHECK(
         IS_OK(Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
     M_Setup(directory);
-    Files_SetPatches(stack);
+    Data_SetPatches(stack);
     CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
     CHECK_EQ_INT(M_Pixel(0, 0), 0xfe0000ff);
     CHECK_EQ_INT(M_Pixel(0, 1), 0xfe0000ff);
@@ -530,7 +530,7 @@ TEST(a_patch_overwrites_a_sprite_with_partial_original_alpha)
     CHECK(
         IS_OK(Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
     M_Setup(directory);
-    Files_SetPatches(stack);
+    Data_SetPatches(stack);
     CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
     CHECK_EQ_INT(M_Pixel(0, 0), 0xff000040);
     Patch_CloseStack(stack);
@@ -1112,7 +1112,7 @@ TEST(packed_patch_channels_drop_their_low_bits)
         CHECK(IS_OK(
             Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
         M_Setup(directory);
-        Files_SetPatches(stack);
+        Data_SetPatches(stack);
         CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
         CHECK_EQ_INT(M_Pixel(0, 0), expected[i]);
         Patch_CloseStack(stack);

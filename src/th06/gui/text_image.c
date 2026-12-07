@@ -1,7 +1,7 @@
 #include "th06/gui/text_image.h"
 
 #include "th06/anm.h"
-#include "th06/files.h"
+#include "th06/data.h"
 
 #include "core/base/log.h"
 #include "core/base/utils.h"
@@ -186,7 +186,7 @@ void Gui_LoadTextImages(void)
     }
     for (size_t i = ARRAY_SIZE(m_Images); i-- > 0;) {
         M_SLOT *const slot = M_GetSlot(m_Images[i].sprite);
-        if (slot->image == nullptr && Files_IsPatched(m_Images[i].file)) {
+        if (slot->image == nullptr && Data_IsPatched(m_Images[i].file)) {
             Result_Log(M_LoadImage(&m_Images[i], slot), LOG_LEVEL_WARNING);
         }
     }
