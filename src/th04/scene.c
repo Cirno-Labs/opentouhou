@@ -9,7 +9,9 @@
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/dialogue.h"
+#include "th04/scenes/ending.h"
 #include "th04/scenes/game_over.h"
+#include "th04/scenes/gameplay.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/opening.h"
 #include "th04/scenes/pause.h"
@@ -165,41 +167,6 @@ static void M_MusicEnd(const SCENE next)
     MusicRoom_End();
 }
 
-static void M_GameplayUpdate(void)
-{
-    if (IS_OK(g_SceneRun.result)) {
-        SceneRun_Check(Gameplay_Update(g_SceneRun.sample));
-    }
-}
-
-static RESULT M_GameplayBegin(const SCENE from)
-{
-    SceneRun_ClearInput();
-    SESSION *const session = &g_SceneRun.session;
-    if (session->demo_prepared) {
-        Session_BeginDemo(session);
-    } else if (session->stage == STAGE_EXTRA) {
-        Session_BeginExtra(session, session->character, session->shot);
-    } else {
-        Session_BeginNormal(session, session->character, session->shot);
-    }
-    g_SceneRun.gameplay_started = true;
-    if (!SceneRun_Check(Gameplay_Begin(
-            &g_Assets->gameplay, session, &g_SceneRun.clock,
-            &g_SceneRun.input))) {
-        return OK;
-    }
-    Dialogue_Begin(&g_Assets->dialogue, &g_SceneRun.clock, &g_SceneRun.input);
-    g_SceneRun.dialogue_started = true;
-    M_GameplayUpdate();
-    return OK;
-}
-
-static void M_GameplayEnd(const SCENE next)
-{
-    Gameplay_GetStatistics(&g_SceneRun.statistics);
-}
-
 static void M_PauseUpdate(void)
 {
     if (!IS_OK(g_SceneRun.result)) {
@@ -282,61 +249,6 @@ static void M_GameOverEnd(const SCENE next)
 {
     GameOver_End();
     g_SceneRun.game_over_started = false;
-}
-
-static void M_MainFadeUpdate(void)
-{
-    if (Palette_UpdateFade(&g_SceneRun.main_fade, &g_SceneRun.clock)) {
-        Scene_Notify(SCENE_EVENT_OPEN_MAINE);
-    }
-}
-
-static RESULT M_MainFadeBegin(const SCENE from)
-{
-    Audio_FadeSong(4);
-    Palette_BeginFade(
-        &g_SceneRun.main_fade, &g_SceneRun.clock, PALETTE_BLACK_OUT, 16);
-    M_MainFadeUpdate();
-    return OK;
-}
-
-static RESULT M_MaineBegin(const SCENE from)
-{
-    M_EndMain();
-    SceneRun_ClearInput();
-    SceneRun_ClearVideo();
-    Text_Clear(0);
-    Session_EndGameplay(
-        &g_SceneRun.session, &g_SceneRun.statistics,
-        g_SceneRun.session.end_sequence);
-    Palette_Init();
-    Wait_Begin(&g_SceneRun.clock, 0);
-    Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
-    if (!SceneRun_Check(
-            Audio_BeginProcess(PROGRAM_ENDING, &g_SceneRun.session.options))) {
-        return OK;
-    }
-    Saves_BeginProcess(PROGRAM_ENDING);
-    g_SceneRun.ending_started = true;
-    const END_SEQUENCE sequence = g_SceneRun.session.end_sequence;
-    Scene_Notify(
-        sequence == END_SEQUENCE_SCORE || sequence == END_SEQUENCE_EXTRA
-            ? SCENE_EVENT_OPEN_REGISTRATION_DELAY
-            : SCENE_EVENT_OPEN_CUTSCENE);
-    return OK;
-}
-
-static void M_RegistrationDelayUpdate(void)
-{
-    if (Wait_IsReady(&g_SceneRun.registration_wait, &g_SceneRun.clock)) {
-        Scene_Notify(SCENE_EVENT_OPEN_REGISTRATION);
-    }
-}
-
-static RESULT M_RegistrationDelayBegin(const SCENE from)
-{
-    Wait_Delay(&g_SceneRun.registration_wait, &g_SceneRun.clock, 100);
-    return OK;
 }
 
 static void M_RegistrationUpdate(void)
@@ -509,12 +421,6 @@ static const SCENE_STRATEGY m_Music = {
     .end = M_MusicEnd,
 };
 
-static const SCENE_STRATEGY m_Gameplay = {
-    .begin = M_GameplayBegin,
-    .update = M_GameplayUpdate,
-    .end = M_GameplayEnd,
-};
-
 static const SCENE_STRATEGY m_Pause = {
     .begin = M_PauseBegin,
     .update = M_PauseUpdate,
@@ -530,17 +436,6 @@ static const SCENE_STRATEGY m_GameOver = {
     .begin = M_GameOverBegin,
     .update = M_GameOverUpdate,
     .end = M_GameOverEnd,
-};
-
-static const SCENE_STRATEGY m_MainFade = {
-    .begin = M_MainFadeBegin,
-    .update = M_MainFadeUpdate,
-};
-
-static const SCENE_STRATEGY m_Maine = { .begin = M_MaineBegin };
-static const SCENE_STRATEGY m_RegistrationDelay = {
-    .begin = M_RegistrationDelayBegin,
-    .update = M_RegistrationDelayUpdate,
 };
 
 static const SCENE_STRATEGY m_Registration = {
@@ -578,14 +473,14 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_SELECTION] = &m_Selection,
     [SCENE_SCORES] = &m_Scores,
     [SCENE_MUSIC] = &m_Music,
-    [SCENE_GAMEPLAY] = &m_Gameplay,
+    [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_PAUSE] = &m_Pause,
     [SCENE_DIALOGUE] = &m_Dialogue,
     [SCENE_DIALOGUE_BAD] = &m_Dialogue,
     [SCENE_GAME_OVER] = &m_GameOver,
-    [SCENE_MAIN_END_FADE] = &m_MainFade,
-    [SCENE_MAINE] = &m_Maine,
-    [SCENE_REGISTRATION_DELAY] = &m_RegistrationDelay,
+    [SCENE_MAIN_END_FADE] = &g_SceneMainEndFade,
+    [SCENE_MAINE] = &g_SceneMaine,
+    [SCENE_REGISTRATION_DELAY] = &g_SceneRegistrationDelay,
     [SCENE_REGISTRATION] = &m_Registration,
     [SCENE_CUTSCENE] = &m_Cutscene,
     [SCENE_STAFF_ROLL] = &m_StaffRoll,
