@@ -1,9 +1,11 @@
 #include "replay/harness/native.h"
 #include "replay/th04/harness.h"
-#include "th04/hooks.h"
 #include "th04/program.h"
 #include "th04/settings.h"
 
+#include "core/base/hook.h"
+#include "core/base/log.h"
+#include "core/base/utils.h"
 #include "core/hash/crc32.h"
 
 #include <string.h>
@@ -102,9 +104,9 @@ static void M_Sample(void *const context, uint32_t *const row)
     row[TH04_COLUMN_score7] = score[7];
 }
 
-static void M_VSync(void *const context)
+static void M_VSync(void *const arg, void *const data)
 {
-    const TH04_NATIVE *const native = context;
+    const TH04_NATIVE *const native = arg;
     Driver_EndCalc(native->driver);
 }
 
@@ -132,7 +134,6 @@ static void M_Hook(void *const context, DRIVER *const driver)
 {
     TH04_NATIVE *const native = context;
     native->driver = driver;
-    Hooks_Set((HOOKS) { .on_vsync = M_VSync, .arg = native });
 }
 
 int main(int argc, char **argv)
@@ -151,7 +152,14 @@ int main(int argc, char **argv)
         .hook = M_Hook,
         .configure = M_Configure,
     };
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { PROGRAM_EVENT_VSYNC, M_VSync, &native },
+    };
+    if (!Result_Log(
+            Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {
+        return 2;
+    }
     const int result = Native_Main(&port, argc, argv);
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     return result;
 }

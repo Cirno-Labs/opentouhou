@@ -14,20 +14,20 @@
 #include "tests/th04/fakes/selection.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
-#include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/program.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/wait.h"
 
+#include "core/base/hook.h"
 #include "shell/null/files.h"
 
 static unsigned m_Edges;
 static uint64_t m_Frame;
 static FAKE_OPENING_STEP m_HookSteps[128];
 
-static void M_VSync(void *const context)
+static void M_VSync(void *const arg, void *const data)
 {
     CHECK(m_Edges < ARRAY_SIZE(m_HookSteps));
     m_HookSteps[m_Edges] = FakeOpening_Observe();
@@ -49,7 +49,7 @@ static void M_Reset(void)
     FakeFonts_FailLoad(false);
     m_Edges = 0;
     m_Frame = 0;
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
 }
 
 static bool M_Tick(const INPUT_SAMPLE *const input)
@@ -76,7 +76,7 @@ TEST(host_runs_opening_at_timer_deadlines_and_physical_edges)
     CHECK_EQ_STR(g_GameDesc.data_files[0], "幻想郷ED.DAT");
     CHECK_EQ_STR(g_GameDesc.data_files[1], "東方幻想.郷");
     CHECK(Result_Ignore(g_GameDesc.init()));
-    Hooks_Set((HOOKS) { .on_vsync = M_VSync });
+    CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_VSYNC, M_VSync, nullptr)));
     FakeOpening_QuitAfter(2);
     const INPUT_SAMPLE input = { .up_right = true, .focus = true };
     CHECK(M_Tick(&input));
@@ -102,7 +102,7 @@ TEST(host_runs_opening_at_timer_deadlines_and_physical_edges)
     for (size_t step = 0; step < FakeOpening_GetSteps(); step++) {
         CHECK_EQ_INT(FakeOpening_GetStep(step).actions, GAME_KEY_BOMB);
     }
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     g_GameDesc.shutdown();
     g_GameDesc.shutdown();
     CHECK(Result_Ignore(g_GameDesc.init()));
@@ -159,7 +159,7 @@ TEST(timer_tied_to_host_endpoint_runs_before_the_edge_continuation)
 {
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
-    Hooks_Set((HOOKS) { .on_vsync = M_VSync });
+    CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_VSYNC, M_VSync, nullptr)));
     const INPUT_SAMPLE input = {};
     for (unsigned tick = 0; tick < 72; tick++) {
         CHECK(M_Tick(&input));
@@ -180,7 +180,7 @@ TEST(timer_tied_to_host_endpoint_runs_before_the_edge_continuation)
     CHECK_EQ_INT(endpoint.blink, blink);
     CHECK_EQ_INT(m_HookSteps[edges].chip_time, 47923200);
     CHECK_EQ_INT(m_HookSteps[edges].edges, edges);
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }
@@ -189,7 +189,7 @@ TEST(text_blink_samples_scanout_independently_of_irq_edges)
 {
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
-    Hooks_Set((HOOKS) { .on_vsync = M_VSync });
+    CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_VSYNC, M_VSync, nullptr)));
     INPUT_SAMPLE sample = {};
     CHECK(g_GameDesc.tick(&sample));
     CHECK_EQ_INT(g_Text->blink_frame, 1);
@@ -202,7 +202,7 @@ TEST(text_blink_samples_scanout_independently_of_irq_edges)
     sample.scanout_microseconds = 1865600000;
     CHECK(g_GameDesc.tick(&sample));
     CHECK_EQ_INT(g_Text->blink_frame, 48);
-    Hooks_Set((HOOKS) {});
+    Hook_Clear();
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }
@@ -289,7 +289,8 @@ TEST(opening_and_audio_failures_stop_without_admitting_a_physical_edge)
     for (unsigned stage = 0; stage < 2; stage++) {
         M_Reset();
         CHECK(Result_Ignore(g_GameDesc.init()));
-        Hooks_Set((HOOKS) { .on_vsync = M_VSync });
+        CHECK(Result_Ignore(
+            Hook_Subscribe(PROGRAM_EVENT_VSYNC, M_VSync, nullptr)));
         if (stage == 0) {
             FakeOpening_Fail(FAKE_OPENING_UPDATE);
         } else {
@@ -302,7 +303,7 @@ TEST(opening_and_audio_failures_stop_without_admitting_a_physical_edge)
         CHECK(!M_Tick(&input));
         CHECK_EQ_INT(m_Edges, 0);
         CHECK_EQ_INT(FakePresent_GetDrawCount(), 1);
-        Hooks_Set((HOOKS) {});
+        Hook_Clear();
         g_GameDesc.shutdown();
         CHECK(!FakeOpening_IsActive());
         NullShell_CloseFiles();

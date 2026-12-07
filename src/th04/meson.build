@@ -4,7 +4,6 @@ th04_lib = static_library(
   'session.c',
   'input.c',
   'wait.c',
-  'hooks.c',
   'background.c',
   'effects.c',
   'transition.c',
