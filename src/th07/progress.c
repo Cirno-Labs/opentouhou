@@ -1,12 +1,12 @@
 #include "th07/progress.h"
 
-#include "th07/game_timer.h"
 #include "th07/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/host.h"
 
 #include <string.h>
 
@@ -27,11 +27,25 @@ static SPELL_CARD_HISTORY m_SavedSpellCards[SPELL_CARD_COUNT];
 // Holds the high score lists that Progress_Save writes.
 static HIGH_SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
 
-// Measures the played time, stopped outside play.
-static GAME_TIMER m_PlayTime;
-// Measures the program's run time, stopped at first so that it counts
-// from the wall clock's start, which comes as the program starts.
-static GAME_TIMER m_RunTime;
+// Hold the wall clock milliseconds that the play and run times measure
+// from. Zero is stopped: it measures from the wall clock's start. The play
+// time is stopped outside play; the run time is stopped at first, so it
+// counts from the wall clock's start, which comes as the program starts.
+static uint64_t m_PlayStart;
+static uint64_t m_RunStart;
+
+// Returns the milliseconds since start, and sets start to now. A wall clock
+// that went backward measures from its start.
+static uint64_t M_Measure(uint64_t *const start)
+{
+    const uint64_t now = Host_GetWallClock();
+    if (now < *start) {
+        *start = 0;
+    }
+    const uint64_t elapsed = now - *start;
+    *start = now;
+    return elapsed;
+}
 
 static SPELL_CARD_HISTORY *M_Card(const int32_t index)
 {
@@ -144,7 +158,7 @@ void Progress_Reset(void)
 {
     memset(&m_Progress, 0, sizeof(m_Progress));
     memset(m_SavedSpellCards, 0, sizeof(m_SavedSpellCards));
-    GameTimer_Stop(&m_PlayTime);
+    m_PlayStart = 0;
 }
 
 void Progress_LoadTitleProgress(void)
@@ -388,12 +402,12 @@ void Progress_AddRunTime(void)
     PLAY_STATS *const stats = &m_Progress.play_stats;
     M_AddElapsed(
         &stats->run_hours, &stats->run_minutes, &stats->run_seconds,
-        &stats->run_milliseconds, GameTimer_Measure(&m_RunTime));
+        &stats->run_milliseconds, M_Measure(&m_RunStart));
 }
 
 void Progress_StartPlayTime(void)
 {
-    GameTimer_Start(&m_PlayTime);
+    m_PlayStart = Host_GetWallClock();
 }
 
 void Progress_AddPlayTime(void)
@@ -401,7 +415,7 @@ void Progress_AddPlayTime(void)
     PLAY_STATS *const stats = &m_Progress.play_stats;
     M_AddElapsed(
         &stats->play_hours, &stats->play_minutes, &stats->play_seconds,
-        &stats->play_milliseconds, GameTimer_Measure(&m_PlayTime));
+        &stats->play_milliseconds, M_Measure(&m_PlayStart));
 }
 
 void Progress_StopPlayTime(void)
@@ -409,7 +423,7 @@ void Progress_StopPlayTime(void)
     if (!g_Session->run.in_replay) {
         Progress_AddPlayTime();
     }
-    GameTimer_Stop(&m_PlayTime);
+    m_PlayStart = 0;
 }
 
 void Progress_UnlockPhantasm(void)

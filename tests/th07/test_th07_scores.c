@@ -120,7 +120,6 @@ static void M_Setup(const char *const case_name)
     memset(&m_Input, 0, sizeof(m_Input));
     memset(m_Sounds, 0, sizeof(m_Sounds));
     fake_GuiState.msg.script = -1;
-    fake_GameTimer = (FAKE_GAME_TIMER) {};
     M_ClearPads();
     M_RegisterScenes();
 }
@@ -256,6 +255,16 @@ TEST(the_browser_leaves_from_its_last_item_and_saves_the_score)
     M_Teardown();
 }
 
+// Returns the run time of the play statistics in milliseconds.
+static uint64_t M_RunMilliseconds(void)
+{
+    const PLAY_STATS *const stats = &g_Progress->play_stats;
+    const uint64_t minutes =
+        (uint64_t)stats->run_hours * 60 + stats->run_minutes;
+    const uint64_t seconds = minutes * 60 + stats->run_seconds;
+    return seconds * 1000 + stats->run_milliseconds;
+}
+
 // From item 1, five downs reach the play statistics while Phantasm is
 // closed, which the cursor skips, and the spell cards while it is open.
 TEST(the_menu_skips_phantasm_while_it_is_closed)
@@ -264,18 +273,25 @@ TEST(the_menu_skips_phantasm_while_it_is_closed)
     SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_BROWSE);
     M_Run(21);
     M_PressTimes((BUTTONS_SAMPLE) { .down = true }, 5);
+    // Measures the run time from now, so that each step below shows what
+    // the scene added.
+    Progress_AddRunTime();
+    const uint64_t before = M_RunMilliseconds();
+    g_FakeHost.wall_clock += 20;
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
     M_Run(2);
-    CHECK_EQ_INT(fake_GameTimer.measures, 2);
+    CHECK_EQ_INT(M_RunMilliseconds() - before, 20);
+    g_FakeHost.wall_clock += 100;
     M_Run(100);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
-    CHECK_EQ_INT(fake_GameTimer.measures, 3);
+    CHECK_EQ_INT(M_RunMilliseconds() - before, 120);
+    g_FakeHost.wall_clock += 50;
     M_Run(45);
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Press((BUTTONS_SAMPLE) { .bomb = true });
     M_Run(61);
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
-    CHECK_EQ_INT(fake_GameTimer.measures, 3);
+    CHECK_EQ_INT(M_RunMilliseconds() - before, 120);
     M_Teardown();
 }
 

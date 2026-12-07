@@ -1,3 +1,4 @@
+#include "tests/host_fake.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/th07/fakes/fake.h"
@@ -274,7 +275,7 @@ static void M_Setup(void)
     memset(&fake_Enemy, 0, sizeof(fake_Enemy));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Player, 0, sizeof(fake_Player));
-    memset(&fake_GameTimer, 0, sizeof(fake_GameTimer));
+    g_FakeHost.wall_clock = 0;
     memset(&fake_Replay, 0, sizeof(fake_Replay));
     memset(&fake_Saves, 0, sizeof(fake_Saves));
     memset(&fake_Scene, 0, sizeof(fake_Scene));
@@ -380,10 +381,13 @@ static int32_t M_CherryOffset(const RANDOM_STATE start)
 TEST(new_game_registers_in_original_order)
 {
     M_Setup();
+    g_FakeHost.wall_clock = 1000;
     CHECK(Result_Ignore(M_Begin()));
     CHECK_EQ_STR(m_Events, "PDHSBELFGWM");
     CHECK(GameTime_GetSpeed() == 1.0f);
-    CHECK_EQ_INT(fake_GameTimer.starts, 1);
+    g_FakeHost.wall_clock = 1300;
+    Progress_AddPlayTime();
+    CHECK_EQ_INT(g_Progress->play_stats.play_milliseconds, 300);
     CHECK_EQ_INT(g_Session->run.stage, 1);
     CHECK_EQ_INT(g_Session->run.shot_index, 3);
     CHECK(g_Session->run.playing);
@@ -761,26 +765,34 @@ TEST(score_caps_at_999999999_tens)
 TEST(remove_caps_the_score_and_shows_it_in_full)
 {
     M_Setup();
+    g_FakeHost.wall_clock = 1000;
     M_Start();
     SESSION session = *g_Session;
     session.score.value = 1500000000;
     session.score.shown = 10;
     Session_Restore(&session);
+    g_FakeHost.wall_clock = 1250;
     M_End();
     CHECK_EQ_STR(m_Events, "msbpelfgr");
     CHECK_EQ_INT(g_Session->score.value, 999999999);
     CHECK_EQ_INT(g_Session->score.shown, 999999999);
     CHECK(!g_Session->run.playing);
-    CHECK_EQ_INT(fake_GameTimer.stops, 1);
+    // The play time added 250 and stopped, so it measures 1250 more from
+    // the wall clock's start.
+    Progress_AddPlayTime();
+    CHECK_EQ_INT(g_Progress->play_stats.play_milliseconds, 500);
+    CHECK_EQ_INT(g_Progress->play_stats.play_seconds, 1);
     CHECK_EQ_INT(g_Session->run.stage_frames, 0);
 }
 
 TEST(the_menu_button_pauses_and_puts_the_play_area_back)
 {
     M_Setup();
+    g_FakeHost.wall_clock = 1000;
     M_Start();
     fake_Playfield.area.x = 40.0f;
     M_HoldButtons(0x8);
+    g_FakeHost.wall_clock = 1400;
     Chain_RunCalc();
     CHECK(Scene_IsOpen(SCENE_PAUSE));
     CHECK_EQ_INT(fake_Scene.push_count, 1);
@@ -789,7 +801,7 @@ TEST(the_menu_button_pauses_and_puts_the_play_area_back)
     CHECK(g_Playfield->viewport.x == 32.0f);
     CHECK(g_Playfield->viewport.max_z == 1.0f);
     CHECK_EQ_STR(m_Events, "ZQ");
-    CHECK_EQ_INT(fake_GameTimer.measures, 1);
+    CHECK_EQ_INT(g_Progress->play_stats.play_milliseconds, 400);
     CHECK(!g_Session->run.playing);
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_Session->run.stage_frames, 0);
