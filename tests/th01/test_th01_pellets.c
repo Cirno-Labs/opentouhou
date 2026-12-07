@@ -9,7 +9,6 @@
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/random.h"
 
@@ -78,9 +77,9 @@ TEST(all_groups_have_source_counts_angles_and_rng)
         if (group < 29) {
             CHECK_EQ_INT(g_Random->seed, 1);
         } else {
-            uint32_t expected_rng = 1;
-            MasterRng_Next(&expected_rng);
-            CHECK_EQ_INT(g_Random->seed, expected_rng);
+            RANDOM_STATE expected_rng = { .seed = 1 };
+            RandomState_U15(&expected_rng);
+            CHECK_EQ_INT(g_Random->seed, expected_rng.seed);
         }
     }
     const int32_t angles[4] = { 72, 56, 88, 40 };
@@ -256,10 +255,10 @@ TEST(sling_retains_direction_and_retargets_only_after_full_turn)
     const PELLET *const p = &g_Pellets->slots[0];
     // Seeds the first draw odd, which picks direction 2.
     uint32_t seed = 0;
-    uint32_t drawn = seed;
-    while ((MasterRng_Next(&drawn) & 1) == 0) {
+    RANDOM_STATE drawn = { .seed = seed };
+    while ((RandomState_U15(&drawn) & 1) == 0) {
         seed++;
-        drawn = seed;
+        drawn.seed = seed;
     }
     Random_Seed(seed);
     for (int32_t i = 0; i < 100 && p->angle != 248; i++) {
@@ -276,7 +275,7 @@ TEST(sling_retains_direction_and_retargets_only_after_full_turn)
     Pellets_UpdateAndRender(&f.assets, &f.stage);
     CHECK_EQ_INT(p->angle, 0);
     CHECK_EQ_INT(p->from_group, PELLET_GROUP_SINGLE_AIMED);
-    CHECK_EQ_INT(g_Random->seed, drawn);
+    CHECK_EQ_INT(g_Random->seed, drawn.seed);
     M_Free(&f);
 }
 

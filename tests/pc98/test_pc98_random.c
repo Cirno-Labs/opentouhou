@@ -209,3 +209,42 @@ TEST(rewind_moves_the_cursor_to_the_first_byte)
         (uint16_t)(g_Random->ring[0] | (uint16_t)g_Random->ring[1] << 8);
     CHECK_EQ_INT(Random_RingU16(), expected);
 }
+
+TEST(random_matches_the_fixed_sequence_and_wrapping_state)
+{
+    static const uint32_t states[] = {
+        0x015a4e36, 0x8082a52f, 0xaae684bc, 0x0442c2ed, 0xad889112, 0x9bcd84bb,
+        0x44bb74b8, 0x190f3a19, 0x59a4a52e, 0xf9963687, 0x232c6bf4, 0xb8deb185,
+    };
+    static const uint16_t values[] = {
+        346,   130,  10982, 1090,  11656, 7117,
+        17595, 6415, 22948, 31126, 9004,  14558,
+    };
+    RANDOM_STATE state = { .seed = 1 };
+    for (size_t i = 0; i < sizeof(states) / sizeof(*states); i++) {
+        CHECK_EQ_INT(RandomState_U15(&state), values[i]);
+        CHECK_EQ_INT(state.seed, states[i]);
+    }
+    state.seed = 0;
+    CHECK_EQ_INT(RandomState_U15(&state), 0);
+    CHECK_EQ_INT(state.seed, 1);
+    state.seed = UINT32_MAX;
+    CHECK_EQ_INT(RandomState_U15(&state), 32421);
+    CHECK_EQ_INT(state.seed, UINT32_C(0xfea5b1cc));
+}
+
+TEST(random_state_is_independent_and_can_be_restored)
+{
+    RANDOM_STATE first = { .seed = 1 };
+    RANDOM_STATE second = { .seed = 0 };
+    RANDOM_STATE restored = { .seed = 1 };
+    for (int32_t i = 0; i < 10000; i++) {
+        const uint16_t next = RandomState_U15(&first);
+        CHECK_EQ_INT(next, RandomState_U15(&restored));
+        CHECK(next <= 32767);
+    }
+    CHECK_EQ_INT(first.seed, restored.seed);
+    CHECK_EQ_INT(second.seed, 0);
+    CHECK_EQ_INT(RandomState_U15(&second), 0);
+    CHECK_EQ_INT(RandomState_U15(&second), 346);
+}

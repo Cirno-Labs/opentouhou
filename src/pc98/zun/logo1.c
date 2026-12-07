@@ -1,7 +1,6 @@
 #include "pc98/zun/logo1.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -121,11 +120,11 @@ static void M_Animate(
 void Logo1_Init(LOGO1 *const logo, uint8_t *const pages[2])
 {
     *logo = (LOGO1) {
-        .random = 1,
         .period = 23,
         .star_phase = 64,
         .visible_page = 1,
     };
+    RandomState_Seed(&logo->random, 1);
     memset(pages[0], 0, M_WIDTH * M_HEIGHT);
     memset(pages[1], 0, M_WIDTH * M_HEIGHT);
     for (int32_t i = 0; i < 4; i++) {
@@ -133,9 +132,9 @@ void Logo1_Init(LOGO1 *const logo, uint8_t *const pages[2])
         logo->velocity[i] = (LOGO1_POINT) { -8, 8 };
     }
     for (int32_t i = 0; i < 50; i++) {
-        logo->stars[i].x = (int32_t)(MasterRng_Next(&logo->random) % 640);
-        logo->stars[i].y = (int32_t)(MasterRng_Next(&logo->random) % 400);
-        logo->speeds[i] = (uint8_t)(MasterRng_Next(&logo->random) % 32 + 6);
+        logo->stars[i].x = (int32_t)(RandomState_U15(&logo->random) % 640);
+        logo->stars[i].y = (int32_t)(RandomState_U15(&logo->random) % 400);
+        logo->speeds[i] = (uint8_t)(RandomState_U15(&logo->random) % 32 + 6);
     }
 }
 

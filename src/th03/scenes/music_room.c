@@ -11,8 +11,8 @@
 #include "th03/wait.h"
 
 #include "core/base/cp932.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -42,7 +42,7 @@ typedef struct {
     const MUSIC_ROOM_ASSETS *assets;
     WAIT wait;
     MUSIC_POLYGON polygons[16];
-    uint32_t seed;
+    RANDOM_STATE random;
     bool initialized;
     uint8_t playing;
     uint8_t selection;
@@ -64,18 +64,18 @@ static const MUSIC_ID m_Songs[MUSIC_ROOM_TRACK_COUNT] = {
 
 static void M_PolygonInit(MUSIC_POLYGON *const polygon, const bool respawn)
 {
-    polygon->x = MasterRng_Next(&m_Room.seed) % 640;
-    polygon->y = respawn ? -1600 : MasterRng_Next(&m_Room.seed) % 6400;
+    polygon->x = RandomState_U15(&m_Room.random) % 640;
+    polygon->y = respawn ? -1600 : RandomState_U15(&m_Room.random) % 6400;
     polygon->velocity_x = respawn //
-        ? 8 - (MasterRng_Next(&m_Room.seed) & 15)
-        : 4 - (MasterRng_Next(&m_Room.seed) & 7);
+        ? 8 - (RandomState_U15(&m_Room.random) & 15)
+        : 4 - (RandomState_U15(&m_Room.random) & 7);
     if (polygon->velocity_x == 0) {
         polygon->velocity_x = 1;
     }
-    polygon->velocity_y = 32 + (MasterRng_Next(&m_Room.seed) & 3) * 16;
-    polygon->angle = (uint8_t)MasterRng_Next(&m_Room.seed);
+    polygon->velocity_y = 32 + (RandomState_U15(&m_Room.random) & 3) * 16;
+    polygon->angle = (uint8_t)RandomState_U15(&m_Room.random);
     polygon->angular_velocity =
-        (int8_t)(4 - (MasterRng_Next(&m_Room.seed) & 7));
+        (int8_t)(4 - (RandomState_U15(&m_Room.random) & 7));
     if (polygon->angular_velocity == 0) {
         polygon->angular_velocity = 4;
     }
@@ -174,7 +174,7 @@ static void M_Animate(void)
 void MusicRoom_Init(void)
 {
     memset(&m_Room, 0, sizeof(m_Room));
-    m_Room.seed = 1;
+    RandomState_Seed(&m_Room.random, 1);
 }
 
 static void M_Start(const MUSIC_ROOM_ASSETS *const assets)

@@ -20,8 +20,8 @@ RESULT Saves_ImportSettings(
 }
 
 void Saves_PrepareList(
-    HIGH_SCORE_LIST *const list, uint32_t *const seed, const uint8_t stage,
-    const uint8_t credits)
+    HIGH_SCORE_LIST *const list, RANDOM_STATE *const random,
+    const uint8_t stage, const uint8_t credits)
 {
 }
 

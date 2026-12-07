@@ -5,10 +5,8 @@ foreach part : [
   'pmd_commands',
   'opna',
   'vsync',
-  'master_rng',
   'math16',
   'bfnt',
-  'logo1',
   'pf',
   'pi',
   'sprite_sheet',
@@ -52,7 +50,7 @@ test(
   ],
   suite: 'unit',
 )
-foreach part : ['logo2', 'random']
+foreach part : ['logo1', 'logo2', 'random']
   test(
     'pc98/' + part,
     executable(

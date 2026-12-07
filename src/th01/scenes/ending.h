@@ -3,10 +3,12 @@
 #include "th01/scene.h"
 #include "th01/session.h"
 
+#include "pc98/zun/random.h"
+
 typedef struct {
     uint32_t score;
     uint32_t highest_score;
-    uint32_t random;
+    RANDOM_STATE random;
     uint32_t continues[4];
     uint32_t total;
     int32_t skill;

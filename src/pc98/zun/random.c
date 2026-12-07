@@ -1,82 +1,95 @@
 #include "pc98/zun/random.h"
 
-#include "pc98/zun/master_rng.h"
-
-#include <string.h>
-
 static RANDOM_STATE m_Random;
-static RANDOM_RING_END m_RingEnd;
 
 const RANDOM_STATE *const g_Random = &m_Random;
 
-void Random_Init(const RANDOM_RING_END end)
+void RandomState_Init(RANDOM_STATE *const state, const RANDOM_RING_END end)
 {
-    m_RingEnd = end;
+    state->ring_end = end;
 }
 
-void Random_Reset(void)
+void RandomState_Reset(RANDOM_STATE *const state)
 {
-    memset(&m_Random, 0, sizeof(m_Random));
-    m_Random.seed = 1;
+    const RANDOM_RING_END end = state->ring_end;
+    *state = (RANDOM_STATE) { .seed = 1, .ring_end = end };
 }
 
-void Random_Seed(const uint32_t seed)
+void RandomState_Seed(RANDOM_STATE *const state, const uint32_t seed)
 {
-    m_Random.seed = seed;
+    state->seed = seed;
 }
 
-uint16_t Random_U15(void)
+uint16_t RandomState_U15(RANDOM_STATE *const state)
 {
-    return MasterRng_Next(&m_Random.seed);
+    state->seed = state->seed * UINT32_C(0x015a4e35) + 1;
+    return (uint16_t)((state->seed >> 16) & 0x7fff);
 }
 
-void Random_Fill(const RANDOM_FILL_ORDER order)
+void RandomState_Fill(RANDOM_STATE *const state, const RANDOM_FILL_ORDER order)
 {
     for (size_t i = 0; i < RANDOM_RING_SIZE; i++) {
         const size_t at =
             order == RANDOM_FILL_FORWARD ? i : RANDOM_RING_SIZE - 1 - i;
-        m_Random.ring[at] = (uint8_t)Random_U15();
+        state->ring[at] = (uint8_t)RandomState_U15(state);
     }
 }
 
-void Random_Rewind(void)
+void RandomState_Rewind(RANDOM_STATE *const state)
 {
-    m_Random.cursor = 0;
+    state->cursor = 0;
 }
 
-uint8_t Random_RingU8(void)
+uint8_t RandomState_RingU8(RANDOM_STATE *const state)
 {
-    const uint8_t cursor = m_Random.cursor++;
-    return m_Random.ring[cursor];
+    const uint8_t cursor = state->cursor++;
+    return state->ring[cursor];
 }
 
-uint8_t Random_RingU8And(const uint8_t mask)
+uint8_t RandomState_RingU8And(RANDOM_STATE *const state, const uint8_t mask)
 {
-    return Random_RingU8() & mask;
+    return RandomState_RingU8(state) & mask;
 }
 
-uint16_t Random_RingU16(void)
+uint16_t RandomState_RingU16(RANDOM_STATE *const state)
 {
-    const uint8_t cursor = m_Random.cursor++;
+    const uint8_t cursor = state->cursor++;
     uint16_t high = 0;
     if (cursor != 255) {
-        high = m_Random.ring[cursor + 1];
-    } else if (m_RingEnd == RANDOM_RING_END_CURSOR) {
+        high = state->ring[cursor + 1];
+    } else if (state->ring_end == RANDOM_RING_END_CURSOR) {
         high = cursor;
     }
-    return (uint16_t)(m_Random.ring[cursor] | (high << 8));
+    return (uint16_t)(state->ring[cursor] | (high << 8));
 }
 
-uint8_t Random_RingU8Range(const uint8_t minimum, const uint8_t maximum)
+uint8_t RandomState_RingU8Range(
+    RANDOM_STATE *const state, const uint8_t minimum, const uint8_t maximum)
 {
     const int32_t width = (int32_t)maximum - minimum;
-    const uint8_t next = Random_RingU8();
+    const uint8_t next = RandomState_RingU8(state);
     return (uint8_t)(minimum + (width != 0 ? next % width : next));
 }
 
-uint16_t Random_RingU16Range(const uint16_t minimum, const uint16_t maximum)
+uint16_t RandomState_RingU16Range(
+    RANDOM_STATE *const state, const uint16_t minimum, const uint16_t maximum)
 {
     const uint16_t width = (uint16_t)(maximum - minimum);
-    const uint16_t next = Random_RingU16();
+    const uint16_t next = RandomState_RingU16(state);
     return (uint16_t)(minimum + (width != 0 ? next % width : next));
 }
+
+#define RANDOM_ON_SHARED(...) (&m_Random __VA_OPT__(, ) __VA_ARGS__)
+#define RANDOM_DEFINE_VOID(ret, name, params, args)                            \
+    ret Random_##name params                                                   \
+    {                                                                          \
+        RandomState_##name RANDOM_ON_SHARED args;                              \
+    }
+#define RANDOM_DEFINE(ret, name, params, args)                                 \
+    ret Random_##name params                                                   \
+    {                                                                          \
+        return RandomState_##name RANDOM_ON_SHARED args;                       \
+    }
+
+RANDOM_VOID_CALLS(RANDOM_DEFINE_VOID)
+RANDOM_CALLS(RANDOM_DEFINE)

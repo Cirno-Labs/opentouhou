@@ -16,7 +16,6 @@
 #include "th01/stage_objects.h"
 
 #include "core/base/arena.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/random.h"
 
@@ -186,10 +185,10 @@ TEST(all_postfix_drop_cycles_and_bomb_short_circuit)
             Player_StartBombDamage();
             Orb_Teleport(500, g_Orb->top);
             Random_Seed(seed);
-            uint32_t expected = seed;
-            const bool selected = MasterRng_Next(&expected) % 4 != 0;
+            RANDOM_STATE expected = { .seed = seed };
+            const bool selected = RandomState_U15(&expected) % 4 != 0;
             Stage_HitTestCards();
-            CHECK_EQ_INT(g_Random->seed, expected);
+            CHECK_EQ_INT(g_Random->seed, expected.seed);
             CHECK_EQ_INT(g_Score->combo, selected && flag == 0);
             Arena_Free(&state.arena);
         }

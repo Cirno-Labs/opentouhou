@@ -2,7 +2,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/hook.h"
-#include "pc98/zun/master_rng.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -76,11 +76,12 @@ RESULT Session_ChooseOpponents(void)
             || m_Session.options.difficulty > DIFFICULTY_LUNATIC,
         "Invalid rank");
     bool seen[7] = {};
-    uint32_t seed = m_Session.seed;
+    RANDOM_STATE random = { 0 };
+    RandomState_Seed(&random, m_Session.seed);
     for (size_t stage = 0; stage < 6; stage++) {
         uint8_t candidate;
         do {
-            candidate = (uint8_t)(MasterRng_Next(&seed) % 7);
+            candidate = (uint8_t)(RandomState_U15(&random) % 7);
         } while (seen[candidate] || candidate == m_Decisive[selected]);
         seen[candidate] = true;
         m_Session.opponents[stage] = (uint8_t)(candidate * 2 + 1);

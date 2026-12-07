@@ -3,7 +3,7 @@
 #include "th03/session.h"
 
 #include "core/io/writer.h"
-#include "pc98/zun/master_rng.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -315,12 +315,12 @@ bool Saves_AreCharactersUnlocked(const HIGH_SCORES *const high_scores)
 }
 
 void Saves_PrepareList(
-    HIGH_SCORE_LIST *const list, uint32_t *const seed, const uint8_t stage,
-    const uint8_t credits)
+    HIGH_SCORE_LIST *const list, RANDOM_STATE *const random,
+    const uint8_t stage, const uint8_t credits)
 {
-    list->keys[0] = (uint8_t)MasterRng_Next(seed);
-    list->keys[1] = (uint8_t)MasterRng_Next(seed);
-    list->reserved = (uint8_t)MasterRng_Next(seed);
+    list->keys[0] = (uint8_t)RandomState_U15(random);
+    list->keys[1] = (uint8_t)RandomState_U15(random);
+    list->reserved = (uint8_t)RandomState_U15(random);
     if (stage == STAGE_CLEAR && credits == 3) {
         list->clear_marker = 99;
     }

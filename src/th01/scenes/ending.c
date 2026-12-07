@@ -133,11 +133,11 @@ static void M_Snapshot(END_RESULT *const result)
     *result = (END_RESULT) {
         .score = g_Session->score,
         .highest_score = g_Session->highest_score,
-        .random = g_Session->exit_rand,
         .extra_lives = (int8_t)g_Session->settings.lives_extra,
         .difficulty = (uint8_t)g_Session->settings.difficulty,
         .route = g_Session->ending,
     };
+    RandomState_Seed(&result->random, g_Session->exit_rand);
     for (int32_t i = 0; i < 4; i++) {
         result->continues[i] = g_Session->continues_per_group[i];
         result->total += result->continues[i];
@@ -188,8 +188,7 @@ static void M_CalculateTitle(END_RESULT *const r)
     }
     r->skill = skill;
     r->level = skill < 0 ? 0 : skill >= 80 ? 5 : skill / 20 + 1;
-    r->random = r->random * 0x015a4e35u + 1;
-    r->group = (int32_t)(((r->random >> 16) & 0x7fff) % 3);
+    r->group = RandomState_U15(&r->random) % 3;
 }
 
 static void M_Audio(const ENDING_AUDIO command)

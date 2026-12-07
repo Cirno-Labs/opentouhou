@@ -16,7 +16,6 @@
 #include "th01/wait.h"
 
 #include "core/base/arena.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -187,11 +186,11 @@ TEST(turret_types_difficulty_intervals_rng_and_reset_order)
             CHECK_EQ_INT(g_StageObjects->obstacles[0].frame, 0);
             CHECK_EQ_INT(g_StageObjects->obstacles[0].turret_flag, 0);
             CHECK_EQ_INT(state.arena.used, used);
-            uint32_t expected = initial_rng;
+            RANDOM_STATE expected = { .seed = initial_rng };
             if (difficulty != 0 && (type - 2) % 6 == 1) {
-                MasterRng_Next(&expected);
+                RandomState_U15(&expected);
             }
-            CHECK_EQ_INT(g_Random->seed, expected);
+            CHECK_EQ_INT(g_Random->seed, expected.seed);
             const int32_t pellets = M_Pellets();
             for (int32_t frame = 0; frame < interval + 9; frame++) {
                 Stage_UpdateObstacles(&state.sprites, false);
@@ -209,13 +208,13 @@ TEST(turret_types_difficulty_intervals_rng_and_reset_order)
 }
 
 static int32_t M_Destination(
-    CASE *const state, const int32_t entered, uint32_t *const rng)
+    CASE *const state, const int32_t entered, RANDOM_STATE *const rng)
 {
     int32_t slot = 0;
     int32_t loops = 0;
     while (true) {
         if (g_StageObjects->obstacles[slot].type == STAGE_DATA_PORTAL
-            && MasterRng_Next(rng) % 4 == 0 && slot != entered) {
+            && RandomState_U15(rng) % 4 == 0 && slot != entered) {
             return slot;
         }
         slot++;
@@ -242,11 +241,11 @@ TEST(portal_counts_destinations_rng_and_exact_keyframes)
             }
             M_Begin(&state);
             Orb_Teleport(0, 128);
-            uint32_t expected = seed;
+            RANDOM_STATE expected = { .seed = seed };
             const int32_t destination = M_Destination(&state, 0, &expected);
-            const uint32_t selected_rng = expected;
-            const int32_t velocity = MasterRng_Next(&expected) % 5;
-            const int32_t force = MasterRng_Next(&expected) % 19 - 9;
+            const uint32_t selected_rng = expected.seed;
+            const int32_t velocity = RandomState_U15(&expected) % 5;
+            const int32_t force = RandomState_U15(&expected) % 19 - 9;
             const size_t used = state.arena.used;
             for (int32_t frame = 1; frame <= 60; frame++) {
                 if (frame == 41) {
@@ -264,7 +263,7 @@ TEST(portal_counts_destinations_rng_and_exact_keyframes)
                         ? seed
                         : frame < 40 //
                             ? selected_rng
-                            : expected);
+                            : expected.seed);
                 if (frame >= 20) {
                     CHECK_EQ_INT(
                         g_StageObjects->destination_left, destination * 64);
@@ -360,11 +359,11 @@ TEST(turret_pellets_precede_the_following_portal)
     CHECK_EQ_INT(g_StageObjects->entered_portal, 1);
     CHECK(g_Orb->in_portal);
     CHECK_EQ_INT(M_Pellets(), 0);
-    uint32_t expected = g_Random->seed;
+    RANDOM_STATE expected = { .seed = g_Random->seed };
     CHECK_EQ_INT(M_Destination(&state, 1, &expected), 1);
     Stage_UpdateObstacles(&state.sprites, false);
     CHECK_EQ_INT(M_Pellets(), 1);
-    CHECK_EQ_INT(g_Random->seed, expected);
+    CHECK_EQ_INT(g_Random->seed, expected.seed);
     CHECK_EQ_INT(g_StageObjects->destination_left, 128);
     Arena_Free(&state.arena);
 }

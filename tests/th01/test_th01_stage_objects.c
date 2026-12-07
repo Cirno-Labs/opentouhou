@@ -10,7 +10,6 @@
 #include "th01/wait.h"
 
 #include "core/base/arena.h"
-#include "pc98/zun/master_rng.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -114,10 +113,10 @@ TEST(enumeration_snapshots_composition_and_copy_pages)
     state.layouts[0].cells[1][0].card = true;
     state.layouts[0].cells[0][1].obstacle = STAGE_DATA_PORTAL;
     Video_AccessPage(1);
-    uint32_t rng = g_Random->seed;
-    MasterRng_Next(&rng);
+    RANDOM_STATE rng = { .seed = g_Random->seed };
+    RandomState_U15(&rng);
     M_Begin(&state, true);
-    CHECK_EQ_INT(g_Random->seed, rng);
+    CHECK_EQ_INT(g_Random->seed, rng.seed);
     CHECK_EQ_INT(g_StageObjects->card_count, 2);
     CHECK_EQ_INT(g_StageObjects->obstacle_count, 2);
     CHECK_EQ_INT(g_StageObjects->cards[0].left, 96);
