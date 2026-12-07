@@ -148,7 +148,7 @@ void Wait_Measure(
     M_Frames(wait, music ? 1 : fallback_frames);
 }
 
-bool Wait_Ready(WAIT *const wait, const bool key, const uint16_t measure)
+static bool M_Ready(WAIT *const wait, const bool key, const uint16_t measure)
 {
     switch (wait->kind) {
     case WAIT_READY:
@@ -180,4 +180,19 @@ bool Wait_Ready(WAIT *const wait, const bool key, const uint16_t measure)
         return true;
     }
     return false;
+}
+
+bool Wait_Ready(WAIT *const wait)
+{
+    return M_Ready(wait, false, 0);
+}
+
+bool Wait_KeyReady(WAIT *const wait, const bool key)
+{
+    return M_Ready(wait, key, 0);
+}
+
+bool Wait_MeasureReady(WAIT *const wait, const uint16_t measure)
+{
+    return M_Ready(wait, false, measure);
 }

@@ -403,7 +403,7 @@ static RESULT M_Begin(SCENE)
 
 static void M_Update(void)
 {
-    if (Wait_Ready(&m_Wait, false, 0)) {
+    if (Wait_Ready(&m_Wait)) {
         Wait_Cancel(&m_Wait);
         M_Run();
     }

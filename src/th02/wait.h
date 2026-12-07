@@ -83,6 +83,13 @@ void Wait_Fade(WAIT *wait, PALETTE_FADE_KIND kind, int16_t speed);
 void Wait_Measure(
     WAIT *wait, uint16_t measure, bool music, uint16_t fallback_frames);
 
-// Reports whether the wait is over; a zeroed wait is. Key waits read
-// whether the wait key is held, and measure waits the current measure.
-bool Wait_Ready(WAIT *wait, bool key, uint16_t measure);
+// Reports whether the wait is over; a zeroed wait is.
+bool Wait_Ready(WAIT *wait);
+
+// Reports whether a key wait is over, as Wait_Ready does for the other
+// kinds; key is whether the wait key is held now.
+bool Wait_KeyReady(WAIT *wait, bool key);
+
+// Reports whether a measure wait is over, as Wait_Ready does for the other
+// kinds; measure is the song's current measure.
+bool Wait_MeasureReady(WAIT *wait, uint16_t measure);
