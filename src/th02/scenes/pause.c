@@ -69,21 +69,21 @@ static void M_Flip(void)
 {
     m_Pause.selected = 1 - m_Pause.selected;
     m_Pause.first_color =
-        m_Pause.selected == 0 ? (TRAM_WHITE | TRAM_UNDERLINE) : TRAM_MAGENTA;
+        m_Pause.selected == 0 ? (TEXT_WHITE | TEXT_UNDERLINE) : TEXT_MAGENTA;
     m_Pause.second_color =
-        m_Pause.selected == 0 ? TRAM_MAGENTA : (TRAM_WHITE | TRAM_UNDERLINE);
+        m_Pause.selected == 0 ? TEXT_MAGENTA : (TEXT_WHITE | TEXT_UNDERLINE);
 }
 
 static void M_Choices(void)
 {
-    M_Draw(PAUSE_RESUME_TEXT, 23, 15, TRAM_WHITE | TRAM_UNDERLINE);
-    M_Draw(PAUSE_QUIT_TEXT, 23, 16, TRAM_MAGENTA);
+    M_Draw(PAUSE_RESUME_TEXT, 23, 15, TEXT_WHITE | TEXT_UNDERLINE);
+    M_Draw(PAUSE_QUIT_TEXT, 23, 16, TEXT_MAGENTA);
 }
 
 static void M_ClearPrompt(void)
 {
     for (uint16_t y = 14; y <= 16; y++) {
-        M_Draw(PAUSE_BLANK, 17, y, TRAM_WHITE);
+        M_Draw(PAUSE_BLANK, 17, y, TEXT_WHITE);
     }
 }
 
@@ -112,9 +112,9 @@ static PAUSE_RESULT M_Step(const uint16_t keys)
             if (m_Pause.selected == 0) {
                 m_Pause.state = 2;
             } else {
-                M_Draw(PAUSE_PROMPT, 17, 14, TRAM_WHITE | TRAM_BLINK);
-                M_Draw(PAUSE_NO_TEXT, 17, 15, TRAM_WHITE);
-                M_Draw(PAUSE_YES_TEXT, 17, 16, TRAM_MAGENTA);
+                M_Draw(PAUSE_PROMPT, 17, 14, TEXT_WHITE | TEXT_BLINK);
+                M_Draw(PAUSE_NO_TEXT, 17, 15, TEXT_WHITE);
+                M_Draw(PAUSE_YES_TEXT, 17, 16, TEXT_MAGENTA);
                 m_Pause.state = 3;
                 m_Pause.selected = 0;
             }
@@ -126,7 +126,7 @@ static PAUSE_RESULT M_Step(const uint16_t keys)
         if (keys == 0) {
             Palette_SetTone(100);
             m_Pause.keys = 0;
-            M_Draw(PAUSE_BLANK, 18, 12, TRAM_WHITE);
+            M_Draw(PAUSE_BLANK, 18, 12, TEXT_WHITE);
             M_ClearPrompt();
             return PAUSE_RESUME;
         }

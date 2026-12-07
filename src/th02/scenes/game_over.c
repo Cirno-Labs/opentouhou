@@ -56,7 +56,7 @@ static void M_Blank(const uint16_t x, const uint16_t y)
 {
     const TEXT_GLYPH blank = { .advance = 8 };
     for (uint16_t i = 0; i < 16; i++) {
-        Text_PutGlyph(x + i, y, &blank, TRAM_WHITE);
+        Text_PutGlyph(x + i, y, &blank, TEXT_WHITE);
     }
 }
 
@@ -65,13 +65,13 @@ static void M_Animate(void)
     const uint16_t i = m_GameOver.row;
     const TEXT_GAIJI text = Text_ToGaiji(m_GameOverText);
     M_Blank(18, i + 1);
-    Text_PutGaijiString(18, i, text.glyphs, TRAM_WHITE);
+    Text_PutGaijiString(18, i, text.glyphs, TEXT_WHITE);
     M_Blank(18, 23 - i);
-    Text_PutGaijiString(18, 24 - i, text.glyphs, TRAM_WHITE);
+    Text_PutGaijiString(18, 24 - i, text.glyphs, TEXT_WHITE);
     M_Blank(29 - i, 12);
-    Text_PutGaijiString(30 - i, 12, text.glyphs, TRAM_WHITE);
+    Text_PutGaijiString(30 - i, 12, text.glyphs, TEXT_WHITE);
     M_Blank(i + 7, 12);
-    Text_PutGaijiString(i + 6, 12, text.glyphs, TRAM_WHITE);
+    Text_PutGaijiString(i + 6, 12, text.glyphs, TEXT_WHITE);
     Wait_Delay(&m_GameOver.wait, 1);
 }
 
@@ -79,10 +79,10 @@ static void M_Choices(void)
 {
     Text_PutGaijiString(
         24, 14, Text_ToGaiji(m_Yes).glyphs,
-        m_GameOver.yes ? (TRAM_WHITE | TRAM_REVERSE) : TRAM_WHITE);
+        m_GameOver.yes ? (TEXT_WHITE | TEXT_REVERSE) : TEXT_WHITE);
     Text_PutGaijiString(
         25, 15, Text_ToGaiji(m_No).glyphs,
-        m_GameOver.yes ? TRAM_WHITE : (TRAM_WHITE | TRAM_REVERSE));
+        m_GameOver.yes ? TEXT_WHITE : (TEXT_WHITE | TEXT_REVERSE));
 }
 
 static void M_Clear(void)
@@ -117,14 +117,14 @@ static void M_Resume(void)
         m_GameOver.result = GAME_OVER_EXIT;
         return;
     }
-    Text_PutGaijiString(18, 12, Text_ToGaiji(m_Continue).glyphs, TRAM_WHITE);
-    Text_PutGaiji(34, 12, GAIJI_QUESTION, TRAM_WHITE);
+    Text_PutGaijiString(18, 12, Text_ToGaiji(m_Continue).glyphs, TEXT_WHITE);
+    Text_PutGaiji(34, 12, GAIJI_QUESTION, TEXT_WHITE);
     m_GameOver.yes = true;
     M_Choices();
-    Text_PutGaijiString(18, 20, Text_ToGaiji(m_Credit).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(18, 20, Text_ToGaiji(m_Credit).glyphs, TEXT_GREEN);
     Text_PutGaiji(
         32, 20, GAIJI_DIGIT_0 + 3 - m_GameOver.session->continues_used,
-        TRAM_GREEN);
+        TEXT_GREEN);
     m_GameOver.phase = GAME_OVER_CHOICE;
     m_GameOver.result = GAME_OVER_WAIT;
     Wait_Cancel(&m_GameOver.wait);

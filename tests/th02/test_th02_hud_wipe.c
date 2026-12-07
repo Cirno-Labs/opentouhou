@@ -29,7 +29,7 @@ TEST(wipe_draws_all_cels_with_two_count_waits_and_preserves_border)
                 for (unsigned y = 1; y <= 23; y++) {
                     const uint16_t glyph = (leave != 0 ? 0xcf : 0xf1) + cel;
                     const uint16_t code = ((glyph - 128) << 8) | 0x57;
-                    const size_t cell = y * TRAM_COLUMNS + 4 + x * 2;
+                    const size_t cell = y * TEXT_COLUMNS + 4 + x * 2;
                     expected.cells[cell] = (TEST_TRAM_CELL) { code, 1 };
                     expected.cells[cell + 1] =
                         (TEST_TRAM_CELL) { code | 0x8000, 1 };

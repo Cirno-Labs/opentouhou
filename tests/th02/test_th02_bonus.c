@@ -45,7 +45,7 @@ static int32_t M_Number(
 {
     int32_t value = 0;
     for (uint8_t i = 0; i < digits; i++) {
-        const uint16_t code = TestTram_Code(y * TRAM_COLUMNS + x + i * 2);
+        const uint16_t code = TestTram_Code(y * TEXT_COLUMNS + x + i * 2);
         const int32_t digit = (code & 0xff) == 0x57 ? (code >> 8) - 0x20 : 0;
         value = value * 10 + digit;
     }
@@ -125,8 +125,8 @@ TEST(normal_bonus_draws_rows_and_awards_existing_delta)
     CHECK_EQ_INT(M_Number(10, 18, 3), 10);
     CHECK_EQ_INT(M_Number(22, 18, 5), 12500);
     CHECK_EQ_INT(M_Number(38, 18, 6), 125000);
-    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 62), 0x2257);
-    CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 70), 0x0256);
+    CHECK_EQ_INT(TestTram_Code(6 * TEXT_COLUMNS + 62), 0x2257);
+    CHECK_EQ_INT(TestTram_Code(17 * TEXT_COLUMNS + 70), 0x0256);
     TestSound_Check(&sound, 8);
     TestSound_Free(&sound);
 }
@@ -212,15 +212,15 @@ TEST(overlay_numbers_force_zero_and_keep_skipped_cells)
     TestTram_Fill(0x5a, 0x5b);
     static TEST_TRAM before;
     TestTram_Read(&before);
-    Text_PutNumber(4, 6, 0, 12345, TRAM_WHITE, true);
+    Text_PutNumber(4, 6, 0, 12345, TEXT_WHITE, true);
     CHECK(TestTram_Equals(&before));
-    Text_PutNumber(4, 6, 5, 0, TRAM_WHITE, true);
+    Text_PutNumber(4, 6, 5, 0, TEXT_WHITE, true);
     CHECK_EQ_INT(TestTram_Code(6 * 80 + 4), 0x5a);
     CHECK_EQ_INT(TestTram_Attribute(6 * 80 + 10), 0x5b);
     CHECK_EQ_INT(TestTram_Code(6 * 80 + 12), 0x2057);
-    Text_PutNumber(4, 6, 5, -1, TRAM_WHITE, true);
+    Text_PutNumber(4, 6, 5, -1, TEXT_WHITE, true);
     CHECK_EQ_INT(TestTram_Code(6 * 80 + 12), 0x1f57);
-    Text_PutNumber(0, 0, 3, 123456, TRAM_WHITE, true);
+    Text_PutNumber(0, 0, 3, 123456, TEXT_WHITE, true);
     CHECK_EQ_INT(TestTram_Code(0), 0x2457);
     CHECK_EQ_INT(TestTram_Code(2), 0x2557);
     CHECK_EQ_INT(TestTram_Code(4), 0x2657);

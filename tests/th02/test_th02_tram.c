@@ -13,7 +13,7 @@ static void M_PutCell(
 {
     const TEXT_GLYPH glyph = TestTram_Glyph(code, false);
     Text_PutGlyph(
-        (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
+        (uint16_t)(cell % TEXT_COLUMNS), (uint16_t)(cell / TEXT_COLUMNS),
         &glyph, attribute);
 }
 
@@ -25,7 +25,7 @@ static void M_PutMask(
         glyph.rows[y] = (uint16_t)(mask << 8);
     }
     Text_PutGlyph(
-        (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
+        (uint16_t)(cell % TEXT_COLUMNS), (uint16_t)(cell / TEXT_COLUMNS),
         &glyph, attribute);
 }
 
@@ -59,7 +59,7 @@ static void M_Scan(
 TEST(console_clear_fills_visible_cells_with_the_console_attribute)
 {
     static const uint8_t attributes[] = {
-        TRAM_CONSOLE_DEFAULT_ATTRIBUTE,
+        TEXT_CONSOLE_DEFAULT_ATTRIBUTE,
         0x41,
         0xe5,
     };

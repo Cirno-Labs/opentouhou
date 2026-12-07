@@ -136,22 +136,22 @@ static void M_EntryTable(
     const HIGH_SCORE_LIST *const list, const bool ending, const int8_t place)
 {
     ASSERT(place >= -1 && place < HIGH_SCORE_LIST_SIZE);
-    Text_PutGaijiString(20, 2, Text_ToGaiji(m_Title).glyphs, TRAM_GREEN);
-    Text_PutGaijiString(12, 4, Text_ToGaiji(m_NameHeader).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(20, 2, Text_ToGaiji(m_Title).glyphs, TEXT_GREEN);
+    Text_PutGaijiString(12, 4, Text_ToGaiji(m_NameHeader).glyphs, TEXT_GREEN);
     Text_PutGaijiString(
-        27 + ending, 4, Text_ToGaiji(m_Point).glyphs, TRAM_GREEN);
+        27 + ending, 4, Text_ToGaiji(m_Point).glyphs, TEXT_GREEN);
     Text_PutGaijiString(
-        41 + ending, 4, Text_ToGaiji(m_Stage).glyphs, TRAM_GREEN);
+        41 + ending, 4, Text_ToGaiji(m_Stage).glyphs, TEXT_GREEN);
     if (place != -1) {
         for (uint8_t row = 0; row < 3; row++) {
             for (uint8_t col = 0; col < 17; col++) {
-                M_EntryAlphabet(col, row, TRAM_WHITE);
+                M_EntryAlphabet(col, row, TEXT_WHITE);
             }
         }
         M_EntryAlphabet(0, 0, 0x85);
     }
     for (int8_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
-        const uint16_t attribute = i == place ? TRAM_GREEN : TRAM_WHITE;
+        const uint16_t attribute = i == place ? TEXT_GREEN : TEXT_WHITE;
         const HIGH_SCORE *const entry = &list->entries[i];
         M_NameString(list, i, attribute);
         Text_PutNumber(26, 6 + i, 8, entry->score, attribute, false);
@@ -163,7 +163,7 @@ static void M_EntryTable(
             attribute);
     }
     for (int8_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
-        const uint16_t attribute = i == place ? TRAM_GREEN : TRAM_WHITE;
+        const uint16_t attribute = i == place ? TEXT_GREEN : TEXT_WHITE;
         if (i < HIGH_SCORE_LIST_SIZE - 1) {
             Text_PutGaiji(6, 6 + i, GAIJI_DIGIT_0 + 1 + i, attribute);
         } else {
@@ -179,7 +179,7 @@ static void M_EntryName(
     const uint8_t position)
 {
     ASSERT(place >= 0 && place < HIGH_SCORE_LIST_SIZE && position < 6);
-    M_NameString(list, place, TRAM_GREEN);
+    M_NameString(list, place, TEXT_GREEN);
     Text_PutGaiji(
         10 + position * 2, 6 + place,
         list->entries[place].name_glyphs[position], 0x85);
@@ -201,7 +201,7 @@ static void M_Glyph(
         code >= HIGH_SCORES_DATE_FIRST
         && code < HIGH_SCORES_DATE_FIRST + HIGH_SCORES_DATE_GLYPHS);
     Text_PutGlyph(
-        x, y, &assets->dates[code - HIGH_SCORES_DATE_FIRST], TRAM_WHITE);
+        x, y, &assets->dates[code - HIGH_SCORES_DATE_FIRST], TEXT_WHITE);
 }
 
 static void M_Number(
@@ -222,27 +222,27 @@ static void M_Table(
     const int32_t difficulty = settings->difficulty;
     ASSERT(difficulty >= DIFFICULTY_EASY && difficulty <= DIFFICULTY_LUNATIC);
     const HIGH_SCORE_LIST *const list = &high_scores->lists[difficulty];
-    Text_PutGaijiString(22, 2, Text_ToGaiji(m_ViewTitle).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(22, 2, Text_ToGaiji(m_ViewTitle).glyphs, TEXT_GREEN);
     Text_PutGaijiString(
-        40, 2, Text_ToGaiji(m_Difficulties[difficulty]).glyphs, TRAM_GREEN);
-    Text_PutText(8, 4, &assets->header, UINT16_MAX, TRAM_GREEN);
+        40, 2, Text_ToGaiji(m_Difficulties[difficulty]).glyphs, TEXT_GREEN);
+    Text_PutText(8, 4, &assets->header, UINT16_MAX, TEXT_GREEN);
     for (int16_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const entry = &list->entries[i];
         ASSERT(
             memchr(entry->name_glyphs, 0, HIGH_SCORE_NAME_GLYPHS) != nullptr);
         ASSERT(entry->shot_type < SHOT_TYPE_COUNT);
         const uint16_t y = 7 + i;
-        Text_PutGaijiString(12, y, entry->name_glyphs, TRAM_WHITE);
-        Text_PutNumber(26, y, 8, entry->score, TRAM_WHITE, false);
+        Text_PutGaijiString(12, y, entry->name_glyphs, TEXT_WHITE);
+        Text_PutNumber(26, y, 8, entry->score, TEXT_WHITE, false);
         Text_PutGaiji(
             44, y,
             entry->stage == STAGE_ENDING //
                 ? GAIJI_ALL
                 : GAIJI_DIGIT_0 + entry->stage,
-            TRAM_WHITE);
+            TEXT_WHITE);
         Text_PutText(
             48, y, &assets->shot_types[entry->shot_type], UINT16_MAX,
-            TRAM_WHITE);
+            TEXT_WHITE);
         M_Number(assets, 56, y, entry->year, 4);
         M_Glyph(assets, 60, y, '/');
         M_Number(assets, 61, y, (int8_t)entry->month, 2);
@@ -250,10 +250,10 @@ static void M_Table(
         M_Number(assets, 64, y, (int8_t)entry->day, 2);
     }
     for (int16_t i = 0; i < HIGH_SCORE_LIST_SIZE - 1; i++) {
-        Text_PutGaiji(9, 7 + i, GAIJI_DIGIT_0 + 1 + i, TRAM_WHITE);
+        Text_PutGaiji(9, 7 + i, GAIJI_DIGIT_0 + 1 + i, TEXT_WHITE);
     }
-    Text_PutGaiji(8, 16, GAIJI_DIGIT_0 + 1, TRAM_WHITE);
-    Text_PutGaiji(10, 16, GAIJI_DIGIT_0, TRAM_WHITE);
+    Text_PutGaiji(8, 16, GAIJI_DIGIT_0 + 1, TEXT_WHITE);
+    Text_PutGaiji(10, 16, GAIJI_DIGIT_0, TEXT_WHITE);
 }
 
 static void M_Fill(void)
@@ -320,7 +320,7 @@ static void M_Name(void)
 
 static void M_Move(const bool vertical, const int direction)
 {
-    M_Alphabet(TRAM_WHITE);
+    M_Alphabet(TEXT_WHITE);
     uint8_t *const coord = vertical ? &m_Menu.row : &m_Menu.col;
     const int maximum = vertical ? 2 : 16;
     const int next = *coord + direction;
@@ -432,7 +432,7 @@ static HIGH_SCORES_ENTRY_EVENTS M_MenuStep(const uint16_t keys)
             if (m_Menu.row != 2 || m_Menu.col < 13) {
                 name[m_Menu.name_pos] = M_Letter(m_Menu.col, m_Menu.row);
                 if (m_Menu.name_pos == 5) {
-                    M_Alphabet(TRAM_WHITE);
+                    M_Alphabet(TEXT_WHITE);
                     m_Menu.col = 16;
                     m_Menu.row = 2;
                     M_Alphabet(0x85);

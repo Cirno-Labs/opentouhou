@@ -14,7 +14,7 @@
 
 #include <string.h>
 
-#define TEST_TRAM_CELLS (TRAM_ROWS * TRAM_COLUMNS)
+#define TEST_TRAM_CELLS (TEXT_ROWS * TEXT_COLUMNS)
 #define TEST_TRAM_FONT_ROM_SIZE 288768
 
 typedef struct {
@@ -93,7 +93,7 @@ static inline void TestTram_Fill(const uint16_t code, const uint16_t attribute)
     const TEXT_GLYPH glyph = TestTram_Glyph(code, false);
     for (uint16_t cell = 0; cell < TEST_TRAM_CELLS; cell++) {
         Text_PutGlyph(
-            (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
+            (uint16_t)(cell % TEXT_COLUMNS), (uint16_t)(cell / TEXT_COLUMNS),
             &glyph, attribute);
     }
 }
@@ -101,13 +101,13 @@ static inline void TestTram_Fill(const uint16_t code, const uint16_t attribute)
 static inline uint16_t TestTram_Code(const size_t cell)
 {
     const TEXT_CELL *const text =
-        &g_Text->cells[cell / TRAM_COLUMNS][cell % TRAM_COLUMNS];
+        &g_Text->cells[cell / TEXT_COLUMNS][cell % TEXT_COLUMNS];
     return (uint16_t)(text->rows[0] | text->rows[1] << 8);
 }
 
 static inline uint16_t TestTram_Attribute(const size_t cell)
 {
-    return g_Text->cells[cell / TRAM_COLUMNS][cell % TRAM_COLUMNS].attribute;
+    return g_Text->cells[cell / TEXT_COLUMNS][cell % TEXT_COLUMNS].attribute;
 }
 
 static inline void TestTram_Read(TEST_TRAM *const tram)

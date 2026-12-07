@@ -172,7 +172,7 @@ static void M_PutCell(
     for (size_t y = 0; y < 16; y++) {
         glyph.rows[y] = (uint16_t)(mask << 8);
     }
-    Text_PutGlyph(cell % TRAM_COLUMNS, cell / TRAM_COLUMNS, &glyph, attribute);
+    Text_PutGlyph(cell % TEXT_COLUMNS, cell / TEXT_COLUMNS, &glyph, attribute);
 }
 
 TEST(text_overlay_keeps_digital_colors_blink_and_gaiji)

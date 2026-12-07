@@ -387,7 +387,7 @@ static void M_BeginEntrance(const void *const data)
         !m_Konngara.entrance_active && !m_Konngara.defeating
         && Wait_Idle(&m_Konngara.wait));
     Pellets_Interlace();
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
     M_Pi(assets, &assets->scroll, false);
     m_Konngara.stage_palette = g_Colors->saved;
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
@@ -1267,7 +1267,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
         case KONNGARA_DEFEAT_SHAKE_STEP:
             if (m_Konngara.status.frame > 64) {
                 Text_FillAttributes(
-                    0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, TRAM_BLACK);
+                    0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
                 M_Pi(assets, &assets->scroll, false);
                 Colors_SetGray(0);
                 Text_Clear();

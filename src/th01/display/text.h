@@ -6,23 +6,23 @@
 
 #include "th01/display/draw.h"
 
-#define TRAM_COLUMNS 80
-#define TRAM_ROWS 25
+#define TEXT_COLUMNS 80
+#define TEXT_ROWS 25
 
 // Text attributes: a color in bits 5..7 (the digital color minus one), and
-// flags. A cell shows only with TRAM_VISIBLE, which every color includes.
+// flags. A cell shows only with TEXT_VISIBLE, which every color includes.
 // clang-format off
-#define TRAM_TRANSPARENT   0x00
-#define TRAM_VISIBLE       0x01
+#define TEXT_TRANSPARENT   0x00
+#define TEXT_VISIBLE       0x01
 
-#define TRAM_BLACK         0x01
-#define TRAM_BLUE          0x21
-#define TRAM_RED           0x41
-#define TRAM_MAGENTA       0x61
-#define TRAM_GREEN         0x81
-#define TRAM_CYAN          0xa1
-#define TRAM_YELLOW        0xc1
-#define TRAM_WHITE         0xe1
+#define TEXT_BLACK         0x01
+#define TEXT_BLUE          0x21
+#define TEXT_RED           0x41
+#define TEXT_MAGENTA       0x61
+#define TEXT_GREEN         0x81
+#define TEXT_CYAN          0xa1
+#define TEXT_YELLOW        0xc1
+#define TEXT_WHITE         0xe1
 // clang-format on
 
 // Holds a 640x400 text layer over graphics: index 0 is transparent and
@@ -30,9 +30,9 @@
 typedef struct {
     uint8_t *pixels;
     bool visible;
-} TRAM;
+} TEXT_DISPLAY;
 
-extern const TRAM *const g_Tram;
+extern const TEXT_DISPLAY *const g_Text;
 
 // Clears the layer and shows it.
 void Text_InitRam(void);

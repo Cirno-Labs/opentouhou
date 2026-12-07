@@ -55,7 +55,7 @@ static void M_PutCode(const int cell, const uint16_t code)
 {
     const TEXT_GLYPH glyph = TestTram_Glyph(code, false);
     Text_PutGlyph(
-        (uint16_t)(cell % TRAM_COLUMNS), (uint16_t)(cell / TRAM_COLUMNS),
+        (uint16_t)(cell % TEXT_COLUMNS), (uint16_t)(cell / TEXT_COLUMNS),
         &glyph, TestTram_Attribute(cell));
 }
 
@@ -111,20 +111,20 @@ TEST(score_update_draws_real_counters_and_awards_only_one_extend)
     CHECK_EQ_INT(g_Score->value, 800000);
     CHECK_EQ_INT(g_Score->highest, 800000);
     CHECK_EQ_INT(g_Score->bombs, 5);
-    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 58), 0x2857);
-    CHECK_EQ_INT(TestTram_Code(4 * TRAM_COLUMNS + 58), 0x2857);
-    CHECK_EQ_INT(TestTram_Code(15 * TRAM_COLUMNS + 70), 0x0356);
-    CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 62), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(6 * TEXT_COLUMNS + 58), 0x2857);
+    CHECK_EQ_INT(TestTram_Code(4 * TEXT_COLUMNS + 58), 0x2857);
+    CHECK_EQ_INT(TestTram_Code(15 * TEXT_COLUMNS + 70), 0x0356);
+    CHECK_EQ_INT(TestTram_Code(17 * TEXT_COLUMNS + 62), 0xa5);
     CHECK_EQ_INT(g_Score->extends, 1);
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 8);
     M_SetDelta(1);
-    M_PutCode(15 * TRAM_COLUMNS + 70, 0xa5);
+    M_PutCode(15 * TEXT_COLUMNS + 70, 0xa5);
     Score_Update(false);
     CHECK_EQ_INT(g_Score->value, 800001);
-    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 68), 0x2157);
-    CHECK_EQ_INT(TestTram_Code(15 * TRAM_COLUMNS + 70), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(6 * TEXT_COLUMNS + 68), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(15 * TEXT_COLUMNS + 70), 0xa5);
     CHECK_EQ_INT(g_Score->extends, 2);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 8);
@@ -146,10 +146,10 @@ TEST(score_bonus_keeps_delta_and_gives_no_capped_bomb_or_effect)
     CHECK_EQ_INT(g_Score->transferred, 27);
     CHECK_EQ_INT(g_Score->extends, 1);
     CHECK_EQ_INT(g_Score->bombs, 2);
-    CHECK_EQ_INT(TestTram_Code(6 * TRAM_COLUMNS + 58), 0x2157);
-    CHECK_EQ_INT(TestTram_Code(4 * TRAM_COLUMNS + 58), 0x2157);
-    CHECK_EQ_INT(TestTram_Code(15 * TRAM_COLUMNS + 62), 0xa5);
-    CHECK_EQ_INT(TestTram_Code(17 * TRAM_COLUMNS + 62), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(6 * TEXT_COLUMNS + 58), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(4 * TEXT_COLUMNS + 58), 0x2157);
+    CHECK_EQ_INT(TestTram_Code(15 * TEXT_COLUMNS + 62), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(17 * TEXT_COLUMNS + 62), 0xa5);
     Audio_UpdateEffects();
     TestSound_Check(&sound, -1);
     Score_GrantBonus();

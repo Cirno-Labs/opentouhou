@@ -10,25 +10,25 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-#define TRAM_COLUMNS 80
-#define TRAM_ROWS 25
+#define TEXT_COLUMNS 80
+#define TEXT_ROWS 25
 
 // Text attributes: a color in bits 5..7 (the digital color minus one), and
-// flags. A cell shows only with TRAM_VISIBLE, which every color includes.
+// flags. A cell shows only with TEXT_VISIBLE, which every color includes.
 // clang-format off
-#define TRAM_VISIBLE       0x01
-#define TRAM_BLINK         0x02
-#define TRAM_REVERSE       0x04
-#define TRAM_UNDERLINE     0x08
-#define TRAM_VERTICAL_LINE 0x10
-#define TRAM_BLACK         0x01
-#define TRAM_BLUE          0x21
-#define TRAM_RED           0x41
-#define TRAM_MAGENTA       0x61
-#define TRAM_GREEN         0x81
-#define TRAM_CYAN          0xa1
-#define TRAM_YELLOW        0xc1
-#define TRAM_WHITE         0xe1
+#define TEXT_VISIBLE       0x01
+#define TEXT_BLINK         0x02
+#define TEXT_REVERSE       0x04
+#define TEXT_UNDERLINE     0x08
+#define TEXT_VERTICAL_LINE 0x10
+#define TEXT_BLACK         0x01
+#define TEXT_BLUE          0x21
+#define TEXT_RED           0x41
+#define TEXT_MAGENTA       0x61
+#define TEXT_GREEN         0x81
+#define TEXT_CYAN          0xa1
+#define TEXT_YELLOW        0xc1
+#define TEXT_WHITE         0xe1
 // clang-format on
 
 typedef struct {
@@ -38,14 +38,14 @@ typedef struct {
 
 // Text RAM and the blink cycle kept in step with the physical VSync.
 typedef struct {
-    TEXT_CELL cells[TRAM_ROWS][TRAM_COLUMNS];
+    TEXT_CELL cells[TEXT_ROWS][TEXT_COLUMNS];
     uint8_t blink_frame;
     bool visible;
 } TEXT_DISPLAY;
 
 extern const TEXT_DISPLAY *const g_Text;
 
-#define TRAM_CONSOLE_DEFAULT_ATTRIBUTE TRAM_WHITE
+#define TEXT_CONSOLE_DEFAULT_ATTRIBUTE TEXT_WHITE
 
 // Gaiji: the 256 user-defined 16x16 glyphs that the game loads into the
 // text RAM font and shows like the font's own glyphs.

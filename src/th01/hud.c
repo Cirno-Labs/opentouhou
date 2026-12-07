@@ -433,5 +433,5 @@ void Hud_PutMessage(const char *const text)
             Draw_FindGlyph(m_Hud.font, (uint32_t)(uint8_t)text[count]);
         ASSERT(glyphs[count] != nullptr);
     }
-    Text_PutLine16(glyphs, count, TRAM_RED, TRAM_BLACK);
+    Text_PutLine16(glyphs, count, TEXT_RED, TEXT_BLACK);
 }

@@ -13,8 +13,8 @@ static const uint8_t m_Levels[] = {
 };
 
 static const uint8_t m_Colors[] = {
-    TRAM_RED,  TRAM_RED,   TRAM_RED,  TRAM_MAGENTA, TRAM_MAGENTA,
-    TRAM_BLUE, TRAM_GREEN, TRAM_CYAN, TRAM_YELLOW,
+    TEXT_RED,  TEXT_RED,   TEXT_RED,  TEXT_MAGENTA, TEXT_MAGENTA,
+    TEXT_BLUE, TEXT_GREEN, TEXT_CYAN, TEXT_YELLOW,
 };
 
 static const uint8_t m_Max[] = {
@@ -24,10 +24,10 @@ static const uint8_t m_Max[] = {
 static void M_Tally(const uint16_t y, const int8_t value, const uint8_t glyph)
 {
     for (int i = 0; i < value; i++) {
-        Text_PutGaiji((uint16_t)(62 + i * 2), y, glyph, TRAM_WHITE);
+        Text_PutGaiji((uint16_t)(62 + i * 2), y, glyph, TEXT_WHITE);
     }
     for (int i = value; i < 5; i++) {
-        Text_PutGaiji((uint16_t)(62 + i * 2), y, GAIJI_BLANK, TRAM_WHITE);
+        Text_PutGaiji((uint16_t)(62 + i * 2), y, GAIJI_BLANK, TEXT_WHITE);
     }
 }
 
@@ -38,7 +38,7 @@ void Hud_DrawScore(const uint16_t y, int32_t value)
         const int16_t numeral = (int16_t)(value / divisor);
         value -= numeral * divisor;
         divisor /= 10;
-        Text_PutGaiji(x, y, (uint8_t)(GAIJI_DIGIT_0 + numeral), TRAM_WHITE);
+        Text_PutGaiji(x, y, (uint8_t)(GAIJI_DIGIT_0 + numeral), TEXT_WHITE);
     }
 }
 
@@ -46,7 +46,7 @@ static void M_Continues(const uint16_t y, const int16_t value)
 {
     Text_PutGaiji(
         70, y, (uint8_t)(GAIJI_DIGIT_0 + (value >= 10 ? 9 : value)),
-        TRAM_WHITE);
+        TEXT_WHITE);
 }
 
 void Hud_DrawLives(const int8_t value)
@@ -64,7 +64,7 @@ uint8_t Hud_DrawPower(const uint8_t power)
     ASSERT(power < 84);
     const uint8_t level = m_Levels[power >> 2];
     if (level == 9) {
-        Text_PutGaijiString(62, 20, m_Max, TRAM_WHITE);
+        Text_PutGaijiString(62, 20, m_Max, TEXT_WHITE);
     } else {
         uint8_t bar[] = {
             GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, GAIJI_BLANK, 0,
@@ -123,23 +123,23 @@ uint8_t Hud_Put(
     const uint8_t difficulty, const uint8_t power)
 {
     ASSERT(difficulty <= SESSION_EXTRA_DIFFICULTY);
-    Text_PutGaijiString(61, 5, m_Score, TRAM_YELLOW);
+    Text_PutGaijiString(61, 5, m_Score, TEXT_YELLOW);
     M_Continues(6, (int16_t)continues);
-    Text_PutGaijiString(60, 3, m_Highest, TRAM_YELLOW);
+    Text_PutGaijiString(60, 3, m_Highest, TEXT_YELLOW);
     M_Continues(4, highest_continues);
-    Text_PutGaijiString(57, 17, m_Lives, TRAM_YELLOW);
-    Text_PutGaijiString(57, 15, m_Bombs, TRAM_YELLOW);
-    Text_PutGaijiString(57, 20, m_Power, TRAM_YELLOW);
+    Text_PutGaijiString(57, 17, m_Lives, TEXT_YELLOW);
+    Text_PutGaijiString(57, 15, m_Bombs, TEXT_YELLOW);
+    Text_PutGaijiString(57, 20, m_Power, TEXT_YELLOW);
     const uint8_t level = Hud_DrawPower(power);
     Text_PutGaijiString(
         57, 22, Text_ToGaiji(m_Difficulties[difficulty]).glyphs,
         difficulty == DIFFICULTY_EASY //
-            ? TRAM_GREEN
+            ? TEXT_GREEN
             : difficulty == DIFFICULTY_NORMAL //
-                ? TRAM_CYAN
+                ? TEXT_CYAN
                 : difficulty == DIFFICULTY_HARD //
-                    ? TRAM_MAGENTA
-                    : TRAM_RED);
+                    ? TEXT_MAGENTA
+                    : TEXT_RED);
     return level;
 }
 
@@ -148,7 +148,7 @@ void Hud_WipePlayfield(void)
     const TEXT_GLYPH blank = { .advance = 8 };
     for (uint16_t y = 1; y < 24; y++) {
         for (uint16_t x = 4; x < 52; x++) {
-            Text_PutGlyph(x, y, &blank, TRAM_WHITE);
+            Text_PutGlyph(x, y, &blank, TEXT_WHITE);
         }
     }
 }
@@ -163,7 +163,7 @@ static void M_Draw(const HUD_WIPE *const wipe)
             cel = 8;
         }
         for (uint16_t y = 1; y < 24; y++) {
-            Text_PutGaiji(4 + x * 2, y, wipe->first + cel, TRAM_BLACK);
+            Text_PutGaiji(4 + x * 2, y, wipe->first + cel, TEXT_BLACK);
         }
     }
 }

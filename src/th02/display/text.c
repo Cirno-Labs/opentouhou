@@ -9,10 +9,10 @@ typedef struct {
     uint8_t attribute;
     uint8_t cursor_column;
     uint8_t cursor_row;
-} TRAM_CONSOLE;
+} TEXT_CONSOLE;
 
 static TEXT_DISPLAY m_Text;
-static TRAM_CONSOLE m_Console;
+static TEXT_CONSOLE m_Console;
 static TEXT_GLYPH m_Gaiji[256];
 
 const TEXT_DISPLAY *const g_Text = &m_Text;
@@ -24,11 +24,11 @@ static void M_Put(
     const size_t index, const uint16_t rows[16], const bool right,
     const uint16_t attribute)
 {
-    if (index >= TRAM_ROWS * TRAM_COLUMNS) {
+    if (index >= TEXT_ROWS * TEXT_COLUMNS) {
         return;
     }
     TEXT_CELL *const cell =
-        &m_Text.cells[index / TRAM_COLUMNS][index % TRAM_COLUMNS];
+        &m_Text.cells[index / TEXT_COLUMNS][index % TEXT_COLUMNS];
     cell->attribute = (uint8_t)attribute;
     for (size_t y = 0; y < 16; y++) {
         cell->rows[y] = (uint8_t)(right ? rows[y] : rows[y] >> 8);
@@ -70,14 +70,14 @@ void Text_SetVisible(const bool visible)
 void Text_Clear(const uint8_t attribute)
 {
     memset(m_Text.cells, 0, sizeof(m_Text.cells));
-    Text_FillAttributes(0, 0, TRAM_COLUMNS - 1, TRAM_ROWS - 1, attribute);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, attribute);
 }
 
 void Text_PutGaiji(
     const uint16_t x, const uint16_t y, const uint16_t glyph,
     const uint16_t attribute)
 {
-    const size_t index = (size_t)y * TRAM_COLUMNS + x;
+    const size_t index = (size_t)y * TEXT_COLUMNS + x;
     M_Put(index, m_Gaiji[(uint8_t)glyph].rows, false, attribute);
     M_Put(index + 1, m_Gaiji[(uint8_t)glyph].rows, true, attribute);
 }
@@ -107,8 +107,8 @@ void Text_FillAttributes(
     const uint16_t left, const uint16_t top, const uint16_t right,
     const uint16_t bottom, const uint16_t attribute)
 {
-    ASSERT(left <= right && right < TRAM_COLUMNS);
-    ASSERT(top <= bottom && bottom < TRAM_ROWS);
+    ASSERT(left <= right && right < TEXT_COLUMNS);
+    ASSERT(top <= bottom && bottom < TEXT_ROWS);
     for (size_t y = top; y <= bottom; y++) {
         for (size_t x = left; x <= right; x++) {
             m_Text.cells[y][x].attribute = (uint8_t)attribute;
@@ -120,7 +120,7 @@ void Text_PutText(
     const uint16_t x, const uint16_t y, const FONTS_TRAM_TEXT *const text,
     const uint16_t source_bytes, const uint16_t attribute)
 {
-    size_t index = (size_t)y * TRAM_COLUMNS + x;
+    size_t index = (size_t)y * TEXT_COLUMNS + x;
     uint16_t previous_end = 0;
     for (int32_t i = 0; i < text->count && source_bytes > previous_end; i++) {
         const FONTS_TRAM_GLYPH *const glyph = &text->glyphs[i];
@@ -140,11 +140,11 @@ void Text_PutGlyph(
     const uint16_t column, const uint16_t row, const TEXT_GLYPH *const glyph,
     const uint16_t attribute)
 {
-    ASSERT(column < TRAM_COLUMNS && row < TRAM_ROWS);
+    ASSERT(column < TEXT_COLUMNS && row < TEXT_ROWS);
     ASSERT(attribute <= UINT8_MAX);
     ASSERT(glyph->advance == 8 || glyph->advance == 16);
-    ASSERT(column + glyph->advance / 8 <= TRAM_COLUMNS);
-    M_PutGlyph((size_t)row * TRAM_COLUMNS + column, glyph, attribute);
+    ASSERT(column + glyph->advance / 8 <= TEXT_COLUMNS);
+    M_PutGlyph((size_t)row * TEXT_COLUMNS + column, glyph, attribute);
 }
 
 void Text_InitConsole(const uint8_t attribute)
@@ -182,7 +182,7 @@ void Text_Scanout(uint8_t *const pixels, const size_t stride)
 {
     ASSERT(stride >= 640);
     const bool blink_visible = m_Text.blink_frame >= 32;
-    for (size_t row = 0; row < TRAM_ROWS; row++) {
+    for (size_t row = 0; row < TEXT_ROWS; row++) {
         const TEXT_CELL *const cells = m_Text.cells[row];
         for (size_t y = 0; y < 16; y++) {
             uint8_t *const line = pixels + (row * 16 + y) * stride;
@@ -190,22 +190,22 @@ void Text_Scanout(uint8_t *const pixels, const size_t stride)
             if (!m_Text.visible) {
                 continue;
             }
-            for (size_t x = 0; x < TRAM_COLUMNS; x++) {
+            for (size_t x = 0; x < TEXT_COLUMNS; x++) {
                 const uint8_t attribute = cells[x].attribute;
-                const bool shown = (attribute & TRAM_VISIBLE) != 0
-                    && ((attribute & TRAM_BLINK) == 0 || blink_visible);
+                const bool shown = (attribute & TEXT_VISIBLE) != 0
+                    && ((attribute & TEXT_BLINK) == 0 || blink_visible);
                 const uint8_t mask = shown ? cells[x].rows[y] : 0;
                 for (size_t dot = 0; dot < 8; dot++) {
                     const bool covered = (mask & (0x80u >> dot)) != 0;
                     line[x * 8 + dot] =
-                        covered != ((attribute & TRAM_REVERSE) != 0)
+                        covered != ((attribute & TEXT_REVERSE) != 0)
                         ? (attribute >> 5) + 1
                         : 0;
                 }
             }
             if (y == 15) {
-                for (size_t x = 0; x < TRAM_COLUMNS; x++) {
-                    if ((cells[x].attribute & TRAM_UNDERLINE) != 0) {
+                for (size_t x = 0; x < TEXT_COLUMNS; x++) {
+                    if ((cells[x].attribute & TEXT_UNDERLINE) != 0) {
                         for (size_t dot = x * 8 + 4;
                              dot < x * 8 + 12 && dot < 640; dot++) {
                             line[dot] = (cells[dot / 8].attribute >> 5) + 1;
@@ -213,8 +213,8 @@ void Text_Scanout(uint8_t *const pixels, const size_t stride)
                     }
                 }
             }
-            for (size_t x = 0; x < TRAM_COLUMNS; x++) {
-                if ((cells[x].attribute & TRAM_VERTICAL_LINE) != 0) {
+            for (size_t x = 0; x < TEXT_COLUMNS; x++) {
+                if ((cells[x].attribute & TEXT_VERTICAL_LINE) != 0) {
                     line[x * 8 + 4] = (cells[x].attribute >> 5) + 1;
                 }
             }

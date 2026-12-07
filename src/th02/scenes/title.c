@@ -85,9 +85,9 @@ static void M_Door(void)
     const uint8_t step = m_Screen.door_step++;
     if (step < 40) {
         const TEXT_GLYPH blank = { .advance = 8 };
-        for (uint16_t y = 0; y < TRAM_ROWS; y++) {
-            Text_PutGlyph(39 - step, y, &blank, TRAM_WHITE);
-            Text_PutGlyph(40 + step, y, &blank, TRAM_WHITE);
+        for (uint16_t y = 0; y < TEXT_ROWS; y++) {
+            Text_PutGlyph(39 - step, y, &blank, TEXT_WHITE);
+            Text_PutGlyph(40 + step, y, &blank, TEXT_WHITE);
         }
     }
     Palette_SetTone(200 - step * 2);
@@ -162,7 +162,7 @@ static TITLE_EVENTS M_ScreenUpdate(void)
     }
     switch (m_Screen.phase) {
     case TITLE_PREPARE:
-        Text_Clear(TRAM_BLACK | TRAM_REVERSE);
+        Text_Clear(TEXT_BLACK | TEXT_REVERSE);
         m_Screen.phase = TITLE_MENU_BACKGROUND;
         break;
     case TITLE_MENU_BACKGROUND:
@@ -295,15 +295,15 @@ static void M_MenuPutRender(
 {
     if (selection >= 0 && selection < 6) {
         const uint16_t color =
-            selection == 1 && !extra_unlocked ? TRAM_BLUE : attribute;
+            selection == 1 && !extra_unlocked ? TEXT_BLUE : attribute;
         Text_PutGaijiString(
             (uint16_t)(40 - strlen(m_Items[selection])), 16 + selection,
             Text_ToGaiji(m_Items[selection]).glyphs, color);
     }
-    Text_PutGaijiString(26, 23, Text_ToGaiji(m_Difficulty).glyphs, TRAM_GREEN);
+    Text_PutGaijiString(26, 23, Text_ToGaiji(m_Difficulty).glyphs, TEXT_GREEN);
     Text_PutGaijiString(
         38, 23, Text_ToGaiji(m_Difficulties[settings->difficulty]).glyphs,
-        TRAM_GREEN);
+        TEXT_GREEN);
 }
 
 static void M_MenuRestore(const TITLE_ASSETS *const assets)
@@ -385,12 +385,12 @@ static TITLE_MENU_EVENTS M_MenuUpdate(const uint16_t keys)
             M_MenuInitRender(m_Menu.assets, m_Menu.settings);
         }
         for (int8_t i = 0; i < 6; i++) {
-            M_MenuPut(i, selection == i ? TRAM_WHITE : TRAM_YELLOW);
+            M_MenuPut(i, selection == i ? TEXT_WHITE : TEXT_YELLOW);
         }
     }
     if (menu.moved_from >= 0) {
-        M_MenuPut(menu.moved_from, TRAM_YELLOW);
-        M_MenuPut(selection, TRAM_WHITE);
+        M_MenuPut(menu.moved_from, TEXT_YELLOW);
+        M_MenuPut(selection, TEXT_WHITE);
     }
     switch (menu.chosen) {
     case 0:
