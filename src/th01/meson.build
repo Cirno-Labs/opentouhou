@@ -85,7 +85,6 @@ th01_program_lib = static_library(
   'scenes/route_select.c',
   'scenes/high_scores.c',
   'scenes/title.c',
-  'tick.c',
   th01_version,
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],

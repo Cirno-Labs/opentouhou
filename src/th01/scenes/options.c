@@ -6,7 +6,6 @@
 #include "th01/input.h"
 #include "th01/session.h"
 #include "th01/settings.h"
-#include "th01/tick.h"
 #include "th01/wait.h"
 
 #include "pc98/zun/menu.h"
@@ -236,7 +235,7 @@ static void M_Menu(void)
             M_Play(m_Track);
         }
     }
-    Tick_ClearIntro();
+    Input_ClearIntro();
     Session_AdvanceFrame();
 }
 
@@ -257,7 +256,7 @@ static void M_Wait(void)
         m_Phase = m_Phase == M_WAIT_MAIN ? M_DONE : M_OPTIONS;
         Session_AdvanceFrame();
         Wait_ResetFrame();
-        Tick_ClearIntro();
+        Input_ClearIntro();
     }
 }
 
@@ -272,7 +271,7 @@ static RESULT M_Begin(const SCENE from)
 // Pops on the tick after its wait, so that the main menu runs that tick.
 static void M_Update(void)
 {
-    if (!g_Tick->reference_edge) {
+    if (!Wait_TickEdge()) {
         return;
     }
     if (m_Phase == M_DONE) {

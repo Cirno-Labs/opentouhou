@@ -347,28 +347,27 @@ TEST(menu_keys_join_the_keypad_and_keep_confirm_and_cancel)
 
 TEST(intro_latches_unbound_keys_and_keeps_pending_presses)
 {
-    bool pending = false;
+    Input_ClearIntro();
     INPUT_BINDING key = M_Binding("a");
-    Input_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
-    CHECK(pending);
-    Input_LatchIntro(&pending, &(INPUT_SAMPLE) {}, nullptr);
-    CHECK(pending);
-    pending = false;
+    Input_LatchIntro(&(INPUT_SAMPLE) {}, &key);
+    CHECK(Input_IntroPressed());
+    Input_LatchIntro(&(INPUT_SAMPLE) {}, nullptr);
+    CHECK(Input_IntroPressed());
+    Input_ClearIntro();
     key = M_Binding("f1");
-    Input_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
-    CHECK(pending);
-    pending = false;
+    Input_LatchIntro(&(INPUT_SAMPLE) {}, &key);
+    CHECK(Input_IntroPressed());
+    Input_ClearIntro();
     key = M_Binding("ctrl+z");
-    Input_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
-    CHECK(pending);
-    pending = false;
+    Input_LatchIntro(&(INPUT_SAMPLE) {}, &key);
+    CHECK(Input_IntroPressed());
+    Input_ClearIntro();
     Input_LatchIntro(
-        &pending,
         &(INPUT_SAMPLE) {
             .strike = true,
         },
         nullptr);
-    CHECK(pending);
+    CHECK(Input_IntroPressed());
 }
 
 TEST(intro_ignores_modifier_and_lock_only_presses)
@@ -378,27 +377,27 @@ TEST(intro_ignores_modifier_and_lock_only_presses)
         0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0x100, 0x101,
     };
     for (size_t i = 0; i < sizeof(codes) / sizeof(*codes); i++) {
-        bool pending = false;
+        Input_ClearIntro();
         const INPUT_BINDING key = {
             .device = INPUT_DEVICE_KEYBOARD,
             .count = 1,
             .codes = { codes[i] },
         };
-        Input_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &key);
-        CHECK(!pending);
+        Input_LatchIntro(&(INPUT_SAMPLE) {}, &key);
+        CHECK(!Input_IntroPressed());
     }
-    bool pending = false;
+    Input_ClearIntro();
     INPUT_BINDING invalid = {
         .device = INPUT_DEVICE_GAMEPAD,
         .count = 1,
         .codes = { 4 },
     };
-    Input_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &invalid);
-    CHECK(!pending);
+    Input_LatchIntro(&(INPUT_SAMPLE) {}, &invalid);
+    CHECK(!Input_IntroPressed());
     invalid = (INPUT_BINDING) {
         .device = INPUT_DEVICE_KEYBOARD,
         .count = INPUT_CHORD_MAX + 1,
     };
-    Input_LatchIntro(&pending, &(INPUT_SAMPLE) {}, &invalid);
-    CHECK(!pending);
+    Input_LatchIntro(&(INPUT_SAMPLE) {}, &invalid);
+    CHECK(!Input_IntroPressed());
 }
