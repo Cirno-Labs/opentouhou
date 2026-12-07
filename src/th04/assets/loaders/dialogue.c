@@ -6,12 +6,12 @@
 #include "th04/display/draw.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
-#include "th04/gameplay.h"
 #include "th04/transition.h"
 
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "core/base/memory.h"
 #include "core/base/string.h"
 #include "pc98/zun/palette.h"
 

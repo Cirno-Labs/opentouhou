@@ -15,7 +15,6 @@
 #include "th04/performance.h"
 #include "th04/player.h"
 #include "th04/point_numbers.h"
-#include "th04/scene.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/sparks.h"
