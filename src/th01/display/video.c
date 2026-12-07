@@ -249,15 +249,15 @@ void Video_Shutdown(void)
     memset(&m_Video, 0, sizeof(m_Video));
 }
 
-void Video_AccessPage(const int32_t page)
+void Video_AccessPage(const uint8_t page)
 {
-    ASSERT(page >= 0 && page < 2);
+    ASSERT(page < 2);
     m_Video.drawing_page = page;
 }
 
-void Video_ShowPage(const int32_t page)
+void Video_ShowPage(const uint8_t page)
 {
-    ASSERT(page >= 0 && page < 2);
+    ASSERT(page < 2);
     m_Video.visible_page = page;
 }
 
@@ -393,11 +393,11 @@ void Video_Mask(
 }
 
 void Video_CopyRect(
-    const int32_t source_page, const GFX_RECT source,
-    const int32_t destination_page, const int32_t x, const int32_t y)
+    const uint8_t source_page, const GFX_RECT source,
+    const uint8_t destination_page, const int32_t x, const int32_t y)
 {
-    ASSERT(source_page >= 0 && source_page < 2);
-    ASSERT(destination_page >= 0 && destination_page < 2);
+    ASSERT(source_page < 2);
+    ASSERT(destination_page < 2);
     VIDEO_REGION region;
     if (!M_Region(
             source, VIDEO_WIDTH, VIDEO_HEIGHT, x, y, VIDEO_WIDTH, VIDEO_HEIGHT,
@@ -442,10 +442,10 @@ void Video_RestoreRect16(const GFX_RECT rectangle)
 }
 
 void Video_Read(
-    const int32_t page, const GFX_RECT source, uint8_t *const pixels,
+    const uint8_t page, const GFX_RECT source, uint8_t *const pixels,
     const int32_t stride)
 {
-    ASSERT(page >= 0 && page < 2);
+    ASSERT(page < 2);
     ASSERT(source.width <= 0 || stride >= source.width);
     VIDEO_REGION region;
     if (!M_Region(

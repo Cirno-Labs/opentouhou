@@ -85,7 +85,7 @@ void Text_InitRam(void);
 void Text_SetVisible(bool visible);
 
 // Fills the visible layer with blank masks and attribute.
-void Text_Clear(uint8_t attribute);
+void Text_Clear(uint16_t attribute);
 
 // Writes a two-cell gaiji from the current bank. Cells run on across rows
 // and stores past the visible layer are dropped.
