@@ -2060,7 +2060,8 @@ static void M_Hud(const SARIEL_ASSETS *const assets)
 {
     Stage_MarkFirstStage();
     StageTimer_Redraw(
-        true, g_Stage->timer_initialized, 0, g_Score->value, g_Score->combo);
+        true, g_Stage->timer_initialized, 0, g_Player->remaining_bombs,
+        g_Score->value, g_Score->combo);
     Score_Put();
 }
 

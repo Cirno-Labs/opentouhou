@@ -28,8 +28,8 @@ void StageTimer_Init(void);
 // Redraws the HUD with score and combo in the original's order. While
 // timer_initialized is false, first sets the time for the current stage.
 void StageTimer_Redraw(
-    bool first_stage, bool timer_initialized, int16_t route, uint32_t score,
-    int16_t combo);
+    bool first_stage, bool timer_initialized, int16_t route, int16_t bombs,
+    uint32_t score, int16_t combo);
 
 // Counts the time down by two; at zero, shows HARRY UP and then rains pellets.
 // Returns false while a delay is pending: call again after the next VSync.

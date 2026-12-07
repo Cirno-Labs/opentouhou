@@ -587,7 +587,7 @@ bool Player_BeginUpdate(
             m_Player.bombing = true;
             const int16_t previous_bombs = m_Player.remaining_bombs;
             m_Player.remaining_bombs = Math16_Wrap(previous_bombs - 1);
-            Hud_BombsPut(previous_bombs);
+            Hud_BombsPut(m_Player.remaining_bombs, previous_bombs);
         }
         M_Repel(1);
         *continuation = (PLAYER_BOMB_CONTINUATION) { .pending = true };

@@ -3,7 +3,6 @@
 #include "th01/assets/loaders/fonts.h"
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
-#include "th01/player.h"
 #include "th01/session.h"
 
 #include "core/base/assert.h"
@@ -137,9 +136,9 @@ static void M_Format(char *const text, uint16_t value, const int32_t width)
 }
 
 static void M_Resource(
-    const bool bomb, const int16_t previous, const bool initial)
+    const bool bomb, const int16_t count, const int16_t previous,
+    const bool initial)
 {
-    const int16_t count = bomb ? g_Player->remaining_bombs : g_Session->lives;
     ASSERT(count >= 0 && count <= HUD_RESOURCE_CAPACITY);
     ASSERT(previous >= 0 && previous <= HUD_RESOURCE_CAPACITY);
     uint8_t *const bg = bomb ? m_Hud.bombs : m_Hud.lives;
@@ -244,20 +243,20 @@ void Hud_PutMask(void)
     }
 }
 
-void Hud_SnapResources(void)
+void Hud_SnapResources(const int16_t bombs)
 {
-    M_Resource(false, 0, true);
-    M_Resource(true, 0, true);
+    M_Resource(false, g_Session->lives, 0, true);
+    M_Resource(true, bombs, 0, true);
 }
 
 void Hud_LivesPut(const int16_t previous)
 {
-    M_Resource(false, previous, false);
+    M_Resource(false, g_Session->lives, previous, false);
 }
 
-void Hud_BombsPut(const int16_t previous)
+void Hud_BombsPut(const int16_t bombs, const int16_t previous)
 {
-    M_Resource(true, previous, false);
+    M_Resource(true, bombs, previous, false);
 }
 
 void Hud_ScoreAndCombo(const uint32_t score, const int16_t combo)
@@ -406,11 +405,11 @@ void Hud_PutTimer(const uint16_t time)
 }
 
 void Hud_Redraw(
-    const bool first_stage, const uint16_t time, const uint32_t score,
-    const int16_t combo)
+    const bool first_stage, const int16_t bombs, const uint16_t time,
+    const uint32_t score, const int16_t combo)
 {
     if (first_stage) {
-        Hud_SnapResources();
+        Hud_SnapResources(bombs);
         Hud_SnapStage();
         Hud_SnapTimer(time);
     }

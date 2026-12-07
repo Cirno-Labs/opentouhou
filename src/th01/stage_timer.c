@@ -83,13 +83,13 @@ void StageTimer_Init(void)
 
 void StageTimer_Redraw(
     const bool first_stage, const bool timer_initialized, const int16_t route,
-    const uint32_t score, const int16_t combo)
+    const int16_t bombs, const uint32_t score, const int16_t combo)
 {
     Hud_PutMask();
     if (!timer_initialized) {
         M_InitFor(g_Session->stage_id, route);
     }
-    Hud_Redraw(first_stage, m_Timer.time, score, combo);
+    Hud_Redraw(first_stage, bombs, m_Timer.time, score, combo);
 }
 
 bool StageTimer_TickAndPut(void)

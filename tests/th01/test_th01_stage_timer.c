@@ -57,7 +57,7 @@ static void M_Init(FIXTURE *const f)
 static void M_RunTo(const uint16_t time)
 {
     TestSession_Edit()->stage_id = 0;
-    StageTimer_Redraw(false, false, 0, 0, 0);
+    StageTimer_Redraw(false, false, 0, 0, 0, 0);
     while (g_StageTimer->time > time) {
         CHECK(StageTimer_TickAndPut());
     }
@@ -107,7 +107,7 @@ TEST(route_table_and_reinitialization_keep_cycle)
     for (int16_t route = 0; route < 2; route++) {
         for (int16_t stage = 0; stage < 20; stage++) {
             TestSession_Edit()->stage_id = stage;
-            StageTimer_Redraw(false, false, route, 0, 0);
+            StageTimer_Redraw(false, false, route, 0, 0, 0);
             CHECK_EQ_INT(g_StageTimer->time, expected[route][stage]);
             CHECK_EQ_INT(g_StageTimer->hurry_cycle, 255);
             CHECK_EQ_INT(g_StageTimer->frames_since_hurry, 0);
@@ -219,15 +219,15 @@ TEST(redraw_does_not_claim_world_timer_initialization)
     M_Hurry();
     M_Tick(97);
     TestSession_Edit()->stage_id = 19;
-    StageTimer_Redraw(true, false, 1, 0, 0);
+    StageTimer_Redraw(true, false, 1, 0, 0, 0);
     CHECK_EQ_INT(g_StageTimer->time, 8000);
     CHECK_EQ_INT(g_StageTimer->hurry_cycle, 97);
     while (g_StageTimer->time > 750) {
         CHECK(StageTimer_TickAndPut());
     }
-    StageTimer_Redraw(false, true, 0, 0, 0);
+    StageTimer_Redraw(false, true, 0, 0, 0, 0);
     CHECK_EQ_INT(g_StageTimer->time, 750);
-    StageTimer_Redraw(false, false, 0, 0, 0);
+    StageTimer_Redraw(false, false, 0, 0, 0, 0);
     CHECK_EQ_INT(g_StageTimer->time, 6000);
     Arena_Free(&f.arena);
 }

@@ -265,7 +265,7 @@ static void M_StageReady(void)
 {
     StageTimer_Redraw(
         g_Stage->first_stage, g_Stage->timer_initialized, g_Session->route,
-        g_Score->value, g_Score->combo);
+        g_Player->remaining_bombs, g_Score->value, g_Score->combo);
     Orb_LeavePortal();
     Player_SetBombFrame(0);
     Orb_ResetFlight();

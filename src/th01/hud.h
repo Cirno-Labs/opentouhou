@@ -24,9 +24,11 @@ void Hud_Load(const GRF *mask, const PTN *sprites, const DRAW_TEXT_FONT *font);
 // Forgets the previously drawn values and keeps the snapshot storage.
 void Hud_Reset(void);
 void Hud_PutMask(void);
-void Hud_SnapResources(void);
+
+// Lives come from the session; the player passes its bombs.
+void Hud_SnapResources(int16_t bombs);
 void Hud_LivesPut(int16_t previous);
-void Hud_BombsPut(int16_t previous);
+void Hud_BombsPut(int16_t bombs, int16_t previous);
 
 // Redraws the changed digits of score, high score and combo on both pages.
 void Hud_ScoreAndCombo(uint32_t score, int16_t combo);
@@ -47,7 +49,9 @@ void Hud_SnapTimer(uint16_t time);
 void Hud_PutTimer(uint16_t time);
 
 // Restores the stage HUD and redraws all numeric values.
-void Hud_Redraw(bool first_stage, uint16_t time, uint32_t score, int16_t combo);
+void Hud_Redraw(
+    bool first_stage, int16_t bombs, uint16_t time, uint32_t score,
+    int16_t combo);
 
 // Draws a centered red text line of at most five glyphs.
 void Hud_PutMessage(const char *text);

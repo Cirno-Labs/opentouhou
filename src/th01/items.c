@@ -79,7 +79,7 @@ static void M_Collect(ITEM *const item, const bool bomb)
     }
     if (bomb && g_Player->remaining_bombs < 5) {
         Player_GainBomb();
-        Hud_BombsPut(g_Player->remaining_bombs - 1);
+        Hud_BombsPut(g_Player->remaining_bombs, g_Player->remaining_bombs - 1);
         item->flag = ITEM_COLLECTED;
     } else {
         if (bomb) {
