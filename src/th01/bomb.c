@@ -170,7 +170,7 @@ BOMB_UPDATE Bomb_BeginUpdate(
             }
         }
         if (frame % 30 == 0) {
-            Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
+            Audio_PlayEffect(AUDIO_EFFECT_TELEGRAPH);
         }
         if (frame % 10 == 0) {
             Pellets_Decay();
@@ -182,7 +182,7 @@ BOMB_UPDATE Bomb_BeginUpdate(
         Player_StartBombDamage();
     } else if (frame < 140) {
         if (frame % 10 == 0) {
-            Audio_PlayEffect(SOUND_EFFECT_SHAKE);
+            Audio_PlayEffect(AUDIO_EFFECT_SHAKE);
         }
         if (frame % 4 == 0) {
             COLORS peak;

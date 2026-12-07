@@ -103,7 +103,7 @@ static void M_Accelerate(const int16_t delta)
         return;
     }
     if (m_Singyoku.status.frame == 50) {
-        Audio_PlayEffect(SOUND_EFFECT_TELEGRAPH);
+        Audio_PlayEffect(AUDIO_EFFECT_TELEGRAPH);
     }
     if (m_Singyoku.status.frame < 100 && m_Singyoku.status.frame % 4 == 0) {
         M_Put(&m_Singyoku.sphere, m_Singyoku.sphere.image);
@@ -545,7 +545,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             m_Singyoku.status.phase == SINGYOKU_PHASE_TRANSFORMS
             && m_Singyoku.status.hp <= 0) {
             m_Singyoku.status.phase = SINGYOKU_PHASE_DEFEATED;
-            Audio_PlayEffect(SOUND_EFFECT_MISS);
+            Audio_PlayEffect(AUDIO_EFFECT_MISS);
             m_Singyoku.status.frame = 0;
         }
     } else if (m_Singyoku.status.phase == SINGYOKU_PHASE_DEFEATED) {

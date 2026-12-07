@@ -49,7 +49,7 @@ void Audio_StopSong(void)
     Fake_Called("Audio_StopSong");
 }
 
-void Audio_PlayEffect(const SOUND_EFFECT id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     Fake_Called("Audio_PlayEffect");
     fake_Audio.effect = id;

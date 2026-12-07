@@ -79,7 +79,7 @@ static void M_BosDraw(
 
 static void M_ActionSound(void)
 {
-    Audio_PlayEffect(SOUND_EFFECT_STRIKE);
+    Audio_PlayEffect(AUDIO_EFFECT_STRIKE);
 }
 
 static void M_Repel(const int16_t friction)

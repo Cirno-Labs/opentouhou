@@ -183,7 +183,7 @@ void BossHit_UpdateAndRender(
         }
         Score_AddPoints((uint32_t)(int32_t)hit_score);
         Score_Put();
-        Audio_PlayEffect(SOUND_EFFECT_BOSS_HIT);
+        Audio_PlayEffect(AUDIO_EFFECT_BOSS_HIT);
         HudHp_Decrement(*hp);
     }
     if (hit->invincible && hit->frame < 40) {

@@ -377,7 +377,7 @@ static void M_Ripple(
         M_RipplePart(assets, miko, left, top, *frame < 5 ? 0 : 1);
         M_RippleHit(assets, miko, left, 0);
         if (*frame < 5) {
-            Audio_PlayEffect(SOUND_EFFECT_PELLET);
+            Audio_PlayEffect(AUDIO_EFFECT_PELLET);
         }
         return;
     }
@@ -539,7 +539,7 @@ static void M_CrossLasers(
     if (m_Kikuri.status.frame > 200 && m_Kikuri.status.frame % 200 == 0) {
         M_Laser(assets, miko, 0, 307, Math16_Wrap(g_Player->left + 60), 50, 8);
         M_Laser(assets, miko, 1, 336, Math16_Wrap(g_Player->left - 60), 50, 8);
-        Audio_PlayEffect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
     }
 }
 
@@ -601,7 +601,7 @@ static void M_LeftLasers(
     }
     if (m_Kikuri.status.frame >= 250 && m_Kikuri.status.frame <= 400
         && (m_Kikuri.status.frame - 250) % 30 == 0) {
-        Audio_PlayEffect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
         const int16_t offset = (int16_t)(Random_U15() % 120 - 60);
         M_Laser(
             assets, miko, (m_Kikuri.status.frame - 250) / 30, 307,
@@ -626,7 +626,7 @@ static void M_Rain(const KIKURI_ASSETS *const assets, const PTN *const miko)
                     assets, miko, x, y, j < 3 ? 0 : 128, speed, PELLET_GRAVITY,
                     1, 0, 0);
             }
-            Audio_PlayEffect(SOUND_EFFECT_PELLET);
+            Audio_PlayEffect(AUDIO_EFFECT_PELLET);
         }
     }
     if (m_Kikuri.status.frame > 250) {
@@ -652,7 +652,7 @@ static void M_VerticalLasers(
         const int16_t x = Math16_Wrap(i * 64 + offset);
         ShootoutLasers_Spawn(
             i, x, 64, x, 400, m_Kikuri.pattern_state, 10, 20, 8);
-        Audio_PlayEffect(SOUND_EFFECT_LASER);
+        Audio_PlayEffect(AUDIO_EFFECT_LASER);
     }
     if (m_Kikuri.status.frame >= 190) {
         m_Kikuri.status.frame = 0;

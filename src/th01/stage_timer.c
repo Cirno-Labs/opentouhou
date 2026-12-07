@@ -105,7 +105,7 @@ bool StageTimer_TickAndPut(void)
     Hud_PutTimer(m_Timer.time);
     if (m_Timer.time == 0) {
         Pellets_SpeedRaise(2);
-        Audio_PlayEffect(SOUND_EFFECT_TIME_UP);
+        Audio_PlayEffect(AUDIO_EFFECT_TIME_UP);
         Hud_PutMessage("HARRY");
         m_Timer.phase = STAGE_TIMER_WAIT_HURRY;
         return M_Continue();

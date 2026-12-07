@@ -121,7 +121,7 @@ void Missiles_UpdateAndRender(
             if (m->flag > MISSILE_HIT_LAST) {
                 m->flag = MISSILE_FREE;
                 M_Restore(m);
-                Audio_PlayEffect(SOUND_EFFECT_PELLET);
+                Audio_PlayEffect(AUDIO_EFFECT_PELLET);
             }
         }
     }
