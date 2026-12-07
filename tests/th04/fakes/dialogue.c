@@ -5,7 +5,7 @@
 #include "tests/th04/fakes/gameplay.h"
 #include "th04/assets/state.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
+#include "th04/session.h"
 
 static DIALOGUE_DATA m_Data;
 static const DIALOGUE_SCRIPT *m_Script;
@@ -131,7 +131,10 @@ RESULT Dialogue_Update(const INPUT_SAMPLE *sample, bool *const complete)
 
 void Dialogue_End(void)
 {
-    CHECK(m_Active && FakeGameplay_IsActive());
+    if (!m_Active) {
+        return;
+    }
+    CHECK(FakeGameplay_IsActive());
     CHECK(FakeFonts_IsLoaded());
     m_Active = false;
     m_Showing = false;

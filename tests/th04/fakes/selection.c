@@ -4,7 +4,7 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/th04_session.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
+#include "th04/session.h"
 
 static SESSION *m_Session;
 static bool m_FailLoad;

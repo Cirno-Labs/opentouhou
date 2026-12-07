@@ -7,7 +7,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
-#include "th04/scene_run.h"
+#include "th04/wait.h"
 
 #include "core/base/assert.h"
 

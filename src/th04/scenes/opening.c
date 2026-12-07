@@ -7,9 +7,10 @@
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/ending.h"
 #include "th04/scenes/music_room.h"
+#include "th04/session.h"
+#include "th04/wait.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -268,10 +269,8 @@ static RESULT M_SceneBegin(const SCENE from)
     if (from != SCENE_NONE) {
         Ending_ReturnToOpening(from);
     }
-    g_SceneRun.opening_started = true;
     MUST(Opening_Begin(&g_Assets->opening));
     MusicRoom_BeginProcess();
-    g_SceneRun.music_process_started = true;
     if (from != SCENE_NONE) {
         M_SceneUpdate();
     }
@@ -281,12 +280,10 @@ static RESULT M_SceneBegin(const SCENE from)
 static void M_SceneEnd(const SCENE next)
 {
     MusicRoom_EndProcess();
-    g_SceneRun.music_process_started = false;
     if (next == SCENE_GAMEPLAY && !g_Session->demo_prepared) {
         Audio_FadeSong(10);
     }
     Opening_End();
-    g_SceneRun.opening_started = false;
     Wait_End();
 }
 

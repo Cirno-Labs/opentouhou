@@ -5,7 +5,6 @@
 #include "th04/display/palette.h"
 #include "th04/gameplay.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/dialogue.h"
 #include "th04/session.h"
 
@@ -27,10 +26,8 @@ static RESULT M_Begin(const SCENE from)
     } else {
         Session_BeginNormal(session->character, session->shot);
     }
-    g_SceneRun.gameplay_started = true;
     MUST(Gameplay_Begin(&g_Assets->gameplay));
     Dialogue_Begin(&g_Assets->dialogue);
-    g_SceneRun.dialogue_started = true;
     M_Update();
     return OK;
 }

@@ -66,7 +66,6 @@ th04_lib = static_library(
   'bosses/fights/yuuka6.c',
   'bosses/fights/gengetsu.c',
   'bosses/fights/mugetsu.c',
-  'scene_run.c',
   'scenes/title.c',
   'scenes/logo.c',
   'scenes/setup.c',

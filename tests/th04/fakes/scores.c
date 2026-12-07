@@ -3,7 +3,6 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "th04/input.h"
-#include "th04/scene_run.h"
 
 static bool m_Active;
 static bool m_Complete;

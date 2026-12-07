@@ -9,10 +9,11 @@
 #include "th04/input.h"
 #include "th04/items.h"
 #include "th04/saves.h"
-#include "th04/scene_run.h"
 #include "th04/score.h"
+#include "th04/session.h"
 #include "th04/shots.h"
 #include "th04/transition.h"
+#include "th04/wait.h"
 
 #include "core/base/assert.h"
 
@@ -330,7 +331,6 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    g_SceneRun.game_over_started = true;
     GameOver_Begin(&g_Assets->game_over);
     M_SceneUpdate();
     return OK;
@@ -339,7 +339,6 @@ static RESULT M_SceneBegin(const SCENE from)
 static void M_SceneEnd(const SCENE next)
 {
     GameOver_End();
-    g_SceneRun.game_over_started = false;
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {

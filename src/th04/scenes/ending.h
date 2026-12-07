@@ -18,3 +18,7 @@ extern const SCENE_STRATEGY g_SceneRegistrationDelay;
 // whichever runs, for a return to OP. Then clears VRAM, and text unless
 // from gameplay, resets the palette and restarts the clock.
 void Ending_ReturnToOpening(SCENE from);
+
+// Ends MAINE's audio and saves processes; does nothing when they do not
+// run.
+void Ending_End(void);

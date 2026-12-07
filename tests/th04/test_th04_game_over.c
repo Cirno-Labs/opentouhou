@@ -12,11 +12,12 @@
 #include "th04/items.h"
 #include "th04/performance.h"
 #include "th04/saves.h"
-#include "th04/scene_run.h"
 #include "th04/scenes/game_over.h"
 #include "th04/score.h"
+#include "th04/session.h"
 #include "th04/shots.h"
 #include "th04/transition.h"
+#include "th04/wait.h"
 
 typedef struct {
     GAME_OVER_ASSETS assets;
@@ -274,14 +275,12 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
         if (variant == 2) {
             f.session->stage = STAGE_SIX;
         }
-        memset(&g_SceneRun, 0, sizeof(g_SceneRun));
         Input_Clear();
         fake_Assets.game_over = f.assets;
         fake_Scene = (FAKE_SCENE) {};
         INPUT_SAMPLE sample = { .shot = true };
         Input_Store(&sample);
         CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
-        CHECK(g_SceneRun.game_over_started);
         for (unsigned edge = 0; edge < 1500 && fake_Scene.notifies == 0;
              edge++) {
             Wait_VSync();
@@ -301,7 +300,6 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
             CHECK_EQ_INT(session->end_sequence, END_SEQUENCE_BAD);
         }
         g_SceneGameOver.end(SCENE_GAMEPLAY);
-        CHECK(!g_SceneRun.game_over_started);
         M_Release();
     }
 }
