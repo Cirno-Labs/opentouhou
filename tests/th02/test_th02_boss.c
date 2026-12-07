@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th02/th02_boss_hp.h"
-#include "th02/bosses/boss.h"
+#include "th02/boss.h"
 
 #include <string.h>
 

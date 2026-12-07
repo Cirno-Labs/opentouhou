@@ -4,7 +4,7 @@
 #include "th01/assets/loaders/fonts.h"
 #include "th01/assets/loaders/pictures.h"
 #include "th01/assets/loaders/route_select.h"
-#include "th01/bosses/boss.h"
+#include "th01/boss.h"
 #include "th01/items.h"
 #include "th01/miss.h"
 #include "th01/shots.h"

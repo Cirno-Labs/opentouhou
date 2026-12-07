@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/audio.h"
-#include "th03/bosses/boss.h"
+#include "th03/boss.h"
 #include "th03/bullets.h"
 #include "th03/charge.h"
 #include "th03/collision.h"

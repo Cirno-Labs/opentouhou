@@ -3,7 +3,7 @@
 #include "tests/th01/th01_session.h"
 #include "th01/bomb.h"
 #include "th01/bonus.h"
-#include "th01/bosses/boss.h"
+#include "th01/boss.h"
 #include "th01/display/colors.h"
 #include "th01/extend.h"
 #include "th01/gameplay.h"

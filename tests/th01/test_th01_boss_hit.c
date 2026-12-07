@@ -3,7 +3,7 @@
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/assets/loaders/fonts.h"
-#include "th01/bosses/defeat.h"
+#include "th01/boss.h"
 #include "th01/display/colors.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
@@ -60,7 +60,7 @@ TEST(real_hud_health_and_flash_follow_hit_order)
     const uint8_t colors[] = { 2 };
     Score_Set(UINT32_MAX - 5);
     Orb_Teleport(303, 0);
-    BossHit_UpdateAndRender(
+    BossHit_Update(
         &f.hit, &f.hp, &f.baseline, colors, 1, 10, true, (BOSS_SHOT_HITBOX) {});
     CHECK_EQ_INT(g_Score->value, 4);
     CHECK_EQ_INT(g_Session->high_score, 4);
@@ -79,7 +79,7 @@ TEST(shot_collision_while_invincible_only_decays_the_shot)
     M_Init(&f);
     f.hit = (BOSS_HIT) { .frame = 1, .invincible = true };
     CHECK(Shots_Add(120, 100));
-    BossHit_UpdateAndRender(
+    BossHit_Update(
         &f.hit, &f.hp, &f.baseline, nullptr, 0, 3000, true,
         (BOSS_SHOT_HITBOX) { 100, 100, 40, 40 });
     CHECK_EQ_INT(f.hp, 8);
@@ -100,12 +100,12 @@ TEST(bomb_damage_ignores_invincibility_on_its_real_cadence)
     Player_StartBombDamage();
     f.hit.invincible = true;
     TestSession_Edit()->frame_rand = 49;
-    BossHit_UpdateAndRender(
+    BossHit_Update(
         &f.hit, &f.hp, &f.baseline, colors, 1, -1, false,
         (BOSS_SHOT_HITBOX) {});
     CHECK_EQ_INT(f.hp, 8);
     TestSession_Edit()->frame_rand = 50;
-    BossHit_UpdateAndRender(
+    BossHit_Update(
         &f.hit, &f.hp, &f.baseline, colors, 1, -1, false,
         (BOSS_SHOT_HITBOX) {});
     CHECK_EQ_INT(f.hp, 7);
@@ -121,14 +121,14 @@ TEST(palette_reset_is_strictly_after_forty_even_without_invincibility)
     const uint8_t colors[] = { 2 };
     f.hit = (BOSS_HIT) { .frame = 40, .invincible = true };
     Colors_SetColor(2, 15, 15, 15);
-    BossHit_UpdateAndRender(
+    BossHit_Update(
         &f.hit, &f.hp, &f.baseline, colors, 1, 3000, false,
         (BOSS_SHOT_HITBOX) {});
     CHECK(f.hit.invincible);
     CHECK_EQ_INT(f.hit.frame, 40);
     CHECK_EQ_INT(g_Colors->saved.colors[2][0], 15);
     f.hit = (BOSS_HIT) { .frame = 41 };
-    BossHit_UpdateAndRender(
+    BossHit_Update(
         &f.hit, &f.hp, &f.baseline, colors, 1, 3000, false,
         (BOSS_SHOT_HITBOX) {});
     CHECK(!f.hit.invincible);

@@ -1,7 +1,7 @@
 #include "th01/stage.h"
 
 #include "th01/audio.h"
-#include "th01/bosses/boss.h"
+#include "th01/boss.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/items.h"

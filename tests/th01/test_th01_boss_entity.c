@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th01/th01_video.h"
-#include "th01/bosses/entity.h"
+#include "th01/boss.h"
 #include "th01/orb.h"
 
 #include "core/base/arena.h"
@@ -39,7 +39,7 @@ TEST(shared_slots_rebind_without_changing_other_metadata)
     memset(coverage, 1, sizeof(coverage));
     const BOS first = { 16, 1, 1, first_pixels, coverage };
     const BOS second = { 16, 1, 1, second_pixels, coverage };
-    BossEntity_Init();
+    BossEntity_InitAll();
     BOSS_ENTITY a = { .image = 5, .left = 100 };
     BOSS_ENTITY b = { .image = 3, .left = 200 };
     CHECK(IS_OK(BossEntity_Bind(&a, 2, &first)));

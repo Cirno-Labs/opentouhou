@@ -6,7 +6,7 @@
 // stage_timer.c (g_StageTimer).
 
 #include "th01/assets/loaders/sprites.h"
-#include "th01/bosses/boss.h"
+#include "th01/boss.h"
 #include "th01/display/draw.h"
 #include "th01/player.h"
 #include "th01/shots.h"

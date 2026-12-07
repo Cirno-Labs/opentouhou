@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "th04/audio.h"
 #include "th04/background.h"
-#include "th04/bosses/boss.h"
+#include "th04/boss.h"
 #include "th04/bullets.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"

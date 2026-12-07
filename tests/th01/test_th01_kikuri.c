@@ -1,6 +1,6 @@
 #include "tests/test.h"
 #include "tests/th01/th01_boss.h"
-#include "th01/bosses/boss.h"
+#include "th01/boss.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/settings.h"

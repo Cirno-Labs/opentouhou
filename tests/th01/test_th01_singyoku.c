@@ -2,7 +2,7 @@
 #include "tests/th01/fakes/fake.h"
 #include "tests/th01/fakes/scene.h"
 #include "tests/th01/th01_boss.h"
-#include "th01/bosses/boss.h"
+#include "th01/boss.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/settings.h"
