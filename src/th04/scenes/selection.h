@@ -4,6 +4,7 @@
 #include "th04/assets/loaders/selection.h"
 #include "th04/assets/loaders/sprites.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -33,3 +34,7 @@ void Selection_Begin(
 // Publishes the loadout before the final fade without replacing OP.
 SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *sample);
 void Selection_End(void);
+
+// Runs the selection over OP's menu with the session's clear flags on the
+// shared input latch. Closes when cancelled and starts MAIN on a choice.
+extern const SCENE_STRATEGY g_SceneSelection;

@@ -51,7 +51,7 @@ th04_tests = [
   {'name': 'setup'},
   {'name': 'main_menu'},
   {'name': 'opening'},
-  {'name': 'selection'},
+  {'name': 'selection', 'fakes': ['program', 'scene']},
   {'name': 'scores', 'fakes': ['program', 'scene']},
   {'name': 'music_room', 'fakes': ['program', 'scene']},
   {'name': 'pause', 'fakes': ['program', 'scene']},

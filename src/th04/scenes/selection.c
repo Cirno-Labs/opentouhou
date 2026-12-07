@@ -1,10 +1,13 @@
 #include "th04/scenes/selection.h"
 
 #include "th04/assets/loaders/pictures.h"
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/saves.h"
+#include "th04/scene_run.h"
 
 #include "core/base/assert.h"
 
@@ -367,3 +370,35 @@ void Selection_End(void)
 {
     memset(&m_Selection, 0, sizeof(m_Selection));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    const SELECTION_EVENTS result = Selection_Update(g_SceneRun.sample);
+    if (result.complete) {
+        Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    Selection_Begin(
+        &g_Assets->selection, &g_Assets->opening.menu.picture,
+        &g_SceneRun.session, &g_SceneRun.clock, &g_SceneRun.input,
+        g_HighScores->cleared);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    Selection_End();
+}
+
+const SCENE_STRATEGY g_SceneSelection = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};
