@@ -164,3 +164,34 @@ TEST(reseeding_keeps_the_existing_ring)
     CHECK_EQ_INT(Random_RingU16(), last);
     CHECK_EQ_INT(Random_U15(), 346);
 }
+
+TEST(cursor_ring_end_gives_the_last_word_high_byte_255)
+{
+    Random_Init(RANDOM_RING_END_CURSOR);
+    Random_Reset();
+    Random_FillBackward();
+    CHECK_EQ_INT(g_Random->seed, 0x97493301);
+    CHECK_EQ_INT(Random_RingU16(), 0x4649);
+    for (size_t i = 1; i < 254; i++) {
+        Random_RingU16();
+    }
+    CHECK_EQ_INT(Random_RingU16(), 0x5a82);
+    CHECK_EQ_INT(Random_RingU16(), 0xff5a);
+    CHECK_EQ_INT(g_Random->cursor, 0);
+    CHECK_EQ_INT(Random_RingU16(), 0x4649);
+    Random_Init(RANDOM_RING_END_ZERO);
+}
+
+TEST(rewind_moves_the_cursor_to_the_first_byte)
+{
+    Random_Reset();
+    Random_FillBackward();
+    Random_RingU16();
+    Random_FillBackward();
+    CHECK_EQ_INT(g_Random->cursor, 1);
+    Random_Rewind();
+    CHECK_EQ_INT(g_Random->cursor, 0);
+    const uint16_t expected =
+        (uint16_t)(g_Random->ring[0] | (uint16_t)g_Random->ring[1] << 8);
+    CHECK_EQ_INT(Random_RingU16(), expected);
+}

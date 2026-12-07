@@ -34,6 +34,7 @@
 #include "pc98/pmd.h"
 #include "pc98/pmd/data.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 #include "shell/game.h"
 
 #include <string.h>
@@ -251,6 +252,7 @@ static RESULT M_Init(void)
     Text_InitConsole(TRAM_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
     Palette_Init(Video_SetDac);
+    Random_Init(RANDOM_RING_END_ZERO);
     Menu_Init(&g_TitleMenu);
 
     Session_Init();

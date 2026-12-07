@@ -24,6 +24,7 @@
 #include "core/base/hook.h"
 #include "pc98/pmd/output.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -121,6 +122,7 @@ static RESULT M_Init(void)
         &m_Assets.music_room));
     Video_Init(Arena_Allocator(&m_Arena));
     Palette_Init(Video_SetDac);
+    Random_Init(RANDOM_RING_END_ZERO);
     Menu_Init(&g_TitleMenu);
     Palette_Show();
     Text_InitRam();
