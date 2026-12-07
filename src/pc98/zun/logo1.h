@@ -42,7 +42,7 @@ void Logo1_Init(LOGO1 *logo, uint8_t *const pages[2]);
 bool Logo1_Tick(LOGO1 *logo, uint8_t *const pages[2], const uint8_t *sprites);
 
 // Fades the upper four bits of each color by the logo's tone.
-void Logo1_Palette(
+void Logo1_FadePalette(
     const LOGO1 *logo, const GFX_COLOR source[16], GFX_COLOR out[16]);
 
 // Loads the logo's sixteen 64x16 sprites and their palette from TOUHOU.DAT,

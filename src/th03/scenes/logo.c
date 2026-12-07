@@ -38,7 +38,7 @@ static void M_Draw(void)
     const BFNT *const sprites = &g_Assets->logo;
     M_Tick(sprites->pixels);
     GFX_COLOR palette[16];
-    Logo1_Palette(&m_Logo.logo, sprites->palette, palette);
+    Logo1_FadePalette(&m_Logo.logo, sprites->palette, palette);
     Video_SetPalette(palette);
     m_Logo.wait = 2;
 }

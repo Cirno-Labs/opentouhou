@@ -39,7 +39,7 @@ static void M_Update(void)
         return;
     }
     GFX_COLOR palette[16];
-    Logo1_Palette(&m_Logo, g_Assets->logo.palette, palette);
+    Logo1_FadePalette(&m_Logo, g_Assets->logo.palette, palette);
     Video_SetPalette(palette);
 }
 

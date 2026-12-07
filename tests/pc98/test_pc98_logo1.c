@@ -98,7 +98,7 @@ TEST(fade_quantizes_to_four_bit_channels)
     GFX_COLOR source[16] = {};
     source[1] = (GFX_COLOR) { 0xf0, 0x90, 0x60, 0 };
     GFX_COLOR colors[16];
-    Logo1_Palette(&logo, source, colors);
+    Logo1_FadePalette(&logo, source, colors);
     CHECK_EQ_INT(colors[1].red, 119);
     CHECK_EQ_INT(colors[1].green, 68);
     CHECK_EQ_INT(colors[1].blue, 51);
