@@ -52,6 +52,13 @@ void Audio_UpdateEffects(void)
     m_ForceStep = 0;
 }
 
+void Audio_ForceEffect(const int16_t id)
+{
+    Audio_ResetEffects();
+    Audio_PlayEffect(id);
+    Audio_UpdateEffects();
+}
+
 static void M_Init(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));

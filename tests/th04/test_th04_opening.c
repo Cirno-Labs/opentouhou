@@ -163,6 +163,13 @@ void Audio_UpdateEffects(void)
 {
 }
 
+void Audio_ForceEffect(const int16_t id)
+{
+    Audio_ResetEffects();
+    Audio_PlayEffect(id);
+    Audio_UpdateEffects();
+}
+
 void Saves_BeginProcess(const PROGRAM_KIND program)
 {
     CHECK_EQ_INT(program, PROGRAM_OPENING);

@@ -158,13 +158,6 @@ static void M_OptionRow(const int8_t choice, const uint8_t color)
     }
 }
 
-static void M_ForceEffect(const int16_t id)
-{
-    Audio_ResetEffects();
-    Audio_PlayEffect(id);
-    Audio_UpdateEffects();
-}
-
 static bool M_InOptions(void)
 {
     return g_Menu->page == MENU_PAGE_OPTIONS;
@@ -207,7 +200,7 @@ static void M_Step(const int8_t from, const int8_t to)
 {
     M_Row(from, 1);
     M_Row(to, 8);
-    M_ForceEffect(1);
+    Audio_ForceEffect(1);
 }
 
 static RESULT M_RestartSong(void)
@@ -275,7 +268,7 @@ static RESULT M_Options(const MENU_EVENTS *const events)
         MUST(M_RestartSong());
         M_ShowOptions(OPTION_RESET);
     } else if (events->chosen == OPTION_QUIT) {
-        M_ForceEffect(11);
+        Audio_ForceEffect(11);
         M_LeaveOptions();
     } else if (events->chosen >= 0) {
         right = true;
@@ -297,7 +290,7 @@ static RESULT M_Options(const MENU_EVENTS *const events)
 static void M_Main(const MENU_EVENTS *const events, MAIN_MENU_EVENTS *const out)
 {
     if (events->chosen >= 0) {
-        M_ForceEffect(11);
+        Audio_ForceEffect(11);
         switch (events->chosen) {
         case MAIN_GAME:
             m_Menu.pending = MAIN_MENU_GAME;

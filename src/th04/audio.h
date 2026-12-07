@@ -71,3 +71,6 @@ void Audio_ResetEffects(void);
 // restarts the hold. Update issues the request and advances its BYTE frame.
 void Audio_PlayEffect(int16_t id);
 void Audio_UpdateEffects(void);
+
+// Resets priority and starts playback immediately.
+void Audio_ForceEffect(int16_t id);
