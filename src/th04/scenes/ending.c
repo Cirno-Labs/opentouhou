@@ -12,8 +12,12 @@
 #include "th04/session.h"
 #include "th04/wait.h"
 
-static void M_EndMain(void)
+static WAIT m_RegistrationWait;
+
+// Ends MAIN and keeps the statistics of its run in out.
+static void M_EndMain(RUN_STATISTICS *const out)
 {
+    Gameplay_GetStatistics(out);
     Dialogue_End();
     g_SceneRun.dialogue_started = false;
     Gameplay_End();
@@ -23,8 +27,9 @@ static void M_EndMain(void)
 void Ending_ReturnToOpening(const SCENE from)
 {
     if (g_SceneRun.gameplay_started) {
-        M_EndMain();
-        Session_ReturnToOpening(&g_SceneRun.statistics);
+        RUN_STATISTICS statistics;
+        M_EndMain(&statistics);
+        Session_ReturnToOpening(&statistics);
     } else {
         Saves_EndProcess();
         Audio_EndProcess();
@@ -42,11 +47,12 @@ void Ending_ReturnToOpening(const SCENE from)
 
 static RESULT M_MaineBegin(const SCENE from)
 {
-    M_EndMain();
+    RUN_STATISTICS statistics;
+    M_EndMain(&statistics);
     Input_Clear();
     SceneRun_ClearVideo();
     Text_Clear(0);
-    Session_EndGameplay(&g_SceneRun.statistics, g_Session->end_sequence);
+    Session_EndGameplay(&statistics, g_Session->end_sequence);
     Palette_Init();
     Wait_Begin(0);
     Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
@@ -63,14 +69,14 @@ static RESULT M_MaineBegin(const SCENE from)
 
 static void M_RegistrationDelayUpdate(void)
 {
-    if (Wait_IsReady(&g_SceneRun.registration_wait)) {
+    if (Wait_IsReady(&m_RegistrationWait)) {
         Scene_Notify(SCENE_EVENT_OPEN_REGISTRATION);
     }
 }
 
 static RESULT M_RegistrationDelayBegin(const SCENE from)
 {
-    Wait_Delay(&g_SceneRun.registration_wait, 100);
+    Wait_Delay(&m_RegistrationWait, 100);
     return OK;
 }
 
