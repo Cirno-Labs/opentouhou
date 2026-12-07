@@ -35,13 +35,17 @@ TEST(reset_and_direct_generation_match_master_lib)
     for (size_t i = 0; i < RANDOM_RING_SIZE; i++) {
         CHECK_EQ_INT(ring[i], 0);
     }
-    const uint16_t expected[] = { 346, 130, 10982, 1090, 11656, 7117, 17595 };
+    const uint16_t expected[] = {
+        346, 130, 10982, 1090, 11656, 7117, 17595, 6415,
+    };
     for (size_t i = 0; i < sizeof(expected) / sizeof(expected[0]); i++) {
         CHECK_EQ_INT(Random_U15(), expected[i]);
     }
     Random_Seed(0);
     CHECK_EQ_INT(Random_U15(), 0);
     CHECK_EQ_INT(Random_U15(), 346); // seed 0 steps to seed 1
+    Random_Seed(3);
+    CHECK_EQ_INT(Random_U15(), 1038);
     Random_Seed(UINT32_MAX);
     CHECK_EQ_INT(Random_U15(), 32421);
     CHECK_EQ_INT(Random_U15(), 561);
@@ -179,6 +183,16 @@ TEST(cursor_ring_end_gives_the_last_word_high_byte_255)
     CHECK_EQ_INT(Random_RingU16(), 0xff5a);
     CHECK_EQ_INT(g_Random->cursor, 0);
     CHECK_EQ_INT(Random_RingU16(), 0x4649);
+    for (size_t i = 1; i < 255; i++) {
+        Random_RingU16();
+    }
+    Random_Seed(1);
+    CHECK_EQ_INT(Random_RingU16(), 0xff5a);
+    CHECK_EQ_INT(Random_U15(), 346);
+    Random_Reset();
+    CHECK_EQ_INT(g_Random->seed, 1);
+    CHECK_EQ_INT(g_Random->ring[0], 0);
+    CHECK_EQ_INT(g_Random->cursor, 0);
     Random_Init(RANDOM_RING_END_ZERO);
 }
 
