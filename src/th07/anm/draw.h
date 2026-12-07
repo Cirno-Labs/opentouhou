@@ -86,6 +86,8 @@ void Anm_DrawProjected(const ANM_VM *vm, const ANM_DRAW *draw);
 void Anm_DrawProjected3D(ANM_VM *vm, const ANM_DRAW *draw);
 
 // Draws the VM's quad in 3D through the camera that stage_camera picks.
+// Like Anm_DrawProjected3D, refreshes the VM's draw matrix after a scale or
+// rotation change, so the VM is not const.
 void Anm_Draw3D(ANM_VM *vm, const ANM_DRAW *draw);
 
 // Draws count vertices as a triangle strip with the texture and blending
