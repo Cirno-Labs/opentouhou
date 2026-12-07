@@ -504,7 +504,7 @@ TEST(direction_repeat_begins_at_32_and_question_blocks_vertical_moves)
     Arena_Free(&fixture.arena);
 }
 
-TEST(registration_preserves_process_counters_and_resets_only_delay_loops)
+TEST(name_entry_preserves_process_counters_and_resets_only_delay_loops)
 {
     FIXTURE fixture;
     M_Init(&fixture);

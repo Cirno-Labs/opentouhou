@@ -228,7 +228,7 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Enters Continue in the tick score registration pops.
+// Enters Continue in the tick name entry pops.
 static void M_Update(void)
 {
     if (m_GameOver.phase == M_SCORING) {

@@ -163,7 +163,7 @@ TEST(nonqualifying_wait_ignores_space_and_requires_release_then_held_key)
     TestVideo_Free();
 }
 
-TEST(main_registration_score_uses_modulo_arithmetic_and_full_continue_word)
+TEST(main_name_entry_score_uses_modulo_arithmetic_and_full_continue_word)
 {
     CHECK_EQ_INT(HighScores_GetMainScore(12345, 7), 123457);
     CHECK_EQ_INT(HighScores_GetMainScore(INT32_MIN, UINT16_MAX), 65535);

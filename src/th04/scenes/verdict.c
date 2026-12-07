@@ -392,7 +392,7 @@ static void M_SceneUpdate(void)
         Audio_FadeSong(4);
         Scene_Notify(
             session->end_sequence == END_SEQUENCE_BAD
-                ? SCENE_EVENT_OPEN_REGISTRATION_DELAY
+                ? SCENE_EVENT_OPEN_NAME_ENTRY_DELAY
                 : SCENE_EVENT_RETURN_OPENING);
     }
 }

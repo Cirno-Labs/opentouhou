@@ -12,13 +12,13 @@ typedef struct {
     PI_IMAGE background;
     BFNT numerals;
     FONTS_TEXT slow_notice;
-} REGISTRATION_ASSETS;
+} NAME_ENTRY_ASSETS;
 
-// Loads immutable MAINE registration resources without changing palette,
+// Loads immutable MAINE name entry resources without changing palette,
 // RNG or saves. Leaves out empty and releases partial allocations on failure.
-RESULT RegistrationAssets_Load(
+RESULT NameEntryAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    REGISTRATION_ASSETS *out);
+    NAME_ENTRY_ASSETS *out);
 
-void RegistrationAssets_Free(
-    REGISTRATION_ASSETS *assets, const ALLOCATOR *allocator);
+void NameEntryAssets_Free(
+    NAME_ENTRY_ASSETS *assets, const ALLOCATOR *allocator);

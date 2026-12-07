@@ -8,7 +8,7 @@
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/saves.h"
-#include "th04/scenes/registration.h"
+#include "th04/scenes/name_entry.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -26,7 +26,7 @@ typedef struct {
 } SCORE_FILE;
 
 typedef struct {
-    REGISTRATION_ASSETS assets;
+    NAME_ENTRY_ASSETS assets;
     SESSION *session;
     TEXT_GLYPH gaiji[256];
     SCORE_FILE original;
@@ -91,7 +91,7 @@ static RESULT M_Write(
 {
     SCORE_FILE *const file = (SCORE_FILE *)source;
     file->writes++;
-    FAIL_IF(file->fail, "Authored registration save failure");
+    FAIL_IF(file->fail, "Authored name_entry save failure");
     Mem_Free(file->bytes);
     file->bytes = Mem_Dup(bytes, size);
     file->size = size;
@@ -126,7 +126,7 @@ static void M_Init(FIXTURE *const f)
         .funcs = &m_ReadOnly,
     };
     f->user.source = (VFS_SOURCE) {
-        .name = "authored registration user file",
+        .name = "authored name_entry user file",
         .funcs = &m_Writable,
     };
     f->data = Vfs_Create(&g_HeapAllocator);
@@ -195,14 +195,14 @@ static void M_Init(FIXTURE *const f)
 
 static void M_Begin(FIXTURE *const f)
 {
-    Registration_Begin(&f->assets, f->gaiji);
+    NameEntry_Begin(&f->assets, f->gaiji);
     f->active = true;
 }
 
 static bool M_Step(FIXTURE *const f, const INPUT_SAMPLE sample)
 {
     bool complete;
-    CHECK(Result_Ignore(Registration_Update(&sample, &complete)));
+    CHECK(Result_Ignore(NameEntry_Update(&sample, &complete)));
     Wait_VSync();
     return complete;
 }
@@ -223,7 +223,7 @@ static void M_Editing(FIXTURE *const f)
 static void M_End(FIXTURE *const f)
 {
     if (f->active) {
-        Registration_End();
+        NameEntry_End();
     }
     Saves_EndProcess();
     Saves_Shutdown();
@@ -260,7 +260,7 @@ TEST(equal_score_insertion_edits_the_selected_row_and_saves_combined_commands)
     CHECK_EQ_INT(f.user.writes, f.baseline_writes + 1);
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Text->attributes[18][23], 0);
-    Registration_End();
+    NameEntry_End();
     f.active = false;
     Saves_EndProcess();
     Saves_BeginProcess(PROGRAM_ENDING);
@@ -300,7 +300,7 @@ TEST(unranked_save_precedes_acknowledgement_and_retains_easy_clear)
     }
     CHECK(complete);
     CHECK_EQ_INT(f.user.writes, f.baseline_writes + 1);
-    Registration_End();
+    NameEntry_End();
     f.active = false;
     Saves_EndProcess();
     Saves_BeginProcess(PROGRAM_ENDING);
@@ -320,14 +320,14 @@ TEST(save_failure_keeps_the_editing_screen_and_never_retries)
     f.user.fail = true;
     const INPUT_SAMPLE cancel = { .cancel = true };
     bool complete;
-    CHECK(!Result_Ignore(Registration_Update(&cancel, &complete)));
+    CHECK(!Result_Ignore(NameEntry_Update(&cancel, &complete)));
     CHECK(!complete);
     CHECK_EQ_INT(f.user.writes, f.baseline_writes + 1);
     CHECK_EQ_INT(memcmp(before, f.user.bytes, f.user.size), 0);
     CHECK_EQ_INT(memcmp(&text, g_Text, sizeof(text)), 0);
     CHECK_EQ_INT(g_Palette->tone, 100);
     const RANDOM_STATE random = *g_Random;
-    CHECK(!Result_Ignore(Registration_Update(&cancel, &complete)));
+    CHECK(!Result_Ignore(NameEntry_Update(&cancel, &complete)));
     CHECK_EQ_INT(f.user.writes, f.baseline_writes + 1);
     CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
     Mem_Free(before);
@@ -378,7 +378,7 @@ TEST(eight_letters_select_enter_and_confirmation_saves_without_bomb_deletion)
         complete = M_Step(&f, (INPUT_SAMPLE) {});
     }
     CHECK(complete);
-    Registration_End();
+    NameEntry_End();
     f.active = false;
     Saves_EndProcess();
     Saves_BeginProcess(PROGRAM_ENDING);
@@ -408,7 +408,7 @@ TEST(signed_owned_numerals_and_unowned_draws_preserve_the_score_bytes)
         complete = M_Step(&f, (INPUT_SAMPLE) {});
     }
     CHECK(complete);
-    Registration_End();
+    NameEntry_End();
     f.active = false;
     Saves_EndProcess();
     Saves_BeginProcess(PROGRAM_ENDING);
@@ -513,12 +513,12 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
 {
     FontRegistry_Reset(false);
     uint8_t *const rom = Mem_AllocZ(288768);
-    FontRegistry_AddFile("FONT.ROM", "authored registration font", rom, 288768);
+    FontRegistry_AddFile("FONT.ROM", "authored name_entry font", rom, 288768);
     Mem_Free(rom);
     TEXT_FONT font;
     CHECK(Result_Ignore(Fonts_Load(&font)));
     VFS_SOURCE source = {
-        .name = "authored registration assets",
+        .name = "authored name_entry assets",
         .funcs = &m_AssetFunctions,
     };
     VFS *const files = Vfs_Create(&g_HeapAllocator);
@@ -532,9 +532,9 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
     TestAllocator_Init(&memory);
     for (m_LoadVariant = 0; m_LoadVariant < 4; m_LoadVariant++) {
         M_LoadFiles();
-        REGISTRATION_ASSETS assets;
+        NAME_ENTRY_ASSETS assets;
         const RESULT result =
-            RegistrationAssets_Load(files, &font, &memory.allocator, &assets);
+            NameEntryAssets_Load(files, &font, &memory.allocator, &assets);
         if (m_LoadVariant == 0) {
             CHECK(Result_Log(result, LOG_LEVEL_ERROR));
             CHECK_EQ_INT(assets.background.width, VIDEO_WIDTH);
@@ -542,11 +542,11 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
             CHECK(assets.slow_notice.count > 20);
         } else {
             CHECK(!Result_Ignore(result));
-            const REGISTRATION_ASSETS empty = {};
+            const NAME_ENTRY_ASSETS empty = {};
             CHECK_EQ_INT(memcmp(&assets, &empty, sizeof(assets)), 0);
         }
-        RegistrationAssets_Free(&assets, &memory.allocator);
-        RegistrationAssets_Free(&assets, &memory.allocator);
+        NameEntryAssets_Free(&assets, &memory.allocator);
+        NameEntryAssets_Free(&assets, &memory.allocator);
         CHECK_EQ_INT(memory.live_blocks, 0);
         CHECK_EQ_INT(memory.size_errors, 0);
         CHECK_EQ_INT(memcmp(g_Palette, &palette, sizeof(palette)), 0);
@@ -576,18 +576,18 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         f.session->options.turbo = false;
         f.session->shot = SHOT_B;
         Input_Clear();
-        fake_Assets.registration = f.assets;
+        fake_Assets.name_entry = f.assets;
         memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));
         fake_Scene = (FAKE_SCENE) {};
         m_Fade = 0;
         INPUT_SAMPLE sample = { .shot = true };
         Input_Store(&sample);
-        CHECK(Result_Ignore(g_SceneRegistration.begin(SCENE_REGISTRATION)));
+        CHECK(Result_Ignore(g_SceneNameEntry.begin(SCENE_NAME_ENTRY)));
         for (unsigned edge = 0; edge < 124; edge++) {
             Wait_VSync();
             sample = (INPUT_SAMPLE) { .shot = edge < 120 };
             Input_Store(&sample);
-            g_SceneRegistration.update();
+            g_SceneNameEntry.update();
         }
         CHECK_EQ_INT(fake_Scene.notifies, 0);
         TestSession_Edit()->end_sequence = sequences[variant];
@@ -596,7 +596,7 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         Input_Store(&sample);
         for (unsigned edge = 0; edge < 60 && fake_Scene.notifies == 0; edge++) {
             Wait_VSync();
-            g_SceneRegistration.update();
+            g_SceneNameEntry.update();
         }
         CHECK_EQ_INT(fake_Scene.notifies, 1);
         CHECK_EQ_INT(fake_Scene.event, events[variant]);
@@ -604,7 +604,7 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         if (variant == 0) {
             CHECK_EQ_INT(g_Palette->tone, 0);
         }
-        g_SceneRegistration.end(SCENE_NONE);
+        g_SceneNameEntry.end(SCENE_NONE);
         f.active = false;
         M_End(&f);
     }

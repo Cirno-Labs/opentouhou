@@ -1,4 +1,4 @@
-#include "tests/th04/fakes/registration.h"
+#include "tests/th04/fakes/name_entry.h"
 
 #include "tests/test.h"
 #include "tests/th04/fakes/dialogue.h"
@@ -17,7 +17,7 @@ static bool m_Complete;
 static bool m_FailLoad;
 static bool m_FailUpdate;
 
-void FakeRegistration_Reset(void)
+void FakeNameEntry_Reset(void)
 {
     CHECK(!m_Active);
     m_Session = nullptr;
@@ -25,58 +25,58 @@ void FakeRegistration_Reset(void)
     m_Complete = m_FailLoad = m_FailUpdate = false;
 }
 
-void FakeRegistration_FailLoad(const bool fail)
+void FakeNameEntry_FailLoad(const bool fail)
 {
     m_FailLoad = fail;
 }
 
-void FakeRegistration_FailUpdate(const bool fail)
+void FakeNameEntry_FailUpdate(const bool fail)
 {
     m_FailUpdate = fail;
 }
 
-void FakeRegistration_Complete(void)
+void FakeNameEntry_Complete(void)
 {
     CHECK(m_Active);
     m_Complete = true;
 }
 
-bool FakeRegistration_IsActive(void)
+bool FakeNameEntry_IsActive(void)
 {
     return m_Active;
 }
 
-SESSION FakeRegistration_GetSession(void)
+SESSION FakeNameEntry_GetSession(void)
 {
     CHECK(m_Session != nullptr);
     return *m_Session;
 }
 
-VSYNC_COUNTERS FakeRegistration_GetClock(void)
+VSYNC_COUNTERS FakeNameEntry_GetClock(void)
 {
     CHECK(m_Clock != nullptr);
     return *m_Clock;
 }
 
-RESULT RegistrationAssets_Load(
+RESULT NameEntryAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    REGISTRATION_ASSETS *const out)
+    NAME_ENTRY_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(m_FailLoad, "Authored registration load failure");
+    FAIL_IF(m_FailLoad, "Authored name_entry load failure");
     CHECK(FakeFonts_IsLoaded());
     return OK;
 }
 
-void RegistrationAssets_Free(
-    REGISTRATION_ASSETS *const assets, const ALLOCATOR *allocator)
+void NameEntryAssets_Free(
+    NAME_ENTRY_ASSETS *const assets, const ALLOCATOR *allocator)
 {
     CHECK(!m_Active);
     memset(assets, 0, sizeof(*assets));
 }
 
-void Registration_Begin(
-    const REGISTRATION_ASSETS *assets, const TEXT_GLYPH gaiji[256])
+void NameEntry_Begin(
+    const NAME_ENTRY_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
     CHECK(!m_Active && !FakeGameplay_IsActive());
     CHECK(!FakeDialogue_IsActive() && !FakeGameOver_IsActive());
@@ -88,15 +88,15 @@ void Registration_Begin(
     m_Complete = false;
 }
 
-RESULT Registration_Update(const INPUT_SAMPLE *sample, bool *const complete)
+RESULT NameEntry_Update(const INPUT_SAMPLE *sample, bool *const complete)
 {
     CHECK(m_Active);
-    FAIL_IF(m_FailUpdate, "Authored registration update failure");
+    FAIL_IF(m_FailUpdate, "Authored name_entry update failure");
     *complete = m_Complete;
     return OK;
 }
 
-void Registration_End(void)
+void NameEntry_End(void)
 {
     if (!m_Active) {
         return;
@@ -110,7 +110,7 @@ void Registration_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete = false;
-    const RESULT result = Registration_Update(g_InputSample, &complete);
+    const RESULT result = NameEntry_Update(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;
@@ -130,17 +130,17 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Registration_Begin(nullptr, nullptr);
+    NameEntry_Begin(nullptr, nullptr);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    Registration_End();
+    NameEntry_End();
 }
 
-const SCENE_STRATEGY g_SceneRegistration = {
+const SCENE_STRATEGY g_SceneNameEntry = {
     .begin = M_SceneBegin,
     .update = M_SceneUpdate,
     .end = M_SceneEnd,

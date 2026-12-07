@@ -7,9 +7,9 @@
 #include "tests/th04/fakes/game_over.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/fakes/music_room.h"
+#include "tests/th04/fakes/name_entry.h"
 #include "tests/th04/fakes/opening.h"
 #include "tests/th04/fakes/present.h"
-#include "tests/th04/fakes/registration.h"
 #include "tests/th04/fakes/scores.h"
 #include "tests/th04/fakes/selection.h"
 #include "th04/display/text.h"
@@ -39,7 +39,7 @@ static void M_Reset(void)
     FakeGameplay_Reset();
     FakeDialogue_Reset();
     FakeGameOver_Reset();
-    FakeRegistration_Reset();
+    FakeNameEntry_Reset();
     FakeEnding_Reset();
     FakeOpening_Reset();
     FakeSelection_Reset();
@@ -595,7 +595,7 @@ TEST(game_over_continue_returns_to_the_same_main_and_input)
     NullShell_CloseFiles();
 }
 
-TEST(game_over_refusal_replaces_main_then_delays_registration)
+TEST(game_over_refusal_replaces_main_then_delays_name_entry)
 {
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
@@ -613,7 +613,7 @@ TEST(game_over_refusal_replaces_main_then_delays_registration)
     CHECK(M_Tick(&sample));
     CHECK(!FakeGameOver_IsActive());
     CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
-    CHECK(!FakeRegistration_IsActive() && !FakeOpening_IsActive());
+    CHECK(!FakeNameEntry_IsActive() && !FakeOpening_IsActive());
     CHECK_EQ_INT(FakeGameplay_GetGameOverResumes(), 0);
     SESSION session = FakeGameplay_GetSession();
     CHECK_EQ_INT(session.program, PROGRAM_ENDING);
@@ -622,20 +622,20 @@ TEST(game_over_refusal_replaces_main_then_delays_registration)
     CHECK(!g_Input->focus);
     CHECK_EQ_INT(session.statistics.frames, 123);
     CHECK_EQ_INT(session.score[2], 4);
-    for (unsigned frame = 0; frame < 130 && !FakeRegistration_IsActive();
+    for (unsigned frame = 0; frame < 130 && !FakeNameEntry_IsActive();
          frame++) {
         CHECK(M_Tick(&sample));
     }
-    CHECK(FakeRegistration_IsActive());
-    CHECK(FakeRegistration_GetClock().edges > edge);
-    CHECK(FakeRegistration_GetClock().count1 >= 100);
-    CHECK(FakeRegistration_GetClock().count2 >= 100);
-    session = FakeRegistration_GetSession();
+    CHECK(FakeNameEntry_IsActive());
+    CHECK(FakeNameEntry_GetClock().edges > edge);
+    CHECK(FakeNameEntry_GetClock().count1 >= 100);
+    CHECK(FakeNameEntry_GetClock().count2 >= 100);
+    session = FakeNameEntry_GetSession();
     CHECK_EQ_INT(session.character, CHARACTER_MARISA);
     CHECK_EQ_INT(session.statistics.frames, 123);
-    FakeRegistration_Complete();
+    FakeNameEntry_Complete();
     CHECK(M_Tick(&sample));
-    CHECK(!FakeRegistration_IsActive());
+    CHECK(!FakeNameEntry_IsActive());
     CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_VERDICT);
     CHECK(!FakeOpening_IsActive());
     CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_ENDING);
@@ -649,12 +649,12 @@ TEST(game_over_refusal_replaces_main_then_delays_registration)
     NullShell_CloseFiles();
 }
 
-TEST(game_over_and_registration_failures_release_their_borrows)
+TEST(game_over_and_name_entry_failures_release_their_borrows)
 {
     for (unsigned variant = 0; variant < 4; variant++) {
         M_Reset();
         FakeGameOver_FailLoad(variant == 0);
-        FakeRegistration_FailLoad(variant == 1);
+        FakeNameEntry_FailLoad(variant == 1);
         const RESULT result = g_GameDesc.init();
         if (variant < 2) {
             CHECK(!Result_Ignore(result));
@@ -672,16 +672,16 @@ TEST(game_over_and_registration_failures_release_their_borrows)
             } else {
                 FakeGameOver_Complete(GAME_OVER_SCORE, (INPUT_FRAME) {});
                 for (unsigned frame = 0;
-                     frame < 130 && !FakeRegistration_IsActive(); frame++) {
+                     frame < 130 && !FakeNameEntry_IsActive(); frame++) {
                     CHECK(M_Tick(&sample));
                 }
-                CHECK(FakeRegistration_IsActive());
-                FakeRegistration_FailUpdate(true);
+                CHECK(FakeNameEntry_IsActive());
+                FakeNameEntry_FailUpdate(true);
             }
             CHECK(!M_Tick(&sample));
         }
         g_GameDesc.shutdown();
-        CHECK(!FakeGameOver_IsActive() && !FakeRegistration_IsActive());
+        CHECK(!FakeGameOver_IsActive() && !FakeNameEntry_IsActive());
         CHECK(!FakeGameplay_IsActive() && !FakeDialogue_IsActive());
         CHECK(!FakeFonts_IsLoaded());
         NullShell_CloseFiles();
@@ -700,7 +700,7 @@ static void M_EnterEnding(const END_SEQUENCE sequence, const int32_t rank)
     FakeGameplay_PrepareEnding(sequence, rank);
     for (unsigned frame = 0;
          frame < 400 && FakeEnding_GetScreen() == FAKE_ENDING_NONE
-         && !FakeRegistration_IsActive();
+         && !FakeNameEntry_IsActive();
          frame++) {
         CHECK(M_Tick(&sample));
     }
@@ -722,7 +722,7 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
     for (unsigned from_ending = 0; from_ending < 2; from_ending++) {
         if (from_ending != 0) {
             M_EnterEnding(END_SEQUENCE_EXTRA, 1);
-            FakeRegistration_Complete();
+            FakeNameEntry_Complete();
             const INPUT_SAMPLE sample = {};
             CHECK(M_Tick(&sample));
             M_CompleteEndingScreen(FAKE_ENDING_CONGRATULATIONS);
@@ -753,7 +753,7 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
     }
 }
 
-TEST(normal_endings_run_cutscene_staff_verdict_then_registration)
+TEST(normal_endings_run_cutscene_staff_verdict_then_name_entry)
 {
     const SETTINGS saved = g_Settings;
     for (unsigned variant = 0; variant < 3; variant++) {
@@ -769,14 +769,14 @@ TEST(normal_endings_run_cutscene_staff_verdict_then_registration)
             M_CompleteEndingScreen(FAKE_ENDING_CONGRATULATIONS);
         }
         CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
-        CHECK(!FakeRegistration_IsActive());
+        CHECK(!FakeNameEntry_IsActive());
         const INPUT_SAMPLE sample = {};
-        for (unsigned frame = 0; frame < 130 && !FakeRegistration_IsActive();
+        for (unsigned frame = 0; frame < 130 && !FakeNameEntry_IsActive();
              frame++) {
             CHECK(M_Tick(&sample));
         }
-        CHECK(FakeRegistration_IsActive());
-        FakeRegistration_Complete();
+        CHECK(FakeNameEntry_IsActive());
+        FakeNameEntry_Complete();
         CHECK(M_Tick(&sample));
         CHECK(FakeOpening_IsActive());
         CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_OPENING);
@@ -789,16 +789,16 @@ TEST(normal_endings_run_cutscene_staff_verdict_then_registration)
 TEST(extra_registers_before_congratulations_and_verdict)
 {
     M_EnterEnding(END_SEQUENCE_EXTRA, 1);
-    CHECK(FakeRegistration_IsActive());
+    CHECK(FakeNameEntry_IsActive());
     CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
-    FakeRegistration_Complete();
+    FakeNameEntry_Complete();
     const INPUT_SAMPLE sample = {};
     CHECK(M_Tick(&sample));
     CHECK_EQ_INT(FakeEnding_GetSession().end_sequence, END_SEQUENCE_EXTRA);
     M_CompleteEndingScreen(FAKE_ENDING_CONGRATULATIONS);
     M_CompleteEndingScreen(FAKE_ENDING_VERDICT);
     CHECK(FakeOpening_IsActive());
-    CHECK(!FakeRegistration_IsActive());
+    CHECK(!FakeNameEntry_IsActive());
     g_GameDesc.shutdown();
     NullShell_CloseFiles();
 }

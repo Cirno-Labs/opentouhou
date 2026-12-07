@@ -130,7 +130,7 @@ void Session_EndGameplay(
 void Session_ReturnToOpening(const RUN_STATISTICS *statistics);
 
 // Seeds the verdict when it begins, not when MAINE begins. Score-only
-// and Extra registration use MAINE's initial process seed until then.
+// and Extra name entry use MAINE's initial process seed until then.
 void Session_BeginVerdict(void);
 void Session_CompleteVerdict(uint16_t stage_frames);
 void Session_EndEnding(void);

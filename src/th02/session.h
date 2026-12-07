@@ -122,7 +122,7 @@ void Session_FinishStory(void);
 // continue.
 void Session_Continue(void);
 
-// Keeps a run's score, in registration units, and the lives and bombs left.
+// Keeps a run's score, in name entry units, and the lives and bombs left.
 void Session_Store(int32_t score, int8_t lives, int8_t bombs);
 
 // Keeps the power a continue resumes with.

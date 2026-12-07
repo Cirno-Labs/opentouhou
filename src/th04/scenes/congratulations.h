@@ -18,5 +18,5 @@ bool Congratulations_Update(const INPUT_SAMPLE *sample);
 void Congratulations_End(void);
 
 // Shows the congratulations on the shared input latch. Then opens the
-// verdict after Extra; otherwise fades the song and delays registration.
+// verdict after Extra; otherwise fades the song and delays name entry.
 extern const SCENE_STRATEGY g_SceneCongratulations;

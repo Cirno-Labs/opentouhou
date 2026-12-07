@@ -21,7 +21,7 @@
 // Reference profile 5 also installs the staged yume.ref as YUME.NEM in
 // the image's copy-on-write layer before startup. Cases supply identical
 // generated scores in yume.ref and native yume.nem so both games use the
-// same registration thresholds and roster. Profile 4 leaves the original
+// same name entry thresholds and roster. Profile 4 leaves the original
 // image scores unchanged.
 //
 // Samples cover process counters, resident options and characters, sensed

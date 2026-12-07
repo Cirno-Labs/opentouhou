@@ -25,21 +25,21 @@ RESULT HighScores_LoadAssets(
     VFS *vfs, VFS *user_files, const FONT_ROM *rom, const ALLOCATOR *allocator,
     HIGH_SCORES_ASSETS *out);
 
-// Starts score registration for Game Over or the results screen.
+// Starts name entry for Game Over or the results screen.
 // Completion queues a save; drain it with HighScores_FlushSaves at the tick
 // end.
 void HighScores_Begin(
     const HIGH_SCORES_ASSETS *assets, HIGH_SCORES_CONTEXT context,
     int32_t difficulty, const HIGH_SCORE *entry);
 
-// Runs one host tick. Returns true after registration completes.
+// Runs one host tick. Returns true after name entry completes.
 bool HighScores_Tick(const INPUT_SAMPLE *input);
 
 // Applies one already-sensed source input, in direction/shot/strike order.
 // Returns true for Enter. Exposed for exhaustive grid and input checks.
 bool HighScores_OnInput(void);
 
-// Ends the registration that HighScores_Begin started and drops its assets.
+// Ends the name entry that HighScores_Begin started and drops its assets.
 void HighScores_End(void);
 
 // Copies the leader of the current difficulty's high score list into the

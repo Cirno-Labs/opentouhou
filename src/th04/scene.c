@@ -7,9 +7,9 @@
 #include "th04/scenes/game_over.h"
 #include "th04/scenes/gameplay.h"
 #include "th04/scenes/music_room.h"
+#include "th04/scenes/name_entry.h"
 #include "th04/scenes/opening.h"
 #include "th04/scenes/pause.h"
-#include "th04/scenes/registration.h"
 #include "th04/scenes/scores.h"
 #include "th04/scenes/selection.h"
 #include "th04/scenes/staff_roll.h"
@@ -27,8 +27,8 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_MAIN_END_FADE] = &g_SceneMainEndFade,
     [SCENE_MAINE] = &g_SceneMaine,
-    [SCENE_REGISTRATION_DELAY] = &g_SceneRegistrationDelay,
-    [SCENE_REGISTRATION] = &g_SceneRegistration,
+    [SCENE_NAME_ENTRY_DELAY] = &g_SceneNameEntryDelay,
+    [SCENE_NAME_ENTRY] = &g_SceneNameEntry,
     [SCENE_CUTSCENE] = &g_SceneCutscene,
     [SCENE_STAFF_ROLL] = &g_SceneStaffRoll,
     [SCENE_VERDICT] = &g_SceneVerdict,
@@ -64,15 +64,15 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_MAINE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_CUTSCENE, .switch_to = SCENE_CUTSCENE },
         {
-            .on = SCENE_EVENT_OPEN_REGISTRATION_DELAY,
-            .switch_to = SCENE_REGISTRATION_DELAY,
+            .on = SCENE_EVENT_OPEN_NAME_ENTRY_DELAY,
+            .switch_to = SCENE_NAME_ENTRY_DELAY,
         }),
-    [SCENE_REGISTRATION_DELAY] = SCENE_EDGES_OF(
+    [SCENE_NAME_ENTRY_DELAY] = SCENE_EDGES_OF(
         {
-            .on = SCENE_EVENT_OPEN_REGISTRATION,
-            .switch_to = SCENE_REGISTRATION,
+            .on = SCENE_EVENT_OPEN_NAME_ENTRY,
+            .switch_to = SCENE_NAME_ENTRY,
         }),
-    [SCENE_REGISTRATION] = SCENE_EDGES_OF(
+    [SCENE_NAME_ENTRY] = SCENE_EDGES_OF(
         {
             .on = SCENE_EVENT_OPEN_CONGRATULATIONS,
             .switch_to = SCENE_CONGRATULATIONS,
@@ -92,15 +92,15 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
             .switch_to = SCENE_CONGRATULATIONS,
         },
         {
-            .on = SCENE_EVENT_OPEN_REGISTRATION_DELAY,
-            .switch_to = SCENE_REGISTRATION_DELAY,
+            .on = SCENE_EVENT_OPEN_NAME_ENTRY_DELAY,
+            .switch_to = SCENE_NAME_ENTRY_DELAY,
         },
         { .on = SCENE_EVENT_RETURN_OPENING, .switch_to = SCENE_OPENING }),
     [SCENE_CONGRATULATIONS] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_VERDICT, .switch_to = SCENE_VERDICT },
         {
-            .on = SCENE_EVENT_OPEN_REGISTRATION_DELAY,
-            .switch_to = SCENE_REGISTRATION_DELAY,
+            .on = SCENE_EVENT_OPEN_NAME_ENTRY_DELAY,
+            .switch_to = SCENE_NAME_ENTRY_DELAY,
         }),
 };
 

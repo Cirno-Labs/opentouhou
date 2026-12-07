@@ -49,6 +49,8 @@ score, so names avoid it.
   selection over and picks from. One page of it shows at a time.
 - **Menu page**: one list of rows of the menu, such as the main page or
   the options.
+- **Name entry**: the screen after the game over or the ending where
+  the player types a name into a high score list.
 - **Opening**: the scene that starts the title program anew, such as
   after a demo or a match, and then hands over to the title.
 - **Play stats**: how long the game has run and has been played, and the

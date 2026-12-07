@@ -43,7 +43,7 @@ void Gameplay_BeginStage(
     const STAGE_ASSETS *stage, const PATTERN_BANK *patterns,
     const BOMB_ASSETS *bomb);
 
-// Ends the continue screen; session.score is in registration units.
+// Ends the continue screen; session.score is in name entry units.
 void Gameplay_EndCredit(bool resume);
 
 // Runs one frame after Wait_VSync. ENDING follows the final boss's
