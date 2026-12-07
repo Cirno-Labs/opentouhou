@@ -118,10 +118,10 @@ Rules:
   it (`gui.h`) and one prefix. That header only includes the headers of
   its parts, which carry the declarations; other modules may include a
   part's header directly (`core/math/vec.h`). A directory of separate
-  modules (`scenes/`, `bosses/`) has no umbrella header. The library
-  folders of `core` (`core/base/`, `core/io/`, `core/math/`) are
-  directories of separate modules with bare prefixes (`Array_`,
-  `Reader_`, `Vec3_`); each may have one header that includes them all.
+  modules (`scenes/`) has no umbrella header. The library folders of
+  `core` (`core/base/`, `core/io/`, `core/math/`) are directories of
+  separate modules with bare prefixes (`Array_`, `Reader_`, `Vec3_`);
+  each may have one header that includes them all.
 - A directory inside a split module is a part of it with a compound
   prefix (`enemy/ecl/` exports `EnemyEcl_*`); the umbrella header need
   not include its headers.
@@ -144,6 +144,16 @@ Rules:
   or scenes. Write one module and give it a strategy table per case,
   like `g_BossMima`, a `BOSS_STRATEGY`. Add a strategy table only when
   at least two existing cases need it, with only the fields they use.
+- A module with a strategy per case keeps its runner and its strategy
+  type in its own files (`bomb.c`, `bomb.h`). Each strategy is one file
+  in a folder named after the module (`bomb/reimu.c`) and exports
+  `g_<Module><Case>`. When the module also splits into parts past about
+  1500 lines, its strategies move into a plural subfolder named after
+  the contract (`archive/formats/`).
+- A module's name appears once in its game: as `module.c` and
+  `module.h` and, with strategies, the folder `module/`. A job that is
+  not the module's gets a module named for that job, not
+  `module_<job>.c`.
 - A header with one function usually belongs in its caller or in a
   related module. Keep it only if several unrelated modules use it.
 - No `private.h` files. Tests swap a whole layer through its service
