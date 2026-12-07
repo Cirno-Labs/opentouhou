@@ -2,34 +2,12 @@
 
 // Owns application assets and resident sound/VSync service around the scenes.
 
-#include "th04/display/palette.h"
 #include "th04/gameplay.h"
 #include "th04/random.h"
 #include "th04/scene.h"
 
 #include "core/base/arena.h"
 #include "shell/game.h"
-
-typedef struct {
-    SESSION session;
-    WAIT_CLOCK clock;
-    INPUT_FRAME input;
-    const INPUT_SAMPLE *sample;
-    RUN_STATISTICS statistics;
-    PALETTE_FADE main_fade;
-    WAIT registration_wait;
-    RESULT result;
-    bool opening_started;
-    bool music_process_started;
-    bool gameplay_started;
-    bool dialogue_started;
-    bool game_over_started;
-    bool ending_started;
-} PROGRAM_RUN;
-
-typedef struct {
-    PROGRAM_RUN run;
-} PROGRAM_SHARED;
 
 typedef struct {
     bool initialized;
@@ -41,7 +19,6 @@ typedef struct {
     GAMEPLAY_VIEW gameplay;
 } PROGRAM_VIEW;
 
-extern PROGRAM_SHARED g_Program;
 extern const GAME_DESC g_GameDesc;
 
 // Copies resident session, clocks, input, RNG and current gameplay state.

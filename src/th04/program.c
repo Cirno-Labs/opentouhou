@@ -43,7 +43,6 @@ static const char *const m_DataFiles[] = {
 static ARENA m_Arena;
 static PROGRAM_ASSETS m_Assets;
 
-PROGRAM_SHARED g_Program;
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 
 static struct {
@@ -85,29 +84,29 @@ static void M_Shutdown(void)
             Congratulations_End();
         }
     }
-    if (g_Program.run.game_over_started) {
+    if (g_SceneRun.game_over_started) {
         GameOver_End();
     }
-    if (g_Program.run.dialogue_started) {
+    if (g_SceneRun.dialogue_started) {
         Dialogue_End();
     }
-    if (g_Program.run.gameplay_started) {
+    if (g_SceneRun.gameplay_started) {
         Gameplay_End();
     }
-    if (g_Program.run.ending_started) {
+    if (g_SceneRun.ending_started) {
         Saves_EndProcess();
         Audio_EndProcess();
     }
-    if (g_Program.run.music_process_started) {
+    if (g_SceneRun.music_process_started) {
         MusicRoom_EndProcess();
     }
-    if (g_Program.run.opening_started) {
+    if (g_SceneRun.opening_started) {
         Opening_End();
     }
-    Wait_End(&g_Program.run.clock);
+    Wait_End(&g_SceneRun.clock);
     if (m_Program.session_initialized
-        && g_Program.run.session.program == PROGRAM_OPENING) {
-        Session_EndOpening(&g_Program.run.session);
+        && g_SceneRun.session.program == PROGRAM_OPENING) {
+        Session_EndOpening(&g_SceneRun.session);
     }
     if (m_Program.presentation_initialized) {
         Present_Shutdown();
@@ -141,8 +140,8 @@ static void M_Shutdown(void)
     if (m_Program.scores_initialized) {
         Saves_Shutdown();
     }
-    Result_Ignore(g_Program.run.result);
-    memset(&g_Program, 0, sizeof(g_Program));
+    Result_Ignore(g_SceneRun.result);
+    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
     memset(&m_Assets, 0, sizeof(m_Assets));
     memset(&m_Arena, 0, sizeof(m_Arena));
     memset(&m_Program, 0, sizeof(m_Program));
@@ -163,14 +162,14 @@ static RESULT M_Load(void)
     MUST(Audio_InitDriver(
         Shell_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
-    Session_Init(&g_Program.run.session, &g_Settings);
+    Session_Init(&g_SceneRun.session, &g_Settings);
     m_Program.session_initialized = true;
     Arena_Init(&m_Arena, "TH04 assets", 32 * 1024 * 1024);
     m_Program.arena_initialized = true;
     MUST(Fonts_Load(&m_Assets.font));
     m_Program.font_loaded = true;
     MUST(OpeningAssets_Load(
-        Shell_GetFiles(), &m_Assets.font, &g_Program.run.session,
+        Shell_GetFiles(), &m_Assets.font, &g_SceneRun.session,
         Arena_Allocator(&m_Arena), &m_Assets.opening));
     MUST(SelectionAssets_Load(
         Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
@@ -212,13 +211,13 @@ static RESULT M_Load(void)
     Palette_Show();
     MUST(Present_Init());
     m_Program.presentation_initialized = true;
-    Wait_Init(&g_Program.run.clock);
-    Wait_Begin(&g_Program.run.clock, 0);
+    Wait_Init(&g_SceneRun.clock);
+    Wait_Begin(&g_SceneRun.clock, 0);
     m_Program.scenes_initialized = true;
     MUST(Scene_Register(SCENE_OPENING, nullptr));
-    if (!IS_OK(g_Program.run.result)) {
-        const RESULT result = g_Program.run.result;
-        g_Program.run.result = OK;
+    if (!IS_OK(g_SceneRun.result)) {
+        const RESULT result = g_SceneRun.result;
+        g_SceneRun.result = OK;
         return result;
     }
     m_Program.initialized = true;
@@ -237,16 +236,16 @@ static RESULT M_Init(void)
 
 static RESULT M_Drain(const INPUT_SAMPLE *const sample, bool *const quit)
 {
-    g_Program.run.sample = sample;
+    g_SceneRun.sample = sample;
     while (true) {
         const SCENE bottom = Scene_Get();
         const SCENE top = Scene_GetTop();
-        if (IS_OK(g_Program.run.result)) {
+        if (IS_OK(g_SceneRun.result)) {
             *quit = !Scene_Update();
         }
-        if (!IS_OK(g_Program.run.result)) {
-            const RESULT result = g_Program.run.result;
-            g_Program.run.result = OK;
+        if (!IS_OK(g_SceneRun.result)) {
+            const RESULT result = g_SceneRun.result;
+            g_SceneRun.result = OK;
             return result;
         }
         if (*quit || (bottom == Scene_Get() && top == Scene_GetTop())) {
@@ -284,9 +283,9 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
     }
     MUST(Audio_Advance(endpoint));
     m_Program.serviced_time = endpoint;
-    if (Wait_HostTick(&g_Program.run.clock)) {
+    if (Wait_HostTick(&g_SceneRun.clock)) {
         Hooks_CallOnVSync();
-        Wait_VSync(&g_Program.run.clock);
+        Wait_VSync(&g_SceneRun.clock);
     }
     return M_Drain(sample, quit);
 }
@@ -324,10 +323,10 @@ void Program_GetView(PROGRAM_VIEW *const out)
     if (!m_Program.initialized) {
         return;
     }
-    out->session = g_Program.run.session;
-    out->input = g_Program.run.input;
-    out->count1 = g_Program.run.clock.count1;
-    out->count2 = g_Program.run.clock.count2;
+    out->session = g_SceneRun.session;
+    out->input = g_SceneRun.input;
+    out->count1 = g_SceneRun.clock.count1;
+    out->count2 = g_SceneRun.clock.count2;
     out->random = *g_Random;
     Gameplay_GetView(&out->gameplay);
 }
