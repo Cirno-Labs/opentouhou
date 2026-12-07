@@ -16,6 +16,16 @@ RESULT Pictures_Load(
     return OK;
 }
 
+static void M_FreeBackdrop(STAGE_BACKDROP *const backdrop)
+{
+    if (backdrop->image.pixels != nullptr) {
+        Allocator_Free(
+            &backdrop->allocator, backdrop->image.pixels,
+            (size_t)backdrop->image.width * backdrop->image.height);
+    }
+    memset(backdrop, 0, sizeof(*backdrop));
+}
+
 RESULT Pictures_LoadBackdrop(
     VFS *const files, const ALLOCATOR *const allocator,
     STAGE_BACKDROP *const out)
@@ -30,19 +40,9 @@ RESULT Pictures_LoadBackdrop(
         result = FAIL("EYE.PI must be 256 by 80 pixels");
     }
     if (!IS_OK(result)) {
-        Pictures_FreeBackdrop(out);
+        M_FreeBackdrop(out);
     }
     return result;
-}
-
-void Pictures_FreeBackdrop(STAGE_BACKDROP *const backdrop)
-{
-    if (backdrop->image.pixels != nullptr) {
-        Allocator_Free(
-            &backdrop->allocator, backdrop->image.pixels,
-            (size_t)backdrop->image.width * backdrop->image.height);
-    }
-    memset(backdrop, 0, sizeof(*backdrop));
 }
 
 RESULT Pictures_LoadPalette(READER *const reader, uint8_t colors[16][3])

@@ -411,16 +411,16 @@ static void M_Empty(const DIALOGUE_ASSETS *const assets)
 TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
 {
     TEST_ALLOCATOR readers;
-    TEST_ALLOCATOR data;
     TestAllocator_Init(&readers);
-    TestAllocator_Init(&data);
     for (uint8_t stage = 0; stage < 6; stage++) {
+        ARENA arena;
+        Arena_Init(&arena, "dialogue", 16 * 1024 * 1024);
         SOURCE *const source = M_Source(&readers, stage);
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         Vfs_MountSource(files, "", &source->base, 0);
         DIALOGUE_ASSETS assets;
         CHECK(Result_Log(
-            M_LoadDialogue(files, stage, &data.allocator, &assets),
+            M_LoadDialogue(files, stage, Arena_Allocator(&arena), &assets),
             LOG_LEVEL_ERROR));
         CHECK_EQ_INT(readers.live_blocks, 0);
         Vfs_Destroy(files);
@@ -433,15 +433,9 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
         const FONTS_TRAM_TEXT *const line = &assets.boxes[0].lines[0];
         CHECK_EQ_INT(line->glyphs[line->count - 1].source_end, 5);
         CHECK_EQ_INT(assets.boxes[0].lines[1].glyphs[0].full.rows[0], 'B' << 8);
-
-        Scripts_FreeDialogue(&assets);
-        Scripts_FreeDialogue(&assets);
-        M_Empty(&assets);
-        CHECK_EQ_INT(data.live_blocks, 0);
-        CHECK_EQ_INT(data.live_bytes, 0);
-        data.allocations_left = -1;
+        Arena_Free(&arena);
     }
-    CHECK_EQ_INT(readers.size_errors + data.size_errors, 0);
+    CHECK_EQ_INT(readers.size_errors, 0);
 }
 
 TEST(failed_open_length_encoding_and_portrait_load_release_every_allocation)

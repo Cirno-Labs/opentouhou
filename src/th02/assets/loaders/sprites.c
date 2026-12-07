@@ -9,22 +9,11 @@
 
 static const char *const m_StageExtensions[] = { "bft", "bmt", "bbt" };
 
-static const struct {
-    const char *path;
-    int32_t width;
-    int32_t height;
-    int32_t count;
-} m_PlayerSheets[] = {
-    { "miko.bft", 32, 48, 10 },
-    { "miko32.bft", 32, 32, 38 },
-    { "miko16.bft", 16, 16, 80 },
-};
-
 static const char *const m_BombPaths[] = { "bomb1.pi", "bomb2.pi", "bomb3.pi" };
 static const int32_t m_BombWidths[] = { 224, 384, 384 };
 static const int32_t m_BombHeights[] = { 216, 232, 368 };
 
-static RESULT M_Bfnt(
+RESULT Sprites_LoadBfnt(
     VFS *const files, const char *const path, const VFS_MODE mode,
     const ALLOCATOR *const allocator, BFNT *const out)
 {
@@ -35,9 +24,7 @@ static RESULT M_Bfnt(
     return result;
 }
 
-// Appends a BFNT's images to a bank; when the bank fills, those already
-// added stay.
-static RESULT M_AppendPatterns(
+RESULT Sprites_AppendPatterns(
     PATTERN_BANK *const bank, const BFNT *const sprites)
 {
     FAIL_IF(
@@ -61,9 +48,10 @@ static RESULT M_AppendBfnt(
 {
     BFNT sprites;
     MUST(
-        M_Bfnt(files, path, VFS_IN_MEMORY, &g_HeapAllocator, &sprites), "%s",
-        path);
-    const RESULT registered = M_AppendPatterns(bank, &sprites);
+        Sprites_LoadBfnt(
+            files, path, VFS_IN_MEMORY, &g_HeapAllocator, &sprites),
+        "%s", path);
+    const RESULT registered = Sprites_AppendPatterns(bank, &sprites);
     if (sprites.has_palette) {
         memcpy(palette, sprites.palette, sizeof(sprites.palette));
         *has_palette = true;
@@ -266,151 +254,6 @@ RESULT Sprites_LoadStage(
     return result;
 }
 
-static RESULT M_LoadBullets(VFS *const files, BULLET_IMAGES *const out)
-{
-    memset(out, 0, sizeof(*out));
-    uint8_t *pellet;
-    size_t pellet_size;
-    MUST(SpriteSheet_Load(
-        files, "pellet.bmp", 8, 8, &g_HeapAllocator, &pellet, &pellet_size));
-    RESULT result = OK;
-    if (pellet_size != 8) {
-        result = FAIL("Invalid pellet.bmp size");
-    } else {
-        for (size_t shift = 0; shift < 8; shift++) {
-            for (size_t row = 0; row < 8; row++) {
-                const unsigned wide = pellet[row];
-                out->rows[shift][row] =
-                    (uint16_t)((wide >> shift) | (wide << (16 - shift)));
-            }
-        }
-    }
-    Mem_Free(pellet);
-    return result;
-}
-
-static RESULT M_LoadSparks(VFS *const files, SPARK_IMAGES *const out)
-{
-    memset(out, 0, sizeof(*out));
-    uint8_t *sparks;
-    size_t sparks_size;
-    MUST(SpriteSheet_Load(
-        files, "sparks.bmp", 8, 8, &g_HeapAllocator, &sparks, &sparks_size));
-    RESULT result = OK;
-    if (sparks_size != 8 * 8) {
-        result = FAIL("Invalid sparks.bmp size");
-    } else {
-        for (size_t shift = 0; shift < 8; shift++) {
-            for (size_t image = 0; image < 8; image++) {
-                for (size_t row = 0; row < 8; row++) {
-                    const unsigned wide = sparks[image * 8 + row];
-                    out->rows[shift][image][row] =
-                        (uint16_t)((wide >> shift) | (wide << (16 - shift)));
-                }
-            }
-        }
-    }
-    Mem_Free(sparks);
-    return result;
-}
-
-static RESULT M_LoadPointNumbers(VFS *const files, POINT_NUMBER_FONT *const out)
-{
-    memset(out, 0, sizeof(*out));
-    uint8_t *glyphs;
-    size_t glyphs_size;
-    MUST(SpriteSheet_Load(
-        files, "pointnum.bmp", 8, 8, &g_HeapAllocator, &glyphs, &glyphs_size));
-    RESULT result = OK;
-    if (glyphs_size != sizeof(out->rows)) {
-        result = FAIL("Invalid pointnum.bmp size");
-    } else {
-        memcpy(out->rows, glyphs, sizeof(out->rows));
-    }
-    Mem_Free(glyphs);
-    return result;
-}
-
-static RESULT M_RegisterSheet(
-    GAMEPLAY_ASSETS *const assets, const BFNT *const sprites,
-    const int32_t width, const int32_t height, const int32_t count)
-{
-    FAIL_IF(
-        sprites->width != width || sprites->height != height
-            || sprites->count != count || sprites->bits_per_pixel != 4,
-        "Invalid gameplay sprite sheet dimensions");
-    MUST(M_AppendPatterns(&assets->patterns, sprites));
-    if (sprites->has_palette) {
-        memcpy(
-            assets->sprite_palette, sprites->palette,
-            sizeof(assets->sprite_palette));
-        assets->has_sprite_palette = true;
-    }
-    return OK;
-}
-
-static RESULT M_GameplayLoad(
-    VFS *const files, const TEXT_FONT *const font,
-    GAMEPLAY_ASSETS *const assets)
-{
-    const ALLOCATOR *const allocator = &assets->patterns.allocator;
-    MUST(M_LoadPointNumbers(files, &assets->numbers));
-    MUST(M_LoadSparks(files, &assets->sparks));
-    MUST(M_LoadBullets(files, &assets->bullets));
-    MUST(Scripts_LoadBonusLabels(font, allocator, &assets->bonus));
-    MUST(Scripts_LoadDialogueScripts(font, &assets->bosses.scripts));
-    MUST(Scripts_LoadPauseLabels(font, allocator, &assets->pause));
-    MUST(Scripts_LoadStageTitles(font, allocator, &assets->titles));
-    MUST(Pictures_LoadBackdrop(
-        files, &assets->patterns.allocator, &assets->backdrop));
-    for (size_t i = 0; i < ARRAY_SIZE(m_PlayerSheets); i++) {
-        BFNT sprites;
-        MUST(
-            M_Bfnt(
-                files, m_PlayerSheets[i].path, VFS_IN_MEMORY, &g_HeapAllocator,
-                &sprites),
-            "%s", m_PlayerSheets[i].path);
-        const RESULT result = M_RegisterSheet(
-            assets, &sprites, m_PlayerSheets[i].width, m_PlayerSheets[i].height,
-            m_PlayerSheets[i].count);
-        Mem_Free((void *)sprites.pixels);
-        MUST(result, "%s", m_PlayerSheets[i].path);
-    }
-    for (uint16_t slot = 48; slot < 128; slot++) {
-        MUST(Patterns_ConvertTiny(&assets->patterns, slot));
-    }
-    return Sprites_LoadGaiji(files, VFS_IN_MEMORY, assets->gaiji);
-}
-
-static void M_FreeGameplay(GAMEPLAY_ASSETS *const assets)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(assets->bosses.stages); i++) {
-        Scripts_FreeDialogue(&assets->bosses.stages[i]);
-    }
-    M_FreeMarisa(&assets->bosses.marisa);
-    M_FreeMima(&assets->bosses.mima);
-    M_FreeSigma(&assets->bosses.sigma);
-    Scripts_FreePauseLabels(&assets->pause);
-    Scripts_FreeStageTitles(&assets->titles);
-    Scripts_FreeBonusLabels(&assets->bonus);
-    Pictures_FreeBackdrop(&assets->backdrop);
-    Patterns_Reset(&assets->patterns);
-    memset(assets, 0, sizeof(*assets));
-}
-
-RESULT Sprites_LoadGameplay(
-    VFS *const files, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
-{
-    memset(out, 0, sizeof(*out));
-    Patterns_Init(&out->patterns, allocator);
-    const RESULT result = M_GameplayLoad(files, font, out);
-    if (!IS_OK(result)) {
-        M_FreeGameplay(out);
-    }
-    return result;
-}
-
 static RESULT M_Bytes(
     VFS *const files, const char *const path, const size_t offset,
     uint8_t *const out, const size_t size)
@@ -516,7 +359,7 @@ RESULT Sprites_LoadGaiji(
     VFS *const files, const VFS_MODE mode, TEXT_GLYPH out[256])
 {
     BFNT font;
-    MUST(M_Bfnt(files, "mikoft.bft", mode, &g_HeapAllocator, &font));
+    MUST(Sprites_LoadBfnt(files, "mikoft.bft", mode, &g_HeapAllocator, &font));
     const RESULT result = Fonts_LoadGaiji(&font, out);
     Mem_Free((void *)font.pixels);
     return result;
@@ -526,14 +369,15 @@ RESULT Sprites_LoadScoreHeader(
     VFS *const files, const ALLOCATOR *const allocator, PATTERN_BANK *const out)
 {
     BFNT sprites;
-    MUST(M_Bfnt(files, "op_h.bft", VFS_STREAM, &g_HeapAllocator, &sprites));
+    MUST(Sprites_LoadBfnt(
+        files, "op_h.bft", VFS_STREAM, &g_HeapAllocator, &sprites));
     RESULT result = OK;
     if (sprites.width != 64 || sprites.height != 32 || sprites.count != 2
         || sprites.bits_per_pixel != 4) {
         result = FAIL("op_h.bft must contain two 64 by 32 sprites");
     } else {
         Patterns_Init(out, allocator);
-        result = M_AppendPatterns(out, &sprites);
+        result = Sprites_AppendPatterns(out, &sprites);
     }
     Mem_Free((void *)sprites.pixels);
     return result;
@@ -544,14 +388,15 @@ RESULT Sprites_LoadEndingTitles(
     GFX_COLOR palette[16])
 {
     BFNT title;
-    MUST(M_Bfnt(files, "endft.bft", VFS_STREAM, &g_HeapAllocator, &title));
+    MUST(Sprites_LoadBfnt(
+        files, "endft.bft", VFS_STREAM, &g_HeapAllocator, &title));
     RESULT result = OK;
     if (title.width != 16 || title.height != 32 || title.count != 60
         || title.bits_per_pixel != 4) {
         result = FAIL("endft.bft must contain sixty 16 by 32 sprites");
     } else {
         Patterns_Init(out, allocator);
-        result = M_AppendPatterns(out, &title);
+        result = Sprites_AppendPatterns(out, &title);
         memcpy(palette, title.palette, sizeof(title.palette));
     }
     Mem_Free((void *)title.pixels);

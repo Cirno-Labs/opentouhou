@@ -4,7 +4,7 @@
 // and continues.
 
 #include "th02/assets/loaders/data.h"
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/gameplay.h"
 #include "th02/input.h"
 #include "th02/session.h"
 

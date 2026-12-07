@@ -1,7 +1,8 @@
 #include "tests/test.h"
-#include "tests/test_allocator.h"
 #include "tests/th02/th02_tram.h"
 #include "th02/assets/loaders/scripts.h"
+
+#include "core/base/arena.h"
 
 #include <string.h>
 
@@ -14,14 +15,14 @@ static int32_t M_CodePoints(const char *const text)
     return count;
 }
 
-TEST(bonus_cache_decodes_the_built_in_labels_and_frees_cleanly)
+TEST(bonus_cache_decodes_the_built_in_labels)
 {
-    TEST_ALLOCATOR owned;
-    TestAllocator_Init(&owned);
+    ARENA arena;
+    Arena_Init(&arena, "bonus labels", 4 * 1024 * 1024);
     BONUS_ASSETS assets;
     TEXT_FONT font = TestTram_OpenFont();
     CHECK(Result_Ignore(
-        Scripts_LoadBonusLabels(&font, &owned.allocator, &assets)));
+        Scripts_LoadBonusLabels(&font, Arena_Allocator(&arena), &assets)));
     FontRom_Free(font.rom);
     for (size_t i = 0; i < 10; i++) {
         CHECK(assets.labels[i].count > 0);
@@ -29,21 +30,17 @@ TEST(bonus_cache_decodes_the_built_in_labels_and_frees_cleanly)
     CHECK(assets.point.count > 0);
     CHECK(assets.times.count > 0);
     CHECK(assets.equals.count > 0);
-    Scripts_FreeBonusLabels(&assets);
-    Scripts_FreeBonusLabels(&assets);
-    CHECK_EQ_INT(owned.live_blocks, 0);
-    CHECK_EQ_INT(owned.live_bytes, 0);
-    CHECK_EQ_INT(owned.size_errors, 0);
+    Arena_Free(&arena);
 }
 
-TEST(built_in_table_loads_and_frees_cleanly)
+TEST(built_in_table_loads)
 {
-    TEST_ALLOCATOR owned;
-    TestAllocator_Init(&owned);
+    ARENA arena;
+    Arena_Init(&arena, "stage titles", 4 * 1024 * 1024);
     STAGE_TITLE_ASSETS assets;
     TEXT_FONT font = TestTram_OpenFont();
     CHECK(Result_Ignore(
-        Scripts_LoadStageTitles(&font, &owned.allocator, &assets)));
+        Scripts_LoadStageTitles(&font, Arena_Allocator(&arena), &assets)));
     FontRom_Free(font.rom);
     const char *const expected_stages[] = {
         "紫野　～ Purple Dawn",       "雷獣　～Midnight Rainstorm",
@@ -72,8 +69,5 @@ TEST(built_in_table_loads_and_frees_cleanly)
     }
     CHECK_EQ_INT(assets.blank.count, 48);
     CHECK_EQ_INT(assets.music_blank.count, 26);
-    Scripts_FreeStageTitles(&assets);
-    Scripts_FreeStageTitles(&assets);
-    CHECK_EQ_INT(owned.live_blocks, 0);
-    CHECK_EQ_INT(owned.size_errors, 0);
+    Arena_Free(&arena);
 }

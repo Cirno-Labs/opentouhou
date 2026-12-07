@@ -10,7 +10,7 @@
 #include "tests/th02/th02_tram.h"
 #include "tests/th02/th02_video.h"
 #include "tests/th02/th02_vsync.h"
-#include "th02/assets/loaders/sprites.h"
+#include "th02/assets/loaders/gameplay.h"
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/display/draw.h"
@@ -463,20 +463,12 @@ static SOURCE *M_Source(TEST_ALLOCATOR *const readers)
     return source;
 }
 
-static void M_Empty(const GAMEPLAY_ASSETS *const assets)
-{
-    const uint8_t *const bytes = (const uint8_t *)assets;
-    for (size_t i = 0; i < sizeof(*assets); i++) {
-        CHECK_EQ_INT(bytes[i], 0);
-    }
-}
-
 static RESULT M_LoadGameplay(
     VFS *const files, const ALLOCATOR *const allocator,
     GAMEPLAY_ASSETS *const out)
 {
     TEXT_FONT font = TestTram_OpenFont();
-    const RESULT result = Sprites_LoadGameplay(files, &font, allocator, out);
+    const RESULT result = GameplayAssets_Load(files, &font, allocator, out);
     FontRom_Free(font.rom);
     return result;
 }
@@ -492,9 +484,10 @@ TEST(cache_outlives_namespace_and_program)
     Vfs_MountSource(files, "", &source->base, 0);
     CHECK(IS_OK(Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
     GAMEPLAY_ASSETS *const assets = Mem_AllocZ(sizeof(*assets));
-    CHECK(Result_Log(
-        M_LoadGameplay(files, Arena_Allocator(&arena), assets),
-        LOG_LEVEL_ERROR));
+    // The source holds only the shared files, so the load stops at the
+    // bombs after them and keeps what it loaded.
+    CHECK(
+        !Result_Ignore(M_LoadGameplay(files, Arena_Allocator(&arena), assets)));
     CHECK_EQ_INT(readers.live_blocks, 0);
     CHECK_EQ_INT(readers.size_errors, 0);
     Vfs_Destroy(files);
@@ -526,14 +519,14 @@ TEST(cache_outlives_namespace_and_program)
     Arena_Free(&arena);
 }
 
-TEST(every_open_and_decode_failure_closes_readers_and_frees_partial_cache)
+TEST(every_open_and_decode_failure_closes_readers)
 {
     TEST_ALLOCATOR readers;
-    TEST_ALLOCATOR patterns;
     TestAllocator_Init(&readers);
-    TestAllocator_Init(&patterns);
     GAMEPLAY_ASSETS *const assets = Mem_AllocZ(sizeof(*assets));
     for (int32_t failure = 0; failure < 11; failure++) {
+        ARENA arena;
+        Arena_Init(&arena, "gameplay assets", 16 * 1024 * 1024);
         SOURCE *const source = M_Source(&readers);
         VFS *const files = Vfs_Create(&g_HeapAllocator);
         Vfs_MountSource(files, "", &source->base, 0);
@@ -560,16 +553,16 @@ TEST(every_open_and_decode_failure_closes_readers_and_frees_partial_cache)
             Mem_Free(source->files[4].bytes);
             source->files[4] = M_Backdrop(true);
         }
-        CHECK(
-            !Result_Ignore(M_LoadGameplay(files, &patterns.allocator, assets)));
-        M_Empty(assets);
-        CHECK_EQ_INT(patterns.live_blocks, 0);
-        CHECK_EQ_INT(patterns.live_bytes, 0);
+        CHECK(!Result_Ignore(
+            M_LoadGameplay(files, Arena_Allocator(&arena), assets)));
+        // The gaiji load last in the shared part, so a failure there
+        // leaves them empty.
+        CHECK_EQ_INT(assets->gaiji[0].advance, 0);
         CHECK_EQ_INT(readers.live_blocks, 0);
         Vfs_Destroy(files);
+        Arena_Free(&arena);
     }
     CHECK_EQ_INT(readers.size_errors, 0);
-    CHECK_EQ_INT(patterns.size_errors, 0);
     Mem_Free(assets);
 }
 
@@ -623,8 +616,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
         CHECK_EQ_INT(g_Video->pages[1][i], drawn ? (x % 2 == 0 ? 1 : 14) : 3);
     }
     CHECK_EQ_INT(owned.live_blocks, 1);
-    Pictures_FreeBackdrop(&backdrop);
-    Pictures_FreeBackdrop(&backdrop);
+    Allocator_Free(&owned.allocator, backdrop.image.pixels, 256 * 80);
     CHECK_EQ_INT(owned.live_blocks, 0);
     CHECK_EQ_INT(owned.size_errors, 0);
     TestVideo_Free();

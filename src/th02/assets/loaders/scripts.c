@@ -57,6 +57,14 @@ static RESULT M_LoadPause(
     return OK;
 }
 
+static void M_FreePauseLabels(PAUSE_ASSETS *const assets)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(assets->labels); i++) {
+        M_FreeText(&assets->allocator, &assets->labels[i]);
+    }
+    memset(assets, 0, sizeof(*assets));
+}
+
 RESULT Scripts_LoadPauseLabels(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     PAUSE_ASSETS *const out)
@@ -65,17 +73,9 @@ RESULT Scripts_LoadPauseLabels(
     out->allocator = *allocator;
     const RESULT result = M_LoadPause(font, out);
     if (!IS_OK(result)) {
-        Scripts_FreePauseLabels(out);
+        M_FreePauseLabels(out);
     }
     return result;
-}
-
-void Scripts_FreePauseLabels(PAUSE_ASSETS *const assets)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(assets->labels); i++) {
-        M_FreeText(&assets->allocator, &assets->labels[i]);
-    }
-    memset(assets, 0, sizeof(*assets));
 }
 
 static FONTS_TRAM_TEXT *M_Field(BONUS_ASSETS *const assets, const size_t index)
@@ -112,6 +112,14 @@ static RESULT M_LoadBonus(
     return OK;
 }
 
+static void M_FreeBonusLabels(BONUS_ASSETS *const assets)
+{
+    for (size_t i = 0; i < 13; i++) {
+        M_FreeText(&assets->allocator, M_Field(assets, i));
+    }
+    memset(assets, 0, sizeof(*assets));
+}
+
 RESULT Scripts_LoadBonusLabels(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     BONUS_ASSETS *const out)
@@ -120,17 +128,9 @@ RESULT Scripts_LoadBonusLabels(
     out->allocator = *allocator;
     const RESULT result = M_LoadBonus(font, out);
     if (!IS_OK(result)) {
-        Scripts_FreeBonusLabels(out);
+        M_FreeBonusLabels(out);
     }
     return result;
-}
-
-void Scripts_FreeBonusLabels(BONUS_ASSETS *const assets)
-{
-    for (size_t i = 0; i < 13; i++) {
-        M_FreeText(&assets->allocator, M_Field(assets, i));
-    }
-    memset(assets, 0, sizeof(*assets));
 }
 
 static RESULT M_Boxes(
@@ -184,21 +184,7 @@ static RESULT M_LoadDialogue(
     return OK;
 }
 
-RESULT Scripts_LoadDialogue(
-    VFS *const files, const uint8_t stage, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, DIALOGUE_ASSETS *const out)
-{
-    memset(out, 0, sizeof(*out));
-    FAIL_IF(stage >= STAGE_COUNT, "Invalid dialogue stage");
-    out->allocator = *allocator;
-    const RESULT result = M_LoadDialogue(files, font, out, stage);
-    if (!IS_OK(result)) {
-        Scripts_FreeDialogue(out);
-    }
-    return result;
-}
-
-void Scripts_FreeDialogue(DIALOGUE_ASSETS *const assets)
+static void M_FreeDialogue(DIALOGUE_ASSETS *const assets)
 {
     for (uint8_t box = 0; box < assets->count; box++) {
         for (size_t line = 0; line < 2; line++) {
@@ -213,6 +199,20 @@ void Scripts_FreeDialogue(DIALOGUE_ASSETS *const assets)
         &assets->allocator, assets->faces.pixels,
         (size_t)assets->faces.count * 256);
     memset(assets, 0, sizeof(*assets));
+}
+
+RESULT Scripts_LoadDialogue(
+    VFS *const files, const uint8_t stage, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, DIALOGUE_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    FAIL_IF(stage >= STAGE_COUNT, "Invalid dialogue stage");
+    out->allocator = *allocator;
+    const RESULT result = M_LoadDialogue(files, font, out, stage);
+    if (!IS_OK(result)) {
+        M_FreeDialogue(out);
+    }
+    return result;
 }
 
 // Box counts and portrait IDs per dialogue script, then the stage face
@@ -552,6 +552,14 @@ static RESULT M_LoadTitles(
     return OK;
 }
 
+static void M_FreeStageTitles(STAGE_TITLE_ASSETS *const assets)
+{
+    for (size_t i = 0; i < 20; i++) {
+        M_FreeText(&assets->allocator, M_TitleField(assets, i));
+    }
+    memset(assets, 0, sizeof(*assets));
+}
+
 RESULT Scripts_LoadStageTitles(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     STAGE_TITLE_ASSETS *const out)
@@ -560,17 +568,9 @@ RESULT Scripts_LoadStageTitles(
     out->allocator = *allocator;
     const RESULT result = M_LoadTitles(font, out);
     if (!IS_OK(result)) {
-        Scripts_FreeStageTitles(out);
+        M_FreeStageTitles(out);
     }
     return result;
-}
-
-void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *const assets)
-{
-    for (size_t i = 0; i < 20; i++) {
-        M_FreeText(&assets->allocator, M_TitleField(assets, i));
-    }
-    memset(assets, 0, sizeof(*assets));
 }
 
 RESULT Scripts_LoadMusicComments(

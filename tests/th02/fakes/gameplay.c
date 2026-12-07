@@ -7,6 +7,16 @@
 // Held from Gameplay_Update until a stage begins or a credit resumes.
 static GAMEPLAY_RESULT m_Result;
 
+RESULT GameplayAssets_Load(
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    GAMEPLAY_ASSETS *out)
+{
+    Fake_Called("GameplayAssets_Load");
+    return Fake_GetReturn("GameplayAssets_Load", 0) != 0
+        ? FAIL("GameplayAssets_Load fake failure")
+        : OK;
+}
+
 void Gameplay_Init(const TEXT_GLYPH *bomb_glyph)
 {
     Fake_Called("Gameplay_Init");

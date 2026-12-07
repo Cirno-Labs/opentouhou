@@ -13,11 +13,6 @@ RESULT Scripts_LoadPauseLabels(
         : OK;
 }
 
-void Scripts_FreePauseLabels(PAUSE_ASSETS *assets)
-{
-    Fake_Called("Scripts_FreePauseLabels");
-}
-
 RESULT Scripts_LoadBonusLabels(
     const TEXT_FONT *font, const ALLOCATOR *allocator, BONUS_ASSETS *out)
 {
@@ -25,11 +20,6 @@ RESULT Scripts_LoadBonusLabels(
     return Fake_GetReturn("Scripts_LoadBonusLabels", 0) != 0
         ? FAIL("Scripts_LoadBonusLabels fake failure")
         : OK;
-}
-
-void Scripts_FreeBonusLabels(BONUS_ASSETS *assets)
-{
-    Fake_Called("Scripts_FreeBonusLabels");
 }
 
 RESULT Scripts_LoadDialogue(
@@ -42,11 +32,6 @@ RESULT Scripts_LoadDialogue(
         : OK;
 }
 
-void Scripts_FreeDialogue(DIALOGUE_ASSETS *assets)
-{
-    Fake_Called("Scripts_FreeDialogue");
-}
-
 RESULT Scripts_LoadStageTitles(
     const TEXT_FONT *font, const ALLOCATOR *allocator, STAGE_TITLE_ASSETS *out)
 {
@@ -54,11 +39,6 @@ RESULT Scripts_LoadStageTitles(
     return Fake_GetReturn("Scripts_LoadStageTitles", 0) != 0
         ? FAIL("Scripts_LoadStageTitles fake failure")
         : OK;
-}
-
-void Scripts_FreeStageTitles(STAGE_TITLE_ASSETS *assets)
-{
-    Fake_Called("Scripts_FreeStageTitles");
 }
 
 RESULT Scripts_LoadDialogueScripts(const TEXT_FONT *font, DIALOGUE_SCRIPTS *out)

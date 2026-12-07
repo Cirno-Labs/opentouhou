@@ -2,6 +2,7 @@
 
 #include "th02/assets/loaders/data.h"
 #include "th02/assets/loaders/ending.h"
+#include "th02/assets/loaders/gameplay.h"
 #include "th02/assets/loaders/high_scores.h"
 #include "th02/assets/loaders/music_room.h"
 #include "th02/assets/loaders/options.h"
@@ -22,9 +23,6 @@ typedef struct {
     GAMEPLAY_ASSETS gameplay;
     MUSIC_ASSETS music;
     ENDING_ASSETS ending;
-    PATTERN_BANK stage_patterns[STAGE_COUNT];
-    STAGE_ASSETS stages[STAGE_COUNT];
-    BOMB_ASSETS bombs[SHOT_TYPE_COUNT];
     DEMO_RECORD demos[3];
 } PROGRAM_ASSETS;
 

@@ -1,7 +1,7 @@
 #pragma once
 
 // Pattern banks loaded from BFNT and raw sprite sheets, by descriptor set:
-// gameplay, each stage, each boss, bombs, and the opening and ending titles.
+// each stage, each boss, bombs, and the opening and ending titles.
 
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/scripts.h"
@@ -77,21 +77,6 @@ typedef struct {
 } BULLET_IMAGES;
 
 typedef struct {
-    PATTERN_BANK patterns;
-    TEXT_GLYPH gaiji[256];
-    POINT_NUMBER_FONT numbers;
-    SPARK_IMAGES sparks;
-    GFX_COLOR sprite_palette[16];
-    bool has_sprite_palette;
-    BULLET_IMAGES bullets;
-    STAGE_BACKDROP backdrop;
-    BONUS_ASSETS bonus;
-    STAGE_TITLE_ASSETS titles;
-    BOSS_ASSETS bosses;
-    PAUSE_ASSETS pause;
-} GAMEPLAY_ASSETS;
-
-typedef struct {
     PI_IMAGE illustration;
     uint8_t particles[5][8];
     uint8_t transition[15][24][3];
@@ -102,6 +87,15 @@ typedef struct {
 
 #define BOMB_TAIL_SIZE 72
 #define BOMB_TAIL_SLACK 8
+
+// Loads a BFNT from files.
+RESULT Sprites_LoadBfnt(
+    VFS *files, const char *path, VFS_MODE mode, const ALLOCATOR *allocator,
+    BFNT *out);
+
+// Appends a BFNT's images to a bank; when the bank fills, those already
+// added stay.
+RESULT Sprites_AppendPatterns(PATTERN_BANK *bank, const BFNT *sprites);
 
 // Loads Marisa's banks; the allocator must free individually.
 RESULT Sprites_LoadMarisa(
@@ -120,11 +114,6 @@ RESULT Sprites_LoadSigma(
 RESULT Sprites_LoadStage(
     VFS *files, uint8_t stage, const ALLOCATOR *allocator,
     PATTERN_BANK *patterns, STAGE_ASSETS *out);
-
-// Loads the gameplay sprites; the allocator must free individually.
-RESULT Sprites_LoadGameplay(
-    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    GAMEPLAY_ASSETS *out);
 
 // Loads the bomb sprites; the allocator must free individually.
 RESULT Sprites_LoadBomb(

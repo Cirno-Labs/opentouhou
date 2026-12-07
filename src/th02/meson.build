@@ -2,6 +2,7 @@ th02_lib = static_library(
   'th02_lib',
   'assets/loaders/data.c',
   'assets/loaders/sprites.c',
+  'assets/loaders/gameplay.c',
   'assets/loaders/pictures.c',
   'audio.c',
   'bosses/boss.c',

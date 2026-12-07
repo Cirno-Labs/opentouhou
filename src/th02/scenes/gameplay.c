@@ -36,9 +36,9 @@ static void M_Start(void)
         g_HighScores->lists[session->difficulty].entries[0].score,
         g_Settings->fix_bomb_transition_overread);
     Gameplay_BeginStage(
-        &assets->stages[session->stage],
-        &assets->stage_patterns[session->stage],
-        &assets->bombs[session->shot_type]);
+        &assets->gameplay.stages[session->stage],
+        &assets->gameplay.stage_patterns[session->stage],
+        &assets->gameplay.bombs[session->shot_type]);
     m_Held = false;
 }
 

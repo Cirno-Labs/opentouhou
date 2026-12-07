@@ -11,6 +11,7 @@
 #include "th02/display/video.h"
 #include "th02/stage.h"
 
+#include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "pc98/zun/palette.h"
@@ -177,8 +178,10 @@ static void M_Assets(
 
 TEST(stage_and_music_titles_follow_separate_world_boundaries)
 {
+    ARENA arena;
+    Arena_Init(&arena, "stage titles", 4 * 1024 * 1024);
     STAGE_TITLE_ASSETS assets;
-    M_Assets(&g_HeapAllocator, &assets);
+    M_Assets(Arena_Allocator(&arena), &assets);
     for (uint8_t stage = 0; stage < 6; stage++) {
         TestTram_Init();
         Stage_Begin(&assets, stage, false, false);
@@ -207,13 +210,15 @@ TEST(stage_and_music_titles_follow_separate_world_boundaries)
         Stage_UpdateMusicTitle();
         CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), 'H' + stage * 2);
     }
-    Scripts_FreeStageTitles(&assets);
+    Arena_Free(&arena);
 }
 
 TEST(demo_keeps_blinking_banner_and_boss_entry_restarts_music_title)
 {
+    ARENA arena;
+    Arena_Init(&arena, "stage titles", 4 * 1024 * 1024);
     STAGE_TITLE_ASSETS assets;
-    M_Assets(&g_HeapAllocator, &assets);
+    M_Assets(Arena_Allocator(&arena), &assets);
 
     TestTram_Init();
     Stage_Begin(&assets, 2, true, false);
@@ -227,5 +232,5 @@ TEST(demo_keeps_blinking_banner_and_boss_entry_restarts_music_title)
     Stage_BeginBossTitle();
     Stage_UpdateMusicTitle();
     CHECK_EQ_INT(TestTram_Code(23 * 80 + 26), 'L');
-    Scripts_FreeStageTitles(&assets);
+    Arena_Free(&arena);
 }
