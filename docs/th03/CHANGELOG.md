@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed the icon's color balance.
 - Fixed the start, which skipped the ZUNSOFT logo.
 
 ## 1.0.0 (2026-12-02)
