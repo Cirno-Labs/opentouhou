@@ -16,7 +16,7 @@ bool Logo1_Tick(
     return false;
 }
 
-void Logo1_Palette(
+void Logo1_FadePalette(
     const LOGO1 *const logo, const GFX_COLOR source[16], GFX_COLOR out[16])
 {
     memcpy(out, source, sizeof(GFX_COLOR[16]));
