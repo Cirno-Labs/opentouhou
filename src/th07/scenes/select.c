@@ -34,11 +34,11 @@ typedef enum {
     M_STATE_EXTRA_SHOT,
 } M_STATE;
 
-// Names the steps of the states. Each state starts at M_SUB_ENTER.
+// Names the steps of the states. Each state starts at M_SUB_BEGIN.
 typedef enum {
-    M_SUB_ENTER,
-    M_SUB_MENU,
-    M_SUB_LEAVE, // the difficulty select
+    M_SUB_BEGIN,
+    M_SUB_UPDATE,
+    M_SUB_END, // the difficulty menu only
 } M_SUB_STATE;
 
 typedef struct {
@@ -51,6 +51,18 @@ typedef struct {
     // Walks back to the practice stage select, as after a practice.
     bool returning;
 } M_SELECT;
+
+// Runs one menu of the select, the same for its normal, practice and Extra
+// states, one hook per sub-state.
+typedef struct {
+    // Shows the menu on its first frame, at M_SUB_BEGIN.
+    CHAIN_STATUS (*begin)(M_SELECT *select);
+    // Moves the cursor and takes the choice each frame, at M_SUB_UPDATE.
+    CHAIN_STATUS (*update)(M_SELECT *select);
+    // Waits out the way back to the title at M_SUB_END, which only the
+    // difficulty menu reaches; without it the frames are only counted.
+    CHAIN_STATUS (*end)(M_SELECT *select);
+} M_MENU_STRATEGY;
 
 static const STRING m_PracticeStageNames[6] = {
     STRING_PRACTICE_STAGE_1, STRING_PRACTICE_STAGE_2, STRING_PRACTICE_STAGE_3,
@@ -65,7 +77,7 @@ static void M_SetState(M_SELECT *const select, const M_STATE state)
     select->state = state;
     select->state_frames = 0;
     select->input_lockout = 0;
-    select->sub_state = M_SUB_ENTER;
+    select->sub_state = M_SUB_BEGIN;
 }
 
 static CHAIN_STATUS M_Count(M_SELECT *const select)
@@ -240,154 +252,148 @@ static void M_HighlightDifficulty(M_SELECT *const select)
     }
 }
 
-static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
+static CHAIN_STATUS M_DifficultyBegin(M_SELECT *const select)
 {
     const bool extra = M_IsExtraState(select->state);
-    switch (select->sub_state) {
-    case M_SUB_ENTER:
-        if (select->input_lockout == 0) {
-            const M_STATE prev = select->prev_state;
-            if (prev != M_STATE_CHARACTER && prev != M_STATE_PRACTICE_CHARACTER
-                && prev != M_STATE_EXTRA_CHARACTER) {
-                const RESULT result =
-                    Anm_LoadSurface(0, "data/title/select00.jpg");
-                if (!IS_OK(result)) {
-                    return M_FailLoad(result);
-                }
+    if (select->input_lockout == 0) {
+        const M_STATE prev = select->prev_state;
+        if (prev != M_STATE_CHARACTER && prev != M_STATE_PRACTICE_CHARACTER
+            && prev != M_STATE_EXTRA_CHARACTER) {
+            const RESULT result = Anm_LoadSurface(0, "data/title/select00.jpg");
+            if (!IS_OK(result)) {
+                return M_FailLoad(result);
             }
-            select->cursor = g_Settings->difficulty;
-            if (!extra) {
-                Title_Interrupt(7);
-            } else if (!Progress_IsAnyPhantasmUnlocked()) {
-                Title_Interrupt(12);
-                select->cursor = 4;
-            } else {
-                Title_Interrupt(22);
+        }
+        select->cursor = g_Settings->difficulty;
+        if (!extra) {
+            Title_Interrupt(7);
+        } else if (!Progress_IsAnyPhantasmUnlocked()) {
+            Title_Interrupt(12);
+            select->cursor = 4;
+        } else {
+            Title_Interrupt(22);
+        }
+        if (!extra) {
+            if (select->cursor >= 4) {
+                select->cursor = 1;
             }
-            if (!extra) {
-                if (select->cursor >= 4) {
-                    select->cursor = 1;
-                }
-            } else {
-                select->cursor -= 4;
-                if (select->cursor < 0) {
-                    select->cursor = 0;
-                }
+        } else {
+            select->cursor -= 4;
+            if (select->cursor < 0) {
+                select->cursor = 0;
             }
-            M_HighlightDifficulty(select);
-            select->state_frames = 0;
-            Title_HideHelp();
         }
-        if (select->returning) {
-            M_SetState(select, M_STATE_PRACTICE_CHARACTER);
-            select->cursor = 0;
-            return CHAIN_CONTINUE;
-        }
-        if (select->input_lockout == 30) {
-            select->sub_state = M_SUB_MENU;
-        }
-        break;
-    case M_SUB_MENU: {
-        const int32_t count =
-            !extra ? 4 : (Progress_IsAnyPhantasmUnlocked() ? 2 : 1);
-        if (Title_MoveCursor(&select->cursor, count) != 0
-            && (!extra || count == 2)) {
-            M_HighlightDifficulty(select);
-        }
-        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-            Settings_SetDifficulty(extra ? select->cursor + 4 : select->cursor);
-            Sound_Queue(SOUND_OK);
-            M_SetState(
-                select,
-                extra //
-                    ? M_STATE_EXTRA_CHARACTER
-                    : M_SelectState(
-                          M_STATE_CHARACTER, M_STATE_PRACTICE_CHARACTER));
-            select->cursor = 0;
-            return CHAIN_CONTINUE;
-        }
-        if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-            Settings_SetDifficulty(extra ? select->cursor + 4 : select->cursor);
-            Sound_Queue(SOUND_CANCEL);
-            select->sub_state = M_SUB_LEAVE;
-            select->state_frames = 0;
-            Title_Interrupt(6);
-        }
-        break;
+        M_HighlightDifficulty(select);
+        select->state_frames = 0;
+        Title_HideHelp();
     }
-    case M_SUB_LEAVE:
-        if (select->state_frames >= 30) {
-            int32_t cursor = 1;
-            if (!extra) {
-                cursor = g_Session->run.in_practice ? 2 : 0;
-            }
-            Title_Return(TITLE_RETURN_MENU, cursor);
-            Session_SetPractice(false);
-            Scene_Notify(SCENE_EVENT_DONE);
-            return CHAIN_CONTINUE;
-        }
-        break;
-    default:
-        break;
+    if (select->returning) {
+        M_SetState(select, M_STATE_PRACTICE_CHARACTER);
+        select->cursor = 0;
+        return CHAIN_CONTINUE;
+    }
+    if (select->input_lockout == 30) {
+        select->sub_state = M_SUB_UPDATE;
     }
     return M_Count(select);
 }
 
-static CHAIN_STATUS M_UpdateCharacter(M_SELECT *const select)
+static CHAIN_STATUS M_DifficultyUpdate(M_SELECT *const select)
 {
-    switch (select->sub_state) {
-    case M_SUB_ENTER:
-        if (select->input_lockout == 0) {
-            Title_Interrupt(8);
-            M_MarkDifficulty(select);
-            select->cursor = g_Session->run.character;
-            M_SkipLocked(select, 3, M_CharacterOpen);
-            M_ShowCharacters(select, false);
-            M_ShowCharacter(select, select->cursor, true);
-            M_ChooseCharacter(select, true);
-            select->state_frames = 0;
+    const bool extra = M_IsExtraState(select->state);
+    const int32_t count =
+        !extra ? 4 : (Progress_IsAnyPhantasmUnlocked() ? 2 : 1);
+    if (Title_MoveCursor(&select->cursor, count) != 0
+        && (!extra || count == 2)) {
+        M_HighlightDifficulty(select);
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        Settings_SetDifficulty(extra ? select->cursor + 4 : select->cursor);
+        Sound_Queue(SOUND_OK);
+        const M_STATE normal =
+            M_SelectState(M_STATE_CHARACTER, M_STATE_PRACTICE_CHARACTER);
+        M_SetState(select, extra ? M_STATE_EXTRA_CHARACTER : normal);
+        select->cursor = 0;
+        return CHAIN_CONTINUE;
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        Settings_SetDifficulty(extra ? select->cursor + 4 : select->cursor);
+        Sound_Queue(SOUND_CANCEL);
+        select->sub_state = M_SUB_END;
+        select->state_frames = 0;
+        Title_Interrupt(6);
+    }
+    return M_Count(select);
+}
+
+static CHAIN_STATUS M_DifficultyEnd(M_SELECT *const select)
+{
+    const bool extra = M_IsExtraState(select->state);
+    if (select->state_frames >= 30) {
+        int32_t cursor = 1;
+        if (!extra) {
+            cursor = g_Session->run.in_practice ? 2 : 0;
         }
-        if (select->returning) {
-            M_SetState(select, M_STATE_PRACTICE_SHOT);
-            select->cursor = 0;
-            return CHAIN_CONTINUE;
-        }
-        if (select->input_lockout == 30) {
-            select->sub_state = M_SUB_MENU;
-        }
-        break;
-    case M_SUB_MENU:
-        if (M_MoveCursorSideways(select, 3) != 0) {
-            M_SkipLocked(select, 3, M_CharacterOpen);
-            M_ShowCharacters(select, true);
-            M_ChooseCharacter(select, false);
-        }
-        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-            Session_SetCharacter((uint8_t)select->cursor);
-            Sound_Queue(SOUND_OK);
-            M_SetState(
-                select,
-                select->state == M_STATE_EXTRA_CHARACTER
-                    ? M_STATE_EXTRA_SHOT
-                    : M_SelectState(M_STATE_SHOT, M_STATE_PRACTICE_SHOT));
-            select->cursor = 0;
-            return CHAIN_CONTINUE;
-        }
-        if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-            Sound_Queue(SOUND_CANCEL);
-            Session_SetCharacter((uint8_t)select->cursor);
-            M_SetState(
-                select,
-                select->state == M_STATE_EXTRA_CHARACTER
-                    ? M_STATE_EXTRA_DIFFICULTY
-                    : M_SelectState(
-                          M_STATE_DIFFICULTY, M_STATE_PRACTICE_DIFFICULTY));
-            select->cursor = 0;
-            return CHAIN_CONTINUE;
-        }
-        break;
-    default:
-        break;
+        Title_Return(TITLE_RETURN_MENU, cursor);
+        Session_SetPractice(false);
+        Scene_Notify(SCENE_EVENT_DONE);
+        return CHAIN_CONTINUE;
+    }
+    return M_Count(select);
+}
+
+static CHAIN_STATUS M_CharacterBegin(M_SELECT *const select)
+{
+    if (select->input_lockout == 0) {
+        Title_Interrupt(8);
+        M_MarkDifficulty(select);
+        select->cursor = g_Session->run.character;
+        M_SkipLocked(select, 3, M_CharacterOpen);
+        M_ShowCharacters(select, false);
+        M_ShowCharacter(select, select->cursor, true);
+        M_ChooseCharacter(select, true);
+        select->state_frames = 0;
+    }
+    if (select->returning) {
+        M_SetState(select, M_STATE_PRACTICE_SHOT);
+        select->cursor = 0;
+        return CHAIN_CONTINUE;
+    }
+    if (select->input_lockout == 30) {
+        select->sub_state = M_SUB_UPDATE;
+    }
+    return M_Count(select);
+}
+
+static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
+{
+    if (M_MoveCursorSideways(select, 3) != 0) {
+        M_SkipLocked(select, 3, M_CharacterOpen);
+        M_ShowCharacters(select, true);
+        M_ChooseCharacter(select, false);
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        Session_SetCharacter((uint8_t)select->cursor);
+        Sound_Queue(SOUND_OK);
+        M_SetState(
+            select,
+            select->state == M_STATE_EXTRA_CHARACTER
+                ? M_STATE_EXTRA_SHOT
+                : M_SelectState(M_STATE_SHOT, M_STATE_PRACTICE_SHOT));
+        select->cursor = 0;
+        return CHAIN_CONTINUE;
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        Sound_Queue(SOUND_CANCEL);
+        Session_SetCharacter((uint8_t)select->cursor);
+        M_SetState(
+            select,
+            select->state == M_STATE_EXTRA_CHARACTER
+                ? M_STATE_EXTRA_DIFFICULTY
+                : M_SelectState(
+                      M_STATE_DIFFICULTY, M_STATE_PRACTICE_DIFFICULTY));
+        select->cursor = 0;
+        return CHAIN_CONTINUE;
     }
     return M_Count(select);
 }
@@ -410,69 +416,65 @@ static void M_HighlightShot(M_SELECT *const select)
     Title_SetSprite(Title_GetSprite(first + select->cursor), 0);
 }
 
-static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
+static CHAIN_STATUS M_ShotBegin(M_SELECT *const select)
 {
-    switch (select->sub_state) {
-    case M_SUB_ENTER:
-        if (select->input_lockout == 0) {
-            Title_Interrupt(10);
-            M_MarkDifficulty(select);
-            M_ShowCharacters(select, false);
-            select->cursor = g_Session->run.shot_type;
-            M_SkipLocked(select, 2, M_ShotOpen);
-            M_ShowShots(select);
-            if (g_Session->run.character < CHARACTER_COUNT) {
-                M_HighlightShot(select);
-            }
-            select->state_frames = 0;
+    if (select->input_lockout == 0) {
+        Title_Interrupt(10);
+        M_MarkDifficulty(select);
+        M_ShowCharacters(select, false);
+        select->cursor = g_Session->run.shot_type;
+        M_SkipLocked(select, 2, M_ShotOpen);
+        M_ShowShots(select);
+        if (g_Session->run.character < CHARACTER_COUNT) {
+            M_HighlightShot(select);
         }
-        if (select->returning) {
-            M_SetState(select, M_STATE_PRACTICE_STAGE);
-            select->returning = false;
-            select->cursor = g_Session->run.stage - 1;
-            return CHAIN_CONTINUE;
+        select->state_frames = 0;
+    }
+    if (select->returning) {
+        M_SetState(select, M_STATE_PRACTICE_STAGE);
+        select->returning = false;
+        select->cursor = g_Session->run.stage - 1;
+        return CHAIN_CONTINUE;
+    }
+    if (select->input_lockout == 30) {
+        select->sub_state = M_SUB_UPDATE;
+    }
+    return M_Count(select);
+}
+
+static CHAIN_STATUS M_ShotUpdate(M_SELECT *const select)
+{
+    if (Title_MoveCursor(&select->cursor, 2) != 0) {
+        M_SkipLocked(select, 2, M_ShotOpen);
+        if (g_Session->run.character < CHARACTER_COUNT) {
+            M_HighlightShot(select);
         }
-        if (select->input_lockout == 30) {
-            select->sub_state = M_SUB_MENU;
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        Session_SetShotType((uint8_t)select->cursor);
+        Sound_Queue(SOUND_OK);
+        if (!g_Session->run.in_practice) {
+            Session_SetDifficulty(g_Settings->difficulty);
+            Session_SetStage(
+                g_Session->run.difficulty < DIFFICULTY_EXTRA
+                    ? 0
+                    : g_Session->run.difficulty + 2);
+            return M_StartPlay();
         }
-        break;
-    case M_SUB_MENU:
-        if (Title_MoveCursor(&select->cursor, 2) != 0) {
-            M_SkipLocked(select, 2, M_ShotOpen);
-            if (g_Session->run.character < CHARACTER_COUNT) {
-                M_HighlightShot(select);
-            }
-        }
-        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-            Session_SetShotType((uint8_t)select->cursor);
-            Sound_Queue(SOUND_OK);
-            if (!g_Session->run.in_practice) {
-                Session_SetDifficulty(g_Settings->difficulty);
-                Session_SetStage(
-                    g_Session->run.difficulty < DIFFICULTY_EXTRA
-                        ? 0
-                        : g_Session->run.difficulty + 2);
-                return M_StartPlay();
-            }
-            select->cursor = 0;
-            M_SetState(select, M_STATE_PRACTICE_STAGE);
-            return M_Again();
-        }
-        if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-            Sound_Queue(SOUND_CANCEL);
-            Session_SetShotType((uint8_t)select->cursor);
-            M_SetState(
-                select,
-                select->state == M_STATE_EXTRA_SHOT
-                    ? M_STATE_EXTRA_CHARACTER
-                    : M_SelectState(
-                          M_STATE_CHARACTER, M_STATE_PRACTICE_CHARACTER));
-            M_ShowCharacters(select, true);
-            return M_Again();
-        }
-        break;
-    default:
-        break;
+        select->cursor = 0;
+        M_SetState(select, M_STATE_PRACTICE_STAGE);
+        return M_Again();
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        Sound_Queue(SOUND_CANCEL);
+        Session_SetShotType((uint8_t)select->cursor);
+        M_SetState(
+            select,
+            select->state == M_STATE_EXTRA_SHOT
+                ? M_STATE_EXTRA_CHARACTER
+                : M_SelectState(M_STATE_CHARACTER, M_STATE_PRACTICE_CHARACTER));
+        M_ShowCharacters(select, true);
+        return M_Again();
     }
     return M_Count(select);
 }
@@ -489,46 +491,42 @@ static int32_t M_PracticeStages(void)
     return count;
 }
 
-static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
+static CHAIN_STATUS M_PracticeStageBegin(M_SELECT *const select)
 {
-    switch (select->sub_state) {
-    case M_SUB_ENTER:
-        if (select->input_lockout == 0) {
-            Title_Interrupt(18);
-            M_ShowCharacters(select, false);
-            M_ShowShots(select);
-            select->state_frames = 0;
-            Session_SetPractice(true);
-        }
-        if (select->input_lockout == 30) {
-            select->sub_state = M_SUB_MENU;
-        }
-        break;
-    case M_SUB_MENU: {
-        const int32_t count = M_PracticeStages();
-        if (select->cursor >= count) {
-            select->cursor = 0;
-        }
-        Title_MoveCursor(&select->cursor, count);
-        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-            Sound_Queue(SOUND_OK);
-            Session_SetDifficulty(g_Settings->difficulty);
-            Session_SetStage(select->cursor);
-            return M_StartPlay();
-        }
-        if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-            Sound_Queue(SOUND_CANCEL);
-            select->cursor = g_Session->run.shot_type;
-            // The original goes back to the shot select of a normal start,
-            // which still starts a practice.
-            M_SetState(select, M_STATE_SHOT);
-            M_ShowCharacters(select, true);
-            return M_Again();
-        }
-        break;
+    if (select->input_lockout == 0) {
+        Title_Interrupt(18);
+        M_ShowCharacters(select, false);
+        M_ShowShots(select);
+        select->state_frames = 0;
+        Session_SetPractice(true);
     }
-    default:
-        break;
+    if (select->input_lockout == 30) {
+        select->sub_state = M_SUB_UPDATE;
+    }
+    return M_Count(select);
+}
+
+static CHAIN_STATUS M_PracticeStageUpdate(M_SELECT *const select)
+{
+    const int32_t count = M_PracticeStages();
+    if (select->cursor >= count) {
+        select->cursor = 0;
+    }
+    Title_MoveCursor(&select->cursor, count);
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        Sound_Queue(SOUND_OK);
+        Session_SetDifficulty(g_Settings->difficulty);
+        Session_SetStage(select->cursor);
+        return M_StartPlay();
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        Sound_Queue(SOUND_CANCEL);
+        select->cursor = g_Session->run.shot_type;
+        // The original goes back to the shot select of a normal start,
+        // which still starts a practice.
+        M_SetState(select, M_STATE_SHOT);
+        M_ShowCharacters(select, true);
+        return M_Again();
     }
     return M_Count(select);
 }
@@ -564,26 +562,56 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
     Ascii_SetHighlight(false);
 }
 
+static const M_MENU_STRATEGY m_Difficulty = {
+    .begin = M_DifficultyBegin,
+    .update = M_DifficultyUpdate,
+    .end = M_DifficultyEnd,
+};
+
+static const M_MENU_STRATEGY m_Character = {
+    .begin = M_CharacterBegin,
+    .update = M_CharacterUpdate,
+};
+
+static const M_MENU_STRATEGY m_Shot = {
+    .begin = M_ShotBegin,
+    .update = M_ShotUpdate,
+};
+
+static const M_MENU_STRATEGY m_PracticeStage = {
+    .begin = M_PracticeStageBegin,
+    .update = M_PracticeStageUpdate,
+};
+
+static const M_MENU_STRATEGY *const m_Menus[] = {
+    [M_STATE_DIFFICULTY] = &m_Difficulty,
+    [M_STATE_CHARACTER] = &m_Character,
+    [M_STATE_SHOT] = &m_Shot,
+    [M_STATE_PRACTICE_DIFFICULTY] = &m_Difficulty,
+    [M_STATE_PRACTICE_CHARACTER] = &m_Character,
+    [M_STATE_PRACTICE_SHOT] = &m_Shot,
+    [M_STATE_PRACTICE_STAGE] = &m_PracticeStage,
+    [M_STATE_EXTRA_DIFFICULTY] = &m_Difficulty,
+    [M_STATE_EXTRA_CHARACTER] = &m_Character,
+    [M_STATE_EXTRA_SHOT] = &m_Shot,
+};
+
 static CHAIN_STATUS M_Update(void)
 {
     M_SELECT *const select = &m_Select;
-    switch (select->state) {
-    case M_STATE_DIFFICULTY:
-    case M_STATE_PRACTICE_DIFFICULTY:
-    case M_STATE_EXTRA_DIFFICULTY:
-        return M_UpdateDifficulty(select);
-    case M_STATE_CHARACTER:
-    case M_STATE_PRACTICE_CHARACTER:
-    case M_STATE_EXTRA_CHARACTER:
-        return M_UpdateCharacter(select);
-    case M_STATE_SHOT:
-    case M_STATE_PRACTICE_SHOT:
-    case M_STATE_EXTRA_SHOT:
-        return M_UpdateShot(select);
-    case M_STATE_PRACTICE_STAGE:
-        return M_UpdatePracticeStage(select);
+    const M_MENU_STRATEGY *const menu = m_Menus[select->state];
+    switch (select->sub_state) {
+    case M_SUB_BEGIN:
+        return menu->begin(select);
+    case M_SUB_UPDATE:
+        return menu->update(select);
+    case M_SUB_END:
+        if (menu->end != nullptr) {
+            return menu->end(select);
+        }
+        break;
     }
-    return CHAIN_CONTINUE;
+    return M_Count(select);
 }
 
 static void M_Draw(void)
