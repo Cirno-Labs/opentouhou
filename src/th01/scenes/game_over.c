@@ -73,7 +73,7 @@ static void M_BeginContinue(void)
     Video_CopyDoubled(160, 64, 0, 0, 144, 16);
     m_GameOver.selection = 0;
     M_Menu();
-    Input_ResetGame();
+    Input_ClearGame();
     Session_Continue(g_Score->value);
     // Restores the resident's lives; the live count stays until the re-exec.
     Session_ResetResidentLives();

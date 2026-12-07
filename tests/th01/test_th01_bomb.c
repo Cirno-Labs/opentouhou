@@ -161,7 +161,7 @@ TEST(player_continuation_spans_real_bomb_scroll_wait)
     CASE state;
     M_Init(&state);
     Player_SetBombs(2);
-    Input_Init();
+    Input_Clear();
     const INPUT_SAMPLE both = { .shot = true, .strike = true };
     Input_SenseGame(&both, false);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);

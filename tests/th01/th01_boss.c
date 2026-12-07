@@ -289,7 +289,7 @@ void Th01TestBoss_Begin(
     fight->strategy = Boss_GetStrategy(boss);
     fight->assets = Th01TestBoss_Load(fight->strategy, fight->vfs, a);
     Th01Test_ResetWorld();
-    Input_Init();
+    Input_Clear();
     Video_Init(a);
     Text_InitRam();
     Hud_Init(a);

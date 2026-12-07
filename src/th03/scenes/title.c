@@ -745,7 +745,7 @@ static RESULT M_OpeningBegin(const SCENE from)
 {
     Select_Init();
     MusicRoom_Init();
-    Input_Reset();
+    Input_Clear();
     m_Started = false;
     const SESSION *const session = g_Session;
     if (session->mode >= SESSION_VERSUS_CPU && session->demo == 0) {

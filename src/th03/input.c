@@ -133,7 +133,7 @@ void Input_Keep(const INPUT_FRAME *const frame, const bool interface_input)
     }
 }
 
-void Input_Reset(void)
+void Input_Clear(void)
 {
     memset(&m_Kept, 0, sizeof(m_Kept));
 }

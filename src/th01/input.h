@@ -86,13 +86,13 @@ bool Input_SenseGame(const INPUT_SAMPLE *raw, bool debug);
 void Input_SenseEnding(const INPUT_SAMPLE *raw);
 
 // Clears every flag, count and history.
-void Input_Init(void);
+void Input_Clear(void);
 
 // Clears held flags, pause, repeat history, double taps and the pending bomb.
-void Input_ResetGame(void);
+void Input_ClearGame(void);
 
 // Clears only horizontal, shot and ok, keeping the repeat history.
-void Input_ResetMenu(void);
+void Input_ClearMenu(void);
 
 // Clears the flag of one press after it took effect. The flag is set again
 // only when its physical source changes.

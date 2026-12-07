@@ -218,7 +218,7 @@ TEST(deflection_is_invisible_and_decay_ends_after_frame_21)
     Arena_Init(&arena, "hud", 64 * 1024);
     Hud_Init(Arena_Allocator(&arena));
     Player_SetBombs(1);
-    Input_Init();
+    Input_Clear();
     const INPUT_SAMPLE both = { .shot = true, .strike = true };
     Input_SenseGame(&both, false);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);

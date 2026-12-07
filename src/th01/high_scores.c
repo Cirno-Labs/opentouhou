@@ -194,7 +194,7 @@ static void M_Initial(void)
         M_TableText("－", 560, top, color, DRAW_TEXT_BOLD, false, false);
         M_TableText(e->route, 576, top, color, DRAW_TEXT_BOLD, false, false);
     }
-    Input_ResetGame();
+    Input_ClearGame();
     if (m_Registration.place == HIGH_SCORE_LIST_SIZE) {
         Input_HoldConfirm();
         m_Registration.phase = HIGH_SCORES_RELEASE;

@@ -66,7 +66,7 @@ static RESULT M_Init(void)
     memset(&m_Program, 0, sizeof(m_Program));
     memset(&m_Assets, 0, sizeof(m_Assets));
     Wait_BeginApplication();
-    Input_Reset();
+    Input_Clear();
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     FAIL_IF(
         g_Settings->difficulty < DIFFICULTY_EASY
@@ -162,7 +162,7 @@ static void M_Enter(const SCENE from)
     const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
     if (program != M_Kind(from)) {
         Wait_BeginProgram();
-        Input_Reset();
+        Input_Clear();
     }
     m_Program.program = program;
 }
@@ -233,7 +233,7 @@ static void M_Shutdown(void)
     memset(&m_Program, 0, sizeof(m_Program));
     memset(&m_Assets, 0, sizeof(m_Assets));
     Wait_BeginApplication();
-    Input_Reset();
+    Input_Clear();
 }
 
 const GAME_DESC g_GameDesc = {

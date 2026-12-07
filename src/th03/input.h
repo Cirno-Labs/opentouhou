@@ -91,7 +91,7 @@ bool Input_HasLogoKey(const INPUT_SAMPLE samples[2]);
 void Input_Keep(const INPUT_FRAME *frame, bool interface_input);
 
 // Clears the kept input, as each original program starts with none.
-void Input_Reset(void);
+void Input_Clear(void);
 
 // Clears the kept single group.
 void Input_ClearSingle(void);

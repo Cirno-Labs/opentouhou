@@ -36,7 +36,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
     *f = (FIXTURE) {};
     Fake_Reset();
     Th01Test_ResetWorld();
-    Input_Init();
+    Input_Clear();
     Video_Init(Arena_Allocator(arena));
     memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);

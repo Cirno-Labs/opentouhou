@@ -45,7 +45,7 @@ static void M_Init(CASE *const state, const int16_t left, const int16_t bombs)
     Orb_Teleport(100, 100);
     Orb_SetVelocityX(ORB_X_STILL);
     Random_Seed(1);
-    Input_Init();
+    Input_Clear();
     const INPUT_SAMPLE both = { .shot = true, .strike = true };
     Input_SenseGame(&both, false);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);

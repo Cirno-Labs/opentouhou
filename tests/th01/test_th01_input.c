@@ -73,7 +73,7 @@ TEST(schema_reads_pad_and_joystick_actions)
 
 TEST(held_actions_do_not_reassert_consumed_flags)
 {
-    Input_Init();
+    Input_Clear();
     INPUT_SAMPLE raw = { .shot = true, .strike = true, .ok = true };
     CHECK(!Input_SenseGame(&raw, false));
     CHECK(g_Input->shot && g_Input->strike && g_Input->ok);
@@ -92,7 +92,7 @@ TEST(held_actions_do_not_reassert_consumed_flags)
 
 TEST(changing_an_alias_reasserts_a_consumed_direction)
 {
-    Input_Init();
+    Input_Clear();
     INPUT_SAMPLE raw = {
         .up = true,
         .left = true,
@@ -126,7 +126,7 @@ TEST(changing_an_alias_reasserts_a_consumed_direction)
 
 TEST(bomb_needs_two_presses_of_both_buttons)
 {
-    Input_Init();
+    Input_Clear();
     Input_OpenBombWindow();
     M_DoubleTapPair();
     CHECK(g_Input->bomb);
@@ -135,13 +135,13 @@ TEST(bomb_needs_two_presses_of_both_buttons)
     CHECK_EQ_INT(g_Input->bomb_frame, 0);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);
     CHECK(g_Input->bomb);
-    Input_ResetGame();
+    Input_ClearGame();
     CHECK(!g_Input->bomb);
 }
 
 TEST(only_one_button_double_tapped_does_not_bomb)
 {
-    Input_Init();
+    Input_Clear();
     for (int32_t i = 0; i < 3; i++) {
         Input_SenseGame(&(INPUT_SAMPLE) { .shot = true }, false);
         Input_SenseGame(&(INPUT_SAMPLE) {}, false);
@@ -153,7 +153,7 @@ TEST(only_one_button_double_tapped_does_not_bomb)
 
 TEST(bomb_window_boundary_and_simultaneous_order_match)
 {
-    Input_Init();
+    Input_Clear();
     M_PressEachOnce();
     Input_DisableBomb(19);
     Input_SenseGame(
@@ -163,7 +163,7 @@ TEST(bomb_window_boundary_and_simultaneous_order_match)
         },
         false);
     CHECK(g_Input->bomb);
-    Input_Init();
+    Input_Clear();
     M_PressEachOnce();
     Input_DisableBomb(20);
     Input_SenseGame(
@@ -176,7 +176,7 @@ TEST(bomb_window_boundary_and_simultaneous_order_match)
     CHECK_EQ_INT(g_Input->shot_presses, 1);
     CHECK_EQ_INT(g_Input->strike_presses, 1);
     CHECK_EQ_INT(g_Input->bomb_frame, 0);
-    Input_Init();
+    Input_Clear();
     Input_OpenBombWindow();
     for (int32_t i = 0; i < 5; i++) {
         Input_SenseGame(&(INPUT_SAMPLE) { .shot = true }, false);
@@ -195,7 +195,7 @@ TEST(bomb_window_boundary_and_simultaneous_order_match)
 
 TEST(sensing_does_not_age_the_window_and_advancement_wraps)
 {
-    Input_Init();
+    Input_Clear();
     Input_DisableBomb(19);
     for (int32_t i = 0; i < 100; i++) {
         Input_SenseGame(&(INPUT_SAMPLE) {}, false);
@@ -217,7 +217,7 @@ TEST(sensing_does_not_age_the_window_and_advancement_wraps)
 
 TEST(opposing_directions_and_held_shot_trigger_a_persistent_bomb)
 {
-    Input_Init();
+    Input_Clear();
     const INPUT_SAMPLE raw = { .left = true, .right = true, .shot = true };
     Input_SenseGame(&raw, false);
     CHECK(g_Input->bomb);
@@ -232,7 +232,7 @@ TEST(opposing_directions_and_held_shot_trigger_a_persistent_bomb)
 
 TEST(pause_precedes_return_and_uses_the_consumed_shot_flag)
 {
-    Input_Init();
+    Input_Clear();
     INPUT_SAMPLE raw = { .cancel = true, .ok = true, .shot = true };
     CHECK(Input_SenseGame(&raw, false));
     CHECK(g_Input->paused && g_Input->ok);
@@ -252,7 +252,7 @@ TEST(pause_precedes_return_and_uses_the_consumed_shot_flag)
 
 TEST(game_reset_keeps_bomb_frame_and_debug_key_history)
 {
-    Input_Init();
+    Input_Clear();
     Input_SenseGame(
         &(INPUT_SAMPLE) { .left = true, .right = true, .shot = true }, false);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);
@@ -271,7 +271,7 @@ TEST(game_reset_keeps_bomb_frame_and_debug_key_history)
     CHECK_EQ_INT(g_Input->shot_presses, 1);
     CHECK_EQ_INT(g_Input->strike_presses, 1);
     CHECK(g_Input->memory_enter && g_Input->memory_leave);
-    Input_ResetGame();
+    Input_ClearGame();
     CHECK(!g_Input->previous.shot);
     CHECK(!g_Input->bomb);
     CHECK_EQ_INT(g_Input->shot_presses, 0);
@@ -286,7 +286,7 @@ TEST(game_reset_keeps_bomb_frame_and_debug_key_history)
 
 TEST(menu_reset_keeps_held_history_and_other_flags)
 {
-    Input_Init();
+    Input_Clear();
     INPUT_SAMPLE raw = {
         .left = true,
         .shot = true,
@@ -295,7 +295,7 @@ TEST(menu_reset_keeps_held_history_and_other_flags)
         .strike = true,
     };
     Input_SenseGame(&raw, false);
-    Input_ResetMenu();
+    Input_ClearMenu();
     CHECK(!g_Input->shot && !g_Input->ok);
     CHECK_EQ_INT(g_Input->horizontal, INPUT_NONE);
     CHECK(g_Input->up && g_Input->strike);
@@ -309,13 +309,13 @@ TEST(menu_reset_keeps_held_history_and_other_flags)
 
 TEST(debug_history_survives_reset_and_is_ignored_outside_debug)
 {
-    Input_Init();
+    Input_Clear();
     INPUT_SAMPLE raw = { .memory_enter = true, .memory_leave = true };
     Input_SenseGame(&raw, false);
     CHECK(!g_Input->memory_enter && !g_Input->previous.memory_enter);
     Input_SenseGame(&raw, true);
     CHECK(g_Input->memory_enter && g_Input->memory_leave);
-    Input_ResetGame();
+    Input_ClearGame();
     Input_SenseGame(&raw, true);
     CHECK(!g_Input->memory_enter && !g_Input->memory_leave);
     Input_SenseGame(&(INPUT_SAMPLE) {}, true);
