@@ -6,8 +6,8 @@
 #include "th04/display/draw.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scenes/ending.h"
 #include "th04/scenes/main_menu.h"
@@ -186,18 +186,18 @@ void Audio_ForceEffect(const AUDIO_EFFECT id)
     Audio_UpdateEffects();
 }
 
-void Saves_BeginProcess(const PROGRAM_KIND program)
+void HighScores_BeginProcess(const PROGRAM_KIND program)
 {
     CHECK_EQ_INT(program, PROGRAM_OPENING);
     m_ScoreBegins++;
 }
 
-void Saves_EndProcess(void)
+void HighScores_EndProcess(void)
 {
     m_ScoreEnds++;
 }
 
-RESULT Saves_ReadClearData(void)
+RESULT HighScores_ReadClearData(void)
 {
     m_Scans++;
     FAIL_IF(m_FailScan, "Synthetic opening score failure");

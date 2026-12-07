@@ -6,11 +6,11 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
+#include "th04/high_scores.h"
 #include "th04/hud.h"
 #include "th04/input.h"
 #include "th04/items.h"
 #include "th04/performance.h"
-#include "th04/saves.h"
 #include "th04/scenes/game_over.h"
 #include "th04/score.h"
 #include "th04/session.h"
@@ -46,13 +46,13 @@ static uint8_t m_PowerAtSave;
 static bool m_FailSave;
 static unsigned m_Resumes;
 
-RESULT Saves_LoadHighScore(CHARACTER character, uint8_t rank, uint8_t out[8])
+RESULT HighScores_LoadTop(CHARACTER character, uint8_t rank, uint8_t out[8])
 {
     memset(out, 0, 8);
     return OK;
 }
 
-RESULT Saves_SaveContinue(
+RESULT HighScores_SaveContinue(
     const CHARACTER character, const uint8_t rank, const STAGE stage,
     const bool turbo, const uint8_t digits[8])
 {

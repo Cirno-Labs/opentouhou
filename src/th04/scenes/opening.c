@@ -4,8 +4,8 @@
 #include "th04/audio.h"
 #include "th04/display/fade.h"
 #include "th04/display/text.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scenes/ending.h"
 #include "th04/scenes/music_room.h"
@@ -157,7 +157,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 return OK;
             }
             Title_End();
-            MUST(Saves_ReadClearData());
+            MUST(HighScores_ReadClearData());
             M_ActivateBank(&m_Opening.assets->score_numerals);
             M_ActivateBank(&m_Opening.assets->score_labels);
             MainMenu_Begin(
@@ -212,7 +212,7 @@ RESULT Opening_Begin(const OPENING_ASSETS *const assets)
     ASSERT(session->logo_shown || assets->logo.picture.pixels != nullptr);
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.assets = assets;
-    Saves_BeginProcess(PROGRAM_OPENING);
+    HighScores_BeginProcess(PROGRAM_OPENING);
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font, assets->gaiji);
     if (!session->options.setup_complete) {
@@ -252,7 +252,7 @@ void Opening_End(void)
         if (m_Opening.audio_started) {
             Audio_EndProcess();
         }
-        Saves_EndProcess();
+        HighScores_EndProcess();
         memset(&m_Opening, 0, sizeof(m_Opening));
     }
 }

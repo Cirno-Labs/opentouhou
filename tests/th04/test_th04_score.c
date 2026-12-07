@@ -1,7 +1,7 @@
 #include "tests/test.h"
+#include "th04/high_scores.h"
 #include "th04/hud.h"
 #include "th04/performance.h"
-#include "th04/saves.h"
 #include "th04/score.h"
 #include "th04/transition.h"
 
@@ -15,7 +15,7 @@ static unsigned m_Popups;
 static unsigned m_Raises;
 static unsigned m_Phase;
 
-RESULT Saves_LoadHighScore(
+RESULT HighScores_LoadTop(
     const CHARACTER character, const uint8_t rank, uint8_t out[8])
 {
     CHECK_EQ_INT(character, CHARACTER_REIMU);

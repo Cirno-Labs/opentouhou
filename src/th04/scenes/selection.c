@@ -6,8 +6,8 @@
 #include "th04/display/draw.h"
 #include "th04/display/fade.h"
 #include "th04/display/video.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 

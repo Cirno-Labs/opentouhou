@@ -2,9 +2,9 @@
 
 #include "th04/audio.h"
 #include "th04/display/text.h"
+#include "th04/high_scores.h"
 #include "th04/hud.h"
 #include "th04/items.h"
-#include "th04/saves.h"
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/transition.h"

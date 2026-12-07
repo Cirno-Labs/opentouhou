@@ -1,4 +1,4 @@
-#include "th04/saves.h"
+#include "th04/high_scores.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/random.h"
@@ -200,7 +200,7 @@ static RESULT M_Recreate(void)
     return M_Publish();
 }
 
-RESULT Saves_Init(VFS *const original_files, VFS *const user_files)
+RESULT HighScores_Init(VFS *const original_files, VFS *const user_files)
 {
     ASSERT(m_Store.user == nullptr);
     FAIL_IF(
@@ -232,14 +232,14 @@ RESULT Saves_Init(VFS *const original_files, VFS *const user_files)
     return OK;
 }
 
-void Saves_Shutdown(void)
+void HighScores_Shutdown(void)
 {
-    Saves_EndProcess();
+    HighScores_EndProcess();
     Mem_Free(m_Store.bytes);
     memset(&m_Store, 0, sizeof(m_Store));
 }
 
-void Saves_BeginProcess(const PROGRAM_KIND program)
+void HighScores_BeginProcess(const PROGRAM_KIND program)
 {
     ASSERT(m_Store.user != nullptr && !m_Store.process && !m_Store.failed);
     ASSERT(program >= PROGRAM_OPENING && program <= PROGRAM_ENDING);
@@ -248,14 +248,14 @@ void Saves_BeginProcess(const PROGRAM_KIND program)
     memset(&m_HighScores, 0, sizeof(m_HighScores));
 }
 
-void Saves_EndProcess(void)
+void HighScores_EndProcess(void)
 {
     m_Store.process = false;
     m_Store.selected = m_Store.decoded = false;
     memset(&m_HighScores, 0, sizeof(m_HighScores));
 }
 
-RESULT Saves_LoadRanking(const uint8_t rank, bool *const recreated)
+RESULT HighScores_LoadRanking(const uint8_t rank, bool *const recreated)
 {
     MUST(M_Ready());
     ASSERT(m_Store.program == PROGRAM_OPENING && rank < HIGH_SCORES_RANKS);
@@ -273,13 +273,13 @@ RESULT Saves_LoadRanking(const uint8_t rank, bool *const recreated)
     return OK;
 }
 
-RESULT Saves_ReadClearData(void)
+RESULT HighScores_ReadClearData(void)
 {
     MUST(M_Ready());
     ASSERT(m_Store.program == PROGRAM_OPENING);
     for (uint8_t rank = 0; rank < HIGH_SCORES_RANKS; rank++) {
         bool recreated;
-        MUST(Saves_LoadRanking(rank, &recreated));
+        MUST(HighScores_LoadRanking(rank, &recreated));
         if (recreated) {
             break;
         }
@@ -313,7 +313,7 @@ static RESULT M_Name(
     return OK;
 }
 
-RESULT Saves_GetRankingName(
+RESULT HighScores_GetRankingName(
     const CHARACTER character, const uint8_t place,
     uint8_t out[HIGH_SCORES_SECTION_SIZE], size_t *const length)
 {
@@ -330,7 +330,7 @@ RESULT Saves_GetRankingName(
         place, out, length);
 }
 
-RESULT Saves_GetSectionName(
+RESULT HighScores_GetSectionName(
     const uint8_t place, uint8_t out[HIGH_SCORES_SECTION_SIZE],
     size_t *const length)
 {
@@ -342,7 +342,7 @@ RESULT Saves_GetSectionName(
     return M_Name(&m_HighScores.first, place, out, length);
 }
 
-RESULT Saves_LoadSection(
+RESULT HighScores_LoadSection(
     const CHARACTER character, const uint8_t rank, bool *const recreated)
 {
     MUST(M_Ready());
@@ -366,7 +366,7 @@ RESULT Saves_LoadSection(
     return OK;
 }
 
-RESULT Saves_SaveSection(void)
+RESULT HighScores_SaveSection(void)
 {
     MUST(M_Ready());
     ASSERT(
@@ -388,7 +388,7 @@ RESULT Saves_SaveSection(void)
     return M_Publish();
 }
 
-uint8_t Saves_InsertScore(
+uint8_t HighScores_InsertScore(
     const uint8_t digits[8], const STAGE stage, const END_SEQUENCE end)
 {
     ASSERT(
@@ -432,7 +432,7 @@ uint8_t Saves_InsertScore(
     return (uint8_t)place;
 }
 
-void Saves_SetName(
+void HighScores_SetName(
     const uint8_t place, const uint8_t index, const uint8_t glyph)
 {
     ASSERT(
@@ -442,7 +442,7 @@ void Saves_SetName(
     m_HighScores.first.names[place][index] = glyph;
 }
 
-void Saves_MarkCleared(const SHOT_TYPE shot)
+void HighScores_MarkCleared(const SHOT_TYPE shot)
 {
     ASSERT(
         m_Store.process && !m_Store.failed && m_Store.selected
@@ -454,12 +454,12 @@ void Saves_MarkCleared(const SHOT_TYPE shot)
         m_HighScores.first.cleared > 3 ? bit : m_HighScores.first.cleared | bit;
 }
 
-RESULT Saves_LoadHighScore(
+RESULT HighScores_LoadTop(
     const CHARACTER character, const uint8_t rank, uint8_t out[8])
 {
     ASSERT(m_Store.program == PROGRAM_MAIN);
     bool recreated;
-    MUST(Saves_LoadSection(character, rank, &recreated));
+    MUST(HighScores_LoadSection(character, rank, &recreated));
     for (size_t digit = 0; digit < 8; digit++) {
         out[digit] =
             (uint8_t)(m_HighScores.first.scores[0][digit] - M_GAIJI_ZERO);
@@ -467,22 +467,22 @@ RESULT Saves_LoadHighScore(
     return OK;
 }
 
-RESULT Saves_SaveContinue(
+RESULT HighScores_SaveContinue(
     const CHARACTER character, const uint8_t rank, const STAGE stage,
     const bool turbo, const uint8_t digits[8])
 {
     ASSERT(m_Store.program == PROGRAM_MAIN);
     bool recreated;
-    MUST(Saves_LoadSection(character, rank, &recreated));
+    MUST(HighScores_LoadSection(character, rank, &recreated));
     if (turbo) {
-        const uint8_t place = Saves_InsertScore(
+        const uint8_t place = HighScores_InsertScore(
             digits, stage == STAGE_EXTRA ? STAGE_ONE : stage,
             END_SEQUENCE_SCORE);
         if (place != HIGH_SCORES_NO_ENTRY) {
             memcpy(
                 m_HighScores.first.names[place], m_ContinueName,
                 sizeof(m_ContinueName));
-            MUST(Saves_SaveSection());
+            MUST(HighScores_SaveSection());
         }
     }
     return OK;

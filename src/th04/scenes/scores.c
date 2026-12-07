@@ -6,8 +6,8 @@
 #include "th04/display/draw.h"
 #include "th04/display/fade.h"
 #include "th04/display/video.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -80,7 +80,7 @@ static RESULT M_Render(void)
              character++) {
             uint8_t name[HIGH_SCORES_SECTION_SIZE];
             size_t length;
-            MUST(Saves_GetRankingName(character, place, name, &length));
+            MUST(HighScores_GetRankingName(character, place, name, &length));
             M_Gaiji(
                 name, length, character == CHARACTER_REIMU ? 8 : 320, top,
                 place == 0 ? 7 : 2);
@@ -132,7 +132,7 @@ static RESULT M_Browse(const SCORES_PHASE phase)
 {
     Palette_SetTone(0);
     bool recreated;
-    MUST(Saves_LoadRanking(m_Scores.rank, &recreated));
+    MUST(HighScores_LoadRanking(m_Scores.rank, &recreated));
     MUST(M_Render());
     M_Fade(phase, PALETTE_BLACK_IN);
     return OK;
@@ -198,7 +198,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             case SCORES_ENTRY_OUT: {
                 m_Scores.rank = m_Scores.configured_rank;
                 bool recreated;
-                MUST(Saves_LoadRanking(m_Scores.rank, &recreated));
+                MUST(HighScores_LoadRanking(m_Scores.rank, &recreated));
                 MUST(M_Render());
                 M_Fade(SCORES_ENTRY_IN, PALETTE_BLACK_IN);
                 break;

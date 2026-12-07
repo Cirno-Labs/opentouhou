@@ -7,8 +7,8 @@
 #include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/saves.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -68,7 +68,7 @@ static RESULT M_Table(const CHARACTER character)
     for (uint8_t place = 0; place < HIGH_SCORES_PLACES; place++) {
         uint8_t name[HIGH_SCORES_SECTION_SIZE];
         size_t length;
-        MUST(Saves_GetSectionName(place, name, &length));
+        MUST(HighScores_GetSectionName(place, name, &length));
         const bool selected =
             place == m_NameEntry.place && character == g_Session->character;
         const int16_t left = character == CHARACTER_REIMU ? 16 : 320;
@@ -111,7 +111,7 @@ static RESULT M_Name(void)
 {
     uint8_t name[HIGH_SCORES_SECTION_SIZE];
     size_t length;
-    MUST(Saves_GetSectionName(m_NameEntry.place, name, &length));
+    MUST(HighScores_GetSectionName(m_NameEntry.place, name, &length));
     const int16_t column = g_Session->character == CHARACTER_REIMU ? 2 : 40;
     const int16_t row = m_NameEntry.place == 0 ? 6 : m_NameEntry.place + 7;
     const int16_t left = column * 8;
@@ -129,7 +129,7 @@ static RESULT M_Name(void)
 
 static RESULT M_Back(void)
 {
-    Saves_SetName(m_NameEntry.place, m_NameEntry.name_cursor, 2);
+    HighScores_SetName(m_NameEntry.place, m_NameEntry.name_cursor, 2);
     if (m_NameEntry.name_cursor != 0) {
         m_NameEntry.name_cursor--;
     }
@@ -178,7 +178,7 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
             const uint8_t glyph =
                 m_Alphabet[m_NameEntry.row * 17 + m_NameEntry.column];
             if (glyph == 0xd5) {
-                MUST(Saves_SaveSection());
+                MUST(HighScores_SaveSection());
                 M_Exit();
                 return OK;
             }
@@ -190,7 +190,7 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
                 }
                 MUST(M_Name());
             } else {
-                Saves_SetName(
+                HighScores_SetName(
                     m_NameEntry.place, m_NameEntry.name_cursor,
                     glyph == 0xcd ? 2 : glyph);
                 if (m_NameEntry.name_cursor == HIGH_SCORES_NAME_LENGTH - 1) {
@@ -208,7 +208,7 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
             MUST(M_Back());
         }
         if ((keys & GAME_KEY_CANCEL) != 0) {
-            MUST(Saves_SaveSection());
+            MUST(HighScores_SaveSection());
             M_Exit();
             return OK;
         }
@@ -242,12 +242,13 @@ static RESULT M_Start(void)
         Palette_Import(m_NameEntry.assets->numerals.palette);
     }
     bool recreated;
-    MUST(Saves_LoadSection(
+    MUST(HighScores_LoadSection(
         (CHARACTER)(1 - session->character), m_NameEntry.rank, &recreated));
     MUST(M_Table((CHARACTER)(1 - session->character)));
-    MUST(Saves_LoadSection(session->character, m_NameEntry.rank, &recreated));
+    MUST(HighScores_LoadSection(
+        session->character, m_NameEntry.rank, &recreated));
     if (session->options.turbo || m_NameEntry.rank == 4) {
-        m_NameEntry.place = Saves_InsertScore(
+        m_NameEntry.place = HighScores_InsertScore(
             session->score, session->stage, session->end_sequence);
     }
     MUST(M_Table(session->character));
@@ -259,7 +260,7 @@ static RESULT M_Start(void)
     if (session->end_sequence == END_SEQUENCE_GOOD
         || session->end_sequence == END_SEQUENCE_EXTRA
         || m_NameEntry.rank == 0) {
-        Saves_MarkCleared(session->shot);
+        HighScores_MarkCleared(session->shot);
     }
     Audio_StopSong();
     MUST(Audio_LoadSong(MUSIC_NAME));
@@ -285,7 +286,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 return OK;
             }
             if (m_NameEntry.place == HIGH_SCORES_NO_ENTRY) {
-                MUST(Saves_SaveSection());
+                MUST(HighScores_SaveSection());
                 m_NameEntry.phase = NAME_ENTRY_RELEASE_POLL;
             } else {
                 for (int16_t row = 0; row < 3; row++) {
