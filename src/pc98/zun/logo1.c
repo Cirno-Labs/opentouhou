@@ -52,7 +52,7 @@ static void M_Line(
 }
 
 static void M_Circle(
-    uint8_t *const page, const ZUN_LOGO1_POINT center, const uint8_t color)
+    uint8_t *const page, const LOGO1_POINT center, const uint8_t color)
 {
     int32_t x = 96;
     int32_t y = 0;
@@ -72,9 +72,8 @@ static void M_Circle(
 }
 
 static void M_Sprite(
-    const ZUN_LOGO1 *const logo, uint8_t *const page,
-    const uint8_t *const sprites, const int32_t x, const int32_t index,
-    const bool wave)
+    const LOGO1 *const logo, uint8_t *const page, const uint8_t *const sprites,
+    const int32_t x, const int32_t index, const bool wave)
 {
     ASSERT(index >= 0 && index < 16);
     const uint8_t *const pixels = sprites + index * 64 * 16;
@@ -98,7 +97,7 @@ static void M_Sprite(
 }
 
 static void M_Animate(
-    ZUN_LOGO1 *const logo, uint8_t *const page, const uint8_t *const sprites)
+    LOGO1 *const logo, uint8_t *const page, const uint8_t *const sprites)
 {
     const int32_t frame = logo->frame;
     if (frame < 50 || frame >= 170) {
@@ -119,9 +118,9 @@ static void M_Animate(
     }
 }
 
-void ZunLogo1_Init(ZUN_LOGO1 *const logo, uint8_t *const pages[2])
+void Logo1_Init(LOGO1 *const logo, uint8_t *const pages[2])
 {
-    *logo = (ZUN_LOGO1) {
+    *logo = (LOGO1) {
         .random = 1,
         .period = 23,
         .star_phase = 64,
@@ -130,8 +129,8 @@ void ZunLogo1_Init(ZUN_LOGO1 *const logo, uint8_t *const pages[2])
     memset(pages[0], 0, M_WIDTH * M_HEIGHT);
     memset(pages[1], 0, M_WIDTH * M_HEIGHT);
     for (int32_t i = 0; i < 4; i++) {
-        logo->circles[i] = (ZUN_LOGO1_POINT) { (i + 1) * 128, 320 - i * 80 };
-        logo->velocity[i] = (ZUN_LOGO1_POINT) { -8, 8 };
+        logo->circles[i] = (LOGO1_POINT) { (i + 1) * 128, 320 - i * 80 };
+        logo->velocity[i] = (LOGO1_POINT) { -8, 8 };
     }
     for (int32_t i = 0; i < 50; i++) {
         logo->stars[i].x = (int32_t)(MasterRng_Next(&logo->random) % 640);
@@ -140,9 +139,8 @@ void ZunLogo1_Init(ZUN_LOGO1 *const logo, uint8_t *const pages[2])
     }
 }
 
-bool ZunLogo1_Tick(
-    ZUN_LOGO1 *const logo, uint8_t *const pages[2],
-    const uint8_t *const sprites)
+bool Logo1_Tick(
+    LOGO1 *const logo, uint8_t *const pages[2], const uint8_t *const sprites)
 {
     if (logo->half_tick) {
         logo->visible_page = logo->drawing_page;
@@ -161,7 +159,7 @@ bool ZunLogo1_Tick(
         memset(page + y * M_WIDTH + 96, 0, 448);
     }
     for (int32_t i = 0; i < 50; i++) {
-        ZUN_LOGO1_POINT *const star = &logo->stars[i];
+        LOGO1_POINT *const star = &logo->stars[i];
         M_Pixel(page, star->x, star->y, 5);
         star->x += M_Shift(logo->speeds[i] * Math16_Cos(logo->star_phase), 8);
         star->y += M_Shift(logo->speeds[i] * Math16_Sin(logo->star_phase), 8);
@@ -170,8 +168,8 @@ bool ZunLogo1_Tick(
     }
     logo->star_phase++;
     for (int32_t i = 3; i >= 0; i--) {
-        ZUN_LOGO1_POINT *const circle = &logo->circles[i];
-        ZUN_LOGO1_POINT *const velocity = &logo->velocity[i];
+        LOGO1_POINT *const circle = &logo->circles[i];
+        LOGO1_POINT *const velocity = &logo->velocity[i];
         M_Circle(page, *circle, (uint8_t)(4 - i));
         circle->x += velocity->x;
         circle->y += velocity->y;
@@ -187,8 +185,8 @@ bool ZunLogo1_Tick(
     return true;
 }
 
-void ZunLogo1_Palette(
-    const ZUN_LOGO1 *const logo, const GFX_COLOR source[16], GFX_COLOR out[16])
+void Logo1_Palette(
+    const LOGO1 *const logo, const GFX_COLOR source[16], GFX_COLOR out[16])
 {
     for (int32_t i = 0; i < 16; i++) {
         const GFX_COLOR color = source[i];
@@ -201,7 +199,7 @@ void ZunLogo1_Palette(
     }
 }
 
-RESULT ZunLogo1_Load(
+RESULT Logo1_Load(
     VFS *const files, const ALLOCATOR *const allocator, BFNT *const out)
 {
     READER reader;

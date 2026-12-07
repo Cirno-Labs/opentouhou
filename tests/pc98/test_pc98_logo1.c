@@ -5,7 +5,7 @@
 #include <string.h>
 
 typedef struct {
-    ZUN_LOGO1 logo;
+    LOGO1 logo;
     uint8_t page[2][640 * 400];
     uint8_t *pages[2];
     uint8_t sprites[16 * 64 * 16];
@@ -23,7 +23,7 @@ static M_FIXTURE *M_Init(void)
     }
     f->pages[0] = f->page[0];
     f->pages[1] = f->page[1];
-    ZunLogo1_Init(&f->logo, f->pages);
+    Logo1_Init(&f->logo, f->pages);
     return f;
 }
 
@@ -45,13 +45,13 @@ TEST(initial_state_uses_the_fixed_random_sequence)
 TEST(two_ticks_draw_then_swap_pages)
 {
     M_FIXTURE *const f = M_Init();
-    CHECK(ZunLogo1_Tick(&f->logo, f->pages, f->sprites));
+    CHECK(Logo1_Tick(&f->logo, f->pages, f->sprites));
     CHECK_EQ_INT(f->logo.visible_page, 1);
     CHECK_EQ_INT(f->logo.frame, 0);
     CHECK_EQ_INT(f->logo.tone, 2);
     CHECK_EQ_INT(f->logo.circles[0].x, 120);
     CHECK_EQ_INT(f->logo.stars[0].y, 142);
-    CHECK(ZunLogo1_Tick(&f->logo, f->pages, f->sprites));
+    CHECK(Logo1_Tick(&f->logo, f->pages, f->sprites));
     CHECK_EQ_INT(f->logo.visible_page, 0);
     CHECK_EQ_INT(f->logo.drawing_page, 1);
     CHECK_EQ_INT(f->logo.frame, 1);
@@ -62,7 +62,7 @@ TEST(animation_finishes_the_wave_and_fades_to_black)
 {
     M_FIXTURE *const f = M_Init();
     int32_t ticks = 0;
-    while (ticks < 600 && ZunLogo1_Tick(&f->logo, f->pages, f->sprites)) {
+    while (ticks < 600 && Logo1_Tick(&f->logo, f->pages, f->sprites)) {
         ticks++;
         if (f->logo.frame == 110 && !f->logo.half_tick) {
             CHECK_EQ_INT(f->logo.sprite, 6);
@@ -94,11 +94,11 @@ TEST(animation_finishes_the_wave_and_fades_to_black)
 
 TEST(fade_quantizes_to_four_bit_channels)
 {
-    const ZUN_LOGO1 logo = { .tone = 50 };
+    const LOGO1 logo = { .tone = 50 };
     GFX_COLOR source[16] = {};
     source[1] = (GFX_COLOR) { 0xf0, 0x90, 0x60, 0 };
     GFX_COLOR colors[16];
-    ZunLogo1_Palette(&logo, source, colors);
+    Logo1_Palette(&logo, source, colors);
     CHECK_EQ_INT(colors[1].red, 119);
     CHECK_EQ_INT(colors[1].green, 68);
     CHECK_EQ_INT(colors[1].blue, 51);

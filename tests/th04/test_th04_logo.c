@@ -65,7 +65,7 @@ void Audio_UpdateEffects(void)
     m_Updates++;
 }
 
-static void M_Load(ZUN_LOGO2_ASSETS *const assets)
+static void M_Load(LOGO2_ASSETS *const assets)
 {
     static const int32_t counts[] = { 3, 7, 5, 5 };
     memset(assets, 0, sizeof(*assets));
@@ -115,7 +115,7 @@ static void M_Load(ZUN_LOGO2_ASSETS *const assets)
     Random_Reset();
 }
 
-static void M_End(ZUN_LOGO2_ASSETS *const assets)
+static void M_End(LOGO2_ASSETS *const assets)
 {
     Logo_End();
     Logo_End();
@@ -130,7 +130,7 @@ static void M_End(ZUN_LOGO2_ASSETS *const assets)
 
 TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
 {
-    ZUN_LOGO2_ASSETS assets;
+    LOGO2_ASSETS assets;
     M_Load(&assets);
     Input_Keep(&(INPUT_FRAME) { .actions = GAME_KEY_Q, .focus = true });
     INPUT_SAMPLE sample = {};
@@ -170,7 +170,7 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
 
 TEST(music_off_resets_count_and_raw_bank_palettes_wait_for_publication)
 {
-    ZUN_LOGO2_ASSETS assets;
+    LOGO2_ASSETS assets;
     M_Load(&assets);
     m_Audio.music = MUSIC_OFF;
     TestWait_SetCount1(400);
@@ -194,7 +194,7 @@ TEST(full_logo_and_early_or_late_skip_keep_original_wait_and_rng_counts)
 {
     static const unsigned skip_edges[] = { UINT32_MAX, 0, 320 };
     for (size_t mode = 0; mode < 3; mode++) {
-        ZUN_LOGO2_ASSETS assets;
+        LOGO2_ASSETS assets;
         M_Load(&assets);
         m_Audio.music = MUSIC_OFF;
         Input_Clear();
@@ -233,7 +233,7 @@ TEST(full_logo_and_early_or_late_skip_keep_original_wait_and_rng_counts)
 
 TEST(failed_logo_song_needs_end_and_can_restart)
 {
-    ZUN_LOGO2_ASSETS assets;
+    LOGO2_ASSETS assets;
     M_Load(&assets);
     Input_Keep(&(INPUT_FRAME) { .actions = GAME_KEY_OK });
     m_FailSong = true;

@@ -37,7 +37,7 @@ RESULT OpeningAssets_Load(
         MUST(SetupAssets_Load(files, font, allocator, &assets.setup));
     }
     if (!session->logo_shown) {
-        MUST(ZunLogo2_Load(files, allocator, &assets.logo));
+        MUST(Logo2_Load(files, allocator, &assets.logo));
     }
     MUST(TitleAssets_Load(files, allocator, &assets.title));
     MUST(M_LoadBank(files, "op/scnum.bft", allocator, &assets.score_numerals));

@@ -30,11 +30,11 @@ static const char *const m_FireworkNames[] = {
     "op/zun03.bft",
 };
 
-static void M_Spawn(ZUN_LOGO2 *const logo, const M_SPAWN *const spawn)
+static void M_Spawn(LOGO2 *const logo, const M_SPAWN *const spawn)
 {
     uint16_t count = 0;
     for (size_t i = 0; i < ARRAY_SIZE(logo->pyros); i++) {
-        ZUN_LOGO2_PYRO *const pyro = &logo->pyros[i];
+        LOGO2_PYRO *const pyro = &logo->pyros[i];
         if (!pyro->alive) {
             pyro->alive = true;
             pyro->age = 0;
@@ -52,13 +52,13 @@ static void M_Spawn(ZUN_LOGO2 *const logo, const M_SPAWN *const spawn)
 }
 
 static void M_Put(
-    ZUN_LOGO2 *const logo, const ZUN_LOGO2_ASSETS *const assets,
-    uint16_t pattern, const int16_t x, const int16_t y)
+    LOGO2 *const logo, const LOGO2_ASSETS *const assets, uint16_t pattern,
+    const int16_t x, const int16_t y)
 {
     for (size_t i = 0; i < ARRAY_SIZE(assets->fireworks); i++) {
         const BFNT *const bank = &assets->fireworks[i];
         if (pattern < bank->count) {
-            logo->sprites[logo->sprite_count++] = (ZUN_LOGO2_SPRITE) {
+            logo->sprites[logo->sprite_count++] = (LOGO2_SPRITE) {
                 .bank = bank,
                 .pattern = pattern,
                 .x = x,
@@ -71,10 +71,10 @@ static void M_Put(
     ASSERT(false);
 }
 
-static void M_Age(ZUN_LOGO2 *const logo, const ZUN_LOGO2_ASSETS *const assets)
+static void M_Age(LOGO2 *const logo, const LOGO2_ASSETS *const assets)
 {
     for (size_t i = 0; i < ARRAY_SIZE(logo->pyros); i++) {
-        ZUN_LOGO2_PYRO *const pyro = &logo->pyros[i];
+        LOGO2_PYRO *const pyro = &logo->pyros[i];
         if (!pyro->alive) {
             continue;
         }
@@ -107,7 +107,7 @@ static void M_Age(ZUN_LOGO2 *const logo, const ZUN_LOGO2_ASSETS *const assets)
     }
 }
 
-void ZunLogo2_Init(ZUN_LOGO2 *const logo)
+void Logo2_Init(LOGO2 *const logo)
 {
     for (size_t i = 0; i < ARRAY_SIZE(logo->pyros); i++) {
         logo->pyros[i].alive = false;
@@ -117,9 +117,8 @@ void ZunLogo2_Init(ZUN_LOGO2 *const logo)
     logo->explosions = 0;
 }
 
-void ZunLogo2_Tick(
-    ZUN_LOGO2 *const logo, const ZUN_LOGO2_ASSETS *const assets,
-    const uint16_t frame)
+void Logo2_Tick(
+    LOGO2 *const logo, const LOGO2_ASSETS *const assets, const uint16_t frame)
 {
     logo->sprite_count = 0;
     logo->explosions = 0;
@@ -145,12 +144,11 @@ static RESULT M_LoadBank(
     return OK;
 }
 
-RESULT ZunLogo2_Load(
-    VFS *const files, const ALLOCATOR *const allocator,
-    ZUN_LOGO2_ASSETS *const out)
+RESULT Logo2_Load(
+    VFS *const files, const ALLOCATOR *const allocator, LOGO2_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    ZUN_LOGO2_ASSETS assets = {};
+    LOGO2_ASSETS assets = {};
     READER reader;
     MUST(Vfs_Open(files, "op/zun00.pi", VFS_STREAM, &reader));
     const RESULT result = Pi_Load(&reader, allocator, &assets.picture);
