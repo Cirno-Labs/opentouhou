@@ -3,6 +3,7 @@
 #include "th04/assets/loaders/fonts.h"
 #include "th04/assets/loaders/music_room.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/wait.h"
 
 #include "core/vfs.h"
@@ -24,3 +25,6 @@ void MusicRoom_Begin(
 // the parent to restore OP1 and the main menu.
 RESULT MusicRoom_Update(const INPUT_SAMPLE *sample, bool *complete);
 void MusicRoom_End(void);
+
+// Runs the music room on the shared input latch, then closes.
+extern const SCENE_STRATEGY g_SceneMusicRoom;

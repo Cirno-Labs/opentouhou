@@ -1,8 +1,11 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
 #include "th04/saves.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/scores.h"
 
 typedef struct {
@@ -81,7 +84,7 @@ RESULT Saves_GetRankingName(
     return OK;
 }
 
-static void M_Init(FIXTURE *const f, const uint8_t rank)
+static void M_Prepare(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));
     memset(&m_Scores, 0, sizeof(m_Scores));
@@ -116,6 +119,11 @@ static void M_Init(FIXTURE *const f, const uint8_t rank)
     }
     Wait_Init(&f->clock);
     Wait_Begin(&f->clock, 0);
+}
+
+static void M_Init(FIXTURE *const f, const uint8_t rank)
+{
+    M_Prepare(f);
     Scores_Begin(
         &f->assets, &f->menu, f->gaiji, &f->numerals, &f->labels, rank,
         &f->clock, &f->input);
@@ -132,14 +140,19 @@ static bool M_Step(FIXTURE *const f, unsigned edges, const INPUT_SAMPLE sample)
     return complete;
 }
 
-static void M_End(FIXTURE *const f)
+static void M_Release(FIXTURE *const f)
 {
-    Scores_End();
     Mem_Free(f->assets.background.pixels);
     Mem_Free(f->menu.pixels);
     Mem_Free((void *)f->numerals.pixels);
     Mem_Free((void *)f->labels.pixels);
     Video_Shutdown();
+}
+
+static void M_End(FIXTURE *const f)
+{
+    Scores_End();
+    M_Release(f);
 }
 
 TEST(both_directions_keep_the_original_sample_across_the_first_fade)
@@ -210,4 +223,51 @@ TEST(song_and_name_failures_stop_updates_until_end)
         CHECK_EQ_INT(m_OrderCount, count);
         M_End(&f);
     }
+}
+
+static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
+{
+    g_SceneRun.sample = &sample;
+    g_SceneScores.update();
+    for (unsigned i = 0; i < edges; i++) {
+        Wait_VSync(&g_SceneRun.clock);
+        g_SceneScores.update();
+    }
+    g_SceneRun.sample = nullptr;
+}
+
+TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
+{
+    FIXTURE f;
+    M_Prepare(&f);
+    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    g_SceneRun.clock = f.clock;
+    g_SceneRun.session.options.rank = 2;
+    fake_Assets.scores = f.assets;
+    fake_Assets.opening.title.background = f.menu;
+    memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));
+    fake_Assets.opening.score_numerals = f.numerals;
+    fake_Assets.opening.score_labels = f.labels;
+    fake_Scene = (FAKE_SCENE) {};
+    const INPUT_SAMPLE clear = {};
+    g_SceneRun.sample = &clear;
+    CHECK(Result_Ignore(g_SceneScores.begin(SCENE_OPENING)));
+    M_SceneStep(35, (INPUT_SAMPLE) {});
+    CHECK_EQ_INT(m_RankCount, 1);
+    CHECK_EQ_INT(m_Ranks[0], 2);
+    M_SceneStep(36, (INPUT_SAMPLE) { .ok = true });
+    CHECK_EQ_INT(fake_Scene.notifies, 0);
+    CHECK(g_SceneRun.input.actions & GAME_KEY_OK);
+    for (unsigned i = 0; i < 8 && fake_Scene.notifies == 0; i++) {
+        M_SceneStep(1, (INPUT_SAMPLE) {});
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
+    g_SceneRun.result = FAIL("Synthetic failure");
+    M_SceneStep(1, (INPUT_SAMPLE) {});
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    Result_Ignore(g_SceneRun.result);
+    g_SceneRun.result = OK;
+    g_SceneScores.end(SCENE_OPENING);
+    M_Release(&f);
 }

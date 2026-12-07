@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
 #include "th04/scene_run.h"
@@ -13,16 +14,8 @@ static WAIT_CLOCK m_Clock;
 static INPUT_FRAME m_Input;
 static const uint8_t m_EraseRows[] = { 12, 14, 15 };
 
-static unsigned m_Notifies;
-static SCENE_EVENT m_Event;
 static unsigned m_Resumes;
 static bool m_Quit;
-
-void Scene_Notify(const SCENE_EVENT event)
-{
-    m_Notifies++;
-    m_Event = event;
-}
 
 void Gameplay_ResumePause(const bool quit)
 {
@@ -239,7 +232,7 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
         fake_Assets.pause = m_Assets;
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
         g_SceneRun.clock = m_Clock;
-        m_Notifies = m_Resumes = 0;
+        fake_Scene.notifies = m_Resumes = 0;
         const INPUT_SAMPLE clear = {};
         const INPUT_SAMPLE choose = { .down = true, .ok = true };
         g_SceneRun.sample = &clear;
@@ -258,17 +251,17 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
             g_ScenePause.update();
             g_SceneRun.sample = &clear;
             g_ScenePause.update();
-            CHECK_EQ_INT(m_Notifies, 0);
+            CHECK_EQ_INT(fake_Scene.notifies, 0);
             CHECK(!Wait_HostTick(&g_SceneRun.clock));
             g_ScenePause.update();
         }
-        CHECK_EQ_INT(m_Notifies, 1);
-        CHECK_EQ_INT(m_Event, SCENE_EVENT_DONE);
+        CHECK_EQ_INT(fake_Scene.notifies, 1);
+        CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
         CHECK_EQ_INT(m_Resumes, 1);
         CHECK_EQ_INT(m_Quit, quit != 0);
         g_SceneRun.result = FAIL("Synthetic failure");
         g_ScenePause.update();
-        CHECK_EQ_INT(m_Notifies, 1);
+        CHECK_EQ_INT(fake_Scene.notifies, 1);
         Result_Ignore(g_SceneRun.result);
         g_SceneRun.result = OK;
         g_ScenePause.end(SCENE_NONE);

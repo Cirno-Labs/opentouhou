@@ -1,9 +1,12 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/random.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/music_room.h"
 
 typedef struct {
@@ -39,7 +42,7 @@ void Audio_FadeSong(const int8_t speed)
     m_Fades[m_FadeCount++] = speed;
 }
 
-static void M_Init(FIXTURE *const f)
+static void M_Prepare(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));
     m_SongCount = m_FadeCount = m_Starts = 0;
@@ -55,6 +58,11 @@ static void M_Init(FIXTURE *const f)
     Wait_Init(&f->clock);
     Wait_Begin(&f->clock, 0);
     MusicRoom_BeginProcess();
+}
+
+static void M_Init(FIXTURE *const f)
+{
+    M_Prepare(f);
     MusicRoom_Begin(&f->assets, &f->clock, &f->input);
 }
 
@@ -70,13 +78,18 @@ static bool M_Step(
     return complete;
 }
 
-static void M_End(FIXTURE *const f)
+static void M_Release(FIXTURE *const f)
 {
-    MusicRoom_End();
     MusicRoom_EndProcess();
     Mem_Free(f->assets.background.pixels);
     Text_ShutdownRam();
     Video_Shutdown();
+}
+
+static void M_End(FIXTURE *const f)
+{
+    MusicRoom_End();
+    M_Release(f);
 }
 
 TEST(first_animation_uses_96_rng_draws_and_preserves_motion_on_revisit)
@@ -165,4 +178,50 @@ TEST(song_load_failure_stops_without_another_animation_or_request)
     CHECK_EQ_INT(m_SongCount, 1);
     CHECK_EQ_INT(g_Random->seed, seed);
     M_End(&f);
+}
+
+static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
+{
+    g_SceneRun.sample = &sample;
+    g_SceneMusicRoom.update();
+    for (unsigned i = 0; i < edges; i++) {
+        Wait_VSync(&g_SceneRun.clock);
+        g_SceneMusicRoom.update();
+    }
+    g_SceneRun.sample = nullptr;
+}
+
+TEST(scene_runs_on_the_shared_latch_and_closes_after_quit)
+{
+    FIXTURE f;
+    M_Prepare(&f);
+    memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    g_SceneRun.clock = f.clock;
+    fake_Assets.music = f.assets;
+    fake_Scene = (FAKE_SCENE) {};
+    const INPUT_SAMPLE clear = {};
+    g_SceneRun.sample = &clear;
+    CHECK(Result_Ignore(g_SceneMusicRoom.begin(SCENE_OPENING)));
+    M_SceneStep(1, (INPUT_SAMPLE) {});
+    M_SceneStep(1, (INPUT_SAMPLE) { .up = true });
+    M_SceneStep(1, (INPUT_SAMPLE) {});
+    M_SceneStep(5, (INPUT_SAMPLE) { .ok = true });
+    CHECK_EQ_INT(fake_Scene.notifies, 0);
+    CHECK(g_SceneRun.input.actions & GAME_KEY_OK);
+    g_SceneRun.sample = &clear;
+    for (unsigned i = 0; i < 64 && fake_Scene.notifies == 0; i++) {
+        Wait_VSync(&g_SceneRun.clock);
+        g_SceneMusicRoom.update();
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
+    CHECK(IS_OK(g_SceneRun.result));
+    g_SceneRun.result = FAIL("Synthetic failure");
+    Wait_VSync(&g_SceneRun.clock);
+    g_SceneMusicRoom.update();
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    Result_Ignore(g_SceneRun.result);
+    g_SceneRun.result = OK;
+    g_SceneMusicRoom.end(SCENE_OPENING);
+    M_Release(&f);
 }

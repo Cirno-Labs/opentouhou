@@ -3,6 +3,7 @@
 #include "th04/assets/loaders/fonts.h"
 #include "th04/assets/loaders/scores.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/wait.h"
 
 #include "core/vfs.h"
@@ -24,3 +25,7 @@ void Scores_Begin(
 // indices outside the twenty owned SUPER patterns. Requires End on failure.
 RESULT Scores_Update(const INPUT_SAMPLE *sample, bool *complete);
 void Scores_End(void);
+
+// Shows the score lists over OP's menu at the session's rank on the shared
+// input latch, then closes.
+extern const SCENE_STRATEGY g_SceneScores;
