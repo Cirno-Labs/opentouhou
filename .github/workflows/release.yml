@@ -302,3 +302,17 @@ jobs:
         run: |
           # shellcheck disable=SC2086
           tools/announce_release $OTHPATCH $GAMES
+
+  # A failed run keeps its artifacts, for "Re-run failed jobs", until they
+  # expire after a day.
+  delete:
+    name: Delete
+    needs:
+      - othpatch
+      - games
+    if: ${{ !cancelled() && !failure() }}
+    permissions:
+      actions: write
+    uses: ./.github/workflows/job_delete_artifacts.yml
+    with:
+      run_id: ${{ github.run_id }}

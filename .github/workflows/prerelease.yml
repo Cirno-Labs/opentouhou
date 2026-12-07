@@ -96,3 +96,15 @@ jobs:
           R2_BUCKET: ${{ vars.R2_BUCKET }}
           R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
         run: tools/release_index snapshot --packages packages --commit "$GITHUB_SHA"
+
+  # A failed run keeps its artifacts, for "Re-run failed jobs", until they
+  # expire after a day.
+  delete:
+    name: Delete
+    needs: publish
+    if: needs.publish.result == 'success'
+    permissions:
+      actions: write
+    uses: ./.github/workflows/job_delete_artifacts.yml
+    with:
+      run_id: ${{ github.run_id }}

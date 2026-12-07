@@ -227,11 +227,11 @@ jobs:
           path: .cache/images/othpatch.tar.zst
           key: ${{ steps.othpatch-cache.outputs.cache-primary-key }}
 
-      # A pull request uploads each package as its own artifact, unzipped,
-      # so that its comment links each file. The name gains the target,
-      # because the debug and release builds name their files the same.
+      # The packages of a pull request go into one artifact that only
+      # carries them to "Link the pull request builds", which hosts them
+      # and deletes the artifact. The names gain the target, because the
+      # debug and release builds name their files the same.
       - name: Name the packages for the pull request
-        id: pr
         if: ${{ github.event_name == 'pull_request' }}
         env:
           TARGET: ${{ inputs.target }}
@@ -245,40 +245,16 @@ jobs:
               *) out="$base-$TARGET" ;;
             esac
             cp "$file" "build/pr/$out"
-            echo "${base%%-*}=build/pr/$out" >> "$GITHUB_OUTPUT"
           done
 
-      - name: Upload oth01 for the pull request
-        if: ${{ steps.pr.outputs.oth01 }}
+      - name: Upload the packages for the pull request
+        if: ${{ github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ steps.pr.outputs.oth01 }}
-          archive: false
-          retention-days: 14
-
-      - name: Upload oth06 for the pull request
-        if: ${{ steps.pr.outputs.oth06 }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          path: ${{ steps.pr.outputs.oth06 }}
-          archive: false
-          retention-days: 14
-
-      - name: Upload oth07 for the pull request
-        if: ${{ steps.pr.outputs.oth07 }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          path: ${{ steps.pr.outputs.oth07 }}
-          archive: false
-          retention-days: 14
-
-      - name: Upload othpatch for the pull request
-        if: ${{ steps.pr.outputs.othpatch }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          path: ${{ steps.pr.outputs.othpatch }}
-          archive: false
-          retention-days: 14
+          name: pr-${{ inputs.platform }}-${{ inputs.target }}
+          path: build/pr/
+          retention-days: 1
+          compression-level: 0
 
       - name: Upload the packages
         if: ${{ github.event_name != 'pull_request' }}
@@ -286,4 +262,5 @@ jobs:
         with:
           name: packages-${{ inputs.packages }}-${{ inputs.platform }}-${{ inputs.target }}
           path: build/packages/
+          retention-days: 1
           compression-level: 0

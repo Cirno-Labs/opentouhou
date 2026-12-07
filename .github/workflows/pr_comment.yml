@@ -3,7 +3,18 @@ name: Link the pull request builds
 # Runs after "Build a pull request" in the context of the base repository,
 # with a token that can write pull request comments, also for a pull
 # request from a fork. It never checks out or runs code of the pull
-# request: it only lists the artifacts of the build and writes one comment.
+# request: it copies the packages of the build to the file server, writes
+# one comment that links them and deletes the artifacts of the run.
+#
+# The packages of a pull request from this repository, or from a fork of
+# someone who has contributed before, are hosted. Those of anyone else
+# stay in the run's artifacts, which expire after a day.
+#
+# The repository variable PR_BUILDS_HOST names the user@host that rsync
+# writes to, PR_BUILDS_URL the public URL of that folder, and the secrets
+# PR_BUILDS_SSH_KEY and PR_BUILDS_KNOWN_HOSTS hold the key, limited to
+# rrsync of that folder, and the host's key. The server deletes a build
+# 14 days after its upload.
 on:
   workflow_run:
     workflows:
@@ -13,15 +24,20 @@ on:
 
 permissions:
   actions: read
-  pull-requests: write
 
 jobs:
-  comment:
-    name: Comment
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+  host:
+    name: Host
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    outputs:
+      hosted: ${{ steps.upload.outputs.done }}
     steps:
-      - name: Write the download links
+      - name: Find the pull request
+        id: pull
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -38,34 +54,98 @@ jobs:
               core.warning(`No open pull request has the commit ${run.head_sha}.`);
               return;
             }
+            const contributors = ['OWNER', 'MEMBER', 'COLLABORATOR', 'CONTRIBUTOR'];
+            const trusted = pull.head.repo?.full_name === `${owner}/${repo}`
+              || contributors.includes(pull.author_association);
+            core.setOutput('number', String(pull.number));
+            core.setOutput('trusted', trusted ? 'true' : 'false');
+            if (!trusted) {
+              core.notice(`The author of #${pull.number} has not contributed before, so its builds are not hosted.`);
+            }
 
-            const artifacts = await github.paginate(
-              github.rest.actions.listWorkflowRunArtifacts,
-              { owner, repo, run_id: run.id, per_page: 100 },
-            );
-            // Each package is one artifact named
-            // <program>-<version>-<platform>-<target>[.zip|.exe]. A name that
-            // does not match is left out, so no other text reaches the comment.
+      - name: Download the packages
+        if: steps.pull.outputs.trusted == 'true' && github.event.workflow_run.conclusion == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pr-*
+          path: incoming/
+          merge-multiple: true
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # Each package is named <program>-<version>-<platform>-<target>
+      # [.zip|.exe]. A name that does not match is left out, so no other
+      # name reaches the server or the comment.
+      - name: Stage the packages
+        id: stage
+        if: steps.pull.outputs.trusted == 'true' && github.event.workflow_run.conclusion == 'success'
+        env:
+          NUMBER: ${{ steps.pull.outputs.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          dir="stage/pr/$NUMBER/${SHA:0:7}"
+          mkdir -p "$dir"
+          pattern='^[a-z0-9]+-[A-Za-z0-9.+-]+-(Windows|Linux|macOS|Web)-(release|debug)(\.zip|\.exe)?$'
+          for file in incoming/*; do
+            name="$(basename "$file")"
+            if [[ -f "$file" && "$name" =~ $pattern ]]; then
+              cp "$file" "$dir/"
+            else
+              echo "::warning::Skipping $name"
+            fi
+          done
+          if [ -n "$(ls -A "$dir")" ]; then
+            echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the packages
+        id: upload
+        if: steps.stage.outputs.dir
+        env:
+          PR_BUILDS_HOST: ${{ vars.PR_BUILDS_HOST }}
+          PR_BUILDS_SSH_KEY: ${{ secrets.PR_BUILDS_SSH_KEY }}
+          PR_BUILDS_KNOWN_HOSTS: ${{ secrets.PR_BUILDS_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$PR_BUILDS_HOST" ] || [ -z "$PR_BUILDS_SSH_KEY" ] || [ -z "$PR_BUILDS_KNOWN_HOSTS" ]; then
+            echo "::warning::PR_BUILDS_HOST, PR_BUILDS_SSH_KEY or PR_BUILDS_KNOWN_HOSTS is empty, so the builds are not hosted."
+            exit 0
+          fi
+          umask 077
+          printf '%s\n' "$PR_BUILDS_SSH_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$PR_BUILDS_KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          rsync -r --chmod=D755,F644 -e "$ssh" stage/ "$PR_BUILDS_HOST:."
+          rm -f "$RUNNER_TEMP/key"
+          echo "done=true" >> "$GITHUB_OUTPUT"
+
+      - name: Write the download links
+        if: steps.upload.outputs.done
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DIR: ${{ steps.stage.outputs.dir }}
+          NUMBER: ${{ steps.pull.outputs.number }}
+          PR_BUILDS_URL: ${{ vars.PR_BUILDS_URL }}
+        with:
+          script: |
+            const fs = require('fs');
+            const run = context.payload.workflow_run;
+            const { owner, repo } = context.repo;
+            const number = Number(process.env.NUMBER);
+            const dir = process.env.DIR;
+            const base = `${process.env.PR_BUILDS_URL.replace(/\/+$/, '')}/${dir.replace(/^stage\//, '')}`;
+
             const pattern = /^([a-z0-9]+)-[A-Za-z0-9.+-]+-(Windows|Linux|macOS|Web)-(release|debug)(\.zip|\.exe)?$/;
             const platforms = ['Windows', 'Linux', 'macOS', 'Web'];
             const targets = ['release', 'debug'];
             const table = new Map();
-            for (const item of artifacts) {
-              const match = item.expired ? null : pattern.exec(item.name);
-              if (match === null) {
-                continue;
-              }
-              const [, program, platform, target] = match;
+            for (const name of fs.readdirSync(dir)) {
+              const [, program, platform, target] = pattern.exec(name);
               if (!table.has(program)) {
                 table.set(program, new Map());
               }
-              table.get(program).set(`${platform}-${target}`, item.id);
+              table.get(program).set(`${platform}-${target}`, name);
             }
-            if (table.size === 0) {
-              core.warning(`The run ${run.id} has no packages.`);
-              return;
-            }
-            const url = (id) => `https://github.com/${owner}/${repo}/actions/runs/${run.id}/artifacts/${id}`;
+            const url = (name) => `${base}/${encodeURIComponent(name)}`;
             const programs = [...table.keys()].sort((a, b) =>
               (a === 'othpatch') - (b === 'othpatch') || a.localeCompare(b));
             const rows = programs.map((program) => {
@@ -79,26 +159,39 @@ jobs:
             const marker = '<!-- pr-build-links -->';
             const body = [
               marker,
-              `Builds of ${run.head_sha.slice(0, 7)}. Downloads need a signed-in GitHub account.`,
+              `Builds of ${run.head_sha.slice(0, 7)}.`,
               '',
               `| | ${platforms.join(' | ')} |`,
               `|---|${platforms.map(() => '---').join('|')}|`,
               ...rows,
               '',
-              'The game zips carry othpatch, as on opentouhou.org. They expire after 14 days.',
+              'The game zips carry othpatch, as on opentouhou.org. They are deleted after 14 days.',
             ].join('\n');
             const comments = await github.paginate(github.rest.issues.listComments, {
-              owner, repo, issue_number: pull.number, per_page: 100,
+              owner, repo, issue_number: number, per_page: 100,
             });
             const previous = comments.find(
               (item) => item.user.login === 'github-actions[bot]' && item.body.startsWith(marker),
             );
             if (previous === undefined) {
               await github.rest.issues.createComment({
-                owner, repo, issue_number: pull.number, body,
+                owner, repo, issue_number: number, body,
               });
             } else {
               await github.rest.issues.updateComment({
                 owner, repo, comment_id: previous.id, body,
               });
             }
+
+  # Only hosted builds are deleted. Other artifacts stay for their day:
+  # a failed run keeps them for "Re-run failed jobs", and a maintainer
+  # can fetch the builds of a pull request that is not hosted.
+  delete:
+    name: Delete
+    needs: host
+    if: needs.host.outputs.hosted == 'true'
+    permissions:
+      actions: write
+    uses: ./.github/workflows/job_delete_artifacts.yml
+    with:
+      run_id: ${{ github.event.workflow_run.id }}
