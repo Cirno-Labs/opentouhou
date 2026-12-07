@@ -3,6 +3,7 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/name_entry.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
@@ -35,6 +36,7 @@ typedef struct {
     VFS *files;
     unsigned baseline_writes;
     bool active;
+    bool begun;
 } FIXTURE;
 
 static VFS *m_OriginalFiles;
@@ -235,14 +237,36 @@ static void M_Init(FIXTURE *const f)
 
 static void M_Begin(FIXTURE *const f)
 {
-    NameEntry_Begin(&f->assets, f->gaiji);
+    fake_Assets.name_entry = f->assets;
+    memcpy(fake_Assets.opening.gaiji, f->gaiji, sizeof(f->gaiji));
     f->active = true;
+    f->begun = false;
+}
+
+// Runs one step of the scene with sample: its begin, which runs its first
+// update, then updates. Fails when it shut the program down; completes
+// when it opened the next screen.
+static RESULT M_Update(
+    FIXTURE *const f, const INPUT_SAMPLE *const sample, bool *const complete)
+{
+    fake_Scene = (FAKE_SCENE) {};
+    Input_Store(sample);
+    if (f->begun) {
+        g_SceneNameEntry.update();
+    } else {
+        f->begun = true;
+        CHECK(Result_Ignore(g_SceneNameEntry.begin(SCENE_NAME_ENTRY)));
+    }
+    const bool notified = fake_Scene.notifies > 0;
+    const bool failed = notified && fake_Scene.event == SCENE_EVENT_SHUTDOWN;
+    *complete = notified && !failed;
+    return failed ? FAIL("Name entry scene shut down") : OK;
 }
 
 static bool M_Step(FIXTURE *const f, const INPUT_SAMPLE sample)
 {
     bool complete;
-    CHECK(Result_Ignore(NameEntry_Update(&sample, &complete)));
+    CHECK(Result_Ignore(M_Update(f, &sample, &complete)));
     M_Flush();
     Wait_VSync();
     return complete;
@@ -264,7 +288,7 @@ static void M_Editing(FIXTURE *const f)
 static void M_End(FIXTURE *const f)
 {
     if (f->active) {
-        NameEntry_End();
+        g_SceneNameEntry.end(SCENE_NONE);
     }
     HighScores_EndProcess();
     HighScores_Unload();
@@ -301,7 +325,7 @@ TEST(equal_score_insertion_edits_the_selected_row_and_saves_combined_commands)
     CHECK_EQ_INT(f.user.writes, f.baseline_writes + 1);
     CHECK_EQ_INT(g_Palette->tone, 0);
     CHECK_EQ_INT(g_Text->attributes[18][23], 0);
-    NameEntry_End();
+    g_SceneNameEntry.end(SCENE_NONE);
     f.active = false;
     HighScores_EndProcess();
     HighScores_BeginProcess(PROGRAM_ENDING);
@@ -339,7 +363,7 @@ TEST(unranked_save_precedes_acknowledgement_and_retains_easy_clear)
     }
     CHECK(complete);
     CHECK_EQ_INT(f.user.writes, f.baseline_writes + 1);
-    NameEntry_End();
+    g_SceneNameEntry.end(SCENE_NONE);
     f.active = false;
     HighScores_EndProcess();
     HighScores_BeginProcess(PROGRAM_ENDING);
@@ -357,7 +381,7 @@ TEST(save_failure_leaves_the_file_and_is_never_retried)
     f.user.fail = true;
     const INPUT_SAMPLE cancel = { .cancel = true };
     bool complete;
-    CHECK(Result_Ignore(NameEntry_Update(&cancel, &complete)));
+    CHECK(Result_Ignore(M_Update(&f, &cancel, &complete)));
     CHECK(!Result_Ignore(HighScores_FlushSaves()));
     CHECK_EQ_INT(f.user.writes, f.baseline_writes + 1);
     CHECK_EQ_INT(memcmp(before, f.user.bytes, f.user.size), 0);
@@ -411,7 +435,7 @@ TEST(eight_letters_select_enter_and_confirmation_saves_without_bomb_deletion)
         complete = M_Step(&f, (INPUT_SAMPLE) {});
     }
     CHECK(complete);
-    NameEntry_End();
+    g_SceneNameEntry.end(SCENE_NONE);
     f.active = false;
     HighScores_EndProcess();
     HighScores_BeginProcess(PROGRAM_ENDING);
@@ -440,7 +464,7 @@ TEST(signed_owned_numerals_and_unowned_draws_preserve_the_score_bytes)
         complete = M_Step(&f, (INPUT_SAMPLE) {});
     }
     CHECK(complete);
-    NameEntry_End();
+    g_SceneNameEntry.end(SCENE_NONE);
     f.active = false;
     HighScores_EndProcess();
     HighScores_BeginProcess(PROGRAM_ENDING);
@@ -606,9 +630,8 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         f.session->options.rank = 0;
         f.session->options.turbo = false;
         f.session->shot = SHOT_B;
+        M_Begin(&f);
         Input_Clear();
-        fake_Assets.name_entry = f.assets;
-        memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));
         fake_Scene = (FAKE_SCENE) {};
         m_Fade = 0;
         INPUT_SAMPLE sample = { .shot = true };
@@ -635,8 +658,6 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         if (variant == 0) {
             CHECK_EQ_INT(g_Palette->tone, 0);
         }
-        g_SceneNameEntry.end(SCENE_NONE);
-        f.active = false;
         M_End(&f);
     }
 }
