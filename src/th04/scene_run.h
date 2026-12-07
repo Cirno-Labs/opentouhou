@@ -8,9 +8,6 @@
 #include "th04/wait.h"
 
 typedef struct {
-    RUN_STATISTICS statistics;
-    PALETTE_FADE main_fade;
-    WAIT registration_wait;
     bool opening_started;
     bool music_process_started;
     bool gameplay_started;

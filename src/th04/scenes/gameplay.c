@@ -35,14 +35,11 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-static void M_End(const SCENE next)
-{
-    Gameplay_GetStatistics(&g_SceneRun.statistics);
-}
+static PALETTE_FADE m_MainFade;
 
 static void M_FadeUpdate(void)
 {
-    if (Palette_UpdateFade(&g_SceneRun.main_fade)) {
+    if (Palette_UpdateFade(&m_MainFade)) {
         Scene_Notify(SCENE_EVENT_OPEN_MAINE);
     }
 }
@@ -50,7 +47,7 @@ static void M_FadeUpdate(void)
 static RESULT M_FadeBegin(const SCENE from)
 {
     Audio_FadeSong(4);
-    Palette_BeginFade(&g_SceneRun.main_fade, PALETTE_BLACK_OUT, 16);
+    Palette_BeginFade(&m_MainFade, PALETTE_BLACK_OUT, 16);
     M_FadeUpdate();
     return OK;
 }
@@ -58,7 +55,6 @@ static RESULT M_FadeBegin(const SCENE from)
 const SCENE_STRATEGY g_SceneGameplay = {
     .begin = M_Begin,
     .update = M_Update,
-    .end = M_End,
 };
 
 const SCENE_STRATEGY g_SceneMainEndFade = {

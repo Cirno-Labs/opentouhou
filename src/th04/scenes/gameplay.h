@@ -5,7 +5,7 @@
 #include "th04/scene.h"
 
 // Begins MAIN on a fresh input latch: the session's demo, Extra or normal
-// run, then gameplay and its dialogue. Keeps the run statistics at its end.
+// run, then gameplay and its dialogue.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Fades the song and the palette out over MAIN's last frame, then opens
