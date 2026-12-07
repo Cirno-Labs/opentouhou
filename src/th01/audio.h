@@ -5,6 +5,8 @@
 // Effects groups. Gameplay calls follow the session's music setting; the
 // title, options and ending force their music past it.
 
+#include "th01/assets/loaders/data.h"
+
 #include "pc98/mdrv.h"
 
 #include <stddef.h>
@@ -35,7 +37,7 @@ typedef enum {
 
 typedef struct {
     // The song that a start played last.
-    size_t song;
+    MUSIC_ID song;
     // Counts the songs started since the program began.
     uint32_t play_count;
 } MUSIC;
@@ -45,28 +47,29 @@ extern const MUSIC *const g_Music;
 // Creates the driver over the songs and effects, which it borrows, and,
 // while core audio is open, the live output; without one, Audio_Advance
 // advances the driver silently. Allocates from allocator, whose group
-// must outlive Audio_ShutdownMusic.
-RESULT Audio_InitMusic(
+// must outlive Audio_ShutdownDriver.
+RESULT Audio_InitDriver(
     const ALLOCATOR *allocator, const MDRV_MUSIC *songs, size_t song_count,
     const MDRV_EFFECTS *effects);
 
 // Releases the live output and drops the driver, before Audio_Shutdown.
-void Audio_ShutdownMusic(void);
+void Audio_ShutdownDriver(void);
 
 // Advances the driver by 800 samples, once per host tick, and submits
 // them through a 20 Hz DC blocker per group and channel, unclipped.
 void Audio_Advance(void);
 
 // Selects the song that Audio_StartSong and Audio_ForceStartSong play.
-void Audio_LoadSong(size_t song);
+void Audio_LoadSong(MUSIC_ID song);
 
-// Ignored while the session's music setting is off.
+// Ignored while the session's music setting is off. Fades run at speed
+// 1..127.
 void Audio_StartSong(void);
-void Audio_FadeSong(void);
+void Audio_FadeSong(uint8_t speed);
 void Audio_StopSong(void);
 void Audio_PlayEffect(SOUND_EFFECT id);
 
 // Act whatever the music setting, for the title, options and ending.
 void Audio_ForceStartSong(void);
-void Audio_ForceFadeSong(void);
+void Audio_ForceFadeSong(uint8_t speed);
 void Audio_ForceStopSong(void);

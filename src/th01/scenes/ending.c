@@ -197,7 +197,7 @@ static void M_Audio(const ENDING_AUDIO command)
         Audio_ForceStartSong();
         break;
     case ENDING_AUDIO_FADE:
-        Audio_ForceFadeSong();
+        Audio_ForceFadeSong(1);
         break;
     case ENDING_AUDIO_STOP:
         Audio_ForceStopSong();

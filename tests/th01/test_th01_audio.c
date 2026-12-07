@@ -112,9 +112,9 @@ static void M_Start(FIXTURE *const fixture)
     const uint8_t code[] = { 0xeb, 0, 0xec, 110, 0xea, 0, 0x40, 255, 0xff };
     M_Init(fixture, code, sizeof(code), 0x80);
     TestSession_Edit()->settings.music = SETTINGS_MUSIC_FM;
-    CHECK(Result_Ignore(Audio_InitMusic(
+    CHECK(Result_Ignore(Audio_InitDriver(
         &fixture->allocator, fixture->songs, 2, &fixture->effect_bank)));
-    Audio_LoadSong(0);
+    Audio_LoadSong(MUSIC_ST0);
     Audio_StartSong();
     Audio_PlayEffect(SOUND_EFFECT_HIT);
 }
@@ -145,7 +145,7 @@ TEST(headless_driver_advances_without_output)
     CHECK_EQ_INT(fixture.allocations, driver);
     CHECK_EQ_INT(g_Music->play_count, 1);
     CHECK_EQ_INT(g_Music->song, 0);
-    Audio_ShutdownMusic();
+    Audio_ShutdownDriver();
     Arena_Free(&fixture.arena);
 }
 
@@ -198,7 +198,7 @@ TEST(ticks_route_components_with_gain_mute_and_pause)
     }
     CHECK(music);
     CHECK(effects);
-    Audio_ShutdownMusic();
+    Audio_ShutdownDriver();
     Audio_Shutdown();
     Arena_Free(&fixture.arena);
 }

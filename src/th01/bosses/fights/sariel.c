@@ -2076,7 +2076,7 @@ static void M_BeginEntrance(const void *const data)
     M_Pi(assets, &assets->upper, true);
     Video_SelectDrawingPage(0);
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
-    Audio_LoadSong(13);
+    Audio_LoadSong(MUSIC_TENSI);
     Audio_StartSong();
     Text_Clear();
     m_Sariel.scroll_line = 399;
@@ -2206,7 +2206,7 @@ static void M_BeginTransform(const SARIEL_ASSETS *const assets)
     Player_Reset(g_Session->settings.difficulty);
     m_Sariel.hit.invincible = false;
     Random_Seed(g_Session->frame_rand);
-    Audio_FadeSong();
+    Audio_FadeSong(1);
     Video_SelectDrawingPage(1);
     // The absent BOSS6.GRP leaves the previous image and palette intact.
     M_Color(assets, 15, 0, 0, 0);
@@ -2251,7 +2251,7 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
             ASSERT(Transition_BeginDiagonal(
                 M_TransitionTarget(true), assets->interleave, 0, tick));
             Video_SelectDrawingPage(1);
-            Audio_LoadSong(14);
+            Audio_LoadSong(MUSIC_SYUGEN);
             Audio_StartSong();
             M_Pi(assets, &assets->backgrounds[5], true);
             M_Color(assets, 6, 0, 0, 0);
@@ -2323,7 +2323,7 @@ static bool M_Defeat(const SARIEL_ASSETS *const assets, const uint64_t tick)
                 Audio_PlayEffect(SOUND_EFFECT_SHAKE);
             }
             if (m_Sariel.status.frame == 170) {
-                Audio_FadeSong();
+                Audio_FadeSong(1);
             }
             if (m_Sariel.status.frame > 190) {
                 if (m_Sariel.status.frame % 2 == 0) {

@@ -4,6 +4,7 @@
 
 #include "core/audio/device.h"
 #include "core/audio/live.h"
+#include "core/base/assert.h"
 
 #include <string.h>
 
@@ -20,7 +21,7 @@ typedef struct {
 
 static MDRV *m_Driver;
 static M_OUTPUT *m_Output;
-static size_t m_Song;
+static MUSIC_ID m_Song;
 static MUSIC m_Music;
 
 const MUSIC *const g_Music = &m_Music;
@@ -35,7 +36,7 @@ static RESULT M_CreateOutput(const ALLOCATOR *const allocator)
     return OK;
 }
 
-RESULT Audio_InitMusic(
+RESULT Audio_InitDriver(
     const ALLOCATOR *const allocator, const MDRV_MUSIC *const songs,
     const size_t song_count, const MDRV_EFFECTS *const effects)
 {
@@ -48,7 +49,7 @@ RESULT Audio_InitMusic(
     return OK;
 }
 
-void Audio_ShutdownMusic(void)
+void Audio_ShutdownDriver(void)
 {
     if (m_Output != nullptr) {
         AudioLive_Free(m_Output->input);
@@ -95,7 +96,7 @@ static bool M_IsMusicOn(void)
     return g_Session->settings.music != SETTINGS_MUSIC_OFF;
 }
 
-void Audio_LoadSong(const size_t song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     m_Song = song;
 }
@@ -107,10 +108,10 @@ void Audio_StartSong(void)
     }
 }
 
-void Audio_FadeSong(void)
+void Audio_FadeSong(const uint8_t speed)
 {
     if (M_IsMusicOn()) {
-        Audio_ForceFadeSong();
+        Audio_ForceFadeSong(speed);
     }
 }
 
@@ -135,9 +136,10 @@ void Audio_ForceStartSong(void)
     Mdrv_Play(m_Driver, m_Song);
 }
 
-void Audio_ForceFadeSong(void)
+void Audio_ForceFadeSong(const uint8_t speed)
 {
-    Mdrv_Fade(m_Driver, 1);
+    ASSERT(speed != 0 && speed < 128);
+    Mdrv_Fade(m_Driver, speed);
 }
 
 void Audio_ForceStopSong(void)

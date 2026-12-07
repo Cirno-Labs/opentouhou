@@ -6,7 +6,28 @@
 #include "core/vfs.h"
 #include "pc98/mdrv/data.h"
 
-#define MUSIC_SONG_COUNT 18
+// The songs, named by their files.
+typedef enum {
+    MUSIC_ST0,
+    MUSIC_ST1,
+    MUSIC_ST2,
+    MUSIC_ST3,
+    MUSIC_ST4,
+    MUSIC_ST5,
+    MUSIC_ST6,
+    MUSIC_POSITIVE,
+    MUSIC_LEGEND,
+    MUSIC_KAMI,
+    MUSIC_KAMI2,
+    MUSIC_INIT,
+    MUSIC_ALICE,
+    MUSIC_TENSI,
+    MUSIC_SYUGEN,
+    MUSIC_REIMU,
+    MUSIC_ZIPANGU,
+    MUSIC_IRIS,
+    MUSIC_SONG_COUNT,
+} MUSIC_ID;
 
 typedef struct {
     MDRV_MUSIC songs[MUSIC_SONG_COUNT];

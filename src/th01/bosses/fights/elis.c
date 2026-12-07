@@ -1598,7 +1598,7 @@ static bool M_Tail(const ELIS_ASSETS *const assets, const PTN *const miko)
     if (m_Elis.call_phase == ELIS_PHASE_FORMS) {
         M_Hit(assets, miko, m_Elis.form);
         if (m_Elis.status.hp <= 0) {
-            Audio_FadeSong();
+            Audio_FadeSong(1);
             Pellets_EraseAndResetMoving();
             M_Background(assets, miko);
             Missiles_Reset();

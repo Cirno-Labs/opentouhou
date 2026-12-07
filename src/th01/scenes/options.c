@@ -84,8 +84,10 @@ static const char *const m_TrackTitles[15] = {
 
 // clang-format on
 
-static const uint8_t m_Songs[M_TRACK_COUNT] = {
-    15, 16, 0, 1, 2, 3, 4, 5, 7, 8, 9, 13, 14, 12, 17,
+static const MUSIC_ID m_Songs[M_TRACK_COUNT] = {
+    MUSIC_REIMU, MUSIC_ZIPANGU, MUSIC_ST0,    MUSIC_ST1,      MUSIC_ST2,
+    MUSIC_ST3,   MUSIC_ST4,     MUSIC_ST5,    MUSIC_POSITIVE, MUSIC_LEGEND,
+    MUSIC_KAMI,  MUSIC_TENSI,   MUSIC_SYUGEN, MUSIC_ALICE,    MUSIC_IRIS,
 };
 
 static M_PHASE m_Phase;
