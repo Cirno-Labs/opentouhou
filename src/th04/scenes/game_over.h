@@ -14,9 +14,9 @@ typedef enum {
     GAME_OVER_BAD_ENDING,
 } GAME_OVER_RESULT;
 
-// Borrows the suspended MAIN owners, assets and input until
+// Borrows the suspended MAIN owners and assets until
 // End. Stage Six returns BAD_ENDING before drawing; Extra skips Continue.
-void GameOver_Begin(const GAME_OVER_ASSETS *assets, INPUT_FRAME *input);
+void GameOver_Begin(const GAME_OVER_ASSETS *assets);
 
 // Drains ready work through the next original wait or route. Saves Continue
 // before resetting its resources and score. CONTINUE resumes the same MAIN

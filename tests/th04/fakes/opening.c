@@ -6,6 +6,7 @@
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scene_run.h"
@@ -16,7 +17,6 @@
 
 static SESSION *m_Session;
 static const WAIT_CLOCK *m_Clock;
-static INPUT_FRAME *m_Input;
 static uint8_t *m_Marker;
 static FAKE_OPENING_STEP m_Steps[512];
 static size_t m_Count;
@@ -29,7 +29,6 @@ static bool m_AudioStarted;
 void FakeOpening_Reset(void)
 {
     m_Clock = nullptr;
-    m_Input = nullptr;
     m_Marker = nullptr;
     m_Count = 0;
     m_QuitAfter = UINT64_MAX;
@@ -60,7 +59,7 @@ FAKE_OPENING_STEP FakeOpening_Observe(void)
         .chip_time = driver == nullptr ? 0 : Opna_Time(driver->chip.opna),
         .edges = m_Clock->edges,
         .count = m_Clock->count1,
-        .actions = m_Input->actions,
+        .actions = g_Input->actions,
         .blink = g_Text->blink_frame,
     };
 }
@@ -94,18 +93,17 @@ RESULT OpeningAssets_Load(
     return OK;
 }
 
-RESULT Opening_Begin(const OPENING_ASSETS *assets, INPUT_FRAME *const input)
+RESULT Opening_Begin(const OPENING_ASSETS *assets)
 {
     m_Session = TestSession_Edit();
     m_Clock = g_WaitClock;
-    m_Input = input;
     m_Active = true;
     Saves_BeginProcess(PROGRAM_OPENING);
     MUST(Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options));
     m_AudioStarted = true;
     FAIL_IF(m_Failure == FAKE_OPENING_BEGIN, "Synthetic opening begin failure");
     const INPUT_SAMPLE held = { .bomb = true };
-    Input_Reset(input, &held);
+    Input_Reset(&held);
     return OK;
 }
 
@@ -164,23 +162,23 @@ void Opening_End(void)
 static void M_SceneUpdate(void)
 {
     if (IS_OK(g_SceneRun.result)) {
-        SceneRun_Check(Opening_Update(g_SceneRun.sample));
+        SceneRun_Check(Opening_Update(g_InputSample));
     }
 }
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    SceneRun_ClearInput();
+    Input_Clear();
     if (from != SCENE_NONE) {
         Ending_ReturnToOpening(from);
     }
     g_SceneRun.opening_started = true;
-    if (!SceneRun_Check(Opening_Begin(nullptr, &g_SceneRun.input))) {
+    if (!SceneRun_Check(Opening_Begin(nullptr))) {
         return OK;
     }
     MusicRoom_BeginProcess();
     g_SceneRun.music_process_started = true;
-    if (g_SceneRun.sample != nullptr) {
+    if (from != SCENE_NONE) {
         M_SceneUpdate();
     }
     return OK;

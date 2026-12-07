@@ -6,6 +6,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/random.h"
 #include "th04/scene_run.h"
 
@@ -37,7 +38,6 @@ static const uint8_t m_Ranks[5][7] = {
 static struct {
     const VERDICT_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
     uint32_t skill;
@@ -289,8 +289,7 @@ static bool M_Draw(void)
 }
 
 void Verdict_Begin(
-    const VERDICT_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    INPUT_FRAME *const input)
+    const VERDICT_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Verdict.assets == nullptr && assets->data != nullptr);
@@ -298,7 +297,6 @@ void Verdict_Begin(
     memset(&m_Verdict, 0, sizeof(m_Verdict));
     m_Verdict.assets = assets;
     m_Verdict.gaiji = gaiji;
-    m_Verdict.input = input;
 }
 
 bool Verdict_Update(const INPUT_SAMPLE *const sample)
@@ -340,21 +338,21 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
         }
         case VERDICT_RELEASE_POLL:
         case VERDICT_PRESS_POLL:
-            Input_Reset(m_Verdict.input, sample);
+            Input_Reset(sample);
             m_Verdict.phase = m_Verdict.phase == VERDICT_RELEASE_POLL
                 ? VERDICT_RELEASE_SENSE
                 : VERDICT_PRESS_SENSE;
             Wait_Delay(&m_Verdict.wait, 1);
             return false;
         case VERDICT_RELEASE_SENSE:
-            Input_Accumulate(m_Verdict.input, sample);
-            m_Verdict.phase = m_Verdict.input->actions == 0
+            Input_Accumulate(sample);
+            m_Verdict.phase = g_Input->actions == 0 //
                 ? VERDICT_PRESS_POLL
                 : VERDICT_RELEASE_POLL;
             break;
         case VERDICT_PRESS_SENSE:
-            Input_Accumulate(m_Verdict.input, sample);
-            if (m_Verdict.input->actions == 0) {
+            Input_Accumulate(sample);
+            if (g_Input->actions == 0) {
                 m_Verdict.phase = VERDICT_PRESS_POLL;
             } else {
                 Palette_BeginFade(&m_Verdict.fade, PALETTE_BLACK_OUT, 2);
@@ -380,7 +378,7 @@ void Verdict_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_SceneRun.sample)) {
+    if (!IS_OK(g_SceneRun.result) || !Verdict_Update(g_InputSample)) {
         return;
     }
     const SESSION *const session = g_Session;
@@ -399,8 +397,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Verdict_Begin(
-        &g_Assets->verdict, g_Assets->opening.gaiji, &g_SceneRun.input);
+    Verdict_Begin(&g_Assets->verdict, g_Assets->opening.gaiji);
     M_SceneUpdate();
     return OK;
 }

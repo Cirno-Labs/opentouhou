@@ -12,9 +12,9 @@ typedef enum {
     PAUSE_QUIT,
 } PAUSE_RESULT;
 
-// Borrows assets and the shared input latch until End.
+// Borrows assets until End.
 // Requires End before another Begin. Performs no input polling at entry.
-void Pause_Begin(const PAUSE_ASSETS *assets, INPUT_FRAME *input);
+void Pause_Begin(const PAUSE_ASSETS *assets);
 
 // Drains ready work through the next original wait or completion. Uses
 // paired release/press observations across each menu delay. Raw release

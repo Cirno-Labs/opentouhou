@@ -5,6 +5,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/random.h"
 
 #include "core/base/assert.h"
@@ -52,7 +53,6 @@ static PYRO m_Pyros[256];
 
 static struct {
     const LOGO_ASSETS *assets;
-    INPUT_FRAME *input;
     PALETTE_FADE fade;
     uint8_t colors[15][3];
     LOGO_PHASE phase;
@@ -137,8 +137,8 @@ static void M_UpdatePyros(void)
 
 static void M_Draw(const INPUT_SAMPLE *const sample)
 {
-    Input_Accumulate(m_Logo.input, sample);
-    if (m_Logo.input->actions != 0) {
+    Input_Accumulate(sample);
+    if (g_Input->actions != 0) {
         m_Logo.skip = true;
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Spawns); i++) {
@@ -149,7 +149,7 @@ static void M_Draw(const INPUT_SAMPLE *const sample)
     }
     Draw_Picture(&m_Logo.assets->picture, 0, 0, UINT16_MAX);
     M_UpdatePyros();
-    Input_Reset(m_Logo.input, sample);
+    Input_Reset(sample);
     m_Logo.phase = LOGO_WAIT;
 }
 
@@ -163,7 +163,7 @@ static void M_Ready(const INPUT_SAMPLE *const sample)
     }
     Video_AccessPage(1);
     Video_ShowPage(0);
-    Input_Reset(m_Logo.input, sample);
+    Input_Reset(sample);
     m_Logo.phase = LOGO_DRAW;
 }
 
@@ -201,12 +201,11 @@ static void M_FinishFrame(void)
     }
 }
 
-RESULT Logo_Begin(const LOGO_ASSETS *const assets, INPUT_FRAME *const input)
+RESULT Logo_Begin(const LOGO_ASSETS *const assets)
 {
     ASSERT(m_Logo.assets == nullptr);
     memset(&m_Logo, 0, sizeof(m_Logo));
     m_Logo.assets = assets;
-    m_Logo.input = input;
     m_Logo.fade_out = 100;
     Palette_SetTone(0);
     Video_AccessPage(1);

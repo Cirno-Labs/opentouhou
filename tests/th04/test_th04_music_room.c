@@ -5,13 +5,13 @@
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/random.h"
 #include "th04/scene_run.h"
 #include "th04/scenes/music_room.h"
 
 typedef struct {
     MUSIC_ROOM_ASSETS assets;
-    INPUT_FRAME input;
 } FIXTURE;
 
 static char m_Songs[16][16];
@@ -62,7 +62,7 @@ static void M_Prepare(FIXTURE *const f)
 static void M_Init(FIXTURE *const f)
 {
     M_Prepare(f);
-    MusicRoom_Begin(&f->assets, &f->input);
+    MusicRoom_Begin(&f->assets);
 }
 
 static bool M_Step(
@@ -108,7 +108,7 @@ TEST(first_animation_uses_96_rng_draws_and_preserves_motion_on_revisit)
         CHECK_EQ_INT(g_Video->pages[1][i] & 14, 14);
     }
     MusicRoom_End();
-    MusicRoom_Begin(&f.assets, &f.input);
+    MusicRoom_Begin(&f.assets);
     CHECK(Result_Ignore(MusicRoom_Update(&sample, &complete)));
     CHECK_EQ_INT(g_Random->seed, expected);
     M_End(&f);
@@ -181,13 +181,12 @@ TEST(song_load_failure_stops_without_another_animation_or_request)
 
 static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
 {
-    g_SceneRun.sample = &sample;
+    Input_Store(&sample);
     g_SceneMusicRoom.update();
     for (unsigned i = 0; i < edges; i++) {
         Wait_VSync();
         g_SceneMusicRoom.update();
     }
-    g_SceneRun.sample = nullptr;
 }
 
 TEST(scene_runs_on_the_shared_latch_and_closes_after_quit)
@@ -195,18 +194,19 @@ TEST(scene_runs_on_the_shared_latch_and_closes_after_quit)
     FIXTURE f;
     M_Prepare(&f);
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+    Input_Clear();
     fake_Assets.music = f.assets;
     fake_Scene = (FAKE_SCENE) {};
     const INPUT_SAMPLE clear = {};
-    g_SceneRun.sample = &clear;
+    Input_Store(&clear);
     CHECK(Result_Ignore(g_SceneMusicRoom.begin(SCENE_OPENING)));
     M_SceneStep(1, (INPUT_SAMPLE) {});
     M_SceneStep(1, (INPUT_SAMPLE) { .up = true });
     M_SceneStep(1, (INPUT_SAMPLE) {});
     M_SceneStep(5, (INPUT_SAMPLE) { .ok = true });
     CHECK_EQ_INT(fake_Scene.notifies, 0);
-    CHECK(g_SceneRun.input.actions & GAME_KEY_OK);
-    g_SceneRun.sample = &clear;
+    CHECK(g_Input->actions & GAME_KEY_OK);
+    Input_Store(&clear);
     for (unsigned i = 0; i < 64 && fake_Scene.notifies == 0; i++) {
         Wait_VSync();
         g_SceneMusicRoom.update();

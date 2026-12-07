@@ -9,11 +9,9 @@
 
 #include "core/vfs.h"
 
-// Borrows assets, gaiji and input until End. Publishes
+// Borrows assets and gaiji until End. Publishes
 // completion frames and reseeds the bonus at their original drawing phases.
-void Verdict_Begin(
-    const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    INPUT_FRAME *input);
+void Verdict_Begin(const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256]);
 
 // Drains ready work through the next original wait. Retains raw score bytes,
 // WORD/DWORD arithmetic and gaiji string termination. Returns completion,

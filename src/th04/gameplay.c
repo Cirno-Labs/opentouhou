@@ -9,6 +9,7 @@
 #include "th04/display/video.h"
 #include "th04/effects.h"
 #include "th04/enemies.h"
+#include "th04/input.h"
 #include "th04/items.h"
 #include "th04/lasers.h"
 #include "th04/midboss.h"
@@ -69,7 +70,6 @@ typedef enum {
 
 static struct {
     const GAMEPLAY_ASSETS *assets;
-    INPUT_FRAME *input;
     PLAYER_ASSETS player_assets;
     PATTERN_IMAGE patterns[256];
     SHOT_TAIL_VALUES tail;
@@ -205,8 +205,7 @@ static void M_ResetStage(void)
     Boss_SetBombingBackground(BOSS_BACKGROUND_TILES_ALL);
 }
 
-static RESULT M_Begin(
-    const GAMEPLAY_ASSETS *const assets, INPUT_FRAME *const input)
+static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     FAIL_IF(
@@ -564,18 +563,19 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (!Wait_IsReady(&m_Gameplay.wait)) {
                 return OK;
             }
-            Input_Reset(m_Gameplay.input, sample);
+            Input_Reset(sample);
             m_Gameplay.phase = GAMEPLAY_FRAME_START;
             break;
         case GAMEPLAY_FRAME_START:
-            Input_Accumulate(m_Gameplay.input, sample);
+            Input_Accumulate(sample);
             if (g_Session->demo != 0) {
-                if (m_Gameplay.input->actions == 0) {
+                if (g_Input->actions == 0) {
                     const DEMO_DATA *const demo =
                         &m_Gameplay.assets->demos[g_Session->demo - 1];
-                    m_Gameplay.input->actions = demo->actions[m_Gameplay.frame];
-                    m_Gameplay.input->focus =
-                        demo->focus[m_Gameplay.frame] != 0;
+                    Input_Set((INPUT_FRAME) {
+                        .actions = demo->actions[m_Gameplay.frame],
+                        .focus = demo->focus[m_Gameplay.frame] != 0,
+                    });
                     if (m_Gameplay.frame < 3996) {
                         m_Gameplay.phase = GAMEPLAY_STD;
                         break;
@@ -586,7 +586,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 break;
             }
             m_Gameplay.phase = GAMEPLAY_STD;
-            if ((m_Gameplay.input->actions & GAME_KEY_CANCEL) != 0) {
+            if ((g_Input->actions & GAME_KEY_CANCEL) != 0) {
                 m_Gameplay.event = GAMEPLAY_PAUSE;
                 Scene_Notify(SCENE_EVENT_PAUSE);
             }
@@ -617,8 +617,8 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case GAMEPLAY_PLAYER: {
             Background_GetShotTail(&m_Gameplay.tail);
             const bool was_bombing = g_Bomb->active;
-            const PLAYER_UPDATE update = Player_Update(
-                *m_Gameplay.input, m_Gameplay.homing, &m_Gameplay.tail);
+            const PLAYER_UPDATE update =
+                Player_Update(*g_Input, m_Gameplay.homing, &m_Gameplay.tail);
             Background_SetShotTail(&m_Gameplay.tail);
             m_Gameplay.palette_changed |= update.palette_changed;
             if (!was_bombing && g_Bomb->active) {
@@ -681,7 +681,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         }
         case GAMEPLAY_DRAW:
             MUST(M_Draw());
-            Input_Reset(m_Gameplay.input, sample);
+            Input_Reset(sample);
             m_Gameplay.slow_frames +=
                 g_WaitClock->count1 >= m_Gameplay.slowdown;
             m_Gameplay.total_frames++;
@@ -747,16 +747,14 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-RESULT Gameplay_Begin(
-    const GAMEPLAY_ASSETS *const assets, INPUT_FRAME *const input)
+RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *const assets)
 {
     ASSERT(!m_Gameplay.begun);
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     m_Gameplay.assets = assets;
-    m_Gameplay.input = input;
     m_Gameplay.phase = GAMEPLAY_STAGE_START;
     m_Gameplay.begun = true;
-    const RESULT result = M_Begin(assets, input);
+    const RESULT result = M_Begin(assets);
     m_Gameplay.failed = !IS_OK(result);
     return result;
 }

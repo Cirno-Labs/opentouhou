@@ -5,6 +5,7 @@
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene_run.h"
 #include "th04/scenes/dialogue.h"
@@ -42,7 +43,7 @@ void Ending_ReturnToOpening(const SCENE from)
 static RESULT M_MaineBegin(const SCENE from)
 {
     M_EndMain();
-    SceneRun_ClearInput();
+    Input_Clear();
     SceneRun_ClearVideo();
     Text_Clear(0);
     Session_EndGameplay(&g_SceneRun.statistics, g_Session->end_sequence);

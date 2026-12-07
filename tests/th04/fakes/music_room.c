@@ -2,9 +2,9 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 
-static INPUT_FRAME *m_Input;
 static bool m_Active;
 static bool m_Complete;
 static bool m_FailLoad;
@@ -27,7 +27,6 @@ void MusicRoom_EndProcess(void)
 void FakeMusicRoom_Reset(void)
 {
     CHECK(!m_Active);
-    m_Input = nullptr;
     m_Complete = m_FailLoad = m_FailUpdate = false;
 }
 
@@ -60,19 +59,18 @@ RESULT MusicRoomAssets_Load(
     return OK;
 }
 
-void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets, INPUT_FRAME *const input)
+void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets)
 {
     CHECK(!m_Active);
     CHECK(FakeFonts_IsLoaded());
     CHECK(m_Process);
-    m_Input = input;
     m_Active = true;
 }
 
 RESULT MusicRoom_Update(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     CHECK(m_Active);
-    Input_Reset(m_Input, sample);
+    Input_Reset(sample);
     FAIL_IF(m_FailUpdate, "Synthetic music_room update failure");
     *complete = m_Complete;
     return OK;
@@ -92,7 +90,7 @@ static void M_SceneUpdate(void)
 {
     bool complete;
     if (IS_OK(g_SceneRun.result)
-        && SceneRun_Check(MusicRoom_Update(g_SceneRun.sample, &complete))
+        && SceneRun_Check(MusicRoom_Update(g_InputSample, &complete))
         && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
@@ -100,7 +98,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    MusicRoom_Begin(nullptr, &g_SceneRun.input);
+    MusicRoom_Begin(nullptr);
     M_SceneUpdate();
     return OK;
 }

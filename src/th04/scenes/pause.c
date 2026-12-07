@@ -3,6 +3,7 @@
 #include "th04/assets/state.h"
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 
 #include "core/base/assert.h"
@@ -23,7 +24,6 @@ static const uint8_t m_Quit[] = { 0xf4, 0xf5 };
 
 static struct {
     const PAUSE_ASSETS *assets;
-    INPUT_FRAME *input;
     WAIT wait;
     PAUSE_PHASE phase;
     PAUSE_RESULT result;
@@ -42,22 +42,21 @@ static void M_Labels(void)
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const PAUSE_PHASE phase)
 {
-    Input_Reset(m_Pause.input, sample);
+    Input_Reset(sample);
     Wait_Delay(&m_Pause.wait, 1);
     m_Pause.phase = phase;
 }
 
-void Pause_Begin(const PAUSE_ASSETS *const assets, INPUT_FRAME *const input)
+void Pause_Begin(const PAUSE_ASSETS *const assets)
 {
-    ASSERT(m_Pause.input == nullptr);
+    ASSERT(m_Pause.assets == nullptr);
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.assets = assets;
-    m_Pause.input = input;
 }
 
 PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
 {
-    ASSERT(m_Pause.input != nullptr);
+    ASSERT(m_Pause.assets != nullptr);
     while (true) {
         if (m_Pause.phase == PAUSE_COMPLETE) {
             return m_Pause.result;
@@ -67,9 +66,9 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
         }
         if (m_Pause.phase == PAUSE_INITIAL_RELEASE
             || m_Pause.phase == PAUSE_FINAL_RELEASE) {
-            if (m_Pause.input->actions != 0) {
-                Input_Reset(m_Pause.input, sample);
-                if (m_Pause.input->actions != 0) {
+            if (g_Input->actions != 0) {
+                Input_Reset(sample);
+                if (g_Input->actions != 0) {
                     Wait_Poll(&m_Pause.wait);
                     return PAUSE_WAIT;
                 }
@@ -88,16 +87,14 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
             M_Poll(sample, PAUSE_MENU_RELEASE);
             return PAUSE_WAIT;
         }
-        Input_Accumulate(m_Pause.input, sample);
+        Input_Accumulate(sample);
         if (m_Pause.phase == PAUSE_MENU_RELEASE) {
             M_Poll(
                 sample,
-                m_Pause.input->actions == 0 //
-                    ? PAUSE_MENU_PRESS
-                    : PAUSE_MENU_RELEASE);
+                g_Input->actions == 0 ? PAUSE_MENU_PRESS : PAUSE_MENU_RELEASE);
             return PAUSE_WAIT;
         }
-        const uint16_t keys = m_Pause.input->actions;
+        const uint16_t keys = g_Input->actions;
         if (keys == 0) {
             M_Poll(sample, PAUSE_MENU_PRESS);
             return PAUSE_WAIT;
@@ -133,7 +130,7 @@ static void M_SceneUpdate(void)
     if (!IS_OK(g_SceneRun.result)) {
         return;
     }
-    const PAUSE_RESULT result = Pause_Update(g_SceneRun.sample);
+    const PAUSE_RESULT result = Pause_Update(g_InputSample);
     if (result != PAUSE_WAIT) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumePause(result == PAUSE_QUIT);
@@ -142,7 +139,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Pause_Begin(&g_Assets->pause, &g_SceneRun.input);
+    Pause_Begin(&g_Assets->pause);
     M_SceneUpdate();
     return OK;
 }

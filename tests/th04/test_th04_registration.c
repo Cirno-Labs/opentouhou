@@ -7,6 +7,7 @@
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/random.h"
 #include "th04/saves.h"
 #include "th04/scene_run.h"
@@ -27,7 +28,6 @@ typedef struct {
     REGISTRATION_ASSETS assets;
     SESSION *session;
     TEXT_GLYPH gaiji[256];
-    INPUT_FRAME input;
     SCORE_FILE original;
     SCORE_FILE user;
     VFS *data;
@@ -193,7 +193,7 @@ static void M_Init(FIXTURE *const f)
 
 static void M_Begin(FIXTURE *const f)
 {
-    Registration_Begin(&f->assets, f->gaiji, &f->input);
+    Registration_Begin(&f->assets, f->gaiji);
     f->active = true;
 }
 
@@ -574,22 +574,25 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         f.session->options.turbo = false;
         f.session->shot = SHOT_B;
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+        Input_Clear();
         fake_Assets.registration = f.assets;
         memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));
         fake_Scene = (FAKE_SCENE) {};
         m_Fade = 0;
         INPUT_SAMPLE sample = { .shot = true };
-        g_SceneRun.sample = &sample;
+        Input_Store(&sample);
         CHECK(Result_Ignore(g_SceneRegistration.begin(SCENE_REGISTRATION)));
         for (unsigned edge = 0; edge < 124; edge++) {
             Wait_VSync();
             sample = (INPUT_SAMPLE) { .shot = edge < 120 };
+            Input_Store(&sample);
             g_SceneRegistration.update();
         }
         CHECK_EQ_INT(fake_Scene.notifies, 0);
         TestSession_Edit()->end_sequence = sequences[variant];
         Palette_SetTone(100);
         sample = (INPUT_SAMPLE) { .shot = true };
+        Input_Store(&sample);
         for (unsigned edge = 0; edge < 60 && fake_Scene.notifies == 0; edge++) {
             Wait_VSync();
             g_SceneRegistration.update();

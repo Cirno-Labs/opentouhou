@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "th04/display/palette.h"
+#include "th04/input.h"
 #include "th04/scenes/setup.h"
 
 static const TEXT_GLYPH m_Glyph = {
@@ -10,7 +11,6 @@ static const TEXT_GLYPH m_Glyph = {
 
 typedef struct {
     SETUP_ASSETS assets;
-    INPUT_FRAME input;
     unsigned edge;
 } FIXTURE;
 
@@ -50,7 +50,7 @@ static void M_Begin(FIXTURE *const f)
     Palette_Init();
     Wait_Init();
     Wait_Begin(0);
-    Setup_Begin(&f->assets, &f->input);
+    Setup_Begin(&f->assets);
 }
 
 static void M_End(FIXTURE *const f)
@@ -80,15 +80,15 @@ static SETUP_EVENTS M_Tick(FIXTURE *const f, const uint16_t keys)
     f->edge++;
     Wait_VSync();
     const SETUP_EVENTS events = Setup_Update(&sample);
-    const INPUT_FRAME latch = f->input;
+    const INPUT_FRAME latch = *g_Input;
     const PALETTE_STATE palette = *g_Palette;
     const uint16_t count = g_WaitClock->count1;
     const SETUP_EVENTS repeated = Setup_Update(&sample);
     CHECK_EQ_INT(repeated.complete, events.complete);
     CHECK_EQ_INT(repeated.bgm, events.bgm);
     CHECK_EQ_INT(repeated.sound_effects, events.sound_effects);
-    CHECK_EQ_INT(f->input.actions, latch.actions);
-    CHECK_EQ_INT(f->input.focus, latch.focus);
+    CHECK_EQ_INT(g_Input->actions, latch.actions);
+    CHECK_EQ_INT(g_Input->focus, latch.focus);
     CHECK_EQ_INT(g_WaitClock->count1, count);
     CHECK(memcmp(&palette, g_Palette, sizeof(palette)) == 0);
     return events;
@@ -174,19 +174,19 @@ TEST(held_input_requires_two_clear_samples_and_retains_press_through_delay)
     FIXTURE f;
     M_Begin(&f);
     M_Until(&f, 38, GAME_KEY_SHOT);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_SHOT);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_SHOT);
     M_Tick(&f, 0);
-    CHECK_EQ_INT(f.input.actions, 0);
+    CHECK_EQ_INT(g_Input->actions, 0);
     M_Tick(&f, GAME_KEY_UP);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_UP);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_UP);
     M_Tick(&f, 0);
     M_Tick(&f, 0);
     CHECK_EQ_INT(M_ChoicePixel(0), 15);
     CHECK_EQ_INT(M_ChoicePixel(2), 0);
     M_Tick(&f, GAME_KEY_OK | GAME_KEY_DOWN);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_OK | GAME_KEY_DOWN);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_OK | GAME_KEY_DOWN);
     M_Tick(&f, GAME_KEY_UP);
-    CHECK_EQ_INT(f.input.actions, GAME_KEY_OK | GAME_KEY_DOWN);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_OK | GAME_KEY_DOWN);
     M_Until(&f, 100, 0);
     CHECK_EQ_INT(M_ChoicePixel(0), 15);
     const SETUP_EVENTS pending = M_Tick(&f, GAME_KEY_SHOT | GAME_KEY_UP);

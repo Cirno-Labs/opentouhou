@@ -7,6 +7,7 @@
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene_run.h"
 
@@ -37,7 +38,6 @@ static const uint8_t m_Alphabet[51] = {
 static struct {
     const REGISTRATION_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
     REGISTRATION_PHASE phase;
@@ -148,8 +148,8 @@ static void M_Exit(void)
 
 static RESULT M_Edit(const INPUT_SAMPLE *const sample)
 {
-    Input_Accumulate(m_Registration.input, sample);
-    const uint16_t keys = m_Registration.input->actions;
+    Input_Accumulate(sample);
+    const uint16_t keys = g_Input->actions;
     if (m_Registration.input_lock == 0) {
         if ((keys & 15) != 0) {
             M_Alphabet(TEXT_WHITE);
@@ -227,7 +227,7 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
         }
         m_Registration.repeat = 0;
     }
-    Input_Reset(m_Registration.input, sample);
+    Input_Reset(sample);
     Wait_Delay(&m_Registration.wait, 1);
     return OK;
 }
@@ -300,7 +300,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                     }
                 }
                 M_Alphabet(TEXT_GREEN | TEXT_REVERSE);
-                Input_Reset(m_Registration.input, sample);
+                Input_Reset(sample);
                 m_Registration.input_lock = 1;
                 m_Registration.phase = REGISTRATION_EDIT;
             }
@@ -313,7 +313,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case REGISTRATION_RELEASE_POLL:
         case REGISTRATION_PRESS_POLL:
-            Input_Reset(m_Registration.input, sample);
+            Input_Reset(sample);
             m_Registration.phase =
                 m_Registration.phase == REGISTRATION_RELEASE_POLL
                 ? REGISTRATION_RELEASE_SENSE
@@ -321,14 +321,14 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Wait_Delay(&m_Registration.wait, 1);
             return OK;
         case REGISTRATION_RELEASE_SENSE:
-            Input_Accumulate(m_Registration.input, sample);
-            m_Registration.phase = m_Registration.input->actions == 0
+            Input_Accumulate(sample);
+            m_Registration.phase = g_Input->actions == 0
                 ? REGISTRATION_PRESS_POLL
                 : REGISTRATION_RELEASE_POLL;
             break;
         case REGISTRATION_PRESS_SENSE:
-            Input_Accumulate(m_Registration.input, sample);
-            if (m_Registration.input->actions == 0) {
+            Input_Accumulate(sample);
+            if (g_Input->actions == 0) {
                 m_Registration.phase = REGISTRATION_PRESS_POLL;
             } else {
                 M_Exit();
@@ -347,8 +347,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 void Registration_Begin(
-    const REGISTRATION_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    INPUT_FRAME *const input)
+    const REGISTRATION_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Registration.assets == nullptr);
@@ -356,7 +355,6 @@ void Registration_Begin(
     memset(&m_Registration, 0, sizeof(m_Registration));
     m_Registration.assets = assets;
     m_Registration.gaiji = gaiji;
-    m_Registration.input = input;
     m_Registration.place = HIGH_SCORES_NO_ENTRY;
     m_Registration.rank =
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank;
@@ -385,7 +383,7 @@ static void M_SceneUpdate(void)
         return;
     }
     bool complete;
-    if (!SceneRun_Check(Registration_Update(g_SceneRun.sample, &complete))
+    if (!SceneRun_Check(Registration_Update(g_InputSample, &complete))
         || !complete) {
         return;
     }
@@ -403,8 +401,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Registration_Begin(
-        &g_Assets->registration, g_Assets->opening.gaiji, &g_SceneRun.input);
+    Registration_Begin(&g_Assets->registration, g_Assets->opening.gaiji);
     M_SceneUpdate();
     return OK;
 }

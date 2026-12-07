@@ -8,6 +8,7 @@
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
 #include "th04/hud.h"
+#include "th04/input.h"
 #include "th04/items.h"
 #include "th04/performance.h"
 #include "th04/saves.h"
@@ -21,7 +22,6 @@ typedef struct {
     GAME_OVER_ASSETS assets;
     HUD_ASSETS hud;
     SESSION *session;
-    INPUT_FRAME input;
 } FIXTURE;
 
 static const TEXT_GLYPH m_Spaces[2] = {
@@ -119,7 +119,7 @@ static void M_Prepare(FIXTURE *const f)
 static void M_Init(FIXTURE *const f)
 {
     M_Prepare(f);
-    GameOver_Begin(&f->assets, &f->input);
+    GameOver_Begin(&f->assets);
 }
 
 static void M_Release(void)
@@ -247,14 +247,14 @@ TEST(stage_six_returns_bad_ending_before_any_draw_or_wait)
     Palette_SetTone(37);
     const TEXT_DISPLAY text = *g_Text;
     const WAIT_CLOCK clock = *g_WaitClock;
-    const INPUT_FRAME input = f.input;
+    const INPUT_FRAME input = *g_Input;
     const INPUT_SAMPLE sample = { .shot = true };
     GAME_OVER_RESULT result;
     CHECK(Result_Ignore(GameOver_Update(&sample, &result)));
     CHECK_EQ_INT(result, GAME_OVER_BAD_ENDING);
     CHECK_EQ_INT(memcmp(g_Text, &text, sizeof(text)), 0);
     CHECK_EQ_INT(memcmp(g_WaitClock, &clock, sizeof(clock)), 0);
-    CHECK_EQ_INT(memcmp(&f.input, &input, sizeof(input)), 0);
+    CHECK_EQ_INT(memcmp(g_Input, &input, sizeof(input)), 0);
     CHECK_EQ_INT(g_Palette->tone, 37);
     CHECK_EQ_INT(m_Saves, 0);
     CHECK_EQ_INT(m_Fades, 0);
@@ -275,10 +275,11 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
             f.session->stage = STAGE_SIX;
         }
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+        Input_Clear();
         fake_Assets.game_over = f.assets;
         fake_Scene = (FAKE_SCENE) {};
         INPUT_SAMPLE sample = { .shot = true };
-        g_SceneRun.sample = &sample;
+        Input_Store(&sample);
         CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_GAMEPLAY)));
         CHECK(g_SceneRun.game_over_started);
         for (unsigned edge = 0; edge < 1500 && fake_Scene.notifies == 0;
@@ -289,6 +290,7 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
                 .shot = pressed && variant != 1,
                 .cancel = pressed && variant == 1,
             };
+            Input_Store(&sample);
             g_SceneGameOver.update();
         }
         CHECK(IS_OK(g_SceneRun.result));

@@ -6,6 +6,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene_run.h"
 
@@ -34,7 +35,6 @@ static const CLIP m_Screen = {
 static struct {
     const SELECTION_ASSETS *assets;
     const SPRITE_BANK *portraits;
-    INPUT_FRAME *input;
     PALETTE_FADE fade;
     WAIT wait;
     SELECTION_PHASE phase;
@@ -230,8 +230,8 @@ static void M_Actions(void)
 
 static void M_Poll(const INPUT_SAMPLE *const sample)
 {
-    Input_Reset(m_Selection.input, sample);
-    m_Selection.keys = m_Selection.input->actions;
+    Input_Reset(sample);
+    m_Selection.keys = g_Input->actions;
     if (m_Selection.previous != 0) {
         if (m_Selection.keys == 0) {
             m_Selection.previous = 0;
@@ -270,7 +270,7 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
 
 void Selection_Begin(
     const SELECTION_ASSETS *const assets, const SPRITE_BANK *const portraits,
-    INPUT_FRAME *const input, const uint8_t cleared[2][5])
+    const uint8_t cleared[2][5])
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Selection.assets == nullptr);
@@ -282,7 +282,6 @@ void Selection_Begin(
     memset(&m_Selection, 0, sizeof(m_Selection));
     m_Selection.assets = assets;
     m_Selection.portraits = portraits;
-    m_Selection.input = input;
     m_Selection.previous = 9;
     memcpy(m_Selection.cleared, cleared, sizeof(m_Selection.cleared));
     for (size_t character = 0; character < 2; character++) {
@@ -367,7 +366,7 @@ static void M_SceneUpdate(void)
     if (!IS_OK(g_SceneRun.result)) {
         return;
     }
-    const SELECTION_EVENTS result = Selection_Update(g_SceneRun.sample);
+    const SELECTION_EVENTS result = Selection_Update(g_InputSample);
     if (result.complete) {
         Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
     }
@@ -377,7 +376,7 @@ static RESULT M_SceneBegin(const SCENE from)
 {
     Selection_Begin(
         &g_Assets->selection, &g_Assets->opening.menu.picture,
-        &g_SceneRun.input, g_HighScores->cleared);
+        g_HighScores->cleared);
     M_SceneUpdate();
     return OK;
 }

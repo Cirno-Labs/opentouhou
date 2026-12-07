@@ -9,6 +9,7 @@
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
@@ -23,7 +24,6 @@
 static VFS *m_Files;
 static TEXT_FONT m_Font;
 static TEST_ALLOCATOR m_Memory;
-static INPUT_FRAME m_Input;
 static SESSION *m_Session;
 static TEXT_GLYPH m_Gaiji[256];
 static AUDIO m_Audio;
@@ -189,7 +189,7 @@ static void M_Init(void)
     m_Fade = 0;
     m_Measure = 0;
     m_FailSong = m_ShortCommentary = false;
-    memset(&m_Input, 0, sizeof(m_Input));
+    Input_Clear();
     memset(&m_Audio, 0, sizeof(m_Audio));
     memset(m_Gaiji, 0, sizeof(m_Gaiji));
     m_Gaiji[128].rows[0] = 0x8000;
@@ -233,7 +233,7 @@ static void M_Cutscene(CUTSCENE_ASSETS *const assets)
     CHECK(Result_Log(
         CutsceneAssets_Load(m_Files, &m_Font, &m_Memory.allocator, assets),
         LOG_LEVEL_ERROR));
-    Cutscene_Begin(assets, m_Gaiji, &m_Input);
+    Cutscene_Begin(assets, m_Gaiji);
 }
 
 TEST(cutscene_uses_fixed_quarter_stride_and_owned_row400_scratch)
@@ -439,7 +439,7 @@ TEST(verdict_publishes_completion_only_during_drawing)
     CHECK(Result_Ignore(
         VerdictAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &assets)));
     m_Session->score[7] = 255;
-    Verdict_Begin(&assets, m_Gaiji, &m_Input);
+    Verdict_Begin(&assets, m_Gaiji);
     CHECK_EQ_INT(m_Session->statistics.stage_frames, 0);
     const unsigned opens = m_Opens;
     const INPUT_SAMPLE empty = {};
@@ -473,7 +473,7 @@ TEST(congratulations_uses_extra_sequence_and_requires_release_then_press)
     m_Session->end_sequence = END_SEQUENCE_EXTRA;
     m_Session->stage = STAGE_ONE;
     m_Session->character = CHARACTER_MARISA;
-    Congratulations_Begin(&assets, &m_Input);
+    Congratulations_Begin(&assets);
     const INPUT_SAMPLE pressed = { .shot = true };
     CHECK(!Congratulations_Update(&pressed));
     CHECK_EQ_INT(g_Video->pages[0][0], 10);
@@ -536,7 +536,10 @@ TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
 static void M_SceneRun(const INPUT_SAMPLE *const sample)
 {
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
-    g_SceneRun.sample = sample;
+    Input_Clear();
+    if (sample != nullptr) {
+        Input_Store(sample);
+    }
     memcpy(fake_Assets.opening.gaiji, m_Gaiji, sizeof(m_Gaiji));
     fake_Scene = (FAKE_SCENE) {};
 }
@@ -545,7 +548,9 @@ static void M_SceneUpdate(
     const SCENE_STRATEGY *const scene, const INPUT_SAMPLE *const sample)
 {
     Wait_VSync();
-    g_SceneRun.sample = sample;
+    if (sample != nullptr) {
+        Input_Store(sample);
+    }
     scene->update();
 }
 

@@ -53,6 +53,25 @@ typedef struct {
 
 extern const INPUT_SCHEMA g_InputSchema;
 
+// Holds the latch as Input_Reset, Input_Accumulate and Input_Set left it.
+extern const INPUT_FRAME *const g_Input;
+
+// Holds the sample that the current tick runs with.
+extern const INPUT_SAMPLE *const g_InputSample;
+
 INPUT_FRAME Input_Sense(const INPUT_SAMPLE *sample);
-void Input_Reset(INPUT_FRAME *latch, const INPUT_SAMPLE *sample);
-void Input_Accumulate(INPUT_FRAME *latch, const INPUT_SAMPLE *sample);
+
+// Stores the sample of this tick, which the scenes read through
+// g_InputSample.
+void Input_Store(const INPUT_SAMPLE *sample);
+
+void Input_Reset(const INPUT_SAMPLE *sample);
+void Input_Accumulate(const INPUT_SAMPLE *sample);
+
+// Replaces the latch with frame, as a demo does.
+void Input_Set(INPUT_FRAME frame);
+
+// Clears the latch. Each original executable has fresh key_det/shiftkey
+// BSS: pushed calls share the latch, and only a process replacement
+// clears it before startup.
+void Input_Clear(void);

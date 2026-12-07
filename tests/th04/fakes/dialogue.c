@@ -4,10 +4,10 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "th04/assets/state.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 
 static DIALOGUE_DATA m_Data;
-static INPUT_FRAME *m_Input;
 static const DIALOGUE_SCRIPT *m_Script;
 static unsigned m_Starts;
 static bool m_Active;
@@ -19,7 +19,6 @@ static bool m_FailUpdate;
 void FakeDialogue_Reset(void)
 {
     CHECK(!m_Active);
-    m_Input = nullptr;
     m_Script = nullptr;
     m_Starts = 0;
     m_Showing = m_Complete = m_FailLoad = m_FailUpdate = false;
@@ -38,7 +37,7 @@ void FakeDialogue_FailUpdate(const bool fail)
 void FakeDialogue_Complete(const INPUT_FRAME input)
 {
     CHECK(m_Active && m_Showing);
-    *m_Input = input;
+    Input_Set(input);
     m_Complete = true;
 }
 
@@ -103,11 +102,10 @@ void DialogueAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void Dialogue_Begin(const DIALOGUE_ASSETS *assets, INPUT_FRAME *const input)
+void Dialogue_Begin(const DIALOGUE_ASSETS *assets)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());
     CHECK(FakeFonts_IsLoaded());
-    m_Input = input;
     m_Active = true;
 }
 
@@ -146,8 +144,7 @@ static void M_SceneUpdate(void)
         return;
     }
     bool complete;
-    if (SceneRun_Check(Dialogue_Update(g_SceneRun.sample, &complete))
-        && complete) {
+    if (SceneRun_Check(Dialogue_Update(g_InputSample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumeDialogue();
     }

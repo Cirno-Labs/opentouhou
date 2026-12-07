@@ -7,6 +7,7 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
+#include "th04/input.h"
 #include "th04/player.h"
 #include "th04/random.h"
 #include "th04/saves.h"
@@ -43,7 +44,6 @@ void Scene_Notify(const SCENE_EVENT event)
 
 static GAMEPLAY_ASSETS m_Assets;
 static SESSION *m_Session;
-static INPUT_FRAME m_Input;
 static uint8_t m_Patterns[100 * 640];
 static SPRITE_PIXEL m_Pixels[384 * 274];
 static uint8_t m_Tiles[256];
@@ -185,7 +185,7 @@ static void M_Init(void)
     m_AudioBegins = m_AudioEnds = m_SaveBegins = m_SaveEnds = m_Songs = 0;
     m_FailScore = false;
     m_ExpectedSong = "ST00";
-    memset(&m_Input, 0, sizeof(m_Input));
+    Input_Clear();
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
     Session_Init(&settings);
     m_Session = TestSession_Edit();
@@ -240,13 +240,13 @@ TEST(failed_begin_releases_only_acquired_processes)
     M_Init();
     m_Session->program = PROGRAM_OPENING;
     const WAIT_CLOCK before = *g_WaitClock;
-    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets)));
     Gameplay_End();
     CHECK_EQ_INT(memcmp(&before, g_WaitClock, sizeof(before)), 0);
     CHECK_EQ_INT(m_AudioBegins, 0);
     m_Session->program = PROGRAM_MAIN;
     m_FailScore = true;
-    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets)));
     M_Edge();
     const uint16_t count = g_WaitClock->count2;
     M_End();
@@ -260,7 +260,7 @@ TEST(unsupported_later_demo_context_fails_before_actor_initialization)
     m_Session->demo = 1;
     m_Session->demo_stage = STAGE_EXTRA;
     memset(&m_Assets, 0, sizeof(m_Assets));
-    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets)));
     CHECK_EQ_INT(m_Session->stage, STAGE_EXTRA);
     CHECK_EQ_INT(g_Random->seed, 318);
     M_End();
@@ -284,7 +284,7 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
             m_Session = TestSession_Edit();
             Session_BeginExtra(CHARACTER_REIMU, SHOT_A);
         }
-        CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
+        CHECK(Result_Ignore(Gameplay_Begin(&m_Assets)));
         for (size_t i = 0; target == STAGE_SIX && i < 5; i++) {
             Session_AdvanceStage();
         }
@@ -303,7 +303,7 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
         CHECK(Gameplay_GetPatterns()[144].bank == nullptr);
         CHECK_EQ_INT(Boss_GetPhase(), 0);
         Background_SetSpeed(0);
-        m_Input.actions = 0;
+        Input_Set((INPUT_FRAME) { .focus = g_Input->focus });
         M_ResumePause(false);
         const INPUT_SAMPLE released = {};
         for (size_t i = 0; i < 10; i++) {
@@ -356,7 +356,7 @@ TEST(
     }
     Video_ScrollUp(123);
     Video_ShowPage(1);
-    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets)));
     CHECK_EQ_INT(g_Video->scroll, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(m_Session->lives, 3);
@@ -411,7 +411,7 @@ TEST(
 TEST(natural_death_yields_and_continue_resumes_after_player)
 {
     M_Init();
-    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets)));
     const INPUT_SAMPLE pause = { .cancel = true };
     GAMEPLAY_EVENTS events = M_Update(&pause);
     for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {
@@ -419,7 +419,7 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
         events = M_Update(&pause);
     }
     CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
-    m_Input.actions = 0;
+    Input_Set((INPUT_FRAME) { .focus = g_Input->focus });
     M_ResumePause(false);
     Player_SetInvincibility(0);
     Player_MarkHit();
@@ -446,7 +446,7 @@ TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
 {
     M_Init();
     m_Session->shot = SHOT_B;
-    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets)));
     const INPUT_SAMPLE pause = { .cancel = true };
     GAMEPLAY_EVENTS events = M_Update(&pause);
     for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {
@@ -454,7 +454,7 @@ TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
         events = M_Update(&pause);
     }
     CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
-    m_Input.actions = 0;
+    Input_Set((INPUT_FRAME) { .focus = g_Input->focus });
     M_ResumePause(false);
     SHOT_TAIL_VALUES tail = {
         .mask_color = 7,

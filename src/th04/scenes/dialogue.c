@@ -9,6 +9,7 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
+#include "th04/input.h"
 #include "th04/scene_run.h"
 #include "th04/transition.h"
 
@@ -53,7 +54,6 @@ static struct {
     const DIALOGUE_SCRIPT *script;
     const DIALOGUE_COMMAND *command;
     const SPRITE_BANK *boss_faces;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
     DIALOGUE_PHASE phase;
@@ -103,7 +103,7 @@ static void M_Boxes(void)
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const DIALOGUE_PHASE phase)
 {
-    Input_Reset(m_Dialogue.input, sample);
+    Input_Reset(sample);
     Wait_Delay(&m_Dialogue.wait, 1);
     m_Dialogue.phase = phase;
 }
@@ -193,7 +193,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     const DIALOGUE_COMMAND *const command =
         &m_Dialogue.script->commands[m_Dialogue.cursor];
     if (command->poll) {
-        Input_Reset(m_Dialogue.input, sample);
+        Input_Reset(sample);
     }
     m_Dialogue.cursor++;
     m_Dialogue.command = command;
@@ -225,7 +225,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         Text_PutText(
             m_Dialogue.x / 8, m_Dialogue.y / 16, &command->text, TEXT_WHITE);
         m_Dialogue.x = Math16_Wrap(m_Dialogue.x + 16);
-        if (m_Dialogue.input->actions == 0) {
+        if (g_Input->actions == 0) {
             Wait_Delay(&m_Dialogue.wait, 2);
             m_Dialogue.phase = DIALOGUE_TEXT_WAIT;
         }
@@ -357,8 +357,8 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case DIALOGUE_RELEASE:
         case DIALOGUE_PRESS: {
-            Input_Accumulate(m_Dialogue.input, sample);
-            const bool pressed = m_Dialogue.input->actions != 0;
+            Input_Accumulate(sample);
+            const bool pressed = g_Input->actions != 0;
             if (m_Dialogue.phase == DIALOGUE_RELEASE) {
                 if (pressed) {
                     M_Poll(sample, DIALOGUE_RELEASE);
@@ -409,13 +409,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void Dialogue_Begin(
-    const DIALOGUE_ASSETS *const assets, INPUT_FRAME *const input)
+void Dialogue_Begin(const DIALOGUE_ASSETS *const assets)
 {
     ASSERT(m_Dialogue.assets == nullptr && assets->data != nullptr);
     memset(&m_Dialogue, 0, sizeof(m_Dialogue));
     m_Dialogue.assets = assets;
-    m_Dialogue.input = input;
 }
 
 void Dialogue_Start(const DIALOGUE_SCRIPT *const script)
@@ -471,8 +469,7 @@ static void M_SceneUpdate(void)
         return;
     }
     bool complete;
-    if (SceneRun_Check(Dialogue_Update(g_SceneRun.sample, &complete))
-        && complete) {
+    if (SceneRun_Check(Dialogue_Update(g_InputSample, &complete)) && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumeDialogue();
     }

@@ -4,6 +4,7 @@
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scene_run.h"
@@ -30,7 +31,6 @@ typedef enum {
 
 static struct {
     const OPENING_ASSETS *assets;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE demo_fade;
     OPENING_PHASE phase;
@@ -52,7 +52,7 @@ static RESULT M_StartSound(void)
     m_Opening.audio_started = true;
     if (!g_Session->logo_shown) {
         m_Opening.phase = OPENING_LOGO;
-        MUST(Logo_Begin(&m_Opening.assets->logo, m_Opening.input));
+        MUST(Logo_Begin(&m_Opening.assets->logo));
     } else {
         M_Title();
     }
@@ -69,7 +69,7 @@ static void M_ActivateBank(const BFNT *const bank)
 static RESULT M_Menu(void)
 {
     MAIN_MENU_EVENTS events;
-    const RESULT result = MainMenu_Update(m_Opening.input->actions, &events);
+    const RESULT result = MainMenu_Update(g_Input->actions, &events);
     g_Settings = g_Session->options;
     MUST(result);
     if (events.action != MAIN_MENU_NONE) {
@@ -94,7 +94,7 @@ static RESULT M_Menu(void)
         }
         // A scene that closes at once leaves the opening on top again.
         if (!Scene_IsOpen(m_Opening.foreign)) {
-            MainMenu_Return(m_Opening.input->actions);
+            MainMenu_Return(g_Input->actions);
             return M_Menu();
         }
         return OK;
@@ -105,9 +105,8 @@ static RESULT M_Menu(void)
         m_Opening.phase = OPENING_DEMO_FADE;
         return OK;
     }
-    m_Opening.idle = m_Opening.input->actions == 0
-        ? Math16_Wrap((int32_t)m_Opening.idle + 1)
-        : 0;
+    m_Opening.idle =
+        g_Input->actions == 0 ? Math16_Wrap((int32_t)m_Opening.idle + 1) : 0;
     Session_AdvanceMenuSeed();
     m_Opening.quit = events.quit;
     Wait_Delay(&m_Opening.wait, 1);
@@ -166,7 +165,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         }
         case OPENING_MENU:
-            Input_Reset(m_Opening.input, sample);
+            Input_Reset(sample);
             return M_Menu();
         case OPENING_WAIT:
             if (!Wait_IsReady(&m_Opening.wait)) {
@@ -182,7 +181,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (Scene_IsOpen(m_Opening.foreign)) {
                 return OK;
             }
-            MainMenu_Return(m_Opening.input->actions);
+            MainMenu_Return(g_Input->actions);
             return M_Menu();
         case OPENING_DEMO_FADE:
             if (Palette_UpdateFade(&m_Opening.demo_fade)) {
@@ -201,8 +200,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-RESULT Opening_Begin(
-    const OPENING_ASSETS *const assets, INPUT_FRAME *const input)
+RESULT Opening_Begin(const OPENING_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Opening.assets == nullptr && session->program == PROGRAM_OPENING);
@@ -212,12 +210,11 @@ RESULT Opening_Begin(
     ASSERT(session->logo_shown || assets->logo.picture.pixels != nullptr);
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.assets = assets;
-    m_Opening.input = input;
     Saves_BeginProcess(PROGRAM_OPENING);
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font, assets->gaiji);
     if (!session->options.setup_complete) {
-        Setup_Begin(&assets->setup, input);
+        Setup_Begin(&assets->setup);
         m_Opening.phase = OPENING_SETUP;
     } else {
         const RESULT result = M_StartSound();
@@ -261,23 +258,23 @@ void Opening_End(void)
 static void M_SceneUpdate(void)
 {
     if (IS_OK(g_SceneRun.result)) {
-        SceneRun_Check(Opening_Update(g_SceneRun.sample));
+        SceneRun_Check(Opening_Update(g_InputSample));
     }
 }
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    SceneRun_ClearInput();
+    Input_Clear();
     if (from != SCENE_NONE) {
         Ending_ReturnToOpening(from);
     }
     g_SceneRun.opening_started = true;
-    if (!SceneRun_Check(Opening_Begin(&g_Assets->opening, &g_SceneRun.input))) {
+    if (!SceneRun_Check(Opening_Begin(&g_Assets->opening))) {
         return OK;
     }
     MusicRoom_BeginProcess();
     g_SceneRun.music_process_started = true;
-    if (g_SceneRun.sample != nullptr) {
+    if (from != SCENE_NONE) {
         M_SceneUpdate();
     }
     return OK;

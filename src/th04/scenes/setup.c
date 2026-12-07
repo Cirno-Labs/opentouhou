@@ -4,6 +4,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 
 #include "core/base/assert.h"
 
@@ -36,7 +37,6 @@ static const WINDOW m_Help = { 192, 128, 25, 10 };
 
 static struct {
     const SETUP_ASSETS *assets;
-    INPUT_FRAME *input;
     PALETTE_FADE fade;
     WAIT wait;
     SETUP_PHASE phase;
@@ -161,13 +161,13 @@ static void M_InputWait(
     const SETUP_PHASE phase, const INPUT_SAMPLE *const sample)
 {
     m_Setup.phase = phase;
-    Input_Reset(m_Setup.input, sample);
+    Input_Reset(sample);
     Wait_Delay(&m_Setup.wait, 1);
 }
 
 static void M_Controls(const INPUT_SAMPLE *const sample)
 {
-    const uint16_t keys = m_Setup.input->actions;
+    const uint16_t keys = g_Input->actions;
     if ((keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
         m_Setup.phase = SETUP_HELP_ROLL;
         m_Setup.row = 1;
@@ -191,12 +191,11 @@ static void M_Controls(const INPUT_SAMPLE *const sample)
     M_InputWait(SETUP_RELEASE, sample);
 }
 
-void Setup_Begin(const SETUP_ASSETS *const assets, INPUT_FRAME *const input)
+void Setup_Begin(const SETUP_ASSETS *const assets)
 {
     ASSERT(m_Setup.assets == nullptr);
     memset(&m_Setup, 0, sizeof(m_Setup));
     m_Setup.assets = assets;
-    m_Setup.input = input;
     m_Setup.bgm = 2;
     m_Setup.sound_effects = 1;
     Palette_SetTone(0);
@@ -251,12 +250,12 @@ SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
             break;
         case SETUP_RELEASE:
         case SETUP_PRESS: {
-            Input_Accumulate(m_Setup.input, sample);
+            Input_Accumulate(sample);
             if (m_Setup.phase == SETUP_RELEASE) {
                 M_InputWait(
-                    m_Setup.input->actions == 0 ? SETUP_PRESS : SETUP_RELEASE,
+                    g_Input->actions == 0 ? SETUP_PRESS : SETUP_RELEASE,
                     sample);
-            } else if (m_Setup.input->actions == 0) {
+            } else if (g_Input->actions == 0) {
                 M_InputWait(SETUP_PRESS, sample);
             } else {
                 m_Setup.phase = SETUP_POST_PRESS;

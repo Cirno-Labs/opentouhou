@@ -8,9 +8,9 @@
 #include "th04/scenes/title.h"
 
 // Starts OP's score process and text binding. Starts sound after setup.
-// Borrows assets and the shared input latch until End.
+// Borrows assets until End.
 // Requires initialized application audio, scores, video and text RAM.
-RESULT Opening_Begin(const OPENING_ASSETS *assets, INPUT_FRAME *input);
+RESULT Opening_Begin(const OPENING_ASSETS *assets);
 
 // Drains ready work at the last serviced sound/VSync time. Samples only at
 // original input requests. Holds while a scene is pushed over it, and

@@ -6,6 +6,7 @@
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
 #include "th04/hud.h"
+#include "th04/input.h"
 #include "th04/items.h"
 #include "th04/saves.h"
 #include "th04/scene_run.h"
@@ -48,7 +49,6 @@ static const uint8_t m_Credit[] = { 0xac, 0xbb, 0xae, 0xad, 0xb2, 0xbd };
 
 static struct {
     const GAME_OVER_ASSETS *assets;
-    INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
     GAME_OVER_PHASE phase;
@@ -217,33 +217,33 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             return OK;
         case GAME_OVER_RELEASE_POLL:
         case GAME_OVER_PRESS_POLL:
-            Input_Reset(m_GameOver.input, sample);
+            Input_Reset(sample);
             m_GameOver.phase = m_GameOver.phase == GAME_OVER_RELEASE_POLL
                 ? GAME_OVER_RELEASE_SENSE
                 : GAME_OVER_PRESS_SENSE;
             M_Delay();
             return OK;
         case GAME_OVER_RELEASE_SENSE:
-            Input_Accumulate(m_GameOver.input, sample);
-            m_GameOver.phase = m_GameOver.input->actions == 0
+            Input_Accumulate(sample);
+            m_GameOver.phase = g_Input->actions == 0 //
                 ? GAME_OVER_PRESS_POLL
                 : GAME_OVER_RELEASE_POLL;
             break;
         case GAME_OVER_PRESS_SENSE:
-            Input_Accumulate(m_GameOver.input, sample);
-            if (m_GameOver.input->actions == 0) {
+            Input_Accumulate(sample);
+            if (g_Input->actions == 0) {
                 m_GameOver.phase = GAME_OVER_PRESS_POLL;
             } else {
                 Transition_ClearText();
                 M_Menu();
                 if (m_GameOver.phase == GAME_OVER_MENU) {
-                    Input_Reset(m_GameOver.input, sample);
+                    Input_Reset(sample);
                 }
             }
             break;
         case GAME_OVER_MENU: {
-            Input_Accumulate(m_GameOver.input, sample);
-            const uint16_t keys = m_GameOver.input->actions;
+            Input_Accumulate(sample);
+            const uint16_t keys = g_Input->actions;
             bool confirmed = false;
             if (m_GameOver.previous_input == 0) {
                 m_GameOver.previous_input = keys;
@@ -266,7 +266,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 }
                 M_FinalOut();
             } else {
-                Input_Reset(m_GameOver.input, sample);
+                Input_Reset(sample);
                 M_Delay();
                 return OK;
             }
@@ -285,14 +285,12 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void GameOver_Begin(
-    const GAME_OVER_ASSETS *const assets, INPUT_FRAME *const input)
+void GameOver_Begin(const GAME_OVER_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_GameOver.assets == nullptr && session->program == PROGRAM_MAIN);
     memset(&m_GameOver, 0, sizeof(m_GameOver));
     m_GameOver.assets = assets;
-    m_GameOver.input = input;
 }
 
 RESULT GameOver_Update(
@@ -318,7 +316,7 @@ static void M_SceneUpdate(void)
         return;
     }
     GAME_OVER_RESULT result;
-    if (!SceneRun_Check(GameOver_Update(g_SceneRun.sample, &result))) {
+    if (!SceneRun_Check(GameOver_Update(g_InputSample, &result))) {
         return;
     }
     if (result == GAME_OVER_CONTINUE) {
@@ -335,7 +333,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     g_SceneRun.game_over_started = true;
-    GameOver_Begin(&g_Assets->game_over, &g_SceneRun.input);
+    GameOver_Begin(&g_Assets->game_over);
     M_SceneUpdate();
     return OK;
 }

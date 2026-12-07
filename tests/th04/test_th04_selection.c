@@ -5,6 +5,7 @@
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene_run.h"
 #include "th04/scenes/selection.h"
@@ -13,7 +14,6 @@ typedef struct {
     SELECTION_ASSETS assets;
     SPRITE_BANK portraits;
     SESSION *session;
-    INPUT_FRAME input;
     uint8_t cleared[2][5];
 } FIXTURE;
 
@@ -89,7 +89,7 @@ static void M_Init(FIXTURE *const f)
 static void M_Begin(FIXTURE *const f, const bool extra)
 {
     Session_PrepareSelection(extra);
-    Selection_Begin(&f->assets, &f->portraits, &f->input, f->cleared);
+    Selection_Begin(&f->assets, &f->portraits, f->cleared);
 }
 
 static SELECTION_EVENTS M_Step(
@@ -301,13 +301,12 @@ TEST(clear_mark_keeps_normal_weight_and_shot_titles_keep_bold_weight)
 
 static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
 {
-    g_SceneRun.sample = &sample;
+    Input_Store(&sample);
     g_SceneSelection.update();
     for (unsigned i = 0; i < edges; i++) {
         Wait_VSync();
         g_SceneSelection.update();
     }
-    g_SceneRun.sample = nullptr;
 }
 
 TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
@@ -316,12 +315,13 @@ TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
         FIXTURE f;
         M_Init(&f);
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
+        Input_Clear();
         Session_PrepareSelection(false);
         fake_Assets.selection = f.assets;
         fake_Assets.opening.menu.picture = f.portraits;
         fake_Scene = (FAKE_SCENE) {};
         const INPUT_SAMPLE clear = {};
-        g_SceneRun.sample = &clear;
+        Input_Store(&clear);
         CHECK(Result_Ignore(g_SceneSelection.begin(SCENE_OPENING)));
         M_SceneStep(20, (INPUT_SAMPLE) {});
         if (cancel != 0) {
@@ -333,7 +333,7 @@ TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
             M_SceneStep(1, (INPUT_SAMPLE) { .ok = true });
             M_SceneStep(20, (INPUT_SAMPLE) {});
             M_SceneStep(1, (INPUT_SAMPLE) { .ok = true });
-            CHECK(g_SceneRun.input.actions & GAME_KEY_OK);
+            CHECK(g_Input->actions & GAME_KEY_OK);
             M_SceneStep(18, (INPUT_SAMPLE) {});
         }
         CHECK_EQ_INT(fake_Scene.notifies, 1);
