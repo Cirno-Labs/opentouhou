@@ -16,6 +16,19 @@ static uint8_t M_Component(
     return (uint8_t)(((nibble ^ invert) * factor / 100) ^ invert);
 }
 
+static uint8_t M_LcdLevel(
+    const uint8_t *const color, const int32_t factor, const uint8_t invert)
+{
+    const uint8_t red = M_Component((color[0] >> 4) & invert, factor, invert);
+    const uint8_t green = M_Component(color[1] >> 4, factor, invert);
+    const uint8_t blue = M_Component(color[2] & invert, factor, invert);
+    const uint8_t maximum =
+        red > green ? (red > blue ? red : blue) : (green > blue ? green : blue);
+    const int32_t level =
+        (((2 * red + 4 * green + blue + maximum) * 3 / 20) + 1) / 2 - 2;
+    return level < 0 ? 0 : (uint8_t)level;
+}
+
 void Palette_GetDefaultColors(uint8_t colors[16][3])
 {
     for (uint8_t i = 0; i < 16; i++) {
@@ -49,11 +62,20 @@ void Palette_Show(void)
     const int32_t tone = CLAMP(m_Palette.tone, 0, 200);
     const uint8_t invert = tone > 100 ? 15 : 0;
     const int32_t factor = tone > 100 ? 200 - tone : tone;
+    const uint8_t polarity = m_Palette.output == PALETTE_LCD_NEGATIVE ? 255 : 0;
     for (uint8_t i = 0; i < 16; i++) {
+        const uint8_t *const color = m_Palette.colors[i];
+        if (m_Palette.output == PALETTE_ANALOG) {
+            m_SetDac(
+                i, M_Component(color[0] >> 4, factor, invert),
+                M_Component(color[1] >> 4, factor, invert),
+                M_Component(color[2] >> 4, factor, invert));
+            continue;
+        }
+        const uint8_t level = M_LcdLevel(color, factor, invert) ^ polarity;
         m_SetDac(
-            i, M_Component(m_Palette.colors[i][0] >> 4, factor, invert),
-            M_Component(m_Palette.colors[i][1] >> 4, factor, invert),
-            M_Component(m_Palette.colors[i][2] >> 4, factor, invert));
+            i, (level & 2) != 0 ? 15 : 0, (level & 4) != 0 ? 15 : 0,
+            (level & 1) != 0 ? 15 : 0);
     }
 }
 
@@ -71,9 +93,16 @@ void Palette_SetToneQuiet(const int16_t tone)
 void Palette_SetColor(
     const uint8_t index, const uint8_t r, const uint8_t g, const uint8_t b)
 {
+    ASSERT(index < 16);
     m_Palette.colors[index][0] = r;
     m_Palette.colors[index][1] = g;
     m_Palette.colors[index][2] = b;
+}
+
+void Palette_SetOutput(const PALETTE_OUTPUT output)
+{
+    ASSERT(output >= PALETTE_ANALOG && output <= PALETTE_LCD_NEGATIVE);
+    m_Palette.output = output;
 }
 
 void Palette_BeginFade(
