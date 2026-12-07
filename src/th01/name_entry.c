@@ -1,0 +1,435 @@
+#include "th01/name_entry.h"
+
+#include "th01/display/draw.h"
+#include "th01/display/video.h"
+#include "th01/high_scores.h"
+
+#include <string.h>
+
+typedef enum {
+    NAME_ENTRY_FADE_WAIT,
+    NAME_ENTRY_ENTRY_INPUT,
+    NAME_ENTRY_ENTRY_DELAY,
+    NAME_ENTRY_RELEASE,
+    NAME_ENTRY_DONE,
+} NAME_ENTRY_PHASE;
+
+typedef struct {
+    COLORS_FADE fade;
+    VSYNC_WAIT wait;
+    NAME_ENTRY_CONTEXT context;
+    NAME_ENTRY_PHASE phase;
+    int32_t difficulty;
+    int32_t place;
+    int32_t row;
+    int32_t column;
+    int32_t cursor;
+    int32_t inputs;
+    char slots[8][9];
+} NAME_ENTRY_STATE;
+
+static NAME_ENTRY_STATE m_NameEntry;
+
+static const NAME_ENTRY_ASSETS *m_Assets;
+
+static const char *const m_DifficultyLabels[] = {
+    "　イージー　",
+    "　ノーマル　",
+    "　ハード　　",
+    "ルナティック",
+};
+
+static const char *const m_Places[] = {
+    "　靈　神　", "太元帥明王", "　天　仙　", "　神　仙　", "　地　仙　",
+    "　人　仙　", "　仙　女　", "陰　陽　師", "靈　媒　師", "修　業　者",
+};
+
+static const char *const m_Symbols[] = {
+    "！", "？", "＃", "＆", "＊", "§", "☆",  "◆",  "∞",
+    "∴",  "♂",  "♀",  "…",  "“",  "”", "／", "．", "・",
+};
+
+static const char *const m_Headers[] = {
+    "　霊　位　",
+    "　　名　　前　　",
+    "　　得　　点　　",
+    "ステージ・ルート",
+};
+
+static const char m_Title[] = "東方靈異伝　強者の記録　";
+static const char m_Digits[][4] = {
+    "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
+};
+
+static void M_Utf8(const uint32_t code_point, char out[9])
+{
+    out[0] = (char)(0xe0 | (code_point >> 12));
+    out[1] = (char)(0x80 | ((code_point >> 6) & 0x3f));
+    out[2] = (char)(0x80 | (code_point & 0x3f));
+    out[3] = '\0';
+}
+
+static void M_Cell(const int32_t row, const int32_t column, char out[9])
+{
+    if (row < 4) {
+        M_Utf8(
+            (row < 2 ? 0xff41u : 0xff21u) + (uint32_t)((row % 2) * 18 + column),
+            out);
+    } else if (row == 4) {
+        strcpy(out, m_Symbols[column]);
+    } else if (column < 10) {
+        strcpy(out, m_Digits[column]);
+    } else {
+        strcpy(
+            out,
+            column == 10 //
+                ? "SP"
+                : column == 15 //
+                    ? "←"
+                    : column == 16 //
+                        ? "→"
+                        : "終");
+    }
+}
+
+static void M_TableText(
+    const char *const text, const int32_t left, const int32_t top,
+    const uint8_t color, const DRAW_TEXT_WEIGHT weight, const bool reverse,
+    const bool clear)
+{
+    const DRAW_TEXT_STYLE style = {
+        .weight = weight,
+        .reverse = reverse,
+        .clear_background = clear,
+    };
+    Draw_Text(&m_Assets->font, text, left, top, color, &style);
+}
+
+static void M_EntryScore(
+    const int32_t value, const int32_t digits, const int32_t left,
+    const int32_t top, const uint8_t color, const DRAW_TEXT_WEIGHT weight)
+{
+    char full[96] = "";
+    uint32_t divisor = 1;
+    for (int32_t i = 1; i < digits; i++) {
+        divisor *= 10;
+    }
+    bool put = false;
+    for (int32_t i = 0; i < digits; i++) {
+        const uint32_t digit = ((uint32_t)value / divisor) % 10;
+        put |= digit != 0;
+        strcat(full, put ? m_Digits[digit] : "　");
+        divisor /= 10;
+    }
+    M_TableText(full, left, top, color, weight, false, false);
+}
+
+static void M_Alphabet(
+    const int32_t row, const int32_t column, const bool selected)
+{
+    const int32_t left = 32 + column * 32;
+    const int32_t top = 240 + row * 24;
+    Video_RestoreRect16((GFX_RECT) { left, top, 32, 16 });
+    char text[9];
+    M_Cell(row, column, text);
+    M_TableText(
+        text, left, top, selected ? 3 : 7, DRAW_TEXT_BOLD, selected, false);
+}
+
+static void M_Name(void)
+{
+    const int32_t top = 64 + m_NameEntry.place * 16;
+    Video_RestoreRect16((GFX_RECT) { 144, top, 128, 16 });
+    for (int32_t i = 0; i < 8; i++) {
+        M_TableText(
+            m_NameEntry.slots[i], 144 + i * 16, top, 3, DRAW_TEXT_BOLD, false,
+            false);
+    }
+    M_TableText(
+        "＿", 144 + m_NameEntry.cursor * 16, top, 3, DRAW_TEXT_NORMAL, false,
+        false);
+}
+
+static void M_Initial(void)
+{
+    const bool gameover = m_NameEntry.context == NAME_ENTRY_GAMEOVER;
+    Video_AccessPage(1);
+    M_TableText(m_Title, 0, gameover ? 384 : 0, 7, DRAW_TEXT_BOLD, false, true);
+    M_TableText(
+        m_DifficultyLabels[m_NameEntry.difficulty], 192, gameover ? 384 : 0, 7,
+        DRAW_TEXT_BOLD, false, true);
+    Video_AccessPage(0);
+    Video_CopyDoubled(48, 0, 0, gameover ? 384 : 0, 288, 16);
+    if (gameover) {
+        Video_CopyRect(0, (GFX_RECT) { 0, 384, 288, 16 }, 1, 0, 384);
+    }
+    static const int32_t columns[] = { 32, 144, 352, 512 };
+    for (int32_t i = 0; i < 4; i++) {
+        M_TableText(
+            m_Headers[i], columns[i], 48, 3, DRAW_TEXT_BLACK, false, false);
+    }
+    for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
+        const HIGH_SCORE *const e =
+            &g_HighScores->lists[m_NameEntry.difficulty].entries[i];
+        const uint8_t color = i == m_NameEntry.place ? 3 : 7;
+        const int32_t top = 64 + i * 16;
+        M_TableText(m_Places[i], 32, top, color, DRAW_TEXT_BOLD, false, false);
+        M_TableText(
+            i == m_NameEntry.place ? "＿＿＿＿＿＿＿＿" : e->name, 144, top,
+            color, DRAW_TEXT_BOLD, false, false);
+        M_EntryScore(e->score, 7, 352, top, color, DRAW_TEXT_BLACK);
+        if (e->stage < 40) {
+            M_EntryScore(e->stage, 2, 528, top, color, DRAW_TEXT_BOLD);
+        } else if (
+            e->stage == SCORE_STAGE_MAKAI_CLEAR
+            || e->stage == SCORE_STAGE_JIGOKU_CLEAR) {
+            M_TableText(
+                e->stage == SCORE_STAGE_MAKAI_CLEAR ? "魔界" : "地獄", 528, top,
+                color, DRAW_TEXT_BOLD, false, false);
+        }
+        M_TableText("－", 560, top, color, DRAW_TEXT_BOLD, false, false);
+        M_TableText(e->route, 576, top, color, DRAW_TEXT_BOLD, false, false);
+    }
+    Input_ClearGame();
+    if (m_NameEntry.place == HIGH_SCORE_LIST_SIZE) {
+        Input_HoldConfirm();
+        m_NameEntry.phase = NAME_ENTRY_RELEASE;
+        return;
+    }
+    for (int32_t row = 0; row < 6; row++) {
+        for (int32_t col = 0; col < 18; col++) {
+            if (((row == 1 || row == 3) && col >= 8)
+                || (row == 5 && col > 10 && col < 15)) {
+                continue;
+            }
+            M_Alphabet(row, col, row == 0 && col == 0);
+        }
+    }
+    m_NameEntry.phase = NAME_ENTRY_ENTRY_INPUT;
+}
+
+static void M_Complete(void)
+{
+    HIGH_SCORE_LIST *const list =
+        &HighScores_Edit()->lists[m_NameEntry.difficulty];
+    HIGH_SCORE *const entry = &list->entries[m_NameEntry.place];
+    entry->name[0] = '\0';
+    for (int32_t i = 0; i < 8; i++) {
+        strcat(entry->name, m_NameEntry.slots[i]);
+    }
+    Input_Consume(INPUT_PRESS_OK);
+    HighScores_QueueSave(m_NameEntry.difficulty);
+    m_NameEntry.phase = NAME_ENTRY_DONE;
+}
+
+static bool M_Shot(const int32_t row, const int32_t column)
+{
+    const bool was_last = m_NameEntry.cursor == 7;
+    if (row == 5 && column >= 15) {
+        if (column == 17) {
+            return true;
+        }
+        if (column == 15 && m_NameEntry.cursor > 0) {
+            m_NameEntry.cursor--;
+        } else if (column == 16 && m_NameEntry.cursor < 7) {
+            m_NameEntry.cursor++;
+        }
+    } else {
+        if (row == 5 && column == 10) {
+            strcpy(m_NameEntry.slots[m_NameEntry.cursor], "　");
+        } else {
+            M_Cell(row, column, m_NameEntry.slots[m_NameEntry.cursor]);
+        }
+        if (m_NameEntry.cursor < 7) {
+            m_NameEntry.cursor++;
+        }
+    }
+    const bool jump = was_last && m_NameEntry.context == NAME_ENTRY_GAMEOVER
+        && !(row == 5 && column >= 15);
+    M_Name();
+    if (jump) {
+        M_Alphabet(m_NameEntry.row, m_NameEntry.column, false);
+        m_NameEntry.row = 5;
+        m_NameEntry.column = 17;
+        M_Alphabet(m_NameEntry.row, m_NameEntry.column, true);
+    }
+    return false;
+}
+
+bool NameEntry_OnInput(void)
+{
+    const int32_t old_row = m_NameEntry.row;
+    const int32_t old_column = m_NameEntry.column;
+    if (g_Input->up) {
+        m_NameEntry.row = m_NameEntry.row == 0 ? 5 : m_NameEntry.row - 1;
+        if ((m_NameEntry.row == 1 || m_NameEntry.row == 3)
+            && m_NameEntry.column >= 8) {
+            m_NameEntry.row--;
+        }
+        if (m_NameEntry.row == 5 && m_NameEntry.column > 10
+            && m_NameEntry.column < 15) {
+            m_NameEntry.row = 4;
+        }
+        Input_Consume(INPUT_PRESS_UP);
+    } else if (g_Input->down) {
+        m_NameEntry.row = m_NameEntry.row == 5 ? 0 : m_NameEntry.row + 1;
+        if ((m_NameEntry.row == 1 || m_NameEntry.row == 3)
+            && m_NameEntry.column >= 8) {
+            m_NameEntry.row++;
+        }
+        if (m_NameEntry.row == 5 && m_NameEntry.column > 10
+            && m_NameEntry.column < 15) {
+            m_NameEntry.row = 0;
+        }
+        Input_Consume(INPUT_PRESS_DOWN);
+    } else if (g_Input->horizontal == INPUT_LEFT) {
+        m_NameEntry.column =
+            m_NameEntry.column == 0 ? 17 : m_NameEntry.column - 1;
+        if ((m_NameEntry.row == 1 || m_NameEntry.row == 3)
+            && m_NameEntry.column >= 8) {
+            m_NameEntry.column = 7;
+        }
+        if (m_NameEntry.row == 5 && m_NameEntry.column > 10
+            && m_NameEntry.column < 15) {
+            m_NameEntry.column = 10;
+        }
+        Input_Consume(INPUT_PRESS_HORIZONTAL);
+    } else if (g_Input->horizontal == INPUT_RIGHT) {
+        m_NameEntry.column =
+            m_NameEntry.column == 17 ? 0 : m_NameEntry.column + 1;
+        if ((m_NameEntry.row == 1 || m_NameEntry.row == 3)
+            && m_NameEntry.column >= 8) {
+            m_NameEntry.column = 0;
+        }
+        if (m_NameEntry.row == 5 && m_NameEntry.column > 10
+            && m_NameEntry.column < 15) {
+            m_NameEntry.column = 15;
+        }
+        Input_Consume(INPUT_PRESS_HORIZONTAL);
+    } else if (g_Input->shot) {
+        if (M_Shot(m_NameEntry.row, m_NameEntry.column)) {
+            return true;
+        }
+        Input_Consume(INPUT_PRESS_SHOT);
+        return false;
+    } else if (g_Input->strike) {
+        M_Shot(5, 15);
+        Input_Consume(INPUT_PRESS_STRIKE);
+        return false;
+    } else {
+        return false;
+    }
+    M_Alphabet(old_row, old_column, false);
+    M_Alphabet(m_NameEntry.row, m_NameEntry.column, true);
+    return false;
+}
+
+void NameEntry_Begin(
+    const NAME_ENTRY_ASSETS *const assets, const NAME_ENTRY_CONTEXT context,
+    const int32_t difficulty, const HIGH_SCORE *const entry)
+{
+    memset(&m_NameEntry, 0, sizeof(m_NameEntry));
+    m_Assets = assets;
+    m_NameEntry.context = context;
+    m_NameEntry.difficulty = difficulty;
+    HIGH_SCORE inserted = *entry;
+    strcpy(inserted.name, "                ");
+    HIGH_SCORE_LIST *const list = &HighScores_Edit()->lists[difficulty];
+    m_NameEntry.place = Saves_InsertHighScore(list, &inserted);
+    for (int32_t i = 0; i < 8; i++) {
+        strcpy(m_NameEntry.slots[i], "  ");
+    }
+    Video_ShowPage(0);
+    Video_SetScroll(0);
+    if (context == NAME_ENTRY_ENDING) {
+        M_Initial();
+        return;
+    }
+    Video_AccessPage(0);
+    Video_Clear();
+    Colors_ShowSolid(0, 0, 0);
+    const PI_IMAGE *const image = &assets->gameover;
+    memcpy(g_Video->pages[1], image->pixels, VIDEO_PAGE_SIZE);
+    memcpy(g_Video->pages[0], image->pixels, VIDEO_PAGE_SIZE);
+    Colors_Init();
+    COLORS saved;
+    Colors_Import(&saved, image->palette);
+    Colors_SetQuiet(&saved);
+    Colors_BeginFade(&m_NameEntry.fade, COLORS_FADE_BLACK_IN);
+    Wait_BeginEdge(&m_NameEntry.wait);
+    m_NameEntry.phase = NAME_ENTRY_FADE_WAIT;
+}
+
+bool NameEntry_Tick(const INPUT_SAMPLE *const raw)
+{
+    while (true) {
+        switch (m_NameEntry.phase) {
+        case NAME_ENTRY_FADE_WAIT:
+            if (!Wait_EdgeReady(&m_NameEntry.wait)) {
+                return false;
+            }
+            Colors_FadeStep(&m_NameEntry.fade);
+            if (m_NameEntry.fade.remaining != 0) {
+                Wait_BeginEdge(&m_NameEntry.wait);
+                return false;
+            }
+            M_Initial();
+            break;
+        case NAME_ENTRY_ENTRY_DELAY:
+            const bool waiting = m_NameEntry.context == NAME_ENTRY_ENDING
+                ? Wait_Frames() < 4
+                : !Wait_DelayReady(4);
+            if (waiting) {
+                return false;
+            }
+            m_NameEntry.inputs++;
+            m_NameEntry.phase = NAME_ENTRY_ENTRY_INPUT;
+            break;
+        case NAME_ENTRY_ENTRY_INPUT: {
+            if (m_NameEntry.context == NAME_ENTRY_ENDING) {
+                Input_SenseEnding(raw);
+            } else {
+                Input_SenseGame(raw, false);
+            }
+            const bool action = g_Input->up || g_Input->down
+                || g_Input->horizontal == INPUT_LEFT
+                || g_Input->horizontal == INPUT_RIGHT || g_Input->shot
+                || g_Input->strike;
+            const bool enter = NameEntry_OnInput();
+            if (enter || g_Input->ok
+                || (m_NameEntry.context == NAME_ENTRY_GAMEOVER
+                    && m_NameEntry.inputs > 1000)) {
+                M_Complete();
+                return true;
+            }
+            if (!action) {
+                return false;
+            }
+            if (m_NameEntry.context == NAME_ENTRY_ENDING) {
+                Wait_ResetFrame();
+            }
+            m_NameEntry.phase = NAME_ENTRY_ENTRY_DELAY;
+            break;
+        }
+        case NAME_ENTRY_RELEASE:
+            if (m_NameEntry.context == NAME_ENTRY_ENDING) {
+                Input_SenseEnding(raw);
+            } else {
+                Input_SenseGame(raw, false);
+            }
+            if (!g_Input->ok || !g_Input->shot) {
+                m_NameEntry.phase = NAME_ENTRY_DONE;
+                return true;
+            }
+            return false;
+        case NAME_ENTRY_DONE:
+            return true;
+        }
+    }
+}
+
+void NameEntry_End(void)
+{
+    memset(&m_NameEntry, 0, sizeof(m_NameEntry));
+    m_Assets = nullptr;
+}

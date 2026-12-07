@@ -1,7 +1,9 @@
 #include "th01/scenes/high_scores.h"
 
 #include "th01/assets/state.h"
+#include "th01/high_scores.h"
 #include "th01/input.h"
+#include "th01/name_entry.h"
 #include "th01/scenes/ending.h"
 #include "th01/session.h"
 
@@ -24,9 +26,9 @@ static void M_BeginGameover(void)
             : g_Session->route == SESSION_ROUTE_MAKAI //
                 ? "魔"
                 : "地");
-    HighScores_Begin(
-        &g_Assets->scores, HIGH_SCORES_GAMEOVER, g_Session->settings.difficulty,
-        &entry);
+    const int32_t difficulty = g_Session->settings.difficulty;
+    NameEntry_Begin(
+        &g_Assets->name_entry, NAME_ENTRY_GAMEOVER, difficulty, &entry);
 }
 
 static void M_BeginEnding(void)
@@ -37,8 +39,8 @@ static void M_BeginEnding(void)
         : SCORE_STAGE_JIGOKU_CLEAR;
     HIGH_SCORE entry = { .stage = stage, .route = "完" };
     memcpy(&entry.score, &result->score, sizeof(entry.score));
-    HighScores_Begin(
-        &g_Assets->scores, HIGH_SCORES_ENDING, result->difficulty, &entry);
+    NameEntry_Begin(
+        &g_Assets->name_entry, NAME_ENTRY_ENDING, result->difficulty, &entry);
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -62,7 +64,7 @@ static void M_Update(void)
         }
         return;
     }
-    if (!HighScores_Tick(g_InputSample)) {
+    if (!NameEntry_Tick(g_InputSample)) {
         return;
     }
     HighScores_SyncSession();

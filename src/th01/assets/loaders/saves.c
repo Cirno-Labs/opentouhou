@@ -135,7 +135,7 @@ int32_t Saves_InsertHighScore(
 RESULT Saves_LoadHighScores(
     VFS *const original_files, VFS *const user_files, HIGH_SCORES *const out)
 {
-    *out = (HIGH_SCORES) { .user_files = user_files };
+    *out = (HIGH_SCORES) {};
     RESULT first_error = OK;
     const int32_t count = HIGH_SCORE_LIST_COUNT;
     for (int32_t difficulty = 0; difficulty < count; difficulty++) {
@@ -143,8 +143,8 @@ RESULT Saves_LoadHighScores(
         const bool native = Vfs_Exists(user_files, m_Files[difficulty]);
         READER reader;
         RESULT result = OK;
-        out->writable[difficulty] = true;
-        out->pending[difficulty] = !native;
+        out->files[difficulty] =
+            native ? HIGH_SCORE_FILE_SAVED : HIGH_SCORE_FILE_UNSAVED;
         if (native) {
             result =
                 Vfs_Open(user_files, m_Files[difficulty], VFS_STREAM, &reader);
@@ -162,7 +162,7 @@ RESULT Saves_LoadHighScores(
         }
         if (!IS_OK(result)) {
             if (native) {
-                out->writable[difficulty] = false;
+                out->files[difficulty] = HIGH_SCORE_FILE_BROKEN;
             }
             if (IS_OK(first_error)) {
                 first_error = result;
@@ -174,32 +174,23 @@ RESULT Saves_LoadHighScores(
     return first_error;
 }
 
-void Saves_QueueHighScores(
-    HIGH_SCORES *const high_scores, const int32_t difficulty)
-{
-    high_scores->pending[difficulty] = true;
-}
-
-RESULT Saves_SaveHighScores(HIGH_SCORES *const high_scores)
+RESULT Saves_SaveHighScores(
+    VFS *const user_files, HIGH_SCORES *const high_scores)
 {
     RESULT first_error = OK;
     const int32_t count = HIGH_SCORE_LIST_COUNT;
     for (int32_t difficulty = 0; difficulty < count; difficulty++) {
-        if (!high_scores->pending[difficulty]) {
+        if (high_scores->files[difficulty] != HIGH_SCORE_FILE_UNSAVED) {
             continue;
         }
-        high_scores->pending[difficulty] = false;
-        if (!high_scores->writable[difficulty]) {
-            continue;
-        }
+        high_scores->files[difficulty] = HIGH_SCORE_FILE_SAVED;
         WRITER buffer;
         Writer_OpenBuffer(&buffer, &g_HeapAllocator, nullptr);
         RESULT result = M_Write(&buffer, &high_scores->lists[difficulty]);
         if (IS_OK(result)) {
             size_t size;
             uint8_t *const bytes = Writer_TakeBuffer(&buffer, &size);
-            result = Vfs_Write(
-                high_scores->user_files, m_Files[difficulty], bytes, size);
+            result = Vfs_Write(user_files, m_Files[difficulty], bytes, size);
             Allocator_Free(&g_HeapAllocator, bytes, size);
         }
         Result_Ignore(Writer_Close(&buffer));

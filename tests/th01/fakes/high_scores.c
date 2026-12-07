@@ -2,38 +2,24 @@
 
 #include "tests/th01/fakes/fake.h"
 
-#include "core/text/font_rom.h"
+static HIGH_SCORES m_HighScores;
 
-RESULT HighScores_LoadAssets(
-    VFS *vfs, VFS *user_files, const FONT_ROM *rom, const ALLOCATOR *allocator,
-    HIGH_SCORES_ASSETS *out)
+const HIGH_SCORES *const g_HighScores = &m_HighScores;
+
+RESULT HighScores_Load(void)
 {
-    Fake_Called("HighScores_LoadAssets");
+    Fake_Called("HighScores_Load");
     return OK;
 }
 
-void HighScores_Begin(
-    const HIGH_SCORES_ASSETS *assets, HIGH_SCORES_CONTEXT context,
-    int32_t difficulty, const HIGH_SCORE *entry)
+HIGH_SCORES *HighScores_Edit(void)
 {
-    Fake_Called("HighScores_Begin");
+    return &m_HighScores;
 }
 
-bool HighScores_Tick(const INPUT_SAMPLE *input)
+void HighScores_QueueSave(int32_t difficulty)
 {
-    Fake_Called("HighScores_Tick");
-    return Fake_GetReturn("HighScores_Tick", false) != 0;
-}
-
-bool HighScores_OnInput(void)
-{
-    Fake_Called("HighScores_OnInput");
-    return Fake_GetReturn("HighScores_OnInput", false) != 0;
-}
-
-void HighScores_End(void)
-{
-    Fake_Called("HighScores_End");
+    Fake_Called("HighScores_QueueSave");
 }
 
 void HighScores_SyncSession(void)

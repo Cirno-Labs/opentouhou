@@ -1,50 +1,28 @@
 #pragma once
 
+// The high scores: REYHIES.DAT to REYHILU.DAT loaded once, changed by name
+// entries, and written back at the end of the tick that changed them.
+
 #include "th01/assets/loaders/saves.h"
-#include "th01/display/colors.h"
-#include "th01/display/draw.h"
-#include "th01/input.h"
-#include "th01/wait.h"
 
-#include "core/text/font_rom.h"
-#include "pc98/zun/pi.h"
+// The high scores, which name entries change.
+extern const HIGH_SCORES *const g_HighScores;
 
-typedef enum {
-    HIGH_SCORES_GAMEOVER,
-    HIGH_SCORES_ENDING,
-} HIGH_SCORES_CONTEXT;
+// Loads the high scores; the lists without a user file wait for the next
+// HighScores_FlushSaves.
+RESULT HighScores_Load(void);
 
-typedef struct {
-    PI_IMAGE gameover;
-    DRAW_TEXT_FONT font;
-} HIGH_SCORES_ASSETS;
+// Returns the high scores for a name entry to change; queue the write with
+// HighScores_QueueSave.
+HIGH_SCORES *HighScores_Edit(void);
 
-// Loads score lists, GAME_O.GRP and their static and imported glyphs from rom
-// before ticks. Storage belongs to allocator and must outlive the score scene.
-RESULT HighScores_LoadAssets(
-    VFS *vfs, VFS *user_files, const FONT_ROM *rom, const ALLOCATOR *allocator,
-    HIGH_SCORES_ASSETS *out);
+// Queues a write of a difficulty's list for the next HighScores_FlushSaves;
+// a list whose user file failed to load is never written.
+void HighScores_QueueSave(int32_t difficulty);
 
-// Starts name entry for Game Over or the results screen.
-// Completion queues a save; drain it with HighScores_FlushSaves at the tick
-// end.
-void HighScores_Begin(
-    const HIGH_SCORES_ASSETS *assets, HIGH_SCORES_CONTEXT context,
-    int32_t difficulty, const HIGH_SCORE *entry);
-
-// Runs one host tick. Returns true after name entry completes.
-bool HighScores_Tick(const INPUT_SAMPLE *input);
-
-// Applies one already-sensed source input, in direction/shot/strike order.
-// Returns true for Enter. Exposed for exhaustive grid and input checks.
-bool HighScores_OnInput(void);
-
-// Ends the name entry that HighScores_Begin started and drops its assets.
-void HighScores_End(void);
-
-// Copies the leader of the current difficulty's high score list into the
-// live session.
+// Copies the leader of the current difficulty's list into the live session.
 void HighScores_SyncSession(void);
 
-// Writes the queued score lists to user storage.
+// Writes the lists that changed since the last write to the user files of
+// the load.
 RESULT HighScores_FlushSaves(void);

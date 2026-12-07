@@ -1,6 +1,5 @@
 #pragma once
 
-#include "th01/high_scores.h"
 #include "th01/scene.h"
 #include "th01/session.h"
 

@@ -7,7 +7,9 @@
 #include "th01/display/text.h"
 #include "th01/display/video.h"
 #include "th01/gameplay.h"
+#include "th01/high_scores.h"
 #include "th01/input.h"
+#include "th01/name_entry.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
 #include "th01/scenes/title.h"
@@ -78,9 +80,10 @@ static RESULT M_LoadAssets(void)
             vfs, rom, Arena_Allocator(&m_Arena), &m_Assets.gameplay);
     }
     if (IS_OK(result)) {
-        result = HighScores_LoadAssets(
-            vfs, Shell_GetUserFiles(), rom, Arena_Allocator(&m_Arena),
-            &m_Assets.scores);
+        Result_Log(HighScores_Load(), LOG_LEVEL_WARNING);
+        result = NameEntryAssets_Load(
+            vfs, rom, g_HighScores, Arena_Allocator(&m_Arena),
+            &m_Assets.name_entry);
     }
     if (IS_OK(result)) {
         result = EndingAssets_Load(
@@ -158,7 +161,7 @@ static void M_Shutdown(void)
     Arena_Free(&m_Arena);
     Text_ShutdownRam();
     Video_Shutdown();
-    HighScores_End();
+    NameEntry_End();
     memset(&m_Assets, 0, sizeof(m_Assets));
 }
 
