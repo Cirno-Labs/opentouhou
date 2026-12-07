@@ -4,7 +4,7 @@
 #include "th01/assets/loaders/fonts.h"
 #include "th01/assets/loaders/pictures.h"
 #include "th01/assets/loaders/route_select.h"
-#include "th01/bosses/strategy.h"
+#include "th01/bosses/boss.h"
 #include "th01/items.h"
 #include "th01/miss.h"
 #include "th01/shots.h"
@@ -54,7 +54,7 @@ RESULT GameplayAssets_Load(
     M_LOAD("MASK.GRF", Sprites_LoadGrf, &out->hud);
     MUST(Bomb_LoadAssets(vfs, allocator, &out->bomb));
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
-        const BOSS_STRATEGY *const strategy = BossStrategy_Get(boss);
+        const BOSS_STRATEGY *const strategy = Boss_GetStrategy(boss);
         void *const assets = Allocator_AllocZ(allocator, strategy->assets_size);
         MUST(strategy->load_assets(vfs, allocator, assets));
         out->bosses[boss] = assets;

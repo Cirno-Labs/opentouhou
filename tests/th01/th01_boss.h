@@ -4,7 +4,7 @@
 // its strategy as gameplay does, with the Orb sweeping the playfield.
 
 #include "th01/assets/loaders/sprites.h"
-#include "th01/bosses/strategy.h"
+#include "th01/bosses/boss.h"
 #include "th01/display/draw.h"
 
 #include "core/base/arena.h"

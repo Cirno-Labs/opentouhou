@@ -2,6 +2,7 @@
 
 #include "th01/session.h"
 
+#include "core/base/assert.h"
 #include "core/base/hook.h"
 #include "core/vfs/mount.h"
 
@@ -67,4 +68,19 @@ void Boss_Deselect(void)
 void Boss_AnnounceSetup(void)
 {
     Hook_Call(BOSS_EVENT_SETUP, &m_Selected->hp);
+}
+
+const BOSS_STRATEGY *Boss_GetStrategy(const BOSS boss)
+{
+    static const BOSS_STRATEGY *const strategies[] = {
+        [BOSS_SINGYOKU] = &g_BossSingyoku,
+        [BOSS_YUUGENMAGAN] = &g_BossYuugenMagan,
+        [BOSS_MIMA] = &g_BossMima,
+        [BOSS_KIKURI] = &g_BossKikuri,
+        [BOSS_ELIS] = &g_BossElis,
+        [BOSS_SARIEL] = &g_BossSariel,
+        [BOSS_KONNGARA] = &g_BossKonngara,
+    };
+    ASSERT(boss > BOSS_NONE && boss < BOSS_COUNT);
+    return strategies[boss];
 }
