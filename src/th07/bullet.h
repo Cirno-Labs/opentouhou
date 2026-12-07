@@ -1,7 +1,7 @@
 #pragma once
 
 #include "th07/anm.h"
-#include "th07/item_drop.h"
+#include "th07/item.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -13,7 +13,7 @@
 // Runs the enemy bullets and lasers: fires the patterns of enemy scripts,
 // moves and turns the bullets, and tests both against the player
 // (player.h). Cleared bullets leave items as drops for the caller to
-// spawn (item_drop.h). The sprite scripts of a bullet are part of the
+// spawn (item.h). The sprite scripts of a bullet are part of the
 // simulation: its size comes from its sprite, and its spawn and fade
 // states end with their scripts. Drawing records sprites with a separate
 // presentation lifetime for each spawn.
