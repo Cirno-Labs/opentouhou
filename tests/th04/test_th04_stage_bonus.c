@@ -1,12 +1,12 @@
 #include "tests/test.h"
 #include "tests/th04/th04_session.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/text.h"
 #include "th04/hud.h"
-#include "th04/items.h"
+#include "th04/item_pool.h"
 #include "th04/performance.h"
 #include "th04/score.h"
-#include "th04/shots.h"
+#include "th04/shot_pool.h"
 #include "th04/stage_bonus.h"
 
 #include "core/base/arena.h"
@@ -24,13 +24,13 @@ static SHOT_POWER m_Power;
 
 const SHOT_POWER *const g_ShotPower = &m_Power;
 
-static ITEMS m_Items;
+static ITEM_POOL m_Items;
 
-const ITEMS *const g_Items = &m_Items;
+const ITEM_POOL *const g_ItemPool = &m_Items;
 
-static BULLETS m_Bullets;
+static BULLET_POOL m_Bullets;
 
-const BULLETS *const g_Bullets = &m_Bullets;
+const BULLET_POOL *const g_BulletPool = &m_Bullets;
 
 static uint32_t m_Award;
 static int m_Performance;

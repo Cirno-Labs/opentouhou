@@ -1,6 +1,6 @@
 #include "th04/stage.h"
 
-#include "th04/enemies.h"
+#include "th04/enemy_pool.h"
 
 #include "core/base/assert.h"
 
@@ -48,7 +48,7 @@ RESULT Stage_Begin(const STAGE_SCRIPT *const script)
             spawn->item > 6 && spawn->item != 0xff,
             "Invalid STD item selector");
     }
-    Enemies_StartStage(script);
+    EnemyPool_StartStage(script);
     m_Stage.script = script;
     m_Stage.active = true;
     m_Stage.begun = true;
@@ -80,7 +80,7 @@ void Stage_Update(const uint16_t frame, const bool midboss_active)
         for (size_t i = 0; i < wave->spawn_count; i++) {
             const STAGE_SPAWN *const spawn =
                 &m_Stage.script->spawns[wave->first_spawn + i];
-            Enemies_Add(
+            EnemyPool_Add(
                 spawn->script, (MATH16_VECTOR) { spawn->x, spawn->y },
                 spawn->item);
         }

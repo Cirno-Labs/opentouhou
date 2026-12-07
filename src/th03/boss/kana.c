@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/extra.h"
 
 #include "pc98/zun/random.h"
@@ -43,8 +43,8 @@ static void M_Explosion(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 
 static void M_Ring(const BOSS_TICK *tick, uint16_t speed, uint16_t count)
 {
-    Bullets_SetSpeed((uint8_t)(speed));
-    Bullets_SetCount((uint8_t)(count));
+    BulletPool_SetSpeed((uint8_t)(speed));
+    BulletPool_SetCount((uint8_t)(count));
     Boss_AddBullets(tick);
     Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
 }
@@ -75,11 +75,11 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             }
             Extra_AddSpecial(
                 tick->player, s->center, angle, 0, &tick->input->combat.frame);
-            Bullets_SetType(BULLET_CLOUD);
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetCount(boss->parameters[KANA_CLOUD_RING_COUNT]);
-            Bullets_SetOrigin(other, s->center);
-            Bullets_SetSpeed(48);
+            BulletPool_SetType(BULLET_CLOUD);
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetCount(boss->parameters[KANA_CLOUD_RING_COUNT]);
+            BulletPool_SetOrigin(other, s->center);
+            BulletPool_SetSpeed(48);
             Boss_AddBullets(tick);
             Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         }
@@ -112,12 +112,12 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                     tick->player, s->center, (uint8_t)(m_SpecialAngles[i]), 0,
                     &tick->input->combat.frame);
             }
-            Bullets_SetType(BULLET_ACCELERATING_STANDARD);
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetCount(boss->parameters[KANA_ACCELERATING_COUNT]);
-            Bullets_SetGravity();
-            Bullets_SetOrigin(other, s->center);
-            Bullets_SetSpeed(48);
+            BulletPool_SetType(BULLET_ACCELERATING_STANDARD);
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetCount(boss->parameters[KANA_ACCELERATING_COUNT]);
+            BulletPool_SetGravity();
+            BulletPool_SetOrigin(other, s->center);
+            BulletPool_SetSpeed(48);
             Boss_AddBullets(tick);
             Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             return;
@@ -127,9 +127,9 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         }
     } else if (s->mode >= 7 && s->mode <= 12) {
         if (boss->frame >= 40 && boss->frame < 80) {
-            Bullets_SetType(BULLET_STANDARD);
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetOrigin(other, s->center);
+            BulletPool_SetType(BULLET_STANDARD);
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetOrigin(other, s->center);
             if (boss->frame == 40) {
                 M_Explosion(boss, tick);
                 M_Ring(tick, 16, boss->parameters[KANA_SLOW_RING_COUNT]);
@@ -138,14 +138,14 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             if (boss->frame == 64) {
                 M_Explosion(boss, tick);
                 M_Ring(tick, 40, boss->parameters[KANA_MEDIUM_RING_COUNT]);
-                Bullets_SetType(BULLET_PELLET);
-                Bullets_SetAngle(32);
-                Bullets_SetSpeed(16);
-                Bullets_SetPattern(BULLET_MIRROR);
+                BulletPool_SetType(BULLET_PELLET);
+                BulletPool_SetAngle(32);
+                BulletPool_SetSpeed(16);
+                BulletPool_SetPattern(BULLET_MIRROR);
                 for (uint16_t i = 0; i < 16; ++i) {
                     Boss_AddBullets(tick);
-                    Bullets_AdvanceAngle(6);
-                    Bullets_AdvanceSpeed(3);
+                    BulletPool_AdvanceAngle(6);
+                    BulletPool_AdvanceSpeed(3);
                 }
                 return;
             }
@@ -162,12 +162,12 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     } else if (rotating) {
         if (boss->frame >= 32 && boss->frame < 108) {
             if ((boss->frame % 4) == 0) {
-                Bullets_SetType(BULLET_STANDARD);
-                Bullets_SetPattern(BULLET_RING);
-                Bullets_SetCount(5);
-                Bullets_SetOrigin(other, s->center);
-                Bullets_SetSpeed(boss->parameters[KANA_ROTATING_SPEED]);
-                Bullets_SetAngle(m_Angles[0]);
+                BulletPool_SetType(BULLET_STANDARD);
+                BulletPool_SetPattern(BULLET_RING);
+                BulletPool_SetCount(5);
+                BulletPool_SetOrigin(other, s->center);
+                BulletPool_SetSpeed(boss->parameters[KANA_ROTATING_SPEED]);
+                BulletPool_SetAngle(m_Angles[0]);
                 Boss_AddBullets(tick);
                 Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             }
@@ -185,7 +185,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 {
     BOSS_STATE *const s = &boss->state;
-    Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
+    BulletPool_SetPlayer((uint8_t)(tick->player ^ 1));
     if (s->mode != BOSS_FALLING) {
         boss->target = (MATH16_VECTOR) {
             s->center.x,

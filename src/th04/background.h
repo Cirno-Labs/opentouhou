@@ -13,7 +13,7 @@ typedef struct {
 } SHOT_TAIL_SHAPE;
 
 // The background values that shot allocations past the active pool alias in
-// the original; Shots_UpdateFire reads and writes them through this copy.
+// the original; ShotPool_UpdateFire reads and writes them through this copy.
 typedef struct {
     uint8_t mask_color;
     uint8_t background_state;

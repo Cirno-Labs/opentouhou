@@ -1,12 +1,12 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss.h"
-#include "th02/bullets.h"
-#include "th02/effects.h"
+#include "th02/bullet_pool.h"
+#include "th02/effect_pool.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/score.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -132,7 +132,7 @@ static void M_MidbossDefeat(
     MEIRA_MIDBOSS *const midboss = &m_Midboss;
     const ENTITY_POINT position = boss->position[g_PlayfieldPages->back];
     if (midboss->kill_frame < 48 && (midboss->kill_frame & 15) == 5) {
-        Effects_AddSparks(
+        EffectPool_AddSparks(
             g_PlayfieldPages->back, Math16_Wrap(position.x + 32),
             (uint16_t)(position.y + 32), 128, 24, true);
     }
@@ -143,7 +143,7 @@ static void M_MidbossDefeat(
         boss->phase_frame = 0;
         boss->defeated = 0;
         midboss->active = false;
-        Shots_ResetTarget();
+        ShotPool_ResetTarget();
         return;
     }
     int16_t top = Math16_Wrap(position.y + g_PlayfieldPages->scroll);
@@ -161,7 +161,7 @@ static void M_MidbossFire(const BOSS_STATE *const boss)
     }
     const ENTITY_POINT position = boss->position[g_PlayfieldPages->back];
 
-    Bullets_AddSprites(
+    BulletPool_AddSprites(
         g_PlayfieldPages->back, Math16_Wrap(position.x + 28),
         Math16_Wrap(position.y + 32), (uint8_t)(frame * 4), BULLET_MOTION_CHASE,
         84, 30);
@@ -187,7 +187,7 @@ static void M_Billiards(BOSS_STATE *const boss, const int count)
 
     for (int i = 0; i < count; i++) {
         const uint8_t angle = Random_RingU8();
-        Bullets_AddSprites(
+        BulletPool_AddSprites(
             g_PlayfieldPages->back, Math16_Wrap(position.x + 24),
             Math16_Wrap(position.y + 24), angle, BULLET_MOTION_BOUNCE,
             122 + (i & 1), 54);
@@ -243,7 +243,7 @@ static void M_Flowers(
             p->position.y = Math16_Wrap(p->position.y - 8);
         } else if (p->frame >= 32) {
             if ((meira->flower_fire_i & 1) <= difficulty) {
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, Math16_Wrap(p->position.x + 12),
                     Math16_Wrap(p->position.y + 12), p->angle, p->group,
                     p->speed);
@@ -404,7 +404,7 @@ static void M_Fan(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->speed[0] = 32;
     } else if (frame >= 100 && frame < 116) {
         if ((frame & 1) != 0) {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position.x + 24),
                 Math16_Wrap(position.y + 32), 64, m->fan_pattern, m->speed[0]);
             m->speed[0] = Math16_Wrap(m->speed[0] + 11);
@@ -433,7 +433,7 @@ static void M_Rapid(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
         m->speed[1] = 32;
     } else if (frame >= 100 && frame < 120) {
         if ((frame & 1) != 0) {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 24),
                 Math16_Wrap(position->y + 32), 0, m->burst_pattern,
                 m->speed[1]);
@@ -512,7 +512,7 @@ static void M_MeiraBurst(BOSS_STATE *const boss)
     const ENTITY_POINT position = *M_Position(boss);
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     boss->sprite = 143;
-    Bullets_AddPellets(
+    BulletPool_AddPellets(
         g_PlayfieldPages->back, Math16_Wrap(position.x + 24),
         Math16_Wrap(position.y + 32), 0, m_Meira.burst_pattern, 74);
 }
@@ -547,7 +547,7 @@ static void M_OpenBilliards(
     if (frame == 50) {
         Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 142;
-        Bullets_SetTurnLimit(5);
+        BulletPool_SetTurnLimit(5);
     } else if (frame >= 99) {
         boss->sprite = 146;
         M_Billiards(boss, 3);
@@ -679,7 +679,7 @@ static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
     Boss_DrawExplosion(patterns, boss->angle, x, y, m->kill_frame);
     Boss_DrawExplosion(
         patterns, boss->angle, x, y, Math16_Wrap(m->kill_frame - 24));
-    Effects_AddSparks(
+    EffectPool_AddSparks(
         g_PlayfieldPages->back, Math16_Wrap(position.x + 48),
         (uint16_t)(position.y + 48), 60, 1, false);
     const int16_t image = Math16_Wrap(m->kill_frame - 32) / 10 + 10;
@@ -719,13 +719,13 @@ static void M_MidbossUpdate(
     const uint8_t difficulty)
 {
     ENTITY_POINT *const position = &boss->position[g_PlayfieldPages->back];
-    Shots_SetTarget((ENTITY_POINT) { 216, Math16_Wrap(position->y + 24) });
+    ShotPool_SetTarget((ENTITY_POINT) { 216, Math16_Wrap(position->y + 24) });
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->phase_frame == 1) {
         boss->position[0] = boss->position[1] = (ENTITY_POINT) { 192, -16 };
         boss->damage = 0;
         m_Midboss.active = true;
-        Effects_StartLightning();
+        EffectPool_StartLightning();
         return;
     }
     const int16_t image = ((g_PlayfieldPages->scroll >> 1) & 3) + 137;
@@ -787,7 +787,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     }
     Boss_ResetDamage(&boss->damage, 2400);
     boss->defeated = 0;
-    Bullets_SetTurnLimit(2);
+    BulletPool_SetTurnLimit(2);
     boss->angle = 0;
     m_Meira.phase = MEIRA_OPENING;
     m_Meira.pattern = 0;
@@ -835,7 +835,7 @@ static BOSS_RESULT M_Update(
     const uint8_t difficulty = (uint8_t)g_Session->difficulty;
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     const ENTITY_POINT position = *M_Position(boss);
-    Shots_SetTarget((ENTITY_POINT) {
+    ShotPool_SetTarget((ENTITY_POINT) {
         Math16_Wrap(position.x + 40),
         Math16_Wrap(position.y + 40),
     });

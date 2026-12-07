@@ -1,12 +1,12 @@
 #include "th04/stage_bonus.h"
 
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/text.h"
 #include "th04/hud.h"
-#include "th04/items.h"
+#include "th04/item_pool.h"
 #include "th04/performance.h"
 #include "th04/score.h"
-#include "th04/shots.h"
+#include "th04/shot_pool.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
@@ -203,13 +203,13 @@ void StageBonus_AwardClear(
     value = g_ShotPower->power * 5;
     points += value;
     M_Value(9, value);
-    value = g_Items->dream_score;
+    value = g_ItemPool->dream_score;
     points += value;
     M_Value(11, value);
-    value = (uint16_t)(g_Bullets->graze * 5u);
+    value = (uint16_t)(g_BulletPool->graze * 5u);
     points += value;
     M_Value(13, value);
-    value = g_Items->stage_points;
+    value = g_ItemPool->stage_points;
     points *= value;
     M_Count(16, value);
     const uint32_t before = points;
@@ -259,17 +259,17 @@ void StageBonus_AwardAllClear(
     value = g_ShotPower->power * 5;
     points += value;
     M_Value(8, value);
-    value = g_Items->dream_score;
+    value = g_ItemPool->dream_score;
     points += value;
     M_Value(10, value);
-    value = (uint16_t)(g_Bullets->graze * 5u);
+    value = (uint16_t)(g_BulletPool->graze * 5u);
     points += value;
     M_Value(12, value);
     const uint16_t life_value = extra ? 3000 : 1000;
     value = (uint16_t)(session->lives * life_value - life_value);
     points += value;
     M_Value(14, value);
-    value = g_Items->stage_points;
+    value = g_ItemPool->stage_points;
     points *= value;
     M_Count(17, value);
     M_Modify(assets, session, boss_defeated, &points);

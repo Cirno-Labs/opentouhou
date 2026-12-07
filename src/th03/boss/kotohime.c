@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 
 #include "pc98/zun/random.h"
 
@@ -21,13 +21,13 @@ static void M_Emit(BOSS_FIGHT *boss, const BOSS_TICK *tick, bool randomize)
 {
     BOSS_STATE *const s = &boss->state;
     const uint8_t other = tick->player ^ 1;
-    Bullets_SetType(BULLET_STANDARD);
+    BulletPool_SetType(BULLET_STANDARD);
     for (uint16_t i = 0; i < boss->parameters[KOTOHIME_RING_COUNT]; ++i) {
         if (randomize) {
-            Bullets_SetAngle((uint8_t)(Random_RingU16()));
+            BulletPool_SetAngle((uint8_t)(Random_RingU16()));
         }
         const int32_t spread = i * 256 / boss->parameters[KOTOHIME_RING_COUNT];
-        Bullets_SetOrigin(
+        BulletPool_SetOrigin(
             other,
             Boss_GetOrbitPoint(
                 s->center, (uint8_t)(spread + s->move_phase),
@@ -56,13 +56,13 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Boss_MoveSine(boss);
         if (boss->frame % boss->parameters[KOTOHIME_FAN_PERIOD] == 1) {
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-            Bullets_SetType(BULLET_PELLET);
-            Bullets_SetAngle((uint8_t)(boss->frame));
-            Bullets_SetSpeed(boss->parameters[KOTOHIME_FAN_SPEED]);
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetCount(4);
+            BulletPool_SetType(BULLET_PELLET);
+            BulletPool_SetAngle((uint8_t)(boss->frame));
+            BulletPool_SetSpeed(boss->parameters[KOTOHIME_FAN_SPEED]);
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetCount(4);
             for (uint16_t i = 0; i < 5; ++i) {
-                Bullets_SetOrigin(
+                BulletPool_SetOrigin(
                     other,
                     (MATH16_VECTOR) {
                         Math16_Wrap((int32_t)(s->center.x) + m_FanOffsetsX[i]),
@@ -109,33 +109,33 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     }
 
     if (random) {
-        Bullets_SetPattern(BULLET_RING16);
-        Bullets_SetSpeed(boss->parameters[KOTOHIME_RANDOM_SPEED]);
+        BulletPool_SetPattern(BULLET_RING16);
+        BulletPool_SetSpeed(boss->parameters[KOTOHIME_RANDOM_SPEED]);
         M_Emit(boss, tick, true);
     } else if (aimed) {
-        Bullets_SetPattern(BULLET_FAN2_AIMED);
-        Bullets_SetAngle(0);
-        Bullets_SetSpeed(boss->parameters[KOTOHIME_AIMED_SPEED]);
+        BulletPool_SetPattern(BULLET_FAN2_AIMED);
+        BulletPool_SetAngle(0);
+        BulletPool_SetSpeed(boss->parameters[KOTOHIME_AIMED_SPEED]);
         M_Emit(boss, tick, false);
-        Bullets_SetPattern(BULLET_FAN5_MEDIUM_AIMED);
-        Bullets_SetAngle(0);
-        Bullets_SetSpeed(boss->parameters[KOTOHIME_CLOUD_SPEED]);
+        BulletPool_SetPattern(BULLET_FAN5_MEDIUM_AIMED);
+        BulletPool_SetAngle(0);
+        BulletPool_SetSpeed(boss->parameters[KOTOHIME_CLOUD_SPEED]);
         M_Emit(boss, tick, false);
     } else {
-        Bullets_SetPattern(BULLET_SINGLE);
-        Bullets_SetType(BULLET_STANDARD);
+        BulletPool_SetPattern(BULLET_SINGLE);
+        BulletPool_SetType(BULLET_STANDARD);
         for (uint16_t i = 0; i < boss->parameters[KOTOHIME_RING_COUNT]; ++i) {
             const int32_t spread =
                 i * 256 / boss->parameters[KOTOHIME_RING_COUNT];
             const uint8_t angle = (uint8_t)(s->move_phase + spread);
-            Bullets_SetOrigin(
+            BulletPool_SetOrigin(
                 other,
                 Boss_GetOrbitPoint(
                     s->center, angle, Math16_Wrap(s->effect_radius)));
             for (uint16_t j = 0; j < boss->parameters[KOTOHIME_RAYS]; ++j) {
                 const int32_t ray = j * 128 / boss->parameters[KOTOHIME_RAYS];
-                Bullets_SetAngle((uint8_t)(64 + angle + ray));
-                Bullets_SetSpeed(
+                BulletPool_SetAngle((uint8_t)(64 + angle + ray));
+                BulletPool_SetSpeed(
                     (uint8_t)(16 + j * 48 / boss->parameters[KOTOHIME_RAYS]));
                 Boss_AddBullets(tick);
             }
@@ -156,7 +156,7 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Math16_Wrap((int32_t)(s->center.y) + 2048),
         };
     }
-    Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
+    BulletPool_SetPlayer((uint8_t)(tick->player ^ 1));
     ++boss->frame;
     switch (s->mode) {
     case BOSS_ENTERING:

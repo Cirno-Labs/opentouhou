@@ -2,7 +2,7 @@
 
 #include "th01/audio.h"
 #include "th01/hud.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/stage.h"
@@ -43,6 +43,6 @@ void Extend_Update(void)
         Session_StoreResidentLives();
         Hud_LivesPut((int16_t)(g_Session->lives - 1));
         Audio_PlayEffect(AUDIO_EFFECT_ITEM);
-        Pellets_SpeedRaise(1);
+        PelletPool_SpeedRaise(1);
     }
 }

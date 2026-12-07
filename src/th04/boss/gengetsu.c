@@ -1,13 +1,13 @@
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/boss.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
-#include "th04/effects.h"
+#include "th04/effect_pool.h"
 #include "th04/hud.h"
-#include "th04/lasers.h"
+#include "th04/laser_pool.h"
 #include "th04/player.h"
-#include "th04/shots.h"
+#include "th04/shot_pool.h"
 
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
@@ -40,24 +40,24 @@ static void M_FinishAttack(BOSS_STATE *const state)
 
 static void M_Tune(BULLET_TEMPLATE *const value)
 {
-    Bullets_SetTemplate(value);
-    Bullets_TuneTemplate();
-    *value = g_Bullets->template;
+    BulletPool_SetTemplate(value);
+    BulletPool_TuneTemplate();
+    *value = g_BulletPool->template;
 }
 
 static RESULT M_Fire(
     BULLET_TEMPLATE *const value, const BOSS_INPUT *const input,
     const bool special, const bool fixed, bool *const player_hit)
 {
-    Bullets_SetTemplate(value);
-    MUST(Bullets_Add(input->player, special, fixed, player_hit));
-    *value = g_Bullets->template;
+    BulletPool_SetTemplate(value);
+    MUST(BulletPool_Add(input->player, special, fixed, player_hit));
+    *value = g_BulletPool->template;
     return OK;
 }
 
 static void M_GatherIntro(const BOSS_STATE *const state)
 {
-    GATHER_TEMPLATE gather = g_Bullets->gather_template;
+    GATHER_TEMPLATE gather = g_BulletPool->gather_template;
     switch (state->phase_frame) {
     case 48:
         gather.radius = 5120;
@@ -72,18 +72,18 @@ static void M_GatherIntro(const BOSS_STATE *const state)
     case 52:
         break;
     case 64:
-        Effects_AddCircle(gather.center, false);
-        Effects_SetCircleColor(15);
+        EffectPool_AddCircle(gather.center, false);
+        EffectPool_SetCircleColor(15);
         return;
     default:
         return;
     }
     gather.angle_delta = 254;
-    Bullets_SetGatherTemplate(&gather);
-    Bullets_AddGatherOnly();
+    BulletPool_SetGatherTemplate(&gather);
+    BulletPool_AddGatherOnly();
     gather.angle_delta = 2;
-    Bullets_SetGatherTemplate(&gather);
-    Bullets_AddGatherOnly();
+    BulletPool_SetGatherTemplate(&gather);
+    BulletPool_AddGatherOnly();
 }
 
 static uint8_t M_Transition(BOSS_STATE *const state, const uint16_t frame)
@@ -161,7 +161,7 @@ static bool M_Hit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
         if (fight->bomb_invincibility == 0) {
             return Boss_Hit(fight, input);
         }
-        if (Shots_Hit(
+        if (ShotPool_Hit(
                 fight->state.current, (MATH16_VECTOR) { 768, 768 }, true,
                 input->bombing, input->frame)
             != 0) {
@@ -267,7 +267,7 @@ static RESULT M_Attack(
     bool *const player_hit)
 {
     BOSS_STATE *const state = &fight->state;
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     if (attack >= ATTACK_RANDOM_RING) {
         return M_ContinuousAttack(fight, attack, &value, input, player_hit);
     }
@@ -320,7 +320,7 @@ static RESULT M_Attack(
     case ATTACK_BOUNCE:
         if (step == 2) {
             value.special_motion = BULLET_BOUNCE_XY;
-            Bullets_SetSpecialControl(4);
+            BulletPool_SetSpecialControl(4);
         } else if (step == 3 && input->frame % 2 != 0) {
             value.group = BULLET_SINGLE;
             value.spawn_type = BULLET_SPRITE;
@@ -349,7 +349,7 @@ static RESULT M_Attack(
         break;
     case ATTACK_TURN_GATHER:
         if (step == 2) {
-            Bullets_SetSpecialControl(1);
+            BulletPool_SetSpecialControl(1);
         } else if (step == 4) {
             M_FinishAttack(state);
         } else if (step == 3) {
@@ -365,15 +365,15 @@ static RESULT M_Attack(
                     state->current.y - 416 + Random_RingU16() % 512);
                 value.speed = (uint8_t)((Random_RingU16() & 63) + 16);
                 value.angle = 128;
-                Bullets_SetSpecialAngle(192);
+                BulletPool_SetSpecialAngle(192);
                 MUST(M_Fire(&value, input, true, false, player_hit));
                 value.angle = 0;
-                Bullets_SetSpecialAngle(64);
+                BulletPool_SetSpecialAngle(64);
                 MUST(M_Fire(&value, input, true, false, player_hit));
                 Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             }
             if (input->frame % 4 == 0) {
-                GATHER_TEMPLATE gather = g_Bullets->gather_template;
+                GATHER_TEMPLATE gather = g_BulletPool->gather_template;
                 gather.ring_points = 8;
                 gather.radius = 1024;
                 gather.color = 14;
@@ -383,9 +383,9 @@ static RESULT M_Attack(
                 value.group = BULLET_RING_AIMED;
                 value.count = 16;
                 value.speed = 64;
-                Bullets_SetGatherTemplate(&gather);
-                Bullets_SetTemplate(&value);
-                Bullets_AddGather();
+                BulletPool_SetGatherTemplate(&gather);
+                BulletPool_SetTemplate(&value);
+                BulletPool_AddGather();
             }
         }
         break;
@@ -484,8 +484,8 @@ static RESULT M_Attack(
                 .line_frames = 32,
                 .static_frames = 48,
             };
-            Lasers_SetTemplate(&laser);
-            Lasers_Add();
+            LaserPool_SetTemplate(&laser);
+            LaserPool_Add();
         } else if (step == 3 && input->frame % 4 == 0) {
             if (input->frame % 8 == 0) {
                 value.spawn_type = BULLET_PELLET;
@@ -515,7 +515,7 @@ static RESULT M_Attack(
     default:
         break;
     }
-    Bullets_SetTemplate(&value);
+    BulletPool_SetTemplate(&value);
     return OK;
 }
 
@@ -531,11 +531,11 @@ static RESULT M_Update(
     if (fight->bomb_invincibility != 0) {
         fight->bomb_invincibility--;
     }
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     value.origin.x = Math16_Wrap(state->current.x - 208);
     value.origin.y = Math16_Wrap(state->current.y - 768);
     value.spawn_type = BULLET_PELLET;
-    Bullets_SetTemplate(&value);
+    BulletPool_SetTemplate(&value);
     switch (state->phase) {
     case 0:
         M_Hit(fight, input);
@@ -668,7 +668,7 @@ static RESULT M_Update(
         if (state->phase_frame == 32) {
             Boss_AddBigExplosion(fight, BOSS_EXPLOSION_HORIZONTAL);
             state->phase = 254;
-            Bullets_SetZap(state->phase_state);
+            BulletPool_SetZap(state->phase_state);
             if (state->phase_state != 0) {
                 Boss_AddBonus(fight, 200);
             }
@@ -686,7 +686,7 @@ static RESULT M_Update(
     if (fight->gengetsu.wave_amplitude == 0) {
         *homing = state->current;
     }
-    *player_hit |= Lasers_Update(input->player);
+    *player_hit |= LaserPool_Update(input->player);
     Hud_UpdateHp(state->hp, 18700);
     return OK;
 }
@@ -763,7 +763,7 @@ static RESULT M_DrawForeground(
         }
     }
     MUST(Boss_DrawExplosions(patterns, palette_changed));
-    Lasers_Draw();
+    LaserPool_Draw();
     if (state->phase == 5 && state->mode == 1 && state->phase_frame >= 32
         && state->phase_frame < 96) {
         const CLIP clip = { 32, 16, 415, 383 };

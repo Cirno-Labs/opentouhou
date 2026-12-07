@@ -2,9 +2,9 @@
 
 #include "th01/hud.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage_timer.h"
 
 #include "core/base/assert.h"
@@ -63,8 +63,8 @@ static void M_Reset(const PTN *const miko, const PTN *const stage)
 {
     const PLAYER *const player = g_Player;
     Sprite_Restore16(Math16_Wrap(player->left - 8), 352, 48, 48);
-    Shots_EraseAndReset();
-    Pellets_Decay();
+    ShotPool_EraseAndReset();
+    PelletPool_Decay();
     Player_Reset(g_Session->settings.difficulty);
     m_Miss.target_right = Math16_Wrap(player->left + 160);
     if (m_Miss.target_right >= 608) {
@@ -95,7 +95,7 @@ static void M_Finish(
         Hud_BombsPut(g_Player->remaining_bombs, previous);
     }
     StageTimer_ExtendAndPut();
-    Pellets_SpeedLower(0, -2);
+    PelletPool_SpeedLower(0, -2);
     m_Miss.phase = MISS_DONE;
 }
 

@@ -1,12 +1,12 @@
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/boss.h"
-#include "th04/bullets.h"
-#include "th04/effects.h"
+#include "th04/bullet_pool.h"
+#include "th04/effect_pool.h"
 #include "th04/hud.h"
 #include "th04/midboss.h"
 #include "th04/player.h"
-#include "th04/shots.h"
+#include "th04/shot_pool.h"
 #include "th04/stage.h"
 
 #include "pc98/zun/palette.h"
@@ -35,18 +35,18 @@ static void M_FinishAttack(BOSS_STATE *const state)
 
 static void M_Tune(BULLET_TEMPLATE *const value)
 {
-    Bullets_SetTemplate(value);
-    Bullets_TuneTemplate();
-    *value = g_Bullets->template;
+    BulletPool_SetTemplate(value);
+    BulletPool_TuneTemplate();
+    *value = g_BulletPool->template;
 }
 
 static RESULT M_Fire(
     BULLET_TEMPLATE *const value, const BOSS_INPUT *const input,
     const bool special, const bool fixed, bool *const player_hit)
 {
-    Bullets_SetTemplate(value);
-    MUST(Bullets_Add(input->player, special, fixed, player_hit));
-    *value = g_Bullets->template;
+    BulletPool_SetTemplate(value);
+    MUST(BulletPool_Add(input->player, special, fixed, player_hit));
+    *value = g_BulletPool->template;
     return OK;
 }
 
@@ -54,7 +54,7 @@ static void M_GatherIntro(const BOSS_FIGHT *const fight)
 {
     const int16_t frame =
         Math16_Wrap(fight->state.phase_frame + fight->mugetsu.gather_offset);
-    GATHER_TEMPLATE gather = g_Bullets->gather_template;
+    GATHER_TEMPLATE gather = g_BulletPool->gather_template;
     switch (frame) {
     case 32:
         gather.radius = 5120;
@@ -69,18 +69,18 @@ static void M_GatherIntro(const BOSS_FIGHT *const fight)
     case 36:
         break;
     case 48:
-        Effects_AddCircle(gather.center, false);
-        Effects_SetCircleColor(15);
+        EffectPool_AddCircle(gather.center, false);
+        EffectPool_SetCircleColor(15);
         return;
     default:
         return;
     }
     gather.angle_delta = 254;
-    Bullets_SetGatherTemplate(&gather);
-    Bullets_AddGatherOnly();
+    BulletPool_SetGatherTemplate(&gather);
+    BulletPool_AddGatherOnly();
     gather.angle_delta = 2;
-    Bullets_SetGatherTemplate(&gather);
-    Bullets_AddGatherOnly();
+    BulletPool_SetGatherTemplate(&gather);
+    BulletPool_AddGatherOnly();
 }
 
 static uint8_t M_Transition(BOSS_FIGHT *const fight, const uint16_t frame)
@@ -174,7 +174,7 @@ static uint8_t M_Transition(BOSS_FIGHT *const fight, const uint16_t frame)
 static bool M_Hit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
 {
     if (fight->bomb_invincibility != 0) {
-        if (Shots_Hit(
+        if (ShotPool_Hit(
                 fight->state.current, (MATH16_VECTOR) { 768, 768 }, true,
                 input->bombing, input->frame)
             != 0) {
@@ -192,7 +192,7 @@ static RESULT M_Attack(
     bool *const player_hit)
 {
     BOSS_STATE *const state = &fight->state;
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     if (attack == ATTACK_FINAL_RINGS) {
         if (input->frame % 8 == 0) {
             value.angle = state->angle;
@@ -250,11 +250,11 @@ static RESULT M_Attack(
             value.count = 32;
             value.special_motion = BULLET_TURN;
             value.speed = 40;
-            Bullets_SetSpecialControl(2);
-            Bullets_SetSpecialAngle(224);
+            BulletPool_SetSpecialControl(2);
+            BulletPool_SetSpecialAngle(224);
             M_Tune(&value);
             MUST(M_Fire(&value, input, true, true, player_hit));
-            Bullets_SetSpecialAngle(32);
+            BulletPool_SetSpecialAngle(32);
             MUST(M_Fire(&value, input, true, true, player_hit));
             MUST(Math16_CalculateAngle(
                 Math16_Wrap(input->player.y - state->current.y),
@@ -296,7 +296,7 @@ static RESULT M_Attack(
         if (step == 1) {
             value.special_motion = BULLET_TURN;
             value.group = BULLET_SINGLE;
-            Bullets_SetSpecialControl(1);
+            BulletPool_SetSpecialControl(1);
         } else if (step == 2 && input->frame % 2 != 0) {
             value.spawn_type = BULLET_SPRITE;
             value.pattern = 58;
@@ -306,11 +306,11 @@ static RESULT M_Attack(
             value.origin.y =
                 Math16_Wrap(state->current.y - 416 + Random_RingU16() % 512);
             value.angle = 0;
-            Bullets_SetSpecialAngle(64);
+            BulletPool_SetSpecialAngle(64);
             MUST(M_Fire(&value, input, true, false, player_hit));
             value.speed = (uint8_t)((Random_RingU16() & 63) + 16);
             value.angle = 128;
-            Bullets_SetSpecialAngle(192);
+            BulletPool_SetSpecialAngle(192);
             MUST(M_Fire(&value, input, true, false, player_hit));
             Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         } else if (step == 3) {
@@ -340,7 +340,7 @@ static RESULT M_Attack(
     default:
         break;
     }
-    Bullets_SetTemplate(&value);
+    BulletPool_SetTemplate(&value);
     return OK;
 }
 
@@ -394,11 +394,11 @@ static RESULT M_Update(
     if (fight->bomb_invincibility != 0) {
         fight->bomb_invincibility--;
     }
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     value.origin.x = state->current.x;
     value.origin.y = Math16_Wrap(state->current.y - 160);
     value.spawn_type = BULLET_PELLET;
-    Bullets_SetTemplate(&value);
+    BulletPool_SetTemplate(&value);
     switch (state->phase) {
     case 0:
         if (state->phase_frame == 0) {
@@ -466,7 +466,7 @@ static RESULT M_Update(
             }
             Boss_AddBonus(fight, 100);
         }
-        Bullets_Clear();
+        BulletPool_Clear();
         Boss_DropItems(fight);
         Boss_AddSmallExplosion(fight, BOSS_EXPLOSION_CIRCLE);
         state->phase++;
@@ -527,7 +527,7 @@ static RESULT M_Update(
         if (state->phase_frame == 32) {
             Boss_AddBigExplosion(fight, BOSS_EXPLOSION_SW_NE);
             state->phase = 254;
-            Bullets_SetZap(state->phase_state);
+            BulletPool_SetZap(state->phase_state);
             if (state->phase_state != 0) {
                 Boss_AddBonus(fight, 200);
             }

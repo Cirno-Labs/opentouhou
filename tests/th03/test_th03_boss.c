@@ -1,17 +1,17 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/audio.h"
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
-#include "th03/enemies.h"
+#include "th03/effect_pool.h"
+#include "th03/enemy_pool.h"
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/score.h"
-#include "th03/shots.h"
+#include "th03/shot_pool.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/palette.h"
@@ -34,13 +34,13 @@ static void M_Begin(const uint8_t character)
             { .count = 1, .scripts = { { stop, 1 } } },
         },
     };
-    CHECK(Result_Ignore(Enemies_Begin(&empty)));
+    CHECK(Result_Ignore(EnemyPool_Begin(&empty)));
     Player_Init(characters);
     Charge_Init(characters);
     Extra_Init(characters);
-    Bullets_Init();
-    Effects_Init();
-    Shots_Init();
+    BulletPool_Init();
+    EffectPool_Init();
+    ShotPool_Init();
     Combat_Init();
     Collision_Init();
     Boss_Init(characters);
@@ -84,7 +84,7 @@ static void M_Request(const uint8_t player)
 
 static void M_Update(const uint8_t player)
 {
-    Bullets_BeginUpdate();
+    BulletPool_BeginUpdate();
     Boss_Update(player, &m_Input);
     m_Input.frame++;
     m_Input.combat.frame.result_frame++;
@@ -177,7 +177,7 @@ static void M_Defeat(const uint8_t player)
             Math16_Wrap(target->y - 2048),
         };
         for (size_t i = 0; i < 32; i++) {
-            Shots_Add(player ^ 1, center, 1);
+            ShotPool_Add(player ^ 1, center, 1);
         }
         M_Update(player);
     }
@@ -249,24 +249,24 @@ TEST(boss_hits_do_not_spend_overlapping_enemy_explosions)
         formations.items[i].scripts[0] =
             (ENEMY_SCRIPT) { script, sizeof(script) };
     }
-    CHECK(Result_Ignore(Enemies_Begin(&formations)));
-    Enemies_BeginRound(false);
-    Enemies_UpdateFormations(0, false);
+    CHECK(Result_Ignore(EnemyPool_Begin(&formations)));
+    EnemyPool_BeginRound(false);
+    EnemyPool_UpdateFormations(0, false);
     const MATH16_VECTOR centers[2] = {
         Player_GetCenter(0),
         Player_GetCenter(1),
     };
-    Enemies_UpdateScripts(centers);
+    EnemyPool_UpdateScripts(centers);
     const COMBAT_INPUT clear = { .damage_all = { true, true } };
     Combat_HitEnemies(&clear);
     for (size_t i = 0; i < 12; i++) {
-        Enemies_UpdateScripts(centers);
+        EnemyPool_UpdateScripts(centers);
     }
-    const ENEMY_SLOT before = Enemies_GetSlot(1);
+    const ENEMY_SLOT before = EnemyPool_GetSlot(1);
     CHECK_EQ_INT(before.state, 10);
     CHECK_EQ_INT(before.age, 12);
     M_Update(0);
-    const ENEMY_SLOT after = Enemies_GetSlot(1);
+    const ENEMY_SLOT after = EnemyPool_GetSlot(1);
     CHECK_EQ_INT(after.state, before.state);
     CHECK_EQ_INT(after.age, before.age);
     CHECK(Boss_GetTarget(1) != nullptr);

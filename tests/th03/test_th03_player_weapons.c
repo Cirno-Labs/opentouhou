@@ -2,10 +2,10 @@
 #include "tests/th03/fakes/audio.h"
 #include "tests/th03/fakes/charge.h"
 #include "tests/th03/fakes/gauge.h"
-#include "tests/th03/fakes/shots.h"
+#include "tests/th03/fakes/shot_pool.h"
 #include "th03/bomb.h"
 #include "th03/collision.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/input.h"
 #include "th03/player.h"
 
@@ -20,7 +20,7 @@ static void M_Begin(const uint8_t character)
     const uint8_t characters[2] = { character, character };
     Player_Init(characters);
     Bomb_Init(characters);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     Random_Reset();
     Random_Seed(0x12345678);

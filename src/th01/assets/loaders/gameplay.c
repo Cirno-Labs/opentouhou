@@ -5,9 +5,9 @@
 #include "th01/assets/loaders/pictures.h"
 #include "th01/assets/loaders/route_select.h"
 #include "th01/boss.h"
-#include "th01/items.h"
+#include "th01/item_pool.h"
 #include "th01/miss.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 
 #define M_LOAD(name, loader, out)                                              \
@@ -24,7 +24,7 @@ static RESULT M_Fonts(
     GAMEPLAY_ASSETS *const out)
 {
     MUST(Hud_LoadFont(font, allocator, &out->hud_font));
-    MUST(Items_LoadFont(font, allocator, &out->item_font));
+    MUST(ItemPool_LoadFont(font, allocator, &out->item_font));
     MUST(Bonus_LoadFont(font, allocator, &out->bonus_font));
     MUST(RouteSelectAssets_LoadFont(font, allocator, &out->route_font));
     return Fonts_LoadText(
@@ -61,7 +61,7 @@ RESULT GameplayAssets_Load(
     }
     MUST(Bonus_LoadTotalAssets(files, allocator, &out->total));
     MUST(Sprites_LoadPellets(files, allocator, &out->pellets));
-    MUST(ShootoutLasers_LoadAssets(files, allocator, &out->lasers));
+    MUST(ShootoutLaserPool_LoadAssets(files, allocator, &out->lasers));
     MUST(Bonus_LoadStageAssets(files, allocator, &out->bonus));
     MUST(Invincibility_LoadAssets(files, &out->invincibility));
     MUST(M_Fonts(font, allocator, out));
@@ -78,9 +78,9 @@ RESULT GameplayAssets_Load(
     MUST(StageObjects_ValidateSprites(&out->boss_stage, 4));
     MUST(Stage_ValidateScoreFont(&out->hud_font));
     MUST(Hud_ValidateAssets(&out->hud, &out->stage, &out->hud_font));
-    MUST(Items_ValidateAssets(&out->stage, &out->item_font));
-    MUST(Shots_ValidateSprites(&out->stage));
-    MUST(Shots_ValidateSprites(&out->boss_stage));
+    MUST(ItemPool_ValidateAssets(&out->stage, &out->item_font));
+    MUST(ShotPool_ValidateSprites(&out->stage));
+    MUST(ShotPool_ValidateSprites(&out->boss_stage));
     const ROUTE_SELECT_ASSETS route = {
         .font = &out->route_font,
         .stage = &out->stage,

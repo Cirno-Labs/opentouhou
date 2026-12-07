@@ -8,10 +8,10 @@
 #include "th01/input.h"
 #include "th01/miss.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage_timer.h"
 
 #include "core/base/arena.h"
@@ -61,7 +61,7 @@ static void M_Init(CASE *const state, const int16_t left, const int16_t bombs)
         memset(state->miko.pixels + i * 1024, i % 14 + 1, 1024);
     }
     memset(state->stage.pixels, 4, 7 * 1024);
-    Shots_Add(120, 200);
+    ShotPool_Add(120, 200);
     Hud_Init(Arena_Allocator(&state->arena));
     Hud_Load(nullptr, &state->stage, &state->font);
     StageTimer_Init();
@@ -154,7 +154,7 @@ TEST(full_miss_preserves_drift_state_timing_and_hud_cap_order)
                 CHECK_EQ_INT(g_Video->scroll_top, 0);
                 CHECK_EQ_INT(g_Player->remaining_bombs, variant == 0 ? 2 : 5);
                 CHECK_EQ_INT(g_StageTimer->time, 1000);
-                CHECK_EQ_INT(g_Pellets->speed, -2);
+                CHECK_EQ_INT(g_PelletPool->speed, -2);
                 CHECK_EQ_INT(g_WaitVSync->count1, 0);
                 CHECK(Miss_Resume(&state.miko, &state.stage, extra_bombs));
                 Arena_Free(&state.arena);

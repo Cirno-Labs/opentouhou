@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/collision.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/extra.h"
 
 #include "pc98/zun/random.h"
@@ -56,7 +56,7 @@ static void M_Update(
     } else if (e->state <= 28) {
         e->state++;
         if (e->state == 12) {
-            Effects_AddConvergence(
+            EffectPool_AddConvergence(
                 e->player, (MATH16_VECTOR) { e->center.x, 6176 },
                 input->frame.foreground_shift[e->player]);
         }

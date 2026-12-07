@@ -1,7 +1,7 @@
 #include "th01/bomb.h"
 
 #include "th01/audio.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -129,7 +129,7 @@ BOMB_UPDATE Bomb_BeginUpdate(
     m_Bomb.frame = frame;
     Player_BecomeInvincible();
     if (frame == 0) {
-        Pellets_Decay();
+        PelletPool_Decay();
         Sprite_PtnPut(miko, 3, -1, g_Player->left, PLAYER_TOP);
         m_Bomb.white = g_Colors->saved;
         for (int32_t color = 0; color < 16; color++) {
@@ -173,7 +173,7 @@ BOMB_UPDATE Bomb_BeginUpdate(
             Audio_PlayEffect(AUDIO_EFFECT_TELEGRAPH);
         }
         if (frame % 10 == 0) {
-            Pellets_Decay();
+            PelletPool_Decay();
         }
     } else if (frame == 50) {
         for (int32_t i = 0; i < 18; i++) {

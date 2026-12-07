@@ -1,5 +1,5 @@
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/extra.h"
 
 #include "pc98/zun/random.h"
@@ -39,10 +39,10 @@ static void M_Bullet(BOSS_FIGHT *boss, const BOSS_TICK *tick, uint16_t speed)
 {
     BOSS_STATE *const s = &boss->state;
     const uint8_t other = tick->player ^ 1;
-    Bullets_SetType(BULLET_STANDARD);
-    Bullets_SetSpeed((uint8_t)(speed));
-    Bullets_SetPlayer((uint8_t)(other));
-    Bullets_SetOrigin(other, s->center);
+    BulletPool_SetType(BULLET_STANDARD);
+    BulletPool_SetSpeed((uint8_t)(speed));
+    BulletPool_SetPlayer((uint8_t)(other));
+    BulletPool_SetOrigin(other, s->center);
 }
 
 static void M_Begin(BOSS_FIGHT *boss, const BOSS_TICK *tick)
@@ -74,16 +74,18 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             angle = (uint8_t)(-angle);
         }
         if ((boss->frame % boss->parameters[REIMU_CLOUD_PERIOD]) == 0) {
-            Bullets_SetType(BULLET_CLOUD);
-            Bullets_SetPattern(BULLET_SINGLE);
-            Bullets_SetPlayer((uint8_t)(other));
-            Bullets_SetAngle((uint8_t)(angle * 2));
-            Bullets_SetSpeed(m_Reimu.speed);
-            Bullets_SetOrigin(other, Boss_GetOrbitPoint(s->center, angle, 512));
+            BulletPool_SetType(BULLET_CLOUD);
+            BulletPool_SetPattern(BULLET_SINGLE);
+            BulletPool_SetPlayer((uint8_t)(other));
+            BulletPool_SetAngle((uint8_t)(angle * 2));
+            BulletPool_SetSpeed(m_Reimu.speed);
+            BulletPool_SetOrigin(
+                other, Boss_GetOrbitPoint(s->center, angle, 512));
             Boss_AddBullets(tick);
-            Bullets_SetAngle((uint8_t)(angle * 2 + 128));
+            BulletPool_SetAngle((uint8_t)(angle * 2 + 128));
             angle = (uint8_t)(angle + 128);
-            Bullets_SetOrigin(other, Boss_GetOrbitPoint(s->center, angle, 512));
+            BulletPool_SetOrigin(
+                other, Boss_GetOrbitPoint(s->center, angle, 512));
             Boss_AddBullets(tick);
         }
         if ((boss->frame % 2) == 0) {
@@ -102,10 +104,10 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             if ((tick->input->frame % 16) != 0) {
                 return;
             }
-            Bullets_SetAngle(32);
-            Bullets_SetPattern(BULLET_FAN3);
+            BulletPool_SetAngle(32);
+            BulletPool_SetPattern(BULLET_FAN3);
             Boss_AddBullets(tick);
-            Bullets_SetAngle(96);
+            BulletPool_SetAngle(96);
             Boss_AddBullets(tick);
             return;
         }
@@ -113,8 +115,8 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             if ((tick->input->frame % 16) != 0) {
                 return;
             }
-            Bullets_SetPattern(BULLET_FAN5_MEDIUM);
-            Bullets_SetAngle(64);
+            BulletPool_SetPattern(BULLET_FAN5_MEDIUM);
+            BulletPool_SetAngle(64);
             Boss_AddBullets(tick);
         } else {
             M_Finish(boss);
@@ -136,9 +138,9 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             m_Reimu.angle = (uint8_t)(m_Reimu.angle + 8);
             if (boss->frame >= 24 && (tick->input->frame % 16) == 0) {
                 M_Bullet(boss, tick, boss->parameters[REIMU_RING_SPEED]);
-                Bullets_SetAngle((uint8_t)(Random_RingU16()));
-                Bullets_SetPattern(BULLET_RING);
-                Bullets_SetCount(boss->parameters[REIMU_RING_COUNT]);
+                BulletPool_SetAngle((uint8_t)(Random_RingU16()));
+                BulletPool_SetPattern(BULLET_RING);
+                BulletPool_SetCount(boss->parameters[REIMU_RING_COUNT]);
                 Boss_AddBullets(tick);
             }
         } else if (boss->frame == 80) {
@@ -161,10 +163,10 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                 return;
             }
             M_Bullet(boss, tick, boss->parameters[REIMU_SHOT_SPEED]);
-            Bullets_SetAngle((uint8_t)(boss->frame));
-            Bullets_SetPattern(BULLET_FAN4);
+            BulletPool_SetAngle((uint8_t)(boss->frame));
+            BulletPool_SetPattern(BULLET_FAN4);
             Boss_AddBullets(tick);
-            Bullets_SetAngle((uint8_t)(120 - (uint8_t)(boss->frame)));
+            BulletPool_SetAngle((uint8_t)(120 - (uint8_t)(boss->frame)));
             Boss_AddBullets(tick);
         } else {
             M_Finish(boss);

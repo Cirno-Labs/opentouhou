@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/bomb.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 
 #include "pc98/zun/palette.h"
 
@@ -15,7 +15,7 @@ static void M_Prepare(
         if (frame % 8 == 0) {
             Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             Palette_SetTone(140);
-            Effects_AddRotatingQuad(
+            EffectPool_AddRotatingQuad(
                 player, (MATH16_VECTOR) { 2304, 2944 }, shifts[player]);
         } else {
             Palette_SetTone(60);

@@ -8,7 +8,7 @@
 #include "th02/heap.h"
 #include "th02/player.h"
 #include "th02/score.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -49,7 +49,7 @@ int16_t Boss_Hit(
         .back = g_PlayfieldPages->back,
         .bomb_frame_mask = bomb_frame_mask,
     };
-    const int16_t damage = Shots_Hit(input, left, top, width, height);
+    const int16_t damage = ShotPool_Hit(input, left, top, width, height);
     Score_AddDamage(damage);
     *total = Math16_Wrap(*total + (int32_t)damage * multiplier);
     return damage;

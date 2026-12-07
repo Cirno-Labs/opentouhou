@@ -5,12 +5,12 @@
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"
 #include "th01/hud.h"
-#include "th01/missiles.h"
-#include "th01/particles.h"
-#include "th01/pellets.h"
+#include "th01/missile_pool.h"
+#include "th01/particle_pool.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/session.h"
-#include "th01/shootout_lasers.h"
+#include "th01/shootout_laser_pool.h"
 #include "th01/stage_objects.h"
 #include "th01/wait.h"
 
@@ -170,7 +170,7 @@ static RESULT M_ValidateAssets(const ELIS_ASSETS *const a)
             || a->background.width != 640 || a->background.height != 400
             || !a->background.has_palette,
         "Invalid Elis effects or background");
-    MUST(Missiles_ValidateSprites(&a->missiles));
+    MUST(MissilePool_ValidateSprites(&a->missiles));
     FAIL_IF(
         a->next_group.id != 5 || a->next_group.layouts.stages == nullptr,
         "Missing Elis next group");
@@ -227,8 +227,8 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Elis.finished = false;
     Hud_BeginHp(6, 10);
     Random_Seed(g_Session->frame_rand);
-    Pellets_Interlace();
-    Particles_Init();
+    PelletPool_Interlace();
+    ParticlePool_Init();
 }
 
 static uint16_t M_Random(const ELIS_ASSETS *const assets, const PTN *const miko)
@@ -472,7 +472,7 @@ static void M_Group(
     const ELIS_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y, const PELLET_GROUP group, const int16_t speed)
 {
-    Pellets_AddGroup(g_Session->settings.difficulty, x, y, group, speed);
+    PelletPool_AddGroup(g_Session->settings.difficulty, x, y, group, speed);
 }
 
 static void M_FormGroup(
@@ -489,7 +489,7 @@ static void M_Single(
     const int16_t y, const uint8_t angle, const int16_t speed,
     const PELLET_MOTION motion, const int16_t ms)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty, x, y, angle, speed, motion, ms, 0, 0);
 }
 
@@ -498,7 +498,7 @@ static void M_Laser(
     const int16_t x, const int16_t y, const int16_t tx, const int16_t ty,
     const int16_t speed, const int16_t age, const int16_t width)
 {
-    ShootoutLasers_Spawn(slot % 10, x, y, tx, ty, speed, 7, age, width);
+    ShootoutLaserPool_Spawn(slot % 10, x, y, tx, ty, speed, 7, age, width);
 }
 
 static void M_Hit(
@@ -854,7 +854,7 @@ static int16_t M_RandomMissiles(
         const int32_t middle = (m_Elis.pattern_state - 1) / 2;
         const uint8_t angle = (uint8_t)(spread - middle + 64);
         const MATH16_VECTOR v = Math16_Vector(7, angle);
-        Missiles_Add(
+        MissilePool_Add(
             m_Elis.missile_rifts.x[i], m_Elis.missile_rifts.y[i], v.x, v.y, 0);
     }
     M_Rifts(assets, miko, &m_Elis.missile_rifts, false, 60, 160, false);
@@ -1594,10 +1594,10 @@ static bool M_Tail(const ELIS_ASSETS *const assets, const PTN *const miko)
         M_Hit(assets, miko, m_Elis.form);
         if (m_Elis.status.hp <= 0) {
             Audio_FadeSong(1);
-            Pellets_EraseAndResetMoving();
+            PelletPool_EraseAndResetMoving();
             M_Background(assets, miko);
-            Missiles_Reset();
-            ShootoutLasers_EraseAndReset(10);
+            MissilePool_Reset();
+            ShootoutLaserPool_EraseAndReset(10);
             BossDefeat_Begin(&m_Elis.defeat, BOSS_DEFEAT_REGULAR);
             m_Elis.defeating = true;
             return M_Death(assets, miko);
@@ -1643,7 +1643,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         return M_Entrance(assets, miko);
     }
     m_Elis.call_phase = m_Elis.status.phase;
-    Missiles_UpdateAndRender(
+    MissilePool_UpdateAndRender(
         (uint16_t)g_Session->frame_rand, &assets->missiles);
     if (m_Elis.status.phase == ELIS_PHASE_ENTRANCE) {
         return M_Entrance(assets, miko);

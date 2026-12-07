@@ -14,7 +14,7 @@ typedef struct {
 } TH02_GAMEPLAY_SAMPLE;
 
 // Reads the gameplay state the harness compares. Kept apart from the
-// harness headers, whose SHOTS clashes with th02's.
+// harness headers, whose SHOT_POOL clashes with th02's.
 void Th02_SampleGameplay(TH02_GAMEPLAY_SAMPLE *out);
 
 // Returns how many tile sources the current stage loaded.

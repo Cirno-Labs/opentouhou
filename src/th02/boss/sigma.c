@@ -2,14 +2,14 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss.h"
-#include "th02/bullets.h"
+#include "th02/bullet_pool.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
-#include "th02/pillars.h"
+#include "th02/pillar_pool.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/score.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -187,7 +187,7 @@ static void M_Tiles(void)
                 tile->position.y = Math16_Wrap(tile->position.y + 400);
             }
 
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(tile->position.x + 4),
                 Math16_Wrap(tile->position.y + 4), tile->angle, tile->group,
                 tile->speed);
@@ -237,7 +237,7 @@ static void M_SweepPellet(const uint8_t angle)
 {
     const int16_t x = Math16_Wrap(Random_RingU8And(0x7f) + m_Sigma.position.x);
     const int16_t speed = Random_RingU8And(0x1f) + 30;
-    Bullets_AddPellets(
+    BulletPool_AddPellets(
         g_PlayfieldPages->back, x, Math16_Wrap(m_Sigma.position.y + 64), angle,
         BULLET_SINGLE, speed);
 }
@@ -530,7 +530,7 @@ static void M_LowerCircles(BOSS_STATE *const boss)
     } else if (
         (boss->phase_frame > 130) && (boss->phase_frame < 150)
         && ((boss->phase_frame % 4) == 0)) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, 0x00, BULLET_FAN5_MEDIUM_AIMED,
             ((7 << 4) + 8));
@@ -571,7 +571,7 @@ static void M_RingDrift(BOSS_STATE *const boss)
         return;
     }
     if ((boss->phase_frame & 0x1F) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING32,
             ((5 << 4) + 5));
@@ -627,7 +627,7 @@ static void M_OrbitCircles(BOSS_STATE *const boss)
             }
             if ((boss->phase_frame >= 200)
                 && ((boss->phase_frame & 0xF) == 0)) {
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
                     m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING32,
                     (5 << 4));
@@ -645,7 +645,7 @@ static void M_RapidDrift(BOSS_STATE *const boss)
         return;
     }
     if ((boss->phase_frame & 7) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING16,
             ((3 << 4) + 2));
@@ -668,32 +668,32 @@ static void M_BounceStream(BOSS_STATE *const boss)
         boss->sprite = 128;
         m_Sigma.bounce_left = 32;
         m_Sigma.bounce_round = 0;
-        Bullets_SetTurnLimit(1);
+        BulletPool_SetTurnLimit(1);
     }
     if ((boss->phase_frame & 0xF) == 0) {
-        Bullets_AddSprites(
+        BulletPool_AddSprites(
             g_PlayfieldPages->back, m_Sigma.bounce_left, (16 + 8), 0x40,
             BULLET_MOTION_BOUNCE, (m_Sigma.bounce_round + 122), (4 << 4));
-        Bullets_AddSprites(
+        BulletPool_AddSprites(
             g_PlayfieldPages->back, ((416 + 16) - m_Sigma.bounce_left),
             (16 + 8), 0x40, BULLET_MOTION_BOUNCE, (m_Sigma.bounce_round + 122),
             (4 << 4));
         m_Sigma.bounce_left = Math16_Wrap(m_Sigma.bounce_left + (16));
         if (m_Sigma.bounce_left == (32 + (384 / 2))) {
-            Pillars_SetSpawnInterval(32);
-            Pillars_Add(
+            PillarPool_SetSpawnInterval(32);
+            PillarPool_Add(
                 (m_Sigma.position.x + 60), m_Sigma.bullet_origin.y, 1, 0x6F);
-            Pillars_SetSpawnInterval(48);
-            Pillars_Add(
+            PillarPool_SetSpawnInterval(48);
+            PillarPool_Add(
                 (m_Sigma.position.x + 44), m_Sigma.bullet_origin.y, 1, 0x6F);
-            Pillars_Add(
+            PillarPool_Add(
                 (m_Sigma.position.x + 76), m_Sigma.bullet_origin.y, 1, 0x6F);
-            Pillars_SetSpawnInterval(100);
-            Pillars_Add(
+            PillarPool_SetSpawnInterval(100);
+            PillarPool_Add(
                 (m_Sigma.position.x + 28), m_Sigma.bullet_origin.y, 1, 0x6F);
-            Pillars_Add(
+            PillarPool_Add(
                 (m_Sigma.position.x + 92), m_Sigma.bullet_origin.y, 1, 0x6F);
-            Pillars_SetSpawnInterval(16);
+            PillarPool_SetSpawnInterval(16);
         }
         if (m_Sigma.bounce_left >= (416 + 16)) {
             m_Sigma.bounce_left = 32;
@@ -716,40 +716,40 @@ static void M_PillarFan(BOSS_STATE *const boss)
     if (boss->phase_frame == 100) {
         m_Sigma.pillar_index = 0;
     } else if (boss->phase_frame == 114) {
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(true) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
     } else if (boss->phase_frame == 118) {
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(true) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(true) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
     } else if (boss->phase_frame == 122) {
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(true) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(false) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
         m_Sigma.pillar_index = 0;
     } else if (boss->phase_frame == 242) {
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(true) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
     } else if (boss->phase_frame == 246) {
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(true) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(true) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
     } else if (boss->phase_frame == 250) {
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(true) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
-        Pillars_Add(
+        PillarPool_Add(
             (M_PillarOffset(false) + m_Sigma.position.x),
             m_Sigma.bullet_origin.y, 1, 0x6F);
         m_Sigma.pillar_index = 0;
@@ -757,7 +757,7 @@ static void M_PillarFan(BOSS_STATE *const boss)
         (boss->phase_frame > 120) && (boss->phase_frame < 240)
         && ((boss->phase_frame & 0xF) == 0)) {
         for ((angle = 0x90, i = 0); angle < 0xF0; (angle += 0x10, i++)) {
-            Bullets_AddSprites(
+            BulletPool_AddSprites(
                 g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
                 m_Sigma.bullet_origin.y, angle, BULLET_MOTION_BOUNCE,
                 ((i % 2) + 122), ((3 << 4) + 12));
@@ -820,7 +820,7 @@ static void M_TrackingCircles(BOSS_STATE *const boss)
             m_Sigma.tracking_other_left =
                 Math16_Wrap(m_Sigma.tracking_other_left + (16));
         }
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING16,
             ((3 << 4) + 12));
@@ -841,7 +841,7 @@ static void M_AimedCircles(BOSS_STATE *const boss)
             Math16_Wrap(g_Player->current.y + 16), 48);
     }
     if ((boss->phase_frame & 0x3F) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING32,
             ((3 << 4) + 12));
@@ -885,7 +885,7 @@ static void M_FanSweep(BOSS_STATE *const boss)
             Math16_Wrap(g_Player->current.y + 16), 48);
     }
     if ((boss->phase_frame & 7) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, 0x00, BULLET_FAN2_EXTRA_WIDE_AIMED,
             ((4 << 4) + 6));
@@ -901,7 +901,7 @@ static void M_BallSweep(BOSS_STATE *const boss)
         m_Sigma.ball_angle = 0x00;
     }
     if ((boss->phase_frame & 7) == 0) {
-        Bullets_AddSprites(
+        BulletPool_AddSprites(
             g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, m_Sigma.ball_angle, BULLET_RING8, 86,
             (5 << 4));
@@ -923,7 +923,7 @@ static void M_AlternateCircles(BOSS_STATE *const boss)
             Math16_Wrap(g_Player->current.y + 16), 48);
     }
     if ((boss->phase_frame & 0x1F) == 16) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Sigma.bullet_origin.x,
             m_Sigma.bullet_origin.y, Random_RingU8(), BULLET_RING16,
             ((3 << 4) + 12));
@@ -1103,8 +1103,8 @@ static void M_TalkPlace(BOSS_STATE *const boss)
     boss->sprite = 128;
     m_Sigma.phase = SIGMA_APPEAR;
     m_Sigma.circle_frame_mask = 7;
-    Bullets_RemoveAll();
-    Shots_FreeAll();
+    BulletPool_RemoveAll();
+    ShotPool_FreeAll();
 }
 
 static void M_TalkDrawBody(
@@ -1145,7 +1145,7 @@ static BOSS_RESULT M_Update(
         Math16_Wrap(m_Sigma.position.y + 60),
     };
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
-    Shots_SetTarget(m_Sigma.bullet_origin);
+    ShotPool_SetTarget(m_Sigma.bullet_origin);
     if ((g_Stage->world.frame & 1) == 0) {
         M_Rings(reduce_effects);
     }

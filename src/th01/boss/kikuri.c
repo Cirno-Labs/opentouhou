@@ -2,11 +2,11 @@
 #include "th01/boss.h"
 #include "th01/display/colors.h"
 #include "th01/hud.h"
-#include "th01/particles.h"
-#include "th01/pellets.h"
+#include "th01/particle_pool.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/session.h"
-#include "th01/shootout_lasers.h"
+#include "th01/shootout_laser_pool.h"
 #include "th01/stage_objects.h"
 #include "th01/wait.h"
 
@@ -134,7 +134,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     for (int32_t i = 0; i < 10; i++) {
         m_Kikuri.tear_frame[i] = 0;
     }
-    Pellets_Interlace();
+    PelletPool_Interlace();
     m_Kikuri.status.phase = KIKURI_PHASE_ENTRANCE;
     m_Kikuri.status.frame = 0;
     m_Kikuri.status.hp = 14;
@@ -145,7 +145,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
             &m_Kikuri.souls[i], 0, 0, (BOSS_BOUNDS) { 32, 576, 64, 400 });
     }
     m_Kikuri.post_defeat = (COLORS) {};
-    Particles_Init();
+    ParticlePool_Init();
 }
 
 static int8_t M_Byte(const int32_t value)
@@ -427,7 +427,7 @@ static void M_GroupSoul(
     const KIKURI_ASSETS *const assets, const PTN *const miko, const int32_t i,
     const PELLET_GROUP group, const int16_t speed, const int16_t dy)
 {
-    Pellets_AddGroup(
+    PelletPool_AddGroup(
         g_Session->settings.difficulty,
         Math16_Wrap(m_Kikuri.souls[i].left + 12),
         Math16_Wrap(m_Kikuri.souls[i].top + dy), group, speed);
@@ -439,7 +439,7 @@ static void M_Single(
     const PELLET_MOTION motion, const int16_t motion_speed, const int16_t cx,
     const int16_t cy)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty, x, y, angle, speed, motion,
         motion_speed, cx, cy);
 }
@@ -528,7 +528,7 @@ static void M_Laser(
     const int16_t x, const int16_t target, const int16_t speed,
     const int16_t width)
 {
-    ShootoutLasers_Spawn(i, x, 147, target, 400, speed, 10, 20, width);
+    ShootoutLaserPool_Spawn(i, x, 147, target, 400, speed, 10, 20, width);
 }
 
 static void M_CrossLasers(
@@ -648,7 +648,7 @@ static void M_VerticalLasers(
         const int32_t roll = Random_U15() % (m_Kikuri.random_range * 2 + 1);
         const int16_t offset = (int16_t)(roll - m_Kikuri.random_range);
         const int16_t x = Math16_Wrap(i * 64 + offset);
-        ShootoutLasers_Spawn(
+        ShootoutLaserPool_Spawn(
             i, x, 64, x, 400, m_Kikuri.pattern_state, 10, 20, 8);
         Audio_PlayEffect(AUDIO_EFFECT_LASER);
     }
@@ -776,8 +776,8 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         M_Hit(assets, miko);
         if (m_Kikuri.status.hp <= 0) {
             Audio_FadeSong(1);
-            Pellets_EraseAndResetMoving();
-            ShootoutLasers_EraseAndReset(4);
+            PelletPool_EraseAndResetMoving();
+            ShootoutLaserPool_EraseAndReset(4);
             BossDefeat_Begin(&m_Kikuri.defeat, BOSS_DEFEAT_REGULAR);
             m_Kikuri.defeating = true;
             return M_Death(assets, miko);

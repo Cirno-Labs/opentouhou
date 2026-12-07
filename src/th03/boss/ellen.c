@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/extra.h"
 
 #include "pc98/zun/random.h"
@@ -53,13 +53,13 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         if (boss->frame < 28) {
             return;
         }
-        Bullets_SetAngle(m_Angles[0]);
-        Bullets_SetPattern(BULLET_MIRROR);
-        Bullets_SetOrigin(other, s->center);
-        Bullets_SetSpeed(boss->parameters[ELLEN_CLOUD_SPEED]);
-        Bullets_SetType(BULLET_STANDARD);
-        Bullets_SetPlayer((uint8_t)(other));
-        Bullets_SetImage(tick->player, BULLET_IMAGE_STANDARD);
+        BulletPool_SetAngle(m_Angles[0]);
+        BulletPool_SetPattern(BULLET_MIRROR);
+        BulletPool_SetOrigin(other, s->center);
+        BulletPool_SetSpeed(boss->parameters[ELLEN_CLOUD_SPEED]);
+        BulletPool_SetType(BULLET_STANDARD);
+        BulletPool_SetPlayer((uint8_t)(other));
+        BulletPool_SetImage(tick->player, BULLET_IMAGE_STANDARD);
         if (boss->frame < 36) {
             if ((boss->frame % 2) == 0) {
                 Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
@@ -71,7 +71,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             for (uint16_t i = 0; i < 8; ++i) {
                 Boss_AddBullets(tick);
                 m_Angles[0] = (uint8_t)(m_Angles[0] + 8);
-                Bullets_SetAngle(m_Angles[0]);
+                BulletPool_SetAngle(m_Angles[0]);
             }
         } else if (boss->frame <= 44 && (boss->frame % 2) == 0) {
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
@@ -110,19 +110,19 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Boss_MoveSine(boss);
         if (boss->frame % boss->parameters[ELLEN_PELLET_PERIOD] == 1) {
             Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
-            Bullets_SetPattern(BULLET_FAN4);
-            Bullets_SetOrigin(other, s->center);
-            Bullets_SetAngle(m_Angles[1]);
-            Bullets_SetSpeed(boss->parameters[ELLEN_PELLET_SPEED]);
-            Bullets_SetType(BULLET_PELLET);
-            Bullets_SetPlayer((uint8_t)(other));
+            BulletPool_SetPattern(BULLET_FAN4);
+            BulletPool_SetOrigin(other, s->center);
+            BulletPool_SetAngle(m_Angles[1]);
+            BulletPool_SetSpeed(boss->parameters[ELLEN_PELLET_SPEED]);
+            BulletPool_SetType(BULLET_PELLET);
+            BulletPool_SetPlayer((uint8_t)(other));
             Boss_AddBullets(tick);
-            Bullets_SetAngle((uint8_t)(m_Angles[1] + 128));
+            BulletPool_SetAngle((uint8_t)(m_Angles[1] + 128));
             Boss_AddBullets(tick);
-            Bullets_SetSpeed(
+            BulletPool_SetSpeed(
                 (uint8_t)(boss->parameters[ELLEN_PELLET_SPEED] / 2));
             Boss_AddBullets(tick);
-            Bullets_SetAngle(m_Angles[1]);
+            BulletPool_SetAngle(m_Angles[1]);
             Boss_AddBullets(tick);
             m_Angles[1] = (uint8_t)(m_Angles[1] + 16);
         }

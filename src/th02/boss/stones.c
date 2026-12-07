@@ -1,15 +1,15 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss.h"
-#include "th02/bullets.h"
-#include "th02/effects.h"
-#include "th02/enemies.h"
-#include "th02/items.h"
-#include "th02/pillars.h"
+#include "th02/bullet_pool.h"
+#include "th02/effect_pool.h"
+#include "th02/enemy_pool.h"
+#include "th02/item_pool.h"
+#include "th02/pillar_pool.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/score.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -177,16 +177,16 @@ static void M_MidbossDefeat(const PATTERN_BANK *const patterns, const int i)
     const ENTITY_POINT position = *M_MidbossPosition(i);
     const int16_t x = Math16_Wrap(position.x + 32);
     const int16_t y = Math16_Wrap(position.y + 16);
-    Effects_AddSparks(g_PlayfieldPages->back, x, (uint16_t)y, 60, 1, false);
+    EffectPool_AddSparks(g_PlayfieldPages->back, x, (uint16_t)y, 60, 1, false);
     const int16_t image = 10 + stones->midboss_kill_frame[i] / 6;
     stones->midboss_kill_frame[i] =
         Math16_Wrap(stones->midboss_kill_frame[i] + 1);
     if (stones->midboss_kill_frame[i] >= 48) {
-        Effects_AddSparks(
+        EffectPool_AddSparks(
             g_PlayfieldPages->back, x, (uint16_t)y, 128, 32, true);
         stones->midboss_kill_frame[i] = 0;
         stones->flag[i] = STONE_MIDBOSS_REMOVED;
-        Shots_ResetTarget();
+        ShotPool_ResetTarget();
     } else {
         const int16_t top = M_Top(position.y);
         Draw_SpriteRoll(M_Pattern(patterns, image), position.x, top);
@@ -211,7 +211,7 @@ static void M_MidbossFire(
         if ((frame & 3) == 0) {
             stones->midboss_angle[i] =
                 (uint8_t)(stones->midboss_angle[i] + velocity);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 28), top,
                 stones->midboss_angle[i], BULLET_SINGLE, 40);
         }
@@ -220,7 +220,7 @@ static void M_MidbossFire(
         if ((frame & 7) == 0) {
             stones->midboss_angle[i] =
                 (uint8_t)(stones->midboss_angle[i] + velocity * 2);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 28), top,
                 (uint8_t)(128 - stones->midboss_angle[i]),
                 difficulty != DIFFICULTY_EASY //
@@ -237,7 +237,7 @@ static void M_MidbossFire(
         if ((frame & 3) == 0) {
             stones->midboss_angle[i] =
                 (uint8_t)(stones->midboss_angle[i] - velocity);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 28), top,
                 stones->midboss_angle[i], BULLET_SINGLE, 50);
         }
@@ -246,7 +246,7 @@ static void M_MidbossFire(
         if ((frame & 3) == 0) {
             stones->midboss_angle[i] =
                 (uint8_t)(stones->midboss_angle[i] - velocity);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 28), top,
                 stones->midboss_angle[i], BULLET_SINGLE, 50);
         }
@@ -256,7 +256,7 @@ static void M_MidbossFire(
             position->y = Math16_Wrap(position->y + 400);
         }
         if (frame % 60 == 0) {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, Math16_Wrap(position->x + 28), top, 0,
                 BULLET_AIMED, 40);
         }
@@ -308,7 +308,7 @@ static void M_OuterSpread(void)
     for (int stone = STONE_OUTER_WEST; stone < STONE_NORTH; stone++) {
         if (stones->flag[stone] == STONE_ACTIVE) {
             for (int i = 0; i < 6; i++) {
-                Bullets_AddSprites(
+                BulletPool_AddSprites(
                     g_PlayfieldPages->back, stones->position[stone].x + 12,
                     stones->position[stone].y + 8, (uint8_t)(i * 42),
                     BULLET_MOTION_SLOW_THEN_AIM, 82, 56);
@@ -354,7 +354,7 @@ static int M_Defeat(
     int16_t vram_top;
 
     frames = 64;
-    Effects_AddSparks(
+    EffectPool_AddSparks(
         g_PlayfieldPages->back, (stones->position[stone].x + 16),
         (stones->position[stone].y + 12), (5 << 4), 2, false);
     patnum = 10;
@@ -432,7 +432,7 @@ static void M_Hits(void)
                     : i <= 2 //
                         ? ITEM_BIG_POWER
                         : ITEM_BOMB;
-                Items_Add(
+                ItemPool_Add(
                     (stones->position[i].x + 8), (stones->position[i].y + 12),
                     item);
                 Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
@@ -443,7 +443,7 @@ static void M_Hits(void)
     }
     for (i = 0; i < STONE_COUNT; i++) {
         if (stones->flag[i] == STONE_ACTIVE) {
-            Shots_SetTarget((ENTITY_POINT) {
+            ShotPool_SetTarget((ENTITY_POINT) {
                 stones->position[i].x + 8,
                 stones->position[i].y + 8,
             });
@@ -451,7 +451,7 @@ static void M_Hits(void)
         }
     }
     if (g_Player->current.y < (16 + 80)) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
             (Random_RingU8And(0x0F) - 7), BULLET_AIMED, ((4 << 4) + 13));
     }
@@ -485,7 +485,7 @@ static void M_InnerAttacks(BOSS_STATE *const boss)
         if ((boss->phase_frame % 24) == 0) {
             for (i = 0; i < 2; i++) {
                 if (stones->flag[i] == STONE_ACTIVE) {
-                    Bullets_AddPellets(
+                    BulletPool_AddPellets(
                         g_PlayfieldPages->back, (stones->position[i].x + 12),
                         (stones->position[i].y + 8), 0x00, stones->spread,
                         ((2 << 4) + 6));
@@ -497,7 +497,7 @@ static void M_InnerAttacks(BOSS_STATE *const boss)
             if ((boss->phase_frame & 0xF) == 0) {
                 for (i = 0; i < STONE_OUTER_WEST; i++) {
                     if (stones->flag[i] == STONE_ACTIVE) {
-                        Bullets_AddSprites(
+                        BulletPool_AddSprites(
                             g_PlayfieldPages->back,
                             (stones->position[i].x + 12),
                             (stones->position[i].y + 8), 0x00, BULLET_AIMED, 81,
@@ -533,16 +533,16 @@ static void M_PillarsRows(BOSS_STATE *const boss, const uint8_t difficulty)
         return;
     }
     if (boss->phase_frame == 50) {
-        Pillars_SetSpawnInterval(36);
-        Pillars_Add(48, 96, 16, 0x67);
-        Pillars_Add(192, 96, 16, 0x67);
-        Pillars_Add(240, 96, 16, 0x67);
-        Pillars_Add(384, 96, 16, 0x67);
+        PillarPool_SetSpawnInterval(36);
+        PillarPool_Add(48, 96, 16, 0x67);
+        PillarPool_Add(192, 96, 16, 0x67);
+        PillarPool_Add(240, 96, 16, 0x67);
+        PillarPool_Add(384, 96, 16, 0x67);
     } else if (boss->phase_frame == 80) {
-        Pillars_Add(80, 96, 16, 0x67);
-        Pillars_Add(160, 96, 16, 0x67);
-        Pillars_Add(272, 96, 16, 0x67);
-        Pillars_Add(352, 96, 16, 0x67);
+        PillarPool_Add(80, 96, 16, 0x67);
+        PillarPool_Add(160, 96, 16, 0x67);
+        PillarPool_Add(272, 96, 16, 0x67);
+        PillarPool_Add(352, 96, 16, 0x67);
         boss->phase_frame = 0;
     }
 }
@@ -551,7 +551,7 @@ static void M_Sweep(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     if ((boss->phase_frame & 3) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
             stones->sweep_angle, BULLET_MIRROR, ((4 << 4) + 6));
         stones->sweep_angle += 8;
@@ -570,9 +570,9 @@ static void M_PillarsAimed(BOSS_STATE *const boss, const uint8_t difficulty)
         return;
     }
     if ((boss->phase_frame % (28 - (difficulty * 3))) == 0) {
-        Pillars_SetSpawnInterval(30);
+        PillarPool_SetSpawnInterval(30);
         left = ((g_Player->current.x + 16) & 0xFFF0);
-        Pillars_Add(left, 96, 16, 0x67);
+        PillarPool_Add(left, 96, 16, 0x67);
     }
     if (boss->phase_frame >= 140) {
         boss->phase_frame = 0;
@@ -591,10 +591,10 @@ static void M_AimedPairs(BOSS_STATE *const boss, const uint8_t difficulty)
                 (g_Player->current.y - 32),
                 (g_Player->current.x - stones->position[STONE_NORTH].x));
             angle_2 = (Random_RingU8And(0x1F) + 0x10);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
                 (angle_1 + angle_2), BULLET_SINGLE, (5 << 4));
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
                 (angle_1 - angle_2), BULLET_SINGLE, (5 << 4));
         }
@@ -604,10 +604,10 @@ static void M_AimedPairs(BOSS_STATE *const boss, const uint8_t difficulty)
                 (g_Player->current.y - 32),
                 (g_Player->current.x - stones->position[STONE_NORTH].x));
             angle_2 = (0x5F - boss->phase_frame);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
                 (angle_1 + angle_2), BULLET_SINGLE, (5 << 4));
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
                 (angle_1 - angle_2), BULLET_SINGLE, (5 << 4));
         }
@@ -627,9 +627,9 @@ static void M_PillarsClosing(BOSS_STATE *const boss, const uint8_t difficulty)
         stones->pillar_state = 0;
     }
     if ((stones->pillar_state == 0) && ((boss->phase_frame & 7) == 0)) {
-        Pillars_SetSpawnInterval(16);
-        Pillars_Add(stones->pillar_left, 96, 3, 0x6F);
-        Pillars_Add((432 - stones->pillar_left), 96, 3, 0x6F);
+        PillarPool_SetSpawnInterval(16);
+        PillarPool_Add(stones->pillar_left, 96, 3, 0x6F);
+        PillarPool_Add((432 - stones->pillar_left), 96, 3, 0x6F);
         stones->pillar_left += 16;
         if (stones->pillar_left > 176) {
             stones->pillar_state = 1;
@@ -638,8 +638,8 @@ static void M_PillarsClosing(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if (stones->pillar_state > 36) {
         if ((boss->phase_frame & 7) == 0) {
-            Pillars_Add(stones->pillar_left, 96, 1, 0x6F);
-            Pillars_Add((432 - stones->pillar_left), 96, 1, 0x6F);
+            PillarPool_Add(stones->pillar_left, 96, 1, 0x6F);
+            PillarPool_Add((432 - stones->pillar_left), 96, 1, 0x6F);
             stones->pillar_left -= 16;
             if (stones->pillar_left < 64) {
                 stones->pillar_state = 0;
@@ -659,7 +659,7 @@ static void M_Gravity(BOSS_STATE *const boss, const uint8_t difficulty)
 
     if ((boss->phase_frame & 0xF) == 0) {
         for (i = stones->sprite_start; i < STONE_NORTH; i++) {
-            Bullets_AddSprites(
+            BulletPool_AddSprites(
                 g_PlayfieldPages->back, stones->position[i].x,
                 stones->position[i].y, Random_RingU8(), BULLET_MOTION_GRAVITY,
                 82, (2 << 4));
@@ -674,7 +674,7 @@ static void M_RandomRings(BOSS_STATE *const boss, const uint8_t difficulty)
 {
     STONES *const stones = &m_Stones;
     if ((boss->phase_frame & 3) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
             Random_RingU8(), stones->firing_ring,
             ((boss->phase_frame >> 1) + ((1 << 4) + 14)));
@@ -695,22 +695,22 @@ static void M_PillarsRandom(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if (boss->phase_frame < 80) {
         if ((boss->phase_frame % 36) == 0) {
-            Pillars_SetSpawnInterval(30);
+            PillarPool_SetSpawnInterval(30);
             column = ((Random_RingU8() % 24) + 2);
-            Pillars_Add((column * 16), 96, 12, 0x6F);
+            PillarPool_Add((column * 16), 96, 12, 0x6F);
         }
         if (((boss->phase_frame % 40) == 0)
             && (difficulty != DIFFICULTY_EASY)) {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
                 0x00, BULLET_AIMED, ((4 << 4) + 6));
         }
     } else if (boss->phase_frame < 120) {
         if (boss->phase_frame == 100) {
-            Pillars_SetSpawnInterval(30);
+            PillarPool_SetSpawnInterval(30);
             for (i = 0; i < 3; i++) {
                 column = ((Random_RingU8() % 24) + 2);
-                Pillars_Add((column * 16), 96, 12, 0x6F);
+                PillarPool_Add((column * 16), 96, 12, 0x6F);
             }
         }
     } else {
@@ -731,11 +731,11 @@ static void M_SpritePairs(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if ((boss->phase_frame % 30) == 0) {
         for (i = 0; i < STONE_NORTH; i++) {
-            Bullets_AddSprites(
+            BulletPool_AddSprites(
                 g_PlayfieldPages->back, stones->position[i].x,
                 stones->position[i].y, stones->fan_angle, BULLET_AIMED, 82,
                 ((3 << 4) + 12));
-            Bullets_AddSprites(
+            BulletPool_AddSprites(
                 g_PlayfieldPages->back, stones->position[i].x,
                 stones->position[i].y, -stones->fan_angle, BULLET_AIMED, 82,
                 ((3 << 4) + 12));
@@ -754,10 +754,10 @@ static void M_RingPairs(BOSS_STATE *const boss, const uint8_t difficulty)
         stones->ring_angle = 0x3E;
     }
     if ((boss->phase_frame & 7) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
             (0x00 - stones->ring_angle), stones->ring, (4 << 4));
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, stones->bullet.x, stones->bullet.y,
             stones->ring_angle, stones->ring, (4 << 4));
         stones->ring_angle -= 3;
@@ -786,7 +786,7 @@ static void M_AimedStreams(BOSS_STATE *const boss, const uint8_t difficulty)
         if (boss->phase_frame < 384) {
             if (((boss->phase_frame % 64) >> 2) <= 8) {
                 for (i = 0; i < STONE_COUNT; i++) {
-                    Bullets_AddPellets(
+                    BulletPool_AddPellets(
                         g_PlayfieldPages->back, (stones->position[i].x + 12),
                         (stones->position[i].y + 12), stones->aim_angle[i],
                         BULLET_SINGLE, (7 << 4));
@@ -794,9 +794,9 @@ static void M_AimedStreams(BOSS_STATE *const boss, const uint8_t difficulty)
                 Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else {
-            Bullets_SetSpawnLayers(0);
+            BulletPool_SetSpawnLayers(0);
             for (i = 0; i < STONE_COUNT; i++) {
-                Bullets_AddSprites(
+                BulletPool_AddSprites(
                     g_PlayfieldPages->back, (stones->position[i].x + 8),
                     (stones->position[i].y + 8), stones->aim_angle[STONE_NORTH],
                     BULLET_RING4, 86, (7 << 4));
@@ -806,7 +806,7 @@ static void M_AimedStreams(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if (boss->phase_frame >= 447) {
         boss->phase_frame = 0;
-        Bullets_SetSpawnLayers(1);
+        BulletPool_SetSpawnLayers(1);
     }
 }
 
@@ -948,7 +948,7 @@ static void M_MidbossUpdate(
     STONES *const stones = &m_Stones;
     const int target = stones->flag[0] == STONE_MIDBOSS_ACTIVE ? 0 : 1;
     const ENTITY_POINT position = *M_MidbossPosition(target);
-    Shots_SetTarget((ENTITY_POINT) {
+    ShotPool_SetTarget((ENTITY_POINT) {
         Math16_Wrap(position.x + 24),
         Math16_Wrap(position.y + 16),
     });
@@ -1023,8 +1023,8 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     stones->position[STONE_OUTER_EAST] = (ENTITY_POINT) { 368, 48 };
     stones->position[STONE_NORTH] = (ENTITY_POINT) { 208, 32 };
     stones->bullet = (ENTITY_POINT) { 220, 40 };
-    Enemies_RemoveAll();
-    Pillars_SetSpawnInterval(12);
+    EnemyPool_RemoveAll();
+    PillarPool_SetSpawnInterval(12);
     stones->pattern_frame = 0;
     stones->frames = 0;
     stones->phase = STONES_OPEN_INNER;
@@ -1032,7 +1032,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     boss->angle = 32;
     stones->ring_y = M_Top(96);
     M_Difficulty((uint8_t)session->difficulty);
-    Pillars_Enable();
+    PillarPool_Enable();
 }
 
 static void M_Invalidate(BOSS_STATE *const boss, const bool reduce_effects)
@@ -1123,7 +1123,7 @@ static BOSS_RESULT M_Update(
             boss->phase_frame = 0;
             stones->pattern = 0;
             stones->pattern_frame = 0;
-            Shots_SetTarget(
+            ShotPool_SetTarget(
                 (ENTITY_POINT) { stones->position[STONE_NORTH].x + 8, 32 });
         } else {
             M_OuterAttacks(boss, removed);

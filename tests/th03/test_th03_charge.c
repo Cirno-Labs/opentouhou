@@ -1,8 +1,8 @@
 #include "tests/test.h"
 #include "th03/charge.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
-#include "th03/enemies.h"
+#include "th03/effect_pool.h"
+#include "th03/enemy_pool.h"
 #include "th03/player.h"
 
 #include "core/base/arena.h"
@@ -21,7 +21,7 @@ static void M_Begin(const uint8_t character)
     Random_Fill(RANDOM_FILL_BACKWARD);
     Charge_Init(characters);
     Charge_BeginRound();
-    Effects_Init();
+    EffectPool_Init();
 }
 
 static AUDIO_EFFECT M_Update(void)

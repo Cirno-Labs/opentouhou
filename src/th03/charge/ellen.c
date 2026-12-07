@@ -1,5 +1,5 @@
 #include "th03/charge.h"
-#include "th03/enemies.h"
+#include "th03/enemy_pool.h"
 
 #include "pc98/zun/random.h"
 
@@ -74,7 +74,7 @@ static CHARGE_RESULT M_Update(
     if (!active) {
         return result;
     }
-    MATH16_VECTOR target = Enemies_SelectTarget(player, boss);
+    MATH16_VECTOR target = EnemyPool_SelectTarget(player, boss);
     target.y = Math16_Wrap(target.y - 1760);
     result.clear_charge = true;
     for (size_t i = 0; i < 32; i++) {

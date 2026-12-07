@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/extra.h"
 
 #include "pc98/zun/random.h"
@@ -53,16 +53,16 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Boss_AddEffect(tick, s->center, BOSS_CONVERGENCE);
         } else if (boss->frame == 40) {
             Boss_AddEffect(tick, s->center, BOSS_EXPLOSION);
-            Bullets_SetType(BULLET_STANDARD);
-            Bullets_SetPattern(BULLET_FAN5_WIDE);
-            Bullets_SetSpeed(28);
+            BulletPool_SetType(BULLET_STANDARD);
+            BulletPool_SetPattern(BULLET_FAN5_WIDE);
+            BulletPool_SetSpeed(28);
             const int delta = (Random_RingU16() & 1) ? 48 : -48;
             for (uint16_t i = 0; i < boss->parameters[RIKAKO_RING_COUNT]; ++i) {
                 const uint8_t angle =
                     (uint8_t)(i * 256 / boss->parameters[RIKAKO_RING_COUNT]);
-                Bullets_SetOrigin(
+                BulletPool_SetOrigin(
                     other, Boss_GetOrbitPoint(s->center, angle, 768));
-                Bullets_SetAngle((uint8_t)(angle + delta));
+                BulletPool_SetAngle((uint8_t)(angle + delta));
                 Boss_AddBullets(tick);
             }
             Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
@@ -87,14 +87,14 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             }
             Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         } else if (boss->frame == 64) {
-            Bullets_SetType(BULLET_PELLET);
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetCount(boss->parameters[RIKAKO_PELLET_COUNT]);
-            Bullets_SetOrigin(other, s->center);
-            Bullets_SetSpeed(32);
+            BulletPool_SetType(BULLET_PELLET);
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetCount(boss->parameters[RIKAKO_PELLET_COUNT]);
+            BulletPool_SetOrigin(other, s->center);
+            BulletPool_SetSpeed(32);
             for (uint16_t i = 0; i < 4; ++i) {
-                Bullets_SetAngle((uint8_t)(Random_RingU16()));
-                Bullets_AdvanceSpeed(8);
+                BulletPool_SetAngle((uint8_t)(Random_RingU16()));
+                BulletPool_AdvanceSpeed(8);
                 Boss_AddBullets(tick);
             }
             Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
@@ -112,16 +112,16 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             m_Angles[0] = (uint8_t)(Random_RingU16());
             m_Angles[1] = (uint8_t)((Random_RingU16() & 1) + 1);
         }
-        Bullets_SetType(m_Angles[1]);
-        Bullets_SetPattern(BULLET_FAN4);
-        Bullets_SetOrigin(other, s->center);
-        Bullets_SetAngle(m_Angles[0]);
-        Bullets_SetSpeed(boss->parameters[RIKAKO_FAN_SPEED]);
+        BulletPool_SetType(m_Angles[1]);
+        BulletPool_SetPattern(BULLET_FAN4);
+        BulletPool_SetOrigin(other, s->center);
+        BulletPool_SetAngle(m_Angles[0]);
+        BulletPool_SetSpeed(boss->parameters[RIKAKO_FAN_SPEED]);
         if (remainder == 1 || remainder == 5 || remainder == 9
             || remainder == 13) {
             Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
             Boss_AddBullets(tick);
-            Bullets_SetAngle((uint8_t)(m_Angles[0] + 128));
+            BulletPool_SetAngle((uint8_t)(m_Angles[0] + 128));
             Boss_AddBullets(tick);
         }
         if (boss->frame >= 128) {
@@ -133,7 +133,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 {
     BOSS_STATE *const s = &boss->state;
-    Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
+    BulletPool_SetPlayer((uint8_t)(tick->player ^ 1));
     if (s->mode != BOSS_FALLING) {
         boss->target = (MATH16_VECTOR) {
             s->center.x,

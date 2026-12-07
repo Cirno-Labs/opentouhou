@@ -2,11 +2,11 @@
 
 #include "th02/audio.h"
 #include "th02/background.h"
-#include "th02/bullets.h"
+#include "th02/bullet_pool.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
-#include "th02/effects.h"
+#include "th02/effect_pool.h"
 #include "th02/hud.h"
 #include "th02/performance.h"
 #include "th02/score.h"
@@ -188,7 +188,7 @@ static const BOMB_STRATEGY m_Strategies[] = {
 
 static void M_Clear(void)
 {
-    Bullets_RemoveAll();
+    BulletPool_RemoveAll();
 }
 
 static void M_BombCircle(
@@ -293,7 +293,8 @@ static bool M_TypeA(
             }
             Palette_Show();
         } else {
-            Effects_AddSparks(g_PlayfieldPages->back, 212, 190, 50, 1, false);
+            EffectPool_AddSparks(
+                g_PlayfieldPages->back, 212, 190, 50, 1, false);
             if (frame == 70) {
                 Palette_SetTone(100);
             } else if (!reduce_effects || (frame & 1) != 0) {
@@ -460,14 +461,14 @@ static const BOMB_STRATEGY *M_Strategy(const uint8_t type)
 void Bomb_Init(void)
 {
     memset(&m_Bomb, 0, sizeof(m_Bomb));
-    Bullets_SetBombing(false);
+    BulletPool_SetBombing(false);
 }
 
 void Bomb_BeginStage(void)
 {
     m_Bomb.stage_bombs = 0;
     m_Bomb.active = 0;
-    Bullets_SetBombing(false);
+    BulletPool_SetBombing(false);
 }
 
 bool Bomb_Activate(void)
@@ -476,7 +477,7 @@ bool Bomb_Activate(void)
         return false;
     }
     m_Bomb.active = 1;
-    Bullets_SetBombing(true);
+    BulletPool_SetBombing(true);
     Score_UseBomb();
     Hud_DrawBombs(g_Score->bombs);
     m_Bomb.frame = 0;
@@ -547,7 +548,7 @@ bool Bomb_Update(
     }
     if (done) {
         m_Bomb.active = 0;
-        Bullets_SetBombing(false);
+        BulletPool_SetBombing(false);
         Palette_SetTone(100);
     }
     return done;

@@ -4,12 +4,12 @@
 #include "th01/display/shape.h"
 #include "th01/display/sprite.h"
 #include "th01/hud.h"
-#include "th01/missiles.h"
-#include "th01/particles.h"
-#include "th01/pellets.h"
+#include "th01/missile_pool.h"
+#include "th01/particle_pool.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/session.h"
-#include "th01/shootout_lasers.h"
+#include "th01/shootout_laser_pool.h"
 #include "th01/stage_objects.h"
 #include "th01/wait.h"
 
@@ -125,7 +125,7 @@ static RESULT M_ValidateAssets(const MIMA_ASSETS *const a)
         a->background.width != 640 || a->background.height != 400
             || a->background.pixels == nullptr || !a->background.has_palette,
         "Invalid Mima background");
-    MUST(Missiles_ValidateSprites(&a->missiles));
+    MUST(MissilePool_ValidateSprites(&a->missiles));
     FAIL_IF(
         a->next_group.id != 4 || a->next_group.layouts.stages == nullptr,
         "Missing Mima group");
@@ -200,8 +200,8 @@ static bool M_ResumeSetup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_Mima.status.phase = MIMA_PHASE_START;
     m_Mima.status.hp = 12;
     Hud_BeginHp(2, 6);
-    Particles_Init();
-    Missiles_Reset();
+    ParticlePool_Init();
+    MissilePool_Reset();
     Colors_SetStage(&g_Colors->saved);
     m_Mima.setup_active = false;
     return true;
@@ -370,7 +370,7 @@ static void M_Add(
     const MIMA_ASSETS *const assets, const PTN *const miko, const int16_t x,
     const int16_t y, const uint8_t angle, const int16_t speed, const bool chase)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty, x, y, angle, speed,
         chase ? PELLET_CHASE : PELLET_REGULAR, chase ? speed : 0, 0, 0);
 }
@@ -461,7 +461,7 @@ static void M_AimedMissiles(
                 (MATH16_VECTOR) { Math16_Wrap(m_Mima.target_left + 8), 384 },
                 m_Mima.pattern_state, 0);
             for (int32_t i = 0; i < 4; i++) {
-                Missiles_Add(
+                MissilePool_Add(
                     x[i], y[i], Math16_ToPixel(velocity.x),
                     Math16_ToPixel(velocity.y), 0);
             }
@@ -501,7 +501,7 @@ static void M_TwoSquares(const MIMA_ASSETS *const assets, const PTN *const miko)
         M_Loop(assets, miko, x, y, true);
         M_Loop(assets, miko, x2, y2, true);
         sq->angle -= 6;
-        Pellets_SpawnWithCloud(true);
+        PelletPool_SpawnWithCloud(true);
         if (sq->radius < 112) {
             sq->radius += 8;
         } else {
@@ -525,7 +525,7 @@ static void M_TwoSquares(const MIMA_ASSETS *const assets, const PTN *const miko)
         M_Corners(x2, y2, sq->radius, (uint8_t)-sq->angle);
         M_Loop(assets, miko, x, y, false);
         M_Loop(assets, miko, x2, y2, false);
-        Pellets_SpawnWithCloud(false);
+        PelletPool_SpawnWithCloud(false);
     }
     if (m_Mima.status.frame > 320) {
         M_Corners(x, y, sq->radius, sq->angle);
@@ -693,7 +693,7 @@ static void M_Pillars(const MIMA_ASSETS *const assets, const PTN *const miko)
             }
             m_Mima.pillar_time[i] -= 8;
         } else if (m_Mima.pillar_time[i] != -999) {
-            Pellets_AddGroup(
+            PelletPool_AddGroup(
                 g_Session->settings.difficulty,
                 Math16_Wrap(m_Mima.still.left + 64),
                 Math16_Wrap(m_Mima.still.top + 80),
@@ -735,7 +735,7 @@ static void M_Halfcircle(const MIMA_ASSETS *const assets, const PTN *const miko)
             const MATH16_VECTOR velocity = Math16_Vector(
                 (int16_t)(m_Mima.pattern_state / 10), m_Mima.missile_angle);
             for (int32_t i = 0; i < 4; i++) {
-                Missiles_Add(x[i], y[i], velocity.x, velocity.y, 0);
+                MissilePool_Add(x[i], y[i], velocity.x, velocity.y, 0);
             }
             Audio_PlayEffect(AUDIO_EFFECT_LASER);
             m_Mima.missile_angle += 13;
@@ -817,7 +817,7 @@ static void M_Lasers(const MIMA_ASSETS *const assets, const PTN *const miko)
     }
     if (m_Mima.status.frame > 180 && m_Mima.status.frame < 300) {
         const int32_t i = m_Mima.status.frame % 4;
-        ShootoutLasers_Spawn(
+        ShootoutLaserPool_Spawn(
             i, m_Mima.laser_x[i], m_Mima.laser_y[i],
             Math16_Wrap(g_Player->left + 14), 400, m_Mima.pattern_state, 7, 20,
             4);
@@ -894,9 +894,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     if (m_Mima.defeating) {
         return M_Death(assets, miko);
     }
-    Missiles_UpdateAndRender(
+    MissilePool_UpdateAndRender(
         (uint16_t)g_Session->frame_rand, &assets->missiles);
-    Particles_UpdateAndRender(PARTICLES_TOP_RIGHT, 7);
+    ParticlePool_UpdateAndRender(PARTICLES_TOP_RIGHT, 7);
     if (m_Mima.status.phase == MIMA_PHASE_START) {
         Video_AccessPage(0);
         m_Mima.status.frame = 0;
@@ -991,9 +991,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             M_Erase(assets, miko);
             Video_AccessPage(0);
             Audio_FadeSong(1);
-            Pellets_EraseAndResetMoving();
-            Missiles_Reset();
-            ShootoutLasers_EraseAndReset(5);
+            PelletPool_EraseAndResetMoving();
+            MissilePool_Reset();
+            ShootoutLaserPool_EraseAndReset(5);
             BossDefeat_Begin(&m_Mima.defeat, BOSS_DEFEAT_REGULAR);
             m_Mima.defeating = true;
             return M_Death(assets, miko);

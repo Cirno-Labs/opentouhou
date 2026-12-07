@@ -1,16 +1,16 @@
 #include "tests/test.h"
 #include "th04/audio.h"
 #include "th04/background.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
-#include "th04/effects.h"
+#include "th04/effect_pool.h"
 #include "th04/hud.h"
-#include "th04/items.h"
+#include "th04/item_pool.h"
 #include "th04/midboss.h"
-#include "th04/point_numbers.h"
+#include "th04/point_number_pool.h"
 #include "th04/score.h"
-#include "th04/shots.h"
-#include "th04/sparks.h"
+#include "th04/shot_pool.h"
+#include "th04/spark_pool.h"
 
 #include "core/base/utils.h"
 #include "pc98/zun/random.h"
@@ -26,9 +26,9 @@ static BACKGROUND m_Background;
 
 const BACKGROUND *const g_Background = &m_Background;
 
-static BULLETS m_Bullets;
+static BULLET_POOL m_Bullets;
 
-const BULLETS *const g_Bullets = &m_Bullets;
+const BULLET_POOL *const g_BulletPool = &m_Bullets;
 
 static uint8_t m_Byte;
 static const PATTERN_BANK m_Bank = {
@@ -87,18 +87,18 @@ void Background_Invalidate(
     m_InvalidWidth = width;
 }
 
-void Bullets_SetTemplate(const BULLET_TEMPLATE *const value)
+void BulletPool_SetTemplate(const BULLET_TEMPLATE *const value)
 {
     m_Bullets.template = *value;
 }
 
-void Bullets_TuneTemplate(void)
+void BulletPool_TuneTemplate(void)
 {
     m_Bullets.template.velocity.x = 123;
     m_Bullets.template.velocity.y = -456;
 }
 
-RESULT Bullets_Add(
+RESULT BulletPool_Add(
     MATH16_VECTOR player, bool special, bool fixed_speed,
     bool *const player_hit)
 {
@@ -112,12 +112,12 @@ RESULT Bullets_Add(
     return OK;
 }
 
-void Bullets_SetGatherTemplate(const GATHER_TEMPLATE *const value)
+void BulletPool_SetGatherTemplate(const GATHER_TEMPLATE *const value)
 {
     m_Bullets.gather_template = *value;
 }
 
-void Bullets_AddGatherStack(
+void BulletPool_AddGatherStack(
     const uint16_t frame, const uint8_t color0, const uint8_t color2)
 {
     if (frame == 0) {
@@ -127,17 +127,17 @@ void Bullets_AddGatherStack(
     }
 }
 
-void Bullets_SetSpecialControl(const uint8_t value)
+void BulletPool_SetSpecialControl(const uint8_t value)
 {
     m_Bullets.special_control = value;
 }
 
-void Bullets_SetZap(const uint8_t value)
+void BulletPool_SetZap(const uint8_t value)
 {
     m_Bullets.zap = value;
 }
 
-uint16_t Shots_Hit(
+uint16_t ShotPool_Hit(
     MATH16_VECTOR center, MATH16_VECTOR radius, const bool against_boss,
     bool bombing, uint16_t frame)
 {
@@ -158,7 +158,7 @@ void Score_Add(const uint32_t points)
     m_Score += points;
 }
 
-void PointNumbers_Add(
+void PointNumberPool_Add(
     MATH16_VECTOR center, const uint16_t points, const bool yellow,
     const bool times_two)
 {
@@ -169,18 +169,18 @@ void PointNumbers_Add(
     m_Points++;
 }
 
-void Items_Add(MATH16_VECTOR position, const ITEM_KIND kind)
+void ItemPool_Add(MATH16_VECTOR position, const ITEM_KIND kind)
 {
     CHECK(kind >= ITEM_POWER && kind <= ITEM_FULL_POWER);
     m_Items[kind]++;
 }
 
-void Effects_StartShake(const int16_t frames)
+void EffectPool_StartShake(const int16_t frames)
 {
     m_Shake = frames;
 }
 
-void Sparks_AddCircle(
+void SparkPool_AddCircle(
     MATH16_VECTOR center, int16_t radius, const uint16_t count)
 {
     m_SparkCount = count;

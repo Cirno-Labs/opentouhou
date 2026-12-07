@@ -1,16 +1,16 @@
 #include "th03/combat.h"
 
 #include "th03/audio.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/display/draw.h"
-#include "th03/enemies.h"
+#include "th03/enemy_pool.h"
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/score.h"
-#include "th03/shots.h"
+#include "th03/shot_pool.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/random.h"
@@ -210,7 +210,7 @@ static uint8_t M_QueryExplosions(
     uint8_t count = 0;
     m_Combat.last_hit = false;
     for (uint8_t i = 0; i < 40; i++) {
-        const ENEMY_SLOT enemy = Enemies_GetSlot(i);
+        const ENEMY_SLOT enemy = EnemyPool_GetSlot(i);
         const EXPLOSION effect = {
             .center = enemy.center,
             .state = enemy.state,
@@ -222,7 +222,7 @@ static uint8_t M_QueryExplosions(
         if (M_CheckExplosion(
                 effect, enemy.size / 16, against, player, left, right, frame)) {
             if (against == AGAINST_ENEMY) {
-                Enemies_AdvanceExplosion(i);
+                EnemyPool_AdvanceExplosion(i);
             }
             count++;
         }
@@ -250,7 +250,7 @@ static COMBAT_HIT M_Hit(
     if (center.y < 0 || input->banner) {
         return hit;
     }
-    hit.damage = Shots_Hit(
+    hit.damage = ShotPool_Hit(
         player, center, radius, input->frame.foreground_shift[player]);
     if (explosions) {
         hit.damage +=
@@ -411,10 +411,10 @@ static uint8_t M_KillEnemy(
             chain->fireball = 0;
             chain->extra = 0;
         }
-        Bullets_SetOrigin(player, center);
+        BulletPool_SetOrigin(player, center);
         const uint8_t speed = 24 + ((24 * input->frame.speed) >> 7);
-        Bullets_SetSpeed(speed < 127 ? speed : 127);
-        Bullets_SetAngle(0);
+        BulletPool_SetSpeed(speed < 127 ? speed : 127);
+        BulletPool_SetAngle(0);
         const uint8_t charge_slot = input->frame.speed / 32;
         CHAIN *const charged = &m_Combat.chains[player][charge_slot];
         bool transfer = false;
@@ -434,9 +434,9 @@ static uint8_t M_KillEnemy(
             charged->extra++;
         }
         if (transfer) {
-            Bullets_SetPattern(BULLET_RANDOM_AIMED);
-            Bullets_SetType(BULLET_TRANSFER);
-            Bullets_Add(
+            BulletPool_SetPattern(BULLET_RANDOM_AIMED);
+            BulletPool_SetType(BULLET_TRANSFER);
+            BulletPool_Add(
                 1, input->bullet_speed, input->frame.speed,
                 input->frame.foreground_shift);
         }
@@ -450,20 +450,20 @@ static uint8_t M_KillEnemy(
 void Combat_HitEnemies(const COMBAT_INPUT *const input)
 {
     for (int16_t i = 39; i >= 0; i--) {
-        if (!Enemies_IsHittable(i)) {
+        if (!EnemyPool_IsHittable(i)) {
             continue;
         }
-        const ENEMY_SLOT enemy = Enemies_GetSlot(i);
+        const ENEMY_SLOT enemy = EnemyPool_GetSlot(i);
         if (input->damage_all[enemy.player]) {
-            Enemies_Explode(i, M_StartChain(enemy.player));
+            EnemyPool_Explode(i, M_StartChain(enemy.player));
             continue;
         }
         const int16_t radius = enemy.size == 16 ? 160 : enemy.size * 7;
         const COMBAT_HIT hit = M_HitEnemy(
             enemy.player, enemy.center, (MATH16_VECTOR) { radius, radius },
             input);
-        if (hit.damage != 0 && Enemies_Damage(i, hit.one_hit)) {
-            Enemies_Explode(
+        if (hit.damage != 0 && EnemyPool_Damage(i, hit.one_hit)) {
+            EnemyPool_Explode(
                 i,
                 M_KillEnemy(
                     enemy.player, enemy.center, enemy.size, hit, input));

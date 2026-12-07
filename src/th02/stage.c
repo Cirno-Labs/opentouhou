@@ -2,9 +2,9 @@
 
 #include "th02/background.h"
 #include "th02/display/text.h"
-#include "th02/effects.h"
-#include "th02/enemies.h"
-#include "th02/pillars.h"
+#include "th02/effect_pool.h"
+#include "th02/enemy_pool.h"
+#include "th02/pillar_pool.h"
 #include "th02/playfield.h"
 #include "th02/session.h"
 
@@ -34,8 +34,8 @@ void Stage_Init(void)
     memset(&m_Stage, 0, sizeof(m_Stage));
     Background_Init();
     Playfield_Clear();
-    Pillars_Init();
-    Effects_InitWeather();
+    PillarPool_Init();
+    EffectPool_InitWeather();
 }
 
 void Stage_Begin(
@@ -58,7 +58,7 @@ void Stage_Begin(
                 : 4);
     m_Stage.index = stage;
     m_Stage.reduce_effects = reduce_effects;
-    Pillars_BeginStage(stage);
+    PillarPool_BeginStage(stage);
     memset(&m_Titles, 0, sizeof(m_Titles));
     m_Titles.assets = titles;
     m_Titles.stage = stage;
@@ -136,7 +136,7 @@ bool Stage_EnterBoss(void)
 void Stage_FightBoss(void)
 {
     ASSERT(m_Stage.phase == STAGE_PHASE_ENTER);
-    Enemies_RemoveAll();
+    EnemyPool_RemoveAll();
     Background_StopCycling();
     m_Stage.phase = STAGE_PHASE_FIGHT;
 }

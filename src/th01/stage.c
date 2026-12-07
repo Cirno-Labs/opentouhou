@@ -4,8 +4,8 @@
 #include "th01/boss.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
-#include "th01/items.h"
-#include "th01/pellets.h"
+#include "th01/item_pool.h"
+#include "th01/pellet_pool.h"
 #include "th01/score.h"
 #include "th01/session.h"
 
@@ -115,7 +115,7 @@ void Stage_HitTestCards(void)
                 if (bomb) {
                     game->flip_cycle = 1;
                 }
-                Items_Add(
+                ItemPool_Add(
                     card->left, card->top, bomb && !g_Player->bomb_damaging);
             }
             Audio_PlayEffect(AUDIO_EFFECT_HIT);
@@ -151,7 +151,7 @@ void Stage_UpdateCards(
                         g_Session->stage_id + 1 < 10
                         ? STAGE_PELLET_1_AIMED
                         : STAGE_PELLET_1_RANDOM_NARROW_AIMED;
-                    Pellets_AddGroup(
+                    PelletPool_AddGroup(
                         g_Session->settings.difficulty, card->left + 12,
                         card->top + 12, (PELLET_GROUP)group, 56);
                 }
@@ -215,7 +215,7 @@ static void M_Turret(
                 STAGE_PELLET_4_SPREAD_WIDE_AIMED,
                 STAGE_PELLET_5_SPREAD_WIDE_AIMED,
             };
-            Pellets_AddGroup(
+            PelletPool_AddGroup(
                 g_Session->settings.difficulty, obstacle->left + 12,
                 obstacle->top + 12,
                 (PELLET_GROUP)(groups[(obstacle->type - 2) % 6]), 56);
@@ -439,7 +439,7 @@ bool Stage_ResumeOrbComposite(
         m_OrbComposite.waiting = true;
         return false;
     }
-    Pellets_UpdateAndRender(pellet_assets, sprites);
+    PelletPool_UpdateAndRender(pellet_assets, sprites);
     if (!m_OrbComposite.boss) {
         Stage_HitTestCards();
         Stage_UpdateObstacles(sprites, false);

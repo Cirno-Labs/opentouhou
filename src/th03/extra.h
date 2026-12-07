@@ -2,7 +2,7 @@
 
 // Runs the nine Extra-attack families and Ellen's retained trails.
 
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/display/draw.h"
 #include "th03/playfield.h"
 

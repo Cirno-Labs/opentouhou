@@ -10,10 +10,10 @@
 #include "th01/display/draw.h"
 #include "th01/input.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/scenes/route_select.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage_objects.h"
 
 #include "core/base/arena.h"

@@ -1,6 +1,6 @@
 #include "th03/charge.h"
 
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/session.h"
 
 #include "core/base/assert.h"
@@ -54,7 +54,7 @@ void Charge_Circle(
     ASSERT(width != 0 && height != 0);
     const int16_t x = Math16_Wrap(left.x + Random_RingU16() % width);
     const int16_t y = Math16_Wrap(left.y + Random_RingU16() % height);
-    Effects_AddHit(player, (MATH16_VECTOR) { x, y }, shift);
+    EffectPool_AddHit(player, (MATH16_VECTOR) { x, y }, shift);
 }
 
 SPRITE_VIEW Charge_View(

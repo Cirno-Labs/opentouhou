@@ -1,5 +1,5 @@
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/extra.h"
 
 #include "pc98/zun/random.h"
@@ -63,14 +63,14 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         }
         if (boss->frame < 80) {
             if ((boss->frame % 4) == 0) {
-                Bullets_SetAngle(m_Angle);
-                Bullets_SetPattern(BULLET_MIRROR);
-                Bullets_SetOrigin(other, s->center);
-                Bullets_SetSpeed(boss->parameters[MARISA_CLOUD_SPEED]);
-                Bullets_SetType(BULLET_STANDARD);
-                Bullets_SetPlayer((uint8_t)(other));
+                BulletPool_SetAngle(m_Angle);
+                BulletPool_SetPattern(BULLET_MIRROR);
+                BulletPool_SetOrigin(other, s->center);
+                BulletPool_SetSpeed(boss->parameters[MARISA_CLOUD_SPEED]);
+                BulletPool_SetType(BULLET_STANDARD);
+                BulletPool_SetPlayer((uint8_t)(other));
                 Boss_AddBullets(tick);
-                Bullets_SetSpeed(
+                BulletPool_SetSpeed(
                     (uint8_t)(boss->parameters[MARISA_CLOUD_SPEED] / 2));
                 Boss_AddBullets(tick);
                 m_Angle = (uint8_t)(m_Angle + 7);
@@ -111,23 +111,25 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     } else if (s->mode >= 11 && s->mode <= 16) {
         Boss_MoveSine(boss);
         if ((boss->frame % 32) == 0) {
-            Bullets_SetAngle((uint8_t)(Random_RingU16()));
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetOrigin(other, s->center);
-            Bullets_SetPlayer((uint8_t)(other));
+            BulletPool_SetAngle((uint8_t)(Random_RingU16()));
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetOrigin(other, s->center);
+            BulletPool_SetPlayer((uint8_t)(other));
             if (tick->level < 8) {
-                Bullets_SetCount(boss->parameters[MARISA_LOW_RING_COUNT]);
+                BulletPool_SetCount(boss->parameters[MARISA_LOW_RING_COUNT]);
             } else {
-                Bullets_SetSpeed(boss->parameters[MARISA_STANDARD_RING_SPEED]);
-                Bullets_SetCount(boss->parameters[MARISA_STANDARD_RING_COUNT]);
-                Bullets_SetType(BULLET_STANDARD);
+                BulletPool_SetSpeed(
+                    boss->parameters[MARISA_STANDARD_RING_SPEED]);
+                BulletPool_SetCount(
+                    boss->parameters[MARISA_STANDARD_RING_COUNT]);
+                BulletPool_SetType(BULLET_STANDARD);
                 Boss_AddBullets(tick);
-                Bullets_AdvanceAngle(
+                BulletPool_AdvanceAngle(
                     256 / boss->parameters[MARISA_STANDARD_RING_COUNT]);
-                Bullets_SetCount(boss->parameters[MARISA_HIGH_RING_COUNT]);
+                BulletPool_SetCount(boss->parameters[MARISA_HIGH_RING_COUNT]);
             }
-            Bullets_SetSpeed(boss->parameters[MARISA_CLOUD_RING_SPEED]);
-            Bullets_SetType(BULLET_CLOUD);
+            BulletPool_SetSpeed(boss->parameters[MARISA_CLOUD_RING_SPEED]);
+            BulletPool_SetType(BULLET_CLOUD);
             Boss_AddBullets(tick);
         }
         if (boss->frame >= 130) {

@@ -1,6 +1,6 @@
 #include "tests/pc98/fakes/zun/random.h"
 #include "tests/test.h"
-#include "tests/th02/fakes/bullets.h"
+#include "tests/th02/fakes/bullet_pool.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/playfield.h"
@@ -11,11 +11,11 @@
 #include "tests/th02/th02_video.h"
 #include "th02/background.h"
 #include "th02/bomb.h"
-#include "th02/bullets.h"
-#include "th02/effects.h"
-#include "th02/items.h"
+#include "th02/bullet_pool.h"
+#include "th02/effect_pool.h"
+#include "th02/item_pool.h"
 #include "th02/player.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -25,21 +25,21 @@
 TEST(initialization_and_position_reset_preserve_their_distinct_scopes)
 {
     Player_Init();
-    CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_FREE);
-    CHECK_EQ_INT(g_Shots->option_frames_per_age, 4);
-    CHECK_EQ_INT(g_Shots->fire_cycle, 0);
-    CHECK_EQ_INT(g_Shots->target.x, -1);
-    CHECK_EQ_INT(g_Shots->target.y, -1);
-    CHECK_EQ_INT(g_Shots->unused_target_x, -1);
+    CHECK_EQ_INT(g_ShotPool->slots[0].state, ENTITY_FREE);
+    CHECK_EQ_INT(g_ShotPool->option_frames_per_age, 4);
+    CHECK_EQ_INT(g_ShotPool->fire_cycle, 0);
+    CHECK_EQ_INT(g_ShotPool->target.x, -1);
+    CHECK_EQ_INT(g_ShotPool->target.y, -1);
+    CHECK_EQ_INT(g_ShotPool->unused_target_x, -1);
     CHECK_EQ_INT(g_Bomb->active, 0);
     CHECK_EQ_INT(g_Bomb->stage_bombs, 0);
     CHECK_EQ_INT(g_PlayerMiss->frame, 0);
     CHECK_EQ_INT(g_PlayerMiss->stage_misses, 0);
     CHECK_EQ_INT(g_Player->power, 1);
     CHECK_EQ_INT(g_Player->option_sprite, 72);
-    CHECK_EQ_INT(g_Shots->weapon.parameter[0], 64);
-    CHECK_EQ_INT(g_Shots->weapon.parameter[1], 76);
-    CHECK_EQ_INT(g_Shots->weapon.cycle[0], 255);
+    CHECK_EQ_INT(g_ShotPool->weapon.parameter[0], 64);
+    CHECK_EQ_INT(g_ShotPool->weapon.parameter[1], 76);
+    CHECK_EQ_INT(g_ShotPool->weapon.cycle[0], 255);
     Player_SetPower(9);
     Player_BeginStage(0);
     CHECK_EQ_INT(g_Player->position[0].x, 208);
@@ -105,11 +105,11 @@ TEST(firing_emits_real_shots_before_bomb)
     Background_Init();
     fake_Playfield = (PLAYFIELD_PAGES) { 0, 1, 0 };
     Player_Control(GAME_KEY_SHOT | GAME_KEY_BOMB);
-    CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
-    CHECK_EQ_INT(g_Shots->slots[0].position[0].x, 216 * 16);
-    CHECK_EQ_INT(g_Shots->slots[0].sprite, 0x34);
-    CHECK_EQ_INT(g_Shots->slots[1].state, ENTITY_FREE);
-    CHECK_EQ_INT(g_Shots->weapon.parameter[0], 0x34);
+    CHECK_EQ_INT(g_ShotPool->slots[0].state, ENTITY_ACTIVE);
+    CHECK_EQ_INT(g_ShotPool->slots[0].position[0].x, 216 * 16);
+    CHECK_EQ_INT(g_ShotPool->slots[0].sprite, 0x34);
+    CHECK_EQ_INT(g_ShotPool->slots[1].state, ENTITY_FREE);
+    CHECK_EQ_INT(g_ShotPool->weapon.parameter[0], 0x34);
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 9);
@@ -118,9 +118,9 @@ TEST(firing_emits_real_shots_before_bomb)
     CHECK_EQ_INT(g_Bomb->stage_bombs, 1);
     CHECK_EQ_INT(fake_Score.bombs, 2);
     CHECK_EQ_INT(fake_Performance.total_bombs, 1);
-    CHECK_EQ_INT(Fake_CallCount("Bullets_RemoveAll"), 1);
-    CHECK_EQ_INT(g_Shots->weapon.cooldown[0], 8);
-    CHECK_EQ_INT(g_Shots->weapon.cycle[0], 1);
+    CHECK_EQ_INT(Fake_CallCount("BulletPool_RemoveAll"), 1);
+    CHECK_EQ_INT(g_ShotPool->weapon.cooldown[0], 8);
+    CHECK_EQ_INT(g_ShotPool->weapon.cycle[0], 1);
     TestSound_Free(&sound);
 }
 
@@ -160,9 +160,9 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
     Player_SetPower(8);
     fake_Playfield = (PLAYFIELD_PAGES) { 1, 0, scroll };
     Player_Control(GAME_KEY_SHOT);
-    CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
-    CHECK_EQ_INT(g_Shots->slots[0].position[1].x, 216 * 16);
-    CHECK_EQ_INT(g_Shots->slots[0].position[0].x, 0);
+    CHECK_EQ_INT(g_ShotPool->slots[0].state, ENTITY_ACTIVE);
+    CHECK_EQ_INT(g_ShotPool->slots[0].position[1].x, 216 * 16);
+    CHECK_EQ_INT(g_ShotPool->slots[0].position[0].x, 0);
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 1);
@@ -194,8 +194,8 @@ TEST(player_draws_and_cleans_rolling_body_and_options_on_the_selected_page)
 
 TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
 {
-    Effects_InitSparks();
-    Items_Init();
+    EffectPool_InitSparks();
+    ItemPool_Init();
     memset(&fake_Performance, 0, sizeof(fake_Performance));
     TestTram_Init();
     TEST_PLAYER_GRAPHICS graphics;
@@ -207,7 +207,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     fake_Playfield = (PLAYFIELD_PAGES) {};
     Player_Control(0);
     Player_Hit();
-    Shots_SetWeaponLevel(9);
+    ShotPool_SetWeaponLevel(9);
     Player_SetPower(80);
     Score_Init();
     fake_Score.lives = 2;
@@ -246,13 +246,13 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     CHECK(!result.game_over);
     CHECK_EQ_INT(result.drop_pos.x, 208);
     CHECK_EQ_INT(result.drop_pos.y, 336);
-    Items_Drop(result.drop_pos.x, result.drop_pos.y, result.last_life);
+    ItemPool_Drop(result.drop_pos.x, result.drop_pos.y, result.last_life);
     CHECK_EQ_INT(g_Player->invincibility, 220);
     CHECK_EQ_INT(g_Player->power, 64);
-    CHECK_EQ_INT(g_Shots->weapon.level, 8);
+    CHECK_EQ_INT(g_ShotPool->weapon.level, 8);
     CHECK_EQ_INT(fake_Performance.value, 0);
     for (size_t i = 0; i < 5; i++) {
-        const ITEM *const item = &g_Items->slots[i];
+        const ITEM *const item = &g_ItemPool->slots[i];
         CHECK_EQ_INT(item->state, ENTITY_ACTIVE);
         CHECK_EQ_INT(item->kind, i == 4 ? ITEM_BIG_POWER : ITEM_POINT);
         CHECK_EQ_INT(item->position[0].x, 208);
@@ -260,7 +260,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
         CHECK_EQ_INT(item->position[1].y, 336 * 16);
         CHECK_EQ_INT(item->drift_x, (int)i - 2);
     }
-    CHECK_EQ_INT(g_Items->slots[5].state, ENTITY_FREE);
+    CHECK_EQ_INT(g_ItemPool->slots[5].state, ENTITY_FREE);
     CHECK_EQ_INT(fake_Random.cursor, 9);
     for (size_t frame = 25; frame <= 42; frame++) {
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };

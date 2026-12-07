@@ -6,10 +6,10 @@
 #include "th01/display/video.h"
 #include "th01/hud.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage_timer.h"
 #include "th01/wait.h"
 
@@ -137,7 +137,7 @@ TEST(transition_waits_suspend_without_replaying_side_effects)
         Wait_VSync();
     }
     CHECK(StageTimer_TickAndPut());
-    CHECK_EQ_INT(g_Pellets->speed, 2);
+    CHECK_EQ_INT(g_PelletPool->speed, 2);
     CHECK_EQ_INT(g_StageTimer->frames_since_hurry, 0);
     CHECK_EQ_INT(g_StageTimer->hurry_cycle, 0);
     CHECK_EQ_INT(g_Text->pixels[80 * 640 + 192], 0);
@@ -187,7 +187,7 @@ TEST(full_pool_consumes_x_only_and_cycle_and_frame_wrap)
     CHECK_EQ_INT(g_StageTimer->hurry_cycle, 255);
     CHECK_EQ_INT(g_StageTimer->frames_since_hurry, 65535);
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
-        CHECK(g_Pellets->slots[i].moving);
+        CHECK(g_PelletPool->slots[i].moving);
     }
     RANDOM_STATE expected = { .seed = g_Random->seed };
     for (int32_t i = 0; i < 4; i++) {

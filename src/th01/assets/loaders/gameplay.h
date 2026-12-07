@@ -8,8 +8,8 @@
 #include "th01/boss.h"
 #include "th01/display/draw.h"
 #include "th01/invincibility.h"
-#include "th01/pellets.h"
-#include "th01/shootout_lasers.h"
+#include "th01/pellet_pool.h"
+#include "th01/shootout_laser_pool.h"
 
 #include "pc98/mdrv.h"
 

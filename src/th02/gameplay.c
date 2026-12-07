@@ -5,18 +5,18 @@
 #include "th02/background.h"
 #include "th02/bomb.h"
 #include "th02/boss.h"
-#include "th02/bullets.h"
-#include "th02/effects.h"
-#include "th02/enemies.h"
+#include "th02/bullet_pool.h"
+#include "th02/effect_pool.h"
+#include "th02/enemy_pool.h"
 #include "th02/heap.h"
 #include "th02/hud.h"
-#include "th02/items.h"
-#include "th02/pillars.h"
+#include "th02/item_pool.h"
+#include "th02/pillar_pool.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/score.h"
 #include "th02/session.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 #include "th02/wait.h"
 
@@ -179,26 +179,26 @@ static STAGE_EVENT M_BeginTick(void)
             && Boss_InvalidateMidboss(session->stage));
     }
     if (m_Gameplay.flow.enemy_updates) {
-        Enemies_Invalidate();
+        EnemyPool_Invalidate();
     }
     Player_Invalidate(session->reduce_effects);
-    Bullets_Invalidate();
-    Pillars_Invalidate(g_Stage->world.frame);
-    Items_Invalidate();
-    Effects_InvalidateSparks();
+    BulletPool_Invalidate();
+    PillarPool_Invalidate(g_Stage->world.frame);
+    ItemPool_Invalidate();
+    EffectPool_InvalidateSparks();
     Bomb_Invalidate(m_Gameplay.bomb);
     if (g_Background->page_scroll.row_changed != 0) {
-        Enemies_Spawn(
+        EnemyPool_Spawn(
             &m_Gameplay.stage->data, g_PlayfieldPages->back,
             (int16_t)g_Background->page_scroll.rows,
             g_Stage->world.midboss_active);
         Background_ClearRowChange();
     }
-    Effects_InvalidateWeather();
+    EffectPool_InvalidateWeather();
     Background_RepaintDirty();
     if (m_Gameplay.flow.after_tile_effect) {
         uint8_t slowdown = g_Stage->world.slowdown;
-        Effects_UpdateWeather(
+        EffectPool_UpdateWeather(
             g_Stage->index, g_Stage->reduce_effects, &slowdown);
         Stage_SetSlowdown(slowdown);
     }
@@ -226,7 +226,7 @@ static STAGE_EVENT M_Control(void)
     }
     Stage_SetSlowdown(slowdown);
     if (m_Gameplay.flow.enemy_updates) {
-        Enemies_Update(
+        EnemyPool_Update(
             g_Background->page_scroll.moved, &m_Gameplay.stage->data,
             &m_Gameplay.assets.patterns, g_Stage->world.frame,
             (uint8_t)session->difficulty, 1);
@@ -256,19 +256,19 @@ static STAGE_EVENT M_UpdateEntities(void)
         g_Stage->world.frame, session->reduce_effects,
         &m_Gameplay.assets.patterns, session->start_bombs);
     if (player.drop_items) {
-        Items_Drop(player.drop_pos.x, player.drop_pos.y, player.last_life);
+        ItemPool_Drop(player.drop_pos.x, player.drop_pos.y, player.last_life);
     }
     if (player.game_over) {
         Stage_Quit();
     }
-    Items_Update(
+    ItemPool_Update(
         (uint8_t)session->difficulty, &m_Gameplay.assets.patterns,
         &m_Gameplay.assets.numbers);
-    Pillars_Update(g_Stage->world.frame, &m_Gameplay.assets.patterns);
-    Bullets_Update(
+    PillarPool_Update(g_Stage->world.frame, &m_Gameplay.assets.patterns);
+    BulletPool_Update(
         g_Stage->world.frame, &m_Gameplay.assets.patterns,
         &m_Gameplay.assets.bullets);
-    Effects_UpdateSparks(&m_Gameplay.assets.sparks);
+    EffectPool_UpdateSparks(&m_Gameplay.assets.sparks);
     if ((g_Stage->world.keys & GAME_KEY_CANCEL) == 0) {
         m_Gameplay.loop.phase = STAGE_TICK_FINISH;
         return STAGE_RUNNING;
@@ -407,7 +407,7 @@ static void M_Stage(void)
 
 static void M_FinishStageSetup(void)
 {
-    Items_BeginStage((uint8_t)g_Session->difficulty);
+    ItemPool_BeginStage((uint8_t)g_Session->difficulty);
     Score_InitExtends();
     m_Gameplay.phase = GAMEPLAY_PREPARE;
 }
@@ -444,13 +444,13 @@ static void M_BeginStage(
     Bomb_BeginStage();
     Random_Seed((uint32_t)session->frame);
     Score_Put();
-    Shots_SetWeaponLevel(Hud_Put(
+    ShotPool_SetWeaponLevel(Hud_Put(
         session->continues_used, g_Score->highest_continues,
         (uint8_t)session->difficulty, g_Player->power));
     Hud_WipePlayfield();
     Background_DrawBackdrop(&m_Gameplay.assets.backdrop);
-    Effects_BeginStage(session->stage, session->reduce_effects);
-    Bullets_BeginStage(session->difficulty);
+    EffectPool_BeginStage(session->stage, session->reduce_effects);
+    BulletPool_BeginStage(session->difficulty);
     Audio_ResetEffects();
     Boss_BeginStage();
     Random_Fill(RANDOM_FILL_FORWARD);
@@ -465,7 +465,7 @@ static void M_BeginStage(
         &stage->background.map, stage->data.map, stage->data.map_count,
         &stage->background.tiles);
     Player_BeginStage(session->shot_type);
-    Enemies_BeginStage();
+    EnemyPool_BeginStage();
     Wait_Delay(&m_Gameplay.wait, 100);
     if (session->demo_num != 0 || Audio_IsSongFaded()) {
         M_FinishStageSetup();
@@ -481,7 +481,7 @@ static void M_ContinueReset(void)
     Background_RepaintAll();
     Video_AccessPage(g_PlayfieldPages->back);
     Background_RepaintAll();
-    Bullets_RemoveAll();
+    BulletPool_RemoveAll();
     Palette_SetTone(100);
     Hud_BeginWipe(&m_Gameplay.reveal, false);
     m_Gameplay.phase = GAMEPLAY_CONTINUE_REVEAL;
@@ -527,10 +527,10 @@ void Gameplay_Begin(
     m_Gameplay.fix_bomb_transition_overread = fix_bomb_transition_overread;
     Score_Init();
     Player_Init();
-    Effects_InitSparks();
-    Items_Init();
-    Bullets_Init();
-    Enemies_Init();
+    EffectPool_InitSparks();
+    ItemPool_Init();
+    BulletPool_Init();
+    EnemyPool_Init();
     Boss_InitFight();
     Stage_Init();
     SESSION_ENTRY entry;
@@ -540,7 +540,7 @@ void Gameplay_Begin(
     if (session->continues_used != 0) {
         score_value =
             session->continues_used >= 9 ? 9 : session->continues_used;
-        Items_BeginSession(session->stage);
+        ItemPool_BeginSession(session->stage);
     }
     Score_InitHighest(high_score);
     Score_BeginSession(score_value, entry.lives, entry.bombs);
@@ -580,15 +580,15 @@ void Gameplay_EndCredit(const bool resume)
     Player_SetPower(1);
     Session_Continue();
     Score_Reset();
-    Items_BeginSession(session->stage);
-    Items_ResetOverflow();
+    ItemPool_BeginSession(session->stage);
+    ItemPool_ResetOverflow();
     Palette_SetTone(100);
     Hud_WipePlayfield();
     if (!resume) {
         return;
     }
     Score_Put();
-    Shots_SetWeaponLevel(Hud_Put(
+    ShotPool_SetWeaponLevel(Hud_Put(
         session->continues_used, g_Score->highest_continues,
         (uint8_t)session->difficulty, g_Player->power));
     Hud_BeginWipe(&m_Gameplay.reveal, true);

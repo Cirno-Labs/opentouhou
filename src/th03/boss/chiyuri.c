@@ -1,5 +1,5 @@
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
@@ -89,9 +89,9 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         } else if (boss->frame >= 128) {
             M_Finish(boss);
         }
-        Bullets_SetType(BULLET_PELLET);
-        Bullets_SetPattern(BULLET_SINGLE);
-        Bullets_SetSpeed(boss->parameters[CHIYURI_ROTATING_SPEED]);
+        BulletPool_SetType(BULLET_PELLET);
+        BulletPool_SetPattern(BULLET_SINGLE);
+        BulletPool_SetSpeed(boss->parameters[CHIYURI_ROTATING_SPEED]);
         if (m_Angles[1] == 0) {
             m_Angles[0] = (uint8_t)(m_Angles[0] + 8);
             if (m_Angles[0] == 32) {
@@ -105,16 +105,16 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
                 m_Angles[1] = 0;
             }
         }
-        Bullets_SetAngle(m_Angles[0]);
+        BulletPool_SetAngle(m_Angles[0]);
         for (uint16_t i = 0; i < 4; ++i) {
-            Bullets_SetOrigin(
+            BulletPool_SetOrigin(
                 other,
                 (MATH16_VECTOR) {
                     Math16_Wrap(s->center.x + m_CrossBulletOffsetsX[i]),
                     Math16_Wrap(s->center.y + m_CrossBulletOffsetsY[i]),
                 });
             if (i != 0) {
-                Bullets_AdvanceAngle(64);
+                BulletPool_AdvanceAngle(64);
             }
             Boss_AddBullets(tick);
         }
@@ -126,25 +126,25 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         if (boss->frame >= 128) {
             M_Finish(boss);
         }
-        Bullets_SetOrigin(other, s->center);
-        Bullets_SetAngle((uint8_t)(Random_RingU16()));
-        Bullets_SetType(BULLET_STANDARD);
-        Bullets_SetPattern(BULLET_RING32);
-        Bullets_SetSpeed(boss->parameters[CHIYURI_CLOUD_SPEED]);
+        BulletPool_SetOrigin(other, s->center);
+        BulletPool_SetAngle((uint8_t)(Random_RingU16()));
+        BulletPool_SetType(BULLET_STANDARD);
+        BulletPool_SetPattern(BULLET_RING32);
+        BulletPool_SetSpeed(boss->parameters[CHIYURI_CLOUD_SPEED]);
         Boss_AddBullets(tick);
         if (tick->level >= 8) {
-            Bullets_SetType(BULLET_PELLET);
-            Bullets_SetPattern(BULLET_RING8);
-            Bullets_SetSpeed(
+            BulletPool_SetType(BULLET_PELLET);
+            BulletPool_SetPattern(BULLET_RING8);
+            BulletPool_SetSpeed(
                 (uint8_t)(boss->parameters[CHIYURI_CLOUD_SPEED] / 4));
-            Bullets_SetCenterX(Math16_Wrap(s->center.x + 896));
+            BulletPool_SetCenterX(Math16_Wrap(s->center.x + 896));
             Boss_AddBullets(tick);
-            Bullets_SetCenterX(Math16_Wrap(s->center.x - 896));
+            BulletPool_SetCenterX(Math16_Wrap(s->center.x - 896));
             Boss_AddBullets(tick);
-            Bullets_SetCenterX(s->center.x);
-            Bullets_SetCenterY(Math16_Wrap(s->center.y + 896));
+            BulletPool_SetCenterX(s->center.x);
+            BulletPool_SetCenterY(Math16_Wrap(s->center.y + 896));
             Boss_AddBullets(tick);
-            Bullets_SetCenterY(Math16_Wrap(s->center.y - 896));
+            BulletPool_SetCenterY(Math16_Wrap(s->center.y - 896));
             Boss_AddBullets(tick);
         }
     } else if (s->mode >= 10 && s->mode <= 13) {
@@ -152,15 +152,15 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             M_Axis(tick, s->center.x, s->center.y);
         }
         if (boss->frame == 48) {
-            Bullets_SetOrigin(other, s->center);
-            Bullets_SetAngle((uint8_t)(Random_RingU16()));
-            Bullets_SetType(BULLET_STANDARD);
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetCount(48);
-            Bullets_SetSpeed(boss->parameters[CHIYURI_TRAIL_SPEED]);
-            Bullets_SetTrail(true);
+            BulletPool_SetOrigin(other, s->center);
+            BulletPool_SetAngle((uint8_t)(Random_RingU16()));
+            BulletPool_SetType(BULLET_STANDARD);
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetCount(48);
+            BulletPool_SetSpeed(boss->parameters[CHIYURI_TRAIL_SPEED]);
+            BulletPool_SetTrail(true);
             Boss_AddBullets(tick);
-            Bullets_SetTrail(false);
+            BulletPool_SetTrail(false);
             M_Finish(boss);
         }
     } else if (s->mode >= 14 && s->mode <= 17) {
@@ -168,35 +168,35 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         if (boss->frame == 32) {
             M_Axis(tick, s->center.x - 896, s->center.y);
             M_Axis(tick, s->center.x + 896, s->center.y);
-            Bullets_SetCenterY(s->center.y);
-            Bullets_SetPattern(BULLET_SINGLE);
-            Bullets_SetType(BULLET_PELLET);
-            Bullets_SetSpeed(boss->parameters[CHIYURI_AXIS_SPEED]);
+            BulletPool_SetCenterY(s->center.y);
+            BulletPool_SetPattern(BULLET_SINGLE);
+            BulletPool_SetType(BULLET_PELLET);
+            BulletPool_SetSpeed(boss->parameters[CHIYURI_AXIS_SPEED]);
             for (uint16_t pass = 0; pass < 2; ++pass) {
                 for (uint16_t i = 0; i < count; ++i) {
-                    Bullets_SetCenterX(Math16_Wrap(
+                    BulletPool_SetCenterX(Math16_Wrap(
                         s->center.x - 896 + (i * 112 / count) * 16));
-                    Bullets_SetAngle((uint8_t)(96 - i * 64 / count));
+                    BulletPool_SetAngle((uint8_t)(96 - i * 64 / count));
                     Boss_AddBullets(tick);
-                    Bullets_ReverseAngle();
+                    BulletPool_ReverseAngle();
                     Boss_AddBullets(tick);
-                    Bullets_AdvanceSpeed((pass != 0 ? -2 : 2));
+                    BulletPool_AdvanceSpeed((pass != 0 ? -2 : 2));
                 }
             }
         } else if (boss->frame == 64) {
             M_Axis(tick, s->center.x, s->center.y - 896);
             M_Axis(tick, s->center.x, s->center.y + 896);
-            Bullets_SetCenterX(s->center.x);
-            Bullets_SetType(BULLET_PELLET);
-            Bullets_SetPattern(BULLET_MIRROR);
-            Bullets_SetSpeed(boss->parameters[CHIYURI_AXIS_SPEED]);
+            BulletPool_SetCenterX(s->center.x);
+            BulletPool_SetType(BULLET_PELLET);
+            BulletPool_SetPattern(BULLET_MIRROR);
+            BulletPool_SetSpeed(boss->parameters[CHIYURI_AXIS_SPEED]);
             for (uint16_t pass = 0; pass < 2; ++pass) {
                 for (uint16_t i = 0; i < count; ++i) {
-                    Bullets_SetCenterY(Math16_Wrap(
+                    BulletPool_SetCenterY(Math16_Wrap(
                         s->center.y - 896 + (i * 112 / count) * 16));
-                    Bullets_SetAngle((uint8_t)(i * 64 / count - 32));
+                    BulletPool_SetAngle((uint8_t)(i * 64 / count - 32));
                     Boss_AddBullets(tick);
-                    Bullets_AdvanceSpeed((pass != 0 ? -2 : 2));
+                    BulletPool_AdvanceSpeed((pass != 0 ? -2 : 2));
                 }
             }
             M_Finish(boss);
@@ -214,8 +214,8 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Math16_Wrap((int32_t)(s->center.y) + 2048),
         };
     }
-    Bullets_SetAnimated(false);
-    Bullets_SetPlayer((uint8_t)(other));
+    BulletPool_SetAnimated(false);
+    BulletPool_SetPlayer((uint8_t)(other));
     ++boss->frame;
     switch (s->mode) {
     case BOSS_ENTERING:
@@ -238,7 +238,7 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             }
             break;
         }
-        Bullets_SetAnimated(true);
+        BulletPool_SetAnimated(true);
         return;
     case BOSS_SELECTING:
         if (s->render_mode == 16) {
@@ -259,13 +259,13 @@ static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         Boss_Restore(tick, other);
         break;
     case BOSS_EXPLODING:
-        Bullets_SetAnimated(true);
+        BulletPool_SetAnimated(true);
         return;
     default:
         M_Pattern(boss, tick);
         break;
     }
-    Bullets_SetAnimated(true);
+    BulletPool_SetAnimated(true);
     const int32_t step = !(tick->input->combat.frame.result_frame % 4);
     s->render_frame = (uint8_t)((s->render_frame + step) & 3);
     if (s->move_phase != 0) {

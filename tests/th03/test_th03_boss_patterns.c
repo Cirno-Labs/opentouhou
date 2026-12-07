@@ -2,13 +2,13 @@
 #include "tests/test.h"
 #include "tests/th03/fakes/extra.h"
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
-#include "th03/shots.h"
+#include "th03/shot_pool.h"
 
 #include <string.h>
 
@@ -25,7 +25,7 @@ static void M_CheckOwners(void)
 
 static void M_Tick(void)
 {
-    Bullets_BeginUpdate();
+    BulletPool_BeginUpdate();
     Boss_Update(0, &m_Input);
     m_Input.frame++;
     m_Input.combat.frame.result_frame++;
@@ -44,9 +44,9 @@ static void M_Begin(const uint8_t choice)
     const uint8_t levels[2] = { 1, 1 };
     Player_Init(characters);
     Charge_Init(characters);
-    Effects_Init();
-    Bullets_Init();
-    Shots_Init();
+    EffectPool_Init();
+    BulletPool_Init();
+    ShotPool_Init();
     Collision_Init();
     Combat_Init();
     Boss_Init(characters);

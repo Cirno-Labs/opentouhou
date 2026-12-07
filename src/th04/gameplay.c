@@ -2,25 +2,25 @@
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
 #include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
-#include "th04/effects.h"
-#include "th04/enemies.h"
+#include "th04/effect_pool.h"
+#include "th04/enemy_pool.h"
 #include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/items.h"
-#include "th04/lasers.h"
+#include "th04/item_pool.h"
+#include "th04/laser_pool.h"
 #include "th04/midboss.h"
 #include "th04/performance.h"
 #include "th04/player.h"
-#include "th04/point_numbers.h"
+#include "th04/point_number_pool.h"
 #include "th04/scene.h"
 #include "th04/score.h"
-#include "th04/shots.h"
-#include "th04/sparks.h"
+#include "th04/shot_pool.h"
+#include "th04/spark_pool.h"
 #include "th04/stage.h"
 #include "th04/wait.h"
 
@@ -154,9 +154,9 @@ static void M_Hud(void)
         .rank = m_Gameplay.rank,
         .lives = session->lives,
         .bombs = session->bombs,
-        .point_items = g_Items->stage_points,
-        .dream = g_Items->dream_score,
-        .graze = g_Bullets->graze,
+        .point_items = g_ItemPool->stage_points,
+        .dream = g_ItemPool->dream_score,
+        .graze = g_BulletPool->graze,
         .power = g_ShotPower->power,
         .shot_level = g_ShotPower->level,
     };
@@ -177,12 +177,12 @@ static void M_ClearPages(void)
 
 static void M_ResetStage(void)
 {
-    Enemies_ResetPool();
-    Bullets_ResetStage();
-    Items_ResetPool();
-    Sparks_ResetStage();
-    PointNumbers_ResetStage();
-    Effects_ResetStage();
+    EnemyPool_ResetPool();
+    BulletPool_ResetStage();
+    ItemPool_ResetPool();
+    SparkPool_ResetStage();
+    PointNumberPool_ResetStage();
+    EffectPool_ResetStage();
     Boss_ResetPool();
     m_Gameplay.frame = 0;
     m_Gameplay.slowdown = 1;
@@ -191,20 +191,20 @@ static void M_ResetStage(void)
     m_Gameplay.palette_changed = false;
     Player_SetBombDisabled(false);
     Player_ResetStage();
-    Items_ResetStageCounters();
+    ItemPool_ResetStageCounters();
     m_Gameplay.std_active = true;
     m_Gameplay.scroll_active = true;
-    Shots_ResetPool();
-    Shots_ResetFiring();
-    Shots_RefreshLevel();
+    ShotPool_ResetPool();
+    ShotPool_ResetFiring();
+    ShotPool_RefreshLevel();
     Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
-    Items_StartStage();
+    ItemPool_StartStage();
     Bomb_ResetStage();
-    Sparks_SeedAngles();
+    SparkPool_SeedAngles();
     Hud_DrawScores(g_Score->digits, g_Score->high_score);
-    Lasers_ResetStage();
-    PointNumbers_ResetCursors();
+    LaserPool_ResetStage();
+    PointNumberPool_ResetCursors();
     M_Hud();
     Boss_SetBombingBackground(BOSS_BACKGROUND_TILES_ALL);
 }
@@ -261,8 +261,8 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     const bool turbo = session->demo != 0 || session->stage == STAGE_EXTRA
         || session->options.turbo;
     Hud_Begin(&assets->hud);
-    Shots_Begin(session->character, session->shot, &assets->small_patterns);
-    Bullets_Begin(
+    ShotPool_Begin(session->character, session->shot, &assets->small_patterns);
+    BulletPool_Begin(
         m_Gameplay.rank, turbo, &assets->small_patterns,
         &assets->large_patterns, &assets->heroes[session->character]);
     m_Gameplay.player_assets.hero = &assets->heroes[session->character];
@@ -270,20 +270,20 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     m_Gameplay.player_assets.small_patterns = &assets->small_patterns;
     Player_Begin(&m_Gameplay.player_assets);
     Bomb_Begin(&assets->bombs[session->character], session->character);
-    Items_Begin(&assets->small_patterns);
-    Enemies_Begin(m_Gameplay.rank);
+    ItemPool_Begin(&assets->small_patterns);
+    EnemyPool_Begin(m_Gameplay.rank);
     Midboss_Begin();
     Boss_Begin();
-    Sparks_Begin();
-    PointNumbers_Begin();
-    Lasers_Begin();
-    Effects_Init();
+    SparkPool_Begin();
+    PointNumberPool_Begin();
+    LaserPool_Begin();
+    EffectPool_Init();
     Transition_Begin();
     Background_SetMaskColor(0);
     Background_ResetStageEffects();
     m_Gameplay.actors_started = true;
     if (session->demo != 0) {
-        Shots_SetPower(128);
+        ShotPool_SetPower(128);
     }
     return OK;
 }
@@ -292,12 +292,12 @@ static void M_Invalidate(void)
 {
     Transition_InvalidateTitles();
     Player_Invalidate();
-    Shots_Invalidate();
-    Enemies_Invalidate();
-    Bullets_Invalidate();
-    Items_Invalidate();
-    Sparks_Invalidate();
-    PointNumbers_Invalidate();
+    ShotPool_Invalidate();
+    EnemyPool_Invalidate();
+    BulletPool_Invalidate();
+    ItemPool_Invalidate();
+    SparkPool_Invalidate();
+    PointNumberPool_Invalidate();
     Midboss_Invalidate();
     Background_InvalidateStage();
     Background_DrawInvalidated();
@@ -373,12 +373,12 @@ static void M_Statistics(RUN_STATISTICS *const out)
     memset(out, 0, sizeof(*out));
     memcpy(out->score, g_Score->digits, sizeof(out->score));
     out->stage_frames = m_Gameplay.std_frames;
-    out->items_spawned = g_Items->spawned;
-    out->items_collected = g_Items->collected;
-    out->point_items_collected = g_Items->point_items;
-    out->max_point_items_collected = g_Items->max_point_items;
-    out->enemies_gone = g_Enemies->gone;
-    out->enemies_killed = g_Enemies->killed;
+    out->items_spawned = g_ItemPool->spawned;
+    out->items_collected = g_ItemPool->collected;
+    out->point_items_collected = g_ItemPool->point_items;
+    out->max_point_items_collected = g_ItemPool->max_point_items;
+    out->enemies_gone = g_EnemyPool->gone;
+    out->enemies_killed = g_EnemyPool->killed;
     out->slow_frames = m_Gameplay.slow_frames;
     out->frames = m_Gameplay.total_frames;
 }
@@ -410,7 +410,7 @@ static RESULT M_Boss(void)
         m_Gameplay.palette_changed = true;
     }
     if (step.add_graze) {
-        Session_AddGraze(g_Bullets->graze);
+        Session_AddGraze(g_BulletPool->graze);
     }
     switch (step.event) {
     case TRANSITION_CONTINUE:
@@ -477,18 +477,18 @@ static RESULT M_Draw(void)
         m_Gameplay.patterns, m_Gameplay.frame, &m_Gameplay.palette_changed));
     MUST(Midboss_Draw(
         m_Gameplay.patterns, m_Gameplay.frame, m_Gameplay.scroll_active));
-    MUST(Enemies_Draw(m_Gameplay.patterns, m_Gameplay.scroll_active));
-    Shots_Draw(m_Gameplay.frame, m_Gameplay.scroll_active);
+    MUST(EnemyPool_Draw(m_Gameplay.patterns, m_Gameplay.scroll_active));
+    ShotPool_Draw(m_Gameplay.frame, m_Gameplay.scroll_active);
     Player_Draw(m_Gameplay.frame, m_Gameplay.scroll_active);
-    Bullets_DrawGathers(m_Gameplay.scroll_active);
-    Sparks_Draw(m_Gameplay.scroll_active);
-    Items_Draw(m_Gameplay.scroll_active);
-    PointNumbers_Draw(m_Gameplay.scroll_active);
-    Bullets_Draw(m_Gameplay.scroll_active);
-    Effects_DrawCircles();
+    BulletPool_DrawGathers(m_Gameplay.scroll_active);
+    SparkPool_Draw(m_Gameplay.scroll_active);
+    ItemPool_Draw(m_Gameplay.scroll_active);
+    PointNumberPool_Draw(m_Gameplay.scroll_active);
+    BulletPool_Draw(m_Gameplay.scroll_active);
+    EffectPool_DrawCircles();
     Transition_UpdateOverlay(g_Session->demo != 0, m_Gameplay.scroll_active);
     Transition_UpdatePopup();
-    Effects_ApplyShake(m_Gameplay.frame);
+    EffectPool_ApplyShake(m_Gameplay.frame);
     return OK;
 }
 
@@ -613,9 +613,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case GAMEPLAY_BACKGROUND:
             MUST(M_Background());
-            PointNumbers_Update();
-            Effects_UpdateCircles();
-            Sparks_Update();
+            PointNumberPool_Update();
+            EffectPool_UpdateCircles();
+            SparkPool_Update();
             m_Gameplay.phase = GAMEPLAY_PLAYER;
             break;
         case GAMEPLAY_PLAYER: {
@@ -636,15 +636,15 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         }
         case GAMEPLAY_SHOTS: {
-            Shots_Update(g_Player->options);
+            ShotPool_Update(g_Player->options);
             bool hit = g_Player->hit;
-            Bullets_Update(
+            BulletPool_Update(
                 g_Player->position, g_Player->invincibility, m_Gameplay.frame,
                 m_Gameplay.scroll_active, &hit, &m_Gameplay.slowdown);
             if (hit) {
                 Player_MarkHit();
             }
-            RESULT result = Enemies_Update(
+            RESULT result = EnemyPool_Update(
                 g_Player->position, g_Bomb->active, m_Gameplay.frame,
                 &m_Gameplay.homing, &hit);
             if (hit) {
@@ -672,10 +672,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.phase = GAMEPLAY_BOSS;
             break;
         case GAMEPLAY_ITEMS: {
-            Items_Update(g_Player->position, g_Player->miss_time);
+            ItemPool_Update(g_Player->position, g_Player->miss_time);
             bool hit = g_Player->hit;
             const RESULT result =
-                Bullets_UpdateGathers(g_Player->position, &hit);
+                BulletPool_UpdateGathers(g_Player->position, &hit);
             if (hit) {
                 Player_MarkHit();
             }
@@ -717,7 +717,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             if (Score_UpdateAndDraw() == SCORE_EXTEND_REACHED && lives <= 99) {
                 Session_SetResources((uint8_t)(lives + 1), g_Session->bombs);
-                Bullets_SetClearTime(MAX(g_Bullets->clear_time, 20));
+                BulletPool_SetClearTime(MAX(g_BulletPool->clear_time, 20));
                 Hud_DrawLives(g_Session->lives);
                 Transition_ShowPopup(TRANSITION_POPUP_EXTEND);
                 Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
@@ -853,18 +853,18 @@ void Gameplay_End(void)
         Stage_End();
         Background_End();
         Transition_End();
-        Effects_Shutdown();
-        Lasers_End();
-        PointNumbers_End();
-        Sparks_End();
+        EffectPool_Shutdown();
+        LaserPool_End();
+        PointNumberPool_End();
+        SparkPool_End();
         Boss_End();
         Midboss_End();
-        Enemies_End();
-        Items_End();
+        EnemyPool_End();
+        ItemPool_End();
         Bomb_End();
         Player_End();
-        Bullets_End();
-        Shots_End();
+        BulletPool_End();
+        ShotPool_End();
         Hud_End();
     }
     if (m_Gameplay.score_started) {

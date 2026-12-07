@@ -11,7 +11,7 @@
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 
 #include "core/base/arena.h"
 
@@ -78,14 +78,14 @@ TEST(shot_collision_while_invincible_only_decays_the_shot)
     FIXTURE f;
     M_Init(&f);
     f.hit = (BOSS_HIT) { .frame = 1, .invincible = true };
-    CHECK(Shots_Add(120, 100));
+    CHECK(ShotPool_Add(120, 100));
     BossHit_Update(
         &f.hit, &f.hp, &f.baseline, nullptr, 0, 3000, true,
         (BOSS_SHOT_HITBOX) { 100, 100, 40, 40 });
     CHECK_EQ_INT(f.hp, 8);
     CHECK_EQ_INT(g_Score->value, 0);
-    CHECK(!g_Shots->slots[0].moving);
-    CHECK_EQ_INT(g_Shots->slots[0].decay_frame, 1);
+    CHECK(!g_ShotPool->slots[0].moving);
+    CHECK_EQ_INT(g_ShotPool->slots[0].decay_frame, 1);
     CHECK_EQ_INT(f.hit.frame, 1);
     Arena_Free(&f.arena);
 }

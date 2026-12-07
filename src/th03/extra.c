@@ -1,6 +1,6 @@
 #include "th03/extra.h"
 
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/collision.h"
 #include "th03/display/draw.h"
 #include "th03/player.h"
@@ -103,7 +103,7 @@ void Extra_Clover(const uint8_t player, MATH16_VECTOR center)
 
 void Extra_AddBullets(const uint8_t owner, const EXTRA_INPUT *const input)
 {
-    Bullets_Add(
+    BulletPool_Add(
         owner, input->bullet_speed, input->frame.speed,
         input->frame.foreground_shift);
 }

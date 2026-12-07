@@ -4,8 +4,8 @@
 #include "th04/bomb.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
-#include "th04/effects.h"
-#include "th04/items.h"
+#include "th04/effect_pool.h"
+#include "th04/item_pool.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/palette.h"
@@ -129,12 +129,12 @@ void Draw_PackedPatternMask(
     m_Stars++;
 }
 
-void Effects_SetCircleColor(const uint8_t color)
+void EffectPool_SetCircleColor(const uint8_t color)
 {
     m_CircleColor = color;
 }
 
-void Effects_AddCircle(const MATH16_VECTOR center, const bool growing)
+void EffectPool_AddCircle(const MATH16_VECTOR center, const bool growing)
 {
     CHECK(growing);
     m_Circles++;
@@ -151,7 +151,7 @@ void Audio_PlayEffect(const AUDIO_EFFECT id)
     }
 }
 
-void Items_SetPull(const bool active)
+void ItemPool_SetPull(const bool active)
 {
     CHECK(!active);
     m_PullStops++;

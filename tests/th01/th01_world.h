@@ -8,17 +8,17 @@
 #include "th01/extend.h"
 #include "th01/gameplay.h"
 #include "th01/hud.h"
-#include "th01/items.h"
+#include "th01/item_pool.h"
 #include "th01/miss.h"
-#include "th01/missiles.h"
+#include "th01/missile_pool.h"
 #include "th01/orb.h"
-#include "th01/particles.h"
-#include "th01/pellets.h"
+#include "th01/particle_pool.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shootout_lasers.h"
-#include "th01/shots.h"
+#include "th01/shootout_laser_pool.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 
@@ -31,8 +31,8 @@ static inline void Th01Test_ResetWorld(void)
 {
     Player_Init();
     Orb_Init();
-    Shots_Init();
-    Pellets_Init();
+    ShotPool_Init();
+    PelletPool_Init();
     Colors_Init();
     Colors_SetStage(&(const COLORS) {});
     Boss_Init();
@@ -40,10 +40,10 @@ static inline void Th01Test_ResetWorld(void)
     StageObjects_Clear();
     Stage_Init();
     Score_Init();
-    Items_Init();
-    Missiles_Init();
-    ShootoutLasers_Init();
-    Particles_Reset();
+    ItemPool_Init();
+    MissilePool_Init();
+    ShootoutLaserPool_Init();
+    ParticlePool_Reset();
     Bomb_Init();
     Miss_Init();
     StageObjects_InitGroup();

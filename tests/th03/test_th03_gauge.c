@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "th03/charge.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
@@ -21,8 +21,8 @@ static void M_Begin(const uint8_t character, const uint8_t level)
     Player_Init(characters);
     Charge_Init(characters);
     Extra_Init(characters);
-    Effects_Init();
-    Bullets_Init();
+    EffectPool_Init();
+    BulletPool_Init();
     Random_Reset();
     Random_Seed(0x12345678);
     Random_Fill(RANDOM_FILL_BACKWARD);
@@ -41,7 +41,7 @@ static void M_Begin(const uint8_t character, const uint8_t level)
 
 static void M_Update(const uint8_t player)
 {
-    Bullets_BeginUpdate();
+    BulletPool_BeginUpdate();
     Gauge_Update(player, &m_Frame, 8, m_Colors);
     m_Frame.result_frame++;
 }

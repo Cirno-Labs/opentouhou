@@ -1,5 +1,5 @@
 #include "tests/test.h"
-#include "th04/enemies.h"
+#include "th04/enemy_pool.h"
 #include "th04/stage.h"
 
 static const uint8_t m_Code[] = { 0 };
@@ -30,13 +30,13 @@ static unsigned m_Adds;
 static uint8_t m_Item;
 static MATH16_VECTOR m_Origin;
 
-void Enemies_StartStage(const STAGE_SCRIPT *const script)
+void EnemyPool_StartStage(const STAGE_SCRIPT *const script)
 {
     m_Binding = script;
     m_Binds++;
 }
 
-void Enemies_Add(
+void EnemyPool_Add(
     const uint8_t script, const MATH16_VECTOR origin, const uint8_t item)
 {
     CHECK_EQ_INT(script, 0);

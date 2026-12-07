@@ -8,10 +8,10 @@
 #include "th04/high_scores.h"
 #include "th04/hud.h"
 #include "th04/input.h"
-#include "th04/items.h"
+#include "th04/item_pool.h"
 #include "th04/score.h"
 #include "th04/session.h"
-#include "th04/shots.h"
+#include "th04/shot_pool.h"
 #include "th04/transition.h"
 #include "th04/wait.h"
 
@@ -128,10 +128,10 @@ static RESULT M_Continue(void)
         session->character,
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank,
         session->stage, session->options.turbo, g_Score->digits);
-    Shots_SetPower(1);
-    Items_ResetDreamCount();
+    ShotPool_SetPower(1);
+    ItemPool_ResetDreamCount();
     Session_SetResources(session->credit_lives, session->credit_bombs);
-    Shots_RefreshLevel();
+    ShotPool_RefreshLevel();
     Hud_DrawLives(session->lives);
     Hud_DrawBombs(session->bombs);
     Score_Continue();
