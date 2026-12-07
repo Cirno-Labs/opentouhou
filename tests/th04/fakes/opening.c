@@ -4,6 +4,8 @@
 #include "tests/th04/fakes/audio_output.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/opening.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/high_scores.h"
