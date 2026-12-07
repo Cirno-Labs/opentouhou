@@ -25,7 +25,6 @@ typedef struct {
     ARENA arena;
     GAMEPLAY_ASSETS *assets;
     BONUS_STAGE_ASSETS bonus;
-    uint64_t tick;
 } FIXTURE;
 
 static RESULT M_BeginNothing(const SCENE from)
@@ -97,7 +96,7 @@ static void M_Tick(FIXTURE *const f, const INPUT_SAMPLE raw)
 {
     Input_Store(&raw);
     fake_Tick.reference_edge = true;
-    fake_Tick.host_tick = ++f->tick;
+    Wait_HostTick();
     Wait_VSync();
     SceneStrategy_Update(true);
     Scene_Apply();

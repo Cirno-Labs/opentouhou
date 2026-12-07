@@ -331,11 +331,12 @@ static bool M_Call(
     bool (*const call)(const void *, const BOSS_CONTEXT *))
 {
     const INPUT_SAMPLE raw = {};
+    Wait_HostTick();
     const BOSS_CONTEXT ctx = {
         .miko = &fight->miko,
         .stage = &fight->stage,
         .raw = &raw,
-        .host_tick = fight->tick++,
+        .host_tick = g_WaitVSync->ticks,
     };
     return call(fight->assets, &ctx);
 }
