@@ -1,14 +1,3 @@
-# The folder rules, the log file and the fatal box serve every program, so
-# othpatch links this library too. It needs core/base and core/io only.
-shell_lib = static_library(
-  'shell',
-  'fatal.c',
-  'folders.c',
-  'log_file.c',
-  implicit_include_directories: false,
-  dependencies: [sdl3],
-)
-
 if not build_games
   subdir_done()
 endif
@@ -65,6 +54,6 @@ shell_fonts_lib = static_library(
 # harness's backends, the recorders and the tests replace its game-facing
 # functions with stand-ins.
 shell_game_dep = declare_dependency(
-  link_with: [shell_game_lib, shell_fonts_lib, shell_lib],
+  link_with: [shell_game_lib, shell_fonts_lib, core_os_lib],
   dependencies: core_dep,
 )

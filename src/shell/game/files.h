@@ -2,14 +2,14 @@
 
 #include "core/base/result.h"
 #include "core/ini.h"
+#include "core/os/folders.h"
 #include "core/patch/stack.h"
 #include "core/vfs/types.h"
-#include "shell/folders.h"
 #include "shell/game/run.h"
 
 // Finds the game's folders and sets up the virtual filesystems a game
 // reads its data from and writes its saves to, and the patches over them.
-// The folders follow the rule in src/shell/folders.h.
+// The folders follow the rule in src/core/os/folders.h.
 
 // Finds the folders of the game game_id from the command line's input, as
 // Folders_Find does.

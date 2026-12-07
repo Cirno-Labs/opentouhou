@@ -4,7 +4,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/file.h"
-#include "shell/folders.h"
+#include "core/os/folders.h"
 
 #include <SDL3/SDL.h>
 #include <stdlib.h>

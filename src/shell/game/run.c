@@ -7,9 +7,10 @@
 #include "core/base/string.h"
 #include "core/gfx.h"
 #include "core/io/path.h"
+#include "core/os/fatal.h"
+#include "core/os/folders.h"
+#include "core/os/log_file.h"
 #include "core/text/font_registry.h"
-#include "shell/fatal.h"
-#include "shell/folders.h"
 #include "shell/game/clock.h"
 #include "shell/game/files.h"
 #include "shell/game/fonts.h"
@@ -17,7 +18,6 @@
 #include "shell/game/screenshot.h"
 #include "shell/game/settings.h"
 #include "shell/game/window.h"
-#include "shell/log_file.h"
 
 #include <SDL3/SDL.h>
 
