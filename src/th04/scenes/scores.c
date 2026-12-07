@@ -226,21 +226,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-RESULT Scores_Load(
-    VFS *const files, const ALLOCATOR *const allocator,
-    SCORES_ASSETS *const out)
-{
-    memset(out, 0, sizeof(*out));
-    SCORES_ASSETS assets = {};
-    MUST(Pictures_Load(files, "op/hi01.pi", allocator, &assets.background));
-    FAIL_IF(
-        assets.background.width != VIDEO_WIDTH
-            || assets.background.height != VIDEO_HEIGHT,
-        "Ranking background must be 640 by 400");
-    *out = assets;
-    return OK;
-}
-
 void Scores_Begin(
     const SCORES_ASSETS *const assets, const PI_IMAGE *const menu_background,
     const TEXT_GLYPH gaiji[256], const BFNT *const numerals,

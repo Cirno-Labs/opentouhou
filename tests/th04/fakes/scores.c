@@ -36,7 +36,7 @@ bool FakeScores_IsActive(void)
     return m_Active;
 }
 
-RESULT Scores_Load(
+RESULT ScoresAssets_Load(
     VFS *files, const ALLOCATOR *allocator, SCORES_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));

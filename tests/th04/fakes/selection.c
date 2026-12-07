@@ -39,7 +39,7 @@ SESSION FakeSelection_GetSession(void)
     return *m_Session;
 }
 
-RESULT Selection_Load(
+RESULT SelectionAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     SELECTION_ASSETS *const out)
 {

@@ -79,7 +79,7 @@ bool FakeOpening_IsActive(void)
     return m_Active;
 }
 
-RESULT Opening_Load(
+RESULT OpeningAssets_Load(
     VFS *files, const TEXT_FONT *const font, const SESSION *session,
     const ALLOCATOR *const allocator, OPENING_ASSETS *const out)
 {

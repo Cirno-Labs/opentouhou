@@ -54,7 +54,7 @@ WAIT_CLOCK FakeGameOver_GetClock(void)
     return *m_Clock;
 }
 
-RESULT GameOver_Load(
+RESULT GameOverAssets_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAME_OVER_ASSETS *const out)
 {
@@ -64,7 +64,8 @@ RESULT GameOver_Load(
     return OK;
 }
 
-void GameOver_Free(GAME_OVER_ASSETS *const assets, const ALLOCATOR *allocator)
+void GameOverAssets_Free(
+    GAME_OVER_ASSETS *const assets, const ALLOCATOR *allocator)
 {
     CHECK(!m_Active);
     memset(assets, 0, sizeof(*assets));

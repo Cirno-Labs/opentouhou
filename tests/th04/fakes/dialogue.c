@@ -4,15 +4,6 @@
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
 
-struct DIALOGUE_SCRIPT {
-    CHARACTER character;
-    STAGE stage;
-};
-
-struct DIALOGUE_DATA {
-    DIALOGUE_SCRIPT scripts[CHARACTER_COUNT][8];
-};
-
 static DIALOGUE_DATA m_Data;
 static INPUT_FRAME *m_Input;
 static const DIALOGUE_SCRIPT *m_Script;
@@ -76,7 +67,7 @@ CHARACTER FakeDialogue_GetCharacter(void)
     return m_Script->character;
 }
 
-RESULT Dialogue_Load(
+RESULT DialogueAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     DIALOGUE_ASSETS *const out)
 {
@@ -100,7 +91,8 @@ RESULT Dialogue_Load(
     return OK;
 }
 
-void Dialogue_Free(DIALOGUE_ASSETS *const assets, const ALLOCATOR *allocator)
+void DialogueAssets_Free(
+    DIALOGUE_ASSETS *const assets, const ALLOCATOR *allocator)
 {
     CHECK(!m_Active);
     if (assets->data != nullptr) {

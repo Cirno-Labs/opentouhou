@@ -231,7 +231,7 @@ static void M_Free(void)
 {
     Dialogue_End();
     memset(m_Patterns, 0, sizeof(m_Patterns));
-    Dialogue_Free(&m_Assets, &m_Memory.allocator);
+    DialogueAssets_Free(&m_Assets, &m_Memory.allocator);
     CHECK_EQ_INT(m_Memory.live_blocks, 0);
     CHECK_EQ_INT(m_Memory.size_errors, 0);
     Text_ShutdownRam();
@@ -244,7 +244,7 @@ static void M_Free(void)
 static void M_Load(void)
 {
     CHECK(Result_Log(
-        Dialogue_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets),
+        DialogueAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets),
         LOG_LEVEL_ERROR));
     Dialogue_Begin(&m_Assets, &m_Clock, &m_Input);
 }
@@ -291,8 +291,8 @@ TEST(dialogue_preloads_quietly_and_unwinds_partial_resources)
                 ? "_DM14B.TXT"
                 : nullptr;
         m_OverrideText = variant == 2 ? "\\l,AUTH.BFT \\#\\#" : "0あ";
-        const RESULT result =
-            Dialogue_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets);
+        const RESULT result = DialogueAssets_Load(
+            m_Files, &m_Font, &m_Memory.allocator, &m_Assets);
         if (variant == 0) {
             CHECK(Result_Log(result, LOG_LEVEL_ERROR));
             for (size_t character = 0; character < CHARACTER_COUNT;
@@ -310,8 +310,8 @@ TEST(dialogue_preloads_quietly_and_unwinds_partial_resources)
         CHECK_EQ_INT(memcmp(&palette, g_Palette, sizeof(palette)), 0);
         CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
         CHECK_EQ_INT(m_EffectCount, 0);
-        Dialogue_Free(&m_Assets, &m_Memory.allocator);
-        Dialogue_Free(&m_Assets, &m_Memory.allocator);
+        DialogueAssets_Free(&m_Assets, &m_Memory.allocator);
+        DialogueAssets_Free(&m_Assets, &m_Memory.allocator);
         CHECK_EQ_INT(m_Memory.live_blocks, 0);
         CHECK_EQ_INT(m_Memory.size_errors, 0);
     }

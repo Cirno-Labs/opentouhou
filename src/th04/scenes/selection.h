@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/selection.h"
 #include "th04/assets/loaders/sprites.h"
 #include "th04/input.h"
 #include "th04/session.h"
@@ -10,25 +11,11 @@
 #include "pc98/zun/pi.h"
 
 typedef struct {
-    PI_IMAGE background;
-    FONTS_TEXT character_titles[2][2];
-    FONTS_TEXT shot_titles[2][2];
-    FONTS_TEXT choose;
-    FONTS_TEXT cleared;
-} SELECTION_ASSETS;
-
-typedef struct {
     bool complete;
     bool cancelled;
     CHARACTER character;
     SHOT_TYPE shot;
 } SELECTION_EVENTS;
-
-// Loads SLB1 and compiled titles into the caller's OP arena. Leaves out
-// empty on failure; release the arena to discard partial allocations.
-RESULT Selection_Load(
-    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    SELECTION_ASSETS *out);
 
 // Borrows assets, SL portraits, session, clock and input until End. Copies
 // clear flags. Requires Session_PrepareSelection and two 256 by 244 COLORS

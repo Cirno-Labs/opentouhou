@@ -285,21 +285,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-RESULT GameOver_Load(
-    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
-    GAME_OVER_ASSETS *const out)
-{
-    memset(out, 0, sizeof(*out));
-    return Fonts_LoadText(font, "  ", allocator, &out->erase);
-}
-
-void GameOver_Free(
-    GAME_OVER_ASSETS *const assets, const ALLOCATOR *const allocator)
-{
-    ASSERT(m_GameOver.assets != assets);
-    Fonts_FreeText(&assets->erase, allocator);
-}
-
 void GameOver_Begin(
     const GAME_OVER_ASSETS *const assets, SESSION *const session,
     WAIT_CLOCK *const clock, INPUT_FRAME *const input)

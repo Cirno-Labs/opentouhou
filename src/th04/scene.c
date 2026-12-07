@@ -1,10 +1,23 @@
 #include "th04/scene.h"
 
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/program.h"
 #include "th04/saves.h"
+#include "th04/scenes/congratulations.h"
+#include "th04/scenes/cutscene.h"
+#include "th04/scenes/dialogue.h"
+#include "th04/scenes/game_over.h"
+#include "th04/scenes/music_room.h"
+#include "th04/scenes/opening.h"
+#include "th04/scenes/pause.h"
+#include "th04/scenes/registration.h"
+#include "th04/scenes/scores.h"
+#include "th04/scenes/selection.h"
+#include "th04/scenes/staff_roll.h"
+#include "th04/scenes/verdict.h"
 
 static bool M_Check(const RESULT result)
 {
@@ -73,8 +86,8 @@ static RESULT M_OpeningBegin(const SCENE from)
     }
     g_Program.run.opening_started = true;
     if (!M_Check(Opening_Begin(
-            &g_Program.assets.opening, &g_Program.run.session,
-            &g_Program.run.clock, &g_Program.run.input))) {
+            &g_Assets->opening, &g_Program.run.session, &g_Program.run.clock,
+            &g_Program.run.input))) {
         return OK;
     }
     MusicRoom_BeginProcess();
@@ -116,7 +129,7 @@ static void M_SelectionUpdate(void)
 static RESULT M_SelectionBegin(const SCENE from)
 {
     Selection_Begin(
-        &g_Program.assets.selection, &g_Program.assets.opening.menu.picture,
+        &g_Assets->selection, &g_Assets->opening.menu.picture,
         &g_Program.run.session, &g_Program.run.clock, &g_Program.run.input,
         g_HighScores->cleared);
     M_SelectionUpdate();
@@ -143,10 +156,9 @@ static void M_ScoresUpdate(void)
 static RESULT M_ScoresBegin(const SCENE from)
 {
     Scores_Begin(
-        &g_Program.assets.scores, &g_Program.assets.opening.title.background,
-        g_Program.assets.opening.gaiji,
-        &g_Program.assets.opening.score_numerals,
-        &g_Program.assets.opening.score_labels,
+        &g_Assets->scores, &g_Assets->opening.title.background,
+        g_Assets->opening.gaiji, &g_Assets->opening.score_numerals,
+        &g_Assets->opening.score_labels,
         (uint8_t)g_Program.run.session.options.rank, &g_Program.run.clock,
         &g_Program.run.input);
     M_ScoresUpdate();
@@ -174,7 +186,7 @@ static void M_MusicUpdate(void)
 static RESULT M_MusicBegin(const SCENE from)
 {
     MusicRoom_Begin(
-        &g_Program.assets.music, &g_Program.run.clock, &g_Program.run.input);
+        &g_Assets->music, &g_Program.run.clock, &g_Program.run.input);
     M_MusicUpdate();
     return OK;
 }
@@ -204,12 +216,12 @@ static RESULT M_GameplayBegin(const SCENE from)
     }
     g_Program.run.gameplay_started = true;
     if (!M_Check(Gameplay_Begin(
-            &g_Program.assets.gameplay, session, &g_Program.run.clock,
+            &g_Assets->gameplay, session, &g_Program.run.clock,
             &g_Program.run.input))) {
         return OK;
     }
     Dialogue_Begin(
-        &g_Program.assets.dialogue, &g_Program.run.clock, &g_Program.run.input);
+        &g_Assets->dialogue, &g_Program.run.clock, &g_Program.run.input);
     g_Program.run.dialogue_started = true;
     M_GameplayUpdate();
     return OK;
@@ -234,8 +246,7 @@ static void M_PauseUpdate(void)
 
 static RESULT M_PauseBegin(const SCENE from)
 {
-    Pause_Begin(
-        &g_Program.assets.pause, &g_Program.run.clock, &g_Program.run.input);
+    Pause_Begin(&g_Assets->pause, &g_Program.run.clock, &g_Program.run.input);
     M_PauseUpdate();
     return OK;
 }
@@ -262,9 +273,8 @@ static RESULT M_DialogueBegin(const SCENE from)
     const SESSION *const session = &g_Program.run.session;
     Dialogue_Start(
         Scene_GetTop() == SCENE_DIALOGUE_BAD
-            ? g_Program.assets.dialogue.bad[session->character]
-            : g_Program.assets.dialogue
-                  .stage[session->character][session->stage]);
+            ? g_Assets->dialogue.bad[session->character]
+            : g_Assets->dialogue.stage[session->character][session->stage]);
     M_DialogueUpdate();
     return OK;
 }
@@ -293,8 +303,8 @@ static RESULT M_GameOverBegin(const SCENE from)
 {
     g_Program.run.game_over_started = true;
     GameOver_Begin(
-        &g_Program.assets.game_over, &g_Program.run.session,
-        &g_Program.run.clock, &g_Program.run.input);
+        &g_Assets->game_over, &g_Program.run.session, &g_Program.run.clock,
+        &g_Program.run.input);
     M_GameOverUpdate();
     return OK;
 }
@@ -332,7 +342,7 @@ static RESULT M_MaineBegin(const SCENE from)
         g_Program.run.session.end_sequence);
     Palette_Init();
     Wait_Begin(&g_Program.run.clock, 0);
-    Text_SetFont(&g_Program.assets.font, g_Program.assets.opening.gaiji);
+    Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
     if (!M_Check(Audio_BeginProcess(
             PROGRAM_ENDING, &g_Program.run.session.options))) {
         return OK;
@@ -385,9 +395,8 @@ static void M_RegistrationUpdate(void)
 static RESULT M_RegistrationBegin(const SCENE from)
 {
     Registration_Begin(
-        &g_Program.assets.registration, &g_Program.run.session,
-        g_Program.assets.opening.gaiji, &g_Program.run.clock,
-        &g_Program.run.input);
+        &g_Assets->registration, &g_Program.run.session,
+        g_Assets->opening.gaiji, &g_Program.run.clock, &g_Program.run.input);
     M_RegistrationUpdate();
     return OK;
 }
@@ -411,9 +420,8 @@ static void M_CutsceneUpdate(void)
 static RESULT M_CutsceneBegin(const SCENE from)
 {
     Cutscene_Begin(
-        &g_Program.assets.cutscene, &g_Program.run.session,
-        g_Program.assets.opening.gaiji, &g_Program.run.clock,
-        &g_Program.run.input);
+        &g_Assets->cutscene, &g_Program.run.session, g_Assets->opening.gaiji,
+        &g_Program.run.clock, &g_Program.run.input);
     M_CutsceneUpdate();
     return OK;
 }
@@ -436,7 +444,7 @@ static void M_StaffRollUpdate(void)
 
 static RESULT M_StaffRollBegin(const SCENE from)
 {
-    StaffRoll_Begin(&g_Program.assets.staff_roll, &g_Program.run.clock);
+    StaffRoll_Begin(&g_Assets->staff_roll, &g_Program.run.clock);
     M_StaffRollUpdate();
     return OK;
 }
@@ -468,9 +476,8 @@ static void M_VerdictUpdate(void)
 static RESULT M_VerdictBegin(const SCENE from)
 {
     Verdict_Begin(
-        &g_Program.assets.verdict, &g_Program.run.session,
-        g_Program.assets.opening.gaiji, &g_Program.run.clock,
-        &g_Program.run.input);
+        &g_Assets->verdict, &g_Program.run.session, g_Assets->opening.gaiji,
+        &g_Program.run.clock, &g_Program.run.input);
     M_VerdictUpdate();
     return OK;
 }
@@ -497,7 +504,7 @@ static void M_CongratulationsUpdate(void)
 static RESULT M_CongratulationsBegin(const SCENE from)
 {
     Congratulations_Begin(
-        &g_Program.assets.congratulations, &g_Program.run.session,
+        &g_Assets->congratulations, &g_Program.run.session,
         &g_Program.run.clock, &g_Program.run.input);
     M_CongratulationsUpdate();
     return OK;

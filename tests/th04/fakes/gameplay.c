@@ -87,7 +87,7 @@ void FakeGameplay_CompletePause(const bool quit)
     m_Pause = quit ? PAUSE_QUIT : PAUSE_RESUME;
 }
 
-RESULT Gameplay_Load(
+RESULT GameplayAssets_Load(
     VFS *files, const TEXT_FONT *const font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *const out)
 {
@@ -216,7 +216,7 @@ void Gameplay_End(void)
     m_Active = false;
 }
 
-RESULT Pause_Load(
+RESULT PauseAssets_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator, PAUSE_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
