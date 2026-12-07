@@ -16,7 +16,6 @@
 #include "th01/particles.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/random.h"
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shootout_lasers.h"
@@ -24,6 +23,8 @@
 #include "th01/stage.h"
 #include "th01/stage_group.h"
 #include "th01/stage_objects.h"
+
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

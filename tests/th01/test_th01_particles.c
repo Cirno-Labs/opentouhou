@@ -2,10 +2,10 @@
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/particles.h"
-#include "th01/random.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/master_rng.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

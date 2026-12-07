@@ -6,7 +6,6 @@
 #include "th01/display/palette.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/random.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
 #include "th01/scenes/options.h"
@@ -17,6 +16,8 @@
 #include "th01/stage.h"
 #include "th01/stage_timer.h"
 #include "th01/wait.h"
+
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

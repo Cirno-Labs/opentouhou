@@ -9,7 +9,6 @@
 #include "th01/assets/loaders/fonts.h"
 #include "th01/display/draw.h"
 #include "th01/menu.h"
-#include "th01/random.h"
 #include "th01/scenes/options.h"
 #include "th01/scenes/title.h"
 #include "th01/session.h"
@@ -19,6 +18,7 @@
 #include "core/base/arena.h"
 #include "core/base/hook.h"
 #include "core/base/memory.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

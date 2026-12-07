@@ -13,7 +13,6 @@
 #include "th01/orb.h"
 #include "th01/pellets.h"
 #include "th01/player.h"
-#include "th01/random.h"
 #include "th01/scenes/route_select.h"
 #include "th01/shots.h"
 #include "th01/stage_group.h"
@@ -21,6 +20,7 @@
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 

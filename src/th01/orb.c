@@ -2,9 +2,9 @@
 
 #include "th01/display/sprite.h"
 #include "th01/finite.h"
-#include "th01/random.h"
 
 #include "pc98/zun/math16.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
