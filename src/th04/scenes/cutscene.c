@@ -2,10 +2,12 @@
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/scripts.h"
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/palette.h"
 #include "th04/display/video.h"
+#include "th04/scene_run.h"
 
 #include "core/base/array.h"
 #include "core/base/assert.h"
@@ -566,3 +568,35 @@ void Cutscene_End(void)
 {
     memset(&m_Cutscene, 0, sizeof(m_Cutscene));
 }
+
+static void M_SceneUpdate(void)
+{
+    if (!IS_OK(g_SceneRun.result)) {
+        return;
+    }
+    bool complete;
+    if (SceneRun_Check(Cutscene_Update(g_SceneRun.sample, &complete))
+        && complete) {
+        Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
+    }
+}
+
+static RESULT M_SceneBegin(const SCENE from)
+{
+    Cutscene_Begin(
+        &g_Assets->cutscene, &g_SceneRun.session, g_Assets->opening.gaiji,
+        &g_SceneRun.clock, &g_SceneRun.input);
+    M_SceneUpdate();
+    return OK;
+}
+
+static void M_SceneEnd(const SCENE next)
+{
+    Cutscene_End();
+}
+
+const SCENE_STRATEGY g_SceneCutscene = {
+    .begin = M_SceneBegin,
+    .update = M_SceneUpdate,
+    .end = M_SceneEnd,
+};
