@@ -30,7 +30,7 @@ static void M_BossAssets(M_ASSETS *const f, const ALLOCATOR *const a)
     VFS *const vfs = Th01TestBoss_Mount(directory);
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
         f->assets.bosses[boss] =
-            Th01TestBoss_Load(Boss_GetStrategy(boss), vfs, a);
+            Th01TestBoss_Load(Boss_GetOpponent(boss), vfs, a);
     }
     Vfs_Destroy(vfs);
     Mem_Free(directory);

@@ -6,12 +6,12 @@
 
 BOSS_STATE fake_Boss;
 
-const BOSS_STRATEGY g_BossRika = {};
-const BOSS_STRATEGY g_BossMeira = {};
-const BOSS_STRATEGY g_BossStones = {};
-const BOSS_STRATEGY g_BossMarisa = {};
-const BOSS_STRATEGY g_BossMima = {};
-const BOSS_STRATEGY g_BossSigma = {};
+const BOSS_OPPONENT g_BossRika = {};
+const BOSS_OPPONENT g_BossMeira = {};
+const BOSS_OPPONENT g_BossStones = {};
+const BOSS_OPPONENT g_BossMarisa = {};
+const BOSS_OPPONENT g_BossMima = {};
+const BOSS_OPPONENT g_BossSigma = {};
 
 void Boss_ResetState(BOSS_STATE *const boss)
 {

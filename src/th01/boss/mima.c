@@ -1008,7 +1008,7 @@ static const PI_IMAGE *M_StageBackground(const void *const data)
     return &assets->background;
 }
 
-const BOSS_STRATEGY g_BossMima = {
+const BOSS_OPPONENT g_BossMima = {
     .assets_size = sizeof(MIMA_ASSETS),
     .load_assets = M_LoadAssets,
     .init = M_Init,

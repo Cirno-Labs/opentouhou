@@ -57,7 +57,7 @@ typedef struct {
     void (*update)(BOSS_FIGHT *boss, const BOSS_TICK *tick);
     void (*draw)(
         BOSS_FIGHT *boss, const BOSS_TICK *tick, const PI_IMAGE *extra);
-} BOSS_STRATEGY;
+} BOSS_OPPONENT;
 
 typedef enum {
     BOSS_CONVERGENCE,
@@ -65,15 +65,15 @@ typedef enum {
     BOSS_QUAD,
 } BOSS_EFFECT;
 
-extern const BOSS_STRATEGY g_BossReimu;
-extern const BOSS_STRATEGY g_BossMima;
-extern const BOSS_STRATEGY g_BossMarisa;
-extern const BOSS_STRATEGY g_BossEllen;
-extern const BOSS_STRATEGY g_BossKotohime;
-extern const BOSS_STRATEGY g_BossKana;
-extern const BOSS_STRATEGY g_BossRikako;
-extern const BOSS_STRATEGY g_BossChiyuri;
-extern const BOSS_STRATEGY g_BossYumemi;
+extern const BOSS_OPPONENT g_BossReimu;
+extern const BOSS_OPPONENT g_BossMima;
+extern const BOSS_OPPONENT g_BossMarisa;
+extern const BOSS_OPPONENT g_BossEllen;
+extern const BOSS_OPPONENT g_BossKotohime;
+extern const BOSS_OPPONENT g_BossKana;
+extern const BOSS_OPPONENT g_BossRikako;
+extern const BOSS_OPPONENT g_BossChiyuri;
+extern const BOSS_OPPONENT g_BossYumemi;
 
 // Resets all boss state for a new battle; character IDs are zero-based.
 void Boss_Init(const uint8_t characters[2]);

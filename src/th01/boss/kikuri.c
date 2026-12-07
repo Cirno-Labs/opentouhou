@@ -802,7 +802,7 @@ static void M_FinishEntrance(void)
     Video_Clear();
 }
 
-const BOSS_STRATEGY g_BossKikuri = {
+const BOSS_OPPONENT g_BossKikuri = {
     .assets_size = sizeof(KIKURI_ASSETS),
     .load_assets = M_LoadAssets,
     .init = M_Init,

@@ -1517,7 +1517,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     return true;
 }
 
-const BOSS_STRATEGY g_BossKonngara = {
+const BOSS_OPPONENT g_BossKonngara = {
     .assets_size = sizeof(KONNGARA_ASSETS),
     .load_assets = M_LoadAssets,
     .init = M_Init,

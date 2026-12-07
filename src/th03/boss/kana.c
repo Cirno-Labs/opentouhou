@@ -258,4 +258,4 @@ static void M_Draw(
     }
 }
 
-const BOSS_STRATEGY g_BossKana = { M_Init, M_Begin, M_Update, M_Draw };
+const BOSS_OPPONENT g_BossKana = { M_Init, M_Begin, M_Update, M_Draw };

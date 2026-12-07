@@ -142,7 +142,7 @@ Rules:
   (`ArchiveEntry_` in `archive/read.h`, `GfxView_` in `gfx/draw.h`).
 - Do not write the same module twice for different bosses, effects
   or scenes. Write one module and give it a strategy table per case,
-  like `g_BossMima`, a `BOSS_STRATEGY`. Add a strategy table only when
+  like `g_BossMima`, a `BOSS_OPPONENT`. Add a strategy table only when
   at least two existing cases need it, with only the fields they use.
 - A module with a strategy per case keeps its runner and its strategy
   type in its own files (`bomb.c`, `bomb.h`). Each strategy is one file

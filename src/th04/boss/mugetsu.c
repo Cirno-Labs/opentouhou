@@ -584,7 +584,7 @@ static RESULT M_DrawForeground(
     return Boss_DrawExplosions(patterns, palette_changed);
 }
 
-const BOSS_STRATEGY g_BossMugetsu = {
+const BOSS_OPPONENT g_BossMugetsu = {
     .start_stage = M_StartStage,
     .update = M_Update,
     .draw_foreground = M_DrawForeground,

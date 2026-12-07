@@ -209,4 +209,4 @@ static void M_Draw(
     M_Strips(boss, tick, extra, (s->render_frame / 4) % 9);
 }
 
-const BOSS_STRATEGY g_BossEllen = { M_Init, M_Begin, M_Update, M_Draw };
+const BOSS_OPPONENT g_BossEllen = { M_Init, M_Begin, M_Update, M_Draw };

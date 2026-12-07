@@ -246,31 +246,31 @@ VFS *Th01TestBoss_Mount(const char *const directory)
 }
 
 const void *Th01TestBoss_Load(
-    const BOSS_STRATEGY *const strategy, VFS *const vfs,
+    const BOSS_OPPONENT *const opponent, VFS *const vfs,
     const ALLOCATOR *const allocator)
 {
-    void *const assets = Allocator_AllocZ(allocator, strategy->assets_size);
+    void *const assets = Allocator_AllocZ(allocator, opponent->assets_size);
     CHECK(Result_Log(
-        strategy->load_assets(vfs, allocator, assets), LOG_LEVEL_ERROR));
+        opponent->load_assets(vfs, allocator, assets), LOG_LEVEL_ERROR));
     return assets;
 }
 
 void Th01TestBoss_CheckLoad(const BOSS boss, const char *const missing)
 {
-    const BOSS_STRATEGY *const strategy = Boss_GetStrategy(boss);
+    const BOSS_OPPONENT *const opponent = Boss_GetOpponent(boss);
     char *const directory = TestDir_Prepare("load");
     Th01TestBoss_WriteFiles(directory);
     ARENA arena;
     Arena_Create(&arena, "boss", 16 * 1024 * 1024);
     const ALLOCATOR *const a = Arena_Allocator(&arena);
     VFS *vfs = Th01TestBoss_Mount(directory);
-    CHECK(Th01TestBoss_Load(strategy, vfs, a) != nullptr);
+    CHECK(Th01TestBoss_Load(opponent, vfs, a) != nullptr);
     Vfs_Destroy(vfs);
     char *const path = TestDir_Join(directory, missing);
     CHECK_EQ_INT(remove(path), 0);
     vfs = Th01TestBoss_Mount(directory);
-    void *const out = Allocator_AllocZ(a, strategy->assets_size);
-    CHECK(!IS_OK(strategy->load_assets(vfs, a, out)));
+    void *const out = Allocator_AllocZ(a, opponent->assets_size);
+    CHECK(!IS_OK(opponent->load_assets(vfs, a, out)));
     Vfs_Destroy(vfs);
     Mem_Free(path);
     Mem_Free(directory);
@@ -286,8 +286,8 @@ void Th01TestBoss_Begin(
     fight->directory = TestDir_Prepare("boss");
     Th01TestBoss_WriteFiles(fight->directory);
     fight->vfs = Th01TestBoss_Mount(fight->directory);
-    fight->strategy = Boss_GetStrategy(boss);
-    fight->assets = Th01TestBoss_Load(fight->strategy, fight->vfs, a);
+    fight->opponent = Boss_GetOpponent(boss);
+    fight->assets = Th01TestBoss_Load(fight->opponent, fight->vfs, a);
     Th01Test_ResetWorld();
     Input_Clear();
     Video_Init(a);
@@ -323,7 +323,7 @@ void Th01TestBoss_Begin(
     Orb_Teleport(0, ORB_BOUNDS_MIN_Y);
     Orb_KeepPosition();
     Wait_BeginApplication();
-    fight->strategy->init();
+    fight->opponent->init();
 }
 
 static bool M_Call(
@@ -343,7 +343,7 @@ static bool M_Call(
 
 int32_t Th01TestBoss_Enter(TH01_TEST_BOSS *const fight)
 {
-    const BOSS_STRATEGY *const s = fight->strategy;
+    const BOSS_OPPONENT *const s = fight->opponent;
     const BOSS_CONTEXT ctx = {
         .miko = &fight->miko,
         .stage = &fight->stage,
@@ -390,7 +390,7 @@ bool Th01TestBoss_Step(TH01_TEST_BOSS *const fight, const bool sweep)
     Orb_Teleport(left, top);
     Orb_KeepPosition();
     Wait_VSync();
-    return M_Call(fight, fight->strategy->update);
+    return M_Call(fight, fight->opponent->update);
 }
 
 int32_t Th01TestBoss_FightUntil(

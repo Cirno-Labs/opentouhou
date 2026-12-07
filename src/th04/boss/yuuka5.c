@@ -686,7 +686,7 @@ static void M_FillBackdrop(const uint8_t color)
     Draw_StageBoxFill(32, 16, 415, 127, color);
 }
 
-const BOSS_STRATEGY g_BossYuuka5 = {
+const BOSS_OPPONENT g_BossYuuka5 = {
     .start_stage = M_StartStage,
     .update = M_Update,
     .draw_foreground = M_DrawForeground,

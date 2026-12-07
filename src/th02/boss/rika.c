@@ -399,7 +399,7 @@ static BOSS_RESULT M_Update(
     return BOSS_RUNNING;
 }
 
-const BOSS_STRATEGY g_BossRika = {
+const BOSS_OPPONENT g_BossRika = {
     .init = M_Init,
     .begin = M_Begin,
     .invalidate = M_Invalidate,

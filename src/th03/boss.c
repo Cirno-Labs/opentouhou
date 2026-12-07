@@ -24,7 +24,7 @@ typedef struct {
 
 static BOSSES m_Bosses;
 
-static const BOSS_STRATEGY *const m_Strategies[9] = {
+static const BOSS_OPPONENT *const m_Opponents[9] = {
     &g_BossReimu, &g_BossMima,   &g_BossMarisa,  &g_BossEllen,  &g_BossKotohime,
     &g_BossKana,  &g_BossRikako, &g_BossChiyuri, &g_BossYumemi,
 };
@@ -239,8 +239,8 @@ void Boss_Init(const uint8_t characters[2])
         s->spin = characters[p] == 6 ? 4 : 0;
     }
     for (size_t i = 0; i < 9; i++) {
-        if (m_Strategies[i]->init != nullptr) {
-            m_Strategies[i]->init();
+        if (m_Opponents[i]->init != nullptr) {
+            m_Opponents[i]->init();
         }
     }
 }
@@ -255,8 +255,8 @@ void Boss_Update(const uint8_t player, const BOSS_INPUT *const input)
     ASSERT(player < 2);
     const GAUGE_BOSS routing = Gauge_GetBoss(player);
     const BOSS_TICK tick = { input, player, routing.level };
-    const BOSS_STRATEGY *const strategy =
-        m_Strategies[m_Bosses.characters[player]];
+    const BOSS_OPPONENT *const opponent =
+        m_Opponents[m_Bosses.characters[player]];
     if (routing.requested) {
         if (routing.launcher == 255) {
             m_Bosses.fight.state = m_Bosses.templates[player];
@@ -266,7 +266,7 @@ void Boss_Update(const uint8_t player, const BOSS_INPUT *const input)
             Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             Boss_Restore(&tick, player ^ 1);
             m_Bosses.active[player ^ 1] = true;
-            strategy->begin(&m_Bosses.fight, &tick);
+            opponent->begin(&m_Bosses.fight, &tick);
         } else if (m_Bosses.fight.state.mode != BOSS_EXPLODING) {
             m_Bosses.fight.state.mode = BOSS_EXPLODING;
             m_Bosses.fight.frame = 0;
@@ -275,7 +275,7 @@ void Boss_Update(const uint8_t player, const BOSS_INPUT *const input)
         }
     }
     if (Gauge_GetBoss(player).launcher == player) {
-        strategy->update(&m_Bosses.fight, &tick);
+        opponent->update(&m_Bosses.fight, &tick);
     }
 }
 
@@ -297,7 +297,7 @@ void Boss_Draw(
     if (m_Bosses.fight.state.mode == BOSS_EXPLODING) {
         M_Explosion(&tick, frame);
     } else {
-        m_Strategies[m_Bosses.characters[player]]->draw(
+        m_Opponents[m_Bosses.characters[player]]->draw(
             &m_Bosses.fight, &tick, extra);
     }
 }

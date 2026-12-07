@@ -54,9 +54,9 @@ RESULT GameplayAssets_Load(
     M_LOAD("MASK.GRF", Sprites_LoadGrf, &out->hud);
     MUST(Bomb_LoadAssets(files, allocator, &out->bomb));
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {
-        const BOSS_STRATEGY *const strategy = Boss_GetStrategy(boss);
-        void *const assets = Allocator_AllocZ(allocator, strategy->assets_size);
-        MUST(strategy->load_assets(files, allocator, assets));
+        const BOSS_OPPONENT *const opponent = Boss_GetOpponent(boss);
+        void *const assets = Allocator_AllocZ(allocator, opponent->assets_size);
+        MUST(opponent->load_assets(files, allocator, assets));
         out->bosses[boss] = assets;
     }
     MUST(Bonus_LoadTotalAssets(files, allocator, &out->total));

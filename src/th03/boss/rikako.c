@@ -199,4 +199,4 @@ static void M_Draw(
     }
 }
 
-const BOSS_STRATEGY g_BossRikako = { M_Init, M_Begin, M_Update, M_Draw };
+const BOSS_OPPONENT g_BossRikako = { M_Init, M_Begin, M_Update, M_Draw };

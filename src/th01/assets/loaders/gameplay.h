@@ -24,7 +24,7 @@ typedef struct {
     GRF hud;
     INVINCIBILITY_ASSETS invincibility;
     BOMB_ASSETS bomb;
-    // Each boss strategy's own assets, indexed by BOSS.
+    // Each opponent's own assets, indexed by BOSS.
     const void *bosses[BOSS_COUNT];
     BONUS_TOTAL_ASSETS total;
     BONUS_STAGE_ASSETS *bonus;

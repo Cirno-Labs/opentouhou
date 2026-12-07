@@ -424,32 +424,32 @@ static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
     return true;
 }
 
-static const BOSS_STRATEGY *const m_Strategies[6] = {
+static const BOSS_OPPONENT *const m_Opponents[6] = {
     &g_BossRika,   &g_BossMeira, &g_BossStones,
     &g_BossMarisa, &g_BossMima,  &g_BossSigma,
 };
 
-static const BOSS_STRATEGY *M_GetStrategy(const uint8_t stage)
+static const BOSS_OPPONENT *M_GetOpponent(const uint8_t stage)
 {
-    ASSERT(stage < ARRAY_SIZE(m_Strategies));
-    return m_Strategies[stage];
+    ASSERT(stage < ARRAY_SIZE(m_Opponents));
+    return m_Opponents[stage];
 }
 
-// Runs the stage's pre- or post-fight dialogue through its strategy's talk
+// Runs the stage's pre- or post-fight dialogue through its opponent's talk
 // hooks; returns true when done. Skips the dialogue when its stage text or
-// strategy is missing.
+// opponent is missing.
 static bool M_UpdateTalk(const bool post, const INPUT_SAMPLE *const input)
 {
     PATTERN_BANK *const patterns = m_Fight.patterns;
     const BOSS_ASSETS *const assets = m_Fight.assets;
     const SESSION *const session = g_Session;
     const uint8_t stage = session->stage;
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
-    if (strategy == nullptr) {
+    const BOSS_OPPONENT *const opponent = M_GetOpponent(stage);
+    if (opponent == nullptr) {
         return true;
     }
-    const BOSS_TALK_HOOKS *const talk = &strategy->talk;
-    const BOSS_TALK_CUSTOM *const custom = strategy->custom_talk;
+    const BOSS_TALK_HOOKS *const talk = &opponent->talk;
+    const BOSS_TALK_CUSTOM *const custom = opponent->custom_talk;
     if (!post && !m_Flow.started && talk->prepare != nullptr) {
         talk->prepare(&m_BossState);
     }
@@ -476,11 +476,11 @@ static bool M_UpdateTalk(const bool post, const INPUT_SAMPLE *const input)
     return ready;
 }
 
-static void M_InitAllStrategies(void)
+static void M_InitAllOpponents(void)
 {
-    for (size_t i = 0; i < ARRAY_SIZE(m_Strategies); i++) {
-        if (m_Strategies[i] != nullptr) {
-            m_Strategies[i]->init();
+    for (size_t i = 0; i < ARRAY_SIZE(m_Opponents); i++) {
+        if (m_Opponents[i] != nullptr) {
+            m_Opponents[i]->init();
         }
     }
 }
@@ -488,7 +488,7 @@ static void M_InitAllStrategies(void)
 void Boss_InitFight(void)
 {
     M_Init(&m_BossState);
-    M_InitAllStrategies();
+    M_InitAllOpponents();
 }
 
 void Boss_BeginStage(void)
@@ -505,60 +505,60 @@ bool Boss_BeginFight(
     if (!M_UpdateTalk(false, input)) {
         return false;
     }
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
-    if (strategy != nullptr) {
-        strategy->begin(&m_BossState, &m_Fight);
+    const BOSS_OPPONENT *const opponent = M_GetOpponent(g_Session->stage);
+    if (opponent != nullptr) {
+        opponent->begin(&m_BossState, &m_Fight);
     }
     return true;
 }
 
 void Boss_InvalidateFight(const uint8_t stage, const bool reduce_effects)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
-    if (strategy != nullptr) {
-        strategy->invalidate(&m_BossState, reduce_effects);
+    const BOSS_OPPONENT *const opponent = M_GetOpponent(stage);
+    if (opponent != nullptr) {
+        opponent->invalidate(&m_BossState, reduce_effects);
     }
 }
 
 BOSS_RESULT Boss_Update(const INPUT_SAMPLE *const input)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
-    if (strategy == nullptr) {
+    const BOSS_OPPONENT *const opponent = M_GetOpponent(g_Session->stage);
+    if (opponent == nullptr) {
         return BOSS_FINISHED;
     }
-    const BOSS_RESULT result = strategy->update(&m_BossState, &m_Fight);
-    if (result != BOSS_WAIT || strategy->transition == nullptr) {
+    const BOSS_RESULT result = opponent->update(&m_BossState, &m_Fight);
+    if (result != BOSS_WAIT || opponent->transition == nullptr) {
         return result;
     }
-    return strategy->transition(&m_Talk, &m_BossState, &m_Fight, input);
+    return opponent->transition(&m_Talk, &m_BossState, &m_Fight, input);
 }
 
 bool Boss_EndFight(const INPUT_SAMPLE *const input)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(g_Session->stage);
-    return strategy == nullptr || !strategy->post_dialogue
+    const BOSS_OPPONENT *const opponent = M_GetOpponent(g_Session->stage);
+    return opponent == nullptr || !opponent->post_dialogue
         || M_UpdateTalk(true, input);
 }
 
 bool Boss_HasMidboss(const uint8_t stage)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
-    return strategy != nullptr && strategy->midboss_update != nullptr;
+    const BOSS_OPPONENT *const opponent = M_GetOpponent(stage);
+    return opponent != nullptr && opponent->midboss_update != nullptr;
 }
 
 bool Boss_InvalidateMidboss(const uint8_t stage)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
-    return strategy != nullptr && strategy->midboss_invalidate != nullptr
-        && strategy->midboss_invalidate(&m_BossState);
+    const BOSS_OPPONENT *const opponent = M_GetOpponent(stage);
+    return opponent != nullptr && opponent->midboss_invalidate != nullptr
+        && opponent->midboss_invalidate(&m_BossState);
 }
 
 void Boss_UpdateMidboss(
     const PATTERN_BANK *const patterns, const uint8_t stage,
     const uint8_t difficulty)
 {
-    const BOSS_STRATEGY *const strategy = M_GetStrategy(stage);
-    if (strategy != nullptr && strategy->midboss_update != nullptr) {
-        strategy->midboss_update(&m_BossState, patterns, difficulty);
+    const BOSS_OPPONENT *const opponent = M_GetOpponent(stage);
+    if (opponent != nullptr && opponent->midboss_update != nullptr) {
+        opponent->midboss_update(&m_BossState, patterns, difficulty);
     }
 }
