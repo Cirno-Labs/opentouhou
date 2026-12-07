@@ -7,7 +7,7 @@
 #include "th01/bonus.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
-#include "th01/items.h"
+#include "th01/item_pool.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -601,7 +601,7 @@ TEST(built_in_shinonome_inks_every_code_point_that_th01_draws)
     DRAW_TEXT_FONT font;
     CHECK(IS_OK(Hud_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
-    CHECK(IS_OK(Items_LoadFont(&text_font, allocator, &font)));
+    CHECK(IS_OK(ItemPool_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
     CHECK(IS_OK(Bonus_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);

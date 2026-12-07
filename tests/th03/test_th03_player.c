@@ -5,11 +5,11 @@
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/gauge.h"
 #include "th03/input.h"
 #include "th03/player.h"
-#include "th03/shots.h"
+#include "th03/shot_pool.h"
 
 #include "core/base/arena.h"
 
@@ -64,7 +64,7 @@ static void M_Begin(const uint8_t character)
     Bomb_Init(characters);
     Charge_Init(characters);
     Gauge_Init(characters);
-    Shots_Init();
+    ShotPool_Init();
     const SETTINGS settings = {};
     Session_Init(&settings);
     CHECK(Result_Ignore(Session_BeginVersus(1)));
@@ -215,7 +215,7 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
     Bomb_Init(characters);
     Charge_Init(characters);
     Gauge_Init(characters);
-    Shots_Init();
+    ShotPool_Init();
     const SETTINGS settings = {};
     Session_Init(&settings);
     CHECK(Result_Ignore(Session_BeginVersus(1)));
@@ -255,7 +255,7 @@ static void M_Advance(const uint8_t player, const uint16_t frames)
 TEST(initial_invincibility_expires_before_the_current_ticks_hit_query)
 {
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Wall(0);
     M_Session();
@@ -277,7 +277,7 @@ TEST(halfheart_survival_floor_allows_only_the_final_hit_to_defeat)
     ARENA arena;
     FIXTURE fixture = M_Fixture(&arena);
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Wall(0);
     M_Session();
@@ -311,7 +311,7 @@ TEST(halfheart_survival_floor_allows_only_the_final_hit_to_defeat)
 TEST(cpu_hit_bonus_and_player_zero_skill_update_follow_resident_flags)
 {
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Wall(1);
     M_Session();
@@ -333,7 +333,7 @@ TEST(knockback_moves_for_thirty_two_ticks_then_retains_other_players_velocity)
     ARENA arena;
     FIXTURE fixture = M_Fixture(&arena);
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Wall(0);
     M_Session();
@@ -376,7 +376,7 @@ TEST(
     memset(pixels, 1, 640 * 48);
     const PI_IMAGE frame = { .width = 640, .height = 48, .pixels = pixels };
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Wall(0);
     M_Wall(1);
@@ -386,19 +386,19 @@ TEST(
     CHECK(Player_CheckHit(0, 0, 100, 6, false).hit);
     CHECK(Player_CheckHit(1, 0, 100, -6, false).hit);
     Video_Clear();
-    Effects_DrawHits(&frame, 0);
+    EffectPool_DrawHits(&frame, 0);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 142], 0);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 450], 15);
-    Effects_AddHit(0, (MATH16_VECTOR) { 2304, 5376 }, 0);
+    EffectPool_AddHit(0, (MATH16_VECTOR) { 2304, 5376 }, 0);
     Video_Clear();
-    Effects_DrawHits(&frame, 1);
+    EffectPool_DrawHits(&frame, 1);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 136], 12);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 450], 15);
     for (size_t i = 0; i < 16; i++) {
-        Effects_UpdateHits();
+        EffectPool_UpdateHits();
     }
     Video_Clear();
-    Effects_DrawHits(&frame, 0);
+    EffectPool_DrawHits(&frame, 0);
     CHECK_EQ_INT(g_Video->pages[0][164 * 640 + 450], 0);
     Arena_Free(&arena);
 }
@@ -406,7 +406,7 @@ TEST(
 TEST(human_hit_queries_update_the_collision_position_retained_after_map_clear)
 {
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Wall(0);
     M_Session();
@@ -440,7 +440,7 @@ static void M_Defeat(const uint8_t player)
 TEST(loss_runs_forty_eight_ticks_and_finishes_without_the_final_flash_or_shake)
 {
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Session();
     CHECK(!Player_UpdateLoss(0, 0, 0).active);
@@ -477,7 +477,7 @@ TEST(loss_origin_captures_the_incoming_shift_before_applying_the_live_shake)
     FIXTURE fixture = M_Fixture(&arena);
     M_LossPixels(&fixture);
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Session();
     M_Defeat(0);
@@ -512,7 +512,7 @@ TEST(simultaneous_loss_starts_share_the_second_players_explosion_origin)
     FIXTURE fixture = M_Fixture(&arena);
     M_LossPixels(&fixture);
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
     M_Session();
     M_Defeat(0);
@@ -556,7 +556,7 @@ TEST(glow_uses_the_back_page_and_current_protection_after_the_hit_phase)
     CHECK_EQ_INT(g_Video->pages[0][160 * 640 + 458], 3);
     M_Advance(0, 50);
     Collision_Init();
-    Effects_Init();
+    EffectPool_Init();
     M_Wall(0);
     M_Session();
     CHECK(Player_CheckHit(0, 0, 100, 0, false).hit);
@@ -612,7 +612,7 @@ TEST(hyper_draws_its_own_glow_instead_of_the_invincibility_glow)
     ARENA arena;
     FIXTURE fixture = M_Fixture(&arena);
     M_Begin(0);
-    Effects_Init();
+    EffectPool_Init();
     const GFX_COLOR palette[16] = {};
     for (uint8_t bomb = 0; bomb < 2; bomb++) {
         CHECK(M_Update(0, GAME_KEY_BOMB).spent_bomb);

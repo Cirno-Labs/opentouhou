@@ -8,7 +8,7 @@
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 #include "th01/wait.h"
 
@@ -751,7 +751,7 @@ void BossHit_Update(
     const uint8_t *const flash_colors, const uint8_t flash_count,
     const int16_t hit_score, const bool orb_hit, const BOSS_SHOT_HITBOX box)
 {
-    Shots_HitTestBoss(
+    ShotPool_HitTestBoss(
         box.left, box.top, box.width_minus_shot, box.height_minus_shot);
     if ((orb_hit && !hit->invincible)
         || Bomb_DealsDamage(g_Session->lives, g_Session->frame_rand)) {

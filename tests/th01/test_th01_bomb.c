@@ -5,9 +5,9 @@
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/math16.h"
@@ -26,7 +26,7 @@ static void M_Init(CASE *const state)
 {
     *state = (CASE) {};
     Th01Test_ResetWorld();
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         DIFFICULTY_NORMAL, 100, 100, 0, 16, PELLET_REGULAR, 0, 0, 0);
     Wait_BeginApplication();
     Arena_Create(&state->arena, "bomb", 1024 * 1024);
@@ -110,12 +110,12 @@ TEST(full_bomb_preserves_waits_palette_events_and_frame_ownership)
     }
     CHECK_EQ_INT(waits, 23);
     CHECK_EQ_INT(state.arena.used, used);
-    CHECK_EQ_INT(g_Pellets->slots[0].decay_frame, 1);
+    CHECK_EQ_INT(g_PelletPool->slots[0].decay_frame, 1);
     CHECK_EQ_INT(g_Player->invincibility_time, 100);
     CHECK(memcmp(g_Video->pages[0], g_Video->pages[1], VIDEO_PAGE_SIZE) == 0);
     CHECK(memcmp(&g_Colors->saved, &state.stage, sizeof(COLORS)) == 0);
     Bomb_BeginUpdate(&state.miko, &state.assets, 0);
-    CHECK_EQ_INT(g_Pellets->slots[0].decay_frame, 1);
+    CHECK_EQ_INT(g_PelletPool->slots[0].decay_frame, 1);
     Arena_Free(&state.arena);
 }
 
@@ -167,7 +167,7 @@ TEST(player_continuation_spans_real_bomb_scroll_wait)
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);
     Input_SenseGame(&both, false);
     Orb_Teleport(500, 100);
-    Shots_Init();
+    ShotPool_Init();
     Random_Seed(1);
     const PLAYER_SPRITES sprites = { .miko = &state.miko };
     PLAYER_BOMB_CONTINUATION continuation = {};

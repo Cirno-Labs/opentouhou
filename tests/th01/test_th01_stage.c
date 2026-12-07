@@ -5,13 +5,13 @@
 #include "th01/assets/loaders/fonts.h"
 #include "th01/display/draw.h"
 #include "th01/hud.h"
-#include "th01/items.h"
+#include "th01/item_pool.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 
@@ -36,7 +36,7 @@ static int32_t M_Pellets(void)
 {
     int32_t moving = 0;
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
-        moving += g_Pellets->slots[i].moving;
+        moving += g_PelletPool->slots[i].moving;
     }
     return moving;
 }
@@ -97,11 +97,11 @@ static void M_Combo(CASE *const state, const int32_t count)
 static int32_t M_Item(CASE *const state)
 {
     for (int32_t i = 0; i < 11; i++) {
-        Items_UpdateAndRender(&state->sprites, &state->font);
+        ItemPool_UpdateAndRender(&state->sprites, &state->font);
     }
     memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
     Video_AccessPage(0);
-    Items_Render(&state->sprites);
+    ItemPool_Render(&state->sprites);
     return Th01Test_Pixel(0, 96, 128);
 }
 
@@ -113,7 +113,7 @@ TEST(card_scores_caps_widths_and_synchronous_order)
             CASE state;
             M_Init(&state, 0);
             M_Combo(&state, combos[variant]);
-            Items_Init();
+            ItemPool_Init();
             Score_Set(0);
             Stage_BeginRun(0);
             TestSession_Edit()->stage_id = 19;

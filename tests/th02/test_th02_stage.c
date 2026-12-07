@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 #include "tests/th02/fakes/background.h"
-#include "tests/th02/fakes/enemies.h"
+#include "tests/th02/fakes/enemy_pool.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/playfield.h"
 #include "tests/th02/th02_palette.h"
@@ -31,7 +31,7 @@ static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
     Stage_Begin(nullptr, stage, false, reduced);
     f->session.stage = stage;
     Palette_Init(Video_SetDac);
-    Enemies_Init();
+    EnemyPool_Init();
     Palette_SetColor(0, 0x70, 0x70, 0x70);
     fake_Enemies.count = 3;
     TestStage_SetFrame(159);
@@ -88,7 +88,7 @@ TEST(stage_phases_apply_entry_and_exit_effects_once)
         CHECK_EQ_INT(g_Palette->colors[0][0], 0x80);
         Stage_FightBoss();
         CHECK_EQ_INT(g_Stage->phase, STAGE_PHASE_FIGHT);
-        CHECK_EQ_INT(Fake_CallCount("Enemies_RemoveAll"), 1);
+        CHECK_EQ_INT(Fake_CallCount("EnemyPool_RemoveAll"), 1);
         CHECK_EQ_INT(fake_Enemies.count, 0);
         CHECK_EQ_INT(g_Background->page_scroll.cycle, 255);
         CHECK(!Stage_EnterBoss());

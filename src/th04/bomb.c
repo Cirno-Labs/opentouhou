@@ -4,8 +4,8 @@
 #include "th04/background.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
-#include "th04/effects.h"
-#include "th04/items.h"
+#include "th04/effect_pool.h"
+#include "th04/item_pool.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
@@ -71,14 +71,14 @@ static void M_WrapStarReimu(BOMB_STAR *const star, const size_t i)
 static void M_AddCirclesReimu(const uint8_t frame, const uint16_t stage_frame)
 {
     uint8_t angle = (uint8_t)(stage_frame * 4u);
-    Effects_AddCircle(
+    EffectPool_AddCircle(
         (MATH16_VECTOR) {
             Math16_PolarX(192 * 16, 128 * 16, angle),
             Math16_PolarY(184 * 16, 128 * 16, angle),
         },
         true);
     angle = (uint8_t)(0x80 - angle);
-    Effects_AddCircle(
+    EffectPool_AddCircle(
         (MATH16_VECTOR) {
             Math16_PolarX(192 * 16, 128 * 16, angle),
             Math16_PolarY(184 * 16, 128 * 16, angle),
@@ -117,7 +117,7 @@ static void M_AddCirclesMarisa(const uint8_t frame, const uint16_t stage_frame)
         x = Math16_Wrap(
             x + Random_RingU16() % ((161 - frame) * 8) - (161 - frame) * 4);
     }
-    Effects_AddCircle(
+    EffectPool_AddCircle(
         (MATH16_VECTOR) { Math16_FromPixel(x), Math16_FromPixel(y) }, true);
 }
 
@@ -207,7 +207,7 @@ static bool M_DrawCharacter(const uint16_t stage_frame)
     Draw_OpaqueSprite(&m_Bomb.assets->picture, 0, 32, 56);
     bool palette_changed = false;
     if (m_Bomb.frame <= 80) {
-        Effects_SetCircleColor(strategy->circle_color);
+        EffectPool_SetCircleColor(strategy->circle_color);
         Palette_SetToneQuiet(196 - (m_Bomb.frame - 48) * 3);
         palette_changed = true;
     } else if (m_Bomb.frame <= 160 && (stage_frame & 3) == 0) {
@@ -300,7 +300,7 @@ BOMB_FRAME_RESULT Bomb_UpdateAndDraw(
         if (m_Bomb.frame == 176) {
             Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             result.scroll = BOMB_SCROLL_RESUME;
-            Items_SetPull(false);
+            ItemPool_SetPull(false);
         }
         Palette_SetColor(
             14, m_Bomb.palette_backup[0], m_Bomb.palette_backup[1],
@@ -315,7 +315,7 @@ BOMB_FRAME_RESULT Bomb_UpdateAndDraw(
         m_Bomb.view.active = false;
         Palette_SetToneQuiet(100);
         result.palette_changed = true;
-        Effects_SetCircleColor(13);
+        EffectPool_SetCircleColor(13);
     }
     m_Bomb.frame++;
     return result;

@@ -1,7 +1,7 @@
 #include "th01/scenes/gameplay.h"
 
 #include "th01/gameplay.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/session.h"
 #include "th01/wait.h"
 
@@ -21,7 +21,7 @@ static void M_Update(void)
 static void M_End(const SCENE next)
 {
     if (g_SceneStack->event == SCENE_EVENT_CONTINUE) {
-        Session_Restart(g_Pellets->speed);
+        Session_Restart(g_PelletPool->speed);
     }
 }
 

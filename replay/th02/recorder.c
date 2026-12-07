@@ -3,7 +3,7 @@
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
 #include "th02/boss.h"
-#include "th02/bullets.h"
+#include "th02/bullet_pool.h"
 #include "th02/input.h"
 #include "th02/player.h"
 #include "th02/program.h"

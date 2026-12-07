@@ -462,13 +462,13 @@ TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
     const MATH16_VECTOR absent = { -15984, -15984 };
     unsigned fired = 0;
     for (unsigned frame = 0; frame < 500 && fired < 67; frame++) {
-        fired += Shots_UpdateFire(
+        fired += ShotPool_UpdateFire(
             true, g_Player->position, g_Player->position, absent, &tail);
     }
     CHECK_EQ_INT(fired, 67);
     Background_SetShotTail(&tail);
-    Shots_SetPower(128);
-    Shots_RefreshLevel();
+    ShotPool_SetPower(128);
+    ShotPool_RefreshLevel();
     const INPUT_SAMPLE shot = { .shot = true };
     for (size_t i = 0; i < 30 && tail.background_state != 8; i++) {
         M_Edge();

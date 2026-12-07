@@ -1,10 +1,10 @@
 #include "th03/boss.h"
 
 #include "th03/audio.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/collision.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/gauge.h"
 #include "th03/player.h"
 #include "th03/score.h"
@@ -162,7 +162,7 @@ void Boss_Hit(
 
 void Boss_AddBullets(const BOSS_TICK *const tick)
 {
-    Bullets_Add(
+    BulletPool_Add(
         tick->player, tick->input->combat.bullet_speed,
         tick->input->combat.frame.speed,
         tick->input->combat.frame.foreground_shift);
@@ -176,13 +176,13 @@ void Boss_AddEffect(
     const int16_t shift = tick->input->combat.frame.foreground_shift[other];
     switch (kind) {
     case BOSS_CONVERGENCE:
-        Effects_AddConvergence(other, center, shift);
+        EffectPool_AddConvergence(other, center, shift);
         break;
     case BOSS_EXPLOSION:
-        Effects_AddExplosion(other, center, shift);
+        EffectPool_AddExplosion(other, center, shift);
         break;
     case BOSS_QUAD:
-        Effects_AddRotatingQuad(other, center, shift);
+        EffectPool_AddRotatingQuad(other, center, shift);
         break;
     }
 }

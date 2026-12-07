@@ -2,28 +2,28 @@
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/boss.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
-#include "th04/effects.h"
+#include "th04/effect_pool.h"
 #include "th04/hud.h"
-#include "th04/items.h"
-#include "th04/lasers.h"
+#include "th04/item_pool.h"
+#include "th04/laser_pool.h"
 #include "th04/midboss.h"
 #include "th04/player.h"
-#include "th04/point_numbers.h"
+#include "th04/point_number_pool.h"
 #include "th04/score.h"
-#include "th04/shots.h"
-#include "th04/sparks.h"
+#include "th04/shot_pool.h"
+#include "th04/spark_pool.h"
 #include "th04/stage.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
-static BULLETS m_Bullets;
+static BULLET_POOL m_Bullets;
 
-const BULLETS *const g_Bullets = &m_Bullets;
+const BULLET_POOL *const g_BulletPool = &m_Bullets;
 
 static const BACKGROUND m_Background;
 
@@ -121,23 +121,23 @@ void Midboss_ClearStartFrame(void)
     m_MidbossClears++;
 }
 
-void Lasers_SetTemplate(const LASER_TEMPLATE *const value)
+void LaserPool_SetTemplate(const LASER_TEMPLATE *const value)
 {
     m_LaserTemplate = *value;
 }
 
-void Lasers_Add(void)
+void LaserPool_Add(void)
 {
     Audio_PlayEffect(AUDIO_EFFECT_LASER);
 }
 
-bool Lasers_Update(MATH16_VECTOR player)
+bool LaserPool_Update(MATH16_VECTOR player)
 {
     m_LaserUpdates++;
     return m_LaserHit;
 }
 
-void Lasers_Draw(void)
+void LaserPool_Draw(void)
 {
     m_LaserDraws++;
 }
@@ -212,23 +212,23 @@ void Background_InvalidateAll(void)
 {
 }
 
-void Bullets_SetTemplate(const BULLET_TEMPLATE *const value)
+void BulletPool_SetTemplate(const BULLET_TEMPLATE *const value)
 {
     m_Bullets.template = *value;
 }
 
-void Bullets_SetGatherTemplate(const GATHER_TEMPLATE *const value)
+void BulletPool_SetGatherTemplate(const GATHER_TEMPLATE *const value)
 {
     m_GatherWrites++;
     m_Bullets.gather_template = *value;
 }
 
-void Bullets_TuneTemplate(void)
+void BulletPool_TuneTemplate(void)
 {
     m_Bullets.template.velocity.x = 123;
 }
 
-RESULT Bullets_Add(
+RESULT BulletPool_Add(
     MATH16_VECTOR player, bool special, bool fixed_speed, bool *player_hit)
 {
     m_Fires++;
@@ -236,44 +236,44 @@ RESULT Bullets_Add(
     return OK;
 }
 
-void Bullets_AddGather(void)
+void BulletPool_AddGather(void)
 {
     m_GatherWrites++;
 }
 
-void Bullets_AddGatherOnly(void)
+void BulletPool_AddGatherOnly(void)
 {
 }
 
-void Bullets_AddGatherStack(uint16_t frame, uint8_t color0, uint8_t color2)
+void BulletPool_AddGatherStack(uint16_t frame, uint8_t color0, uint8_t color2)
 {
 }
 
-void Bullets_SetSpecialControl(const uint8_t value)
+void BulletPool_SetSpecialControl(const uint8_t value)
 {
     m_Bullets.special_control = value;
 }
 
-void Bullets_SetSpecialAngle(const uint8_t value)
+void BulletPool_SetSpecialAngle(const uint8_t value)
 {
     m_Bullets.special_angle = value;
 }
 
-void Bullets_SetZap(const uint8_t value)
+void BulletPool_SetZap(const uint8_t value)
 {
     m_Bullets.zap = value;
 }
 
-void Bullets_SetClearTime(const uint8_t frames)
+void BulletPool_SetClearTime(const uint8_t frames)
 {
     m_Bullets.clear_time = frames;
 }
 
-void Bullets_Clear(void)
+void BulletPool_Clear(void)
 {
 }
 
-uint16_t Shots_Hit(
+uint16_t ShotPool_Hit(
     MATH16_VECTOR center, MATH16_VECTOR radius, const bool against_boss,
     bool bombing, uint16_t frame)
 {
@@ -304,34 +304,34 @@ void Score_Add(const uint32_t points)
     m_Score += points;
 }
 
-void PointNumbers_Add(
+void PointNumberPool_Add(
     MATH16_VECTOR center, uint16_t points, bool yellow, bool times_two)
 {
     m_Points++;
 }
 
-void Items_Add(MATH16_VECTOR center, ITEM_KIND kind)
+void ItemPool_Add(MATH16_VECTOR center, ITEM_KIND kind)
 {
     m_Items++;
 }
 
-void Effects_SetShakeOffset(MATH16_VECTOR offset)
+void EffectPool_SetShakeOffset(MATH16_VECTOR offset)
 {
 }
 
-void Effects_AddCircle(MATH16_VECTOR center, bool growing)
+void EffectPool_AddCircle(MATH16_VECTOR center, bool growing)
 {
 }
 
-void Effects_SetCircleColor(uint8_t color)
+void EffectPool_SetCircleColor(uint8_t color)
 {
 }
 
-void Sparks_AddCircle(MATH16_VECTOR center, int16_t radius, uint16_t count)
+void SparkPool_AddCircle(MATH16_VECTOR center, int16_t radius, uint16_t count)
 {
 }
 
-void Sparks_AddRandom(MATH16_VECTOR center, int16_t radius, uint16_t count)
+void SparkPool_AddRandom(MATH16_VECTOR center, int16_t radius, uint16_t count)
 {
 }
 
@@ -1219,8 +1219,8 @@ TEST(gengetsu_extended_attacks_and_timeout_keep_the_defeat_fact)
     for (size_t sample = 0; sample < 16; sample++) {
         CHECK(Result_Ignore(g_BossGengetsu.update(
             &fight, &m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
-        CHECK(g_Bullets->template.origin.y >= 1024);
-        CHECK(g_Bullets->template.origin.y < 1536);
+        CHECK(g_BulletPool->template.origin.y >= 1024);
+        CHECK(g_BulletPool->template.origin.y < 1536);
     }
     m_Input.frame = 0;
     m_Fires = 0;

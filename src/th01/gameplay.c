@@ -12,18 +12,18 @@
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/invincibility.h"
-#include "th01/items.h"
+#include "th01/item_pool.h"
 #include "th01/miss.h"
-#include "th01/missiles.h"
+#include "th01/missile_pool.h"
 #include "th01/orb.h"
-#include "th01/particles.h"
-#include "th01/pellets.h"
+#include "th01/particle_pool.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/scene.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shootout_lasers.h"
-#include "th01/shots.h"
+#include "th01/shootout_laser_pool.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/stage_timer.h"
@@ -102,7 +102,8 @@ const PTN *Gameplay_StageSprites(void)
 
 void Gameplay_SyncSession(void)
 {
-    Session_Store(g_Score->value, g_Player->remaining_bombs, g_Pellets->speed);
+    Session_Store(
+        g_Score->value, g_Player->remaining_bombs, g_PelletPool->speed);
 }
 
 // Returns the opponent of the boss of the stage, or nullptr without a boss.
@@ -226,8 +227,8 @@ static void M_StageBackground(void)
 
 static void M_StageBegin(const uint64_t host_tick)
 {
-    Pellets_EraseAndResetMoving();
-    Shots_EraseAndReset();
+    PelletPool_EraseAndResetMoving();
+    ShotPool_EraseAndReset();
     const int16_t stage = g_Session->stage_id;
     m_Gameplay.boss_stage = stage % 5 == 4;
     const bool makai = g_Session->route == SESSION_ROUTE_MAKAI;
@@ -246,7 +247,7 @@ static void M_StageBegin(const uint64_t host_tick)
     M_BossSetup(host_tick);
     if (m_Gameplay.boss_stage) {
         Stage_MarkFirstStage();
-        Items_Reset();
+        ItemPool_Reset();
     }
     const BOSS_OPPONENT *const boss = M_Boss();
     if (boss != nullptr && boss->resume_setup != nullptr) {
@@ -311,7 +312,7 @@ static GAMEPLAY_STAGE_START M_StepStageStart(
         } else {
             StageObjects_CopyToBackground();
             Sprite_PtnPut(&m_Assets->miko, 0, -1, g_Player->left, PLAYER_TOP);
-            Items_Render(Gameplay_StageSprites());
+            ItemPool_Render(Gameplay_StageSprites());
         }
         if (M_Boss() != nullptr && M_Boss()->finish_entrance != nullptr) {
             M_Boss()->finish_entrance();
@@ -460,8 +461,8 @@ static void M_BeginStage(void)
 
 static void M_BeginNextStage(void)
 {
-    if (g_Pellets->speed < 0) {
-        Pellets_SetSpeed(0);
+    if (g_PelletPool->speed < 0) {
+        PelletPool_SetSpeed(0);
     }
     Gameplay_SyncSession();
     if (g_Session->stage_id % 5 == 4 || g_Stage->boss != BOSS_NONE) {
@@ -567,7 +568,7 @@ static bool M_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             const int32_t period =
                 1800 - g_Session->lives * 200 - g_Player->remaining_bombs * 50;
             if (period != 0 && g_Session->frame_rand % (uint32_t)period == 0) {
-                Pellets_SpeedRaise(1);
+                PelletPool_SpeedRaise(1);
             }
         }
         Gameplay_Sense(raw);
@@ -586,7 +587,7 @@ static bool M_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         return true;
     }
     case GP_LIFE_ITEMS:
-        Items_UpdateAndRender(Gameplay_StageSprites(), &m_Assets->item_font);
+        ItemPool_UpdateAndRender(Gameplay_StageSprites(), &m_Assets->item_font);
         Stage_AdvanceFrame();
         Orb_AdvanceForceFrame();
         Player_AdvanceBombFrame();
@@ -610,7 +611,7 @@ static bool M_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             return false;
         }
         m_Gameplay.waiting = false;
-        ShootoutLasers_UpdateAll(m_Assets->lasers);
+        ShootoutLaserPool_UpdateAll(m_Assets->lasers);
         m_LifePhase = GP_LIFE_ORB;
         return Stage_BeginOrbComposite(
             Gameplay_StageSprites(), &m_Assets->hud_font, m_Assets->pellets);
@@ -632,10 +633,10 @@ static bool M_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
             M_RecordVictory();
             m_LifePhase = GP_LIFE_VICTORY_DELAY;
         } else {
-            if (g_Pellets->destroy_score_delta != 0) {
-                Score_AddPoints(g_Pellets->destroy_score_delta);
+            if (g_PelletPool->destroy_score_delta != 0) {
+                Score_AddPoints(g_PelletPool->destroy_score_delta);
                 Score_Put();
-                Pellets_ClearDestroyScore();
+                PelletPool_ClearDestroyScore();
             }
             m_LifePhase = GP_LIFE_FRAME_BEGIN;
         }
@@ -715,15 +716,15 @@ void Gameplay_Reset(void)
     Boss_Init();
     Player_Init();
     Orb_Init();
-    Shots_Init();
-    Pellets_Init();
+    ShotPool_Init();
+    PelletPool_Init();
     StageObjects_Clear();
     Stage_Init();
     Score_Init();
-    Items_Init();
-    Missiles_Init();
-    ShootoutLasers_Init();
-    Particles_Reset();
+    ItemPool_Init();
+    MissilePool_Init();
+    ShootoutLaserPool_Init();
+    ParticlePool_Reset();
     Bomb_Init();
     Miss_Init();
     StageObjects_InitGroup();
@@ -742,7 +743,7 @@ void Gameplay_Reset(void)
     Session_ShowTableHighScore();
     Player_SetBombs(g_Session->bombs);
     Player_Center();
-    Pellets_SetSpeed(g_Session->pellet_speed);
+    PelletPool_SetSpeed(g_Session->pellet_speed);
     Session_StoreResidentLives();
     Extend_Reset(g_Session->score);
     Random_Seed(g_Session->frame_rand);

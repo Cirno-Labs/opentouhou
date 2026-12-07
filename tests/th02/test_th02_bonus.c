@@ -1,7 +1,7 @@
 #include "tests/test.h"
 #include "tests/th02/fakes/bomb.h"
 #include "tests/th02/fakes/fake.h"
-#include "tests/th02/fakes/items.h"
+#include "tests/th02/fakes/item_pool.h"
 #include "tests/th02/fakes/performance.h"
 #include "tests/th02/fakes/player.h"
 #include "tests/th02/fakes/program.h"
@@ -419,8 +419,8 @@ TEST(stage_bonus_wipes_out_then_begins_the_next_stage)
     CHECK_EQ_INT(g_Session->stage, STAGE_3);
     CHECK_EQ_INT(fake_Score.delta, 0);
     CHECK_EQ_INT(Fake_CallCount("Gameplay_BeginStage"), 1);
-    CHECK_EQ_INT(Fake_CallCount("Effects_SetSparkDrift"), 1);
-    CHECK_EQ_INT(Fake_CallCount("Effects_StopLightning"), 0);
+    CHECK_EQ_INT(Fake_CallCount("EffectPool_SetSparkDrift"), 1);
+    CHECK_EQ_INT(Fake_CallCount("EffectPool_StopLightning"), 0);
     CHECK_EQ_INT(Fake_CallCount("Saves_MarkClear"), 0);
     TestSound_Free(&sound);
 }
@@ -433,6 +433,6 @@ TEST(later_stages_wait_for_one_press)
     M_Begin(STAGE_3, &run, &m_Idle);
     CHECK(M_PressOnce());
     CHECK_EQ_INT(g_Session->stage, STAGE_4);
-    CHECK_EQ_INT(Fake_CallCount("Effects_SetSparkDrift"), 0);
+    CHECK_EQ_INT(Fake_CallCount("EffectPool_SetSparkDrift"), 0);
     TestSound_Free(&sound);
 }

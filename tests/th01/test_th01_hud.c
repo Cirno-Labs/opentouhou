@@ -6,9 +6,9 @@
 #include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/random.h"

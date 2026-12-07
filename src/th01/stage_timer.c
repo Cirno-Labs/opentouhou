@@ -3,7 +3,7 @@
 #include "th01/audio.h"
 #include "th01/display/text.h"
 #include "th01/hud.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/session.h"
 #include "th01/wait.h"
 
@@ -54,7 +54,7 @@ static void M_Rain(void)
     }
     for (uint32_t i = 0; i <= (uint32_t)g_Session->settings.difficulty; i++) {
         const int16_t left = (int16_t)(Random_U15() % 640);
-        Pellets_AddGroup(
+        PelletPool_AddGroup(
             g_Session->settings.difficulty, left, 64, PELLET_GROUP_RANDOM_WIDE,
             48);
     }
@@ -104,7 +104,7 @@ bool StageTimer_TickAndPut(void)
     m_Timer.time = (uint16_t)(m_Timer.time - 2);
     Hud_PutTimer(m_Timer.time);
     if (m_Timer.time == 0) {
-        Pellets_SpeedRaise(2);
+        PelletPool_SpeedRaise(2);
         Audio_PlayEffect(AUDIO_EFFECT_TIME_UP);
         Hud_PutMessage("HARRY");
         m_Timer.phase = STAGE_TIMER_WAIT_HURRY;

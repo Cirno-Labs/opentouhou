@@ -5,11 +5,11 @@
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/display/draw.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/gauge.h"
 #include "th03/input.h"
 #include "th03/session.h"
-#include "th03/shots.h"
+#include "th03/shot_pool.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
@@ -285,7 +285,7 @@ static void M_AddShots(const uint8_t index)
         M_ApplyCharge(index, Charge_AddHyper(index, amulet));
     }
     Audio_PlayEffect(AUDIO_EFFECT_SHOT);
-    Shots_Add(
+    ShotPool_Add(
         index, center,
         player->shot_mode == 3 //
             ? 4
@@ -312,7 +312,7 @@ bool Player_UseBomb(const uint8_t index, const int16_t foreground_shift)
         }
         Audio_PlayEffect(AUDIO_EFFECT_BURST);
         player->hyper_active = true;
-        Effects_AddExplosion(index, player->center, foreground_shift);
+        EffectPool_AddExplosion(index, player->center, foreground_shift);
         hyper = true;
     }
     Session_ReduceSkill(index);
@@ -471,7 +471,7 @@ PLAYER_HIT Player_CheckHit(
         || player->halfhearts == 0) {
         return result;
     }
-    Effects_AddPlayerHit(index, player->center, foreground_shift);
+    EffectPool_AddPlayerHit(index, player->center, foreground_shift);
     const int16_t damage = M_Damage(index, cpu_damage_additional);
     player->halfhearts = (int8_t)M_Byte(player->halfhearts - damage);
     if (player->halfhearts < 0) {
@@ -562,7 +562,7 @@ uint8_t Player_HitAttack(
         return 0;
     }
     uint8_t damage =
-        Shots_Hit(player, center, radius, frame->foreground_shift[player]);
+        ShotPool_Hit(player, center, radius, frame->foreground_shift[player]);
     const CHARGE_HIT charge = Charge_Hit(
         player, center, radius, frame->result_frame,
         frame->foreground_shift[player]);

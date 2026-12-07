@@ -2,14 +2,14 @@
 
 #include "th04/audio.h"
 #include "th04/background.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
-#include "th04/effects.h"
-#include "th04/items.h"
+#include "th04/effect_pool.h"
+#include "th04/item_pool.h"
 #include "th04/player.h"
-#include "th04/point_numbers.h"
+#include "th04/point_number_pool.h"
 #include "th04/score.h"
-#include "th04/shots.h"
+#include "th04/shot_pool.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
@@ -597,7 +597,7 @@ bool Boss_Hit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
 {
     BOSS_STATE *const state = &fight->state;
     state->phase_frame = Math16_Wrap(state->phase_frame + 1);
-    const uint16_t damage = Shots_Hit(
+    const uint16_t damage = ShotPool_Hit(
         state->current, fight->hit_radius, true, input->bombing, input->frame);
     if (damage != 0) {
         Audio_PlayEffect(AUDIO_EFFECT_HIT);
@@ -610,7 +610,7 @@ bool Boss_Hit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
 void Boss_HitInvincible(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
 {
     fight->state.phase_frame = Math16_Wrap(fight->state.phase_frame + 1);
-    if (Shots_Hit(
+    if (ShotPool_Hit(
             fight->state.current, fight->hit_radius, true, input->bombing,
             input->frame)
         != 0) {
@@ -643,7 +643,7 @@ void Boss_AddBonus(BOSS_FIGHT *const fight, const uint16_t units)
             x = 6144;
         }
         const int16_t y = Math16_Wrap(top + Random_RingU16() % 2048);
-        PointNumbers_Add((MATH16_VECTOR) { x, y }, 1280, true, false);
+        PointNumberPool_Add((MATH16_VECTOR) { x, y }, 1280, true, false);
     }
     fight->timed_out = false;
 }
@@ -660,7 +660,7 @@ void Boss_DropItems(const BOSS_FIGHT *const fight)
     for (size_t i = 0; i < 5; i++) {
         const int16_t x = Math16_Wrap(left + Random_RingU16() % 2048);
         const int16_t y = Math16_Wrap(top + Random_RingU16() % 2048);
-        Items_Add((MATH16_VECTOR) { x, y }, m_Drops[set][i]);
+        ItemPool_Add((MATH16_VECTOR) { x, y }, m_Drops[set][i]);
     }
 }
 
@@ -670,7 +670,7 @@ void Boss_NextPhase(
     if (kind != BOSS_EXPLOSION_NONE) {
         Boss_AddSmallExplosion(fight, kind);
         if (!fight->timed_out) {
-            Bullets_Clear();
+            BulletPool_Clear();
             Boss_DropItems(fight);
         }
     }
@@ -691,7 +691,7 @@ void Boss_UpdateDefeat(
     BOSS_STATE *const state = &fight->state;
     if (state->phase == 254) {
         if (state->phase_frame < 12) {
-            Effects_SetShakeOffset((MATH16_VECTOR) {
+            EffectPool_SetShakeOffset((MATH16_VECTOR) {
                 input->frame % 2 == 0 ? -4 : 4,
                 input->frame % 4 <= 1 ? -4 : 4,
             });

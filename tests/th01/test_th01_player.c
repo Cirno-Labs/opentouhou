@@ -5,9 +5,9 @@
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -204,7 +204,7 @@ TEST(stationary_draw_gap_and_simultaneous_actions)
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_SWING_OR_SLIDE);
     CHECK(g_Player->deflecting);
     CHECK(g_Player->invincible_against_orb);
-    CHECK(!g_Shots->slots[0].moving);
+    CHECK(!g_ShotPool->slots[0].moving);
     Mem_Free(g_Video->pages[0]);
     Arena_Free(&state.arena);
 }
@@ -217,11 +217,11 @@ TEST(normal_shots_spawn_on_following_updates)
     M_Tick(&state);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_SHOOT);
     CHECK_EQ_INT(g_Player->mode_frame, 0);
-    CHECK(!g_Shots->slots[0].moving);
+    CHECK(!g_ShotPool->slots[0].moving);
     M_Tick(&state);
-    CHECK(g_Shots->slots[0].moving);
-    CHECK_EQ_INT(g_Shots->slots[0].left, 312);
-    CHECK_EQ_INT(g_Shots->slots[0].top, 368);
+    CHECK(g_ShotPool->slots[0].moving);
+    CHECK_EQ_INT(g_ShotPool->slots[0].left, 312);
+    CHECK_EQ_INT(g_ShotPool->slots[0].top, 368);
     CHECK(g_Input->shot);
     M_Tick(&state);
     M_Tick(&state);
@@ -235,10 +235,10 @@ TEST(normal_shots_spawn_on_following_updates)
     M_Sense((INPUT_SAMPLE) { .right = true, .shot = true });
     M_Tick(&state);
     M_Tick(&state);
-    CHECK(!g_Shots->slots[0].moving);
+    CHECK(!g_ShotPool->slots[0].moving);
     M_Tick(&state);
-    CHECK(g_Shots->slots[0].moving);
-    CHECK_EQ_INT(g_Shots->slots[0].left, 324);
+    CHECK(g_ShotPool->slots[0].moving);
+    CHECK_EQ_INT(g_ShotPool->slots[0].left, 324);
     CHECK_EQ_INT(g_Player->left, 316);
     CHECK_EQ_INT(g_Player->mode, PLAYER_MODE_REGULAR);
     Mem_Free(g_Video->pages[0]);
@@ -349,7 +349,8 @@ TEST(shot_combo_spawns_seven_source_offsets_after_drawing)
     for (int32_t frame = 0; frame <= 19; frame++) {
         M_Tick(&state);
         if (frame >= 1 && frame % 3 == 1) {
-            CHECK_EQ_INT(g_Shots->slots[count].left, left + 8 + offsets[count]);
+            CHECK_EQ_INT(
+                g_ShotPool->slots[count].left, left + 8 + offsets[count]);
             count++;
         }
         if (frame >= 4) {

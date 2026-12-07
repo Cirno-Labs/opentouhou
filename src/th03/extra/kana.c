@@ -1,4 +1,4 @@
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/extra.h"
 
 #include "pc98/zun/random.h"
@@ -29,13 +29,13 @@ static void M_Update(
         Extra_Advance(&e->center, Math16_Vector(e->speed, e->angle));
         e->speed++;
         if (e->frame % 16 == 0) {
-            Bullets_SetType(BULLET_ACCELERATING_CUSTOM);
-            Bullets_SetAngle(64);
-            Bullets_SetPattern(BULLET_SINGLE);
-            Bullets_SetGravity();
-            Bullets_SetImage(owner, BULLET_IMAGE_FALLING);
-            Bullets_SetSpeed(16);
-            Bullets_SetOrigin(other, e->center);
+            BulletPool_SetType(BULLET_ACCELERATING_CUSTOM);
+            BulletPool_SetAngle(64);
+            BulletPool_SetPattern(BULLET_SINGLE);
+            BulletPool_SetGravity();
+            BulletPool_SetImage(owner, BULLET_IMAGE_FALLING);
+            BulletPool_SetSpeed(16);
+            BulletPool_SetOrigin(other, e->center);
             Extra_AddBullets(owner, input);
         }
         if (Extra_Outside(e->center, 384)) {

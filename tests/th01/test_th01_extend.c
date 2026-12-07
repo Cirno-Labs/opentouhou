@@ -47,7 +47,7 @@ TEST(threshold_uses_unsigned_score_and_one_award_per_call)
     Extend_Update();
     CHECK_EQ_INT(g_Session->lives, 2);
     CHECK_EQ_INT(g_Session->resident_lives, 2);
-    CHECK_EQ_INT(g_Pellets->speed, 1);
+    CHECK_EQ_INT(g_PelletPool->speed, 1);
     Arena_Free(&arena);
 }
 

@@ -1,0 +1,163 @@
+#include "tests/test.h"
+#include "th04/background.h"
+#include "th04/display/draw.h"
+#include "th04/point_number_pool.h"
+
+typedef struct {
+    int16_t left;
+    int16_t top;
+    uint8_t glyph;
+    uint8_t color;
+} DRAW;
+
+typedef struct {
+    MATH16_VECTOR center;
+    uint16_t width;
+} INVALID;
+
+static BACKGROUND m_Background;
+
+const BACKGROUND *const g_Background = &m_Background;
+
+static DRAW m_Draws[2800];
+static INVALID m_Invalid[400];
+static size_t m_DrawCount;
+static size_t m_InvalidCount;
+
+void Draw_PointDigit(
+    const int16_t left, const int16_t top, const uint8_t glyph,
+    const uint8_t color)
+{
+    CHECK(m_DrawCount < ARRAY_SIZE(m_Draws));
+    m_Draws[m_DrawCount++] = (DRAW) { left, top, glyph, color };
+}
+
+void Background_Invalidate(
+    const MATH16_VECTOR center, const uint16_t width, const uint16_t height)
+{
+    CHECK_EQ_INT(height, 8);
+    CHECK(m_InvalidCount < ARRAY_SIZE(m_Invalid));
+    m_Invalid[m_InvalidCount++] = (INVALID) { center, width };
+}
+
+static void M_ClearCalls(void)
+{
+    m_DrawCount = 0;
+    m_InvalidCount = 0;
+}
+
+static void M_Begin(void)
+{
+    memset(&m_Background, 0, sizeof(m_Background));
+    M_ClearCalls();
+    PointNumberPool_Begin();
+}
+
+TEST(pickups_wait_for_update_and_draw_records_the_invalidation_width)
+{
+    M_Begin();
+    PointNumberPool_Add((MATH16_VECTOR) { 160, 320 }, 5120, true, true);
+    PointNumberPool_Draw(false);
+    CHECK_EQ_INT(m_DrawCount, 0);
+    PointNumberPool_Invalidate();
+    CHECK_EQ_INT(m_InvalidCount, 1);
+    CHECK_EQ_INT(m_Invalid[0].center.x, 288);
+    CHECK_EQ_INT(m_Invalid[0].center.y, 0);
+    CHECK_EQ_INT(m_Invalid[0].width, 0);
+    PointNumberPool_Update();
+    PointNumberPool_Draw(false);
+    CHECK_EQ_INT(m_DrawCount, 7);
+    CHECK_EQ_INT(m_Draws[0].left, 22);
+    CHECK_EQ_INT(m_Draws[0].top, 32);
+    CHECK_EQ_INT(m_Draws[0].glyph, 5);
+    CHECK_EQ_INT(m_Draws[0].color, 11);
+    CHECK_EQ_INT(m_Draws[5].glyph, 10);
+    CHECK_EQ_INT(m_Draws[6].glyph, 11);
+    M_ClearCalls();
+    PointNumberPool_Invalidate();
+    CHECK_EQ_INT(m_Invalid[0].center.y, 320);
+    CHECK_EQ_INT(m_Invalid[0].width, 56);
+    PointNumberPool_End();
+}
+
+TEST(ring_overwrites_retain_previous_y_and_use_the_cached_slot_reference)
+{
+    M_Begin();
+    PointNumberPool_Add((MATH16_VECTOR) { 160, 320 }, 1, false, false);
+    PointNumberPool_Update();
+    for (unsigned i = 0; i < 200; i++) {
+        PointNumberPool_Add(
+            (MATH16_VECTOR) { 1600, 1600 }, 10000, false, false);
+    }
+    PointNumberPool_Invalidate();
+    CHECK_EQ_INT(m_InvalidCount, 200);
+    CHECK_EQ_INT(m_Invalid[0].center.y, 320);
+    CHECK_EQ_INT(m_Invalid[0].width, 0);
+    PointNumberPool_Draw(false);
+    CHECK_EQ_INT(m_DrawCount, 5);
+    CHECK_EQ_INT(m_Draws[0].glyph, 10);
+    CHECK_EQ_INT(m_Draws[0].left, 112);
+    CHECK_EQ_INT(m_Draws[0].top, 112);
+    CHECK_EQ_INT(m_Draws[0].color, 15);
+    PointNumberPool_End();
+}
+
+TEST(yellow_order_and_scroll_use_current_origin_with_pixel_rounding)
+{
+    M_Begin();
+    m_Background.scroll_line = 399;
+    m_Background.prepared_line[0] = 123;
+    PointNumberPool_Add((MATH16_VECTOR) { -1, 160 }, 1, true, false);
+    PointNumberPool_Add((MATH16_VECTOR) { 32767, 160 }, 11, false, false);
+    PointNumberPool_Update();
+    PointNumberPool_Draw(true);
+    CHECK_EQ_INT(m_DrawCount, 5);
+    CHECK_EQ_INT(m_Draws[0].left, 2067);
+    CHECK_EQ_INT(m_Draws[0].top, 21);
+    CHECK_EQ_INT(m_Draws[0].color, 15);
+    CHECK_EQ_INT(m_Draws[3].left, 23);
+    CHECK_EQ_INT(m_Draws[3].color, 11);
+    PointNumberPool_End();
+}
+
+TEST(delayed_motion_removal_and_stage_cursor_lifetimes)
+{
+    M_Begin();
+    PointNumberPool_Add((MATH16_VECTOR) { 160, 320 }, 1, false, false);
+    for (unsigned frame = 0; frame < 24; frame++) {
+        PointNumberPool_Update();
+    }
+    PointNumberPool_Draw(false);
+    CHECK_EQ_INT(m_Draws[0].top, 32);
+    PointNumberPool_Update();
+    M_ClearCalls();
+    PointNumberPool_Draw(false);
+    CHECK_EQ_INT(m_Draws[0].top, 31);
+    for (unsigned frame = 25; frame < 37; frame++) {
+        PointNumberPool_Update();
+    }
+    M_ClearCalls();
+    PointNumberPool_Draw(false);
+    CHECK_EQ_INT(m_DrawCount, 0);
+    PointNumberPool_Invalidate();
+    CHECK_EQ_INT(m_InvalidCount, 1);
+    PointNumberPool_Update();
+    M_ClearCalls();
+    PointNumberPool_Invalidate();
+    CHECK_EQ_INT(m_InvalidCount, 0);
+
+    PointNumberPool_ResetStage();
+    PointNumberPool_Add((MATH16_VECTOR) { 160, 320 }, 1, false, false);
+    PointNumberPool_ResetCursors();
+    PointNumberPool_Add((MATH16_VECTOR) { 320, 320 }, 2, false, false);
+    PointNumberPool_Update();
+    PointNumberPool_Draw(false);
+    CHECK_EQ_INT(m_DrawCount, 4);
+    CHECK_EQ_INT(m_Draws[0].glyph, 2);
+    CHECK_EQ_INT(m_Draws[2].glyph, 1);
+    PointNumberPool_End();
+    M_Begin();
+    PointNumberPool_Draw(false);
+    CHECK_EQ_INT(m_DrawCount, 0);
+    PointNumberPool_End();
+}

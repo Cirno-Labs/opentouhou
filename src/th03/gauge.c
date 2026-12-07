@@ -1,6 +1,6 @@
 #include "th03/gauge.h"
 
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/extra.h"
 #include "th03/session.h"
 
@@ -84,7 +84,7 @@ static const MATH16_VECTOR m_RingAimedPoints[6] = {
 
 static void M_AddBullets(const GAUGE_UPDATE *const update)
 {
-    Bullets_Add(
+    BulletPool_Add(
         update->player, update->bullet_speed, update->frame->speed,
         update->frame->foreground_shift);
 }
@@ -96,9 +96,9 @@ static void M_Effect(
     const uint8_t other = update->player ^ 1;
     const int16_t shift = update->frame->foreground_shift[other];
     if (quad) {
-        Effects_AddRotatingQuad(other, center, shift);
+        EffectPool_AddRotatingQuad(other, center, shift);
     } else {
-        Effects_AddConvergence(other, center, shift);
+        EffectPool_AddConvergence(other, center, shift);
     }
 }
 
@@ -124,28 +124,28 @@ static void M_UpdateReimu(
     const BULLET_TYPE type)
 {
     const uint8_t frame = pattern->frame;
-    Bullets_SetType(type);
-    Bullets_SetCenterY(128);
-    Bullets_SetPlayer(update->player ^ 1);
-    Bullets_SetSpeed(32);
-    Bullets_SetAngle(0);
+    BulletPool_SetType(type);
+    BulletPool_SetCenterY(128);
+    BulletPool_SetPlayer(update->player ^ 1);
+    BulletPool_SetSpeed(32);
+    BulletPool_SetAngle(0);
     if (frame % pattern->period == 0) {
-        Bullets_SetPattern(BULLET_FAN5_MEDIUM_AIMED);
-        Bullets_SetCenterX(512);
+        BulletPool_SetPattern(BULLET_FAN5_MEDIUM_AIMED);
+        BulletPool_SetCenterX(512);
         M_Effect(update, (MATH16_VECTOR) { 512, 128 }, false);
         M_AddBullets(update);
-        Bullets_SetCenterX(4096);
+        BulletPool_SetCenterX(4096);
         M_Effect(update, (MATH16_VECTOR) { 4096, 128 }, false);
         M_AddBullets(update);
     }
     if (frame % 32 == 16) {
-        Bullets_SetPattern(BULLET_RING);
-        Bullets_SetCount(pattern->count);
-        Bullets_SetSpeed(50);
-        Bullets_SetCenterX(1024);
+        BulletPool_SetPattern(BULLET_RING);
+        BulletPool_SetCount(pattern->count);
+        BulletPool_SetSpeed(50);
+        BulletPool_SetCenterX(1024);
         M_Effect(update, (MATH16_VECTOR) { 1024, 128 }, false);
         M_AddBullets(update);
-        Bullets_SetCenterX(3584);
+        BulletPool_SetCenterX(3584);
         M_Effect(update, (MATH16_VECTOR) { 3584, 128 }, false);
         M_AddBullets(update);
     }
@@ -172,23 +172,23 @@ static void M_UpdateMima(
     const uint8_t frame = pattern->frame;
     if (frame % 8 == 0) {
         const int16_t x = pattern->angular_step < 0 ? 512 : 4096;
-        Bullets_SetType(type);
-        Bullets_SetOrigin(update->player ^ 1, (MATH16_VECTOR) { x, 256 });
-        Bullets_SetSpeed(pattern->speed);
-        Bullets_SetAngle(pattern->angle);
-        Bullets_SetAnimated(false);
-        Bullets_SetPattern(BULLET_FAN5);
+        BulletPool_SetType(type);
+        BulletPool_SetOrigin(update->player ^ 1, (MATH16_VECTOR) { x, 256 });
+        BulletPool_SetSpeed(pattern->speed);
+        BulletPool_SetAngle(pattern->angle);
+        BulletPool_SetAnimated(false);
+        BulletPool_SetPattern(BULLET_FAN5);
         M_Effect(update, (MATH16_VECTOR) { x, 256 }, false);
         M_AddBullets(update);
         if (frame % 16 != 0) {
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetCount(pattern->count);
-            Bullets_SetSpeed(54);
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetCount(pattern->count);
+            BulletPool_SetSpeed(54);
             M_Effect(update, (MATH16_VECTOR) { x, 256 }, false);
             M_AddBullets(update);
         }
         pattern->angle += pattern->angular_step;
-        Bullets_SetAnimated(true);
+        BulletPool_SetAnimated(true);
     }
     if (frame > 64) {
         M_Finish(update);
@@ -209,23 +209,23 @@ static void M_UpdateMarisa(
     const BULLET_TYPE type)
 {
     const uint8_t frame = pattern->frame;
-    Bullets_SetType(type);
-    Bullets_SetCenterY(pattern->center.y);
-    Bullets_SetPlayer(update->player ^ 1);
-    Bullets_SetSpeed(56);
-    Bullets_SetPattern(BULLET_SINGLE);
+    BulletPool_SetType(type);
+    BulletPool_SetCenterY(pattern->center.y);
+    BulletPool_SetPlayer(update->player ^ 1);
+    BulletPool_SetSpeed(56);
+    BulletPool_SetPattern(BULLET_SINGLE);
     if (frame % 24 == 8) {
         M_Effect(update, (MATH16_VECTOR) { 0, pattern->center.y }, false);
     } else if (frame % 24 == 20) {
         M_Effect(update, (MATH16_VECTOR) { 4608, pattern->center.y }, false);
     } else if (frame % 24 == 0 || frame % 24 == 12) {
-        Bullets_SetAngle(frame % 24 == 0 ? 32 : 96);
-        Bullets_SetCenterX(frame % 24 == 0 ? 0 : 4608);
+        BulletPool_SetAngle(frame % 24 == 0 ? 32 : 96);
+        BulletPool_SetCenterX(frame % 24 == 0 ? 0 : 4608);
         uint8_t speed = 56;
         for (size_t i = 0; i < 5; i++) {
             M_AddBullets(update);
             speed -= 6;
-            Bullets_SetSpeed(speed);
+            BulletPool_SetSpeed(speed);
         }
         pattern->center.y =
             Math16_Wrap(pattern->center.y + pattern->distance * 16);
@@ -253,34 +253,34 @@ static void M_UpdateEllen(
         return;
     }
     const uint8_t other = update->player ^ 1;
-    Bullets_SetType(type);
-    Bullets_SetCenterY(128);
-    Bullets_SetPlayer(other);
+    BulletPool_SetType(type);
+    BulletPool_SetCenterY(128);
+    BulletPool_SetPlayer(other);
     if (pattern->center.x > 0) {
-        Bullets_SetAngle(0);
-        Bullets_SetSpeed(56);
-        Bullets_SetPattern(BULLET_RING_AIMED);
-        Bullets_SetCount(pattern->count);
-        Bullets_SetCenterY(0);
-        Bullets_SetCenterX(pattern->center.x);
+        BulletPool_SetAngle(0);
+        BulletPool_SetSpeed(56);
+        BulletPool_SetPattern(BULLET_RING_AIMED);
+        BulletPool_SetCount(pattern->count);
+        BulletPool_SetCenterY(0);
+        BulletPool_SetCenterX(pattern->center.x);
         M_Effect(update, (MATH16_VECTOR) { pattern->center.x, 0 }, false);
         M_AddBullets(update);
         const int16_t x = Math16_Wrap(4608 - pattern->center.x);
-        Bullets_SetCenterX(x);
+        BulletPool_SetCenterX(x);
         M_Effect(update, (MATH16_VECTOR) { x, 0 }, false);
         M_AddBullets(update);
         pattern->center.x = Math16_Wrap(pattern->center.x - 384);
     } else if (pattern->center.y < 2304) {
-        Bullets_SetAngle((uint8_t)Random_RingU16());
-        Bullets_SetSpeed(pattern->speed);
-        Bullets_SetPattern(BULLET_RING16);
-        Bullets_SetOrigin(other, (MATH16_VECTOR) { 0, pattern->center.y });
+        BulletPool_SetAngle((uint8_t)Random_RingU16());
+        BulletPool_SetSpeed(pattern->speed);
+        BulletPool_SetPattern(BULLET_RING16);
+        BulletPool_SetOrigin(other, (MATH16_VECTOR) { 0, pattern->center.y });
         M_Effect(update, (MATH16_VECTOR) { 0, pattern->center.y }, false);
         M_AddBullets(update);
-        Bullets_SetCenterX(4608);
+        BulletPool_SetCenterX(4608);
         M_Effect(update, (MATH16_VECTOR) { 4608, pattern->center.y }, false);
         M_AddBullets(update);
-        Bullets_SetAngle((uint8_t)Random_RingU16());
+        BulletPool_SetAngle((uint8_t)Random_RingU16());
         pattern->center.y = Math16_Wrap(pattern->center.y + 384);
     } else {
         M_Finish(update);
@@ -326,16 +326,16 @@ static void M_UpdateKana(
 {
     const uint8_t frame = pattern->frame;
     if (frame % pattern->period == 0) {
-        Bullets_SetType(type);
-        Bullets_SetOrigin(
+        BulletPool_SetType(type);
+        BulletPool_SetOrigin(
             update->player ^ 1, (MATH16_VECTOR) { pattern->center.x, 0 });
-        Bullets_SetPattern(BULLET_SINGLE);
-        Bullets_SetAngle(64);
-        Bullets_SetSpeed(pattern->speed);
+        BulletPool_SetPattern(BULLET_SINGLE);
+        BulletPool_SetAngle(64);
+        BulletPool_SetSpeed(pattern->speed);
         M_AddBullets(update);
         M_Effect(update, (MATH16_VECTOR) { pattern->center.x, 0 }, false);
         const int16_t x = Math16_Wrap(4608 - pattern->center.x);
-        Bullets_SetCenterX(x);
+        BulletPool_SetCenterX(x);
         M_AddBullets(update);
         M_Effect(update, (MATH16_VECTOR) { x, 0 }, false);
     }
@@ -361,20 +361,20 @@ static void M_UpdateRikako(
 {
     const uint8_t frame = pattern->frame;
     if (frame % pattern->period == 0) {
-        Bullets_SetType(type);
-        Bullets_SetPlayer(update->player ^ 1);
-        Bullets_SetCenterY(0);
-        Bullets_SetPattern(BULLET_AIMED);
+        BulletPool_SetType(type);
+        BulletPool_SetPlayer(update->player ^ 1);
+        BulletPool_SetCenterY(0);
+        BulletPool_SetPattern(BULLET_AIMED);
         const uint8_t angle = 32 - frame / 4;
-        Bullets_SetAngle(angle);
-        Bullets_SetSpeed(pattern->speed);
-        Bullets_SetCenterX(0);
+        BulletPool_SetAngle(angle);
+        BulletPool_SetSpeed(pattern->speed);
+        BulletPool_SetCenterX(0);
         M_AddBullets(update);
-        Bullets_SetCenterX(4608);
+        BulletPool_SetCenterX(4608);
         M_AddBullets(update);
-        Bullets_SetAngle((uint8_t)-angle);
+        BulletPool_SetAngle((uint8_t)-angle);
         M_AddBullets(update);
-        Bullets_SetCenterX(0);
+        BulletPool_SetCenterX(0);
         M_AddBullets(update);
         M_Effect(update, (MATH16_VECTOR) { 0, 0 }, false);
         M_Effect(update, (MATH16_VECTOR) { 4608, 0 }, false);
@@ -408,17 +408,17 @@ static void M_UpdateChiyuri(
         M_Effect(update, (MATH16_VECTOR) { 4608 - x, 0 }, false);
     }
     if ((frame & 1) != 0) {
-        Bullets_SetType(type);
-        Bullets_SetPlayer(other);
-        Bullets_SetSpeed((frame % 16) * 4 + 24);
-        Bullets_SetPattern(BULLET_AIMED);
-        Bullets_SetAngle(0);
-        Bullets_SetOrigin(other, (MATH16_VECTOR) { x, 0 });
-        Bullets_SetAnimated(false);
+        BulletPool_SetType(type);
+        BulletPool_SetPlayer(other);
+        BulletPool_SetSpeed((frame % 16) * 4 + 24);
+        BulletPool_SetPattern(BULLET_AIMED);
+        BulletPool_SetAngle(0);
+        BulletPool_SetOrigin(other, (MATH16_VECTOR) { x, 0 });
+        BulletPool_SetAnimated(false);
         M_AddBullets(update);
-        Bullets_SetCenterX(4608 - x);
+        BulletPool_SetCenterX(4608 - x);
         M_AddBullets(update);
-        Bullets_SetAnimated(true);
+        BulletPool_SetAnimated(true);
     }
     if ((uint8_t)(frame + 1) >= pattern->duration) {
         M_Finish(update);
@@ -443,14 +443,14 @@ static void M_UpdateYumemi(
         return;
     }
     const uint8_t other = update->player ^ 1;
-    Bullets_SetType(type);
-    Bullets_SetSpeed(pattern->speed);
-    Bullets_SetPlayer(other);
-    Bullets_SetAngle(0);
-    Bullets_SetPattern(BULLET_RING_AIMED);
-    Bullets_SetCount(pattern->count);
+    BulletPool_SetType(type);
+    BulletPool_SetSpeed(pattern->speed);
+    BulletPool_SetPlayer(other);
+    BulletPool_SetAngle(0);
+    BulletPool_SetPattern(BULLET_RING_AIMED);
+    BulletPool_SetCount(pattern->count);
     if (frame >= 16) {
-        Bullets_SetOrigin(other, m_RingAimedPoints[(frame - 16) / 8]);
+        BulletPool_SetOrigin(other, m_RingAimedPoints[(frame - 16) / 8]);
     }
     if (frame == 56) {
         M_Finish(update);

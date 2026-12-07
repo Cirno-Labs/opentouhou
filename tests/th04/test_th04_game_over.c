@@ -10,12 +10,12 @@
 #include "th04/high_scores.h"
 #include "th04/hud.h"
 #include "th04/input.h"
-#include "th04/items.h"
+#include "th04/item_pool.h"
 #include "th04/performance.h"
 #include "th04/scenes/game_over.h"
 #include "th04/score.h"
 #include "th04/session.h"
-#include "th04/shots.h"
+#include "th04/shot_pool.h"
 #include "th04/transition.h"
 #include "th04/wait.h"
 
@@ -112,11 +112,11 @@ static void M_Prepare(FIXTURE *const f)
     Hud_Begin(&f->hud);
     Performance_Begin(1);
     CHECK(Result_Ignore(Score_Begin(CHARACTER_REIMU, 1)));
-    Shots_Begin(CHARACTER_REIMU, SHOT_A, &m_Patterns);
-    Items_Begin(&m_Patterns);
+    ShotPool_Begin(CHARACTER_REIMU, SHOT_A, &m_Patterns);
+    ItemPool_Begin(&m_Patterns);
     Transition_Begin();
-    Shots_SetPower(128);
-    Shots_RefreshLevel();
+    ShotPool_SetPower(128);
+    ShotPool_RefreshLevel();
     Score_Add(42);
     for (unsigned frame = 0; frame < 32; frame++) {
         CHECK_EQ_INT(Score_UpdateAndDraw(), SCORE_EXTEND_NONE);
@@ -133,8 +133,8 @@ static void M_Init(FIXTURE *const f)
 static void M_Release(void)
 {
     Transition_End();
-    Items_End();
-    Shots_End();
+    ItemPool_End();
+    ShotPool_End();
     Score_End();
     Performance_End();
     Hud_End();

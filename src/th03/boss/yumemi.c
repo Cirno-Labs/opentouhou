@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/extra.h"
 #include "th03/player.h"
 
@@ -78,14 +78,14 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
             Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         }
         if ((boss->frame % 4) == 0) {
-            Bullets_SetType(BULLET_STANDARD);
-            Bullets_SetAngle(m_Yumemi.angle);
-            Bullets_SetPattern(BULLET_RING);
-            Bullets_SetOrigin(other, m_Yumemi.origin);
+            BulletPool_SetType(BULLET_STANDARD);
+            BulletPool_SetAngle(m_Yumemi.angle);
+            BulletPool_SetPattern(BULLET_RING);
+            BulletPool_SetOrigin(other, m_Yumemi.origin);
             const int32_t speed =
                 boss->parameters[YUMEMI_RING_SPEED] + m_Yumemi.speed;
-            Bullets_SetSpeed((uint8_t)speed);
-            Bullets_SetCount(boss->parameters[YUMEMI_RING_COUNT]);
+            BulletPool_SetSpeed((uint8_t)speed);
+            BulletPool_SetCount(boss->parameters[YUMEMI_RING_COUNT]);
             Boss_AddBullets(tick);
             m_Yumemi.angle = (uint8_t)(m_Yumemi.angle + m_Yumemi.delta);
             m_Yumemi.speed = (uint8_t)(m_Yumemi.speed + 8);
@@ -119,13 +119,13 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
         }
         if ((boss->frame % 2) == 0) {
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-            Bullets_SetOrigin(other, m_Yumemi.origin);
-            Bullets_SetAngle(m_Yumemi.angle);
+            BulletPool_SetOrigin(other, m_Yumemi.origin);
+            BulletPool_SetAngle(m_Yumemi.angle);
             const int32_t speed =
                 boss->parameters[YUMEMI_AIMED_SPEED] + (Random_RingU16() & 31);
-            Bullets_SetSpeed((uint8_t)speed);
-            Bullets_SetType((uint8_t)(1 + (Random_RingU16() & 1)));
-            Bullets_SetPattern(m_AimedPatternGroups[Random_RingU16() % 5]);
+            BulletPool_SetSpeed((uint8_t)speed);
+            BulletPool_SetType((uint8_t)(1 + (Random_RingU16() & 1)));
+            BulletPool_SetPattern(m_AimedPatternGroups[Random_RingU16() % 5]);
             Boss_AddBullets(tick);
         }
         if (boss->frame > 96) {
@@ -135,12 +135,12 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     } else if (s->mode >= 11 && s->mode <= 14) {
         Boss_MoveSine(boss);
         if ((boss->frame % boss->parameters[YUMEMI_CARDINAL_PERIOD]) == 0) {
-            Bullets_SetPattern(BULLET_RING4);
-            Bullets_SetSpeed(32);
-            Bullets_SetType((uint8_t)(1 + (Random_RingU16() & 1)));
+            BulletPool_SetPattern(BULLET_RING4);
+            BulletPool_SetSpeed(32);
+            BulletPool_SetType((uint8_t)(1 + (Random_RingU16() & 1)));
             for (uint16_t i = 0; i < 4; ++i) {
-                Bullets_SetAngle((uint8_t)(Random_RingU16()));
-                Bullets_SetOrigin(
+                BulletPool_SetAngle((uint8_t)(Random_RingU16()));
+                BulletPool_SetOrigin(
                     other,
                     (MATH16_VECTOR) {
                         Math16_Wrap(s->center.x + m_CardinalOffsetsX[i]),
@@ -182,23 +182,24 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
     } else if (s->mode == 5 || s->mode == 6 || s->mode == 10) {
         Boss_MoveSine(boss);
         if ((boss->frame % boss->parameters[YUMEMI_RAIN_PERIOD]) == 0) {
-            Bullets_SetType(BULLET_STANDARD);
+            BulletPool_SetType(BULLET_STANDARD);
             if (boss->frame < 64) {
-                Bullets_SetOrigin(other, m_Yumemi.origin);
-                Bullets_SetAngle(192);
-                Bullets_SetSpeed(96);
-                Bullets_SetPattern(BULLET_FAN5_WIDE);
+                BulletPool_SetOrigin(other, m_Yumemi.origin);
+                BulletPool_SetAngle(192);
+                BulletPool_SetSpeed(96);
+                BulletPool_SetPattern(BULLET_FAN5_WIDE);
                 Boss_AddBullets(tick);
-                Bullets_SetPattern(BULLET_FAN4_WIDE);
+                BulletPool_SetPattern(BULLET_FAN4_WIDE);
                 Boss_AddBullets(tick);
             }
             if (boss->frame >= 32) {
-                Bullets_SetPattern(BULLET_SINGLE);
-                Bullets_SetSpeed(36);
-                Bullets_SetCenterY(0);
+                BulletPool_SetPattern(BULLET_SINGLE);
+                BulletPool_SetSpeed(36);
+                BulletPool_SetCenterY(0);
                 for (uint16_t i = 0; i < 12; ++i) {
-                    Bullets_SetCenterX((int16_t)(Random_RingU16() % 4608));
-                    Bullets_SetAngle((uint8_t)(32 + (Random_RingU16() & 63)));
+                    BulletPool_SetCenterX((int16_t)(Random_RingU16() % 4608));
+                    BulletPool_SetAngle(
+                        (uint8_t)(32 + (Random_RingU16() & 63)));
                     Boss_AddBullets(tick);
                 }
             }
@@ -212,7 +213,7 @@ static void M_Pattern(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 static void M_Update(BOSS_FIGHT *boss, const BOSS_TICK *tick)
 {
     BOSS_STATE *const s = &boss->state;
-    Bullets_SetPlayer((uint8_t)(tick->player ^ 1));
+    BulletPool_SetPlayer((uint8_t)(tick->player ^ 1));
     if (s->mode != BOSS_FALLING) {
         boss->target = (MATH16_VECTOR) {
             s->center.x,

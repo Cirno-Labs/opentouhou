@@ -2,17 +2,17 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss.h"
-#include "th02/bullets.h"
+#include "th02/bullet_pool.h"
 #include "th02/dialogue.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 #include "th02/hud.h"
-#include "th02/items.h"
+#include "th02/item_pool.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/score.h"
 #include "th02/session.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -222,17 +222,17 @@ static void M_MoveToward(BOSS_STATE *const boss)
 
 static void M_Star(const int delta)
 {
-    Bullets_AddSprites(
+    BulletPool_AddSprites(
         g_PlayfieldPages->back, m_Mima.lower_origin.x, m_Mima.lower_origin.y,
         m_Mima.star_angle + delta, BULLET_MOTION_BOUNCE_VERTICAL, 85, 80);
 }
 
 static void M_RandomPair(void)
 {
-    Bullets_AddSprites(
+    BulletPool_AddSprites(
         g_PlayfieldPages->back, m_Mima.ball_origin.x, m_Mima.ball_origin.y, 2,
         BULLET_RANDOM_SPEED, 86, 60);
-    Bullets_AddPellets(
+    BulletPool_AddPellets(
         g_PlayfieldPages->back, m_Mima.ball_origin.x, m_Mima.ball_origin.y, 2,
         BULLET_RANDOM_SPEED, 60);
 }
@@ -360,7 +360,7 @@ static void M_Sweep(BOSS_STATE *const boss, const uint8_t difficulty)
         return;
     }
     if (boss->phase_frame == 10) {
-        Bullets_SetSpawnLayers(0);
+        BulletPool_SetSpawnLayers(0);
         boss->sprite = 131;
     }
     if (boss->phase_frame < 66) {
@@ -381,14 +381,14 @@ static void M_Sweep(BOSS_STATE *const boss, const uint8_t difficulty)
     } else {
         boss->phase_frame = 0;
         boss->sprite = 128;
-        Bullets_SetSpawnLayers(1);
+        BulletPool_SetSpawnLayers(1);
     }
     if ((boss->phase_frame % 32) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Mima.pellet_origin.x,
             m_Mima.pellet_origin.y, (Random_RingU8And(0x0F) + 0x38),
             m_Mima.ring, 60);
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Mima.pellet_origin.x,
             m_Mima.pellet_origin.y, 0x00, m_Mima.groups[m_Mima.form], 40);
     }
@@ -466,7 +466,7 @@ static void M_Beam(BOSS_STATE *const boss, const uint8_t difficulty)
             } else {
                 angle = BULLET_RING32;
             }
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, m_Mima.shot_origin.x,
                 m_Mima.shot_origin.y, 0x00, angle, 60);
         }
@@ -533,7 +533,7 @@ static void M_Orbit(
             if (m_Mima.orbit_radius < 0x14) {
                 m_Mima.orbit_spinning = 0;
                 Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-                Bullets_SetSpawnLayers(0);
+                BulletPool_SetSpawnLayers(0);
                 for (i = 0; i < 4; i++) {
                     left = m_Mima.sphere_position[g_PlayfieldPages->back][i].x
                         + 12;
@@ -542,20 +542,20 @@ static void M_Orbit(
                     for (j = 0,
                         angle = ((i * 0x40) + m_Mima.orbit_angle - 0x40);
                          j < 16; j++, angle += 8) {
-                        Bullets_AddPellets(
+                        BulletPool_AddPellets(
                             g_PlayfieldPages->back, left, top, angle,
                             BULLET_SINGLE, 35);
                     }
                     for (j = 0,
                         angle = ((i * 0x40) + m_Mima.orbit_angle - 0x3C);
                          j < 16; j++, angle += 8) {
-                        Bullets_AddPellets(
+                        BulletPool_AddPellets(
                             g_PlayfieldPages->back, left, top, angle,
                             BULLET_SINGLE, (35 - j));
                     }
                     m_Mima.sphere_active[i] = 2;
                 }
-                Bullets_SetSpawnLayers(1);
+                BulletPool_SetSpawnLayers(1);
                 m_Mima.orbit_radius = 0x140;
                 boss->sprite = 128;
             }
@@ -582,7 +582,7 @@ static void M_Orbit(
                     top = m_Mima.sphere_position[g_PlayfieldPages->back][i].y
                         + 12;
                     for (j = 0; j < 48; j += 12) {
-                        Bullets_AddPellets(
+                        BulletPool_AddPellets(
                             g_PlayfieldPages->back, left, top, (angle + j),
                             BULLET_SINGLE, (j + 35));
                     }
@@ -680,7 +680,7 @@ static void M_Spiral(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if ((boss->phase_frame > 100)
         && ((boss->phase_frame % (8 - difficulty)) == 0)) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Mima.lower_origin.x,
             m_Mima.lower_origin.y, m_Mima.spiral_angle, m_Mima.ball_group,
             m_Mima.spiral_speed);
@@ -706,27 +706,27 @@ static void M_Fan(BOSS_STATE *const boss, const uint8_t difficulty)
         Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
     } else if (boss->phase_frame <= 132) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Mima.lower_origin.x,
             m_Mima.lower_origin.y, m_Mima.fan_angle, BULLET_MIRROR, 90);
         m_Mima.fan_angle += 3;
     } else if (boss->phase_frame <= 150) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Mima.lower_origin.x,
             m_Mima.lower_origin.y, m_Mima.fan_angle, BULLET_MIRROR, 90);
         m_Mima.fan_angle += -3;
     } else if (boss->phase_frame <= 226) {
         if ((boss->phase_frame % 8) == 1) {
             if (m_Mima.form == 0) {
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, m_Mima.lower_origin.x,
                     m_Mima.lower_origin.y, 0x40, BULLET_FAN3, 90);
             } else {
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, m_Mima.lower_origin.x,
                     m_Mima.lower_origin.y, (Random_RingU8And(0x3F) + 0x20),
                     BULLET_SINGLE, 80);
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, m_Mima.lower_origin.x,
                     m_Mima.lower_origin.y, (Random_RingU8And(0x3F) + 0x20),
                     BULLET_SINGLE, 80);
@@ -769,21 +769,24 @@ static void M_Drop(BOSS_STATE *const boss, const uint8_t difficulty)
         Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
         if (m_Mima.phase == MIMA_CHANGE_FOUR) {
-            Items_Add(m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BOMB);
+            ItemPool_Add(
+                m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BOMB);
         } else {
-            Items_Add(
+            ItemPool_Add(
                 m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BIG_POWER);
         }
     } else if (boss->phase_frame == 60) {
         Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
-        Items_Add(m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BIG_POWER);
+        ItemPool_Add(
+            m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BIG_POWER);
     } else if (boss->phase_frame == 80) {
         Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 128;
         if (m_Mima.phase == MIMA_CHANGE_TWO) {
-            Items_Add(m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_LIFE);
+            ItemPool_Add(
+                m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_LIFE);
         } else {
-            Items_Add(
+            ItemPool_Add(
                 m_Mima.lower_origin.x, m_Mima.lower_origin.y, ITEM_BIG_POWER);
         }
     }
@@ -809,7 +812,7 @@ static void M_Stars(BOSS_STATE *const boss, const uint8_t difficulty)
             (g_Player->current.y - m_Mima.lower_origin.y),
             (g_Player->current.x - m_Mima.lower_origin.x));
         m_Mima.star_direction = (g_Player->current.x <= (208)) ? -1 : 1;
-        Bullets_SetTurnLimit(m_Mima.form);
+        BulletPool_SetTurnLimit(m_Mima.form);
     } else if (boss->phase_frame <= 300) {
         if ((boss->phase_frame % 8) == 0) {
             Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
@@ -853,10 +856,10 @@ static void M_Cross(BOSS_STATE *const boss, const uint8_t difficulty)
         Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         boss->sprite = 134;
         m_Mima.cross_angle = 0x04;
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Mima.lower_origin.x,
             m_Mima.lower_origin.y, (m_Mima.cross_angle + 8), BULLET_FAN3, 80);
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, m_Mima.lower_origin.x,
             m_Mima.lower_origin.y, (0x78 - m_Mima.cross_angle), BULLET_FAN3,
             80);
@@ -864,11 +867,11 @@ static void M_Cross(BOSS_STATE *const boss, const uint8_t difficulty)
     } else if (boss->phase_frame <= 160) {
         if ((boss->phase_frame % 10) == 0) {
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, m_Mima.lower_origin.x,
                 m_Mima.lower_origin.y, (m_Mima.cross_angle + 8), BULLET_FAN3,
                 80);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, m_Mima.lower_origin.x,
                 m_Mima.lower_origin.y, (0x78 - m_Mima.cross_angle), BULLET_FAN3,
                 80);
@@ -929,7 +932,7 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t difficulty)
                     pellet_angle = (m_Mima.form == 0)
                         ? ((i * 0x40) + m_Mima.expand_angle + 0x40)
                         : ((i * 0x40) + m_Mima.expand_angle + 0x60);
-                    Bullets_AddPellets(
+                    BulletPool_AddPellets(
                         g_PlayfieldPages->back,
                         m_Mima.sphere_position[g_PlayfieldPages->back][i].x,
                         m_Mima.sphere_position[g_PlayfieldPages->back][i].y,
@@ -958,7 +961,7 @@ static void M_Balls(BOSS_STATE *const boss, const uint8_t difficulty)
     } else if (boss->phase_frame < 150) {
         if (boss->phase_frame & 1) {
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-            Bullets_AddSprites(
+            BulletPool_AddSprites(
                 g_PlayfieldPages->back, m_Mima.ball_origin.x,
                 m_Mima.ball_origin.y, m_Mima.ball_angle, BULLET_MIRROR, 86, 50);
             m_Mima.ball_angle += m_Mima.angle_step;
@@ -1009,11 +1012,11 @@ static void M_AimedBalls(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if (boss->phase_frame < 190) {
         if ((boss->phase_frame & 0x1F) == 0) {
-            Bullets_AddSprites(
+            BulletPool_AddSprites(
                 g_PlayfieldPages->back, m_Mima.ball_origin.x,
                 m_Mima.ball_origin.y, 0, BULLET_FAN5_MEDIUM_AIMED, 86, 90);
         } else if ((boss->phase_frame & 0x1F) == 16) {
-            Bullets_AddSprites(
+            BulletPool_AddSprites(
                 g_PlayfieldPages->back, m_Mima.ball_origin.x,
                 m_Mima.ball_origin.y, 0, BULLET_FAN4_MEDIUM_AIMED, 86, 90);
         }
@@ -1072,7 +1075,7 @@ static void M_Control(
     int i;
 
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
-    Shots_SetTarget(
+    ShotPool_SetTarget(
         (ENTITY_POINT) { M_Position(boss)->x + 72, M_Position(boss)->y + 56 });
     m_Mima.shot_origin.x = (M_Position(boss)->x + 32);
     m_Mima.pellet_origin.x = (M_Position(boss)->x + 40);
@@ -1283,7 +1286,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
             MIMA_BANK_FIRST);
         M_Place(boss);
     }
-    Shots_FreeAll();
+    ShotPool_FreeAll();
     Boss_ResetState(boss);
     m_Mima.damage_enable = 0;
     m_Mima.phase = MIMA_APPEAR;
@@ -1347,8 +1350,8 @@ static MIMA_TRANSITION M_BeginTransition(
     }
     m_Mima.transition_started = true;
     if (m_Mima.phase == MIMA_FORM) {
-        Shots_FreeAll();
-        Bullets_RemoveAll();
+        ShotPool_FreeAll();
+        BulletPool_RemoveAll();
     }
     M_DrawBody(boss, patterns);
     return m_Mima.phase == MIMA_FORM //

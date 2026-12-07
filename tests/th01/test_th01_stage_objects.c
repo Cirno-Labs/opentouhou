@@ -3,9 +3,9 @@
 #include "tests/th01/th01_wait.h"
 #include "tests/th01/th01_world.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage_objects.h"
 #include "th01/wait.h"
 

@@ -2,13 +2,13 @@
 #include "th01/boss.h"
 #include "th01/display/colors.h"
 #include "th01/hud.h"
-#include "th01/line_bullets.h"
-#include "th01/missiles.h"
-#include "th01/particles.h"
-#include "th01/pellets.h"
+#include "th01/line_bullet.h"
+#include "th01/missile_pool.h"
+#include "th01/particle_pool.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/session.h"
-#include "th01/shootout_lasers.h"
+#include "th01/shootout_laser_pool.h"
 #include "th01/stage_objects.h"
 
 #include "core/base/assert.h"
@@ -110,7 +110,7 @@ static RESULT M_ValidateAssets(const YUUGEN_MAGAN_ASSETS *const a)
         a->background.width != 640 || a->background.height != 400
             || a->background.pixels == nullptr || !a->background.has_palette,
         "Invalid YuugenMagan background");
-    MUST(Missiles_ValidateSprites(&a->missiles));
+    MUST(MissilePool_ValidateSprites(&a->missiles));
     FAIL_IF(
         a->next_group.id != 3 || a->next_group.layouts.stages == nullptr,
         "Missing YuugenMagan next group");
@@ -169,8 +169,8 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     m_YuugenMagan.status.hp = 16;
     m_YuugenMagan.finished = false;
     Hud_BeginHp(8, 12);
-    Particles_Init();
-    Missiles_Reset();
+    ParticlePool_Init();
+    MissilePool_Reset();
 }
 
 static int8_t M_Byte(const int32_t value)
@@ -250,7 +250,7 @@ static void M_Group(
     const int32_t eye, const PELLET_GROUP group, const int16_t speed,
     const bool iris)
 {
-    Pellets_AddGroup(
+    PelletPool_AddGroup(
         g_Session->settings.difficulty,
         Math16_Wrap(m_YuugenMagan.eyes[eye].left + 28),
         Math16_Wrap(m_YuugenMagan.eyes[eye].top + (iris ? 28 : 32)), group,
@@ -261,7 +261,7 @@ static void M_Single(
     const YUUGEN_MAGAN_ASSETS *const assets, const PTN *const miko,
     const int32_t eye, const uint8_t angle, const PELLET_MOTION motion)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty,
         Math16_Wrap(m_YuugenMagan.eyes[eye].left + 28),
         Math16_Wrap(m_YuugenMagan.eyes[eye].top + 32), angle, 64, motion,
@@ -480,7 +480,7 @@ static void M_FireMissiles(
     };
     for (int32_t i = 0; i < 2; i++) {
         const MATH16_VECTOR v = Math16_Vector(8, angles[i]);
-        Missiles_Add(
+        MissilePool_Add(
             Math16_Wrap(m_YuugenMagan.eyes[i + 2].left + 28),
             Math16_Wrap(m_YuugenMagan.eyes[i + 2].top + 28), v.x, v.y, 0);
     }
@@ -628,10 +628,10 @@ static void M_Laser(
         ? Math16_Wrap(640 - m_YuugenMagan.pattern_state)
         : m_YuugenMagan.pattern_state;
     if (restore_only) {
-        LineBullets_Erase(x, y, end, 400);
+        LineBullet_Erase(x, y, end, 400);
     } else {
-        LineBullets_Erase(x, y, Math16_Wrap(end - (left ? -16 : 16)), 400);
-        LineBullets_PutPatternedAndHitTest(x, y, end, 400, 7, 0xe0);
+        LineBullet_Erase(x, y, Math16_Wrap(end - (left ? -16 : 16)), 400);
+        LineBullet_PutPatternedAndHitTest(x, y, end, 400, 7, 0xe0);
     }
 }
 
@@ -725,9 +725,9 @@ static void M_Shrink(
         const MATH16_VECTOR a = M_ShrinkPoint(order[i], distance);
         const MATH16_VECTOR z = M_ShrinkPoint(order[i + 1], distance);
         if (restore) {
-            LineBullets_Erase(a.x, a.y, z.x, z.y);
+            LineBullet_Erase(a.x, a.y, z.x, z.y);
         } else {
-            LineBullets_PutAndHitTest(a.x, a.y, z.x, z.y, 7);
+            LineBullet_PutAndHitTest(a.x, a.y, z.x, z.y, 7);
         }
     }
 }
@@ -742,9 +742,9 @@ static void M_Star(
         const int32_t a = order[i];
         const int32_t z = order[i + 1];
         if (restore) {
-            LineBullets_Erase(p->x[a], p->y[a], p->x[z], p->y[z]);
+            LineBullet_Erase(p->x[a], p->y[a], p->x[z], p->y[z]);
         } else {
-            LineBullets_PutAndHitTest(p->x[a], p->y[a], p->x[z], p->y[z], 7);
+            LineBullet_PutAndHitTest(p->x[a], p->y[a], p->x[z], p->y[z], 7);
         }
     }
 }
@@ -902,7 +902,7 @@ static void M_AttackStar(
             m_YuugenMagan.angle = Math16_Angle(
                 Math16_Wrap(p->y[i] - p->center.y),
                 Math16_Wrap(p->x[i] - p->center.x));
-            Pellets_AddSingle(
+            PelletPool_AddSingle(
                 g_Session->settings.difficulty, p->x[i], p->y[i],
                 m_YuugenMagan.angle, 48, PELLET_REGULAR, 0, 0, 0);
         }
@@ -986,7 +986,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     if (m_YuugenMagan.defeating) {
         return M_Death(assets, miko);
     }
-    Missiles_UpdateAndRender(
+    MissilePool_UpdateAndRender(
         (uint16_t)g_Session->frame_rand, &assets->missiles);
     if (m_YuugenMagan.status.phase == YUUGEN_MAGAN_PHASE_ENTRANCE) {
         M_Entrance(assets, miko);
@@ -1093,11 +1093,11 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         M_Hit(assets, miko);
         if (m_YuugenMagan.status.hp <= 0) {
             Audio_FadeSong(1);
-            Pellets_EraseAndResetMoving();
+            PelletPool_EraseAndResetMoving();
             if (attack) {
-                Missiles_Reset();
+                MissilePool_Reset();
             }
-            ShootoutLasers_EraseAndReset(5);
+            ShootoutLaserPool_EraseAndReset(5);
             BossDefeat_Begin(&m_YuugenMagan.defeat, BOSS_DEFEAT_REGULAR);
             m_YuugenMagan.defeating = true;
             return M_Death(assets, miko);

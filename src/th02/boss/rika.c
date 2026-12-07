@@ -1,13 +1,13 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss.h"
-#include "th02/bullets.h"
-#include "th02/effects.h"
-#include "th02/pillars.h"
+#include "th02/bullet_pool.h"
+#include "th02/effect_pool.h"
+#include "th02/pillar_pool.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/score.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -68,7 +68,7 @@ static void M_Move(BOSS_STATE *const boss, const uint8_t difficulty)
                 const uint8_t angle = difficulty >= DIFFICULTY_HARD
                     ? (uint8_t)boss->phase_frame
                     : 0;
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, 228, 112, angle, BULLET_RING16,
                     Math16_Wrap(boss->phase_frame * 4 + 40));
             }
@@ -121,9 +121,9 @@ static void M_Fire(BOSS_STATE *const boss)
         rika->phase = RIKA_SWEEP;
         if ((boss->phase_frame & 63) == 0) {
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, left, 112, 0, rika->first_pattern, 50);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, left, 112, 64, rika->second_pattern,
                 30);
         }
@@ -132,17 +132,17 @@ static void M_Fire(BOSS_STATE *const boss)
             rika->angle = (uint8_t)(rika->angle + 24) % 128;
             left = Math16_Wrap(rika->current.x + 8);
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, left, 112, rika->angle, BULLET_SINGLE,
                 54);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, left, 112, rika->angle,
                 rika->mirrored_pattern, 44);
             left = Math16_Wrap(left + 44);
             const uint8_t angle = (uint8_t)(128 - rika->angle);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, left, 112, angle, BULLET_SINGLE, 54);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, left, 112, angle,
                 rika->mirrored_pattern, 44);
         }
@@ -159,9 +159,9 @@ static void M_Fire(BOSS_STATE *const boss)
                 Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
             }
         } else if (rika->frame == 100) {
-            Pillars_SetSpawnInterval(64);
-            Pillars_Add(Math16_Wrap(rika->current.x + 2), 112, 160, 111);
-            Pillars_Add(Math16_Wrap(rika->current.x + 46), 112, 160, 111);
+            PillarPool_SetSpawnInterval(64);
+            PillarPool_Add(Math16_Wrap(rika->current.x + 2), 112, 160, 111);
+            PillarPool_Add(Math16_Wrap(rika->current.x + 46), 112, 160, 111);
         } else if (rika->frame > 164 && rika->frame < 280) {
             if (rika->frame < 250) {
                 boss->sprite = (rika->frame & 7) < 4 ? 150 : 151;
@@ -175,11 +175,11 @@ static void M_Fire(BOSS_STATE *const boss)
                 const uint8_t pattern = (rika->frame & 16) == 0
                     ? BULLET_FAN4_WIDE
                     : BULLET_FAN4_MEDIUM;
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, left, 112, 64, pattern, 58);
             }
         } else if (rika->frame >= 280 && (rika->frame & rika->fire_mask) == 0) {
-            Bullets_AddSprites(
+            BulletPool_AddSprites(
                 g_PlayfieldPages->back, left, 72, 1, BULLET_RANDOM_SPEED, 80,
                 44);
         }
@@ -189,7 +189,7 @@ static void M_Fire(BOSS_STATE *const boss)
 static bool M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
 {
     RIKA *const rika = &m_Rika;
-    Effects_AddSparks(
+    EffectPool_AddSparks(
         g_PlayfieldPages->back, Math16_Wrap(rika->current.x + 32), 128, 50, 2,
         false);
     const int16_t image = Math16_Wrap(rika->kill_frame - 32) / 8 + 10;
@@ -220,12 +220,12 @@ static void M_MidbossDefeat(
     midboss->kill_frame = Math16_Wrap(midboss->kill_frame + 1);
     const int16_t left = Math16_Wrap(position->x + 32);
     const uint16_t top = (uint16_t)(position->y + 48);
-    Effects_AddSparks(g_PlayfieldPages->back, left, top, 60, 1, false);
+    EffectPool_AddSparks(g_PlayfieldPages->back, left, top, 60, 1, false);
     if (midboss->kill_frame >= 64) {
-        Effects_AddSparks(g_PlayfieldPages->back, left, top, 128, 48, true);
+        EffectPool_AddSparks(g_PlayfieldPages->back, left, top, 128, 48, true);
         midboss->kill_frame = 0;
         boss->phase_frame = 0;
-        Shots_ResetTarget();
+        ShotPool_ResetTarget();
         midboss->active = false;
         return;
     }
@@ -247,10 +247,10 @@ static void M_MidbossFire(const BOSS_STATE *const boss)
     const int16_t left = Math16_Wrap(position.x + 28);
     const int16_t top = Math16_Wrap(position.y + 88);
     if (frame == 0 || frame == 96) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, left, top, 0, BULLET_FAN4_WIDE_AIMED, 50);
     } else if (frame == 48) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, left, top, 0, BULLET_FAN3_MEDIUM_AIMED, 30);
     }
 }
@@ -280,14 +280,14 @@ static void M_MidbossUpdate(
 {
     RIKA_MIDBOSS *const midboss = &m_Midboss;
     ENTITY_POINT *const position = &boss->position[g_PlayfieldPages->back];
-    Shots_SetTarget((ENTITY_POINT) { 216, 64 });
+    ShotPool_SetTarget((ENTITY_POINT) { 216, 64 });
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->phase_frame == 1) {
         boss->position[0] = boss->position[1] = (ENTITY_POINT) { 192, -16 };
         boss->damage = 0;
         midboss->sprite = 148;
         midboss->active = true;
-        Effects_StartStorm();
+        EffectPool_StartStorm();
         return;
     }
     int16_t rolled;
@@ -355,7 +355,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     boss->sprite = 150;
     Stage_RestartFrames();
     m_Rika.phase = RIKA_SWEEP;
-    Pillars_Enable();
+    PillarPool_Enable();
     m_Rika.current.y = Math16_Wrap(48 + g_PlayfieldPages->scroll);
     if (m_Rika.current.y >= 400) {
         m_Rika.current.y -= 400;
@@ -384,7 +384,8 @@ static BOSS_RESULT M_Update(
 {
     const PATTERN_BANK *const patterns = fight->patterns;
     const uint8_t difficulty = (uint8_t)g_Session->difficulty;
-    Shots_SetTarget((ENTITY_POINT) { Math16_Wrap(m_Rika.current.x + 24), 48 });
+    ShotPool_SetTarget(
+        (ENTITY_POINT) { Math16_Wrap(m_Rika.current.x + 24), 48 });
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if (boss->defeated == 0) {
         M_Move(boss, difficulty);

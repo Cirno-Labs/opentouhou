@@ -3,7 +3,7 @@
 #include "th03/audio.h"
 #include "th03/display/draw.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/session.h"
 
 #include "core/base/assert.h"
@@ -58,7 +58,7 @@ int16_t Bomb_ScreenX(const uint8_t player, const int16_t x, const int16_t shift)
 void Bomb_Effect(
     const uint8_t player, const int16_t x, const int16_t y, const int16_t shift)
 {
-    Effects_AddExplosion(player, (MATH16_VECTOR) { x, y }, shift);
+    EffectPool_AddExplosion(player, (MATH16_VECTOR) { x, y }, shift);
 }
 
 void Bomb_Sprite(

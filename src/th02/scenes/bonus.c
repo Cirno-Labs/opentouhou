@@ -5,12 +5,12 @@
 #include "th02/bomb.h"
 #include "th02/display/draw.h"
 #include "th02/display/text.h"
-#include "th02/effects.h"
+#include "th02/effect_pool.h"
 #include "th02/gameplay.h"
 #include "th02/high_scores.h"
 #include "th02/hud.h"
 #include "th02/input.h"
-#include "th02/items.h"
+#include "th02/item_pool.h"
 #include "th02/performance.h"
 #include "th02/player.h"
 #include "th02/score.h"
@@ -163,7 +163,7 @@ static RESULT M_Begin(SCENE)
     const BONUS_RUN run = {
         .difficulty = session->difficulty,
         .performance = g_Performance->value,
-        .point_items = g_Items->point_count,
+        .point_items = g_ItemPool->point_count,
         .bombs_used = g_Bomb->stage_bombs,
         .misses = g_PlayerMiss->stage_misses,
         .start_bombs = session->start_bombs,
@@ -201,10 +201,10 @@ static void M_Leave(void)
     const uint8_t completed_stage = session->stage;
     Session_AdvanceStage();
     if (completed_stage < STAGE_3) {
-        Effects_SetSparkDrift(0);
+        EffectPool_SetSparkDrift(0);
     }
     if (completed_stage == STAGE_1) {
-        Effects_StopLightning();
+        EffectPool_StopLightning();
     }
     Audio_FadeSong(40);
     Draw_ClipReset();

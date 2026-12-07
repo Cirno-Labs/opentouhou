@@ -1,7 +1,7 @@
 #include "th03/audio.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/collision.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/extra.h"
 #include "th03/player.h"
 
@@ -12,17 +12,17 @@ static void M_Ring(
     const EXTRA_INPUT *const input)
 {
     const EXTRA_PATTERN pattern = input->pattern;
-    Bullets_SetType(pattern.type);
-    Bullets_SetCount(pattern.count);
+    BulletPool_SetType(pattern.type);
+    BulletPool_SetCount(pattern.count);
     uint8_t speed = 16;
     // Add retains its changes to the shared angle.
     for (uint8_t i = 0; i < count; i++) {
-        Bullets_SetSpeed(speed);
+        BulletPool_SetSpeed(speed);
         Extra_AddBullets(owner, input);
         speed += 2;
-        Bullets_AdvanceAngle(delta);
+        BulletPool_AdvanceAngle(delta);
     }
-    Bullets_SetSpeed(speed);
+    BulletPool_SetSpeed(speed);
 }
 
 static void M_UpdateAll(
@@ -39,14 +39,14 @@ static void M_UpdateAll(
                 if (e->angle == 4 || e->angle == 8 || e->angle == 12
                     || e->angle == 16) {
                     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-                    Effects_AddExplosion(
+                    EffectPool_AddExplosion(
                         other, e->center, input->frame.foreground_shift[other]);
                 }
                 if ((e->angle == 4 && e->mode != 0) || e->angle == 16) {
-                    Bullets_SetSpeed(e->angle == 4 ? 28 : 24);
-                    Bullets_SetAngle((uint8_t)Random_RingU16());
-                    Bullets_SetPattern(BULLET_RING);
-                    Bullets_SetOrigin(other, e->center);
+                    BulletPool_SetSpeed(e->angle == 4 ? 28 : 24);
+                    BulletPool_SetAngle((uint8_t)Random_RingU16());
+                    BulletPool_SetPattern(BULLET_RING);
+                    BulletPool_SetOrigin(other, e->center);
                     if (e->mode != 0) {
                         const bool reverse = input->pattern.reverse;
                         const int8_t delta = e->angle == 4
@@ -54,8 +54,8 @@ static void M_UpdateAll(
                             : (reverse ? 7 : -7);
                         M_Ring(owner, e->angle == 4 ? 4 : 10, delta, input);
                     } else {
-                        Bullets_SetType(BULLET_STANDARD);
-                        Bullets_SetCount(10);
+                        BulletPool_SetType(BULLET_STANDARD);
+                        BulletPool_SetCount(10);
                         Extra_AddBullets(owner, input);
                     }
                 }

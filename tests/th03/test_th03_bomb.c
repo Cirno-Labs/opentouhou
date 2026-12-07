@@ -2,7 +2,7 @@
 #include "tests/th03/fakes/audio.h"
 #include "th03/bomb.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/input.h"
 #include "th03/player.h"
 
@@ -17,7 +17,7 @@ static void M_Begin(const uint8_t character)
 {
     const uint8_t characters[2] = { character, character };
     Bomb_Init(characters);
-    Effects_Init();
+    EffectPool_Init();
     Player_Init(characters);
     Random_Reset();
     Random_Seed(0x12345678);

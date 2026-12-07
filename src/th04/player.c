@@ -3,10 +3,10 @@
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/bomb.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
 #include "th04/hud.h"
-#include "th04/items.h"
+#include "th04/item_pool.h"
 #include "th04/performance.h"
 
 #include "core/base/assert.h"
@@ -107,9 +107,9 @@ static void M_Bomb(void)
     Hud_DrawBombs(session->bombs);
     Bomb_Start();
     m_Player.view.invincibility = 255;
-    Bullets_SetClearTime(192);
+    BulletPool_SetClearTime(192);
     Audio_PlayEffect(AUDIO_EFFECT_BOMB);
-    Items_SetPull(true);
+    ItemPool_SetPull(true);
     Session_RecordPlayerStatistics(
         session->misses, (uint8_t)(session->bombs_used + 1));
 }
@@ -125,13 +125,13 @@ static PLAYER_UPDATE M_Miss(void)
     if (m_Player.view.miss_time == 32) {
         m_Player.velocity.x = 0;
         m_Player.velocity.y = 0;
-        Shots_ResetOverflow();
+        ShotPool_ResetOverflow();
         m_Player.explosion_radius = 0;
-        Items_AddMiss(m_Player.view.position);
+        ItemPool_AddMiss(m_Player.view.position);
         const uint8_t power = g_ShotPower->power;
-        Shots_SetPower(power - MIN(power / 4, 16));
-        Items_LoseDream();
-        Shots_RefreshLevel();
+        ShotPool_SetPower(power - MIN(power / 4, 16));
+        ItemPool_LoseDream();
+        ShotPool_RefreshLevel();
         Audio_PlayEffect(AUDIO_EFFECT_MISS);
         Performance_RecordMiss();
         Session_RecordPlayerStatistics(
@@ -158,7 +158,7 @@ static PLAYER_UPDATE M_Miss(void)
         Hud_DrawLives(session->lives);
         Session_SetResources(session->lives, session->credit_bombs);
         Hud_DrawBombs(session->bombs);
-        Bullets_SetClearTime(32);
+        BulletPool_SetClearTime(32);
     } else {
         result.result = PLAYER_GAME_OVER;
     }
@@ -254,7 +254,7 @@ PLAYER_UPDATE Player_Update(
         if (m_Player.view.invincibility != 0) {
             m_Player.view.hit = false;
         } else {
-            Shots_LimitLaser();
+            ShotPool_LimitLaser();
             m_Player.view.miss_time = 40;
             m_Player.view.hit = false;
             m_Player.view.invincibility = 192;
@@ -288,7 +288,7 @@ PLAYER_UPDATE Player_Update(
         if (retry) {
             m_Player.previous_input = movement;
         }
-        if (Shots_UpdateFire(
+        if (ShotPool_UpdateFire(
                 (input.actions & GAME_KEY_SHOT) != 0, m_Player.view.position,
                 m_Player.view.options, homing, tail)) {
             Audio_PlayEffect(AUDIO_EFFECT_SHOT);

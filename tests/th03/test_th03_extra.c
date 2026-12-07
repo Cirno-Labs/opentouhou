@@ -1,12 +1,12 @@
 #include "tests/test.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 #include "th03/extra.h"
 #include "th03/player.h"
-#include "th03/shots.h"
+#include "th03/shot_pool.h"
 
 #include "core/base/arena.h"
 #include "pc98/zun/random.h"
@@ -20,10 +20,10 @@ static void M_Begin(const uint8_t character)
     Extra_Init(characters);
     Player_Init(characters);
     Charge_Init(characters);
-    Effects_Init();
-    Shots_Init();
+    EffectPool_Init();
+    ShotPool_Init();
     Collision_Init();
-    Bullets_Init();
+    BulletPool_Init();
     Random_Reset();
     Random_Seed(0x12345678);
     Random_Fill(RANDOM_FILL_BACKWARD);
@@ -75,7 +75,7 @@ TEST(all_nine_families_reach_visible_attack_frames)
             bool visible = false;
             for (uint16_t tick = 0; tick < 240; tick++) {
                 m_Input.frame.result_frame = tick;
-                Bullets_BeginUpdate();
+                BulletPool_BeginUpdate();
                 Collision_Clear();
                 Extra_Update(owner, &m_Input);
                 Video_Clear();
@@ -149,7 +149,7 @@ TEST(kotohime_beams_clip_whole_columns_at_both_screen_edges)
             int32_t first = -1;
             for (uint16_t tick = 0; tick < 240 && first < 0; tick++) {
                 m_Input.frame.result_frame = tick;
-                Bullets_BeginUpdate();
+                BulletPool_BeginUpdate();
                 Collision_Clear();
                 Extra_Update(owner, &m_Input);
                 Video_Clear();
@@ -192,7 +192,7 @@ TEST(extras_consume_real_shots_and_guard_banner_and_negative_target_y)
 {
     M_Begin(0);
     const MATH16_VECTOR radius = { 256, 256 };
-    Shots_Add(0, (MATH16_VECTOR) { 2304, 3072 }, 1);
+    ShotPool_Add(0, (MATH16_VECTOR) { 2304, 3072 }, 1);
     CHECK_EQ_INT(
         Player_HitAttack(0, m_Center, radius, false, true, &m_Input.frame), 0);
     CHECK_EQ_INT(

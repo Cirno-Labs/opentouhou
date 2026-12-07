@@ -5,11 +5,11 @@
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
 #include "th01/hud.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shootout_lasers.h"
+#include "th01/shootout_laser_pool.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/wait.h"
@@ -384,7 +384,7 @@ static void M_BeginEntrance(const void *const data)
     ASSERT(
         !m_Konngara.entrance_active && !m_Konngara.defeating
         && Wait_Idle(&m_Konngara.wait));
-    Pellets_Interlace();
+    PelletPool_Interlace();
     Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
     M_Pi(assets, &assets->scroll, false);
     m_Konngara.stage_palette = g_Colors->saved;
@@ -569,7 +569,7 @@ static void M_Single(
     const KONNGARA_ASSETS *const assets, const int16_t x, const int16_t y,
     const uint8_t angle, const int16_t speed)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty, x, y, angle, speed, PELLET_REGULAR, 0,
         0, 0);
 }
@@ -578,7 +578,7 @@ static void M_Rain(
     const KONNGARA_ASSETS *const assets, const int16_t x, const int16_t y,
     const uint8_t angle, const int16_t speed)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty, x, y, angle, speed, PELLET_GRAVITY, 1,
         0, 0);
 }
@@ -587,7 +587,7 @@ static void M_Group(
     const KONNGARA_ASSETS *const assets, const int16_t x, const int16_t y,
     const int16_t group, const int16_t speed)
 {
-    Pellets_AddGroup(g_Session->settings.difficulty, x, y, group, speed);
+    PelletPool_AddGroup(g_Session->settings.difficulty, x, y, group, speed);
 }
 
 static uint8_t M_Angle(const int32_t y, const int32_t x)
@@ -1178,7 +1178,7 @@ static void M_Lasers(const KONNGARA_ASSETS *const assets)
             (m_Konngara.status.frame - 100) / 10 * m_Konngara.pattern_state);
         const int16_t target = Math16_Wrap(
             m_Konngara.laser_right_to_left ? 640 - distance : distance);
-        ShootoutLasers_Spawn(
+        ShootoutLaserPool_Spawn(
             (m_Konngara.status.frame / 10) % 10, 410, 70, target, 400, 68, 7,
             30, 5);
         Audio_PlayEffect(AUDIO_EFFECT_LASER);
@@ -1205,7 +1205,7 @@ static void M_Sleeve(const KONNGARA_ASSETS *const assets)
             if (m_Konngara.status.frame % 20 == 0) {
                 M_Rain(assets, 290, 200, angle, 32);
             } else {
-                Pellets_AddSingle(
+                PelletPool_AddSingle(
                     g_Session->settings.difficulty, 290, 200, angle, 32,
                     PELLET_FALL_STRAIGHT_FROM_TOP_THEN_REGULAR, 48, 0, 0);
             }

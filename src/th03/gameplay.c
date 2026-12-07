@@ -4,14 +4,14 @@
 #include "th03/background.h"
 #include "th03/bomb.h"
 #include "th03/boss.h"
-#include "th03/bullets.h"
+#include "th03/bullet_pool.h"
 #include "th03/charge.h"
 #include "th03/collision.h"
 #include "th03/combat.h"
 #include "th03/display/draw.h"
 #include "th03/display/video.h"
-#include "th03/effects.h"
-#include "th03/enemies.h"
+#include "th03/effect_pool.h"
+#include "th03/enemy_pool.h"
 #include "th03/extra.h"
 #include "th03/gauge.h"
 #include "th03/hud.h"
@@ -20,7 +20,7 @@
 #include "th03/results.h"
 #include "th03/scene.h"
 #include "th03/score.h"
-#include "th03/shots.h"
+#include "th03/shot_pool.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
@@ -189,14 +189,14 @@ static void M_Round(const bool retry)
     memset(m_Gameplay.damage_all, 0, sizeof(m_Gameplay.damage_all));
     memset(m_Gameplay.shift, 0, sizeof(m_Gameplay.shift));
     Random_Fill(RANDOM_FILL_BACKWARD);
-    Bullets_BeginRound();
+    BulletPool_BeginRound();
     Combat_BeginRound();
     Extra_BeginRound();
-    Shots_BeginRound();
+    ShotPool_BeginRound();
     Charge_BeginRound();
     Boss_BeginRound();
     Player_BeginRound(m_Gameplay.safety);
-    Enemies_BeginRound(retry);
+    EnemyPool_BeginRound(retry);
     if (!retry) {
         levels[0] = levels[1] =
             g_Session->mode == SESSION_STORY ? g_Session->stage + 1 : 1;
@@ -262,7 +262,7 @@ static INPUT_FRAME M_Input(const INPUT_FRAME raw)
 static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
 {
     Collision_Clear();
-    Bullets_BeginUpdate();
+    BulletPool_BeginUpdate();
     for (uint8_t p = 0; p < 2; p++) {
         const COMBAT_INPUT combat = M_Combat();
         const EXTRA_INPUT extra = {
@@ -281,13 +281,13 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
         Boss_Update(p, &boss);
         Bomb_Update(p, m_Gameplay.enemy->palette);
     }
-    Effects_UpdateHits();
-    Shots_Update();
+    EffectPool_UpdateHits();
+    ShotPool_Update();
     for (uint8_t p = 0; p < 2; p++) {
         Player_UpdateCharge(p, Boss_GetTarget(p));
     }
     Hud_UpdateIntro();
-    Enemies_UpdateFormations(m_Gameplay.speed, Hud_IsIntroActive());
+    EnemyPool_UpdateFormations(m_Gameplay.speed, Hud_IsIntroActive());
     const BULLET_INPUT bullets = {
         .frame = M_Frame(),
         .base_speed = m_Gameplay.bullet_speed,
@@ -299,12 +299,12 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
         .blocks_transfer = { Gauge_BlocksTransfer(0), Gauge_BlocksTransfer(1) },
         .check_pellet = Combat_CheckPellet,
     };
-    Bullets_Update(&bullets);
+    BulletPool_Update(&bullets);
     const MATH16_VECTOR centers[2] = {
         Player_GetCenter(0),
         Player_GetCenter(1),
     };
-    Enemies_UpdateScripts(centers);
+    EnemyPool_UpdateScripts(centers);
     const COMBAT_INPUT combat = M_Combat();
     Combat_HitEnemies(&combat);
     Combat_UpdateFireballs(combat.bombs);
@@ -313,7 +313,7 @@ static void M_Update(const INPUT_FRAME *const input, M_EVENTS *const events)
         Gauge_Update(
             p, &frame, m_Gameplay.bullet_speed, m_Gameplay.enemy->palette);
     }
-    Effects_UpdateBursts();
+    EffectPool_UpdateBursts();
     m_Gameplay.input = M_Input(*input);
     events->sensed = true;
     for (uint8_t p = 0; p < 2; p++) {
@@ -406,12 +406,12 @@ static bool M_Draw(void)
         &assets->shots[m_Gameplay.images[0]][0],
         &assets->shots[m_Gameplay.images[1]][0],
     };
-    Shots_Draw(normal, m_Gameplay.shift);
-    Enemies_Draw(m_Gameplay.enemy, m_Gameplay.shift);
+    ShotPool_Draw(normal, m_Gameplay.shift);
+    EnemyPool_Draw(m_Gameplay.enemy, m_Gameplay.shift);
     const COMBAT_INPUT combat = M_Combat();
     Combat_HitFireballs(&combat);
     Combat_DrawFireballs(m_Gameplay.enemy, &assets->frame, m_Gameplay.shift);
-    Effects_DrawHits(&assets->frame, m_Gameplay.counters.result_frame);
+    EffectPool_DrawHits(&assets->frame, m_Gameplay.counters.result_frame);
     for (uint8_t p = 0; p < 2; p++) {
         const PI_IMAGE *const extra = &assets->shots[m_Gameplay.images[p]][1];
         Extra_Draw(p, normal[p], extra, &assets->frame, m_Gameplay.shift);
@@ -426,7 +426,7 @@ static bool M_Draw(void)
     Player_Draw(
         players, &assets->rings, m_Gameplay.enemy, m_Gameplay.shift,
         m_Gameplay.counters.result_frame, m_Gameplay.page_back != 0);
-    Effects_DrawBursts();
+    EffectPool_DrawBursts();
     const BULLET_IMAGES bullets = {
         .normal = { normal[0], normal[1] },
         .extra = {
@@ -435,7 +435,7 @@ static bool M_Draw(void)
         },
         .frame = &assets->frame,
     };
-    Bullets_Draw(&bullets, m_Gameplay.shift);
+    BulletPool_Draw(&bullets, m_Gameplay.shift);
     if (m_Gameplay.defeat == DEFEAT_BANNER) {
         Hud_DrawDefeat(
             &assets->loss, m_Gameplay.loser, m_Gameplay.counters.result_frame);
@@ -529,20 +529,20 @@ RESULT Gameplay_Begin(
         m_Gameplay.characters[p] = (uint8_t)character;
         m_Gameplay.images[p] = g_Session->paletted[p] - 1;
     }
-    MUST(Enemies_Begin(&assets->formations));
+    MUST(EnemyPool_Begin(&assets->formations));
     Random_Reset();
     Random_Seed(g_Session->seed);
     Collision_Init();
     Player_Init(m_Gameplay.characters);
-    Shots_Init();
+    ShotPool_Init();
     Charge_Init(m_Gameplay.characters);
-    Bullets_Init();
+    BulletPool_Init();
     Combat_Init();
     Extra_Init(m_Gameplay.characters);
     Gauge_Init(m_Gameplay.characters);
     Boss_Init(m_Gameplay.characters);
     Bomb_Init(m_Gameplay.characters);
-    Effects_Init();
+    EffectPool_Init();
     Hud_Init();
     Results_Init();
     if (g_Session->mode != SESSION_STORY) {

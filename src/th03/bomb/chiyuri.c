@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/bomb.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 
 #include "pc98/zun/palette.h"
 
@@ -10,7 +10,7 @@ static void M_Prepare(
     if (frame < 64) {
         Bomb_Gray(player, 255 - frame * 4);
         if (frame % 8 == 0) {
-            Effects_AddConvergence(
+            EffectPool_AddConvergence(
                 player, (MATH16_VECTOR) { 2304, 2944 }, shifts[player]);
         }
     } else if (frame < 144) {
@@ -26,7 +26,7 @@ static void M_Prepare(
                 { 2304, 2944 + distance },
             };
             for (size_t i = 0; i < 4; i++) {
-                Effects_AddRotatingQuad(player, centers[i], shifts[player]);
+                EffectPool_AddRotatingQuad(player, centers[i], shifts[player]);
             }
         }
     } else {

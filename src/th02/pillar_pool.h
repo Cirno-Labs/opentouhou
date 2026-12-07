@@ -1,0 +1,32 @@
+#pragma once
+
+// The falling pillars of stages 3 and 5: their startup, fall and the shaft
+// the player can collide with.
+
+#include "th02/display/patterns.h"
+#include "th02/playfield.h"
+
+// Clears the pillars, once per run.
+void PillarPool_Init(void);
+
+// Frees every slot at stage start, enabling pillars on stages 3 and 5;
+// keeps payloads and the current position.
+void PillarPool_BeginStage(uint8_t stage);
+
+// Enables the pillars, keeping their state.
+void PillarPool_Enable(void);
+
+// Sets the frame count a new pillar starts with.
+void PillarPool_SetSpawnInterval(uint8_t frames);
+
+// Adds a pillar; X outside 32..415 or a full pool adds nothing.
+void PillarPool_Add(
+    int16_t left, int16_t top, int16_t duration, int16_t pattern);
+
+// Invalidates the tiles under the pillars and frees removed slots; startup
+// cels advance every fourth frame, removed or not.
+void PillarPool_Invalidate(uint32_t frame);
+
+// Moves and draws the pillars; a full shaft hits the player under it, and
+// the player module applies protection.
+void PillarPool_Update(uint32_t frame, const PATTERN_BANK *patterns);

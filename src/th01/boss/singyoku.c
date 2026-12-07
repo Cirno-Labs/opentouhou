@@ -3,8 +3,8 @@
 #include "th01/display/colors.h"
 #include "th01/display/sprite.h"
 #include "th01/hud.h"
-#include "th01/particles.h"
-#include "th01/pellets.h"
+#include "th01/particle_pool.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/scene.h"
 #include "th01/session.h"
@@ -143,7 +143,7 @@ static void M_Add(
     const int16_t left, const int16_t top, const uint8_t angle,
     const int16_t speed, const PELLET_MOTION motion, const int16_t motion_speed)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty, left, top, angle, speed, motion,
         motion_speed, 0, 0);
 }
@@ -453,7 +453,7 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     Hud_BeginHp(2, 6);
     m_Singyoku.status.phase = SINGYOKU_PHASE_START;
     m_Singyoku.pending = SINGYOKU_IDLE;
-    Particles_Init();
+    ParticlePool_Init();
 }
 
 static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
@@ -553,7 +553,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             &m_Singyoku.sphere, m_Singyoku.sphere.left, m_Singyoku.sphere.top,
             m_Singyoku.sphere.image);
         Audio_FadeSong(1);
-        Pellets_EraseAndResetMoving();
+        PelletPool_EraseAndResetMoving();
         BossDefeat_Begin(&m_Singyoku.defeat, BOSS_DEFEAT_SINGYOKU);
         m_Singyoku.pending = SINGYOKU_DEFEAT;
         return M_Death(miko);

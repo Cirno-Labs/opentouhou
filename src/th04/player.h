@@ -3,7 +3,7 @@
 #include "th04/assets/loaders/sprites.h"
 #include "th04/input.h"
 #include "th04/session.h"
-#include "th04/shots.h"
+#include "th04/shot_pool.h"
 
 typedef struct {
     MATH16_VECTOR position;

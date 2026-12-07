@@ -4,7 +4,7 @@
 #include "th01/audio.h"
 #include "th01/boss.h"
 #include "th01/display/colors.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/scene.h"
 #include "th01/scenes/ending.h"
@@ -12,7 +12,7 @@
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/settings.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 #include "th01/stage_timer.h"
 #include "th01/wait.h"
@@ -54,7 +54,7 @@ static uint32_t M_HashCards(const STAGE_OBJECTS *const objects)
     return hash;
 }
 
-static uint32_t M_HashPellets(const PELLETS *const pellets, uint32_t *count)
+static uint32_t M_HashPellets(const PELLET_POOL *const pellets, uint32_t *count)
 {
     uint32_t hash = STATE_HASH_INIT;
     *count = 0;
@@ -76,7 +76,7 @@ static uint32_t M_HashPellets(const PELLETS *const pellets, uint32_t *count)
     return hash;
 }
 
-static uint32_t M_HashShots(const SHOTS *const shots, uint32_t *count)
+static uint32_t M_HashShots(const SHOT_POOL *const shots, uint32_t *count)
 {
     uint32_t hash = STATE_HASH_INIT;
     *count = 0;
@@ -121,7 +121,7 @@ static void M_Gameplay(uint32_t *const row)
     row[TH01_COLUMN_score] = g_Score->value;
     row[TH01_COLUMN_lives] = M_I32(g_Session->lives);
     row[TH01_COLUMN_bombs] = M_I32(g_Player->remaining_bombs);
-    row[TH01_COLUMN_pellet_speed] = M_I32(g_Pellets->speed);
+    row[TH01_COLUMN_pellet_speed] = M_I32(g_PelletPool->speed);
     row[TH01_COLUMN_stage_time] = g_StageTimer->time;
 
     const PLAYER *const player = g_Player;
@@ -153,10 +153,10 @@ static void M_Gameplay(uint32_t *const row)
     M_Boss(row);
 
     uint32_t pellet_count;
-    row[TH01_COLUMN_pellet_hash] = M_HashPellets(g_Pellets, &pellet_count);
+    row[TH01_COLUMN_pellet_hash] = M_HashPellets(g_PelletPool, &pellet_count);
     row[TH01_COLUMN_pellet_count] = pellet_count;
     uint32_t shot_count;
-    row[TH01_COLUMN_shot_hash] = M_HashShots(g_Shots, &shot_count);
+    row[TH01_COLUMN_shot_hash] = M_HashShots(g_ShotPool, &shot_count);
     row[TH01_COLUMN_shot_count] = shot_count;
 }
 

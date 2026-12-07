@@ -1,6 +1,6 @@
 #include "th03/audio.h"
 #include "th03/bomb.h"
-#include "th03/effects.h"
+#include "th03/effect_pool.h"
 
 static uint8_t m_Angle;
 
@@ -15,7 +15,7 @@ static void M_Prepare(
     if (frame < 64) {
         Bomb_Gray(player, 64 - frame);
         if (frame % 8 == 0) {
-            Effects_AddConvergence(
+            EffectPool_AddConvergence(
                 player, (MATH16_VECTOR) { 2304, 2944 }, shifts[player]);
         }
         m_Angle = 0;

@@ -7,12 +7,12 @@
 #include "th01/display/text.h"
 #include "th01/finite.h"
 #include "th01/hud.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shootout_lasers.h"
-#include "th01/shots.h"
+#include "th01/shootout_laser_pool.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/stage_timer.h"
@@ -564,14 +564,14 @@ static void M_Group(
     const SARIEL_ASSETS *const assets, const int16_t x, const int16_t y,
     const int16_t group, const int16_t speed)
 {
-    Pellets_AddGroup(g_Session->settings.difficulty, x, y, group, speed);
+    PelletPool_AddGroup(g_Session->settings.difficulty, x, y, group, speed);
 }
 
 static void M_Single(
     const SARIEL_ASSETS *const assets, const int16_t x, const int16_t y,
     const uint8_t angle, const int16_t speed)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty, x, y, angle, speed, PELLET_REGULAR, 0,
         0, 0);
 }
@@ -580,7 +580,7 @@ static void M_Rain(
     const SARIEL_ASSETS *const assets, const int16_t x, const int16_t y,
     const uint8_t angle, const int16_t speed)
 {
-    Pellets_AddSingle(
+    PelletPool_AddSingle(
         g_Session->settings.difficulty, x, y, angle, speed, PELLET_GRAVITY, 1,
         0, 0);
 }
@@ -590,7 +590,7 @@ static void M_Laser(
     const int16_t y, const int16_t tx, const int16_t ty, const int16_t speed,
     const uint8_t color, const int16_t age, const int16_t width)
 {
-    ShootoutLasers_Spawn(
+    ShootoutLaserPool_Spawn(
         ((index % 10) + 10) % 10, x, y, tx, ty, speed, color, age, width);
 }
 
@@ -1443,7 +1443,7 @@ static void M_Rings(const SARIEL_ASSETS *const assets)
         m_Sariel.rings_interval = Boss_PickByDifficulty(18, 12, 10, 8);
     }
     if (m_Sariel.status.frame % m_Sariel.rings_interval == 0) {
-        Pellets_SpawnWithCloud(true);
+        PelletPool_SpawnWithCloud(true);
         M_Single(assets, 568, 160, (uint8_t)(0 - m_Sariel.rings_angle), 56);
         M_Single(assets, 568, 160, (uint8_t)(128 - m_Sariel.rings_angle), 56);
         M_Single(assets, 64, 160, m_Sariel.rings_angle, 56);
@@ -1464,7 +1464,7 @@ static void M_Sling(const SARIEL_ASSETS *const assets)
     if (m_Sariel.status.frame % 200 >= 150
         && m_Sariel.status.frame % m_Sariel.pattern_state == 0) {
         const uint8_t angle = (uint8_t)M_Random(assets);
-        Pellets_AddSingle(
+        PelletPool_AddSingle(
             g_Session->settings.difficulty, Math16_PolarY(320, 40, angle),
             Math16_PolarX(180, 40, angle), 0, 0, PELLET_SLING_AIMED, 72, 0, 0);
     }
@@ -2069,7 +2069,7 @@ static void M_BeginEntrance(const void *const data)
     ASSERT(
         !m_Sariel.entrance_active && m_Sariel.sequence == SARIEL_SEQUENCE_NONE
         && Wait_Idle(&m_Sariel.wait));
-    Pellets_Interlace();
+    PelletPool_Interlace();
     Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
     M_Pi(assets, &assets->lower, true);
     Video_AccessPage(1);
@@ -2202,9 +2202,9 @@ static void M_BeginTransform(const SARIEL_ASSETS *const assets)
 {
     m_Sariel.status.frame = 0;
     m_Sariel.hit.frame = 399;
-    Shots_EraseAndReset();
-    Pellets_EraseAndResetMoving();
-    ShootoutLasers_EraseAndReset(10);
+    ShotPool_EraseAndReset();
+    PelletPool_EraseAndResetMoving();
+    ShootoutLaserPool_EraseAndReset(10);
     Orb_Relaunch();
     Player_Center();
     Player_StopActions();

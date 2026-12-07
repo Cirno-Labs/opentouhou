@@ -3,11 +3,11 @@
 #include "th04/audio.h"
 #include "th04/background.h"
 #include "th04/bomb.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 #include "th04/hud.h"
-#include "th04/items.h"
+#include "th04/item_pool.h"
 #include "th04/performance.h"
 #include "th04/player.h"
 
@@ -81,13 +81,13 @@ static void M_Event(const char event)
     m_Events[m_EventCount] = 0;
 }
 
-void Shots_LimitLaser(void)
+void ShotPool_LimitLaser(void)
 {
     M_Event('K');
     m_Limits++;
 }
 
-bool Shots_UpdateFire(
+bool ShotPool_UpdateFire(
     const bool pressed, const MATH16_VECTOR player, const MATH16_VECTOR options,
     const MATH16_VECTOR homing, SHOT_TAIL_VALUES *const tail)
 {
@@ -100,24 +100,24 @@ bool Shots_UpdateFire(
     return pressed;
 }
 
-void Shots_ResetOverflow(void)
+void ShotPool_ResetOverflow(void)
 {
     M_Event('O');
     m_Power.overflow = 0;
 }
 
-void Shots_SetPower(const uint8_t power)
+void ShotPool_SetPower(const uint8_t power)
 {
     M_Event('P');
     m_Power.power = power;
 }
 
-void Shots_RefreshLevel(void)
+void ShotPool_RefreshLevel(void)
 {
     M_Event('H');
 }
 
-void Items_AddMiss(const MATH16_VECTOR player)
+void ItemPool_AddMiss(const MATH16_VECTOR player)
 {
     CHECK_EQ_INT(m_Power.overflow, 0);
     CHECK_EQ_INT(m_Power.power, 100);
@@ -125,7 +125,7 @@ void Items_AddMiss(const MATH16_VECTOR player)
     M_Event('M');
 }
 
-void Items_LoseDream(void)
+void ItemPool_LoseDream(void)
 {
     M_Event('D');
 }
@@ -156,7 +156,7 @@ void Bomb_Start(void)
     M_Event('S');
 }
 
-void Bullets_SetClearTime(const uint8_t frames)
+void BulletPool_SetClearTime(const uint8_t frames)
 {
     CHECK(frames == 32 || frames == 192);
     if (frames == 192) {
@@ -175,7 +175,7 @@ void Audio_PlayEffect(const AUDIO_EFFECT id)
     }
 }
 
-void Items_SetPull(const bool active)
+void ItemPool_SetPull(const bool active)
 {
     CHECK(active);
     M_Event('I');

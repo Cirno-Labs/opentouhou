@@ -2,18 +2,18 @@
 #include "th02/audio.h"
 #include "th02/background.h"
 #include "th02/boss.h"
-#include "th02/bullets.h"
+#include "th02/bullet_pool.h"
 #include "th02/dialogue.h"
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
-#include "th02/effects.h"
+#include "th02/effect_pool.h"
 #include "th02/heap.h"
-#include "th02/items.h"
-#include "th02/pillars.h"
+#include "th02/item_pool.h"
+#include "th02/pillar_pool.h"
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/score.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 
 #include "core/base/assert.h"
@@ -200,7 +200,7 @@ static void M_Pellets(
     const int16_t top, const uint8_t angle, const uint8_t pattern,
     const int16_t speed)
 {
-    Bullets_AddPellets(
+    BulletPool_AddPellets(
         g_PlayfieldPages->back, M_BulletLeft(), top, angle, pattern, speed);
 }
 
@@ -229,7 +229,7 @@ static void M_MidbossDefeat(
 {
     MARISA *const marisa = &m_Marisa;
     if (boss->phase_frame % 24 == 0) {
-        Effects_AddSparks(
+        EffectPool_AddSparks(
             g_PlayfieldPages->back, Math16_Wrap(marisa->position.x + 32),
             (uint16_t)(marisa->position.y + 32), 128, 24, true);
     }
@@ -239,7 +239,7 @@ static void M_MidbossDefeat(
         marisa->midboss_kill_frame = 0;
         boss->phase_frame = 0;
         boss->defeated = 2;
-        Shots_ResetTarget();
+        ShotPool_ResetTarget();
         marisa->midboss_active = false;
         marisa->direction = -1;
         Stage_SetMidbossRow(1632);
@@ -262,7 +262,7 @@ static void M_MidbossHit(BOSS_STATE *const boss)
             Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
             boss->defeated = 1;
             Score_AddPoints(50000);
-            Items_Add(
+            ItemPool_Add(
                 Math16_Wrap(marisa->position.x + 24), marisa->position.y,
                 g_Stage->world.midboss_row == 1632 ? ITEM_LIFE : ITEM_BOMB);
         }
@@ -293,7 +293,7 @@ static void M_MidbossFan(const int16_t frame, const uint8_t difficulty)
 static void M_MidbossChase(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % 8 == 0) {
-        Bullets_AddSprites(
+        BulletPool_AddSprites(
             g_PlayfieldPages->back, M_BulletLeft(), 96, 64, BULLET_MOTION_CHASE,
             80, 8);
     }
@@ -302,8 +302,8 @@ static void M_MidbossChase(const int16_t frame, const uint8_t difficulty)
 static void M_MidbossPillars(const int16_t frame, const uint8_t difficulty)
 {
     if (frame % (16 - difficulty * 2) == 0) {
-        Pillars_SetSpawnInterval(16);
-        Pillars_Add(M_BulletLeft(), 80, 6, 111);
+        PillarPool_SetSpawnInterval(16);
+        PillarPool_Add(M_BulletLeft(), 80, 6, 111);
     }
 }
 
@@ -353,7 +353,7 @@ static void M_Star(
     const int16_t left, const int16_t top, const uint8_t angle,
     const uint8_t pattern)
 {
-    Bullets_AddSprites(
+    BulletPool_AddSprites(
         g_PlayfieldPages->back, left, top, angle, pattern, 85, 70);
 }
 
@@ -544,7 +544,7 @@ static void M_BitHits(void)
             marisa->bit_hits[i]++;
             if (marisa->bit_hits[i] >= 110) {
                 if ((Random_RingU8() % 80) >= g_Player->power) {
-                    Items_Add(
+                    ItemPool_Add(
                         ((*M_BitX(i)) + 8), ((*M_BitY(i)) + 8), ITEM_BIG_POWER);
                 }
                 Audio_PlayEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
@@ -587,7 +587,7 @@ static int M_Defeat(BOSS_STATE *const boss, const PATTERN_BANK *const patterns)
                 (marisa->position.y + 40), (marisa->defeat_frame - 48));
             if ((marisa->defeat_frame >= 64)
                 && ((marisa->defeat_frame & 0x0F) == 0)) {
-                Effects_AddSparks(
+                EffectPool_AddSparks(
                     g_PlayfieldPages->back, (marisa->position.x + 48),
                     (marisa->position.y + 48), 136, 24, true);
             }
@@ -617,7 +617,7 @@ static int M_BitDefeat(const PATTERN_BANK *const patterns, int bit)
 
     int patnum;
 
-    Effects_AddSparks(
+    EffectPool_AddSparks(
         g_PlayfieldPages->back, ((*M_BitX(bit)) + 16), ((*M_BitY(bit)) + 16),
         60, 2, false);
     patnum = 10;
@@ -727,16 +727,16 @@ static void M_SpinPellets(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if ((boss->phase_frame > 100) && ((boss->phase_frame % 3) == 0)) {
         if (marisa->double_fire != 0) {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, (marisa->position.x + 36),
                 (marisa->position.y + 64), marisa->double_angle, BULLET_SINGLE,
                 60);
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, (marisa->position.x + 52),
                 (marisa->position.y + 64), marisa->double_angle, BULLET_SINGLE,
                 60);
         } else {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, (marisa->position.x + 44),
                 (marisa->position.y + 64), marisa->double_angle, BULLET_SINGLE,
                 50);
@@ -756,10 +756,10 @@ static void M_AimedFans(BOSS_STATE *const boss, const uint8_t difficulty)
         boss->sprite = 130;
     }
     if ((boss->phase_frame % 24) == 0) {
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, (marisa->position.x + 64),
             (marisa->position.y + 16), 0x00, marisa->fan, 54);
-        Bullets_AddPellets(
+        BulletPool_AddPellets(
             g_PlayfieldPages->back, (marisa->position.x + 64),
             (marisa->position.y + 16), 0x00, marisa->second_fan, 60);
     }
@@ -778,14 +778,14 @@ static void M_DriftStars(BOSS_STATE *const boss, const uint8_t difficulty)
     M_Cast(boss);
     if (boss->phase_frame == 50) {
         marisa->drift_angle = Random_RingU8();
-        Bullets_SetMotion(marisa->drift_toggle, 2);
-        Bullets_SetTurnLimit(128);
+        BulletPool_SetMotion(marisa->drift_toggle, 2);
+        BulletPool_SetTurnLimit(128);
         marisa->drift_toggle *= -1;
     } else if (boss->phase_frame == 130) {
         boss->phase_frame = 0;
     }
     if ((boss->phase_frame >= 100) && ((boss->phase_frame & 3) == 0)) {
-        Bullets_AddSprites(
+        BulletPool_AddSprites(
             g_PlayfieldPages->back, (marisa->position.x + 44),
             (marisa->position.y + 64), marisa->drift_angle, BULLET_MOTION_DRIFT,
             85, 40);
@@ -875,12 +875,12 @@ static void M_Orbit(BOSS_STATE *const boss, const uint8_t difficulty)
     if ((boss->phase_frame & 0x0F) == 0) {
         bit = Random_RingU8And(MARISA_BIT_COUNT - 1);
         if (marisa->bit_state[bit] == 0) {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, ((*M_BitX(bit)) + 12),
                 ((*M_BitY(bit)) + 12), 0x00, BULLET_AIMED, 80);
         }
         if ((marisa->bit_state_sum == 8) && (bit < 1)) {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, (marisa->position.x + 64),
                 (marisa->position.y + 16), 0x00, BULLET_FAN3_AIMED, 80);
         }
@@ -943,14 +943,14 @@ static void M_Expand(BOSS_STATE *const boss, const uint8_t difficulty)
         if (marisa->bit_state_sum != 8) {
             marisa->expand_angle += 0x0D;
             if (difficulty >= (boss->phase_frame & 1)) {
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, (marisa->position.x + 44),
                     (marisa->position.y + 64), marisa->expand_angle,
                     BULLET_SINGLE, 50);
             }
         } else {
             marisa->expand_angle += 0x0A;
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, (marisa->position.x + 64),
                 (marisa->position.y + 16), marisa->expand_angle, BULLET_SINGLE,
                 60);
@@ -1007,7 +1007,7 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t difficulty)
     if (marisa->bit_state_sum == 8) {
         boss->sprite = 130;
         marisa->spin_angle -= (0x18 - difficulty);
-        Bullets_AddSprites(
+        BulletPool_AddSprites(
             g_PlayfieldPages->back, (marisa->position.x + 64),
             (marisa->position.y + 16), marisa->spin_angle, BULLET_MOTION_SINGLE,
             85, 60);
@@ -1022,7 +1022,7 @@ static void M_SplitRadii(BOSS_STATE *const boss, const uint8_t difficulty)
                 top = (*M_BitY(i));
                 if ((left > 0) && (left < 0x1A0) && (top >= 0)
                     && (top <= 0x170)) {
-                    Bullets_AddPellets(
+                    BulletPool_AddPellets(
                         g_PlayfieldPages->back, (left + 12), (top + 12),
                         (marisa->bit_angle[i] + marisa->spin_angle),
                         BULLET_SINGLE, 70);
@@ -1061,7 +1061,7 @@ static void M_Detonate(BOSS_STATE *const boss, const uint8_t difficulty)
                 left = ((*M_BitX(i)) + 12);
                 top = ((*M_BitY(i)) + 12);
                 for (angle = -0x40; angle < 0x40; angle += 0x10) {
-                    Bullets_AddPellets(
+                    BulletPool_AddPellets(
                         g_PlayfieldPages->back, left, top,
                         (marisa->bit_angle[i] + angle), BULLET_SINGLE, 70);
                 }
@@ -1074,7 +1074,7 @@ static void M_Detonate(BOSS_STATE *const boss, const uint8_t difficulty)
                 left = ((*M_BitX(i)) + 12);
                 top = ((*M_BitY(i)) + 12);
                 for (angle = -0x46; angle < 0x46; angle += 0x0C) {
-                    Bullets_AddPellets(
+                    BulletPool_AddPellets(
                         g_PlayfieldPages->back, left, top,
                         (marisa->bit_angle[i] + angle), BULLET_SINGLE,
                         (Random_RingU8And(0x1F) + 16));
@@ -1121,7 +1121,7 @@ static void M_Spin(BOSS_STATE *const boss, const uint8_t difficulty)
                 left = ((*M_BitX(i)) + 12);
                 top = ((*M_BitY(i)) + 12);
                 speed = ((boss->phase_frame >> 2) + 25);
-                Bullets_AddPellets(
+                BulletPool_AddPellets(
                     g_PlayfieldPages->back, left, top,
                     (marisa->bit_angle[i] + marisa->bit_spin[i]), BULLET_SINGLE,
                     speed);
@@ -1129,7 +1129,7 @@ static void M_Spin(BOSS_STATE *const boss, const uint8_t difficulty)
             }
         }
         if ((marisa->bit_state_sum == 8) && ((marisa->ring_toggle & 1) == 0)) {
-            Bullets_AddPellets(
+            BulletPool_AddPellets(
                 g_PlayfieldPages->back, (marisa->position.x + 44),
                 (marisa->position.y + 44), boss->phase_frame, BULLET_RING16,
                 50);
@@ -1154,8 +1154,8 @@ static void M_EdgeStars(BOSS_STATE *const boss, const uint8_t difficulty)
     if (boss->phase_frame == 50) {
         Audio_PlayEffect(AUDIO_EFFECT_ATTACK_START);
         boss->sprite = 130;
-        Bullets_SetMotion(marisa->edge_direction, 0);
-        Bullets_SetTurnLimit(64);
+        BulletPool_SetMotion(marisa->edge_direction, 0);
+        BulletPool_SetTurnLimit(64);
         marisa->edge_direction *= -1;
         M_BitSpeed(2, -2);
     } else if (boss->phase_frame == 70) {
@@ -1190,12 +1190,12 @@ static void M_EdgeStars(BOSS_STATE *const boss, const uint8_t difficulty)
                     Random_RingU8And(7) + (marisa->edge_direction * 16) + 0x40;
                 const int16_t first_left = Random_RingU16() % 368 + 32;
                 const int16_t first_speed = Random_RingU8And(31) + 16;
-                Bullets_AddSprites(
+                BulletPool_AddSprites(
                     g_PlayfieldPages->back, first_left, 16, angle,
                     BULLET_MOTION_SINGLE, 85, first_speed);
                 const int16_t second_top = Random_RingU16() % 320 + 16;
                 const int16_t second_speed = Random_RingU8And(31) + 16;
-                Bullets_AddSprites(
+                BulletPool_AddSprites(
                     g_PlayfieldPages->back, edge_left, second_top, angle,
                     BULLET_MOTION_SINGLE, 85, second_speed);
             }
@@ -1257,7 +1257,7 @@ static void M_MidbossUpdate(
     const uint8_t difficulty)
 {
     MARISA *const marisa = &m_Marisa;
-    Shots_SetTarget((ENTITY_POINT) {
+    ShotPool_SetTarget((ENTITY_POINT) {
         Math16_Wrap(marisa->position.x + 24),
         Math16_Wrap(marisa->position.y + 24),
     });
@@ -1379,7 +1379,7 @@ static void M_Begin(BOSS_STATE *const boss, const BOSS_FIGHT *const fight)
     }
     MARISA *const marisa = &m_Marisa;
     Background_SetMode(TILE_DISABLED);
-    Shots_FreeAll();
+    ShotPool_FreeAll();
     Boss_ResetDamage(&boss->damage, 900);
     boss->defeated = 0;
     boss->phase_frame = 0;
@@ -1430,12 +1430,12 @@ static BOSS_RESULT M_Update(
         marisa->bit_state_sum += marisa->bit_state[i];
     }
     if (marisa->bit_state_sum == 8) {
-        Shots_SetTarget((ENTITY_POINT) {
+        ShotPool_SetTarget((ENTITY_POINT) {
             marisa->position.x + 40,
             marisa->position.y + 40,
         });
     } else {
-        Shots_SetTarget((ENTITY_POINT) { -1, -1 });
+        ShotPool_SetTarget((ENTITY_POINT) { -1, -1 });
     }
     boss->phase_frame = Math16_Wrap(boss->phase_frame + 1);
     if ((g_Stage->world.frame & 1)

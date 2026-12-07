@@ -2,15 +2,15 @@
 
 #include "th04/audio.h"
 #include "th04/background.h"
-#include "th04/bullets.h"
+#include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
-#include "th04/effects.h"
+#include "th04/effect_pool.h"
 #include "th04/hud.h"
-#include "th04/items.h"
-#include "th04/point_numbers.h"
+#include "th04/item_pool.h"
+#include "th04/point_number_pool.h"
 #include "th04/score.h"
-#include "th04/shots.h"
-#include "th04/sparks.h"
+#include "th04/shot_pool.h"
+#include "th04/spark_pool.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
@@ -123,7 +123,7 @@ static int16_t M_Hit(
     const uint16_t frame)
 {
     const int16_t damage = Math16_Wrap(
-        Shots_Hit(m_Midboss.actor.current, radius, false, bombing, frame));
+        ShotPool_Hit(m_Midboss.actor.current, radius, false, bombing, frame));
     if (damage != 0) {
         Audio_PlayEffect(sound);
     }
@@ -134,7 +134,7 @@ static RESULT M_Fire(
     const MATH16_VECTOR player, const bool special, const bool fixed,
     bool *const player_hit)
 {
-    return Bullets_Add(player, special, fixed, player_hit);
+    return BulletPool_Add(player, special, fixed, player_hit);
 }
 
 static void M_Bonus(const uint16_t units)
@@ -150,7 +150,7 @@ static void M_Bonus(const uint16_t units)
             x = 6144;
         }
         const int16_t y = Math16_Wrap(top + Random_RingU16() % 2048);
-        PointNumbers_Add((MATH16_VECTOR) { x, y }, 1280, true, false);
+        PointNumberPool_Add((MATH16_VECTOR) { x, y }, 1280, true, false);
     }
 }
 
@@ -176,7 +176,7 @@ static void M_Defeat(void)
         return;
     }
     if (actor->phase_frame == 0) {
-        Effects_StartShake(12);
+        EffectPool_StartShake(12);
     }
     M_Advance();
     if (actor->phase_frame % 16 == 0) {
@@ -217,19 +217,19 @@ static RESULT M_OnePair(const MATH16_VECTOR player, bool *const player_hit)
     if (actor->phase_frame % 8 != 0) {
         return OK;
     }
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     value.spawn_type = BULLET_SPRITE;
     value.pattern = 76;
     value.angle = m_Midboss.one_angle;
     value.speed = 32;
     value.group = BULLET_SINGLE;
     value.special_motion = BULLET_MOTION_NONE;
-    Bullets_SetTemplate(&value);
-    Bullets_TuneTemplate();
+    BulletPool_SetTemplate(&value);
+    BulletPool_TuneTemplate();
     MUST(M_Fire(player, true, false, player_hit));
-    value = g_Bullets->template;
+    value = g_BulletPool->template;
     value.angle = (uint8_t)(128 - m_Midboss.one_angle);
-    Bullets_SetTemplate(&value);
+    BulletPool_SetTemplate(&value);
     MUST(M_Fire(player, true, false, player_hit));
     m_Midboss.one_angle += 12;
     return OK;
@@ -255,7 +255,7 @@ static RESULT M_UpdateOne(
             actor->current.y =
                 Math16_Wrap(actor->current.y + g_Background->fraction);
             m_Midboss.one_vram_y = M_PhysicalY(actor->current.y, scroll_active);
-            Sparks_AddCircle(actor->current, 48, 32);
+            SparkPool_AddCircle(actor->current, 48, 32);
             Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
     } else if (actor->phase == 1 || actor->phase == 2) {
@@ -275,7 +275,7 @@ static RESULT M_UpdateOne(
                 actor->current.y = Math16_Wrap(actor->current.y - 256);
                 m_Midboss.one_vram_y = M_PhysicalY(
                     Math16_Wrap(actor->current.y - 256), scroll_active);
-                Sparks_AddCircle(actor->current, 48, 32);
+                SparkPool_AddCircle(actor->current, 48, 32);
                 Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             }
         } else if (actor->sprite < 146) {
@@ -297,14 +297,14 @@ static RESULT M_UpdateOne(
         if (!defeated) {
             *homing = actor->current;
             M_Advance();
-            const int16_t damage = Math16_Wrap(Shots_Hit(
+            const int16_t damage = Math16_Wrap(ShotPool_Hit(
                 actor->current, (MATH16_VECTOR) { 384, 256 }, false, bombing,
                 frame));
-            BULLET_TEMPLATE value = g_Bullets->template;
+            BULLET_TEMPLATE value = g_BulletPool->template;
             value.spawn_type = BULLET_PELLET;
             value.origin = actor->current;
             value.origin.y = Math16_Wrap(value.origin.y - 16);
-            Bullets_SetTemplate(&value);
+            BulletPool_SetTemplate(&value);
             MUST(M_OnePair(player, player_hit));
             if (damage != 0) {
                 actor->hp = Math16_Wrap(actor->hp - damage);
@@ -312,7 +312,7 @@ static RESULT M_UpdateOne(
                     actor->damaged = 1;
                     Audio_PlayEffect(AUDIO_EFFECT_HIT);
                 } else {
-                    Bullets_SetZap(1);
+                    BulletPool_SetZap(1);
                     M_Bonus(5);
                     defeated = true;
                 }
@@ -323,7 +323,7 @@ static RESULT M_UpdateOne(
             actor->sprite = 4;
             actor->phase_frame = 0;
             actor->velocity.y = 0;
-            Sparks_AddCircle(actor->current, 128, 48);
+            SparkPool_AddCircle(actor->current, 128, 48);
             Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             Background_SetSpeed(4);
         }
@@ -338,7 +338,7 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
 {
     MIDBOSS_ACTOR *const actor = &m_Midboss.actor;
     const int16_t frame = actor->phase_frame;
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     if (m_Midboss.two_pattern == 0) {
         if (frame % 8 == 0) {
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
@@ -348,10 +348,10 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
                 value.pattern = 57;
                 value.group = BULLET_SINGLE;
                 value.speed = 42;
-                Bullets_SetTemplate(&value);
-                Bullets_TuneTemplate();
+                BulletPool_SetTemplate(&value);
+                BulletPool_TuneTemplate();
                 MUST(M_Fire(player, false, false, player_hit));
-                value = g_Bullets->template;
+                value = g_BulletPool->template;
                 value.delta = 15;
             } else {
                 value.delta = 10;
@@ -359,8 +359,8 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
             value.group = BULLET_SPREAD;
             value.count = 6;
             value.speed = 36;
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
         }
     } else if (m_Midboss.two_pattern == 1) {
@@ -370,8 +370,8 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
             value.speed = (uint8_t)(frame / 2 + 32);
             value.group = BULLET_RING;
             value.count = 32;
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
         }
     } else if (m_Midboss.two_pattern == 2) {
@@ -380,20 +380,20 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
             value.speed = 64;
             value.group = BULLET_SINGLE;
             value.angle = (uint8_t)((m_Midboss.two_direction << 5) + 8);
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
-            value = g_Bullets->template;
+            value = g_BulletPool->template;
             value.angle = (uint8_t)((m_Midboss.two_direction << 5) + 16);
-            Bullets_SetTemplate(&value);
+            BulletPool_SetTemplate(&value);
             MUST(M_Fire(player, false, false, player_hit));
-            value = g_Bullets->template;
+            value = g_BulletPool->template;
             value.angle = (uint8_t)((m_Midboss.two_direction << 5) + 56);
-            Bullets_SetTemplate(&value);
+            BulletPool_SetTemplate(&value);
             MUST(M_Fire(player, false, false, player_hit));
-            value = g_Bullets->template;
+            value = g_BulletPool->template;
             value.angle = (uint8_t)((m_Midboss.two_direction << 5) + 48);
-            Bullets_SetTemplate(&value);
+            BulletPool_SetTemplate(&value);
             MUST(M_Fire(player, false, false, player_hit));
         }
     } else if (m_Midboss.two_pattern == 3) {
@@ -408,22 +408,22 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
             value.count = 5;
             value.delta = 16;
             value.angle = actor->angle;
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
-            value = g_Bullets->template;
+            value = g_BulletPool->template;
             value.speed = 10;
             value.angle = M_Aim(player);
             value.pattern = 76;
             value.group = BULLET_SINGLE;
             value.special_motion = BULLET_MOTION_NONE;
-            Bullets_SetTemplate(&value);
+            BulletPool_SetTemplate(&value);
         }
         if (relative % 32 >= 24) {
-            value = g_Bullets->template;
+            value = g_BulletPool->template;
             value.spawn_type = BULLET_CLOUD_FORWARDS;
             value.speed += 10;
-            Bullets_SetTemplate(&value);
+            BulletPool_SetTemplate(&value);
             MUST(M_Fire(player, true, false, player_hit));
         }
     }
@@ -440,10 +440,10 @@ static RESULT M_TwoPattern(const MATH16_VECTOR player, bool *const player_hit)
 static bool M_TwoPause(void)
 {
     MIDBOSS_ACTOR *const actor = &m_Midboss.actor;
-    GATHER_TEMPLATE gather = g_Bullets->gather_template;
+    GATHER_TEMPLATE gather = g_BulletPool->gather_template;
     gather.center = actor->current;
-    Bullets_SetGatherTemplate(&gather);
-    Bullets_AddGatherStack(
+    BulletPool_SetGatherTemplate(&gather);
+    BulletPool_AddGatherStack(
         (uint16_t)Math16_Wrap(actor->phase_frame - 48), 15, 7);
     if (actor->phase_frame == 48) {
         actor->velocity.x = 0;
@@ -456,10 +456,10 @@ static bool M_TwoPause(void)
         m_Midboss.two_pattern = m_Midboss.two_count & 3;
         return m_Midboss.two_count > 16;
     } else if (actor->phase_frame == 1) {
-        gather = g_Bullets->gather_template;
+        gather = g_BulletPool->gather_template;
         gather.ring_points = 8;
         gather.radius = 1536;
-        Bullets_SetGatherTemplate(&gather);
+        BulletPool_SetGatherTemplate(&gather);
         if (m_Midboss.two_direction == 1) {
             if ((Random_RingU16() & 1) != 0) {
                 actor->sprite = 1;
@@ -506,11 +506,11 @@ static RESULT M_UpdateTwo(
     } else if (actor->phase == 1) {
         M_Move();
         M_Advance();
-        BULLET_TEMPLATE value = g_Bullets->template;
+        BULLET_TEMPLATE value = g_BulletPool->template;
         value.spawn_type = BULLET_PELLET;
         value.origin = actor->current;
         value.origin.y = Math16_Wrap(value.origin.y - 256);
-        Bullets_SetTemplate(&value);
+        BulletPool_SetTemplate(&value);
         bool defeated = false;
         if (m_Midboss.two_pattern == 255) {
             defeated = M_TwoPause();
@@ -527,10 +527,10 @@ static RESULT M_UpdateTwo(
                 if (actor->hp > 0) {
                     Audio_PlayEffect(AUDIO_EFFECT_HIT);
                 } else {
-                    Bullets_SetZap(1);
+                    BulletPool_SetZap(1);
                     M_Bonus((uint16_t)(18 - m_Midboss.two_count));
-                    Items_Add(actor->current, ITEM_BOMB);
-                    Effects_StartShake(12);
+                    ItemPool_Add(actor->current, ITEM_BOMB);
+                    EffectPool_StartShake(12);
                     defeated = true;
                 }
             }
@@ -541,7 +541,7 @@ static RESULT M_UpdateTwo(
             actor->phase_frame = 0;
             actor->velocity.x = 0;
             actor->velocity.y = -16;
-            Sparks_AddCircle(actor->current, 128, 48);
+            SparkPool_AddCircle(actor->current, 128, 48);
             Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
         }
     } else if (actor->phase == 2) {
@@ -552,7 +552,7 @@ static RESULT M_UpdateTwo(
             actor->hp = 0;
         }
         if (frame % 16 == 0) {
-            Sparks_AddCircle(actor->current, 128, 16);
+            SparkPool_AddCircle(actor->current, 128, 16);
         }
     } else {
         Midboss_Reset();
@@ -565,7 +565,7 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
 {
     MIDBOSS_ACTOR *const actor = &m_Midboss.actor;
     const int16_t frame = actor->phase_frame;
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     if (m_Midboss.three_pattern == 0) {
         if (frame == 2) {
             actor->angle = M_Aim(player);
@@ -575,19 +575,19 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             value.count = 32;
             value.speed = 40;
             value.angle = 0;
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
         }
         if (frame % 4 == 0) {
-            value = g_Bullets->template;
+            value = g_BulletPool->template;
             value.group = BULLET_SPREAD;
             value.count = 2;
             value.delta = 12;
             value.speed = 52;
             value.angle = actor->angle;
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
@@ -601,8 +601,8 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             value.count = 32;
             value.speed = 40;
             value.angle = (uint8_t)Random_RingU16();
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, true, player_hit));
             Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
@@ -617,8 +617,8 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             value.speed = 46;
             value.angle = actor->angle;
             actor->angle -= 8;
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
@@ -633,8 +633,8 @@ static RESULT M_ThreePattern(const MATH16_VECTOR player, bool *const player_hit)
             value.speed = 32;
             value.angle = actor->angle;
             value.count = 24;
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, true, player_hit));
             Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             actor->angle += 6;
@@ -651,10 +651,10 @@ static RESULT M_ThreePause(void)
 {
     MIDBOSS_ACTOR *const actor = &m_Midboss.actor;
     if (m_Midboss.three_count < ARRAY_SIZE(m_FlightAngles)) {
-        GATHER_TEMPLATE gather = g_Bullets->gather_template;
+        GATHER_TEMPLATE gather = g_BulletPool->gather_template;
         gather.center = actor->current;
-        Bullets_SetGatherTemplate(&gather);
-        Bullets_AddGatherStack(
+        BulletPool_SetGatherTemplate(&gather);
+        BulletPool_AddGatherStack(
             (uint16_t)Math16_Wrap(actor->phase_frame - 64), 15, 9);
         if (actor->phase_frame == 64) {
             actor->velocity.x = actor->velocity.y = 0;
@@ -675,9 +675,9 @@ static RESULT M_ThreePause(void)
         actor->velocity = Math16_Vector(32, angle);
         m_Midboss.three_count++;
         actor->sprite = 1;
-        GATHER_TEMPLATE gather = g_Bullets->gather_template;
+        GATHER_TEMPLATE gather = g_BulletPool->gather_template;
         gather.ring_points = 8;
-        Bullets_SetGatherTemplate(&gather);
+        BulletPool_SetGatherTemplate(&gather);
     }
     return OK;
 }
@@ -705,11 +705,11 @@ static RESULT M_UpdateThree(
     } else if (actor->phase == 1) {
         M_Move();
         M_Advance();
-        BULLET_TEMPLATE value = g_Bullets->template;
+        BULLET_TEMPLATE value = g_BulletPool->template;
         value.spawn_type = BULLET_PELLET;
         value.origin = actor->current;
         value.origin.y = Math16_Wrap(value.origin.y - 256);
-        Bullets_SetTemplate(&value);
+        BulletPool_SetTemplate(&value);
         if (m_Midboss.three_pattern == 255) {
             MUST(M_ThreePause());
         } else {
@@ -725,15 +725,15 @@ static RESULT M_UpdateThree(
             actor->hp = Math16_Wrap(actor->hp - damage);
             actor->damaged = 1;
             if (actor->hp <= 0) {
-                Bullets_SetZap(1);
+                BulletPool_SetZap(1);
                 M_Bonus((uint16_t)(20 - m_Midboss.three_count));
                 actor->phase = MIDBOSS_EXPLODE;
                 actor->sprite = 4;
                 actor->phase_frame = 0;
                 actor->velocity.x = 0;
-                Sparks_AddCircle(actor->current, 96, 48);
+                SparkPool_AddCircle(actor->current, 96, 48);
                 Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
-                Items_Add(actor->current, ITEM_LIFE);
+                ItemPool_Add(actor->current, ITEM_LIFE);
             }
         }
     } else {
@@ -751,18 +751,18 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
     if (pattern >= 4) {
         return OK;
     }
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     if (frame <= 24) {
         actor->sprite = (uint8_t)(frame / 8);
         if (frame == 24) {
             Audio_PlayEffect(AUDIO_EFFECT_LASER_BEAM);
             if (pattern == 2) {
                 value.angle = actor->current.x < 3072 ? 54 : 86;
-                Bullets_SetTemplate(&value);
+                BulletPool_SetTemplate(&value);
                 m_Midboss.four_aim_toggle++;
             } else if (pattern == 3) {
                 value.angle = 224;
-                Bullets_SetTemplate(&value);
+                BulletPool_SetTemplate(&value);
             }
         }
         return OK;
@@ -775,15 +775,15 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                 value.delta = 6;
                 value.speed = (uint8_t)(Random_RingU16() % 24 + 32);
                 value.angle = (uint8_t)(Random_RingU16() % 96 - 48);
-                Bullets_SetTemplate(&value);
-                Bullets_TuneTemplate();
+                BulletPool_SetTemplate(&value);
+                BulletPool_TuneTemplate();
                 MUST(M_Fire(player, false, false, player_hit));
-                value = g_Bullets->template;
+                value = g_BulletPool->template;
                 value.spawn_type = BULLET_SPRITE;
                 value.pattern = 58;
                 value.speed = (uint8_t)(Random_RingU16() % 24 + 32);
                 value.angle = (uint8_t)(Random_RingU16() % 96 - 48);
-                Bullets_SetTemplate(&value);
+                BulletPool_SetTemplate(&value);
                 MUST(M_Fire(player, false, false, player_hit));
                 Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
@@ -801,8 +801,8 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                 value.delta = (uint8_t)((Random_RingU16() & 7) + 10);
                 value.speed = 50;
                 value.angle = 0;
-                Bullets_SetTemplate(&value);
-                Bullets_TuneTemplate();
+                BulletPool_SetTemplate(&value);
+                BulletPool_TuneTemplate();
                 MUST(M_Fire(player, false, true, player_hit));
             }
             const uint8_t mod32 = (uint16_t)(frame - 25) & 31;
@@ -810,14 +810,14 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                 actor->angle = M_Aim(player);
             }
             if ((mod32 & 3) == 0) {
-                value = g_Bullets->template;
+                value = g_BulletPool->template;
                 value.spawn_type = BULLET_SPRITE;
                 value.group = BULLET_SINGLE;
                 value.pattern = 92;
                 value.speed = (uint8_t)(mod32 * 3 + 40);
                 value.angle = actor->angle;
-                Bullets_SetTemplate(&value);
-                Bullets_TuneTemplate();
+                BulletPool_SetTemplate(&value);
+                BulletPool_TuneTemplate();
                 MUST(M_Fire(player, false, true, player_hit));
                 Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
@@ -835,26 +835,26 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
                     ? M_Aim(player)
                     : (uint8_t)(value.angle - 8);
                 const uint8_t previous_angle = value.angle;
-                Bullets_SetTemplate(&value);
+                BulletPool_SetTemplate(&value);
                 Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 value.spawn_type = BULLET_SPRITE;
                 value.pattern = 58;
-                Bullets_SetTemplate(&value);
-                Bullets_TuneTemplate();
-                value = g_Bullets->template;
+                BulletPool_SetTemplate(&value);
+                BulletPool_TuneTemplate();
+                value = g_BulletPool->template;
                 value.speed = 16;
                 value.count = 12;
                 value.delta = 7;
-                Bullets_SetTemplate(&value);
+                BulletPool_SetTemplate(&value);
                 MUST(M_Fire(player, false, true, player_hit));
-                value = g_Bullets->template;
+                value = g_BulletPool->template;
                 value.angle = (uint8_t)((actor->current.x > 3072 ? -96 : 96)
                                         - value.angle);
-                Bullets_SetTemplate(&value);
+                BulletPool_SetTemplate(&value);
                 MUST(M_Fire(player, false, true, player_hit));
-                value = g_Bullets->template;
+                value = g_BulletPool->template;
                 value.angle = previous_angle;
-                Bullets_SetTemplate(&value);
+                BulletPool_SetTemplate(&value);
             }
         } else if (frame < 160) {
             actor->sprite = (uint8_t)((165 - frame) / 8);
@@ -871,17 +871,17 @@ static RESULT M_FourPattern(const MATH16_VECTOR player, bool *const player_hit)
             if (actor->current.x < 3072) {
                 value.angle = (uint8_t)(128 - value.angle);
             }
-            Bullets_SetTemplate(&value);
-            Bullets_TuneTemplate();
+            BulletPool_SetTemplate(&value);
+            BulletPool_TuneTemplate();
             MUST(M_Fire(player, false, false, player_hit));
-            value = g_Bullets->template;
+            value = g_BulletPool->template;
             if (actor->current.x < 3072) {
                 value.angle = (uint8_t)(128 - value.angle);
             }
-            Bullets_SetTemplate(&value);
+            BulletPool_SetTemplate(&value);
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             value.angle += 6;
-            Bullets_SetTemplate(&value);
+            BulletPool_SetTemplate(&value);
         }
     } else if (frame < 152) {
         actor->sprite = (uint8_t)((159 - frame) / 8);
@@ -932,11 +932,11 @@ static RESULT M_UpdateFour(
     } else if (actor->phase == 1) {
         M_Move();
         M_Advance();
-        BULLET_TEMPLATE value = g_Bullets->template;
+        BULLET_TEMPLATE value = g_BulletPool->template;
         value.spawn_type = BULLET_PELLET;
         value.origin = actor->current;
         value.origin.y = Math16_Wrap(value.origin.y - 256);
-        Bullets_SetTemplate(&value);
+        BulletPool_SetTemplate(&value);
         if (m_Midboss.four_pattern == 255) {
             M_FourPause();
         } else {
@@ -952,16 +952,16 @@ static RESULT M_UpdateFour(
             actor->hp = Math16_Wrap(actor->hp - damage);
             actor->damaged = 1;
             if (actor->hp <= 0) {
-                Bullets_SetZap(1);
+                BulletPool_SetZap(1);
                 M_Bonus((uint16_t)(30 - m_Midboss.four_count));
-                Effects_StartShake(12);
+                EffectPool_StartShake(12);
                 actor->phase = MIDBOSS_EXPLODE;
                 actor->sprite = 4;
                 actor->phase_frame = 0;
                 actor->velocity.x = 0;
-                Sparks_AddCircle(actor->current, 96, 48);
+                SparkPool_AddCircle(actor->current, 96, 48);
                 Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
-                Items_Add(
+                ItemPool_Add(
                     actor->current,
                     actor->start_frame == 2800 ? ITEM_BOMB : ITEM_LIFE);
             }
@@ -1027,7 +1027,7 @@ static RESULT M_ExtraRing(
     if (frame % 16 != 0) {
         return OK;
     }
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     if (cloud) {
         value.spawn_type = BULLET_CLOUD_BACKWARDS;
         value.pattern = 57;
@@ -1040,19 +1040,19 @@ static RESULT M_ExtraRing(
         : dual //
             ? 32
             : 48;
-    Bullets_SetTemplate(&value);
-    Bullets_TuneTemplate();
+    BulletPool_SetTemplate(&value);
+    BulletPool_TuneTemplate();
     MUST(M_Fire(player, false, false, player_hit));
     if (cloud) {
         Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     } else if (dual) {
-        value = g_Bullets->template;
+        value = g_BulletPool->template;
         value.group = BULLET_RING;
         value.count = 16;
         value.angle = (uint8_t)Random_RingU16();
         value.speed = 48;
-        Bullets_SetTemplate(&value);
-        Bullets_TuneTemplate();
+        BulletPool_SetTemplate(&value);
+        BulletPool_TuneTemplate();
         MUST(M_Fire(player, false, false, player_hit));
     }
     return OK;
@@ -1064,7 +1064,7 @@ static RESULT M_ExtraBounce(
     if (frame % 16 != 0) {
         return OK;
     }
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     value.spawn_type = BULLET_SPRITE;
     value.special_motion = BULLET_BOUNCE_X_TOP;
     value.group = BULLET_SPREAD;
@@ -1073,9 +1073,9 @@ static RESULT M_ExtraBounce(
     value.pattern = 59;
     value.speed = 32;
     value.angle = (uint8_t)((Random_RingU16() & 15) + 184);
-    Bullets_SetTemplate(&value);
-    Bullets_TuneTemplate();
-    Bullets_SetSpecialControl(2);
+    BulletPool_SetTemplate(&value);
+    BulletPool_TuneTemplate();
+    BulletPool_SetSpecialControl(2);
     MUST(M_Fire(player, true, false, player_hit));
     Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     return OK;
@@ -1090,7 +1090,7 @@ static RESULT M_ExtraEvents(const MATH16_VECTOR player, bool *const player_hit)
     case 266:
     case 274:
         Audio_PlayEffect(AUDIO_EFFECT_BLAST);
-        Items_Add(actor->current, ITEM_DREAM);
+        ItemPool_Add(actor->current, ITEM_DREAM);
         break;
     case 290:
     case 298:
@@ -1105,14 +1105,14 @@ static RESULT M_ExtraEvents(const MATH16_VECTOR player, bool *const player_hit)
     case 506:
     case 514: {
         Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-        BULLET_TEMPLATE value = g_Bullets->template;
+        BULLET_TEMPLATE value = g_BulletPool->template;
         value.group = BULLET_SPREAD_AIMED;
         value.count = 5;
         value.delta = 6;
         value.angle = 0;
         value.speed = 64;
-        Bullets_SetTemplate(&value);
-        Bullets_TuneTemplate();
+        BulletPool_SetTemplate(&value);
+        BulletPool_TuneTemplate();
         MUST(M_Fire(player, false, false, player_hit));
         break;
     }
@@ -1121,11 +1121,11 @@ static RESULT M_ExtraEvents(const MATH16_VECTOR player, bool *const player_hit)
     case 366:
     case 374:
         Audio_PlayEffect(AUDIO_EFFECT_BLAST);
-        Items_Add(actor->current, ITEM_BIG_POWER);
+        ItemPool_Add(actor->current, ITEM_BIG_POWER);
         break;
     case 450:
         Audio_PlayEffect(AUDIO_EFFECT_BLAST);
-        Items_Add(actor->current, ITEM_LIFE);
+        ItemPool_Add(actor->current, ITEM_LIFE);
         break;
     }
     return OK;
@@ -1135,10 +1135,10 @@ static RESULT M_UpdateExtra(
     const MATH16_VECTOR player, const uint16_t frame, bool *const player_hit)
 {
     MIDBOSS_ACTOR *const actor = &m_Midboss.actor;
-    BULLET_TEMPLATE value = g_Bullets->template;
+    BULLET_TEMPLATE value = g_BulletPool->template;
     value.origin = actor->current;
     value.spawn_type = BULLET_PELLET;
-    Bullets_SetTemplate(&value);
+    BulletPool_SetTemplate(&value);
     if (actor->phase <= 2) {
         M_ExtraOrbit();
         M_Advance();

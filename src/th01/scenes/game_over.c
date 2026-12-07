@@ -8,13 +8,13 @@
 #include "th01/extend.h"
 #include "th01/gameplay.h"
 #include "th01/input.h"
-#include "th01/items.h"
+#include "th01/item_pool.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 #include "th01/wait.h"
 
@@ -77,7 +77,7 @@ static void M_BeginContinue(void)
     Session_Continue(g_Score->value);
     // Restores the resident's lives; the live count stays until the re-exec.
     Session_ResetResidentLives();
-    Pellets_SpeedLower(-2, -5);
+    PelletPool_SpeedLower(-2, -5);
     m_GameOver.continue_frame = 0;
     m_GameOver.locked = g_Session->settings.fix_debouncing;
     m_GameOver.phase = M_CONTINUE;
@@ -188,8 +188,8 @@ static bool M_Step(void)
         }
         Video_SetScroll(0);
         Player_SetBombs(1);
-        Shots_EraseAndReset();
-        Pellets_EraseAndResetMoving();
+        ShotPool_EraseAndReset();
+        PelletPool_EraseAndResetMoving();
         Extend_Reset(0);
         Gameplay_SyncSession();
         m_GameOver.phase = M_SCORING;
@@ -210,7 +210,7 @@ static bool M_Step(void)
 
 static RESULT M_Begin(const SCENE from)
 {
-    Items_Reset();
+    ItemPool_Reset();
     Orb_Put(Gameplay_StageSprites(), g_Orb->left, g_Orb->top, 0);
     const int16_t image = Random_U15() % 8 == 0 ? 23 : 22;
     Sprite_PtnPut(

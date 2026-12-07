@@ -2,8 +2,8 @@
 
 #include "th01/audio.h"
 #include "th01/hud.h"
-#include "th01/pellets.h"
-#include "th01/shots.h"
+#include "th01/pellet_pool.h"
+#include "th01/shot_pool.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -97,7 +97,7 @@ static void M_Repel(const int16_t friction)
 
 static void M_Shoot(const int16_t offset)
 {
-    Shots_Add(Math16_Wrap(m_Player.left + 8 + offset), PLAYER_TOP);
+    ShotPool_Add(Math16_Wrap(m_Player.left + 8 + offset), PLAYER_TOP);
 }
 
 static int16_t M_DashImage(const int16_t base)
@@ -597,7 +597,7 @@ bool Player_BeginUpdate(
         && m_Player.remaining_bombs != 0) {
         m_Player.bomb_flag = PLAYER_BOMB_START;
         Input_Consume(INPUT_PRESS_BOMB);
-        Pellets_SpeedRaise(1);
+        PelletPool_SpeedRaise(1);
     } else if (m_Player.mode == PLAYER_MODE_REGULAR) {
         M_RegularMode(sprites);
     } else if (m_Player.mode == PLAYER_MODE_SHOOT) {

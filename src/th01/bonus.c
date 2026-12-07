@@ -4,7 +4,7 @@
 #include "th01/audio.h"
 #include "th01/display/draw.h"
 #include "th01/extend.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/stage.h"
@@ -487,8 +487,8 @@ bool Bonus_BeginTotal(
     m_Total.phase = BONUS_TOTAL_INITIAL_WAIT;
     m_Total.stage_number = stage_number;
     m_Total.last_tick = host_tick;
-    Shots_EraseAndReset();
-    Pellets_EraseAndResetMoving();
+    ShotPool_EraseAndReset();
+    PelletPool_EraseAndResetMoving();
     return Bonus_ResumeTotal(assets, raw, host_tick);
 }
 

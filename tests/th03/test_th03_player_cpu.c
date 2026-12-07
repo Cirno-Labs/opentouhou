@@ -2,8 +2,8 @@
 #include "tests/test.h"
 #include "th03/bomb.h"
 #include "th03/collision.h"
-#include "th03/effects.h"
-#include "th03/enemies.h"
+#include "th03/effect_pool.h"
+#include "th03/enemy_pool.h"
 #include "th03/input.h"
 #include "th03/player.h"
 
@@ -27,9 +27,9 @@ static void M_Begin(const uint16_t safety)
     const uint8_t characters[2] = { 0, 0 };
     Player_Init(characters);
     Bomb_Init(characters);
-    Effects_Init();
+    EffectPool_Init();
     Collision_Init();
-    CHECK(Result_Ignore(Enemies_Begin(&m_Empty)));
+    CHECK(Result_Ignore(EnemyPool_Begin(&m_Empty)));
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { safety, safety });
@@ -125,16 +125,16 @@ TEST(defensive_retries_restore_position_and_keep_the_shared_target_marker)
     const MATH16_VECTOR boss = { 3000, 2000 };
     const PLAYER_INPUT input = { .result_frame = 28, .palette_tone = 100 };
     M_Begin(1000);
-    Enemies_SelectTarget(0, &boss);
+    EnemyPool_SelectTarget(0, &boss);
     Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 80, 80);
     CHECK_EQ_INT(M_Control(0, &input), GAME_KEY_SHOT);
     CHECK(Bomb_IsActive(0));
-    CHECK_EQ_INT(Enemies_TakeFormation(), 0);
+    CHECK_EQ_INT(EnemyPool_TakeFormation(), 0);
     CHECK_EQ_INT(fake_Random.cursor, 173);
     M_CheckCenter(0, 2304, 5376);
     M_Begin(1000);
     M_Charge(0, 1056);
-    Enemies_SelectTarget(0, &boss);
+    EnemyPool_SelectTarget(0, &boss);
     Collision_MarkRectangle(0, (MATH16_VECTOR) { 2304, 5376 }, 80, 80);
     CHECK_EQ_INT(M_Control(0, &input), 0);
     CHECK(!Bomb_IsActive(0));
@@ -178,23 +178,23 @@ TEST(enemy_target_skips_unspawned_and_outside_enemies_then_prefers_index_zero)
         };
     }
     M_Begin(1000);
-    CHECK(Result_Ignore(Enemies_Begin(&formations)));
+    CHECK(Result_Ignore(EnemyPool_Begin(&formations)));
     Random_Seed(0x12345678);
-    Enemies_BeginRound(false);
-    Enemies_UpdateFormations(0, false);
+    EnemyPool_BeginRound(false);
+    EnemyPool_UpdateFormations(0, false);
     const MATH16_VECTOR centers[2] = { { 2304, 5376 }, { 2304, 5376 } };
-    Enemies_UpdateScripts(centers);
-    MATH16_VECTOR target = Enemies_SelectTarget(0, nullptr);
+    EnemyPool_UpdateScripts(centers);
+    MATH16_VECTOR target = EnemyPool_SelectTarget(0, nullptr);
     CHECK_EQ_INT(target.x, 2304);
     CHECK_EQ_INT(target.y, 2272);
-    CHECK_EQ_INT(Enemies_TakeFormation(), 2);
+    CHECK_EQ_INT(EnemyPool_TakeFormation(), 2);
     for (size_t i = 0; i < 4; i++) {
-        Enemies_UpdateScripts(centers);
+        EnemyPool_UpdateScripts(centers);
     }
-    target = Enemies_SelectTarget(1, nullptr);
+    target = EnemyPool_SelectTarget(1, nullptr);
     CHECK_EQ_INT(target.x, 3328);
     CHECK_EQ_INT(target.y, 2784);
-    CHECK_EQ_INT(Enemies_TakeFormation(), 0);
+    CHECK_EQ_INT(EnemyPool_TakeFormation(), 0);
 }
 
 TEST(clipped_enemy_aim_keeps_its_marker_while_an_empty_pool_uses_none)
@@ -203,8 +203,8 @@ TEST(clipped_enemy_aim_keeps_its_marker_while_an_empty_pool_uses_none)
         16, 36, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 3, 64, 0,
     };
     M_Begin(1000);
-    MATH16_VECTOR target = Enemies_SelectTarget(0, nullptr);
-    CHECK_EQ_INT(Enemies_TakeFormation(), 255);
+    MATH16_VECTOR target = EnemyPool_SelectTarget(0, nullptr);
+    CHECK_EQ_INT(EnemyPool_TakeFormation(), 255);
     CHECK_EQ_INT(target.x, 2304);
     CHECK_EQ_INT(target.y, 4800);
     FORMATIONS formations = m_Empty;
@@ -212,14 +212,14 @@ TEST(clipped_enemy_aim_keeps_its_marker_while_an_empty_pool_uses_none)
         formations.items[i].scripts[0] =
             (ENEMY_SCRIPT) { script, sizeof(script) };
     }
-    CHECK(Result_Ignore(Enemies_Begin(&formations)));
+    CHECK(Result_Ignore(EnemyPool_Begin(&formations)));
     Random_Seed(0x12345678);
-    Enemies_BeginRound(false);
-    Enemies_UpdateFormations(0, false);
+    EnemyPool_BeginRound(false);
+    EnemyPool_UpdateFormations(0, false);
     const MATH16_VECTOR centers[2] = { { 2304, 5376 }, { 2304, 5376 } };
-    Enemies_UpdateScripts(centers);
-    target = Enemies_SelectTarget(0, nullptr);
+    EnemyPool_UpdateScripts(centers);
+    target = EnemyPool_SelectTarget(0, nullptr);
     CHECK_EQ_INT(target.x, 2304);
     CHECK_EQ_INT(target.y, 4800);
-    CHECK_EQ_INT(Enemies_TakeFormation(), 0);
+    CHECK_EQ_INT(EnemyPool_TakeFormation(), 0);
 }

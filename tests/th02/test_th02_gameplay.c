@@ -20,7 +20,7 @@
 #include "th02/player.h"
 #include "th02/playfield.h"
 #include "th02/session.h"
-#include "th02/shots.h"
+#include "th02/shot_pool.h"
 #include "th02/stage.h"
 #include "th02/wait.h"
 
@@ -175,7 +175,7 @@ TEST(stage_entry_keeps_cached_images_alive_through_wait_and_page_swaps)
     CHECK_EQ_INT(g_Player->current.x, 213);
     CHECK_EQ_INT(g_Video->pages[1][32], 12);
     CHECK_EQ_INT(g_Video->pages[0][416], 11);
-    CHECK_EQ_INT(g_Shots->slots[0].state, ENTITY_ACTIVE);
+    CHECK_EQ_INT(g_ShotPool->slots[0].state, ENTITY_ACTIVE);
     for (size_t frame = 0; frame < 32; frame++) {
         Wait_VSync();
         CHECK_EQ_INT(Gameplay_Update(&input).result, GAMEPLAY_RUNNING);

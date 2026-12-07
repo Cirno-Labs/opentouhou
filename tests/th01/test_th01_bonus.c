@@ -9,11 +9,11 @@
 #include "th01/hud.h"
 #include "th01/input.h"
 #include "th01/orb.h"
-#include "th01/pellets.h"
+#include "th01/pellet_pool.h"
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
-#include "th01/shots.h"
+#include "th01/shot_pool.h"
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/stage_timer.h"
@@ -69,7 +69,7 @@ static void M_MaximumCombo(const ALLOCATOR *const a, const int32_t count)
         Stage_HitTestCards();
     }
     StageObjects_Clear();
-    Items_Init();
+    ItemPool_Init();
     CHECK_EQ_INT(g_Score->maximum_combo, count);
 }
 
@@ -216,7 +216,7 @@ TEST(stage_box_exact_rows_score_hud_extend_and_release_wait)
     CHECK_EQ_INT(g_Score->value, 410000);
     CHECK_EQ_INT(g_Session->bonus_per_stage[3], 17000);
     CHECK_EQ_INT(g_Session->high_score, 410000);
-    CHECK_EQ_INT(g_Pellets->speed, 1);
+    CHECK_EQ_INT(g_PelletPool->speed, 1);
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 41), 0);
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 319), 0);
     CHECK_EQ_INT(Th01Test_Pixel(1, 32, 40), 6);
@@ -312,16 +312,16 @@ TEST(total_resets_transfers_animates_awards_and_records_continues)
     Player_SetBombs(3);
     Input_DisableBomb(123);
     TestSession_Edit()->continues_total = 65539;
-    CHECK(Shots_Add(100, 100));
-    Pellets_AddGroup(DIFFICULTY_NORMAL, 100, 100, PELLET_GROUP_SINGLE, 48);
+    CHECK(ShotPool_Add(100, 100));
+    PelletPool_AddGroup(DIFFICULTY_NORMAL, 100, 100, PELLET_GROUP_SINGLE, 48);
     memset(g_Video->pages[0], 5, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     Wait_BeginApplication();
     INPUT_SAMPLE raw = {};
     CHECK(!Bonus_BeginTotal(&f.assets, 5, &raw, 0));
-    CHECK(!g_Shots->slots[0].moving);
+    CHECK(!g_ShotPool->slots[0].moving);
     for (int32_t i = 0; i < PELLETS_COUNT; i++) {
-        CHECK(!g_Pellets->slots[i].moving);
+        CHECK(!g_PelletPool->slots[i].moving);
     }
     CHECK_EQ_INT(Th01Test_Pixel(1, 0, 0), 6);
     M_Ready(50);
