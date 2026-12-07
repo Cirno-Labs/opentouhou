@@ -189,7 +189,7 @@ static void M_Round(const bool retry)
     m_Gameplay.quit_requested = false;
     memset(m_Gameplay.damage_all, 0, sizeof(m_Gameplay.damage_all));
     memset(m_Gameplay.shift, 0, sizeof(m_Gameplay.shift));
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Bullets_BeginRound();
     Combat_BeginRound();
     Extra_BeginRound();
@@ -501,7 +501,7 @@ static void M_Advance(void)
             m_Gameplay.speed++;
         }
         if (m_Gameplay.counters.result_frame % 1024 == 0) {
-            Random_FillBackward();
+            Random_Fill(RANDOM_FILL_BACKWARD);
             Player_AdvanceDamage();
         }
         if (m_Gameplay.counters.result_frame < 2000) {

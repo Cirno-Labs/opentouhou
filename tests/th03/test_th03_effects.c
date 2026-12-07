@@ -78,7 +78,7 @@ TEST(quads_consume_one_angle_and_rotate_on_each_actual_draw)
     M_Begin(&arena);
     Random_Reset();
     Random_Seed(0x12345678);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     const uint8_t cursor = g_Random->cursor;
     Effects_AddRotatingQuad(0, (MATH16_VECTOR) { 2304, 3200 }, 0);
     CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + 1));
@@ -92,7 +92,7 @@ TEST(quads_consume_one_angle_and_rotate_on_each_actual_draw)
     Effects_Init();
     Random_Reset();
     Random_Seed(0x12345678);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Effects_AddRotatingQuad(0, (MATH16_VECTOR) { 2304, 3200 }, 0);
     for (size_t i = 0; i < 8; i++) {
         Effects_UpdateHits();

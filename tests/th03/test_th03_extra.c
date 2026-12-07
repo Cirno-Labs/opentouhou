@@ -26,7 +26,7 @@ static void M_Begin(const uint8_t character)
     Bullets_Init();
     Random_Reset();
     Random_Seed(0x12345678);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.frame.speed = 64;
     m_Input.bullet_speed = 8;

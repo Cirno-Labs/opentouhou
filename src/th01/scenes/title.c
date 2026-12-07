@@ -259,8 +259,8 @@ const MENU_STRATEGY g_TitleMenu = {
     .right = GAME_KEY_RIGHT,
     .confirm = GAME_KEY_OK | GAME_KEY_SHOT,
     .cancel = GAME_KEY_CANCEL,
-    .press = true,
-    .press_apart = MENU_PAGE_MAIN,
+    .edge_keys = true,
+    .edge_apart_page = MENU_PAGE_MAIN,
 };
 
 const SCENE_STRATEGY g_SceneTitle = {

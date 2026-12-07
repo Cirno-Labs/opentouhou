@@ -22,7 +22,7 @@ static void M_Begin(const uint8_t character)
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     const SETTINGS settings = {};
     Session_Init(&settings);
     FakeAudio_Reset();

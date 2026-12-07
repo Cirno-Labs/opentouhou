@@ -426,7 +426,7 @@ TEST(yuuka_background_advances_at_draw_and_retains_stage_lifetimes)
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(4);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Palette_Init(Video_SetDac);
     Palette_SetColor(0, 17, 29, 41);
@@ -525,7 +525,7 @@ TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
     M_Begin();
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Palette_Init(Video_SetDac);
     bool changed = false;
@@ -560,7 +560,7 @@ TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
     M_Begin();
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Palette_Init(Video_SetDac);
     changed = false;

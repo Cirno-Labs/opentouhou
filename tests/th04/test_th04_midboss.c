@@ -229,7 +229,7 @@ static void M_Prepare(const STAGE stage)
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Midboss_Begin();
     Midboss_Reset();

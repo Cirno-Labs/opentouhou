@@ -30,17 +30,12 @@ uint16_t Random_U15(void)
     return MasterRng_Next(&fake_Random.seed);
 }
 
-void Random_Fill(void)
+void Random_Fill(const RANDOM_FILL_ORDER order)
 {
     for (size_t i = 0; i < RANDOM_RING_SIZE; i++) {
-        fake_Random.ring[i] = (uint8_t)Random_U15();
-    }
-}
-
-void Random_FillBackward(void)
-{
-    for (size_t i = RANDOM_RING_SIZE; i-- > 0;) {
-        fake_Random.ring[i] = (uint8_t)Random_U15();
+        const size_t at =
+            order == RANDOM_FILL_FORWARD ? i : RANDOM_RING_SIZE - 1 - i;
+        fake_Random.ring[at] = (uint8_t)Random_U15();
     }
 }
 

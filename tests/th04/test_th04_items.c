@@ -173,7 +173,7 @@ static void M_Begin(void)
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Items_Begin(&m_Patterns);
     Items_StartStage();

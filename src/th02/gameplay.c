@@ -453,7 +453,7 @@ static void M_BeginStage(
     Bullets_BeginStage(session->difficulty);
     Audio_ResetEffects();
     Boss_BeginStage();
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     Palette_SetTone(100);
     Stage_Begin(
         &m_Gameplay.assets.titles, session->stage, session->demo_num != 0,

@@ -49,7 +49,7 @@ static void M_Begin(void)
     M_ClearCalls();
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Sparks_Begin();
     Sparks_SeedAngles();
@@ -68,7 +68,7 @@ TEST(initialization_consumes_direct_rng_without_changing_the_shared_ring)
     M_ClearCalls();
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     const RANDOM_STATE before = *g_Random;
     Sparks_Begin();
