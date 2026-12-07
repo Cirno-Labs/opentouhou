@@ -2,7 +2,7 @@
 
 #include "core/input.h"
 
-#define GAME_INPUT_BOMB_WINDOW 20
+#define INPUT_BOMB_WINDOW 20
 
 typedef struct {
     bool up;
@@ -24,11 +24,11 @@ typedef struct {
 extern const INPUT_SCHEMA g_InputSchema;
 
 typedef enum {
-    GAME_INPUT_NONE = 0,
-    GAME_INPUT_RIGHT = 1,
-    GAME_INPUT_LEFT = 2,
-    GAME_INPUT_BOTH = 3,
-} GAME_INPUT_HORIZONTAL;
+    INPUT_NONE = 0,
+    INPUT_RIGHT = 1,
+    INPUT_LEFT = 2,
+    INPUT_BOTH = 3,
+} INPUT_HORIZONTAL;
 
 typedef struct {
     INPUT_SAMPLE previous;
@@ -45,20 +45,20 @@ typedef struct {
     bool bomb;
     bool memory_enter;
     bool memory_leave;
-} GAME_INPUT;
+} INPUT_FRAME;
 
-extern const GAME_INPUT *const g_Input;
+extern const INPUT_FRAME *const g_Input;
 
 typedef enum {
-    GAME_INPUT_PRESS_UP,
-    GAME_INPUT_PRESS_DOWN,
-    GAME_INPUT_PRESS_HORIZONTAL,
-    GAME_INPUT_PRESS_SHOT,
-    GAME_INPUT_PRESS_STRIKE,
-    GAME_INPUT_PRESS_OK,
-    GAME_INPUT_PRESS_PAUSE,
-    GAME_INPUT_PRESS_BOMB,
-} GAME_INPUT_PRESS;
+    INPUT_PRESS_UP,
+    INPUT_PRESS_DOWN,
+    INPUT_PRESS_HORIZONTAL,
+    INPUT_PRESS_SHOT,
+    INPUT_PRESS_STRIKE,
+    INPUT_PRESS_OK,
+    INPUT_PRESS_PAUSE,
+    INPUT_PRESS_BOMB,
+} INPUT_PRESS;
 
 typedef enum {
     GAME_KEY_UP = 0x0001,
@@ -96,7 +96,7 @@ void Input_ResetMenu(void);
 
 // Clears the flag of one press after it took effect. The flag is set again
 // only when its physical source changes.
-void Input_Consume(GAME_INPUT_PRESS press);
+void Input_Consume(INPUT_PRESS press);
 
 // Sets shot and ok as held, so that a wait for both ends when either key
 // changes.

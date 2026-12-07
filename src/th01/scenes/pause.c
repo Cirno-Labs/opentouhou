@@ -63,12 +63,11 @@ static bool M_Poll(const bool quit)
                 M_Quit();
                 return false;
             }
-            if (g_Input->horizontal == GAME_INPUT_LEFT
-                || g_Input->horizontal == GAME_INPUT_RIGHT) {
+            if (g_Input->horizontal == INPUT_LEFT
+                || g_Input->horizontal == INPUT_RIGHT) {
                 const int32_t left = quit ? 224 : 256;
                 const int32_t second = quit ? 336 : 320;
-                const bool select_second =
-                    g_Input->horizontal == GAME_INPUT_RIGHT;
+                const bool select_second = g_Input->horizontal == INPUT_RIGHT;
                 Sprite_Restore16(
                     (int16_t)(select_second ? left : second), 144, 16, 16);
                 Gameplay_Draw(

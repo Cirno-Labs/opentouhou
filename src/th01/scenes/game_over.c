@@ -135,7 +135,7 @@ static bool M_ContinueDelay(void)
             return false;
         }
         Player_ClearHit();
-        Input_Consume(GAME_INPUT_PRESS_PAUSE);
+        Input_Consume(INPUT_PRESS_PAUSE);
         Audio_StopSong();
         Gameplay_Quit();
         Scene_Notify(SCENE_EVENT_DONE);
@@ -143,7 +143,7 @@ static bool M_ContinueDelay(void)
     }
     if (m_GameOver.continue_frame > 3000 || g_Input->paused) {
         Player_ClearHit();
-        Input_Consume(GAME_INPUT_PRESS_PAUSE);
+        Input_Consume(INPUT_PRESS_PAUSE);
         if (m_GameOver.continue_frame > 3000) {
             Audio_StopSong();
         }
