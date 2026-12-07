@@ -69,7 +69,7 @@ void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets)
 RESULT MusicRoom_Update(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     CHECK(m_Active);
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     FAIL_IF(m_FailUpdate, "Synthetic music_room update failure");
     *complete = m_Complete;
     return OK;

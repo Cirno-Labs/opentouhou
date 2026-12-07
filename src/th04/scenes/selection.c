@@ -225,7 +225,7 @@ static void M_Actions(void)
 
 static void M_Poll(const INPUT_SAMPLE *const sample)
 {
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     m_Selection.keys = g_Input->actions;
     if (m_Selection.previous != 0) {
         if (m_Selection.keys == 0) {

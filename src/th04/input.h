@@ -1,7 +1,8 @@
 #pragma once
 
 // Samples native actions without normalizing opposite directions or keypad
-// diagonals. Reset clears the latch; accumulation replaces only focus.
+// diagonals. Keeping a sample replaces the latch; accumulation replaces only
+// focus.
 
 #include "core/input/schema.h"
 
@@ -53,7 +54,8 @@ typedef struct {
 
 extern const INPUT_SCHEMA g_InputSchema;
 
-// Holds the latch as Input_Reset, Input_Accumulate and Input_Set left it.
+// Holds the latch as Input_Keep, Input_KeepSample and Input_Accumulate left
+// it.
 extern const INPUT_FRAME *const g_Input;
 
 // Holds the sample that the current tick runs with.
@@ -66,11 +68,14 @@ uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 // g_InputSample.
 void Input_Store(const INPUT_SAMPLE *sample);
 
-void Input_Reset(const INPUT_SAMPLE *sample);
-void Input_Accumulate(const INPUT_SAMPLE *sample);
-
 // Replaces the latch with frame, as a demo does.
-void Input_Set(INPUT_FRAME frame);
+void Input_Keep(const INPUT_FRAME *frame);
+
+// Replaces the latch with the sample's keys and focus.
+void Input_KeepSample(const INPUT_SAMPLE *sample);
+
+// Adds the sample's keys to the latch and replaces its focus.
+void Input_Accumulate(const INPUT_SAMPLE *sample);
 
 // Clears the latch. Each original executable has fresh key_det/shiftkey
 // BSS: pushed calls share the latch, and only a process replacement

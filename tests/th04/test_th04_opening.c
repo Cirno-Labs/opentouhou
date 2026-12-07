@@ -405,7 +405,7 @@ TEST(foreign_return_uses_shared_latch_and_completes_the_suffix_once)
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_OK | GAME_KEY_CANCEL);
     CHECK_EQ_INT(f.session->seed, before + 1);
     const INPUT_SAMPLE released = {};
-    Input_Reset(&released);
+    Input_KeepSample(&released);
     M_Return();
     CHECK_EQ_INT(M_Update(GAME_KEY_CANCEL).action, OPENING_NONE);
     CHECK_EQ_INT(g_Input->actions, 0);
@@ -434,7 +434,7 @@ TEST(scores_return_cancel_waits_one_count_before_quitting)
     CHECK_EQ_INT(M_Press(&f, GAME_KEY_OK).action, OPENING_SCORES);
     const uint32_t seed = f.session->seed;
     const INPUT_SAMPLE cancel = { .cancel = true };
-    Input_Reset(&cancel);
+    Input_KeepSample(&cancel);
     M_Return();
     CHECK(!M_Update(0).quit);
     CHECK_EQ_INT(f.session->seed, seed + 1);
@@ -584,7 +584,7 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
     static const SCENE froms[] = { SCENE_GAMEPLAY, SCENE_NONE, SCENE_NONE };
     static const SCENE nexts[] = { SCENE_GAMEPLAY, SCENE_GAMEPLAY, SCENE_NONE };
     for (unsigned variant = 0; variant < 3; variant++) {
-        Input_Set((INPUT_FRAME) {
+        Input_Keep(&(INPUT_FRAME) {
             .actions = GAME_KEY_OK,
             .focus = true,
         });

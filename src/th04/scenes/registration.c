@@ -229,7 +229,7 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
         }
         m_Registration.repeat = 0;
     }
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     Wait_Delay(&m_Registration.wait, 1);
     return OK;
 }
@@ -302,7 +302,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                     }
                 }
                 M_Alphabet(TEXT_GREEN | TEXT_REVERSE);
-                Input_Reset(sample);
+                Input_KeepSample(sample);
                 m_Registration.input_lock = 1;
                 m_Registration.phase = REGISTRATION_EDIT;
             }
@@ -315,7 +315,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case REGISTRATION_RELEASE_POLL:
         case REGISTRATION_PRESS_POLL:
-            Input_Reset(sample);
+            Input_KeepSample(sample);
             m_Registration.phase =
                 m_Registration.phase == REGISTRATION_RELEASE_POLL
                 ? REGISTRATION_RELEASE_SENSE

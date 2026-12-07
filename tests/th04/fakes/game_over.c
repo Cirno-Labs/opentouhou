@@ -42,7 +42,7 @@ void FakeGameOver_Complete(
     if (result == GAME_OVER_SCORE) {
         Session_PrepareScore();
     }
-    Input_Set(input);
+    Input_Keep(&input);
 }
 
 bool FakeGameOver_IsActive(void)

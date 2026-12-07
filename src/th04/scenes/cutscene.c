@@ -128,7 +128,7 @@ static void M_BoxMask(const uint8_t mask)
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const CUT_PHASE phase)
 {
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     Wait_Delay(&m_Cutscene.wait, 1);
     m_Cutscene.phase = phase;
 }
@@ -229,7 +229,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     FAIL_IF(
         m_Cutscene.cursor >= m_Cutscene.script->commands.count,
         "Cutscene ended without a stop command");
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     m_Cutscene.fast_forward = (g_Input->actions & GAME_KEY_CANCEL) != 0;
     m_Cutscene.command =
         &m_Cutscene.script->commands.items[m_Cutscene.cursor++];

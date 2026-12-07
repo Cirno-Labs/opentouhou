@@ -37,7 +37,7 @@ void FakeDialogue_FailUpdate(const bool fail)
 void FakeDialogue_Complete(const INPUT_FRAME input)
 {
     CHECK(m_Active && m_Showing);
-    Input_Set(input);
+    Input_Keep(&input);
     m_Complete = true;
 }
 

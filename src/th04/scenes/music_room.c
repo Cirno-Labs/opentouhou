@@ -182,7 +182,7 @@ static void M_AfterControls(void)
 
 static void M_Controls(const INPUT_SAMPLE *const sample)
 {
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     m_Music.keys = g_Input->actions;
     if ((m_Music.keys & GAME_KEY_UP) != 0) {
         M_Track(m_Music.selected, 5);
@@ -240,7 +240,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case MUSIC_ENTRY_RELEASE:
         case MUSIC_EXIT_RELEASE:
-            Input_Reset(sample);
+            Input_KeepSample(sample);
             if (g_Input->actions != 0) {
                 M_Animate(m_Music.phase);
             } else if (m_Music.phase == MUSIC_ENTRY_RELEASE) {

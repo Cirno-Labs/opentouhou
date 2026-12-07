@@ -122,7 +122,7 @@ static void M_Fade(const SCORES_PHASE phase, const PALETTE_FADE_KIND kind)
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const SCORES_PHASE phase)
 {
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     m_Scores.keys = g_Input->actions;
     Wait_Delay(&m_Scores.wait, 1);
     m_Scores.phase = phase;

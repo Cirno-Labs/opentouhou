@@ -68,7 +68,7 @@ void Input_Store(const INPUT_SAMPLE *const sample)
     m_Sample = *sample;
 }
 
-void Input_Reset(const INPUT_SAMPLE *const sample)
+void Input_KeepSample(const INPUT_SAMPLE *const sample)
 {
     m_Latch.actions = Input_Sense(sample);
     m_Latch.focus = sample->focus;
@@ -80,9 +80,9 @@ void Input_Accumulate(const INPUT_SAMPLE *const sample)
     m_Latch.focus = sample->focus;
 }
 
-void Input_Set(const INPUT_FRAME frame)
+void Input_Keep(const INPUT_FRAME *const frame)
 {
-    m_Latch = frame;
+    m_Latch = *frame;
 }
 
 void Input_Clear(void)

@@ -63,7 +63,7 @@ void Selection_Begin(
 SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
 {
     CHECK(m_Active);
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     if (m_Complete && !m_Cancelled) {
         Session_ChooseSelection(CHARACTER_MARISA, SHOT_B);
     }

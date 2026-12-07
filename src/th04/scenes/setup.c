@@ -163,7 +163,7 @@ static void M_InputWait(
     const SETUP_PHASE phase, const INPUT_SAMPLE *const sample)
 {
     m_Setup.phase = phase;
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     Wait_Delay(&m_Setup.wait, 1);
 }
 

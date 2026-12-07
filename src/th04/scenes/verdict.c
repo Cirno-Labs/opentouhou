@@ -340,7 +340,7 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
         }
         case VERDICT_RELEASE_POLL:
         case VERDICT_PRESS_POLL:
-            Input_Reset(sample);
+            Input_KeepSample(sample);
             m_Verdict.phase = m_Verdict.phase == VERDICT_RELEASE_POLL
                 ? VERDICT_RELEASE_SENSE
                 : VERDICT_PRESS_SENSE;

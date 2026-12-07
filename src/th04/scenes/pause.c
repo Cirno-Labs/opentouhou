@@ -42,7 +42,7 @@ static void M_Labels(void)
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const PAUSE_PHASE phase)
 {
-    Input_Reset(sample);
+    Input_KeepSample(sample);
     Wait_Delay(&m_Pause.wait, 1);
     m_Pause.phase = phase;
 }
@@ -67,7 +67,7 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
         if (m_Pause.phase == PAUSE_INITIAL_RELEASE
             || m_Pause.phase == PAUSE_FINAL_RELEASE) {
             if (g_Input->actions != 0) {
-                Input_Reset(sample);
+                Input_KeepSample(sample);
                 if (g_Input->actions != 0) {
                     Wait_Ticks(&m_Pause.wait, 1);
                     return PAUSE_WAIT;
