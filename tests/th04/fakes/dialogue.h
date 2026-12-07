@@ -1,6 +1,8 @@
 #pragma once
 
+#include "th04/input.h"
 #include "th04/scenes/dialogue.h"
+#include "th04/session.h"
 
 void FakeDialogue_Reset(void);
 void FakeDialogue_FailLoad(bool fail);

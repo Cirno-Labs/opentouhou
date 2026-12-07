@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/fakes/gameplay.h"
+#include "th04/assets/loaders/fonts.h"
 #include "th04/assets/state.h"
 #include "th04/input.h"
 #include "th04/session.h"
@@ -109,7 +110,7 @@ void Dialogue_Begin(const DIALOGUE_ASSETS *assets)
     m_Active = true;
 }
 
-void Dialogue_Start(const DIALOGUE_SCRIPT *const script)
+static void M_DialogueStart(const DIALOGUE_SCRIPT *const script)
 {
     CHECK(m_Active && !m_Showing);
     m_Script = script;
@@ -157,7 +158,7 @@ static RESULT M_SceneBegin(const SCENE from)
 {
     const SESSION *const session = g_Session;
     const DIALOGUE_ASSETS *const assets = &g_Assets->dialogue;
-    Dialogue_Start(
+    M_DialogueStart(
         Scene_IsOpen(SCENE_DIALOGUE_BAD)
             ? assets->bad[session->character]
             : assets->stage[session->character][session->stage]);

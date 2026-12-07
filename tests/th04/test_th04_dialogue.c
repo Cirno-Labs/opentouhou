@@ -272,7 +272,44 @@ static void M_Load(void)
     CHECK(Result_Log(
         DialogueAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets),
         LOG_LEVEL_ERROR));
-    Dialogue_Begin(&m_Assets);
+    fake_Assets.dialogue = m_Assets;
+    Dialogue_Begin(&fake_Assets.dialogue);
+}
+
+// Whether the last update failed: it shut the program down.
+static bool M_Failed(void)
+{
+    return fake_Scene.notifies > 0 && fake_Scene.event == SCENE_EVENT_SHUTDOWN;
+}
+
+// Whether the last update completed: it closed and resumed gameplay.
+static bool M_Done(void)
+{
+    return fake_Scene.notifies > 0 && fake_Scene.event == SCENE_EVENT_DONE;
+}
+
+// Begins the scene on script, which runs its first update with sample, and
+// returns whether it completed.
+static bool M_Start(
+    const DIALOGUE_SCRIPT *const script, const INPUT_SAMPLE *const sample)
+{
+    const bool bad = script == m_Assets.bad[script->character];
+    TestSession_Edit()->character = script->character;
+    TestSession_Edit()->stage = script->stage;
+    fake_Scene = (FAKE_SCENE) {
+        .top = bad ? SCENE_DIALOGUE_BAD : SCENE_DIALOGUE,
+    };
+    Input_Store(sample);
+    CHECK(Result_Ignore(g_SceneDialogue.begin(SCENE_GAMEPLAY)));
+    CHECK(!M_Failed());
+    return M_Done();
+}
+
+static void M_Update(const INPUT_SAMPLE *const sample)
+{
+    fake_Scene.notifies = 0;
+    Input_Store(sample);
+    g_SceneDialogue.update();
 }
 
 static bool M_Step(const INPUT_SAMPLE *const sample, const bool edge)
@@ -280,9 +317,9 @@ static bool M_Step(const INPUT_SAMPLE *const sample, const bool edge)
     if (edge) {
         Wait_VSync();
     }
-    bool complete = false;
-    CHECK(Result_Log(Dialogue_Update(sample, &complete), LOG_LEVEL_ERROR));
-    return complete;
+    M_Update(sample);
+    CHECK(!M_Failed());
+    return M_Done();
 }
 
 static void M_Finish(void)
@@ -363,8 +400,7 @@ TEST(dialogue_text_skip_still_requires_paired_release_and_press)
         const INPUT_SAMPLE held = { .shot = true };
         const INPUT_SAMPLE released = {};
         for (size_t scene = 0; scene < 2; scene++) {
-            Dialogue_Start(m_Assets.stage[0][0]);
-            CHECK(!M_Step(&held, false));
+            CHECK(!M_Start(m_Assets.stage[0][0], &held));
             for (size_t i = 0; i < 37; i++) {
                 CHECK(!M_Step(&held, true));
             }
@@ -400,14 +436,13 @@ TEST(dialogue_replacement_discards_only_the_script_cursor)
     m_SecondName = "_DM01.TXT";
     m_SecondText = "\\e\\ga9\\k2\\#\\#";
     M_Load();
-    Dialogue_Start(m_Assets.stage[0][0]);
+    M_Start(m_Assets.stage[0][0], &(INPUT_SAMPLE) {});
     M_Finish();
     CHECK_EQ_INT(m_EffectCount, 1);
     CHECK_EQ_INT(m_Effects[0], 100);
     CHECK_EQ_INT(g_Palette->tone, 37);
-    Dialogue_Start(m_Assets.stage[0][1]);
     const INPUT_SAMPLE released = {};
-    CHECK(!M_Step(&released, false));
+    CHECK(!M_Start(m_Assets.stage[0][1], &released));
     for (size_t i = 0; i < 36; i++) {
         CHECK(!M_Step(&released, true));
     }
@@ -415,7 +450,7 @@ TEST(dialogue_replacement_discards_only_the_script_cursor)
     CHECK_EQ_INT(m_Effects[1], 100);
     CHECK_EQ_INT(g_Text->codes[20][20], 0x0956);
     M_Finish();
-    Dialogue_Start(m_Assets.stage[0][0]);
+    M_Start(m_Assets.stage[0][0], &(INPUT_SAMPLE) {});
     M_Finish();
     CHECK_EQ_INT(m_EffectCount, 3);
     CHECK_EQ_INT(m_Effects[2], 100);
@@ -433,8 +468,7 @@ TEST(dialogue_extra_portraits_follow_the_three_real_exits)
     const INPUT_SAMPLE released = {};
     const uint8_t colors[] = { 11, 14, 13 };
     for (size_t scene = 0; scene < 3; scene++) {
-        Dialogue_Start(m_Assets.stage[0][STAGE_EXTRA]);
-        CHECK(!M_Step(&released, false));
+        CHECK(!M_Start(m_Assets.stage[0][STAGE_EXTRA], &released));
         for (size_t i = 0; i < 37; i++) {
             CHECK(!M_Step(&released, true));
         }
@@ -450,9 +484,8 @@ TEST(dialogue_portrait_alias_uses_the_absolute_slot_and_current_side)
     m_OverrideName = "_DM00.TXT";
     m_OverrideText = "0\\=6\\k2\\#\\#\\#";
     M_Load();
-    Dialogue_Start(m_Assets.stage[0][0]);
     const INPUT_SAMPLE released = {};
-    CHECK(!M_Step(&released, false));
+    CHECK(!M_Start(m_Assets.stage[0][0], &released));
     for (size_t edge = 0; edge < 37; edge++) {
         CHECK(!M_Step(&released, true));
     }
@@ -469,18 +502,16 @@ TEST(dialogue_bad_script_replacement_retains_freed_boss_bindings)
     m_SecondName = "_DM04B.TXT";
     m_SecondText = "\\=0\\#";
     M_Load();
-    Dialogue_Start(m_Assets.stage[0][STAGE_FIVE]);
+    M_Start(m_Assets.stage[0][STAGE_FIVE], &(INPUT_SAMPLE) {});
     M_Finish();
-    Dialogue_Start(m_Assets.bad[0]);
     const INPUT_SAMPLE released = {};
-    CHECK(!M_Step(&released, false));
+    CHECK(!M_Start(m_Assets.bad[0], &released));
     for (size_t edge = 0; edge < 36; edge++) {
         CHECK(!M_Step(&released, true));
     }
     Wait_VSync();
-    bool complete = true;
-    CHECK(!Result_Ignore(Dialogue_Update(&released, &complete)));
-    CHECK(!complete);
+    M_Update(&released);
+    CHECK(M_Failed());
     M_Free();
 }
 
@@ -490,9 +521,8 @@ TEST(dialogue_fade_completion_does_not_reuse_an_old_counter_wait)
     m_OverrideName = "_DM00.TXT";
     m_OverrideText = "\\fi1\\ga1\\k2\\#\\#";
     M_Load();
-    Dialogue_Start(m_Assets.stage[0][0]);
     const INPUT_SAMPLE released = {};
-    CHECK(!M_Step(&released, false));
+    CHECK(!M_Start(m_Assets.stage[0][0], &released));
     for (size_t edge = 0; edge < 36; edge++) {
         CHECK(!M_Step(&released, true));
     }
@@ -512,7 +542,7 @@ TEST(dialogue_resource_name_can_use_twelve_single_byte_katakana)
     m_OverrideName = "_DM00.TXT";
     m_OverrideText = "\\c\\l,ｱｲｳｴｵｶｷｸｹｺｻｼ \\#\\#\\#";
     M_Load();
-    Dialogue_Start(m_Assets.stage[0][0]);
+    M_Start(m_Assets.stage[0][0], &(INPUT_SAMPLE) {});
     M_Finish();
     CHECK_EQ_INT(m_Appends, 1);
     CHECK(m_Patterns[128].bank != nullptr);
@@ -528,16 +558,14 @@ TEST(dialogue_force_effect_narrows_after_reset_and_keeps_rejected_reset)
     m_OverrideName = "_DM00.TXT";
     m_OverrideText = "\\e256\\e257\\e272\\e255\\e511\\e767\\e999\\#\\#";
     M_Load();
-    Dialogue_Start(m_Assets.stage[0][0]);
     const INPUT_SAMPLE released = {};
-    CHECK(!M_Step(&released, false));
+    CHECK(!M_Start(m_Assets.stage[0][0], &released));
     for (size_t edge = 0; edge < 35; edge++) {
         CHECK(!M_Step(&released, true));
     }
     Wait_VSync();
-    bool complete = true;
-    CHECK(!Result_Ignore(Dialogue_Update(&released, &complete)));
-    CHECK(!complete);
+    M_Update(&released);
+    CHECK(M_Failed());
     CHECK_EQ_INT(m_Resets, 7);
     CHECK_EQ_INT(m_EffectCount, 3);
     CHECK_EQ_INT(m_Effects[0], 0);
@@ -555,7 +583,7 @@ TEST(dialogue_commands_keep_raw_palette_roll_and_service_order)
         "\\c\\l,絵.BFT \\b40,399,128\\T33\\fi0\\wo0\\g0\\e1"
         "\\m,ST00B \\m$\\m*\\Z\\#\\#\\#";
     M_Load();
-    Dialogue_Start(m_Assets.stage[0][0]);
+    M_Start(m_Assets.stage[0][0], &(INPUT_SAMPLE) {});
     M_Finish();
     CHECK_EQ_INT(m_Clears, 1);
     CHECK_EQ_INT(m_Appends, 1);
