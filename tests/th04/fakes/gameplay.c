@@ -239,7 +239,9 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *sample)
 
 void Pause_End(void)
 {
-    CHECK(m_Pausing);
+    if (!m_Pausing) {
+        return;
+    }
     m_Pausing = false;
 }
 

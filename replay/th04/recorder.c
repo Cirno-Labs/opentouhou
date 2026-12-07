@@ -2,6 +2,7 @@
 
 #include "replay/th04/harness.h"
 #include "th04/program.h"
+#include "th04/scene.h"
 #include "th04/settings.h"
 
 #include "core/base/memory.h"
@@ -254,6 +255,13 @@ static void M_MenuScript(void)
     m_MenuKeys[m_MenuCount++] = M_OK;
 }
 
+// Returns the top scene, SCENE_NONE when none is open.
+static SCENE M_Top(void)
+{
+    const int32_t depth = g_SceneStack->depth;
+    return depth == 0 ? SCENE_NONE : g_SceneStack->scenes[depth - 1];
+}
+
 static bool M_ScriptInput(const int32_t frame, void *const input)
 {
     if (m_InGameplay) {
@@ -262,7 +270,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
     INPUT_SAMPLE *const sample = input;
     memset(sample, 0, sizeof(*sample));
     sample->focus = true;
-    if (Scene_GetTop() == SCENE_SELECTION) {
+    if (M_Top() == SCENE_SELECTION) {
         if (m_SelectionFrame < 0) {
             m_SelectionFrame = frame;
         }
@@ -351,7 +359,7 @@ static bool M_HasEnded(void)
 {
     return m_InGameplay
         && (m_View.session.program != PROGRAM_MAIN
-            || Scene_GetTop() == SCENE_GAME_OVER);
+            || M_Top() == SCENE_GAME_OVER);
 }
 
 static uint32_t M_Buttons(const uint8_t *const input)
@@ -401,7 +409,7 @@ static RESULT M_Save(
         while (count < M_END_LIMIT && stable < 30) {
             INPUT_SAMPLE sample = { .focus = true };
             if (stable == 0 && count % 48 < 4) {
-                if (Scene_GetTop() == SCENE_GAME_OVER) {
+                if (M_Top() == SCENE_GAME_OVER) {
                     sample.cancel = true;
                 } else {
                     sample.shot = true;
@@ -414,12 +422,11 @@ static RESULT M_Save(
                 return FAIL("TH04 ending continuation quit before fresh OP");
             }
             if (m_View.session.program == PROGRAM_OPENING
-                && Scene_GetTop() == SCENE_OPENING
-                && m_View.session.seed != seed) {
+                && M_Top() == SCENE_OPENING && m_View.session.seed != seed) {
                 stable++;
             } else if (
                 m_View.session.program != PROGRAM_OPENING
-                || Scene_GetTop() != SCENE_OPENING) {
+                || M_Top() != SCENE_OPENING) {
                 stable = 0;
             }
             seed = m_View.session.seed;

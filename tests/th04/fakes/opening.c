@@ -113,7 +113,7 @@ RESULT Opening_Update(const INPUT_SAMPLE *sample)
 {
     CHECK(m_Active);
     // The driver updates the opening again once the scene over it closes.
-    CHECK(Scene_GetTop() == SCENE_OPENING);
+    CHECK(Scene_IsOpen(SCENE_OPENING));
     CHECK(m_Count < ARRAY_SIZE(m_Steps));
     m_Steps[m_Count++] = FakeOpening_Observe();
     FAIL_IF(

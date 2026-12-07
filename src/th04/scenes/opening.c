@@ -34,6 +34,7 @@ static struct {
     WAIT wait;
     PALETTE_FADE demo_fade;
     OPENING_PHASE phase;
+    SCENE foreign; // the scene the menu opened over the opening
     int16_t idle;
     bool audio_started;
     bool quit;
@@ -77,19 +78,22 @@ static RESULT M_Menu(void)
         case MAIN_MENU_GAME:
         case MAIN_MENU_EXTRA:
             Session_PrepareSelection(events.action == MAIN_MENU_EXTRA);
+            m_Opening.foreign = SCENE_SELECTION;
             Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
             break;
         case MAIN_MENU_SCORES:
+            m_Opening.foreign = SCENE_SCORES;
             Scene_Notify(SCENE_EVENT_OPEN_SCORES);
             break;
         case MAIN_MENU_MUSIC:
+            m_Opening.foreign = SCENE_MUSIC;
             Scene_Notify(SCENE_EVENT_OPEN_MUSIC);
             break;
         case MAIN_MENU_NONE:
             break;
         }
         // A scene that closes at once leaves the opening on top again.
-        if (Scene_GetTop() == SCENE_OPENING) {
+        if (!Scene_IsOpen(m_Opening.foreign)) {
             MainMenu_Return(m_Opening.input->actions);
             return M_Menu();
         }
@@ -175,7 +179,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             break;
         case OPENING_FOREIGN:
-            if (Scene_GetTop() != SCENE_OPENING) {
+            if (Scene_IsOpen(m_Opening.foreign)) {
                 return OK;
             }
             MainMenu_Return(m_Opening.input->actions);
