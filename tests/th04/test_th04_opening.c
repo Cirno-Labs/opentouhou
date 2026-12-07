@@ -10,6 +10,7 @@
 #include "th04/saves.h"
 #include "th04/scene.h"
 #include "th04/scenes/ending.h"
+#include "th04/scenes/main_menu.h"
 #include "th04/scenes/opening.h"
 #include "th04/session.h"
 #include "th04/wait.h"
@@ -263,6 +264,7 @@ static void M_Init(
     Wait_Begin(0);
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
+    Menu_Init(&g_MainMenu);
     Text_InitRam();
     memset(&m_Audio, 0, sizeof(m_Audio));
     memset(&m_Scores, 0, sizeof(m_Scores));

@@ -16,6 +16,7 @@
 #include "th04/scenes/dialogue.h"
 #include "th04/scenes/ending.h"
 #include "th04/scenes/game_over.h"
+#include "th04/scenes/main_menu.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/opening.h"
 #include "th04/scenes/pause.h"
@@ -183,6 +184,7 @@ static RESULT M_Load(void)
     Text_InitRam();
     m_Program.text_initialized = true;
     Palette_Init(Video_SetDac);
+    Menu_Init(&g_MainMenu);
     Random_Init(RANDOM_RING_END_CURSOR);
     Palette_Show();
     MUST(Present_Init());

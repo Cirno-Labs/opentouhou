@@ -6,6 +6,7 @@
 #include "th04/session.h"
 
 #include "core/vfs.h"
+#include "pc98/zun/menu.h"
 #include "pc98/zun/pi.h"
 
 typedef enum {
@@ -21,6 +22,9 @@ typedef struct {
     bool quit;
     bool main_iteration;
 } MAIN_MENU_EVENTS;
+
+// The keys of the main and option pages, for Menu_Init.
+extern const MENU_STRATEGY g_MainMenu;
 
 // Borrows assets, the OP1 background and session until End.
 // Keeps the active raw palette and DAC. Starts separate main/options gates.
