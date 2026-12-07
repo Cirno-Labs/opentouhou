@@ -111,6 +111,9 @@ Rules:
   public API. Everything else is `static` in the `.c` file.
 - Split a module into a directory only when it passes about 1500
   lines.
+- Do not split a module that is one strategy behind an opaque API,
+  such as a boss fight (`g_BossMima`), only for its length. Its parts
+  would need shared private state; it stays one file however long.
 - A module split into a directory keeps one public header named after
   it (`gui.h`) and one prefix. That header only includes the headers of
   its parts, which carry the declarations; other modules may include a
