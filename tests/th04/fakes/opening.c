@@ -126,7 +126,7 @@ RESULT Opening_Update(const INPUT_SAMPLE *sample)
         Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
         break;
     case OPENING_SCORES:
-        Scene_Notify(SCENE_EVENT_OPEN_SCORES);
+        Scene_Notify(SCENE_EVENT_OPEN_HIGH_SCORES);
         break;
     case OPENING_MUSIC:
         Scene_Notify(SCENE_EVENT_OPEN_MUSIC);

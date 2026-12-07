@@ -29,4 +29,4 @@ void Scores_End(void);
 
 // Shows the score lists over OP's menu at the session's rank on the shared
 // input latch, then closes.
-extern const SCENE_STRATEGY g_SceneScores;
+extern const SCENE_STRATEGY g_SceneHighScores;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "th04/scenes/scores.h"
+#include "th04/scenes/high_scores.h"
 
 void FakeScores_Reset(void);
 void FakeScores_FailLoad(bool fail);

@@ -94,7 +94,7 @@ static void M_SceneEnd(const SCENE next)
     Scores_End();
 }
 
-const SCENE_STRATEGY g_SceneScores = {
+const SCENE_STRATEGY g_SceneHighScores = {
     .begin = M_SceneBegin,
     .update = M_SceneUpdate,
     .end = M_SceneEnd,

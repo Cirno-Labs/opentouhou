@@ -42,9 +42,9 @@ void Scene_Notify(const SCENE_EVENT event)
             m_Session->stage == STAGE_EXTRA ? OPENING_EXTRA : OPENING_GAME;
         m_Top = SCENE_SELECTION;
         break;
-    case SCENE_EVENT_OPEN_SCORES:
+    case SCENE_EVENT_OPEN_HIGH_SCORES:
         m_Events.action = OPENING_SCORES;
-        m_Top = SCENE_SCORES;
+        m_Top = SCENE_HIGH_SCORES;
         break;
     case SCENE_EVENT_OPEN_MUSIC:
         m_Events.action = OPENING_MUSIC;
