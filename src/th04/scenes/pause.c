@@ -23,7 +23,6 @@ static const uint8_t m_Quit[] = { 0xf4, 0xf5 };
 
 static struct {
     const PAUSE_ASSETS *assets;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PAUSE_PHASE phase;
@@ -44,18 +43,15 @@ static void M_Labels(void)
 static void M_Poll(const INPUT_SAMPLE *const sample, const PAUSE_PHASE phase)
 {
     Input_Reset(m_Pause.input, sample);
-    Wait_Delay(&m_Pause.wait, m_Pause.clock, 1);
+    Wait_Delay(&m_Pause.wait, 1);
     m_Pause.phase = phase;
 }
 
-void Pause_Begin(
-    const PAUSE_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+void Pause_Begin(const PAUSE_ASSETS *const assets, INPUT_FRAME *const input)
 {
     ASSERT(m_Pause.input == nullptr);
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.assets = assets;
-    m_Pause.clock = clock;
     m_Pause.input = input;
 }
 
@@ -66,7 +62,7 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
         if (m_Pause.phase == PAUSE_COMPLETE) {
             return m_Pause.result;
         }
-        if (!Wait_IsReady(&m_Pause.wait, m_Pause.clock)) {
+        if (!Wait_IsReady(&m_Pause.wait)) {
             return PAUSE_WAIT;
         }
         if (m_Pause.phase == PAUSE_INITIAL_RELEASE
@@ -74,7 +70,7 @@ PAUSE_RESULT Pause_Update(const INPUT_SAMPLE *const sample)
             if (m_Pause.input->actions != 0) {
                 Input_Reset(m_Pause.input, sample);
                 if (m_Pause.input->actions != 0) {
-                    Wait_Poll(&m_Pause.wait, m_Pause.clock);
+                    Wait_Poll(&m_Pause.wait);
                     return PAUSE_WAIT;
                 }
             }
@@ -146,7 +142,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Pause_Begin(&g_Assets->pause, &g_SceneRun.clock, &g_SceneRun.input);
+    Pause_Begin(&g_Assets->pause, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

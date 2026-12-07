@@ -6,9 +6,9 @@
 
 #include "core/vfs.h"
 
-// Borrows assets and the MAINE clock until End. Requires active audio
+// Borrows assets until End. Requires active audio
 // and initialized graphics and palette. Polls no input.
-void StaffRoll_Begin(const STAFF_ROLL_ASSETS *assets, WAIT_CLOCK *clock);
+void StaffRoll_Begin(const STAFF_ROLL_ASSETS *assets);
 
 // Drains ready work through the next source wait or completion. Preserves
 // inherited dissolve counters and freed-slot dimensions. Skips only source

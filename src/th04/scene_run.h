@@ -1,7 +1,7 @@
 #pragma once
 
-// Holds what the scenes share across the program: the clock and input
-// latch, the first failure, and which processes are started.
+// Holds what the scenes share across the program: the input latch, the
+// first failure, and which processes are started.
 
 #include "th04/display/palette.h"
 #include "th04/input.h"
@@ -11,7 +11,6 @@
 #include "core/base/result.h"
 
 typedef struct {
-    WAIT_CLOCK clock;
     INPUT_FRAME input;
     const INPUT_SAMPLE *sample;
     RUN_STATISTICS statistics;

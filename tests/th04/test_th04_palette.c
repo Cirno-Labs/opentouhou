@@ -62,29 +62,28 @@ TEST(fades_admit_irq_waits_and_keep_their_local_tone)
 {
     Video_Init(&g_HeapAllocator);
     Palette_Init();
-    WAIT_CLOCK clock;
-    Wait_Init(&clock);
-    Wait_Begin(&clock, 0x8000);
+    Wait_Init();
+    Wait_Begin(0x8000);
     PALETTE_FADE fade;
-    Palette_BeginFade(&fade, &clock, PALETTE_BLACK_IN, 1);
-    CHECK(!Palette_UpdateFade(&fade, &clock));
-    CHECK(Wait_VSync(&clock));
-    CHECK(!Palette_UpdateFade(&fade, &clock));
+    Palette_BeginFade(&fade, PALETTE_BLACK_IN, 1);
+    CHECK(!Palette_UpdateFade(&fade));
+    CHECK(Wait_VSync());
+    CHECK(!Palette_UpdateFade(&fade));
     CHECK_EQ_INT(g_Palette->tone, 0);
     Palette_SetToneQuiet(199);
-    CHECK(!Wait_VSync(&clock));
-    CHECK(!Palette_UpdateFade(&fade, &clock));
+    CHECK(!Wait_VSync());
+    CHECK(!Palette_UpdateFade(&fade));
     CHECK_EQ_INT(g_Palette->tone, 199);
-    CHECK(Wait_VSync(&clock));
-    CHECK(!Palette_UpdateFade(&fade, &clock));
+    CHECK(Wait_VSync());
+    CHECK(!Palette_UpdateFade(&fade));
     CHECK_EQ_INT(g_Palette->tone, 6);
     for (size_t edge = 0; edge < 32; edge++) {
-        Wait_VSync(&clock);
-        Palette_UpdateFade(&fade, &clock);
+        Wait_VSync();
+        Palette_UpdateFade(&fade);
     }
     CHECK(!fade.active);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK(Palette_UpdateFade(&fade, &clock));
+    CHECK(Palette_UpdateFade(&fade));
     Video_Shutdown();
 }
 
@@ -97,23 +96,21 @@ TEST(fade_modes_speed_groups_and_gdc_fallback)
         for (size_t speed = 0; speed < sizeof(speeds) / sizeof(*speeds);
              speed++) {
             Palette_Init();
-            WAIT_CLOCK clock;
-            Wait_Init(&clock);
+            Wait_Init();
             PALETTE_FADE fade;
-            Palette_BeginFade(
-                &fade, &clock, (PALETTE_FADE_KIND)kind, speeds[speed]);
+            Palette_BeginFade(&fade, (PALETTE_FADE_KIND)kind, speeds[speed]);
             size_t edges = 0;
             while (fade.active && edges < 100) {
-                CHECK(!Palette_UpdateFade(&fade, &clock));
-                Wait_VSync(&clock);
+                CHECK(!Palette_UpdateFade(&fade));
+                Wait_VSync();
                 edges++;
-                Palette_UpdateFade(&fade, &clock);
+                Palette_UpdateFade(&fade);
             }
             CHECK_EQ_INT(
                 edges, 1 + 17 * (speeds[speed] > 0 ? speeds[speed] : 0));
             CHECK(!fade.active);
             CHECK_EQ_INT(g_Palette->tone, targets[kind]);
-            CHECK_EQ_INT(clock.count1, 0);
+            CHECK_EQ_INT(g_WaitClock->count1, 0);
         }
     }
     Video_Shutdown();

@@ -52,7 +52,6 @@ static PYRO m_Pyros[256];
 
 static struct {
     const LOGO_ASSETS *assets;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     PALETTE_FADE fade;
     uint8_t colors[15][3];
@@ -170,7 +169,7 @@ static void M_Ready(const INPUT_SAMPLE *const sample)
 
 static void M_FinishFrame(void)
 {
-    Wait_ResetCount(m_Logo.clock);
+    Wait_ResetCount();
     Video_AccessPage(m_Logo.page);
     m_Logo.page = 1 - m_Logo.page;
     Video_ShowPage(m_Logo.page);
@@ -197,19 +196,16 @@ static void M_FinishFrame(void)
     if (++m_Logo.frame < 170) {
         m_Logo.phase = LOGO_DRAW;
     } else {
-        Palette_BeginFade(&m_Logo.fade, m_Logo.clock, PALETTE_BLACK_OUT, 1);
+        Palette_BeginFade(&m_Logo.fade, PALETTE_BLACK_OUT, 1);
         m_Logo.phase = LOGO_FADE;
     }
 }
 
-RESULT Logo_Begin(
-    const LOGO_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+RESULT Logo_Begin(const LOGO_ASSETS *const assets, INPUT_FRAME *const input)
 {
     ASSERT(m_Logo.assets == nullptr);
     memset(&m_Logo, 0, sizeof(m_Logo));
     m_Logo.assets = assets;
-    m_Logo.clock = clock;
     m_Logo.input = input;
     m_Logo.fade_out = 100;
     Palette_SetTone(0);
@@ -246,7 +242,7 @@ bool Logo_Update(const INPUT_SAMPLE *const sample)
         switch (m_Logo.phase) {
         case LOGO_MEASURE:
             if (g_Audio->music == MUSIC_OFF) {
-                Wait_ResetCount(m_Logo.clock);
+                Wait_ResetCount();
             } else if (Audio_GetSongMeasure() < 2) {
                 return false;
             }
@@ -256,13 +252,13 @@ bool Logo_Update(const INPUT_SAMPLE *const sample)
             M_Draw(sample);
             break;
         case LOGO_WAIT:
-            if (m_Logo.clock->count1 < 2) {
+            if (g_WaitClock->count1 < 2) {
                 return false;
             }
             M_FinishFrame();
             break;
         case LOGO_FADE:
-            if (!Palette_UpdateFade(&m_Logo.fade, m_Logo.clock)) {
+            if (!Palette_UpdateFade(&m_Logo.fade)) {
                 return false;
             }
             m_Logo.phase = LOGO_COMPLETE;

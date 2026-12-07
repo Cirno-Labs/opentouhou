@@ -52,7 +52,7 @@ RESULT SelectionAssets_Load(
 
 void Selection_Begin(
     const SELECTION_ASSETS *assets, const SPRITE_BANK *portraits,
-    WAIT_CLOCK *clock, INPUT_FRAME *const input, const uint8_t cleared[2][5])
+    INPUT_FRAME *const input, const uint8_t cleared[2][5])
 {
     CHECK(!m_Active);
     CHECK(FakeFonts_IsLoaded());
@@ -98,8 +98,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Selection_Begin(
-        nullptr, nullptr, &g_SceneRun.clock, &g_SceneRun.input, nullptr);
+    Selection_Begin(nullptr, nullptr, &g_SceneRun.input, nullptr);
     M_SceneUpdate();
     return OK;
 }

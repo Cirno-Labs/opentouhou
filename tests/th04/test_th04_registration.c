@@ -28,7 +28,6 @@ typedef struct {
     SESSION *session;
     TEXT_GLYPH gaiji[256];
     INPUT_FRAME input;
-    WAIT_CLOCK clock;
     SCORE_FILE original;
     SCORE_FILE user;
     VFS *data;
@@ -188,13 +187,13 @@ static void M_Init(FIXTURE *const f)
     Text_InitRam();
     Text_SetFont(nullptr, f->gaiji);
     Palette_Init();
-    Wait_Init(&f->clock);
-    Wait_Begin(&f->clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
 }
 
 static void M_Begin(FIXTURE *const f)
 {
-    Registration_Begin(&f->assets, f->gaiji, &f->clock, &f->input);
+    Registration_Begin(&f->assets, f->gaiji, &f->input);
     f->active = true;
 }
 
@@ -202,7 +201,7 @@ static bool M_Step(FIXTURE *const f, const INPUT_SAMPLE sample)
 {
     bool complete;
     CHECK(Result_Ignore(Registration_Update(&sample, &complete)));
-    Wait_VSync(&f->clock);
+    Wait_VSync();
     return complete;
 }
 
@@ -575,7 +574,6 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         f.session->options.turbo = false;
         f.session->shot = SHOT_B;
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
-        g_SceneRun.clock = f.clock;
         fake_Assets.registration = f.assets;
         memcpy(fake_Assets.opening.gaiji, f.gaiji, sizeof(f.gaiji));
         fake_Scene = (FAKE_SCENE) {};
@@ -584,7 +582,7 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         g_SceneRun.sample = &sample;
         CHECK(Result_Ignore(g_SceneRegistration.begin(SCENE_REGISTRATION)));
         for (unsigned edge = 0; edge < 124; edge++) {
-            Wait_VSync(&g_SceneRun.clock);
+            Wait_VSync();
             sample = (INPUT_SAMPLE) { .shot = edge < 120 };
             g_SceneRegistration.update();
         }
@@ -593,7 +591,7 @@ TEST(scene_opens_the_next_screen_by_the_ending)
         Palette_SetTone(100);
         sample = (INPUT_SAMPLE) { .shot = true };
         for (unsigned edge = 0; edge < 60 && fake_Scene.notifies == 0; edge++) {
-            Wait_VSync(&g_SceneRun.clock);
+            Wait_VSync();
             g_SceneRegistration.update();
         }
         CHECK(IS_OK(g_SceneRun.result));

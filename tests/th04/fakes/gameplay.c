@@ -10,7 +10,7 @@
 #include "th04/scenes/pause.h"
 
 static SESSION *m_Session;
-static WAIT_CLOCK *m_Clock;
+static const WAIT_CLOCK *m_Clock;
 static INPUT_FRAME *m_Input;
 static GAMEPLAY_EVENT m_Event;
 static PAUSE_RESULT m_Pause;
@@ -100,18 +100,16 @@ RESULT GameplayAssets_Load(
     return OK;
 }
 
-RESULT Gameplay_Begin(
-    const GAMEPLAY_ASSETS *assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets, INPUT_FRAME *const input)
 {
     CHECK(!m_Active);
     CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
-    CHECK(!clock->active);
+    CHECK(!g_WaitClock->active);
     m_Session = TestSession_Edit();
-    m_Clock = clock;
+    m_Clock = g_WaitClock;
     m_Input = input;
     m_Active = true;
-    Wait_Begin(clock, 0);
+    Wait_Begin(0);
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &g_Session->options));
     Saves_BeginProcess(PROGRAM_MAIN);
     return OK;
@@ -214,7 +212,7 @@ void Gameplay_End(void)
     CHECK(FakeFonts_IsLoaded());
     Saves_EndProcess();
     Audio_EndProcess();
-    Wait_End(m_Clock);
+    Wait_End();
     m_Active = false;
 }
 
@@ -225,12 +223,10 @@ RESULT PauseAssets_Load(
     return OK;
 }
 
-void Pause_Begin(
-    const PAUSE_ASSETS *assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+void Pause_Begin(const PAUSE_ASSETS *assets, INPUT_FRAME *const input)
 {
     CHECK(m_Active && !m_Pausing);
-    CHECK(clock == m_Clock && input == m_Input);
+    CHECK(input == m_Input);
     m_Pausing = true;
     m_Pause = PAUSE_WAIT;
 }
@@ -262,7 +258,7 @@ static void M_PauseUpdate(void)
 
 static RESULT M_PauseBegin(const SCENE from)
 {
-    Pause_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    Pause_Begin(nullptr, &g_SceneRun.input);
     M_PauseUpdate();
     return OK;
 }

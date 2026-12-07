@@ -90,7 +90,7 @@ void CutsceneAssets_Free(
 
 void Cutscene_Begin(
     const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *clock, INPUT_FRAME *input)
+    INPUT_FRAME *input)
 {
     M_Begin(FAKE_ENDING_CUTSCENE, g_Session);
 }
@@ -123,7 +123,7 @@ void StaffRollAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void StaffRoll_Begin(const STAFF_ROLL_ASSETS *assets, WAIT_CLOCK *clock)
+void StaffRoll_Begin(const STAFF_ROLL_ASSETS *assets)
 {
     M_Begin(FAKE_ENDING_STAFF, nullptr);
 }
@@ -159,7 +159,7 @@ void VerdictAssets_Free(
 
 void Verdict_Begin(
     const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *clock, INPUT_FRAME *input)
+    INPUT_FRAME *input)
 {
     M_Begin(FAKE_ENDING_VERDICT, g_Session);
 }
@@ -193,7 +193,7 @@ void CongratulationsAssets_Free(
 }
 
 void Congratulations_Begin(
-    const CONGRATULATIONS_ASSETS *assets, WAIT_CLOCK *clock, INPUT_FRAME *input)
+    const CONGRATULATIONS_ASSETS *assets, INPUT_FRAME *input)
 {
     M_Begin(FAKE_ENDING_CONGRATULATIONS, g_Session);
 }
@@ -224,7 +224,7 @@ static void M_CutsceneUpdate(void)
 
 static RESULT M_CutsceneBegin(const SCENE from)
 {
-    Cutscene_Begin(nullptr, nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    Cutscene_Begin(nullptr, nullptr, &g_SceneRun.input);
     M_CutsceneUpdate();
     return OK;
 }
@@ -251,7 +251,7 @@ static void M_StaffRollUpdate(void)
 
 static RESULT M_StaffRollBegin(const SCENE from)
 {
-    StaffRoll_Begin(nullptr, &g_SceneRun.clock);
+    StaffRoll_Begin(nullptr);
     M_StaffRollUpdate();
     return OK;
 }
@@ -286,7 +286,7 @@ static void M_VerdictUpdate(void)
 
 static RESULT M_VerdictBegin(const SCENE from)
 {
-    Verdict_Begin(nullptr, nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    Verdict_Begin(nullptr, nullptr, &g_SceneRun.input);
     M_VerdictUpdate();
     return OK;
 }
@@ -314,7 +314,7 @@ static void M_CongratulationsUpdate(void)
 
 static RESULT M_CongratulationsBegin(const SCENE from)
 {
-    Congratulations_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    Congratulations_Begin(nullptr, &g_SceneRun.input);
     M_CongratulationsUpdate();
     return OK;
 }

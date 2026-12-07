@@ -9,11 +9,11 @@
 
 #include "core/vfs.h"
 
-// Borrows assets, MAINE Session, gaiji, clock and input until End.
+// Borrows assets, gaiji and input until End.
 // Requires active MAINE audio and initialized graphics and palette.
 void Cutscene_Begin(
     const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *clock, INPUT_FRAME *input);
+    INPUT_FRAME *input);
 
 // Drains ready work through the next original wait or completion. Keeps
 // picture metadata after pixel release. Reports unowned effect, CGROM,

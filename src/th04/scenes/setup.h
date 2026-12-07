@@ -16,10 +16,9 @@ typedef struct {
     int32_t sound_effects;
 } SETUP_EVENTS;
 
-// Borrows assets, the shared wait clock and input latch until End.
+// Borrows assets and the shared input latch until End.
 // Starts with FM86 and FM effects selected, independent of stored options.
-void Setup_Begin(
-    const SETUP_ASSETS *assets, WAIT_CLOCK *clock, INPUT_FRAME *input);
+void Setup_Begin(const SETUP_ASSETS *assets, INPUT_FRAME *input);
 
 // Samples release and press on opposite sides of one counted wait.
 // Commits each mode when its choice window closes. Retains commit flags

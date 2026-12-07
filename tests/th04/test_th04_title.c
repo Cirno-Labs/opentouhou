@@ -36,7 +36,7 @@ void Audio_StartSong(void)
     m_Starts++;
 }
 
-static void M_Load(TITLE_ASSETS *const assets, WAIT_CLOCK *const clock)
+static void M_Load(TITLE_ASSETS *const assets)
 {
     memset(assets, 0, sizeof(*assets));
     for (size_t cel = 0; cel < 6; cel++) {
@@ -74,8 +74,8 @@ static void M_Load(TITLE_ASSETS *const assets, WAIT_CLOCK *const clock)
     m_FailSong = false;
     Video_Init(&g_HeapAllocator);
     Palette_Init();
-    Wait_Init(clock);
-    Wait_Begin(clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
 }
 
 static void M_End(TITLE_ASSETS *const assets)
@@ -100,9 +100,8 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
 {
     for (unsigned demo = 0; demo < 2; demo++) {
         TITLE_ASSETS assets;
-        WAIT_CLOCK clock;
-        M_Load(&assets, &clock);
-        Title_Begin(&assets, &clock, demo != 0);
+        M_Load(&assets);
+        Title_Begin(&assets, demo != 0);
         CHECK_EQ_INT(m_Stops, demo == 0 ? 1 : 0);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Palette->tone, 0);
@@ -110,7 +109,7 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
         CHECK_EQ_INT(g_Video->pages[1][38 * 640], 15);
         CHECK(!M_Update());
         for (m_Edge = 1; m_Edge <= 175; m_Edge++) {
-            CHECK(Wait_VSync(&clock));
+            CHECK(Wait_VSync());
             CHECK_EQ_INT(M_Update(), m_Edge == 175);
             if (m_Edge < 69) {
                 CHECK_EQ_INT(g_Palette->tone, ((m_Edge - 1) / 4) * 6);
@@ -166,10 +165,10 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
                 }
             }
             const PALETTE_STATE before = *g_Palette;
-            const uint16_t count = clock.count1;
+            const uint16_t count = g_WaitClock->count1;
             CHECK_EQ_INT(M_Update(), m_Edge == 175);
             CHECK(memcmp(&before, g_Palette, sizeof(before)) == 0);
-            CHECK_EQ_INT(clock.count1, count);
+            CHECK_EQ_INT(g_WaitClock->count1, count);
         }
         M_End(&assets);
     }
@@ -178,15 +177,14 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
 TEST(failed_title_song_load_stops_before_background_and_needs_end)
 {
     TITLE_ASSETS assets;
-    WAIT_CLOCK clock;
-    M_Load(&assets, &clock);
-    Title_Begin(&assets, &clock, false);
+    M_Load(&assets);
+    Title_Begin(&assets, false);
     m_FailSong = true;
     for (m_Edge = 1; m_Edge < 97; m_Edge++) {
-        Wait_VSync(&clock);
+        Wait_VSync();
         CHECK(!M_Update());
     }
-    Wait_VSync(&clock);
+    Wait_VSync();
     bool complete = true;
     CHECK(!Result_Ignore(Title_Update(&complete)));
     CHECK(!complete);
@@ -201,7 +199,7 @@ TEST(failed_title_song_load_stops_before_background_and_needs_end)
     Title_End();
     m_Edge = 0;
     m_Loads = 0;
-    Title_Begin(&assets, &clock, true);
+    Title_Begin(&assets, true);
     CHECK(!M_Update());
     M_End(&assets);
 }

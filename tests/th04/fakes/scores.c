@@ -48,7 +48,7 @@ RESULT ScoresAssets_Load(
 void Scores_Begin(
     const SCORES_ASSETS *assets, const PI_IMAGE *menu_background,
     const TEXT_GLYPH gaiji[256], const BFNT *numerals, const BFNT *labels,
-    uint8_t configured_rank, WAIT_CLOCK *clock, INPUT_FRAME *const input)
+    uint8_t configured_rank, INPUT_FRAME *const input)
 {
     CHECK(!m_Active);
     CHECK(FakeFonts_IsLoaded());
@@ -86,8 +86,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Scores_Begin(
-        nullptr, nullptr, nullptr, nullptr, nullptr, 0, &g_SceneRun.clock,
-        &g_SceneRun.input);
+        nullptr, nullptr, nullptr, nullptr, nullptr, 0, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

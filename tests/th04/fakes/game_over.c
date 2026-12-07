@@ -6,7 +6,7 @@
 #include "tests/th04/th04_session.h"
 #include "th04/scene_run.h"
 
-static WAIT_CLOCK *m_Clock;
+static const WAIT_CLOCK *m_Clock;
 static SESSION *m_Session;
 static INPUT_FRAME *m_Input;
 static GAME_OVER_RESULT m_Result;
@@ -73,14 +73,12 @@ void GameOverAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void GameOver_Begin(
-    const GAME_OVER_ASSETS *assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+void GameOver_Begin(const GAME_OVER_ASSETS *assets, INPUT_FRAME *const input)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());
     CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
     m_Active = true;
-    m_Clock = clock;
+    m_Clock = g_WaitClock;
     m_Session = TestSession_Edit();
     m_Input = input;
     m_Result = GAME_OVER_WAIT;
@@ -125,7 +123,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     g_SceneRun.game_over_started = true;
-    GameOver_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    GameOver_Begin(nullptr, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

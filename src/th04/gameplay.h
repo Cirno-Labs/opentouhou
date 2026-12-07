@@ -37,8 +37,7 @@ typedef struct {
 
 // Binds fresh MAIN owners and starts resumable source stage setup. Eye
 // fades and counted waits run through Update without blocking Begin.
-// Borrows assets,
-// Session, resident clock and the shared input latch until End.
+// Borrows assets and the shared input latch until End.
 // Requires Session's actual MAIN process handoff and active application
 // audio driver, application Saves, Video and text services. Owns MAIN's
 // Audio and Saves processes, Score and the fresh MAIN Wait_Begin point.
@@ -46,8 +45,7 @@ typedef struct {
 // Fresh resident entry is Stage 1 or Extra; demos start from Stage 1 and
 // then select their recorded stage. Stages 2..6 are reached within this
 // MAIN lifetime. Extra starts its own MAIN process and runs both sisters.
-RESULT Gameplay_Begin(
-    const GAMEPLAY_ASSETS *assets, WAIT_CLOCK *clock, INPUT_FRAME *input);
+RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets, INPUT_FRAME *input);
 
 // Drains ready work through the next original wait or scene request.
 // Samples input only at source requests, preserves whole-frame actor and

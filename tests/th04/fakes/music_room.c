@@ -60,9 +60,7 @@ RESULT MusicRoomAssets_Load(
     return OK;
 }
 
-void MusicRoom_Begin(
-    const MUSIC_ROOM_ASSETS *assets, WAIT_CLOCK *clock,
-    INPUT_FRAME *const input)
+void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *assets, INPUT_FRAME *const input)
 {
     CHECK(!m_Active);
     CHECK(FakeFonts_IsLoaded());
@@ -100,7 +98,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    MusicRoom_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    MusicRoom_Begin(nullptr, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

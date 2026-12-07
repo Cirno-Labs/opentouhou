@@ -2,92 +2,95 @@
 
 #include <string.h>
 
-void Wait_Init(WAIT_CLOCK *const clock)
+static WAIT_CLOCK m_Clock;
+
+const WAIT_CLOCK *const g_WaitClock = &m_Clock;
+
+void Wait_Init(void)
 {
-    memset(clock, 0, sizeof(*clock));
+    memset(&m_Clock, 0, sizeof(m_Clock));
 }
 
-void Wait_Begin(WAIT_CLOCK *const clock, const uint16_t increment)
+void Wait_Begin(const uint16_t increment)
 {
-    clock->count1 = clock->count2 = 0;
-    clock->increment = increment;
-    clock->active = true;
+    m_Clock.count1 = m_Clock.count2 = 0;
+    m_Clock.increment = increment;
+    m_Clock.active = true;
 }
 
-void Wait_End(WAIT_CLOCK *const clock)
+void Wait_End(void)
 {
-    clock->active = false;
+    m_Clock.active = false;
 }
 
-bool Wait_HostTick(WAIT_CLOCK *const clock)
+bool Wait_HostTick(void)
 {
-    clock->ticks++;
-    return VSync_Advance(&clock->phase);
+    m_Clock.ticks++;
+    return VSync_Advance(&m_Clock.phase);
 }
 
-bool Wait_VSync(WAIT_CLOCK *const clock)
+bool Wait_VSync(void)
 {
-    clock->edges++;
-    if (!clock->active) {
+    m_Clock.edges++;
+    if (!m_Clock.active) {
         return false;
     }
-    const uint32_t sum = (uint32_t)clock->accumulator + clock->increment;
-    clock->accumulator = (uint16_t)sum;
+    const uint32_t sum = (uint32_t)m_Clock.accumulator + m_Clock.increment;
+    m_Clock.accumulator = (uint16_t)sum;
     if (sum > UINT16_MAX) {
         return false;
     }
-    clock->count1 = (uint16_t)(clock->count1 + 1u);
-    clock->count2 = (uint16_t)(clock->count2 + 1u);
+    m_Clock.count1 = (uint16_t)(m_Clock.count1 + 1u);
+    m_Clock.count2 = (uint16_t)(m_Clock.count2 + 1u);
     return true;
 }
 
-void Wait_ResetCount(WAIT_CLOCK *const clock)
+void Wait_ResetCount(void)
 {
-    clock->count1 = 0;
+    m_Clock.count1 = 0;
 }
 
-void Wait_ResetCount2(WAIT_CLOCK *const clock)
+void Wait_ResetCount2(void)
 {
-    clock->count2 = 0;
+    m_Clock.count2 = 0;
 }
 
-void Wait_Delay(
-    WAIT *const wait, WAIT_CLOCK *const clock, const uint16_t frames)
+void Wait_Delay(WAIT *const wait, const uint16_t frames)
 {
     memset(wait, 0, sizeof(*wait));
     wait->kind = WAIT_DELAY;
     wait->threshold = frames;
-    Wait_ResetCount(clock);
+    Wait_ResetCount();
 }
 
-void Wait_Next(WAIT *const wait, const WAIT_CLOCK *const clock)
+void Wait_Next(WAIT *const wait)
 {
     memset(wait, 0, sizeof(*wait));
-    wait->kind = clock->active ? WAIT_COUNTER : WAIT_EDGE;
-    wait->count = clock->count1;
-    wait->edge = clock->edges;
+    wait->kind = m_Clock.active ? WAIT_COUNTER : WAIT_EDGE;
+    wait->count = m_Clock.count1;
+    wait->edge = m_Clock.edges;
 }
 
-void Wait_Poll(WAIT *const wait, const WAIT_CLOCK *const clock)
+void Wait_Poll(WAIT *const wait)
 {
     memset(wait, 0, sizeof(*wait));
     wait->kind = WAIT_TICK;
-    wait->tick = clock->ticks;
+    wait->tick = m_Clock.ticks;
 }
 
-bool Wait_IsReady(const WAIT *const wait, const WAIT_CLOCK *const clock)
+bool Wait_IsReady(const WAIT *const wait)
 {
     switch (wait->kind) {
     case WAIT_READY:
         return true;
     case WAIT_DELAY:
-        return clock->count1 >= wait->threshold;
+        return m_Clock.count1 >= wait->threshold;
     case WAIT_COUNTER:
-        return clock->count1 != wait->count;
+        return m_Clock.count1 != wait->count;
     case WAIT_EDGE:
-        return clock->edges != wait->edge;
+        return m_Clock.edges != wait->edge;
     case WAIT_TICK:
-        return clock->ticks != wait->tick;
+        return m_Clock.ticks != wait->tick;
     }
     return false;
 }

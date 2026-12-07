@@ -21,7 +21,6 @@ typedef struct {
     GAME_OVER_ASSETS assets;
     HUD_ASSETS hud;
     SESSION *session;
-    WAIT_CLOCK clock;
     INPUT_FRAME input;
 } FIXTURE;
 
@@ -101,8 +100,8 @@ static void M_Prepare(FIXTURE *const f)
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Palette_Init();
-    Wait_Init(&f->clock);
-    Wait_Begin(&f->clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
     Hud_Begin(&f->hud);
     Performance_Begin(1);
     CHECK(Result_Ignore(Score_Begin(CHARACTER_REIMU, 1)));
@@ -120,7 +119,7 @@ static void M_Prepare(FIXTURE *const f)
 static void M_Init(FIXTURE *const f)
 {
     M_Prepare(f);
-    GameOver_Begin(&f->assets, &f->clock, &f->input);
+    GameOver_Begin(&f->assets, &f->input);
 }
 
 static void M_Release(void)
@@ -154,7 +153,7 @@ static RESULT M_Run(
         if (!IS_OK(status) || *result != GAME_OVER_WAIT) {
             return status;
         }
-        Wait_VSync(&f->clock);
+        Wait_VSync();
     }
     return FAIL("Game Over did not complete");
 }
@@ -168,7 +167,7 @@ TEST(held_input_waits_for_release_then_continue_saves_before_resetting)
     for (unsigned edge = 0; edge < 400; edge++) {
         CHECK(Result_Ignore(GameOver_Update(&held, &result)));
         CHECK_EQ_INT(result, GAME_OVER_WAIT);
-        Wait_VSync(&f.clock);
+        Wait_VSync();
     }
     CHECK_EQ_INT(m_Saves, 0);
     CHECK_EQ_INT(g_Text->codes[12][20], 0x3057);
@@ -247,14 +246,14 @@ TEST(stage_six_returns_bad_ending_before_any_draw_or_wait)
     f.session->stage = STAGE_SIX;
     Palette_SetTone(37);
     const TEXT_DISPLAY text = *g_Text;
-    const WAIT_CLOCK clock = f.clock;
+    const WAIT_CLOCK clock = *g_WaitClock;
     const INPUT_FRAME input = f.input;
     const INPUT_SAMPLE sample = { .shot = true };
     GAME_OVER_RESULT result;
     CHECK(Result_Ignore(GameOver_Update(&sample, &result)));
     CHECK_EQ_INT(result, GAME_OVER_BAD_ENDING);
     CHECK_EQ_INT(memcmp(g_Text, &text, sizeof(text)), 0);
-    CHECK_EQ_INT(memcmp(&f.clock, &clock, sizeof(clock)), 0);
+    CHECK_EQ_INT(memcmp(g_WaitClock, &clock, sizeof(clock)), 0);
     CHECK_EQ_INT(memcmp(&f.input, &input, sizeof(input)), 0);
     CHECK_EQ_INT(g_Palette->tone, 37);
     CHECK_EQ_INT(m_Saves, 0);
@@ -276,7 +275,6 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
             f.session->stage = STAGE_SIX;
         }
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
-        g_SceneRun.clock = f.clock;
         fake_Assets.game_over = f.assets;
         fake_Scene = (FAKE_SCENE) {};
         INPUT_SAMPLE sample = { .shot = true };
@@ -285,7 +283,7 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
         CHECK(g_SceneRun.game_over_started);
         for (unsigned edge = 0; edge < 1500 && fake_Scene.notifies == 0;
              edge++) {
-            Wait_VSync(&g_SceneRun.clock);
+            Wait_VSync();
             const bool pressed = (edge / 8) % 2 != 0;
             sample = (INPUT_SAMPLE) {
                 .shot = pressed && variant != 1,

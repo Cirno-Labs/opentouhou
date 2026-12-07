@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th04/th04_wait.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/random.h"
@@ -52,7 +53,7 @@ void Audio_UpdateEffects(void)
     m_Updates++;
 }
 
-static void M_Load(LOGO_ASSETS *const assets, WAIT_CLOCK *const clock)
+static void M_Load(LOGO_ASSETS *const assets)
 {
     static const int32_t counts[] = { 3, 7, 5, 5 };
     memset(assets, 0, sizeof(*assets));
@@ -96,8 +97,8 @@ static void M_Load(LOGO_ASSETS *const assets, WAIT_CLOCK *const clock)
     m_FailSong = false;
     Video_Init(&g_HeapAllocator);
     Palette_Init();
-    Wait_Init(clock);
-    Wait_Begin(clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
     Random_Reset();
 }
 
@@ -117,16 +118,15 @@ static void M_End(LOGO_ASSETS *const assets)
 TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
 {
     LOGO_ASSETS assets;
-    WAIT_CLOCK clock;
-    M_Load(&assets, &clock);
+    M_Load(&assets);
     INPUT_FRAME latch = { .actions = GAME_KEY_Q, .focus = true };
     INPUT_SAMPLE sample = {};
-    clock.count1 = 9;
-    CHECK(Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+    TestWait_SetCount1(9);
+    CHECK(Result_Ignore(Logo_Begin(&assets, &latch)));
     CHECK_EQ_INT(m_Loads, 1);
     CHECK_EQ_INT(m_Starts, 1);
     CHECK(!Logo_Update(&sample));
-    CHECK_EQ_INT(clock.count1, 9);
+    CHECK_EQ_INT(g_WaitClock->count1, 9);
     CHECK_EQ_INT(latch.actions, GAME_KEY_Q);
     CHECK(latch.focus);
     CHECK_EQ_INT(g_Random->seed, 1);
@@ -136,7 +136,7 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
     CHECK_EQ_INT(g_Random->seed, 1);
     m_Measure = 2;
     CHECK(!Logo_Update(&sample));
-    CHECK_EQ_INT(clock.count1, 0);
+    CHECK_EQ_INT(g_WaitClock->count1, 0);
     CHECK_EQ_INT(m_Updates, 1);
     CHECK_EQ_INT(latch.actions, 0);
     CHECK(!latch.focus);
@@ -158,15 +158,14 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
 TEST(music_off_resets_count_and_raw_bank_palettes_wait_for_publication)
 {
     LOGO_ASSETS assets;
-    WAIT_CLOCK clock;
-    M_Load(&assets, &clock);
+    M_Load(&assets);
     m_Audio.music = MUSIC_OFF;
-    clock.count1 = 400;
+    TestWait_SetCount1(400);
     INPUT_FRAME latch = {};
     const INPUT_SAMPLE sample = {};
-    CHECK(Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+    CHECK(Result_Ignore(Logo_Begin(&assets, &latch)));
     CHECK(!Logo_Update(&sample));
-    CHECK_EQ_INT(clock.count1, 0);
+    CHECK_EQ_INT(g_WaitClock->count1, 0);
     CHECK_EQ_INT(m_Queries, 0);
     CHECK_EQ_INT(m_Updates, 0);
     CHECK_EQ_INT(g_Palette->colors[0][0], 203);
@@ -183,18 +182,17 @@ TEST(full_logo_and_early_or_late_skip_keep_original_wait_and_rng_counts)
     static const unsigned skip_edges[] = { UINT32_MAX, 0, 320 };
     for (size_t mode = 0; mode < 3; mode++) {
         LOGO_ASSETS assets;
-        WAIT_CLOCK clock;
-        M_Load(&assets, &clock);
+        M_Load(&assets);
         m_Audio.music = MUSIC_OFF;
         INPUT_FRAME latch = {};
         INPUT_SAMPLE sample = { .shot = skip_edges[mode] == 0 };
-        CHECK(Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+        CHECK(Result_Ignore(Logo_Begin(&assets, &latch)));
         CHECK(!Logo_Update(&sample));
         unsigned edge = 0;
         bool complete = false;
         while (!complete && edge < 400) {
             edge++;
-            Wait_VSync(&clock);
+            Wait_VSync();
             sample.shot = edge >= skip_edges[mode];
             complete = Logo_Update(&sample);
             if (mode == 0 && edge < 340) {
@@ -223,11 +221,10 @@ TEST(full_logo_and_early_or_late_skip_keep_original_wait_and_rng_counts)
 TEST(failed_logo_song_needs_end_and_can_restart)
 {
     LOGO_ASSETS assets;
-    WAIT_CLOCK clock;
-    M_Load(&assets, &clock);
+    M_Load(&assets);
     INPUT_FRAME latch = { .actions = GAME_KEY_OK };
     m_FailSong = true;
-    CHECK(!Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+    CHECK(!Result_Ignore(Logo_Begin(&assets, &latch)));
     CHECK_EQ_INT(m_Loads, 1);
     CHECK_EQ_INT(m_Starts, 0);
     CHECK_EQ_INT(latch.actions, GAME_KEY_OK);
@@ -235,7 +232,7 @@ TEST(failed_logo_song_needs_end_and_can_restart)
     Logo_End();
     m_FailSong = false;
     m_Loads = 0;
-    CHECK(Result_Ignore(Logo_Begin(&assets, &clock, &latch)));
+    CHECK(Result_Ignore(Logo_Begin(&assets, &latch)));
     CHECK_EQ_INT(m_Starts, 1);
     M_End(&assets);
 }

@@ -13,7 +13,6 @@ typedef struct {
     SELECTION_ASSETS assets;
     SPRITE_BANK portraits;
     SESSION *session;
-    WAIT_CLOCK clock;
     INPUT_FRAME input;
     uint8_t cleared[2][5];
 } FIXTURE;
@@ -83,15 +82,14 @@ static void M_Init(FIXTURE *const f)
     f->assets.choose.count = f->assets.cleared.count = 1;
     Session_Init(&m_Options);
     f->session = TestSession_Edit();
-    Wait_Init(&f->clock);
-    Wait_Begin(&f->clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
 }
 
 static void M_Begin(FIXTURE *const f, const bool extra)
 {
     Session_PrepareSelection(extra);
-    Selection_Begin(
-        &f->assets, &f->portraits, &f->clock, &f->input, f->cleared);
+    Selection_Begin(&f->assets, &f->portraits, &f->input, f->cleared);
 }
 
 static SELECTION_EVENTS M_Step(
@@ -99,7 +97,7 @@ static SELECTION_EVENTS M_Step(
 {
     SELECTION_EVENTS events = Selection_Update(&sample);
     for (unsigned i = 0; i < edges; i++) {
-        Wait_VSync(&f->clock);
+        Wait_VSync();
         events = Selection_Update(&sample);
     }
     return events;
@@ -306,7 +304,7 @@ static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
     g_SceneRun.sample = &sample;
     g_SceneSelection.update();
     for (unsigned i = 0; i < edges; i++) {
-        Wait_VSync(&g_SceneRun.clock);
+        Wait_VSync();
         g_SceneSelection.update();
     }
     g_SceneRun.sample = nullptr;
@@ -318,7 +316,6 @@ TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
         FIXTURE f;
         M_Init(&f);
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
-        g_SceneRun.clock = f.clock;
         Session_PrepareSelection(false);
         fake_Assets.selection = f.assets;
         fake_Assets.opening.menu.picture = f.portraits;

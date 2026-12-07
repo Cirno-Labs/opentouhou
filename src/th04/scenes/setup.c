@@ -36,7 +36,6 @@ static const WINDOW m_Help = { 192, 128, 25, 10 };
 
 static struct {
     const SETUP_ASSETS *assets;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     PALETTE_FADE fade;
     WAIT wait;
@@ -95,7 +94,7 @@ static void M_Drop(const WINDOW *const window)
                     : 3,
             x, top + 8);
     }
-    Wait_Delay(&m_Setup.wait, m_Setup.clock, 1);
+    Wait_Delay(&m_Setup.wait, 1);
 }
 
 static void M_Roll(const WINDOW *const window)
@@ -104,7 +103,7 @@ static void M_Roll(const WINDOW *const window)
         window->top + (window->height - 1) * 16 - (m_Setup.row - 1) * 8;
     M_Restore(window, top + 8, 16);
     M_Row(window, top, 6, 3, 7);
-    Wait_Delay(&m_Setup.wait, m_Setup.clock, 1);
+    Wait_Delay(&m_Setup.wait, 1);
 }
 
 static void M_Text(
@@ -163,7 +162,7 @@ static void M_InputWait(
 {
     m_Setup.phase = phase;
     Input_Reset(m_Setup.input, sample);
-    Wait_Delay(&m_Setup.wait, m_Setup.clock, 1);
+    Wait_Delay(&m_Setup.wait, 1);
 }
 
 static void M_Controls(const INPUT_SAMPLE *const sample)
@@ -192,14 +191,11 @@ static void M_Controls(const INPUT_SAMPLE *const sample)
     M_InputWait(SETUP_RELEASE, sample);
 }
 
-void Setup_Begin(
-    const SETUP_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+void Setup_Begin(const SETUP_ASSETS *const assets, INPUT_FRAME *const input)
 {
     ASSERT(m_Setup.assets == nullptr);
     memset(&m_Setup, 0, sizeof(m_Setup));
     m_Setup.assets = assets;
-    m_Setup.clock = clock;
     m_Setup.input = input;
     m_Setup.bgm = 2;
     m_Setup.sound_effects = 1;
@@ -212,23 +208,21 @@ void Setup_Begin(
     Palette_Show();
     Draw_Picture(&assets->picture, 0, 0, UINT16_MAX);
     Video_CopyPage(0);
-    Palette_BeginFade(&m_Setup.fade, clock, PALETTE_BLACK_IN, 1);
+    Palette_BeginFade(&m_Setup.fade, PALETTE_BLACK_IN, 1);
 }
 
 SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Setup.assets != nullptr);
     if (m_Setup.phase == SETUP_FADE_IN) {
-        if (Palette_UpdateFade(&m_Setup.fade, m_Setup.clock)) {
+        if (Palette_UpdateFade(&m_Setup.fade)) {
             M_Submenu();
         }
     } else if (m_Setup.phase == SETUP_FADE_OUT) {
-        if (Palette_UpdateFade(&m_Setup.fade, m_Setup.clock)) {
+        if (Palette_UpdateFade(&m_Setup.fade)) {
             m_Setup.phase = SETUP_COMPLETE;
         }
-    } else if (
-        m_Setup.phase != SETUP_COMPLETE
-        && Wait_IsReady(&m_Setup.wait, m_Setup.clock)) {
+    } else if (m_Setup.phase != SETUP_COMPLETE && Wait_IsReady(&m_Setup.wait)) {
         switch (m_Setup.phase) {
         case SETUP_CHOICE_DROP:
             if (++m_Setup.row < m_Choice.height * 2 - 3) {
@@ -266,7 +260,7 @@ SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
                 M_InputWait(SETUP_PRESS, sample);
             } else {
                 m_Setup.phase = SETUP_POST_PRESS;
-                Wait_Delay(&m_Setup.wait, m_Setup.clock, 1);
+                Wait_Delay(&m_Setup.wait, 1);
             }
             break;
         }
@@ -289,13 +283,12 @@ SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
                 m_Setup.bgm = m_Setup.selection;
                 m_Setup.bgm_committed = true;
                 m_Setup.phase = SETUP_BETWEEN;
-                Wait_Delay(&m_Setup.wait, m_Setup.clock, 1);
+                Wait_Delay(&m_Setup.wait, 1);
             } else {
                 m_Setup.sound_effects = m_Setup.selection;
                 m_Setup.sound_effects_committed = true;
                 m_Setup.phase = SETUP_FADE_OUT;
-                Palette_BeginFade(
-                    &m_Setup.fade, m_Setup.clock, PALETTE_BLACK_OUT, 1);
+                Palette_BeginFade(&m_Setup.fade, PALETTE_BLACK_OUT, 1);
             }
             break;
         case SETUP_BETWEEN:

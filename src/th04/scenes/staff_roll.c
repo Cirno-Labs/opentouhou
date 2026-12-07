@@ -59,7 +59,6 @@ typedef struct {
 
 static struct {
     const STAFF_ROLL_ASSETS *assets;
-    WAIT_CLOCK *clock;
     WAIT wait;
     PALETTE_FADE fade;
     STAFF_SLOT slots[6];
@@ -186,10 +185,10 @@ static bool M_Dissolve(
     }
     while (true) {
         if (m_Staff.dissolve.waiting) {
-            if (m_Staff.clock->count1 < 2) {
+            if (g_WaitClock->count1 < 2) {
                 return false;
             }
-            Wait_ResetCount(m_Staff.clock);
+            Wait_ResetCount();
             Video_ShowPage(m_Staff.dissolve.page);
             m_Staff.dissolve.page = 1 - m_Staff.dissolve.page;
             Video_AccessPage(m_Staff.dissolve.page);
@@ -237,7 +236,7 @@ static void M_Measure(
     m_Staff.measure = measure;
     m_Staff.musical_wait = g_Audio->music != MUSIC_OFF;
     if (!m_Staff.musical_wait) {
-        Wait_Delay(&m_Staff.wait, m_Staff.clock, fallback);
+        Wait_Delay(&m_Staff.wait, fallback);
     }
     m_Staff.phase = phase;
 }
@@ -245,7 +244,7 @@ static void M_Measure(
 static RESULT M_Update(void)
 {
     while (true) {
-        if (!Wait_IsReady(&m_Staff.wait, m_Staff.clock)
+        if (!Wait_IsReady(&m_Staff.wait)
             || (m_Staff.musical_wait
                 && Audio_GetSongMeasure() < m_Staff.measure)) {
             return OK;
@@ -259,12 +258,11 @@ static RESULT M_Update(void)
             Audio_StopSong();
             MUST(Audio_LoadSong("staff"));
             Audio_StartSong();
-            Palette_BeginFade(
-                &m_Staff.fade, m_Staff.clock, PALETTE_BLACK_IN, 12);
+            Palette_BeginFade(&m_Staff.fade, PALETTE_BLACK_IN, 12);
             m_Staff.phase = STAFF_FIRST_FADE;
             break;
         case STAFF_FIRST_FADE:
-            if (!Palette_UpdateFade(&m_Staff.fade, m_Staff.clock)) {
+            if (!Palette_UpdateFade(&m_Staff.fade)) {
                 return OK;
             }
             M_BindPair(0, 1);
@@ -303,22 +301,20 @@ static RESULT M_Update(void)
             if (!M_Dissolve(STAFF_TWO, STAFF_DIAGONAL, 192, 128, 288, 200)) {
                 return OK;
             }
-            Palette_BeginFade(
-                &m_Staff.fade, m_Staff.clock, PALETTE_BLACK_OUT, 4);
+            Palette_BeginFade(&m_Staff.fade, PALETTE_BLACK_OUT, 4);
             m_Staff.phase = STAFF_CHANGE_FADE_OUT;
             break;
         case STAFF_CHANGE_FADE_OUT:
-            if (!Palette_UpdateFade(&m_Staff.fade, m_Staff.clock)) {
+            if (!Palette_UpdateFade(&m_Staff.fade)) {
                 return OK;
             }
             M_FreeSlots();
             M_Background(2);
-            Palette_BeginFade(
-                &m_Staff.fade, m_Staff.clock, PALETTE_BLACK_IN, 4);
+            Palette_BeginFade(&m_Staff.fade, PALETTE_BLACK_IN, 4);
             m_Staff.phase = STAFF_CHANGE_FADE_IN;
             break;
         case STAFF_CHANGE_FADE_IN:
-            if (!Palette_UpdateFade(&m_Staff.fade, m_Staff.clock)) {
+            if (!Palette_UpdateFade(&m_Staff.fade)) {
                 return OK;
             }
             M_BindPair(2, 4);
@@ -401,12 +397,11 @@ static RESULT M_Update(void)
             break;
         case STAFF_FINISH:
             M_FreeSlots();
-            Palette_BeginFade(
-                &m_Staff.fade, m_Staff.clock, PALETTE_BLACK_OUT, 4);
+            Palette_BeginFade(&m_Staff.fade, PALETTE_BLACK_OUT, 4);
             m_Staff.phase = STAFF_LAST_FADE;
             break;
         case STAFF_LAST_FADE:
-            if (!Palette_UpdateFade(&m_Staff.fade, m_Staff.clock)) {
+            if (!Palette_UpdateFade(&m_Staff.fade)) {
                 return OK;
             }
             m_Staff.phase = STAFF_COMPLETE;
@@ -417,13 +412,11 @@ static RESULT M_Update(void)
     }
 }
 
-void StaffRoll_Begin(
-    const STAFF_ROLL_ASSETS *const assets, WAIT_CLOCK *const clock)
+void StaffRoll_Begin(const STAFF_ROLL_ASSETS *const assets)
 {
     ASSERT(m_Staff.assets == nullptr && assets->data != nullptr);
     memset(&m_Staff, 0, sizeof(m_Staff));
     m_Staff.assets = assets;
-    m_Staff.clock = clock;
 }
 
 RESULT StaffRoll_Update(bool *const complete)
@@ -455,7 +448,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    StaffRoll_Begin(&g_Assets->staff_roll, &g_SceneRun.clock);
+    StaffRoll_Begin(&g_Assets->staff_roll);
     M_SceneUpdate();
     return OK;
 }
