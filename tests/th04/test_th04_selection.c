@@ -2,6 +2,8 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/selection.h"
+#include "th04/assets/loaders/sprites.h"
 #include "th04/audio.h"
 #include "th04/display/video.h"
 #include "th04/high_scores.h"
@@ -18,6 +20,14 @@ typedef struct {
     SESSION *session;
     uint8_t cleared[2][5];
 } FIXTURE;
+
+// What the scene showed after a step: whether it closed or started MAIN,
+// and the character the session holds.
+typedef struct {
+    bool complete;
+    bool cancelled;
+    CHARACTER character;
+} SELECTION_EVENTS;
 
 static HIGH_SCORES m_HighScores;
 const HIGH_SCORES *const g_HighScores = &m_HighScores;
@@ -98,16 +108,35 @@ static void M_Init(FIXTURE *const f)
 static void M_Begin(FIXTURE *const f, const bool extra)
 {
     Session_PrepareSelection(extra);
-    Selection_Begin(&f->assets, &f->portraits, f->cleared);
+    memcpy(m_HighScores.cleared, f->cleared, sizeof(f->cleared));
+    fake_Assets.selection = f->assets;
+    fake_Assets.opening.menu.picture = f->portraits;
+    fake_Scene = (FAKE_SCENE) {};
+    const INPUT_SAMPLE clear = {};
+    Input_Store(&clear);
+    CHECK(Result_Ignore(g_SceneSelection.begin(SCENE_OPENING)));
+    CHECK_EQ_INT(fake_Scene.notifies, 0);
+}
+
+static SELECTION_EVENTS M_Update(const INPUT_SAMPLE *const sample)
+{
+    fake_Scene = (FAKE_SCENE) {};
+    Input_Store(sample);
+    g_SceneSelection.update();
+    return (SELECTION_EVENTS) {
+        .complete = fake_Scene.notifies > 0,
+        .cancelled = fake_Scene.event == SCENE_EVENT_DONE,
+        .character = g_Session->character,
+    };
 }
 
 static SELECTION_EVENTS M_Step(
     FIXTURE *const f, const unsigned edges, const INPUT_SAMPLE sample)
 {
-    SELECTION_EVENTS events = Selection_Update(&sample);
+    SELECTION_EVENTS events = M_Update(&sample);
     for (unsigned i = 0; i < edges; i++) {
         Wait_VSync();
-        events = Selection_Update(&sample);
+        events = M_Update(&sample);
     }
     return events;
 }
@@ -121,7 +150,7 @@ static void M_Release(FIXTURE *const f)
 
 static void M_End(FIXTURE *const f)
 {
-    Selection_End();
+    g_SceneSelection.end(SCENE_OPENING);
     M_Release(f);
 }
 
@@ -217,7 +246,7 @@ TEST(extra_rejects_locked_candidates_but_keeps_sync_and_confirmation)
     f.cleared[CHARACTER_REIMU][0] = 3;
     f.cleared[CHARACTER_REIMU][4] = 3;
     M_Begin(&f, true);
-    memset(f.cleared, 0, sizeof(f.cleared));
+    memset(m_HighScores.cleared, 0, sizeof(m_HighScores.cleared));
     M_Step(&f, 20, (INPUT_SAMPLE) {});
     M_Step(&f, 1, (INPUT_SAMPLE) { .left = true, .ok = true });
     M_Step(&f, 2, (INPUT_SAMPLE) {});
@@ -324,13 +353,7 @@ TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
         FIXTURE f;
         M_Init(&f);
         Input_Clear();
-        Session_PrepareSelection(false);
-        fake_Assets.selection = f.assets;
-        fake_Assets.opening.menu.picture = f.portraits;
-        fake_Scene = (FAKE_SCENE) {};
-        const INPUT_SAMPLE clear = {};
-        Input_Store(&clear);
-        CHECK(Result_Ignore(g_SceneSelection.begin(SCENE_OPENING)));
+        M_Begin(&f, false);
         M_SceneStep(20, (INPUT_SAMPLE) {});
         if (cancel != 0) {
             M_SceneStep(1, (INPUT_SAMPLE) { .shot = true });

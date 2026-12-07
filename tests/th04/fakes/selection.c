@@ -3,6 +3,9 @@
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/fonts.h"
+#include "th04/assets/loaders/selection.h"
+#include "th04/assets/loaders/sprites.h"
 #include "th04/input.h"
 #include "th04/session.h"
 
@@ -60,21 +63,6 @@ static void M_SelectionBegin(
     m_Active = true;
 }
 
-static SELECTION_EVENTS M_SelectionUpdate(const INPUT_SAMPLE *const sample)
-{
-    CHECK(m_Active);
-    Input_KeepSample(sample);
-    if (m_Complete && !m_Cancelled) {
-        Session_ChooseSelection(CHARACTER_MARISA, SHOT_B);
-    }
-    return (SELECTION_EVENTS) {
-        .complete = m_Complete,
-        .cancelled = m_Cancelled,
-        .character = m_Session->character,
-        .shot = m_Session->shot,
-    };
-}
-
 static void M_SelectionEnd(void)
 {
     if (!m_Active) {
@@ -87,10 +75,15 @@ static void M_SelectionEnd(void)
 // Forwards to the fake screen and closes or starts MAIN, as the real one.
 static void M_SceneUpdate(void)
 {
-    const SELECTION_EVENTS result = M_SelectionUpdate(g_InputSample);
-    if (result.complete) {
-        Scene_Notify(result.cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
+    CHECK(m_Active);
+    Input_KeepSample(g_InputSample);
+    if (!m_Complete) {
+        return;
     }
+    if (!m_Cancelled) {
+        Session_ChooseSelection(CHARACTER_MARISA, SHOT_B);
+    }
+    Scene_Notify(m_Cancelled ? SCENE_EVENT_DONE : SCENE_EVENT_START);
 }
 
 static RESULT M_SceneBegin(const SCENE from)
