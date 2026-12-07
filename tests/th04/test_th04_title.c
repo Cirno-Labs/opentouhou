@@ -78,7 +78,7 @@ static void M_Load(TITLE_ASSETS *const assets)
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
 }
 
 static void M_End(TITLE_ASSETS *const assets)
@@ -112,7 +112,7 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
         CHECK_EQ_INT(g_Video->pages[1][38 * 640], 15);
         CHECK(!M_Update());
         for (m_Edge = 1; m_Edge <= 175; m_Edge++) {
-            CHECK(Wait_VSync());
+            Wait_VSync();
             CHECK_EQ_INT(M_Update(), m_Edge == 175);
             if (m_Edge < 69) {
                 CHECK_EQ_INT(g_Palette->tone, ((m_Edge - 1) / 4) * 6);

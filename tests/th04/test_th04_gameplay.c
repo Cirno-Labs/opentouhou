@@ -235,7 +235,7 @@ static GAMEPLAY_EVENTS M_Update(const INPUT_SAMPLE *const sample)
 
 static void M_Edge(void)
 {
-    CHECK(Wait_VSync());
+    Wait_VSync();
 }
 
 TEST(failed_begin_releases_only_acquired_processes)
@@ -253,7 +253,7 @@ TEST(failed_begin_releases_only_acquired_processes)
     M_Edge();
     const uint16_t count = g_WaitVSync->count2;
     M_End();
-    CHECK(!g_WaitVSync->active);
+    CHECK(!Wait_HandlerInstalled());
     CHECK_EQ_INT(g_WaitVSync->count2, count);
 }
 

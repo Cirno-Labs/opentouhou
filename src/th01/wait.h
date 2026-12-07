@@ -10,8 +10,6 @@ typedef struct {
     uint16_t count1;
     uint16_t count2;
     uint64_t edges;
-    // Host ticks since the application began.
-    uint64_t ticks;
 } VSYNC_COUNTERS;
 
 extern const VSYNC_COUNTERS *const g_WaitVSync;

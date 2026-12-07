@@ -147,7 +147,7 @@ TEST(ticks_waits_the_given_host_ticks)
     Wait_HostTick();
     CHECK(Wait_Ready(&wait));
     CHECK(Wait_Idle(&wait));
-    CHECK_EQ_INT(g_WaitVSync->ticks, 6);
+    CHECK_EQ_INT(Wait_HostTicks(), 6);
 }
 
 TEST(ticks_of_zero_is_ready_at_once)

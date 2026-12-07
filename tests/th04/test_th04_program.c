@@ -19,6 +19,7 @@
 #include "th04/program.h"
 #include "th04/session.h"
 #include "th04/settings.h"
+#include "th04/wait.h"
 
 #include "shell/null/files.h"
 
@@ -350,7 +351,7 @@ TEST(selection_choice_fades_music_before_entering_main)
         CHECK(M_Tick(&input));
         CHECK(FakeGameplay_IsActive());
         CHECK(!FakeOpening_IsActive());
-        CHECK(FakeGameplay_GetClock().active);
+        CHECK(Wait_HandlerInstalled());
         const SESSION session = FakeGameplay_GetSession();
         CHECK_EQ_INT(session.program, PROGRAM_MAIN);
         CHECK_EQ_INT(session.character, CHARACTER_MARISA);

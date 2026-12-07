@@ -52,7 +52,7 @@ static void M_Begin(FIXTURE *const f)
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     Setup_Begin(&f->assets);
 }
 

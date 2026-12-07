@@ -92,7 +92,7 @@ static void M_Init(FIXTURE *const f)
     Session_Init(&m_Options);
     f->session = TestSession_Edit();
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
 }
 
 static void M_Begin(FIXTURE *const f, const bool extra)

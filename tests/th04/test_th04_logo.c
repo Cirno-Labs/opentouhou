@@ -110,7 +110,7 @@ static void M_Load(LOGO_ASSETS *const assets)
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
 }

@@ -41,7 +41,7 @@ static void M_Prepare(const uint16_t inherited)
     CHECK_EQ_INT(m_Assets.blank_row.count, 4);
     Text_InitRam();
     Wait_BeginApplication();
-    Wait_BeginProgram(0);
+    Wait_BeginProgram();
     Input_Set((INPUT_FRAME) { .actions = inherited });
     Pause_Begin(&m_Assets);
 }
@@ -86,15 +86,13 @@ TEST(raw_release_uses_host_ticks_without_waiting_for_a_counted_irq)
     M_Prepare(GAME_KEY_CANCEL);
     const INPUT_SAMPLE held = { .cancel = true, .focus = true };
     const INPUT_SAMPLE clear = {};
-    // The full cadence counts this IRQ, then carries past every next one.
-    Wait_BeginProgram(UINT16_MAX);
-    CHECK(Wait_VSync());
+    Wait_BeginProgram();
+    Wait_VSync();
     CHECK_EQ_INT(g_Text->codes[12][26], 0);
     CHECK_EQ_INT(Pause_Update(&held), PAUSE_WAIT);
     CHECK_EQ_INT(g_WaitVSync->count1, 1);
     CHECK_EQ_INT(g_WaitVSync->count2, 1);
     CHECK(g_Input->focus);
-    CHECK(!Wait_VSync());
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     CHECK_EQ_INT(g_Text->codes[12][26], 0);

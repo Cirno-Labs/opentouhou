@@ -2,47 +2,53 @@
 
 #include <string.h>
 
+static VSYNC_CLOCK m_Clock;
 static VSYNC_COUNTERS m_VSync;
-
 const VSYNC_COUNTERS *const g_WaitVSync = &m_VSync;
+
+// Host ticks since the application began.
+static uint64_t m_Ticks;
+// The program has installed its VSync handler.
+static bool m_Installed;
 
 void Wait_BeginApplication(void)
 {
+    memset(&m_Clock, 0, sizeof(m_Clock));
     memset(&m_VSync, 0, sizeof(m_VSync));
+    m_Ticks = 0;
+    m_Installed = false;
 }
 
-void Wait_BeginProgram(const uint16_t increment)
+void Wait_BeginProgram(void)
 {
     m_VSync.count1 = m_VSync.count2 = 0;
-    m_VSync.increment = increment;
-    m_VSync.active = true;
+    m_Installed = true;
 }
 
 void Wait_EndProgram(void)
 {
-    m_VSync.active = false;
+    m_Installed = false;
 }
 
 bool Wait_HostTick(void)
 {
-    m_VSync.ticks++;
-    return VSync_Advance(&m_VSync.phase);
+    m_Ticks++;
+    return VSync_Advance(&m_Clock);
 }
 
-bool Wait_VSync(void)
+bool Wait_HandlerInstalled(void)
+{
+    return m_Installed;
+}
+
+void Wait_VSync(void)
 {
     m_VSync.edges++;
-    if (!m_VSync.active) {
-        return false;
-    }
-    const uint32_t sum = (uint32_t)m_VSync.accumulator + m_VSync.increment;
-    m_VSync.accumulator = (uint16_t)sum;
-    if (sum > UINT16_MAX) {
-        return false;
+    if (!m_Installed) {
+        return;
     }
     m_VSync.count1 = (uint16_t)(m_VSync.count1 + 1u);
     m_VSync.count2 = (uint16_t)(m_VSync.count2 + 1u);
-    return true;
 }
 
 void Wait_ResetFrame(void)
@@ -77,7 +83,7 @@ uint16_t Wait_Count2(void)
 
 uint64_t Wait_HostTicks(void)
 {
-    return m_VSync.ticks;
+    return m_Ticks;
 }
 
 void Wait_Delay(WAIT *const wait, const uint16_t frames)
@@ -91,7 +97,7 @@ void Wait_Delay(WAIT *const wait, const uint16_t frames)
 void Wait_Edge(WAIT *const wait)
 {
     memset(wait, 0, sizeof(*wait));
-    wait->kind = m_VSync.active ? WAIT_COUNTER : WAIT_EDGE;
+    wait->kind = m_Installed ? WAIT_COUNTER : WAIT_EDGE;
     wait->count = m_VSync.count1;
     Wait_BeginEdge(&wait->edge);
 }
@@ -101,7 +107,7 @@ void Wait_Ticks(WAIT *const wait, const uint8_t ticks)
     memset(wait, 0, sizeof(*wait));
     wait->kind = WAIT_TICKS;
     wait->ticks = ticks;
-    wait->since = m_VSync.ticks;
+    wait->since = m_Ticks;
 }
 
 bool Wait_Ready(WAIT *const wait)
@@ -116,7 +122,7 @@ bool Wait_Ready(WAIT *const wait)
     case WAIT_EDGE:
         return Wait_EdgeReady(&wait->edge);
     case WAIT_TICKS:
-        return m_VSync.ticks - wait->since >= wait->ticks;
+        return m_Ticks - wait->since >= wait->ticks;
     }
     return false;
 }
