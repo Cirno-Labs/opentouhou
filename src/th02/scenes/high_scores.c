@@ -68,9 +68,16 @@ typedef struct {
     HIGH_SCORES_ENTRY_PHASE phase;
 } HIGH_SCORES_ENTRY_MENU;
 
+// Names what the name entry follows.
+typedef enum {
+    NAME_ENTRY_GAMEOVER,
+    NAME_ENTRY_ENDING, // returns to the title
+} NAME_ENTRY_CONTEXT;
+
 typedef struct {
     HIGH_SCORES_ENTRY_EVENTS events;
     WAIT wait;
+    NAME_ENTRY_CONTEXT context;
 } HIGH_SCORES_ENTRY;
 
 // clang-format off
@@ -483,11 +490,13 @@ static HIGH_SCORES_ENTRY_EVENTS M_Complete(void)
 // qualify only waits for release and press.
 static void M_BeginEntry(
     HIGH_SCORE_LIST *const list, const HIGH_SCORES_RUN *const run,
-    const bool ending, const INPUT_SAMPLE *const input)
+    const NAME_ENTRY_CONTEXT context, const INPUT_SAMPLE *const input)
 {
     memset(&m_Entry, 0, sizeof(m_Entry));
+    m_Entry.context = context;
     M_MenuInit();
     Hud_WipePlayfield();
+    const bool ending = context == NAME_ENTRY_ENDING;
     m_Entry.events = M_MenuBegin(list, run, ending);
     if (m_Entry.events.result == HIGH_SCORES_ENTRY_WAIT_KEY) {
         Wait_Key(&m_Entry.wait, Input_HasWaitKey(input));
@@ -576,9 +585,6 @@ static HIGH_SCORES_VIEW_EVENTS M_UpdateView(const uint16_t keys)
 // Holds the browse's frame wait.
 static WAIT m_BrowseWait;
 
-// Holds whether the entry follows the ending, which returns to the title.
-static bool m_Ending;
-
 static void M_EntryUpdate(void)
 {
     const HIGH_SCORES_ENTRY_EVENTS events = M_UpdateEntry(g_InputSample);
@@ -586,23 +592,27 @@ static void M_EntryUpdate(void)
         HighScores_QueueSave();
     }
     if (events.result == HIGH_SCORES_ENTRY_COMPLETE) {
-        Scene_Notify(m_Ending ? SCENE_EVENT_DONE : SCENE_EVENT_CONTINUE_PROMPT);
+        const bool ending = m_Entry.context == NAME_ENTRY_ENDING;
+        Scene_Notify(ending ? SCENE_EVENT_DONE : SCENE_EVENT_CONTINUE_PROMPT);
     }
 }
 
 static RESULT M_EntryBegin(const SCENE from)
 {
     const SESSION *const session = g_Session;
-    m_Ending = from == SCENE_ENDING;
-    if (!m_Ending) {
+    const NAME_ENTRY_CONTEXT context =
+        from == SCENE_ENDING ? NAME_ENTRY_ENDING : NAME_ENTRY_GAMEOVER;
+    if (context == NAME_ENTRY_GAMEOVER) {
         Score_Set(session->score);
     }
     Palette_SetTone(50);
     const uint32_t date =
         g_InputSample->date != 0 ? g_InputSample->date : 19000101;
+    const bool ending = context == NAME_ENTRY_ENDING;
+    const uint8_t stage = ending ? STAGE_ENDING : (uint8_t)(session->stage + 1);
     const HIGH_SCORES_RUN run = {
         .score = session->score,
-        .stage = m_Ending ? STAGE_ENDING : (uint8_t)(session->stage + 1),
+        .stage = stage,
         .shot_type = session->shot_type,
         .year = (int16_t)(date / 10000),
         .day = (uint8_t)(date % 100),
@@ -610,7 +620,7 @@ static RESULT M_EntryBegin(const SCENE from)
     };
     HIGH_SCORE_LIST *const list =
         &HighScores_Edit()->lists[session->difficulty];
-    M_BeginEntry(list, &run, m_Ending, g_InputSample);
+    M_BeginEntry(list, &run, context, g_InputSample);
     M_EntryUpdate();
     return OK;
 }
