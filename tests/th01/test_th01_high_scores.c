@@ -286,7 +286,7 @@ TEST(results_retain_background_palette)
     M_Free(&f);
 }
 
-// Moves down and back up until registration ends; returns the moves.
+// Moves down and back up until name entry ends; returns the moves.
 static int32_t M_MoveUntilDone(const int32_t limit)
 {
     int32_t moves = 0;

@@ -32,7 +32,7 @@ typedef struct {
 } HIGH_SCORES_ENTRY;
 
 static HIGH_SCORES m_HighScores;
-static HIGH_SCORES_ENTRY m_Registration;
+static HIGH_SCORES_ENTRY m_NameEntry;
 
 static const HIGH_SCORES_ASSETS *m_Assets;
 
@@ -142,26 +142,26 @@ static void M_Alphabet(
 
 static void M_Name(void)
 {
-    const int32_t top = 64 + m_Registration.place * 16;
+    const int32_t top = 64 + m_NameEntry.place * 16;
     Video_RestoreRect16((GFX_RECT) { 144, top, 128, 16 });
     for (int32_t i = 0; i < 8; i++) {
         M_TableText(
-            m_Registration.slots[i], 144 + i * 16, top, 3, DRAW_TEXT_BOLD,
-            false, false);
+            m_NameEntry.slots[i], 144 + i * 16, top, 3, DRAW_TEXT_BOLD, false,
+            false);
     }
     M_TableText(
-        "＿", 144 + m_Registration.cursor * 16, top, 3, DRAW_TEXT_NORMAL, false,
+        "＿", 144 + m_NameEntry.cursor * 16, top, 3, DRAW_TEXT_NORMAL, false,
         false);
 }
 
 static void M_Initial(void)
 {
-    const bool gameover = m_Registration.context == HIGH_SCORES_GAMEOVER;
+    const bool gameover = m_NameEntry.context == HIGH_SCORES_GAMEOVER;
     Video_AccessPage(1);
     M_TableText(m_Title, 0, gameover ? 384 : 0, 7, DRAW_TEXT_BOLD, false, true);
     M_TableText(
-        m_DifficultyLabels[m_Registration.difficulty], 192, gameover ? 384 : 0,
-        7, DRAW_TEXT_BOLD, false, true);
+        m_DifficultyLabels[m_NameEntry.difficulty], 192, gameover ? 384 : 0, 7,
+        DRAW_TEXT_BOLD, false, true);
     Video_AccessPage(0);
     Video_CopyDoubled(48, 0, 0, gameover ? 384 : 0, 288, 16);
     if (gameover) {
@@ -174,12 +174,12 @@ static void M_Initial(void)
     }
     for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const e =
-            &m_HighScores.lists[m_Registration.difficulty].entries[i];
-        const uint8_t color = i == m_Registration.place ? 3 : 7;
+            &m_HighScores.lists[m_NameEntry.difficulty].entries[i];
+        const uint8_t color = i == m_NameEntry.place ? 3 : 7;
         const int32_t top = 64 + i * 16;
         M_TableText(m_Places[i], 32, top, color, DRAW_TEXT_BOLD, false, false);
         M_TableText(
-            i == m_Registration.place ? "＿＿＿＿＿＿＿＿" : e->name, 144, top,
+            i == m_NameEntry.place ? "＿＿＿＿＿＿＿＿" : e->name, 144, top,
             color, DRAW_TEXT_BOLD, false, false);
         M_EntryScore(e->score, 7, 352, top, color, DRAW_TEXT_BLACK);
         if (e->stage < 40) {
@@ -195,9 +195,9 @@ static void M_Initial(void)
         M_TableText(e->route, 576, top, color, DRAW_TEXT_BOLD, false, false);
     }
     Input_ClearGame();
-    if (m_Registration.place == HIGH_SCORE_LIST_SIZE) {
+    if (m_NameEntry.place == HIGH_SCORE_LIST_SIZE) {
         Input_HoldConfirm();
-        m_Registration.phase = HIGH_SCORES_RELEASE;
+        m_NameEntry.phase = HIGH_SCORES_RELEASE;
         return;
     }
     for (int32_t row = 0; row < 6; row++) {
@@ -209,52 +209,52 @@ static void M_Initial(void)
             M_Alphabet(row, col, row == 0 && col == 0);
         }
     }
-    m_Registration.phase = HIGH_SCORES_ENTRY_INPUT;
+    m_NameEntry.phase = HIGH_SCORES_ENTRY_INPUT;
 }
 
 static void M_Complete(void)
 {
-    HIGH_SCORE *const entry = &m_HighScores.lists[m_Registration.difficulty]
-                                   .entries[m_Registration.place];
+    HIGH_SCORE *const entry =
+        &m_HighScores.lists[m_NameEntry.difficulty].entries[m_NameEntry.place];
     entry->name[0] = '\0';
     for (int32_t i = 0; i < 8; i++) {
-        strcat(entry->name, m_Registration.slots[i]);
+        strcat(entry->name, m_NameEntry.slots[i]);
     }
     Input_Consume(INPUT_PRESS_OK);
-    Saves_QueueHighScores(&m_HighScores, m_Registration.difficulty);
-    m_Registration.phase = HIGH_SCORES_DONE;
+    Saves_QueueHighScores(&m_HighScores, m_NameEntry.difficulty);
+    m_NameEntry.phase = HIGH_SCORES_DONE;
 }
 
 static bool M_Shot(const int32_t row, const int32_t column)
 {
-    const bool was_last = m_Registration.cursor == 7;
+    const bool was_last = m_NameEntry.cursor == 7;
     if (row == 5 && column >= 15) {
         if (column == 17) {
             return true;
         }
-        if (column == 15 && m_Registration.cursor > 0) {
-            m_Registration.cursor--;
-        } else if (column == 16 && m_Registration.cursor < 7) {
-            m_Registration.cursor++;
+        if (column == 15 && m_NameEntry.cursor > 0) {
+            m_NameEntry.cursor--;
+        } else if (column == 16 && m_NameEntry.cursor < 7) {
+            m_NameEntry.cursor++;
         }
     } else {
         if (row == 5 && column == 10) {
-            strcpy(m_Registration.slots[m_Registration.cursor], "　");
+            strcpy(m_NameEntry.slots[m_NameEntry.cursor], "　");
         } else {
-            M_Cell(row, column, m_Registration.slots[m_Registration.cursor]);
+            M_Cell(row, column, m_NameEntry.slots[m_NameEntry.cursor]);
         }
-        if (m_Registration.cursor < 7) {
-            m_Registration.cursor++;
+        if (m_NameEntry.cursor < 7) {
+            m_NameEntry.cursor++;
         }
     }
-    const bool jump = was_last && m_Registration.context == HIGH_SCORES_GAMEOVER
+    const bool jump = was_last && m_NameEntry.context == HIGH_SCORES_GAMEOVER
         && !(row == 5 && column >= 15);
     M_Name();
     if (jump) {
-        M_Alphabet(m_Registration.row, m_Registration.column, false);
-        m_Registration.row = 5;
-        m_Registration.column = 17;
-        M_Alphabet(m_Registration.row, m_Registration.column, true);
+        M_Alphabet(m_NameEntry.row, m_NameEntry.column, false);
+        m_NameEntry.row = 5;
+        m_NameEntry.column = 17;
+        M_Alphabet(m_NameEntry.row, m_NameEntry.column, true);
     }
     return false;
 }
@@ -296,58 +296,56 @@ RESULT HighScores_LoadAssets(
 
 bool HighScores_OnInput(void)
 {
-    const int32_t old_row = m_Registration.row,
-                  old_column = m_Registration.column;
+    const int32_t old_row = m_NameEntry.row;
+    const int32_t old_column = m_NameEntry.column;
     if (g_Input->up) {
-        m_Registration.row =
-            m_Registration.row == 0 ? 5 : m_Registration.row - 1;
-        if ((m_Registration.row == 1 || m_Registration.row == 3)
-            && m_Registration.column >= 8) {
-            m_Registration.row--;
+        m_NameEntry.row = m_NameEntry.row == 0 ? 5 : m_NameEntry.row - 1;
+        if ((m_NameEntry.row == 1 || m_NameEntry.row == 3)
+            && m_NameEntry.column >= 8) {
+            m_NameEntry.row--;
         }
-        if (m_Registration.row == 5 && m_Registration.column > 10
-            && m_Registration.column < 15) {
-            m_Registration.row = 4;
+        if (m_NameEntry.row == 5 && m_NameEntry.column > 10
+            && m_NameEntry.column < 15) {
+            m_NameEntry.row = 4;
         }
         Input_Consume(INPUT_PRESS_UP);
     } else if (g_Input->down) {
-        m_Registration.row =
-            m_Registration.row == 5 ? 0 : m_Registration.row + 1;
-        if ((m_Registration.row == 1 || m_Registration.row == 3)
-            && m_Registration.column >= 8) {
-            m_Registration.row++;
+        m_NameEntry.row = m_NameEntry.row == 5 ? 0 : m_NameEntry.row + 1;
+        if ((m_NameEntry.row == 1 || m_NameEntry.row == 3)
+            && m_NameEntry.column >= 8) {
+            m_NameEntry.row++;
         }
-        if (m_Registration.row == 5 && m_Registration.column > 10
-            && m_Registration.column < 15) {
-            m_Registration.row = 0;
+        if (m_NameEntry.row == 5 && m_NameEntry.column > 10
+            && m_NameEntry.column < 15) {
+            m_NameEntry.row = 0;
         }
         Input_Consume(INPUT_PRESS_DOWN);
     } else if (g_Input->horizontal == INPUT_LEFT) {
-        m_Registration.column =
-            m_Registration.column == 0 ? 17 : m_Registration.column - 1;
-        if ((m_Registration.row == 1 || m_Registration.row == 3)
-            && m_Registration.column >= 8) {
-            m_Registration.column = 7;
+        m_NameEntry.column =
+            m_NameEntry.column == 0 ? 17 : m_NameEntry.column - 1;
+        if ((m_NameEntry.row == 1 || m_NameEntry.row == 3)
+            && m_NameEntry.column >= 8) {
+            m_NameEntry.column = 7;
         }
-        if (m_Registration.row == 5 && m_Registration.column > 10
-            && m_Registration.column < 15) {
-            m_Registration.column = 10;
+        if (m_NameEntry.row == 5 && m_NameEntry.column > 10
+            && m_NameEntry.column < 15) {
+            m_NameEntry.column = 10;
         }
         Input_Consume(INPUT_PRESS_HORIZONTAL);
     } else if (g_Input->horizontal == INPUT_RIGHT) {
-        m_Registration.column =
-            m_Registration.column == 17 ? 0 : m_Registration.column + 1;
-        if ((m_Registration.row == 1 || m_Registration.row == 3)
-            && m_Registration.column >= 8) {
-            m_Registration.column = 0;
+        m_NameEntry.column =
+            m_NameEntry.column == 17 ? 0 : m_NameEntry.column + 1;
+        if ((m_NameEntry.row == 1 || m_NameEntry.row == 3)
+            && m_NameEntry.column >= 8) {
+            m_NameEntry.column = 0;
         }
-        if (m_Registration.row == 5 && m_Registration.column > 10
-            && m_Registration.column < 15) {
-            m_Registration.column = 15;
+        if (m_NameEntry.row == 5 && m_NameEntry.column > 10
+            && m_NameEntry.column < 15) {
+            m_NameEntry.column = 15;
         }
         Input_Consume(INPUT_PRESS_HORIZONTAL);
     } else if (g_Input->shot) {
-        if (M_Shot(m_Registration.row, m_Registration.column)) {
+        if (M_Shot(m_NameEntry.row, m_NameEntry.column)) {
             return true;
         }
         Input_Consume(INPUT_PRESS_SHOT);
@@ -360,7 +358,7 @@ bool HighScores_OnInput(void)
         return false;
     }
     M_Alphabet(old_row, old_column, false);
-    M_Alphabet(m_Registration.row, m_Registration.column, true);
+    M_Alphabet(m_NameEntry.row, m_NameEntry.column, true);
     return false;
 }
 
@@ -368,16 +366,16 @@ void HighScores_Begin(
     const HIGH_SCORES_ASSETS *const assets, const HIGH_SCORES_CONTEXT context,
     const int32_t difficulty, const HIGH_SCORE *const entry)
 {
-    memset(&m_Registration, 0, sizeof(m_Registration));
+    memset(&m_NameEntry, 0, sizeof(m_NameEntry));
     m_Assets = assets;
-    m_Registration.context = context;
-    m_Registration.difficulty = difficulty;
+    m_NameEntry.context = context;
+    m_NameEntry.difficulty = difficulty;
     HIGH_SCORE inserted = *entry;
     strcpy(inserted.name, "                ");
-    m_Registration.place =
+    m_NameEntry.place =
         Saves_InsertHighScore(&m_HighScores.lists[difficulty], &inserted);
     for (int32_t i = 0; i < 8; i++) {
-        strcpy(m_Registration.slots[i], "  ");
+        strcpy(m_NameEntry.slots[i], "  ");
     }
     Video_ShowPage(0);
     Video_SetScroll(0);
@@ -395,38 +393,38 @@ void HighScores_Begin(
     COLORS saved;
     Colors_Import(&saved, image->palette);
     Colors_SetQuiet(&saved);
-    Colors_BeginFade(&m_Registration.fade, COLORS_FADE_BLACK_IN);
-    Wait_BeginEdge(&m_Registration.wait);
-    m_Registration.phase = HIGH_SCORES_FADE_WAIT;
+    Colors_BeginFade(&m_NameEntry.fade, COLORS_FADE_BLACK_IN);
+    Wait_BeginEdge(&m_NameEntry.wait);
+    m_NameEntry.phase = HIGH_SCORES_FADE_WAIT;
 }
 
 bool HighScores_Tick(const INPUT_SAMPLE *const raw)
 {
     while (true) {
-        switch (m_Registration.phase) {
+        switch (m_NameEntry.phase) {
         case HIGH_SCORES_FADE_WAIT:
-            if (!Wait_EdgeReady(&m_Registration.wait)) {
+            if (!Wait_EdgeReady(&m_NameEntry.wait)) {
                 return false;
             }
-            Colors_FadeStep(&m_Registration.fade);
-            if (m_Registration.fade.remaining != 0) {
-                Wait_BeginEdge(&m_Registration.wait);
+            Colors_FadeStep(&m_NameEntry.fade);
+            if (m_NameEntry.fade.remaining != 0) {
+                Wait_BeginEdge(&m_NameEntry.wait);
                 return false;
             }
             M_Initial();
             break;
         case HIGH_SCORES_ENTRY_DELAY:
-            const bool waiting = m_Registration.context == HIGH_SCORES_ENDING
+            const bool waiting = m_NameEntry.context == HIGH_SCORES_ENDING
                 ? Wait_Frames() < 4
                 : !Wait_DelayReady(4);
             if (waiting) {
                 return false;
             }
-            m_Registration.inputs++;
-            m_Registration.phase = HIGH_SCORES_ENTRY_INPUT;
+            m_NameEntry.inputs++;
+            m_NameEntry.phase = HIGH_SCORES_ENTRY_INPUT;
             break;
         case HIGH_SCORES_ENTRY_INPUT: {
-            if (m_Registration.context == HIGH_SCORES_ENDING) {
+            if (m_NameEntry.context == HIGH_SCORES_ENDING) {
                 Input_SenseEnding(raw);
             } else {
                 Input_SenseGame(raw, false);
@@ -437,28 +435,28 @@ bool HighScores_Tick(const INPUT_SAMPLE *const raw)
                 || g_Input->strike;
             const bool enter = HighScores_OnInput();
             if (enter || g_Input->ok
-                || (m_Registration.context == HIGH_SCORES_GAMEOVER
-                    && m_Registration.inputs > 1000)) {
+                || (m_NameEntry.context == HIGH_SCORES_GAMEOVER
+                    && m_NameEntry.inputs > 1000)) {
                 M_Complete();
                 return true;
             }
             if (!action) {
                 return false;
             }
-            if (m_Registration.context == HIGH_SCORES_ENDING) {
+            if (m_NameEntry.context == HIGH_SCORES_ENDING) {
                 Wait_ResetFrame();
             }
-            m_Registration.phase = HIGH_SCORES_ENTRY_DELAY;
+            m_NameEntry.phase = HIGH_SCORES_ENTRY_DELAY;
             break;
         }
         case HIGH_SCORES_RELEASE:
-            if (m_Registration.context == HIGH_SCORES_ENDING) {
+            if (m_NameEntry.context == HIGH_SCORES_ENDING) {
                 Input_SenseEnding(raw);
             } else {
                 Input_SenseGame(raw, false);
             }
             if (!g_Input->ok || !g_Input->shot) {
-                m_Registration.phase = HIGH_SCORES_DONE;
+                m_NameEntry.phase = HIGH_SCORES_DONE;
                 return true;
             }
             return false;
@@ -470,7 +468,7 @@ bool HighScores_Tick(const INPUT_SAMPLE *const raw)
 
 void HighScores_End(void)
 {
-    memset(&m_Registration, 0, sizeof(m_Registration));
+    memset(&m_NameEntry, 0, sizeof(m_NameEntry));
     m_Assets = nullptr;
 }
 

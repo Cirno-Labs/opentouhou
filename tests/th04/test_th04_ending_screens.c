@@ -643,7 +643,7 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_CONGRATULATIONS);
     const SCENE_STRATEGY *const scene = &g_SceneVerdict;
     const SCENE_EVENT congratulations = SCENE_EVENT_OPEN_CONGRATULATIONS;
-    const SCENE_EVENT delay = SCENE_EVENT_OPEN_REGISTRATION_DELAY;
+    const SCENE_EVENT delay = SCENE_EVENT_OPEN_NAME_ENTRY_DELAY;
     M_CheckNext(scene, END_SEQUENCE_GOOD, 1, congratulations, 0);
     M_CheckNext(scene, END_SEQUENCE_BAD, 0, congratulations, 0);
     M_CheckNext(scene, END_SEQUENCE_BAD, 1, delay, 4);
@@ -658,7 +658,7 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     m_Session->stage = STAGE_ONE;
     m_Session->character = CHARACTER_MARISA;
     M_SceneRun(&pressed);
-    CHECK(Result_Ignore(g_SceneCongratulations.begin(SCENE_REGISTRATION)));
+    CHECK(Result_Ignore(g_SceneCongratulations.begin(SCENE_NAME_ENTRY)));
     for (unsigned edge = 0; edge < 30; edge++) {
         M_SceneUpdate(&g_SceneCongratulations, &pressed);
     }

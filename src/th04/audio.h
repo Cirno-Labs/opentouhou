@@ -49,7 +49,7 @@ typedef enum {
     MUSIC_END1, // First ending theme.
     MUSIC_END2, // Second ending theme.
     MUSIC_STAFF, // Staff roll.
-    MUSIC_NAME, // Score registration and the score list.
+    MUSIC_NAME, // Name entry and the score list.
     MUSIC_LOGO, // The startup logo.
     MUSIC_COUNT,
 } MUSIC_ID;

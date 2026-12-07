@@ -278,7 +278,7 @@ static void M_VerdictUpdate(void)
             && session->options.rank == 0)) {
         Scene_Notify(SCENE_EVENT_OPEN_CONGRATULATIONS);
     } else if (session->end_sequence == END_SEQUENCE_BAD) {
-        Scene_Notify(SCENE_EVENT_OPEN_REGISTRATION_DELAY);
+        Scene_Notify(SCENE_EVENT_OPEN_NAME_ENTRY_DELAY);
     } else {
         Scene_Notify(SCENE_EVENT_RETURN_OPENING);
     }
@@ -308,7 +308,7 @@ static void M_CongratulationsUpdate(void)
         Scene_Notify(
             g_Session->end_sequence == END_SEQUENCE_EXTRA
                 ? SCENE_EVENT_OPEN_VERDICT
-                : SCENE_EVENT_OPEN_REGISTRATION_DELAY);
+                : SCENE_EVENT_OPEN_NAME_ENTRY_DELAY);
     }
 }
 

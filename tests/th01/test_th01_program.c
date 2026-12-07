@@ -490,7 +490,7 @@ TEST(final_quit_tick_saves_before_returning_to_the_host)
     }
 }
 
-TEST(gameover_registration_saves_before_returning_to_continue)
+TEST(gameover_name_entry_saves_before_returning_to_continue)
 {
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
@@ -518,7 +518,7 @@ TEST(gameover_registration_saves_before_returning_to_continue)
     CHECK_EQ_INT(m_Fixture.written, 1);
 }
 
-TEST(ending_registration_saves_before_switching_back_to_opening)
+TEST(ending_name_entry_saves_before_switching_back_to_opening)
 {
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));

@@ -1,4 +1,4 @@
-#include "th04/scenes/registration.h"
+#include "th04/scenes/name_entry.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/state.h"
@@ -18,16 +18,16 @@
 #include <string.h>
 
 typedef enum {
-    REGISTRATION_START,
-    REGISTRATION_FADE_IN,
-    REGISTRATION_EDIT,
-    REGISTRATION_RELEASE_POLL,
-    REGISTRATION_RELEASE_SENSE,
-    REGISTRATION_PRESS_POLL,
-    REGISTRATION_PRESS_SENSE,
-    REGISTRATION_FADE_OUT,
-    REGISTRATION_COMPLETE,
-} REGISTRATION_PHASE;
+    NAME_ENTRY_START,
+    NAME_ENTRY_FADE_IN,
+    NAME_ENTRY_EDIT,
+    NAME_ENTRY_RELEASE_POLL,
+    NAME_ENTRY_RELEASE_SENSE,
+    NAME_ENTRY_PRESS_POLL,
+    NAME_ENTRY_PRESS_SENSE,
+    NAME_ENTRY_FADE_OUT,
+    NAME_ENTRY_COMPLETE,
+} NAME_ENTRY_PHASE;
 
 static const uint8_t m_Alphabet[51] = {
     0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf, 0xb0, 0xb1, 0xb2, 0xb3, 0xb4,
@@ -38,11 +38,11 @@ static const uint8_t m_Alphabet[51] = {
 };
 
 static struct {
-    const REGISTRATION_ASSETS *assets;
+    const NAME_ENTRY_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
     WAIT wait;
     FADE fade;
-    REGISTRATION_PHASE phase;
+    NAME_ENTRY_PHASE phase;
     uint16_t input_lock;
     int16_t column;
     int16_t row;
@@ -51,14 +51,14 @@ static struct {
     uint8_t rank;
     uint8_t repeat;
     bool failed;
-} m_Registration;
+} m_NameEntry;
 
 static void M_Numeral(
     const int16_t left, const int16_t top, const uint16_t pattern)
 {
     const uint16_t scaled = (uint16_t)(pattern * 2u);
     if (scaled < 40) {
-        Draw_Pattern(&m_Registration.assets->numerals, scaled / 2, left, top);
+        Draw_Pattern(&m_NameEntry.assets->numerals, scaled / 2, left, top);
     }
 }
 
@@ -70,15 +70,14 @@ static RESULT M_Table(const CHARACTER character)
         size_t length;
         MUST(Saves_GetSectionName(place, name, &length));
         const bool selected =
-            place == m_Registration.place && character == g_Session->character;
+            place == m_NameEntry.place && character == g_Session->character;
         const int16_t left = character == CHARACTER_REIMU ? 16 : 320;
         const int16_t top = place == 0 ? 96 : place * 16 + 112;
-        Draw_Gaiji(
-            m_Registration.gaiji, name, length, left + 2, top + 2, 16, 14);
+        Draw_Gaiji(m_NameEntry.gaiji, name, length, left + 2, top + 2, 16, 14);
         if (selected) {
             Text_PutGaijiText(left / 8, top / 16, name, length, TEXT_RED);
         } else {
-            Draw_Gaiji(m_Registration.gaiji, name, length, left, top, 16, 12);
+            Draw_Gaiji(m_NameEntry.gaiji, name, length, left, top, 16, 12);
         }
         const int bank = selected ? 10 : 0;
         const int high = (int)section->scores[place][7] - 0xa0;
@@ -94,11 +93,9 @@ static RESULT M_Table(const CHARACTER character)
         }
         const uint8_t stage = section->stages[place];
         const int16_t stage_x = character == CHARACTER_REIMU ? 292 : 600;
+        Draw_Gaiji(m_NameEntry.gaiji, &stage, 1, stage_x + 2, top + 2, 16, 14);
         Draw_Gaiji(
-            m_Registration.gaiji, &stage, 1, stage_x + 2, top + 2, 16, 14);
-        Draw_Gaiji(
-            m_Registration.gaiji, &stage, 1, stage_x, top, 16,
-            selected ? 7 : 12);
+            m_NameEntry.gaiji, &stage, 1, stage_x, top, 16, selected ? 7 : 12);
     }
     return OK;
 }
@@ -106,37 +103,35 @@ static RESULT M_Table(const CHARACTER character)
 static void M_Alphabet(const uint16_t attribute)
 {
     Text_PutGaiji(
-        m_Registration.column * 2 + 23, m_Registration.row + 18,
-        m_Alphabet[m_Registration.row * 17 + m_Registration.column], attribute);
+        m_NameEntry.column * 2 + 23, m_NameEntry.row + 18,
+        m_Alphabet[m_NameEntry.row * 17 + m_NameEntry.column], attribute);
 }
 
 static RESULT M_Name(void)
 {
     uint8_t name[HIGH_SCORES_SECTION_SIZE];
     size_t length;
-    MUST(Saves_GetSectionName(m_Registration.place, name, &length));
+    MUST(Saves_GetSectionName(m_NameEntry.place, name, &length));
     const int16_t column = g_Session->character == CHARACTER_REIMU ? 2 : 40;
-    const int16_t row =
-        m_Registration.place == 0 ? 6 : m_Registration.place + 7;
+    const int16_t row = m_NameEntry.place == 0 ? 6 : m_NameEntry.place + 7;
     const int16_t left = column * 8;
     const int16_t top = row * 16 + 2;
     Video_AccessPage(0);
     Video_CopyRect(1, left, top, 128, 16, left, top);
-    Draw_Gaiji(m_Registration.gaiji, name, length, left + 2, top, 16, 14);
+    Draw_Gaiji(m_NameEntry.gaiji, name, length, left + 2, top, 16, 14);
     Text_PutGaijiText(column, row, name, length, TEXT_RED);
     Text_PutGaiji(
-        column + m_Registration.name_cursor * 2, row,
-        g_HighScores->first
-            .names[m_Registration.place][m_Registration.name_cursor],
+        column + m_NameEntry.name_cursor * 2, row,
+        g_HighScores->first.names[m_NameEntry.place][m_NameEntry.name_cursor],
         TEXT_RED | TEXT_REVERSE);
     return OK;
 }
 
 static RESULT M_Back(void)
 {
-    Saves_SetName(m_Registration.place, m_Registration.name_cursor, 2);
-    if (m_Registration.name_cursor != 0) {
-        m_Registration.name_cursor--;
+    Saves_SetName(m_NameEntry.place, m_NameEntry.name_cursor, 2);
+    if (m_NameEntry.name_cursor != 0) {
+        m_NameEntry.name_cursor--;
     }
     return M_Name();
 }
@@ -144,44 +139,44 @@ static RESULT M_Back(void)
 static void M_Exit(void)
 {
     Text_Clear(0);
-    Fade_Begin(&m_Registration.fade, PALETTE_BLACK_OUT, 1);
-    m_Registration.phase = REGISTRATION_FADE_OUT;
+    Fade_Begin(&m_NameEntry.fade, PALETTE_BLACK_OUT, 1);
+    m_NameEntry.phase = NAME_ENTRY_FADE_OUT;
 }
 
 static RESULT M_Edit(const INPUT_SAMPLE *const sample)
 {
     Input_Accumulate(sample);
     const uint16_t keys = g_Input->actions;
-    if (m_Registration.input_lock == 0) {
+    if (m_NameEntry.input_lock == 0) {
         if ((keys & 15) != 0) {
             M_Alphabet(TEXT_WHITE);
             if ((keys & GAME_KEY_UP) != 0) {
-                m_Registration.row--;
+                m_NameEntry.row--;
             }
             if ((keys & GAME_KEY_DOWN) != 0) {
-                m_Registration.row++;
+                m_NameEntry.row++;
             }
             if ((keys & GAME_KEY_LEFT) != 0) {
-                m_Registration.column--;
+                m_NameEntry.column--;
             }
             if ((keys & GAME_KEY_RIGHT) != 0) {
-                m_Registration.column++;
+                m_NameEntry.column++;
             }
-            if (m_Registration.row < 0) {
-                m_Registration.row = 2;
-            } else if (m_Registration.row > 2) {
-                m_Registration.row = 0;
+            if (m_NameEntry.row < 0) {
+                m_NameEntry.row = 2;
+            } else if (m_NameEntry.row > 2) {
+                m_NameEntry.row = 0;
             }
-            if (m_Registration.column < 0) {
-                m_Registration.column = 16;
-            } else if (m_Registration.column > 16) {
-                m_Registration.column = 0;
+            if (m_NameEntry.column < 0) {
+                m_NameEntry.column = 16;
+            } else if (m_NameEntry.column > 16) {
+                m_NameEntry.column = 0;
             }
             M_Alphabet(TEXT_GREEN | TEXT_REVERSE);
         }
         if ((keys & (GAME_KEY_SHOT | GAME_KEY_OK)) != 0) {
             const uint8_t glyph =
-                m_Alphabet[m_Registration.row * 17 + m_Registration.column];
+                m_Alphabet[m_NameEntry.row * 17 + m_NameEntry.column];
             if (glyph == 0xd5) {
                 MUST(Saves_SaveSection());
                 M_Exit();
@@ -190,21 +185,21 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
             if (glyph == 0xce) {
                 MUST(M_Back());
             } else if (glyph == 0xcf) {
-                if (m_Registration.name_cursor < HIGH_SCORES_NAME_LENGTH - 1) {
-                    m_Registration.name_cursor++;
+                if (m_NameEntry.name_cursor < HIGH_SCORES_NAME_LENGTH - 1) {
+                    m_NameEntry.name_cursor++;
                 }
                 MUST(M_Name());
             } else {
                 Saves_SetName(
-                    m_Registration.place, m_Registration.name_cursor,
+                    m_NameEntry.place, m_NameEntry.name_cursor,
                     glyph == 0xcd ? 2 : glyph);
-                if (m_Registration.name_cursor == HIGH_SCORES_NAME_LENGTH - 1) {
+                if (m_NameEntry.name_cursor == HIGH_SCORES_NAME_LENGTH - 1) {
                     M_Alphabet(TEXT_WHITE);
-                    m_Registration.column = 16;
-                    m_Registration.row = 2;
+                    m_NameEntry.column = 16;
+                    m_NameEntry.row = 2;
                     M_Alphabet(TEXT_GREEN | TEXT_REVERSE);
                 } else {
-                    m_Registration.name_cursor++;
+                    m_NameEntry.name_cursor++;
                 }
                 MUST(M_Name());
             }
@@ -217,20 +212,20 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
             M_Exit();
             return OK;
         }
-        m_Registration.input_lock = keys;
-    } else if (keys == m_Registration.input_lock) {
-        m_Registration.repeat++;
-        if (m_Registration.repeat > 30 && (m_Registration.repeat & 1) == 0) {
-            m_Registration.input_lock = 0;
+        m_NameEntry.input_lock = keys;
+    } else if (keys == m_NameEntry.input_lock) {
+        m_NameEntry.repeat++;
+        if (m_NameEntry.repeat > 30 && (m_NameEntry.repeat & 1) == 0) {
+            m_NameEntry.input_lock = 0;
         }
     } else {
         if (keys == 0) {
-            m_Registration.input_lock = 0;
+            m_NameEntry.input_lock = 0;
         }
-        m_Registration.repeat = 0;
+        m_NameEntry.repeat = 0;
     }
     Input_KeepSample(sample);
-    Wait_Delay(&m_Registration.wait, 1);
+    Wait_Delay(&m_NameEntry.wait, 1);
     return OK;
 }
 
@@ -239,60 +234,59 @@ static RESULT M_Start(void)
     const SESSION *const session = g_Session;
     Palette_SetTone(0);
     Video_AccessPage(1);
-    Palette_Import(m_Registration.assets->background.palette);
+    Palette_Import(m_NameEntry.assets->background.palette);
     Palette_Show();
-    Draw_Picture(&m_Registration.assets->background, 0, 0, UINT16_MAX);
+    Draw_Picture(&m_NameEntry.assets->background, 0, 0, UINT16_MAX);
     Video_CopyPage(0);
-    if (m_Registration.assets->numerals.has_palette) {
-        Palette_Import(m_Registration.assets->numerals.palette);
+    if (m_NameEntry.assets->numerals.has_palette) {
+        Palette_Import(m_NameEntry.assets->numerals.palette);
     }
     bool recreated;
     MUST(Saves_LoadSection(
-        (CHARACTER)(1 - session->character), m_Registration.rank, &recreated));
+        (CHARACTER)(1 - session->character), m_NameEntry.rank, &recreated));
     MUST(M_Table((CHARACTER)(1 - session->character)));
-    MUST(
-        Saves_LoadSection(session->character, m_Registration.rank, &recreated));
-    if (session->options.turbo || m_Registration.rank == 4) {
-        m_Registration.place = Saves_InsertScore(
+    MUST(Saves_LoadSection(session->character, m_NameEntry.rank, &recreated));
+    if (session->options.turbo || m_NameEntry.rank == 4) {
+        m_NameEntry.place = Saves_InsertScore(
             session->score, session->stage, session->end_sequence);
     }
     MUST(M_Table(session->character));
-    if (!session->options.turbo && m_Registration.rank != 4) {
-        const FONTS_TEXT *const text = &m_Registration.assets->slow_notice;
+    if (!session->options.turbo && m_NameEntry.rank != 4) {
+        const FONTS_TEXT *const text = &m_NameEntry.assets->slow_notice;
         Draw_Text(text->glyphs, text->count, 124, 196, 9, 2, 16);
         Draw_Text(text->glyphs, text->count, 120, 192, 2, 2, 16);
     }
     if (session->end_sequence == END_SEQUENCE_GOOD
         || session->end_sequence == END_SEQUENCE_EXTRA
-        || m_Registration.rank == 0) {
+        || m_NameEntry.rank == 0) {
         Saves_MarkCleared(session->shot);
     }
     Audio_StopSong();
     MUST(Audio_LoadSong(MUSIC_NAME));
     Audio_StartSong();
-    Fade_Begin(&m_Registration.fade, PALETTE_BLACK_IN, 2);
-    m_Registration.phase = REGISTRATION_FADE_IN;
+    Fade_Begin(&m_NameEntry.fade, PALETTE_BLACK_IN, 2);
+    m_NameEntry.phase = NAME_ENTRY_FADE_IN;
     return OK;
 }
 
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
-        if (!Wait_Ready(&m_Registration.wait)) {
+        if (!Wait_Ready(&m_NameEntry.wait)) {
             return OK;
         }
-        m_Registration.wait.kind = WAIT_READY;
-        switch (m_Registration.phase) {
-        case REGISTRATION_START:
+        m_NameEntry.wait.kind = WAIT_READY;
+        switch (m_NameEntry.phase) {
+        case NAME_ENTRY_START:
             MUST(M_Start());
             break;
-        case REGISTRATION_FADE_IN:
-            if (!Fade_Update(&m_Registration.fade)) {
+        case NAME_ENTRY_FADE_IN:
+            if (!Fade_Update(&m_NameEntry.fade)) {
                 return OK;
             }
-            if (m_Registration.place == HIGH_SCORES_NO_ENTRY) {
+            if (m_NameEntry.place == HIGH_SCORES_NO_ENTRY) {
                 MUST(Saves_SaveSection());
-                m_Registration.phase = REGISTRATION_RELEASE_POLL;
+                m_NameEntry.phase = NAME_ENTRY_RELEASE_POLL;
             } else {
                 for (int16_t row = 0; row < 3; row++) {
                     for (int16_t column = 0; column < 17; column++) {
@@ -303,86 +297,84 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 }
                 M_Alphabet(TEXT_GREEN | TEXT_REVERSE);
                 Input_KeepSample(sample);
-                m_Registration.input_lock = 1;
-                m_Registration.phase = REGISTRATION_EDIT;
+                m_NameEntry.input_lock = 1;
+                m_NameEntry.phase = NAME_ENTRY_EDIT;
             }
             break;
-        case REGISTRATION_EDIT:
+        case NAME_ENTRY_EDIT:
             MUST(M_Edit(sample));
-            if (m_Registration.phase == REGISTRATION_EDIT) {
+            if (m_NameEntry.phase == NAME_ENTRY_EDIT) {
                 return OK;
             }
             break;
-        case REGISTRATION_RELEASE_POLL:
-        case REGISTRATION_PRESS_POLL:
+        case NAME_ENTRY_RELEASE_POLL:
+        case NAME_ENTRY_PRESS_POLL:
             Input_KeepSample(sample);
-            m_Registration.phase =
-                m_Registration.phase == REGISTRATION_RELEASE_POLL
-                ? REGISTRATION_RELEASE_SENSE
-                : REGISTRATION_PRESS_SENSE;
-            Wait_Delay(&m_Registration.wait, 1);
+            m_NameEntry.phase = m_NameEntry.phase == NAME_ENTRY_RELEASE_POLL
+                ? NAME_ENTRY_RELEASE_SENSE
+                : NAME_ENTRY_PRESS_SENSE;
+            Wait_Delay(&m_NameEntry.wait, 1);
             return OK;
-        case REGISTRATION_RELEASE_SENSE:
+        case NAME_ENTRY_RELEASE_SENSE:
             Input_Accumulate(sample);
-            m_Registration.phase = g_Input->actions == 0
-                ? REGISTRATION_PRESS_POLL
-                : REGISTRATION_RELEASE_POLL;
+            m_NameEntry.phase = g_Input->actions == 0 //
+                ? NAME_ENTRY_PRESS_POLL
+                : NAME_ENTRY_RELEASE_POLL;
             break;
-        case REGISTRATION_PRESS_SENSE:
+        case NAME_ENTRY_PRESS_SENSE:
             Input_Accumulate(sample);
             if (g_Input->actions == 0) {
-                m_Registration.phase = REGISTRATION_PRESS_POLL;
+                m_NameEntry.phase = NAME_ENTRY_PRESS_POLL;
             } else {
                 M_Exit();
             }
             break;
-        case REGISTRATION_FADE_OUT:
-            if (!Fade_Update(&m_Registration.fade)) {
+        case NAME_ENTRY_FADE_OUT:
+            if (!Fade_Update(&m_NameEntry.fade)) {
                 return OK;
             }
-            m_Registration.phase = REGISTRATION_COMPLETE;
+            m_NameEntry.phase = NAME_ENTRY_COMPLETE;
             break;
-        case REGISTRATION_COMPLETE:
+        case NAME_ENTRY_COMPLETE:
             return OK;
         }
     }
 }
 
-void Registration_Begin(
-    const REGISTRATION_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
+void NameEntry_Begin(
+    const NAME_ENTRY_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
     const SESSION *const session = g_Session;
-    ASSERT(m_Registration.assets == nullptr);
+    ASSERT(m_NameEntry.assets == nullptr);
     ASSERT(session->program == PROGRAM_ENDING);
-    memset(&m_Registration, 0, sizeof(m_Registration));
-    m_Registration.assets = assets;
-    m_Registration.gaiji = gaiji;
-    m_Registration.place = HIGH_SCORES_NO_ENTRY;
-    m_Registration.rank =
+    memset(&m_NameEntry, 0, sizeof(m_NameEntry));
+    m_NameEntry.assets = assets;
+    m_NameEntry.gaiji = gaiji;
+    m_NameEntry.place = HIGH_SCORES_NO_ENTRY;
+    m_NameEntry.rank =
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank;
 }
 
-RESULT Registration_Update(
-    const INPUT_SAMPLE *const sample, bool *const complete)
+RESULT NameEntry_Update(const INPUT_SAMPLE *const sample, bool *const complete)
 {
-    ASSERT(m_Registration.assets != nullptr);
+    ASSERT(m_NameEntry.assets != nullptr);
     *complete = false;
-    FAIL_IF(m_Registration.failed, "Registration requires End after failure");
+    FAIL_IF(m_NameEntry.failed, "NameEntry requires End after failure");
     const RESULT status = M_Update(sample);
-    m_Registration.failed = !IS_OK(status);
-    *complete = m_Registration.phase == REGISTRATION_COMPLETE;
+    m_NameEntry.failed = !IS_OK(status);
+    *complete = m_NameEntry.phase == NAME_ENTRY_COMPLETE;
     return status;
 }
 
-void Registration_End(void)
+void NameEntry_End(void)
 {
-    memset(&m_Registration, 0, sizeof(m_Registration));
+    memset(&m_NameEntry, 0, sizeof(m_NameEntry));
 }
 
 static void M_SceneUpdate(void)
 {
     bool complete;
-    const RESULT result = Registration_Update(g_InputSample, &complete);
+    const RESULT result = NameEntry_Update(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;
@@ -404,17 +396,17 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Registration_Begin(&g_Assets->registration, g_Assets->opening.gaiji);
+    NameEntry_Begin(&g_Assets->name_entry, g_Assets->opening.gaiji);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    Registration_End();
+    NameEntry_End();
 }
 
-const SCENE_STRATEGY g_SceneRegistration = {
+const SCENE_STRATEGY g_SceneNameEntry = {
     .begin = M_SceneBegin,
     .update = M_SceneUpdate,
     .end = M_SceneEnd,

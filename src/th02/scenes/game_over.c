@@ -105,7 +105,7 @@ static void M_Start(const SESSION *const session)
     Hud_BeginWipe(&m_GameOver.wipe, true);
 }
 
-// Shows the continue prompt after registration, except in Extra or after
+// Shows the continue prompt after name entry, except in Extra or after
 // three credits.
 static void M_Resume(void)
 {

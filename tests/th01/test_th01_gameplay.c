@@ -32,7 +32,7 @@ static RESULT M_BeginNothing(const SCENE from)
     return OK;
 }
 
-// Score registration finishes in its first tick.
+// Name entry finishes in its first tick.
 static void M_UpdateScoreEntry(void)
 {
     Scene_Notify(SCENE_EVENT_DONE);

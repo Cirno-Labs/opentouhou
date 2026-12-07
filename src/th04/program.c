@@ -17,9 +17,9 @@
 #include "th04/scenes/game_over.h"
 #include "th04/scenes/main_menu.h"
 #include "th04/scenes/music_room.h"
+#include "th04/scenes/name_entry.h"
 #include "th04/scenes/opening.h"
 #include "th04/scenes/pause.h"
-#include "th04/scenes/registration.h"
 #include "th04/scenes/scores.h"
 #include "th04/scenes/selection.h"
 #include "th04/scenes/staff_roll.h"
@@ -68,7 +68,7 @@ static void M_Shutdown(void)
     Scores_End();
     MusicRoom_End();
     Pause_End();
-    Registration_End();
+    NameEntry_End();
     Cutscene_End();
     StaffRoll_End();
     Verdict_End();
@@ -96,8 +96,7 @@ static void M_Shutdown(void)
     if (m_Program.arena_initialized) {
         DialogueAssets_Free(&m_Assets.dialogue, Arena_Allocator(&m_Arena));
         GameOverAssets_Free(&m_Assets.game_over, Arena_Allocator(&m_Arena));
-        RegistrationAssets_Free(
-            &m_Assets.registration, Arena_Allocator(&m_Arena));
+        NameEntryAssets_Free(&m_Assets.name_entry, Arena_Allocator(&m_Arena));
         CutsceneAssets_Free(&m_Assets.cutscene, Arena_Allocator(&m_Arena));
         StaffRollAssets_Free(&m_Assets.staff_roll, Arena_Allocator(&m_Arena));
         VerdictAssets_Free(&m_Assets.verdict, Arena_Allocator(&m_Arena));
@@ -165,9 +164,9 @@ static RESULT M_Load(void)
         &m_Assets.font, Arena_Allocator(&m_Arena), &m_Assets.pause));
     MUST(GameOverAssets_Load(
         &m_Assets.font, Arena_Allocator(&m_Arena), &m_Assets.game_over));
-    MUST(RegistrationAssets_Load(
+    MUST(NameEntryAssets_Load(
         Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
-        &m_Assets.registration));
+        &m_Assets.name_entry));
     MUST(CutsceneAssets_Load(
         Shell_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.cutscene));

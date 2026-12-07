@@ -13,7 +13,7 @@
 
 #include "pc98/zun/palette.h"
 
-static WAIT m_RegistrationWait;
+static WAIT m_NameEntryWait;
 static bool m_ProcessStarted;
 
 // Scrolls back and clears both VRAM pages, then shows page 0.
@@ -71,21 +71,21 @@ static RESULT M_MaineBegin(const SCENE from)
     const END_SEQUENCE sequence = g_Session->end_sequence;
     Scene_Notify(
         sequence == END_SEQUENCE_SCORE || sequence == END_SEQUENCE_EXTRA
-            ? SCENE_EVENT_OPEN_REGISTRATION_DELAY
+            ? SCENE_EVENT_OPEN_NAME_ENTRY_DELAY
             : SCENE_EVENT_OPEN_CUTSCENE);
     return OK;
 }
 
-static void M_RegistrationDelayUpdate(void)
+static void M_NameEntryDelayUpdate(void)
 {
-    if (Wait_Ready(&m_RegistrationWait)) {
-        Scene_Notify(SCENE_EVENT_OPEN_REGISTRATION);
+    if (Wait_Ready(&m_NameEntryWait)) {
+        Scene_Notify(SCENE_EVENT_OPEN_NAME_ENTRY);
     }
 }
 
-static RESULT M_RegistrationDelayBegin(const SCENE from)
+static RESULT M_NameEntryDelayBegin(const SCENE from)
 {
-    Wait_Delay(&m_RegistrationWait, 100);
+    Wait_Delay(&m_NameEntryWait, 100);
     return OK;
 }
 
@@ -100,7 +100,7 @@ void Ending_End(void)
 
 const SCENE_STRATEGY g_SceneMaine = { .begin = M_MaineBegin };
 
-const SCENE_STRATEGY g_SceneRegistrationDelay = {
-    .begin = M_RegistrationDelayBegin,
-    .update = M_RegistrationDelayUpdate,
+const SCENE_STRATEGY g_SceneNameEntryDelay = {
+    .begin = M_NameEntryDelayBegin,
+    .update = M_NameEntryDelayUpdate,
 };

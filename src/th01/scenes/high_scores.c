@@ -7,7 +7,7 @@
 
 #include <string.h>
 
-// Registration after the ending, then its switch back to OP.
+// Name entry after the ending, then its switch back to OP.
 static bool m_Ending;
 static bool m_Switching;
 

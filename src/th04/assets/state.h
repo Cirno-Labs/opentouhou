@@ -6,9 +6,9 @@
 #include "th04/assets/loaders/game_over.h"
 #include "th04/assets/loaders/gameplay.h"
 #include "th04/assets/loaders/music_room.h"
+#include "th04/assets/loaders/name_entry.h"
 #include "th04/assets/loaders/opening.h"
 #include "th04/assets/loaders/pause.h"
-#include "th04/assets/loaders/registration.h"
 #include "th04/assets/loaders/scores.h"
 #include "th04/assets/loaders/selection.h"
 #include "th04/assets/loaders/staff_roll.h"
@@ -24,7 +24,7 @@ typedef struct {
     PAUSE_ASSETS pause;
     DIALOGUE_ASSETS dialogue;
     GAME_OVER_ASSETS game_over;
-    REGISTRATION_ASSETS registration;
+    NAME_ENTRY_ASSETS name_entry;
     CUTSCENE_ASSETS cutscene;
     STAFF_ROLL_ASSETS staff_roll;
     VERDICT_ASSETS verdict;

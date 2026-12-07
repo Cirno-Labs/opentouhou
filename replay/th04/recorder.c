@@ -395,7 +395,7 @@ static void M_WriteButtons(FILE *const file, const uint32_t buttons)
 }
 
 // Ends only through real screen updates. A refused Game Over reaches
-// registration; actual ending/name-entry pulses continue until a fresh OP
+// name entry; actual ending/name-entry pulses continue until a fresh OP
 // menu advances its seed. A capped search prefix is saved as a prefix.
 static RESULT M_Save(
     const char *const path, const void *const inputs, const int32_t frames)

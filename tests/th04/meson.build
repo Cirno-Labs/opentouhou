@@ -12,7 +12,7 @@ th04_audio_live_sources = [
 # complete definition of its module's header, so the real member of
 # th04_lib is never pulled in beside it.
 th04_tests = [
-  {'name': 'program', 'sources': ['sound.c'] + shell_null_files, 'main': true, 'fakes': ['data', 'present', 'fonts', 'opening', 'selection', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'registration', 'ending']},
+  {'name': 'program', 'sources': ['sound.c'] + shell_null_files, 'main': true, 'fakes': ['data', 'present', 'fonts', 'opening', 'selection', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
   {'name': 'session'},
   {'name': 'settings'},
   {'name': 'input'},
@@ -56,7 +56,7 @@ th04_tests = [
   {'name': 'pause', 'fakes': ['program', 'scene']},
   {'name': 'dialogue', 'fakes': ['program', 'scene']},
   {'name': 'game_over', 'fakes': ['program', 'scene']},
-  {'name': 'registration', 'fakes': ['program', 'scene']},
+  {'name': 'name_entry', 'fakes': ['program', 'scene']},
   {'name': 'ending_screens', 'fakes': ['program', 'scene']},
   {'name': 'saves', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'saves'}},
   {'name': 'audio', 'sources': ['sound.c'], 'fakes': ['audio_output']},

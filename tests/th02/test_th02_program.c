@@ -100,7 +100,7 @@ TEST(starting_at_stage_127_enters_the_ending_with_the_hook_values)
     g_GameDesc.shutdown();
 }
 
-TEST(ending_completion_enters_registration_and_saves_at_tick_end)
+TEST(ending_completion_enters_name_entry_and_saves_at_tick_end)
 {
     START start = { .difficulty = 1, .stage = 127, .continues_used = 1 };
     M_Begin(&start);
