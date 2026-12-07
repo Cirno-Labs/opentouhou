@@ -72,7 +72,7 @@ void Gameplay_ResumeGameOver(void)
     m_Resumes++;
 }
 
-void Audio_PlayEffect(int16_t id)
+void Audio_PlayEffect(AUDIO_EFFECT id)
 {
 }
 

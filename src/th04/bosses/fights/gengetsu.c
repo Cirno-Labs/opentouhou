@@ -101,7 +101,7 @@ static uint8_t M_Transition(BOSS_STATE *const state, const uint16_t frame)
     }
     if (state->phase_frame < 80) {
         if (state->phase_frame == 32) {
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
         }
         state->sprite = frame % 2 != 0 ? 134 : 130;
         return 1;
@@ -165,7 +165,7 @@ static bool M_Hit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
                 fight->state.current, (MATH16_VECTOR) { 768, 768 }, true,
                 input->bombing, input->frame)
             != 0) {
-            Audio_PlayEffect(10);
+            Audio_PlayEffect(AUDIO_EFFECT_INVINCIBLE_HIT);
         }
     }
     M_Advance(&fight->state);
@@ -203,7 +203,7 @@ static RESULT M_ContinuousAttack(
             value->pattern = 76;
             value->speed = (uint8_t)((Random_RingU16() & 63) + 16);
             MUST(M_Fire(value, input, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
         return OK;
     }
@@ -220,7 +220,7 @@ static RESULT M_ContinuousAttack(
             value->angle = (uint8_t)Random_RingU16();
             value->speed = 100;
             MUST(M_Fire(value, input, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
         return OK;
     }
@@ -258,7 +258,7 @@ static RESULT M_ContinuousAttack(
         fight->extra[15] = 16;
     }
     fight->extra[14] += 11;
-    Audio_PlayEffect(3);
+    Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     return OK;
 }
 
@@ -290,7 +290,7 @@ static RESULT M_Attack(
             value.count = 90;
             value.angle = (uint8_t)Random_RingU16();
             MUST(M_Fire(&value, input, false, false, player_hit));
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         } else if (step == 4) {
             M_FinishAttack(state);
         }
@@ -312,7 +312,7 @@ static RESULT M_Attack(
             value.angle = (uint8_t)(128 - fight->extra[15]);
             MUST(M_Fire(&value, input, false, false, player_hit));
             fight->extra[15] += 7;
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         } else if (step == 4) {
             M_FinishAttack(state);
         }
@@ -335,7 +335,7 @@ static RESULT M_Attack(
             value.speed = (uint8_t)((Random_RingU16() & 63) + 42);
             value.angle = 160;
             MUST(M_Fire(&value, input, true, false, player_hit));
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             if (input->frame % 16 == 1) {
                 value.pattern = 76;
                 value.group = BULLET_RING_AIMED;
@@ -370,7 +370,7 @@ static RESULT M_Attack(
                 value.angle = 0;
                 Bullets_SetSpecialAngle(64);
                 MUST(M_Fire(&value, input, true, false, player_hit));
-                Audio_PlayEffect(9);
+                Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             }
             if (input->frame % 4 == 0) {
                 GATHER_TEMPLATE gather = g_Bullets->gather_template;
@@ -404,7 +404,7 @@ static RESULT M_Attack(
                 MUST(M_Fire(&value, input, true, true, player_hit));
                 value.speed += 20;
             }
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             value.count += 2;
             value.delta -= 2;
         } else if (step == 2) {
@@ -417,7 +417,7 @@ static RESULT M_Attack(
         } else if (step == 3 && (state->phase_frame & 3) == 0) {
             value.spawn_type = BULLET_CLOUD_FORWARDS;
             MUST(M_Fire(&value, input, false, false, player_hit));
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         } else if (step == 4) {
             M_FinishAttack(state);
         }
@@ -434,7 +434,7 @@ static RESULT M_Attack(
         } else if (step == 3 && input->frame % 4 == 0) {
             MUST(M_Fire(&value, input, false, false, player_hit));
             value.count++;
-            Audio_PlayEffect(9);
+            Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         } else if (step == 4) {
             M_FinishAttack(state);
         }
@@ -453,7 +453,7 @@ static RESULT M_Attack(
             value.angle = (uint8_t)(128 - value.angle);
             MUST(M_Fire(&value, input, false, false, player_hit));
             value.angle = (uint8_t)(120 - value.angle);
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         } else if (step == 4) {
             M_FinishAttack(state);
         }
@@ -469,7 +469,7 @@ static RESULT M_Attack(
             value.speed = 127;
             M_Tune(&value);
             MUST(M_Fire(&value, input, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             MUST(Math16_CalculateAngle(
                 Math16_Wrap(input->player.y - value.origin.y),
                 Math16_Wrap(input->player.x - value.origin.x),
@@ -507,7 +507,7 @@ static RESULT M_Attack(
                 value.origin.x = fight->columns[i].position.x;
                 MUST(M_Fire(&value, input, false, true, player_hit));
             }
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         } else if (step == 4) {
             M_FinishAttack(state);
         }
@@ -544,7 +544,7 @@ static RESULT M_Update(
             state->end_hp = 14700;
             state->phase++;
             state->phase_frame = 0;
-            Audio_PlayEffect(13);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             Background_SetMaskColor(15);
             Boss_SetBombingBackground(BOSS_BACKGROUND_EXTRA);
         }
@@ -674,7 +674,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             out->palette_changed = true;
             Player_SetInvincibility(255);
         }

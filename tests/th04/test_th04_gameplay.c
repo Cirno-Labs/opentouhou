@@ -92,7 +92,7 @@ void Audio_FadeSong(int8_t speed)
 {
 }
 
-void Audio_PlayEffect(int16_t id)
+void Audio_PlayEffect(AUDIO_EFFECT id)
 {
 }
 

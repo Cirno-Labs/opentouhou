@@ -46,7 +46,7 @@ uint16_t Audio_GetSongMeasure(void)
     return m_Measure;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     CHECK_EQ_INT(id, 15);
     m_Effects++;

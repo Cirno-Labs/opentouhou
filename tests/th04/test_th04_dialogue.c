@@ -99,7 +99,7 @@ void Audio_ResetEffects(void)
     m_Resets++;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     CHECK(m_EffectCount < ARRAY_SIZE(m_Effects));
     m_Effects[m_EffectCount++] = id;

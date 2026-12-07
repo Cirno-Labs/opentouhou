@@ -155,7 +155,7 @@ void Audio_ResetEffects(void)
 {
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
 }
 
@@ -163,7 +163,7 @@ void Audio_UpdateEffects(void)
 {
 }
 
-void Audio_ForceEffect(const int16_t id)
+void Audio_ForceEffect(const AUDIO_EFFECT id)
 {
     Audio_ResetEffects();
     Audio_PlayEffect(id);

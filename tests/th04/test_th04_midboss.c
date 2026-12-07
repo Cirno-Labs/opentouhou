@@ -62,7 +62,7 @@ static size_t m_Items[7];
 static int16_t m_Shake;
 static uint16_t m_SparkCount;
 
-void Audio_PlayEffect(int16_t id)
+void Audio_PlayEffect(AUDIO_EFFECT id)
 {
 }
 

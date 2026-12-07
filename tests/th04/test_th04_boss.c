@@ -128,7 +128,7 @@ void Lasers_SetTemplate(const LASER_TEMPLATE *const value)
 
 void Lasers_Add(void)
 {
-    Audio_PlayEffect(5);
+    Audio_PlayEffect(AUDIO_EFFECT_LASER);
 }
 
 bool Lasers_Update(MATH16_VECTOR player)
@@ -162,7 +162,7 @@ void Draw_PackedZoomPattern(
     m_ZoomImage = image;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     CHECK(id >= 0 && id < 16);
     m_Sounds[id]++;

@@ -92,7 +92,7 @@ void Lasers_Add(void)
         LASER *const laser = &m_Lasers.slots[i];
         if (laser->flag == LASER_FREE) {
             *laser = m_Lasers.template;
-            Audio_PlayEffect(5);
+            Audio_PlayEffect(AUDIO_EFFECT_LASER);
             return;
         }
     }
@@ -111,7 +111,7 @@ bool Lasers_Update(const MATH16_VECTOR player)
             if (laser->frame >= laser->line_frames) {
                 laser->flag++;
                 laser->frame = 0;
-                Audio_PlayEffect(6);
+                Audio_PlayEffect(AUDIO_EFFECT_LASER_BEAM);
             }
         } else if (laser->flag == LASER_GROW) {
             laser->radius = Math16_Wrap(laser->radius + laser->radius_speed);

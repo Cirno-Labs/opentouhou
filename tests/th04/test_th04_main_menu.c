@@ -39,7 +39,7 @@ void Audio_ResetEffects(void)
     M_Call('r');
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     M_Call('e');
     CHECK(m_EffectCount < sizeof(m_Effects) / sizeof(*m_Effects));
@@ -51,7 +51,7 @@ void Audio_UpdateEffects(void)
     M_Call('u');
 }
 
-void Audio_ForceEffect(const int16_t id)
+void Audio_ForceEffect(const AUDIO_EFFECT id)
 {
     Audio_ResetEffects();
     Audio_PlayEffect(id);

@@ -165,7 +165,7 @@ void Bullets_SetClearTime(const uint8_t frames)
     M_Event('C');
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     CHECK(id == 1 || id == 2 || id == 13);
     if (id == 1) {

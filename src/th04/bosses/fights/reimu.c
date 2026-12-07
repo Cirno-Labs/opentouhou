@@ -186,7 +186,7 @@ static uint8_t M_Gather(BOSS_STATE *const state)
         Bullets_SetGatherTemplate(&gather);
         Bullets_AddGatherOnly();
         state->sprite = 129;
-        Audio_PlayEffect(8);
+        Audio_PlayEffect(AUDIO_EFFECT_GATHER);
         Effects_SetCircleColor(15);
         break;
     case 16:
@@ -217,7 +217,7 @@ static uint8_t M_Gather(BOSS_STATE *const state)
         break;
     case 46:
         state->sprite = 129;
-        Audio_PlayEffect(3);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         return 2;
     }
     return state->phase_frame < 46 ? 0 : 1;
@@ -292,7 +292,7 @@ static RESULT M_Spread(
             if (state->phase_frame % 4 == 0) {
                 value.angle = state->angle;
                 MUST(M_Fire(&value, input, false, false, false, player_hit));
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
                 if (state->phase_frame >= 64) {
                     state->angle += fight->reimu.angle_delta;
                 }
@@ -336,7 +336,7 @@ static RESULT M_OrbClouds(
             orb->origin = state->current;
             MUST(M_AddSpinning(
                 fight, (uint8_t)Random_RingU16(), fight->extra[0]));
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
         }
         if (state->phase_frame >= 96) {
             state->phase_frame = 0;
@@ -360,7 +360,7 @@ static RESULT M_OrbClouds(
             value.group = BULLET_RING;
             value.count = 16;
             MUST(M_Fire(&value, input, true, true, true, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
         if (state->phase_frame % 32 == 16) {
             M_RandomOrigin(&value, state);
@@ -376,7 +376,7 @@ static RESULT M_OrbClouds(
                 MUST(M_Fire(&value, input, false, false, false, player_hit));
                 value.angle += 21;
             }
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
         if (state->phase_frame >= 288) {
             M_EndPattern(state);
@@ -422,7 +422,7 @@ static RESULT M_PelletCloud(
             value.angle = 0;
             value.pattern = 61;
             MUST(M_Fire(&value, input, false, false, false, player_hit));
-            Audio_PlayEffect(3);
+            Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         }
     }
     if (state->phase_frame >= 192) {
@@ -452,7 +452,7 @@ static RESULT M_RandomAimed(
         if (state->phase_frame < 96) {
             if (state->phase_frame % 2 == 0) {
                 MUST(M_Fire(&value, input, false, false, false, player_hit));
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
         } else if (state->phase_frame <= 128) {
             if (state->phase_frame % 16 == 0) {
@@ -465,7 +465,7 @@ static RESULT M_RandomAimed(
                 value.special_motion = BULLET_ACCELERATE;
                 Bullets_SetSpecialControl(1);
                 MUST(M_Fire(&value, input, true, false, true, player_hit));
-                Audio_PlayEffect(15);
+                Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             }
         } else {
             M_EndPattern(state);
@@ -487,7 +487,7 @@ static RESULT M_OrbStream(
             orb->angle = 0;
             orb->move_speed = 56;
             orb->center = state->current;
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
         }
         if (state->phase_frame >= 32) {
             FAIL_IF(fight->extra[1] == 0, "Reimu orb stream divides by zero");
@@ -524,7 +524,7 @@ static RESULT M_OrbStream(
                 MUST(M_Fire(&value, input, true, false, false, player_hit));
                 value.angle += 128;
                 MUST(M_Fire(&value, input, true, false, false, player_hit));
-                Audio_PlayEffect(3);
+                Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
             }
             if (state->phase_frame >= 224) {
                 M_EndPattern(state);
@@ -562,7 +562,7 @@ static RESULT M_StackFan(
                 MUST(M_Fire(&value, input, true, true, false, player_hit));
                 value.angle -= 16;
             }
-            Audio_PlayEffect(15);
+            Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
         }
         if (state->phase_frame >= 128) {
             M_EndPattern(state);
@@ -602,7 +602,7 @@ static RESULT M_StackOctet(
             MUST(M_Fire(&value, input, false, false, false, player_hit));
             value.angle += 32;
         }
-        Audio_PlayEffect(3);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
     }
     Bullets_SetTemplate(&value);
     return OK;
@@ -639,7 +639,7 @@ static RESULT M_Update(
             Palette_SetColor(0, 128, 0, 224);
             out->palette_changed = true;
             state->phase_frame = 0;
-            Audio_PlayEffect(13);
+            Audio_PlayEffect(AUDIO_EFFECT_BOMB);
             Boss_SetBombingBackground(BOSS_BACKGROUND_OPPONENT);
             Background_SetMaskColor(15);
         }
@@ -814,7 +814,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             Palette_SetColor(0, 0, g_Palette->colors[0][1], 0);
             out->palette_changed = true;
             Player_SetInvincibility(255);

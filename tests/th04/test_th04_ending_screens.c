@@ -77,7 +77,7 @@ void Audio_ResetEffects(void)
     m_EffectResets++;
 }
 
-void Audio_PlayEffect(const int16_t id)
+void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     m_Effect = id;
 }

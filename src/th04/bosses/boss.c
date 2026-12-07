@@ -241,7 +241,7 @@ static void M_AddBurst(
     default:
         break;
     }
-    Audio_PlayEffect(15);
+    Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
 }
 
 static void M_AdvanceBurst(BOSS_BURST *const burst)
@@ -612,7 +612,7 @@ bool Boss_Hit(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
     const uint16_t damage = Shots_Hit(
         state->current, fight->hit_radius, true, input->bombing, input->frame);
     if (damage != 0) {
-        Audio_PlayEffect(4);
+        Audio_PlayEffect(AUDIO_EFFECT_HIT);
     }
     state->damage = (uint8_t)damage;
     state->hp = Math16_Wrap(state->hp - state->damage);
@@ -626,7 +626,7 @@ void Boss_HitInvincible(BOSS_FIGHT *const fight, const BOSS_INPUT *const input)
             fight->state.current, fight->hit_radius, true, input->bombing,
             input->frame)
         != 0) {
-        Audio_PlayEffect(10);
+        Audio_PlayEffect(AUDIO_EFFECT_INVINCIBLE_HIT);
     }
 }
 

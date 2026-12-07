@@ -119,7 +119,7 @@ static void M_UpdatePyros(void)
             y = pyro->origin.y / 16 - 8;
         } else {
             if (pyro->age == 16) {
-                Audio_PlayEffect(15);
+                Audio_PlayEffect(AUDIO_EFFECT_EXPLOSION);
             }
             pyro->previous_distance = pyro->distance;
             pyro->distance = Math16_Wrap(pyro->distance + pyro->speed);

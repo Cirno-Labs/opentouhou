@@ -197,7 +197,7 @@ static void M_Leave(const bool cancelled)
 static void M_Actions(void)
 {
     if ((m_Selection.keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
-        Audio_ForceEffect(11);
+        Audio_ForceEffect(AUDIO_EFFECT_ITEM);
         if (m_Selection.shot_page) {
             Session_ChooseSelection(m_Selection.character, m_Selection.shot);
             M_Leave(false);
@@ -250,7 +250,7 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
         Video_AccessPage(1);
         M_ShotTitles();
     } else {
-        Audio_ForceEffect(1);
+        Audio_ForceEffect(AUDIO_EFFECT_SHOT);
         const CHARACTER character = 1 - m_Selection.character;
         if (m_Selection.selectable[character][SHOT_A]
             || m_Selection.selectable[character][SHOT_B]) {
@@ -334,7 +334,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
             }
             Video_ShowPage(0);
             if (m_Selection.shot_page) {
-                Audio_ForceEffect(1);
+                Audio_ForceEffect(AUDIO_EFFECT_SHOT);
             }
             M_Actions();
             break;

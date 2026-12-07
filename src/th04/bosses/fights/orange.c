@@ -101,7 +101,7 @@ static RESULT M_Rings(
         value.speed = 20;
         MUST(M_Fire(&value, input, false, false, false, player_hit));
         state->angle += state->phase_state;
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     return OK;
 }
@@ -131,7 +131,7 @@ static RESULT M_Clouds(
         MUST(M_Fire(&value, input, true, false, true, player_hit));
         value.angle += 64;
         MUST(M_Fire(&value, input, true, false, false, player_hit));
-        Audio_PlayEffect(3);
+        Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
         value.speed += 6;
         Bullets_SetTemplate(&value);
     }
@@ -152,7 +152,7 @@ static RESULT M_Ring16(
         value.speed = 32;
         value.angle = 0;
         MUST(M_Fire(&value, input, false, false, true, player_hit));
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     return OK;
 }
@@ -173,7 +173,7 @@ static RESULT M_SideRings(
         MUST(M_Fire(&value, input, false, false, true, player_hit));
         value.origin.x = Math16_Wrap(value.origin.x + 1024);
         MUST(M_Fire(&value, input, false, false, false, player_hit));
-        Audio_PlayEffect(9);
+        Audio_PlayEffect(AUDIO_EFFECT_BLAST);
     }
     return OK;
 }
@@ -305,7 +305,7 @@ static void M_FillHit(
             state->current, (MATH16_VECTOR) { 256, 256 }, true, input->bombing,
             input->frame)
         != 0) {
-        Audio_PlayEffect(10);
+        Audio_PlayEffect(AUDIO_EFFECT_INVINCIBLE_HIT);
     }
 }
 
@@ -338,7 +338,7 @@ static RESULT M_Update(
         state->phase_frame = Math16_Wrap(state->phase_frame + 1);
         if (state->phase_frame == 192) {
             state->sprite += 2;
-            Audio_PlayEffect(8);
+            Audio_PlayEffect(AUDIO_EFFECT_GATHER);
             gather = g_Bullets->gather_template;
             gather.center.x = Math16_Wrap(state->current.x + 128);
             gather.center.y = Math16_Wrap(state->current.y - 640);
@@ -359,7 +359,7 @@ static RESULT M_Update(
             if (state->phase_frame >= 352) {
                 state->phase++;
                 state->phase_frame = 0;
-                Audio_PlayEffect(13);
+                Audio_PlayEffect(AUDIO_EFFECT_BOMB);
                 fight->extra[15] = 0;
                 fight->extra[14] = 255;
                 Boss_SetBombingBackground(BOSS_BACKGROUND_ORANGE);
@@ -395,7 +395,7 @@ static RESULT M_Update(
                 value.speed -= 16;
                 Bullets_SetTemplate(&value);
             }
-            Audio_PlayEffect(6);
+            Audio_PlayEffect(AUDIO_EFFECT_LASER_BEAM);
         }
         M_FillHit(state, input);
         break;
@@ -498,7 +498,7 @@ static RESULT M_Update(
             }
             state->sprite = 4;
             state->phase_frame = 0;
-            Audio_PlayEffect(12);
+            Audio_PlayEffect(AUDIO_EFFECT_PHASE_END);
             Palette_SetColor(0, 0, g_Palette->colors[0][1], 0);
             out->palette_changed = true;
             Player_SetInvincibility(255);

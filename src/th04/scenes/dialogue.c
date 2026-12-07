@@ -294,7 +294,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
             FAIL_IF(
                 g_Audio->effects != EFFECTS_OFF && id > 16,
                 "Invalid dialogue sound effect");
-            Audio_PlayEffect(id);
+            Audio_PlayEffect((AUDIO_EFFECT)id);
         }
         Audio_UpdateEffects();
         break;

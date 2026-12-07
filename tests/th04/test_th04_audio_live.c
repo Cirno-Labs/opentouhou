@@ -20,7 +20,7 @@ TEST(real_live_outputs_preserve_the_silent_simulation_schedule)
         CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
         CHECK(Result_Ignore(Audio_LoadSong("same")));
         Audio_StartSong();
-        Audio_PlayEffect(1);
+        Audio_PlayEffect(AUDIO_EFFECT_SHOT);
         Audio_UpdateEffects();
         for (size_t step = 0; step < 4; step++) {
             CHECK(
@@ -37,7 +37,7 @@ TEST(real_live_outputs_preserve_the_silent_simulation_schedule)
                 Audio_EndProcess();
                 CHECK(Result_Ignore(
                     Audio_BeginProcess(PROGRAM_ENDING, &settings)));
-                Audio_PlayEffect(1);
+                Audio_PlayEffect(AUDIO_EFFECT_SHOT);
                 Audio_UpdateEffects();
             }
         }
@@ -64,7 +64,7 @@ TEST(live_initialization_failure_can_retry_after_core_audio_starts)
     CHECK(Result_Ignore(Audio_InitDriver(files, PMD_BOARD_26, true, true)));
     const SETTINGS settings = { .bgm = 1, .sound_effects = 1 };
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
-    Audio_PlayEffect(7);
+    Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
     Audio_UpdateEffects();
     CHECK(Result_Ignore(Audio_Advance(10000000)));
     Audio_ShutdownDriver();
@@ -80,7 +80,7 @@ TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
     Vfs_Destroy(files);
     const SETTINGS settings = { .bgm = 0, .sound_effects = 2 };
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
-    Audio_PlayEffect(1);
+    Audio_PlayEffect(AUDIO_EFFECT_SHOT);
     Audio_UpdateEffects();
     CHECK(Result_Ignore(Audio_Advance(10000000)));
     float output[960];
@@ -92,7 +92,7 @@ TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
     CHECK(audible);
     Audio_EndProcess();
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_ENDING, &settings)));
-    Audio_PlayEffect(1);
+    Audio_PlayEffect(AUDIO_EFFECT_SHOT);
     Audio_UpdateEffects();
     CHECK(Result_Ignore(Audio_Advance(20000000)));
     CHECK(AudioBackend_Mix(output, 480));
