@@ -19,7 +19,7 @@ static bool m_Resumed;
 // The gate and idle frame from before the last update took its keys.
 static bool m_UntakenAllowed;
 static uint16_t m_UntakenIdle;
-// With press: the keys of the last update, up and down by M_VerticalSlot
+// With edge_keys: the keys of the last update, up and down by M_VerticalSlot
 // and left and right by page.
 static uint16_t m_HeldVertical[MENU_PAGE_COUNT];
 static uint16_t m_HeldSide[MENU_PAGE_COUNT];
@@ -92,7 +92,7 @@ static void M_UpdatePress(
     const MENU_STRATEGY *const strategy = m_Strategy;
     const MENU_PAGE page = m_Menu.page;
     const MENU_PAGE slot =
-        page == strategy->press_apart ? page : MENU_PAGE_NONE;
+        page == strategy->edge_apart_page ? page : MENU_PAGE_NONE;
     const uint16_t vertical = strategy->up | strategy->down;
     const uint16_t side = strategy->left | strategy->right;
     const uint16_t pressed = M_Pressed(&m_HeldVertical[slot], keys, vertical)
@@ -149,7 +149,7 @@ MENU_EVENTS Menu_Update(const uint16_t input)
         }
         events.redraw = true;
     }
-    if (m_Strategy->press) {
+    if (m_Strategy->edge_keys) {
         M_UpdatePress(gate, input, &events);
         m_Menu.idle_frame = (uint16_t)(m_Menu.idle_frame + 1u);
         return events;
@@ -195,7 +195,7 @@ MENU_EVENTS Menu_Update(const uint16_t input)
 void Menu_Suspend(void)
 {
     ASSERT(m_Menu.page != MENU_PAGE_NONE && !m_Menu.suspended);
-    ASSERT(!m_Strategy->press);
+    ASSERT(!m_Strategy->edge_keys);
     m_Menu.gates[m_Menu.page].input_allowed = m_UntakenAllowed;
     m_Menu.idle_frame = m_UntakenIdle;
     m_Menu.suspended = true;

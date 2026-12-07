@@ -246,7 +246,7 @@ const SCENE_STRATEGY g_SceneOptions = {
 };
 
 const MENU_STRATEGY g_TitleMenu = {
-    .press = true,
+    .edge_keys = true,
 };
 
 void HighScores_End(void)

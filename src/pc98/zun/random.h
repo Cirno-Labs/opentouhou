@@ -1,8 +1,8 @@
 #pragma once
 
 // The random generator of the games: master.lib's generator and a 256-byte
-// ring of its bytes read through a cursor, refilled from a seed. th01 reads
-// only the generator. Reads keep the original's quirks at the end of the
+// ring of its bytes read through a cursor, refilled from a seed. A game may
+// read only the generator. Reads keep the original's quirks at the end of the
 // ring and in ranges.
 
 #include "core/base/types.h"
@@ -20,11 +20,17 @@ extern const RANDOM_STATE *const g_Random;
 // The byte that the original keeps right after the ring, which the ring's
 // last word takes as its high byte.
 typedef enum {
-    // th02 and th03: zero.
+    // Zero.
     RANDOM_RING_END_ZERO,
-    // th04: the cursor, so 255.
+    // The cursor, so 255.
     RANDOM_RING_END_CURSOR,
 } RANDOM_RING_END;
+
+// The order in which Random_Fill writes the ring.
+typedef enum {
+    RANDOM_FILL_FORWARD,
+    RANDOM_FILL_BACKWARD,
+} RANDOM_FILL_ORDER;
 
 // Sets the game's ring end, which Random_Reset keeps; RANDOM_RING_END_ZERO
 // until it is called.
@@ -37,10 +43,9 @@ void Random_Reset(void);
 void Random_Seed(uint32_t seed);
 uint16_t Random_U15(void);
 
-// Fills the ring with low generator bytes without resetting its cursor:
-// th02 from the first byte to the last, th03 from the last to the first.
-void Random_Fill(void);
-void Random_FillBackward(void);
+// Fills the ring with low generator bytes in order, from the first byte to
+// the last or back, without resetting its cursor.
+void Random_Fill(RANDOM_FILL_ORDER order);
 
 // Moves the cursor back to the ring's first byte.
 void Random_Rewind(void);

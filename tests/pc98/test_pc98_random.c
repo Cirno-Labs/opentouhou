@@ -25,7 +25,7 @@ TEST(reset_and_direct_generation_match_master_lib)
     // Dirty the state through real calls first, so Reset is checked against
     // a genuinely non-zero ring/cursor, not a poked one.
     Random_Seed(0xa5a5a5a5u);
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     for (int i = 0; i < 37; i++) {
         Random_RingU8();
     }
@@ -58,7 +58,7 @@ TEST(refill_advances_the_generator_but_preserves_the_cursor)
     for (int i = 0; i < 173; i++) {
         Random_RingU8();
     }
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     uint8_t first_ring[RANDOM_RING_SIZE];
     M_ReadRing(first_ring, 173);
     CHECK_EQ_INT(first_ring[0], 0x5a);
@@ -71,10 +71,10 @@ TEST(refill_advances_the_generator_but_preserves_the_cursor)
     Random_Seed(1);
     M_ReadRing(ring, 173);
     CHECK(memcmp(first_ring, ring, sizeof(ring)) == 0);
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     M_ReadRing(ring, 173);
     CHECK(memcmp(first_ring, ring, sizeof(ring)) == 0);
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     M_ReadRing(ring, 173);
     CHECK(memcmp(first_ring, ring, sizeof(ring)) != 0);
     CHECK_EQ_INT(Random_RingU8(), ring[173]);
@@ -86,7 +86,7 @@ TEST(word_reads_overlap_and_the_last_high_byte_is_the_wrapped_cursor)
     // not poked); the test still pins the overlap and end-of-ring wrap
     // formulas against them.
     Random_Reset();
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     uint8_t ring[RANDOM_RING_SIZE];
     M_ReadRing(ring, 0);
     CHECK_EQ_INT(Random_RingU16(), (uint16_t)(ring[0] | (ring[1] << 8)));
@@ -106,7 +106,7 @@ TEST(word_reads_overlap_and_the_last_high_byte_is_the_wrapped_cursor)
     }
     const uint16_t next = Random_U15();
     Random_Reset();
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     M_ReadRing(ring, 0);
     CHECK_EQ_INT(Random_U15(), next);
 }
@@ -115,7 +115,7 @@ TEST(reset_reproduces_the_complete_mixed_stream)
 {
     uint16_t expected[3000];
     Random_Reset();
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     for (size_t i = 0; i < 1000; i++) {
         expected[i * 3] = Random_RingU16();
         expected[i * 3 + 1] = Random_RingU8And(31);
@@ -123,7 +123,7 @@ TEST(reset_reproduces_the_complete_mixed_stream)
     }
     const uint8_t after = Random_RingU8();
     Random_Reset();
-    Random_Fill();
+    Random_Fill(RANDOM_FILL_FORWARD);
     for (size_t i = 0; i < 1000; i++) {
         CHECK_EQ_INT(Random_RingU16(), expected[i * 3]);
         CHECK_EQ_INT(Random_RingU8And(31), expected[i * 3 + 1]);
@@ -144,7 +144,7 @@ TEST(refill_is_backward_and_keeps_cursor_and_word_alias)
 {
     Random_Reset();
     M_Advance(254);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     CHECK_EQ_INT(g_Random->seed, 0x97493301);
     CHECK_EQ_INT(g_Random->cursor, 254);
     CHECK_EQ_INT(g_Random->ring[0], 73);
@@ -161,7 +161,7 @@ TEST(reseeding_keeps_the_existing_ring)
 {
     Random_Reset();
     Random_Seed(123);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     M_Advance(255);
     const uint8_t last = g_Random->ring[255];
     Random_Seed(1);
@@ -173,7 +173,7 @@ TEST(cursor_ring_end_gives_the_last_word_high_byte_255)
 {
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     CHECK_EQ_INT(g_Random->seed, 0x97493301);
     CHECK_EQ_INT(Random_RingU16(), 0x4649);
     for (size_t i = 1; i < 254; i++) {
@@ -199,9 +199,9 @@ TEST(cursor_ring_end_gives_the_last_word_high_byte_255)
 TEST(rewind_moves_the_cursor_to_the_first_byte)
 {
     Random_Reset();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_RingU16();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     CHECK_EQ_INT(g_Random->cursor, 1);
     Random_Rewind();
     CHECK_EQ_INT(g_Random->cursor, 0);

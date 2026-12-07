@@ -6,13 +6,12 @@
 #include "core/base/types.h"
 #include "core/gfx/types.h"
 
-// How Palette_Show writes the colors: th04 can show them on the
-// monochrome LCD of some machines, as the level of each color or its
-// inverse.
+// How Palette_Show writes the colors: as they are, or as one gray level
+// per color, or its inverse, for the monochrome LCD of some machines.
 typedef enum {
     PALETTE_ANALOG,
-    PALETTE_LCD_POSITIVE,
-    PALETTE_LCD_NEGATIVE,
+    PALETTE_MONOCHROME,
+    PALETTE_MONOCHROME_INVERTED,
 } PALETTE_OUTPUT;
 
 typedef struct {
@@ -61,8 +60,8 @@ void Palette_SetToneQuiet(int16_t tone);
 // Sets one color's channels without showing them.
 void Palette_SetColor(uint8_t index, uint8_t r, uint8_t g, uint8_t b);
 
-// Sets the output without showing it. The LCD keeps the original's channel
-// weights.
+// Sets the output without showing it. The monochrome levels keep the original's
+// channel weights.
 void Palette_SetOutput(PALETTE_OUTPUT output);
 
 // Starts a fade, showing its first tone at the next edge.

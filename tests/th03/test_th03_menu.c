@@ -116,7 +116,7 @@ TEST(a_following_page_keeps_the_confirm_lock)
     Menu_Begin(MENU_PAGE_OPTIONS, 3, 0, 0, true);
     CHECK_EQ_INT(Menu_Update(GAME_KEY_OK).chosen, 0);
     Menu_End();
-    Menu_Begin(MENU_PAGE_VERSUS, 3, 0, 0, true);
+    Menu_Begin(MENU_PAGE_SUB, 3, 0, 0, true);
     CHECK_EQ_INT(Menu_Update(GAME_KEY_OK).chosen, -1);
 }
 

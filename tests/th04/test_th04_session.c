@@ -59,7 +59,7 @@ TEST(process_replacement_and_stage_replacement_have_different_rng_lifetimes)
     CHECK_EQ_INT(session->lives, 0);
     CHECK_EQ_INT(Random_U15(), 1038);
     Random_Init(RANDOM_RING_END_CURSOR);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     const uint32_t seed = g_Random->seed;
     Random_RingU16();
@@ -93,7 +93,7 @@ TEST(selection_publishes_entry_and_loadout_without_replacing_op)
         Session_PrepareDemo();
         Random_Seed(123);
         Random_Init(RANDOM_RING_END_CURSOR);
-        Random_FillBackward();
+        Random_Fill(RANDOM_FILL_BACKWARD);
         Random_Rewind();
         Random_RingU16();
         const RANDOM_STATE random = *g_Random;

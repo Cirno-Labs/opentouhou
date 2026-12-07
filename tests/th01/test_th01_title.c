@@ -310,7 +310,7 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     int plays = fake_Audio.plays;
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     CHECK_EQ_INT(fake_Audio.plays, plays);
-    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_MUSIC);
+    CHECK_EQ_INT(g_Menu->page, MENU_PAGE_SUB);
     CHECK_EQ_INT(*g_MusicTestTrack, 14);
     M_Tick((INPUT_SAMPLE) { .ok = true, .left = true });
     CHECK_EQ_INT(fake_Audio.plays, plays + 1);

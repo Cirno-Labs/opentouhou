@@ -45,12 +45,12 @@ TEST(lcd_positive_and_negative_have_resolved_polarity)
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Palette_SetColor(0, 255, 255, 255);
-    Palette_SetOutput(PALETTE_LCD_POSITIVE);
+    Palette_SetOutput(PALETTE_MONOCHROME);
     Palette_Show();
     CHECK_EQ_INT(g_Video->palette[0].red, 0);
     CHECK_EQ_INT(g_Video->palette[0].green, 255);
     CHECK_EQ_INT(g_Video->palette[0].blue, 0);
-    Palette_SetOutput(PALETTE_LCD_NEGATIVE);
+    Palette_SetOutput(PALETTE_MONOCHROME_INVERTED);
     Palette_Show();
     CHECK_EQ_INT(g_Video->palette[0].red, 255);
     CHECK_EQ_INT(g_Video->palette[0].green, 0);

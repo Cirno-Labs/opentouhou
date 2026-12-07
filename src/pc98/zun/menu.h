@@ -11,10 +11,9 @@ typedef enum {
     MENU_PAGE_NONE,
     MENU_PAGE_MAIN,
     MENU_PAGE_OPTIONS,
-    // th01's music test.
-    MENU_PAGE_MUSIC,
-    // th03's choice of the versus mode.
-    MENU_PAGE_VERSUS,
+    // A page that another page opens, such as a music test or a mode
+    // choice.
+    MENU_PAGE_SUB,
     MENU_PAGE_COUNT,
 } MENU_PAGE;
 
@@ -66,21 +65,21 @@ typedef struct {
     // Any of these chooses the selected row.
     uint16_t confirm;
     uint16_t cancel;
-    // The page whose first update and keys leave the idle frame counting,
-    // such as th02's options; MENU_PAGE_NONE for none.
+    // The page whose first update and keys leave the idle frame counting;
+    // MENU_PAGE_NONE for none.
     MENU_PAGE keep_idle;
     // Returns whether confirm, held from the key that began the first page
     // after Menu_End, counts only once released; nullptr for never. A page
     // that follows another one keeps the lock.
     bool (*lock_confirm)(void);
-    // th01: up, down, left and right count on the update that presses
-    // them, and confirm and cancel while they are held. A page's gate
-    // holds back only the moves and the choice of its first update, and
-    // any key clears the idle frame. Left and right keep their last state
-    // per page; up and down keep one for press_apart and one shared by the
-    // other pages. Its pages never suspend.
-    bool press;
-    MENU_PAGE press_apart;
+    // Up, down, left and right count on the update that presses them, and
+    // confirm and cancel while they are held. A page's gate holds back only
+    // the moves and the choice of its first update, and any key clears the
+    // idle frame. Left and right keep their last state per page; up and
+    // down keep one for edge_apart_page and one shared by the other pages.
+    // Its pages never suspend.
+    bool edge_keys;
+    MENU_PAGE edge_apart_page;
 } MENU_STRATEGY;
 
 // Sets the game's strategy, which lives until shutdown.

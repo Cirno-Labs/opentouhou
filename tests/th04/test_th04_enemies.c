@@ -185,7 +185,7 @@ static void M_Begin(const uint8_t *const code, const uint8_t size)
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     Random_Seed(318);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Enemies_Begin(1);
     Enemies_StartStage(&m_Script);

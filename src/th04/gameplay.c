@@ -196,7 +196,7 @@ static void M_ResetStage(void)
     Shots_ResetPool();
     Shots_ResetFiring();
     Shots_RefreshLevel();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Items_StartStage();
     Bomb_ResetStage();

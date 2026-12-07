@@ -167,7 +167,7 @@ TEST(immutable_assets_load_all_banks_and_unwind_deep_failures)
     const PALETTE_STATE palette = *g_Palette;
     Random_Seed(777);
     Random_Init(RANDOM_RING_END_CURSOR);
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     const RANDOM_STATE random = *g_Random;
     for (size_t variant = 0; variant < 14; variant++) {

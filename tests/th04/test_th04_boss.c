@@ -455,7 +455,7 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     }
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
-    Random_FillBackward();
+    Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Palette_Init(Video_SetDac);
     Transition_Begin();

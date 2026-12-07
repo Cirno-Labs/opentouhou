@@ -465,7 +465,7 @@ static void M_Box(const BOX_TARGET target)
 static void M_FinishIteration(void)
 {
     m_Opening.sampled = false;
-    if (g_Menu->page != MENU_PAGE_VERSUS) {
+    if (g_Menu->page != MENU_PAGE_SUB) {
         Session_AdvanceSeed();
     }
     M_Wait();
@@ -521,7 +521,7 @@ static M_CHOICE M_Choose(
         if (control.cancel || control.chosen == 2) {
             Menu_Begin(MENU_PAGE_MAIN, 6, 4, 0, false);
         }
-    } else if (page == MENU_PAGE_VERSUS) {
+    } else if (page == MENU_PAGE_SUB) {
         if (control.chosen >= 0) {
             choice.action = M_VERSUS;
         }
@@ -603,7 +603,7 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                 events.sensed = true;
                 m_Opening.sampled = true;
             } else if (m_Opening.box_target == M_BOX_VERSUS) {
-                Menu_Begin(MENU_PAGE_VERSUS, 3, 0, 0, true);
+                Menu_Begin(MENU_PAGE_SUB, 3, 0, 0, true);
                 M_Render();
                 m_Opening.keys = input->single | input->players[0];
                 events.sensed = true;

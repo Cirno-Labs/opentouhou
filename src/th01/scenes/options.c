@@ -184,7 +184,7 @@ static void M_Enter(const M_PHASE phase)
 {
     m_Phase = phase;
     if (phase == M_MUSIC) {
-        Menu_Begin(MENU_PAGE_MUSIC, 2, 0, 0, false);
+        Menu_Begin(MENU_PAGE_SUB, 2, 0, 0, false);
     } else if (phase == M_WAIT_MAIN) {
         Menu_Begin(MENU_PAGE_MAIN, 4, 2, 0, true);
     } else {

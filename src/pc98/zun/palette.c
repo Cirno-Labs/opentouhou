@@ -16,7 +16,7 @@ static uint8_t M_Component(
     return (uint8_t)(((nibble ^ invert) * factor / 100) ^ invert);
 }
 
-static uint8_t M_LcdLevel(
+static uint8_t M_MonochromeLevel(
     const uint8_t *const color, const int32_t factor, const uint8_t invert)
 {
     const uint8_t red = M_Component((color[0] >> 4) & invert, factor, invert);
@@ -62,7 +62,8 @@ void Palette_Show(void)
     const int32_t tone = CLAMP(m_Palette.tone, 0, 200);
     const uint8_t invert = tone > 100 ? 15 : 0;
     const int32_t factor = tone > 100 ? 200 - tone : tone;
-    const uint8_t polarity = m_Palette.output == PALETTE_LCD_NEGATIVE ? 255 : 0;
+    const uint8_t polarity =
+        m_Palette.output == PALETTE_MONOCHROME_INVERTED ? 255 : 0;
     for (uint8_t i = 0; i < 16; i++) {
         const uint8_t *const color = m_Palette.colors[i];
         if (m_Palette.output == PALETTE_ANALOG) {
@@ -72,7 +73,8 @@ void Palette_Show(void)
                 M_Component(color[2] >> 4, factor, invert));
             continue;
         }
-        const uint8_t level = M_LcdLevel(color, factor, invert) ^ polarity;
+        const uint8_t level =
+            M_MonochromeLevel(color, factor, invert) ^ polarity;
         m_SetDac(
             i, (level & 2) != 0 ? 15 : 0, (level & 4) != 0 ? 15 : 0,
             (level & 1) != 0 ? 15 : 0);
@@ -101,7 +103,7 @@ void Palette_SetColor(
 
 void Palette_SetOutput(const PALETTE_OUTPUT output)
 {
-    ASSERT(output >= PALETTE_ANALOG && output <= PALETTE_LCD_NEGATIVE);
+    ASSERT(output >= PALETTE_ANALOG && output <= PALETTE_MONOCHROME_INVERTED);
     m_Palette.output = output;
 }
 
