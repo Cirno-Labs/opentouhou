@@ -8,7 +8,11 @@
 #include "th04/input.h"
 #include "th04/scene.h"
 #include "th04/scenes/ending.h"
+#include "th04/scenes/logo.h"
+#include "th04/scenes/main_menu.h"
 #include "th04/scenes/music_room.h"
+#include "th04/scenes/setup.h"
+#include "th04/scenes/title.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -202,7 +206,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-RESULT Opening_Begin(const OPENING_ASSETS *const assets)
+// Starts OP's score process and text binding. Starts sound after setup.
+// Borrows assets until End.
+// Requires initialized application audio, scores, video and text RAM.
+static RESULT M_Begin(const OPENING_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Opening.assets == nullptr && session->program == PROGRAM_OPENING);
@@ -228,7 +235,14 @@ RESULT Opening_Begin(const OPENING_ASSETS *const assets)
     return OK;
 }
 
-RESULT Opening_Update(const INPUT_SAMPLE *const sample)
+// Drains ready work at the last serviced sound/VSync time. Samples only at
+// original input requests. Holds while a scene is pushed over it, and
+// resumes the menu on the shared latch that scene left, without another
+// reset or sample.
+// Replaces OP with a demo without a suffix; quits after its last wait.
+// Requires End after failure. Loads no assets; score recreation may write
+// the user score file through HighScores.
+static RESULT M_Step(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Opening.assets != nullptr);
     FAIL_IF(
@@ -241,7 +255,9 @@ RESULT Opening_Update(const INPUT_SAMPLE *const sample)
     return result;
 }
 
-void Opening_End(void)
+// Ends owned processes and text bindings before the parent releases assets.
+// Leaves session program changes to the parent.
+static void M_End(void)
 {
     if (m_Opening.assets != nullptr) {
         Text_SetFont(nullptr, nullptr);
@@ -259,7 +275,7 @@ void Opening_End(void)
 
 static void M_SceneUpdate(void)
 {
-    if (!Result_Log(Opening_Update(g_InputSample), LOG_LEVEL_ERROR)) {
+    if (!Result_Log(M_Step(g_InputSample), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     }
 }
@@ -270,7 +286,7 @@ static RESULT M_SceneBegin(const SCENE from)
     if (from != SCENE_NONE) {
         Ending_ReturnToOpening(from);
     }
-    MUST(Opening_Begin(&g_Assets->opening));
+    MUST(M_Begin(&g_Assets->opening));
     MusicRoom_BeginProcess();
     if (from != SCENE_NONE) {
         M_SceneUpdate();
@@ -284,7 +300,7 @@ static void M_SceneEnd(const SCENE next)
     if (next == SCENE_GAMEPLAY && !g_Session->demo_prepared) {
         Audio_FadeSong(10);
     }
-    Opening_End();
+    M_End();
     Wait_EndProgram();
 }
 

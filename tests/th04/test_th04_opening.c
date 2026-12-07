@@ -2,6 +2,7 @@
 #include "tests/th04/fakes/opening.h"
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/opening.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/text.h"
@@ -296,8 +297,8 @@ static void M_Init(
 
 static void M_End(FIXTURE *const f)
 {
-    Opening_End();
-    Opening_End();
+    g_SceneOpening.end(SCENE_NONE);
+    g_SceneOpening.end(SCENE_NONE);
     Arena_Free(&f->arena);
     Text_ShutdownRam();
     Video_Shutdown();
@@ -316,11 +317,14 @@ static INPUT_SAMPLE M_Sample(const uint16_t keys)
     };
 }
 
+// Runs one update of the scene with keys. A failure shuts the program
+// down, as quitting does.
 static OPENING_EVENTS M_Update(const uint16_t keys)
 {
     const INPUT_SAMPLE sample = M_Sample(keys);
     memset(&m_Events, 0, sizeof(m_Events));
-    CHECK(Result_Ignore(Opening_Update(&sample)));
+    Input_Store(&sample);
+    g_SceneOpening.update();
     return m_Events;
 }
 
@@ -336,9 +340,16 @@ static OPENING_EVENTS M_Press(FIXTURE *const f, const uint16_t keys)
     return M_Tick(f, keys);
 }
 
+// Begins the scene as the program's first, which runs no update.
+static RESULT M_TryBegin(FIXTURE *const f)
+{
+    fake_Assets.opening = *f->assets;
+    return g_SceneOpening.begin(SCENE_NONE);
+}
+
 static void M_Begin(FIXTURE *const f)
 {
-    CHECK(Result_Ignore(Opening_Begin(f->assets)));
+    CHECK(Result_Ignore(M_TryBegin(f)));
     CHECK_EQ_INT(m_ScoreBegins, 1);
 }
 
@@ -375,7 +386,7 @@ TEST(title_to_menu_retains_raw_ranking_palette_without_publishing_it)
         uint8_t *const text = Mem_Alloc(VIDEO_VISIBLE_SIZE);
         Text_Scanout(text, VIDEO_WIDTH);
         CHECK_EQ_INT(text[0], 8);
-        Opening_End();
+        g_SceneOpening.end(SCENE_NONE);
         Text_Scanout(text, VIDEO_WIDTH);
         CHECK_EQ_INT(text[0], 0);
         CHECK_EQ_INT(m_AudioEnds, 1);
@@ -477,7 +488,7 @@ TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
     CHECK_EQ_INT(M_Update(0).action, OPENING_NONE);
     CHECK_EQ_INT(m_AudioEnds, 0);
     Session_BeginDemo();
-    Opening_End();
+    g_SceneOpening.end(SCENE_GAMEPLAY);
     CHECK_EQ_INT(f.session->program, PROGRAM_MAIN);
     M_End(&f);
 }
@@ -530,16 +541,15 @@ TEST(failed_begin_and_song_remain_closed_until_end)
         M_Init(&f, true, true, 0);
         m_FailAudio = failure == 0;
         m_FailSong = failure == 1;
-        const bool begun = Result_Ignore(Opening_Begin(f.assets));
+        const bool begun = Result_Ignore(M_TryBegin(&f));
         CHECK_EQ_INT(begun, failure != 0);
-        const INPUT_SAMPLE sample = {};
         bool success = begun;
         for (unsigned edge = 1; success && edge <= 175; edge++) {
             Wait_VSync();
-            success = Result_Ignore(Opening_Update(&sample));
+            success = !M_Update(0).quit;
         }
         CHECK(!success);
-        CHECK(!Result_Ignore(Opening_Update(&sample)));
+        CHECK(M_Update(0).quit);
         CHECK_EQ_INT(m_Scans, 0);
         M_End(&f);
         CHECK_EQ_INT(m_AudioEnds, failure == 0 ? 0 : 1);
@@ -561,11 +571,10 @@ TEST(failed_menu_restart_keeps_native_settings_equal_to_session)
     M_Tick(&f, 0);
     m_FailSong = true;
     Wait_VSync();
-    const INPUT_SAMPLE right = { .right = true };
-    CHECK(!Result_Ignore(Opening_Update(&right)));
+    CHECK(M_Update(GAME_KEY_RIGHT).quit);
     CHECK_EQ_INT(f.session->options.bgm, 1);
     CHECK_EQ_INT(g_Settings.bgm, 1);
-    CHECK(!Result_Ignore(Opening_Update(&right)));
+    CHECK(M_Update(GAME_KEY_RIGHT).quit);
     M_End(&f);
 }
 

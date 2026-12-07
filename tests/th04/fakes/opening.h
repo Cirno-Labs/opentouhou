@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th04/scenes/opening.h"
+#include "th04/wait.h"
 
 typedef enum {
     OPENING_NONE,
