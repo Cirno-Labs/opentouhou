@@ -401,3 +401,10 @@ void Audio_UpdateEffects(void)
         Audio_ResetEffects();
     }
 }
+
+void Audio_ForceEffect(const int16_t id)
+{
+    Audio_ResetEffects();
+    Audio_PlayEffect(id);
+    Audio_UpdateEffects();
+}

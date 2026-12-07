@@ -51,6 +51,13 @@ void Audio_UpdateEffects(void)
     M_Call('u');
 }
 
+void Audio_ForceEffect(const int16_t id)
+{
+    Audio_ResetEffects();
+    Audio_PlayEffect(id);
+    Audio_UpdateEffects();
+}
+
 void Audio_StopSong(void)
 {
     M_Call('s');

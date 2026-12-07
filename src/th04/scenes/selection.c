@@ -63,13 +63,6 @@ static void M_Text(
     Draw_Text(text->glyphs, text->count, left, top, color, effect, 16);
 }
 
-static void M_ForceEffect(const int16_t effect)
-{
-    Audio_ResetEffects();
-    Audio_PlayEffect(effect);
-    Audio_UpdateEffects();
-}
-
 static void M_Snapshot(const CHARACTER character, const bool restore)
 {
     const int16_t left = M_PortraitLeft(character) - 8;
@@ -204,7 +197,7 @@ static void M_Leave(const bool cancelled)
 static void M_Actions(void)
 {
     if ((m_Selection.keys & (GAME_KEY_OK | GAME_KEY_SHOT)) != 0) {
-        M_ForceEffect(11);
+        Audio_ForceEffect(11);
         if (m_Selection.shot_page) {
             Session_ChooseSelection(m_Selection.character, m_Selection.shot);
             M_Leave(false);
@@ -257,7 +250,7 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
         Video_AccessPage(1);
         M_ShotTitles();
     } else {
-        M_ForceEffect(1);
+        Audio_ForceEffect(1);
         const CHARACTER character = 1 - m_Selection.character;
         if (m_Selection.selectable[character][SHOT_A]
             || m_Selection.selectable[character][SHOT_B]) {
@@ -341,7 +334,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
             }
             Video_ShowPage(0);
             if (m_Selection.shot_page) {
-                M_ForceEffect(1);
+                Audio_ForceEffect(1);
             }
             M_Actions();
             break;
