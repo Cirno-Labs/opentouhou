@@ -117,7 +117,7 @@ static void M_NameString(
 {
     const uint8_t *const name = list->entries[place].name_glyphs;
     ASSERT(memchr(name, 0, HIGH_SCORE_NAME_GLYPHS) != nullptr);
-    Text_PutGaijiString(10, 6 + place, name, attribute);
+    Text_PutGaijiText(10, 6 + place, name, attribute);
 }
 
 static uint8_t M_Letter(const uint8_t col, const uint8_t row)
@@ -136,12 +136,10 @@ static void M_EntryTable(
     const HIGH_SCORE_LIST *const list, const bool ending, const int8_t place)
 {
     ASSERT(place >= -1 && place < HIGH_SCORE_LIST_SIZE);
-    Text_PutGaijiString(20, 2, Text_ToGaiji(m_Title).glyphs, TEXT_GREEN);
-    Text_PutGaijiString(12, 4, Text_ToGaiji(m_NameHeader).glyphs, TEXT_GREEN);
-    Text_PutGaijiString(
-        27 + ending, 4, Text_ToGaiji(m_Point).glyphs, TEXT_GREEN);
-    Text_PutGaijiString(
-        41 + ending, 4, Text_ToGaiji(m_Stage).glyphs, TEXT_GREEN);
+    Text_PutGaijiText(20, 2, Text_ToGaiji(m_Title).glyphs, TEXT_GREEN);
+    Text_PutGaijiText(12, 4, Text_ToGaiji(m_NameHeader).glyphs, TEXT_GREEN);
+    Text_PutGaijiText(27 + ending, 4, Text_ToGaiji(m_Point).glyphs, TEXT_GREEN);
+    Text_PutGaijiText(41 + ending, 4, Text_ToGaiji(m_Stage).glyphs, TEXT_GREEN);
     if (place != -1) {
         for (uint8_t row = 0; row < 3; row++) {
             for (uint8_t col = 0; col < 17; col++) {
@@ -222,8 +220,8 @@ static void M_Table(
     const int32_t difficulty = settings->difficulty;
     ASSERT(difficulty >= DIFFICULTY_EASY && difficulty <= DIFFICULTY_LUNATIC);
     const HIGH_SCORE_LIST *const list = &high_scores->lists[difficulty];
-    Text_PutGaijiString(22, 2, Text_ToGaiji(m_ViewTitle).glyphs, TEXT_GREEN);
-    Text_PutGaijiString(
+    Text_PutGaijiText(22, 2, Text_ToGaiji(m_ViewTitle).glyphs, TEXT_GREEN);
+    Text_PutGaijiText(
         40, 2, Text_ToGaiji(m_Difficulties[difficulty]).glyphs, TEXT_GREEN);
     Text_PutText(8, 4, &assets->header, UINT16_MAX, TEXT_GREEN);
     for (int16_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
@@ -232,7 +230,7 @@ static void M_Table(
             memchr(entry->name_glyphs, 0, HIGH_SCORE_NAME_GLYPHS) != nullptr);
         ASSERT(entry->shot_type < SHOT_TYPE_COUNT);
         const uint16_t y = 7 + i;
-        Text_PutGaijiString(12, y, entry->name_glyphs, TEXT_WHITE);
+        Text_PutGaijiText(12, y, entry->name_glyphs, TEXT_WHITE);
         Text_PutNumber(26, y, 8, entry->score, TEXT_WHITE, false);
         Text_PutGaiji(
             44, y,

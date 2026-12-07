@@ -179,7 +179,7 @@ static void M_ExplosionCircle(
             if (rolled >= 400) {
                 rolled -= 400;
             }
-            Draw_Dot(left, rolled, size, color);
+            Draw_Square(left, rolled, size, color);
         }
     }
 }

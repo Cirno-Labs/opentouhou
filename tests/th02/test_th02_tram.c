@@ -178,13 +178,13 @@ TEST(gaiji_strings_keep_overlap)
     Text_InitRam();
     TestTram_SetGaiji();
     const uint8_t glyphs[] = { 1, 128, 255, 0, 2 };
-    Text_PutGaijiString(78, 0, glyphs, 0xabcd);
+    Text_PutGaijiText(78, 0, glyphs, 0xabcd);
     const uint16_t expected[] = {
         0x0156, 0x8156, 0x0057, 0x8057, 0x7f57, 0xff57,
     };
     const uint64_t written = M_Snapshot();
     const uint8_t empty[] = { 0 };
-    Text_PutGaijiString(0, 0, empty, 0);
+    Text_PutGaijiText(0, 0, empty, 0);
     CHECK(M_Snapshot() == written);
     Text_InitRam();
     for (int cell = 0; cell < 6; cell++) {

@@ -58,7 +58,7 @@ static void M_Draw(
     if (kind < PAUSE_HEADING) {
         Text_PutText(x, y, &assets->labels[kind], UINT16_MAX, attribute);
     } else {
-        Text_PutGaijiString(
+        Text_PutGaijiText(
             x, y,
             Text_ToGaiji(kind == PAUSE_HEADING ? m_Heading : m_Blank).glyphs,
             attribute);

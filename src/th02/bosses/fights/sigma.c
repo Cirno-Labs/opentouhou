@@ -1036,7 +1036,7 @@ static void M_Rings(const bool reduce_effects)
                 if (rolled >= 400) {
                     rolled -= 400;
                 }
-                Draw_Dot(x, rolled, (radius >> 6) + 1, 4);
+                Draw_Square(x, rolled, (radius >> 6) + 1, 4);
             }
         }
     }

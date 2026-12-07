@@ -258,7 +258,7 @@ static void M_Ring(const uint8_t radius, const uint8_t color)
         const int16_t x = Math16_PolarX(224, radius, angle);
         const int16_t y = Math16_PolarY(200, radius, angle);
         if (x > 24 && x < 416 && y > 8 && y < 384) {
-            Draw_Dot(x, y, (radius >> 6) + 1, color);
+            Draw_Square(x, y, (radius >> 6) + 1, color);
         }
     }
 }
@@ -334,7 +334,7 @@ static void M_BackgroundHalf(
         const int16_t x = Math16_PolarX(224, radius, angle);
         const int16_t y = Math16_PolarY(200, radius, (uint8_t)(angle + offset));
         if (x > 24 && x < 416 && y > 8 && y < 384) {
-            Draw_Dot(x, y, (radius >> 6) + 1, color);
+            Draw_Square(x, y, (radius >> 6) + 1, color);
         }
         if (disc && i == 256) {
             const MATH16_VECTOR center = { 224, 200 };

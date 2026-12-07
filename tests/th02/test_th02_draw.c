@@ -238,7 +238,7 @@ TEST(circle_dots_keep_alignment_and_hidden_rows_without_clipping_or_rolling)
             TestVideo_Fill(0, 5);
             TestVideo_Fill(1, 3);
             const int left = 32 + shift;
-            Draw_Dot(left, 399, size, 14);
+            Draw_Square(left, 399, size, 14);
             for (size_t pixel = 0; pixel < VIDEO_PAGE_SIZE; pixel++) {
                 const size_t x = pixel % VIDEO_WIDTH;
                 const size_t y = pixel / VIDEO_WIDTH;
@@ -262,7 +262,7 @@ TEST(circle_dot_word_wraps_before_the_row_address)
     Video_Init(Arena_Allocator(&arena));
 
     TestVideo_Fill(0, 15);
-    Draw_Dot(-8, 0, 1, 2);
+    Draw_Square(-8, 0, 1, 2);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 0, 32767), 127);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 1, 32767), 255);
     CHECK_EQ_INT(Video_ReadPlaneByte(0, 2, 32767), 127);
@@ -276,7 +276,7 @@ TEST(circle_dot_keeps_neighbors_with_an_empty_second_mask)
     Arena_Init(&arena, "circle dot masked write", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
 
-    Draw_Dot(7, 0, 1, 1);
+    Draw_Square(7, 0, 1, 1);
     for (size_t x = 0; x < 17; x++) {
         CHECK_EQ_INT(g_Video->pages[0][x], x == 7 ? 1 : 0);
     }

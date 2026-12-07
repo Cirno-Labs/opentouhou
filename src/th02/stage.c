@@ -164,15 +164,15 @@ void Stage_RevealTitle(void)
 {
     const STAGE_TITLE_ASSETS *const assets = m_Titles.assets;
     if (m_Titles.demo) {
-        Text_PutGaijiString(18, 12, assets->demo_label, 0xc3);
+        Text_PutGaijiText(18, 12, assets->demo_label, 0xc3);
     } else {
         if (m_Titles.stage == STAGE_EXTRA) {
-            Text_PutGaijiString(16, 12, assets->extra_label, 0xc1);
+            Text_PutGaijiText(16, 12, assets->extra_label, 0xc1);
         } else {
             uint8_t label[sizeof(assets->stage_label)];
             memcpy(label, assets->stage_label, sizeof(label));
             label[5] += m_Titles.stage;
-            Text_PutGaijiString(22, 12, label, 0xc1);
+            Text_PutGaijiText(22, 12, label, 0xc1);
         }
         Text_PutText(
             28 - assets->halfwidths[m_Titles.stage], 13,

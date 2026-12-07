@@ -82,7 +82,7 @@ void Text_PutGaiji(
     M_Put(index + 1, m_Gaiji[(uint8_t)glyph].rows, true, attribute);
 }
 
-void Text_PutGaijiString(
+void Text_PutGaijiText(
     const uint16_t x, const uint16_t y, const uint8_t *glyphs,
     const uint16_t attribute)
 {

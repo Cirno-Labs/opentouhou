@@ -458,7 +458,7 @@ static void M_DotsUpdate(const bool reduce_effects)
             dot->size--;
         }
         if (!reduce_effects || g_PlayfieldPages->back == (i & 1)) {
-            Draw_Dot(left, top, dot->size, m_Marisa.background_color);
+            Draw_Square(left, top, dot->size, m_Marisa.background_color);
         }
     }
 }

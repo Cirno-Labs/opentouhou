@@ -59,8 +59,8 @@ void Draw_Polygon(
     const CLIP *clip, const MATH16_VECTOR *points, uint8_t count, uint8_t color,
     DRAW_BLEND blend);
 
-// Draws a square dot of size 0..5, ignoring clipping and row-400 wrap.
-void Draw_Dot(int16_t left, int16_t top, uint8_t size, uint8_t color);
+// Draws a square of size 0..5, ignoring clipping and row-400 wrap.
+void Draw_Square(int16_t left, int16_t top, uint8_t size, uint8_t color);
 
 // Draws a circle; as in retail, lower points on the bottom row drop out
 // when it crosses a clip edge.

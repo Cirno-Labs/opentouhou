@@ -49,7 +49,7 @@ static void M_DrawTitle(void)
 {
     Hud_WipePlayfield();
     Palette_SetTone(62);
-    Text_PutGaijiString(24, 4, Text_ToGaiji(m_Title).glyphs, 0xe1);
+    Text_PutGaijiText(24, 4, Text_ToGaiji(m_Title).glyphs, 0xe1);
 }
 
 static void M_DrawRow(
