@@ -48,7 +48,6 @@ static const uint8_t m_Credit[] = { 0xac, 0xbb, 0xae, 0xad, 0xb2, 0xbd };
 
 static struct {
     const GAME_OVER_ASSETS *assets;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
@@ -65,7 +64,7 @@ static struct {
 
 static void M_Delay(void)
 {
-    Wait_Delay(&m_GameOver.wait, m_GameOver.clock, 1);
+    Wait_Delay(&m_GameOver.wait, 1);
 }
 
 static void M_FadeCells(void)
@@ -135,7 +134,7 @@ static RESULT M_Continue(void)
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
-        if (!Wait_IsReady(&m_GameOver.wait, m_GameOver.clock)) {
+        if (!Wait_IsReady(&m_GameOver.wait)) {
             return OK;
         }
         m_GameOver.wait.kind = WAIT_READY;
@@ -168,8 +167,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             } else {
                 Session_PrepareScore();
                 Audio_FadeSong(4);
-                Palette_BeginFade(
-                    &m_GameOver.fade, m_GameOver.clock, PALETTE_BLACK_OUT, 4);
+                Palette_BeginFade(&m_GameOver.fade, PALETTE_BLACK_OUT, 4);
                 m_GameOver.phase = GAME_OVER_BLACKOUT;
             }
             break;
@@ -275,7 +273,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         }
         case GAME_OVER_BLACKOUT:
-            if (!Palette_UpdateFade(&m_GameOver.fade, m_GameOver.clock)) {
+            if (!Palette_UpdateFade(&m_GameOver.fade)) {
                 return OK;
             }
             m_GameOver.result = GAME_OVER_SCORE;
@@ -288,14 +286,12 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 void GameOver_Begin(
-    const GAME_OVER_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const GAME_OVER_ASSETS *const assets, INPUT_FRAME *const input)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_GameOver.assets == nullptr && session->program == PROGRAM_MAIN);
     memset(&m_GameOver, 0, sizeof(m_GameOver));
     m_GameOver.assets = assets;
-    m_GameOver.clock = clock;
     m_GameOver.input = input;
 }
 
@@ -339,7 +335,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     g_SceneRun.game_over_started = true;
-    GameOver_Begin(&g_Assets->game_over, &g_SceneRun.clock, &g_SceneRun.input);
+    GameOver_Begin(&g_Assets->game_over, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

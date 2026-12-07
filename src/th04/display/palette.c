@@ -111,8 +111,7 @@ void Palette_SetOutput(const PALETTE_OUTPUT output)
 }
 
 void Palette_BeginFade(
-    PALETTE_FADE *const fade, const WAIT_CLOCK *const clock,
-    const PALETTE_FADE_KIND kind, const int16_t speed)
+    PALETTE_FADE *const fade, const PALETTE_FADE_KIND kind, const int16_t speed)
 {
     ASSERT(kind >= PALETTE_BLACK_IN && kind <= PALETTE_WHITE_OUT);
     memset(fade, 0, sizeof(*fade));
@@ -122,15 +121,15 @@ void Palette_BeginFade(
     fade->target = m_Targets[kind];
     fade->delta = fade->target > fade->tone ? 6 : -6;
     fade->active = true;
-    Wait_Next(&fade->wait, clock);
+    Wait_Next(&fade->wait);
 }
 
-bool Palette_UpdateFade(PALETTE_FADE *const fade, const WAIT_CLOCK *const clock)
+bool Palette_UpdateFade(PALETTE_FADE *const fade)
 {
     if (!fade->active) {
         return true;
     }
-    if (!Wait_IsReady(&fade->wait, clock)) {
+    if (!Wait_IsReady(&fade->wait)) {
         return false;
     }
     if (!fade->shown) {
@@ -152,6 +151,6 @@ bool Palette_UpdateFade(PALETTE_FADE *const fade, const WAIT_CLOCK *const clock)
         }
         fade->remaining = fade->speed > 0 ? fade->speed : 0;
     }
-    Wait_Next(&fade->wait, clock);
+    Wait_Next(&fade->wait);
     return false;
 }

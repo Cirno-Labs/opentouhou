@@ -15,7 +15,7 @@
 #include <string.h>
 
 static SESSION *m_Session;
-static WAIT_CLOCK *m_Clock;
+static const WAIT_CLOCK *m_Clock;
 static INPUT_FRAME *m_Input;
 static uint8_t *m_Marker;
 static FAKE_OPENING_STEP m_Steps[512];
@@ -94,12 +94,10 @@ RESULT OpeningAssets_Load(
     return OK;
 }
 
-RESULT Opening_Begin(
-    const OPENING_ASSETS *assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+RESULT Opening_Begin(const OPENING_ASSETS *assets, INPUT_FRAME *const input)
 {
     m_Session = TestSession_Edit();
-    m_Clock = clock;
+    m_Clock = g_WaitClock;
     m_Input = input;
     m_Active = true;
     Saves_BeginProcess(PROGRAM_OPENING);
@@ -177,8 +175,7 @@ static RESULT M_SceneBegin(const SCENE from)
         Ending_ReturnToOpening(from);
     }
     g_SceneRun.opening_started = true;
-    if (!SceneRun_Check(
-            Opening_Begin(nullptr, &g_SceneRun.clock, &g_SceneRun.input))) {
+    if (!SceneRun_Check(Opening_Begin(nullptr, &g_SceneRun.input))) {
         return OK;
     }
     MusicRoom_BeginProcess();
@@ -195,7 +192,7 @@ static void M_SceneEnd(const SCENE next)
     g_SceneRun.music_process_started = false;
     Opening_End();
     g_SceneRun.opening_started = false;
-    Wait_End(&g_SceneRun.clock);
+    Wait_End();
 }
 
 const SCENE_STRATEGY g_SceneOpening = {

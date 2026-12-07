@@ -10,7 +10,6 @@
 static TEXT_FONT m_Font;
 static PAUSE_ASSETS m_Assets;
 static TEST_ALLOCATOR m_Memory;
-static WAIT_CLOCK m_Clock;
 static INPUT_FRAME m_Input;
 static const uint8_t m_EraseRows[] = { 12, 14, 15 };
 
@@ -41,11 +40,11 @@ static void M_Prepare(const uint16_t inherited)
         PauseAssets_Load(&m_Font, &m_Memory.allocator, &m_Assets)));
     CHECK_EQ_INT(m_Assets.blank_row.count, 4);
     Text_InitRam();
-    Wait_Init(&m_Clock);
-    Wait_Begin(&m_Clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.actions = inherited;
-    Pause_Begin(&m_Assets, &m_Clock, &m_Input);
+    Pause_Begin(&m_Assets, &m_Input);
 }
 
 static void M_End(void)
@@ -61,7 +60,7 @@ static void M_End(void)
 
 static PAUSE_RESULT M_Edge(const INPUT_SAMPLE *const sample)
 {
-    Wait_VSync(&m_Clock);
+    Wait_VSync();
     return Pause_Update(sample);
 }
 
@@ -88,31 +87,30 @@ TEST(raw_release_uses_host_ticks_without_waiting_for_a_counted_irq)
     M_Prepare(GAME_KEY_CANCEL);
     const INPUT_SAMPLE held = { .cancel = true, .focus = true };
     const INPUT_SAMPLE clear = {};
-    m_Clock.count1 = UINT16_MAX;
-    m_Clock.count2 = 41;
-    m_Clock.increment = UINT16_MAX;
-    m_Clock.accumulator = 1;
+    // The full cadence counts this IRQ, then carries past every next one.
+    Wait_Begin(UINT16_MAX);
+    CHECK(Wait_VSync());
     CHECK_EQ_INT(g_Text->codes[12][26], 0);
     CHECK_EQ_INT(Pause_Update(&held), PAUSE_WAIT);
-    CHECK_EQ_INT(m_Clock.count1, UINT16_MAX);
-    CHECK_EQ_INT(m_Clock.count2, 41);
+    CHECK_EQ_INT(g_WaitClock->count1, 1);
+    CHECK_EQ_INT(g_WaitClock->count2, 1);
     CHECK(m_Input.focus);
-    CHECK(!Wait_VSync(&m_Clock));
+    CHECK(!Wait_VSync());
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Input.actions, GAME_KEY_CANCEL);
     CHECK_EQ_INT(g_Text->codes[12][26], 0);
-    CHECK(!Wait_HostTick(&m_Clock));
+    CHECK(!Wait_HostTick());
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
-    CHECK_EQ_INT(m_Clock.count1, 0);
-    CHECK_EQ_INT(m_Clock.count2, 41);
+    CHECK_EQ_INT(g_WaitClock->count1, 0);
+    CHECK_EQ_INT(g_WaitClock->count2, 1);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
     CHECK_EQ_INT(g_Text->attributes[14][26], TEXT_WHITE | TEXT_UNDERLINE);
     CHECK_EQ_INT(m_Input.actions, 0);
     CHECK(!m_Input.focus);
-    const WAIT_CLOCK before = m_Clock;
+    const WAIT_CLOCK before = *g_WaitClock;
     const INPUT_FRAME input = m_Input;
     Pause_End();
-    CHECK_EQ_INT(memcmp(&m_Clock, &before, sizeof(before)), 0);
+    CHECK_EQ_INT(memcmp(g_WaitClock, &before, sizeof(before)), 0);
     CHECK_EQ_INT(memcmp(&m_Input, &input, sizeof(input)), 0);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
     M_End();
@@ -156,7 +154,7 @@ TEST(cancel_precedes_confirmation_and_a_released_latch_finishes_without_delay)
     m_Input.focus = true;
     const INPUT_SAMPLE clear = {};
     CHECK_EQ_INT(M_Edge(&clear), PAUSE_RESUME);
-    CHECK_EQ_INT(m_Clock.count1, 1);
+    CHECK_EQ_INT(g_WaitClock->count1, 1);
     CHECK_EQ_INT(m_Input.actions, 0);
     CHECK(!m_Input.focus);
     M_CheckErased();
@@ -170,20 +168,20 @@ TEST(confirmed_quit_waits_for_raw_release_and_a_new_visit_resets_selection)
     const INPUT_SAMPLE choose = { .down = true, .ok = true };
     const INPUT_SAMPLE clear = {};
     CHECK_EQ_INT(M_Edge(&choose), PAUSE_WAIT);
-    CHECK_EQ_INT(m_Clock.count1, 1);
+    CHECK_EQ_INT(g_WaitClock->count1, 1);
     CHECK_EQ_INT(g_Text->attributes[15][26], TEXT_WHITE | TEXT_UNDERLINE);
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Input.actions, GAME_KEY_DOWN | GAME_KEY_OK);
-    CHECK(!Wait_HostTick(&m_Clock));
+    CHECK(!Wait_HostTick());
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_QUIT);
-    CHECK_EQ_INT(m_Clock.count1, 1);
+    CHECK_EQ_INT(g_WaitClock->count1, 1);
     M_CheckErased();
     Pause_End();
-    Pause_Begin(&m_Assets, &m_Clock, &m_Input);
+    Pause_Begin(&m_Assets, &m_Input);
     M_StartPress();
     const INPUT_SAMPLE shot = { .shot = true };
     CHECK_EQ_INT(M_Edge(&shot), PAUSE_WAIT);
-    CHECK(Wait_HostTick(&m_Clock));
+    CHECK(Wait_HostTick());
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_RESUME);
     M_CheckErased();
     M_End();
@@ -192,13 +190,13 @@ TEST(confirmed_quit_waits_for_raw_release_and_a_new_visit_resets_selection)
 TEST(inactive_clock_uses_host_raw_poll_but_never_completes_menu_delay)
 {
     M_Prepare(GAME_KEY_CANCEL);
-    Wait_End(&m_Clock);
+    Wait_End();
     const INPUT_SAMPLE held = { .cancel = true };
     const INPUT_SAMPLE clear = {};
     CHECK_EQ_INT(Pause_Update(&held), PAUSE_WAIT);
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Input.actions, GAME_KEY_CANCEL);
-    CHECK(!Wait_HostTick(&m_Clock));
+    CHECK(!Wait_HostTick());
     CHECK_EQ_INT(Pause_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(m_Input.actions, 0);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
@@ -207,7 +205,7 @@ TEST(inactive_clock_uses_host_raw_poll_but_never_completes_menu_delay)
         CHECK_EQ_INT(M_Edge(&q), PAUSE_WAIT);
         CHECK_EQ_INT(m_Input.actions, 0);
     }
-    CHECK_EQ_INT(m_Clock.count1, 0);
+    CHECK_EQ_INT(g_WaitClock->count1, 0);
     M_End();
 }
 
@@ -231,28 +229,27 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
         Pause_End();
         fake_Assets.pause = m_Assets;
         memset(&g_SceneRun, 0, sizeof(g_SceneRun));
-        g_SceneRun.clock = m_Clock;
         fake_Scene.notifies = m_Resumes = 0;
         const INPUT_SAMPLE clear = {};
         const INPUT_SAMPLE choose = { .down = true, .ok = true };
         g_SceneRun.sample = &clear;
         CHECK(Result_Ignore(g_ScenePause.begin(SCENE_GAMEPLAY)));
-        Wait_VSync(&g_SceneRun.clock);
+        Wait_VSync();
         g_ScenePause.update();
         if (quit == 0) {
             g_SceneRun.input.actions =
                 GAME_KEY_DOWN | GAME_KEY_CANCEL | GAME_KEY_SHOT;
             g_SceneRun.input.focus = true;
-            Wait_VSync(&g_SceneRun.clock);
+            Wait_VSync();
             g_ScenePause.update();
         } else {
             g_SceneRun.sample = &choose;
-            Wait_VSync(&g_SceneRun.clock);
+            Wait_VSync();
             g_ScenePause.update();
             g_SceneRun.sample = &clear;
             g_ScenePause.update();
             CHECK_EQ_INT(fake_Scene.notifies, 0);
-            CHECK(!Wait_HostTick(&g_SceneRun.clock));
+            CHECK(!Wait_HostTick());
             g_ScenePause.update();
         }
         CHECK_EQ_INT(fake_Scene.notifies, 1);

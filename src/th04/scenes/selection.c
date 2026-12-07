@@ -34,7 +34,6 @@ static const CLIP m_Screen = {
 static struct {
     const SELECTION_ASSETS *assets;
     const SPRITE_BANK *portraits;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     PALETTE_FADE fade;
     WAIT wait;
@@ -165,8 +164,7 @@ static void M_CharacterBegin(void)
     M_CharacterPicture();
     Video_CopyPage(0);
     m_Selection.phase = SELECTION_CHARACTER_FADE;
-    Palette_BeginFade(
-        &m_Selection.fade, m_Selection.clock, PALETTE_BLACK_IN, 1);
+    Palette_BeginFade(&m_Selection.fade, PALETTE_BLACK_IN, 1);
 }
 
 static void M_ShotBegin(void)
@@ -191,16 +189,14 @@ static void M_ShotBegin(void)
     M_ShotTitles();
     Video_CopyPage(0);
     m_Selection.phase = SELECTION_SHOT_FADE;
-    Palette_BeginFade(
-        &m_Selection.fade, m_Selection.clock, PALETTE_WHITE_IN, 1);
+    Palette_BeginFade(&m_Selection.fade, PALETTE_WHITE_IN, 1);
 }
 
 static void M_Leave(const bool cancelled)
 {
     m_Selection.cancelled = cancelled;
     m_Selection.phase = SELECTION_LEAVE;
-    Palette_BeginFade(
-        &m_Selection.fade, m_Selection.clock, PALETTE_BLACK_OUT, 1);
+    Palette_BeginFade(&m_Selection.fade, PALETTE_BLACK_OUT, 1);
 }
 
 static void M_Actions(void)
@@ -229,7 +225,7 @@ static void M_Actions(void)
     }
     m_Selection.previous = (uint8_t)m_Selection.keys;
     m_Selection.phase = SELECTION_DELAY;
-    Wait_Delay(&m_Selection.wait, m_Selection.clock, 1);
+    Wait_Delay(&m_Selection.wait, 1);
 }
 
 static void M_Poll(const INPUT_SAMPLE *const sample)
@@ -241,7 +237,7 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
             m_Selection.previous = 0;
         }
         m_Selection.phase = SELECTION_DELAY;
-        Wait_Delay(&m_Selection.wait, m_Selection.clock, 1);
+        Wait_Delay(&m_Selection.wait, 1);
         return;
     }
     const uint16_t direction = m_Selection.shot_page
@@ -269,13 +265,12 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
         M_CharacterPicture();
     }
     m_Selection.phase = SELECTION_SYNC_FIRST;
-    Wait_Delay(&m_Selection.wait, m_Selection.clock, 1);
+    Wait_Delay(&m_Selection.wait, 1);
 }
 
 void Selection_Begin(
     const SELECTION_ASSETS *const assets, const SPRITE_BANK *const portraits,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input,
-    const uint8_t cleared[2][5])
+    INPUT_FRAME *const input, const uint8_t cleared[2][5])
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Selection.assets == nullptr);
@@ -287,7 +282,6 @@ void Selection_Begin(
     memset(&m_Selection, 0, sizeof(m_Selection));
     m_Selection.assets = assets;
     m_Selection.portraits = portraits;
-    m_Selection.clock = clock;
     m_Selection.input = input;
     m_Selection.previous = 9;
     memcpy(m_Selection.cleared, cleared, sizeof(m_Selection.cleared));
@@ -315,7 +309,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
         case SELECTION_CHARACTER_FADE:
         case SELECTION_SHOT_FADE:
         case SELECTION_LEAVE:
-            if (!Palette_UpdateFade(&m_Selection.fade, m_Selection.clock)) {
+            if (!Palette_UpdateFade(&m_Selection.fade)) {
                 goto waiting;
             }
             m_Selection.phase = m_Selection.phase == SELECTION_LEAVE
@@ -326,22 +320,22 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
             M_Poll(sample);
             break;
         case SELECTION_DELAY:
-            if (!Wait_IsReady(&m_Selection.wait, m_Selection.clock)) {
+            if (!Wait_IsReady(&m_Selection.wait)) {
                 goto waiting;
             }
             m_Selection.phase = SELECTION_POLL;
             break;
         case SELECTION_SYNC_FIRST:
-            if (!Wait_IsReady(&m_Selection.wait, m_Selection.clock)) {
+            if (!Wait_IsReady(&m_Selection.wait)) {
                 goto waiting;
             }
             Video_ShowPage(1);
             Video_CopyPage(0);
-            Wait_Delay(&m_Selection.wait, m_Selection.clock, 1);
+            Wait_Delay(&m_Selection.wait, 1);
             m_Selection.phase = SELECTION_SYNC_SECOND;
             break;
         case SELECTION_SYNC_SECOND:
-            if (!Wait_IsReady(&m_Selection.wait, m_Selection.clock)) {
+            if (!Wait_IsReady(&m_Selection.wait)) {
                 goto waiting;
             }
             Video_ShowPage(0);
@@ -383,7 +377,7 @@ static RESULT M_SceneBegin(const SCENE from)
 {
     Selection_Begin(
         &g_Assets->selection, &g_Assets->opening.menu.picture,
-        &g_SceneRun.clock, &g_SceneRun.input, g_HighScores->cleared);
+        &g_SceneRun.input, g_HighScores->cleared);
     M_SceneUpdate();
     return OK;
 }

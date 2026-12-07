@@ -32,7 +32,6 @@ static struct {
     const TEXT_GLYPH *gaiji;
     const BFNT *numerals;
     const BFNT *labels;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
@@ -116,14 +115,14 @@ static RESULT M_Render(void)
 static void M_Fade(const SCORES_PHASE phase, const PALETTE_FADE_KIND kind)
 {
     m_Scores.phase = phase;
-    Palette_BeginFade(&m_Scores.fade, m_Scores.clock, kind, 1);
+    Palette_BeginFade(&m_Scores.fade, kind, 1);
 }
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const SCORES_PHASE phase)
 {
     Input_Reset(m_Scores.input, sample);
     m_Scores.keys = m_Scores.input->actions;
-    Wait_Delay(&m_Scores.wait, m_Scores.clock, 1);
+    Wait_Delay(&m_Scores.wait, 1);
     m_Scores.phase = phase;
 }
 
@@ -161,7 +160,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case SCORES_POLL:
         case SCORES_RELEASE:
-            if (!Wait_IsReady(&m_Scores.wait, m_Scores.clock)) {
+            if (!Wait_IsReady(&m_Scores.wait)) {
                 return OK;
             }
             if (m_Scores.phase == SCORES_RELEASE) {
@@ -190,7 +189,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case SCORES_COMPLETE:
             return OK;
         default:
-            if (!Palette_UpdateFade(&m_Scores.fade, m_Scores.clock)) {
+            if (!Palette_UpdateFade(&m_Scores.fade)) {
                 return OK;
             }
             switch (m_Scores.phase) {
@@ -232,7 +231,7 @@ void Scores_Begin(
     const SCORES_ASSETS *const assets, const PI_IMAGE *const menu_background,
     const TEXT_GLYPH gaiji[256], const BFNT *const numerals,
     const BFNT *const labels, const uint8_t configured_rank,
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    INPUT_FRAME *const input)
 {
     ASSERT(m_Scores.assets == nullptr);
     ASSERT(configured_rank < HIGH_SCORES_RANKS);
@@ -247,7 +246,6 @@ void Scores_Begin(
     m_Scores.numerals = numerals;
     m_Scores.labels = labels;
     m_Scores.configured_rank = configured_rank;
-    m_Scores.clock = clock;
     m_Scores.input = input;
 }
 
@@ -285,7 +283,7 @@ static RESULT M_SceneBegin(const SCENE from)
         &g_Assets->scores, &g_Assets->opening.title.background,
         g_Assets->opening.gaiji, &g_Assets->opening.score_numerals,
         &g_Assets->opening.score_labels, (uint8_t)g_Session->options.rank,
-        &g_SceneRun.clock, &g_SceneRun.input);
+        &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

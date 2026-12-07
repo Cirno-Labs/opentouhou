@@ -9,11 +9,11 @@
 
 #include "core/vfs.h"
 
-// Borrows assets, MAINE Session, gaiji, clock and input until End. Publishes
+// Borrows assets, gaiji and input until End. Publishes
 // completion frames and reseeds the bonus at their original drawing phases.
 void Verdict_Begin(
     const VERDICT_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *clock, INPUT_FRAME *input);
+    INPUT_FRAME *input);
 
 // Drains ready work through the next original wait. Retains raw score bytes,
 // WORD/DWORD arithmetic and gaiji string termination. Returns completion,

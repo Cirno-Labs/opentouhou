@@ -15,7 +15,6 @@ typedef struct {
     BFNT numerals;
     BFNT labels;
     TEXT_GLYPH gaiji[256];
-    WAIT_CLOCK clock;
     INPUT_FRAME input;
 } FIXTURE;
 
@@ -118,8 +117,8 @@ static void M_Prepare(FIXTURE *const f)
         memset(m_Scores.first.scores[i], 0xa0, 8);
         memset(m_Scores.second.scores[i], 0xa0, 8);
     }
-    Wait_Init(&f->clock);
-    Wait_Begin(&f->clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
 }
 
 static void M_Init(FIXTURE *const f, const uint8_t rank)
@@ -127,7 +126,7 @@ static void M_Init(FIXTURE *const f, const uint8_t rank)
     M_Prepare(f);
     Scores_Begin(
         &f->assets, &f->menu, f->gaiji, &f->numerals, &f->labels, rank,
-        &f->clock, &f->input);
+        &f->input);
 }
 
 static bool M_Step(FIXTURE *const f, unsigned edges, const INPUT_SAMPLE sample)
@@ -135,7 +134,7 @@ static bool M_Step(FIXTURE *const f, unsigned edges, const INPUT_SAMPLE sample)
     bool complete;
     CHECK(Result_Ignore(Scores_Update(&sample, &complete)));
     for (unsigned i = 0; i < edges; i++) {
-        Wait_VSync(&f->clock);
+        Wait_VSync();
         CHECK(Result_Ignore(Scores_Update(&sample, &complete)));
     }
     return complete;
@@ -215,7 +214,7 @@ TEST(song_and_name_failures_stop_updates_until_end)
         bool complete;
         bool success = Result_Ignore(Scores_Update(&sample, &complete));
         for (unsigned i = 0; success && i < 18; i++) {
-            Wait_VSync(&f.clock);
+            Wait_VSync();
             success = Result_Ignore(Scores_Update(&sample, &complete));
         }
         CHECK(!success);
@@ -231,7 +230,7 @@ static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
     g_SceneRun.sample = &sample;
     g_SceneScores.update();
     for (unsigned i = 0; i < edges; i++) {
-        Wait_VSync(&g_SceneRun.clock);
+        Wait_VSync();
         g_SceneScores.update();
     }
     g_SceneRun.sample = nullptr;
@@ -242,7 +241,6 @@ TEST(scene_starts_at_the_session_rank_and_closes_after_ok)
     FIXTURE f;
     M_Prepare(&f);
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
-    g_SceneRun.clock = f.clock;
     TestSession_Edit()->options.rank = 2;
     fake_Assets.scores = f.assets;
     fake_Assets.opening.title.background = f.menu;

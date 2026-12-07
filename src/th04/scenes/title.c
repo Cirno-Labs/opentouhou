@@ -28,7 +28,6 @@ static const CLIP m_Screen = {
 
 static struct {
     const TITLE_ASSETS *assets;
-    WAIT_CLOCK *clock;
     PALETTE_FADE fade;
     WAIT wait;
     TITLE_PHASE phase;
@@ -48,14 +47,14 @@ static void M_Slide(void)
         Video_ShowPage(m_Title.page);
     }
     Palette_SetTone(100 + m_Title.frame * 2);
-    Wait_Delay(&m_Title.wait, m_Title.clock, 1);
+    Wait_Delay(&m_Title.wait, 1);
 }
 
 static void M_Monochrome(void)
 {
     Palette_SetColor(0, m_Title.white, m_Title.white, m_Title.white);
     Palette_Show();
-    Wait_Delay(&m_Title.wait, m_Title.clock, 1);
+    Wait_Delay(&m_Title.wait, 1);
 }
 
 static void M_Color(void)
@@ -74,7 +73,7 @@ static void M_Color(void)
         Palette_SetColor(color, red, green, blue);
     }
     Palette_Show();
-    Wait_Delay(&m_Title.wait, m_Title.clock, 1);
+    Wait_Delay(&m_Title.wait, 1);
 }
 
 static RESULT M_Flash(void)
@@ -107,13 +106,11 @@ static RESULT M_Flash(void)
     return OK;
 }
 
-void Title_Begin(
-    const TITLE_ASSETS *const assets, WAIT_CLOCK *const clock, const bool demo)
+void Title_Begin(const TITLE_ASSETS *const assets, const bool demo)
 {
     ASSERT(m_Title.assets == nullptr);
     memset(&m_Title, 0, sizeof(m_Title));
     m_Title.assets = assets;
-    m_Title.clock = clock;
     m_Title.demo = demo;
     if (!demo) {
         Audio_StopSong();
@@ -124,7 +121,7 @@ void Title_Begin(
     Video_CopyPage(0);
     Palette_Import(assets->slides[0].palette);
     Palette_Show();
-    Palette_BeginFade(&m_Title.fade, clock, PALETTE_BLACK_IN, 4);
+    Palette_BeginFade(&m_Title.fade, PALETTE_BLACK_IN, 4);
 }
 
 RESULT Title_Update(bool *const complete)
@@ -135,16 +132,14 @@ RESULT Title_Update(bool *const complete)
         m_Title.phase == TITLE_FAILED,
         "Title requires End after a failed song load");
     if (m_Title.phase == TITLE_FADE) {
-        if (!Palette_UpdateFade(&m_Title.fade, m_Title.clock)) {
+        if (!Palette_UpdateFade(&m_Title.fade)) {
             return OK;
         }
         Video_ShowPage(0);
         Video_AccessPage(1);
         m_Title.phase = TITLE_SLIDE;
         M_Slide();
-    } else if (
-        m_Title.phase != TITLE_COMPLETE
-        && Wait_IsReady(&m_Title.wait, m_Title.clock)) {
+    } else if (m_Title.phase != TITLE_COMPLETE && Wait_IsReady(&m_Title.wait)) {
         m_Title.frame++;
         switch (m_Title.phase) {
         case TITLE_SLIDE:

@@ -37,7 +37,6 @@ static const uint8_t m_Ranks[5][7] = {
 static struct {
     const VERDICT_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
@@ -291,7 +290,7 @@ static bool M_Draw(void)
 
 void Verdict_Begin(
     const VERDICT_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    INPUT_FRAME *const input)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Verdict.assets == nullptr && assets->data != nullptr);
@@ -299,7 +298,6 @@ void Verdict_Begin(
     memset(&m_Verdict, 0, sizeof(m_Verdict));
     m_Verdict.assets = assets;
     m_Verdict.gaiji = gaiji;
-    m_Verdict.clock = clock;
     m_Verdict.input = input;
 }
 
@@ -307,7 +305,7 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Verdict.assets != nullptr);
     while (true) {
-        if (!Wait_IsReady(&m_Verdict.wait, m_Verdict.clock)) {
+        if (!Wait_IsReady(&m_Verdict.wait)) {
             return false;
         }
         m_Verdict.wait.kind = WAIT_READY;
@@ -319,16 +317,15 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
             Palette_Show();
             Draw_Picture(&m_Verdict.assets->data->picture, 0, 0, UINT16_MAX);
             Video_CopyPage(0);
-            Palette_BeginFade(
-                &m_Verdict.fade, m_Verdict.clock, PALETTE_BLACK_IN, 4);
+            Palette_BeginFade(&m_Verdict.fade, PALETTE_BLACK_IN, 4);
             m_Verdict.phase = VERDICT_FADE_IN;
             break;
         case VERDICT_FADE_IN:
-            if (!Palette_UpdateFade(&m_Verdict.fade, m_Verdict.clock)) {
+            if (!Palette_UpdateFade(&m_Verdict.fade)) {
                 return false;
             }
             if (M_Draw()) {
-                Wait_Delay(&m_Verdict.wait, m_Verdict.clock, 64);
+                Wait_Delay(&m_Verdict.wait, 64);
                 m_Verdict.phase = VERDICT_COMMENTARY;
                 return false;
             }
@@ -347,7 +344,7 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
             m_Verdict.phase = m_Verdict.phase == VERDICT_RELEASE_POLL
                 ? VERDICT_RELEASE_SENSE
                 : VERDICT_PRESS_SENSE;
-            Wait_Delay(&m_Verdict.wait, m_Verdict.clock, 1);
+            Wait_Delay(&m_Verdict.wait, 1);
             return false;
         case VERDICT_RELEASE_SENSE:
             Input_Accumulate(m_Verdict.input, sample);
@@ -360,13 +357,12 @@ bool Verdict_Update(const INPUT_SAMPLE *const sample)
             if (m_Verdict.input->actions == 0) {
                 m_Verdict.phase = VERDICT_PRESS_POLL;
             } else {
-                Palette_BeginFade(
-                    &m_Verdict.fade, m_Verdict.clock, PALETTE_BLACK_OUT, 2);
+                Palette_BeginFade(&m_Verdict.fade, PALETTE_BLACK_OUT, 2);
                 m_Verdict.phase = VERDICT_FADE_OUT;
             }
             break;
         case VERDICT_FADE_OUT:
-            if (!Palette_UpdateFade(&m_Verdict.fade, m_Verdict.clock)) {
+            if (!Palette_UpdateFade(&m_Verdict.fade)) {
                 return false;
             }
             m_Verdict.phase = VERDICT_COMPLETE;
@@ -404,8 +400,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Verdict_Begin(
-        &g_Assets->verdict, g_Assets->opening.gaiji, &g_SceneRun.clock,
-        &g_SceneRun.input);
+        &g_Assets->verdict, g_Assets->opening.gaiji, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

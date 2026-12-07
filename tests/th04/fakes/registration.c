@@ -9,7 +9,7 @@
 #include "th04/scene_run.h"
 
 static const SESSION *m_Session;
-static WAIT_CLOCK *m_Clock;
+static const WAIT_CLOCK *m_Clock;
 static bool m_Active;
 static bool m_Complete;
 static bool m_FailLoad;
@@ -75,14 +75,14 @@ void RegistrationAssets_Free(
 
 void Registration_Begin(
     const REGISTRATION_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *const clock, INPUT_FRAME *input)
+    INPUT_FRAME *input)
 {
     CHECK(!m_Active && !FakeGameplay_IsActive());
     CHECK(!FakeDialogue_IsActive() && !FakeGameOver_IsActive());
     CHECK(FakeFonts_IsLoaded());
     CHECK_EQ_INT(g_Session->program, PROGRAM_ENDING);
     m_Session = TestSession_Edit();
-    m_Clock = clock;
+    m_Clock = g_WaitClock;
     m_Active = true;
     m_Complete = false;
 }
@@ -123,7 +123,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Registration_Begin(nullptr, nullptr, &g_SceneRun.clock, &g_SceneRun.input);
+    Registration_Begin(nullptr, nullptr, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

@@ -10,11 +10,11 @@
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"
 
-// Borrows assets, MAINE Session, gaiji, clock and input until End. Requires
+// Borrows assets, gaiji and input until End. Requires
 // active MAINE Audio/Saves owners. The parent owns the entry delay.
 void Registration_Begin(
     const REGISTRATION_ASSETS *assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *clock, INPUT_FRAME *input);
+    INPUT_FRAME *input);
 
 // Drains ready work through the next original wait or completion. Saves the
 // partial name on Cancel and saves unranked entries before acknowledgement.

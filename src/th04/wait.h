@@ -33,27 +33,30 @@ typedef struct {
     uint64_t tick;
 } WAIT;
 
-void Wait_Init(WAIT_CLOCK *clock);
+// The clock, which only the Wait_* verbs change.
+extern const WAIT_CLOCK *const g_WaitClock;
+
+void Wait_Init(void);
 
 // Clears both counters and preserves physical phase and cadence accumulator.
-void Wait_Begin(WAIT_CLOCK *clock, uint16_t increment);
-void Wait_End(WAIT_CLOCK *clock);
-bool Wait_HostTick(WAIT_CLOCK *clock);
+void Wait_Begin(uint16_t increment);
+void Wait_End(void);
+bool Wait_HostTick(void);
 
 // Counts one physical edge and reports whether the IRQ advanced counters.
-bool Wait_VSync(WAIT_CLOCK *clock);
-void Wait_ResetCount(WAIT_CLOCK *clock);
+bool Wait_VSync(void);
+void Wait_ResetCount(void);
 
 // Clears only the stage-setup counter, preserving cadence and count1.
-void Wait_ResetCount2(WAIT_CLOCK *clock);
+void Wait_ResetCount2(void);
 
-void Wait_Delay(WAIT *wait, WAIT_CLOCK *clock, uint16_t frames);
+void Wait_Delay(WAIT *wait, uint16_t frames);
 
 // Chooses IRQ-counter or physical-edge waiting at entry, without resetting
 // either counter. Changing IRQ ownership does not change this choice.
-void Wait_Next(WAIT *wait, const WAIT_CLOCK *clock);
+void Wait_Next(WAIT *wait);
 
 // Waits for the next host tick, edge or not: a raw key loop that spins
 // without waiting on the IRQ sees each tick's keys once, after its edge.
-void Wait_Poll(WAIT *wait, const WAIT_CLOCK *clock);
-bool Wait_IsReady(const WAIT *wait, const WAIT_CLOCK *clock);
+void Wait_Poll(WAIT *wait);
+bool Wait_IsReady(const WAIT *wait);

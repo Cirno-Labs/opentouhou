@@ -10,7 +10,6 @@ static const TEXT_GLYPH m_Glyph = {
 
 typedef struct {
     SETUP_ASSETS assets;
-    WAIT_CLOCK clock;
     INPUT_FRAME input;
     unsigned edge;
 } FIXTURE;
@@ -49,9 +48,9 @@ static void M_Begin(FIXTURE *const f)
     }
     Video_Init(&g_HeapAllocator);
     Palette_Init();
-    Wait_Init(&f->clock);
-    Wait_Begin(&f->clock, 0);
-    Setup_Begin(&f->assets, &f->clock, &f->input);
+    Wait_Init();
+    Wait_Begin(0);
+    Setup_Begin(&f->assets, &f->input);
 }
 
 static void M_End(FIXTURE *const f)
@@ -79,18 +78,18 @@ static SETUP_EVENTS M_Tick(FIXTURE *const f, const uint16_t keys)
 {
     const INPUT_SAMPLE sample = M_Sample(keys);
     f->edge++;
-    Wait_VSync(&f->clock);
+    Wait_VSync();
     const SETUP_EVENTS events = Setup_Update(&sample);
     const INPUT_FRAME latch = f->input;
     const PALETTE_STATE palette = *g_Palette;
-    const uint16_t count = f->clock.count1;
+    const uint16_t count = g_WaitClock->count1;
     const SETUP_EVENTS repeated = Setup_Update(&sample);
     CHECK_EQ_INT(repeated.complete, events.complete);
     CHECK_EQ_INT(repeated.bgm, events.bgm);
     CHECK_EQ_INT(repeated.sound_effects, events.sound_effects);
     CHECK_EQ_INT(f->input.actions, latch.actions);
     CHECK_EQ_INT(f->input.focus, latch.focus);
-    CHECK_EQ_INT(f->clock.count1, count);
+    CHECK_EQ_INT(g_WaitClock->count1, count);
     CHECK(memcmp(&palette, g_Palette, sizeof(palette)) == 0);
     return events;
 }

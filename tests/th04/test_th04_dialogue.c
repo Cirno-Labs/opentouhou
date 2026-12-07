@@ -3,6 +3,7 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
+#include "tests/th04/th04_wait.h"
 #include "th04/audio.h"
 #include "th04/display/palette.h"
 #include "th04/display/text.h"
@@ -27,7 +28,6 @@ static TEXT_FONT m_Font;
 static VFS *m_Files;
 static TEST_ALLOCATOR m_Memory;
 static DIALOGUE_ASSETS m_Assets;
-static WAIT_CLOCK m_Clock;
 static INPUT_FRAME m_Input;
 static PATTERN_IMAGE m_Patterns[256];
 static uint16_t m_PatternCount;
@@ -233,8 +233,8 @@ static void M_Init(void)
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Text_SetFont(&m_Font, nullptr);
-    Wait_Init(&m_Clock);
-    Wait_Begin(&m_Clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
     Palette_Init();
 }
 
@@ -257,13 +257,13 @@ static void M_Load(void)
     CHECK(Result_Log(
         DialogueAssets_Load(m_Files, &m_Font, &m_Memory.allocator, &m_Assets),
         LOG_LEVEL_ERROR));
-    Dialogue_Begin(&m_Assets, &m_Clock, &m_Input);
+    Dialogue_Begin(&m_Assets, &m_Input);
 }
 
 static bool M_Step(const INPUT_SAMPLE *const sample, const bool edge)
 {
     if (edge) {
-        Wait_VSync(&m_Clock);
+        Wait_VSync();
     }
     bool complete = false;
     CHECK(Result_Log(Dialogue_Update(sample, &complete), LOG_LEVEL_ERROR));
@@ -460,7 +460,7 @@ TEST(dialogue_bad_script_replacement_retains_freed_boss_bindings)
     for (size_t edge = 0; edge < 36; edge++) {
         CHECK(!M_Step(&released, true));
     }
-    Wait_VSync(&m_Clock);
+    Wait_VSync();
     bool complete = true;
     CHECK(!Result_Ignore(Dialogue_Update(&released, &complete)));
     CHECK(!complete);
@@ -479,7 +479,7 @@ TEST(dialogue_fade_completion_does_not_reuse_an_old_counter_wait)
     for (size_t edge = 0; edge < 36; edge++) {
         CHECK(!M_Step(&released, true));
     }
-    m_Clock.count1 = 65520;
+    TestWait_SetCount1(65520);
     for (size_t edge = 0; edge < 18; edge++) {
         CHECK(!M_Step(&released, true));
     }
@@ -517,7 +517,7 @@ TEST(dialogue_force_effect_narrows_after_reset_and_keeps_rejected_reset)
     for (size_t edge = 0; edge < 35; edge++) {
         CHECK(!M_Step(&released, true));
     }
-    Wait_VSync(&m_Clock);
+    Wait_VSync();
     bool complete = true;
     CHECK(!Result_Ignore(Dialogue_Update(&released, &complete)));
     CHECK(!complete);
@@ -567,7 +567,7 @@ static void M_RunScene(const SCENE top)
     const unsigned resumes = m_DialogueResumes;
     CHECK(Result_Ignore(g_SceneDialogue.begin(SCENE_GAMEPLAY)));
     for (size_t edge = 0; edge < 2000 && fake_Scene.notifies == 0; edge++) {
-        Wait_VSync(&m_Clock);
+        Wait_VSync();
         g_SceneDialogue.update();
     }
     CHECK(IS_OK(g_SceneRun.result));

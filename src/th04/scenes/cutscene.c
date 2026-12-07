@@ -51,7 +51,6 @@ static struct {
     const PI_IMAGE *picture;
     PI_IMAGE empty_picture;
     const TEXT_GLYPH *gaiji;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
@@ -128,7 +127,7 @@ static void M_BoxMask(const uint8_t mask)
 static void M_Poll(const INPUT_SAMPLE *const sample, const CUT_PHASE phase)
 {
     Input_Reset(m_Cutscene.input, sample);
-    Wait_Delay(&m_Cutscene.wait, m_Cutscene.clock, 1);
+    Wait_Delay(&m_Cutscene.wait, 1);
     m_Cutscene.phase = phase;
 }
 
@@ -285,7 +284,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         if (m_Cutscene.fast_forward) {
             Palette_SetTone(Math16_Wrap(value));
         } else {
-            Wait_Delay(&m_Cutscene.wait, m_Cutscene.clock, 1);
+            Wait_Delay(&m_Cutscene.wait, 1);
             m_Cutscene.phase = CUT_TONE_WAIT;
         }
         break;
@@ -294,7 +293,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case CUT_WHITE_IN:
     case CUT_WHITE_OUT:
         Palette_BeginFade(
-            &m_Cutscene.fade, m_Cutscene.clock,
+            &m_Cutscene.fade,
             command->kind == CUT_BLACK_IN //
                 ? PALETTE_BLACK_IN
                 : command->kind == CUT_BLACK_OUT //
@@ -412,7 +411,7 @@ static void M_AfterBox(const INPUT_SAMPLE *const sample)
                 m_Cutscene.phase = CUT_MUSIC_WAIT;
             } else {
                 Wait_Delay(
-                    &m_Cutscene.wait, m_Cutscene.clock,
+                    &m_Cutscene.wait,
                     command->values[command->kind == CUT_MEASURE ? 1 : 0]);
             }
         }
@@ -426,7 +425,7 @@ static void M_AfterBox(const INPUT_SAMPLE *const sample)
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
-        if (!Wait_IsReady(&m_Cutscene.wait, m_Cutscene.clock)) {
+        if (!Wait_IsReady(&m_Cutscene.wait)) {
             return OK;
         }
         m_Cutscene.wait.kind = WAIT_READY;
@@ -437,9 +436,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case CUT_BOX_MASK:
             M_BoxMask(m_Cutscene.mask);
             if (m_Cutscene.mask++ < 4) {
-                Wait_Delay(
-                    &m_Cutscene.wait, m_Cutscene.clock,
-                    (uint16_t)m_Cutscene.interval);
+                Wait_Delay(&m_Cutscene.wait, (uint16_t)m_Cutscene.interval);
             } else {
                 m_Cutscene.phase = CUT_AFTER_BOX;
             }
@@ -482,7 +479,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Cutscene.phase = CUT_RUN;
             break;
         case CUT_FADING:
-            if (!Palette_UpdateFade(&m_Cutscene.fade, m_Cutscene.clock)) {
+            if (!Palette_UpdateFade(&m_Cutscene.fade)) {
                 return OK;
             }
             m_Cutscene.phase = CUT_RUN;
@@ -498,7 +495,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             } else {
                 Video_ScrollUp((m_Cutscene.shake_step++ & 1) != 0 ? 4 : 396);
                 if (!m_Cutscene.fast_forward) {
-                    Wait_Delay(&m_Cutscene.wait, m_Cutscene.clock, 1);
+                    Wait_Delay(&m_Cutscene.wait, 1);
                 }
             }
             break;
@@ -507,9 +504,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 MUST(M_PictureMask());
                 m_Cutscene.mask++;
                 if (!m_Cutscene.fast_forward) {
-                    Wait_Delay(
-                        &m_Cutscene.wait, m_Cutscene.clock,
-                        m_Cutscene.command->values[1]);
+                    Wait_Delay(&m_Cutscene.wait, m_Cutscene.command->values[1]);
                 }
             } else {
                 MUST(M_Quarter());
@@ -530,7 +525,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 
 void Cutscene_Begin(
     const CUTSCENE_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    INPUT_FRAME *const input)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Cutscene.assets == nullptr && assets->data != nullptr);
@@ -542,7 +537,6 @@ void Cutscene_Begin(
         &assets->data->scripts[session->character][session->shot]
                               [session->ending_type - '0'];
     m_Cutscene.gaiji = gaiji;
-    m_Cutscene.clock = clock;
     m_Cutscene.input = input;
     m_Cutscene.picture = &m_Cutscene.empty_picture;
     m_Cutscene.x = 80;
@@ -584,8 +578,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Cutscene_Begin(
-        &g_Assets->cutscene, g_Assets->opening.gaiji, &g_SceneRun.clock,
-        &g_SceneRun.input);
+        &g_Assets->cutscene, g_Assets->opening.gaiji, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

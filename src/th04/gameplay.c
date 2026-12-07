@@ -69,7 +69,6 @@ typedef enum {
 
 static struct {
     const GAMEPLAY_ASSETS *assets;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     PLAYER_ASSETS player_assets;
     PATTERN_IMAGE patterns[256];
@@ -207,8 +206,7 @@ static void M_ResetStage(void)
 }
 
 static RESULT M_Begin(
-    const GAMEPLAY_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const GAMEPLAY_ASSETS *const assets, INPUT_FRAME *const input)
 {
     const SESSION *const session = g_Session;
     FAIL_IF(
@@ -219,11 +217,11 @@ static RESULT M_Begin(
             || session->shot >= SHOT_COUNT || session->options.rank < 0
             || session->options.rank > 3,
         "Invalid fresh MAIN session");
-    Wait_Begin(clock, 0);
+    Wait_Begin(0);
     m_Gameplay.irq_started = true;
     Video_ScrollUp(0);
     Video_ShowPage(0);
-    Wait_ResetCount2(clock);
+    Wait_ResetCount2();
     m_Gameplay.eye = session->stage == STAGE_EXTRA ? 4 : session->options.rank;
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font, assets->gaiji);
@@ -441,7 +439,7 @@ static RESULT M_Boss(void)
         Session_AdvanceStage();
         m_Gameplay.quit = true;
         m_Gameplay.next_stage = true;
-        Wait_Delay(&m_Gameplay.wait, m_Gameplay.clock, 1);
+        Wait_Delay(&m_Gameplay.wait, 1);
         m_Gameplay.phase = GAMEPLAY_BOSS_WAIT;
         return OK;
     case TRANSITION_END_GAME:
@@ -502,7 +500,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.stage = g_Session->stage;
             Session_SetResourceStage(m_Gameplay.stage);
             if (m_Gameplay.stage_started) {
-                Wait_ResetCount2(m_Gameplay.clock);
+                Wait_ResetCount2();
             }
             m_Gameplay.stage_started = true;
             M_ClearPages();
@@ -517,12 +515,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Palette_SetTone(0);
             Draw_OpaqueSprite(
                 &m_Gameplay.assets->eyes[m_Gameplay.eye], 0, 32, 112);
-            Palette_BeginFade(
-                &m_Gameplay.fade, m_Gameplay.clock, PALETTE_BLACK_IN, 1);
+            Palette_BeginFade(&m_Gameplay.fade, PALETTE_BLACK_IN, 1);
             m_Gameplay.phase = GAMEPLAY_EYE_FADE;
             break;
         case GAMEPLAY_EYE_FADE:
-            if (!Palette_UpdateFade(&m_Gameplay.fade, m_Gameplay.clock)) {
+            if (!Palette_UpdateFade(&m_Gameplay.fade)) {
                 return OK;
             }
             Midboss_Reset();
@@ -533,15 +530,14 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.phase = GAMEPLAY_EYE_HOLD;
             break;
         case GAMEPLAY_EYE_HOLD:
-            if (m_Gameplay.clock->count2 < 128) {
+            if (g_WaitClock->count2 < 128) {
                 return OK;
             }
-            Palette_BeginFade(
-                &m_Gameplay.fade, m_Gameplay.clock, PALETTE_BLACK_OUT, 1);
+            Palette_BeginFade(&m_Gameplay.fade, PALETTE_BLACK_OUT, 1);
             m_Gameplay.phase = GAMEPLAY_STAGE_FADE;
             break;
         case GAMEPLAY_STAGE_FADE:
-            if (!Palette_UpdateFade(&m_Gameplay.fade, m_Gameplay.clock)) {
+            if (!Palette_UpdateFade(&m_Gameplay.fade)) {
                 return OK;
             }
             Palette_SetTone(100);
@@ -561,11 +557,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Transition_StartStage(
                 &m_Gameplay.assets->transition, m_Gameplay.stage,
                 g_Session->character);
-            Wait_Delay(&m_Gameplay.wait, m_Gameplay.clock, 1);
+            Wait_Delay(&m_Gameplay.wait, 1);
             m_Gameplay.phase = GAMEPLAY_LOOP_DELAY;
             break;
         case GAMEPLAY_LOOP_DELAY:
-            if (!Wait_IsReady(&m_Gameplay.wait, m_Gameplay.clock)) {
+            if (!Wait_IsReady(&m_Gameplay.wait)) {
                 return OK;
             }
             Input_Reset(m_Gameplay.input, sample);
@@ -585,8 +581,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                         break;
                     }
                 }
-                Palette_BeginFade(
-                    &m_Gameplay.fade, m_Gameplay.clock, PALETTE_BLACK_OUT, 10);
+                Palette_BeginFade(&m_Gameplay.fade, PALETTE_BLACK_OUT, 10);
                 m_Gameplay.phase = GAMEPLAY_DEMO_FADE;
                 break;
             }
@@ -666,7 +661,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MUST(M_Boss());
             break;
         case GAMEPLAY_BOSS_WAIT:
-            if (!Wait_IsReady(&m_Gameplay.wait, m_Gameplay.clock)) {
+            if (!Wait_IsReady(&m_Gameplay.wait)) {
                 return OK;
             }
             Boss_ResumeDeparture();
@@ -688,15 +683,15 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MUST(M_Draw());
             Input_Reset(m_Gameplay.input, sample);
             m_Gameplay.slow_frames +=
-                m_Gameplay.clock->count1 >= m_Gameplay.slowdown;
+                g_WaitClock->count1 >= m_Gameplay.slowdown;
             m_Gameplay.total_frames++;
             m_Gameplay.phase = GAMEPLAY_FRAME_WAIT;
             break;
         case GAMEPLAY_FRAME_WAIT:
-            if (m_Gameplay.clock->count1 < m_Gameplay.slowdown) {
+            if (g_WaitClock->count1 < m_Gameplay.slowdown) {
                 return OK;
             }
-            Wait_ResetCount(m_Gameplay.clock);
+            Wait_ResetCount();
             m_Gameplay.slowdown = 1;
             m_Gameplay.phase = GAMEPLAY_FRAME_END;
             break;
@@ -738,7 +733,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             break;
         case GAMEPLAY_DEMO_FADE:
-            if (!Palette_UpdateFade(&m_Gameplay.fade, m_Gameplay.clock)) {
+            if (!Palette_UpdateFade(&m_Gameplay.fade)) {
                 return OK;
             }
             m_Gameplay.event = GAMEPLAY_RETURN_OPENING;
@@ -753,17 +748,15 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 RESULT Gameplay_Begin(
-    const GAMEPLAY_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const GAMEPLAY_ASSETS *const assets, INPUT_FRAME *const input)
 {
     ASSERT(!m_Gameplay.begun);
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     m_Gameplay.assets = assets;
-    m_Gameplay.clock = clock;
     m_Gameplay.input = input;
     m_Gameplay.phase = GAMEPLAY_STAGE_START;
     m_Gameplay.begun = true;
-    const RESULT result = M_Begin(assets, clock, input);
+    const RESULT result = M_Begin(assets, input);
     m_Gameplay.failed = !IS_OK(result);
     return result;
 }
@@ -886,7 +879,7 @@ void Gameplay_End(void)
         Audio_EndProcess();
     }
     if (m_Gameplay.irq_started) {
-        Wait_End(m_Gameplay.clock);
+        Wait_End();
     }
     if (m_Gameplay.font_started) {
         Text_SetFont(nullptr, nullptr);

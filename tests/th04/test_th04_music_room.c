@@ -11,7 +11,6 @@
 
 typedef struct {
     MUSIC_ROOM_ASSETS assets;
-    WAIT_CLOCK clock;
     INPUT_FRAME input;
 } FIXTURE;
 
@@ -55,15 +54,15 @@ static void M_Prepare(FIXTURE *const f)
     f->assets.background.height = VIDEO_HEIGHT;
     f->assets.background.pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);
     memset(f->assets.background.pixels, 14, VIDEO_VISIBLE_SIZE);
-    Wait_Init(&f->clock);
-    Wait_Begin(&f->clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
     MusicRoom_BeginProcess();
 }
 
 static void M_Init(FIXTURE *const f)
 {
     M_Prepare(f);
-    MusicRoom_Begin(&f->assets, &f->clock, &f->input);
+    MusicRoom_Begin(&f->assets, &f->input);
 }
 
 static bool M_Step(
@@ -72,7 +71,7 @@ static bool M_Step(
     bool complete;
     CHECK(Result_Ignore(MusicRoom_Update(&sample, &complete)));
     for (unsigned i = 0; i < edges; i++) {
-        Wait_VSync(&f->clock);
+        Wait_VSync();
         CHECK(Result_Ignore(MusicRoom_Update(&sample, &complete)));
     }
     return complete;
@@ -109,7 +108,7 @@ TEST(first_animation_uses_96_rng_draws_and_preserves_motion_on_revisit)
         CHECK_EQ_INT(g_Video->pages[1][i] & 14, 14);
     }
     MusicRoom_End();
-    MusicRoom_Begin(&f.assets, &f.clock, &f.input);
+    MusicRoom_Begin(&f.assets, &f.input);
     CHECK(Result_Ignore(MusicRoom_Update(&sample, &complete)));
     CHECK_EQ_INT(g_Random->seed, expected);
     M_End(&f);
@@ -167,7 +166,7 @@ TEST(song_load_failure_stops_without_another_animation_or_request)
     M_Step(&f, 1, (INPUT_SAMPLE) { .ok = true });
     M_Step(&f, 9, (INPUT_SAMPLE) {});
     m_FailSong = true;
-    Wait_VSync(&f.clock);
+    Wait_VSync();
     const INPUT_SAMPLE sample = {};
     bool complete;
     CHECK(!Result_Ignore(MusicRoom_Update(&sample, &complete)));
@@ -185,7 +184,7 @@ static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
     g_SceneRun.sample = &sample;
     g_SceneMusicRoom.update();
     for (unsigned i = 0; i < edges; i++) {
-        Wait_VSync(&g_SceneRun.clock);
+        Wait_VSync();
         g_SceneMusicRoom.update();
     }
     g_SceneRun.sample = nullptr;
@@ -196,7 +195,6 @@ TEST(scene_runs_on_the_shared_latch_and_closes_after_quit)
     FIXTURE f;
     M_Prepare(&f);
     memset(&g_SceneRun, 0, sizeof(g_SceneRun));
-    g_SceneRun.clock = f.clock;
     fake_Assets.music = f.assets;
     fake_Scene = (FAKE_SCENE) {};
     const INPUT_SAMPLE clear = {};
@@ -210,14 +208,14 @@ TEST(scene_runs_on_the_shared_latch_and_closes_after_quit)
     CHECK(g_SceneRun.input.actions & GAME_KEY_OK);
     g_SceneRun.sample = &clear;
     for (unsigned i = 0; i < 64 && fake_Scene.notifies == 0; i++) {
-        Wait_VSync(&g_SceneRun.clock);
+        Wait_VSync();
         g_SceneMusicRoom.update();
     }
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
     CHECK(IS_OK(g_SceneRun.result));
     g_SceneRun.result = FAIL("Synthetic failure");
-    Wait_VSync(&g_SceneRun.clock);
+    Wait_VSync();
     g_SceneMusicRoom.update();
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     Result_Ignore(g_SceneRun.result);

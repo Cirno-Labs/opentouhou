@@ -104,7 +104,7 @@ static void M_Shutdown(void)
     if (g_SceneRun.opening_started) {
         Opening_End();
     }
-    Wait_End(&g_SceneRun.clock);
+    Wait_End();
     if (m_Program.session_initialized
         && g_Session->program == PROGRAM_OPENING) {
         Session_EndOpening();
@@ -213,8 +213,8 @@ static RESULT M_Load(void)
     Palette_Show();
     MUST(Present_Init());
     m_Program.presentation_initialized = true;
-    Wait_Init(&g_SceneRun.clock);
-    Wait_Begin(&g_SceneRun.clock, 0);
+    Wait_Init();
+    Wait_Begin(0);
     m_Program.scenes_initialized = true;
     MUST(Scene_Register(SCENE_OPENING, nullptr));
     if (!IS_OK(g_SceneRun.result)) {
@@ -285,9 +285,9 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
     }
     MUST(Audio_Advance(endpoint));
     m_Program.serviced_time = endpoint;
-    if (Wait_HostTick(&g_SceneRun.clock)) {
+    if (Wait_HostTick()) {
         Hooks_CallOnVSync();
-        Wait_VSync(&g_SceneRun.clock);
+        Wait_VSync();
     }
     return M_Drain(sample, quit);
 }
@@ -327,8 +327,8 @@ void Program_GetView(PROGRAM_VIEW *const out)
     }
     out->session = *g_Session;
     out->input = g_SceneRun.input;
-    out->count1 = g_SceneRun.clock.count1;
-    out->count2 = g_SceneRun.clock.count2;
+    out->count1 = g_WaitClock->count1;
+    out->count2 = g_WaitClock->count2;
     out->random = *g_Random;
     Gameplay_GetView(&out->gameplay);
 }

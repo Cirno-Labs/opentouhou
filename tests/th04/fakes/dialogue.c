@@ -103,8 +103,7 @@ void DialogueAssets_Free(
     memset(assets, 0, sizeof(*assets));
 }
 
-void Dialogue_Begin(
-    const DIALOGUE_ASSETS *assets, WAIT_CLOCK *clock, INPUT_FRAME *const input)
+void Dialogue_Begin(const DIALOGUE_ASSETS *assets, INPUT_FRAME *const input)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());
     CHECK(FakeFonts_IsLoaded());

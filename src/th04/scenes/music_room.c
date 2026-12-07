@@ -50,7 +50,6 @@ static struct {
 
 static struct {
     const MUSIC_ROOM_ASSETS *assets;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
@@ -162,7 +161,7 @@ static void M_Animate(const MUSIC_PHASE next)
     Video_ShowPage(m_Music.page);
     m_Music.page = 1 - m_Music.page;
     Video_AccessPage(m_Music.page);
-    Wait_Delay(&m_Music.wait, m_Music.clock, 1);
+    Wait_Delay(&m_Music.wait, 1);
     m_Music.waiting = true;
     m_Music.phase = next;
 }
@@ -218,7 +217,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (m_Music.waiting) {
-            if (!Wait_IsReady(&m_Music.wait, m_Music.clock)) {
+            if (!Wait_IsReady(&m_Music.wait)) {
                 return OK;
             }
             m_Music.waiting = false;
@@ -247,8 +246,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 Audio_FadeSong(16);
                 Video_ShowPage(0);
                 Video_AccessPage(0);
-                Palette_BeginFade(
-                    &m_Music.fade, m_Music.clock, PALETTE_BLACK_OUT, 1);
+                Palette_BeginFade(&m_Music.fade, PALETTE_BLACK_OUT, 1);
                 m_Music.phase = MUSIC_EXIT_FADE;
             }
             break;
@@ -281,7 +279,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             M_AfterControls();
             break;
         case MUSIC_EXIT_FADE:
-            if (!Palette_UpdateFade(&m_Music.fade, m_Music.clock)) {
+            if (!Palette_UpdateFade(&m_Music.fade)) {
                 return OK;
             }
             MUST(Audio_LoadSong("op"));
@@ -308,13 +306,11 @@ void MusicRoom_EndProcess(void)
 }
 
 void MusicRoom_Begin(
-    const MUSIC_ROOM_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const MUSIC_ROOM_ASSETS *const assets, INPUT_FRAME *const input)
 {
     ASSERT(m_Music.assets == nullptr && m_Process.active);
     memset(&m_Music, 0, sizeof(m_Music));
     m_Music.assets = assets;
-    m_Music.clock = clock;
     m_Music.input = input;
     m_Music.selected = m_Process.playing;
     m_Music.page = 1;
@@ -369,7 +365,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    MusicRoom_Begin(&g_Assets->music, &g_SceneRun.clock, &g_SceneRun.input);
+    MusicRoom_Begin(&g_Assets->music, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

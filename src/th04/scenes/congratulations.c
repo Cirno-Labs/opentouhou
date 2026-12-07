@@ -27,7 +27,6 @@ typedef enum {
 static struct {
     const CONGRATULATIONS_ASSETS *assets;
     const PI_IMAGE *picture;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
@@ -35,8 +34,7 @@ static struct {
 } m_Congratulations;
 
 void Congratulations_Begin(
-    const CONGRATULATIONS_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const CONGRATULATIONS_ASSETS *const assets, INPUT_FRAME *const input)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Congratulations.assets == nullptr && assets->data != nullptr);
@@ -48,7 +46,6 @@ void Congratulations_Begin(
     m_Congratulations.assets = assets;
     m_Congratulations.picture =
         &assets->data->pictures[session->character][rank];
-    m_Congratulations.clock = clock;
     m_Congratulations.input = input;
 }
 
@@ -56,7 +53,7 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Congratulations.assets != nullptr);
     while (true) {
-        if (!Wait_IsReady(&m_Congratulations.wait, m_Congratulations.clock)) {
+        if (!Wait_IsReady(&m_Congratulations.wait)) {
             return false;
         }
         m_Congratulations.wait.kind = WAIT_READY;
@@ -67,14 +64,11 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
             Palette_Show();
             Draw_Picture(m_Congratulations.picture, 0, 0, UINT16_MAX);
             Video_CopyPage(0);
-            Palette_BeginFade(
-                &m_Congratulations.fade, m_Congratulations.clock,
-                PALETTE_BLACK_IN, 1);
+            Palette_BeginFade(&m_Congratulations.fade, PALETTE_BLACK_IN, 1);
             m_Congratulations.phase = CONGRATULATIONS_FADE_IN;
             break;
         case CONGRATULATIONS_FADE_IN:
-            if (!Palette_UpdateFade(
-                    &m_Congratulations.fade, m_Congratulations.clock)) {
+            if (!Palette_UpdateFade(&m_Congratulations.fade)) {
                 return false;
             }
             m_Congratulations.phase = CONGRATULATIONS_RELEASE_POLL;
@@ -86,7 +80,7 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
                 m_Congratulations.phase == CONGRATULATIONS_RELEASE_POLL
                 ? CONGRATULATIONS_RELEASE_SENSE
                 : CONGRATULATIONS_PRESS_SENSE;
-            Wait_Delay(&m_Congratulations.wait, m_Congratulations.clock, 1);
+            Wait_Delay(&m_Congratulations.wait, 1);
             return false;
         case CONGRATULATIONS_RELEASE_SENSE:
             Input_Accumulate(m_Congratulations.input, sample);
@@ -100,14 +94,12 @@ bool Congratulations_Update(const INPUT_SAMPLE *const sample)
                 m_Congratulations.phase = CONGRATULATIONS_PRESS_POLL;
             } else {
                 Palette_BeginFade(
-                    &m_Congratulations.fade, m_Congratulations.clock,
-                    PALETTE_BLACK_OUT, 4);
+                    &m_Congratulations.fade, PALETTE_BLACK_OUT, 4);
                 m_Congratulations.phase = CONGRATULATIONS_FADE_OUT;
             }
             break;
         case CONGRATULATIONS_FADE_OUT:
-            if (!Palette_UpdateFade(
-                    &m_Congratulations.fade, m_Congratulations.clock)) {
+            if (!Palette_UpdateFade(&m_Congratulations.fade)) {
                 return false;
             }
             m_Congratulations.phase = CONGRATULATIONS_COMPLETE;
@@ -139,8 +131,7 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    Congratulations_Begin(
-        &g_Assets->congratulations, &g_SceneRun.clock, &g_SceneRun.input);
+    Congratulations_Begin(&g_Assets->congratulations, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

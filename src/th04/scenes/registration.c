@@ -37,7 +37,6 @@ static const uint8_t m_Alphabet[51] = {
 static struct {
     const REGISTRATION_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
@@ -143,8 +142,7 @@ static RESULT M_Back(void)
 static void M_Exit(void)
 {
     Text_Clear(0);
-    Palette_BeginFade(
-        &m_Registration.fade, m_Registration.clock, PALETTE_BLACK_OUT, 1);
+    Palette_BeginFade(&m_Registration.fade, PALETTE_BLACK_OUT, 1);
     m_Registration.phase = REGISTRATION_FADE_OUT;
 }
 
@@ -230,7 +228,7 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
         m_Registration.repeat = 0;
     }
     Input_Reset(m_Registration.input, sample);
-    Wait_Delay(&m_Registration.wait, m_Registration.clock, 1);
+    Wait_Delay(&m_Registration.wait, 1);
     return OK;
 }
 
@@ -270,8 +268,7 @@ static RESULT M_Start(void)
     Audio_StopSong();
     MUST(Audio_LoadSong("name"));
     Audio_StartSong();
-    Palette_BeginFade(
-        &m_Registration.fade, m_Registration.clock, PALETTE_BLACK_IN, 2);
+    Palette_BeginFade(&m_Registration.fade, PALETTE_BLACK_IN, 2);
     m_Registration.phase = REGISTRATION_FADE_IN;
     return OK;
 }
@@ -279,7 +276,7 @@ static RESULT M_Start(void)
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
-        if (!Wait_IsReady(&m_Registration.wait, m_Registration.clock)) {
+        if (!Wait_IsReady(&m_Registration.wait)) {
             return OK;
         }
         m_Registration.wait.kind = WAIT_READY;
@@ -288,8 +285,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MUST(M_Start());
             break;
         case REGISTRATION_FADE_IN:
-            if (!Palette_UpdateFade(
-                    &m_Registration.fade, m_Registration.clock)) {
+            if (!Palette_UpdateFade(&m_Registration.fade)) {
                 return OK;
             }
             if (m_Registration.place == HIGH_SCORES_NO_ENTRY) {
@@ -322,7 +318,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 m_Registration.phase == REGISTRATION_RELEASE_POLL
                 ? REGISTRATION_RELEASE_SENSE
                 : REGISTRATION_PRESS_SENSE;
-            Wait_Delay(&m_Registration.wait, m_Registration.clock, 1);
+            Wait_Delay(&m_Registration.wait, 1);
             return OK;
         case REGISTRATION_RELEASE_SENSE:
             Input_Accumulate(m_Registration.input, sample);
@@ -339,8 +335,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             break;
         case REGISTRATION_FADE_OUT:
-            if (!Palette_UpdateFade(
-                    &m_Registration.fade, m_Registration.clock)) {
+            if (!Palette_UpdateFade(&m_Registration.fade)) {
                 return OK;
             }
             m_Registration.phase = REGISTRATION_COMPLETE;
@@ -353,7 +348,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 
 void Registration_Begin(
     const REGISTRATION_ASSETS *const assets, const TEXT_GLYPH gaiji[256],
-    WAIT_CLOCK *const clock, INPUT_FRAME *const input)
+    INPUT_FRAME *const input)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Registration.assets == nullptr);
@@ -361,7 +356,6 @@ void Registration_Begin(
     memset(&m_Registration, 0, sizeof(m_Registration));
     m_Registration.assets = assets;
     m_Registration.gaiji = gaiji;
-    m_Registration.clock = clock;
     m_Registration.input = input;
     m_Registration.place = HIGH_SCORES_NO_ENTRY;
     m_Registration.rank =
@@ -410,8 +404,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     Registration_Begin(
-        &g_Assets->registration, g_Assets->opening.gaiji, &g_SceneRun.clock,
-        &g_SceneRun.input);
+        &g_Assets->registration, g_Assets->opening.gaiji, &g_SceneRun.input);
     M_SceneUpdate();
     return OK;
 }

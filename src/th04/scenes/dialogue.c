@@ -53,7 +53,6 @@ static struct {
     const DIALOGUE_SCRIPT *script;
     const DIALOGUE_COMMAND *command;
     const SPRITE_BANK *boss_faces;
-    WAIT_CLOCK *clock;
     INPUT_FRAME *input;
     WAIT wait;
     PALETTE_FADE fade;
@@ -98,14 +97,14 @@ static void M_Boxes(void)
 {
     M_BoxTile(48, 192, m_Dialogue.box_tile);
     M_BoxTile(80, 320, m_Dialogue.box_tile);
-    Wait_Delay(&m_Dialogue.wait, m_Dialogue.clock, 12);
+    Wait_Delay(&m_Dialogue.wait, 12);
     m_Dialogue.phase = DIALOGUE_BOX_WAIT;
 }
 
 static void M_Poll(const INPUT_SAMPLE *const sample, const DIALOGUE_PHASE phase)
 {
     Input_Reset(m_Dialogue.input, sample);
-    Wait_Delay(&m_Dialogue.wait, m_Dialogue.clock, 1);
+    Wait_Delay(&m_Dialogue.wait, 1);
     m_Dialogue.phase = phase;
 }
 
@@ -125,7 +124,7 @@ static void M_Stop(void)
         m_Dialogue.boss_faces_bound = true;
     }
     Video_AccessPage(m_Dialogue.back_page);
-    Wait_Delay(&m_Dialogue.wait, m_Dialogue.clock, 1);
+    Wait_Delay(&m_Dialogue.wait, 1);
     m_Dialogue.phase = DIALOGUE_POST_WAIT;
 }
 
@@ -227,7 +226,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
             m_Dialogue.x / 8, m_Dialogue.y / 16, &command->text, TEXT_WHITE);
         m_Dialogue.x = Math16_Wrap(m_Dialogue.x + 16);
         if (m_Dialogue.input->actions == 0) {
-            Wait_Delay(&m_Dialogue.wait, m_Dialogue.clock, 2);
+            Wait_Delay(&m_Dialogue.wait, 2);
             m_Dialogue.phase = DIALOGUE_TEXT_WAIT;
         }
         break;
@@ -238,7 +237,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case DIALOGUE_TONE:
     case DIALOGUE_FACE:
     case DIALOGUE_SPRITE:
-        Wait_Delay(&m_Dialogue.wait, m_Dialogue.clock, 1);
+        Wait_Delay(&m_Dialogue.wait, 1);
         m_Dialogue.phase = DIALOGUE_COMMAND_WAIT;
         break;
     case DIALOGUE_BLACK_IN:
@@ -246,7 +245,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case DIALOGUE_WHITE_IN:
     case DIALOGUE_WHITE_OUT:
         Palette_BeginFade(
-            &m_Dialogue.fade, m_Dialogue.clock,
+            &m_Dialogue.fade,
             command->kind == DIALOGUE_BLACK_IN //
                 ? PALETTE_BLACK_IN
                 : command->kind == DIALOGUE_BLACK_OUT //
@@ -266,7 +265,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case DIALOGUE_SHAKE:
         m_Dialogue.shake_step = 0;
         Video_ScrollUp(396);
-        Wait_Delay(&m_Dialogue.wait, m_Dialogue.clock, 1);
+        Wait_Delay(&m_Dialogue.wait, 1);
         m_Dialogue.phase = DIALOGUE_SHAKING;
         break;
     case DIALOGUE_KEY:
@@ -319,12 +318,12 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (m_Dialogue.phase == DIALOGUE_FADING) {
-            if (!Palette_UpdateFade(&m_Dialogue.fade, m_Dialogue.clock)) {
+            if (!Palette_UpdateFade(&m_Dialogue.fade)) {
                 return OK;
             }
             m_Dialogue.phase = DIALOGUE_RUN;
         }
-        if (!Wait_IsReady(&m_Dialogue.wait, m_Dialogue.clock)) {
+        if (!Wait_IsReady(&m_Dialogue.wait)) {
             return OK;
         }
         memset(&m_Dialogue.wait, 0, sizeof(m_Dialogue.wait));
@@ -392,7 +391,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Dialogue.shake_step++;
             if (m_Dialogue.shake_step <= m_Dialogue.values[0]) {
                 Video_ScrollUp((m_Dialogue.shake_step & 1) != 0 ? 4 : 396);
-                Wait_Delay(&m_Dialogue.wait, m_Dialogue.clock, 1);
+                Wait_Delay(&m_Dialogue.wait, 1);
                 return OK;
             }
             Video_ScrollUp(0);
@@ -411,13 +410,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 }
 
 void Dialogue_Begin(
-    const DIALOGUE_ASSETS *const assets, WAIT_CLOCK *const clock,
-    INPUT_FRAME *const input)
+    const DIALOGUE_ASSETS *const assets, INPUT_FRAME *const input)
 {
     ASSERT(m_Dialogue.assets == nullptr && assets->data != nullptr);
     memset(&m_Dialogue, 0, sizeof(m_Dialogue));
     m_Dialogue.assets = assets;
-    m_Dialogue.clock = clock;
     m_Dialogue.input = input;
 }
 

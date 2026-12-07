@@ -43,7 +43,6 @@ void Scene_Notify(const SCENE_EVENT event)
 
 static GAMEPLAY_ASSETS m_Assets;
 static SESSION *m_Session;
-static WAIT_CLOCK m_Clock;
 static INPUT_FRAME m_Input;
 static uint8_t m_Patterns[100 * 640];
 static SPRITE_PIXEL m_Pixels[384 * 274];
@@ -191,7 +190,7 @@ static void M_Init(void)
     Session_Init(&settings);
     m_Session = TestSession_Edit();
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
-    Wait_Init(&m_Clock);
+    Wait_Init();
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
 }
@@ -233,26 +232,26 @@ static GAMEPLAY_EVENTS M_Update(const INPUT_SAMPLE *const sample)
 
 static void M_Edge(void)
 {
-    CHECK(Wait_VSync(&m_Clock));
+    CHECK(Wait_VSync());
 }
 
 TEST(failed_begin_releases_only_acquired_processes)
 {
     M_Init();
     m_Session->program = PROGRAM_OPENING;
-    const WAIT_CLOCK before = m_Clock;
-    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
+    const WAIT_CLOCK before = *g_WaitClock;
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
     Gameplay_End();
-    CHECK_EQ_INT(memcmp(&before, &m_Clock, sizeof(before)), 0);
+    CHECK_EQ_INT(memcmp(&before, g_WaitClock, sizeof(before)), 0);
     CHECK_EQ_INT(m_AudioBegins, 0);
     m_Session->program = PROGRAM_MAIN;
     m_FailScore = true;
-    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
     M_Edge();
-    const uint16_t count = m_Clock.count2;
+    const uint16_t count = g_WaitClock->count2;
     M_End();
-    CHECK(!m_Clock.active);
-    CHECK_EQ_INT(m_Clock.count2, count);
+    CHECK(!g_WaitClock->active);
+    CHECK_EQ_INT(g_WaitClock->count2, count);
 }
 
 TEST(unsupported_later_demo_context_fails_before_actor_initialization)
@@ -261,7 +260,7 @@ TEST(unsupported_later_demo_context_fails_before_actor_initialization)
     m_Session->demo = 1;
     m_Session->demo_stage = STAGE_EXTRA;
     memset(&m_Assets, 0, sizeof(m_Assets));
-    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
+    CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
     CHECK_EQ_INT(m_Session->stage, STAGE_EXTRA);
     CHECK_EQ_INT(g_Random->seed, 318);
     M_End();
@@ -285,7 +284,7 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
             m_Session = TestSession_Edit();
             Session_BeginExtra(CHARACTER_REIMU, SHOT_A);
         }
-        CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
+        CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
         for (size_t i = 0; target == STAGE_SIX && i < 5; i++) {
             Session_AdvanceStage();
         }
@@ -357,7 +356,7 @@ TEST(
     }
     Video_ScrollUp(123);
     Video_ShowPage(1);
-    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
     CHECK_EQ_INT(g_Video->scroll, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(m_Session->lives, 3);
@@ -374,7 +373,7 @@ TEST(
     }
     const INPUT_SAMPLE pause = { .cancel = true };
     CHECK_EQ_INT(M_Update(&pause).event, GAMEPLAY_RUNNING);
-    CHECK_EQ_INT(m_Clock.count2, 5);
+    CHECK_EQ_INT(g_WaitClock->count2, 5);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(g_Video->pages[0][112 * 640 + 32], 2);
@@ -385,7 +384,7 @@ TEST(
     for (size_t i = 0; i < 5; i++) {
         CHECK_EQ_INT(M_Update(&pause).event, GAMEPLAY_RUNNING);
         CHECK_EQ_INT(memcmp(&random, g_Random, sizeof(random)), 0);
-        CHECK_EQ_INT(m_Clock.count2, 5);
+        CHECK_EQ_INT(g_WaitClock->count2, 5);
     }
     GAMEPLAY_EVENTS events = {};
     for (size_t i = 0; i < 200; i++) {
@@ -398,13 +397,13 @@ TEST(
     CHECK_EQ_INT(events.event, GAMEPLAY_PAUSE);
     CHECK_EQ_INT(m_Songs, 1);
     CHECK_EQ_INT(M_Update(&pause).event, GAMEPLAY_PAUSE);
-    const uint16_t count = m_Clock.count2;
+    const uint16_t count = g_WaitClock->count2;
     M_ResumePause(true);
     const INPUT_SAMPLE released = {};
     events = M_Update(&released);
     CHECK_EQ_INT(events.event, GAMEPLAY_RETURN_OPENING);
     CHECK_EQ_INT(events.statistics.frames, 1);
-    CHECK_EQ_INT(m_Clock.count2, count);
+    CHECK_EQ_INT(g_WaitClock->count2, count);
     CHECK_EQ_INT(g_Palette->tone, 100);
     M_End();
 }
@@ -412,7 +411,7 @@ TEST(
 TEST(natural_death_yields_and_continue_resumes_after_player)
 {
     M_Init();
-    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
     const INPUT_SAMPLE pause = { .cancel = true };
     GAMEPLAY_EVENTS events = M_Update(&pause);
     for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {
@@ -447,7 +446,7 @@ TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
 {
     M_Init();
     m_Session->shot = SHOT_B;
-    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Clock, &m_Input)));
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets, &m_Input)));
     const INPUT_SAMPLE pause = { .cancel = true };
     GAMEPLAY_EVENTS events = M_Update(&pause);
     for (size_t i = 0; i < 200 && events.event != GAMEPLAY_PAUSE; i++) {

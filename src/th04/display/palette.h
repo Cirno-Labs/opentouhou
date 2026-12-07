@@ -54,10 +54,9 @@ void Palette_SetOutput(PALETTE_OUTPUT output);
 
 // Starts a fade with an initial IRQ-counter or GDC-edge wait.
 void Palette_BeginFade(
-    PALETTE_FADE *fade, const WAIT_CLOCK *clock, PALETTE_FADE_KIND kind,
-    int16_t speed);
+    PALETTE_FADE *fade, PALETTE_FADE_KIND kind, int16_t speed);
 
 // Resumes admitted waits and shows 18 palettes, six tones apart. Keeps a
 // local tone independent of other palette writes. Nonpositive speed finishes
 // after the initial alignment wait. Returns true when finished.
-bool Palette_UpdateFade(PALETTE_FADE *fade, const WAIT_CLOCK *clock);
+bool Palette_UpdateFade(PALETTE_FADE *fade);

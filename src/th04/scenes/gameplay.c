@@ -27,11 +27,11 @@ static RESULT M_Begin(const SCENE from)
         Session_BeginNormal(session->character, session->shot);
     }
     g_SceneRun.gameplay_started = true;
-    if (!SceneRun_Check(Gameplay_Begin(
-            &g_Assets->gameplay, &g_SceneRun.clock, &g_SceneRun.input))) {
+    if (!SceneRun_Check(
+            Gameplay_Begin(&g_Assets->gameplay, &g_SceneRun.input))) {
         return OK;
     }
-    Dialogue_Begin(&g_Assets->dialogue, &g_SceneRun.clock, &g_SceneRun.input);
+    Dialogue_Begin(&g_Assets->dialogue, &g_SceneRun.input);
     g_SceneRun.dialogue_started = true;
     M_Update();
     return OK;
@@ -44,7 +44,7 @@ static void M_End(const SCENE next)
 
 static void M_FadeUpdate(void)
 {
-    if (Palette_UpdateFade(&g_SceneRun.main_fade, &g_SceneRun.clock)) {
+    if (Palette_UpdateFade(&g_SceneRun.main_fade)) {
         Scene_Notify(SCENE_EVENT_OPEN_MAINE);
     }
 }
@@ -52,8 +52,7 @@ static void M_FadeUpdate(void)
 static RESULT M_FadeBegin(const SCENE from)
 {
     Audio_FadeSong(4);
-    Palette_BeginFade(
-        &g_SceneRun.main_fade, &g_SceneRun.clock, PALETTE_BLACK_OUT, 16);
+    Palette_BeginFade(&g_SceneRun.main_fade, PALETTE_BLACK_OUT, 16);
     M_FadeUpdate();
     return OK;
 }

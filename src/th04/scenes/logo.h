@@ -8,11 +8,10 @@
 #include "pc98/zun/bfnt.h"
 #include "pc98/zun/pi.h"
 
-// Borrows assets, the shared wait clock and input latch until End.
+// Borrows assets and the shared input latch until End.
 // Starts LOGO and waits for measure two, or clears Count1 with music off.
 // Requires End after failure. The parent records completion in the session.
-RESULT Logo_Begin(
-    const LOGO_ASSETS *assets, WAIT_CLOCK *clock, INPUT_FRAME *input);
+RESULT Logo_Begin(const LOGO_ASSETS *assets, INPUT_FRAME *input);
 
 // Resumes original sampling points and inherited two-count waits.
 // Uses the process RNG for fireworks. Returns true after completion.
