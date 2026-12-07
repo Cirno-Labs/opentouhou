@@ -40,16 +40,16 @@ void Text_Clear(void)
 }
 
 void Text_FillAttributes(
-    const uint16_t x1, const uint16_t y1, const uint16_t x2, const uint16_t y2,
-    const uint16_t attribute)
+    const uint16_t left, const uint16_t top, const uint16_t right,
+    const uint16_t bottom, const uint16_t attribute)
 {
-    ASSERT(x1 <= x2 && x2 < TEXT_COLUMNS);
-    ASSERT(y1 <= y2 && y2 < TEXT_ROWS);
+    ASSERT(left <= right && right < TEXT_COLUMNS);
+    ASSERT(top <= bottom && bottom < TEXT_ROWS);
     const uint8_t index = M_Index(attribute);
-    const size_t width = (size_t)(x2 - x1 + 1) * 8;
-    const size_t left = (size_t)x1 * 8;
-    for (size_t y = (size_t)y1 * 16; y < (size_t)(y2 + 1) * 16; y++) {
-        memset(m_Text.pixels + y * VIDEO_WIDTH + left, index, width);
+    const size_t width = (size_t)(right - left + 1) * 8;
+    const size_t x = (size_t)left * 8;
+    for (size_t y = (size_t)top * 16; y < (size_t)(bottom + 1) * 16; y++) {
+        memset(m_Text.pixels + y * VIDEO_WIDTH + x, index, width);
     }
 }
 

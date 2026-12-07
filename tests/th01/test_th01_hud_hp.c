@@ -48,7 +48,7 @@ TEST(snapshots_follow_selected_page_and_completion_is_equality)
     HudHp_Begin(4, 8);
     memset(g_Video->pages[0], 3, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     CHECK(!HudHp_Increment(8, 0));
     CHECK(!HudHp_Increment(8, 8));
     CHECK(HudHp_Increment(8, 7));

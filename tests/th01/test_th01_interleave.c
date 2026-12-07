@@ -49,8 +49,8 @@ TEST(mixed_rows_choose_whole_indices_and_preserve_other_state)
     assets.masks[3][0] = 0xaa;
     assets.masks[3][1] = 0x55;
     assets.masks[3][2] = 0xff;
-    Video_SelectDrawingPage(1);
-    Video_SelectVisiblePage(1);
+    Video_AccessPage(1);
+    Video_ShowPage(1);
     Video_SetScroll(37);
     Video_SetDac(2, 3, 4, 5);
     const GFX_COLOR color = g_Video->palette[2];

@@ -99,7 +99,7 @@ TEST(segment_crossing_extension_restores_only_mapped_planes)
     Video_Init(&g_HeapAllocator);
     Th01Test_Fill(1);
     memset(g_Video->pages[1], 15, VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     LineBullets_Erase(0, 1, 0, 1);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     for (int32_t x = 0; x < 24; x++) {
@@ -113,7 +113,7 @@ TEST(mask_writes_wrap_planar_addresses_and_keep_page_selection)
 {
     Fake_Reset();
     Video_Init(&g_HeapAllocator);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Video_LinePatterned(0, 410, 1, 410, 6, 0);
     CHECK_EQ_INT(Th01Test_Pixel(1, 256, 0), 6);
     CHECK_EQ_INT(Th01Test_Pixel(1, 257, 0), 6);
@@ -129,7 +129,7 @@ TEST(raw_reset_coordinates_wrap_before_clipping)
     Fake_Reset();
     Video_Init(&g_HeapAllocator);
     memset(g_Video->pages[1], 15, VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Video_LineErase(-11095, -16673, 15360, 23552);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     for (int32_t i = 0; i < VIDEO_PAGE_SIZE; i++) {

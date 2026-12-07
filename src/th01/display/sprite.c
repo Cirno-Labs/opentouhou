@@ -25,7 +25,7 @@ static void M_Ptn(
     const int32_t sy = quarter < 0 ? 0 : (quarter & 2) * 8;
     const uint8_t *const pixels = sprites->pixels + image * 1024;
     if (erase) {
-        Video_SelectDrawingPage(0);
+        Video_AccessPage(0);
     }
     for (int32_t y = 0; y < size; y++) {
         for (int32_t x = 0; x < size; x++) {
@@ -57,7 +57,7 @@ static void M_Player(
     const BOS *const sprites, const int32_t image, const int16_t left,
     const int16_t top, const bool erase)
 {
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     int32_t row = (left + 640) / 8 - 80 + top * 80;
     for (int32_t y = 0; y < sprites->height; y++) {
         M_PlayerRow(sprites, image, y, row, left, erase);
@@ -86,7 +86,7 @@ void Sprite_Restore16(
     const int16_t left, const int16_t top, const int16_t width,
     const int16_t height)
 {
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     for (int32_t y = 0; y < height; y++) {
         for (int32_t x = M_Floor(left, 16); x < left + width; x += 16) {
             for (int32_t bit = 0; bit < 16; bit++) {
@@ -119,7 +119,7 @@ void Sprite_PlayerOverlap(
     const int32_t erase_image, const int16_t put_left, const int16_t put_top,
     const int16_t erase_left, const int16_t erase_top)
 {
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     const int32_t distance =
         M_Floor(put_left + 32, 8) / 8 - M_Floor(erase_left + 32, 8) / 8;
     int32_t row = (put_left + 640) / 8 - 80 + put_top * 80;
@@ -216,7 +216,7 @@ void Sprite_PelletCloud(
         for (int32_t row = 0; row < 16; row++) {
             const uint8_t *const mask = assets->clouds[image][row];
             if (mask[0] != 0 || mask[1] != 0) {
-                Video_SelectDrawingPage(0);
+                Video_AccessPage(0);
                 M_PelletRow(mask, offset, true, 0);
             }
             offset = (uint16_t)(offset + 80);

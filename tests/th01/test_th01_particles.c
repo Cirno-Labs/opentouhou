@@ -15,7 +15,7 @@ TEST(first_spawn_skips_zero_and_uses_shared_randomness)
     ARENA arena;
     Arena_Init(&arena, "particles", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Particles_Init();
     Random_Seed(1);
     Particles_UpdateAndRender(PARTICLES_TOP, 7);

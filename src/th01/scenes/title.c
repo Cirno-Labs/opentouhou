@@ -177,8 +177,8 @@ static RESULT M_Begin(const SCENE from)
     Random_Seed(1);
     Options_Init();
     Colors_Init();
-    Video_SelectDrawingPage(1);
-    Video_SelectVisiblePage(0);
+    Video_AccessPage(1);
+    Video_ShowPage(0);
     M_Image(&assets->title, -1);
     Colors_ImportResource(assets->title.palette);
     Colors_Set(&g_Colors->resource);
@@ -186,7 +186,7 @@ static RESULT M_Begin(const SCENE from)
     Video_CopyRect(1, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 0, 0, 0);
     M_Image(&assets->revealed, -1);
     Colors_ImportResource(assets->revealed.palette);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     Colors_BeginFade(&m_Title.fade, COLORS_FADE_BLACK_IN);
     Input_ClearIntro();
     Audio_LoadSong(MUSIC_REIMU);

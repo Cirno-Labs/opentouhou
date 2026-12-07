@@ -157,12 +157,12 @@ static void M_Name(void)
 static void M_Initial(void)
 {
     const bool gameover = m_Registration.context == HIGH_SCORES_GAMEOVER;
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_TableText(m_Title, 0, gameover ? 384 : 0, 7, DRAW_TEXT_BOLD, false, true);
     M_TableText(
         m_DifficultyLabels[m_Registration.difficulty], 192, gameover ? 384 : 0,
         7, DRAW_TEXT_BOLD, false, true);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     Video_CopyDoubled(48, 0, 0, gameover ? 384 : 0, 288, 16);
     if (gameover) {
         Video_CopyRect(0, (GFX_RECT) { 0, 384, 288, 16 }, 1, 0, 384);
@@ -379,13 +379,13 @@ void HighScores_Begin(
     for (int32_t i = 0; i < 8; i++) {
         strcpy(m_Registration.slots[i], "  ");
     }
-    Video_SelectVisiblePage(0);
+    Video_ShowPage(0);
     Video_SetScroll(0);
     if (context == HIGH_SCORES_ENDING) {
         M_Initial();
         return;
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     Video_Clear();
     Colors_ShowSolid(0, 0, 0);
     const PI_IMAGE *const image = &assets->gameover;

@@ -309,12 +309,12 @@ static void M_Direction(
         return;
     }
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         M_Head(assets, direction);
     }
     if (m_Konngara.face_expression != 0) {
         for (int32_t page = 1; page >= 0; page--) {
-            Video_SelectDrawingPage(page);
+            Video_AccessPage(page);
             M_Face(assets, m_Konngara.face_expression, direction);
         }
     }
@@ -328,7 +328,7 @@ static void M_Expression(
         return;
     }
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         if (expression == 0) {
             M_Head(assets, m_Konngara.face_direction);
         } else {
@@ -340,9 +340,9 @@ static void M_Expression(
 
 static void M_SlashPut(const KONNGARA_ASSETS *const assets, const int16_t image)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Grx(assets, image);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     M_Grx(assets, image);
 }
 
@@ -391,9 +391,9 @@ static void M_BeginEntrance(const void *const data)
     M_Pi(assets, &assets->scroll, false);
     m_Konngara.stage_palette = g_Colors->saved;
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Pi(assets, &assets->upper, false);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     Audio_LoadSong(MUSIC_ALICE);
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.head, 0, &assets->head)));
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.face, 1, &assets->face)));
@@ -504,7 +504,7 @@ static bool M_ResumeEntrance(
                         g_Video->pages[1] + offset * 8, 8);
                 }
             }
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             m_Konngara.scroll_line -= 32;
             m_Konngara.entrance_stage = KONNGARA_ENTRANCE_PAN;
             Wait_Delay(&m_Konngara.wait, 1);

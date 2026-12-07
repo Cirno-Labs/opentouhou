@@ -32,10 +32,10 @@ TEST(pages_belong_to_the_allocator)
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(Th01Test_Pixel(1, 639, 399), 0);
     Th01Test_Fill(3);
-    Video_SelectVisiblePage(1);
+    Video_ShowPage(1);
     CHECK_EQ_INT(Th01Test_Pixel(0, 639, 399), 3);
     CHECK_EQ_INT(Th01Test_Pixel(1, 639, 399), 0);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Th01Test_Fill(15);
     CHECK_EQ_INT(Th01Test_Pixel(0, 0, 0), 3);
     CHECK_EQ_INT(Th01Test_Pixel(1, 0, 0), 15);
@@ -278,9 +278,9 @@ TEST(rectangle_copies_preserve_clipping_and_page_selection)
 {
     ARENA arena;
     M_Init(&arena);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Th01Test_Fill(7);
-    Video_SelectVisiblePage(1);
+    Video_ShowPage(1);
     Video_CopyRect(1, (GFX_RECT) { -1, -1, 4, 4 }, 0, 10, 10);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 10), 0);
     CHECK_EQ_INT(Th01Test_Pixel(0, 11, 11), 7);
@@ -333,7 +333,7 @@ TEST(word_aligned_restore_rounds_the_original_right_edge)
 {
     ARENA arena;
     M_Init(&arena);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Th01Test_Fill(6);
     Video_RestoreRect16((GFX_RECT) { 15, 10, 2, 1 });
     CHECK_EQ_INT(g_Video->drawing_page, 0);
@@ -345,7 +345,7 @@ TEST(word_aligned_restore_rounds_the_original_right_edge)
     CHECK_EQ_INT(Th01Test_Pixel(0, 624, 399), 6);
     CHECK_EQ_INT(Th01Test_Pixel(0, 623, 399), 0);
     CHECK_EQ_INT(M_Count(6), 48);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Video_RestoreRect16((GFX_RECT) { 0, 0, 0, 10 });
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     Video_RestoreRect16(
@@ -413,8 +413,8 @@ TEST(transparent_cells_and_byte_rounding)
     }
     uint8_t *const source = Arena_Alloc(&arena, VIDEO_PAGE_SIZE);
     memcpy(source, g_Video->pages[1], VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(1);
-    Video_SelectVisiblePage(1);
+    Video_AccessPage(1);
+    Video_ShowPage(1);
     Video_SetDac(4, 1, 2, 3);
     Video_CopyDoubled(15, 11, 9, 3, 31, 2);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
@@ -443,7 +443,7 @@ TEST(empty_words_preserve_selector)
     ARENA arena;
     Arena_Init(&arena, "scale2x", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Video_CopyDoubled(0, 0, 0, 0, 15, 16);
     Video_CopyDoubled(0, 0, 0, 0, 16, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);

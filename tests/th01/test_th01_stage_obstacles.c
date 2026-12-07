@@ -67,7 +67,7 @@ static void M_Begin(CASE *const state)
     Random_Seed(rng);
     memset(g_Video->pages[0], 6, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 2, VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 TEST(bumpers_teleport_and_only_reverse_speed_four_even_on_reset)

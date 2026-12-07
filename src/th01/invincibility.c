@@ -30,7 +30,7 @@ void Invincibility_Put(
     if (left < 0 || image < 0 || image > 3) {
         return;
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     int16_t offset = (int16_t)(top * 80 + left / 8);
     const int32_t first = left % 8;
     for (int32_t y = 0; y < 8; y++) {

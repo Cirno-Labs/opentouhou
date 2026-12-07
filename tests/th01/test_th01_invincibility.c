@@ -32,7 +32,7 @@ TEST(mask_spills_across_rows_and_keeps_rejected_selector)
     Video_Init(Arena_Allocator(&arena));
     INVINCIBILITY_ASSETS assets = {};
     assets.masks[0][0] = 0xff;
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Invincibility_Put(&assets, -1, 100, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     Invincibility_Put(&assets, 639, 100, 4);

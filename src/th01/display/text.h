@@ -43,7 +43,8 @@ void Text_Clear(void);
 
 // Sets the attributes of ordered visible cells.
 void Text_FillAttributes(
-    uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t attribute);
+    uint16_t left, uint16_t top, uint16_t right, uint16_t bottom,
+    uint16_t attribute);
 
 // Centers up to five glyphs at y=80 and fills rows 0..335 with background.
 // An empty line only clears.

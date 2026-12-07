@@ -210,7 +210,7 @@ static void M_StageBackground(void)
         boss != nullptr && boss->background != nullptr
         ? boss->background(M_BossAssets())
         : &a->backgrounds[Session_GetStageGroup()];
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     if (g_Stage->first_stage) {
         memcpy(g_Video->pages[0], background->pixels, VIDEO_PAGE_SIZE);
         COLORS stage;
@@ -472,9 +472,9 @@ static void M_BeginNextStage(void)
         M_BeginBlackOut(SCENE_EVENT_NEXT_STAGE);
     } else {
         Orb_LeavePortal();
-        Video_SelectDrawingPage(1);
+        Video_AccessPage(1);
         StageObjects_PutAllBackgrounds();
-        Video_SelectDrawingPage(0);
+        Video_AccessPage(0);
         M_BeginStage();
     }
 }
@@ -754,8 +754,8 @@ void Gameplay_Reset(void)
     Stage_BeginRun((uint8_t)(Random_U15() % 60));
     m_Gameplay.boss_stage = g_Session->stage_id % 5 == 4;
     StageGroup_Activate(&m_Assets->groups[Session_GetStageGroup()]);
-    Video_SelectDrawingPage(0);
-    Video_SelectVisiblePage(0);
+    Video_AccessPage(0);
+    Video_ShowPage(0);
     Video_SetScroll(0);
     Video_Clear();
     Hud_Load(&m_Assets->hud, Gameplay_StageSprites(), &m_Assets->hud_font);

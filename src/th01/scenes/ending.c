@@ -530,7 +530,7 @@ static void M_Load(const int32_t index)
 {
     const PI_IMAGE *const sheet = &m_Assets->sheets[index];
     memcpy(g_Video->pages[1], sheet->pixels, VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Colors_ImportResource(sheet->palette);
     Colors_ShowResource(true);
 }
@@ -545,7 +545,7 @@ static void M_Start(void)
     m_Ending.sensing = false;
     m_Ending.timeout = 0;
     Colors_Init();
-    Video_SelectVisiblePage(0);
+    Video_ShowPage(0);
     Video_SetScroll(0);
     M_Story();
     M_Results();
@@ -562,7 +562,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
         case END_RESULT_LINES:
             M_Load(op->value);
             Video_CopyRect(1, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0, 0);
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             break;
         case END_PICTURE:
             Video_CopyRect(
@@ -574,7 +574,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
                     200,
                 },
                 0, 160, 100);
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             break;
         case END_TONE:
             Colors_SetTone((int16_t)op->value);
@@ -590,7 +590,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             m_Ending.waiting = false;
             break;
         case END_CLEAR:
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             Video_Clear();
             break;
         case END_SCROLL:
@@ -645,7 +645,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             return false;
         case END_REGISTER:
             Video_CopyRect(1, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0, 0);
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             Colors_SetTone(50);
             Colors_SetColor(3, 7, 15, 7);
             Colors_SetColor(7, 15, 15, 15);

@@ -67,7 +67,7 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
         saved.colors[7][component] = 15;
     }
     Colors_Set(&saved);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Video_Clear();
     const DRAW_TEXT_STYLE style = { .clear_background = true };
     for (int32_t line = 0; line < 5; line++) {
@@ -75,7 +75,7 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
             assets->font, m_Lines[line].text, 0, line * 32, m_Lines[line].color,
             &style);
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     M_Palette(0);
     for (int32_t line = 0; line < 5; line++) {
         const int16_t width = (int16_t)(strlen(m_Lines[line].text) / 3 * 16);

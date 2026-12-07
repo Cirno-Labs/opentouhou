@@ -101,7 +101,7 @@ static int32_t M_Item(CASE *const state)
         Items_UpdateAndRender(&state->sprites, &state->font);
     }
     memset(g_Video->pages[0], 0, VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     Items_Render(&state->sprites);
     return Th01Test_Pixel(0, 96, 128);
 }

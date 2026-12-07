@@ -33,5 +33,5 @@ void Interleave_Put8(
             }
         }
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }

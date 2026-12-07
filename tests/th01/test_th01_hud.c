@@ -85,7 +85,7 @@ TEST(resources_snap_before_selection_and_restore_opaque_color15)
     Hud_LivesPut(2);
     CHECK_EQ_INT(Th01Test_Pixel(0, 144, 0), 15);
     CHECK_EQ_INT(Th01Test_Pixel(1, 144, 0), 15);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     TestSession_Edit()->lives = 2;
     Hud_LivesPut(1);
     CHECK_EQ_INT(g_Video->drawing_page, 0);

@@ -214,7 +214,7 @@ static void M_Snap(const MIMA_ASSETS *const assets, const PTN *const miko)
     Video_Read(
         1, (GFX_RECT) { m_Mima.still.left, m_Mima.still.top, 128, 160 },
         m_Mima.background, 128);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 static void M_Erase(const MIMA_ASSETS *const assets, const PTN *const miko)
@@ -233,16 +233,16 @@ static void M_Erase(const MIMA_ASSETS *const assets, const PTN *const miko)
 
 static void M_EraseBoth(const MIMA_ASSETS *const assets, const PTN *const miko)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Erase(assets, miko);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     M_Erase(assets, miko);
 }
 
 static void M_PutStill(const MIMA_ASSETS *const assets, const PTN *const miko)
 {
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         BossEntity_Put(
             &m_Mima.still, m_Mima.still.left, m_Mima.still.top,
             m_Mima.still.image);
@@ -256,7 +256,7 @@ static void M_AnimationBoth(
     m_Mima.animation.top = Math16_Wrap(m_Mima.still.top + 48);
     m_Mima.animation.image = image;
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         BossEntity_Put(
             &m_Mima.animation, m_Mima.animation.left, m_Mima.animation.top,
             image);
@@ -900,7 +900,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         (uint16_t)g_Session->frame_rand, &assets->missiles);
     Particles_UpdateAndRender(PARTICLES_TOP_RIGHT, 7);
     if (m_Mima.status.phase == MIMA_PHASE_START) {
-        Video_SelectDrawingPage(0);
+        Video_AccessPage(0);
         m_Mima.status.frame = 0;
         m_Mima.still.orb_inactive = false;
         m_Mima.spread_interval = 1;
@@ -989,9 +989,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         }
         M_Hit(assets, miko);
         if (m_Mima.status.hp <= 0) {
-            Video_SelectDrawingPage(1);
+            Video_AccessPage(1);
             M_Erase(assets, miko);
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             Audio_FadeSong(1);
             Pellets_EraseAndResetMoving();
             Missiles_Reset();

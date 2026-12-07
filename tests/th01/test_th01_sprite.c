@@ -144,7 +144,7 @@ TEST(quarter_cycle_rows_and_zero_height)
     Mem_Free(g_Video->pages[0]);
     Video_Init(&g_HeapAllocator);
     memset(g_Video->pages[1], 3, VIDEO_PAGE_SIZE);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Sprite_RestoreWave(32, 100, 4, 16, 0, 8, 0);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(Th01Test_Pixel(0, 32, 100), 0);
@@ -217,7 +217,7 @@ TEST(cloud_restore_clears_current_page_then_ors_and_keeps_empty_selector)
     Mem_Free(g_Video->pages[0]);
     Video_Init(&g_HeapAllocator);
     PELLET_ASSETS assets = {};
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     Sprite_PelletCloud(&assets, 100, 100, 0, true);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     assets.clouds[0][0][0] = 0x80;

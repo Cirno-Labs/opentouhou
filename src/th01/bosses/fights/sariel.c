@@ -479,7 +479,7 @@ static void M_CopyRows(
                 8);
         }
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 static void M_Snap(const SARIEL_ASSETS *const assets)
@@ -490,7 +490,7 @@ static void M_Snap(const SARIEL_ASSETS *const assets)
             m_Sariel.wand_background + y * 128,
             g_Video->pages[1] + (m_Sariel.wand.top + y) * 640 + left, 128);
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 static void M_WandPut(const SARIEL_ASSETS *const assets)
@@ -509,9 +509,9 @@ static void M_WandPut(const SARIEL_ASSETS *const assets)
 
 static void M_WandLower(const SARIEL_ASSETS *const assets)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_WandPut(assets);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     M_WandPut(assets);
 }
 
@@ -525,9 +525,9 @@ static bool M_WandRaise(const SARIEL_ASSETS *const assets, const bool restart)
         m_Sariel.wand_frame = Math16_Wrap(m_Sariel.wand_frame + 1);
         if (m_Sariel.wand_frame == 2 || m_Sariel.wand_frame == 16) {
             m_Sariel.wand.image = m_Sariel.wand_frame == 2 ? 0 : 1;
-            Video_SelectDrawingPage(1);
+            Video_AccessPage(1);
             BossAnimation_Put(&m_Sariel.wand);
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             BossAnimation_Put(&m_Sariel.wand);
             if (m_Sariel.wand_frame == 16) {
                 m_Sariel.wand_frame = 0;
@@ -545,7 +545,7 @@ static void M_Shield(const SARIEL_ASSETS *const assets)
     }
     m_Sariel.shield.image = (m_Sariel.status.frame % 40) / 10;
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         m_Sariel.shield.lock_frame = 0;
         BossEntity_LockedMovePut(&m_Sariel.shield, 0, 0, 1, false);
     }
@@ -558,7 +558,7 @@ static void M_Dress(const SARIEL_ASSETS *const assets)
     }
     m_Sariel.dress.image = (m_Sariel.status.frame % 60) / 15;
     for (int32_t page = 1; page >= 0; page--) {
-        Video_SelectDrawingPage(page);
+        Video_AccessPage(page);
         BossAnimation_Put(&m_Sariel.dress);
     }
 }
@@ -850,7 +850,7 @@ static void M_Particle(
                 M_CompareByte(assets, Math16_Wrap(p + 1)) & 128, color);
         }
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
 }
 
 static void M_Vertical(const SARIEL_ASSETS *const assets, const bool bottom)
@@ -971,11 +971,11 @@ static void M_SarielHorizontal(const SARIEL_ASSETS *const assets)
 static void M_Hud(const SARIEL_ASSETS *assets);
 static void M_GustFinish(const SARIEL_ASSETS *const assets, const int16_t image)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Pi(assets, &assets->backgrounds[image], true);
     M_CopyOther(assets);
     m_Sariel.stage_palette = g_Colors->saved;
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     M_Hud(assets);
     HudHp_Rerender(m_Sariel.status.hp);
     m_Sariel.status.frame = 0;
@@ -1043,7 +1043,7 @@ static bool M_Gust(const SARIEL_ASSETS *const assets)
             m_Sariel.gust.offset = m_Sariel.gust.x / 8;
         }
     }
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     if (m_Sariel.gust.x > 608) {
         m_Sariel.gust.id = Math16_Wrap(m_Sariel.gust.id + 1);
         m_Sariel.status.frame = 49;
@@ -2074,9 +2074,9 @@ static void M_BeginEntrance(const void *const data)
     Pellets_Interlace();
     Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
     M_Pi(assets, &assets->lower, true);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Pi(assets, &assets->upper, true);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
     Audio_LoadSong(MUSIC_TENSI);
     Audio_StartSong();
@@ -2118,9 +2118,9 @@ static bool M_ResumeEntrance(
             }
             continue;
         case SARIEL_ENTRANCE_DIAGONAL:
-            Video_SelectDrawingPage(1);
+            Video_AccessPage(1);
             M_Pi(assets, &assets->backgrounds[0], true);
-            Video_SelectDrawingPage(0);
+            Video_AccessPage(0);
             m_Sariel.sequence_stage = SARIEL_ENTRANCE_DIAGONAL_STEP;
             if (!Transition_BeginDiagonal(
                     M_TransitionTarget(false), assets->interleave, 40, tick)) {
@@ -2214,14 +2214,14 @@ static void M_BeginTransform(const SARIEL_ASSETS *const assets)
     m_Sariel.hit.invincible = false;
     Random_Seed(g_Session->frame_rand);
     Audio_FadeSong(1);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     // The absent BOSS6.GRP leaves the previous image and palette intact.
     M_Color(assets, 15, 0, 0, 0);
     m_Sariel.boss_palette = g_Colors->saved;
     M_CopyOther(assets);
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Pi(assets, &assets->backgrounds[4], false);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     m_Sariel.sequence = SARIEL_SEQUENCE_TRANSFORM;
     m_Sariel.sequence_stage = SARIEL_TRANSFORM_SHAKE;
 }
@@ -2259,7 +2259,7 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
             Colors_SetResource(&resource);
             ASSERT(Transition_BeginDiagonal(
                 M_TransitionTarget(true), assets->interleave, 0, tick));
-            Video_SelectDrawingPage(1);
+            Video_AccessPage(1);
             Audio_LoadSong(MUSIC_SYUGEN);
             Audio_StartSong();
             M_Pi(assets, &assets->backgrounds[5], true);
@@ -2303,12 +2303,12 @@ static bool M_Transform(const SARIEL_ASSETS *const assets, const uint64_t tick)
 
 static void M_BeginDefeat(const SARIEL_ASSETS *const assets)
 {
-    Video_SelectDrawingPage(1);
+    Video_AccessPage(1);
     M_Pi(assets, &assets->backgrounds[5], true);
     M_Color(assets, 6, 0, 0, 0);
     m_Sariel.boss_palette = g_Colors->saved;
     M_CopyOther(assets);
-    Video_SelectDrawingPage(0);
+    Video_AccessPage(0);
     m_Sariel.sequence = SARIEL_SEQUENCE_DEFEAT;
     m_Sariel.sequence_stage = SARIEL_DEFEAT_SHAKE;
 }
