@@ -67,7 +67,7 @@ static bool M_Frame(const uint16_t keys)
     sample.shot = (keys & GAME_KEY_SHOT) != 0;
     sample.cancel = (keys & GAME_KEY_CANCEL) != 0;
     sample.ok = (keys & GAME_KEY_OK) != 0;
-    Input_Latch(&sample);
+    Input_Store(&sample);
     const int pops = Fake_CallCount("Scene_Notify");
     g_SceneOptions.update();
     return Fake_CallCount("Scene_Notify") != pops;

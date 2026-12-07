@@ -95,13 +95,12 @@ static const SCENE_FLOW m_Flow = {
 // Runs the scenes for one host tick, with a reference VSync in it.
 static void M_Tick(FIXTURE *const f, const INPUT_SAMPLE raw)
 {
-    fake_Tick.raw = &raw;
+    Input_Store(&raw);
     fake_Tick.reference_edge = true;
     fake_Tick.host_tick = ++f->tick;
     Wait_VSync();
     SceneStrategy_Update(true);
     Scene_Apply();
-    fake_Tick.raw = nullptr;
 }
 
 // Runs ticks without input until top is on top, at most count of them,
@@ -141,11 +140,10 @@ static void M_Init(FIXTURE *const f)
     Gameplay_Init(a, f->assets);
     Gameplay_Reset();
     const INPUT_SAMPLE raw = {};
-    fake_Tick.raw = &raw;
+    Input_Store(&raw);
     CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
     Scene_Init(&m_Flow, &g_HeapAllocator);
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
-    fake_Tick.raw = nullptr;
     for (int32_t i = 0; i < 2000 && g_Stage->frame == 0; i++) {
         M_Tick(f, (INPUT_SAMPLE) { .shot = (i & 1) != 0 });
     }

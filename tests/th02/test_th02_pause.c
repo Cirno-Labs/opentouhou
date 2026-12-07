@@ -63,7 +63,7 @@ static void M_Sense(const uint16_t keys)
     m_Sample.shot = (keys & GAME_KEY_SHOT) != 0;
     m_Sample.cancel = (keys & GAME_KEY_CANCEL) != 0;
     m_Sample.ok = (keys & GAME_KEY_OK) != 0;
-    Input_Latch(&m_Sample);
+    Input_Store(&m_Sample);
 }
 
 static M_OUTCOME M_Outcome(void)

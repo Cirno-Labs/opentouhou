@@ -8,14 +8,14 @@
 static RESULT M_Begin(const SCENE from)
 {
     Gameplay_Begin(
-        g_SceneStack->event == SCENE_EVENT_CONTINUE, g_Tick->raw,
+        g_SceneStack->event == SCENE_EVENT_CONTINUE, g_InputSample,
         g_Tick->host_tick);
     return OK;
 }
 
 static void M_Update(void)
 {
-    Gameplay_Update(g_Tick->raw, g_Tick->host_tick);
+    Gameplay_Update(g_InputSample, g_Tick->host_tick);
 }
 
 static void M_End(const SCENE next)

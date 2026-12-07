@@ -56,7 +56,7 @@ static void M_Setup(FIXTURE *const f)
 static void M_Begin(void)
 {
     static const INPUT_SAMPLE none = {};
-    fake_Tick.raw = &none;
+    Input_Store(&none);
     fake_Scene.event = FAKE_SCENE_NO_EVENT;
     CHECK(Result_Ignore(g_SceneEnding.begin(SCENE_GAMEPLAY)));
     CHECK_EQ_INT(fake_Scene.event, FAKE_SCENE_NO_EVENT);
@@ -69,7 +69,7 @@ static bool M_Update(const INPUT_SAMPLE raw, const bool edge)
     if (edge) {
         Wait_VSync();
     }
-    fake_Tick.raw = &raw;
+    Input_Store(&raw);
     g_SceneEnding.update();
     return fake_Scene.event == SCENE_EVENT_ENTER_SCORE;
 }

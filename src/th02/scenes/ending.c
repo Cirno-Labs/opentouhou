@@ -1406,7 +1406,7 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     const bool music_on = Audio_IsMusicOn();
-    if (M_Run(g_Input, music_on, Audio_GetSongMeasure())) {
+    if (M_Run(g_InputSample, music_on, Audio_GetSongMeasure())) {
         Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     }
 }

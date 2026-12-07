@@ -3,7 +3,7 @@
 #include "th01/assets/state.h"
 #include "th01/audio.h"
 #include "th01/display/draw.h"
-#include "th01/tick.h"
+#include "th01/input.h"
 
 #include "core/base/assert.h"
 
@@ -700,13 +700,13 @@ static RESULT M_Init(void)
 static RESULT M_Begin(const SCENE from)
 {
     M_Start();
-    M_Tick(g_Tick->raw);
+    M_Tick(g_InputSample);
     return OK;
 }
 
 static void M_Update(void)
 {
-    if (M_Tick(g_Tick->raw)) {
+    if (M_Tick(g_InputSample)) {
         Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     }
 }

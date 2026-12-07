@@ -71,7 +71,7 @@ static uint16_t M_Pad(const INPUT_SAMPLE *const sample)
         | (sample->pad_right ? GAME_KEY_RIGHT : 0);
 }
 
-void Input_Sense(const INPUT_SAMPLE samples[2])
+void Input_Store(const INPUT_SAMPLE samples[2])
 {
     memcpy(m_Samples, samples, sizeof(m_Samples));
     const INPUT_SAMPLE *const first = &samples[0];

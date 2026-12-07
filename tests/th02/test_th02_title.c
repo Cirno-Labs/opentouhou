@@ -143,7 +143,7 @@ static void M_Sense(const uint16_t keys, const bool skip_logo)
     sample.ok = (keys & GAME_KEY_OK) != 0;
     sample.quit = (keys & GAME_KEY_QUIT) != 0;
     sample.skip_logo_1 = skip_logo;
-    Input_Latch(&sample);
+    Input_Store(&sample);
 }
 
 // Runs one update without a VSync and returns the event that it notified,

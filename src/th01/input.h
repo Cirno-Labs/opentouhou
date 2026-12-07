@@ -70,6 +70,13 @@ typedef enum {
     GAME_KEY_OK = 0x0080,
 } GAME_KEY;
 
+// Holds the sample that the current tick runs with.
+extern const INPUT_SAMPLE *const g_InputSample;
+
+// Stores the sample of this tick, which the scenes read through
+// g_InputSample.
+void Input_Store(const INPUT_SAMPLE *sample);
+
 // Updates the gameplay flags, and in debug mode the memory-screen flags; bomb
 // stays set until consumed. Returns whether Return was pressed while paused.
 bool Input_SenseGame(const INPUT_SAMPLE *raw, bool debug);

@@ -372,7 +372,7 @@ static void M_Update(void)
 {
     if (Wait_Ready(&m_Select.wait, false, 0)) {
         Wait_Cancel(&m_Select.wait);
-        M_Step(Input_Sense(g_Input));
+        M_Step(Input_Sense(g_InputSample));
     }
 }
 

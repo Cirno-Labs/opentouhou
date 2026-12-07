@@ -126,7 +126,8 @@ static bool M_Tick(const void *const input)
     INPUT_BINDING key;
     const bool key_pressed = Shell_GetKeyPress(&key);
     const bool reference_edge = Wait_HostTick();
-    Tick_Begin(input, key_pressed ? &key : nullptr, reference_edge);
+    Input_Store(input);
+    Tick_Begin(key_pressed ? &key : nullptr, reference_edge);
     if (reference_edge) {
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
     }

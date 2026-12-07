@@ -111,7 +111,7 @@ static bool M_UpdateScenes(void)
 // Runs a reference VSync; returns false once the program quits.
 static bool M_Run(const INPUT_SAMPLE input, const bool key)
 {
-    fake_Tick.raw = &input;
+    Input_Store(&input);
     fake_Tick.reference_edge = true;
     fake_Tick.intro_pressed = key;
     Wait_VSync();

@@ -75,7 +75,7 @@ static GAMEPLAY_RESULT M_RunStage(void)
         return GAMEPLAY_RUNNING;
     }
     while (true) {
-        const GAMEPLAY_EVENTS events = Gameplay_Update(g_Input);
+        const GAMEPLAY_EVENTS events = Gameplay_Update(g_InputSample);
         if (!events.paused) {
             return events.result;
         }

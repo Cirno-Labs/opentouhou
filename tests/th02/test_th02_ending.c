@@ -133,7 +133,7 @@ static M_EVENTS M_Update(
     } else {
         memset(&sample, 0, sizeof(sample));
     }
-    Input_Latch(&sample);
+    Input_Store(&sample);
     m_Songs = M_Songs();
     m_Song = M_Song();
     Fake_Reset();

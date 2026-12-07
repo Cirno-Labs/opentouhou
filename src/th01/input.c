@@ -34,6 +34,9 @@ static const INPUT_ACTION m_Actions[] = {
 
 const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(INPUT_SAMPLE, m_Actions, 1);
 
+static INPUT_SAMPLE m_Sample;
+const INPUT_SAMPLE *const g_InputSample = &m_Sample;
+
 static GAME_INPUT m_Input;
 const GAME_INPUT *const g_Input = &m_Input;
 
@@ -69,6 +72,11 @@ static void M_DoubleTap(uint8_t *const pressed, uint8_t *const other)
         *pressed = 1;
         *other = 0;
     }
+}
+
+void Input_Store(const INPUT_SAMPLE *const sample)
+{
+    m_Sample = *sample;
 }
 
 bool Input_SenseGame(const INPUT_SAMPLE *const raw, const bool debug)

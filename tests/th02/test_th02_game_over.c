@@ -41,7 +41,7 @@ static void M_Latch(const uint16_t keys)
         .cancel = (keys & GAME_KEY_CANCEL) != 0,
         .ok = (keys & GAME_KEY_OK) != 0,
     };
-    Input_Latch(&input);
+    Input_Store(&input);
     Fake_Reset();
     fake_Scene.event = FAKE_SCENE_NO_EVENT;
 }

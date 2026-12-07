@@ -13,7 +13,7 @@ TEST(keyboard_groups_and_diagonal_bits_are_independent)
     samples[0].p2_down_right = true;
     samples[0].shot = true;
     samples[0].p2_shot = true;
-    Input_Sense(samples);
+    Input_Store(samples);
     const INPUT_FRAME frame = *g_Input;
     CHECK_EQ_INT(frame.single, 0x825);
     CHECK_EQ_INT(frame.players[0], 0x122);
@@ -27,7 +27,7 @@ TEST(controller_slots_and_contradictory_directions_are_preserved)
     samples[0].pad_left = samples[0].pad_right = true;
     samples[1].pad_left = samples[1].bomb = true;
     samples[0].cancel = true;
-    Input_Sense(samples);
+    Input_Store(samples);
     const INPUT_FRAME frame = *g_Input;
     CHECK_EQ_INT(frame.players[0], 15);
     CHECK_EQ_INT(frame.players[1], 0x14);
@@ -49,7 +49,7 @@ TEST(p1_movement_does_not_leak_into_single_or_p2)
     INPUT_SAMPLE samples[2] = {};
     samples[0].p1_down_left = true;
     samples[0].p2_up_right = true;
-    Input_Sense(samples);
+    Input_Store(samples);
     const INPUT_FRAME frame = *g_Input;
     CHECK_EQ_INT(frame.single, 0x400);
     CHECK_EQ_INT(frame.players[0], 0x200);

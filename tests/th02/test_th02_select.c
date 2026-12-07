@@ -59,7 +59,7 @@ static bool M_Tick(const uint16_t keys)
     sample.right = (keys & GAME_KEY_RIGHT) != 0;
     sample.shot = (keys & GAME_KEY_SHOT) != 0;
     sample.ok = (keys & GAME_KEY_OK) != 0;
-    Input_Latch(&sample);
+    Input_Store(&sample);
     const int notifies = Fake_CallCount("Scene_Notify");
     g_SceneSelect.update();
     return Fake_CallCount("Scene_Notify") != notifies;
