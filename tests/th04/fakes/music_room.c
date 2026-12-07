@@ -2,6 +2,7 @@
 
 #include "tests/test.h"
 #include "tests/th04/fakes/fonts.h"
+#include "th04/assets/loaders/music_room.h"
 #include "th04/input.h"
 
 static bool m_Active;

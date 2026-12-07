@@ -308,7 +308,10 @@ void MusicRoom_EndProcess(void)
     memset(&m_Process, 0, sizeof(m_Process));
 }
 
-void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *const assets)
+// Borrows assets until End. Preserves process-local track
+// and polygon motion across visits. Requires an active music-room process
+// and initialized sound, video, text RAM and palette.
+static void M_Begin(const MUSIC_ROOM_ASSETS *const assets)
 {
     ASSERT(m_Music.assets == nullptr && m_Process.active);
     memset(&m_Music, 0, sizeof(m_Music));
@@ -336,7 +339,11 @@ void MusicRoom_Begin(const MUSIC_ROOM_ASSETS *const assets)
     }
 }
 
-RESULT MusicRoom_Update(const INPUT_SAMPLE *const sample, bool *const complete)
+// Drains ready work through the next original wait or completion. Preserves
+// the control sample through comment animation and services no device clock.
+// Loads no assets. Requires End on failure. Leaves the final blackout for
+// the parent to restore OP1 and the main menu.
+static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Music.assets != nullptr);
     *complete = false;
@@ -347,7 +354,7 @@ RESULT MusicRoom_Update(const INPUT_SAMPLE *const sample, bool *const complete)
     return result;
 }
 
-void MusicRoom_End(void)
+static void M_End(void)
 {
     memset(&m_Music, 0, sizeof(m_Music));
 }
@@ -355,7 +362,7 @@ void MusicRoom_End(void)
 static void M_SceneUpdate(void)
 {
     bool complete;
-    const RESULT result = MusicRoom_Update(g_InputSample, &complete);
+    const RESULT result = M_Step(g_InputSample, &complete);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (complete) {
@@ -365,14 +372,14 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    MusicRoom_Begin(&g_Assets->music);
+    M_Begin(&g_Assets->music);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    MusicRoom_End();
+    M_End();
 }
 
 const SCENE_STRATEGY g_SceneMusicRoom = {
