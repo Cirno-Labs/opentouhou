@@ -2,7 +2,7 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
-#include "th04/assets/loaders/scores.h"
+#include "th04/assets/loaders/high_scores.h"
 #include "th04/audio.h"
 #include "th04/display/video.h"
 #include "th04/high_scores.h"
@@ -13,7 +13,7 @@
 #include "pc98/zun/palette.h"
 
 typedef struct {
-    SCORES_ASSETS assets;
+    HIGH_SCORES_ASSETS assets;
     PI_IMAGE menu;
     BFNT numerals;
     BFNT labels;

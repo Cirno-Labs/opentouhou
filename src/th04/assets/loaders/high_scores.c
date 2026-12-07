@@ -1,4 +1,4 @@
-#include "th04/assets/loaders/scores.h"
+#include "th04/assets/loaders/high_scores.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
@@ -11,12 +11,12 @@
 
 #include <string.h>
 
-RESULT ScoresAssets_Load(
+RESULT HighScoresAssets_Load(
     VFS *const files, const ALLOCATOR *const allocator,
-    SCORES_ASSETS *const out)
+    HIGH_SCORES_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    SCORES_ASSETS assets = {};
+    HIGH_SCORES_ASSETS assets = {};
     MUST(Pictures_Load(files, "op/hi01.pi", allocator, &assets.background));
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH
