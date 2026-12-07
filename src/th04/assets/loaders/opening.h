@@ -1,13 +1,14 @@
 #pragma once
 
-#include "th04/assets/loaders/logo.h"
 #include "th04/assets/loaders/main_menu.h"
 #include "th04/assets/loaders/setup.h"
 #include "th04/assets/loaders/title.h"
 
+#include "pc98/zun/logo2.h"
+
 typedef struct {
     SETUP_ASSETS setup;
-    LOGO_ASSETS logo;
+    ZUN_LOGO2_ASSETS logo;
     TITLE_ASSETS title;
     MAIN_MENU_ASSETS menu;
     const TEXT_FONT *font;

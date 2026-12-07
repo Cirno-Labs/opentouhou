@@ -49,6 +49,7 @@ pc98_scene_strategy_lib = static_library(
 # The game modules that the games share.
 pc98_game_lib = static_library(
   'pc98_game',
+  'zun/logo2.c',
   'zun/menu.c',
   'zun/palette.c',
   'zun/random.c',

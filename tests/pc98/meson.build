@@ -52,7 +52,7 @@ test(
   ],
   suite: 'unit',
 )
-foreach part : ['random']
+foreach part : ['logo2', 'random']
   test(
     'pc98/' + part,
     executable(
