@@ -1,6 +1,6 @@
 #include "tests/th04/fakes/present.h"
 
-#include "th04/display/present.h"
+#include "pc98/present.h"
 
 static bool m_FailInit;
 static int m_DrawCount;
@@ -26,7 +26,7 @@ void Present_Shutdown(void)
 {
 }
 
-void Present_Draw(void)
+void Present_Draw(PRESENT_SCANOUT, const GFX_COLOR[16], PRESENT_SCANOUT)
 {
     m_DrawCount++;
 }

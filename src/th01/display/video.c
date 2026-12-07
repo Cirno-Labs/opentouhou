@@ -538,3 +538,13 @@ void Video_CopyDoubled(
     }
     Video_SelectDrawingPage(0);
 }
+
+void Video_Scanout(uint8_t *const pixels, const size_t stride)
+{
+    ASSERT(stride >= VIDEO_WIDTH);
+    const uint8_t *const page = m_Video.pages[m_Video.visible_page];
+    for (int32_t y = 0; y < VIDEO_HEIGHT; y++) {
+        const int32_t row = (y + m_Video.scroll_top) % VIDEO_HEIGHT;
+        memcpy(pixels + y * stride, page + row * VIDEO_WIDTH, VIDEO_WIDTH);
+    }
+}

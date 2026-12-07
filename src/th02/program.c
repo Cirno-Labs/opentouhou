@@ -9,7 +9,6 @@
 #include "th02/bomb.h"
 #include "th02/bosses/boss.h"
 #include "th02/display/draw.h"
-#include "th02/display/present.h"
 #include "th02/display/text.h"
 #include "th02/display/video.h"
 #include "th02/effects.h"
@@ -33,6 +32,7 @@
 #include "core/vfs.h"
 #include "pc98/pmd.h"
 #include "pc98/pmd/data.h"
+#include "pc98/present.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 #include "shell/game.h"
@@ -288,7 +288,8 @@ static bool M_Update(const void *const input)
     if (Audio_Failed()) {
         return false;
     }
-    Present_Draw();
+    const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
+    Present_Draw(Video_Scanout, g_Video->palette, text);
     return true;
 }
 

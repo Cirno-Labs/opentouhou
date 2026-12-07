@@ -3,7 +3,6 @@
 #include "th04/assets/loaders/data.h"
 #include "th04/assets/state.h"
 #include "th04/audio.h"
-#include "th04/display/present.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
@@ -33,6 +32,7 @@
 #include "core/audio/device.h"
 #include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "pc98/present.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
@@ -288,7 +288,8 @@ static bool M_Tick(const void *const input)
         return false;
     }
     M_SampleBlink(sample->scanout_microseconds);
-    Present_Draw();
+    const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
+    Present_Draw(Video_Scanout, g_Video->palette, text);
     return !quit;
 }
 

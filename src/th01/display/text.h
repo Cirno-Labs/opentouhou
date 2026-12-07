@@ -34,10 +34,6 @@ typedef struct {
 
 extern const TRAM *const g_Tram;
 
-// Supplies the overlay palette. Entry 0 has zero alpha; every other color,
-// including black, has full alpha.
-extern const GFX_COLOR g_TramPalette[9];
-
 // Clears the layer and shows it.
 void Text_InitRam(void);
 void Text_SetVisible(bool visible);
@@ -58,3 +54,6 @@ void Text_PutLine16(
 // Fills the layer with black and shows graphics through a fullwidth glyph
 // at (192,80).
 void Text_PutKanji16Reverse(const DRAW_TEXT_GLYPH *glyph);
+
+// Reads transparent zero or digital colors 1..8.
+void Text_Scanout(uint8_t *pixels, size_t stride);

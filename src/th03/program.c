@@ -8,7 +8,6 @@
 #include "th03/assets/loaders/saves.h"
 #include "th03/assets/state.h"
 #include "th03/audio.h"
-#include "th03/display/present.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
 #include "th03/gameplay.h"
@@ -23,6 +22,7 @@
 #include "core/base/arena.h"
 #include "core/base/hook.h"
 #include "pc98/pmd/output.h"
+#include "pc98/present.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -214,7 +214,8 @@ static bool M_Tick(const void *const input)
     }
     const bool running = Scene_Update();
     Settings_Set(&g_Session->options);
-    Present_Draw();
+    const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
+    Present_Draw(Video_Scanout, g_Video->palette, text);
     if (!Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR)) {
         return false;
     }
