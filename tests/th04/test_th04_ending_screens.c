@@ -6,7 +6,6 @@
 #include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprites.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
@@ -19,6 +18,7 @@
 
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
+#include "pc98/zun/palette.h"
 
 #include <stdio.h>
 
@@ -209,7 +209,7 @@ static void M_Init(void)
     Text_InitRam();
     Wait_Init();
     Wait_Begin(0);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
     Session_Init(&settings);
     m_Session = TestSession_Edit();

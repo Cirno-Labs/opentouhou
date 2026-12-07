@@ -16,7 +16,7 @@ th04_lib = static_library(
   'display/text.c',
   'display/patterns.c',
   'display/video.c',
-  'display/palette.c',
+  'display/fade.c',
   'display/present.c',
   'assets/loaders/data.c',
   'assets/loaders/pictures.c',

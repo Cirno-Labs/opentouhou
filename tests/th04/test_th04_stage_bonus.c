@@ -2,7 +2,6 @@
 #include "tests/test_allocator.h"
 #include "tests/th04/th04_session.h"
 #include "th04/bullets.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/hud.h"
 #include "th04/items.h"
@@ -10,6 +9,8 @@
 #include "th04/score.h"
 #include "th04/shots.h"
 #include "th04/stage_bonus.h"
+
+#include "pc98/zun/palette.h"
 
 static TEXT_FONT m_Font;
 static STAGE_BONUS_ASSETS m_Assets;

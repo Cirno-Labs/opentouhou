@@ -5,11 +5,12 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -60,7 +61,7 @@ typedef struct {
 static struct {
     const STAFF_ROLL_ASSETS *assets;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     STAFF_SLOT slots[6];
     uint8_t background[4][32000];
     uint16_t measure;
@@ -258,11 +259,11 @@ static RESULT M_Update(void)
             Audio_StopSong();
             MUST(Audio_LoadSong("staff"));
             Audio_StartSong();
-            Palette_BeginFade(&m_Staff.fade, PALETTE_BLACK_IN, 12);
+            Fade_Begin(&m_Staff.fade, PALETTE_BLACK_IN, 12);
             m_Staff.phase = STAFF_FIRST_FADE;
             break;
         case STAFF_FIRST_FADE:
-            if (!Palette_UpdateFade(&m_Staff.fade)) {
+            if (!Fade_Update(&m_Staff.fade)) {
                 return OK;
             }
             M_BindPair(0, 1);
@@ -301,20 +302,20 @@ static RESULT M_Update(void)
             if (!M_Dissolve(STAFF_TWO, STAFF_DIAGONAL, 192, 128, 288, 200)) {
                 return OK;
             }
-            Palette_BeginFade(&m_Staff.fade, PALETTE_BLACK_OUT, 4);
+            Fade_Begin(&m_Staff.fade, PALETTE_BLACK_OUT, 4);
             m_Staff.phase = STAFF_CHANGE_FADE_OUT;
             break;
         case STAFF_CHANGE_FADE_OUT:
-            if (!Palette_UpdateFade(&m_Staff.fade)) {
+            if (!Fade_Update(&m_Staff.fade)) {
                 return OK;
             }
             M_FreeSlots();
             M_Background(2);
-            Palette_BeginFade(&m_Staff.fade, PALETTE_BLACK_IN, 4);
+            Fade_Begin(&m_Staff.fade, PALETTE_BLACK_IN, 4);
             m_Staff.phase = STAFF_CHANGE_FADE_IN;
             break;
         case STAFF_CHANGE_FADE_IN:
-            if (!Palette_UpdateFade(&m_Staff.fade)) {
+            if (!Fade_Update(&m_Staff.fade)) {
                 return OK;
             }
             M_BindPair(2, 4);
@@ -397,11 +398,11 @@ static RESULT M_Update(void)
             break;
         case STAFF_FINISH:
             M_FreeSlots();
-            Palette_BeginFade(&m_Staff.fade, PALETTE_BLACK_OUT, 4);
+            Fade_Begin(&m_Staff.fade, PALETTE_BLACK_OUT, 4);
             m_Staff.phase = STAFF_LAST_FADE;
             break;
         case STAFF_LAST_FADE:
-            if (!Palette_UpdateFade(&m_Staff.fade)) {
+            if (!Fade_Update(&m_Staff.fade)) {
                 return OK;
             }
             m_Staff.phase = STAFF_COMPLETE;

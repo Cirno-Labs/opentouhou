@@ -4,7 +4,7 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
@@ -13,6 +13,7 @@
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -40,7 +41,7 @@ static struct {
     const REGISTRATION_ASSETS *assets;
     const TEXT_GLYPH *gaiji;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     REGISTRATION_PHASE phase;
     uint16_t input_lock;
     int16_t column;
@@ -143,7 +144,7 @@ static RESULT M_Back(void)
 static void M_Exit(void)
 {
     Text_Clear(0);
-    Palette_BeginFade(&m_Registration.fade, PALETTE_BLACK_OUT, 1);
+    Fade_Begin(&m_Registration.fade, PALETTE_BLACK_OUT, 1);
     m_Registration.phase = REGISTRATION_FADE_OUT;
 }
 
@@ -269,7 +270,7 @@ static RESULT M_Start(void)
     Audio_StopSong();
     MUST(Audio_LoadSong("name"));
     Audio_StartSong();
-    Palette_BeginFade(&m_Registration.fade, PALETTE_BLACK_IN, 2);
+    Fade_Begin(&m_Registration.fade, PALETTE_BLACK_IN, 2);
     m_Registration.phase = REGISTRATION_FADE_IN;
     return OK;
 }
@@ -286,7 +287,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MUST(M_Start());
             break;
         case REGISTRATION_FADE_IN:
-            if (!Palette_UpdateFade(&m_Registration.fade)) {
+            if (!Fade_Update(&m_Registration.fade)) {
                 return OK;
             }
             if (m_Registration.place == HIGH_SCORES_NO_ENTRY) {
@@ -336,7 +337,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             break;
         case REGISTRATION_FADE_OUT:
-            if (!Palette_UpdateFade(&m_Registration.fade)) {
+            if (!Fade_Update(&m_Registration.fade)) {
                 return OK;
             }
             m_Registration.phase = REGISTRATION_COMPLETE;

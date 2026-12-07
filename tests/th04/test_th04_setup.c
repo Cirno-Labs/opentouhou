@@ -1,7 +1,10 @@
 #include "tests/test.h"
-#include "th04/display/palette.h"
+#include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/scenes/setup.h"
+#include "th04/wait.h"
+
+#include "pc98/zun/palette.h"
 
 static const TEXT_GLYPH m_Glyph = {
     .rows = { 0x8000 },
@@ -47,7 +50,7 @@ static void M_Begin(FIXTURE *const f)
         }
     }
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Wait_Init();
     Wait_Begin(0);
     Setup_Begin(&f->assets);

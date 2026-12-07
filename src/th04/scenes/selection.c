@@ -4,7 +4,7 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/saves.h"
@@ -12,6 +12,7 @@
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -36,7 +37,7 @@ static const CLIP m_Screen = {
 static struct {
     const SELECTION_ASSETS *assets;
     const SPRITE_BANK *portraits;
-    PALETTE_FADE fade;
+    FADE fade;
     WAIT wait;
     SELECTION_PHASE phase;
     CHARACTER character;
@@ -165,7 +166,7 @@ static void M_CharacterBegin(void)
     M_CharacterPicture();
     Video_CopyPage(0);
     m_Selection.phase = SELECTION_CHARACTER_FADE;
-    Palette_BeginFade(&m_Selection.fade, PALETTE_BLACK_IN, 1);
+    Fade_Begin(&m_Selection.fade, PALETTE_BLACK_IN, 1);
 }
 
 static void M_ShotBegin(void)
@@ -190,14 +191,14 @@ static void M_ShotBegin(void)
     M_ShotTitles();
     Video_CopyPage(0);
     m_Selection.phase = SELECTION_SHOT_FADE;
-    Palette_BeginFade(&m_Selection.fade, PALETTE_WHITE_IN, 1);
+    Fade_Begin(&m_Selection.fade, PALETTE_WHITE_IN, 1);
 }
 
 static void M_Leave(const bool cancelled)
 {
     m_Selection.cancelled = cancelled;
     m_Selection.phase = SELECTION_LEAVE;
-    Palette_BeginFade(&m_Selection.fade, PALETTE_BLACK_OUT, 1);
+    Fade_Begin(&m_Selection.fade, PALETTE_BLACK_OUT, 1);
 }
 
 static void M_Actions(void)
@@ -309,7 +310,7 @@ SELECTION_EVENTS Selection_Update(const INPUT_SAMPLE *const sample)
         case SELECTION_CHARACTER_FADE:
         case SELECTION_SHOT_FADE:
         case SELECTION_LEAVE:
-            if (!Palette_UpdateFade(&m_Selection.fade)) {
+            if (!Fade_Update(&m_Selection.fade)) {
                 goto waiting;
             }
             m_Selection.phase = m_Selection.phase == SELECTION_LEAVE

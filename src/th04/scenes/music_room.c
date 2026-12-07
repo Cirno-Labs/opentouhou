@@ -4,7 +4,7 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
@@ -12,6 +12,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -52,7 +53,7 @@ static struct {
 static struct {
     const MUSIC_ROOM_ASSETS *assets;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     MUSIC_PHASE phase;
     uint8_t background[VIDEO_VISIBLE_SIZE];
     uint8_t blue[VIDEO_VISIBLE_SIZE / 8];
@@ -246,7 +247,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 Audio_FadeSong(16);
                 Video_ShowPage(0);
                 Video_AccessPage(0);
-                Palette_BeginFade(&m_Music.fade, PALETTE_BLACK_OUT, 1);
+                Fade_Begin(&m_Music.fade, PALETTE_BLACK_OUT, 1);
                 m_Music.phase = MUSIC_EXIT_FADE;
             }
             break;
@@ -279,7 +280,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             M_AfterControls();
             break;
         case MUSIC_EXIT_FADE:
-            if (!Palette_UpdateFade(&m_Music.fade)) {
+            if (!Fade_Update(&m_Music.fade)) {
                 return OK;
             }
             MUST(Audio_LoadSong("op"));

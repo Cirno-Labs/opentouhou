@@ -4,7 +4,6 @@
 #include "th04/audio.h"
 #include "th04/bullets.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/effects.h"
@@ -24,6 +23,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>

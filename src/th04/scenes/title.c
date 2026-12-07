@@ -3,10 +3,12 @@
 #include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/video.h"
+#include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -28,7 +30,7 @@ static const CLIP m_Screen = {
 
 static struct {
     const TITLE_ASSETS *assets;
-    PALETTE_FADE fade;
+    FADE fade;
     WAIT wait;
     TITLE_PHASE phase;
     uint8_t frame;
@@ -121,7 +123,7 @@ void Title_Begin(const TITLE_ASSETS *const assets, const bool demo)
     Video_CopyPage(0);
     Palette_Import(assets->slides[0].palette);
     Palette_Show();
-    Palette_BeginFade(&m_Title.fade, PALETTE_BLACK_IN, 4);
+    Fade_Begin(&m_Title.fade, PALETTE_BLACK_IN, 4);
 }
 
 RESULT Title_Update(bool *const complete)
@@ -132,7 +134,7 @@ RESULT Title_Update(bool *const complete)
         m_Title.phase == TITLE_FAILED,
         "Title requires End after a failed song load");
     if (m_Title.phase == TITLE_FADE) {
-        if (!Palette_UpdateFade(&m_Title.fade)) {
+        if (!Fade_Update(&m_Title.fade)) {
             return OK;
         }
         Video_ShowPage(0);

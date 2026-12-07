@@ -4,7 +4,6 @@
 #include "th04/assets/loaders/sprites.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/gameplay.h"
@@ -14,6 +13,7 @@
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "core/base/string.h"
+#include "pc98/zun/palette.h"
 
 #include <stdio.h>
 #include <string.h>

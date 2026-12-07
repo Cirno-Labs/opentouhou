@@ -1,13 +1,13 @@
 #include "th04/assets/loaders/opening.h"
 
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 

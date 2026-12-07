@@ -1,10 +1,14 @@
 #include "tests/test.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
+#include "th04/display/video.h"
+#include "th04/wait.h"
+
+#include "pc98/zun/palette.h"
 
 TEST(raw_palette_quiet_tone_and_shown_dac_are_independent)
 {
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Palette->colors[8][0], 119);
     Palette_Show();
@@ -39,7 +43,7 @@ TEST(raw_palette_quiet_tone_and_shown_dac_are_independent)
 TEST(lcd_positive_and_negative_have_resolved_polarity)
 {
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_SetColor(0, 255, 255, 255);
     Palette_SetOutput(PALETTE_LCD_POSITIVE);
     Palette_Show();
@@ -61,29 +65,29 @@ TEST(lcd_positive_and_negative_have_resolved_polarity)
 TEST(fades_admit_irq_waits_and_keep_their_local_tone)
 {
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Wait_Init();
     Wait_Begin(0x8000);
-    PALETTE_FADE fade;
-    Palette_BeginFade(&fade, PALETTE_BLACK_IN, 1);
-    CHECK(!Palette_UpdateFade(&fade));
+    FADE fade;
+    Fade_Begin(&fade, PALETTE_BLACK_IN, 1);
+    CHECK(!Fade_Update(&fade));
     CHECK(Wait_VSync());
-    CHECK(!Palette_UpdateFade(&fade));
+    CHECK(!Fade_Update(&fade));
     CHECK_EQ_INT(g_Palette->tone, 0);
     Palette_SetToneQuiet(199);
     CHECK(!Wait_VSync());
-    CHECK(!Palette_UpdateFade(&fade));
+    CHECK(!Fade_Update(&fade));
     CHECK_EQ_INT(g_Palette->tone, 199);
     CHECK(Wait_VSync());
-    CHECK(!Palette_UpdateFade(&fade));
+    CHECK(!Fade_Update(&fade));
     CHECK_EQ_INT(g_Palette->tone, 6);
     for (size_t edge = 0; edge < 32; edge++) {
         Wait_VSync();
-        Palette_UpdateFade(&fade);
+        Fade_Update(&fade);
     }
     CHECK(!fade.active);
     CHECK_EQ_INT(g_Palette->tone, 100);
-    CHECK(Palette_UpdateFade(&fade));
+    CHECK(Fade_Update(&fade));
     Video_Shutdown();
 }
 
@@ -95,16 +99,16 @@ TEST(fade_modes_speed_groups_and_gdc_fallback)
     for (size_t kind = 0; kind < 4; kind++) {
         for (size_t speed = 0; speed < sizeof(speeds) / sizeof(*speeds);
              speed++) {
-            Palette_Init();
+            Palette_Init(Video_SetDac);
             Wait_Init();
-            PALETTE_FADE fade;
-            Palette_BeginFade(&fade, (PALETTE_FADE_KIND)kind, speeds[speed]);
+            FADE fade;
+            Fade_Begin(&fade, (PALETTE_FADE_KIND)kind, speeds[speed]);
             size_t edges = 0;
             while (fade.active && edges < 100) {
-                CHECK(!Palette_UpdateFade(&fade));
+                CHECK(!Fade_Update(&fade));
                 Wait_VSync();
                 edges++;
-                Palette_UpdateFade(&fade);
+                Fade_Update(&fade);
             }
             CHECK_EQ_INT(
                 edges, 1 + 17 * (speeds[speed] > 0 ? speeds[speed] : 0));

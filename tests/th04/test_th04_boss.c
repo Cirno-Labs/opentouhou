@@ -5,7 +5,7 @@
 #include "th04/bosses/boss.h"
 #include "th04/bullets.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/video.h"
 #include "th04/effects.h"
 #include "th04/hud.h"
 #include "th04/items.h"
@@ -18,6 +18,7 @@
 #include "th04/sparks.h"
 #include "th04/stage.h"
 
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 static BULLETS m_Bullets;
@@ -456,7 +457,7 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     Random_Reset();
     Random_FillBackward();
     Random_Rewind();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Transition_Begin();
     Boss_Begin();
     Boss_ResetPool();
@@ -871,7 +872,7 @@ TEST(loader_preserves_palette_allows_mask_tail_and_frees_each_failure)
     Vfs_MountSource(files, "main", &m_Source, 0);
     TEST_ALLOCATOR memory;
     TestAllocator_Init(&memory);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     for (STAGE stage = STAGE_ONE; stage <= STAGE_FOUR; stage++) {
         m_LoadStage = stage;

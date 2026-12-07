@@ -2,7 +2,7 @@
 
 #include "th04/assets/state.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/gameplay.h"
 #include "th04/hud.h"
@@ -16,6 +16,7 @@
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -51,7 +52,7 @@ static const uint8_t m_Credit[] = { 0xac, 0xbb, 0xae, 0xad, 0xb2, 0xbd };
 static struct {
     const GAME_OVER_ASSETS *assets;
     WAIT wait;
-    PALETTE_FADE fade;
+    FADE fade;
     GAME_OVER_PHASE phase;
     GAME_OVER_RESULT result;
     uint16_t previous_input;
@@ -168,7 +169,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             } else {
                 Session_PrepareScore();
                 Audio_FadeSong(4);
-                Palette_BeginFade(&m_GameOver.fade, PALETTE_BLACK_OUT, 4);
+                Fade_Begin(&m_GameOver.fade, PALETTE_BLACK_OUT, 4);
                 m_GameOver.phase = GAME_OVER_BLACKOUT;
             }
             break;
@@ -274,7 +275,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         }
         case GAME_OVER_BLACKOUT:
-            if (!Palette_UpdateFade(&m_GameOver.fade)) {
+            if (!Fade_Update(&m_GameOver.fade)) {
                 return OK;
             }
             m_GameOver.result = GAME_OVER_SCORE;

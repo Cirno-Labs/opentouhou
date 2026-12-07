@@ -3,12 +3,13 @@
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scenes/scores.h"
 #include "th04/wait.h"
+
+#include "pc98/zun/palette.h"
 
 typedef struct {
     SCORES_ASSETS assets;
@@ -92,7 +93,7 @@ static void M_Prepare(FIXTURE *const f)
     m_Order[0] = 0;
     m_FailName = false;
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     f->assets.background.width = f->menu.width = VIDEO_WIDTH;
     f->assets.background.height = f->menu.height = VIDEO_HEIGHT;
     f->assets.background.pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);

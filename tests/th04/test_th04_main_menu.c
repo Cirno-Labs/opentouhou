@@ -2,9 +2,11 @@
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/scenes/main_menu.h"
+
+#include "pc98/zun/palette.h"
 
 typedef struct {
     MAIN_MENU_ASSETS assets;
@@ -135,7 +137,7 @@ static void M_Begin(FIXTURE *const f, const bool extra)
     m_FailSong = m_FailConfigure = false;
     M_ClearCalls();
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_Import(f->background.palette);
     Palette_Show();
     Video_AccessPage(1);

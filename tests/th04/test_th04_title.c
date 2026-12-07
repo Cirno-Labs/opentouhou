@@ -1,7 +1,10 @@
 #include "tests/test.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
+#include "th04/display/video.h"
 #include "th04/scenes/title.h"
+#include "th04/wait.h"
+
+#include "pc98/zun/palette.h"
 
 static unsigned m_Stops;
 static unsigned m_Loads;
@@ -73,7 +76,7 @@ static void M_Load(TITLE_ASSETS *const assets)
     m_Stops = m_Loads = m_Starts = m_Edge = 0;
     m_FailSong = false;
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Wait_Init();
     Wait_Begin(0);
 }

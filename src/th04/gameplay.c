@@ -4,7 +4,7 @@
 #include "th04/audio.h"
 #include "th04/bullets.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/effects.h"
@@ -22,9 +22,11 @@
 #include "th04/shots.h"
 #include "th04/sparks.h"
 #include "th04/stage.h"
+#include "th04/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -74,7 +76,7 @@ static struct {
     PATTERN_IMAGE patterns[256];
     SHOT_TAIL_VALUES tail;
     MATH16_VECTOR homing;
-    PALETTE_FADE fade;
+    FADE fade;
     WAIT wait;
     GAMEPLAY_PHASE phase;
     GAMEPLAY_EVENT event;
@@ -226,7 +228,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font, assets->gaiji);
     m_Gameplay.font_started = true;
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &session->options));
     m_Gameplay.audio_started = true;
     Saves_BeginProcess(PROGRAM_MAIN);
@@ -515,11 +517,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Palette_SetTone(0);
             Draw_OpaqueSprite(
                 &m_Gameplay.assets->eyes[m_Gameplay.eye], 0, 32, 112);
-            Palette_BeginFade(&m_Gameplay.fade, PALETTE_BLACK_IN, 1);
+            Fade_Begin(&m_Gameplay.fade, PALETTE_BLACK_IN, 1);
             m_Gameplay.phase = GAMEPLAY_EYE_FADE;
             break;
         case GAMEPLAY_EYE_FADE:
-            if (!Palette_UpdateFade(&m_Gameplay.fade)) {
+            if (!Fade_Update(&m_Gameplay.fade)) {
                 return OK;
             }
             Midboss_Reset();
@@ -533,11 +535,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (g_WaitClock->count2 < 128) {
                 return OK;
             }
-            Palette_BeginFade(&m_Gameplay.fade, PALETTE_BLACK_OUT, 1);
+            Fade_Begin(&m_Gameplay.fade, PALETTE_BLACK_OUT, 1);
             m_Gameplay.phase = GAMEPLAY_STAGE_FADE;
             break;
         case GAMEPLAY_STAGE_FADE:
-            if (!Palette_UpdateFade(&m_Gameplay.fade)) {
+            if (!Fade_Update(&m_Gameplay.fade)) {
                 return OK;
             }
             Palette_SetTone(100);
@@ -582,7 +584,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                         break;
                     }
                 }
-                Palette_BeginFade(&m_Gameplay.fade, PALETTE_BLACK_OUT, 10);
+                Fade_Begin(&m_Gameplay.fade, PALETTE_BLACK_OUT, 10);
                 m_Gameplay.phase = GAMEPLAY_DEMO_FADE;
                 break;
             }
@@ -734,7 +736,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             break;
         case GAMEPLAY_DEMO_FADE:
-            if (!Palette_UpdateFade(&m_Gameplay.fade)) {
+            if (!Fade_Update(&m_Gameplay.fade)) {
                 return OK;
             }
             m_Gameplay.event = GAMEPLAY_RETURN_OPENING;

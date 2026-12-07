@@ -4,11 +4,11 @@
 #include "th04/background.h"
 #include "th04/bomb.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
 #include "th04/display/video.h"
 #include "th04/effects.h"
 #include "th04/items.h"
 
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 static uint8_t m_PatternBytes[93 * 160];
@@ -180,7 +180,7 @@ static void M_Begin(const CHARACTER character)
     Random_FillBackward();
     Random_Rewind();
     Video_Init(&g_HeapAllocator);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_SetColor(14, 32, 64, 96);
     Video_ScrollUp(199);
     Bomb_Begin(&m_Assets, character);

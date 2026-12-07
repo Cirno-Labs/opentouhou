@@ -3,11 +3,13 @@
 #include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
+#include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
+#include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -53,7 +55,7 @@ static PYRO m_Pyros[256];
 
 static struct {
     const LOGO_ASSETS *assets;
-    PALETTE_FADE fade;
+    FADE fade;
     uint8_t colors[15][3];
     LOGO_PHASE phase;
     uint16_t frame;
@@ -196,7 +198,7 @@ static void M_FinishFrame(void)
     if (++m_Logo.frame < 170) {
         m_Logo.phase = LOGO_DRAW;
     } else {
-        Palette_BeginFade(&m_Logo.fade, PALETTE_BLACK_OUT, 1);
+        Fade_Begin(&m_Logo.fade, PALETTE_BLACK_OUT, 1);
         m_Logo.phase = LOGO_FADE;
     }
 }
@@ -257,7 +259,7 @@ bool Logo_Update(const INPUT_SAMPLE *const sample)
             M_FinishFrame();
             break;
         case LOGO_FADE:
-            if (!Palette_UpdateFade(&m_Logo.fade)) {
+            if (!Fade_Update(&m_Logo.fade)) {
                 return false;
             }
             m_Logo.phase = LOGO_COMPLETE;

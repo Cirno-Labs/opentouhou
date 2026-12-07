@@ -4,7 +4,6 @@
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
@@ -15,6 +14,7 @@
 
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 typedef struct {
@@ -188,7 +188,7 @@ static void M_Init(FIXTURE *const f)
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Text_SetFont(nullptr, f->gaiji);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Wait_Init();
     Wait_Begin(0);
 }
@@ -523,7 +523,7 @@ TEST(loader_is_quiet_and_releases_all_partial_allocations)
     };
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "", &source, 0);
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Palette_SetToneQuiet(37);
     const PALETTE_STATE palette = *g_Palette;
     Random_Seed(777);

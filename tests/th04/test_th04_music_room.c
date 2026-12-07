@@ -2,13 +2,13 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "th04/audio.h"
-#include "th04/display/palette.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/scenes/music_room.h"
 #include "th04/wait.h"
 
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 typedef struct {
@@ -49,7 +49,7 @@ static void M_Prepare(FIXTURE *const f)
     m_FailSong = false;
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
-    Palette_Init();
+    Palette_Init(Video_SetDac);
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     f->assets.background.width = VIDEO_WIDTH;

@@ -2,11 +2,11 @@
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/display/draw.h"
-#include "th04/display/palette.h"
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
