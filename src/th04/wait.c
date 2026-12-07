@@ -84,7 +84,7 @@ void Wait_Delay(WAIT *const wait, const uint16_t frames)
 {
     memset(wait, 0, sizeof(*wait));
     wait->kind = WAIT_DELAY;
-    wait->threshold = frames;
+    wait->frames = frames;
     Wait_ResetFrame();
 }
 
@@ -93,14 +93,14 @@ void Wait_Edge(WAIT *const wait)
     memset(wait, 0, sizeof(*wait));
     wait->kind = m_VSync.active ? WAIT_COUNTER : WAIT_EDGE;
     wait->count = m_VSync.count1;
-    wait->edge = m_VSync.edges;
+    Wait_BeginEdge(&wait->edge);
 }
 
 void Wait_Ticks(WAIT *const wait, const uint8_t ticks)
 {
     memset(wait, 0, sizeof(*wait));
     wait->kind = WAIT_TICKS;
-    wait->threshold = ticks;
+    wait->ticks = ticks;
     wait->since = m_VSync.ticks;
 }
 
@@ -110,13 +110,13 @@ bool Wait_Ready(WAIT *const wait)
     case WAIT_READY:
         return true;
     case WAIT_DELAY:
-        return m_VSync.count1 >= wait->threshold;
+        return m_VSync.count1 >= wait->frames;
     case WAIT_COUNTER:
         return m_VSync.count1 != wait->count;
     case WAIT_EDGE:
-        return m_VSync.edges != wait->edge;
+        return Wait_EdgeReady(&wait->edge);
     case WAIT_TICKS:
-        return m_VSync.ticks - wait->since >= wait->threshold;
+        return m_VSync.ticks - wait->since >= wait->ticks;
     }
     return false;
 }

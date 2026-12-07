@@ -31,10 +31,12 @@ typedef enum {
 
 typedef struct {
     WAIT_KIND kind;
-    uint16_t threshold;
+    uint16_t frames;
+    // count1 when a counter wait began.
     uint16_t count;
-    uint64_t edge;
+    VSYNC_WAIT edge;
     uint64_t since;
+    uint8_t ticks;
 } WAIT;
 
 // The VSync counters, which only the Wait_* verbs change.

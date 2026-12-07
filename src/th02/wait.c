@@ -60,7 +60,7 @@ static void M_Begin(WAIT *const wait, const WAIT_KIND kind)
 
 static void M_Frames(WAIT *const wait, const uint16_t frames)
 {
-    wait->count = frames;
+    wait->frames = frames;
     m_VSync.count1 = 0;
 }
 
@@ -102,7 +102,7 @@ void Wait_Delay(WAIT *const wait, const uint16_t frames)
 
 void Wait_Edge(WAIT *const wait)
 {
-    M_Begin(wait, WAIT_EDGE);
+    M_Begin(wait, WAIT_COUNTER);
     wait->count = m_VSync.count1;
 }
 
@@ -169,8 +169,8 @@ static bool M_Ready(WAIT *const wait, const bool key, const uint16_t measure)
     case WAIT_READY:
         return true;
     case WAIT_DELAY:
-        return m_VSync.count1 >= wait->count;
-    case WAIT_EDGE:
+        return m_VSync.count1 >= wait->frames;
+    case WAIT_COUNTER:
         return m_VSync.count1 != wait->count;
     case WAIT_KEY:
         return M_Key(wait, key);
@@ -184,7 +184,7 @@ static bool M_Ready(WAIT *const wait, const bool key, const uint16_t measure)
         wait->count = m_VSync.count1;
         return false;
     case WAIT_MEASURE:
-        if (m_VSync.count1 < wait->count) {
+        if (m_VSync.count1 < wait->frames) {
             return false;
         }
         if (wait->music && measure < wait->measure) {
