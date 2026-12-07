@@ -12,6 +12,7 @@
 #include "th04/input.h"
 #include "th04/saves.h"
 #include "th04/scene.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/dialogue.h"
