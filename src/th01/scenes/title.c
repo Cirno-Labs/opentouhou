@@ -18,8 +18,6 @@
 
 #include <string.h>
 
-#define M_THEME_SONG 15
-
 typedef enum {
     M_FADE,
     M_HOLD,
@@ -129,7 +127,7 @@ static void M_MainMenu(void)
         m_Title.phase = M_EXIT_FADE;
         Menu_End();
         Colors_BeginFade(&m_Title.fade, COLORS_FADE_BLACK_OUT);
-        Audio_ForceFadeSong();
+        Audio_ForceFadeSong(1);
         return;
     }
     Session_AdvanceFrame();
@@ -192,7 +190,7 @@ static RESULT M_Begin(const SCENE from)
     Video_SelectDrawingPage(0);
     Colors_BeginFade(&m_Title.fade, COLORS_FADE_BLACK_IN);
     Tick_ClearIntro();
-    Audio_LoadSong(M_THEME_SONG);
+    Audio_LoadSong(MUSIC_REIMU);
     Audio_ForceStartSong();
     // OP starts after a program switch, unless the logo ran first: count
     // the VSync that the switch latched.

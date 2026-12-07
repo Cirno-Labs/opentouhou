@@ -552,7 +552,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         BossEntity_Put(
             &m_Singyoku.sphere, m_Singyoku.sphere.left, m_Singyoku.sphere.top,
             m_Singyoku.sphere.image);
-        Audio_FadeSong();
+        Audio_FadeSong(1);
         Pellets_EraseAndResetMoving();
         BossDefeat_Begin(&m_Singyoku.defeat, BOSS_DEFEAT_SINGYOKU);
         m_Singyoku.pending = SINGYOKU_DEFEAT;

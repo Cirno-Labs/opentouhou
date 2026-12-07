@@ -992,7 +992,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             Video_SelectDrawingPage(1);
             M_Erase(assets, miko);
             Video_SelectDrawingPage(0);
-            Audio_FadeSong();
+            Audio_FadeSong(1);
             Pellets_EraseAndResetMoving();
             Missiles_Reset();
             ShootoutLasers_EraseAndReset(5);

@@ -104,7 +104,7 @@ static RESULT M_Init(void)
     Menu_Init(&g_TitleMenu);
     Session_Init();
     const GAMEPLAY_ASSETS *const gameplay = &m_Assets.gameplay;
-    MUST(Audio_InitMusic(
+    MUST(Audio_InitDriver(
         Arena_Allocator(&m_Arena), gameplay->music.songs, MUSIC_SONG_COUNT,
         &gameplay->effects));
     Gameplay_Init(Arena_Allocator(&m_Arena), &m_Assets.gameplay);
@@ -146,7 +146,7 @@ static void M_Shutdown(void)
 {
     M_Save();
     m_Initialized = false;
-    Audio_ShutdownMusic();
+    Audio_ShutdownDriver();
     Present_Shutdown();
     Ending_Shutdown();
     Gameplay_Shutdown();

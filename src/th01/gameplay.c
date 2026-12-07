@@ -398,7 +398,7 @@ static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
     const BOSS_STRATEGY *const boss = M_Boss();
     const int32_t song = boss != nullptr ? boss->song : Session_GetStageGroup();
     if (!m_Gameplay.bgm_started && song >= 0) {
-        Audio_LoadSong((size_t)song);
+        Audio_LoadSong((MUSIC_ID)song);
         Audio_StartSong();
         m_Gameplay.bgm_started = true;
     }
@@ -468,7 +468,7 @@ static void M_BeginNextStage(void)
     }
     Gameplay_SyncSession();
     if (g_Session->stage_id % 5 == 4 || g_Stage->boss != BOSS_NONE) {
-        Audio_FadeSong();
+        Audio_FadeSong(1);
         M_BeginBlackOut(SCENE_EVENT_NEXT_STAGE);
     } else {
         Orb_LeavePortal();
@@ -769,7 +769,7 @@ void Gameplay_Begin(
     if (keep_music) {
         m_Gameplay.bgm_started = true;
     } else {
-        Audio_LoadSong(11);
+        Audio_LoadSong(MUSIC_INIT);
         Audio_StartSong();
     }
     M_Run(raw, host_tick);

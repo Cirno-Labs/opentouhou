@@ -6,21 +6,21 @@
 FAKE_AUDIO fake_Audio;
 
 static MUSIC m_Music;
-static size_t m_Song;
+static MUSIC_ID m_Song;
 
 const MUSIC *const g_Music = &m_Music;
 
-RESULT Audio_InitMusic(
+RESULT Audio_InitDriver(
     const ALLOCATOR *allocator, const MDRV_MUSIC *songs, size_t song_count,
     const MDRV_EFFECTS *effects)
 {
-    Fake_Called("Audio_InitMusic");
+    Fake_Called("Audio_InitDriver");
     return OK;
 }
 
-void Audio_ShutdownMusic(void)
+void Audio_ShutdownDriver(void)
 {
-    Fake_Called("Audio_ShutdownMusic");
+    Fake_Called("Audio_ShutdownDriver");
 }
 
 void Audio_Advance(void)
@@ -28,7 +28,7 @@ void Audio_Advance(void)
     Fake_Called("Audio_Advance");
 }
 
-void Audio_LoadSong(const size_t song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     Fake_Called("Audio_LoadSong");
     m_Song = song;
@@ -39,7 +39,7 @@ void Audio_StartSong(void)
     Fake_Called("Audio_StartSong");
 }
 
-void Audio_FadeSong(void)
+void Audio_FadeSong(const uint8_t speed)
 {
     Fake_Called("Audio_FadeSong");
 }
@@ -62,7 +62,7 @@ void Audio_ForceStartSong(void)
     fake_Audio.plays++;
 }
 
-void Audio_ForceFadeSong(void)
+void Audio_ForceFadeSong(const uint8_t speed)
 {
     Fake_Called("Audio_ForceFadeSong");
     fake_Audio.fades++;

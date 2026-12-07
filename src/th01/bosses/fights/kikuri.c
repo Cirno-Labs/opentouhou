@@ -777,7 +777,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         }
         M_Hit(assets, miko);
         if (m_Kikuri.status.hp <= 0) {
-            Audio_FadeSong();
+            Audio_FadeSong(1);
             Pellets_EraseAndResetMoving();
             ShootoutLasers_EraseAndReset(4);
             BossDefeat_Begin(&m_Kikuri.defeat, BOSS_DEFEAT_REGULAR);

@@ -394,7 +394,7 @@ static void M_BeginEntrance(const void *const data)
     Video_SelectDrawingPage(1);
     M_Pi(assets, &assets->upper, false);
     Video_SelectDrawingPage(0);
-    Audio_LoadSong(12);
+    Audio_LoadSong(MUSIC_ALICE);
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.head, 0, &assets->head)));
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.face, 1, &assets->face)));
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.aim, 2, &assets->aim)));
@@ -1282,7 +1282,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                 }
             } else if (m_Konngara.scroll_frame % 8 == 0) {
                 if (m_Konngara.scroll_frame == 192) {
-                    Audio_FadeSong();
+                    Audio_FadeSong(1);
                 }
                 M_BlackOut(assets);
                 if (g_Colors->saved.colors[7][0] == 0) {
