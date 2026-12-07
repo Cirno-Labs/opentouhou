@@ -17,6 +17,7 @@
 #include "th04/hooks.h"
 #include "th04/input.h"
 #include "th04/program.h"
+#include "th04/scene_run.h"
 #include "th04/settings.h"
 
 #include "shell/null/files.h"

@@ -3,9 +3,9 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
-#include "th04/display/video.h"
 #include "th04/gameplay.h"
 #include "th04/saves.h"
+#include "th04/scene_run.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/dialogue.h"
@@ -19,36 +19,6 @@
 #include "th04/scenes/staff_roll.h"
 #include "th04/scenes/verdict.h"
 
-SCENE_RUN g_SceneRun;
-
-static bool M_Check(const RESULT result)
-{
-    if (!IS_OK(g_SceneRun.result)) {
-        Result_Ignore(result);
-        return false;
-    }
-    g_SceneRun.result = result;
-    return IS_OK(result);
-}
-
-// Each original executable has fresh key_det/shiftkey BSS. Pushed calls
-// share this latch; only a process replacement clears it before startup.
-static void M_ClearInput(void)
-{
-    g_SceneRun.input.actions = 0;
-    g_SceneRun.input.focus = false;
-}
-
-static void M_ClearVideo(void)
-{
-    Video_ScrollUp(0);
-    for (int page = 1; page >= 0; page--) {
-        Video_AccessPage((uint8_t)page);
-        Video_Clear();
-    }
-    Video_ShowPage(0);
-}
-
 static void M_EndMain(void)
 {
     Dialogue_End();
@@ -60,13 +30,13 @@ static void M_EndMain(void)
 static void M_OpeningUpdate(void)
 {
     if (IS_OK(g_SceneRun.result)) {
-        M_Check(Opening_Update(g_SceneRun.sample));
+        SceneRun_Check(Opening_Update(g_SceneRun.sample));
     }
 }
 
 static RESULT M_OpeningBegin(const SCENE from)
 {
-    M_ClearInput();
+    SceneRun_ClearInput();
     if (from != SCENE_NONE) {
         if (g_SceneRun.gameplay_started) {
             M_EndMain();
@@ -78,7 +48,7 @@ static RESULT M_OpeningBegin(const SCENE from)
             g_SceneRun.ending_started = false;
             Session_EndEnding(&g_SceneRun.session);
         }
-        M_ClearVideo();
+        SceneRun_ClearVideo();
         if (from != SCENE_GAMEPLAY) {
             Text_Clear(0);
         }
@@ -87,7 +57,7 @@ static RESULT M_OpeningBegin(const SCENE from)
         Wait_Begin(&g_SceneRun.clock, 0);
     }
     g_SceneRun.opening_started = true;
-    if (!M_Check(Opening_Begin(
+    if (!SceneRun_Check(Opening_Begin(
             &g_Assets->opening, &g_SceneRun.session, &g_SceneRun.clock,
             &g_SceneRun.input))) {
         return OK;
@@ -148,7 +118,8 @@ static void M_ScoresUpdate(void)
         return;
     }
     bool complete;
-    if (M_Check(Scores_Update(g_SceneRun.sample, &complete)) && complete) {
+    if (SceneRun_Check(Scores_Update(g_SceneRun.sample, &complete))
+        && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
 }
@@ -176,7 +147,8 @@ static void M_MusicUpdate(void)
         return;
     }
     bool complete;
-    if (M_Check(MusicRoom_Update(g_SceneRun.sample, &complete)) && complete) {
+    if (SceneRun_Check(MusicRoom_Update(g_SceneRun.sample, &complete))
+        && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
 }
@@ -196,13 +168,13 @@ static void M_MusicEnd(const SCENE next)
 static void M_GameplayUpdate(void)
 {
     if (IS_OK(g_SceneRun.result)) {
-        M_Check(Gameplay_Update(g_SceneRun.sample));
+        SceneRun_Check(Gameplay_Update(g_SceneRun.sample));
     }
 }
 
 static RESULT M_GameplayBegin(const SCENE from)
 {
-    M_ClearInput();
+    SceneRun_ClearInput();
     SESSION *const session = &g_SceneRun.session;
     if (session->demo_prepared) {
         Session_BeginDemo(session);
@@ -212,7 +184,7 @@ static RESULT M_GameplayBegin(const SCENE from)
         Session_BeginNormal(session, session->character, session->shot);
     }
     g_SceneRun.gameplay_started = true;
-    if (!M_Check(Gameplay_Begin(
+    if (!SceneRun_Check(Gameplay_Begin(
             &g_Assets->gameplay, session, &g_SceneRun.clock,
             &g_SceneRun.input))) {
         return OK;
@@ -258,7 +230,8 @@ static void M_DialogueUpdate(void)
         return;
     }
     bool complete;
-    if (M_Check(Dialogue_Update(g_SceneRun.sample, &complete)) && complete) {
+    if (SceneRun_Check(Dialogue_Update(g_SceneRun.sample, &complete))
+        && complete) {
         Scene_Notify(SCENE_EVENT_DONE);
         Gameplay_ResumeDialogue();
     }
@@ -281,7 +254,7 @@ static void M_GameOverUpdate(void)
         return;
     }
     GAME_OVER_RESULT result;
-    if (!M_Check(GameOver_Update(g_SceneRun.sample, &result))) {
+    if (!SceneRun_Check(GameOver_Update(g_SceneRun.sample, &result))) {
         return;
     }
     if (result == GAME_OVER_CONTINUE) {
@@ -330,8 +303,8 @@ static RESULT M_MainFadeBegin(const SCENE from)
 static RESULT M_MaineBegin(const SCENE from)
 {
     M_EndMain();
-    M_ClearInput();
-    M_ClearVideo();
+    SceneRun_ClearInput();
+    SceneRun_ClearVideo();
     Text_Clear(0);
     Session_EndGameplay(
         &g_SceneRun.session, &g_SceneRun.statistics,
@@ -339,7 +312,7 @@ static RESULT M_MaineBegin(const SCENE from)
     Palette_Init();
     Wait_Begin(&g_SceneRun.clock, 0);
     Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
-    if (!M_Check(
+    if (!SceneRun_Check(
             Audio_BeginProcess(PROGRAM_ENDING, &g_SceneRun.session.options))) {
         return OK;
     }
@@ -372,7 +345,7 @@ static void M_RegistrationUpdate(void)
         return;
     }
     bool complete;
-    if (!M_Check(Registration_Update(g_SceneRun.sample, &complete))
+    if (!SceneRun_Check(Registration_Update(g_SceneRun.sample, &complete))
         || !complete) {
         return;
     }
@@ -408,7 +381,8 @@ static void M_CutsceneUpdate(void)
         return;
     }
     bool complete;
-    if (M_Check(Cutscene_Update(g_SceneRun.sample, &complete)) && complete) {
+    if (SceneRun_Check(Cutscene_Update(g_SceneRun.sample, &complete))
+        && complete) {
         Scene_Notify(SCENE_EVENT_OPEN_STAFF_ROLL);
     }
 }
@@ -433,7 +407,7 @@ static void M_StaffRollUpdate(void)
         return;
     }
     bool complete;
-    if (M_Check(StaffRoll_Update(&complete)) && complete) {
+    if (SceneRun_Check(StaffRoll_Update(&complete)) && complete) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     }
 }
