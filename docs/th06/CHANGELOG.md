@@ -1,6 +1,6 @@
 # th06 changelog
 
-## Unreleased
+## 1.0.4 (2026-12-08)
 
 - Fixed a faint tint on the last frame of color fades.
 - Fixed a stage clear on the frame of the last death, which lost its
