@@ -1,6 +1,6 @@
 # th07 changelog
 
-## Unreleased
+## 1.0.2 (2026-12-08)
 
 - Fixed the Graphic option, which Left and Right now switch between
   32Bit and 16Bit; 16Bit draws in 16-bit color.
