@@ -149,8 +149,10 @@ void Opna_Reset(OPNA *const chip)
     chip->time = 0;
     chip->sample_start = 0;
     memset(chip->integral, 0, sizeof(chip->integral));
-    chip->timer[0] = chip->timer[1] = M_DISABLED;
-    chip->fm_period = chip->ssg_period = 0;
+    chip->timer[0] = M_DISABLED;
+    chip->timer[1] = M_DISABLED;
+    chip->fm_period = 0;
+    chip->ssg_period = 0;
     memset(chip->held, 0, sizeof(chip->held));
     chip->irq = false;
     pc98_ay8910_init(
