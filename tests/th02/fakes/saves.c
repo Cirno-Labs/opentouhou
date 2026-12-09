@@ -12,12 +12,9 @@ void Saves_GetClears(const HIGH_SCORES *high_scores, CLEARS *out)
     *out = fake_Saves.clears;
 }
 
-int8_t Saves_MarkClear(
-    HIGH_SCORES *high_scores, uint8_t shot_type, bool extra,
-    uint16_t continues_used)
+void Saves_MarkClear(HIGH_SCORES *high_scores, uint8_t shot_type, bool extra)
 {
     Fake_Called("Saves_MarkClear");
-    return (int8_t)Fake_GetReturn("Saves_MarkClear", 0);
 }
 
 RESULT Saves_LoadHighScores(

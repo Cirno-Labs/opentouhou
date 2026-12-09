@@ -46,23 +46,17 @@ static void M_RepairOuterSum(uint8_t *const bytes)
     }
 }
 
-TEST(normal_clears_require_no_continues_and_unlock_extra_after_all_shots)
+TEST(normal_clears_unlock_extra_after_all_shots)
 {
     HIGH_SCORES high_scores;
     TestSaves_Defaults(&high_scores);
     const HIGH_SCORES before = high_scores;
-    for (uint8_t shot = 0; shot < 3; shot++) {
-        CHECK_EQ_INT(Saves_MarkClear(&high_scores, shot, false, 1), -1);
-        CHECK_EQ_INT(
-            Saves_MarkClear(&high_scores, shot, false, UINT16_MAX), -1);
-    }
-    CHECK(memcmp(&high_scores, &before, sizeof(high_scores)) == 0);
     const int16_t markers[] = { 318, 118, 218 };
     for (uint8_t shot = 0; shot < 3; shot++) {
         high_scores.lists[shot].clear_marker = -1;
-        CHECK_EQ_INT(Saves_MarkClear(&high_scores, shot, false, 0), shot);
+        Saves_MarkClear(&high_scores, shot, false);
         CHECK_EQ_INT(high_scores.lists[shot].clear_marker, markers[shot]);
-        CHECK_EQ_INT(Saves_MarkClear(&high_scores, shot, false, 0), shot);
+        Saves_MarkClear(&high_scores, shot, false);
         CLEARS clears;
         Saves_GetClears(&high_scores, &clears);
         CHECK(clears.game[shot]);
@@ -87,13 +81,13 @@ TEST(extra_clear_keeps_unrelated_bits_and_round_trips_through_score_codec)
     high_scores.lists[3].clear_marker = (int16_t)0xa5f8;
     const HIGH_SCORES before = high_scores;
     for (uint8_t shot = 0; shot < 3; shot++) {
-        CHECK_EQ_INT(Saves_MarkClear(&high_scores, shot, true, UINT16_MAX), 3);
+        Saves_MarkClear(&high_scores, shot, true);
         CHECK_EQ_INT(
             (uint16_t)high_scores.lists[3].clear_marker,
             0xa5f8 | ((1u << (shot + 1)) - 1));
     }
     const HIGH_SCORES completed = high_scores;
-    CHECK_EQ_INT(Saves_MarkClear(&high_scores, 2, true, 0), 3);
+    Saves_MarkClear(&high_scores, 2, true);
     CHECK(memcmp(&high_scores, &completed, sizeof(high_scores)) == 0);
     CLEARS clears;
     Saves_GetClears(&high_scores, &clears);

@@ -4,6 +4,7 @@
 // clears, and written back at the end of the tick that changed it.
 
 #include "th02/assets/loaders/saves.h"
+#include "th02/session.h"
 
 // The high scores, which name entries and marked clears change.
 extern const HIGH_SCORES *const g_HighScores;
@@ -18,11 +19,10 @@ HIGH_SCORES *HighScores_Edit(void);
 // Queues a write of the high scores for the next HighScores_FlushSaves.
 void HighScores_QueueSave(void);
 
-// Marks a clear as Saves_MarkClear does and returns its list index, or
-// -1 for a normal clear with continues; a marked clear is saved at the
-// next HighScores_FlushSaves.
-int8_t HighScores_MarkClear(
-    uint8_t shot_type, bool extra, uint16_t continues_used);
+// Marks a clear as Saves_MarkClear does and saves it at the next
+// HighScores_FlushSaves. Unlike th04's, takes extra: th02 keeps the Extra
+// clears as bits of list 3, not in an Extra list of their own.
+void HighScores_MarkClear(SHOT_TYPE_ID shot_type, bool extra);
 
 // Writes HUUHI.DAT to the user files when the high scores changed since the
 // last write.

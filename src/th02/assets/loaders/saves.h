@@ -43,11 +43,9 @@ typedef struct {
 // lists 0..2, and Extra clears are bits 0..2 of list 3.
 void Saves_GetClears(const HIGH_SCORES *high_scores, CLEARS *out);
 
-// Marks a clear in the clear markers and returns its list index,
-// or -1 for a normal clear with continues, which marks nothing.
-int8_t Saves_MarkClear(
-    HIGH_SCORES *high_scores, uint8_t shot_type, bool extra,
-    uint16_t continues_used);
+// Marks a clear in the clear markers: a normal clear sets its shot type's
+// marker, and an Extra clear sets its shot type's bit in list 3.
+void Saves_MarkClear(HIGH_SCORES *high_scores, uint8_t shot_type, bool extra);
 
 // Loads the user's HUUHI.DAT, or imports the original's while no
 // config.ini exists, or else the factory lists, and saves the result when
