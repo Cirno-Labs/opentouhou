@@ -118,6 +118,13 @@ typedef struct {
     uint32_t replay_score;
 } M_BOARD;
 
+// Runs one page of the board, for each state that the page spans.
+typedef struct {
+    // Runs the calc of the state. CHAIN_REMOVE leaves the board before the
+    // sprites step.
+    CHAIN_STATUS (*update)(M_BOARD *board);
+} M_PAGE_STRATEGY;
+
 // Holds the glyphs of the name entry grid, 16 to a row. The last two cells
 // stand for a space and for the end of the name.
 static const char m_NameAlphabet[M_ALPHABET_SIZE + 1] =
@@ -395,22 +402,22 @@ static void M_StartNameEntry(M_BOARD *const board)
     board->name[0] = 0;
 }
 
-static void M_UpdateNameEntry(M_BOARD *const board)
+static CHAIN_STATUS M_UpdateNameEntry(M_BOARD *const board)
 {
     if (M_RecordsNoScore()) {
         board->state = M_STATE_STATISTICS;
         board->frame = 0;
         Progress_RestoreSpellCards();
-        return;
+        return CHAIN_CONTINUE;
     }
     if (board->frame == 0) {
         M_StartNameEntry(board);
         if (board->state != M_STATE_NAME_ENTRY) {
-            return;
+            return CHAIN_CONTINUE;
         }
     }
     if (board->frame < 30) {
-        return;
+        return CHAIN_CONTINUE;
     }
     M_MoveCharIndex(board);
     uint8_t *const name = board->named->name;
@@ -418,7 +425,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
         if (!M_TypeByte(board, name)) {
             Sound_PlayEffect(SOUND_EFFECT_CANCEL);
             M_EndNameEntry(board);
-            return;
+            return CHAIN_CONTINUE;
         }
         M_AdvanceNameCursor(board);
     }
@@ -429,6 +436,7 @@ static void M_UpdateNameEntry(M_BOARD *const board)
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         M_EndNameEntry(board);
     }
+    return CHAIN_CONTINUE;
 }
 
 static void M_Leave(M_BOARD *const board)
@@ -620,7 +628,7 @@ static void M_UpdateReplayOverwrite(M_BOARD *const board)
     }
 }
 
-static void M_UpdateReplaySaving(M_BOARD *const board)
+static CHAIN_STATUS M_UpdateReplaySaving(M_BOARD *const board)
 {
     switch (board->state) {
     case M_STATE_REPLAY_PROMPT:
@@ -645,9 +653,10 @@ static void M_UpdateReplaySaving(M_BOARD *const board)
     default:
         break;
     }
+    return CHAIN_CONTINUE;
 }
 
-static void M_UpdateStatistics(M_BOARD *const board)
+static CHAIN_STATUS M_UpdateStatistics(M_BOARD *const board)
 {
     ANM_VM *const panel = &board->sprites[M_PANEL_SPRITE];
     if (board->state == M_STATE_STATISTICS) {
@@ -663,6 +672,7 @@ static void M_UpdateStatistics(M_BOARD *const board)
         board->frame = 59;
         board->state = M_STATE_REPLAY_PROMPT;
     }
+    return CHAIN_CONTINUE;
 }
 
 // Highlights the menu item at the cursor, and hides Phantasm and moves the
@@ -802,14 +812,18 @@ static void M_UpdateUnlock(M_BOARD *const board)
     }
 }
 
-static void M_UpdateScores(M_BOARD *const board)
+static CHAIN_STATUS M_UpdateScores(M_BOARD *const board)
 {
+    // The original counts the unlock sequence on the Hard page only.
+    if (board->state == M_STATE_SCORES_HARD) {
+        M_UpdateUnlock(board);
+    }
     if (board->shot != board->cursor && board->frame == 20) {
         board->shot = board->cursor;
         M_RenderShotName(board);
     }
     if (board->frame < 30) {
-        return;
+        return CHAIN_CONTINUE;
     }
     if (M_MoveCursorHorizontal(board, SCORE_SHOT_COUNT)) {
         board->frame = 0;
@@ -818,6 +832,7 @@ static void M_UpdateScores(M_BOARD *const board)
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         M_ReturnToMenu(board, &board->saved_cursor);
     }
+    return CHAIN_CONTINUE;
 }
 
 static void M_RenderSpellCards(M_BOARD *const board)
@@ -867,7 +882,7 @@ static void M_RenderSpellCards(M_BOARD *const board)
     Anm_SetAlpha(title, 0xff);
 }
 
-static void M_UpdateSpellCards(M_BOARD *const board)
+static CHAIN_STATUS M_UpdateSpellCards(M_BOARD *const board)
 {
     const bool changed = board->spell_page != board->cursor
         || board->shown_spell_shot != board->spell_shot;
@@ -877,7 +892,7 @@ static void M_UpdateSpellCards(M_BOARD *const board)
         M_RenderSpellCards(board);
     }
     if (board->frame < 30) {
-        return;
+        return CHAIN_CONTINUE;
     }
     if (M_MoveCursorHorizontal(board, M_SPELL_PAGE_COUNT)) {
         board->frame = 0;
@@ -889,6 +904,7 @@ static void M_UpdateSpellCards(M_BOARD *const board)
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         M_ReturnToMenu(board, &board->saved_spell_page);
     }
+    return CHAIN_CONTINUE;
 }
 
 // Renders a shot's name and its counts by difficulty, then the totals.
@@ -1004,8 +1020,8 @@ static void M_RenderPlayStats(M_BOARD *const board)
     }
 }
 
-// Returns true once the play statistics have closed.
-static bool M_UpdatePlayStats(M_BOARD *const board)
+// Opens the menu once the play statistics have closed.
+static CHAIN_STATUS M_UpdatePlayStats(M_BOARD *const board)
 {
     switch (board->state) {
     case M_STATE_PLAY_STATS_OPEN:
@@ -1043,70 +1059,98 @@ static bool M_UpdatePlayStats(M_BOARD *const board)
         } else {
             board->state = M_STATE_OPEN_MENU;
             board->frame = 0;
-            return true;
+            M_OpenMenu(board);
         }
         break;
     }
-    return false;
+    return CHAIN_CONTINUE;
 }
+
+static CHAIN_STATUS M_UpdateMenuPage(M_BOARD *const board)
+{
+    if (board->state == M_STATE_OPEN_MENU) {
+        M_OpenMenu(board);
+        if (board->frame < 20) {
+            return CHAIN_CONTINUE;
+        }
+        board->state = M_STATE_MENU;
+        board->frame = 0;
+    }
+    M_UpdateMenu(board);
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_UpdateLeave(M_BOARD *const board)
+{
+    if (board->frame < 60) {
+        return CHAIN_CONTINUE;
+    }
+    Scene_Notify(SCENE_EVENT_DONE);
+    return CHAIN_REMOVE;
+}
+
+static const M_PAGE_STRATEGY m_MenuPage = {
+    .update = M_UpdateMenuPage,
+};
+
+static const M_PAGE_STRATEGY m_LeavePage = {
+    .update = M_UpdateLeave,
+};
+
+static const M_PAGE_STRATEGY m_ScoresPage = {
+    .update = M_UpdateScores,
+};
+
+static const M_PAGE_STRATEGY m_SpellCardsPage = {
+    .update = M_UpdateSpellCards,
+};
+
+static const M_PAGE_STRATEGY m_NameEntryPage = {
+    .update = M_UpdateNameEntry,
+};
+
+static const M_PAGE_STRATEGY m_ReplaySavingPage = {
+    .update = M_UpdateReplaySaving,
+};
+
+static const M_PAGE_STRATEGY m_StatisticsPage = {
+    .update = M_UpdateStatistics,
+};
+
+static const M_PAGE_STRATEGY m_PlayStatsPage = {
+    .update = M_UpdatePlayStats,
+};
+
+// M_STATE_PRACTICE has no page: M_Begin leaves it for the replay prompt.
+static const M_PAGE_STRATEGY *const m_Pages[] = {
+    [M_STATE_OPEN_MENU] = &m_MenuPage,
+    [M_STATE_MENU] = &m_MenuPage,
+    [M_STATE_LEAVE] = &m_LeavePage,
+    [M_STATE_SCORES_EASY] = &m_ScoresPage,
+    [M_STATE_SCORES_NORMAL] = &m_ScoresPage,
+    [M_STATE_SCORES_HARD] = &m_ScoresPage,
+    [M_STATE_SCORES_LUNATIC] = &m_ScoresPage,
+    [M_STATE_SCORES_EXTRA] = &m_ScoresPage,
+    [M_STATE_SCORES_PHANTASM] = &m_ScoresPage,
+    [M_STATE_SPELL_CARDS] = &m_SpellCardsPage,
+    [M_STATE_NAME_ENTRY] = &m_NameEntryPage,
+    [M_STATE_REPLAY_PROMPT] = &m_ReplaySavingPage,
+    [M_STATE_REPLAY_REFUSED] = &m_ReplaySavingPage,
+    [M_STATE_REPLAY_SLOTS] = &m_ReplaySavingPage,
+    [M_STATE_REPLAY_NAME] = &m_ReplaySavingPage,
+    [M_STATE_REPLAY_OVERWRITE] = &m_ReplaySavingPage,
+    [M_STATE_STATISTICS] = &m_StatisticsPage,
+    [M_STATE_STATISTICS_LEAVE] = &m_StatisticsPage,
+    [M_STATE_PLAY_STATS_OPEN] = &m_PlayStatsPage,
+    [M_STATE_PLAY_STATS] = &m_PlayStatsPage,
+    [M_STATE_PLAY_STATS_CLOSE] = &m_PlayStatsPage,
+};
 
 static CHAIN_STATUS M_Update(void)
 {
     M_BOARD *const board = &m_Board;
-    switch (board->state) {
-    case M_STATE_OPEN_MENU:
-        M_OpenMenu(board);
-        if (board->frame < 20) {
-            break;
-        }
-        board->state = M_STATE_MENU;
-        board->frame = 0;
-        [[fallthrough]];
-    case M_STATE_MENU:
-        M_UpdateMenu(board);
-        break;
-    case M_STATE_LEAVE:
-        if (board->frame < 60) {
-            break;
-        }
-        Scene_Notify(SCENE_EVENT_DONE);
+    if (m_Pages[board->state]->update(board) == CHAIN_REMOVE) {
         return CHAIN_REMOVE;
-    case M_STATE_SCORES_HARD:
-        M_UpdateUnlock(board);
-        [[fallthrough]];
-    case M_STATE_SCORES_EASY:
-    case M_STATE_SCORES_NORMAL:
-    case M_STATE_SCORES_LUNATIC:
-    case M_STATE_SCORES_EXTRA:
-    case M_STATE_SCORES_PHANTASM:
-        M_UpdateScores(board);
-        break;
-    case M_STATE_SPELL_CARDS:
-        M_UpdateSpellCards(board);
-        break;
-    case M_STATE_NAME_ENTRY:
-        M_UpdateNameEntry(board);
-        break;
-    case M_STATE_REPLAY_PROMPT:
-    case M_STATE_REPLAY_REFUSED:
-    case M_STATE_REPLAY_SLOTS:
-    case M_STATE_REPLAY_NAME:
-    case M_STATE_REPLAY_OVERWRITE:
-        M_UpdateReplaySaving(board);
-        break;
-    case M_STATE_STATISTICS:
-    case M_STATE_STATISTICS_LEAVE:
-        M_UpdateStatistics(board);
-        break;
-    case M_STATE_PLAY_STATS_OPEN:
-    case M_STATE_PLAY_STATS:
-    case M_STATE_PLAY_STATS_CLOSE:
-        if (M_UpdatePlayStats(board)) {
-            M_OpenMenu(board);
-        }
-        break;
-    default:
-        break;
     }
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
         Anm_Step(&board->sprites[i]);
