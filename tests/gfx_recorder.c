@@ -9,6 +9,10 @@
 typedef struct {
     uintptr_t handle;
     IMAGE *image;
+    // The indices and palette of an indexed texture, which image shows
+    // resolved; nullptr for a texture of colors.
+    uint8_t *indices;
+    GFX_COLOR palette[256];
 } M_TEXTURE;
 
 typedef ARRAY(GFX_RECORDED_QUAD) M_QUAD_ARRAY;
@@ -69,6 +73,69 @@ static void M_UploadTexture(
                 (size_t)rect.width * 4);
         }
     }
+}
+
+static RESULT M_CreateIndexed(
+    const int32_t width, const int32_t height, void **const out)
+{
+    *out = (void *)++m_NextHandle;
+    IMAGE *const image = Mem_Alloc(sizeof(*image));
+    *image = Image_Create(width, height, &g_HeapAllocator);
+    const size_t size = (size_t)width * (size_t)height;
+    memset(image->pixels, 0, size * 4);
+    M_TEXTURE texture = {
+        .handle = m_NextHandle,
+        .image = image,
+        .indices = Mem_AllocZ(size),
+    };
+    Array_Append(&m_Textures, texture);
+    return OK;
+}
+
+static M_TEXTURE *M_FindTexture(void *const handle)
+{
+    for (int32_t i = 0; i < m_Textures.count; i++) {
+        if ((void *)m_Textures.items[i].handle == handle) {
+            return &m_Textures.items[i];
+        }
+    }
+    return nullptr;
+}
+
+static void M_Resolve(M_TEXTURE *const texture)
+{
+    const size_t size =
+        (size_t)texture->image->width * (size_t)texture->image->height;
+    for (size_t i = 0; i < size; i++) {
+        const GFX_COLOR color = texture->palette[texture->indices[i]];
+        uint8_t *const pixel = &texture->image->pixels[i * 4];
+        pixel[0] = color.red;
+        pixel[1] = color.green;
+        pixel[2] = color.blue;
+        pixel[3] = color.alpha;
+    }
+}
+
+static void M_UploadIndices(
+    void *const handle, const GFX_RECT rect, const uint8_t *const indices)
+{
+    M_TEXTURE *const texture = M_FindTexture(handle);
+    const int32_t width = texture->image->width;
+    for (int32_t y = 0; y < rect.height; y++) {
+        const size_t row = (size_t)(rect.y + y) * (size_t)width + rect.x;
+        const uint8_t *const source = &indices[(size_t)y * rect.width];
+        memcpy(&texture->indices[row], source, (size_t)rect.width);
+    }
+    M_Resolve(texture);
+}
+
+static void M_UploadPalette(
+    void *const handle, const int32_t first, const int32_t count,
+    const GFX_COLOR *const colors)
+{
+    M_TEXTURE *const texture = M_FindTexture(handle);
+    memcpy(&texture->palette[first], colors, (size_t)count * sizeof(*colors));
+    M_Resolve(texture);
 }
 
 static void M_FreeTexture(void *const handle)
@@ -142,6 +209,9 @@ static const GFX_BACKEND m_Backend = {
     .init = M_Init,
     .shutdown = M_Shutdown,
     .create_texture = M_CreateTexture,
+    .create_indexed = M_CreateIndexed,
+    .upload_indices = M_UploadIndices,
+    .upload_palette = M_UploadPalette,
     .upload_texture = M_UploadTexture,
     .free_texture = M_FreeTexture,
     .begin_pass = M_BeginPass,
@@ -175,6 +245,7 @@ void GfxRecorder_Stop(void)
     for (int32_t i = 0; i < m_Textures.count; i++) {
         Image_Free(m_Textures.items[i].image);
         Mem_Free(m_Textures.items[i].image);
+        Mem_Free(m_Textures.items[i].indices);
     }
     Array_Free(&m_Textures);
     if (m_Screen.pixels != nullptr) {

@@ -50,7 +50,7 @@ test(
   ],
   suite: 'unit',
 )
-foreach part : ['logo1', 'logo2', 'random']
+foreach part : ['logo1', 'logo2', 'menu', 'palette', 'random']
   test(
     'pc98/' + part,
     executable(
@@ -63,6 +63,18 @@ foreach part : ['logo1', 'logo2', 'random']
     suite: 'unit',
   )
 endforeach
+test(
+  'pc98/present',
+  executable(
+    'test_pc98_present',
+    'test_pc98_present.c',
+    '../gfx_recorder.c',
+    implicit_include_directories: false,
+    link_with: test_lib,
+    dependencies: [pc98_dep, test_deps, sdl3],
+  ),
+  suite: 'unit',
+)
 test(
   'pc98/scene_strategy',
   executable(
