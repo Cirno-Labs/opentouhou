@@ -98,7 +98,7 @@ TEST(zero_duration_keeps_every_part_active_for_256_calls)
     CHECK(Result_Ignore(PmdSequence_Load(fixture.pmd, fixture.song)));
     CHECK(fixture.pmd->sequence.playing);
     M_Step(&fixture);
-    MUSIC_SEQUENCE *const sequence = &fixture.pmd->sequence;
+    PMD_SEQUENCE *const sequence = &fixture.pmd->sequence;
     for (size_t i = 0; i < ARRAY_SIZE(parts); i++) {
         CHECK_EQ_INT(sequence->parts[parts[i]].key_ons, 1);
         CHECK_EQ_INT(sequence->parts[parts[i]].remaining, 0);
@@ -128,7 +128,7 @@ TEST(counted_loop_escape_and_writable_copy)
     };
     M_Stream(&fixture, 0, 26, stream, sizeof(stream));
     M_Start(&fixture);
-    MUSIC_SEQUENCE *const sequence = &fixture.pmd->sequence;
+    PMD_SEQUENCE *const sequence = &fixture.pmd->sequence;
     for (size_t i = 0; i < 3; i++) {
         M_Step(&fixture);
         CHECK_EQ_INT(fixture.pmd->fm.channels[0].pitch.note, 0x40);
@@ -157,7 +157,7 @@ TEST(whole_repeat_global_loop_count_and_status)
     M_Stream(&fixture, 0, 26, stream, sizeof(stream));
     M_Start(&fixture);
     M_Step(&fixture);
-    MUSIC_SEQUENCE *const sequence = &fixture.pmd->sequence;
+    PMD_SEQUENCE *const sequence = &fixture.pmd->sequence;
     CHECK_EQ_INT(sequence->status, 1);
     CHECK_EQ_INT(sequence->parts[0].repeat_position, 31);
     M_Step(&fixture);
@@ -180,7 +180,7 @@ TEST(rhythm_patterns_have_commands_shots_rests_and_lengths)
     M_Word(fixture.bytes + 23, 98);
     M_Word(fixture.bytes + 99, 100);
     M_Start(&fixture);
-    MUSIC_SEQUENCE *const sequence = &fixture.pmd->sequence;
+    PMD_SEQUENCE *const sequence = &fixture.pmd->sequence;
     M_Step(&fixture);
     CHECK_EQ_INT(sequence->parts[10].remaining, 3);
     CHECK_EQ_INT(sequence->parts[10].position, 33);
@@ -209,7 +209,7 @@ TEST(fm3_subparts_start_in_the_same_call_and_masks_control_slurs)
     memcpy(fixture.bytes + 101, extra, sizeof(extra));
     M_Start(&fixture);
     M_Step(&fixture);
-    MUSIC_SEQUENCE *const sequence = &fixture.pmd->sequence;
+    PMD_SEQUENCE *const sequence = &fixture.pmd->sequence;
     CHECK_EQ_INT(sequence->parts[2].key_ons, 1);
     CHECK_EQ_INT(sequence->parts[3].key_ons, 1);
     CHECK_EQ_INT(sequence->parts[3].position, 105);
@@ -231,7 +231,7 @@ TEST(portamento_masked_parsing_and_unknown_opcode_rewrite)
     const uint8_t stream[] = { 0xda, 0x40, 0x41, 2, 0xc1, 0x81 };
     M_Stream(&fixture, 0, 26, stream, sizeof(stream));
     M_Start(&fixture);
-    MUSIC_SEQUENCE *const sequence = &fixture.pmd->sequence;
+    PMD_SEQUENCE *const sequence = &fixture.pmd->sequence;
     M_Step(&fixture);
     CHECK_EQ_INT(sequence->parts[0].position, 31);
     CHECK_EQ_INT(fixture.pmd->fm.channels[0].note.gate, 0);
@@ -289,7 +289,7 @@ TEST(tempo_forms_and_wrapping_measure_counters)
     M_Start(&fixture);
     const uint8_t timers[] = { 250, 122, 12, 12, 226 };
     const uint8_t tempos[] = { 255, 32, 18, 18, 145 };
-    MUSIC_SEQUENCE *const sequence = &fixture.pmd->sequence;
+    PMD_SEQUENCE *const sequence = &fixture.pmd->sequence;
     for (size_t i = 0; i < ARRAY_SIZE(timers); i++) {
         M_Step(&fixture);
         CHECK_EQ_INT(sequence->timer_b, timers[i]);
@@ -310,7 +310,7 @@ TEST(part_boundaries_keep_masks_before_duration_and_slur_parsing)
     const uint8_t stream[] = { 0x40, 4, 0xc1, 0x80 };
     M_Stream(&fixture, 0, 26, stream, sizeof(stream));
     M_Start(&fixture);
-    MUSIC_SEQUENCE *const sequence = &fixture.pmd->sequence;
+    PMD_SEQUENCE *const sequence = &fixture.pmd->sequence;
     CHECK_EQ_INT(sequence->parts[0].remaining, 1);
     PmdSequence_SetMask(sequence, 0, 1);
     M_Step(&fixture);

@@ -6,7 +6,7 @@
 #include <string.h>
 
 typedef struct {
-    MUSIC_SSG ssg;
+    PMD_SSG ssg;
     PMD_CONTROL control;
     ARENA arena;
     PMD_CHIP chip;

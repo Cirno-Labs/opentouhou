@@ -17,7 +17,8 @@ static RESULT M_ReleaseEffect(PMD *const pmd)
     pmd->fm.effect_active = false;
     if (pmd->sequence.playing) {
         MUST(PmdFm_Restore(
-            &pmd->fm, pmd->sequence.song, pmd->sequence.work, MUSIC_WORK_SIZE));
+            &pmd->fm, pmd->sequence.song, pmd->sequence.work,
+            PMD_SEQUENCE_WORK_SIZE));
         if (pmd->board == PMD_BOARD_26) {
             PmdChip_Write(&pmd->chip, 0x27, 0x0f);
         }

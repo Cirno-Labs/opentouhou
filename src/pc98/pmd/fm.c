@@ -31,7 +31,7 @@ static void M_Modulation(
     }
 }
 
-static void M_Volume(const MUSIC_FM *const fm, const PMD_PART *const channel)
+static void M_Volume(const PMD_FM *const fm, const PMD_PART *const channel)
 {
     PMD_FM_MODULATION modulation[2];
     M_Modulation(channel, true, modulation);
@@ -47,7 +47,7 @@ static void M_Volume(const MUSIC_FM *const fm, const PMD_PART *const channel)
     PmdRegisters_WriteVolume(&channel->fm, volume, modulation, fm->chip);
 }
 
-static void M_Pitch(const MUSIC_FM *const fm, const PMD_PART *const channel)
+static void M_Pitch(const PMD_FM *const fm, const PMD_PART *const channel)
 {
     PMD_FM_MODULATION modulation[2];
     M_Modulation(channel, false, modulation);
@@ -57,7 +57,7 @@ static void M_Pitch(const MUSIC_FM *const fm, const PMD_PART *const channel)
 }
 
 static RESULT M_Program(
-    MUSIC_FM *const fm, PMD_PART *const channel, const PMD_SONG *const song,
+    PMD_FM *const fm, PMD_PART *const channel, const PMD_SONG *const song,
     const uint8_t id, const bool muted)
 {
     const uint8_t *const parameters = PmdData_FindSongInstrument(song, id);
@@ -74,7 +74,7 @@ static RESULT M_Program(
 }
 
 static RESULT M_Note(
-    MUSIC_FM *const fm, PMD_PART *const channel, const uint8_t note,
+    PMD_FM *const fm, PMD_PART *const channel, const uint8_t note,
     const uint8_t duration, const bool slur, const bool glide,
     const uint8_t target, const bool next_tie, const uint8_t timer_delta)
 {
@@ -94,7 +94,7 @@ static RESULT M_Note(
 }
 
 static void M_Advance(
-    MUSIC_FM *const fm, PMD_PART *const channel, const uint8_t timer_delta)
+    PMD_FM *const fm, PMD_PART *const channel, const uint8_t timer_delta)
 {
     const uint8_t changed =
         PmdPart_Advance(channel, &fm->control->random_seed, timer_delta);
@@ -107,7 +107,7 @@ static void M_Advance(
 }
 
 static RESULT M_Command(
-    MUSIC_FM *const fm, PMD_PART *const channel, const PMD_SONG *const song,
+    PMD_FM *const fm, PMD_PART *const channel, const PMD_SONG *const song,
     const uint8_t part, const uint8_t mask, const uint8_t opcode,
     const uint8_t *const p)
 {
@@ -176,7 +176,7 @@ static RESULT M_Command(
 }
 
 static RESULT M_Restore(
-    MUSIC_FM *const fm, const PMD_SONG *const song, const uint8_t *const work,
+    PMD_FM *const fm, const PMD_SONG *const song, const uint8_t *const work,
     const size_t work_size, const uint8_t part)
 {
     PMD_PART *const channel = &fm->channels[part];
@@ -221,7 +221,7 @@ static RESULT M_Restore(
 }
 
 void PmdFm_Init(
-    MUSIC_FM *const fm, PMD_CONTROL *const control, PMD_CHIP *const chip,
+    PMD_FM *const fm, PMD_CONTROL *const control, PMD_CHIP *const chip,
     const PMD_BOARD board)
 {
     memset(fm, 0, sizeof(*fm));
@@ -234,7 +234,7 @@ void PmdFm_Init(
     }
 }
 
-void PmdFm_Stop(MUSIC_FM *const fm)
+void PmdFm_Stop(PMD_FM *const fm)
 {
     const uint8_t count = fm->channel_count - (fm->effect_active ? 1 : 0);
     for (uint8_t first = 0; first < count; first += 3) {
@@ -252,7 +252,7 @@ void PmdFm_Stop(MUSIC_FM *const fm)
     }
 }
 
-void PmdFm_Reset(MUSIC_FM *const fm)
+void PmdFm_Reset(PMD_FM *const fm)
 {
     memset(fm->channels, 0, sizeof(fm->channels));
     fm->control->volume_push = 0;
@@ -275,7 +275,7 @@ void PmdFm_Reset(MUSIC_FM *const fm)
 }
 
 void PmdFm_Begin(
-    MUSIC_FM *const fm, const uint8_t index, const uint8_t mask,
+    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
     const uint8_t remaining)
 {
     if (index >= fm->channel_count) {
@@ -297,7 +297,7 @@ void PmdFm_Begin(
 }
 
 void PmdFm_Advance(
-    MUSIC_FM *const fm, const uint8_t index, const uint8_t mask,
+    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
     const uint8_t timer_delta)
 {
     if (index < fm->channel_count) {
@@ -309,7 +309,7 @@ void PmdFm_Advance(
 }
 
 RESULT PmdFm_PlayNote(
-    MUSIC_FM *const fm, const uint8_t index, const uint8_t mask,
+    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
     const uint8_t note, const uint8_t duration, const bool slur,
     const bool next_tie, const uint8_t timer_delta)
 {
@@ -336,7 +336,7 @@ RESULT PmdFm_PlayNote(
 }
 
 RESULT PmdFm_Glide(
-    MUSIC_FM *const fm, const uint8_t index, const uint8_t mask,
+    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
     const uint8_t note, const uint8_t target, const uint8_t duration,
     const bool slur, const bool next_tie, const uint8_t timer_delta)
 {
@@ -355,7 +355,7 @@ RESULT PmdFm_Glide(
     return OK;
 }
 
-void PmdFm_End(MUSIC_FM *const fm, const uint8_t index)
+void PmdFm_End(PMD_FM *const fm, const uint8_t index)
 {
     if (index < fm->channel_count) {
         fm->channels[index].pitch.note = 255;
@@ -363,7 +363,7 @@ void PmdFm_End(MUSIC_FM *const fm, const uint8_t index)
 }
 
 RESULT PmdFm_RunCommand(
-    MUSIC_FM *const fm, const uint8_t index, const uint8_t mask,
+    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
     const PMD_SONG *const song, const uint8_t opcode, const uint8_t *const p)
 {
     if (opcode == 0xc0 && p[0] >= 254) {
@@ -392,7 +392,7 @@ RESULT PmdFm_RunCommand(
 }
 
 RESULT PmdFm_Restore(
-    MUSIC_FM *const fm, const PMD_SONG *const song, const uint8_t *const work,
+    PMD_FM *const fm, const PMD_SONG *const song, const uint8_t *const work,
     const size_t work_size)
 {
     return M_Restore(fm, song, work, work_size, fm->channel_count - 1);
