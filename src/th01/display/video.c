@@ -393,15 +393,17 @@ void Video_Mask(
 }
 
 void Video_CopyRect(
-    const uint8_t source_page, const GFX_RECT source,
-    const uint8_t destination_page, const int32_t x, const int32_t y)
+    const uint8_t source_page, const int16_t source_left,
+    const int16_t source_top, const int16_t width, const int16_t height,
+    const uint8_t destination_page, const int16_t left, const int16_t top)
 {
     ASSERT(source_page < 2);
     ASSERT(destination_page < 2);
+    const GFX_RECT source = { source_left, source_top, width, height };
     VIDEO_REGION region;
     if (!M_Region(
-            source, VIDEO_WIDTH, VIDEO_HEIGHT, x, y, VIDEO_WIDTH, VIDEO_HEIGHT,
-            &region)) {
+            source, VIDEO_WIDTH, VIDEO_HEIGHT, left, top, VIDEO_WIDTH,
+            VIDEO_HEIGHT, &region)) {
         return;
     }
     const bool backwards =
@@ -417,27 +419,26 @@ void Video_CopyRect(
     }
 }
 
-void Video_RestoreRect16(const GFX_RECT rectangle)
+void Video_RestoreRect16(
+    const int16_t left, const int16_t top, const int16_t width,
+    const int16_t height)
 {
     Video_AccessPage(0);
-    if (rectangle.width <= 0 || rectangle.height <= 0) {
+    if (width <= 0 || height <= 0) {
         return;
     }
-    const int64_t left = MAX((int64_t)rectangle.x & ~INT64_C(15), 0);
-    const int64_t right =
-        MIN(((int64_t)rectangle.x + rectangle.width + 15) & ~INT64_C(15),
-            VIDEO_WIDTH);
-    const int64_t top = MAX(rectangle.y, 0);
-    const int64_t bottom =
-        MIN((int64_t)rectangle.y + rectangle.height, VIDEO_HEIGHT);
-    if (left < right && top < bottom) {
-        const GFX_RECT source = {
-            (int32_t)left,
-            (int32_t)top,
-            (int32_t)(right - left),
-            (int32_t)(bottom - top),
-        };
-        Video_CopyRect(1, source, 0, source.x, source.y);
+    const int32_t x1 = MAX(left & ~15, 0);
+    const int32_t x2 = MIN((left + width + 15) & ~15, VIDEO_WIDTH);
+    const int32_t y1 = MAX(top, 0);
+    const int32_t y2 = MIN(top + height, VIDEO_HEIGHT);
+    if (x1 < x2 && y1 < y2) {
+        const int16_t restore_left = (int16_t)x1;
+        const int16_t restore_top = (int16_t)y1;
+        const int16_t restore_width = (int16_t)(x2 - x1);
+        const int16_t restore_height = (int16_t)(y2 - y1);
+        Video_CopyRect(
+            1, restore_left, restore_top, restore_width, restore_height, 0,
+            restore_left, restore_top);
     }
 }
 

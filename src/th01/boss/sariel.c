@@ -461,7 +461,7 @@ static void M_Color(
 static void M_CopyOther(const SARIEL_ASSETS *const assets)
 {
     const int32_t page = g_Video->drawing_page;
-    Video_CopyRect(page, (GFX_RECT) { 0, 0, 640, 400 }, 1 - page, 0, 0);
+    Video_CopyRect(page, 0, 0, 640, 400, 1 - page, 0, 0);
 }
 
 static void M_CopyRows(
