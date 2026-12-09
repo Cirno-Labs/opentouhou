@@ -10,6 +10,7 @@
 #include "th04/scenes/logo.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/name_entry.h"
+#include "th04/scenes/name_entry_delay.h"
 #include "th04/scenes/opening.h"
 #include "th04/scenes/pause.h"
 #include "th04/scenes/select.h"

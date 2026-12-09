@@ -13,7 +13,6 @@
 
 #include "pc98/zun/palette.h"
 
-static WAIT m_NameEntryWait;
 static bool m_ProcessStarted;
 
 // Scrolls back and clears both VRAM pages, then shows page 0.
@@ -76,19 +75,6 @@ static RESULT M_EndingBegin(const SCENE from)
     return OK;
 }
 
-static void M_NameEntryDelayUpdate(void)
-{
-    if (Wait_Ready(&m_NameEntryWait)) {
-        Scene_Notify(SCENE_EVENT_OPEN_NAME_ENTRY);
-    }
-}
-
-static RESULT M_NameEntryDelayBegin(const SCENE from)
-{
-    Wait_Delay(&m_NameEntryWait, 100);
-    return OK;
-}
-
 void Ending_End(void)
 {
     if (m_ProcessStarted) {
@@ -99,8 +85,3 @@ void Ending_End(void)
 }
 
 const SCENE_STRATEGY g_SceneEnding = { .begin = M_EndingBegin };
-
-const SCENE_STRATEGY g_SceneNameEntryDelay = {
-    .begin = M_NameEntryDelayBegin,
-    .update = M_NameEntryDelayUpdate,
-};
