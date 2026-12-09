@@ -134,9 +134,9 @@ static void M_LatchVoiceError(PMD *const pmd, const RESULT result)
 static void M_CheckNote(PMD *const pmd, const uint8_t opcode)
 {
     PMD_SEQUENCE_PART *const part = &pmd->sequence.parts[8];
-    if (!pmd->failed && (part->mask & 1) == 0 && pmd->drum.priority < 2
+    if (!pmd->failed && (part->mask & 1) == 0 && pmd->ssg_effect.priority < 2
         && (opcode & 15) != 15) {
-        if (pmd->drum.priority == 1) {
+        if (pmd->ssg_effect.priority == 1) {
             Pmd_StopSsgEffect(pmd);
         }
         PmdSequence_SetMask(&pmd->sequence, 8, part->mask & 13);

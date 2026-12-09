@@ -1,19 +1,20 @@
-#include "pc98/pmd/drums.h"
+#include "pc98/pmd/ssg_effect.h"
 
 #include <string.h>
 
 static void M_Write(
-    const SSG_EFFECTS *const effects, const uint8_t reg, const uint8_t value)
+    const PMD_SSG_EFFECTS *const effects, const uint8_t reg,
+    const uint8_t value)
 {
     PmdChip_WritePercussion(effects->chip, reg, value);
 }
 
-static RESULT M_Frame(SSG_EFFECTS *const effects, const uint16_t position)
+static RESULT M_Frame(PMD_SSG_EFFECTS *const effects, const uint16_t position)
 {
     FAIL_IF(position >= effects->bank->size, "SSG effect exceeds table");
     const uint8_t *const p = effects->bank->bytes + position;
     if (p[0] == 255) {
-        PmdDrums_Stop(effects);
+        PmdSsgEffect_Stop(effects);
         return OK;
     }
     FAIL_IF(effects->bank->size - position < 11, "Truncated SSG effect frame");
@@ -122,16 +123,16 @@ static const uint8_t m_Table[941] = {
     0x03, 0x00, 0x00, 0x00, 0xff,
 };
 
-RESULT PmdDrums_LoadTable(SSG_EFFECT_BANK *const out)
+RESULT PmdSsgEffect_LoadTable(PMD_SSG_EFFECT_BANK *const out)
 {
     memset(out, 0, sizeof(*out));
     const size_t size = sizeof(m_Table);
     const uint16_t first = (uint16_t)(m_Table[1] | (uint16_t)m_Table[2] << 8);
     FAIL_IF(
-        first < 3 || first % 3 != 0 || first / 3 > SSG_EFFECT_LIMIT
+        first < 3 || first % 3 != 0 || first / 3 > PMD_SSG_EFFECT_LIMIT
             || first >= size,
         "Invalid SSG effect entry count");
-    SSG_EFFECT_BANK bank = {
+    PMD_SSG_EFFECT_BANK bank = {
         .bytes = m_Table,
         .size = size,
         .count = (uint8_t)(first / 3),
@@ -159,8 +160,8 @@ RESULT PmdDrums_LoadTable(SSG_EFFECT_BANK *const out)
     return OK;
 }
 
-void PmdDrums_Init(
-    SSG_EFFECTS *const effects, const SSG_EFFECT_BANK *const bank,
+void PmdSsgEffect_Init(
+    PMD_SSG_EFFECTS *const effects, const PMD_SSG_EFFECT_BANK *const bank,
     PMD_CHIP *const chip)
 {
     memset(effects, 0, sizeof(*effects));
@@ -169,7 +170,7 @@ void PmdDrums_Init(
     effects->chip = chip;
 }
 
-RESULT PmdDrums_Play(SSG_EFFECTS *const effects, const uint8_t id)
+RESULT PmdSsgEffect_Play(PMD_SSG_EFFECTS *const effects, const uint8_t id)
 {
     FAIL_IF(
         effects->bank == nullptr || id >= effects->bank->count,
@@ -183,7 +184,7 @@ RESULT PmdDrums_Play(SSG_EFFECTS *const effects, const uint8_t id)
     return OK;
 }
 
-RESULT PmdDrums_Step(SSG_EFFECTS *const effects)
+RESULT PmdSsgEffect_Step(PMD_SSG_EFFECTS *const effects)
 {
     if (effects->priority == 0) {
         return OK;
@@ -204,7 +205,7 @@ RESULT PmdDrums_Step(SSG_EFFECTS *const effects)
     return OK;
 }
 
-void PmdDrums_Stop(SSG_EFFECTS *const effects)
+void PmdSsgEffect_Stop(PMD_SSG_EFFECTS *const effects)
 {
     M_Write(effects, 10, 0);
     M_Write(effects, 7, (uint8_t)((effects->chip->registers[7] & 0xdb) | 0x24));

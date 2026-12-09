@@ -49,10 +49,10 @@ static void M_TimerA(PMD *const pmd)
         }
     }
     RESULT result = OK;
-    if (!pmd->failed && pmd->drum.priority != 0) {
-        result = PmdDrums_Step(&pmd->drum);
-        pmd->ssg.effect_active = pmd->drum.priority != 0;
-        pmd->ssg.effect_id = pmd->drum.id;
+    if (!pmd->failed && pmd->ssg_effect.priority != 0) {
+        result = PmdSsgEffect_Step(&pmd->ssg_effect);
+        pmd->ssg.effect_active = pmd->ssg_effect.priority != 0;
+        pmd->ssg.effect_id = pmd->ssg_effect.id;
     }
     if (IS_OK(result) && !pmd->failed && pmd->effect.playing) {
         pmd->effect.control.random_seed = pmd->control.random_seed;
@@ -123,7 +123,7 @@ static void M_TimerB(PMD *const pmd)
         }
         pmd->failed = true;
         PmdEffect_Stop(&pmd->effect);
-        if (pmd->drum.priority != 0) {
+        if (pmd->ssg_effect.priority != 0) {
             Pmd_StopSsgEffect(pmd);
         }
         pmd->fm.effect_active = false;
@@ -132,7 +132,7 @@ static void M_TimerB(PMD *const pmd)
     if (pmd->failed) {
         pmd->sequence.failed = true;
         PmdEffect_Stop(&pmd->effect);
-        if (pmd->drum.priority != 0) {
+        if (pmd->ssg_effect.priority != 0) {
             Pmd_StopSsgEffect(pmd);
         }
         pmd->fm.effect_active = false;
@@ -243,22 +243,22 @@ RESULT Pmd_StopEffect(PMD *const pmd)
 RESULT Pmd_PlaySsgEffect(PMD *const pmd, const uint8_t id)
 {
     FAIL_IF(
-        pmd->failed || id >= pmd->drum.bank->count,
+        pmd->failed || id >= pmd->ssg_effect.bank->count,
         "Invalid PMD SSG effect request");
-    if (pmd->drum.priority <= pmd->drum.bank->priorities[id]) {
+    if (pmd->ssg_effect.priority <= pmd->ssg_effect.bank->priorities[id]) {
         M_SetEffectMask(pmd, 8);
     }
-    MUST(PmdDrums_Play(&pmd->drum, id));
-    pmd->ssg.effect_active = pmd->drum.priority != 0;
-    pmd->ssg.effect_id = pmd->drum.id;
+    MUST(PmdSsgEffect_Play(&pmd->ssg_effect, id));
+    pmd->ssg.effect_active = pmd->ssg_effect.priority != 0;
+    pmd->ssg.effect_id = pmd->ssg_effect.id;
     return OK;
 }
 
 void Pmd_StopSsgEffect(PMD *const pmd)
 {
-    PmdDrums_Stop(&pmd->drum);
+    PmdSsgEffect_Stop(&pmd->ssg_effect);
     pmd->ssg.effect_active = false;
-    pmd->ssg.effect_id = pmd->drum.id;
+    pmd->ssg.effect_id = pmd->ssg_effect.id;
 }
 
 RESULT Pmd_Create(
@@ -290,8 +290,8 @@ RESULT Pmd_Create(
     PmdChip_Write(&pmd->chip, 0x26, initial_timer_b);
     PmdChip_Write(&pmd->chip, 0x27, 0x3f);
     PmdChip_Write(&pmd->chip, 0x26, pmd->timer_b);
-    MUST(PmdDrums_LoadTable(&pmd->drum_bank));
-    PmdDrums_Init(&pmd->drum, &pmd->drum_bank, &pmd->chip);
+    MUST(PmdSsgEffect_LoadTable(&pmd->ssg_effect_bank));
+    PmdSsgEffect_Init(&pmd->ssg_effect, &pmd->ssg_effect_bank, &pmd->chip);
     MUST(PmdEffect_Init(
         &pmd->effect, effects, allocator, &pmd->chip,
         board == PMD_BOARD_26 ? 2 : 5));

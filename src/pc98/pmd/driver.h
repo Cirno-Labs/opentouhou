@@ -2,11 +2,11 @@
 
 #include "pc98/opna.h"
 #include "pc98/pmd/data.h"
-#include "pc98/pmd/drums.h"
 #include "pc98/pmd/effect.h"
 #include "pc98/pmd/fm.h"
 #include "pc98/pmd/rhythm.h"
 #include "pc98/pmd/ssg.h"
+#include "pc98/pmd/ssg_effect.h"
 #include "pc98/pmd/types.h"
 
 // Combines PMD's FM, SSG, rhythm and effect parts over one chip into the
@@ -20,8 +20,8 @@ struct PMD {
     PMD_SSG ssg;
     PMD_CONTROL control;
     PMD_EFFECT_PLAYER effect;
-    SSG_EFFECTS drum;
-    SSG_EFFECT_BANK drum_bank;
+    PMD_SSG_EFFECTS ssg_effect;
+    PMD_SSG_EFFECT_BANK ssg_effect_bank;
     RESULT error;
     PMD_RHYTHM rhythm;
     uint16_t deferred_masks;

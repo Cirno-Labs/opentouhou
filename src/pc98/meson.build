@@ -14,7 +14,7 @@ pc98_lib = static_library(
   'pmd/sequence.c',
   'pmd/fm.c',
   'pmd/ssg.c',
-  'pmd/drums.c',
+  'pmd/ssg_effect.c',
   'pmd/rhythm.c',
   'pmd/part.c',
   'pmd/effect.c',
