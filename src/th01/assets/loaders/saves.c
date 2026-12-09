@@ -143,7 +143,7 @@ RESULT Saves_LoadHighScores(
         const bool native = Vfs_Exists(user_files, m_Files[difficulty]);
         READER reader;
         RESULT result = OK;
-        out->files[difficulty] =
+        out->file_states[difficulty] =
             native ? HIGH_SCORE_FILE_SAVED : HIGH_SCORE_FILE_UNSAVED;
         if (native) {
             result =
@@ -162,7 +162,7 @@ RESULT Saves_LoadHighScores(
         }
         if (!IS_OK(result)) {
             if (native) {
-                out->files[difficulty] = HIGH_SCORE_FILE_BROKEN;
+                out->file_states[difficulty] = HIGH_SCORE_FILE_BROKEN;
             }
             if (IS_OK(first_error)) {
                 first_error = result;
@@ -175,15 +175,14 @@ RESULT Saves_LoadHighScores(
 }
 
 RESULT Saves_SaveHighScores(
-    VFS *const user_files, HIGH_SCORES *const high_scores)
+    VFS *const user_files, const HIGH_SCORES *const high_scores)
 {
     RESULT first_error = OK;
     const int32_t count = HIGH_SCORE_LIST_COUNT;
     for (int32_t difficulty = 0; difficulty < count; difficulty++) {
-        if (high_scores->files[difficulty] != HIGH_SCORE_FILE_UNSAVED) {
+        if (high_scores->file_states[difficulty] != HIGH_SCORE_FILE_UNSAVED) {
             continue;
         }
-        high_scores->files[difficulty] = HIGH_SCORE_FILE_SAVED;
         WRITER buffer;
         Writer_OpenBuffer(&buffer, &g_HeapAllocator, nullptr);
         RESULT result = M_Write(&buffer, &high_scores->lists[difficulty]);

@@ -23,8 +23,8 @@ HIGH_SCORES *HighScores_Edit(void)
 
 void HighScores_QueueSave(const int32_t difficulty)
 {
-    if (m_HighScores.files[difficulty] != HIGH_SCORE_FILE_BROKEN) {
-        m_HighScores.files[difficulty] = HIGH_SCORE_FILE_UNSAVED;
+    if (m_HighScores.file_states[difficulty] != HIGH_SCORE_FILE_BROKEN) {
+        m_HighScores.file_states[difficulty] = HIGH_SCORE_FILE_UNSAVED;
     }
 }
 
@@ -37,5 +37,12 @@ void HighScores_SyncSession(void)
 
 RESULT HighScores_FlushSaves(void)
 {
-    return Saves_SaveHighScores(m_UserFiles, &m_HighScores);
+    const RESULT result = Saves_SaveHighScores(m_UserFiles, &m_HighScores);
+    for (int32_t difficulty = 0; difficulty < HIGH_SCORE_LIST_COUNT;
+         difficulty++) {
+        if (m_HighScores.file_states[difficulty] == HIGH_SCORE_FILE_UNSAVED) {
+            m_HighScores.file_states[difficulty] = HIGH_SCORE_FILE_SAVED;
+        }
+    }
+    return result;
 }
