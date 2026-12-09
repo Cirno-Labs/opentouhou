@@ -273,10 +273,10 @@ RESULT Pmd_Create(
         "Invalid PMD board");
     PMD *const pmd = Allocator_AllocZ(allocator, sizeof(*pmd));
     pmd->board = board;
-    PmdSequence_Create(pmd, allocator);
+    PmdSequence_Init(pmd, allocator);
     PmdRhythm_Init(&pmd->rhythm, &pmd->chip, &pmd->control);
     pmd->control.fade.stop_on_end = true;
-    PmdChip_Create(&pmd->chip, allocator, M_Timer, pmd);
+    PmdChip_Init(&pmd->chip, allocator, M_Timer, pmd);
     PmdFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
     PmdSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
     if (board != PMD_BOARD_26) {
