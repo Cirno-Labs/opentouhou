@@ -113,7 +113,7 @@ uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 void Input_DisableBomb(int16_t frames);
 
 // Sets the bomb window at its edge, so the next double tap counts afresh.
-void Input_OpenBombWindow(void);
+void Input_ResetBombWindow(void);
 
 // Latches a key press (none if nullptr) or bound confirmation for the
 // opening, ignoring modifiers. Misses taps that begin and end between polls.

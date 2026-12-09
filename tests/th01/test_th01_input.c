@@ -14,7 +14,7 @@ static INPUT_BINDING M_Binding(const char *const name)
 // Presses shot, then strike, once each in a fresh bomb window.
 static void M_PressEachOnce(void)
 {
-    Input_OpenBombWindow();
+    Input_ResetBombWindow();
     Input_SenseGame(&(INPUT_SAMPLE) { .shot = true }, false);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);
     Input_SenseGame(&(INPUT_SAMPLE) { .strike = true }, false);
@@ -127,7 +127,7 @@ TEST(changing_an_alias_reasserts_a_consumed_direction)
 TEST(bomb_needs_two_presses_of_both_buttons)
 {
     Input_Clear();
-    Input_OpenBombWindow();
+    Input_ResetBombWindow();
     M_DoubleTapPair();
     CHECK(g_Input->bomb);
     CHECK_EQ_INT(g_Input->shot_presses, 0);
@@ -177,7 +177,7 @@ TEST(bomb_window_boundary_and_simultaneous_order_match)
     CHECK_EQ_INT(g_Input->strike_presses, 1);
     CHECK_EQ_INT(g_Input->bomb_frame, 0);
     Input_Clear();
-    Input_OpenBombWindow();
+    Input_ResetBombWindow();
     for (int32_t i = 0; i < 5; i++) {
         Input_SenseGame(&(INPUT_SAMPLE) { .shot = true }, false);
         Input_SenseGame(&(INPUT_SAMPLE) {}, false);
