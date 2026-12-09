@@ -1,16 +1,45 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
+#include "tests/th04/th04_session.h"
 #include "th04/audio.h"
 #include "th04/display/video.h"
+#include "th04/high_scores.h"
+#include "th04/input.h"
+#include "th04/scenes/main_menu.h"
 #include "th04/scenes/title.h"
+#include "th04/session.h"
+#include "th04/settings.h"
 #include "th04/wait.h"
 
+#include "core/base/arena.h"
 #include "pc98/zun/palette.h"
+
+static HIGH_SCORES m_Scores;
+
+const HIGH_SCORES *const g_HighScores = &m_Scores;
 
 static unsigned m_Stops;
 static unsigned m_Loads;
 static unsigned m_Starts;
 static unsigned m_Edge;
 static bool m_FailSong;
+static unsigned m_Scans;
+static ARENA m_Arena;
+
+void HighScores_ReadClearData(void)
+{
+    m_Scans++;
+}
+
+RESULT Audio_Configure(const SETTINGS *const settings)
+{
+    return OK;
+}
+
+void Audio_ForceEffect(const AUDIO_EFFECT id)
+{
+}
 
 void Audio_StopSong(void)
 {
@@ -39,14 +68,29 @@ void Audio_StartSong(void)
     m_Starts++;
 }
 
-static void M_Load(TITLE_ASSETS *const assets)
+static void M_Bank(
+    SPRITE_BANK *const bank, const uint16_t width, const uint16_t count,
+    const CDG_LAYOUT layout)
+{
+    bank->width = width;
+    bank->height = 16;
+    bank->count = count;
+    bank->layout = layout;
+    const size_t size = (size_t)width * 16 * count;
+    SPRITE_PIXEL *const pixels =
+        Arena_AllocArrZ(&m_Arena, size, sizeof(*pixels));
+    bank->pixels = pixels;
+}
+
+static void M_Load(TITLE_ASSETS *const assets, const uint8_t demo)
 {
     memset(assets, 0, sizeof(*assets));
+    Arena_Create(&m_Arena, "title fixture", 2 * 1024 * 1024);
     for (size_t cel = 0; cel < 6; cel++) {
         PI_IMAGE *const slide = &assets->slides[cel];
         slide->width = 640;
         slide->height = 108;
-        uint8_t *const pixels = Mem_Alloc(640 * 108);
+        uint8_t *const pixels = Arena_Alloc(&m_Arena, 640 * 108);
         memset(pixels, cel + 1, 640 * 108);
         slide->pixels = pixels;
         for (size_t color = 0; color < 16; color++) {
@@ -60,7 +104,7 @@ static void M_Load(TITLE_ASSETS *const assets)
     }
     assets->background.width = 640;
     assets->background.height = 400;
-    uint8_t *const background = Mem_Alloc(VIDEO_VISIBLE_SIZE);
+    uint8_t *const background = Arena_Alloc(&m_Arena, VIDEO_VISIBLE_SIZE);
     for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i++) {
         background[i] = i % 16;
     }
@@ -73,38 +117,60 @@ static void M_Load(TITLE_ASSETS *const assets)
             255,
         };
     }
-    m_Stops = m_Loads = m_Starts = m_Edge = 0;
+    memset(&fake_Assets, 0, sizeof(fake_Assets));
+    MAIN_MENU_ASSETS *const menu = &fake_Assets.opening.menu;
+    M_Bank(&menu->numerals, 96, 10, CDG_ALPHA);
+    M_Bank(&menu->labels, 96, 25, CDG_ALPHA);
+    M_Bank(&menu->cursors, 32, 2, CDG_ALPHA_COLORS);
+    fake_Assets.opening.title = *assets;
+    memset(&fake_Scene, 0, sizeof(fake_Scene));
+    memset(&m_Scores, 0, sizeof(m_Scores));
+    m_Stops = m_Loads = m_Starts = m_Edge = m_Scans = 0;
     m_FailSong = false;
+    Session_Init(g_Settings);
+    TestSession_Edit()->demo = demo;
+    Input_Clear();
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
+    Menu_Init(&g_MainMenu);
     Wait_BeginApplication();
     Wait_BeginProgram();
+    CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));
 }
 
-static void M_End(TITLE_ASSETS *const assets)
+static void M_End(void)
 {
-    Title_End();
-    Title_End();
+    g_SceneTitle.end(SCENE_NONE);
+    g_SceneTitle.end(SCENE_NONE);
     Video_Shutdown();
-    for (size_t i = 0; i < 6; i++) {
-        Mem_Free(assets->slides[i].pixels);
-    }
-    Mem_Free(assets->background.pixels);
+    Arena_Free(&m_Arena);
 }
 
+// Runs one update without input; returns whether the main menu is open.
 static bool M_Update(void)
 {
-    bool complete = true;
-    CHECK(Result_Ignore(Title_Update(&complete)));
-    return complete;
+    const INPUT_SAMPLE sample = {};
+    Input_Store(&sample);
+    g_SceneTitle.update();
+    CHECK_EQ_INT(fake_Scene.notifies, 0);
+    return m_Scans == 1;
+}
+
+// Runs one update; returns whether the title shut the program down.
+static bool M_Failed(void)
+{
+    const INPUT_SAMPLE sample = {};
+    Input_Store(&sample);
+    fake_Scene.notifies = 0;
+    g_SceneTitle.update();
+    return fake_Scene.notifies == 1 && fake_Scene.event == SCENE_EVENT_SHUTDOWN;
 }
 
 TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
 {
     for (unsigned demo = 0; demo < 2; demo++) {
         TITLE_ASSETS assets;
-        M_Load(&assets);
-        Title_Begin(&assets, demo != 0);
+        M_Load(&assets, (uint8_t)demo);
         CHECK_EQ_INT(m_Stops, demo == 0 ? 1 : 0);
         CHECK_EQ_INT(g_Video->drawing_page, 0);
         CHECK_EQ_INT(g_Palette->tone, 0);
@@ -131,16 +197,13 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
                 CHECK_EQ_INT(m_Loads, demo == 0 ? 1 : 0);
                 CHECK_EQ_INT(m_Starts, m_Loads);
                 CHECK_EQ_INT(g_Palette->tone, 100);
-                CHECK(
-                    memcmp(
-                        g_Video->pages[0], assets.background.pixels,
-                        VIDEO_VISIBLE_SIZE)
-                    == 0);
-                CHECK(
-                    memcmp(
-                        g_Video->pages[1], assets.background.pixels,
-                        VIDEO_VISIBLE_SIZE)
-                    == 0);
+                const uint8_t *const background = assets.background.pixels;
+                const bool menu = m_Edge == 175;
+                const int first =
+                    memcmp(g_Video->pages[0], background, VIDEO_VISIBLE_SIZE);
+                const int second =
+                    memcmp(g_Video->pages[1], background, VIDEO_VISIBLE_SIZE);
+                CHECK(menu || (first == 0 && second == 0));
                 CHECK_EQ_INT(g_Video->visible_page, 0);
                 CHECK_EQ_INT(g_Video->drawing_page, 0);
                 if (m_Edge < 112) {
@@ -173,36 +236,32 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
             CHECK(memcmp(&before, g_Palette, sizeof(before)) == 0);
             CHECK_EQ_INT(g_WaitVSync->count1, count);
         }
-        M_End(&assets);
+        CHECK_EQ_INT(m_Scans, 1);
+        M_End();
     }
 }
 
-TEST(failed_title_song_load_stops_before_background_and_needs_end)
+TEST(failed_title_song_load_stops_before_background_and_shuts_down)
 {
     TITLE_ASSETS assets;
-    M_Load(&assets);
-    Title_Begin(&assets, false);
+    M_Load(&assets, 0);
     m_FailSong = true;
     for (m_Edge = 1; m_Edge < 97; m_Edge++) {
         Wait_VSync();
         CHECK(!M_Update());
     }
     Wait_VSync();
-    bool complete = true;
-    CHECK(!Result_Ignore(Title_Update(&complete)));
-    CHECK(!complete);
+    CHECK(M_Failed());
     CHECK_EQ_INT(m_Loads, 1);
     CHECK_EQ_INT(m_Starts, 0);
     CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(g_Video->pages[0][38 * 640], 6);
     CHECK_EQ_INT(g_Video->pages[1][38 * 640], 5);
-    CHECK(!Result_Ignore(Title_Update(&complete)));
-    CHECK(!complete);
+    CHECK(M_Failed());
     CHECK_EQ_INT(m_Loads, 1);
-    Title_End();
-    m_Edge = 0;
-    m_Loads = 0;
-    Title_Begin(&assets, true);
+    CHECK_EQ_INT(m_Scans, 0);
+    M_End();
+    M_Load(&assets, 1);
     CHECK(!M_Update());
-    M_End(&assets);
+    M_End();
 }

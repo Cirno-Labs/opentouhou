@@ -2,288 +2,94 @@
 
 #include "th04/assets/state.h"
 #include "th04/audio.h"
-#include "th04/display/fade.h"
 #include "th04/display/text.h"
 #include "th04/high_scores.h"
 #include "th04/input.h"
 #include "th04/scene.h"
 #include "th04/scenes/ending.h"
-#include "th04/scenes/main_menu.h"
 #include "th04/scenes/music_room.h"
-#include "th04/scenes/title.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
-#include "pc98/zun/math16.h"
-#include "pc98/zun/palette.h"
 
 #include <string.h>
 
-typedef enum {
-    OPENING_SETUP,
-    OPENING_LOGO,
-    OPENING_TITLE,
-    OPENING_MENU,
-    OPENING_WAIT,
-    OPENING_FOREIGN,
-    OPENING_DEMO_FADE,
-    OPENING_DEMO_HANDOFF,
-    OPENING_EXIT,
-    OPENING_FAILED,
-} OPENING_PHASE;
-
 static struct {
-    const OPENING_ASSETS *assets;
-    WAIT wait;
-    FADE demo_fade;
-    OPENING_PHASE phase;
-    SCENE foreign; // the scene the menu opened over the opening
-    int16_t idle;
+    bool begun;
     bool audio_started;
-    bool quit;
+    bool failed;
 } m_Opening;
-
-static void M_Title(void)
-{
-    m_Opening.phase = OPENING_TITLE;
-    Title_Begin(&m_Opening.assets->title, g_Session->demo != 0);
-}
 
 static RESULT M_StartSound(void)
 {
     MUST(Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options));
     m_Opening.audio_started = true;
     if (!g_Session->logo_shown) {
-        m_Opening.phase = OPENING_LOGO;
         Scene_Notify(SCENE_EVENT_OPEN_LOGO);
     } else {
-        M_Title();
+        Scene_Notify(SCENE_EVENT_OPEN_TITLE);
     }
     return OK;
 }
 
-static void M_ActivateBank(const BFNT *const bank)
+static RESULT M_Begin(const SCENE from)
 {
-    if (bank->has_palette) {
-        Palette_Import(bank->palette);
+    Input_Clear();
+    if (from != SCENE_NONE) {
+        Ending_ReturnToOpening(from);
     }
-}
-
-static RESULT M_Menu(void)
-{
-    MAIN_MENU_EVENTS events;
-    const RESULT result = MainMenu_Update(g_Input->actions, &events);
-    Settings_Set(&g_Session->options);
-    MUST(result);
-    if (events.action != MAIN_MENU_NONE) {
-        m_Opening.phase = OPENING_FOREIGN;
-        switch (events.action) {
-        case MAIN_MENU_GAME:
-        case MAIN_MENU_EXTRA:
-            Session_PrepareSelection(events.action == MAIN_MENU_EXTRA);
-            m_Opening.foreign = SCENE_SELECT;
-            Scene_Notify(SCENE_EVENT_OPEN_SELECT);
-            break;
-        case MAIN_MENU_SCORES:
-            m_Opening.foreign = SCENE_HIGH_SCORES;
-            Scene_Notify(SCENE_EVENT_OPEN_HIGH_SCORES);
-            break;
-        case MAIN_MENU_MUSIC:
-            m_Opening.foreign = SCENE_MUSIC_ROOM;
-            Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
-            break;
-        case MAIN_MENU_NONE:
-            break;
-        }
-        // A scene that closes at once leaves the opening on top again.
-        if (!Scene_IsOpen(m_Opening.foreign)) {
-            MainMenu_Return(g_Input->actions);
-            return M_Menu();
-        }
-        return OK;
-    }
-    if (events.main_iteration && m_Opening.idle >= 640) {
-        Session_PrepareDemo();
-        Fade_Begin(&m_Opening.demo_fade, PALETTE_FADE_TO_BLACK, 1);
-        m_Opening.phase = OPENING_DEMO_FADE;
-        return OK;
-    }
-    m_Opening.idle =
-        g_Input->actions == 0 ? Math16_Wrap((int32_t)m_Opening.idle + 1) : 0;
-    Session_AdvanceMenuSeed();
-    m_Opening.quit = events.quit;
-    Wait_Delay(&m_Opening.wait, 1);
-    m_Opening.phase = OPENING_WAIT;
-    return OK;
-}
-
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
-{
-    while (true) {
-        switch (m_Opening.phase) {
-        case OPENING_SETUP:
-            if (Scene_IsOpen(SCENE_SETUP)) {
-                return OK;
-            }
-            MUST(M_StartSound());
-            break;
-        case OPENING_LOGO:
-            if (Scene_IsOpen(SCENE_LOGO)) {
-                return OK;
-            }
-            M_Title();
-            break;
-        case OPENING_TITLE: {
-            bool complete;
-            MUST(Title_Update(&complete));
-            if (!complete) {
-                return OK;
-            }
-            Title_End();
-            HighScores_ReadClearData();
-            M_ActivateBank(&m_Opening.assets->score_numerals);
-            M_ActivateBank(&m_Opening.assets->score_labels);
-            MainMenu_Begin(
-                &m_Opening.assets->menu, &m_Opening.assets->title.background,
-                g_HighScores->extra_unlocked != 0);
-            m_Opening.phase = OPENING_MENU;
-            break;
-        }
-        case OPENING_MENU:
-            Input_KeepSample(sample);
-            return M_Menu();
-        case OPENING_WAIT:
-            if (!Wait_Ready(&m_Opening.wait)) {
-                return OK;
-            }
-            if (m_Opening.quit) {
-                m_Opening.phase = OPENING_EXIT;
-            } else {
-                m_Opening.phase = OPENING_MENU;
-            }
-            break;
-        case OPENING_FOREIGN:
-            if (Scene_IsOpen(m_Opening.foreign)) {
-                return OK;
-            }
-            MainMenu_Return(g_Input->actions);
-            return M_Menu();
-        case OPENING_DEMO_FADE:
-            if (Fade_Update(&m_Opening.demo_fade)) {
-                m_Opening.phase = OPENING_DEMO_HANDOFF;
-                Scene_Notify(SCENE_EVENT_START);
-            }
-            return OK;
-        case OPENING_DEMO_HANDOFF:
-            return OK;
-        case OPENING_EXIT:
-            Scene_Notify(SCENE_EVENT_SHUTDOWN);
-            return OK;
-        case OPENING_FAILED:
-            ASSERT(false);
-        }
-    }
-}
-
-// Starts OP's score process and text binding. Starts sound after setup.
-// Borrows assets until End.
-// Requires initialized application audio, scores, video and text RAM.
-static RESULT M_Begin(const OPENING_ASSETS *const assets)
-{
-    const SESSION *const session = g_Session;
-    ASSERT(m_Opening.assets == nullptr && session->program == PROGRAM_OPENING);
-    ASSERT(
-        session->options.setup_complete
-        || assets->setup.picture.pixels != nullptr);
-    ASSERT(session->logo_shown || assets->logo.picture.pixels != nullptr);
+    ASSERT(!m_Opening.begun && g_Session->program == PROGRAM_OPENING);
+    const OPENING_ASSETS *const assets = &g_Assets->opening;
     memset(&m_Opening, 0, sizeof(m_Opening));
-    m_Opening.assets = assets;
+    m_Opening.begun = true;
     HighScores_BeginProcess(PROGRAM_OPENING);
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font, assets->gaiji);
-    if (!session->options.setup_complete) {
-        m_Opening.phase = OPENING_SETUP;
+    if (!g_Session->options.setup_complete) {
         Scene_Notify(SCENE_EVENT_OPEN_SETUP);
     } else {
         const RESULT result = M_StartSound();
         if (!IS_OK(result)) {
-            m_Opening.phase = OPENING_FAILED;
+            m_Opening.failed = true;
             return result;
         }
     }
+    MusicRoom_BeginProcess();
     return OK;
 }
 
-// Drains ready work at the last serviced sound/VSync time. Samples only at
-// original input requests. Holds while a scene is pushed over it, and
-// resumes the menu on the shared latch that scene left, without another
-// reset or sample.
-// Replaces OP with a demo without a suffix; quits after its last wait.
-// Requires End after failure. Loads no assets; score recreation may write
-// the user score file through HighScores.
-static RESULT M_Step(const INPUT_SAMPLE *const sample)
+static void M_Update(void)
 {
-    ASSERT(m_Opening.assets != nullptr);
-    FAIL_IF(
-        m_Opening.phase == OPENING_FAILED,
-        "Opening requires End after failure");
-    const RESULT result = M_Update(sample);
-    if (!IS_OK(result)) {
-        m_Opening.phase = OPENING_FAILED;
+    if (!m_Opening.failed && !m_Opening.audio_started) {
+        m_Opening.failed = !Result_Log(M_StartSound(), LOG_LEVEL_ERROR);
+    } else if (!m_Opening.failed) {
+        Scene_Notify(SCENE_EVENT_OPEN_TITLE);
     }
-    return result;
+    if (m_Opening.failed) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    }
 }
 
-// Ends owned processes and text bindings before the parent releases assets.
-// Leaves session program changes to the parent.
-static void M_End(void)
+static void M_End(const SCENE next)
 {
-    if (m_Opening.assets != nullptr) {
+    MusicRoom_EndProcess();
+    if (next == SCENE_GAMEPLAY && !g_Session->demo_prepared) {
+        Audio_FadeSong(10);
+    }
+    if (m_Opening.begun) {
         Text_SetFont(nullptr, nullptr);
-        Title_End();
-        MainMenu_End();
         if (m_Opening.audio_started) {
             Audio_EndProcess();
         }
         HighScores_EndProcess();
         memset(&m_Opening, 0, sizeof(m_Opening));
     }
-}
-
-static void M_SceneUpdate(void)
-{
-    if (!Result_Log(M_Step(g_InputSample), LOG_LEVEL_ERROR)) {
-        Scene_Notify(SCENE_EVENT_SHUTDOWN);
-    }
-}
-
-static RESULT M_SceneBegin(const SCENE from)
-{
-    Input_Clear();
-    if (from != SCENE_NONE) {
-        Ending_ReturnToOpening(from);
-    }
-    MUST(M_Begin(&g_Assets->opening));
-    MusicRoom_BeginProcess();
-    if (from != SCENE_NONE) {
-        M_SceneUpdate();
-    }
-    return OK;
-}
-
-static void M_SceneEnd(const SCENE next)
-{
-    MusicRoom_EndProcess();
-    if (next == SCENE_GAMEPLAY && !g_Session->demo_prepared) {
-        Audio_FadeSong(10);
-    }
-    M_End();
     Wait_EndProgram();
 }
 
 const SCENE_STRATEGY g_SceneOpening = {
-    .begin = M_SceneBegin,
-    .update = M_SceneUpdate,
-    .end = M_SceneEnd,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
 };

@@ -15,6 +15,7 @@
 #include "th04/scenes/main_menu.h"
 #include "th04/scenes/opening.h"
 #include "th04/scenes/setup.h"
+#include "th04/scenes/title.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -39,6 +40,8 @@ static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
         return &g_SceneSetup;
     case SCENE_LOGO:
         return &g_SceneLogo;
+    case SCENE_TITLE:
+        return &g_SceneTitle;
     default:
         return nullptr;
     }
@@ -95,6 +98,9 @@ void Scene_Notify(const SCENE_EVENT event)
         break;
     case SCENE_EVENT_OPEN_LOGO:
         M_Push(SCENE_LOGO);
+        break;
+    case SCENE_EVENT_OPEN_TITLE:
+        M_Push(SCENE_TITLE);
         break;
     case SCENE_EVENT_DONE:
         M_Return();

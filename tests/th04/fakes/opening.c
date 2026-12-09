@@ -13,6 +13,7 @@
 #include "th04/scene.h"
 #include "th04/scenes/ending.h"
 #include "th04/scenes/music_room.h"
+#include "th04/scenes/title.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -161,8 +162,9 @@ static void M_OpeningEnd(void)
 }
 
 // Runs the real one's process lifetimes around the fake, without the song
-// fade into MAIN.
-static void M_SceneUpdate(void)
+// fade into MAIN. The title stands in for OP's menu: it reports each
+// update as a step and takes the action the test set.
+static void M_TitleUpdate(void)
 {
     if (!Result_Log(M_OpeningUpdate(g_InputSample), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
@@ -177,10 +179,13 @@ static RESULT M_SceneBegin(const SCENE from)
     }
     MUST(M_OpeningBegin(nullptr));
     MusicRoom_BeginProcess();
-    if (from != SCENE_NONE) {
-        M_SceneUpdate();
-    }
+    Scene_Notify(SCENE_EVENT_OPEN_TITLE);
     return OK;
+}
+
+static void M_SceneUpdate(void)
+{
+    Scene_Notify(SCENE_EVENT_OPEN_TITLE);
 }
 
 static void M_SceneEnd(const SCENE next)
@@ -194,4 +199,19 @@ const SCENE_STRATEGY g_SceneOpening = {
     .begin = M_SceneBegin,
     .update = M_SceneUpdate,
     .end = M_SceneEnd,
+};
+
+static RESULT M_TitleBegin(const SCENE from)
+{
+    return OK;
+}
+
+static void M_TitleEnd(const SCENE next)
+{
+}
+
+const SCENE_STRATEGY g_SceneTitle = {
+    .begin = M_TitleBegin,
+    .update = M_TitleUpdate,
+    .end = M_TitleEnd,
 };
