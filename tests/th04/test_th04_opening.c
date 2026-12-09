@@ -13,6 +13,7 @@
 #include "th04/scenes/ending.h"
 #include "th04/scenes/main_menu.h"
 #include "th04/scenes/opening.h"
+#include "th04/scenes/setup.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -22,34 +23,88 @@
 
 static OPENING_EVENTS m_Events;
 static SESSION *m_Session;
-static SCENE m_Top = SCENE_OPENING;
+// The open scenes, bottom first, as the driver keeps them.
+static SCENE m_Stack[3] = { SCENE_OPENING };
+static int32_t m_Depth = 1;
+
+// Returns the strategy of a scene this test runs, nullptr for the
+// screens it only opens.
+static const SCENE_STRATEGY *M_Strategy(const SCENE scene)
+{
+    switch (scene) {
+    case SCENE_OPENING:
+        return &g_SceneOpening;
+    case SCENE_SETUP:
+        return &g_SceneSetup;
+    default:
+        return nullptr;
+    }
+}
 
 bool Scene_IsOpen(const SCENE scene)
 {
-    return scene == SCENE_OPENING || scene == m_Top;
+    for (int32_t i = 0; i < m_Depth; i++) {
+        if (m_Stack[i] == scene) {
+            return true;
+        }
+    }
+    return false;
 }
 
-// Closes the scene that the opening pushed.
+static void M_Push(const SCENE scene)
+{
+    CHECK(m_Depth < 3);
+    const SCENE from = m_Stack[m_Depth - 1];
+    m_Stack[m_Depth++] = scene;
+    const SCENE_STRATEGY *const strategy = M_Strategy(scene);
+    if (strategy != nullptr) {
+        CHECK(Result_Ignore(strategy->begin(from)));
+    }
+}
+
+// Closes the top scene.
 static void M_Return(void)
 {
-    m_Top = SCENE_OPENING;
+    CHECK(m_Depth > 1);
+    const SCENE_STRATEGY *const strategy = M_Strategy(m_Stack[--m_Depth]);
+    if (strategy != nullptr) {
+        strategy->end(SCENE_NONE);
+    }
+}
+
+// Ends every open scene, top first, for next.
+static void M_Switch(const SCENE next)
+{
+    while (m_Depth > 1) {
+        const SCENE_STRATEGY *const strategy = M_Strategy(m_Stack[--m_Depth]);
+        if (strategy != nullptr) {
+            strategy->end(next);
+        }
+    }
+    g_SceneOpening.end(next);
 }
 
 void Scene_Notify(const SCENE_EVENT event)
 {
     switch (event) {
+    case SCENE_EVENT_OPEN_SETUP:
+        M_Push(SCENE_SETUP);
+        break;
+    case SCENE_EVENT_DONE:
+        M_Return();
+        break;
     case SCENE_EVENT_OPEN_SELECT:
         m_Events.action =
             m_Session->stage == STAGE_EXTRA ? OPENING_EXTRA : OPENING_GAME;
-        m_Top = SCENE_SELECT;
+        M_Push(SCENE_SELECT);
         break;
     case SCENE_EVENT_OPEN_HIGH_SCORES:
         m_Events.action = OPENING_SCORES;
-        m_Top = SCENE_HIGH_SCORES;
+        M_Push(SCENE_HIGH_SCORES);
         break;
     case SCENE_EVENT_OPEN_MUSIC_ROOM:
         m_Events.action = OPENING_MUSIC;
-        m_Top = SCENE_MUSIC_ROOM;
+        M_Push(SCENE_MUSIC_ROOM);
         break;
     case SCENE_EVENT_START:
         m_Events.action = OPENING_DEMO;
@@ -225,7 +280,7 @@ static void M_Init(
 {
     memset(f, 0, sizeof(*f));
     m_Session = TestSession_Edit();
-    m_Top = SCENE_OPENING;
+    m_Depth = 1;
     f->saved = *g_Settings;
     Arena_Create(&f->arena, "authored opening fixture", 2 * 1024 * 1024);
     f->assets = Arena_AllocZ(&f->arena, sizeof(*f->assets));
@@ -297,7 +352,7 @@ static void M_Init(
 
 static void M_End(FIXTURE *const f)
 {
-    g_SceneOpening.end(SCENE_NONE);
+    M_Switch(SCENE_NONE);
     g_SceneOpening.end(SCENE_NONE);
     Arena_Free(&f->arena);
     Text_ShutdownRam();
@@ -317,15 +372,25 @@ static INPUT_SAMPLE M_Sample(const uint16_t keys)
     };
 }
 
-// Runs one update of the scene with keys. A failure shuts the program
-// down, as quitting does.
+// Runs one update of the top scene with keys, and again while the top
+// scene changes to one this test runs, as the program drains. A failure
+// shuts the program down, as quitting does.
 static OPENING_EVENTS M_Update(const uint16_t keys)
 {
     const INPUT_SAMPLE sample = M_Sample(keys);
     memset(&m_Events, 0, sizeof(m_Events));
     Input_Store(&sample);
-    g_SceneOpening.update();
-    return m_Events;
+    while (true) {
+        const SCENE top = m_Stack[m_Depth - 1];
+        const SCENE_STRATEGY *const strategy = M_Strategy(top);
+        if (strategy == nullptr) {
+            return m_Events;
+        }
+        strategy->update();
+        if (m_Stack[m_Depth - 1] == top) {
+            return m_Events;
+        }
+    }
 }
 
 static OPENING_EVENTS M_Tick(FIXTURE *const f, const uint16_t keys)
@@ -386,7 +451,7 @@ TEST(title_to_menu_retains_raw_ranking_palette_without_publishing_it)
         uint8_t *const text = Mem_Alloc(VIDEO_VISIBLE_SIZE);
         Text_Scanout(text, VIDEO_WIDTH);
         CHECK_EQ_INT(text[0], 8);
-        g_SceneOpening.end(SCENE_NONE);
+        M_Switch(SCENE_NONE);
         Text_Scanout(text, VIDEO_WIDTH);
         CHECK_EQ_INT(text[0], 0);
         CHECK_EQ_INT(m_AudioEnds, 1);
@@ -488,7 +553,7 @@ TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
     CHECK_EQ_INT(M_Update(0).action, OPENING_NONE);
     CHECK_EQ_INT(m_AudioEnds, 0);
     Session_BeginDemo();
-    g_SceneOpening.end(SCENE_GAMEPLAY);
+    M_Switch(SCENE_GAMEPLAY);
     CHECK_EQ_INT(f.session->program, PROGRAM_MAIN);
     M_End(&f);
 }
@@ -602,7 +667,7 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
         CHECK(!g_Input->focus);
         m_Fade = 0;
         TestSession_Edit()->demo_prepared = variant == 1;
-        g_SceneOpening.end(nexts[variant]);
+        M_Switch(nexts[variant]);
         CHECK_EQ_INT(m_Fade, variant == 0 ? 10 : 0);
     }
     M_End(&f);
