@@ -8,7 +8,7 @@
 #include "th04/display/video.h"
 #include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/scenes/main_menu.h"
+#include "th04/main_menu.h"
 #include "th04/session.h"
 #include "th04/settings.h"
 #include "th04/wait.h"
