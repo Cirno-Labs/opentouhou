@@ -73,7 +73,7 @@ static RESULT M_Program(
     return OK;
 }
 
-static RESULT M_Note(
+static RESULT M_StartNote(
     PMD_FM *const fm, PMD_PART *const channel, const uint8_t note,
     const uint8_t duration, const bool slur, const bool glide,
     const uint8_t target, const bool next_tie, const uint8_t timer_delta)
@@ -93,7 +93,7 @@ static RESULT M_Note(
     return OK;
 }
 
-static void M_Advance(
+static void M_AdvanceChannel(
     PMD_FM *const fm, PMD_PART *const channel, const uint8_t timer_delta)
 {
     const uint8_t changed =
@@ -106,7 +106,7 @@ static void M_Advance(
     }
 }
 
-static RESULT M_Command(
+static RESULT M_RunChannelCommand(
     PMD_FM *const fm, PMD_PART *const channel, const PMD_SONG *const song,
     const uint8_t part, const uint8_t mask, const uint8_t opcode,
     const uint8_t *const p)
@@ -220,10 +220,11 @@ static RESULT M_Restore(
     return OK;
 }
 
-void PmdFm_Init(
-    PMD_FM *const fm, PMD_CONTROL *const control, PMD_CHIP *const chip,
+static void M_Init(
+    void *const parts, PMD_CONTROL *const control, PMD_CHIP *const chip,
     const PMD_BOARD board)
 {
+    PMD_FM *const fm = parts;
     memset(fm, 0, sizeof(*fm));
     fm->board = board;
     fm->channel_count = PmdBoard_GetLayout(board)->fm_voice_count;
@@ -234,8 +235,9 @@ void PmdFm_Init(
     }
 }
 
-void PmdFm_Stop(PMD_FM *const fm)
+static void M_Stop(void *const parts)
 {
+    PMD_FM *const fm = parts;
     const uint8_t count = fm->channel_count - (fm->effect_active ? 1 : 0);
     for (uint8_t first = 0; first < count; first += 3) {
         for (uint8_t slot = 0; slot < 4; slot++) {
@@ -252,8 +254,9 @@ void PmdFm_Stop(PMD_FM *const fm)
     }
 }
 
-void PmdFm_Reset(PMD_FM *const fm)
+static void M_Reset(void *const parts)
 {
+    PMD_FM *const fm = parts;
     memset(fm->channels, 0, sizeof(fm->channels));
     fm->control->volume_push = 0;
     fm->volume_down = PmdBoard_GetLayout(fm->board)->volume_down;
@@ -274,10 +277,11 @@ void PmdFm_Reset(PMD_FM *const fm)
     }
 }
 
-void PmdFm_Begin(
-    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
+static void M_Begin(
+    void *const parts, const uint8_t index, const uint8_t mask,
     const uint8_t remaining)
 {
+    PMD_FM *const fm = parts;
     if (index >= fm->channel_count) {
         return;
     }
@@ -296,23 +300,25 @@ void PmdFm_Begin(
     }
 }
 
-void PmdFm_Advance(
-    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
+static void M_Advance(
+    void *const parts, const uint8_t index, const uint8_t mask,
     const uint8_t timer_delta)
 {
+    PMD_FM *const fm = parts;
     if (index < fm->channel_count) {
         PMD_PART *const channel = &fm->channels[index];
         if (mask == 0 && M_Ready(channel, index) && !channel->new_note) {
-            M_Advance(fm, channel, timer_delta);
+            M_AdvanceChannel(fm, channel, timer_delta);
         }
     }
 }
 
-RESULT PmdFm_PlayNote(
-    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
+static RESULT M_PlayNote(
+    void *const parts, const uint8_t index, const uint8_t mask,
     const uint8_t note, const uint8_t duration, const bool slur,
     const bool next_tie, const uint8_t timer_delta)
 {
+    PMD_FM *const fm = parts;
     if (index >= fm->channel_count) {
         fm->control->tied = false;
         fm->control->volume_push = 0;
@@ -320,7 +326,7 @@ RESULT PmdFm_PlayNote(
     }
     PMD_PART *const channel = &fm->channels[index];
     if (mask == 0 && M_Ready(channel, index)) {
-        return M_Note(
+        return M_StartNote(
             fm, channel, note, duration, slur, false, 0, next_tie, timer_delta);
     }
     channel->pitch.frequency = 0;
@@ -335,17 +341,18 @@ RESULT PmdFm_PlayNote(
     return OK;
 }
 
-RESULT PmdFm_Glide(
-    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
+static RESULT M_Glide(
+    void *const parts, const uint8_t index, const uint8_t mask,
     const uint8_t note, const uint8_t target, const uint8_t duration,
     const bool slur, const bool next_tie, const uint8_t timer_delta)
 {
+    PMD_FM *const fm = parts;
     if (index >= fm->channel_count) {
         return OK;
     }
     PMD_PART *const channel = &fm->channels[index];
     if (mask == 0 && M_Ready(channel, index)) {
-        MUST(M_Note(
+        MUST(M_StartNote(
             fm, channel, note, duration, slur, true, target, next_tie,
             timer_delta));
     }
@@ -355,17 +362,19 @@ RESULT PmdFm_Glide(
     return OK;
 }
 
-void PmdFm_End(PMD_FM *const fm, const uint8_t index)
+static void M_End(void *const parts, const uint8_t index)
 {
+    PMD_FM *const fm = parts;
     if (index < fm->channel_count) {
         fm->channels[index].pitch.note = 255;
     }
 }
 
-RESULT PmdFm_RunCommand(
-    PMD_FM *const fm, const uint8_t index, const uint8_t mask,
+static RESULT M_RunCommand(
+    void *const parts, const uint8_t index, const uint8_t mask,
     const PMD_SONG *const song, const uint8_t opcode, const uint8_t *const p)
 {
+    PMD_FM *const fm = parts;
     if (opcode == 0xc0 && p[0] >= 254) {
         if (p[0] == 255) {
             fm->volume_down = p[1];
@@ -384,7 +393,7 @@ RESULT PmdFm_RunCommand(
         return OK;
     }
     PMD_PART *const channel = &fm->channels[index];
-    MUST(M_Command(fm, channel, song, index, mask, opcode, p));
+    MUST(M_RunChannelCommand(fm, channel, song, index, mask, opcode, p));
     if (!M_Ready(channel, index) && channel->fm.key_slots != 0) {
         PmdRegisters_Silence(&channel->fm, fm->chip);
     }
@@ -397,3 +406,15 @@ RESULT PmdFm_Restore(
 {
     return M_Restore(fm, song, work, work_size, fm->channel_count - 1);
 }
+
+const PMD_PART_KIND g_PmdFmPart = {
+    .init = M_Init,
+    .reset = M_Reset,
+    .stop = M_Stop,
+    .begin = M_Begin,
+    .advance = M_Advance,
+    .play_note = M_PlayNote,
+    .glide = M_Glide,
+    .end = M_End,
+    .run_command = M_RunCommand,
+};

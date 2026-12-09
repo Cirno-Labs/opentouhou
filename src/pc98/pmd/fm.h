@@ -18,28 +18,11 @@ typedef struct {
     bool effect_active;
 } PMD_FM;
 
-void PmdFm_Init(
-    PMD_FM *fm, PMD_CONTROL *control, PMD_CHIP *chip, PMD_BOARD board);
-
-// Reset and stop leave the last FM voice to an active effect.
-// Reset retains shared RNG.
-void PmdFm_Reset(PMD_FM *fm);
-void PmdFm_Stop(PMD_FM *fm);
-
-void PmdFm_Begin(PMD_FM *fm, uint8_t part, uint8_t mask, uint8_t remaining);
-void PmdFm_Advance(PMD_FM *fm, uint8_t part, uint8_t mask, uint8_t timer_delta);
-RESULT PmdFm_PlayNote(
-    PMD_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
-    bool slur, bool next_tie, uint8_t timer_delta);
-RESULT PmdFm_Glide(
-    PMD_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t target,
-    uint8_t duration, bool slur, bool next_tie, uint8_t timer_delta);
-void PmdFm_End(PMD_FM *fm, uint8_t part);
-
-// FM3 slot voices remain silent stubs. Commands retain prior writes on error.
-RESULT PmdFm_RunCommand(
-    PMD_FM *fm, uint8_t part, uint8_t mask, const PMD_SONG *song,
-    uint8_t opcode, const uint8_t *parameters);
+// Drives FM parts 0-5, the FM3 extend parts 11-13 and every other part
+// outside SSG. Reset and stop leave the last FM voice to an active effect;
+// reset retains the shared RNG. FM3 slot voices remain silent stubs.
+// Commands retain prior writes on error.
+extern const PMD_PART_KIND g_PmdFmPart;
 
 // Restores the last physical FM voice without rekeying. Program zero can match
 // the bank terminator and read its parameters from retained resident work after

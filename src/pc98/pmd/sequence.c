@@ -11,6 +11,19 @@ static bool M_Fm(const uint8_t part)
     return part < 6 || part >= 11;
 }
 
+typedef struct {
+    const PMD_PART_KIND *kind;
+    void *parts;
+} M_PARTS;
+
+static M_PARTS M_GetParts(PMD *const pmd, const uint8_t index)
+{
+    if (index >= 6 && index <= 8) {
+        return (M_PARTS) { &g_PmdSsgPart, &pmd->ssg };
+    }
+    return (M_PARTS) { &g_PmdFmPart, &pmd->fm };
+}
+
 static uint8_t M_Byte(const PMD_SEQUENCE *const sequence, const uint16_t offset)
 {
     return sequence->work[(size_t)offset + 1];
@@ -143,6 +156,23 @@ static void M_CheckNote(PMD *const pmd, const uint8_t opcode)
     }
 }
 
+static RESULT M_RunPartCommand(
+    PMD *const pmd, const M_PARTS parts, const uint8_t index,
+    const uint8_t opcode, const uint8_t *const parameters, const bool glide,
+    const bool slur)
+{
+    const PMD_SEQUENCE *const sequence = &pmd->sequence;
+    const PMD_SEQUENCE_PART *const part = &sequence->parts[index];
+    if (glide) {
+        const bool next_tie = M_NextTie(sequence, part);
+        return parts.kind->glide(
+            parts.parts, index, part->mask, parameters[0], parameters[1],
+            parameters[2], slur, next_tie, pmd->timer_delta);
+    }
+    return parts.kind->run_command(
+        parts.parts, index, part->mask, sequence->song, opcode, parameters);
+}
+
 static void M_VoiceCommand(
     PMD *const pmd, const uint8_t index, const uint8_t opcode,
     const uint8_t *const parameters, const int count, const bool slur)
@@ -186,31 +216,20 @@ static void M_VoiceCommand(
             pmd, PmdRhythm_RunCommand(&pmd->rhythm, opcode, parameters));
         return;
     }
-    const bool ssg = index >= 6 && index <= 8;
+    const bool ssg = M_GetParts(pmd, index).kind == &g_PmdSsgPart;
     const bool attenuation = opcode == 0xc0;
     const bool ssg_attenuation =
         attenuation && (parameters[0] == 253 || parameters[0] == 252);
+    const bool glide = opcode == 0xda && count == 3;
     if ((!ssg && !ssg_attenuation) || (attenuation && parameters[0] >= 254)) {
-        if (opcode == 0xda && count == 3) {
-            result = PmdFm_Glide(
-                &pmd->fm, index, part->mask, parameters[0], parameters[1],
-                parameters[2], slur, M_NextTie(sequence, part),
-                pmd->timer_delta);
-        } else {
-            result = PmdFm_RunCommand(
-                &pmd->fm, index, part->mask, sequence->song, opcode,
-                parameters);
-        }
+        const M_PARTS fm = { &g_PmdFmPart, &pmd->fm };
+        result =
+            M_RunPartCommand(pmd, fm, index, opcode, parameters, glide, slur);
     }
     if (IS_OK(result) && (ssg || ssg_attenuation)) {
-        if (opcode == 0xda && count == 3) {
-            result = PmdSsg_Glide(
-                &pmd->ssg, index, part->mask, parameters[0], parameters[1],
-                parameters[2], slur, M_NextTie(sequence, part),
-                pmd->timer_delta);
-        } else {
-            PmdSsg_RunCommand(&pmd->ssg, index, part->mask, opcode, parameters);
-        }
+        const M_PARTS ssg_parts = { &g_PmdSsgPart, &pmd->ssg };
+        result = M_RunPartCommand(
+            pmd, ssg_parts, index, opcode, parameters, glide, slur);
     }
     M_LatchVoiceError(pmd, result);
 }
@@ -224,15 +243,11 @@ static void M_Note(
     }
     const PMD_SEQUENCE_PART *const part = &pmd->sequence.parts[index];
     const bool next_tie = M_NextTie(&pmd->sequence, part);
-    M_LatchVoiceError(
-        pmd,
-        index >= 6 && index <= 8
-            ? PmdSsg_PlayNote(
-                  &pmd->ssg, index, part->mask, note, duration, slur, next_tie,
-                  pmd->timer_delta)
-            : PmdFm_PlayNote(
-                  &pmd->fm, index, part->mask, note, duration, slur, next_tie,
-                  pmd->timer_delta));
+    const M_PARTS parts = M_GetParts(pmd, index);
+    const RESULT result = parts.kind->play_note(
+        parts.parts, index, part->mask, note, duration, slur, next_tie,
+        pmd->timer_delta);
+    M_LatchVoiceError(pmd, result);
 }
 
 static void M_Rhythm(PMD *const pmd, uint16_t mask)
@@ -272,22 +287,16 @@ static void M_Begin(PMD *const pmd, const uint8_t index)
             pmd->fm.channels[index].note.key_flags = 255;
         }
     }
-    if (index >= 6 && index <= 8) {
-        PmdSsg_Begin(&pmd->ssg, index, part->mask, part->remaining);
-    } else {
-        PmdFm_Begin(&pmd->fm, index, part->mask, part->remaining);
-    }
+    const M_PARTS parts = M_GetParts(pmd, index);
+    parts.kind->begin(parts.parts, index, part->mask, part->remaining);
 }
 
 static void M_Advance(PMD *const pmd, const uint8_t index)
 {
     if (!pmd->failed) {
         const PMD_SEQUENCE_PART *const part = &pmd->sequence.parts[index];
-        if (index >= 6 && index <= 8) {
-            PmdSsg_Advance(&pmd->ssg, index, part->mask, pmd->timer_delta);
-        } else {
-            PmdFm_Advance(&pmd->fm, index, part->mask, pmd->timer_delta);
-        }
+        const M_PARTS parts = M_GetParts(pmd, index);
+        parts.kind->advance(parts.parts, index, part->mask, pmd->timer_delta);
     }
     M_ApplyDeferredMask(pmd, index);
     pmd->dispatching = false;
@@ -466,11 +475,8 @@ static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
             part->position = offset;
             part->loop_check = 3;
             if (!pmd->failed) {
-                if (index >= 6 && index <= 8) {
-                    PmdSsg_End(&pmd->ssg, index);
-                } else {
-                    PmdFm_End(&pmd->fm, index);
-                }
+                const M_PARTS parts = M_GetParts(pmd, index);
+                parts.kind->end(parts.parts, index);
             }
             if (part->repeat_position == 0) {
                 return OK;
@@ -571,8 +577,8 @@ RESULT PmdSequence_Start(PMD *const pmd)
     pmd->control.fade.volume = pmd->control.fade.speed = 0;
     pmd->control.fade.pending_stop = false;
     if (!pmd->failed) {
-        PmdFm_Reset(&pmd->fm);
-        PmdSsg_Reset(&pmd->ssg);
+        g_PmdFmPart.reset(&pmd->fm);
+        g_PmdSsgPart.reset(&pmd->ssg);
         Pmd_StartPorts(pmd);
     }
     return OK;
