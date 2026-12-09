@@ -112,10 +112,10 @@ TEST(measured_effect_completions_advance_the_driver_before_playback)
     Audio_Begin(clocks, ARRAY_SIZE(clocks));
     Audio_ForceEffect(AUDIO_EFFECT_BOSS_HEAVY_HIT);
     Pmd_Render(sound.expected, nullptr, 480);
-    Pmd_Effect(sound.expected, 2);
+    CHECK(IS_OK(Pmd_PlayEffect(sound.expected, 2)));
     Audio_ForceEffect(AUDIO_EFFECT_BOMB_2);
     Pmd_Render(sound.expected, nullptr, 480);
-    Pmd_Effect(sound.expected, 16);
+    CHECK(IS_OK(Pmd_PlayEffect(sound.expected, 16)));
     TestSound_Check(&sound, -1);
     CHECK(!Audio_Failed());
     Audio_InitMusic(nullptr, nullptr, nullptr, false);

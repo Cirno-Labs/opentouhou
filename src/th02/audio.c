@@ -200,7 +200,7 @@ void Audio_LoadSong(const MUSIC_ID song)
         M_AdvanceKind(INPUT_TIME_LOAD);
         M_MuteFade(&m_Music.fade);
         m_Music.loaded = true;
-        Pmd_Load(m_AudioClock.pmd, m_Music.songs->songs[song]);
+        Pmd_SetSong(m_AudioClock.pmd, m_Music.songs->songs[song]);
     }
 }
 
@@ -256,7 +256,7 @@ uint16_t Audio_GetSongMeasure(void)
         return 0;
     }
     M_AdvanceKind(INPUT_TIME_MEASURE);
-    return Pmd_Measure(m_AudioClock.pmd);
+    return Pmd_GetMeasure(m_AudioClock.pmd);
 }
 
 bool Audio_IsMusicOn(void)
@@ -324,7 +324,10 @@ void Audio_UpdateEffects(void)
     }
     if (m_Frame == 0) {
         M_Effect(m_Pmd);
-        Pmd_Effect(m_Pmd, m_Playing);
+        const RESULT result = Pmd_PlayEffect(m_Pmd, m_Playing);
+        if (!IS_OK(result)) {
+            LOG_FATAL("PMD: %s", result.message);
+        }
     }
     m_Frame++;
     if (m_Rules.hold[m_Playing] < m_Frame) {

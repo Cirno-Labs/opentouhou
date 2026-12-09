@@ -103,7 +103,7 @@ static MDRV *M_Play(FIXTURE *const fixture)
         fixture->songs, 2, &fixture->effect_bank, 8, 8, &fixture->allocator,
         &mdrv)));
     Mdrv_Play(mdrv, 0);
-    Mdrv_Effect(mdrv, AUDIO_EFFECT_HIT);
+    Mdrv_PlayEffect(mdrv, AUDIO_EFFECT_HIT);
     return mdrv;
 }
 

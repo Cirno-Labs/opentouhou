@@ -181,7 +181,7 @@ TEST(an_ssg_track_can_attenuate_the_later_rhythm_part)
     for (uint8_t part = 0; part < PMD_TRACK_COUNT; part++) {
         song.tracks[part] = part == 6 ? 32 : part == 10 ? 64 : 26;
     }
-    Pmd_Load(&pmd, &song);
+    Pmd_SetSong(&pmd, &song);
     Pmd_Start(&pmd);
     m_Count = 0;
     CHECK(Result_Ignore(PmdSequence_Step(&pmd)));

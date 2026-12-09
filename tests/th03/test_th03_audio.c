@@ -34,7 +34,7 @@ static void M_Begin(FIXTURE *const fixture)
 static void M_Check(FIXTURE *const fixture, const int16_t effect)
 {
     if (effect >= 0) {
-        Pmd_Effect(fixture->expected, (uint8_t)effect);
+        CHECK(IS_OK(Pmd_PlayEffect(fixture->expected, (uint8_t)effect)));
     }
     OPNA_FRAME actual[2400];
     OPNA_FRAME expected[2400];
@@ -168,14 +168,14 @@ TEST(song_switches_and_options_toggles_preserve_the_loaded_song_while_off)
     M_Begin(&fixture);
     Audio_SwitchSong(MUSIC_OP);
     Pmd_Stop(fixture.expected);
-    Pmd_Load(fixture.expected, fixture.songs.songs[MUSIC_OP]);
+    Pmd_SetSong(fixture.expected, fixture.songs.songs[MUSIC_OP]);
     Pmd_Start(fixture.expected);
     M_Check(&fixture, -1);
     Audio_RestartMusic(false);
     Pmd_Stop(fixture.expected);
     M_Check(&fixture, -1);
     Audio_SwitchSong(MUSIC_SELECT);
-    Pmd_Load(fixture.expected, fixture.songs.songs[MUSIC_SELECT]);
+    Pmd_SetSong(fixture.expected, fixture.songs.songs[MUSIC_SELECT]);
     M_Check(&fixture, -1);
     Audio_PlayEffect(4);
     Audio_UpdateEffects();
@@ -193,7 +193,7 @@ TEST(load_does_not_start_and_start_restarts_the_loaded_song)
     Audio_StartSong();
     M_Check(&fixture, -1);
     Audio_LoadSong(MUSIC_YUMEMI);
-    Pmd_Load(fixture.expected, fixture.songs.songs[MUSIC_YUMEMI]);
+    Pmd_SetSong(fixture.expected, fixture.songs.songs[MUSIC_YUMEMI]);
     M_Check(&fixture, -1);
     Audio_StartSong();
     Pmd_Start(fixture.expected);

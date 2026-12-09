@@ -180,7 +180,7 @@ void Mdrv_Play(MDRV *const mdrv, const size_t song)
     MdrvChip_Write(mdrv, 0x26, mdrv->timer_b);
 }
 
-void Mdrv_Effect(MDRV *const mdrv, const uint16_t effect)
+void Mdrv_PlayEffect(MDRV *const mdrv, const uint16_t effect)
 {
     if (effect == 0) {
         return;

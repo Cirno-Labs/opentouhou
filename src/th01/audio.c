@@ -143,7 +143,7 @@ void Audio_StopSong(void)
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
     if (M_IsMusicOn()) {
-        Mdrv_Effect(m_Driver, (uint16_t)id);
+        Mdrv_PlayEffect(m_Driver, (uint16_t)id);
     }
 }
 

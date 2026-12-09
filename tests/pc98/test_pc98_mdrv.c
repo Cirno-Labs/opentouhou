@@ -192,9 +192,9 @@ TEST(render_is_deterministic_across_chunks_and_discards)
     MDRV_FRAME *const second =
         Arena_Alloc(&fixture.arena, 12000 * sizeof(*second));
     const size_t allocations = fixture.allocations;
-    Mdrv_Effect(whole, 2);
-    Mdrv_Effect(split, 2);
-    Mdrv_Effect(skip, 2);
+    Mdrv_PlayEffect(whole, 2);
+    Mdrv_PlayEffect(split, 2);
+    Mdrv_PlayEffect(skip, 2);
     Mdrv_Render(whole, fixture.frames, 12000);
     size_t position = 0;
     while (position < 12000) {
@@ -213,7 +213,7 @@ TEST(render_is_deterministic_across_chunks_and_discards)
     CHECK(M_Peak(fixture.frames, 12000, true) != 0);
     Mdrv_Play(whole, 1);
     Mdrv_Stop(whole);
-    Mdrv_Effect(whole, 1);
+    Mdrv_PlayEffect(whole, 1);
     Mdrv_Fade(whole, 2);
     Mdrv_Render(whole, fixture.frames, 1000);
     CHECK_EQ_INT(fixture.allocations, allocations);
@@ -260,9 +260,9 @@ TEST(effects_hold_ssg_channels_until_they_end)
     Mdrv_Render(mdrv, fixture.frames, 2000);
     CHECK_EQ_INT(M_Peak(fixture.frames, 2000, true), 0);
     Mdrv_Render(twin, nullptr, 2000);
-    Mdrv_Effect(mdrv, 1);
-    Mdrv_Effect(mdrv, 0);
-    Mdrv_Effect(twin, 1);
+    Mdrv_PlayEffect(mdrv, 1);
+    Mdrv_PlayEffect(mdrv, 0);
+    Mdrv_PlayEffect(twin, 1);
     Mdrv_Render(mdrv, fixture.frames, 16000);
     CHECK(M_Peak(fixture.frames, 4000, true) != 0);
     CHECK(M_Peak(fixture.frames, 16000, false) != 0);
@@ -280,7 +280,7 @@ TEST(play_cancels_effects)
     FIXTURE fixture;
     M_Init(&fixture, code, sizeof(code), 0x80);
     MDRV *const mdrv = M_Start(&fixture, 8);
-    Mdrv_Effect(mdrv, 2);
+    Mdrv_PlayEffect(mdrv, 2);
     Mdrv_Render(mdrv, fixture.frames, 2000);
     CHECK(M_Peak(fixture.frames, 2000, true) != 0);
     Mdrv_Play(mdrv, 0);
@@ -296,7 +296,7 @@ TEST(stop_silences_music_and_effects)
     FIXTURE fixture;
     M_Init(&fixture, code, sizeof(code), 0x80);
     MDRV *const mdrv = M_Start(&fixture, 8);
-    Mdrv_Effect(mdrv, 2);
+    Mdrv_PlayEffect(mdrv, 2);
     Mdrv_Render(mdrv, fixture.frames, 2000);
     Mdrv_Stop(mdrv);
     Mdrv_Render(mdrv, fixture.frames, 9600);

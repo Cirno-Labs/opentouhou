@@ -57,18 +57,21 @@ RESULT Mdrv_Create(
     uint8_t fm_balance, uint8_t rhythm_balance, const ALLOCATOR *allocator,
     MDRV **out);
 
-// Plays a zero-based song from its start and cancels the effects.
+// Plays a zero-based song from its start and cancels the effects. Unlike
+// Pmd_, MDRV98 holds its whole song table: Mdrv_Create decodes the FM and
+// SSG programs of every song once, so a song is picked by its index.
 void Mdrv_Play(MDRV *mdrv, size_t song);
 
 // Plays a one-based effect; zero does nothing.
-void Mdrv_Effect(MDRV *mdrv, uint16_t effect);
+void Mdrv_PlayEffect(MDRV *mdrv, uint16_t effect);
 
 // Silences the music and the effects.
 void Mdrv_Stop(MDRV *mdrv);
 
 // Fades as command F0 does: 0..127 fade out and 128..255 fade in, with the
 // low seven bits as the interval in timer B IRQs, where zero means 256. A
-// fade-out stops playback at full attenuation.
+// fade-out stops playback at full attenuation. Unlike Pmd_Fade, the
+// argument is an interval, because MDRV98 fades by one step per interval.
 void Mdrv_Fade(MDRV *mdrv, uint8_t interval);
 
 // Renders frames on the chip's own clock as music and effect sums, without

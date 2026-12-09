@@ -89,7 +89,7 @@ void Audio_LoadSong(const MUSIC_ID song)
         ASSERT(song >= 0 && song < MUSIC_COUNT);
         m_Music.volume = 255;
         m_Music.speed = 0;
-        Pmd_Load(m_Music.pmd, m_Music.songs->songs[song]);
+        Pmd_SetSong(m_Music.pmd, m_Music.songs->songs[song]);
         m_Music.loaded = true;
     }
 }
@@ -146,7 +146,7 @@ bool Audio_IsMusicOn(void)
 
 uint16_t Audio_GetSongMeasure(void)
 {
-    return Audio_IsMusicOn() ? Pmd_Measure(m_Music.pmd) : 0;
+    return Audio_IsMusicOn() ? Pmd_GetMeasure(m_Music.pmd) : 0;
 }
 
 void Audio_InitEffects(PMD *const pmd)
@@ -181,7 +181,10 @@ void Audio_UpdateEffects(void)
         return;
     }
     if (m_Frame == 0) {
-        Pmd_Effect(m_Pmd, m_Playing);
+        const RESULT result = Pmd_PlayEffect(m_Pmd, m_Playing);
+        if (!IS_OK(result)) {
+            LOG_FATAL("PMD: %s", result.message);
+        }
     }
     if (++m_Frame > m_Lengths[m_Playing]) {
         Audio_ResetEffects();
@@ -192,6 +195,9 @@ void Audio_PlayEffectNow(const uint8_t id)
 {
     ASSERT(id < 33);
     if (m_Pmd != nullptr) {
-        Pmd_Effect(m_Pmd, id);
+        const RESULT result = Pmd_PlayEffect(m_Pmd, id);
+        if (!IS_OK(result)) {
+            LOG_FATAL("PMD: %s", result.message);
+        }
     }
 }
