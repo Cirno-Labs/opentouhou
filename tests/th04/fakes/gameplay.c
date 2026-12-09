@@ -257,9 +257,3 @@ const SCENE_STRATEGY g_ScenePause = {
     .update = M_PauseUpdate,
     .end = M_PauseEnd,
 };
-
-void Gameplay_GetView(GAMEPLAY_VIEW *const out)
-{
-    memset(out, 0, sizeof(*out));
-    out->active = m_Active;
-}

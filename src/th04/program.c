@@ -24,6 +24,7 @@
 #include "core/host.h"
 #include "pc98/present.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -271,21 +272,6 @@ static bool M_Tick(const void *const input)
     const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
     Present_Draw(Video_Scanout, text);
     return !quit;
-}
-
-void Program_GetView(PROGRAM_VIEW *const out)
-{
-    memset(out, 0, sizeof(*out));
-    out->initialized = m_Program.initialized;
-    if (!m_Program.initialized) {
-        return;
-    }
-    out->session = *g_Session;
-    out->input = *g_Input;
-    out->count1 = Wait_Frames();
-    out->count2 = Wait_Count2();
-    out->random = *g_Random;
-    Gameplay_GetView(&out->gameplay);
 }
 
 const GAME_DESC g_GameDesc = {
