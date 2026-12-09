@@ -45,7 +45,7 @@ static RESULT M_Open(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, "synthetic.pf");
-    return Pf_Open(&reader, PF_TH01, "synthetic.pf", allocator, source);
+    return Pf_Open(&reader, PF_KEY_76, "synthetic.pf", allocator, source);
 }
 
 static void M_CheckContent(
@@ -126,7 +126,7 @@ TEST(contents_use_the_key_of_the_archive)
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), "th01.pf");
     VFS_SOURCE *source;
     const bool loaded = Result_Ignore(
-        Pf_Open(&reader, PF_TH01, "th01.pf", &g_HeapAllocator, &source));
+        Pf_Open(&reader, PF_KEY_76, "th01.pf", &g_HeapAllocator, &source));
     CHECK(loaded);
     if (loaded) {
         VFS *const vfs = Vfs_Create(&g_HeapAllocator);
@@ -155,7 +155,7 @@ TEST(th02_archives_xor_their_contents_with_0x12)
     Reader_OpenBuffer(&reader, bytes, sizeof(bytes), "th02.pf");
     VFS_SOURCE *source;
     const bool loaded = Result_Ignore(
-        Pf_Open(&reader, PF_TH02, "th02.pf", &g_HeapAllocator, &source));
+        Pf_Open(&reader, PF_KEY_12, "th02.pf", &g_HeapAllocator, &source));
     CHECK(loaded);
     if (loaded) {
         VFS *const vfs = Vfs_Create(&g_HeapAllocator);
@@ -397,7 +397,7 @@ TEST(failure_closes_the_owned_archive_reader)
     Reader_OpenOwnedBuffer(&archive, bytes, 1, &allocator.allocator, nullptr);
     VFS_SOURCE *source;
     const RESULT result =
-        Pf_Open(&archive, PF_TH01, "bad.pf", &allocator.allocator, &source);
+        Pf_Open(&archive, PF_KEY_76, "bad.pf", &allocator.allocator, &source);
     CHECK(!IS_OK(result));
     CHECK(strstr(result.message, "bad.pf") != nullptr);
     CHECK(!Result_Ignore(result));
@@ -504,7 +504,8 @@ static RESULT M_OpenTh03(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, "synthetic-th03.pf");
-    return Pf_Open(&reader, PF_TH03, "synthetic-th03.pf", allocator, source);
+    return Pf_Open(
+        &reader, PF_KEY_ROLLING, "synthetic-th03.pf", allocator, source);
 }
 
 TEST(th03_rolling_directory_and_per_member_keys_decode_cp932_names)

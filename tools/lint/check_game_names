@@ -3,8 +3,8 @@
 
 Takes the paths of C files. In src/thNN, an identifier of the code (not a
 comment or a string) holds no ThNN or THNN as a word part: g_Settings,
-not g_Th02Settings. A name that a shared layer declares, such as pc98's
-PF_TH01, belongs to that layer and passes.
+not g_Th02Settings. A name that a shared layer declares belongs to that
+layer and passes, even when it carries a game.
 """
 
 import re
