@@ -95,7 +95,6 @@ static void M_Begin(void)
         StageBonus_Load(&m_Font, Arena_Allocator(&m_Memory), &m_Assets)));
     m_Session = TestSession_Edit();
     memset(m_Session, 0, sizeof(*m_Session));
-    m_Session->program = PROGRAM_MAIN;
     m_Session->stage = STAGE_THREE;
     m_Session->options.rank = 2;
     m_Session->credit_lives = 4;

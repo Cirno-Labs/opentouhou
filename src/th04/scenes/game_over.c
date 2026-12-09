@@ -298,8 +298,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 // End. Stage Six returns BAD_ENDING before drawing; Extra skips Continue.
 static void M_Begin(const GAME_OVER_ASSETS *const assets)
 {
-    const SESSION *const session = g_Session;
-    ASSERT(m_GameOver.assets == nullptr && session->program == PROGRAM_MAIN);
+    ASSERT(m_GameOver.assets == nullptr);
     memset(&m_GameOver, 0, sizeof(m_GameOver));
     m_GameOver.assets = assets;
 }

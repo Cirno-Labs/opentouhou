@@ -533,7 +533,6 @@ TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
     const OPENING_EVENTS demo = M_Tick(&f, GAME_KEY_CANCEL);
     CHECK_EQ_INT(demo.action, OPENING_NONE);
     CHECK(!demo.quit);
-    CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
     CHECK_EQ_INT(f.session->demo, 1);
     CHECK(f.session->demo_prepared);
     CHECK_EQ_INT(f.session->demo_stage, STAGE_FOUR);
@@ -545,7 +544,6 @@ TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
     CHECK_EQ_INT(f.session->seed, 640);
     for (unsigned edge = 0; edge < 17; edge++) {
         CHECK_EQ_INT(M_Tick(&f, GAME_KEY_SHOT).action, OPENING_NONE);
-        CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
         CHECK_EQ_INT(f.session->seed, 640);
         CHECK_EQ_INT(g_Input->actions, GAME_KEY_CANCEL);
     }
@@ -557,7 +555,6 @@ TEST(idle_demo_preempts_quit_without_incrementing_seed_or_resampling)
     CHECK_EQ_INT(m_AudioEnds, 0);
     Session_BeginDemo();
     M_Switch(SCENE_GAMEPLAY);
-    CHECK_EQ_INT(f.session->program, PROGRAM_MAIN);
     M_End(&f);
 }
 
@@ -678,12 +675,10 @@ TEST(opening_scene_ends_maine_processes_before_its_own)
     FIXTURE f;
     M_Init(&f, true, true, 0);
     fake_Assets.opening = *f.assets;
-    f.session->program = PROGRAM_ENDING;
     CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NAME_ENTRY)));
     CHECK_EQ_INT(m_AudioEnds, 1);
     CHECK_EQ_INT(m_ScoreEnds, 1);
     CHECK_EQ_INT(m_AudioBegins, 1);
     CHECK_EQ_INT(m_ScoreBegins, 1);
-    CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
     M_End(&f);
 }

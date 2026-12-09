@@ -10,6 +10,7 @@
 #include "th04/assets/loaders/staff_roll.h"
 #include "th04/assets/loaders/verdict.h"
 #include "th04/input.h"
+#include "th04/program.h"
 #include "th04/scenes/congratulations.h"
 #include "th04/scenes/cutscene.h"
 #include "th04/scenes/staff_roll.h"
@@ -63,7 +64,7 @@ static void M_Begin(
     CHECK_EQ_INT(m_Screen, FAKE_ENDING_NONE);
     CHECK(!FakeGameplay_IsActive() && FakeFontAssets_IsLoaded());
     if (session != nullptr) {
-        CHECK_EQ_INT(session->program, PROGRAM_ENDING);
+        CHECK_EQ_INT(*g_ProgramKind, PROGRAM_ENDING);
         m_Session = TestSession_Edit();
     }
     m_Screen = screen;

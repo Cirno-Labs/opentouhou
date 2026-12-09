@@ -248,7 +248,6 @@ TEST(refusal_or_unavailable_credit_fades_to_score_without_resuming_main)
         GAME_OVER_RESULT result;
         CHECK(Result_Ignore(M_Run(&f, variant == 0, &result)));
         CHECK_EQ_INT(result, GAME_OVER_SCORE);
-        CHECK_EQ_INT(f.session->program, PROGRAM_MAIN);
         CHECK_EQ_INT(f.session->end_sequence, END_SEQUENCE_SCORE);
         CHECK_EQ_INT(f.session->lives, 1);
         CHECK_EQ_INT(g_ShotPower->power, 128);

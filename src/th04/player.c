@@ -188,7 +188,7 @@ static bool M_ExplosionVisible(const MATH16_VECTOR point)
 void Player_Begin(const PLAYER_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
-    ASSERT(!m_Player.begun && session->program == PROGRAM_MAIN);
+    ASSERT(!m_Player.begun);
     ASSERT(session->character >= 0 && session->character < CHARACTER_COUNT);
     ASSERT(assets->hero->width == 32 && assets->hero->height == 48);
     ASSERT(assets->hero->count >= 3 && assets->hero->bytes != nullptr);

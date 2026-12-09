@@ -192,7 +192,6 @@ TEST(first_gate_requires_release_and_direction_retains_the_mask_through_sync)
     CHECK(!chosen.complete);
     CHECK_EQ_INT(f.session->character, CHARACTER_MARISA);
     CHECK_EQ_INT(f.session->shot, SHOT_A);
-    CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
     const SELECT_EVENTS done = M_Step(&f, 18, (INPUT_SAMPLE) {});
     CHECK(done.complete);
     CHECK(!done.cancelled);
@@ -292,7 +291,6 @@ TEST(high_cancel_survives_shot_return_without_closing_the_gate)
     const SELECT_EVENTS done =
         M_Step(&f, 36, (INPUT_SAMPLE) { .cancel = true });
     CHECK(done.complete && done.cancelled);
-    CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
     M_End(&f);
 }
 

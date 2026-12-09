@@ -163,7 +163,6 @@ static void M_Begin(void)
     m_Power.power = 1;
     m_Session = TestSession_Edit();
     memset(m_Session, 0, sizeof(*m_Session));
-    m_Session->program = PROGRAM_MAIN;
     m_Session->lives = 3;
     memset(&m_Background, 0, sizeof(m_Background));
     m_EventCount = 0;

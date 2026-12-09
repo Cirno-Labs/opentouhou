@@ -297,9 +297,7 @@ static bool M_Draw(void)
 static void M_Begin(
     const VERDICT_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
-    const SESSION *const session = g_Session;
     ASSERT(m_Verdict.assets == nullptr && assets->data != nullptr);
-    ASSERT(session->program == PROGRAM_ENDING);
     memset(&m_Verdict, 0, sizeof(m_Verdict));
     m_Verdict.assets = assets;
     m_Verdict.gaiji = gaiji;

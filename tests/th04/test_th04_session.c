@@ -53,7 +53,6 @@ TEST(process_replacement_and_stage_replacement_have_different_rng_lifetimes)
     CHECK_EQ_INT(session->seed, 3);
     Session_MarkLogoShown();
     Session_BeginNormal(CHARACTER_MARISA, SHOT_B);
-    CHECK_EQ_INT(session->program, PROGRAM_MAIN);
     CHECK_EQ_INT(session->credit_lives, 6);
     CHECK_EQ_INT(session->credit_bombs, 0);
     CHECK_EQ_INT(session->lives, 0);
@@ -72,7 +71,6 @@ TEST(process_replacement_and_stage_replacement_have_different_rng_lifetimes)
     Session_SetResourceStage(STAGE_TWO);
     CHECK_EQ_INT(session->resource_stage, STAGE_TWO);
     Session_ReturnToOpening(&m_Statistics);
-    CHECK_EQ_INT(session->program, PROGRAM_OPENING);
     CHECK_EQ_INT(g_Random->seed, 1);
     CHECK_EQ_INT(g_Random->cursor, 0);
     CHECK_EQ_INT(session->seed, 3);
@@ -135,12 +133,10 @@ TEST(ending_is_published_before_main_is_replaced)
     Random_U15();
     const uint32_t seed = g_Random->seed;
     Session_PrepareEnding(END_SEQUENCE_BAD);
-    CHECK_EQ_INT(session->program, PROGRAM_MAIN);
     CHECK_EQ_INT(session->ending_type, '1');
     CHECK_EQ_INT(session->end_sequence, END_SEQUENCE_BAD);
     CHECK_EQ_INT(g_Random->seed, seed);
     Session_EndGameplay(&m_Statistics, END_SEQUENCE_BAD);
-    CHECK_EQ_INT(session->program, PROGRAM_ENDING);
     CHECK_EQ_INT(g_Random->seed, 1);
     CHECK_EQ_INT(session->misses, 4);
     CHECK_EQ_INT(session->bombs_used, 5);
@@ -155,7 +151,6 @@ TEST(ending_is_published_before_main_is_replaced)
     CHECK_EQ_INT(session->statistics.stage_frames, 42);
     CHECK_EQ_INT(session->statistics.frames, 90000);
     Session_EndEnding();
-    CHECK_EQ_INT(session->program, PROGRAM_OPENING);
     CHECK_EQ_INT(g_Random->seed, 1);
 }
 
@@ -167,7 +162,6 @@ TEST(demo_preparation_has_a_separate_live_and_resource_stage)
     for (size_t i = 0; i < 9; i++) {
         const size_t at = i % ARRAY_SIZE(m_DemoStages);
         Session_PrepareDemo();
-        CHECK_EQ_INT(session->program, PROGRAM_OPENING);
         CHECK(session->demo_prepared);
         CHECK_EQ_INT(session->demo, at + 1);
         CHECK_EQ_INT(session->stage, STAGE_ONE);
@@ -179,7 +173,6 @@ TEST(demo_preparation_has_a_separate_live_and_resource_stage)
         CHECK_EQ_INT(session->credit_bombs, 3);
         Session_BeginDemo();
         CHECK(!session->demo_prepared);
-        CHECK_EQ_INT(session->program, PROGRAM_MAIN);
         CHECK_EQ_INT(session->stage, STAGE_ONE);
         CHECK_EQ_INT(g_Random->seed, 1);
         Session_InitGameplay();
@@ -205,7 +198,6 @@ TEST(extra_uses_fixed_resources_and_preserves_the_ending_type)
     CHECK_EQ_INT(session->credit_lives, 3);
     CHECK_EQ_INT(session->credit_bombs, 2);
     Session_PrepareExtra();
-    CHECK_EQ_INT(session->program, PROGRAM_MAIN);
     CHECK_EQ_INT(session->ending_type, '1');
     CHECK_EQ_INT(session->end_sequence, END_SEQUENCE_EXTRA);
     Session_EndGameplay(&m_Statistics, END_SEQUENCE_EXTRA);
@@ -240,6 +232,5 @@ TEST(new_gameplay_clears_only_its_resident_counters)
     CHECK_EQ_INT(session->end_sequence, END_SEQUENCE_SCORE);
     Session_EndGameplay(&m_Statistics, END_SEQUENCE_SCORE);
     Session_EndEnding();
-    Session_EndOpening();
-    CHECK_EQ_INT(session->program, PROGRAM_EXITED);
+    CHECK_EQ_INT(g_Random->seed, 1);
 }

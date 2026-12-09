@@ -39,9 +39,9 @@ const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 
 static struct {
     uint64_t serviced_time;
+    PROGRAM_KIND program;
     uint8_t blink_frame;
     bool initialized;
-    bool session_initialized;
     bool scores_loaded;
     bool audio_initialized;
     bool arena_initialized;
@@ -51,21 +51,19 @@ static struct {
     bool presentation_initialized;
 } m_Program;
 
+const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
+
 static void M_Shutdown(void)
 {
     Scene_Shutdown();
     // The processes that outlive their scenes end here.
     Dialogue_End();
     Gameplay_End();
-    if (m_Program.session_initialized && g_Session->program == PROGRAM_ENDING) {
+    if (m_Program.program == PROGRAM_ENDING) {
         HighScores_EndProcess();
         Audio_EndProcess();
     }
     Wait_EndProgram();
-    if (m_Program.session_initialized
-        && g_Session->program == PROGRAM_OPENING) {
-        Session_EndOpening();
-    }
     if (m_Program.presentation_initialized) {
         Present_Shutdown();
     }
@@ -102,6 +100,30 @@ static RESULT M_ImportSettings(void)
     return OK;
 }
 
+// Names the program that runs scene; every scene after MAIN runs in MAINE.
+static PROGRAM_KIND M_Kind(const SCENE scene)
+{
+    switch (scene) {
+    case SCENE_OPENING:
+        return PROGRAM_OPENING;
+    case SCENE_GAMEPLAY:
+        return PROGRAM_MAIN;
+    default:
+        return PROGRAM_ENDING;
+    }
+}
+
+// Enters the program that runs the bottom scene, restarting the clock
+// when the program changes.
+static void M_Enter(const SCENE from)
+{
+    const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
+    if (from == SCENE_NONE || program != m_Program.program) {
+        Wait_BeginProgram();
+    }
+    m_Program.program = program;
+}
+
 static RESULT M_Load(void)
 {
     const SETTINGS *const settings = g_Settings;
@@ -120,7 +142,6 @@ static RESULT M_Load(void)
     m_Program.audio_initialized = true;
     Session_Init(g_Settings);
     Session_Announce();
-    m_Program.session_initialized = true;
     Arena_Create(&m_Arena, "TH04 assets", 32 * 1024 * 1024);
     m_Program.arena_initialized = true;
     MUST(FontAssets_Load(&m_Assets.font));
@@ -170,8 +191,7 @@ static RESULT M_Load(void)
     MUST(Present_Init());
     m_Program.presentation_initialized = true;
     Wait_BeginApplication();
-    Wait_BeginProgram();
-    MUST(Scene_Register(SCENE_OPENING, nullptr));
+    MUST(Scene_Register(SCENE_OPENING, M_Enter));
     m_Program.initialized = true;
     return OK;
 }

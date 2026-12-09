@@ -4,7 +4,7 @@
 
 // Begins OP on a fresh input latch. After MAIN or MAINE, first ends
 // MAINE's audio and saves processes when it ran, clears VRAM and the
-// palette and restarts the clock. Then begins OP's score process, text
+// palette. Then begins OP's score process, text
 // binding and the music room's process. Opens the first-run setup, then
 // starts sound and opens the logo when it has not been shown, then the
 // title, each when the one before closes. Fades the song when it ends

@@ -354,7 +354,6 @@ static void M_Begin(
 {
     const SESSION *const session = g_Session;
     ASSERT(m_NameEntry.assets == nullptr);
-    ASSERT(session->program == PROGRAM_ENDING);
     memset(&m_NameEntry, 0, sizeof(m_NameEntry));
     m_NameEntry.assets = assets;
     m_NameEntry.gaiji = gaiji;

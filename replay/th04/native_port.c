@@ -55,7 +55,7 @@ static void M_Sample(void *const context, uint32_t *const row)
         gameplay->begun ? g_Score->digits : session->score;
     memset(row, 0, TH04_COLUMN_COUNT * sizeof(*row));
     row[TH04_COLUMN_buttons] = native->buttons;
-    row[TH04_COLUMN_program] = session->program;
+    row[TH04_COLUMN_program] = *g_ProgramKind;
     row[TH04_COLUMN_count1] = g_WaitVSync->count1;
     row[TH04_COLUMN_count2] = g_WaitVSync->count2;
     row[TH04_COLUMN_actions] = g_Input->actions;

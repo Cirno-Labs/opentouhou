@@ -7,7 +7,6 @@
 #include "th04/high_scores.h"
 #include "th04/input.h"
 #include "th04/session.h"
-#include "th04/wait.h"
 
 #include "pc98/zun/palette.h"
 
@@ -22,7 +21,6 @@ static RESULT M_Begin(const SCENE from)
     Video_ShowPage(0);
     Text_Clear(0);
     Palette_Reset();
-    Wait_BeginProgram();
     Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
     MUST(Audio_BeginProcess(PROGRAM_ENDING, &g_Session->options));
     HighScores_BeginProcess(PROGRAM_ENDING);

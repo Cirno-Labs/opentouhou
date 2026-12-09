@@ -41,7 +41,6 @@ static void M_Begin(const CONGRATULATIONS_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Congratulations.assets == nullptr && assets->data != nullptr);
-    ASSERT(session->program == PROGRAM_ENDING);
     const uint8_t rank = session->end_sequence == END_SEQUENCE_EXTRA
         ? 4
         : (uint8_t)session->options.rank;

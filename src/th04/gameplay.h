@@ -35,10 +35,9 @@ extern const GAMEPLAY *const g_Gameplay;
 // Binds fresh MAIN owners and starts resumable source stage setup. Eye
 // fades and counted waits run through Update without blocking Begin.
 // Borrows assets until End.
-// Requires Session's actual MAIN process handoff and active application
-// audio driver, application HighScores, Video and text services. Owns
-// MAIN's Audio and HighScores processes, Score and the fresh MAIN
-// Wait_BeginProgram point.
+// Requires Session's actual MAIN process handoff, the program clock, the
+// active application audio driver, application HighScores, Video and
+// text services. Owns MAIN's Audio and HighScores processes and Score.
 // Does not enter MAIN twice or restart these owners on a stage/Continue.
 // Fresh resident entry is Stage 1 or Extra; demos start from Stage 1 and
 // then select their recorded stage. Stages 2..6 are reached within this
