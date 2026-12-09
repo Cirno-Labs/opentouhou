@@ -189,6 +189,7 @@ static void M_Init(void)
     m_Session = TestSession_Edit();
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     Wait_BeginApplication();
+    Wait_BeginProgram();
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Text_InitRam();
@@ -237,7 +238,7 @@ static void M_Edge(void)
 TEST(failed_begin_releases_only_acquired_processes)
 {
     M_Init();
-    m_Session->program = PROGRAM_OPENING;
+    m_Session->shot = SHOT_COUNT;
     const VSYNC_COUNTERS before = *g_WaitVSync;
     CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets)));
     Gameplay_End();

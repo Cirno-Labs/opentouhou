@@ -9,6 +9,7 @@
 #include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/name_entry.h"
 #include "th04/input.h"
+#include "th04/program.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -76,7 +77,7 @@ static void M_NameEntryBegin(
     CHECK(!m_Active && !FakeGameplay_IsActive());
     CHECK(!FakeDialogue_IsActive() && !FakeGameOver_IsActive());
     CHECK(FakeFontAssets_IsLoaded());
-    CHECK_EQ_INT(g_Session->program, PROGRAM_ENDING);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_ENDING);
     m_Session = TestSession_Edit();
     m_Clock = g_WaitVSync;
     m_Active = true;

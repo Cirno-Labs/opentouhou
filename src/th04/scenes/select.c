@@ -281,7 +281,6 @@ static void M_Begin(
 {
     const SESSION *const session = g_Session;
     ASSERT(m_Select.assets == nullptr);
-    ASSERT(session->program == PROGRAM_OPENING);
     ASSERT(session->stage == STAGE_ONE || session->stage == STAGE_EXTRA);
     ASSERT(session->options.rank >= 0 && session->options.rank < 4);
     ASSERT(portraits->width == 256 && portraits->height == 244);

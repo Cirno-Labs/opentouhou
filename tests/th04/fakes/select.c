@@ -7,6 +7,7 @@
 #include "th04/assets/loaders/select.h"
 #include "th04/assets/loaders/sprite_assets.h"
 #include "th04/input.h"
+#include "th04/program.h"
 #include "th04/session.h"
 
 static SESSION *m_Session;
@@ -58,7 +59,7 @@ static void M_SelectBegin(
 {
     CHECK(!m_Active);
     CHECK(FakeFontAssets_IsLoaded());
-    CHECK_EQ_INT(g_Session->program, PROGRAM_OPENING);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     m_Session = TestSession_Edit();
     m_Active = true;
 }

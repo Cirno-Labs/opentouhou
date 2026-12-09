@@ -9,11 +9,11 @@
 // SESSION, which a subscriber may change.
 #define PROGRAM_EVENT_START "program/start"
 
+// The original executables: OP, MAIN and MAINE.
 typedef enum {
     PROGRAM_OPENING,
     PROGRAM_MAIN,
     PROGRAM_ENDING,
-    PROGRAM_EXITED,
 } PROGRAM_KIND;
 
 typedef enum {
@@ -61,7 +61,6 @@ typedef struct {
 
 typedef struct {
     SETTINGS options;
-    PROGRAM_KIND program;
     CHARACTER character;
     SHOT_TYPE shot;
     STAGE stage;
@@ -134,4 +133,3 @@ void Session_ReturnToOpening(const RUN_STATISTICS *statistics);
 void Session_BeginVerdict(void);
 void Session_CompleteVerdict(uint16_t stage_frames);
 void Session_EndEnding(void);
-void Session_EndOpening(void);

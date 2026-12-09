@@ -177,7 +177,7 @@ static void M_TitleUpdate(void)
 // one does after MAIN or MAINE.
 static void M_Return(const SCENE from)
 {
-    if (g_Session->program == PROGRAM_ENDING) {
+    if (from != SCENE_GAMEPLAY) {
         HighScores_EndProcess();
         Audio_EndProcess();
         Session_EndEnding();
@@ -193,7 +193,6 @@ static void M_Return(const SCENE from)
     }
     Palette_Reset();
     Palette_Show();
-    Wait_BeginProgram();
 }
 
 static RESULT M_SceneBegin(const SCENE from)

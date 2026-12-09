@@ -39,7 +39,7 @@ static RESULT M_StartSound(void)
 // the clock.
 static void M_Return(const SCENE from)
 {
-    if (g_Session->program == PROGRAM_ENDING) {
+    if (from != SCENE_GAMEPLAY) {
         HighScores_EndProcess();
         Audio_EndProcess();
         Session_EndEnding();
@@ -55,7 +55,6 @@ static void M_Return(const SCENE from)
     }
     Palette_Reset();
     Palette_Show();
-    Wait_BeginProgram();
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -64,7 +63,7 @@ static RESULT M_Begin(const SCENE from)
     if (from != SCENE_NONE) {
         M_Return(from);
     }
-    ASSERT(!m_Opening.begun && g_Session->program == PROGRAM_OPENING);
+    ASSERT(!m_Opening.begun);
     const OPENING_ASSETS *const assets = &g_Assets->opening;
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.begun = true;

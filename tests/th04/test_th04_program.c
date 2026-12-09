@@ -249,7 +249,7 @@ TEST(attract_demo_enters_main_with_its_recorded_stage)
         CHECK_EQ_INT(FakePresent_GetDrawCount(), 1);
         CHECK(FakeGameplay_IsActive());
         const SESSION session = FakeGameplay_GetSession();
-        CHECK_EQ_INT(session.program, PROGRAM_MAIN);
+        CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
         CHECK_EQ_INT(session.demo, 1);
         CHECK_EQ_INT(session.demo_stage, STAGE_FOUR);
         CHECK(M_Tick(&input));
@@ -324,7 +324,7 @@ TEST(selection_cancellation_returns_to_the_suspended_menu)
         CHECK(M_Tick(&input));
         CHECK(FakeSelect_IsActive());
         const SESSION session = FakeSelect_GetSession();
-        CHECK_EQ_INT(session.program, PROGRAM_OPENING);
+        CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
         CHECK_EQ_INT(
             session.stage, action == OPENING_EXTRA ? STAGE_EXTRA : STAGE_ONE);
         const size_t steps = FakeOpening_GetSteps();
@@ -357,7 +357,7 @@ TEST(selection_choice_fades_music_before_entering_main)
         CHECK(!FakeOpening_IsActive());
         CHECK(Wait_HandlerInstalled());
         const SESSION session = FakeGameplay_GetSession();
-        CHECK_EQ_INT(session.program, PROGRAM_MAIN);
+        CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
         CHECK_EQ_INT(session.character, CHARACTER_MARISA);
         CHECK_EQ_INT(session.shot, SHOT_B);
         CHECK_EQ_INT(
@@ -482,7 +482,7 @@ TEST(main_pause_and_quit_preserve_the_clock_epoch)
     CHECK(!FakeGameplay_IsActive());
     CHECK(FakeOpening_IsActive());
     const SESSION session = FakeGameplay_GetSession();
-    CHECK_EQ_INT(session.program, PROGRAM_OPENING);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     CHECK_EQ_INT(session.statistics.frames, 123);
     CHECK_EQ_INT(session.score[2], 4);
     g_GameDesc.shutdown();
@@ -594,7 +594,7 @@ TEST(game_over_continue_returns_to_the_same_main_and_input)
     CHECK_EQ_INT(FakeGameplay_GetGameOverResumes(), 1);
     CHECK_EQ_INT(FakeGameplay_GetGameOverInput().actions, GAME_KEY_SHOT);
     CHECK(FakeGameplay_GetGameOverInput().focus);
-    CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_MAIN);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
     g_GameDesc.shutdown();
     NullHost_CloseFiles();
 }
@@ -620,7 +620,7 @@ TEST(game_over_refusal_replaces_main_then_delays_name_entry)
     CHECK(!FakeNameEntry_IsActive() && !FakeOpening_IsActive());
     CHECK_EQ_INT(FakeGameplay_GetGameOverResumes(), 0);
     SESSION session = FakeGameplay_GetSession();
-    CHECK_EQ_INT(session.program, PROGRAM_ENDING);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_ENDING);
     CHECK_EQ_INT(session.end_sequence, END_SEQUENCE_SCORE);
     CHECK_EQ_INT(g_Input->actions, 0);
     CHECK(!g_Input->focus);
@@ -642,12 +642,12 @@ TEST(game_over_refusal_replaces_main_then_delays_name_entry)
     CHECK(!FakeNameEntry_IsActive());
     CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_VERDICT);
     CHECK(!FakeOpening_IsActive());
-    CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_ENDING);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_ENDING);
     FakeEnding_Complete();
     CHECK(M_Tick(&sample));
     CHECK(FakeOpening_IsActive());
     CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
-    CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_OPENING);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
     g_GameDesc.shutdown();
     CHECK(!FakeFontAssets_IsLoaded());
     NullHost_CloseFiles();
@@ -749,7 +749,7 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
         FakeOpening_Fail(FAKE_OPENING_BEGIN);
         const INPUT_SAMPLE held = { .ok = true, .focus = true };
         CHECK(!M_Tick(&held));
-        CHECK_EQ_INT(g_Session->program, PROGRAM_OPENING);
+        CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
         CHECK_EQ_INT(g_Input->actions, 0);
         CHECK(!g_Input->focus);
         g_GameDesc.shutdown();
@@ -785,7 +785,7 @@ TEST(normal_endings_run_cutscene_staff_verdict_then_name_entry)
         FakeNameEntry_Complete();
         CHECK(M_Tick(&sample));
         CHECK(FakeOpening_IsActive());
-        CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_OPENING);
+        CHECK_EQ_INT(*g_ProgramKind, PROGRAM_OPENING);
         g_GameDesc.shutdown();
         NullHost_CloseFiles();
     }
@@ -833,7 +833,7 @@ TEST(bad_dialogue_and_game_over_use_the_main_ending_fade)
         }
         CHECK(M_Tick(&sample));
         CHECK(FakeGameplay_IsActive());
-        CHECK_EQ_INT(FakeGameplay_GetSession().program, PROGRAM_MAIN);
+        CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
         CHECK_EQ_INT(FakeGameplay_GetSession().end_sequence, END_SEQUENCE_BAD);
         CHECK_EQ_INT(FakeEnding_GetScreen(), FAKE_ENDING_NONE);
         for (unsigned frame = 0;

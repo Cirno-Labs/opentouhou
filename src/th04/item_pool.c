@@ -251,8 +251,7 @@ static int16_t M_PhysicalY(const int16_t y, const bool scroll_active)
 
 void ItemPool_Begin(const PATTERN_BANK *const small_patterns)
 {
-    const SESSION *const session = g_Session;
-    ASSERT(!m_Items.active && session->program == PROGRAM_MAIN);
+    ASSERT(!m_Items.active);
     ASSERT(small_patterns->width == 16 && small_patterns->height == 16);
     ASSERT(small_patterns->count >= 23 && small_patterns->bytes != nullptr);
     memset(&m_Items, 0, sizeof(m_Items));

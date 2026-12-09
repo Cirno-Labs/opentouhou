@@ -285,7 +285,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
         }
         return true;
     }
-    if (g_Session->program == PROGRAM_OPENING && g_Session->seed > 0) {
+    if (*g_ProgramKind == PROGRAM_OPENING && g_Session->seed > 0) {
         if (m_MenuFrame < 0) {
             m_MenuFrame = frame + 60;
             M_MenuScript();
@@ -318,7 +318,7 @@ static bool M_Tick(const void *const input)
             || g_Session->stage != (m_Extra ? STAGE_EXTRA : STAGE_ONE)
             || (!m_Extra && g_Session->options.rank != m_Rank);
     }
-    if (m_InGameplay && g_Session->program == PROGRAM_MAIN) {
+    if (m_InGameplay && *g_ProgramKind == PROGRAM_MAIN) {
         m_Setbacks += (uint8_t)(g_Session->misses - m_Misses);
         m_Misses = g_Session->misses;
     }
@@ -357,7 +357,7 @@ static RECORDER_SCORE M_Score(void)
 static bool M_HasEnded(void)
 {
     return m_InGameplay
-        && (g_Session->program != PROGRAM_MAIN || M_Top() == SCENE_GAME_OVER);
+        && (*g_ProgramKind != PROGRAM_MAIN || M_Top() == SCENE_GAME_OVER);
 }
 
 static uint32_t M_Buttons(const uint8_t *const input)
@@ -419,12 +419,11 @@ static RESULT M_Save(
                 Mem_Free(suffix);
                 return FAIL("TH04 ending continuation quit before fresh OP");
             }
-            if (g_Session->program == PROGRAM_OPENING
-                && M_Top() == SCENE_OPENING && g_Session->seed != seed) {
+            if (*g_ProgramKind == PROGRAM_OPENING && M_Top() == SCENE_OPENING
+                && g_Session->seed != seed) {
                 stable++;
             } else if (
-                g_Session->program != PROGRAM_OPENING
-                || M_Top() != SCENE_OPENING) {
+                *g_ProgramKind != PROGRAM_OPENING || M_Top() != SCENE_OPENING) {
                 stable = 0;
             }
             seed = g_Session->seed;

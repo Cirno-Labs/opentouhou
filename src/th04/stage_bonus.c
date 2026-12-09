@@ -185,9 +185,7 @@ void StageBonus_AwardClear(
     const bool boss_defeated)
 {
     const SESSION *const session = g_Session;
-    ASSERT(
-        session->program == PROGRAM_MAIN && stage >= STAGE_ONE
-        && stage <= STAGE_EXTRA);
+    ASSERT(stage >= STAGE_ONE && stage <= STAGE_EXTRA);
     Palette_SetTone(60);
     M_Put(20, 4, m_ClearHeading, ARRAY_SIZE(m_ClearHeading));
     Text_PutText(6, 7, &assets->stage, TEXT_WHITE);
@@ -241,7 +239,6 @@ void StageBonus_AwardAllClear(
     const STAGE_BONUS_ASSETS *const assets, const bool boss_defeated)
 {
     const SESSION *const session = g_Session;
-    ASSERT(session->program == PROGRAM_MAIN);
     Palette_SetTone(60);
     Score_DisableExtends();
     M_Put(19, 4, m_AllHeading, ARRAY_SIZE(m_AllHeading));

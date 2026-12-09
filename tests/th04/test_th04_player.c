@@ -233,7 +233,6 @@ static void M_Begin(void)
 {
     m_Session = TestSession_Edit();
     memset(m_Session, 0, sizeof(*m_Session));
-    m_Session->program = PROGRAM_MAIN;
     m_Session->character = CHARACTER_REIMU;
     m_Session->lives = m_Session->bombs = 3;
     m_Session->credit_bombs = 2;

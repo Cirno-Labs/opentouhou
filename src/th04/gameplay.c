@@ -22,7 +22,6 @@
 #include "th04/shot_pool.h"
 #include "th04/spark_pool.h"
 #include "th04/stage.h"
-#include "th04/wait.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
@@ -207,14 +206,12 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
     FAIL_IF(
-        session->program != PROGRAM_MAIN
-            || (session->stage != STAGE_ONE && session->stage != STAGE_EXTRA)
+        (session->stage != STAGE_ONE && session->stage != STAGE_EXTRA)
             || session->character < CHARACTER_REIMU
             || session->character >= CHARACTER_COUNT || session->shot < SHOT_A
             || session->shot >= SHOT_COUNT || session->options.rank < 0
             || session->options.rank > 3,
         "Invalid fresh MAIN session");
-    Wait_BeginProgram();
     m_Gameplay.irq_started = true;
     Video_ScrollUp(0);
     Video_ShowPage(0);

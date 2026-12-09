@@ -6,6 +6,7 @@
 #include "tests/th04/th04_session.h"
 #include "th04/assets/loaders/game_over.h"
 #include "th04/input.h"
+#include "th04/program.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
@@ -70,7 +71,7 @@ RESULT GameOverAssets_Load(
 static void M_GameOverBegin(const GAME_OVER_ASSETS *assets)
 {
     CHECK(!m_Active && FakeGameplay_IsActive());
-    CHECK_EQ_INT(g_Session->program, PROGRAM_MAIN);
+    CHECK_EQ_INT(*g_ProgramKind, PROGRAM_MAIN);
     m_Active = true;
     m_Clock = g_WaitVSync;
     m_Session = TestSession_Edit();
