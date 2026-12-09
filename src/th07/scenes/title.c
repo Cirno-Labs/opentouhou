@@ -81,6 +81,13 @@ typedef struct {
     bool added;
 } M_TITLE;
 
+// Runs one screen of the title, for each state that the screen spans.
+typedef struct {
+    // Runs the calc of the state. CHAIN_REMOVE leaves the title before the
+    // sprites step.
+    CHAIN_STATUS (*update)(M_TITLE *title);
+} M_SCREEN_STRATEGY;
+
 static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
     "data/demo/demorpy0.rpy",
     "data/demo/demorpy1.rpy",
@@ -363,6 +370,8 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdateTitle(M_TITLE *const title)
 {
+    // The original's sequence of the title screen: the entry, the menu, and
+    // the fade out of quitting or opening the options.
     switch (title->sub_state) {
     case M_SUB_ENTER: {
         const CHAIN_STATUS status = M_EnterTitle(title);
@@ -553,6 +562,8 @@ static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
         }
         title->replay_cursor = title->cursor;
     }
+    // The original's sequence of the replay screen: the fade in, the list,
+    // the stage pick, the playback speed, and the way back.
     switch (title->sub_state) {
     case M_SUB_ENTER:
         if (title->input_lockout == 0) {
@@ -619,31 +630,47 @@ static CHAIN_STATUS M_UpdateSplash(M_TITLE *const title)
     return IS_OK(result) ? CHAIN_CONTINUE : M_FailLoad(result);
 }
 
-static CHAIN_STATUS M_RunState(M_TITLE *const title)
+static CHAIN_STATUS M_UpdateLeave(M_TITLE *const title)
 {
-    switch (title->state) {
-    case M_STATE_TITLE:
-        return M_UpdateTitle(title);
-    case M_STATE_REPLAYS:
-        return M_UpdateReplays(title);
-    case M_STATE_OPTIONS:
-    case M_STATE_SELECT:
-        // A scene that popped in this calc asked for the state that runs
-        // from the next calc, or for leaving in this one.
-        if (g_Menu->return_to == MENU_RETURN_NONE) {
-            break;
-        }
-        if (g_Menu->return_to == MENU_RETURN_LEAVE) {
-            return CHAIN_REMOVE;
-        }
-        title->cursor = g_Menu->cursor;
-        M_SetState(title, m_ReturnStates[g_Menu->return_to]);
-        break;
-    case M_STATE_LEAVE:
-        return CHAIN_REMOVE;
+    return CHAIN_REMOVE;
+}
+
+static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
+{
+    // A scene that popped in this calc asked for the state that runs from
+    // the next calc, or for leaving in this one.
+    if (g_Menu->return_to == MENU_RETURN_NONE) {
+        return CHAIN_CONTINUE;
     }
+    if (g_Menu->return_to == MENU_RETURN_LEAVE) {
+        return M_UpdateLeave(title);
+    }
+    title->cursor = g_Menu->cursor;
+    M_SetState(title, m_ReturnStates[g_Menu->return_to]);
     return CHAIN_CONTINUE;
 }
+
+static const M_SCREEN_STRATEGY m_TitleScreen = {
+    .update = M_UpdateTitle,
+};
+
+static const M_SCREEN_STRATEGY m_ReplaysScreen = {
+    .update = M_UpdateReplays,
+};
+
+static const M_SCREEN_STRATEGY m_PushedScreen = {
+    .update = M_UpdatePushed,
+};
+
+static const M_SCREEN_STRATEGY m_LeaveScreen = {
+    .update = M_UpdateLeave,
+};
+
+static const M_SCREEN_STRATEGY *const m_Screens[] = {
+    [M_STATE_TITLE] = &m_TitleScreen,   [M_STATE_OPTIONS] = &m_PushedScreen,
+    [M_STATE_SELECT] = &m_PushedScreen, [M_STATE_REPLAYS] = &m_ReplaysScreen,
+    [M_STATE_LEAVE] = &m_LeaveScreen,
+};
 
 static CHAIN_STATUS M_Update(void)
 {
@@ -657,7 +684,7 @@ static CHAIN_STATUS M_Update(void)
             return status;
         }
     }
-    const CHAIN_STATUS status = M_RunState(title);
+    const CHAIN_STATUS status = m_Screens[title->state]->update(title);
     if (status == CHAIN_REMOVE) {
         return CHAIN_REMOVE;
     }
