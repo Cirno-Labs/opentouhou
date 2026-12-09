@@ -151,7 +151,9 @@ RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
 
 // Writes file as an original-format replay: lays out its stages and frame
 // rates, compresses them with Lzss_Encode, then stores the checksum and
-// encrypts the body with a key that starts at random[0].
+// encrypts the body with a key that starts at random[0]. Reports failure
+// when the name is longer than twelve CP932 bytes. Unlike th06's, it takes
+// three random bytes, as th07's file format stores three.
 RESULT Replay_Write(
     WRITER *writer, const REPLAY_FILE *file, const uint8_t random[3]);
 

@@ -80,11 +80,13 @@ void Progress_KeepPracticeScore(
 // the counts when the card's checksum does not match. Then counts the
 // attempt for the shot and for every shot, up to 9999. A name that does
 // not fit the card is cut at 48 bytes, where the original overflows.
+// Unlike th06's, it takes no bonus: th07 keeps the best bonus of a capture.
 void Progress_AddSpellCardAttempt(int32_t index, const char *name);
 
 // Counts a capture of spell card index with bonus by the session's shot,
 // outside replays, for the shot and for every shot: the best bonus and the
-// captures, up to 9999.
+// captures, up to 9999. Unlike th06's, it takes the bonus, as th07 keeps
+// the best bonus of a capture where th06 stores it at the attempt.
 void Progress_AddSpellCardCapture(int32_t index, int32_t bonus);
 
 // Puts back the spell cards as Progress_LoadGameProgress loaded them, as

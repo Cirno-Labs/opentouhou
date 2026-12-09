@@ -148,6 +148,8 @@ void Session_AddScore(int32_t points);
 
 // Shows the whole score at once.
 void Session_ShowScore(void);
+
+// Sets the high score the run plays against.
 void Session_SetHighScore(uint32_t high);
 
 // Stops all further extends.

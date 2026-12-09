@@ -83,7 +83,9 @@ void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 // Stores the name, date and slowdown of info in file, the slowdown as a
 // percent from 0 to 100. Reports failure, and leaves file as it was, when
 // the name or date is missing, the date is not eight ASCII bytes, or the
-// name is longer than eight CP932 bytes.
+// name is longer than eight CP932 bytes. th07 has no counterpart: its save
+// info carries the slowdown itself, where th06's carries the achieved and
+// expected frames that this turns into the slowdown.
 RESULT Replay_Prepare(const REPLAY_SAVE_INFO *info, REPLAY_FILE *file);
 
 // Writes file as an original-format replay. Stores the four random bytes
