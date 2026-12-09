@@ -1,6 +1,7 @@
 #include "th01/scenes/name_entry.h"
 
 #include "th01/assets/state.h"
+#include "th01/black_out.h"
 #include "th01/display/colors.h"
 #include "th01/display/draw.h"
 #include "th01/display/video.h"
@@ -29,6 +30,7 @@ typedef enum {
 typedef struct {
     COLORS_FADE fade;
     VSYNC_WAIT wait;
+    BLACK_OUT black_out;
     NAME_ENTRY_CONTEXT context;
     NAME_ENTRY_PHASE phase;
     int32_t difficulty;
@@ -226,7 +228,7 @@ static void M_Finish(void)
 {
     HighScores_SyncSession();
     if (m_NameEntry.context == NAME_ENTRY_ENDING) {
-        Ending_BeginSwitch();
+        BlackOut_Begin(&m_NameEntry.black_out);
         m_NameEntry.phase = NAME_ENTRY_SWITCH;
     } else {
         m_NameEntry.phase = NAME_ENTRY_DONE;
@@ -450,8 +452,9 @@ static void M_Update(void)
             }
             return;
         case NAME_ENTRY_SWITCH:
-            if (Ending_SwitchTick()) {
-                Ending_Clear();
+            if (BlackOut_Tick(&m_NameEntry.black_out)) {
+                Session_ClearHistory();
+                Session_ClearProgress();
                 Scene_Notify(SCENE_EVENT_RUN_OVER);
             }
             return;

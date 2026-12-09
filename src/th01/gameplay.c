@@ -2,6 +2,7 @@
 
 #include "th01/assets/loaders/gameplay.h"
 #include "th01/audio.h"
+#include "th01/black_out.h"
 #include "th01/bomb.h"
 #include "th01/boss.h"
 #include "th01/display/colors.h"
@@ -41,7 +42,7 @@ typedef struct {
     bool boss_stage;
     bool waiting;
     bool bgm_started;
-    COLORS_FADE switch_fade;
+    BLACK_OUT black_out;
     PLAYER_BOMB_CONTINUATION player_bomb;
     INVINCIBILITY invincibility;
 } GAMEPLAY;
@@ -469,9 +470,7 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
 static void M_BeginBlackOut(const SCENE_EVENT event)
 {
     m_BlackOutEvent = event;
-    Colors_BeginFade(&m_Gameplay.switch_fade, COLORS_FADE_BLACK_OUT);
-    Wait_BeginEdge(&m_Gameplay.wait);
-    Wait_Mask(true);
+    BlackOut_Begin(&m_Gameplay.black_out);
     m_LifePhase = GP_LIFE_BLACK_OUT;
 }
 
@@ -684,15 +683,9 @@ static bool M_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
         M_BeginBlackOut(SCENE_EVENT_GAME_CLEAR);
         return true;
     case GP_LIFE_BLACK_OUT:
-        if (!Wait_EdgeReady(&m_Gameplay.wait)) {
-            return false;
+        if (BlackOut_Tick(&m_Gameplay.black_out)) {
+            Scene_Notify(m_BlackOutEvent);
         }
-        Colors_FadeStep(&m_Gameplay.switch_fade);
-        if (m_Gameplay.switch_fade.remaining > 0) {
-            Wait_BeginEdge(&m_Gameplay.wait);
-            return true;
-        }
-        Scene_Notify(m_BlackOutEvent);
         return false;
     }
     return true;

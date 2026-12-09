@@ -80,8 +80,6 @@ typedef struct {
 } ENDING_OPERATION;
 
 typedef struct {
-    COLORS_FADE switch_fade;
-    VSYNC_WAIT switch_wait;
     ENDING_OPERATION operations[ENDING_OPERATION_CAPACITY];
     int32_t count;
     int32_t next;
@@ -658,49 +656,16 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
     return true;
 }
 
-void Ending_BeginSwitch(void)
-{
-    Colors_BeginFade(&m_Ending.switch_fade, COLORS_FADE_BLACK_OUT);
-    Wait_BeginEdge(&m_Ending.switch_wait);
-    Wait_Mask(true);
-}
-
-bool Ending_SwitchTick(void)
-{
-    if (!Wait_EdgeReady(&m_Ending.switch_wait)) {
-        return false;
-    }
-    Colors_FadeStep(&m_Ending.switch_fade);
-    if (m_Ending.switch_fade.remaining > 0) {
-        Wait_BeginEdge(&m_Ending.switch_wait);
-        return false;
-    }
-    return true;
-}
-
-void Ending_Shutdown(void)
-{
-    memset(&m_Ending, 0, sizeof(m_Ending));
-    memset(&m_EndResult, 0, sizeof(m_EndResult));
-    m_Assets = nullptr;
-}
-
-void Ending_Clear(void)
-{
-    Session_ClearHistory();
-    Session_ClearProgress();
-}
-
 static RESULT M_Init(void)
 {
     memset(&m_Ending, 0, sizeof(m_Ending));
     memset(&m_EndResult, 0, sizeof(m_EndResult));
-    m_Assets = &g_Assets->ending;
     return OK;
 }
 
 static RESULT M_Begin(const SCENE from)
 {
+    m_Assets = &g_Assets->ending;
     M_Start();
     M_Tick(g_InputSample);
     return OK;
@@ -713,8 +678,15 @@ static void M_Update(void)
     }
 }
 
+static void M_End(const SCENE next)
+{
+    memset(&m_Ending, 0, sizeof(m_Ending));
+    m_Assets = nullptr;
+}
+
 const SCENE_STRATEGY g_SceneEnding = {
     .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
+    .end = M_End,
 };

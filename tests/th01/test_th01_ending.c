@@ -92,7 +92,6 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
     Session_Init();
     TestSession_Edit()->score = 0xffffffff;
     TestSession_Edit()->highest_score = 0x80000000;
-    TestSession_Edit()->frame_rand = 999;
     TestSession_Edit()->exit_rand = 1234;
     TestSession_Edit()->ending = SESSION_END_JIGOKU;
     TestSession_Edit()->continues_total = -100;
@@ -101,11 +100,8 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
     TestSession_Edit()->continues_per_group[2] = 7;
     TestSession_Edit()->continues_per_group[3] = 9;
     TestSession_Edit()->stage_id = 19;
-    TestSession_Edit()->high_score = 888;
-    TestSession_Edit()->table_high_score = 999;
     TestSession_Edit()->settings.difficulty = 3;
     TestSession_Edit()->settings.lives_extra = 4;
-    TestSession_Edit()->lives = 7;
     M_Begin();
     CHECK_EQ_INT(g_EndResult->score, 0xffffffff);
     CHECK_EQ_INT(g_EndResult->highest_score, 0x80000000);
@@ -118,14 +114,6 @@ TEST(snapshot_copies_bits_recomputes_total_and_clears_history)
     CHECK_EQ_INT(g_Session->continues_per_group[1], 0);
     CHECK_EQ_INT(g_Session->ending, SESSION_END_JIGOKU);
     CHECK_EQ_INT(g_Session->stage_id, 19);
-    Ending_Clear();
-    CHECK_EQ_INT(g_Session->ending, SESSION_END_NONE);
-    CHECK_EQ_INT(g_Session->stage_id, 0);
-    CHECK_EQ_INT(g_Session->high_score, 888);
-    CHECK_EQ_INT(g_Session->table_high_score, 999);
-    CHECK_EQ_INT(g_Session->frame_rand, 999);
-    CHECK_EQ_INT(g_Session->exit_rand, 1234);
-    CHECK_EQ_INT(g_Session->lives, 7);
     Arena_Free(&f.arena);
 }
 

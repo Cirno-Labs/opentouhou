@@ -5,6 +5,7 @@
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_wait.h"
 #include "th01/assets/loaders/saves.h"
+#include "th01/black_out.h"
 #include "th01/high_scores.h"
 #include "th01/input.h"
 #include "th01/scenes/ending.h"
@@ -17,14 +18,13 @@
 
 #include <string.h>
 
-// A fake th01/scenes/ending.c: the result that the name entry reads after
-// the ending, and the switch back to OP that follows it, which ends after two
-// ticks.
+// A fake th01/scenes/ending.c and th01/black_out.c: the result that the name
+// entry reads after the ending, and the black-out back to OP that follows it,
+// which ends after two ticks.
 typedef struct {
     END_RESULT result;
     int switch_begins;
     int switch_ticks;
-    int clears;
 } FAKE_ENDING;
 
 static FAKE_ENDING m_Ending;
@@ -33,24 +33,15 @@ const END_RESULT *const g_EndResult = &m_Ending.result;
 
 const SCENE_STRATEGY g_SceneEnding = {};
 
-void Ending_Clear(void)
-{
-    m_Ending.clears++;
-}
-
-void Ending_BeginSwitch(void)
+void BlackOut_Begin(BLACK_OUT *const black_out)
 {
     m_Ending.switch_begins++;
 }
 
-bool Ending_SwitchTick(void)
+bool BlackOut_Tick(BLACK_OUT *const black_out)
 {
     m_Ending.switch_ticks++;
     return m_Ending.switch_ticks == 2;
-}
-
-void Ending_Shutdown(void)
-{
 }
 
 typedef struct {
@@ -412,10 +403,17 @@ TEST(ending_entry_switches_back_to_opening_after_name_entry)
     CHECK_EQ_INT(saved.entries[0].score, 9000);
     CHECK(!M_Tick((INPUT_SAMPLE) {}));
     CHECK(fake_Scene.event == FAKE_SCENE_NO_EVENT);
+    TestSession_Edit()->high_score = 888;
+    TestSession_Edit()->ending = SESSION_END_MAKAI;
+    TestSession_Edit()->lives = 7;
     CHECK(!M_Tick((INPUT_SAMPLE) {}));
     CHECK(fake_Scene.event == SCENE_EVENT_RUN_OVER);
-    CHECK_EQ_INT(m_Ending.clears, 1);
     CHECK_EQ_INT(m_Ending.switch_begins, 1);
+    CHECK_EQ_INT(g_Session->score, 0);
+    CHECK_EQ_INT(g_Session->ending, SESSION_END_NONE);
+    CHECK_EQ_INT(g_Session->stage_id, 0);
+    CHECK_EQ_INT(g_Session->high_score, 888);
+    CHECK_EQ_INT(g_Session->lives, 7);
     M_Free(&f);
 }
 
