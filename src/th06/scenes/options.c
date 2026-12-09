@@ -24,16 +24,16 @@
 
 typedef enum {
     M_STATE_OPTIONS,
-    M_STATE_PAD_CONFIG,
+    M_STATE_KEY_CONFIG,
 } M_STATE;
 
-// Holds a pad button that a row of the pad button configuration shows.
+// Holds a pad button that a row of the key configuration shows.
 typedef struct {
     bool bound;
     INPUT_BINDING binding;
 } M_PAD_BUTTON;
 
-// Holds the rows of the pad button configuration, in the original's order,
+// Holds the rows of the key configuration, in the original's order,
 // which is also the order of the first actions of g_InputSchema: shoot,
 // bomb, focus, menu, up, down, left, right, skip.
 typedef struct {
@@ -53,6 +53,13 @@ typedef struct {
     // windowed.
     int32_t pending_windowed;
 } M_OPTIONS;
+
+// Runs one page of the options. Unlike th07's, it has no begin hook: the
+// original opens each page from the one it leaves.
+typedef struct {
+    // Moves the cursor and takes the choice each frame.
+    CHAIN_STATUS (*update)(M_OPTIONS *options);
+} M_PAGE_STRATEGY;
 
 // Names the gamepad buttons that the configuration assigns, in the order
 // of their codes, so that it shows each as a number, as the original shows
@@ -315,7 +322,7 @@ static void M_ResetSettings(void)
     Settings_Set(&settings);
 }
 
-static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
+static CHAIN_STATUS M_OptionsUpdate(M_OPTIONS *const options)
 {
     Menu_MoveCursor(&options->cursor, 9);
     int32_t label = 8;
@@ -363,7 +370,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     }
     switch (options->cursor) {
     case 7:
-        options->state = M_STATE_PAD_CONFIG;
+        options->state = M_STATE_KEY_CONFIG;
         options->frames = 0;
         Menu_Interrupt(5);
         options->cursor = 0;
@@ -400,7 +407,7 @@ static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
     return CHAIN_CONTINUE;
 }
 
-static void M_UpdatePadConfig(M_OPTIONS *const options)
+static CHAIN_STATUS M_KeyConfigUpdate(M_OPTIONS *const options)
 {
     Menu_MoveCursor(&options->cursor, 11);
     int32_t vm = 0x22;
@@ -433,7 +440,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
             M_UNSELECTED_COLOR, 0x7a);
     }
     if (options->frames < 0x20) {
-        return;
+        return CHAIN_CONTINUE;
     }
     INPUT_BINDING pressed;
     if (Host_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
@@ -448,7 +455,7 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
         *row = button;
     }
     if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        return;
+        return CHAIN_CONTINUE;
     }
     if (options->cursor == 9) {
         options->committed = M_DefaultMapping();
@@ -462,20 +469,26 @@ static void M_UpdatePadConfig(M_OPTIONS *const options)
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         M_CommitMapping(options);
     }
+    return CHAIN_CONTINUE;
 }
+
+static const M_PAGE_STRATEGY m_OptionsPage = {
+    .update = M_OptionsUpdate,
+};
+
+static const M_PAGE_STRATEGY m_KeyConfigPage = {
+    .update = M_KeyConfigUpdate,
+};
+
+static const M_PAGE_STRATEGY *const m_Pages[] = {
+    [M_STATE_OPTIONS] = &m_OptionsPage,
+    [M_STATE_KEY_CONFIG] = &m_KeyConfigPage,
+};
 
 static CHAIN_STATUS M_Update(void)
 {
     M_OPTIONS *const options = &m_Options;
-    CHAIN_STATUS status = CHAIN_CONTINUE;
-    switch (options->state) {
-    case M_STATE_OPTIONS:
-        status = M_UpdateOptions(options);
-        break;
-    case M_STATE_PAD_CONFIG:
-        M_UpdatePadConfig(options);
-        break;
-    }
+    const CHAIN_STATUS status = m_Pages[options->state]->update(options);
     options->frames++;
     return status;
 }

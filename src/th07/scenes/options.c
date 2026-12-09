@@ -58,6 +58,14 @@ typedef struct {
     int32_t pending_windowed;
 } M_OPTIONS;
 
+// Runs one page of the options.
+typedef struct {
+    // Shows the page on its first frame, at M_SUB_ENTER, before update.
+    void (*begin)(M_OPTIONS *options);
+    // Moves the cursor and takes the choice each frame.
+    CHAIN_STATUS (*update)(M_OPTIONS *options);
+} M_PAGE_STRATEGY;
+
 static const BUTTONS_ACTION m_KeyActions[M_KEY_ROW_COUNT] = {
     BUTTONS_ACTION_shoot, BUTTONS_ACTION_bomb, BUTTONS_ACTION_focus,
     BUTTONS_ACTION_skip,  BUTTONS_ACTION_menu, BUTTONS_ACTION_up,
@@ -200,75 +208,68 @@ static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_UpdateOptions(M_OPTIONS *const options)
+static void M_OptionsBegin(M_OPTIONS *const options)
 {
-    switch (options->sub_state) {
-    case M_SUB_ENTER:
-        if (options->input_lockout == 0) {
-            Menu_Interrupt(3);
-            Menu_ShowChoice(9, 9, options->cursor);
-            options->prev_cursor = -1;
-        }
-        options->sub_state = M_SUB_MENU;
-        Menu_RenderHelp(m_OptionsHelp, ARRAY_SIZE(m_OptionsHelp));
-        [[fallthrough]];
-    case M_SUB_MENU:
-        if (Menu_MoveCursor(&options->cursor, 9) != 0) {
-            Menu_ShowChoice(9, 9, options->cursor);
-        }
-        M_ShowHelp(options);
-        Menu_ShowChoice(0x12, 5, g_Settings->lives);
-        Menu_ShowChoice(0x17, 2, g_Settings->color);
-        Menu_ShowChoice(0x19, 3, g_Settings->music);
-        Menu_ShowChoice(0x1c, 2, g_Settings->sound ? 1 : 0);
-        Menu_ShowChoice(0x1e, 2, options->pending_windowed);
-        Menu_ShowChoice(0x20, 2, g_Settings->slowdown ? 1 : 0);
-        if (options->input_lockout < 4) {
+    if (options->input_lockout == 0) {
+        Menu_Interrupt(3);
+        Menu_ShowChoice(9, 9, options->cursor);
+        options->prev_cursor = -1;
+    }
+    Menu_RenderHelp(m_OptionsHelp, ARRAY_SIZE(m_OptionsHelp));
+}
+
+static CHAIN_STATUS M_OptionsUpdate(M_OPTIONS *const options)
+{
+    if (Menu_MoveCursor(&options->cursor, 9) != 0) {
+        Menu_ShowChoice(9, 9, options->cursor);
+    }
+    M_ShowHelp(options);
+    Menu_ShowChoice(0x12, 5, g_Settings->lives);
+    Menu_ShowChoice(0x17, 2, g_Settings->color);
+    Menu_ShowChoice(0x19, 3, g_Settings->music);
+    Menu_ShowChoice(0x1c, 2, g_Settings->sound ? 1 : 0);
+    Menu_ShowChoice(0x1e, 2, options->pending_windowed);
+    Menu_ShowChoice(0x20, 2, g_Settings->slowdown ? 1 : 0);
+    if (options->input_lockout < 4) {
+        return M_Count(options);
+    }
+    if (Buttons_IsRepeated(BUTTONS_MASK_left) && M_ChangeOption(options, -1)) {
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
+    }
+    if (Buttons_IsRepeated(BUTTONS_MASK_right) && M_ChangeOption(options, 1)) {
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
+    }
+    if (g_Buttons->word != 0) {
+        options->menu_idle_frames = 0;
+    }
+    if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
+        return M_LeaveOptions(options);
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        switch (options->cursor) {
+        case 6:
+            M_ResetSettings();
+            Sound_PlayEffect(SOUND_EFFECT_OK);
+            break;
+        case 7:
+            options->cursor = 0;
+            M_SetState(options, M_STATE_KEY_CONFIG);
+            Sound_PlayEffect(SOUND_EFFECT_OK);
+            return CHAIN_CONTINUE;
+        case 8:
+            return M_LeaveOptions(options);
+        default:
             break;
         }
-        if (Buttons_IsRepeated(BUTTONS_MASK_left)
-            && M_ChangeOption(options, -1)) {
-            Sound_PlayEffect(SOUND_EFFECT_SELECT);
-        }
-        if (Buttons_IsRepeated(BUTTONS_MASK_right)
-            && M_ChangeOption(options, 1)) {
-            Sound_PlayEffect(SOUND_EFFECT_SELECT);
-        }
-        if (g_Buttons->word != 0) {
-            options->menu_idle_frames = 0;
-        }
-        if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        if (options->cursor == 8) {
             return M_LeaveOptions(options);
         }
-        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-            switch (options->cursor) {
-            case 6:
-                M_ResetSettings();
-                Sound_PlayEffect(SOUND_EFFECT_OK);
-                break;
-            case 7:
-                options->cursor = 0;
-                M_SetState(options, M_STATE_KEY_CONFIG);
-                Sound_PlayEffect(SOUND_EFFECT_OK);
-                return CHAIN_CONTINUE;
-            case 8:
-                return M_LeaveOptions(options);
-            default:
-                break;
-            }
-        }
-        if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-            if (options->cursor == 8) {
-                return M_LeaveOptions(options);
-            }
-            Menu_SetSprite(Menu_GetSprite(options->cursor + 9), 1);
-            options->cursor = 8;
-            Menu_SetSprite(Menu_GetSprite(options->cursor + 9), 0);
-            Sound_PlayEffect(SOUND_EFFECT_CANCEL);
-        }
-        break;
-    default:
-        break;
+        Menu_SetSprite(Menu_GetSprite(options->cursor + 9), 1);
+        options->cursor = 8;
+        Menu_SetSprite(Menu_GetSprite(options->cursor + 9), 0);
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     }
     return M_Count(options);
 }
@@ -436,91 +437,98 @@ static CHAIN_STATUS M_LeaveKeyConfig(M_OPTIONS *const options)
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_UpdateKeyConfig(M_OPTIONS *const options)
+static void M_KeyConfigBegin(M_OPTIONS *const options)
 {
-    switch (options->sub_state) {
-    case M_SUB_ENTER:
-        if (options->input_lockout == 0) {
-            Menu_Interrupt(4);
-            Menu_ShowChoice(0x23, 12, options->cursor);
-            // The original also unbinds the pad's up and down while the
-            // screen is open, so that they move the cursor only.
-            options->mapping = M_CurrentMapping();
-            options->committed = options->mapping;
-            options->reset_pad = false;
-            M_ShowMapping(options);
-            options->prev_cursor = -1;
-        }
-        options->sub_state = M_SUB_MENU;
-        Menu_RenderHelp(m_KeyConfigHelp, ARRAY_SIZE(m_KeyConfigHelp));
-        [[fallthrough]];
-    case M_SUB_MENU: {
-        if (Menu_MoveCursor(&options->cursor, 12) != 0) {
-            Menu_ShowChoice(0x23, 12, options->cursor);
-        }
-        M_ShowHelp(options);
+    if (options->input_lockout == 0) {
+        Menu_Interrupt(4);
+        Menu_ShowChoice(0x23, 12, options->cursor);
+        // The original also unbinds the pad's up and down while the
+        // screen is open, so that they move the cursor only.
+        options->mapping = M_CurrentMapping();
+        options->committed = options->mapping;
+        options->reset_pad = false;
         M_ShowMapping(options);
-        Menu_ShowChoice(0x41, 2, g_Settings->shoot_focuses ? 1 : 0);
-        // the SDL host reports a press once, as the original assigns a held
-        // button once.
-        INPUT_BINDING pressed;
-        if (Host_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
-            && options->cursor < M_KEY_ROW_COUNT) {
-            M_PAD_BUTTON *const row =
-                &options->mapping.buttons[options->cursor];
-            const M_PAD_BUTTON button = { true, pressed };
-            M_ReassignButton(options, &button, *row);
-            *row = button;
+        options->prev_cursor = -1;
+    }
+    Menu_RenderHelp(m_KeyConfigHelp, ARRAY_SIZE(m_KeyConfigHelp));
+}
+
+static CHAIN_STATUS M_KeyConfigUpdate(M_OPTIONS *const options)
+{
+    if (Menu_MoveCursor(&options->cursor, 12) != 0) {
+        Menu_ShowChoice(0x23, 12, options->cursor);
+    }
+    M_ShowHelp(options);
+    M_ShowMapping(options);
+    Menu_ShowChoice(0x41, 2, g_Settings->shoot_focuses ? 1 : 0);
+    // the SDL host reports a press once, as the original assigns a held
+    // button once.
+    INPUT_BINDING pressed;
+    if (Host_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
+        && options->cursor < M_KEY_ROW_COUNT) {
+        M_PAD_BUTTON *const row = &options->mapping.buttons[options->cursor];
+        const M_PAD_BUTTON button = { true, pressed };
+        M_ReassignButton(options, &button, *row);
+        *row = button;
+        Sound_PlayEffect(SOUND_EFFECT_OK);
+    }
+    // Left and right in one calc toggle twice.
+    if (options->cursor == 9) {
+        SETTINGS settings = *g_Settings;
+        if (Buttons_IsPressed(BUTTONS_MASK_left)) {
+            M_ToggleSetting(&settings.shoot_focuses);
+        }
+        if (Buttons_IsPressed(BUTTONS_MASK_right)) {
+            M_ToggleSetting(&settings.shoot_focuses);
+        }
+        Settings_Set(&settings);
+    }
+    if (g_Buttons->word != 0) {
+        options->menu_idle_frames = 0;
+    }
+    if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
+        return M_LeaveKeyConfig(options);
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        if (options->cursor == 10) {
             Sound_PlayEffect(SOUND_EFFECT_OK);
-        }
-        // Left and right in one calc toggle twice.
-        if (options->cursor == 9) {
+            options->mapping = M_DefaultMapping();
+            options->committed = options->mapping;
+            options->reset_pad = true;
             SETTINGS settings = *g_Settings;
-            if (Buttons_IsPressed(BUTTONS_MASK_left)) {
-                M_ToggleSetting(&settings.shoot_focuses);
-            }
-            if (Buttons_IsPressed(BUTTONS_MASK_right)) {
-                M_ToggleSetting(&settings.shoot_focuses);
-            }
+            settings.shoot_focuses = true;
             Settings_Set(&settings);
-        }
-        if (g_Buttons->word != 0) {
-            options->menu_idle_frames = 0;
-        }
-        if (options->menu_idle_frames >= M_MENU_IDLE_FRAMES) {
+        } else if (options->cursor == 11) {
             return M_LeaveKeyConfig(options);
         }
-        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-            if (options->cursor == 10) {
-                Sound_PlayEffect(SOUND_EFFECT_OK);
-                options->mapping = M_DefaultMapping();
-                options->committed = options->mapping;
-                options->reset_pad = true;
-                SETTINGS settings = *g_Settings;
-                settings.shoot_focuses = true;
-                Settings_Set(&settings);
-            } else if (options->cursor == 11) {
-                return M_LeaveKeyConfig(options);
-            }
-        }
-        break;
-    }
-    default:
-        break;
     }
     return M_Count(options);
 }
 
+static const M_PAGE_STRATEGY m_OptionsPage = {
+    .begin = M_OptionsBegin,
+    .update = M_OptionsUpdate,
+};
+
+static const M_PAGE_STRATEGY m_KeyConfigPage = {
+    .begin = M_KeyConfigBegin,
+    .update = M_KeyConfigUpdate,
+};
+
+static const M_PAGE_STRATEGY *const m_Pages[] = {
+    [M_STATE_OPTIONS] = &m_OptionsPage,
+    [M_STATE_KEY_CONFIG] = &m_KeyConfigPage,
+};
+
 static CHAIN_STATUS M_Update(void)
 {
     M_OPTIONS *const options = &m_Options;
-    switch (options->state) {
-    case M_STATE_OPTIONS:
-        return M_UpdateOptions(options);
-    case M_STATE_KEY_CONFIG:
-        return M_UpdateKeyConfig(options);
+    const M_PAGE_STRATEGY *const page = m_Pages[options->state];
+    if (options->sub_state == M_SUB_ENTER) {
+        options->sub_state = M_SUB_MENU;
+        page->begin(options);
     }
-    return CHAIN_CONTINUE;
+    return page->update(options);
 }
 
 static RESULT M_Begin(const SCENE from)
