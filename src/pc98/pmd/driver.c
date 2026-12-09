@@ -210,8 +210,8 @@ void Pmd_Silence(PMD *const pmd)
     pmd->control.fade.volume = 255;
     pmd->control.fade.speed = 0;
     pmd->control.fade.pending_stop = false;
-    PmdFm_Stop(&pmd->fm);
-    PmdSsg_Stop(&pmd->ssg);
+    g_PmdFmPart.stop(&pmd->fm);
+    g_PmdSsgPart.stop(&pmd->ssg);
     if (pmd->board == PMD_BOARD_86) {
         PmdChip_Write(&pmd->chip, 0x110, 0x80);
         PmdChip_Write(&pmd->chip, 0x110, 0x18);
@@ -279,8 +279,8 @@ RESULT Pmd_Create(
     PmdRhythm_Init(&pmd->rhythm, &pmd->chip, &pmd->control);
     pmd->control.fade.stop_on_end = true;
     PmdChip_Init(&pmd->chip, allocator, M_Timer, pmd);
-    PmdFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
-    PmdSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
+    g_PmdFmPart.init(&pmd->fm, &pmd->control, &pmd->chip, board);
+    g_PmdSsgPart.init(&pmd->ssg, &pmd->control, &pmd->chip, board);
     if (board != PMD_BOARD_26) {
         PmdChip_Write(&pmd->chip, 0x29, 0x83);
     }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pc98/pmd/board.h"
+#include "pc98/pmd/data.h"
 #include "pc98/pmd/lfo.h"
 #include "pc98/pmd/pitch.h"
 
@@ -65,6 +67,29 @@ typedef struct {
     bool new_note;
     bool partial_slots;
 } PMD_PART;
+
+// Holds the steps that FM and SSG parts both take, so that the sequence
+// picks a part's kind once and calls through it. parts is the PMD_FM or
+// PMD_SSG that the kind drives, and part is the sequence part index.
+typedef struct {
+    void (*init)(
+        void *parts, PMD_CONTROL *control, PMD_CHIP *chip, PMD_BOARD board);
+    void (*reset)(void *parts);
+    void (*stop)(void *parts);
+    void (*begin)(void *parts, uint8_t part, uint8_t mask, uint8_t remaining);
+    void (*advance)(
+        void *parts, uint8_t part, uint8_t mask, uint8_t timer_delta);
+    RESULT (*play_note)(
+        void *parts, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
+        bool slur, bool next_tie, uint8_t timer_delta);
+    RESULT (*glide)(
+        void *parts, uint8_t part, uint8_t mask, uint8_t note, uint8_t target,
+        uint8_t duration, bool slur, bool next_tie, uint8_t timer_delta);
+    void (*end)(void *parts, uint8_t part);
+    RESULT (*run_command)(
+        void *parts, uint8_t part, uint8_t mask, const PMD_SONG *song,
+        uint8_t opcode, const uint8_t *parameters);
+} PMD_PART_KIND;
 
 RESULT PmdPart_PlayNote(
     PMD_PART *part, PMD_CONTROL *control, bool ssg, uint8_t raw_note,

@@ -51,8 +51,8 @@ static void M_Begin(PMD *const pmd, const PMD_BOARD board)
 {
     memset(pmd, 0, sizeof(*pmd));
     pmd->board = board;
-    PmdFm_Init(&pmd->fm, &pmd->control, &pmd->chip, board);
-    PmdSsg_Init(&pmd->ssg, &pmd->control, &pmd->chip);
+    g_PmdFmPart.init(&pmd->fm, &pmd->control, &pmd->chip, board);
+    g_PmdSsgPart.init(&pmd->ssg, &pmd->control, &pmd->chip, board);
     PmdRhythm_Init(&pmd->rhythm, &pmd->chip, &pmd->control);
     pmd->timer_b = pmd->sequence.timer_b = 200;
     m_Count = 0;
@@ -71,7 +71,7 @@ TEST(fm_stop_completes_each_register_bank_before_the_next_then_releases_keys)
 {
     PMD pmd;
     M_Begin(&pmd, PMD_BOARD_86);
-    PmdFm_Stop(&pmd.fm);
+    g_PmdFmPart.stop(&pmd.fm);
     static const WRITE expected[] = {
         { 0x080, 255 }, { 0x081, 255 }, { 0x082, 255 }, { 0x084, 255 },
         { 0x085, 255 }, { 0x086, 255 }, { 0x088, 255 }, { 0x089, 255 },
@@ -91,7 +91,7 @@ TEST(fm_stop_keeps_the_effect_voice_in_both_board_profiles)
     for (uint8_t board = 0; board < 3; board++) {
         M_Begin(&pmd, (PMD_BOARD)board);
         pmd.fm.effect_active = true;
-        PmdFm_Stop(&pmd.fm);
+        g_PmdFmPart.stop(&pmd.fm);
         const uint8_t count = board == PMD_BOARD_26 ? 2 : 5;
         CHECK_EQ_INT(m_Count, count * 5);
         for (size_t i = 0; i < m_Count; i++) {

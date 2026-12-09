@@ -15,24 +15,8 @@ typedef struct {
     bool effect_active;
 } PMD_SSG;
 
-// Shares driver control and the chip register shadow with FM and percussion.
-void PmdSsg_Init(PMD_SSG *ssg, PMD_CONTROL *control, PMD_CHIP *chip);
-
-// Reset and stop retain DAC levels and leave SSG3 to an active effect.
-// Noise writes wait until effect_id bit 7 is set, as after termination.
-void PmdSsg_Reset(PMD_SSG *ssg);
-void PmdSsg_Stop(PMD_SSG *ssg);
-
-void PmdSsg_Begin(PMD_SSG *ssg, uint8_t part, uint8_t mask, uint8_t remaining);
-void PmdSsg_Advance(
-    PMD_SSG *ssg, uint8_t part, uint8_t mask, uint8_t timer_delta);
-RESULT PmdSsg_PlayNote(
-    PMD_SSG *ssg, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
-    bool slur, bool next_tie, uint8_t timer_delta);
-RESULT PmdSsg_Glide(
-    PMD_SSG *ssg, uint8_t part, uint8_t mask, uint8_t note, uint8_t target,
-    uint8_t duration, bool slur, bool next_tie, uint8_t timer_delta);
-void PmdSsg_End(PMD_SSG *ssg, uint8_t part);
-void PmdSsg_RunCommand(
-    PMD_SSG *ssg, uint8_t part, uint8_t mask, uint8_t opcode,
-    const uint8_t *parameters);
+// Drives SSG parts 6-8, sharing driver control and the chip register
+// shadow with FM and percussion. Init ignores the board. Reset and stop
+// retain DAC levels and leave SSG3 to an active effect. Noise writes wait
+// until effect_id bit 7 is set, as after termination. Commands never fail.
+extern const PMD_PART_KIND g_PmdSsgPart;
