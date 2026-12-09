@@ -26,7 +26,8 @@
 // clang-format on
 
 // Holds a 640x400 text layer over graphics: index 0 is transparent and
-// 1 through 8 are the hardware colors in B, R, G bit order.
+// 1 through 8 are the hardware colors in B, R, G bit order. Unlike th02's,
+// it holds pixels, as th01 draws 16-times enlarged glyphs into it.
 typedef struct {
     uint8_t *pixels;
     bool visible;
@@ -39,8 +40,9 @@ void Text_InitRam(void);
 void Text_ShutdownRam(void);
 void Text_SetVisible(bool visible);
 
-// Clears the layer to transparency.
-void Text_Clear(void);
+// Fills the layer with the color of attribute, or with transparency when
+// attribute lacks TEXT_VISIBLE.
+void Text_Clear(uint16_t attribute);
 
 // Sets the attributes of ordered visible cells.
 void Text_FillAttributes(

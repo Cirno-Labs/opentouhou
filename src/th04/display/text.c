@@ -50,9 +50,9 @@ static void M_StoreWord(
     M_StoreByte(address + 1, (uint8_t)(value >> 8));
 }
 
-static uint16_t M_Segment(const int16_t row)
+static uint16_t M_Segment(const uint16_t row)
 {
-    return (uint16_t)(0xa000u + (uint16_t)row * 10u);
+    return (uint16_t)(0xa000u + row * 10u);
 }
 
 static uint16_t M_Code(const TEXT_GLYPH *const glyph)
@@ -148,21 +148,21 @@ void Text_SetVisible(const bool visible)
 }
 
 void Text_PutGlyph(
-    const int16_t column, const int16_t row, const TEXT_GLYPH *const glyph,
+    const uint16_t column, const uint16_t row, const TEXT_GLYPH *const glyph,
     const uint16_t attribute)
 {
     M_Character(
-        M_Segment(row), (uint16_t)((uint16_t)column * 2u), M_Code(glyph),
+        M_Segment(row), (uint16_t)(column * 2u), M_Code(glyph),
         glyph->advance == 16, false, attribute);
 }
 
 void Text_PutText(
-    const int16_t column, const int16_t row, const FONTS_TEXT *const text,
+    const uint16_t column, const uint16_t row, const FONTS_TEXT *const text,
     const uint16_t attribute)
 {
     ASSERT(text->count >= 0);
     const uint16_t segment = M_Segment(row);
-    const uint16_t start = (uint16_t)((uint16_t)column * 2u);
+    const uint16_t start = (uint16_t)(column * 2u);
     uint16_t offset = start;
     for (size_t i = 0; i < (size_t)text->count; i++) {
         const TEXT_GLYPH *const glyph = &text->glyphs[i];
@@ -178,20 +178,20 @@ void Text_PutText(
 }
 
 void Text_PutGaiji(
-    const int16_t column, const int16_t row, const uint8_t glyph,
+    const uint16_t column, const uint16_t row, const uint8_t glyph,
     const uint16_t attribute)
 {
     M_Character(
-        M_Segment(row), (uint16_t)((uint16_t)column * 2u), M_GaijiCode(glyph),
-        true, true, attribute);
+        M_Segment(row), (uint16_t)(column * 2u), M_GaijiCode(glyph), true, true,
+        attribute);
 }
 
 void Text_PutGaijiText(
-    const int16_t column, const int16_t row, const uint8_t *const glyphs,
+    const uint16_t column, const uint16_t row, const uint8_t *const glyphs,
     const size_t count, const uint16_t attribute)
 {
     const uint16_t segment = M_Segment(row);
-    const uint16_t start = (uint16_t)((uint16_t)column * 2u);
+    const uint16_t start = (uint16_t)(column * 2u);
     uint16_t offset = start;
     for (size_t i = 0; i < count; i++) {
         const uint16_t code = M_GaijiCode(glyphs[i]);

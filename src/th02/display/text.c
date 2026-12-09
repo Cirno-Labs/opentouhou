@@ -79,20 +79,20 @@ void Text_Clear(const uint16_t attribute)
 }
 
 void Text_PutGaiji(
-    const uint16_t x, const uint16_t y, const uint16_t glyph,
+    const uint16_t column, const uint16_t row, const uint8_t glyph,
     const uint16_t attribute)
 {
-    const size_t index = (size_t)y * TEXT_COLUMNS + x;
-    M_Put(index, m_Gaiji[(uint8_t)glyph].rows, false, attribute);
-    M_Put(index + 1, m_Gaiji[(uint8_t)glyph].rows, true, attribute);
+    const size_t index = (size_t)row * TEXT_COLUMNS + column;
+    M_Put(index, m_Gaiji[glyph].rows, false, attribute);
+    M_Put(index + 1, m_Gaiji[glyph].rows, true, attribute);
 }
 
 void Text_PutGaijiText(
-    const uint16_t x, const uint16_t y, const uint8_t *glyphs,
+    const uint16_t column, const uint16_t row, const uint8_t *glyphs,
     const uint16_t attribute)
 {
-    for (uint16_t column = x; *glyphs != 0; column += 2) {
-        Text_PutGaiji(column, y, *glyphs++, attribute);
+    for (uint16_t cursor = column; *glyphs != 0; cursor += 2) {
+        Text_PutGaiji(cursor, row, *glyphs++, attribute);
     }
 }
 
@@ -122,10 +122,11 @@ void Text_FillAttributes(
 }
 
 void Text_PutText(
-    const uint16_t x, const uint16_t y, const FONTS_TRAM_TEXT *const text,
-    const uint16_t source_bytes, const uint16_t attribute)
+    const uint16_t column, const uint16_t row,
+    const FONTS_TRAM_TEXT *const text, const uint16_t source_bytes,
+    const uint16_t attribute)
 {
-    size_t index = (size_t)y * TEXT_COLUMNS + x;
+    size_t index = (size_t)row * TEXT_COLUMNS + column;
     uint16_t previous_end = 0;
     for (int32_t i = 0; i < text->count && source_bytes > previous_end; i++) {
         const FONTS_TRAM_GLYPH *const glyph = &text->glyphs[i];
@@ -228,7 +229,7 @@ void Text_Scanout(uint8_t *const pixels, const size_t stride)
 }
 
 void Text_PutNumber(
-    const uint16_t left, const uint16_t top, const uint8_t digits,
+    const uint16_t column, const uint16_t row, const uint8_t digits,
     const int32_t value, const uint8_t attribute, const bool show_zero)
 {
     ASSERT(digits <= 8);
@@ -246,8 +247,8 @@ void Text_PutNumber(
         significant |= digit != 0;
         if (significant || (show_zero && i == digits - 1)) {
             Text_PutGaiji(
-                (uint16_t)(left + i * 2), top, (uint8_t)(GAIJI_DIGIT_0 + digit),
-                attribute);
+                (uint16_t)(column + i * 2), row,
+                (uint8_t)(GAIJI_DIGIT_0 + digit), attribute);
         }
     }
 }

@@ -90,21 +90,23 @@ void Text_Clear(uint16_t attribute);
 
 // Writes a two-cell gaiji from the current bank. Cells run on across rows
 // and stores past the visible layer are dropped.
-void Text_PutGaiji(uint16_t x, uint16_t y, uint16_t glyph, uint16_t attribute);
+void Text_PutGaiji(
+    uint16_t column, uint16_t row, uint8_t glyph, uint16_t attribute);
 
 // Writes gaiji from the current bank up to a zero byte, two cells each.
 void Text_PutGaijiText(
-    uint16_t x, uint16_t y, const uint8_t *glyphs, uint16_t attribute);
+    uint16_t column, uint16_t row, const uint8_t *glyphs, uint16_t attribute);
 
 // Converts up to 15 bytes of 'A' to 'Z', '0' to '9' and ' ' to their
 // gaiji IDs; any other byte is fatal.
 TEXT_GAIJI Text_ToGaiji(const char *text);
 
 // Writes the glyphs of the first source_bytes bytes of text, a wide glyph
-// cut short by its lead byte's cells.
+// cut short by its lead byte's cells. Unlike th04's, it takes a byte count,
+// as th02's dialogue reveals each line byte by byte.
 void Text_PutText(
-    uint16_t x, uint16_t y, const FONTS_TRAM_TEXT *text, uint16_t source_bytes,
-    uint16_t attribute);
+    uint16_t column, uint16_t row, const FONTS_TRAM_TEXT *text,
+    uint16_t source_bytes, uint16_t attribute);
 
 // Writes one or two half-cells from a resolved 8x16 or 16x16 glyph.
 void Text_PutGlyph(
@@ -140,7 +142,7 @@ void Text_Scanout(uint8_t *pixels, size_t stride);
 // last digit shows even when zero if show_zero is set. As in retail,
 // negative values pick raw gaiji.
 void Text_PutNumber(
-    uint16_t left, uint16_t top, uint8_t digits, int32_t value,
+    uint16_t column, uint16_t row, uint8_t digits, int32_t value,
     uint8_t attribute, bool show_zero);
 
 // The gaiji bank that gaiji writes take their masks from.

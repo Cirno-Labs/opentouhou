@@ -2076,7 +2076,7 @@ static void M_BeginEntrance(const void *const data)
     StageObjects_Init(nullptr, 19, false, nullptr, nullptr);
     Audio_LoadSong(MUSIC_TENSI);
     Audio_StartSong();
-    Text_Clear();
+    Text_Clear(TEXT_TRANSPARENT);
     m_Sariel.scroll_line = 399;
     m_Sariel.sequence_stage = SARIEL_ENTRANCE_SCROLL;
     m_Sariel.entrance_active = true;

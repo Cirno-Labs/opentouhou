@@ -356,7 +356,7 @@ static GAMEPLAY_STAGE_START M_StepStageStart(
         if (!Wait_DelayReady(35)) {
             return GAMEPLAY_STAGE_START_WAIT;
         }
-        Text_Clear();
+        Text_Clear(TEXT_TRANSPARENT);
         M_StageReady();
         return GAMEPLAY_STAGE_START_DONE;
     }
@@ -750,7 +750,7 @@ void Gameplay_Reset(void)
     Input_Clear();
     StageTimer_Init();
     Wait_BeginProgram();
-    Text_Clear();
+    Text_Clear(TEXT_TRANSPARENT);
     Text_SetVisible(true);
     BossEntity_InitAll();
     for (BOSS boss = BOSS_SINGYOKU; boss < BOSS_COUNT; boss++) {

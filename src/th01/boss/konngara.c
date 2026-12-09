@@ -397,7 +397,7 @@ static void M_BeginEntrance(const void *const data)
     ASSERT(Result_Ignore(BossEntity_Bind(&m_Konngara.aim, 2, &assets->aim)));
     Audio_StartSong();
     Colors_SetGray(0);
-    Text_Clear();
+    Text_Clear(TEXT_TRANSPARENT);
     m_Konngara.scroll_line = 0;
     m_Konngara.scroll_speed = 32;
     m_Konngara.scroll_quarter = 0;
@@ -1218,7 +1218,7 @@ static void M_Sleeve(const KONNGARA_ASSETS *const assets)
 
 static void M_BeginDeath(const KONNGARA_ASSETS *const assets)
 {
-    Text_Clear();
+    Text_Clear(TEXT_TRANSPARENT);
     Video_Clear();
     Audio_StopSong();
     m_Konngara.defeating = true;
@@ -1267,7 +1267,7 @@ static BOSS_RESULT M_Death(const KONNGARA_ASSETS *const assets)
                     0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
                 M_Pi(assets, &assets->scroll, false);
                 Colors_SetGray(0);
-                Text_Clear();
+                Text_Clear(TEXT_TRANSPARENT);
                 m_Konngara.scroll_line = 0;
                 m_Konngara.scroll_frame = 0;
                 m_Konngara.defeat_stage = KONNGARA_DEFEAT_SCROLL;
