@@ -54,7 +54,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t type)
     TestPalette_Zero();
     Background_Init();
     Text_InitRam();
-    memset(&fake_Random, 0, sizeof(fake_Random));
+    FakeRandom_Set(&(RANDOM_STATE) {});
     memset(fixture, 0, sizeof(*fixture));
     Player_Init();
     Arena_Create(&fixture->arena, "Bomb controller", 1024 * 1024);
@@ -123,7 +123,7 @@ TEST(transition_fix_preserves_complete_animation_state_and_random_stream)
                 BOMB_SNAPSHOT observed = {};
                 observed.bomb = *g_Bomb;
                 observed.player = *g_Player;
-                observed.random = fake_Random;
+                observed.random = *g_Random;
                 observed.score = *g_Score;
                 observed.performance = fake_Performance;
                 observed.palette = *g_Palette;

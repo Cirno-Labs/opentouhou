@@ -27,10 +27,12 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     }
     fixture->patterns.pixels = pixels;
     Random_Reset();
+    RANDOM_STATE state = *g_Random;
     for (size_t i = 0; i < 256; i++) {
-        fake_Random.ring[i] = (uint8_t)(i * 13 + 7);
+        state.ring[i] = (uint8_t)(i * 13 + 7);
     }
-    fake_Random.cursor = 255;
+    state.cursor = 255;
+    FakeRandom_Set(&state);
     Hud_Init();
     Hud_BeginRound(mode, 3);
 }
@@ -69,8 +71,8 @@ TEST(
         Hud_DrawIntro(&fixture.patterns);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640], drawn != 0 ? 0 : 1);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 64], drawn != 0 ? 1 : 3);
-        CHECK_EQ_INT(fake_Random.seed, 1);
-        CHECK_EQ_INT(fake_Random.cursor, 255);
+        CHECK_EQ_INT(g_Random->seed, 1);
+        CHECK_EQ_INT(g_Random->cursor, 255);
         Arena_Free(&fixture.arena);
     }
 }
@@ -95,7 +97,7 @@ TEST(story_and_versus_switch_to_start_before_drawing_that_frame)
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 96], 9);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 416], 9);
         CHECK_EQ_INT(g_Video->pages[0][84 * 640 + 208], 12);
-        CHECK_EQ_INT(fake_Random.seed, 1);
+        CHECK_EQ_INT(g_Random->seed, 1);
         Arena_Free(&fixture.arena);
     }
 }
@@ -120,10 +122,10 @@ TEST(
     M_Init(&fixture, SESSION_STORY);
     M_Banner(&fixture);
     M_Frame(&fixture, 87);
-    CHECK_EQ_INT(fake_Random.seed, 1);
+    CHECK_EQ_INT(g_Random->seed, 1);
     Hud_UpdateIntro();
-    CHECK_EQ_INT(fake_Random.seed, 0x97493301u);
-    CHECK_EQ_INT(fake_Random.cursor, 255);
+    CHECK_EQ_INT(g_Random->seed, 0x97493301u);
+    CHECK_EQ_INT(g_Random->cursor, 255);
     Video_Clear();
     Hud_DrawIntro(&fixture.patterns);
     const size_t at = (2938 / 32) * 640 + 0x600 / 16;
@@ -138,11 +140,11 @@ TEST(
     CHECK_EQ_INT(g_Video->pages[0][at], 0);
     Hud_UpdateIntro();
     CHECK(!Hud_IsIntroActive());
-    CHECK_EQ_INT(fake_Random.seed, 0x97493301u);
+    CHECK_EQ_INT(g_Random->seed, 0x97493301u);
     Hud_BeginRound(SESSION_TWO_PLAYER, 2);
     Hud_UpdateIntro();
     CHECK(Hud_IsIntroActive());
-    CHECK_EQ_INT(fake_Random.seed, 0x97493301u);
+    CHECK_EQ_INT(g_Random->seed, 0x97493301u);
     Arena_Free(&fixture.arena);
 }
 

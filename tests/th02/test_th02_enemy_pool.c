@@ -42,7 +42,7 @@ static FIXTURE *M_New(void)
     Score_Init();
     memset(&fake_Performance, 0, sizeof(fake_Performance));
     Background_Init();
-    memset(&fake_Random, 0, sizeof(fake_Random));
+    FakeRandom_Set(&(RANDOM_STATE) {});
     FIXTURE *const fixture = Mem_AllocZ(sizeof(*fixture));
     Arena_Create(&fixture->arena, "enemy tests", 1024 * 1024);
     TestSound_Init(&fixture->sound);
@@ -105,14 +105,14 @@ TEST(schedule_uses_exact_row_equality_and_midboss_still_consumes_row)
     fixture->lines[1].position = 9;
     fixture->lines[1].formations[0] = 0;
     EnemyPool_Spawn(&fixture->data, fake_Playfield.back, 11, 0);
-    CHECK_EQ_INT(fake_Random.cursor, 0);
+    CHECK_EQ_INT(g_Random->cursor, 0);
     EnemyPool_Spawn(&fixture->data, fake_Playfield.back, 10, 0);
-    CHECK_EQ_INT(fake_Random.cursor, 2);
+    CHECK_EQ_INT(g_Random->cursor, 2);
     EnemyPool_Spawn(&fixture->data, fake_Playfield.back, 10, 0);
-    CHECK_EQ_INT(fake_Random.cursor, 2);
+    CHECK_EQ_INT(g_Random->cursor, 2);
     EnemyPool_Spawn(&fixture->data, fake_Playfield.back, 9, 1);
-    CHECK_EQ_INT(fake_Random.cursor, 2);
+    CHECK_EQ_INT(g_Random->cursor, 2);
     EnemyPool_Spawn(&fixture->data, fake_Playfield.back, 9, 0);
-    CHECK_EQ_INT(fake_Random.cursor, 2);
+    CHECK_EQ_INT(g_Random->cursor, 2);
     M_Free(fixture);
 }

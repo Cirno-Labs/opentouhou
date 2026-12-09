@@ -177,7 +177,7 @@ TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
                     PillarPool_Update(frame, &f.graphics.patterns);
                     const int32_t values[] = {
                         g_Player->hit,
-                        fake_Random.cursor,
+                        g_Random->cursor,
                         g_Video->drawing_page,
                     };
                     for (size_t i = 0; i < ARRAY_SIZE(values); i++) {

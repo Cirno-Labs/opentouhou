@@ -62,10 +62,12 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
     EnemyPool_UpdateScripts(centers);
     const COMBAT_INPUT hit_input = { .damage_all = { true, false } };
     Combat_HitEnemies(&hit_input);
+    RANDOM_STATE state = *g_Random;
     for (size_t i = 0; i < 256; i++) {
-        fake_Random.ring[i] = (uint8_t)(i * 13 + 7);
+        state.ring[i] = (uint8_t)(i * 13 + 7);
     }
-    fake_Random.cursor = 255;
+    state.cursor = 255;
+    FakeRandom_Set(&state);
     memset(&m_Frame, 0, sizeof(m_Frame));
     const ENEMY effect = g_EnemyPool->slots[0];
     CHECK_EQ_INT(effect.state, 9);
@@ -152,10 +154,10 @@ TEST(damage_all_and_banner_hits_do_not_award_direct_kill_rewards)
 TEST(direct_fireball_hits_check_health_before_decrementing_and_transfer_red)
 {
     const MATH16_VECTOR center = M_Begin();
-    const RANDOM_STATE saved = fake_Random;
+    const RANDOM_STATE saved = *g_Random;
     Random_RingU16();
     const int16_t target = Random_RingU16() % 4608;
-    fake_Random = saved;
+    FakeRandom_Set(&saved);
     for (size_t i = 0; i < 5; i++) {
         Combat_CheckPellet(0, center, &m_Frame);
     }
@@ -195,7 +197,9 @@ TEST(a_player_aimed_fireball_arrival_beyond_the_edge_does_not_wrap_screen_rows)
     const MATH16_VECTOR center = M_Begin();
     Player_RestoreCenter(1, (MATH16_VECTOR) { 4480, 5632 });
     m_Frame.result_frame = 300;
-    memset(fake_Random.ring, 255, sizeof(fake_Random.ring));
+    RANDOM_STATE state = *g_Random;
+    memset(state.ring, 255, sizeof(state.ring));
+    FakeRandom_Set(&state);
     for (size_t i = 0; i < 5; i++) {
         Combat_CheckPellet(0, center, &m_Frame);
     }
@@ -231,7 +235,7 @@ TEST(pellet_collision_awards_score_and_allocates_a_transfer_in_the_same_update)
     BulletPool_Update(&input);
     Score_Commit(0);
     CHECK_EQ_INT(g_Session->scores[0][0], 1);
-    CHECK_EQ_INT(fake_Random.cursor, 1);
+    CHECK_EQ_INT(g_Random->cursor, 1);
     MATH16_VECTOR hit;
     CHECK(!Collision_Query(0, center, 1, 100, &hit));
 }
@@ -276,14 +280,14 @@ TEST(charged_fireballs_cross_a_bombed_origin_before_stamping_the_destination)
     for (size_t i = 0; i < 4; i++) {
         CHECK(Combat_CheckPellet(0, center, &m_Frame));
     }
-    CHECK_EQ_INT(fake_Random.cursor, 255);
-    const RANDOM_STATE saved = fake_Random;
+    CHECK_EQ_INT(g_Random->cursor, 255);
+    const RANDOM_STATE saved = *g_Random;
     const uint8_t fall_speed = 20 + (Random_RingU16() & 31);
     const int16_t target = Random_RingU16() % 4608;
-    const uint8_t cursor = fake_Random.cursor;
-    fake_Random = saved;
+    const uint8_t cursor = g_Random->cursor;
+    FakeRandom_Set(&saved);
     CHECK(Combat_CheckPellet(0, center, &m_Frame));
-    CHECK_EQ_INT(fake_Random.cursor, cursor);
+    CHECK_EQ_INT(g_Random->cursor, cursor);
     const bool bombs[2] = { true, false };
     MATH16_VECTOR hit;
     bool arrived = false;

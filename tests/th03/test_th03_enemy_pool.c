@@ -76,16 +76,18 @@ TEST(formation_randomization_matches_cold_and_retry_rng_draws)
     CHECK(Result_Ignore(EnemyPool_Begin(&formations)));
     Random_Reset();
     Random_Seed(0x12345678);
-    fake_Random.cursor = 93;
-    const RANDOM_STATE before = fake_Random;
+    RANDOM_STATE state = *g_Random;
+    state.cursor = 93;
+    FakeRandom_Set(&state);
+    const RANDOM_STATE before = *g_Random;
     EnemyPool_BeginRound(false);
-    CHECK_EQ_INT(fake_Random.cursor, 93);
-    CHECK(memcmp(fake_Random.ring, before.ring, sizeof(fake_Random.ring)) == 0);
-    CHECK_EQ_INT(fake_Random.seed, 0x1b6b8b4a);
+    CHECK_EQ_INT(g_Random->cursor, 93);
+    CHECK(memcmp(g_Random->ring, before.ring, sizeof(g_Random->ring)) == 0);
+    CHECK_EQ_INT(g_Random->seed, 0x1b6b8b4a);
     Random_Seed(4);
     EnemyPool_BeginRound(true);
-    CHECK_EQ_INT(fake_Random.seed, 0xfb9d5707);
-    CHECK_EQ_INT(fake_Random.cursor, 93);
+    CHECK_EQ_INT(g_Random->seed, 0xfb9d5707);
+    CHECK_EQ_INT(g_Random->cursor, 93);
 }
 
 TEST(spawn_wait_timeout_and_stop_are_visible_at_the_original_ticks)

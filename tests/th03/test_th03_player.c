@@ -224,13 +224,15 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
     FakeAudio_Reset();
     Random_Reset();
     Random_Seed(0x12345678);
-    fake_Random.cursor = 173;
-    memset(fake_Random.ring, 93, sizeof(fake_Random.ring));
-    const RANDOM_STATE before = fake_Random;
+    RANDOM_STATE state = *g_Random;
+    state.cursor = 173;
+    memset(state.ring, 93, sizeof(state.ring));
+    FakeRandom_Set(&state);
+    const RANDOM_STATE before = *g_Random;
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    CHECK_EQ_INT(fake_Random.cursor, 173);
-    CHECK(memcmp(fake_Random.ring, before.ring, sizeof(fake_Random.ring)) == 0);
-    CHECK_EQ_INT(fake_Random.seed, 0x965e89f8);
+    CHECK_EQ_INT(g_Random->cursor, 173);
+    CHECK(memcmp(g_Random->ring, before.ring, sizeof(g_Random->ring)) == 0);
+    CHECK_EQ_INT(g_Random->seed, 0x965e89f8);
 }
 
 static void M_Session(void)
@@ -342,7 +344,7 @@ TEST(knockback_moves_for_thirty_two_ticks_then_retains_other_players_velocity)
     M_Session();
     M_Advance(0, 50);
     CHECK(Player_CheckHit(0, 0, 100, 0, false).hit);
-    const uint8_t cursor = fake_Random.cursor;
+    const uint8_t cursor = g_Random->cursor;
     for (size_t i = 0; i < 32; i++) {
         const PLAYER_ACTION motion = M_Update(0, GAME_KEY_RIGHT);
         CHECK(motion.suppress_collision);
@@ -350,7 +352,7 @@ TEST(knockback_moves_for_thirty_two_ticks_then_retains_other_players_velocity)
             FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, AUDIO_EFFECT_KNOCKBACK), 1);
         M_Update(1, GAME_KEY_RIGHT);
     }
-    CHECK_EQ_INT(fake_Random.cursor, (uint8_t)(cursor + 1));
+    CHECK_EQ_INT(g_Random->cursor, (uint8_t)(cursor + 1));
     CHECK_EQ_INT(Player_GetCenter(0).x, 1312);
     const PLAYER_ACTION still = M_Update(0, GAME_KEY_RIGHT);
     CHECK(still.suppress_collision);

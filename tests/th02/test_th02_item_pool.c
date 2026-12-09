@@ -22,7 +22,7 @@ static void M_Init(FIXTURE *const fixture)
     TestPlayerGraphics_Init(&fixture->graphics);
     ItemPool_Init();
     ItemPool_BeginStage(4);
-    memset(&fake_Random, 0, sizeof(fake_Random));
+    FakeRandom_Set(&(RANDOM_STATE) {});
     Score_Init();
     memset(&fake_Performance, 0, sizeof(fake_Performance));
     Text_InitRam();
@@ -66,9 +66,11 @@ TEST(gameover_drops_do_not_consume_rng)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    fake_Random.cursor = 2;
+    RANDOM_STATE state = *g_Random;
+    state.cursor = 2;
+    FakeRandom_Set(&state);
     ItemPool_Drop(300, 320, true);
-    CHECK_EQ_INT(fake_Random.cursor, 2);
+    CHECK_EQ_INT(g_Random->cursor, 2);
     for (size_t i = 0; i < 5; i++) {
         CHECK_EQ_INT(g_ItemPool->slots[i].kind, ITEM_BIG_POWER);
         CHECK_EQ_INT(g_ItemPool->slots[i].state, ENTITY_ACTIVE);

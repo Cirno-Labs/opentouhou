@@ -11,10 +11,12 @@ static void M_Random(void)
 {
     Random_Reset();
     Random_Seed(0x12345678);
-    fake_Random.cursor = 173;
+    RANDOM_STATE state = *g_Random;
+    state.cursor = 173;
     for (size_t i = 0; i < 256; i++) {
-        fake_Random.ring[i] = (uint8_t)i;
+        state.ring[i] = (uint8_t)i;
     }
+    FakeRandom_Set(&state);
 }
 
 static PI_IMAGE M_Picture(ARENA *const arena)
@@ -38,16 +40,14 @@ TEST(all_characters_choose_one_shared_chain_and_preserve_the_rng_ring)
 {
     for (uint8_t character = 0; character < 9; character++) {
         M_Random();
-        const RANDOM_STATE before = fake_Random;
+        const RANDOM_STATE before = *g_Random;
         Background_Begin(character);
         const bool first = character == 0 || character == 1 || character == 6;
-        CHECK_EQ_INT(fake_Random.seed, first ? 0x5ad683b8 : 0x350e8e54);
-        CHECK_EQ_INT(fake_Random.cursor, before.cursor);
-        CHECK(
-            memcmp(fake_Random.ring, before.ring, sizeof(fake_Random.ring))
-            == 0);
+        CHECK_EQ_INT(g_Random->seed, first ? 0x5ad683b8 : 0x350e8e54);
+        CHECK_EQ_INT(g_Random->cursor, before.cursor);
+        CHECK(memcmp(g_Random->ring, before.ring, sizeof(g_Random->ring)) == 0);
         Background_Update(0, 0);
-        CHECK_EQ_INT(fake_Random.seed, first ? 0xc5a74108 : 0x1058696c);
+        CHECK_EQ_INT(g_Random->seed, first ? 0xc5a74108 : 0x1058696c);
     }
 }
 
@@ -58,16 +58,16 @@ TEST(acceleration_consumes_rng_through_the_cutoff_then_periodic_motion_stops_it)
         Background_Begin(chain == 0 ? 0 : 2);
         const uint16_t cutoff = chain == 0 ? 128 : 144;
         for (uint16_t frame = 0; frame <= cutoff; frame++) {
-            const uint32_t before = fake_Random.seed;
+            const uint32_t before = g_Random->seed;
             Background_Update(frame, frame);
-            CHECK(fake_Random.seed != before);
+            CHECK(g_Random->seed != before);
         }
-        const uint32_t before = fake_Random.seed;
+        const uint32_t before = g_Random->seed;
         Background_Update(cutoff + 1, cutoff + 1);
-        CHECK(fake_Random.seed != before);
-        const uint32_t after = fake_Random.seed;
+        CHECK(g_Random->seed != before);
+        const uint32_t after = g_Random->seed;
         Background_Update(cutoff + 2, cutoff + 2);
-        CHECK_EQ_INT(fake_Random.seed, after);
+        CHECK_EQ_INT(g_Random->seed, after);
     }
 }
 
@@ -86,7 +86,7 @@ TEST(retry_keeps_the_pending_page_positions_and_periodic_rng_history)
     for (size_t i = 0; i < sizeof(turns) / sizeof(turns[0]); i++) {
         Background_Update(turns[i], turns[i]);
     }
-    const RANDOM_STATE before = fake_Random;
+    const RANDOM_STATE before = *g_Random;
     Background_Draw(&enemy);
     uint8_t *const pending = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE / 2);
     memcpy(pending, g_Video->pages[0], VIDEO_VISIBLE_SIZE / 2);
@@ -95,11 +95,11 @@ TEST(retry_keeps_the_pending_page_positions_and_periodic_rng_history)
     Video_Clear();
     Background_Draw(&enemy);
     CHECK(memcmp(pending, g_Video->pages[0], VIDEO_VISIBLE_SIZE / 2) == 0);
-    CHECK_EQ_INT(fake_Random.seed, before.seed);
-    CHECK_EQ_INT(fake_Random.cursor, before.cursor);
-    CHECK(memcmp(fake_Random.ring, before.ring, sizeof(fake_Random.ring)) == 0);
+    CHECK_EQ_INT(g_Random->seed, before.seed);
+    CHECK_EQ_INT(g_Random->cursor, before.cursor);
+    CHECK(memcmp(g_Random->ring, before.ring, sizeof(g_Random->ring)) == 0);
     Background_Update(0, 0);
-    CHECK_EQ_INT(fake_Random.seed, before.seed);
+    CHECK_EQ_INT(g_Random->seed, before.seed);
     Arena_Free(&arena);
 }
 
@@ -148,16 +148,16 @@ TEST(extra_draws_leave_the_following_motion_and_rng_unchanged)
         Video_Clear();
         Background_Draw(&enemy);
         if (run == 0) {
-            control = fake_Random;
+            control = *g_Random;
             memcpy(expected, g_Video->pages[0], VIDEO_VISIBLE_SIZE / 2);
         } else {
             CHECK(
                 memcmp(expected, g_Video->pages[0], VIDEO_VISIBLE_SIZE / 2)
                 == 0);
-            CHECK_EQ_INT(fake_Random.seed, control.seed);
-            CHECK_EQ_INT(fake_Random.cursor, control.cursor);
+            CHECK_EQ_INT(g_Random->seed, control.seed);
+            CHECK_EQ_INT(g_Random->cursor, control.cursor);
             CHECK(
-                memcmp(fake_Random.ring, control.ring, sizeof(fake_Random.ring))
+                memcmp(g_Random->ring, control.ring, sizeof(g_Random->ring))
                 == 0);
         }
     }
