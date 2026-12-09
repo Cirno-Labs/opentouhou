@@ -17,7 +17,7 @@ static inline void TestPalette_FillColors(const uint8_t value)
 
 static inline void TestPalette_Zero(void)
 {
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetToneQuiet(0);
     TestPalette_FillColors(0);
 }

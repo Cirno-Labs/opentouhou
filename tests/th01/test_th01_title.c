@@ -135,7 +135,7 @@ static void M_Init(ARENA *const arena)
     const ALLOCATOR *const allocator = Arena_Allocator(arena);
     Video_Init(allocator);
     Wait_BeginApplication();
-    Menu_Init(&g_TitleMenu);
+    Menu_SetStrategy(&g_TitleMenu);
     Fake_Reset();
     fake_Audio = (FAKE_AUDIO) {};
     m_Starts = 0;

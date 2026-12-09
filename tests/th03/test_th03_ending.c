@@ -76,7 +76,7 @@ static void M_Begin(FIXTURE *const fixture)
     };
     Video_Init(allocator);
     Text_InitRam();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     CHECK(Result_Ignore(g_SceneEnding.begin(SCENE_WINNER)));
     M_CheckSongs();
 }

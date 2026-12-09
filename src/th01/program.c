@@ -95,7 +95,7 @@ static RESULT M_Init(void)
     Text_InitRam();
     Wait_BeginApplication();
     Input_ClearIntro();
-    Menu_Init(&g_TitleMenu);
+    Menu_SetStrategy(&g_TitleMenu);
     Session_Init();
     const GAMEPLAY_ASSETS *const gameplay = &m_Assets.gameplay;
     MUST(Audio_InitDriver(

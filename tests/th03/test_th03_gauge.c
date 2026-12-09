@@ -35,7 +35,7 @@ static void M_Begin(const uint8_t character, const uint8_t level)
             .blue = (uint8_t)(i * 15 + 17),
         };
     }
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_Import(m_Colors);
 }
 

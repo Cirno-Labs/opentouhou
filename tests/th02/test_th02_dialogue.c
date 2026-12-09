@@ -61,7 +61,7 @@ static void M_Init(FIXTURE *const fixture)
     fake_Player.option[1] = (ENTITY_POINT) { 100, 300 };
     fake_Player.option_sprite = 74;
     fake_Playfield.front = 1;
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetToneQuiet(70);
     Score_Init();
     fake_Score.value = 99900;

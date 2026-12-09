@@ -191,7 +191,7 @@ static void M_Init(void)
     Wait_BeginApplication();
     Wait_BeginProgram();
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Text_InitRam();
 }
 

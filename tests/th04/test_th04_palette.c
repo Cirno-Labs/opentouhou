@@ -8,7 +8,7 @@
 TEST(raw_palette_quiet_tone_and_shown_dac_are_independent)
 {
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Palette->colors[8][0], 119);
     Palette_Show();
@@ -43,7 +43,7 @@ TEST(raw_palette_quiet_tone_and_shown_dac_are_independent)
 TEST(lcd_positive_and_negative_have_resolved_polarity)
 {
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetColor(0, 255, 255, 255);
     Palette_SetOutput(PALETTE_MONOCHROME);
     Palette_Show();
@@ -65,7 +65,7 @@ TEST(lcd_positive_and_negative_have_resolved_polarity)
 TEST(fades_admit_irq_waits_and_keep_their_local_tone)
 {
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Wait_BeginApplication();
     Wait_BeginProgram();
     FADE fade;
@@ -98,7 +98,7 @@ TEST(fade_modes_speed_groups_and_gdc_fallback)
     for (size_t kind = 0; kind < 4; kind++) {
         for (size_t speed = 0; speed < sizeof(speeds) / sizeof(*speeds);
              speed++) {
-            Palette_Init(Video_SetDac);
+            Palette_Bind(Video_SetDac);
             Wait_BeginApplication();
             FADE fade;
             Fade_Begin(&fade, (PALETTE_FADE_KIND)kind, speeds[speed]);

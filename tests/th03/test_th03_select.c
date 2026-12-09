@@ -48,7 +48,7 @@ static void M_Init(FIXTURE *const fixture, const SESSION_MODE mode)
     Fake_Reset();
     Arena_Create(&fixture->arena, "TH03 select test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Text_InitRam();
     SELECT_ASSETS *const assets = &fake_Assets.select;
     TEXT_GLYPH *const gaiji = fake_Assets.title.gaiji;

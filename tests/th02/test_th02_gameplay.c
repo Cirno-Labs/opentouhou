@@ -67,7 +67,7 @@ static void M_FixtureInit(FIXTURE *const fixture)
     const ALLOCATOR *const allocator = Arena_Allocator(&fixture->arena);
     Video_Init(allocator);
     Draw_ClipReset();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     TestSession_Set((SESSION) {
         .start_lives = 2,
         .start_bombs = 3,
@@ -599,7 +599,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
     // pinned in test_th02_video.c with a local CLIP.
     Draw_ClipReset();
 
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetToneQuiet(50);
     Background_DrawBackdrop(&backdrop);
     CHECK_EQ_INT(g_Palette->tone, 50);

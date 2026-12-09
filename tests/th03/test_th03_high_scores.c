@@ -151,7 +151,7 @@ static void M_Init(FIXTURE *const fixture)
     }
     Video_Init(allocator);
     Text_InitRam();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     M_Session(&(const SETTINGS) {}, 1, 0, STAGE_NONE, 0);
     M_LoadScores();
 }

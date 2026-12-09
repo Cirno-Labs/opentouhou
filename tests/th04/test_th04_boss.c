@@ -457,7 +457,7 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     Random_Reset();
     Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Transition_Begin();
     Boss_Begin();
     Boss_ResetPool();
@@ -872,7 +872,7 @@ TEST(loader_preserves_palette_allows_mask_tail_and_fails_short_files)
     Vfs_MountSource(files, "main", &m_Source, 0);
     ARENA memory;
     Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     for (STAGE stage = STAGE_ONE; stage <= STAGE_FOUR; stage++) {
         m_LoadStage = stage;

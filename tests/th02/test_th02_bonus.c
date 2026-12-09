@@ -257,7 +257,7 @@ TEST(bonus_render_composes_palette_score_hud_and_ordered_sound_requests)
 {
     TestTram_Fill(0x5a, 0x5b);
 
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     Video_AccessPage(1);
     Video_ShowPage(1);
@@ -297,7 +297,7 @@ static void M_Init(TEST_SOUND *const sound)
     TestVSync_Set(0, 0, 0);
     CHECK(IS_OK(g_SceneBonus.init()));
     TestTram_Init();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Score_Init();
     fake_Score.value = 99990;
     fake_Score.delta = 10;

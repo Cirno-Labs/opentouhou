@@ -127,8 +127,8 @@ static void M_Load(TITLE_ASSETS *const assets, const uint8_t demo)
     TestSession_Edit()->demo = demo;
     Input_Clear();
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
-    Menu_Init(&g_MainMenu);
+    Palette_Bind(Video_SetDac);
+    Menu_SetStrategy(&g_MainMenu);
     Wait_BeginApplication();
     Wait_BeginProgram();
     CHECK(Result_Ignore(g_SceneTitle.begin(SCENE_OPENING)));

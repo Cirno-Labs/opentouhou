@@ -184,8 +184,8 @@ static RESULT M_Load(void)
     m_Program.video_initialized = true;
     Text_InitRam();
     m_Program.text_initialized = true;
-    Palette_Init(Video_SetDac);
-    Menu_Init(&g_MainMenu);
+    Palette_Bind(Video_SetDac);
+    Menu_SetStrategy(&g_MainMenu);
     Random_Init(RANDOM_RING_END_CURSOR);
     Palette_Show();
     MUST(Present_Init());

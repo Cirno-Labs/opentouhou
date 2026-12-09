@@ -28,7 +28,7 @@ static MENU_EVENTS M_Press(const uint16_t keys)
 
 TEST(gate_admits_held_input_only_when_begun_open)
 {
-    Menu_Init(&m_Strategy);
+    Menu_SetStrategy(&m_Strategy);
     Settings_Set(&(const SETTINGS) {});
     Session_Init();
     Menu_End();
@@ -51,7 +51,7 @@ TEST(gate_admits_held_input_only_when_begun_open)
 
 TEST(update_reports_choice_cancel_and_both_adjust_keys)
 {
-    Menu_Init(&m_Strategy);
+    Menu_SetStrategy(&m_Strategy);
     Settings_Set(&(const SETTINGS) {});
     Session_Init();
     Menu_End();
@@ -71,7 +71,7 @@ TEST(update_reports_choice_cancel_and_both_adjust_keys)
 
 TEST(skip_rows_and_idle_frame)
 {
-    Menu_Init(&m_Strategy);
+    Menu_SetStrategy(&m_Strategy);
     Settings_Set(&(const SETTINGS) {});
     Session_Init();
     Menu_End();
@@ -92,7 +92,7 @@ TEST(skip_rows_and_idle_frame)
 
 TEST(debouncing_requires_a_fresh_confirmation_and_keeps_directions)
 {
-    Menu_Init(&m_Strategy);
+    Menu_SetStrategy(&m_Strategy);
     for (size_t fix = 0; fix < 2; fix++) {
         Settings_Set(&(const SETTINGS) { .fix_debouncing = fix != 0 });
         Session_Init();
@@ -113,7 +113,7 @@ TEST(debouncing_requires_a_fresh_confirmation_and_keeps_directions)
 
 TEST(a_following_page_keeps_the_confirm_lock)
 {
-    Menu_Init(&m_Strategy);
+    Menu_SetStrategy(&m_Strategy);
     Settings_Set(&(const SETTINGS) { .fix_debouncing = true });
     Session_Init();
     Menu_End();
@@ -128,7 +128,7 @@ TEST(a_following_page_keeps_the_confirm_lock)
 
 TEST(suspend_takes_back_the_frame_and_resume_carries_it_on)
 {
-    Menu_Init(&m_Strategy);
+    Menu_SetStrategy(&m_Strategy);
     Settings_Set(&(const SETTINGS) {});
     Session_Init();
     Menu_End();

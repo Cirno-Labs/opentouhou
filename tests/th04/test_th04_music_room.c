@@ -46,7 +46,7 @@ static void M_Prepare(FIXTURE *const f)
     m_SongCount = m_FadeCount = m_Starts = 0;
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
     f->assets.background.width = VIDEO_WIDTH;

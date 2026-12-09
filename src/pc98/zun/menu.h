@@ -86,7 +86,7 @@ typedef struct {
 } MENU_STRATEGY;
 
 // Sets the game's strategy, which lives until shutdown.
-void Menu_Init(const MENU_STRATEGY *strategy);
+void Menu_SetStrategy(const MENU_STRATEGY *strategy);
 
 // Shows page with count rows and selection on it. The cursor jumps over
 // the rows whose bits skip sets. input_allowed opens the page's gate at

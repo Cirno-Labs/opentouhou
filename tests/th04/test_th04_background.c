@@ -428,7 +428,7 @@ TEST(yuuka_background_advances_at_draw_and_retains_stage_lifetimes)
     Random_Seed(4);
     Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetColor(0, 17, 29, 41);
     bool changed = false;
     CHECK(
@@ -502,7 +502,7 @@ TEST(yuuka_background_reports_mask_and_angle_errors_after_the_draw_prefix)
     CHECK(!changed);
     M_End();
     M_Begin();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetColor(0, 17, 29, 41);
     SHOT_TAIL_VALUES tail = {
         .background_state = 4,
@@ -527,7 +527,7 @@ TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
     Random_Reset();
     Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     bool changed = false;
     CHECK(
         Result_Ignore(Background_DrawYuuka6(0, 2, nullptr, nullptr, &changed)));
@@ -562,7 +562,7 @@ TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
     Random_Reset();
     Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     changed = false;
     CHECK(
         Result_Ignore(Background_DrawYuuka6(0, 2, nullptr, nullptr, &changed)));
@@ -583,7 +583,7 @@ TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
 TEST(yuuka_background_without_initialization_uses_first_32_hero_packet_bytes)
 {
     M_Begin();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     uint8_t bytes[2 * 960] = {};
     memset(bytes + 960, 255, 32);
     const PATTERN_BANK bank = {

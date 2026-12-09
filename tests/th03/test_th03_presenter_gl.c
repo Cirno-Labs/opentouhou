@@ -144,7 +144,7 @@ TEST(presents_pages_modes_palette_and_digital_text_without_advancing_state)
     ARENA arena;
     Arena_Create(&arena, "TH03 presenter test", 1024 * 1024);
     Video_Init(Arena_Allocator(&arena));
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     M_Pages();
     M_Text();
     CHECK(Result_Ignore(Present_Init()));

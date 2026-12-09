@@ -107,7 +107,7 @@ static void M_Prepare(FIXTURE *const f)
     Session_SetResources(1, 0);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Wait_BeginApplication();
     Wait_BeginProgram();
     Hud_Begin(&f->hud);

@@ -92,7 +92,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t credits)
     }
     M_Session(credits, &(const SETTINGS) {});
     Video_Init(allocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_HIGH_SCORES)));
     M_CheckSongs();
     CHECK_EQ_INT(g_Session->scores[0][0], 0);

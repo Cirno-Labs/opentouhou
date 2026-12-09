@@ -106,7 +106,7 @@ TEST(presents_scrolled_pages_and_digital_text_without_mutating_simulation)
         return;
     }
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     M_Pages();
     Text_InitRam();
     TEXT_GLYPH *const gaiji = Mem_AllocZ(256 * sizeof(*gaiji));

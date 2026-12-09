@@ -30,7 +30,7 @@ static void M_Init(FIXTURE *const f, const uint8_t stage, const bool reduced)
     Stage_Init();
     Stage_Begin(nullptr, stage, false, reduced);
     f->session.stage = stage;
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     EnemyPool_Init();
     Palette_SetColor(0, 0x70, 0x70, 0x70);
     fake_Enemies.count = 3;

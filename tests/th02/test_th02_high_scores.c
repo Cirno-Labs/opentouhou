@@ -38,7 +38,7 @@ static void M_Init(void)
     TestVideo_Fill(1, 7);
     TestTram_Fill(0x5a, 0x5b);
     Draw_ClipReset();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetToneQuiet(50);
     if (fake_ProgramUserFiles == nullptr) {
         fake_ProgramUserFiles = TestSaves_Mount("scores-user");

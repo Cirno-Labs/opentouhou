@@ -249,7 +249,7 @@ static void M_Init(void)
     Text_SetFont(&m_Font, nullptr);
     Wait_BeginApplication();
     Wait_BeginProgram();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
 }
 
 static void M_Free(void)

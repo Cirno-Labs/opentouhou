@@ -162,7 +162,7 @@ TEST(immutable_assets_load_all_banks_and_report_deep_failures)
     Vfs_MountSource(files, "", &m_Source, 0);
     ARENA memory;
     Arena_Create(&memory, "TH04 test", 256 * 1024 * 1024);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetToneQuiet(37);
     const PALETTE_STATE palette = *g_Palette;
     Random_Seed(777);

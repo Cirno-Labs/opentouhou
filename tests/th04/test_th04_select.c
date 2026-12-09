@@ -74,7 +74,7 @@ static void M_Init(FIXTURE *const f)
     memset(f, 0, sizeof(*f));
     m_EffectCount = m_ForceStep = 0;
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     f->assets.background.width = VIDEO_WIDTH;
     f->assets.background.height = VIDEO_HEIGHT;
     uint8_t *const background = Mem_Alloc(VIDEO_VISIBLE_SIZE);

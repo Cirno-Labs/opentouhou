@@ -96,7 +96,7 @@ static void M_Init(FIXTURE *const fixture, const uint16_t keys)
             (FONTS_TEXT) { &fixture->marker, 1 };
     }
     Video_Init(allocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Text_InitRam();
     MusicRoom_Init();
     M_Begin(keys);
