@@ -1,16 +1,9 @@
 #pragma once
 
-#include "th04/input.h"
-#include "th04/wait.h"
+#include "th04/scene.h"
 
-#include "pc98/zun/logo2.h"
-
-// Borrows assets until End.
-// Starts LOGO and waits for measure two, or clears Count1 with music off.
-// Requires End after failure. The parent records completion in the session.
-RESULT Logo_Begin(const LOGO2_ASSETS *assets);
-
-// Resumes original sampling points and inherited two-count waits.
-// Uses the process RNG for fireworks. Returns true after completion.
-bool Logo_Update(const INPUT_SAMPLE *sample);
-void Logo_End(void);
+// Plays LOGO and waits for its second measure, or clears Count1 with the
+// music off, then runs the fireworks on the process RNG with the original
+// sampling points and two-count waits. Marks the logo shown in the
+// session and closes after its fade; a failed song load shuts down.
+extern const SCENE_STRATEGY g_SceneLogo;

@@ -8,7 +8,6 @@
 #include "th04/input.h"
 #include "th04/scene.h"
 #include "th04/scenes/ending.h"
-#include "th04/scenes/logo.h"
 #include "th04/scenes/main_menu.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/title.h"
@@ -57,7 +56,7 @@ static RESULT M_StartSound(void)
     m_Opening.audio_started = true;
     if (!g_Session->logo_shown) {
         m_Opening.phase = OPENING_LOGO;
-        MUST(Logo_Begin(&m_Opening.assets->logo));
+        Scene_Notify(SCENE_EVENT_OPEN_LOGO);
     } else {
         M_Title();
     }
@@ -130,11 +129,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             MUST(M_StartSound());
             break;
         case OPENING_LOGO:
-            if (!Logo_Update(sample)) {
+            if (Scene_IsOpen(SCENE_LOGO)) {
                 return OK;
             }
-            Logo_End();
-            Session_MarkLogoShown();
             M_Title();
             break;
         case OPENING_TITLE: {
@@ -244,7 +241,6 @@ static void M_End(void)
 {
     if (m_Opening.assets != nullptr) {
         Text_SetFont(nullptr, nullptr);
-        Logo_End();
         Title_End();
         MainMenu_End();
         if (m_Opening.audio_started) {

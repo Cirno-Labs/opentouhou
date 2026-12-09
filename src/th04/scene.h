@@ -7,6 +7,7 @@
 enum SCENE : int32_t {
     SCENE_OPENING = 1,
     SCENE_SETUP,
+    SCENE_LOGO,
     SCENE_SELECT,
     SCENE_HIGH_SCORES,
     SCENE_MUSIC_ROOM,
@@ -29,6 +30,7 @@ enum SCENE : int32_t {
 // Names what a scene tells the driver.
 enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SETUP,
+    SCENE_EVENT_OPEN_LOGO,
     SCENE_EVENT_OPEN_SELECT,
     SCENE_EVENT_OPEN_HIGH_SCORES,
     SCENE_EVENT_OPEN_MUSIC_ROOM,

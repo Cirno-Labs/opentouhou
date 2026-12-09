@@ -1,14 +1,18 @@
 #include "th04/scenes/logo.h"
 
 #include "th04/assets/loaders/pictures.h"
+#include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
+#include "th04/scene.h"
+#include "th04/session.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/logo2.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
@@ -109,9 +113,10 @@ static void M_FinishFrame(void)
     }
 }
 
-RESULT Logo_Begin(const LOGO2_ASSETS *const assets)
+static RESULT M_Begin(const SCENE from)
 {
-    ASSERT(m_Logo.assets == nullptr);
+    const LOGO2_ASSETS *const assets = &g_Assets->opening.logo;
+    ASSERT(m_Logo.assets == nullptr && assets->picture.pixels != nullptr);
     memset(&m_Logo, 0, sizeof(m_Logo));
     m_Logo.assets = assets;
     m_Logo.fade_out = 100;
@@ -139,9 +144,8 @@ RESULT Logo_Begin(const LOGO2_ASSETS *const assets)
     return OK;
 }
 
-bool Logo_Update(const INPUT_SAMPLE *const sample)
+static bool M_Step(const INPUT_SAMPLE *const sample)
 {
-    ASSERT(m_Logo.assets != nullptr && m_Logo.phase != LOGO_FAILED);
     while (true) {
         switch (m_Logo.phase) {
         case LOGO_MEASURE:
@@ -175,7 +179,24 @@ bool Logo_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-void Logo_End(void)
+static void M_Update(void)
+{
+    ASSERT(m_Logo.assets != nullptr);
+    if (m_Logo.phase == LOGO_FAILED) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    } else if (M_Step(g_InputSample)) {
+        Session_MarkLogoShown();
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
+static void M_End(const SCENE next)
 {
     memset(&m_Logo, 0, sizeof(m_Logo));
 }
+
+const SCENE_STRATEGY g_SceneLogo = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
+};

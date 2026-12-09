@@ -7,6 +7,7 @@
 #include "th04/scenes/game_over.h"
 #include "th04/scenes/gameplay.h"
 #include "th04/scenes/high_scores.h"
+#include "th04/scenes/logo.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/name_entry.h"
 #include "th04/scenes/opening.h"
@@ -19,6 +20,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &g_SceneOpening,
     [SCENE_SETUP] = &g_SceneSetup,
+    [SCENE_LOGO] = &g_SceneLogo,
     [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_HIGH_SCORES] = &g_SceneHighScores,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
@@ -40,12 +42,14 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_OPENING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_SETUP, .push = SCENE_SETUP },
+        { .on = SCENE_EVENT_OPEN_LOGO, .push = SCENE_LOGO },
         { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
         { .on = SCENE_EVENT_OPEN_HIGH_SCORES, .push = SCENE_HIGH_SCORES },
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_SETUP] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_LOGO] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_HIGH_SCORES] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),

@@ -46,7 +46,7 @@ th04_tests = [
   {'name': 'transition'},
   {'name': 'beeper'},
   {'name': 'title'},
-  {'name': 'logo'},
+  {'name': 'logo', 'fakes': ['program', 'scene']},
   {'name': 'setup', 'fakes': ['program', 'scene']},
   {'name': 'main_menu'},
   {'name': 'opening', 'fakes': ['program']},
