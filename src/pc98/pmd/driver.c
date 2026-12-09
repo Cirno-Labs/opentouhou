@@ -179,8 +179,8 @@ void Pmd_StartPorts(PMD *const pmd)
     if (!pmd->ssg.effect_active) {
         PmdChip_Write(&pmd->chip, 6, 0);
     }
-    const uint8_t banks = pmd->board == PMD_BOARD_26 ? 1 : 2;
-    for (uint8_t bank = 0; bank < banks; bank++) {
+    const PMD_BOARD_LAYOUT *const layout = PmdBoard_GetLayout(pmd->board);
+    for (uint8_t bank = 0; bank < layout->fm_bank_count; bank++) {
         for (uint16_t reg = 0xb4; reg <= 0xb6; reg++) {
             if (bank == 0 || reg != 0xb6 || !pmd->fm.effect_active) {
                 PmdChip_Write(&pmd->chip, bank * 256 + reg, 0xc0);
@@ -224,7 +224,8 @@ RESULT Pmd_PlayEffect(PMD *const pmd, const uint8_t effect)
         pmd->failed || effect >= PMD_EFFECT_COUNT,
         "Invalid PMD effect request");
     MUST(Pmd_StopEffect(pmd));
-    for (uint8_t part = pmd->board == PMD_BOARD_26 ? 2 : 5; part <= 5; part++) {
+    const PMD_BOARD_LAYOUT *const layout = PmdBoard_GetLayout(pmd->board);
+    for (uint8_t part = layout->effect_part; part <= 5; part++) {
         M_SetEffectMask(pmd, part);
     }
     pmd->fm.effect_active = true;
@@ -294,7 +295,7 @@ RESULT Pmd_Create(
     PmdSsgEffect_Init(&pmd->ssg_effect, &pmd->ssg_effect_bank, &pmd->chip);
     MUST(PmdEffect_Init(
         &pmd->effect, effects, allocator, &pmd->chip,
-        board == PMD_BOARD_26 ? 2 : 5));
+        PmdBoard_GetLayout(board)->effect_part));
     if (board != PMD_BOARD_26) {
         Pmd_Silence(pmd);
     }

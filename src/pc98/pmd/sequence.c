@@ -264,11 +264,11 @@ static void M_Begin(PMD *const pmd, const uint8_t index)
         return;
     }
     PMD_SEQUENCE_PART *const part = &pmd->sequence.parts[index];
-    if ((pmd->board != PMD_BOARD_26 ? index == 5 : (index >= 2 && index <= 5))
-        && !pmd->fm.effect_active && (part->mask & 2) != 0
-        && part->remaining == 1) {
+    const uint8_t effect_part = PmdBoard_GetLayout(pmd->board)->effect_part;
+    if (index >= effect_part && index <= 5 && !pmd->fm.effect_active
+        && (part->mask & 2) != 0 && part->remaining == 1) {
         PmdSequence_SetMask(&pmd->sequence, index, part->mask & 13);
-        if (index == (pmd->board != PMD_BOARD_26 ? 5 : 2)) {
+        if (index == effect_part) {
             pmd->fm.channels[index].note.key_flags = 255;
         }
     }
@@ -392,9 +392,10 @@ static RESULT M_Command(
                 target = M_Word(parameters + i * 2);
                 if (target != 0) {
                     MUST(M_Position(sequence, target));
+                    const uint8_t first =
+                        PmdBoard_GetLayout(pmd->board)->fm3_extend_part;
                     PMD_SEQUENCE_PART *const extra =
-                        &sequence
-                             ->parts[(pmd->board != PMD_BOARD_26 ? 11 : 3) + i];
+                        &sequence->parts[first + i];
                     extra->position = target;
                     extra->remaining = 1;
                     extra->mask |= 0x20;
@@ -548,7 +549,7 @@ RESULT PmdSequence_Start(PMD *const pmd)
             part->remaining = 1;
             part->active = M_Byte(sequence, part->position) != 0x80;
             if (M_Fm(i)) {
-                if (i >= (pmd->board != PMD_BOARD_26 ? 6 : 3)) {
+                if (i >= PmdBoard_GetLayout(pmd->board)->fm_voice_count) {
                     part->mask |= 0x20;
                 } else {
                     part->slots = 0xf0;
@@ -602,13 +603,9 @@ RESULT PmdSequence_Step(PMD *const pmd)
     if (!sequence->playing) {
         return OK;
     }
-    static const uint8_t parts26[] = { 6, 7, 8, 0, 1, 2, 3, 4, 5, 10 };
-    static const uint8_t parts6[] = {
-        6, 7, 8, 3, 4, 5, 0, 1, 2, 11, 12, 13, 10,
-    };
-    const uint8_t *const parts = pmd->board != PMD_BOARD_26 ? parts6 : parts26;
-    const size_t part_count =
-        pmd->board != PMD_BOARD_26 ? ARRAY_SIZE(parts6) : ARRAY_SIZE(parts26);
+    const PMD_BOARD_LAYOUT *const layout = PmdBoard_GetLayout(pmd->board);
+    const uint8_t *const parts = layout->part_order;
+    const size_t part_count = layout->part_count;
     uint8_t loops = 3;
     for (size_t i = 0; i < part_count; i++) {
         PMD_SEQUENCE_PART *const part = &sequence->parts[parts[i]];
