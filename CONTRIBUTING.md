@@ -161,8 +161,9 @@ Rules:
   `module_<job>.c`.
 - A header with one function usually belongs in its caller or in a
   related module. Keep it only if several unrelated modules use it.
-- No `private.h` files. Tests swap a whole layer through its service
-  table, such as `g_Draw`.
+- No `private.h` files. A test reaches a module through its public
+  header and swaps a neighbour by linking that neighbour's fake,
+  `tests/<game>/fakes/<module>.c`, which defines the whole public API.
 - Port a whole unit of the original at a time. Do not stitch together
   pieces of several units.
 - Move code into `stg/` or `core/` only if the move makes the code
