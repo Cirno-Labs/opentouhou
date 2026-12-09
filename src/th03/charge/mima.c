@@ -39,7 +39,7 @@ static CHARGE_RESULT M_Add(const uint8_t player, const MATH16_VECTOR center)
         MIMA_SHOT *const shot = &m_Shots[player][i];
         shot->active = i == 0;
         shot->center = center;
-        shot->velocity = Math16_Vector(176, m_ShotAngles[i % 6]);
+        shot->velocity = Math16_ToVector(176, m_ShotAngles[i % 6]);
     }
     return result;
 }

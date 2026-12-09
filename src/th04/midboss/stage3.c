@@ -127,7 +127,7 @@ static RESULT M_Pause(MIDBOSS_ACTOR *const actor)
         if (m_Mirror != 0) {
             angle = (uint8_t)(128 - angle);
         }
-        actor->velocity = Math16_Vector(32, angle);
+        actor->velocity = Math16_ToVector(32, angle);
         m_Count++;
         actor->sprite = 1;
         GATHER_TEMPLATE gather = g_BulletPool->gather_template;

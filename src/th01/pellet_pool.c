@@ -76,7 +76,7 @@ static void M_Motion(PELLET *const p)
         if (p->sling_direction == 0) {
             p->sling_direction = (int16_t)((Random_U15() & 1) + 1);
         }
-        p->velocity = Math16_Vector(p->speed, p->angle);
+        p->velocity = Math16_ToVector(p->speed, p->angle);
         if (p->sling_direction != 1) {
             const int16_t x = p->velocity.x;
             p->velocity.x = p->velocity.y;
@@ -179,7 +179,8 @@ static bool M_Visible(PELLET *const p, const PELLET_ASSETS *const assets)
     }
     if (g_Player->deflecting
         && M_Touches(left, top, Math16_Wrap(g_Player->left - 8), 352, 48, 48)) {
-        p->velocity = Math16_Vector(128, left <= g_Player->left + 12 ? 128 : 0);
+        p->velocity =
+            Math16_ToVector(128, left <= g_Player->left + 12 ? 128 : 0);
         if (p->from_group == 0) {
             p->motion_type = PELLET_REGULAR;
         }
@@ -274,11 +275,11 @@ void PelletPool_AddGroup(
                 }
             }
             if (aimed) {
-                angle += Math16_Angle(
+                angle += Math16_AngleAbs32(
                     Math16_Wrap(384 - top),
                     Math16_Wrap(g_Player->left + 12 - left));
             }
-            p->velocity = Math16_Vector(speed, (uint8_t)angle);
+            p->velocity = Math16_ToVector(speed, (uint8_t)angle);
         }
         if (++group_i == count) {
             return;
@@ -308,13 +309,13 @@ void PelletPool_AddSingle(
             Math16_FromPixel(spin_center_y),
         };
         if (motion == PELLET_SPIN) {
-            p->spin_velocity = Math16_Vector(speed_for_motion, angle);
-            p->angle = Math16_Angle(
+            p->spin_velocity = Math16_ToVector(speed_for_motion, angle);
+            p->angle = Math16_AngleAbs32(
                 Math16_Wrap(p->top - p->spin_center.y),
                 Math16_Wrap(p->left - p->spin_center.x));
         }
         p->speed = speed_for_motion;
-        p->velocity = Math16_Vector(speed, angle);
+        p->velocity = Math16_ToVector(speed, angle);
         return;
     }
 }

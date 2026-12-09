@@ -186,7 +186,7 @@ static void M_Slam(void)
     const PLAYER *const player = g_Player;
     if (m_Singyoku.status.frame == 100) {
         m_Singyoku.pattern_state = Boss_PickByDifficulty(4, 4, 5, 6);
-        const uint8_t angle = Math16_Angle(
+        const uint8_t angle = Math16_AngleAbs32(
             Math16_Wrap(368 - Math16_Wrap(m_Singyoku.sphere.top + 32)),
             Math16_Wrap(
                 player->left - Math16_Wrap(m_Singyoku.sphere.left + 32)));

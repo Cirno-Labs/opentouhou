@@ -587,7 +587,7 @@ static void M_AimedPairs(BOSS_STATE *const boss, const uint8_t difficulty)
 
     if (boss->phase_frame < 40) {
         if ((boss->phase_frame % 6) == 0) {
-            angle_1 = Math16_Angle(
+            angle_1 = Math16_AngleAbs32(
                 (g_Player->current.y - 32),
                 (g_Player->current.x - stones->position[STONE_NORTH].x));
             angle_2 = (Random_RingU8And(0x1F) + 0x10);
@@ -600,7 +600,7 @@ static void M_AimedPairs(BOSS_STATE *const boss, const uint8_t difficulty)
         }
     } else if (boss->phase_frame < 102) {
         if ((boss->phase_frame % 6) == 0) {
-            angle_1 = Math16_Angle(
+            angle_1 = Math16_AngleAbs32(
                 (g_Player->current.y - 32),
                 (g_Player->current.x - stones->position[STONE_NORTH].x));
             angle_2 = (0x5F - boss->phase_frame);
@@ -777,7 +777,7 @@ static void M_AimedStreams(BOSS_STATE *const boss, const uint8_t difficulty)
     }
     if ((boss->phase_frame % 64) == 0) {
         for (i = 0; i < STONE_COUNT; i++) {
-            stones->aim_angle[i] = Math16_Angle(
+            stones->aim_angle[i] = Math16_AngleAbs32(
                 (g_Player->current.y - 32),
                 (g_Player->current.x - stones->position[i].x));
         }

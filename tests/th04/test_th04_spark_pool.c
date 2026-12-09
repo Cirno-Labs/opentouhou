@@ -117,7 +117,7 @@ TEST(stage_reset_and_angle_seeding_keep_the_allocation_cursors_high_byte)
     CHECK_EQ_INT(g_Random->seed, seed);
     const uint16_t sample =
         g_Random->ring[96] | ((uint16_t)g_Random->ring[97] << 8);
-    const MATH16_VECTOR velocity = Math16_Vector(256 + (sample & 31), angle);
+    const MATH16_VECTOR velocity = Math16_ToVector(256 + (sample & 31), angle);
     SparkPool_AddRandom(center, 256, 1);
     SparkPool_Update();
     SparkPool_Draw(false);

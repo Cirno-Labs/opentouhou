@@ -58,7 +58,7 @@ void Midboss_Advance(MIDBOSS_ACTOR *const actor)
 uint8_t Midboss_Aim(
     const MIDBOSS_ACTOR *const actor, const MATH16_VECTOR player)
 {
-    return Math16_Angle(
+    return Math16_AngleAbs32(
         Math16_Wrap(player.y - actor->current.y),
         Math16_Wrap(player.x - actor->current.x));
 }

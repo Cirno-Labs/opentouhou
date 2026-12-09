@@ -591,7 +591,7 @@ static void M_Group(
 
 static uint8_t M_Angle(const int32_t y, const int32_t x)
 {
-    return Math16_Angle(Math16_Wrap(y), Math16_Wrap(x));
+    return Math16_AngleAbs32(Math16_Wrap(y), Math16_Wrap(x));
 }
 
 static void M_Diamond(
@@ -757,7 +757,7 @@ static void M_SnakeAim(
 {
     uint8_t angle = M_Angle(384 - s->top[i][0], target + 12 - s->left[i][0]);
     angle += M_Random(assets) % 2 == 0 ? 40 : -40;
-    s->velocity[i] = Math16_Vector(speed, angle);
+    s->velocity[i] = Math16_ToVector(speed, angle);
 }
 
 static void M_SnakeSpawn(

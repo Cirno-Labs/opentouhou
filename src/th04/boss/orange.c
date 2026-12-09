@@ -111,7 +111,7 @@ static RESULT M_Clouds(
     bool *const player_hit)
 {
     if (state->phase_frame == 86) {
-        state->angle = Math16_Angle(
+        state->angle = Math16_AngleAbs32(
             Math16_Wrap(input->player.y - state->current.y),
             Math16_Wrap(input->player.x - state->current.x));
         BULLET_TEMPLATE value = g_BulletPool->template;

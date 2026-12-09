@@ -131,7 +131,8 @@ void MissilePool_UpdateAndRender(
             continue;
         }
         if (m->flag == MISSILE_MOVING) {
-            const uint8_t angle = Math16_Angle(m->velocity.y, m->velocity.x);
+            const uint8_t angle =
+                Math16_AngleAbs32(m->velocity.y, m->velocity.x);
             M_Put(
                 sprites, Math16_ToPixel(m->left), Math16_ToPixel(m->top),
                 angle / 64, (angle % 64) / 16);

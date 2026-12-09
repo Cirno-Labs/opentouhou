@@ -113,7 +113,7 @@ void EffectPool_AddSparks(
             as_sprite ? speed : Math16_Wrap(speed + spark->base_speed);
         const int32_t angle =
             as_sprite ? Math16_Wrap(i * 256) / count : spark->angle;
-        const MATH16_VECTOR velocity = Math16_Vector(length, angle);
+        const MATH16_VECTOR velocity = Math16_ToVector(length, angle);
         spark->velocity = (ENTITY_POINT) { velocity.x, velocity.y };
         slot = (slot + 1) % SPARK_COUNT;
     }

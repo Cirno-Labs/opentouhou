@@ -853,7 +853,7 @@ static int16_t M_RandomMissiles(
         const int32_t spread = M_Random(assets, miko) % m_Elis.pattern_state;
         const int32_t middle = (m_Elis.pattern_state - 1) / 2;
         const uint8_t angle = (uint8_t)(spread - middle + 64);
-        const MATH16_VECTOR v = Math16_Vector(7, angle);
+        const MATH16_VECTOR v = Math16_ToVector(7, angle);
         MissilePool_Add(
             m_Elis.missile_rifts.x[i], m_Elis.missile_rifts.y[i], v.x, v.y, 0);
     }

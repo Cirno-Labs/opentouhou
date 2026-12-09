@@ -233,7 +233,7 @@ TEST(large_ring_uses_signed_word_numerator)
     BulletPool_Update(player, 0, 1, false, &hit, &slowdown);
     BulletPool_Draw(false);
     CHECK_EQ_INT(m_TinyCount, 200);
-    const MATH16_VECTOR velocity = Math16_Vector(64, 94);
+    const MATH16_VECTOR velocity = Math16_ToVector(64, 94);
     CHECK_EQ_INT(m_Left[129], Math16_ToPixel(1600 + velocity.x) + 24);
     CHECK_EQ_INT(m_Top[129], Math16_ToPixel(1600 + velocity.y + 128));
     CHECK_EQ_INT(slowdown, 3);

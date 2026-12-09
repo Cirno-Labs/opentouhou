@@ -87,7 +87,7 @@ TEST(all_groups_have_source_counts_angles_and_rng)
     Random_Seed(1);
     PelletPool_AddGroup(0, 300, 100, PELLET_GROUP_FOUR_WIDE, 64);
     for (int32_t i = 0; i < 4; i++) {
-        const MATH16_VECTOR v = Math16_Vector(64, angles[i]);
+        const MATH16_VECTOR v = Math16_ToVector(64, angles[i]);
         CHECK_EQ_INT(g_PelletPool->slots[i].velocity.x, v.x);
         CHECK_EQ_INT(g_PelletPool->slots[i].velocity.y, v.y);
     }
@@ -271,7 +271,7 @@ TEST(sling_retains_direction_and_retargets_only_after_full_turn)
     CHECK_EQ_INT(p->angle, 248);
     CHECK_EQ_INT(p->sling_direction, 2);
     PelletPool_UpdateAndRender(&f.assets, &f.stage);
-    const MATH16_VECTOR v = Math16_Vector(16, 248);
+    const MATH16_VECTOR v = Math16_ToVector(16, 248);
     CHECK_EQ_INT(p->velocity.x, v.y);
     CHECK_EQ_INT(p->velocity.y, v.x);
     CHECK_EQ_INT(p->angle, 256);

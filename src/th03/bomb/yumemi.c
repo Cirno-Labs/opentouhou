@@ -44,7 +44,7 @@ static int16_t M_DrawUnder(const BOMB_DRAW *const draw)
                 : 128;
         for (size_t i = 0; i < 3; i++) {
             const MATH16_VECTOR vector =
-                Math16_Vector(radius, m_TriangleAngles[triangle * 3 + i]);
+                Math16_ToVector(radius, m_TriangleAngles[triangle * 3 + i]);
             points[i] = (MATH16_VECTOR) {
                 draw->left + 144 + vector.x,
                 (200 + vector.y) / 2,

@@ -79,7 +79,8 @@ MATH16_VECTOR Boss_GetOrbitPoint(
 
 uint8_t Boss_GetAngle(const MATH16_VECTOR from, const MATH16_VECTOR to)
 {
-    return Math16_Angle(Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x));
+    return Math16_AngleAbs32(
+        Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x));
 }
 
 void Boss_Restore(const BOSS_TICK *const tick, const uint8_t field)

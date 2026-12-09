@@ -185,7 +185,7 @@ static void M_Knockback(const uint8_t index)
     if (player->knockback_time > 32) {
         player->knockback_length -= 2;
         const MATH16_VECTOR vector =
-            Math16_Vector(player->knockback_length, player->knockback_angle);
+            Math16_ToVector(player->knockback_length, player->knockback_angle);
         m_Players.velocity =
             (MATH16_VECTOR) { M_Byte(vector.x), M_Byte(vector.y) };
         M_Position(player);

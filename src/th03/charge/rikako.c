@@ -65,7 +65,7 @@ static CHARGE_RESULT M_Update(
     for (uint8_t i = 0; i < 4; i++) {
         RIKAKO_SHOT *const shot = &m_Shots[player][i];
         shot->center = *field;
-        Charge_Advance(&shot->center, Math16_Vector(radius, shot->angle));
+        Charge_Advance(&shot->center, Math16_ToVector(radius, shot->angle));
         shot->angle += (i & 1) != 0 ? 8 : -8;
     }
     if (frame < 32) {

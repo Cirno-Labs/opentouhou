@@ -29,7 +29,7 @@ static void M_Move(BOSS_STATE *const state)
 static RESULT M_Aim(
     const MATH16_VECTOR from, const MATH16_VECTOR to, uint8_t *const angle)
 {
-    return Math16_CalculateAngle(
+    return Math16_AngleAbs16(
         Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x), angle);
 }
 
@@ -54,7 +54,7 @@ static void M_AddMoving(BOSS_FIGHT *const fight)
         orb->move_speed = value->move_speed;
         orb->angle = value->angle;
         orb->distance = 0;
-        orb->velocity = Math16_Vector(value->move_speed, value->angle);
+        orb->velocity = Math16_ToVector(value->move_speed, value->angle);
         return;
     }
 }
@@ -107,7 +107,7 @@ static void M_UpdateOrbs(
             orb->angle += orb->angle_speed;
             if (orb->spin_time == 0) {
                 orb->angle += orb->angle_speed >= 0 ? 64 : -64;
-                orb->velocity = Math16_Vector(orb->move_speed, orb->angle);
+                orb->velocity = Math16_ToVector(orb->move_speed, orb->angle);
                 orb->flag++;
             }
         } else if (orb->flag == 2) {

@@ -16,7 +16,7 @@ static void M_AddSpecial(
 {
     e->state = 1;
     e->player = owner ^ 1;
-    e->velocity = Math16_Vector(80, angle);
+    e->velocity = Math16_ToVector(80, angle);
 }
 
 static void M_Update(
@@ -46,7 +46,7 @@ static void M_Update(
         if (Extra_FlyUpdate(e, owner)) {
             uint8_t angle = Random_RingU16() & 31;
             angle += (Random_RingU16() & 1) * 96 + 128;
-            e->velocity = Math16_Vector(input->frame.speed / 8 + 50, angle);
+            e->velocity = Math16_ToVector(input->frame.speed / 8 + 50, angle);
         }
     } else if (e->state <= 20) {
         e->state++;

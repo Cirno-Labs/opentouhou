@@ -273,7 +273,7 @@ static RESULT M_AimedSpread(
     BOSS_STATE *const state = &fight->state;
     BULLET_TEMPLATE value = g_BulletPool->template;
     if (state->phase_frame == 1) {
-        MUST(Math16_CalculateAngle(
+        MUST(Math16_AngleAbs16(
             Math16_Wrap(input->player.y - value.origin.y),
             Math16_Wrap(input->player.x - value.origin.x), &value.angle));
         value.spawn_type = BULLET_CLOUD_FORWARDS;

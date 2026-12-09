@@ -294,7 +294,7 @@ static void M_Home(
     SHOT *const shot, const MATH16_VECTOR player, const MATH16_VECTOR homing,
     const int16_t offset)
 {
-    const uint8_t angle = Math16_Angle(
+    const uint8_t angle = Math16_AngleAbs32(
         Math16_Wrap(homing.y - player.y),
         Math16_Wrap(homing.x - shot->position.x));
     M_Aim(shot, angle + offset);
@@ -527,7 +527,7 @@ static void M_ShootMarisaB(
         if (level <= 5) {
             M_Offset(shot, remaining == core + 2 ? -24 : 24);
             if (level >= 4) {
-                shot->velocity = Math16_Vector(256, M_Jitter(7, -68));
+                shot->velocity = Math16_ToVector(256, M_Jitter(7, -68));
             } else {
                 shot->velocity.y = -256;
             }

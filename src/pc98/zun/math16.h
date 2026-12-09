@@ -26,16 +26,18 @@ int16_t Math16_PolarY(int16_t center, int16_t length, int32_t angle);
 // Returns the amplitude times the sine, divided toward zero.
 int16_t Math16_Wave(int16_t amplitude, int32_t angle);
 
-// Returns the byte angle of a direction, zero for the zero vector. An
-// INT16_MIN component uses its unsigned magnitude, where the original's
-// signed comparison picks an overflowing division.
-uint8_t Math16_Angle(int16_t y, int16_t x);
+// Return the byte angle of a direction, zero for the zero vector. They
+// differ only when a component is INT16_MIN: Math16_AngleAbs32 takes its
+// absolute value in 32 bits, while Math16_AngleAbs16 keeps the original's
+// 16-bit absolute value and signed comparison, which picks an overflowing
+// division; it reports zero divisors and quotient overflow, requires a
+// nonnull out and leaves it unchanged on failure.
+uint8_t Math16_AngleAbs32(int16_t y, int16_t x);
+RESULT Math16_AngleAbs16(int16_t y, int16_t x, uint8_t *out);
 
-// Uses the signed 16-bit comparison after absolute value. Reports zero
-// divisors and quotient overflow. Requires nonnull out and leaves it
-// unchanged on failure.
-RESULT Math16_CalculateAngle(int16_t y, int16_t x, uint8_t *out);
-MATH16_VECTOR Math16_Vector(int16_t length, int32_t angle);
+// Returns the length times the cosine and sine, as Math16_PolarX and
+// Math16_PolarY around zero.
+MATH16_VECTOR Math16_ToVector(int16_t length, int32_t angle);
 
 // Aims from one point at another, adding the offset to the angle. The
 // differences wrap to words, as the original's 16-bit subtraction does.

@@ -296,7 +296,7 @@ static void M_Special(
         if (bullet->motion == BULLET_MOTION_DRIFT) {
             bullet->speed = (uint8_t)(bullet->speed + m_Bullets.motion_b);
         }
-        velocity = Math16_Vector(bullet->speed, bullet->angle);
+        velocity = Math16_ToVector(bullet->speed, bullet->angle);
         bullet->velocity = (ENTITY_POINT) { velocity.x, velocity.y };
         if (bullet->motion == BULLET_MOTION_DRIFT_CHASE) {
             M_Chase(bullet, from, target, m_Bullets.motion_b);
@@ -402,10 +402,11 @@ static void M_AddBullet(
                         (MATH16_VECTOR) { left, top }, target, direction.speed,
                         direction.angle);
                 } else {
-                    velocity = Math16_Vector(direction.speed, direction.angle);
+                    velocity =
+                        Math16_ToVector(direction.speed, direction.angle);
                 }
             } else {
-                velocity = Math16_Vector(speed, angle);
+                velocity = Math16_ToVector(speed, angle);
             }
             bullet->position[back] = (ENTITY_POINT) {
                 Math16_FromPixel(left),

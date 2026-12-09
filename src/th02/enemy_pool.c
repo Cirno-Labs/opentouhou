@@ -82,7 +82,7 @@ static int16_t M_Script(
         break;
     case 0xaa: {
         const uint8_t angle = Random_RingU8();
-        const MATH16_VECTOR vector = Math16_Vector(PARAM(1), angle);
+        const MATH16_VECTOR vector = Math16_ToVector(PARAM(1), angle);
         enemy->velocity_x = (int8_t)(uint8_t)vector.x;
         enemy->velocity_y = (int8_t)(uint8_t)vector.y;
         length = 2;
@@ -120,7 +120,7 @@ static int16_t M_Script(
         }
         const uint8_t angle = (uint8_t)(M_Read(script, p) + enemy->loop_i);
         const MATH16_VECTOR vector =
-            Math16_Vector(M_Read(script, (int32_t)p + 2), angle);
+            Math16_ToVector(M_Read(script, (int32_t)p + 2), angle);
         M_Move(enemy, g_PlayfieldPages->back, vector.x, vector.y);
         length = command == 3 ? 6 : 5;
         waiting = true;
@@ -134,7 +134,7 @@ static int16_t M_Script(
         enemy->loop_i = Math16_Wrap(
             (int32_t)enemy->loop_i + M_Read(script, (int32_t)p + 2) * sign);
         const MATH16_VECTOR vector =
-            Math16_Vector(M_Read(script, (int32_t)p + 3), angle);
+            Math16_ToVector(M_Read(script, (int32_t)p + 3), angle);
         M_Move(enemy, g_PlayfieldPages->back, vector.x, vector.y);
         length = 6;
         waiting = true;

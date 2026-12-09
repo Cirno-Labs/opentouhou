@@ -32,10 +32,10 @@ static void M_Update(
 {
     const uint8_t other = owner ^ 1;
     if (e->state == 1) {
-        Extra_Advance(&e->center, Math16_Vector(e->speed, e->angle));
+        Extra_Advance(&e->center, Math16_ToVector(e->speed, e->angle));
         if (!e->homing_disabled && e->frame >= 64 && e->frame <= 80) {
             const MATH16_VECTOR target = Player_GetCenter(other);
-            const uint8_t angle = Math16_Angle(
+            const uint8_t angle = Math16_AngleAbs32(
                 Math16_Wrap(target.y - e->center.y),
                 Math16_Wrap(target.x - e->center.x));
             e->speed++;

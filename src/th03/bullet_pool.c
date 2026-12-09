@@ -158,7 +158,7 @@ static bool M_Group(const int16_t index)
         ? Math16_Aim(
               spawn->center, Player_GetCenter(spawn->player), speed,
               m_Bullets.group_angle)
-        : Math16_Vector(speed, m_Bullets.group_angle);
+        : Math16_ToVector(speed, m_Bullets.group_angle);
     return done;
 }
 

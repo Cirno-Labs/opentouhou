@@ -4,7 +4,7 @@
 
 TEST(vector_uses_original_byte_angles_and_signed_lengths)
 {
-    const MATH16_VECTOR vector = Math16_Vector(16, 255);
+    const MATH16_VECTOR vector = Math16_ToVector(16, 255);
     CHECK_EQ_INT(vector.x, 16);
     CHECK_EQ_INT(vector.y, -1);
 }

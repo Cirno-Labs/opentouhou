@@ -231,7 +231,7 @@ static RESULT M_PointYuukaOutward(const uint8_t speed)
 {
     for (size_t i = 0; i < 56; i++) {
         YUUKA_SHAPE *const shape = &m_Yuuka6.shapes[i];
-        MUST(Math16_CalculateAngle(
+        MUST(Math16_AngleAbs16(
             Math16_Wrap(shape->position.y - 3072),
             Math16_Wrap(shape->position.x - 3200), &shape->angle));
         shape->speed = speed;
@@ -374,7 +374,7 @@ static RESULT M_DrawYuukaParticles(
     for (size_t i = 0; i < 56; i++) {
         YUUKA_SHAPE *const shape = &m_Yuuka6.shapes[i];
         const MATH16_VECTOR velocity =
-            Math16_Vector(shape->speed, shape->angle);
+            Math16_ToVector(shape->speed, shape->angle);
         shape->position.x = Math16_Wrap(shape->position.x + velocity.x);
         shape->position.y = Math16_Wrap(shape->position.y + velocity.y);
         MUST(M_ClipYuukaShape(shape));
