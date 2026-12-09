@@ -588,7 +588,7 @@ static void M_OpenOptions(void)
     M_Run(32);
 }
 
-static void M_OpenPadConfig(void)
+static void M_OpenKeyConfig(void)
 {
     M_OpenOptions();
     for (int32_t i = 0; i < 7; i++) {
@@ -605,7 +605,7 @@ static void M_PressPad(const char *const name)
     M_Tick();
 }
 
-static void M_LeavePadConfig(void)
+static void M_LeaveKeyConfig(void)
 {
     for (int32_t i = 0; i < 10; i++) {
         M_Press(m_Down);
@@ -617,11 +617,11 @@ TEST(a_pad_press_takes_the_row_and_swaps_the_other_row)
 {
     M_Setup("pad_swap");
     M_SetUpApp();
-    M_OpenPadConfig();
+    M_OpenKeyConfig();
     M_PressPad("east");
     CHECK_EQ_INT(g_FakeHost.request_count, 0);
     Buttons_SetSharedFocus(true);
-    M_LeavePadConfig();
+    M_LeaveKeyConfig();
     CHECK(!g_Buttons->shared_focus);
     CHECK_EQ_INT(g_FakeHost.request_count, 4);
     M_CheckRequest(0, 'u', 0, "south");
@@ -636,9 +636,9 @@ TEST(shoot_and_focus_may_share_a_pad_button)
 {
     M_Setup("pad_share");
     M_SetUpApp();
-    M_OpenPadConfig();
+    M_OpenKeyConfig();
     M_PressPad("west");
-    M_LeavePadConfig();
+    M_LeaveKeyConfig();
     CHECK(g_Buttons->shared_focus);
     CHECK_EQ_INT(g_FakeHost.request_count, 2);
     M_CheckRequest(0, 'u', 0, "south");
@@ -652,7 +652,7 @@ TEST(a_joystick_button_counts_and_a_stick_does_not)
 {
     M_Setup("pad_joystick");
     M_SetUpApp();
-    M_OpenPadConfig();
+    M_OpenKeyConfig();
     M_PressPad("left_stick_up");
     M_Press(m_Down);
     M_PressPad("joy_button_12");
@@ -667,11 +667,11 @@ TEST(a_joystick_button_counts_and_a_stick_does_not)
     M_Teardown();
 }
 
-TEST(the_dpad_moves_the_pad_config_cursor_and_binds_nothing)
+TEST(the_dpad_moves_the_key_config_cursor_and_binds_nothing)
 {
     M_Setup("pad_dpad");
     M_SetUpApp();
-    M_OpenPadConfig();
+    M_OpenKeyConfig();
     CHECK(Input_BindingFromName("dpad_down", &g_FakeHost.pad_press));
     g_FakeHost.pad_pending = true;
     M_Press(m_Down);
@@ -693,7 +693,7 @@ TEST(the_pad_defaults_set_the_original_table_after_a_pad_reset)
 {
     M_Setup("pad_defaults");
     M_SetUpApp();
-    M_OpenPadConfig();
+    M_OpenKeyConfig();
     for (int32_t i = 0; i < 9; i++) {
         M_Press(m_Down);
     }

@@ -60,7 +60,7 @@ TEST(word_round_trips_each_bit)
     }
 }
 
-// The INI keys and the pad configuration rows follow this order.
+// The INI keys and the key configuration rows follow this order.
 TEST(schema_keeps_the_action_order)
 {
     CHECK_EQ_INT(g_InputSchema.count, 14);
