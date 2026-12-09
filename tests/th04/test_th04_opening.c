@@ -10,7 +10,6 @@
 #include "th04/high_scores.h"
 #include "th04/input.h"
 #include "th04/scene.h"
-#include "th04/scenes/ending.h"
 #include "th04/scenes/logo.h"
 #include "th04/scenes/main_menu.h"
 #include "th04/scenes/opening.h"
@@ -155,14 +154,6 @@ static uint16_t m_Measure;
 static bool m_FailAudio;
 static bool m_FailSong;
 static int8_t m_Fade;
-static unsigned m_Returns;
-static SCENE m_ReturnFrom;
-
-void Ending_ReturnToOpening(const SCENE from)
-{
-    m_Returns++;
-    m_ReturnFrom = from;
-}
 
 bool Audio_IsMusicOn(void)
 {
@@ -662,7 +653,6 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
     Input_Clear();
     m_Session = TestSession_Edit();
     fake_Assets.opening = *f.assets;
-    m_Returns = 0;
     static const SCENE froms[] = { SCENE_GAMEPLAY, SCENE_NONE, SCENE_NONE };
     static const SCENE nexts[] = { SCENE_GAMEPLAY, SCENE_GAMEPLAY, SCENE_NONE };
     for (unsigned variant = 0; variant < 3; variant++) {
@@ -673,8 +663,6 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
         TestSession_Edit()->demo_prepared = false;
         Wait_BeginProgram();
         CHECK(Result_Ignore(g_SceneOpening.begin(froms[variant])));
-        CHECK_EQ_INT(m_Returns, 1);
-        CHECK_EQ_INT(m_ReturnFrom, SCENE_GAMEPLAY);
         CHECK_EQ_INT(g_Input->actions, 0);
         CHECK(!g_Input->focus);
         m_Fade = 0;
@@ -682,5 +670,20 @@ TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)
         M_Switch(nexts[variant]);
         CHECK_EQ_INT(m_Fade, variant == 0 ? 10 : 0);
     }
+    M_End(&f);
+}
+
+TEST(opening_scene_ends_maine_processes_before_its_own)
+{
+    FIXTURE f;
+    M_Init(&f, true, true, 0);
+    fake_Assets.opening = *f.assets;
+    f.session->program = PROGRAM_ENDING;
+    CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_NAME_ENTRY)));
+    CHECK_EQ_INT(m_AudioEnds, 1);
+    CHECK_EQ_INT(m_ScoreEnds, 1);
+    CHECK_EQ_INT(m_AudioBegins, 1);
+    CHECK_EQ_INT(m_ScoreBegins, 1);
+    CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
     M_End(&f);
 }

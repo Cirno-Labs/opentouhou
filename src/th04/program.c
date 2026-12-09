@@ -10,7 +10,6 @@
 #include "th04/input.h"
 #include "th04/scene.h"
 #include "th04/scenes/dialogue.h"
-#include "th04/scenes/ending.h"
 #include "th04/scenes/main_menu.h"
 #include "th04/session.h"
 #include "th04/settings.h"
@@ -58,7 +57,10 @@ static void M_Shutdown(void)
     // The processes that outlive their scenes end here.
     Dialogue_End();
     Gameplay_End();
-    Ending_End();
+    if (m_Program.session_initialized && g_Session->program == PROGRAM_ENDING) {
+        HighScores_EndProcess();
+        Audio_EndProcess();
+    }
     Wait_EndProgram();
     if (m_Program.session_initialized
         && g_Session->program == PROGRAM_OPENING) {
