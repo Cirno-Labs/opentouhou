@@ -4,6 +4,10 @@
 
 FAKE_GAUGE fake_Gauge;
 
+static GAUGES m_Gauges;
+
+const GAUGES *const g_Gauges = &m_Gauges;
+
 void Gauge_Init(const uint8_t characters[2])
 {
     Fake_Called("Gauge_Init");
@@ -54,12 +58,6 @@ bool Gauge_BlocksTransfer(const uint8_t player)
     return false;
 }
 
-GAUGE_BOSS Gauge_GetBoss(const uint8_t player)
-{
-    Fake_Called("Gauge_GetBoss");
-    return (GAUGE_BOSS) {};
-}
-
 void Gauge_LaunchBoss(const uint8_t player)
 {
     Fake_Called("Gauge_LaunchBoss");
@@ -80,26 +78,8 @@ void Gauge_FallBoss(void)
     Fake_Called("Gauge_FallBoss");
 }
 
-GAUGE_WARNING Gauge_GetWarning(const uint8_t player)
-{
-    Fake_Called("Gauge_GetWarning");
-    return (GAUGE_WARNING) {};
-}
-
 bool Gauge_TakeWarningPortrait(const uint8_t player)
 {
     Fake_Called("Gauge_TakeWarningPortrait");
     return false;
-}
-
-GAUGE_LEVELS Gauge_GetLevels(void)
-{
-    Fake_Called("Gauge_GetLevels");
-    return (GAUGE_LEVELS) {};
-}
-
-GAUGE_ATTACK_COUNTS Gauge_GetAttackCounts(const uint8_t player)
-{
-    Fake_Called("Gauge_GetAttackCounts");
-    return (GAUGE_ATTACK_COUNTS) {};
 }

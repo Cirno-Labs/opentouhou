@@ -65,12 +65,12 @@ void BattleResult_Draw(
             M_Label(labels, x, 18, 8);
         }
         if (result_frame == 1) {
-            const GAUGE_ATTACK_COUNTS attacks = Gauge_GetAttackCounts(winner);
+            const GAUGE_PLAYER *const attacks = &g_Gauges->players[winner];
             m_Result.counts[0] = Score_GetComboRecord(winner);
-            m_Result.counts[1] = attacks.gauge;
-            m_Result.counts[2] = attacks.boss;
-            m_Result.counts[3] = attacks.reversals;
-            m_Result.counts[4] = attacks.panics;
+            m_Result.counts[1] = attacks->gauge_attacks;
+            m_Result.counts[2] = attacks->boss_attacks;
+            m_Result.counts[3] = attacks->boss_reversals;
+            m_Result.counts[4] = attacks->boss_panics;
             m_Result.remaining = 0;
             for (uint8_t i = 0; i < 5; i++) {
                 m_Result.remaining +=

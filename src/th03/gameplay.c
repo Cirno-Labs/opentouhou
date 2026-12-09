@@ -128,8 +128,8 @@ static void M_Round(const bool retry)
 {
     const uint8_t difficulty = g_Session->options.difficulty;
     uint8_t levels[2] = {
-        Gauge_GetLevels().players[0],
-        Gauge_GetLevels().players[1],
+        g_Gauges->players[0].level,
+        g_Gauges->players[1].level,
     };
     const int32_t bonus = difficulty == DIFFICULTY_HARD //
         ? 2

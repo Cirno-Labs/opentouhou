@@ -2,7 +2,7 @@
 
 // A fake th03/gauge.c. Each call logs its name with Fake_Called.
 // Gauge_ReleaseCharge counts in fake_Gauge, keeps its arguments and
-// returns fake_Gauge.released; the other queries return zero.
+// returns fake_Gauge.released; the other queries and g_Gauges stay zero.
 
 #include "th03/gauge.h"
 

@@ -93,10 +93,10 @@ static const uint8_t m_PerilGlyphs[] = {
 
 static void M_Level(const TEXT_GLYPH gaiji[256], const uint8_t player)
 {
-    const GAUGE_LEVELS levels = Gauge_GetLevels();
-    const uint8_t boss = levels.boss >= 16 ? levels.boss - 1 : levels.boss;
-    Text_PutGlyph(
-        2 + player * 40, 24, &gaiji[31 + levels.players[player]], TEXT_GREEN);
+    const uint8_t boss_level = g_Gauges->boss_level;
+    const uint8_t boss = boss_level >= 16 ? boss_level - 1 : boss_level;
+    const uint8_t level = g_Gauges->players[player].level;
+    Text_PutGlyph(2 + player * 40, 24, &gaiji[31 + level], TEXT_GREEN);
     Text_PutGlyph(36 + player * 40, 24, &gaiji[32 + boss], TEXT_RED);
 }
 
@@ -134,7 +134,9 @@ static void M_Strip(
 static void M_WarningText(
     const uint8_t player, const TEXT_GLYPH gaiji[256], const uint8_t attribute)
 {
-    const GAUGE_WARNING warning = Gauge_GetWarning(player);
+    const GAUGE_PLAYER *const gauge = &g_Gauges->players[player];
+    const bool boss = gauge->next == GAUGE_ATTACK_BOSS;
+    const uint8_t level = boss ? g_Gauges->boss_level : gauge->level;
     const uint8_t x = player == 0 ? 44 : 4;
     for (uint8_t row = 0; row < 3; row++) {
         for (uint8_t i = 0; i < 16; i++) {
@@ -146,11 +148,10 @@ static void M_WarningText(
         Text_PutGlyph(x + 4 + i * 2, 14, &gaiji[130 + i], attribute);
     }
     for (uint8_t i = 0; i < 8; i++) {
-        const uint8_t index =
-            warning.attack == GAUGE_ATTACK_BOSS && i < 3 ? 208 + i : 199 + i;
+        const uint8_t index = boss && i < 3 ? 208 + i : 199 + i;
         Text_PutGlyph(x + 6 + i * 2, 15, &gaiji[index], attribute);
     }
-    Text_PutGlyph(x + 23, 15, &gaiji[warning.level + 31], TEXT_WHITE);
+    Text_PutGlyph(x + 23, 15, &gaiji[level + 31], TEXT_WHITE);
     for (uint8_t i = 0; i < ARRAY_SIZE(m_PerilGlyphs); i++) {
         Text_PutGlyph(x + 4 + i * 2, 16, &gaiji[m_PerilGlyphs[i]], attribute);
     }
@@ -479,7 +480,7 @@ bool Hud_BeginWarningFlash(const TEXT_GLYPH gaiji[256])
 {
     bool pending[2];
     for (uint8_t p = 0; p < 2; p++) {
-        pending[p] = !Gauge_GetWarning(p).fresh
+        pending[p] = !g_Gauges->players[p].fresh_portrait
             && m_Warnings.players[p].phase == WARNING_PORTRAIT;
     }
     if (!pending[0] && !pending[1]) {
@@ -516,9 +517,9 @@ void Hud_UpdateWarning(
 {
     ASSERT(player < 2);
     WARNING *const warning = &m_Warnings.players[player];
-    GAUGE_WARNING attack = Gauge_GetWarning(player);
+    const GAUGE_PLAYER *const gauge = &g_Gauges->players[player];
     const uint8_t other = player ^ 1;
-    if (!attack.fresh && warning->phase == WARNING_FADE) {
+    if (!gauge->fresh_portrait && warning->phase == WARNING_FADE) {
         if (warning->frame == 0) {
             warning->brightness = 0;
         }
@@ -527,17 +528,17 @@ void Hud_UpdateWarning(
             warning->frame++;
             uint8_t attribute = TEXT_BLACK;
             if ((warning->frame & 1) == 0) {
-                attribute = attack.attack == GAUGE_ATTACK_PELLET //
+                attribute = gauge->next == GAUGE_ATTACK_PELLET //
                     ? TEXT_CYAN
-                    : attack.attack == GAUGE_ATTACK_BULLET //
+                    : gauge->next == GAUGE_ATTACK_BULLET //
                         ? TEXT_MAGENTA
                         : TEXT_RED;
                 M_RestoreWarning(player, palette);
             } else {
-                const uint8_t red = attack.attack == GAUGE_ATTACK_PELLET
+                const uint8_t red = gauge->next == GAUGE_ATTACK_PELLET
                     ? g_Palette->colors[other][0]
                     : 120;
-                const uint8_t blue = attack.attack == GAUGE_ATTACK_BOSS
+                const uint8_t blue = gauge->next == GAUGE_ATTACK_BOSS
                     ? g_Palette->colors[other][2]
                     : 120;
                 Palette_SetColor(other, red, g_Palette->colors[other][1], blue);
@@ -552,7 +553,7 @@ void Hud_UpdateWarning(
             warning->fading_out = false;
         }
     }
-    if (Gauge_GetWarning(player).active) {
+    if (gauge->current != 0) {
         warning->brightness += warning->fading_out ? -4 : 4;
         if (!warning->fading_out && warning->brightness >= 144) {
             warning->fading_out = true;
