@@ -143,7 +143,7 @@ static void M_SceneUpdate(void)
 {
     const PAUSE_RESULT result = M_Update(g_InputSample);
     if (result != PAUSE_WAIT) {
-        Scene_Notify(SCENE_EVENT_DONE);
+        Scene_Notify(SCENE_EVENT_RESUME_GAME);
         Gameplay_ResumePause(result == PAUSE_QUIT);
     }
 }

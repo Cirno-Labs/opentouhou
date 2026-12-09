@@ -405,7 +405,7 @@ static void M_SceneUpdate(void)
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     } else {
         Audio_FadeSong(4);
-        Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+        Scene_Notify(SCENE_EVENT_DONE);
     }
 }
 

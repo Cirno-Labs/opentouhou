@@ -13,7 +13,7 @@ static RESULT M_Begin(const SCENE from)
 static void M_Update(void)
 {
     if (Wait_Ready(&m_Wait)) {
-        Scene_Notify(SCENE_EVENT_OPEN_NAME_ENTRY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     }
 }
 

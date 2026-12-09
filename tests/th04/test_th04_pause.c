@@ -72,7 +72,7 @@ static PAUSE_RESULT M_Result(void)
         return PAUSE_WAIT;
     }
     CHECK_EQ_INT(fake_Scene.notifies, 1);
-    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_RESUME_GAME);
     return m_Quit ? PAUSE_QUIT : PAUSE_RESUME;
 }
 
@@ -285,7 +285,7 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
             g_ScenePause.update();
         }
         CHECK_EQ_INT(fake_Scene.notifies, 1);
-        CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
+        CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_RESUME_GAME);
         CHECK_EQ_INT(m_Resumes, 1);
         CHECK_EQ_INT(m_Quit, quit != 0);
         g_ScenePause.end(SCENE_NONE);

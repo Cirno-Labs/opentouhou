@@ -126,7 +126,7 @@ static void M_SceneUpdate(void)
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     } else {
         Audio_FadeSong(4);
-        Scene_Notify(SCENE_EVENT_OPEN_NAME_ENTRY_DELAY);
+        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
     }
 }
 

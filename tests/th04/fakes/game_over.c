@@ -106,13 +106,13 @@ static void M_SceneUpdate(void)
         return;
     }
     if (result == GAME_OVER_CONTINUE) {
-        Scene_Notify(SCENE_EVENT_DONE);
+        Scene_Notify(SCENE_EVENT_CONTINUE);
         Gameplay_ResumeGameOver();
     } else if (result == GAME_OVER_BAD_ENDING) {
         Session_PrepareEnding(END_SEQUENCE_BAD);
-        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
+        Scene_Notify(SCENE_EVENT_BAD_ENDING);
     } else if (result == GAME_OVER_SCORE) {
-        Scene_Notify(SCENE_EVENT_OPEN_ENDING);
+        Scene_Notify(SCENE_EVENT_RUN_OVER);
     }
 }
 

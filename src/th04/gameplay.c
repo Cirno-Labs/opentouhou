@@ -33,12 +33,13 @@
 typedef enum {
     GAMEPLAY_RUNNING,
     GAMEPLAY_PAUSE,
-    GAMEPLAY_GAME_OVER,
+    GAMEPLAY_OUT_OF_LIVES,
     GAMEPLAY_DIALOGUE_BEFORE_BOSS,
     GAMEPLAY_DIALOGUE_AFTER_BOSS,
-    GAMEPLAY_DIALOGUE_BAD_ENDING,
-    GAMEPLAY_ENDING,
-    GAMEPLAY_RETURN_OPENING,
+    GAMEPLAY_BAD_ENDING,
+    GAMEPLAY_GAME_CLEAR,
+    GAMEPLAY_ABORT_GAME,
+    GAMEPLAY_DEMO_END,
 } GAMEPLAY_EVENT;
 
 typedef enum {
@@ -408,19 +409,18 @@ static RESULT M_Boss(void)
     switch (step.event) {
     case TRANSITION_CONTINUE:
         break;
-    case TRANSITION_DIALOGUE:
+    case TRANSITION_DIALOGUE: {
         if (m_Gameplay.stage == STAGE_EXTRA) {
             M_ClearStagePatterns();
         }
-        m_Gameplay.event = m_Gameplay.stage == STAGE_FIVE
-                && (g_Score->digits[0] != 0 || g_Session->options.rank == 0)
-            ? GAMEPLAY_DIALOGUE_BAD_ENDING
-            : GAMEPLAY_DIALOGUE_AFTER_BOSS;
-        Scene_Notify(
-            m_Gameplay.event == GAMEPLAY_DIALOGUE_BAD_ENDING
-                ? SCENE_EVENT_OPEN_DIALOGUE_BAD
-                : SCENE_EVENT_OPEN_DIALOGUE);
+        const bool easy_or_continued =
+            g_Score->digits[0] != 0 || g_Session->options.rank == 0;
+        const bool bad = m_Gameplay.stage == STAGE_FIVE && easy_or_continued;
+        m_Gameplay.event =
+            bad ? GAMEPLAY_BAD_ENDING : GAMEPLAY_DIALOGUE_AFTER_BOSS;
+        Scene_Notify(bad ? SCENE_EVENT_BAD_ENDING : SCENE_EVENT_DIALOGUE);
         return OK;
+    }
     case TRANSITION_BONUS:
         StageBonus_AwardClear(
             &m_Gameplay.assets->bonus, m_Gameplay.stage, update.defeated);
@@ -440,13 +440,13 @@ static RESULT M_Boss(void)
         return OK;
     case TRANSITION_END_GAME:
         Session_PrepareEnding(END_SEQUENCE_GOOD);
-        m_Gameplay.event = GAMEPLAY_ENDING;
-        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
+        m_Gameplay.event = GAMEPLAY_GAME_CLEAR;
+        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
         return OK;
     case TRANSITION_END_EXTRA:
         Session_PrepareExtra();
-        m_Gameplay.event = GAMEPLAY_ENDING;
-        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
+        m_Gameplay.event = GAMEPLAY_GAME_CLEAR;
+        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
         return OK;
     }
     m_Gameplay.phase = GAMEPLAY_ITEMS;
@@ -592,7 +592,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (m_Gameplay.std_active) {
                 if (g_Background->speed == 0 && m_Gameplay.back_page == 1) {
                     m_Gameplay.event = GAMEPLAY_DIALOGUE_BEFORE_BOSS;
-                    Scene_Notify(SCENE_EVENT_OPEN_DIALOGUE);
+                    Scene_Notify(SCENE_EVENT_DIALOGUE);
                     if (m_Gameplay.event != GAMEPLAY_RUNNING) {
                         return OK;
                     }
@@ -623,8 +623,8 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             m_Gameplay.phase = GAMEPLAY_SHOTS;
             if (update.result == PLAYER_GAME_OVER) {
-                m_Gameplay.event = GAMEPLAY_GAME_OVER;
-                Scene_Notify(SCENE_EVENT_OPEN_GAME_OVER);
+                m_Gameplay.event = GAMEPLAY_OUT_OF_LIVES;
+                Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
             }
             break;
         }
@@ -724,9 +724,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 M_ClearStagePatterns();
                 m_Gameplay.phase = GAMEPLAY_STAGE_START;
             } else if (m_Gameplay.quit) {
-                m_Gameplay.event = GAMEPLAY_RETURN_OPENING;
+                m_Gameplay.event = GAMEPLAY_ABORT_GAME;
                 m_Gameplay.phase = GAMEPLAY_FINISHED;
-                Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+                Scene_Notify(SCENE_EVENT_ABORT_GAME);
             } else {
                 m_Gameplay.phase = GAMEPLAY_FRAME_START;
             }
@@ -735,9 +735,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (!Fade_Update(&m_Gameplay.fade)) {
                 return OK;
             }
-            m_Gameplay.event = GAMEPLAY_RETURN_OPENING;
+            m_Gameplay.event = GAMEPLAY_DEMO_END;
             m_Gameplay.phase = GAMEPLAY_FINISHED;
-            Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+            Scene_Notify(SCENE_EVENT_DONE);
             break;
         case GAMEPLAY_FINISHED:
             return OK;
@@ -783,7 +783,7 @@ void Gameplay_ResumePause(const bool quit)
 void Gameplay_ResumeGameOver(void)
 {
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
-    ASSERT(m_Gameplay.event == GAMEPLAY_GAME_OVER);
+    ASSERT(m_Gameplay.event == GAMEPLAY_OUT_OF_LIVES);
     m_Gameplay.event = GAMEPLAY_RUNNING;
 }
 
@@ -793,11 +793,11 @@ void Gameplay_ResumeDialogue(void)
     ASSERT(
         m_Gameplay.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS
         || m_Gameplay.event == GAMEPLAY_DIALOGUE_AFTER_BOSS
-        || m_Gameplay.event == GAMEPLAY_DIALOGUE_BAD_ENDING);
-    if (m_Gameplay.event == GAMEPLAY_DIALOGUE_BAD_ENDING) {
+        || m_Gameplay.event == GAMEPLAY_BAD_ENDING);
+    if (m_Gameplay.event == GAMEPLAY_BAD_ENDING) {
         Session_PrepareEnding(END_SEQUENCE_BAD);
-        m_Gameplay.event = GAMEPLAY_ENDING;
-        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
+        m_Gameplay.event = GAMEPLAY_GAME_CLEAR;
+        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
         return;
     }
     m_Gameplay.background = GAMEPLAY_BG_TIMED_TILES;

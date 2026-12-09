@@ -168,13 +168,13 @@ static RESULT M_Step(
     }
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     switch (fake_Scene.event) {
-    case SCENE_EVENT_DONE:
+    case SCENE_EVENT_CONTINUE:
         *result = GAME_OVER_CONTINUE;
         return OK;
-    case SCENE_EVENT_OPEN_ENDING:
+    case SCENE_EVENT_RUN_OVER:
         *result = GAME_OVER_SCORE;
         return OK;
-    case SCENE_EVENT_OPEN_MAIN_END_FADE:
+    case SCENE_EVENT_BAD_ENDING:
         *result = GAME_OVER_BAD_ENDING;
         return OK;
     default:
@@ -284,9 +284,9 @@ TEST(stage_six_returns_bad_ending_before_any_draw_or_wait)
 TEST(scene_resumes_main_or_opens_the_ending_by_result)
 {
     static const SCENE_EVENT events[] = {
-        SCENE_EVENT_DONE,
-        SCENE_EVENT_OPEN_ENDING,
-        SCENE_EVENT_OPEN_MAIN_END_FADE,
+        SCENE_EVENT_CONTINUE,
+        SCENE_EVENT_RUN_OVER,
+        SCENE_EVENT_BAD_ENDING,
     };
     for (unsigned variant = 0; variant < 3; variant++) {
         FIXTURE f;
