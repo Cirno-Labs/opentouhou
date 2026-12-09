@@ -45,7 +45,7 @@ static void M_Update(
     if (e->state == 1) {
         memmove(history + 1, history, 6 * sizeof(*history));
         if (e->radius <= 3328) {
-            const MATH16_VECTOR v = Math16_Vector(e->radius, e->angle);
+            const MATH16_VECTOR v = Math16_ToVector(e->radius, e->angle);
             history[0] = (MATH16_VECTOR) {
                 Math16_Wrap(e->center.x + v.x),
                 Math16_Wrap(e->center.y + v.y),

@@ -405,10 +405,10 @@ static void M_AimedStatic(
         } else {
             for (int32_t i = 0; i < 4; i++) {
                 const uint8_t angle = m_Mima.status.frame > 280
-                    ? Math16_Angle(
+                    ? Math16_AngleAbs32(
                           Math16_Wrap(y[i] - m_Mima.still.top - 80),
                           Math16_Wrap(x[i] - m_Mima.still.left - 64))
-                    : Math16_Angle(
+                    : Math16_AngleAbs32(
                           Math16_Wrap(384 - y[i]),
                           Math16_Wrap(g_Player->left + 12 - x[i]));
                 M_Add(
@@ -508,13 +508,13 @@ static void M_TwoSquares(const MIMA_ASSETS *const assets, const PTN *const miko)
             for (int32_t i = 0; i < 4; i++) {
                 M_Add(
                     assets, miko, x[i], y[i],
-                    Math16_Angle(
+                    Math16_AngleAbs32(
                         Math16_Wrap(y[i] - m_Mima.still.top - 80),
                         Math16_Wrap(x[i] - m_Mima.still.left - 64)),
                     m_Mima.pattern_state, false);
                 M_Add(
                     assets, miko, x2[i], y2[i],
-                    Math16_Angle(
+                    Math16_AngleAbs32(
                         Math16_Wrap(y2[i] - m_Mima.still.top - 80),
                         Math16_Wrap(x2[i] - m_Mima.still.left - 64)),
                     m_Mima.pattern_state, false);
@@ -732,7 +732,7 @@ static void M_Halfcircle(const MIMA_ASSETS *const assets, const PTN *const miko)
         if (sq->radius < 80) {
             sq->radius += 8;
         } else if (m_Mima.status.frame > 180 && m_Mima.status.frame % 16 == 8) {
-            const MATH16_VECTOR velocity = Math16_Vector(
+            const MATH16_VECTOR velocity = Math16_ToVector(
                 (int16_t)(m_Mima.pattern_state / 10), m_Mima.missile_angle);
             for (int32_t i = 0; i < 4; i++) {
                 MissilePool_Add(x[i], y[i], velocity.x, velocity.y, 0);

@@ -133,7 +133,7 @@ TEST(ellen_reuses_the_previous_velocity_on_the_first_active_tick)
     Charge_AddHyper(0, m_Center);
     Charge_AddHyper(0, m_Center);
     M_Update();
-    const MATH16_VECTOR velocity = Math16_Vector(78, angle);
+    const MATH16_VECTOR velocity = Math16_ToVector(78, angle);
     Charge_Add(0, m_Center);
     M_Update();
     M_Update();

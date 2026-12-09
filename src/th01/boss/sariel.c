@@ -408,7 +408,7 @@ static uint16_t M_Random(const SARIEL_ASSETS *const assets)
 
 static uint8_t M_Angle(const int32_t y, const int32_t x)
 {
-    return Math16_Angle(Math16_Wrap(y), Math16_Wrap(x));
+    return Math16_AngleAbs32(Math16_Wrap(y), Math16_Wrap(x));
 }
 
 static double M_Add(const double x, const double y)
@@ -1291,7 +1291,7 @@ static void M_Eggs(const SARIEL_ASSETS *const assets)
             }
             for (int32_t i = m_Sariel.eggs.alive - 1; i >= 0; i--) {
                 const MATH16_VECTOR v =
-                    Math16_Vector(3, (M_Random(assets) & 127) + 128);
+                    Math16_ToVector(3, (M_Random(assets) & 127) + 128);
                 M_BirdSpawn(
                     m_Sariel.eggs.left[i], m_Sariel.eggs.top[i], v.x, v.y);
             }

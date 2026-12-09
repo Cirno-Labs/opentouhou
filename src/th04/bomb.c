@@ -184,7 +184,8 @@ static void M_DrawStars(void)
     }
     for (size_t i = 0; i < 48; i++) {
         BOMB_STAR *const star = &m_Bomb.stars[i];
-        const MATH16_VECTOR velocity = Math16_Vector(star->speed, star->angle);
+        const MATH16_VECTOR velocity =
+            Math16_ToVector(star->speed, star->angle);
         star->center.x = Math16_Wrap(star->center.x + velocity.x);
         star->center.y = Math16_Wrap(star->center.y + velocity.y);
         if (star->center.x <= -128 || star->center.x >= 392 * 16

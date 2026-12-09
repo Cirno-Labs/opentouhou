@@ -96,7 +96,7 @@ void SparkPool_AddRandom(
         if (spark->flag == SPARK_FREE) {
             M_Start(spark, center);
             const int16_t speed = Math16_Wrap(radius + (Random_RingU16() & 31));
-            spark->velocity = Math16_Vector(speed, (uint8_t)spark->angle);
+            spark->velocity = Math16_ToVector(speed, (uint8_t)spark->angle);
         }
         M_Advance();
         count--;
@@ -117,7 +117,7 @@ void SparkPool_AddCircle(
         if (spark->flag == SPARK_FREE) {
             M_Start(spark, center);
             spark->velocity =
-                Math16_Vector(radius, (uint8_t)(numerator / count));
+                Math16_ToVector(radius, (uint8_t)(numerator / count));
         }
         M_Advance();
         numerator = (uint16_t)(numerator - 256);

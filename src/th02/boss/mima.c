@@ -808,7 +808,7 @@ static void M_Stars(BOSS_STATE *const boss, const uint8_t difficulty)
     } else if (boss->phase_frame == 100) {
         Audio_PlayEffect(AUDIO_EFFECT_ATTACK_RELEASE);
         boss->sprite = 134;
-        m_Mima.star_angle = Math16_Angle(
+        m_Mima.star_angle = Math16_AngleAbs32(
             (g_Player->current.y - m_Mima.lower_origin.y),
             (g_Player->current.x - m_Mima.lower_origin.x));
         m_Mima.star_direction = (g_Player->current.x <= (208)) ? -1 : 1;
@@ -977,7 +977,7 @@ static void M_RandomPairs(BOSS_STATE *const boss, const uint8_t difficulty)
         return;
     }
     if (boss->phase_frame == 50) {
-        m_Mima.cue_angle = Math16_Angle(
+        m_Mima.cue_angle = Math16_AngleAbs32(
             ((g_Player->current.y + 12) - m_Mima.ball_origin.y),
             ((g_Player->current.x + 12) - m_Mima.ball_origin.x));
         m_Mima.cue_radius = 30;

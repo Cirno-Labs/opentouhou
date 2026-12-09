@@ -219,7 +219,7 @@ static bool M_MoveAndClip(ENEMY *const enemy)
 
 static void M_Velocity(ENEMY *const enemy)
 {
-    enemy->velocity = Math16_Vector(enemy->speed, enemy->angle);
+    enemy->velocity = Math16_ToVector(enemy->speed, enemy->angle);
 }
 
 static RESULT M_Fire(
@@ -411,7 +411,7 @@ static RESULT M_RunScript(
         case ENEMY_OP_AIM:
             enemy->angle =
                 (uint8_t)(code[1]
-                          + Math16_Angle(
+                          + Math16_AngleAbs32(
                               Math16_Wrap(player.y - enemy->current.y),
                               Math16_Wrap(player.x - enemy->current.x)));
             enemy->speed = code[2];

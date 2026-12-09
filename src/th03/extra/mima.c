@@ -29,7 +29,7 @@ static void M_Update(
             }
             e->frame--;
             e->velocity.x = Math16_Wrap(-e->velocity.x);
-            e->angle = Math16_Angle(e->velocity.y, e->velocity.x);
+            e->angle = Math16_AngleAbs32(e->velocity.y, e->velocity.x);
         } else if (next.y <= 0 || next.y >= 5888) {
             if (e->frame == 0) {
                 e->state = 0;
@@ -37,7 +37,7 @@ static void M_Update(
             }
             e->frame--;
             e->velocity.y = Math16_Wrap(-e->velocity.y);
-            e->angle = Math16_Angle(e->velocity.y, e->velocity.x);
+            e->angle = Math16_AngleAbs32(e->velocity.y, e->velocity.x);
         } else {
             e->center = next;
         }
@@ -49,7 +49,7 @@ static void M_Update(
             }
         }
         if (e->duration < 80) {
-            e->velocity = Math16_Vector(e->speed, e->angle);
+            e->velocity = Math16_ToVector(e->speed, e->angle);
         }
         if (Extra_Hit(other, next, (MATH16_VECTOR) { 256, 256 }, input) != 0) {
             e->velocity.y = Math16_Wrap(e->velocity.y - 8);

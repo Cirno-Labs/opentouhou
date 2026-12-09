@@ -49,7 +49,8 @@ static CHARGE_RESULT M_Update(
     result.clear_charge = true;
     for (size_t i = 0; i < 4; i++) {
         KANA_SHOT *const shot = &m_Shots[player][i];
-        const MATH16_VECTOR velocity = Math16_Vector(shot->length, shot->angle);
+        const MATH16_VECTOR velocity =
+            Math16_ToVector(shot->length, shot->angle);
         for (uint8_t j = 12; j > 0; j--) {
             shot->history[j] = shot->history[j - 1];
         }

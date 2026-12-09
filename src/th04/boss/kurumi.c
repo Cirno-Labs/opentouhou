@@ -70,7 +70,7 @@ static void M_AddRay(
         ray->target.x = Math16_Wrap(fight->state.current.x + distance);
         ray->target.y = Math16_Wrap(fight->state.current.y - 160);
         ray->origin = ray->target;
-        ray->velocity = Math16_Vector(256, angle);
+        ray->velocity = Math16_ToVector(256, angle);
         Audio_PlayEffect(AUDIO_EFFECT_LASER);
         break;
     }

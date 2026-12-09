@@ -16,7 +16,8 @@ static const CLIP m_Screen = { 0, 0, 639, 399 };
 
 static uint8_t M_Aim(const MATH16_VECTOR from, const MATH16_VECTOR to)
 {
-    return Math16_Angle(Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x));
+    return Math16_AngleAbs32(
+        Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x));
 }
 
 static void M_Move(BOSS_STATE *const state)
@@ -149,7 +150,7 @@ static void M_UpdateScythe(
     if (elly->scythe_flag != 1) {
         return;
     }
-    elly->velocity = Math16_Vector(elly->scythe_speed, elly->scythe_angle);
+    elly->velocity = Math16_ToVector(elly->scythe_speed, elly->scythe_angle);
     const uint16_t damage = ShotPool_Hit(
         elly->current, (MATH16_VECTOR) { 512, 512 }, false, input->bombing,
         input->frame);

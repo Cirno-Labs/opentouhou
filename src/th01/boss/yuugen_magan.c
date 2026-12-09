@@ -479,7 +479,7 @@ static void M_FireMissiles(
         m_YuugenMagan.angle_southeast,
     };
     for (int32_t i = 0; i < 2; i++) {
-        const MATH16_VECTOR v = Math16_Vector(8, angles[i]);
+        const MATH16_VECTOR v = Math16_ToVector(8, angles[i]);
         MissilePool_Add(
             Math16_Wrap(m_YuugenMagan.eyes[i + 2].left + 28),
             Math16_Wrap(m_YuugenMagan.eyes[i + 2].top + 28), v.x, v.y, 0);
@@ -501,13 +501,13 @@ static void M_Missiles(
             m_YuugenMagan.subphase =
                 (int16_t)((Random_U15() % (clock ? 2 : 3)) * 4 + 1);
             m_YuugenMagan.target_left = Math16_Wrap(g_Player->left - 8);
-            const uint8_t eye2_aim = Math16_Angle(
+            const uint8_t eye2_aim = Math16_AngleAbs32(
                 Math16_Wrap(400 - m_YuugenMagan.eyes[2].top + 28),
                 Math16_Wrap(
                     m_YuugenMagan.target_left - m_YuugenMagan.eyes[2].left
                     + 28));
             m_YuugenMagan.angle = (uint8_t)(eye2_aim - 16);
-            const uint8_t eye3_aim = Math16_Angle(
+            const uint8_t eye3_aim = Math16_AngleAbs32(
                 Math16_Wrap(400 - m_YuugenMagan.eyes[3].top + 28),
                 Math16_Wrap(
                     m_YuugenMagan.target_left - m_YuugenMagan.eyes[3].left
@@ -899,7 +899,7 @@ static void M_AttackStar(
         && p->phase != YUUGEN_MAGAN_STAR_SLAM
         && p->phase != YUUGEN_MAGAN_STAR_GROWN_SLAM) {
         for (int32_t i = 0; i < 5; i++) {
-            m_YuugenMagan.angle = Math16_Angle(
+            m_YuugenMagan.angle = Math16_AngleAbs32(
                 Math16_Wrap(p->y[i] - p->center.y),
                 Math16_Wrap(p->x[i] - p->center.x));
             PelletPool_AddSingle(

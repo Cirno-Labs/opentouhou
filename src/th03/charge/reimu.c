@@ -83,7 +83,7 @@ static CHARGE_RESULT M_Update(
             shot->history[j] = shot->history[j - 1];
         }
         Charge_Advance(
-            &shot->history[0], Math16_Vector(shot->speed, shot->angle));
+            &shot->history[0], Math16_ToVector(shot->speed, shot->angle));
         if (shot->state == 1) {
             if (shot->speed != 0) {
                 shot->speed -= 4;

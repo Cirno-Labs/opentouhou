@@ -137,7 +137,7 @@ void ShootoutLaserPool_Spawn(
     laser->origin_y = (int32_t)origin_y * 256;
     laser->start_left = laser->origin_left;
     laser->start_y = laser->origin_y;
-    const uint8_t angle = Math16_Angle(
+    const uint8_t angle = Math16_AngleAbs32(
         Math16_Wrap(target_y - origin_y),
         Math16_Wrap(target_left - origin_left));
     laser->step_x = Math16_Cos(angle);

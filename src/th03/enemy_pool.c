@@ -127,7 +127,7 @@ static bool M_Move(ENEMY *const enemy)
 
 static void M_Velocity(ENEMY *const enemy)
 {
-    enemy->velocity = Math16_Vector(enemy->speed, enemy->angle >> 8);
+    enemy->velocity = Math16_ToVector(enemy->speed, enemy->angle >> 8);
 }
 
 static void M_Turn(ENEMY *const enemy)

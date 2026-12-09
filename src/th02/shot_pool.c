@@ -353,7 +353,7 @@ static BODY_SHOT M_BodyB(const uint8_t i)
                     (int32_t)m_Shots.target.y - m_Origin.body.y - 32);
                 const int16_t x = Math16_Wrap(
                     (int32_t)m_Shots.target.x - m_Origin.body.x - shot.offset);
-                shot.angle = Math16_Angle(y, x) + Random_RingU8And(7) - 3;
+                shot.angle = Math16_AngleAbs32(y, x) + Random_RingU8And(7) - 3;
             } else {
                 shot.angle = i == 2 ? 0xb7 : 0xc9;
             }
@@ -495,7 +495,7 @@ static void M_Emit(const uint8_t back)
                 shot->position[back].y =
                     Math16_Wrap(shot->position[back].y - 256);
             }
-            const MATH16_VECTOR velocity = Math16_Vector(192, body.angle);
+            const MATH16_VECTOR velocity = Math16_ToVector(192, body.angle);
             shot->velocity = (ENTITY_POINT) { velocity.x, velocity.y };
             shot->sprite = m_Shots.weapon.parameter[0];
             shot->from_option = 0;

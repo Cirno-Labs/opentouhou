@@ -32,7 +32,7 @@ static void M_Move(BOSS_STATE *const state)
 static RESULT M_Aim(
     const MATH16_VECTOR from, const MATH16_VECTOR to, uint8_t *const angle)
 {
-    return Math16_CalculateAngle(
+    return Math16_AngleAbs16(
         Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x), angle);
 }
 

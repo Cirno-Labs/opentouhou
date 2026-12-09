@@ -128,7 +128,7 @@ static void M_Move(BULLET *const bullet)
 
 static void M_SetVelocity(BULLET *const bullet)
 {
-    bullet->velocity = Math16_Vector(bullet->speed, bullet->angle);
+    bullet->velocity = Math16_ToVector(bullet->speed, bullet->angle);
 }
 
 static int16_t M_Top(const int16_t y, const bool scroll_active)
@@ -249,11 +249,11 @@ static RESULT M_Group(
     if (aim) {
         offset = Math16_Wrap(
             offset
-            + Math16_Angle(
+            + Math16_AngleAbs32(
                 Math16_Wrap(player.y - value->origin.y),
                 Math16_Wrap(player.x - value->origin.x)));
     }
-    value->velocity = Math16_Vector(speed, (uint8_t)(offset + value->angle));
+    value->velocity = Math16_ToVector(speed, (uint8_t)(offset + value->angle));
     m_Bullets.angle = (uint8_t)(offset + value->angle);
     return OK;
 }
@@ -378,7 +378,7 @@ static void M_Special(
         } else {
             bullet->time++;
             if (bullet->motion == BULLET_TURN_AIMED) {
-                bullet->angle = Math16_Angle(
+                bullet->angle = Math16_AngleAbs32(
                     Math16_Wrap(player.y - bullet->position.y),
                     Math16_Wrap(player.x - bullet->position.x));
             } else {

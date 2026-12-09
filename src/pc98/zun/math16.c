@@ -86,7 +86,7 @@ int16_t Math16_Wave(const int16_t amplitude, const int32_t angle)
     return Math16_Wrap(amplitude * Math16_Sin(angle) / 256);
 }
 
-uint8_t Math16_Angle(const int16_t y, const int16_t x)
+uint8_t Math16_AngleAbs32(const int16_t y, const int16_t x)
 {
     if (x == 0 && y == 0) {
         return 0;
@@ -110,12 +110,11 @@ uint8_t Math16_Angle(const int16_t y, const int16_t x)
     return (uint8_t)angle;
 }
 
-RESULT Math16_CalculateAngle(
-    const int16_t y, const int16_t x, uint8_t *const out)
+RESULT Math16_AngleAbs16(const int16_t y, const int16_t x, uint8_t *const out)
 {
     ASSERT(out != nullptr);
     if (x != INT16_MIN && y != INT16_MIN) {
-        *out = Math16_Angle(y, x);
+        *out = Math16_AngleAbs32(y, x);
         return OK;
     }
     if (x == INT16_MIN && y == INT16_MIN) {
@@ -140,7 +139,7 @@ RESULT Math16_CalculateAngle(
     return OK;
 }
 
-MATH16_VECTOR Math16_Vector(const int16_t length, const int32_t angle)
+MATH16_VECTOR Math16_ToVector(const int16_t length, const int32_t angle)
 {
     return (MATH16_VECTOR) {
         Math16_PolarX(0, length, angle),
@@ -152,9 +151,9 @@ MATH16_VECTOR Math16_Aim(
     const MATH16_VECTOR from, const MATH16_VECTOR to, const int16_t length,
     const uint8_t offset)
 {
-    const uint8_t angle =
-        Math16_Angle(Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x));
-    return Math16_Vector(length, (uint8_t)(angle + offset));
+    const uint8_t angle = Math16_AngleAbs32(
+        Math16_Wrap(to.y - from.y), Math16_Wrap(to.x - from.x));
+    return Math16_ToVector(length, (uint8_t)(angle + offset));
 }
 
 int16_t Math16_Sqrt(const int32_t value)

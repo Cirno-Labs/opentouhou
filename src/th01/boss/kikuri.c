@@ -482,7 +482,7 @@ static void M_SpinRings(
     }
     for (int32_t i = 0; i < 8; i++) {
         const uint8_t angle =
-            Math16_Angle(164, Math16_Wrap(g_Player->left - 300));
+            Math16_AngleAbs32(164, Math16_Wrap(g_Player->left - 300));
         M_Single(
             assets, miko, Math16_PolarX(316, 16, i * 32),
             Math16_PolarY(224, 16, i * 32), angle, 48, PELLET_SPIN, 32, 312,

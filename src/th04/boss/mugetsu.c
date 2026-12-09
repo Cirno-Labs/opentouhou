@@ -256,7 +256,7 @@ static RESULT M_Attack(
             MUST(M_Fire(&value, input, true, true, player_hit));
             BulletPool_SetSpecialAngle(32);
             MUST(M_Fire(&value, input, true, true, player_hit));
-            MUST(Math16_CalculateAngle(
+            MUST(Math16_AngleAbs16(
                 Math16_Wrap(input->player.y - state->current.y),
                 Math16_Wrap(input->player.x - state->current.x), &value.angle));
             value.delta = 66;

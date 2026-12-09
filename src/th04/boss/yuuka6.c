@@ -174,7 +174,7 @@ static RESULT M_Fly(BOSS_FIGHT *const fight, bool *const completed)
     if (state->phase_frame == 1) {
         FAIL_IF(fight->yuuka6.fly_path >= 2, "Unowned Yuuka flight path");
         state->velocity =
-            Math16_Vector(8, m_FlyAngles[fight->yuuka6.fly_path][node]);
+            Math16_ToVector(8, m_FlyAngles[fight->yuuka6.fly_path][node]);
     } else if (state->phase_frame == 112) {
         state->phase_frame = 0;
         state->phase_state++;
@@ -430,7 +430,7 @@ static RESULT M_UpdateEntities(
         if (cross->flag != 1) {
             continue;
         }
-        cross->velocity = Math16_Vector(cross->speed, cross->angle);
+        cross->velocity = Math16_ToVector(cross->speed, cross->angle);
         cross->center.x = Math16_Wrap(cross->center.x + cross->velocity.x);
         cross->center.y = Math16_Wrap(cross->center.y + cross->velocity.y);
         if (cross->center.x <= -256 || cross->center.x >= 6400
@@ -445,7 +445,7 @@ static RESULT M_UpdateEntities(
         }
         if (cross->age < 56) {
             uint8_t aim;
-            MUST(Math16_CalculateAngle(
+            MUST(Math16_AngleAbs16(
                 Math16_Wrap(input->player.y - cross->center.y),
                 Math16_Wrap(input->player.x - cross->center.x), &aim));
             cross->angle += (uint8_t)(aim - cross->angle) < 128 ? 1 : -1;
@@ -833,7 +833,7 @@ static RESULT M_Attack(
         M_Gather(fight, GATHER_SELF, &value);
         if (state->phase_frame == 48) {
             uint8_t angle;
-            MUST(Math16_CalculateAngle(
+            MUST(Math16_AngleAbs16(
                 Math16_Wrap(state->current.y - input->player.y),
                 Math16_Wrap(state->current.x - input->player.x), &angle));
             value.angle = angle + 16;

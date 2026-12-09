@@ -47,7 +47,7 @@ TEST(polar_rounds_negative_products_down_and_wave_truncates)
     CHECK_EQ_INT(Math16_Wave(INT16_MIN, 192), INT16_MIN);
 }
 
-TEST(angle_preserves_axes_quadrants_and_lookup_quantization)
+TEST(angle_abs32_preserves_axes_quadrants_and_lookup_quantization)
 {
     static const struct {
         int16_t y;
@@ -64,30 +64,30 @@ TEST(angle_preserves_axes_quadrants_and_lookup_quantization)
         { 1, 103, 0 },       { 1, 64, 1 },
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
-        CHECK_EQ_INT(Math16_Angle(cases[i].y, cases[i].x), cases[i].angle);
+        CHECK_EQ_INT(Math16_AngleAbs32(cases[i].y, cases[i].x), cases[i].angle);
     }
     for (int16_t i = 1; i < 256; i++) {
-        const uint8_t angle = Math16_Angle(i, 256);
-        CHECK_EQ_INT(Math16_Angle(-i, 256), (uint8_t)-angle);
-        CHECK_EQ_INT(Math16_Angle(i, -256), 128 - angle);
-        CHECK_EQ_INT(Math16_Angle(-i, -256), 128 + angle);
-        CHECK_EQ_INT(Math16_Angle(256, i), 64 - angle);
-        CHECK_EQ_INT(Math16_Angle(i * 100, 25600), angle);
+        const uint8_t angle = Math16_AngleAbs32(i, 256);
+        CHECK_EQ_INT(Math16_AngleAbs32(-i, 256), (uint8_t)-angle);
+        CHECK_EQ_INT(Math16_AngleAbs32(i, -256), 128 - angle);
+        CHECK_EQ_INT(Math16_AngleAbs32(-i, -256), 128 + angle);
+        CHECK_EQ_INT(Math16_AngleAbs32(256, i), 64 - angle);
+        CHECK_EQ_INT(Math16_AngleAbs32(i * 100, 25600), angle);
     }
 }
 
-TEST(angle_defines_unsigned_magnitudes_at_the_minimum_coordinate)
+TEST(angle_abs32_defines_unsigned_magnitudes_at_the_minimum_coordinate)
 {
-    CHECK_EQ_INT(Math16_Angle(INT16_MIN, 0), 192);
-    CHECK_EQ_INT(Math16_Angle(0, INT16_MIN), 128);
-    CHECK_EQ_INT(Math16_Angle(INT16_MIN, INT16_MIN), 160);
-    CHECK_EQ_INT(Math16_Angle(INT16_MIN, INT16_MAX), 224);
-    CHECK_EQ_INT(Math16_Angle(INT16_MAX, INT16_MIN), 96);
-    CHECK_EQ_INT(Math16_Angle(1, INT16_MIN), 128);
-    CHECK_EQ_INT(Math16_Angle(INT16_MIN, 1), 192);
+    CHECK_EQ_INT(Math16_AngleAbs32(INT16_MIN, 0), 192);
+    CHECK_EQ_INT(Math16_AngleAbs32(0, INT16_MIN), 128);
+    CHECK_EQ_INT(Math16_AngleAbs32(INT16_MIN, INT16_MIN), 160);
+    CHECK_EQ_INT(Math16_AngleAbs32(INT16_MIN, INT16_MAX), 224);
+    CHECK_EQ_INT(Math16_AngleAbs32(INT16_MAX, INT16_MIN), 96);
+    CHECK_EQ_INT(Math16_AngleAbs32(1, INT16_MIN), 128);
+    CHECK_EQ_INT(Math16_AngleAbs32(INT16_MIN, 1), 192);
 }
 
-TEST(calculated_angle_preserves_signed_minimum_returns_and_faults)
+TEST(angle_abs16_preserves_signed_minimum_returns_and_faults)
 {
     static const struct {
         int16_t y;
@@ -106,28 +106,25 @@ TEST(calculated_angle_preserves_signed_minimum_returns_and_faults)
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
         uint8_t angle = 231;
-        CHECK(Result_Ignore(
-            Math16_CalculateAngle(cases[i].y, cases[i].x, &angle)));
+        CHECK(Result_Ignore(Math16_AngleAbs16(cases[i].y, cases[i].x, &angle)));
         CHECK_EQ_INT(angle, cases[i].angle);
     }
     static const int16_t faults[] = { -128, -1, 0, 1, 128 };
     for (size_t i = 0; i < sizeof(faults) / sizeof(*faults); i++) {
         uint8_t angle = 231;
-        CHECK(!Result_Ignore(
-            Math16_CalculateAngle(faults[i], INT16_MIN, &angle)));
+        CHECK(!Result_Ignore(Math16_AngleAbs16(faults[i], INT16_MIN, &angle)));
         CHECK_EQ_INT(angle, 231);
-        CHECK(!Result_Ignore(
-            Math16_CalculateAngle(INT16_MIN, faults[i], &angle)));
+        CHECK(!Result_Ignore(Math16_AngleAbs16(INT16_MIN, faults[i], &angle)));
         CHECK_EQ_INT(angle, 231);
     }
 }
 
 TEST(vectors_use_lookup_angles_and_wrapped_coordinate_differences)
 {
-    MATH16_VECTOR vector = Math16_Vector(100, 32);
+    MATH16_VECTOR vector = Math16_ToVector(100, 32);
     CHECK_EQ_INT(vector.x, 70);
     CHECK_EQ_INT(vector.y, 70);
-    vector = Math16_Vector(100, 224);
+    vector = Math16_ToVector(100, 224);
     CHECK_EQ_INT(vector.x, 70);
     CHECK_EQ_INT(vector.y, -71);
     vector = Math16_Aim(

@@ -185,7 +185,7 @@ static void M_Snow(void)
         const uint8_t angle = RandomState_U15(&m_Ending.random) % 32 + 80;
         const int16_t length = RandomState_U15(&m_Ending.random) % 64 + 48;
         flake->cel = RandomState_U15(&m_Ending.random) & 3;
-        flake->velocity = Math16_Vector(length, angle);
+        flake->velocity = Math16_ToVector(length, angle);
     }
     for (size_t i = 0; i < m_Ending.limit; i++) {
         FLAKE *const flake = &m_Ending.flakes[i];

@@ -29,7 +29,7 @@ static void M_Prepare(
         }
         if (frame % 4 == 0) {
             for (size_t i = 0; i < 2; i++) {
-                const MATH16_VECTOR vector = Math16_Vector(144, m_Angle);
+                const MATH16_VECTOR vector = Math16_ToVector(144, m_Angle);
                 Bomb_Effect(
                     player, (144 + vector.x) * 16, (184 + vector.y) * 16,
                     shifts[player]);

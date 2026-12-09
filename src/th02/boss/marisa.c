@@ -441,7 +441,7 @@ static void M_DotsUpdate(const bool reduce_effects)
             continue;
         }
         dot->speed += 4;
-        const MATH16_VECTOR velocity = Math16_Vector(dot->speed, dot->angle);
+        const MATH16_VECTOR velocity = Math16_ToVector(dot->speed, dot->angle);
         ENTITY_POINT *const position = &dot->position[g_PlayfieldPages->back];
         position->x = Math16_Wrap(position->x + velocity.x);
         position->y = Math16_Wrap(position->y + velocity.y);

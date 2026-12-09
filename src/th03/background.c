@@ -59,7 +59,7 @@ static uint8_t M_Count(void)
 
 static void M_Velocity(BACKGROUND_PARTICLE *const particle)
 {
-    particle->velocity = Math16_Vector(particle->speed, m_Background.angle);
+    particle->velocity = Math16_ToVector(particle->speed, m_Background.angle);
 }
 
 static void M_Move(BACKGROUND_PARTICLE *const particle)

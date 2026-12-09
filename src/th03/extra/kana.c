@@ -26,7 +26,7 @@ static void M_Update(
 {
     const uint8_t other = owner ^ 1;
     if (e->state == 1) {
-        Extra_Advance(&e->center, Math16_Vector(e->speed, e->angle));
+        Extra_Advance(&e->center, Math16_ToVector(e->speed, e->angle));
         e->speed++;
         if (e->frame % 16 == 0) {
             BulletPool_SetType(BULLET_ACCELERATING_CUSTOM);

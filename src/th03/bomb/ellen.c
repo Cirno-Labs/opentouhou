@@ -78,7 +78,7 @@ static void M_Update(const uint8_t player, const uint8_t frame)
             }
         }
         particle->center = (MATH16_VECTOR) { 2304, 2944 };
-        particle->velocity = Math16_Vector(224, (uint8_t)Random_RingU16());
+        particle->velocity = Math16_ToVector(224, (uint8_t)Random_RingU16());
     }
 }
 

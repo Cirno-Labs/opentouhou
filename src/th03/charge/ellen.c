@@ -86,13 +86,13 @@ static CHARGE_RESULT M_Update(
             Charge_Advance(&shot->center, shot->velocity);
             if (shot->phase == 0) {
                 shot->length -= 2;
-                shot->velocity = Math16_Vector(shot->length, shot->angle);
+                shot->velocity = Math16_ToVector(shot->length, shot->angle);
                 if (shot->length == 0) {
                     shot->phase = 1;
-                    shot->angle = Math16_Angle(
+                    shot->angle = Math16_AngleAbs32(
                         Math16_Wrap(target.y - shot->center.y),
                         Math16_Wrap(target.x - shot->center.x));
-                    shot->velocity = Math16_Vector(160, shot->angle);
+                    shot->velocity = Math16_ToVector(160, shot->angle);
                 }
             } else if (Charge_Outside(shot->center, 128)) {
                 shot->state = 0;

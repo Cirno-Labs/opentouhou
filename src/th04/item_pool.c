@@ -388,10 +388,10 @@ void ItemPool_Update(const MATH16_VECTOR player, const uint8_t miss_time)
         }
         if (m_Items.pulling) {
             item->pulled = 1;
-            const uint8_t angle = Math16_Angle(
+            const uint8_t angle = Math16_AngleAbs32(
                 Math16_Wrap(player.y - item->current.y),
                 Math16_Wrap(player.x - item->current.x));
-            item->velocity = Math16_Vector(160, angle);
+            item->velocity = Math16_ToVector(160, angle);
         } else if (item->pulled != 0) {
             item->velocity.x = 0;
             item->velocity.y = 0;

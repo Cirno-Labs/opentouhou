@@ -299,7 +299,7 @@ static RESULT M_Attack(
         if (step == 2) {
             value.group = BULLET_SPREAD;
             value.delta = 8;
-            MUST(Math16_CalculateAngle(
+            MUST(Math16_AngleAbs16(
                 Math16_Wrap(input->player.y - value.origin.y),
                 Math16_Wrap(input->player.x - value.origin.x),
                 &fight->extra[15]));
@@ -428,7 +428,7 @@ static RESULT M_Attack(
             value.group = BULLET_SPREAD;
             value.count = 1;
             value.delta = 6;
-            MUST(Math16_CalculateAngle(
+            MUST(Math16_AngleAbs16(
                 Math16_Wrap(input->player.y - value.origin.y),
                 Math16_Wrap(input->player.x - value.origin.x), &value.angle));
         } else if (step == 3 && input->frame % 4 == 0) {
@@ -470,7 +470,7 @@ static RESULT M_Attack(
             M_Tune(&value);
             MUST(M_Fire(&value, input, false, false, player_hit));
             Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
-            MUST(Math16_CalculateAngle(
+            MUST(Math16_AngleAbs16(
                 Math16_Wrap(input->player.y - value.origin.y),
                 Math16_Wrap(input->player.x - value.origin.x),
                 &fight->extra[15]));
