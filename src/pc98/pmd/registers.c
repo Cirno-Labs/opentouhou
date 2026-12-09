@@ -37,7 +37,7 @@ void PmdRegisters_Silence(PMD_FM *const voice, PMD_CHIP *const chip)
     PmdRegisters_KeyOff(voice, chip);
 }
 
-void PmdRegisters_Program(
+void PmdRegisters_WriteProgram(
     PMD_FM *const voice, const uint8_t parameters[PMD_INSTRUMENT_SIZE],
     PMD_CHIP *const chip)
 {
@@ -65,7 +65,7 @@ void PmdRegisters_Program(
     memcpy(voice->levels, parameters + 4, sizeof(voice->levels));
 }
 
-int16_t PmdRegisters_Level(
+int16_t PmdRegisters_GetLevel(
     const PMD_FM *const voice, const uint8_t volume,
     const PMD_FM_MODULATION modulation[2], const uint8_t slot)
 {
@@ -97,12 +97,13 @@ int16_t PmdRegisters_Level(
     return (int16_t)(total >= 128 ? total - 128 : 0);
 }
 
-void PmdRegisters_Volume(
+void PmdRegisters_WriteVolume(
     const PMD_FM *const voice, const uint8_t volume,
     const PMD_FM_MODULATION modulation[2], PMD_CHIP *const chip)
 {
     for (uint8_t i = 0; i < 4; i++) {
-        const int16_t level = PmdRegisters_Level(voice, volume, modulation, i);
+        const int16_t level =
+            PmdRegisters_GetLevel(voice, volume, modulation, i);
         if (level >= 0) {
             PmdChip_Write(
                 chip,

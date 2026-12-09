@@ -5,7 +5,7 @@
 static void M_Write(
     const SSG_EFFECTS *const effects, const uint8_t reg, const uint8_t value)
 {
-    PmdChip_PercussionWrite(effects->chip, reg, value);
+    PmdChip_WritePercussion(effects->chip, reg, value);
 }
 
 static RESULT M_Frame(SSG_EFFECTS *const effects, const uint16_t position)

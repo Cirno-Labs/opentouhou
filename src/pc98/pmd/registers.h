@@ -39,13 +39,14 @@ void PmdRegisters_Silence(PMD_FM *voice, PMD_CHIP *chip);
 
 // Silences all slots, writes algorithm/feedback and instrument parameters,
 // and caches the four total levels. Writes instrument TL only to modulators;
-// carriers receive their levels through Volume. Requires 25 parameter bytes.
-void PmdRegisters_Program(
+// carriers receive their levels through WriteVolume. Requires 25 parameter
+// bytes.
+void PmdRegisters_WriteProgram(
     PMD_FM *voice, const uint8_t parameters[PMD_INSTRUMENT_SIZE],
     PMD_CHIP *chip);
 
 // Returns a carrier-order slot's TL, or -1 when no level write is needed.
-int16_t PmdRegisters_Level(
+int16_t PmdRegisters_GetLevel(
     const PMD_FM *voice, uint8_t volume, const PMD_FM_MODULATION modulation[2],
     uint8_t slot);
 
@@ -55,7 +56,7 @@ int16_t PmdRegisters_Level(
 // TL. Volume zero omits modulation. Slots selects bits 7..4; low bits have
 // no effect. Writes affected slots in order 4, 3, 2, 1. Does not change the
 // cached levels or evolve modulation state. Ignores music fade/volume-down.
-void PmdRegisters_Volume(
+void PmdRegisters_WriteVolume(
     const PMD_FM *voice, uint8_t volume, const PMD_FM_MODULATION modulation[2],
     PMD_CHIP *chip);
 

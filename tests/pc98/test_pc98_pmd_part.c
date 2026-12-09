@@ -21,7 +21,7 @@ TEST(gate_wraps_before_minimum_and_slur_overrides_all_rules)
         PMD_PART part = {};
         PMD_CONTROL control = {};
         part.gate = cases[i].rules;
-        CHECK(Result_Ignore(PmdPart_Note(
+        CHECK(Result_Ignore(PmdPart_PlayNote(
             &part, &control, false, 0x40, cases[i].duration, cases[i].slur,
             false, 0, 1)));
         CHECK_EQ_INT(part.note.gate, cases[i].expected);
@@ -32,17 +32,17 @@ TEST(key_off_marks_due_once_and_arm_replaces_all_flag_bits)
 {
     PMD_PART part = {};
     part.note.gate = 10;
-    CHECK(!PmdPart_KeyOffDue(&part, 11));
-    CHECK(PmdPart_KeyOffDue(&part, 10));
+    CHECK(!PmdPart_IsKeyOffDue(&part, 11));
+    CHECK(PmdPart_IsKeyOffDue(&part, 10));
     CHECK_EQ_INT(part.note.key_flags, 255);
-    CHECK(!PmdPart_KeyOffDue(&part, 0));
+    CHECK(!PmdPart_IsKeyOffDue(&part, 0));
     PmdPart_Arm(&part, true);
     CHECK_EQ_INT(part.note.key_flags, 2);
-    CHECK(!PmdPart_KeyOffDue(&part, 0));
+    CHECK(!PmdPart_IsKeyOffDue(&part, 0));
     PmdPart_Arm(&part, false);
     CHECK_EQ_INT(part.note.key_flags, 0);
     part.note.key_flags = 0x80;
-    CHECK(PmdPart_KeyOffDue(&part, 0));
+    CHECK(PmdPart_IsKeyOffDue(&part, 0));
     CHECK_EQ_INT(part.note.key_flags, 255);
 }
 
@@ -57,7 +57,7 @@ TEST(notes_resolve_previous_and_ties_advance_without_reset)
     part.lfos[1].value = 1234;
     part.lfo_flags = 1;
     CHECK(Result_Ignore(
-        PmdPart_Note(&part, &control, false, 0x40, 8, false, false, 0, 1)));
+        PmdPart_PlayNote(&part, &control, false, 0x40, 8, false, false, 0, 1)));
     CHECK_EQ_INT(part.note.previous, 0x40);
     CHECK_EQ_INT(part.pitch.glide, 0);
     CHECK_EQ_INT(part.pitch.frequency, 0x226a);
@@ -66,7 +66,7 @@ TEST(notes_resolve_previous_and_ties_advance_without_reset)
     control.tied = true;
     part.pitch.glide = 55;
     CHECK(Result_Ignore(
-        PmdPart_Note(&part, &control, false, 0x4c, 8, false, false, 0, 1)));
+        PmdPart_PlayNote(&part, &control, false, 0x4c, 8, false, false, 0, 1)));
     CHECK_EQ_INT(part.note.previous, 0x40);
     CHECK_EQ_INT(part.pitch.frequency, 0x226a);
     CHECK_EQ_INT(part.lfos[0].value, 0xffff);
@@ -83,7 +83,7 @@ TEST(rests_keep_glide_and_do_not_reset_active_lfo_delay)
     part.lfos[0].delay = 3;
     part.lfo_flags = 1;
     CHECK(Result_Ignore(
-        PmdPart_Note(&part, &control, false, 0x4f, 8, false, false, 0, 1)));
+        PmdPart_PlayNote(&part, &control, false, 0x4f, 8, false, false, 0, 1)));
     CHECK_EQ_INT(part.note.previous, 0x4f);
     CHECK_EQ_INT(part.pitch.note, 255);
     CHECK_EQ_INT(part.lfos[0].delay, 2);
@@ -91,7 +91,7 @@ TEST(rests_keep_glide_and_do_not_reset_active_lfo_delay)
     CHECK_EQ_INT(part.pitch.frequency, 0x1234);
     CHECK_EQ_INT(part.pitch.glide, 42);
     CHECK(Result_Ignore(
-        PmdPart_Note(&part, &control, false, 0x0c, 8, false, false, 0, 1)));
+        PmdPart_PlayNote(&part, &control, false, 0x0c, 8, false, false, 0, 1)));
     CHECK_EQ_INT(part.note.previous, 0x4f);
     CHECK_EQ_INT(part.lfos[0].delay, 1);
     CHECK_EQ_INT(part.pitch.glide, 42);
@@ -107,7 +107,7 @@ TEST(primary_and_secondary_use_shared_rng_in_order)
     PmdLfo_Configure(&part.lfos[1], parameters);
     part.lfo_flags = 0x11;
     CHECK(Result_Ignore(
-        PmdPart_Note(&part, &control, false, 0x40, 8, false, false, 0, 1)));
+        PmdPart_PlayNote(&part, &control, false, 0x40, 8, false, false, 0, 1)));
     CHECK_EQ_INT(part.note.previous, 0x40);
     CHECK_EQ_INT(part.lfos[0].value, 1);
     CHECK_EQ_INT(part.lfos[1].value, 0);
@@ -124,15 +124,15 @@ TEST(async_and_timer_flags_select_independent_reset_and_step_rules)
     part.lfos[0].wave = 2;
     part.lfo_flags = 5;
     CHECK(Result_Ignore(
-        PmdPart_Note(&part, &control, false, 0x40, 8, false, false, 0, 1)));
+        PmdPart_PlayNote(&part, &control, false, 0x40, 8, false, false, 0, 1)));
     CHECK_EQ_INT(part.lfos[0].value, 14);
     part.lfo_modes = 2;
     CHECK(Result_Ignore(
-        PmdPart_Note(&part, &control, false, 0x41, 8, false, false, 0, 0)));
+        PmdPart_PlayNote(&part, &control, false, 0x41, 8, false, false, 0, 0)));
     CHECK_EQ_INT(part.lfos[0].value, 14);
     part.note.previous = 0x4c;
     part.lfo_flags = 0;
     CHECK(!Result_Ignore(
-        PmdPart_Note(&part, &control, false, 0x2c, 8, false, false, 0, 0)));
+        PmdPart_PlayNote(&part, &control, false, 0x2c, 8, false, false, 0, 0)));
     CHECK_EQ_INT(part.note.previous, 0x4c);
 }

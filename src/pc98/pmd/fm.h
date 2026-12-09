@@ -29,7 +29,7 @@ void PmdFm_Stop(MUSIC_FM *fm);
 void PmdFm_Begin(MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t remaining);
 void PmdFm_Advance(
     MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t timer_delta);
-RESULT PmdFm_Note(
+RESULT PmdFm_PlayNote(
     MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
     bool slur, bool next_tie, uint8_t timer_delta);
 RESULT PmdFm_Glide(
@@ -38,7 +38,7 @@ RESULT PmdFm_Glide(
 void PmdFm_End(MUSIC_FM *fm, uint8_t part);
 
 // FM3 slot voices remain silent stubs. Commands retain prior writes on error.
-RESULT PmdFm_Command(
+RESULT PmdFm_RunCommand(
     MUSIC_FM *fm, uint8_t part, uint8_t mask, const PMD_SONG *song,
     uint8_t opcode, const uint8_t *parameters);
 

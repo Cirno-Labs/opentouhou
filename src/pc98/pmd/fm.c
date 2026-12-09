@@ -44,7 +44,7 @@ static void M_Volume(const MUSIC_FM *const fm, const PMD_PART *const channel)
         const uint16_t fade = (uint16_t)(256 - (fm->control->fade.volume >> 1));
         volume = (uint8_t)(fade * volume >> 8);
     }
-    PmdRegisters_Volume(&channel->fm, volume, modulation, fm->chip);
+    PmdRegisters_WriteVolume(&channel->fm, volume, modulation, fm->chip);
 }
 
 static void M_Pitch(const MUSIC_FM *const fm, const PMD_PART *const channel)
@@ -63,7 +63,8 @@ static RESULT M_Program(
     const uint8_t *const parameters = PmdData_FindSongInstrument(song, id);
     FAIL_IF(parameters == nullptr, "Missing PMD instrument %u", id);
     channel->program = id;
-    PmdRegisters_Program(&channel->fm, parameters, muted ? nullptr : fm->chip);
+    PmdRegisters_WriteProgram(
+        &channel->fm, parameters, muted ? nullptr : fm->chip);
     for (unsigned i = 0; i < 2; i++) {
         if ((channel->volume_masks[i] & 15) == 0) {
             channel->volume_masks[i] = channel->fm.carriers;
@@ -77,7 +78,7 @@ static RESULT M_Note(
     const uint8_t duration, const bool slur, const bool glide,
     const uint8_t target, const bool next_tie, const uint8_t timer_delta)
 {
-    MUST(PmdPart_Note(
+    MUST(PmdPart_PlayNote(
         channel, fm->control, false, note, duration, slur, glide, target,
         timer_delta));
     M_Volume(fm, channel);
@@ -112,7 +113,7 @@ static RESULT M_Command(
 {
     const uint8_t index = opcode >= 0xb9 && opcode <= 0xbf ? 1 : 0;
     const bool muted = mask != 0 || !M_Ready(channel, part);
-    if (PmdPart_Command(channel, fm->control, false, opcode, p)) {
+    if (PmdPart_RunCommand(channel, fm->control, false, opcode, p)) {
         return OK;
     }
     switch (opcode) {
@@ -200,7 +201,7 @@ static RESULT M_Restore(
     memcpy(levels, channel->fm.levels, sizeof(levels));
     memcpy(restored, parameters, sizeof(restored));
     restored[24] = channel->fm.algorithm_feedback;
-    PmdRegisters_Program(&channel->fm, restored, fm->chip);
+    PmdRegisters_WriteProgram(&channel->fm, restored, fm->chip);
     memcpy(channel->fm.levels, levels, sizeof(levels));
     static const uint8_t order[4] = { 3, 1, 2, 0 };
     for (uint8_t slot = 0; slot < 4; slot++) {
@@ -286,7 +287,7 @@ void PmdFm_Begin(
     if (muted) {
         channel->note.key_flags = 255;
     }
-    if (!muted && PmdPart_KeyOffDue(channel, (uint8_t)(remaining - 1))
+    if (!muted && PmdPart_IsKeyOffDue(channel, (uint8_t)(remaining - 1))
         && channel->pitch.note != 255) {
         PmdRegisters_KeyOff(&channel->fm, fm->chip);
     }
@@ -307,7 +308,7 @@ void PmdFm_Advance(
     }
 }
 
-RESULT PmdFm_Note(
+RESULT PmdFm_PlayNote(
     MUSIC_FM *const fm, const uint8_t index, const uint8_t mask,
     const uint8_t note, const uint8_t duration, const bool slur,
     const bool next_tie, const uint8_t timer_delta)
@@ -361,7 +362,7 @@ void PmdFm_End(MUSIC_FM *const fm, const uint8_t index)
     }
 }
 
-RESULT PmdFm_Command(
+RESULT PmdFm_RunCommand(
     MUSIC_FM *const fm, const uint8_t index, const uint8_t mask,
     const PMD_SONG *const song, const uint8_t opcode, const uint8_t *const p)
 {

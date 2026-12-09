@@ -66,7 +66,7 @@ typedef struct {
     bool partial_slots;
 } PMD_PART;
 
-RESULT PmdPart_Note(
+RESULT PmdPart_PlayNote(
     PMD_PART *part, PMD_CONTROL *control, bool ssg, uint8_t raw_note,
     uint8_t duration, bool slur, bool glide, uint8_t target,
     uint8_t timer_delta);
@@ -74,10 +74,10 @@ RESULT PmdPart_Note(
 uint8_t PmdPart_Advance(
     PMD_PART *part, uint16_t *random_seed, uint8_t timer_delta);
 
-bool PmdPart_Command(
+bool PmdPart_RunCommand(
     PMD_PART *part, PMD_CONTROL *control, bool ssg, uint8_t opcode,
     const uint8_t *parameters);
 
-bool PmdPart_KeyOffDue(PMD_PART *part, uint8_t remaining);
+bool PmdPart_IsKeyOffDue(PMD_PART *part, uint8_t remaining);
 
 void PmdPart_Arm(PMD_PART *part, bool next_tie);

@@ -121,21 +121,21 @@ static void M_Volume(
     const uint8_t channel = M_Channel(track);
     if ((track->channel & 0x80) != 0) {
         const uint8_t algorithm = voice->algorithm & 7;
-        MdrvChip_Output(
+        MdrvChip_WriteTrack(
             mdrv, track, 0x4c + channel, M_Tl(mdrv, voice, voice->tl[3]),
             false);
         if (algorithm >= 4) {
-            MdrvChip_Output(
+            MdrvChip_WriteTrack(
                 mdrv, track, 0x48 + channel, M_Tl(mdrv, voice, voice->tl[2]),
                 false);
         }
         if (algorithm >= 5) {
-            MdrvChip_Output(
+            MdrvChip_WriteTrack(
                 mdrv, track, 0x44 + channel, M_Tl(mdrv, voice, voice->tl[1]),
                 false);
         }
         if (algorithm == 7) {
-            MdrvChip_Output(
+            MdrvChip_WriteTrack(
                 mdrv, track, 0x40 + channel, M_Tl(mdrv, voice, voice->tl[0]),
                 false);
         }
@@ -147,10 +147,10 @@ static void M_Volume(
             const uint8_t balance = mdrv->rhythm_balance;
             value = (level < balance ? 0 : level - balance) + 1;
         }
-        MdrvChip_Output(mdrv, track, 0x11, value, false);
+        MdrvChip_WriteTrack(mdrv, track, 0x11, value, false);
     } else if ((voice->program & 0xc0) != 0) {
         const uint8_t attenuation = voice->attenuation >> 3;
-        MdrvChip_Output(
+        MdrvChip_WriteTrack(
             mdrv, track, 8 + channel,
             voice->previous_volume < attenuation
                 ? 0
@@ -166,13 +166,14 @@ static void M_Pitch(
 {
     const uint8_t channel = M_Channel(track);
     if ((track->channel & 0x80) != 0 || track->channel == 0x10) {
-        MdrvChip_Output(mdrv, track, 0xa4 + channel, voice->pitch >> 8, false);
-        MdrvChip_Output(mdrv, track, 0xa0 + channel, voice->pitch, false);
+        MdrvChip_WriteTrack(
+            mdrv, track, 0xa4 + channel, voice->pitch >> 8, false);
+        MdrvChip_WriteTrack(mdrv, track, 0xa0 + channel, voice->pitch, false);
     } else if ((voice->program & 0xc0) != 0) {
         const uint16_t pitch =
             voice->octave >= 16 ? 0 : voice->pitch >> voice->octave;
-        MdrvChip_Output(mdrv, track, channel * 2 + 1, pitch >> 8, false);
-        MdrvChip_Output(mdrv, track, channel * 2, pitch, false);
+        MdrvChip_WriteTrack(mdrv, track, channel * 2 + 1, pitch >> 8, false);
+        MdrvChip_WriteTrack(mdrv, track, channel * 2, pitch, false);
     }
 }
 
@@ -329,7 +330,7 @@ static void M_Mixer(
     const uint8_t bits = ((mode & 0x40) != 0 ? 1 << channel : 0)
         | ((mode & 0x80) != 0 ? 8 << channel : 0);
     if (!track->suppressed) {
-        MdrvChip_Output(
+        MdrvChip_WriteTrack(
             mdrv, track, 7, (mdrv->registers[7] & ~mask) | bits, false);
         if (track->effect) {
             return;
@@ -352,13 +353,14 @@ void MdrvVoice_SetProgram(
         const MDRV_FM_PROGRAM *const program = &song->fm[number];
         const uint8_t channel = M_Channel(track);
         for (uint8_t i = 0; i < 4; i++) {
-            MdrvChip_Output(mdrv, track, 0x80 + i * 4 + channel, 0xff, false);
+            MdrvChip_WriteTrack(
+                mdrv, track, 0x80 + i * 4 + channel, 0xff, false);
         }
         voice->mask = program->mask;
         voice->algorithm = program->algorithm;
         memcpy(voice->tl, program->tl, 4);
         for (uint8_t i = 0; i < 4; i++) {
-            MdrvChip_Output(
+            MdrvChip_WriteTrack(
                 mdrv, track, 0x30 + i * 4 + channel, program->dt_mul[i], false);
         }
         M_Volume(mdrv, track, voice);
@@ -366,7 +368,7 @@ void MdrvVoice_SetProgram(
         for (int i = 2; i >= 0; i--) {
             if ((i == 2 && algorithm < 4) || (i == 1 && algorithm < 5)
                 || (i == 0 && algorithm < 7)) {
-                MdrvChip_Output(
+                MdrvChip_WriteTrack(
                     mdrv, track, 0x40 + i * 4 + channel, program->tl[i], false);
             }
         }
@@ -378,13 +380,14 @@ void MdrvVoice_SetProgram(
         };
         for (uint8_t row = 0; row < 4; row++) {
             for (uint8_t i = 0; i < 4; i++) {
-                MdrvChip_Output(
+                MdrvChip_WriteTrack(
                     mdrv, track, 0x50 + row * 16 + i * 4 + channel,
                     rows[row][i], false);
             }
         }
-        MdrvChip_Output(mdrv, track, 0xb0 + channel, voice->algorithm, false);
-        MdrvChip_Output(
+        MdrvChip_WriteTrack(
+            mdrv, track, 0xb0 + channel, voice->algorithm, false);
+        MdrvChip_WriteTrack(
             mdrv, track, 0xb4 + channel, (voice->pan & 0x3f) | 0xc0, false);
     } else if ((track->channel & 0x40) != 0) {
         voice->program ^= 0xc0;
@@ -449,14 +452,14 @@ void MdrvVoice_StartNote(
     if (!legato) {
         if ((track->channel & 0x80) != 0
             || (portamento && track->channel == 0x10)) {
-            MdrvChip_Output(
+            MdrvChip_WriteTrack(
                 mdrv, track, 0x28,
                 voice->mask | channel | (track->channel >= 0x83 ? 4 : 0),
                 false);
             if ((voice->hardware_lfo & 8) != 0) {
-                MdrvChip_Output(
+                MdrvChip_WriteTrack(
                     mdrv, track, 0x22, voice->hardware_lfo & ~8, false);
-                MdrvChip_Output(
+                MdrvChip_WriteTrack(
                     mdrv, track, 0x22, voice->hardware_lfo | 8, false);
             }
         } else if ((track->channel & 0x40) != 0) {
@@ -465,7 +468,8 @@ void MdrvVoice_StartNote(
             voice->envelope_level = pattern->initial;
             M_EnvelopeStage(voice, pattern, 0);
         } else {
-            MdrvChip_Output(mdrv, track, 0x10, voice->program & 0x3f, false);
+            MdrvChip_WriteTrack(
+                mdrv, track, 0x10, voice->program & 0x3f, false);
         }
     }
     voice->pitch_lfo.delay_work = voice->pitch_lfo.delay;
@@ -496,13 +500,13 @@ void MdrvVoice_KeyOff(MDRV *const mdrv, const MDRV_TRACK_STATE *const track)
     if ((track->channel & 0x80) != 0) {
         const uint8_t channel =
             M_Channel(track) | (track->channel >= 0x83 ? 4 : 0);
-        MdrvChip_Output(mdrv, track, 0x28, channel, false);
+        MdrvChip_WriteTrack(mdrv, track, 0x28, channel, false);
     } else if ((track->channel & 0x40) != 0) {
         if ((voice->program & 0xc0) != 0) {
             M_EnvelopeStage(voice, M_Pattern(mdrv, track), 3);
         }
     } else {
-        MdrvChip_Output(
+        MdrvChip_WriteTrack(
             mdrv, track, 0x10, (voice->program & 0x3f) | 0x80, false);
     }
 }
@@ -518,13 +522,14 @@ void MdrvVoice_SetVolume(
             M_Volume(mdrv, track, voice);
             for (uint8_t i = 0; i < 6; i++) {
                 mdrv->rhythm[i] = (mdrv->rhythm[i] & 0xc0) | p[i + 1];
-                MdrvChip_Output(mdrv, track, 0x18 + i, mdrv->rhythm[i], false);
+                MdrvChip_WriteTrack(
+                    mdrv, track, 0x18 + i, mdrv->rhythm[i], false);
             }
         } else {
             const uint8_t index = p[0] & 0x7f;
             MDRV_FATAL_IF(index >= 6, "MDRV rhythm level outside bank");
             mdrv->rhythm[index] = (mdrv->rhythm[index] & 0xc0) | p[1];
-            MdrvChip_Output(
+            MdrvChip_WriteTrack(
                 mdrv, track, 0x18 + index, mdrv->rhythm[index], false);
         }
     } else {
@@ -584,11 +589,12 @@ void MdrvVoice_SetHardwareLfo(
     if ((track->channel & 0x40) != 0) {
         voice->previous_volume = p[0];
     }
-    MdrvChip_Output(mdrv, track, 0x22, p[0], true);
+    MdrvChip_WriteTrack(mdrv, track, 0x22, p[0], true);
     if (p[0] != 0) {
         voice->hardware_lfo |= (uint8_t)(p[1] << 3);
         voice->pan = (voice->pan & 0xc0) | p[2] | (uint8_t)(p[3] << 4);
-        MdrvChip_Output(mdrv, track, 0xb4 + M_Channel(track), voice->pan, true);
+        MdrvChip_WriteTrack(
+            mdrv, track, 0xb4 + M_Channel(track), voice->pan, true);
     }
 }
 
@@ -598,7 +604,7 @@ void MdrvVoice_SetDelayNoise(
     MDRV_VOICE *const voice = MdrvVoice_Get(mdrv, track);
     if ((track->channel & 0x40) != 0) {
         voice->noise_mode = (voice->noise_mode & 0xc0) | value;
-        MdrvChip_Output(mdrv, track, 6, value, false);
+        MdrvChip_WriteTrack(mdrv, track, 6, value, false);
         if (!track->effect) {
             mdrv->music_noise = value;
         }
@@ -615,10 +621,11 @@ void MdrvVoice_SetPan(
     if (track->channel == 0x10) {
         MDRV_FATAL_IF(p[0] >= 6, "MDRV rhythm pan outside bank");
         mdrv->rhythm[p[0]] = (mdrv->rhythm[p[0]] & 0x3f) | M_Pan(p[1]);
-        MdrvChip_Output(mdrv, track, 0x18 + p[0], mdrv->rhythm[p[0]], false);
+        MdrvChip_WriteTrack(
+            mdrv, track, 0x18 + p[0], mdrv->rhythm[p[0]], false);
     } else if ((track->channel & 0x80) != 0) {
         voice->pan = (voice->pan & 0x3f) | M_Pan(p[0]);
-        MdrvChip_Output(
+        MdrvChip_WriteTrack(
             mdrv, track, 0xb4 + M_Channel(track), voice->pan, false);
     }
 }
@@ -631,9 +638,9 @@ void MdrvVoice_EndTrack(MDRV *const mdrv, const MDRV_TRACK_STATE *const track)
     }
     const uint8_t channel = M_Channel(track);
     const uint8_t mask = (1 << channel) | (8 << channel);
-    MdrvChip_Output(
+    MdrvChip_WriteTrack(
         mdrv, track, 7,
         (mdrv->registers[7] & ~mask) | (mdrv->music_mixer & mask), false);
-    MdrvChip_Output(mdrv, track, 6, mdrv->music_noise, false);
-    MdrvChip_Output(mdrv, track, 8 + channel, 0, false);
+    MdrvChip_WriteTrack(mdrv, track, 6, mdrv->music_noise, false);
+    MdrvChip_WriteTrack(mdrv, track, 8 + channel, 0, false);
 }

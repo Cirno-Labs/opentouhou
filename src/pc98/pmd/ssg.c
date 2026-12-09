@@ -229,7 +229,7 @@ static RESULT M_Note(
     if ((resolved & 15) != 15 && !ssg->control->tied) {
         M_EnvelopeBegin(&channel->envelope);
     }
-    MUST(PmdPart_Note(
+    MUST(PmdPart_PlayNote(
         channel, ssg->control, true, note, duration, slur, glide, target,
         timer_delta));
     M_Volume(ssg, channel, index);
@@ -266,7 +266,7 @@ static void M_Command(
     MUSIC_SSG *const ssg, PMD_PART *const channel, const uint8_t index,
     const uint8_t mask, const uint8_t opcode, const uint8_t *const p)
 {
-    if (PmdPart_Command(channel, ssg->control, true, opcode, p)) {
+    if (PmdPart_RunCommand(channel, ssg->control, true, opcode, p)) {
         return;
     }
     switch (opcode) {
@@ -388,7 +388,7 @@ void PmdSsg_Begin(
     channel->new_note = false;
     if (mask != 0) {
         channel->note.key_flags = 255;
-    } else if (PmdPart_KeyOffDue(channel, (uint8_t)(remaining - 1))) {
+    } else if (PmdPart_IsKeyOffDue(channel, (uint8_t)(remaining - 1))) {
         M_Release(channel);
     }
     if (remaining == 1) {
@@ -408,7 +408,7 @@ void PmdSsg_Advance(
     }
 }
 
-RESULT PmdSsg_Note(
+RESULT PmdSsg_PlayNote(
     MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t note, const uint8_t duration, const bool slur,
     const bool next_tie, const uint8_t timer_delta)
@@ -452,7 +452,7 @@ void PmdSsg_End(MUSIC_SSG *const ssg, const uint8_t part)
     }
 }
 
-void PmdSsg_Command(
+void PmdSsg_RunCommand(
     MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t opcode, const uint8_t *const p)
 {

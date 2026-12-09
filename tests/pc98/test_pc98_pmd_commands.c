@@ -38,7 +38,7 @@ void PmdChip_ReloadTimerB(PMD_CHIP *const chip, const uint64_t time)
 {
 }
 
-void PmdChip_PercussionWrite(
+void PmdChip_WritePercussion(
     PMD_CHIP *const chip, const uint8_t reg, const uint8_t value)
 {
     if (reg == 6) {
@@ -136,14 +136,14 @@ TEST(rhythm_attenuation_commands_scale_absolute_volume_and_reset_the_offset)
     PmdRhythm_Reset(&pmd.rhythm);
     const uint8_t set[] = { 249, 2 };
     const uint8_t volume[] = { 20 };
-    CHECK(Result_Ignore(PmdRhythm_Command(&pmd.rhythm, 0xc0, set)));
-    CHECK(Result_Ignore(PmdRhythm_Command(&pmd.rhythm, 0xe8, volume)));
+    CHECK(Result_Ignore(PmdRhythm_RunCommand(&pmd.rhythm, 0xc0, set)));
+    CHECK(Result_Ignore(PmdRhythm_RunCommand(&pmd.rhythm, 0xe8, volume)));
     CHECK_EQ_INT(pmd.rhythm.volume, 19);
     CHECK_EQ_INT(m_Writes[m_Count - 1].reg, 0x11);
     CHECK_EQ_INT(m_Writes[m_Count - 1].value, 19);
     const uint8_t reset[] = { 248, 0 };
-    CHECK(Result_Ignore(PmdRhythm_Command(&pmd.rhythm, 0xc0, reset)));
-    CHECK(Result_Ignore(PmdRhythm_Command(&pmd.rhythm, 0xe8, volume)));
+    CHECK(Result_Ignore(PmdRhythm_RunCommand(&pmd.rhythm, 0xc0, reset)));
+    CHECK(Result_Ignore(PmdRhythm_RunCommand(&pmd.rhythm, 0xe8, volume)));
     CHECK_EQ_INT(m_Writes[m_Count - 1].value, 20);
 }
 
@@ -154,12 +154,12 @@ TEST(rhythm_attenuation_relative_commands_saturate_before_volume_scaling)
     const uint8_t set[] = { 249, 240 };
     const uint8_t up[] = { 248, 127 };
     const uint8_t down[] = { 248, 128 };
-    CHECK(Result_Ignore(PmdRhythm_Command(&pmd.rhythm, 0xc0, set)));
-    CHECK(Result_Ignore(PmdRhythm_Command(&pmd.rhythm, 0xc0, up)));
+    CHECK(Result_Ignore(PmdRhythm_RunCommand(&pmd.rhythm, 0xc0, set)));
+    CHECK(Result_Ignore(PmdRhythm_RunCommand(&pmd.rhythm, 0xc0, up)));
     CHECK_EQ_INT(pmd.rhythm.volume_down, 255);
-    CHECK(Result_Ignore(PmdRhythm_Command(&pmd.rhythm, 0xc0, down)));
+    CHECK(Result_Ignore(PmdRhythm_RunCommand(&pmd.rhythm, 0xc0, down)));
     CHECK_EQ_INT(pmd.rhythm.volume_down, 127);
-    CHECK(Result_Ignore(PmdRhythm_Command(&pmd.rhythm, 0xc0, down)));
+    CHECK(Result_Ignore(PmdRhythm_RunCommand(&pmd.rhythm, 0xc0, down)));
     CHECK_EQ_INT(pmd.rhythm.volume_down, 0);
 }
 
