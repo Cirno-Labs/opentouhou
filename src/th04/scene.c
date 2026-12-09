@@ -8,6 +8,7 @@
 #include "th04/scenes/gameplay.h"
 #include "th04/scenes/high_scores.h"
 #include "th04/scenes/logo.h"
+#include "th04/scenes/main_end_fade.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/name_entry.h"
 #include "th04/scenes/name_entry_delay.h"
