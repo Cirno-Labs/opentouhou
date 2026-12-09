@@ -46,10 +46,12 @@ static FIXTURE M_Begin(ARENA *const arena)
     Player_Init(characters);
     Random_Reset();
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
+    RANDOM_STATE state = *g_Random;
     for (size_t i = 0; i < 256; i++) {
-        fake_Random.ring[i] = (uint8_t)(i * 13 + 7);
+        state.ring[i] = (uint8_t)(i * 13 + 7);
     }
-    fake_Random.cursor = 255;
+    state.cursor = 255;
+    FakeRandom_Set(&state);
     BulletPool_Init();
     BulletPool_BeginRound();
     BulletPool_BeginUpdate();
@@ -119,10 +121,10 @@ TEST(full_pool_skips_random_groups_without_consuming_the_ring)
     BulletPool_SetPattern(BULLET_RANDOM_SPEED);
     BulletPool_SetCount(7);
     M_Add(0);
-    CHECK_EQ_INT(fake_Random.cursor, 255);
+    CHECK_EQ_INT(g_Random->cursor, 255);
     BulletPool_BeginRound();
     M_Add(0);
-    CHECK_EQ_INT(fake_Random.cursor, 15);
+    CHECK_EQ_INT(g_Random->cursor, 15);
     Arena_Free(&arena);
 }
 
@@ -137,7 +139,7 @@ TEST(update_defaults_clear_only_the_five_tick_owned_spawn_settings)
     BulletPool_SetAnimated(false);
     BulletPool_BeginUpdate();
     M_Add(0);
-    CHECK_EQ_INT(fake_Random.cursor, 1);
+    CHECK_EQ_INT(g_Random->cursor, 1);
     M_Draw(&fixture);
     CHECK_EQ_INT(g_Video->pages[0][172 * 640 + 152], 1);
     Arena_Free(&arena);
@@ -158,7 +160,7 @@ TEST(offscreen_origins_reject_before_any_random_draws_or_allocations)
         BulletPool_SetOrigin(0, origins[i]);
         M_Add(0);
     }
-    CHECK_EQ_INT(fake_Random.cursor, 255);
+    CHECK_EQ_INT(g_Random->cursor, 255);
     M_Draw(&fixture);
     for (size_t i = 0; i < 128000; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], 0);
@@ -174,7 +176,7 @@ TEST(transfer_pellets_take_two_random_draws_and_ignore_the_group_count)
     BulletPool_SetPattern(BULLET_RANDOM_SPEED);
     BulletPool_SetCount(63);
     M_Add(0);
-    CHECK_EQ_INT(fake_Random.cursor, 1);
+    CHECK_EQ_INT(g_Random->cursor, 1);
     Arena_Free(&arena);
 }
 
@@ -197,13 +199,13 @@ TEST(drawing_keeps_bullet_animation_and_random_state_unchanged)
     const FIXTURE fixture = M_Begin(&arena);
     M_Add(0);
     M_Draw(&fixture);
-    const uint8_t cursor = fake_Random.cursor;
+    const uint8_t cursor = g_Random->cursor;
     for (size_t i = 0; i < 5; i++) {
         Video_Clear();
         M_Draw(&fixture);
         CHECK_EQ_INT(g_Video->pages[0][172 * 640 + 152], 1);
     }
-    CHECK_EQ_INT(fake_Random.cursor, cursor);
+    CHECK_EQ_INT(g_Random->cursor, cursor);
     BulletPool_BeginRound();
     Video_Clear();
     M_Draw(&fixture);

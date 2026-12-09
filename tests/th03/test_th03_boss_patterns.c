@@ -53,8 +53,10 @@ static void M_Begin(const uint8_t choice)
     Gauge_Init(characters);
     Gauge_BeginRound(levels, 1);
     Random_Reset();
-    fake_Random.ring[0] = 7;
-    fake_Random.ring[1] = choice;
+    RANDOM_STATE state = *g_Random;
+    state.ring[0] = 7;
+    state.ring[1] = choice;
+    FakeRandom_Set(&state);
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.palette = m_Colors;
     memset(&fake_Extra, 0, sizeof(fake_Extra));

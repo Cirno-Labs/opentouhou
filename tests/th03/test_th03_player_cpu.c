@@ -42,7 +42,9 @@ static void M_Begin(const uint16_t safety)
         Player_Update(1, 0, &banner);
     }
     CHECK(!Player_IsProtected(0) && !Player_IsProtected(1));
-    fake_Random.cursor = 173;
+    RANDOM_STATE state = *g_Random;
+    state.cursor = 173;
+    FakeRandom_Set(&state);
 }
 
 // Charges as a human holding Shot, which neither moves nor draws RNG.
@@ -79,15 +81,15 @@ TEST(equality_is_defensive_and_the_next_frame_consumes_offensive_aim_rng)
     M_Begin(1);
     const PLAYER_INPUT input = { .result_frame = 32, .palette_tone = 100 };
     CHECK_EQ_INT(M_Control(0, &input), GAME_KEY_SHOT);
-    CHECK_EQ_INT(fake_Random.cursor, 173);
+    CHECK_EQ_INT(g_Random->cursor, 173);
     CHECK(!Bomb_IsActive(0));
     M_CheckCenter(0, 2304, 5376);
     CHECK_EQ_INT(M_Control(0, &input), GAME_KEY_SHOT);
-    CHECK_EQ_INT(fake_Random.cursor, 174);
+    CHECK_EQ_INT(g_Random->cursor, 174);
     CHECK(!Bomb_IsActive(0));
     Player_ResetControlFrames();
     M_Control(0, &input);
-    CHECK_EQ_INT(fake_Random.cursor, 174);
+    CHECK_EQ_INT(g_Random->cursor, 174);
 }
 
 TEST(offensive_hits_draw_bomb_rng_only_at_or_below_charge_limit)
@@ -99,13 +101,13 @@ TEST(offensive_hits_draw_bomb_rng_only_at_or_below_charge_limit)
         Collision_MarkRectangle(player, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
         CHECK_EQ_INT(M_Control(player, &input), m_Incoming);
         CHECK(Bomb_IsActive(player));
-        CHECK_EQ_INT(fake_Random.cursor, 175);
+        CHECK_EQ_INT(g_Random->cursor, 175);
         M_Begin(0);
         M_Charge(player, 1312);
         Collision_MarkRectangle(player, (MATH16_VECTOR) { 2304, 5376 }, 6, 6);
         CHECK_EQ_INT(M_Control(player, &input), 0);
         CHECK(!Bomb_IsActive(player));
-        CHECK_EQ_INT(fake_Random.cursor, 174);
+        CHECK_EQ_INT(g_Random->cursor, 174);
     }
 }
 
@@ -118,7 +120,7 @@ TEST(protection_skips_the_collision_queries)
     const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
     CHECK_EQ_INT(M_Control(0, &input), m_Incoming);
     CHECK_EQ_INT(g_Players->players[0].bombs, 1);
-    CHECK_EQ_INT(fake_Random.cursor, 174);
+    CHECK_EQ_INT(g_Random->cursor, 174);
 }
 
 TEST(defensive_retries_restore_position_and_keep_the_shared_target_marker)
@@ -131,7 +133,7 @@ TEST(defensive_retries_restore_position_and_keep_the_shared_target_marker)
     CHECK_EQ_INT(M_Control(0, &input), GAME_KEY_SHOT);
     CHECK(Bomb_IsActive(0));
     CHECK_EQ_INT(EnemyPool_TakeFormation(), 0);
-    CHECK_EQ_INT(fake_Random.cursor, 173);
+    CHECK_EQ_INT(g_Random->cursor, 173);
     M_CheckCenter(0, 2304, 5376);
     M_Begin(1000);
     M_Charge(0, 1056);
@@ -140,7 +142,7 @@ TEST(defensive_retries_restore_position_and_keep_the_shared_target_marker)
     CHECK_EQ_INT(M_Control(0, &input), 0);
     CHECK(!Bomb_IsActive(0));
     M_CheckCenter(0, 2304, 5376);
-    CHECK_EQ_INT(fake_Random.cursor, 173);
+    CHECK_EQ_INT(g_Random->cursor, 173);
 }
 
 TEST(boss_aiming_uses_the_real_move_and_returns_the_boss_marker)
@@ -155,7 +157,7 @@ TEST(boss_aiming_uses_the_real_move_and_returns_the_boss_marker)
     CHECK_EQ_INT(M_Control(1, &input), GAME_KEY_SHOT);
     M_CheckCenter(1, 2352, 5328);
     CHECK(!Bomb_IsActive(1));
-    CHECK_EQ_INT(fake_Random.cursor, 173);
+    CHECK_EQ_INT(g_Random->cursor, 173);
 }
 
 TEST(enemy_target_skips_unspawned_and_outside_enemies_then_prefers_index_zero)

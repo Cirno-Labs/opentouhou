@@ -2,8 +2,13 @@
 
 #include "pc98/zun/random.h"
 
-RANDOM_STATE fake_Random;
-const RANDOM_STATE *const g_Random = &fake_Random;
+static RANDOM_STATE m_Random;
+const RANDOM_STATE *const g_Random = &m_Random;
+
+void FakeRandom_Set(const RANDOM_STATE *const state)
+{
+    m_Random = *state;
+}
 
 void RandomState_Init(RANDOM_STATE *const state, const RANDOM_RING_END end)
 {
@@ -80,7 +85,7 @@ uint16_t RandomState_RingU16Range(
     return (uint16_t)(minimum + (width != 0 ? next % width : next));
 }
 
-#define RANDOM_ON_SHARED(...) (&fake_Random __VA_OPT__(, ) __VA_ARGS__)
+#define RANDOM_ON_SHARED(...) (&m_Random __VA_OPT__(, ) __VA_ARGS__)
 #define RANDOM_DEFINE_VOID(ret, name, params, args)                            \
     ret Random_##name params                                                   \
     {                                                                          \

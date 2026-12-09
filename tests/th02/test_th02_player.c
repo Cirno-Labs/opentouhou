@@ -203,7 +203,9 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     Player_Init();
     Player_BeginStage(0);
     Random_Reset();
-    memset(fake_Random.ring, 1, sizeof(fake_Random.ring));
+    RANDOM_STATE state = *g_Random;
+    memset(state.ring, 1, sizeof(state.ring));
+    FakeRandom_Set(&state);
     fake_Playfield = (PLAYFIELD_PAGES) {};
     Player_Control(0);
     Player_Hit();
@@ -231,7 +233,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
     TestSound_Check(&sound, -1);
     Audio_UpdateEffects();
     TestSound_Check(&sound, 2);
-    CHECK_EQ_INT(fake_Random.cursor, 0);
+    CHECK_EQ_INT(g_Random->cursor, 0);
     CHECK_EQ_INT(g_Video->pages[0][399 * VIDEO_WIDTH + 208], 5);
     for (size_t frame = 2; frame < 24; frame++) {
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
@@ -261,7 +263,7 @@ TEST(miss_keeps_score_display_and_current_position_lag_through_respawn)
         CHECK_EQ_INT(item->drift_x, (int)i - 2);
     }
     CHECK_EQ_INT(g_ItemPool->slots[5].state, ENTITY_FREE);
-    CHECK_EQ_INT(fake_Random.cursor, 9);
+    CHECK_EQ_INT(g_Random->cursor, 9);
     for (size_t frame = 25; frame <= 42; frame++) {
         fake_Playfield = (PLAYFIELD_PAGES) { 0, 0, scroll };
         CHECK(!Player_Update(0, false, &graphics.patterns, start_bombs)
