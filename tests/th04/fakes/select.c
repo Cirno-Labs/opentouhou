@@ -1,10 +1,10 @@
-#include "tests/th04/fakes/selection.h"
+#include "tests/th04/fakes/select.h"
 
 #include "tests/test.h"
 #include "tests/th04/fakes/font_assets.h"
 #include "tests/th04/th04_session.h"
 #include "th04/assets/loaders/font_assets.h"
-#include "th04/assets/loaders/selection.h"
+#include "th04/assets/loaders/select.h"
 #include "th04/assets/loaders/sprite_assets.h"
 #include "th04/input.h"
 #include "th04/session.h"
@@ -15,45 +15,45 @@ static bool m_Active;
 static bool m_Complete;
 static bool m_Cancelled;
 
-void FakeSelection_Reset(void)
+void FakeSelect_Reset(void)
 {
     m_Session = nullptr;
     m_FailLoad = m_Active = m_Complete = m_Cancelled = false;
 }
 
-void FakeSelection_FailLoad(const bool fail)
+void FakeSelect_FailLoad(const bool fail)
 {
     m_FailLoad = fail;
 }
 
-void FakeSelection_Complete(const bool cancelled)
+void FakeSelect_Complete(const bool cancelled)
 {
     m_Complete = true;
     m_Cancelled = cancelled;
 }
 
-bool FakeSelection_IsActive(void)
+bool FakeSelect_IsActive(void)
 {
     return m_Active;
 }
 
-SESSION FakeSelection_GetSession(void)
+SESSION FakeSelect_GetSession(void)
 {
     CHECK(m_Session != nullptr);
     return *m_Session;
 }
 
-RESULT SelectionAssets_Load(
+RESULT SelectAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
-    SELECTION_ASSETS *const out)
+    SELECT_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(m_FailLoad, "Synthetic selection load failure");
     return OK;
 }
 
-static void M_SelectionBegin(
-    const SELECTION_ASSETS *assets, const SPRITE_BANK *portraits,
+static void M_SelectBegin(
+    const SELECT_ASSETS *assets, const SPRITE_BANK *portraits,
     const uint8_t cleared[2][5])
 {
     CHECK(!m_Active);
@@ -63,7 +63,7 @@ static void M_SelectionBegin(
     m_Active = true;
 }
 
-static void M_SelectionEnd(void)
+static void M_SelectEnd(void)
 {
     if (!m_Active) {
         return;
@@ -88,17 +88,17 @@ static void M_SceneUpdate(void)
 
 static RESULT M_SceneBegin(const SCENE from)
 {
-    M_SelectionBegin(nullptr, nullptr, nullptr);
+    M_SelectBegin(nullptr, nullptr, nullptr);
     M_SceneUpdate();
     return OK;
 }
 
 static void M_SceneEnd(const SCENE next)
 {
-    M_SelectionEnd();
+    M_SelectEnd();
 }
 
-const SCENE_STRATEGY g_SceneSelection = {
+const SCENE_STRATEGY g_SceneSelect = {
     .begin = M_SceneBegin,
     .update = M_SceneUpdate,
     .end = M_SceneEnd,

@@ -340,7 +340,7 @@ static void M_SceneUpdate(void)
         Session_PrepareEnding(END_SEQUENCE_BAD);
         Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
     } else if (result == GAME_OVER_SCORE) {
-        Scene_Notify(SCENE_EVENT_OPEN_MAINE);
+        Scene_Notify(SCENE_EVENT_OPEN_ENDING);
     }
 }
 

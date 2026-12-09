@@ -2,20 +2,20 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
-#include "th04/assets/loaders/selection.h"
+#include "th04/assets/loaders/select.h"
 #include "th04/assets/loaders/sprite_assets.h"
 #include "th04/audio.h"
 #include "th04/display/video.h"
 #include "th04/high_scores.h"
 #include "th04/input.h"
-#include "th04/scenes/selection.h"
+#include "th04/scenes/select.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
 #include "pc98/zun/palette.h"
 
 typedef struct {
-    SELECTION_ASSETS assets;
+    SELECT_ASSETS assets;
     SPRITE_BANK portraits;
     SESSION *session;
     uint8_t cleared[2][5];
@@ -27,7 +27,7 @@ typedef struct {
     bool complete;
     bool cancelled;
     CHARACTER character;
-} SELECTION_EVENTS;
+} SELECT_EVENTS;
 
 static HIGH_SCORES m_HighScores;
 const HIGH_SCORES *const g_HighScores = &m_HighScores;
@@ -114,26 +114,26 @@ static void M_Begin(FIXTURE *const f, const bool extra)
     fake_Scene = (FAKE_SCENE) {};
     const INPUT_SAMPLE clear = {};
     Input_Store(&clear);
-    CHECK(Result_Ignore(g_SceneSelection.begin(SCENE_OPENING)));
+    CHECK(Result_Ignore(g_SceneSelect.begin(SCENE_OPENING)));
     CHECK_EQ_INT(fake_Scene.notifies, 0);
 }
 
-static SELECTION_EVENTS M_Update(const INPUT_SAMPLE *const sample)
+static SELECT_EVENTS M_Update(const INPUT_SAMPLE *const sample)
 {
     fake_Scene = (FAKE_SCENE) {};
     Input_Store(sample);
-    g_SceneSelection.update();
-    return (SELECTION_EVENTS) {
+    g_SceneSelect.update();
+    return (SELECT_EVENTS) {
         .complete = fake_Scene.notifies > 0,
         .cancelled = fake_Scene.event == SCENE_EVENT_DONE,
         .character = g_Session->character,
     };
 }
 
-static SELECTION_EVENTS M_Step(
+static SELECT_EVENTS M_Step(
     FIXTURE *const f, const unsigned edges, const INPUT_SAMPLE sample)
 {
-    SELECTION_EVENTS events = M_Update(&sample);
+    SELECT_EVENTS events = M_Update(&sample);
     for (unsigned i = 0; i < edges; i++) {
         Wait_VSync();
         events = M_Update(&sample);
@@ -150,7 +150,7 @@ static void M_Release(FIXTURE *const f)
 
 static void M_End(FIXTURE *const f)
 {
-    g_SceneSelection.end(SCENE_OPENING);
+    g_SceneSelect.end(SCENE_OPENING);
     M_Release(f);
 }
 
@@ -188,13 +188,12 @@ TEST(first_gate_requires_release_and_direction_retains_the_mask_through_sync)
     CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(f.session->character, CHARACTER_REIMU);
     M_Step(&f, 20, (INPUT_SAMPLE) {});
-    const SELECTION_EVENTS chosen =
-        M_Step(&f, 1, (INPUT_SAMPLE) { .ok = true });
+    const SELECT_EVENTS chosen = M_Step(&f, 1, (INPUT_SAMPLE) { .ok = true });
     CHECK(!chosen.complete);
     CHECK_EQ_INT(f.session->character, CHARACTER_MARISA);
     CHECK_EQ_INT(f.session->shot, SHOT_A);
     CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
-    const SELECTION_EVENTS done = M_Step(&f, 18, (INPUT_SAMPLE) {});
+    const SELECT_EVENTS done = M_Step(&f, 18, (INPUT_SAMPLE) {});
     CHECK(done.complete);
     CHECK(!done.cancelled);
     CHECK_EQ_INT(done.character, CHARACTER_MARISA);
@@ -229,7 +228,7 @@ TEST(normal_selects_all_four_loadouts)
             M_Step(&f, 1, (INPUT_SAMPLE) { .ok = true });
             CHECK_EQ_INT(f.session->character, character);
             CHECK_EQ_INT(f.session->shot, shot);
-            const SELECTION_EVENTS done = M_Step(&f, 18, (INPUT_SAMPLE) {});
+            const SELECT_EVENTS done = M_Step(&f, 18, (INPUT_SAMPLE) {});
             CHECK(done.complete && !done.cancelled);
             CHECK_EQ_INT(f.session->credit_lives, 6);
             CHECK_EQ_INT(f.session->credit_bombs, 0);
@@ -273,7 +272,7 @@ TEST(extra_without_any_selection_bits_keeps_the_original_fallback)
     M_Begin(&f, true);
     M_Step(&f, 20, (INPUT_SAMPLE) {});
     M_Step(&f, 1, (INPUT_SAMPLE) { .ok = true });
-    const SELECTION_EVENTS done = M_Step(&f, 36, (INPUT_SAMPLE) { .ok = true });
+    const SELECT_EVENTS done = M_Step(&f, 36, (INPUT_SAMPLE) { .ok = true });
     CHECK(done.complete && !done.cancelled);
     CHECK_EQ_INT(f.session->character, CHARACTER_MARISA);
     CHECK_EQ_INT(f.session->shot, SHOT_B);
@@ -290,7 +289,7 @@ TEST(high_cancel_survives_shot_return_without_closing_the_gate)
     M_Step(&f, 20, (INPUT_SAMPLE) {});
     M_Step(&f, 1, (INPUT_SAMPLE) { .cancel = true });
     CHECK_EQ_INT(g_Palette->tone, 0);
-    const SELECTION_EVENTS done =
+    const SELECT_EVENTS done =
         M_Step(&f, 36, (INPUT_SAMPLE) { .cancel = true });
     CHECK(done.complete && done.cancelled);
     CHECK_EQ_INT(f.session->program, PROGRAM_OPENING);
@@ -340,10 +339,10 @@ TEST(clear_mark_keeps_normal_weight_and_shot_titles_keep_bold_weight)
 static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)
 {
     Input_Store(&sample);
-    g_SceneSelection.update();
+    g_SceneSelect.update();
     for (unsigned i = 0; i < edges; i++) {
         Wait_VSync();
-        g_SceneSelection.update();
+        g_SceneSelect.update();
     }
 }
 
@@ -371,7 +370,7 @@ TEST(scene_closes_when_cancelled_and_starts_main_on_a_choice)
         CHECK_EQ_INT(
             fake_Scene.event,
             cancel != 0 ? SCENE_EVENT_DONE : SCENE_EVENT_START);
-        g_SceneSelection.end(SCENE_OPENING);
+        g_SceneSelect.end(SCENE_OPENING);
         M_Release(&f);
     }
 }

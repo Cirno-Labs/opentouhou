@@ -1,4 +1,4 @@
-#include "th04/assets/loaders/selection.h"
+#include "th04/assets/loaders/select.h"
 
 #include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
@@ -20,12 +20,12 @@ static const char *const m_ShotTitles[2][2] = {
     { "イリュージョンレーザー", "   ラピッドショット   " },
 };
 
-RESULT SelectionAssets_Load(
+RESULT SelectAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, SELECTION_ASSETS *const out)
+    const ALLOCATOR *const allocator, SELECT_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
-    SELECTION_ASSETS assets = {};
+    SELECT_ASSETS assets = {};
     MUST(Pictures_Load(files, "op/slb1.pi", allocator, &assets.background));
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH

@@ -282,7 +282,7 @@ static unsigned M_Cutscene(const INPUT_SAMPLE *const sample)
             m_Files, &m_Font, Arena_Allocator(&m_Memory), assets),
         LOG_LEVEL_ERROR));
     const unsigned opens = m_Opens;
-    M_Begin(&g_SceneCutscene, SCENE_MAINE, sample);
+    M_Begin(&g_SceneCutscene, SCENE_ENDING, sample);
     return opens;
 }
 
@@ -604,7 +604,7 @@ TEST(cutscene_and_staff_roll_scenes_open_the_next_screen)
         m_Files, &m_Font, Arena_Allocator(&m_Memory), cutscene)));
     const INPUT_SAMPLE cancel = { .cancel = true };
     M_SceneRun(&cancel);
-    CHECK(Result_Ignore(g_SceneCutscene.begin(SCENE_MAINE)));
+    CHECK(Result_Ignore(g_SceneCutscene.begin(SCENE_ENDING)));
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_STAFF_ROLL);
     g_SceneCutscene.end(SCENE_STAFF_ROLL);
