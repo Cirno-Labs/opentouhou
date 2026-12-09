@@ -227,7 +227,7 @@ void HighScores_SaveContinue(
     HIGH_SCORE_LIST *const list = &m_HighScores.first;
     const STAGE shown = stage == STAGE_EXTRA ? STAGE_ONE : stage;
     const uint8_t place =
-        Saves_InsertScore(list, digits, shown, END_SEQUENCE_SCORE);
+        Saves_InsertHighScore(list, digits, shown, END_SEQUENCE_SCORE);
     if (place != HIGH_SCORE_NO_ENTRY) {
         memcpy(list->names[place], m_ContinueName, sizeof(m_ContinueName));
         HighScores_QueueSave();

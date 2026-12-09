@@ -252,7 +252,7 @@ static RESULT M_Start(void)
     HighScores_LoadList(session->character, m_NameEntry.rank);
     if (session->options.turbo || m_NameEntry.rank == 4) {
         HIGH_SCORE_LIST *const list = &HighScores_Edit()->first;
-        m_NameEntry.place = Saves_InsertScore(
+        m_NameEntry.place = Saves_InsertHighScore(
             list, session->score, session->stage, session->end_sequence);
     }
     MUST(M_Table(session->character));

@@ -198,7 +198,7 @@ static int M_Digit(const HIGH_SCORE_LIST *const list, int place, int digit)
     return (int)list->scores[place][digit] - HIGH_SCORE_GAIJI_ZERO;
 }
 
-uint8_t Saves_InsertScore(
+uint8_t Saves_InsertHighScore(
     HIGH_SCORE_LIST *const list, const uint8_t digits[HIGH_SCORE_DIGITS],
     const STAGE stage, const END_SEQUENCE end)
 {

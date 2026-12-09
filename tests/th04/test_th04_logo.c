@@ -132,7 +132,7 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
 {
     LOGO2_ASSETS assets;
     M_Load(&assets);
-    Input_Keep(&(INPUT_FRAME) { .actions = GAME_KEY_Q, .focus = true });
+    Input_Keep(&(INPUT_FRAME) { .actions = GAME_KEY_QUIT, .focus = true });
     INPUT_SAMPLE sample = {};
     TestWait_SetCount1(9);
     CHECK(Result_Ignore(Logo_Begin(&assets)));
@@ -140,7 +140,7 @@ TEST(measure_wait_retains_input_and_inherited_counter_until_ready)
     CHECK_EQ_INT(m_Starts, 1);
     CHECK(!Logo_Update(&sample));
     CHECK_EQ_INT(g_WaitVSync->count1, 9);
-    CHECK_EQ_INT(g_Input->actions, GAME_KEY_Q);
+    CHECK_EQ_INT(g_Input->actions, GAME_KEY_QUIT);
     CHECK(g_Input->focus);
     CHECK_EQ_INT(g_Random->seed, 1);
     CHECK_EQ_INT(g_Video->pages[1][0], 0);

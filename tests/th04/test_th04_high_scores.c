@@ -402,7 +402,7 @@ TEST(equal_scores_insert_first_and_continue_entries_obey_turbo_and_extra_stage)
     CHECK_EQ_INT(g_HighScores->first.names[1][0], 0xac);
     CHECK_EQ_INT(g_HighScores->first.names[1][7], 0xae);
     CHECK_EQ_INT(g_HighScores->first.stages[1], 0xa1);
-    const uint8_t place = Saves_InsertScore(
+    const uint8_t place = Saves_InsertHighScore(
         &HighScores_Edit()->first, digits, STAGE_SIX, END_SEQUENCE_GOOD);
     CHECK_EQ_INT(place, 1);
     CHECK_EQ_INT(g_HighScores->first.stages[1], 0xe9);
@@ -410,7 +410,7 @@ TEST(equal_scores_insert_first_and_continue_entries_obey_turbo_and_extra_stage)
     const HIGH_SCORE_LIST before = g_HighScores->first;
     const uint8_t zero[8] = {};
     CHECK_EQ_INT(
-        Saves_InsertScore(
+        Saves_InsertHighScore(
             &HighScores_Edit()->first, zero, STAGE_ONE, END_SEQUENCE_SCORE),
         HIGH_SCORE_NO_ENTRY);
     CHECK(memcmp(&before, &g_HighScores->first, sizeof(before)) == 0);
@@ -614,7 +614,7 @@ TEST(signed_digit_insertion_retains_distinct_terminators_and_unused_payload)
         0, 0, 0, 0, 0, 0, 0, 69,
     };
     CHECK_EQ_INT(
-        Saves_InsertScore(
+        Saves_InsertHighScore(
             &HighScores_Edit()->first, digits, STAGE_FIVE,
             END_SEQUENCE_IN_GAME),
         8);
