@@ -4,7 +4,7 @@
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
-#include "th04/scenes/main_menu.h"
+#include "th04/main_menu.h"
 
 #include "pc98/zun/palette.h"
 
