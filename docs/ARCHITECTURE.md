@@ -228,11 +228,15 @@ core/host     the HOST table of what a game asks of its host, the
               main loop (run), the built-in fonts, and the game's
               files, settings, input, window and clock
 pc98/opna     YM2608 register, timer and sample synthesis
+pc98/dc_filter
+              the DC-blocking filter on the PC-98 sound output
 pc98/mdrv     MDRV data readers and the MDRV98 driver on one OPNA
 pc98/pmd      PMD 4.8 songs, EFC effects and OPN driver playback
 pc98/scene_strategy
               how a scene of a PC-98 game runs
 pc98/vsync    the 24 kHz-mode VSync cadence on the host clock
+pc98/present  the graphics layer under the text layer, drawn to the
+              screen
 pc98/zun      master.lib and ZUN code the games share: 16-bit math,
               random numbers and the ring of their bytes, Pi images,
               BFNT sprites, PF archives, the logo, the palette and its
