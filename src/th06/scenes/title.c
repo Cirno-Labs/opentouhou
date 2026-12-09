@@ -63,6 +63,13 @@ typedef struct {
     bool added;
 } M_TITLE;
 
+// Runs one screen of the title, for each state that the screen spans.
+typedef struct {
+    // Runs the calc of the state. CHAIN_REMOVE leaves the title before the
+    // sprites step.
+    CHAIN_STATUS (*update)(M_TITLE *title);
+} M_SCREEN_STRATEGY;
+
 static const STRING m_StageNames[7] = {
     STRING_MENU_STAGE_1,     STRING_MENU_STAGE_2, STRING_MENU_STAGE_3,
     STRING_MENU_STAGE_4,     STRING_MENU_STAGE_5, STRING_MENU_STAGE_6,
@@ -334,7 +341,7 @@ static void M_ListReplays(M_TITLE *const title)
     title->cursor = 0;
 }
 
-static void M_UpdateReplays(M_TITLE *const title)
+static void M_UpdateReplayList(M_TITLE *const title)
 {
     // A list that opened before the scan of the replay directory, as the
     // one after a replay does, takes the scanned list once it arrives.
@@ -452,11 +459,41 @@ static CHAIN_STATUS M_Leave(const int32_t frames, const SCENE_EVENT event)
     return CHAIN_REMOVE;
 }
 
-// Runs the calc of the state. CHAIN_REMOVE leaves the title before the
-// sprites step.
-static CHAIN_STATUS M_UpdateState(M_TITLE *const title)
+// Closes the black of the select or the replays and starts the title
+// again at the 36th frame.
+static void M_CloseScreen(M_TITLE *const title)
 {
-    CHAIN_STATUS status = CHAIN_CONTINUE;
+    if (title->state_frames == 36) {
+        title->state = M_STATE_START;
+        title->state_frames = 0;
+    }
+}
+
+static CHAIN_STATUS M_UpdateLeave(M_TITLE *const title)
+{
+    return CHAIN_REMOVE;
+}
+
+static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
+{
+    // A scene that popped in this calc asked for the state that runs from
+    // the next calc, or for leaving in this one.
+    if (g_Menu->return_to == MENU_RETURN_NONE) {
+        return CHAIN_CONTINUE;
+    }
+    title->state = m_ReturnStates[g_Menu->return_to];
+    title->cursor = g_Menu->cursor;
+    title->state_frames = 0;
+    if (title->state != M_STATE_LEAVE) {
+        return CHAIN_CONTINUE;
+    }
+    return M_UpdateLeave(title);
+}
+
+static CHAIN_STATUS M_UpdateTitle(M_TITLE *const title)
+{
+    // The original's sequence of the title screen: loading, the wait for a
+    // key, the menu, and the fade out of an entry that leaves.
     switch (title->state) {
     case M_STATE_START:
         if (M_StartTitle(title) == CHAIN_REMOVE) {
@@ -488,6 +525,23 @@ static CHAIN_STATUS M_UpdateState(M_TITLE *const title)
             return CHAIN_REMOVE;
         }
         break;
+    case M_STATE_QUIT:
+        return M_Leave(title->state_frames, SCENE_EVENT_SHUTDOWN);
+    case M_STATE_SCORES:
+        return M_Leave(title->state_frames, SCENE_EVENT_OPEN_SCORES);
+    case M_STATE_MUSIC_ROOM:
+        return M_Leave(title->state_frames, SCENE_EVENT_OPEN_MUSIC_ROOM);
+    default:
+        break;
+    }
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
+{
+    // The original's sequence of the replay screen: the list opens after the
+    // fade in, a replay leads to its stage pick, and the black closes.
+    switch (title->state) {
     case M_STATE_OPEN_REPLAYS:
         if (title->state_frames == 60) {
             const RESULT result = M_LoadReplayResources(title);
@@ -497,59 +551,76 @@ static CHAIN_STATUS M_UpdateState(M_TITLE *const title)
             M_ListReplays(title);
         }
         break;
-    case M_STATE_CLOSE_REPLAYS:
-    case M_STATE_CLOSE_SELECT:
-        if (title->state_frames == 36) {
-            title->state = M_STATE_START;
-            title->state_frames = 0;
-        }
-        break;
     case M_STATE_REPLAYS:
-        M_UpdateReplays(title);
+        M_UpdateReplayList(title);
         break;
     case M_STATE_REPLAY_STAGE:
-        status = M_UpdateReplayStage(title);
+        return M_UpdateReplayStage(title);
+    case M_STATE_CLOSE_REPLAYS:
+        M_CloseScreen(title);
         break;
-    case M_STATE_OPEN_SELECT:
-        // The select opens at the 60th frame, over a black screen.
-        if (title->state_frames != 60) {
-            break;
-        }
-        M_FadeOut(title);
-        M_Push(title, SCENE_EVENT_OPEN_SELECT);
-        [[fallthrough]];
-    case M_STATE_PUSHED:
-        // A scene that popped in this calc asked for the state that runs
-        // from the next calc, or for leaving in this one.
-        if (g_Menu->return_to == MENU_RETURN_NONE) {
-            break;
-        }
-        title->state = m_ReturnStates[g_Menu->return_to];
-        title->cursor = g_Menu->cursor;
-        title->state_frames = 0;
-        if (title->state != M_STATE_LEAVE) {
-            break;
-        }
-        [[fallthrough]];
-    case M_STATE_LEAVE:
-        return CHAIN_REMOVE;
-    case M_STATE_QUIT:
-        status = M_Leave(title->state_frames, SCENE_EVENT_SHUTDOWN);
-        break;
-    case M_STATE_SCORES:
-        status = M_Leave(title->state_frames, SCENE_EVENT_OPEN_SCORES);
-        break;
-    case M_STATE_MUSIC_ROOM:
-        status = M_Leave(title->state_frames, SCENE_EVENT_OPEN_MUSIC_ROOM);
+    default:
         break;
     }
-    return status;
+    return CHAIN_CONTINUE;
 }
+
+static CHAIN_STATUS M_UpdateSelect(M_TITLE *const title)
+{
+    if (title->state == M_STATE_CLOSE_SELECT) {
+        M_CloseScreen(title);
+        return CHAIN_CONTINUE;
+    }
+    // The select opens at the 60th frame, over a black screen.
+    if (title->state_frames != 60) {
+        return CHAIN_CONTINUE;
+    }
+    M_FadeOut(title);
+    M_Push(title, SCENE_EVENT_OPEN_SELECT);
+    return M_UpdatePushed(title);
+}
+
+static const M_SCREEN_STRATEGY m_TitleScreen = {
+    .update = M_UpdateTitle,
+};
+
+static const M_SCREEN_STRATEGY m_ReplaysScreen = {
+    .update = M_UpdateReplays,
+};
+
+static const M_SCREEN_STRATEGY m_SelectScreen = {
+    .update = M_UpdateSelect,
+};
+
+static const M_SCREEN_STRATEGY m_PushedScreen = {
+    .update = M_UpdatePushed,
+};
+
+static const M_SCREEN_STRATEGY m_LeaveScreen = {
+    .update = M_UpdateLeave,
+};
+
+static const M_SCREEN_STRATEGY *const m_Screens[] = {
+    [M_STATE_START] = &m_TitleScreen,
+    [M_STATE_WAIT_FOR_KEY] = &m_TitleScreen,
+    [M_STATE_TITLE_MENU] = &m_TitleScreen,
+    [M_STATE_QUIT] = &m_TitleScreen,
+    [M_STATE_SCORES] = &m_TitleScreen,
+    [M_STATE_MUSIC_ROOM] = &m_TitleScreen,
+    [M_STATE_OPEN_SELECT] = &m_SelectScreen,
+    [M_STATE_CLOSE_SELECT] = &m_SelectScreen,
+    [M_STATE_OPEN_REPLAYS] = &m_ReplaysScreen,
+    [M_STATE_REPLAYS] = &m_ReplaysScreen,
+    [M_STATE_CLOSE_REPLAYS] = &m_ReplaysScreen,
+    [M_STATE_REPLAY_STAGE] = &m_ReplaysScreen,
+    [M_STATE_PUSHED] = &m_PushedScreen,
+    [M_STATE_LEAVE] = &m_LeaveScreen,
+};
 
 static CHAIN_STATUS M_Update(void)
 {
     M_TITLE *const title = &m_Title;
-    if (M_UpdateState(title) == CHAIN_REMOVE) {
+    if (m_Screens[title->state]->update(title) == CHAIN_REMOVE) {
         return CHAIN_REMOVE;
     }
     title->state_frames++;
