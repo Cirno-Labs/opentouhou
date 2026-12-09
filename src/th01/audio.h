@@ -47,7 +47,8 @@ extern const MUSIC *const g_Music;
 // Creates the driver over the songs and effects, which it borrows, and,
 // while core audio is open, the live output; without one, Audio_Advance
 // advances the driver silently. Allocates from allocator, whose group
-// must outlive Audio_ShutdownDriver.
+// must outlive Audio_ShutdownDriver. Unlike th04's, takes the songs and
+// effects already loaded: th01 plays them on MDRV, not PMD.
 RESULT Audio_InitDriver(
     const ALLOCATOR *allocator, const MDRV_MUSIC *songs, size_t song_count,
     const MDRV_EFFECTS *effects);

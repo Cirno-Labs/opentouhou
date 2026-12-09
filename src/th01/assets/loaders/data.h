@@ -41,6 +41,7 @@ RESULT Data_MountArchive(VFS *files);
 RESULT Data_LoadMusic(
     VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out);
 
-// Loads the effect bank ZIGOKU.MDE into the allocator.
+// Loads the effect bank ZIGOKU.MDE into the allocator. Unlike th02's, fills
+// MDRV_EFFECTS: th01's effects play on MDRV, not PMD.
 RESULT Data_LoadEffects(
     VFS *files, const ALLOCATOR *allocator, MDRV_EFFECTS *out);
