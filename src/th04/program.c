@@ -82,7 +82,7 @@ static void M_Shutdown(void)
         Audio_ShutdownDriver();
     }
     if (m_Program.scores_loaded) {
-        HighScores_Unload();
+        HighScores_Free();
     }
     Input_Clear();
     memset(&m_Assets, 0, sizeof(m_Assets));

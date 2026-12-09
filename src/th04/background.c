@@ -672,17 +672,17 @@ void Background_InvalidateStage(void)
     }
 }
 
-void Background_ReleaseStreams(void)
+void Background_DropStreams(void)
 {
-    ASSERT(m_Background.speed == 0 && !m_Background.streams_released);
+    ASSERT(m_Background.speed == 0 && !m_Background.streams_dropped);
     m_Stage = nullptr;
     m_Map = nullptr;
-    m_Background.streams_released = true;
+    m_Background.streams_dropped = true;
 }
 
 void Background_SetSpeed(const uint8_t speed)
 {
-    ASSERT(!m_Background.streams_released);
+    ASSERT(!m_Background.streams_dropped);
     m_Background.speed = speed;
 }
 
@@ -850,7 +850,7 @@ void Background_Update(const bool scroll_active)
 {
     ASSERT(
         m_Stage != nullptr && m_Map != nullptr
-        && !m_Background.streams_released);
+        && !m_Background.streams_dropped);
     m_Background.prepared_line[g_Video->drawing_page] =
         m_Background.scroll_line;
     if (m_Background.previous_advance != 0 && scroll_active) {

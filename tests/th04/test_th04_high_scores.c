@@ -262,7 +262,7 @@ TEST(packed_names_follow_their_process_section_and_stop_at_its_end)
         CHECK_EQ_INT(name[0], 0);
         CHECK_EQ_INT(user.writes, 0);
     }
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -302,7 +302,7 @@ TEST(fresh_profiles_recreate_ten_sections_with_their_exact_rng_draws)
         CHECK(!recreated);
         CHECK_EQ_INT(g_Random->seed, seed);
         CHECK_EQ_INT(user.writes, 1);
-        HighScores_Unload();
+        HighScores_Free();
         Vfs_Destroy(data);
         Vfs_Destroy(native);
     }
@@ -353,7 +353,7 @@ TEST(main_saves_only_its_selection_and_maine_rekeys_all_ten)
     CHECK_EQ_INT(g_HighScores->first.names[0][0], 0xae);
     M_LoadList(CHARACTER_MARISA, 2);
     CHECK_EQ_INT(g_HighScores->first.names[0][0], 0xad);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -367,7 +367,7 @@ TEST(op_first_checksum_is_word_strict_and_other_checks_ignore_its_high_byte)
         VFS *const native = M_Files(&user, true);
         M_Begin(data, native, PROGRAM_MAIN);
         M_LoadList(CHARACTER_REIMU, 0);
-        HighScores_Unload();
+        HighScores_Free();
         user.bytes[column * 5 * M_SECTION_SIZE + 3] ^= 0x80;
         M_Begin(data, native, PROGRAM_MAIN);
         CHECK(!M_LoadList(column == 0 ? CHARACTER_REIMU : CHARACTER_MARISA, 0));
@@ -376,7 +376,7 @@ TEST(op_first_checksum_is_word_strict_and_other_checks_ignore_its_high_byte)
         const uint32_t seed = g_Random->seed;
         CHECK_EQ_INT(M_LoadRanking(0), column == 0);
         CHECK_EQ_INT(g_Random->seed, column == 0 ? M_After(seed, 20) : seed);
-        HighScores_Unload();
+        HighScores_Free();
         Vfs_Destroy(data);
         Vfs_Destroy(native);
     }
@@ -414,7 +414,7 @@ TEST(equal_scores_insert_first_and_continue_entries_obey_turbo_and_extra_stage)
             &HighScores_Edit()->first, zero, STAGE_ONE, END_SEQUENCE_SCORE),
         HIGH_SCORE_NO_ENTRY);
     CHECK(memcmp(&before, &g_HighScores->first, sizeof(before)) == 0);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -440,7 +440,7 @@ TEST(clear_scan_ignores_invalid_masks_and_easy_but_retains_extra_rank)
     CHECK_EQ_INT(g_HighScores->cleared[CHARACTER_REIMU][1], 0);
     CHECK_EQ_INT(g_HighScores->cleared[CHARACTER_MARISA][4], 2);
     CHECK_EQ_INT(g_HighScores->extra_unlocked, 2);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -463,7 +463,7 @@ TEST(original_fallback_survives_native_config_without_eager_publication)
         CHECK_EQ_INT(high[0], 0x60);
         CHECK_EQ_INT(user.writes, 0);
         CHECK(!user.present);
-        HighScores_Unload();
+        HighScores_Free();
         user.config = true;
     }
     M_Begin(data, native, PROGRAM_MAIN);
@@ -475,13 +475,13 @@ TEST(original_fallback_survives_native_config_without_eager_publication)
         memcmp(user.bytes + M_FILE_SIZE, original.bytes + M_FILE_SIZE, 7) == 0);
     CHECK_EQ_INT(original.bytes[4], 0);
     CHECK_EQ_INT(original.writes, 0);
-    HighScores_Unload();
+    HighScores_Free();
     original.bytes[2] ^= 1;
     M_Begin(data, native, PROGRAM_MAIN);
     CHECK(!M_LoadList(CHARACTER_REIMU, 0));
     CHECK_EQ_INT(g_HighScores->first.names[0][0], 0xc4);
     CHECK_EQ_INT(user.writes, 1);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -502,12 +502,12 @@ TEST(short_native_file_wins_over_original_and_read_failures_allow_retry)
     VFS *const data = M_Files(&original, false);
     VFS *const native = M_Files(&user, true);
     CHECK(!Result_Ignore(M_Load(data, native)));
-    HighScores_Unload();
+    HighScores_Free();
     user.fail_read = false;
     M_Begin(data, native, PROGRAM_MAIN);
     CHECK(M_LoadList(CHARACTER_REIMU, 0));
     CHECK_EQ_INT(user.size, M_FILE_SIZE);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -531,12 +531,12 @@ TEST(write_failure_preserves_disk_and_consumed_rng_and_never_retries)
     CHECK(memcmp(disk, user.bytes, sizeof(disk)) == 0);
     CHECK(Result_Ignore(HighScores_FlushSaves()));
     CHECK_EQ_INT(user.writes, 2);
-    HighScores_Unload();
+    HighScores_Free();
     user.fail_write = false;
     M_Begin(data, native, PROGRAM_ENDING);
     CHECK(!M_LoadList(CHARACTER_REIMU, 0));
     CHECK_EQ_INT(g_HighScores->first.names[0][0], 0xc4);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -555,12 +555,12 @@ TEST(failed_recreation_consumes_its_rng_once_and_keeps_the_user_file_absent)
     CHECK(!Result_Ignore(HighScores_FlushSaves()));
     CHECK(!user.present);
     CHECK_EQ_INT(user.writes, 1);
-    HighScores_Unload();
+    HighScores_Free();
     user.fail_write = false;
     M_Begin(data, native, PROGRAM_OPENING);
     CHECK(M_LoadRanking(0));
     CHECK(user.present);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -578,12 +578,12 @@ TEST(native_files_round_trip_and_corruption_recreates_only_the_user_store)
     HighScores_Edit()->first.names[0][0] = 0xad;
     HighScores_MarkClear(SHOT_B);
     M_Save();
-    HighScores_Unload();
+    HighScores_Free();
     M_Begin(data, native, PROGRAM_OPENING);
     CHECK(!M_LoadRanking(3));
     CHECK_EQ_INT(g_HighScores->second.names[0][0], 0xad);
     CHECK_EQ_INT(g_HighScores->second.cleared, 2);
-    HighScores_Unload();
+    HighScores_Free();
     READER reader;
     CHECK(Result_Ignore(Vfs_Open(native, "GENSOU.SCR", VFS_STREAM, &reader)));
     uint8_t bytes[M_FILE_SIZE];
@@ -595,7 +595,7 @@ TEST(native_files_round_trip_and_corruption_recreates_only_the_user_store)
     M_Begin(data, native, PROGRAM_OPENING);
     CHECK(M_LoadRanking(0));
     CHECK_EQ_INT(g_HighScores->first.names[0][0], 0xc4);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
     Mem_Free(directory);
@@ -630,7 +630,7 @@ TEST(signed_digit_insertion_retains_distinct_terminators_and_unused_payload)
     }
     CHECK_EQ_INT(g_HighScores->first.reserved, 98);
     CHECK_EQ_INT(g_HighScores->first.stages[8], 0xa5);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -655,7 +655,7 @@ TEST(op_recreation_repeatedly_decodes_second_and_preserves_unused_first_bytes)
     CHECK_EQ_INT(g_HighScores->second.keys[0], 0);
     CHECK_EQ_INT(g_HighScores->second.checksum, 0x5f62);
     CHECK(g_HighScores->second.reserved != 98);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }
@@ -679,14 +679,14 @@ TEST(maine_rekeys_unselected_corruption_and_op_scan_retains_prior_clear_masks)
     M_ReadClearData();
     CHECK_EQ_INT(g_HighScores->cleared[CHARACTER_MARISA][2], 1);
     CHECK_EQ_INT(g_HighScores->extra_unlocked, 1);
-    HighScores_Unload();
+    HighScores_Free();
     user.bytes[4 * M_SECTION_SIZE + 2] ^= 1;
     M_Begin(data, native, PROGRAM_OPENING);
     M_ReadClearData();
     CHECK_EQ_INT(g_HighScores->cleared[CHARACTER_MARISA][2], 1);
     CHECK_EQ_INT(g_HighScores->extra_unlocked, 1);
     CHECK_EQ_INT(g_HighScores->cleared[CHARACTER_MARISA][4], 0);
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(data);
     Vfs_Destroy(native);
 }

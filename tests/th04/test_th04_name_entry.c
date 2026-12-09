@@ -292,7 +292,7 @@ static void M_End(FIXTURE *const f)
         g_SceneNameEntry.end(SCENE_NONE);
     }
     HighScores_EndProcess();
-    HighScores_Unload();
+    HighScores_Free();
     Vfs_Destroy(f->data);
     Vfs_Destroy(f->files);
     Mem_Free((void *)f->assets.background.pixels);
