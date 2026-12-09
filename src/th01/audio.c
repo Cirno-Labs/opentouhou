@@ -8,13 +8,15 @@
 
 #include <string.h>
 
-#define M_TICK_FRAMES 800
-#define M_QUEUE_FRAMES (M_TICK_FRAMES * 4)
+#define M_SAMPLE_RATE 48000
+#define M_NANOSECONDS 1000000000
+#define M_BLOCK_FRAMES 800
+#define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 4)
 
 typedef struct {
     AUDIO_LIVE *input;
-    MDRV_FRAME raw[M_TICK_FRAMES];
-    float buses[2][M_TICK_FRAMES * 2];
+    MDRV_FRAME raw[M_BLOCK_FRAMES];
+    float buses[2][M_BLOCK_FRAMES * 2];
     float previous_input[2][2];
     float previous_output[2][2];
 } M_OUTPUT;
@@ -22,6 +24,8 @@ typedef struct {
 static MDRV *m_Driver;
 static M_OUTPUT *m_Output;
 static MUSIC_ID m_Song;
+static uint64_t m_Elapsed;
+static uint64_t m_Rendered;
 static MUSIC m_Music;
 
 const MUSIC *const g_Music = &m_Music;
@@ -41,6 +45,8 @@ RESULT Audio_InitDriver(
     const size_t song_count, const MDRV_EFFECTS *const effects)
 {
     m_Output = nullptr;
+    m_Elapsed = 0;
+    m_Rendered = 0;
     memset(&m_Music, 0, sizeof(m_Music));
     MUST(Mdrv_Create(songs, song_count, effects, 8, 8, allocator, &m_Driver));
     if (Audio_IsInitialized()) {
@@ -58,15 +64,15 @@ void Audio_ShutdownDriver(void)
     m_Driver = nullptr;
 }
 
-void Audio_Advance(void)
+static RESULT M_Render(const size_t frames)
 {
     M_OUTPUT *const output = m_Output;
     if (output == nullptr) {
-        Mdrv_Render(m_Driver, nullptr, M_TICK_FRAMES);
-        return;
+        Mdrv_Render(m_Driver, nullptr, frames);
+        return OK;
     }
-    Mdrv_Render(m_Driver, output->raw, M_TICK_FRAMES);
-    for (size_t i = 0; i < M_TICK_FRAMES; i++) {
+    Mdrv_Render(m_Driver, output->raw, frames);
+    for (size_t i = 0; i < frames; i++) {
         const int32_t *const components[] = {
             output->raw[i].music,
             output->raw[i].effects,
@@ -84,11 +90,23 @@ void Audio_Advance(void)
         }
     }
     const float *const buses[] = { output->buses[0], output->buses[1] };
-    if (!Result_Log(
-            AudioLive_Submit(output->input, buses, M_TICK_FRAMES),
-            LOG_LEVEL_ERROR)) {
-        LOG_FATAL("TH01 audio submission failed");
+    return AudioLive_Submit(output->input, buses, (uint32_t)frames);
+}
+
+RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
+{
+    FAIL_IF(elapsed_nanoseconds < m_Elapsed, "TH01 audio time moved backward");
+    m_Elapsed = elapsed_nanoseconds;
+    const uint64_t target = elapsed_nanoseconds / M_NANOSECONDS * M_SAMPLE_RATE
+        + elapsed_nanoseconds % M_NANOSECONDS * M_SAMPLE_RATE / M_NANOSECONDS;
+    while (m_Rendered < target) {
+        const uint64_t remaining = target - m_Rendered;
+        const size_t frames =
+            remaining < M_BLOCK_FRAMES ? (size_t)remaining : M_BLOCK_FRAMES;
+        m_Rendered += frames;
+        MUST(M_Render(frames));
     }
+    return OK;
 }
 
 static bool M_IsMusicOn(void)

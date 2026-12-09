@@ -141,7 +141,7 @@ TEST(headless_driver_advances_without_output)
     Arena_Free(&fixture.arena);
     M_Start(&fixture);
     CHECK_EQ_INT(fixture.allocations, driver);
-    Audio_Advance();
+    CHECK(Result_Ignore(Audio_Advance(16666667)));
     CHECK_EQ_INT(fixture.allocations, driver);
     CHECK_EQ_INT(g_Music->play_count, 1);
     CHECK_EQ_INT(g_Music->song, 0);
@@ -157,8 +157,8 @@ TEST(ticks_route_components_with_gain_mute_and_pause)
     static MDRV_FRAME raw[1600];
     Mdrv_Render(M_Play(&fixture), raw, 1600);
     const size_t before = fixture.allocations;
-    Audio_Advance();
-    Audio_Advance();
+    CHECK(Result_Ignore(Audio_Advance(16666667)));
+    CHECK(Result_Ignore(Audio_Advance(33333334)));
     CHECK_EQ_INT(fixture.allocations, before);
     CHECK(Result_Ignore(Audio_SetMasterVolume(0.5f)));
     CHECK(Result_Ignore(Audio_SetGroupVolume(AUDIO_GROUP_MUSIC, 0.5f)));

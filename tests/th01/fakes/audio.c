@@ -23,9 +23,10 @@ void Audio_ShutdownDriver(void)
     Fake_Called("Audio_ShutdownDriver");
 }
 
-void Audio_Advance(void)
+RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
 {
     Fake_Called("Audio_Advance");
+    return OK;
 }
 
 void Audio_LoadSong(const MUSIC_ID song)

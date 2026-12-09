@@ -117,6 +117,13 @@ static void M_Save(void)
 
 static bool M_Tick(const void *const input)
 {
+    const INPUT_SAMPLE *const sample = input;
+    if (sample->frame_microseconds < sample->origin_microseconds) {
+        LOG_ERROR("TH01 audio clock precedes its origin");
+        return false;
+    }
+    const uint64_t elapsed =
+        sample->frame_microseconds - sample->origin_microseconds;
     INPUT_BINDING key;
     const bool key_pressed = Host_GetKeyPress(&key);
     const bool reference_edge = Wait_HostTick();
@@ -125,7 +132,9 @@ static bool M_Tick(const void *const input)
     if (reference_edge) {
         Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
     }
-    Audio_Advance();
+    if (!Result_Log(Audio_Advance(elapsed * 1000), LOG_LEVEL_ERROR)) {
+        return false;
+    }
     if (reference_edge) {
         Wait_VSync();
     }

@@ -32,7 +32,13 @@ static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(INPUT_SAMPLE, memory_leave, "page_down", nullptr, nullptr),
 };
 
-const INPUT_SCHEMA g_InputSchema = INPUT_SCHEMA_OF(INPUT_SAMPLE, m_Actions, 1);
+static const INPUT_CLOCK_FIELD m_Clocks[] = {
+    INPUT_CLOCK(INPUT_SAMPLE, frame_microseconds, INPUT_CLOCK_FRAME),
+    INPUT_CLOCK(INPUT_SAMPLE, origin_microseconds, INPUT_CLOCK_HOST_ORIGIN),
+};
+
+const INPUT_SCHEMA g_InputSchema =
+    INPUT_SCHEMA_WITH_CLOCKS_OF(INPUT_SAMPLE, m_Actions, m_Clocks, 1);
 
 static INPUT_SAMPLE m_Sample;
 const INPUT_SAMPLE *const g_InputSample = &m_Sample;
