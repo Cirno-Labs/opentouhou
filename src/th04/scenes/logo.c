@@ -23,7 +23,6 @@ typedef enum {
     LOGO_WAIT,
     LOGO_FADE,
     LOGO_COMPLETE,
-    LOGO_FAILED,
 } LOGO_PHASE;
 
 static LOGO2 m_Fireworks;
@@ -134,11 +133,7 @@ static RESULT M_Begin(const SCENE from)
     for (uint8_t color = 0; color < 15; color++) {
         Palette_SetColor(color, 0, 0, 0);
     }
-    const RESULT song = Audio_LoadSong(MUSIC_LOGO);
-    if (!IS_OK(song)) {
-        m_Logo.phase = LOGO_FAILED;
-        return song;
-    }
+    Audio_LoadSong(MUSIC_LOGO);
     Audio_StartSong();
     Logo2_Init(&m_Fireworks);
     return OK;
@@ -173,8 +168,6 @@ static bool M_Step(const INPUT_SAMPLE *const sample)
             break;
         case LOGO_COMPLETE:
             return true;
-        case LOGO_FAILED:
-            ASSERT(false);
         }
     }
 }
@@ -182,9 +175,7 @@ static bool M_Step(const INPUT_SAMPLE *const sample)
 static void M_Update(void)
 {
     ASSERT(m_Logo.assets != nullptr);
-    if (m_Logo.phase == LOGO_FAILED) {
-        Scene_Notify(SCENE_EVENT_SHUTDOWN);
-    } else if (M_Step(g_InputSample)) {
+    if (M_Step(g_InputSample)) {
         Session_MarkLogoShown();
         Scene_Notify(SCENE_EVENT_DONE);
     }

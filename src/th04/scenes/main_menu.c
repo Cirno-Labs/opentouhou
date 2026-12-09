@@ -210,7 +210,7 @@ static RESULT M_RestartSong(void)
 {
     Audio_StopSong();
     MUST(Audio_Configure(&g_Session->options));
-    MUST(Audio_LoadSong(MUSIC_OP));
+    Audio_LoadSong(MUSIC_OP);
     Audio_StartSong();
     return OK;
 }

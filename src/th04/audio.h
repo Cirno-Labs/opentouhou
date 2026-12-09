@@ -106,8 +106,9 @@ uint64_t Audio_GetNextServiceTime(void);
 RESULT Audio_FindSong(const char *name, MUSIC_ID *out);
 
 // Stops before loading the current namespace's M26 or M86 arrangement.
-// Disabled music skips loading and driver commands.
-RESULT Audio_LoadSong(MUSIC_ID song);
+// Disabled music skips loading and driver commands; a missing song is
+// logged and stays silent.
+void Audio_LoadSong(MUSIC_ID song);
 void Audio_StartSong(void);
 void Audio_StopSong(void);
 

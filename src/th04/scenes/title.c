@@ -101,16 +101,13 @@ static void M_Color(void)
     Wait_Delay(&m_Title.wait, 1);
 }
 
-static RESULT M_Flash(void)
+static void M_Flash(void)
 {
     Palette_SetTone(200);
     Video_ShowPage(0);
     Video_AccessPage(0);
     if (!m_Title.demo) {
-        const RESULT song = Audio_LoadSong(MUSIC_OP);
-        if (!IS_OK(song)) {
-            return song;
-        }
+        Audio_LoadSong(MUSIC_OP);
         Audio_StartSong();
     }
     Video_AccessPage(1);
@@ -127,15 +124,14 @@ static RESULT M_Flash(void)
     m_Title.white = 240;
     m_Title.reveal = REVEAL_MONOCHROME;
     M_Monochrome();
-    return OK;
 }
 
-static RESULT M_Reveal(bool *const complete)
+// Returns whether the reveal completed.
+static bool M_Reveal(void)
 {
-    *complete = false;
     if (m_Title.reveal == REVEAL_FADE) {
         if (!Fade_Update(&m_Title.fade)) {
-            return OK;
+            return false;
         }
         Video_ShowPage(0);
         Video_AccessPage(1);
@@ -148,7 +144,7 @@ static RESULT M_Reveal(bool *const complete)
             if (m_Title.frame < 28) {
                 M_Slide();
             } else {
-                MUST(M_Flash());
+                M_Flash();
             }
             break;
         case REVEAL_MONOCHROME:
@@ -176,8 +172,7 @@ static RESULT M_Reveal(bool *const complete)
             ASSERT(false);
         }
     }
-    *complete = m_Title.reveal == REVEAL_COMPLETE;
-    return OK;
+    return m_Title.reveal == REVEAL_COMPLETE;
 }
 
 static void M_ActivateBank(const BFNT *const bank)
@@ -255,15 +250,12 @@ static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         switch (m_Title.phase) {
-        case TITLE_REVEAL: {
-            bool complete = false;
-            MUST(M_Reveal(&complete));
-            if (!complete) {
+        case TITLE_REVEAL:
+            if (!M_Reveal()) {
                 return OK;
             }
             M_OpenMenu();
             break;
-        }
         case TITLE_MENU:
             Input_KeepSample(sample);
             return M_Menu();

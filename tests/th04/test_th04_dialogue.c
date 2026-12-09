@@ -92,11 +92,10 @@ RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
     return OK;
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     CHECK_EQ_INT(song, MUSIC_ST00B);
     m_MusicLoads++;
-    return OK;
 }
 
 void Audio_StartSong(void)

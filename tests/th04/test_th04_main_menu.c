@@ -25,7 +25,6 @@ static int16_t m_Effects[128];
 static size_t m_EffectCount;
 static SETTINGS m_Configured;
 static bool m_FailConfigure;
-static bool m_FailSong;
 
 static void M_Call(const char call)
 {
@@ -71,12 +70,10 @@ RESULT Audio_Configure(const SETTINGS *const settings)
     return OK;
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     M_Call('l');
     CHECK_EQ_INT(song, MUSIC_OP);
-    FAIL_IF(m_FailSong, "Synthetic menu song failure");
-    return OK;
 }
 
 void Audio_StartSong(void)
@@ -141,7 +138,7 @@ static void M_Begin(FIXTURE *const f, const bool extra)
     Session_Init(&settings);
     f->session = TestSession_Edit();
     m_Configured = settings;
-    m_FailSong = m_FailConfigure = false;
+    m_FailConfigure = false;
     M_ClearCalls();
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
@@ -390,23 +387,20 @@ TEST(option_quit_with_right_edits_effects_before_main_return)
     M_End(&f);
 }
 
-TEST(audio_restart_failures_stop_after_the_failed_command)
+TEST(audio_restart_failure_stops_after_the_failed_command)
 {
-    for (unsigned stage = 0; stage < 2; stage++) {
-        FIXTURE f;
-        M_Begin(&f, false);
-        M_Options();
-        for (unsigned row = 0; row < 3; row++) {
-            M_Press(GAME_KEY_DOWN);
-        }
-        M_Update(0);
-        M_ClearCalls();
-        m_FailConfigure = stage == 0;
-        m_FailSong = stage == 1;
-        MAIN_MENU_EVENTS events;
-        CHECK(!Result_Ignore(MainMenu_Update(GAME_KEY_RIGHT, &events)));
-        CHECK_EQ_INT(f.session->options.bgm, 0);
-        CHECK_EQ_STR(m_Calls, stage == 0 ? "sc" : "scl");
-        M_End(&f);
+    FIXTURE f;
+    M_Begin(&f, false);
+    M_Options();
+    for (unsigned row = 0; row < 3; row++) {
+        M_Press(GAME_KEY_DOWN);
     }
+    M_Update(0);
+    M_ClearCalls();
+    m_FailConfigure = true;
+    MAIN_MENU_EVENTS events;
+    CHECK(!Result_Ignore(MainMenu_Update(GAME_KEY_RIGHT, &events)));
+    CHECK_EQ_INT(f.session->options.bgm, 0);
+    CHECK_EQ_STR(m_Calls, "sc");
+    M_End(&f);
 }

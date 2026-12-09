@@ -180,17 +180,16 @@ static RESULT M_Choose(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-static RESULT M_Release(const INPUT_SAMPLE *const sample)
+static void M_Release(const INPUT_SAMPLE *const sample)
 {
     if (m_Scores.keys != 0) {
         M_Poll(sample, SCORES_RELEASE);
-        return OK;
+        return;
     }
     Audio_StopSong();
-    MUST(Audio_LoadSong(MUSIC_OP));
+    Audio_LoadSong(MUSIC_OP);
     Audio_StartSong();
     m_Scores.phase = SCORES_COMPLETE;
-    return OK;
 }
 
 static void M_ExitOut(void)
@@ -216,7 +215,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         switch (m_Scores.phase) {
         case SCORES_START:
             Audio_StopSong();
-            MUST(Audio_LoadSong(MUSIC_NAME));
+            Audio_LoadSong(MUSIC_NAME);
             Audio_StartSong();
             Audio_FadeSong(-128);
             M_Fade(SCORES_ENTRY_OUT, PALETTE_FADE_TO_BLACK);
@@ -244,7 +243,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             M_Poll(sample, SCORES_RELEASE);
             break;
         case SCORES_RELEASE:
-            MUST(M_Release(sample));
+            M_Release(sample);
             break;
         case SCORES_COMPLETE:
             break;
