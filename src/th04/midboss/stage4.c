@@ -10,7 +10,6 @@
 
 static uint8_t m_Pattern;
 static uint8_t m_Count;
-static uint8_t m_Unknown;
 static uint8_t m_AimToggle;
 
 static RESULT M_Pattern(
@@ -195,7 +194,6 @@ static RESULT M_Update(
             actor->phase++;
             actor->phase_frame = 0;
             actor->velocity.x = actor->velocity.y = 0;
-            m_Unknown = 0;
             m_Pattern = 0;
             m_Count = 0;
         }
@@ -288,7 +286,6 @@ static void M_Begin(void)
 {
     m_Pattern = 0;
     m_Count = 0;
-    m_Unknown = 0;
     m_AimToggle = 1;
 }
 
