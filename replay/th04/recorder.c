@@ -197,7 +197,7 @@ static RESULT M_Start(void)
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(SdlHost_ResetFonts(false));
     M_MountUserFiles();
-    Config_SetDefaults(&g_SettingsSchema, &g_Settings);
+    Settings_Reset();
     m_InGameplay = false;
     m_Failed = false;
     m_Frame = 0;

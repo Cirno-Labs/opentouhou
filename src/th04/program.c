@@ -90,22 +90,32 @@ static void M_Shutdown(void)
     memset(&m_Program, 0, sizeof(m_Program));
 }
 
+static RESULT M_ImportSettings(void)
+{
+    SETTINGS settings = *g_Settings;
+    MUST(Settings_ImportOriginal(
+        Host_GetFiles(), Host_GetUserFiles(), &settings));
+    Settings_Set(&settings);
+    return OK;
+}
+
 static RESULT M_Load(void)
 {
+    const SETTINGS *const settings = g_Settings;
     FAIL_IF(
-        g_Settings.rank < 0 || g_Settings.rank > 3 || g_Settings.lives < 1
-            || g_Settings.lives > 6 || g_Settings.bombs < 0
-            || g_Settings.bombs > 2 || g_Settings.bgm < 0 || g_Settings.bgm > 2
-            || g_Settings.sound_effects < 0 || g_Settings.sound_effects > 2,
+        settings->rank < 0 || settings->rank > 3 || settings->lives < 1
+            || settings->lives > 6 || settings->bombs < 0 || settings->bombs > 2
+            || settings->bgm < 0 || settings->bgm > 2
+            || settings->sound_effects < 0 || settings->sound_effects > 2,
         "Invalid TH04 settings");
-    MUST(Settings_ImportOriginal(Host_GetFiles(), Host_GetUserFiles()));
+    MUST(M_ImportSettings());
     MUST(Data_MountArchives(Host_GetFiles()));
     MUST(HighScores_Load());
     m_Program.scores_loaded = true;
     MUST(Audio_InitDriver(
         Host_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
-    Session_Init(&g_Settings);
+    Session_Init(g_Settings);
     Session_Announce();
     m_Program.session_initialized = true;
     Arena_Create(&m_Arena, "TH04 assets", 32 * 1024 * 1024);

@@ -15,8 +15,14 @@ typedef struct {
     bool fix_bold_text;
 } SETTINGS;
 
-extern SETTINGS g_Settings;
+extern const SETTINGS *const g_Settings;
 extern const CONFIG_SCHEMA g_SettingsSchema;
+
+// Puts the defaults in place.
+void Settings_Reset(void);
+
+// Replaces every setting.
+void Settings_Set(const SETTINGS *settings);
 
 // Loads the settings from config.ini, as Config_Load does.
 void Settings_Load(const INI *ini);
@@ -24,9 +30,10 @@ void Settings_Load(const INI *ini);
 // Saves the settings to config.ini.
 void Settings_Save(INI *ini);
 
-// Imports MIKO.CFG only while native config.ini is absent. Keeps rank FF as
-// pending setup with typed rank 1. Missing, short or invalid records use the
-// original factory options and request setup. Ignores DOS process metadata
-// and trailing bytes. Keeps the fixes. I/O failure leaves settings unchanged.
-// Writes no files.
-RESULT Settings_ImportOriginal(VFS *original_files, const VFS *user_files);
+// Imports MIKO.CFG into settings only while native config.ini is absent. Keeps
+// rank FF as pending setup with typed rank 1. Missing, short or invalid records
+// use the original factory options and request setup. Ignores DOS process
+// metadata and trailing bytes. Keeps the fixes. I/O failure leaves settings
+// unchanged. Writes no files.
+RESULT Settings_ImportOriginal(
+    VFS *original_files, const VFS *user_files, SETTINGS *settings);
