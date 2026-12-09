@@ -27,7 +27,3 @@ typedef enum {
 extern const PROGRAM_KIND *const g_ProgramKind;
 
 extern const GAME_DESC g_GameDesc;
-
-// Starts at the opening without the launcher logo, as the replay's
-// reference runs OP without ZUN -3. Takes effect when the scenes start.
-void Program_SkipLogo(void);

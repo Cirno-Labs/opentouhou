@@ -3,6 +3,7 @@
 #include "th03/assets/state.h"
 #include "th03/display/video.h"
 #include "th03/input.h"
+#include "th03/session.h"
 #include "th03/wait.h"
 
 #include "pc98/zun/logo1.h"
@@ -67,6 +68,7 @@ static void M_Update(void)
     if (!end) {
         M_Draw();
     } else {
+        Session_MarkLogoShown();
         Scene_Notify(SCENE_EVENT_LOGO_END);
     }
 }

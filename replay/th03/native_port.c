@@ -34,8 +34,6 @@ static void M_Configure(void *const context)
     SETTINGS settings = *g_Settings;
     settings.fix_debouncing = false;
     Settings_Set(&settings);
-    // The DOSBox reference starts OP without running ZUN -3.
-    Program_SkipLogo();
 }
 
 static void M_Start(void *const arg, void *const data)
@@ -45,6 +43,8 @@ static void M_Start(void *const arg, void *const data)
     size_t count;
     const START_VALUE *const starts = Driver_Starts(native->driver, &count);
     Th03_ApplyStart(starts, count, session);
+    // The DOSBox reference starts OP without running ZUN -3.
+    session->logo_shown = true;
 }
 
 static void M_Sample(void *const context, uint32_t *const row)

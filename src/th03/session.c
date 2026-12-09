@@ -33,6 +33,11 @@ void Session_Announce(void)
     Hook_Call(PROGRAM_EVENT_START, &m_Session);
 }
 
+void Session_MarkLogoShown(void)
+{
+    m_Session.logo_shown = true;
+}
+
 int32_t Session_GetCharacter(const uint8_t paletted)
 {
     return paletted >= 1 && paletted <= 18 ? (paletted - 1) / 2 : -1;

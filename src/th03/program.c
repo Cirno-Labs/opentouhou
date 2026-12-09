@@ -46,7 +46,6 @@ static PROGRAM m_Program;
 static ARENA m_Arena;
 static TEXT_FONT m_Font;
 static PROGRAM_ASSETS m_Assets;
-static bool m_SkipLogo;
 
 const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 
@@ -145,11 +144,6 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
     }
 }
 
-void Program_SkipLogo(void)
-{
-    m_SkipLogo = true;
-}
-
 // Starts the original program the current scene runs in when it differs
 // from from's: resets the clock and the kept input.
 static void M_Enter(const SCENE from)
@@ -166,7 +160,7 @@ static void M_Enter(const SCENE from)
 // over before the tick's own scene update.
 static bool M_Start(void)
 {
-    const SCENE first = m_SkipLogo ? SCENE_OPENING : SCENE_LOGO;
+    const SCENE first = g_Session->logo_shown ? SCENE_OPENING : SCENE_LOGO;
     return Result_Log(Scene_Register(first, M_Enter), LOG_LEVEL_ERROR);
 }
 

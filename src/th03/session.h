@@ -71,6 +71,9 @@ typedef struct {
     bool show_scores;
     bool fast_title;
     bool characters_unlocked;
+    // The launcher logo has run; set at start, the program begins at the
+    // opening.
+    bool logo_shown;
 } SESSION;
 
 // The session, which only the Session_* verbs change.
@@ -80,6 +83,8 @@ void Session_Init(const SETTINGS *settings);
 
 // Raises PROGRAM_EVENT_START with the session.
 void Session_Announce(void);
+
+void Session_MarkLogoShown(void);
 
 // Returns the CHARACTER, or -1 for a non-character ID.
 int32_t Session_GetCharacter(uint8_t paletted);
