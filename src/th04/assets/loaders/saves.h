@@ -78,7 +78,8 @@ RESULT Saves_GetName(
 // Inserts a score before equal ones, comparing stored digits after signed
 // gaiji subtraction, with a dotted name. Shifts only eight name bytes,
 // keeping row terminators. Returns HIGH_SCORE_NO_ENTRY without change when
-// the score is below the last place.
-uint8_t Saves_InsertScore(
+// the score is below the last place. Unlike th01's, it takes the score as
+// the digits the list stores, with the stage and ending each place keeps.
+uint8_t Saves_InsertHighScore(
     HIGH_SCORE_LIST *list, const uint8_t digits[HIGH_SCORE_DIGITS], STAGE stage,
     END_SEQUENCE end);

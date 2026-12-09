@@ -116,7 +116,7 @@ static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Pause.selected = 1 - m_Pause.selected;
             M_Labels();
         }
-        if ((keys & GAME_KEY_Q) != 0) {
+        if ((keys & GAME_KEY_QUIT) != 0) {
             m_Pause.result = PAUSE_QUIT;
             m_Pause.phase = PAUSE_COMPLETE;
             return PAUSE_QUIT;

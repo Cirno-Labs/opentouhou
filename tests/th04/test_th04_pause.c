@@ -170,7 +170,7 @@ TEST(q_wins_after_one_direction_toggle_and_retains_labels_and_latch)
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
     CHECK_EQ_INT(
         g_Input->actions,
-        GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_Q | GAME_KEY_CANCEL
+        GAME_KEY_UP | GAME_KEY_DOWN | GAME_KEY_QUIT | GAME_KEY_CANCEL
             | GAME_KEY_SHOT | GAME_KEY_OK);
     CHECK(g_Input->focus);
     const INPUT_SAMPLE clear = {};

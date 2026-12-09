@@ -181,7 +181,7 @@ static void M_Init(FIXTURE *const f)
     M_LoadList(CHARACTER_REIMU, 1);
     const uint8_t score[8] = { [7] = 1 };
     CHECK_EQ_INT(
-        Saves_InsertScore(
+        Saves_InsertHighScore(
             &HighScores_Edit()->first, score, STAGE_ONE, END_SEQUENCE_SCORE),
         0);
     for (uint8_t index = 0; index < 8; index++) {

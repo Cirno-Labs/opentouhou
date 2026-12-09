@@ -19,7 +19,7 @@ typedef enum {
     GAME_KEY_DOWN_RIGHT = 0x0800,
     GAME_KEY_CANCEL = 0x1000,
     GAME_KEY_OK = 0x2000,
-    GAME_KEY_Q = 0x4000,
+    GAME_KEY_QUIT = 0x4000,
 } GAME_KEY;
 
 typedef struct {

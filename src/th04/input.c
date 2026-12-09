@@ -60,7 +60,7 @@ uint16_t Input_Sense(const INPUT_SAMPLE *const sample)
         | (sample->shot || sample->space ? GAME_KEY_SHOT : 0)
         | (sample->bomb ? GAME_KEY_BOMB : 0)
         | (sample->cancel ? GAME_KEY_CANCEL : 0)
-        | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_Q : 0);
+        | (sample->ok ? GAME_KEY_OK : 0) | (sample->q ? GAME_KEY_QUIT : 0);
 }
 
 void Input_Store(const INPUT_SAMPLE *const sample)
