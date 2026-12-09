@@ -309,7 +309,7 @@ RESULT Audio_Advance(const uint64_t elapsed_nanoseconds)
 uint64_t Audio_GetNextServiceTime(void)
 {
     ASSERT(m_Driver.pmd != nullptr);
-    const uint64_t units = Opna_GetNextTimerTime(m_Driver.pmd->chip.opna);
+    const uint64_t units = Pmd_GetNextTimerTime(m_Driver.pmd);
     const uint64_t seconds = units / M_UNITS_PER_SECOND;
     if (units == UINT64_MAX || seconds > UINT64_MAX / M_NANOSECONDS) {
         return UINT64_MAX;

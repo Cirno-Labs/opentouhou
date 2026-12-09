@@ -4,9 +4,8 @@
 // References: https://www.vector.co.jp/soft/dos/art/se018677.html and
 // https://gist.github.com/HertzDevil/036304c692b0f26b7a9d7cfe1126a0ac
 
-#include "pc98/mdrv/driver.h"
-
 #include "pc98/mdrv/chip.h"
+#include "pc98/mdrv/state.h"
 #include "pc98/opna.h"
 
 #include <string.h>

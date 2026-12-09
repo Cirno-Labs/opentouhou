@@ -4,6 +4,8 @@
 #include "th04/audio.h"
 #include "th04/beeper.h"
 
+#include "pc98/pmd/state.h"
+
 #include <string.h>
 
 static SETTINGS m_Settings = { .bgm = 2, .sound_effects = 1 };

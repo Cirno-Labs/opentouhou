@@ -17,6 +17,7 @@
 #include "th04/session.h"
 #include "th04/wait.h"
 
+#include "pc98/pmd/state.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>

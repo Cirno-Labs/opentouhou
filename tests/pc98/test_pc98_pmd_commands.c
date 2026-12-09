@@ -3,6 +3,7 @@
 #include "core/base/arena.h"
 #include "pc98/pmd.h"
 #include "pc98/pmd/sequence.h"
+#include "pc98/pmd/state.h"
 
 #include <string.h>
 
