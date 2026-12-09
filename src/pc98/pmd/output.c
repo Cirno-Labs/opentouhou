@@ -1,6 +1,7 @@
 #include "pc98/pmd/output.h"
 
 #include "core/audio/live.h"
+#include "pc98/dc_filter.h"
 
 #define M_BLOCK_FRAMES 800
 #define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 4)
@@ -9,8 +10,7 @@ struct PMD_OUTPUT {
     AUDIO_LIVE *input;
     OPNA_FRAME raw[M_BLOCK_FRAMES];
     float samples[M_BLOCK_FRAMES * 2];
-    float previous_input[2];
-    float previous_output[2];
+    DC_FILTER filters[2];
 };
 
 RESULT PmdOutput_Open(const ALLOCATOR *const allocator, PMD_OUTPUT **const out)
@@ -40,11 +40,8 @@ RESULT PmdOutput_Render(PMD_OUTPUT *const output, PMD *const pmd, size_t frames)
             for (size_t channel = 0; channel < 2; channel++) {
                 const float input =
                     (float)(raw->fm_rhythm[channel] + ssg) / 65536.0f;
-                const float filtered = input - output->previous_input[channel]
-                    + 0.99738543f * output->previous_output[channel];
-                output->previous_input[channel] = input;
-                output->previous_output[channel] = filtered;
-                output->samples[i * 2 + channel] = filtered;
+                output->samples[i * 2 + channel] =
+                    DcFilter_Apply(&output->filters[channel], input);
             }
         }
         const float *const samples[] = { output->samples };
