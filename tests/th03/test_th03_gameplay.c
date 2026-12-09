@@ -102,7 +102,8 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
 {
     FakeAudio_Reset();
     memset(fixture, 0, sizeof(*fixture));
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();

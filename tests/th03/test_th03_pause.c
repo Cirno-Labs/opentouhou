@@ -15,7 +15,8 @@ static void M_Init(void)
 {
     Fake_Reset();
     FakeAudio_Reset();
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Pause_Init();

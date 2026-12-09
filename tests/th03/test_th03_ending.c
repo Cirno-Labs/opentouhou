@@ -42,7 +42,8 @@ static void M_Assets(const ALLOCATOR *const allocator, ENDING_ASSETS *const out)
 // and seed 2000.
 static void M_Session(const SETTINGS *const settings)
 {
-    Session_Init(settings);
+    Settings_Set(settings);
+    Session_Init();
     Session_SelectCharacter(0, 1);
     Session_Reseed(2000);
     CHECK(Result_Ignore(Session_ChooseOpponents()));

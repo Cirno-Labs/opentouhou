@@ -32,7 +32,8 @@ static void M_CheckSongs(void)
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();
@@ -257,7 +258,8 @@ TEST(debouncing_ignores_the_battle_key_until_release_and_a_fresh_press)
     for (size_t fix = 0; fix < 2; fix++) {
         FIXTURE fixture;
         M_Init(&fixture);
-        Session_Init(&(const SETTINGS) { .fix_debouncing = fix != 0 });
+        Settings_Set(&(const SETTINGS) { .fix_debouncing = fix != 0 });
+        Session_Init();
         Session_SelectCharacter(0, 2);
         Session_SelectCharacter(1, 5);
         M_Begin();

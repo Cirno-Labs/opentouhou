@@ -39,7 +39,8 @@ static void M_Init(FIXTURE *const fixture)
     Collision_Init();
     Random_Reset();
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     CHECK(Result_Ignore(Session_BeginVersus(1)));
     fixture->session = (SESSION) { .mode = SESSION_STORY, .lives = 2 };
     for (size_t i = 0; i < 256; i++) {

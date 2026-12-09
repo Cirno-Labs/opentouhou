@@ -66,7 +66,8 @@ static void M_Begin(const uint8_t character)
     Gauge_Init(characters);
     ShotPool_Init();
     const SETTINGS settings = {};
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     CHECK(Result_Ignore(Session_BeginVersus(1)));
     FakeAudio_Reset();
     Random_Reset();
@@ -217,7 +218,8 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
     Gauge_Init(characters);
     ShotPool_Init();
     const SETTINGS settings = {};
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     CHECK(Result_Ignore(Session_BeginVersus(1)));
     FakeAudio_Reset();
     Random_Reset();
@@ -234,7 +236,8 @@ TEST(round_threshold_rolls_leave_the_random_ring_and_cursor_untouched)
 static void M_Session(void)
 {
     const SETTINGS settings = {};
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     CHECK(Result_Ignore(Session_BeginVersus(1)));
 }
 

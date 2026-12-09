@@ -74,7 +74,7 @@ static RESULT M_Init(void)
         "Invalid TH03 settings");
     MUST(Data_MountArchives(Host_GetFiles()));
     Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);
-    Session_Init(g_Settings);
+    Session_Init();
     Arena_Create(&m_Arena, "TH03 assets", 32 * 1024 * 1024);
     MUST(Data_LoadMusic(
         Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.music));

@@ -184,7 +184,8 @@ static void M_Init(void)
     m_ExpectedSong = MUSIC_ST00;
     Input_Clear();
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     m_Session = TestSession_Edit();
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     Wait_BeginApplication();
@@ -272,7 +273,8 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
             stage->boss.backdrop = m_Assets.bombs[0].picture;
             stage->boss.alternate_backdrop = stage->boss.backdrop;
             const SETTINGS settings = m_Session->options;
-            Session_Init(&settings);
+            Settings_Set(&settings);
+            Session_Init();
             m_Session = TestSession_Edit();
             Session_BeginExtra(CHARACTER_REIMU, SHOT_A);
         }

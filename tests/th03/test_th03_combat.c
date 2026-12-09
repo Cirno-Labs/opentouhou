@@ -33,7 +33,8 @@ static MATH16_VECTOR M_BeginWithCount(const uint8_t count)
         }
     }
     const SETTINGS settings = {};
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     Session_BeginStory();
     Score_Begin();
     const uint8_t characters[2] = { 0, 0 };

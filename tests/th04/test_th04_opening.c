@@ -332,7 +332,7 @@ static void M_Init(
         .setup_complete = setup_complete,
     };
     Settings_Set(&settings);
-    Session_Init(&settings);
+    Session_Init();
     f->session = TestSession_Edit();
     f->session->logo_shown = logo_shown;
     f->session->demo = demo;

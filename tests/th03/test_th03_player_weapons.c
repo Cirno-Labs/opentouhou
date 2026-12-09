@@ -25,7 +25,8 @@ static void M_Begin(const uint8_t character)
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     CHECK(Result_Ignore(Session_BeginVersus(1)));
     m_Frame = 0;
     memset(&fake_Shots, 0, sizeof(fake_Shots));

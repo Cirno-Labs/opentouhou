@@ -69,7 +69,7 @@ static void M_Begin(FIXTURE *const f)
     f->saved = *g_Settings;
     const SETTINGS settings = { .rank = 3, .lives = 3, .bombs = 2 };
     Settings_Set(&settings);
-    Session_Init(&settings);
+    Session_Init();
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     fake_Assets.opening.setup = f->assets;
     CHECK(Result_Ignore(g_SceneSetup.begin(SCENE_OPENING)));

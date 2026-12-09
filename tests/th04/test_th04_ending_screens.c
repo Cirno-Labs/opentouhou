@@ -213,7 +213,8 @@ static void M_Init(void)
     Wait_BeginProgram();
     Palette_Init(Video_SetDac);
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     m_Session = TestSession_Edit();
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     const RUN_STATISTICS statistics = { .frames = 1000 };

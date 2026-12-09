@@ -79,7 +79,7 @@ typedef struct {
 // The session, which only the Session_* verbs change.
 extern const SESSION *const g_Session;
 
-void Session_Init(const SETTINGS *settings);
+void Session_Init(void);
 
 // Raises PROGRAM_EVENT_START with the session.
 void Session_Announce(void);

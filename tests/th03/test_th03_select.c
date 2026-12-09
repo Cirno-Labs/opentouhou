@@ -28,7 +28,8 @@ static void M_Session(
     const SESSION_MODE mode, const SETTINGS *const settings,
     const bool unlocked)
 {
-    Session_Init(settings);
+    Settings_Set(settings);
+    Session_Init();
     if (unlocked) {
         Session_UnlockCharacters();
     }

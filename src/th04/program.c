@@ -140,7 +140,7 @@ static RESULT M_Load(void)
     MUST(Audio_InitDriver(
         Host_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
-    Session_Init(g_Settings);
+    Session_Init();
     Session_Announce();
     Arena_Create(&m_Arena, "TH04 assets", 32 * 1024 * 1024);
     m_Program.arena_initialized = true;

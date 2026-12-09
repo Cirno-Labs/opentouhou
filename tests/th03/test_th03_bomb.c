@@ -24,7 +24,8 @@ static void M_Begin(const uint8_t character)
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
     Random_Fill(RANDOM_FILL_BACKWARD);
     const SETTINGS settings = {};
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     FakeAudio_Reset();
     memset(m_Shifts, 0, sizeof(m_Shifts));
     for (size_t i = 0; i < 16; i++) {
