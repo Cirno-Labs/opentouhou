@@ -32,28 +32,6 @@ typedef struct {
 } PATTERN;
 
 typedef struct {
-    uint8_t current;
-    uint8_t next;
-    uint8_t level;
-    bool warning;
-    bool fresh_portrait;
-    uint8_t boss_attacks;
-    uint8_t boss_reversals;
-    uint8_t boss_panics;
-    uint8_t gauge_attacks;
-    bool panic;
-    PATTERN pattern;
-} GAUGE_PLAYER;
-
-typedef struct {
-    GAUGE_PLAYER players[2];
-    uint16_t boss_threshold;
-    uint8_t boss_launcher;
-    uint8_t boss_level;
-    uint8_t characters[2];
-} GAUGE;
-
-typedef struct {
     const PLAYFIELD_FRAME *frame;
     const GFX_COLOR *palette;
     uint8_t bullet_speed;
@@ -69,7 +47,11 @@ typedef struct {
         const GAUGE_UPDATE *update, PATTERN *pattern, BULLET_TYPE type);
 } GAUGE_STRATEGY;
 
-static GAUGE m_Gauge;
+static GAUGES m_Gauges;
+static PATTERN m_Patterns[2];
+static uint8_t m_Characters[2];
+
+const GAUGES *const g_Gauges = &m_Gauges;
 
 // clang-format off
 static const MATH16_VECTOR m_RingAimedPoints[6] = {
@@ -104,7 +86,7 @@ static void M_Effect(
 
 static void M_Finish(const GAUGE_UPDATE *const update)
 {
-    m_Gauge.players[update->player].current = 0;
+    m_Gauges.players[update->player].current = 0;
     const uint8_t other = update->player ^ 1;
     const GFX_COLOR *const color = &update->palette[other];
     Palette_SetColor(other, color->red, color->green, color->blue);
@@ -478,9 +460,9 @@ static const GAUGE_STRATEGY m_Strategies[CHARACTER_COUNT] = {
 static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
 {
     const GAUGE_STRATEGY *const strategy =
-        &m_Strategies[m_Gauge.characters[update->player]];
-    GAUGE_PLAYER *const player = &m_Gauge.players[update->player];
-    PATTERN *const pattern = &player->pattern;
+        &m_Strategies[m_Characters[update->player]];
+    GAUGE_PLAYER *const player = &m_Gauges.players[update->player];
+    PATTERN *const pattern = &m_Patterns[update->player];
     const uint8_t expected =
         type == BULLET_PELLET ? GAUGE_PELLET_INIT : GAUGE_BULLET_INIT;
     if (player->current == expected) {
@@ -499,17 +481,18 @@ static void M_Pattern(const GAUGE_UPDATE *const update, const BULLET_TYPE type)
 void Gauge_Init(const uint8_t characters[2])
 {
     ASSERT(characters[0] < CHARACTER_COUNT && characters[1] < CHARACTER_COUNT);
-    memset(&m_Gauge, 0, sizeof(m_Gauge));
-    memcpy(m_Gauge.characters, characters, sizeof(m_Gauge.characters));
+    memset(&m_Gauges, 0, sizeof(m_Gauges));
+    memset(m_Patterns, 0, sizeof(m_Patterns));
+    memcpy(m_Characters, characters, sizeof(m_Characters));
 }
 
 void Gauge_BeginRound(const uint8_t levels[2], const uint8_t boss_level)
 {
-    m_Gauge.boss_launcher = 255;
-    m_Gauge.boss_threshold = 5120;
-    m_Gauge.boss_level = boss_level;
+    m_Gauges.boss_launcher = 255;
+    m_Gauges.boss_threshold = 5120;
+    m_Gauges.boss_level = boss_level;
     for (uint8_t i = 0; i < 2; i++) {
-        GAUGE_PLAYER *const player = &m_Gauge.players[i];
+        GAUGE_PLAYER *const player = &m_Gauges.players[i];
         player->current = 0;
         player->warning = false;
         player->fresh_portrait = false;
@@ -524,26 +507,26 @@ void Gauge_BeginRound(const uint8_t levels[2], const uint8_t boss_level)
 bool Gauge_CheckCombo(const uint8_t index, const uint16_t points)
 {
     ASSERT(index < 2);
-    GAUGE_PLAYER *const player = &m_Gauge.players[index];
-    if (points < m_Gauge.boss_threshold) {
+    GAUGE_PLAYER *const player = &m_Gauges.players[index];
+    if (points < m_Gauges.boss_threshold) {
         player->panic = false;
         return false;
     }
     if (player->warning) {
         return false;
     }
-    if (m_Gauge.boss_launcher != index) {
+    if (m_Gauges.boss_launcher != index) {
         if (player->current == GAUGE_BOSS_ATTACK) {
             return false;
         }
         player->next = GAUGE_BOSS_ATTACK;
         player->warning = true;
         player->fresh_portrait = true;
-        m_Gauge.boss_threshold += 5120;
-        if (m_Gauge.boss_level < 16) {
-            m_Gauge.boss_level++;
+        m_Gauges.boss_threshold += 5120;
+        if (m_Gauges.boss_level < 16) {
+            m_Gauges.boss_level++;
         }
-        if (m_Gauge.boss_launcher == 255) {
+        if (m_Gauges.boss_launcher == 255) {
             player->boss_attacks++;
         } else {
             player->boss_reversals++;
@@ -564,23 +547,23 @@ bool Gauge_CheckCombo(const uint8_t index, const uint16_t points)
 bool Gauge_BlocksTransfer(const uint8_t player)
 {
     ASSERT(player < 2);
-    return m_Gauge.players[player].current != 0;
+    return m_Gauges.players[player].current != 0;
 }
 
 uint16_t Gauge_ReleaseCharge(
     const uint8_t index, const uint16_t charged, const uint16_t available)
 {
     ASSERT(index < 2 && charged >= 2048);
-    GAUGE_PLAYER *const player = &m_Gauge.players[index];
+    GAUGE_PLAYER *const player = &m_Gauges.players[index];
     player->warning = true;
     player->fresh_portrait = true;
-    if (charged >= 4080 && m_Gauge.boss_launcher != index) {
+    if (charged >= 4080 && m_Gauges.boss_launcher != index) {
         player->next = GAUGE_BOSS_ATTACK;
-        if (m_Gauge.boss_level < 16) {
-            m_Gauge.boss_level++;
+        if (m_Gauges.boss_level < 16) {
+            m_Gauges.boss_level++;
         }
-        m_Gauge.boss_threshold += 10240;
-        if (m_Gauge.boss_launcher == 255) {
+        m_Gauges.boss_threshold += 10240;
+        if (m_Gauges.boss_launcher == 255) {
             player->boss_attacks++;
         } else {
             player->boss_reversals++;
@@ -598,9 +581,9 @@ uint16_t Gauge_ReleaseCharge(
 void Gauge_ActivatePending(const uint8_t player)
 {
     ASSERT(player < 2);
-    m_Gauge.players[player].current = m_Gauge.players[player].next;
-    m_Gauge.players[player].warning = false;
-    m_Gauge.players[player].fresh_portrait = false;
+    m_Gauges.players[player].current = m_Gauges.players[player].next;
+    m_Gauges.players[player].warning = false;
+    m_Gauges.players[player].fresh_portrait = false;
 }
 
 void Gauge_Update(
@@ -614,10 +597,10 @@ void Gauge_Update(
         .bullet_speed = bullet_speed,
         .player = player,
     };
-    if (m_Gauge.players[player].current != 0) {
+    if (m_Gauges.players[player].current != 0) {
         M_Pattern(&update, BULLET_PELLET);
     }
-    if (m_Gauge.players[player].current != 0) {
+    if (m_Gauges.players[player].current != 0) {
         M_Pattern(&update, BULLET_STANDARD);
     }
 }
@@ -625,85 +608,43 @@ void Gauge_Update(
 EXTRA_PATTERN Gauge_GetExtraPattern(const uint8_t player)
 {
     ASSERT(player < 2);
-    const PATTERN *const pattern = &m_Gauge.players[player].pattern;
+    const PATTERN *const pattern = &m_Patterns[player];
     return (EXTRA_PATTERN) { pattern->count, pattern->reverse, pattern->type };
-}
-
-GAUGE_BOSS Gauge_GetBoss(const uint8_t player)
-{
-    ASSERT(player < 2);
-    return (GAUGE_BOSS) {
-        m_Gauge.boss_launcher,
-        m_Gauge.boss_level,
-        m_Gauge.players[player].current == GAUGE_BOSS_ATTACK,
-    };
 }
 
 void Gauge_LaunchBoss(const uint8_t player)
 {
-    ASSERT(player < 2 && m_Gauge.boss_launcher == 255);
-    m_Gauge.boss_launcher = player;
-    m_Gauge.players[player].current = GAUGE_IDLE;
+    ASSERT(player < 2 && m_Gauges.boss_launcher == 255);
+    m_Gauges.boss_launcher = player;
+    m_Gauges.players[player].current = GAUGE_IDLE;
 }
 
 void Gauge_DefeatBoss(const uint8_t player)
 {
     ASSERT(player < 2);
-    if (m_Gauge.players[player ^ 1].current != GAUGE_BOSS_ATTACK) {
-        m_Gauge.boss_threshold = 5120;
+    if (m_Gauges.players[player ^ 1].current != GAUGE_BOSS_ATTACK) {
+        m_Gauges.boss_threshold = 5120;
     }
-    if (m_Gauge.boss_level < 16) {
-        m_Gauge.boss_level++;
+    if (m_Gauges.boss_level < 16) {
+        m_Gauges.boss_level++;
     }
 }
 
 void Gauge_FinishBoss(void)
 {
-    m_Gauge.boss_launcher = 255;
+    m_Gauges.boss_launcher = 255;
 }
 
 void Gauge_FallBoss(void)
 {
-    m_Gauge.boss_launcher = 255;
-    m_Gauge.boss_threshold = 5120;
-}
-
-GAUGE_WARNING Gauge_GetWarning(const uint8_t player)
-{
-    ASSERT(player < 2);
-    const GAUGE_PLAYER *const p = &m_Gauge.players[player];
-    return (GAUGE_WARNING) {
-        .attack = (GAUGE_ATTACK)p->next,
-        .level = p->next == GAUGE_BOSS_ATTACK ? m_Gauge.boss_level : p->level,
-        .fresh = p->fresh_portrait,
-        .active = p->current != 0,
-    };
+    m_Gauges.boss_launcher = 255;
+    m_Gauges.boss_threshold = 5120;
 }
 
 bool Gauge_TakeWarningPortrait(const uint8_t player)
 {
     ASSERT(player < 2);
-    const bool fresh = m_Gauge.players[player].fresh_portrait;
-    m_Gauge.players[player].fresh_portrait = false;
+    const bool fresh = m_Gauges.players[player].fresh_portrait;
+    m_Gauges.players[player].fresh_portrait = false;
     return fresh;
-}
-
-GAUGE_LEVELS Gauge_GetLevels(void)
-{
-    return (GAUGE_LEVELS) {
-        { m_Gauge.players[0].level, m_Gauge.players[1].level },
-        m_Gauge.boss_level,
-    };
-}
-
-GAUGE_ATTACK_COUNTS Gauge_GetAttackCounts(const uint8_t player)
-{
-    ASSERT(player < 2);
-    const GAUGE_PLAYER *const state = &m_Gauge.players[player];
-    return (GAUGE_ATTACK_COUNTS) {
-        state->gauge_attacks,
-        state->boss_attacks,
-        state->boss_reversals,
-        state->boss_panics,
-    };
 }

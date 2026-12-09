@@ -6,13 +6,6 @@
 
 #include "core/gfx/types.h"
 
-// Reports who launched the Boss, at which level, and whether it is asked for.
-typedef struct {
-    uint8_t launcher;
-    uint8_t level;
-    bool requested;
-} GAUGE_BOSS;
-
 typedef enum {
     GAUGE_ATTACK_NONE = 0,
     GAUGE_ATTACK_PELLET = 1,
@@ -20,24 +13,33 @@ typedef enum {
     GAUGE_ATTACK_BOSS = 5,
 } GAUGE_ATTACK;
 
+// One player's gauge. current is zero while no attack runs and starts
+// at the GAUGE_ATTACK that runs; next is the GAUGE_ATTACK that the
+// warning announces. The counts are this round's.
 typedef struct {
-    GAUGE_ATTACK attack;
+    uint8_t current;
+    uint8_t next;
     uint8_t level;
-    bool fresh;
-    bool active;
-} GAUGE_WARNING;
+    bool warning;
+    bool fresh_portrait;
+    uint8_t boss_attacks;
+    uint8_t boss_reversals;
+    uint8_t boss_panics;
+    uint8_t gauge_attacks;
+    bool panic;
+} GAUGE_PLAYER;
 
+// Both gauges and the Boss they route. boss_launcher is 255 while no Boss
+// fights.
 typedef struct {
-    uint8_t players[2];
-    uint8_t boss;
-} GAUGE_LEVELS;
+    GAUGE_PLAYER players[2];
+    uint16_t boss_threshold;
+    uint8_t boss_launcher;
+    uint8_t boss_level;
+} GAUGES;
 
-typedef struct {
-    uint8_t gauge;
-    uint8_t boss;
-    uint8_t reversals;
-    uint8_t panics;
-} GAUGE_ATTACK_COUNTS;
+// The gauges, which only the Gauge_* verbs change.
+extern const GAUGES *const g_Gauges;
 
 // Resets both gauges for a new battle; character IDs are zero-based.
 void Gauge_Init(const uint8_t characters[2]);
@@ -70,8 +72,6 @@ EXTRA_PATTERN Gauge_GetExtraPattern(uint8_t player);
 // Reports an active Gauge attack in the destination field.
 bool Gauge_BlocksTransfer(uint8_t player);
 
-GAUGE_BOSS Gauge_GetBoss(uint8_t player);
-
 // Claims a new fight and consumes only its launch request.
 void Gauge_LaunchBoss(uint8_t player);
 
@@ -84,14 +84,5 @@ void Gauge_FinishBoss(void);
 // Clears the Boss launcher and restores the initial threshold after a fall.
 void Gauge_FallBoss(void);
 
-// Reports the latest warning and active pulse facts without consuming them.
-GAUGE_WARNING Gauge_GetWarning(uint8_t player);
-
 // Consumes a fresh portrait request at its actual draw, keeping warning busy.
 bool Gauge_TakeWarningPortrait(uint8_t player);
-
-// Supplies the static HUD's current Gauge and next-Boss levels.
-GAUGE_LEVELS Gauge_GetLevels(void);
-
-// Supplies the winner's round attack counts for result rewards.
-GAUGE_ATTACK_COUNTS Gauge_GetAttackCounts(uint8_t player);

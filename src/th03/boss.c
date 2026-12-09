@@ -253,12 +253,12 @@ void Boss_BeginRound(void)
 void Boss_Update(const uint8_t player, const BOSS_INPUT *const input)
 {
     ASSERT(player < 2);
-    const GAUGE_BOSS routing = Gauge_GetBoss(player);
-    const BOSS_TICK tick = { input, player, routing.level };
+    const GAUGES *const gauges = g_Gauges;
+    const BOSS_TICK tick = { input, player, gauges->boss_level };
     const BOSS_OPPONENT *const opponent =
         m_Opponents[m_Bosses.characters[player]];
-    if (routing.requested) {
-        if (routing.launcher == 255) {
+    if (gauges->players[player].current == GAUGE_ATTACK_BOSS) {
+        if (gauges->boss_launcher == 255) {
             m_Bosses.fight.state = m_Bosses.templates[player];
             m_Bosses.fight.state.count = 1 + (Random_RingU16() & 7);
             m_Bosses.fight.frame = 0;
@@ -274,7 +274,7 @@ void Boss_Update(const uint8_t player, const BOSS_INPUT *const input)
             m_Bosses.active[player] = false;
         }
     }
-    if (Gauge_GetBoss(player).launcher == player) {
+    if (gauges->boss_launcher == player) {
         opponent->update(&m_Bosses.fight, &tick);
     }
 }
@@ -290,7 +290,7 @@ void Boss_Draw(
     const PI_IMAGE *const frame, const BOSS_INPUT *const input)
 {
     ASSERT(player < 2);
-    if (Gauge_GetBoss(player).launcher != player) {
+    if (g_Gauges->boss_launcher != player) {
         return;
     }
     const BOSS_TICK tick = { .input = input, .player = player };

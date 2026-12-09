@@ -78,10 +78,10 @@ TEST(simultaneous_portraits_require_actual_draws_and_one_shared_flash)
     Gauge_ReleaseCharge(0, 2048, 4080);
     Gauge_ReleaseCharge(1, 3072, 4080);
     CHECK(!Hud_BeginWarningFlash(fixture.gaiji));
-    CHECK(Gauge_GetWarning(0).fresh);
+    CHECK(g_Gauges->players[0].fresh_portrait);
     M_Flash(&fixture);
-    CHECK(!Gauge_GetWarning(0).fresh);
-    CHECK(!Gauge_GetWarning(1).fresh);
+    CHECK(!g_Gauges->players[0].fresh_portrait);
+    CHECK(!g_Gauges->players[1].fresh_portrait);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 16], 3);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 303], 5);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 336], 6);
@@ -93,8 +93,8 @@ TEST(simultaneous_portraits_require_actual_draws_and_one_shared_flash)
     CHECK_EQ_INT(fake_Audio.calls[2].kind, FAKE_AUDIO_UPDATE_EFFECTS);
     CHECK_EQ_INT(g_Text->cells[11][44].rows[0], 80);
     CHECK_EQ_INT(g_Text->cells[11][4].rows[0], 80);
-    CHECK(!Gauge_GetWarning(0).active);
-    CHECK(!Gauge_GetWarning(1).active);
+    CHECK(g_Gauges->players[0].current == 0);
+    CHECK(g_Gauges->players[1].current == 0);
     Video_Clear();
     Hud_DrawWarnings(fixture.banks);
     CHECK_EQ_INT(g_Video->pages[0][16 * 640 + 16], 0);
@@ -117,7 +117,7 @@ TEST(
             const uint8_t x = p == 0 ? 44 : 4;
             for (uint8_t frame = 0; frame < 30; frame++) {
                 Hud_UpdateWarning(p, fixture.gaiji, fixture.palette);
-                CHECK(!Gauge_GetWarning(p).active);
+                CHECK(g_Gauges->players[p].current == 0);
                 CHECK_EQ_INT(
                     g_Text->cells[11][x].attribute,
                     (frame & 1) != 0 ? attributes[kind] : TEXT_BLACK);
@@ -134,7 +134,7 @@ TEST(
                         : fixture.palette[other].blue);
             }
             Hud_UpdateWarning(p, fixture.gaiji, fixture.palette);
-            CHECK(Gauge_GetWarning(p).active);
+            CHECK(g_Gauges->players[p].current != 0);
             CHECK_EQ_INT(g_Palette->colors[other][0], 4);
             CHECK_EQ_INT(
                 g_Palette->colors[other][1], fixture.palette[other].green);
@@ -175,7 +175,7 @@ TEST(a_new_request_interrupts_the_old_fade_until_another_portrait_is_drawn)
         Hud_UpdateWarning(0, fixture.gaiji, fixture.palette);
     }
     CHECK(memcmp(&before, &g_Text->cells[11][44], sizeof(before)) == 0);
-    CHECK(!Gauge_GetWarning(0).active);
+    CHECK(g_Gauges->players[0].current == 0);
     CHECK(!Hud_BeginWarningFlash(fixture.gaiji));
     Hud_DrawWarnings(fixture.banks);
     Gauge_ReleaseCharge(0, 3072, 4080);

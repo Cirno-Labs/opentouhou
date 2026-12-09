@@ -103,8 +103,8 @@ TEST(all_nine_launches_consume_the_request_and_publish_the_opponents_target)
             CHECK(Boss_GetTarget(0) == nullptr && Boss_GetTarget(1) == nullptr);
             M_Request(p);
             M_Update(p);
-            CHECK_EQ_INT(Gauge_GetBoss(p).launcher, p);
-            CHECK(!Gauge_GetBoss(p).requested);
+            CHECK_EQ_INT(g_Gauges->boss_launcher, p);
+            CHECK(g_Gauges->players[p].current != GAUGE_ATTACK_BOSS);
             CHECK(Boss_GetTarget(p) == nullptr);
             const MATH16_VECTOR *const target = Boss_GetTarget(p ^ 1);
             CHECK(target != nullptr);
@@ -129,16 +129,16 @@ TEST(reversal_hides_the_target_and_keeps_the_request_until_drawn_completion)
     M_Request(1);
     M_Update(1);
     CHECK(Boss_GetTarget(1) == nullptr);
-    CHECK_EQ_INT(Gauge_GetBoss(1).launcher, 0);
-    CHECK(Gauge_GetBoss(1).requested);
+    CHECK_EQ_INT(g_Gauges->boss_launcher, 0);
+    CHECK(g_Gauges->players[1].current == GAUGE_ATTACK_BOSS);
     for (size_t i = 0; i < 25; i++) {
         M_Update(0);
         M_Draw(0);
-        CHECK_EQ_INT(Gauge_GetBoss(1).launcher, i < 24 ? 0 : 255);
+        CHECK_EQ_INT(g_Gauges->boss_launcher, i < 24 ? 0 : 255);
     }
     M_Update(1);
-    CHECK_EQ_INT(Gauge_GetBoss(1).launcher, 1);
-    CHECK(!Gauge_GetBoss(1).requested);
+    CHECK_EQ_INT(g_Gauges->boss_launcher, 1);
+    CHECK(g_Gauges->players[1].current != GAUGE_ATTACK_BOSS);
     CHECK(Boss_GetTarget(0) != nullptr);
     Arena_Free(&arena);
 }
@@ -160,7 +160,7 @@ TEST(round_retry_clears_visibility_without_starting_a_new_fight)
     CHECK_EQ_INT(g_Random->cursor, cursor);
     CHECK_EQ_INT(
         FakeAudio_Count(FAKE_AUDIO_PLAY_EFFECT, FAKE_AUDIO_ANY), sounds);
-    CHECK_EQ_INT(Gauge_GetBoss(0).launcher, 255);
+    CHECK_EQ_INT(g_Gauges->boss_launcher, 255);
 }
 
 static void M_Defeat(const uint8_t player)
@@ -192,13 +192,13 @@ TEST(all_nine_bosses_take_real_shot_damage_and_release_ownership_only_on_draw)
         for (uint8_t p = 0; p < 2; p++) {
             M_Begin(c);
             M_Defeat(p);
-            CHECK_EQ_INT(Gauge_GetBoss(p).level, 3);
+            CHECK_EQ_INT(g_Gauges->boss_level, 3);
             for (size_t i = 0; i < 25; i++) {
                 M_Update(p);
             }
-            CHECK_EQ_INT(Gauge_GetBoss(p).launcher, p);
+            CHECK_EQ_INT(g_Gauges->boss_launcher, p);
             M_Draw(p);
-            CHECK_EQ_INT(Gauge_GetBoss(p).launcher, 255);
+            CHECK_EQ_INT(g_Gauges->boss_launcher, 255);
             Score_Commit(p ^ 1);
             CHECK(memcmp(g_Session->scores[p ^ 1], (uint8_t[8]) {}, 8) != 0);
             const SESSION awarded = *g_Session;
@@ -221,11 +221,11 @@ TEST(all_nine_finish_their_patterns_and_fall_without_an_explosion_reward)
         M_Begin(c);
         M_Request(0);
         for (size_t i = 0;
-             i < 4000 && (i == 0 || Gauge_GetBoss(0).launcher != 255); i++) {
+             i < 4000 && (i == 0 || g_Gauges->boss_launcher != 255); i++) {
             M_Update(0);
             M_Draw(0);
         }
-        CHECK_EQ_INT(Gauge_GetBoss(0).launcher, 255);
+        CHECK_EQ_INT(g_Gauges->boss_launcher, 255);
         CHECK(Boss_GetTarget(1) == nullptr);
         Score_Commit(1);
         CHECK(memcmp(g_Session->scores[1], (uint8_t[8]) {}, 8) == 0);
