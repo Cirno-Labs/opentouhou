@@ -31,6 +31,13 @@ typedef struct {
     int32_t frames;
 } M_SELECT;
 
+// Runs one menu of the select. Unlike th07's, it has no begin or end hook:
+// the original opens each menu from the one it leaves.
+typedef struct {
+    // Moves the cursor and takes the choice each frame.
+    CHAIN_STATUS (*update)(M_SELECT *select);
+} M_MENU_STRATEGY;
+
 static M_SELECT m_Select;
 
 static int32_t M_Shot(void)
@@ -91,7 +98,7 @@ static void M_OpenDifficulty(M_SELECT *const select)
     }
 }
 
-static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
+static CHAIN_STATUS M_DifficultyUpdate(M_SELECT *const select)
 {
     ANM_VM *const extra = Menu_GetSprite(0x55);
     if (g_Session->run.difficulty < DIFFICULTY_EXTRA) {
@@ -168,10 +175,10 @@ static void M_ShowCharacters(
     }
 }
 
-static void M_UpdateCharacter(M_SELECT *const select)
+static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
 {
     if (select->frames < 30) {
-        return;
+        return CHAIN_CONTINUE;
     }
     // Left moves the cursor forward and right moves it back. A locked
     // character on the left skips the check of right in that calc.
@@ -200,10 +207,10 @@ static void M_UpdateCharacter(M_SELECT *const select)
         select->frames = 0;
         M_OpenDifficulty(select);
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
-        return;
+        return CHAIN_CONTINUE;
     }
     if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        return;
+        return CHAIN_CONTINUE;
     }
     select->state = M_STATE_SHOT;
     select->frames = 0;
@@ -220,6 +227,7 @@ static void M_UpdateCharacter(M_SELECT *const select)
         select->cursor = 1 - g_Session->run.shot_type;
     }
     Sound_PlayEffect(SOUND_EFFECT_OK);
+    return CHAIN_CONTINUE;
 }
 
 // Starts a game from the selects and leaves the title. The Extra stage and
@@ -250,7 +258,7 @@ static void M_BackToSelects(const int16_t interrupt)
     M_ClearOtherPair(0x5c, g_Session->run.character);
 }
 
-static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
+static CHAIN_STATUS M_ShotUpdate(M_SELECT *const select)
 {
     Menu_MoveCursor(&select->cursor, 2);
     if (g_Session->run.difficulty == DIFFICULTY_EXTRA
@@ -307,7 +315,7 @@ static CHAIN_STATUS M_UpdateShot(M_SELECT *const select)
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_UpdatePracticeStage(M_SELECT *const select)
+static CHAIN_STATUS M_PracticeStageUpdate(M_SELECT *const select)
 {
     Menu_MoveCursor(&select->cursor, M_PracticeStages());
     if (select->frames < 30) {
@@ -351,24 +359,33 @@ static void M_DrawPracticeScores(const M_SELECT *const select)
     Ascii_SetColor(COLOR_WHITE);
 }
 
+static const M_MENU_STRATEGY m_Difficulty = {
+    .update = M_DifficultyUpdate,
+};
+
+static const M_MENU_STRATEGY m_Character = {
+    .update = M_CharacterUpdate,
+};
+
+static const M_MENU_STRATEGY m_Shot = {
+    .update = M_ShotUpdate,
+};
+
+static const M_MENU_STRATEGY m_PracticeStage = {
+    .update = M_PracticeStageUpdate,
+};
+
+static const M_MENU_STRATEGY *const m_Menus[] = {
+    [M_STATE_DIFFICULTY] = &m_Difficulty,
+    [M_STATE_CHARACTER] = &m_Character,
+    [M_STATE_SHOT] = &m_Shot,
+    [M_STATE_PRACTICE_STAGE] = &m_PracticeStage,
+};
+
 static CHAIN_STATUS M_Update(void)
 {
     M_SELECT *const select = &m_Select;
-    CHAIN_STATUS status = CHAIN_CONTINUE;
-    switch (select->state) {
-    case M_STATE_DIFFICULTY:
-        status = M_UpdateDifficulty(select);
-        break;
-    case M_STATE_CHARACTER:
-        M_UpdateCharacter(select);
-        break;
-    case M_STATE_SHOT:
-        status = M_UpdateShot(select);
-        break;
-    case M_STATE_PRACTICE_STAGE:
-        status = M_UpdatePracticeStage(select);
-        break;
-    }
+    const CHAIN_STATUS status = m_Menus[select->state]->update(select);
     select->frames++;
     return status;
 }
