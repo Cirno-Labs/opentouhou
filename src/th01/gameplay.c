@@ -420,7 +420,7 @@ static void M_StartFrames(void)
     m_Gameplay.wait_for_shot = false;
     Input_Consume(INPUT_PRESS_SHOT);
     Random_Seed(g_Session->frame_rand);
-    Input_OpenBombWindow();
+    Input_ResetBombWindow();
     Stage_StartFrames();
     m_LifePhase = GP_LIFE_FRAME_BEGIN;
 }

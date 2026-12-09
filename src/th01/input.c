@@ -263,7 +263,7 @@ void Input_DisableBomb(const int16_t frames)
     m_Input.bomb_frame = frames;
 }
 
-void Input_OpenBombWindow(void)
+void Input_ResetBombWindow(void)
 {
     m_Input.bomb_frame = INPUT_BOMB_WINDOW;
 }
