@@ -25,4 +25,4 @@ void PmdChip_Write(PMD_CHIP *chip, uint16_t reg, uint8_t value);
 void PmdChip_ReloadTimerB(PMD_CHIP *chip, uint64_t time);
 
 // Updates the shared noise cache before writing percussion registers.
-void PmdChip_PercussionWrite(PMD_CHIP *chip, uint8_t reg, uint8_t value);
+void PmdChip_WritePercussion(PMD_CHIP *chip, uint8_t reg, uint8_t value);

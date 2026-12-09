@@ -15,7 +15,7 @@ static RESULT M_Pitch(
     const bool keep_rest)
 {
     if (!ssg) {
-        return PmdPitch_Note(pitch, note, keep_rest);
+        return PmdPitch_SetNote(pitch, note, keep_rest);
     }
     if ((note & 15) == 15) {
         pitch->note = 255;
@@ -81,7 +81,7 @@ static uint8_t M_Gate(
     return gate;
 }
 
-RESULT PmdPart_Note(
+RESULT PmdPart_PlayNote(
     PMD_PART *const part, PMD_CONTROL *const control, const bool ssg,
     const uint8_t raw_note, const uint8_t duration, const bool slur,
     const bool glide, const uint8_t target_note, const uint8_t timer_delta)
@@ -132,12 +132,12 @@ uint8_t PmdPart_Advance(
         }
     }
     if ((changed & 8) != 0) {
-        PmdPitch_GlideStep(&part->pitch);
+        PmdPitch_StepGlide(&part->pitch);
     }
     return changed;
 }
 
-bool PmdPart_Command(
+bool PmdPart_RunCommand(
     PMD_PART *const part, PMD_CONTROL *const control, const bool ssg,
     const uint8_t opcode, const uint8_t *const p)
 {
@@ -249,7 +249,7 @@ bool PmdPart_Command(
     return true;
 }
 
-bool PmdPart_KeyOffDue(PMD_PART *const part, const uint8_t remaining)
+bool PmdPart_IsKeyOffDue(PMD_PART *const part, const uint8_t remaining)
 {
     if ((part->note.key_flags & 3) != 0 || remaining > part->note.gate) {
         return false;

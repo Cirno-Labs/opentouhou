@@ -51,7 +51,7 @@ void PmdChip_ReloadTimerB(PMD_CHIP *const chip, const uint64_t time)
     chip->next_b = time + M_PeriodB(chip);
 }
 
-void PmdChip_PercussionWrite(
+void PmdChip_WritePercussion(
     PMD_CHIP *const chip, const uint8_t reg, const uint8_t value)
 {
     if (reg == 6) {

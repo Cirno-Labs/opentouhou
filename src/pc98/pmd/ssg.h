@@ -27,13 +27,13 @@ void PmdSsg_Begin(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t remaining);
 void PmdSsg_Advance(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t timer_delta);
-RESULT PmdSsg_Note(
+RESULT PmdSsg_PlayNote(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
     bool slur, bool next_tie, uint8_t timer_delta);
 RESULT PmdSsg_Glide(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t note, uint8_t target,
     uint8_t duration, bool slur, bool next_tie, uint8_t timer_delta);
 void PmdSsg_End(MUSIC_SSG *ssg, uint8_t part);
-void PmdSsg_Command(
+void PmdSsg_RunCommand(
     MUSIC_SSG *ssg, uint8_t part, uint8_t mask, uint8_t opcode,
     const uint8_t *parameters);

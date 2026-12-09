@@ -10,7 +10,7 @@ void MdrvChip_Write(MDRV *mdrv, uint16_t reg, uint8_t value);
 
 // Writes a register for a track in its channel's bank. Unless raw is set,
 // skips a suppressed track and keeps the SSG mixer's port bits.
-void MdrvChip_Output(
+void MdrvChip_WriteTrack(
     MDRV *mdrv, const MDRV_TRACK_STATE *track, uint8_t reg, uint8_t value,
     bool raw);
 

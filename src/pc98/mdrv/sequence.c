@@ -259,7 +259,7 @@ static void M_Command(
         MdrvVoice_SetVolume(mdrv, track, opcode, params);
         break;
     case 0xee:
-        MdrvChip_Output(mdrv, track, params[0], params[1], true);
+        MdrvChip_WriteTrack(mdrv, track, params[0], params[1], true);
         break;
     case 0xef:
         MdrvVoice_SetDelayNoise(mdrv, track, params[0]);

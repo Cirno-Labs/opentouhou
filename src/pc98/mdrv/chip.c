@@ -9,7 +9,7 @@ void MdrvChip_Write(MDRV *const mdrv, const uint16_t reg, const uint8_t value)
     Opna_Write(mdrv->chip, reg, value);
 }
 
-void MdrvChip_Output(
+void MdrvChip_WriteTrack(
     MDRV *const mdrv, const MDRV_TRACK_STATE *const track, const uint8_t reg,
     const uint8_t value, const bool raw)
 {

@@ -29,7 +29,8 @@ uint8_t PmdPitch_Transpose(uint8_t note, int8_t transpose, int8_t master);
 // A low nibble F sets note to FF and keeps frequency only when requested.
 // Rejects semitones C..E without changing state. Retains glide fields;
 // clearing glide on a new pitched note belongs to the controller.
-RESULT PmdPitch_Note(PMD_PITCH *pitch, uint8_t note, bool keep_rest_frequency);
+RESULT PmdPitch_SetNote(
+    PMD_PITCH *pitch, uint8_t note, bool keep_rest_frequency);
 
 // Sets a glide's signed quotient and remainder toward target_frequency
 // over duration steps. Uses encoded block/F-number values; retains the
@@ -40,9 +41,9 @@ RESULT PmdPitch_StartGlide(
 
 // Adds the quotient with word wrap, then moves a nonzero remainder one
 // unit toward zero and adds that signed unit to the offset.
-void PmdPitch_GlideStep(PMD_PITCH *pitch);
+void PmdPitch_StepGlide(PMD_PITCH *pitch);
 
-uint16_t PmdPitch_Frequency(
+uint16_t PmdPitch_GetFrequency(
     const PMD_PITCH *pitch, int16_t detune,
     const PMD_FM_MODULATION modulation[2]);
 

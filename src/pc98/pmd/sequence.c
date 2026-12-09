@@ -184,7 +184,7 @@ static void M_VoiceCommand(
             || (opcode == 0xc0
                 && (parameters[0] == 249 || parameters[0] == 248)))) {
         M_LatchVoiceError(
-            pmd, PmdRhythm_Command(&pmd->rhythm, opcode, parameters));
+            pmd, PmdRhythm_RunCommand(&pmd->rhythm, opcode, parameters));
         return;
     }
     const bool ssg = index >= 6 && index <= 8;
@@ -198,7 +198,7 @@ static void M_VoiceCommand(
                 parameters[2], slur, M_NextTie(sequence, part),
                 pmd->timer_delta);
         } else {
-            result = PmdFm_Command(
+            result = PmdFm_RunCommand(
                 &pmd->fm, index, part->mask, sequence->song, opcode,
                 parameters);
         }
@@ -210,7 +210,7 @@ static void M_VoiceCommand(
                 parameters[2], slur, M_NextTie(sequence, part),
                 pmd->timer_delta);
         } else {
-            PmdSsg_Command(&pmd->ssg, index, part->mask, opcode, parameters);
+            PmdSsg_RunCommand(&pmd->ssg, index, part->mask, opcode, parameters);
         }
     }
     M_LatchVoiceError(pmd, result);
@@ -228,10 +228,10 @@ static void M_Note(
     M_LatchVoiceError(
         pmd,
         index >= 6 && index <= 8
-            ? PmdSsg_Note(
+            ? PmdSsg_PlayNote(
                   &pmd->ssg, index, part->mask, note, duration, slur, next_tie,
                   pmd->timer_delta)
-            : PmdFm_Note(
+            : PmdFm_PlayNote(
                   &pmd->fm, index, part->mask, note, duration, slur, next_tie,
                   pmd->timer_delta));
 }

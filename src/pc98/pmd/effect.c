@@ -56,7 +56,7 @@ static void M_Volume(PMD_EFFECT_PLAYER *const player)
 {
     PMD_FM_MODULATION modulation[2];
     M_Modulation(&player->channel, true, modulation);
-    PmdRegisters_Volume(
+    PmdRegisters_WriteVolume(
         &player->channel.fm, player->channel.volume, modulation, player->chip);
 }
 
@@ -81,7 +81,7 @@ static RESULT M_Program(PMD_EFFECT_PLAYER *const player, const uint8_t id)
     const uint8_t *const parameters = PmdData_FindEffectInstrument(&bank, id);
     FAIL_IF(parameters == nullptr, "Missing EFC instrument %u", id);
     player->channel.program = id;
-    PmdRegisters_Program(&player->channel.fm, parameters, player->chip);
+    PmdRegisters_WriteProgram(&player->channel.fm, parameters, player->chip);
     for (size_t i = 0; i < 2; i++) {
         if ((player->channel.volume_masks[i] & 0x0f) == 0) {
             player->channel.volume_masks[i] = player->channel.fm.carriers;
@@ -96,7 +96,7 @@ static RESULT M_Note(
 {
     PMD_PART *const channel = &player->channel;
     const bool glide = opcode == 0xda;
-    MUST(PmdPart_Note(
+    MUST(PmdPart_PlayNote(
         channel, &player->control, false, glide ? parameters[0] : opcode,
         glide ? parameters[2] : parameters[0], slur, glide, parameters[1],
         player->timer_delta));
@@ -117,7 +117,7 @@ static RESULT M_Command(
     PMD_EFFECT_PLAYER *const player, const uint8_t opcode,
     const uint8_t *const parameters, const bool slur)
 {
-    if (PmdPart_Command(
+    if (PmdPart_RunCommand(
             &player->channel, &player->control, false, opcode, parameters)) {
         return OK;
     }
@@ -173,7 +173,7 @@ static RESULT M_Dispatch(PMD_EFFECT_PLAYER *const player)
         FAIL_IF(offset >= player->work_size, "EFC stream exceeds record");
         const uint8_t opcode = player->work[offset];
         if (opcode == 0x80) {
-            MUST(PmdPitch_Note(&player->channel.pitch, 0x0f, true));
+            MUST(PmdPitch_SetNote(&player->channel.pitch, 0x0f, true));
             if (!player->repeat) {
                 player->ended = true;
                 return OK;
@@ -335,7 +335,7 @@ RESULT PmdEffect_Step(
     player->timer_delta = timer_delta;
     player->channel.new_note = false;
     const uint8_t remaining = (uint8_t)(player->remaining - 1);
-    if (PmdPart_KeyOffDue(&player->channel, remaining)
+    if (PmdPart_IsKeyOffDue(&player->channel, remaining)
         && player->channel.pitch.note != 0xff) {
         PmdRegisters_KeyOff(&player->channel.fm, player->chip);
     }

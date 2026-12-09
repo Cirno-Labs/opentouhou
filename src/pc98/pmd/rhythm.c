@@ -56,7 +56,7 @@ void PmdRhythm_Reset(PMD_RHYTHM *const rhythm)
     M_RhythmVolume(rhythm);
 }
 
-RESULT PmdRhythm_Command(
+RESULT PmdRhythm_RunCommand(
     PMD_RHYTHM *const rhythm, const uint8_t opcode, const uint8_t *const p)
 {
     unsigned voice;

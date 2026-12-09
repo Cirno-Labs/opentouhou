@@ -70,7 +70,7 @@ uint8_t PmdPitch_Transpose(
     return (uint8_t)(M_RotateOctave(octave) | semitone);
 }
 
-RESULT PmdPitch_Note(
+RESULT PmdPitch_SetNote(
     PMD_PITCH *const pitch, const uint8_t note, const bool keep_rest_frequency)
 {
     const uint8_t semitone = note & 0x0f;
@@ -102,7 +102,7 @@ RESULT PmdPitch_StartGlide(
     return OK;
 }
 
-void PmdPitch_GlideStep(PMD_PITCH *const pitch)
+void PmdPitch_StepGlide(PMD_PITCH *const pitch)
 {
     pitch->glide = (uint16_t)(pitch->glide + (uint16_t)pitch->glide_step);
     if (pitch->glide_remainder > 0) {
@@ -114,7 +114,7 @@ void PmdPitch_GlideStep(PMD_PITCH *const pitch)
     }
 }
 
-uint16_t PmdPitch_Frequency(
+uint16_t PmdPitch_GetFrequency(
     const PMD_PITCH *const pitch, const int16_t detune,
     const PMD_FM_MODULATION modulation[2])
 {
@@ -142,7 +142,7 @@ void PmdPitch_Render(
     if (pitch->frequency == 0) {
         return;
     }
-    const uint16_t encoded = PmdPitch_Frequency(pitch, detune, modulation);
+    const uint16_t encoded = PmdPitch_GetFrequency(pitch, detune, modulation);
     const uint16_t bank = channel >= 3 ? 0x100 : 0;
     PmdChip_Write(
         chip, (uint16_t)(bank + 0xa4 + channel % 3), (uint8_t)(encoded >> 8));
