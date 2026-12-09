@@ -259,16 +259,23 @@ TEST(a_scene_of_another_original_program_restarts_its_clock_and_input)
     NullHost_CloseFiles();
 }
 
-// The skip stays set for the rest of the process, which only
-// fake_Scene.first shows.
-TEST(a_skipped_logo_starts_the_program_at_the_opening)
+static void M_ShowLogo(void *const arg, void *const data)
+{
+    SESSION *const session = data;
+    session->logo_shown = true;
+}
+
+TEST(a_shown_logo_starts_the_program_at_the_opening)
 {
     FakeHost_Reset();
-    Program_SkipLogo();
+    Hook_Clear();
+    CHECK(Result_Ignore(
+        Hook_Subscribe(PROGRAM_EVENT_START, M_ShowLogo, nullptr)));
     CHECK(Result_Ignore(M_InitReference()));
     const INPUT_SAMPLE samples[2] = {};
     CHECK(g_GameDesc.tick(samples));
     CHECK_EQ_INT(fake_Scene.first, SCENE_OPENING);
     g_GameDesc.shutdown();
+    Hook_Clear();
     NullHost_CloseFiles();
 }

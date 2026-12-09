@@ -16,11 +16,6 @@ static PROGRAM_KIND m_Kind;
 
 const PROGRAM_KIND *const g_ProgramKind = &m_Kind;
 
-void Program_SkipLogo(void)
-{
-    Fake_Called("Program_SkipLogo");
-}
-
 static void M_RequestSaveSettings(void)
 {
     Fake_Called("Host_RequestSaveSettings");
