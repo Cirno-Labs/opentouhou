@@ -19,6 +19,8 @@ typedef struct {
     bool cancel;
     bool memory_enter;
     bool memory_leave;
+    uint64_t frame_microseconds;
+    uint64_t origin_microseconds;
 } INPUT_SAMPLE;
 
 extern const INPUT_SCHEMA g_InputSchema;

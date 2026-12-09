@@ -55,9 +55,11 @@ RESULT Audio_InitDriver(
 // Releases the live output and drops the driver, before Audio_Shutdown.
 void Audio_ShutdownDriver(void);
 
-// Advances the driver by 800 samples, once per host tick, and submits
-// them through a 20 Hz DC blocker per group and channel, unclipped.
-void Audio_Advance(void);
+// Advances the driver to elapsed nanoseconds from the sampled host origin
+// at 48000 Hz and submits the new samples through a 20 Hz DC blocker per
+// group and channel, unclipped. Accepts repeated times; rejects
+// decreasing times.
+RESULT Audio_Advance(uint64_t elapsed_nanoseconds);
 
 // Selects the song that Audio_StartSong and Audio_ForceStartSong play.
 void Audio_LoadSong(MUSIC_ID song);
