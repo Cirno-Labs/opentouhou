@@ -62,9 +62,9 @@ void Progress_KeepPracticeScore(
 void Progress_AddSpellCardAttempt(
     int32_t index, const char *name, int32_t bonus);
 
-// Counts a capture of spell card index by shot_type, outside replays, and
-// puts shot_type first in its history.
-void Progress_AddSpellCardCapture(int32_t index, int32_t shot_type);
+// Counts a capture of spell card index by the session's shot, outside
+// replays, and puts the shot first in its history.
+void Progress_AddSpellCardCapture(int32_t index);
 
 // Returns whether shot opens the Extra stage: a clear of Normal, Hard or
 // Lunatic without continues. A clear of Easy and a clear with continues do

@@ -96,7 +96,7 @@ TEST(attempts_stop_at_9999_but_captures_do_not)
     const SPELL_CARD_HISTORY *const loaded = &g_Progress->spell_cards[6];
     Progress_AddSpellCardAttempt(6, "X", 1);
     CHECK_EQ_INT(loaded->attempts, 9999);
-    Progress_AddSpellCardCapture(6, 2);
+    Progress_AddSpellCardCapture(6);
     CHECK_EQ_INT(loaded->captures, 10000);
     Saves_Free();
 }
@@ -106,7 +106,9 @@ TEST(capture_puts_the_shot_first_in_the_history)
     const SPELL_CARD_HISTORY card = { .history = { 1, 2, 3, 0, 1 } };
     M_LoadCard(7, &card);
     const SPELL_CARD_HISTORY *const loaded = &g_Progress->spell_cards[7];
-    Progress_AddSpellCardCapture(7, 3);
+    Session_SetCharacter(1);
+    Session_SetShotType(1);
+    Progress_AddSpellCardCapture(7);
     CHECK_EQ_INT(loaded->history[0], 3);
     CHECK_EQ_INT(loaded->history[1], 1);
     CHECK_EQ_INT(loaded->history[2], 2);
@@ -122,7 +124,7 @@ TEST(replays_count_no_spell_cards)
     M_LoadCard(8, &card);
     Session_SetReplay(true);
     Progress_AddSpellCardAttempt(8, "X", 1);
-    Progress_AddSpellCardCapture(8, 1);
+    Progress_AddSpellCardCapture(8);
     CHECK_EQ_INT(g_Progress->spell_cards[8].attempts, 2);
     CHECK_EQ_INT(g_Progress->spell_cards[8].captures, 0);
     Saves_Free();
