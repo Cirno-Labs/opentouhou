@@ -63,9 +63,7 @@ ECL_STEP EnemyEcl_EndSpellCard(
                     + g_EnemyPool->spell_card.bonus * g_Gui->boss.seconds / 10;
                 Gui_ShowSpellCardBonus(bonus);
                 Session_AddScore(bonus);
-                Progress_AddSpellCardCapture(
-                    g_EnemyPool->spell_card.index,
-                    g_Session->run.character * 2 + g_Session->run.shot_type);
+                Progress_AddSpellCardCapture(g_EnemyPool->spell_card.index);
                 Session_AddSpellCardCapture();
             }
         }

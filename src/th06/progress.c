@@ -190,7 +190,7 @@ void Progress_AddSpellCardAttempt(
     }
 }
 
-void Progress_AddSpellCardCapture(const int32_t index, const int32_t shot_type)
+void Progress_AddSpellCardCapture(const int32_t index)
 {
     if (g_Session->run.in_replay) {
         return;
@@ -200,7 +200,8 @@ void Progress_AddSpellCardCapture(const int32_t index, const int32_t shot_type)
     for (int32_t i = 4; i > 0; i--) {
         card->history[i] = card->history[i - 1];
     }
-    card->history[0] = (uint8_t)shot_type;
+    card->history[0] =
+        (uint8_t)(g_Session->run.character * 2 + g_Session->run.shot_type);
 }
 
 bool Progress_IsExtraUnlocked(const int32_t shot)
