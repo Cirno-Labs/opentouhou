@@ -456,19 +456,20 @@ static void M_Setup(const void *const data, const BOSS_CONTEXT *const ctx)
     ParticlePool_Init();
 }
 
-static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
+static BOSS_RESULT M_Update(
+    const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const PTN *const miko = ctx->miko;
     if (m_Singyoku.pending == SINGYOKU_FINISHED) {
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_Singyoku.pending == SINGYOKU_ENTRANCE
         || m_Singyoku.pending == SINGYOKU_ENTRANCE_DELAY) {
-        return M_Entrance();
+        return M_Entrance() ? BOSS_RUNNING : BOSS_WAIT;
     }
     if (m_Singyoku.pending == SINGYOKU_DEFEAT
         || m_Singyoku.pending == SINGYOKU_ROUTE) {
-        return M_Death(miko);
+        return M_Death(miko) ? BOSS_RUNNING : BOSS_WAIT;
     }
     if (m_Singyoku.status.phase == SINGYOKU_PHASE_START) {
         m_Singyoku.sphere.left = 272;
@@ -479,7 +480,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         m_Singyoku.rotation_interval = 18;
         m_Singyoku.status.frame = 0;
         m_Singyoku.pending = SINGYOKU_ENTRANCE;
-        return M_Entrance();
+        return M_Entrance() ? BOSS_RUNNING : BOSS_WAIT;
     }
     if (m_Singyoku.status.phase == SINGYOKU_PHASE_SPHERE
         || m_Singyoku.status.phase == SINGYOKU_PHASE_TRANSFORMS) {
@@ -556,9 +557,9 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         PelletPool_EraseAndResetMoving();
         BossDefeat_Begin(&m_Singyoku.defeat, BOSS_DEFEAT_SINGYOKU);
         m_Singyoku.pending = SINGYOKU_DEFEAT;
-        return M_Death(miko);
+        return M_Death(miko) ? BOSS_RUNNING : BOSS_WAIT;
     }
-    return true;
+    return BOSS_RUNNING;
 }
 
 static const PI_IMAGE *M_StageBackground(const void *const data)

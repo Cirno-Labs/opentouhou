@@ -33,6 +33,19 @@ typedef struct {
     int8_t phase;
 } BOSS_STATE;
 
+// What a battle call did. WAIT suspends the owning world until the next
+// call; the other values ran the call, and the fight's end ones are for the
+// caller to apply to the stage.
+typedef enum {
+    BOSS_WAIT,
+    BOSS_RUNNING,
+    // A regular defeat: the stage is cleared, and the player is marked hit
+    // to leave it.
+    BOSS_DEFEATED,
+    // The final boss is beaten and the game is cleared.
+    BOSS_GAME_CLEARED,
+} BOSS_RESULT;
+
 // The world state a boss borrows for one call.
 typedef struct {
     const PTN *miko;
@@ -53,8 +66,7 @@ typedef struct {
     bool (*resume_setup)(const void *assets, const BOSS_CONTEXT *ctx);
     void (*begin_entrance)(const void *assets);
     bool (*resume_entrance)(const void *assets, const BOSS_CONTEXT *ctx);
-    // Runs one battle call; false suspends the owning world.
-    bool (*update)(const void *assets, const BOSS_CONTEXT *ctx);
+    BOSS_RESULT (*update)(const void *assets, const BOSS_CONTEXT *ctx);
     // The stage background, or nullptr for the stage group's.
     const PI_IMAGE *(*background)(const void *assets);
     // Runs when the stage objects have entered.
@@ -257,9 +269,8 @@ RESULT BossDefeat_CheckSprites(const PTN *miko);
 // Keep the bound storage alive and the bindings unchanged until completion.
 void BossDefeat_Begin(BOSS_DEFEAT *defeat, BOSS_DEFEAT_KIND kind);
 
-// Resumes the defeat sequence; returns true when done. Regular completion
-// sets stage_cleared and player.is_hit; SinGyoku leaves them to the caller,
-// which sets them after the route chooser's scene starts.
+// Resumes the defeat sequence; returns true when done. The caller reports a
+// regular defeat; SinGyoku's leaves the stage clear to the route chooser.
 bool BossDefeat_Resume(
     BOSS_DEFEAT *defeat, const COLORS *post_defeat, const PTN *miko,
     const int16_t *origin_top);

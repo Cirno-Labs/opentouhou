@@ -381,7 +381,25 @@ static void M_DefaultActors(void)
 static bool M_BossTick(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     const BOSS_OPPONENT *const boss = M_Boss();
-    return boss == nullptr || M_BossCall(boss->update, raw, host_tick);
+    if (boss == nullptr) {
+        return true;
+    }
+    const BOSS_CONTEXT ctx = M_BossContext(raw, host_tick);
+    const BOSS_RESULT result = boss->update(M_BossAssets(), &ctx);
+    switch (result) {
+    case BOSS_WAIT:
+        return false;
+    case BOSS_RUNNING:
+        break;
+    case BOSS_DEFEATED:
+        Stage_Clear();
+        Player_Hit();
+        break;
+    case BOSS_GAME_CLEARED:
+        Stage_FinishGame();
+        break;
+    }
+    return true;
 }
 
 static void M_LifeBegin(const INPUT_SAMPLE *const raw, const uint64_t host_tick)

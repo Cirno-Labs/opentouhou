@@ -9,7 +9,6 @@
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shot_pool.h"
-#include "th01/stage.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -21,6 +20,7 @@
 
 static BOSS_STATE *m_Selected;
 static const BOSS_STATE *m_Boss;
+
 const BOSS_STATE *const *const g_Boss = &m_Boss;
 
 void Boss_Init(void)
@@ -719,10 +719,6 @@ bool BossDefeat_Resume(
             if (defeat->frame % (defeat->kind == BOSS_DEFEAT_SINGYOKU ? 15 : 5)
                     == 0
                 && M_Whitein(post_defeat)) {
-                if (defeat->kind == BOSS_DEFEAT_REGULAR) {
-                    Stage_Clear();
-                    Player_Hit();
-                }
                 defeat->phase = BOSS_DEFEAT_DONE;
                 return true;
             }

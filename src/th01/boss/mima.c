@@ -868,28 +868,30 @@ static bool M_Entrance(const MIMA_ASSETS *const assets, const PTN *const miko)
     }
 }
 
-static bool M_Death(const MIMA_ASSETS *const assets, const PTN *const miko)
+static BOSS_RESULT M_Death(
+    const MIMA_ASSETS *const assets, const PTN *const miko)
 {
     if (!BossDefeat_Resume(
             &m_Mima.defeat, &m_Mima.post_defeat, miko, &g_Orb->top)) {
-        return false;
+        return BOSS_WAIT;
     }
     StageObjects_ActivateGroup(&assets->next_group);
     m_Mima.defeating = false;
     m_Mima.finished = true;
-    return true;
+    return BOSS_DEFEATED;
 }
 
-static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
+static BOSS_RESULT M_Update(
+    const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const MIMA_ASSETS *const assets = data;
     const PTN *const miko = ctx->miko;
     ASSERT(!m_Mima.setup_active);
     if (m_Mima.finished) {
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_Mima.entrance_active) {
-        return M_Entrance(assets, miko);
+        return M_Entrance(assets, miko) ? BOSS_RUNNING : BOSS_WAIT;
     }
     if (m_Mima.defeating) {
         return M_Death(assets, miko);
@@ -905,7 +907,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         m_Mima.spread_speed = 2;
         m_Mima.meteor_active = true;
         m_Mima.entrance_active = true;
-        return M_Entrance(assets, miko);
+        return M_Entrance(assets, miko) ? BOSS_RUNNING : BOSS_WAIT;
     }
     if (m_Mima.status.phase == MIMA_PHASE_FIRST) {
         if (!m_Mima.hp_bar_filled) {
@@ -999,7 +1001,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             return M_Death(assets, miko);
         }
     }
-    return true;
+    return BOSS_RUNNING;
 }
 
 static const PI_IMAGE *M_StageBackground(const void *const data)

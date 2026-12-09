@@ -658,31 +658,33 @@ static void M_VerticalLasers(
     }
 }
 
-static bool M_Death(const KIKURI_ASSETS *const assets, const PTN *const miko)
+static BOSS_RESULT M_Death(
+    const KIKURI_ASSETS *const assets, const PTN *const miko)
 {
     if (!BossDefeat_Resume(
             &m_Kikuri.defeat, &m_Kikuri.post_defeat, miko, &g_Orb->top)) {
-        return false;
+        return BOSS_WAIT;
     }
     StageObjects_ActivateGroup(&assets->next_group);
     m_Kikuri.defeating = false;
     m_Kikuri.finished = true;
-    return true;
+    return BOSS_DEFEATED;
 }
 
-static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
+static BOSS_RESULT M_Update(
+    const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const KIKURI_ASSETS *const assets = data;
     const PTN *const miko = ctx->miko;
     const PTN *const stage = ctx->stage;
     if (m_Kikuri.finished) {
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_Kikuri.defeating) {
         return M_Death(assets, miko);
     }
     if (m_Kikuri.status.phase == KIKURI_PHASE_ENTRANCE) {
-        return M_Entrance(assets, miko, stage);
+        return M_Entrance(assets, miko, stage) ? BOSS_RUNNING : BOSS_WAIT;
     }
     if (m_Kikuri.status.phase == KIKURI_PHASE_SPIRAL) {
         if (!m_Kikuri.hp_bar_filled) {
@@ -783,7 +785,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             return M_Death(assets, miko);
         }
     }
-    return true;
+    return BOSS_RUNNING;
 }
 
 static const PI_IMAGE *M_StageBackground(const void *const data)
