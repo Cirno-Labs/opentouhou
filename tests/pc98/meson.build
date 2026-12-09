@@ -18,7 +18,7 @@ foreach part : [
   'pmd_part',
   'pmd_pitch',
   'pmd_ssg',
-  'pmd_drums',
+  'pmd_ssg_effect',
   'pmd_sequence',
 ]
   test(
