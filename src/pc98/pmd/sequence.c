@@ -507,7 +507,7 @@ static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
     return FAIL("PMD dispatch limit exceeded");
 }
 
-void PmdSequence_Create(PMD *const pmd, const ALLOCATOR *const allocator)
+void PmdSequence_Init(PMD *const pmd, const ALLOCATOR *const allocator)
 {
     MUSIC_SEQUENCE *const sequence = &pmd->sequence;
 

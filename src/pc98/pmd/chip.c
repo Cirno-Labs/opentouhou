@@ -8,7 +8,7 @@ static uint64_t M_PeriodB(const PMD_CHIP *const chip)
     return (uint64_t)(256 - chip->timer_b) * 16 * dividers[chip->prescaler] * 5;
 }
 
-void PmdChip_Create(
+void PmdChip_Init(
     PMD_CHIP *const chip, const ALLOCATOR *const allocator,
     const OPNA_TIMER_CALLBACK callback, void *const context)
 {

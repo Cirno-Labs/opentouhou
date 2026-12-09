@@ -42,7 +42,7 @@ static void M_Init(
     CHECK(Result_Ignore(PmdData_LoadEffects(
         &reader, &fixture->allocator.allocator, &fixture->bank)));
     Arena_Create(&fixture->arena, "EFC chip test", 4 * 1024 * 1024);
-    PmdChip_Create(
+    PmdChip_Init(
         &fixture->chip, Arena_Allocator(&fixture->arena), nullptr, nullptr);
     CHECK(Result_Ignore(PmdEffect_Init(
         &fixture->player, fixture->bank, &fixture->allocator.allocator,

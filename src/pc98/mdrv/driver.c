@@ -134,9 +134,9 @@ RESULT Mdrv_Create(
         M_ReadSsg(&reader, &mdrv->effect_programs[n]);
     }
     MUST(Reader_Result(&reader));
-    MdrvSequence_Create(&mdrv->music_sequence, max_size, max_tracks, allocator);
+    MdrvSequence_Init(&mdrv->music_sequence, max_size, max_tracks, allocator);
     mdrv->music_sequence.song = &songs[0];
-    MdrvSequence_Create(
+    MdrvSequence_Init(
         &mdrv->effect_sequence, effects->size, MDRV_EFFECT_MAX_CHANNELS,
         allocator);
     MDRV_SEQUENCE *const sequence = &mdrv->effect_sequence;
