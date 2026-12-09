@@ -26,11 +26,9 @@ void HighScores_QueueSave(void)
     m_SavePending = true;
 }
 
-int8_t HighScores_MarkClear(
-    uint8_t shot_type, bool extra, uint16_t continues_used)
+void HighScores_MarkClear(const SHOT_TYPE_ID shot_type, const bool extra)
 {
     m_SavePending = true;
-    return 0;
 }
 
 RESULT HighScores_FlushSaves(void)

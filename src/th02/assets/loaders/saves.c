@@ -187,22 +187,17 @@ void Saves_GetClears(const HIGH_SCORES *const high_scores, CLEARS *const out)
     }
 }
 
-int8_t Saves_MarkClear(
-    HIGH_SCORES *const high_scores, const uint8_t shot_type, const bool extra,
-    const uint16_t continues_used)
+void Saves_MarkClear(
+    HIGH_SCORES *const high_scores, const uint8_t shot_type, const bool extra)
 {
     ASSERT(shot_type < SHOT_TYPE_COUNT);
     if (extra) {
         const uint32_t bit = 1u << shot_type;
         high_scores->lists[3].clear_marker =
             (int16_t)((uint16_t)high_scores->lists[3].clear_marker | bit);
-        return 3;
+    } else {
+        high_scores->lists[shot_type].clear_marker = m_ClearMarkers[shot_type];
     }
-    if (continues_used != 0) {
-        return -1;
-    }
-    high_scores->lists[shot_type].clear_marker = m_ClearMarkers[shot_type];
-    return shot_type;
 }
 
 RESULT Saves_SaveHighScores(

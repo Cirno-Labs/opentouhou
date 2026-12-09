@@ -49,8 +49,7 @@ static void M_Ending(const bool extra)
     if (!extra) {
         Palette_SetTone(0);
         if (session->continues_used == 0) {
-            HighScores_MarkClear(
-                session->shot_type, false, session->continues_used);
+            HighScores_MarkClear(session->shot_type, false);
         }
     } else {
         Score_Commit();

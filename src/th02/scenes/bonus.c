@@ -183,7 +183,7 @@ static RESULT M_Begin(SCENE)
 // Marks the Extra clear and pops with the ending as the next stage.
 static void M_EndExtra(void)
 {
-    HighScores_MarkClear(g_Session->shot_type, true, g_Session->continues_used);
+    HighScores_MarkClear(g_Session->shot_type, true);
     Score_ClearDelta();
     Session_FinishStory();
     Scene_Notify(SCENE_EVENT_DONE);

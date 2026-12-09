@@ -20,7 +20,7 @@ static void M_Update(void)
         return;
     }
     if (g_Session->stage == STAGE_EXTRA) {
-        HighScores_MarkClear(g_Session->shot_type, true, 0);
+        HighScores_MarkClear(g_Session->shot_type, true);
         Session_FinishStory();
     } else {
         Session_AdvanceStage();
