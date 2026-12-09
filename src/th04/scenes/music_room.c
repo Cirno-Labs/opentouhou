@@ -65,7 +65,6 @@ static struct {
     uint8_t page;
     uint8_t effect_step;
     bool waiting;
-    bool failed;
 } m_Music;
 
 static void M_Text(
@@ -219,12 +218,12 @@ static void M_Controls(const INPUT_SAMPLE *const sample)
     }
 }
 
-static RESULT M_Update(const INPUT_SAMPLE *const sample)
+static void M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         if (m_Music.waiting) {
             if (!Wait_Ready(&m_Music.wait)) {
-                return OK;
+                return;
             }
             m_Music.waiting = false;
         }
@@ -280,20 +279,20 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case MUSIC_COMMENT_FINAL:
             M_Comment(2);
             M_BlueRestore();
-            MUST(Audio_LoadSong(m_Songs[m_Process.playing]));
+            Audio_LoadSong(m_Songs[m_Process.playing]);
             Audio_StartSong();
             M_AfterControls();
             break;
         case MUSIC_EXIT_FADE:
             if (!Fade_Update(&m_Music.fade)) {
-                return OK;
+                return;
             }
-            MUST(Audio_LoadSong(MUSIC_OP));
+            Audio_LoadSong(MUSIC_OP);
             Audio_StartSong();
             m_Music.phase = MUSIC_COMPLETE;
             break;
         case MUSIC_COMPLETE:
-            return OK;
+            return;
         }
     }
 }
@@ -342,19 +341,15 @@ static void M_Begin(const MUSIC_ROOM_ASSETS *const assets)
     }
 }
 
-// Drains ready work through the next original wait or completion. Preserves
-// the control sample through comment animation and services no device clock.
-// Loads no assets. Requires End on failure. Leaves the final blackout for
-// the parent to restore OP1 and the main menu.
-static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
+// Drains ready work through the next original wait; returns whether the
+// room completed. Preserves the control sample through comment animation
+// and services no device clock. Loads no assets. Leaves the final blackout
+// for the parent to restore OP1 and the main menu.
+static bool M_Step(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Music.assets != nullptr);
-    *complete = false;
-    FAIL_IF(m_Music.failed, "Music Room requires End after failure");
-    const RESULT result = M_Update(sample);
-    m_Music.failed = !IS_OK(result);
-    *complete = m_Music.phase == MUSIC_COMPLETE;
-    return result;
+    M_Update(sample);
+    return m_Music.phase == MUSIC_COMPLETE;
 }
 
 static void M_End(void)
@@ -364,11 +359,7 @@ static void M_End(void)
 
 static void M_SceneUpdate(void)
 {
-    bool complete;
-    const RESULT result = M_Step(g_InputSample, &complete);
-    if (!Result_Log(result, LOG_LEVEL_ERROR)) {
-        Scene_Notify(SCENE_EVENT_SHUTDOWN);
-    } else if (complete) {
+    if (M_Step(g_InputSample)) {
         Scene_Notify(SCENE_EVENT_DONE);
     }
 }

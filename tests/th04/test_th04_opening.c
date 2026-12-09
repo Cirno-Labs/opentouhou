@@ -152,7 +152,6 @@ static unsigned m_LogoLoads;
 static unsigned m_MenuLoads;
 static uint16_t m_Measure;
 static bool m_FailAudio;
-static bool m_FailSong;
 static int8_t m_Fade;
 
 bool Audio_IsMusicOn(void)
@@ -198,7 +197,7 @@ void Audio_EndProcess(void)
     m_AudioEnds++;
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     if (song == MUSIC_LOGO) {
         m_LogoLoads++;
@@ -206,8 +205,6 @@ RESULT Audio_LoadSong(const MUSIC_ID song)
         CHECK_EQ_INT(song, MUSIC_OP);
         m_MenuLoads++;
     }
-    FAIL_IF(m_FailSong, "Synthetic opening song failure");
-    return OK;
 }
 
 void Audio_StartSong(void)
@@ -350,7 +347,7 @@ static void M_Init(
     m_AudioBegins = m_AudioEnds = m_ScoreBegins = m_ScoreEnds = m_Scans = 0;
     m_Stops = m_Starts = m_LogoLoads = m_MenuLoads = 0;
     m_Measure = 0;
-    m_FailAudio = m_FailSong = false;
+    m_FailAudio = false;
 }
 
 static void M_End(FIXTURE *const f)
@@ -599,48 +596,17 @@ TEST(setup_finishes_before_audio_and_logo_flag_waits_for_completion)
     M_End(&f);
 }
 
-TEST(failed_begin_and_song_remain_closed_until_end)
-{
-    for (unsigned failure = 0; failure < 2; failure++) {
-        FIXTURE f;
-        M_Init(&f, true, true, 0);
-        m_FailAudio = failure == 0;
-        m_FailSong = failure == 1;
-        const bool begun = Result_Ignore(M_TryBegin(&f));
-        CHECK_EQ_INT(begun, failure != 0);
-        bool success = begun;
-        for (unsigned edge = 1; success && edge <= 175; edge++) {
-            Wait_VSync();
-            success = !M_Update(0).quit;
-        }
-        CHECK(!success);
-        CHECK(M_Update(0).quit);
-        CHECK_EQ_INT(m_Scans, 0);
-        M_End(&f);
-        CHECK_EQ_INT(m_AudioEnds, failure == 0 ? 0 : 1);
-        CHECK_EQ_INT(m_ScoreEnds, 1);
-    }
-}
-
-TEST(failed_menu_restart_keeps_native_settings_equal_to_session)
+TEST(failed_begin_remains_closed_until_end)
 {
     FIXTURE f;
     M_Init(&f, true, true, 0);
-    M_Menu(&f);
-    M_Press(&f, GAME_KEY_UP);
-    M_Press(&f, GAME_KEY_UP);
-    M_Press(&f, GAME_KEY_OK);
-    for (unsigned row = 0; row < 3; row++) {
-        M_Press(&f, GAME_KEY_DOWN);
-    }
-    M_Tick(&f, 0);
-    m_FailSong = true;
-    Wait_VSync();
-    CHECK(M_Update(GAME_KEY_RIGHT).quit);
-    CHECK_EQ_INT(f.session->options.bgm, 1);
-    CHECK_EQ_INT(g_Settings->bgm, 1);
-    CHECK(M_Update(GAME_KEY_RIGHT).quit);
+    m_FailAudio = true;
+    CHECK(!Result_Ignore(M_TryBegin(&f)));
+    CHECK(M_Update(0).quit);
+    CHECK_EQ_INT(m_Scans, 0);
     M_End(&f);
+    CHECK_EQ_INT(m_AudioEnds, 0);
+    CHECK_EQ_INT(m_ScoreEnds, 1);
 }
 
 TEST(opening_scene_returns_from_main_and_fades_only_into_a_game)

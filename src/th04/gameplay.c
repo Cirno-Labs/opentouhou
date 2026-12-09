@@ -546,8 +546,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             Video_ShowPage(0);
             Background_DrawAll();
             if (g_Session->demo == 0) {
-                MUST(Audio_LoadSong(
-                    m_Songs[m_Gameplay.stage][g_Session->character]));
+                Audio_LoadSong(m_Songs[m_Gameplay.stage][g_Session->character]);
                 Audio_StartSong();
             }
             m_Gameplay.background = GAMEPLAY_BG_TILES;

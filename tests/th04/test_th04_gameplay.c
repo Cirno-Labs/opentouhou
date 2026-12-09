@@ -76,11 +76,10 @@ void Audio_EndProcess(void)
     m_AudioEnds++;
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     CHECK_EQ_INT(song, m_ExpectedSong);
     m_Songs++;
-    return OK;
 }
 
 void Audio_StartSong(void)

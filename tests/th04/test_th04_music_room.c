@@ -20,16 +20,13 @@ static MUSIC_ID m_Songs[16];
 static size_t m_SongCount;
 static int16_t m_Fades[16];
 static size_t m_FadeCount;
-static bool m_FailSong;
 static unsigned m_Starts;
 static bool m_Begun;
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     CHECK(m_SongCount < ARRAY_SIZE(m_Songs));
     m_Songs[m_SongCount++] = song;
-    FAIL_IF(m_FailSong, "Injected music-room song failure");
-    return OK;
 }
 
 void Audio_StartSong(void)
@@ -47,7 +44,6 @@ static void M_Prepare(FIXTURE *const f)
 {
     memset(f, 0, sizeof(*f));
     m_SongCount = m_FadeCount = m_Starts = 0;
-    m_FailSong = false;
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Palette_Init(Video_SetDac);
@@ -180,27 +176,6 @@ TEST(up_wraps_to_quit_and_exit_waits_for_release)
     CHECK(M_Step(&f, 18, (INPUT_SAMPLE) {}));
     CHECK_EQ_INT(m_SongCount, 1);
     CHECK_EQ_INT(m_Songs[0], MUSIC_OP);
-    M_End(&f);
-}
-
-TEST(song_load_failure_stops_without_another_animation_or_request)
-{
-    FIXTURE f;
-    M_Init(&f);
-    M_Step(&f, 1, (INPUT_SAMPLE) {});
-    M_Step(&f, 1, (INPUT_SAMPLE) { .ok = true });
-    M_Step(&f, 9, (INPUT_SAMPLE) {});
-    m_FailSong = true;
-    Wait_VSync();
-    const INPUT_SAMPLE sample = {};
-    bool complete;
-    CHECK(!Result_Ignore(M_Update(&sample, &complete)));
-    const uint32_t seed = g_Random->seed;
-    CHECK_EQ_INT(m_SongCount, 1);
-    CHECK_EQ_INT(m_Starts, 0);
-    CHECK(!Result_Ignore(M_Update(&sample, &complete)));
-    CHECK_EQ_INT(m_SongCount, 1);
-    CHECK_EQ_INT(g_Random->seed, seed);
     M_End(&f);
 }
 

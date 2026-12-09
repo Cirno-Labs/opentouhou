@@ -39,7 +39,6 @@ static unsigned m_EffectResets;
 static unsigned m_EffectUpdates;
 static int16_t m_Effect;
 static int8_t m_Fade;
-static bool m_FailSong;
 
 static bool m_ShortCommentary;
 
@@ -60,12 +59,10 @@ RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
     return OK;
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     CHECK_EQ_INT(song, MUSIC_STAFF);
     m_Songs++;
-    FAIL_IF(m_FailSong, "Authored music failure");
-    return OK;
 }
 
 void Audio_StopSong(void)
@@ -194,7 +191,7 @@ static void M_Init(void)
     m_Effect = -1;
     m_Fade = 0;
     m_Measure = 0;
-    m_FailSong = m_ShortCommentary = false;
+    m_ShortCommentary = false;
     Input_Clear();
     memset(&m_Audio, 0, sizeof(m_Audio));
     memset(m_Gaiji, 0, sizeof(m_Gaiji));
@@ -533,7 +530,7 @@ TEST(congratulations_uses_extra_sequence_and_requires_release_then_press)
     M_Free();
 }
 
-TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
+TEST(staff_roll_waits_for_resident_measures)
 {
     M_Init();
     STAFF_ROLL_ASSETS *const assets = &fake_Assets.staff_roll;
@@ -563,13 +560,6 @@ TEST(staff_roll_waits_for_resident_measures_and_latches_music_failure)
     CHECK_EQ_INT(m_Opens, opens);
     M_Step(&g_SceneStaffRoll, nullptr);
     CHECK(!M_Failed() && M_Done());
-    g_SceneStaffRoll.end(SCENE_VERDICT);
-    m_FailSong = true;
-    M_Begin(&g_SceneStaffRoll, SCENE_CUTSCENE, nullptr);
-    CHECK(M_Failed());
-    M_Step(&g_SceneStaffRoll, nullptr);
-    CHECK(M_Failed());
-    CHECK_EQ_INT(m_Songs, 2);
     g_SceneStaffRoll.end(SCENE_VERDICT);
     M_Free();
 }

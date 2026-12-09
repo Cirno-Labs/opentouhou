@@ -68,7 +68,6 @@ static struct {
     uint8_t slot;
     uint8_t angle;
     bool musical_wait;
-    bool failed;
     STAFF_PHASE phase;
     struct {
         bool active;
@@ -242,13 +241,13 @@ static void M_Measure(
     m_Staff.phase = phase;
 }
 
-static RESULT M_Update(void)
+static void M_Update(void)
 {
     while (true) {
         if (!Wait_Ready(&m_Staff.wait)
             || (m_Staff.musical_wait
                 && Audio_GetSongMeasure() < m_Staff.measure)) {
-            return OK;
+            return;
         }
         m_Staff.wait.kind = WAIT_READY;
         m_Staff.musical_wait = false;
@@ -257,35 +256,35 @@ static RESULT M_Update(void)
             Palette_SetTone(0);
             M_Background(1);
             Audio_StopSong();
-            MUST(Audio_LoadSong(MUSIC_STAFF));
+            Audio_LoadSong(MUSIC_STAFF);
             Audio_StartSong();
             Fade_Begin(&m_Staff.fade, PALETTE_FADE_FROM_BLACK, 12);
             m_Staff.phase = STAFF_FIRST_FADE;
             break;
         case STAFF_FIRST_FADE:
             if (!Fade_Update(&m_Staff.fade)) {
-                return OK;
+                return;
             }
             M_BindPair(0, 1);
             M_Measure(3, 64, STAFF_FIRST_OUT);
             break;
         case STAFF_FIRST_OUT:
             if (!M_Dissolve(STAFF_OUT, STAFF_RADIAL, 352, 160, 0, 0)) {
-                return OK;
+                return;
             }
             M_BindPair(2, 2);
             M_Measure(7, 160, STAFF_FIRST_IN);
             break;
         case STAFF_FIRST_IN:
             if (!M_Dissolve(STAFF_IN, STAFF_DIAGONAL, 352, 160, 0, 0)) {
-                return OK;
+                return;
             }
             m_Staff.slot = 2;
             m_Staff.phase = STAFF_SECOND_OUT;
             break;
         case STAFF_SECOND_OUT:
             if (!M_Dissolve(STAFF_OUT, STAFF_AXIS, 192, 128, 0, 0)) {
-                return OK;
+                return;
             }
             Video_AccessPage(0);
             m_Staff.slot = 0;
@@ -294,20 +293,20 @@ static RESULT M_Update(void)
             break;
         case STAFF_THIRD_OUT:
             if (!M_Dissolve(STAFF_OUT, STAFF_AXIS, 288, 200, 0, 0)) {
-                return OK;
+                return;
             }
             M_Measure(19, 160, STAFF_FIRST_TWO);
             break;
         case STAFF_FIRST_TWO:
             if (!M_Dissolve(STAFF_TWO, STAFF_DIAGONAL, 192, 128, 288, 200)) {
-                return OK;
+                return;
             }
             Fade_Begin(&m_Staff.fade, PALETTE_FADE_TO_BLACK, 4);
             m_Staff.phase = STAFF_CHANGE_FADE_OUT;
             break;
         case STAFF_CHANGE_FADE_OUT:
             if (!Fade_Update(&m_Staff.fade)) {
-                return OK;
+                return;
             }
             M_FreeSlots();
             M_Background(2);
@@ -316,7 +315,7 @@ static RESULT M_Update(void)
             break;
         case STAFF_CHANGE_FADE_IN:
             if (!Fade_Update(&m_Staff.fade)) {
-                return OK;
+                return;
             }
             M_BindPair(2, 4);
             M_Measure(23, 160, STAFF_FOURTH_OUT);
@@ -326,7 +325,7 @@ static RESULT M_Update(void)
                 m_Staff.slot = 2;
             }
             if (!M_Dissolve(STAFF_OUT, STAFF_AXIS, 32, 112, 0, 0)) {
-                return OK;
+                return;
             }
             m_Staff.slots[2].bank = nullptr;
             M_BindPair(4, 5);
@@ -337,62 +336,62 @@ static RESULT M_Update(void)
                 m_Staff.slot = 4;
             }
             if (!M_Dissolve(STAFF_OUT, STAFF_DIAGONAL, 32, 184, 0, 0)) {
-                return OK;
+                return;
             }
             M_BindPair(0, 8);
             M_Measure(31, 160, STAFF_FIFTH_IN);
             break;
         case STAFF_FIFTH_IN:
             if (!M_Dissolve(STAFF_IN, STAFF_AXIS, 32, 184, 0, 0)) {
-                return OK;
+                return;
             }
             m_Staff.slot = 0;
             m_Staff.phase = STAFF_EIGHTH_OUT;
             break;
         case STAFF_EIGHTH_OUT:
             if (!M_Dissolve(STAFF_OUT, STAFF_AXIS, 64, 184, 0, 0)) {
-                return OK;
+                return;
             }
             M_BindPair(4, 9);
             M_Measure(35, 160, STAFF_EIGHTH_IN);
             break;
         case STAFF_EIGHTH_IN:
             if (!M_Dissolve(STAFF_IN, STAFF_RADIAL, 64, 184, 0, 0)) {
-                return OK;
+                return;
             }
             m_Staff.slot = 4;
             m_Staff.phase = STAFF_NINTH_OUT;
             break;
         case STAFF_NINTH_OUT:
             if (!M_Dissolve(STAFF_OUT, STAFF_RADIAL, 64, 184, 0, 0)) {
-                return OK;
+                return;
             }
             M_BindPair(0, 6);
             M_Measure(39, 160, STAFF_NINTH_IN);
             break;
         case STAFF_NINTH_IN:
             if (!M_Dissolve(STAFF_IN, STAFF_DIAGONAL, 64, 184, 0, 0)) {
-                return OK;
+                return;
             }
             m_Staff.slot = 0;
             m_Staff.phase = STAFF_SIXTH_OUT;
             break;
         case STAFF_SIXTH_OUT:
             if (!M_Dissolve(STAFF_OUT, STAFF_DIAGONAL, 32, 184, 0, 0)) {
-                return OK;
+                return;
             }
             M_Measure(43, 160, STAFF_SECOND_TWO);
             break;
         case STAFF_SECOND_TWO:
             if (!M_Dissolve(STAFF_TWO, STAFF_AXIS, 32, 112, 32, 184)) {
-                return OK;
+                return;
             }
             M_BindPair(0, 7);
             m_Staff.phase = STAFF_SEVENTH_OUT;
             break;
         case STAFF_SEVENTH_OUT:
             if (!M_Dissolve(STAFF_OUT, STAFF_AXIS, 32, 336, 0, 0)) {
-                return OK;
+                return;
             }
             M_Measure(48, 160, STAFF_FINISH);
             break;
@@ -403,12 +402,12 @@ static RESULT M_Update(void)
             break;
         case STAFF_LAST_FADE:
             if (!Fade_Update(&m_Staff.fade)) {
-                return OK;
+                return;
             }
             m_Staff.phase = STAFF_COMPLETE;
             break;
         case STAFF_COMPLETE:
-            return OK;
+            return;
         }
     }
 }
@@ -422,19 +421,15 @@ static void M_Begin(const STAFF_ROLL_ASSETS *const assets)
     m_Staff.assets = assets;
 }
 
-// Drains ready work through the next source wait or completion. Preserves
-// inherited dissolve counters and freed-slot dimensions. Skips only source
-// reads outside each 32000-byte snapshot plane, preserving destination bits.
-// Services no device clock. Failure retains preceding effects; End is required.
-static RESULT M_Step(bool *const complete)
+// Drains ready work through the next source wait; returns whether the
+// roll completed. Preserves inherited dissolve counters and freed-slot
+// dimensions. Skips only source reads outside each 32000-byte snapshot
+// plane, preserving destination bits. Services no device clock.
+static bool M_Step(void)
 {
     ASSERT(m_Staff.assets != nullptr);
-    *complete = false;
-    FAIL_IF(m_Staff.failed, "Staff roll requires End after failure");
-    const RESULT result = M_Update();
-    m_Staff.failed = !IS_OK(result);
-    *complete = m_Staff.phase == STAFF_COMPLETE;
-    return result;
+    M_Update();
+    return m_Staff.phase == STAFF_COMPLETE;
 }
 
 static void M_End(void)
@@ -444,10 +439,7 @@ static void M_End(void)
 
 static void M_SceneUpdate(void)
 {
-    bool complete;
-    if (!Result_Log(M_Step(&complete), LOG_LEVEL_ERROR)) {
-        Scene_Notify(SCENE_EVENT_SHUTDOWN);
-    } else if (complete) {
+    if (M_Step()) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     }
 }

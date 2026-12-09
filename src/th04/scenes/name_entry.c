@@ -268,7 +268,7 @@ static RESULT M_Start(void)
         HighScores_MarkClear(session->shot);
     }
     Audio_StopSong();
-    MUST(Audio_LoadSong(MUSIC_NAME));
+    Audio_LoadSong(MUSIC_NAME);
     Audio_StartSong();
     Fade_Begin(&m_NameEntry.fade, PALETTE_FADE_FROM_BLACK, 2);
     m_NameEntry.phase = NAME_ENTRY_FADE_IN;

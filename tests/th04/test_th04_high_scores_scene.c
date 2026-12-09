@@ -27,7 +27,6 @@ const HIGH_SCORES *const g_HighScores = &m_Scores;
 static uint8_t m_Ranks[64];
 static size_t m_RankCount;
 static unsigned m_Loads;
-static unsigned m_FailSong;
 static int16_t m_Fades[16];
 static size_t m_FadeCount;
 static char m_Order[64];
@@ -51,12 +50,10 @@ void Audio_StartSong(void)
     M_Order('p');
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     M_Order(song == MUSIC_NAME ? 'n' : 'o');
     m_Loads++;
-    FAIL_IF(m_Loads == m_FailSong, "Injected score song failure");
-    return OK;
 }
 
 void Audio_FadeSong(const int8_t speed)
@@ -86,7 +83,7 @@ static void M_Prepare(FIXTURE *const f)
     memset(&m_Scores, 0, sizeof(m_Scores));
     M_Names(&m_Scores.first);
     M_Names(&m_Scores.second);
-    m_RankCount = m_Loads = m_FailSong = m_FadeCount = m_OrderCount = 0;
+    m_RankCount = m_Loads = m_FadeCount = m_OrderCount = 0;
     m_Order[0] = 0;
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
@@ -225,28 +222,23 @@ TEST(score_digits_share_the_owned_super_patterns_with_rank_labels)
     M_End(&f);
 }
 
-TEST(song_and_name_failures_stop_updates_until_end)
+TEST(name_failure_stops_updates_until_end)
 {
-    for (unsigned mode = 0; mode < 2; mode++) {
-        FIXTURE f;
-        M_Init(&f, 1);
-        m_FailSong = mode == 0 ? 1 : 0;
-        if (mode == 1) {
-            memset(&m_Scores.first, 0x81, sizeof(m_Scores.first));
-        }
-        const INPUT_SAMPLE sample = {};
-        bool complete;
-        bool success = Result_Ignore(M_Update(&sample, &complete));
-        for (unsigned i = 0; success && i < 18; i++) {
-            Wait_VSync();
-            success = Result_Ignore(M_Update(&sample, &complete));
-        }
-        CHECK(!success);
-        const size_t count = m_OrderCount;
-        CHECK(!Result_Ignore(M_Update(&sample, &complete)));
-        CHECK_EQ_INT(m_OrderCount, count);
-        M_End(&f);
+    FIXTURE f;
+    M_Init(&f, 1);
+    memset(&m_Scores.first, 0x81, sizeof(m_Scores.first));
+    const INPUT_SAMPLE sample = {};
+    bool complete;
+    bool success = Result_Ignore(M_Update(&sample, &complete));
+    for (unsigned i = 0; success && i < 18; i++) {
+        Wait_VSync();
+        success = Result_Ignore(M_Update(&sample, &complete));
     }
+    CHECK(!success);
+    const size_t count = m_OrderCount;
+    CHECK(!Result_Ignore(M_Update(&sample, &complete)));
+    CHECK_EQ_INT(m_OrderCount, count);
+    M_End(&f);
 }
 
 static void M_SceneStep(const unsigned edges, const INPUT_SAMPLE sample)

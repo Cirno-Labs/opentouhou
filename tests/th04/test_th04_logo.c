@@ -31,9 +31,8 @@ static unsigned m_Loads;
 static unsigned m_Starts;
 static unsigned m_Effects;
 static unsigned m_Updates;
-static bool m_FailSong;
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     CHECK_EQ_INT(song, MUSIC_LOGO);
     CHECK_EQ_INT(g_Palette->tone, 0);
@@ -41,8 +40,6 @@ RESULT Audio_LoadSong(const MUSIC_ID song)
     CHECK_EQ_INT(g_Palette->colors[15][0], 255);
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     m_Loads++;
-    FAIL_IF(m_FailSong, "Synthetic logo song failure");
-    return OK;
 }
 
 void Audio_StartSong(void)
@@ -133,7 +130,6 @@ static void M_Load(LOGO2_ASSETS *const assets)
     m_Audio.music = MUSIC_FM86;
     m_Measure = 0;
     m_Queries = m_Loads = m_Starts = m_Effects = m_Updates = 0;
-    m_FailSong = false;
     Video_Init(&g_HeapAllocator);
     Palette_Init(Video_SetDac);
     Wait_BeginApplication();
@@ -257,23 +253,4 @@ TEST(full_logo_and_early_or_late_skip_keep_original_wait_and_rng_counts)
         CHECK_EQ_INT(m_Updates, mode == 1 ? 50 : 170);
         M_End(&assets);
     }
-}
-
-TEST(failed_logo_song_needs_end_and_can_restart)
-{
-    LOGO2_ASSETS assets;
-    M_Load(&assets);
-    Input_Keep(&(INPUT_FRAME) { .actions = GAME_KEY_OK });
-    m_FailSong = true;
-    CHECK(!Result_Ignore(M_BeginLogo(&assets)));
-    CHECK_EQ_INT(m_Loads, 1);
-    CHECK_EQ_INT(m_Starts, 0);
-    CHECK_EQ_INT(g_Input->actions, GAME_KEY_OK);
-    CHECK_EQ_INT(g_Random->seed, 1);
-    M_EndLogo();
-    m_FailSong = false;
-    m_Loads = 0;
-    CHECK(Result_Ignore(M_BeginLogo(&assets)));
-    CHECK_EQ_INT(m_Starts, 1);
-    M_End(&assets);
 }

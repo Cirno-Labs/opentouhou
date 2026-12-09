@@ -95,11 +95,10 @@ void Audio_StopSong(void)
     M_Audio('s');
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     CHECK_EQ_INT(song, MUSIC_NAME);
     M_Audio('n');
-    return OK;
 }
 
 void Audio_FadeSong(const int8_t speed)

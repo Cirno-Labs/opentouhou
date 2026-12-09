@@ -23,7 +23,6 @@ static unsigned m_Stops;
 static unsigned m_Loads;
 static unsigned m_Starts;
 static unsigned m_Edge;
-static bool m_FailSong;
 static unsigned m_Scans;
 static ARENA m_Arena;
 
@@ -47,7 +46,7 @@ void Audio_StopSong(void)
     m_Stops++;
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     CHECK_EQ_INT(song, MUSIC_OP);
     CHECK_EQ_INT(m_Edge, 97);
@@ -56,8 +55,6 @@ RESULT Audio_LoadSong(const MUSIC_ID song)
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK_EQ_INT(m_Starts, 0);
     m_Loads++;
-    FAIL_IF(m_FailSong, "Synthetic title song failure");
-    return OK;
 }
 
 void Audio_StartSong(void)
@@ -126,7 +123,6 @@ static void M_Load(TITLE_ASSETS *const assets, const uint8_t demo)
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     memset(&m_Scores, 0, sizeof(m_Scores));
     m_Stops = m_Loads = m_Starts = m_Edge = m_Scans = 0;
-    m_FailSong = false;
     Session_Init(g_Settings);
     TestSession_Edit()->demo = demo;
     Input_Clear();
@@ -154,16 +150,6 @@ static bool M_Update(void)
     g_SceneTitle.update();
     CHECK_EQ_INT(fake_Scene.notifies, 0);
     return m_Scans == 1;
-}
-
-// Runs one update; returns whether the title shut the program down.
-static bool M_Failed(void)
-{
-    const INPUT_SAMPLE sample = {};
-    Input_Store(&sample);
-    fake_Scene.notifies = 0;
-    g_SceneTitle.update();
-    return fake_Scene.notifies == 1 && fake_Scene.event == SCENE_EVENT_SHUTDOWN;
 }
 
 TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
@@ -239,29 +225,4 @@ TEST(title_preserves_slide_waits_palette_reveals_and_demo_music)
         CHECK_EQ_INT(m_Scans, 1);
         M_End();
     }
-}
-
-TEST(failed_title_song_load_stops_before_background_and_shuts_down)
-{
-    TITLE_ASSETS assets;
-    M_Load(&assets, 0);
-    m_FailSong = true;
-    for (m_Edge = 1; m_Edge < 97; m_Edge++) {
-        Wait_VSync();
-        CHECK(!M_Update());
-    }
-    Wait_VSync();
-    CHECK(M_Failed());
-    CHECK_EQ_INT(m_Loads, 1);
-    CHECK_EQ_INT(m_Starts, 0);
-    CHECK_EQ_INT(g_Palette->tone, 200);
-    CHECK_EQ_INT(g_Video->pages[0][38 * 640], 6);
-    CHECK_EQ_INT(g_Video->pages[1][38 * 640], 5);
-    CHECK(M_Failed());
-    CHECK_EQ_INT(m_Loads, 1);
-    CHECK_EQ_INT(m_Scans, 0);
-    M_End();
-    M_Load(&assets, 1);
-    CHECK(!M_Update());
-    M_End();
 }

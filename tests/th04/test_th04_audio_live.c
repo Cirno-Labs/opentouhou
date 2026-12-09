@@ -18,7 +18,7 @@ TEST(real_live_outputs_preserve_the_silent_simulation_schedule)
         Vfs_Destroy(files);
         const SETTINGS settings = { .bgm = 2, .sound_effects = 2 };
         CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
-        CHECK(Result_Ignore(Audio_LoadSong(MUSIC_OP)));
+        Audio_LoadSong(MUSIC_OP);
         Audio_StartSong();
         Audio_PlayEffect(AUDIO_EFFECT_SHOT);
         Audio_UpdateEffects();

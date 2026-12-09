@@ -7,6 +7,7 @@
 #include "core/base/arena.h"
 #include "core/base/array.h"
 #include "core/base/assert.h"
+#include "core/base/log.h"
 #include "core/base/string.h"
 #include "pc98/pmd/output.h"
 
@@ -149,26 +150,17 @@ static RESULT M_Init(VFS *const files, const bool live_output)
     return OK;
 }
 
-static RESULT M_Path(
+static void M_Path(
     char path[18], const char *const base, const char *const extension)
 {
     ASSERT(m_Driver.process);
-    FAIL_IF(
-        base == nullptr || base[0] == 0 || strlen(base) > 8,
-        "Invalid TH04 sound base name");
-    for (const char *c = base; *c != 0; c++) {
-        FAIL_IF(
-            !((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z')
-              || (*c >= '0' && *c <= '9') || *c == '_'),
-            "Invalid TH04 sound base name %s", base);
-    }
+    ASSERT(base[0] != 0 && strlen(base) <= 8);
     snprintf(
         path, 18, "%s/%s.%s",
         m_Driver.program == PROGRAM_MAIN //
             ? DATA_GAME_PREFIX
             : DATA_OPENING_PREFIX,
         base, extension);
-    return OK;
 }
 
 static RESULT M_LoadEffects(void)
@@ -177,7 +169,7 @@ static RESULT M_LoadEffects(void)
         return OK;
     }
     char path[18];
-    MUST(M_Path(path, "miko", m_Audio.effects == EFFECTS_BEEP ? "efs" : "efc"));
+    M_Path(path, "miko", m_Audio.effects == EFFECTS_BEEP ? "efs" : "efc");
     const RESOURCE *const resource = M_Find(path);
     FAIL_IF(resource == nullptr, "Missing TH04 effects %s", path);
     if (m_Audio.effects == EFFECTS_FM) {
@@ -340,20 +332,22 @@ RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
     return FAIL("Unknown TH04 song %s", name);
 }
 
-RESULT Audio_LoadSong(const MUSIC_ID song)
+void Audio_LoadSong(const MUSIC_ID song)
 {
     ASSERT(song >= 0 && song < MUSIC_COUNT);
     if (m_Audio.music == MUSIC_OFF) {
-        return OK;
+        return;
     }
     Audio_StopSong();
     char path[18];
     const char *const base = m_SongNames[song];
-    MUST(M_Path(path, base, m_Audio.music == MUSIC_FM26 ? "m26" : "m86"));
+    M_Path(path, base, m_Audio.music == MUSIC_FM26 ? "m26" : "m86");
     const RESOURCE *const resource = M_Find(path);
-    FAIL_IF(resource == nullptr, "Missing TH04 song %s", path);
+    if (resource == nullptr) {
+        LOG_ERROR("Missing TH04 song %s", path);
+        return;
+    }
     Pmd_Load(m_Driver.pmd, resource->song);
-    return OK;
 }
 
 void Audio_StartSong(void)

@@ -280,7 +280,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case DIALOGUE_MUSIC_LOAD: {
         MUSIC_ID song;
         MUST(Audio_FindSong(command->name, &song));
-        MUST(Audio_LoadSong(song));
+        Audio_LoadSong(song);
         Audio_StartSong();
         break;
     }
