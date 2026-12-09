@@ -1074,15 +1074,15 @@ void Draw_GaijiString(
 }
 
 void Draw_Text(
-    const TEXT_GLYPH *const glyphs, const int32_t count, const int16_t left,
+    const TEXT_GLYPH *const glyphs, const size_t count, const int16_t left,
     const int16_t top, const uint16_t effects)
 {
-    ASSERT(count >= 0 && left >= 0);
+    ASSERT(left >= 0);
     ASSERT(count == 0 || glyphs != nullptr);
     const uint16_t weight = (effects >> 4) & 3;
     const uint16_t spacing = (effects >> 6) & 7;
     int32_t x = left;
-    for (int32_t i = 0; i < count; i++) {
+    for (size_t i = 0; i < count; i++) {
         const TEXT_GLYPH *const glyph = &glyphs[i];
         ASSERT(glyph->advance == 8 || glyph->advance == 16);
         const int32_t width = glyph->advance;

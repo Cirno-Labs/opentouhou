@@ -67,7 +67,7 @@ static void M_Gaiji(
     while (count < size && bytes[count] != 0) {
         count++;
     }
-    Draw_Gaiji(m_Verdict.gaiji, bytes, count, left, top, 16, 14);
+    Draw_GaijiString(m_Verdict.gaiji, left, top, 16, bytes, count, 14);
 }
 
 static void M_Number(

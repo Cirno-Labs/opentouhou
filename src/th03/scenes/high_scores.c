@@ -316,8 +316,7 @@ static void M_Start(
     Palette_SetToneQuiet(0);
     Draw_Picture(&assets->background, 0, 0, false);
     Draw_Sprite(
-        &assets->difficulties[session->options.difficulty], 0, 320, 312, true,
-        false);
+        &assets->difficulties[session->options.difficulty], 0, 320, 312);
     Palette_Import(assets->palette);
     Palette_Show();
     Video_CopyPage(1);

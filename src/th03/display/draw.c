@@ -169,6 +169,24 @@ static void M_Blit(
         y * VIDEO_WIDTH + x, alpha && !pixel.clear ? 15 : 0, color);
 }
 
+static void M_Sprite(
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const bool alpha, const bool flip)
+{
+    ASSERT(image < bank->count);
+    const int32_t aligned = left / 8 * 8;
+    const SPRITE_PIXEL *const pixels =
+        bank->pixels + (size_t)image * bank->width * bank->height;
+    for (size_t y = 0; y < bank->height; y++) {
+        for (size_t x = 0; x < bank->width; x++) {
+            M_Blit(
+                pixels[y * bank->width + x],
+                aligned + (int32_t)(flip ? bank->width - 1 - x : x),
+                top + (int32_t)y, alpha, false);
+        }
+    }
+}
+
 static void M_Triangle(
     const CLIP *const clip, const MATH16_VECTOR points[3], const uint8_t color,
     const int8_t parity)
@@ -424,20 +442,23 @@ void Draw_Trapezoid(
 
 void Draw_Sprite(
     const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const bool alpha, const bool flip)
+    const int16_t top)
 {
-    ASSERT(image < bank->count);
-    const int32_t aligned = left / 8 * 8;
-    const SPRITE_PIXEL *const pixels =
-        bank->pixels + (size_t)image * bank->width * bank->height;
-    for (size_t y = 0; y < bank->height; y++) {
-        for (size_t x = 0; x < bank->width; x++) {
-            M_Blit(
-                pixels[y * bank->width + x],
-                aligned + (int32_t)(flip ? bank->width - 1 - x : x),
-                top + (int32_t)y, alpha, false);
-        }
-    }
+    M_Sprite(bank, image, left, top, true, false);
+}
+
+void Draw_OpaqueSprite(
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top)
+{
+    M_Sprite(bank, image, left, top, false, false);
+}
+
+void Draw_FlippedSprite(
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top)
+{
+    M_Sprite(bank, image, left, top, true, true);
 }
 
 void Draw_Portrait(
@@ -537,13 +558,12 @@ void Draw_Picture(
 }
 
 void Draw_Text(
-    const TEXT_GLYPH *const glyphs, const int32_t count, const int16_t left,
+    const TEXT_GLYPH *const glyphs, const size_t count, const int16_t left,
     const int16_t top, const uint16_t effects)
 {
-    ASSERT(count >= 0);
     const uint8_t weight = (effects >> 4) & 3;
     int32_t x = left;
-    for (int32_t i = 0; i < count; i++) {
+    for (size_t i = 0; i < count; i++) {
         const TEXT_GLYPH *const glyph = &glyphs[i];
         ASSERT(glyph->advance == 8 || glyph->advance == 16);
         if (x > VIDEO_WIDTH - glyph->advance) {

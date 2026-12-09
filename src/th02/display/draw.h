@@ -54,7 +54,8 @@ void Draw_RoundBoxFill(
     uint16_t radius, uint8_t color);
 
 // Fills a clipped polygon, bottom row included. DRAW_OR sets the color's
-// planes and keeps the others.
+// planes and keeps the others. Unlike th03's, it takes a clip, as all of
+// th02's clipped primitives do.
 void Draw_Polygon(
     const CLIP *clip, const MATH16_VECTOR *points, uint8_t count, uint8_t color,
     DRAW_BLEND blend);
@@ -72,7 +73,8 @@ void Draw_CircleFill(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
 // Draws a sprite without clipping, X unsigned and wrapping within the
-// planes.
+// planes. Unlike th03's and th04's, the sprite draws take a PATTERN, the
+// format that th02's sprites load into.
 void Draw_Sprite(const PATTERN *pattern, int16_t left, int16_t top);
 
 // Draws a sprite with rows wrapping at 400, negative Y included.
@@ -121,5 +123,5 @@ void Draw_GaijiString(
 // Draws text with effects bits 0..3 color, 4..5 weight, 6..8 spacing,
 // without vertical clipping.
 void Draw_Text(
-    const TEXT_GLYPH *glyphs, int32_t count, int16_t left, int16_t top,
+    const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
     uint16_t effects);

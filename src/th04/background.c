@@ -596,7 +596,7 @@ RESULT Background_DrawStage(
             FAIL_IF(
                 top < 0 || top >= 400,
                 "Star destination outside physical page");
-            Draw_RollSpritePlane(m_Stars.bank, 0, 0, 3, 48 + i * 128, top);
+            Draw_SpriteRollPlane(m_Stars.bank, 0, 48 + i * 128, top, 0, 3);
         }
         return OK;
     }

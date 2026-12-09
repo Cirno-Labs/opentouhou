@@ -73,11 +73,13 @@ static RESULT M_Table(const CHARACTER character)
             place == m_NameEntry.place && character == g_Session->character;
         const int16_t left = character == CHARACTER_REIMU ? 16 : 320;
         const int16_t top = place == 0 ? 96 : place * 16 + 112;
-        Draw_Gaiji(m_NameEntry.gaiji, name, length, left + 2, top + 2, 16, 14);
+        Draw_GaijiString(
+            m_NameEntry.gaiji, left + 2, top + 2, 16, name, length, 14);
         if (selected) {
             Text_PutGaijiText(left / 8, top / 16, name, length, TEXT_RED);
         } else {
-            Draw_Gaiji(m_NameEntry.gaiji, name, length, left, top, 16, 12);
+            Draw_GaijiString(
+                m_NameEntry.gaiji, left, top, 16, name, length, 12);
         }
         const int bank = selected ? 10 : 0;
         const int high = (int)list->scores[place][7] - 0xa0;
@@ -93,9 +95,10 @@ static RESULT M_Table(const CHARACTER character)
         }
         const uint8_t stage = list->stages[place];
         const int16_t stage_x = character == CHARACTER_REIMU ? 292 : 600;
-        Draw_Gaiji(m_NameEntry.gaiji, &stage, 1, stage_x + 2, top + 2, 16, 14);
-        Draw_Gaiji(
-            m_NameEntry.gaiji, &stage, 1, stage_x, top, 16, selected ? 7 : 12);
+        Draw_GaijiString(
+            m_NameEntry.gaiji, stage_x + 2, top + 2, 16, &stage, 1, 14);
+        Draw_GaijiString(
+            m_NameEntry.gaiji, stage_x, top, 16, &stage, 1, selected ? 7 : 12);
     }
     return OK;
 }
@@ -119,7 +122,7 @@ static RESULT M_Name(void)
     const int16_t top = row * 16 + 2;
     Video_AccessPage(0);
     Video_CopyRect(1, left, top, 128, 16, left, top);
-    Draw_Gaiji(m_NameEntry.gaiji, name, length, left + 2, top, 16, 14);
+    Draw_GaijiString(m_NameEntry.gaiji, left + 2, top, 16, name, length, 14);
     Text_PutGaijiText(column, row, name, length, TEXT_RED);
     Text_PutGaiji(
         column + m_NameEntry.name_cursor * 2, row,

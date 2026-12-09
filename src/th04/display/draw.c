@@ -940,12 +940,12 @@ void Draw_DissolveMask(
 }
 
 void Draw_SpritePlane(
-    const SPRITE_BANK *const bank, const uint16_t image, const uint8_t plane,
-    const int16_t left, const int16_t top, const uint8_t color)
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint8_t source_plane, const uint8_t color)
 {
     ASSERT(
         image < bank->count && bank->pixels != nullptr
-        && bank->layout != CDG_ALPHA && plane < 4);
+        && bank->layout != CDG_ALPHA && source_plane < 4);
     const uint16_t segment = (uint16_t)(0xa800u + (uint16_t)top * 5u);
     uint16_t destination = (uint16_t)((left / 16 - (left % 16 < 0 ? 1 : 0)) * 2
                                       + (bank->height - 1) * 80);
@@ -961,8 +961,9 @@ void Draw_SpritePlane(
             uint16_t value = 0;
             if (word < words) {
                 const uint16_t source =
-                    M_CdgByte(bank, image, row, word * 2, plane)
-                    | (uint16_t)M_CdgByte(bank, image, row, word * 2 + 1, plane)
+                    M_CdgByte(bank, image, row, word * 2, source_plane)
+                    | (uint16_t)M_CdgByte(
+                          bank, image, row, word * 2 + 1, source_plane)
                         << 8;
                 const uint16_t rotated = M_Rotate(source, shift);
                 value = (rotated & mask) | carry;
@@ -986,10 +987,10 @@ void Draw_SpritePlane(
     } while ((destination & 0x8000) == 0);
 }
 
-void Draw_RollSpritePlane(
-    const SPRITE_BANK *const bank, const uint16_t image,
-    const uint8_t source_plane, const uint8_t destination_plane,
-    const int16_t left, const int16_t top)
+void Draw_SpriteRollPlane(
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint8_t source_plane,
+    const uint8_t destination_plane)
 {
     ASSERT(
         image < bank->count && bank->pixels != nullptr
@@ -1331,9 +1332,9 @@ void Draw_Text(
     }
 }
 
-void Draw_Gaiji(
-    const TEXT_GLYPH bank[256], const uint8_t *const glyphs, const size_t count,
-    const int16_t left, const int16_t top, const uint16_t step,
+void Draw_GaijiString(
+    const TEXT_GLYPH *const gaiji, const int16_t left, const int16_t top,
+    const int16_t step, const uint8_t *const glyphs, const size_t count,
     const uint8_t color)
 {
     uint16_t origin = (uint16_t)((uint16_t)top * 80u);
@@ -1341,7 +1342,7 @@ void Draw_Gaiji(
     for (size_t i = 0; i < count; i++) {
         origin = (uint16_t)(origin + (cursor >> 3));
         const uint8_t shift = cursor & 7;
-        M_WideGlyph(&bank[glyphs[i]], origin, shift, color, 0);
+        M_WideGlyph(&gaiji[glyphs[i]], origin, shift, color, 0);
         cursor = (uint16_t)(shift + step);
     }
 }

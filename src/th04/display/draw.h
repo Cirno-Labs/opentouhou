@@ -36,7 +36,8 @@ void Draw_RoundBoxFill(
 // ORs color into a convex polygon using clipped Q16 edge steps and half-pixel
 // rounding. Requires 3..10 vertices and a copy of vertex zero at points[count].
 // Clips to the visible page and preserves hidden storage. WORD-overflow
-// geometry outside the Music Room's coordinate range is unverified.
+// geometry outside the Music Room's coordinate range is unverified. Unlike
+// th02's and th03's, it takes no blend, as th04's routine only ORs.
 void Draw_Polygon(const MATH16_VECTOR *points, uint8_t count, uint8_t color);
 void Draw_Line(
     const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
@@ -46,6 +47,7 @@ void Draw_Circle(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
 // Draws ordered stage-clipped spans, retaining WORD radius arithmetic.
+// Unlike th02's, it takes no clip, as th04's routine clips to the stage.
 void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color);
 void Draw_StageLine(int16_t left, int16_t right, int16_t y, uint8_t color);
 void Draw_StagePoint(MATH16_VECTOR point, uint8_t color);
@@ -72,14 +74,16 @@ void Draw_DissolveMask(
 
 // Paints one shifted color plane as a GRCG mask, retaining hidden-tail writes.
 void Draw_SpritePlane(
-    const SPRITE_BANK *bank, uint16_t image, uint8_t plane, int16_t left,
-    int16_t top, uint8_t color);
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t source_plane, uint8_t color);
 
 // ORs a source plane into one destination plane, preserving the other three.
 // Floors X to bytes and rolls the destination within 400 physical rows.
-void Draw_RollSpritePlane(
-    const SPRITE_BANK *bank, uint16_t image, uint8_t source_plane,
-    uint8_t destination_plane, int16_t left, int16_t top);
+// Unlike th02's, both plane draws take a SPRITE_BANK image, and this one a
+// destination plane rather than a color.
+void Draw_SpriteRollPlane(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t source_plane, uint8_t destination_plane);
 
 // Runs the BFNT super kernel with its WORD cursor, odd-address carry and
 // transparent color zero. Defines unowned source bytes as zero.
@@ -157,7 +161,9 @@ RESULT Draw_PackedWave(
     int16_t length, int8_t amplitude, uint16_t phase);
 
 // Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
-// WORD mask bits 7..0 select the left byte, 15..8 the right byte.
+// WORD mask bits 7..0 select the left byte, 15..8 the right byte. Unlike
+// th03's, it takes a mask rather than an interlace flag, as th04's routine
+// masks bytes instead of skipping rows.
 void Draw_Picture(
     const PI_IMAGE *picture, int16_t left, int16_t top, uint16_t mask);
 void Draw_Quarter(
@@ -167,17 +173,27 @@ void Draw_Quarter(
 // Draws loaded glyphs through the WORD effects kernel. ANK starts in AL;
 // spacing and address cursors retain their original WORD aliases. The
 // original leaves the dots a weight adds left of a byte-aligned ANK glyph 15
-// pixels to its right; fix_bold draws them left of the glyph instead.
+// pixels to its right; fix_bold draws them left of the glyph instead. Unlike
+// th02's and th03's, it takes color, effect and spacing apart, as th04's
+// kernel picks one of eight effects rather than weight bits.
 void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
     uint8_t color, uint8_t effect, uint16_t spacing, bool fix_bold);
-void Draw_Gaiji(
-    const TEXT_GLYPH bank[256], const uint8_t *glyphs, size_t count,
-    int16_t left, int16_t top, uint16_t step, uint8_t color);
+
+// Draws count gaiji step pixels apart. Unlike th02's, it stops at a count
+// rather than at a zero byte, as th04 draws single glyphs and fixed-length
+// names with it.
+void Draw_GaijiString(
+    const TEXT_GLYPH *gaiji, int16_t left, int16_t top, int16_t step,
+    const uint8_t *glyphs, size_t count, uint8_t color);
 
 // Draws compiled masks with original pre-shift and vertical rolling.
 void Draw_PointDigit(int16_t left, int16_t top, uint8_t glyph, uint8_t color);
 void Draw_Spark(int16_t left, int16_t top, uint8_t cel, uint8_t color);
+
+// Draws the compiled pellet mask as Draw_Spark does. Unlike th03's, it takes
+// a color and a mask half rather than a cel, as th04's pellets share one
+// mask in any color.
 void Draw_Pellet(int16_t left, int16_t top, bool bottom, uint8_t color);
 
 // Draws all eight rows of the compiled pellet mask in one color. Requires
