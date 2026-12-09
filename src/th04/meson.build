@@ -86,6 +86,7 @@ th04_lib = static_library(
   'scenes/congratulations.c',
   'scenes/gameplay.c',
   'scenes/ending.c',
+  'scenes/name_entry_delay.c',
   implicit_include_directories: false,
   dependencies: [core_dep, pc98_dep],
   link_with: [pc98_game_lib, core_scene_lib],
