@@ -8,14 +8,16 @@
 #include "th04/assets/loaders/opening.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
+#include "th04/display/video.h"
 #include "th04/high_scores.h"
 #include "th04/input.h"
 #include "th04/scene.h"
-#include "th04/scenes/ending.h"
 #include "th04/scenes/music_room.h"
 #include "th04/scenes/title.h"
 #include "th04/session.h"
 #include "th04/wait.h"
+
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -171,11 +173,34 @@ static void M_TitleUpdate(void)
     }
 }
 
+// Ends MAINE's processes and resets the screen and clock as the real
+// one does after MAIN or MAINE.
+static void M_Return(const SCENE from)
+{
+    if (g_Session->program == PROGRAM_ENDING) {
+        HighScores_EndProcess();
+        Audio_EndProcess();
+        Session_EndEnding();
+    }
+    Video_ScrollUp(0);
+    for (int page = 1; page >= 0; page--) {
+        Video_AccessPage((uint8_t)page);
+        Video_Clear();
+    }
+    Video_ShowPage(0);
+    if (from != SCENE_GAMEPLAY) {
+        Text_Clear(0);
+    }
+    Palette_Reset();
+    Palette_Show();
+    Wait_BeginProgram();
+}
+
 static RESULT M_SceneBegin(const SCENE from)
 {
     Input_Clear();
     if (from != SCENE_NONE) {
-        Ending_ReturnToOpening(from);
+        M_Return(from);
     }
     MUST(M_OpeningBegin(nullptr));
     MusicRoom_BeginProcess();

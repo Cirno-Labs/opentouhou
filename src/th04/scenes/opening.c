@@ -3,15 +3,16 @@
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
+#include "th04/display/video.h"
 #include "th04/high_scores.h"
 #include "th04/input.h"
 #include "th04/scene.h"
-#include "th04/scenes/ending.h"
 #include "th04/scenes/music_room.h"
 #include "th04/session.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/palette.h"
 
 #include <string.h>
 
@@ -33,11 +34,35 @@ static RESULT M_StartSound(void)
     return OK;
 }
 
+// Ends MAINE's audio and saves processes when MAINE ran, then clears
+// VRAM, and text unless from gameplay, resets the palette and restarts
+// the clock.
+static void M_Return(const SCENE from)
+{
+    if (g_Session->program == PROGRAM_ENDING) {
+        HighScores_EndProcess();
+        Audio_EndProcess();
+        Session_EndEnding();
+    }
+    Video_ScrollUp(0);
+    for (int page = 1; page >= 0; page--) {
+        Video_AccessPage((uint8_t)page);
+        Video_Clear();
+    }
+    Video_ShowPage(0);
+    if (from != SCENE_GAMEPLAY) {
+        Text_Clear(0);
+    }
+    Palette_Reset();
+    Palette_Show();
+    Wait_BeginProgram();
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     Input_Clear();
     if (from != SCENE_NONE) {
-        Ending_ReturnToOpening(from);
+        M_Return(from);
     }
     ASSERT(!m_Opening.begun && g_Session->program == PROGRAM_OPENING);
     const OPENING_ASSETS *const assets = &g_Assets->opening;

@@ -34,6 +34,24 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
+// Ends MAIN and hands its run to the session when the flow leaves it for
+// OP or MAINE; a shutdown leaves MAIN's processes to the program.
+static void M_End(const SCENE next)
+{
+    if (next != SCENE_OPENING && next != SCENE_ENDING) {
+        return;
+    }
+    RUN_STATISTICS statistics = {};
+    Gameplay_GetStatistics(&statistics);
+    Dialogue_End();
+    Gameplay_End();
+    if (next == SCENE_OPENING) {
+        Session_ReturnToOpening(&statistics);
+    } else {
+        Session_EndGameplay(&statistics, g_Session->end_sequence);
+    }
+}
+
 static FADE m_MainFade;
 
 static void M_FadeUpdate(void)
@@ -54,6 +72,7 @@ static RESULT M_FadeBegin(const SCENE from)
 const SCENE_STRATEGY g_SceneGameplay = {
     .begin = M_Begin,
     .update = M_Update,
+    .end = M_End,
 };
 
 const SCENE_STRATEGY g_SceneMainEndFade = {
