@@ -50,7 +50,7 @@ extern const MUSIC *const g_Music;
 // must outlive Audio_ShutdownDriver. Unlike th04's, takes the songs and
 // effects already loaded: th01 plays them on MDRV, not PMD.
 RESULT Audio_InitDriver(
-    const ALLOCATOR *allocator, const MDRV_MUSIC *songs, size_t song_count,
+    const ALLOCATOR *allocator, const MDRV_SONG *songs, size_t song_count,
     const MDRV_EFFECTS *effects);
 
 // Releases the live output and drops the driver, before Audio_Shutdown.

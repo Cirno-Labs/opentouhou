@@ -346,7 +346,7 @@ void MdrvVoice_SetProgram(
     const size_t number = encoded & 0x3f;
     voice->program = encoded;
     if ((track->channel & 0x80) != 0) {
-        const MDRV_SONG *const song = &mdrv->songs[mdrv->song];
+        const MDRV_DECODED_SONG *const song = &mdrv->songs[mdrv->song];
         MDRV_FATAL_IF(
             number >= song->asset->fm_count, "MDRV FM program outside bank");
         const MDRV_FM_PROGRAM *const program = &song->fm[number];

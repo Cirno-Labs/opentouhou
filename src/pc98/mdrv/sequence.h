@@ -7,10 +7,10 @@
 // Steps MDRV98's music and effect tracks through their commands on each
 // timer B IRQ.
 
-// Plays music when music is set and effects otherwise, on a private copy of
+// Plays music when song is set and effects otherwise, on a private copy of
 // the command bytes that F6/F7 counters modify.
 typedef struct {
-    const MDRV_MUSIC *music;
+    const MDRV_SONG *song;
     MDRV_TRACK_STATE *tracks;
     uint8_t *work;
     size_t work_size;
@@ -28,10 +28,10 @@ void MdrvSequence_Create(
     const ALLOCATOR *allocator);
 
 // Checks that a song fits the workspace and the physical channel slots.
-RESULT MdrvSequence_Validate(const MDRV_MUSIC *song);
+RESULT MdrvSequence_Validate(const MDRV_SONG *song);
 
 // Copies a song into the music sequence and starts its tracks.
-void MdrvSequence_Load(MDRV_SEQUENCE *music, const MDRV_MUSIC *song);
+void MdrvSequence_Load(MDRV_SEQUENCE *music, const MDRV_SONG *song);
 
 // Starts an effect's tracks on the effect sequence.
 void MdrvSequence_StartEffect(

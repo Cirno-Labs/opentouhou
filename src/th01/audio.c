@@ -41,7 +41,7 @@ static RESULT M_CreateOutput(const ALLOCATOR *const allocator)
 }
 
 RESULT Audio_InitDriver(
-    const ALLOCATOR *const allocator, const MDRV_MUSIC *const songs,
+    const ALLOCATOR *const allocator, const MDRV_SONG *const songs,
     const size_t song_count, const MDRV_EFFECTS *const effects)
 {
     m_Output = nullptr;

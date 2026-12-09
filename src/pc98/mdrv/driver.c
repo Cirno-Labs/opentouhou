@@ -59,8 +59,8 @@ static void M_ReadSsg(READER *const reader, MDRV_SSG_PROGRAM *const out)
 }
 
 static RESULT M_LoadSong(
-    const MDRV_MUSIC *const asset, const ALLOCATOR *const allocator,
-    MDRV_SONG *const song)
+    const MDRV_SONG *const asset, const ALLOCATOR *const allocator,
+    MDRV_DECODED_SONG *const song)
 {
     song->asset = asset;
     song->fm = Allocator_AllocZ(allocator, asset->fm_count * sizeof(*song->fm));
@@ -94,7 +94,7 @@ static RESULT M_LoadSong(
 }
 
 RESULT Mdrv_Create(
-    const MDRV_MUSIC *const songs, const size_t song_count,
+    const MDRV_SONG *const songs, const size_t song_count,
     const MDRV_EFFECTS *const effects, const uint8_t fm_balance,
     const uint8_t rhythm_balance, const ALLOCATOR *const allocator,
     MDRV **const out)
@@ -135,7 +135,7 @@ RESULT Mdrv_Create(
     }
     MUST(Reader_Result(&reader));
     MdrvSequence_Create(&mdrv->music_sequence, max_size, max_tracks, allocator);
-    mdrv->music_sequence.music = &songs[0];
+    mdrv->music_sequence.song = &songs[0];
     MdrvSequence_Create(
         &mdrv->effect_sequence, effects->size, MDRV_EFFECT_MAX_CHANNELS,
         allocator);

@@ -57,10 +57,10 @@ static void M_Pitch(const MUSIC_FM *const fm, const PMD_PART *const channel)
 }
 
 static RESULT M_Program(
-    MUSIC_FM *const fm, PMD_PART *const channel, const PMD_SONG *const music,
+    MUSIC_FM *const fm, PMD_PART *const channel, const PMD_SONG *const song,
     const uint8_t id, const bool muted)
 {
-    const uint8_t *const parameters = PmdData_FindSongInstrument(music, id);
+    const uint8_t *const parameters = PmdData_FindSongInstrument(song, id);
     FAIL_IF(parameters == nullptr, "Missing PMD instrument %u", id);
     channel->program = id;
     PmdRegisters_Program(&channel->fm, parameters, muted ? nullptr : fm->chip);

@@ -17,8 +17,7 @@ static RESULT M_ReleaseEffect(PMD *const pmd)
     pmd->fm.effect_active = false;
     if (pmd->sequence.playing) {
         MUST(PmdFm_Restore(
-            &pmd->fm, pmd->sequence.music, pmd->sequence.work,
-            MUSIC_WORK_SIZE));
+            &pmd->fm, pmd->sequence.song, pmd->sequence.work, MUSIC_WORK_SIZE));
         if (pmd->board == PMD_BOARD_26) {
             PmdChip_Write(&pmd->chip, 0x27, 0x0f);
         }
@@ -319,7 +318,7 @@ void Pmd_Start(PMD *const pmd)
     if (pmd->failed) {
         LOG_FATAL("PMD: PMD clock requires a song reload");
     }
-    if (pmd->sequence.music == nullptr) {
+    if (pmd->sequence.song == nullptr) {
         LOG_FATAL("PMD: Missing PMD song");
     }
     pmd->sequence.timer_b = 200;

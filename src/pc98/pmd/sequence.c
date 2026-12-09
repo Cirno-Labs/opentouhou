@@ -92,14 +92,14 @@ static RESULT M_Position(
     const MUSIC_SEQUENCE *const sequence, const uint16_t position)
 {
     FAIL_IF(
-        position < 26 || position >= sequence->music->command_end,
+        position < 26 || position >= sequence->song->command_end,
         "PMD cursor outside commands");
     return OK;
 }
 
 static bool M_Slur(MUSIC_SEQUENCE *const sequence, MUSIC_PART *const part)
 {
-    if (part->mask == 0 && part->position < sequence->music->command_end
+    if (part->mask == 0 && part->position < sequence->song->command_end
         && M_Byte(sequence, part->position) == 0xc1) {
         part->position++;
         return true;
@@ -110,7 +110,7 @@ static bool M_Slur(MUSIC_SEQUENCE *const sequence, MUSIC_PART *const part)
 static bool M_NextTie(
     const MUSIC_SEQUENCE *const sequence, const MUSIC_PART *const part)
 {
-    return part->position < sequence->music->command_end
+    return part->position < sequence->song->command_end
         && M_Byte(sequence, part->position) == 0xfb;
 }
 
@@ -199,7 +199,7 @@ static void M_VoiceCommand(
                 pmd->timer_delta);
         } else {
             result = PmdFm_Command(
-                &pmd->fm, index, part->mask, sequence->music, opcode,
+                &pmd->fm, index, part->mask, sequence->song, opcode,
                 parameters);
         }
     }
@@ -320,7 +320,7 @@ static RESULT M_Command(
         return OK;
     }
     FAIL_IF(
-        (size_t)part->position + count > sequence->music->command_end,
+        (size_t)part->position + count > sequence->song->command_end,
         "Truncated PMD command");
     memcpy(parameters, sequence->work + part->position + 1, count);
     part->position = (uint16_t)(part->position + count);
@@ -445,7 +445,7 @@ static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
             }
             const uint8_t count = (byte & 0x80) != 0 ? 2 : 1;
             FAIL_IF(
-                (size_t)offset + count >= sequence->music->command_end,
+                (size_t)offset + count >= sequence->song->command_end,
                 "Truncated PMD rhythm stroke");
             uint16_t mask = 0;
             if ((byte & 0x80) != 0) {
@@ -482,9 +482,9 @@ static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
         if (opcode < 0x80) {
             if (index == 10) {
                 FAIL_IF(
-                    opcode >= sequence->music->rhythm_count,
+                    opcode >= sequence->song->rhythm_count,
                     "Invalid PMD R index");
-                sequence->rhythm_position = sequence->music->rhythm[opcode];
+                sequence->rhythm_position = sequence->song->rhythm[opcode];
                 continue;
             }
             if (index == 8 && (part->mask & 2) != 0) {
@@ -517,15 +517,15 @@ void PmdSequence_Create(PMD *const pmd, const ALLOCATOR *const allocator)
     sequence->tempo = 78;
 }
 
-RESULT PmdSequence_Load(PMD *const pmd, const PMD_SONG *const music)
+RESULT PmdSequence_Load(PMD *const pmd, const PMD_SONG *const song)
 {
     MUSIC_SEQUENCE *const sequence = &pmd->sequence;
     FAIL_IF(
-        sequence->work == nullptr || music == nullptr || music->bytes == nullptr
-            || music->size > MUSIC_WORK_SIZE,
+        sequence->work == nullptr || song == nullptr || song->bytes == nullptr
+            || song->size > MUSIC_WORK_SIZE,
         "Invalid PMD load");
-    memcpy(sequence->work, music->bytes, music->size);
-    sequence->music = music;
+    memcpy(sequence->work, song->bytes, song->size);
+    sequence->song = song;
     sequence->failed = false;
     return OK;
 }
@@ -534,7 +534,7 @@ RESULT PmdSequence_Start(PMD *const pmd)
 {
     MUSIC_SEQUENCE *const sequence = &pmd->sequence;
     FAIL_IF(
-        sequence->music == nullptr || sequence->work == nullptr,
+        sequence->song == nullptr || sequence->work == nullptr,
         "Missing PMD song");
     Pmd_Silence(pmd);
     for (uint8_t i = 0; i < MUSIC_PART_COUNT; i++) {
@@ -545,7 +545,7 @@ RESULT PmdSequence_Start(PMD *const pmd)
         part->mask = mask;
         part->key_ons = key_ons;
         if (i < PMD_TRACK_COUNT) {
-            part->position = sequence->music->tracks[i];
+            part->position = sequence->song->tracks[i];
             part->remaining = 1;
             part->active = M_Byte(sequence, part->position) != 0x80;
             if (M_Fm(i)) {

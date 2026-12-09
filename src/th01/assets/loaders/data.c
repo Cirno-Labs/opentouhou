@@ -30,7 +30,7 @@ RESULT Data_LoadMusic(
         READER reader;
         MUST(Vfs_Open(files, paths[i], VFS_IN_MEMORY, &reader));
         const RESULT result =
-            MdrvData_LoadMusic(&reader, allocator, &out->songs[i]);
+            MdrvData_LoadSong(&reader, allocator, &out->songs[i]);
         Reader_Close(&reader);
         MUST(result);
     }

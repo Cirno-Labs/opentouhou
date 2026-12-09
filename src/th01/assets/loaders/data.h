@@ -30,7 +30,7 @@ typedef enum {
 } MUSIC_ID;
 
 typedef struct {
-    MDRV_MUSIC songs[MUSIC_SONG_COUNT];
+    MDRV_SONG songs[MUSIC_SONG_COUNT];
 } MUSIC_ASSETS;
 
 // Opens the canonical UTF-8 archive name, with a literal CP932 fallback

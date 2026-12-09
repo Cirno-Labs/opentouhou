@@ -7,7 +7,7 @@ int main(void)
     Arena_Create(&arena, "MDRV", 4 * 1024 * 1024);
     static uint8_t bytes[] = { 0xd0, 8, 0xff, 0, 0, 0 };
     const MDRV_TRACK track = { .channel = 0x80 };
-    const MDRV_MUSIC song = {
+    const MDRV_SONG song = {
         .bytes = bytes,
         .size = sizeof(bytes),
         .tracks = &track,
