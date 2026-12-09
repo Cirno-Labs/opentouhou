@@ -56,7 +56,8 @@ ANM_VM *Menu_GetSprite(int32_t index);
 // Sends interrupt to every sprite.
 void Menu_Interrupt(int16_t interrupt);
 
-// Starts the sprites' scripts, once after Menu_Clear.
+// Starts the sprites' scripts, once after Menu_Clear. Unlike th06's, it
+// takes no range: th07 keeps a menu's sprites in one array and starts all.
 void Menu_StartSprites(void);
 
 // Moves cursor through count entries by the repeated up and down,

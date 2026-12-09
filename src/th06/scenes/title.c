@@ -104,7 +104,7 @@ static RESULT M_LoadTitleResources(M_TITLE *const title)
     MUST(Anm_Load(0x1a, "data/title04.anm", 0x122));
     MUST(Anm_Load(0x16, "data/title01s.anm", 0x17a));
     MUST(Anm_Load(0x17, "data/title04s.anm", 0x195));
-    Menu_StartScripts(0, 0x100, 0x50, false);
+    Menu_StartSprites(0, 0x100, 0x50, false);
     return Anm_LoadSurface(0, "data/title/title00.jpg");
 }
 
@@ -115,7 +115,7 @@ static RESULT M_LoadReplayResources(M_TITLE *const title)
     }
     MUST(Anm_LoadSurface(0, "data/title/select00.jpg"));
     MUST(Anm_Load(0x24, "data/replay00.anm", 0x160));
-    Menu_StartScripts(0x60, 0x160, 0x1a, true);
+    Menu_StartSprites(0x60, 0x160, 0x1a, true);
     return OK;
 }
 

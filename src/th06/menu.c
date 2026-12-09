@@ -50,7 +50,7 @@ void Menu_Interrupt(const int16_t interrupt)
     }
 }
 
-void Menu_StartScripts(
+void Menu_StartSprites(
     const int32_t first_vm, const int32_t first_script, const int32_t count,
     const bool colored)
 {

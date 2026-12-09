@@ -66,7 +66,7 @@ static RESULT M_LoadSelectResources(void)
     MUST(Anm_Load(0x21, "data/slpl00b.anm", 0x157));
     MUST(Anm_Load(0x22, "data/slpl01a.anm", 0x158));
     MUST(Anm_Load(0x23, "data/slpl01b.anm", 0x159));
-    Menu_StartScripts(0x50, 0x150, 0x10, true);
+    Menu_StartSprites(0x50, 0x150, 0x10, true);
     return OK;
 }
 

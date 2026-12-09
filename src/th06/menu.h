@@ -47,7 +47,7 @@ void Menu_Interrupt(int16_t interrupt);
 
 // Starts count scripts from first_script on the sprites from first_vm,
 // hidden, and with colored in white at their origin.
-void Menu_StartScripts(
+void Menu_StartSprites(
     int32_t first_vm, int32_t first_script, int32_t count, bool colored);
 
 // Moves cursor through count entries by the repeated up and down,
