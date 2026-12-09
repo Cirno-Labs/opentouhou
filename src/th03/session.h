@@ -135,7 +135,7 @@ void Session_ToggleMusic(void);
 
 // Marks whether the scores screen only shows the table; a view sets stage
 // 255, which no run reaches.
-void Session_ShowScores(bool view);
+void Session_MarkScoresView(bool view);
 
 // Makes Chiyuri and Yumemi selectable.
 void Session_UnlockCharacters(void);

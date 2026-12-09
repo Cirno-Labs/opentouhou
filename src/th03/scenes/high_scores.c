@@ -444,7 +444,7 @@ static RESULT M_Begin(const SCENE from)
     const SESSION *const session = g_Session;
     Audio_StopSong();
     Host_RequestSaveSettings();
-    Session_ShowScores(from == SCENE_TITLE);
+    Session_MarkScoresView(from == SCENE_TITLE);
     M_Start(&g_Assets->scores, HighScores_Edit(), session);
     return OK;
 }

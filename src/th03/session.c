@@ -200,7 +200,7 @@ void Session_ToggleMusic(void)
     m_Session.options.music = m_Session.options.music == 0 ? 1 : 0;
 }
 
-void Session_ShowScores(const bool view)
+void Session_MarkScoresView(const bool view)
 {
     m_Session.show_scores = view;
     if (view) {
