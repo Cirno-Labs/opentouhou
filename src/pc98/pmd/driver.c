@@ -217,16 +217,17 @@ void Pmd_Silence(PMD *const pmd)
     }
 }
 
-RESULT Pmd_PlayEffect(PMD *const pmd, const uint8_t id)
+RESULT Pmd_PlayEffect(PMD *const pmd, const uint8_t effect)
 {
     FAIL_IF(
-        pmd->failed || id >= PMD_EFFECT_COUNT, "Invalid PMD effect request");
+        pmd->failed || effect >= PMD_EFFECT_COUNT,
+        "Invalid PMD effect request");
     MUST(Pmd_StopEffect(pmd));
     for (uint8_t part = pmd->board == PMD_BOARD_26 ? 2 : 5; part <= 5; part++) {
         M_SetEffectMask(pmd, part);
     }
     pmd->fm.effect_active = true;
-    return PmdEffect_Play(&pmd->effect, id);
+    return PmdEffect_Play(&pmd->effect, effect);
 }
 
 RESULT Pmd_StopEffect(PMD *const pmd)
@@ -300,7 +301,7 @@ RESULT Pmd_Create(
     return OK;
 }
 
-void Pmd_Load(PMD *const pmd, const PMD_SONG *const song)
+void Pmd_SetSong(PMD *const pmd, const PMD_SONG *const song)
 {
     M_Require(PmdSequence_Load(pmd, song));
     Result_Ignore(pmd->error);
@@ -336,12 +337,7 @@ void Pmd_Fade(PMD *const pmd, const int8_t speed)
     pmd->control.fade.speed = (uint8_t)speed;
 }
 
-void Pmd_Effect(PMD *const pmd, const uint8_t effect)
-{
-    M_Require(Pmd_PlayEffect(pmd, effect));
-}
-
-uint16_t Pmd_Measure(const PMD *const pmd)
+uint16_t Pmd_GetMeasure(const PMD *const pmd)
 {
     return pmd->sequence.measure;
 }

@@ -347,7 +347,7 @@ void Audio_LoadSong(const MUSIC_ID song)
         LOG_ERROR("Missing TH04 song %s", path);
         return;
     }
-    Pmd_Load(m_Driver.pmd, resource->song);
+    Pmd_SetSong(m_Driver.pmd, resource->song);
 }
 
 void Audio_StartSong(void)
@@ -384,7 +384,7 @@ bool Audio_AreEffectsOn(void)
 uint16_t Audio_GetSongMeasure(void)
 {
     ASSERT(m_Audio.music != MUSIC_OFF);
-    return Pmd_Measure(m_Driver.pmd);
+    return Pmd_GetMeasure(m_Driver.pmd);
 }
 
 void Audio_ResetEffects(void)
@@ -416,7 +416,11 @@ void Audio_UpdateEffects(void)
         if (m_Audio.effects == EFFECTS_BEEP) {
             Result_Ignore(Beeper_Play(m_Driver.playing));
         } else {
-            Pmd_Effect(m_Driver.pmd, m_Driver.playing);
+            const RESULT result =
+                Pmd_PlayEffect(m_Driver.pmd, m_Driver.playing);
+            if (!IS_OK(result)) {
+                LOG_FATAL("PMD: %s", result.message);
+            }
         }
     }
     m_Driver.frame++;

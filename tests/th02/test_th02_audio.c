@@ -59,9 +59,9 @@ static void M_Init(FIXTURE *const fixture)
     Reader_Close(&reader);
     CHECK(Result_Ignore(
         Pmd_Create(effects, PMD_BOARD_86, 200, allocator, &fixture->pmd)));
-    Pmd_Load(fixture->pmd, music);
+    Pmd_SetSong(fixture->pmd, music);
     Pmd_Start(fixture->pmd);
-    Pmd_Effect(fixture->pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(fixture->pmd, 0)));
 }
 
 static void M_Mix(float *const samples, const uint32_t frames)
@@ -195,7 +195,7 @@ TEST(synthetic_music_and_effect_pcm_is_stable_through_fades_and_restarts)
             Pmd_Fade(fixture.pmd, 5);
         } else if (tick == 60) {
             Pmd_Start(fixture.pmd);
-            Pmd_Effect(fixture.pmd, 0);
+            CHECK(IS_OK(Pmd_PlayEffect(fixture.pmd, 0)));
         } else if (tick == 90) {
             Pmd_Stop(fixture.pmd);
         }

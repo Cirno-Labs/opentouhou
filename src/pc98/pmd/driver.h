@@ -41,14 +41,15 @@ struct PMD {
 // Effects borrow the last physical FM voice.
 // Loads the first Timer B interval from initial_timer_b, then selects
 // the idle value 200 without reloading that interval.
-// Malformed playback data is fatal.
+// Malformed playback data is fatal. Unlike Mdrv_Create, it takes no
+// songs: PMD holds one song at a time, which Pmd_SetSong swaps in.
 RESULT Pmd_Create(
     const PMD_EFFECTS *effects, PMD_BOARD board, uint8_t initial_timer_b,
     const ALLOCATOR *allocator, PMD **out);
 
 // Replaces song data without stopping playback. Stop first when changing
 // songs outside an original driver sequence that loads while playing.
-void Pmd_Load(PMD *pmd, const PMD_SONG *song);
+void Pmd_SetSong(PMD *pmd, const PMD_SONG *song);
 
 // Replaces resident EFC bytes without restarting music, effects or timers.
 // Copies the bank and retains the driver allocator for later size changes.
@@ -56,12 +57,18 @@ RESULT Pmd_LoadEffects(PMD *pmd, const PMD_EFFECTS *effects);
 
 void Pmd_Start(PMD *pmd);
 void Pmd_Stop(PMD *pmd);
+
+// Steps the fade attenuation by speed every eight Timer A ticks, as PMD's
+// fade call does: a positive speed fades out to silence and a negative one
+// fades in to full volume. Unlike Mdrv_Fade, the argument is a step size,
+// because PMD fades by a step per fixed interval.
 void Pmd_Fade(PMD *pmd, int8_t speed);
-void Pmd_Effect(PMD *pmd, uint8_t effect);
 
 // Retains the cumulative measure count after stopping playback.
-uint16_t Pmd_Measure(const PMD *pmd);
+uint16_t Pmd_GetMeasure(const PMD *pmd);
 
+// Renders frames as Opna_Render does, without clipping or DC removal. A
+// null output discards the frames. Malformed song data is fatal.
 void Pmd_Render(PMD *pmd, OPNA_FRAME *output, size_t frames);
 
 // Services timers before a command or measure query between PCM samples.
@@ -71,10 +78,13 @@ void Pmd_AdvanceTo(PMD *pmd, uint64_t time);
 void Pmd_StartPorts(PMD *pmd);
 void Pmd_Silence(PMD *pmd);
 
-// Borrows the last physical FM voice while masked music keeps advancing.
-// Restores music at stop;
-// the next note boundary resumes keys. Inline masks apply after dispatch.
-RESULT Pmd_PlayEffect(PMD *pmd, uint8_t id);
+// Plays a zero-based effect of the bank, borrowing the last physical FM
+// voice while masked music keeps advancing. Restores music at stop; the
+// next note boundary resumes keys. Inline masks apply after dispatch.
+// Unlike Mdrv_PlayEffect, it returns a RESULT: an effect outside the bank,
+// a failed driver or bad effect data fails the call, and the caller
+// decides, where MDRV98 treats a bad effect as fatal.
+RESULT Pmd_PlayEffect(PMD *pmd, uint8_t effect);
 RESULT Pmd_StopEffect(PMD *pmd);
 
 // Shares SSG3 with music. Melody can take over low-priority percussion.

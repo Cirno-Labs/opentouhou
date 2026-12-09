@@ -54,7 +54,7 @@ static inline void TestSound_Init(TEST_SOUND *const sound)
 static inline void TestSound_Check(TEST_SOUND *const sound, const int id)
 {
     if (id >= 0) {
-        Pmd_Effect(sound->expected, (uint8_t)id);
+        CHECK(IS_OK(Pmd_PlayEffect(sound->expected, (uint8_t)id)));
     }
     OPNA_FRAME actual[800];
     OPNA_FRAME expected[800];

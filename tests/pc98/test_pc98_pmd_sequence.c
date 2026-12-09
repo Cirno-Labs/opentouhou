@@ -187,7 +187,7 @@ TEST(rhythm_patterns_have_commands_shots_rests_and_lengths)
     CHECK_EQ_INT(sequence->timer_b, 150);
     CHECK_EQ_INT(sequence->rhythm_position, 107);
     M_Step(&fixture);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     M_Step(&fixture);
     M_Step(&fixture);
     CHECK_EQ_INT(sequence->rhythm_position, 109);
@@ -213,7 +213,7 @@ TEST(fm3_subparts_start_in_the_same_call_and_masks_control_slurs)
     CHECK_EQ_INT(sequence->parts[2].key_ons, 1);
     CHECK_EQ_INT(sequence->parts[3].key_ons, 1);
     CHECK_EQ_INT(sequence->parts[3].position, 105);
-    Pmd_Effect(fixture.pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(fixture.pmd, 0)));
     PmdSequence_Stop(fixture.pmd);
     CHECK(Result_Ignore(PmdSequence_Start(fixture.pmd)));
     M_Step(&fixture);
@@ -298,7 +298,7 @@ TEST(tempo_forms_and_wrapping_measure_counters)
     sequence->measure = UINT16_MAX;
     sequence->measure_tick = 255;
     M_Step(&fixture);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     CHECK_EQ_INT(sequence->measure_tick, 0);
     M_Close(&fixture);
 }

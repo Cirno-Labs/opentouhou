@@ -107,7 +107,7 @@ static void M_InitEffectStreamBoard(
     Reader_Close(&reader);
     CHECK(Result_Ignore(
         Pmd_Create(bank, board, initial_timer_b, allocator, &fixture->pmd)));
-    Pmd_Load(fixture->pmd, fixture->song);
+    Pmd_SetSong(fixture->pmd, fixture->song);
     Pmd_Start(fixture->pmd);
 }
 
@@ -191,7 +191,7 @@ static void M_ScoreTracks(
     CHECK(Result_Ignore(PmdData_LoadSong(
         &reader, Arena_Allocator(&fixture->arena), &fixture->song)));
     Reader_Close(&reader);
-    Pmd_Load(fixture->pmd, fixture->song);
+    Pmd_SetSong(fixture->pmd, fixture->song);
     Pmd_Start(fixture->pmd);
 }
 
@@ -206,8 +206,8 @@ TEST(public_driver_keeps_music_effects_and_drums_identical_across_blocks)
     FIXTURE split;
     M_Init(&whole);
     M_Init(&split);
-    Pmd_Effect(whole.pmd, 0);
-    Pmd_Effect(split.pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(whole.pmd, 0)));
+    CHECK(IS_OK(Pmd_PlayEffect(split.pmd, 0)));
     OPNA_FRAME a[8192];
     OPNA_FRAME b[8192];
     Pmd_Render(whole.pmd, a, ARRAY_SIZE(a));
@@ -238,20 +238,20 @@ TEST(measure_advances_on_timer_b_and_survives_stop_until_restart)
 {
     FIXTURE fixture;
     M_Init(&fixture);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Render(fixture.pmd, nullptr, 74436);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Render(fixture.pmd, nullptr, 0);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Stop(fixture.pmd);
     Pmd_Render(fixture.pmd, nullptr, 1600);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
-    Pmd_Load(fixture.pmd, fixture.song);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
+    Pmd_SetSong(fixture.pmd, fixture.song);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Start(fixture.pmd);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Stop(fixture.pmd);
     Arena_Free(&fixture.arena);
 }
@@ -262,8 +262,8 @@ TEST(resident_effect_reload_preserves_music_timer_and_pcm_continuity)
     FIXTURE reference;
     M_Init(&reloaded);
     M_Init(&reference);
-    Pmd_Effect(reloaded.pmd, 0);
-    Pmd_Effect(reference.pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(reloaded.pmd, 0)));
+    CHECK(IS_OK(Pmd_PlayEffect(reference.pmd, 0)));
     Pmd_Render(reloaded.pmd, nullptr, 1234);
     Pmd_Render(reference.pmd, nullptr, 1234);
     CHECK(reloaded.pmd->effect.playing);
@@ -277,7 +277,7 @@ TEST(resident_effect_reload_preserves_music_timer_and_pcm_continuity)
     Pmd_Render(reloaded.pmd, actual, ARRAY_SIZE(actual));
     Pmd_Render(reference.pmd, expected, ARRAY_SIZE(expected));
     CHECK(memcmp(actual, expected, sizeof(actual)) == 0);
-    CHECK_EQ_INT(Pmd_Measure(reloaded.pmd), Pmd_Measure(reference.pmd));
+    CHECK_EQ_INT(Pmd_GetMeasure(reloaded.pmd), Pmd_GetMeasure(reference.pmd));
     reloaded.pmd->failed = true;
     reloaded.pmd->error = FAIL("Retained driver failure");
     CHECK(Result_Ignore(Pmd_LoadEffects(reloaded.pmd, reloaded.effects)));
@@ -307,15 +307,15 @@ TEST(measure_query_observes_timer_b_between_output_samples)
     OPNA_FRAME actual[776];
     Pmd_Render(whole.pmd, expected, ARRAY_SIZE(expected));
     Pmd_Render(partial.pmd, actual, 775);
-    CHECK_EQ_INT(Pmd_Measure(partial.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(partial.pmd), 0);
     const uint64_t before = UINT64_C(16153) * 39936 / 1000;
     const uint64_t after = UINT64_C(16154) * 39936 / 1000;
     CHECK_EQ_INT(before / 832, 775);
     CHECK_EQ_INT(after / 832, 775);
     Pmd_AdvanceTo(partial.pmd, before);
-    CHECK_EQ_INT(Pmd_Measure(partial.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(partial.pmd), 0);
     Pmd_AdvanceTo(partial.pmd, after);
-    CHECK_EQ_INT(Pmd_Measure(partial.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(partial.pmd), 1);
     CHECK_EQ_INT(Opna_GetTime(partial.pmd->chip.opna), after);
     Pmd_Render(partial.pmd, actual + 775, 1);
     CHECK(memcmp(expected, actual, sizeof(expected)) == 0);
@@ -405,7 +405,7 @@ TEST(public_pcm_covers_commands_modulation_and_voice_arbitration)
         uint64_t hash = UINT64_C(14695981039346656037);
         for (size_t tick = 0; tick < 60; tick++) {
             if (tick == 0 || tick == 5) {
-                Pmd_Effect(fixture.pmd, 0);
+                CHECK(IS_OK(Pmd_PlayEffect(fixture.pmd, 0)));
             } else if (tick == 15) {
                 Pmd_Fade(fixture.pmd, 5);
             } else if (tick == 30) {
@@ -415,7 +415,7 @@ TEST(public_pcm_covers_commands_modulation_and_voice_arbitration)
             } else if (tick == 50) {
                 Pmd_Fade(fixture.pmd, -3);
             } else if (tick == 55) {
-                Pmd_Load(fixture.pmd, fixture.song);
+                Pmd_SetSong(fixture.pmd, fixture.song);
                 Pmd_Start(fixture.pmd);
             }
             OPNA_FRAME frames[800];
@@ -454,29 +454,29 @@ TEST(public_measure_preserves_tempo_reload_lag_and_restart_phase)
     };
     M_Score(&fixture, &score);
     Pmd_Render(fixture.pmd, nullptr, 775);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Render(fixture.pmd, nullptr, 774);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 2);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 2);
     Pmd_Render(fixture.pmd, nullptr, 1467);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 2);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 2);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 3);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 3);
     Pmd_Stop(fixture.pmd);
     Pmd_Render(fixture.pmd, nullptr, 17);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 3);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 3);
     Pmd_Start(fixture.pmd);
     Pmd_Render(fixture.pmd, nullptr, 1450);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Render(fixture.pmd, nullptr, 774);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 2);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 2);
     Pmd_Stop(fixture.pmd);
     Arena_Free(&fixture.arena);
 }
@@ -495,13 +495,13 @@ TEST(public_fade_stops_at_the_next_music_tick_after_overflow)
     M_Score(&fixture, &score);
     Pmd_Fade(fixture.pmd, 127);
     Pmd_Render(fixture.pmd, nullptr, 21710);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 27);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 27);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 27);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 27);
     Pmd_Render(fixture.pmd, nullptr, 4000);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 27);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 27);
     Pmd_Start(fixture.pmd);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Stop(fixture.pmd);
     Arena_Free(&fixture.arena);
 }
@@ -524,8 +524,8 @@ TEST(public_effect_releases_the_shared_fm_voice_back_to_music)
     const SCORE without_music = { .fm_part = 2, .ssg_part = 6 };
     M_Score(&music, &with_music);
     M_Score(&silent, &without_music);
-    Pmd_Effect(music.pmd, 0);
-    Pmd_Effect(silent.pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(music.pmd, 0)));
+    CHECK(IS_OK(Pmd_PlayEffect(silent.pmd, 0)));
     OPNA_FRAME a[8000];
     OPNA_FRAME b[8000];
     Pmd_Render(music.pmd, a, 3000);
@@ -595,13 +595,13 @@ TEST(public_timer_b_keeps_deadlines_when_starting_between_samples)
     M_Score(&fixture, &score);
     Pmd_Stop(fixture.pmd);
     Pmd_Render(fixture.pmd, nullptr, 775);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Start(fixture.pmd);
     const size_t blocks[] = { 0, 1, 774, 1, 82, 1 };
     const uint16_t measures[] = { 0, 1, 1, 2, 2, 3 };
     for (size_t i = 0; i < ARRAY_SIZE(blocks); i++) {
         Pmd_Render(fixture.pmd, nullptr, blocks[i]);
-        CHECK_EQ_INT(Pmd_Measure(fixture.pmd), measures[i]);
+        CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), measures[i]);
     }
     Arena_Free(&fixture.arena);
 }
@@ -614,14 +614,14 @@ TEST(public_restart_resets_tempo_after_the_loaded_timer_interval)
     const SCORE score = { .fm = stream, .fm_size = sizeof(stream) };
     M_Score(&fixture, &score);
     Pmd_Render(fixture.pmd, nullptr, 1600);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 2);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 2);
     Pmd_Stop(fixture.pmd);
     Pmd_Start(fixture.pmd);
     const size_t blocks[] = { 33, 1, 775, 1 };
     const uint16_t measures[] = { 0, 1, 1, 2 };
     for (size_t i = 0; i < ARRAY_SIZE(blocks); i++) {
         Pmd_Render(fixture.pmd, nullptr, blocks[i]);
-        CHECK_EQ_INT(Pmd_Measure(fixture.pmd), measures[i]);
+        CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), measures[i]);
     }
     Arena_Free(&fixture.arena);
 }
@@ -654,13 +654,13 @@ TEST(public_long_playback_keeps_pcm_and_measures_across_arbitrary_blocks)
         position += count;
     }
     CHECK(memcmp(a, b, frames * sizeof(*a)) == 0);
-    CHECK_EQ_INT(Pmd_Measure(whole.pmd), Pmd_Measure(split.pmd));
+    CHECK_EQ_INT(Pmd_GetMeasure(whole.pmd), Pmd_GetMeasure(split.pmd));
     bool audible = false;
     for (size_t i = 0; i < frames; i++) {
         audible |= a[i].fm_rhythm[0] != 0 || a[i].fm_rhythm[1] != 0;
     }
     CHECK(audible);
-    CHECK(Pmd_Measure(whole.pmd) > 96);
+    CHECK(Pmd_GetMeasure(whole.pmd) > 96);
     Arena_Free(&whole.arena);
     Arena_Free(&split.arena);
 }
@@ -673,16 +673,16 @@ TEST(public_stop_and_reload_keep_phase_without_advancing_stopped_music)
     const SCORE score = { .fm = stream, .fm_size = sizeof(stream) };
     M_Score(&fixture, &score);
     Pmd_Render(fixture.pmd, nullptr, 800);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Stop(fixture.pmd);
     Pmd_Render(fixture.pmd, nullptr, 800);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
-    Pmd_Load(fixture.pmd, fixture.song);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
+    Pmd_SetSong(fixture.pmd, fixture.song);
     Pmd_Start(fixture.pmd);
     Pmd_Render(fixture.pmd, nullptr, 726);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Arena_Free(&fixture.arena);
 }
 
@@ -713,9 +713,9 @@ TEST(public_pcm_preserves_coincident_timer_order_and_prescaler_reload)
         OPNA_FRAME frames[8192];
         const size_t boundary = boundaries[score];
         Pmd_Render(fixture.pmd, frames, boundary);
-        CHECK_EQ_INT(Pmd_Measure(fixture.pmd), measures[score]);
+        CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), measures[score]);
         Pmd_Render(fixture.pmd, frames + boundary, 1);
-        CHECK_EQ_INT(Pmd_Measure(fixture.pmd), measures[score] + 1);
+        CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), measures[score] + 1);
         Pmd_Render(
             fixture.pmd, frames + boundary + 1,
             ARRAY_SIZE(frames) - boundary - 1);
@@ -792,7 +792,11 @@ TEST(public_driver_reports_fatal_stream_voice_and_effect_errors)
         Log_SetFatalHandler(M_Fatal);
         if (setjmp(m_FatalJump) == 0) {
             if (cases[i].effect) {
-                Pmd_Effect(fixture.pmd, cases[i].effect_id);
+                const RESULT result =
+                    Pmd_PlayEffect(fixture.pmd, cases[i].effect_id);
+                if (!IS_OK(result)) {
+                    LOG_FATAL("PMD: %s", result.message);
+                }
             }
             Pmd_Render(fixture.pmd, nullptr, 1000);
             TEST_FAIL("expected fatal: %s", cases[i].error);
@@ -880,9 +884,9 @@ TEST(public_masked_extension_keeps_parsing_without_a_bound_fm_voice)
     M_Score(&fixture, &score);
     OPNA_FRAME frames[1551];
     Pmd_Render(fixture.pmd, frames, 1550);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Render(fixture.pmd, frames + 1550, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     for (size_t i = 0; i < ARRAY_SIZE(frames); i++) {
         CHECK_EQ_INT(frames[i].fm_rhythm[0], 0);
         CHECK_EQ_INT(frames[i].fm_rhythm[1], 0);
@@ -958,7 +962,7 @@ TEST(public_effects_keep_stopped_timer_phase_across_start_and_counter_wrap)
             Pmd_Start(fixture.pmd);
             Pmd_Stop(fixture.pmd);
         }
-        Pmd_Effect(fixture.pmd, 0);
+        CHECK(IS_OK(Pmd_PlayEffect(fixture.pmd, 0)));
         OPNA_FRAME frames[3000];
         Pmd_Render(fixture.pmd, frames, before[phase]);
         for (size_t i = 0; i < before[phase]; i++) {
@@ -969,7 +973,7 @@ TEST(public_effects_keep_stopped_timer_phase_across_start_and_counter_wrap)
         Pmd_Render(
             fixture.pmd, frames + before[phase] + 1,
             ARRAY_SIZE(frames) - before[phase] - 1);
-        CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+        CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
         bool audible = false;
         for (size_t i = 0; i < ARRAY_SIZE(frames); i++) {
             audible |=
@@ -1004,8 +1008,8 @@ TEST(public_effect_release_waits_for_the_next_music_note)
     };
     M_Score(&music, &music_score);
     M_Score(&rest, &rest_score);
-    Pmd_Effect(music.pmd, 0);
-    Pmd_Effect(rest.pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(music.pmd, 0)));
+    CHECK(IS_OK(Pmd_PlayEffect(rest.pmd, 0)));
     OPNA_FRAME a[8192];
     OPNA_FRAME b[8192];
     Pmd_Render(music.pmd, a, 6978);
@@ -1046,8 +1050,8 @@ TEST(public_music_and_effect_pcm_keep_coincident_block_boundaries)
     const SCORE score = { .fm = notes, .fm_size = sizeof(notes), .fm_part = 2 };
     M_ScoreTracks(&whole, &score, true);
     M_ScoreTracks(&split, &score, true);
-    Pmd_Effect(whole.pmd, 0);
-    Pmd_Effect(split.pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(whole.pmd, 0)));
+    CHECK(IS_OK(Pmd_PlayEffect(split.pmd, 0)));
     OPNA_FRAME a[8192];
     OPNA_FRAME b[8192];
     Pmd_Render(whole.pmd, a, ARRAY_SIZE(a));
@@ -1095,10 +1099,10 @@ TEST(public_default_restore_uses_retained_work_after_the_bank_terminator)
         CHECK(Result_Ignore(PmdData_LoadSong(
             &reader, Arena_Allocator(&fixture.arena), &prior)));
         Reader_Close(&reader);
-        Pmd_Load(fixture.pmd, prior);
-        Pmd_Load(fixture.pmd, fixture.song);
+        Pmd_SetSong(fixture.pmd, prior);
+        Pmd_SetSong(fixture.pmd, fixture.song);
         Pmd_Start(fixture.pmd);
-        Pmd_Effect(fixture.pmd, 0);
+        CHECK(IS_OK(Pmd_PlayEffect(fixture.pmd, 0)));
         OPNA_FRAME frames[16000];
         Pmd_Render(fixture.pmd, frames, ARRAY_SIZE(frames));
         bool music_audible = false;
@@ -1174,14 +1178,14 @@ TEST(public_fade_in_keeps_the_equality_refresh_until_the_next_borrow)
         Arena_Allocator(&fixture.arena), count * sizeof(*frames));
     Pmd_Fade(fixture.pmd, 1);
     Pmd_Render(fixture.pmd, frames, 7090);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 9);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 9);
     Pmd_Fade(fixture.pmd, -1);
     Pmd_Render(fixture.pmd, frames + 7090, 14179 - 7090);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 18);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 18);
     Pmd_Render(fixture.pmd, frames + 14179, 21268 - 14179);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 27);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 27);
     Pmd_Render(fixture.pmd, frames + 21268, count - 21268);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 41);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 41);
     bool fm_audible = false;
     bool ssg_audible = false;
     for (size_t i = 0; i < count; i++) {
@@ -1218,7 +1222,7 @@ TEST(public_fade_suppresses_later_percussion_until_restart)
     CHECK(Result_Ignore(PmdData_LoadSong(
         &reader, Arena_Allocator(&fixture.arena), &fixture.song)));
     Reader_Close(&reader);
-    Pmd_Load(fixture.pmd, fixture.song);
+    Pmd_SetSong(fixture.pmd, fixture.song);
     for (unsigned restart = 0; restart < 2; restart++) {
         Pmd_Start(fixture.pmd);
         if (restart == 0) {
@@ -1365,7 +1369,7 @@ TEST(public_effect_ties_glides_gates_and_modulation_keep_pcm)
         FIXTURE fixture;
         M_InitEffectStream(&fixture, streams[i].bytes, streams[i].size, 200);
         Pmd_Stop(fixture.pmd);
-        Pmd_Effect(fixture.pmd, 0);
+        CHECK(IS_OK(Pmd_PlayEffect(fixture.pmd, 0)));
         OPNA_FRAME frames[16000];
         Pmd_Render(fixture.pmd, frames, ARRAY_SIZE(frames));
         bool audible = false;
@@ -1392,13 +1396,13 @@ TEST(cold_boot_retains_the_zero_timer_b_interval_before_idle_tempo)
     const SCORE score = { .fm = stream, .fm_size = sizeof(stream) };
     M_Score(&fixture, &score);
     Pmd_Render(fixture.pmd, nullptr, 3544);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 0);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 0);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Render(fixture.pmd, nullptr, 774);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 1);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 1);
     Pmd_Render(fixture.pmd, nullptr, 1);
-    CHECK_EQ_INT(Pmd_Measure(fixture.pmd), 2);
+    CHECK_EQ_INT(Pmd_GetMeasure(fixture.pmd), 2);
     Arena_Free(&fixture.arena);
 }
 
@@ -1443,7 +1447,7 @@ TEST(board86_effect_borrows_fm6_without_interrupting_fm3)
     M_Score(&playing, &score);
     Pmd_Render(control.pmd, nullptr, 4096);
     Pmd_Render(playing.pmd, nullptr, 4096);
-    Pmd_Effect(playing.pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(playing.pmd, 0)));
     OPNA_FRAME a[8192];
     OPNA_FRAME b[8192];
     Pmd_Render(control.pmd, a, ARRAY_SIZE(a));
@@ -1498,13 +1502,13 @@ TEST(public_loading_song_data_keeps_current_playback_running)
     M_Score(&loading, &score);
     Pmd_Render(control.pmd, nullptr, 2560);
     Pmd_Render(loading.pmd, nullptr, 2560);
-    Pmd_Load(loading.pmd, loading.song);
+    Pmd_SetSong(loading.pmd, loading.song);
     OPNA_FRAME a[4096];
     OPNA_FRAME b[4096];
     Pmd_Render(control.pmd, a, ARRAY_SIZE(a));
     Pmd_Render(loading.pmd, b, ARRAY_SIZE(b));
     CHECK(memcmp(a, b, sizeof(a)) == 0);
-    CHECK_EQ_INT(Pmd_Measure(control.pmd), Pmd_Measure(loading.pmd));
+    CHECK_EQ_INT(Pmd_GetMeasure(control.pmd), Pmd_GetMeasure(loading.pmd));
     bool audible = false;
     for (size_t i = 0; i < ARRAY_SIZE(a); i++) {
         audible |= a[i].ssg[0] != 0;
@@ -1528,8 +1532,8 @@ TEST(board86_song_start_keeps_the_borrowed_effect_pan_and_pcm)
     M_Score(&starting, &quiet);
     Pmd_Stop(control.pmd);
     Pmd_Stop(starting.pmd);
-    Pmd_Effect(control.pmd, 0);
-    Pmd_Effect(starting.pmd, 0);
+    CHECK(IS_OK(Pmd_PlayEffect(control.pmd, 0)));
+    CHECK(IS_OK(Pmd_PlayEffect(starting.pmd, 0)));
     Pmd_Render(control.pmd, nullptr, 4096);
     Pmd_Render(starting.pmd, nullptr, 4096);
     Pmd_Start(starting.pmd);
