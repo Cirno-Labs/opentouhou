@@ -76,7 +76,7 @@ RESULT HighScores_Load(void)
     return OK;
 }
 
-void HighScores_Unload(void)
+void HighScores_Free(void)
 {
     HighScores_EndProcess();
     Saves_FreeHighScores(&m_Store.file);

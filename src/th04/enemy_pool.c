@@ -656,7 +656,7 @@ void EnemyPool_ResetPool(void)
     memset(m_Enemies.slots, 0, sizeof(m_Enemies.slots));
 }
 
-void EnemyPool_ReleaseStageScripts(void)
+void EnemyPool_DropStageScripts(void)
 {
     ASSERT(m_Enemies.begun && !m_Enemies.failed);
     m_Enemies.stage = nullptr;

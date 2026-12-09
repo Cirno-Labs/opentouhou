@@ -22,7 +22,7 @@ extern const HIGH_SCORES *const g_HighScores;
 // Loads GENSOU.SCR, with no write queued. A missing user file stays missing
 // until a list changes.
 RESULT HighScores_Load(void);
-void HighScores_Unload(void);
+void HighScores_Free(void);
 
 // Starts a process with cleared scratch and masks, as each original
 // executable does; its kind selects the keys, recreation and saving.

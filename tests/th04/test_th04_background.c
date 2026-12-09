@@ -331,7 +331,7 @@ TEST(stopped_stream_lifetime_and_failed_resource_validation)
     }
     CHECK_EQ_INT(g_Background->speed, 0);
     CHECK_EQ_INT(g_Background->scroll_line, 0);
-    Background_ReleaseStreams();
+    Background_DropStreams();
     memset(&m_Fixture.tiles, 0, sizeof(m_Fixture.tiles));
     memset(m_Fixture.sections, 255, sizeof(m_Fixture.sections));
     memset(m_Fixture.order, 255, sizeof(m_Fixture.order));
@@ -346,7 +346,7 @@ TEST(stopped_stream_lifetime_and_failed_resource_validation)
         STAGE_ONE, &m_Fixture.stage, &m_Fixture.map, &m_Fixture.tiles,
         nullptr)));
     CHECK_EQ_INT(g_Background->speed, 0);
-    CHECK(!g_Background->streams_released);
+    CHECK(!g_Background->streams_dropped);
     M_End();
 }
 

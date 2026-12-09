@@ -33,14 +33,14 @@ typedef struct {
     uint8_t fraction;
     uint8_t speed;
     uint8_t previous_advance;
-    bool streams_released;
+    bool streams_dropped;
     uint8_t mask_color;
 } BACKGROUND;
 
 extern const BACKGROUND *const g_Background;
 
 // Uploads up to 100 tiles to both physical pages. Borrows stage/map data
-// until End or ReleaseStreams; decoded tiles may be freed after upload.
+// until End or DropStreams; decoded tiles may be freed after upload.
 // Selects the stage's draw callback. Clears stage state on failure. Begin
 // and End retain the mask color and carpet counters. Stage 5 Begin resets
 // star positions; End retains them. Borrows stage_sprites until End;
@@ -83,7 +83,7 @@ RESULT Background_DrawStage(
 void Background_InvalidateStage(void);
 
 // Drops stopped stage/map borrows while retaining the ring and tile bank.
-void Background_ReleaseStreams(void);
+void Background_DropStreams(void);
 
 void Background_SetSpeed(uint8_t speed);
 void Background_SetDisplayLine(uint16_t line);
