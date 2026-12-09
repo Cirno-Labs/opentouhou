@@ -226,7 +226,7 @@ static void M_Init(
     memset(f, 0, sizeof(*f));
     m_Session = TestSession_Edit();
     m_Top = SCENE_OPENING;
-    f->saved = g_Settings;
+    f->saved = *g_Settings;
     Arena_Create(&f->arena, "authored opening fixture", 2 * 1024 * 1024);
     f->assets = Arena_AllocZ(&f->arena, sizeof(*f->assets));
     PI_IMAGE *const background = &f->assets->title.background;
@@ -276,7 +276,7 @@ static void M_Init(
         .turbo = true,
         .setup_complete = setup_complete,
     };
-    g_Settings = settings;
+    Settings_Set(&settings);
     Session_Init(&settings);
     f->session = TestSession_Edit();
     f->session->logo_shown = logo_shown;
@@ -302,7 +302,7 @@ static void M_End(FIXTURE *const f)
     Arena_Free(&f->arena);
     Text_ShutdownRam();
     Video_Shutdown();
-    g_Settings = f->saved;
+    Settings_Set(&f->saved);
 }
 
 static INPUT_SAMPLE M_Sample(const uint16_t keys)
@@ -511,10 +511,10 @@ TEST(setup_finishes_before_audio_and_logo_flag_waits_for_completion)
     CHECK_EQ_INT(m_LogoLoads, 1);
     CHECK_EQ_INT(m_Stops, 0);
     CHECK_EQ_INT(f.session->options.rank, 1);
-    CHECK_EQ_INT(g_Settings.rank, 1);
-    CHECK_EQ_INT(g_Settings.bgm, 2);
-    CHECK_EQ_INT(g_Settings.sound_effects, 1);
-    CHECK(g_Settings.setup_complete);
+    CHECK_EQ_INT(g_Settings->rank, 1);
+    CHECK_EQ_INT(g_Settings->bgm, 2);
+    CHECK_EQ_INT(g_Settings->sound_effects, 1);
+    CHECK(g_Settings->setup_complete);
     CHECK(!f.session->logo_shown);
     m_Measure = 2;
     M_Update(GAME_KEY_SHOT);
@@ -573,7 +573,7 @@ TEST(failed_menu_restart_keeps_native_settings_equal_to_session)
     Wait_VSync();
     CHECK(M_Update(GAME_KEY_RIGHT).quit);
     CHECK_EQ_INT(f.session->options.bgm, 1);
-    CHECK_EQ_INT(g_Settings.bgm, 1);
+    CHECK_EQ_INT(g_Settings->bgm, 1);
     CHECK(M_Update(GAME_KEY_RIGHT).quit);
     M_End(&f);
 }

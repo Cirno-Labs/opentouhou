@@ -28,7 +28,9 @@ static void M_Seed(void *context)
 // Turns off the fixes, which the original lacks.
 static void M_Configure(void *const context)
 {
-    g_Settings.fix_bold_text = false;
+    SETTINGS settings = *g_Settings;
+    settings.fix_bold_text = false;
+    Settings_Set(&settings);
 }
 
 static void M_Sample(void *const context, uint32_t *const row)

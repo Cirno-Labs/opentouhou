@@ -113,15 +113,18 @@ TEST(host_runs_opening_at_timer_deadlines_and_physical_edges)
 TEST(host_rejects_invalid_settings_before_initialization)
 {
     M_Reset();
-    const SETTINGS saved = g_Settings;
-    g_Settings.rank = 4;
+    const SETTINGS saved = *g_Settings;
+    SETTINGS settings = saved;
+    settings.rank = 4;
+    Settings_Set(&settings);
     CHECK(!Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
-    g_Settings = saved;
-    g_Settings.lives = 0;
+    settings = saved;
+    settings.lives = 0;
+    Settings_Set(&settings);
     CHECK(!Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
-    g_Settings = saved;
+    Settings_Set(&saved);
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
     NullHost_CloseFiles();
@@ -756,9 +759,11 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
 
 TEST(normal_endings_run_cutscene_staff_verdict_then_name_entry)
 {
-    const SETTINGS saved = g_Settings;
+    const SETTINGS saved = *g_Settings;
     for (unsigned variant = 0; variant < 3; variant++) {
-        g_Settings.rank = variant == 2 ? 0 : 1;
+        SETTINGS settings = saved;
+        settings.rank = variant == 2 ? 0 : 1;
+        Settings_Set(&settings);
         const END_SEQUENCE sequence =
             variant == 0 ? END_SEQUENCE_GOOD : END_SEQUENCE_BAD;
         M_EnterEnding(sequence, variant == 2 ? 0 : 1);
@@ -784,7 +789,7 @@ TEST(normal_endings_run_cutscene_staff_verdict_then_name_entry)
         g_GameDesc.shutdown();
         NullHost_CloseFiles();
     }
-    g_Settings = saved;
+    Settings_Set(&saved);
 }
 
 TEST(extra_registers_before_congratulations_and_verdict)

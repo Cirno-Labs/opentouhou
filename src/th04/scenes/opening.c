@@ -76,7 +76,7 @@ static RESULT M_Menu(void)
 {
     MAIN_MENU_EVENTS events;
     const RESULT result = MainMenu_Update(g_Input->actions, &events);
-    g_Settings = g_Session->options;
+    Settings_Set(&g_Session->options);
     MUST(result);
     if (events.action != MAIN_MENU_NONE) {
         m_Opening.phase = OPENING_FOREIGN;
@@ -138,7 +138,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 settings.setup_complete = true;
             }
             Session_ApplyOptions(&settings);
-            g_Settings = settings;
+            Settings_Set(&settings);
             if (!setup.complete) {
                 return OK;
             }

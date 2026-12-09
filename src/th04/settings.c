@@ -28,7 +28,7 @@ static const SETTINGS m_OriginalDefaults = {
     .turbo = true,
 };
 
-SETTINGS g_Settings = {
+static SETTINGS m_Settings = {
     .rank = 1,
     .lives = 3,
     .bombs = 2,
@@ -40,14 +40,27 @@ SETTINGS g_Settings = {
 
 const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
 
+const SETTINGS *const g_Settings = &m_Settings;
+
+void Settings_Reset(void)
+{
+    Config_SetDefaults(&g_SettingsSchema, &m_Settings);
+}
+
+void Settings_Set(const SETTINGS *const settings)
+{
+    m_Settings = *settings;
+}
+
 RESULT Settings_ImportOriginal(
-    VFS *const original_files, const VFS *const user_files)
+    VFS *const original_files, const VFS *const user_files,
+    SETTINGS *const settings)
 {
     if (Vfs_Exists(user_files, "config.ini")) {
         return OK;
     }
-    SETTINGS settings = m_OriginalDefaults;
-    settings.fix_bold_text = g_Settings.fix_bold_text;
+    SETTINGS imported = m_OriginalDefaults;
+    imported.fix_bold_text = settings->fix_bold_text;
     if (Vfs_Exists(original_files, "miko.cfg")) {
         READER reader;
         MUST(Vfs_Open(original_files, "miko.cfg", VFS_STREAM, &reader));
@@ -65,25 +78,25 @@ RESULT Settings_ImportOriginal(
         }
         if (complete && checksum == bytes[9]
             && (bytes[0] < 4 || bytes[0] == 255) && bytes[5] < 2) {
-            settings.rank = bytes[0] == 255 ? 1 : bytes[0];
-            settings.lives = bytes[1] == 0 || bytes[1] > 6 ? 3 : bytes[1];
-            settings.bombs = bytes[2] > 2 ? 2 : bytes[2];
-            settings.bgm = bytes[3] >= 3 ? 0 : bytes[3];
-            settings.sound_effects = bytes[4] >= 3 ? 0 : bytes[4];
-            settings.turbo = bytes[5] != 0;
-            settings.setup_complete = bytes[0] != 255;
+            imported.rank = bytes[0] == 255 ? 1 : bytes[0];
+            imported.lives = bytes[1] == 0 || bytes[1] > 6 ? 3 : bytes[1];
+            imported.bombs = bytes[2] > 2 ? 2 : bytes[2];
+            imported.bgm = bytes[3] >= 3 ? 0 : bytes[3];
+            imported.sound_effects = bytes[4] >= 3 ? 0 : bytes[4];
+            imported.turbo = bytes[5] != 0;
+            imported.setup_complete = bytes[0] != 255;
         }
     }
-    g_Settings = settings;
+    *settings = imported;
     return OK;
 }
 
 void Settings_Load(const INI *const ini)
 {
-    Config_Load(&g_SettingsSchema, ini, &g_Settings);
+    Config_Load(&g_SettingsSchema, ini, &m_Settings);
 }
 
 void Settings_Save(INI *const ini)
 {
-    Config_Save(&g_SettingsSchema, ini, &g_Settings);
+    Config_Save(&g_SettingsSchema, ini, &m_Settings);
 }
