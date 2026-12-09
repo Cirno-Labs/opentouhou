@@ -70,12 +70,10 @@ static void M_Background(const PI_IMAGE *const image)
 
 static void M_Choices(void)
 {
-    Draw_Sprite(
-        &m_GameOver.assets->choices, m_GameOver.selected ? 0 : 2, 192, 272,
-        false, false);
-    Draw_Sprite(
-        &m_GameOver.assets->choices, m_GameOver.selected ? 3 : 1, 352, 272,
-        false, false);
+    Draw_OpaqueSprite(
+        &m_GameOver.assets->choices, m_GameOver.selected ? 0 : 2, 192, 272);
+    Draw_OpaqueSprite(
+        &m_GameOver.assets->choices, m_GameOver.selected ? 3 : 1, 352, 272);
 }
 
 static void M_Credits(void)

@@ -22,7 +22,9 @@ typedef struct {
 
 // Draws UTF-8 text with spacing 0..7 between cells on the drawing page.
 // clear_background fills the extent with index 0; underline draws index 7.
-// Stops before a cell past the right edge, as the original does.
+// Stops before a cell past the right edge, as the original does. Unlike
+// th02's, it takes UTF-8 text and its font rather than resolved glyphs, as
+// th01 looks up each glyph while it draws.
 void Draw_Text(
     const FONTS_TEXT *font, const char *text, int32_t left, int32_t top,
     uint8_t color, const DRAW_TEXT_STYLE *style);

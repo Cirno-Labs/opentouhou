@@ -93,17 +93,17 @@ TEST(sprite_alpha_separates_clear_coverage_from_color_and_flips_banks)
         { 9, false, true }, { 0, true, true },
     };
     const SPRITE_BANK bank = { 4, 1, 2, pixels };
-    Draw_Sprite(&bank, 0, 7, 0, true, false);
+    Draw_Sprite(&bank, 0, 7, 0);
     CHECK_EQ_INT(M_Pixel(0, 0), 1);
     CHECK_EQ_INT(M_Pixel(1, 0), 14);
     CHECK_EQ_INT(M_Pixel(2, 0), 12);
     CHECK_EQ_INT(M_Pixel(3, 0), 7);
-    Draw_Sprite(&bank, 1, 327, 1, true, true);
+    Draw_FlippedSprite(&bank, 1, 327, 1);
     CHECK_EQ_INT(M_Pixel(320, 1), 0);
     CHECK_EQ_INT(M_Pixel(321, 1), 13);
     CHECK_EQ_INT(M_Pixel(322, 1), 12);
     CHECK_EQ_INT(M_Pixel(323, 1), 3);
-    Draw_Sprite(&bank, 0, -7, 2, false, false);
+    Draw_OpaqueSprite(&bank, 0, -7, 2);
     CHECK_EQ_INT(M_Pixel(0, 2), 1);
     CHECK_EQ_INT(M_Pixel(1, 2), 2);
     Arena_Free(&arena);

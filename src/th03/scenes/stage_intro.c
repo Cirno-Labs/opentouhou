@@ -135,13 +135,16 @@ static void M_Start(
     for (uint8_t player = 0; player < 2; player++) {
         const uint8_t character = m_Intro.characters[player];
         const uint8_t palette = (session->paletted[player] - 1) & 1;
-        Draw_Sprite(
-            &portraits->portraits[character], palette, player == 0 ? 96 : 352,
-            96, true, player != 0);
+        const SPRITE_BANK *const portrait = &portraits->portraits[character];
+        if (player == 0) {
+            Draw_Sprite(portrait, palette, 96, 96);
+        } else {
+            Draw_FlippedSprite(portrait, palette, 352, 96);
+        }
     }
     if (background_index == 1) {
         ASSERT(session->stage <= STAGE_9);
-        Draw_Sprite(&assets->numbers, session->stage + 1, 384, 46, true, false);
+        Draw_Sprite(&assets->numbers, session->stage + 1, 384, 46);
     }
     for (uint8_t player = 0; player < 2; player++) {
         const uint8_t character = m_Intro.characters[player];

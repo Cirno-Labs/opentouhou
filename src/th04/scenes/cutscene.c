@@ -260,8 +260,8 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
             command->offset);
         const uint8_t glyph =
             (uint8_t)((selector >> 8 == 0x57 ? 128 : 0) + (selector & 0x7f));
-        Draw_Gaiji(
-            m_Cutscene.gaiji, &glyph, 1, m_Cutscene.x, m_Cutscene.y, 16,
+        Draw_GaijiString(
+            m_Cutscene.gaiji, m_Cutscene.x, m_Cutscene.y, 16, &glyph, 1,
             m_Cutscene.color);
         M_Advance();
         break;

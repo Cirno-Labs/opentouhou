@@ -164,11 +164,11 @@ TEST(cdg_rolling_plane_preserves_rgb_and_mask_paint_keeps_tail)
     };
     Video_WritePixel(399 * 640 + 8, 0, 2);
     Video_WritePixel(8, 0, 3);
-    Draw_RollSpritePlane(&bank, 0, 0, 3, 15, 399);
+    Draw_SpriteRollPlane(&bank, 0, 15, 399, 0, 3);
     CHECK_EQ_INT(M_Pixel(8, 399), 10);
     CHECK_EQ_INT(M_Pixel(8, 0), 11);
     CHECK_EQ_INT(M_Pixel(15, 399), 0);
-    Draw_SpritePlane(&bank, 0, 0, 1, 399, 5);
+    Draw_SpritePlane(&bank, 0, 1, 399, 0, 5);
     CHECK_EQ_INT(M_Pixel(1, 399), 5);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 1], 5);
     Video_Shutdown();

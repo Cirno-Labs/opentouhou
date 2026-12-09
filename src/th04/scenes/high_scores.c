@@ -59,8 +59,8 @@ static void M_Gaiji(
     const uint8_t *const glyphs, const size_t count, const int16_t left,
     const int16_t top, const uint8_t color)
 {
-    Draw_Gaiji(m_Scores.gaiji, glyphs, count, left + 2, top + 2, 16, 14);
-    Draw_Gaiji(m_Scores.gaiji, glyphs, count, left, top, 16, color);
+    Draw_GaijiString(m_Scores.gaiji, left + 2, top + 2, 16, glyphs, count, 14);
+    Draw_GaijiString(m_Scores.gaiji, left, top, 16, glyphs, count, color);
 }
 
 static const HIGH_SCORE_LIST *M_List(const int column)

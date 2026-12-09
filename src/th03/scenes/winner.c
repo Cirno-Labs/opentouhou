@@ -99,7 +99,7 @@ static void M_Start(
     Palette_Import(assets->palette[0]);
     Palette_SetTone(0);
     Palette_Show();
-    Draw_Sprite(&assets->logo, 0, 352, 300, false, false);
+    Draw_OpaqueSprite(&assets->logo, 0, 352, 300);
     Audio_StartSong();
     M_Fade(WINNER_BLACK_IN, PALETTE_FADE_FROM_BLACK, 2);
 }
@@ -136,19 +136,17 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             if (m_Winner.phase == WINNER_FIRST_MEASURE) {
                 m_Winner.cel = 1;
-                Draw_Sprite(
-                    &m_Winner.assets->logo, m_Winner.cel, 352, 300, false,
-                    false);
+                Draw_OpaqueSprite(
+                    &m_Winner.assets->logo, m_Winner.cel, 352, 300);
                 m_Winner.phase = WINNER_LOGO;
                 Wait_Delay(&m_Winner.wait, 6);
             } else if (m_Winner.phase == WINNER_SECOND_MEASURE) {
                 Palette_SetTone(200);
                 Palette_Show();
-                Draw_Sprite(
+                Draw_OpaqueSprite(
                     &m_Winner.portraits->portraits[m_Winner.character],
-                    m_Winner.palette, 224, 64, false, false);
-                Draw_Sprite(
-                    &m_Winner.assets->final_logo, 0, 352, 300, false, false);
+                    m_Winner.palette, 224, 64);
+                Draw_OpaqueSprite(&m_Winner.assets->final_logo, 0, 352, 300);
                 Palette_Import(m_Winner.assets->palette[1]);
                 Palette_Show();
                 M_Measure(WINNER_FLASH, 11, 4);
@@ -162,9 +160,8 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
             }
             if (m_Winner.cel < 4) {
                 m_Winner.cel++;
-                Draw_Sprite(
-                    &m_Winner.assets->logo, m_Winner.cel, 352, 300, false,
-                    false);
+                Draw_OpaqueSprite(
+                    &m_Winner.assets->logo, m_Winner.cel, 352, 300);
                 Wait_Delay(&m_Winner.wait, 6);
             } else {
                 M_Measure(WINNER_SECOND_MEASURE, 10, 64);

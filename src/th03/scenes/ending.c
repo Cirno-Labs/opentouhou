@@ -146,9 +146,11 @@ static void M_Picture(
     const SPRITE_BANK *const image = &m_Ending.assets->pictures[slot];
     const int16_t left = center_x - image->width / 2;
     const int16_t top = center_y - image->height / 2;
-    Draw_Sprite(
-        image, 0, left, top, m_Ending.alpha_enabled && m_Ending.alpha_requested,
-        false);
+    if (m_Ending.alpha_enabled && m_Ending.alpha_requested) {
+        Draw_Sprite(image, 0, left, top);
+    } else {
+        Draw_OpaqueSprite(image, 0, left, top);
+    }
     const uint8_t mask = strength & 7;
     if (mask == 0) {
         return;

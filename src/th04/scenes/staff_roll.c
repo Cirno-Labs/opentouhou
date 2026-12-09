@@ -168,7 +168,7 @@ static void M_Draw(
                 y = Math16_PolarX(top, radius, (uint8_t)(angle - 64));
             }
         }
-        Draw_SpritePlane(bank, 0, plane, x, y, 15);
+        Draw_SpritePlane(bank, 0, x, y, plane, 15);
     }
 }
 

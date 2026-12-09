@@ -130,10 +130,13 @@ static void M_Render(void)
         const uint8_t palette = state->confirmed[player]
             ? (g_Session->paletted[player] - 1) & 1
             : 0;
-        Draw_Sprite(
-            &assets->portraits[character], palette, left, 96, true,
-            player != 0);
-        Draw_Sprite(&assets->stats, 0, left, 304, false, false);
+        if (player == 0) {
+            Draw_Sprite(&assets->portraits[character], palette, left, 96);
+        } else {
+            Draw_FlippedSprite(
+                &assets->portraits[character], palette, left, 96);
+        }
+        Draw_OpaqueSprite(&assets->stats, 0, left, 304);
         for (uint8_t stat = 0; stat < 3; stat++) {
             for (int16_t star = 5; star > m_Stats[character][stat]; star--) {
                 const int16_t x = left + 108 - (5 - star) * 11;
@@ -141,11 +144,11 @@ static void M_Render(void)
                 Draw_BoxFill(&m_Screen, x, y, x + 8, y + 15, 14);
             }
         }
-        Draw_Sprite(&assets->extra, 0, left + 128, 304, false, false);
-        Draw_Sprite(&assets->extras, character, left + 144, 316, false, false);
+        Draw_OpaqueSprite(&assets->extra, 0, left + 128, 304);
+        Draw_OpaqueSprite(&assets->extras, character, left + 144, 316);
     }
     if (players == 1) {
-        Draw_Sprite(&assets->question, 0, 416, 96, true, false);
+        Draw_Sprite(&assets->question, 0, 416, 96);
     }
     for (uint8_t i = 0; i < state->available; i++) {
         Draw_Pattern(&assets->names, i * 2, 256, 136 + i * 20);

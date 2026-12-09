@@ -57,11 +57,18 @@ void Draw_Trapezoid(
     const CLIP *clip, int16_t y1, int16_t left1, int16_t right1, int16_t y2,
     int16_t left2, int16_t right2, uint8_t color);
 
-// Truncates X toward zero to a byte boundary. Alpha clears the sprite's
-// covered pixels, then ORs its color bits into the destination.
+// Truncates X toward zero to a byte boundary, clears the sprite's covered
+// pixels, then ORs its color bits into the destination.
 void Draw_Sprite(
-    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,
-    bool alpha, bool flip);
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
+// Replaces all color planes; truncates X as Draw_Sprite does.
+void Draw_OpaqueSprite(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
+// Draws as Draw_Sprite does, mirrored horizontally.
+void Draw_FlippedSprite(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
 
 // Floors X to eight pixels and logical battle Y to a physical row.
 // Alpha skips inactive groups; altered opaque draws set blue where the
@@ -91,7 +98,7 @@ void Draw_Picture(
 // Draws resolved graphics text. Effects bits 0..3 select color, 4..5
 // weight and 6..8 extra spacing. Weight truncates at the 16-bit glyph edge.
 void Draw_Text(
-    const TEXT_GLYPH *glyphs, int32_t count, int16_t left, int16_t top,
+    const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
     uint16_t effects);
 
 // Draws the compiled four-row pellet at a physical Y, with original
