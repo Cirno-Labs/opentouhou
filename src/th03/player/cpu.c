@@ -412,7 +412,7 @@ static uint16_t M_Control(
     return keys;
 }
 
-const PLAYER_STRATEGY g_CpuPlayer = {
+const PLAYER_STRATEGY g_PlayerCpu = {
     .init = M_Init,
     .begin_round = M_BeginRound,
     .reset_frame = M_ResetFrame,

@@ -37,7 +37,7 @@ typedef struct {
     uint8_t boss;
     uint8_t reversals;
     uint8_t panics;
-} GAUGE_RECORD;
+} GAUGE_ATTACK_COUNTS;
 
 // Resets both gauges for a new battle; character IDs are zero-based.
 void Gauge_Init(const uint8_t characters[2]);
@@ -94,4 +94,4 @@ bool Gauge_TakeWarningPortrait(uint8_t player);
 GAUGE_LEVELS Gauge_GetLevels(void);
 
 // Supplies the winner's round attack counts for result rewards.
-GAUGE_RECORD Gauge_GetRecord(uint8_t player);
+GAUGE_ATTACK_COUNTS Gauge_GetAttackCounts(uint8_t player);

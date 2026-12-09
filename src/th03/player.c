@@ -154,8 +154,8 @@ static void M_DrawLoss(
 }
 
 static const PLAYER_STRATEGY *const m_Strategies[2] = {
-    &g_HumanPlayer,
-    &g_CpuPlayer,
+    &g_PlayerHuman,
+    &g_PlayerCpu,
 };
 
 static void M_ResetFrame(const uint8_t index)

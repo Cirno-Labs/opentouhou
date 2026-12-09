@@ -25,7 +25,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_WINNER] = &g_SceneWinner,
     [SCENE_DIALOGUE] = &g_SceneDialogue,
     [SCENE_ENDING] = &g_SceneEnding,
-    [SCENE_SCORES] = &g_SceneHighScores,
+    [SCENE_HIGH_SCORES] = &g_SceneHighScores,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_BONUS] = &g_SceneBonus,
 };
@@ -40,7 +40,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_SELECT, .switch_to = SCENE_SELECT },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_STAGE_INTRO },
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .switch_to = SCENE_MUSIC_ROOM },
-        { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_SCORES },
+        { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_HIGH_SCORES },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_SELECT] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_START, .switch_to = SCENE_STAGE_INTRO },
@@ -61,13 +61,13 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_STAGE_INTRO },
         { .on = SCENE_EVENT_OPEN_DIALOGUE, .switch_to = SCENE_DIALOGUE },
         { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORES },
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_HIGH_SCORES },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
     [SCENE_DIALOGUE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_STAGE_INTRO }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORES }),
-    [SCENE_SCORES] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_HIGH_SCORES }),
+    [SCENE_HIGH_SCORES] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_BONUS, .switch_to = SCENE_BONUS },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_CONTINUE_PROMPT, .switch_to = SCENE_GAME_OVER }),

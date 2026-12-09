@@ -98,8 +98,8 @@ GAUGE_LEVELS Gauge_GetLevels(void)
     return (GAUGE_LEVELS) {};
 }
 
-GAUGE_RECORD Gauge_GetRecord(const uint8_t player)
+GAUGE_ATTACK_COUNTS Gauge_GetAttackCounts(const uint8_t player)
 {
-    Fake_Called("Gauge_GetRecord");
-    return (GAUGE_RECORD) {};
+    Fake_Called("Gauge_GetAttackCounts");
+    return (GAUGE_ATTACK_COUNTS) {};
 }

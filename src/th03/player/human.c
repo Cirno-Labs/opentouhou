@@ -33,7 +33,7 @@ static uint16_t M_Control(
     return keys;
 }
 
-const PLAYER_STRATEGY g_HumanPlayer = {
+const PLAYER_STRATEGY g_PlayerHuman = {
     .init = M_Init,
     .control = M_Control,
 };
