@@ -92,6 +92,8 @@ bool Input_HasLogoKey(const INPUT_SAMPLE *sample);
 
 // Keeps frame as the input the original last read. Interface input merges
 // single with players[0]; key-vs-key input keeps the groups separate.
+// Unlike th04's, takes interface_input: the original reads its two
+// players' groups in either of these two ways.
 void Input_Keep(const INPUT_FRAME *frame, bool interface_input);
 
 // Clears the kept input, as each original program starts with none.

@@ -33,7 +33,9 @@ typedef struct {
 } HIGH_SCORE_LIST;
 
 // GENSOU.SCR as read, trailing bytes included. Shorter than
-// HIGH_SCORE_FILE_SIZE counts as missing.
+// HIGH_SCORE_FILE_SIZE counts as missing. Unlike th01's to th03's
+// HIGH_SCORES, it keeps the encoded bytes: th04 decodes one list at a
+// time from them.
 typedef struct {
     uint8_t *bytes;
     size_t size;
