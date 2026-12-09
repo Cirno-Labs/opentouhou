@@ -1,13 +1,12 @@
 #pragma once
 
+#include "pc98/pmd/board.h"
 #include "pc98/pmd/data.h"
 
 // The types that more than one part of pc98/pmd shares, to avoid a
 // circular include between them.
 
 typedef struct PMD PMD;
-
-typedef enum { PMD_BOARD_26, PMD_BOARD_86, PMD_BOARD_YMF288 } PMD_BOARD;
 
 // The music tracks' read positions and the tempo and measure state that
 // pmd/sequence.h steps and the driver holds.

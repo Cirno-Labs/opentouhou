@@ -226,7 +226,7 @@ void PmdFm_Init(
 {
     memset(fm, 0, sizeof(*fm));
     fm->board = board;
-    fm->channel_count = board == PMD_BOARD_26 ? 3 : 6;
+    fm->channel_count = PmdBoard_GetLayout(board)->fm_voice_count;
     fm->control = control;
     fm->chip = chip;
     for (uint8_t i = 0; i < fm->channel_count; i++) {
@@ -256,7 +256,7 @@ void PmdFm_Reset(PMD_FM *const fm)
 {
     memset(fm->channels, 0, sizeof(fm->channels));
     fm->control->volume_push = 0;
-    fm->volume_down = fm->board != PMD_BOARD_26 ? 0 : 16;
+    fm->volume_down = PmdBoard_GetLayout(fm->board)->volume_down;
     memset(fm->pans, 0xc0, sizeof(fm->pans));
     fm->control->tied = false;
     for (uint8_t i = 0; i < fm->channel_count; i++) {
@@ -370,8 +370,8 @@ RESULT PmdFm_RunCommand(
         if (p[0] == 255) {
             fm->volume_down = p[1];
         } else {
-            const int value = p[1] == 0 //
-                ? (fm->board != PMD_BOARD_26 ? 0 : 16)
+            const int value = p[1] == 0
+                ? PmdBoard_GetLayout(fm->board)->volume_down
                 : fm->volume_down + (int8_t)p[1];
             fm->volume_down = (uint8_t)CLAMP(value, 0, 255);
         }

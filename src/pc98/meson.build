@@ -10,6 +10,7 @@ pc98_lib = static_library(
   'pmd/driver.c',
   'pmd/data.c',
   'pmd/output.c',
+  'pmd/board.c',
   'pmd/chip.c',
   'pmd/sequence.c',
   'pmd/fm.c',
