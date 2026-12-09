@@ -11,22 +11,22 @@
 #include "th04/scenes/name_entry.h"
 #include "th04/scenes/opening.h"
 #include "th04/scenes/pause.h"
-#include "th04/scenes/selection.h"
+#include "th04/scenes/select.h"
 #include "th04/scenes/staff_roll.h"
 #include "th04/scenes/verdict.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &g_SceneOpening,
-    [SCENE_SELECTION] = &g_SceneSelection,
+    [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_HIGH_SCORES] = &g_SceneHighScores,
-    [SCENE_MUSIC] = &g_SceneMusicRoom,
+    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_DIALOGUE] = &g_SceneDialogue,
     [SCENE_DIALOGUE_BAD] = &g_SceneDialogue,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_MAIN_END_FADE] = &g_SceneMainEndFade,
-    [SCENE_MAINE] = &g_SceneMaine,
+    [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_NAME_ENTRY_DELAY] = &g_SceneNameEntryDelay,
     [SCENE_NAME_ENTRY] = &g_SceneNameEntry,
     [SCENE_CUTSCENE] = &g_SceneCutscene,
@@ -37,15 +37,16 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_OPENING] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_OPEN_SELECTION, .push = SCENE_SELECTION },
+        { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
         { .on = SCENE_EVENT_OPEN_HIGH_SCORES, .push = SCENE_HIGH_SCORES },
-        { .on = SCENE_EVENT_OPEN_MUSIC, .push = SCENE_MUSIC },
+        { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
-    [SCENE_SELECTION] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_HIGH_SCORES] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
-    [SCENE_MUSIC] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_MUSIC_ROOM] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
         { .on = SCENE_EVENT_OPEN_DIALOGUE, .push = SCENE_DIALOGUE },
@@ -53,7 +54,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_GAME_OVER, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_OPEN_MAIN_END_FADE, .push = SCENE_MAIN_END_FADE },
         { .on = SCENE_EVENT_RETURN_OPENING, .switch_to = SCENE_OPENING },
-        { .on = SCENE_EVENT_OPEN_MAINE, .switch_to = SCENE_MAINE },
+        { .on = SCENE_EVENT_OPEN_ENDING, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_PAUSE] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_DIALOGUE] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
@@ -62,7 +63,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .pop = true },
         { .on = SCENE_EVENT_OPEN_MAIN_END_FADE, .push = SCENE_MAIN_END_FADE }),
-    [SCENE_MAINE] = SCENE_EDGES_OF(
+    [SCENE_ENDING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_CUTSCENE, .switch_to = SCENE_CUTSCENE },
         {
             .on = SCENE_EVENT_OPEN_NAME_ENTRY_DELAY,

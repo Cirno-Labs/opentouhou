@@ -84,16 +84,16 @@ static RESULT M_Menu(void)
         case MAIN_MENU_GAME:
         case MAIN_MENU_EXTRA:
             Session_PrepareSelection(events.action == MAIN_MENU_EXTRA);
-            m_Opening.foreign = SCENE_SELECTION;
-            Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
+            m_Opening.foreign = SCENE_SELECT;
+            Scene_Notify(SCENE_EVENT_OPEN_SELECT);
             break;
         case MAIN_MENU_SCORES:
             m_Opening.foreign = SCENE_HIGH_SCORES;
             Scene_Notify(SCENE_EVENT_OPEN_HIGH_SCORES);
             break;
         case MAIN_MENU_MUSIC:
-            m_Opening.foreign = SCENE_MUSIC;
-            Scene_Notify(SCENE_EVENT_OPEN_MUSIC);
+            m_Opening.foreign = SCENE_MUSIC_ROOM;
+            Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
             break;
         case MAIN_MENU_NONE:
             break;

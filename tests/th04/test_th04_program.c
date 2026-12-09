@@ -11,7 +11,7 @@
 #include "tests/th04/fakes/opening.h"
 #include "tests/th04/fakes/present.h"
 #include "tests/th04/fakes/scores.h"
-#include "tests/th04/fakes/selection.h"
+#include "tests/th04/fakes/select.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
@@ -42,7 +42,7 @@ static void M_Reset(void)
     FakeNameEntry_Reset();
     FakeEnding_Reset();
     FakeOpening_Reset();
-    FakeSelection_Reset();
+    FakeSelect_Reset();
     FakeScores_Reset();
     FakeMusicRoom_Reset();
     FakeAudioOutput_Reset();
@@ -276,7 +276,7 @@ TEST(fresh_main_clears_selection_or_attract_input_before_startup)
         if (actions[i] != OPENING_DEMO) {
             CHECK_EQ_INT(g_Input->actions, GAME_KEY_OK);
             CHECK(g_Input->focus);
-            FakeSelection_Complete(false);
+            FakeSelect_Complete(false);
             CHECK(M_Tick(&held));
         }
         CHECK(FakeGameplay_IsActive());
@@ -322,17 +322,17 @@ TEST(selection_cancellation_returns_to_the_suspended_menu)
         FakeOpening_SetAction(action);
         const INPUT_SAMPLE input = { .ok = true };
         CHECK(M_Tick(&input));
-        CHECK(FakeSelection_IsActive());
-        const SESSION session = FakeSelection_GetSession();
+        CHECK(FakeSelect_IsActive());
+        const SESSION session = FakeSelect_GetSession();
         CHECK_EQ_INT(session.program, PROGRAM_OPENING);
         CHECK_EQ_INT(
             session.stage, action == OPENING_EXTRA ? STAGE_EXTRA : STAGE_ONE);
         const size_t steps = FakeOpening_GetSteps();
         CHECK(M_Tick(&input));
         CHECK_EQ_INT(FakeOpening_GetSteps(), steps);
-        FakeSelection_Complete(true);
+        FakeSelect_Complete(true);
         CHECK(M_Tick(&input));
-        CHECK(!FakeSelection_IsActive());
+        CHECK(!FakeSelect_IsActive());
         CHECK(FakeOpening_GetSteps() > steps);
         CHECK_EQ_INT(FakeOpening_GetStep(steps).actions, GAME_KEY_OK);
         CHECK_EQ_INT(FakeAudioOutput_GetDriver()->control.fade.speed, 0);
@@ -351,7 +351,7 @@ TEST(selection_choice_fades_music_before_entering_main)
         const INPUT_SAMPLE input = {};
         CHECK(M_Tick(&input));
         CHECK(M_Tick(&input));
-        FakeSelection_Complete(false);
+        FakeSelect_Complete(false);
         CHECK(M_Tick(&input));
         CHECK(FakeGameplay_IsActive());
         CHECK(!FakeOpening_IsActive());
@@ -363,7 +363,7 @@ TEST(selection_choice_fades_music_before_entering_main)
         CHECK_EQ_INT(
             session.stage, action == OPENING_EXTRA ? STAGE_EXTRA : STAGE_ONE);
         g_GameDesc.shutdown();
-        CHECK(!FakeSelection_IsActive());
+        CHECK(!FakeSelect_IsActive());
         NullHost_CloseFiles();
     }
 }
@@ -371,11 +371,11 @@ TEST(selection_choice_fades_music_before_entering_main)
 TEST(selection_load_failure_releases_preloaded_opening_assets)
 {
     M_Reset();
-    FakeSelection_FailLoad(true);
+    FakeSelect_FailLoad(true);
     CHECK(!Result_Ignore(g_GameDesc.init()));
     CHECK(!FakeFontAssets_IsLoaded());
     CHECK(!FakeOpening_IsActive());
-    CHECK(!FakeSelection_IsActive());
+    CHECK(!FakeSelect_IsActive());
     g_GameDesc.shutdown();
     M_Reset();
     CHECK(Result_Ignore(g_GameDesc.init()));
@@ -447,7 +447,7 @@ TEST(main_pause_and_quit_preserve_the_clock_epoch)
     FakeOpening_SetAction(OPENING_GAME);
     const INPUT_SAMPLE input = {};
     CHECK(M_Tick(&input));
-    FakeSelection_Complete(false);
+    FakeSelect_Complete(false);
     CHECK(M_Tick(&input));
     FakeGameplay_Request(GAMEPLAY_PAUSE);
     CHECK(M_Tick(&input));
@@ -508,7 +508,7 @@ TEST(dialogue_returns_to_the_same_main_call_and_shared_input)
     FakeOpening_SetAction(OPENING_GAME);
     const INPUT_SAMPLE sample = {};
     CHECK(M_Tick(&sample));
-    FakeSelection_Complete(false);
+    FakeSelect_Complete(false);
     CHECK(M_Tick(&sample));
     CHECK(FakeDialogue_IsActive());
     const GAMEPLAY_EVENT requests[] = {
@@ -556,7 +556,7 @@ TEST(dialogue_failure_unwinds_before_main_and_font_owners)
     FakeOpening_SetAction(OPENING_GAME);
     const INPUT_SAMPLE sample = {};
     CHECK(M_Tick(&sample));
-    FakeSelection_Complete(false);
+    FakeSelect_Complete(false);
     CHECK(M_Tick(&sample));
     FakeGameplay_Request(GAMEPLAY_DIALOGUE_BEFORE_BOSS);
     FakeDialogue_FailUpdate(true);
@@ -577,7 +577,7 @@ TEST(game_over_continue_returns_to_the_same_main_and_input)
     FakeOpening_SetAction(OPENING_GAME);
     const INPUT_SAMPLE sample = {};
     CHECK(M_Tick(&sample));
-    FakeSelection_Complete(false);
+    FakeSelect_Complete(false);
     CHECK(M_Tick(&sample));
     FakeGameplay_Request(GAMEPLAY_GAME_OVER);
     CHECK(M_Tick(&sample));
@@ -606,7 +606,7 @@ TEST(game_over_refusal_replaces_main_then_delays_name_entry)
     FakeOpening_SetAction(OPENING_GAME);
     const INPUT_SAMPLE sample = {};
     CHECK(M_Tick(&sample));
-    FakeSelection_Complete(false);
+    FakeSelect_Complete(false);
     CHECK(M_Tick(&sample));
     FakeGameplay_Request(GAMEPLAY_GAME_OVER);
     CHECK(M_Tick(&sample));
@@ -667,7 +667,7 @@ TEST(game_over_and_name_entry_failures_release_their_borrows)
             FakeOpening_SetAction(OPENING_GAME);
             const INPUT_SAMPLE sample = {};
             CHECK(M_Tick(&sample));
-            FakeSelection_Complete(false);
+            FakeSelect_Complete(false);
             CHECK(M_Tick(&sample));
             FakeGameplay_Request(GAMEPLAY_GAME_OVER);
             CHECK(M_Tick(&sample));
@@ -699,7 +699,7 @@ static void M_EnterEnding(const END_SEQUENCE sequence, const int32_t rank)
     FakeOpening_SetAction(OPENING_GAME);
     const INPUT_SAMPLE sample = {};
     CHECK(M_Tick(&sample));
-    FakeSelection_Complete(false);
+    FakeSelect_Complete(false);
     CHECK(M_Tick(&sample));
     FakeGameplay_PrepareEnding(sequence, rank);
     for (unsigned frame = 0;
@@ -737,7 +737,7 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
             FakeOpening_SetAction(OPENING_GAME);
             const INPUT_SAMPLE sample = {};
             CHECK(M_Tick(&sample));
-            FakeSelection_Complete(false);
+            FakeSelect_Complete(false);
             CHECK(M_Tick(&sample));
             FakeGameplay_Request(GAMEPLAY_RETURN_OPENING);
         }
@@ -817,7 +817,7 @@ TEST(bad_dialogue_and_game_over_use_the_main_ending_fade)
         FakeOpening_SetAction(OPENING_GAME);
         const INPUT_SAMPLE sample = {};
         CHECK(M_Tick(&sample));
-        FakeSelection_Complete(false);
+        FakeSelect_Complete(false);
         CHECK(M_Tick(&sample));
         if (variant == 0) {
             FakeGameplay_Request(GAMEPLAY_DIALOGUE_BAD_ENDING);

@@ -54,7 +54,7 @@ void Ending_ReturnToOpening(const SCENE from)
     Wait_BeginProgram();
 }
 
-static RESULT M_MaineBegin(const SCENE from)
+static RESULT M_EndingBegin(const SCENE from)
 {
     RUN_STATISTICS statistics;
     M_EndMain(&statistics);
@@ -98,7 +98,7 @@ void Ending_End(void)
     }
 }
 
-const SCENE_STRATEGY g_SceneMaine = { .begin = M_MaineBegin };
+const SCENE_STRATEGY g_SceneEnding = { .begin = M_EndingBegin };
 
 const SCENE_STRATEGY g_SceneNameEntryDelay = {
     .begin = M_NameEntryDelayBegin,

@@ -125,13 +125,13 @@ static RESULT M_OpeningUpdate(const INPUT_SAMPLE *sample)
     case OPENING_GAME:
     case OPENING_EXTRA:
         Session_PrepareSelection(action == OPENING_EXTRA);
-        Scene_Notify(SCENE_EVENT_OPEN_SELECTION);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
         break;
     case OPENING_SCORES:
         Scene_Notify(SCENE_EVENT_OPEN_HIGH_SCORES);
         break;
     case OPENING_MUSIC:
-        Scene_Notify(SCENE_EVENT_OPEN_MUSIC);
+        Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
         break;
     case OPENING_DEMO:
         Session_PrepareDemo();

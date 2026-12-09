@@ -270,7 +270,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
     INPUT_SAMPLE *const sample = input;
     memset(sample, 0, sizeof(*sample));
     sample->focus = true;
-    if (M_Top() == SCENE_SELECTION) {
+    if (M_Top() == SCENE_SELECT) {
         if (m_SelectionFrame < 0) {
             m_SelectionFrame = frame;
         }

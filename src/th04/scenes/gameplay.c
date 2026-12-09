@@ -39,7 +39,7 @@ static FADE m_MainFade;
 static void M_FadeUpdate(void)
 {
     if (Fade_Update(&m_MainFade)) {
-        Scene_Notify(SCENE_EVENT_OPEN_MAINE);
+        Scene_Notify(SCENE_EVENT_OPEN_ENDING);
     }
 }
 

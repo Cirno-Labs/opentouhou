@@ -9,7 +9,7 @@
 // statistics to the session, clears input, VRAM and text, starts the
 // ending's audio and saves, then opens the name entry delay or the
 // cutscene that the end sequence asks for.
-extern const SCENE_STRATEGY g_SceneMaine;
+extern const SCENE_STRATEGY g_SceneEnding;
 
 // Waits 100 counts, then opens name entry.
 extern const SCENE_STRATEGY g_SceneNameEntryDelay;

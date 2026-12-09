@@ -10,14 +10,14 @@
 #include "th04/assets/loaders/name_entry.h"
 #include "th04/assets/loaders/opening.h"
 #include "th04/assets/loaders/pause.h"
-#include "th04/assets/loaders/selection.h"
+#include "th04/assets/loaders/select.h"
 #include "th04/assets/loaders/staff_roll.h"
 #include "th04/assets/loaders/verdict.h"
 
 typedef struct {
     TEXT_FONT font;
     OPENING_ASSETS opening;
-    SELECTION_ASSETS selection;
+    SELECT_ASSETS selection;
     HIGH_SCORES_ASSETS scores;
     MUSIC_ROOM_ASSETS music;
     GAMEPLAY_ASSETS gameplay;

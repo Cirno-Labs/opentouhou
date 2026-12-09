@@ -38,18 +38,18 @@ static void M_Return(void)
 void Scene_Notify(const SCENE_EVENT event)
 {
     switch (event) {
-    case SCENE_EVENT_OPEN_SELECTION:
+    case SCENE_EVENT_OPEN_SELECT:
         m_Events.action =
             m_Session->stage == STAGE_EXTRA ? OPENING_EXTRA : OPENING_GAME;
-        m_Top = SCENE_SELECTION;
+        m_Top = SCENE_SELECT;
         break;
     case SCENE_EVENT_OPEN_HIGH_SCORES:
         m_Events.action = OPENING_SCORES;
         m_Top = SCENE_HIGH_SCORES;
         break;
-    case SCENE_EVENT_OPEN_MUSIC:
+    case SCENE_EVENT_OPEN_MUSIC_ROOM:
         m_Events.action = OPENING_MUSIC;
-        m_Top = SCENE_MUSIC;
+        m_Top = SCENE_MUSIC_ROOM;
         break;
     case SCENE_EVENT_START:
         m_Events.action = OPENING_DEMO;

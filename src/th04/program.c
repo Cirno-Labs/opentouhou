@@ -125,7 +125,7 @@ static RESULT M_Load(void)
     MUST(OpeningAssets_Load(
         Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.opening));
-    MUST(SelectionAssets_Load(
+    MUST(SelectAssets_Load(
         Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.selection));
     MUST(HighScoresAssets_Load(

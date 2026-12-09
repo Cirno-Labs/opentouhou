@@ -170,7 +170,7 @@ static RESULT M_Step(
     case SCENE_EVENT_DONE:
         *result = GAME_OVER_CONTINUE;
         return OK;
-    case SCENE_EVENT_OPEN_MAINE:
+    case SCENE_EVENT_OPEN_ENDING:
         *result = GAME_OVER_SCORE;
         return OK;
     case SCENE_EVENT_OPEN_MAIN_END_FADE:
@@ -285,7 +285,7 @@ TEST(scene_resumes_main_or_opens_the_ending_by_result)
 {
     static const SCENE_EVENT events[] = {
         SCENE_EVENT_DONE,
-        SCENE_EVENT_OPEN_MAINE,
+        SCENE_EVENT_OPEN_ENDING,
         SCENE_EVENT_OPEN_MAIN_END_FADE,
     };
     for (unsigned variant = 0; variant < 3; variant++) {
