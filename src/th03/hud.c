@@ -193,7 +193,7 @@ void Hud_Wipe(void)
 void Hud_DrawHearts(const TEXT_GLYPH gaiji[256], const uint8_t player)
 {
     ASSERT(player < 2);
-    const int8_t hearts = Player_GetHud(player).halfhearts;
+    const int8_t hearts = g_Players->players[player].halfhearts;
     for (uint8_t i = 0; i < 10; i += 2) {
         const uint8_t image = hearts - i >= 2 ? 5 : hearts - i == 1 ? 6 : 4;
         Text_PutGlyph(15 + player * 40 + i, 1, &gaiji[image], TEXT_WHITE);
@@ -203,7 +203,7 @@ void Hud_DrawHearts(const TEXT_GLYPH gaiji[256], const uint8_t player)
 void Hud_DrawBombs(const TEXT_GLYPH gaiji[256], const uint8_t player)
 {
     ASSERT(player < 2);
-    const uint8_t bombs = Player_GetHud(player).bombs;
+    const uint8_t bombs = g_Players->players[player].bombs;
     int16_t x = player == 0 ? 36 : 42;
     const int16_t step = player == 0 ? -2 : 2;
     for (uint8_t i = 0; i < bombs; i++, x += step) {
@@ -240,9 +240,8 @@ void Hud_DrawGauges(const PI_IMAGE *const enemy, const uint16_t result_frame)
 {
     ASSERT(enemy->width == 640 && enemy->height == 192);
     const CLIP screen = { 0, 0, 639, 399 };
-    PLAYER_HUD players[2];
+    const PLAYER *const players = g_Players->players;
     for (uint8_t p = 0; p < 2; p++) {
-        players[p] = Player_GetHud(p);
         for (uint8_t y = 0; y < 8; y++) {
             for (uint16_t x = 0; x < 288; x++) {
                 Draw_Pixel(

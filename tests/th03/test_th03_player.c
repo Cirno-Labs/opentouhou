@@ -587,7 +587,7 @@ TEST(charge_rings_select_all_four_levels_and_four_draw_cels_without_mutation)
         for (uint16_t frame = 0; frame < updates[level]; frame++) {
             M_Update(0, GAME_KEY_SHOT);
         }
-        const PLAYER_HUD before = Player_GetHud(0);
+        const PLAYER before = g_Players->players[0];
         for (uint16_t frame = 0; frame < 16; frame++) {
             Video_Clear();
             Player_Draw(
@@ -599,9 +599,10 @@ TEST(charge_rings_select_all_four_levels_and_four_draw_cels_without_mutation)
             CHECK_EQ_INT(
                 g_Video->pages[0][160 * 640 + 144], level == 0 ? 1 : color);
             CHECK_EQ_INT(g_Video->pages[0][169 * 640 + 144], 1);
-            CHECK_EQ_INT(Player_GetHud(0).gauge_charged, before.gauge_charged);
             CHECK_EQ_INT(
-                Player_GetHud(0).gauge_available, before.gauge_available);
+                g_Players->players[0].gauge_charged, before.gauge_charged);
+            CHECK_EQ_INT(
+                g_Players->players[0].gauge_available, before.gauge_available);
         }
     }
     Arena_Free(&arena);

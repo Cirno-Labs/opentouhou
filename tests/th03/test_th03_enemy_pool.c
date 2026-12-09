@@ -264,22 +264,22 @@ TEST(formations_fill_only_free_slots_when_explosions_saturate_the_pool)
     const COMBAT_INPUT input = { .damage_all = { true, true } };
     Combat_HitEnemies(&input);
     for (uint8_t slot = 0; slot < 32; slot++) {
-        CHECK_EQ_INT(EnemyPool_GetSlot(slot).state, 9);
-        CHECK_EQ_INT(EnemyPool_GetSlot(slot).age, 0);
+        CHECK_EQ_INT(g_EnemyPool->slots[slot].state, 9);
+        CHECK_EQ_INT(g_EnemyPool->slots[slot].age, 0);
     }
     EnemyPool_UpdateScripts(m_Players);
     EnemyPool_UpdateFormations(0, false);
     EnemyPool_UpdateScripts(m_Players);
     for (uint8_t slot = 0; slot < 32; slot++) {
-        CHECK_EQ_INT(EnemyPool_GetSlot(slot).state, 9);
-        CHECK_EQ_INT(EnemyPool_GetSlot(slot).age, 2);
+        CHECK_EQ_INT(g_EnemyPool->slots[slot].state, 9);
+        CHECK_EQ_INT(g_EnemyPool->slots[slot].age, 2);
     }
     for (uint8_t slot = 32; slot < 40; slot++) {
-        CHECK_EQ_INT(EnemyPool_GetSlot(slot).state, 1);
-        CHECK_EQ_INT(EnemyPool_GetSlot(slot).player, 0);
+        CHECK_EQ_INT(g_EnemyPool->slots[slot].state, 1);
+        CHECK_EQ_INT(g_EnemyPool->slots[slot].player, 0);
     }
     EnemyPool_UpdateFormations(127, false);
     for (uint8_t slot = 0; slot < 32; slot++) {
-        CHECK_EQ_INT(EnemyPool_GetSlot(slot).age, 2);
+        CHECK_EQ_INT(g_EnemyPool->slots[slot].age, 2);
     }
 }

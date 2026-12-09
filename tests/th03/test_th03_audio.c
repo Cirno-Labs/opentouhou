@@ -90,7 +90,7 @@ TEST(enemy_explosions_request_sound_on_the_tenth_update)
     const MATH16_VECTOR players[2] = { { 2304, 5376 }, { 2304, 5376 } };
     EnemyPool_UpdateFormations(0, false);
     EnemyPool_UpdateScripts(players);
-    CHECK_EQ_INT(EnemyPool_GetSlot(0).state, 1);
+    CHECK_EQ_INT(g_EnemyPool->slots[0].state, 1);
     EnemyPool_Explode(0, 0);
     for (uint8_t age = 1; age <= 36; age++) {
         EnemyPool_UpdateScripts(players);
@@ -104,8 +104,8 @@ TEST(enemy_explosions_request_sound_on_the_tenth_update)
             Audio_ResetEffects();
         }
     }
-    CHECK_EQ_INT(EnemyPool_GetSlot(0).state, 0);
-    CHECK_EQ_INT(EnemyPool_GetSlot(1).state, 1);
+    CHECK_EQ_INT(g_EnemyPool->slots[0].state, 0);
+    CHECK_EQ_INT(g_EnemyPool->slots[1].state, 1);
     M_Close(&fixture);
 }
 

@@ -81,14 +81,6 @@ typedef struct {
 extern const PLAYERS *const g_Players;
 
 typedef struct {
-    uint16_t gauge_available;
-    uint16_t gauge_charged;
-    int8_t halfhearts;
-    uint8_t bombs;
-    bool hyper_active;
-} PLAYER_HUD;
-
-typedef struct {
     uint8_t halfhearts;
     bool hit;
     bool defeated;
@@ -137,9 +129,6 @@ PLAYER_LOSS Player_UpdateLoss(
     uint8_t player, int16_t foreground_shift, uint16_t result_frame);
 
 MATH16_VECTOR Player_GetCenter(uint8_t player);
-
-// Supplies the counters and gauge state drawn by HUD and read by the CPU.
-PLAYER_HUD Player_GetHud(uint8_t player);
 
 // Increases each player's next-hit damage up to six at the ring refill.
 void Player_AdvanceDamage(void);

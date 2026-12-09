@@ -370,7 +370,7 @@ static uint16_t M_Control(
     CPU_INPUT cpu = {
         .boss_target = input->boss_target,
         .result_frame = input->result_frame,
-        .gauge_charged = Player_GetHud(player).gauge_charged,
+        .gauge_charged = g_Players->players[player].gauge_charged,
         .palette_tone = input->palette_tone,
         .protected = Player_IsProtected(player),
     };
@@ -397,13 +397,13 @@ static uint16_t M_Control(
         Player_SetShotRelease(player, 4);
         return 0;
     }
-    const PLAYER_HUD hud = Player_GetHud(player);
-    if ((hud.bombs != 0 || hud.halfhearts > 3)
-        && (state->thresholds[state->cursor] < (hud.gauge_available >> 4)
-            || hud.gauge_available == 4080)) {
+    const PLAYER *const self = &g_Players->players[player];
+    if ((self->bombs != 0 || self->halfhearts > 3)
+        && (state->thresholds[state->cursor] < (self->gauge_available >> 4)
+            || self->gauge_available == 4080)) {
         Player_SetShotRelease(player, 0);
         keys = GAME_KEY_SHOT;
-        if (hud.gauge_charged >= hud.gauge_available) {
+        if (self->gauge_charged >= self->gauge_available) {
             Player_SetShotRelease(player, 4);
             keys = 0;
             state->cursor = (state->cursor + 1) % 64;

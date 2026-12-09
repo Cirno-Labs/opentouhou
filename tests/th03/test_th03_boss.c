@@ -262,11 +262,11 @@ TEST(boss_hits_do_not_spend_overlapping_enemy_explosions)
     for (size_t i = 0; i < 12; i++) {
         EnemyPool_UpdateScripts(centers);
     }
-    const ENEMY_SLOT before = EnemyPool_GetSlot(1);
+    const ENEMY before = g_EnemyPool->slots[1];
     CHECK_EQ_INT(before.state, 10);
     CHECK_EQ_INT(before.age, 12);
     M_Update(0);
-    const ENEMY_SLOT after = EnemyPool_GetSlot(1);
+    const ENEMY after = g_EnemyPool->slots[1];
     CHECK_EQ_INT(after.state, before.state);
     CHECK_EQ_INT(after.age, before.age);
     CHECK(Boss_GetTarget(1) != nullptr);

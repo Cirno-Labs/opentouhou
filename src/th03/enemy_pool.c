@@ -9,8 +9,6 @@
 
 #include <string.h>
 
-#define ENEMY_COUNT 40
-
 typedef enum {
     ENEMY_FREE,
     ENEMY_SPAWNED = 1,
@@ -19,31 +17,12 @@ typedef enum {
 
 typedef struct {
     MATH16_VECTOR center;
-    MATH16_VECTOR velocity;
-    uint16_t angle;
-    uint16_t script_ip;
-    uint16_t instruction_frame;
-    int8_t angle_speed;
-    uint8_t state;
-    uint8_t age;
-    uint8_t size;
-    uint8_t hp;
-    uint8_t player;
-    uint8_t formation;
-    uint8_t formation_index;
-    uint8_t speed;
-    uint8_t position_flags;
-    uint8_t chain;
-} ENEMY;
-
-typedef struct {
-    MATH16_VECTOR center;
     uint8_t formation_index;
 } ENEMY_TARGET;
 
 typedef struct {
+    ENEMY_POOL pool;
     const FORMATIONS *formations;
-    ENEMY slots[ENEMY_COUNT];
     uint8_t formation_types[256];
     uint8_t formation_directions[256];
     uint8_t cursors[2];
@@ -51,9 +30,11 @@ typedef struct {
     uint8_t speed;
     // The formation marker that CPU aiming and character targeting share.
     uint8_t target_formation;
-} ENEMY_POOL;
+} M_ENEMIES;
 
-static ENEMY_POOL m_Enemies;
+static M_ENEMIES m_Enemies;
+
+const ENEMY_POOL *const g_EnemyPool = &m_Enemies.pool;
 
 // clang-format off
 static const MATH16_VECTOR m_DrawSources[4] = {
@@ -293,7 +274,7 @@ static void M_Spawn(const uint8_t player, const uint8_t cursor)
     const FORMATION *const formation = &m_Enemies.formations->items[type];
     for (uint8_t i = 0; i < formation->count; i++) {
         for (size_t slot = 0; slot < ENEMY_COUNT; slot++) {
-            ENEMY *const enemy = &m_Enemies.slots[slot];
+            ENEMY *const enemy = &m_Enemies.pool.slots[slot];
             if (enemy->state != ENEMY_FREE) {
                 continue;
             }
@@ -315,7 +296,7 @@ static ENEMY_TARGET M_FindTarget(const uint8_t player)
     const ENEMY *selected = nullptr;
     ENEMY_TARGET target = { .center = { 2304, 4800 }, .formation_index = 255 };
     for (size_t i = 0; i < ENEMY_COUNT; i++) {
-        const ENEMY *const enemy = &m_Enemies.slots[i];
+        const ENEMY *const enemy = &m_Enemies.pool.slots[i];
         if (enemy->state != ENEMY_SPAWNED || enemy->player != player
             || enemy->center.x < 0 || enemy->center.x > 4608
             || enemy->center.y < 0 || enemy->center.y > 6144
@@ -390,7 +371,7 @@ void EnemyPool_BeginRound(const bool retry)
     memset(m_Enemies.alive, 0, sizeof(m_Enemies.alive));
     m_Enemies.speed = 0;
     for (size_t i = 0; i < ENEMY_COUNT; i++) {
-        m_Enemies.slots[i].state = ENEMY_FREE;
+        m_Enemies.pool.slots[i].state = ENEMY_FREE;
     }
 }
 
@@ -415,7 +396,7 @@ void EnemyPool_UpdateScripts(const MATH16_VECTOR player_centers[2])
 {
     memset(m_Enemies.alive, 0, sizeof(m_Enemies.alive));
     for (size_t i = 0; i < ENEMY_COUNT; i++) {
-        ENEMY *const enemy = &m_Enemies.slots[i];
+        ENEMY *const enemy = &m_Enemies.pool.slots[i];
         if (enemy->state == ENEMY_FREE) {
             continue;
         }
@@ -445,14 +426,14 @@ void EnemyPool_UpdateScripts(const MATH16_VECTOR player_centers[2])
 bool EnemyPool_IsHittable(const uint8_t index)
 {
     ASSERT(index < ENEMY_COUNT);
-    const ENEMY *const enemy = &m_Enemies.slots[index];
+    const ENEMY *const enemy = &m_Enemies.pool.slots[index];
     return enemy->state == ENEMY_SPAWNED && enemy->center.y > 0;
 }
 
 bool EnemyPool_Damage(const uint8_t index, const bool one_hit)
 {
     ASSERT(index < ENEMY_COUNT);
-    ENEMY *const enemy = &m_Enemies.slots[index];
+    ENEMY *const enemy = &m_Enemies.pool.slots[index];
     if (enemy->hp == 0 || one_hit) {
         return true;
     }
@@ -464,7 +445,7 @@ bool EnemyPool_Damage(const uint8_t index, const bool one_hit)
 void EnemyPool_Explode(const uint8_t index, const uint8_t chain)
 {
     ASSERT(index < ENEMY_COUNT);
-    ENEMY *const enemy = &m_Enemies.slots[index];
+    ENEMY *const enemy = &m_Enemies.pool.slots[index];
     enemy->hp = 0;
     enemy->state = 9;
     enemy->chain = chain;
@@ -474,22 +455,8 @@ void EnemyPool_Explode(const uint8_t index, const uint8_t chain)
 void EnemyPool_AdvanceExplosion(const uint8_t index)
 {
     ASSERT(index < ENEMY_COUNT);
-    ASSERT(m_Enemies.slots[index].state >= 10);
-    m_Enemies.slots[index].state++;
-}
-
-ENEMY_SLOT EnemyPool_GetSlot(const uint8_t index)
-{
-    ASSERT(index < ENEMY_COUNT);
-    const ENEMY *const enemy = &m_Enemies.slots[index];
-    return (ENEMY_SLOT) {
-        .center = enemy->center,
-        .state = enemy->state,
-        .age = enemy->age,
-        .size = enemy->size,
-        .player = enemy->player,
-        .chain = enemy->chain,
-    };
+    ASSERT(m_Enemies.pool.slots[index].state >= 10);
+    m_Enemies.pool.slots[index].state++;
 }
 
 void EnemyPool_Draw(
@@ -497,7 +464,7 @@ void EnemyPool_Draw(
 {
     ASSERT(picture->width == 640 && picture->height == 192);
     for (size_t i = 0; i < ENEMY_COUNT; i++) {
-        const ENEMY *const enemy = &m_Enemies.slots[i];
+        const ENEMY *const enemy = &m_Enemies.pool.slots[i];
         if (enemy->state == ENEMY_FREE || enemy->state == ENEMY_WAITING) {
             continue;
         }
