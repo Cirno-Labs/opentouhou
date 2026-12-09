@@ -128,12 +128,13 @@ void Player_MoveAndClamp(const int16_t delta)
     Fake_Called("Player_MoveAndClamp");
 }
 
-bool Player_BeginUpdate(
+PLAYER_UPDATE Player_BeginUpdate(
     PLAYER_BOMB_CONTINUATION *const continuation,
     const PLAYER_SPRITES *const sprites)
 {
     Fake_Called("Player_BeginUpdate");
-    return Fake_GetReturn("Player_BeginUpdate", false) != 0;
+    return (PLAYER_UPDATE)Fake_GetReturn(
+        "Player_BeginUpdate", PLAYER_UPDATE_DONE);
 }
 
 void Player_FinishBombUpdate(

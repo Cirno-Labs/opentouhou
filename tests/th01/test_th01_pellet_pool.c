@@ -222,8 +222,12 @@ TEST(deflection_is_invisible_and_decay_ends_after_frame_21)
     Input_SenseGame(&both, false);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);
     Input_SenseGame(&both, false);
-    CHECK(!Player_BeginUpdate(&continuation, &sprites));
-    CHECK(Player_BeginUpdate(&continuation, &sprites));
+    CHECK_EQ_INT(
+        Player_BeginUpdate(&continuation, &sprites),
+        PLAYER_UPDATE_BOMB_PRESSED);
+    CHECK_EQ_INT(
+        Player_BeginUpdate(&continuation, &sprites),
+        PLAYER_UPDATE_BOMB_PENDING);
     Player_FinishBombUpdate(&continuation, &sprites, false);
     CHECK(g_Player->deflecting);
     M_PlaceOrb(500, 100);

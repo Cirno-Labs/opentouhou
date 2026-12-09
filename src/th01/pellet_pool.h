@@ -1,10 +1,6 @@
 #pragma once
 
-// Pellets hit the player, and the player's bomb raises their speed, so this
-// module and the player include each other as the original's units do.
-
 #include "th01/assets/loaders/sprite_assets.h"
-#include "th01/player.h"
 
 #include "pc98/zun/math16.h"
 

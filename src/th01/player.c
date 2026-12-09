@@ -2,7 +2,6 @@
 
 #include "th01/audio.h"
 #include "th01/hud.h"
-#include "th01/pellet_pool.h"
 #include "th01/shot_pool.h"
 
 #include "core/base/assert.h"
@@ -572,7 +571,7 @@ void Player_GainBomb(void)
     m_Player.remaining_bombs++;
 }
 
-bool Player_BeginUpdate(
+PLAYER_UPDATE Player_BeginUpdate(
     PLAYER_BOMB_CONTINUATION *const continuation,
     const PLAYER_SPRITES *const sprites)
 {
@@ -591,13 +590,13 @@ bool Player_BeginUpdate(
         }
         M_Repel(1);
         *continuation = (PLAYER_BOMB_CONTINUATION) { .pending = true };
-        return true;
+        return PLAYER_UPDATE_BOMB_PENDING;
     } else if (
         g_Input->bomb && m_Player.mode != PLAYER_MODE_SPECIAL_FIRST
         && m_Player.remaining_bombs != 0) {
         m_Player.bomb_flag = PLAYER_BOMB_START;
         Input_Consume(INPUT_PRESS_BOMB);
-        PelletPool_SpeedRaise(1);
+        return PLAYER_UPDATE_BOMB_PRESSED;
     } else if (m_Player.mode == PLAYER_MODE_REGULAR) {
         M_RegularMode(sprites);
     } else if (m_Player.mode == PLAYER_MODE_SHOOT) {
@@ -609,7 +608,7 @@ bool Player_BeginUpdate(
         && m_Player.mode <= PLAYER_MODE_SPECIAL_THIRD) {
         M_Special(sprites);
     }
-    return false;
+    return PLAYER_UPDATE_DONE;
 }
 
 void Player_FinishBombUpdate(

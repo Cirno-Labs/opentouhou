@@ -72,7 +72,9 @@ static void M_Tick(CASE *const state)
 {
     BOMB_UPDATE result;
     if (!state->bomb_active) {
-        if (!Player_BeginUpdate(&state->continuation, &state->sprites)) {
+        const PLAYER_UPDATE update =
+            Player_BeginUpdate(&state->continuation, &state->sprites);
+        if (update != PLAYER_UPDATE_BOMB_PENDING) {
             return;
         }
         result = Bomb_BeginUpdate(
