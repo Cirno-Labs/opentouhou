@@ -1,6 +1,6 @@
 # th03 changelog
 
-## Unreleased
+## 1.0.1 (2026-12-09)
 
 - Fixed the icon's color balance.
 - Fixed the start, which skipped the ZUNSOFT logo.
