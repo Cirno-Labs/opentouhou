@@ -98,12 +98,11 @@ static void M_Reject(uint8_t *const bytes, const size_t size)
 }
 
 static RESULT M_Write(
-    WRITER *const writer, const REPLAY_FILE *const file,
+    WRITER *const writer, REPLAY_FILE *const file,
     const REPLAY_SAVE_INFO *const info, const uint8_t random[4])
 {
-    REPLAY_FORMAT_SAVE prepared;
-    MUST(Replay_Prepare(info, &prepared));
-    return Replay_Write(writer, file, &prepared, random);
+    MUST(Replay_Prepare(info, file));
+    return Replay_Write(writer, file, random);
 }
 
 TEST(reads_an_independent_encrypted_fixture)
@@ -157,8 +156,8 @@ TEST(rejects_non_ascii_dates_on_read_and_save)
         1.0f,
         1.0f,
     };
-    REPLAY_FORMAT_SAVE prepared;
-    CHECK(!Result_Ignore(Replay_Prepare(&info, &prepared)));
+    REPLAY_FILE file = {};
+    CHECK(!Result_Ignore(Replay_Prepare(&info, &file)));
 }
 
 TEST(decodes_cp932_names)
@@ -306,7 +305,7 @@ TEST(writes_the_original_wire_layout_and_encryption)
         .frames = frames,
         .frame_count = 3,
     };
-    const REPLAY_FILE file = {
+    REPLAY_FILE file = {
         .shot = 2,
         .difficulty = 3,
         .score = 12340,
@@ -366,7 +365,7 @@ TEST(writes_the_original_wire_layout_and_encryption)
 
 TEST(rejects_names_that_do_not_fit_original_files)
 {
-    const REPLAY_FILE file = {};
+    REPLAY_FILE file = {};
     REPLAY_SAVE_INFO info = {
         .date = "11/10/26",
         .achieved_frames = 1.0f,
@@ -393,16 +392,15 @@ TEST(prepares_slowdown_with_the_original_clamps)
     };
     const float achieved[] = { 0.0f, 50.0f, 100.0f, 200.0f };
     const float expected[] = { 100.0f, 100.0f, 0.0f, 0.0f };
+    REPLAY_FILE file = {};
     for (size_t i = 0; i < sizeof(achieved) / sizeof(achieved[0]); i++) {
-        REPLAY_FORMAT_SAVE prepared;
         info.achieved_frames = achieved[i];
-        CHECK(Result_Ignore(Replay_Prepare(&info, &prepared)));
-        CHECK(prepared.slowdown == expected[i]);
+        CHECK(Result_Ignore(Replay_Prepare(&info, &file)));
+        CHECK(file.slowdown == expected[i]);
     }
-    REPLAY_FORMAT_SAVE prepared;
     info.date = "bad";
-    CHECK(!Result_Ignore(Replay_Prepare(&info, &prepared)));
-    CHECK(!Result_Ignore(Replay_Prepare(nullptr, &prepared)));
+    CHECK(!Result_Ignore(Replay_Prepare(&info, &file)));
+    CHECK(!Result_Ignore(Replay_Prepare(nullptr, &file)));
 }
 
 TEST(summary_takes_lives_and_bombs_from_the_first_stage)

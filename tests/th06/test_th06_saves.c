@@ -50,7 +50,7 @@ static uint8_t *M_ReplayBytes(size_t *const size)
 {
     REPLAY_FRAME frames[] = { { 0, 0 }, { 5, 0x81 }, { 9999999, 0 } };
     REPLAY_STAGE stage = { .lives = 2, .frames = frames, .frame_count = 3 };
-    const REPLAY_FILE file = {
+    REPLAY_FILE file = {
         .shot = 3,
         .difficulty = 1,
         .score = 7654321,
@@ -62,13 +62,11 @@ static uint8_t *M_ReplayBytes(size_t *const size)
         .achieved_frames = 1.0f,
         .expected_frames = 1.0f,
     };
-    REPLAY_FORMAT_SAVE prepared;
-    CHECK(Result_Log(Replay_Prepare(&info, &prepared), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Prepare(&info, &file), LOG_LEVEL_ERROR));
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     const uint8_t random[4] = { 70, 1, 2, 3 };
-    CHECK(Result_Log(
-        Replay_Write(&writer, &file, &prepared, random), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Write(&writer, &file, random), LOG_LEVEL_ERROR));
     uint8_t *const data = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
     return data;

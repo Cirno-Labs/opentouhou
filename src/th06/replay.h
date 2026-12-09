@@ -43,7 +43,7 @@ typedef struct {
     char date[9];
     char name[25]; // UTF-8, decoded from eight CP932 bytes
     uint32_t score;
-    float slowdown;
+    float slowdown; // percent
     REPLAY_STAGE *stages[8]; // stages 1 through 7
 } REPLAY_FILE;
 
@@ -69,13 +69,6 @@ typedef struct {
     float expected_frames;
 } REPLAY_SAVE_INFO;
 
-// Holds the save metadata in the form the file stores it.
-typedef struct {
-    uint8_t name[9]; // CP932, zero-padded
-    char date[9];
-    float slowdown; // percent, from 0 to 100
-} REPLAY_FORMAT_SAVE;
-
 // Reads, decrypts and validates an original-format replay. Allocates *out
 // on success; leaves it nullptr on failure. Keeps terminal entries after
 // the first end marker because stage finalization can run twice.
@@ -87,17 +80,18 @@ void Replay_Free(REPLAY_FILE *file);
 // Fills out from file.
 void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 
-// Converts info to the stored form. Reports failure when the name or date
-// is missing, the date is not eight ASCII bytes, or the name is longer
-// than eight CP932 bytes.
-RESULT Replay_Prepare(const REPLAY_SAVE_INFO *info, REPLAY_FORMAT_SAVE *out);
+// Stores the name, date and slowdown of info in file, the slowdown as a
+// percent from 0 to 100. Reports failure, and leaves file as it was, when
+// the name or date is missing, the date is not eight ASCII bytes, or the
+// name is longer than eight CP932 bytes.
+RESULT Replay_Prepare(const REPLAY_SAVE_INFO *info, REPLAY_FILE *file);
 
 // Writes file as an original-format replay. Stores the four random bytes
 // in the header, then the checksum, and encrypts the body with a key that
-// starts at random[0].
+// starts at random[0]. Reports failure when the name is longer than eight
+// CP932 bytes.
 RESULT Replay_Write(
-    WRITER *writer, const REPLAY_FILE *file, const REPLAY_FORMAT_SAVE *info,
-    const uint8_t random[4]);
+    WRITER *writer, const REPLAY_FILE *file, const uint8_t random[4]);
 
 // Starts recording or playback, or initializes the next stage of the
 // active session. Playback loads path on the first registration.

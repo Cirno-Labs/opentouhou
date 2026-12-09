@@ -339,13 +339,11 @@ static uint8_t *M_ReplayBytes(const int32_t first, size_t *const size)
         .achieved_frames = 1.0f,
         .expected_frames = 1.0f,
     };
-    REPLAY_FORMAT_SAVE prepared;
-    CHECK(Result_Log(Replay_Prepare(&info, &prepared), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Prepare(&info, &file), LOG_LEVEL_ERROR));
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     const uint8_t random[4] = { 70, 1, 2, 3 };
-    CHECK(Result_Log(
-        Replay_Write(&writer, &file, &prepared, random), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Write(&writer, &file, random), LOG_LEVEL_ERROR));
     uint8_t *const data = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
     return data;

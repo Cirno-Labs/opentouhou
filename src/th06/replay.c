@@ -195,8 +195,18 @@ static void M_WriteStage(WRITER *const writer, const REPLAY_STAGE *const stage)
 
 static RESULT M_Write(
     WRITER *const writer, const REPLAY_FILE *const file,
-    const REPLAY_FORMAT_SAVE *const info, const uint8_t random[4])
+    const uint8_t random[4])
 {
+    char *name;
+    MUST(Cp932_Encode(file->name, strlen(file->name), &name), "replay name");
+    const size_t name_size = strlen(name);
+    if (name_size > 8) {
+        Mem_Free(name);
+        return FAIL("replay name exceeds eight CP932 bytes");
+    }
+    uint8_t name_bytes[9] = {};
+    memcpy(name_bytes, name, name_size);
+    Mem_Free(name);
     uint32_t offsets[8] = {};
     size_t offset = M_HEADER_SIZE;
     for (int32_t i = 1; i <= 7; i++) {
@@ -224,14 +234,14 @@ static RESULT M_Write(
     Writer_WriteU8(writer, random[3]);
     Writer_WriteU8(writer, random[0]);
     Writer_WriteU8(writer, random[1]);
-    Writer_WriteBytes(writer, info->date, 8);
+    Writer_WriteBytes(writer, file->date, 8);
     Writer_WriteU8(writer, 0);
-    Writer_WriteBytes(writer, info->name, sizeof(info->name));
+    Writer_WriteBytes(writer, name_bytes, sizeof(name_bytes));
     Writer_WriteU16(writer, 0);
     Writer_WriteU32(writer, file->score);
-    Writer_WriteF32(writer, info->slowdown + 1.12f);
-    Writer_WriteF32(writer, info->slowdown);
-    Writer_WriteF32(writer, info->slowdown + 2.34f);
+    Writer_WriteF32(writer, file->slowdown + 1.12f);
+    Writer_WriteF32(writer, file->slowdown);
+    Writer_WriteF32(writer, file->slowdown + 2.34f);
     for (int32_t i = 1; i <= 7; i++) {
         Writer_WriteU32(writer, offsets[i]);
     }
@@ -481,7 +491,7 @@ void Replay_Free(REPLAY_FILE *const file)
 }
 
 RESULT Replay_Prepare(
-    const REPLAY_SAVE_INFO *const info, REPLAY_FORMAT_SAVE *const out)
+    const REPLAY_SAVE_INFO *const info, REPLAY_FILE *const file)
 {
     FAIL_IF(
         info == nullptr || info->name == nullptr || info->date == nullptr,
@@ -490,34 +500,34 @@ RESULT Replay_Prepare(
     for (int32_t i = 0; i < 8; i++) {
         FAIL_IF((uint8_t)info->date[i] > 0x7f, "replay date is not ASCII");
     }
+    const size_t utf8_size = strlen(info->name);
+    FAIL_IF(
+        utf8_size >= sizeof(file->name),
+        "replay name exceeds eight CP932 bytes");
     char *name;
-    MUST(Cp932_Encode(info->name, strlen(info->name), &name), "replay name");
+    MUST(Cp932_Encode(info->name, utf8_size, &name), "replay name");
     const size_t name_size = strlen(name);
-    if (name_size > 8) {
-        Mem_Free(name);
-        return FAIL("replay name exceeds eight CP932 bytes");
-    }
-    *out = (REPLAY_FORMAT_SAVE) {};
-    memcpy(out->name, name, name_size);
     Mem_Free(name);
-    memcpy(out->date, info->date, sizeof(out->date));
+    FAIL_IF(name_size > 8, "replay name exceeds eight CP932 bytes");
+    memcpy(file->name, info->name, utf8_size + 1);
+    memcpy(file->date, info->date, sizeof(file->date));
     float ratio = (info->achieved_frames / info->expected_frames - 0.5f) * 2.0f;
     if (ratio < 0.0f) {
         ratio = 0.0f;
     } else if (ratio >= 1.0f) {
         ratio = 1.0f;
     }
-    out->slowdown = (1.0f - ratio) * 100.0f;
+    file->slowdown = (1.0f - ratio) * 100.0f;
     return OK;
 }
 
 RESULT Replay_Write(
     WRITER *const writer, const REPLAY_FILE *const file,
-    const REPLAY_FORMAT_SAVE *const info, const uint8_t random[4])
+    const uint8_t random[4])
 {
     WRITER buffer;
     Writer_OpenBuffer(&buffer, &g_HeapAllocator, nullptr);
-    RESULT result = M_Write(&buffer, file, info, random);
+    RESULT result = M_Write(&buffer, file, random);
     if (!IS_OK(result)) {
         Result_Ignore(Writer_Close(&buffer));
         return result;
@@ -605,8 +615,7 @@ RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
         FAIL_IF(
             replay->file == nullptr || M_Stage(replay) == nullptr,
             "replay has no stage to save");
-        REPLAY_FORMAT_SAVE prepared;
-        MUST(Replay_Prepare(info, &prepared));
+        MUST(Replay_Prepare(info, replay->file));
         replay->file->score = g_Session->score.shown;
         Replay_EndStage();
         M_Stage(replay)->score = (int32_t)g_Session->score.value;
@@ -615,7 +624,7 @@ RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
         random[1] = (uint8_t)Random_U16InRange(256);
         random[2] = (uint8_t)Random_U16InRange(256);
         random[3] = (uint8_t)Random_U16InRange(256);
-        result = Replay_Write(writer, replay->file, &prepared, random);
+        result = Replay_Write(writer, replay->file, random);
     }
     Replay_Discard();
     return result;
