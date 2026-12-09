@@ -11,7 +11,6 @@
 #include "th04/scenes/logo.h"
 #include "th04/scenes/main_menu.h"
 #include "th04/scenes/music_room.h"
-#include "th04/scenes/setup.h"
 #include "th04/scenes/title.h"
 #include "th04/session.h"
 #include "th04/wait.h"
@@ -124,28 +123,12 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
         switch (m_Opening.phase) {
-        case OPENING_SETUP: {
-            const SETUP_EVENTS setup = Setup_Update(sample);
-            SETTINGS settings = g_Session->options;
-            if (setup.bgm_committed) {
-                settings.bgm = setup.bgm;
-            }
-            if (setup.sound_effects_committed) {
-                settings.sound_effects = setup.sound_effects;
-            }
-            if (setup.complete) {
-                settings.rank = 1;
-                settings.setup_complete = true;
-            }
-            Session_ApplyOptions(&settings);
-            Settings_Set(&settings);
-            if (!setup.complete) {
+        case OPENING_SETUP:
+            if (Scene_IsOpen(SCENE_SETUP)) {
                 return OK;
             }
-            Setup_End();
             MUST(M_StartSound());
             break;
-        }
         case OPENING_LOGO:
             if (!Logo_Update(sample)) {
                 return OK;
@@ -223,8 +206,8 @@ static RESULT M_Begin(const OPENING_ASSETS *const assets)
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font, assets->gaiji);
     if (!session->options.setup_complete) {
-        Setup_Begin(&assets->setup);
         m_Opening.phase = OPENING_SETUP;
+        Scene_Notify(SCENE_EVENT_OPEN_SETUP);
     } else {
         const RESULT result = M_StartSound();
         if (!IS_OK(result)) {
@@ -261,7 +244,6 @@ static void M_End(void)
 {
     if (m_Opening.assets != nullptr) {
         Text_SetFont(nullptr, nullptr);
-        Setup_End();
         Logo_End();
         Title_End();
         MainMenu_End();

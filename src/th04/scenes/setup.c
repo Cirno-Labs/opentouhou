@@ -1,11 +1,14 @@
 #include "th04/scenes/setup.h"
 
 #include "th04/assets/loaders/pictures.h"
+#include "th04/assets/state.h"
 #include "th04/display/draw.h"
 #include "th04/display/fade.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
+#include "th04/scene.h"
 #include "th04/session.h"
+#include "th04/settings.h"
 #include "th04/wait.h"
 
 #include "core/base/assert.h"
@@ -196,9 +199,10 @@ static void M_Controls(const INPUT_SAMPLE *const sample)
     M_InputWait(SETUP_RELEASE, sample);
 }
 
-void Setup_Begin(const SETUP_ASSETS *const assets)
+static RESULT M_Begin(const SCENE from)
 {
-    ASSERT(m_Setup.assets == nullptr);
+    const SETUP_ASSETS *const assets = &g_Assets->opening.setup;
+    ASSERT(m_Setup.assets == nullptr && assets->picture.pixels != nullptr);
     memset(&m_Setup, 0, sizeof(m_Setup));
     m_Setup.assets = assets;
     m_Setup.bgm = 2;
@@ -213,11 +217,11 @@ void Setup_Begin(const SETUP_ASSETS *const assets)
     Draw_Picture(&assets->picture, 0, 0, UINT16_MAX);
     Video_CopyPage(0);
     Fade_Begin(&m_Setup.fade, PALETTE_FADE_FROM_BLACK, 1);
+    return OK;
 }
 
-SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
+static void M_Step(const INPUT_SAMPLE *const sample)
 {
-    ASSERT(m_Setup.assets != nullptr);
     if (m_Setup.phase == SETUP_FADE_IN) {
         if (Fade_Update(&m_Setup.fade)) {
             M_Submenu();
@@ -304,16 +308,43 @@ SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *const sample)
             ASSERT(false);
         }
     }
-    return (SETUP_EVENTS) {
-        .complete = m_Setup.phase == SETUP_COMPLETE,
-        .bgm_committed = m_Setup.bgm_committed,
-        .sound_effects_committed = m_Setup.sound_effects_committed,
-        .bgm = m_Setup.bgm,
-        .sound_effects = m_Setup.sound_effects,
-    };
 }
 
-void Setup_End(void)
+static void M_Commit(void)
+{
+    const bool complete = m_Setup.phase == SETUP_COMPLETE;
+    SETTINGS settings = g_Session->options;
+    if (m_Setup.bgm_committed) {
+        settings.bgm = m_Setup.bgm;
+    }
+    if (m_Setup.sound_effects_committed) {
+        settings.sound_effects = m_Setup.sound_effects;
+    }
+    if (complete) {
+        settings.rank = 1;
+        settings.setup_complete = true;
+    }
+    Session_ApplyOptions(&settings);
+    Settings_Set(&settings);
+}
+
+static void M_Update(void)
+{
+    ASSERT(m_Setup.assets != nullptr);
+    M_Step(g_InputSample);
+    M_Commit();
+    if (m_Setup.phase == SETUP_COMPLETE) {
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
+static void M_End(const SCENE next)
 {
     memset(&m_Setup, 0, sizeof(m_Setup));
 }
+
+const SCENE_STRATEGY g_SceneSetup = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
+};

@@ -1,28 +1,10 @@
 #pragma once
 
-#include "th04/assets/loaders/font_assets.h"
-#include "th04/assets/loaders/setup.h"
-#include "th04/input.h"
-#include "th04/wait.h"
+#include "th04/scene.h"
 
-#include "core/vfs.h"
-#include "pc98/zun/pi.h"
-
-typedef struct {
-    bool complete;
-    bool bgm_committed;
-    bool sound_effects_committed;
-    int32_t bgm;
-    int32_t sound_effects;
-} SETUP_EVENTS;
-
-// Borrows assets until End.
-// Starts with FM86 and FM effects selected, independent of stored options.
-void Setup_Begin(const SETUP_ASSETS *assets);
-
-// Samples release and press on opposite sides of one counted wait.
-// Commits each mode when its choice window closes. Retains commit flags
-// until End. Reports complete after the final fade; the parent applies
-// the committed settings.
-SETUP_EVENTS Setup_Update(const INPUT_SAMPLE *sample);
-void Setup_End(void);
+// The first-run sound setup: starts with FM86 and FM effects selected,
+// whatever the stored options say, and samples release and press on
+// opposite sides of one counted wait. Commits each mode to the session
+// and the settings when its choice window closes, then closes after the
+// final fade.
+extern const SCENE_STRATEGY g_SceneSetup;

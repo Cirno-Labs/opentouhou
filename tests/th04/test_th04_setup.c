@@ -1,7 +1,11 @@
 #include "tests/test.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/scene.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
 #include "th04/scenes/setup.h"
+#include "th04/session.h"
+#include "th04/settings.h"
 #include "th04/wait.h"
 
 #include "pc98/zun/palette.h"
@@ -14,8 +18,17 @@ static const TEXT_GLYPH m_Glyph = {
 
 typedef struct {
     SETUP_ASSETS assets;
+    SETTINGS saved;
     unsigned edge;
 } FIXTURE;
+
+// What one update left: complete once the scene closed, and the modes
+// in the settings.
+typedef struct {
+    bool complete;
+    int32_t bgm;
+    int32_t sound_effects;
+} SETUP_EVENTS;
 
 static void M_Begin(FIXTURE *const f)
 {
@@ -53,13 +66,20 @@ static void M_Begin(FIXTURE *const f)
     Palette_Init(Video_SetDac);
     Wait_BeginApplication();
     Wait_BeginProgram();
-    Setup_Begin(&f->assets);
+    f->saved = *g_Settings;
+    const SETTINGS settings = { .rank = 3, .lives = 3, .bombs = 2 };
+    Settings_Set(&settings);
+    Session_Init(&settings);
+    memset(&fake_Scene, 0, sizeof(fake_Scene));
+    fake_Assets.opening.setup = f->assets;
+    CHECK(Result_Ignore(g_SceneSetup.begin(SCENE_OPENING)));
 }
 
 static void M_End(FIXTURE *const f)
 {
-    Setup_End();
-    Setup_End();
+    g_SceneSetup.end(SCENE_NONE);
+    g_SceneSetup.end(SCENE_NONE);
+    Settings_Set(&f->saved);
     Video_Shutdown();
     Mem_Free(f->assets.picture.pixels);
     Allocator_Free(&g_HeapAllocator, (void *)f->assets.windows.pixels, 9 * 256);
@@ -77,16 +97,31 @@ static INPUT_SAMPLE M_Sample(const uint16_t keys)
     };
 }
 
+static SETUP_EVENTS M_Update(void)
+{
+    g_SceneSetup.update();
+    const bool complete =
+        fake_Scene.notifies > 0 && fake_Scene.event == SCENE_EVENT_DONE;
+    CHECK_EQ_INT(complete, g_Settings->setup_complete);
+    CHECK_EQ_INT(g_Session->options.bgm, g_Settings->bgm);
+    return (SETUP_EVENTS) {
+        .complete = complete,
+        .bgm = g_Settings->bgm,
+        .sound_effects = g_Settings->sound_effects,
+    };
+}
+
 static SETUP_EVENTS M_Tick(FIXTURE *const f, const uint16_t keys)
 {
     const INPUT_SAMPLE sample = M_Sample(keys);
     f->edge++;
     Wait_VSync();
-    const SETUP_EVENTS events = Setup_Update(&sample);
+    Input_Store(&sample);
+    const SETUP_EVENTS events = M_Update();
     const INPUT_FRAME latch = *g_Input;
     const PALETTE_STATE palette = *g_Palette;
     const uint16_t count = g_WaitVSync->count1;
-    const SETUP_EVENTS repeated = Setup_Update(&sample);
+    const SETUP_EVENTS repeated = M_Update();
     CHECK_EQ_INT(repeated.complete, events.complete);
     CHECK_EQ_INT(repeated.bgm, events.bgm);
     CHECK_EQ_INT(repeated.sound_effects, events.sound_effects);
