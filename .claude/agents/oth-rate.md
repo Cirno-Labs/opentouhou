@@ -49,8 +49,8 @@ library is scored on the criteria that apply to it.
   is no cycle unless the headers include each other
 - scenes: screens are strategies on the shared scene driver, with no
   hand-rolled mode flags or screen switches
-- seams: tests and replay harness reach in through service tables, not
-  private views
+- seams: tests and replay harness reach in through public headers and
+  linked fakes of neighbours, not private views or exports only they use
 - strategy tables over repeated switches
 
 Similarity, for each family with two or more games in the area (PC-98:
