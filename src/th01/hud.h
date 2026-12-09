@@ -9,9 +9,9 @@
 // Caches fullwidth numerals and separate ASCII stage, difficulty and timer
 // glyphs from font.
 RESULT Hud_LoadFont(
-    const TEXT_FONT *font, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, FONTS_TEXT *out);
 RESULT Hud_ValidateAssets(
-    const GRF *mask, const PTN *sprites, const DRAW_TEXT_FONT *font);
+    const GRF *mask, const PTN *sprites, const FONTS_TEXT *font);
 
 // Allocates the HUD's background snapshots in a caller-owned arena.
 // Initialize once per main scene.
@@ -19,7 +19,7 @@ void Hud_Init(const ALLOCATOR *allocator);
 
 // Selects the HUD mask, the stage sprites for the life and bomb icons and
 // the font. The selection persists across Hud_Reset.
-void Hud_Load(const GRF *mask, const PTN *sprites, const DRAW_TEXT_FONT *font);
+void Hud_Load(const GRF *mask, const PTN *sprites, const FONTS_TEXT *font);
 
 // Forgets the previously drawn values and keeps the snapshot storage.
 void Hud_Reset(void);

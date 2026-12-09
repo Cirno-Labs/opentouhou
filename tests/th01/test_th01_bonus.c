@@ -142,7 +142,7 @@ typedef struct {
     BONUS_STAGE_ASSETS assets;
     GRF mask;
     PTN sprites;
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
 } FIXTURE;
 
 static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
@@ -152,7 +152,7 @@ static void M_Init(FIXTURE *const f, const ALLOCATOR *const a)
     StageTimer_Init();
     Video_Init(a);
     Hud_Init(a);
-    DRAW_TEXT_GLYPH glyphs[96] = {
+    TEXT_GLYPH glyphs[96] = {
         { .code_point = ' ', .width = 8 },
         { .code_point = 0x3000, .width = 16 },
     };

@@ -175,8 +175,8 @@ static void M_Digits(
 }
 
 static void M_Text(
-    const DRAW_TEXT_FONT *const font, const char *const text,
-    const int16_t left, const int16_t row, const uint8_t color)
+    const FONTS_TEXT *const font, const char *const text, const int16_t left,
+    const int16_t row, const uint8_t color)
 {
     Draw_Text(font, text, 48 + left, 80 + row * 16, color, &m_Style);
 }
@@ -193,7 +193,7 @@ static int32_t M_Add(int32_t value, const int32_t cap)
 }
 
 static void M_StageMetric(
-    const DRAW_TEXT_FONT *const font, const int16_t row, const int16_t value)
+    const FONTS_TEXT *const font, const int16_t row, const int16_t value)
 {
     const int16_t v = (int16_t)M_Add(value, 6553);
     const int16_t digits[] = {
@@ -216,7 +216,7 @@ static void M_Confirm(void)
     m_Bonus.run.phase = BONUS_CONFIRM;
 }
 
-static void M_StageCommit(const DRAW_TEXT_FONT *const font)
+static void M_StageCommit(const FONTS_TEXT *const font)
 {
     char title[80] = "ＳＴＡＧＥ　";
     const int16_t stage_digits[] = {
@@ -354,13 +354,13 @@ RESULT Bonus_LoadStageAssets(
 
 RESULT Bonus_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
-    DRAW_TEXT_FONT *const out)
+    FONTS_TEXT *const out)
 {
     return FontAssets_LoadText(font, m_CodePoints, allocator, out);
 }
 
 RESULT Bonus_ValidateStageAssets(
-    const BONUS_STAGE_ASSETS *const assets, const DRAW_TEXT_FONT *const font)
+    const BONUS_STAGE_ASSETS *const assets, const FONTS_TEXT *const font)
 {
     FAIL_IF(assets == nullptr || font == nullptr, "Missing stage bonus assets");
     for (const uint8_t *p = (const uint8_t *)m_CodePoints; *p != 0;) {
@@ -372,7 +372,7 @@ RESULT Bonus_ValidateStageAssets(
                 | (p[2] & 63);
             p += 3;
         }
-        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(font, cp);
+        const TEXT_GLYPH *const glyph = FontAssets_FindGlyph(font, cp);
         FAIL_IF(
             glyph == nullptr || glyph->width != (cp < 128 ? 8 : 16),
             "Missing stage bonus glyph");
@@ -381,7 +381,7 @@ RESULT Bonus_ValidateStageAssets(
 }
 
 bool Bonus_BeginStage(
-    const BONUS_STAGE_ASSETS *const stage, const DRAW_TEXT_FONT *const font,
+    const BONUS_STAGE_ASSETS *const stage, const FONTS_TEXT *const font,
     const int16_t stage_number, const INPUT_SAMPLE *const raw)
 {
     ASSERT(
@@ -395,7 +395,7 @@ bool Bonus_BeginStage(
 }
 
 bool Bonus_Resume(
-    const BONUS_STAGE_ASSETS *const stage, const DRAW_TEXT_FONT *const font,
+    const BONUS_STAGE_ASSETS *const stage, const FONTS_TEXT *const font,
     const INPUT_SAMPLE *const raw)
 {
     while (true) {

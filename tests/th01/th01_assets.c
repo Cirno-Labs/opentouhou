@@ -47,26 +47,24 @@ GAMEPLAY_ASSETS *Th01TestAssets_Create(const ALLOCATOR *const a)
     f->assets.hud.coverage = Allocator_AllocZ(a, 640 * 66);
     f->assets.pellets = &f->pellets;
     f->assets.lasers = &f->lasers;
-    DRAW_TEXT_GLYPH glyphs[347] = {};
+    TEXT_GLYPH glyphs[347] = {};
     for (uint32_t i = 0; i < 95; i++) {
-        glyphs[i] = (DRAW_TEXT_GLYPH) { .code_point = i + 32, .width = 8 };
+        glyphs[i] = (TEXT_GLYPH) { .code_point = i + 32, .width = 8 };
     }
     for (uint32_t i = 0; i < 240; i++) {
-        glyphs[95 + i] = (DRAW_TEXT_GLYPH) {
+        glyphs[95 + i] = (TEXT_GLYPH) {
             .code_point = 0xff00 + i,
             .width = i >= 0x61 && i <= 0x9f ? 8 : 16,
         };
     }
     const uint32_t title[] = { 0x6771, 0x65b9, 0x2605, 0x9748, 0x7570, 0x4f1d };
     for (int32_t i = 0; i < 6; i++) {
-        glyphs[335 + i] =
-            (DRAW_TEXT_GLYPH) { .code_point = title[i], .width = 16 };
+        glyphs[335 + i] = (TEXT_GLYPH) { .code_point = title[i], .width = 16 };
     }
-    glyphs[341] = (DRAW_TEXT_GLYPH) { .code_point = 0x3000, .width = 16 };
+    glyphs[341] = (TEXT_GLYPH) { .code_point = 0x3000, .width = 16 };
     const uint32_t route[] = { 0x9b54, 0x754c, 0x3078, 0x5730, 0x7344 };
     for (int32_t i = 0; i < 5; i++) {
-        glyphs[342 + i] =
-            (DRAW_TEXT_GLYPH) { .code_point = route[i], .width = 16 };
+        glyphs[342 + i] = (TEXT_GLYPH) { .code_point = route[i], .width = 16 };
     }
     ASSERT(Result_Ignore(
         FontAssets_LoadGlyphs(glyphs, 347, a, &f->assets.hud_font)));

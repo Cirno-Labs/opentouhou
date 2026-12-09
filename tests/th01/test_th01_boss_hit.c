@@ -22,7 +22,7 @@ typedef struct {
     COLORS baseline;
     BOSS_HIT hit;
     PTN sprites;
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     int16_t hp;
 } FIXTURE;
 
@@ -36,7 +36,7 @@ static void M_Init(FIXTURE *const f)
     Hud_Init(a);
     Hud_InitHp(a);
     Hud_RerenderHp(8);
-    DRAW_TEXT_GLYPH glyphs[10] = {};
+    TEXT_GLYPH glyphs[10] = {};
     for (int32_t i = 0; i < 10; i++) {
         glyphs[i].code_point = 0xff10 + i;
         glyphs[i].width = 16;

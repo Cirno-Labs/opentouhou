@@ -17,7 +17,7 @@ static uint8_t M_Index(const uint16_t attribute)
     return (uint8_t)((attribute >> 5) + 1);
 }
 
-static void M_Glyph(const DRAW_TEXT_GLYPH *const glyph)
+static void M_Glyph(const TEXT_GLYPH *const glyph)
 {
     ASSERT(glyph != nullptr);
     ASSERT(glyph->width == 8 || glyph->width == 16);
@@ -60,7 +60,7 @@ void Text_FillAttributes(
 }
 
 static void M_PutGlyph16(
-    const DRAW_TEXT_GLYPH *const glyph, const int32_t left, const int32_t top,
+    const TEXT_GLYPH *const glyph, const int32_t left, const int32_t top,
     const uint16_t foreground, const uint16_t background)
 {
     M_Glyph(glyph);
@@ -96,7 +96,7 @@ static void M_PutGlyph16(
 }
 
 void Text_PutLine16(
-    const DRAW_TEXT_GLYPH *const *const glyphs, const int32_t count,
+    const TEXT_GLYPH *const *const glyphs, const int32_t count,
     const uint16_t foreground, const uint16_t background)
 {
     ASSERT(count >= 0 && count <= 5);
@@ -115,7 +115,7 @@ void Text_PutLine16(
     }
 }
 
-void Text_PutKanji16Reverse(const DRAW_TEXT_GLYPH *const glyph)
+void Text_PutKanji16Reverse(const TEXT_GLYPH *const glyph)
 {
     M_Glyph(glyph);
     ASSERT(glyph->width == 16);

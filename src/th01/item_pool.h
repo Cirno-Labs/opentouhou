@@ -10,10 +10,10 @@ void ItemPool_Init(void);
 // Caches all popup glyphs from font in caller-owned asset storage before
 // ticks.
 RESULT ItemPool_LoadFont(
-    const TEXT_FONT *font, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, FONTS_TEXT *out);
 
 // Validates immutable sprites and every required glyph before updates.
-RESULT ItemPool_ValidateAssets(const PTN *sprites, const DRAW_TEXT_FONT *font);
+RESULT ItemPool_ValidateAssets(const PTN *sprites, const FONTS_TEXT *font);
 
 // Adds at the first free slot using current card coordinates, without RNG.
 // A full pool ignores the request.
@@ -27,4 +27,4 @@ void ItemPool_Render(const PTN *sprites);
 
 // Updates and draws all bomb items, then all point items; run it after the
 // player update. Popups show the live point value, as in the original.
-void ItemPool_UpdateAndRender(const PTN *sprites, const DRAW_TEXT_FONT *font);
+void ItemPool_UpdateAndRender(const PTN *sprites, const FONTS_TEXT *font);

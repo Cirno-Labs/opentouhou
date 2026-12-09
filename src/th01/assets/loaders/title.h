@@ -12,7 +12,7 @@ typedef struct {
     PI_IMAGE title;
     PI_IMAGE revealed;
     PI_IMAGE window;
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
 } TITLE_ASSETS;
 
 // Decodes the images and caches the menu glyphs from font into allocator.

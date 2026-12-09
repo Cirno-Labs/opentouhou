@@ -30,11 +30,11 @@ typedef struct {
     BONUS_STAGE_ASSETS *bonus;
     PELLET_ASSETS *pellets;
     SHOOTOUT_LASERS_ASSETS *lasers;
-    DRAW_TEXT_FONT hud_font;
-    DRAW_TEXT_FONT item_font;
-    DRAW_TEXT_FONT bonus_font;
-    DRAW_TEXT_FONT route_font;
-    DRAW_TEXT_FONT menu_font;
+    FONTS_TEXT hud_font;
+    FONTS_TEXT item_font;
+    FONTS_TEXT bonus_font;
+    FONTS_TEXT route_font;
+    FONTS_TEXT menu_font;
     MUSIC_ASSETS music;
     MDRV_EFFECTS effects;
 } GAMEPLAY_ASSETS;

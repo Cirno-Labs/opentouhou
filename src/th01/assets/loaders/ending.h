@@ -13,7 +13,7 @@
 
 typedef struct {
     PI_IMAGE sheets[ENDING_SHEET_COUNT];
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
 } ENDING_ASSETS;
 
 // Loads all ending sheets, the score background and glyphs from font.

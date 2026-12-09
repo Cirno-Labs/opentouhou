@@ -10,7 +10,7 @@ static const char m_CodePoints[] =
 
 RESULT RouteSelectAssets_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
-    DRAW_TEXT_FONT *const out)
+    FONTS_TEXT *const out)
 {
     return FontAssets_LoadText(font, m_CodePoints, allocator, out);
 }
@@ -34,7 +34,7 @@ RESULT RouteSelectAssets_Validate(const ROUTE_SELECT_ASSETS *const assets)
     for (const uint8_t *p = (const uint8_t *)m_CodePoints; *p != 0; p += 3) {
         const uint32_t cp = ((uint32_t)(p[0] & 15) << 12)
             | ((uint32_t)(p[1] & 63) << 6) | (p[2] & 63);
-        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(assets->font, cp);
+        const TEXT_GLYPH *const glyph = FontAssets_FindGlyph(assets->font, cp);
         FAIL_IF(
             glyph == nullptr || glyph->width != 16,
             "Missing fullwidth route glyph");

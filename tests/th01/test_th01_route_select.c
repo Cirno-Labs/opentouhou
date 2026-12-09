@@ -23,7 +23,7 @@
 #include <string.h>
 
 typedef struct {
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     PTN stage;
     STAGE_GROUP cache[3];
     ROUTE_SELECT_ASSETS assets;
@@ -39,7 +39,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
     memset(g_Video->pages[0], 4, VIDEO_PAGE_SIZE);
     memset(g_Video->pages[1], 6, VIDEO_PAGE_SIZE);
     Colors_SetGray(3);
-    DRAW_TEXT_GLYPH glyphs[96] = {};
+    TEXT_GLYPH glyphs[96] = {};
     for (uint32_t i = 0; i < 90; i++) {
         glyphs[i].code_point = 0xff01 + i;
     }
@@ -50,7 +50,7 @@ static void M_Setup(FIXTURE *const f, ARENA *const arena)
         glyphs[90 + i].code_point = others[i];
     }
     for (int32_t i = 0; i < 96; i++) {
-        DRAW_TEXT_GLYPH *const glyph = &glyphs[i];
+        TEXT_GLYPH *const glyph = &glyphs[i];
         glyph->width = 16;
         for (uint32_t y = 0; y < 16; y++) {
             const uint32_t bits = (glyph->code_point * 73 + y * 317)
@@ -213,7 +213,7 @@ TEST(transparent_scaled_spaces_preserve_backdrop)
     CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE raw = {};
     CHECK(!M_Start(&raw));
-    const DRAW_TEXT_GLYPH *const r = Draw_FindGlyph(&f.font, 0xff32);
+    const TEXT_GLYPH *const r = FontAssets_FindGlyph(&f.font, 0xff32);
     for (int32_t y = 0; y < 32; y++) {
         for (int32_t x = 0; x < 32; x++) {
             CHECK_EQ_INT(
@@ -238,7 +238,7 @@ TEST(input_side_effects_and_asset_validation_remain_real)
     bad.makai = &f.cache[2];
     CHECK(!Result_Ignore(RouteSelectAssets_Validate(&bad)));
     bad = f.assets;
-    const DRAW_TEXT_FONT missing = {};
+    const FONTS_TEXT missing = {};
     bad.font = &missing;
     CHECK(!Result_Ignore(RouteSelectAssets_Validate(&bad)));
     Wait_BeginApplication();

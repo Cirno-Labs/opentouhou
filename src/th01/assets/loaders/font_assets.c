@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef ARRAY(DRAW_TEXT_GLYPH) GLYPH_ARRAY;
+typedef ARRAY(TEXT_GLYPH) GLYPH_ARRAY;
 
 // DOSBox-X's order, then the built-in Shinonome 16.
 static const char *const m_FontCandidates[][2] = {
@@ -28,10 +28,15 @@ static bool M_Control(const uint32_t value)
     return value < 0x20 || (value >= 0x7f && value <= 0x9f);
 }
 
+static uint32_t M_Normalize(const uint32_t value)
+{
+    return value < 0x20 || (value >= 0x7f && value <= 0x9f) ? 0x20 : value;
+}
+
 static int M_Compare(const void *const first, const void *const second)
 {
-    const uint32_t a = ((const DRAW_TEXT_GLYPH *)first)->code_point;
-    const uint32_t b = ((const DRAW_TEXT_GLYPH *)second)->code_point;
+    const uint32_t a = ((const TEXT_GLYPH *)first)->code_point;
+    const uint32_t b = ((const TEXT_GLYPH *)second)->code_point;
     return (a > b) - (a < b);
 }
 
@@ -41,11 +46,11 @@ static RESULT M_Glyphs(const char *const text, GLYPH_ARRAY *const glyphs)
     for (size_t offset = 0; offset < size;) {
         uint32_t code_point;
         const size_t length =
-            Draw_DecodeChar(text + offset, size - offset, &code_point);
+            FontAssets_DecodeChar(text + offset, size - offset, &code_point);
         FAIL_IF(length == 0, "Invalid UTF-8 at text offset %zu", offset);
-        const DRAW_TEXT_GLYPH glyph = {
+        const TEXT_GLYPH glyph = {
             .code_point = code_point,
-            .width = Draw_GetCellWidth(code_point),
+            .width = FontAssets_GetCellWidth(code_point),
         };
         Array_Append(glyphs, glyph);
         offset += length;
@@ -67,7 +72,7 @@ static RESULT M_Glyphs(const char *const text, GLYPH_ARRAY *const glyphs)
     return OK;
 }
 
-static void M_Copy(const FONT_ROM *const rom, DRAW_TEXT_GLYPH *const glyph)
+static void M_Copy(const FONT_ROM *const rom, TEXT_GLYPH *const glyph)
 {
     uint8_t width;
     if (!FontRom_Glyph(rom, glyph->code_point, glyph->rows, &width)) {
@@ -75,18 +80,62 @@ static void M_Copy(const FONT_ROM *const rom, DRAW_TEXT_GLYPH *const glyph)
     }
 }
 
-RESULT FontAssets_LoadGlyphs(
-    const DRAW_TEXT_GLYPH *const glyphs, const int32_t count,
-    const ALLOCATOR *const allocator, DRAW_TEXT_FONT *const out)
+uint8_t FontAssets_GetCellWidth(const uint32_t value)
 {
-    *out = (DRAW_TEXT_FONT) {};
+    return value < 0x80 || (value >= 0xff61 && value <= 0xff9f) ? 8 : 16;
+}
+
+size_t FontAssets_DecodeChar(
+    const char *const text, const size_t size, uint32_t *const value)
+{
+    if (size == 0) {
+        return 0;
+    }
+    const uint8_t first = (uint8_t)text[0];
+    if (first < 0x80) {
+        *value = M_Normalize(first);
+        return 1;
+    }
+    const size_t length = first >= 0xc2 && first <= 0xdf //
+        ? 2
+        : first >= 0xe0 && first <= 0xef //
+            ? 3
+            : first >= 0xf0 && first <= 0xf4 //
+                ? 4
+                : 0;
+    if (length == 0 || length > size) {
+        return 0;
+    }
+    uint32_t result = first & (0x7f >> length);
+    for (size_t i = 1; i < length; i++) {
+        const uint8_t byte = (uint8_t)text[i];
+        if ((byte & 0xc0) != 0x80) {
+            return 0;
+        }
+        result = (result << 6) | (byte & 0x3f);
+    }
+    if (!M_Scalar(result) || (length == 2 && result < 0x80)
+        || (length == 3 && result < 0x800)
+        || (length == 4 && result < 0x10000)) {
+        return 0;
+    }
+    *value = M_Normalize(result);
+    return length;
+}
+
+RESULT FontAssets_LoadGlyphs(
+    const TEXT_GLYPH *const glyphs, const int32_t count,
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+{
+    *out = (FONTS_TEXT) {};
     FAIL_IF(
         count < 0 || (count != 0 && glyphs == nullptr),
         "Invalid graphics glyph array");
     for (int32_t i = 0; i < count; i++) {
         FAIL_IF(
             !M_Scalar(glyphs[i].code_point) || glyphs[i].code_point == 0
-                || glyphs[i].width != Draw_GetCellWidth(glyphs[i].code_point),
+                || glyphs[i].width
+                    != FontAssets_GetCellWidth(glyphs[i].code_point),
             "Invalid graphics glyph %d", i);
         for (int32_t y = 0; y < 16; y++) {
             FAIL_IF(
@@ -101,7 +150,7 @@ RESULT FontAssets_LoadGlyphs(
         return OK;
     }
     const size_t size = Mem_ArrSize((size_t)count, sizeof(*glyphs));
-    DRAW_TEXT_GLYPH *const sorted = Mem_Dup(glyphs, size);
+    TEXT_GLYPH *const sorted = Mem_Dup(glyphs, size);
     qsort(sorted, (size_t)count, sizeof(*sorted), M_Compare);
     for (int32_t i = 1; i < count; i++) {
         if (sorted[i - 1].code_point == sorted[i].code_point) {
@@ -109,18 +158,18 @@ RESULT FontAssets_LoadGlyphs(
             return FAIL("Duplicate graphics glyph");
         }
     }
-    DRAW_TEXT_GLYPH *const copied = Allocator_Alloc(allocator, size);
+    TEXT_GLYPH *const copied = Allocator_Alloc(allocator, size);
     memcpy(copied, sorted, size);
     Mem_Free(sorted);
-    *out = (DRAW_TEXT_FONT) { copied, count };
+    *out = (FONTS_TEXT) { copied, count };
     return OK;
 }
 
 RESULT FontAssets_LoadText(
     const TEXT_FONT *const font, const char *const text,
-    const ALLOCATOR *const allocator, DRAW_TEXT_FONT *const out)
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
-    *out = (DRAW_TEXT_FONT) {};
+    *out = (FONTS_TEXT) {};
     FAIL_IF(
         font == nullptr || font->rom == nullptr || text == nullptr,
         "Missing font ROM or code points");
@@ -133,9 +182,9 @@ RESULT FontAssets_LoadText(
     if (IS_OK(result) && glyphs.count != 0) {
         const size_t size =
             Mem_ArrSize((size_t)glyphs.count, sizeof(*glyphs.items));
-        DRAW_TEXT_GLYPH *const copied = Allocator_Alloc(allocator, size);
+        TEXT_GLYPH *const copied = Allocator_Alloc(allocator, size);
         memcpy(copied, glyphs.items, size);
-        *out = (DRAW_TEXT_FONT) { copied, glyphs.count };
+        *out = (FONTS_TEXT) { copied, glyphs.count };
     }
     Array_Free(&glyphs);
     return result;
@@ -165,4 +214,25 @@ void FontAssets_Free(TEXT_FONT *const font)
 {
     FontRom_Free(font->rom);
     font->rom = nullptr;
+}
+
+const TEXT_GLYPH *FontAssets_FindGlyph(
+    const FONTS_TEXT *const font, const uint32_t code_point)
+{
+    const uint32_t normalized = M_Normalize(code_point);
+    int32_t left = 0;
+    int32_t right = font->count;
+    while (left < right) {
+        const int32_t middle = left + (right - left) / 2;
+        const TEXT_GLYPH *const glyph = &font->glyphs[middle];
+        if (glyph->code_point == normalized) {
+            return glyph;
+        }
+        if (glyph->code_point < normalized) {
+            left = middle + 1;
+        } else {
+            right = middle;
+        }
+    }
+    return nullptr;
 }

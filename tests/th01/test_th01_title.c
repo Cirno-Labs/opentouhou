@@ -156,7 +156,7 @@ static void M_Init(ARENA *const arena)
         images[i]->palette[1] = (GFX_COLOR) { 255, (uint8_t)(i * 17), 0, 255 };
     }
     assets->window.pixels[0] = 7;
-    const DRAW_TEXT_GLYPH glyphs[] = {
+    const TEXT_GLYPH glyphs[] = {
         { .code_point = 0xff33, .width = 16, .rows = { 0x4000 } },
         { .code_point = 0xff23, .width = 16, .rows = { 0x2000 } },
         { .code_point = 0xff32, .width = 16, .rows = { 0x1000 } },

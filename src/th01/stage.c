@@ -26,7 +26,7 @@ static STAGE_ORB_COMPOSITE m_OrbComposite;
 
 const STAGE_STATE *const g_Stage = &m_Stage;
 
-static void M_ScorePopups(const DRAW_TEXT_FONT *const font)
+static void M_ScorePopups(const FONTS_TEXT *const font)
 {
     const STAGE_OBJECTS *const objects = g_StageObjects;
     for (int32_t i = 0; i < objects->card_count; i++) {
@@ -69,11 +69,11 @@ static void M_ScorePopups(const DRAW_TEXT_FONT *const font)
     }
 }
 
-RESULT Stage_ValidateScoreFont(const DRAW_TEXT_FONT *const font)
+RESULT Stage_ValidateScoreFont(const FONTS_TEXT *const font)
 {
     FAIL_IF(font == nullptr, "Missing stage score font");
     for (uint32_t c = '0'; c <= '9'; c++) {
-        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(font, c);
+        const TEXT_GLYPH *const glyph = FontAssets_FindGlyph(font, c);
         FAIL_IF(
             glyph == nullptr || glyph->width != 8,
             "Missing halfwidth stage score digit");
@@ -123,8 +123,7 @@ void Stage_HitTestCards(void)
     }
 }
 
-void Stage_UpdateCards(
-    const PTN *const sprites, const DRAW_TEXT_FONT *const font)
+void Stage_UpdateCards(const PTN *const sprites, const FONTS_TEXT *const font)
 {
     const STAGE_OBJECTS *const objects = g_StageObjects;
     M_ScorePopups(font);
@@ -410,7 +409,7 @@ void Stage_UpdateObstacles(const PTN *const sprites, const bool reset)
 }
 
 bool Stage_BeginOrbComposite(
-    const PTN *const sprites, const DRAW_TEXT_FONT *const font,
+    const PTN *const sprites, const FONTS_TEXT *const font,
     const PELLET_ASSETS *const pellet_assets)
 {
     ASSERT(!m_OrbComposite.active);
@@ -424,7 +423,7 @@ bool Stage_BeginOrbComposite(
 }
 
 bool Stage_ResumeOrbComposite(
-    const PTN *const sprites, const DRAW_TEXT_FONT *const font,
+    const PTN *const sprites, const FONTS_TEXT *const font,
     const PELLET_ASSETS *const pellet_assets)
 {
     if (!m_OrbComposite.active) {
