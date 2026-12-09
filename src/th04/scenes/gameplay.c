@@ -1,14 +1,10 @@
 #include "th04/scenes/gameplay.h"
 
 #include "th04/assets/state.h"
-#include "th04/audio.h"
-#include "th04/display/fade.h"
 #include "th04/gameplay.h"
 #include "th04/input.h"
 #include "th04/scenes/dialogue.h"
 #include "th04/session.h"
-
-#include "pc98/zun/palette.h"
 
 static void M_Update(void)
 {
@@ -52,30 +48,8 @@ static void M_End(const SCENE next)
     }
 }
 
-static FADE m_MainFade;
-
-static void M_FadeUpdate(void)
-{
-    if (Fade_Update(&m_MainFade)) {
-        Scene_Notify(SCENE_EVENT_OPEN_ENDING);
-    }
-}
-
-static RESULT M_FadeBegin(const SCENE from)
-{
-    Audio_FadeSong(4);
-    Fade_Begin(&m_MainFade, PALETTE_FADE_TO_BLACK, 16);
-    M_FadeUpdate();
-    return OK;
-}
-
 const SCENE_STRATEGY g_SceneGameplay = {
     .begin = M_Begin,
     .update = M_Update,
     .end = M_End,
-};
-
-const SCENE_STRATEGY g_SceneMainEndFade = {
-    .begin = M_FadeBegin,
-    .update = M_FadeUpdate,
 };
