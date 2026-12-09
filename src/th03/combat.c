@@ -209,18 +209,19 @@ static uint8_t M_QueryExplosions(
     };
     uint8_t count = 0;
     m_Combat.last_hit = false;
-    for (uint8_t i = 0; i < 40; i++) {
-        const ENEMY_SLOT enemy = EnemyPool_GetSlot(i);
+    for (uint8_t i = 0; i < ENEMY_COUNT; i++) {
+        const ENEMY *const enemy = &g_EnemyPool->slots[i];
         const EXPLOSION effect = {
-            .center = enemy.center,
-            .state = enemy.state,
-            .age = enemy.age,
-            .size = enemy.size,
-            .player = enemy.player,
-            .chain = enemy.chain,
+            .center = enemy->center,
+            .state = enemy->state,
+            .age = enemy->age,
+            .size = enemy->size,
+            .player = enemy->player,
+            .chain = enemy->chain,
         };
         if (M_CheckExplosion(
-                effect, enemy.size / 16, against, player, left, right, frame)) {
+                effect, enemy->size / 16, against, player, left, right,
+                frame)) {
             if (against == AGAINST_ENEMY) {
                 EnemyPool_AdvanceExplosion(i);
             }
@@ -453,20 +454,20 @@ void Combat_HitEnemies(const COMBAT_INPUT *const input)
         if (!EnemyPool_IsHittable(i)) {
             continue;
         }
-        const ENEMY_SLOT enemy = EnemyPool_GetSlot(i);
-        if (input->damage_all[enemy.player]) {
-            EnemyPool_Explode(i, M_StartChain(enemy.player));
+        const ENEMY *const enemy = &g_EnemyPool->slots[i];
+        if (input->damage_all[enemy->player]) {
+            EnemyPool_Explode(i, M_StartChain(enemy->player));
             continue;
         }
-        const int16_t radius = enemy.size == 16 ? 160 : enemy.size * 7;
+        const int16_t radius = enemy->size == 16 ? 160 : enemy->size * 7;
         const COMBAT_HIT hit = M_HitEnemy(
-            enemy.player, enemy.center, (MATH16_VECTOR) { radius, radius },
+            enemy->player, enemy->center, (MATH16_VECTOR) { radius, radius },
             input);
         if (hit.damage != 0 && EnemyPool_Damage(i, hit.one_hit)) {
             EnemyPool_Explode(
                 i,
                 M_KillEnemy(
-                    enemy.player, enemy.center, enemy.size, hit, input));
+                    enemy->player, enemy->center, enemy->size, hit, input));
         }
     }
 }

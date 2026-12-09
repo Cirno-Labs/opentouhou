@@ -9,14 +9,33 @@
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 
+#define ENEMY_COUNT 40
+
 typedef struct {
     MATH16_VECTOR center;
+    MATH16_VECTOR velocity;
+    uint16_t angle;
+    uint16_t script_ip;
+    uint16_t instruction_frame;
+    int8_t angle_speed;
     uint8_t state;
     uint8_t age;
     uint8_t size;
+    uint8_t hp;
     uint8_t player;
+    uint8_t formation;
+    uint8_t formation_index;
+    uint8_t speed;
+    uint8_t position_flags;
     uint8_t chain;
-} ENEMY_SLOT;
+} ENEMY;
+
+// The forty enemy slots, which only the EnemyPool_* verbs change.
+typedef struct {
+    ENEMY slots[ENEMY_COUNT];
+} ENEMY_POOL;
+
+extern const ENEMY_POOL *const g_EnemyPool;
 
 // Selects the player's enemy target: the smallest active formation index
 // in physical slot order. Returns the default point on a miss or clipped
@@ -55,9 +74,6 @@ bool EnemyPool_Damage(uint8_t index, bool one_hit);
 
 // Starts a killed enemy's explosion in the given chain.
 void EnemyPool_Explode(uint8_t index, uint8_t chain);
-
-// Returns one of the forty enemy slot records for combat.
-ENEMY_SLOT EnemyPool_GetSlot(uint8_t index);
 
 // Spends one explosion use after a successful combat overlap.
 void EnemyPool_AdvanceExplosion(uint8_t index);

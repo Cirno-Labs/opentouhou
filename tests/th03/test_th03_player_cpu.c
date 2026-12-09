@@ -50,10 +50,10 @@ static void M_Charge(const uint8_t player, const uint16_t charged)
     Player_AddGauge(player, 255);
     Player_AddGauge(player, 255);
     const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
-    while (Player_GetHud(player).gauge_charged < charged) {
+    while (g_Players->players[player].gauge_charged < charged) {
         Player_Update(player, GAME_KEY_SHOT, &input);
     }
-    CHECK_EQ_INT(Player_GetHud(player).gauge_charged, charged);
+    CHECK_EQ_INT(g_Players->players[player].gauge_charged, charged);
 }
 
 static uint16_t M_Control(const uint8_t player, const PLAYER_INPUT *const input)
@@ -116,7 +116,7 @@ TEST(protection_skips_the_collision_queries)
     CHECK(Player_IsProtected(0));
     const PLAYER_INPUT input = { .result_frame = 1, .palette_tone = 100 };
     CHECK_EQ_INT(M_Control(0, &input), m_Incoming);
-    CHECK_EQ_INT(Player_GetHud(0).bombs, 1);
+    CHECK_EQ_INT(g_Players->players[0].bombs, 1);
     CHECK_EQ_INT(fake_Random.cursor, 174);
 }
 

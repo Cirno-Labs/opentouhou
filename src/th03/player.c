@@ -678,19 +678,6 @@ void Player_Draw(
     }
 }
 
-PLAYER_HUD Player_GetHud(const uint8_t player)
-{
-    ASSERT(player < 2);
-    const PLAYER *const state = &m_Players.players[player];
-    return (PLAYER_HUD) {
-        .gauge_available = state->gauge_available,
-        .gauge_charged = state->gauge_charged,
-        .halfhearts = state->halfhearts,
-        .bombs = state->bombs,
-        .hyper_active = state->hyper_active,
-    };
-}
-
 void Player_AdvanceDamage(void)
 {
     for (uint8_t p = 0; p < 2; p++) {

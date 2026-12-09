@@ -370,8 +370,8 @@ TEST(controlled_story_loss_retries_with_health_restored_and_one_less_life)
         }
         CHECK_EQ_INT(g_Session->lives, 1);
         CHECK_EQ_INT(FakeAudio_Count(FAKE_AUDIO_START_SONG, FAKE_AUDIO_ANY), 2);
-        CHECK_EQ_INT(Player_GetHud(0).halfhearts, 10);
-        CHECK_EQ_INT(Player_GetHud(0).bombs, 2);
+        CHECK_EQ_INT(g_Players->players[0].halfhearts, 10);
+        CHECK_EQ_INT(g_Players->players[0].bombs, 2);
         CHECK_EQ_INT(Player_GetCenter(0).x, 2304);
         CHECK(!Hud_IsCovered());
         CHECK_EQ_INT(g_Palette->tone, 100);

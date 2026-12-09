@@ -181,8 +181,8 @@ TEST(cpu_spends_its_last_bomb_before_the_low_health_charge_decision)
     Collision_MarkRectangle(0, Player_GetCenter(0), 6, 6);
     M_Tick(0);
     CHECK(Bomb_IsActive(0));
-    CHECK_EQ_INT(Player_GetHud(0).bombs, 0);
-    CHECK_EQ_INT(Player_GetHud(0).gauge_charged, 0);
+    CHECK_EQ_INT(g_Players->players[0].bombs, 0);
+    CHECK_EQ_INT(g_Players->players[0].gauge_charged, 0);
     CHECK(Player_IsProtected(0));
 }
 
@@ -196,7 +196,7 @@ TEST(cpu_keeps_incoming_actions_when_its_cadence_does_not_override_them)
     M_Tick(GAME_KEY_SHOT);
     CHECK_EQ_INT(fake_Shots.adds, 1);
     M_Tick(GAME_KEY_SHOT);
-    CHECK_EQ_INT(Player_GetHud(0).gauge_charged, 32);
+    CHECK_EQ_INT(g_Players->players[0].gauge_charged, 32);
 }
 
 TEST(hyper_protects_cpu_and_hit_queries_before_its_weapon_handler_starts)
