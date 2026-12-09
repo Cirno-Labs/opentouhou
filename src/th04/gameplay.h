@@ -17,23 +17,20 @@
 
 #include "core/vfs.h"
 
+// Holds the counters of the MAIN run that runs; zero outside it.
 typedef struct {
-    bool active;
-    bool actors_active;
-    uint16_t frame;
-    uint16_t std_frames;
     uint32_t total_frames;
     uint32_t slow_frames;
+    uint16_t std_frames;
+    uint16_t frame;
     uint8_t rank;
     uint8_t slowdown;
     bool scroll_active;
-    PLAYER player;
-    SCORE score;
-    SHOT_POWER shot_power;
-    uint8_t boss_phase;
-    bool midboss_active;
-    bool bomb_active;
-} GAMEPLAY_VIEW;
+    bool begun;
+    bool actors_started;
+} GAMEPLAY;
+
+extern const GAMEPLAY *const g_Gameplay;
 
 // Binds fresh MAIN owners and starts resumable source stage setup. Eye
 // fades and counted waits run through Update without blocking Begin.
@@ -90,6 +87,3 @@ const PATTERN_IMAGE *Gameplay_GetPatterns(void);
 // program or ending the resident audio driver. Discards pending score delta.
 // Disables the owned MAIN IRQ without clearing its clock storage or epoch.
 void Gameplay_End(void);
-
-// Copies live MAIN state for replay; clears inactive portions.
-void Gameplay_GetView(GAMEPLAY_VIEW *out);

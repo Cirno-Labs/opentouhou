@@ -1,8 +1,11 @@
 #include "replay/bot/recorder.h"
 
 #include "replay/th04/harness.h"
+#include "th04/gameplay.h"
 #include "th04/program.h"
 #include "th04/scene.h"
+#include "th04/score.h"
+#include "th04/session.h"
 #include "th04/settings.h"
 
 #include "core/base/memory.h"
@@ -56,7 +59,6 @@ static int32_t m_MenuFrame;
 static int32_t m_SelectionFrame;
 static M_KEY m_MenuKeys[16];
 static size_t m_MenuCount;
-static PROGRAM_VIEW m_View;
 
 static size_t M_FindUserFile(
     const VFS_SOURCE *const base, const char *const path)
@@ -206,7 +208,6 @@ static RESULT M_Start(void)
     m_MenuFrame = -1;
     m_SelectionFrame = -1;
     m_MenuCount = 0;
-    memset(&m_View, 0, sizeof(m_View));
     m_Initialized = true;
     return g_GameDesc.init();
 }
@@ -234,7 +235,7 @@ static void M_Key(INPUT_SAMPLE *const sample, const M_KEY key)
 
 static void M_MenuScript(void)
 {
-    const int32_t rank = m_View.session.options.rank;
+    const int32_t rank = g_Session->options.rank;
     if (!m_Extra && rank != m_Rank) {
         // Up twice reaches Options without crossing the possibly locked
         // Extra row. Options initially selects Rank.
@@ -284,7 +285,7 @@ static bool M_ScriptInput(const int32_t frame, void *const input)
         }
         return true;
     }
-    if (m_View.session.program == PROGRAM_OPENING && m_View.session.seed > 0) {
+    if (g_Session->program == PROGRAM_OPENING && g_Session->seed > 0) {
         if (m_MenuFrame < 0) {
             m_MenuFrame = frame + 60;
             M_MenuScript();
@@ -309,18 +310,17 @@ static bool M_Tick(const void *const input)
     sample.scanout_microseconds = sample.frame_microseconds;
     m_Frame++;
     const bool running = g_GameDesc.tick(&sample);
-    Program_GetView(&m_View);
-    if (!m_InGameplay && m_View.gameplay.actors_active
-        && m_View.gameplay.frame > 0 && m_View.session.demo == 0) {
+    if (!m_InGameplay && g_Gameplay->actors_started && g_Gameplay->frame > 0
+        && g_Session->demo == 0) {
         m_InGameplay = true;
-        m_Failed = m_View.session.character != m_Character
-            || m_View.session.shot != m_Shot
-            || m_View.session.stage != (m_Extra ? STAGE_EXTRA : STAGE_ONE)
-            || (!m_Extra && m_View.session.options.rank != m_Rank);
+        m_Failed = g_Session->character != m_Character
+            || g_Session->shot != m_Shot
+            || g_Session->stage != (m_Extra ? STAGE_EXTRA : STAGE_ONE)
+            || (!m_Extra && g_Session->options.rank != m_Rank);
     }
-    if (m_InGameplay && m_View.session.program == PROGRAM_MAIN) {
-        m_Setbacks += (uint8_t)(m_View.session.misses - m_Misses);
-        m_Misses = m_View.session.misses;
+    if (m_InGameplay && g_Session->program == PROGRAM_MAIN) {
+        m_Setbacks += (uint8_t)(g_Session->misses - m_Misses);
+        m_Misses = g_Session->misses;
     }
     if ((!m_InGameplay && m_Frame >= M_PREFIX_LIMIT) || m_Failed) {
         fputs(
@@ -344,22 +344,20 @@ static RECORDER_SCORE M_Score(void)
     if (!m_InGameplay) {
         return score;
     }
-    score.values[0] = m_View.session.stage;
-    const uint8_t *const digits = m_View.gameplay.active
-        ? m_View.gameplay.score.digits
-        : m_View.session.score;
+    score.values[0] = g_Session->stage;
+    const uint8_t *const digits =
+        g_Gameplay->begun ? g_Score->digits : g_Session->score;
     for (int i = 7; i >= 1; i--) {
         score.values[1] = score.values[1] * 10 + digits[i];
     }
-    score.values[2] = m_View.gameplay.std_frames;
+    score.values[2] = g_Gameplay->std_frames;
     return score;
 }
 
 static bool M_HasEnded(void)
 {
     return m_InGameplay
-        && (m_View.session.program != PROGRAM_MAIN
-            || M_Top() == SCENE_GAME_OVER);
+        && (g_Session->program != PROGRAM_MAIN || M_Top() == SCENE_GAME_OVER);
 }
 
 static uint32_t M_Buttons(const uint8_t *const input)
@@ -404,7 +402,7 @@ static RESULT M_Save(
     INPUT_SAMPLE *const suffix = Mem_AllocZ(M_END_LIMIT * sizeof(*suffix));
     int32_t count = 0;
     if (M_HasEnded()) {
-        uint32_t seed = m_View.session.seed;
+        uint32_t seed = g_Session->seed;
         unsigned stable = 0;
         while (count < M_END_LIMIT && stable < 30) {
             INPUT_SAMPLE sample = { .focus = true };
@@ -421,15 +419,15 @@ static RESULT M_Save(
                 Mem_Free(suffix);
                 return FAIL("TH04 ending continuation quit before fresh OP");
             }
-            if (m_View.session.program == PROGRAM_OPENING
-                && M_Top() == SCENE_OPENING && m_View.session.seed != seed) {
+            if (g_Session->program == PROGRAM_OPENING
+                && M_Top() == SCENE_OPENING && g_Session->seed != seed) {
                 stable++;
             } else if (
-                m_View.session.program != PROGRAM_OPENING
+                g_Session->program != PROGRAM_OPENING
                 || M_Top() != SCENE_OPENING) {
                 stable = 0;
             }
-            seed = m_View.session.seed;
+            seed = g_Session->seed;
         }
         if (stable < 30) {
             Mem_Free(suffix);

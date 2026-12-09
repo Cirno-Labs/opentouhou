@@ -1,13 +1,24 @@
 #include "replay/harness/native.h"
 #include "replay/th04/harness.h"
+#include "th04/bomb.h"
+#include "th04/boss.h"
+#include "th04/gameplay.h"
+#include "th04/input.h"
+#include "th04/midboss.h"
+#include "th04/player.h"
 #include "th04/program.h"
+#include "th04/score.h"
+#include "th04/session.h"
 #include "th04/settings.h"
+#include "th04/shot_pool.h"
+#include "th04/wait.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/hash/crc32.h"
 #include "core/host.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -36,67 +47,68 @@ static void M_Configure(void *const context)
 static void M_Sample(void *const context, uint32_t *const row)
 {
     const TH04_NATIVE *const native = context;
-    PROGRAM_VIEW view;
-    Program_GetView(&view);
+    const SESSION *const session = g_Session;
+    const GAMEPLAY *const gameplay = g_Gameplay;
+    const PLAYER *const player = g_Player;
+    const SHOT_POWER *const power = g_ShotPower;
     const uint8_t *const score =
-        view.gameplay.active ? view.gameplay.score.digits : view.session.score;
+        gameplay->begun ? g_Score->digits : session->score;
     memset(row, 0, TH04_COLUMN_COUNT * sizeof(*row));
     row[TH04_COLUMN_buttons] = native->buttons;
-    row[TH04_COLUMN_program] = view.session.program;
-    row[TH04_COLUMN_count1] = view.count1;
-    row[TH04_COLUMN_count2] = view.count2;
-    row[TH04_COLUMN_actions] = view.input.actions;
-    row[TH04_COLUMN_focus] = view.input.focus;
-    row[TH04_COLUMN_menu_seed] = view.session.seed;
-    row[TH04_COLUMN_random_seed] = view.random.seed;
+    row[TH04_COLUMN_program] = session->program;
+    row[TH04_COLUMN_count1] = g_WaitVSync->count1;
+    row[TH04_COLUMN_count2] = g_WaitVSync->count2;
+    row[TH04_COLUMN_actions] = g_Input->actions;
+    row[TH04_COLUMN_focus] = g_Input->focus;
+    row[TH04_COLUMN_menu_seed] = session->seed;
+    row[TH04_COLUMN_random_seed] = g_Random->seed;
     row[TH04_COLUMN_random_ring_crc] =
-        Crc32_Compute(view.random.ring, sizeof(view.random.ring));
-    row[TH04_COLUMN_random_cursor] = view.random.cursor;
-    row[TH04_COLUMN_rank] = (uint32_t)view.session.options.rank;
-    row[TH04_COLUMN_music] = (uint32_t)view.session.options.bgm;
-    row[TH04_COLUMN_effects] = (uint32_t)view.session.options.sound_effects;
-    row[TH04_COLUMN_turbo] = view.session.options.turbo;
-    row[TH04_COLUMN_character] = view.session.character;
-    row[TH04_COLUMN_shot] = view.session.shot;
-    row[TH04_COLUMN_stage] = view.session.stage;
-    row[TH04_COLUMN_resource_stage] = view.session.stage_character >= '0'
-        ? view.session.stage_character - '0'
+        Crc32_Compute(g_Random->ring, sizeof(g_Random->ring));
+    row[TH04_COLUMN_random_cursor] = g_Random->cursor;
+    row[TH04_COLUMN_rank] = (uint32_t)session->options.rank;
+    row[TH04_COLUMN_music] = (uint32_t)session->options.bgm;
+    row[TH04_COLUMN_effects] = (uint32_t)session->options.sound_effects;
+    row[TH04_COLUMN_turbo] = session->options.turbo;
+    row[TH04_COLUMN_character] = session->character;
+    row[TH04_COLUMN_shot] = session->shot;
+    row[TH04_COLUMN_stage] = session->stage;
+    row[TH04_COLUMN_resource_stage] =
+        session->stage_character >= '0' ? session->stage_character - '0' : 0;
+    row[TH04_COLUMN_lives] = session->lives;
+    row[TH04_COLUMN_bombs] = session->bombs;
+    row[TH04_COLUMN_graze] = session->graze;
+    row[TH04_COLUMN_misses] = session->misses;
+    row[TH04_COLUMN_bombs_used] = session->bombs_used;
+    row[TH04_COLUMN_demo] = session->demo;
+    row[TH04_COLUMN_end_sequence] = session->end_sequence;
+    row[TH04_COLUMN_ending_type] = session->end_sequence == END_SEQUENCE_GOOD
+            || session->end_sequence == END_SEQUENCE_BAD
+        ? session->ending_type
         : 0;
-    row[TH04_COLUMN_lives] = view.session.lives;
-    row[TH04_COLUMN_bombs] = view.session.bombs;
-    row[TH04_COLUMN_graze] = view.session.graze;
-    row[TH04_COLUMN_misses] = view.session.misses;
-    row[TH04_COLUMN_bombs_used] = view.session.bombs_used;
-    row[TH04_COLUMN_demo] = view.session.demo;
-    row[TH04_COLUMN_end_sequence] = view.session.end_sequence;
-    row[TH04_COLUMN_ending_type] =
-        view.session.end_sequence == END_SEQUENCE_GOOD
-            || view.session.end_sequence == END_SEQUENCE_BAD
-        ? view.session.ending_type
-        : 0;
-    row[TH04_COLUMN_logo_shown] = view.session.logo_shown;
-    row[TH04_COLUMN_gameplay_active] = view.gameplay.active;
-    row[TH04_COLUMN_actors_active] = view.gameplay.actors_active;
-    row[TH04_COLUMN_frame] = view.gameplay.frame;
-    row[TH04_COLUMN_std_frames] = view.gameplay.std_frames;
-    row[TH04_COLUMN_total_frames] = view.gameplay.total_frames;
-    row[TH04_COLUMN_slow_frames] = view.gameplay.slow_frames;
-    row[TH04_COLUMN_gameplay_rank] = view.gameplay.rank;
-    row[TH04_COLUMN_slowdown] = view.gameplay.slowdown;
-    row[TH04_COLUMN_scroll_active] = view.gameplay.scroll_active;
-    row[TH04_COLUMN_player_x] = (uint16_t)view.gameplay.player.position.x;
-    row[TH04_COLUMN_player_y] = (uint16_t)view.gameplay.player.position.y;
-    row[TH04_COLUMN_options_x] = (uint16_t)view.gameplay.player.options.x;
-    row[TH04_COLUMN_options_y] = (uint16_t)view.gameplay.player.options.y;
-    row[TH04_COLUMN_hit] = view.gameplay.player.hit;
-    row[TH04_COLUMN_miss_time] = view.gameplay.player.miss_time;
-    row[TH04_COLUMN_invincibility] = view.gameplay.player.invincibility;
-    row[TH04_COLUMN_power] = view.gameplay.shot_power.power;
-    row[TH04_COLUMN_shot_level] = view.gameplay.shot_power.level;
-    row[TH04_COLUMN_overflow] = view.gameplay.shot_power.overflow;
-    row[TH04_COLUMN_boss_phase] = view.gameplay.boss_phase;
-    row[TH04_COLUMN_midboss_active] = view.gameplay.midboss_active;
-    row[TH04_COLUMN_bomb_active] = view.gameplay.bomb_active;
+    row[TH04_COLUMN_logo_shown] = session->logo_shown;
+    row[TH04_COLUMN_gameplay_active] = gameplay->begun;
+    row[TH04_COLUMN_actors_active] = gameplay->actors_started;
+    row[TH04_COLUMN_frame] = gameplay->frame;
+    row[TH04_COLUMN_std_frames] = gameplay->std_frames;
+    row[TH04_COLUMN_total_frames] = gameplay->total_frames;
+    row[TH04_COLUMN_slow_frames] = gameplay->slow_frames;
+    row[TH04_COLUMN_gameplay_rank] = gameplay->rank;
+    row[TH04_COLUMN_slowdown] = gameplay->slowdown;
+    row[TH04_COLUMN_scroll_active] = gameplay->scroll_active;
+    row[TH04_COLUMN_player_x] = (uint16_t)player->position.x;
+    row[TH04_COLUMN_player_y] = (uint16_t)player->position.y;
+    row[TH04_COLUMN_options_x] = (uint16_t)player->options.x;
+    row[TH04_COLUMN_options_y] = (uint16_t)player->options.y;
+    row[TH04_COLUMN_hit] = player->hit;
+    row[TH04_COLUMN_miss_time] = player->miss_time;
+    row[TH04_COLUMN_invincibility] = player->invincibility;
+    row[TH04_COLUMN_power] = power->power;
+    row[TH04_COLUMN_shot_level] = power->level;
+    row[TH04_COLUMN_overflow] = power->overflow;
+    row[TH04_COLUMN_boss_phase] =
+        gameplay->actors_started ? Boss_GetPhase() : 0;
+    row[TH04_COLUMN_midboss_active] = g_Midboss->active;
+    row[TH04_COLUMN_bomb_active] = g_Bomb->active;
     row[TH04_COLUMN_score0] = score[0];
     row[TH04_COLUMN_score1] = score[1];
     row[TH04_COLUMN_score2] = score[2];

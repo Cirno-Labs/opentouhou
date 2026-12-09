@@ -84,33 +84,27 @@ static struct {
     BOSS_BACKGROUND normal_boss_background;
     BOSS_BACKGROUND bomb_background;
     STAGE stage;
-    uint32_t total_frames;
-    uint32_t slow_frames;
-    uint16_t std_frames;
-    uint16_t frame;
+    GAMEPLAY counters;
     uint16_t pattern_count;
-    uint8_t rank;
     uint8_t eye;
     uint8_t front_page;
     uint8_t back_page;
-    uint8_t slowdown;
     uint8_t full_background_time;
-    bool scroll_active;
     bool palette_changed;
     bool std_active;
     bool quit;
     bool next_stage;
-    bool begun;
     bool failed;
     bool irq_started;
     bool audio_started;
     bool saves_started;
-    bool actors_started;
     bool score_started;
     bool performance_started;
     bool font_started;
     bool stage_started;
 } m_Gameplay;
+
+const GAMEPLAY *const g_Gameplay = &m_Gameplay.counters;
 
 static const MUSIC_ID m_Songs[7][2] = {
     { MUSIC_ST00, MUSIC_ST10 }, { MUSIC_ST01, MUSIC_ST01 },
@@ -151,7 +145,7 @@ static void M_Hud(void)
     const SESSION *const session = g_Session;
     HUD_VALUES values = {
         .character = session->character,
-        .rank = m_Gameplay.rank,
+        .rank = m_Gameplay.counters.rank,
         .lives = session->lives,
         .bombs = session->bombs,
         .point_items = g_ItemPool->stage_points,
@@ -184,8 +178,8 @@ static void M_ResetStage(void)
     PointNumberPool_ResetStage();
     EffectPool_ResetStage();
     Boss_ResetPool();
-    m_Gameplay.frame = 0;
-    m_Gameplay.slowdown = 1;
+    m_Gameplay.counters.frame = 0;
+    m_Gameplay.counters.slowdown = 1;
     m_Gameplay.quit = false;
     m_Gameplay.next_stage = false;
     m_Gameplay.palette_changed = false;
@@ -193,7 +187,7 @@ static void M_ResetStage(void)
     Player_ResetStage();
     ItemPool_ResetStageCounters();
     m_Gameplay.std_active = true;
-    m_Gameplay.scroll_active = true;
+    m_Gameplay.counters.scroll_active = true;
     ShotPool_ResetPool();
     ShotPool_ResetFiring();
     ShotPool_RefreshLevel();
@@ -241,14 +235,14 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
             Text_PutGlyph(column, row, &m_Space, TEXT_BLACK | TEXT_REVERSE);
         }
     }
-    m_Gameplay.rank = session->demo != 0 //
+    m_Gameplay.counters.rank = session->demo != 0 //
         ? 2
         : session->stage == STAGE_EXTRA //
             ? 4
             : (uint8_t)session->options.rank;
     m_Gameplay.score_started = true;
-    MUST(Score_Begin(session->character, m_Gameplay.rank));
-    Performance_Begin(m_Gameplay.rank);
+    MUST(Score_Begin(session->character, m_Gameplay.counters.rank));
+    Performance_Begin(m_Gameplay.counters.rank);
     m_Gameplay.performance_started = true;
     if (session->demo != 0) {
         FAIL_IF(session->demo > ARRAY_SIZE(assets->demos), "Invalid MAIN demo");
@@ -263,7 +257,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Hud_Begin(&assets->hud);
     ShotPool_Begin(session->character, session->shot, &assets->small_patterns);
     BulletPool_Begin(
-        m_Gameplay.rank, turbo, &assets->small_patterns,
+        m_Gameplay.counters.rank, turbo, &assets->small_patterns,
         &assets->large_patterns, &assets->heroes[session->character]);
     m_Gameplay.player_assets.hero = &assets->heroes[session->character];
     m_Gameplay.player_assets.death = &assets->death;
@@ -271,7 +265,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Player_Begin(&m_Gameplay.player_assets);
     Bomb_Begin(&assets->bombs[session->character], session->character);
     ItemPool_Begin(&assets->small_patterns);
-    EnemyPool_Begin(m_Gameplay.rank);
+    EnemyPool_Begin(m_Gameplay.counters.rank);
     Midboss_Begin();
     Boss_Begin();
     SparkPool_Begin();
@@ -281,7 +275,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Transition_Begin();
     Background_SetMaskColor(0);
     Background_ResetStageEffects();
-    m_Gameplay.actors_started = true;
+    m_Gameplay.counters.actors_started = true;
     if (session->demo != 0) {
         ShotPool_SetPower(128);
     }
@@ -353,7 +347,8 @@ static RESULT M_StartStage(void)
     if (stage <= STAGE_FOUR || current->boss.intro.bytes != nullptr) {
         MUST(M_AppendPatterns(&current->boss.intro));
     }
-    Boss_StartStage(&current->boss, m_Gameplay.rank, session->character);
+    Boss_StartStage(
+        &current->boss, m_Gameplay.counters.rank, session->character);
     const TILE_IMAGES *const tiles =
         stage == STAGE_ONE && session->character == CHARACTER_MARISA
         ? &assets->marisa_stage_one_tiles
@@ -372,15 +367,15 @@ static void M_Statistics(RUN_STATISTICS *const out)
 {
     memset(out, 0, sizeof(*out));
     memcpy(out->score, g_Score->digits, sizeof(out->score));
-    out->stage_frames = m_Gameplay.std_frames;
+    out->stage_frames = m_Gameplay.counters.std_frames;
     out->items_spawned = g_ItemPool->spawned;
     out->items_collected = g_ItemPool->collected;
     out->point_items_collected = g_ItemPool->point_items;
     out->max_point_items_collected = g_ItemPool->max_point_items;
     out->enemies_gone = g_EnemyPool->gone;
     out->enemies_killed = g_EnemyPool->killed;
-    out->slow_frames = m_Gameplay.slow_frames;
-    out->frames = m_Gameplay.total_frames;
+    out->slow_frames = m_Gameplay.counters.slow_frames;
+    out->frames = m_Gameplay.counters.total_frames;
 }
 
 static RESULT M_Boss(void)
@@ -388,13 +383,14 @@ static RESULT M_Boss(void)
     const BOSS_INPUT input = {
         .player = g_Player->position,
         .bombing = g_Bomb->active,
-        .frame = m_Gameplay.frame,
-        .rank = m_Gameplay.rank,
+        .frame = m_Gameplay.counters.frame,
+        .rank = m_Gameplay.counters.rank,
     };
     bool hit = g_Player->hit;
     BOSS_UPDATE update;
     const RESULT result = Boss_Update(
-        &input, &m_Gameplay.homing, &hit, &m_Gameplay.slowdown, &update);
+        &input, &m_Gameplay.homing, &hit, &m_Gameplay.counters.slowdown,
+        &update);
     if (hit) {
         Player_MarkHit();
     }
@@ -462,33 +458,34 @@ static RESULT M_Boss(void)
 
 static RESULT M_Draw(void)
 {
+    GAMEPLAY *const counters = &m_Gameplay.counters;
     MUST(Background_DrawStage(
-        m_Gameplay.frame, Boss_GetPhase(), m_Gameplay.scroll_active));
+        counters->frame, Boss_GetPhase(), counters->scroll_active));
     const BOMB_FRAME_RESULT bomb =
-        Bomb_UpdateAndDraw(m_Gameplay.frame, g_Background->scroll_line);
+        Bomb_UpdateAndDraw(counters->frame, g_Background->scroll_line);
     if (bomb.scroll != BOMB_SCROLL_KEEP) {
-        m_Gameplay.scroll_active = bomb.scroll == BOMB_SCROLL_RESUME;
+        counters->scroll_active = bomb.scroll == BOMB_SCROLL_RESUME;
     }
     m_Gameplay.palette_changed |= bomb.palette_changed;
     if (g_Bomb->background == BOMB_BACKGROUND_CURRENT) {
         m_Gameplay.bomb_background = g_Boss->bombing_background;
     }
     MUST(Boss_DrawForeground(
-        m_Gameplay.patterns, m_Gameplay.frame, &m_Gameplay.palette_changed));
+        m_Gameplay.patterns, counters->frame, &m_Gameplay.palette_changed));
     MUST(Midboss_Draw(
-        m_Gameplay.patterns, m_Gameplay.frame, m_Gameplay.scroll_active));
-    MUST(EnemyPool_Draw(m_Gameplay.patterns, m_Gameplay.scroll_active));
-    ShotPool_Draw(m_Gameplay.frame, m_Gameplay.scroll_active);
-    Player_Draw(m_Gameplay.frame, m_Gameplay.scroll_active);
-    BulletPool_DrawGathers(m_Gameplay.scroll_active);
-    SparkPool_Draw(m_Gameplay.scroll_active);
-    ItemPool_Draw(m_Gameplay.scroll_active);
-    PointNumberPool_Draw(m_Gameplay.scroll_active);
-    BulletPool_Draw(m_Gameplay.scroll_active);
+        m_Gameplay.patterns, counters->frame, counters->scroll_active));
+    MUST(EnemyPool_Draw(m_Gameplay.patterns, counters->scroll_active));
+    ShotPool_Draw(counters->frame, counters->scroll_active);
+    Player_Draw(counters->frame, counters->scroll_active);
+    BulletPool_DrawGathers(counters->scroll_active);
+    SparkPool_Draw(counters->scroll_active);
+    ItemPool_Draw(counters->scroll_active);
+    PointNumberPool_Draw(counters->scroll_active);
+    BulletPool_Draw(counters->scroll_active);
     EffectPool_DrawCircles();
-    Transition_UpdateOverlay(g_Session->demo != 0, m_Gameplay.scroll_active);
+    Transition_UpdateOverlay(g_Session->demo != 0, counters->scroll_active);
     Transition_UpdatePopup();
-    EffectPool_ApplyShake(m_Gameplay.frame);
+    EffectPool_ApplyShake(counters->frame);
     return OK;
 }
 
@@ -577,10 +574,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                     const DEMO_DATA *const demo =
                         &m_Gameplay.assets->demos[g_Session->demo - 1];
                     Input_Keep(&(INPUT_FRAME) {
-                        .actions = demo->actions[m_Gameplay.frame],
-                        .focus = demo->focus[m_Gameplay.frame] != 0,
+                        .actions = demo->actions[m_Gameplay.counters.frame],
+                        .focus = demo->focus[m_Gameplay.counters.frame] != 0,
                     });
-                    if (m_Gameplay.frame < 3996) {
+                    if (m_Gameplay.counters.frame < 3996) {
                         m_Gameplay.phase = GAMEPLAY_STD;
                         break;
                     }
@@ -605,10 +602,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                     }
                     break;
                 }
-                m_Gameplay.std_frames++;
+                m_Gameplay.counters.std_frames++;
             }
-            Midboss_Activate(m_Gameplay.frame);
-            Stage_Update(m_Gameplay.frame, g_Midboss->active);
+            Midboss_Activate(m_Gameplay.counters.frame);
+            Stage_Update(m_Gameplay.counters.frame, g_Midboss->active);
             m_Gameplay.phase = GAMEPLAY_BACKGROUND;
             break;
         case GAMEPLAY_BACKGROUND:
@@ -639,21 +636,23 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             ShotPool_Update(g_Player->options);
             bool hit = g_Player->hit;
             BulletPool_Update(
-                g_Player->position, g_Player->invincibility, m_Gameplay.frame,
-                m_Gameplay.scroll_active, &hit, &m_Gameplay.slowdown);
+                g_Player->position, g_Player->invincibility,
+                m_Gameplay.counters.frame, m_Gameplay.counters.scroll_active,
+                &hit, &m_Gameplay.counters.slowdown);
             if (hit) {
                 Player_MarkHit();
             }
             RESULT result = EnemyPool_Update(
-                g_Player->position, g_Bomb->active, m_Gameplay.frame,
+                g_Player->position, g_Bomb->active, m_Gameplay.counters.frame,
                 &m_Gameplay.homing, &hit);
             if (hit) {
                 Player_MarkHit();
             }
             MUST(result);
             result = Midboss_Update(
-                g_Player->position, g_Bomb->active, m_Gameplay.scroll_active,
-                m_Gameplay.frame, &m_Gameplay.homing, &hit);
+                g_Player->position, g_Bomb->active,
+                m_Gameplay.counters.scroll_active, m_Gameplay.counters.frame,
+                &m_Gameplay.homing, &hit);
             if (hit) {
                 Player_MarkHit();
             }
@@ -686,16 +685,17 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case GAMEPLAY_DRAW:
             MUST(M_Draw());
             Input_KeepSample(sample);
-            m_Gameplay.slow_frames += Wait_Frames() >= m_Gameplay.slowdown;
-            m_Gameplay.total_frames++;
+            m_Gameplay.counters.slow_frames +=
+                Wait_Frames() >= m_Gameplay.counters.slowdown;
+            m_Gameplay.counters.total_frames++;
             m_Gameplay.phase = GAMEPLAY_FRAME_WAIT;
             break;
         case GAMEPLAY_FRAME_WAIT:
-            if (Wait_Frames() < m_Gameplay.slowdown) {
+            if (Wait_Frames() < m_Gameplay.counters.slowdown) {
                 return OK;
             }
             Wait_ResetFrame();
-            m_Gameplay.slowdown = 1;
+            m_Gameplay.counters.slowdown = 1;
             m_Gameplay.phase = GAMEPLAY_FRAME_END;
             break;
         case GAMEPLAY_FRAME_END:
@@ -703,16 +703,16 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 Palette_Show();
                 m_Gameplay.palette_changed = false;
             }
-            Background_Update(m_Gameplay.scroll_active);
+            Background_Update(m_Gameplay.counters.scroll_active);
             Video_AccessPage(m_Gameplay.front_page);
             Video_ShowPage(m_Gameplay.back_page);
             m_Gameplay.front_page = m_Gameplay.back_page;
             m_Gameplay.back_page ^= 1;
             Audio_UpdateEffects();
-            m_Gameplay.frame++;
+            m_Gameplay.counters.frame++;
             const uint8_t lives = g_Session->lives;
-            if (m_Gameplay.frame % (lives >= 10 ? 1000 : 6000 - lives * 500)
-                == 0) {
+            const int period = lives >= 10 ? 1000 : 6000 - lives * 500;
+            if (m_Gameplay.counters.frame % period == 0) {
                 Performance_Raise(1);
             }
             if (Score_UpdateAndDraw() == SCORE_EXTEND_REACHED && lives <= 99) {
@@ -752,11 +752,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 
 RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *const assets)
 {
-    ASSERT(!m_Gameplay.begun);
+    ASSERT(!m_Gameplay.counters.begun);
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     m_Gameplay.assets = assets;
     m_Gameplay.phase = GAMEPLAY_STAGE_START;
-    m_Gameplay.begun = true;
+    m_Gameplay.counters.begun = true;
     const RESULT result = M_Begin(assets);
     m_Gameplay.failed = !IS_OK(result);
     return result;
@@ -764,7 +764,7 @@ RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *const assets)
 
 RESULT Gameplay_Update(const INPUT_SAMPLE *const sample)
 {
-    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     const RESULT result = M_Update(sample);
     m_Gameplay.failed = !IS_OK(result);
     return result;
@@ -772,13 +772,13 @@ RESULT Gameplay_Update(const INPUT_SAMPLE *const sample)
 
 void Gameplay_GetStatistics(RUN_STATISTICS *const out)
 {
-    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     M_Statistics(out);
 }
 
 void Gameplay_ResumePause(const bool quit)
 {
-    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     ASSERT(m_Gameplay.event == GAMEPLAY_PAUSE);
     m_Gameplay.quit |= quit;
     m_Gameplay.event = GAMEPLAY_RUNNING;
@@ -786,14 +786,14 @@ void Gameplay_ResumePause(const bool quit)
 
 void Gameplay_ResumeGameOver(void)
 {
-    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     ASSERT(m_Gameplay.event == GAMEPLAY_GAME_OVER);
     m_Gameplay.event = GAMEPLAY_RUNNING;
 }
 
 void Gameplay_ResumeDialogue(void)
 {
-    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     ASSERT(
         m_Gameplay.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS
         || m_Gameplay.event == GAMEPLAY_DIALOGUE_AFTER_BOSS
@@ -824,14 +824,14 @@ void Gameplay_ResumeDialogue(void)
 
 void Gameplay_ClearStagePatterns(void)
 {
-    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     ASSERT(m_Gameplay.event != GAMEPLAY_RUNNING);
     M_ClearStagePatterns();
 }
 
 RESULT Gameplay_AppendPatterns(const PATTERN_BANK *const bank)
 {
-    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     ASSERT(m_Gameplay.event != GAMEPLAY_RUNNING);
     const RESULT result = M_AppendPatterns(bank);
     m_Gameplay.failed = !IS_OK(result);
@@ -840,16 +840,16 @@ RESULT Gameplay_AppendPatterns(const PATTERN_BANK *const bank)
 
 const PATTERN_IMAGE *Gameplay_GetPatterns(void)
 {
-    ASSERT(m_Gameplay.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     return m_Gameplay.patterns;
 }
 
 void Gameplay_End(void)
 {
-    if (!m_Gameplay.begun) {
+    if (!m_Gameplay.counters.begun) {
         return;
     }
-    if (m_Gameplay.actors_started) {
+    if (m_Gameplay.counters.actors_started) {
         Stage_End();
         Background_End();
         Transition_End();
@@ -886,31 +886,4 @@ void Gameplay_End(void)
         Text_SetFont(nullptr, nullptr);
     }
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
-}
-
-void Gameplay_GetView(GAMEPLAY_VIEW *const out)
-{
-    memset(out, 0, sizeof(*out));
-    if (!m_Gameplay.begun) {
-        return;
-    }
-    out->active = true;
-    out->actors_active = m_Gameplay.actors_started;
-    out->frame = m_Gameplay.frame;
-    out->std_frames = m_Gameplay.std_frames;
-    out->total_frames = m_Gameplay.total_frames;
-    out->slow_frames = m_Gameplay.slow_frames;
-    out->rank = m_Gameplay.rank;
-    out->slowdown = m_Gameplay.slowdown;
-    out->scroll_active = m_Gameplay.scroll_active;
-    if (m_Gameplay.score_started) {
-        out->score = *g_Score;
-    }
-    if (m_Gameplay.actors_started) {
-        out->player = *g_Player;
-        out->shot_power = *g_ShotPower;
-        out->boss_phase = Boss_GetPhase();
-        out->midboss_active = g_Midboss->active;
-        out->bomb_active = g_Bomb->active;
-    }
 }
