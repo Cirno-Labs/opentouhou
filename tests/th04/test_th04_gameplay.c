@@ -24,20 +24,23 @@ void Scene_Notify(const SCENE_EVENT event)
     case SCENE_EVENT_PAUSE:
         m_Event = GAMEPLAY_PAUSE;
         break;
-    case SCENE_EVENT_OPEN_GAME_OVER:
-        m_Event = GAMEPLAY_GAME_OVER;
+    case SCENE_EVENT_OUT_OF_LIVES:
+        m_Event = GAMEPLAY_OUT_OF_LIVES;
         break;
-    case SCENE_EVENT_OPEN_DIALOGUE:
+    case SCENE_EVENT_DIALOGUE:
         m_Event = GAMEPLAY_DIALOGUE_BEFORE_BOSS;
         break;
-    case SCENE_EVENT_OPEN_DIALOGUE_BAD:
-        m_Event = GAMEPLAY_DIALOGUE_BAD_ENDING;
+    case SCENE_EVENT_BAD_ENDING:
+        m_Event = GAMEPLAY_BAD_ENDING;
         break;
-    case SCENE_EVENT_OPEN_MAIN_END_FADE:
-        m_Event = GAMEPLAY_ENDING;
+    case SCENE_EVENT_GAME_CLEAR:
+        m_Event = GAMEPLAY_GAME_CLEAR;
         break;
-    case SCENE_EVENT_RETURN_OPENING:
-        m_Event = GAMEPLAY_RETURN_OPENING;
+    case SCENE_EVENT_ABORT_GAME:
+        m_Event = GAMEPLAY_ABORT_GAME;
+        break;
+    case SCENE_EVENT_DONE:
+        m_Event = GAMEPLAY_DEMO_END;
         break;
     default:
         CHECK(false);
@@ -395,7 +398,7 @@ TEST(
     M_ResumePause(true);
     const INPUT_SAMPLE released = {};
     events = M_Update(&released);
-    CHECK_EQ_INT(events.event, GAMEPLAY_RETURN_OPENING);
+    CHECK_EQ_INT(events.event, GAMEPLAY_ABORT_GAME);
     CHECK_EQ_INT(events.statistics.frames, 1);
     CHECK_EQ_INT(g_WaitVSync->count2, count);
     CHECK_EQ_INT(g_Palette->tone, 100);
@@ -420,14 +423,14 @@ TEST(natural_death_yields_and_continue_resumes_after_player)
     Session_SetResources(1, 0);
     const INPUT_SAMPLE released = {};
     events = M_Update(&released);
-    for (size_t i = 0; i < 100 && events.event != GAMEPLAY_GAME_OVER; i++) {
+    for (size_t i = 0; i < 100 && events.event != GAMEPLAY_OUT_OF_LIVES; i++) {
         M_Edge();
         events = M_Update(&released);
     }
-    CHECK_EQ_INT(events.event, GAMEPLAY_GAME_OVER);
+    CHECK_EQ_INT(events.event, GAMEPLAY_OUT_OF_LIVES);
     CHECK_EQ_INT(m_Session->misses, 1);
     CHECK_EQ_INT(g_Player->position.y, 368 * 16);
-    CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_GAME_OVER);
+    CHECK_EQ_INT(M_Update(&released).event, GAMEPLAY_OUT_OF_LIVES);
     Session_SetResources(3, 2);
     Score_Continue();
     M_ResumeGameOver();
@@ -490,11 +493,11 @@ TEST(phantom_shots_share_live_background_state_before_a_game_over_yield)
     Player_MarkHit();
     Session_SetResources(1, 0);
     const INPUT_SAMPLE released = {};
-    for (size_t i = 0; i < 100 && events.event != GAMEPLAY_GAME_OVER; i++) {
+    for (size_t i = 0; i < 100 && events.event != GAMEPLAY_OUT_OF_LIVES; i++) {
         M_Edge();
         events = M_Update(&released);
     }
-    CHECK_EQ_INT(events.event, GAMEPLAY_GAME_OVER);
+    CHECK_EQ_INT(events.event, GAMEPLAY_OUT_OF_LIVES);
     Background_GetShotTail(&tail);
     CHECK_EQ_INT(tail.background_state, 12);
     CHECK_EQ_INT(tail.background_fade, 17);

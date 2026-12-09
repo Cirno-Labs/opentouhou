@@ -536,7 +536,7 @@ TEST(dialogue_returns_to_the_same_main_call_and_shared_input)
         CHECK(FakeGameplay_GetDialogueInput().focus);
         CHECK(FakeGameplay_IsActive());
     }
-    FakeGameplay_Request(GAMEPLAY_RETURN_OPENING);
+    FakeGameplay_Request(GAMEPLAY_ABORT_GAME);
     CHECK(M_Tick(&sample));
     CHECK(!FakeDialogue_IsActive());
     CHECK(!FakeGameplay_IsActive());
@@ -580,7 +580,7 @@ TEST(game_over_continue_returns_to_the_same_main_and_input)
     CHECK(M_Tick(&sample));
     FakeSelect_Complete(false);
     CHECK(M_Tick(&sample));
-    FakeGameplay_Request(GAMEPLAY_GAME_OVER);
+    FakeGameplay_Request(GAMEPLAY_OUT_OF_LIVES);
     CHECK(M_Tick(&sample));
     CHECK(FakeGameOver_IsActive());
     const VSYNC_COUNTERS before = FakeGameOver_GetClock();
@@ -609,7 +609,7 @@ TEST(game_over_refusal_replaces_main_then_delays_name_entry)
     CHECK(M_Tick(&sample));
     FakeSelect_Complete(false);
     CHECK(M_Tick(&sample));
-    FakeGameplay_Request(GAMEPLAY_GAME_OVER);
+    FakeGameplay_Request(GAMEPLAY_OUT_OF_LIVES);
     CHECK(M_Tick(&sample));
     const uint64_t edge = FakeGameOver_GetClock().edges;
     FakeGameOver_Complete(
@@ -670,7 +670,7 @@ TEST(game_over_and_name_entry_failures_release_their_borrows)
             CHECK(M_Tick(&sample));
             FakeSelect_Complete(false);
             CHECK(M_Tick(&sample));
-            FakeGameplay_Request(GAMEPLAY_GAME_OVER);
+            FakeGameplay_Request(GAMEPLAY_OUT_OF_LIVES);
             CHECK(M_Tick(&sample));
             if (variant == 2) {
                 FakeGameOver_FailUpdate(true);
@@ -740,7 +740,7 @@ TEST(fresh_op_clears_previous_process_input_before_begin)
             CHECK(M_Tick(&sample));
             FakeSelect_Complete(false);
             CHECK(M_Tick(&sample));
-            FakeGameplay_Request(GAMEPLAY_RETURN_OPENING);
+            FakeGameplay_Request(GAMEPLAY_ABORT_GAME);
         }
         Input_Keep(&(INPUT_FRAME) {
             .actions = GAME_KEY_OK | GAME_KEY_LEFT,
@@ -821,14 +821,14 @@ TEST(bad_dialogue_and_game_over_use_the_main_ending_fade)
         FakeSelect_Complete(false);
         CHECK(M_Tick(&sample));
         if (variant == 0) {
-            FakeGameplay_Request(GAMEPLAY_DIALOGUE_BAD_ENDING);
+            FakeGameplay_Request(GAMEPLAY_BAD_ENDING);
             CHECK(M_Tick(&sample));
             CHECK(FakeDialogue_IsShowing());
             CHECK_EQ_INT(FakeDialogue_GetStage(), STAGE_FIVE);
             CHECK_EQ_INT(FakeDialogue_GetCharacter(), CHARACTER_MARISA);
             FakeDialogue_Complete((INPUT_FRAME) { .actions = GAME_KEY_SHOT });
         } else {
-            FakeGameplay_Request(GAMEPLAY_GAME_OVER);
+            FakeGameplay_Request(GAMEPLAY_OUT_OF_LIVES);
             CHECK(M_Tick(&sample));
             FakeGameOver_Complete(GAME_OVER_BAD_ENDING, (INPUT_FRAME) {});
         }

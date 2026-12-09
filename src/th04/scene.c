@@ -63,38 +63,38 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
-        { .on = SCENE_EVENT_OPEN_DIALOGUE, .push = SCENE_DIALOGUE },
-        { .on = SCENE_EVENT_OPEN_DIALOGUE_BAD, .push = SCENE_DIALOGUE_BAD },
-        { .on = SCENE_EVENT_OPEN_GAME_OVER, .push = SCENE_GAME_OVER },
-        { .on = SCENE_EVENT_OPEN_MAIN_END_FADE, .push = SCENE_MAIN_END_FADE },
-        { .on = SCENE_EVENT_RETURN_OPENING, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_DIALOGUE, .push = SCENE_DIALOGUE },
+        { .on = SCENE_EVENT_BAD_ENDING, .push = SCENE_DIALOGUE_BAD },
+        { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
+        { .on = SCENE_EVENT_GAME_CLEAR, .push = SCENE_MAIN_END_FADE },
+        { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_RUN_OVER, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_OPEN_ENDING, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
-    [SCENE_PAUSE] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_PAUSE] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_GAME, .pop = true }),
     [SCENE_DIALOGUE] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_DIALOGUE_BAD] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_DONE, .pop = true },
-        { .on = SCENE_EVENT_OPEN_MAIN_END_FADE, .push = SCENE_MAIN_END_FADE }),
+        { .on = SCENE_EVENT_CONTINUE, .pop = true },
+        { .on = SCENE_EVENT_BAD_ENDING, .push = SCENE_MAIN_END_FADE }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_CUTSCENE, .switch_to = SCENE_CUTSCENE },
         {
-            .on = SCENE_EVENT_OPEN_NAME_ENTRY_DELAY,
+            .on = SCENE_EVENT_ENTER_SCORE,
             .switch_to = SCENE_NAME_ENTRY_DELAY,
         }),
     [SCENE_NAME_ENTRY_DELAY] = SCENE_EDGES_OF(
-        {
-            .on = SCENE_EVENT_OPEN_NAME_ENTRY,
-            .switch_to = SCENE_NAME_ENTRY,
-        }),
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY }),
     [SCENE_NAME_ENTRY] = SCENE_EDGES_OF(
         {
             .on = SCENE_EVENT_OPEN_CONGRATULATIONS,
             .switch_to = SCENE_CONGRATULATIONS,
         },
         { .on = SCENE_EVENT_OPEN_VERDICT, .switch_to = SCENE_VERDICT },
-        { .on = SCENE_EVENT_RETURN_OPENING, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_CUTSCENE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_STAFF_ROLL, .switch_to = SCENE_STAFF_ROLL },
@@ -108,14 +108,14 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
             .switch_to = SCENE_CONGRATULATIONS,
         },
         {
-            .on = SCENE_EVENT_OPEN_NAME_ENTRY_DELAY,
+            .on = SCENE_EVENT_ENTER_SCORE,
             .switch_to = SCENE_NAME_ENTRY_DELAY,
         },
-        { .on = SCENE_EVENT_RETURN_OPENING, .switch_to = SCENE_OPENING }),
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),
     [SCENE_CONGRATULATIONS] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_VERDICT, .switch_to = SCENE_VERDICT },
         {
-            .on = SCENE_EVENT_OPEN_NAME_ENTRY_DELAY,
+            .on = SCENE_EVENT_ENTER_SCORE,
             .switch_to = SCENE_NAME_ENTRY_DELAY,
         }),
 };

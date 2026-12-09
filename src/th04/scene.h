@@ -4,6 +4,7 @@
 #include "core/scene.h"
 #include "pc98/scene_strategy.h"
 
+// Names a scene.
 enum SCENE : int32_t {
     SCENE_OPENING = 1,
     SCENE_SETUP,
@@ -36,22 +37,24 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SELECT,
     SCENE_EVENT_OPEN_HIGH_SCORES,
     SCENE_EVENT_OPEN_MUSIC_ROOM,
-    SCENE_EVENT_OPEN_DIALOGUE,
-    SCENE_EVENT_OPEN_DIALOGUE_BAD,
-    SCENE_EVENT_OPEN_GAME_OVER,
-    SCENE_EVENT_OPEN_MAIN_END_FADE,
     SCENE_EVENT_OPEN_ENDING,
-    SCENE_EVENT_OPEN_NAME_ENTRY_DELAY,
-    SCENE_EVENT_OPEN_NAME_ENTRY,
     SCENE_EVENT_OPEN_CUTSCENE,
     SCENE_EVENT_OPEN_STAFF_ROLL,
     SCENE_EVENT_OPEN_VERDICT,
     SCENE_EVENT_OPEN_CONGRATULATIONS,
-    SCENE_EVENT_DONE, // the pushed scene closes
+    SCENE_EVENT_DONE, // the scene is finished; a demo ends
     SCENE_EVENT_SHUTDOWN, // the program ends
-    SCENE_EVENT_START, // a game or a demo
+    SCENE_EVENT_START, // a game or a demo; the session says which
     SCENE_EVENT_PAUSE,
-    SCENE_EVENT_RETURN_OPENING,
+    SCENE_EVENT_RESUME_GAME, // the pause closes and the run goes on
+    SCENE_EVENT_ABORT_GAME, // the player abandons the run
+    SCENE_EVENT_DIALOGUE, // the talk before or after a boss begins
+    SCENE_EVENT_BAD_ENDING, // the run turns to the bad ending
+    SCENE_EVENT_OUT_OF_LIVES,
+    SCENE_EVENT_CONTINUE, // the player continues after a game over
+    SCENE_EVENT_RUN_OVER, // the player declines to continue
+    SCENE_EVENT_GAME_CLEAR,
+    SCENE_EVENT_ENTER_SCORE,
 };
 
 // Runs before each scene begins, with the scene it begins from; nullptr

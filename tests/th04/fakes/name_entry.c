@@ -121,7 +121,7 @@ static void M_SceneUpdate(void)
     } else if (sequence == END_SEQUENCE_SCORE) {
         Scene_Notify(SCENE_EVENT_OPEN_VERDICT);
     } else {
-        Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+        Scene_Notify(SCENE_EVENT_DONE);
     }
 }
 

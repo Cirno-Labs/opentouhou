@@ -56,7 +56,7 @@ void FakeGameplay_PrepareEnding(const END_SEQUENCE sequence, const int32_t rank)
     } else {
         Session_PrepareEnding(sequence);
     }
-    m_Event = GAMEPLAY_ENDING;
+    m_Event = GAMEPLAY_GAME_CLEAR;
 }
 
 void FakeGameplay_FailLoad(const bool fail)
@@ -126,21 +126,24 @@ RESULT Gameplay_Update(const INPUT_SAMPLE *sample)
     case GAMEPLAY_PAUSE:
         Scene_Notify(SCENE_EVENT_PAUSE);
         break;
-    case GAMEPLAY_GAME_OVER:
-        Scene_Notify(SCENE_EVENT_OPEN_GAME_OVER);
+    case GAMEPLAY_OUT_OF_LIVES:
+        Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
         break;
     case GAMEPLAY_DIALOGUE_BEFORE_BOSS:
     case GAMEPLAY_DIALOGUE_AFTER_BOSS:
-        Scene_Notify(SCENE_EVENT_OPEN_DIALOGUE);
+        Scene_Notify(SCENE_EVENT_DIALOGUE);
         break;
-    case GAMEPLAY_DIALOGUE_BAD_ENDING:
-        Scene_Notify(SCENE_EVENT_OPEN_DIALOGUE_BAD);
+    case GAMEPLAY_BAD_ENDING:
+        Scene_Notify(SCENE_EVENT_BAD_ENDING);
         break;
-    case GAMEPLAY_ENDING:
-        Scene_Notify(SCENE_EVENT_OPEN_MAIN_END_FADE);
+    case GAMEPLAY_GAME_CLEAR:
+        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
         break;
-    case GAMEPLAY_RETURN_OPENING:
-        Scene_Notify(SCENE_EVENT_RETURN_OPENING);
+    case GAMEPLAY_ABORT_GAME:
+        Scene_Notify(SCENE_EVENT_ABORT_GAME);
+        break;
+    case GAMEPLAY_DEMO_END:
+        Scene_Notify(SCENE_EVENT_DONE);
         break;
     }
     return OK;
@@ -159,7 +162,7 @@ void Gameplay_ResumePause(const bool quit)
     CHECK(m_Active && !m_Pausing);
     CHECK_EQ_INT(m_Event, GAMEPLAY_PAUSE);
     m_Resumes++;
-    m_Event = quit ? GAMEPLAY_RETURN_OPENING : GAMEPLAY_RUNNING;
+    m_Event = quit ? GAMEPLAY_ABORT_GAME : GAMEPLAY_RUNNING;
 }
 
 unsigned FakeGameplay_GetDialogueResumes(void)
@@ -178,12 +181,12 @@ void Gameplay_ResumeDialogue(void)
     CHECK(
         m_Event == GAMEPLAY_DIALOGUE_BEFORE_BOSS
         || m_Event == GAMEPLAY_DIALOGUE_AFTER_BOSS
-        || m_Event == GAMEPLAY_DIALOGUE_BAD_ENDING);
+        || m_Event == GAMEPLAY_BAD_ENDING);
     m_DialogueResumes++;
     m_DialogueInput = *g_Input;
-    if (m_Event == GAMEPLAY_DIALOGUE_BAD_ENDING) {
+    if (m_Event == GAMEPLAY_BAD_ENDING) {
         Session_PrepareEnding(END_SEQUENCE_BAD);
-        m_Event = GAMEPLAY_ENDING;
+        m_Event = GAMEPLAY_GAME_CLEAR;
     } else {
         m_Event = GAMEPLAY_RUNNING;
     }
@@ -202,7 +205,7 @@ INPUT_FRAME FakeGameplay_GetGameOverInput(void)
 void Gameplay_ResumeGameOver(void)
 {
     CHECK(m_Active && !m_Pausing);
-    CHECK_EQ_INT(m_Event, GAMEPLAY_GAME_OVER);
+    CHECK_EQ_INT(m_Event, GAMEPLAY_OUT_OF_LIVES);
     m_GameOverResumes++;
     m_GameOverInput = *g_Input;
     m_Event = GAMEPLAY_RUNNING;
@@ -233,7 +236,7 @@ static void M_PauseUpdate(void)
 {
     CHECK(m_Pausing);
     if (m_PauseDone) {
-        Scene_Notify(SCENE_EVENT_DONE);
+        Scene_Notify(SCENE_EVENT_RESUME_GAME);
         Gameplay_ResumePause(m_PauseQuit);
     }
 }

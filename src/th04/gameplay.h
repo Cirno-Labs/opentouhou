@@ -55,7 +55,7 @@ RESULT Gameplay_Update(const INPUT_SAMPLE *sample);
 void Gameplay_GetStatistics(RUN_STATISTICS *out);
 
 // Resumes after Pause using the shared latch left by that screen. Quit
-// finishes the suspended iteration before emitting RETURN_OPENING.
+// finishes the suspended iteration before emitting ABORT_GAME.
 void Gameplay_ResumePause(bool quit);
 
 // Resumes only an accepted Continue that returns to the same MAIN call,

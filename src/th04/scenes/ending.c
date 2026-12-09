@@ -27,7 +27,7 @@ static RESULT M_Begin(const SCENE from)
     const END_SEQUENCE sequence = g_Session->end_sequence;
     Scene_Notify(
         sequence == END_SEQUENCE_SCORE || sequence == END_SEQUENCE_EXTRA
-            ? SCENE_EVENT_OPEN_NAME_ENTRY_DELAY
+            ? SCENE_EVENT_ENTER_SCORE
             : SCENE_EVENT_OPEN_CUTSCENE);
     return OK;
 }

@@ -618,7 +618,7 @@ TEST(scene_opens_the_next_screen_by_the_ending)
     static const SCENE_EVENT events[] = {
         SCENE_EVENT_OPEN_CONGRATULATIONS,
         SCENE_EVENT_OPEN_VERDICT,
-        SCENE_EVENT_RETURN_OPENING,
+        SCENE_EVENT_DONE,
     };
     for (unsigned variant = 0; variant < 3; variant++) {
         FIXTURE f;
