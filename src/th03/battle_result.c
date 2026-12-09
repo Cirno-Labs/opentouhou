@@ -65,7 +65,7 @@ void BattleResult_Draw(
             M_Label(labels, x, 18, 8);
         }
         if (result_frame == 1) {
-            const GAUGE_RECORD attacks = Gauge_GetRecord(winner);
+            const GAUGE_ATTACK_COUNTS attacks = Gauge_GetAttackCounts(winner);
             m_Result.counts[0] = Score_GetComboRecord(winner);
             m_Result.counts[1] = attacks.gauge;
             m_Result.counts[2] = attacks.boss;

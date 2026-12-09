@@ -696,11 +696,11 @@ GAUGE_LEVELS Gauge_GetLevels(void)
     };
 }
 
-GAUGE_RECORD Gauge_GetRecord(const uint8_t player)
+GAUGE_ATTACK_COUNTS Gauge_GetAttackCounts(const uint8_t player)
 {
     ASSERT(player < 2);
     const GAUGE_PLAYER *const state = &m_Gauge.players[player];
-    return (GAUGE_RECORD) {
+    return (GAUGE_ATTACK_COUNTS) {
         state->gauge_attacks,
         state->boss_attacks,
         state->boss_reversals,

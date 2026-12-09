@@ -41,8 +41,8 @@ typedef struct {
         PLAYER_ACTION *action);
 } PLAYER_STRATEGY;
 
-extern const PLAYER_STRATEGY g_HumanPlayer;
-extern const PLAYER_STRATEGY g_CpuPlayer;
+extern const PLAYER_STRATEGY g_PlayerHuman;
+extern const PLAYER_STRATEGY g_PlayerCpu;
 
 typedef struct {
     MATH16_VECTOR center;

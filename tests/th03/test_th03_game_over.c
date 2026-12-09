@@ -92,7 +92,7 @@ static void M_Init(FIXTURE *const fixture, const uint8_t credits)
     M_Session(credits, &(const SETTINGS) {});
     Video_Init(allocator);
     Palette_Init(Video_SetDac);
-    CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_SCORES)));
+    CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_HIGH_SCORES)));
     M_CheckSongs();
     CHECK_EQ_INT(g_Session->scores[0][0], 0);
     CHECK_EQ_INT(g_Session->scores[1][7], 0);
@@ -225,7 +225,7 @@ TEST(debouncing_keeps_credits_until_a_new_confirm_after_the_entry_fade)
         FIXTURE fixture;
         M_Init(&fixture, 3);
         M_Session(3, &(const SETTINGS) { .fix_debouncing = fix != 0 });
-        CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_SCORES)));
+        CHECK(Result_Ignore(g_SceneGameOver.begin(SCENE_HIGH_SCORES)));
         M_CheckSongs();
         for (size_t edge = 0; edge < 100; edge++) {
             M_Edge(GAME_KEY_SHOT);

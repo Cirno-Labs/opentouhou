@@ -60,7 +60,7 @@ static uint16_t M_Control(const uint8_t player, const PLAYER_INPUT *const input)
 {
     PLAYER_ACTION action = {};
     const uint16_t keys =
-        g_CpuPlayer.control(player, m_Incoming, input, &action);
+        g_PlayerCpu.control(player, m_Incoming, input, &action);
     CHECK(!action.damage_all);
     return keys;
 }

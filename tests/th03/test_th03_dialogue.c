@@ -68,7 +68,7 @@ TEST(dialogue_drops_the_read_that_ends_it)
 TEST(bonus_returns_to_the_opening)
 {
     M_Init(STAGE_CLEAR);
-    CHECK(Result_Ignore(g_SceneBonus.begin(SCENE_SCORES)));
+    CHECK(Result_Ignore(g_SceneBonus.begin(SCENE_HIGH_SCORES)));
     CHECK_EQ_INT(fake_Screens.script, 40);
     fake_Screens.cutscene = (CUTSCENE_EVENTS) { .complete = true };
     g_SceneBonus.update();
