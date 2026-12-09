@@ -14,6 +14,12 @@ typedef struct {
     uint64_t edge;
 } VSYNC_WAIT;
 
+// Captures edges, the game's count of VSync edges so far.
+void VSyncWait_Begin(VSYNC_WAIT *wait, uint64_t edges);
+
+// Reports whether edges has moved since VSyncWait_Begin.
+bool VSyncWait_IsReady(const VSYNC_WAIT *wait, uint64_t edges);
+
 // Advances one 60 Hz host tick and returns whether a 24 kHz-mode VSync
 // (56.42 Hz) falls due. A zero clock first fires on tick two; keep it
 // across scenes.
