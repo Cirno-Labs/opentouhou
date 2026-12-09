@@ -5,6 +5,7 @@
 #include "core/audio/device.h"
 #include "core/audio/live.h"
 #include "core/base/assert.h"
+#include "pc98/dc_filter.h"
 
 #include <string.h>
 
@@ -17,8 +18,7 @@ typedef struct {
     AUDIO_LIVE *input;
     MDRV_FRAME raw[M_BLOCK_FRAMES];
     float buses[2][M_BLOCK_FRAMES * 2];
-    float previous_input[2][2];
-    float previous_output[2][2];
+    DC_FILTER filters[2][2];
 } M_OUTPUT;
 
 static MDRV *m_Driver;
@@ -80,12 +80,9 @@ static RESULT M_Render(const size_t frames)
         for (size_t bus = 0; bus < 2; bus++) {
             for (size_t channel = 0; channel < 2; channel++) {
                 const float input = (float)components[bus][channel] / 65536.0f;
-                const float filtered = input
-                    - output->previous_input[bus][channel]
-                    + 0.99738543f * output->previous_output[bus][channel];
-                output->previous_input[bus][channel] = input;
-                output->previous_output[bus][channel] = filtered;
-                output->buses[bus][i * 2 + channel] = filtered;
+                DC_FILTER *const filter = &output->filters[bus][channel];
+                output->buses[bus][i * 2 + channel] =
+                    DcFilter_Apply(filter, input);
             }
         }
     }
