@@ -29,7 +29,8 @@ static MENU_EVENTS M_Press(const uint16_t keys)
 TEST(gate_admits_held_input_only_when_begun_open)
 {
     Menu_Init(&m_Strategy);
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, true);
     MENU_EVENTS events = Menu_Update(GAME_KEY_DOWN);
@@ -51,7 +52,8 @@ TEST(gate_admits_held_input_only_when_begun_open)
 TEST(update_reports_choice_cancel_and_both_adjust_keys)
 {
     Menu_Init(&m_Strategy);
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     Menu_End();
     Menu_Begin(MENU_PAGE_OPTIONS, 3, 1, 0, true);
     MENU_EVENTS events = Menu_Update(GAME_KEY_DOWN | GAME_KEY_OK);
@@ -70,7 +72,8 @@ TEST(update_reports_choice_cancel_and_both_adjust_keys)
 TEST(skip_rows_and_idle_frame)
 {
     Menu_Init(&m_Strategy);
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 1u << 1, true);
     Menu_Update(GAME_KEY_DOWN);
@@ -91,7 +94,8 @@ TEST(debouncing_requires_a_fresh_confirmation_and_keeps_directions)
 {
     Menu_Init(&m_Strategy);
     for (size_t fix = 0; fix < 2; fix++) {
-        Session_Init(&(const SETTINGS) { .fix_debouncing = fix != 0 });
+        Settings_Set(&(const SETTINGS) { .fix_debouncing = fix != 0 });
+        Session_Init();
         Menu_End();
         Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, true);
         CHECK_EQ_INT(Menu_Update(GAME_KEY_SHOT).chosen, fix != 0 ? -1 : 0);
@@ -99,7 +103,8 @@ TEST(debouncing_requires_a_fresh_confirmation_and_keeps_directions)
         CHECK_EQ_INT(M_Press(GAME_KEY_SHOT).chosen, 0);
         CHECK_EQ_INT(Menu_Update(GAME_KEY_SHOT).chosen, -1);
     }
-    Session_Init(&(const SETTINGS) { .fix_debouncing = true });
+    Settings_Set(&(const SETTINGS) { .fix_debouncing = true });
+    Session_Init();
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, true);
     CHECK_EQ_INT(Menu_Update(GAME_KEY_SHOT | GAME_KEY_DOWN).chosen, -1);
@@ -109,7 +114,8 @@ TEST(debouncing_requires_a_fresh_confirmation_and_keeps_directions)
 TEST(a_following_page_keeps_the_confirm_lock)
 {
     Menu_Init(&m_Strategy);
-    Session_Init(&(const SETTINGS) { .fix_debouncing = true });
+    Settings_Set(&(const SETTINGS) { .fix_debouncing = true });
+    Session_Init();
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 4, 0, true);
     CHECK_EQ_INT(M_Press(GAME_KEY_OK).chosen, 4);
@@ -123,7 +129,8 @@ TEST(a_following_page_keeps_the_confirm_lock)
 TEST(suspend_takes_back_the_frame_and_resume_carries_it_on)
 {
     Menu_Init(&m_Strategy);
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     Menu_End();
     Menu_Begin(MENU_PAGE_MAIN, 6, 0, 0, false);
     Menu_Update(0);

@@ -72,7 +72,8 @@ static void M_Begin(const uint16_t keys)
 static void M_Init(FIXTURE *const fixture, const uint16_t keys)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();

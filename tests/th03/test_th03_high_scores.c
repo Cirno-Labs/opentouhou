@@ -77,7 +77,8 @@ static void M_Session(
     const SETTINGS *const settings, const uint8_t paletted,
     const uint8_t credits, const uint8_t stage, uint32_t score)
 {
-    Session_Init(settings);
+    Settings_Set(settings);
+    Session_Init();
     Session_BeginStory();
     Session_SelectCharacter(0, paletted);
     CHECK(Result_Ignore(Session_ChooseOpponents()));
@@ -106,7 +107,8 @@ static void M_Session(
 static void M_Init(FIXTURE *const fixture)
 {
     memset(fixture, 0, sizeof(*fixture));
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();

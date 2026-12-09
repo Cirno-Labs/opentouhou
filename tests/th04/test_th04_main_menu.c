@@ -135,7 +135,8 @@ static void M_Begin(FIXTURE *const f, const bool extra)
         .turbo = true,
         .setup_complete = true,
     };
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     f->session = TestSession_Edit();
     m_Configured = settings;
     m_FailConfigure = false;

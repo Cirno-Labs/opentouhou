@@ -135,7 +135,7 @@ static void M_Load(LOGO2_ASSETS *const assets)
     Wait_BeginApplication();
     Wait_BeginProgram();
     Random_Init(RANDOM_RING_END_CURSOR);
-    Session_Init(g_Settings);
+    Session_Init();
     Random_Reset();
 }
 

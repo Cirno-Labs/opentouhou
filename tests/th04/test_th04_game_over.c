@@ -99,7 +99,8 @@ static void M_Prepare(FIXTURE *const f)
         .bombs = 2,
         .turbo = true,
     };
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     f->session = TestSession_Edit();
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     Session_InitGameplay();

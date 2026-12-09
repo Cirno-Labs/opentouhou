@@ -33,7 +33,8 @@ static void M_Begin(const uint16_t safety)
     Random_Reset();
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { safety, safety });
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     CHECK(Result_Ignore(Session_BeginVersus(1)));
     const PLAYER_INPUT banner = { .banner = true };
     for (size_t i = 0; i < 50; i++) {

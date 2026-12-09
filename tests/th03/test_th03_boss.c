@@ -50,7 +50,8 @@ static void M_Begin(const uint8_t character)
     Random_Seed(0x12345678);
     Player_BeginRound((const uint16_t[2]) { 0, 0 });
     Random_Fill(RANDOM_FILL_BACKWARD);
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     CHECK(Result_Ignore(Session_BeginVersus(1)));
     Score_Begin();
     memset(&m_Input, 0, sizeof(m_Input));

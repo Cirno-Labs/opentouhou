@@ -194,7 +194,8 @@ static void M_Init(FIXTURE *const f)
         .bombs = 2,
         .turbo = true,
     };
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     f->session = TestSession_Edit();
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     RUN_STATISTICS statistics = {};

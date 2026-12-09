@@ -123,7 +123,7 @@ static void M_Load(TITLE_ASSETS *const assets, const uint8_t demo)
     memset(&fake_Scene, 0, sizeof(fake_Scene));
     memset(&m_Scores, 0, sizeof(m_Scores));
     m_Stops = m_Loads = m_Starts = m_Edge = m_Scans = 0;
-    Session_Init(g_Settings);
+    Session_Init();
     TestSession_Edit()->demo = demo;
     Input_Clear();
     Video_Init(&g_HeapAllocator);

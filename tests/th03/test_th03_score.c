@@ -22,7 +22,8 @@ static void M_Begin(ARENA *const arena, const SESSION_MODE mode)
         }
     }
     const SETTINGS settings = {};
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     if (mode == SESSION_STORY) {
         Session_BeginStory();
         Session_SelectCharacter(0, 1);

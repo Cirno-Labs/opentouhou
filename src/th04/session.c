@@ -48,10 +48,10 @@ static void M_Record(const RUN_STATISTICS *const statistics)
     m_Session.statistics = *statistics;
 }
 
-void Session_Init(const SETTINGS *const settings)
+void Session_Init(void)
 {
     memset(&m_Session, 0, sizeof(m_Session));
-    m_Session.options = *settings;
+    m_Session.options = *g_Settings;
     m_Session.stage_character = m_Session.ending_type = '0';
     Random_Reset();
 }

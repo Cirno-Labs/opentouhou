@@ -59,7 +59,8 @@ static void M_Session(
 
 static void M_Init(FIXTURE *const fixture)
 {
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Fake_Reset();

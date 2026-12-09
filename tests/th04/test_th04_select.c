@@ -99,7 +99,8 @@ static void M_Init(FIXTURE *const f)
     }
     f->assets.choose.glyphs = f->assets.cleared.glyphs = &m_Glyph;
     f->assets.choose.count = f->assets.cleared.count = 1;
-    Session_Init(&m_Options);
+    Settings_Set(&m_Options);
+    Session_Init();
     f->session = TestSession_Edit();
     Wait_BeginApplication();
     Wait_BeginProgram();

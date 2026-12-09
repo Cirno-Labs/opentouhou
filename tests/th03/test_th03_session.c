@@ -6,7 +6,8 @@
 TEST(handoffs_preserve_resident_lifetimes)
 {
     const SETTINGS settings = { .music = 1, .keys = 2, .difficulty = 3 };
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     CHECK_EQ_INT(g_Session->paletted[0], 0);
     CHECK_EQ_INT(g_Session->paletted[1], 0);
     CHECK_EQ_INT(g_Session->lives, 0);
@@ -45,7 +46,8 @@ TEST(all_characters_get_unique_early_opponents_and_fixed_final_pairings)
     const uint8_t decisive[] = { 1, 0, 0, 2, 0, 3, 5, 4, 6 };
     for (uint8_t paletted = 1; paletted <= 18; paletted++) {
         const SETTINGS settings = { .music = 1 };
-        Session_Init(&settings);
+        Settings_Set(&settings);
+        Session_Init();
         Session_SelectCharacter(0, paletted);
         Session_Reseed(UINT32_MAX);
         CHECK(Result_Ignore(Session_ChooseOpponents()));
@@ -72,7 +74,8 @@ TEST(all_characters_get_unique_early_opponents_and_fixed_final_pairings)
 TEST(demos_cycle_without_resetting_options)
 {
     const SETTINGS settings = { .music = 2, .difficulty = 2 };
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     const uint8_t pairs[4][2] = { { 3, 1 }, { 5, 13 }, { 7, 11 }, { 9, 5 } };
     const uint32_t seeds[] = { 600, 1000, 3200, 500 };
     for (size_t i = 0; i < 9; i++) {
@@ -90,7 +93,8 @@ TEST(demos_cycle_without_resetting_options)
 TEST(invalid_versus_choices_do_not_modify_state)
 {
     const SETTINGS settings = { .music = 1 };
-    Session_Init(&settings);
+    Settings_Set(&settings);
+    Session_Init();
     const SESSION previous = *g_Session;
     CHECK(!Result_Ignore(Session_BeginVersus(3)));
     CHECK_EQ_INT(memcmp(g_Session, &previous, sizeof(previous)), 0);
@@ -102,7 +106,8 @@ TEST(invalid_versus_choices_do_not_modify_state)
 
 TEST(the_next_opponent_follows_only_a_story_win)
 {
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     Session_BeginStory();
     Session_SelectCharacter(0, 1);
     CHECK(Result_Ignore(Session_ChooseOpponents()));

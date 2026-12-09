@@ -51,7 +51,8 @@ static void M_Assets(
 // player zero's score.
 static void M_Session(const uint8_t credits, const SETTINGS *const settings)
 {
-    Session_Init(settings);
+    Settings_Set(settings);
+    Session_Init();
     Session_BeginStory();
     Session_SelectCharacter(0, 1);
     CHECK(Result_Ignore(Session_ChooseOpponents()));

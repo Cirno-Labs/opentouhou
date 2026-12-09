@@ -46,7 +46,8 @@ static int M_SongCommand(size_t n)
 static void M_InitReveal(ARENA *const arena)
 {
     Fake_Reset();
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Menu_Init(&g_TitleMenu);
@@ -176,7 +177,8 @@ typedef struct {
 static void M_Init(ARENA *const arena)
 {
     Fake_Reset();
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Menu_Init(&g_TitleMenu);

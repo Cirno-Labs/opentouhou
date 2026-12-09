@@ -15,7 +15,8 @@ static ARENA m_Arena;
 static void M_Init(const uint8_t stage)
 {
     Fake_Reset();
-    Session_Init(&(const SETTINGS) {});
+    Settings_Set(&(const SETTINGS) {});
+    Session_Init();
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     memset(&fake_Kept, 0, sizeof(fake_Kept));

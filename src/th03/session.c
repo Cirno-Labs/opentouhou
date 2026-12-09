@@ -20,10 +20,10 @@ static SESSION m_Session;
 
 const SESSION *const g_Session = &m_Session;
 
-void Session_Init(const SETTINGS *const settings)
+void Session_Init(void)
 {
     memset(&m_Session, 0, sizeof(m_Session));
-    m_Session.options = *settings;
+    m_Session.options = *g_Settings;
     m_Session.cpu[1] = true;
     m_Session.skill = 70;
 }

@@ -43,7 +43,8 @@ static const SHOT_TYPE m_DemoShots[] = { SHOT_A, SHOT_A, SHOT_B, SHOT_B };
 
 TEST(process_replacement_and_stage_replacement_have_different_rng_lifetimes)
 {
-    Session_Init(&m_Options);
+    Settings_Set(&m_Options);
+    Session_Init();
     const SESSION *const session = g_Session;
     Session_AdvanceMenuSeed();
     Session_AdvanceMenuSeed();
@@ -81,7 +82,8 @@ TEST(process_replacement_and_stage_replacement_have_different_rng_lifetimes)
 TEST(selection_publishes_entry_and_loadout_without_replacing_op)
 {
     for (unsigned extra = 0; extra < 2; extra++) {
-        Session_Init(&m_Options);
+        Settings_Set(&m_Options);
+        Session_Init();
         const SESSION *const session = g_Session;
         Session_BeginNormal(CHARACTER_MARISA, SHOT_B);
         Session_SetResources(2, 1);
@@ -120,7 +122,8 @@ TEST(selection_publishes_entry_and_loadout_without_replacing_op)
 
 TEST(ending_is_published_before_main_is_replaced)
 {
-    Session_Init(&m_Options);
+    Settings_Set(&m_Options);
+    Session_Init();
     const SESSION *const session = g_Session;
     Session_AdvanceMenuSeed();
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
@@ -156,7 +159,8 @@ TEST(ending_is_published_before_main_is_replaced)
 
 TEST(demo_preparation_has_a_separate_live_and_resource_stage)
 {
-    Session_Init(&m_Options);
+    Settings_Set(&m_Options);
+    Session_Init();
     const SESSION *const session = g_Session;
     Session_AdvanceMenuSeed();
     for (size_t i = 0; i < 9; i++) {
@@ -186,7 +190,8 @@ TEST(demo_preparation_has_a_separate_live_and_resource_stage)
 
 TEST(extra_uses_fixed_resources_and_preserves_the_ending_type)
 {
-    Session_Init(&m_Options);
+    Settings_Set(&m_Options);
+    Session_Init();
     const SESSION *const session = g_Session;
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     Session_PrepareEnding(END_SEQUENCE_BAD);
@@ -207,7 +212,8 @@ TEST(extra_uses_fixed_resources_and_preserves_the_ending_type)
 
 TEST(new_gameplay_clears_only_its_resident_counters)
 {
-    Session_Init(&m_Options);
+    Settings_Set(&m_Options);
+    Session_Init();
     const SESSION *const session = g_Session;
     Session_BeginNormal(CHARACTER_REIMU, SHOT_A);
     Session_SetResources(2, 1);
