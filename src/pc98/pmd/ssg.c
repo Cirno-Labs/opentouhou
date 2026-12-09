@@ -113,7 +113,7 @@ static void M_Release(PMD_PART *const channel)
 }
 
 static void M_Volume(
-    const MUSIC_SSG *const ssg, const PMD_PART *const channel,
+    const PMD_SSG *const ssg, const PMD_PART *const channel,
     const uint8_t index)
 {
     const PMD_PART_ENVELOPE *const envelope = &channel->envelope;
@@ -175,7 +175,7 @@ static uint16_t M_ExtendedDelta(const uint16_t period, const int16_t amount)
 }
 
 static void M_Pitch(
-    const MUSIC_SSG *const ssg, const PMD_PART *const channel,
+    const PMD_SSG *const ssg, const PMD_PART *const channel,
     const uint8_t index)
 {
     if (channel->pitch.frequency == 0) {
@@ -204,7 +204,7 @@ static void M_Pitch(
 }
 
 static void M_KeyOn(
-    MUSIC_SSG *const ssg, const PMD_PART *const channel, const uint8_t index)
+    PMD_SSG *const ssg, const PMD_PART *const channel, const uint8_t index)
 {
     if (channel->pitch.note == 255) {
         return;
@@ -220,7 +220,7 @@ static void M_KeyOn(
 }
 
 static RESULT M_Note(
-    MUSIC_SSG *const ssg, PMD_PART *const channel, const uint8_t index,
+    PMD_SSG *const ssg, PMD_PART *const channel, const uint8_t index,
     const uint8_t note, const uint8_t duration, const bool slur,
     const bool glide, const uint8_t target, const bool next_tie,
     const uint8_t timer_delta)
@@ -243,7 +243,7 @@ static RESULT M_Note(
 }
 
 static void M_Advance(
-    MUSIC_SSG *const ssg, PMD_PART *const channel, const uint8_t index,
+    PMD_SSG *const ssg, PMD_PART *const channel, const uint8_t index,
     const uint8_t timer_delta)
 {
     const uint8_t changed =
@@ -263,7 +263,7 @@ static void M_Advance(
 }
 
 static void M_Command(
-    MUSIC_SSG *const ssg, PMD_PART *const channel, const uint8_t index,
+    PMD_SSG *const ssg, PMD_PART *const channel, const uint8_t index,
     const uint8_t mask, const uint8_t opcode, const uint8_t *const p)
 {
     if (PmdPart_RunCommand(channel, ssg->control, true, opcode, p)) {
@@ -337,7 +337,7 @@ static void M_Command(
 }
 
 void PmdSsg_Init(
-    MUSIC_SSG *const ssg, PMD_CONTROL *const control, PMD_CHIP *const chip)
+    PMD_SSG *const ssg, PMD_CONTROL *const control, PMD_CHIP *const chip)
 {
     memset(ssg, 0, sizeof(*ssg));
     ssg->effect_id = 255;
@@ -345,7 +345,7 @@ void PmdSsg_Init(
     ssg->chip = chip;
 }
 
-void PmdSsg_Stop(MUSIC_SSG *const ssg)
+void PmdSsg_Stop(PMD_SSG *const ssg)
 {
     PmdChip_Write(
         ssg->chip, 7,
@@ -354,7 +354,7 @@ void PmdSsg_Stop(MUSIC_SSG *const ssg)
             : 0xbf);
 }
 
-void PmdSsg_Reset(MUSIC_SSG *const ssg)
+void PmdSsg_Reset(PMD_SSG *const ssg)
 {
     memset(ssg->channels, 0, sizeof(ssg->channels));
     ssg->noise = ssg->volume_down = 0;
@@ -378,7 +378,7 @@ void PmdSsg_Reset(MUSIC_SSG *const ssg)
 }
 
 void PmdSsg_Begin(
-    MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
+    PMD_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t remaining)
 {
     if (part < 6 || part > 8) {
@@ -397,7 +397,7 @@ void PmdSsg_Begin(
 }
 
 void PmdSsg_Advance(
-    MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
+    PMD_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t timer_delta)
 {
     if (part >= 6 && part <= 8) {
@@ -409,7 +409,7 @@ void PmdSsg_Advance(
 }
 
 RESULT PmdSsg_PlayNote(
-    MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
+    PMD_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t note, const uint8_t duration, const bool slur,
     const bool next_tie, const uint8_t timer_delta)
 {
@@ -433,7 +433,7 @@ RESULT PmdSsg_PlayNote(
 }
 
 RESULT PmdSsg_Glide(
-    MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
+    PMD_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t note, const uint8_t target, const uint8_t duration,
     const bool slur, const bool next_tie, const uint8_t timer_delta)
 {
@@ -445,7 +445,7 @@ RESULT PmdSsg_Glide(
         target, next_tie, timer_delta);
 }
 
-void PmdSsg_End(MUSIC_SSG *const ssg, const uint8_t part)
+void PmdSsg_End(PMD_SSG *const ssg, const uint8_t part)
 {
     if (part >= 6 && part <= 8) {
         ssg->channels[part - 6].pitch.note = 255;
@@ -453,7 +453,7 @@ void PmdSsg_End(MUSIC_SSG *const ssg, const uint8_t part)
 }
 
 void PmdSsg_RunCommand(
-    MUSIC_SSG *const ssg, const uint8_t part, const uint8_t mask,
+    PMD_SSG *const ssg, const uint8_t part, const uint8_t mask,
     const uint8_t opcode, const uint8_t *const p)
 {
     if (opcode == 0xc0 && (p[0] == 253 || p[0] == 252)) {

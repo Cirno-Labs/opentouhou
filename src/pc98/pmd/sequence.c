@@ -11,8 +11,7 @@ static bool M_Fm(const uint8_t part)
     return part < 6 || part >= 11;
 }
 
-static uint8_t M_Byte(
-    const MUSIC_SEQUENCE *const sequence, const uint16_t offset)
+static uint8_t M_Byte(const PMD_SEQUENCE *const sequence, const uint16_t offset)
 {
     return sequence->work[(size_t)offset + 1];
 }
@@ -65,7 +64,7 @@ static int M_Parameters(const uint8_t opcode)
 }
 
 static void M_Tempo(
-    MUSIC_SEQUENCE *const sequence, const uint8_t *const parameters)
+    PMD_SEQUENCE *const sequence, const uint8_t *const parameters)
 {
     const uint8_t kind = parameters[0];
     if (kind < 251 || kind == 254) {
@@ -89,7 +88,7 @@ static void M_Tempo(
 }
 
 static RESULT M_Position(
-    const MUSIC_SEQUENCE *const sequence, const uint16_t position)
+    const PMD_SEQUENCE *const sequence, const uint16_t position)
 {
     FAIL_IF(
         position < 26 || position >= sequence->song->command_end,
@@ -97,7 +96,7 @@ static RESULT M_Position(
     return OK;
 }
 
-static bool M_Slur(MUSIC_SEQUENCE *const sequence, MUSIC_PART *const part)
+static bool M_Slur(PMD_SEQUENCE *const sequence, PMD_SEQUENCE_PART *const part)
 {
     if (part->mask == 0 && part->position < sequence->song->command_end
         && M_Byte(sequence, part->position) == 0xc1) {
@@ -108,7 +107,7 @@ static bool M_Slur(MUSIC_SEQUENCE *const sequence, MUSIC_PART *const part)
 }
 
 static bool M_NextTie(
-    const MUSIC_SEQUENCE *const sequence, const MUSIC_PART *const part)
+    const PMD_SEQUENCE *const sequence, const PMD_SEQUENCE_PART *const part)
 {
     return part->position < sequence->song->command_end
         && M_Byte(sequence, part->position) == 0xfb;
@@ -134,7 +133,7 @@ static void M_LatchVoiceError(PMD *const pmd, const RESULT result)
 
 static void M_CheckNote(PMD *const pmd, const uint8_t opcode)
 {
-    MUSIC_PART *const part = &pmd->sequence.parts[8];
+    PMD_SEQUENCE_PART *const part = &pmd->sequence.parts[8];
     if (!pmd->failed && (part->mask & 1) == 0 && pmd->drum.priority < 2
         && (opcode & 15) != 15) {
         if (pmd->drum.priority == 1) {
@@ -151,8 +150,8 @@ static void M_VoiceCommand(
     if (pmd->failed) {
         return;
     }
-    MUSIC_SEQUENCE *const sequence = &pmd->sequence;
-    MUSIC_PART *const part = &sequence->parts[index];
+    PMD_SEQUENCE *const sequence = &pmd->sequence;
+    PMD_SEQUENCE_PART *const part = &sequence->parts[index];
     if ((opcode == 0xc0 && parameters[0] < 2)
         || (opcode == 0xcf && (parameters[0] & 0xf0) != part->slots)) {
         M_ApplyDeferredMask(pmd, index);
@@ -223,7 +222,7 @@ static void M_Note(
     if (pmd->failed) {
         return;
     }
-    const MUSIC_PART *const part = &pmd->sequence.parts[index];
+    const PMD_SEQUENCE_PART *const part = &pmd->sequence.parts[index];
     const bool next_tie = M_NextTie(&pmd->sequence, part);
     M_LatchVoiceError(
         pmd,
@@ -264,7 +263,7 @@ static void M_Begin(PMD *const pmd, const uint8_t index)
     if (pmd->failed) {
         return;
     }
-    MUSIC_PART *const part = &pmd->sequence.parts[index];
+    PMD_SEQUENCE_PART *const part = &pmd->sequence.parts[index];
     if ((pmd->board != PMD_BOARD_26 ? index == 5 : (index >= 2 && index <= 5))
         && !pmd->fm.effect_active && (part->mask & 2) != 0
         && part->remaining == 1) {
@@ -283,7 +282,7 @@ static void M_Begin(PMD *const pmd, const uint8_t index)
 static void M_Advance(PMD *const pmd, const uint8_t index)
 {
     if (!pmd->failed) {
-        const MUSIC_PART *const part = &pmd->sequence.parts[index];
+        const PMD_SEQUENCE_PART *const part = &pmd->sequence.parts[index];
         if (index >= 6 && index <= 8) {
             PmdSsg_Advance(&pmd->ssg, index, part->mask, pmd->timer_delta);
         } else {
@@ -298,8 +297,8 @@ static RESULT M_Command(
     PMD *const pmd, const uint8_t index, const uint16_t offset,
     const uint8_t opcode, bool *const waits)
 {
-    MUSIC_SEQUENCE *const sequence = &pmd->sequence;
-    MUSIC_PART *const part = &sequence->parts[index];
+    PMD_SEQUENCE *const sequence = &pmd->sequence;
+    PMD_SEQUENCE_PART *const part = &sequence->parts[index];
     uint8_t parameters[16] = {};
     bool slur = false;
     if (index == 8 && opcode == 0xda && (part->mask & 2) != 0) {
@@ -393,7 +392,7 @@ static RESULT M_Command(
                 target = M_Word(parameters + i * 2);
                 if (target != 0) {
                     MUST(M_Position(sequence, target));
-                    MUSIC_PART *const extra =
+                    PMD_SEQUENCE_PART *const extra =
                         &sequence
                              ->parts[(pmd->board != PMD_BOARD_26 ? 11 : 3) + i];
                     extra->position = target;
@@ -421,8 +420,8 @@ static RESULT M_Command(
 
 static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
 {
-    MUSIC_SEQUENCE *const sequence = &pmd->sequence;
-    MUSIC_PART *const part = &sequence->parts[index];
+    PMD_SEQUENCE *const sequence = &pmd->sequence;
+    PMD_SEQUENCE_PART *const part = &sequence->parts[index];
     for (size_t calls = 0; calls < 4096; calls++) {
         if (index == 10 && sequence->rhythm_position != 0) {
             const uint16_t offset = sequence->rhythm_position;
@@ -509,20 +508,20 @@ static RESULT M_Dispatch(PMD *const pmd, const uint8_t index)
 
 void PmdSequence_Init(PMD *const pmd, const ALLOCATOR *const allocator)
 {
-    MUSIC_SEQUENCE *const sequence = &pmd->sequence;
+    PMD_SEQUENCE *const sequence = &pmd->sequence;
 
     memset(sequence, 0, sizeof(*sequence));
-    sequence->work = Allocator_AllocZ(allocator, MUSIC_WORK_SIZE);
+    sequence->work = Allocator_AllocZ(allocator, PMD_SEQUENCE_WORK_SIZE);
     sequence->timer_b = 200;
     sequence->tempo = 78;
 }
 
 RESULT PmdSequence_Load(PMD *const pmd, const PMD_SONG *const song)
 {
-    MUSIC_SEQUENCE *const sequence = &pmd->sequence;
+    PMD_SEQUENCE *const sequence = &pmd->sequence;
     FAIL_IF(
         sequence->work == nullptr || song == nullptr || song->bytes == nullptr
-            || song->size > MUSIC_WORK_SIZE,
+            || song->size > PMD_SEQUENCE_WORK_SIZE,
         "Invalid PMD load");
     memcpy(sequence->work, song->bytes, song->size);
     sequence->song = song;
@@ -532,13 +531,13 @@ RESULT PmdSequence_Load(PMD *const pmd, const PMD_SONG *const song)
 
 RESULT PmdSequence_Start(PMD *const pmd)
 {
-    MUSIC_SEQUENCE *const sequence = &pmd->sequence;
+    PMD_SEQUENCE *const sequence = &pmd->sequence;
     FAIL_IF(
         sequence->song == nullptr || sequence->work == nullptr,
         "Missing PMD song");
     Pmd_Silence(pmd);
-    for (uint8_t i = 0; i < MUSIC_PART_COUNT; i++) {
-        MUSIC_PART *const part = &sequence->parts[i];
+    for (uint8_t i = 0; i < PMD_SEQUENCE_PART_COUNT; i++) {
+        PMD_SEQUENCE_PART *const part = &sequence->parts[i];
         const uint8_t mask = part->mask & 15;
         const uint8_t key_ons = part->key_ons;
         memset(part, 0, sizeof(*part));
@@ -580,7 +579,7 @@ RESULT PmdSequence_Start(PMD *const pmd)
 
 void PmdSequence_Stop(PMD *const pmd)
 {
-    MUSIC_SEQUENCE *const sequence = &pmd->sequence;
+    PMD_SEQUENCE *const sequence = &pmd->sequence;
     if (sequence->playing) {
         sequence->playing = false;
         sequence->loops = 255;
@@ -589,9 +588,9 @@ void PmdSequence_Stop(PMD *const pmd)
 }
 
 void PmdSequence_SetMask(
-    MUSIC_SEQUENCE *const sequence, const uint8_t part, const uint8_t mask)
+    PMD_SEQUENCE *const sequence, const uint8_t part, const uint8_t mask)
 {
-    if (part < MUSIC_PART_COUNT) {
+    if (part < PMD_SEQUENCE_PART_COUNT) {
         sequence->parts[part].mask =
             (sequence->parts[part].mask & 0xf0) | (mask & 15);
     }
@@ -599,7 +598,7 @@ void PmdSequence_SetMask(
 
 RESULT PmdSequence_Step(PMD *const pmd)
 {
-    MUSIC_SEQUENCE *const sequence = &pmd->sequence;
+    PMD_SEQUENCE *const sequence = &pmd->sequence;
     if (!sequence->playing) {
         return OK;
     }
@@ -612,7 +611,7 @@ RESULT PmdSequence_Step(PMD *const pmd)
         pmd->board != PMD_BOARD_26 ? ARRAY_SIZE(parts6) : ARRAY_SIZE(parts26);
     uint8_t loops = 3;
     for (size_t i = 0; i < part_count; i++) {
-        MUSIC_PART *const part = &sequence->parts[parts[i]];
+        PMD_SEQUENCE_PART *const part = &sequence->parts[parts[i]];
         if (!part->active) {
             continue;
         }

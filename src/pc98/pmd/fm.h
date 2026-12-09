@@ -16,34 +16,33 @@ typedef struct {
     uint8_t channel_count;
     PMD_BOARD board;
     bool effect_active;
-} MUSIC_FM;
+} PMD_FM;
 
 void PmdFm_Init(
-    MUSIC_FM *fm, PMD_CONTROL *control, PMD_CHIP *chip, PMD_BOARD board);
+    PMD_FM *fm, PMD_CONTROL *control, PMD_CHIP *chip, PMD_BOARD board);
 
 // Reset and stop leave the last FM voice to an active effect.
 // Reset retains shared RNG.
-void PmdFm_Reset(MUSIC_FM *fm);
-void PmdFm_Stop(MUSIC_FM *fm);
+void PmdFm_Reset(PMD_FM *fm);
+void PmdFm_Stop(PMD_FM *fm);
 
-void PmdFm_Begin(MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t remaining);
-void PmdFm_Advance(
-    MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t timer_delta);
+void PmdFm_Begin(PMD_FM *fm, uint8_t part, uint8_t mask, uint8_t remaining);
+void PmdFm_Advance(PMD_FM *fm, uint8_t part, uint8_t mask, uint8_t timer_delta);
 RESULT PmdFm_PlayNote(
-    MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
+    PMD_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t duration,
     bool slur, bool next_tie, uint8_t timer_delta);
 RESULT PmdFm_Glide(
-    MUSIC_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t target,
+    PMD_FM *fm, uint8_t part, uint8_t mask, uint8_t note, uint8_t target,
     uint8_t duration, bool slur, bool next_tie, uint8_t timer_delta);
-void PmdFm_End(MUSIC_FM *fm, uint8_t part);
+void PmdFm_End(PMD_FM *fm, uint8_t part);
 
 // FM3 slot voices remain silent stubs. Commands retain prior writes on error.
 RESULT PmdFm_RunCommand(
-    MUSIC_FM *fm, uint8_t part, uint8_t mask, const PMD_SONG *song,
+    PMD_FM *fm, uint8_t part, uint8_t mask, const PMD_SONG *song,
     uint8_t opcode, const uint8_t *parameters);
 
 // Restores the last physical FM voice without rekeying. Program zero can match
 // the bank terminator and read its parameters from retained resident work after
 // the song bytes.
 RESULT PmdFm_Restore(
-    MUSIC_FM *fm, const PMD_SONG *song, const uint8_t *work, size_t work_size);
+    PMD_FM *fm, const PMD_SONG *song, const uint8_t *work, size_t work_size);

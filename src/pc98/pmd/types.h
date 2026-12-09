@@ -12,8 +12,8 @@ typedef enum { PMD_BOARD_26, PMD_BOARD_86, PMD_BOARD_YMF288 } PMD_BOARD;
 // The music tracks' read positions and the tempo and measure state that
 // pmd/sequence.h steps and the driver holds.
 
-#define MUSIC_PART_COUNT 14
-#define MUSIC_WORK_SIZE 65536
+#define PMD_SEQUENCE_PART_COUNT 14
+#define PMD_SEQUENCE_WORK_SIZE 65536
 
 typedef struct {
     uint16_t position;
@@ -24,12 +24,12 @@ typedef struct {
     uint8_t slots;
     uint8_t key_ons;
     bool active;
-} MUSIC_PART;
+} PMD_SEQUENCE_PART;
 
 typedef struct {
     const PMD_SONG *song;
     uint8_t *work;
-    MUSIC_PART parts[MUSIC_PART_COUNT];
+    PMD_SEQUENCE_PART parts[PMD_SEQUENCE_PART_COUNT];
     uint64_t step;
     uint16_t rhythm_position;
     uint16_t measure;
@@ -41,4 +41,4 @@ typedef struct {
     uint8_t loops;
     bool playing;
     bool failed;
-} MUSIC_SEQUENCE;
+} PMD_SEQUENCE;

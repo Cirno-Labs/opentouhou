@@ -46,7 +46,7 @@ typedef struct {
 } PMD_PART_ENVELOPE;
 
 typedef struct {
-    PMD_FM fm;
+    PMD_FM_VOICE fm;
     PMD_PITCH pitch;
     PMD_LFO lfos[2];
     PMD_NOTE note;

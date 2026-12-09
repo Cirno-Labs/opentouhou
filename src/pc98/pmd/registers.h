@@ -12,7 +12,7 @@ typedef struct {
     uint8_t carriers;
     uint8_t levels[4];
     uint8_t key_slots;
-} PMD_FM;
+} PMD_FM_VOICE;
 
 typedef struct {
     int16_t amount;
@@ -31,24 +31,24 @@ typedef struct {
 // cadence or synthesis. A null chip discards writes while
 // retaining state changes. Channel masks, music arbitration and scheduling
 // belong to the playback controller.
-void PmdRegisters_Init(PMD_FM *voice, uint8_t channel);
+void PmdRegisters_Init(PMD_FM_VOICE *voice, uint8_t channel);
 
 // Writes TL/RR 127 for every slot, then an unconditional full-slot key-off.
 // Retains the cached instrument and its original total levels.
-void PmdRegisters_Silence(PMD_FM *voice, PMD_CHIP *chip);
+void PmdRegisters_Silence(PMD_FM_VOICE *voice, PMD_CHIP *chip);
 
 // Silences all slots, writes algorithm/feedback and instrument parameters,
 // and caches the four total levels. Writes instrument TL only to modulators;
 // carriers receive their levels through WriteVolume. Requires 25 parameter
 // bytes.
 void PmdRegisters_WriteProgram(
-    PMD_FM *voice, const uint8_t parameters[PMD_INSTRUMENT_SIZE],
+    PMD_FM_VOICE *voice, const uint8_t parameters[PMD_INSTRUMENT_SIZE],
     PMD_CHIP *chip);
 
 // Returns a carrier-order slot's TL, or -1 when no level write is needed.
 int16_t PmdRegisters_GetLevel(
-    const PMD_FM *voice, uint8_t volume, const PMD_FM_MODULATION modulation[2],
-    uint8_t slot);
+    const PMD_FM_VOICE *voice, uint8_t volume,
+    const PMD_FM_MODULATION modulation[2], uint8_t slot);
 
 // Writes carrier total levels with the raw PMD volume byte. Applies up to
 // two supplied volume modulations in order; nullptr omits both. Each amount
@@ -57,10 +57,10 @@ int16_t PmdRegisters_GetLevel(
 // no effect. Writes affected slots in order 4, 3, 2, 1. Does not change the
 // cached levels or evolve modulation state. Ignores music fade/volume-down.
 void PmdRegisters_WriteVolume(
-    const PMD_FM *voice, uint8_t volume, const PMD_FM_MODULATION modulation[2],
-    PMD_CHIP *chip);
+    const PMD_FM_VOICE *voice, uint8_t volume,
+    const PMD_FM_MODULATION modulation[2], PMD_CHIP *chip);
 
 // Emits an unconditional key transition for all four slots. Rest handling
 // and deciding when a transition is due belong to the playback controller.
-void PmdRegisters_KeyOn(PMD_FM *voice, PMD_CHIP *chip);
-void PmdRegisters_KeyOff(PMD_FM *voice, PMD_CHIP *chip);
+void PmdRegisters_KeyOn(PMD_FM_VOICE *voice, PMD_CHIP *chip);
+void PmdRegisters_KeyOff(PMD_FM_VOICE *voice, PMD_CHIP *chip);

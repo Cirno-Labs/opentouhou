@@ -15,9 +15,9 @@
 struct PMD {
     PMD_CHIP chip;
     PMD_BOARD board;
-    MUSIC_SEQUENCE sequence;
-    MUSIC_FM fm;
-    MUSIC_SSG ssg;
+    PMD_SEQUENCE sequence;
+    PMD_FM fm;
+    PMD_SSG ssg;
     PMD_CONTROL control;
     PMD_EFFECT_PLAYER effect;
     SSG_EFFECTS drum;
