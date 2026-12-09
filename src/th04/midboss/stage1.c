@@ -7,7 +7,6 @@
 #include "th04/spark_pool.h"
 
 static uint8_t m_Angle;
-static int16_t m_VramY;
 
 static const uint16_t m_TileOffsets[2][4] = {
     { 0x4b4a, 0x504a, 0x1e4c, 0x234c },
@@ -82,7 +81,6 @@ static RESULT M_Update(
             actor->current.y = Math16_Wrap(actor->current.y - 64);
             actor->current.y =
                 Math16_Wrap(actor->current.y + g_Background->fraction);
-            m_VramY = Midboss_PhysicalY(actor->current.y, scroll_active);
             SparkPool_AddCircle(actor->current, 48, 32);
             Audio_PlayEffect(AUDIO_EFFECT_BLAST);
         }
@@ -101,8 +99,6 @@ static RESULT M_Update(
                 actor->phase_frame = 0;
                 actor->sprite = 140;
                 actor->current.y = Math16_Wrap(actor->current.y - 256);
-                m_VramY = Midboss_PhysicalY(
-                    Math16_Wrap(actor->current.y - 256), scroll_active);
                 SparkPool_AddCircle(actor->current, 48, 32);
                 Audio_PlayEffect(AUDIO_EFFECT_BLAST);
             }
@@ -201,7 +197,6 @@ static RESULT M_Draw(
 static void M_Begin(void)
 {
     m_Angle = 0;
-    m_VramY = 0;
 }
 
 const MIDBOSS_STRATEGY g_MidbossStage1 = {
