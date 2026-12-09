@@ -57,3 +57,13 @@ TEST(restoring_phase_repeats_the_same_frame_boundaries)
         CHECK_EQ_INT(first.phase, restored.phase);
     }
 }
+
+TEST(wait_is_ready_once_the_edges_move)
+{
+    VSYNC_WAIT wait = {};
+    VSyncWait_Begin(&wait, 7);
+    CHECK(!VSyncWait_IsReady(&wait, 7));
+    CHECK(VSyncWait_IsReady(&wait, 8));
+    VSyncWait_Begin(&wait, 8);
+    CHECK(!VSyncWait_IsReady(&wait, 8));
+}

@@ -15,3 +15,13 @@ bool VSync_Advance(VSYNC_CLOCK *const clock)
     clock->phase -= M_HOST_RATE;
     return true;
 }
+
+void VSyncWait_Begin(VSYNC_WAIT *const wait, const uint64_t edges)
+{
+    wait->edge = edges;
+}
+
+bool VSyncWait_IsReady(const VSYNC_WAIT *const wait, const uint64_t edges)
+{
+    return wait->edge != edges;
+}

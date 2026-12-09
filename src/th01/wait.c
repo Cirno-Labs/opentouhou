@@ -75,12 +75,12 @@ uint64_t Wait_HostTicks(void)
 
 void Wait_BeginEdge(VSYNC_WAIT *const wait)
 {
-    wait->edge = m_VSync.edges;
+    VSyncWait_Begin(wait, m_VSync.edges);
 }
 
 bool Wait_EdgeReady(const VSYNC_WAIT *const wait)
 {
-    return wait->edge != m_VSync.edges;
+    return VSyncWait_IsReady(wait, m_VSync.edges);
 }
 
 bool Wait_DelayReady(const uint16_t frames)
