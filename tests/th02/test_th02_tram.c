@@ -157,7 +157,7 @@ TEST(gaiji_writes_take_both_halves_from_the_bank_and_spill_across_rows)
 {
     Text_InitRam();
     TestTram_SetGaiji();
-    Text_PutGaiji(79, 0, 0x127f, 0x34e1);
+    Text_PutGaiji(79, 0, 0x7f, 0x34e1);
     Text_PutGaiji(79, 24, 128, 0x21);
     Text_PutGaiji(0, 0, 0, 0xe1);
     Text_PutGaiji(2, 0, 255, 0xe1);

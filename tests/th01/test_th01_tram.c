@@ -48,7 +48,7 @@ TEST(hide_show_and_clear_preserve_the_other_state)
     Text_SetVisible(false);
     CHECK(!g_Text->visible);
     CHECK_EQ_INT(M_Pixel(0, 0), 8);
-    Text_Clear();
+    Text_Clear(TEXT_TRANSPARENT);
     CHECK(!g_Text->visible);
     CHECK_EQ_INT(M_Count(0), VIDEO_PAGE_SIZE);
     Text_FillAttributes(79, 24, 79, 24, TEXT_BLACK);
@@ -230,7 +230,7 @@ TEST(overlay_drawing_leaves_graphics_pages_selectors_and_dac_unchanged)
     };
     Text_PutKanji16Reverse(&glyph);
     Text_SetVisible(false);
-    Text_Clear();
+    Text_Clear(TEXT_TRANSPARENT);
     CHECK_EQ_INT(arena.used, used);
     CHECK_EQ_INT(g_Video->drawing_page, saved.drawing_page);
     CHECK_EQ_INT(g_Video->visible_page, saved.visible_page);

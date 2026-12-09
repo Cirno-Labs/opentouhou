@@ -30,7 +30,7 @@ static bool M_Continue(void)
     if (!Wait_DelayReady(27)) {
         return false;
     }
-    Text_Clear();
+    Text_Clear(TEXT_TRANSPARENT);
     m_Timer.phase = STAGE_TIMER_IDLE;
     return true;
 }

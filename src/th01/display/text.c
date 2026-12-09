@@ -40,9 +40,9 @@ void Text_SetVisible(const bool visible)
     m_Text.visible = visible;
 }
 
-void Text_Clear(void)
+void Text_Clear(const uint16_t attribute)
 {
-    memset(m_Text.pixels, 0, VIDEO_PAGE_SIZE);
+    Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, attribute);
 }
 
 void Text_FillAttributes(
