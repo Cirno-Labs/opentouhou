@@ -24,7 +24,7 @@ static void M_Init(FIXTURE *const fixture)
     Arena_Create(&fixture->arena, "TH03 warning test", 4 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Video_SetMode(VIDEO_200_LINES);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     for (uint8_t i = 0; i < 16; i++) {
         fixture->palette[i] = (GFX_COLOR) { 32 + i, 64 + i, 96 + i, 255 };
     }

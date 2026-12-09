@@ -41,7 +41,7 @@ static void M_Init(FIXTURE *const fixture)
     Arena_Create(&fixture->arena, "Winner test", 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
     Text_InitRam();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     fake_Assets.winner.logo = (SPRITE_BANK) { 1, 1, 5, fixture->logos };
     fake_Assets.winner.final_logo =
         (SPRITE_BANK) { 1, 1, 1, &fixture->final_logo };

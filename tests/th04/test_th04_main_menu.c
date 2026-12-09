@@ -142,8 +142,8 @@ static void M_Begin(FIXTURE *const f, const bool extra)
     m_FailConfigure = false;
     M_ClearCalls();
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
-    Menu_Init(&g_MainMenu);
+    Palette_Bind(Video_SetDac);
+    Menu_SetStrategy(&g_MainMenu);
     Palette_Import(f->background.palette);
     Palette_Show();
     Video_AccessPage(1);

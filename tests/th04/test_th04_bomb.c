@@ -180,7 +180,7 @@ static void M_Begin(const CHARACTER character)
     Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetColor(14, 32, 64, 96);
     Video_ScrollUp(199);
     Bomb_Begin(&m_Assets, character);

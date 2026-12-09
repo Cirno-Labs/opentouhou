@@ -39,7 +39,7 @@ void Palette_GetDefaultColors(uint8_t colors[16][3])
     }
 }
 
-void Palette_Init(PALETTE_SET_DAC *const set_dac)
+void Palette_Bind(PALETTE_SET_DAC *const set_dac)
 {
     ASSERT(set_dac != nullptr);
     m_SetDac = set_dac;

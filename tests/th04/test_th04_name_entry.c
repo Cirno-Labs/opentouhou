@@ -231,7 +231,7 @@ static void M_Init(FIXTURE *const f)
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Text_SetFont(nullptr, f->gaiji);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Wait_BeginApplication();
     Wait_BeginProgram();
 }
@@ -579,7 +579,7 @@ TEST(loader_is_quiet_and_reports_each_failure)
     };
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(files, "", &source, 0);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetToneQuiet(37);
     const PALETTE_STATE palette = *g_Palette;
     Random_Seed(777);

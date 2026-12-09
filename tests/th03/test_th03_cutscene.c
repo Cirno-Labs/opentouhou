@@ -42,7 +42,7 @@ static void M_Begin(
     M_SetDebouncing(false);
     Arena_Create(&fixture->arena, "Cutscene test", 2 * 1024 * 1024);
     Video_Init(Arena_Allocator(&fixture->arena));
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     fixture->script = (CUTSCENE_SCRIPT) { commands, count };
     Cutscene_Begin(&fixture->script);
 }

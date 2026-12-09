@@ -211,7 +211,7 @@ static void M_Init(void)
     Text_InitRam();
     Wait_BeginApplication();
     Wait_BeginProgram();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
     Settings_Set(&settings);
     Session_Init();

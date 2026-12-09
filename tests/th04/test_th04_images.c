@@ -168,7 +168,7 @@ TEST(packed_patterns_retain_raw_palette_without_importing_and_clear_on_failure)
     bytes[80] = 0x12;
     ARENA memory;
     Arena_Create(&memory, "TH04 test", 64 * 1024 * 1024);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     const PALETTE_STATE before = *g_Palette;
     READER reader;
     PATTERN_BANK bank;

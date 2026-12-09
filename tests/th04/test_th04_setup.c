@@ -63,7 +63,7 @@ static void M_Begin(FIXTURE *const f)
         }
     }
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Wait_BeginApplication();
     Wait_BeginProgram();
     f->saved = *g_Settings;

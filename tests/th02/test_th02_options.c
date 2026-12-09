@@ -41,7 +41,7 @@ static void M_Init(
     TestSession_Set(session);
     fake_Assets.title.glyphs = f->glyphs;
     Text_InitConsole(0x81);
-    Menu_Init(&g_TitleMenu);
+    Menu_SetStrategy(&g_TitleMenu);
     Menu_End();
     Menu_Begin(MENU_PAGE_OPTIONS, 7, row, 0, false);
     TestInit_Begin();

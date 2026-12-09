@@ -63,7 +63,7 @@ static void M_EndingInit(ENDING_FIXTURE *const f)
     const ALLOCATOR *const allocator = Arena_Allocator(&f->arena);
     Video_Init(allocator);
     Draw_ClipReset();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     TestVSync_Set(0, 0, 0);
     Patterns_Init(&f->assets.title, allocator);
     uint8_t title[16 * 32];

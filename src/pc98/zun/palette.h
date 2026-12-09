@@ -42,9 +42,9 @@ typedef struct {
 typedef void PALETTE_SET_DAC(
     uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
 
-// Sets the stock colors, analog output and tone without showing them;
-// showing writes through set_dac.
-void Palette_Init(PALETTE_SET_DAC *set_dac);
+// Binds the palette to set_dac, which showing writes through, and sets
+// the stock colors, analog output and tone without showing them.
+void Palette_Bind(PALETTE_SET_DAC *set_dac);
 
 // Sets the stock colors, analog output and tone again without showing them.
 void Palette_Reset(void);

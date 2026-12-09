@@ -32,7 +32,7 @@ static void M_Init(FIXTURE *const f, const uint8_t stage)
     memset(f, 0, sizeof(*f));
     TestVideo_Init();
     Draw_ClipReset();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     f->slowdown = 1;
     Background_Init();
     EffectPool_InitWeather();

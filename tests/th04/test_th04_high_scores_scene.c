@@ -86,7 +86,7 @@ static void M_Prepare(FIXTURE *const f)
     m_RankCount = m_Loads = m_FadeCount = m_OrderCount = 0;
     m_Order[0] = 0;
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     f->assets.background.width = f->menu.width = VIDEO_WIDTH;
     f->assets.background.height = f->menu.height = VIDEO_HEIGHT;
     f->assets.background.pixels = Mem_Alloc(VIDEO_VISIBLE_SIZE);

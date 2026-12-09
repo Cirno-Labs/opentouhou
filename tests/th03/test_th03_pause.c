@@ -20,7 +20,7 @@ static void M_Init(void)
     memset(&fake_Assets, 0, sizeof(fake_Assets));
     Wait_BeginApplication();
     Pause_Init();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetTone(150);
 }
 

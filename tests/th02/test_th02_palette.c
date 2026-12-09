@@ -24,7 +24,7 @@ static void M_FillColors(const uint8_t value)
 
 TEST(stock_colors_match_pc98_index_bits)
 {
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     CHECK_EQ_INT(g_Palette->tone, 100);
     CHECK_EQ_INT(g_Palette->colors[1][2], 255);
     CHECK_EQ_INT(g_Palette->colors[2][0], 255);
@@ -43,7 +43,7 @@ TEST(stock_colors_match_pc98_index_bits)
 
 TEST(import_keeps_raw_channels_and_does_not_change_the_display)
 {
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetToneQuiet(50);
     GFX_COLOR colors[16];
     for (size_t i = 0; i < 16; i++) {
@@ -66,7 +66,7 @@ TEST(import_keeps_raw_channels_and_does_not_change_the_display)
 
 TEST(tone_rounding_and_clamps_keep_logical_colors_and_raw_tone)
 {
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     M_FillColors(0);
     Palette_SetColor(0, 0xab, 0x53, 0xff);
     M_ClearVideo(0, 0);
@@ -100,7 +100,7 @@ TEST(positive_fades_wait_for_alignment_and_the_full_requested_edge_count)
     for (int kind = PALETTE_FADE_FROM_BLACK; kind <= last; kind++) {
         for (size_t speed = 0; speed < sizeof(speeds) / sizeof(speeds[0]);
              speed++) {
-            Palette_Init(Video_SetDac);
+            Palette_Bind(Video_SetDac);
             M_ClearVideo(7, 123);
             PALETTE_FADE fade;
             Palette_BeginFade(&fade, kind, speeds[speed]);
@@ -130,7 +130,7 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
     const int16_t speeds[] = { 0, -1, INT16_MIN };
     for (size_t speed = 0; speed < sizeof(speeds) / sizeof(speeds[0]);
          speed++) {
-        Palette_Init(Video_SetDac);
+        Palette_Bind(Video_SetDac);
         M_ClearVideo(7, 123);
         PALETTE_FADE fade;
         Palette_BeginFade(&fade, PALETTE_FADE_FROM_BLACK, speeds[speed]);
@@ -143,7 +143,7 @@ TEST(nonpositive_fades_finish_on_the_initial_edge_and_use_live_colors)
         CHECK_EQ_INT(g_Video->palette[7].blue, 255);
     }
 
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     M_ClearVideo(0, 0);
     PALETTE_FADE fade;
     Palette_BeginFade(&fade, PALETTE_FADE_FROM_BLACK, 2);
@@ -222,7 +222,7 @@ TEST(rgb_prefailed_reader_keeps_the_colors_unchanged)
 
 TEST(resource_rgb_decode_keeps_live_palette_independent)
 {
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_SetTone(134);
     const PALETTE_STATE before = *g_Palette;
     uint8_t colors[16][3] = {};

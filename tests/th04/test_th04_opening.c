@@ -339,8 +339,8 @@ static void M_Init(
     Wait_BeginApplication();
     Wait_BeginProgram();
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
-    Menu_Init(&g_MainMenu);
+    Palette_Bind(Video_SetDac);
+    Menu_SetStrategy(&g_MainMenu);
     Text_InitRam();
     memset(&m_Audio, 0, sizeof(m_Audio));
     memset(&m_Scores, 0, sizeof(m_Scores));

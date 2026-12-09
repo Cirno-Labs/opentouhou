@@ -247,7 +247,7 @@ static void M_Begin(void)
     m_Misses = m_PerformanceMisses = m_Limits = m_FireSounds = 0;
     m_Masks = m_Patterns = m_Options = m_Invalidations = 0;
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Player_Begin(&m_Assets);
     Player_ResetStage();
 }

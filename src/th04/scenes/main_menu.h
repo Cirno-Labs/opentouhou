@@ -23,7 +23,7 @@ typedef struct {
     bool main_iteration;
 } MAIN_MENU_EVENTS;
 
-// The keys of the main and option pages, for Menu_Init.
+// The keys of the main and option pages, for Menu_SetStrategy.
 extern const MENU_STRATEGY g_MainMenu;
 
 // Borrows assets, the OP1 background and session until End.

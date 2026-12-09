@@ -51,7 +51,7 @@ static void M_Steer(const bool up, const bool down, MENU_EVENTS *const events)
     }
 }
 
-void Menu_Init(const MENU_STRATEGY *const strategy)
+void Menu_SetStrategy(const MENU_STRATEGY *const strategy)
 {
     ASSERT(strategy != nullptr);
     m_Strategy = strategy;

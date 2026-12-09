@@ -131,7 +131,7 @@ static void M_Load(LOGO2_ASSETS *const assets)
     m_Measure = 0;
     m_Queries = m_Loads = m_Starts = m_Effects = m_Updates = 0;
     Video_Init(&g_HeapAllocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Wait_BeginApplication();
     Wait_BeginProgram();
     Random_Init(RANDOM_RING_END_CURSOR);

@@ -115,9 +115,9 @@ static RESULT M_Init(void)
         Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
         &m_Assets.music_room));
     Video_Init(Arena_Allocator(&m_Arena));
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Random_Init(RANDOM_RING_END_ZERO);
-    Menu_Init(&g_TitleMenu);
+    Menu_SetStrategy(&g_TitleMenu);
     Palette_Show();
     Text_InitRam();
     MUST(Present_Init());

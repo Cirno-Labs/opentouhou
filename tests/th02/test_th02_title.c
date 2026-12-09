@@ -237,8 +237,8 @@ static void M_Init(FIXTURE *const f)
     Video_Init(allocator);
     TestTram_Init();
     Draw_ClipReset();
-    Palette_Init(Video_SetDac);
-    Menu_Init(&g_TitleMenu);
+    Palette_Bind(Video_SetDac);
+    Menu_SetStrategy(&g_TitleMenu);
     Text_InitConsole(0xe1);
     Settings_Set(&(SETTINGS) {
         .difficulty = DIFFICULTY_NORMAL,

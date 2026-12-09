@@ -112,7 +112,7 @@ static void M_InitMode(FIXTURE *const fixture, const uint8_t demo)
     fixture->enemy = M_Picture(allocator, 640, 192, 4);
     M_Assets(allocator, &fake_Assets.battle);
     Video_Init(allocator);
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Text_InitRam();
     if (demo == 0) {
         CHECK(Result_Ignore(Session_BeginVersus(1)));

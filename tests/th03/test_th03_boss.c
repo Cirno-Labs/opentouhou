@@ -58,7 +58,7 @@ static void M_Begin(const uint8_t character)
     m_Input.palette = m_Colors;
     m_Input.combat.frame.speed = 64;
     m_Input.combat.bullet_speed = 8;
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Palette_Import(m_Colors);
     FakeAudio_Reset();
 }

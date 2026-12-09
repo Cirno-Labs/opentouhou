@@ -216,9 +216,9 @@ static RESULT M_Init(void)
     Text_InitRam();
     Text_InitConsole(TEXT_CONSOLE_DEFAULT_ATTRIBUTE);
     Draw_ClipReset();
-    Palette_Init(Video_SetDac);
+    Palette_Bind(Video_SetDac);
     Random_Init(RANDOM_RING_END_ZERO);
-    Menu_Init(&g_TitleMenu);
+    Menu_SetStrategy(&g_TitleMenu);
 
     Session_Init();
     Session_SetReduceEffects(g_Settings->reduce_effects);
