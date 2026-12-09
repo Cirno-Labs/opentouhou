@@ -1,39 +1,13 @@
 #pragma once
 
 #include "pc98/opna.h"
+#include "pc98/pmd/board.h"
 #include "pc98/pmd/data.h"
-#include "pc98/pmd/effect.h"
-#include "pc98/pmd/fm.h"
-#include "pc98/pmd/rhythm.h"
-#include "pc98/pmd/ssg.h"
-#include "pc98/pmd/ssg_effect.h"
-#include "pc98/pmd/types.h"
 
-// Combines PMD's FM, SSG, rhythm and effect parts over one chip into the
-// whole driver pc98/pmd.h exposes.
+// Plays PMD songs and effects through an opaque driver; pc98/pmd/state.h
+// holds its state for the parts.
 
-struct PMD {
-    PMD_CHIP chip;
-    PMD_BOARD board;
-    PMD_SEQUENCE sequence;
-    PMD_FM fm;
-    PMD_SSG ssg;
-    PMD_CONTROL control;
-    PMD_EFFECT_PLAYER effect;
-    PMD_SSG_EFFECTS ssg_effect;
-    PMD_SSG_EFFECT_BANK ssg_effect_bank;
-    RESULT error;
-    PMD_RHYTHM rhythm;
-    uint16_t deferred_masks;
-    uint8_t timer_b;
-    uint8_t timer_a;
-    uint8_t last_timer_a;
-    uint8_t timer_delta;
-    uint8_t dispatch_part;
-    bool dispatching;
-    bool failed;
-    bool pending_a;
-};
+typedef struct PMD PMD;
 
 // Plays PMD 4.8 songs and effects at 48000 Hz. Board 26 has three FM
 // voices and SSG drums; board 86 and YMF288 have six FM voices and rhythm.
@@ -75,9 +49,6 @@ void Pmd_Render(PMD *pmd, OPNA_FRAME *output, size_t frames);
 // Uses Opna_AdvanceTo's absolute time and unfinished-sample preconditions.
 void Pmd_AdvanceTo(PMD *pmd, uint64_t time);
 
-void Pmd_StartPorts(PMD *pmd);
-void Pmd_Silence(PMD *pmd);
-
 // Plays a zero-based effect of the bank, borrowing the last physical FM
 // voice while masked music keeps advancing. Restores music at stop; the
 // next note boundary resumes keys. Inline masks apply after dispatch.
@@ -85,8 +56,7 @@ void Pmd_Silence(PMD *pmd);
 // a failed driver or bad effect data fails the call, and the caller
 // decides, where MDRV98 treats a bad effect as fatal.
 RESULT Pmd_PlayEffect(PMD *pmd, uint8_t effect);
-RESULT Pmd_StopEffect(PMD *pmd);
 
-// Shares SSG3 with music. Melody can take over low-priority percussion.
-RESULT Pmd_PlaySsgEffect(PMD *pmd, uint8_t id);
-void Pmd_StopSsgEffect(PMD *pmd);
+// Returns the chip's next timer time as Opna_GetNextTimerTime does, in
+// fifths of a chip cycle, or UINT64_MAX when both timers are off.
+uint64_t Pmd_GetNextTimerTime(const PMD *pmd);

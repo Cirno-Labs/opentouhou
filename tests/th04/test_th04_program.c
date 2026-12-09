@@ -22,6 +22,7 @@
 
 #include "core/base/hook.h"
 #include "core/host/null.h"
+#include "pc98/pmd/state.h"
 
 static unsigned m_Edges;
 static uint64_t m_Frame;

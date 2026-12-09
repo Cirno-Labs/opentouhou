@@ -7,7 +7,7 @@
 #include "pc98/mdrv/voice.h"
 
 #include "pc98/mdrv/chip.h"
-#include "pc98/mdrv/driver.h"
+#include "pc98/mdrv/state.h"
 
 #include <string.h>
 

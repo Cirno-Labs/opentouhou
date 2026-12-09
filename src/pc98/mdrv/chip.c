@@ -1,6 +1,6 @@
 #include "pc98/mdrv/chip.h"
 
-#include "pc98/mdrv/driver.h"
+#include "pc98/mdrv/state.h"
 #include "pc98/opna.h"
 
 void MdrvChip_Write(MDRV *const mdrv, const uint16_t reg, const uint8_t value)

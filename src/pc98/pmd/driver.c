@@ -1,7 +1,6 @@
-#include "pc98/pmd/driver.h"
-
 #include "pc98/pmd/data.h"
 #include "pc98/pmd/sequence.h"
+#include "pc98/pmd/state.h"
 
 #include <string.h>
 
@@ -342,6 +341,11 @@ void Pmd_Fade(PMD *const pmd, const int8_t speed)
 uint16_t Pmd_GetMeasure(const PMD *const pmd)
 {
     return pmd->sequence.measure;
+}
+
+uint64_t Pmd_GetNextTimerTime(const PMD *const pmd)
+{
+    return Opna_GetNextTimerTime(pmd->chip.opna);
 }
 
 void Pmd_Render(PMD *const pmd, OPNA_FRAME *const output, const size_t frames)

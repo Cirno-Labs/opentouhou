@@ -2,8 +2,8 @@
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
-#include "pc98/pmd/driver.h"
 #include "pc98/pmd/sequence.h"
+#include "pc98/pmd/state.h"
 
 #include <string.h>
 
