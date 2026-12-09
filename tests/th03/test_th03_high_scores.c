@@ -86,8 +86,8 @@ static void M_Session(
         Session_UseCredit();
     }
     if (stage == STAGE_NONE) {
-        Session_ShowScores(true);
-        Session_ShowScores(false);
+        Session_MarkScoresView(true);
+        Session_MarkScoresView(false);
     } else if (stage == STAGE_CLEAR) {
         Session_FinishStory();
     } else {
