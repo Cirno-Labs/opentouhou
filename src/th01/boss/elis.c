@@ -1576,19 +1576,21 @@ static bool M_Phase5(const ELIS_ASSETS *const assets, const PTN *const miko)
     return true;
 }
 
-static bool M_Death(const ELIS_ASSETS *const assets, const PTN *const miko)
+static BOSS_RESULT M_Death(
+    const ELIS_ASSETS *const assets, const PTN *const miko)
 {
     if (!BossDefeat_Resume(
             &m_Elis.defeat, &m_Elis.post_defeat, miko, &g_Orb->top)) {
-        return false;
+        return BOSS_WAIT;
     }
     StageObjects_ActivateGroup(&assets->next_group);
     m_Elis.defeating = false;
     m_Elis.finished = true;
-    return true;
+    return BOSS_DEFEATED;
 }
 
-static bool M_Tail(const ELIS_ASSETS *const assets, const PTN *const miko)
+static BOSS_RESULT M_Tail(
+    const ELIS_ASSETS *const assets, const PTN *const miko)
 {
     if (m_Elis.call_phase == ELIS_PHASE_FORMS) {
         M_Hit(assets, miko, m_Elis.form);
@@ -1603,15 +1605,16 @@ static bool M_Tail(const ELIS_ASSETS *const assets, const PTN *const miko)
             return M_Death(assets, miko);
         }
     }
-    return true;
+    return BOSS_RUNNING;
 }
 
-static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
+static BOSS_RESULT M_Update(
+    const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const ELIS_ASSETS *const assets = data;
     const PTN *const miko = ctx->miko;
     if (m_Elis.finished) {
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_Elis.defeating) {
         return M_Death(assets, miko);
@@ -1619,12 +1622,12 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
     if (!Wait_Idle(&m_Elis.wait)) {
         const WAIT_KIND kind = m_Elis.wait.kind;
         if (!Wait_Ready(&m_Elis.wait)) {
-            return false;
+            return BOSS_WAIT;
         }
         if (kind == WAIT_SCROLL) {
             if (m_Elis.transform_stage == ELIS_TRANSFORM_RIFTS) {
                 if (!M_TransformFinish(assets, miko)) {
-                    return false;
+                    return BOSS_WAIT;
                 }
             } else {
                 m_Elis.status.frame = 0;
@@ -1640,13 +1643,13 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         return M_Tail(assets, miko);
     }
     if (m_Elis.entrance_active) {
-        return M_Entrance(assets, miko);
+        return M_Entrance(assets, miko) ? BOSS_RUNNING : BOSS_WAIT;
     }
     m_Elis.call_phase = m_Elis.status.phase;
     MissilePool_UpdateAndRender(
         (uint16_t)g_Session->frame_rand, &assets->missiles);
     if (m_Elis.status.phase == ELIS_PHASE_ENTRANCE) {
-        return M_Entrance(assets, miko);
+        return M_Entrance(assets, miko) ? BOSS_RUNNING : BOSS_WAIT;
     }
     if (m_Elis.status.phase == ELIS_PHASE_PATTERNS_1
         || m_Elis.status.phase == ELIS_PHASE_PATTERNS_2) {
@@ -1695,7 +1698,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             m_Elis.teleport_done = M_Teleport(assets, miko, 256, 96);
         } else {
             if (!M_Transform(assets, miko, true)) {
-                return false;
+                return BOSS_WAIT;
             }
         }
         M_AfterTransform();
@@ -1714,7 +1717,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             }
         }
         if (!M_Phase5(assets, miko)) {
-            return false;
+            return BOSS_WAIT;
         }
     }
     return M_Tail(assets, miko);

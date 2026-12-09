@@ -958,13 +958,13 @@ static void M_AttackStar(
     }
 }
 
-static bool M_Death(
+static BOSS_RESULT M_Death(
     const YUUGEN_MAGAN_ASSETS *const assets, const PTN *const miko)
 {
     if (!BossDefeat_Resume(
             &m_YuugenMagan.defeat, &m_YuugenMagan.post_defeat, miko,
             &g_Orb->top)) {
-        return false;
+        return BOSS_WAIT;
     }
     StageObjects_ActivateGroup(&assets->next_group);
     if (m_YuugenMagan.status.phase == YUUGEN_MAGAN_PHASE_STAR_SPAWN
@@ -973,15 +973,16 @@ static bool M_Death(
     }
     m_YuugenMagan.defeating = false;
     m_YuugenMagan.finished = true;
-    return true;
+    return BOSS_DEFEATED;
 }
 
-static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
+static BOSS_RESULT M_Update(
+    const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const YUUGEN_MAGAN_ASSETS *const assets = data;
     const PTN *const miko = ctx->miko;
     if (m_YuugenMagan.finished) {
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_YuugenMagan.defeating) {
         return M_Death(assets, miko);
@@ -1124,7 +1125,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             M_Snap(assets, miko);
         }
     }
-    return true;
+    return BOSS_RUNNING;
 }
 
 static const PI_IMAGE *M_StageBackground(const void *const data)

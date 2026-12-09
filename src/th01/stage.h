@@ -1,9 +1,9 @@
 #pragma once
 
 // The current stage of the run: frame, boss and card flip cycle, and the flags
-// that carry a stage clear into the next stage. Gameplay, the bosses and the
-// route select change it through the verbs; the stage time belongs to
-// stage_timer.c (g_StageTimer).
+// that carry a stage clear into the next stage. Gameplay and the route select
+// change it through the verbs; the stage time belongs to stage_timer.c
+// (g_StageTimer).
 
 #include "th01/assets/loaders/sprite_assets.h"
 #include "th01/boss.h"

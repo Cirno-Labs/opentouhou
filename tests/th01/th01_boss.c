@@ -326,19 +326,45 @@ void Th01TestBoss_Begin(
     fight->opponent->init();
 }
 
+static BOSS_CONTEXT M_Context(
+    TH01_TEST_BOSS *const fight, const INPUT_SAMPLE *const raw)
+{
+    Wait_HostTick();
+    return (BOSS_CONTEXT) {
+        .miko = &fight->miko,
+        .stage = &fight->stage,
+        .raw = raw,
+        .host_tick = Wait_HostTicks(),
+    };
+}
+
 static bool M_Call(
     TH01_TEST_BOSS *const fight,
     bool (*const call)(const void *, const BOSS_CONTEXT *))
 {
     const INPUT_SAMPLE raw = {};
-    Wait_HostTick();
-    const BOSS_CONTEXT ctx = {
-        .miko = &fight->miko,
-        .stage = &fight->stage,
-        .raw = &raw,
-        .host_tick = Wait_HostTicks(),
-    };
+    const BOSS_CONTEXT ctx = M_Context(fight, &raw);
     return call(fight->assets, &ctx);
+}
+
+static bool M_Update(TH01_TEST_BOSS *const fight)
+{
+    const INPUT_SAMPLE raw = {};
+    const BOSS_CONTEXT ctx = M_Context(fight, &raw);
+    switch (fight->opponent->update(fight->assets, &ctx)) {
+    case BOSS_WAIT:
+        return false;
+    case BOSS_RUNNING:
+        break;
+    case BOSS_DEFEATED:
+        Stage_Clear();
+        Player_Hit();
+        break;
+    case BOSS_GAME_CLEARED:
+        Stage_FinishGame();
+        break;
+    }
+    return true;
 }
 
 int32_t Th01TestBoss_Enter(TH01_TEST_BOSS *const fight)
@@ -370,7 +396,7 @@ int32_t Th01TestBoss_Enter(TH01_TEST_BOSS *const fight)
     if (!s->update_on_life_begin && s->begin_life != nullptr) {
         s->begin_life();
     }
-    while (s->update_on_life_begin && !M_Call(fight, s->update)) {
+    while (s->update_on_life_begin && !M_Update(fight)) {
         CHECK(++frames < 10000);
         Wait_VSync();
     }
@@ -390,7 +416,7 @@ bool Th01TestBoss_Step(TH01_TEST_BOSS *const fight, const bool sweep)
     Orb_Teleport(left, top);
     Orb_KeepPosition();
     Wait_VSync();
-    return M_Call(fight, fight->opponent->update);
+    return M_Update(fight);
 }
 
 int32_t Th01TestBoss_FightUntil(

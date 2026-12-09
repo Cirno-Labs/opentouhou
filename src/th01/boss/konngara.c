@@ -10,7 +10,6 @@
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/shootout_laser_pool.h"
-#include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/wait.h"
 
@@ -1227,10 +1226,10 @@ static void M_BeginDeath(const KONNGARA_ASSETS *const assets)
     m_Konngara.animation_frame = 7;
 }
 
-static bool M_Death(const KONNGARA_ASSETS *const assets)
+static BOSS_RESULT M_Death(const KONNGARA_ASSETS *const assets)
 {
     if (!Wait_Ready(&m_Konngara.wait)) {
-        return false;
+        return BOSS_WAIT;
     }
     while (true) {
         switch (m_Konngara.defeat_stage) {
@@ -1249,7 +1248,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             m_Konngara.animation_frame++;
             Wait_Delay(&m_Konngara.wait, 10);
             if (!Wait_Ready(&m_Konngara.wait)) {
-                return false;
+                return BOSS_WAIT;
             }
             continue;
         case KONNGARA_DEFEAT_SHAKE:
@@ -1261,7 +1260,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SHAKE_STEP;
             Wait_Scroll(
                 &m_Konngara.wait, 408 + m_Konngara.status.frame % 2 * 16);
-            return false;
+            return BOSS_WAIT;
         case KONNGARA_DEFEAT_SHAKE_STEP:
             if (m_Konngara.status.frame > 64) {
                 Text_FillAttributes(
@@ -1277,13 +1276,13 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SHAKE;
             Wait_Delay(&m_Konngara.wait, 1);
             if (!Wait_Ready(&m_Konngara.wait)) {
-                return false;
+                return BOSS_WAIT;
             }
             continue;
         case KONNGARA_DEFEAT_SCROLL:
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SCROLL_STEP;
             Wait_Scroll(&m_Konngara.wait, m_Konngara.scroll_line);
-            return false;
+            return BOSS_WAIT;
         case KONNGARA_DEFEAT_SCROLL_STEP:
             m_Konngara.scroll_line += 32;
             if (m_Konngara.scroll_line > 400) {
@@ -1302,7 +1301,7 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
                 if (g_Colors->saved.colors[7][0] == 0) {
                     m_Konngara.defeat_stage = KONNGARA_DEFEAT_CLEAR;
                     Wait_Scroll(&m_Konngara.wait, 0);
-                    return false;
+                    return BOSS_WAIT;
                 }
                 if (m_Konngara.scroll_frame < 220) {
                     Audio_PlayEffect(AUDIO_EFFECT_PELLET);
@@ -1312,20 +1311,19 @@ static bool M_Death(const KONNGARA_ASSETS *const assets)
             m_Konngara.defeat_stage = KONNGARA_DEFEAT_SCROLL;
             Wait_Delay(&m_Konngara.wait, 1);
             if (!Wait_Ready(&m_Konngara.wait)) {
-                return false;
+                return BOSS_WAIT;
             }
             continue;
         case KONNGARA_DEFEAT_CLEAR:
             for (int32_t i = 0; i < 5; i++) {
                 Score_AddPoints(10000);
             }
-            Stage_FinishGame();
             m_Konngara.finished = true;
             m_Konngara.defeating = false;
-            return true;
+            return BOSS_GAME_CLEARED;
         default:
             ASSERT(false);
-            return false;
+            return BOSS_WAIT;
         }
     }
 }
@@ -1398,14 +1396,15 @@ static void M_Pattern(
     }
 }
 
-static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
+static BOSS_RESULT M_Update(
+    const void *const data, const BOSS_CONTEXT *const ctx)
 {
     const KONNGARA_ASSETS *const assets = data;
     if (m_Konngara.finished) {
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_Konngara.entrance_active) {
-        return M_ResumeEntrance(assets, ctx);
+        return M_ResumeEntrance(assets, ctx) ? BOSS_RUNNING : BOSS_WAIT;
     }
     if (m_Konngara.defeating) {
         return M_Death(assets);
@@ -1421,11 +1420,11 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         m_Konngara.hp_bar_filled = false;
         m_Konngara.boss_palette = g_Colors->saved;
         Random_Seed(g_Session->frame_rand);
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_Konngara.status.phase < KONNGARA_PHASE_PATTERNS_1
         || m_Konngara.status.phase > KONNGARA_PHASE_FINAL) {
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_Konngara.status.phase == KONNGARA_PHASE_PATTERNS_1
         && !m_Konngara.hp_bar_filled) {
@@ -1451,7 +1450,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
         if (!m_Konngara.hit.invincible && m_Konngara.status.frame > 120) {
             M_Next(assets, m_Konngara.status.phase + 1);
         }
-        return true;
+        return BOSS_RUNNING;
     }
     if (m_Konngara.pattern == 99) {
         if (m_Konngara.status.frame
@@ -1514,7 +1513,7 @@ static bool M_Update(const void *const data, const BOSS_CONTEXT *const ctx)
             M_Next(assets, m_Konngara.status.phase + 1);
         }
     }
-    return true;
+    return BOSS_RUNNING;
 }
 
 const BOSS_OPPONENT g_BossKonngara = {
