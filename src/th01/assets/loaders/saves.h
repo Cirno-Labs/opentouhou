@@ -37,11 +37,11 @@ typedef enum {
     HIGH_SCORE_FILE_UNSAVED,
     // Failed to load; never written.
     HIGH_SCORE_FILE_BROKEN,
-} HIGH_SCORE_FILE;
+} HIGH_SCORE_FILE_STATE;
 
 typedef struct {
     HIGH_SCORE_LIST lists[HIGH_SCORE_LIST_COUNT];
-    HIGH_SCORE_FILE files[HIGH_SCORE_LIST_COUNT];
+    HIGH_SCORE_FILE_STATE file_states[HIGH_SCORE_LIST_COUNT];
 } HIGH_SCORES;
 
 // Inserts entry before equal scores and returns its place, or
@@ -55,6 +55,5 @@ int32_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
 RESULT Saves_LoadHighScores(
     VFS *original_files, VFS *user_files, HIGH_SCORES *out);
 
-// Writes the unsaved lists to user_files atomically, marking them saved even
-// on failure.
-RESULT Saves_SaveHighScores(VFS *user_files, HIGH_SCORES *high_scores);
+// Writes the unsaved lists to user_files atomically.
+RESULT Saves_SaveHighScores(VFS *user_files, const HIGH_SCORES *high_scores);
