@@ -561,19 +561,13 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             break;
         case END_RESULT_LINES:
             M_Load(op->value);
-            Video_CopyRect(1, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0, 0);
+            Video_CopyRect(1, 0, 0, 640, 400, 0, 0, 0);
             Video_AccessPage(0);
             break;
         case END_PICTURE:
             Video_CopyRect(
-                1,
-                (GFX_RECT) {
-                    (op->value % 2) * 320,
-                    (op->value / 2) * 200,
-                    320,
-                    200,
-                },
-                0, 160, 100);
+                1, (op->value % 2) * 320, (op->value / 2) * 200, 320, 200, 0,
+                160, 100);
             Video_AccessPage(0);
             break;
         case END_TONE:
@@ -644,7 +638,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             m_Ending.waiting = true;
             return false;
         case END_REGISTER:
-            Video_CopyRect(1, (GFX_RECT) { 0, 0, 640, 400 }, 0, 0, 0);
+            Video_CopyRect(1, 0, 0, 640, 400, 0, 0, 0);
             Video_AccessPage(0);
             Colors_SetTone(50);
             Colors_SetColor(3, 7, 15, 7);

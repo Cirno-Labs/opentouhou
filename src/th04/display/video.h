@@ -6,7 +6,8 @@
 #define VIDEO_WIDTH 640
 #define VIDEO_HEIGHT 400
 #define VIDEO_VISIBLE_SIZE (VIDEO_WIDTH * VIDEO_HEIGHT)
-#define VIDEO_PAGE_SIZE (32768 * 8)
+#define VIDEO_PLANE_SIZE 32768
+#define VIDEO_PAGE_SIZE (VIDEO_PLANE_SIZE * 8)
 
 typedef struct {
     const uint8_t *pages[2];

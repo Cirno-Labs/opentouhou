@@ -544,7 +544,7 @@ static bool M_ResumeEntrance(
         case KONNGARA_ENTRANCE_FADE_IN:
             if (m_Konngara.animation_frame >= 16) {
                 Video_CopyRect(
-                    g_Video->drawing_page, (GFX_RECT) { 0, 0, 640, 400 },
+                    g_Video->drawing_page, 0, 0, 640, 400,
                     1 - g_Video->drawing_page, 0, 0);
                 m_Konngara.entrance_active = false;
                 Colors_SetStage(&m_Konngara.stage_palette);

@@ -83,7 +83,7 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
             m_Lines[line].left, m_Lines[line].top, 0, (int16_t)(line * 32),
             width, 16);
     }
-    Video_CopyRect(0, (GFX_RECT) { 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT }, 1, 0, 0);
+    Video_CopyRect(0, 0, 0, VIDEO_WIDTH, VIDEO_HEIGHT, 1, 0, 0);
     Sprite_PtnPut(assets->stage, ORB_FIRST_IMAGE, -1, 128, 250);
 }
 

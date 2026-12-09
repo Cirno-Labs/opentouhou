@@ -85,14 +85,17 @@ void Video_Mask(
     uint8_t color);
 
 // Copies between pages with the mapping and clipping of Video_Blit. Overlap
-// behaves as if all source pixels were read before any writes.
+// behaves as if all source pixels were read before any writes. Unlike
+// th02's to th04's, it takes a destination page, as th01 copies into either
+// page while drawing to the other.
 void Video_CopyRect(
-    uint8_t source_page, GFX_RECT source, uint8_t destination_page, int32_t x,
-    int32_t y);
+    uint8_t source_page, int16_t source_left, int16_t source_top, int16_t width,
+    int16_t height, uint8_t destination_page, int16_t left, int16_t top);
 
 // Restores page 1 to page 0, with the edges widened to multiples of 16.
 // Selects drawing page 0, even for an empty rectangle.
-void Video_RestoreRect16(GFX_RECT rectangle);
+void Video_RestoreRect16(
+    int16_t left, int16_t top, int16_t width, int16_t height);
 
 // Doubles a rectangle from page 1 onto page 0, with index 0 transparent.
 // Rounds lefts down to 8 and width down to 16; both must fit their pages.

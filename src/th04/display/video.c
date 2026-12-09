@@ -102,7 +102,7 @@ void Video_WritePixel(
 uint8_t Video_ReadPlaneByte(
     const uint8_t page, const uint8_t plane, const uint16_t offset)
 {
-    ASSERT(plane < 4 && offset < 32768);
+    ASSERT(plane < 4 && offset < VIDEO_PLANE_SIZE);
     const uint8_t *const pixels = m_Pages[page & 1] + (size_t)offset * 8;
     uint8_t bits = 0;
     for (size_t bit = 0; bit < 8; bit++) {
@@ -116,7 +116,7 @@ uint8_t Video_ReadPlaneByte(
 void Video_WritePlaneByte(
     const uint8_t plane, const uint16_t offset, const uint8_t bits)
 {
-    ASSERT(plane < 4 && offset < 32768);
+    ASSERT(plane < 4 && offset < VIDEO_PLANE_SIZE);
     const uint8_t mask = (uint8_t)(1u << plane);
     for (size_t bit = 0; bit < 8; bit++) {
         Video_WritePixel(
