@@ -44,20 +44,20 @@ RESULT Bonus_LoadStageAssets(
 
 // Caches stage labels and fullwidth numerals from font.
 RESULT Bonus_LoadFont(
-    const TEXT_FONT *font, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, FONTS_TEXT *out);
 RESULT Bonus_ValidateStageAssets(
-    const BONUS_STAGE_ASSETS *assets, const DRAW_TEXT_FONT *font);
+    const BONUS_STAGE_ASSETS *assets, const FONTS_TEXT *font);
 
 // Starts the bonus for ordinary stage 1..20, not a multiple of five.
 // Keep the bindings and resources stable until done.
 bool Bonus_BeginStage(
-    const BONUS_STAGE_ASSETS *stage, const DRAW_TEXT_FONT *font,
+    const BONUS_STAGE_ASSETS *stage, const FONTS_TEXT *font,
     int16_t stage_number, const INPUT_SAMPLE *raw);
 
 // Resumes the bonus screen; returns true when the player confirms.
 // Confirmation ends on key release, not press.
 bool Bonus_Resume(
-    const BONUS_STAGE_ASSETS *stage, const DRAW_TEXT_FONT *font,
+    const BONUS_STAGE_ASSETS *stage, const FONTS_TEXT *font,
     const INPUT_SAMPLE *raw);
 
 // Loads CLEAR3.GRP and NUMB.PTN into the caller's grouped allocator.

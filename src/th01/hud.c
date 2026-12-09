@@ -26,7 +26,7 @@ typedef struct {
     bool force_numbers;
     const GRF *mask;
     const PTN *sprites;
-    const DRAW_TEXT_FONT *font;
+    const FONTS_TEXT *font;
 } HUD;
 
 static HUD m_Hud;
@@ -169,29 +169,29 @@ static void M_Resource(
 
 RESULT Hud_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
-    DRAW_TEXT_FONT *const out)
+    FONTS_TEXT *const out)
 {
     return FontAssets_LoadText(font, m_HudCodePoints, allocator, out);
 }
 
 RESULT Hud_ValidateAssets(
     const GRF *const mask, const PTN *const sprites,
-    const DRAW_TEXT_FONT *const font)
+    const FONTS_TEXT *const font)
 {
     if (mask->coverage == nullptr || sprites->count < 1
         || sprites->pixels == nullptr) {
         return FAIL("HUD requires a mask and stage icons");
     }
     for (uint32_t cp = 0xff10; cp <= 0xff19; cp++) {
-        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(font, cp);
+        const TEXT_GLYPH *const glyph = FontAssets_FindGlyph(font, cp);
         if (glyph == nullptr || glyph->width != 16) {
             return FAIL("HUD requires fullwidth numerals");
         }
     }
     for (const char *p = m_HudCodePoints; *p != '\0' && (uint8_t)*p < 128;
          p++) {
-        const DRAW_TEXT_GLYPH *const glyph =
-            Draw_FindGlyph(font, (uint32_t)(uint8_t)*p);
+        const TEXT_GLYPH *const glyph =
+            FontAssets_FindGlyph(font, (uint32_t)(uint8_t)*p);
         if (glyph == nullptr || glyph->width != 8) {
             return FAIL("HUD requires ASCII glyphs");
         }
@@ -213,7 +213,7 @@ void Hud_Init(const ALLOCATOR *const allocator)
 
 void Hud_Load(
     const GRF *const mask, const PTN *const sprites,
-    const DRAW_TEXT_FONT *const font)
+    const FONTS_TEXT *const font)
 {
     m_Hud.mask = mask;
     m_Hud.sprites = sprites;
@@ -424,12 +424,12 @@ void Hud_Redraw(
 
 void Hud_PutMessage(const char *const text)
 {
-    const DRAW_TEXT_GLYPH *glyphs[5];
+    const TEXT_GLYPH *glyphs[5];
     int32_t count = 0;
     for (; text[count] != '\0'; count++) {
         ASSERT(count < 5);
         glyphs[count] =
-            Draw_FindGlyph(m_Hud.font, (uint32_t)(uint8_t)text[count]);
+            FontAssets_FindGlyph(m_Hud.font, (uint32_t)(uint8_t)text[count]);
         ASSERT(glyphs[count] != nullptr);
     }
     Text_PutLine16(glyphs, count, TEXT_RED, TEXT_BLACK);

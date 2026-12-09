@@ -403,12 +403,12 @@ TEST(card_completion_sets_hit_after_lethal_test_and_suppresses_orb_put)
         memset(state.sprites.pixels + image * 1024, 3, 1024);
     }
     M_Begin(&state);
-    DRAW_TEXT_GLYPH digits[10] = {};
+    TEXT_GLYPH digits[10] = {};
     for (int32_t i = 0; i < 10; i++) {
         digits[i].code_point = (uint32_t)('0' + i);
         digits[i].width = 8;
     }
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     CHECK(IS_OK(FontAssets_LoadGlyphs(
         digits, 10, Arena_Allocator(&state.arena), &font)));
     Hud_Init(Arena_Allocator(&state.arena));

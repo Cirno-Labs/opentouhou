@@ -59,8 +59,8 @@ static int16_t M_SecondLeft(const ITEM *const item)
 }
 
 static void M_Text(
-    const DRAW_TEXT_FONT *const font, const char *const text,
-    const int16_t left, const int16_t top)
+    const FONTS_TEXT *const font, const char *const text, const int16_t left,
+    const int16_t top)
 {
     Draw_Text(font, text, left, top, 7, &m_Style);
 }
@@ -95,8 +95,8 @@ static void M_Collect(ITEM *const item, const bool bomb)
 }
 
 static void M_Popup(
-    ITEM *const item, const PTN *const sprites,
-    const DRAW_TEXT_FONT *const font, const bool bomb)
+    ITEM *const item, const PTN *const sprites, const FONTS_TEXT *const font,
+    const bool bomb)
 {
     const int16_t left = bomb //
         ? item->left
@@ -137,8 +137,8 @@ static void M_Popup(
 }
 
 static void M_Update(
-    ITEM *const item, const PTN *const sprites,
-    const DRAW_TEXT_FONT *const font, const bool bomb)
+    ITEM *const item, const PTN *const sprites, const FONTS_TEXT *const font,
+    const bool bomb)
 {
     if (item->flag == ITEM_FREE) {
         return;
@@ -190,25 +190,26 @@ void ItemPool_Init(void)
 
 RESULT ItemPool_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
-    DRAW_TEXT_FONT *const out)
+    FONTS_TEXT *const out)
 {
     return FontAssets_LoadText(font, m_CodePoints, allocator, out);
 }
 
 RESULT ItemPool_ValidateAssets(
-    const PTN *const sprites, const DRAW_TEXT_FONT *const font)
+    const PTN *const sprites, const FONTS_TEXT *const font)
 {
     FAIL_IF(
         sprites == nullptr || sprites->pixels == nullptr || sprites->count < 34,
         "Missing item sprites");
     FAIL_IF(font == nullptr, "Missing item popup font");
     for (const char *c = m_CodePoints; *c != '\0' && (uint8_t)*c < 128; c++) {
-        const DRAW_TEXT_GLYPH *const glyph = Draw_FindGlyph(font, (uint32_t)*c);
+        const TEXT_GLYPH *const glyph =
+            FontAssets_FindGlyph(font, (uint32_t)*c);
         FAIL_IF(
             glyph == nullptr || glyph->width != 8, "Missing item popup glyph");
     }
-    const DRAW_TEXT_GLYPH *const one = Draw_FindGlyph(font, 0xff11);
-    const DRAW_TEXT_GLYPH *const ten_thousand = Draw_FindGlyph(font, 0x842c);
+    const TEXT_GLYPH *const one = FontAssets_FindGlyph(font, 0xff11);
+    const TEXT_GLYPH *const ten_thousand = FontAssets_FindGlyph(font, 0x842c);
     FAIL_IF(
         one == nullptr || one->width != 16 || ten_thousand == nullptr
             || ten_thousand->width != 16,
@@ -259,7 +260,7 @@ void ItemPool_Render(const PTN *const sprites)
 }
 
 void ItemPool_UpdateAndRender(
-    const PTN *const sprites, const DRAW_TEXT_FONT *const font)
+    const PTN *const sprites, const FONTS_TEXT *const font)
 {
     for (int32_t i = 0; i < ITEMS_BOMB_COUNT; i++) {
         M_Update(&m_Items.bombs[i], sprites, font, true);

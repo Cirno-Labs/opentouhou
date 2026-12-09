@@ -50,12 +50,12 @@ void Text_FillAttributes(
 // Centers up to five glyphs at y=80 and fills rows 0..335 with background.
 // An empty line only clears.
 void Text_PutLine16(
-    const DRAW_TEXT_GLYPH *const *glyphs, int32_t count, uint16_t foreground,
+    const TEXT_GLYPH *const *glyphs, int32_t count, uint16_t foreground,
     uint16_t background);
 
 // Fills the layer with black and shows graphics through a fullwidth glyph
 // at (192,80).
-void Text_PutKanji16Reverse(const DRAW_TEXT_GLYPH *glyph);
+void Text_PutKanji16Reverse(const TEXT_GLYPH *glyph);
 
 // Reads transparent zero or digital colors 1..8.
 void Text_Scanout(uint8_t *pixels, size_t stride);

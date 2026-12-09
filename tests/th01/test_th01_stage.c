@@ -24,7 +24,7 @@
 typedef struct {
     ARENA arena;
     PTN sprites;
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     STAGE_DATA_STAGE layouts[5];
 } CASE;
 
@@ -67,7 +67,7 @@ static void M_Init(CASE *const state, const uint8_t hp)
         (STAGE_DATA_CELL) { .card = true, .card_extra_hp = hp };
     StageObjects_Prepare(Arena_Allocator(&state->arena));
     M_Reload(state);
-    DRAW_TEXT_GLYPH digits[10] = {};
+    TEXT_GLYPH digits[10] = {};
     for (int32_t i = 0; i < 10; i++) {
         digits[i].code_point = (uint32_t)('0' + i);
         digits[i].width = 8;

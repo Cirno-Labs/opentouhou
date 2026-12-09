@@ -19,7 +19,7 @@ typedef struct {
     PTN miko;
     PTN stage;
     GRF mask;
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     int32_t spot;
 } TH01_TEST_BOSS;
 

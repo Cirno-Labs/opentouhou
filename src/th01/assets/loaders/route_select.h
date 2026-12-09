@@ -9,7 +9,7 @@
 #include "th01/display/draw.h"
 
 typedef struct {
-    const DRAW_TEXT_FONT *font;
+    const FONTS_TEXT *font;
     const PTN *stage;
     const STAGE_GROUP *makai;
     const STAGE_GROUP *jigoku;
@@ -17,5 +17,5 @@ typedef struct {
 
 // Caches the five route labels from font into allocator.
 RESULT RouteSelectAssets_LoadFont(
-    const TEXT_FONT *font, const ALLOCATOR *allocator, DRAW_TEXT_FONT *out);
+    const TEXT_FONT *font, const ALLOCATOR *allocator, FONTS_TEXT *out);
 RESULT RouteSelectAssets_Validate(const ROUTE_SELECT_ASSETS *assets);

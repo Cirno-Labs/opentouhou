@@ -23,7 +23,7 @@ typedef struct {
     ARENA arena;
     PTN miko;
     PTN stage;
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
 } CASE;
 
 static void M_Init(CASE *const state, const int16_t left, const int16_t bombs)

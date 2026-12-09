@@ -182,12 +182,12 @@ static void M_BossSetup(const uint64_t host_tick)
 
 static void M_Line(const char *const text)
 {
-    const DRAW_TEXT_GLYPH *glyphs[5];
+    const TEXT_GLYPH *glyphs[5];
     int32_t count = 0;
     for (; text[count] != '\0'; count++) {
         ASSERT(count < 5);
         glyphs[count] =
-            Draw_FindGlyph(&m_Assets->menu_font, (uint8_t)text[count]);
+            FontAssets_FindGlyph(&m_Assets->menu_font, (uint8_t)text[count]);
     }
     Text_PutLine16(glyphs, count, TEXT_RED, TEXT_BLACK);
     Text_FillAttributes(0, 21, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLACK);
@@ -198,7 +198,7 @@ static void M_TitleChar(void)
     const uint32_t chars[] = { 0x6771, 0x65b9, 0x2605, 0x9748, 0x7570, 0x4f1d };
     Audio_PlayEffect(AUDIO_EFFECT_TITLE_TEXT);
     Text_PutKanji16Reverse(
-        Draw_FindGlyph(&m_Assets->menu_font, chars[m_TitleFrame]));
+        FontAssets_FindGlyph(&m_Assets->menu_font, chars[m_TitleFrame]));
 }
 
 static void M_StageBackground(void)
@@ -344,9 +344,9 @@ static GAMEPLAY_STAGE_START M_StepStageStart(
         }
         {
             const uint32_t number = (uint32_t)(g_Session->stage_id + 1);
-            const DRAW_TEXT_GLYPH *glyphs[] = {
-                Draw_FindGlyph(&m_Assets->menu_font, '0' + number / 10),
-                Draw_FindGlyph(&m_Assets->menu_font, '0' + number % 10),
+            const TEXT_GLYPH *glyphs[] = {
+                FontAssets_FindGlyph(&m_Assets->menu_font, '0' + number / 10),
+                FontAssets_FindGlyph(&m_Assets->menu_font, '0' + number % 10),
             };
             Text_PutLine16(glyphs, 2, TEXT_RED, TEXT_BLACK);
         }

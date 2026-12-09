@@ -12,7 +12,7 @@
 
 typedef struct {
     PI_IMAGE gameover;
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
 } NAME_ENTRY_ASSETS;
 
 // Loads GAME_O.GRP and the static glyphs and those of the names and routes

@@ -6,7 +6,7 @@
 #include "th01/display/draw.h"
 
 typedef struct {
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
 } OPTIONS_ASSETS;
 
 // Caches the glyphs of both pages from font into allocator.

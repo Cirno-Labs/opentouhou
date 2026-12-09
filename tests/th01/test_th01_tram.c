@@ -87,13 +87,13 @@ TEST(halfwidth_dots_expand_into_exact_sixteen_pixel_blocks)
 {
     ARENA arena;
     M_Init(&arena);
-    const DRAW_TEXT_GLYPH glyph = {
+    const TEXT_GLYPH glyph = {
         .code_point = 'A',
         .rows = { 0x8100, 0x4200 },
         .width = 8,
     };
-    const DRAW_TEXT_GLYPH before = glyph;
-    const DRAW_TEXT_GLYPH *const line[] = { &glyph };
+    const TEXT_GLYPH before = glyph;
+    const TEXT_GLYPH *const line[] = { &glyph };
     Text_PutLine16(line, 1, TEXT_RED, TEXT_TRANSPARENT);
     CHECK_EQ_INT(M_Count(3), 4 * 16 * 16);
     for (int32_t y = 80; y < 96; y++) {
@@ -116,12 +116,12 @@ TEST(fullwidth_composition_replaces_foreground_and_background)
     ARENA arena;
     M_Init(&arena);
     Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_BLUE);
-    const DRAW_TEXT_GLYPH glyph = {
+    const TEXT_GLYPH glyph = {
         .code_point = 0x6771,
         .rows = { 0x8001 },
         .width = 16,
     };
-    const DRAW_TEXT_GLYPH *const line[] = { &glyph };
+    const TEXT_GLYPH *const line[] = { &glyph };
     Text_PutLine16(line, 1, TEXT_TRANSPARENT, TEXT_BLACK);
     CHECK_EQ_INT(M_Pixel(192, 80), 0);
     CHECK_EQ_INT(M_Pixel(207, 95), 0);
@@ -141,12 +141,12 @@ TEST(five_letters_fill_the_source_stage_band_only)
     ARENA arena;
     M_Init(&arena);
     Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_GREEN);
-    const DRAW_TEXT_GLYPH glyph = {
+    const TEXT_GLYPH glyph = {
         .code_point = 'S',
         .rows = { 0x8000 },
         .width = 8,
     };
-    const DRAW_TEXT_GLYPH *const letters[] = {
+    const TEXT_GLYPH *const letters[] = {
         &glyph, &glyph, &glyph, &glyph, &glyph,
     };
     Text_PutLine16(letters, 5, TEXT_RED, TEXT_TRANSPARENT);
@@ -171,12 +171,12 @@ TEST(two_digits_and_up_are_centered_without_clearing_lower_rows)
     ARENA arena;
     M_Init(&arena);
     Text_FillAttributes(0, 21, TEXT_COLUMNS - 1, TEXT_ROWS - 1, TEXT_WHITE);
-    const DRAW_TEXT_GLYPH glyph = {
+    const TEXT_GLYPH glyph = {
         .code_point = '0',
         .rows = { 0x8100 },
         .width = 8,
     };
-    const DRAW_TEXT_GLYPH *const digits[] = { &glyph, &glyph };
+    const TEXT_GLYPH *const digits[] = { &glyph, &glyph };
     Text_PutLine16(digits, 2, TEXT_RED, TEXT_TRANSPARENT);
     CHECK_EQ_INT(M_Pixel(191, 80), 0);
     CHECK_EQ_INT(M_Pixel(192, 80), 3);
@@ -192,7 +192,7 @@ TEST(reverse_kanji_covers_screen_except_centered_glyph_holes)
 {
     ARENA arena;
     M_Init(&arena);
-    const DRAW_TEXT_GLYPH glyph = {
+    const TEXT_GLYPH glyph = {
         .code_point = 0x6771,
         .rows = { 0x8001, 0x0180 },
         .width = 16,
@@ -223,7 +223,7 @@ TEST(overlay_drawing_leaves_graphics_pages_selectors_and_dac_unchanged)
     Video_SetDac(2, 5, 6, 7);
     const VIDEO saved = *g_Video;
     const size_t used = arena.used;
-    const DRAW_TEXT_GLYPH glyph = {
+    const TEXT_GLYPH glyph = {
         .code_point = 0x6771,
         .rows = { 0xffff },
         .width = 16,

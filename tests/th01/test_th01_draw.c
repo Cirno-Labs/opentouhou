@@ -148,10 +148,10 @@ static FONT_ROM *M_TestRom(void)
         m_BdfFull, sizeof(m_BdfFull) - 1, m_BdfHalf, sizeof(m_BdfHalf) - 1);
 }
 
-static void M_CheckInked(const DRAW_TEXT_FONT *const font)
+static void M_CheckInked(const FONTS_TEXT *const font)
 {
     for (int32_t i = 0; i < font->count; i++) {
-        const DRAW_TEXT_GLYPH *const glyph = &font->glyphs[i];
+        const TEXT_GLYPH *const glyph = &font->glyphs[i];
         uint16_t ink = 0;
         for (int32_t y = 0; y < 16; y++) {
             ink |= glyph->rows[y];
@@ -171,9 +171,9 @@ static void M_Setup(ARENA *const arena)
     Th01Test_Fill(3);
 }
 
-static DRAW_TEXT_FONT M_Font(const ALLOCATOR *const allocator)
+static FONTS_TEXT M_Font(const ALLOCATOR *const allocator)
 {
-    const DRAW_TEXT_GLYPH glyphs[] = {
+    const TEXT_GLYPH glyphs[] = {
         { .code_point = 0x3042, .rows = { 0x8001, 0x0550 }, .width = 16 },
         { .code_point = 'A', .rows = { 0x4500, 0x8100 }, .width = 8 },
         { .code_point = 0x20, .width = 8 },
@@ -181,7 +181,7 @@ static DRAW_TEXT_FONT M_Font(const ALLOCATOR *const allocator)
         { .code_point = 0xff71, .rows = { 0x8100, 0x1800 }, .width = 8 },
         { .code_point = 0x3000, .width = 16 },
     };
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     CHECK(IS_OK(
         FontAssets_LoadGlyphs(glyphs, ARRAY_SIZE(glyphs), allocator, &font)));
     return font;
@@ -201,8 +201,7 @@ static void M_Row(
 // Returns the width that Draw_Text underlines for text, leaving video
 // unchanged.
 static int32_t M_Measure(
-    const DRAW_TEXT_FONT *const font, const char *const text,
-    const int32_t spacing)
+    const FONTS_TEXT *const font, const char *const text, const int32_t spacing)
 {
     uint8_t *const saved = Mem_Alloc(VIDEO_PAGE_SIZE);
     memcpy(saved, g_Video->pages[0], VIDEO_PAGE_SIZE);
@@ -222,20 +221,20 @@ TEST(bitmap_loading_sorts_copies_and_preserves_caller_storage)
 {
     ARENA arena;
     Arena_Create(&arena, "glyphs", 4096);
-    DRAW_TEXT_GLYPH glyphs[] = {
+    TEXT_GLYPH glyphs[] = {
         { .code_point = 0x3042, .rows = { 0x8001 }, .width = 16 },
         { .code_point = 'A', .rows = { 0x8100 }, .width = 8 },
     };
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     CHECK(IS_OK(
         FontAssets_LoadGlyphs(glyphs, 2, Arena_Allocator(&arena), &font)));
     CHECK_EQ_INT(font.count, 2);
     CHECK_EQ_INT(font.glyphs[0].code_point, 'A');
     CHECK_EQ_INT(glyphs[0].code_point, 0x3042);
     glyphs[1].rows[0] = 0;
-    CHECK_EQ_INT(Draw_FindGlyph(&font, 'A')->rows[0], 0x8100);
-    CHECK_EQ_INT(Draw_FindGlyph(&font, 0x3042)->width, 16);
-    CHECK(Draw_FindGlyph(&font, 'B') == nullptr);
+    CHECK_EQ_INT(FontAssets_FindGlyph(&font, 'A')->rows[0], 0x8100);
+    CHECK_EQ_INT(FontAssets_FindGlyph(&font, 0x3042)->width, 16);
+    CHECK(FontAssets_FindGlyph(&font, 'B') == nullptr);
     CHECK((const uint8_t *)font.glyphs >= arena.base);
     CHECK(
         (const uint8_t *)(font.glyphs + font.count) <= arena.base + arena.used);
@@ -246,8 +245,8 @@ TEST(invalid_bitmap_records_leave_no_caller_allocations)
 {
     ARENA arena;
     Arena_Create(&arena, "invalid glyphs", 4096);
-    DRAW_TEXT_FONT font;
-    DRAW_TEXT_GLYPH glyphs[2] = {
+    FONTS_TEXT font;
+    TEXT_GLYPH glyphs[2] = {
         { .code_point = 'A', .width = 8 },
         { .code_point = 'A', .width = 8 },
     };
@@ -288,7 +287,7 @@ TEST(measurement_uses_source_cells_and_excludes_the_final_gap)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     for (int32_t spacing = 0; spacing <= 7; spacing++) {
         CHECK_EQ_INT(M_Measure(&font, "AあＡｱ　", spacing), 64 + 4 * spacing);
         CHECK_EQ_INT(M_Measure(&font, "", spacing), 0);
@@ -301,7 +300,7 @@ TEST(controls_map_to_halfwidth_space_and_unknown_scalars_keep_their_cells)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = {};
     CHECK_EQ_INT(
         M_Measure(
@@ -310,7 +309,8 @@ TEST(controls_map_to_halfwidth_space_and_unknown_scalars_keep_their_cells)
             "B東",
             0),
         64);
-    CHECK(Draw_FindGlyph(&font, '\n') == Draw_FindGlyph(&font, ' '));
+    CHECK(
+        FontAssets_FindGlyph(&font, '\n') == FontAssets_FindGlyph(&font, ' '));
     Draw_Text(&font, "\nB東", 10, 10, 10, &style);
     for (int32_t y = 10; y < 26; y++) {
         for (int32_t x = 10; x < 42; x++) {
@@ -324,7 +324,7 @@ TEST(weights_clip_left_overflow_and_preserve_source_holes)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const uint16_t masks[] = { 0x4500, 0xcf00, 0xcb00, 0xdf00 };
     const uint16_t second[] = { 0x8100, 0x8300, 0x8300, 0x8700 };
     for (int32_t weight = DRAW_TEXT_NORMAL; weight <= DRAW_TEXT_BLACK;
@@ -343,7 +343,7 @@ TEST(reverse_follows_weight_and_uses_the_full_or_half_cell_mask)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_BOLD, .reverse = true };
     Draw_Text(&font, "Aあ", 10, 10, 26, &style);
     M_Row(0, 10, 10, 8, 0x3400, 10, 3);
@@ -356,7 +356,7 @@ TEST(fullwidth_and_halfwidth_glyphs_advance_with_spacing)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = { .spacing = 3 };
     Draw_Text(&font, "AあｱＡ", 10, 10, 5, &style);
     M_Row(0, 10, 10, 8, 0x4500, 5, 3);
@@ -373,7 +373,7 @@ TEST(background_and_underline_cover_the_measured_extent_only)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = {
         .spacing = 2,
         .clear_background = true,
@@ -402,7 +402,7 @@ TEST(underline_without_background_keeps_the_gap_and_uncovered_pixels)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = { .underline = true };
     Draw_Text(&font, "A", 10, 10, 5, &style);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 26), 3);
@@ -416,7 +416,7 @@ TEST(edge_clipping_is_safe_and_right_edge_requires_a_complete_cell)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = {};
     Draw_Text(&font, "A", -7, -1, 10, &style);
     CHECK_EQ_INT(Th01Test_Pixel(0, 0, 0), 10);
@@ -447,8 +447,8 @@ TEST(drawing_preserves_other_page_selectors_palette_and_cache)
     Video_SetDac(0, 3, 7, 10);
     GFX_COLOR palette[16];
     memcpy(palette, g_Video->palette, sizeof(palette));
-    const DRAW_TEXT_FONT font = M_Font(Arena_Allocator(&arena));
-    const DRAW_TEXT_GLYPH before = *Draw_FindGlyph(&font, 'A');
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
+    const TEXT_GLYPH before = *FontAssets_FindGlyph(&font, 'A');
     const size_t used = arena.used;
     const DRAW_TEXT_STYLE style = {};
     Draw_Text(&font, "A", 10, 10, 5, &style);
@@ -457,7 +457,8 @@ TEST(drawing_preserves_other_page_selectors_palette_and_cache)
     CHECK_EQ_INT(g_Video->drawing_page, 1);
     CHECK_EQ_INT(g_Video->visible_page, 0);
     CHECK(memcmp(palette, g_Video->palette, sizeof(palette)) == 0);
-    CHECK(memcmp(&before, Draw_FindGlyph(&font, 'A'), sizeof(before)) == 0);
+    CHECK(
+        memcmp(&before, FontAssets_FindGlyph(&font, 'A'), sizeof(before)) == 0);
     CHECK_EQ_INT(arena.used, used);
     Arena_Free(&arena);
 }
@@ -466,7 +467,7 @@ TEST(empty_text_is_a_noop_with_every_background_effect)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_FONT font = {};
+    const FONTS_TEXT font = {};
     const DRAW_TEXT_STYLE style = {
         .weight = DRAW_TEXT_BLACK,
         .spacing = 7,
@@ -487,15 +488,15 @@ TEST(rom_cache_is_unique_and_survives_the_rom)
     const TEXT_FONT text_font = { rom };
     ARENA arena;
     M_Setup(&arena);
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     CHECK(IS_OK(FontAssets_LoadText(
         &text_font, "AあＡｱ　 A\n", Arena_Allocator(&arena), &font)));
     FontRom_Free(rom);
     CHECK_EQ_INT(font.count, 6);
-    const DRAW_TEXT_GLYPH *const a = Draw_FindGlyph(&font, 'A');
-    const DRAW_TEXT_GLYPH *const hiragana = Draw_FindGlyph(&font, 0x3042);
-    const DRAW_TEXT_GLYPH *const latin = Draw_FindGlyph(&font, 0xff21);
-    const DRAW_TEXT_GLYPH *const katakana = Draw_FindGlyph(&font, 0xff71);
+    const TEXT_GLYPH *const a = FontAssets_FindGlyph(&font, 'A');
+    const TEXT_GLYPH *const hiragana = FontAssets_FindGlyph(&font, 0x3042);
+    const TEXT_GLYPH *const latin = FontAssets_FindGlyph(&font, 0xff21);
+    const TEXT_GLYPH *const katakana = FontAssets_FindGlyph(&font, 0xff71);
     CHECK_EQ_INT(a->width, 8);
     CHECK_EQ_INT(a->rows[1], 0x4500);
     CHECK_EQ_INT(hiragana->width, 16);
@@ -507,8 +508,8 @@ TEST(rom_cache_is_unique_and_survives_the_rom)
     CHECK_EQ_INT(katakana->width, 8);
     CHECK_EQ_INT(katakana->rows[15], 0x8100);
     for (int32_t y = 0; y < 16; y++) {
-        CHECK_EQ_INT(Draw_FindGlyph(&font, ' ')->rows[y], 0);
-        CHECK_EQ_INT(Draw_FindGlyph(&font, 0x3000)->rows[y], 0);
+        CHECK_EQ_INT(FontAssets_FindGlyph(&font, ' ')->rows[y], 0);
+        CHECK_EQ_INT(FontAssets_FindGlyph(&font, 0x3000)->rows[y], 0);
     }
     const size_t used = arena.used;
     const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_BOLD };
@@ -528,7 +529,7 @@ TEST(code_points_without_a_cell_are_cached_blank)
     const TEXT_FONT text_font = { rom };
     ARENA arena;
     Arena_Create(&arena, "blank glyphs", 4096);
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     CHECK(IS_OK(FontAssets_LoadText(
         &text_font, "ⅰé亜", Arena_Allocator(&arena), &font)));
     CHECK_EQ_INT(font.count, 3);
@@ -546,7 +547,7 @@ TEST(rom_load_validation_does_not_allocate_from_the_caller)
 {
     ARENA arena;
     Arena_Create(&arena, "failed font", 4096);
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     CHECK(!Result_Ignore(
         FontAssets_LoadText(nullptr, "A", Arena_Allocator(&arena), &font)));
     CHECK(font.glyphs == nullptr && font.count == 0);
@@ -569,12 +570,12 @@ TEST(utf8_scalars_include_two_and_four_byte_code_points)
 {
     ARENA arena;
     M_Setup(&arena);
-    const DRAW_TEXT_GLYPH glyphs[] = {
+    const TEXT_GLYPH glyphs[] = {
         { .code_point = 0xa3, .width = 16, .rows = { 0x8001 } },
         { .code_point = 0x1f600, .width = 16, .rows = { 0x4002 } },
         { .code_point = 0x10ffff, .width = 16, .rows = { 0x2004 } },
     };
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     CHECK(IS_OK(
         FontAssets_LoadGlyphs(glyphs, 3, Arena_Allocator(&arena), &font)));
     const DRAW_TEXT_STYLE style = {};
@@ -601,7 +602,7 @@ TEST(built_in_shinonome_inks_every_code_point_that_th01_draws)
     ARENA arena;
     Arena_Create(&arena, "drawn glyphs", 1024 * 1024);
     const ALLOCATOR *const allocator = Arena_Allocator(&arena);
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
     CHECK(IS_OK(Hud_LoadFont(&text_font, allocator, &font)));
     M_CheckInked(&font);
     CHECK(IS_OK(ItemPool_LoadFont(&text_font, allocator, &font)));

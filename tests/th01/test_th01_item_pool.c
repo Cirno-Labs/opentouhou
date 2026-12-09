@@ -21,7 +21,7 @@
 typedef struct {
     ARENA arena;
     PTN sprites;
-    DRAW_TEXT_FONT font;
+    FONTS_TEXT font;
 } CASE;
 
 static void M_Init(CASE *const c)
@@ -33,15 +33,15 @@ static void M_Init(CASE *const c)
     c->sprites =
         (PTN) { .count = 34, .pixels = Arena_Alloc(&c->arena, 34 * 1024) };
     memset(c->sprites.pixels, 5, 34 * 1024);
-    DRAW_TEXT_GLYPH glyphs[97] = {};
+    TEXT_GLYPH glyphs[97] = {};
     for (int32_t i = 0; i < 95; i++) {
         glyphs[i] =
-            (DRAW_TEXT_GLYPH) { .code_point = (uint32_t)(i + 32), .width = 8 };
+            (TEXT_GLYPH) { .code_point = (uint32_t)(i + 32), .width = 8 };
         // Distinguish changing popup digits without depending on a ROM font.
         glyphs[i].rows[0] = (uint16_t)((i + 32) << 8);
     }
-    glyphs[95] = (DRAW_TEXT_GLYPH) { .code_point = 0xff11, .width = 16 };
-    glyphs[96] = (DRAW_TEXT_GLYPH) { .code_point = 0x842c, .width = 16 };
+    glyphs[95] = (TEXT_GLYPH) { .code_point = 0xff11, .width = 16 };
+    glyphs[96] = (TEXT_GLYPH) { .code_point = 0x842c, .width = 16 };
     CHECK(Result_Ignore(FontAssets_LoadGlyphs(
         glyphs, 97, Arena_Allocator(&c->arena), &c->font)));
     CHECK(Result_Ignore(ItemPool_ValidateAssets(&c->sprites, &c->font)));
