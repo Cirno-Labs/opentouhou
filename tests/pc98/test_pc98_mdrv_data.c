@@ -75,11 +75,11 @@ static DATA_BUILDER M_Effects(void)
 }
 
 static RESULT M_LoadMusic(
-    const DATA_BUILDER *const data, ARENA *const arena, MDRV_MUSIC *const out)
+    const DATA_BUILDER *const data, ARENA *const arena, MDRV_SONG *const out)
 {
     READER reader;
     Reader_OpenBuffer(&reader, data->bytes, data->size, nullptr);
-    return MdrvData_LoadMusic(&reader, Arena_Allocator(arena), out);
+    return MdrvData_LoadSong(&reader, Arena_Allocator(arena), out);
 }
 
 static RESULT M_LoadEffects(
@@ -92,7 +92,7 @@ static RESULT M_LoadEffects(
 
 static void M_BadMusic(const DATA_BUILDER *const data, ARENA *const arena)
 {
-    MDRV_MUSIC music;
+    MDRV_SONG music;
     memset(&music, 0x55, sizeof(music));
     CHECK(!Result_Ignore(M_LoadMusic(data, arena, &music)));
     CHECK(music.bytes == nullptr);
@@ -120,7 +120,7 @@ TEST(loads_music_metadata_tracks_and_banks_without_decoding_commands)
     const DATA_BUILDER data = M_Music();
     ARENA arena;
     Arena_Create(&arena, "music", 65536);
-    MDRV_MUSIC music;
+    MDRV_SONG music;
     CHECK(Result_Log(M_LoadMusic(&data, &arena, &music), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(music.track_count, 6);
     CHECK_EQ_INT(music.flags, 0x80);
@@ -164,7 +164,7 @@ TEST(loads_absent_empty_and_independent_optional_text_fields)
         if ((flags & 2) != 0) {
             data.bytes[pos++] = '$';
         }
-        MDRV_MUSIC music;
+        MDRV_SONG music;
         CHECK(Result_Log(M_LoadMusic(&data, &arena, &music), LOG_LEVEL_ERROR));
         CHECK_EQ_INT(music.commands_offset, pos);
         CHECK((music.pcm_name != nullptr) == ((flags & 4) != 0));
@@ -186,7 +186,7 @@ TEST(rejects_truncated_music_except_whole_optional_envelopes)
     Arena_Create(&arena, "music truncation", 65536);
     for (data.size = 0; data.size < size; data.size++) {
         if (data.size == 96 || data.size == 102) {
-            MDRV_MUSIC music;
+            MDRV_SONG music;
             CHECK(Result_Ignore(M_LoadMusic(&data, &arena, &music)));
             CHECK_EQ_INT(music.ssg_count, (data.size - 96) / 6);
             Arena_Reset(&arena);
@@ -357,7 +357,7 @@ TEST(loads_empty_directories_and_empty_banks)
     data.bytes[1] = 3;
     M_Word(&data, 6, 12);
     M_Word(&data, 8, 12);
-    MDRV_MUSIC music;
+    MDRV_SONG music;
     CHECK(Result_Log(M_LoadMusic(&data, &arena, &music), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(music.track_count, 0);
     CHECK_EQ_INT(music.fm_count, 0);
@@ -386,7 +386,7 @@ TEST(loads_the_maximum_music_track_count)
     M_Word(&data, 1028, 1033);
     ARENA arena;
     Arena_Create(&arena, "track limit", 65536);
-    MDRV_MUSIC music;
+    MDRV_SONG music;
     CHECK(Result_Log(M_LoadMusic(&data, &arena, &music), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(music.tracks[254].offset, 1032);
     Arena_Free(&arena);
@@ -407,9 +407,9 @@ TEST(loads_a_full_segment_with_a_long_cp932_title)
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     ARENA arena;
     Arena_Create(&arena, "full segment", 512 * 1024);
-    MDRV_MUSIC music;
+    MDRV_SONG music;
     CHECK(Result_Log(
-        MdrvData_LoadMusic(&reader, Arena_Allocator(&arena), &music),
+        MdrvData_LoadSong(&reader, Arena_Allocator(&arena), &music),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(music.size, size);
     CHECK_EQ_INT(music.commands_offset, 65530);
@@ -474,9 +474,9 @@ TEST(offsets_are_relative_to_entry_position_and_slice_origin)
     Reader_Skip(&parent, 3);
     READER slice = Reader_Slice(&parent, 4 + music_data.size);
     Reader_Skip(&slice, 4);
-    MDRV_MUSIC music;
+    MDRV_SONG music;
     CHECK(Result_Log(
-        MdrvData_LoadMusic(&slice, Arena_Allocator(&arena), &music),
+        MdrvData_LoadSong(&slice, Arena_Allocator(&arena), &music),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(Reader_Remaining(&slice), 0);
     CHECK_EQ_INT(music.tracks[0].offset, 56);
@@ -499,9 +499,9 @@ TEST(owns_data_after_owned_reader_and_source_storage_are_released)
     Reader_OpenOwnedBuffer(
         &reader, Mem_Dup(data.bytes, data.size), data.size, &g_HeapAllocator,
         nullptr);
-    MDRV_MUSIC music;
+    MDRV_SONG music;
     CHECK(Result_Log(
-        MdrvData_LoadMusic(&reader, Arena_Allocator(&arena), &music),
+        MdrvData_LoadSong(&reader, Arena_Allocator(&arena), &music),
         LOG_LEVEL_ERROR));
     Reader_Close(&reader);
     memset(data.bytes, 0, sizeof(data.bytes));
@@ -543,10 +543,10 @@ TEST(file_slices_load_both_formats_and_keep_offsets_record_relative)
     READER slice = Reader_Slice(&file, music_data.size);
     ARENA arena;
     Arena_Create(&arena, "file data", 65536);
-    MDRV_MUSIC music;
+    MDRV_SONG music;
     MDRV_EFFECTS effects;
     CHECK(Result_Log(
-        MdrvData_LoadMusic(&slice, Arena_Allocator(&arena), &music),
+        MdrvData_LoadSong(&slice, Arena_Allocator(&arena), &music),
         LOG_LEVEL_ERROR));
     CHECK(Result_Log(
         MdrvData_LoadEffects(&file, Arena_Allocator(&arena), &effects),
@@ -570,9 +570,9 @@ TEST(rejects_oversized_and_already_failed_readers_without_allocation)
         if (mode == 1) {
             Reader_Seek(&reader, 17);
         }
-        MDRV_MUSIC music;
+        MDRV_SONG music;
         CHECK(!Result_Ignore(
-            MdrvData_LoadMusic(&reader, Arena_Allocator(&arena), &music)));
+            MdrvData_LoadSong(&reader, Arena_Allocator(&arena), &music)));
         CHECK(music.bytes == nullptr);
         MDRV_EFFECTS effects;
         CHECK(!Result_Ignore(
@@ -603,9 +603,9 @@ TEST(late_file_errors_publish_nothing_and_do_not_use_the_asset_arena)
         CHECK(SDL_SaveFile(path, file_bytes, file_size - 1));
         Mem_Free(file_bytes);
         if (mode == 0) {
-            MDRV_MUSIC music;
+            MDRV_SONG music;
             CHECK(!Result_Ignore(
-                MdrvData_LoadMusic(&reader, Arena_Allocator(&arena), &music)));
+                MdrvData_LoadSong(&reader, Arena_Allocator(&arena), &music)));
             CHECK(music.bytes == nullptr);
         } else {
             MDRV_EFFECTS effects;

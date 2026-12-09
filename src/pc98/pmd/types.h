@@ -27,7 +27,7 @@ typedef struct {
 } MUSIC_PART;
 
 typedef struct {
-    const PMD_SONG *music;
+    const PMD_SONG *song;
     uint8_t *work;
     MUSIC_PART parts[MUSIC_PART_COUNT];
     uint64_t step;

@@ -11,7 +11,7 @@ static MUSIC_ID m_Song;
 const MUSIC *const g_Music = &m_Music;
 
 RESULT Audio_InitDriver(
-    const ALLOCATOR *allocator, const MDRV_MUSIC *songs, size_t song_count,
+    const ALLOCATOR *allocator, const MDRV_SONG *songs, size_t song_count,
     const MDRV_EFFECTS *effects)
 {
     Fake_Called("Audio_InitDriver");

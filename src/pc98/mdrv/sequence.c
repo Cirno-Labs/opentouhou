@@ -298,7 +298,7 @@ static void M_Command(
         break;
     case 0xfa:
         MDRV_FATAL_IF(
-            sequence->music == nullptr, "MDRV effect calls music pattern");
+            sequence->song == nullptr, "MDRV effect calls music pattern");
         MDRV_FATAL_IF(
             track->return_position != MDRV_NO_POSITION,
             "Nested MDRV user track");
@@ -318,7 +318,7 @@ static void M_Command(
             track->return_position = MDRV_NO_POSITION;
             break;
         }
-        if (sequence->music == nullptr) {
+        if (sequence->song == nullptr) {
             track->key_on = false;
             track->gate_remaining = 0;
             sequence->effect_counter--;
@@ -397,7 +397,7 @@ static void M_Mask(
 static MDRV_TRACK_STATE *M_Track(
     MDRV_SEQUENCE *const sequence, const uint16_t ordinal)
 {
-    const int32_t index = sequence->music != nullptr
+    const int32_t index = sequence->song != nullptr
         ? ordinal
         : sequence->track_count - 1 - ordinal;
     return &sequence->tracks[index];
@@ -415,7 +415,7 @@ static void M_AdvanceGroup(
     for (uint16_t ordinal = 0; ordinal < sequence->track_count; ordinal++) {
         MDRV_TRACK_STATE *const track = M_Track(sequence, ordinal);
         const bool clock = track->active
-            || (sequence->music != nullptr && (track->channel & 0xf0) == 0x40);
+            || (sequence->song != nullptr && (track->channel & 0xf0) == 0x40);
         if (clock && (track->channel & mask) == group) {
             M_Advance(mdrv, sequence, track);
         }
@@ -461,7 +461,7 @@ static void M_ResetMusicTracks(MDRV_SEQUENCE *const music, const bool active)
 {
     uint8_t counts[4] = {};
     for (uint16_t i = 0; i < music->track_count; i++) {
-        const MDRV_TRACK *const source = &music->music->tracks[i];
+        const MDRV_TRACK *const source = &music->song->tracks[i];
         M_ResetTrack(
             &music->tracks[i], M_PhysicalChannel(source->channel, counts),
             source->offset);
@@ -475,7 +475,7 @@ static void M_ResetMusicTracks(MDRV_SEQUENCE *const music, const bool active)
 static void M_CompleteMusic(MDRV *const mdrv)
 {
     MDRV_SEQUENCE *const music = &mdrv->music_sequence;
-    const bool restart = (music->music->flags & 0x80) != 0;
+    const bool restart = (music->song->flags & 0x80) != 0;
     M_ResetMusicTracks(music, restart);
     music->playing = restart;
     mdrv->effect_sequence.playing = false;
@@ -528,7 +528,7 @@ void MdrvSequence_Tick(MDRV *const mdrv)
     M_Finish(mdrv, effects);
 }
 
-RESULT MdrvSequence_Validate(const MDRV_MUSIC *const song)
+RESULT MdrvSequence_Validate(const MDRV_SONG *const song)
 {
     FAIL_IF(
         song->size > 65536 || song->track_count == 0,
@@ -560,9 +560,9 @@ void MdrvSequence_Create(
     sequence->work = block + tracks_size;
 }
 
-void MdrvSequence_Load(MDRV_SEQUENCE *const music, const MDRV_MUSIC *const song)
+void MdrvSequence_Load(MDRV_SEQUENCE *const music, const MDRV_SONG *const song)
 {
-    music->music = song;
+    music->song = song;
     music->work_size = song->size;
     music->commands_start = song->commands_offset;
     music->commands_end = song->fm_offset;

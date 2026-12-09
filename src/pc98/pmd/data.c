@@ -10,59 +10,58 @@
 #define M_RECORD_SIZE (PMD_INSTRUMENT_SIZE + 1)
 
 static RESULT M_ParseSong(
-    const uint8_t *const bytes, const size_t size, PMD_SONG *const music)
+    const uint8_t *const bytes, const size_t size, PMD_SONG *const song)
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
     FAIL_IF(Reader_ReadU8(&reader) != 0, "Unsupported PMD sound format");
     for (size_t i = 0; i < PMD_TRACK_COUNT; i++) {
-        music->tracks[i] = Reader_ReadU16(&reader);
+        song->tracks[i] = Reader_ReadU16(&reader);
     }
     const uint16_t rhythm = Reader_ReadU16(&reader);
-    music->instrument_offset = Reader_ReadU16(&reader);
+    song->instrument_offset = Reader_ReadU16(&reader);
     MUST(Reader_Result(&reader));
-    FAIL_IF(music->tracks[0] != M_SONG_HEADER_SIZE, "Unsupported PMD header");
+    FAIL_IF(song->tracks[0] != M_SONG_HEADER_SIZE, "Unsupported PMD header");
     FAIL_IF(
-        music->instrument_offset < M_SONG_HEADER_SIZE + M_SONG_TRAILER_SIZE
-            || (size_t)music->instrument_offset + 3 > size,
+        song->instrument_offset < M_SONG_HEADER_SIZE + M_SONG_TRAILER_SIZE
+            || (size_t)song->instrument_offset + 3 > size,
         "Invalid PMD instrument offset");
-    music->command_end = music->instrument_offset - M_SONG_TRAILER_SIZE;
+    song->command_end = song->instrument_offset - M_SONG_TRAILER_SIZE;
     for (size_t i = 0; i < PMD_TRACK_COUNT; i++) {
         FAIL_IF(
-            music->tracks[i] < M_SONG_HEADER_SIZE
-                || music->tracks[i] >= music->command_end,
+            song->tracks[i] < M_SONG_HEADER_SIZE
+                || song->tracks[i] >= song->command_end,
             "Invalid PMD track offset");
     }
     FAIL_IF(
-        rhythm < M_SONG_HEADER_SIZE || rhythm > music->command_end,
+        rhythm < M_SONG_HEADER_SIZE || rhythm > song->command_end,
         "Invalid PMD rhythm table");
-    if (rhythm < music->command_end) {
+    if (rhythm < song->command_end) {
         Reader_Seek(&reader, (size_t)rhythm + 1);
         const uint16_t first = Reader_ReadU16(&reader);
         MUST(Reader_Result(&reader));
         FAIL_IF(
-            first <= rhythm || first >= music->command_end
+            first <= rhythm || first >= song->command_end
                 || (first - rhythm) % 2 != 0
                 || (first - rhythm) / 2 > PMD_RHYTHM_LIMIT,
             "Invalid PMD rhythm extent");
-        music->rhythm_count = (first - rhythm) / 2;
+        song->rhythm_count = (first - rhythm) / 2;
         Reader_Seek(&reader, (size_t)rhythm + 1);
-        for (uint16_t i = 0; i < music->rhythm_count; i++) {
-            music->rhythm[i] = Reader_ReadU16(&reader);
+        for (uint16_t i = 0; i < song->rhythm_count; i++) {
+            song->rhythm[i] = Reader_ReadU16(&reader);
             FAIL_IF(
-                music->rhythm[i] < first
-                    || music->rhythm[i] >= music->command_end,
+                song->rhythm[i] < first || song->rhythm[i] >= song->command_end,
                 "Invalid PMD rhythm offset");
         }
     }
-    Reader_Seek(&reader, (size_t)music->command_end + 1);
+    Reader_Seek(&reader, (size_t)song->command_end + 1);
     Reader_Skip(&reader, 8);
     const uint16_t memo = Reader_ReadU16(&reader);
     const uint16_t version = Reader_ReadU16(&reader);
     MUST(Reader_Result(&reader));
     FAIL_IF(version != 0xfe48, "Unsupported PMD compiler profile");
     FAIL_IF(
-        memo < (size_t)music->instrument_offset + 2 || (size_t)memo + 3 > size,
+        memo < (size_t)song->instrument_offset + 2 || (size_t)memo + 3 > size,
         "Invalid PMD memo table");
     while (true) {
         const size_t position = Reader_Tell(&reader);
@@ -75,7 +74,7 @@ static RESULT M_ParseSong(
             position + M_RECORD_SIZE > (size_t)memo + 1,
             "Incomplete PMD voice");
         Reader_Seek(&reader, position + M_RECORD_SIZE);
-        music->instrument_count++;
+        song->instrument_count++;
     }
     const size_t text_start = Reader_Tell(&reader);
     Reader_Seek(&reader, (size_t)memo + 1);
@@ -113,20 +112,20 @@ RESULT PmdData_LoadSong(
     const size_t size = Reader_Remaining(reader);
     FAIL_IF(
         size < 1 + M_SONG_HEADER_SIZE + M_SONG_TRAILER_SIZE + 2 || size > 65536,
-        "Invalid PMD music size");
+        "Invalid PMD song size");
     uint8_t *const bytes = Reader_ReadAlloc(reader, size, &g_HeapAllocator);
     RESULT result = Reader_Result(reader);
-    PMD_SONG music = {};
+    PMD_SONG parsed = {};
     if (IS_OK(result)) {
-        result = M_ParseSong(bytes, size, &music);
+        result = M_ParseSong(bytes, size, &parsed);
     }
     if (IS_OK(result)) {
         PMD_SONG *const song = Allocator_Alloc(allocator, sizeof(*song) + size);
         uint8_t *const storage = (uint8_t *)(song + 1);
         memcpy(storage, bytes, size);
-        music.bytes = storage;
-        music.size = size;
-        *song = music;
+        parsed.bytes = storage;
+        parsed.size = size;
+        *song = parsed;
         *out = song;
     }
     Mem_Free(bytes);
@@ -203,13 +202,13 @@ const uint8_t *PmdData_FindEffectInstrument(
 }
 
 const uint8_t *PmdData_FindSongInstrument(
-    const PMD_SONG *const music, const uint8_t id)
+    const PMD_SONG *const song, const uint8_t id)
 {
-    if (music == nullptr || music->bytes == nullptr) {
+    if (song == nullptr || song->bytes == nullptr) {
         return nullptr;
     }
-    const uint8_t *voice = music->bytes + music->instrument_offset + 1;
-    for (uint16_t i = 0; i < music->instrument_count; i++) {
+    const uint8_t *voice = song->bytes + song->instrument_offset + 1;
+    for (uint16_t i = 0; i < song->instrument_count; i++) {
         if (voice[0] == id) {
             return voice + 1;
         }

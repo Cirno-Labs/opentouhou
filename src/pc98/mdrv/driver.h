@@ -11,16 +11,16 @@
 
 // Holds a song with its FM and SSG programs decoded.
 typedef struct {
-    const MDRV_MUSIC *asset;
+    const MDRV_SONG *asset;
     MDRV_FM_PROGRAM *fm;
     MDRV_SSG_PROGRAM *ssg;
-} MDRV_SONG;
+} MDRV_DECODED_SONG;
 
 // Combines the chip, the voices and the music and effect sequences into
 // the driver pc98/mdrv.h exposes.
 struct MDRV {
     OPNA *chip;
-    MDRV_SONG *songs;
+    MDRV_DECODED_SONG *songs;
     size_t song_count;
     size_t song;
     const MDRV_EFFECTS *effects;
@@ -53,7 +53,7 @@ typedef struct {
 // balance (0..127) and rhythm balance (0..63) subtract from the driver
 // volume.
 RESULT Mdrv_Create(
-    const MDRV_MUSIC *songs, size_t song_count, const MDRV_EFFECTS *effects,
+    const MDRV_SONG *songs, size_t song_count, const MDRV_EFFECTS *effects,
     uint8_t fm_balance, uint8_t rhythm_balance, const ALLOCATOR *allocator,
     MDRV **out);
 

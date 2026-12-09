@@ -39,7 +39,7 @@ typedef struct {
     const char *pcm_name;
     const char *spm_name;
     const char *title;
-} MDRV_MUSIC;
+} MDRV_SONG;
 
 typedef struct {
     const uint8_t *bytes;
@@ -51,7 +51,7 @@ typedef struct {
     uint16_t reserved[5];
 } MDRV_EFFECTS;
 
-// Loads MDRV2 MDT 2.3 music or MDE 1.0 effects from the entire remaining
+// Loads MDRV2 MDT 2.3 songs or MDE 1.0 effects from the entire remaining
 // reader range, up to 65536 bytes. Use a slice to exclude trailing data.
 // All offsets count from the entry position, including in a file slice.
 // Keeps reader open; consumes the record on success. Leaves out empty and
@@ -67,11 +67,13 @@ typedef struct {
 // Accepts FM channels 0-5, SSG 0-2, PCM 0-3 and rhythm 0. Effects use SSG
 // groups only. Derives bank counts from offsets and the record end; the
 // terminal SSG bank has no declared length.
-// Music flags retain bit 80 repeat; metadata text is decoded from CP932 to
+// Song flags retain bit 80 repeat; metadata text is decoded from CP932 to
 // UTF-8, with absent fields nullptr. Reserved fields have no native meaning.
 // Effects use zero-based array indices; the DOS playback API uses index + 1.
 // Keep mutable player, loop and channel state separate from these assets.
-RESULT MdrvData_LoadMusic(
-    READER *reader, const ALLOCATOR *allocator, MDRV_MUSIC *out);
+// Unlike PmdData_LoadSong, these fill a caller's struct by value, because
+// Mdrv_Create takes the songs as one array.
+RESULT MdrvData_LoadSong(
+    READER *reader, const ALLOCATOR *allocator, MDRV_SONG *out);
 RESULT MdrvData_LoadEffects(
     READER *reader, const ALLOCATOR *allocator, MDRV_EFFECTS *out);

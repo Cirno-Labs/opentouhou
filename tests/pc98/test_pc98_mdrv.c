@@ -14,7 +14,7 @@ typedef struct {
     uint8_t bytes[2][806];
     uint8_t effect_bytes[118];
     MDRV_TRACK tracks[2][10];
-    MDRV_MUSIC songs[2];
+    MDRV_SONG songs[2];
     MDRV_EFFECT effects[2];
     MDRV_EFFECTS effect_bank;
     MDRV_FRAME *frames;
@@ -60,7 +60,7 @@ static void M_Init(
         }
         const uint8_t envelope[] = { 128, 64, 16, 96, 3, 7 };
         memcpy(bytes + 800, envelope, sizeof(envelope));
-        fixture->songs[song] = (MDRV_MUSIC) {
+        fixture->songs[song] = (MDRV_SONG) {
             .bytes = bytes,
             .size = 806,
             .tracks = fixture->tracks[song],

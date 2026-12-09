@@ -9,7 +9,7 @@
 // driving the FM, SSG and rhythm parts.
 
 void PmdSequence_Create(PMD *pmd, const ALLOCATOR *allocator);
-RESULT PmdSequence_Load(PMD *pmd, const PMD_SONG *music);
+RESULT PmdSequence_Load(PMD *pmd, const PMD_SONG *song);
 RESULT PmdSequence_Start(PMD *pmd);
 void PmdSequence_Stop(PMD *pmd);
 

@@ -65,7 +65,7 @@ static bool M_ValidChannel(const uint8_t channel)
 }
 
 static RESULT M_ReadMusic(
-    READER *const record, ARENA *const work, MDRV_MUSIC *const music)
+    READER *const record, ARENA *const work, MDRV_SONG *const music)
 {
     const uint8_t major = Reader_ReadU8(record);
     const uint8_t minor = Reader_ReadU8(record);
@@ -212,15 +212,15 @@ static const char *M_CopyText(char **const next, const char *const text)
     return copy;
 }
 
-RESULT MdrvData_LoadMusic(
+RESULT MdrvData_LoadSong(
     READER *const reader, const ALLOCATOR *const allocator,
-    MDRV_MUSIC *const out)
+    MDRV_SONG *const out)
 {
-    *out = (MDRV_MUSIC) {};
+    *out = (MDRV_SONG) {};
     ARENA work;
     Arena_Create(&work, "MDT loading", M_WORK_CAPACITY);
     READER record;
-    MDRV_MUSIC music = {};
+    MDRV_SONG music = {};
     RESULT result = M_ReadRecord(reader, &work, &record);
     if (IS_OK(result)) {
         result = M_ReadMusic(&record, &work, &music);
