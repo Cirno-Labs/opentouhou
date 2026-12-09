@@ -63,6 +63,17 @@ typedef struct {
     bool pending;
 } PLAYER_BOMB_CONTINUATION;
 
+// What a player update leaves to gameplay.
+typedef enum {
+    PLAYER_UPDATE_DONE,
+    // The bomb key armed a bomb for the next update; raise the pellet speed
+    // by one.
+    PLAYER_UPDATE_BOMB_PRESSED,
+    // A bomb operation is pending: run it, then Player_FinishBombUpdate with
+    // its result before the next update.
+    PLAYER_UPDATE_BOMB_PENDING,
+} PLAYER_UPDATE;
+
 typedef struct {
     const PTN *miko;
     const BOS *miko_ac;
@@ -132,9 +143,8 @@ void Player_Reset(int32_t difficulty);
 void Player_MoveAndClamp(int16_t delta);
 
 // Moves, shoots, swings and slides, drawing with sprites; call it before
-// Orb motion. Returns whether a bomb operation is pending: run it, then
-// Player_FinishBombUpdate with its result before the next update.
-bool Player_BeginUpdate(
+// Orb motion.
+PLAYER_UPDATE Player_BeginUpdate(
     PLAYER_BOMB_CONTINUATION *continuation, const PLAYER_SPRITES *sprites);
 void Player_FinishBombUpdate(
     PLAYER_BOMB_CONTINUATION *continuation, const PLAYER_SPRITES *sprites,

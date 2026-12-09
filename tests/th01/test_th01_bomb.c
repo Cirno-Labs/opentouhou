@@ -171,9 +171,13 @@ TEST(player_continuation_spans_real_bomb_scroll_wait)
     Random_Seed(1);
     const PLAYER_SPRITES sprites = { .miko = &state.miko };
     PLAYER_BOMB_CONTINUATION continuation = {};
-    CHECK(!Player_BeginUpdate(&continuation, &sprites));
+    CHECK_EQ_INT(
+        Player_BeginUpdate(&continuation, &sprites),
+        PLAYER_UPDATE_BOMB_PRESSED);
     CHECK_EQ_INT(g_Player->bomb_flag, PLAYER_BOMB_START);
-    CHECK(Player_BeginUpdate(&continuation, &sprites));
+    CHECK_EQ_INT(
+        Player_BeginUpdate(&continuation, &sprites),
+        PLAYER_UPDATE_BOMB_PENDING);
     CHECK_EQ_INT(g_Player->remaining_bombs, 1);
     CHECK_EQ_INT(
         Bomb_BeginUpdate(&state.miko, &state.assets, 0), BOMB_UPDATE_RUNNING);
@@ -181,7 +185,9 @@ TEST(player_continuation_spans_real_bomb_scroll_wait)
     Player_SetBombFrame(64);
     Input_SenseGame(&(INPUT_SAMPLE) {}, false);
     Input_SenseGame(&both, false);
-    CHECK(Player_BeginUpdate(&continuation, &sprites));
+    CHECK_EQ_INT(
+        Player_BeginUpdate(&continuation, &sprites),
+        PLAYER_UPDATE_BOMB_PENDING);
     const int8_t dash = g_Player->dash_cycle;
     CHECK_EQ_INT(
         Bomb_BeginUpdate(&state.miko, &state.assets, 64), BOMB_UPDATE_WAIT);

@@ -447,7 +447,12 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
 {
     m_AfterPlayer = after;
     const PLAYER_SPRITES sprites = M_PlayerSprites();
-    if (Player_BeginUpdate(&m_Gameplay.player_bomb, &sprites)) {
+    const PLAYER_UPDATE update =
+        Player_BeginUpdate(&m_Gameplay.player_bomb, &sprites);
+    if (update == PLAYER_UPDATE_BOMB_PRESSED) {
+        PelletPool_SpeedRaise(1);
+    }
+    if (update == PLAYER_UPDATE_BOMB_PENDING) {
         const BOMB_UPDATE result = Bomb_BeginUpdate(
             &m_Assets->miko, &m_Assets->bomb, (int16_t)g_Player->bomb_frame);
         if (result == BOMB_UPDATE_WAIT) {

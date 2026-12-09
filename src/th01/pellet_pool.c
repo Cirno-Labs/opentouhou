@@ -1,6 +1,7 @@
 #include "th01/pellet_pool.h"
 
 #include "th01/display/sprite.h"
+#include "th01/player.h"
 #include "th01/settings.h"
 #include "th01/shot_pool.h"
 
