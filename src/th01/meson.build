@@ -29,6 +29,7 @@ th01_lib = static_library(
   'bomb.c',
   'miss.c',
   'wait.c',
+  'black_out.c',
   'finite.c',
   'orb.c',
   'input.c',

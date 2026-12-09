@@ -258,11 +258,6 @@ const SCENE_STRATEGY g_SceneNameEntry = {
     .update = M_NameEntryUpdate,
 };
 
-void Ending_Shutdown(void)
-{
-    memset(&m_EndResult, 0, sizeof(m_EndResult));
-}
-
 static RESULT M_EndingInit(void)
 {
     memset(&m_EndResult, 0, sizeof(m_EndResult));

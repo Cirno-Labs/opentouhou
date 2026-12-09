@@ -10,7 +10,6 @@
 #include "th01/high_scores.h"
 #include "th01/input.h"
 #include "th01/scene.h"
-#include "th01/scenes/ending.h"
 #include "th01/scenes/title.h"
 #include "th01/session.h"
 #include "th01/settings.h"
@@ -147,7 +146,6 @@ static void M_Shutdown(void)
     m_Initialized = false;
     Audio_ShutdownDriver();
     Present_Shutdown();
-    Ending_Shutdown();
     Gameplay_Shutdown();
     Arena_Free(&m_Arena);
     Text_ShutdownRam();
