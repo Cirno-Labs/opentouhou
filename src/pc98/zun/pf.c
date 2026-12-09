@@ -166,7 +166,7 @@ static RESULT M_ReadEntry(
     return OK;
 }
 
-static RESULT M_RecordsTh03(
+static RESULT M_RecordsRolling(
     READER *const directory, PF_ENTRY *const entries, const uint16_t count,
     const size_t data_offset, const size_t archive_size,
     ARCHIVE_TABLE *const table)
@@ -216,7 +216,8 @@ static RESULT M_RecordsTh03(
     return OK;
 }
 
-static RESULT M_ReadTableTh03(READER *const archive, ARCHIVE_TABLE *const table)
+static RESULT M_ReadTableRolling(
+    READER *const archive, ARCHIVE_TABLE *const table)
 {
     const uint16_t size = Reader_ReadU16(archive);
     Reader_Skip(archive, 2);
@@ -238,7 +239,7 @@ static RESULT M_ReadTableTh03(READER *const archive, ARCHIVE_TABLE *const table)
     PF_ENTRY *const entries = Mem_AllocArrZ(count, sizeof(*entries));
     READER directory;
     Reader_OpenBuffer(&directory, bytes, size, nullptr);
-    const RESULT result = M_RecordsTh03(
+    const RESULT result = M_RecordsRolling(
         &directory, entries, count, 16u + size, Reader_Size(archive), table);
     Reader_Close(&directory);
     Mem_Free(entries);
@@ -246,7 +247,7 @@ static RESULT M_ReadTableTh03(READER *const archive, ARCHIVE_TABLE *const table)
     return result;
 }
 
-static RESULT M_ReadEntryTh03(
+static RESULT M_ReadEntryRolling(
     READER *const archive, const void *const context, const void *const data,
     uint8_t *const out, const size_t size)
 {
@@ -285,34 +286,34 @@ static RESULT M_ReadEntryTh03(
 }
 
 static const ARCHIVE_FORMAT m_Formats[] = {
-    [PF_TH01] = {
+    [PF_KEY_76] = {
         .lookup = ARCHIVE_LOOKUP_PATH,
         .read_table = M_ReadTable,
         .read_entry = M_ReadEntry,
         .context = &m_Key76,
     },
-    [PF_TH02] = {
+    [PF_KEY_12] = {
         .lookup = ARCHIVE_LOOKUP_PATH,
         .read_table = M_ReadTable,
         .read_entry = M_ReadEntry,
         .context = &m_Key12,
     },
-    [PF_TH03] = {
+    [PF_KEY_ROLLING] = {
         .lookup = ARCHIVE_LOOKUP_PATH,
         .max_entry_size = UINT16_MAX,
-        .read_table = M_ReadTableTh03,
-        .read_entry = M_ReadEntryTh03,
+        .read_table = M_ReadTableRolling,
+        .read_entry = M_ReadEntryRolling,
     },
 };
 
 RESULT Pf_Open(
-    READER *const archive, const PF_GAME game, const char *const name,
+    READER *const archive, const PF_VARIANT variant, const char *const name,
     const ALLOCATOR *const allocator, VFS_SOURCE **const out)
 {
     *out = nullptr;
     ARCHIVE *decoded;
     MUST(
-        Archive_Open(&m_Formats[game], archive, allocator, &decoded), "%s",
+        Archive_Open(&m_Formats[variant], archive, allocator, &decoded), "%s",
         name);
     *out = Archive_ToSource(decoded, "");
     return OK;

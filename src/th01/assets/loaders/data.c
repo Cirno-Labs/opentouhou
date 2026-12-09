@@ -12,7 +12,7 @@ RESULT Data_MountArchive(VFS *const files)
     READER file;
     MUST(Vfs_Open(files, name, VFS_STREAM, &file));
     VFS_SOURCE *source;
-    MUST(Pf_Open(&file, PF_TH01, name, &g_HeapAllocator, &source));
+    MUST(Pf_Open(&file, PF_KEY_76, name, &g_HeapAllocator, &source));
     Vfs_MountSource(files, "", source, 1);
     return OK;
 }

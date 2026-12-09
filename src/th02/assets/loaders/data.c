@@ -39,7 +39,7 @@ RESULT Data_MountArchive(VFS *const files)
     READER reader;
     MUST(Vfs_Open(files, DATA_ARCHIVE, VFS_STREAM, &reader));
     VFS_SOURCE *source;
-    MUST(Pf_Open(&reader, PF_TH02, DATA_ARCHIVE, &g_HeapAllocator, &source));
+    MUST(Pf_Open(&reader, PF_KEY_12, DATA_ARCHIVE, &g_HeapAllocator, &source));
     Vfs_MountSource(files, "", source, 10);
     return OK;
 }

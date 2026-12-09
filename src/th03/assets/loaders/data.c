@@ -27,7 +27,8 @@ RESULT Data_MountArchives(VFS *const files)
             break;
         }
         result = Pf_Open(
-            &reader, PF_TH03, m_ArchiveNames[i], &g_HeapAllocator, &sources[i]);
+            &reader, PF_KEY_ROLLING, m_ArchiveNames[i], &g_HeapAllocator,
+            &sources[i]);
         if (!IS_OK(result)) {
             break;
         }
