@@ -286,7 +286,8 @@ void Saves_LoadHighScores(
 
 // Returns the best high score of shot and difficulty in file, but at least
 // SCORE_DEFAULT_HIGH_SCORE, and sets *continues to the continues of the
-// best entry, or to 0 without one.
+// best entry, or to 0 without one. Unlike th06's, it reports the
+// continues, which th07's score file keeps with each score.
 uint32_t Saves_GetHighScore(
     const SCORE_FILE *file, int32_t shot, int32_t difficulty,
     uint8_t *continues);

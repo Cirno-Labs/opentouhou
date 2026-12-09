@@ -179,7 +179,8 @@ void Session_EndScore(void);
 // Continues the game: counts the continue into the shown and real score
 // and restores the start lives and the given bombs with no power, graze,
 // point items, extends or cherry, with the checksum update after the
-// lives and after the power.
+// lives and after the power. Unlike th06's, it takes the bombs: they come
+// from the player's shot type, which the session does not know.
 void Session_Continue(float bombs);
 
 // Adds points to the score, which counts tens, and drops the remainder.
@@ -188,6 +189,8 @@ void Session_AddScore(int32_t points);
 // Shows the whole score at once.
 void Session_ShowScore(void);
 
+// Sets the high score the run plays against. Unlike th06's, it also takes
+// the continues of that score, which th07's score file keeps.
 void Session_SetHighScore(uint32_t high, uint8_t continues);
 
 // Each adds to its count, then draws two random numbers as the original's
