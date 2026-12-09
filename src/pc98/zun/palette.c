@@ -98,12 +98,13 @@ void Palette_SetToneQuiet(const int16_t tone)
 }
 
 void Palette_SetColor(
-    const uint8_t index, const uint8_t r, const uint8_t g, const uint8_t b)
+    const uint8_t index, const uint8_t red, const uint8_t green,
+    const uint8_t blue)
 {
     ASSERT(index < 16);
-    m_Palette.colors[index][0] = r;
-    m_Palette.colors[index][1] = g;
-    m_Palette.colors[index][2] = b;
+    m_Palette.colors[index][0] = red;
+    m_Palette.colors[index][1] = green;
+    m_Palette.colors[index][2] = blue;
 }
 
 void Palette_SetOutput(const PALETTE_OUTPUT output)

@@ -61,7 +61,7 @@ void Palette_SetTone(int16_t tone);
 void Palette_SetToneQuiet(int16_t tone);
 
 // Sets one color's channels without showing them.
-void Palette_SetColor(uint8_t index, uint8_t r, uint8_t g, uint8_t b);
+void Palette_SetColor(uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
 
 // Sets the output without showing it. The monochrome levels keep the original's
 // channel weights.
