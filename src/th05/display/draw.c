@@ -153,22 +153,16 @@ static void M_Cut(
     }
 }
 
-static void M_StagePoint(const MATH16_VECTOR point, const uint8_t color)
+static void M_Span(
+    const CLIP *const clip, const int16_t left, const int16_t right,
+    const int16_t y, const uint8_t color)
 {
-    if (point.x >= 32 && point.x <= 415 && point.y >= 16 && point.y <= 383) {
-        Draw_Pixel(point.x, point.y, color);
-    }
-}
-
-static void M_StageSpan(
-    const int16_t left, const int16_t right, const int16_t y,
-    const uint8_t color)
-{
-    if ((uint16_t)(y - 16) > 367) {
+    const uint16_t height = (uint16_t)(clip->bottom - clip->top);
+    if ((uint16_t)(y - clip->top) > height) {
         return;
     }
-    int16_t lower = Math16_Wrap(left - 32);
-    int16_t upper = Math16_Wrap(right - 32);
+    int16_t lower = Math16_Wrap(left - clip->left);
+    int16_t upper = Math16_Wrap(right - clip->left);
     if (lower < 0 && upper < 0) {
         return;
     }
@@ -178,12 +172,12 @@ static void M_StageSpan(
         upper = saved;
     }
     lower = MAX(0, lower);
-    upper = MIN(383, upper);
+    upper = MIN(clip->right - clip->left, upper);
     if (Math16_Wrap(upper - lower) < 0) {
         return;
     }
     for (int32_t x = lower; x <= upper; x++) {
-        Draw_Pixel(x + 32, y, color);
+        Draw_Pixel(x + clip->left, y, color);
     }
 }
 
@@ -1201,28 +1195,33 @@ void Draw_Line(
 void Draw_CircleFill(
     const MATH16_VECTOR center, const uint16_t radius, const uint8_t color)
 {
+    Draw_ClippedCircleFill(&m_Stage, center, radius, color);
+}
+
+void Draw_ClippedCircleFill(
+    const CLIP *const clip, const MATH16_VECTOR center, const uint16_t radius,
+    const uint8_t color)
+{
     if (radius == 0) {
-        M_StagePoint(center, color);
+        M_Dot(clip, center.x, center.y, color);
         return;
     }
     uint16_t x = radius;
     uint16_t y = 0;
     int16_t error = Math16_Wrap(radius);
     do {
-        M_StageSpan(
-            Math16_Wrap(center.x - x), Math16_Wrap(center.x + x),
-            Math16_Wrap(center.y - y), color);
-        M_StageSpan(
-            Math16_Wrap(center.x - x), Math16_Wrap(center.x + x),
-            Math16_Wrap(center.y + y), color);
+        const int16_t outer_left = Math16_Wrap(center.x - x);
+        const int16_t outer_right = Math16_Wrap(center.x + x);
+        M_Span(clip, outer_left, outer_right, Math16_Wrap(center.y - y), color);
+        M_Span(clip, outer_left, outer_right, Math16_Wrap(center.y + y), color);
         error = Math16_Wrap(error - ((int32_t)y * 2 + 1));
         if (error < 0) {
-            M_StageSpan(
-                Math16_Wrap(center.x - y), Math16_Wrap(center.x + y),
-                Math16_Wrap(center.y - x), color);
-            M_StageSpan(
-                Math16_Wrap(center.x - y), Math16_Wrap(center.x + y),
-                Math16_Wrap(center.y + x), color);
+            const int16_t inner_left = Math16_Wrap(center.x - y);
+            const int16_t inner_right = Math16_Wrap(center.x + y);
+            const int16_t above = Math16_Wrap(center.y - x);
+            const int16_t below = Math16_Wrap(center.y + x);
+            M_Span(clip, inner_left, inner_right, above, color);
+            M_Span(clip, inner_left, inner_right, below, color);
             x = (uint16_t)(x - 1);
             error = Math16_Wrap(error + (int32_t)x * 2);
         }

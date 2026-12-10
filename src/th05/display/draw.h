@@ -159,6 +159,11 @@ void Draw_Line(
 // Draws ordered stage-clipped spans, retaining WORD radius arithmetic.
 void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
+// Draw_CircleFill within clip instead of the stage, as grcg_circlefill
+// fills within grc_setclip's window.
+void Draw_ClippedCircleFill(
+    const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
+
 // Clips a convex polygon of 1..4 points to the playfield in place, with
 // the original's outcodes and WORD intersections, and fills what is left
 // with clipped Q16 edge steps and half-pixel rounding; one or two points
