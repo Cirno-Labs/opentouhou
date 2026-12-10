@@ -271,6 +271,13 @@ if build_games
       win_subsystem: 'console',
     )
     executable(
+      'th05native', 'replay/th05/native_port.c',
+      implicit_include_directories: false,
+      link_with: [th05_main_lib, th05_harness_lib, th05_lib, harness_native_lib, harness_lib, builtin_libs['th05']],
+      dependencies: [core_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
+    executable(
       'th06native',
       'replay/th06/native_port.c',
       implicit_include_directories: false,
@@ -419,6 +426,33 @@ if build_games
         name_prefix: '',
         implicit_include_directories: false,
         link_with: [th04_harness_lib, pc98_vsync_lib, harness_dosbox_lib, harness_lib],
+        link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
+        link_depends: dosbox_export,
+        dependencies: dosbox_deps + [core_dep],
+      )
+      th05_dosbox_font = custom_target(
+        'th05_dosbox_font',
+        input: files(
+          'data/fonts/shnmk16.bdf',
+          'data/fonts/shnm8x16r.bdf',
+        ),
+        output: 'th05-font.bmp',
+        command: [pc98_font_bmp, '@INPUT0@', '@INPUT1@', '@OUTPUT@'],
+      )
+      executable(
+        'th05dosbox',
+        'replay/dosbox/launch.c',
+        'replay/th05/dosbox_main.c',
+        implicit_include_directories: false,
+        link_with: [harness_lib],
+        dependencies: dosbox_deps,
+        link_depends: th05_dosbox_font,
+      )
+      shared_library(
+        'th05dosbox', 'replay/th05/dosbox_port.c',
+        name_prefix: '',
+        implicit_include_directories: false,
+        link_with: [th05_harness_lib, pc98_vsync_lib, harness_dosbox_lib, harness_lib],
         link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
         link_depends: dosbox_export,
         dependencies: dosbox_deps + [core_dep],

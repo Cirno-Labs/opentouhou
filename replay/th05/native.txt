@@ -1,0 +1,3 @@
+frames 600
+backend clock pinned
+input 0 none
