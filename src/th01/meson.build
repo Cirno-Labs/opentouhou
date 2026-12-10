@@ -57,8 +57,23 @@ th01_lib = static_library(
   'stage_objects.c',
   'stage.c',
   implicit_include_directories: false,
-  dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_game_lib, pc98_scene_strategy_lib, core_scene_lib],
+  dependencies: [core_dep],
+  link_with: [
+    pc98_dc_filter_lib,
+    pc98_mdrv_lib,
+    pc98_present_lib,
+    pc98_scene_strategy_lib,
+    pc98_vsync_lib,
+    pc98_zun_bfnt_lib,
+    pc98_zun_logo1_lib,
+    pc98_zun_math16_lib,
+    pc98_zun_menu_lib,
+    pc98_zun_pf_lib,
+    pc98_zun_pi_lib,
+    pc98_zun_random_lib,
+    pc98_zun_sprite_sheet_lib,
+    core_scene_lib,
+  ],
 )
 
 th01_version = custom_target(
@@ -84,7 +99,7 @@ th01_program_lib = static_library(
   'scenes/title.c',
   th01_version,
   implicit_include_directories: false,
-  dependencies: [core_dep, pc98_dep],
+  dependencies: [core_dep],
   link_with: [pc98_scene_strategy_lib, core_scene_lib],
 )
 

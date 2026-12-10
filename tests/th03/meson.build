@@ -11,7 +11,7 @@ th03_program_sources = files(
 # of the module fakes it links (fakes/<name>.c, with the shared call log
 # fakes/fake.c; pc98/<path> is ../pc98/fakes/<path>.c). A fake is a
 # complete definition of its module's header, so the real member of
-# th03_lib or pc98_game_lib is never pulled in beside it.
+# th03_lib or a pc98 module library is never pulled in beside it.
 th03_tests = [
   {'name': 'music_room', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'ending', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
@@ -103,7 +103,7 @@ foreach t : th03_tests
       t_sources,
       implicit_include_directories: false,
       link_with: t_libs,
-      dependencies: [pc98_dep, test_deps, sdl3],
+      dependencies: [core_dep, test_deps, sdl3],
     ),
     suite: 'unit',
     env: t.get('env', {}),
@@ -116,5 +116,5 @@ executable(
   'test_th03_presenter_gl.c',
   implicit_include_directories: false,
   link_with: [test_lib, th03_lib, core_gfx_gl_lib],
-  dependencies: [core_dep, pc98_dep, test_deps, sdl3],
+  dependencies: [core_dep, test_deps, sdl3],
 )

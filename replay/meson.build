@@ -32,7 +32,10 @@ th01_harness_lib = static_library(
   'th01/native_state.c',
   'th01/start.c',
   implicit_include_directories: false,
-  dependencies: [pc98_dep, sdl3],
+  dependencies: [core_dep, sdl3],
+  link_with: [
+    pc98_zun_random_lib,
+  ],
 )
 
 th02_harness_lib = static_library(
@@ -41,20 +44,23 @@ th02_harness_lib = static_library(
   'th02/gameplay_sample.c',
   'th02/start.c',
   implicit_include_directories: false,
-  dependencies: [pc98_dep, sdl3],
+  dependencies: [core_dep, sdl3],
+  link_with: [
+    pc98_zun_random_lib,
+  ],
 )
 
 th03_harness_lib = static_library(
   'th03_harness',
   'th03/harness.c',
   implicit_include_directories: false,
-  dependencies: [pc98_dep, sdl3],
+  dependencies: [core_dep, sdl3],
 )
 
 th04_harness_lib = static_library(
   'th04_harness', 'th04/harness.c',
   implicit_include_directories: false,
-  dependencies: [pc98_dep, sdl3],
+  dependencies: [core_dep, sdl3],
 )
 
 th06_harness_lib = static_library(

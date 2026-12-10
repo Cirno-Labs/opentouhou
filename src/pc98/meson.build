@@ -1,12 +1,37 @@
 subdir('opna')
 
-pc98_lib = static_library(
-  'pc98',
+# Each module is a library of its own; a game links the ones it uses.
+
+pc98_opna_lib = static_library(
+  'pc98_opna',
+  'opna.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep, opna_dep],
+)
+
+pc98_dc_filter_lib = static_library(
+  'pc98_dc_filter',
+  'dc_filter.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_mdrv_lib = static_library(
+  'pc98_mdrv',
   'mdrv/chip.c',
   'mdrv/driver.c',
   'mdrv/sequence.c',
   'mdrv/voice.c',
   'mdrv/data.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    pc98_opna_lib,
+  ],
+)
+
+pc98_pmd_lib = static_library(
+  'pc98_pmd',
   'pmd/driver.c',
   'pmd/data.c',
   'pmd/output.c',
@@ -22,21 +47,19 @@ pc98_lib = static_library(
   'pmd/registers.c',
   'pmd/lfo.c',
   'pmd/pitch.c',
-  'dc_filter.c',
-  'opna.c',
-  'present.c',
-  'vsync.c',
-  'zun/bfnt.c',
-  'zun/math16.c',
-  'zun/pf.c',
-  'zun/pi.c',
-  'zun/sprite_sheet.c',
   implicit_include_directories: false,
-  dependencies: [core_dep, opna_dep],
+  dependencies: [core_dep],
+  link_with: [
+    pc98_dc_filter_lib,
+    pc98_opna_lib,
+  ],
 )
-pc98_dep = declare_dependency(
-  link_with: pc98_lib,
-  dependencies: [core_dep, opna_dep],
+
+pc98_present_lib = static_library(
+  'pc98_present',
+  'present.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
 )
 
 pc98_scene_strategy_lib = static_library(
@@ -46,14 +69,90 @@ pc98_scene_strategy_lib = static_library(
   dependencies: [core_dep],
 )
 
-# The game modules that the games share.
-pc98_game_lib = static_library(
-  'pc98_game',
-  'zun/logo1.c',
-  'zun/logo2.c',
+pc98_vsync_lib = static_library(
+  'pc98_vsync',
+  'vsync.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_zun_bfnt_lib = static_library(
+  'pc98_zun_bfnt',
+  'zun/bfnt.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_zun_math16_lib = static_library(
+  'pc98_zun_math16',
+  'zun/math16.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_zun_menu_lib = static_library(
+  'pc98_zun_menu',
   'zun/menu.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_zun_palette_lib = static_library(
+  'pc98_zun_palette',
   'zun/palette.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_zun_pf_lib = static_library(
+  'pc98_zun_pf',
+  'zun/pf.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_zun_pi_lib = static_library(
+  'pc98_zun_pi',
+  'zun/pi.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_zun_random_lib = static_library(
+  'pc98_zun_random',
   'zun/random.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
+)
+
+pc98_zun_sprite_sheet_lib = static_library(
+  'pc98_zun_sprite_sheet',
+  'zun/sprite_sheet.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+pc98_zun_logo1_lib = static_library(
+  'pc98_zun_logo1',
+  'zun/logo1.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    pc98_zun_bfnt_lib,
+    pc98_zun_math16_lib,
+    pc98_zun_random_lib,
+  ],
+)
+
+pc98_zun_logo2_lib = static_library(
+  'pc98_zun_logo2',
+  'zun/logo2.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    pc98_zun_bfnt_lib,
+    pc98_zun_math16_lib,
+    pc98_zun_pi_lib,
+    pc98_zun_random_lib,
+  ],
 )
