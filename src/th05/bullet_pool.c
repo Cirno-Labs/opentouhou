@@ -18,6 +18,7 @@
 // 16 by 16 bullets after them, both walked from the last slot down.
 
 #define PELLET_CAPACITY 180
+#define SPARK_OVERRUN_PELLETS 14
 #define BULLET_CAPACITY 400
 #define GATHER_CAPACITY 16
 #define GATHER_USED 8
@@ -1048,6 +1049,19 @@ void BulletPool_Invalidate(void)
             const uint16_t size =
                 (uint16_t)(((uint16_t)gather->radius >> 3) + 16);
             Background_Invalidate(gather->previous, size, size);
+        }
+    }
+    for (size_t i = 0; i < SPARK_OVERRUN_PELLETS; i++) {
+        const BULLET *const bullet = &m_Bullets.slots[i];
+        if (bullet->flag != ENTITY_FREE) {
+            Background_Invalidate(bullet->previous, 8, 8);
+        }
+        if (bullet->speed != 0) {
+            const MATH16_VECTOR center = {
+                (int16_t)(uint16_t)(bullet->time | bullet->delta << 8),
+                bullet->pattern,
+            };
+            Background_Invalidate(center, 8, 8);
         }
     }
 }
