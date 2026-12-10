@@ -1,3 +1,4 @@
+#include "core/base/assert.h"
 #include "pc98/pmd/data.h"
 #include "pc98/pmd/sequence.h"
 #include "pc98/pmd/state.h"
@@ -341,6 +342,19 @@ void Pmd_Fade(PMD *const pmd, const int8_t speed)
 uint16_t Pmd_GetMeasure(const PMD *const pmd)
 {
     return pmd->sequence.measure;
+}
+
+PMD_PART_NOTE Pmd_GetPartNote(const PMD *const pmd, const uint8_t part)
+{
+    ASSERT(part < 9);
+    const PMD_PART *const channel =
+        part < 6 ? &pmd->fm.channels[part] : &pmd->ssg.channels[part - 6];
+    const PMD_PART_NOTE note = {
+        .note = channel->pitch.note,
+        .remaining = pmd->sequence.parts[part].remaining,
+        .gate = channel->note.gate,
+    };
+    return note;
 }
 
 uint64_t Pmd_GetNextTimerTime(const PMD *const pmd)

@@ -9,6 +9,13 @@
 
 typedef struct PMD PMD;
 
+// One sequence part's current note, as PMD's work area holds it.
+typedef struct {
+    uint8_t note; // octave in bits 7..4, semitone in 3..0; 0xff at rest
+    uint8_t remaining; // ticks left in the note
+    uint8_t gate; // the remaining count at which the key goes off
+} PMD_PART_NOTE;
+
 // Plays PMD 4.8 songs and effects at 48000 Hz. Board 26 has three FM
 // voices and SSG drums; board 86 and YMF288 have six FM voices and rhythm.
 // YMF288 omits OPNA ADPCM control writes.
@@ -40,6 +47,9 @@ void Pmd_Fade(PMD *pmd, int8_t speed);
 
 // Retains the cumulative measure count after stopping playback.
 uint16_t Pmd_GetMeasure(const PMD *pmd);
+
+// Reads part 0..5 (FM) or 6..8 (SSG) of the sequence.
+PMD_PART_NOTE Pmd_GetPartNote(const PMD *pmd, uint8_t part);
 
 // Renders frames as Opna_Render does, without clipping or DC removal. A
 // null output discards the frames. Malformed song data is fatal.
