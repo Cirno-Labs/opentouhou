@@ -5,6 +5,7 @@
 th05_tests = [
   {'name': 'program', 'sources': test_host_fake, 'main': true, 'fakes': ['data']},
   {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th05' / 'archives'}},
+  {'name': 'images', 'env': {'TEST_DIR': tests_tmp / 'th05' / 'images'}},
   {'name': 'input'},
   {'name': 'session'},
   {'name': 'settings', 'env': {'TEST_DIR': tests_tmp / 'th05' / 'settings'}},
