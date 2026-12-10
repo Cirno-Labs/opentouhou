@@ -1,11 +1,11 @@
 #pragma once
 
-// The 16-color analog palette and the tone it shows at: palette files,
-// the stock colors, and the fades that step the tone toward black or white.
-
 #include "core/base/types.h"
 #include "core/gfx/types.h"
 #include "core/vfs.h"
+
+// The 16-color analog palette and the tone it shows at: palette files,
+// the stock colors, and the fades that step the tone toward black or white.
 
 // How Palette_Show writes the colors: as they are, or as one gray level
 // per color, or its inverse, for the monochrome LCD of some machines.

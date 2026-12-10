@@ -2,8 +2,8 @@
 
 #include "core/vfs.h"
 
-// Reads ZUN's PF archive format, the th01-era precursor to PBG3, as a
-// VFS source.
+// Reads ZUN's PF archive format, a directory of named members with XORed,
+// optionally RLE-packed contents, as a VFS source.
 
 // The archive variant, named by its key scheme: one fixed key for all
 // contents, 0x76 or 0x12, or a rolling directory key and a key per member.

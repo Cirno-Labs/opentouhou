@@ -231,7 +231,7 @@ static RESULT M_ReadTableRolling(
     FAIL_IF(
         count == 0 || (uint32_t)(count + 1u) * 32 != size
             || initial_key > UINT8_MAX || size > Reader_Remaining(archive),
-        "invalid TH03 PF directory");
+        "invalid rolling-key PF directory");
     uint8_t *const bytes = Reader_ReadAlloc(archive, size, &g_HeapAllocator);
     MUST(Reader_Result(archive));
     uint8_t key = (uint8_t)initial_key;
