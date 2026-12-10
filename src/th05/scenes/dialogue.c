@@ -56,6 +56,9 @@ static struct {
     const DIALOGUE_COMMAND *command;
     WAIT wait;
     VSYNC_WAIT edge;
+    VSYNC_WAIT frame_edge;
+    INPUT_SAMPLE frame_sample;
+    INPUT_SAMPLE previous_sample;
     FADE fade;
     DIALOGUE_PHASE phase;
     int32_t cursor;
@@ -108,25 +111,43 @@ static void M_Side(const uint8_t side)
     m_Dialogue.row = m_TextTop[side];
 }
 
-// Steps input_wait_for_change(0): spins while a key is held, sensing each
-// tick, then senses after each VSync edge until one is pressed.
+// Steps input_wait_for_change(0): spins while a key is held, then senses
+// after each VSync edge until one is pressed. The spin halts until the next
+// frame between senses, so it sees a frame's keys only once that frame's
+// VSync came, and the previous frame's keys before.
 static void M_InputWait(
     const DIALOGUE_PHASE phase, const INPUT_SAMPLE *const sample)
 {
     m_Dialogue.phase = phase;
     Input_Clear();
-    Input_KeepSample(sample);
     if (phase == DIALOGUE_RELEASE) {
+        const bool synced = Wait_EdgeReady(&m_Dialogue.frame_edge);
+        Input_KeepSample(synced ? sample : &m_Dialogue.previous_sample);
         if (g_Input->actions != 0) {
             return;
         }
         m_Dialogue.phase = DIALOGUE_PRESS;
-    } else if (g_Input->actions != 0) {
-        m_Dialogue.box = false;
-        m_Dialogue.phase = DIALOGUE_RUN;
-        return;
+    } else {
+        Input_KeepSample(sample);
+        if (g_Input->actions != 0) {
+            m_Dialogue.box = false;
+            m_Dialogue.phase = DIALOGUE_RUN;
+            return;
+        }
     }
     Wait_BeginEdge(&m_Dialogue.edge);
+}
+
+// Notes each new host frame's sample and keeps the one before it.
+static void M_TrackFrame(const INPUT_SAMPLE *const sample)
+{
+    if (sample->frame_microseconds
+        == m_Dialogue.frame_sample.frame_microseconds) {
+        return;
+    }
+    m_Dialogue.previous_sample = m_Dialogue.frame_sample;
+    m_Dialogue.frame_sample = *sample;
+    Wait_BeginEdge(&m_Dialogue.frame_edge);
 }
 
 static RESULT M_Face(void)
@@ -362,6 +383,7 @@ void Dialogue_End(void)
 static void M_SceneUpdate(void)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);
+    M_TrackFrame(g_InputSample);
     const RESULT result = M_Update(g_InputSample);
     m_Dialogue.failed = !IS_OK(result);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
@@ -375,6 +397,9 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin([[maybe_unused]] const SCENE from)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);
+    m_Dialogue.frame_sample = *g_InputSample;
+    m_Dialogue.previous_sample = *g_InputSample;
+    Wait_BeginEdge(&m_Dialogue.frame_edge);
     M_Start();
     M_SceneUpdate();
     return OK;
