@@ -331,7 +331,7 @@ static void M_Corridor(const SARA_FRAME *const frame)
         template.speed = 32;
         M_Fire(frame, &template, true, false);
         template = g_BulletPool->template;
-        template.group = BULLET_RANDOM;
+        template.group = BULLET_RANDOM_SPEED;
         template.speed = 16;
         template.spread = sara->ball_count;
         template.pattern = SARA_BLUE;

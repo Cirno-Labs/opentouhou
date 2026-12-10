@@ -628,6 +628,24 @@ TEST(sara_corridor_laser_stops_turning_at_0x4a)
     Boss_End();
 }
 
+TEST(sara_corridor_balls_take_random_angles_and_speeds)
+{
+    M_Begin();
+    M_Run(256 + 32);
+    M_HitUntilNextPhase();
+    M_HitUntilNextPhase();
+    M_Run(64);
+    m_Fires = 0;
+    M_Run(16);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK(m_FiredSpecial[0]);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_SPREAD);
+    CHECK(!m_FiredSpecial[1]);
+    CHECK_EQ_INT(m_Fired[1].group, BULLET_RANDOM_SPEED);
+    CHECK_EQ_INT(m_Fired[1].speed, 16);
+    Boss_End();
+}
+
 TEST(timed_out_phase_drops_nothing)
 {
     M_Begin();
