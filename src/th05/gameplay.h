@@ -40,6 +40,11 @@ RESULT Gameplay_Update(const INPUT_SAMPLE *sample);
 // quits to OP.
 void Gameplay_ResumePause(bool quit);
 
+// Resumes an accepted Continue with the rest of the suspended frame, after
+// Game Over reset resources, score, power and HUD. A refusal ends MAIN
+// instead.
+void Gameplay_ResumeGameOver(void);
+
 // Copies the current run's statistics before MAIN ends.
 void Gameplay_GetStatistics(RUN_STATISTICS *out);
 

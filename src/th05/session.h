@@ -129,5 +129,8 @@ void Session_AddGraze(uint16_t amount);
 // Keeps the score at the end of Stages 1 to 6.
 void Session_RecordStageScore(const uint8_t score[8]);
 
+// Marks a run that ends in Game Over for MAINE's score route.
+void Session_PrepareScore(void);
+
 // Moves the run to the next stage after a departure.
 void Session_AdvanceStage(void);

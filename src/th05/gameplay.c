@@ -57,6 +57,7 @@ typedef enum {
     GAMEPLAY_FRAME_START,
     GAMEPLAY_STD,
     GAMEPLAY_UPDATE,
+    GAMEPLAY_ACTORS,
     GAMEPLAY_BOSS,
     GAMEPLAY_BOSS_WAIT,
     GAMEPLAY_ITEMS,
@@ -352,14 +353,13 @@ static SHOT_BOMB M_Bomb(void)
     return (SHOT_BOMB) { .frame = g_Bomb->frame, .player = g_Player->position };
 }
 
-// Updates the actors in the original's order, from the player through the
-// enemies.
-static RESULT M_UpdateActors(void)
+// Updates the player. Losing the last life suspends the frame here for
+// Game Over, which a continue resumes with the shots.
+static void M_UpdatePlayer(void)
 {
-    GAMEPLAY *const counters = &m_Gameplay.counters;
     const bool was_bombing = g_Bomb->active;
     const PLAYER_UPDATE update =
-        Player_Update(*g_Input, counters->frame, Boss_GetPhase());
+        Player_Update(*g_Input, m_Gameplay.counters.frame, Boss_GetPhase());
     m_Gameplay.palette_changed |= update.palette_changed;
     if (!was_bombing && g_Bomb->active) {
         m_Gameplay.bomb_background = g_Boss->bombing_background;
@@ -368,6 +368,13 @@ static RESULT M_UpdateActors(void)
         m_Gameplay.event = GAMEPLAY_OUT_OF_LIVES;
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
+}
+
+// Updates the actors after the player in the original's order, from the
+// shots through the enemies.
+static RESULT M_UpdateActors(void)
+{
+    GAMEPLAY *const counters = &m_Gameplay.counters;
     const MATH16_VECTOR player = g_Player->position;
     ShotPool_Update(m_Gameplay.homing);
     M_MarkHit(LaserPool_Update(player, g_BulletPool->clear_time != 0));
@@ -651,6 +658,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             PointNumberPool_Update();
             EffectPool_UpdateCircles();
             SparkPool_Update();
+            m_Gameplay.phase = GAMEPLAY_ACTORS;
+            M_UpdatePlayer();
+            break;
+        case GAMEPLAY_ACTORS:
             MUST(M_UpdateActors());
             m_Gameplay.phase = GAMEPLAY_BOSS;
             break;
@@ -738,6 +749,13 @@ void Gameplay_ResumePause(const bool quit)
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     ASSERT(m_Gameplay.event == GAMEPLAY_PAUSE);
     m_Gameplay.quit |= quit;
+    m_Gameplay.event = GAMEPLAY_RUNNING;
+}
+
+void Gameplay_ResumeGameOver(void)
+{
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.event == GAMEPLAY_OUT_OF_LIVES);
     m_Gameplay.event = GAMEPLAY_RUNNING;
 }
 
