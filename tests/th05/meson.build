@@ -22,6 +22,7 @@ th05_tests = [
   {'name': 'setup', 'fakes': ['program', 'scene']},
   {'name': 'logo', 'fakes': ['program', 'scene']},
   {'name': 'title', 'fakes': ['program', 'scene']},
+  {'name': 'transition'},
   {'name': 'select', 'fakes': ['program', 'scene']},
   {'name': 'music_room', 'fakes': ['program', 'scene']},
   {'name': 'high_scores_scene', 'fakes': ['program', 'scene']},
