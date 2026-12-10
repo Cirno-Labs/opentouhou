@@ -1,13 +1,19 @@
 #pragma once
 
-// Preserves the resident handoffs between OP, MAIN and MAINE: the
-// options, the character and the stage.
+// Holds the resident block that OP, MAIN and MAINE hand to each other.
 
 #include "th05/settings.h"
 
 // Raised once startup completes, before the first scene; data is the
 // SESSION, which a subscriber may change.
 #define PROGRAM_EVENT_START "program/start"
+
+// The original executables: OP, MAIN and MAINE.
+typedef enum {
+    PROGRAM_OPENING,
+    PROGRAM_MAIN,
+    PROGRAM_ENDING,
+} PROGRAM_KIND;
 
 typedef enum {
     CHARACTER_REIMU,
@@ -27,10 +33,55 @@ typedef enum {
     STAGE_EXTRA,
 } STAGE;
 
+// The stages with a recorded score, for the verdict.
+#define SESSION_STAGE_SCORES 6
+
+typedef enum {
+    END_SEQUENCE_SCORE = 0x00,
+    END_SEQUENCE_IN_GAME = 0x37,
+    END_SEQUENCE_EXTRA = 0xfd,
+    END_SEQUENCE_BAD = 0xfe,
+    END_SEQUENCE_GOOD = 0xff,
+} END_SEQUENCE;
+
+typedef struct {
+    uint8_t score[8];
+    uint16_t stage_frames;
+    uint16_t items_spawned;
+    uint16_t items_collected;
+    uint16_t point_items_collected;
+    uint16_t max_point_items_collected;
+    uint16_t enemies_gone;
+    uint16_t enemies_killed;
+    uint32_t slow_frames;
+    uint32_t frames;
+} RUN_STATISTICS;
+
+// Scores are eight little-endian BCD digits; the first counts the
+// continues used.
 typedef struct {
     SETTINGS options;
     CHARACTER character;
     STAGE stage;
+    STAGE resource_stage;
+    STAGE demo_stage;
+    uint8_t lives;
+    uint8_t bombs;
+    uint8_t credit_lives;
+    uint8_t credit_bombs;
+    uint16_t graze;
+    uint8_t misses;
+    uint8_t bombs_used;
+    // 1 to 4 for the demos, 5 for the hidden Extra demo, 0 in play.
+    uint8_t demo;
+    uint32_t seed;
+    uint8_t score[8];
+    uint8_t high_score[8];
+    uint8_t stage_scores[SESSION_STAGE_SCORES][8];
+    END_SEQUENCE end_sequence;
+    RUN_STATISTICS statistics;
+    bool logo_shown;
+    bool demo_prepared;
 } SESSION;
 
 // The session, which only the Session_* verbs change.
