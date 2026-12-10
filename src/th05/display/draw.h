@@ -67,8 +67,9 @@ void Draw_PackedLargePattern(
 
 // Draws packed tiny headers: packets of 0x80, a color byte and a one-bit
 // extent by extent mask, until a packet lacks the 0x80. Requires image <
-// count and extent 16 or 32. Rolls once at row 400 when the first row starts
-// within extent rows of the bottom.
+// count and extent 8, 16 or 32. Extents 16 and 32 roll once at row 400 when
+// the first row starts within extent rows of the bottom; extent 8 never
+// rolls, as the staff roll's stars and particles do.
 void Draw_PackedTinyPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t extent);
@@ -146,6 +147,12 @@ void Draw_Pattern(const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 // Preserves hidden VRAM, the displayed page and the palette.
 void Draw_ClippedPattern(
     const BFNT *bank, uint16_t image, int16_t left, int16_t top);
+
+// Draw_ClippedPattern within clip as well, as super_put_rect draws within
+// grc_setclip's window.
+void Draw_WindowedPattern(
+    const CLIP *clip, const BFNT *bank, uint16_t image, int16_t left,
+    int16_t top);
 
 // Draws the original midpoint outline, including signed-word coarse
 // rejection.

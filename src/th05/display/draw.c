@@ -562,7 +562,7 @@ static void M_TinyPattern(
         }
         const uint8_t color = M_SourceByte(state, offset + 1) & 15;
         uint16_t address = origin;
-        bool prefix = origin >= (400 - extent + 1) * 80;
+        bool prefix = extent != 8 && origin >= (400 - extent + 1) * 80;
         for (size_t y = 0; y < extent; y++) {
             for (size_t x = 0; x < extent; x++) {
                 const uint8_t mask =
@@ -817,7 +817,7 @@ void Draw_PackedTinyPattern(
     const int16_t left, const int16_t top, const uint8_t extent)
 {
     ASSERT(image < bank->count && bank->bytes != nullptr);
-    ASSERT(extent == 16 || extent == 32);
+    ASSERT(extent == 8 || extent == 16 || extent == 32);
     const size_t size = (size_t)bank->width * bank->height / 8 * 5;
     const SUPER state = {
         .bytes = bank->bytes + image * size,
@@ -831,7 +831,7 @@ uint8_t Draw_PackedTinyColor(
     const uint8_t extent, uint8_t color)
 {
     ASSERT(image < bank->count && bank->bytes != nullptr);
-    ASSERT(extent == 16 || extent == 32);
+    ASSERT(extent == 8 || extent == 16 || extent == 32);
     const size_t size = (size_t)bank->width * bank->height / 8 * 5;
     const SUPER state = {
         .bytes = bank->bytes + image * size,
@@ -1083,14 +1083,22 @@ void Draw_ClippedPattern(
     const BFNT *const bank, const uint16_t image, const int16_t left,
     const int16_t top)
 {
+    static const CLIP screen = { 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1 };
+    Draw_WindowedPattern(&screen, bank, image, left, top);
+}
+
+void Draw_WindowedPattern(
+    const CLIP *const clip, const BFNT *const bank, const uint16_t image,
+    const int16_t left, const int16_t top)
+{
     ASSERT(
         image < bank->count && bank->pixels != nullptr
         && bank->bits_per_pixel == 4);
     ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
-    const int32_t first_x = MAX(0, -(int32_t)left);
-    const int32_t first_y = MAX(0, -(int32_t)top);
-    const int32_t last_x = MIN(bank->width, VIDEO_WIDTH - (int32_t)left);
-    const int32_t last_y = MIN(bank->height, VIDEO_HEIGHT - (int32_t)top);
+    const int32_t first_x = MAX(0, clip->left - (int32_t)left);
+    const int32_t first_y = MAX(0, clip->top - (int32_t)top);
+    const int32_t last_x = MIN(bank->width, clip->right + 1 - (int32_t)left);
+    const int32_t last_y = MIN(bank->height, clip->bottom + 1 - (int32_t)top);
     const size_t origin = (size_t)image * bank->width * bank->height;
     for (int32_t y = first_y; y < last_y; y++) {
         for (int32_t x = first_x; x < last_x; x++) {

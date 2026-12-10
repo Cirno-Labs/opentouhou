@@ -269,6 +269,44 @@ TEST(packed_patterns_conversion_range_failure_and_retained_tail)
     Arena_Free(&memory);
 }
 
+TEST(packed_patterns_convert_eight_by_eight_cels_into_tiny_packets)
+{
+    // Shaped like th05's STF01.BFT: eight 8 by 8 cels, all converted.
+    uint8_t bytes[32 + 32 * 8];
+    const size_t size = M_Bfnt(bytes, 8, 8, 8);
+    for (size_t image = 0; image < 8; image++) {
+        bytes[32 + image * 32] = (uint8_t)(0x12 + image);
+        bytes[32 + image * 32 + 31] = 0x0f;
+    }
+    ARENA memory;
+    Arena_Create(&memory, "BFNT test", 64 * 1024 * 1024);
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    BFNT_PATTERN_BANK bank;
+    CHECK(Result_Ignore(
+        Bfnt_LoadPatterns(&reader, Arena_Allocator(&memory), 0, 8, &bank)));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(bank.width, 8);
+    CHECK_EQ_INT(bank.height, 8);
+    CHECK_EQ_INT(bank.count, 8);
+    for (size_t image = 0; image < 8; image++) {
+        // One packet per color: 0x80, the color, then a byte per row.
+        const uint8_t *const packet = bank.bytes + image * 40;
+        const uint8_t colors[3] = { 1, (uint8_t)(image + 2), 15 };
+        const uint8_t first_rows[3] = { 0x80, 0x40, 0 };
+        const uint8_t last_rows[3] = { 0, 0, 0x01 };
+        for (size_t i = 0; i < 3; i++) {
+            CHECK_EQ_INT(packet[i * 10], 0x80);
+            CHECK_EQ_INT(packet[i * 10 + 1], colors[i]);
+            CHECK_EQ_INT(packet[i * 10 + 2], first_rows[i]);
+            CHECK_EQ_INT(packet[i * 10 + 9], last_rows[i]);
+        }
+        CHECK_EQ_INT(packet[30], 0);
+        CHECK_EQ_INT(packet[31], 0);
+    }
+    Arena_Free(&memory);
+}
+
 TEST(packed_patterns_empty_conversion_and_invalid_inputs)
 {
     uint8_t bytes[32 + 128];

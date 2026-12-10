@@ -584,7 +584,7 @@ static void M_SceneUpdate(void)
     } else if (m_Cutscene.phase == CUT_COMPLETE) {
         const bool extra = g_Session->end_sequence == END_SEQUENCE_EXTRA;
         Scene_Notify(
-            extra ? SCENE_EVENT_OPEN_ALL_CAST : SCENE_EVENT_ENTER_SCORE);
+            extra ? SCENE_EVENT_OPEN_ALL_CAST : SCENE_EVENT_OPEN_STAFF_ROLL);
     }
 }
 

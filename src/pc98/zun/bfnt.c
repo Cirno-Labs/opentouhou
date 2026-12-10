@@ -144,7 +144,8 @@ RESULT Bfnt_LoadPatterns(
         && (uint32_t)tiny_first + tiny_count <= (uint32_t)source.count
         && (tiny_count == 0
             || (source.width == source.height
-                && (source.width == 16 || source.width == 32)));
+                && (source.width == 8 || source.width == 16
+                    || source.width == 32)));
     if (!valid) {
         Mem_Free(source.pixels);
         return FAIL("Invalid packed pattern mode or conversion range");
