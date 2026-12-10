@@ -490,6 +490,21 @@ void Draw_Text(
     }
 }
 
+void Draw_GaijiString(
+    const TEXT_GLYPH *const gaiji, const int16_t left, const int16_t top,
+    const int16_t step, const uint8_t *const glyphs, const size_t count,
+    const uint8_t color)
+{
+    uint16_t origin = (uint16_t)((uint16_t)top * 80u);
+    uint16_t cursor = (uint16_t)left;
+    for (size_t i = 0; i < count; i++) {
+        origin = (uint16_t)(origin + (cursor >> 3));
+        const uint8_t shift = cursor & 7;
+        M_WideGlyph(&gaiji[glyphs[i]], origin, shift, color, 0);
+        cursor = (uint16_t)(shift + step);
+    }
+}
+
 void Draw_Polygon(
     const MATH16_VECTOR *const points, const uint8_t count, const uint8_t color)
 {

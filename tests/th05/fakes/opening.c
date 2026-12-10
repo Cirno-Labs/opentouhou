@@ -29,6 +29,14 @@ RESULT MusicRoomAssets_Load(
     return OK;
 }
 
+RESULT HighScoresAssets_Load(
+    VFS *const files, const ALLOCATOR *const allocator,
+    HIGH_SCORES_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     return OK;

@@ -180,10 +180,11 @@ static RESULT M_Menu(void)
         Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
         return OK;
     }
-    if (events.action != MAIN_MENU_NONE) {
-        // The score table has no scene yet, so it closes at once.
-        MainMenu_Return(g_Input->actions);
-        return M_Menu();
+    if (events.action == MAIN_MENU_SCORES) {
+        m_Title.foreign = SCENE_HIGH_SCORES;
+        m_Title.phase = TITLE_FOREIGN;
+        Scene_Notify(SCENE_EVENT_OPEN_HIGH_SCORES);
+        return OK;
     }
     Session_AdvanceMenuSeed();
     m_Title.quit = events.quit;
