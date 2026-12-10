@@ -63,3 +63,18 @@ void Performance_RecordMiss(void)
     }
     Performance_Lower(4);
 }
+
+uint8_t Performance_TuneSpeed(const uint8_t speed)
+{
+    ASSERT(m_Active);
+    const uint8_t half = speed / 2;
+    const uint16_t product = (uint16_t)(half * m_Performance.value);
+    uint8_t value = (uint8_t)((product >> 5) + half);
+    if (value > 128) {
+        value = 128;
+    }
+    if (value < 8) {
+        value = 8;
+    }
+    return value;
+}

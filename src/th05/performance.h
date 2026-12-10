@@ -24,3 +24,7 @@ uint8_t Performance_GetValue(void);
 
 // Caps performance at 38 before lowering it by four on a miss.
 void Performance_RecordMiss(void);
+
+// Scales a bullet or laser speed by performance: half the speed plus half
+// times the value over 32, wrapped to a byte, then kept in 8..128.
+uint8_t Performance_TuneSpeed(uint8_t speed);

@@ -51,6 +51,14 @@ uint8_t Performance_GetValue(void)
     return m_Performance;
 }
 
+uint8_t Performance_TuneSpeed(const uint8_t speed)
+{
+    const uint8_t half = speed / 2;
+    const uint8_t value =
+        (uint8_t)(((uint16_t)(half * m_Performance) >> 5) + half);
+    return value > 128 ? 128 : value < 8 ? 8 : value;
+}
+
 void Score_Add(const uint32_t points)
 {
     m_Score += points;
