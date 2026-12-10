@@ -248,6 +248,32 @@ TEST(held_input_waits_for_release_then_continue_saves_before_resetting)
     M_End();
 }
 
+TEST(key_wait_after_the_title_lets_count1_pile_up)
+{
+    FIXTURE f;
+    M_Init(&f);
+    const INPUT_SAMPLE held = { .shot = true };
+    const INPUT_SAMPLE none = {};
+    GAME_OVER_RESULT result = GAME_OVER_WAIT;
+    for (unsigned edge = 0; edge < 400; edge++) {
+        CHECK(Result_Ignore(M_Step(&held, &result)));
+        Wait_VSync();
+    }
+    CHECK_EQ_INT(g_Text->codes[12][20], 0x3057);
+    const uint16_t start = g_WaitVSync->count1;
+    CHECK(start > 1);
+    for (unsigned edge = 0; edge < 6; edge++) {
+        CHECK(Result_Ignore(M_Step(edge < 3 ? &held : &none, &result)));
+        Wait_VSync();
+    }
+    CHECK_EQ_INT(g_WaitVSync->count1, start + 6);
+    CHECK_EQ_INT(g_Text->codes[10][19], ' ');
+    CHECK(Result_Ignore(M_Step(&held, &result)));
+    CHECK_EQ_INT(result, GAME_OVER_WAIT);
+    CHECK(g_Text->codes[10][19] != ' ');
+    M_End();
+}
+
 TEST(refusal_extra_or_spent_credits_fade_to_score_without_resuming_main)
 {
     for (unsigned variant = 0; variant < 3; variant++) {
