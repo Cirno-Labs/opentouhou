@@ -36,6 +36,11 @@ typedef enum {
 // The stages with a recorded score, for the verdict.
 #define SESSION_STAGE_SCORES 6
 
+// The attract demos: four stage demos that take turns, then the hidden
+// Extra demo.
+#define SESSION_DEMO_ROTATION 4
+#define SESSION_DEMO_COUNT 5
+
 typedef enum {
     END_SEQUENCE_SCORE = 0x00,
     END_SEQUENCE_IN_GAME = 0x37,
@@ -110,11 +115,29 @@ void Session_ChooseSelection(CHARACTER character);
 void Session_BeginNormal(CHARACTER character);
 void Session_BeginExtra(CHARACTER character);
 
+// Publishes the next demo before entering MAIN: the next of the four in
+// turn, or the hidden Extra demo when extra. Clears the score and the high
+// score. MAIN's stage stays Stage 1 until Session_InitDemo.
+void Session_PrepareDemo(bool extra);
+
+// Ends the demo rotation, as a request for the hidden Extra demo does
+// before all four characters cleared the Extra Stage. The next demo is
+// the first.
+void Session_StopDemos(void);
+
+// Starts a prepared demo on the menu seed.
+void Session_BeginDemo(void);
+
 // Clears the run's graze, miss and bomb counts at MAIN entry and marks
 // the run in game.
 void Session_InitGameplay(void);
 
-// Keeps the run's score and statistics when MAIN returns to OP.
+// Moves a demo to its recorded stage after MAIN's setup and seeds it with
+// the fixed seed 318.
+void Session_InitDemo(void);
+
+// Keeps the run's score and statistics when MAIN returns to OP. After
+// the Extra demo, the next demo is the first.
 void Session_ReturnToOpening(const RUN_STATISTICS *statistics);
 
 // Publishes MAIN's lives and bombs.
