@@ -27,7 +27,9 @@
 // mai_yuki/update.cpp, mai_update.cpp, yuki_update.cpp, b4ball_update.cpp
 // and their pattern sources, and for Shinki from shinki/shinki.cpp,
 // devil.inl, cheeto_walls.inl, balls_update_body.inl and the Shinki part
-// of boss/background.cpp.
+// of boss/background.cpp, and for Alice in the Extra stage from
+// exalice/update.cpp, patterns.cpp, laser_patterns.cpp, final_patterns.cpp
+// and the Extra part of boss/background.cpp.
 
 static BULLET_POOL m_Bullets;
 
@@ -86,6 +88,8 @@ static unsigned m_BallHits;
 static unsigned m_Tiny;
 static uint16_t m_TinyImage;
 static MATH16_VECTOR m_TinyAt;
+static unsigned m_Fills;
+static uint8_t m_FillColors[16];
 static unsigned m_Circles;
 static MATH16_VECTOR m_CircleAt;
 static uint8_t m_CircleColor;
@@ -96,6 +100,11 @@ static unsigned m_Monos;
 static uint8_t m_MonoColor;
 static int16_t m_Shake;
 static int16_t m_WingRadius;
+static unsigned m_Outlines;
+static uint16_t m_OutlineRadius;
+static uint8_t m_OutlineColor;
+static unsigned m_PointZaps;
+static uint8_t m_PelletColor;
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
@@ -163,6 +172,20 @@ void BulletPool_Clear(void)
     m_Clears++;
 }
 
+void BulletPool_ZapToPoints(void)
+{
+    m_PointZaps++;
+}
+
+void BulletPool_EndZapPoints(void)
+{
+}
+
+void BulletPool_SetPelletColor(const uint8_t color)
+{
+    m_PelletColor = color;
+}
+
 void BulletPool_SetZap(const uint8_t value)
 {
     m_Zap = value;
@@ -192,6 +215,14 @@ void Draw_PackedTinyPattern(
     m_TinyAt.y = top;
 }
 
+// Stands in for every tiny image's last packet color.
+uint8_t Draw_PackedTinyColor(
+    const BFNT_PATTERN_BANK *bank, uint16_t image, uint8_t extent,
+    uint8_t color)
+{
+    return 6;
+}
+
 void Draw_PackedPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     bool roll)
@@ -215,6 +246,10 @@ void Draw_BoxFill(
     const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
     uint8_t color)
 {
+    if (m_Fills < 16) {
+        m_FillColors[m_Fills] = color;
+    }
+    m_Fills++;
 }
 
 void Draw_BackdropRows(int16_t top, uint16_t count, uint8_t color)
@@ -227,6 +262,9 @@ void Draw_BackdropRows(int16_t top, uint16_t count, uint8_t color)
 void Draw_Circle(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color)
 {
+    m_Outlines++;
+    m_OutlineRadius = radius;
+    m_OutlineColor = color;
 }
 
 void Draw_Line(
@@ -446,6 +484,9 @@ static void M_BeginStage(const STAGE stage, const uint8_t rank)
     m_Lines = m_Monos = 0;
     m_Shake = 0;
     m_WingRadius = 0;
+    m_Outlines = m_OutlineRadius = m_OutlineColor = 0;
+    m_PointZaps = 0;
+    m_PelletColor = 0;
     m_Zap = 0;
     m_Score = 0;
     Random_Init(RANDOM_RING_END_CURSOR);
@@ -2382,5 +2423,225 @@ TEST(shinki_corridor_starts_a_particle_every_fourth_frame_between_lines)
     CHECK_EQ_INT(fight->shinki.line_sets[0].radii[0], 16 + 8 * 4 * 16);
     CHECK_EQ_INT(fight->shinki.line_sets[0].radii[1], 16 + 7 * 4 * 16);
     CHECK_EQ_INT(fight->shinki.line_sets[1].angles[0], 0xc0);
+    Boss_End();
+}
+
+static BFNT_PATTERN_IMAGE m_ExAlicePatterns[256];
+
+// Starts Alice's Extra fight and runs its first frame.
+static BOSS_FIGHT *M_BeginExAlice(void)
+{
+    static const BFNT_PATTERN_BANK bank = { .width = 64, .count = 256 };
+    for (uint16_t i = 0; i < 256; i++) {
+        m_ExAlicePatterns[i] = (BFNT_PATTERN_IMAGE) { &bank, i };
+    }
+    Session_BeginExtra(CHARACTER_REIMU);
+    Palette_SetColor(0, 0x10, 0x20, 0x30);
+    M_BeginStage(STAGE_EXTRA, 4);
+    M_Run(1);
+    return M_Fight();
+}
+
+// Runs until the phase starts, hitting hard on the way only when damaged.
+static void M_RunToExAlicePhase(const uint8_t phase, const bool damaged)
+{
+    unsigned frames = 0;
+    while (Boss_GetPhase() < phase && frames < 40000) {
+        m_Damage = damaged ? 255 : 0;
+        M_Run(1);
+        frames++;
+    }
+    m_Damage = 0;
+    CHECK_EQ_INT(Boss_GetPhase(), phase);
+}
+
+static void M_DrawExAlice(void)
+{
+    BOSS_TILES tiles = BOSS_TILES_ALL;
+    bool palette_changed = false;
+    CHECK(IS_OK(Boss_DrawBackground(
+        BOSS_BACKGROUND_EX_ALICE, m_ExAlicePatterns, &tiles,
+        &palette_changed)));
+    CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
+}
+
+TEST(ex_alice_fills_26500_for_192_frames_then_charges_a_random_fan)
+{
+    BOSS_FIGHT *const fight = M_BeginExAlice();
+    CHECK_EQ_INT(m_Hp, 26500);
+    CHECK_EQ_INT(m_Bullets.gather_template.radius, 128 * 16);
+    M_Run(190);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_HP_FILL);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_BOMB], 1);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_EX_ALICE);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 0);
+    CHECK_EQ_INT(g_Palette->colors[0][2], 0);
+    M_Run(63);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    M_Run(48);
+    CHECK_EQ_INT(fight->state.sprite, 181);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    M_Run(15);
+    CHECK_EQ_INT(m_Fires, 0);
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 1);
+    CHECK_EQ_INT(m_Fired[0].pattern, 84);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_SPREAD_AIMED);
+    CHECK_EQ_INT(m_Fired[0].spread, 5);
+    CHECK_EQ_INT(m_Fired[0].spread_delta, 12);
+    CHECK(m_Fired[0].speed >= 40 && m_Fired[0].speed < 72);
+    CHECK_EQ_INT((uint8_t)(m_Fired[0].angle + 0x40) & 7, 0);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PATTERN_FIRE], 1);
+    M_Run(64);
+    CHECK_EQ_INT(m_Fires, 65);
+    CHECK_EQ_INT(fight->state.mode, 0);
+    Boss_End();
+}
+
+TEST(ex_alice_wave_times_out_on_its_32nd_flight_without_bonus)
+{
+    BOSS_FIGHT *const fight = M_BeginExAlice();
+    M_RunToExAlicePhase(3, false);
+    CHECK_EQ_INT(m_Score, 0);
+    CHECK_EQ_INT(m_Items, 0);
+    CHECK_EQ_INT(m_PointZaps, 0);
+    CHECK_EQ_INT(fight->state.hp, 23800);
+    CHECK_EQ_INT(fight->state.end_hp, 21000);
+    CHECK_EQ_INT(fight->state.phase_state, 0);
+    Boss_End();
+}
+
+TEST(ex_alice_bombs_keep_her_from_being_hit_for_39_frames)
+{
+    static const SHOT_BOMB bomb = {};
+    BOSS_FIGHT *const fight = M_BeginExAlice();
+    M_RunToExAlicePhase(2, false);
+    m_Damage = 10;
+    m_Input.bomb = &bomb;
+    M_Run(1);
+    m_Input.bomb = nullptr;
+    CHECK_EQ_INT(fight->bomb_invincibility, 39);
+    M_Run(38);
+    CHECK_EQ_INT(fight->state.hp, 26500);
+    CHECK_EQ_INT(fight->bomb_invincibility, 1);
+    M_Run(1);
+    CHECK_EQ_INT(fight->state.hp, 26490);
+    m_Damage = 0;
+    Boss_End();
+}
+
+TEST(ex_alice_draws_three_hexagrams_that_flip_their_turn_at_320_pixels)
+{
+    BOSS_FIGHT *const fight = M_BeginExAlice();
+    M_RunToExAlicePhase(2, false);
+    M_DrawExAlice();
+    CHECK_EQ_INT(m_Outlines, 3);
+    CHECK_EQ_INT(m_Lines, 18);
+    CHECK_EQ_INT(m_OutlineRadius, 6);
+    CHECK_EQ_INT(m_OutlineColor, 15);
+    CHECK_EQ_INT(fight->ex_alice.hexagram.radii[0], 16 + 5 * 16);
+    CHECK_EQ_INT(fight->ex_alice.hexagram.radii[18], 16);
+    for (unsigned i = 1; i < 64; i++) {
+        M_DrawExAlice();
+    }
+    CHECK_EQ_INT(fight->ex_alice.hexagram.radii[0], 16);
+    CHECK_EQ_INT(fight->ex_alice.hexagram_turn, 2);
+    CHECK_EQ_INT(fight->ex_alice.hexagram.angles[0], 62);
+    fight->state.phase = 9;
+    M_DrawExAlice();
+    CHECK_EQ_INT(m_OutlineColor, 9);
+    Boss_End();
+}
+
+TEST(ex_alice_fire_wave_bands_take_the_grcg_color_the_edges_leave)
+{
+    static const uint8_t bytes[64 * 16 / 8 * 5] = {};
+    static const BFNT_PATTERN_BANK edges = {
+        .width = 64,
+        .height = 16,
+        .count = 256,
+        .bytes = bytes,
+    };
+    M_BeginExAlice();
+    M_RunToExAlicePhase(2, false);
+    m_ExAlicePatterns[168] = (BFNT_PATTERN_IMAGE) { &edges, 168 };
+    Boss_AddFirewave(128, false);
+    bool player_hit = false;
+    for (unsigned i = 0; i < 15; i++) {
+        Boss_UpdateFirewaves((MATH16_VECTOR) { 6000, 0 }, &player_hit);
+    }
+    m_Fills = 0;
+    m_Tiny = 0;
+    CHECK(IS_OK(Boss_DrawCustomBullets(m_ExAlicePatterns)));
+    // Bottom 76: bands at 64, 48, 32 and 16. The first fills in the
+    // hexagram's color, the rest in the color the edge before left.
+    CHECK_EQ_INT(m_Tiny, 4);
+    CHECK_EQ_INT(m_Fills, 4);
+    CHECK_EQ_INT(m_FillColors[0], 15);
+    CHECK_EQ_INT(m_FillColors[1], 6);
+    CHECK_EQ_INT(m_FillColors[3], 6);
+    m_ExAlicePatterns[168] = m_ExAlicePatterns[167];
+    m_ExAlicePatterns[168].image = 168;
+    Boss_End();
+}
+
+TEST(ex_alice_third_wave_opens_on_turning_fixed_lasers)
+{
+    BOSS_FIGHT *const fight = M_BeginExAlice();
+    M_RunToExAlicePhase(10, true);
+    CHECK_EQ_INT(m_PelletColor, 9);
+    CHECK(m_PointZaps > 0);
+    M_Run(64);
+    const MATH16_VECTOR origin = fight->state.current;
+    const uint8_t aim = Math16_AngleAbs32(
+        Math16_Wrap(m_Input.player.y - origin.y),
+        Math16_Wrap(m_Input.player.x - origin.x));
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_WAIT_TO_GROW);
+    CHECK_EQ_INT(m_Lasers.slots[0].color, 3);
+    CHECK_EQ_INT(m_Lasers.slots[0].grow_width, 8);
+    CHECK_EQ_INT(m_Lasers.template.active_age, 47);
+    CHECK_EQ_INT(m_Lasers.template.shrink_age, 80);
+    CHECK_EQ_INT(m_Lasers.slots[0].angle, (uint8_t)(aim + 0x30 - 1));
+    M_Run(8);
+    CHECK_EQ_INT(m_Lasers.slots[0].angle, (uint8_t)(aim + 0x30 - 9));
+    CHECK_EQ_INT(m_Lasers.slots[1].angle, (uint8_t)(aim - 0x30 + 1));
+    CHECK_EQ_INT(fight->ex_alice.laser_slot, 2);
+    Boss_End();
+}
+
+TEST(ex_alice_final_fan_lags_her_hp_by_a_frame_and_times_out_unbonused)
+{
+    BOSS_FIGHT *const fight = M_BeginExAlice();
+    M_RunToExAlicePhase(17, true);
+    CHECK_EQ_INT(fight->state.hp, 3400);
+    M_Run(127);
+    m_Fires = 0;
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_Fired[0].pattern, 116);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_SPREAD);
+    CHECK_EQ_INT(m_Fired[0].spread, 5);
+    CHECK_EQ_INT(m_Fired[0].spread_delta, 21);
+    CHECK_EQ_INT(m_Fired[0].speed, 40);
+    CHECK_EQ_INT((uint8_t)(m_Fired[1].angle - m_Fired[0].angle), 0x80);
+    m_Damage = 170;
+    M_Run(1);
+    m_Damage = 0;
+    CHECK_EQ_INT(fight->state.hp, 3230);
+    M_Run(1);
+    CHECK_EQ_INT(m_Fired[2].speed, 43);
+    CHECK_EQ_INT(fight->state.current.x, 192 * 16);
+    CHECK_EQ_INT(fight->state.velocity.x, 51);
+    M_Run(1);
+    CHECK_EQ_INT(fight->state.current.x, Math16_PolarY(192 * 16, 51, 6));
+    M_Run(5000 - 131);
+    CHECK_EQ_INT(Boss_GetPhase(), 17);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_SMALL);
+    CHECK_EQ_INT(fight->state.phase_state, 0);
     Boss_End();
 }

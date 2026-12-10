@@ -58,6 +58,10 @@ static struct {
     int16_t big_frame;
     BOSS_FIREWAVE firewaves[2];
     BOSS_FLY_DIRECTION fly_direction;
+    int16_t fly_left;
+    int16_t fly_top;
+    int16_t fly_right;
+    int16_t fly_bottom;
     bool begun;
     bool active;
     bool failed;
@@ -70,11 +74,12 @@ const BOSS *const g_Boss = &m_Boss.view;
 
 // The fights in BOSS_BACKGROUND order; later tickets fill the gaps.
 static const BOSS_OPPONENT *const m_Opponents[] = {
-    &g_BossSara,    &g_BossLouise, &g_BossAlice,
-    &g_BossMaiYuki, &g_BossYumeko, &g_BossShinki,
+    &g_BossSara,   &g_BossLouise, &g_BossAlice,   &g_BossMaiYuki,
+    &g_BossYumeko, &g_BossShinki, &g_BossExAlice,
 };
 
-// The random flight keeps the boss in X 32..352 and Y 24..128.
+// The random flight keeps the boss in X 32..352 and Y 24..128 unless the
+// fight moves the bounds.
 static const int16_t m_FlyLeft = 32 * 16;
 static const int16_t m_FlyRight = 352 * 16;
 static const int16_t m_FlyTop = 24 * 16;
@@ -353,9 +358,10 @@ void Boss_Reset(void)
 void Boss_StartStage(const BOSS_ASSETS *const assets, const uint8_t rank)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && !m_Boss.active);
-    ASSERT(assets->stage <= STAGE_SIX);
-    ASSERT(rank <= 3);
+    ASSERT(assets->stage <= STAGE_EXTRA);
+    ASSERT(rank <= (assets->stage == STAGE_EXTRA ? 4 : 3));
     m_Boss.assets = assets;
+    Boss_SetFlightBounds(m_FlyLeft, m_FlyTop, m_FlyRight, m_FlyBottom);
     m_Boss.opponent = m_Opponents[assets->stage];
     m_Boss.opponent->start_stage(&m_Boss.fight, rank);
 }
@@ -638,17 +644,17 @@ bool Boss_FlyRandom(BOSS_FIGHT *const fight, const int16_t frame)
     state->current.y = Math16_Wrap(state->current.y + state->velocity.y);
     state->sprite =
         state->velocity.x < 0 ? fight->sprite_left : fight->sprite_right;
-    if (state->current.y < m_FlyTop) {
-        state->current.y = m_FlyTop;
+    if (state->current.y < m_Boss.fly_top) {
+        state->current.y = m_Boss.fly_top;
         m_Boss.fly_direction = BOSS_FLY_DOWN;
-    } else if (state->current.y > m_FlyBottom) {
-        state->current.y = m_FlyBottom;
+    } else if (state->current.y > m_Boss.fly_bottom) {
+        state->current.y = m_Boss.fly_bottom;
         m_Boss.fly_direction = BOSS_FLY_UP;
     }
-    if (state->current.x < m_FlyLeft) {
-        state->current.x = m_FlyLeft;
-    } else if (state->current.x > m_FlyRight) {
-        state->current.x = m_FlyRight;
+    if (state->current.x < m_Boss.fly_left) {
+        state->current.x = m_Boss.fly_left;
+    } else if (state->current.x > m_Boss.fly_right) {
+        state->current.x = m_Boss.fly_right;
     }
     if (frame >= 28) {
         state->sprite = fight->sprite_stay;
@@ -672,6 +678,16 @@ static bool M_Toward(
         return true;
     }
     return false;
+}
+
+void Boss_SetFlightBounds(
+    const int16_t left, const int16_t top, const int16_t right,
+    const int16_t bottom)
+{
+    m_Boss.fly_left = left;
+    m_Boss.fly_top = top;
+    m_Boss.fly_right = right;
+    m_Boss.fly_bottom = bottom;
 }
 
 bool Boss_FlyTowards(BOSS_FIGHT *const fight, const MATH16_VECTOR target)
@@ -843,8 +859,7 @@ void Boss_UpdateFirewaves(MATH16_VECTOR player, bool *const player_hit)
     }
 }
 
-RESULT Boss_DrawFirewaves(
-    const BFNT_PATTERN_IMAGE patterns[256], const uint8_t color)
+RESULT Boss_DrawFirewaves(const BFNT_PATTERN_IMAGE patterns[256], uint8_t color)
 {
     const CLIP screen = { 0, 0, 639, 399 };
     for (size_t i = 0; i < 2; i++) {
@@ -869,6 +884,7 @@ RESULT Boss_DrawFirewaves(
             }
             Draw_PackedTinyPattern(
                 image.bank, image.image, edges[band], top, 16);
+            color = Draw_PackedTinyColor(image.bank, image.image, 16, color);
         }
     }
     return OK;
