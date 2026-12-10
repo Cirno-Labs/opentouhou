@@ -13,6 +13,7 @@ th05_lib = static_library(
   'performance.c',
   'hud.c',
   'transition.c',
+  'score.c',
   'display/draw.c',
   'display/fade.c',
   'display/text.c',
