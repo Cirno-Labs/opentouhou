@@ -12,10 +12,13 @@
 // top of the playfield and the clock of a stage's departure after its
 // boss falls.
 
-// Holds the dissolve cels and the blank playfield row, loaded once.
+// Holds the dissolve cels, the blank playfield row and the song titles of
+// Stage 4's survivors, Mai's and Yuki's, loaded once.
 typedef struct {
     DISSOLVE_MASKS masks;
     FONTS_TEXT blank_row;
+    FONTS_TEXT survivor_songs[2];
+    uint8_t survivor_song_widths[2];
 } TRANSITION_ASSETS;
 
 // Holds one stage's titles from its STD script, with their widths in
@@ -136,6 +139,10 @@ void Transition_StartStage(
 // Shows the boss song title. Replaces the foreground overlay without
 // resetting its clocks.
 void Transition_StartBossTitle(void);
+
+// Shows the song title of Stage 4's survivor, Mai's or Yuki's, as the boss
+// song from now on, as StartBossTitle does.
+void Transition_StartSurvivorTitle(bool yuki);
 
 // Stops the foreground overlay.
 void Transition_StopOverlay(void);

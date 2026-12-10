@@ -400,6 +400,16 @@ TEST(stage_binding_keeps_boss_clock_and_current_dissolve_cel)
     M_FreeAssets();
 }
 
+TEST(survivor_titles_replace_the_boss_song)
+{
+    M_PrepareAssets();
+    CHECK_EQ_INT(m_Assets.survivor_song_widths[0], 27);
+    CHECK_EQ_INT(m_Assets.survivor_song_widths[1], 29);
+    Transition_StartSurvivorTitle(true);
+    CHECK_EQ_INT(g_Transition->overlay, OVERLAY_BOSS_TITLES);
+    M_FreeAssets();
+}
+
 TEST(popup_preemption_and_stage_binding_retain_the_original_clock)
 {
     M_PrepareAssets();

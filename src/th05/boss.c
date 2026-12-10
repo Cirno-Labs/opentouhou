@@ -363,6 +363,7 @@ void Boss_StartStage(const BOSS_ASSETS *const assets, const uint8_t rank)
     m_Boss.assets = assets;
     Boss_SetFlightBounds(m_FlyLeft, m_FlyTop, m_FlyRight, m_FlyBottom);
     m_Boss.opponent = m_Opponents[assets->stage];
+    m_Boss.view.survivor = BOSS_SURVIVOR_NONE;
     m_Boss.opponent->start_stage(&m_Boss.fight, rank);
 }
 
@@ -402,6 +403,9 @@ RESULT Boss_Update(
     const RESULT result = m_Boss.opponent->update(
         &m_Boss.fight, input, homing, player_hit, slowdown, out);
     m_Boss.failed = !IS_OK(result);
+    if (out->survivor != BOSS_SURVIVOR_NONE) {
+        m_Boss.view.survivor = out->survivor;
+    }
     return result;
 }
 

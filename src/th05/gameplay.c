@@ -48,6 +48,7 @@ typedef enum {
     GAMEPLAY_DEMO_END,
     GAMEPLAY_DIALOGUE_BEFORE_BOSS,
     GAMEPLAY_DIALOGUE_AFTER_BOSS,
+    GAMEPLAY_DIALOGUE_SURVIVOR,
 } GAMEPLAY_EVENT;
 
 typedef enum {
@@ -513,6 +514,10 @@ static RESULT M_Boss(void)
     if (done) {
         m_Gameplay.phase = GAMEPLAY_ITEMS;
     }
+    if (update.survivor != BOSS_SURVIVOR_NONE) {
+        m_Gameplay.event = GAMEPLAY_DIALOGUE_SURVIVOR;
+        Scene_Notify(SCENE_EVENT_DIALOGUE);
+    }
     return OK;
 }
 
@@ -840,16 +845,21 @@ void Gameplay_ResumeGameOver(void)
 void Gameplay_ResumeDialogue(void)
 {
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
-    ASSERT(
-        m_Gameplay.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS
-        || m_Gameplay.event == GAMEPLAY_DIALOGUE_AFTER_BOSS);
-    if (m_Gameplay.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS) {
+    switch (m_Gameplay.event) {
+    case GAMEPLAY_DIALOGUE_BEFORE_BOSS:
         m_Gameplay.std_active = false;
         m_Gameplay.boss_background = Boss_Activate();
         m_Gameplay.boss_active = true;
         Transition_StartBossTitle();
-    } else {
+        break;
+    case GAMEPLAY_DIALOGUE_AFTER_BOSS:
         Boss_ResumeDeparture();
+        break;
+    case GAMEPLAY_DIALOGUE_SURVIVOR:
+        Transition_StartSurvivorTitle(g_Boss->survivor == BOSS_SURVIVOR_YUKI);
+        break;
+    default:
+        ASSERT(false);
     }
     m_Gameplay.event = GAMEPLAY_RUNNING;
 }
@@ -879,6 +889,12 @@ RESULT Gameplay_AppendBossPatterns(const uint8_t bank)
         &m_Gameplay.assets->stages[m_Gameplay.stage].boss;
     FAIL_IF(bank >= boss->sprite_banks, "Stage has no boss bank %u", bank);
     return M_AppendPatterns(&boss->sprites[bank], m_Gameplay.pattern_count);
+}
+
+BOSS_SURVIVOR Gameplay_GetSurvivor(void)
+{
+    ASSERT(m_Gameplay.counters.begun);
+    return g_Boss->survivor;
 }
 
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)

@@ -74,6 +74,31 @@ static RESULT M_LoadScript(
     return OK;
 }
 
+// Loads every character's script of path, whose bank loads resolve
+// against stage, into scripts[character].
+static RESULT M_LoadFile(
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, const char *const path, const STAGE stage,
+    DIALOGUE_SCRIPT *const scripts[CHARACTER_COUNT])
+{
+    READER reader;
+    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
+    const size_t size = Reader_Size(&reader);
+    uint8_t *const bytes = Reader_ReadAlloc(&reader, size, allocator);
+    const RESULT read = Reader_Result(&reader);
+    Reader_Close(&reader);
+    MUST(read, "%s", path);
+    for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
+         character++) {
+        MUST(
+            M_LoadScript(
+                font, allocator, bytes, size, stage, character,
+                scripts[character]),
+            "%s", path);
+    }
+    return OK;
+}
+
 static RESULT M_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, DIALOGUE_ASSETS *const out)
@@ -85,25 +110,22 @@ static RESULT M_Load(
         MUST(
             M_LoadSheet(files, path, allocator, &out->player_faces[character]));
     }
+    DIALOGUE_SCRIPT *scripts[CHARACTER_COUNT] = {};
     for (STAGE stage = STAGE_ONE; stage <= STAGE_EXTRA; stage++) {
         snprintf(path, sizeof(path), "main/BSS%d.CD2", (int)stage);
         MUST(M_LoadSheet(files, path, allocator, &out->boss_faces[stage]));
-        snprintf(path, sizeof(path), "main/_DM0%d.TX2", (int)stage);
-        READER reader;
-        MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-        const size_t size = Reader_Size(&reader);
-        uint8_t *const bytes = Reader_ReadAlloc(&reader, size, allocator);
-        const RESULT read = Reader_Result(&reader);
-        Reader_Close(&reader);
-        MUST(read, "%s", path);
-        for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
-             character++) {
-            MUST(
-                M_LoadScript(
-                    font, allocator, bytes, size, stage, character,
-                    &out->scripts[character][stage]),
-                "%s", path);
+        for (size_t i = 0; i < CHARACTER_COUNT; i++) {
+            scripts[i] = &out->scripts[i][stage];
         }
+        snprintf(path, sizeof(path), "main/_DM0%d.TX2", (int)stage);
+        MUST(M_LoadFile(files, font, allocator, path, stage, scripts));
+    }
+    for (size_t survivor = 0; survivor < 2; survivor++) {
+        for (size_t i = 0; i < CHARACTER_COUNT; i++) {
+            scripts[i] = &out->survivors[i][survivor];
+        }
+        snprintf(path, sizeof(path), "main/_DM0%zu.TX2", 8 + survivor);
+        MUST(M_LoadFile(files, font, allocator, path, STAGE_FOUR, scripts));
     }
     return OK;
 }

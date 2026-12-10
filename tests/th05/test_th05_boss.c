@@ -1253,9 +1253,11 @@ TEST(mai_falls_first_and_yuki_survives_after_her_explosions)
     CHECK(IS_OK(
         Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
     CHECK_EQ_INT(out.survivor, BOSS_SURVIVOR_YUKI);
+    CHECK_EQ_INT(g_Boss->survivor, BOSS_SURVIVOR_YUKI);
     CHECK(out.palette_changed);
     CHECK_EQ_INT(Boss_GetPhase(), 0);
     M_Run(1);
+    CHECK_EQ_INT(g_Boss->survivor, BOSS_SURVIVOR_YUKI);
     CHECK_EQ_INT(m_Hp, 7900);
     Boss_End();
 }
@@ -1692,10 +1694,10 @@ TEST(snowballs_draw_animated_white_when_damaged_and_decay_still)
     Boss_End();
 }
 
-// The runner keeps the fight right after its four-byte view.
+// The runner keeps the fight right after its eight-byte view.
 static BOSS_FIGHT *M_YumekoFight(void)
 {
-    static_assert(sizeof(BOSS) == 4 && _Alignof(BOSS_FIGHT) <= 4);
+    static_assert(sizeof(BOSS) == 8 && _Alignof(BOSS_FIGHT) <= 4);
     return (BOSS_FIGHT *)((char *)g_Boss + sizeof(BOSS));
 }
 

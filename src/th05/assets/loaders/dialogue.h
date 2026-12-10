@@ -9,7 +9,8 @@
 #include "pc98/zun/bfnt.h"
 
 // Loads MAIN's in-stage dialogue: each character's part of _DM00.TX2 to
-// _DM06.TX2, one file per stage, with its text glyphs, and the face
+// _DM06.TX2, one file per stage, and of the Stage 4 survivors' _DM08.TX2
+// for Mai and _DM09.TX2 for Yuki, with its text glyphs, and the face
 // sheets, KAO<character>.CD2 for the player and BSS<stage>.CD2 for the
 // boss. The banks that a script loads are its stage's boss files.
 
@@ -29,6 +30,7 @@ typedef struct {
 
 typedef struct {
     DIALOGUE_SCRIPT scripts[CHARACTER_COUNT][STAGE_EXTRA + 1];
+    DIALOGUE_SCRIPT survivors[CHARACTER_COUNT][2];
     SPRITE_BANK player_faces[CHARACTER_COUNT];
     SPRITE_BANK boss_faces[STAGE_EXTRA + 1];
 } DIALOGUE_ASSETS;
