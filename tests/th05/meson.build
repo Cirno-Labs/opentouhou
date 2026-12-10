@@ -11,6 +11,8 @@ th05_tests = [
   {'name': 'scripts'},
   {'name': 'session'},
   {'name': 'settings', 'env': {'TEST_DIR': tests_tmp / 'th05' / 'settings'}},
+  {'name': 'video'},
+  {'name': 'wait'},
 ]
 
 foreach t : th05_tests
