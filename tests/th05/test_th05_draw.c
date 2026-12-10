@@ -177,3 +177,22 @@ TEST(sparks_shift_within_two_bytes_and_roll_past_row_399)
     }
     Video_Shutdown();
 }
+
+TEST(circles_skip_radius_zero_and_reach_their_four_extremes)
+{
+    Video_Init(&g_HeapAllocator);
+    const CLIP clip = { 0, 0, 639, 399 };
+    Draw_Circle(&clip, (MATH16_VECTOR) { 10, 10 }, 0, 7);
+    CHECK_EQ_INT(M_Pixel(10, 10), 0);
+    Draw_Circle(&clip, (MATH16_VECTOR) { 10, 10 }, 3, 7);
+    CHECK_EQ_INT(M_Pixel(7, 10), 7);
+    CHECK_EQ_INT(M_Pixel(13, 10), 7);
+    CHECK_EQ_INT(M_Pixel(10, 7), 7);
+    CHECK_EQ_INT(M_Pixel(10, 13), 7);
+    const CLIP playfield = { 32, 16, 415, 383 };
+    Draw_Circle(&playfield, (MATH16_VECTOR) { 40, 20 }, 10, 5);
+    CHECK_EQ_INT(M_Pixel(40, 30), 5);
+    CHECK_EQ_INT(M_Pixel(30, 20), 0);
+    CHECK_EQ_INT(M_Pixel(40, 10), 0);
+    Video_Shutdown();
+}
