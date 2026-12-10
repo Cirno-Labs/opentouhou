@@ -15,12 +15,14 @@
 
 #include "pc98/zun/random.h"
 
+#include <stddef.h>
 #include <stdlib.h>
 
 // Expected values come from the reconstruction's sara.cpp, generic.cpp,
 // movement.cpp and explosion_spawn.cpp, and for Alice from her update,
 // beam, puppet and pattern sources, and for Mai and Yuki from
-// mai_yuki/update.cpp and its pattern sources.
+// mai_yuki/update.cpp, mai_update.cpp, yuki_update.cpp, b4ball_update.cpp
+// and their pattern sources.
 
 static BULLET_POOL m_Bullets;
 
@@ -74,6 +76,11 @@ static MATH16_VECTOR m_ReflectRadius;
 static MATH16_VECTOR m_StrayNode;
 static unsigned m_Curves;
 static CURVE_BULLET_SLOTS *m_CurveSlots;
+static uint16_t m_BallDamage;
+static unsigned m_BallHits;
+static unsigned m_Tiny;
+static uint16_t m_TinyImage;
+static MATH16_VECTOR m_TinyAt;
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
@@ -164,6 +171,10 @@ void Draw_PackedTinyPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t extent)
 {
+    m_Tiny++;
+    m_TinyImage = image;
+    m_TinyAt.x = left;
+    m_TinyAt.y = top;
 }
 
 void Draw_PackedPattern(
@@ -233,6 +244,11 @@ uint16_t ShotPool_Hit(
     MATH16_VECTOR center, MATH16_VECTOR radius, bool against_boss,
     const SHOT_BOMB *bomb, uint16_t frame)
 {
+    if (!against_boss && radius.x == 128) {
+        CHECK_EQ_INT(radius.y, 128);
+        m_BallHits++;
+        return m_BallDamage;
+    }
     if (!against_boss) {
         CHECK_EQ_INT(radius.x, 320);
         CHECK_EQ_INT(radius.y, 320);
@@ -371,6 +387,9 @@ static void M_BeginStage(const STAGE stage, const uint8_t rank)
     m_PuppetDamage = 0;
     m_PuppetHits = m_Reflects = m_Curves = 0;
     m_CurveSlots = nullptr;
+    m_BallDamage = 0;
+    m_BallHits = 0;
+    m_Tiny = 0;
     m_Zap = 0;
     m_Score = 0;
     Random_Init(RANDOM_RING_END_CURSOR);
@@ -1123,5 +1142,437 @@ TEST(mai_falls_first_and_yuki_survives_after_her_explosions)
     CHECK_EQ_INT(Boss_GetPhase(), 0);
     M_Run(1);
     CHECK_EQ_INT(m_Hp, 7900);
+    Boss_End();
+}
+
+// The fight that the boss runs, found through the curve bullet slots that
+// it lends to CurveBullets_Update.
+static BOSS_FIGHT *M_Fight(void)
+{
+    CHECK(m_CurveSlots != nullptr);
+    char *const slots = (char *)m_CurveSlots;
+    return (BOSS_FIGHT *)(slots - offsetof(BOSS_FIGHT, curve_bullets));
+}
+
+// Fells the other one of the pair by her HP and runs the defeat up to the
+// survivor's first frame.
+static BOSS_FIGHT *M_BeginSurvivor(const BOSS_SURVIVOR survivor)
+{
+    M_BeginMaiYuki();
+    M_RunMaiYuki(0);
+    BOSS_FIGHT *const fight = M_Fight();
+    const bool mai = survivor == BOSS_SURVIVOR_MAI;
+    BOSS_STATE *const fallen = mai ? &fight->partner : &fight->state;
+    fallen->hp = fallen->end_hp;
+    M_Run(1 + 32 + 64);
+    BOSS_UPDATE out = {};
+    CHECK(IS_OK(
+        Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    m_Input.frame++;
+    CHECK_EQ_INT(out.survivor, survivor);
+    CHECK_EQ_INT(Boss_GetPhase(), 0);
+    return fight;
+}
+
+// Runs frames with damage until the phase leaves phase, up to limit, and
+// returns the frames run.
+static unsigned M_RunWhile(
+    const uint8_t phase, const uint16_t damage, const unsigned limit)
+{
+    m_Damage = damage;
+    unsigned frames = 0;
+    while (Boss_GetPhase() == phase && frames < limit) {
+        M_Run(1);
+        frames++;
+    }
+    m_Damage = 0;
+    return frames;
+}
+
+// Runs the survivor through her HP fill, wait and flight to the center.
+static void M_RunSoloEntrance(void)
+{
+    M_Run(128);
+    M_RunWhile(2, 0, 512);
+    CHECK_EQ_INT(Boss_GetPhase(), 3);
+}
+
+// Shoots the survivor through her first three waves, sparing her on the
+// approaches, up to her final wave.
+static void M_RunToFinalWave(void)
+{
+    for (uint8_t phase = 3; phase < 9; phase++) {
+        M_RunWhile(phase, phase % 2 == 1 ? 255 : 0, 512);
+    }
+    CHECK_EQ_INT(Boss_GetPhase(), 9);
+}
+
+// Runs phase until it ends, recording the solo pattern of each start, the
+// first included, and returns the starts.
+static unsigned M_RecordStarts(
+    const BOSS_FIGHT *const fight, const uint8_t phase, uint8_t *const picks,
+    const unsigned size)
+{
+    unsigned starts = 0;
+    picks[starts++] = fight->mai_yuki.solo_pattern;
+    unsigned frames = 0;
+    while (Boss_GetPhase() == phase && frames < 100000) {
+        const uint8_t mode = fight->state.mode;
+        M_Run(1);
+        frames++;
+        const bool started = mode == 0 && fight->state.mode == 1;
+        if (Boss_GetPhase() == phase && started) {
+            if (starts < size) {
+                picks[starts] = fight->mai_yuki.solo_pattern;
+            }
+            starts++;
+        }
+    }
+    return starts;
+}
+
+TEST(yuki_survives_with_7900_hp_and_sweeps_rings_at_the_center)
+{
+    BOSS_FIGHT *const fight = M_BeginSurvivor(BOSS_SURVIVOR_YUKI);
+    const unsigned bombs = m_Effects[AUDIO_EFFECT_BOMB];
+    M_Run(1);
+    CHECK_EQ_INT(fight->state.hp, 7900);
+    CHECK_EQ_INT(fight->state.end_hp, 4600);
+    CHECK_EQ_INT(fight->state.sprite, 196);
+    CHECK_EQ_INT(fight->sprite_left, 198);
+    CHECK_EQ_INT(fight->sprite_right, 197);
+    CHECK_EQ_INT(fight->balls.template.sprite, 216);
+    M_Run(62);
+    CHECK_EQ_INT(Boss_GetPhase(), 0);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 1);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_BOMB], bombs + 1);
+    M_Run(63);
+    CHECK_EQ_INT(Boss_GetPhase(), 1);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    CHECK_EQ_INT(fight->state.sprite, 204);
+    CHECK_EQ_INT(fight->mai_yuki.custom, BOSS_CUSTOM_BALLS);
+    M_RunWhile(2, 0, 512);
+    CHECK_EQ_INT(Boss_GetPhase(), 3);
+    CHECK_EQ_INT(fight->state.current.x, 192 * 16);
+    CHECK_EQ_INT(fight->state.current.y, 96 * 16);
+    CHECK_EQ_INT(fight->partner.current.x, 192 * 16);
+    CHECK_EQ_INT(fight->partner.current.y, 112 * 16);
+    CHECK_EQ_INT(fight->sprite_left, 206);
+    CHECK_EQ_INT(fight->sprite_right, 205);
+    CHECK_EQ_INT(fight->state.mode, 1);
+    // The ring sweep, the first of Yuki's solo patterns.
+    CHECK_EQ_INT(fight->mai_yuki.solo_pattern, 0);
+    Boss_End();
+}
+
+TEST(mai_survives_with_7800_hp_and_widens_fans_at_the_center)
+{
+    BOSS_FIGHT *const fight = M_BeginSurvivor(BOSS_SURVIVOR_MAI);
+    M_Run(1);
+    CHECK_EQ_INT(fight->state.hp, 7800);
+    CHECK_EQ_INT(fight->state.end_hp, 5800);
+    CHECK_EQ_INT(fight->state.sprite, 180);
+    CHECK_EQ_INT(fight->sprite_left, 182);
+    CHECK_EQ_INT(fight->sprite_right, 181);
+    CHECK_EQ_INT(fight->balls.template.sprite, 212);
+    M_Run(63 + 64);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    CHECK_EQ_INT(fight->state.sprite, 204);
+    M_RunWhile(2, 0, 512);
+    CHECK_EQ_INT(Boss_GetPhase(), 3);
+    CHECK_EQ_INT(fight->state.current.x, 192 * 16);
+    CHECK_EQ_INT(fight->state.current.y, 96 * 16);
+    CHECK_EQ_INT(fight->state.sprite, 188);
+    CHECK_EQ_INT(fight->sprite_left, 190);
+    CHECK_EQ_INT(fight->sprite_right, 189);
+    // The widening fans, the first of Mai's solo patterns.
+    CHECK_EQ_INT(fight->mai_yuki.solo_pattern, 6);
+    Boss_End();
+}
+
+TEST(yuki_first_wave_times_out_after_12_patterns_without_bonus)
+{
+    BOSS_FIGHT *const fight = M_BeginSurvivor(BOSS_SURVIVOR_YUKI);
+    M_RunSoloEntrance();
+    const uint32_t score = m_Score;
+    uint8_t picks[12] = {};
+    CHECK_EQ_INT(M_RecordStarts(fight, 3, picks, 12), 12);
+    for (unsigned i = 0; i < 12; i++) {
+        CHECK_EQ_INT(picks[i], i % 2);
+    }
+    CHECK_EQ_INT(Boss_GetPhase(), 4);
+    CHECK_EQ_INT(m_Score, score);
+    CHECK_EQ_INT(fight->state.hp, 4600);
+    CHECK_EQ_INT(fight->state.end_hp, 3200);
+    Boss_End();
+}
+
+TEST(yuki_first_wave_falls_at_4600_for_a_10000_bonus)
+{
+    BOSS_FIGHT *const fight = M_BeginSurvivor(BOSS_SURVIVOR_YUKI);
+    M_RunSoloEntrance();
+    const uint32_t score = m_Score;
+    CHECK_EQ_INT(M_RunWhile(3, 255, 64), 13);
+    CHECK_EQ_INT(Boss_GetPhase(), 4);
+    CHECK_EQ_INT(m_Score - score, 10000);
+    CHECK_EQ_INT(fight->state.hp, 4600);
+    CHECK_EQ_INT(fight->state.end_hp, 3200);
+    Boss_End();
+}
+
+TEST(mai_laser_cycle_times_out_early_at_its_frame_5000_without_bonus)
+{
+    BOSS_FIGHT *const fight = M_BeginSurvivor(BOSS_SURVIVOR_MAI);
+    M_RunSoloEntrance();
+    M_RunWhile(3, 255, 64);
+    CHECK_EQ_INT(fight->state.end_hp, 2800);
+    M_RunWhile(4, 0, 512);
+    CHECK_EQ_INT(Boss_GetPhase(), 5);
+    CHECK_EQ_INT(fight->state.current.x, 192 * 16);
+    CHECK_EQ_INT(fight->state.current.y, 128 * 16);
+    const uint32_t score = m_Score;
+    unsigned frames = 0;
+    int16_t last = 0;
+    while (Boss_GetPhase() == 5 && frames < 6000) {
+        last = fight->state.phase_frame;
+        M_Run(1);
+        frames++;
+    }
+    // The cycle's random skips bring its frame count to 5000 early.
+    CHECK(frames < 5000);
+    CHECK(last < 5000);
+    CHECK_EQ_INT(Boss_GetPhase(), 6);
+    CHECK_EQ_INT(m_Score, score);
+    CHECK_EQ_INT(fight->state.hp, 2800);
+    CHECK_EQ_INT(fight->state.end_hp, 1200);
+    CHECK_EQ_INT(m_Lasers.slots[9].state, LASER_SHRINK);
+    Boss_End();
+}
+
+TEST(yuki_final_wave_runs_36_patterns_then_falls_without_bonus)
+{
+    BOSS_FIGHT *const fight = M_BeginSurvivor(BOSS_SURVIVOR_YUKI);
+    M_RunSoloEntrance();
+    M_RunToFinalWave();
+    CHECK_EQ_INT(fight->mai_yuki.yuki_angle, 0x10);
+    CHECK_EQ_INT(fight->mai_yuki.yuki_step, 8);
+    CHECK_EQ_INT(fight->mai_yuki.snow_step, -8);
+    const uint32_t score = m_Score;
+    uint8_t picks[36] = {};
+    CHECK_EQ_INT(M_RecordStarts(fight, 9, picks, 36), 36);
+    for (unsigned i = 0; i < 36; i++) {
+        // The snow cross every fifth, else the vector stacks.
+        CHECK_EQ_INT(picks[i], i % 5 == 0 ? 4 : 5);
+    }
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_SMALL);
+    M_Run(32);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_BIG);
+    CHECK_EQ_INT(m_Score, score);
+    Boss_End();
+}
+
+TEST(yuki_falls_through_four_waves_for_30000_and_50000_on_defeat)
+{
+    BOSS_FIGHT *const fight = M_BeginSurvivor(BOSS_SURVIVOR_YUKI);
+    M_RunSoloEntrance();
+    const uint32_t score = m_Score;
+    M_RunToFinalWave();
+    CHECK_EQ_INT(m_Score - score, 30000);
+    M_RunWhile(9, 255, 64);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_SMALL);
+    CHECK_EQ_INT(fight->mai_yuki.custom, BOSS_CUSTOM_NONE);
+    for (unsigned i = 0; i < 63; i++) {
+        CHECK_EQ_INT(fight->balls.balls[i].flag, 0);
+    }
+    M_Run(32);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_BIG);
+    CHECK_EQ_INT(m_Score - score, 30000 + 50000);
+    Boss_End();
+}
+
+// Starts Yuki's HP fill with no snowballs; the balls fly there without
+// patterns that add more.
+static BOSS_FIGHT *M_BeginBalls(void)
+{
+    BOSS_FIGHT *const fight = M_BeginSurvivor(BOSS_SURVIVOR_YUKI);
+    memset(fight->balls.balls, 0, sizeof(fight->balls.balls));
+    m_Fires = 0;
+    return fight;
+}
+
+TEST(snow_breaks_below_zero_hp_for_550_and_fires_back_at_y_240)
+{
+    BOSS_FIGHT *const fight = M_BeginBalls();
+    BOSS_BALL *const ball = &fight->balls.balls[5];
+    ball->flag = 1;
+    ball->current = (MATH16_VECTOR) { 1000, 240 * 16 + 16 };
+    ball->velocity = (MATH16_VECTOR) { -6, -8 };
+    ball->sprite = 212;
+    ball->hp = 10;
+    ball->revenge = 1;
+    const uint32_t score = m_Score;
+    const unsigned fires = m_Fires;
+    const unsigned hits = m_Effects[AUDIO_EFFECT_HIT];
+    const unsigned breaks = m_Effects[AUDIO_EFFECT_PATTERN_FIRE];
+    m_BallDamage = 10;
+    M_Run(1);
+    CHECK_EQ_INT(ball->flag, 1);
+    CHECK_EQ_INT(ball->hp, 0);
+    CHECK_EQ_INT(ball->damaged, 1);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_HIT], hits + 1);
+    m_BallDamage = 1;
+    M_Run(1);
+    CHECK_EQ_INT(ball->flag, 2);
+    CHECK_EQ_INT(ball->age, 0);
+    CHECK_EQ_INT(ball->sprite, 224);
+    CHECK_EQ_INT(ball->velocity.x, -1);
+    CHECK_EQ_INT(ball->velocity.y, -2);
+    CHECK_EQ_INT(m_Score - score, 550);
+    CHECK_EQ_INT(m_Fires, fires + 1);
+    CHECK_EQ_INT(m_Fired[fires].origin.x, 1000 - 12);
+    CHECK_EQ_INT(m_Fired[fires].origin.y, 240 * 16);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PATTERN_FIRE], breaks + 1);
+    Boss_End();
+}
+
+TEST(snow_breaks_without_firing_back_below_y_240_or_without_revenge)
+{
+    BOSS_FIGHT *const fight = M_BeginBalls();
+    BOSS_BALL *const low = &fight->balls.balls[0];
+    low->flag = 1;
+    low->current = (MATH16_VECTOR) { 1000, 240 * 16 + 1 };
+    low->sprite = 212;
+    low->revenge = 1;
+    BOSS_BALL *const meek = &fight->balls.balls[1];
+    meek->flag = 1;
+    meek->current = (MATH16_VECTOR) { 2000, 240 * 16 };
+    meek->sprite = 212;
+    const uint32_t score = m_Score;
+    const unsigned fires = m_Fires;
+    m_BallDamage = 1;
+    M_Run(1);
+    CHECK_EQ_INT(low->flag, 2);
+    CHECK_EQ_INT(meek->flag, 2);
+    CHECK_EQ_INT(m_Score - score, 2 * 550);
+    CHECK_EQ_INT(m_Fires, fires);
+    Boss_End();
+}
+
+TEST(broken_snow_decays_a_cel_every_4_frames_and_frees_after_16)
+{
+    BOSS_FIGHT *const fight = M_BeginBalls();
+    BOSS_BALL *const ball = &fight->balls.balls[0];
+    ball->flag = 1;
+    ball->current = (MATH16_VECTOR) { 1000, 1000 };
+    ball->sprite = 212;
+    m_BallDamage = 1;
+    M_Run(1);
+    CHECK_EQ_INT(ball->flag, 2);
+    CHECK_EQ_INT(m_BallHits, 1);
+    const uint32_t score = m_Score;
+    M_Run(3);
+    CHECK_EQ_INT(ball->sprite, 224);
+    M_Run(1);
+    CHECK_EQ_INT(ball->sprite, 225);
+    M_Run(8);
+    CHECK_EQ_INT(ball->sprite, 227);
+    CHECK_EQ_INT(ball->flag, 2);
+    M_Run(4);
+    CHECK_EQ_INT(ball->flag, 0);
+    CHECK_EQ_INT(m_BallHits, 1);
+    CHECK_EQ_INT(m_Score, score);
+    Boss_End();
+}
+
+TEST(yuki_snowballs_only_sound_when_shot)
+{
+    BOSS_FIGHT *const fight = M_BeginBalls();
+    BOSS_BALL *const ball = &fight->balls.balls[0];
+    ball->flag = 1;
+    ball->current = (MATH16_VECTOR) { 1000, 1000 };
+    ball->sprite = 216;
+    ball->hp = 5;
+    const unsigned hits = m_Effects[AUDIO_EFFECT_HIT];
+    const unsigned sounds = m_Effects[AUDIO_EFFECT_INVINCIBLE_HIT];
+    m_BallDamage = 255;
+    M_Run(1);
+    CHECK_EQ_INT(ball->flag, 1);
+    CHECK_EQ_INT(ball->hp, 5);
+    CHECK_EQ_INT(ball->damaged, 0);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_HIT], hits);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_INVINCIBLE_HIT], sounds + 1);
+    Boss_End();
+}
+
+TEST(snowballs_free_16_pixels_off_the_playfield)
+{
+    BOSS_FIGHT *const fight = M_BeginBalls();
+    const MATH16_VECTOR at[8] = {
+        { -256, 1000 },           { -255, 1000 },
+        { 384 * 16 + 256, 1000 }, { 384 * 16 + 255, 1000 },
+        { 1000, -256 },           { 1000, -255 },
+        { 1000, 368 * 16 + 256 }, { 1000, 368 * 16 + 255 },
+    };
+    for (unsigned i = 0; i < 8; i++) {
+        fight->balls.balls[i].flag = 1;
+        fight->balls.balls[i].current = at[i];
+        fight->balls.balls[i].sprite = 216;
+    }
+    M_Run(1);
+    for (unsigned i = 0; i < 8; i++) {
+        CHECK_EQ_INT(fight->balls.balls[i].flag, i % 2);
+    }
+    Boss_End();
+}
+
+TEST(snowballs_hit_the_player_within_8_pixels)
+{
+    BOSS_FIGHT *const fight = M_BeginBalls();
+    BOSS_BALL *const ball = &fight->balls.balls[0];
+    ball->flag = 1;
+    ball->sprite = 216;
+    ball->current.x = Math16_Wrap(m_Input.player.x + 128);
+    ball->current.y = Math16_Wrap(m_Input.player.y - 128);
+    m_PlayerHit = false;
+    M_Run(1);
+    CHECK(m_PlayerHit);
+    ball->current.x = Math16_Wrap(m_Input.player.x + 129);
+    ball->current.y = m_Input.player.y;
+    m_PlayerHit = false;
+    M_Run(1);
+    CHECK(!m_PlayerHit);
+    Boss_End();
+}
+
+TEST(snowballs_draw_animated_white_when_damaged_and_decay_still)
+{
+    BOSS_FIGHT *const fight = M_BeginBalls();
+    static const BFNT_PATTERN_BANK bank = { .width = 32, .count = 256 };
+    BFNT_PATTERN_IMAGE patterns[256] = {};
+    for (uint16_t i = 0; i < 256; i++) {
+        patterns[i] = (BFNT_PATTERN_IMAGE) { &bank, i };
+    }
+    M_Run(128);
+    CHECK_EQ_INT(fight->mai_yuki.custom, BOSS_CUSTOM_BALLS);
+    BOSS_BALL *const ball = &fight->balls.balls[0];
+    ball->flag = 1;
+    ball->current = (MATH16_VECTOR) { 1000, -32 };
+    ball->sprite = 212;
+    ball->age = 6;
+    ball->damaged = 1;
+    m_Tiny = 0;
+    CHECK(IS_OK(Boss_DrawCustomBullets(patterns)));
+    CHECK_EQ_INT(m_Tiny, 1);
+    CHECK_EQ_INT(m_TinyImage, 212 + 2 + 8);
+    CHECK_EQ_INT(m_TinyAt.x, 1000 / 16 + 16);
+    CHECK_EQ_INT(m_TinyAt.y, 400 - 2);
+    CHECK_EQ_INT(ball->damaged, 0);
+    ball->sprite = 225;
+    ball->damaged = 1;
+    CHECK(IS_OK(Boss_DrawCustomBullets(patterns)));
+    CHECK_EQ_INT(m_TinyImage, 225);
+    CHECK_EQ_INT(ball->damaged, 1);
     Boss_End();
 }
