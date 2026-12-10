@@ -46,6 +46,8 @@
     X(run_lives, U32)                                                          \
     X(run_bombs, U32)                                                          \
     X(graze, U32)                                                              \
+    X(boss_phase, U32)                                                         \
+    X(midboss_active, U32)                                                     \
     X(bomb_active, U32)                                                        \
     X(score0, U32)                                                             \
     X(score1, U32)                                                             \
@@ -56,4 +58,4 @@
     X(score6, U32)                                                             \
     X(score7, U32)
 
-#define TH05_COLUMNS_VERSION 2
+#define TH05_COLUMNS_VERSION 3

@@ -37,8 +37,10 @@ enum {
     M_MAIN_FRAME = 0x5600,
     M_MAIN_SLOWDOWN = 0x5606,
     M_MAIN_RANK = 0x560b,
+    M_MAIN_BOSS_PHASE = 0x5965,
     M_MAIN_BOMBING = 0x38ba,
     M_MAIN_STAGE_GRAZE = 0xbf9a,
+    M_MAIN_MIDBOSS_ACTIVE = 0xbfac,
     M_MAIN_SCROLL_ACTIVE = 0xc420,
     M_MAIN_SCORE = 0xc42a,
     M_MAIN_PLAYER = 0xc4c0,
@@ -256,6 +258,9 @@ static void M_Sample(void *context, uint32_t *const row)
         row[TH05_COLUMN_run_lives] = M_Byte(m_Data, M_MAIN_LIVES);
         row[TH05_COLUMN_run_bombs] = M_Byte(m_Data, M_MAIN_BOMBS);
         row[TH05_COLUMN_graze] = M_Word(m_Data, M_MAIN_STAGE_GRAZE);
+        row[TH05_COLUMN_boss_phase] = M_Byte(m_Data, M_MAIN_BOSS_PHASE);
+        row[TH05_COLUMN_midboss_active] =
+            M_Byte(m_Data, M_MAIN_MIDBOSS_ACTIVE) != 0;
         row[TH05_COLUMN_bomb_active] = M_Byte(m_Data, M_MAIN_BOMBING) != 0;
         Dosbox_Read(m_Data, M_MAIN_SCORE, score, sizeof(score));
     }

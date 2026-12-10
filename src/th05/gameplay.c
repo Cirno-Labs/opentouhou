@@ -16,6 +16,7 @@
 #include "th05/hud.h"
 #include "th05/item_pool.h"
 #include "th05/laser_pool.h"
+#include "th05/midboss.h"
 #include "th05/performance.h"
 #include "th05/player.h"
 #include "th05/point_number_pool.h"
@@ -36,9 +37,9 @@
 #include <string.h>
 
 // Runs MAIN: stage setup behind the eye catch, then the frame loop, one
-// stage after another. Dialogue and midboss calls are left out until their
-// owners exist: the boss trigger starts a stage's fight at once, and ends
-// the run on stages whose fight is not ported yet.
+// stage after another. Dialogue is left out until its owner exists: the
+// boss trigger starts a stage's fight at once, and ends the run on stages
+// whose fight is not ported yet.
 
 typedef enum {
     GAMEPLAY_RUNNING,
@@ -263,6 +264,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Bomb_Begin(&assets->bombs[session->character], session->character);
     ItemPool_Begin(m_Gameplay.counters.rank, small);
     EnemyPool_Begin(m_Gameplay.counters.rank);
+    Midboss_Begin();
     Boss_Begin();
     StageBonus_Begin();
     SparkPool_Begin();
@@ -296,6 +298,7 @@ static RESULT M_StartStage(void)
             assets->bombs[character].patterns, GAMEPLAY_BOMB_FIRST));
     }
     MUST(M_AppendPatterns(&current->patterns, GAMEPLAY_STAGE_FIRST));
+    Midboss_StartStage(m_Gameplay.stage);
     Boss_Reset();
     m_Gameplay.has_boss = m_Gameplay.stage == STAGE_ONE;
     if (m_Gameplay.has_boss) {
@@ -335,6 +338,7 @@ static void M_Invalidate(void)
     ItemPool_Invalidate();
     SparkPool_Invalidate();
     PointNumberPool_Invalidate();
+    Midboss_Invalidate();
     Background_InvalidateStage();
     Background_DrawInvalidated();
 }
@@ -378,6 +382,19 @@ static SHOT_BOMB M_Bomb(void)
     return (SHOT_BOMB) { .frame = g_Bomb->frame, .player = g_Player->position };
 }
 
+// The midboss's and the boss's view of the frame; page is the page that the
+// frame draws to.
+static BOSS_INPUT M_BossInput(const SHOT_BOMB *const bomb)
+{
+    return (BOSS_INPUT) {
+        .player = g_Player->position,
+        .bomb = g_Bomb->active ? bomb : nullptr,
+        .frame = m_Gameplay.counters.frame,
+        .rank = m_Gameplay.counters.rank,
+        .page = m_Gameplay.back_page,
+    };
+}
+
 // Updates the player. Losing the last life suspends the frame here for
 // Game Over, which a continue resumes with the shots.
 static void M_UpdatePlayer(void)
@@ -412,8 +429,13 @@ static RESULT M_UpdateActors(void)
     const SHOT_BOMB bomb = M_Bomb();
     const SHOT_BOMB *const bombing = g_Bomb->active ? &bomb : nullptr;
     hit = g_Player->hit;
-    const RESULT result = EnemyPool_Update(
+    RESULT result = EnemyPool_Update(
         player, bombing, counters->frame, &m_Gameplay.homing, &hit);
+    M_MarkHit(hit);
+    MUST(result);
+    const BOSS_INPUT input = M_BossInput(&bomb);
+    hit = g_Player->hit;
+    result = Midboss_Update(&input, &m_Gameplay.homing, &hit);
     M_MarkHit(hit);
     return result;
 }
@@ -475,12 +497,7 @@ static RESULT M_Depart(const BOSS_UPDATE *const update, bool *const done)
 static RESULT M_Boss(void)
 {
     const SHOT_BOMB bomb = M_Bomb();
-    const BOSS_INPUT input = {
-        .player = g_Player->position,
-        .bomb = g_Bomb->active ? &bomb : nullptr,
-        .frame = m_Gameplay.counters.frame,
-        .rank = m_Gameplay.counters.rank,
-    };
+    const BOSS_INPUT input = M_BossInput(&bomb);
     bool hit = g_Player->hit;
     BOSS_UPDATE update = {};
     const RESULT result = Boss_Update(
@@ -533,6 +550,8 @@ static RESULT M_Draw(void)
     }
     MUST(Boss_DrawForeground(
         m_Gameplay.patterns, counters->frame, &m_Gameplay.palette_changed));
+    MUST(Midboss_Draw(
+        m_Gameplay.patterns, counters->frame, counters->scroll_active));
     MUST(EnemyPool_Draw(m_Gameplay.patterns, counters->scroll_active));
     ShotPool_Draw(counters->scroll_active);
     Player_Draw(counters->frame, counters->scroll_active);
@@ -654,6 +673,7 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (!Fade_Update(&m_Gameplay.fade)) {
                 return OK;
             }
+            Midboss_Reset();
             m_Gameplay.phase = GAMEPLAY_STAGE_LOAD;
             break;
         case GAMEPLAY_STAGE_LOAD:
@@ -708,7 +728,8 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                     counters->std_frames++;
                 }
             }
-            Stage_Update(counters->frame, false);
+            Midboss_Activate(counters->frame);
+            Stage_Update(counters->frame, g_Midboss->active);
             m_Gameplay.phase = GAMEPLAY_UPDATE;
             break;
         case GAMEPLAY_UPDATE:
@@ -846,6 +867,7 @@ void Gameplay_End(void)
         PointNumberPool_End();
         SparkPool_End();
         Boss_End();
+        Midboss_End();
         EnemyPool_End();
         ItemPool_End();
         Bomb_End();
