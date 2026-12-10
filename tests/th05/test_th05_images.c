@@ -9,6 +9,93 @@ static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
     bytes[at + 1] = (uint8_t)(value >> 8);
 }
 
+static size_t M_Cdg(uint8_t bytes[96], const uint8_t layout)
+{
+    memset(bytes, 0, 96);
+    M_Word(bytes, 0, 8);
+    M_Word(bytes, 2, 32);
+    M_Word(bytes, 4, 2);
+    M_Word(bytes, 6, 0x1234);
+    M_Word(bytes, 8, 1);
+    bytes[10] = 2;
+    bytes[11] = layout;
+    M_Word(bytes, 12, 0x5678);
+    M_Word(bytes, 14, 0xabcd);
+    const size_t planes = layout == CDG_COLORS //
+        ? 4
+        : layout == CDG_ALPHA //
+            ? 1
+            : 5;
+    bytes[16 + 4] = 0x80;
+    bytes[16 + planes * 8] = 0x40;
+    if (layout == CDG_ALPHA_COLORS) {
+        bytes[16 + 8 + 4] = 0x80;
+        bytes[16 + 4 * 8 + 4] = 0x80;
+    }
+    return 16 + 2 * planes * 8;
+}
+
+TEST(cdg_layouts_orientation_and_lifetime)
+{
+    for (uint8_t layout = 0; layout <= 2; layout++) {
+        ARENA memory;
+        Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+        uint8_t bytes[96];
+        const size_t size = M_Cdg(bytes, layout);
+        READER reader;
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        SPRITE_BANK bank;
+        CHECK(Result_Ignore(
+            SpriteAssets_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
+        Reader_Close(&reader);
+        memset(bytes, 0, sizeof(bytes));
+        CHECK_EQ_INT(bank.width, 32);
+        CHECK_EQ_INT(bank.height, 2);
+        CHECK_EQ_INT(bank.count, 2);
+        CHECK(bank.pixels[0].mask);
+        CHECK_EQ_INT(
+            bank.pixels[0].color,
+            layout == CDG_ALPHA //
+                ? 0
+                : layout == CDG_COLORS //
+                    ? 1
+                    : 9);
+        CHECK_EQ_INT(bank.pixels[1].mask, layout == CDG_COLORS);
+        CHECK(bank.pixels[64 + 32 + 1].mask);
+        Arena_Free(&memory);
+    }
+}
+
+TEST(cdg_truncation_and_invalid_geometry_allocate_nothing)
+{
+    uint8_t bytes[96];
+    const size_t size = M_Cdg(bytes, CDG_ALPHA_COLORS);
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+    for (size_t length = 0; length < size; length++) {
+        READER reader;
+        Reader_OpenBuffer(&reader, bytes, length, nullptr);
+        SPRITE_BANK bank = { .width = 1 };
+        CHECK(!Result_Ignore(
+            SpriteAssets_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
+        CHECK(bank.pixels == nullptr);
+        CHECK_EQ_INT(bank.width, 0);
+        Reader_Close(&reader);
+    }
+    const size_t offsets[] = { 0, 2, 4, 8, 10, 11 };
+    for (size_t i = 0; i < sizeof(offsets) / sizeof(*offsets); i++) {
+        M_Cdg(bytes, CDG_ALPHA_COLORS);
+        bytes[offsets[i]] = offsets[i] == 11 ? 3 : 0;
+        READER reader;
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        SPRITE_BANK bank;
+        CHECK(!Result_Ignore(
+            SpriteAssets_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
+        Reader_Close(&reader);
+    }
+    Arena_Free(&memory);
+}
+
 TEST(mpn_planes_palette_truncation_and_trailing_bytes)
 {
     uint8_t bytes[183] = { 'M', 'P', 'T', 'N', 0, 0 };

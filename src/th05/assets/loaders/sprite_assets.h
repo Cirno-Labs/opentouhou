@@ -3,6 +3,26 @@
 #include "core/gfx/types.h"
 #include "core/io/reader.h"
 
+typedef enum {
+    CDG_COLORS,
+    CDG_ALPHA_COLORS,
+    CDG_ALPHA,
+} CDG_LAYOUT;
+
+typedef struct {
+    uint8_t color;
+    // Retains the raw alpha bit; colors outside the mask remain available.
+    bool mask;
+} SPRITE_PIXEL;
+
+typedef struct {
+    uint16_t width;
+    uint16_t height;
+    uint16_t count;
+    CDG_LAYOUT layout;
+    const SPRITE_PIXEL *pixels;
+} SPRITE_BANK;
+
 typedef struct {
     uint16_t count;
     GFX_COLOR palette[16];
@@ -16,6 +36,13 @@ typedef struct {
 typedef struct {
     uint8_t bytes[24][128];
 } DISSOLVE_MASKS;
+
+// Decodes bottom-up CDG/CD2 planes into top-down pixels, image after image.
+// Colors-only banks cover every pixel, including index zero. Alpha-only
+// banks have color zero. Ignores DOS address fields. Leaves out empty on
+// failure.
+RESULT SpriteAssets_LoadCdg(
+    READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);
 
 // Decodes MPN tiles into count images of 16 by 16 indices and expands the
 // high nibble of each palette channel. The header's last index is a word,

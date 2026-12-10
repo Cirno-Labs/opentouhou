@@ -1,10 +1,14 @@
 #include "th05/program.h"
 
 #include "th05/assets/loaders/data.h"
+#include "th05/assets/loaders/font_assets.h"
+#include "th05/assets/state.h"
 #include "th05/audio.h"
+#include "th05/display/text.h"
 #include "th05/display/video.h"
 #include "th05/high_scores.h"
 #include "th05/input.h"
+#include "th05/main_menu.h"
 #include "th05/scene.h"
 #include "th05/session.h"
 #include "th05/settings.h"
@@ -12,8 +16,11 @@
 #include "th05/wait.h"
 
 #include "core/audio/device.h"
+#include "core/base/arena.h"
 #include "core/base/assert.h"
+#include "core/base/hook.h"
 #include "core/host.h"
+#include "pc98/present.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -25,19 +32,45 @@ static const char *const m_DataFiles[] = {
     DATA_MUSIC_ARCHIVE,
 };
 
+static ARENA m_Arena;
+static PROGRAM_ASSETS m_Assets;
+
+const PROGRAM_ASSETS *const g_Assets = &m_Assets;
+
 static struct {
+    uint64_t serviced_time;
+    PROGRAM_KIND program;
+    uint8_t blink_frame;
     bool initialized;
     bool scores_loaded;
     bool audio_initialized;
+    bool arena_initialized;
+    bool font_loaded;
     bool video_initialized;
+    bool text_initialized;
+    bool presentation_initialized;
 } m_Program;
+
+const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 
 static void M_Shutdown(void)
 {
     Scene_Shutdown();
     Wait_EndProgram();
+    if (m_Program.presentation_initialized) {
+        Present_Shutdown();
+    }
+    if (m_Program.text_initialized) {
+        Text_ShutdownRam();
+    }
     if (m_Program.video_initialized) {
         Video_Shutdown();
+    }
+    if (m_Program.font_loaded) {
+        FontAssets_Free(&m_Assets.font);
+    }
+    if (m_Program.arena_initialized) {
+        Arena_Free(&m_Arena);
     }
     if (m_Program.audio_initialized) {
         Audio_ShutdownDriver();
@@ -46,6 +79,8 @@ static void M_Shutdown(void)
         HighScores_Free();
     }
     Input_Clear();
+    memset(&m_Assets, 0, sizeof(m_Assets));
+    memset(&m_Arena, 0, sizeof(m_Arena));
     memset(&m_Program, 0, sizeof(m_Program));
 }
 
@@ -56,6 +91,15 @@ static RESULT M_ImportSettings(void)
         Host_GetFiles(), Host_GetUserFiles(), &settings));
     Settings_Set(&settings);
     return OK;
+}
+
+// Enters OP, the only program so far, starting its clock.
+static void M_Enter(const SCENE from)
+{
+    if (from == SCENE_NONE) {
+        Wait_BeginProgram();
+    }
+    m_Program.program = PROGRAM_OPENING;
 }
 
 static RESULT M_Load(void)
@@ -74,15 +118,27 @@ static RESULT M_Load(void)
     MUST(Audio_InitDriver(
         Host_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
-    Video_Init(&g_HeapAllocator);
-    m_Program.video_initialized = true;
-    Palette_Bind(Video_SetDac);
-    Random_Init(RANDOM_RING_END_CURSOR);
     Session_Init();
     Session_Announce();
+    Arena_Create(&m_Arena, "TH05 assets", 32 * 1024 * 1024);
+    m_Program.arena_initialized = true;
+    MUST(FontAssets_Load(&m_Assets.font));
+    m_Program.font_loaded = true;
+    MUST(OpeningAssets_Load(
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.opening));
+    Video_Init(&g_HeapAllocator);
+    m_Program.video_initialized = true;
+    Text_InitRam();
+    m_Program.text_initialized = true;
+    Palette_Bind(Video_SetDac);
+    Menu_SetStrategy(&g_MainMenu);
+    Random_Init(RANDOM_RING_END_CURSOR);
     Palette_Show();
+    MUST(Present_Init());
+    m_Program.presentation_initialized = true;
     Wait_BeginApplication();
-    MUST(Scene_Register(SCENE_OPENING, nullptr));
+    MUST(Scene_Register(SCENE_OPENING, M_Enter));
     m_Program.initialized = true;
     return OK;
 }
@@ -97,30 +153,96 @@ static RESULT M_Init(void)
     return result;
 }
 
-// Services the sound driver up to the sample's frame time.
-static RESULT M_AdvanceAudio(const INPUT_SAMPLE *const sample)
+// Returns whether the bottom or the top scene changed since before.
+static bool M_Moved(const SCENE_STACK *const before)
 {
+    const SCENE_STACK *const now = g_SceneStack;
+    if (now->depth == 0 || before->depth == 0) {
+        return now->depth != before->depth;
+    }
+    return now->scenes[0] != before->scenes[0]
+        || now->scenes[now->depth - 1] != before->scenes[before->depth - 1];
+}
+
+static void M_Drain(bool *const quit)
+{
+    while (true) {
+        const SCENE_STACK before = *g_SceneStack;
+        *quit = !Scene_Update();
+        if (*quit || !M_Moved(&before)) {
+            return;
+        }
+    }
+}
+
+// Runs the scenes at each sound deadline up to the sample's frame time,
+// then counts the VSync that the frame brings.
+static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
+{
+    Input_Store(sample);
+    M_Drain(quit);
+    if (*quit) {
+        return OK;
+    }
     FAIL_IF(
         sample->frame_microseconds < sample->origin_microseconds,
         "TH05 audio clock precedes its origin");
     const uint64_t elapsed =
         sample->frame_microseconds - sample->origin_microseconds;
-    return Audio_Advance(elapsed * 1000);
+    const uint64_t endpoint = elapsed * 1000;
+    uint64_t deadline = Audio_GetNextServiceTime();
+    while (deadline < endpoint) {
+        FAIL_IF(
+            deadline < m_Program.serviced_time,
+            "TH05 sound deadline moved backward");
+        MUST(Audio_Advance(deadline));
+        m_Program.serviced_time = deadline;
+        const uint64_t next = Audio_GetNextServiceTime();
+        FAIL_IF(next <= deadline, "TH05 sound deadline did not advance");
+        M_Drain(quit);
+        if (*quit) {
+            return OK;
+        }
+        deadline = Audio_GetNextServiceTime();
+    }
+    MUST(Audio_Advance(endpoint));
+    m_Program.serviced_time = endpoint;
+    if (Wait_HostTick()) {
+        Hook_Call(PROGRAM_EVENT_VSYNC, nullptr);
+        Wait_VSync();
+    }
+    M_Drain(quit);
+    return OK;
+}
+
+static void M_SampleBlink(const uint64_t microseconds)
+{
+    // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh.
+    // The display starts its first refresh at time zero.
+    const uint64_t frames = microseconds / 1865600000ULL * 105263ULL
+        + microseconds % 1865600000ULL * 105263ULL / 1865600000ULL;
+    const uint8_t phase = (frames + 1) & 127;
+    while (m_Program.blink_frame != phase) {
+        Text_AdvanceBlink();
+        m_Program.blink_frame = (m_Program.blink_frame + 1) & 127;
+    }
 }
 
 static bool M_Tick(const void *const input)
 {
     ASSERT(m_Program.initialized);
     const INPUT_SAMPLE *const sample = input;
-    Input_Store(sample);
-    if (!Result_Log(M_AdvanceAudio(sample), LOG_LEVEL_ERROR)) {
+    bool quit = false;
+    if (!Result_Log(M_Advance(sample, &quit), LOG_LEVEL_ERROR)) {
         return false;
     }
-    const bool running = Scene_Update();
     if (!Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR)) {
         return false;
     }
-    return running;
+    M_SampleBlink(sample->scanout_microseconds);
+    const PRESENT_SCANOUT text = g_Text->visible ? Text_Scanout : nullptr;
+    Present_Draw(Video_Scanout, text);
+    return !quit;
 }
 
 const GAME_DESC g_GameDesc = {
