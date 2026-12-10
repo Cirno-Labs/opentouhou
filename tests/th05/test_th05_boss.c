@@ -1737,6 +1737,189 @@ TEST(yumeko_aimed_swords_speed_up_at_stale_angles_below_600_hp)
     Boss_End();
 }
 
+// Runs until the phase starts, with damage on every frame when damaged.
+static void M_RunToPhase(const uint8_t phase, const bool damaged)
+{
+    m_Damage = damaged ? 255 : 0;
+    for (unsigned i = 0; i < 4000 && Boss_GetPhase() != phase; i++) {
+        M_Run(1);
+    }
+    m_Damage = 0;
+    CHECK_EQ_INT(Boss_GetPhase(), phase);
+}
+
+// Begins Stage 5 at rank and damages Yumeko up to her laser swords.
+static BOSS_FIGHT *M_BeginLaserSwords(const uint8_t rank)
+{
+    M_BeginStage(STAGE_FIVE, rank);
+    M_RunToPhase(2, false);
+    M_RunToPhase(6, true);
+    M_RunToPhase(7, false);
+    return M_YumekoFight();
+}
+
+// The first sword from slot after on that was added this frame and has
+// twirled once, or -1.
+static int M_NewSword(const BOSS_FIGHT *const fight, const size_t after)
+{
+    for (size_t i = after; i < 63; i++) {
+        const BOSS_SWORD *const sword = &fight->swords.swords[i];
+        if (sword->flag == 1 && sword->twirl == 31) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
+TEST(yumeko_laser_swords_aim_a_laser_and_two_swords_every_32_frames)
+{
+    BOSS_FIGHT *const fight = M_BeginLaserSwords(1);
+    CHECK_EQ_INT(fight->state.current.x, 192 * 16);
+    CHECK_EQ_INT(fight->state.current.y, 64 * 16);
+    M_Run(16);
+    CHECK_EQ_INT(m_Bullets.template.pattern, 116);
+    CHECK_EQ_INT(m_Bullets.template.spawn_type, 0x12);
+    CHECK_EQ_INT(m_Bullets.template.speed, 96);
+    CHECK_EQ_INT(m_Lasers.template.speed, 100);
+    CHECK_EQ_INT(m_Lasers.template.width, 6);
+    CHECK_EQ_INT(m_Lasers.template.color, 8);
+    CHECK_EQ_INT(m_Lasers.template.active_age, 28);
+    CHECK_EQ_INT(fight->swords.template.twirl, 32);
+    CHECK_EQ_INT(fight->swords.template.speed, 76);
+    CHECK_EQ_INT(fight->yumeko.volley_frames, 32);
+    CHECK_EQ_INT(fight->yumeko.laser_interval, 32);
+    memset(fight->swords.swords, 0, sizeof(fight->swords.swords));
+    m_LaserCount = 0;
+    m_Fires = 0;
+    M_Run(16);
+    CHECK_EQ_INT(m_LaserCount, 1);
+    CHECK_EQ_INT(m_Fires, 0);
+    const MATH16_VECTOR origin = m_Lasers.template.origin;
+    CHECK_EQ_INT(origin.y, 32 * 16);
+    CHECK(origin.x >= 64 * 16 && origin.x < 320 * 16);
+    const MATH16_VECTOR player = m_Input.player;
+    const uint8_t aim = Math16_AngleAbs32(
+        (int16_t)(player.y - origin.y), (int16_t)(player.x - origin.x));
+    CHECK_EQ_INT(m_LaserAngles[0], aim);
+    int slot = -1;
+    for (int i = 0; i < 2; i++) {
+        slot = M_NewSword(fight, (size_t)(slot + 1));
+        CHECK(slot >= 0);
+        const BOSS_SWORD *const sword = &fight->swords.swords[slot];
+        CHECK_EQ_INT(sword->speed, 76);
+        CHECK(sword->current.y >= 0 && sword->current.y < 96 * 16);
+        CHECK(sword->current.x >= 16 * 16 && sword->current.x < 368 * 16);
+    }
+    CHECK_EQ_INT(M_NewSword(fight, (size_t)(slot + 1)), -1);
+    M_Run(32);
+    CHECK_EQ_INT(m_LaserCount, 2);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_Fired[0].pattern, 116);
+    CHECK_EQ_INT(m_Fired[0].origin.x, 160 * 16);
+    CHECK_EQ_INT(m_Fired[0].origin.y, 48 * 16);
+    CHECK_EQ_INT(m_Fired[1].origin.x, 224 * 16);
+    m_Fires = 0;
+    M_Run(31);
+    CHECK_EQ_INT(m_Fires, 30);
+    Boss_End();
+}
+
+TEST(yumeko_laser_swords_speed_up_below_500_hp_with_a_short_lunatic_volley)
+{
+    static const uint8_t intervals[4] = { 34, 28, 20, 20 };
+    static const uint8_t volleys[4] = { 40, 48, 52, 48 };
+    for (uint8_t rank = 0; rank < 4; rank++) {
+        BOSS_FIGHT *const fight = M_BeginLaserSwords(rank);
+        const BOSS_STATE *const state = &fight->state;
+        M_Run(32);
+        const unsigned clears = m_Clears;
+        m_Damage = 255;
+        while (state->hp - state->end_hp >= 500) {
+            M_Run(1);
+        }
+        m_Damage = 0;
+        CHECK_EQ_INT(fight->yumeko.round, 0);
+        M_Run(1);
+        CHECK_EQ_INT(Boss_GetPhase(), 7);
+        CHECK_EQ_INT(fight->yumeko.round, 1);
+        CHECK_EQ_INT(fight->yumeko.laser_interval, intervals[rank]);
+        CHECK_EQ_INT(fight->yumeko.volley_frames, volleys[rank]);
+        CHECK_EQ_INT(m_Clears, clears + 1);
+        Boss_End();
+    }
+}
+
+TEST(yumeko_sweeps_swords_down_then_bursts_four_times_then_at_stale_angles)
+{
+    BOSS_FIGHT *const fight = M_BeginLaserSwords(1);
+    M_RunToPhase(8, true);
+    M_Run(16);
+    CHECK_EQ_INT(m_Bullets.template.pattern, 52);
+    CHECK_EQ_INT(m_Bullets.template.spawn_type, 0x10);
+    CHECK_EQ_INT(m_Bullets.template.group, BULLET_SPREAD);
+    CHECK_EQ_INT(m_Bullets.template.spread, 5);
+    CHECK_EQ_INT(m_Bullets.template.spread_delta, 16);
+    CHECK_EQ_INT(m_Bullets.template.speed, 128);
+    CHECK_EQ_INT(fight->swords.template.twirl, 32);
+    CHECK_EQ_INT(fight->swords.template.speed, 64);
+    CHECK_EQ_INT(fight->yumeko.angle_a, 30);
+    const int16_t row = fight->partner.current.y;
+    CHECK(row >= 0 && row < 32 * 16);
+    const int rows = (376 * 16 - row + 479) / 480;
+    memset(fight->swords.swords, 0, sizeof(fight->swords.swords));
+    M_Run(16);
+    for (int i = 0; i < rows; i++) {
+        const int slot = M_NewSword(fight, 0);
+        CHECK(slot >= 0);
+        const BOSS_SWORD *const sword = &fight->swords.swords[slot];
+        CHECK_EQ_INT(sword->current.x, i % 2 == 0 ? 16 * 16 : 368 * 16);
+        CHECK_EQ_INT(sword->current.y, row + i * 480);
+        CHECK_EQ_INT(sword->angle, i % 2 == 0 ? 0 : 0x80);
+        CHECK_EQ_INT(sword->speed, 64);
+        CHECK_EQ_INT(fight->yumeko.round, i == rows - 1 ? 1 : 0);
+        if (i < rows - 1) {
+            M_Run(8);
+        }
+    }
+    const MATH16_VECTOR origin = fight->state.current;
+    const MATH16_VECTOR player = m_Input.player;
+    const uint8_t aim = Math16_AngleAbs32(
+        (int16_t)(player.y - origin.y), (int16_t)(player.x - origin.x));
+    m_Fires = 0;
+    const unsigned volleys = m_Effects[AUDIO_EFFECT_VOLLEY];
+    M_Run(4 * 48);
+    CHECK_EQ_INT(m_Fires, 48);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_VOLLEY], volleys + 4);
+    for (unsigned i = 0; i < 48; i++) {
+        CHECK_EQ_INT(m_Fired[i].speed, 16 + 8 * (i % 12));
+        CHECK_EQ_INT(m_Fired[i].angle, aim);
+    }
+    M_Run(4);
+    CHECK_EQ_INT(fight->yumeko.round, 0);
+    CHECK_EQ_INT(m_Fires, 48);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_VOLLEY], volleys + 5);
+    CHECK_EQ_INT(m_Bullets.template.speed, 8);
+    M_Run(4);
+    const int slot = M_NewSword(fight, 0);
+    CHECK(slot >= 0);
+    CHECK_EQ_INT(fight->swords.swords[slot].angle, rows % 2 == 0 ? 0 : 0x80);
+    while (fight->yumeko.round == 0) {
+        M_Run(1);
+    }
+    m_Input.player.x = 0;
+    while (m_Fires == 48) {
+        M_Run(1);
+    }
+    CHECK_EQ_INT(m_Fired[48].speed, 16);
+    CHECK_EQ_INT(m_Fired[48].angle, aim);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_VOLLEY], volleys + 5);
+    M_Run(4 * 12);
+    CHECK_EQ_INT(m_Fires, 61);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_VOLLEY], volleys + 6);
+    CHECK(m_Fired[60].angle != aim);
+    Boss_End();
+}
+
 TEST(swords_hit_the_player_within_7_pixels_and_decay_when_cleared)
 {
     BOSS_FIGHT *const fight = M_BeginYumeko();
