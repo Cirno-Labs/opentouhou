@@ -90,3 +90,9 @@ void Session_BeginExtra(const CHARACTER character)
 {
     M_Begin(STAGE_EXTRA, 3, 3, character);
 }
+
+void Session_SetResources(const uint8_t lives, const uint8_t bombs)
+{
+    m_Session.lives = lives;
+    m_Session.bombs = bombs;
+}
