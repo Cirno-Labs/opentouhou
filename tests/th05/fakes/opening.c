@@ -1,0 +1,33 @@
+#include "tests/th05/fakes/opening.h"
+
+#include "th05/scenes/opening.h"
+
+#include <string.h>
+
+RESULT OpeningAssets_Load(
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, OPENING_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    out->font = font;
+    return OK;
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    return OK;
+}
+
+static void M_Update(void)
+{
+}
+
+static void M_End(const SCENE next)
+{
+}
+
+const SCENE_STRATEGY g_SceneOpening = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
+};

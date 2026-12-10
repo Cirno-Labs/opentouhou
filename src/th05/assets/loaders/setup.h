@@ -1,0 +1,21 @@
+#pragma once
+
+#include "th05/assets/loaders/font_assets.h"
+
+#include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
+#include "pc98/zun/pi.h"
+
+typedef struct {
+    PI_IMAGE picture;
+    BFNT windows;
+    FONTS_TEXT captions[2];
+    FONTS_TEXT choices[2][3];
+    FONTS_TEXT help[2][9];
+} SETUP_ASSETS;
+
+// Loads the setup picture, windows and compiled text into the caller's OP
+// arena. Leaves out empty on failure; the parent releases partial allocations.
+RESULT SetupAssets_Load(
+    VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    SETUP_ASSETS *out);

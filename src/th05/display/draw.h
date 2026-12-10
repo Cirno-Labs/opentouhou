@@ -1,12 +1,15 @@
 #pragma once
 
+#include "th05/assets/loaders/font_assets.h"
+#include "th05/assets/loaders/sprite_assets.h"
+
 #include "core/base/types.h"
 #include "pc98/zun/bfnt.h"
 #include "pc98/zun/pi.h"
 
 // The game's own drawing primitives: Pi pictures, curve bullet cels, the
-// GRCG tile fills of boss backdrops and Mima's bomb, and packed pattern
-// masks.
+// GRCG tile fills of boss backdrops and Mima's bomb, packed pattern masks,
+// CDG sprites and effect text.
 
 // Draws a curve bullet: a top-down 32 by 32 one-bit cel shifted within its
 // first byte, so each row covers five bytes. Requires top 0..399. Takes
@@ -43,3 +46,23 @@ void Draw_Picture(const PI_IMAGE *picture, int16_t left, int16_t top);
 // outside the mask keep VRAM.
 void Draw_MaskedPicture(
     const PI_IMAGE *picture, int16_t left, int16_t top, uint8_t cel);
+
+// Clears the CDG alpha mask, then ORs colors, including those outside alpha.
+// Floors unsigned left/8 as SHR does. Requires an alpha/color bank.
+void Draw_Sprite(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
+// Draws an alpha-only bank in one color, with signed byte alignment.
+void Draw_Mask(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t color);
+
+// Draws loaded glyphs through the WORD effects kernel. ANK starts in AL;
+// spacing and address cursors retain their original WORD aliases. The
+// original leaves the dots a weight adds left of a byte-aligned ANK glyph 15
+// pixels to its right; fix_bold draws them left of the glyph instead. Unlike
+// th02's and th03's, it takes color, effect and spacing apart, as th05's
+// kernel picks one of eight effects rather than weight bits.
+void Draw_Text(
+    const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
+    uint8_t color, uint8_t effect, uint16_t spacing, bool fix_bold);

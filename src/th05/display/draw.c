@@ -18,6 +18,15 @@ static const uint16_t m_PictureMasks[4][4] = {
     { 0xeeee, 0x7777, 0xbbbb, 0xdddd },
 };
 
+static const uint32_t m_PlaneBases[4] = { 0xa8000, 0xb0000, 0xb8000, 0xe0000 };
+
+static const uint16_t m_FontMasks[4][4] = {
+    { 0x8888, 0x0000, 0x2222, 0x0000 },
+    { 0x8888, 0x4444, 0x2222, 0x1111 },
+    { 0xaaaa, 0x4444, 0xaaaa, 0x1111 },
+    { 0xaaaa, 0x5555, 0xaaaa, 0x5555 },
+};
+
 static void M_ColorByte(
     const uint32_t offset, const uint8_t mask, const uint8_t keep,
     const uint8_t color)
@@ -203,6 +212,117 @@ static void M_PackedMask(
         roll ? 400 - top : 0);
 }
 
+static uint16_t M_Weight(uint16_t row, const uint8_t effect, const uint8_t y)
+{
+    if (effect == 1 || effect == 3) {
+        row = (uint16_t)(row | (row << 1));
+    }
+    if (effect == 2 || effect >= 3) {
+        const uint16_t expanded = (uint16_t)(row | (row << 1));
+        const uint16_t added = (uint16_t)((row ^ expanded) << 1);
+        row = expanded & (uint16_t)~added;
+    }
+    if (effect >= 4) {
+        row &= m_FontMasks[effect - 4][y & 3];
+    }
+    return row;
+}
+
+static void M_WideGlyph(
+    const TEXT_GLYPH *const glyph, const uint16_t origin, const uint8_t shift,
+    const uint8_t color, const uint8_t effect)
+{
+    for (size_t y = 0; y < 16; y++) {
+        const uint16_t row = M_Weight(glyph->rows[y], effect, y);
+        const uint16_t aligned = row >> shift;
+        const uint16_t address = (uint16_t)(origin + y * 80);
+        M_ColorByte(address, (uint8_t)(aligned >> 8), 0, color);
+        M_ColorByte((uint32_t)address + 1, (uint8_t)aligned, 0, color);
+        M_ColorByte(
+            (uint16_t)(address + 2),
+            (uint8_t)((uint16_t)((row & 255) << 8) >> shift), 0, color);
+    }
+}
+
+static bool M_PlaneAddress(
+    const uint32_t address, uint8_t *const plane, uint16_t *const offset)
+{
+    for (uint8_t p = 0; p < 4; p++) {
+        if (address >= m_PlaneBases[p] && address < m_PlaneBases[p] + 32768) {
+            *plane = p;
+            *offset = (uint16_t)(address - m_PlaneBases[p]);
+            return true;
+        }
+    }
+    return false;
+}
+
+static uint8_t M_CdgByte(
+    const SPRITE_BANK *const bank, const uint16_t image, const uint32_t row,
+    const size_t byte, const uint8_t plane)
+{
+    if (row >= bank->height) {
+        return 0;
+    }
+    uint8_t value = 0;
+    for (size_t bit = 0; bit < 8; bit++) {
+        const size_t x = byte * 8 + bit;
+        if (x >= bank->width) {
+            break;
+        }
+        const SPRITE_PIXEL pixel =
+            bank->pixels
+                [((size_t)image * bank->height + bank->height - 1 - row)
+                     * bank->width
+                 + x];
+        if (plane == 4 ? pixel.mask : (pixel.color & (1u << plane)) != 0) {
+            value |= (uint8_t)(0x80u >> bit);
+        }
+    }
+    return value;
+}
+
+static void M_CdgPass(
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint8_t plane, const bool combine,
+    const uint8_t color)
+{
+    const uint32_t plane_offset = plane == 4 //
+        ? 0
+        : plane == 3 //
+            ? 0x3800
+            : plane * 0x800;
+    const uint16_t segment =
+        (uint16_t)(0xa800u + (uint16_t)top * 5u + plane_offset);
+    const uint16_t x = combine //
+        ? (uint16_t)left >> 3
+        : (uint16_t)(left / 8 - (left % 8 < 0 ? 1 : 0));
+    uint16_t destination = (uint16_t)(x + (bank->height - 1) * 80);
+    uint32_t row = 0;
+    do {
+        for (size_t byte = 0; byte < ((size_t)bank->width + 7) / 8; byte++) {
+            const uint8_t value = M_CdgByte(bank, image, row, byte, plane);
+            const uint32_t address = (uint32_t)segment * 16
+                + (uint16_t)(destination + (byte & ~(size_t)3)) + (byte & 3);
+            uint8_t target;
+            uint16_t offset;
+            if (!M_PlaneAddress(address, &target, &offset)) {
+                continue;
+            }
+            if (plane == 4) {
+                M_ColorByte(offset, value, 0, color);
+            } else {
+                const uint8_t previous = combine
+                    ? Video_ReadPlaneByte(g_Video->drawing_page, target, offset)
+                    : 0;
+                Video_WritePlaneByte(target, offset, previous | value);
+            }
+        }
+        destination = (uint16_t)(destination - 80);
+        row++;
+    } while ((destination & 0x8000) == 0);
+}
+
 void Draw_CurveBullet(
     const uint8_t bytes[128], const int16_t left, const int16_t top,
     const uint8_t color)
@@ -262,4 +382,60 @@ void Draw_MaskedPicture(
 {
     ASSERT(cel < 4);
     M_Picture(picture, left, top, cel);
+}
+
+void Draw_Sprite(
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top)
+{
+    ASSERT(
+        image < bank->count && bank->pixels != nullptr
+        && bank->layout == CDG_ALPHA_COLORS);
+    M_CdgPass(bank, image, left, top, 4, true, 0);
+    for (uint8_t plane = 0; plane < 4; plane++) {
+        M_CdgPass(bank, image, left, top, plane, true, 0);
+    }
+}
+
+void Draw_Mask(
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top, const uint8_t color)
+{
+    ASSERT(
+        image < bank->count && bank->pixels != nullptr
+        && bank->layout == CDG_ALPHA);
+    M_CdgPass(bank, image, left, top, 4, false, color);
+}
+
+void Draw_Text(
+    const TEXT_GLYPH *const glyphs, const size_t count, const int16_t left,
+    const int16_t top, const uint8_t color, const uint8_t effect,
+    const uint16_t spacing, const bool fix_bold)
+{
+    ASSERT(effect < 8);
+    const uint16_t shifted = (uint16_t)((uint16_t)top << 6);
+    uint16_t origin = (uint16_t)(shifted + (shifted >> 2));
+    uint16_t cursor = (uint16_t)left;
+    for (size_t i = 0; i < count; i++) {
+        const TEXT_GLYPH *const glyph = &glyphs[i];
+        ASSERT(glyph->advance == 8 || glyph->advance == 16);
+        origin = (uint16_t)(origin + (cursor >> 3));
+        const uint8_t shift = cursor & 7;
+        if (glyph->advance == 16) {
+            M_WideGlyph(glyph, origin, shift, color, effect);
+        } else if (glyph->selector != ' ') {
+            for (size_t y = 0; y < 16; y++) {
+                const uint16_t row = M_Weight(glyph->rows[y] >> 8, effect, y);
+                const uint16_t rotated = M_Rotate(row, shift);
+                const uint16_t address = (uint16_t)(origin + y * 80);
+                const uint16_t spill = fix_bold && shift == 0
+                    ? (uint16_t)(address - 1)
+                    : (uint16_t)(address + 1);
+                M_ColorByte(address, (uint8_t)rotated, 0, color);
+                M_ColorByte(spill, (uint8_t)(rotated >> 8), 0, color);
+            }
+        }
+        cursor =
+            (uint16_t)(shift + (glyph->advance == 16 ? spacing : spacing >> 1));
+    }
 }
