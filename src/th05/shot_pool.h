@@ -93,6 +93,10 @@ void ShotPool_ResetPool(void);
 // Stops the trigger's clock.
 void ShotPool_ResetFiring(void);
 
+// Makes the next UpdateFire stop the clock without firing, even when the
+// trigger is pressed, as Marisa's bomb does on each of its laser frames.
+void ShotPool_BlockFiring(void);
+
 // Sets power 1..128 without refreshing the shot level or HUD.
 void ShotPool_SetPower(uint8_t power);
 

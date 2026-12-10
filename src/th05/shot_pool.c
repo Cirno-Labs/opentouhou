@@ -19,6 +19,8 @@
 #define HIT_FRAMES_PER_CEL 3
 #define HIT_FRAMES (HIT_CELS * HIT_FRAMES_PER_CEL)
 #define CYCLE_FRAMES 18
+// The clock value that skips the next UpdateFire, press or not.
+#define BLOCKED 255
 #define HOMING_FRAMES 16
 #define NO_TARGET (-15984)
 #define PATTERN_FIRST 20
@@ -365,6 +367,12 @@ void ShotPool_ResetFiring(void)
     m_Shots.time = 0;
 }
 
+void ShotPool_BlockFiring(void)
+{
+    ASSERT(m_Shots.active);
+    m_Shots.time = BLOCKED;
+}
+
 void ShotPool_SetPower(const uint8_t power)
 {
     ASSERT(m_Shots.active && power >= 1 && power <= 128);
@@ -404,6 +412,9 @@ bool ShotPool_UpdateFire(const bool pressed, const MATH16_VECTOR player)
     ASSERT(m_Shots.active);
     if (pressed && m_Shots.time == 0) {
         m_Shots.time = CYCLE_FRAMES;
+    }
+    if (m_Shots.time > CYCLE_FRAMES) {
+        m_Shots.time = 0;
     }
     if (m_Shots.time == 0) {
         return false;
