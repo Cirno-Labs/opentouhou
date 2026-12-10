@@ -18,6 +18,7 @@ enum {
     GAMEPLAY_DEATH_FIRST = 3,
     GAMEPLAY_LARGE_FIRST = 4,
     GAMEPLAY_SMALL_FIRST = 20,
+    GAMEPLAY_SHARED_FIRST = 36,
     GAMEPLAY_BOMB_FIRST = 179,
     GAMEPLAY_STAGE_FIRST = 180,
 };
@@ -43,6 +44,8 @@ typedef struct {
     BFNT_PATTERN_BANK large_patterns;
     // Each character's 16 shot images, then the 143 shared ones.
     BFNT_PATTERN_BANK small_patterns[CHARACTER_COUNT];
+    // ST06_16.BFT, which replaces the 143 shared ones for the Extra fight.
+    BFNT_PATTERN_BANK extra_patterns;
     BFNT_PATTERN_BANK bomb_patterns[2];
     BOMB_ASSETS bombs[CHARACTER_COUNT];
     CURVE_BULLET_SPRITES curve_bullets;
@@ -56,8 +59,9 @@ typedef struct {
 
 // Preloads immutable MAIN resources for all four characters and seven
 // stages, and the demos. Converts global patterns 12..171 into tiny
-// packets as the original does. Retains raw palette metadata and borrows
-// font. The allocator keeps all storage, including partial loads.
+// packets as the original does, and ST06_16.BFT's first 136 as its
+// 36..171. Retains raw palette metadata and borrows font. The allocator
+// keeps all storage, including partial loads.
 RESULT GameplayAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);

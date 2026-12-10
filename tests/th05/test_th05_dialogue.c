@@ -22,8 +22,9 @@ void Gameplay_ResumeDialogue(void)
     m_Resumes++;
 }
 
-void Gameplay_ClearStagePatterns(void)
+RESULT Gameplay_ClearStagePatterns(void)
 {
+    return OK;
 }
 
 RESULT Gameplay_AppendBossPatterns([[maybe_unused]] const uint8_t bank)

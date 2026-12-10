@@ -155,6 +155,12 @@ static RESULT M_Load(
     BFNT_PATTERN_BANK shared;
     MUST(M_LoadPatterns(files, "main/MIKO16.BFT", allocator, 0, 136, &shared));
     FAIL_IF(shared.count != 143, "Invalid MAIN 16 by 16 bank");
+    MUST(M_LoadPatterns(
+        files, "main/ST06_16.BFT", allocator, 0, 136, &out->extra_patterns));
+    FAIL_IF(
+        out->extra_patterns.width != 16 || out->extra_patterns.height != 16
+            || out->extra_patterns.count != 143,
+        "Invalid MAIN Extra 16 by 16 bank");
     for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
          character++) {
         BFNT_PATTERN_BANK shots;
