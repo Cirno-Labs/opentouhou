@@ -4,6 +4,7 @@ th05_lib = static_library(
   'wait.c',
   'settings.c',
   'session.c',
+  'display/draw.c',
   'scenes/opening.c',
   'display/video.c',
   'assets/loaders/data.c',
