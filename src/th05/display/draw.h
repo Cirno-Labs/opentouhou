@@ -59,6 +59,10 @@ void Draw_MaskedPicture(
 void Draw_Sprite(
     const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
 
+// Replaces all color planes; floors signed left/8 as SAR does.
+void Draw_OpaqueSprite(
+    const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
 // Draws an alpha-only bank in one color, with signed byte alignment.
 void Draw_Mask(
     const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,

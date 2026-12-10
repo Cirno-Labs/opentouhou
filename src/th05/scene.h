@@ -10,6 +10,7 @@ enum SCENE : int32_t {
     SCENE_SETUP,
     SCENE_LOGO,
     SCENE_TITLE,
+    SCENE_SELECT,
     SCENE_COUNT,
 };
 
@@ -18,7 +19,9 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SETUP,
     SCENE_EVENT_OPEN_LOGO,
     SCENE_EVENT_OPEN_TITLE,
+    SCENE_EVENT_OPEN_SELECT,
     SCENE_EVENT_DONE, // the scene is finished
+    SCENE_EVENT_START, // a run; the session says which
     SCENE_EVENT_SHUTDOWN, // the program ends
 };
 

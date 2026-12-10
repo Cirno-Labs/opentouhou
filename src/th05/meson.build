@@ -15,6 +15,7 @@ th05_lib = static_library(
   'scenes/logo.c',
   'scenes/opening.c',
   'display/video.c',
+  'scenes/select.c',
   'scenes/setup.c',
   'scenes/title.c',
   'assets/loaders/data.c',
