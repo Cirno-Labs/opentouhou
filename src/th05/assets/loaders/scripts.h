@@ -65,6 +65,40 @@ typedef struct {
     size_t size;
 } SCRIPT_TEXT;
 
+// The TX2 dialogue commands. KEY ends a text box and waits for a key; STOP
+// ends one dialogue call, and the next call resumes after it.
+typedef enum {
+    DIALOGUE_SIDE_PLAYER,
+    DIALOGUE_SIDE_BOSS,
+    DIALOGUE_FACE,
+    DIALOGUE_LOAD_PATTERNS,
+    DIALOGUE_CLEAR_PATTERNS,
+    DIALOGUE_MUSIC,
+    DIALOGUE_SPRITE,
+    DIALOGUE_WHITE_OUT,
+    DIALOGUE_WHITE_IN,
+    DIALOGUE_LINE,
+    DIALOGUE_GAIJI,
+    DIALOGUE_BOX,
+    DIALOGUE_WIPE,
+    DIALOGUE_TEXT,
+    DIALOGUE_KEY,
+    DIALOGUE_STOP,
+} DIALOGUE_COMMAND_KIND;
+
+// One TX2 command. value is the face, the fade speed, the gaiji or the
+// sprite's pattern; left and top place the sprite; name is the file that
+// LOAD_PATTERNS and MUSIC name, "$" stopping the music; text is a box
+// character's CP932 pair.
+typedef struct {
+    DIALOGUE_COMMAND_KIND kind;
+    int16_t left;
+    int16_t top;
+    uint8_t value;
+    uint8_t text[2];
+    char name[13];
+} SCRIPT_COMMAND;
+
 // Loads the three STD titles as UTF-8, then bounded order, speeds, bytecode
 // and scheduled spawns. Keeps original offsets relative to file byte 2,
 // where the original's segment starts. Treats the wave marker as opaque.
@@ -94,3 +128,11 @@ RESULT Scripts_LoadText(
     READER *reader, const ALLOCATOR *allocator, SCRIPT_TEXT *out);
 
 void Scripts_FreeText(SCRIPT_TEXT *text, const ALLOCATOR *allocator);
+
+// Decodes one character's script of a TX2 file: a header of five offsets,
+// one per character and the end, then the bytecode. Skips the bytes that
+// the original ignores outside a box; rejects commands inside a box that
+// the original would also print as text, and names over 12 bytes.
+RESULT Scripts_LoadDialogue(
+    const uint8_t *bytes, size_t size, uint8_t character,
+    const ALLOCATOR *allocator, SCRIPT_COMMAND **commands, int32_t *count);

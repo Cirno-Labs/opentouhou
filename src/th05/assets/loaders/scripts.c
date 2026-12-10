@@ -280,3 +280,136 @@ void Scripts_FreeText(SCRIPT_TEXT *const text, const ALLOCATOR *const allocator)
     }
     memset(text, 0, sizeof(*text));
 }
+
+// The kinds of the commands with one byte parameter, by opcode.
+static const DIALOGUE_COMMAND_KIND m_DialogueKinds[13] = {
+    [0x02] = DIALOGUE_FACE,
+    [0x09] = DIALOGUE_WHITE_OUT,
+    [0x0a] = DIALOGUE_WHITE_IN,
+    [0x0c] = DIALOGUE_GAIJI,
+};
+
+// Decodes one command at *at, or nothing for an ignored byte; box tells
+// whether a text box is open.
+static RESULT M_DialogueCommand(
+    const uint8_t *const bytes, const size_t end, size_t *const at,
+    bool *const box, SCRIPT_COMMAND *const out, bool *const decoded)
+{
+    *decoded = true;
+    memset(out, 0, sizeof(*out));
+    const uint8_t c = bytes[(*at)++];
+    if (c == 0xff) {
+        out->kind = *box ? DIALOGUE_KEY : DIALOGUE_STOP;
+        *box = false;
+        return OK;
+    }
+    if (*box && c != 0x0b && c != 0x0c && c != 0x0d && c <= 0x0e) {
+        return FAIL("TX2 command 0x%02x inside a box", c);
+    }
+    switch (c) {
+    case 0x00:
+    case 0x01:
+        out->kind = c == 0 ? DIALOGUE_SIDE_PLAYER : DIALOGUE_SIDE_BOSS;
+        return OK;
+    case 0x02:
+    case 0x09:
+    case 0x0a:
+    case 0x0c:
+        FAIL_IF(*at >= end, "TX2 command without its parameter");
+        out->kind = m_DialogueKinds[c];
+        out->value = bytes[(*at)++];
+        return OK;
+    case 0x03:
+    case 0x05: {
+        size_t length = 0;
+        while (*at + length < end && bytes[*at + length] != 0) {
+            length++;
+        }
+        FAIL_IF(
+            *at + length >= end || length == 0 || length >= sizeof(out->name),
+            "Invalid TX2 file name");
+        memcpy(out->name, bytes + *at, length);
+        *at += length + 1;
+        out->kind = c == 0x03 ? DIALOGUE_LOAD_PATTERNS : DIALOGUE_MUSIC;
+        return OK;
+    }
+    case 0x04:
+        out->kind = DIALOGUE_CLEAR_PATTERNS;
+        return OK;
+    case 0x06:
+        FAIL_IF(end - *at < 5, "TX2 sprite without its parameters");
+        out->kind = DIALOGUE_SPRITE;
+        out->left = (int16_t)(bytes[*at] | bytes[*at + 1] << 8);
+        out->top = (int16_t)(bytes[*at + 2] | bytes[*at + 3] << 8);
+        out->value = bytes[*at + 4];
+        *at += 5;
+        return OK;
+    case 0x0b:
+        out->kind = DIALOGUE_LINE;
+        return OK;
+    case 0x0d:
+        // Inside a box, the original only goes on with the box.
+        out->kind = DIALOGUE_BOX;
+        *decoded = !*box;
+        *box = true;
+        return OK;
+    case 0x0e:
+        out->kind = DIALOGUE_WIPE;
+        return OK;
+    default:
+        break;
+    }
+    if (!*box) {
+        *decoded = false;
+        return OK;
+    }
+    FAIL_IF(*at >= end, "TX2 character without its second byte");
+    out->kind = DIALOGUE_TEXT;
+    out->text[0] = c;
+    out->text[1] = bytes[(*at)++];
+    return OK;
+}
+
+// Decodes bytes[first, end) into out, or only counts with out nullptr.
+static RESULT M_DialogueCommands(
+    const uint8_t *const bytes, const size_t first, const size_t end,
+    SCRIPT_COMMAND *const out, int32_t *const count)
+{
+    *count = 0;
+    bool box = false;
+    size_t at = first;
+    while (at < end) {
+        SCRIPT_COMMAND command;
+        bool decoded = false;
+        MUST(M_DialogueCommand(bytes, end, &at, &box, &command, &decoded));
+        if (decoded) {
+            if (out != nullptr) {
+                out[*count] = command;
+            }
+            (*count)++;
+        }
+    }
+    FAIL_IF(box, "TX2 script ends inside a box");
+    return OK;
+}
+
+RESULT Scripts_LoadDialogue(
+    const uint8_t *const bytes, const size_t size, const uint8_t character,
+    const ALLOCATOR *const allocator, SCRIPT_COMMAND **const commands,
+    int32_t *const count)
+{
+    *commands = nullptr;
+    *count = 0;
+    FAIL_IF(character >= 4 || size < 10, "Invalid TX2 header or character");
+    const size_t first = bytes[character * 2] | bytes[character * 2 + 1] << 8;
+    const size_t end = bytes[character * 2 + 2] | bytes[character * 2 + 3] << 8;
+    FAIL_IF(
+        first < 10 || first > end || end > size, "Invalid TX2 script range");
+    int32_t total = 0;
+    MUST(M_DialogueCommands(bytes, first, end, nullptr, &total));
+    SCRIPT_COMMAND *const out =
+        Allocator_AllocZ(allocator, (size_t)(total + 1) * sizeof(*out));
+    MUST(M_DialogueCommands(bytes, first, end, out, count));
+    *commands = out;
+    return OK;
+}
