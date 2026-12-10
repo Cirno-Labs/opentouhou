@@ -19,10 +19,8 @@ typedef enum {
     VERDICT_START,
     VERDICT_FADE_IN,
     VERDICT_COMMENTARY,
-    // input_wait_for_change(0): the spin while a key is held, then the
-    // sense after each VSync edge.
-    VERDICT_RELEASE,
-    VERDICT_PRESS,
+    // input_wait_for_change(0).
+    VERDICT_KEY,
     VERDICT_FADE_OUT,
     VERDICT_COMPLETE,
 } VERDICT_PHASE;
@@ -39,48 +37,8 @@ static struct {
     WAIT wait;
     FADE fade;
     VERDICT_PHASE phase;
-    // The key wait's VSync edge, and the current host frame's.
-    VSYNC_WAIT edge;
-    VSYNC_WAIT frame_edge;
-    INPUT_SAMPLE frame_sample;
-    INPUT_SAMPLE previous_sample;
+    INPUT_KEY_WAIT key;
 } m_Verdict;
-
-// Notes each new host frame's sample and keeps the one before it.
-static void M_TrackFrame(const INPUT_SAMPLE *const sample)
-{
-    if (sample->frame_microseconds
-        == m_Verdict.frame_sample.frame_microseconds) {
-        return;
-    }
-    m_Verdict.previous_sample = m_Verdict.frame_sample;
-    m_Verdict.frame_sample = *sample;
-    Wait_BeginEdge(&m_Verdict.frame_edge);
-}
-
-// Steps input_wait_for_change(0), as the Game Over key wait does: spins
-// while a key is held, then senses after each VSync edge until one is
-// pressed. Neither restarts count1. The spin sees a frame's keys only once
-// that frame's VSync came, and the previous frame's keys before. Reports
-// whether a key was pressed.
-static bool M_InputWait(const INPUT_SAMPLE *const sample)
-{
-    if (m_Verdict.phase == VERDICT_RELEASE) {
-        const bool synced = Wait_EdgeReady(&m_Verdict.frame_edge);
-        Input_KeepSample(synced ? sample : &m_Verdict.previous_sample);
-        if (g_Input->actions != 0) {
-            return false;
-        }
-        m_Verdict.phase = VERDICT_PRESS;
-    } else {
-        Input_KeepSample(sample);
-        if (g_Input->actions != 0) {
-            return true;
-        }
-    }
-    Wait_BeginEdge(&m_Verdict.edge);
-    return false;
-}
 
 // Drains ready work through the next original wait; returns completion.
 static bool M_Update(const INPUT_SAMPLE *const sample)
@@ -113,19 +71,12 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
             return false;
         case VERDICT_COMMENTARY:
             Verdict_DrawComments();
-            m_Verdict.phase = VERDICT_RELEASE;
+            Input_StartKeyWait(&m_Verdict.key, false);
+            m_Verdict.phase = VERDICT_KEY;
             break;
-        case VERDICT_RELEASE:
-        case VERDICT_PRESS:
-            if (m_Verdict.phase == VERDICT_PRESS
-                && !Wait_EdgeReady(&m_Verdict.edge)) {
+        case VERDICT_KEY:
+            if (!Input_StepKeyWait(&m_Verdict.key, sample, false)) {
                 return false;
-            }
-            if (!M_InputWait(sample)) {
-                if (m_Verdict.phase == VERDICT_RELEASE) {
-                    return false;
-                }
-                break;
             }
             Fade_Begin(&m_Verdict.fade, PALETTE_FADE_TO_BLACK, 2);
             m_Verdict.phase = VERDICT_FADE_OUT;
@@ -144,7 +95,7 @@ static bool M_Update(const INPUT_SAMPLE *const sample)
 
 static void M_SceneUpdate(void)
 {
-    M_TrackFrame(g_InputSample);
+    Input_TrackKeyFrame(&m_Verdict.key, g_InputSample);
     if (m_Verdict.phase == VERDICT_COMPLETE || !M_Update(g_InputSample)) {
         return;
     }
@@ -161,9 +112,7 @@ static RESULT M_SceneBegin(const SCENE from)
     ASSERT(g_Assets->verdict.data != nullptr);
     memset(&m_Verdict, 0, sizeof(m_Verdict));
     m_Verdict.assets = &g_Assets->verdict;
-    m_Verdict.frame_sample = *g_InputSample;
-    m_Verdict.previous_sample = *g_InputSample;
-    Wait_BeginEdge(&m_Verdict.frame_edge);
+    Input_BeginKeyFrames(&m_Verdict.key, g_InputSample);
     M_SceneUpdate();
     return OK;
 }

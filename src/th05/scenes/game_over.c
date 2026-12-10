@@ -31,8 +31,7 @@ typedef enum {
     GAME_OVER_INITIAL_IN,
     GAME_OVER_SLIDE_IN,
     GAME_OVER_SLIDE_OUT,
-    GAME_OVER_RELEASE,
-    GAME_OVER_PRESS,
+    GAME_OVER_KEY,
     GAME_OVER_MENU,
     GAME_OVER_FINAL_OUT,
     GAME_OVER_FINAL_IN,
@@ -62,10 +61,7 @@ static struct {
     const GAME_OVER_ASSETS *assets;
     WAIT wait;
     FADE fade;
-    VSYNC_WAIT edge;
-    VSYNC_WAIT frame_edge;
-    INPUT_SAMPLE frame_sample;
-    INPUT_SAMPLE previous_sample;
+    INPUT_KEY_WAIT key;
     GAME_OVER_PHASE phase;
     GAME_OVER_RESULT result;
     uint16_t previous_input;
@@ -110,42 +106,6 @@ static void M_FinalOut(void)
 {
     m_GameOver.frame = 32;
     m_GameOver.phase = GAME_OVER_FINAL_OUT;
-}
-
-// Notes each new host frame's sample and keeps the one before it.
-static void M_TrackFrame(const INPUT_SAMPLE *const sample)
-{
-    if (sample->frame_microseconds
-        == m_GameOver.frame_sample.frame_microseconds) {
-        return;
-    }
-    m_GameOver.previous_sample = m_GameOver.frame_sample;
-    m_GameOver.frame_sample = *sample;
-    Wait_BeginEdge(&m_GameOver.frame_edge);
-}
-
-// Steps input_wait_for_change(0) after the title, as the dialogue's key wait
-// does: spins while a key is held, then senses after each VSync edge until
-// one is pressed. Neither restarts count1, so the VSyncs pile up in it. The
-// spin sees a frame's keys only once that frame's VSync came, and the
-// previous frame's keys before. Reports whether a key was pressed.
-static bool M_InputWait(const INPUT_SAMPLE *const sample)
-{
-    if (m_GameOver.phase == GAME_OVER_RELEASE) {
-        const bool synced = Wait_EdgeReady(&m_GameOver.frame_edge);
-        Input_KeepSample(synced ? sample : &m_GameOver.previous_sample);
-        if (g_Input->actions != 0) {
-            return false;
-        }
-        m_GameOver.phase = GAME_OVER_PRESS;
-    } else {
-        Input_KeepSample(sample);
-        if (g_Input->actions != 0) {
-            return true;
-        }
-    }
-    Wait_BeginEdge(&m_GameOver.edge);
-    return false;
 }
 
 static void M_Menu(void)
@@ -253,24 +213,19 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             if (m_GameOver.phase == GAME_OVER_SLIDE_OUT
                 && m_GameOver.slide >= 20) {
                 Text_PutGaijiText(20, 12, m_Title, sizeof(m_Title), TEXT_WHITE);
-                m_GameOver.phase = GAME_OVER_RELEASE;
+                Input_StartKeyWait(&m_GameOver.key, false);
+                m_GameOver.phase = GAME_OVER_KEY;
                 break;
             }
             Text_PutGaiji(m_GameOver.slide, 12, m_Title[0], TEXT_WHITE);
             m_GameOver.erase = true;
             M_Delay();
             return OK;
-        case GAME_OVER_RELEASE:
-        case GAME_OVER_PRESS:
-            if (m_GameOver.phase == GAME_OVER_PRESS
-                && !Wait_EdgeReady(&m_GameOver.edge)) {
+        case GAME_OVER_KEY:
+            // input_wait_for_change(0) after the title; the VSyncs pile up
+            // in count1.
+            if (!Input_StepKeyWait(&m_GameOver.key, sample, false)) {
                 return OK;
-            }
-            if (!M_InputWait(sample)) {
-                if (m_GameOver.phase == GAME_OVER_RELEASE) {
-                    return OK;
-                }
-                break;
             }
             Transition_ClearText();
             M_Menu();
@@ -352,7 +307,7 @@ static void M_End(void)
 
 static void M_SceneUpdate(void)
 {
-    M_TrackFrame(g_InputSample);
+    Input_TrackKeyFrame(&m_GameOver.key, g_InputSample);
     GAME_OVER_RESULT result;
     if (!Result_Log(M_Step(g_InputSample, &result), LOG_LEVEL_ERROR)) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
@@ -369,9 +324,7 @@ static void M_SceneUpdate(void)
 static RESULT M_SceneBegin(const SCENE from)
 {
     M_Begin(&g_Assets->game_over);
-    m_GameOver.frame_sample = *g_InputSample;
-    m_GameOver.previous_sample = *g_InputSample;
-    Wait_BeginEdge(&m_GameOver.frame_edge);
+    Input_BeginKeyFrames(&m_GameOver.key, g_InputSample);
     M_SceneUpdate();
     return OK;
 }

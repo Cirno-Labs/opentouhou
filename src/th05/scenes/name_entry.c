@@ -26,10 +26,8 @@ typedef enum {
     NAME_ENTRY_SPAWN_WAIT,
     // Every ball flies straight home before the save.
     NAME_ENTRY_COMMIT,
-    // input_wait_for_change(0) without an entry: the spin while a key is
-    // held, then the sense after each VSync edge.
-    NAME_ENTRY_RELEASE,
-    NAME_ENTRY_PRESS,
+    // input_wait_for_change(0).
+    NAME_ENTRY_KEY,
     NAME_ENTRY_FADE_OUT,
     NAME_ENTRY_COMPLETE,
 } NAME_ENTRY_PHASE;
@@ -86,11 +84,7 @@ static struct {
     WAIT wait;
     FADE fade;
     NAME_ENTRY_PHASE phase;
-    // The key wait's VSync edge, and the current host frame's.
-    VSYNC_WAIT edge;
-    VSYNC_WAIT frame_edge;
-    INPUT_SAMPLE frame_sample;
-    INPUT_SAMPLE previous_sample;
+    INPUT_KEY_WAIT key;
     BALL balls[HIGH_SCORE_NAME_LENGTH];
     uint16_t input_lock;
     // The keys of the press whose glyph waits in NAME_ENTRY_SPAWN_WAIT.
@@ -680,42 +674,6 @@ static RESULT M_Open(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-// Notes each new host frame's sample and keeps the one before it.
-static void M_TrackFrame(const INPUT_SAMPLE *const sample)
-{
-    if (sample->frame_microseconds
-        == m_NameEntry.frame_sample.frame_microseconds) {
-        return;
-    }
-    m_NameEntry.previous_sample = m_NameEntry.frame_sample;
-    m_NameEntry.frame_sample = *sample;
-    Wait_BeginEdge(&m_NameEntry.frame_edge);
-}
-
-// Steps input_wait_for_change(0), as the Game Over key wait does: spins
-// while a key is held, then senses after each VSync edge until one is
-// pressed. Neither restarts count1. The spin sees a frame's keys only once
-// that frame's VSync came, and the previous frame's keys before. Reports
-// whether a key was pressed.
-static bool M_InputWait(const INPUT_SAMPLE *const sample)
-{
-    if (m_NameEntry.phase == NAME_ENTRY_RELEASE) {
-        const bool synced = Wait_EdgeReady(&m_NameEntry.frame_edge);
-        Input_KeepSample(synced ? sample : &m_NameEntry.previous_sample);
-        if (g_Input->actions != 0) {
-            return false;
-        }
-        m_NameEntry.phase = NAME_ENTRY_PRESS;
-    } else {
-        Input_KeepSample(sample);
-        if (g_Input->actions != 0) {
-            return true;
-        }
-    }
-    Wait_BeginEdge(&m_NameEntry.edge);
-    return false;
-}
-
 static RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {
@@ -737,7 +695,8 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             if (m_NameEntry.place == HIGH_SCORE_NO_ENTRY) {
                 HighScores_QueueSave();
-                m_NameEntry.phase = NAME_ENTRY_RELEASE;
+                Input_StartKeyWait(&m_NameEntry.key, false);
+                m_NameEntry.phase = NAME_ENTRY_KEY;
             } else {
                 MUST(M_Open(sample));
             }
@@ -760,17 +719,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 return OK;
             }
             break;
-        case NAME_ENTRY_RELEASE:
-        case NAME_ENTRY_PRESS:
-            if (m_NameEntry.phase == NAME_ENTRY_PRESS
-                && !Wait_EdgeReady(&m_NameEntry.edge)) {
+        case NAME_ENTRY_KEY:
+            if (!Input_StepKeyWait(&m_NameEntry.key, sample, false)) {
                 return OK;
-            }
-            if (!M_InputWait(sample)) {
-                if (m_NameEntry.phase == NAME_ENTRY_RELEASE) {
-                    return OK;
-                }
-                break;
             }
             M_Release();
             break;
@@ -792,7 +743,7 @@ static void M_SceneUpdate(void)
     if (m_NameEntry.failed) {
         return;
     }
-    M_TrackFrame(g_InputSample);
+    Input_TrackKeyFrame(&m_NameEntry.key, g_InputSample);
     const RESULT result = M_Update(g_InputSample);
     m_NameEntry.failed = !Result_Log(result, LOG_LEVEL_ERROR);
     if (m_NameEntry.failed) {
@@ -821,9 +772,7 @@ static RESULT M_SceneBegin(const SCENE from)
     m_NameEntry.rank = session->stage == STAGE_EXTRA
         ? HIGH_SCORE_RANK_EXTRA
         : (uint8_t)session->options.rank;
-    m_NameEntry.frame_sample = *g_InputSample;
-    m_NameEntry.previous_sample = *g_InputSample;
-    Wait_BeginEdge(&m_NameEntry.frame_edge);
+    Input_BeginKeyFrames(&m_NameEntry.key, g_InputSample);
     M_SceneUpdate();
     return OK;
 }
