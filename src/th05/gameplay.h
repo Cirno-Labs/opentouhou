@@ -50,7 +50,8 @@ void Gameplay_ResumeGameOver(void);
 void Gameplay_GetStatistics(RUN_STATISTICS *out);
 
 // Resumes after the dialogue: before the boss, the fight starts; after
-// it, the departure goes on.
+// it, the departure goes on; after Stage 4's survivor's, her song title
+// shows.
 void Gameplay_ResumeDialogue(void);
 
 // Drops the patterns from the stage's first on, as a dialogue's clear
@@ -61,6 +62,10 @@ RESULT Gameplay_ClearStagePatterns(void);
 // Registers the stage's boss bank, 0 for STnn.BB1, after the registered
 // patterns, as a dialogue's bank load does.
 RESULT Gameplay_AppendBossPatterns(uint8_t bank);
+
+// Returns Stage 4's survivor once the pair hands over, whose script the
+// dialogue runs from then on.
+BOSS_SURVIVOR Gameplay_GetSurvivor(void);
 
 // Borrows the stable read-only 256-slot MAIN pattern table until End.
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void);

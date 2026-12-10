@@ -344,11 +344,16 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
 
 // Starts one dialogue call on the displayed page; a new stage's script
 // starts from its beginning, the same one resumes after its last stop.
+// Stage 4's survivor replaces the stage's script with hers, as the
+// original's load of _DM08.TX2 or _DM09.TX2 does.
 static void M_Start(void)
 {
     const SESSION *const session = g_Session;
-    const DIALOGUE_SCRIPT *const script =
-        &m_Dialogue.assets->scripts[session->character][session->stage];
+    const DIALOGUE_ASSETS *const assets = m_Dialogue.assets;
+    const BOSS_SURVIVOR survivor = Gameplay_GetSurvivor();
+    const DIALOGUE_SCRIPT *const script = survivor != BOSS_SURVIVOR_NONE
+        ? &assets->survivors[session->character][survivor == BOSS_SURVIVOR_YUKI]
+        : &assets->scripts[session->character][session->stage];
     if (m_Dialogue.script != script) {
         m_Dialogue.script = script;
         m_Dialogue.cursor = 0;

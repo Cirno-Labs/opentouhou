@@ -5,6 +5,8 @@
 #include "th05/display/text.h"
 
 #include "core/base/assert.h"
+#include "core/base/cp932.h"
+#include "core/base/memory.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -17,6 +19,15 @@ static const uint8_t m_DemoPlay[9] = {
 
 static const char m_BlankRow[] =
     "                                                ";
+
+// The Shift-JIS song titles of Stage 4's survivors, Mai's and Yuki's.
+static const char *const m_SurvivorSongs[2] = {
+    "\x97\xa0\x90\xd8\x82\xe8\x82\xcc\x8f\xad\x8f\x97\x81\x40\x81\x60"
+    " Judas Kiss",
+    "\x90\x5e\x8d\x67\x82\xcc\x8f\xad\x8f\x97\x81\x40\x81\x60"
+    " Crimson Dead!!",
+};
+
 static const TEXT_GLYPH m_Overhang = { .selector = 0x2020, .advance = 16 };
 static const uint8_t m_StageNumber[] = {
     0xbc, 0xbd, 0xaa, 0xb0, 0xae, 2, 0xa1, 0,
@@ -43,6 +54,8 @@ static const uint8_t m_PopupLengths[] = { 8, 5, 4, 8, 10 };
 static struct {
     const TRANSITION_ASSETS *assets;
     const TRANSITION_TITLES *titles;
+    const FONTS_TEXT *boss_song;
+    uint8_t boss_song_width;
     STAGE stage;
     uint8_t title_frame;
     uint8_t boss_frame;
@@ -86,15 +99,6 @@ static uint8_t M_Width(const FONTS_TEXT *const text)
     return (uint8_t)width;
 }
 
-static RESULT M_Load(
-    VFS *const files, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, TRANSITION_ASSETS *const out)
-{
-    MUST(M_ReadPrefix(files, "main/TXT1.BB", out->masks.bytes, 2048));
-    MUST(M_ReadPrefix(files, "main/TXT2.BB", out->masks.bytes[16], 1024));
-    return FontAssets_LoadText(font, m_BlankRow, allocator, &out->blank_row);
-}
-
 static RESULT M_LoadTitle(
     const char *const title, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out,
@@ -102,6 +106,26 @@ static RESULT M_LoadTitle(
 {
     MUST(FontAssets_LoadText(font, title, allocator, out));
     *width = M_Width(out);
+    return OK;
+}
+
+static RESULT M_Load(
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, TRANSITION_ASSETS *const out)
+{
+    MUST(M_ReadPrefix(files, "main/TXT1.BB", out->masks.bytes, 2048));
+    MUST(M_ReadPrefix(files, "main/TXT2.BB", out->masks.bytes[16], 1024));
+    MUST(FontAssets_LoadText(font, m_BlankRow, allocator, &out->blank_row));
+    for (size_t i = 0; i < ARRAY_SIZE(m_SurvivorSongs); i++) {
+        const char *const sjis = m_SurvivorSongs[i];
+        char *title = nullptr;
+        MUST(Cp932_Decode(sjis, strlen(sjis), &title));
+        const RESULT result = M_LoadTitle(
+            title, font, allocator, &out->survivor_songs[i],
+            &out->survivor_song_widths[i]);
+        Mem_Free(title);
+        MUST(result);
+    }
     return OK;
 }
 
@@ -195,7 +219,7 @@ static void M_TitleText(const bool boss)
     }
     const int16_t length = boss ? m_Overlay.boss_length : m_Overlay.bgm_length;
     const FONTS_TEXT *const song =
-        boss ? &m_Overlay.titles->boss_song : &m_Overlay.titles->stage_song;
+        boss ? m_Overlay.boss_song : &m_Overlay.titles->stage_song;
     Text_PutGaiji(48 - length, 23, 3, TEXT_YELLOW);
     Text_PutText(51 - length, 23, song, TEXT_WHITE);
 }
@@ -228,7 +252,7 @@ static void M_Titles(const bool boss, const bool scroll_active)
         if (*frame == 0) {
             m_Overlay.cel = 16;
             if (boss) {
-                m_Overlay.boss_length = m_Overlay.titles->boss_song_width;
+                m_Overlay.boss_length = m_Overlay.boss_song_width;
             } else {
                 m_Overlay.stage_length = m_Overlay.titles->stage_width;
                 m_Overlay.bgm_length = m_Overlay.titles->stage_song_width;
@@ -315,6 +339,8 @@ void Transition_StartStage(
     ASSERT(stage >= STAGE_ONE && stage <= STAGE_EXTRA);
     m_Overlay.assets = assets;
     m_Overlay.titles = titles;
+    m_Overlay.boss_song = &titles->boss_song;
+    m_Overlay.boss_song_width = titles->boss_song_width;
     m_Overlay.stage = stage;
     m_Overlay.popup_active = false;
     m_Transition.overlay = OVERLAY_ENTER;
@@ -323,6 +349,14 @@ void Transition_StartStage(
 void Transition_StartBossTitle(void)
 {
     ASSERT(m_Overlay.assets != nullptr);
+    m_Transition.overlay = OVERLAY_BOSS_TITLES;
+}
+
+void Transition_StartSurvivorTitle(const bool yuki)
+{
+    ASSERT(m_Overlay.assets != nullptr);
+    m_Overlay.boss_song = &m_Overlay.assets->survivor_songs[yuki];
+    m_Overlay.boss_song_width = m_Overlay.assets->survivor_song_widths[yuki];
     m_Transition.overlay = OVERLAY_BOSS_TITLES;
 }
 

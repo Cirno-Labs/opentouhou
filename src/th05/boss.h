@@ -485,9 +485,11 @@ typedef struct {
     BOSS_SURVIVOR survivor;
 } BOSS_UPDATE;
 
-// The runner's state that gameplay reads.
+// The runner's state that gameplay and the dialogue read: the bombing
+// background, and Stage 4's survivor once the pair hands over.
 typedef struct {
     BOSS_BACKGROUND bombing_background;
+    BOSS_SURVIVOR survivor;
 } BOSS;
 
 // One fight: its stage start, its frame, its background and foreground,

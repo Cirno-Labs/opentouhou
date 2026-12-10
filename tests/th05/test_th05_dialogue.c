@@ -32,6 +32,11 @@ RESULT Gameplay_AppendBossPatterns([[maybe_unused]] const uint8_t bank)
     return OK;
 }
 
+BOSS_SURVIVOR Gameplay_GetSurvivor(void)
+{
+    return BOSS_SURVIVOR_NONE;
+}
+
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
 {
     return m_Patterns;
