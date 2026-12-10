@@ -13,7 +13,9 @@
 #include "th05/performance.h"
 #include "th05/point_number_pool.h"
 #include "th05/score.h"
+#include "th05/session.h"
 
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <stddef.h>
@@ -23,7 +25,9 @@
 // movement.cpp and explosion_spawn.cpp, and for Alice from her update,
 // beam, puppet and pattern sources, and for Mai and Yuki from
 // mai_yuki/update.cpp, mai_update.cpp, yuki_update.cpp, b4ball_update.cpp
-// and their pattern sources.
+// and their pattern sources, and for Shinki from shinki/shinki.cpp,
+// devil.inl, cheeto_walls.inl, balls_update_body.inl and the Shinki part
+// of boss/background.cpp.
 
 static BULLET_POOL m_Bullets;
 
@@ -87,6 +91,11 @@ static MATH16_VECTOR m_CircleAt;
 static uint8_t m_CircleColor;
 static unsigned m_GateHits;
 static bool m_MidbossAttacking;
+static unsigned m_Lines;
+static unsigned m_Monos;
+static uint8_t m_MonoColor;
+static int16_t m_Shake;
+static int16_t m_WingRadius;
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
@@ -193,6 +202,8 @@ void Draw_PackedPatternMask(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll)
 {
+    m_Monos++;
+    m_MonoColor = color;
 }
 
 void Draw_PackedLargePattern(
@@ -216,6 +227,17 @@ void Draw_BackdropRows(int16_t top, uint16_t count, uint8_t color)
 void Draw_Circle(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color)
 {
+}
+
+void Draw_Line(
+    const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color)
+{
+    m_Lines++;
+}
+
+void EffectPool_StartShake(const int16_t frames)
+{
+    m_Shake = frames;
 }
 
 void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color)
@@ -281,7 +303,10 @@ uint16_t ShotPool_Hit(
         m_PuppetHits++;
         return m_PuppetDamage;
     }
-    CHECK_EQ_INT(radius.x, 384);
+    // Shinki's wings widen her from the wing rain to the flash.
+    const uint8_t phase = Boss_GetPhase();
+    const bool wide = m_WingRadius != 0 && phase >= 6 && phase <= 11;
+    CHECK_EQ_INT(radius.x, wide ? m_WingRadius : 384);
     CHECK_EQ_INT(radius.y, 384);
     return m_Damage;
 }
@@ -320,6 +345,7 @@ void LaserPool_AddManual(const uint8_t slot)
     m_Lasers.slots[slot].angle = m_Lasers.template.angle;
     m_Lasers.slots[slot].color = m_Lasers.template.color;
     m_Lasers.slots[slot].grow_width = m_Lasers.template.width;
+    m_Lasers.slots[slot].origin = m_Lasers.template.origin;
 }
 
 void LaserPool_Grow(const uint8_t slot)
@@ -417,6 +443,9 @@ static void M_BeginStage(const STAGE stage, const uint8_t rank)
     m_Tiny = 0;
     m_Circles = m_GateHits = 0;
     m_MidbossAttacking = false;
+    m_Lines = m_Monos = 0;
+    m_Shake = 0;
+    m_WingRadius = 0;
     m_Zap = 0;
     m_Score = 0;
     Random_Init(RANDOM_RING_END_CURSOR);
@@ -2009,5 +2038,349 @@ TEST(yumeko_draws_the_clipped_gate_swords_and_fills_below_the_backdrop)
     CHECK_EQ_INT(m_RowsTop, 208);
     CHECK_EQ_INT(m_RowsCount, 176);
     CHECK_EQ_INT(m_RowsColor, 1);
+    Boss_End();
+}
+
+// The particle cels at global patterns 172..175 and a white bank for the
+// rest.
+static BFNT_PATTERN_IMAGE m_ShinkiPatterns[256];
+
+static BOSS_FIGHT *M_BeginShinki(const CHARACTER character)
+{
+    static uint8_t bytes[4 * 160];
+    static const BFNT_PATTERN_BANK particles = {
+        .width = 16,
+        .height = 16,
+        .count = 4,
+        .bytes = bytes,
+    };
+    static const BFNT_PATTERN_BANK bank = { .width = 32, .count = 256 };
+    for (uint16_t i = 0; i < 256; i++) {
+        m_ShinkiPatterns[i] = (BFNT_PATTERN_IMAGE) { &bank, i };
+    }
+    for (uint16_t i = 0; i < 4; i++) {
+        m_ShinkiPatterns[172 + i] = (BFNT_PATTERN_IMAGE) { &particles, i };
+    }
+    static const int16_t wing_radii[CHARACTER_COUNT] = {
+        50 * 16,
+        35 * 16,
+        45 * 16,
+        50 * 16,
+    };
+    Session_BeginNormal(character);
+    Palette_SetColor(0, 0x10, 0x20, 0x30);
+    M_BeginStage(STAGE_SIX, 1);
+    m_WingRadius = wing_radii[character];
+    m_Lasers.template.width = 6;
+    m_Lasers.template.color = 7;
+    M_Run(1);
+    return M_Fight();
+}
+
+// Runs until the phase starts, hitting hard on the way only when damaged;
+// returns the frames that took.
+static unsigned M_RunToShinkiPhase(const uint8_t phase, const bool damaged)
+{
+    unsigned frames = 0;
+    while (Boss_GetPhase() < phase && frames < 20000) {
+        m_Damage = damaged ? 255 : 0;
+        M_Run(1);
+        frames++;
+    }
+    m_Damage = 0;
+    CHECK_EQ_INT(Boss_GetPhase(), phase);
+    return frames;
+}
+
+static void M_DrawShinki(void)
+{
+    BOSS_TILES tiles = BOSS_TILES_ALL;
+    bool palette_changed = false;
+    CHECK(IS_OK(Boss_DrawBackground(
+        BOSS_BACKGROUND_SHINKI, m_ShinkiPatterns, &tiles, &palette_changed)));
+    CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
+}
+
+TEST(shinki_fills_hp_for_192_frames_and_blackens_color_0_in_her_entrance)
+{
+    M_BeginShinki(CHARACTER_REIMU);
+    CHECK_EQ_INT(m_Hp, 22800);
+    CHECK_EQ_INT(m_Bullets.gather_template.radius, 64 * 16);
+    M_Run(190);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_HP_FILL);
+    M_DrawShinki();
+    CHECK_EQ_INT(m_BackdropsDrawn, 1);
+    CHECK_EQ_INT(m_RowsTop, 312);
+    CHECK_EQ_INT(m_RowsCount, 72);
+    CHECK_EQ_INT(m_RowsColor, 1);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_BOMB], 1);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_SHINKI);
+    M_Run(31);
+    CHECK_EQ_INT(g_Palette->colors[0][2], 0x30);
+    M_Run(1);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 0);
+    CHECK_EQ_INT(g_Palette->colors[0][2], 0);
+    M_DrawShinki();
+    CHECK_EQ_INT(m_MaskColor, 15);
+    CHECK_EQ_INT(m_RowsTop, 16);
+    CHECK_EQ_INT(m_RowsCount, 368);
+    M_Run(31);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    Boss_End();
+}
+
+TEST(shinki_fires_eight_faster_curving_rings_after_her_charge)
+{
+    M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(2, false);
+    m_Fires = 0;
+    M_Run(2);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    CHECK_EQ_INT(m_Bullets.template.speed, 60);
+    CHECK_EQ_INT(m_Bullets.template.pattern, 48);
+    M_Run(29);
+    CHECK_EQ_INT(m_Fires, 0);
+    M_Run(29);
+    CHECK_EQ_INT(m_Fires, 8);
+    CHECK(m_FiredSpecial[0]);
+    CHECK_EQ_INT(m_Fired[0].pattern, 45);
+    CHECK_EQ_INT(m_Fired[0].spread, 16);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_RING);
+    CHECK_EQ_INT(m_Fired[0].special_motion, BULLET_EXACT_LINEAR);
+    CHECK_EQ_INT(m_Fired[0].speed, 32);
+    CHECK_EQ_INT(m_Fired[7].speed, 32 + 7 * 8);
+    const uint8_t turn = (uint8_t)(m_Fired[1].angle - m_Fired[0].angle);
+    CHECK(turn == 2 || turn == 254);
+    CHECK_EQ_INT(
+        (uint8_t)(m_Fired[7].angle - m_Fired[0].angle), (uint8_t)(turn * 7));
+    CHECK_EQ_INT(Boss_GetPhaseFrame(), 0);
+    Boss_End();
+}
+
+TEST(shinki_ends_her_first_wave_by_hp_and_opens_the_second_with_kunai)
+{
+    M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(2, false);
+    m_Score = 0;
+    M_RunToShinkiPhase(3, true);
+    CHECK_EQ_INT(m_Score, 10000);
+    CHECK_EQ_INT(m_Hp, 20600);
+    m_Fires = 0;
+    M_Run(32);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_Fired[0].pattern, 52);
+    CHECK_EQ_INT(m_Fired[1].pattern, 116);
+    CHECK_EQ_INT(m_Fired[1].origin.x - m_Fired[0].origin.x, 32 * 16);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_RANDOM_SPEED);
+    CHECK_EQ_INT(m_Fired[0].spread, 3);
+    Boss_End();
+}
+
+TEST(shinki_sweeps_six_lasers_into_wings_that_widen_her_hitbox)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_MARISA);
+    M_RunToShinkiPhase(4, true);
+    M_RunToShinkiPhase(5, false);
+    m_Fires = 0;
+    M_Run(16);
+    static const uint8_t angles[6] = { 0x50, 0x48, 0x40, 0x40, 0x38, 0x30 };
+    for (int i = 0; i < 6; i++) {
+        CHECK_EQ_INT(m_Lasers.slots[i].state, LASER_WAIT_TO_GROW);
+        CHECK_EQ_INT(m_Lasers.slots[i].angle, angles[i]);
+        CHECK_EQ_INT(m_Lasers.slots[i].grow_width, 6);
+        CHECK_EQ_INT(m_Lasers.slots[i].color, 7);
+    }
+    unsigned sweep = 0;
+    while (m_Lasers.slots[2].angle < 0x80 && sweep < 200) {
+        M_Run(1);
+        sweep++;
+    }
+    CHECK(sweep == 127 || sweep == 128);
+    CHECK_EQ_INT(m_Lasers.slots[0].angle, 0x90);
+    CHECK_EQ_INT(m_Lasers.slots[5].angle, 0xf0);
+    CHECK_EQ_INT(g_Palette->tone, 100 + 63);
+    CHECK_EQ_INT(m_Fires, 0);
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 50);
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_GROW);
+    CHECK_EQ_INT(m_Shake, 8);
+    for (unsigned i = 0; i < 50 && i < 64; i++) {
+        CHECK(m_Fired[i].angle >= 0x10 && m_Fired[i].angle < 0x70);
+        CHECK(m_Fired[i].speed >= 24 && m_Fired[i].speed < 88);
+    }
+    M_Run(7);
+    CHECK_EQ_INT(Boss_GetPhase(), 5);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 6);
+    CHECK_EQ_INT(m_Lasers.slots[5].state, LASER_SHRINK);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    CHECK_EQ_INT(fight->hit_radius.x, 35 * 16);
+    Boss_End();
+}
+
+TEST(shinki_orbs_shrink_from_a_cloud_then_hit_the_player_and_decay)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(4, true);
+    M_RunToShinkiPhase(6, false);
+    M_Run(136);
+    const BOSS_ORB *const orb = &fight->orbs.orbs[0];
+    CHECK_EQ_INT(orb->flag, 1);
+    CHECK_EQ_INT(orb->sprite, 200);
+    CHECK_EQ_INT(orb->cloud_radius, 48 * 16 - 32);
+    CHECK(orb->current.y >= 512 && orb->current.y < 1536);
+    CHECK_EQ_INT(orb->velocity.x, 0);
+    CHECK(orb->velocity.y >= 48 && orb->velocity.y < 80);
+    M_Run(15);
+    CHECK_EQ_INT(orb->flag, 1);
+    CHECK_EQ_INT(orb->cloud_radius, 256);
+    const MATH16_VECTOR at = orb->current;
+    m_Input.player = (MATH16_VECTOR) { at.x + 128, at.y + orb->velocity.y };
+    m_PlayerHit = false;
+    M_Run(1);
+    CHECK_EQ_INT(orb->current.y, at.y + orb->velocity.y);
+    CHECK(m_PlayerHit);
+    CHECK_EQ_INT(orb->flag, 3);
+    const int16_t speed = orb->velocity.y;
+    M_Run(1);
+    CHECK_EQ_INT(orb->sprite, 204);
+    CHECK_EQ_INT(orb->velocity.y, speed / 2);
+    M_Run(16);
+    CHECK_EQ_INT(orb->flag, 0);
+    Boss_End();
+}
+
+TEST(shinki_curve_bullets_write_the_orb_template_in_the_shared_slots)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(4, true);
+    M_RunToShinkiPhase(6, false);
+    M_RunToShinkiPhase(7, true);
+    m_Curves = 0;
+    m_Fires = 0;
+    M_Run(128);
+    CHECK_EQ_INT(m_Curves, 0);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_Fired[0].angle, 0x68);
+    CHECK_EQ_INT(m_Fired[1].angle, 0x18);
+    CHECK_EQ_INT(m_Fired[0].spread, 6);
+    M_Run(16);
+    CHECK_EQ_INT(m_Curves, 1);
+    CHECK_EQ_INT(fight->orbs.template.sprite, 11);
+    CHECK_EQ_INT(fight->orbs.template.speed, 64);
+    CHECK_EQ_INT(fight->orbs.template.angle % 0x40, 0);
+    M_Run(48);
+    CHECK_EQ_INT(m_Curves, 2);
+    Boss_End();
+}
+
+TEST(shinki_loses_only_one_hp_a_frame_to_bombs_in_her_late_wing_phases)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(4, true);
+    M_RunToShinkiPhase(6, false);
+    M_RunToShinkiPhase(8, true);
+    M_RunToShinkiPhase(9, false);
+    const SHOT_BOMB bomb = {};
+    m_Input.bomb = &bomb;
+    const int16_t hp = m_Hp;
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, hp - 1);
+    m_Damage = 255;
+    for (int i = 0; i < 100; i++) {
+        M_Run(1);
+    }
+    CHECK_EQ_INT(m_Hp, hp - 101);
+    fight->state.hp = 8000;
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, 7999);
+    CHECK_EQ_INT(Boss_GetPhase(), 9);
+    m_Input.bomb = nullptr;
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 10);
+    Boss_End();
+}
+
+TEST(shinki_devil_spawns_four_column_lasers_once_her_hp_falls_to_5600)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(4, true);
+    M_RunToShinkiPhase(6, false);
+    M_RunToShinkiPhase(8, true);
+    M_RunToShinkiPhase(9, false);
+    M_RunToShinkiPhase(10, true);
+    memset(m_Lasers.slots, 0, sizeof(m_Lasers.slots));
+    m_Fires = 0;
+    M_Run(192);
+    CHECK_EQ_INT(m_Fires, 4);
+    CHECK_EQ_INT(m_Fired[0].spread, 1);
+    CHECK_EQ_INT(m_Fired[0].speed, 112);
+    CHECK_EQ_INT(m_Fired[0].origin.x - m_Fired[3].origin.x, 3 * 64 * 16);
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_FREE);
+    fight->state.hp = 5600;
+    M_Run(1);
+    for (int i = 0; i < 4; i++) {
+        CHECK_EQ_INT(m_Lasers.slots[i].state, LASER_WAIT_TO_GROW);
+        CHECK_EQ_INT(m_Lasers.slots[i].angle, 0x40);
+        CHECK_EQ_INT(m_Lasers.slots[i].color, 14);
+        CHECK_EQ_INT(m_Lasers.slots[i].grow_width, 6);
+    }
+    CHECK_EQ_INT(
+        m_Lasers.slots[0].origin.x - m_Lasers.slots[3].origin.x, 3 * 64 * 16);
+    CHECK_EQ_INT(m_Lasers.slots[0].origin.x - fight->state.current.x, 96 * 16);
+    M_Run(62);
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_WAIT_TO_GROW);
+    M_Run(1);
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_GROW);
+    CHECK_EQ_INT(fight->shinki.laser_delay, 65);
+    Boss_End();
+}
+
+TEST(shinki_final_phase_keeps_the_flash_frames_and_times_out_without_bonus)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_YUUKA);
+    M_RunToShinkiPhase(4, true);
+    M_RunToShinkiPhase(6, false);
+    M_RunToShinkiPhase(8, true);
+    M_RunToShinkiPhase(9, false);
+    M_RunToShinkiPhase(10, true);
+    M_RunToShinkiPhase(11, true);
+    CHECK_EQ_INT(m_Shake, 16);
+    M_RunToShinkiPhase(12, false);
+    CHECK_EQ_INT(Boss_GetPhaseFrame(), 17);
+    CHECK_EQ_INT(fight->hit_radius.x, 24 * 16);
+    CHECK_EQ_INT(g_Palette->colors[0][0], 0x60);
+    CHECK_EQ_INT(g_Palette->colors[0][2], 0);
+    M_DrawShinki();
+    CHECK_EQ_INT(m_RowsTop, 16);
+    CHECK_EQ_INT(m_RowsCount, 240);
+    CHECK_EQ_INT(m_MonoColor, 6);
+    M_Run(3000 - 18);
+    CHECK_EQ_INT(Boss_GetPhase(), 12);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_SMALL);
+    CHECK_EQ_INT(fight->state.phase_state, 0);
+    Boss_End();
+}
+
+TEST(shinki_corridor_starts_a_particle_every_fourth_frame_between_lines)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(2, false);
+    for (int i = 0; i < 8; i++) {
+        M_DrawShinki();
+        M_Run(1);
+    }
+    CHECK_EQ_INT(fight->shinki.particle_count, 2);
+    CHECK_EQ_INT(m_Lines, 8 * 8);
+    CHECK_EQ_INT(m_Monos, 4 * 1 + 4 * 2);
+    CHECK_EQ_INT(m_MonoColor, 8);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].radii[0], 16 + 8 * 4 * 16);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].radii[1], 16 + 7 * 4 * 16);
+    CHECK_EQ_INT(fight->shinki.line_sets[1].angles[0], 0xc0);
     Boss_End();
 }

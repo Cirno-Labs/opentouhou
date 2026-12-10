@@ -70,7 +70,8 @@ const BOSS *const g_Boss = &m_Boss.view;
 
 // The fights in BOSS_BACKGROUND order; later tickets fill the gaps.
 static const BOSS_OPPONENT *const m_Opponents[] = {
-    &g_BossSara, &g_BossLouise, &g_BossAlice, &g_BossMaiYuki, &g_BossYumeko,
+    &g_BossSara,    &g_BossLouise, &g_BossAlice,
+    &g_BossMaiYuki, &g_BossYumeko, &g_BossShinki,
 };
 
 // The random flight keeps the boss in X 32..352 and Y 24..128.
@@ -293,6 +294,8 @@ RESULT Boss_Load(
             tiny = 16;
         } else if (stage == STAGE_FIVE && bank == 1) {
             tiny = 36;
+        } else if (stage == STAGE_SIX && bank == 3) {
+            tiny = 8;
         }
         BFNT_PATTERN_BANK *const sprites = &out->sprites[bank];
         MUST(M_LoadFile(files, path, allocator, 'p', tiny, sprites));
@@ -350,7 +353,7 @@ void Boss_Reset(void)
 void Boss_StartStage(const BOSS_ASSETS *const assets, const uint8_t rank)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && !m_Boss.active);
-    ASSERT(assets->stage <= STAGE_FIVE);
+    ASSERT(assets->stage <= STAGE_SIX);
     ASSERT(rank <= 3);
     m_Boss.assets = assets;
     m_Boss.opponent = m_Opponents[assets->stage];
@@ -403,8 +406,7 @@ void Boss_ResumeDeparture(void)
 }
 
 RESULT Boss_DrawBackground(
-    const BOSS_BACKGROUND background,
-    [[maybe_unused]] const BFNT_PATTERN_IMAGE patterns[256],
+    const BOSS_BACKGROUND background, const BFNT_PATTERN_IMAGE patterns[256],
     BOSS_TILES *const tiles, [[maybe_unused]] bool *const palette_changed)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed);
@@ -420,7 +422,7 @@ RESULT Boss_DrawBackground(
         return FAIL("Unregistered boss background %d", background);
     }
     const RESULT result =
-        m_Opponents[index]->draw_background(&m_Boss.fight, tiles);
+        m_Opponents[index]->draw_background(&m_Boss.fight, patterns, tiles);
     m_Boss.failed = !IS_OK(result);
     return result;
 }
@@ -704,6 +706,19 @@ void Boss_DrawBackdrop(
     }
 }
 
+void Boss_DrawSecondBackdrop(const int16_t left, const int16_t top)
+{
+    Draw_OpaqueSprite(&m_Boss.assets->alternate_backdrop, 0, left, top);
+}
+
+RESULT Boss_DrawEntranceMask(const uint8_t cel, const uint8_t color)
+{
+    FAIL_IF(cel >= 16, "Boss mask cursor outside owned bank");
+    Background_SetMaskColor(color);
+    Background_DrawMask(&m_Boss.assets->masks, cel);
+    return OK;
+}
+
 RESULT Boss_DrawTransitionBackground(
     const BOSS_FIGHT *const fight, const int16_t left, const int16_t top,
     const uint8_t color, BOSS_TILES *const tiles)
@@ -744,9 +759,7 @@ RESULT Boss_DrawOpaqueBackground(
         } else {
             Boss_DrawBackdrop(left, top, color);
         }
-        Background_SetMaskColor(mask_color);
-        Background_DrawMask(&m_Boss.assets->masks, (uint8_t)cel);
-        return OK;
+        return Boss_DrawEntranceMask((uint8_t)cel, mask_color);
     }
     return Boss_DrawTransitionBackground(fight, left, top, color, tiles);
 }

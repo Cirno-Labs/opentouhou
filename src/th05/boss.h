@@ -295,6 +295,104 @@ typedef struct {
     uint8_t angle_a;
 } BOSS_YUMEKO;
 
+// One of Shinki's 32 by 32 orbs: flag 0 is free, 1 a shrinking cloud of
+// cloud_radius, 2 flying and 3 decaying, which decay_frame counts. age
+// counts up and is never reset. Laid out as the original's 26-byte custom
+// slot, which curve bullets share: a curve bullet head reads as a cloud.
+typedef struct {
+    uint8_t flag;
+    uint8_t unused_1;
+    MATH16_VECTOR current;
+    MATH16_VECTOR previous;
+    MATH16_VECTOR velocity;
+    uint16_t age;
+    int16_t cloud_radius;
+    int16_t sprite;
+    int16_t decay_frame;
+    uint8_t unused_22[4];
+} BOSS_ORB;
+
+// What the next orb starts with, laid out as a custom slot: its sprite is
+// the curve bullet template's color and its speed that template's speed.
+typedef struct {
+    uint8_t unused_flag;
+    uint8_t angle;
+    MATH16_VECTOR origin;
+    uint8_t unused_motion[12];
+    int16_t sprite;
+    uint8_t unused_middle[4];
+    uint8_t speed;
+    uint8_t unused_end;
+} BOSS_ORB_TEMPLATE;
+
+// The boss's custom slots that orbs use: slot 0 holds the template, slots
+// 1..63 the orbs.
+typedef struct {
+    BOSS_ORB_TEMPLATE template;
+    BOSS_ORB orbs[63];
+} BOSS_ORB_SLOTS;
+
+// A 16 by 16 particle of a boss background, inactive at X -999 pixels. It
+// flies from origin, returns there when it leaves the playfield, and shows
+// sprite, or a cel that its age picks when sprite is 0.
+typedef struct {
+    MATH16_VECTOR position;
+    MATH16_VECTOR origin;
+    MATH16_VECTOR velocity;
+    int16_t age;
+    uint8_t angle;
+    uint8_t sprite;
+} BOSS_PARTICLE;
+
+// A line of a boss background and the 19 positions it had before, newest
+// first; a line spans radius on both sides of its center at angle. The
+// whole set moves vertically by velocity_y.
+typedef struct {
+    MATH16_VECTOR centers[20];
+    int16_t velocity_y;
+    int16_t radii[20];
+    uint8_t angles[20];
+} BOSS_LINE_SET;
+
+// Shinki's state: the pattern that runs, the wave of her first two phases,
+// which the Devil reuses as its lasers' turning flag, whether orbs draw and
+// the float's direction. The interval, ring turn, wing tone and wing frame
+// belong to the patterns that name them; the spreads and lasers to the
+// Devil, which grows its lasers when laser_delay reaches 64; the red and
+// pellet angles to the final rings. The frame is the stage frame of the
+// last update. The rest belongs to her background: its particles, its two
+// line sets and how often they zoomed out, its line frame and whether its
+// lines, rising particles and smoke have started.
+typedef struct {
+    uint8_t pattern;
+    uint8_t wave;
+    bool orbs_drawn;
+    bool float_up;
+    uint8_t interval;
+    uint8_t ring_turn;
+    uint8_t wing_tone;
+    uint8_t wing_frame;
+    uint8_t spread_outer;
+    uint8_t spread_inner;
+    bool spreads_back;
+    bool spreads_full;
+    uint8_t laser_outer;
+    uint8_t laser_inner;
+    bool lasers_back;
+    int16_t laser_delay;
+    uint8_t red_angle;
+    uint8_t pellet_angle;
+    uint16_t frame;
+    int16_t particle_count;
+    uint8_t zoom_outs;
+    bool lines_started;
+    bool particles_rising;
+    bool smoke_started;
+    uint16_t line_frame;
+    BOSS_PARTICLE particles[64];
+    BOSS_LINE_SET line_sets[2];
+} BOSS_SHINKI;
+
 // One fight's state. The sprites are those that random flights show
 // going left, going right and standing.
 typedef struct {
@@ -308,6 +406,7 @@ typedef struct {
         CURVE_BULLET_SLOTS curve_bullets;
         BOSS_BALL_SLOTS balls;
         BOSS_SWORD_SLOTS swords;
+        BOSS_ORB_SLOTS orbs;
     };
     uint8_t sprite_left;
     uint8_t sprite_right;
@@ -317,6 +416,7 @@ typedef struct {
     BOSS_ALICE alice;
     BOSS_MAI_YUKI mai_yuki;
     BOSS_YUMEKO yumeko;
+    BOSS_SHINKI shinki;
     uint8_t bomb_invincibility;
 } BOSS_FIGHT;
 
@@ -372,7 +472,9 @@ typedef struct {
     RESULT (*update)(
         BOSS_FIGHT *fight, const BOSS_INPUT *input, MATH16_VECTOR *homing,
         bool *player_hit, uint8_t *slowdown, BOSS_UPDATE *out);
-    RESULT (*draw_background)(BOSS_FIGHT *fight, BOSS_TILES *tiles);
+    RESULT (*draw_background)(
+        BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256],
+        BOSS_TILES *tiles);
     RESULT (*draw_foreground)(
         BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256],
         uint16_t frame, bool *palette_changed);
@@ -396,6 +498,9 @@ extern const BOSS_OPPONENT g_BossMaiYuki;
 // Yumeko, the Stage 5 boss; the partner is the gate of her entrance.
 extern const BOSS_OPPONENT g_BossYumeko;
 
+// Shinki, the Stage 6 boss.
+extern const BOSS_OPPONENT g_BossShinki;
+
 // The runner's state, valid between Begin and End.
 extern const BOSS *const g_Boss;
 
@@ -404,7 +509,8 @@ extern const BOSS *const g_Boss;
 // ST06.BMT with Stage 4's masks, as the original does. Also loads the
 // dialogue's STnn.BB1.. in its order, with the tiny packets that the fights
 // convert at their start: Stage 4's snowballs in BB3, global patterns
-// 212..227, and Stage 5's swords in BB2, global patterns 193..228. The
+// 212..227, Stage 5's swords in BB2, global patterns 193..228, and Stage
+// 6's orbs in BB4, global patterns 200..207. The
 // allocator keeps all storage, including partial loads.
 RESULT Boss_Load(
     VFS *files, STAGE stage, const ALLOCATOR *allocator, BOSS_ASSETS *out);
@@ -419,7 +525,7 @@ void Boss_End(void);
 void Boss_Reset(void);
 
 // Picks the stage's fight after Reset and starts it at rank 0..3, or 4 for
-// Extra, borrowing assets until replacement or End. Only Stages 1 to 5
+// Extra, borrowing assets until replacement or End. Only Stages 1 to 6
 // have their fights so far.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
 
@@ -505,6 +611,12 @@ void Boss_SetBombingBackground(BOSS_BACKGROUND background);
 
 // Draws the backdrop at left, top and the fight's fill around it.
 void Boss_DrawBackdrop(int16_t left, int16_t top, uint8_t color);
+
+// Draws Stage 6's second backdrop at left, top, without a fill.
+void Boss_DrawSecondBackdrop(int16_t left, int16_t top);
+
+// Draws cel 0..15 of the entrance masks in color.
+RESULT Boss_DrawEntranceMask(uint8_t cel, uint8_t color);
 
 // Draws the background of a fight whose backdrop fades in through the
 // entrance masks, two frames per cel, between the stage tiles.
