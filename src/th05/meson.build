@@ -7,6 +7,7 @@ th05_lib = static_library(
   'wait.c',
   'high_scores.c',
   'main_menu.c',
+  'piano.c',
   'settings.c',
   'session.c',
   'display/draw.c',
