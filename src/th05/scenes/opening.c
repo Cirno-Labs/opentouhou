@@ -39,7 +39,7 @@ static RESULT M_Begin(const SCENE from)
     m_Opening.begun = true;
     HighScores_BeginProcess(PROGRAM_OPENING);
     Text_Clear(TEXT_WHITE);
-    Text_SetFont(assets->font, nullptr);
+    Text_SetFont(assets->font, assets->gaiji);
     if (!g_Session->options.setup_complete) {
         Scene_Notify(SCENE_EVENT_OPEN_SETUP);
         return OK;
