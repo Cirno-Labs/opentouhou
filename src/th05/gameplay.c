@@ -38,7 +38,8 @@
 
 // Runs MAIN: stage setup behind the eye catch, then the frame loop, one
 // stage after another. The boss trigger and the boss's departure hand over
-// to the dialogue scene.
+// to the dialogue scene; the departures after Stage 6 and the Extra Stage
+// fade out into MAINE's ending.
 
 typedef enum {
     GAMEPLAY_RUNNING,
@@ -49,6 +50,7 @@ typedef enum {
     GAMEPLAY_DIALOGUE_BEFORE_BOSS,
     GAMEPLAY_DIALOGUE_AFTER_BOSS,
     GAMEPLAY_DIALOGUE_SURVIVOR,
+    GAMEPLAY_RUN_OVER,
 } GAMEPLAY_EVENT;
 
 typedef enum {
@@ -69,6 +71,7 @@ typedef enum {
     GAMEPLAY_FRAME_WAIT,
     GAMEPLAY_FRAME_END,
     GAMEPLAY_DEMO_FADE,
+    GAMEPLAY_ENDING_FADE,
     GAMEPLAY_FINISHED,
 } GAMEPLAY_PHASE;
 
@@ -484,7 +487,13 @@ static RESULT M_Depart(const BOSS_UPDATE *const update, bool *const done)
         break;
     case TRANSITION_END_GAME:
     case TRANSITION_END_EXTRA:
-        return FAIL("TH05 endings not connected");
+        Session_PrepareEnding(
+            step.event == TRANSITION_END_EXTRA, g_Score->digits[0] != 0);
+        Audio_FadeSong(4);
+        Fade_Begin(&m_Gameplay.fade, PALETTE_FADE_TO_BLACK, 16);
+        m_Gameplay.phase = GAMEPLAY_ENDING_FADE;
+        *done = false;
+        break;
     }
     return OK;
 }
@@ -793,6 +802,14 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.event = GAMEPLAY_DEMO_END;
             m_Gameplay.phase = GAMEPLAY_FINISHED;
             Scene_Notify(SCENE_EVENT_DONE);
+            break;
+        case GAMEPLAY_ENDING_FADE:
+            if (!Fade_Update(&m_Gameplay.fade)) {
+                return OK;
+            }
+            m_Gameplay.event = GAMEPLAY_RUN_OVER;
+            m_Gameplay.phase = GAMEPLAY_FINISHED;
+            Scene_Notify(SCENE_EVENT_RUN_OVER);
             break;
         case GAMEPLAY_FINISHED:
             return OK;
