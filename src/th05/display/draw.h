@@ -46,6 +46,12 @@ void Draw_PackedPatternMask(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll);
 
+// Draw_PackedPatternMask in master.lib's erase mode: clears the given
+// color planes where the source plane is set and keeps the others.
+void Draw_PackedPatternErase(
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t plane, uint8_t planes, bool roll);
+
 // Draws packed tiny headers: packets of 0x80, a color byte and a one-bit
 // extent by extent mask, until a packet lacks the 0x80. Requires image <
 // count and extent 16 or 32. Rolls once at row 400 when the first row starts

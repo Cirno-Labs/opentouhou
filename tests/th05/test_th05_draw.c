@@ -257,3 +257,25 @@ TEST(stage_circle_fills_clip_to_the_playfield)
     CHECK_EQ_INT(M_Pixel(40, 15), 0);
     Video_Shutdown();
 }
+
+TEST(packed_erase_clears_only_the_given_planes_under_the_source)
+{
+    Video_Init(&g_HeapAllocator);
+    uint8_t bytes[16 * 16 / 8 * 5] = {};
+    bytes[0] = 0xf0;
+    const BFNT_PATTERN_BANK bank = {
+        .width = 16,
+        .height = 16,
+        .count = 1,
+        .bytes = bytes,
+    };
+    const CLIP screen = { 0, 0, 639, 399 };
+    Draw_BoxFill(&screen, 64, 395, 95, 399, 15);
+    Draw_BoxFill(&screen, 64, 0, 95, 4, 15);
+    Draw_PackedPatternErase(&bank, 0, 64, 399, 0, 6, true);
+    CHECK_EQ_INT(M_Pixel(64, 399), 9);
+    CHECK_EQ_INT(M_Pixel(67, 399), 9);
+    CHECK_EQ_INT(M_Pixel(68, 399), 15);
+    CHECK_EQ_INT(M_Pixel(64, 0), 15);
+    Video_Shutdown();
+}
