@@ -10,6 +10,7 @@
 #include "th05/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -31,9 +32,21 @@ static RESULT M_StartSound(void)
     return OK;
 }
 
+// Ends MAINE's audio and saves processes after its name entry, and
+// restarts the generator as OP's process starts it.
+static void M_ReturnFromEnding(void)
+{
+    HighScores_EndProcess();
+    Audio_EndProcess();
+    Random_Reset();
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     Input_Clear();
+    if (from == SCENE_NAME_ENTRY) {
+        M_ReturnFromEnding();
+    }
     ASSERT(!m_Opening.begun);
     const OPENING_ASSETS *const assets = &g_Assets->opening;
     memset(&m_Opening, 0, sizeof(m_Opening));
