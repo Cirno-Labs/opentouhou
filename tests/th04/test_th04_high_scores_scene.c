@@ -104,8 +104,8 @@ static void M_Prepare(FIXTURE *const f)
     f->numerals.pixels = Mem_AllocZ(10 * 16 * 16);
     f->labels.pixels = Mem_AllocZ(10 * 64 * 16);
     for (size_t i = 0; i < 10; i++) {
-        ((uint8_t *)f->numerals.pixels)[i * 256] = i + 1;
-        ((uint8_t *)f->labels.pixels)[i * 1024] = i + 5;
+        f->numerals.pixels[i * 256] = i + 1;
+        f->labels.pixels[i * 1024] = i + 5;
     }
     for (size_t i = 0; i < 10; i++) {
         memset(m_Scores.first.scores[i], 0xa0, 8);
@@ -163,8 +163,8 @@ static void M_Release(FIXTURE *const f)
 {
     Mem_Free(f->assets.background.pixels);
     Mem_Free(f->menu.pixels);
-    Mem_Free((void *)f->numerals.pixels);
-    Mem_Free((void *)f->labels.pixels);
+    Mem_Free(f->numerals.pixels);
+    Mem_Free(f->labels.pixels);
     Video_Shutdown();
 }
 

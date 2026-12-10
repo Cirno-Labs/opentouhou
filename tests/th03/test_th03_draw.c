@@ -145,7 +145,7 @@ TEST(picture_interlace_and_transparent_patterns_use_decoded_pixels)
     CHECK_EQ_INT(M_Pixel(10, 11), 5);
     CHECK_EQ_INT(M_Pixel(11, 11), 6);
     CHECK_EQ_INT(M_Pixel(10, 12), 0);
-    const uint8_t pattern[] = { 0, 12, 0, 13 };
+    uint8_t pattern[] = { 0, 12, 0, 13 };
     const BFNT bank = {
         .width = 2,
         .height = 2,
