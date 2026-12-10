@@ -9,6 +9,7 @@
 #include "th05/hud.h"
 #include "th05/item_pool.h"
 #include "th05/laser_pool.h"
+#include "th05/midboss.h"
 #include "th05/performance.h"
 #include "th05/point_number_pool.h"
 #include "th05/score.h"
@@ -81,6 +82,11 @@ static unsigned m_BallHits;
 static unsigned m_Tiny;
 static uint16_t m_TinyImage;
 static MATH16_VECTOR m_TinyAt;
+static unsigned m_Circles;
+static MATH16_VECTOR m_CircleAt;
+static uint8_t m_CircleColor;
+static unsigned m_GateHits;
+static bool m_MidbossAttacking;
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
@@ -218,6 +224,20 @@ void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color)
 
 void EffectPool_AddCircle(MATH16_VECTOR center, bool growing)
 {
+    if (m_Circles == 0) {
+        m_CircleAt = center;
+    }
+    m_Circles++;
+}
+
+void EffectPool_SetCircleColor(const uint8_t color)
+{
+    m_CircleColor = color;
+}
+
+bool Midboss_Stage5Attacking(void)
+{
+    return m_MidbossAttacking;
 }
 
 void EffectPool_SetShakeOffset(MATH16_VECTOR offset)
@@ -248,6 +268,11 @@ uint16_t ShotPool_Hit(
         CHECK_EQ_INT(radius.y, 128);
         m_BallHits++;
         return m_BallDamage;
+    }
+    if (!against_boss && radius.x == 384) {
+        CHECK_EQ_INT(radius.y, 384);
+        m_GateHits++;
+        return 1;
     }
     if (!against_boss) {
         CHECK_EQ_INT(radius.x, 320);
@@ -390,6 +415,8 @@ static void M_BeginStage(const STAGE stage, const uint8_t rank)
     m_BallDamage = 0;
     m_BallHits = 0;
     m_Tiny = 0;
+    m_Circles = m_GateHits = 0;
+    m_MidbossAttacking = false;
     m_Zap = 0;
     m_Score = 0;
     Random_Init(RANDOM_RING_END_CURSOR);
@@ -1574,5 +1601,230 @@ TEST(snowballs_draw_animated_white_when_damaged_and_decay_still)
     CHECK(IS_OK(Boss_DrawCustomBullets(patterns)));
     CHECK_EQ_INT(m_TinyImage, 225);
     CHECK_EQ_INT(ball->damaged, 1);
+    Boss_End();
+}
+
+// The runner keeps the fight right after its four-byte view.
+static BOSS_FIGHT *M_YumekoFight(void)
+{
+    static_assert(sizeof(BOSS) == 4 && _Alignof(BOSS_FIGHT) <= 4);
+    return (BOSS_FIGHT *)((char *)g_Boss + sizeof(BOSS));
+}
+
+// Begins Stage 5 at Normal after a midboss that last attacked or flew,
+// and runs her HP fill, slide and entrance.
+static BOSS_FIGHT *M_BeginYumekoAfter(const bool attacking)
+{
+    M_BeginStage(STAGE_FIVE, 1);
+    m_MidbossAttacking = attacking;
+    M_Run(111 + 64);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    return M_YumekoFight();
+}
+
+static BOSS_FIGHT *M_BeginYumeko(void)
+{
+    return M_BeginYumekoAfter(false);
+}
+
+// Runs frames frames with damage on the first damaged of them.
+static void M_RunDamaged(const unsigned damaged, const unsigned frames)
+{
+    m_Damage = 255;
+    M_Run(damaged);
+    m_Damage = 0;
+    M_Run(frames - damaged);
+}
+
+TEST(yumeko_fills_8300_and_slides_in_under_the_rising_gate)
+{
+    M_BeginStage(STAGE_FIVE, 1);
+    BOSS_FIGHT *const fight = M_YumekoFight();
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, 8300);
+    CHECK_EQ_INT(m_Bullets.gather_template.radius, 64 * 16);
+    CHECK_EQ_INT(fight->partner.current.y, 64 * 16 - 16);
+    CHECK_EQ_INT(fight->yumeko.sword_interval, 10);
+    CHECK_EQ_INT(fight->yumeko.laser_interval, 32);
+    M_Run(109);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_HP_FILL);
+    CHECK_EQ_INT(fight->state.sprite, 188);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    CHECK_EQ_INT(fight->state.current.x, 192 * 16);
+    CHECK_EQ_INT(fight->state.sprite, 180);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_BOMB], 1);
+    CHECK_EQ_INT(m_GateHits, 97);
+    CHECK_EQ_INT(fight->partner.current.y, -528);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_YUMEKO);
+    M_Run(64);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    CHECK(fight->yumeko.swords_drawn);
+    Boss_End();
+}
+
+TEST(yumeko_fans_17_twirling_swords_from_a_48_pixel_circle)
+{
+    BOSS_FIGHT *const fight = M_BeginYumeko();
+    M_Run(34);
+    CHECK_EQ_INT(m_Circles, 1);
+    CHECK_EQ_INT(m_CircleColor, 9);
+    CHECK_EQ_INT(m_CircleAt.y, Math16_PolarY(64 * 16, 48 * 16, 0x70));
+    const BOSS_SWORD *const sword = &fight->swords.swords[0];
+    const bool mirrored = sword->angle == 0x10;
+    CHECK(mirrored || sword->angle == 0x70);
+    CHECK_EQ_INT(sword->speed, 80);
+    CHECK_EQ_INT(sword->twirl, 47);
+    CHECK_EQ_INT(sword->sprite, mirrored ? 193 + 2 + 2 : 193 + 14 + 2);
+    M_Run(32);
+    CHECK_EQ_INT(m_Circles, 17);
+    CHECK_EQ_INT(fight->state.mode, 0);
+    CHECK_EQ_INT(fight->swords.swords[1].sprite, mirrored ? 198 : 208);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PATTERN_FIRE], 0);
+    M_Run(15);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PATTERN_FIRE], 1);
+    CHECK_EQ_INT(sword->sprite, mirrored ? 195 : 207);
+    const MATH16_VECTOR at = sword->current;
+    M_Run(1);
+    CHECK_EQ_INT(sword->current.x - at.x, Math16_ToVector(80, sword->angle).x);
+    Boss_End();
+}
+
+TEST(yumeko_wave_times_out_after_20_patterns_without_a_bonus)
+{
+    BOSS_FIGHT *const fight = M_BeginYumeko();
+    M_Run(66 + 64);
+    CHECK_EQ_INT(fight->yumeko.pattern, 1);
+    M_Run(2740 - 66 - 64 - 1);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 3);
+    CHECK_EQ_INT(m_Score, 0);
+    CHECK_EQ_INT(m_Clears, 0);
+    CHECK_EQ_INT(m_Hp, 7500);
+    Boss_End();
+}
+
+TEST(yumeko_aimed_swords_speed_up_at_stale_angles_below_600_hp)
+{
+    BOSS_FIGHT *const fight = M_BeginYumekoAfter(true);
+    M_RunDamaged(4, 4);
+    CHECK_EQ_INT(Boss_GetPhase(), 3);
+    CHECK_EQ_INT(m_Score, 10000);
+    CHECK_EQ_INT(m_Clears, 1);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 4);
+    M_Run(16);
+    CHECK_EQ_INT(m_Bullets.template.pattern, 84);
+    CHECK_EQ_INT(m_Bullets.template.spawn_type, 0x12);
+    CHECK_EQ_INT(fight->swords.template.speed, 76);
+    m_Fires = 0;
+    M_RunDamaged(5, 15);
+    CHECK_EQ_INT(m_Fires, 0);
+    CHECK_EQ_INT(fight->yumeko.round, 0);
+    M_Run(1);
+    CHECK_EQ_INT(fight->yumeko.round, 1);
+    CHECK_EQ_INT(fight->yumeko.sword_interval, 8);
+    CHECK_EQ_INT(fight->yumeko.volley_frames, 48);
+    CHECK_EQ_INT(m_Clears, 2);
+    M_Run(2);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_Fired[0].angle, 0);
+    CHECK_EQ_INT(m_Fired[1].angle, 1);
+    CHECK_EQ_INT(m_Fired[0].origin.x, 160 * 16);
+    CHECK_EQ_INT(m_Fired[0].origin.y, 48 * 16);
+    CHECK_EQ_INT(m_Fired[1].origin.x, 224 * 16);
+    Boss_End();
+}
+
+TEST(swords_hit_the_player_within_7_pixels_and_decay_when_cleared)
+{
+    BOSS_FIGHT *const fight = M_BeginYumeko();
+    memset(&fight->swords, 0, sizeof(fight->swords));
+    fight->yumeko.pattern = 5;
+    fight->state.phase = 8;
+    fight->state.phase_frame = 100;
+    BOSS_SWORD *const sword = &fight->swords.swords[2];
+    sword->flag = 1;
+    sword->sprite = 200;
+    sword->current.x = Math16_Wrap(m_Input.player.x + 112);
+    sword->current.y = Math16_Wrap(m_Input.player.y - 112);
+    m_PlayerHit = false;
+    M_Run(1);
+    CHECK(m_PlayerHit);
+    CHECK_EQ_INT(sword->flag, 2);
+    sword->velocity = (MATH16_VECTOR) { 9, -9 };
+    M_Run(1);
+    CHECK_EQ_INT(sword->sprite, 225);
+    CHECK_EQ_INT(sword->velocity.x, 4);
+    CHECK_EQ_INT(sword->velocity.y, -4);
+    M_Run(15);
+    CHECK_EQ_INT(sword->sprite, 228);
+    M_Run(1);
+    CHECK_EQ_INT(sword->flag, 0);
+    BOSS_SWORD *const other = &fight->swords.swords[3];
+    other->flag = 1;
+    other->twirl = 5;
+    other->current = (MATH16_VECTOR) { 100 * 16, 100 * 16 };
+    m_Bullets.clear_time = 3;
+    M_Run(1);
+    CHECK_EQ_INT(other->flag, 2);
+    CHECK_EQ_INT(other->twirl, 0);
+    Boss_End();
+}
+
+TEST(yumeko_final_ring_fires_74_mirrored_rings_and_times_out_unbonused)
+{
+    BOSS_FIGHT *const fight = M_BeginYumeko();
+    fight->state.phase = 10;
+    fight->state.phase_frame = 0;
+    fight->state.phase_state = 0;
+    M_Run(16);
+    CHECK_EQ_INT(m_Bullets.template.spread, 18);
+    CHECK_EQ_INT(m_Bullets.template.special_motion, BULLET_TURN);
+    CHECK_EQ_INT(m_SpecialControl, 2);
+    m_Fires = 0;
+    M_Run(16);
+    CHECK_EQ_INT(m_Fires, 1);
+    CHECK(m_FiredSpecial[0]);
+    CHECK_EQ_INT(m_Fired[0].angle, 0);
+    CHECK_EQ_INT(m_SpecialAngle, 0xc0);
+    M_Run(16);
+    CHECK_EQ_INT(m_Fired[1].angle, 0x80 - 1);
+    CHECK_EQ_INT(m_SpecialAngle, 0x40);
+    M_Run(1200 - 48);
+    CHECK_EQ_INT(m_Fires, 74);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_SMALL);
+    CHECK_EQ_INT(fight->state.phase_state, 0);
+    CHECK(!fight->yumeko.swords_drawn);
+    Boss_End();
+}
+
+TEST(yumeko_draws_the_clipped_gate_swords_and_fills_below_the_backdrop)
+{
+    BOSS_FIGHT *const fight = M_BeginYumeko();
+    static const BFNT_PATTERN_BANK bank = { .width = 32, .count = 256 };
+    BFNT_PATTERN_IMAGE patterns[256] = {};
+    for (uint16_t i = 0; i < 256; i++) {
+        patterns[i] = (BFNT_PATTERN_IMAGE) { &bank, i };
+    }
+    memset(&fight->swords, 0, sizeof(fight->swords));
+    BOSS_SWORD *const sword = &fight->swords.swords[0];
+    sword->flag = 2;
+    sword->sprite = 226;
+    sword->current = (MATH16_VECTOR) { 1000, -32 };
+    m_Tiny = 0;
+    CHECK(IS_OK(Boss_DrawCustomBullets(patterns)));
+    CHECK_EQ_INT(m_Tiny, 1);
+    CHECK_EQ_INT(m_TinyImage, 226);
+    CHECK_EQ_INT(m_TinyAt.x, 1000 / 16 + 16);
+    CHECK_EQ_INT(m_TinyAt.y, 400 - 2);
+    BOSS_TILES tiles = BOSS_TILES_NONE;
+    bool palette_changed = false;
+    CHECK(IS_OK(Boss_DrawBackground(
+        BOSS_BACKGROUND_YUMEKO, patterns, &tiles, &palette_changed)));
+    CHECK_EQ_INT(m_RowsTop, 208);
+    CHECK_EQ_INT(m_RowsCount, 176);
+    CHECK_EQ_INT(m_RowsColor, 1);
     Boss_End();
 }

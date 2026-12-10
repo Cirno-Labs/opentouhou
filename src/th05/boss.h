@@ -239,6 +239,62 @@ typedef struct {
     int16_t laser_fraction;
 } BOSS_MAI_YUKI;
 
+// One of Yumeko's swords: flag 0 is free, 1 flying and 2 decaying. It
+// spins for twirl frames before it flies, then shows its direction's
+// sprite; decay_frame counts the frames of the decay cels. Laid out as the
+// original's 26-byte custom slot.
+typedef struct {
+    uint8_t flag;
+    uint8_t angle;
+    MATH16_VECTOR current;
+    MATH16_VECTOR previous;
+    MATH16_VECTOR velocity;
+    uint16_t twirl;
+    uint16_t unused_16;
+    int16_t sprite;
+    int16_t decay_frame;
+    int16_t unused_22;
+    uint8_t speed;
+    uint8_t unused_end;
+} BOSS_SWORD;
+
+// What the next sword starts with, laid out as a custom slot.
+typedef struct {
+    uint8_t unused_flag;
+    uint8_t angle;
+    MATH16_VECTOR origin;
+    uint8_t unused_motion[8];
+    uint16_t twirl;
+    uint8_t unused_middle[8];
+    uint8_t speed;
+    uint8_t unused_end;
+} BOSS_SWORD_TEMPLATE;
+
+// The boss's custom slots that swords use: slot 0 holds the template,
+// slots 1..63 the swords.
+typedef struct {
+    BOSS_SWORD_TEMPLATE template;
+    BOSS_SWORD swords[63];
+} BOSS_SWORD_SLOTS;
+
+// Yumeko's state, kept in the original's shared boss bytes 0, 1 and 12 to
+// 15, which her patterns reuse: the pattern that runs, whether swords
+// draw, the sword and laser intervals and the volley window of her
+// stationary patterns, the round that counts their speed-up or the sweep's
+// steps, and two angles: the paired volleys' aims, the spreads' circle
+// angles, the fan's mirroring, the sweep's side and spacing, and the final
+// ring's angle and count.
+typedef struct {
+    uint8_t pattern;
+    bool swords_drawn;
+    uint8_t sword_interval;
+    uint8_t laser_interval;
+    uint8_t volley_frames;
+    uint8_t round;
+    uint8_t angle_b;
+    uint8_t angle_a;
+} BOSS_YUMEKO;
+
 // One fight's state. The sprites are those that random flights show
 // going left, going right and standing.
 typedef struct {
@@ -251,6 +307,7 @@ typedef struct {
         BOSS_CUSTOM customs[64];
         CURVE_BULLET_SLOTS curve_bullets;
         BOSS_BALL_SLOTS balls;
+        BOSS_SWORD_SLOTS swords;
     };
     uint8_t sprite_left;
     uint8_t sprite_right;
@@ -259,6 +316,7 @@ typedef struct {
     BOSS_LOUISE louise;
     BOSS_ALICE alice;
     BOSS_MAI_YUKI mai_yuki;
+    BOSS_YUMEKO yumeko;
     uint8_t bomb_invincibility;
 } BOSS_FIGHT;
 
@@ -335,6 +393,9 @@ extern const BOSS_OPPONENT g_BossAlice;
 // Mai and Yuki, the Stage 4 pair; Yuki is the partner.
 extern const BOSS_OPPONENT g_BossMaiYuki;
 
+// Yumeko, the Stage 5 boss; the partner is the gate of her entrance.
+extern const BOSS_OPPONENT g_BossYumeko;
+
 // The runner's state, valid between Begin and End.
 extern const BOSS *const g_Boss;
 
@@ -343,7 +404,8 @@ extern const BOSS *const g_Boss;
 // ST06.BMT with Stage 4's masks, as the original does. Also loads the
 // dialogue's STnn.BB1.. in its order, with the tiny packets that the fights
 // convert at their start: Stage 4's snowballs in BB3, global patterns
-// 212..227. The allocator keeps all storage, including partial loads.
+// 212..227, and Stage 5's swords in BB2, global patterns 193..228. The
+// allocator keeps all storage, including partial loads.
 RESULT Boss_Load(
     VFS *files, STAGE stage, const ALLOCATOR *allocator, BOSS_ASSETS *out);
 
@@ -357,7 +419,7 @@ void Boss_End(void);
 void Boss_Reset(void);
 
 // Picks the stage's fight after Reset and starts it at rank 0..3, or 4 for
-// Extra, borrowing assets until replacement or End. Only Stages 1 to 4
+// Extra, borrowing assets until replacement or End. Only Stages 1 to 5
 // have their fights so far.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
 
