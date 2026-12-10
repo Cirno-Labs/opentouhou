@@ -122,3 +122,12 @@ void Session_SetResources(uint8_t lives, uint8_t bombs);
 
 // Publishes MAIN's miss and bomb counts.
 void Session_RecordPlayerStatistics(uint8_t misses, uint8_t bombs);
+
+// Adds a cleared stage's graze to the run's.
+void Session_AddGraze(uint16_t amount);
+
+// Keeps the score at the end of Stages 1 to 6.
+void Session_RecordStageScore(const uint8_t score[8]);
+
+// Moves the run to the next stage after a departure.
+void Session_AdvanceStage(void);

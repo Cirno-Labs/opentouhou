@@ -31,9 +31,14 @@ RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets);
 
 // Drains ready work through the next original wait or scene request.
 // Samples input only at source requests and performs no asset I/O. A
-// failed update retains preceding effects and permits only End. The
-// stage's boss trigger ends the run as a quit while no boss is connected.
+// failed update retains preceding effects and permits only End. The boss
+// trigger starts Stage 1's fight without its dialogue, and ends the run as
+// a quit on stages whose fight is not connected yet.
 RESULT Gameplay_Update(const INPUT_SAMPLE *sample);
+
+// Resumes after Pause. Quit finishes the suspended frame before the run
+// quits to OP.
+void Gameplay_ResumePause(bool quit);
 
 // Copies the current run's statistics before MAIN ends.
 void Gameplay_GetStatistics(RUN_STATISTICS *out);

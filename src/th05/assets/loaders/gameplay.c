@@ -105,6 +105,7 @@ static RESULT M_LoadStage(
     Reader_Close(&reader);
     MUST(result);
     MUST(Scripts_ValidateStage(&out->script, &out->map));
+    MUST(Boss_Load(files, stage, allocator, &out->boss));
     return Transition_LoadTitles(&out->script, font, allocator, &out->titles);
 }
 
@@ -171,6 +172,7 @@ static RESULT M_Load(
     MUST(CurveBullets_Load(files, &out->curve_bullets));
     MUST(Hud_Load(font, allocator, &out->hud));
     MUST(Transition_Load(files, font, allocator, &out->transition));
+    MUST(StageBonus_Load(font, allocator, &out->bonus));
     for (STAGE stage = STAGE_ONE; stage <= STAGE_EXTRA; stage++) {
         MUST(M_LoadStage(files, stage, font, allocator, &out->stages[stage]));
     }

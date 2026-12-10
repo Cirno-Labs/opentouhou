@@ -208,8 +208,10 @@ void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
 // background without changing the bombing one.
 BOSS_BACKGROUND Boss_Activate(void);
 
-// Returns the fight's phase, also before it is active.
+// Returns the fight's phase and the frame within it, also before it is
+// active.
 uint8_t Boss_GetPhase(void);
+int16_t Boss_GetPhaseFrame(void);
 
 // Runs one frame of the fight, or finishes a suspended departure frame.
 // Preserves incoming homing, hit and slowdown except where the fight

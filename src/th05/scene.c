@@ -5,6 +5,7 @@
 #include "th05/scenes/logo.h"
 #include "th05/scenes/music_room.h"
 #include "th05/scenes/opening.h"
+#include "th05/scenes/pause.h"
 #include "th05/scenes/select.h"
 #include "th05/scenes/setup.h"
 #include "th05/scenes/title.h"
@@ -18,6 +19,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_HIGH_SCORES] = &g_SceneHighScores,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
+    [SCENE_PAUSE] = &g_ScenePause,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -39,9 +41,12 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_MUSIC_ROOM] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
         { .on = SCENE_EVENT_OUT_OF_LIVES, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
+    [SCENE_PAUSE] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_GAME, .pop = true }),
 };
 
 static SCENE_ENTER m_Enter;

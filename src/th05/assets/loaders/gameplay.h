@@ -4,8 +4,10 @@
 #include "th05/assets/loaders/scripts.h"
 #include "th05/assets/loaders/sprite_assets.h"
 #include "th05/bomb.h"
+#include "th05/boss.h"
 #include "th05/curve_bullets.h"
 #include "th05/hud.h"
+#include "th05/stage_bonus.h"
 #include "th05/transition.h"
 
 #include "core/vfs.h"
@@ -20,14 +22,15 @@ enum {
     GAMEPLAY_STAGE_FIRST = 180,
 };
 
-// One stage's script, map, titles, tiles and patterns. Stage 6 has no
-// tiles of its own; tiles.count is 0 there.
+// One stage's script, map, titles, tiles, patterns and boss files. Stage 6
+// has no tiles of its own; tiles.count is 0 there.
 typedef struct {
     STAGE_SCRIPT script;
     STAGE_MAP map;
     TRANSITION_TITLES titles;
     TILE_IMAGES tiles;
     BFNT_PATTERN_BANK patterns;
+    BOSS_ASSETS boss;
 } GAMEPLAY_STAGE_ASSETS;
 
 typedef struct {
@@ -45,6 +48,7 @@ typedef struct {
     CURVE_BULLET_SPRITES curve_bullets;
     HUD_ASSETS hud;
     TRANSITION_ASSETS transition;
+    STAGE_BONUS_ASSETS bonus;
     GAMEPLAY_STAGE_ASSETS stages[STAGE_EXTRA + 1];
 } GAMEPLAY_ASSETS;
 
