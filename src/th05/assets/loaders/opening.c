@@ -49,6 +49,9 @@ RESULT OpeningAssets_Load(
         assets.score_numerals.width != 16 || assets.score_numerals.height != 16
             || assets.score_numerals.count < 10
             || assets.score_numerals.bits_per_pixel != 4
+            || assets.score_labels.width != 64
+            || assets.score_labels.height != 16
+            || assets.score_labels.count < 10
             || assets.score_labels.bits_per_pixel != 4,
         "Invalid OP ranking banks");
     MUST(MainMenuAssets_Load(files, font, allocator, &assets.menu));
