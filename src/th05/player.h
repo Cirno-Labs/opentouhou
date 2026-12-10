@@ -86,4 +86,6 @@ void Player_Invalidate(void);
 
 // Draws the hero, flashing white on every fourth frame while invincible,
 // and the options from shot level 2; during the miss, the explosion.
-void Player_Draw(uint16_t frame, bool scroll_active);
+// Returns the GRCG color that the draw leaves: the options' last packet
+// color, 15 after the white flash, or -1 when it sets none.
+int16_t Player_Draw(uint16_t frame, bool scroll_active);

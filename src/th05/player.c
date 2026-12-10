@@ -222,7 +222,8 @@ static bool M_ExplosionVisible(const MATH16_VECTOR point)
         && point.x < 392 * 16;
 }
 
-static void M_DrawOptions(const bool scroll_active)
+// Draws both options; returns the GRCG color they leave, from color.
+static uint8_t M_DrawOptions(const bool scroll_active, const uint8_t color)
 {
     const int16_t left = Math16_ToPixel(m_Player.view.options.x);
     const int16_t top =
@@ -230,6 +231,7 @@ static void M_DrawOptions(const bool scroll_active)
     const BFNT_PATTERN_BANK *const bank = m_Player.assets->small_patterns;
     Draw_PackedTinyPattern(bank, M_OPTION_IMAGE, left, top, 16);
     Draw_PackedTinyPattern(bank, M_OPTION_IMAGE, left + 48, top, 16);
+    return Draw_PackedTinyColor(bank, M_OPTION_IMAGE, 16, color);
 }
 
 void Player_Begin(const PLAYER_ASSETS *const assets)
@@ -372,9 +374,10 @@ void Player_Invalidate(void)
     }
 }
 
-void Player_Draw(const uint16_t frame, const bool scroll_active)
+int16_t Player_Draw(const uint16_t frame, const bool scroll_active)
 {
     ASSERT(m_Player.begun);
+    int16_t color = -1;
     if (m_Player.view.miss_time == 0 || m_Player.view.miss_time > 32) {
         const int16_t left = Math16_ToPixel(m_Player.view.position.x) + 16;
         const int16_t top = M_PhysicalY(
@@ -387,16 +390,18 @@ void Player_Draw(const uint16_t frame, const bool scroll_active)
         const BFNT_PATTERN_BANK *const hero = m_Player.assets->hero;
         if (m_Player.view.invincibility != 0 && (frame & 3) == 0) {
             Draw_PackedPatternMask(hero, image, left, top, 0, 15, true);
+            color = 15;
         } else {
             Draw_PackedPattern(hero, image, left, top, true);
         }
         if (g_ShotPower->level >= 2) {
-            M_DrawOptions(scroll_active);
+            const uint8_t held = color < 0 ? 0 : (uint8_t)color;
+            color = M_DrawOptions(scroll_active, held);
         }
-        return;
+        return color;
     }
     if (m_Player.view.miss_time <= 1) {
-        return;
+        return color;
     }
     int16_t radius = Math16_Wrap(m_Player.explosion_radius);
     uint8_t angle = m_Player.explosion_angle;
@@ -412,4 +417,5 @@ void Player_Draw(const uint16_t frame, const bool scroll_active)
                 M_PhysicalY(Math16_Wrap(point.y - 128), scroll_active), true);
         }
     }
+    return color;
 }

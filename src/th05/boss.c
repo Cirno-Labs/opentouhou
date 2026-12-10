@@ -447,13 +447,15 @@ RESULT Boss_DrawForeground(
     return result;
 }
 
-RESULT Boss_DrawCustomBullets(const BFNT_PATTERN_IMAGE patterns[256])
+RESULT Boss_DrawCustomBullets(
+    const BFNT_PATTERN_IMAGE patterns[256], const int16_t color)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed);
     if (!m_Boss.active || m_Boss.opponent->draw_custom == nullptr) {
         return OK;
     }
-    const RESULT result = m_Boss.opponent->draw_custom(&m_Boss.fight, patterns);
+    const RESULT result =
+        m_Boss.opponent->draw_custom(&m_Boss.fight, patterns, color);
     m_Boss.failed = !IS_OK(result);
     return result;
 }

@@ -1031,7 +1031,8 @@ static RESULT M_DrawForeground(
 
 // Draws the swords, unscrolled.
 static RESULT M_DrawCustom(
-    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
+    [[maybe_unused]] const int16_t color)
 {
     if (!fight->yumeko.swords_drawn) {
         return OK;
