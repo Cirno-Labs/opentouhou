@@ -1,6 +1,5 @@
 #include "th04/scenes/cutscene.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/scripts.h"
 #include "th04/assets/state.h"
 #include "th04/audio.h"
@@ -15,6 +14,7 @@
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <stdio.h>
 #include <string.h>

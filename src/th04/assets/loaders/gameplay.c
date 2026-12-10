@@ -1,6 +1,5 @@
 #include "th04/assets/loaders/gameplay.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
 #include "th04/bullet_pool.h"
 #include "th04/display/draw.h"
@@ -131,7 +130,7 @@ static RESULT M_Load(
     result = FontAssets_LoadGaiji(&gaiji, out->gaiji);
     Mem_Free((void *)gaiji.pixels);
     MUST(result);
-    MUST(Pictures_LoadPalette(files, "main/EYE.RGB", out->eye_palette));
+    MUST(Palette_LoadFile(files, "main/EYE.RGB", out->eye_palette));
     for (size_t i = 0; i < ARRAY_SIZE(out->eyes); i++) {
         MUST(Vfs_Open(files, m_EyePaths[i], VFS_STREAM, &reader));
         result = SpriteAssets_LoadCdg(&reader, allocator, &out->eyes[i]);

@@ -71,6 +71,7 @@ foreach part, part_libs : pc98_game_tests
       dependencies: [core_dep, test_deps],
     ),
     suite: 'unit',
+    env: {'TEST_DIR': tests_tmp / 'pc98' / part},
   )
 endforeach
 test(

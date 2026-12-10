@@ -1,6 +1,5 @@
 #include "th04/scenes/setup.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/assets/state.h"
 #include "th04/display/draw.h"
 #include "th04/display/fade.h"

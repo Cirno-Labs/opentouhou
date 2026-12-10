@@ -53,6 +53,8 @@ score, so names avoid it.
   the player types a name into a high score list.
 - **Opening**: the scene that starts the title program anew, such as
   after a demo or a match, and then hands over to the title.
+- **Palette file**: a file of 16 four-bit RGB triplets that a PC-98
+  game loads as its analog palette.
 - **Pattern**: one sprite image of a PC-98 game, held as five top-down
   planes, alpha first, or as tiny packets. A pattern bank holds the
   patterns of one BFNT file.

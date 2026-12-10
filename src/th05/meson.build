@@ -6,7 +6,6 @@ th05_lib = static_library(
   'scenes/opening.c',
   'assets/loaders/data.c',
   'assets/loaders/font_assets.c',
-  'assets/loaders/pictures.c',
   'assets/loaders/scripts.c',
   'assets/loaders/sprite_assets.c',
   implicit_include_directories: false,
@@ -14,7 +13,6 @@ th05_lib = static_library(
   link_with: [
     pc98_scene_strategy_lib,
     pc98_zun_pf_lib,
-    pc98_zun_pi_lib,
     pc98_zun_random_lib,
     core_scene_lib,
   ],

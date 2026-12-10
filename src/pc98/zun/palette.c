@@ -62,6 +62,32 @@ void Palette_Import(const GFX_COLOR colors[16])
     }
 }
 
+RESULT Palette_LoadFile(
+    VFS *const files, const char *const path, GFX_COLOR out[16])
+{
+    READER reader = {};
+    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
+    uint8_t bytes[48] = {};
+    const bool size_matches = Reader_Remaining(&reader) == sizeof(bytes);
+    Reader_ReadBytes(&reader, bytes, sizeof(bytes));
+    const RESULT result = Reader_Result(&reader);
+    Reader_Close(&reader);
+    MUST(result);
+    FAIL_IF(!size_matches, "Palette requires 48 bytes");
+    for (size_t i = 0; i < sizeof(bytes); i++) {
+        FAIL_IF(bytes[i] > 15, "Palette channel outside four-bit range");
+    }
+    for (size_t i = 0; i < 16; i++) {
+        out[i] = (GFX_COLOR) {
+            bytes[i * 3] * 17,
+            bytes[i * 3 + 1] * 17,
+            bytes[i * 3 + 2] * 17,
+            255,
+        };
+    }
+    return OK;
+}
+
 void Palette_Show(void)
 {
     const int32_t tone = CLAMP(m_Palette.tone, 0, 200);
