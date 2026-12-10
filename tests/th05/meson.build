@@ -14,6 +14,7 @@ th05_tests = [
   {'name': 'shot_pool'},
   {'name': 'item_pool'},
   {'name': 'stage_bonus'},
+  {'name': 'gameplay_assets'},
   {'name': 'bomb'},
   {'name': 'enemy_pool'},
   {'name': 'stage'},
