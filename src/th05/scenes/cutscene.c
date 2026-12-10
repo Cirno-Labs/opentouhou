@@ -582,7 +582,9 @@ static void M_SceneUpdate(void)
     if (m_Cutscene.failed) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
     } else if (m_Cutscene.phase == CUT_COMPLETE) {
-        Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+        const bool extra = g_Session->end_sequence == END_SEQUENCE_EXTRA;
+        Scene_Notify(
+            extra ? SCENE_EVENT_OPEN_ALL_CAST : SCENE_EVENT_ENTER_SCORE);
     }
 }
 
