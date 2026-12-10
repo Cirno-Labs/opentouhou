@@ -26,6 +26,7 @@ static TEXT_FONT m_Font;
 static ARENA m_Memory;
 static SESSION *m_Session;
 static const char *m_Script;
+static char m_Named[CUT_ENDING_COUNT][CHARACTER_COUNT][16];
 static unsigned m_Opens;
 static int16_t m_Effect;
 
@@ -82,7 +83,20 @@ static RESULT M_Open(
 {
     m_Opens++;
     FAIL_IF(!Str_StartsWith(path, "op/_ed"), "Unexpected file %s", path);
-    Reader_OpenBuffer(out, m_Script, strlen(m_Script), path);
+    const char *script = m_Script;
+    if (script == nullptr) {
+        // Each ending names itself by its sound effect, 4 * ending + character.
+        const size_t ending = (size_t)(path[6] - '0');
+        const size_t character = (size_t)(path[7] - '0');
+        FAIL_IF(
+            ending >= CUT_ENDING_COUNT || character >= CHARACTER_COUNT,
+            "Unexpected file %s", path);
+        char *const named = m_Named[ending][character];
+        snprintf(
+            named, sizeof(m_Named[0][0]), "\\e%zu\\$", ending * 4 + character);
+        script = named;
+    }
+    Reader_OpenBuffer(out, script, strlen(script), path);
     return OK;
 }
 
@@ -245,6 +259,40 @@ TEST(cutscene_puts_picture_quarters_on_both_pages)
     }
     Mem_Free(pixels);
     M_Free();
+}
+
+TEST(cutscene_plays_the_character_s_ending_of_the_route)
+{
+    // _ED0n is the bad ending, _ED1n the good one and _ED2n the Extra one;
+    // the Extra ending goes on to the all cast, the others to the staff roll.
+    static const struct {
+        END_SEQUENCE sequence;
+        int16_t ending;
+        SCENE_EVENT next;
+    } routes[] = {
+        { END_SEQUENCE_BAD, 0, SCENE_EVENT_OPEN_STAFF_ROLL },
+        { END_SEQUENCE_GOOD, 1, SCENE_EVENT_OPEN_STAFF_ROLL },
+        { END_SEQUENCE_EXTRA, 2, SCENE_EVENT_OPEN_ALL_CAST },
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(routes); i++) {
+        for (CHARACTER character = 0; character < CHARACTER_COUNT;
+             character++) {
+            M_Init(nullptr);
+            CHECK(Result_Log(M_Load(), LOG_LEVEL_ERROR));
+            m_Session->character = character;
+            m_Session->end_sequence = routes[i].sequence;
+            const INPUT_SAMPLE idle = {};
+            M_Frame(&idle, true);
+            for (unsigned frame = 0; frame < 4 && fake_Scene.notifies == 0;
+                 frame++) {
+                M_Frame(&idle, false);
+            }
+            CHECK_EQ_INT(fake_Scene.notifies, 1);
+            CHECK_EQ_INT(fake_Scene.event, routes[i].next);
+            CHECK_EQ_INT(m_Effect, routes[i].ending * 4 + (int16_t)character);
+            M_Free();
+        }
+    }
 }
 
 TEST(cutscene_opens_the_all_cast_after_the_extra_ending)
