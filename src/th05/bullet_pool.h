@@ -190,7 +190,10 @@ void BulletPool_Invalidate(void);
 
 // Draws once after each Update. The top pellet pass overwrites the cached
 // coordinates for the bottom pass; another Draw requires another Update.
-void BulletPool_Draw(bool scroll_active);
+// Borrows MAIN's pattern table for pellets that a zap or clear draws by
+// global pattern.
+void BulletPool_Draw(
+    const BFNT_PATTERN_IMAGE patterns[256], bool scroll_active);
 
 // Draws the gather circles' points.
 void BulletPool_DrawGathers(bool scroll_active);

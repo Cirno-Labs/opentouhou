@@ -588,7 +588,7 @@ static RESULT M_Draw(void)
     SparkPool_Draw(counters->scroll_active);
     ItemPool_Draw(counters->scroll_active);
     PointNumberPool_Draw(counters->scroll_active);
-    BulletPool_Draw(counters->scroll_active);
+    BulletPool_Draw(m_Gameplay.patterns, counters->scroll_active);
     EffectPool_DrawCircles();
     const uint8_t demo = g_Session->demo;
     const bool stage_demo = demo != 0 && demo != SESSION_DEMO_COUNT;

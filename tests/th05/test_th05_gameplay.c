@@ -37,7 +37,7 @@ static GAMEPLAY_ASSETS m_Assets;
 static SESSION *m_Session;
 static uint8_t m_Patterns[256 * 640];
 static SPRITE_PIXEL m_Eye[288 * 130];
-static uint8_t m_Tiles[256];
+static uint8_t m_Tiles[256 * 256];
 static uint8_t m_Actions[20000];
 static uint8_t m_Focus[20000];
 static uint8_t m_Order[64];
@@ -52,6 +52,7 @@ static unsigned m_SaveBegins;
 static unsigned m_SaveEnds;
 static MUSIC_ID m_Songs[4];
 static unsigned m_SongCount;
+static int8_t m_LastFade;
 
 void Scene_Notify(const SCENE_EVENT event)
 {
@@ -106,6 +107,7 @@ void Audio_StopSong(void)
 
 void Audio_FadeSong(const int8_t speed)
 {
+    m_LastFade = speed;
 }
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
@@ -163,7 +165,7 @@ static void M_SetSpeed(const uint8_t speed)
 static void M_InitStage(GAMEPLAY_STAGE_ASSETS *const stage, const STAGE index)
 {
     stage->patterns = M_Patterns(32, 32, 256 - GAMEPLAY_STAGE_FIRST);
-    stage->tiles = (TILE_IMAGES) { .count = 1, .pixels = m_Tiles };
+    stage->tiles = (TILE_IMAGES) { .count = 256, .pixels = m_Tiles };
     stage->map = (STAGE_MAP) {
         .sections = &m_Map,
         .count = 1,
@@ -240,6 +242,7 @@ static void M_Init(void)
     m_Assets.extra_patterns = M_Patterns(16, 16, 143);
     m_AudioBegins = m_AudioEnds = m_SaveBegins = m_SaveEnds = 0;
     m_SongCount = 0;
+    m_LastFade = 0;
     Input_Clear();
     const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
     Settings_Set(&settings);
@@ -384,6 +387,45 @@ TEST(losing_the_last_life_yields_game_over_and_continue_resumes)
     m_Event = EVENT_NONE;
     Gameplay_ResumeGameOver();
     CHECK_EQ_INT(M_Update(&released).event, EVENT_NONE);
+    M_End();
+}
+
+TEST(a_cleared_stage_awards_its_bonus_and_starts_the_next_stage)
+{
+    M_Init();
+    M_SetSpeed(64);
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets)));
+    const INPUT_SAMPLE shot = { .shot = true };
+    M_RunSetup(&shot);
+    EVENTS events = {};
+    unsigned dialogues = 0;
+    for (unsigned i = 0; i < 40000 && m_Session->stage == STAGE_ONE; i++) {
+        Player_SetInvincibility(255);
+        Wait_VSync();
+        events = M_Update(&shot);
+        if (events.event == EVENT_DIALOGUE) {
+            // The pre-boss dialogue swaps the stage's patterns for BB1.
+            if (dialogues++ == 0) {
+                CHECK(Result_Ignore(Gameplay_ClearStagePatterns()));
+                CHECK(Result_Ignore(Gameplay_AppendBossPatterns(0)));
+            }
+            m_Event = EVENT_NONE;
+            Gameplay_ResumeDialogue();
+            continue;
+        }
+        CHECK_EQ_INT(events.event, EVENT_NONE);
+    }
+    CHECK_EQ_INT(dialogues, 2);
+    CHECK_EQ_INT(m_Session->stage, STAGE_TWO);
+    CHECK_EQ_INT(m_LastFade, 10);
+    unsigned digits = 0;
+    for (size_t i = 0; i < ARRAY_SIZE(events.statistics.score); i++) {
+        digits += events.statistics.score[i];
+    }
+    CHECK(digits != 0);
+    M_RunSetup(&shot);
+    CHECK_EQ_INT(m_SongCount, 2);
+    CHECK_EQ_INT(m_Songs[1], MUSIC_ST01);
     M_End();
 }
 
