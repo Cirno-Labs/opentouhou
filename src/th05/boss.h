@@ -152,7 +152,10 @@ typedef struct {
 
 // One of Mai's or Yuki's snowballs: flag 0 is free, 1 flying and 2
 // decaying. The sprite is the first of four animation cels; snowballs from
-// global pattern 212 take damage, the others only sound.
+// global pattern 212 take damage, the others only sound. A nonzero revenge
+// fires back when broken, damaged is nonzero once hit. Laid out as the
+// original's 26-byte custom slot, so a ball reads the bytes that a curve
+// bullet head left in its slot.
 typedef struct {
     uint8_t flag;
     uint8_t angle;
@@ -160,22 +163,28 @@ typedef struct {
     MATH16_VECTOR previous;
     MATH16_VECTOR velocity;
     uint16_t age;
-    bool revenge;
+    uint16_t revenge;
     int16_t sprite;
     int16_t hp;
-    bool damaged;
+    uint16_t damaged;
     uint8_t speed;
+    uint8_t unused_end;
 } BOSS_BALL;
 
-// What the next snowball starts with. Its angle and origin share their
-// storage with the curve bullet template's.
+// What the next snowball starts with, laid out as a custom slot: its
+// sprite is the curve bullet template's color and its speed that
+// template's speed. Yuki never sets revenge or HP.
 typedef struct {
+    uint8_t unused_flag;
     uint8_t angle;
     MATH16_VECTOR origin;
-    bool revenge;
+    uint8_t unused_motion[10];
+    uint16_t revenge;
     int16_t sprite;
     int16_t hp;
+    uint16_t unused_damaged;
     uint8_t speed;
+    uint8_t unused_end;
 } BOSS_BALL_TEMPLATE;
 
 // The boss's custom slots that snowballs use: slot 0 holds the template,

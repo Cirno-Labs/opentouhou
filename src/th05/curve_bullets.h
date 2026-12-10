@@ -29,16 +29,23 @@ typedef struct {
 } CURVE_BULLET_SPRITES;
 
 // What bosses set before adding a curve bullet. Speed is in Q4.4 pixels
-// per frame; only the low byte of color reaches the trail.
+// per frame; only the low byte of color reaches the trail. Laid out as the
+// original's 26-byte custom slot, so that other views of the boss's slots
+// share its bytes; the unused ones are never written.
 typedef struct {
+    uint8_t unused_flag;
     uint8_t angle;
     MATH16_VECTOR origin;
+    uint8_t unused_motion[12];
     uint16_t color;
+    uint8_t unused_hit[4];
     uint8_t speed;
+    uint8_t unused_end;
 } CURVE_BULLET_TEMPLATE;
 
 // A curve bullet's head. Add skips a slot whose state is not free and
-// never resets its age; Update frees the state with its trail.
+// never resets its age; Update frees the state with its trail. Laid out as
+// the original's 26-byte custom slot, like the template.
 typedef struct {
     uint8_t state;
     uint8_t angle;
@@ -46,8 +53,11 @@ typedef struct {
     MATH16_VECTOR previous;
     MATH16_VECTOR velocity;
     uint16_t age;
+    uint16_t unused_value;
     int16_t sprite;
+    uint8_t unused_hit[4];
     uint8_t speed;
+    uint8_t unused_end;
 } CURVE_BULLET_HEAD;
 
 // The boss's custom slots that curve bullets use: slot 0 holds the

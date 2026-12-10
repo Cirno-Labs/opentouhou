@@ -73,6 +73,7 @@ static MATH16_VECTOR m_ReflectCenter;
 static MATH16_VECTOR m_ReflectRadius;
 static MATH16_VECTOR m_StrayNode;
 static unsigned m_Curves;
+static CURVE_BULLET_SLOTS *m_CurveSlots;
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
@@ -329,6 +330,7 @@ void CurveBullets_Update(
     CURVE_BULLET_SLOTS *slots, MATH16_VECTOR player, uint16_t frame,
     bool *player_hit)
 {
+    m_CurveSlots = slots;
 }
 
 void CurveBullets_Draw(const CURVE_BULLET_SLOTS *slots)
@@ -368,6 +370,7 @@ static void M_BeginStage(const STAGE stage, const uint8_t rank)
     m_RowsCount = 0;
     m_PuppetDamage = 0;
     m_PuppetHits = m_Reflects = m_Curves = 0;
+    m_CurveSlots = nullptr;
     m_Zap = 0;
     m_Score = 0;
     Random_Init(RANDOM_RING_END_CURSOR);
@@ -1062,6 +1065,33 @@ TEST(mai_yuki_hp_gate_clears_then_aims_the_tracking_laser)
     CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_GROW);
     M_Run(80);
     CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_SHRINK);
+    Boss_End();
+}
+
+TEST(a_curve_bullet_flying_at_the_takeover_reads_as_a_free_snowball)
+{
+    M_BeginMaiYuki();
+    M_RunMaiYuki(0);
+    CURVE_BULLET_SLOTS *const slots = m_CurveSlots;
+    CHECK(slots != nullptr);
+    CURVE_BULLET_HEAD *const head = &slots->heads[0];
+    head->angle = 0x40;
+    head->position = (MATH16_VECTOR) { 3080, 1030 };
+    head->velocity = (MATH16_VECTOR) { 0, 64 };
+    head->age = 5;
+    head->sprite = 3;
+    head->speed = 48;
+    slots->template.color = 9;
+    m_Damage = 255;
+    M_Run(18 + 32 + 64 + 1);
+    m_Damage = 0;
+    CHECK_EQ_INT(Boss_GetPhase(), 0);
+    M_Run(8);
+    CHECK_EQ_INT(head->state, 0);
+    CHECK_EQ_INT(head->position.x, 3080);
+    CHECK_EQ_INT(head->position.y, 1030);
+    CHECK_EQ_INT(head->age, 5);
+    CHECK_EQ_INT(slots->template.color, 216);
     Boss_End();
 }
 

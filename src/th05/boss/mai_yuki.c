@@ -29,12 +29,15 @@
 // the pair fight; Yuki's damage keeps only its low byte; after each of
 // Mai's patterns Yuki charges for one more frame; a phase's HP gate is
 // only tested after its patterns, so a pair that times out its final
-// patterns loses Mai without a bonus; the ball template's angle is the
-// curve bullet template's, so Yuki's first snow cross without a snow fan
-// before it starts at the last curve bullet's angle; Yuki's snow fan tunes
-// its template on each of its 32 charge frames; Mai's laser cycle skips
-// ahead in the frame count that times it out after 5000; and the stray
-// node of Reimu's bomb reads the pair flight's directions.
+// patterns loses Mai without a bonus; the snowballs share the custom slots
+// byte for byte with the curve bullets, so Yuki's first snow cross without
+// a snow fan before it starts at the last curve bullet's angle, a curve
+// bullet still flying at the takeover reads as a free snowball, freezes
+// with its trail and gives up its slot to the next snowball, and Yuki's
+// snowballs take revenge and HP from bytes no one writes; Yuki's snow fan
+// tunes its template on each of its 32 charge frames; Mai's laser cycle
+// skips ahead in the frame count that times it out after 5000; and the
+// stray node of Reimu's bomb reads the pair flight's directions.
 
 enum {
     MY_PHASE_SETUP = 0,
@@ -185,13 +188,24 @@ static const uint8_t m_MaiWave3[2] = { SOLO_FANS_AND_SNOW, SOLO_TURNING_FANS };
 
 static const uint8_t m_MaiWave4[2] = { SOLO_REVENGE_SNOW, SOLO_LASER_BOUNCE };
 
+static_assert(sizeof(BOSS_BALL) == sizeof(BOSS_CUSTOM));
+static_assert(sizeof(BOSS_BALL_TEMPLATE) == sizeof(BOSS_CUSTOM));
+static_assert(sizeof(BOSS_BALL_SLOTS) == sizeof(BOSS_CUSTOM[64]));
 static_assert(
-    offsetof(BOSS_BALL_SLOTS, template.angle)
-    == offsetof(CURVE_BULLET_SLOTS, template.angle));
+    offsetof(BOSS_BALL_TEMPLATE, angle)
+    == offsetof(CURVE_BULLET_TEMPLATE, angle));
 static_assert(
-    offsetof(BOSS_BALL_SLOTS, template.origin)
-    == offsetof(CURVE_BULLET_SLOTS, template.origin));
-static_assert(sizeof(BOSS_BALL_SLOTS) <= sizeof(BOSS_CUSTOM[64]));
+    offsetof(BOSS_BALL_TEMPLATE, origin)
+    == offsetof(CURVE_BULLET_TEMPLATE, origin));
+static_assert(
+    offsetof(BOSS_BALL_TEMPLATE, sprite)
+    == offsetof(CURVE_BULLET_TEMPLATE, color));
+static_assert(
+    offsetof(BOSS_BALL_TEMPLATE, speed)
+    == offsetof(CURVE_BULLET_TEMPLATE, speed));
+static_assert(offsetof(BOSS_BALL, flag) == offsetof(CURVE_BULLET_HEAD, state));
+static_assert(
+    offsetof(BOSS_BALL_SLOTS, balls) == offsetof(CURVE_BULLET_SLOTS, heads));
 
 static void M_Fire(MY_FRAME *const frame, const bool special, const bool fixed)
 {
@@ -921,7 +935,7 @@ static void M_AddBall(BOSS_FIGHT *const fight)
         ball->speed = template->speed;
         ball->sprite = template->sprite;
         ball->hp = template->hp;
-        ball->damaged = false;
+        ball->damaged = 0;
         ball->revenge = template->revenge;
         return;
     }
@@ -944,7 +958,7 @@ static void M_BreakBall(MY_FRAME *const frame, BOSS_BALL *const ball)
     ball->velocity.x = (int16_t)(ball->velocity.x / 4);
     ball->velocity.y = (int16_t)(ball->velocity.y / 4);
     Score_Add(550);
-    if (ball->revenge && ball->current.y <= 240 * 16) {
+    if (ball->revenge != 0 && ball->current.y <= 240 * 16) {
         frame->bullet.origin = ball->current;
         M_Fire(frame, false, false);
     }
@@ -995,7 +1009,7 @@ static void M_UpdateBalls(MY_FRAME *const frame)
             Audio_PlayEffect(AUDIO_EFFECT_INVINCIBLE_HIT);
             continue;
         }
-        ball->damaged = true;
+        ball->damaged = 1;
         ball->hp = Math16_Wrap(ball->hp - damage);
         Audio_PlayEffect(AUDIO_EFFECT_HIT);
         if (ball->hp < 0) {
@@ -1352,7 +1366,7 @@ static void M_Snow(
     BOSS_BALL_TEMPLATE *const template = &fight->balls.template;
     template->speed = speed;
     template->hp = hp;
-    template->revenge = true;
+    template->revenge = 1;
     template->sprite = MY_SNOW;
 }
 
@@ -2157,10 +2171,10 @@ static RESULT M_DrawBalls(
         int16_t pattern = ball->sprite;
         if (pattern < MY_SNOW_DAMAGED) {
             pattern = (int16_t)(pattern + (ball->age & 3));
-            if (ball->damaged) {
+            if (ball->damaged != 0) {
                 pattern += 8;
             }
-            ball->damaged = false;
+            ball->damaged = 0;
         }
         FAIL_IF(pattern < 0 || pattern >= 256, "Unowned ball %d", pattern);
         const BFNT_PATTERN_IMAGE image = patterns[pattern];
