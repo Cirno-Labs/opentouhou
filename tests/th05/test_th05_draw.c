@@ -279,3 +279,32 @@ TEST(packed_erase_clears_only_the_given_planes_under_the_source)
     CHECK_EQ_INT(M_Pixel(64, 0), 15);
     Video_Shutdown();
 }
+
+TEST(packed_patterns_clear_alpha_then_or_planes_and_roll_at_row_400)
+{
+    Video_Init(&g_HeapAllocator);
+    uint8_t bytes[160] = {};
+    bytes[0] = 0x80;
+    bytes[2] = 0x40;
+    bytes[32] = 0x80;
+    bytes[64 + 2] = 0x40;
+    const BFNT_PATTERN_BANK bank = {
+        .width = 16,
+        .height = 16,
+        .count = 1,
+        .bytes = bytes,
+    };
+    for (int16_t shift = 0; shift < 16; shift++) {
+        Video_Clear();
+        Draw_PackedPattern(&bank, 0, 64 + shift, 399, true);
+        CHECK_EQ_INT(M_Pixel(64 + shift, 399), 1);
+        CHECK_EQ_INT(M_Pixel(65 + shift, 0), 2);
+        CHECK_EQ_INT(M_Pixel(63 + shift, 399), 0);
+        Video_Clear();
+        Draw_PackedPattern(&bank, 0, 64 + shift, 399, false);
+        CHECK_EQ_INT(M_Pixel(64 + shift, 399), 1);
+        CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 65 + shift], 2);
+        CHECK_EQ_INT(M_Pixel(65 + shift, 0), 0);
+    }
+    Video_Shutdown();
+}

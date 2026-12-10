@@ -35,6 +35,13 @@ void Draw_BackdropRows(int16_t top, uint16_t count, uint8_t color);
 // leaving the 32-pixel gap between them. Requires rows within 0..399.
 void Draw_Band(int16_t top, uint8_t color);
 
+// Draws packed five-plane bytes through the super kernel: the alpha
+// plane clears, then each color plane ORs. Requires image < count. Rolls at
+// row 400 when roll is set, requiring top -255..399.
+void Draw_PackedPattern(
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    bool roll);
+
 // Paints one packed source plane in a color through the super kernel.
 // Requires image < count and plane 0..4. Rolls at row 400 when roll is set,
 // requiring top -255..399 without normalizing negative rows.

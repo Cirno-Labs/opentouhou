@@ -723,6 +723,36 @@ void Draw_Band(const int16_t top, const uint8_t color)
     M_FillBytes(top, M_BAND_ROWS, M_BAND_RIGHT_BYTE, M_BAND_BYTES, color);
 }
 
+void Draw_PackedPattern(
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const bool roll)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr);
+    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
+    ASSERT(!roll || (top >= -255 && top < 400));
+    const size_t size = (size_t)bank->width * bank->height / 8 * 5;
+    uint16_t origin = (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const bool odd = (origin & 1) != 0;
+    if (odd) {
+        origin--;
+    }
+    SUPER state = {
+        .bytes = bank->bytes + image * size,
+        .size = size,
+        .height = bank->height,
+        .enabled = 15,
+    };
+    const uint8_t width = bank->width / 8;
+    const uint8_t shift = (uint16_t)left & 7;
+    const uint16_t roll_row = roll ? 400 - top : 0;
+    M_SuperPass(&state, origin, width, odd, shift, roll_row);
+    for (uint8_t plane = 0; plane < 4; plane++) {
+        state.enabled = (uint8_t)(1u << plane);
+        state.color = state.enabled;
+        M_SuperPass(&state, origin, width, odd, shift, roll_row);
+    }
+}
+
 void Draw_PackedPatternMask(
     const BFNT_PATTERN_BANK *const bank, const uint16_t image,
     const int16_t left, const int16_t top, const uint8_t plane,
