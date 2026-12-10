@@ -22,11 +22,11 @@ public header describes the module itself.
   compiled by the driver at startup.
 - **AudioWorklet** for browser audio output, fed by a mixer thread through
   shared memory so rendering does not interrupt playback.
-- **C23**, **Meson**, one static library per layer and one executable
-  per game. Dependencies are built from source, statically, in Docker
-  images per target: a base image with what every program links, and
-  one image per set of programs on top of it with only the libraries of
-  that set. clang-format formats, prek runs the checks.
+- **C23**, **Meson**, one static library per shared module and one
+  executable per game. Dependencies are built from source, statically,
+  in Docker images per target: a base image with what every program
+  links, and one image per set of programs on top of it with only the
+  libraries of that set. clang-format formats, prek runs the checks.
   [BUILDING.md](BUILDING.md) has the details.
 - Platform code lives in a module's `backend_<platform>.c`, with browser
   JavaScript beside it, and in
