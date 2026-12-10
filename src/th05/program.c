@@ -166,6 +166,9 @@ static RESULT M_Load(void)
     MUST(NameEntryAssets_Load(
         Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.name_entry));
+    MUST(CutsceneAssets_Load(
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.cutscene));
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();

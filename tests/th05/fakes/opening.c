@@ -72,3 +72,11 @@ const SCENE_STRATEGY g_SceneOpening = {
     .update = M_Update,
     .end = M_End,
 };
+
+RESULT CutsceneAssets_Load(
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, CUTSCENE_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
