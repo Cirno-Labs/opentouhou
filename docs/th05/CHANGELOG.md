@@ -2,4 +2,4 @@
 
 ## Unreleased
 
-- Added the initial TH05 host.
+- Added the initial TH05 host with original data checks.

@@ -38,6 +38,14 @@ TEST(host_runs_the_opening_until_the_host_quits)
     Hook_Clear();
 }
 
+TEST(host_requires_the_three_original_archives)
+{
+    CHECK_EQ_INT(g_GameDesc.data_file_count, 3);
+    CHECK_EQ_STR(g_GameDesc.data_files[0], "怪綺談1.DAT");
+    CHECK_EQ_STR(g_GameDesc.data_files[1], "怪綺談2.DAT");
+    CHECK_EQ_STR(g_GameDesc.data_files[2], "MUSIC.DAT");
+}
+
 TEST(host_imports_the_factory_options_without_original_files)
 {
     CHECK(Result_Ignore(g_GameDesc.init()));
