@@ -10,6 +10,7 @@ th05_lib = static_library(
   'piano.c',
   'settings.c',
   'session.c',
+  'verdict.c',
   'performance.c',
   'hud.c',
   'transition.c',
