@@ -26,6 +26,18 @@ typedef struct {
     int64_t step;
 } POLYGON_EDGE;
 
+// The eight spark cels, one byte per row.
+static const uint8_t m_Sparks[8][8] = {
+    { 0x10, 0x10, 0x10, 0x1f, 0xf8, 0x08, 0x08, 0x08 },
+    { 0x40, 0x21, 0x12, 0x1c, 0x38, 0x48, 0x84, 0x02 },
+    { 0x00, 0x42, 0x24, 0x18, 0x18, 0x24, 0x42, 0x00 },
+    { 0x00, 0x00, 0x24, 0x18, 0x18, 0x24, 0x00, 0x00 },
+    { 0x40, 0x21, 0x12, 0x1c, 0x38, 0x48, 0x84, 0x02 },
+    { 0x00, 0x42, 0x24, 0x18, 0x18, 0x24, 0x42, 0x00 },
+    { 0x00, 0x00, 0x24, 0x18, 0x18, 0x24, 0x00, 0x00 },
+    { 0x3c, 0x42, 0x81, 0x99, 0x99, 0x81, 0x42, 0x3c },
+};
+
 static const uint32_t m_PlaneBases[4] = { 0xa8000, 0xb0000, 0xb8000, 0xe0000 };
 
 static const uint16_t m_FontMasks[4][4] = {
@@ -42,6 +54,27 @@ static void M_ColorByte(
     for (size_t bit = 0; bit < 8; bit++) {
         if ((mask & (0x80u >> bit)) != 0) {
             Video_WritePixel((offset & 32767) * 8 + bit, keep, color);
+        }
+    }
+}
+
+static void M_MaskGlyph(
+    const uint8_t *const rows, const uint8_t height, const int16_t left,
+    const int16_t top, const uint8_t color)
+{
+    const uint16_t shifted = (uint16_t)((uint16_t)top << 6);
+    uint16_t address = (uint16_t)((left / 8 - (left % 8 < 0 ? 1 : 0)) + shifted
+                                  + (shifted >> 2));
+    const uint8_t shift = (uint16_t)left & 7;
+    for (size_t y = 0; y < height; y++) {
+        const uint16_t mask =
+            (uint16_t)((rows[y] >> shift)
+                       | ((uint16_t)(uint8_t)(rows[y] << (8 - shift)) << 8));
+        M_ColorByte(address, (uint8_t)mask, 0, color);
+        M_ColorByte((uint32_t)address + 1, (uint8_t)(mask >> 8), 0, color);
+        address = (uint16_t)(address + 80);
+        if (top > 400 - height && y + 1 == (size_t)(400 - top)) {
+            address = (uint16_t)(address - 32000);
         }
     }
 }
@@ -662,4 +695,11 @@ void Draw_ClippedPattern(
             }
         }
     }
+}
+
+void Draw_Spark(
+    const int16_t left, const int16_t top, const uint8_t cel,
+    const uint8_t color)
+{
+    M_MaskGlyph(m_Sparks[cel & 7], 8, left, top, color);
 }

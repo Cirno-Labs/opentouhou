@@ -112,3 +112,7 @@ void Draw_Pattern(const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 // Preserves hidden VRAM, the displayed page and the palette.
 void Draw_ClippedPattern(
     const BFNT *bank, uint16_t image, int16_t left, int16_t top);
+
+// Draws one of the eight compiled spark cels with the original's pre-shift
+// and vertical rolling. Uses the low three bits of cel.
+void Draw_Spark(int16_t left, int16_t top, uint8_t cel, uint8_t color);
