@@ -12,6 +12,7 @@ th05_tests = [
   {'name': 'piano'},
   {'name': 'font_assets'},
   {'name': 'high_scores', 'sources': test_host_fake},
+  {'name': 'hud'},
   {'name': 'images'},
   {'name': 'input'},
   {'name': 'palette'},
