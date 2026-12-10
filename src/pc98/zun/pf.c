@@ -11,6 +11,9 @@
 #define M_UTF8_NAME_SIZE 37
 #define M_RAW 0xf388
 #define M_RLE 0x9595
+// How far the rolling packer's last token may expand past the logical
+// size. The original stops reading at the size and never sees the rest.
+#define M_OVERRUN 2
 
 typedef struct {
     uint32_t offset;
@@ -260,7 +263,7 @@ static RESULT M_ReadEntryRolling(
     while (Reader_Remaining(&input) > 0) {
         const uint8_t value = Reader_ReadU8(&input) ^ record->key;
         MUST(Reader_Result(&input));
-        FAIL_IF(produced >= size + 1, "PF expansion exceeds length");
+        FAIL_IF(produced >= size + M_OVERRUN, "PF expansion exceeds length");
         if (produced < size) {
             out[produced] = value;
         }
@@ -269,7 +272,8 @@ static RESULT M_ReadEntryRolling(
             const uint8_t repeats = Reader_ReadU8(&input) ^ record->key;
             MUST(Reader_Result(&input));
             FAIL_IF(
-                repeats > size + 1 - produced, "PF expansion exceeds length");
+                repeats > size + M_OVERRUN - produced,
+                "PF expansion exceeds length");
             if (produced < size) {
                 const size_t available = size - produced;
                 memset(
@@ -281,7 +285,8 @@ static RESULT M_ReadEntryRolling(
         previous = value;
     }
     FAIL_IF(
-        produced != size && produced != size + 1, "PF expanded length differs");
+        produced < size || produced > size + M_OVERRUN,
+        "PF expanded length differs");
     return OK;
 }
 

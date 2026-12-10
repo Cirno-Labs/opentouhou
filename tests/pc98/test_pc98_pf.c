@@ -532,21 +532,28 @@ TEST(th03_rolling_directory_and_per_member_keys_decode_cp932_names)
     }
 }
 
-TEST(th03_final_run_can_exceed_logical_length_by_exactly_one)
+TEST(th03_final_token_can_exceed_logical_length_by_up_to_two)
 {
-    const uint8_t packed[] = { 'A', 'A', 3 };
-    uint8_t bytes[128];
-    M_Th03(bytes, "RLE.TXT", 4, packed, sizeof(packed), true, 0xa5);
-    VFS_SOURCE *source;
-    CHECK(Result_Ignore(
-        M_OpenTh03(bytes, sizeof(bytes), &g_HeapAllocator, &source)));
-    if (source == nullptr) {
-        return;
+    const uint8_t packed[2][6] = {
+        { 'A', 'A', 3 },
+        { 'A', 'B', 'C', 'D', 'D', 1 },
+    };
+    const char *const contents[] = { "AAAA", "ABCD" };
+    const uint16_t lengths[] = { 3, 6 };
+    for (size_t i = 0; i < 2; i++) {
+        uint8_t bytes[128];
+        M_Th03(bytes, "RLE.TXT", 4, packed[i], lengths[i], true, 0xa5);
+        VFS_SOURCE *source;
+        CHECK(Result_Ignore(
+            M_OpenTh03(bytes, sizeof(bytes), &g_HeapAllocator, &source)));
+        if (source == nullptr) {
+            return;
+        }
+        VFS *const files = Vfs_Create(&g_HeapAllocator);
+        Vfs_MountSource(files, "", source, 0);
+        M_CheckContent(files, "rle.txt", contents[i], 4);
+        Vfs_Destroy(files);
     }
-    VFS *const files = Vfs_Create(&g_HeapAllocator);
-    Vfs_MountSource(files, "", source, 0);
-    M_CheckContent(files, "rle.txt", "AAAA", 4);
-    Vfs_Destroy(files);
 }
 
 TEST(th03_bad_directories_fail_and_release_owned_allocations)
