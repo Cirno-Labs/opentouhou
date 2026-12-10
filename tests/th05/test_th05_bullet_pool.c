@@ -36,6 +36,17 @@ static const BFNT_PATTERN_BANK m_Large = {
     .bytes = m_LargeBytes,
 };
 
+// MAIN's global pattern 0 is the first hero image.
+static uint8_t m_HeroBytes[960];
+static const BFNT_PATTERN_BANK m_Hero = {
+    .width = 32,
+    .height = 48,
+    .count = 1,
+    .bytes = m_HeroBytes,
+};
+
+static const BFNT_PATTERN_IMAGE m_Patterns[256] = { { &m_Hero, 0 } };
+
 static uint8_t m_Performance;
 static uint32_t m_Score;
 static uint32_t m_Bonus;
@@ -126,7 +137,7 @@ void Draw_PackedTinyPattern(
     const int16_t left, const int16_t top, const uint8_t extent)
 {
     CHECK(m_TinyCount < 400);
-    CHECK_EQ_INT(extent, bank == &m_Small ? 16 : 32);
+    CHECK_EQ_INT(extent, bank == &m_Large ? 32 : 16);
     m_Banks[m_TinyCount] = bank;
     m_Images[m_TinyCount++] = image;
 }
@@ -173,7 +184,7 @@ static void M_Step(const uint16_t frame, uint8_t *const slowdown)
     bool hit = false;
     m_TinyCount = m_PelletCount = 0;
     BulletPool_Update(player, 0, frame, false, &hit, slowdown);
-    BulletPool_Draw(false);
+    BulletPool_Draw(m_Patterns, false);
 }
 
 static BULLET_TEMPLATE M_Tuned(
@@ -284,6 +295,28 @@ TEST(clip_reports_a_template_on_the_player_and_still_spawns)
     BulletPool_SetClearTime(0);
     M_Step(1, &slowdown);
     CHECK_EQ_INT(m_TinyCount, 1);
+    BulletPool_End();
+}
+
+TEST(a_clear_draws_a_pellet_spawned_after_the_update_as_pattern_0)
+{
+    M_Begin(1);
+    BulletPool_SetClearTime(20);
+    const MATH16_VECTOR player = { 4800, 4800 };
+    bool hit = false;
+    uint8_t slowdown = 1;
+    BulletPool_Update(player, 0, 1, false, &hit, &slowdown);
+    BULLET_TEMPLATE value = M_Template(BULLET_SINGLE, 0);
+    value.pattern = 0;
+    M_Spawn(value);
+    m_TinyCount = 0;
+    BulletPool_Draw(m_Patterns, false);
+    CHECK_EQ_INT(m_TinyCount, 1);
+    CHECK(m_Banks[0] == &m_Hero);
+    CHECK_EQ_INT(m_Images[0], 0);
+    M_Step(2, &slowdown);
+    CHECK_EQ_INT(m_TinyCount, 1);
+    CHECK(m_Banks[0] == &m_Small);
     BulletPool_End();
 }
 

@@ -649,20 +649,23 @@ static void M_Collide(
     }
 }
 
+static void M_DrawTiny(
+    const BULLET *const bullet, const BFNT_PATTERN_IMAGE pattern,
+    const bool scroll_active)
+{
+    Draw_PackedTinyPattern(
+        pattern.bank, pattern.image,
+        Math16_Wrap(Math16_ToPixel(bullet->position.x) + 24),
+        M_Top(Math16_Wrap(bullet->position.y + 128), scroll_active), 16);
+}
+
 static void M_DrawSmall(
     const BULLET *const bullet, const int16_t pattern, const bool scroll_active)
 {
     const uint16_t image = (uint16_t)(pattern - m_Bullets.small_first);
-    if (pattern < m_Bullets.small_first || image >= m_Bullets.small->count) {
-        // A pellet that a zap or clear catches between the update and the
-        // draw still has pattern 0, which the original puts as a tiny
-        // pattern from the player's sprite data for that frame.
-        return;
-    }
-    Draw_PackedTinyPattern(
-        m_Bullets.small, image,
-        Math16_Wrap(Math16_ToPixel(bullet->position.x) + 24),
-        M_Top(Math16_Wrap(bullet->position.y + 128), scroll_active), 16);
+    ASSERT(pattern >= m_Bullets.small_first && image < m_Bullets.small->count);
+    const BFNT_PATTERN_IMAGE small = { m_Bullets.small, image };
+    M_DrawTiny(bullet, small, scroll_active);
 }
 
 static void M_DrawCloud(const BULLET *const bullet, const bool scroll_active)
@@ -1071,7 +1074,8 @@ void BulletPool_Invalidate(void)
     }
 }
 
-void BulletPool_Draw(const bool scroll_active)
+void BulletPool_Draw(
+    const BFNT_PATTERN_IMAGE patterns[256], const bool scroll_active)
 {
     M_RequireActive();
     ASSERT(m_Bullets.draw_ready);
@@ -1106,8 +1110,17 @@ void BulletPool_Draw(const bool scroll_active)
     } else {
         for (size_t i = PELLET_CAPACITY; i != 0; i--) {
             const BULLET *const bullet = &m_Bullets.slots[i - 1];
-            if (bullet->flag == ENTITY_ALIVE) {
-                M_DrawSmall(bullet, bullet->pattern, scroll_active);
+            if (bullet->flag != ENTITY_ALIVE) {
+                continue;
+            }
+            // A pellet spawned after this frame's update still has pattern
+            // 0, and the original draws global pattern 0 for it.
+            const int16_t pattern = bullet->pattern;
+            if (pattern < m_Bullets.small_first) {
+                ASSERT(pattern >= 0 && patterns[pattern].bank != nullptr);
+                M_DrawTiny(bullet, patterns[pattern], scroll_active);
+            } else {
+                M_DrawSmall(bullet, pattern, scroll_active);
             }
         }
     }
