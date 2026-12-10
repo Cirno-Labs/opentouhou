@@ -95,3 +95,40 @@ TEST(band_fills_two_strips_around_a_32_pixel_gap)
     }
     Video_Shutdown();
 }
+
+TEST(picture_rolls_rows_and_masked_picture_keeps_vram_outside_the_mask)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_Clear();
+    uint8_t pixels[16 * 8];
+    for (size_t i = 0; i < sizeof(pixels); i++) {
+        pixels[i] = 7;
+    }
+    const PI_IMAGE picture = {
+        .width = 16,
+        .height = 8,
+        .pixels = pixels,
+    };
+    Draw_Picture(&picture, 3, 396);
+    CHECK_EQ_INT(M_Pixel(0, 396), 7);
+    CHECK_EQ_INT(M_Pixel(15, 399), 7);
+    CHECK_EQ_INT(M_Pixel(0, 3), 7);
+    CHECK_EQ_INT(M_Pixel(16, 0), 0);
+    Video_Clear();
+    Draw_MaskedPicture(&picture, 0, 0, 0);
+    // Cel 0 covers bit 0 of each nibble on row 1 and bit 2 on row 3.
+    for (size_t x = 0; x < 16; x++) {
+        CHECK_EQ_INT(M_Pixel(x, 0), 0);
+        CHECK_EQ_INT(M_Pixel(x, 1), x % 4 == 3 ? 7 : 0);
+        CHECK_EQ_INT(M_Pixel(x, 2), 0);
+        CHECK_EQ_INT(M_Pixel(x, 3), x % 4 == 1 ? 7 : 0);
+        CHECK_EQ_INT(M_Pixel(x, 5), x % 4 == 3 ? 7 : 0);
+    }
+    Video_Clear();
+    Draw_MaskedPicture(&picture, 0, 0, 2);
+    CHECK_EQ_INT(M_Pixel(0, 0), 7);
+    CHECK_EQ_INT(M_Pixel(1, 0), 0);
+    CHECK_EQ_INT(M_Pixel(0, 1), 0);
+    CHECK_EQ_INT(M_Pixel(1, 1), 7);
+    Video_Shutdown();
+}

@@ -2,11 +2,11 @@
 
 #include "core/base/types.h"
 #include "pc98/zun/bfnt.h"
+#include "pc98/zun/pi.h"
 
-// The game's own drawing primitives: curve bullet cels and the GRCG tile
-// fills of boss backdrops and Mima's bomb. Patterns, sprites, fills, text,
-// the shot laser and the compiled masks come from the shared pattern,
-// sprite, GRCG, text effect, shot laser and stock sprite modules.
+// The game's own drawing primitives: Pi pictures, curve bullet cels, the
+// GRCG tile fills of boss backdrops and Mima's bomb, and packed pattern
+// masks.
 
 // Draws a curve bullet: a top-down 32 by 32 one-bit cel shifted within its
 // first byte, so each row covers five bytes. Requires top 0..399. Takes
@@ -34,3 +34,12 @@ void Draw_Band(int16_t top, uint8_t color);
 void Draw_PackedPatternMask(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll);
+
+// Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
+void Draw_Picture(const PI_IMAGE *picture, int16_t left, int16_t top);
+
+// Draw_Picture through the dissolve mask cel 0..3 of the picture masks,
+// whose rows repeat every four rows from the picture's first; pixels
+// outside the mask keep VRAM.
+void Draw_MaskedPicture(
+    const PI_IMAGE *picture, int16_t left, int16_t top, uint8_t cel);
