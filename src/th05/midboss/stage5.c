@@ -228,6 +228,11 @@ static void M_Begin(void)
     memset(&m_Attack, 0, sizeof(m_Attack));
 }
 
+bool Midboss_Stage5Attacking(void)
+{
+    return m_Attack.attacking;
+}
+
 const MIDBOSS_STRATEGY g_MidbossStage5 = {
     .begin = M_Begin,
     .update = M_Update,

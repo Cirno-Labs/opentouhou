@@ -66,6 +66,11 @@ extern const MIDBOSS_STRATEGY g_MidbossStage4;
 extern const MIDBOSS_STRATEGY g_MidbossStage5;
 extern const MIDBOSS_STRATEGY g_MidbossExtra;
 
+// Whether the Stage 5 midboss last attacked rather than flew. The original
+// keeps this in a byte that the stage's boss shares and reads as an angle
+// before she writes it.
+bool Midboss_Stage5Attacking(void);
+
 // The runner's state, valid between Begin and End.
 extern const MIDBOSS *const g_Midboss;
 

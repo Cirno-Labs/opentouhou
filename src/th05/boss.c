@@ -70,10 +70,7 @@ const BOSS *const g_Boss = &m_Boss.view;
 
 // The fights in BOSS_BACKGROUND order; later tickets fill the gaps.
 static const BOSS_OPPONENT *const m_Opponents[] = {
-    &g_BossSara,
-    &g_BossLouise,
-    &g_BossAlice,
-    &g_BossMaiYuki,
+    &g_BossSara, &g_BossLouise, &g_BossAlice, &g_BossMaiYuki, &g_BossYumeko,
 };
 
 // The random flight keeps the boss in X 32..352 and Y 24..128.
@@ -88,7 +85,7 @@ static const ITEM_KIND m_Drops[2][5] = {
 };
 
 // The dialogue's BB1.. banks per stage. It clears global patterns 180..319
-// first, so Stage 4's BB3 starts at 212.
+// first, so Stage 4's BB3 starts at 212 and Stage 5's BB2 at 193.
 static const uint8_t m_SpriteBanks[STAGE_EXTRA + 1] = { 1, 1, 3, 3, 2, 4, 2 };
 
 static RESULT M_LoadFile(
@@ -291,7 +288,12 @@ RESULT Boss_Load(
     }
     for (uint8_t bank = 0; bank < m_SpriteBanks[stage]; bank++) {
         snprintf(path, sizeof(path), "main/ST0%d.BB%u", (int)stage, bank + 1u);
-        const uint16_t tiny = stage == STAGE_FOUR && bank == 2 ? 16 : 0;
+        uint16_t tiny = 0;
+        if (stage == STAGE_FOUR && bank == 2) {
+            tiny = 16;
+        } else if (stage == STAGE_FIVE && bank == 1) {
+            tiny = 36;
+        }
         BFNT_PATTERN_BANK *const sprites = &out->sprites[bank];
         MUST(M_LoadFile(files, path, allocator, 'p', tiny, sprites));
         out->sprite_banks++;
@@ -348,7 +350,7 @@ void Boss_Reset(void)
 void Boss_StartStage(const BOSS_ASSETS *const assets, const uint8_t rank)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && !m_Boss.active);
-    ASSERT(assets->stage <= STAGE_FOUR);
+    ASSERT(assets->stage <= STAGE_FIVE);
     ASSERT(rank <= 3);
     m_Boss.assets = assets;
     m_Boss.opponent = m_Opponents[assets->stage];
