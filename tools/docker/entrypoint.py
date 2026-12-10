@@ -43,6 +43,7 @@ from shared.versioning import (
     othpatch_asset_name,
     packaged_games,
     product_name,
+    unpackaged_reason,
 )
 
 REPO_DIR = Path("/app")
@@ -204,7 +205,7 @@ def run_package(platform: str, target: str) -> None:
     PACKAGES_DIR.mkdir(parents=True, exist_ok=True)
     packaged = packaged_games(REPO_DIR)
     for game in sorted(set(games(REPO_DIR)) - set(packaged)):
-        print(f"Left out {game}: a release build has no development versions.")
+        print(f"Left out {game}: {unpackaged_reason(game, REPO_DIR)}.")
     for game in packaged:
         version = generate_version(game, REPO_DIR)
         output = PACKAGES_DIR / f"{generate_package_name(game, version, platform)}.zip"

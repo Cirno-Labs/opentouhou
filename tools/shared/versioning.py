@@ -111,13 +111,30 @@ def build_version(program: str, repo_dir: Path = REPO_DIR) -> str:
     return generate_version(program, repo_dir)
 
 
+def has_package_resources(game: str, repo_dir: Path = REPO_DIR) -> bool:
+    """Return whether tools/packaging/<game> holds the game's readme, which
+    a port gets with its package resources."""
+    return (repo_dir / "tools/packaging" / game / f"o{game}_readme.txt").is_file()
+
+
+def unpackaged_reason(game: str, repo_dir: Path = REPO_DIR) -> str:
+    """Return why packaged_games leaves a game out."""
+    if not has_package_resources(game, repo_dir):
+        return "it has no package resources yet"
+    return "a release build has no development versions"
+
+
 def packaged_games(repo_dir: Path = REPO_DIR) -> list[str]:
-    """Return the games that a build packages: every game, but in a
-    release build only those without a development version."""
+    """Return the games that a build packages: every game with package
+    resources, but in a release build only those without a development
+    version."""
+    with_resources = [
+        game for game in games(repo_dir) if has_package_resources(game, repo_dir)
+    ]
     if not is_release_build():
-        return games(repo_dir)
+        return with_resources
     return [
-        game for game in games(repo_dir) if not is_dev(program_version(game, repo_dir))
+        game for game in with_resources if not is_dev(program_version(game, repo_dir))
     ]
 
 
