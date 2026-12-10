@@ -79,6 +79,12 @@ void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
     uint8_t color, uint8_t effect, uint16_t spacing, bool fix_bold);
 
+// Draws count gaiji step pixels apart, as the score list draws names and
+// stages. Stops at a count rather than at a zero byte.
+void Draw_GaijiString(
+    const TEXT_GLYPH *gaiji, int16_t left, int16_t top, int16_t step,
+    const uint8_t *glyphs, size_t count, uint8_t color);
+
 // ORs color into a convex polygon using clipped Q16 edge steps and half-pixel
 // rounding. Requires 3..10 vertices and a copy of vertex zero at points[count].
 // Clips to the visible page and preserves hidden storage. WORD-overflow
