@@ -89,6 +89,10 @@ class RepoTest(unittest.TestCase):
         write_program(self.repo, "othpatch", "1.0.0", RELEASED)
         write_program(self.repo, "th06", "1.0.0", RELEASED, pin="1.0.0")
         write_program(self.repo, "th99", "0.1.0-dev", IN_DEVELOPMENT, pin="1.0.0")
+        for game in ("th06", "th99"):
+            folder = self.repo / "tools/packaging" / game
+            folder.mkdir(parents=True)
+            (folder / f"o{game}_readme.txt").write_text("readme\n")
         patcher = mock.patch.dict(os.environ, {versioning.RELEASE_ENV: ""})
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -156,6 +160,14 @@ class VersionTest(RepoTest):
                 versioning.build_version("th99", self.repo), "0.1.0-dev+abcdef0"
             )
         self.assertEqual(versioning.packaged_games(self.repo), ["th06", "th99"])
+
+    def test_a_game_without_package_resources_is_not_packaged(self) -> None:
+        write_program(self.repo, "th98", "0.1.0-dev", IN_DEVELOPMENT, pin="1.0.0")
+        self.assertEqual(versioning.packaged_games(self.repo), ["th06", "th99"])
+        self.assertEqual(
+            versioning.unpackaged_reason("th98", self.repo),
+            "it has no package resources yet",
+        )
 
 
 class BumpTest(RepoTest):
