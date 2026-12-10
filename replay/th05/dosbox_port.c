@@ -21,9 +21,10 @@ typedef struct {
 static const PROGRAM_OFFSETS m_Offsets[] = {
     { 0x2e4e, 0x3a92, 0x2dec, 0x058c },
     { 0x268c, 0x3076, 0x3510, 0x042a },
+    { 0x1dca, 0x29fa, 0x1d6e, 0x0276 },
 };
 
-static const char *const m_Programs[] = { "OP.EXE", "MAIN.EXE" };
+static const char *const m_Programs[] = { "OP.EXE", "MAIN.EXE", "MAINE.EXE" };
 
 // MAIN's DGROUP variables.
 enum {
@@ -60,7 +61,9 @@ enum {
 // entries of input_sense; MAIN's main, vsync_wait, frame_delay, the wait
 // for a key change, the frame loop's slowdown wait, the wait for 128
 // VSyncs, both entries of input_sense and the pause menu's two loops that
-// wait for keys to be released.
+// wait for keys to be released; MAINE's main, vsync_wait, frame_delay, the
+// wait for a key change, snd_delay_until_measure and both entries of
+// input_sense.
 static const DOSBOX_SITE m_Sites[] = {
     M_SITE(0, DOSBOX_SITE_CALL, 0xaf49, 0),
     M_SITE(0, DOSBOX_SITE_VBLANK_END, 0x2267, 0),
@@ -86,6 +89,16 @@ static const DOSBOX_SITE m_Sites[] = {
     M_SITE(1, DOSBOX_SITE_CALL, 0x14fd6, 1),
     M_SITE(1, DOSBOX_SITE_POLL, 0xb64a, 0),
     M_SITE(1, DOSBOX_SITE_POLL, 0xb71a, 0),
+    M_SITE(2, DOSBOX_SITE_CALL, 0xa5fb, 0),
+    M_SITE(2, DOSBOX_SITE_VBLANK_END, 0x2425, 0),
+    M_SITE(2, DOSBOX_SITE_VSYNC, 0x242f, 0),
+    M_SITE(2, DOSBOX_SITE_VSYNC, 0x2439, 0),
+    M_SITE(2, DOSBOX_SITE_VSYNC, 0xf292, 0),
+    M_SITE(2, DOSBOX_SITE_POLL, 0xf21b, 0),
+    M_SITE(2, DOSBOX_SITE_VSYNC, 0xf22f, 0),
+    M_SITE(2, DOSBOX_SITE_EVENT, 0xf27a, 0),
+    M_SITE(2, DOSBOX_SITE_CALL, 0xf0fc, 1),
+    M_SITE(2, DOSBOX_SITE_CALL, 0xf104, 1),
 };
 #undef M_SITE
 

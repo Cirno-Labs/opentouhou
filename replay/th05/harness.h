@@ -1,7 +1,7 @@
 #pragma once
 
-// Records OP and MAIN with original input polls and resident VSync
-// cadence; MAINE comes with its port. Keeps original game files read-only.
+// Records OP, MAIN and MAINE with original input polls and resident VSync
+// cadence. Keeps original game files read-only.
 
 #include "replay/harness/game.h"
 #include "replay/th05/fields.h"
