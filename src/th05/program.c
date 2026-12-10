@@ -8,6 +8,7 @@
 
 #include "core/base/assert.h"
 #include "core/host.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -48,6 +49,7 @@ static RESULT M_Load(void)
             || settings->sound_effects < 0 || settings->sound_effects > 2,
         "Invalid TH05 settings");
     MUST(M_ImportSettings());
+    Random_Init(RANDOM_RING_END_CURSOR);
     Session_Init();
     Session_Announce();
     MUST(Scene_Register(SCENE_OPENING, nullptr));

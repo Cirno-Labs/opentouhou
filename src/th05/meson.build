@@ -8,6 +8,7 @@ th05_lib = static_library(
   dependencies: [core_dep],
   link_with: [
     pc98_scene_strategy_lib,
+    pc98_zun_random_lib,
     core_scene_lib,
   ],
 )
@@ -28,6 +29,7 @@ th05_main_lib = static_library(
   dependencies: [core_dep],
   link_with: [
     pc98_scene_strategy_lib,
+    pc98_zun_random_lib,
     core_scene_lib,
   ],
 )
