@@ -16,6 +16,7 @@ th05_tests = [
   {'name': 'bomb'},
   {'name': 'enemy_pool'},
   {'name': 'stage'},
+  {'name': 'player'},
   {'name': 'draw'},
   {'name': 'piano'},
   {'name': 'effect_pool'},

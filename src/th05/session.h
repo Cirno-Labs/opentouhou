@@ -112,3 +112,6 @@ void Session_BeginExtra(CHARACTER character);
 
 // Publishes MAIN's lives and bombs.
 void Session_SetResources(uint8_t lives, uint8_t bombs);
+
+// Publishes MAIN's miss and bomb counts.
+void Session_RecordPlayerStatistics(uint8_t misses, uint8_t bombs);

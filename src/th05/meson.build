@@ -30,6 +30,7 @@ th05_lib = static_library(
   'bomb/yuuka.c',
   'enemy_pool.c',
   'stage.c',
+  'player.c',
   'spark_pool.c',
   'effect_pool.c',
   'point_number_pool.c',
