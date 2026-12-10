@@ -47,6 +47,35 @@ static const uint16_t m_FontMasks[4][4] = {
     { 0xaaaa, 0x5555, 0xaaaa, 0x5555 },
 };
 
+static void M_Dot(
+    const CLIP *const clip, const int32_t x, const int32_t y,
+    const uint8_t color)
+{
+    if (x >= clip->left && x <= clip->right && y >= clip->top
+        && y <= clip->bottom) {
+        Draw_Pixel(x, y, color);
+    }
+}
+
+static void M_CircleFour(
+    const CLIP *const clip, const int16_t cx, const int16_t cy,
+    const int16_t height, const int16_t x, const int16_t y, const bool inside,
+    const uint8_t color)
+{
+    const int16_t top = Math16_Wrap(cy - y);
+    const int16_t bottom = Math16_Wrap(cy + y);
+    if (inside || y != 0) {
+        M_Dot(clip, Math16_Wrap(cx - x), Math16_Wrap(top + clip->top), color);
+        M_Dot(clip, Math16_Wrap(cx + x), Math16_Wrap(top + clip->top), color);
+    }
+    if (inside || bottom < height) {
+        M_Dot(
+            clip, Math16_Wrap(cx - x), Math16_Wrap(bottom + clip->top), color);
+        M_Dot(
+            clip, Math16_Wrap(cx + x), Math16_Wrap(bottom + clip->top), color);
+    }
+}
+
 static void M_ColorByte(
     const uint32_t offset, const uint8_t mask, const uint8_t keep,
     const uint8_t color)
@@ -695,6 +724,43 @@ void Draw_ClippedPattern(
             }
         }
     }
+}
+
+void Draw_Circle(
+    const CLIP *const clip, const MATH16_VECTOR center, const uint16_t radius,
+    const uint8_t color)
+{
+    if (radius == 0) {
+        return;
+    }
+    int16_t x = Math16_Wrap(radius);
+    int16_t y = 0;
+    int16_t error = x;
+    const int16_t cy = Math16_Wrap(center.y - clip->top);
+    const int16_t height = Math16_Wrap(clip->bottom - clip->top);
+    if (Math16_Wrap(cy - x) > height || Math16_Wrap(cy + x) < 0
+        || Math16_Wrap(center.x - x) > clip->right
+        || Math16_Wrap(center.x + x) < clip->left) {
+        return;
+    }
+    const bool inside = Math16_Wrap(cy - x) >= 0
+        && Math16_Wrap(cy + x) <= height
+        && Math16_Wrap(center.x - x) >= clip->left
+        && Math16_Wrap(center.x + x) <= clip->right;
+    do {
+        M_CircleFour(clip, center.x, cy, height, x, y, inside, color);
+        if (x != y || inside) {
+            M_CircleFour(clip, center.x, cy, height, y, x, inside, color);
+        }
+        error = Math16_Wrap(error - y - 1);
+        error = Math16_Wrap(error - y);
+        if (error < 0) {
+            x = Math16_Wrap(x - 1);
+            error = Math16_Wrap(error + x);
+            error = Math16_Wrap(error + x);
+        }
+        y = Math16_Wrap(y + 1);
+    } while (x >= y);
 }
 
 void Draw_Spark(

@@ -10,6 +10,7 @@ th05_tests = [
   {'name': 'beeper'},
   {'name': 'draw'},
   {'name': 'piano'},
+  {'name': 'effect_pool'},
   {'name': 'font_assets'},
   {'name': 'high_scores', 'sources': test_host_fake},
   {'name': 'hud'},
