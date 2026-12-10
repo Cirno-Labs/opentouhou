@@ -20,3 +20,18 @@ void Session_Announce(void)
 {
     Hook_Call(PROGRAM_EVENT_START, &m_Session);
 }
+
+void Session_ApplyOptions(const SETTINGS *const settings)
+{
+    m_Session.options = *settings;
+}
+
+void Session_AdvanceMenuSeed(void)
+{
+    m_Session.seed++;
+}
+
+void Session_MarkLogoShown(void)
+{
+    m_Session.logo_shown = true;
+}

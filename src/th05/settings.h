@@ -11,6 +11,8 @@ typedef struct {
     int32_t sound_effects;
     bool turbo;
     bool setup_complete;
+    // Draws bold half-width text without the original's stray dots.
+    bool fix_bold_text;
 } SETTINGS;
 
 extern const SETTINGS *const g_Settings;
