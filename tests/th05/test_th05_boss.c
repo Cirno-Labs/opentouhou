@@ -442,8 +442,11 @@ void CurveBullets_Draw(const CURVE_BULLET_SLOTS *slots)
 {
 }
 
+static int m_Route = -1;
+
 void Transition_BeginDeparture(DEPARTURE_ROUTE route)
 {
+    m_Route = (int)route;
 }
 
 void Transition_ResumeDeparture(void)
@@ -606,6 +609,36 @@ TEST(sara_falls_to_shots_through_both_waves_with_bonus_and_drops)
     CHECK_EQ_INT(m_Score, 20 * 1000);
     CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PHASE_END], 1);
     Boss_End();
+}
+
+TEST(departure_route_follows_the_stage)
+{
+    // Stage 6 ends the game without a dialogue, the Extra Stage after one,
+    // and the others talk and go on to the next stage.
+    static const struct {
+        STAGE stage;
+        uint8_t rank;
+        DEPARTURE_ROUTE route;
+    } routes[] = {
+        { STAGE_ONE, 1, DEPARTURE_ORDINARY },
+        { STAGE_TWO, 1, DEPARTURE_ORDINARY },
+        { STAGE_THREE, 1, DEPARTURE_ORDINARY },
+        { STAGE_FOUR, 1, DEPARTURE_ORDINARY },
+        { STAGE_FIVE, 1, DEPARTURE_ORDINARY },
+        { STAGE_SIX, 1, DEPARTURE_FINAL },
+        { STAGE_EXTRA, 4, DEPARTURE_EXTRA_FINAL },
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(routes); i++) {
+        M_BeginStage(routes[i].stage, routes[i].rank);
+        m_Route = -1;
+        static BOSS_FIGHT fight;
+        memset(&fight, 0, sizeof(fight));
+        fight.state.phase = BOSS_PHASE_DEPART;
+        BOSS_UPDATE out = {};
+        Boss_UpdateDefeat(&fight, &m_Input, 0, &m_Homing, &m_Slowdown, &out);
+        CHECK_EQ_INT(m_Route, (int)routes[i].route);
+        Boss_End();
+    }
 }
 
 TEST(sara_corridor_laser_stops_turning_at_0x4a)
