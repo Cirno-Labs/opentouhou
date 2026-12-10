@@ -308,10 +308,19 @@ static RESULT M_StartStage(void)
     Midboss_StartStage(m_Gameplay.stage);
     Boss_Reset();
     Boss_StartStage(&current->boss, m_Gameplay.counters.rank);
-    Palette_Import(current->tiles.palette);
-    Palette_Show();
+    // Stage 6 loads no tiles: Stage 5's stay, and Shinki's backdrop covers
+    // them from the first frame, bombing or not.
+    const TILE_IMAGES *tiles = &current->tiles;
+    if (m_Gameplay.stage == STAGE_SIX) {
+        tiles = &assets->stages[STAGE_FIVE].tiles;
+        m_Gameplay.boss_background = BOSS_BACKGROUND_SHINKI;
+        Boss_SetBombingBackground(BOSS_BACKGROUND_SHINKI);
+    } else {
+        Palette_Import(tiles->palette);
+        Palette_Show();
+    }
     MUST(Background_Begin(
-        m_Gameplay.stage, &current->script, &current->map, &current->tiles));
+        m_Gameplay.stage, &current->script, &current->map, tiles));
     MUST(Stage_Begin(&current->script));
     Video_AccessPage(0);
     return OK;
@@ -366,7 +375,7 @@ static RESULT M_Background(void)
         if (g_Bomb->background != BOMB_BACKGROUND_NONE) {
             MUST(M_DrawBackground(m_Gameplay.bomb_background));
         }
-    } else if (m_Gameplay.boss_active) {
+    } else if (m_Gameplay.boss_active || m_Gameplay.stage == STAGE_SIX) {
         MUST(M_DrawBackground(m_Gameplay.boss_background));
     } else {
         M_Invalidate();
@@ -708,8 +717,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     while (m_Gameplay.event == GAMEPLAY_RUNNING) {
         switch (m_Gameplay.phase) {
         case GAMEPLAY_STAGE_START:
-            FAIL_IF(
-                g_Session->stage == STAGE_SIX, "TH05 Stage 6 not connected");
             M_StartStageSetup();
             m_Gameplay.phase = GAMEPLAY_EYE_FADE;
             break;
