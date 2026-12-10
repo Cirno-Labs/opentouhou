@@ -134,3 +134,6 @@ void Session_PrepareScore(void);
 
 // Moves the run to the next stage after a departure.
 void Session_AdvanceStage(void);
+
+// Counts a reached ending as the whole run's stage frames, for the verdict.
+void Session_CompleteVerdict(uint16_t stage_frames);

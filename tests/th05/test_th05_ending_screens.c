@@ -9,6 +9,7 @@
 #include "th05/input.h"
 #include "th05/scenes/all_cast.h"
 #include "th05/scenes/cutscene.h"
+#include "th05/scenes/verdict.h"
 #include "th05/session.h"
 #include "th05/wait.h"
 
@@ -294,5 +295,55 @@ TEST(all_cast_shows_every_screen_then_opens_the_verdict)
     CHECK_EQ_INT(M_Pixel(0, 0, 0), 14);
     g_SceneAllCast.end(SCENE_NAME_ENTRY);
     Mem_Free(pixels);
+    M_Free();
+}
+
+// Runs the verdict until it notifies, pressing OK after 200 frames.
+static void M_RunVerdict(void)
+{
+    uint8_t *const pixels = Mem_AllocZ(VIDEO_VISIBLE_SIZE);
+    VERDICT_DATA data = {};
+    data.picture = (PI_IMAGE) {
+        .width = VIDEO_WIDTH,
+        .height = VIDEO_HEIGHT,
+        .pixels = pixels,
+    };
+    fake_Assets.verdict.data = &data;
+    fake_Scene = (FAKE_SCENE) {};
+    const INPUT_SAMPLE idle = {};
+    const INPUT_SAMPLE ok = { .ok = true };
+    Input_Store(&idle);
+    CHECK(Result_Ignore(g_SceneVerdict.begin(SCENE_ALL_CAST)));
+    for (unsigned frame = 0; frame < 400 && fake_Scene.notifies == 0; frame++) {
+        Input_Store(frame < 200 ? &idle : &ok);
+        Wait_VSync();
+        g_SceneVerdict.update();
+    }
+    g_SceneVerdict.end(SCENE_NAME_ENTRY);
+    fake_Assets.verdict.data = nullptr;
+    Mem_Free(pixels);
+}
+
+TEST(verdict_enters_the_score_after_the_extra_ending)
+{
+    M_Init("\\$");
+    m_Session->stage = STAGE_EXTRA;
+    m_Session->end_sequence = END_SEQUENCE_EXTRA;
+    M_RunVerdict();
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_ENTER_SCORE);
+    CHECK_EQ_INT(g_Session->statistics.stage_frames, 12800);
+    M_Free();
+}
+
+TEST(verdict_returns_to_op_after_the_score_route)
+{
+    M_Init("\\$");
+    m_Session->end_sequence = END_SEQUENCE_SCORE;
+    m_Session->statistics.stage_frames = 1000;
+    M_RunVerdict();
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
+    CHECK_EQ_INT(g_Session->statistics.stage_frames, 1000);
     M_Free();
 }
