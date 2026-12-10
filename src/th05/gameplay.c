@@ -38,8 +38,8 @@
 
 // Runs MAIN: stage setup behind the eye catch, then the frame loop, one
 // stage after another. The boss trigger and the boss's departure hand over
-// to the dialogue scene; the departures after Stage 6 and the Extra Stage
-// fade out into MAINE's ending.
+// to the dialogue scene, which demos skip; the departures after Stage 6
+// and the Extra Stage fade out into MAINE's ending.
 
 typedef enum {
     GAMEPLAY_RUNNING,
@@ -77,6 +77,8 @@ typedef enum {
 
 static struct {
     const GAMEPLAY_ASSETS *assets;
+    // The recording a demo plays from.
+    const DEMO_DATA *demo;
     PLAYER_ASSETS player_assets;
     BFNT_PATTERN_IMAGE patterns[256];
     MATH16_VECTOR homing;
@@ -253,6 +255,7 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     m_Gameplay.performance_started = true;
     if (demo != 0) {
         Session_InitDemo();
+        m_Gameplay.demo = &assets->demos[demo - 1];
     }
     const BFNT_PATTERN_BANK *const small =
         &assets->small_patterns[session->character];
@@ -462,9 +465,14 @@ static RESULT M_Depart(const BOSS_UPDATE *const update, bool *const done)
     case TRANSITION_CONTINUE:
         break;
     case TRANSITION_DIALOGUE:
+        *done = false;
+        if (g_Session->demo != 0) {
+            Fade_Begin(&m_Gameplay.fade, PALETTE_FADE_TO_BLACK, 8);
+            m_Gameplay.phase = GAMEPLAY_DEMO_FADE;
+            break;
+        }
         m_Gameplay.event = GAMEPLAY_DIALOGUE_AFTER_BOSS;
         Scene_Notify(SCENE_EVENT_DIALOGUE);
-        *done = false;
         break;
     case TRANSITION_BONUS:
         StageBonus_AwardClear(
@@ -625,13 +633,38 @@ static void M_ShowStage(void)
     Wait_Delay(&m_Gameplay.wait, 1);
 }
 
+// Hands the stage over to its boss once the pre-boss dialogue is done.
+static void M_ActivateBoss(void)
+{
+    m_Gameplay.std_active = false;
+    m_Gameplay.boss_background = Boss_Activate();
+    m_Gameplay.boss_active = true;
+    Transition_StartBossTitle();
+}
+
+// Demos skip the pre-boss dialogue. Only the Extra demo is long enough to
+// get there: it loads what _DM06.TX2 would have and goes on with the
+// second half of its recording from frame 0.
+static RESULT M_SkipDialogueBeforeBoss(void)
+{
+    MUST(Gameplay_ClearStagePatterns());
+    MUST(Gameplay_AppendBossPatterns(0));
+    MUST(Gameplay_AppendBossPatterns(1));
+    Audio_LoadSong(MUSIC_ST06B);
+    Audio_StartSong();
+    m_Gameplay.demo = &m_Gameplay.assets->extra_demo_end;
+    m_Gameplay.counters.frame = 0;
+    M_ActivateBoss();
+    return OK;
+}
+
 // Replaces the frame's input with the demo's while only movement keys are
 // held. Any other key, or a stage demo's end, fades out back to OP; the
 // Extra demo plays to the end of its recording.
 static void M_PlayDemo(void)
 {
     const uint8_t demo = g_Session->demo;
-    const DEMO_DATA *const data = &m_Gameplay.assets->demos[demo - 1];
+    const DEMO_DATA *const data = m_Gameplay.demo;
     const uint16_t frame = m_Gameplay.counters.frame;
     const uint16_t other = (uint16_t)(g_Input->actions & ~m_MovementKeys);
     if (other == 0 && frame < data->frame_count) {
@@ -727,6 +760,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case GAMEPLAY_STD:
             if (m_Gameplay.std_active) {
                 if (g_Background->speed == 0 && m_Gameplay.back_page == 1) {
+                    if (g_Session->demo != 0) {
+                        MUST(M_SkipDialogueBeforeBoss());
+                        break;
+                    }
                     m_Gameplay.event = GAMEPLAY_DIALOGUE_BEFORE_BOSS;
                     Scene_Notify(SCENE_EVENT_DIALOGUE);
                     return OK;
@@ -864,10 +901,7 @@ void Gameplay_ResumeDialogue(void)
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     switch (m_Gameplay.event) {
     case GAMEPLAY_DIALOGUE_BEFORE_BOSS:
-        m_Gameplay.std_active = false;
-        m_Gameplay.boss_background = Boss_Activate();
-        m_Gameplay.boss_active = true;
-        Transition_StartBossTitle();
+        M_ActivateBoss();
         break;
     case GAMEPLAY_DIALOGUE_AFTER_BOSS:
         Boss_ResumeDeparture();

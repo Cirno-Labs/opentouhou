@@ -195,6 +195,10 @@ static RESULT M_Load(
         Reader_Close(&reader);
         MUST(result);
     }
+    MUST(Vfs_Open(files, "main/DEMO5.REC", VFS_STREAM, &reader));
+    result = Scripts_LoadDemo(&reader, allocator, &out->extra_demo_end);
+    Reader_Close(&reader);
+    MUST(result);
     return OK;
 }
 
