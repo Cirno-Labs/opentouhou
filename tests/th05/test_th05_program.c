@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th05/fakes/data.h"
 #include "th05/input.h"
 #include "th05/program.h"
 #include "th05/session.h"
@@ -71,6 +72,16 @@ TEST(host_rejects_invalid_settings_and_unwinds)
     CHECK(!Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
     Settings_Set(&saved);
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+}
+
+TEST(archive_errors_leave_shutdown_and_retry_valid)
+{
+    FakeData_FailMount(true);
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    FakeData_FailMount(false);
     CHECK(Result_Ignore(g_GameDesc.init()));
     g_GameDesc.shutdown();
 }
