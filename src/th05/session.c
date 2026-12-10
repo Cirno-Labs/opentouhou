@@ -133,3 +133,8 @@ void Session_AdvanceStage(void)
     ASSERT(m_Session.stage < STAGE_EXTRA);
     m_Session.stage = (STAGE)(m_Session.stage + 1);
 }
+
+void Session_PrepareScore(void)
+{
+    m_Session.end_sequence = END_SEQUENCE_SCORE;
+}
