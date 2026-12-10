@@ -3,6 +3,7 @@
 #include "th05/assets/state.h"
 #include "th05/gameplay.h"
 #include "th05/input.h"
+#include "th05/scenes/dialogue.h"
 #include "th05/session.h"
 
 // Runs MAIN's stages between selection or the title's demo timeout and
@@ -27,6 +28,7 @@ static RESULT M_Begin(const SCENE from)
         Session_BeginNormal(session->character);
     }
     MUST(Gameplay_Begin(&g_Assets->gameplay));
+    Dialogue_Begin(&g_Assets->dialogue);
     M_Update();
     return OK;
 }
@@ -40,6 +42,7 @@ static void M_End(const SCENE next)
     }
     RUN_STATISTICS statistics = {};
     Gameplay_GetStatistics(&statistics);
+    Dialogue_End();
     Gameplay_End();
     Session_ReturnToOpening(&statistics);
 }

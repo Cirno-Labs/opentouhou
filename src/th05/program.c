@@ -142,7 +142,7 @@ static RESULT M_Load(void)
     m_Program.audio_initialized = true;
     Session_Init();
     Session_Announce();
-    Arena_Create(&m_Arena, "TH05 assets", 32 * 1024 * 1024);
+    Arena_Create(&m_Arena, "TH05 assets", 48 * 1024 * 1024);
     m_Program.arena_initialized = true;
     MUST(FontAssets_Load(&m_Assets.font));
     m_Program.font_loaded = true;
@@ -159,6 +159,9 @@ static RESULT M_Load(void)
     MUST(GameplayAssets_Load(
         Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.gameplay));
+    MUST(DialogueAssets_Load(
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.dialogue));
     MUST(PauseAssets_Load(
         &m_Assets.font, Arena_Allocator(&m_Arena), &m_Assets.pause));
     MUST(GameOverAssets_Load(

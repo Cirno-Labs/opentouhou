@@ -2,6 +2,7 @@
 
 #include "th05/assets/loaders/all_cast.h"
 #include "th05/assets/loaders/cutscene.h"
+#include "th05/assets/loaders/dialogue.h"
 #include "th05/assets/loaders/game_over.h"
 #include "th05/assets/loaders/gameplay.h"
 #include "th05/assets/loaders/high_scores.h"
@@ -20,6 +21,7 @@ typedef struct {
     MUSIC_ROOM_ASSETS music;
     HIGH_SCORES_ASSETS scores;
     GAMEPLAY_ASSETS gameplay;
+    DIALOGUE_ASSETS dialogue;
     PAUSE_ASSETS pause;
     GAME_OVER_ASSETS game_over;
     NAME_ENTRY_ASSETS name_entry;
