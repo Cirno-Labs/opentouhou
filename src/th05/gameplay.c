@@ -45,6 +45,7 @@ typedef enum {
     GAMEPLAY_OUT_OF_LIVES,
     GAMEPLAY_ABORT_GAME,
     GAMEPLAY_PAUSE,
+    GAMEPLAY_DEMO_END,
 } GAMEPLAY_EVENT;
 
 typedef enum {
@@ -64,6 +65,7 @@ typedef enum {
     GAMEPLAY_DRAW,
     GAMEPLAY_FRAME_WAIT,
     GAMEPLAY_FRAME_END,
+    GAMEPLAY_DEMO_FADE,
     GAMEPLAY_FINISHED,
 } GAMEPLAY_PHASE;
 
@@ -105,7 +107,15 @@ static const MUSIC_ID m_Songs[STAGE_EXTRA + 1] = {
     MUSIC_ST04, MUSIC_ST05, MUSIC_ST06,
 };
 
+// A stage demo ends four frames before its recording does.
+#define M_DEMO_END_FRAME 4996
+
 static const TEXT_GLYPH m_Space = { .selector = ' ', .advance = 8 };
+
+// The keys that a demo's recording replaces; any other key ends it.
+static const uint16_t m_MovementKeys = GAME_KEY_UP | GAME_KEY_DOWN
+    | GAME_KEY_LEFT | GAME_KEY_RIGHT | GAME_KEY_UP_LEFT | GAME_KEY_UP_RIGHT
+    | GAME_KEY_DOWN_LEFT | GAME_KEY_DOWN_RIGHT;
 
 static RESULT M_AppendPatterns(
     const BFNT_PATTERN_BANK *const bank, const uint16_t first)
@@ -199,7 +209,8 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
             || session->character >= CHARACTER_COUNT
             || session->options.rank < 0 || session->options.rank > 3,
         "Invalid fresh MAIN session");
-    FAIL_IF(session->demo != 0, "TH05 demos not connected");
+    const uint8_t demo = session->demo;
+    FAIL_IF(demo > SESSION_DEMO_COUNT, "Invalid MAIN demo");
     m_Gameplay.irq_started = true;
     Video_ScrollUp(0);
     Video_ShowPage(0);
@@ -219,14 +230,25 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
             Text_PutGlyph(column, row, &m_Space, TEXT_BLACK | TEXT_REVERSE);
         }
     }
-    const bool extra = session->stage == STAGE_EXTRA;
-    m_Gameplay.counters.rank = extra ? 4 : (uint8_t)session->options.rank;
-    const bool turbo = extra || session->options.turbo;
+    // Stage demos play Lunatic, the Extra demo the Extra Stage.
+    const bool extra_demo = demo == SESSION_DEMO_COUNT;
+    const bool extra = session->stage == STAGE_EXTRA || extra_demo;
+    uint8_t rank = (uint8_t)session->options.rank;
+    if (extra) {
+        rank = 4;
+    } else if (demo != 0) {
+        rank = 3;
+    }
+    m_Gameplay.counters.rank = rank;
+    const bool turbo = extra || demo != 0 || session->options.turbo;
     m_Gameplay.score_started = true;
     MUST(Score_Begin(
         session->character, m_Gameplay.counters.rank, session->score));
     Performance_Begin(m_Gameplay.counters.rank);
     m_Gameplay.performance_started = true;
+    if (demo != 0) {
+        Session_InitDemo();
+    }
     const BFNT_PATTERN_BANK *const small =
         &assets->small_patterns[session->character];
     Hud_Begin(&assets->hud);
@@ -252,6 +274,9 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Background_SetMaskColor(0);
     Background_ResetStageEffects();
     m_Gameplay.counters.actors_started = true;
+    if (demo != 0 && !extra_demo) {
+        ShotPool_SetPower(128);
+    }
     return OK;
 }
 
@@ -518,7 +543,9 @@ static RESULT M_Draw(void)
     PointNumberPool_Draw(counters->scroll_active);
     BulletPool_Draw(counters->scroll_active);
     EffectPool_DrawCircles();
-    Transition_UpdateOverlay(false, counters->scroll_active);
+    const uint8_t demo = g_Session->demo;
+    const bool stage_demo = demo != 0 && demo != SESSION_DEMO_COUNT;
+    Transition_UpdateOverlay(stage_demo, counters->scroll_active);
     Transition_UpdatePopup();
     EffectPool_ApplyShake(counters->frame);
     return OK;
@@ -554,14 +581,41 @@ static void M_ShowStage(void)
     Video_AccessPage(1);
     Video_ShowPage(0);
     Background_DrawAll();
-    Audio_LoadSong(m_Songs[m_Gameplay.stage]);
-    Audio_StartSong();
+    // Stage demos keep OP's song.
+    const uint8_t demo = g_Session->demo;
+    if (demo == 0 || demo == SESSION_DEMO_COUNT) {
+        Audio_LoadSong(m_Songs[m_Gameplay.stage]);
+        Audio_StartSong();
+    }
     const GAMEPLAY_STAGE_ASSETS *const current =
         &m_Gameplay.assets->stages[m_Gameplay.stage];
     Transition_StartStage(
         &m_Gameplay.assets->transition, &current->titles, m_Gameplay.stage);
     m_Gameplay.counters.slowdown = 1;
     Wait_Delay(&m_Gameplay.wait, 1);
+}
+
+// Replaces the frame's input with the demo's while only movement keys are
+// held. Any other key, or a stage demo's end, fades out back to OP; the
+// Extra demo plays to the end of its recording.
+static void M_PlayDemo(void)
+{
+    const uint8_t demo = g_Session->demo;
+    const DEMO_DATA *const data = &m_Gameplay.assets->demos[demo - 1];
+    const uint16_t frame = m_Gameplay.counters.frame;
+    const uint16_t other = (uint16_t)(g_Input->actions & ~m_MovementKeys);
+    if (other == 0 && frame < data->frame_count) {
+        Input_Keep(&(INPUT_FRAME) {
+            .actions = data->actions[frame],
+            .focus = data->focus[frame] != 0,
+        });
+        if (demo == SESSION_DEMO_COUNT || frame < M_DEMO_END_FRAME) {
+            m_Gameplay.phase = GAMEPLAY_STD;
+            return;
+        }
+    }
+    Fade_Begin(&m_Gameplay.fade, PALETTE_FADE_TO_BLACK, 8);
+    m_Gameplay.phase = GAMEPLAY_DEMO_FADE;
 }
 
 // Flips the pages and advances the frame after the frame's wait.
@@ -629,6 +683,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case GAMEPLAY_FRAME_START:
             Input_Accumulate(sample);
+            if (g_Session->demo != 0) {
+                M_PlayDemo();
+                break;
+            }
             m_Gameplay.phase = GAMEPLAY_STD;
             if ((g_Input->actions & GAME_KEY_CANCEL) != 0) {
                 m_Gameplay.event = GAMEPLAY_PAUSE;
@@ -710,6 +768,14 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             } else {
                 m_Gameplay.phase = GAMEPLAY_FRAME_START;
             }
+            break;
+        case GAMEPLAY_DEMO_FADE:
+            if (!Fade_Update(&m_Gameplay.fade)) {
+                return OK;
+            }
+            m_Gameplay.event = GAMEPLAY_DEMO_END;
+            m_Gameplay.phase = GAMEPLAY_FINISHED;
+            Scene_Notify(SCENE_EVENT_DONE);
             break;
         case GAMEPLAY_FINISHED:
             return OK;

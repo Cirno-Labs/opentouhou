@@ -5,7 +5,8 @@
 #include "th05/input.h"
 #include "th05/session.h"
 
-// Runs MAIN's stages between selection and the return to OP.
+// Runs MAIN's stages between selection or the title's demo timeout and
+// the return to OP.
 
 static void M_Update(void)
 {
@@ -18,7 +19,9 @@ static RESULT M_Begin(const SCENE from)
 {
     Input_Clear();
     const SESSION *const session = g_Session;
-    if (session->stage == STAGE_EXTRA) {
+    if (session->demo_prepared) {
+        Session_BeginDemo();
+    } else if (session->stage == STAGE_EXTRA) {
         Session_BeginExtra(session->character);
     } else {
         Session_BeginNormal(session->character);
