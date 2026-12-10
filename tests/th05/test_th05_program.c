@@ -1,0 +1,68 @@
+#include "tests/test.h"
+#include "th05/input.h"
+#include "th05/program.h"
+#include "th05/session.h"
+#include "th05/settings.h"
+
+#include "core/base/hook.h"
+
+static int32_t m_Starts;
+
+static void M_Start(void *const arg, void *const data)
+{
+    const SESSION *const session = data;
+    CHECK(session == g_Session);
+    m_Starts++;
+}
+
+TEST(host_runs_the_opening_until_the_host_quits)
+{
+    CHECK_EQ_STR(g_GameDesc.id, "th05");
+    CHECK_EQ_INT(g_GameDesc.logical_width, 640);
+    CHECK_EQ_INT(g_GameDesc.logical_height, 400);
+    CHECK(g_GameDesc.input_schema != nullptr);
+    CHECK(g_GameDesc.input_schema->size != 0);
+    CHECK_EQ_INT(g_GameDesc.input_schema->players, 1);
+    m_Starts = 0;
+    CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Start, nullptr)));
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK_EQ_INT(m_Starts, 1);
+    const INPUT_SAMPLE input = { .focus = true };
+    CHECK(g_GameDesc.tick(&input));
+    CHECK(g_GameDesc.tick(&input));
+    g_GameDesc.shutdown();
+    g_GameDesc.shutdown();
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK_EQ_INT(m_Starts, 2);
+    g_GameDesc.shutdown();
+    Hook_Clear();
+}
+
+TEST(host_imports_the_factory_options_without_original_files)
+{
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK_EQ_INT(g_Settings->bombs, 3);
+    CHECK_EQ_INT(g_Settings->bgm, 1);
+    CHECK(!g_Settings->setup_complete);
+    CHECK_EQ_INT(g_Session->options.bombs, 3);
+    CHECK_EQ_INT(g_Session->options.bgm, 1);
+    g_GameDesc.shutdown();
+}
+
+TEST(host_rejects_invalid_settings_and_unwinds)
+{
+    const SETTINGS saved = *g_Settings;
+    SETTINGS settings = saved;
+    settings.bombs = 4;
+    Settings_Set(&settings);
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    settings = saved;
+    settings.lives = 0;
+    Settings_Set(&settings);
+    CHECK(!Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+    Settings_Set(&saved);
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    g_GameDesc.shutdown();
+}

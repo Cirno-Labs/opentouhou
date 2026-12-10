@@ -1,0 +1,83 @@
+#pragma once
+
+// Samples native actions without normalizing opposite directions or keypad
+// diagonals. Keeping a sample replaces the latch; accumulation replaces only
+// focus.
+
+#include "core/input/schema.h"
+
+typedef enum {
+    GAME_KEY_UP = 0x0001,
+    GAME_KEY_DOWN = 0x0002,
+    GAME_KEY_LEFT = 0x0004,
+    GAME_KEY_RIGHT = 0x0008,
+    GAME_KEY_BOMB = 0x0010,
+    GAME_KEY_SHOT = 0x0020,
+    GAME_KEY_UP_LEFT = 0x0100,
+    GAME_KEY_UP_RIGHT = 0x0200,
+    GAME_KEY_DOWN_LEFT = 0x0400,
+    GAME_KEY_DOWN_RIGHT = 0x0800,
+    GAME_KEY_CANCEL = 0x1000,
+    GAME_KEY_OK = 0x2000,
+    GAME_KEY_QUIT = 0x4000,
+} GAME_KEY;
+
+typedef struct {
+    bool up;
+    bool down;
+    bool left;
+    bool right;
+    bool up_left;
+    bool up_right;
+    bool down_left;
+    bool down_right;
+    bool shot;
+    bool space;
+    bool bomb;
+    bool cancel;
+    bool ok;
+    bool q;
+    bool focus;
+    bool pad_up;
+    bool pad_down;
+    bool pad_left;
+    bool pad_right;
+    uint64_t frame_microseconds;
+    uint64_t origin_microseconds;
+    uint64_t scanout_microseconds;
+} INPUT_SAMPLE;
+
+typedef struct {
+    uint16_t actions;
+    bool focus;
+} INPUT_FRAME;
+
+extern const INPUT_SCHEMA g_InputSchema;
+
+// Holds the latch as Input_Keep, Input_KeepSample and Input_Accumulate left
+// it.
+extern const INPUT_FRAME *const g_Input;
+
+// Holds the sample that the current tick runs with.
+extern const INPUT_SAMPLE *const g_InputSample;
+
+// Returns the held keys as GAME_KEY_* bits, keeping contradictory bits.
+uint16_t Input_Sense(const INPUT_SAMPLE *sample);
+
+// Stores the sample of this tick, which the scenes read through
+// g_InputSample.
+void Input_Store(const INPUT_SAMPLE *sample);
+
+// Replaces the latch with frame, as a demo does.
+void Input_Keep(const INPUT_FRAME *frame);
+
+// Replaces the latch with the sample's keys and focus.
+void Input_KeepSample(const INPUT_SAMPLE *sample);
+
+// Adds the sample's keys to the latch and replaces its focus.
+void Input_Accumulate(const INPUT_SAMPLE *sample);
+
+// Clears the latch. Each original executable has fresh key_det/shiftkey
+// BSS: pushed calls share the latch, and only a process replacement
+// clears it before startup.
+void Input_Clear(void);

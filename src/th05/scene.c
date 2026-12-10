@@ -1,0 +1,51 @@
+#include "th05/scene.h"
+
+#include "th05/scenes/opening.h"
+
+static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_OPENING] = &g_SceneOpening,
+};
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_OPENING] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
+};
+
+static SCENE_ENTER m_Enter;
+
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    if (m_Enter != nullptr) {
+        m_Enter(from);
+    }
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
+static SCENE_FLOW m_Flow = {
+    .edges = m_Edges,
+    .scene_count = SCENE_COUNT,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
+};
+
+RESULT Scene_Register(const SCENE first, const SCENE_ENTER enter)
+{
+    m_Enter = enter;
+    m_Flow.first = first;
+    MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
+    Scene_Init(&m_Flow, &g_HeapAllocator);
+    return Scene_Apply() != SCENE_APPLY_QUIT
+        ? OK
+        : FAIL("the first scene failed to begin");
+}
+
+bool Scene_Update(void)
+{
+    SceneStrategy_Update(true);
+    return Scene_Apply() != SCENE_APPLY_QUIT;
+}
+
+void Scene_Shutdown(void)
+{
+    SceneStrategy_EndAll();
+}

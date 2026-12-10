@@ -1,0 +1,45 @@
+th05_lib = static_library(
+  'th05_lib',
+  'input.c',
+  'settings.c',
+  'session.c',
+  'scenes/opening.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    pc98_scene_strategy_lib,
+    core_scene_lib,
+  ],
+)
+
+th05_version = custom_target(
+  'th05_version',
+  output: 'version.h',
+  command: [python3, files('../../tools/meson/version_header'), 'th05', '@OUTPUT@'],
+  build_always_stale: true,
+)
+
+th05_main_lib = static_library(
+  'th05_main',
+  'program.c',
+  'scene.c',
+  th05_version,
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    pc98_scene_strategy_lib,
+    core_scene_lib,
+  ],
+)
+
+games += {
+  'th05': {
+    'sources': [files('entry.c')],
+    'hdi': true,
+    'fonts': [
+      'fonts/shnmk16.bdf',
+      'fonts/shnm8x16r.bdf',
+    ],
+    'link_with': [th05_main_lib, th05_lib],
+  },
+}

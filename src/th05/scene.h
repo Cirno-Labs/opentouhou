@@ -1,0 +1,31 @@
+#pragma once
+
+#include "core/base/result.h"
+#include "core/scene.h"
+#include "pc98/scene_strategy.h"
+
+// Names a scene.
+enum SCENE : int32_t {
+    SCENE_OPENING = 1,
+    SCENE_COUNT,
+};
+
+// Names what a scene tells the driver.
+enum SCENE_EVENT : int32_t {
+    SCENE_EVENT_SHUTDOWN, // the program ends
+};
+
+// Runs before each scene begins, with the scene it begins from; nullptr
+// when there is nothing to run.
+typedef void (*SCENE_ENTER)(SCENE from);
+
+// Runs the init of every scene, starts the driver on the scenes and their
+// edges and begins first. enter runs before each scene begins.
+RESULT Scene_Register(SCENE first, SCENE_ENTER enter);
+
+// Updates the top scene, then applies the switch that it asked for;
+// returns false when the program quits.
+bool Scene_Update(void);
+
+// Ends the open scenes, top first, each as if it closed.
+void Scene_Shutdown(void);

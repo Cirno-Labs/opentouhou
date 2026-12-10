@@ -149,6 +149,7 @@ if build_games
   subdir('src/th02')
   subdir('src/th03')
   subdir('src/th04')
+  subdir('src/th05')
   subdir('src/th06')
   subdir('src/th07')
 
