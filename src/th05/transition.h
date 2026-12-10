@@ -177,7 +177,8 @@ void Transition_SetBonus(uint32_t points);
 // from the later score update wait until the following foreground pass.
 void Transition_UpdatePopup(void);
 
-// Begins an already selected departure. Boss dispatch selects the route.
+// Begins an already selected departure on the boss's first frame after the
+// explosion, which is departure frame 1. Boss dispatch selects the route.
 void Transition_BeginDeparture(DEPARTURE_ROUTE route);
 
 // Returns the operations for gameplay to apply in order. Frame 0 only

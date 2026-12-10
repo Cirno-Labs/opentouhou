@@ -496,7 +496,9 @@ void Transition_BeginDeparture(const DEPARTURE_ROUTE route)
 {
     ASSERT(route >= DEPARTURE_ORDINARY && route <= DEPARTURE_EXTRA_FINAL);
     m_Transition.route = route;
-    m_Transition.departure_frame = 0;
+    // The boss has counted the frame already, so the departure starts on
+    // its first frame.
+    m_Transition.departure_frame = 1;
     m_Transition.departure = DEPARTURE_RUNNING;
 }
 
