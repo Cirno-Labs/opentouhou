@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/test_dir.h"
 
 #include "pc98/zun/palette.h"
 
@@ -84,4 +85,31 @@ TEST(fade_without_speed_finishes_at_once)
     CHECK(Palette_FadeVSync(&fade));
     CHECK_EQ_INT(g_Palette->tone, 200);
     CHECK_EQ_INT(m_Dac[0][0], 15);
+}
+
+TEST(files_hold_16_four_bit_triplets)
+{
+    char *const directory = TestDir_Prepare("palette");
+    char *const path = TestDir_Join(directory, "TEST.RGB");
+    uint8_t bytes[49] = { 1, 2, 15 };
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
+    GFX_COLOR colors[16] = {};
+    TestDir_Write(path, bytes, 48);
+    CHECK(Result_Ignore(Palette_LoadFile(files, "TEST.RGB", colors)));
+    CHECK_EQ_INT(colors[0].red, 17);
+    CHECK_EQ_INT(colors[0].green, 34);
+    CHECK_EQ_INT(colors[0].blue, 255);
+    const GFX_COLOR saved = colors[0];
+    bytes[2] = 16;
+    TestDir_Write(path, bytes, 48);
+    CHECK(!Result_Ignore(Palette_LoadFile(files, "TEST.RGB", colors)));
+    CHECK(memcmp(&saved, &colors[0], sizeof(saved)) == 0);
+    TestDir_Write(path, bytes, 47);
+    CHECK(!Result_Ignore(Palette_LoadFile(files, "TEST.RGB", colors)));
+    TestDir_Write(path, bytes, 49);
+    CHECK(!Result_Ignore(Palette_LoadFile(files, "TEST.RGB", colors)));
+    Vfs_Destroy(files);
+    Mem_Free(path);
+    Mem_Free(directory);
 }

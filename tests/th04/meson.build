@@ -62,7 +62,7 @@ th04_tests = [
   {'name': 'audio', 'sources': ['sound.c'], 'fakes': ['audio_output']},
   {'name': 'audio_live', 'sources': th04_audio_live_sources},
   {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th04' / 'archives'}},
-  {'name': 'images', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'images'}},
+  {'name': 'images'},
 ]
 
 foreach t : th04_tests

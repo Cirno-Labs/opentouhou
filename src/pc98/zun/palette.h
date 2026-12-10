@@ -5,6 +5,7 @@
 
 #include "core/base/types.h"
 #include "core/gfx/types.h"
+#include "core/vfs.h"
 
 // How Palette_Show writes the colors: as they are, or as one gray level
 // per color, or its inverse, for the monochrome LCD of some machines.
@@ -52,6 +53,10 @@ void Palette_GetDefaultColors(uint8_t colors[16][3]);
 
 // Imports all eight channel bits and ignores alpha.
 void Palette_Import(const GFX_COLOR colors[16]);
+
+// Loads a palette file of exactly 16 four-bit RGB triplets, expanded to
+// eight bits. Leaves out unchanged on failure.
+RESULT Palette_LoadFile(VFS *files, const char *path, GFX_COLOR out[16]);
 
 // Shows the palette at tone clamped to 0..200.
 void Palette_Show(void);

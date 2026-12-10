@@ -17,7 +17,6 @@ th04_lib = static_library(
   'display/video.c',
   'display/fade.c',
   'assets/loaders/data.c',
-  'assets/loaders/pictures.c',
   'assets/loaders/sprite_assets.c',
   'assets/loaders/scripts.c',
   'assets/loaders/font_assets.c',

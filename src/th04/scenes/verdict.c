@@ -1,6 +1,5 @@
 #include "th04/scenes/verdict.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/assets/state.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"

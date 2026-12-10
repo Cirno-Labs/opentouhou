@@ -1,6 +1,4 @@
 #include "tests/test.h"
-#include "tests/test_dir.h"
-#include "th05/assets/loaders/pictures.h"
 #include "th05/assets/loaders/sprite_assets.h"
 
 #include "core/base/arena.h"
@@ -94,31 +92,4 @@ TEST(transition_mask_extents)
     }
     CHECK_EQ_INT(masks.bytes[0][0], 0x81);
     CHECK_EQ_INT(masks.bytes[15][127], 0x42);
-}
-
-TEST(palette_range)
-{
-    char *const directory = TestDir_Prepare("images");
-    char *const path = TestDir_Join(directory, "TEST.RGB");
-    uint8_t bytes[49] = { 1, 2, 15 };
-    VFS *const files = Vfs_Create(&g_HeapAllocator);
-    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
-    GFX_COLOR colors[16] = {};
-    TestDir_Write(path, bytes, 48);
-    CHECK(Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
-    CHECK_EQ_INT(colors[0].red, 17);
-    CHECK_EQ_INT(colors[0].green, 34);
-    CHECK_EQ_INT(colors[0].blue, 255);
-    const GFX_COLOR saved = colors[0];
-    bytes[2] = 16;
-    TestDir_Write(path, bytes, 48);
-    CHECK(!Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
-    CHECK(memcmp(&saved, &colors[0], sizeof(saved)) == 0);
-    TestDir_Write(path, bytes, 47);
-    CHECK(!Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
-    TestDir_Write(path, bytes, 49);
-    CHECK(!Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
-    Vfs_Destroy(files);
-    Mem_Free(path);
-    Mem_Free(directory);
 }
