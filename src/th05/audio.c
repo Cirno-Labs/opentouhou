@@ -9,6 +9,7 @@
 #include "core/base/assert.h"
 #include "core/base/log.h"
 #include "core/base/string.h"
+#include "core/base/utils.h"
 #include "pc98/pmd/output.h"
 
 #include <stdio.h>
@@ -136,6 +137,9 @@ static RESULT M_Init(VFS *const files, const bool live_output)
     context.prefix = DATA_GAME_PREFIX;
     Vfs_List(files, context.prefix, M_Visit, &context);
     MUST(context.result);
+    context.prefix = DATA_MUSIC_PREFIX;
+    Vfs_List(files, context.prefix, M_Visit, &context);
+    MUST(context.result);
     const RESOURCE *const effects = M_Find(DATA_OPENING_PREFIX "/miko.efc");
     FAIL_IF(effects == nullptr, "Missing TH05 resident effect bank");
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Driver.arena);
@@ -150,17 +154,19 @@ static RESULT M_Init(VFS *const files, const bool live_output)
     return OK;
 }
 
+static const char *M_ProgramPrefix(void)
+{
+    const bool main = m_Driver.program == PROGRAM_MAIN;
+    return main ? DATA_GAME_PREFIX : DATA_OPENING_PREFIX;
+}
+
 static void M_Path(
-    char path[18], const char *const base, const char *const extension)
+    char path[18], const char *const prefix, const char *const base,
+    const char *const extension)
 {
     ASSERT(m_Driver.process);
     ASSERT(base[0] != 0 && strlen(base) <= 8);
-    snprintf(
-        path, 18, "%s/%s.%s",
-        m_Driver.program == PROGRAM_MAIN //
-            ? DATA_GAME_PREFIX
-            : DATA_OPENING_PREFIX,
-        base, extension);
+    snprintf(path, 18, "%s/%s.%s", prefix, base, extension);
 }
 
 static RESULT M_LoadEffects(void)
@@ -169,7 +175,9 @@ static RESULT M_LoadEffects(void)
         return OK;
     }
     char path[18];
-    M_Path(path, "miko", m_Audio.effects == EFFECTS_BEEP ? "efs" : "efc");
+    const char *const extension =
+        m_Audio.effects == EFFECTS_BEEP ? "efs" : "efc";
+    M_Path(path, M_ProgramPrefix(), "miko", extension);
     const RESOURCE *const resource = M_Find(path);
     FAIL_IF(resource == nullptr, "Missing TH05 effects %s", path);
     if (m_Audio.effects == EFFECTS_FM) {
@@ -332,20 +340,18 @@ RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
     return FAIL("Unknown TH05 song %s", name);
 }
 
-void Audio_LoadSong(const MUSIC_ID song)
+static void M_LoadSong(const char *const prefix, const char *const base)
 {
-    ASSERT(song >= 0 && song < MUSIC_COUNT);
     if (m_Audio.music == MUSIC_OFF) {
         return;
     }
     Audio_StopSong();
     char path[18];
-    const char *const base = m_SongNames[song];
     const bool fm26 = m_Audio.music == MUSIC_FM26;
-    M_Path(path, base, fm26 ? "m" : "m2");
+    M_Path(path, prefix, base, fm26 ? "m" : "m2");
     const RESOURCE *resource = M_Find(path);
     if (resource == nullptr && !fm26) {
-        M_Path(path, base, "m");
+        M_Path(path, prefix, base, "m");
         resource = M_Find(path);
     }
     if (resource == nullptr) {
@@ -353,6 +359,17 @@ void Audio_LoadSong(const MUSIC_ID song)
         return;
     }
     Pmd_SetSong(m_Driver.pmd, resource->song);
+}
+
+void Audio_LoadSong(const MUSIC_ID song)
+{
+    ASSERT(song >= 0 && song < MUSIC_COUNT);
+    M_LoadSong(M_ProgramPrefix(), m_SongNames[song]);
+}
+
+void Audio_LoadMusicRoomSong(const char *const name)
+{
+    M_LoadSong(DATA_MUSIC_PREFIX, name);
 }
 
 void Audio_StartSong(void)
@@ -384,6 +401,22 @@ bool Audio_IsMusicOn(void)
 bool Audio_AreEffectsOn(void)
 {
     return m_Audio.effects != EFFECTS_OFF;
+}
+
+void Audio_GetPartNotes(uint8_t out[AUDIO_NOTE_PARTS])
+{
+    static const uint8_t parts[AUDIO_NOTE_PARTS] = { 0, 1, 2, 3, 4, 6, 7 };
+    for (size_t i = 0; i < AUDIO_NOTE_PARTS; i++) {
+        out[i] = 0xff;
+        if (m_Audio.music == MUSIC_OFF) {
+            continue;
+        }
+        const PMD_PART_NOTE note = Pmd_GetPartNote(m_Driver.pmd, parts[i]);
+        const uint8_t gate = MIN(note.gate, 4);
+        if (note.remaining > gate && note.remaining > 1) {
+            out[i] = note.note;
+        }
+    }
 }
 
 uint16_t Audio_GetSongMeasure(void)

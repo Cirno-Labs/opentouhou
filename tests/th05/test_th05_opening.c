@@ -10,6 +10,7 @@
 #include "th05/main_menu.h"
 #include "th05/scene.h"
 #include "th05/scenes/logo.h"
+#include "th05/scenes/music_room.h"
 #include "th05/scenes/opening.h"
 #include "th05/scenes/setup.h"
 #include "th05/scenes/title.h"
@@ -182,6 +183,19 @@ RESULT Audio_BeginProcess(
 void Audio_EndProcess(void)
 {
     m_AudioEnds++;
+}
+
+static bool m_MusicRoomProcess;
+
+void MusicRoom_BeginProcess(void)
+{
+    CHECK(!m_MusicRoomProcess);
+    m_MusicRoomProcess = true;
+}
+
+void MusicRoom_EndProcess(void)
+{
+    m_MusicRoomProcess = false;
 }
 
 void Audio_LoadSong(const MUSIC_ID song)

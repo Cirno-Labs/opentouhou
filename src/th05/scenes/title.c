@@ -174,8 +174,14 @@ static RESULT M_Menu(void)
         Scene_Notify(SCENE_EVENT_OPEN_SELECT);
         return OK;
     }
+    if (events.action == MAIN_MENU_MUSIC) {
+        m_Title.foreign = SCENE_MUSIC_ROOM;
+        m_Title.phase = TITLE_FOREIGN;
+        Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
+        return OK;
+    }
     if (events.action != MAIN_MENU_NONE) {
-        // Their screens have no scene yet, so they close at once.
+        // The score table has no scene yet, so it closes at once.
         MainMenu_Return(g_Input->actions);
         return M_Menu();
     }
