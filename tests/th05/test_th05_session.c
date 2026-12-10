@@ -177,6 +177,8 @@ TEST(endings_pick_their_route)
     CHECK_EQ_INT(g_Session->end_sequence, END_SEQUENCE_BAD);
     Session_PrepareEnding(true, false);
     CHECK_EQ_INT(g_Session->end_sequence, END_SEQUENCE_EXTRA);
+    Session_PrepareEnding(true, true);
+    CHECK_EQ_INT(g_Session->end_sequence, END_SEQUENCE_EXTRA);
 }
 
 TEST(a_new_run_clears_every_score)
