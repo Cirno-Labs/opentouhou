@@ -16,7 +16,8 @@
 
 // Expected values come from the reconstruction's midboss/lifecycle.cpp,
 // render_124.cpp, render3.cpp, stage1.cpp, stage2.cpp, stage3.cpp,
-// stage3_patterns.cpp and stage/setup.cpp.
+// stage3_patterns.cpp, stage5.cpp, stage5_patterns.cpp, render5.cpp and
+// stage/setup.cpp.
 
 typedef struct {
     uint16_t pattern;
@@ -487,5 +488,65 @@ TEST(stage_3_explodes_without_bonus_after_twelve_patterns)
     CHECK_EQ_INT(m_SparkCount, 48);
     CHECK_EQ_INT(m_Score, 0);
     CHECK_EQ_INT(m_Items[ITEM_LIFE], 0);
+    Midboss_End();
+}
+
+TEST(stage_5_charges_aimed_then_fires_blue_spreads_and_dashes_left)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_FIVE);
+    Midboss_Activate(4800);
+    M_Update(192);
+    const int16_t left = m_Homing.x;
+    M_Update(31);
+    CHECK_EQ_INT(m_Gathers, 31);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    CHECK_EQ_INT(m_Fires, 0);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK_EQ_INT(m_Draws[0].pattern, 215);
+    M_Update(1);
+    CHECK_EQ_INT(m_Fires, 1);
+    CHECK_EQ_INT(m_Fired[0].angle, 64);
+    CHECK_EQ_INT(m_Fired[0].pattern, 116);
+    CHECK_EQ_INT(m_Fired[0].spread, 13);
+    CHECK_EQ_INT(m_Fired[0].speed, 88);
+    M_Update(64);
+    CHECK_EQ_INT(m_Fires, 17);
+    M_Update(32);
+    CHECK_EQ_INT(m_Homing.x, left - 1024);
+    M_Update(32 + 4);
+    CHECK_EQ_INT(m_Fired[(m_Fires - 1) % 4].pattern, 68);
+    CHECK_EQ_INT(m_Fired[(m_Fires - 1) % 4].group, BULLET_RING);
+    Midboss_End();
+}
+
+TEST(stage_5_falls_with_bonus_and_life)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_FIVE);
+    Midboss_Activate(4800);
+    M_Update(192);
+    m_Damage = 155;
+    M_Update(10);
+    CHECK_EQ_INT(m_Score, 30 * 1280);
+    CHECK_EQ_INT(m_Items[ITEM_LIFE], 1);
+    CHECK_EQ_INT(m_Zap, 1);
+    Midboss_End();
+}
+
+TEST(stage_5_explodes_without_bonus_after_sixteen_patterns)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_FIVE);
+    Midboss_Activate(4800);
+    M_Update(192);
+    // Six blue spreads and five green rings of 96 frames, five aimed
+    // stacks of 64 and sixteen dashes of 32.
+    M_Update(1887);
+    CHECK_EQ_INT(m_SparkCount, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_SparkCount, 48);
+    CHECK_EQ_INT(m_Score, 0);
     Midboss_End();
 }
