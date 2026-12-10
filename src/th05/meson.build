@@ -22,6 +22,7 @@ th05_lib = static_library(
   'shot_pool/marisa.c',
   'shot_pool/mima.c',
   'shot_pool/yuuka.c',
+  'item_pool.c',
   'spark_pool.c',
   'effect_pool.c',
   'point_number_pool.c',
