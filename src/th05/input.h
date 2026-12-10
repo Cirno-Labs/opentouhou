@@ -5,6 +5,7 @@
 // focus.
 
 #include "core/input/schema.h"
+#include "pc98/vsync.h"
 
 typedef enum {
     GAME_KEY_UP = 0x0001,
@@ -52,6 +53,21 @@ typedef struct {
     bool focus;
 } INPUT_FRAME;
 
+// Steps input_wait_for_change(0): spins while a key is held, then senses
+// afresh after each VSync edge until one is pressed, never restarting
+// count1. The spin sees a host frame's keys only once that frame's VSync
+// came, and the previous frame's keys before.
+typedef struct {
+    // The spin is over: senses after each VSync edge.
+    bool pressing;
+    // A press was sensed from this host frame's keys.
+    bool frame_sensed;
+    VSYNC_WAIT edge;
+    VSYNC_WAIT frame_edge;
+    INPUT_SAMPLE frame_sample;
+    INPUT_SAMPLE previous_sample;
+} INPUT_KEY_WAIT;
+
 extern const INPUT_SCHEMA g_InputSchema;
 
 // Holds the latch as Input_Keep, Input_KeepSample and Input_Accumulate left
@@ -81,3 +97,21 @@ void Input_Accumulate(const INPUT_SAMPLE *sample);
 // BSS: pushed calls share the latch, and only a process replacement
 // clears it before startup.
 void Input_Clear(void);
+
+// Starts tracking host frames from the sample a scene begins with.
+void Input_BeginKeyFrames(INPUT_KEY_WAIT *wait, const INPUT_SAMPLE *sample);
+
+// Notes each new host frame's sample and keeps the one before it; call it
+// on every scene update.
+void Input_TrackKeyFrame(INPUT_KEY_WAIT *wait, const INPUT_SAMPLE *sample);
+
+// Starts a key wait at its spin, or, released, at the sense after the next
+// VSync edge.
+void Input_StartKeyWait(INPUT_KEY_WAIT *wait, bool released);
+
+// Runs the key wait up to its next VSync edge or spin turn; returns whether
+// a key was pressed, which g_Input then holds. With sensed_frame, the spin
+// also sees a frame's keys once a press was sensed from them, as the pause
+// menu's does.
+bool Input_StepKeyWait(
+    INPUT_KEY_WAIT *wait, const INPUT_SAMPLE *sample, bool sensed_frame);

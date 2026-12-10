@@ -1,5 +1,7 @@
 #include "th05/input.h"
 
+#include "th05/wait.h"
+
 #include <string.h>
 
 static INPUT_FRAME m_Latch;
@@ -88,4 +90,59 @@ void Input_Keep(const INPUT_FRAME *const frame)
 void Input_Clear(void)
 {
     memset(&m_Latch, 0, sizeof(m_Latch));
+}
+
+void Input_BeginKeyFrames(
+    INPUT_KEY_WAIT *const wait, const INPUT_SAMPLE *const sample)
+{
+    memset(wait, 0, sizeof(*wait));
+    wait->frame_sample = *sample;
+    wait->previous_sample = *sample;
+    Wait_BeginEdge(&wait->frame_edge);
+}
+
+void Input_TrackKeyFrame(
+    INPUT_KEY_WAIT *const wait, const INPUT_SAMPLE *const sample)
+{
+    if (sample->frame_microseconds == wait->frame_sample.frame_microseconds) {
+        return;
+    }
+    wait->previous_sample = wait->frame_sample;
+    wait->frame_sample = *sample;
+    wait->frame_sensed = false;
+    Wait_BeginEdge(&wait->frame_edge);
+}
+
+void Input_StartKeyWait(INPUT_KEY_WAIT *const wait, const bool released)
+{
+    wait->pressing = released;
+    if (released) {
+        Wait_BeginEdge(&wait->edge);
+    }
+}
+
+bool Input_StepKeyWait(
+    INPUT_KEY_WAIT *const wait, const INPUT_SAMPLE *const sample,
+    const bool sensed_frame)
+{
+    if (wait->pressing) {
+        if (!Wait_EdgeReady(&wait->edge)) {
+            return false;
+        }
+        Input_KeepSample(sample);
+        wait->frame_sensed = true;
+        if (m_Latch.actions != 0) {
+            return true;
+        }
+    } else {
+        const bool sensed = sensed_frame && wait->frame_sensed;
+        const bool synced = sensed || Wait_EdgeReady(&wait->frame_edge);
+        Input_KeepSample(synced ? sample : &wait->previous_sample);
+        if (m_Latch.actions != 0) {
+            return false;
+        }
+        wait->pressing = true;
+    }
+    Wait_BeginEdge(&wait->edge);
+    return false;
 }
