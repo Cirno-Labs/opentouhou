@@ -1,24 +1,77 @@
 #include "th05/scenes/opening.h"
 
+#include "th05/assets/state.h"
 #include "th05/audio.h"
+#include "th05/display/text.h"
 #include "th05/high_scores.h"
+#include "th05/input.h"
 #include "th05/session.h"
+#include "th05/wait.h"
 
-// Begins OP's high score and sound processes, the latter with the
-// session's modes.
+#include "core/base/assert.h"
+
+#include <string.h>
+
+static struct {
+    bool begun;
+    bool audio_started;
+    bool failed;
+} m_Opening;
+
+static RESULT M_StartSound(void)
+{
+    MUST(Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options));
+    m_Opening.audio_started = true;
+    if (!g_Session->logo_shown) {
+        Scene_Notify(SCENE_EVENT_OPEN_LOGO);
+    } else {
+        Scene_Notify(SCENE_EVENT_OPEN_TITLE);
+    }
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
+    Input_Clear();
+    ASSERT(!m_Opening.begun);
+    const OPENING_ASSETS *const assets = &g_Assets->opening;
+    memset(&m_Opening, 0, sizeof(m_Opening));
+    m_Opening.begun = true;
     HighScores_BeginProcess(PROGRAM_OPENING);
-    return Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options);
+    Text_Clear(TEXT_WHITE);
+    Text_SetFont(assets->font, nullptr);
+    if (!g_Session->options.setup_complete) {
+        Scene_Notify(SCENE_EVENT_OPEN_SETUP);
+        return OK;
+    }
+    const RESULT result = M_StartSound();
+    m_Opening.failed = !IS_OK(result);
+    return result;
 }
 
 static void M_Update(void)
 {
+    if (!m_Opening.failed && !m_Opening.audio_started) {
+        m_Opening.failed = !Result_Log(M_StartSound(), LOG_LEVEL_ERROR);
+    } else if (!m_Opening.failed) {
+        Scene_Notify(SCENE_EVENT_OPEN_TITLE);
+    }
+    if (m_Opening.failed) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+    }
 }
 
 static void M_End(const SCENE next)
 {
-    HighScores_EndProcess();
+    if (m_Opening.begun) {
+        Text_SetFont(nullptr, nullptr);
+        if (m_Opening.audio_started) {
+            Audio_EndProcess();
+        }
+        HighScores_EndProcess();
+        memset(&m_Opening, 0, sizeof(m_Opening));
+    }
+    Wait_EndProgram();
 }
 
 const SCENE_STRATEGY g_SceneOpening = {
