@@ -43,7 +43,7 @@ RESULT Bfnt_DecodeGaiji(const BFNT *bank, uint16_t out[256][16]);
 // Loads four-bit BFNT images into five top-down planes, alpha first.
 // Converts the selected local image range into tiny packets when at most
 // four nonzero colors occur. Retains raw bytes on conversion failure and
-// trailing bytes on success. A nonempty range requires 16 or 32 square
+// trailing bytes on success. A nonempty range requires 8, 16 or 32 square
 // images. Retains the optional raw palette without importing it. Leaves
 // out empty on load failure.
 RESULT Bfnt_LoadPatterns(

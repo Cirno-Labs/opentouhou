@@ -9,6 +9,7 @@
 #include "th05/input.h"
 #include "th05/scenes/all_cast.h"
 #include "th05/scenes/cutscene.h"
+#include "th05/scenes/staff_roll.h"
 #include "th05/scenes/verdict.h"
 #include "th05/session.h"
 #include "th05/wait.h"
@@ -156,10 +157,10 @@ static void M_Frame(const INPUT_SAMPLE *const sample, const bool begin)
     }
 }
 
-static bool M_Entered(void)
+static bool M_Rolled(void)
 {
     return fake_Scene.notifies == 1
-        && fake_Scene.event == SCENE_EVENT_ENTER_SCORE;
+        && fake_Scene.event == SCENE_EVENT_OPEN_STAFF_ROLL;
 }
 
 static uint8_t M_Pixel(const uint8_t page, const int16_t x, const int16_t y)
@@ -197,7 +198,7 @@ TEST(cutscene_flips_the_box_and_waits_for_a_key)
     CHECK_EQ_INT(M_Pixel(0, 576, 320), 15);
     const INPUT_SAMPLE ok = { .ok = true };
     M_Frame(&ok, false);
-    CHECK(M_Entered());
+    CHECK(M_Rolled());
     CHECK_EQ_INT(M_Pixel(0, 576, 320), 0);
     CHECK_EQ_INT(M_Pixel(1, 80, 320), 0);
     M_Free();
@@ -212,7 +213,7 @@ TEST(cutscene_cancel_skips_the_waits)
     for (unsigned frame = 0; frame < 4 && fake_Scene.notifies == 0; frame++) {
         M_Frame(&cancel, false);
     }
-    CHECK(M_Entered());
+    CHECK(M_Rolled());
     CHECK_EQ_INT(m_Effect, 7);
     M_Free();
 }
@@ -237,7 +238,7 @@ TEST(cutscene_puts_picture_quarters_on_both_pages)
     M_Frame(&idle, true);
     CHECK_EQ_INT(M_Pixel(1, 160, 64), 0);
     M_Frame(&idle, false);
-    CHECK(M_Entered());
+    CHECK(M_Rolled());
     for (uint8_t page = 0; page < 2; page++) {
         CHECK_EQ_INT(M_Pixel(page, 160, 64), 9);
         CHECK_EQ_INT(M_Pixel(page, 479, 263), 4);
@@ -345,5 +346,80 @@ TEST(verdict_returns_to_op_after_the_score_route)
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
     CHECK_EQ_INT(g_Session->statistics.stage_frames, 1000);
+    M_Free();
+}
+
+// The zero of the first two stage scores, in the staff roll's color 13.
+static bool M_ShowsStageScores(const uint8_t page)
+{
+    return M_Pixel(page, 288, 80) == 13 && M_Pixel(page, 288, 112) == 13;
+}
+
+TEST(staff_roll_scrolls_to_the_stage_scores_and_enters_the_score)
+{
+    M_Init("\\$");
+    fake_Assets.opening.gaiji[0xa0].rows[0] = 0x8000;
+    VERDICT_DATA data = {};
+    fake_Assets.verdict.data = &data;
+    SPRITE_PIXEL *const pixels = Mem_AllocZ(32 * 32 * sizeof(SPRITE_PIXEL));
+    for (size_t i = 0; i < 32 * 32; i++) {
+        pixels[i].color = 7;
+    }
+    STAFF_ROLL_ASSETS *const assets = &fake_Assets.staff_roll;
+    for (size_t i = 0; i < STAFF_ROLL_PICTURES; i++) {
+        assets->pictures[i] = (SPRITE_BANK) {
+            .width = 32,
+            .height = 32,
+            .count = 1,
+            .layout = CDG_COLORS,
+            .pixels = pixels,
+        };
+    }
+    uint8_t *const cels = Mem_AllocZ(8 * 40);
+    for (size_t i = 0; i < 8; i++) {
+        cels[i * 40] = 0x80;
+        cels[i * 40 + 1] = 2;
+        cels[i * 40 + 2] = 0x80;
+    }
+    uint8_t *const orb = Mem_AllocZ(4 * 32 * 32);
+    assets->particles = (BFNT_PATTERN_BANK) {
+        .width = 8,
+        .height = 8,
+        .count = 8,
+        .bytes = cels,
+    };
+    assets->orb = (BFNT) {
+        .width = 32,
+        .height = 32,
+        .count = 4,
+        .bits_per_pixel = 4,
+        .pixels = orb,
+    };
+    fake_Scene = (FAKE_SCENE) {};
+    const INPUT_SAMPLE ok = { .ok = true };
+    Input_Store(&ok);
+    CHECK(Result_Ignore(g_SceneStaffRoll.begin(SCENE_CUTSCENE)));
+    unsigned frames = 0;
+    while (fake_Scene.notifies == 0 && frames < 20000) {
+        Wait_VSync();
+        g_SceneStaffRoll.update();
+        frames++;
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_ENTER_SCORE);
+    CHECK(frames > 5000);
+    CHECK_EQ_INT(g_Session->statistics.stage_frames, 46000);
+    // The last scroll step reached one page; the other is a step behind.
+    CHECK(M_ShowsStageScores(0) || M_ShowsStageScores(1));
+    for (uint8_t page = 0; page < 2; page++) {
+        CHECK_EQ_INT(M_Pixel(page, 0, 0), 1);
+        CHECK_EQ_INT(M_Pixel(page, 176, 368), 7);
+    }
+    g_SceneStaffRoll.end(SCENE_NAME_ENTRY);
+    memset(assets, 0, sizeof(*assets));
+    fake_Assets.verdict.data = nullptr;
+    Mem_Free(orb);
+    Mem_Free(cels);
+    Mem_Free(pixels);
     M_Free();
 }

@@ -13,6 +13,7 @@
 #include "th05/scenes/pause.h"
 #include "th05/scenes/select.h"
 #include "th05/scenes/setup.h"
+#include "th05/scenes/staff_roll.h"
 #include "th05/scenes/title.h"
 #include "th05/scenes/verdict.h"
 
@@ -32,6 +33,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_CUTSCENE] = &g_SceneCutscene,
     [SCENE_VERDICT] = &g_SceneVerdict,
     [SCENE_ALL_CAST] = &g_SceneAllCast,
+    [SCENE_STAFF_ROLL] = &g_SceneStaffRoll,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -67,11 +69,13 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_CUTSCENE, .switch_to = SCENE_CUTSCENE },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_CUTSCENE] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY },
+        { .on = SCENE_EVENT_OPEN_STAFF_ROLL, .switch_to = SCENE_STAFF_ROLL },
         { .on = SCENE_EVENT_OPEN_ALL_CAST, .switch_to = SCENE_ALL_CAST },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_ALL_CAST] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_VERDICT, .switch_to = SCENE_VERDICT }),
+    [SCENE_STAFF_ROLL] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY }),
     [SCENE_VERDICT] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING }),

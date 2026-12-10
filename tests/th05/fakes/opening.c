@@ -89,6 +89,14 @@ RESULT AllCastAssets_Load(
     return OK;
 }
 
+RESULT StaffRollAssets_Load(
+    VFS *const files, const ALLOCATOR *const allocator,
+    STAFF_ROLL_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
 RESULT VerdictAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, VERDICT_ASSETS *const out)

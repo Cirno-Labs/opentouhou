@@ -10,6 +10,7 @@
 #include "th05/assets/loaders/opening.h"
 #include "th05/assets/loaders/pause.h"
 #include "th05/assets/loaders/select.h"
+#include "th05/assets/loaders/staff_roll.h"
 #include "th05/assets/loaders/verdict.h"
 
 typedef struct {
@@ -25,6 +26,7 @@ typedef struct {
     CUTSCENE_ASSETS cutscene;
     ALL_CAST_ASSETS all_cast;
     VERDICT_ASSETS verdict;
+    STAFF_ROLL_ASSETS staff_roll;
 } PROGRAM_ASSETS;
 
 // The assets every scene reads, loaded once at program init.

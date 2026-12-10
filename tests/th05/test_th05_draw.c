@@ -263,6 +263,51 @@ TEST(stage_circle_fills_clip_to_the_playfield)
     Video_Shutdown();
 }
 
+TEST(windowed_patterns_keep_color_zero_and_clip_to_the_window)
+{
+    Video_Init(&g_HeapAllocator);
+    uint8_t pixels[2 * 32 * 32] = {};
+    for (size_t i = 32 * 32; i < sizeof(pixels); i++) {
+        pixels[i] = (uint8_t)((i * 7 + i / 32) % 16);
+    }
+    const BFNT bank = {
+        .width = 32,
+        .height = 32,
+        .count = 2,
+        .bits_per_pixel = 4,
+        .pixels = pixels,
+    };
+    const CLIP screen = { 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1 };
+    const CLIP window = { 101, 50, 140, 80 };
+    const int16_t origins[][2] = {
+        { 90, 40 }, { 115, 60 }, { 125, 70 }, { 69, 18 }, { 141, 81 },
+    };
+    for (size_t i = 0; i < sizeof(origins) / sizeof(*origins); i++) {
+        const int16_t left = origins[i][0];
+        const int16_t top = origins[i][1];
+        Draw_BoxFill(&screen, 60, 10, 180, 120, 9);
+        Draw_WindowedPattern(&window, &bank, 1, left, top);
+        for (int32_t y = 10; y <= 120; y++) {
+            for (int32_t x = 60; x <= 180; x++) {
+                uint8_t expected = 9;
+                const int32_t u = x - left;
+                const int32_t v = y - top;
+                if (x >= window.left && x <= window.right && y >= window.top
+                    && y <= window.bottom && u >= 0 && u < 32 && v >= 0
+                    && v < 32 && pixels[32 * 32 + v * 32 + u] != 0) {
+                    expected = pixels[32 * 32 + v * 32 + u];
+                }
+                if (M_Pixel((size_t)x, (size_t)y) != expected) {
+                    TEST_FAIL("Pixel %d,%d of origin %zu", x, y, i);
+                    Video_Shutdown();
+                    return;
+                }
+            }
+        }
+    }
+    Video_Shutdown();
+}
+
 TEST(packed_erase_clears_only_the_given_planes_under_the_source)
 {
     Video_Init(&g_HeapAllocator);
@@ -368,4 +413,31 @@ TEST(packed_tiny_color_is_the_last_packet_color_the_grcg_keeps)
     };
     CHECK_EQ_INT(Draw_PackedTinyColor(&bank, 0, 16, 9), 5);
     CHECK_EQ_INT(Draw_PackedTinyColor(&bank, 1, 16, 9), 9);
+}
+
+TEST(packed_tiny_eight_draws_a_byte_per_row_and_never_rolls)
+{
+    Video_Init(&g_HeapAllocator);
+    uint8_t bytes[40] = {};
+    bytes[0] = 0x80;
+    bytes[1] = 0x15;
+    bytes[2] = 0x81;
+    bytes[9] = 0x80;
+    const BFNT_PATTERN_BANK bank = {
+        .width = 8,
+        .height = 8,
+        .count = 1,
+        .bytes = bytes,
+    };
+    Video_Clear();
+    Draw_PackedTinyPattern(&bank, 0, 67, 396, 8);
+    CHECK_EQ_INT(M_Pixel(66, 396), 0);
+    CHECK_EQ_INT(M_Pixel(67, 396), 5);
+    CHECK_EQ_INT(M_Pixel(74, 396), 5);
+    CHECK_EQ_INT(M_Pixel(68, 396), 0);
+    CHECK_EQ_INT(M_Pixel(67, 3), 0);
+    CHECK_EQ_INT(
+        g_Video->pages[0][VIDEO_VISIBLE_SIZE + 3 * VIDEO_WIDTH + 67], 5);
+    CHECK_EQ_INT(Draw_PackedTinyColor(&bank, 0, 8, 9), 5);
+    Video_Shutdown();
 }
