@@ -13,6 +13,14 @@ RESULT OpeningAssets_Load(
     return OK;
 }
 
+RESULT SelectAssets_Load(
+    VFS *const files, const ALLOCATOR *const allocator,
+    SELECT_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     return OK;

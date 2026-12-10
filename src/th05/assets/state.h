@@ -1,10 +1,12 @@
 #pragma once
 
 #include "th05/assets/loaders/opening.h"
+#include "th05/assets/loaders/select.h"
 
 typedef struct {
     TEXT_FONT font;
     OPENING_ASSETS opening;
+    SELECT_ASSETS selection;
 } PROGRAM_ASSETS;
 
 // The assets every scene reads, loaded once at program init.

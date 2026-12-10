@@ -24,6 +24,7 @@ th05_lib = static_library(
   'assets/loaders/saves.c',
   'assets/loaders/scripts.c',
   'assets/loaders/sprite_assets.c',
+  'assets/loaders/select.c',
   'assets/loaders/setup.c',
   'assets/loaders/title.c',
   implicit_include_directories: false,
