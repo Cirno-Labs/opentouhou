@@ -220,3 +220,40 @@ TEST(point_digits_roll_past_row_399_and_skip_unknown_glyphs)
     }
     Video_Shutdown();
 }
+
+TEST(stage_polygons_clip_with_word_intersections_and_fill_both_ends)
+{
+    Video_Init(&g_HeapAllocator);
+    MATH16_VECTOR points[8] = { { 100, 0 }, { 120, 40 }, { 80, 40 } };
+    CHECK(Draw_StagePolygon(points, 3, 6));
+    CHECK_EQ_INT(points[0].x, 108);
+    CHECK_EQ_INT(points[0].y, 16);
+    CHECK_EQ_INT(points[3].x, 92);
+    CHECK_EQ_INT(points[3].y, 16);
+    CHECK_EQ_INT(M_Pixel(100, 15), 0);
+    CHECK_EQ_INT(M_Pixel(91, 16), 0);
+    CHECK_EQ_INT(M_Pixel(92, 16), 6);
+    CHECK_EQ_INT(M_Pixel(108, 16), 6);
+    CHECK_EQ_INT(M_Pixel(109, 16), 0);
+    CHECK_EQ_INT(M_Pixel(79, 40), 0);
+    CHECK_EQ_INT(M_Pixel(80, 40), 6);
+    CHECK_EQ_INT(M_Pixel(120, 40), 6);
+    CHECK_EQ_INT(M_Pixel(121, 40), 0);
+    CHECK_EQ_INT(M_Pixel(100, 41), 0);
+    MATH16_VECTOR outside[8] = { { 0, 100 }, { 31, 100 }, { 31, 200 } };
+    CHECK(!Draw_StagePolygon(outside, 3, 6));
+    CHECK_EQ_INT(M_Pixel(31, 100), 0);
+    Video_Shutdown();
+}
+
+TEST(stage_circle_fills_clip_to_the_playfield)
+{
+    Video_Init(&g_HeapAllocator);
+    Draw_CircleFill((MATH16_VECTOR) { 40, 20 }, 10, 5);
+    CHECK_EQ_INT(M_Pixel(40, 30), 5);
+    CHECK_EQ_INT(M_Pixel(32, 20), 5);
+    CHECK_EQ_INT(M_Pixel(31, 20), 0);
+    CHECK_EQ_INT(M_Pixel(40, 16), 5);
+    CHECK_EQ_INT(M_Pixel(40, 15), 0);
+    Video_Shutdown();
+}

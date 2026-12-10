@@ -5,11 +5,26 @@
 #include "core/base/assert.h"
 #include "core/base/utils.h"
 
+#include <stdlib.h>
+#include <string.h>
+
 #define M_PLAYFIELD_BYTE 4
 #define M_PLAYFIELD_BYTES 48
 #define M_BAND_ROWS 48
 #define M_BAND_BYTES 22
 #define M_BAND_RIGHT_BYTE 30
+#define M_POLYGON_BUFFER 8
+#define M_LEFT_OUT 1
+#define M_RIGHT_OUT 2
+#define M_TOP_OUT 4
+#define M_BOTTOM_OUT 8
+
+typedef struct {
+    uint8_t end;
+    int8_t direction;
+    int64_t x;
+    int64_t step;
+} POLYGON_EDGE;
 
 // The dissolve masks of the title's fade-in, four rows each.
 static const uint16_t m_PictureMasks[4][4] = {
@@ -18,13 +33,6 @@ static const uint16_t m_PictureMasks[4][4] = {
     { 0xaaaa, 0x5555, 0xaaaa, 0x5555 },
     { 0xeeee, 0x7777, 0xbbbb, 0xdddd },
 };
-
-typedef struct {
-    uint8_t end;
-    int8_t direction;
-    int64_t x;
-    int64_t step;
-} POLYGON_EDGE;
 
 // The point number glyphs: ten digits, then "×" and "2".
 static const uint8_t m_PointDigits[12][8] = {
@@ -97,6 +105,229 @@ static void M_CircleFour(
         M_Dot(
             clip, Math16_Wrap(cx + x), Math16_Wrap(bottom + clip->top), color);
     }
+}
+
+static const CLIP m_Stage = { 32, 16, 415, 383 };
+
+static uint8_t M_Outcode(const MATH16_VECTOR p, const CLIP *const clip)
+{
+    const uint8_t horizontal = p.x < clip->left //
+        ? M_LEFT_OUT
+        : p.x > clip->right //
+            ? M_RIGHT_OUT
+            : 0;
+    const uint8_t vertical = p.y < clip->top //
+        ? M_TOP_OUT
+        : p.y > clip->bottom //
+            ? M_BOTTOM_OUT
+            : 0;
+    return horizontal | vertical;
+}
+
+static void M_Cut(
+    MATH16_VECTOR *const p, const MATH16_VECTOR other, const CLIP *const clip)
+{
+    const uint8_t code = M_Outcode(*p, clip);
+    if (code == 0) {
+        return;
+    }
+    if ((code & (M_LEFT_OUT | M_RIGHT_OUT)) != 0) {
+        const int32_t x = (code & M_LEFT_OUT) != 0 ? clip->left : clip->right;
+        const int32_t dx = (int32_t)p->x - other.x;
+        if (dx == 0) {
+            return;
+        }
+        const int32_t y =
+            other.y + (int64_t)(x - other.x) * (p->y - other.y) / dx;
+        *p = (MATH16_VECTOR) { Math16_Wrap(x), Math16_Wrap(y) };
+        if (y >= clip->top && y <= clip->bottom) {
+            return;
+        }
+    }
+    const int32_t y = p->y < clip->top ? clip->top : clip->bottom;
+    const int32_t dy = (int32_t)p->y - other.y;
+    if (dy != 0) {
+        const int32_t x =
+            other.x + (int64_t)(y - other.y) * (p->x - other.x) / dy;
+        *p = (MATH16_VECTOR) { Math16_Wrap(x), Math16_Wrap(y) };
+    }
+}
+
+static void M_StagePoint(const MATH16_VECTOR point, const uint8_t color)
+{
+    if (point.x >= 32 && point.x <= 415 && point.y >= 16 && point.y <= 383) {
+        Draw_Pixel(point.x, point.y, color);
+    }
+}
+
+static void M_StageSpan(
+    const int16_t left, const int16_t right, const int16_t y,
+    const uint8_t color)
+{
+    if ((uint16_t)(y - 16) > 367) {
+        return;
+    }
+    int16_t lower = Math16_Wrap(left - 32);
+    int16_t upper = Math16_Wrap(right - 32);
+    if (lower < 0 && upper < 0) {
+        return;
+    }
+    if (lower > upper) {
+        const int16_t saved = lower;
+        lower = upper;
+        upper = saved;
+    }
+    lower = MAX(0, lower);
+    upper = MIN(383, upper);
+    if (Math16_Wrap(upper - lower) < 0) {
+        return;
+    }
+    for (int32_t x = lower; x <= upper; x++) {
+        Draw_Pixel(x + 32, y, color);
+    }
+}
+
+// Where the edge through a point, moving by along and across towards the
+// previous point, crosses the clip line at edge: a signed 32-bit product
+// truncated by the 16-bit step, as IMUL and IDIV do.
+static int16_t M_Cross(
+    const int16_t edge, const int16_t from, const int16_t along,
+    const int16_t across, const int16_t base)
+{
+    const int32_t product = (int32_t)Math16_Wrap(edge - from) * across;
+    return Math16_Wrap(product / along + base);
+}
+
+static uint8_t M_ClipEdgesY(MATH16_VECTOR *const points, const uint8_t count)
+{
+    uint8_t out = M_POLYGON_BUFFER;
+    MATH16_VECTOR previous = points[0];
+    uint8_t last = M_Outcode((MATH16_VECTOR) { 32, previous.y }, &m_Stage);
+    for (int16_t i = (int16_t)(count - 1); i >= 0; i--) {
+        const MATH16_VECTOR point = points[i];
+        if (point.x == previous.x && point.y == previous.y) {
+            continue;
+        }
+        const int16_t dx = Math16_Wrap(previous.x - point.x);
+        const int16_t dy = Math16_Wrap(previous.y - point.y);
+        const uint8_t code =
+            M_Outcode((MATH16_VECTOR) { 32, point.y }, &m_Stage);
+        if (code != last && last != 0) {
+            const int16_t edge =
+                last == M_TOP_OUT ? m_Stage.top : m_Stage.bottom;
+            if (edge != point.y) {
+                const int16_t x = M_Cross(edge, point.y, dy, dx, point.x);
+                points[--out] = (MATH16_VECTOR) { x, edge };
+            }
+        }
+        if (code != last && code != 0) {
+            const int16_t edge =
+                code == M_TOP_OUT ? m_Stage.top : m_Stage.bottom;
+            if (Math16_Wrap(dy + point.y) != edge) {
+                const int16_t x = M_Cross(edge, point.y, dy, dx, point.x);
+                points[--out] = (MATH16_VECTOR) { x, edge };
+            }
+        }
+        if (code == 0) {
+            points[--out] = point;
+        }
+        last = code;
+        previous = point;
+    }
+    return out;
+}
+
+static uint8_t M_ClipEdgesX(MATH16_VECTOR *const points, uint8_t read)
+{
+    MATH16_VECTOR previous = points[M_POLYGON_BUFFER - 1];
+    uint8_t last = M_Outcode((MATH16_VECTOR) { previous.x, 16 }, &m_Stage);
+    uint8_t count = 0;
+    while (read < M_POLYGON_BUFFER) {
+        const MATH16_VECTOR point = points[read++];
+        const int16_t dx = Math16_Wrap(previous.x - point.x);
+        const int16_t dy = Math16_Wrap(previous.y - point.y);
+        const uint8_t code =
+            M_Outcode((MATH16_VECTOR) { point.x, 16 }, &m_Stage);
+        if (code != last && last != 0) {
+            const int16_t edge =
+                last == M_LEFT_OUT ? m_Stage.left : m_Stage.right;
+            if (edge != point.x) {
+                const int16_t y = M_Cross(edge, point.x, dx, dy, point.y);
+                points[count++] = (MATH16_VECTOR) { edge, y };
+            }
+        }
+        if (code != last && code != 0) {
+            const int16_t edge =
+                code == M_LEFT_OUT ? m_Stage.left : m_Stage.right;
+            if (Math16_Wrap(dx + point.x) != edge) {
+                const int16_t y = M_Cross(edge, point.x, dx, dy, point.y);
+                points[count++] = (MATH16_VECTOR) { edge, y };
+            }
+        }
+        if (code == 0) {
+            points[count++] = point;
+        }
+        last = code;
+        previous = point;
+    }
+    return count;
+}
+
+// Clips in place as master.lib's polygon clip does with one buffer for its
+// source and destination: the vertical pass writes down from the buffer's
+// end, the horizontal pass reads that and writes up from its start.
+static uint8_t M_ClipPolygon(MATH16_VECTOR *const points, const uint8_t count)
+{
+    int16_t left = points[count - 1].x;
+    int16_t right = left;
+    int16_t top = points[count - 1].y;
+    int16_t bottom = top;
+    for (uint8_t i = 0; i + 1 < count; i++) {
+        left = MIN(left, points[i].x);
+        right = MAX(right, points[i].x);
+        top = MIN(top, points[i].y);
+        bottom = MAX(bottom, points[i].y);
+    }
+    if (m_Stage.left > right || left > m_Stage.right || m_Stage.bottom < top
+        || m_Stage.top > bottom) {
+        return 0;
+    }
+    if (left >= m_Stage.left && right <= m_Stage.right && top >= m_Stage.top
+        && bottom <= m_Stage.bottom) {
+        return count;
+    }
+    const uint8_t first = M_ClipEdgesY(points, count);
+    return first < M_POLYGON_BUFFER ? M_ClipEdgesX(points, first) : 0;
+}
+
+static uint8_t M_PolygonNext(
+    const uint8_t start, const int8_t direction, const uint8_t count)
+{
+    return (uint8_t)((start + direction + count) % count);
+}
+
+static void M_PolygonEdge(
+    POLYGON_EDGE *const edge, const MATH16_VECTOR *const points,
+    const uint8_t count, uint8_t start, const bool clip)
+{
+    uint8_t end = M_PolygonNext(start, edge->direction, count);
+    if (clip) {
+        while (points[end].y < 0) {
+            start = end;
+            end = M_PolygonNext(end, edge->direction, count);
+        }
+    }
+    int32_t x = points[start].x;
+    int32_t y = points[start].y;
+    if (clip && y < 0) {
+        x += (int64_t)(points[end].x - x) * -y / (points[end].y - y);
+        y = 0;
+    }
+    const int32_t height = points[end].y - y;
+    edge->end = end;
+    edge->x = (int64_t)x * 65536 + 32768;
+    edge->step = (int64_t)Math16_Wrap(points[end].x - x) * 65536
+        / (height == 0 ? 1 : height);
 }
 
 static void M_ColorByte(
@@ -453,36 +684,6 @@ static void M_CdgPass(
     } while ((destination & 0x8000) == 0);
 }
 
-static uint8_t M_PolygonNext(
-    const uint8_t start, const int8_t direction, const uint8_t count)
-{
-    return (uint8_t)((start + direction + count) % count);
-}
-
-static void M_PolygonEdge(
-    POLYGON_EDGE *const edge, const MATH16_VECTOR *const points,
-    const uint8_t count, uint8_t start, const bool clip)
-{
-    uint8_t end = M_PolygonNext(start, edge->direction, count);
-    if (clip) {
-        while (points[end].y < 0) {
-            start = end;
-            end = M_PolygonNext(end, edge->direction, count);
-        }
-    }
-    int32_t x = points[start].x;
-    int32_t y = points[start].y;
-    if (clip && y < 0) {
-        x += (int64_t)(points[end].x - x) * -y / (points[end].y - y);
-        y = 0;
-    }
-    const int32_t height = points[end].y - y;
-    edge->end = end;
-    edge->x = (int64_t)x * 65536 + 32768;
-    edge->step = (int64_t)Math16_Wrap(points[end].x - x) * 65536
-        / (height == 0 ? 1 : height);
-}
-
 void Draw_CurveBullet(
     const uint8_t bytes[128], const int16_t left, const int16_t top,
     const uint8_t color)
@@ -835,6 +1036,158 @@ void Draw_Circle(
         }
         y = Math16_Wrap(y + 1);
     } while (x >= y);
+}
+
+void Draw_Line(
+    const CLIP *const clip, MATH16_VECTOR from, MATH16_VECTOR to,
+    const uint8_t color)
+{
+    if ((M_Outcode(from, clip) & M_Outcode(to, clip)) != 0) {
+        return;
+    }
+    M_Cut(&from, to, clip);
+    if ((M_Outcode(from, clip) | M_Outcode(to, clip)) != 0) {
+        const MATH16_VECTOR saved = from;
+        from = to;
+        to = saved;
+        M_Cut(&from, to, clip);
+        if ((M_Outcode(from, clip) | M_Outcode(to, clip)) != 0) {
+            return;
+        }
+    }
+    if (from.x > to.x) {
+        const MATH16_VECTOR saved = from;
+        from = to;
+        to = saved;
+    }
+    const int32_t dx = (int32_t)to.x - from.x;
+    const int32_t dy = abs((int32_t)to.y - from.y);
+    const int32_t direction = to.y < from.y ? -1 : 1;
+    const uint32_t denominator = MAX(dx, dy);
+    if (denominator == 0) {
+        M_Dot(clip, from.x, from.y, color);
+        return;
+    }
+    const uint32_t delta = (uint32_t)MIN(dx, dy) * 65536u / denominator;
+    uint32_t phase = 32768;
+    int32_t x = from.x;
+    int32_t y = from.y;
+    for (uint32_t i = 0; i <= denominator; i++) {
+        M_Dot(clip, x, y, color);
+        phase += delta;
+        const int32_t carry = phase >> 16;
+        phase &= 65535;
+        if (dx > dy) {
+            x++;
+            y += direction * carry;
+        } else if (dx < dy) {
+            x += carry;
+            y += direction;
+        } else {
+            x++;
+            y += direction;
+        }
+    }
+}
+
+void Draw_CircleFill(
+    const MATH16_VECTOR center, const uint16_t radius, const uint8_t color)
+{
+    if (radius == 0) {
+        M_StagePoint(center, color);
+        return;
+    }
+    uint16_t x = radius;
+    uint16_t y = 0;
+    int16_t error = Math16_Wrap(radius);
+    do {
+        M_StageSpan(
+            Math16_Wrap(center.x - x), Math16_Wrap(center.x + x),
+            Math16_Wrap(center.y - y), color);
+        M_StageSpan(
+            Math16_Wrap(center.x - x), Math16_Wrap(center.x + x),
+            Math16_Wrap(center.y + y), color);
+        error = Math16_Wrap(error - ((int32_t)y * 2 + 1));
+        if (error < 0) {
+            M_StageSpan(
+                Math16_Wrap(center.x - y), Math16_Wrap(center.x + y),
+                Math16_Wrap(center.y - x), color);
+            M_StageSpan(
+                Math16_Wrap(center.x - y), Math16_Wrap(center.x + y),
+                Math16_Wrap(center.y + x), color);
+            x = (uint16_t)(x - 1);
+            error = Math16_Wrap(error + (int32_t)x * 2);
+        }
+        y = (uint16_t)(y + 1);
+    } while (x >= y);
+}
+
+bool Draw_StagePolygon(
+    MATH16_VECTOR points[M_POLYGON_BUFFER], const uint8_t count,
+    const uint8_t color)
+{
+    ASSERT(count >= 1 && count <= 4);
+    const uint8_t clipped = M_ClipPolygon(points, count);
+    if (clipped == 0) {
+        return false;
+    }
+    if (clipped <= 2) {
+        Draw_Line(&m_Stage, points[clipped - 1], points[0], color);
+        return true;
+    }
+    MATH16_VECTOR closed[M_POLYGON_BUFFER + 1];
+    memcpy(closed, points, clipped * sizeof(closed[0]));
+    closed[clipped] = closed[0];
+    int16_t top = closed[0].y;
+    int16_t bottom = top;
+    uint8_t first = 0;
+    uint8_t last = 0;
+    for (uint8_t i = 1; i < clipped; i++) {
+        if (closed[i].y < top) {
+            top = closed[i].y;
+            first = last = i;
+        } else if (closed[i].y == top) {
+            last = i;
+        }
+        bottom = MAX(bottom, closed[i].y);
+    }
+    if (first == 0 && last == clipped - 1) {
+        first = last;
+        last = 0;
+    }
+    POLYGON_EDGE a = { .direction = -1 };
+    POLYGON_EDGE b = { .direction = 1 };
+    M_PolygonEdge(&a, closed, clipped, first, true);
+    M_PolygonEdge(&b, closed, clipped, last, true);
+    int32_t y = MAX(top, 0);
+    bottom = MIN(bottom, VIDEO_HEIGHT - 1);
+    while (y <= bottom) {
+        const int16_t end = MIN(closed[a.end].y, closed[b.end].y);
+        const bool final = bottom <= end;
+        const int32_t stop = final ? bottom : end - 1;
+        for (int32_t row = y; row <= MAX(y, stop); row++) {
+            const int32_t xa =
+                (int32_t)(a.x >= 0 ? a.x / 65536 : -((-a.x + 65535) / 65536));
+            const int32_t xb =
+                (int32_t)(b.x >= 0 ? b.x / 65536 : -((-b.x + 65535) / 65536));
+            for (int32_t x = MIN(xa, xb); x <= MAX(xa, xb); x++) {
+                Draw_Pixel(x, row, color);
+            }
+            a.x += a.step;
+            b.x += b.step;
+        }
+        if (final) {
+            break;
+        }
+        y = end;
+        if (closed[a.end].y == end) {
+            M_PolygonEdge(&a, closed, clipped, a.end, false);
+        }
+        if (closed[b.end].y == end) {
+            M_PolygonEdge(&b, closed, clipped, b.end, false);
+        }
+    }
+    return true;
 }
 
 void Draw_PointDigit(

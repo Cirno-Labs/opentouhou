@@ -126,6 +126,20 @@ void Draw_ClippedPattern(
 void Draw_Circle(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
+// Draws a clipped line with the original's 16-bit DDA.
+void Draw_Line(
+    const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
+
+// Draws ordered stage-clipped spans, retaining WORD radius arithmetic.
+void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color);
+
+// Clips a convex polygon of 1..4 points to the playfield in place, with
+// the original's outcodes and WORD intersections, and fills what is left
+// with clipped Q16 edge steps and half-pixel rounding; one or two points
+// left draw a line. Uses all eight points of the buffer. Returns false,
+// drawing nothing, when the polygon misses the playfield.
+bool Draw_StagePolygon(MATH16_VECTOR points[8], uint8_t count, uint8_t color);
+
 // Draws one of the twelve compiled point number glyphs with the original's
 // pre-shift and vertical rolling. Draws nothing for glyphs past the table.
 void Draw_PointDigit(int16_t left, int16_t top, uint8_t glyph, uint8_t color);
