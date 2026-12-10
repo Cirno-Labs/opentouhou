@@ -1,0 +1,306 @@
+#pragma once
+
+#include "th05/assets/loaders/sprite_assets.h"
+#include "th05/curve_bullets.h"
+#include "th05/session.h"
+#include "th05/shot_pool.h"
+#include "th05/transition.h"
+
+#include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
+#include "pc98/zun/math16.h"
+
+// Runs MAIN's stage bosses: their entrance, phases and HP, the shot and
+// player hit tests, the explosions, the defeat with its bullet zap and
+// departure, the backdrops behind them and the fire waves. One strategy per
+// fight, picked by the stage. Keeps the original's quirks: a frame's damage
+// keeps only its low byte, a third small explosion overwrites the second
+// one, the player touches the boss within 16 pixels of its center on both
+// axes, testing Y first, and a random flight that starts right of the middle
+// picks only four angles.
+
+// The background that the boss draws while it runs and while the player
+// bombs: the stage tiles or one fight's backdrop.
+typedef enum {
+    BOSS_BACKGROUND_TILES_ALL,
+    BOSS_BACKGROUND_SARA,
+    BOSS_BACKGROUND_LOUISE,
+    BOSS_BACKGROUND_ALICE,
+    BOSS_BACKGROUND_MAI_YUKI,
+    BOSS_BACKGROUND_YUMEKO,
+    BOSS_BACKGROUND_SHINKI,
+    BOSS_BACKGROUND_EX_ALICE,
+} BOSS_BACKGROUND;
+
+// How a boss pattern draws: as it is, flashing white, or doubled.
+typedef enum {
+    BOSS_PATTERN_NORMAL,
+    BOSS_PATTERN_WHITE,
+    BOSS_PATTERN_LARGE,
+} BOSS_PATTERN;
+
+// What the gameplay loop redraws of the stage tiles after the background.
+typedef enum {
+    BOSS_TILES_NONE,
+    BOSS_TILES_INVALIDATE,
+    BOSS_TILES_ALL,
+} BOSS_TILES;
+
+// The shapes of the small explosion; the big one is always a circle.
+typedef enum {
+    BOSS_EXPLOSION_NONE = -1,
+    BOSS_EXPLOSION_CIRCLE,
+    BOSS_EXPLOSION_NW_SE,
+    BOSS_EXPLOSION_SW_NE,
+    BOSS_EXPLOSION_HORIZONTAL,
+    BOSS_EXPLOSION_VERTICAL,
+} BOSS_EXPLOSION;
+
+// The phases that every fight shares: the HP bar fills, the backdrop
+// fades in, and after the last attack the boss explodes small, then big,
+// then departs.
+enum {
+    BOSS_PHASE_HP_FILL = 0,
+    BOSS_PHASE_ENTRANCE = 1,
+    BOSS_PHASE_EXPLODE_SMALL = 253,
+    BOSS_PHASE_EXPLODE_BIG = 254,
+    BOSS_PHASE_DEPART = 255,
+};
+
+// The original's 24-byte boss. phase_state counts the patterns of a
+// phase, and in the last one says whether the boss fell to shots.
+typedef struct {
+    MATH16_VECTOR current;
+    MATH16_VECTOR previous;
+    MATH16_VECTOR velocity;
+    int16_t hp;
+    uint8_t sprite;
+    uint8_t phase;
+    int16_t phase_frame;
+    uint8_t damage;
+    uint8_t mode;
+    uint8_t angle;
+    uint8_t phase_state;
+    int16_t end_hp;
+} BOSS_STATE;
+
+// One of the original's 26-byte custom entities; the fights that use
+// them add their views to the union.
+typedef struct {
+    uint8_t bytes[26];
+} BOSS_CUSTOM;
+
+// Sara's state: the pattern that runs, the fly delay of phase 2 or the
+// pattern length of phase 3, the previous pattern, the angles and speed of
+// the patterns, and the corridor's laser turn interval, ball count and
+// spread angle.
+typedef struct {
+    uint8_t pattern;
+    uint8_t wait;
+    uint8_t previous_pattern;
+    uint8_t stack_angle;
+    uint8_t ring_speed;
+    uint8_t clockwise;
+    uint8_t counterclockwise;
+    uint8_t laser_interval;
+    uint8_t ball_count;
+    uint8_t spread_angle;
+} BOSS_SARA;
+
+// One fight's state. The sprites are those that random flights show
+// going left, going right and standing.
+typedef struct {
+    BOSS_STATE state;
+    BOSS_STATE partner;
+    uint8_t extra[16];
+    MATH16_VECTOR hit_radius;
+    bool timed_out;
+    union {
+        BOSS_CUSTOM customs[64];
+        CURVE_BULLET_SLOTS curve_bullets;
+    };
+    uint8_t sprite_left;
+    uint8_t sprite_right;
+    uint8_t sprite_stay;
+    BOSS_SARA sara;
+    uint8_t bomb_invincibility;
+} BOSS_FIGHT;
+
+// One stage's boss files: the BMT sprites, the backdrop CDG, Stage 6's
+// second backdrop and the entrance masks.
+typedef struct {
+    BFNT_PATTERN_BANK intro;
+    SPRITE_BANK backdrop;
+    SPRITE_BANK alternate_backdrop;
+    TRANSITION_MASKS masks;
+    STAGE stage;
+} BOSS_ASSETS;
+
+// What a boss frame reads: the player, the bomb or nullptr, the stage
+// frame and the rank.
+typedef struct {
+    MATH16_VECTOR player;
+    const SHOT_BOMB *bomb;
+    uint16_t frame;
+    uint8_t rank;
+} BOSS_INPUT;
+
+// What a boss frame asks of gameplay: the departure's operations, a
+// palette change, the defeat, the end of bombing after the kill cels and
+// the player's invincibility frames, zero for none.
+typedef struct {
+    TRANSITION_STEP departure;
+    bool palette_changed;
+    bool defeated;
+    bool disable_bombs;
+    uint8_t invincibility;
+} BOSS_UPDATE;
+
+// The runner's state that gameplay reads.
+typedef struct {
+    BOSS_BACKGROUND bombing_background;
+} BOSS;
+
+// One fight: its stage start, its frame, its background and foreground
+// and the fill around its backdrop.
+typedef struct {
+    void (*start_stage)(BOSS_FIGHT *fight, uint8_t rank);
+    RESULT (*update)(
+        BOSS_FIGHT *fight, const BOSS_INPUT *input, MATH16_VECTOR *homing,
+        bool *player_hit, uint8_t *slowdown, BOSS_UPDATE *out);
+    RESULT (*draw_background)(BOSS_FIGHT *fight, BOSS_TILES *tiles);
+    RESULT (*draw_foreground)(
+        BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256],
+        uint16_t frame, bool *palette_changed);
+    void (*fill_backdrop)(uint8_t color);
+} BOSS_OPPONENT;
+
+// Sara, the Stage 1 boss.
+extern const BOSS_OPPONENT g_BossSara;
+
+// The runner's state, valid between Begin and End.
+extern const BOSS *const g_Boss;
+
+// Loads a stage's boss files: STnn.BMT, STnnBK.CDG and STnn.BB for
+// Stages 1..5, both backdrops and the masks for Stage 6, and for Extra
+// ST06.BMT with Stage 4's masks, as the original does. The allocator
+// keeps all storage, including partial loads.
+RESULT Boss_Load(
+    VFS *files, STAGE stage, const ALLOCATOR *allocator, BOSS_ASSETS *out);
+
+// Starts fresh MAIN state, and clears it all.
+void Boss_Begin(void);
+void Boss_End(void);
+
+// Stops the fight and returns to the HP fill phase: clears mode,
+// phase_state, phase_frame, velocity, damage and the small explosions and
+// sets timed_out. Retains positions, HP, sprites and the fight's state.
+void Boss_Reset(void);
+
+// Picks the stage's fight after Reset and starts it at rank 0..3, or 4 for
+// Extra, borrowing assets until replacement or End. Only Stage 1 has its
+// fight so far.
+void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
+
+// Lets the fight update and draw after the pre-boss dialogue; returns its
+// background without changing the bombing one.
+BOSS_BACKGROUND Boss_Activate(void);
+
+// Returns the fight's phase, also before it is active.
+uint8_t Boss_GetPhase(void);
+
+// Runs one frame of the fight, or finishes a suspended departure frame.
+// Preserves incoming homing, hit and slowdown except where the fight
+// writes them. Errors permit only End.
+RESULT Boss_Update(
+    const BOSS_INPUT *input, MATH16_VECTOR *homing, bool *player_hit,
+    uint8_t *slowdown, BOSS_UPDATE *out);
+
+// Resumes after the dialogue or the next-stage wait returns.
+void Boss_ResumeDeparture(void);
+
+// Draws a background; TILES_ALL only asks for every tile.
+RESULT Boss_DrawBackground(
+    BOSS_BACKGROUND background, const BFNT_PATTERN_IMAGE patterns[256],
+    BOSS_TILES *tiles, bool *palette_changed);
+
+// Draws the active fight, its explosions and their palette tone.
+RESULT Boss_DrawForeground(
+    const BFNT_PATTERN_IMAGE patterns[256], uint16_t frame,
+    bool *palette_changed);
+
+// Hits the boss with the shots and the bomb, playing effect 4 on damage,
+// and the player if it touches the boss. Reports the HP at or below the
+// phase's end.
+bool Boss_Hit(BOSS_FIGHT *fight, const BOSS_INPUT *input, bool *player_hit);
+
+// Hit without damage, playing effect 10 when a shot hits.
+void Boss_HitInvincible(
+    BOSS_FIGHT *fight, const BOSS_INPUT *input, bool *player_hit);
+
+// Starts a small explosion at the boss, overwriting the second one when
+// both run.
+void Boss_AddSmallExplosion(const BOSS_FIGHT *fight, BOSS_EXPLOSION kind);
+
+// Starts the big explosion at the boss.
+void Boss_AddBigExplosion(const BOSS_FIGHT *fight);
+
+// Adds units times 1000 points with a point number for each unit, and
+// clears timed_out.
+void Boss_AddBonus(BOSS_FIGHT *fight, uint16_t units);
+
+// Drops five power items around the boss below full power, and five point
+// items at full power.
+void Boss_DropItems(const BOSS_FIGHT *fight);
+
+// Ends a phase with a small explosion, clearing bullets and dropping
+// items unless it timed out, and starts the next with HP down to end_hp.
+void Boss_NextPhase(BOSS_FIGHT *fight, BOSS_EXPLOSION kind, int16_t end_hp);
+
+// Runs the defeat phases: the two small explosions, the big one with the
+// zap and the bonus of bonus_units when the boss fell to shots, the
+// player's invincibility, the kill cels with the shake, then the
+// departure.
+void Boss_UpdateDefeat(
+    BOSS_FIGHT *fight, const BOSS_INPUT *input, uint16_t bonus_units,
+    MATH16_VECTOR *homing, uint8_t *slowdown, BOSS_UPDATE *out);
+
+// Flies one frame of a random 28-frame flight that started frame frames
+// ago, picking its angle on frame 0; negative frames wait. Reports the
+// flight's end.
+bool Boss_FlyRandom(BOSS_FIGHT *fight, int16_t frame);
+
+// Flies a sixteenth of the way to target; reports arriving.
+bool Boss_FlyTowards(BOSS_FIGHT *fight, MATH16_VECTOR target);
+
+// Selects the background that bombs draw; Reset and Activate keep it.
+void Boss_SetBombingBackground(BOSS_BACKGROUND background);
+
+// Draws the backdrop at left, top and the fight's fill around it.
+void Boss_DrawBackdrop(int16_t left, int16_t top, uint8_t color);
+
+// Draws the background of a fight whose backdrop fades in through the
+// entrance masks, two frames per cel, between the stage tiles.
+RESULT Boss_DrawTransitionBackground(
+    const BOSS_FIGHT *fight, int16_t left, int16_t top, uint8_t color,
+    BOSS_TILES *tiles);
+
+// Draws a global pattern of the boss.
+RESULT Boss_DrawPattern(
+    const BFNT_PATTERN_IMAGE patterns[256], uint16_t pattern, int16_t left,
+    int16_t top, BOSS_PATTERN kind);
+
+// Draws and advances the explosions, setting the big one's palette tone.
+RESULT Boss_DrawExplosions(
+    const BFNT_PATTERN_IMAGE patterns[256], bool *palette_changed);
+
+// Starts a fire wave down one side of the playfield with an amplitude in
+// pixels; does nothing while both run.
+void Boss_AddFirewave(int16_t amplitude, bool right);
+
+// Moves the fire waves down 4 pixels and hits the player inside one.
+void Boss_UpdateFirewaves(MATH16_VECTOR player, bool *player_hit);
+
+// Draws the fire waves' bands in color and their edge sprites.
+RESULT Boss_DrawFirewaves(
+    const BFNT_PATTERN_IMAGE patterns[256], uint8_t color);

@@ -31,6 +31,8 @@ th05_lib = static_library(
   'enemy_pool.c',
   'stage.c',
   'player.c',
+  'boss.c',
+  'boss/sara.c',
   'spark_pool.c',
   'effect_pool.c',
   'point_number_pool.c',
