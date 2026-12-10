@@ -1,5 +1,9 @@
 # th01 changelog
 
+## Unreleased
+
+- Fixed occasional crackling in the music and sound effects.
+
 ## 1.0.1 (2026-11-29)
 
 - Added the web player, which plays the game in a browser.

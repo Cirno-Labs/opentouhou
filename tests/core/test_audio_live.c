@@ -45,7 +45,7 @@ static AUDIO_LIVE *M_Create(const uint32_t capacity)
 {
     const AUDIO_GROUP groups[] = { AUDIO_GROUP_MUSIC, AUDIO_GROUP_EFFECTS };
     AUDIO_LIVE *input = nullptr;
-    M_CheckResult(AudioLive_Create(groups, 2, capacity, &input));
+    M_CheckResult(AudioLive_Create(groups, 2, capacity, 0, &input));
     return input;
 }
 
@@ -105,23 +105,24 @@ TEST(create_checks_initialization_groups_and_capacity)
         AUDIO_GROUP_EFFECTS,
         AUDIO_GROUP_INTERFACE,
     };
-    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, 0, &input)));
     CHECK(input == nullptr);
     CHECK(!Result_Ignore(AudioLive_Submit(nullptr, nullptr, 0)));
     AudioLive_Destroy(nullptr);
     AudioLive_Clear(nullptr);
     M_CheckResult(Audio_Init());
-    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, nullptr)));
-    CHECK(!Result_Ignore(AudioLive_Create(nullptr, 2, 4, &input)));
-    CHECK(!Result_Ignore(AudioLive_Create(groups, 0, 4, &input)));
-    CHECK(!Result_Ignore(AudioLive_Create(groups, 4, 4, &input)));
-    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 0, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, 0, nullptr)));
+    CHECK(!Result_Ignore(AudioLive_Create(nullptr, 2, 4, 0, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 0, 4, 0, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 4, 4, 0, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 0, 0, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, 5, &input)));
     groups[1] = groups[0];
-    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, 0, &input)));
     groups[1] = (AUDIO_GROUP)-1;
-    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, 0, &input)));
     groups[1] = (AUDIO_GROUP)3;
-    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, &input)));
+    CHECK(!Result_Ignore(AudioLive_Create(groups, 2, 4, 0, &input)));
     CHECK(input == nullptr);
     float out[2] = { 1.0f, 1.0f };
     M_Mix(out, 1);
@@ -135,7 +136,7 @@ TEST(submit_copies_samples_and_group_descriptors)
     M_CheckResult(Audio_Init());
     AUDIO_GROUP groups[] = { AUDIO_GROUP_MUSIC, AUDIO_GROUP_EFFECTS };
     AUDIO_LIVE *input = nullptr;
-    M_CheckResult(AudioLive_Create(groups, 2, 2, &input));
+    M_CheckResult(AudioLive_Create(groups, 2, 2, 0, &input));
     groups[0] = AUDIO_GROUP_INTERFACE;
     groups[1] = AUDIO_GROUP_INTERFACE;
     float music[] = { 0.5f, 0.25f, -0.5f, -0.25f };
@@ -166,7 +167,7 @@ TEST(three_buses_stay_synchronized_through_pause_and_mute)
         AUDIO_GROUP_INTERFACE,
     };
     AUDIO_LIVE *input = nullptr;
-    M_CheckResult(AudioLive_Create(groups, 3, 4, &input));
+    M_CheckResult(AudioLive_Create(groups, 3, 4, 0, &input));
     const float music[] = { 1, 1, 2, 2, 3, 3, 4, 4 };
     const float effects[] = { 10, 10, 20, 20, 30, 30, 40, 40 };
     const float ui[] = { 100, 100, 200, 200, 300, 300, 400, 400 };
@@ -259,6 +260,38 @@ TEST(underrun_is_silent_and_new_frames_start_together)
     Audio_Shutdown();
 }
 
+TEST(playback_waits_for_the_prime_and_again_after_an_underrun)
+{
+    M_CheckResult(Audio_Init());
+    const AUDIO_GROUP groups[] = { AUDIO_GROUP_MUSIC, AUDIO_GROUP_EFFECTS };
+    AUDIO_LIVE *input = nullptr;
+    M_CheckResult(AudioLive_Create(groups, 2, 4, 2, &input));
+    const float music[] = { 1, 0, 2, 0, 3, 0 };
+    const float effects[] = { 0, 11, 0, 12, 0, 13 };
+    float out[4];
+    M_Submit(input, music, effects, 1);
+    M_Mix(out, 1);
+    M_CheckNear(out[0], 0);
+    M_CheckNear(out[1], 0);
+    M_Submit(input, music + 2, effects + 2, 1);
+    M_Mix(out, 2);
+    M_CheckFrames(out, 1, 2);
+    M_Submit(input, music + 4, effects + 4, 1);
+    M_Mix(out, 2);
+    M_CheckFrames(out, 3, 1);
+    M_CheckNear(out[2], 0);
+    M_CheckNear(out[3], 0);
+    M_Submit(input, music, effects, 1);
+    M_Mix(out, 1);
+    M_CheckNear(out[0], 0);
+    M_CheckNear(out[1], 0);
+    M_Submit(input, music + 2, effects + 2, 1);
+    M_Mix(out, 2);
+    M_CheckFrames(out, 1, 2);
+    AudioLive_Destroy(input);
+    Audio_Shutdown();
+}
+
 TEST(invalid_bus_or_sample_leaves_every_queued_bus_unchanged)
 {
     M_CheckResult(Audio_Init());
@@ -313,7 +346,7 @@ TEST(clear_free_and_shutdown_release_independent_inputs)
     M_CheckNear(out[1], 0);
     const AUDIO_GROUP group = AUDIO_GROUP_INTERFACE;
     AUDIO_LIVE *single = nullptr;
-    M_CheckResult(AudioLive_Create(&group, 1, 1, &single));
+    M_CheckResult(AudioLive_Create(&group, 1, 1, 0, &single));
     const float *const bus[] = { music };
     M_CheckResult(AudioLive_Submit(single, bus, 1));
     M_Mix(out, 1);

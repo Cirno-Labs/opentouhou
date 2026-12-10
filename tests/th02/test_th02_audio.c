@@ -142,8 +142,14 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     bool fm = false;
     bool ssg = false;
     Audio_InitMusic(actual.pmd, output, nullptr, true);
+    // The live queue plays only once it holds its prime, so the mix trails
+    // the render by that many frames: queue the expected samples.
+    enum { PRIME = 1600, EXPECTED = PRIME * 4 * 2 };
+    float expected[EXPECTED];
+    size_t head = 0;
+    size_t tail = 0;
     uint64_t rendered = 0;
-    const size_t counts[] = { 0, 1, 17, 1600, 139, 900, 800 };
+    const size_t counts[] = { PRIME, 0, 1, 17, 1600, 139, 900, 800 };
     for (size_t block = 0; block < ARRAY_SIZE(counts); block++) {
         const size_t count = counts[block];
         OPNA_FRAME raw[1600];
@@ -156,7 +162,6 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
         Pmd_Render(reference.pmd, raw, count);
         rendered += count;
         M_RenderTo(rendered);
-        M_Mix(mixed, (uint32_t)count);
         for (size_t i = 0; i < count; i++) {
             const int32_t tone = raw[i].ssg[0] + raw[i].ssg[1] + raw[i].ssg[2];
             ssg |= tone != 0;
@@ -168,11 +173,18 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
                     + 0.99738543f * previous_output[channel];
                 previous_input[channel] = input;
                 previous_output[channel] = filtered;
-                CHECK(isfinite(mixed[i * 2 + channel]));
-                CHECK(
-                    fabsf(mixed[i * 2 + channel] - filtered * 0.125f)
-                    < 0.000001f);
+                expected[head] = filtered * 0.125f;
+                head = (head + 1) % EXPECTED;
             }
+        }
+        if (block == 0) {
+            continue;
+        }
+        M_Mix(mixed, (uint32_t)count);
+        for (size_t i = 0; i < count * 2; i++) {
+            CHECK(isfinite(mixed[i]));
+            CHECK(fabsf(mixed[i] - expected[tail]) < 0.000001f);
+            tail = (tail + 1) % EXPECTED;
         }
     }
     CHECK(fm && ssg);
