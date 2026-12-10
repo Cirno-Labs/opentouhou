@@ -93,14 +93,17 @@ static RESULT M_ImportSettings(void)
     return OK;
 }
 
-// Enters OP, the only program so far, starting its clock whenever it
-// begins at the bottom: at startup and when a run returns to it.
+// Enters the program that runs the bottom scene, MAIN for gameplay and OP
+// otherwise, starting its clock whenever a scene begins at the bottom: at
+// startup, as a run starts and when it returns to OP.
 static void M_Enter(const SCENE from)
 {
     if (g_SceneStack->depth == 1) {
         Wait_BeginProgram();
     }
-    m_Program.program = PROGRAM_OPENING;
+    m_Program.program = g_SceneStack->scenes[0] == SCENE_GAMEPLAY
+        ? PROGRAM_MAIN
+        : PROGRAM_OPENING;
 }
 
 static RESULT M_Load(void)
