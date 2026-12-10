@@ -2,6 +2,11 @@
 #include "th05/display/draw.h"
 #include "th05/display/video.h"
 
+static const uint8_t m_LargeExpected[2][8] = {
+    { 9, 10, 12, 8, 8, 8, 8, 8 },
+    { 8, 8, 8, 8, 8, 2, 8, 9 },
+};
+
 static uint8_t M_Pixel(const size_t x, const size_t y)
 {
     return g_Video->pages[0][y * VIDEO_WIDTH + x];
@@ -306,5 +311,44 @@ TEST(packed_patterns_clear_alpha_then_or_planes_and_roll_at_row_400)
         CHECK_EQ_INT(g_Video->pages[0][VIDEO_VISIBLE_SIZE + 65 + shift], 2);
         CHECK_EQ_INT(M_Pixel(65 + shift, 0), 0);
     }
+    Video_Shutdown();
+}
+
+TEST(packed_large_doubles_both_axes_and_keeps_raw_colors_outside_alpha)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_AccessPage(1);
+    uint8_t bytes[20] = {};
+    memset(bytes, 255, 10);
+    bytes[10] = bytes[12] = bytes[18] = 0x80;
+    bytes[11] = bytes[15] = 0x04;
+    bytes[13] = 0x01;
+    bytes[14] = 0x40;
+    bytes[16] = 0x20;
+    const BFNT_PATTERN_BANK bank = {
+        .width = 8,
+        .height = 2,
+        .count = 2,
+        .bytes = bytes,
+    };
+    const CLIP screen = { 0, 0, 639, 399 };
+    for (int16_t shift = 0; shift < 8; shift++) {
+        Video_Clear();
+        Draw_BoxFill(&screen, 0, 0, 639, 399, 8);
+        Draw_PackedLargePattern(&bank, 1, 64 + shift, 10);
+        for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
+            const size_t x = i % 640;
+            const size_t y = i / 640;
+            uint8_t expected = i < VIDEO_VISIBLE_SIZE ? 8 : 0;
+            if (y >= 10 && y < 14 && x >= (size_t)(64 + shift)
+                && x < (size_t)(80 + shift)) {
+                expected = m_LargeExpected[(y - 10) / 2][(x - 64 - shift) / 2];
+            }
+            CHECK_EQ_INT(g_Video->pages[1][i], expected);
+            CHECK_EQ_INT(g_Video->pages[0][i], 0);
+        }
+    }
+    CHECK_EQ_INT(g_Video->drawing_page, 1);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
     Video_Shutdown();
 }
