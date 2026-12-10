@@ -10,7 +10,7 @@
 
 // Gives the data offsets of a program, from DGROUP: master.lib's VSync
 // counters, the input latch and its focus byte, the resident pointer and
-// master.lib's random seed.
+// master.lib's random seed. MAIN's gameplay variables follow below.
 typedef struct {
     uint16_t count;
     uint16_t input;
@@ -20,16 +20,44 @@ typedef struct {
 
 static const PROGRAM_OFFSETS m_Offsets[] = {
     { 0x2e4e, 0x3a92, 0x2dec, 0x058c },
+    { 0x268c, 0x3076, 0x3510, 0x042a },
 };
 
-static const char *const m_Programs[] = { "OP.EXE" };
+static const char *const m_Programs[] = { "OP.EXE", "MAIN.EXE" };
+
+// MAIN's DGROUP variables.
+enum {
+    M_MAIN_RING = 0x3582,
+    M_MAIN_RING_CURSOR = 0x3682,
+    M_MAIN_SLOW_FRAMES = 0x17e6,
+    M_MAIN_TOTAL_FRAMES = 0x17ea,
+    M_MAIN_STD_FRAMES = 0x17ee,
+    M_MAIN_LIVES = 0x4970,
+    M_MAIN_BOMBS = 0x4971,
+    M_MAIN_FRAME = 0x5600,
+    M_MAIN_SLOWDOWN = 0x5606,
+    M_MAIN_RANK = 0x560b,
+    M_MAIN_BOMBING = 0x38ba,
+    M_MAIN_STAGE_GRAZE = 0xbf9a,
+    M_MAIN_SCROLL_ACTIVE = 0xc420,
+    M_MAIN_SCORE = 0xc42a,
+    M_MAIN_PLAYER = 0xc4c0,
+    M_MAIN_INVINCIBILITY = 0xc4dc,
+    M_MAIN_POWER = 0xc4de,
+    M_MAIN_SHOT_LEVEL = 0xc4df,
+    M_MAIN_HIT = 0xc4e1,
+    M_MAIN_MISS_TIME = 0xc4e2,
+    M_MAIN_DREAM = 0xc4e3,
+};
 
 #define M_SITE(program_, kind_, address_, id_)                                 \
     { program_, kind_, (address_) >> 4, (address_) & 15, false, id_ }
 
 // OP's main, vsync_wait, frame_delay, the setup's wait for a key change,
 // the opening's wait for two VSyncs, snd_delay_until_measure and both
-// entries of input_sense.
+// entries of input_sense; MAIN's main, vsync_wait, frame_delay, the wait
+// for a key change, the frame loop's slowdown wait, the wait for 128
+// VSyncs and both entries of input_sense.
 static const DOSBOX_SITE m_Sites[] = {
     M_SITE(0, DOSBOX_SITE_CALL, 0xaf49, 0),
     M_SITE(0, DOSBOX_SITE_VBLANK_END, 0x2267, 0),
@@ -42,6 +70,17 @@ static const DOSBOX_SITE m_Sites[] = {
     M_SITE(0, DOSBOX_SITE_EVENT, 0xe10c, 0),
     M_SITE(0, DOSBOX_SITE_CALL, 0xdf8e, 1),
     M_SITE(0, DOSBOX_SITE_CALL, 0xdf96, 1),
+    M_SITE(1, DOSBOX_SITE_CALL, 0xae38, 0),
+    M_SITE(1, DOSBOX_SITE_VBLANK_END, 0x2713, 0),
+    M_SITE(1, DOSBOX_SITE_VSYNC, 0x271d, 0),
+    M_SITE(1, DOSBOX_SITE_VSYNC, 0x2727, 0),
+    M_SITE(1, DOSBOX_SITE_VSYNC, 0x1511e, 0),
+    M_SITE(1, DOSBOX_SITE_POLL, 0x150ed, 0),
+    M_SITE(1, DOSBOX_SITE_VSYNC, 0x15101, 0),
+    M_SITE(1, DOSBOX_SITE_VSYNC, 0xae28, 0),
+    M_SITE(1, DOSBOX_SITE_VSYNC, 0xb4c1, 0),
+    M_SITE(1, DOSBOX_SITE_CALL, 0x14fce, 1),
+    M_SITE(1, DOSBOX_SITE_CALL, 0x14fd6, 1),
 };
 #undef M_SITE
 
@@ -164,8 +203,12 @@ static void M_Sample(void *context, uint32_t *const row)
     uint8_t resident[256] = {};
     Dosbox_Read(resident_segment, resident_offset, resident, sizeof(resident));
     const uint16_t focus = (uint16_t)(offsets->input + 2);
-    const uint8_t ring[256] = {};
     memset(row, 0, TH05_COLUMN_COUNT * sizeof(*row));
+    uint8_t ring[256] = {};
+    if (program == 1) {
+        Dosbox_Read(m_Data, M_MAIN_RING, ring, sizeof(ring));
+        row[TH05_COLUMN_random_cursor] = M_Byte(m_Data, M_MAIN_RING_CURSOR);
+    }
     row[TH05_COLUMN_buttons] = Dosbox_Buttons();
     row[TH05_COLUMN_program] = (uint32_t)program;
     row[TH05_COLUMN_count1] = M_Word(m_Data, offsets->count);
@@ -185,14 +228,45 @@ static void M_Sample(void *context, uint32_t *const row)
     row[TH05_COLUMN_character] = resident[0x14];
     row[TH05_COLUMN_demo] = resident[0x1f];
     row[TH05_COLUMN_logo_shown] = resident[0x0a] != 0;
-    row[TH05_COLUMN_score0] = resident[0x20];
-    row[TH05_COLUMN_score1] = resident[0x21];
-    row[TH05_COLUMN_score2] = resident[0x22];
-    row[TH05_COLUMN_score3] = resident[0x23];
-    row[TH05_COLUMN_score4] = resident[0x24];
-    row[TH05_COLUMN_score5] = resident[0x25];
-    row[TH05_COLUMN_score6] = resident[0x26];
-    row[TH05_COLUMN_score7] = resident[0x27];
+    row[TH05_COLUMN_stage] = resident[0x13];
+    row[TH05_COLUMN_end_sequence] = resident[0x1a];
+    row[TH05_COLUMN_misses] = resident[0x1b];
+    row[TH05_COLUMN_bombs_used] = resident[0x1c];
+    uint8_t score[8] = {};
+    memcpy(score, resident + 0x20, sizeof(score));
+    if (program == 1) {
+        row[TH05_COLUMN_gameplay_active] = 1;
+        row[TH05_COLUMN_frame] = M_Word(m_Data, M_MAIN_FRAME);
+        row[TH05_COLUMN_std_frames] = M_Word(m_Data, M_MAIN_STD_FRAMES);
+        row[TH05_COLUMN_total_frames] = M_Dword(m_Data, M_MAIN_TOTAL_FRAMES);
+        row[TH05_COLUMN_slow_frames] = M_Dword(m_Data, M_MAIN_SLOW_FRAMES);
+        row[TH05_COLUMN_gameplay_rank] = M_Byte(m_Data, M_MAIN_RANK);
+        row[TH05_COLUMN_slowdown] = M_Word(m_Data, M_MAIN_SLOWDOWN);
+        row[TH05_COLUMN_scroll_active] =
+            M_Byte(m_Data, M_MAIN_SCROLL_ACTIVE) != 0;
+        row[TH05_COLUMN_player_x] = M_Word(m_Data, M_MAIN_PLAYER);
+        row[TH05_COLUMN_player_y] =
+            M_Word(m_Data, (uint16_t)(M_MAIN_PLAYER + 2));
+        row[TH05_COLUMN_hit] = M_Byte(m_Data, M_MAIN_HIT) != 0;
+        row[TH05_COLUMN_miss_time] = M_Byte(m_Data, M_MAIN_MISS_TIME);
+        row[TH05_COLUMN_invincibility] = M_Byte(m_Data, M_MAIN_INVINCIBILITY);
+        row[TH05_COLUMN_power] = M_Byte(m_Data, M_MAIN_POWER);
+        row[TH05_COLUMN_shot_level] = M_Byte(m_Data, M_MAIN_SHOT_LEVEL);
+        row[TH05_COLUMN_dream] = M_Byte(m_Data, M_MAIN_DREAM);
+        row[TH05_COLUMN_run_lives] = M_Byte(m_Data, M_MAIN_LIVES);
+        row[TH05_COLUMN_run_bombs] = M_Byte(m_Data, M_MAIN_BOMBS);
+        row[TH05_COLUMN_graze] = M_Word(m_Data, M_MAIN_STAGE_GRAZE);
+        row[TH05_COLUMN_bomb_active] = M_Byte(m_Data, M_MAIN_BOMBING) != 0;
+        Dosbox_Read(m_Data, M_MAIN_SCORE, score, sizeof(score));
+    }
+    row[TH05_COLUMN_score0] = score[0];
+    row[TH05_COLUMN_score1] = score[1];
+    row[TH05_COLUMN_score2] = score[2];
+    row[TH05_COLUMN_score3] = score[3];
+    row[TH05_COLUMN_score4] = score[4];
+    row[TH05_COLUMN_score5] = score[5];
+    row[TH05_COLUMN_score6] = score[6];
+    row[TH05_COLUMN_score7] = score[7];
 }
 
 static void M_FrameEnd(void *context)

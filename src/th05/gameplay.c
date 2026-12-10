@@ -532,10 +532,8 @@ static void M_StartStageSetup(void)
     M_ResetStage();
     M_Hud();
     Palette_SetTone(0);
-    const SPRITE_BANK *const eye = &m_Gameplay.assets->eye;
-    const int16_t x = (int16_t)(32 + 192 - eye->width / 2);
-    const int16_t y = (int16_t)(16 + 184 - eye->height / 2);
-    Draw_OpaqueSprite(eye, 0, x, y);
+    // Centered as a 288x176 image, whatever size the file gives.
+    Draw_OpaqueSprite(&m_Gameplay.assets->eye, 0, 80, 112);
     Fade_Begin(&m_Gameplay.fade, PALETTE_FADE_FROM_BLACK, 1);
 }
 
