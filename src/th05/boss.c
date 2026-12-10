@@ -71,6 +71,7 @@ const BOSS *const g_Boss = &m_Boss.view;
 // The fights in BOSS_BACKGROUND order; later tickets fill the gaps.
 static const BOSS_OPPONENT *const m_Opponents[] = {
     &g_BossSara,
+    &g_BossLouise,
 };
 
 // The random flight keeps the boss in X 32..352 and Y 24..128.
@@ -334,7 +335,7 @@ void Boss_Reset(void)
 void Boss_StartStage(const BOSS_ASSETS *const assets, const uint8_t rank)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && !m_Boss.active);
-    ASSERT(assets->stage == STAGE_ONE);
+    ASSERT(assets->stage <= STAGE_TWO);
     ASSERT(rank <= 3);
     m_Boss.assets = assets;
     m_Boss.opponent = m_Opponents[assets->stage];
@@ -701,6 +702,27 @@ RESULT Boss_DrawTransitionBackground(
             state->phase_frame <= 2 ? BOSS_TILES_ALL : BOSS_TILES_INVALIDATE;
     }
     return OK;
+}
+
+RESULT Boss_DrawOpaqueBackground(
+    const BOSS_FIGHT *const fight, const int16_t left, const int16_t top,
+    const uint8_t color, const uint8_t mask_color, BOSS_TILES *const tiles)
+{
+    *tiles = BOSS_TILES_NONE;
+    const BOSS_STATE *const state = &fight->state;
+    if (state->phase == BOSS_PHASE_ENTRANCE) {
+        const uint16_t cel = (uint16_t)state->phase_frame / 4;
+        FAIL_IF(cel >= 16, "Boss mask cursor outside owned bank");
+        if (cel < 8) {
+            Background_DrawAll();
+        } else {
+            Boss_DrawBackdrop(left, top, color);
+        }
+        Background_SetMaskColor(mask_color);
+        Background_DrawMask(&m_Boss.assets->masks, (uint8_t)cel);
+        return OK;
+    }
+    return Boss_DrawTransitionBackground(fight, left, top, color, tiles);
 }
 
 RESULT Boss_DrawPattern(
