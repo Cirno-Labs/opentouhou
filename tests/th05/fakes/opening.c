@@ -54,6 +54,16 @@ RESULT NameEntryAssets_Load(
     return OK;
 }
 
+RESULT DialogueAssets_Load(
+    [[maybe_unused]] VFS *const files,
+    [[maybe_unused]] const TEXT_FONT *const font,
+    [[maybe_unused]] const ALLOCATOR *const allocator,
+    DIALOGUE_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     return OK;

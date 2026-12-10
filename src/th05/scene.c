@@ -2,6 +2,7 @@
 
 #include "th05/scenes/all_cast.h"
 #include "th05/scenes/cutscene.h"
+#include "th05/scenes/dialogue.h"
 #include "th05/scenes/ending.h"
 #include "th05/scenes/game_over.h"
 #include "th05/scenes/gameplay.h"
@@ -34,6 +35,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_VERDICT] = &g_SceneVerdict,
     [SCENE_ALL_CAST] = &g_SceneAllCast,
     [SCENE_STAFF_ROLL] = &g_SceneStaffRoll,
+    [SCENE_DIALOGUE] = &g_SceneDialogue,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -56,6 +58,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_DIALOGUE, .push = SCENE_DIALOGUE },
         { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
@@ -84,6 +87,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_VERDICT, .switch_to = SCENE_VERDICT },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
+    [SCENE_DIALOGUE] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 static SCENE_ENTER m_Enter;

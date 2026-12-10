@@ -22,6 +22,7 @@ enum SCENE : int32_t {
     SCENE_VERDICT,
     SCENE_ALL_CAST,
     SCENE_STAFF_ROLL,
+    SCENE_DIALOGUE,
     SCENE_COUNT,
 };
 
@@ -47,6 +48,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_ALL_CAST, // the Extra ending's script is done
     SCENE_EVENT_OPEN_STAFF_ROLL, // a good or bad ending's script is done
     SCENE_EVENT_OPEN_VERDICT, // MAINE rates the run
+    SCENE_EVENT_DIALOGUE, // the stage's boss arrives or leaves
 };
 
 // Runs before each scene begins, with the scene it begins from; nullptr

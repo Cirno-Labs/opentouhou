@@ -9,6 +9,7 @@
 
 #include "th05/assets/loaders/all_cast.h"
 #include "th05/assets/loaders/cutscene.h"
+#include "th05/assets/loaders/dialogue.h"
 #include "th05/assets/loaders/gameplay.h"
 #include "th05/assets/loaders/high_scores.h"
 #include "th05/assets/loaders/music_room.h"

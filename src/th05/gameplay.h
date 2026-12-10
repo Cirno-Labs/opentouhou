@@ -49,6 +49,17 @@ void Gameplay_ResumeGameOver(void);
 // Copies the current run's statistics before MAIN ends.
 void Gameplay_GetStatistics(RUN_STATISTICS *out);
 
+// Resumes after the dialogue: before the boss, the fight starts; after
+// it, the departure goes on.
+void Gameplay_ResumeDialogue(void);
+
+// Drops the patterns from the stage's first on, as a dialogue's clear
+// does.
+void Gameplay_ClearStagePatterns(void);
+
+// Registers a dialogue's bank after the registered patterns.
+RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *bank);
+
 // Borrows the stable read-only 256-slot MAIN pattern table until End.
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void);
 

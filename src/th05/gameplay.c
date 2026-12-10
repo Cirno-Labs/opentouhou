@@ -37,9 +37,9 @@
 #include <string.h>
 
 // Runs MAIN: stage setup behind the eye catch, then the frame loop, one
-// stage after another. Dialogue is left out until its owner exists: the
-// boss trigger starts a stage's fight at once, and ends the run on stages
-// whose fight is not ported yet.
+// stage after another. The boss trigger and the boss's departure hand over
+// to the dialogue scene; the trigger ends the run on stages whose fight is
+// not ported yet.
 
 typedef enum {
     GAMEPLAY_RUNNING,
@@ -47,6 +47,8 @@ typedef enum {
     GAMEPLAY_ABORT_GAME,
     GAMEPLAY_PAUSE,
     GAMEPLAY_DEMO_END,
+    GAMEPLAY_DIALOGUE_BEFORE_BOSS,
+    GAMEPLAY_DIALOGUE_AFTER_BOSS,
 } GAMEPLAY_EVENT;
 
 typedef enum {
@@ -461,9 +463,8 @@ static RESULT M_Depart(const BOSS_UPDATE *const update, bool *const done)
     case TRANSITION_CONTINUE:
         break;
     case TRANSITION_DIALOGUE:
-        // The dialogue seam: without dialogue, the departure resumes at
-        // once and the same boss call finishes the frame.
-        Boss_ResumeDeparture();
+        m_Gameplay.event = GAMEPLAY_DIALOGUE_AFTER_BOSS;
+        Scene_Notify(SCENE_EVENT_DIALOGUE);
         *done = false;
         break;
     case TRANSITION_BONUS:
@@ -716,14 +717,13 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case GAMEPLAY_STD:
             if (m_Gameplay.std_active) {
                 if (g_Background->speed == 0 && m_Gameplay.back_page == 1) {
-                    m_Gameplay.std_active = false;
                     if (m_Gameplay.has_boss) {
-                        m_Gameplay.boss_background = Boss_Activate();
-                        m_Gameplay.boss_active = true;
-                        Transition_StartBossTitle();
-                    } else {
-                        m_Gameplay.quit = true;
+                        m_Gameplay.event = GAMEPLAY_DIALOGUE_BEFORE_BOSS;
+                        Scene_Notify(SCENE_EVENT_DIALOGUE);
+                        return OK;
                     }
+                    m_Gameplay.std_active = false;
+                    m_Gameplay.quit = true;
                 } else {
                     counters->std_frames++;
                 }
@@ -844,6 +844,39 @@ void Gameplay_ResumeGameOver(void)
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     ASSERT(m_Gameplay.event == GAMEPLAY_OUT_OF_LIVES);
     m_Gameplay.event = GAMEPLAY_RUNNING;
+}
+
+void Gameplay_ResumeDialogue(void)
+{
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
+    ASSERT(
+        m_Gameplay.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS
+        || m_Gameplay.event == GAMEPLAY_DIALOGUE_AFTER_BOSS);
+    if (m_Gameplay.event == GAMEPLAY_DIALOGUE_BEFORE_BOSS) {
+        m_Gameplay.std_active = false;
+        m_Gameplay.boss_background = Boss_Activate();
+        m_Gameplay.boss_active = true;
+        Transition_StartBossTitle();
+    } else {
+        Boss_ResumeDeparture();
+    }
+    m_Gameplay.event = GAMEPLAY_RUNNING;
+}
+
+void Gameplay_ClearStagePatterns(void)
+{
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
+    const size_t count = ARRAY_SIZE(m_Gameplay.patterns) - GAMEPLAY_STAGE_FIRST;
+    memset(
+        &m_Gameplay.patterns[GAMEPLAY_STAGE_FIRST], 0,
+        count * sizeof(m_Gameplay.patterns[0]));
+    m_Gameplay.pattern_count = GAMEPLAY_STAGE_FIRST;
+}
+
+RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *const bank)
+{
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
+    return M_AppendPatterns(bank, m_Gameplay.pattern_count);
 }
 
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
