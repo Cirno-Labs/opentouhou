@@ -1,14 +1,17 @@
 #include "th05/program.h"
 
 #include "th05/assets/loaders/data.h"
+#include "th05/display/video.h"
 #include "th05/input.h"
 #include "th05/scene.h"
 #include "th05/session.h"
 #include "th05/settings.h"
 #include "th05/version.h"
+#include "th05/wait.h"
 
 #include "core/base/assert.h"
 #include "core/host.h"
+#include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -21,11 +24,16 @@ static const char *const m_DataFiles[] = {
 
 static struct {
     bool initialized;
+    bool video_initialized;
 } m_Program;
 
 static void M_Shutdown(void)
 {
     Scene_Shutdown();
+    Wait_EndProgram();
+    if (m_Program.video_initialized) {
+        Video_Shutdown();
+    }
     Input_Clear();
     memset(&m_Program, 0, sizeof(m_Program));
 }
@@ -50,9 +58,14 @@ static RESULT M_Load(void)
         "Invalid TH05 settings");
     MUST(M_ImportSettings());
     MUST(Data_MountArchives(Host_GetFiles()));
+    Video_Init(&g_HeapAllocator);
+    m_Program.video_initialized = true;
+    Palette_Bind(Video_SetDac);
     Random_Init(RANDOM_RING_END_CURSOR);
     Session_Init();
     Session_Announce();
+    Palette_Show();
+    Wait_BeginApplication();
     MUST(Scene_Register(SCENE_OPENING, nullptr));
     m_Program.initialized = true;
     return OK;

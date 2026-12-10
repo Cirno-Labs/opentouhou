@@ -1,11 +1,14 @@
 #include "tests/test.h"
 #include "tests/th05/fakes/data.h"
+#include "th05/display/video.h"
 #include "th05/input.h"
 #include "th05/program.h"
 #include "th05/session.h"
 #include "th05/settings.h"
+#include "th05/wait.h"
 
 #include "core/base/hook.h"
+#include "pc98/zun/palette.h"
 
 static int32_t m_Starts;
 
@@ -76,10 +79,27 @@ TEST(host_rejects_invalid_settings_and_unwinds)
     g_GameDesc.shutdown();
 }
 
+TEST(host_owns_the_pages_and_shows_the_stock_palette)
+{
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(g_Video->pages[0] != nullptr);
+    CHECK(g_Video->pages[1] != nullptr);
+    CHECK_EQ_INT(g_Palette->tone, 100);
+    CHECK_EQ_INT(g_Video->palette[1].red, 0);
+    CHECK_EQ_INT(g_Video->palette[1].blue, 255);
+    CHECK_EQ_INT(g_Video->palette[7].green, 255);
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->edges, 0);
+    g_GameDesc.shutdown();
+    CHECK(g_Video->pages[0] == nullptr);
+    CHECK(!Wait_HandlerInstalled());
+}
+
 TEST(archive_errors_leave_shutdown_and_retry_valid)
 {
     FakeData_FailMount(true);
     CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(g_Video->pages[0] == nullptr);
     g_GameDesc.shutdown();
     FakeData_FailMount(false);
     CHECK(Result_Ignore(g_GameDesc.init()));
