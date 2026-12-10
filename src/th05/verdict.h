@@ -20,8 +20,9 @@ typedef struct {
 } VERDICT_LAYOUT;
 
 // Draws the labels, the run's figures and the skill on the accessed page,
-// and completes the session's stage time when the run reached an ending.
-// Keeps the comment lines for Verdict_DrawComments.
+// completes the session's stage time when the run reached an ending and
+// seeds the generator with the session's seed. Keeps the comment lines for
+// Verdict_DrawComments.
 void Verdict_Draw(const VERDICT_LAYOUT *layout);
 
 // Draws the comment lines the last Verdict_Draw chose, at its layout;
