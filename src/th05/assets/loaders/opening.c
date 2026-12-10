@@ -1,5 +1,6 @@
 #include "th05/assets/loaders/opening.h"
 
+#include "th05/assets/loaders/font_assets.h"
 #include "th05/session.h"
 
 #include "core/base/assert.h"
@@ -17,6 +18,15 @@ static RESULT M_LoadBank(
     return result;
 }
 
+static RESULT M_LoadGaiji(VFS *const files, TEXT_GLYPH out[256])
+{
+    READER reader;
+    MUST(Vfs_Open(files, FONT_ASSETS_GAIJI_FILE, VFS_STREAM, &reader));
+    const RESULT result = FontAssets_LoadGaiji(&reader, out);
+    Reader_Close(&reader);
+    return result;
+}
+
 RESULT OpeningAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, OPENING_ASSETS *const out)
@@ -25,6 +35,7 @@ RESULT OpeningAssets_Load(
     memset(out, 0, sizeof(*out));
     OPENING_ASSETS assets = {};
     assets.font = font;
+    MUST(M_LoadGaiji(files, assets.gaiji));
     if (!session->options.setup_complete) {
         MUST(SetupAssets_Load(files, font, allocator, &assets.setup));
     }
