@@ -59,6 +59,12 @@ void Draw_PackedPatternErase(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t planes, bool roll);
 
+// Draws packed five-plane bytes at twice their size, each source pixel
+// as a 2 by 2 block, as a defeated boss's kill cels do. Requires
+// image < count, width 8..2040 in steps of 8 and height 1..255.
+void Draw_PackedLargePattern(
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top);
+
 // Draws packed tiny headers: packets of 0x80, a color byte and a one-bit
 // extent by extent mask, until a packet lacks the 0x80. Requires image <
 // count and extent 16 or 32. Rolls once at row 400 when the first row starts

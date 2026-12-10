@@ -410,6 +410,11 @@ static void M_Picture(
     }
 }
 
+static const uint8_t m_LargeNibbles[16] = {
+    0x00, 0x03, 0x0c, 0x0f, 0x30, 0x33, 0x3c, 0x3f,
+    0xc0, 0xc3, 0xcc, 0xcf, 0xf0, 0xf3, 0xfc, 0xff,
+};
+
 static uint16_t M_Rotate(const uint16_t word, const uint8_t shift)
 {
     return shift == 0 //
@@ -468,6 +473,17 @@ static void M_Store(
     if (advance) {
         state->destination = (uint16_t)(state->destination + count);
     }
+}
+
+static void M_LargeNibble(
+    SUPER *const state, const uint8_t nibble, const uint8_t shift)
+{
+    const uint16_t value = M_Rotate(m_LargeNibbles[nibble], shift);
+    const uint16_t destination = state->destination;
+    M_Store(state, 2, value, false);
+    state->destination = (uint16_t)(destination + 80);
+    M_Store(state, 2, value, false);
+    state->destination = (uint16_t)(destination + 1);
 }
 
 static void M_SuperPass(
@@ -767,6 +783,39 @@ void Draw_PackedPatternErase(
     const uint8_t planes, const bool roll)
 {
     M_PackedMask(bank, image, left, top, plane, planes & 15, 0, roll);
+}
+
+void Draw_PackedLargePattern(
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr);
+    ASSERT(bank->width >= 8 && bank->width <= 2040 && bank->width % 8 == 0);
+    ASSERT(bank->height > 0 && bank->height <= 255);
+    const size_t size = (size_t)bank->width * bank->height / 8 * 5;
+    const uint16_t origin =
+        (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const uint16_t row_bytes = bank->width / 8;
+    const uint16_t row_advance = (uint16_t)(160 - row_bytes * 2);
+    const uint8_t shift = (uint16_t)left & 7;
+    SUPER state = {
+        .bytes = bank->bytes + image * size,
+        .size = size,
+        .enabled = 15,
+    };
+    for (uint8_t plane = 0; plane < 5; plane++) {
+        state.destination = origin;
+        for (uint16_t row = 0; row < bank->height; row++) {
+            for (uint16_t byte = 0; byte < row_bytes; byte++) {
+                const uint8_t value = (uint8_t)M_Take(&state, 1);
+                M_LargeNibble(&state, value >> 4, shift);
+                M_LargeNibble(&state, value & 15, shift);
+            }
+            state.destination = (uint16_t)(state.destination + row_advance);
+        }
+        state.enabled = (uint8_t)(1u << plane);
+        state.color = state.enabled;
+    }
 }
 
 void Draw_PackedTinyPattern(
