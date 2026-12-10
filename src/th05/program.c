@@ -56,6 +56,11 @@ const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 static void M_Shutdown(void)
 {
     Scene_Shutdown();
+    // MAINE's processes outlive its scenes.
+    if (m_Program.program == PROGRAM_ENDING) {
+        HighScores_EndProcess();
+        Audio_EndProcess();
+    }
     Wait_EndProgram();
     if (m_Program.presentation_initialized) {
         Present_Shutdown();
@@ -93,17 +98,30 @@ static RESULT M_ImportSettings(void)
     return OK;
 }
 
-// Enters the program that runs the bottom scene, MAIN for gameplay and OP
-// otherwise, starting its clock whenever a scene begins at the bottom: at
-// startup, as a run starts and when it returns to OP.
+// Names the program that runs scene: MAIN for gameplay, MAINE for the
+// scenes after it and OP otherwise.
+static PROGRAM_KIND M_Kind(const SCENE scene)
+{
+    switch (scene) {
+    case SCENE_GAMEPLAY:
+        return PROGRAM_MAIN;
+    case SCENE_ENDING:
+    case SCENE_NAME_ENTRY:
+        return PROGRAM_ENDING;
+    default:
+        return PROGRAM_OPENING;
+    }
+}
+
+// Enters the program that runs the bottom scene, starting its clock
+// whenever a scene begins at the bottom: at startup, as a run starts, as
+// MAINE starts and when it returns to OP.
 static void M_Enter(const SCENE from)
 {
     if (g_SceneStack->depth == 1) {
         Wait_BeginProgram();
     }
-    m_Program.program = g_SceneStack->scenes[0] == SCENE_GAMEPLAY
-        ? PROGRAM_MAIN
-        : PROGRAM_OPENING;
+    m_Program.program = M_Kind(g_SceneStack->scenes[0]);
 }
 
 static RESULT M_Load(void)
@@ -145,6 +163,9 @@ static RESULT M_Load(void)
         &m_Assets.font, Arena_Allocator(&m_Arena), &m_Assets.pause));
     MUST(GameOverAssets_Load(
         &m_Assets.font, Arena_Allocator(&m_Arena), &m_Assets.game_over));
+    MUST(NameEntryAssets_Load(
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.name_entry));
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();

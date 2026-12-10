@@ -16,6 +16,8 @@ enum SCENE : int32_t {
     SCENE_GAMEPLAY,
     SCENE_PAUSE,
     SCENE_GAME_OVER,
+    SCENE_ENDING,
+    SCENE_NAME_ENTRY,
     SCENE_COUNT,
 };
 
@@ -36,6 +38,8 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_RESUME_GAME, // the pause menu closed
     SCENE_EVENT_CONTINUE, // the player took a continue
     SCENE_EVENT_RUN_OVER, // the run ends for MAINE's score route
+    SCENE_EVENT_ENTER_SCORE, // MAINE opens the name entry
+    SCENE_EVENT_OPEN_VERDICT, // the score route's name entry is done
 };
 
 // Runs before each scene begins, with the scene it begins from; nullptr
