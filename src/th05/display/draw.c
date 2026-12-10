@@ -832,6 +832,27 @@ void Draw_PackedTinyPattern(
     M_TinyPattern(&state, left, top, extent);
 }
 
+uint8_t Draw_PackedTinyColor(
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const uint8_t extent, uint8_t color)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr);
+    ASSERT(extent == 16 || extent == 32);
+    const size_t size = (size_t)bank->width * bank->height / 8 * 5;
+    const SUPER state = {
+        .bytes = bank->bytes + image * size,
+        .size = size,
+    };
+    const size_t packet = 2 + (size_t)extent * (extent / 8);
+    for (uint32_t offset = 0; offset + packet <= size; offset += packet) {
+        if (M_SourceByte(&state, offset) != 0x80) {
+            break;
+        }
+        color = M_SourceByte(&state, offset + 1) & 15;
+    }
+    return color;
+}
+
 void Draw_Picture(
     const PI_IMAGE *const picture, const int16_t left, const int16_t top)
 {

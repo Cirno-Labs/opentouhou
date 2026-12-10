@@ -39,6 +39,7 @@ th05_lib = static_library(
   'boss/yumeko.c',
   'boss/louise.c',
   'boss/sara.c',
+  'boss/ex_alice.c',
   'boss/shinki.c',
   'midboss.c',
   'midboss/extra.c',

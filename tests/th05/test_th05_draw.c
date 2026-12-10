@@ -352,3 +352,20 @@ TEST(packed_large_doubles_both_axes_and_keeps_raw_colors_outside_alpha)
     CHECK_EQ_INT(g_Video->visible_page, 0);
     Video_Shutdown();
 }
+
+TEST(packed_tiny_color_is_the_last_packet_color_the_grcg_keeps)
+{
+    static uint8_t bytes[2 * 160] = {};
+    bytes[0] = 0x80;
+    bytes[1] = 0x13;
+    bytes[34] = 0x80;
+    bytes[35] = 0x05;
+    static const BFNT_PATTERN_BANK bank = {
+        .width = 16,
+        .height = 16,
+        .count = 2,
+        .bytes = bytes,
+    };
+    CHECK_EQ_INT(Draw_PackedTinyColor(&bank, 0, 16, 9), 5);
+    CHECK_EQ_INT(Draw_PackedTinyColor(&bank, 1, 16, 9), 9);
+}

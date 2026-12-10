@@ -393,8 +393,32 @@ typedef struct {
     BOSS_LINE_SET line_sets[2];
 } BOSS_SHINKI;
 
+// Alice's Extra state: the pattern that runs, the wave 0..3 of her four
+// regular and charge pairs, the final fan's palette step, the turn and step
+// that the fire wave fans and the spiral share, and the byte that her
+// patterns share as a turn direction or an angle, which carries over from
+// one pattern to the next. The fixed laser fan's next slot, the spiral's
+// X, the fire wave fans' aim origin and the first pattern of the overlay
+// drawn over her. The hexagram's lines and turn: 0 before its first frame,
+// 1 clockwise and 2 counterclockwise.
+typedef struct {
+    uint8_t pattern;
+    uint8_t wave;
+    uint8_t palette_step;
+    bool turning_back;
+    uint8_t step;
+    uint8_t shared;
+    int16_t laser_slot;
+    int16_t spiral_x;
+    MATH16_VECTOR aim_origin;
+    uint8_t overlay;
+    uint8_t hexagram_turn;
+    BOSS_LINE_SET hexagram;
+} BOSS_EX_ALICE;
+
 // One fight's state. The sprites are those that random flights show
-// going left, going right and standing.
+// going left, going right and standing; Alice's Extra fight counts down
+// bomb_invincibility, which bombs reload to 39.
 typedef struct {
     BOSS_STATE state;
     BOSS_STATE partner;
@@ -417,6 +441,7 @@ typedef struct {
     BOSS_MAI_YUKI mai_yuki;
     BOSS_YUMEKO yumeko;
     BOSS_SHINKI shinki;
+    BOSS_EX_ALICE ex_alice;
     uint8_t bomb_invincibility;
 } BOSS_FIGHT;
 
@@ -501,6 +526,9 @@ extern const BOSS_OPPONENT g_BossYumeko;
 // Shinki, the Stage 6 boss.
 extern const BOSS_OPPONENT g_BossShinki;
 
+// Alice, the Extra boss.
+extern const BOSS_OPPONENT g_BossExAlice;
+
 // The runner's state, valid between Begin and End.
 extern const BOSS *const g_Boss;
 
@@ -525,8 +553,7 @@ void Boss_End(void);
 void Boss_Reset(void);
 
 // Picks the stage's fight after Reset and starts it at rank 0..3, or 4 for
-// Extra, borrowing assets until replacement or End. Only Stages 1 to 6
-// have their fights so far.
+// Extra, borrowing assets until replacement or End.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
 
 // Lets the fight update and draw after the pre-boss dialogue; returns its
@@ -603,6 +630,11 @@ void Boss_UpdateDefeat(
 // flight's end.
 bool Boss_FlyRandom(BOSS_FIGHT *fight, int16_t frame);
 
+// Keeps random flights inside left..right and top..bottom, in Q12.4;
+// StartStage restores X 32..352 and Y 24..128.
+void Boss_SetFlightBounds(
+    int16_t left, int16_t top, int16_t right, int16_t bottom);
+
 // Flies a sixteenth of the way to target; reports arriving.
 bool Boss_FlyTowards(BOSS_FIGHT *fight, MATH16_VECTOR target);
 
@@ -647,6 +679,8 @@ void Boss_AddFirewave(int16_t amplitude, bool right);
 // Moves the fire waves down 4 pixels and hits the player inside one.
 void Boss_UpdateFirewaves(MATH16_VECTOR player, bool *player_hit);
 
-// Draws the fire waves' bands in color and their edge sprites.
+// Draws the fire waves' bands and their edge sprites. The original fills
+// the bands in whatever color the GRCG holds: the first in color, each
+// later one in the last packet color of the edge drawn before it.
 RESULT Boss_DrawFirewaves(
     const BFNT_PATTERN_IMAGE patterns[256], uint8_t color);

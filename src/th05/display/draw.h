@@ -73,6 +73,13 @@ void Draw_PackedTinyPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t extent);
 
+// Returns the color the GRCG holds after Draw_PackedTinyPattern draws the
+// image: its last packet's color, or color, the one held before, when its
+// first packet lacks the 0x80. Same requirements.
+uint8_t Draw_PackedTinyColor(
+    const BFNT_PATTERN_BANK *bank, uint16_t image, uint8_t extent,
+    uint8_t color);
+
 // Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
 void Draw_Picture(const PI_IMAGE *picture, int16_t left, int16_t top);
 
