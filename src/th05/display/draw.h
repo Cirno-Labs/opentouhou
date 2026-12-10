@@ -46,6 +46,14 @@ void Draw_PackedPatternMask(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll);
 
+// Draws packed tiny headers: packets of 0x80, a color byte and a one-bit
+// extent by extent mask, until a packet lacks the 0x80. Requires image <
+// count and extent 16 or 32. Rolls once at row 400 when the first row starts
+// within extent rows of the bottom.
+void Draw_PackedTinyPattern(
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t extent);
+
 // Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
 void Draw_Picture(const PI_IMAGE *picture, int16_t left, int16_t top);
 
@@ -125,3 +133,12 @@ void Draw_PointDigit(int16_t left, int16_t top, uint8_t glyph, uint8_t color);
 // Draws one of the eight compiled spark cels with the original's pre-shift
 // and vertical rolling. Uses the low three bits of cel.
 void Draw_Spark(int16_t left, int16_t top, uint8_t cel, uint8_t color);
+
+// Draws the compiled pellet's top six rows, or its lower half's shading
+// from row three, in one color. Floors X to bytes and rolls at row 400.
+void Draw_Pellet(int16_t left, int16_t top, bool bottom, uint8_t color);
+
+// Draws all eight rows of the compiled pellet in one color. Requires top
+// 0..399. Floors X to bytes, retains WORD address carry and rolls at row
+// 400. Uses the low four color bits.
+void Draw_GatherPoint(int16_t left, int16_t top, uint8_t color);

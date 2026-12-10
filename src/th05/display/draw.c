@@ -54,6 +54,13 @@ static const uint8_t m_Sparks[8][8] = {
     { 0x3c, 0x42, 0x81, 0x99, 0x99, 0x81, 0x42, 0x3c },
 };
 
+// The compiled pellet: its eight rows and the lower half's shading.
+static const uint8_t m_PelletTop[8] = {
+    0x3c, 0x7e, 0xff, 0xff, 0xff, 0xff, 0x7e, 0x3c,
+};
+
+static const uint8_t m_PelletBottom[4] = { 0x01, 0x83, 0x7e, 0x3c };
+
 static const uint32_t m_PlaneBases[4] = { 0xa8000, 0xb0000, 0xb8000, 0xe0000 };
 
 static const uint16_t m_FontMasks[4][4] = {
@@ -298,6 +305,43 @@ static void M_PackedMask(
         roll ? 400 - top : 0);
 }
 
+static void M_TinyPattern(
+    const SUPER *const state, const int16_t left, const int16_t top,
+    const uint8_t extent)
+{
+    const size_t stride = extent / 8;
+    const size_t packet = 2 + extent * stride;
+    const uint16_t origin =
+        (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const uint8_t shift = (uint16_t)left & 7;
+    for (uint32_t offset = 0; offset + packet <= state->size;
+         offset += packet) {
+        if (M_SourceByte(state, offset) != 0x80) {
+            return;
+        }
+        const uint8_t color = M_SourceByte(state, offset + 1) & 15;
+        uint16_t address = origin;
+        bool prefix = origin >= (400 - extent + 1) * 80;
+        for (size_t y = 0; y < extent; y++) {
+            for (size_t x = 0; x < extent; x++) {
+                const uint8_t mask =
+                    M_SourceByte(state, offset + 2 + y * stride + x / 8);
+                if ((mask & (0x80u >> (x & 7))) != 0) {
+                    const size_t dot = shift + x;
+                    M_ColorByte(
+                        (uint32_t)address + dot / 8,
+                        (uint8_t)(0x80u >> (dot & 7)), 0, color);
+                }
+            }
+            address = (uint16_t)(address + 80);
+            if (prefix && address >= 32000) {
+                address = (uint16_t)(address - 32000);
+                prefix = false;
+            }
+        }
+    }
+}
+
 static uint16_t M_Weight(uint16_t row, const uint8_t effect, const uint8_t y)
 {
     if (effect == 1 || effect == 3) {
@@ -484,6 +528,20 @@ void Draw_PackedPatternMask(
     const uint8_t color, const bool roll)
 {
     M_PackedMask(bank, image, left, top, plane, 15, color, roll);
+}
+
+void Draw_PackedTinyPattern(
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t extent)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr);
+    ASSERT(extent == 16 || extent == 32);
+    const size_t size = (size_t)bank->width * bank->height / 8 * 5;
+    const SUPER state = {
+        .bytes = bank->bytes + image * size,
+        .size = size,
+    };
+    M_TinyPattern(&state, left, top, extent);
 }
 
 void Draw_Picture(
@@ -793,4 +851,47 @@ void Draw_Spark(
     const uint8_t color)
 {
     M_MaskGlyph(m_Sparks[cel & 7], 8, left, top, color);
+}
+
+void Draw_Pellet(
+    const int16_t left, const int16_t top, const bool bottom,
+    const uint8_t color)
+{
+    const uint8_t *const rows = bottom ? m_PelletBottom : m_PelletTop;
+    const uint16_t shifted = (uint16_t)((uint16_t)top << 6);
+    uint16_t address = (uint16_t)((left / 8 - (left % 8 < 0 ? 1 : 0)) + shifted
+                                  + (shifted >> 2));
+    if (bottom) {
+        for (size_t y = 0; y < 6; y++) {
+            address = (uint16_t)(address + 80);
+            if (address >= 32000) {
+                address = (uint16_t)(address - 32000);
+            }
+        }
+        address = (uint16_t)(address - 240);
+        if ((address & 0x8000) != 0) {
+            address = (uint16_t)(address + 32000);
+        }
+    }
+    const uint8_t shift = (uint16_t)left & 7;
+    const size_t height = bottom ? 5 : 6;
+    for (size_t y = 0; y < height; y++) {
+        const uint8_t row = rows[bottom ? (y == 0 ? 0 : y - 1) : y];
+        const uint16_t mask =
+            (uint16_t)((row >> shift)
+                       | ((uint16_t)(uint8_t)(row << (8 - shift)) << 8));
+        M_ColorByte(address, (uint8_t)mask, 0, color);
+        M_ColorByte((uint32_t)address + 1, (uint8_t)(mask >> 8), 0, color);
+        address = (uint16_t)(address + 80);
+        if (address >= 32000) {
+            address = (uint16_t)(address - 32000);
+        }
+    }
+}
+
+void Draw_GatherPoint(
+    const int16_t left, const int16_t top, const uint8_t color)
+{
+    ASSERT(top >= 0 && top < 400);
+    M_MaskGlyph(m_PelletTop, 8, left, top, color);
 }

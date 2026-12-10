@@ -8,6 +8,7 @@ th05_tests = [
   {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th05' / 'archives'}},
   {'name': 'background'},
   {'name': 'beeper'},
+  {'name': 'bullet_pool'},
   {'name': 'draw'},
   {'name': 'piano'},
   {'name': 'effect_pool'},
