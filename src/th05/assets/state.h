@@ -1,5 +1,6 @@
 #pragma once
 
+#include "th05/assets/loaders/all_cast.h"
 #include "th05/assets/loaders/cutscene.h"
 #include "th05/assets/loaders/game_over.h"
 #include "th05/assets/loaders/gameplay.h"
@@ -21,6 +22,7 @@ typedef struct {
     GAME_OVER_ASSETS game_over;
     NAME_ENTRY_ASSETS name_entry;
     CUTSCENE_ASSETS cutscene;
+    ALL_CAST_ASSETS all_cast;
 } PROGRAM_ASSETS;
 
 // The assets every scene reads, loaded once at program init.

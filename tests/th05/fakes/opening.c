@@ -80,3 +80,11 @@ RESULT CutsceneAssets_Load(
     memset(out, 0, sizeof(*out));
     return OK;
 }
+
+RESULT AllCastAssets_Load(
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, ALL_CAST_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}

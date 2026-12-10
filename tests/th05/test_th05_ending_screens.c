@@ -7,6 +7,7 @@
 #include "th05/display/text.h"
 #include "th05/display/video.h"
 #include "th05/input.h"
+#include "th05/scenes/all_cast.h"
 #include "th05/scenes/cutscene.h"
 #include "th05/session.h"
 #include "th05/wait.h"
@@ -240,6 +241,58 @@ TEST(cutscene_puts_picture_quarters_on_both_pages)
         CHECK_EQ_INT(M_Pixel(page, 160, 64), 9);
         CHECK_EQ_INT(M_Pixel(page, 479, 263), 4);
     }
+    Mem_Free(pixels);
+    M_Free();
+}
+
+TEST(cutscene_opens_the_all_cast_after_the_extra_ending)
+{
+    M_Init("\\$");
+    CHECK(Result_Log(M_Load(), LOG_LEVEL_ERROR));
+    m_Session->end_sequence = END_SEQUENCE_EXTRA;
+    const INPUT_SAMPLE idle = {};
+    M_Frame(&idle, true);
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_ALL_CAST);
+    M_Free();
+}
+
+TEST(all_cast_shows_every_screen_then_opens_the_verdict)
+{
+    M_Init("\\$");
+    uint8_t *const pixels = Mem_AllocZ(VIDEO_VISIBLE_SIZE);
+    pixels[320] = 9;
+    const PI_IMAGE picture = {
+        .width = VIDEO_WIDTH,
+        .height = VIDEO_HEIGHT,
+        .pixels = pixels,
+    };
+    const TEXT_GLYPH glyph = { .rows = { 0x8000 }, .advance = 16 };
+    ALL_CAST_ASSETS *const assets = &fake_Assets.all_cast;
+    memset(assets, 0, sizeof(*assets));
+    for (size_t character = 0; character < CHARACTER_COUNT; character++) {
+        for (size_t screen = 0; screen < ALL_CAST_SCREENS; screen++) {
+            assets->screens[character][screen] = &picture;
+        }
+    }
+    for (size_t i = 0; i < ALL_CAST_LINES; i++) {
+        assets->lines[i] = (FONTS_TEXT) { .glyphs = &glyph, .count = 1 };
+    }
+    fake_Scene = (FAKE_SCENE) {};
+    CHECK(Result_Ignore(g_SceneAllCast.begin(SCENE_CUTSCENE)));
+    unsigned frames = 0;
+    while (fake_Scene.notifies == 0 && frames < 100000) {
+        Wait_VSync();
+        g_SceneAllCast.update();
+        frames++;
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_VERDICT);
+    CHECK(frames > 1000);
+    CHECK_EQ_INT(M_Pixel(0, 160, 100), 9);
+    CHECK_EQ_INT(M_Pixel(0, 64, 96), 15);
+    CHECK_EQ_INT(M_Pixel(0, 0, 0), 14);
+    g_SceneAllCast.end(SCENE_NAME_ENTRY);
     Mem_Free(pixels);
     M_Free();
 }
