@@ -198,20 +198,6 @@ static int16_t M_Top(const int16_t y, const bool scroll_active)
     return top;
 }
 
-static uint8_t M_SpeedTune(const uint8_t speed)
-{
-    const uint8_t half = speed / 2;
-    const uint16_t product = (uint16_t)(half * Performance_GetValue());
-    uint8_t value = (uint8_t)((product >> 5) + half);
-    if (value > 128) {
-        value = 128;
-    }
-    if (value < 8) {
-        value = 8;
-    }
-    return value;
-}
-
 static void M_AddGather(const bool only)
 {
     for (size_t i = 0; i < GATHER_USED; i++) {
@@ -337,7 +323,7 @@ static bool M_ClipTemplate(const MATH16_VECTOR player, bool *const player_hit)
         *player_hit = true;
     }
     if (!m_Bullets.fixed_speed) {
-        value->speed = M_SpeedTune(value->speed);
+        value->speed = Performance_TuneSpeed(value->speed);
     }
     return false;
 }

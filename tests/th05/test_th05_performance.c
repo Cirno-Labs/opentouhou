@@ -66,3 +66,17 @@ TEST(misses_cap_before_lowering_and_respect_the_selected_rank_minimum)
     CHECK_EQ_INT(Performance_GetValue(), 28);
     Performance_End();
 }
+
+TEST(speed_tuning_scales_by_performance_wraps_and_clamps)
+{
+    Performance_Begin(0);
+    CHECK_EQ_INT(Performance_TuneSpeed(100), 100);
+    CHECK_EQ_INT(Performance_TuneSpeed(255), 128);
+    CHECK_EQ_INT(Performance_TuneSpeed(4), 8);
+    Performance_End();
+    Performance_Begin(3);
+    CHECK_EQ_INT(Performance_TuneSpeed(60), 75);
+    Performance_Raise(10);
+    CHECK_EQ_INT(Performance_TuneSpeed(254), 101);
+    Performance_End();
+}
