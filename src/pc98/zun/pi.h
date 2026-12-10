@@ -19,10 +19,11 @@ typedef struct {
     uint8_t *pixels;
 } PI_IMAGE;
 
-// Loads a 16-color Pi image, or th01's ZN variant, as row-major indices.
-// transparent is the embedded color key or -1; x and y are zero without a
-// position, and a file without a palette gets the producer's default
-// palette. Stops at an unknown extension record.
+// Loads a 16-color Pi image as row-major indices, including the ZN variant,
+// whose palette holds four-bit components. transparent is the embedded color
+// key or -1; x and y are zero without a position, and a file without a
+// palette gets the producer's default palette. Stops at an unknown extension
+// record.
 RESULT Pi_Load(READER *reader, const ALLOCATOR *allocator, PI_IMAGE *out);
 
 // Loads a Pi picture as Pi_Load does and closes the file. Leaves out empty
