@@ -24,6 +24,7 @@
 // What the scenes asked the driver for that it does not run.
 typedef struct {
     bool quit;
+    bool demo;
 } OPENING_EVENTS;
 
 static OPENING_EVENTS m_Events;
@@ -110,6 +111,9 @@ void Scene_Notify(const SCENE_EVENT event)
         break;
     case SCENE_EVENT_SHUTDOWN:
         m_Events.quit = true;
+        break;
+    case SCENE_EVENT_START:
+        m_Events.demo = true;
         break;
     default:
         CHECK(false);
@@ -366,6 +370,7 @@ static INPUT_SAMPLE M_Sample(const uint16_t keys)
     return (INPUT_SAMPLE) {
         .up = (keys & GAME_KEY_UP) != 0,
         .down = (keys & GAME_KEY_DOWN) != 0,
+        .left = (keys & GAME_KEY_LEFT) != 0,
         .right = (keys & GAME_KEY_RIGHT) != 0,
         .ok = (keys & GAME_KEY_OK) != 0,
         .shot = (keys & GAME_KEY_SHOT) != 0,
@@ -422,6 +427,30 @@ static void M_Menu(FIXTURE *const f)
     }
     CHECK_EQ_INT(m_Scans, 1);
     CHECK_EQ_INT(f->session->seed, 1);
+}
+
+// Idles on the menu until the frame that starts a demo, holding keys.
+static void M_Idle(FIXTURE *const f, const uint16_t keys)
+{
+    M_Menu(f);
+    for (unsigned i = 0; i < 639; i++) {
+        CHECK(!M_Tick(f, keys).demo);
+    }
+    CHECK_EQ_INT(f->session->seed, 640);
+}
+
+// Runs the demo's one-tone-step fade out and its handoff to MAIN.
+static void M_FadeToDemo(FIXTURE *const f)
+{
+    unsigned ticks = 0;
+    while (!M_Tick(f, GAME_KEY_SHOT).demo) {
+        CHECK(++ticks < 128);
+        CHECK_EQ_INT(f->session->seed, 640);
+    }
+    CHECK_EQ_INT(g_Palette->tone, 0);
+    CHECK(!M_Tick(f, 0).demo);
+    CHECK_EQ_INT(f->session->seed, 640);
+    CHECK_EQ_INT(m_AudioEnds, 0);
 }
 
 TEST(title_to_menu_keeps_the_ranking_palette_and_binds_the_gaiji)
@@ -519,4 +548,63 @@ TEST(failed_begin_remains_closed_until_end)
     M_End(&f);
     CHECK_EQ_INT(m_AudioEnds, 0);
     CHECK_EQ_INT(m_ScoreEnds, 1);
+}
+
+TEST(idle_demo_preempts_quit_without_incrementing_seed)
+{
+    for (size_t at = 0; at < 5; at++) {
+        FIXTURE f;
+        M_Init(&f, true, true, 0);
+        f.session->demo = (uint8_t)at;
+        M_Idle(&f, 0);
+        m_Fade = 0;
+        const OPENING_EVENTS events = M_Tick(&f, GAME_KEY_CANCEL);
+        CHECK(!events.quit && !events.demo);
+        CHECK_EQ_INT(f.session->demo, at % 4 + 1);
+        CHECK(f.session->demo_prepared);
+        CHECK_EQ_INT(f.session->seed, 640);
+        CHECK_EQ_INT(g_Palette->tone, 100);
+        M_FadeToDemo(&f);
+        CHECK_EQ_INT(m_Fade, 0);
+        Session_BeginDemo();
+        M_End(&f);
+    }
+}
+
+TEST(left_and_right_count_as_idle_and_ask_for_the_extra_demo)
+{
+    for (unsigned unlocked = 0; unlocked < 2; unlocked++) {
+        FIXTURE f;
+        M_Init(&f, true, true, 0);
+        f.session->demo = 2;
+        for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
+             character++) {
+            m_Scores.extra_playable[character] =
+                unlocked != 0 || character != CHARACTER_MIMA;
+        }
+        const uint16_t keys = GAME_KEY_LEFT | GAME_KEY_RIGHT;
+        M_Idle(&f, keys);
+        m_Fade = 0;
+        const int16_t tone = g_Palette->tone;
+        CHECK(!M_Tick(&f, keys).demo);
+        if (unlocked != 0) {
+            CHECK_EQ_INT(f.session->demo, SESSION_DEMO_COUNT);
+            CHECK_EQ_INT(f.session->demo_stage, STAGE_EXTRA);
+            CHECK_EQ_INT(m_Fade, 8);
+            M_FadeToDemo(&f);
+            Session_BeginDemo();
+        } else {
+            CHECK_EQ_INT(f.session->demo, 0);
+            CHECK(!f.session->demo_prepared);
+            CHECK_EQ_INT(f.session->seed, 641);
+            CHECK_EQ_INT(g_Palette->tone, tone);
+            for (unsigned i = 0; i < 640; i++) {
+                CHECK(!M_Tick(&f, 0).demo);
+            }
+            CHECK_EQ_INT(f.session->demo, 1);
+            CHECK(f.session->demo_prepared);
+            Session_BeginDemo();
+        }
+        M_End(&f);
+    }
 }

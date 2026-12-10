@@ -3,6 +3,7 @@
 #include "th05/assets/state.h"
 #include "th05/audio.h"
 #include "th05/display/draw.h"
+#include "th05/display/fade.h"
 #include "th05/display/video.h"
 #include "th05/high_scores.h"
 #include "th05/input.h"
@@ -12,6 +13,7 @@
 #include "th05/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/math16.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
@@ -21,6 +23,10 @@
 #define M_SETTLE_FRAMES 16
 #define M_FADE_FRAMES 16
 #define M_FADE_FRAMES_PER_CEL 4
+// Frames without input on the main menu before a demo starts.
+#define M_IDLE_FRAMES 640
+// Left and Right alone ask for the hidden Extra demo.
+#define M_EXTRA_DEMO_KEYS (GAME_KEY_LEFT | GAME_KEY_RIGHT)
 
 typedef enum {
     TITLE_ROLL,
@@ -29,6 +35,8 @@ typedef enum {
     TITLE_MENU,
     TITLE_WAIT,
     TITLE_FOREIGN,
+    TITLE_DEMO_FADE,
+    TITLE_DEMO_HANDOFF,
     TITLE_EXIT,
     TITLE_FAILED,
 } TITLE_PHASE;
@@ -43,11 +51,13 @@ static const CLIP m_Screen = {
 static struct {
     const TITLE_ASSETS *assets;
     WAIT wait;
+    FADE demo_fade;
     TITLE_PHASE phase;
     SCENE foreign;
     uint8_t frame;
     uint8_t access;
     uint8_t show;
+    int16_t idle;
     bool demo;
     bool quit;
 } m_Title;
@@ -161,6 +171,39 @@ static bool M_Reveal(void)
     return m_Title.phase == TITLE_MENU;
 }
 
+// Returns whether every character cleared the Extra Stage, which the
+// hidden Extra demo needs.
+static bool M_ExtraDemoUnlocked(void)
+{
+    for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
+         character++) {
+        if (!g_HighScores->extra_playable[character]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Starts the next demo after the idle frames, or ends the rotation when
+// the hidden Extra demo is asked for before it is unlocked. Returns
+// whether a demo starts.
+static bool M_StartDemo(void)
+{
+    const bool extra = g_Input->actions == M_EXTRA_DEMO_KEYS;
+    if (extra && !M_ExtraDemoUnlocked()) {
+        Session_StopDemos();
+        m_Title.idle = 0;
+        return false;
+    }
+    Session_PrepareDemo(extra);
+    if (extra) {
+        Audio_FadeSong(8);
+    }
+    Fade_Begin(&m_Title.demo_fade, PALETTE_FADE_TO_BLACK, 1);
+    m_Title.phase = TITLE_DEMO_FADE;
+    return true;
+}
+
 static RESULT M_Menu(void)
 {
     MAIN_MENU_EVENTS events;
@@ -186,6 +229,14 @@ static RESULT M_Menu(void)
         Scene_Notify(SCENE_EVENT_OPEN_HIGH_SCORES);
         return OK;
     }
+    if (events.main_iteration && m_Title.idle >= M_IDLE_FRAMES
+        && M_StartDemo()) {
+        return OK;
+    }
+    // Holding the hidden demo's keys still counts as idle.
+    const uint16_t actions = g_Input->actions;
+    const bool idle = actions == 0 || actions == M_EXTRA_DEMO_KEYS;
+    m_Title.idle = idle ? Math16_Wrap((int32_t)m_Title.idle + 1) : 0;
     Session_AdvanceMenuSeed();
     m_Title.quit = events.quit;
     Wait_Delay(&m_Title.wait, 1);
@@ -223,6 +274,14 @@ static RESULT M_Run(const INPUT_SAMPLE *const sample)
             }
             MainMenu_Return(g_Input->actions);
             return M_Menu();
+        case TITLE_DEMO_FADE:
+            if (Fade_Update(&m_Title.demo_fade)) {
+                m_Title.phase = TITLE_DEMO_HANDOFF;
+                Scene_Notify(SCENE_EVENT_START);
+            }
+            return OK;
+        case TITLE_DEMO_HANDOFF:
+            return OK;
         case TITLE_EXIT:
             Scene_Notify(SCENE_EVENT_SHUTDOWN);
             return OK;
