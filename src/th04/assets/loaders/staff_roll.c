@@ -1,6 +1,5 @@
 #include "th04/assets/loaders/staff_roll.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprite_assets.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
@@ -8,6 +7,7 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -21,7 +21,7 @@ static RESULT M_Load(
     for (size_t i = 0; i < 2; i++) {
         char path[32];
         snprintf(path, sizeof(path), "op/SFF%zu.PI", i + 1);
-        MUST(Pictures_Load(files, path, allocator, &data->backgrounds[i]));
+        MUST(Pi_LoadFile(files, path, allocator, &data->backgrounds[i]));
         FAIL_IF(
             data->backgrounds[i].width != VIDEO_WIDTH
                 || data->backgrounds[i].height != VIDEO_HEIGHT,

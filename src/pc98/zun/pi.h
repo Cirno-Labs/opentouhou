@@ -2,6 +2,7 @@
 
 #include "core/gfx/types.h"
 #include "core/io/reader.h"
+#include "core/vfs.h"
 
 // Decodes ZUN's PI picture format: one indexed image with an optional
 // position and transparent index.
@@ -23,3 +24,8 @@ typedef struct {
 // position, and a file without a palette gets the producer's default
 // palette. Stops at an unknown extension record.
 RESULT Pi_Load(READER *reader, const ALLOCATOR *allocator, PI_IMAGE *out);
+
+// Loads a Pi picture as Pi_Load does and closes the file. Leaves out empty
+// on failure.
+RESULT Pi_LoadFile(
+    VFS *files, const char *path, const ALLOCATOR *allocator, PI_IMAGE *out);

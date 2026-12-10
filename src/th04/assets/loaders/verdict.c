@@ -1,12 +1,12 @@
 #include "th04/assets/loaders/verdict.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -38,7 +38,7 @@ static RESULT M_Load(
 {
     VERDICT_DATA *const data = Allocator_AllocZ(allocator, sizeof(*data));
     out->data = data;
-    MUST(Pictures_Load(files, "op/UDE.PI", allocator, &data->picture));
+    MUST(Pi_LoadFile(files, "op/UDE.PI", allocator, &data->picture));
     FAIL_IF(
         data->picture.width != VIDEO_WIDTH
             || data->picture.height != VIDEO_HEIGHT,

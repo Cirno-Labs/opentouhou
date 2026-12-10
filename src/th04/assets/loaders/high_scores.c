@@ -1,6 +1,5 @@
 #include "th04/assets/loaders/high_scores.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
@@ -8,6 +7,7 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <string.h>
 
@@ -17,7 +17,7 @@ RESULT HighScoresAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     HIGH_SCORES_ASSETS assets = {};
-    MUST(Pictures_Load(files, "op/hi01.pi", allocator, &assets.background));
+    MUST(Pi_LoadFile(files, "op/hi01.pi", allocator, &assets.background));
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH
             || assets.background.height != VIDEO_HEIGHT,
