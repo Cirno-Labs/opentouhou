@@ -32,11 +32,13 @@ typedef enum {
     BOSS_BACKGROUND_EX_ALICE,
 } BOSS_BACKGROUND;
 
-// How a boss pattern draws: as it is, flashing white, or doubled.
+// How a boss pattern draws: as it is, flashing white, doubled, or rolling
+// past row 400 to the top of the screen.
 typedef enum {
     BOSS_PATTERN_NORMAL,
     BOSS_PATTERN_WHITE,
     BOSS_PATTERN_LARGE,
+    BOSS_PATTERN_ROLL,
 } BOSS_PATTERN;
 
 // What the gameplay loop redraws of the stage tiles after the background.
@@ -116,6 +118,38 @@ typedef struct {
     bool clockwise;
 } BOSS_LOUISE;
 
+// One of Alice's two puppets: flag 0 is absent, 1 active, and from 2 on
+// it counts the frames of its explosion. The angle and radius place it on
+// its entrance spiral, and the radius later sizes its beam charge circle.
+// It flies from current to target, then runs its pattern, whose frame
+// pattern_frame counts.
+typedef struct {
+    uint8_t flag;
+    uint8_t angle;
+    MATH16_VECTOR current;
+    MATH16_VECTOR target;
+    uint16_t pattern_frame;
+    int16_t radius;
+    int16_t sprite;
+    int16_t hp;
+    int16_t damage;
+    uint8_t pattern;
+} BOSS_PUPPET;
+
+// Alice's state: her puppets, the pattern that runs and the wave that it
+// comes from, the beam's frame, burst window, phase and first sprite, and
+// the angle of her paired stacks and rotating rings.
+typedef struct {
+    BOSS_PUPPET puppets[2];
+    uint16_t beam_frame;
+    uint16_t burst_window;
+    uint8_t pattern;
+    uint8_t wave;
+    uint8_t beam_phase;
+    uint8_t beam_sprite;
+    uint8_t charge_angle;
+} BOSS_ALICE;
+
 // One fight's state. The sprites are those that random flights show
 // going left, going right and standing.
 typedef struct {
@@ -133,6 +167,7 @@ typedef struct {
     uint8_t sprite_stay;
     BOSS_SARA sara;
     BOSS_LOUISE louise;
+    BOSS_ALICE alice;
     uint8_t bomb_invincibility;
 } BOSS_FIGHT;
 
@@ -193,6 +228,9 @@ extern const BOSS_OPPONENT g_BossSara;
 // Louise, the Stage 2 boss.
 extern const BOSS_OPPONENT g_BossLouise;
 
+// Alice, the Stage 3 boss.
+extern const BOSS_OPPONENT g_BossAlice;
+
 // The runner's state, valid between Begin and End.
 extern const BOSS *const g_Boss;
 
@@ -213,7 +251,7 @@ void Boss_End(void);
 void Boss_Reset(void);
 
 // Picks the stage's fight after Reset and starts it at rank 0..3, or 4 for
-// Extra, borrowing assets until replacement or End. Only Stages 1 and 2
+// Extra, borrowing assets until replacement or End. Only Stages 1 to 3
 // have their fights so far.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
 

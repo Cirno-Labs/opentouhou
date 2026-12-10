@@ -13,8 +13,11 @@
 
 #include "pc98/zun/random.h"
 
+#include <stdlib.h>
+
 // Expected values come from the reconstruction's sara.cpp, generic.cpp,
-// movement.cpp and explosion_spawn.cpp.
+// movement.cpp and explosion_spawn.cpp, and for Alice from her update,
+// beam, puppet and pattern sources.
 
 static BULLET_POOL m_Bullets;
 
@@ -57,6 +60,14 @@ static unsigned m_TilesDrawn;
 static unsigned m_BackdropsDrawn;
 static int m_MaskColor;
 static int m_RowsColor;
+static int m_RowsTop;
+static unsigned m_RowsCount;
+static uint16_t m_PuppetDamage;
+static unsigned m_PuppetHits;
+static MATH16_VECTOR m_PuppetCenters[2];
+static unsigned m_Reflects;
+static MATH16_VECTOR m_ReflectCenter;
+static MATH16_VECTOR m_ReflectRadius;
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
@@ -175,6 +186,21 @@ void Draw_BoxFill(
 void Draw_BackdropRows(int16_t top, uint16_t count, uint8_t color)
 {
     m_RowsColor = color;
+    m_RowsTop = top;
+    m_RowsCount = count;
+}
+
+void Draw_Circle(
+    const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color)
+{
+}
+
+void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color)
+{
+}
+
+void EffectPool_AddCircle(MATH16_VECTOR center, bool growing)
+{
 }
 
 void EffectPool_SetShakeOffset(MATH16_VECTOR offset)
@@ -201,10 +227,26 @@ uint16_t ShotPool_Hit(
     MATH16_VECTOR center, MATH16_VECTOR radius, bool against_boss,
     const SHOT_BOMB *bomb, uint16_t frame)
 {
-    CHECK(against_boss);
+    if (!against_boss) {
+        CHECK_EQ_INT(radius.x, 320);
+        CHECK_EQ_INT(radius.y, 320);
+        m_PuppetCenters[m_PuppetHits % 2] = center;
+        m_PuppetHits++;
+        return m_PuppetDamage;
+    }
     CHECK_EQ_INT(radius.x, 384);
     CHECK_EQ_INT(radius.y, 384);
     return m_Damage;
+}
+
+uint16_t ShotPool_HitReflect(
+    MATH16_VECTOR center, MATH16_VECTOR radius, MATH16_VECTOR player,
+    uint16_t frame, bool *player_hit)
+{
+    m_Reflects++;
+    m_ReflectCenter = center;
+    m_ReflectRadius = radius;
+    return 0;
 }
 
 void Hud_UpdateHp(const int16_t current, int16_t maximum)
@@ -277,7 +319,10 @@ static void M_BeginStage(const STAGE stage, const uint8_t rank)
     m_Damage = 0;
     m_Fires = m_Items = m_Points = m_Clears = m_LaserCount = 0;
     m_TilesDrawn = m_BackdropsDrawn = 0;
-    m_MaskColor = m_RowsColor = -1;
+    m_MaskColor = m_RowsColor = m_RowsTop = -1;
+    m_RowsCount = 0;
+    m_PuppetDamage = 0;
+    m_PuppetHits = m_Reflects = 0;
     m_Zap = 0;
     m_Score = 0;
     Random_Init(RANDOM_RING_END_CURSOR);
@@ -680,5 +725,188 @@ TEST(louise_aims_pellet_fans_then_times_out_without_bonus)
     M_Run(32);
     CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_BIG);
     CHECK_EQ_INT(m_Score, score);
+    Boss_End();
+}
+
+static void M_BeginAlice(void)
+{
+    M_BeginStage(STAGE_THREE, 1);
+}
+
+// Runs Alice through her HP fill and entrance, and frames more.
+static void M_RunAlice(const unsigned frames)
+{
+    M_Run(128 + 64 + frames);
+}
+
+// Runs until the phase changes, at most limit frames, hitting Alice with
+// damage; returns the frames run.
+static unsigned M_RunPhase(const uint16_t damage, const unsigned limit)
+{
+    const uint8_t phase = Boss_GetPhase();
+    unsigned frames = 0;
+    m_Damage = damage;
+    while (Boss_GetPhase() == phase && frames < limit) {
+        M_Run(1);
+        frames++;
+    }
+    m_Damage = 0;
+    return frames;
+}
+
+TEST(alice_fills_hp_then_enters_after_128_and_64_frames)
+{
+    M_BeginAlice();
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, 9600);
+    CHECK_EQ_INT(m_Bullets.gather_template.radius, 64 * 16);
+    CHECK_EQ_INT(m_Bullets.template.origin.y, 64 * 16 - 128);
+    M_Run(127);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_BOMB], 1);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_ALICE);
+    M_Run(64);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    Boss_End();
+}
+
+TEST(alice_entrance_shows_backdrop_below_rows_under_white_masks)
+{
+    M_BeginAlice();
+    M_Run(128 + 32);
+    BOSS_TILES tiles = BOSS_TILES_ALL;
+    bool palette = false;
+    CHECK(IS_OK(
+        Boss_DrawBackground(BOSS_BACKGROUND_ALICE, nullptr, &tiles, &palette)));
+    CHECK_EQ_INT(m_BackdropsDrawn, 1);
+    CHECK_EQ_INT(m_MaskColor, 15);
+    CHECK_EQ_INT(m_RowsColor, 1);
+    CHECK_EQ_INT(m_RowsTop, 16);
+    CHECK_EQ_INT(m_RowsCount, 205);
+    Boss_End();
+}
+
+TEST(alice_opening_scatters_32_bullets_on_frame_64)
+{
+    M_BeginAlice();
+    M_RunAlice(63);
+    CHECK_EQ_INT(m_Fires, 0);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 32);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_VOLLEY], 1);
+    for (unsigned i = 0; i < 32; i++) {
+        const BULLET_TEMPLATE *const fired = &m_Fired[i];
+        CHECK_EQ_INT(fired->pattern, i % 2 == 0 ? 0 : 44);
+        CHECK_EQ_INT(fired->group, BULLET_RANDOM_SPEED);
+        CHECK_EQ_INT(fired->spawn_type, BULLET_CLOUD_FORWARDS);
+        CHECK_EQ_INT(fired->spread, 2);
+        CHECK(fired->speed >= 12 && fired->speed < 76);
+        CHECK(fired->origin.x >= 192 * 16 - 384);
+        CHECK(fired->origin.x < 192 * 16 + 384);
+        CHECK(fired->origin.y >= 64 * 16 - 512);
+        CHECK(fired->origin.y < 64 * 16 + 256);
+    }
+    Boss_End();
+}
+
+TEST(alice_puppets_spiral_in_from_frame_128_before_the_first_wave)
+{
+    M_BeginAlice();
+    M_RunAlice(255);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    CHECK_EQ_INT(m_PuppetHits, 0);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 3);
+    CHECK_EQ_INT(m_PuppetHits, 2);
+    CHECK(abs(m_PuppetCenters[0].x - 96 * 16) <= 32);
+    CHECK(abs(m_PuppetCenters[0].y - 96 * 16) <= 32);
+    CHECK(abs(m_PuppetCenters[1].x - 288 * 16) <= 32);
+    CHECK(abs(m_PuppetCenters[1].y - 96 * 16) <= 32);
+    Boss_End();
+}
+
+TEST(alice_wave_times_out_after_24_flights_without_bonus)
+{
+    M_BeginAlice();
+    M_RunAlice(256);
+    CHECK_EQ_INT(M_RunPhase(0, 4000), 23 * (36 + 96) + 36);
+    CHECK_EQ_INT(Boss_GetPhase(), 4);
+    CHECK_EQ_INT(m_Score, 0);
+    CHECK_EQ_INT(m_Items, 0);
+    CHECK_EQ_INT(m_Clears, 1);
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, 7400);
+    Boss_End();
+}
+
+TEST(alice_fallen_puppet_returns_after_32_frames_for_300_hp)
+{
+    M_BeginAlice();
+    M_RunAlice(256);
+    m_PuppetDamage = 501;
+    M_Run(1);
+    m_PuppetDamage = 0;
+    CHECK_EQ_INT(m_Score, 200);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PHASE_END], 2);
+    const unsigned hits = m_PuppetHits;
+    M_Run(31);
+    CHECK_EQ_INT(m_PuppetHits, hits);
+    CHECK_EQ_INT(m_Hp, 9600);
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, 9000);
+    CHECK_EQ_INT(m_PuppetHits, hits + 2);
+    CHECK_EQ_INT(m_PuppetCenters[0].y, -256 * 16 + 240 * 16 / 32);
+    Boss_End();
+}
+
+TEST(alice_beam_reflects_shots_and_hits_from_4_above_to_3_below)
+{
+    M_BeginAlice();
+    M_RunAlice(256);
+    M_RunPhase(255, 100);
+    CHECK_EQ_INT(Boss_GetPhase(), 4);
+    CHECK_EQ_INT(m_Score, 7000);
+    CHECK_EQ_INT(m_Items, 5);
+    M_RunPhase(0, 200);
+    CHECK_EQ_INT(Boss_GetPhase(), 5);
+    unsigned frames = 0;
+    while (m_Reflects == 0 && frames < 600) {
+        M_Run(1);
+        frames++;
+    }
+    CHECK_EQ_INT(m_Reflects, 1);
+    CHECK_EQ_INT(m_ReflectCenter.x, 128 * 16 + 1024);
+    CHECK_EQ_INT(m_ReflectCenter.y, 128 * 16);
+    CHECK_EQ_INT(m_ReflectRadius.x, 56 * 16);
+    CHECK_EQ_INT(m_ReflectRadius.y, 8 * 16);
+    m_Input.player = (MATH16_VECTOR) { 200 * 16, 124 * 16 };
+    m_PlayerHit = false;
+    M_Run(1);
+    CHECK(!m_PlayerHit);
+    m_Input.player.y = 132 * 16;
+    M_Run(1);
+    CHECK(m_PlayerHit);
+    m_Input.player = (MATH16_VECTOR) { 3072, 5120 };
+    CHECK_EQ_INT(M_RunPhase(0, 1000), 600 - frames - 2);
+    CHECK_EQ_INT(Boss_GetPhase(), 6);
+    CHECK_EQ_INT(m_Score, 12000);
+    Boss_End();
+}
+
+TEST(alice_falls_through_four_waves_three_beams_and_the_final_spread)
+{
+    M_BeginAlice();
+    M_RunAlice(256);
+    unsigned frames = 0;
+    while (Boss_GetPhase() < BOSS_PHASE_EXPLODE_BIG && frames < 10000) {
+        const uint8_t phase = Boss_GetPhase();
+        const bool attack = phase == 14 || (phase < 13 && phase % 3 == 0);
+        m_Damage = attack ? 255 : 0;
+        M_Run(1);
+        frames++;
+    }
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_BIG);
+    CHECK_EQ_INT(m_Score, 4 * 7000 + 3 * 5000 + 10000);
     Boss_End();
 }

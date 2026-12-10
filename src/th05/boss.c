@@ -72,6 +72,7 @@ const BOSS *const g_Boss = &m_Boss.view;
 static const BOSS_OPPONENT *const m_Opponents[] = {
     &g_BossSara,
     &g_BossLouise,
+    &g_BossAlice,
 };
 
 // The random flight keeps the boss in X 32..352 and Y 24..128.
@@ -335,7 +336,7 @@ void Boss_Reset(void)
 void Boss_StartStage(const BOSS_ASSETS *const assets, const uint8_t rank)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && !m_Boss.active);
-    ASSERT(assets->stage <= STAGE_TWO);
+    ASSERT(assets->stage <= STAGE_THREE);
     ASSERT(rank <= 3);
     m_Boss.assets = assets;
     m_Boss.opponent = m_Opponents[assets->stage];
@@ -738,6 +739,8 @@ RESULT Boss_DrawPattern(
                 || image.bank->height > 255,
             "Boss pattern outside scaled geometry domain");
         Draw_PackedLargePattern(image.bank, image.image, left, top);
+    } else if (kind == BOSS_PATTERN_ROLL) {
+        Draw_PackedPattern(image.bank, image.image, left, top, true);
     } else if (kind == BOSS_PATTERN_WHITE) {
         Draw_PackedPatternMask(
             image.bank, image.image, left, top, 0, 15, false);
