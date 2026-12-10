@@ -170,6 +170,11 @@ TEST(clock_fires_on_its_cycle_frames_and_plays_three_sounds)
     CHECK(ShotPool_UpdateFire(true, m_Player));
     ShotPool_ResetFiring();
     CHECK(ShotPool_UpdateFire(true, m_Player));
+    // A block skips the next frame even when pressed, then the clock
+    // starts again on the press after it.
+    ShotPool_BlockFiring();
+    CHECK(!ShotPool_UpdateFire(true, m_Player));
+    CHECK(ShotPool_UpdateFire(true, m_Player));
     ShotPool_End();
 }
 
