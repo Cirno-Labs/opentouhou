@@ -14,6 +14,7 @@ th05_lib = static_library(
   'hud.c',
   'transition.c',
   'score.c',
+  'bullet_pool.c',
   'spark_pool.c',
   'effect_pool.c',
   'point_number_pool.c',
