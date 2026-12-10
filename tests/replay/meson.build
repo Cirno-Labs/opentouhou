@@ -19,7 +19,7 @@ test(
     'test_recorder.c',
     implicit_include_directories: false,
     link_with: [test_lib, bot_lib],
-    dependencies: [core_dep, stg_dep, sdl3, cc_libm],
+    dependencies: [core_dep, sdl3, cc_libm],
   ),
   env: { 'TEST_DIR': tests_tmp / 'recorder' },
   suite: 'unit',

@@ -195,7 +195,7 @@ if build_games
       game['sources'],
       link_with: game.get('link_with', []) + [builtin_libs[name]],
       implicit_include_directories: false,
-      dependencies: [core_host_sdl_dep, stg_dep, sdl3] + external_deps,
+      dependencies: [core_host_sdl_dep, sdl3] + external_deps,
       win_subsystem: get_option('buildtype') == 'release' ? 'windows' : 'console',
     )
     if host_machine.system() == 'emscripten' and 'title' in game
@@ -277,7 +277,7 @@ if build_games
         th06_main_lib, th06_harness_lib, th06_lib, harness_native_lib, harness_lib,
         builtin_libs['th06'],
       ],
-      dependencies: [core_dep, stg_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
@@ -288,7 +288,7 @@ if build_games
         th07_main_lib, th07_harness_lib, th07_lib, harness_native_lib, harness_lib,
         builtin_libs['th07'],
       ],
-      dependencies: [core_dep, stg_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     # Each game's dosbox backend is a program and a library, which run inside
@@ -483,7 +483,7 @@ if build_games
       'replay/th06/recorder.c',
       implicit_include_directories: false,
       link_with: [bot_lib, th06_lib],
-      dependencies: [core_dep, stg_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
@@ -491,7 +491,7 @@ if build_games
       'replay/th07/recorder.c',
       implicit_include_directories: false,
       link_with: [bot_lib, th07_lib],
-      dependencies: [core_dep, stg_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
   endif

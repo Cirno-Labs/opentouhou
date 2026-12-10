@@ -54,8 +54,23 @@ th07_lib = static_library(
   'strings.c',
   'game_time.c',
   implicit_include_directories: false,
-  dependencies: [core_dep, stg_dep],
-  link_with: [core_scene_lib],
+  dependencies: [core_dep],
+  link_with: [
+    stg_angle_lib,
+    stg_chain_lib,
+    stg_lzss_lib,
+    stg_msg_lib,
+    stg_note_lib,
+    stg_pbg4_lib,
+    stg_random_lib,
+    stg_replay_files_lib,
+    stg_scene_strategy_lib,
+    stg_script_diff_lib,
+    stg_timer_lib,
+    stg_translation_lib,
+    stg_wave_lib,
+    core_scene_lib,
+  ],
 )
 
 # Rewritten on every build; the compile reruns only when the version
@@ -72,7 +87,13 @@ th07_main_lib = static_library(
   'main.c',
   th07_version,
   implicit_include_directories: false,
-  dependencies: [core_dep, stg_dep],
+  dependencies: [core_dep],
+  link_with: [
+    stg_note_lib,
+    stg_random_lib,
+    stg_replay_files_lib,
+    stg_translation_lib,
+  ],
 )
 
 # entry.c is the only source of the game that sees SDL's headers. It is a
