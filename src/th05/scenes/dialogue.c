@@ -200,7 +200,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         m_Dialogue.phase = DIALOGUE_FACE_WAIT;
         break;
     case DIALOGUE_LOAD_PATTERNS:
-        MUST(Gameplay_AppendPatterns(&command->bank->bank));
+        MUST(Gameplay_AppendBossPatterns(command->bank));
         break;
     case DIALOGUE_CLEAR_PATTERNS:
         FAIL_IF(

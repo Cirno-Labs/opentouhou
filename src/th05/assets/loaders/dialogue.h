@@ -9,22 +9,16 @@
 #include "pc98/zun/bfnt.h"
 
 // Loads MAIN's in-stage dialogue: each character's part of _DM00.TX2 to
-// _DM06.TX2, one file per stage, with its text glyphs and the pattern
-// banks it loads, and the face sheets, KAO<character>.CD2 for the player
-// and BSS<stage>.CD2 for the boss.
+// _DM06.TX2, one file per stage, with its text glyphs, and the face
+// sheets, KAO<character>.CD2 for the player and BSS<stage>.CD2 for the
+// boss. The banks that a script loads are its stage's boss files.
 
-// A pattern bank that a script loads, by its file name.
-typedef struct DIALOGUE_BANK {
-    char name[13];
-    BFNT_PATTERN_BANK bank;
-    struct DIALOGUE_BANK *next;
-} DIALOGUE_BANK;
-
-// One command with its text glyph or its pattern bank resolved.
+// One command with its text glyph, or for a bank load the index of the
+// stage's boss bank, 0 for STnn.BB1.
 typedef struct {
     SCRIPT_COMMAND command;
     TEXT_GLYPH glyph;
-    const DIALOGUE_BANK *bank;
+    uint8_t bank;
 } DIALOGUE_COMMAND;
 
 // One character's script of one stage.
@@ -37,11 +31,11 @@ typedef struct {
     DIALOGUE_SCRIPT scripts[CHARACTER_COUNT][STAGE_EXTRA + 1];
     SPRITE_BANK player_faces[CHARACTER_COUNT];
     SPRITE_BANK boss_faces[STAGE_EXTRA + 1];
-    DIALOGUE_BANK *banks;
 } DIALOGUE_ASSETS;
 
-// Preloads every script, glyph, bank and face sheet. Requires 128 by 128
-// faces with alpha. The allocator keeps all storage, including partial
+// Preloads every script, glyph and face sheet. Requires 128 by 128 faces
+// with alpha, and bank loads of the script's own stage, STnn.BB1 to
+// STnn.BB4. The allocator keeps all storage, including partial
 // loads.
 RESULT DialogueAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,

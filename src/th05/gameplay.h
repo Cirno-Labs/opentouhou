@@ -57,8 +57,9 @@ void Gameplay_ResumeDialogue(void);
 // does.
 void Gameplay_ClearStagePatterns(void);
 
-// Registers a dialogue's bank after the registered patterns.
-RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *bank);
+// Registers the stage's boss bank, 0 for STnn.BB1, after the registered
+// patterns, as a dialogue's bank load does.
+RESULT Gameplay_AppendBossPatterns(uint8_t bank);
 
 // Borrows the stable read-only 256-slot MAIN pattern table until End.
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void);

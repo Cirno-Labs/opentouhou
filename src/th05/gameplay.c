@@ -864,10 +864,13 @@ void Gameplay_ClearStagePatterns(void)
     m_Gameplay.pattern_count = GAMEPLAY_STAGE_FIRST;
 }
 
-RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *const bank)
+RESULT Gameplay_AppendBossPatterns(const uint8_t bank)
 {
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
-    return M_AppendPatterns(bank, m_Gameplay.pattern_count);
+    const BOSS_ASSETS *const boss =
+        &m_Gameplay.assets->stages[m_Gameplay.stage].boss;
+    FAIL_IF(bank >= boss->sprite_banks, "Stage has no boss bank %u", bank);
+    return M_AppendPatterns(&boss->sprites[bank], m_Gameplay.pattern_count);
 }
 
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
