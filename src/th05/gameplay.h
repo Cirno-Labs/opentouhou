@@ -25,8 +25,9 @@ extern const GAMEPLAY *const g_Gameplay;
 // counted waits run through Update without blocking Begin. Borrows assets
 // until End. Requires the session's fresh Stage 1 or Extra run, the
 // program clock, the application audio driver, HighScores, Video and text
-// services. Owns MAIN's Audio and HighScores processes and Score. Demos
-// are not connected yet and fail.
+// services. Owns MAIN's Audio and HighScores processes and Score. A demo
+// starts from Stage 1 and moves to its recorded stage, plays its
+// recording and ends with SCENE_EVENT_DONE.
 RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets);
 
 // Drains ready work through the next original wait or scene request.

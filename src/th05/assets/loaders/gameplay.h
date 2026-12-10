@@ -50,12 +50,14 @@ typedef struct {
     TRANSITION_ASSETS transition;
     STAGE_BONUS_ASSETS bonus;
     GAMEPLAY_STAGE_ASSETS stages[STAGE_EXTRA + 1];
+    // The four stage demos, then the first half of the Extra demo.
+    DEMO_DATA demos[SESSION_DEMO_COUNT];
 } GAMEPLAY_ASSETS;
 
 // Preloads immutable MAIN resources for all four characters and seven
-// stages. Converts global patterns 12..171 into tiny packets as the
-// original does. Retains raw palette metadata and borrows font. The
-// allocator keeps all storage, including partial loads.
+// stages, and the demos. Converts global patterns 12..171 into tiny
+// packets as the original does. Retains raw palette metadata and borrows
+// font. The allocator keeps all storage, including partial loads.
 RESULT GameplayAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);

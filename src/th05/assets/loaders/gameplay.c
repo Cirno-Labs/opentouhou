@@ -48,6 +48,13 @@ static const char *const m_ScriptPaths[STAGE_EXTRA + 1] = {
     "main/ST04.STD", "main/ST05.STD", "main/ST06.STD",
 };
 
+// The demos in their order; DEMO5.REC is the second half of the Extra
+// demo, which the pre-boss dialogue reads.
+static const char *const m_DemoPaths[SESSION_DEMO_COUNT] = {
+    "main/DEMO0.REC", "main/DEMO1.REC", "main/DEMO2.REC",
+    "main/DEMO3.REC", "main/DEMO4.REC",
+};
+
 static RESULT M_LoadPatterns(
     VFS *const files, const char *const path, const ALLOCATOR *const allocator,
     const uint16_t tiny_first, const uint16_t tiny_count,
@@ -175,6 +182,12 @@ static RESULT M_Load(
     MUST(StageBonus_Load(font, allocator, &out->bonus));
     for (STAGE stage = STAGE_ONE; stage <= STAGE_EXTRA; stage++) {
         MUST(M_LoadStage(files, stage, font, allocator, &out->stages[stage]));
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(out->demos); i++) {
+        MUST(Vfs_Open(files, m_DemoPaths[i], VFS_STREAM, &reader));
+        result = Scripts_LoadDemo(&reader, allocator, &out->demos[i]);
+        Reader_Close(&reader);
+        MUST(result);
     }
     return OK;
 }
