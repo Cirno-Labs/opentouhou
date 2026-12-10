@@ -4,10 +4,12 @@ th05_lib = static_library(
   'settings.c',
   'session.c',
   'scenes/opening.c',
+  'assets/loaders/data.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
     pc98_scene_strategy_lib,
+    pc98_zun_pf_lib,
     pc98_zun_random_lib,
     core_scene_lib,
   ],

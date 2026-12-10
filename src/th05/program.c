@@ -1,5 +1,6 @@
 #include "th05/program.h"
 
+#include "th05/assets/loaders/data.h"
 #include "th05/input.h"
 #include "th05/scene.h"
 #include "th05/session.h"
@@ -12,11 +13,10 @@
 
 #include <string.h>
 
-// The opening and ending, gameplay and music room archives.
 static const char *const m_DataFiles[] = {
-    "怪綺談1.DAT",
-    "怪綺談2.DAT",
-    "MUSIC.DAT",
+    DATA_OPENING_ARCHIVE,
+    DATA_GAME_ARCHIVE,
+    DATA_MUSIC_ARCHIVE,
 };
 
 static struct {
@@ -49,6 +49,7 @@ static RESULT M_Load(void)
             || settings->sound_effects < 0 || settings->sound_effects > 2,
         "Invalid TH05 settings");
     MUST(M_ImportSettings());
+    MUST(Data_MountArchives(Host_GetFiles()));
     Random_Init(RANDOM_RING_END_CURSOR);
     Session_Init();
     Session_Announce();

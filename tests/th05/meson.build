@@ -1,8 +1,10 @@
 # Each entry describes one th05 test executable beyond its own
-# 'test_th05_<name>.c': extra sources, its suite env and whether it links
-# th05_main_lib ('main: true': the program and the scene driver).
+# 'test_th05_<name>.c': extra sources, fakes from fakes/, extra libraries,
+# its suite env and whether it links th05_main_lib ('main: true': the
+# program and the scene driver).
 th05_tests = [
-  {'name': 'program', 'sources': test_host_fake, 'main': true},
+  {'name': 'program', 'sources': test_host_fake, 'main': true, 'fakes': ['data']},
+  {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th05' / 'archives'}},
   {'name': 'input'},
   {'name': 'session'},
   {'name': 'settings', 'env': {'TEST_DIR': tests_tmp / 'th05' / 'settings'}},
@@ -11,11 +13,17 @@ th05_tests = [
 foreach t : th05_tests
   t_name = t.get('name')
   t_sources = ['test_th05_' + t_name + '.c'] + t.get('sources', [])
+  foreach f : t.get('fakes', [])
+    t_sources += ['fakes/' + f + '.c']
+  endforeach
   t_libs = [test_lib]
   if t.get('main', false)
     t_libs += [th05_main_lib]
   endif
   t_libs += [th05_lib, core_scene_lib]
+  foreach l : t.get('libs', [])
+    t_libs += [get_variable(l)]
+  endforeach
   test(
     'th05/' + t_name,
     executable(
