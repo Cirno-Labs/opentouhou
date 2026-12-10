@@ -38,7 +38,7 @@ score, so names avoid it.
 - **High score**: one entry of a high score list: the name, the score,
   the stage reached and what the game keeps beside them, such as the
   shot or the date.
-- **High score list**: the ten best high scores of one difficulty, or of
+- **High score list**: the best high scores of one difficulty, or of
   one difficulty and one shot, best first.
 - **High scores**: all the high score lists of a game.
 - **Idle frame**: the frames since the last key in a menu. When enough
