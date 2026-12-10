@@ -132,7 +132,8 @@ void Midboss_Defeat(MIDBOSS_ACTOR *actor);
 // Supplies the VRAM row of y, wrapped into 0..399.
 int16_t Midboss_PhysicalY(int16_t y, bool scroll_active);
 
-// Draws a registered pattern with rolling, white when asked.
+// Draws a registered pattern with rolling, white when asked; an
+// unregistered one draws nothing.
 RESULT Midboss_DrawPattern(
     const BFNT_PATTERN_IMAGE patterns[256], uint16_t pattern, int16_t left,
     int16_t top, bool white);

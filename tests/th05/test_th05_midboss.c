@@ -277,6 +277,22 @@ TEST(stage_1_fills_256_frames_then_approaches_twice_for_64)
     Midboss_End();
 }
 
+TEST(stage_1_puts_nothing_for_the_patterns_only_later_stages_register)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_ONE);
+    Midboss_Activate(2500);
+    M_Update(256 + 64 + 64);
+    for (size_t i = 208; i < 216; i++) {
+        m_Patterns[i] = (BFNT_PATTERN_IMAGE) {};
+    }
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK_EQ_INT(m_DrawCount, 1);
+    CHECK_EQ_INT(m_Draws[0].pattern, 204);
+    Midboss_End();
+}
+
 TEST(stage_1_orbit_fires_every_16_frames_from_angle_0xe0)
 {
     M_Begin();
