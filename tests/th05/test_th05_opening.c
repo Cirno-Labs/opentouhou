@@ -438,6 +438,9 @@ static void M_Idle(FIXTURE *const f, const uint16_t keys)
         CHECK(!M_Tick(f, keys).demo);
     }
     CHECK_EQ_INT(f->session->seed, 640);
+    // OP's title roll ends one step short of full tone, and the menu keeps
+    // it until a subscreen returns.
+    CHECK_EQ_INT(g_Palette->tone, 99);
 }
 
 // Runs the demo's one-tone-step fade out and its handoff to MAIN.
