@@ -37,6 +37,15 @@ RESULT HighScoresAssets_Load(
     return OK;
 }
 
+RESULT GameplayAssets_Load(
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    out->font = font;
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     return OK;

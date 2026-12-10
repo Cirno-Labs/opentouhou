@@ -13,6 +13,7 @@ enum SCENE : int32_t {
     SCENE_SELECT,
     SCENE_HIGH_SCORES,
     SCENE_MUSIC_ROOM,
+    SCENE_GAMEPLAY,
     SCENE_COUNT,
 };
 
@@ -27,6 +28,8 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_START, // a run; the session says which
     SCENE_EVENT_SHUTDOWN, // the program ends
+    SCENE_EVENT_OUT_OF_LIVES, // the player lost the last life
+    SCENE_EVENT_ABORT_GAME, // the run quits to OP
 };
 
 // Runs before each scene begins, with the scene it begins from; nullptr

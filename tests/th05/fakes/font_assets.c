@@ -30,3 +30,33 @@ void FontAssets_Free(TEXT_FONT *const font)
     memset(font, 0, sizeof(*font));
     m_Loaded = false;
 }
+
+RESULT FontAssets_LoadGlyph(
+    const TEXT_FONT *const font, const char *const character,
+    TEXT_GLYPH *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
+RESULT FontAssets_LoadText(
+    const TEXT_FONT *const font, const char *const text,
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
+RESULT FontAssets_LoadTramGlyph(
+    const TEXT_FONT *const font, const uint32_t code_point,
+    TEXT_GLYPH *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
+RESULT FontAssets_LoadGaiji(READER *const zun_com, TEXT_GLYPH out[256])
+{
+    memset(out, 0, 256 * sizeof(*out));
+    return OK;
+}
