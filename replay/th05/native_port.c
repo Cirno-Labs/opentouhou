@@ -1,10 +1,12 @@
 #include "replay/harness/native.h"
 #include "replay/th05/harness.h"
 #include "th05/bomb.h"
+#include "th05/boss.h"
 #include "th05/bullet_pool.h"
 #include "th05/gameplay.h"
 #include "th05/input.h"
 #include "th05/item_pool.h"
+#include "th05/midboss.h"
 #include "th05/player.h"
 #include "th05/program.h"
 #include "th05/score.h"
@@ -97,6 +99,10 @@ static void M_Sample(void *const context, uint32_t *const row)
         row[TH05_COLUMN_run_lives] = session->lives;
         row[TH05_COLUMN_run_bombs] = session->bombs;
         row[TH05_COLUMN_graze] = g_BulletPool->graze;
+        row[TH05_COLUMN_boss_phase] =
+            gameplay->actors_started ? Boss_GetPhase() : 0;
+        row[TH05_COLUMN_midboss_active] =
+            gameplay->actors_started && g_Midboss->active;
         row[TH05_COLUMN_bomb_active] = g_Bomb->active;
     }
     row[TH05_COLUMN_score0] = score[0];
