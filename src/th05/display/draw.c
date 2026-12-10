@@ -731,6 +731,14 @@ void Draw_PackedPatternMask(
     M_PackedMask(bank, image, left, top, plane, 15, color, roll);
 }
 
+void Draw_PackedPatternErase(
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t planes, const bool roll)
+{
+    M_PackedMask(bank, image, left, top, plane, planes & 15, 0, roll);
+}
+
 void Draw_PackedTinyPattern(
     const BFNT_PATTERN_BANK *const bank, const uint16_t image,
     const int16_t left, const int16_t top, const uint8_t extent)
