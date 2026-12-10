@@ -158,3 +158,22 @@ TEST(dissolve_cels_align_to_bytes_and_keep_rolling_and_hidden_tail_writes)
     CHECK_EQ_INT(g_Video->visible_page, 0);
     Video_Shutdown();
 }
+
+TEST(sparks_shift_within_two_bytes_and_roll_past_row_399)
+{
+    Video_Init(&g_HeapAllocator);
+    Draw_Spark(13, 398, 15, 12);
+    static const uint8_t rows[8] = {
+        0x3c, 0x42, 0x81, 0x99, 0x99, 0x81, 0x42, 0x3c,
+    };
+    for (size_t y = 0; y < 8; y++) {
+        for (size_t x = 0; x < 8; x++) {
+            CHECK_EQ_INT(
+                M_Pixel(13 + x, (398 + y) % 400),
+                (rows[y] & (0x80u >> x)) != 0 ? 12 : 0);
+        }
+        CHECK_EQ_INT(M_Pixel(12, (398 + y) % 400), 0);
+        CHECK_EQ_INT(M_Pixel(21, (398 + y) % 400), 0);
+    }
+    Video_Shutdown();
+}

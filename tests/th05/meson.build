@@ -21,6 +21,7 @@ th05_tests = [
   {'name': 'score'},
   {'name': 'session'},
   {'name': 'setup', 'fakes': ['program', 'scene']},
+  {'name': 'spark_pool'},
   {'name': 'logo', 'fakes': ['program', 'scene']},
   {'name': 'title', 'fakes': ['program', 'scene']},
   {'name': 'transition'},
