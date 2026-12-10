@@ -33,7 +33,7 @@ static const MIDBOSS_SETUP m_Setups[] = {
     { &g_MidbossStage4, 3900, { 3072, -512 }, { 0, 8 }, 1100, 208, 0 },
     { &g_MidbossStage5, 4800, { 3072, -512 }, { 0, 8 }, 1550, 212, 0 },
     { nullptr, 30000, {}, {}, 0, 0, 0 },
-    { nullptr, 5800, { 3072, -256 }, {}, 3000, 220, 64 },
+    { &g_MidbossExtra, 5800, { 3072, -256 }, {}, 3000, 220, 64 },
 };
 
 static struct {
