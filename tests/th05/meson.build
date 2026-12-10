@@ -15,6 +15,7 @@ th05_tests = [
   {'name': 'images'},
   {'name': 'input'},
   {'name': 'palette'},
+  {'name': 'performance'},
   {'name': 'scripts'},
   {'name': 'session'},
   {'name': 'setup', 'fakes': ['program', 'scene']},
