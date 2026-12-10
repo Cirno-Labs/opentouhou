@@ -37,6 +37,7 @@ th05_lib = static_library(
   'midboss/stage1.c',
   'midboss/stage2.c',
   'midboss/stage3.c',
+  'midboss/stage4.c',
   'midboss/stage5.c',
   'spark_pool.c',
   'effect_pool.c',

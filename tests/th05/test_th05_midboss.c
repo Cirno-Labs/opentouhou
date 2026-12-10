@@ -16,8 +16,8 @@
 
 // Expected values come from the reconstruction's midboss/lifecycle.cpp,
 // render_124.cpp, render3.cpp, stage1.cpp, stage2.cpp, stage3.cpp,
-// stage3_patterns.cpp, stage5.cpp, stage5_patterns.cpp, render5.cpp and
-// stage/setup.cpp.
+// stage3_patterns.cpp, stage4.cpp, transition4.cpp, stage5.cpp,
+// stage5_patterns.cpp, render5.cpp and stage/setup.cpp.
 
 typedef struct {
     uint16_t pattern;
@@ -488,6 +488,117 @@ TEST(stage_3_explodes_without_bonus_after_twelve_patterns)
     CHECK_EQ_INT(m_SparkCount, 48);
     CHECK_EQ_INT(m_Score, 0);
     CHECK_EQ_INT(m_Items[ITEM_LIFE], 0);
+    Midboss_End();
+}
+
+// Runs Stage 4 through its entrance.
+static void M_StartStage4(void)
+{
+    Midboss_StartStage(STAGE_FOUR);
+    Midboss_Activate(3900);
+    M_Update(192);
+}
+
+TEST(stage_4_descends_192_frames_testing_shots_only_for_sound)
+{
+    M_Begin();
+    m_Damage = 50;
+    M_StartStage4();
+    CHECK_EQ_INT(m_Hp, 1100);
+    CHECK_EQ_INT(m_MaxHp, 1100);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_INVINCIBLE_HIT], 192);
+    CHECK_EQ_INT(m_Homing.x, 3072);
+    CHECK_EQ_INT(m_Homing.y, 1024);
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 4, false)));
+    CHECK_EQ_INT(m_Draws[0].pattern, 209);
+    CHECK_EQ_INT(m_Draws[0].left, 192);
+    CHECK_EQ_INT(m_Draws[0].top, 48);
+    CHECK(!m_Draws[0].white);
+    Midboss_End();
+}
+
+TEST(stage_4_charges_at_16_and_fires_random_clouds_from_48_to_80)
+{
+    M_Begin();
+    M_StartStage4();
+    M_Update(16);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    CHECK_EQ_INT(m_Bullets.template.group, BULLET_RANDOM_SPEED);
+    CHECK_EQ_INT(m_Bullets.template.spread, 7);
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK_EQ_INT(m_Draws[0].pattern, 212);
+    M_Update(31);
+    CHECK_EQ_INT(m_Fires, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_Fires, 4);
+    CHECK_EQ_INT(m_Fired[0].pattern, 0);
+    CHECK_EQ_INT(m_Fired[0].speed, 8);
+    CHECK_EQ_INT(m_Fired[1].pattern, 116);
+    CHECK_EQ_INT(m_Fired[3].speed, 56);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_VOLLEY], 1);
+    M_Update(32);
+    CHECK_EQ_INT(m_Fires, 20);
+    Midboss_End();
+}
+
+TEST(stage_4_vanishes_untouchable_and_white_then_fires_spiral_rings)
+{
+    M_Begin();
+    M_StartStage4();
+    M_Update(96 + 16);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_BOMB], 1);
+    m_Damage = 30;
+    M_Update(63);
+    CHECK_EQ_INT(m_Hp, 1100);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_HIT], 0);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK(m_Draws[0].white);
+    m_Damage = 0;
+    M_Update(1);
+    CHECK(m_Homing.x >= 1024 && m_Homing.x < 5120);
+    CHECK(m_Homing.y >= 1024 && m_Homing.y < 1536);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK(!m_Draws[0].white);
+    M_Update(48);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_RING);
+    CHECK_EQ_INT(m_Fired[0].pattern, 84);
+    CHECK_EQ_INT(m_Fired[0].speed, 56);
+    CHECK_EQ_INT(m_Fired[0].spawn_type, BULLET_CLOUD_FORWARDS);
+    M_Update(4);
+    CHECK_EQ_INT(m_Fired[1].speed, 40);
+    CHECK_EQ_INT(m_Fired[1].spawn_type, BULLET_NORMAL);
+    CHECK_EQ_INT(m_Fired[1].angle, (uint8_t)(m_Fired[0].angle + 4));
+    Midboss_End();
+}
+
+TEST(stage_4_falls_with_bonus_and_bomb)
+{
+    M_Begin();
+    M_StartStage4();
+    m_Damage = 110;
+    M_Update(10);
+    CHECK_EQ_INT(m_Score, 15 * 1280);
+    CHECK_EQ_INT(m_Points, 15);
+    CHECK_EQ_INT(m_Items[ITEM_BOMB], 1);
+    CHECK_EQ_INT(m_Zap, 1);
+    CHECK_EQ_INT(m_SparkRadius, 128);
+    CHECK_EQ_INT(m_SparkCount, 48);
+    Midboss_End();
+}
+
+TEST(stage_4_explodes_without_bonus_after_sixteen_patterns)
+{
+    M_Begin();
+    M_StartStage4();
+    // Sixteen patterns of 96 frames, each followed by an 80-frame vanish.
+    M_Update(16 * 176 - 1);
+    CHECK_EQ_INT(m_SparkCount, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_SparkCount, 48);
+    CHECK_EQ_INT(m_Score, 0);
+    CHECK_EQ_INT(m_Items[ITEM_BOMB], 0);
     Midboss_End();
 }
 
