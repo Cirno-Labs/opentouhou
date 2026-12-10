@@ -1,0 +1,352 @@
+#include "tests/test.h"
+#include "th05/audio.h"
+#include "th05/background.h"
+#include "th05/bullet_pool.h"
+#include "th05/display/draw.h"
+#include "th05/effect_pool.h"
+#include "th05/hud.h"
+#include "th05/item_pool.h"
+#include "th05/midboss.h"
+#include "th05/point_number_pool.h"
+#include "th05/score.h"
+#include "th05/shot_pool.h"
+#include "th05/spark_pool.h"
+
+#include "pc98/zun/random.h"
+
+// Expected values come from the reconstruction's midboss/lifecycle.cpp,
+// render_124.cpp, stage1.cpp and stage/setup.cpp.
+
+typedef struct {
+    uint16_t pattern;
+    int16_t left;
+    int16_t top;
+    bool white;
+} DRAW;
+
+static BACKGROUND m_Background;
+const BACKGROUND *const g_Background = &m_Background;
+
+static BULLET_POOL m_Bullets;
+const BULLET_POOL *const g_BulletPool = &m_Bullets;
+
+static uint8_t m_Byte;
+static const BFNT_PATTERN_BANK m_Bank = {
+    .width = 32,
+    .height = 32,
+    .count = 256,
+    .bytes = &m_Byte,
+};
+
+static BFNT_PATTERN_IMAGE m_Patterns[256];
+static DRAW m_Draws[32];
+static unsigned m_DrawCount;
+static unsigned m_Invalidations;
+static uint16_t m_InvalidWidth;
+static uint16_t m_Damage;
+static unsigned m_Effects[16];
+static unsigned m_Fires;
+static unsigned m_SpecialFires;
+static BULLET_TEMPLATE m_Fired[4];
+static uint8_t m_Zap;
+static uint32_t m_Score;
+static unsigned m_Points;
+static unsigned m_Items[8];
+static int16_t m_Shake;
+static uint16_t m_SparkCount;
+static int16_t m_SparkRadius;
+static int16_t m_Hp;
+static int16_t m_MaxHp;
+static unsigned m_HudCalls;
+static BOSS_INPUT m_Input;
+static MATH16_VECTOR m_Homing;
+static bool m_PlayerHit;
+
+void Audio_PlayEffect(const AUDIO_EFFECT id)
+{
+    m_Effects[id]++;
+}
+
+void Background_Invalidate(
+    MATH16_VECTOR center, const uint16_t width, uint16_t height)
+{
+    m_Invalidations++;
+    m_InvalidWidth = width;
+}
+
+void BulletPool_SetTemplate(const BULLET_TEMPLATE *const value)
+{
+    m_Bullets.template = *value;
+}
+
+void BulletPool_TuneTemplate(void)
+{
+}
+
+void BulletPool_Add(
+    MATH16_VECTOR player, const bool special, bool fixed_speed,
+    bool *player_hit)
+{
+    m_Fired[m_Fires++ % 4] = m_Bullets.template;
+    m_SpecialFires += special;
+}
+
+void BulletPool_SetZap(const uint8_t value)
+{
+    m_Zap = value;
+}
+
+void Hud_UpdateHp(const int16_t current, const int16_t maximum)
+{
+    m_Hp = current;
+    m_MaxHp = maximum;
+    m_HudCalls++;
+}
+
+void ItemPool_Add(MATH16_VECTOR position, const ITEM_KIND kind)
+{
+    m_Items[kind]++;
+}
+
+uint16_t ShotPool_Hit(
+    MATH16_VECTOR center, MATH16_VECTOR radius, bool against_boss,
+    const SHOT_BOMB *bomb, uint16_t frame)
+{
+    return m_Damage;
+}
+
+void Score_Add(const uint32_t points)
+{
+    m_Score += points;
+}
+
+void PointNumberPool_Add(MATH16_VECTOR center, uint16_t points, bool yellow)
+{
+    m_Points++;
+}
+
+void SparkPool_AddCircle(
+    MATH16_VECTOR center, const int16_t radius, const uint16_t count)
+{
+    m_SparkRadius = radius;
+    m_SparkCount = count;
+}
+
+void EffectPool_StartShake(const int16_t frames)
+{
+    m_Shake = frames;
+}
+
+static void M_Draw(
+    const uint16_t image, const int16_t left, const int16_t top,
+    const bool white)
+{
+    m_Draws[m_DrawCount++ % 32] = (DRAW) { image, left, top, white };
+}
+
+void Draw_PackedPattern(
+    const BFNT_PATTERN_BANK *bank, const uint16_t image, const int16_t left,
+    const int16_t top, bool roll)
+{
+    M_Draw(image, left, top, false);
+}
+
+void Draw_PackedPatternMask(
+    const BFNT_PATTERN_BANK *bank, const uint16_t image, const int16_t left,
+    const int16_t top, uint8_t plane, uint8_t color, bool roll)
+{
+    M_Draw(image, left, top, true);
+}
+
+static void M_Begin(void)
+{
+    memset(&m_Background, 0, sizeof(m_Background));
+    memset(&m_Bullets, 0, sizeof(m_Bullets));
+    m_DrawCount = 0;
+    m_Invalidations = 0;
+    m_Damage = 0;
+    memset(m_Effects, 0, sizeof(m_Effects));
+    m_Fires = 0;
+    m_SpecialFires = 0;
+    m_Zap = 0;
+    m_Score = 0;
+    m_Points = 0;
+    memset(m_Items, 0, sizeof(m_Items));
+    m_Shake = 0;
+    m_SparkCount = 0;
+    m_HudCalls = 0;
+    memset(&m_Input, 0, sizeof(m_Input));
+    m_Input.player = (MATH16_VECTOR) { 3072, 5000 };
+    for (int i = 0; i < 256; i++) {
+        m_Patterns[i] = (BFNT_PATTERN_IMAGE) { &m_Bank, (uint16_t)i };
+    }
+    Random_Reset();
+    Midboss_Begin();
+}
+
+static void M_Update(const unsigned count)
+{
+    for (unsigned i = 0; i < count; i++) {
+        CHECK(IS_OK(Midboss_Update(&m_Input, &m_Homing, &m_PlayerHit)));
+    }
+}
+
+// Runs Stage 1 to its orbit phase.
+static void M_StartOrbit(void)
+{
+    Midboss_StartStage(STAGE_ONE);
+    Midboss_Activate(2500);
+    M_Update(256 + 64 + 64);
+}
+
+TEST(stage_1_starts_at_its_frame_with_its_setup)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_ONE);
+    Midboss_Activate(2499);
+    CHECK(!g_Midboss->active);
+    M_Update(1);
+    CHECK_EQ_INT(m_HudCalls, 0);
+    Midboss_Activate(2500);
+    CHECK(g_Midboss->active);
+    M_Update(1);
+    CHECK_EQ_INT(m_Hp, 1000);
+    CHECK_EQ_INT(m_MaxHp, 1000);
+    CHECK_EQ_INT(m_Homing.x, 3072);
+    CHECK_EQ_INT(m_Homing.y, 1536);
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 5, false)));
+    CHECK_EQ_INT(m_DrawCount, 1);
+    CHECK_EQ_INT(m_Draws[0].pattern, 201);
+    CHECK_EQ_INT(m_Draws[0].left, 208);
+    CHECK_EQ_INT(m_Draws[0].top, 96);
+    Midboss_End();
+}
+
+TEST(stage_1_fills_256_frames_then_approaches_twice_for_64)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_ONE);
+    Midboss_Activate(2500);
+    M_Update(255);
+    m_Damage = 50;
+    M_Update(1);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_INVINCIBLE_HIT], 0);
+    M_Update(63);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_INVINCIBLE_HIT], 63);
+    CHECK_EQ_INT(m_Hp, 1000);
+    m_Damage = 0;
+    M_Update(1 + 64);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK_EQ_INT(m_DrawCount, 2);
+    CHECK_EQ_INT(m_Draws[0].pattern, 204);
+    CHECK_EQ_INT(m_Draws[1].pattern, 212);
+    CHECK_EQ_INT(m_Fires, 0);
+    Midboss_End();
+}
+
+TEST(stage_1_orbit_fires_every_16_frames_from_angle_0xe0)
+{
+    M_Begin();
+    M_StartOrbit();
+    M_Update(15);
+    CHECK_EQ_INT(m_Fires, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_SpecialFires, 1);
+    CHECK_EQ_INT(m_Fired[0].angle, 0xe0);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_SPREAD);
+    CHECK_EQ_INT(m_Fired[0].spread, 4);
+    CHECK_EQ_INT(m_Fired[0].spread_delta, 2);
+    CHECK_EQ_INT(m_Fired[0].speed, 32);
+    CHECK_EQ_INT(m_Fired[0].special_motion, BULLET_EXACT_LINEAR);
+    CHECK_EQ_INT(m_Fired[1].pattern, 44);
+    CHECK_EQ_INT(m_Fired[1].spawn_type, BULLET_CLOUD_FORWARDS);
+    CHECK_EQ_INT(m_Fired[1].speed, 24);
+    M_Update(16);
+    CHECK_EQ_INT(m_Fired[2].angle, 0xf4);
+    Midboss_End();
+}
+
+TEST(stage_1_keeps_the_low_byte_of_damage_and_widens_its_orbit)
+{
+    M_Begin();
+    M_StartOrbit();
+    m_Damage = 300;
+    M_Update(1);
+    CHECK_EQ_INT(m_Hp, 956);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_HIT], 1);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK(m_Draws[1].white);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK(!m_Draws[1].white);
+    // A radius of 44 * 1024 / 1000 = 45 at angle 0.
+    CHECK_EQ_INT(m_Homing.x, 3072 + 45);
+    Midboss_End();
+}
+
+TEST(stage_1_falls_with_bonus_item_and_explosion)
+{
+    M_Begin();
+    M_StartOrbit();
+    m_Damage = 250;
+    M_Update(4);
+    CHECK_EQ_INT(m_Hp, 0);
+    CHECK_EQ_INT(m_Zap, 1);
+    CHECK_EQ_INT(m_Score, 6400);
+    CHECK_EQ_INT(m_Points, 5);
+    CHECK_EQ_INT(m_Items[ITEM_BIG_POWER], 1);
+    CHECK_EQ_INT(m_SparkRadius, 128);
+    CHECK_EQ_INT(m_SparkCount, 48);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PHASE_END], 1);
+    CHECK(g_Midboss->active);
+    M_Update(1);
+    CHECK_EQ_INT(m_Shake, 10);
+    CHECK(!g_Midboss->active);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK_EQ_INT(m_DrawCount, 16);
+    CHECK_EQ_INT(m_Draws[0].pattern, 4);
+    Midboss_Invalidate();
+    CHECK_EQ_INT(m_InvalidWidth, 128);
+    // A kill sprite every 16 frames, from 4 to 12.
+    M_Update(127);
+    m_HudCalls = 0;
+    M_Update(1);
+    CHECK_EQ_INT(m_HudCalls, 1);
+    m_HudCalls = 0;
+    M_Update(1);
+    CHECK_EQ_INT(m_HudCalls, 0);
+    Midboss_End();
+}
+
+TEST(stage_1_times_out_after_1500_frames_without_bonus)
+{
+    M_Begin();
+    M_StartOrbit();
+    M_Update(1499);
+    CHECK_EQ_INT(m_SparkCount, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_SparkCount, 48);
+    CHECK_EQ_INT(m_Score, 0);
+    CHECK_EQ_INT(m_Zap, 0);
+    CHECK_EQ_INT(m_Items[ITEM_BIG_POWER], 0);
+    Midboss_End();
+}
+
+TEST(stage_6_turns_active_at_30000_without_a_fight)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_SIX);
+    Midboss_Activate(30000);
+    CHECK(g_Midboss->active);
+    M_Update(1);
+    Midboss_Invalidate();
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK_EQ_INT(m_HudCalls, 0);
+    CHECK_EQ_INT(m_Invalidations, 0);
+    CHECK_EQ_INT(m_DrawCount, 0);
+    Midboss_End();
+}

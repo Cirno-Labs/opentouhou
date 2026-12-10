@@ -18,6 +18,7 @@ th05_tests = [
   {'name': 'stage'},
   {'name': 'player'},
   {'name': 'boss'},
+  {'name': 'midboss'},
   {'name': 'draw'},
   {'name': 'piano'},
   {'name': 'effect_pool'},
