@@ -1,5 +1,6 @@
 th05_lib = static_library(
   'th05_lib',
+  'background.c',
   'input.c',
   'wait.c',
   'settings.c',
@@ -15,6 +16,9 @@ th05_lib = static_library(
   dependencies: [core_dep],
   link_with: [
     pc98_scene_strategy_lib,
+    pc98_zun_bfnt_lib,
+    pc98_zun_math16_lib,
+    pc98_zun_palette_lib,
     pc98_vsync_lib,
     pc98_zun_pf_lib,
     pc98_zun_random_lib,

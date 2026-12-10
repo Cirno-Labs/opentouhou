@@ -34,6 +34,144 @@ static void M_FillBytes(
     }
 }
 
+typedef struct {
+    const BFNT *bank;
+    const uint8_t *bytes;
+    size_t size;
+    uint16_t height;
+    uint16_t image;
+    uint16_t source;
+    uint16_t destination;
+    uint8_t enabled;
+    uint8_t color;
+} SUPER;
+
+static uint16_t M_Rotate(const uint16_t word, const uint8_t shift)
+{
+    return shift == 0 //
+        ? word
+        : (uint16_t)((word >> shift) | (word << (16 - shift)));
+}
+
+static uint8_t M_PlanarByte(
+    const BFNT *const bank, const uint16_t image, const uint32_t offset)
+{
+    const size_t count = (size_t)bank->width * bank->height;
+    const size_t stride = count / 8;
+    if (offset >= stride * 5) {
+        return 0;
+    }
+    const size_t plane = offset / stride;
+    const size_t first = (size_t)image * count + (offset % stride) * 8;
+    uint8_t value = 0;
+    for (size_t bit = 0; bit < 8; bit++) {
+        const uint8_t pixel = bank->pixels[first + bit];
+        if (plane == 0 ? pixel != 0 : (pixel & (1u << (plane - 1))) != 0) {
+            value |= (uint8_t)(0x80u >> bit);
+        }
+    }
+    return value;
+}
+
+static uint8_t M_SourceByte(const SUPER *const state, const uint32_t offset)
+{
+    if (state->bank != nullptr) {
+        return M_PlanarByte(state->bank, state->image, offset);
+    }
+    return offset < state->size ? state->bytes[offset] : 0;
+}
+
+static uint16_t M_Take(SUPER *const state, const uint8_t count)
+{
+    uint16_t value = M_SourceByte(state, state->source);
+    if (count == 2) {
+        value |= (uint16_t)M_SourceByte(state, (uint32_t)state->source + 1)
+            << 8;
+    }
+    state->source = (uint16_t)(state->source + count);
+    return value;
+}
+
+static void M_Store(
+    SUPER *const state, const uint8_t count, const uint16_t value,
+    const bool advance)
+{
+    for (size_t byte = 0; byte < count; byte++) {
+        M_ColorByte(
+            (uint32_t)state->destination + byte, (uint8_t)(value >> (byte * 8)),
+            (uint8_t)~state->enabled, state->color);
+    }
+    if (advance) {
+        state->destination = (uint16_t)(state->destination + count);
+    }
+}
+
+static void M_SuperPass(
+    SUPER *const state, const uint16_t origin, const uint8_t width,
+    const bool odd, const uint8_t shift, const uint16_t roll_row)
+{
+    state->destination = origin;
+    const bool odd_width = (width & 1) != 0;
+    const uint8_t words = (uint8_t)((width >> 1) - (odd && !odd_width ? 1 : 0));
+    const int8_t stride = (int8_t)((odd ? (odd_width ? 79 : 78) : 80) - width);
+    const uint16_t mask = (uint16_t)(255u >> shift);
+    for (size_t row = 0; row < state->height; row++) {
+        uint16_t carry = 0;
+        if (odd) {
+            const uint16_t first = M_Rotate(M_Take(state, 1), shift);
+            carry = first >> 8;
+            M_Store(state, 2, (uint16_t)((first & 255) << 8), true);
+        }
+        const uint16_t count = !odd && !odd_width && words == 0 ? 256 : words;
+        for (size_t word = 0; word < count; word++) {
+            const uint16_t value = M_Rotate(M_Take(state, 2), shift);
+            const uint16_t low = value & mask;
+            M_Store(state, 2, (uint16_t)((value & 0xff00) | low | carry), true);
+            carry = (value & 255) ^ low;
+        }
+        if (odd_width != odd) {
+            const uint16_t last = M_Rotate(M_Take(state, 1), shift);
+            M_Store(state, 2, (uint16_t)(last | carry), true);
+            if (!odd) {
+                state->destination--;
+            }
+        } else {
+            M_Store(state, 1, carry, false);
+        }
+        state->destination = (uint16_t)(state->destination + stride);
+        if (row + 1 == roll_row) {
+            state->destination = (uint16_t)(state->destination - 32000);
+        }
+    }
+}
+
+static void M_PackedMask(
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t enabled, const uint8_t color, const bool roll)
+{
+    ASSERT(image < bank->count && bank->bytes != nullptr && plane < 5);
+    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
+    ASSERT(!roll || (top >= -255 && top < 400));
+    const size_t plane_size = (size_t)bank->width * bank->height / 8;
+    uint16_t origin = (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const bool odd = (origin & 1) != 0;
+    if (odd) {
+        origin--;
+    }
+    SUPER state = {
+        .bytes = bank->bytes + image * plane_size * 5,
+        .size = plane_size * 5,
+        .height = bank->height,
+        .source = (uint16_t)(plane * plane_size),
+        .enabled = enabled,
+        .color = color,
+    };
+    M_SuperPass(
+        &state, origin, bank->width / 8, odd, (uint16_t)left & 7,
+        roll ? 400 - top : 0);
+}
+
 void Draw_CurveBullet(
     const uint8_t bytes[128], const int16_t left, const int16_t top,
     const uint8_t color)
@@ -71,4 +209,12 @@ void Draw_Band(const int16_t top, const uint8_t color)
 {
     M_FillBytes(top, M_BAND_ROWS, M_PLAYFIELD_BYTE, M_BAND_BYTES, color);
     M_FillBytes(top, M_BAND_ROWS, M_BAND_RIGHT_BYTE, M_BAND_BYTES, color);
+}
+
+void Draw_PackedPatternMask(
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t color, const bool roll)
+{
+    M_PackedMask(bank, image, left, top, plane, 15, color, roll);
 }

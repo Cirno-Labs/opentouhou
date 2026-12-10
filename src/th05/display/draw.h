@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/base/types.h"
+#include "pc98/zun/bfnt.h"
 
 // The game's own drawing primitives: curve bullet cels and the GRCG tile
 // fills of boss backdrops and Mima's bomb. Patterns, sprites, fills, text,
@@ -22,3 +23,14 @@ void Draw_BackdropRows(int16_t top, uint16_t count, uint8_t color);
 // Fills one 48-row band of Mima's bomb from top: X32..207 and X240..415,
 // leaving the 32-pixel gap between them. Requires rows within 0..399.
 void Draw_Band(int16_t top, uint8_t color);
+
+// Paints one packed source plane in a color through the super kernel.
+// Requires image < count and plane 0..4. Rolls at row 400 when roll is set,
+// requiring top -255..399 without normalizing negative rows.
+// Nonrolling draws retain unsigned WORD X/8, WORD row addresses and
+// physical plane aliases, including hidden page tails. Plane zero paints
+// raw alpha without reading color planes.
+// Uses the low four color bits.
+void Draw_PackedPatternMask(
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    uint8_t plane, uint8_t color, bool roll);
