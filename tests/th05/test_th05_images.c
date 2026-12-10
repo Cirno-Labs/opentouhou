@@ -1,0 +1,319 @@
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "th05/assets/loaders/pictures.h"
+#include "th05/assets/loaders/sprite_assets.h"
+
+#include "core/base/arena.h"
+
+static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
+{
+    bytes[at] = (uint8_t)value;
+    bytes[at + 1] = (uint8_t)(value >> 8);
+}
+
+static size_t M_Bfnt(
+    uint8_t *const bytes, const uint16_t width, const uint16_t height,
+    const uint16_t count)
+{
+    const size_t size = 32 + (size_t)width * height * count / 2;
+    memset(bytes, 0, size);
+    memcpy(bytes, "BFNT\x1a", 5);
+    bytes[5] = 3;
+    M_Word(bytes, 8, width);
+    M_Word(bytes, 10, height);
+    M_Word(bytes, 14, count - 1);
+    return size;
+}
+
+TEST(packed_patterns_conversion_range_failure_and_retained_tail)
+{
+    uint8_t bytes[32 + 128 * 3];
+    const size_t size = M_Bfnt(bytes, 16, 16, 3);
+    for (size_t image = 0; image < 3; image++) {
+        bytes[32 + image * 128] = 0x12;
+        bytes[33 + image * 128] = 0x48;
+    }
+    bytes[32 + 2 * 128 + 2] = 0xf0;
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    PATTERN_BANK raw;
+    CHECK(Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 0, 0, &raw)));
+    Reader_Close(&reader);
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    PATTERN_BANK converted;
+    CHECK(Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 1, 2, &converted)));
+    Reader_Close(&reader);
+    memset(bytes, 0xff, sizeof(bytes));
+    CHECK_EQ_INT(converted.width, 16);
+    CHECK_EQ_INT(converted.height, 16);
+    CHECK_EQ_INT(converted.count, 3);
+    CHECK(!raw.has_palette);
+    CHECK(!converted.has_palette);
+    CHECK(memcmp(converted.bytes, raw.bytes, 160) == 0);
+    CHECK(memcmp(converted.bytes + 320, raw.bytes + 320, 160) == 0);
+    const uint8_t *const packet = converted.bytes + 160;
+    const uint8_t colors[] = { 1, 2, 4, 8 };
+    for (size_t i = 0; i < 4; i++) {
+        CHECK_EQ_INT(packet[i * 34], 0x80);
+        CHECK_EQ_INT(packet[i * 34 + 1], colors[i]);
+        CHECK_EQ_INT(packet[i * 34 + 2], 0x80u >> i);
+    }
+    CHECK_EQ_INT(packet[136], 0);
+    CHECK_EQ_INT(packet[137], 0);
+    CHECK(memcmp(packet + 138, raw.bytes + 160 + 138, 22) == 0);
+    Arena_Free(&memory);
+}
+
+TEST(packed_patterns_empty_conversion_and_invalid_inputs)
+{
+    uint8_t bytes[32 + 128];
+    size_t size = M_Bfnt(bytes, 16, 16, 1);
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+    READER reader;
+    PATTERN_BANK bank;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    CHECK(Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 0, 1, &bank)));
+    CHECK_EQ_INT(bank.bytes[0], 0);
+    CHECK_EQ_INT(bank.bytes[1], 0);
+    Reader_Close(&reader);
+    for (size_t length = 0; length < size; length++) {
+        Reader_OpenBuffer(&reader, bytes, length, nullptr);
+        CHECK(!Result_Ignore(SpriteAssets_LoadPatterns(
+            &reader, Arena_Allocator(&memory), 0, 1, &bank)));
+        CHECK(bank.bytes == nullptr);
+        CHECK_EQ_INT(bank.count, 0);
+        Reader_Close(&reader);
+    }
+    const uint16_t ranges[][2] = {
+        { 1, 1 },
+        { UINT16_MAX, 2 },
+        { 0, UINT16_MAX },
+    };
+
+    for (size_t i = 0; i < 3; i++) {
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        CHECK(!Result_Ignore(SpriteAssets_LoadPatterns(
+            &reader, Arena_Allocator(&memory), ranges[i][0], ranges[i][1],
+            &bank)));
+        CHECK(bank.bytes == nullptr);
+        Reader_Close(&reader);
+    }
+    size = M_Bfnt(bytes, 8, 2, 1);
+    bytes[32] = 0x19;
+    for (uint16_t converted = 0; converted < 2; converted++) {
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        CHECK_EQ_INT(
+            Result_Ignore(SpriteAssets_LoadPatterns(
+                &reader, Arena_Allocator(&memory), 0, converted, &bank)),
+            converted == 0);
+        if (converted == 0) {
+            CHECK_EQ_INT(bank.bytes[0], 0xc0);
+            CHECK_EQ_INT(bank.bytes[2], 0xc0);
+            CHECK_EQ_INT(bank.bytes[8], 0x40);
+        }
+        Reader_Close(&reader);
+    }
+    bytes[5] = 0;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    CHECK(!Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 0, 0, &bank)));
+    Reader_Close(&reader);
+    Arena_Free(&memory);
+}
+
+TEST(packed_patterns_retain_raw_palette_and_clear_on_failure)
+{
+    uint8_t bytes[32 + 48 + 128] = {};
+    M_Bfnt(bytes, 16, 16, 1);
+    bytes[5] = 0x83;
+    for (size_t color = 0; color < 16; color++) {
+        bytes[32 + color * 3] = color * 9 + 1;
+        bytes[33 + color * 3] = 255 - color * 7;
+        bytes[34 + color * 3] = color * 13 + 2;
+    }
+    bytes[80] = 0x12;
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+    READER reader;
+    PATTERN_BANK bank;
+    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
+    CHECK(Result_Ignore(SpriteAssets_LoadPatterns(
+        &reader, Arena_Allocator(&memory), 0, 1, &bank)));
+    Reader_Close(&reader);
+    CHECK(bank.has_palette);
+    CHECK_EQ_INT(bank.bytes[0], 0x80);
+    memset(bytes, 255, sizeof(bytes));
+    for (size_t color = 0; color < 16; color++) {
+        CHECK_EQ_INT(bank.palette[color].red, 255 - color * 7);
+        CHECK_EQ_INT(bank.palette[color].green, color * 13 + 2);
+        CHECK_EQ_INT(bank.palette[color].blue, color * 9 + 1);
+        CHECK_EQ_INT(bank.palette[color].alpha, color == 0 ? 0 : 255);
+    }
+    memset(bytes, 0, sizeof(bytes));
+    M_Bfnt(bytes, 16, 16, 1);
+    bytes[5] = 0x83;
+    for (size_t size = 0; size < sizeof(bytes); size++) {
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        CHECK(!Result_Ignore(SpriteAssets_LoadPatterns(
+            &reader, Arena_Allocator(&memory), 0, 0, &bank)));
+        CHECK(!bank.has_palette);
+        CHECK(bank.bytes == nullptr);
+        CHECK_EQ_INT(bank.palette[15].green, 0);
+        Reader_Close(&reader);
+    }
+    Arena_Free(&memory);
+}
+
+TEST(mpn_planes_palette_truncation_and_trailing_bytes)
+{
+    uint8_t bytes[183] = { 'M', 'P', 'T', 'N', 0, 0 };
+    bytes[6] = 0x1f;
+    bytes[7] = 0xa2;
+    bytes[8] = 0xf0;
+    bytes[54] = 0x80;
+    bytes[54 + 32 + 1] = 0x01;
+    bytes[54 + 64 + 30] = 0x40;
+    bytes[54 + 96 + 31] = 0x01;
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+    for (size_t length = 0; length < 182; length++) {
+        READER reader;
+        Reader_OpenBuffer(&reader, bytes, length, nullptr);
+        TILE_IMAGES tiles;
+        CHECK(!Result_Ignore(
+            SpriteAssets_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
+        CHECK(tiles.pixels == nullptr);
+        Reader_Close(&reader);
+    }
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
+    TILE_IMAGES tiles;
+    CHECK(Result_Ignore(
+        SpriteAssets_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
+    CHECK_EQ_INT(Reader_Remaining(&reader), 1);
+    Reader_Close(&reader);
+    CHECK_EQ_INT(tiles.count, 1);
+    CHECK_EQ_INT(tiles.palette[0].red, 17);
+    CHECK_EQ_INT(tiles.palette[0].green, 170);
+    CHECK_EQ_INT(tiles.palette[0].blue, 255);
+    CHECK_EQ_INT(tiles.pixels[0], 1);
+    CHECK_EQ_INT(tiles.pixels[15], 2);
+    CHECK_EQ_INT(tiles.pixels[15 * 16 + 1], 4);
+    CHECK_EQ_INT(tiles.pixels[255], 8);
+    Arena_Free(&memory);
+}
+
+TEST(mpn_last_index_is_a_word)
+{
+    static uint8_t bytes[54 + 512 * 128];
+    memcpy(bytes, "MPTN", 4);
+    M_Word(bytes, 4, 0x100);
+    bytes[54 + 256 * 128 + 127] = 0x01;
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, 54 + 257 * 128, nullptr);
+    TILE_IMAGES tiles = {};
+    CHECK(Result_Ignore(
+        SpriteAssets_LoadTiles(&reader, Arena_Allocator(&memory), &tiles)));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(tiles.count, 257);
+    CHECK_EQ_INT(tiles.pixels[256 * 256 + 255], 8);
+    const uint16_t lasts[] = { 510, 511, UINT16_MAX };
+    for (size_t i = 0; i < 3; i++) {
+        M_Word(bytes, 4, lasts[i]);
+        Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
+        const bool ok = Result_Ignore(
+            SpriteAssets_LoadTiles(&reader, Arena_Allocator(&memory), &tiles));
+        CHECK_EQ_INT(ok, lasts[i] == 510);
+        Reader_Close(&reader);
+    }
+    CHECK(tiles.pixels == nullptr);
+    Arena_Free(&memory);
+}
+
+TEST(transition_mask_extents)
+{
+    uint8_t bytes[2049] = { 0x81 };
+    bytes[2047] = 0x42;
+    TRANSITION_MASKS masks = {};
+    const size_t sizes[] = { 0, 2047, 2048, 2049 };
+    for (size_t i = 0; i < 4; i++) {
+        READER reader;
+        Reader_OpenBuffer(&reader, bytes, sizes[i], nullptr);
+        const bool ok = Result_Ignore(SpriteAssets_LoadMasks(&reader, &masks));
+        CHECK_EQ_INT(ok, sizes[i] == 2048);
+        Reader_Close(&reader);
+    }
+    CHECK_EQ_INT(masks.bytes[0][0], 0x81);
+    CHECK_EQ_INT(masks.bytes[15][127], 0x42);
+}
+
+TEST(palette_range_and_missing_picture)
+{
+    char *const directory = TestDir_Prepare("images");
+    char *const path = TestDir_Join(directory, "TEST.RGB");
+    uint8_t bytes[49] = { 1, 2, 15 };
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
+    GFX_COLOR colors[16] = {};
+    TestDir_Write(path, bytes, 48);
+    CHECK(Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
+    CHECK_EQ_INT(colors[0].red, 17);
+    CHECK_EQ_INT(colors[0].green, 34);
+    CHECK_EQ_INT(colors[0].blue, 255);
+    const GFX_COLOR saved = colors[0];
+    bytes[2] = 16;
+    TestDir_Write(path, bytes, 48);
+    CHECK(!Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
+    CHECK(memcmp(&saved, &colors[0], sizeof(saved)) == 0);
+    TestDir_Write(path, bytes, 47);
+    CHECK(!Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
+    TestDir_Write(path, bytes, 49);
+    CHECK(!Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
+    PI_IMAGE image = { .width = 17 };
+    CHECK(!Result_Ignore(
+        Pictures_Load(files, "absent.pi", &g_HeapAllocator, &image)));
+    CHECK_EQ_INT(image.width, 0);
+    Vfs_Destroy(files);
+    Mem_Free(path);
+    Mem_Free(directory);
+}
+
+TEST(picture_load_and_truncated_stream)
+{
+    const uint8_t bytes[] = {
+        'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P',  'C',
+        '9', '8', 0,    0, 0,    2, 0, 1, 0x7c, 0x80,
+    };
+    char *const directory = TestDir_Prepare("picture");
+    char *const path = TestDir_Join(directory, "TEST.PI");
+    TestDir_Write(path, bytes, sizeof(bytes));
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+    PI_IMAGE image;
+    CHECK(Result_Ignore(
+        Pictures_Load(files, "TEST.PI", Arena_Allocator(&memory), &image)));
+    CHECK_EQ_INT(image.width, 2);
+    CHECK_EQ_INT(image.height, 1);
+    CHECK_EQ_INT(image.pixels[0], 1);
+    CHECK_EQ_INT(image.pixels[1], 14);
+    for (size_t size = 0; size < sizeof(bytes); size++) {
+        TestDir_Write(path, bytes, size);
+        CHECK(!Result_Ignore(
+            Pictures_Load(files, "TEST.PI", Arena_Allocator(&memory), &image)));
+        CHECK(image.pixels == nullptr);
+    }
+    Vfs_Destroy(files);
+    Mem_Free(path);
+    Mem_Free(directory);
+    Arena_Free(&memory);
+}
