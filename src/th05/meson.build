@@ -11,6 +11,7 @@ th05_lib = static_library(
   'settings.c',
   'session.c',
   'performance.c',
+  'hud.c',
   'display/draw.c',
   'display/fade.c',
   'display/text.c',
