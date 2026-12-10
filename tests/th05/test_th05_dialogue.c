@@ -26,7 +26,7 @@ void Gameplay_ClearStagePatterns(void)
 {
 }
 
-RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *const bank)
+RESULT Gameplay_AppendBossPatterns([[maybe_unused]] const uint8_t bank)
 {
     return OK;
 }

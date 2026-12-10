@@ -23,32 +23,20 @@ static RESULT M_LoadSheet(
     return OK;
 }
 
+// Resolves a bank load of stage's script, "STnn.BBk", to k - 1.
 static RESULT M_Bank(
-    VFS *const files, const ALLOCATOR *const allocator,
-    DIALOGUE_ASSETS *const assets, const char *const name,
-    const DIALOGUE_BANK **const out)
+    const STAGE stage, const char *const name, uint8_t *const out)
 {
-    for (DIALOGUE_BANK *bank = assets->banks; bank != nullptr;
-         bank = bank->next) {
-        if (Str_EqualIgnoreCase(bank->name, name)) {
+    char expected[13] = {};
+    for (uint8_t bank = 0; bank < 4; bank++) {
+        snprintf(
+            expected, sizeof(expected), "st0%d.bb%u", (int)stage, bank + 1u);
+        if (Str_EqualIgnoreCase(expected, name)) {
             *out = bank;
             return OK;
         }
     }
-    DIALOGUE_BANK *const bank = Allocator_AllocZ(allocator, sizeof(*bank));
-    memcpy(bank->name, name, strlen(name) + 1);
-    bank->next = assets->banks;
-    assets->banks = bank;
-    char path[32] = {};
-    snprintf(path, sizeof(path), "main/%s", name);
-    READER reader;
-    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-    const RESULT result =
-        Bfnt_LoadPatterns(&reader, allocator, 0, 0, &bank->bank);
-    Reader_Close(&reader);
-    MUST(result, "%s", path);
-    *out = bank;
-    return OK;
+    return FAIL("Dialogue loads a bank of another stage: %s", name);
 }
 
 static RESULT M_Glyph(
@@ -62,10 +50,9 @@ static RESULT M_Glyph(
 }
 
 static RESULT M_LoadScript(
-    VFS *const files, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, const uint8_t *const bytes,
-    const size_t size, const CHARACTER character, DIALOGUE_ASSETS *const out,
-    DIALOGUE_SCRIPT *const script)
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    const uint8_t *const bytes, const size_t size, const STAGE stage,
+    const CHARACTER character, DIALOGUE_SCRIPT *const script)
 {
     SCRIPT_COMMAND *decoded = nullptr;
     int32_t count = 0;
@@ -79,8 +66,7 @@ static RESULT M_LoadScript(
         if (decoded[i].kind == DIALOGUE_TEXT) {
             MUST(M_Glyph(font, decoded[i].text, &command->glyph));
         } else if (decoded[i].kind == DIALOGUE_LOAD_PATTERNS) {
-            MUST(
-                M_Bank(files, allocator, out, decoded[i].name, &command->bank));
+            MUST(M_Bank(stage, decoded[i].name, &command->bank));
         }
     }
     script->commands = commands;
@@ -114,7 +100,7 @@ static RESULT M_Load(
              character++) {
             MUST(
                 M_LoadScript(
-                    files, font, allocator, bytes, size, character, out,
+                    font, allocator, bytes, size, stage, character,
                     &out->scripts[character][stage]),
                 "%s", path);
         }
