@@ -279,9 +279,12 @@ TEST(slow_mode_shows_the_notice_and_saves_without_an_entry)
     CHECK(M_Has(196, 124, 140, 9));
     CHECK(M_Has(192, 120, 136, 2));
     CHECK(g_Text->attributes[21][23] != (TEXT_GREEN | TEXT_REVERSE));
+    // input_wait_for_change waits on count1 without restarting it.
+    const uint16_t count1 = g_WaitVSync->count1;
     for (unsigned edge = 0; edge < 8; edge++) {
         CHECK(!M_Step(&f, (INPUT_SAMPLE) {}));
     }
+    CHECK_EQ_INT(g_WaitVSync->count1, count1 + 8);
     complete = M_Step(&f, (INPUT_SAMPLE) { .ok = true });
     for (unsigned edge = 0; edge < 100 && !complete; edge++) {
         complete = M_Step(&f, (INPUT_SAMPLE) {});
