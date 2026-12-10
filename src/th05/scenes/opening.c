@@ -32,8 +32,8 @@ static RESULT M_StartSound(void)
     return OK;
 }
 
-// Ends MAINE's audio and saves processes after its name entry, and
-// restarts the generator as OP's process starts it.
+// Ends MAINE's audio and saves processes after its name entry or verdict,
+// and restarts the generator as OP's process starts it.
 static void M_ReturnFromEnding(void)
 {
     HighScores_EndProcess();
@@ -44,7 +44,7 @@ static void M_ReturnFromEnding(void)
 static RESULT M_Begin(const SCENE from)
 {
     Input_Clear();
-    if (from == SCENE_NAME_ENTRY) {
+    if (from == SCENE_NAME_ENTRY || from == SCENE_VERDICT) {
         M_ReturnFromEnding();
     }
     ASSERT(!m_Opening.begun);

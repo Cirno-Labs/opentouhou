@@ -19,6 +19,7 @@
 
 #include "core/base/arena.h"
 #include "core/base/string.h"
+#include "core/base/utils.h"
 #include "pc98/zun/palette.h"
 
 // What the scenes asked the driver for that it does not run.
@@ -548,6 +549,21 @@ TEST(failed_begin_remains_closed_until_end)
     M_End(&f);
     CHECK_EQ_INT(m_AudioEnds, 0);
     CHECK_EQ_INT(m_ScoreEnds, 1);
+}
+
+TEST(return_from_maine_ends_its_processes)
+{
+    static const SCENE scenes[] = { SCENE_NAME_ENTRY, SCENE_VERDICT };
+    for (size_t i = 0; i < ARRAY_SIZE(scenes); i++) {
+        FIXTURE f;
+        M_Init(&f, true, true, 0);
+        fake_Assets.opening = *f.assets;
+        CHECK(Result_Ignore(g_SceneOpening.begin(scenes[i])));
+        CHECK_EQ_INT(m_AudioEnds, 1);
+        CHECK_EQ_INT(m_ScoreEnds, 1);
+        CHECK_EQ_INT(m_ScoreBegins, 1);
+        M_End(&f);
+    }
 }
 
 TEST(idle_demo_preempts_quit_without_incrementing_seed)
