@@ -4,6 +4,7 @@
 
 #include "core/base/assert.h"
 
+#include <stddef.h>
 #include <string.h>
 
 // Positions are the subpixel centers of the cels. A turn divides the angle
@@ -16,6 +17,14 @@
 #define M_DECELERATE_DIVISOR 16
 #define M_SPEED_UP_DIVISOR_BASE 32
 #define M_SNAP_ANGLE 2
+
+static_assert(sizeof(CURVE_BULLET_TEMPLATE) == 26);
+static_assert(sizeof(CURVE_BULLET_HEAD) == 26);
+static_assert(offsetof(CURVE_BULLET_TEMPLATE, color) == 18);
+static_assert(offsetof(CURVE_BULLET_TEMPLATE, speed) == 24);
+static_assert(offsetof(CURVE_BULLET_HEAD, age) == 14);
+static_assert(offsetof(CURVE_BULLET_HEAD, sprite) == 18);
+static_assert(offsetof(CURVE_BULLET_HEAD, speed) == 24);
 
 typedef struct {
     uint8_t state;
