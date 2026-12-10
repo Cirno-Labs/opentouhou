@@ -9,13 +9,14 @@ static uint8_t M_Index(const size_t index)
     return (uint8_t)((index * 7 + index / 997 + (index >> 3)) & 15);
 }
 
-TEST(video_owns_and_releases_both_pages)
+TEST(video_owns_and_releases_both_pages_and_the_snapshot)
 {
     TEST_ALLOCATOR memory;
     TestAllocator_Init(&memory);
     for (size_t run = 0; run < 2; run++) {
         Video_Init(&memory.allocator);
-        CHECK_EQ_INT(memory.live_bytes, VIDEO_PAGE_SIZE * 2);
+        CHECK_EQ_INT(
+            memory.live_bytes, VIDEO_PAGE_SIZE * 2 + VIDEO_VISIBLE_SIZE);
         CHECK_EQ_INT(g_Video->pages[0][0], 0);
         CHECK_EQ_INT(g_Video->pages[1][VIDEO_PAGE_SIZE - 1], 0);
         Video_AccessPage(3);
@@ -134,6 +135,63 @@ TEST(rectangle_overlap_and_cross_page_copy)
                 g_Video->pages[1] + (396 + y) * VIDEO_WIDTH + 630, saved[y], 7)
             == 0);
     }
+    Video_Shutdown();
+}
+
+// Fills the drawing page with value, including the hidden tail.
+static void M_Fill(const uint8_t value)
+{
+    for (uint32_t index = 0; index < VIDEO_PAGE_SIZE; index++) {
+        Video_WritePixel(index, 0, value);
+    }
+}
+
+TEST(snapshot_restores_whole_words_of_the_drawing_page)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_AccessPage(1);
+    for (uint32_t index = 0; index < VIDEO_PAGE_SIZE; index++) {
+        Video_WritePixel(index, 0, M_Index(index));
+    }
+    Video_Snap();
+    M_Fill(0);
+    Video_AccessPage(0);
+    M_Fill(15);
+    Video_RestoreRect16(8, 88, 130, 18);
+    Video_RestoreRect16(-8, 10, 32, 2);
+    const uint8_t *const page = g_Video->pages[0];
+    for (int32_t y = 0; y < 120; y++) {
+        for (int32_t x = 0; x < VIDEO_WIDTH; x++) {
+            const size_t index = (size_t)(y * VIDEO_WIDTH + x);
+            // 8 + 130 needs nine words from 0; -8 + 32 three from the word
+            // before the row, the last of the row above.
+            const bool name = y >= 88 && y < 106 && x < 144;
+            const bool left = (y == 10 || y == 11) && x < 32;
+            const bool wrap = (y == 9 || y == 10) && x >= 624;
+            const bool restored = name || left || wrap;
+            CHECK_EQ_INT(page[index], restored ? M_Index(index) : 15);
+        }
+    }
+    CHECK_EQ_INT(g_Video->pages[1][0], 0);
+    Video_Shutdown();
+}
+
+TEST(snapshot_skips_words_past_the_plane_and_zeroes_the_tail)
+{
+    Video_Init(&g_HeapAllocator);
+    M_Fill(7);
+    Video_Snap();
+    M_Fill(15);
+    Video_RestoreRect16(0, -1, 16, 1);
+    Video_RestoreRect16(0, 400, 16, 2);
+    const uint8_t *const page = g_Video->pages[0];
+    for (uint32_t x = 0; x < 16; x++) {
+        CHECK_EQ_INT(page[399 * VIDEO_WIDTH + x], 15);
+        CHECK_EQ_INT(page[VIDEO_VISIBLE_SIZE + x], 0);
+        CHECK_EQ_INT(page[VIDEO_VISIBLE_SIZE + VIDEO_WIDTH + x], 0);
+    }
+    CHECK_EQ_INT(page[VIDEO_VISIBLE_SIZE + 16], 15);
+    CHECK_EQ_INT(page[0], 15);
     Video_Shutdown();
 }
 

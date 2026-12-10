@@ -6,6 +6,8 @@
 
 static VIDEO m_Video;
 static uint8_t *m_Pages[2];
+// The background snapshot's visible rows.
+static uint8_t *m_Snapshot;
 
 static const ALLOCATOR *m_Allocator;
 
@@ -20,8 +22,10 @@ void Video_Init(const ALLOCATOR *const allocator)
 {
     ASSERT(m_Allocator == nullptr);
     memset(&m_Video, 0, sizeof(m_Video));
-    uint8_t *const pages = Allocator_AllocZ(allocator, VIDEO_PAGE_SIZE * 2);
+    uint8_t *const pages =
+        Allocator_AllocZ(allocator, VIDEO_PAGE_SIZE * 2 + VIDEO_VISIBLE_SIZE);
     m_Allocator = allocator;
+    m_Snapshot = pages + VIDEO_PAGE_SIZE * 2;
     for (size_t page = 0; page < 2; page++) {
         m_Pages[page] = pages + page * VIDEO_PAGE_SIZE;
         m_Video.pages[page] = m_Pages[page];
@@ -34,10 +38,12 @@ void Video_Init(const ALLOCATOR *const allocator)
 void Video_Shutdown(void)
 {
     if (m_Allocator != nullptr) {
-        Allocator_Free(m_Allocator, m_Pages[0], VIDEO_PAGE_SIZE * 2);
+        Allocator_Free(
+            m_Allocator, m_Pages[0], VIDEO_PAGE_SIZE * 2 + VIDEO_VISIBLE_SIZE);
     }
     memset(&m_Video, 0, sizeof(m_Video));
     memset(m_Pages, 0, sizeof(m_Pages));
+    m_Snapshot = nullptr;
     m_Allocator = nullptr;
 }
 
@@ -88,6 +94,37 @@ void Video_CopyRect(
         const int32_t row = backward ? height - 1 - i : i;
         memmove(
             destination + row * VIDEO_WIDTH, source + row * VIDEO_WIDTH, width);
+    }
+}
+
+void Video_Snap(void)
+{
+    memcpy(m_Snapshot, m_Pages[m_Video.drawing_page], VIDEO_VISIBLE_SIZE);
+}
+
+void Video_RestoreRect16(
+    const int16_t left, const int16_t top, const int16_t width,
+    const int16_t height)
+{
+    const int32_t shift = left & 15;
+    int32_t words = (uint16_t)(shift + width) >> 4;
+    if (shift != 0) {
+        words++;
+    }
+    uint16_t row = (uint16_t)((left >> 4) * 2 + top * 80);
+    uint8_t *const page = m_Pages[m_Video.drawing_page];
+    for (int32_t y = 0; y < height; y++, row += 80) {
+        for (int32_t byte = 0; byte < words * 2; byte++) {
+            const uint16_t offset = (uint16_t)(row + byte);
+            if (offset >= VIDEO_PLANE_SIZE) {
+                continue;
+            }
+            for (uint32_t bit = 0; bit < 8; bit++) {
+                const uint32_t index = (uint32_t)offset * 8 + bit;
+                page[index] =
+                    index < VIDEO_VISIBLE_SIZE ? m_Snapshot[index] : 0;
+            }
+        }
     }
 }
 

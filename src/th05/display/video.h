@@ -41,6 +41,19 @@ void Video_CopyRect(
     uint8_t source_page, int16_t source_left, int16_t source_top, int16_t width,
     int16_t height, int16_t left, int16_t top);
 
+// Copies the drawing page's visible rows into the background snapshot, as
+// bgimage_snap does.
+void Video_Snap(void);
+
+// Copies the snapshot back onto the drawing page in whole 16-pixel words,
+// as bgimage_put_rect_16 does: from the word that holds left, as many
+// words as (left % 16 + width) / 16, one more when left is not on a word
+// edge, for height rows. Word addresses wrap at 64 KiB; words past the
+// plane are skipped and the hidden tail gets zero, where the original
+// writes the next plane's tail and reads past its snapshot.
+void Video_RestoreRect16(
+    int16_t left, int16_t top, int16_t width, int16_t height);
+
 // Updates indexed bits on the drawing page, including its hidden tail.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
