@@ -3,6 +3,7 @@
 #include "th05/display/video.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 
 #define M_PLAYFIELD_BYTE 4
 #define M_PLAYFIELD_BYTES 48
@@ -437,5 +438,77 @@ void Draw_Text(
         }
         cursor =
             (uint16_t)(shift + (glyph->advance == 16 ? spacing : spacing >> 1));
+    }
+}
+
+void Draw_Pixel(const int32_t x, const int32_t y, const uint8_t color)
+{
+    if (x >= 0 && x < VIDEO_WIDTH && y >= 0 && y < VIDEO_HEIGHT) {
+        Video_WritePixel(y * VIDEO_WIDTH + x, 0, color);
+    }
+}
+
+void Draw_BoxFill(
+    const CLIP *const clip, const int16_t left, const int16_t top,
+    const int16_t right, const int16_t bottom, const uint8_t color)
+{
+    for (int32_t y = MAX(top, clip->top); y <= MIN(bottom, clip->bottom); y++) {
+        for (int32_t x = MAX(left, clip->left); x <= MIN(right, clip->right);
+             x++) {
+            Draw_Pixel(x, y, color);
+        }
+    }
+}
+
+void Draw_Pattern(
+    const BFNT *const bank, const uint16_t image, const int16_t left,
+    const int16_t top)
+{
+    ASSERT(
+        image < bank->count && bank->pixels != nullptr
+        && bank->bits_per_pixel == 4);
+    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
+    uint16_t origin = (uint16_t)((uint16_t)top * 80u + ((uint16_t)left >> 3));
+    const bool odd = (origin & 1) != 0;
+    if (odd) {
+        origin--;
+    }
+    SUPER state = {
+        .bank = bank,
+        .height = bank->height,
+        .image = image,
+        .enabled = 15,
+    };
+    const uint8_t width = bank->width / 8;
+    const uint8_t shift = (uint16_t)left & 7;
+    M_SuperPass(&state, origin, width, odd, shift, 0);
+    for (uint8_t plane = 0; plane < 4; plane++) {
+        state.enabled = (uint8_t)(1u << plane);
+        state.color = state.enabled;
+        M_SuperPass(&state, origin, width, odd, shift, 0);
+    }
+}
+
+void Draw_ClippedPattern(
+    const BFNT *const bank, const uint16_t image, const int16_t left,
+    const int16_t top)
+{
+    ASSERT(
+        image < bank->count && bank->pixels != nullptr
+        && bank->bits_per_pixel == 4);
+    ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
+    const int32_t first_x = MAX(0, -(int32_t)left);
+    const int32_t first_y = MAX(0, -(int32_t)top);
+    const int32_t last_x = MIN(bank->width, VIDEO_WIDTH - (int32_t)left);
+    const int32_t last_y = MIN(bank->height, VIDEO_HEIGHT - (int32_t)top);
+    const size_t origin = (size_t)image * bank->width * bank->height;
+    for (int32_t y = first_y; y < last_y; y++) {
+        for (int32_t x = first_x; x < last_x; x++) {
+            const uint8_t color =
+                bank->pixels[origin + (size_t)y * bank->width + x];
+            if (color != 0) {
+                Draw_Pixel(left + x, top + y, color);
+            }
+        }
     }
 }

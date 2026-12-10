@@ -13,6 +13,7 @@ th05_tests = [
   {'name': 'high_scores', 'sources': test_host_fake},
   {'name': 'images'},
   {'name': 'input'},
+  {'name': 'palette'},
   {'name': 'scripts'},
   {'name': 'session'},
   {'name': 'settings', 'env': {'TEST_DIR': tests_tmp / 'th05' / 'settings'}},

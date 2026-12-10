@@ -7,9 +7,16 @@
 #include "pc98/zun/bfnt.h"
 #include "pc98/zun/pi.h"
 
-// The game's own drawing primitives: Pi pictures, curve bullet cels, the
-// GRCG tile fills of boss backdrops and Mima's bomb, packed pattern masks,
-// CDG sprites and effect text.
+// The game's own drawing primitives: pixels and clipped boxes, Pi
+// pictures, curve bullet cels, the GRCG tile fills of boss backdrops and
+// Mima's bomb, BFNT and packed patterns, CDG sprites and effect text.
+
+typedef struct {
+    int16_t left;
+    int16_t top;
+    int16_t right;
+    int16_t bottom;
+} CLIP;
 
 // Draws a curve bullet: a top-down 32 by 32 one-bit cel shifted within its
 // first byte, so each row covers five bytes. Requires top 0..399. Takes
@@ -66,3 +73,19 @@ void Draw_Mask(
 void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
     uint8_t color, uint8_t effect, uint16_t spacing, bool fix_bold);
+
+// Draws a physical pixel or inclusive rectangle, clipped to visible storage.
+void Draw_Pixel(int32_t x, int32_t y, uint8_t color);
+
+void Draw_BoxFill(
+    const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
+    uint8_t color);
+
+// Runs the BFNT super kernel with its WORD cursor, odd-address carry and
+// transparent color zero. Defines unowned source bytes as zero.
+void Draw_Pattern(const BFNT *bank, uint16_t image, int16_t left, int16_t top);
+
+// Draws nonzero BFNT colors clipped to the visible drawing page.
+// Preserves hidden VRAM, the displayed page and the palette.
+void Draw_ClippedPattern(
+    const BFNT *bank, uint16_t image, int16_t left, int16_t top);

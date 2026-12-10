@@ -7,11 +7,18 @@
 // Names a scene.
 enum SCENE : int32_t {
     SCENE_OPENING = 1,
+    SCENE_SETUP,
+    SCENE_LOGO,
+    SCENE_TITLE,
     SCENE_COUNT,
 };
 
 // Names what a scene tells the driver.
 enum SCENE_EVENT : int32_t {
+    SCENE_EVENT_OPEN_SETUP,
+    SCENE_EVENT_OPEN_LOGO,
+    SCENE_EVENT_OPEN_TITLE,
+    SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_SHUTDOWN, // the program ends
 };
 
