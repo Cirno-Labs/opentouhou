@@ -134,7 +134,7 @@ TEST(raw_release_uses_host_ticks_without_waiting_for_a_counted_irq)
     CHECK_EQ_INT(g_Text->codes[12][26], 0);
     CHECK(!Wait_HostTick());
     CHECK_EQ_INT(M_Update(&clear), PAUSE_WAIT);
-    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_WaitVSync->count1, 1);
     CHECK_EQ_INT(g_WaitVSync->count2, 1);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
     CHECK_EQ_INT(g_Text->attributes[14][26], TEXT_WHITE | TEXT_UNDERLINE);
@@ -179,19 +179,17 @@ TEST(q_wins_after_one_direction_toggle_and_retains_labels_and_latch)
     M_End();
 }
 
-TEST(cancel_precedes_confirmation_and_a_released_latch_finishes_without_delay)
+TEST(cancel_precedes_confirmation_and_resets_the_choice)
 {
     M_Prepare(0);
     M_StartPress();
-    Input_Keep(&(INPUT_FRAME) {
-        .actions = GAME_KEY_DOWN | GAME_KEY_CANCEL | GAME_KEY_SHOT,
-        .focus = true,
-    });
+    const INPUT_SAMPLE keys = { .down = true, .cancel = true, .shot = true };
     const INPUT_SAMPLE clear = {};
-    CHECK_EQ_INT(M_Edge(&clear), PAUSE_RESUME);
-    CHECK_EQ_INT(g_WaitVSync->count1, 1);
+    CHECK_EQ_INT(M_Edge(&keys), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_WAIT);
+    CHECK(!Wait_HostTick());
+    CHECK_EQ_INT(M_Update(&clear), PAUSE_RESUME);
     CHECK_EQ_INT(g_Input->actions, 0);
-    CHECK(!g_Input->focus);
     M_CheckErased();
     M_End();
 }
@@ -202,8 +200,9 @@ TEST(confirmation_waits_only_for_cancel_release_and_a_new_visit_resets)
     M_StartPress();
     const INPUT_SAMPLE choose = { .down = true, .ok = true };
     const INPUT_SAMPLE clear = {};
+    const uint16_t start = g_WaitVSync->count1;
     CHECK_EQ_INT(M_Edge(&choose), PAUSE_QUIT);
-    CHECK_EQ_INT(g_WaitVSync->count1, 1);
+    CHECK_EQ_INT(g_WaitVSync->count1, start + 1);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_DOWN | GAME_KEY_OK);
     M_CheckErased();
     g_ScenePause.end(SCENE_GAMEPLAY);
@@ -218,7 +217,56 @@ TEST(confirmation_waits_only_for_cancel_release_and_a_new_visit_resets)
     M_End();
 }
 
-TEST(inactive_clock_uses_host_raw_poll_but_never_completes_menu_delay)
+TEST(menu_wait_lets_count1_pile_up)
+{
+    M_Prepare(0);
+    M_StartPress();
+    const INPUT_SAMPLE clear = {};
+    const uint16_t start = g_WaitVSync->count1;
+    for (unsigned edge = 0; edge < 6; edge++) {
+        CHECK_EQ_INT(M_Edge(&clear), PAUSE_WAIT);
+    }
+    CHECK_EQ_INT(g_WaitVSync->count1, start + 6);
+    const INPUT_SAMPLE ok = { .ok = true };
+    CHECK_EQ_INT(M_Edge(&ok), PAUSE_RESUME);
+    CHECK_EQ_INT(g_WaitVSync->count1, start + 7);
+    M_End();
+}
+
+TEST(menu_takes_a_press_right_after_one_keyless_frame)
+{
+    M_Prepare(0);
+    M_StartPress();
+    const INPUT_SAMPLE up = { .up = true, .frame_microseconds = 1 };
+    const INPUT_SAMPLE none = { .frame_microseconds = 2 };
+    const INPUT_SAMPLE down1 = { .down = true, .frame_microseconds = 3 };
+    const INPUT_SAMPLE down2 = { .down = true, .frame_microseconds = 4 };
+    CHECK_EQ_INT(M_Edge(&up), PAUSE_WAIT);
+    CHECK_EQ_INT(g_Text->attributes[15][26], TEXT_WHITE | TEXT_UNDERLINE);
+    CHECK_EQ_INT(M_Edge(&none), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Edge(&down1), PAUSE_WAIT);
+    CHECK_EQ_INT(g_Text->attributes[15][26], TEXT_WHITE | TEXT_UNDERLINE);
+    CHECK_EQ_INT(M_Edge(&down2), PAUSE_WAIT);
+    CHECK_EQ_INT(g_Text->attributes[14][26], TEXT_WHITE | TEXT_UNDERLINE);
+    CHECK_EQ_INT(g_Text->attributes[15][26], TEXT_YELLOW);
+    M_End();
+}
+
+TEST(menu_spins_while_a_toggle_key_stays_held)
+{
+    M_Prepare(0);
+    M_StartPress();
+    const INPUT_SAMPLE up1 = { .up = true, .frame_microseconds = 1 };
+    const INPUT_SAMPLE up2 = { .up = true, .frame_microseconds = 2 };
+    const INPUT_SAMPLE up3 = { .up = true, .frame_microseconds = 3 };
+    CHECK_EQ_INT(M_Edge(&up1), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Edge(&up2), PAUSE_WAIT);
+    CHECK_EQ_INT(M_Edge(&up3), PAUSE_WAIT);
+    CHECK_EQ_INT(g_Text->attributes[15][26], TEXT_WHITE | TEXT_UNDERLINE);
+    M_End();
+}
+
+TEST(inactive_clock_uses_host_raw_polls_and_physical_edges)
 {
     M_Prepare(GAME_KEY_CANCEL);
     Wait_EndProgram();
@@ -231,12 +279,12 @@ TEST(inactive_clock_uses_host_raw_poll_but_never_completes_menu_delay)
     CHECK_EQ_INT(M_Update(&clear), PAUSE_WAIT);
     CHECK_EQ_INT(g_Input->actions, 0);
     CHECK_EQ_INT(g_Text->codes[12][26], M_Gaiji(0xf0));
+    const uint16_t start = g_WaitVSync->count1;
     const INPUT_SAMPLE q = { .q = true };
-    for (size_t i = 0; i < 3; i++) {
-        CHECK_EQ_INT(M_Edge(&q), PAUSE_WAIT);
-        CHECK_EQ_INT(g_Input->actions, 0);
-    }
-    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(M_Update(&q), PAUSE_WAIT);
+    CHECK_EQ_INT(g_Input->actions, 0);
+    CHECK_EQ_INT(M_Edge(&q), PAUSE_QUIT);
+    CHECK_EQ_INT(g_WaitVSync->count1, start);
     M_End();
 }
 
@@ -265,10 +313,7 @@ TEST(scene_closes_and_resumes_gameplay_with_the_choice)
         Wait_VSync();
         g_ScenePause.update();
         if (quit == 0) {
-            Input_Keep(&(INPUT_FRAME) {
-                .actions = GAME_KEY_DOWN | GAME_KEY_CANCEL | GAME_KEY_SHOT,
-                .focus = true,
-            });
+            Input_Store(&(INPUT_SAMPLE) { .ok = true });
             Wait_VSync();
             g_ScenePause.update();
         } else {
