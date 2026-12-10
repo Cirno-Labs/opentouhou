@@ -11,6 +11,13 @@
 
 #include <string.h>
 
+// The opening and ending, gameplay and music room archives.
+static const char *const m_DataFiles[] = {
+    "怪綺談1.DAT",
+    "怪綺談2.DAT",
+    "MUSIC.DAT",
+};
+
 static struct {
     bool initialized;
 } m_Program;
@@ -74,6 +81,8 @@ const GAME_DESC g_GameDesc = {
     .input_schema = &g_InputSchema,
     .load_settings = Settings_Load,
     .save_settings = Settings_Save,
+    .data_files = m_DataFiles,
+    .data_file_count = ARRAY_SIZE(m_DataFiles),
     .init = M_Init,
     .tick = M_Tick,
     .shutdown = M_Shutdown,
