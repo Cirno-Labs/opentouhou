@@ -10,6 +10,7 @@
 #include "th05/assets/loaders/opening.h"
 #include "th05/assets/loaders/pause.h"
 #include "th05/assets/loaders/select.h"
+#include "th05/assets/loaders/verdict.h"
 
 typedef struct {
     TEXT_FONT font;
@@ -23,6 +24,7 @@ typedef struct {
     NAME_ENTRY_ASSETS name_entry;
     CUTSCENE_ASSETS cutscene;
     ALL_CAST_ASSETS all_cast;
+    VERDICT_ASSETS verdict;
 } PROGRAM_ASSETS;
 
 // The assets every scene reads, loaded once at program init.

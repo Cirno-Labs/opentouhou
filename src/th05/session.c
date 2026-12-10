@@ -134,6 +134,11 @@ void Session_AdvanceStage(void)
     m_Session.stage = (STAGE)(m_Session.stage + 1);
 }
 
+void Session_CompleteVerdict(const uint16_t stage_frames)
+{
+    m_Session.statistics.stage_frames = stage_frames;
+}
+
 void Session_PrepareScore(void)
 {
     m_Session.end_sequence = END_SEQUENCE_SCORE;

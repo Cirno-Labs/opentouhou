@@ -19,6 +19,7 @@ enum SCENE : int32_t {
     SCENE_ENDING,
     SCENE_NAME_ENTRY,
     SCENE_CUTSCENE,
+    SCENE_VERDICT,
     SCENE_ALL_CAST,
     SCENE_COUNT,
 };
@@ -43,7 +44,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_ENTER_SCORE, // MAINE opens the name entry
     SCENE_EVENT_OPEN_CUTSCENE, // MAINE plays an ending script
     SCENE_EVENT_OPEN_ALL_CAST, // the Extra ending's script is done
-    SCENE_EVENT_OPEN_VERDICT, // the score route's name entry is done
+    SCENE_EVENT_OPEN_VERDICT, // MAINE rates the run
 };
 
 // Runs before each scene begins, with the scene it begins from; nullptr
