@@ -4,6 +4,8 @@
 #include "th05/display/draw.h"
 #include "th05/session.h"
 
+#include "pc98/zun/random.h"
+
 // The rating follows th04's with th05's weights: completion counts four
 // times as much as each other share, the high score, rank, credits, turbo,
 // misses and bombs move the skill and its cap, and a game over keeps 7/8.
@@ -129,6 +131,7 @@ static uint32_t M_Percentage(
 static void M_Bonus(void)
 {
     const SESSION *const session = g_Session;
+    Random_Seed(session->seed);
     int32_t bonus = (6 - session->credit_lives) * 500;
     if (session->credit_bombs == 0) {
         bonus += 2500;

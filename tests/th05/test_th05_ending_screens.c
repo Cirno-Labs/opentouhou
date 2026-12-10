@@ -18,6 +18,7 @@
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/random.h"
 
 #include <string.h>
 
@@ -29,6 +30,8 @@ static const char *m_Script;
 static char m_Named[CUT_ENDING_COUNT][CHARACTER_COUNT][16];
 static unsigned m_Opens;
 static int16_t m_Effect;
+// count1 on the verdict's last idle frame.
+static uint16_t m_IdleCount1;
 
 bool Audio_IsMusicOn(void)
 {
@@ -367,6 +370,9 @@ static void M_RunVerdict(void)
         Input_Store(frame < 200 ? &idle : &ok);
         Wait_VSync();
         g_SceneVerdict.update();
+        if (frame == 199) {
+            m_IdleCount1 = g_WaitVSync->count1;
+        }
     }
     g_SceneVerdict.end(SCENE_NAME_ENTRY);
     fake_Assets.verdict.data = nullptr;
@@ -390,10 +396,15 @@ TEST(verdict_returns_to_op_after_the_score_route)
     M_Init("\\$");
     m_Session->end_sequence = END_SEQUENCE_SCORE;
     m_Session->statistics.stage_frames = 1000;
+    m_Session->seed = 72;
+    Random_Seed(1593516054);
     M_RunVerdict();
     CHECK_EQ_INT(fake_Scene.notifies, 1);
     CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_DONE);
     CHECK_EQ_INT(g_Session->statistics.stage_frames, 1000);
+    CHECK_EQ_INT(g_Random->seed, 72);
+    // The key wait counts on from the 64-frame delay without restarting it.
+    CHECK(m_IdleCount1 > 64);
     M_Free();
 }
 
