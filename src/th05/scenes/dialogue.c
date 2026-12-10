@@ -203,10 +203,7 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
         MUST(Gameplay_AppendBossPatterns(command->bank));
         break;
     case DIALOGUE_CLEAR_PATTERNS:
-        FAIL_IF(
-            m_Dialogue.stage == STAGE_EXTRA,
-            "TH05 Extra dialogue not connected");
-        Gameplay_ClearStagePatterns();
+        MUST(Gameplay_ClearStagePatterns());
         break;
     case DIALOGUE_MUSIC:
         if (op->name[0] == '$') {

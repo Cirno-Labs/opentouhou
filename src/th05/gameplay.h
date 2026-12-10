@@ -54,8 +54,9 @@ void Gameplay_GetStatistics(RUN_STATISTICS *out);
 void Gameplay_ResumeDialogue(void);
 
 // Drops the patterns from the stage's first on, as a dialogue's clear
-// does.
-void Gameplay_ClearStagePatterns(void);
+// does. On Extra it drops them from the shared ones' first on, and
+// registers ST06_16.BFT there and the bomb's again after it.
+RESULT Gameplay_ClearStagePatterns(void);
 
 // Registers the stage's boss bank, 0 for STnn.BB1, after the registered
 // patterns, as a dialogue's bank load does.

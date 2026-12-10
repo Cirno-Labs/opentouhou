@@ -854,14 +854,22 @@ void Gameplay_ResumeDialogue(void)
     m_Gameplay.event = GAMEPLAY_RUNNING;
 }
 
-void Gameplay_ClearStagePatterns(void)
+RESULT Gameplay_ClearStagePatterns(void)
 {
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
-    const size_t count = ARRAY_SIZE(m_Gameplay.patterns) - GAMEPLAY_STAGE_FIRST;
+    const GAMEPLAY_ASSETS *const assets = m_Gameplay.assets;
+    const bool extra = m_Gameplay.stage == STAGE_EXTRA;
+    const uint16_t first = extra ? GAMEPLAY_SHARED_FIRST : GAMEPLAY_STAGE_FIRST;
+    const size_t count = ARRAY_SIZE(m_Gameplay.patterns) - first;
     memset(
-        &m_Gameplay.patterns[GAMEPLAY_STAGE_FIRST], 0,
-        count * sizeof(m_Gameplay.patterns[0]));
-    m_Gameplay.pattern_count = GAMEPLAY_STAGE_FIRST;
+        &m_Gameplay.patterns[first], 0, count * sizeof(m_Gameplay.patterns[0]));
+    m_Gameplay.pattern_count = first;
+    if (extra) {
+        const BOMB_ASSETS *const bomb = &assets->bombs[g_Session->character];
+        MUST(M_AppendPatterns(&assets->extra_patterns, first));
+        MUST(M_AppendPatterns(bomb->patterns, GAMEPLAY_BOMB_FIRST));
+    }
+    return OK;
 }
 
 RESULT Gameplay_AppendBossPatterns(const uint8_t bank)
