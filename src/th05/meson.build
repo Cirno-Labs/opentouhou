@@ -35,6 +35,8 @@ th05_lib = static_library(
   'boss/sara.c',
   'midboss.c',
   'midboss/stage1.c',
+  'midboss/stage2.c',
+  'midboss/stage3.c',
   'spark_pool.c',
   'effect_pool.c',
   'point_number_pool.c',

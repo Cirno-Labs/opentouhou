@@ -15,7 +15,8 @@
 #include "pc98/zun/random.h"
 
 // Expected values come from the reconstruction's midboss/lifecycle.cpp,
-// render_124.cpp, stage1.cpp and stage/setup.cpp.
+// render_124.cpp, render3.cpp, stage1.cpp, stage2.cpp, stage3.cpp,
+// stage3_patterns.cpp and stage/setup.cpp.
 
 typedef struct {
     uint16_t pattern;
@@ -48,6 +49,7 @@ static unsigned m_Effects[16];
 static unsigned m_Fires;
 static unsigned m_SpecialFires;
 static BULLET_TEMPLATE m_Fired[4];
+static unsigned m_Gathers;
 static uint8_t m_Zap;
 static uint32_t m_Score;
 static unsigned m_Points;
@@ -89,6 +91,22 @@ void BulletPool_Add(
 {
     m_Fired[m_Fires++ % 4] = m_Bullets.template;
     m_SpecialFires += special;
+}
+
+void BulletPool_SetClearTime(const uint8_t frames)
+{
+    m_Bullets.clear_time = frames;
+}
+
+void BulletPool_SetGatherTemplate(const GATHER_TEMPLATE *const value)
+{
+    m_Bullets.gather_template = *value;
+}
+
+void BulletPool_AddGatherStack(
+    const uint16_t frame, const uint8_t color0, const uint8_t color2)
+{
+    m_Gathers++;
 }
 
 void BulletPool_SetZap(const uint8_t value)
@@ -168,6 +186,7 @@ static void M_Begin(void)
     memset(m_Effects, 0, sizeof(m_Effects));
     m_Fires = 0;
     m_SpecialFires = 0;
+    m_Gathers = 0;
     m_Zap = 0;
     m_Score = 0;
     m_Points = 0;
@@ -188,6 +207,7 @@ static void M_Update(const unsigned count)
 {
     for (unsigned i = 0; i < count; i++) {
         CHECK(IS_OK(Midboss_Update(&m_Input, &m_Homing, &m_PlayerHit)));
+        m_Input.frame++;
     }
 }
 
@@ -348,5 +368,124 @@ TEST(stage_6_turns_active_at_30000_without_a_fight)
     CHECK_EQ_INT(m_HudCalls, 0);
     CHECK_EQ_INT(m_Invalidations, 0);
     CHECK_EQ_INT(m_DrawCount, 0);
+    Midboss_End();
+}
+
+TEST(stage_2_descends_256_frames_without_damage)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_TWO);
+    Midboss_Activate(2750);
+    m_Damage = 100;
+    M_Update(256);
+    CHECK_EQ_INT(m_Hp, 1400);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_INVINCIBLE_HIT], 256);
+    CHECK_EQ_INT(m_Homing.y, -512 + 256 * 8);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 13, false)));
+    CHECK_EQ_INT(m_Draws[0].pattern, 205);
+    CHECK_EQ_INT(m_Draws[0].top, 96 - 16);
+    m_Damage = 0;
+    M_Update(16);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_Fired[0].pattern, 48);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_STACK);
+    CHECK_EQ_INT(m_Fired[1].group, BULLET_RANDOM_SPEED);
+    CHECK_EQ_INT(m_Fired[1].spread, 3);
+    Midboss_End();
+}
+
+TEST(stage_2_heads_for_192_64_at_a_sixteenth_pixel_below_400_hp)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_TWO);
+    Midboss_Activate(2750);
+    M_Update(256);
+    m_Damage = 250;
+    M_Update(4);
+    CHECK_EQ_INT(m_Hp, 400);
+    CHECK_EQ_INT(m_Score, 6400);
+    CHECK_EQ_INT(m_Bullets.clear_time, 20);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_VOLLEY], 1);
+    CHECK_EQ_INT(m_SparkRadius, 64);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 7, false)));
+    CHECK_EQ_INT(m_Draws[0].pattern, 209);
+    m_Damage = 0;
+    const MATH16_VECTOR before = m_Homing;
+    M_Update(16);
+    CHECK(abs(m_Homing.x - before.x) <= 16);
+    CHECK(abs(m_Homing.y - before.y) <= 16);
+    CHECK_EQ_INT(m_Fired[(m_Fires - 1) % 4].stack_delta, 15);
+    m_Damage = 200;
+    M_Update(2);
+    CHECK_EQ_INT(m_Zap, 1);
+    CHECK_EQ_INT(m_Score, 6400 + 15 * 1280);
+    CHECK_EQ_INT(m_Items[ITEM_BOMB], 1);
+    Midboss_End();
+}
+
+// Runs Stage 3 to the first frame of its first pattern.
+static void M_StartStage3(void)
+{
+    Midboss_StartStage(STAGE_THREE);
+    Midboss_Activate(5750);
+    M_Update(192);
+}
+
+TEST(stage_3_charges_fires_three_volleys_and_dives_above_the_player)
+{
+    M_Begin();
+    M_StartStage3();
+    const int16_t top = m_Homing.y;
+    M_Update(31);
+    CHECK_EQ_INT(m_Gathers, 31);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    M_Update(1);
+    CHECK_EQ_INT(m_Fires, 1);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_SPREAD_STACK);
+    CHECK_EQ_INT(m_Fired[0].spread, 3);
+    CHECK_EQ_INT(m_Fired[0].angle, 64);
+    CHECK_EQ_INT(m_Homing.y, top - 64);
+    M_Update(32);
+    CHECK_EQ_INT(m_Fires, 3);
+    CHECK_EQ_INT(m_Fired[2].spread, 7);
+    CHECK_EQ_INT(m_Homing.y, top - 192);
+    m_Input.player.x = 5500;
+    m_Damage = 30;
+    M_Update(32);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_HIT], 31);
+    M_Update(32);
+    CHECK_EQ_INT(m_Homing.x, 5120);
+    CHECK_EQ_INT(m_Homing.y, top);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_HIT], 31);
+    Midboss_End();
+}
+
+TEST(stage_3_aimed_stacks_take_their_spread_from_the_rank)
+{
+    M_Begin();
+    m_Input.rank = 2;
+    M_StartStage3();
+    M_Update(192 + 48);
+    CHECK_EQ_INT(m_Fires, 5);
+    const BULLET_TEMPLATE *const fired = &m_Fired[0];
+    CHECK_EQ_INT(fired->group, BULLET_SPREAD_STACK_AIMED);
+    CHECK_EQ_INT(fired->spread, 3);
+    CHECK_EQ_INT(fired->spread_delta, 3);
+    CHECK_EQ_INT(fired->stack, 8);
+    Midboss_End();
+}
+
+TEST(stage_3_explodes_without_bonus_after_twelve_patterns)
+{
+    M_Begin();
+    M_StartStage3();
+    M_Update(12 * 192 - 1);
+    CHECK_EQ_INT(m_SparkCount, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_SparkCount, 48);
+    CHECK_EQ_INT(m_Score, 0);
+    CHECK_EQ_INT(m_Items[ITEM_LIFE], 0);
     Midboss_End();
 }
