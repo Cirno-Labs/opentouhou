@@ -253,9 +253,14 @@ RESULT Midboss_DrawPattern(
 {
     FAIL_IF(pattern >= 256, "Unowned midboss pattern %u", pattern);
     const BFNT_PATTERN_IMAGE image = patterns[pattern];
+    if (image.bank == nullptr) {
+        // Stage 1's midboss puts patterns 208 to 215, which only later
+        // stages register; master.lib puts nothing for a pattern without
+        // a size.
+        return OK;
+    }
     FAIL_IF(
-        image.bank == nullptr || image.bank->bytes == nullptr
-            || image.image >= image.bank->count,
+        image.bank->bytes == nullptr || image.image >= image.bank->count,
         "Unregistered midboss pattern %u", pattern);
     FAIL_IF(top < 0 || top >= 400, "Midboss sprite row outside rolling domain");
     if (white) {

@@ -653,7 +653,12 @@ static void M_DrawSmall(
     const BULLET *const bullet, const int16_t pattern, const bool scroll_active)
 {
     const uint16_t image = (uint16_t)(pattern - m_Bullets.small_first);
-    ASSERT(pattern >= m_Bullets.small_first && image < m_Bullets.small->count);
+    if (pattern < m_Bullets.small_first || image >= m_Bullets.small->count) {
+        // A pellet that a zap or clear catches between the update and the
+        // draw still has pattern 0, which the original puts as a tiny
+        // pattern from the player's sprite data for that frame.
+        return;
+    }
     Draw_PackedTinyPattern(
         m_Bullets.small, image,
         Math16_Wrap(Math16_ToPixel(bullet->position.x) + 24),
