@@ -55,6 +55,8 @@ typedef struct {
     GAMEPLAY_STAGE_ASSETS stages[STAGE_EXTRA + 1];
     // The four stage demos, then the first half of the Extra demo.
     DEMO_DATA demos[SESSION_DEMO_COUNT];
+    // The Extra demo's second half, which replaces its first at the boss.
+    DEMO_DATA extra_demo_end;
 } GAMEPLAY_ASSETS;
 
 // Preloads immutable MAIN resources for all four characters and seven
