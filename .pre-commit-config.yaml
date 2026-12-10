@@ -39,6 +39,13 @@ repos:
     pass_filenames: false
     always_run: true
 
+  - id: check-shared-modules
+    name: Games link the shared module libraries they include
+    entry: tools/lint/check_shared_modules
+    language: python
+    pass_filenames: false
+    files: (\.(c|h)|(^|/)meson\.build)$
+
   - id: check-changelog
     name: Changelogs keep their format and their released sections
     entry: tools/lint/check_changelog

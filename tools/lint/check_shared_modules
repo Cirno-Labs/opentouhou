@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Fail when a game's links to the shared module libraries are not true.
+
+Each module of src/pc98 and src/stg is a static library of its own,
+declared in that layer's meson.build as NAME_lib = static_library(...).
+A header belongs to the library that builds the source file beside it,
+or else to the library whose sources sit in the directory named after
+it (pc98/pmd.h) or, below the layer's root, in the header's directory
+(pc98/pmd/state.h).
+
+A game is src/thNN with a meson.build. Its includes are those of the
+.c and .h files under src/thNN, tests/thNN and replay/thNN. Its links
+are the shared libraries that src/thNN/meson.build names. Each shared
+header that the game includes must have its library linked there, and
+each library linked there must have a header that the game includes.
+
+With --table, prints instead which game uses which module, one row per
+module and one column per game.
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+REPO_DIR = Path(__file__).resolve().parents[2]
+
+LAYERS = ("pc98", "stg")
+
+LIBRARY_RE = re.compile(
+    r"^(\w+_lib)\s*=\s*static_library\(\s*'[^']*',(.*?)^\)", re.M | re.S
+)
+SOURCE_RE = re.compile(r"'([\w/]+\.c)'")
+INCLUDE_RE = re.compile(r'^#include "((?:pc98|stg)/[\w/]+\.h)"', re.M)
+GAME_RE = re.compile(r"^th\d\d$")
+
+
+def libraries(repo_dir: Path) -> dict[str, list[str]]:
+    """Return each shared library's sources, as paths below src."""
+    found = {}
+    for layer in LAYERS:
+        text = (repo_dir / "src" / layer / "meson.build").read_text()
+        for match in LIBRARY_RE.finditer(text):
+            sources = SOURCE_RE.findall(match.group(2))
+            found[match.group(1)] = [f"{layer}/{source}" for source in sources]
+    return found
+
+
+def owner(header: str, libs: dict[str, list[str]]) -> str | None:
+    """Return the library that header belongs to, or None."""
+    stem = header.removesuffix(".h")
+    folder = stem.rpartition("/")[0]
+    tests = [
+        lambda source: source == stem + ".c",
+        lambda source: source.startswith(stem + "/"),
+    ]
+    if folder not in LAYERS:
+        tests.append(lambda source: source.rpartition("/")[0] == folder)
+    for test in tests:
+        for name, sources in libs.items():
+            if any(test(source) for source in sources):
+                return name
+    return None
+
+
+def module(name: str, libs: dict[str, list[str]]) -> str:
+    """Return the path of the module that library name builds."""
+    sources = libs[name]
+    if len(sources) == 1:
+        return sources[0].removesuffix(".c")
+    return sources[0].rpartition("/")[0]
+
+
+def games(repo_dir: Path) -> list[str]:
+    """Return the ids of the games, in order."""
+    return sorted(
+        path.parent.name
+        for path in (repo_dir / "src").glob("*/meson.build")
+        if GAME_RE.match(path.parent.name)
+    )
+
+
+def includes(game: str, repo_dir: Path) -> set[str]:
+    """Return the shared headers that game's code, tests and replay include."""
+    found = set()
+    for top in ("src", "tests", "replay"):
+        for path in (repo_dir / top / game).rglob("*.[ch]"):
+            found.update(INCLUDE_RE.findall(path.read_text(errors="replace")))
+    return found
+
+
+def links(game: str, libs: dict[str, list[str]], repo_dir: Path) -> set[str]:
+    """Return the shared libraries that game's meson.build names."""
+    text = (repo_dir / "src" / game / "meson.build").read_text()
+    names = set(re.findall(r"\b\w+_lib\b", text))
+    return names & libs.keys()
+
+
+def check(game: str, libs: dict[str, list[str]], repo_dir: Path) -> list[str]:
+    """Return the errors in game's links."""
+    errors = []
+    used = set()
+    for header in sorted(includes(game, repo_dir)):
+        name = owner(header, libs)
+        if name is None:
+            errors.append(f"{game}: {header} belongs to no shared library")
+            continue
+        used.add(name)
+    linked = links(game, libs, repo_dir)
+    meson = f"src/{game}/meson.build"
+    for name in sorted(used - linked):
+        errors.append(
+            f"{meson}: includes {module(name, libs)} but does not link {name}"
+        )
+    for name in sorted(linked - used):
+        errors.append(f"{meson}: links {name} but includes no header of it")
+    return errors
+
+
+def table(libs: dict[str, list[str]], repo_dir: Path) -> str:
+    """Return the module by game table of what each game links."""
+    ids = games(repo_dir)
+    linked = {game: links(game, libs, repo_dir) for game in ids}
+    rows = sorted(libs, key=lambda name: module(name, libs))
+    width = max(len(module(name, libs)) for name in rows)
+    lines = [" " * width + "  " + "  ".join(ids)]
+    for name in rows:
+        marks = "  ".join(" x  " if name in linked[game] else "    " for game in ids)
+        lines.append(f"{module(name, libs):<{width}}  {marks}".rstrip())
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None, repo_dir: Path = REPO_DIR) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--table", action="store_true", help="print module x game")
+    args = parser.parse_args(argv)
+    libs = libraries(repo_dir)
+    if args.table:
+        sys.stdout.write(table(libs, repo_dir))
+        return 0
+    errors = [
+        error for game in games(repo_dir) for error in check(game, libs, repo_dir)
+    ]
+    for error in errors:
+        sys.stderr.write(f"{error}\n")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
