@@ -107,6 +107,15 @@ typedef struct {
     uint8_t spread_angle;
 } BOSS_SARA;
 
+// Louise's state: the speed of her next blue spreads or turning rings,
+// whether turning rings come next, and the turn of the blue spreads and
+// sweeping lasers, against which the red stacks turn.
+typedef struct {
+    uint8_t charge_speed;
+    bool rings_next;
+    bool clockwise;
+} BOSS_LOUISE;
+
 // One fight's state. The sprites are those that random flights show
 // going left, going right and standing.
 typedef struct {
@@ -123,6 +132,7 @@ typedef struct {
     uint8_t sprite_right;
     uint8_t sprite_stay;
     BOSS_SARA sara;
+    BOSS_LOUISE louise;
     uint8_t bomb_invincibility;
 } BOSS_FIGHT;
 
@@ -180,6 +190,9 @@ typedef struct {
 // Sara, the Stage 1 boss.
 extern const BOSS_OPPONENT g_BossSara;
 
+// Louise, the Stage 2 boss.
+extern const BOSS_OPPONENT g_BossLouise;
+
 // The runner's state, valid between Begin and End.
 extern const BOSS *const g_Boss;
 
@@ -200,8 +213,8 @@ void Boss_End(void);
 void Boss_Reset(void);
 
 // Picks the stage's fight after Reset and starts it at rank 0..3, or 4 for
-// Extra, borrowing assets until replacement or End. Only Stage 1 has its
-// fight so far.
+// Extra, borrowing assets until replacement or End. Only Stages 1 and 2
+// have their fights so far.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
 
 // Lets the fight update and draw after the pre-boss dialogue; returns its
@@ -288,6 +301,13 @@ void Boss_DrawBackdrop(int16_t left, int16_t top, uint8_t color);
 RESULT Boss_DrawTransitionBackground(
     const BOSS_FIGHT *fight, int16_t left, int16_t top, uint8_t color,
     BOSS_TILES *tiles);
+
+// Draws the background of a fight whose entrance shows the stage tiles for
+// eight cels and the backdrop for eight more, four frames per cel, under the
+// entrance masks painted in mask_color.
+RESULT Boss_DrawOpaqueBackground(
+    const BOSS_FIGHT *fight, int16_t left, int16_t top, uint8_t color,
+    uint8_t mask_color, BOSS_TILES *tiles);
 
 // Draws a global pattern of the boss.
 RESULT Boss_DrawPattern(

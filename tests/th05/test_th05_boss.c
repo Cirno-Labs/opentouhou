@@ -47,6 +47,16 @@ static unsigned m_Clears;
 static uint8_t m_Zap;
 static uint32_t m_Score;
 static int16_t m_Hp;
+static BULLET_TEMPLATE m_Fired[64];
+static bool m_FiredSpecial[64];
+static uint8_t m_LaserAngles[32];
+static unsigned m_LaserCount;
+static uint8_t m_SpecialAngle;
+static uint8_t m_SpecialControl;
+static unsigned m_TilesDrawn;
+static unsigned m_BackdropsDrawn;
+static int m_MaskColor;
+static int m_RowsColor;
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
@@ -59,6 +69,30 @@ void Background_InvalidateMask(const TRANSITION_MASKS *masks, uint8_t cel)
 
 void Background_DrawInvalidated(void)
 {
+}
+
+void Background_DrawAll(void)
+{
+    m_TilesDrawn++;
+}
+
+void Background_SetMaskColor(const uint8_t color)
+{
+    m_MaskColor = color;
+}
+
+void Background_DrawMask(const TRANSITION_MASKS *masks, const uint8_t cel)
+{
+}
+
+void BulletPool_SetSpecialAngle(const uint8_t value)
+{
+    m_SpecialAngle = value;
+}
+
+void BulletPool_SetSpecialControl(const uint8_t value)
+{
+    m_SpecialControl = value;
 }
 
 void BulletPool_SetTemplate(const BULLET_TEMPLATE *const value)
@@ -78,6 +112,10 @@ void BulletPool_TuneTemplate(void)
 void BulletPool_Add(
     MATH16_VECTOR player, bool special, bool fixed_speed, bool *player_hit)
 {
+    if (m_Fires < 64) {
+        m_Fired[m_Fires] = m_Bullets.template;
+        m_FiredSpecial[m_Fires] = special;
+    }
     m_Fires++;
 }
 
@@ -102,6 +140,7 @@ void BulletPool_AddGatherStack(uint16_t frame, uint8_t color0, uint8_t color2)
 void Draw_OpaqueSprite(
     const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top)
 {
+    m_BackdropsDrawn++;
 }
 
 void Draw_PackedTinyPattern(
@@ -135,6 +174,7 @@ void Draw_BoxFill(
 
 void Draw_BackdropRows(int16_t top, uint16_t count, uint8_t color)
 {
+    m_RowsColor = color;
 }
 
 void EffectPool_SetShakeOffset(MATH16_VECTOR offset)
@@ -177,6 +217,14 @@ void LaserPool_SetTemplate(const LASER_TEMPLATE *const value)
     m_Lasers.template = *value;
 }
 
+void LaserPool_Add(void)
+{
+    if (m_LaserCount < 32) {
+        m_LaserAngles[m_LaserCount] = m_Lasers.template.angle;
+    }
+    m_LaserCount++;
+}
+
 void LaserPool_AddManual(const uint8_t slot)
 {
     m_Lasers.slots[slot].state = LASER_WAIT_TO_GROW;
@@ -213,21 +261,23 @@ TRANSITION_STEP Transition_UpdateDeparture(void)
     return (TRANSITION_STEP) {};
 }
 
-static void M_Begin(void)
+static void M_BeginStage(const STAGE stage, const uint8_t rank)
 {
     memset(&m_Bullets, 0, sizeof(m_Bullets));
     memset(&m_Lasers, 0, sizeof(m_Lasers));
     memset(m_Effects, 0, sizeof(m_Effects));
     memset(&m_Assets, 0, sizeof(m_Assets));
-    m_Assets.stage = STAGE_ONE;
+    m_Assets.stage = stage;
     memset(&m_Input, 0, sizeof(m_Input));
     m_Input.player = (MATH16_VECTOR) { 3072, 5120 };
-    m_Input.rank = 1;
+    m_Input.rank = rank;
     m_Power.power = 1;
     m_PlayerHit = false;
     m_Slowdown = 1;
     m_Damage = 0;
-    m_Fires = m_Items = m_Points = m_Clears = 0;
+    m_Fires = m_Items = m_Points = m_Clears = m_LaserCount = 0;
+    m_TilesDrawn = m_BackdropsDrawn = 0;
+    m_MaskColor = m_RowsColor = -1;
     m_Zap = 0;
     m_Score = 0;
     Random_Init(RANDOM_RING_END_CURSOR);
@@ -237,8 +287,13 @@ static void M_Begin(void)
     Random_Rewind();
     Boss_Begin();
     Boss_Reset();
-    Boss_StartStage(&m_Assets, 1);
+    Boss_StartStage(&m_Assets, rank);
     Boss_Activate();
+}
+
+static void M_Begin(void)
+{
+    M_BeginStage(STAGE_ONE, 1);
 }
 
 static void M_Run(const unsigned frames)
@@ -406,5 +461,224 @@ TEST(random_flight_from_the_right_picks_four_angles)
             || angle == 0xd0 || angle == 0xb0);
         CHECK_EQ_INT(angle & 0x0f, 0);
     }
+    Boss_End();
+}
+
+static void M_BeginLouise(const uint8_t rank)
+{
+    M_BeginStage(STAGE_TWO, rank);
+}
+
+// Runs Louise through her HP fill and entrance, and frames more.
+static void M_RunLouise(const unsigned frames)
+{
+    M_Run(128 + 64 + frames);
+}
+
+TEST(louise_fills_hp_then_enters_after_128_and_64_frames)
+{
+    M_BeginLouise(1);
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, 4400);
+    CHECK_EQ_INT(m_Bullets.gather_template.radius, 64 * 16);
+    CHECK_EQ_INT(m_Bullets.gather_template.ring_points, 8);
+    CHECK_EQ_INT(m_Bullets.gather_template.angle_delta, 2);
+    M_Run(126);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_HP_FILL);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_BOMB], 1);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_LOUISE);
+    M_Run(63);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    Boss_End();
+}
+
+TEST(louise_entrance_shows_tiles_then_backdrop_under_black_masks)
+{
+    M_BeginLouise(1);
+    M_Run(128);
+    BOSS_TILES tiles = BOSS_TILES_ALL;
+    bool palette = false;
+    M_Run(31);
+    CHECK(IS_OK(Boss_DrawBackground(
+        BOSS_BACKGROUND_LOUISE, nullptr, &tiles, &palette)));
+    CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
+    CHECK_EQ_INT(m_TilesDrawn, 1);
+    CHECK_EQ_INT(m_BackdropsDrawn, 0);
+    CHECK_EQ_INT(m_MaskColor, 0);
+    M_Run(1);
+    CHECK(IS_OK(Boss_DrawBackground(
+        BOSS_BACKGROUND_LOUISE, nullptr, &tiles, &palette)));
+    CHECK_EQ_INT(m_TilesDrawn, 1);
+    CHECK_EQ_INT(m_BackdropsDrawn, 1);
+    CHECK_EQ_INT(m_RowsColor, 1);
+    Boss_End();
+}
+
+TEST(louise_blue_spreads_turn_by_7_and_speed_up_by_4)
+{
+    M_BeginLouise(1);
+    M_RunLouise(31);
+    CHECK_EQ_INT(m_Fires, 0);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_Fired[0].pattern, 44);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_SPREAD);
+    CHECK_EQ_INT(m_Fired[0].angle, 0x20);
+    CHECK_EQ_INT(m_Fired[0].speed, 0x18);
+    CHECK_EQ_INT(m_Fired[0].spread, 5);
+    CHECK_EQ_INT(m_Fired[0].spread_delta, 6);
+    CHECK_EQ_INT(m_Fired[1].angle, 0xa0);
+    M_Run(2);
+    CHECK_EQ_INT(m_Fired[2].angle, 0x27);
+    CHECK_EQ_INT(m_Fired[3].angle, 0xa7);
+    CHECK_EQ_INT(m_Fired[2].speed, 0x1c);
+    M_Run(29);
+    CHECK_EQ_INT(m_Fires, 32);
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 32);
+    Boss_End();
+}
+
+TEST(louise_red_stacks_turn_against_the_blue_spreads_without_clouds)
+{
+    static const uint8_t stacks[4][2] = {
+        { 10, 5 },
+        { 12, 5 },
+        { 12, 6 },
+        { 14, 6 },
+    };
+    for (uint8_t rank = 0; rank < 4; rank++) {
+        M_BeginLouise(rank);
+        M_RunLouise(64 + 96 + 33);
+        m_Fires = 0;
+        M_Run(1);
+        CHECK_EQ_INT(m_Fires, 1);
+        CHECK_EQ_INT(m_Fired[0].spawn_type, BULLET_NORMAL);
+        CHECK_EQ_INT(m_Fired[0].pattern, 84);
+        CHECK_EQ_INT(m_Fired[0].group, BULLET_STACK);
+        CHECK_EQ_INT(m_Fired[0].angle, 0xc0);
+        CHECK_EQ_INT(m_Fired[0].speed, 32);
+        CHECK_EQ_INT(m_Fired[0].stack, stacks[rank][0]);
+        CHECK_EQ_INT(m_Fired[0].stack_delta, stacks[rank][1]);
+        M_Run(2);
+        CHECK_EQ_INT(m_Fires, 2);
+        CHECK_EQ_INT(m_Fired[1].angle, 0xb8);
+        Boss_End();
+    }
+}
+
+TEST(louise_pause_damage_ends_the_fans_on_their_first_frame)
+{
+    M_BeginLouise(1);
+    M_RunLouise(0);
+    M_HitUntilNextPhase();
+    CHECK_EQ_INT(Boss_GetPhase(), 3);
+    CHECK_EQ_INT(m_Hp, 3000);
+    CHECK_EQ_INT(m_Score, 10 * 1000);
+    m_Damage = 20;
+    M_Run(64);
+    CHECK_EQ_INT(Boss_GetPhase(), 4);
+    CHECK_EQ_INT(m_Hp, 3000 - 64 * 20);
+    m_Damage = 0;
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), 5);
+    CHECK_EQ_INT(m_Hp, 1900);
+    CHECK_EQ_INT(m_Score, 20 * 1000);
+    Boss_End();
+}
+
+TEST(louise_mirrored_fans_fire_32_pellets_every_32_frames)
+{
+    M_BeginLouise(1);
+    M_RunLouise(0);
+    M_HitUntilNextPhase();
+    M_Run(64 + 31);
+    m_Fires = 0;
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 32);
+    CHECK_EQ_INT(m_Fired[0].spawn_type, BULLET_CLOUD_BACKWARDS);
+    CHECK_EQ_INT(m_Fired[0].angle, 0x64);
+    CHECK_EQ_INT(m_Fired[0].speed, 48);
+    CHECK_EQ_INT(m_Fired[1].angle, 0xe4);
+    CHECK_EQ_INT(m_Fired[2].angle, 0xdc);
+    CHECK_EQ_INT(m_Fired[3].angle, 0x5c);
+    CHECK_EQ_INT(m_Fired[4].angle, 0x6c);
+    CHECK_EQ_INT(m_Fired[4].speed, 43);
+    CHECK_EQ_INT(m_Fired[31].speed, 13);
+    m_Fires = 0;
+    M_Run(32);
+    CHECK_EQ_INT(m_Fires, 32);
+    CHECK_EQ_INT(m_Fired[0].angle, 0x24);
+    CHECK_EQ_INT(m_Fired[2].angle, 0x9c);
+    CHECK_EQ_INT(m_Fired[3].angle, 0x1c);
+    Boss_End();
+}
+
+TEST(louise_sweeps_15_lasers_then_fires_turning_rings)
+{
+    M_BeginLouise(1);
+    M_RunLouise(0);
+    M_HitUntilNextPhase();
+    M_Run(64);
+    M_HitUntilNextPhase();
+    CHECK_EQ_INT(Boss_GetPhase(), 5);
+    M_Run(48 + 128);
+    CHECK_EQ_INT(m_LaserCount, 15);
+    CHECK_EQ_INT(m_Lasers.template.color, 8);
+    CHECK_EQ_INT(m_Lasers.template.speed, 104);
+    CHECK_EQ_INT(m_Lasers.template.active_age, 30);
+    const bool clockwise = m_LaserAngles[0] == 0xf0;
+    CHECK(clockwise || m_LaserAngles[0] == 0x90);
+    CHECK_EQ_INT(m_LaserAngles[2], clockwise ? 0x04 : 0x7c);
+    CHECK_EQ_INT(m_LaserAngles[14], clockwise ? 0x7c : 0x04);
+    m_Fires = 0;
+    M_Run(48 + 32);
+    CHECK_EQ_INT(m_Fires, 1);
+    CHECK(m_FiredSpecial[0]);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_RING_STACK_AIMED);
+    CHECK_EQ_INT(m_Fired[0].special_motion, BULLET_TURN);
+    CHECK_EQ_INT(m_Fired[0].speed, 0x14);
+    CHECK_EQ_INT(m_Fired[0].spread, 24);
+    CHECK_EQ_INT(m_Fired[0].stack, 5);
+    CHECK_EQ_INT(m_Fired[0].stack_delta, 9);
+    CHECK_EQ_INT(m_SpecialControl, 1);
+    CHECK(m_SpecialAngle == 0x20 || m_SpecialAngle == 0xe0);
+    Boss_End();
+}
+
+TEST(louise_aims_pellet_fans_then_times_out_without_bonus)
+{
+    M_BeginLouise(1);
+    M_RunLouise(0);
+    M_HitUntilNextPhase();
+    M_Run(64);
+    M_HitUntilNextPhase();
+    M_HitUntilNextPhase();
+    CHECK_EQ_INT(Boss_GetPhase(), 6);
+    M_Run(64 + 31);
+    CHECK_EQ_INT(Boss_GetPhase(), 7);
+    m_Fires = 0;
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 1);
+    CHECK(m_FiredSpecial[0]);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_SPREAD_AIMED);
+    CHECK_EQ_INT(m_Fired[0].angle, 0xe1);
+    CHECK_EQ_INT(m_Fired[0].spread, 32);
+    CHECK_EQ_INT(m_Fired[0].spread_delta, 2);
+    M_Run(32);
+    CHECK_EQ_INT(m_Fired[1].angle, 0x1f);
+    const uint32_t score = m_Score;
+    M_Run(10 * 128 - 64 - 1);
+    CHECK_EQ_INT(Boss_GetPhase(), 7);
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_SMALL);
+    M_Run(32);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_BIG);
+    CHECK_EQ_INT(m_Score, score);
     Boss_End();
 }
