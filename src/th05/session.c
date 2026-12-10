@@ -96,3 +96,9 @@ void Session_SetResources(const uint8_t lives, const uint8_t bombs)
     m_Session.lives = lives;
     m_Session.bombs = bombs;
 }
+
+void Session_RecordPlayerStatistics(const uint8_t misses, const uint8_t bombs)
+{
+    m_Session.misses = misses;
+    m_Session.bombs_used = bombs;
+}
