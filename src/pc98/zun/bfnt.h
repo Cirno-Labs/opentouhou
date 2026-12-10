@@ -14,7 +14,7 @@ typedef struct {
     uint8_t bits_per_pixel; // 4 for sprites, 1 for masks
     bool has_palette;
     GFX_COLOR palette[16];
-    const uint8_t *pixels;
+    uint8_t *pixels;
 } BFNT;
 
 typedef struct {

@@ -128,7 +128,7 @@ static RESULT M_Load(
     Reader_Close(&reader);
     MUST(result);
     result = FontAssets_LoadGaiji(&gaiji, out->gaiji);
-    Mem_Free((void *)gaiji.pixels);
+    Mem_Free(gaiji.pixels);
     MUST(result);
     MUST(Palette_LoadFile(files, "main/EYE.RGB", out->eye_palette));
     for (size_t i = 0; i < ARRAY_SIZE(out->eyes); i++) {

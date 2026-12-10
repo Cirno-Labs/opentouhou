@@ -56,7 +56,7 @@ static RESULT M_AppendBfnt(
         memcpy(palette, sprites.palette, sizeof(sprites.palette));
         *has_palette = true;
     }
-    Mem_Free((void *)sprites.pixels);
+    Mem_Free(sprites.pixels);
     return registered;
 }
 
@@ -362,7 +362,7 @@ RESULT SpriteAssets_LoadGaiji(
     MUST(SpriteAssets_LoadBfnt(
         files, "mikoft.bft", mode, &g_HeapAllocator, &font));
     const RESULT result = FontAssets_LoadGaiji(&font, out);
-    Mem_Free((void *)font.pixels);
+    Mem_Free(font.pixels);
     return result;
 }
 
@@ -380,7 +380,7 @@ RESULT SpriteAssets_LoadScoreHeader(
         Patterns_Init(out, allocator);
         result = SpriteAssets_AppendPatterns(out, &sprites);
     }
-    Mem_Free((void *)sprites.pixels);
+    Mem_Free(sprites.pixels);
     return result;
 }
 
@@ -400,6 +400,6 @@ RESULT SpriteAssets_LoadEndingTitles(
         result = SpriteAssets_AppendPatterns(out, &title);
         memcpy(palette, title.palette, sizeof(title.palette));
     }
-    Mem_Free((void *)title.pixels);
+    Mem_Free(title.pixels);
     return result;
 }

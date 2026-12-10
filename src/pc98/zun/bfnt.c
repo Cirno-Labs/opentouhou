@@ -146,7 +146,7 @@ RESULT Bfnt_LoadPatterns(
             || (source.width == source.height
                 && (source.width == 16 || source.width == 32)));
     if (!valid) {
-        Mem_Free((void *)source.pixels);
+        Mem_Free(source.pixels);
         return FAIL("Invalid packed pattern mode or conversion range");
     }
     const size_t count = (size_t)source.width * source.height;
@@ -171,7 +171,7 @@ RESULT Bfnt_LoadPatterns(
             M_ConvertPattern(target, pixels, count);
         }
     }
-    Mem_Free((void *)source.pixels);
+    Mem_Free(source.pixels);
     *out = (BFNT_PATTERN_BANK) {
         .width = source.width,
         .height = source.height,

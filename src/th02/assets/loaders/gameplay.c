@@ -122,7 +122,7 @@ static RESULT M_LoadShared(
         const RESULT result = M_RegisterSheet(
             out, &sprites, m_PlayerSheets[i].width, m_PlayerSheets[i].height,
             m_PlayerSheets[i].count);
-        Mem_Free((void *)sprites.pixels);
+        Mem_Free(sprites.pixels);
         MUST(result, "%s", m_PlayerSheets[i].path);
     }
     for (uint16_t slot = 48; slot < 128; slot++) {

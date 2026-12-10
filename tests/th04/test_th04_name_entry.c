@@ -219,8 +219,7 @@ static void M_Init(FIXTURE *const f)
     };
     for (unsigned image = 0; image < 20; image++) {
         memset(
-            (uint8_t *)f->assets.numerals.pixels + image * 256,
-            image < 10 ? 3 : 12, 256);
+            f->assets.numerals.pixels + image * 256, image < 10 ? 3 : 12, 256);
     }
     f->assets.numerals.palette[6] = (GFX_COLOR) { 0xf0, 0x80, 0x20, 255 };
     f->assets.slow_notice = (FONTS_TEXT) { &m_Notice, 1 };
@@ -296,7 +295,7 @@ static void M_End(FIXTURE *const f)
     Vfs_Destroy(f->data);
     Vfs_Destroy(f->files);
     Mem_Free((void *)f->assets.background.pixels);
-    Mem_Free((void *)f->assets.numerals.pixels);
+    Mem_Free(f->assets.numerals.pixels);
     Text_ShutdownRam();
     Video_Shutdown();
 }
