@@ -137,12 +137,14 @@ typedef struct {
 } BOSS_ASSETS;
 
 // What a boss frame reads: the player, the bomb or nullptr, the stage
-// frame and the rank.
+// frame, the rank and the page that the frame draws to, which only the
+// Extra midboss reads.
 typedef struct {
     MATH16_VECTOR player;
     const SHOT_BOMB *bomb;
     uint16_t frame;
     uint8_t rank;
+    uint8_t page;
 } BOSS_INPUT;
 
 // What a boss frame asks of gameplay: the departure's operations, a

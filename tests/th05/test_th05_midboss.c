@@ -17,7 +17,8 @@
 // Expected values come from the reconstruction's midboss/lifecycle.cpp,
 // render_124.cpp, render3.cpp, stage1.cpp, stage2.cpp, stage3.cpp,
 // stage3_patterns.cpp, stage4.cpp, transition4.cpp, stage5.cpp,
-// stage5_patterns.cpp, render5.cpp and stage/setup.cpp.
+// stage5_patterns.cpp, render5.cpp, extra.cpp, extra_patterns.cpp,
+// extra_schedule_data.cpp, render_extra.cpp and stage/setup.cpp.
 
 typedef struct {
     uint16_t pattern;
@@ -92,6 +93,16 @@ void BulletPool_Add(
 {
     m_Fired[m_Fires++ % 4] = m_Bullets.template;
     m_SpecialFires += special;
+}
+
+void BulletPool_SetSpecialAngle(const uint8_t value)
+{
+    m_Bullets.special_angle = value;
+}
+
+void BulletPool_SetSpecialControl(const uint8_t value)
+{
+    m_Bullets.special_control = value;
 }
 
 void BulletPool_SetClearTime(const uint8_t frames)
@@ -659,5 +670,122 @@ TEST(stage_5_explodes_without_bonus_after_sixteen_patterns)
     M_Update(1);
     CHECK_EQ_INT(m_SparkCount, 48);
     CHECK_EQ_INT(m_Score, 0);
+    Midboss_End();
+}
+
+// Runs the Extra midboss through its entrance.
+static void M_StartExtra(void)
+{
+    Midboss_StartStage(STAGE_EXTRA);
+    Midboss_Activate(5800);
+    M_Update(112);
+}
+
+TEST(extra_dashes_in_from_its_second_frame_without_the_dash_sound)
+{
+    M_Begin();
+    Midboss_StartStage(STAGE_EXTRA);
+    Midboss_Activate(5800);
+    m_Damage = 50;
+    M_Update(29);
+    CHECK_EQ_INT(m_Homing.x, 3072);
+    CHECK_EQ_INT(m_Homing.y, 730);
+    CHECK_EQ_INT(m_Hp, 3000);
+    CHECK_EQ_INT(m_MaxHp, 3000);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 0);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_INVINCIBLE_HIT], 29);
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK_EQ_INT(m_Draws[0].pattern, 222);
+    CHECK_EQ_INT(m_Draws[0].left, 192);
+    CHECK_EQ_INT(m_Draws[0].top, 29);
+    m_Damage = 0;
+    M_Update(112 - 29 + 63);
+    m_DrawCount = 0;
+    CHECK(IS_OK(Midboss_Draw(m_Patterns, 0, false)));
+    CHECK_EQ_INT(m_Draws[0].pattern, 221);
+    M_Update(1);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    CHECK_EQ_INT(m_Homing.x, 3072 + 64);
+    CHECK_EQ_INT(m_Homing.y, 730);
+    Midboss_End();
+}
+
+TEST(extra_turns_rings_then_fires_clouds_only_on_page_1)
+{
+    M_Begin();
+    M_StartExtra();
+    M_Update(93);
+    CHECK_EQ_INT(m_Fires, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_Fires, 1);
+    CHECK_EQ_INT(m_SpecialFires, 1);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_RING);
+    CHECK_EQ_INT(m_Fired[0].spread, 18);
+    CHECK_EQ_INT(m_Fired[0].pattern, 47);
+    CHECK_EQ_INT(m_Fired[0].special_motion, BULLET_ACCELERATE);
+    CHECK_EQ_INT(m_Bullets.special_control, 2);
+    M_Update(1);
+    const uint8_t turn = (uint8_t)(m_Fired[1].angle - m_Fired[0].angle);
+    CHECK(turn == 1 || turn == 255);
+    M_Update(19);
+    CHECK_EQ_INT(m_Fires, 21);
+    M_Update(14 + 94);
+    CHECK_EQ_INT(m_Fires, 21);
+    m_Input.page = 1;
+    M_Update(1);
+    CHECK_EQ_INT(m_Fires, 22);
+    CHECK_EQ_INT(m_SpecialFires, 21);
+    CHECK_EQ_INT(m_Fired[1].group, BULLET_RANDOM_SPEED);
+    CHECK_EQ_INT(m_Fired[1].spread, 12);
+    Midboss_End();
+}
+
+TEST(extra_below_1000_hp_pays_10_units_and_fires_turning_spreads)
+{
+    M_Begin();
+    M_StartExtra();
+    m_Damage = 200;
+    M_Update(11);
+    m_Damage = 0;
+    M_Update(127 - 11);
+    CHECK_EQ_INT(m_Score, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_Score, 10 * 1280);
+    CHECK_EQ_INT(m_Points, 10);
+    CHECK_EQ_INT(m_Bullets.clear_time, 20);
+    M_Update(96);
+    CHECK_EQ_INT(m_Fires, 23);
+    CHECK_EQ_INT(m_Fired[1].group, BULLET_SPREAD_STACK);
+    CHECK_EQ_INT(m_Fired[1].special_motion, BULLET_TURN);
+    CHECK_EQ_INT(m_Fired[1].angle, 0x80);
+    CHECK_EQ_INT(m_Fired[2].angle, 0);
+    CHECK_EQ_INT(m_Bullets.special_angle, 0x38);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PATTERN_FIRE], 1);
+    Midboss_End();
+}
+
+TEST(extra_falls_with_bonus_and_life)
+{
+    M_Begin();
+    M_StartExtra();
+    m_Damage = 255;
+    M_Update(12);
+    CHECK_EQ_INT(m_Score, 30 * 1280);
+    CHECK_EQ_INT(m_Items[ITEM_LIFE], 1);
+    CHECK_EQ_INT(m_Zap, 1);
+    CHECK_EQ_INT(m_SparkCount, 48);
+    Midboss_End();
+}
+
+TEST(extra_explodes_without_bonus_after_twenty_dashes)
+{
+    M_Begin();
+    M_StartExtra();
+    M_Update(20 * 128 - 1);
+    CHECK_EQ_INT(m_SparkCount, 0);
+    M_Update(1);
+    CHECK_EQ_INT(m_SparkCount, 48);
+    CHECK_EQ_INT(m_Score, 0);
+    CHECK_EQ_INT(m_Items[ITEM_LIFE], 0);
     Midboss_End();
 }

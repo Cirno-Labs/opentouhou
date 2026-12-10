@@ -34,6 +34,7 @@ th05_lib = static_library(
   'boss.c',
   'boss/sara.c',
   'midboss.c',
+  'midboss/extra.c',
   'midboss/stage1.c',
   'midboss/stage2.c',
   'midboss/stage3.c',
