@@ -118,6 +118,10 @@ void Draw_ClippedPattern(
 void Draw_Circle(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
+// Draws one of the twelve compiled point number glyphs with the original's
+// pre-shift and vertical rolling. Draws nothing for glyphs past the table.
+void Draw_PointDigit(int16_t left, int16_t top, uint8_t glyph, uint8_t color);
+
 // Draws one of the eight compiled spark cels with the original's pre-shift
 // and vertical rolling. Uses the low three bits of cel.
 void Draw_Spark(int16_t left, int16_t top, uint8_t cel, uint8_t color);

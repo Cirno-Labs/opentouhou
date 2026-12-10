@@ -18,6 +18,7 @@ th05_tests = [
   {'name': 'input'},
   {'name': 'palette'},
   {'name': 'performance'},
+  {'name': 'point_number_pool'},
   {'name': 'scripts'},
   {'name': 'score'},
   {'name': 'session'},
