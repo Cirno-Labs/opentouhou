@@ -1,5 +1,9 @@
 # th04 changelog
 
+## Unreleased
+
+- Fixed occasional crackling in the music and sound effects.
+
 ## 1.0.0 (2026-12-09)
 
 - Added the initial TH04 host with original data checks.

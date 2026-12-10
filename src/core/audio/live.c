@@ -13,8 +13,10 @@ struct AUDIO_LIVE {
     AUDIO_GROUP groups[AUDIO_GROUP_COUNT];
     uint32_t bus_count;
     uint32_t capacity;
+    uint32_t prime;
     uint32_t read;
     uint32_t count;
+    bool playing;
 };
 
 static AUDIO_LIVE *m_LiveInputs;
@@ -28,7 +30,11 @@ static void M_Free(AUDIO_LIVE *const input)
 static void M_Mix(
     AUDIO_LIVE *const input, float *const out, const uint32_t frames)
 {
+    if (!input->playing && input->count < input->prime) {
+        return;
+    }
     const uint32_t count = MIN(frames, input->count);
+    input->playing = count == frames;
     for (uint32_t bus = 0; bus < input->bus_count; bus++) {
         const AUDIO_GROUP group = input->groups[bus];
         const AUDIO_PLAY_OPTIONS options = { .group = group, .volume = 1.0f };
@@ -53,7 +59,8 @@ static void M_Mix(
 
 RESULT AudioLive_Create(
     const AUDIO_GROUP *const groups, const uint32_t bus_count,
-    const uint32_t capacity_frames, AUDIO_LIVE **const out)
+    const uint32_t capacity_frames, const uint32_t prime_frames,
+    AUDIO_LIVE **const out)
 {
     FAIL_IF(out == nullptr, "Missing live PCM output pointer");
     *out = nullptr;
@@ -63,6 +70,7 @@ RESULT AudioLive_Create(
         bus_count == 0 || bus_count > AUDIO_GROUP_COUNT,
         "Invalid live PCM bus count");
     FAIL_IF(capacity_frames == 0, "Invalid live PCM capacity");
+    FAIL_IF(prime_frames > capacity_frames, "Invalid live PCM prime");
     FAIL_IF(
         capacity_frames > SIZE_MAX / (bus_count * 2 * sizeof(float)),
         "Live PCM capacity exceeds addressable storage");
@@ -74,6 +82,7 @@ RESULT AudioLive_Create(
     }
     AUDIO_LIVE *const input = Mem_AllocZ(sizeof(*input));
     input->capacity = capacity_frames;
+    input->prime = prime_frames;
     input->bus_count = bus_count;
     memcpy(input->groups, groups, bus_count * sizeof(*groups));
     input->pcm = Mem_AllocArr(capacity_frames, bus_count * 2 * sizeof(float));
@@ -137,6 +146,7 @@ void AudioLive_Clear(AUDIO_LIVE *const input)
     Audio_Lock();
     input->read = 0;
     input->count = 0;
+    input->playing = false;
     Audio_Unlock();
 }
 

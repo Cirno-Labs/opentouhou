@@ -66,7 +66,7 @@ TEST(live_initialization_failure_can_retry_after_core_audio_starts)
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
     Audio_PlayEffect(AUDIO_EFFECT_EXTEND);
     Audio_UpdateEffects();
-    CHECK(Result_Ignore(Audio_Advance(10000000)));
+    CHECK(Result_Ignore(Audio_Advance(40000000)));
     Audio_ShutdownDriver();
     Audio_Shutdown();
     Vfs_Destroy(files);
@@ -82,7 +82,7 @@ TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_OPENING, &settings)));
     Audio_PlayEffect(AUDIO_EFFECT_SHOT);
     Audio_UpdateEffects();
-    CHECK(Result_Ignore(Audio_Advance(10000000)));
+    CHECK(Result_Ignore(Audio_Advance(40000000)));
     float output[960];
     CHECK(AudioBackend_Mix(output, 480));
     bool audible = false;
@@ -94,7 +94,7 @@ TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_ENDING, &settings)));
     Audio_PlayEffect(AUDIO_EFFECT_SHOT);
     Audio_UpdateEffects();
-    CHECK(Result_Ignore(Audio_Advance(20000000)));
+    CHECK(Result_Ignore(Audio_Advance(80000000)));
     CHECK(AudioBackend_Mix(output, 480));
     for (size_t i = 0; i < ARRAY_SIZE(output); i++) {
         CHECK(output[i] == 0.0f);

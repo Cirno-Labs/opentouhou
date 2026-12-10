@@ -13,6 +13,7 @@
 #define M_NANOSECONDS 1000000000
 #define M_BLOCK_FRAMES 800
 #define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 4)
+#define M_PRIME_FRAMES (M_BLOCK_FRAMES * 2)
 
 typedef struct {
     AUDIO_LIVE *input;
@@ -34,7 +35,7 @@ static RESULT M_CreateOutput(const ALLOCATOR *const allocator)
 {
     const AUDIO_GROUP groups[] = { AUDIO_GROUP_MUSIC, AUDIO_GROUP_EFFECTS };
     AUDIO_LIVE *input = nullptr;
-    MUST(AudioLive_Create(groups, 2, M_QUEUE_FRAMES, &input));
+    MUST(AudioLive_Create(groups, 2, M_QUEUE_FRAMES, M_PRIME_FRAMES, &input));
     m_Output = Allocator_AllocZ(allocator, sizeof(*m_Output));
     m_Output->input = input;
     return OK;

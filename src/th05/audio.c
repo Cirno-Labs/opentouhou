@@ -148,8 +148,10 @@ static RESULT M_Init(VFS *const files, const bool live_output)
     if (live_output) {
         MUST(PmdOutput_Open(allocator, &m_Driver.output));
         const AUDIO_GROUP group = AUDIO_GROUP_EFFECTS;
+        const uint32_t capacity = M_BLOCK_FRAMES * 4;
+        const uint32_t prime = M_BLOCK_FRAMES * 2;
         MUST(AudioLive_Create(
-            &group, 1, M_BLOCK_FRAMES * 4, &m_Driver.beep_output));
+            &group, 1, capacity, prime, &m_Driver.beep_output));
     }
     return OK;
 }

@@ -5,6 +5,7 @@
 
 #define M_BLOCK_FRAMES 800
 #define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 4)
+#define M_PRIME_FRAMES (M_BLOCK_FRAMES * 2)
 
 struct PMD_OUTPUT {
     AUDIO_LIVE *input;
@@ -18,7 +19,7 @@ RESULT PmdOutput_Open(const ALLOCATOR *const allocator, PMD_OUTPUT **const out)
     *out = nullptr;
     const AUDIO_GROUP group = AUDIO_GROUP_MUSIC;
     AUDIO_LIVE *input = nullptr;
-    MUST(AudioLive_Create(&group, 1, M_QUEUE_FRAMES, &input));
+    MUST(AudioLive_Create(&group, 1, M_QUEUE_FRAMES, M_PRIME_FRAMES, &input));
     PMD_OUTPUT *const output = Allocator_AllocZ(allocator, sizeof(*output));
     output->input = input;
     *out = output;

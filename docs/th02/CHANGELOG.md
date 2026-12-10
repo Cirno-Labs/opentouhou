@@ -1,5 +1,9 @@
 # th02 changelog
 
+## Unreleased
+
+- Fixed occasional crackling in the music and sound effects.
+
 ## 1.0.1 (2026-12-09)
 
 - Fixed the dialogue box before the Extra boss, which slid in solid
