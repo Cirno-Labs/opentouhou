@@ -1,12 +1,12 @@
 #include "th04/assets/loaders/title.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <string.h>
 
@@ -21,14 +21,13 @@ RESULT TitleAssets_Load(
     memset(out, 0, sizeof(*out));
     TITLE_ASSETS assets = {};
     for (size_t i = 0; i < ARRAY_SIZE(m_SlideNames); i++) {
-        MUST(Pictures_Load(
-            files, m_SlideNames[i], allocator, &assets.slides[i]));
+        MUST(Pi_LoadFile(files, m_SlideNames[i], allocator, &assets.slides[i]));
         FAIL_IF(
             assets.slides[i].width != VIDEO_WIDTH
                 || assets.slides[i].height != 108,
             "Title slide must be 640 by 108: %s", m_SlideNames[i]);
     }
-    MUST(Pictures_Load(files, "op/op1.pi", allocator, &assets.background));
+    MUST(Pi_LoadFile(files, "op/op1.pi", allocator, &assets.background));
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH
             || assets.background.height != VIDEO_HEIGHT,

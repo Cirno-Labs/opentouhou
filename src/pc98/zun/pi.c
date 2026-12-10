@@ -224,3 +224,15 @@ RESULT Pi_Load(
     *out = image;
     return OK;
 }
+
+RESULT Pi_LoadFile(
+    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
+    PI_IMAGE *const out)
+{
+    *out = (PI_IMAGE) {};
+    READER reader = {};
+    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
+    const RESULT result = Pi_Load(&reader, allocator, out);
+    Reader_Close(&reader);
+    return result;
+}

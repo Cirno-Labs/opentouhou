@@ -1,6 +1,5 @@
 #include "th04/assets/loaders/cutscene.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/scripts.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
@@ -10,6 +9,7 @@
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -234,7 +234,7 @@ static RESULT M_Opcode(CUT_LOADER *const loader, CUT_COMMAND *const command)
                 MUST(M_Name(loader, command->name));
                 char path[48];
                 snprintf(path, sizeof(path), "op/%s", command->name);
-                MUST(Pictures_Load(
+                MUST(Pi_LoadFile(
                     loader->files, path, loader->allocator, &command->picture));
                 FAIL_IF(
                     command->picture.width > VIDEO_WIDTH

@@ -2,18 +2,6 @@
 
 #include <string.h>
 
-RESULT Pictures_Load(
-    VFS *const files, const char *const path, const ALLOCATOR *const allocator,
-    PI_IMAGE *const out)
-{
-    memset(out, 0, sizeof(*out));
-    READER reader;
-    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-    const RESULT result = Pi_Load(&reader, allocator, out);
-    Reader_Close(&reader);
-    return result;
-}
-
 RESULT Pictures_LoadPalette(
     VFS *const files, const char *const path, GFX_COLOR out[16])
 {

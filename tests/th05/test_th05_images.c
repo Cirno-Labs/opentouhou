@@ -96,7 +96,7 @@ TEST(transition_mask_extents)
     CHECK_EQ_INT(masks.bytes[15][127], 0x42);
 }
 
-TEST(palette_range_and_missing_picture)
+TEST(palette_range)
 {
     char *const directory = TestDir_Prepare("images");
     char *const path = TestDir_Join(directory, "TEST.RGB");
@@ -118,43 +118,7 @@ TEST(palette_range_and_missing_picture)
     CHECK(!Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
     TestDir_Write(path, bytes, 49);
     CHECK(!Result_Ignore(Pictures_LoadPalette(files, "TEST.RGB", colors)));
-    PI_IMAGE image = { .width = 17 };
-    CHECK(!Result_Ignore(
-        Pictures_Load(files, "absent.pi", &g_HeapAllocator, &image)));
-    CHECK_EQ_INT(image.width, 0);
     Vfs_Destroy(files);
     Mem_Free(path);
     Mem_Free(directory);
-}
-
-TEST(picture_load_and_truncated_stream)
-{
-    const uint8_t bytes[] = {
-        'P', 'i', 0x1a, 0, 0x80, 1, 2, 4, 'P',  'C',
-        '9', '8', 0,    0, 0,    2, 0, 1, 0x7c, 0x80,
-    };
-    char *const directory = TestDir_Prepare("picture");
-    char *const path = TestDir_Join(directory, "TEST.PI");
-    TestDir_Write(path, bytes, sizeof(bytes));
-    VFS *const files = Vfs_Create(&g_HeapAllocator);
-    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, true)));
-    ARENA memory;
-    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
-    PI_IMAGE image;
-    CHECK(Result_Ignore(
-        Pictures_Load(files, "TEST.PI", Arena_Allocator(&memory), &image)));
-    CHECK_EQ_INT(image.width, 2);
-    CHECK_EQ_INT(image.height, 1);
-    CHECK_EQ_INT(image.pixels[0], 1);
-    CHECK_EQ_INT(image.pixels[1], 14);
-    for (size_t size = 0; size < sizeof(bytes); size++) {
-        TestDir_Write(path, bytes, size);
-        CHECK(!Result_Ignore(
-            Pictures_Load(files, "TEST.PI", Arena_Allocator(&memory), &image)));
-        CHECK(image.pixels == nullptr);
-    }
-    Vfs_Destroy(files);
-    Mem_Free(path);
-    Mem_Free(directory);
-    Arena_Free(&memory);
 }

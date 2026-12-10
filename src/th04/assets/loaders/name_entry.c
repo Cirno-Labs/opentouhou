@@ -1,6 +1,5 @@
 #include "th04/assets/loaders/name_entry.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/text.h"
@@ -9,6 +8,7 @@
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <string.h>
 
@@ -16,7 +16,7 @@ static RESULT M_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, NAME_ENTRY_ASSETS *const out)
 {
-    MUST(Pictures_Load(files, "op/HI01.PI", allocator, &out->background));
+    MUST(Pi_LoadFile(files, "op/HI01.PI", allocator, &out->background));
     FAIL_IF(
         out->background.width != VIDEO_WIDTH
             || out->background.height != VIDEO_HEIGHT,

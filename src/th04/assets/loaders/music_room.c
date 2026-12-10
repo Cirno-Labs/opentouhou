@@ -1,6 +1,5 @@
 #include "th04/assets/loaders/music_room.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/text.h"
@@ -9,6 +8,7 @@
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -65,7 +65,7 @@ RESULT MusicRoomAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     MUSIC_ROOM_ASSETS assets = {};
-    MUST(Pictures_Load(files, "op/music.pi", allocator, &assets.background));
+    MUST(Pi_LoadFile(files, "op/music.pi", allocator, &assets.background));
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH
             || assets.background.height != VIDEO_HEIGHT,

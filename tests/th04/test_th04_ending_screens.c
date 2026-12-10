@@ -2,7 +2,6 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
-#include "th04/assets/loaders/pictures.h"
 #include "th04/assets/loaders/sprite_assets.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
@@ -19,6 +18,7 @@
 #include "core/base/string.h"
 #include "core/text/font_registry.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <stdio.h>
 
@@ -104,7 +104,7 @@ static uint8_t M_Pixel(const size_t index)
     return (uint8_t)((index / 640 + index % 640 / 320) % 15 + 1);
 }
 
-RESULT Pictures_Load(
+RESULT Pi_LoadFile(
     VFS *files, const char *const path, const ALLOCATOR *const allocator,
     PI_IMAGE *const out)
 {

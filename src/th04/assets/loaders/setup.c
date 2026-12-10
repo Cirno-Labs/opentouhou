@@ -1,11 +1,11 @@
 #include "th04/assets/loaders/setup.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <string.h>
 
@@ -58,7 +58,7 @@ RESULT SetupAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     SETUP_ASSETS assets = {};
-    MUST(Pictures_Load(files, "op/ms.pi", allocator, &assets.picture));
+    MUST(Pi_LoadFile(files, "op/ms.pi", allocator, &assets.picture));
     FAIL_IF(
         assets.picture.width != VIDEO_WIDTH
             || assets.picture.height != VIDEO_HEIGHT,

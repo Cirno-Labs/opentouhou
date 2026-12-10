@@ -1,11 +1,11 @@
 #include "th04/assets/loaders/congratulations.h"
 
-#include "th04/assets/loaders/pictures.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/pi.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -22,7 +22,7 @@ static RESULT M_Load(
             char path[32];
             snprintf(path, sizeof(path), "op/CONG%zu%zu.PI", character, rank);
             PI_IMAGE *const picture = &data->pictures[character][rank];
-            MUST(Pictures_Load(files, path, allocator, picture));
+            MUST(Pi_LoadFile(files, path, allocator, picture));
             FAIL_IF(
                 picture->width != VIDEO_WIDTH
                     || picture->height != VIDEO_HEIGHT,
