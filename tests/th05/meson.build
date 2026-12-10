@@ -9,6 +9,7 @@ th05_tests = [
   {'name': 'background'},
   {'name': 'beeper'},
   {'name': 'bullet_pool'},
+  {'name': 'laser_pool'},
   {'name': 'draw'},
   {'name': 'piano'},
   {'name': 'effect_pool'},
