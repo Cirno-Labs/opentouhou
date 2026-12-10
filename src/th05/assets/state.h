@@ -4,6 +4,7 @@
 #include "th05/assets/loaders/high_scores.h"
 #include "th05/assets/loaders/music_room.h"
 #include "th05/assets/loaders/opening.h"
+#include "th05/assets/loaders/pause.h"
 #include "th05/assets/loaders/select.h"
 
 typedef struct {
@@ -13,6 +14,7 @@ typedef struct {
     MUSIC_ROOM_ASSETS music;
     HIGH_SCORES_ASSETS scores;
     GAMEPLAY_ASSETS gameplay;
+    PAUSE_ASSETS pause;
 } PROGRAM_ASSETS;
 
 // The assets every scene reads, loaded once at program init.

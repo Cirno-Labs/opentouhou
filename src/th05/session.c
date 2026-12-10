@@ -116,3 +116,20 @@ void Session_RecordPlayerStatistics(const uint8_t misses, const uint8_t bombs)
     m_Session.misses = misses;
     m_Session.bombs_used = bombs;
 }
+
+void Session_AddGraze(const uint16_t amount)
+{
+    m_Session.graze = (uint16_t)(m_Session.graze + amount);
+}
+
+void Session_RecordStageScore(const uint8_t score[8])
+{
+    ASSERT(m_Session.stage < SESSION_STAGE_SCORES);
+    memcpy(m_Session.stage_scores[m_Session.stage], score, 8);
+}
+
+void Session_AdvanceStage(void)
+{
+    ASSERT(m_Session.stage < STAGE_EXTRA);
+    m_Session.stage = (STAGE)(m_Session.stage + 1);
+}

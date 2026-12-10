@@ -3,6 +3,7 @@
 #include "th05/audio.h"
 #include "th05/background.h"
 #include "th05/bomb.h"
+#include "th05/boss.h"
 #include "th05/bullet_pool.h"
 #include "th05/curve_bullets.h"
 #include "th05/display/draw.h"
@@ -23,6 +24,7 @@
 #include "th05/shot_pool.h"
 #include "th05/spark_pool.h"
 #include "th05/stage.h"
+#include "th05/stage_bonus.h"
 #include "th05/transition.h"
 #include "th05/wait.h"
 
@@ -34,13 +36,15 @@
 #include <string.h>
 
 // Runs MAIN: stage setup behind the eye catch, then the frame loop, one
-// stage after another. Pause, boss and midboss calls are left out until
-// their owners exist.
+// stage after another. Dialogue and midboss calls are left out until their
+// owners exist: the boss trigger starts a stage's fight at once, and ends
+// the run on stages whose fight is not ported yet.
 
 typedef enum {
     GAMEPLAY_RUNNING,
     GAMEPLAY_OUT_OF_LIVES,
     GAMEPLAY_ABORT_GAME,
+    GAMEPLAY_PAUSE,
 } GAMEPLAY_EVENT;
 
 typedef enum {
@@ -53,6 +57,9 @@ typedef enum {
     GAMEPLAY_FRAME_START,
     GAMEPLAY_STD,
     GAMEPLAY_UPDATE,
+    GAMEPLAY_BOSS,
+    GAMEPLAY_BOSS_WAIT,
+    GAMEPLAY_ITEMS,
     GAMEPLAY_DRAW,
     GAMEPLAY_FRAME_WAIT,
     GAMEPLAY_FRAME_END,
@@ -68,6 +75,8 @@ static struct {
     WAIT wait;
     GAMEPLAY_PHASE phase;
     GAMEPLAY_EVENT event;
+    BOSS_BACKGROUND boss_background;
+    BOSS_BACKGROUND bomb_background;
     STAGE stage;
     GAMEPLAY counters;
     uint16_t pattern_count;
@@ -75,7 +84,10 @@ static struct {
     uint8_t back_page;
     bool palette_changed;
     bool std_active;
+    bool has_boss;
+    bool boss_active;
     bool quit;
+    bool next_stage;
     bool failed;
     bool irq_started;
     bool audio_started;
@@ -163,6 +175,7 @@ static void M_ResetStage(void)
     ItemPool_ResetStageCounters();
     ShotPool_ResetFiring();
     m_Gameplay.std_active = true;
+    m_Gameplay.boss_active = false;
     m_Gameplay.counters.scroll_active = true;
     ShotPool_RefreshLevel();
     Random_Fill(RANDOM_FILL_BACKWARD);
@@ -173,6 +186,7 @@ static void M_ResetStage(void)
     Hud_DrawScores(g_Score->digits, g_Score->high_score);
     PointNumberPool_ResetCursors();
     M_Hud();
+    Boss_SetBombingBackground(BOSS_BACKGROUND_TILES_ALL);
 }
 
 static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
@@ -226,6 +240,8 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Bomb_Begin(&assets->bombs[session->character], session->character);
     ItemPool_Begin(m_Gameplay.counters.rank, small);
     EnemyPool_Begin(m_Gameplay.counters.rank);
+    Boss_Begin();
+    StageBonus_Begin();
     SparkPool_Begin();
     PointNumberPool_Begin();
     LaserPool_Begin();
@@ -254,6 +270,11 @@ static RESULT M_StartStage(void)
             assets->bombs[character].patterns, GAMEPLAY_BOMB_FIRST));
     }
     MUST(M_AppendPatterns(&current->patterns, GAMEPLAY_STAGE_FIRST));
+    Boss_Reset();
+    m_Gameplay.has_boss = m_Gameplay.stage == STAGE_ONE;
+    if (m_Gameplay.has_boss) {
+        Boss_StartStage(&current->boss, m_Gameplay.counters.rank);
+    }
     Palette_Import(current->tiles.palette);
     Palette_Show();
     MUST(Background_Begin(
@@ -292,13 +313,31 @@ static void M_Invalidate(void)
     Background_DrawInvalidated();
 }
 
-static void M_Background(void)
+static RESULT M_DrawBackground(const BOSS_BACKGROUND background)
 {
-    if (!g_Bomb->active) {
+    BOSS_TILES tiles = BOSS_TILES_NONE;
+    MUST(Boss_DrawBackground(
+        background, m_Gameplay.patterns, &tiles, &m_Gameplay.palette_changed));
+    if (tiles == BOSS_TILES_INVALIDATE) {
         M_Invalidate();
-    } else if (g_Bomb->background != BOMB_BACKGROUND_NONE) {
+    } else if (tiles == BOSS_TILES_ALL) {
         Background_DrawAll();
     }
+    return OK;
+}
+
+static RESULT M_Background(void)
+{
+    if (g_Bomb->active) {
+        if (g_Bomb->background != BOMB_BACKGROUND_NONE) {
+            MUST(M_DrawBackground(m_Gameplay.bomb_background));
+        }
+    } else if (m_Gameplay.boss_active) {
+        MUST(M_DrawBackground(m_Gameplay.boss_background));
+    } else {
+        M_Invalidate();
+    }
+    return OK;
 }
 
 static void M_MarkHit(const bool hit)
@@ -308,13 +347,23 @@ static void M_MarkHit(const bool hit)
     }
 }
 
+static SHOT_BOMB M_Bomb(void)
+{
+    return (SHOT_BOMB) { .frame = g_Bomb->frame, .player = g_Player->position };
+}
+
 // Updates the actors in the original's order, from the player through the
-// gather circles.
+// enemies.
 static RESULT M_UpdateActors(void)
 {
     GAMEPLAY *const counters = &m_Gameplay.counters;
-    const PLAYER_UPDATE update = Player_Update(*g_Input, counters->frame, 0);
+    const bool was_bombing = g_Bomb->active;
+    const PLAYER_UPDATE update =
+        Player_Update(*g_Input, counters->frame, Boss_GetPhase());
     m_Gameplay.palette_changed |= update.palette_changed;
+    if (!was_bombing && g_Bomb->active) {
+        m_Gameplay.bomb_background = g_Boss->bombing_background;
+    }
     if (update.result == PLAYER_GAME_OVER) {
         m_Gameplay.event = GAMEPLAY_OUT_OF_LIVES;
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
@@ -328,34 +377,130 @@ static RESULT M_UpdateActors(void)
         counters->scroll_active, &hit, &counters->slowdown);
     ItemPool_AddPointDrops();
     M_MarkHit(hit);
-    const SHOT_BOMB bomb = { .frame = g_Bomb->frame, .player = player };
+    const SHOT_BOMB bomb = M_Bomb();
     const SHOT_BOMB *const bombing = g_Bomb->active ? &bomb : nullptr;
     hit = g_Player->hit;
     const RESULT result = EnemyPool_Update(
         player, bombing, counters->frame, &m_Gameplay.homing, &hit);
     M_MarkHit(hit);
+    return result;
+}
+
+// Applies a departure frame's operations; reports whether the frame goes
+// on to the items.
+static RESULT M_Depart(const BOSS_UPDATE *const update, bool *const done)
+{
+    const TRANSITION_STEP step = update->departure;
+    const uint8_t rank = m_Gameplay.counters.rank;
+    *done = true;
+    if (step.set_tone) {
+        Palette_SetToneQuiet(step.tone);
+        m_Gameplay.palette_changed = true;
+    }
+    if (step.add_graze) {
+        Session_AddGraze(g_BulletPool->graze);
+    }
+    if (step.record_stage_score) {
+        Session_RecordStageScore(g_Score->digits);
+    }
+    switch (step.event) {
+    case TRANSITION_CONTINUE:
+        break;
+    case TRANSITION_DIALOGUE:
+        // The dialogue seam: without dialogue, the departure resumes at
+        // once and the same boss call finishes the frame.
+        Boss_ResumeDeparture();
+        *done = false;
+        break;
+    case TRANSITION_BONUS:
+        StageBonus_AwardClear(
+            &m_Gameplay.assets->bonus, rank, update->defeated);
+        break;
+    case TRANSITION_ALL_CLEAR:
+        StageBonus_AwardAllClear(
+            &m_Gameplay.assets->bonus, rank, update->defeated);
+        break;
+    case TRANSITION_FADE:
+        Audio_FadeSong(10);
+        break;
+    case TRANSITION_NEXT_STAGE:
+        Session_AdvanceStage();
+        m_Gameplay.quit = true;
+        m_Gameplay.next_stage = true;
+        Wait_Delay(&m_Gameplay.wait, 1);
+        m_Gameplay.phase = GAMEPLAY_BOSS_WAIT;
+        *done = false;
+        break;
+    case TRANSITION_END_GAME:
+    case TRANSITION_END_EXTRA:
+        return FAIL("TH05 endings not connected");
+    }
+    return OK;
+}
+
+// Runs the boss's frame and applies what it asks of the player and the
+// stage.
+static RESULT M_Boss(void)
+{
+    const SHOT_BOMB bomb = M_Bomb();
+    const BOSS_INPUT input = {
+        .player = g_Player->position,
+        .bomb = g_Bomb->active ? &bomb : nullptr,
+        .frame = m_Gameplay.counters.frame,
+        .rank = m_Gameplay.counters.rank,
+    };
+    bool hit = g_Player->hit;
+    BOSS_UPDATE update = {};
+    const RESULT result = Boss_Update(
+        &input, &m_Gameplay.homing, &hit, &m_Gameplay.counters.slowdown,
+        &update);
+    M_MarkHit(hit);
+    m_Gameplay.palette_changed |= update.palette_changed;
     MUST(result);
+    if (update.invincibility != 0) {
+        Player_SetInvincibility(update.invincibility);
+    }
+    if (update.disable_bombs) {
+        Player_SetBombDisabled(true);
+    }
+    bool done = false;
+    MUST(M_Depart(&update, &done));
+    if (done) {
+        m_Gameplay.phase = GAMEPLAY_ITEMS;
+    }
+    return OK;
+}
+
+static void M_UpdateItems(void)
+{
+    const MATH16_VECTOR player = g_Player->position;
     ItemPool_Update(player, g_Player->miss_time);
-    hit = g_Player->hit;
+    bool hit = g_Player->hit;
     BulletPool_UpdateGathers(player, &hit);
     M_MarkHit(hit);
-    return OK;
 }
 
 static RESULT M_Draw(void)
 {
     GAMEPLAY *const counters = &m_Gameplay.counters;
+    const uint8_t boss_phase = Boss_GetPhase();
     MUST(Background_DrawStage(
-        counters->frame, 0, 0, m_Gameplay.patterns, &counters->scroll_active,
-        &m_Gameplay.palette_changed));
+        counters->frame, boss_phase, Boss_GetPhaseFrame(), m_Gameplay.patterns,
+        &counters->scroll_active, &m_Gameplay.palette_changed));
     if (g_Bomb->active) {
         const BOMB_FRAME_RESULT bomb = Bomb_UpdateAndDraw(
-            counters->frame, g_Background->scroll_line, g_Player->position, 0);
+            counters->frame, g_Background->scroll_line, g_Player->position,
+            boss_phase);
         if (bomb.scroll != BOMB_SCROLL_KEEP) {
             counters->scroll_active = bomb.scroll == BOMB_SCROLL_RESUME;
         }
         m_Gameplay.palette_changed |= bomb.palette_changed;
+        if (g_Bomb->background == BOMB_BACKGROUND_CURRENT) {
+            m_Gameplay.bomb_background = g_Boss->bombing_background;
+        }
     }
+    MUST(Boss_DrawForeground(
+        m_Gameplay.patterns, counters->frame, &m_Gameplay.palette_changed));
     MUST(EnemyPool_Draw(m_Gameplay.patterns, counters->scroll_active));
     ShotPool_Draw(counters->scroll_active);
     Player_Draw(counters->frame, counters->scroll_active);
@@ -480,13 +625,22 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case GAMEPLAY_FRAME_START:
             Input_Accumulate(sample);
             m_Gameplay.phase = GAMEPLAY_STD;
+            if ((g_Input->actions & GAME_KEY_CANCEL) != 0) {
+                m_Gameplay.event = GAMEPLAY_PAUSE;
+                Scene_Notify(SCENE_EVENT_PAUSE);
+            }
             break;
         case GAMEPLAY_STD:
             if (m_Gameplay.std_active) {
                 if (g_Background->speed == 0 && m_Gameplay.back_page == 1) {
-                    // The boss seam: without a boss, the run ends here.
                     m_Gameplay.std_active = false;
-                    m_Gameplay.quit = true;
+                    if (m_Gameplay.has_boss) {
+                        m_Gameplay.boss_background = Boss_Activate();
+                        m_Gameplay.boss_active = true;
+                        Transition_StartBossTitle();
+                    } else {
+                        m_Gameplay.quit = true;
+                    }
                 } else {
                     counters->std_frames++;
                 }
@@ -495,11 +649,25 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             m_Gameplay.phase = GAMEPLAY_UPDATE;
             break;
         case GAMEPLAY_UPDATE:
-            M_Background();
+            MUST(M_Background());
             PointNumberPool_Update();
             EffectPool_UpdateCircles();
             SparkPool_Update();
             MUST(M_UpdateActors());
+            m_Gameplay.phase = GAMEPLAY_BOSS;
+            break;
+        case GAMEPLAY_BOSS:
+            MUST(M_Boss());
+            break;
+        case GAMEPLAY_BOSS_WAIT:
+            if (!Wait_Ready(&m_Gameplay.wait)) {
+                return OK;
+            }
+            Boss_ResumeDeparture();
+            m_Gameplay.phase = GAMEPLAY_BOSS;
+            break;
+        case GAMEPLAY_ITEMS:
+            M_UpdateItems();
             m_Gameplay.phase = GAMEPLAY_DRAW;
             break;
         case GAMEPLAY_DRAW:
@@ -520,7 +688,13 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             break;
         case GAMEPLAY_FRAME_END:
             M_EndFrame();
-            if (m_Gameplay.quit) {
+            if (m_Gameplay.next_stage) {
+                Stage_End();
+                Background_End();
+                m_Gameplay.pattern_count = GAMEPLAY_STAGE_FIRST;
+                m_Gameplay.next_stage = false;
+                m_Gameplay.phase = GAMEPLAY_STAGE_START;
+            } else if (m_Gameplay.quit) {
                 m_Gameplay.event = GAMEPLAY_ABORT_GAME;
                 m_Gameplay.phase = GAMEPLAY_FINISHED;
                 Scene_Notify(SCENE_EVENT_ABORT_GAME);
@@ -561,6 +735,14 @@ void Gameplay_GetStatistics(RUN_STATISTICS *const out)
     M_Statistics(out);
 }
 
+void Gameplay_ResumePause(const bool quit)
+{
+    ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
+    ASSERT(m_Gameplay.event == GAMEPLAY_PAUSE);
+    m_Gameplay.quit |= quit;
+    m_Gameplay.event = GAMEPLAY_RUNNING;
+}
+
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
 {
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
@@ -581,6 +763,7 @@ void Gameplay_End(void)
         LaserPool_End();
         PointNumberPool_End();
         SparkPool_End();
+        Boss_End();
         EnemyPool_End();
         ItemPool_End();
         Bomb_End();

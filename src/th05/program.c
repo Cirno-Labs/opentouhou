@@ -138,6 +138,8 @@ static RESULT M_Load(void)
     MUST(GameplayAssets_Load(
         Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.gameplay));
+    MUST(PauseAssets_Load(
+        &m_Assets.font, Arena_Allocator(&m_Arena), &m_Assets.pause));
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();

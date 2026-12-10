@@ -354,6 +354,12 @@ uint8_t Boss_GetPhase(void)
     return m_Boss.fight.state.phase;
 }
 
+int16_t Boss_GetPhaseFrame(void)
+{
+    ASSERT(m_Boss.begun);
+    return m_Boss.fight.state.phase_frame;
+}
+
 RESULT Boss_Update(
     const BOSS_INPUT *const input, MATH16_VECTOR *const homing,
     bool *const player_hit, uint8_t *const slowdown, BOSS_UPDATE *const out)
