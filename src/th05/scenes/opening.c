@@ -1,8 +1,12 @@
 #include "th05/scenes/opening.h"
 
+#include "th05/audio.h"
+#include "th05/session.h"
+
+// Begins OP's sound process with the session's modes.
 static RESULT M_Begin(const SCENE from)
 {
-    return OK;
+    return Audio_BeginProcess(PROGRAM_OPENING, &g_Session->options);
 }
 
 static void M_Update(void)

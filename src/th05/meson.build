@@ -1,6 +1,8 @@
 th05_lib = static_library(
   'th05_lib',
+  'audio.c',
   'background.c',
+  'beeper.c',
   'input.c',
   'wait.c',
   'settings.c',
@@ -15,6 +17,7 @@ th05_lib = static_library(
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
+    pc98_pmd_lib,
     pc98_scene_strategy_lib,
     pc98_zun_bfnt_lib,
     pc98_zun_math16_lib,
