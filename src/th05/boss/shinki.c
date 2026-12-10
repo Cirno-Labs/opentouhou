@@ -1614,7 +1614,8 @@ static RESULT M_DrawForeground(
 
 // Draws the orbs, their clouds as white discs, then the curve bullets.
 static RESULT M_DrawCustom(
-    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
+    [[maybe_unused]] const int16_t color)
 {
     if (!fight->shinki.orbs_drawn) {
         return OK;

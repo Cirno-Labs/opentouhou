@@ -1222,17 +1222,20 @@ static RESULT M_DrawForeground(
     return Boss_DrawExplosions(patterns, palette_changed);
 }
 
-// Draws the fire waves from the newest hexagram's color, then the curve
-// bullets, from her first wave until the final fan ends.
+// Draws the fire waves from the color that the player left, or else the
+// newest hexagram's, then the curve bullets, from her first wave until the
+// final fan ends.
 static RESULT M_DrawCustom(
-    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
+    const int16_t color)
 {
     const BOSS_STATE *const state = &fight->state;
     if (state->phase < EX_ALICE_PHASE_WAVE_1
         || state->phase >= BOSS_PHASE_EXPLODE_SMALL) {
         return OK;
     }
-    MUST(Boss_DrawFirewaves(patterns, M_NewestColor(state)));
+    const uint8_t first = color >= 0 ? (uint8_t)color : M_NewestColor(state);
+    MUST(Boss_DrawFirewaves(patterns, first));
     CurveBullets_Draw(&fight->curve_bullets);
     return OK;
 }

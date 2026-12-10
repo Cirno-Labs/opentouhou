@@ -1678,7 +1678,7 @@ TEST(snowballs_draw_animated_white_when_damaged_and_decay_still)
     ball->age = 6;
     ball->damaged = 1;
     m_Tiny = 0;
-    CHECK(IS_OK(Boss_DrawCustomBullets(patterns)));
+    CHECK(IS_OK(Boss_DrawCustomBullets(patterns, -1)));
     CHECK_EQ_INT(m_Tiny, 1);
     CHECK_EQ_INT(m_TinyImage, 212 + 2 + 8);
     CHECK_EQ_INT(m_TinyAt.x, 1000 / 16 + 16);
@@ -1686,7 +1686,7 @@ TEST(snowballs_draw_animated_white_when_damaged_and_decay_still)
     CHECK_EQ_INT(ball->damaged, 0);
     ball->sprite = 225;
     ball->damaged = 1;
-    CHECK(IS_OK(Boss_DrawCustomBullets(patterns)));
+    CHECK(IS_OK(Boss_DrawCustomBullets(patterns, -1)));
     CHECK_EQ_INT(m_TinyImage, 225);
     CHECK_EQ_INT(ball->damaged, 1);
     Boss_End();
@@ -2085,7 +2085,7 @@ TEST(yumeko_draws_the_clipped_gate_swords_and_fills_below_the_backdrop)
     sword->sprite = 226;
     sword->current = (MATH16_VECTOR) { 1000, -32 };
     m_Tiny = 0;
-    CHECK(IS_OK(Boss_DrawCustomBullets(patterns)));
+    CHECK(IS_OK(Boss_DrawCustomBullets(patterns, -1)));
     CHECK_EQ_INT(m_Tiny, 1);
     CHECK_EQ_INT(m_TinyImage, 226);
     CHECK_EQ_INT(m_TinyAt.x, 1000 / 16 + 16);
@@ -2594,7 +2594,7 @@ TEST(ex_alice_fire_wave_bands_take_the_grcg_color_the_edges_leave)
     }
     m_Fills = 0;
     m_Tiny = 0;
-    CHECK(IS_OK(Boss_DrawCustomBullets(m_ExAlicePatterns)));
+    CHECK(IS_OK(Boss_DrawCustomBullets(m_ExAlicePatterns, -1)));
     // Bottom 76: bands at 64, 48, 32 and 16. The first fills in the
     // hexagram's color, the rest in the color the edge before left.
     CHECK_EQ_INT(m_Tiny, 4);
@@ -2602,6 +2602,11 @@ TEST(ex_alice_fire_wave_bands_take_the_grcg_color_the_edges_leave)
     CHECK_EQ_INT(m_FillColors[0], 15);
     CHECK_EQ_INT(m_FillColors[1], 6);
     CHECK_EQ_INT(m_FillColors[3], 6);
+    // The color that the player's draw left fills the first band.
+    m_Fills = 0;
+    CHECK(IS_OK(Boss_DrawCustomBullets(m_ExAlicePatterns, 3)));
+    CHECK_EQ_INT(m_FillColors[0], 3);
+    CHECK_EQ_INT(m_FillColors[1], 6);
     m_ExAlicePatterns[168] = m_ExAlicePatterns[167];
     m_ExAlicePatterns[168].image = 168;
     Boss_End();

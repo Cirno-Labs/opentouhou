@@ -38,8 +38,7 @@
 
 // Runs MAIN: stage setup behind the eye catch, then the frame loop, one
 // stage after another. The boss trigger and the boss's departure hand over
-// to the dialogue scene; the trigger ends the run on stages whose fight is
-// not ported yet.
+// to the dialogue scene.
 
 typedef enum {
     GAMEPLAY_RUNNING,
@@ -90,7 +89,6 @@ static struct {
     uint8_t back_page;
     bool palette_changed;
     bool std_active;
-    bool has_boss;
     bool boss_active;
     bool quit;
     bool next_stage;
@@ -302,10 +300,7 @@ static RESULT M_StartStage(void)
     MUST(M_AppendPatterns(&current->patterns, GAMEPLAY_STAGE_FIRST));
     Midboss_StartStage(m_Gameplay.stage);
     Boss_Reset();
-    m_Gameplay.has_boss = m_Gameplay.stage == STAGE_ONE;
-    if (m_Gameplay.has_boss) {
-        Boss_StartStage(&current->boss, m_Gameplay.counters.rank);
-    }
+    Boss_StartStage(&current->boss, m_Gameplay.counters.rank);
     Palette_Import(current->tiles.palette);
     Palette_Show();
     MUST(Background_Begin(
@@ -555,7 +550,8 @@ static RESULT M_Draw(void)
         m_Gameplay.patterns, counters->frame, counters->scroll_active));
     MUST(EnemyPool_Draw(m_Gameplay.patterns, counters->scroll_active));
     ShotPool_Draw(counters->scroll_active);
-    Player_Draw(counters->frame, counters->scroll_active);
+    const int16_t color = Player_Draw(counters->frame, counters->scroll_active);
+    MUST(Boss_DrawCustomBullets(m_Gameplay.patterns, color));
     LaserPool_Draw();
     BulletPool_DrawGathers(counters->scroll_active);
     SparkPool_Draw(counters->scroll_active);
@@ -717,16 +713,11 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
         case GAMEPLAY_STD:
             if (m_Gameplay.std_active) {
                 if (g_Background->speed == 0 && m_Gameplay.back_page == 1) {
-                    if (m_Gameplay.has_boss) {
-                        m_Gameplay.event = GAMEPLAY_DIALOGUE_BEFORE_BOSS;
-                        Scene_Notify(SCENE_EVENT_DIALOGUE);
-                        return OK;
-                    }
-                    m_Gameplay.std_active = false;
-                    m_Gameplay.quit = true;
-                } else {
-                    counters->std_frames++;
+                    m_Gameplay.event = GAMEPLAY_DIALOGUE_BEFORE_BOSS;
+                    Scene_Notify(SCENE_EVENT_DIALOGUE);
+                    return OK;
                 }
+                counters->std_frames++;
             }
             Midboss_Activate(counters->frame);
             Stage_Update(counters->frame, g_Midboss->active);

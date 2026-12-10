@@ -491,7 +491,8 @@ typedef struct {
 } BOSS;
 
 // One fight: its stage start, its frame, its background and foreground,
-// the fill around its backdrop and its custom bullets, or nullptr for none.
+// the fill around its backdrop and its custom bullets, or nullptr for none,
+// which get the GRCG color that the player's draw left, or -1.
 typedef struct {
     void (*start_stage)(BOSS_FIGHT *fight, uint8_t rank);
     RESULT (*update)(
@@ -505,7 +506,8 @@ typedef struct {
         uint16_t frame, bool *palette_changed);
     void (*fill_backdrop)(uint8_t color);
     RESULT (*draw_custom)(
-        BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256]);
+        BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256],
+        int16_t color);
 } BOSS_OPPONENT;
 
 // Sara, the Stage 1 boss.
@@ -586,8 +588,9 @@ RESULT Boss_DrawForeground(
     bool *palette_changed);
 
 // Draws the fight's custom bullets after the player and before the
-// lasers.
-RESULT Boss_DrawCustomBullets(const BFNT_PATTERN_IMAGE patterns[256]);
+// lasers; color is the GRCG color that Player_Draw returned.
+RESULT Boss_DrawCustomBullets(
+    const BFNT_PATTERN_IMAGE patterns[256], int16_t color);
 
 // Hits the boss with the shots and the bomb, playing effect 4 on damage,
 // and the player if it touches the boss. Reports the HP at or below the

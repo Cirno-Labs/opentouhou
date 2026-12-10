@@ -212,6 +212,14 @@ void Draw_PackedTinyPattern(
     m_Options++;
 }
 
+uint8_t Draw_PackedTinyColor(
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const uint8_t extent, const uint8_t color)
+{
+    CHECK(bank == &m_Small && image == 6 && extent == 16);
+    return color == 15 ? 7 : 5;
+}
+
 void Background_Invalidate(
     const MATH16_VECTOR center, const uint16_t width, const uint16_t height)
 {
@@ -469,7 +477,7 @@ TEST(explosion_draws_eight_sprites_around_the_player)
     while (g_Player->miss_time != 31) {
         M_Update(0, false);
     }
-    Player_Draw(0, false);
+    CHECK_EQ_INT(Player_Draw(0, false), -1);
     CHECK_EQ_INT(m_Patterns, 8);
     CHECK_EQ_INT(m_Image, 0);
     m_Invalidations = 0;
@@ -484,13 +492,13 @@ TEST(hero_flash_options_and_invalidation_use_their_source_positions)
     m_Power.level = 2;
     M_Update(GAME_KEY_LEFT, false);
     m_Background.scroll_line = 399;
-    Player_Draw(0, true);
+    CHECK_EQ_INT(Player_Draw(0, true), 7);
     CHECK_EQ_INT(m_Masks, 1);
     CHECK_EQ_INT(m_Image, 1);
     CHECK_EQ_INT(m_Left, 204);
     CHECK_EQ_INT(m_Top, 311);
     CHECK_EQ_INT(m_Options, 2);
-    Player_Draw(1, true);
+    CHECK_EQ_INT(Player_Draw(1, true), 5);
     CHECK_EQ_INT(m_Patterns, 1);
     Player_Invalidate();
     CHECK_EQ_INT(m_Invalidations, 2);

@@ -2197,7 +2197,8 @@ static RESULT M_DrawBalls(
 }
 
 static RESULT M_DrawCustom(
-    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
+    [[maybe_unused]] const int16_t color)
 {
     if (fight->mai_yuki.custom == BOSS_CUSTOM_CURVE_BULLETS) {
         CurveBullets_Draw(&fight->curve_bullets);
