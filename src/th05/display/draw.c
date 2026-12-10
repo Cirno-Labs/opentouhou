@@ -10,6 +10,14 @@
 #define M_BAND_BYTES 22
 #define M_BAND_RIGHT_BYTE 30
 
+// The dissolve masks of the title's fade-in, four rows each.
+static const uint16_t m_PictureMasks[4][4] = {
+    { 0x0000, 0x1111, 0x0000, 0x4444 },
+    { 0x8888, 0x1111, 0x2222, 0x4444 },
+    { 0xaaaa, 0x5555, 0xaaaa, 0x5555 },
+    { 0xeeee, 0x7777, 0xbbbb, 0xdddd },
+};
+
 static void M_ColorByte(
     const uint32_t offset, const uint8_t mask, const uint8_t keep,
     const uint8_t color)
@@ -45,6 +53,29 @@ typedef struct {
     uint8_t enabled;
     uint8_t color;
 } SUPER;
+
+// Writes the picture's rows; mask covers 16 pixels from the aligned left,
+// bits 7..0 the left byte, and is chosen per row.
+static void M_Picture(
+    const PI_IMAGE *const picture, const int16_t left, const int16_t top,
+    const int16_t cel)
+{
+    const int32_t aligned = left / 8 * 8;
+    for (int32_t y = 0; y < picture->height; y++) {
+        const int32_t row =
+            ((top + y) % VIDEO_HEIGHT + VIDEO_HEIGHT) % VIDEO_HEIGHT;
+        const uint16_t mask = cel < 0 ? UINT16_MAX : m_PictureMasks[cel][y & 3];
+        for (int32_t x = 0; x < picture->width; x++) {
+            const int32_t px = aligned + x;
+            const uint16_t bit = (uint16_t)((0x80u >> (x & 7)) << (x & 8));
+            if (px >= 0 && px < VIDEO_WIDTH && (mask & bit) != 0) {
+                Video_WritePixel(
+                    row * VIDEO_WIDTH + px, 0,
+                    picture->pixels[y * picture->width + x]);
+            }
+        }
+    }
+}
 
 static uint16_t M_Rotate(const uint16_t word, const uint8_t shift)
 {
@@ -217,4 +248,18 @@ void Draw_PackedPatternMask(
     const uint8_t color, const bool roll)
 {
     M_PackedMask(bank, image, left, top, plane, 15, color, roll);
+}
+
+void Draw_Picture(
+    const PI_IMAGE *const picture, const int16_t left, const int16_t top)
+{
+    M_Picture(picture, left, top, -1);
+}
+
+void Draw_MaskedPicture(
+    const PI_IMAGE *const picture, const int16_t left, const int16_t top,
+    const uint8_t cel)
+{
+    ASSERT(cel < 4);
+    M_Picture(picture, left, top, cel);
 }
