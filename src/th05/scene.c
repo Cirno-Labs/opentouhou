@@ -1,5 +1,6 @@
 #include "th05/scene.h"
 
+#include "th05/scenes/gameplay.h"
 #include "th05/scenes/high_scores.h"
 #include "th05/scenes/logo.h"
 #include "th05/scenes/music_room.h"
@@ -16,6 +17,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_HIGH_SCORES] = &g_SceneHighScores,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
+    [SCENE_GAMEPLAY] = &g_SceneGameplay,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -23,7 +25,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_SETUP, .push = SCENE_SETUP },
         { .on = SCENE_EVENT_OPEN_LOGO, .push = SCENE_LOGO },
         { .on = SCENE_EVENT_OPEN_TITLE, .push = SCENE_TITLE },
-        { .on = SCENE_EVENT_START, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_SETUP] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_LOGO] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
@@ -36,6 +38,10 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_MUSIC_ROOM] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OUT_OF_LIVES, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
 };
 
 static SCENE_ENTER m_Enter;

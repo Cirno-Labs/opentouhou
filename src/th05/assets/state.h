@@ -1,5 +1,6 @@
 #pragma once
 
+#include "th05/assets/loaders/gameplay.h"
 #include "th05/assets/loaders/high_scores.h"
 #include "th05/assets/loaders/music_room.h"
 #include "th05/assets/loaders/opening.h"
@@ -11,6 +12,7 @@ typedef struct {
     SELECT_ASSETS selection;
     MUSIC_ROOM_ASSETS music;
     HIGH_SCORES_ASSETS scores;
+    GAMEPLAY_ASSETS gameplay;
 } PROGRAM_ASSETS;
 
 // The assets every scene reads, loaded once at program init.

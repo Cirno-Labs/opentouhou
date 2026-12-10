@@ -1,0 +1,46 @@
+#pragma once
+
+#include "th05/assets/loaders/gameplay.h"
+#include "th05/input.h"
+#include "th05/session.h"
+
+#include "pc98/zun/bfnt.h"
+
+// Holds the counters of the MAIN run that runs; zero outside it.
+typedef struct {
+    uint32_t total_frames;
+    uint32_t slow_frames;
+    uint16_t std_frames;
+    uint16_t frame;
+    uint8_t rank;
+    uint8_t slowdown;
+    bool scroll_active;
+    bool begun;
+    bool actors_started;
+} GAMEPLAY;
+
+extern const GAMEPLAY *const g_Gameplay;
+
+// Binds fresh MAIN owners and starts resumable stage setup. Eye fades and
+// counted waits run through Update without blocking Begin. Borrows assets
+// until End. Requires the session's fresh Stage 1 or Extra run, the
+// program clock, the application audio driver, HighScores, Video and text
+// services. Owns MAIN's Audio and HighScores processes and Score. Demos
+// are not connected yet and fail.
+RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets);
+
+// Drains ready work through the next original wait or scene request.
+// Samples input only at source requests and performs no asset I/O. A
+// failed update retains preceding effects and permits only End. The
+// stage's boss trigger ends the run as a quit while no boss is connected.
+RESULT Gameplay_Update(const INPUT_SAMPLE *sample);
+
+// Copies the current run's statistics before MAIN ends.
+void Gameplay_GetStatistics(RUN_STATISTICS *out);
+
+// Borrows the stable read-only 256-slot MAIN pattern table until End.
+const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void);
+
+// Drops all actor and source borrows and ends the owned MAIN Audio,
+// HighScores and Score state without ending the resident audio driver.
+void Gameplay_End(void);

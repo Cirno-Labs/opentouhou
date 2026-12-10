@@ -110,6 +110,13 @@ void Session_ChooseSelection(CHARACTER character);
 void Session_BeginNormal(CHARACTER character);
 void Session_BeginExtra(CHARACTER character);
 
+// Clears the run's graze, miss and bomb counts at MAIN entry and marks
+// the run in game.
+void Session_InitGameplay(void);
+
+// Keeps the run's score and statistics when MAIN returns to OP.
+void Session_ReturnToOpening(const RUN_STATISTICS *statistics);
+
 // Publishes MAIN's lives and bombs.
 void Session_SetResources(uint8_t lives, uint8_t bombs);
 

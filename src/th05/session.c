@@ -91,6 +91,20 @@ void Session_BeginExtra(const CHARACTER character)
     M_Begin(STAGE_EXTRA, 3, 3, character);
 }
 
+void Session_InitGameplay(void)
+{
+    m_Session.graze = 0;
+    m_Session.misses = m_Session.bombs_used = 0;
+    m_Session.end_sequence = END_SEQUENCE_IN_GAME;
+}
+
+void Session_ReturnToOpening(const RUN_STATISTICS *const statistics)
+{
+    memcpy(m_Session.score, statistics->score, sizeof(m_Session.score));
+    m_Session.statistics = *statistics;
+    Random_Reset();
+}
+
 void Session_SetResources(const uint8_t lives, const uint8_t bombs)
 {
     m_Session.lives = lives;
