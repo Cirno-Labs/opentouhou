@@ -1,0 +1,245 @@
+#include "tests/test.h"
+#include "tests/th05/fakes/program.h"
+#include "tests/th05/fakes/scene.h"
+#include "tests/th05/th05_session.h"
+#include "th05/assets/loaders/cutscene.h"
+#include "th05/audio.h"
+#include "th05/display/text.h"
+#include "th05/display/video.h"
+#include "th05/input.h"
+#include "th05/scenes/cutscene.h"
+#include "th05/session.h"
+#include "th05/wait.h"
+
+#include "core/base/arena.h"
+#include "core/base/string.h"
+#include "core/text/font_registry.h"
+#include "pc98/zun/palette.h"
+
+#include <string.h>
+
+static VFS *m_Files;
+static TEXT_FONT m_Font;
+static ARENA m_Memory;
+static SESSION *m_Session;
+static const char *m_Script;
+static unsigned m_Opens;
+static int16_t m_Effect;
+
+bool Audio_IsMusicOn(void)
+{
+    return false;
+}
+
+bool Audio_AreEffectsOn(void)
+{
+    return true;
+}
+
+RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
+{
+    *out = MUSIC_ED00;
+    return OK;
+}
+
+void Audio_LoadSong(const MUSIC_ID song)
+{
+}
+
+void Audio_StopSong(void)
+{
+}
+
+void Audio_StartSong(void)
+{
+}
+
+void Audio_FadeSong(const int8_t speed)
+{
+}
+
+uint16_t Audio_GetSongMeasure(void)
+{
+    return 0;
+}
+
+void Audio_ForceEffect(const AUDIO_EFFECT id)
+{
+    m_Effect = id;
+}
+
+static bool M_Contains(const VFS_SOURCE *source, const char *const path)
+{
+    return Str_StartsWith(path, "op/");
+}
+
+static RESULT M_Open(
+    VFS_SOURCE *source, const char *const path, VFS_MODE mode,
+    READER *const out)
+{
+    m_Opens++;
+    FAIL_IF(!Str_StartsWith(path, "op/_ed"), "Unexpected file %s", path);
+    Reader_OpenBuffer(out, m_Script, strlen(m_Script), path);
+    return OK;
+}
+
+static void M_Close(VFS_SOURCE *source)
+{
+}
+
+static const VFS_SOURCE_FUNCS m_Functions = {
+    .contains = M_Contains,
+    .open = M_Open,
+    .close = M_Close,
+};
+
+static VFS_SOURCE m_Source = { .funcs = &m_Functions };
+
+static void M_Init(const char *const script)
+{
+    m_Script = script;
+    m_Opens = 0;
+    m_Effect = -1;
+    Input_Clear();
+    FontRegistry_Reset(false);
+    uint8_t *const rom = Mem_AllocZ(288768);
+    FontRegistry_AddFile("FONT.ROM", "authored ending font", rom, 288768);
+    Mem_Free(rom);
+    CHECK(Result_Ignore(FontAssets_Load(&m_Font)));
+    m_Files = Vfs_Create(&g_HeapAllocator);
+    Vfs_MountSource(m_Files, "", &m_Source, 0);
+    Arena_Create(&m_Memory, "TH05 test", 64 * 1024 * 1024);
+    Video_Init(&g_HeapAllocator);
+    Text_InitRam();
+    Wait_BeginApplication();
+    Wait_BeginProgram();
+    Palette_Bind(Video_SetDac);
+    const SETTINGS settings = { .rank = 1, .lives = 3, .bombs = 2 };
+    Settings_Set(&settings);
+    Session_Init();
+    m_Session = TestSession_Edit();
+    Session_BeginNormal(CHARACTER_MARISA);
+    m_Session->end_sequence = END_SEQUENCE_GOOD;
+    memset(fake_Assets.opening.gaiji, 0, sizeof(fake_Assets.opening.gaiji));
+    fake_Assets.opening.gaiji[0x1c].rows[0] = 0x8000;
+}
+
+static void M_Free(void)
+{
+    g_SceneCutscene.end(SCENE_NAME_ENTRY);
+    Arena_Free(&m_Memory);
+    Text_ShutdownRam();
+    Video_Shutdown();
+    FontAssets_Free(&m_Font);
+    Vfs_Destroy(m_Files);
+    FontRegistry_Reset(false);
+}
+
+static RESULT M_Load(void)
+{
+    return CutsceneAssets_Load(
+        m_Files, &m_Font, Arena_Allocator(&m_Memory), &fake_Assets.cutscene);
+}
+
+// Runs one frame of the cutscene with sample, beginning it when begin.
+static void M_Frame(const INPUT_SAMPLE *const sample, const bool begin)
+{
+    fake_Scene = (FAKE_SCENE) {};
+    Input_Store(sample);
+    if (begin) {
+        CHECK(Result_Ignore(g_SceneCutscene.begin(SCENE_ENDING)));
+    } else {
+        Wait_VSync();
+        g_SceneCutscene.update();
+    }
+}
+
+static bool M_Entered(void)
+{
+    return fake_Scene.notifies == 1
+        && fake_Scene.event == SCENE_EVENT_ENTER_SCORE;
+}
+
+static uint8_t M_Pixel(const uint8_t page, const int16_t x, const int16_t y)
+{
+    return g_Video->pages[page][y * VIDEO_WIDTH + x];
+}
+
+TEST(cutscene_loads_every_ending_and_requires_a_stop)
+{
+    M_Init("\\$");
+    CHECK(Result_Log(M_Load(), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(m_Opens, CUT_ENDING_COUNT * CHARACTER_COUNT);
+    M_Free();
+    M_Init("\\c1");
+    CHECK(!Result_Ignore(M_Load()));
+    M_Free();
+}
+
+TEST(cutscene_flips_the_box_and_waits_for_a_key)
+{
+    M_Init("\\s\\$");
+    CHECK(Result_Log(M_Load(), LOG_LEVEL_ERROR));
+    Video_AccessPage(1);
+    Video_WritePixel(320 * VIDEO_WIDTH + 80, 0, 5);
+    Video_WritePixel(320 * VIDEO_WIDTH + 82, 0, 6);
+    const INPUT_SAMPLE idle = {};
+    M_Frame(&idle, true);
+    CHECK_EQ_INT(M_Pixel(0, 80, 320), 5);
+    CHECK_EQ_INT(M_Pixel(0, 82, 320), 0);
+    for (unsigned frame = 0; frame < 16; frame++) {
+        M_Frame(&idle, false);
+        CHECK_EQ_INT(fake_Scene.notifies, 0);
+    }
+    CHECK_EQ_INT(M_Pixel(0, 82, 320), 6);
+    CHECK_EQ_INT(M_Pixel(0, 576, 320), 15);
+    const INPUT_SAMPLE ok = { .ok = true };
+    M_Frame(&ok, false);
+    CHECK(M_Entered());
+    CHECK_EQ_INT(M_Pixel(0, 576, 320), 0);
+    CHECK_EQ_INT(M_Pixel(1, 80, 320), 0);
+    M_Free();
+}
+
+TEST(cutscene_cancel_skips_the_waits)
+{
+    M_Init("\\s\\w100\\k\\e7\\$");
+    CHECK(Result_Log(M_Load(), LOG_LEVEL_ERROR));
+    const INPUT_SAMPLE cancel = { .cancel = true };
+    M_Frame(&cancel, true);
+    for (unsigned frame = 0; frame < 4 && fake_Scene.notifies == 0; frame++) {
+        M_Frame(&cancel, false);
+    }
+    CHECK(M_Entered());
+    CHECK_EQ_INT(m_Effect, 7);
+    M_Free();
+}
+
+TEST(cutscene_puts_picture_quarters_on_both_pages)
+{
+    M_Init("\\p-\\=3\\$");
+    CHECK(Result_Log(M_Load(), LOG_LEVEL_ERROR));
+    uint8_t *const pixels = Mem_AllocZ(VIDEO_VISIBLE_SIZE);
+    pixels[200 * 640 + 320] = 9;
+    pixels[399 * 640 + 639] = 4;
+    CUT_COMMAND *const load =
+        &fake_Assets.cutscene.scripts[CUT_ENDING_GOOD][CHARACTER_MARISA]
+             .commands.items[0];
+    load->kind = CUT_PICTURE_LOAD;
+    load->picture = (PI_IMAGE) {
+        .width = VIDEO_WIDTH,
+        .height = VIDEO_HEIGHT,
+        .pixels = pixels,
+    };
+    const INPUT_SAMPLE idle = {};
+    M_Frame(&idle, true);
+    CHECK_EQ_INT(M_Pixel(1, 160, 64), 0);
+    M_Frame(&idle, false);
+    CHECK(M_Entered());
+    for (uint8_t page = 0; page < 2; page++) {
+        CHECK_EQ_INT(M_Pixel(page, 160, 64), 9);
+        CHECK_EQ_INT(M_Pixel(page, 479, 263), 4);
+    }
+    Mem_Free(pixels);
+    M_Free();
+}

@@ -1,5 +1,6 @@
 #include "th05/scene.h"
 
+#include "th05/scenes/cutscene.h"
 #include "th05/scenes/ending.h"
 #include "th05/scenes/game_over.h"
 #include "th05/scenes/gameplay.h"
@@ -26,6 +27,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_NAME_ENTRY] = &g_SceneNameEntry,
+    [SCENE_CUTSCENE] = &g_SceneCutscene,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -57,6 +59,10 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_GAME_OVER] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_CONTINUE, .pop = true }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY },
+        { .on = SCENE_EVENT_OPEN_CUTSCENE, .switch_to = SCENE_CUTSCENE },
+        { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
+    [SCENE_CUTSCENE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_NAME_ENTRY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     // The verdict returns to OP until it exists.
