@@ -19,6 +19,7 @@ th05_tests = [
   {'name': 'setup', 'fakes': ['program', 'scene']},
   {'name': 'logo', 'fakes': ['program', 'scene']},
   {'name': 'title', 'fakes': ['program', 'scene']},
+  {'name': 'select', 'fakes': ['program', 'scene']},
   {'name': 'main_menu'},
   {'name': 'opening', 'fakes': ['program']},
   {'name': 'settings', 'env': {'TEST_DIR': tests_tmp / 'th05' / 'settings'}},

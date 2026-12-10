@@ -398,6 +398,18 @@ void Draw_Sprite(
     }
 }
 
+void Draw_OpaqueSprite(
+    const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
+    const int16_t top)
+{
+    ASSERT(
+        image < bank->count && bank->pixels != nullptr
+        && bank->layout != CDG_ALPHA);
+    for (uint8_t plane = 0; plane < 4; plane++) {
+        M_CdgPass(bank, image, left, top, plane, false, 0);
+    }
+}
+
 void Draw_Mask(
     const SPRITE_BANK *const bank, const uint16_t image, const int16_t left,
     const int16_t top, const uint8_t color)

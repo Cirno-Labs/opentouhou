@@ -204,3 +204,44 @@ TEST(title_rolls_cels_fades_in_the_background_and_starts_op_music)
         M_End();
     }
 }
+
+// Steps one VSync on sample and updates; returns the notifies so far.
+static unsigned M_StepMenu(const INPUT_SAMPLE sample)
+{
+    Input_Store(&sample);
+    Wait_VSync();
+    g_SceneTitle.update();
+    return fake_Scene.notifies;
+}
+
+TEST(game_opens_the_selection_and_holds_the_menu_until_it_closes)
+{
+    TITLE_ASSETS assets;
+    M_Load(&assets, 0);
+    for (m_Edge = 1; m_Edge <= 96; m_Edge++) {
+        Wait_VSync();
+        M_Update();
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        M_StepMenu((INPUT_SAMPLE) {});
+    }
+    for (unsigned i = 0; i < 8 && fake_Scene.notifies == 0; i++) {
+        M_StepMenu((INPUT_SAMPLE) { .ok = true });
+    }
+    CHECK_EQ_INT(fake_Scene.notifies, 1);
+    CHECK_EQ_INT(fake_Scene.event, SCENE_EVENT_OPEN_SELECT);
+    CHECK_EQ_INT(g_Session->stage, STAGE_ONE);
+    CHECK_EQ_INT(g_Session->end_sequence, END_SEQUENCE_SCORE);
+    fake_Scene.top = SCENE_SELECT;
+    const uint16_t seed = (uint16_t)g_Session->seed;
+    for (unsigned i = 0; i < 4; i++) {
+        CHECK_EQ_INT(M_StepMenu((INPUT_SAMPLE) {}), 1);
+    }
+    CHECK_EQ_INT(g_Session->seed, seed);
+    fake_Scene.top = SCENE_NONE;
+    for (unsigned i = 0; i < 4; i++) {
+        CHECK_EQ_INT(M_StepMenu((INPUT_SAMPLE) {}), 1);
+    }
+    CHECK(g_Session->seed != seed);
+    M_End();
+}

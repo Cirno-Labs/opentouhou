@@ -93,10 +93,11 @@ static RESULT M_ImportSettings(void)
     return OK;
 }
 
-// Enters OP, the only program so far, starting its clock.
+// Enters OP, the only program so far, starting its clock whenever it
+// begins at the bottom: at startup and when a run returns to it.
 static void M_Enter(const SCENE from)
 {
-    if (from == SCENE_NONE) {
+    if (g_SceneStack->depth == 1) {
         Wait_BeginProgram();
     }
     m_Program.program = PROGRAM_OPENING;

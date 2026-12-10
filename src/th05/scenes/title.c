@@ -28,6 +28,7 @@ typedef enum {
     TITLE_FADE,
     TITLE_MENU,
     TITLE_WAIT,
+    TITLE_FOREIGN,
     TITLE_EXIT,
     TITLE_FAILED,
 } TITLE_PHASE;
@@ -43,6 +44,7 @@ static struct {
     const TITLE_ASSETS *assets;
     WAIT wait;
     TITLE_PHASE phase;
+    SCENE foreign;
     uint8_t frame;
     uint8_t access;
     uint8_t show;
@@ -165,6 +167,13 @@ static RESULT M_Menu(void)
     const RESULT result = MainMenu_Update(g_Input->actions, &events);
     Settings_Set(&g_Session->options);
     MUST(result);
+    if (events.action == MAIN_MENU_GAME || events.action == MAIN_MENU_EXTRA) {
+        Session_PrepareSelection(events.action == MAIN_MENU_EXTRA);
+        m_Title.foreign = SCENE_SELECT;
+        m_Title.phase = TITLE_FOREIGN;
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
+        return OK;
+    }
     if (events.action != MAIN_MENU_NONE) {
         // Their screens have no scene yet, so they close at once.
         MainMenu_Return(g_Input->actions);
@@ -178,7 +187,9 @@ static RESULT M_Menu(void)
 }
 
 // Drains ready work at the last serviced sound/VSync time and samples only
-// at the original input requests.
+// at the original input requests. Holds while the selection is pushed over
+// it, and resumes the menu on the shared latch the selection left, without
+// another reset or sample.
 static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {
@@ -199,6 +210,12 @@ static RESULT M_Run(const INPUT_SAMPLE *const sample)
             }
             m_Title.phase = m_Title.quit ? TITLE_EXIT : TITLE_MENU;
             break;
+        case TITLE_FOREIGN:
+            if (Scene_IsOpen(m_Title.foreign)) {
+                return OK;
+            }
+            MainMenu_Return(g_Input->actions);
+            return M_Menu();
         case TITLE_EXIT:
             Scene_Notify(SCENE_EVENT_SHUTDOWN);
             return OK;
