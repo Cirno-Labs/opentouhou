@@ -11,6 +11,7 @@ th05_tests = [
   {'name': 'bullet_pool'},
   {'name': 'laser_pool'},
   {'name': 'curve_bullets'},
+  {'name': 'shot_pool'},
   {'name': 'draw'},
   {'name': 'piano'},
   {'name': 'effect_pool'},
