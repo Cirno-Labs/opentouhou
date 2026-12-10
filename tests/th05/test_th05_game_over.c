@@ -274,6 +274,31 @@ TEST(key_wait_after_the_title_lets_count1_pile_up)
     M_End();
 }
 
+TEST(continue_menu_takes_a_press_right_after_one_keyless_frame)
+{
+    FIXTURE f;
+    M_Init(&f);
+    const INPUT_SAMPLE held = { .shot = true };
+    const INPUT_SAMPLE none = {};
+    GAME_OVER_RESULT result = GAME_OVER_WAIT;
+    for (unsigned edge = 0; edge < 400; edge++) {
+        CHECK(Result_Ignore(M_Step(&held, &result)));
+        Wait_VSync();
+    }
+    CHECK(Result_Ignore(M_Step(&none, &result)));
+    Wait_VSync();
+    CHECK(Result_Ignore(M_Step(&held, &result)));
+    CHECK(g_Text->codes[10][19] != ' ');
+    static const bool keys[] = { true, true, false, true };
+    for (size_t frame = 0; frame < ARRAY_SIZE(keys); frame++) {
+        CHECK_EQ_INT(m_Saves, 0);
+        Wait_VSync();
+        CHECK(Result_Ignore(M_Step(keys[frame] ? &held : &none, &result)));
+    }
+    CHECK_EQ_INT(m_Saves, 1);
+    M_End();
+}
+
 TEST(refusal_extra_or_spent_credits_fade_to_score_without_resuming_main)
 {
     for (unsigned variant = 0; variant < 3; variant++) {

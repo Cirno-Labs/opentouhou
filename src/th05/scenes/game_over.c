@@ -274,12 +274,10 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             Transition_ClearText();
             M_Menu();
-            if (m_GameOver.phase == GAME_OVER_MENU) {
-                Input_KeepSample(sample);
-            }
             break;
         case GAME_OVER_MENU: {
-            Input_Accumulate(sample);
+            // input_reset_sense_held() senses afresh after each delay.
+            Input_KeepSample(sample);
             const uint16_t keys = g_Input->actions;
             bool confirmed = false;
             if (m_GameOver.previous_input == 0) {
@@ -303,7 +301,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 }
                 M_FinalOut();
             } else {
-                Input_KeepSample(sample);
                 M_Delay();
                 return OK;
             }
