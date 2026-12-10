@@ -5,6 +5,7 @@
 #include "th05/display/text.h"
 #include "th05/high_scores.h"
 #include "th05/input.h"
+#include "th05/scenes/music_room.h"
 #include "th05/session.h"
 #include "th05/wait.h"
 
@@ -38,6 +39,7 @@ static RESULT M_Begin(const SCENE from)
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.begun = true;
     HighScores_BeginProcess(PROGRAM_OPENING);
+    MusicRoom_BeginProcess();
     Text_Clear(TEXT_WHITE);
     Text_SetFont(assets->font, assets->gaiji);
     if (!g_Session->options.setup_complete) {
@@ -69,6 +71,7 @@ static void M_End(const SCENE next)
             Audio_EndProcess();
         }
         HighScores_EndProcess();
+        MusicRoom_EndProcess();
         memset(&m_Opening, 0, sizeof(m_Opening));
     }
     Wait_EndProgram();

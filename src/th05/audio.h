@@ -109,11 +109,22 @@ RESULT Audio_FindSong(const char *name, MUSIC_ID *out);
 // song without an M2 file plays its M file. Disabled music skips loading
 // and driver commands; a missing song is logged and stays silent.
 void Audio_LoadSong(MUSIC_ID song);
+
+// Loads the music room's song by its file base in MUSIC.DAT, as
+// Audio_LoadSong does.
+void Audio_LoadMusicRoomSong(const char *name);
 void Audio_StartSong(void);
 void Audio_StopSong(void);
 
 // Fades out at a positive PMD speed and in at a negative one.
 void Audio_FadeSong(int8_t speed);
+
+#define AUDIO_NOTE_PARTS 7
+
+// Supplies the notes that FM parts 1 to 5, then SSG parts 1 and 2, play,
+// as the music room's keyboard reads them: 0xff for a part at rest or
+// within its last gate ticks (at most four), and for all with music off.
+void Audio_GetPartNotes(uint8_t out[AUDIO_NOTE_PARTS]);
 
 // Reports whether music and effects are enabled.
 bool Audio_IsMusicOn(void);

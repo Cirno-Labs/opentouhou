@@ -21,6 +21,14 @@ RESULT SelectAssets_Load(
     return OK;
 }
 
+RESULT MusicRoomAssets_Load(
+    VFS *const files, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const out)
+{
+    memset(out, 0, sizeof(*out));
+    return OK;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     return OK;

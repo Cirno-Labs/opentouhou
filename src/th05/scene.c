@@ -1,6 +1,7 @@
 #include "th05/scene.h"
 
 #include "th05/scenes/logo.h"
+#include "th05/scenes/music_room.h"
 #include "th05/scenes/opening.h"
 #include "th05/scenes/select.h"
 #include "th05/scenes/setup.h"
@@ -9,7 +10,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = &g_SceneOpening, [SCENE_SETUP] = &g_SceneSetup,
     [SCENE_LOGO] = &g_SceneLogo,       [SCENE_TITLE] = &g_SceneTitle,
-    [SCENE_SELECT] = &g_SceneSelect,
+    [SCENE_SELECT] = &g_SceneSelect,   [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -21,9 +22,12 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_SETUP] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_LOGO] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
-    [SCENE_TITLE] =
-        SCENE_EDGES_OF({ .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT }),
+    [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
+        { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM }),
     [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_MUSIC_ROOM] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 static SCENE_ENTER m_Enter;
