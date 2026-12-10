@@ -16,6 +16,8 @@ static BFNT_PATTERN_IMAGE m_Patterns[256];
 static DIALOGUE_ASSETS m_Assets;
 static unsigned m_Resumes;
 static uint64_t m_Time;
+static BOSS_SURVIVOR m_Survivor;
+static char m_Song[13];
 
 void Gameplay_ResumeDialogue(void)
 {
@@ -34,7 +36,7 @@ RESULT Gameplay_AppendBossPatterns([[maybe_unused]] const uint8_t bank)
 
 BOSS_SURVIVOR Gameplay_GetSurvivor(void)
 {
-    return BOSS_SURVIVOR_NONE;
+    return m_Survivor;
 }
 
 const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
@@ -44,7 +46,9 @@ const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
 
 RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
 {
-    return FAIL("No song %s", name);
+    snprintf(m_Song, sizeof(m_Song), "%s", name);
+    *out = MUSIC_ST00;
+    return OK;
 }
 
 void Audio_LoadSong(const MUSIC_ID song)
@@ -84,6 +88,7 @@ static void M_Init(void)
     fake_Assets.dialogue = m_Assets;
     m_Resumes = 0;
     m_Time = 0;
+    m_Survivor = BOSS_SURVIVOR_NONE;
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
     Wait_BeginApplication();
@@ -184,5 +189,102 @@ TEST(key_wait_ignores_a_press_until_the_next_vsync)
     M_Frame(true, true);
     CHECK_EQ_INT(g_Input->actions, GAME_KEY_SHOT);
     M_Finish();
+    M_Free();
+}
+
+// Every stage's script and both survivors' per character, each naming its
+// character, its route (the stage, 7 for Mai and 8 for Yuki) and its half
+// in a song command before each stop.
+static DIALOGUE_COMMAND m_Routes[CHARACTER_COUNT][STAGE_EXTRA + 3][4];
+
+static void M_InitRoutes(void)
+{
+    M_Init();
+    DIALOGUE_ASSETS *const assets = &fake_Assets.dialogue;
+    for (size_t character = 0; character < CHARACTER_COUNT; character++) {
+        for (size_t route = 0; route < STAGE_EXTRA + 3; route++) {
+            DIALOGUE_COMMAND *const commands = m_Routes[character][route];
+            for (size_t half = 0; half < 2; half++) {
+                SCRIPT_COMMAND *const music = &commands[half * 2].command;
+                music->kind = DIALOGUE_MUSIC;
+                snprintf(
+                    music->name, sizeof(music->name), "%zu%zu%c", character,
+                    route, (char)('a' + half));
+                commands[half * 2 + 1].command.kind = DIALOGUE_STOP;
+            }
+            const DIALOGUE_SCRIPT script = { .commands = commands, .count = 4 };
+            if (route <= STAGE_EXTRA) {
+                assets->scripts[character][route] = script;
+            } else {
+                assets->survivors[character][route - STAGE_EXTRA - 1] = script;
+            }
+        }
+    }
+}
+
+// Runs one dialogue call and returns the song command it went through.
+static const char *M_Talk(
+    const CHARACTER character, const STAGE stage, const BOSS_SURVIVOR survivor)
+{
+    TestSession_Edit()->character = character;
+    TestSession_Edit()->stage = stage;
+    m_Survivor = survivor;
+    m_Song[0] = '\0';
+    m_Resumes = 0;
+    fake_Scene = (FAKE_SCENE) { .top = SCENE_DIALOGUE };
+    const INPUT_SAMPLE sample = M_Sample(false);
+    Input_Store(&sample);
+    CHECK(Result_Ignore(g_SceneDialogue.begin(SCENE_GAMEPLAY)));
+    for (int frame = 0; frame < 60 && m_Resumes == 0; frame++) {
+        M_Frame(false, true);
+    }
+    CHECK_EQ_INT(m_Resumes, 1);
+    return m_Song;
+}
+
+TEST(each_character_and_stage_talks_before_and_after_the_boss)
+{
+    M_InitRoutes();
+    for (CHARACTER character = 0; character < CHARACTER_COUNT; character++) {
+        for (STAGE stage = STAGE_ONE; stage <= STAGE_EXTRA; stage++) {
+            char half[4] = {};
+            for (char name = 'a'; name <= 'b'; name++) {
+                snprintf(half, sizeof(half), "%d%d%c", character, stage, name);
+                CHECK_EQ_STR(
+                    M_Talk(character, stage, BOSS_SURVIVOR_NONE), half);
+            }
+        }
+    }
+    M_Free();
+}
+
+TEST(stage_4_survivor_talks_from_her_own_script)
+{
+    static const struct {
+        BOSS_SURVIVOR survivor;
+        const char *before;
+        const char *after;
+    } survivors[] = {
+        { BOSS_SURVIVOR_MAI, "27a", "27b" },
+        { BOSS_SURVIVOR_YUKI, "28a", "28b" },
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(survivors); i++) {
+        M_InitRoutes();
+        const BOSS_SURVIVOR survivor = survivors[i].survivor;
+        CHECK_EQ_STR(
+            M_Talk(CHARACTER_MIMA, STAGE_FOUR, BOSS_SURVIVOR_NONE), "23a");
+        CHECK_EQ_STR(
+            M_Talk(CHARACTER_MIMA, STAGE_FOUR, survivor), survivors[i].before);
+        CHECK_EQ_STR(
+            M_Talk(CHARACTER_MIMA, STAGE_FOUR, survivor), survivors[i].after);
+        M_Free();
+    }
+}
+
+TEST(a_new_stage_starts_its_script_from_the_top)
+{
+    M_InitRoutes();
+    CHECK_EQ_STR(M_Talk(CHARACTER_YUUKA, STAGE_ONE, BOSS_SURVIVOR_NONE), "30a");
+    CHECK_EQ_STR(M_Talk(CHARACTER_YUUKA, STAGE_TWO, BOSS_SURVIVOR_NONE), "31a");
     M_Free();
 }
