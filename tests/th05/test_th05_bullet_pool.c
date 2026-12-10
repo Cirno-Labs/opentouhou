@@ -43,6 +43,8 @@ static uint16_t m_Rewards[400];
 static unsigned m_RewardCount;
 static unsigned m_TinyCount;
 static unsigned m_PelletCount;
+static unsigned m_InvalidateCount;
+static unsigned m_OverrunCount;
 static const BFNT_PATTERN_BANK *m_Banks[400];
 static uint16_t m_Images[400];
 
@@ -98,6 +100,12 @@ void PointNumberPool_Add(
 void Background_Invalidate(
     const MATH16_VECTOR center, const uint16_t width, const uint16_t height)
 {
+    m_InvalidateCount++;
+    if (center.x == 10272 && center.y == 0) {
+        CHECK_EQ_INT(width, 8);
+        CHECK_EQ_INT(height, 8);
+        m_OverrunCount++;
+    }
 }
 
 void Draw_GatherPoint(
@@ -372,5 +380,18 @@ TEST(pellet_clouds_draw_as_sprites_and_gathers_fire_special)
         BulletPool_UpdateGathers(player, &hit);
     }
     CHECK_EQ_INT(g_BulletPool->template.spawn_type, BULLET_NO_DECELERATE);
+    BulletPool_End();
+}
+
+TEST(invalidate_marks_the_spark_walk_over_the_first_fourteen_pellets)
+{
+    M_Begin(1);
+    BULLET_TEMPLATE value = M_Template(BULLET_RING, 180);
+    value.pattern = 0;
+    M_Spawn(value);
+    m_InvalidateCount = m_OverrunCount = 0;
+    BulletPool_Invalidate();
+    CHECK_EQ_INT(m_OverrunCount, 14);
+    CHECK_EQ_INT(m_InvalidateCount, 180 + 14 + 14);
     BulletPool_End();
 }

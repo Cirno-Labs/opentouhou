@@ -181,7 +181,11 @@ void BulletPool_AddGatherStack(uint16_t frame, uint8_t color0, uint8_t color2);
 // special spawning after item updates.
 void BulletPool_UpdateGathers(MATH16_VECTOR player, bool *player_hit);
 
-// Marks the tiles under the previous bullet and gather positions.
+// Marks the tiles under the previous bullet and gather positions. Also
+// marks what the original's spark invalidation marks when it walks 28
+// records past its pool over pellets 0..13: 8 by 8 boxes at each live
+// one's previous position, and for each nonzero speed at the X its turn
+// count and angle bytes make and the Y of its pattern number.
 void BulletPool_Invalidate(void);
 
 // Draws once after each Update. The top pellet pass overwrites the cached
