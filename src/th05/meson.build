@@ -16,6 +16,7 @@ th05_lib = static_library(
   'score.c',
   'bullet_pool.c',
   'laser_pool.c',
+  'curve_bullets.c',
   'spark_pool.c',
   'effect_pool.c',
   'point_number_pool.c',
