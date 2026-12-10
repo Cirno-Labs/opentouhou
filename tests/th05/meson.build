@@ -8,6 +8,7 @@ th05_tests = [
   {'name': 'font_assets'},
   {'name': 'images', 'env': {'TEST_DIR': tests_tmp / 'th05' / 'images'}},
   {'name': 'input'},
+  {'name': 'scripts'},
   {'name': 'session'},
   {'name': 'settings', 'env': {'TEST_DIR': tests_tmp / 'th05' / 'settings'}},
 ]
