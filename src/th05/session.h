@@ -92,3 +92,7 @@ void Session_Init(void);
 
 // Raises PROGRAM_EVENT_START with the session.
 void Session_Announce(void);
+
+void Session_ApplyOptions(const SETTINGS *settings);
+void Session_AdvanceMenuSeed(void);
+void Session_MarkLogoShown(void);
