@@ -3,6 +3,7 @@
 #include "th05/assets/loaders/data.h"
 #include "th05/audio.h"
 #include "th05/display/video.h"
+#include "th05/high_scores.h"
 #include "th05/input.h"
 #include "th05/scene.h"
 #include "th05/session.h"
@@ -26,6 +27,7 @@ static const char *const m_DataFiles[] = {
 
 static struct {
     bool initialized;
+    bool scores_loaded;
     bool audio_initialized;
     bool video_initialized;
 } m_Program;
@@ -39,6 +41,9 @@ static void M_Shutdown(void)
     }
     if (m_Program.audio_initialized) {
         Audio_ShutdownDriver();
+    }
+    if (m_Program.scores_loaded) {
+        HighScores_Free();
     }
     Input_Clear();
     memset(&m_Program, 0, sizeof(m_Program));
@@ -64,6 +69,8 @@ static RESULT M_Load(void)
         "Invalid TH05 settings");
     MUST(M_ImportSettings());
     MUST(Data_MountArchives(Host_GetFiles()));
+    MUST(HighScores_Load());
+    m_Program.scores_loaded = true;
     MUST(Audio_InitDriver(
         Host_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
     m_Program.audio_initialized = true;
@@ -109,7 +116,11 @@ static bool M_Tick(const void *const input)
     if (!Result_Log(M_AdvanceAudio(sample), LOG_LEVEL_ERROR)) {
         return false;
     }
-    return Scene_Update();
+    const bool running = Scene_Update();
+    if (!Result_Log(HighScores_FlushSaves(), LOG_LEVEL_ERROR)) {
+        return false;
+    }
+    return running;
 }
 
 const GAME_DESC g_GameDesc = {
