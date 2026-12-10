@@ -3,6 +3,7 @@
 
 #include "core/base/arena.h"
 #include "core/base/cp932.h"
+#include "core/base/utils.h"
 
 static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
 {
@@ -351,5 +352,76 @@ TEST(demo_io_failure_leaves_the_bank_empty)
     CHECK(demo.focus == nullptr);
     Reader_Close(&reader);
     CHECK(closed);
+    Arena_Free(&memory);
+}
+
+TEST(dialogue_commands_sections_and_failures)
+{
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 1024 * 1024);
+    // Reimu's script: side, face, a box with a gaiji, a character, a
+    // nested box begin and a line, its key; an ignored byte; a sprite, a
+    // load, the end of the first call, then music and the second end.
+    uint8_t bytes[64] = {};
+    const uint8_t script[] = {
+        0x00, 0x02, 0x03, 0x0d, 0x0c, 0x09, 0x88, 0x9f, 0x0d, 0x0b, 0xff,
+        0x42, 0x06, 0xc0, 0x00, 0x30, 0x00, 0xb4, 0x03, 's',  't',  '0',
+        '0',  '.',  'b',  'b',  '1',  0x00, 0xff, 0x05, '$',  0x00, 0xff,
+    };
+    M_Word(bytes, 0, 10);
+    M_Word(bytes, 2, (uint16_t)(10 + sizeof(script)));
+    M_Word(bytes, 4, (uint16_t)(10 + sizeof(script)));
+    M_Word(bytes, 6, (uint16_t)(10 + sizeof(script)));
+    M_Word(bytes, 8, (uint16_t)(10 + sizeof(script)));
+    memcpy(bytes + 10, script, sizeof(script));
+    const size_t size = 10 + sizeof(script);
+    SCRIPT_COMMAND *commands = nullptr;
+    int32_t count = 0;
+    CHECK(Result_Ignore(Scripts_LoadDialogue(
+        bytes, size, 0, Arena_Allocator(&memory), &commands, &count)));
+    const DIALOGUE_COMMAND_KIND kinds[] = {
+        DIALOGUE_SIDE_PLAYER,   DIALOGUE_FACE, DIALOGUE_BOX,   DIALOGUE_GAIJI,
+        DIALOGUE_TEXT,          DIALOGUE_LINE, DIALOGUE_KEY,   DIALOGUE_SPRITE,
+        DIALOGUE_LOAD_PATTERNS, DIALOGUE_STOP, DIALOGUE_MUSIC, DIALOGUE_STOP,
+    };
+    CHECK_EQ_INT(count, (int32_t)ARRAY_SIZE(kinds));
+    for (size_t i = 0; i < ARRAY_SIZE(kinds); i++) {
+        CHECK_EQ_INT(commands[i].kind, kinds[i]);
+    }
+    CHECK_EQ_INT(commands[1].value, 3);
+    CHECK_EQ_INT(commands[3].value, 9);
+    CHECK_EQ_INT(commands[4].text[0], 0x88);
+    CHECK_EQ_INT(commands[4].text[1], 0x9f);
+    CHECK_EQ_INT(commands[7].left, 192);
+    CHECK_EQ_INT(commands[7].top, 48);
+    CHECK_EQ_INT(commands[7].value, 180);
+    CHECK_EQ_STR(commands[8].name, "st00.bb1");
+    CHECK_EQ_STR(commands[10].name, "$");
+    // Other characters' scripts are empty here.
+    CHECK(Result_Ignore(Scripts_LoadDialogue(
+        bytes, size, 3, Arena_Allocator(&memory), &commands, &count)));
+    CHECK_EQ_INT(count, 0);
+    // A face command inside a box, an open box at the end, a cut name and
+    // a range past the file fail.
+    uint8_t bad[16] = {};
+    M_Word(bad, 0, 10);
+    M_Word(bad, 2, 13);
+    bad[10] = 0x0d;
+    bad[11] = 0x02;
+    bad[12] = 0x00;
+    CHECK(!Result_Ignore(Scripts_LoadDialogue(
+        bad, sizeof(bad), 0, Arena_Allocator(&memory), &commands, &count)));
+    CHECK(commands == nullptr);
+    M_Word(bad, 2, 11);
+    CHECK(!Result_Ignore(Scripts_LoadDialogue(
+        bad, sizeof(bad), 0, Arena_Allocator(&memory), &commands, &count)));
+    bad[10] = 0x03;
+    bad[11] = 'a';
+    M_Word(bad, 2, 12);
+    CHECK(!Result_Ignore(Scripts_LoadDialogue(
+        bad, sizeof(bad), 0, Arena_Allocator(&memory), &commands, &count)));
+    M_Word(bad, 2, 17);
+    CHECK(!Result_Ignore(Scripts_LoadDialogue(
+        bad, sizeof(bad), 0, Arena_Allocator(&memory), &commands, &count)));
     Arena_Free(&memory);
 }
