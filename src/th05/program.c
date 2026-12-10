@@ -98,30 +98,29 @@ static RESULT M_ImportSettings(void)
     return OK;
 }
 
-// Names the program that runs scene: MAIN for gameplay, MAINE for the
-// scenes after it and OP otherwise.
+// Names the program that runs scene: OP for the opening, MAIN for gameplay
+// and MAINE for the scenes after it.
 static PROGRAM_KIND M_Kind(const SCENE scene)
 {
     switch (scene) {
+    case SCENE_OPENING:
+        return PROGRAM_OPENING;
     case SCENE_GAMEPLAY:
         return PROGRAM_MAIN;
-    case SCENE_ENDING:
-    case SCENE_NAME_ENTRY:
-        return PROGRAM_ENDING;
     default:
-        return PROGRAM_OPENING;
+        return PROGRAM_ENDING;
     }
 }
 
-// Enters the program that runs the bottom scene, starting its clock
-// whenever a scene begins at the bottom: at startup, as a run starts, as
-// MAINE starts and when it returns to OP.
+// Enters the program that runs the bottom scene, restarting the clock
+// when the program changes.
 static void M_Enter(const SCENE from)
 {
-    if (g_SceneStack->depth == 1) {
+    const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
+    if (from == SCENE_NONE || program != m_Program.program) {
         Wait_BeginProgram();
     }
-    m_Program.program = M_Kind(g_SceneStack->scenes[0]);
+    m_Program.program = program;
 }
 
 static RESULT M_Load(void)
