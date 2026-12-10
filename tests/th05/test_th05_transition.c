@@ -215,18 +215,12 @@ TEST(demo_completion_writes_the_compiled_nine_glyph_marker)
     M_End();
 }
 
-TEST(ordinary_dialogue_waits_a_frame_and_resumes_without_repeating_prefix)
+TEST(ordinary_dialogue_starts_at_once_and_resumes_without_repeating_prefix)
 {
     M_Enter();
     Transition_BeginDeparture(DEPARTURE_ORDINARY);
-    TRANSITION_STEP step = Transition_UpdateDeparture();
-    CHECK_EQ_INT(step.event, TRANSITION_CONTINUE);
-    CHECK(step.set_tone);
-    CHECK_EQ_INT(step.tone, 60);
-    CHECK(!step.add_graze);
-    CHECK(step.reset_homing);
     CHECK_EQ_INT(g_Transition->departure_frame, 1);
-    step = Transition_UpdateDeparture();
+    TRANSITION_STEP step = Transition_UpdateDeparture();
     CHECK_EQ_INT(step.event, TRANSITION_DIALOGUE);
     CHECK(step.set_tone);
     CHECK_EQ_INT(step.tone, 60);
@@ -289,9 +283,6 @@ TEST(final_and_extra_commit_the_score_and_end_before_the_suffix)
     M_Enter();
     Transition_BeginDeparture(DEPARTURE_FINAL);
     TRANSITION_STEP step = Transition_UpdateDeparture();
-    CHECK_EQ_INT(step.event, TRANSITION_CONTINUE);
-    CHECK(!step.add_graze);
-    step = Transition_UpdateDeparture();
     CHECK_EQ_INT(step.event, TRANSITION_ALL_CLEAR);
     CHECK(step.add_graze);
     CHECK(step.reset_homing);
@@ -310,8 +301,6 @@ TEST(final_and_extra_commit_the_score_and_end_before_the_suffix)
     step = Transition_UpdateDeparture();
     CHECK(!step.set_tone);
     Transition_BeginDeparture(DEPARTURE_EXTRA_FINAL);
-    step = Transition_UpdateDeparture();
-    CHECK_EQ_INT(step.event, TRANSITION_CONTINUE);
     step = Transition_UpdateDeparture();
     CHECK_EQ_INT(step.event, TRANSITION_DIALOGUE);
     CHECK(step.add_graze);
