@@ -59,7 +59,8 @@ enum {
 // the opening's wait for two VSyncs, snd_delay_until_measure and both
 // entries of input_sense; MAIN's main, vsync_wait, frame_delay, the wait
 // for a key change, the frame loop's slowdown wait, the wait for 128
-// VSyncs and both entries of input_sense.
+// VSyncs, both entries of input_sense and the pause menu's two loops that
+// wait for keys to be released.
 static const DOSBOX_SITE m_Sites[] = {
     M_SITE(0, DOSBOX_SITE_CALL, 0xaf49, 0),
     M_SITE(0, DOSBOX_SITE_VBLANK_END, 0x2267, 0),
@@ -83,6 +84,8 @@ static const DOSBOX_SITE m_Sites[] = {
     M_SITE(1, DOSBOX_SITE_VSYNC, 0xb4c1, 0),
     M_SITE(1, DOSBOX_SITE_CALL, 0x14fce, 1),
     M_SITE(1, DOSBOX_SITE_CALL, 0x14fd6, 1),
+    M_SITE(1, DOSBOX_SITE_POLL, 0xb64a, 0),
+    M_SITE(1, DOSBOX_SITE_POLL, 0xb71a, 0),
 };
 #undef M_SITE
 
