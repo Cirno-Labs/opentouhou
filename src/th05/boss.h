@@ -211,16 +211,17 @@ typedef enum {
 } BOSS_CUSTOM_KIND;
 
 // Mai's and Yuki's state: their patterns in the pair fight and the
-// survivor's solo pattern, the survivor, the custom bullets that are
-// drawn, and the pair flight's next vertical direction for each, 0 any, 1
-// up and 2 down. The angles and steps belong to the patterns that name
-// them; the lasers are those of Mai's solo laser cycle, which turn by
-// laser_speed sixteenths per frame.
+// survivor's solo pattern, the survivor, whether her dialogue holds the
+// handover frame, the custom bullets that are drawn, and the pair flight's next
+// vertical direction for each, 0 any, 1 up and 2 down. The angles and steps
+// belong to the patterns that name them; the lasers are those of Mai's solo
+// laser cycle, which turn by laser_speed sixteenths per frame.
 typedef struct {
     uint8_t mai_pattern;
     uint8_t yuki_pattern;
     uint8_t solo_pattern;
     BOSS_SURVIVOR survivor;
+    bool talking;
     BOSS_CUSTOM_KIND custom;
     uint8_t mai_direction;
     uint8_t yuki_direction;
@@ -474,8 +475,8 @@ typedef struct {
 // palette change, the defeat, the end of bombing after the kill cels, the
 // player's invincibility frames, zero for none, and the survivor whose
 // dialogue, _DM08.TX2 for Mai and _DM09.TX2 for Yuki, and song title,
-// Judas Kiss for Mai and Crimson Dead!! for Yuki, run before the next
-// frame.
+// Judas Kiss for Mai and Crimson Dead!! for Yuki, interrupt the frame:
+// the next Boss_Update finishes it.
 typedef struct {
     TRANSITION_STEP departure;
     bool palette_changed;

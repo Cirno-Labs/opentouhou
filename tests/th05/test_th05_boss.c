@@ -1219,6 +1219,9 @@ TEST(a_curve_bullet_flying_at_the_takeover_reads_as_a_free_snowball)
     m_Damage = 255;
     M_Run(18 + 32 + 64 + 1);
     m_Damage = 0;
+    BOSS_UPDATE out = {};
+    CHECK(IS_OK(
+        Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
     CHECK_EQ_INT(Boss_GetPhase(), 0);
     M_Run(8);
     CHECK_EQ_INT(head->state, 0);
@@ -1255,6 +1258,9 @@ TEST(mai_falls_first_and_yuki_survives_after_her_explosions)
     CHECK_EQ_INT(out.survivor, BOSS_SURVIVOR_YUKI);
     CHECK_EQ_INT(g_Boss->survivor, BOSS_SURVIVOR_YUKI);
     CHECK(out.palette_changed);
+    CHECK(IS_OK(
+        Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(out.survivor, BOSS_SURVIVOR_NONE);
     CHECK_EQ_INT(Boss_GetPhase(), 0);
     M_Run(1);
     CHECK_EQ_INT(g_Boss->survivor, BOSS_SURVIVOR_YUKI);
@@ -1285,10 +1291,37 @@ static BOSS_FIGHT *M_BeginSurvivor(const BOSS_SURVIVOR survivor)
     BOSS_UPDATE out = {};
     CHECK(IS_OK(
         Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
-    m_Input.frame++;
     CHECK_EQ_INT(out.survivor, survivor);
+    CHECK(IS_OK(
+        Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    m_Input.frame++;
     CHECK_EQ_INT(Boss_GetPhase(), 0);
     return fight;
+}
+
+TEST(survivor_dialogue_comes_before_the_handover_frame_ends)
+{
+    M_BeginMaiYuki();
+    M_RunMaiYuki(0);
+    BOSS_FIGHT *const fight = M_Fight();
+    fight->partner.hp = fight->partner.end_hp;
+    M_Run(1 + 32 + 64);
+    m_Hp = -1;
+    m_CurveSlots = nullptr;
+    BOSS_UPDATE out = {};
+    CHECK(IS_OK(
+        Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(out.survivor, BOSS_SURVIVOR_MAI);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_DEPART);
+    CHECK_EQ_INT(m_Hp, -1);
+    CHECK(m_CurveSlots == nullptr);
+    CHECK(IS_OK(
+        Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(out.survivor, BOSS_SURVIVOR_NONE);
+    CHECK_EQ_INT(Boss_GetPhase(), 0);
+    CHECK_EQ_INT(m_Hp, 7900 + fight->partner.hp);
+    CHECK(m_CurveSlots == &fight->curve_bullets);
+    Boss_End();
 }
 
 // Runs frames with damage until the phase leaves phase, up to limit, and
