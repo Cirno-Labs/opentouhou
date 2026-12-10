@@ -537,12 +537,12 @@ static RESULT M_Boss(void)
     }
     bool done = false;
     MUST(M_Depart(&update, &done));
-    if (done) {
-        m_Gameplay.phase = GAMEPLAY_ITEMS;
-    }
     if (update.survivor != BOSS_SURVIVOR_NONE) {
+        // The boss runs again after the dialogue to finish the frame.
         m_Gameplay.event = GAMEPLAY_DIALOGUE_SURVIVOR;
         Scene_Notify(SCENE_EVENT_DIALOGUE);
+    } else if (done) {
+        m_Gameplay.phase = GAMEPLAY_ITEMS;
     }
     return OK;
 }

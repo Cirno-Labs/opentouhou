@@ -836,14 +836,15 @@ static void M_ExplodeBig(MY_FRAME *const frame, uint8_t *const slowdown)
 }
 
 // Hands the fight to the survivor on the first frame, Mai taking Yuki's
-// place when Yuki survives.
-static void M_HandOver(BOSS_FIGHT *const fight, BOSS_UPDATE *const out)
+// place when Yuki survives, and stops the frame for her dialogue; reports
+// whether it did.
+static bool M_HandOver(BOSS_FIGHT *const fight, BOSS_UPDATE *const out)
 {
     BOSS_STATE *const state = &fight->state;
     Palette_SetToneQuiet(60);
     out->palette_changed = true;
     if (state->phase_frame != 1) {
-        return;
+        return false;
     }
     if (fight->partner.phase_state == 0) {
         fight->mai_yuki.survivor = BOSS_SURVIVOR_YUKI;
@@ -852,9 +853,18 @@ static void M_HandOver(BOSS_FIGHT *const fight, BOSS_UPDATE *const out)
         fight->mai_yuki.survivor = BOSS_SURVIVOR_MAI;
     }
     out->survivor = fight->mai_yuki.survivor;
-    state->phase = MY_PHASE_SETUP;
-    state->phase_frame = 0;
-    state->hp = MY_SURVIVOR_HP;
+    fight->mai_yuki.talking = true;
+    return true;
+}
+
+// Ends a pair frame with the curve bullets and the pair's HP bar.
+static void M_EndPairFrame(MY_FRAME *const frame)
+{
+    BOSS_FIGHT *const fight = frame->fight;
+    CurveBullets_Update(
+        &fight->curve_bullets, frame->input->player, frame->input->frame,
+        frame->player_hit);
+    Hud_UpdateHp(Math16_Wrap(fight->state.hp + fight->partner.hp), 9000);
 }
 
 static void M_UpdatePair(
@@ -908,13 +918,24 @@ static void M_UpdatePair(
         M_ExplodeBig(frame, slowdown);
         break;
     default:
-        M_HandOver(fight, out);
+        if (M_HandOver(fight, out)) {
+            return;
+        }
         break;
     }
-    CurveBullets_Update(
-        &fight->curve_bullets, frame->input->player, frame->input->frame,
-        frame->player_hit);
-    Hud_UpdateHp(Math16_Wrap(state->hp + yuki->hp), 9000);
+    M_EndPairFrame(frame);
+}
+
+// Finishes the handover frame after the survivor's dialogue: her phases
+// start over with her own HP.
+static void M_EndHandOver(MY_FRAME *const frame)
+{
+    BOSS_STATE *const state = &frame->fight->state;
+    frame->fight->mai_yuki.talking = false;
+    state->phase = MY_PHASE_SETUP;
+    state->phase_frame = 0;
+    state->hp = MY_SURVIVOR_HP;
+    M_EndPairFrame(frame);
 }
 
 // The snowballs.
@@ -2058,7 +2079,9 @@ static RESULT M_Update(
         .bullet = g_BulletPool->template,
         .laser = g_LaserPool->template,
     };
-    if (fight->mai_yuki.survivor != BOSS_SURVIVOR_NONE) {
+    if (fight->mai_yuki.talking) {
+        M_EndHandOver(&frame);
+    } else if (fight->mai_yuki.survivor != BOSS_SURVIVOR_NONE) {
         M_UpdateSolo(&frame, homing, slowdown, out);
     } else {
         const BOSS_STATE *const mai = &fight->state;
