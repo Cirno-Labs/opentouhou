@@ -168,6 +168,19 @@ Rules:
   pieces of several units.
 - Move code into `stg/` or `core/` only if the move makes the code
   clearly smaller.
+- A new game copies a sibling game's small modules into its own
+  folder instead of lifting them into `pc98/` or `pc98/zun/`. Code
+  moves to a shared folder only when the move removes real weight.
+- Each module of `src/pc98` and `src/stg` is a static library of its
+  own (`pc98_zun_random_lib`; a module of several files, like `pmd/`,
+  is one library). A module that uses another links that one's
+  library. A game's `meson.build` links each shared library it uses,
+  one per line; no umbrella library or dependency hands a game modules
+  it does not name. `tools/lint/check_shared_modules` enforces this,
+  and its `--table` prints which game uses which module.
+- Shared code never branches on the game that calls it. The game
+  passes the difference in as a value, table or callback named for
+  what it is (`PF_KEY_12`, not `PF_TH03`).
 - Two modules never include each other, and a lower module never
   includes the one that drives it: a boss does not include the program,
   and gameplay does not include a scene. The one exception is a
@@ -188,6 +201,16 @@ Rules:
   field and the return value are also called `result`.
 - Names inside a game do not repeat the game: `g_Settings`, not
   `g_Th02Settings`.
+- A shared module is named after its format or behaviour (`bfnt`,
+  `cdg`, `pi`, `pbg3`, `anm`). When two implementations of one job are
+  each shared by different games, each carries its trait in its file
+  name and its prefix (`sprite_sheet_mono.c` with `SpriteSheetMono_`,
+  `sprite_sheet_planar.c` with `SpriteSheetPlanar_`), never a game
+  number: tests and tools link several of them into one binary. A thtk
+  format version (`anm_v2`) names one only when the behaviour matches
+  too, not just the container. A first-game tag (`wait_th04`,
+  `WaitTh04_`) only when no honest trait name exists. Names, folders
+  and comments never list sets of games.
 - Lifecycle functions come in pairs, and each type ends with the one
   verb its kind takes: `Begin` and `End` for a scene or a run; `Init`
   and `Shutdown` for a system; `Load` (or `Create`, when built empty)
