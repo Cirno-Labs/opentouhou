@@ -7,6 +7,7 @@ th05_lib = static_library(
   'assets/loaders/data.c',
   'assets/loaders/font_assets.c',
   'assets/loaders/pictures.c',
+  'assets/loaders/scripts.c',
   'assets/loaders/sprite_assets.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
