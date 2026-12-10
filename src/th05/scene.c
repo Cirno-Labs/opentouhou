@@ -58,6 +58,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
         { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_OPENING },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_OPENING },
         { .on = SCENE_EVENT_RUN_OVER, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT }),
     [SCENE_PAUSE] =

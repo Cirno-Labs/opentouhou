@@ -33,8 +33,8 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SELECT,
     SCENE_EVENT_OPEN_HIGH_SCORES,
     SCENE_EVENT_OPEN_MUSIC_ROOM,
-    SCENE_EVENT_DONE, // the scene is finished
-    SCENE_EVENT_START, // a run; the session says which
+    SCENE_EVENT_DONE, // the scene is finished; a demo ends
+    SCENE_EVENT_START, // a run or a demo; the session says which
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_OUT_OF_LIVES, // the player lost the last life
     SCENE_EVENT_ABORT_GAME, // the run quits to OP

@@ -40,6 +40,10 @@ void Audio_ForceEffect(const AUDIO_EFFECT id)
 {
 }
 
+void Audio_FadeSong(const int8_t speed)
+{
+}
+
 void Audio_StopSong(void)
 {
     CHECK_EQ_INT(m_Edge, 0);
