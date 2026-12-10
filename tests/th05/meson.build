@@ -3,9 +3,11 @@
 # its suite env and whether it links th05_main_lib ('main: true': the
 # program and the scene driver).
 th05_tests = [
-  {'name': 'program', 'sources': test_host_fake, 'main': true, 'fakes': ['data']},
+  {'name': 'program', 'sources': ['sound.c'] + test_host_fake, 'main': true, 'fakes': ['data', 'audio_output']},
+  {'name': 'audio', 'sources': ['sound.c'], 'fakes': ['audio_output']},
   {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th05' / 'archives'}},
   {'name': 'background'},
+  {'name': 'beeper'},
   {'name': 'draw'},
   {'name': 'font_assets'},
   {'name': 'images'},

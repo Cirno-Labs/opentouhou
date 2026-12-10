@@ -1,6 +1,7 @@
 #include "th05/program.h"
 
 #include "th05/assets/loaders/data.h"
+#include "th05/audio.h"
 #include "th05/display/video.h"
 #include "th05/input.h"
 #include "th05/scene.h"
@@ -9,6 +10,7 @@
 #include "th05/version.h"
 #include "th05/wait.h"
 
+#include "core/audio/device.h"
 #include "core/base/assert.h"
 #include "core/host.h"
 #include "pc98/zun/palette.h"
@@ -24,6 +26,7 @@ static const char *const m_DataFiles[] = {
 
 static struct {
     bool initialized;
+    bool audio_initialized;
     bool video_initialized;
 } m_Program;
 
@@ -33,6 +36,9 @@ static void M_Shutdown(void)
     Wait_EndProgram();
     if (m_Program.video_initialized) {
         Video_Shutdown();
+    }
+    if (m_Program.audio_initialized) {
+        Audio_ShutdownDriver();
     }
     Input_Clear();
     memset(&m_Program, 0, sizeof(m_Program));
@@ -58,6 +64,9 @@ static RESULT M_Load(void)
         "Invalid TH05 settings");
     MUST(M_ImportSettings());
     MUST(Data_MountArchives(Host_GetFiles()));
+    MUST(Audio_InitDriver(
+        Host_GetFiles(), PMD_BOARD_86, false, Audio_IsInitialized()));
+    m_Program.audio_initialized = true;
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Palette_Bind(Video_SetDac);
@@ -81,10 +90,25 @@ static RESULT M_Init(void)
     return result;
 }
 
+// Services the sound driver up to the sample's frame time.
+static RESULT M_AdvanceAudio(const INPUT_SAMPLE *const sample)
+{
+    FAIL_IF(
+        sample->frame_microseconds < sample->origin_microseconds,
+        "TH05 audio clock precedes its origin");
+    const uint64_t elapsed =
+        sample->frame_microseconds - sample->origin_microseconds;
+    return Audio_Advance(elapsed * 1000);
+}
+
 static bool M_Tick(const void *const input)
 {
     ASSERT(m_Program.initialized);
-    Input_Store(input);
+    const INPUT_SAMPLE *const sample = input;
+    Input_Store(sample);
+    if (!Result_Log(M_AdvanceAudio(sample), LOG_LEVEL_ERROR)) {
+        return false;
+    }
     return Scene_Update();
 }
 
