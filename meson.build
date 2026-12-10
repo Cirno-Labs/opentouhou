@@ -240,7 +240,7 @@ if build_games
         th01_program_lib, th01_harness_lib, th01_lib, core_hash_lib, harness_native_lib,
         harness_lib, builtin_libs['th01'],
       ],
-      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
@@ -251,7 +251,7 @@ if build_games
         th02_main_lib, th02_harness_lib, th02_lib, harness_native_lib, harness_lib,
         builtin_libs['th02'],
       ],
-      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
@@ -259,14 +259,14 @@ if build_games
       'replay/th03/native_port.c',
       implicit_include_directories: false,
       link_with: [th03_main_lib, th03_harness_lib, th03_lib, harness_native_lib, harness_lib, builtin_libs['th03']],
-      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
       'th04native', 'replay/th04/native_port.c',
       implicit_include_directories: false,
       link_with: [th04_main_lib, th04_harness_lib, th04_lib, harness_native_lib, harness_lib, builtin_libs['th04']],
-      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
@@ -351,10 +351,10 @@ if build_games
         'replay/th02/dosbox_port.c',
         name_prefix: '',
         implicit_include_directories: false,
-        link_with: [th02_harness_lib, harness_dosbox_lib, harness_lib],
+        link_with: [th02_harness_lib, pc98_vsync_lib, harness_dosbox_lib, harness_lib],
         link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
         link_depends: dosbox_export,
-        dependencies: dosbox_deps + [pc98_dep],
+        dependencies: dosbox_deps + [core_dep],
       )
       th03_launcher_object = custom_target(
         'th03_launcher_object', input: 'replay/th03/launch.S', output: 'th03-launch.o',
@@ -390,10 +390,10 @@ if build_games
         'th03dosbox', 'replay/th03/dosbox_port.c', th03_launcher_source,
         name_prefix: '',
         implicit_include_directories: false,
-        link_with: [th03_harness_lib, harness_dosbox_lib, harness_lib],
+        link_with: [th03_harness_lib, pc98_vsync_lib, harness_dosbox_lib, harness_lib],
         link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
         link_depends: dosbox_export,
-        dependencies: dosbox_deps + [pc98_dep],
+        dependencies: dosbox_deps + [core_dep],
       )
       th04_dosbox_font = custom_target(
         'th04_dosbox_font',
@@ -417,10 +417,10 @@ if build_games
         'th04dosbox', 'replay/th04/dosbox_port.c',
         name_prefix: '',
         implicit_include_directories: false,
-        link_with: [th04_harness_lib, harness_dosbox_lib, harness_lib],
+        link_with: [th04_harness_lib, pc98_vsync_lib, harness_dosbox_lib, harness_lib],
         link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
         link_depends: dosbox_export,
-        dependencies: dosbox_deps + [pc98_dep],
+        dependencies: dosbox_deps + [core_dep],
       )
       executable(
         'th01dosbox',
@@ -435,10 +435,9 @@ if build_games
         'replay/th01/dosbox_port.c',
         'replay/th01/dosbox_state.c',
         'replay/th01/harness.c',
-        'src/pc98/vsync.c',
         name_prefix: '',
         implicit_include_directories: false,
-        link_with: [harness_dosbox_lib, harness_lib],
+        link_with: [pc98_vsync_lib, harness_dosbox_lib, harness_lib],
         link_args: ['-Wl,--version-script=' + dosbox_export[0].full_path()],
         link_depends: dosbox_export,
         dependencies: dosbox_deps,
@@ -454,7 +453,7 @@ if build_games
         bot_lib, core_host_fonts_lib, th01_program_lib, th01_harness_lib, th01_lib, core_hash_lib, harness_lib,
         builtin_libs['th01'],
       ],
-      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
@@ -465,7 +464,7 @@ if build_games
         bot_lib, core_host_fonts_lib, th02_main_lib, th02_harness_lib, th02_lib, harness_lib,
         builtin_libs['th02'],
       ],
-      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(
@@ -476,7 +475,7 @@ if build_games
         bot_lib, core_host_fonts_lib, th04_main_lib, th04_harness_lib, th04_lib, harness_lib,
         builtin_libs['th04'],
       ],
-      dependencies: [core_dep, pc98_dep, sdl3] + external_deps,
+      dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
     executable(

@@ -72,7 +72,7 @@ test(
     '../../replay/th03/dosbox_port.c',
     implicit_include_directories: false,
     link_with: [test_lib, th03_lib, th03_harness_lib, harness_lib],
-    dependencies: [pc98_dep, test_deps, sdl3],
+    dependencies: [core_dep, test_deps, sdl3],
   ),
   suite: 'unit',
 )

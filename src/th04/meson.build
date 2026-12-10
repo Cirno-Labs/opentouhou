@@ -89,8 +89,22 @@ th04_lib = static_library(
   'scenes/ending.c',
   'scenes/name_entry_delay.c',
   implicit_include_directories: false,
-  dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_game_lib, core_scene_lib],
+  dependencies: [core_dep],
+  link_with: [
+    pc98_pmd_lib,
+    pc98_present_lib,
+    pc98_scene_strategy_lib,
+    pc98_vsync_lib,
+    pc98_zun_bfnt_lib,
+    pc98_zun_logo2_lib,
+    pc98_zun_math16_lib,
+    pc98_zun_menu_lib,
+    pc98_zun_palette_lib,
+    pc98_zun_pf_lib,
+    pc98_zun_pi_lib,
+    pc98_zun_random_lib,
+    core_scene_lib,
+  ],
 )
 
 th04_version = custom_target(
@@ -106,7 +120,7 @@ th04_main_lib = static_library(
   'scene.c',
   th04_version,
   implicit_include_directories: false,
-  dependencies: [core_dep, pc98_dep],
+  dependencies: [core_dep],
   link_with: [pc98_scene_strategy_lib, core_scene_lib],
 )
 

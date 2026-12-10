@@ -122,7 +122,7 @@ foreach t : th01_tests
   foreach l : t.get('libs', th01_core_libs)
     t_libs += [get_variable(l)]
   endforeach
-  t_deps = [pc98_dep, sdl3]
+  t_deps = [core_dep, sdl3]
   foreach d : t.get('deps', [])
     t_deps += [get_variable(d)]
   endforeach
@@ -154,7 +154,7 @@ test(
     'test_th01_harness.c',
     implicit_include_directories: false,
     link_with: [th01_harness_lib, th01_lib, core_hash_lib, core_config_lib, core_ini_lib, core_vfs_lib, core_image_lib, core_io_lib, core_base_lib],
-    dependencies: [pc98_dep, sdl3],
+    dependencies: [core_dep, sdl3],
   ),
   suite: 'unit',
   env: {'TEST_DIR': tests_tmp / 'th01' / 'harness'},

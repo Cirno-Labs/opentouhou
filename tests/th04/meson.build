@@ -86,7 +86,7 @@ foreach t : th04_tests
       t_sources,
       implicit_include_directories: false,
       link_with: t_libs,
-      dependencies: [pc98_dep, test_deps],
+      dependencies: [core_dep, test_deps],
     ),
     suite: 'unit',
     env: t.get('env', {}),
@@ -98,5 +98,5 @@ executable(
   'test_th04_presenter_gl', 'test_th04_presenter_gl.c',
   implicit_include_directories: false,
   link_with: [test_lib, th04_lib, core_gfx_gl_lib],
-  dependencies: [core_dep, pc98_dep, test_deps, sdl3],
+  dependencies: [core_dep, test_deps, sdl3],
 )

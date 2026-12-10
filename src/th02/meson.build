@@ -49,8 +49,22 @@ th02_lib = static_library(
   'assets/loaders/title.c',
   'display/video.c',
   implicit_include_directories: false,
-  dependencies: [core_dep, pc98_dep],
-  link_with: [pc98_game_lib],
+  dependencies: [core_dep],
+  link_with: [
+    pc98_pmd_lib,
+    pc98_present_lib,
+    pc98_scene_strategy_lib,
+    pc98_vsync_lib,
+    pc98_zun_bfnt_lib,
+    pc98_zun_logo1_lib,
+    pc98_zun_math16_lib,
+    pc98_zun_menu_lib,
+    pc98_zun_palette_lib,
+    pc98_zun_pf_lib,
+    pc98_zun_pi_lib,
+    pc98_zun_random_lib,
+    pc98_zun_sprite_sheet_lib,
+  ],
 )
 
 th02_version = custom_target(
@@ -79,7 +93,7 @@ th02_main_lib = static_library(
   'scenes/title.c',
   th02_version,
   implicit_include_directories: false,
-  dependencies: [core_dep, pc98_dep],
+  dependencies: [core_dep],
   link_with: [pc98_scene_strategy_lib, core_scene_lib],
 )
 

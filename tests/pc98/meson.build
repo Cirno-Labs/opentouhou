@@ -1,34 +1,36 @@
-foreach part : [
-  'mdrv_data',
-  'mdrv',
-  'pmd',
-  'pmd_commands',
-  'opna',
-  'vsync',
-  'math16',
-  'bfnt',
-  'pf',
-  'pi',
-  'sprite_sheet',
-  'pmd_data',
-  'pmd_effect',
-  'pmd_effect_stream',
-  'pmd_fm',
-  'pmd_lfo',
-  'pmd_part',
-  'pmd_pitch',
-  'pmd_ssg',
-  'pmd_ssg_effect',
-  'pmd_sequence',
-]
+# Each test links the library of the module it checks.
+pc98_tests = {
+  'mdrv_data': pc98_mdrv_lib,
+  'mdrv': pc98_mdrv_lib,
+  'pmd': pc98_pmd_lib,
+  'pmd_commands': pc98_pmd_lib,
+  'opna': pc98_opna_lib,
+  'vsync': pc98_vsync_lib,
+  'math16': pc98_zun_math16_lib,
+  'bfnt': pc98_zun_bfnt_lib,
+  'pf': pc98_zun_pf_lib,
+  'pi': pc98_zun_pi_lib,
+  'sprite_sheet': pc98_zun_sprite_sheet_lib,
+  'pmd_data': pc98_pmd_lib,
+  'pmd_effect': pc98_pmd_lib,
+  'pmd_effect_stream': pc98_pmd_lib,
+  'pmd_fm': pc98_pmd_lib,
+  'pmd_lfo': pc98_pmd_lib,
+  'pmd_part': pc98_pmd_lib,
+  'pmd_pitch': pc98_pmd_lib,
+  'pmd_ssg': pc98_pmd_lib,
+  'pmd_ssg_effect': pc98_pmd_lib,
+  'pmd_sequence': pc98_pmd_lib,
+}
+foreach part, part_lib : pc98_tests
   test(
     'pc98/' + part,
     executable(
       'test_pc98_' + part,
       'test_pc98_' + part + '.c',
       implicit_include_directories: false,
-      link_with: test_lib,
-      dependencies: [pc98_dep, test_deps]
+      link_with: [test_lib, part_lib],
+      dependencies: [core_dep, test_deps]
         + (part in ['mdrv_data', 'sprite_sheet', 'pmd_data'] ? [sdl3] : []),
     ),
     suite: 'unit',
@@ -45,20 +47,28 @@ test(
       'test_pc98_mdrv_malformed',
       'test_pc98_mdrv_malformed.c',
       implicit_include_directories: false,
-      dependencies: [pc98_dep, sdl3],
+      link_with: pc98_mdrv_lib,
+      dependencies: [core_dep, sdl3],
     ),
   ],
   suite: 'unit',
 )
-foreach part : ['logo1', 'logo2', 'menu', 'palette', 'random']
+pc98_game_tests = {
+  'logo1': [pc98_zun_logo1_lib],
+  'logo2': [pc98_zun_logo2_lib, pc98_zun_random_lib],
+  'menu': [pc98_zun_menu_lib],
+  'palette': [pc98_zun_palette_lib],
+  'random': [pc98_zun_random_lib],
+}
+foreach part, part_libs : pc98_game_tests
   test(
     'pc98/' + part,
     executable(
       'test_pc98_' + part,
       'test_pc98_' + part + '.c',
       implicit_include_directories: false,
-      link_with: [test_lib, pc98_game_lib],
-      dependencies: [pc98_dep, test_deps],
+      link_with: [test_lib] + part_libs,
+      dependencies: [core_dep, test_deps],
     ),
     suite: 'unit',
   )
@@ -70,8 +80,8 @@ test(
     'test_pc98_present.c',
     '../gfx_recorder.c',
     implicit_include_directories: false,
-    link_with: test_lib,
-    dependencies: [pc98_dep, test_deps, sdl3],
+    link_with: [test_lib, pc98_present_lib],
+    dependencies: [core_dep, test_deps, sdl3],
   ),
   suite: 'unit',
 )
@@ -82,7 +92,7 @@ test(
     'test_pc98_scene_strategy.c',
     implicit_include_directories: false,
     link_with: [test_lib, pc98_scene_strategy_lib],
-    dependencies: [pc98_dep, test_deps],
+    dependencies: [core_dep, test_deps],
   ),
   suite: 'unit',
 )
