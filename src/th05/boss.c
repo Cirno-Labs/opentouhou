@@ -73,6 +73,7 @@ static const BOSS_OPPONENT *const m_Opponents[] = {
     &g_BossSara,
     &g_BossLouise,
     &g_BossAlice,
+    &g_BossMaiYuki,
 };
 
 // The random flight keeps the boss in X 32..352 and Y 24..128.
@@ -86,15 +87,19 @@ static const ITEM_KIND m_Drops[2][5] = {
     { ITEM_POINT, ITEM_POINT, ITEM_POINT, ITEM_POINT, ITEM_POINT },
 };
 
+// The dialogue's BB1.. banks per stage. It clears global patterns 180..319
+// first, so Stage 4's BB3 starts at 212.
+static const uint8_t m_SpriteBanks[STAGE_EXTRA + 1] = { 1, 1, 3, 3, 2, 4, 2 };
+
 static RESULT M_LoadFile(
     VFS *const files, const char *const path, const ALLOCATOR *const allocator,
-    const char kind, void *const out)
+    const char kind, const uint16_t tiny_count, void *const out)
 {
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
     RESULT result = OK;
     if (kind == 'p') {
-        result = Bfnt_LoadPatterns(&reader, allocator, 0, 0, out);
+        result = Bfnt_LoadPatterns(&reader, allocator, 0, tiny_count, out);
     } else if (kind == 'c') {
         result = SpriteAssets_LoadCdg(&reader, allocator, out);
     } else {
@@ -282,22 +287,29 @@ RESULT Boss_Load(
     char path[24] = {};
     if (stage != STAGE_SIX) {
         snprintf(path, sizeof(path), "main/ST0%d.BMT", (int)stage);
-        MUST(M_LoadFile(files, path, allocator, 'p', &out->intro));
+        MUST(M_LoadFile(files, path, allocator, 'p', 0, &out->intro));
+    }
+    for (uint8_t bank = 0; bank < m_SpriteBanks[stage]; bank++) {
+        snprintf(path, sizeof(path), "main/ST0%d.BB%u", (int)stage, bank + 1u);
+        const uint16_t tiny = stage == STAGE_FOUR && bank == 2 ? 16 : 0;
+        BFNT_PATTERN_BANK *const sprites = &out->sprites[bank];
+        MUST(M_LoadFile(files, path, allocator, 'p', tiny, sprites));
+        out->sprite_banks++;
     }
     if (stage != STAGE_EXTRA) {
         snprintf(path, sizeof(path), "main/ST0%dBK.CDG", (int)stage);
-        MUST(M_LoadFile(files, path, allocator, 'c', &out->backdrop));
+        MUST(M_LoadFile(files, path, allocator, 'c', 0, &out->backdrop));
         MUST(M_CheckBackdrop(&out->backdrop));
     }
     if (stage == STAGE_SIX) {
         MUST(M_LoadFile(
-            files, "main/ST05BK2.CDG", allocator, 'c',
+            files, "main/ST05BK2.CDG", allocator, 'c', 0,
             &out->alternate_backdrop));
         MUST(M_CheckBackdrop(&out->alternate_backdrop));
     }
     const int masks = stage == STAGE_EXTRA ? STAGE_FOUR : (int)stage;
     snprintf(path, sizeof(path), "main/ST0%d.BB", masks);
-    MUST(M_LoadFile(files, path, allocator, 'm', &out->masks));
+    MUST(M_LoadFile(files, path, allocator, 'm', 0, &out->masks));
     out->stage = stage;
     return OK;
 }
@@ -336,7 +348,7 @@ void Boss_Reset(void)
 void Boss_StartStage(const BOSS_ASSETS *const assets, const uint8_t rank)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed && !m_Boss.active);
-    ASSERT(assets->stage <= STAGE_THREE);
+    ASSERT(assets->stage <= STAGE_FOUR);
     ASSERT(rank <= 3);
     m_Boss.assets = assets;
     m_Boss.opponent = m_Opponents[assets->stage];
@@ -421,6 +433,17 @@ RESULT Boss_DrawForeground(
     }
     const RESULT result = m_Boss.opponent->draw_foreground(
         &m_Boss.fight, patterns, frame, palette_changed);
+    m_Boss.failed = !IS_OK(result);
+    return result;
+}
+
+RESULT Boss_DrawCustomBullets(const BFNT_PATTERN_IMAGE patterns[256])
+{
+    ASSERT(m_Boss.begun && !m_Boss.failed);
+    if (!m_Boss.active || m_Boss.opponent->draw_custom == nullptr) {
+        return OK;
+    }
+    const RESULT result = m_Boss.opponent->draw_custom(&m_Boss.fight, patterns);
     m_Boss.failed = !IS_OK(result);
     return result;
 }

@@ -150,6 +150,86 @@ typedef struct {
     uint8_t charge_angle;
 } BOSS_ALICE;
 
+// One of Mai's or Yuki's snowballs: flag 0 is free, 1 flying and 2
+// decaying. The sprite is the first of four animation cels; snowballs from
+// global pattern 212 take damage, the others only sound.
+typedef struct {
+    uint8_t flag;
+    uint8_t angle;
+    MATH16_VECTOR current;
+    MATH16_VECTOR previous;
+    MATH16_VECTOR velocity;
+    uint16_t age;
+    bool revenge;
+    int16_t sprite;
+    int16_t hp;
+    bool damaged;
+    uint8_t speed;
+} BOSS_BALL;
+
+// What the next snowball starts with. Its angle and origin share their
+// storage with the curve bullet template's.
+typedef struct {
+    uint8_t angle;
+    MATH16_VECTOR origin;
+    bool revenge;
+    int16_t sprite;
+    int16_t hp;
+    uint8_t speed;
+} BOSS_BALL_TEMPLATE;
+
+// The boss's custom slots that snowballs use: slot 0 holds the template,
+// slots 1..63 the balls.
+typedef struct {
+    BOSS_BALL_TEMPLATE template;
+    BOSS_BALL balls[63];
+} BOSS_BALL_SLOTS;
+
+// The survivor of Stage 4's pair, whose dialogue and song title gameplay
+// runs in the middle of the fight.
+typedef enum {
+    BOSS_SURVIVOR_NONE,
+    BOSS_SURVIVOR_MAI,
+    BOSS_SURVIVOR_YUKI,
+} BOSS_SURVIVOR;
+
+// What the boss draws after the player: nothing, curve bullets or
+// snowballs.
+typedef enum {
+    BOSS_CUSTOM_NONE,
+    BOSS_CUSTOM_CURVE_BULLETS,
+    BOSS_CUSTOM_BALLS,
+} BOSS_CUSTOM_KIND;
+
+// Mai's and Yuki's state: their patterns in the pair fight and the
+// survivor's solo pattern, the survivor, the custom bullets that are
+// drawn, and the pair flight's next vertical direction for each, 0 any, 1
+// up and 2 down. The angles and steps belong to the patterns that name
+// them; the lasers are those of Mai's solo laser cycle, which turn by
+// laser_speed sixteenths per frame.
+typedef struct {
+    uint8_t mai_pattern;
+    uint8_t yuki_pattern;
+    uint8_t solo_pattern;
+    BOSS_SURVIVOR survivor;
+    BOSS_CUSTOM_KIND custom;
+    uint8_t mai_direction;
+    uint8_t yuki_direction;
+    uint8_t mai_angle;
+    int8_t mai_step;
+    uint8_t yuki_angle;
+    int8_t yuki_step;
+    uint8_t snow_angle;
+    int8_t snow_step;
+    uint8_t bounce_angle;
+    uint8_t laser_patterns;
+    uint8_t laser_pattern;
+    int8_t laser_direction;
+    uint8_t laser_count;
+    int16_t laser_speed;
+    int16_t laser_fraction;
+} BOSS_MAI_YUKI;
+
 // One fight's state. The sprites are those that random flights show
 // going left, going right and standing.
 typedef struct {
@@ -161,6 +241,7 @@ typedef struct {
     union {
         BOSS_CUSTOM customs[64];
         CURVE_BULLET_SLOTS curve_bullets;
+        BOSS_BALL_SLOTS balls;
     };
     uint8_t sprite_left;
     uint8_t sprite_right;
@@ -168,13 +249,18 @@ typedef struct {
     BOSS_SARA sara;
     BOSS_LOUISE louise;
     BOSS_ALICE alice;
+    BOSS_MAI_YUKI mai_yuki;
     uint8_t bomb_invincibility;
 } BOSS_FIGHT;
 
-// One stage's boss files: the BMT sprites, the backdrop CDG, Stage 6's
-// second backdrop and the entrance masks.
+// One stage's boss files: the BMT sprites that follow the stage's own at
+// global pattern 180, the BB1.. sprites that the dialogue loads at 180 once
+// it clears the stage's, the backdrop CDG, Stage 6's second backdrop and the
+// entrance masks.
 typedef struct {
     BFNT_PATTERN_BANK intro;
+    BFNT_PATTERN_BANK sprites[4];
+    uint8_t sprite_banks;
     SPRITE_BANK backdrop;
     SPRITE_BANK alternate_backdrop;
     TRANSITION_MASKS masks;
@@ -193,14 +279,18 @@ typedef struct {
 } BOSS_INPUT;
 
 // What a boss frame asks of gameplay: the departure's operations, a
-// palette change, the defeat, the end of bombing after the kill cels and
-// the player's invincibility frames, zero for none.
+// palette change, the defeat, the end of bombing after the kill cels, the
+// player's invincibility frames, zero for none, and the survivor whose
+// dialogue, _DM08.TX2 for Mai and _DM09.TX2 for Yuki, and song title,
+// Judas Kiss for Mai and Crimson Dead!! for Yuki, run before the next
+// frame.
 typedef struct {
     TRANSITION_STEP departure;
     bool palette_changed;
     bool defeated;
     bool disable_bombs;
     uint8_t invincibility;
+    BOSS_SURVIVOR survivor;
 } BOSS_UPDATE;
 
 // The runner's state that gameplay reads.
@@ -208,8 +298,8 @@ typedef struct {
     BOSS_BACKGROUND bombing_background;
 } BOSS;
 
-// One fight: its stage start, its frame, its background and foreground
-// and the fill around its backdrop.
+// One fight: its stage start, its frame, its background and foreground,
+// the fill around its backdrop and its custom bullets, or nullptr for none.
 typedef struct {
     void (*start_stage)(BOSS_FIGHT *fight, uint8_t rank);
     RESULT (*update)(
@@ -220,6 +310,8 @@ typedef struct {
         BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256],
         uint16_t frame, bool *palette_changed);
     void (*fill_backdrop)(uint8_t color);
+    RESULT (*draw_custom)(
+        BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256]);
 } BOSS_OPPONENT;
 
 // Sara, the Stage 1 boss.
@@ -231,13 +323,18 @@ extern const BOSS_OPPONENT g_BossLouise;
 // Alice, the Stage 3 boss.
 extern const BOSS_OPPONENT g_BossAlice;
 
+// Mai and Yuki, the Stage 4 pair; Yuki is the partner.
+extern const BOSS_OPPONENT g_BossMaiYuki;
+
 // The runner's state, valid between Begin and End.
 extern const BOSS *const g_Boss;
 
 // Loads a stage's boss files: STnn.BMT, STnnBK.CDG and STnn.BB for
 // Stages 1..5, both backdrops and the masks for Stage 6, and for Extra
-// ST06.BMT with Stage 4's masks, as the original does. The allocator
-// keeps all storage, including partial loads.
+// ST06.BMT with Stage 4's masks, as the original does. Also loads the
+// dialogue's STnn.BB1.. in its order, with the tiny packets that the fights
+// convert at their start: Stage 4's snowballs in BB3, global patterns
+// 212..227. The allocator keeps all storage, including partial loads.
 RESULT Boss_Load(
     VFS *files, STAGE stage, const ALLOCATOR *allocator, BOSS_ASSETS *out);
 
@@ -251,7 +348,7 @@ void Boss_End(void);
 void Boss_Reset(void);
 
 // Picks the stage's fight after Reset and starts it at rank 0..3, or 4 for
-// Extra, borrowing assets until replacement or End. Only Stages 1 to 3
+// Extra, borrowing assets until replacement or End. Only Stages 1 to 4
 // have their fights so far.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank);
 
@@ -283,6 +380,10 @@ RESULT Boss_DrawBackground(
 RESULT Boss_DrawForeground(
     const BFNT_PATTERN_IMAGE patterns[256], uint16_t frame,
     bool *palette_changed);
+
+// Draws the fight's custom bullets after the player and before the
+// lasers.
+RESULT Boss_DrawCustomBullets(const BFNT_PATTERN_IMAGE patterns[256]);
 
 // Hits the boss with the shots and the bomb, playing effect 4 on damage,
 // and the player if it touches the boss. Reports the HP at or below the

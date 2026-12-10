@@ -35,6 +35,7 @@ th05_lib = static_library(
   'player.c',
   'boss.c',
   'boss/alice.c',
+  'boss/mai_yuki.c',
   'boss/louise.c',
   'boss/sara.c',
   'midboss.c',

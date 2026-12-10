@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "th05/audio.h"
 #include "th05/background.h"
+#include "th05/bomb.h"
 #include "th05/boss.h"
 #include "th05/bullet_pool.h"
 #include "th05/display/draw.h"
@@ -8,6 +9,7 @@
 #include "th05/hud.h"
 #include "th05/item_pool.h"
 #include "th05/laser_pool.h"
+#include "th05/performance.h"
 #include "th05/point_number_pool.h"
 #include "th05/score.h"
 
@@ -17,7 +19,8 @@
 
 // Expected values come from the reconstruction's sara.cpp, generic.cpp,
 // movement.cpp and explosion_spawn.cpp, and for Alice from her update,
-// beam, puppet and pattern sources.
+// beam, puppet and pattern sources, and for Mai and Yuki from
+// mai_yuki/update.cpp and its pattern sources.
 
 static BULLET_POOL m_Bullets;
 
@@ -68,6 +71,8 @@ static MATH16_VECTOR m_PuppetCenters[2];
 static unsigned m_Reflects;
 static MATH16_VECTOR m_ReflectCenter;
 static MATH16_VECTOR m_ReflectRadius;
+static MATH16_VECTOR m_StrayNode;
+static unsigned m_Curves;
 
 void Audio_PlayEffect(const AUDIO_EFFECT id)
 {
@@ -290,6 +295,46 @@ void LaserPool_SetAngle(const uint8_t slot, const uint8_t angle)
     m_Lasers.slots[slot].angle = angle;
 }
 
+void LaserPool_AddFixed(const uint8_t slot)
+{
+    LaserPool_AddManual(slot);
+}
+
+void LaserPool_SetOrigin(const uint8_t slot, MATH16_VECTOR origin)
+{
+    m_Lasers.slots[slot].origin = origin;
+}
+
+void LaserPool_Rewind(const uint8_t slot)
+{
+    m_Lasers.slots[slot].state = LASER_SHRINK_AND_WAIT;
+}
+
+void Bomb_SetStrayNode(MATH16_VECTOR value)
+{
+    m_StrayNode = value;
+}
+
+uint8_t Performance_TuneSpeed(const uint8_t speed)
+{
+    return speed;
+}
+
+void CurveBullets_Add(CURVE_BULLET_SLOTS *slots)
+{
+    m_Curves++;
+}
+
+void CurveBullets_Update(
+    CURVE_BULLET_SLOTS *slots, MATH16_VECTOR player, uint16_t frame,
+    bool *player_hit)
+{
+}
+
+void CurveBullets_Draw(const CURVE_BULLET_SLOTS *slots)
+{
+}
+
 void Transition_BeginDeparture(DEPARTURE_ROUTE route)
 {
 }
@@ -322,7 +367,7 @@ static void M_BeginStage(const STAGE stage, const uint8_t rank)
     m_MaskColor = m_RowsColor = m_RowsTop = -1;
     m_RowsCount = 0;
     m_PuppetDamage = 0;
-    m_PuppetHits = m_Reflects = 0;
+    m_PuppetHits = m_Reflects = m_Curves = 0;
     m_Zap = 0;
     m_Score = 0;
     Random_Init(RANDOM_RING_END_CURSOR);
@@ -908,5 +953,145 @@ TEST(alice_falls_through_four_waves_three_beams_and_the_final_spread)
     }
     CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_BIG);
     CHECK_EQ_INT(m_Score, 4 * 7000 + 3 * 5000 + 10000);
+    Boss_End();
+}
+
+static void M_BeginMaiYuki(void)
+{
+    M_BeginStage(STAGE_FOUR, 1);
+}
+
+// Runs the pair through their HP fill and entrance, and frames more.
+static void M_RunMaiYuki(const unsigned frames)
+{
+    M_Run(128 + 64 + frames);
+}
+
+TEST(mai_yuki_fill_4500_each_then_enter_after_128_and_64_frames)
+{
+    M_BeginMaiYuki();
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, 9000);
+    CHECK_EQ_INT(m_Bullets.gather_template.radius, 64 * 16);
+    M_Run(127);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_BOMB], 1);
+    CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_MAI_YUKI);
+    M_Run(64);
+    CHECK_EQ_INT(Boss_GetPhase(), 2);
+    Boss_End();
+}
+
+TEST(mai_yuki_entrance_fills_around_the_256_pixel_backdrop)
+{
+    M_BeginMaiYuki();
+    M_Run(128 + 32);
+    BOSS_TILES tiles = BOSS_TILES_ALL;
+    bool palette = false;
+    CHECK(IS_OK(Boss_DrawBackground(
+        BOSS_BACKGROUND_MAI_YUKI, nullptr, &tiles, &palette)));
+    CHECK_EQ_INT(m_BackdropsDrawn, 1);
+    CHECK_EQ_INT(m_MaskColor, 9);
+    CHECK_EQ_INT(m_RowsColor, 1);
+    CHECK_EQ_INT(m_RowsTop, 328);
+    CHECK_EQ_INT(m_RowsCount, 56);
+    Boss_End();
+}
+
+TEST(mai_yuki_charge_48_frames_then_fire_crosses_and_fans)
+{
+    M_BeginMaiYuki();
+    M_RunMaiYuki(47);
+    CHECK_EQ_INT(m_Fires, 0);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_GATHER], 1);
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, 2);
+    CHECK_EQ_INT(m_Fired[0].pattern, 47);
+    CHECK_EQ_INT(m_Fired[0].group, BULLET_STACK_AIMED);
+    CHECK_EQ_INT(m_Fired[0].stack, 2);
+    CHECK_EQ_INT(m_Fired[0].stack_delta, 6);
+    CHECK_EQ_INT(m_Fired[0].origin.x, 96 * 16);
+    CHECK_EQ_INT(m_Fired[0].origin.y, 64 * 16 - 128);
+    CHECK(m_Fired[0].speed >= 16 && m_Fired[0].speed < 48);
+    CHECK(!m_FiredSpecial[0]);
+    CHECK_EQ_INT(m_Fired[1].pattern, 50);
+    CHECK_EQ_INT(m_Fired[1].group, BULLET_SPREAD_AIMED);
+    CHECK_EQ_INT(m_Fired[1].spread, 7);
+    CHECK_EQ_INT(m_Fired[1].origin.x, 288 * 16);
+    CHECK(m_FiredSpecial[1]);
+    Boss_End();
+}
+
+TEST(mai_yuki_fly_64_frames_after_the_crosses_then_sweep_pellets)
+{
+    M_BeginMaiYuki();
+    M_RunMaiYuki(128);
+    const unsigned fired = m_Fires;
+    M_Run(64 + 47);
+    CHECK_EQ_INT(m_Fires, fired);
+    M_Run(1);
+    CHECK_EQ_INT(m_Fires, fired + 2);
+    CHECK_EQ_INT(m_Fired[fired].pattern, 0);
+    CHECK_EQ_INT(m_Fired[fired].spread, 5);
+    CHECK_EQ_INT(m_Fired[fired].spread_delta, 10);
+    CHECK_EQ_INT(m_Fired[fired].angle, 0xf0);
+    CHECK_EQ_INT(m_Fired[fired + 1].group, BULLET_STACK_AIMED);
+    CHECK_EQ_INT(m_Fired[fired + 1].stack_delta, 4);
+    Boss_End();
+}
+
+TEST(mai_yuki_hp_gate_clears_then_aims_the_tracking_laser)
+{
+    M_BeginMaiYuki();
+    M_RunMaiYuki(0);
+    m_Damage = 255;
+    M_Run(7);
+    m_Damage = 0;
+    CHECK_EQ_INT(m_Hp, 9000 - 14 * 255);
+    CHECK_EQ_INT(m_Clears, 0);
+    M_Run(1 + 16);
+    CHECK_EQ_INT(m_Clears, 1);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_VOLLEY], 3);
+    M_Run(96 + 47);
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_FREE);
+    M_Run(1);
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_WAIT_TO_GROW);
+    CHECK_EQ_INT(m_Lasers.slots[0].color, 8);
+    CHECK_EQ_INT(m_Lasers.slots[0].grow_width, 8);
+    M_Run(32);
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_GROW);
+    M_Run(80);
+    CHECK_EQ_INT(m_Lasers.slots[0].state, LASER_SHRINK);
+    Boss_End();
+}
+
+TEST(mai_falls_first_and_yuki_survives_after_her_explosions)
+{
+    M_BeginMaiYuki();
+    M_RunMaiYuki(0);
+    m_Damage = 255;
+    unsigned frames = 0;
+    while (Boss_GetPhase() == 2 && frames < 64) {
+        M_Run(1);
+        frames++;
+    }
+    m_Damage = 0;
+    CHECK_EQ_INT(frames, 18);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_SMALL);
+    M_Run(32);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_BIG);
+    CHECK_EQ_INT(m_Zap, 1);
+    CHECK_EQ_INT(m_Effects[AUDIO_EFFECT_PHASE_END], 2);
+    CHECK_EQ_INT(m_Score, 0);
+    M_Run(64);
+    CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_DEPART);
+    BOSS_UPDATE out;
+    CHECK(IS_OK(
+        Boss_Update(&m_Input, &m_Homing, &m_PlayerHit, &m_Slowdown, &out)));
+    CHECK_EQ_INT(out.survivor, BOSS_SURVIVOR_YUKI);
+    CHECK(out.palette_changed);
+    CHECK_EQ_INT(Boss_GetPhase(), 0);
+    M_Run(1);
+    CHECK_EQ_INT(m_Hp, 7900);
     Boss_End();
 }
