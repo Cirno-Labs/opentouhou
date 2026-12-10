@@ -4,6 +4,7 @@
 #include "th04/assets/loaders/sprite_assets.h"
 #include "th04/session.h"
 
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
 typedef struct {
@@ -69,7 +70,7 @@ void Background_SetShotTail(const SHOT_TAIL_VALUES *tail);
 // first 32 bytes of the bound raw packet, including larger sprite packets.
 RESULT Background_DrawYuuka6(
     uint8_t boss_phase, int16_t boss_frame, const TRANSITION_MASKS *masks,
-    const PATTERN_IMAGE patterns[256], bool *palette_changed);
+    const BFNT_PATTERN_IMAGE patterns[256], bool *palette_changed);
 
 // Runs the selected stage effect after Gather and before Bomb drawing.
 // Freezes stars during boss phases 1..253; scroll_active selects their origin.

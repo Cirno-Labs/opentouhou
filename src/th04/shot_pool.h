@@ -1,9 +1,9 @@
 #pragma once
 
-#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/background.h"
 #include "th04/session.h"
 
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
 typedef struct {
@@ -17,7 +17,8 @@ extern const SHOT_POWER *const g_ShotPower;
 // Starts MAIN with power one. Borrows a 16 by 16 packed pattern bank
 // covering global patterns 28..71 until End. Requires valid character/type.
 void ShotPool_Begin(
-    CHARACTER character, SHOT_TYPE type, const PATTERN_BANK *small_patterns);
+    CHARACTER character, SHOT_TYPE type,
+    const BFNT_PATTERN_BANK *small_patterns);
 void ShotPool_End(void);
 
 // Clears the 68 active slots. Retains the cached hit list, clocks and tail.

@@ -15,7 +15,7 @@ typedef struct {
     STAGE_SCRIPT script;
     STAGE_MAP map;
     TILE_IMAGES tiles;
-    PATTERN_BANK patterns;
+    BFNT_PATTERN_BANK patterns;
     BOSS_ASSETS boss;
     SPRITE_BANK stars;
 } GAMEPLAY_STAGE_ASSETS;
@@ -25,10 +25,10 @@ typedef struct {
     TEXT_GLYPH gaiji[256];
     GFX_COLOR eye_palette[16];
     SPRITE_BANK eyes[5];
-    PATTERN_BANK heroes[2];
-    PATTERN_BANK death;
-    PATTERN_BANK large_patterns;
-    PATTERN_BANK small_patterns;
+    BFNT_PATTERN_BANK heroes[2];
+    BFNT_PATTERN_BANK death;
+    BFNT_PATTERN_BANK large_patterns;
+    BFNT_PATTERN_BANK small_patterns;
     BOMB_ASSETS bombs[2];
     HUD_ASSETS hud;
     TRANSITION_ASSETS transition;

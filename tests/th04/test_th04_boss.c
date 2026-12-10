@@ -34,7 +34,7 @@ static const SHOT_POWER m_Power = { .power = 64 };
 const SHOT_POWER *const g_ShotPower = &m_Power;
 
 static uint8_t m_Byte;
-static const PATTERN_BANK m_Bank = {
+static const BFNT_PATTERN_BANK m_Bank = {
     .width = 32,
     .height = 32,
     .count = 256,
@@ -44,7 +44,7 @@ static const PATTERN_BANK m_Bank = {
 static const SPRITE_PIXEL m_Pixel;
 static BOSS_ASSETS m_Assets;
 static BOSS_INPUT m_Input;
-static PATTERN_IMAGE m_Patterns[256];
+static BFNT_PATTERN_IMAGE m_Patterns[256];
 static MATH16_VECTOR m_Homing;
 static bool m_PlayerHit;
 static uint8_t m_Slowdown;
@@ -95,14 +95,14 @@ static size_t m_LaserDraws;
 static LASER_TEMPLATE m_LaserTemplate;
 static bool m_LaserHit;
 static uint16_t m_ZoomImage;
-static const PATTERN_BANK *m_ZoomBank;
+static const BFNT_PATTERN_BANK *m_ZoomBank;
 static size_t m_WaveDraws;
 static int16_t m_WaveLength;
 static int8_t m_WaveAmplitude;
 static MATH16_VECTOR m_HitRadius;
 
 RESULT Draw_PackedWave(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     const int16_t length, const int8_t amplitude, uint16_t phase)
 {
     m_WaveDraws++;
@@ -154,7 +154,7 @@ void Draw_StageBoxFill(
 }
 
 void Draw_PackedZoomPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, int16_t left,
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image, int16_t left,
     int16_t top, const uint16_t zoom)
 {
     CHECK_EQ_INT(zoom, 3);
@@ -170,7 +170,7 @@ void Audio_PlayEffect(const AUDIO_EFFECT id)
 
 RESULT Background_DrawYuuka6(
     const uint8_t phase, const int16_t frame, const TRANSITION_MASKS *masks,
-    const PATTERN_IMAGE patterns[256], bool *const palette_changed)
+    const BFNT_PATTERN_IMAGE patterns[256], bool *const palette_changed)
 {
     m_YuukaBackgroundPhase = phase;
     m_YuukaBackgroundFrame = frame;
@@ -336,7 +336,7 @@ void SparkPool_AddRandom(MATH16_VECTOR center, int16_t radius, uint16_t count)
 }
 
 void Draw_PackedPattern(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     bool roll)
 {
     m_White = false;
@@ -344,7 +344,7 @@ void Draw_PackedPattern(
 }
 
 void Draw_PackedPatternMask(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll)
 {
     m_White = true;
@@ -352,7 +352,7 @@ void Draw_PackedPatternMask(
 }
 
 void Draw_OrPackedPatternMask(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     const uint8_t source_plane, const uint8_t destination_mask, const bool roll)
 {
     CHECK_EQ_INT(source_plane, 0);
@@ -366,13 +366,13 @@ void Draw_OrPackedPatternMask(
 }
 
 void Draw_PackedLargePattern(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top)
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top)
 {
     m_LargeDraws++;
 }
 
 void Draw_PackedTinyPattern(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t extent)
 {
 }
@@ -451,7 +451,7 @@ static void M_Begin(const STAGE stage, const uint8_t rank)
     m_LaserHit = false;
     m_ZoomBank = nullptr;
     for (size_t i = 0; i < 256; i++) {
-        m_Patterns[i] = (PATTERN_IMAGE) { &m_Bank, i };
+        m_Patterns[i] = (BFNT_PATTERN_IMAGE) { &m_Bank, i };
     }
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();
@@ -1045,13 +1045,13 @@ TEST(yuuka5_death_uses_bound_death_bank_and_partial_idle_keeps_damage)
     fight.state.sprite = 4;
     fight.state.current = (MATH16_VECTOR) { 3072, 1024 };
     bool palette = false;
-    const PATTERN_BANK death = {
+    const BFNT_PATTERN_BANK death = {
         .width = 32,
         .height = 32,
         .count = 8,
         .bytes = &m_Byte,
     };
-    m_Patterns[4] = (PATTERN_IMAGE) { &death, 0 };
+    m_Patterns[4] = (BFNT_PATTERN_IMAGE) { &death, 0 };
     CHECK(Result_Ignore(
         g_BossYuuka5.draw_foreground(&fight, m_Patterns, 0, &palette)));
     CHECK(m_ZoomBank == &death);
@@ -1437,7 +1437,7 @@ TEST(yuuka6_body_pair_commits_flash_only_after_both_draws)
     CHECK_EQ_INT(fight.state.damage, 7);
     CHECK_EQ_INT(fight.yuuka6.body_flash, 0);
     CHECK_EQ_INT(m_LaserDraws, 0);
-    m_Patterns[129] = (PATTERN_IMAGE) { &m_Bank, 129 };
+    m_Patterns[129] = (BFNT_PATTERN_IMAGE) { &m_Bank, 129 };
     CHECK(Result_Ignore(
         g_BossYuuka6.draw_foreground(&fight, m_Patterns, 0, &palette)));
     CHECK_EQ_INT(m_RedDraws, 5);

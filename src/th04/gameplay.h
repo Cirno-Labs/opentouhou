@@ -75,11 +75,11 @@ void Gameplay_ResumeDialogue(void);
 // the common first 128 images. Append retains its quiet palette import and
 // reports invalid geometry or capacity before changing bindings.
 void Gameplay_ClearStagePatterns(void);
-RESULT Gameplay_AppendPatterns(const PATTERN_BANK *bank);
+RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *bank);
 
 // Borrows the stable read-only 256-slot MAIN table until End. Script-loaded
 // banks must remain alive until Gameplay_End, including after Dialogue_End.
-const PATTERN_IMAGE *Gameplay_GetPatterns(void);
+const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void);
 
 // Drops all actor and source borrows before assets/font/arena release.
 // Ends owned MAIN Audio/HighScores/Score state without changing Session's

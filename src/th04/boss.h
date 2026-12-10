@@ -5,6 +5,7 @@
 #include "th04/transition.h"
 
 #include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
 typedef enum {
@@ -225,7 +226,7 @@ typedef struct {
 } BOSS_FIGHT;
 
 typedef struct {
-    PATTERN_BANK intro;
+    BFNT_PATTERN_BANK intro;
     SPRITE_BANK backdrop;
     SPRITE_BANK alternate_backdrop;
     TRANSITION_MASKS masks;
@@ -260,8 +261,8 @@ typedef struct {
     // Both Yuuka and Extra cases use the owner renderer and leave this null.
     RESULT (*draw_background)(BOSS_FIGHT *fight, BOSS_TILES *tiles);
     RESULT (*draw_foreground)(
-        BOSS_FIGHT *fight, const PATTERN_IMAGE patterns[256], uint16_t frame,
-        bool *palette_changed);
+        BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256],
+        uint16_t frame, bool *palette_changed);
     void (*fill_backdrop)(uint8_t color);
 } BOSS_OPPONENT;
 
@@ -344,7 +345,7 @@ void Boss_ResumeDeparture(void);
 // requests Game's full tiles_render actor-invalidation chain; ALL requests
 // the complete tile restore. Elly's own invalidation precedes that request.
 RESULT Boss_DrawBackground(
-    BOSS_BACKGROUND background, const PATTERN_IMAGE patterns[256],
+    BOSS_BACKGROUND background, const BFNT_PATTERN_IMAGE patterns[256],
     BOSS_TILES *tiles, bool *palette_changed);
 
 // Borrows current pattern bindings. Advances explosions and palette tone
@@ -352,7 +353,8 @@ RESULT Boss_DrawBackground(
 // Reports missing patterns or invalid primitive arguments at their use;
 // retains preceding effects and permits only End after failure.
 RESULT Boss_DrawForeground(
-    const PATTERN_IMAGE patterns[256], uint16_t frame, bool *palette_changed);
+    const BFNT_PATTERN_IMAGE patterns[256], uint16_t frame,
+    bool *palette_changed);
 
 // Opponent operations; all state belongs to this Boss owner.
 bool Boss_Hit(BOSS_FIGHT *fight, const BOSS_INPUT *input);
@@ -383,7 +385,7 @@ RESULT Boss_DrawEntrance(int16_t cel);
 // while retaining red/green. Reports missing patterns or unsupported
 // primitive geometry before that draw, retaining preceding effects.
 RESULT Boss_DrawPattern(
-    const PATTERN_IMAGE patterns[256], uint16_t pattern, int16_t left,
+    const BFNT_PATTERN_IMAGE patterns[256], uint16_t pattern, int16_t left,
     int16_t top, BOSS_PATTERN kind);
 RESULT Boss_DrawExplosions(
-    const PATTERN_IMAGE patterns[256], bool *palette_changed);
+    const BFNT_PATTERN_IMAGE patterns[256], bool *palette_changed);

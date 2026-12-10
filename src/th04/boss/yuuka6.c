@@ -1269,8 +1269,9 @@ static RESULT M_Update(
 }
 
 static RESULT M_DrawPair(
-    const PATTERN_IMAGE patterns[256], const uint8_t sprite, const int16_t left,
-    const int16_t top, uint8_t *const damage, uint8_t *const cycle)
+    const BFNT_PATTERN_IMAGE patterns[256], const uint8_t sprite,
+    const int16_t left, const int16_t top, uint8_t *const damage,
+    uint8_t *const cycle)
 {
     const BOSS_PATTERN kind = *damage != 0 && (*cycle & 1) == 0
         ? BOSS_PATTERN_RED
@@ -1284,7 +1285,7 @@ static RESULT M_DrawPair(
 }
 
 static RESULT M_DrawEntities(
-    BOSS_FIGHT *const fight, const PATTERN_IMAGE patterns[256])
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
 {
     for (size_t i = 0; i < 31; i++) {
         BOSS_CROSS *const cross = &fight->crosses[i];
@@ -1320,7 +1321,7 @@ static RESULT M_DrawEntities(
 }
 
 static RESULT M_DrawForeground(
-    BOSS_FIGHT *const fight, const PATTERN_IMAGE patterns[256],
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame, bool *const palette_changed)
 {
     BOSS_STATE *const state = &fight->state;

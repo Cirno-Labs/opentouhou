@@ -22,21 +22,21 @@ const BULLET_POOL *const g_BulletPool = &m_Bullets;
 
 static uint8_t m_Bytes[2 * 640];
 static uint8_t m_LargeBytes[2560];
-static const PATTERN_BANK m_Bank = {
+static const BFNT_PATTERN_BANK m_Bank = {
     .width = 32,
     .height = 32,
     .count = 2,
     .bytes = m_Bytes,
 };
 
-static const PATTERN_BANK m_LargeBank = {
+static const BFNT_PATTERN_BANK m_LargeBank = {
     .width = 64,
     .height = 64,
     .count = 1,
     .bytes = m_LargeBytes,
 };
 
-static PATTERN_IMAGE m_Images[256];
+static BFNT_PATTERN_IMAGE m_Images[256];
 static STAGE_SCRIPT m_Script;
 static MATH16_VECTOR m_Homing;
 static bool m_Hit;
@@ -49,7 +49,7 @@ static unsigned m_Fires;
 static unsigned m_Sounds;
 static uint16_t m_LastImage;
 static int16_t m_Left;
-static const PATTERN_BANK *m_LastBank;
+static const BFNT_PATTERN_BANK *m_LastBank;
 static BULLET_TEMPLATE m_Fired;
 static ITEM_KIND m_Drop;
 static char m_Events[64];
@@ -142,8 +142,8 @@ void Background_Invalidate(
 }
 
 void Draw_PackedPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const bool roll)
 {
     CHECK(roll);
     m_Draws++;
@@ -153,9 +153,9 @@ void Draw_PackedPattern(
 }
 
 void Draw_PackedPatternMask(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t plane, const uint8_t color,
-    const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t color, const bool roll)
 {
     CHECK(plane == 0 && color == 15 && roll);
     m_WhiteDraws++;

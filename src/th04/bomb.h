@@ -4,11 +4,12 @@
 #include "th04/session.h"
 
 #include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
 
 typedef struct {
     TRANSITION_MASKS masks;
     SPRITE_BANK picture;
-    const PATTERN_BANK *small_patterns;
+    const BFNT_PATTERN_BANK *small_patterns;
 } BOMB_ASSETS;
 
 typedef enum {
@@ -40,7 +41,7 @@ extern const BOMB *const g_Bomb;
 // remain unconverted raw five-plane data. The allocator keeps all storage,
 // including partial loads.
 RESULT Bomb_Load(
-    VFS *files, CHARACTER character, const PATTERN_BANK *small_patterns,
+    VFS *files, CHARACTER character, const BFNT_PATTERN_BANK *small_patterns,
     const ALLOCATOR *allocator, BOMB_ASSETS *out);
 
 // Starts fresh MAIN bomb state, borrowing assets until End.

@@ -430,7 +430,7 @@ TEST(packed_patterns_share_super_carry_and_roll_masks)
     bytes[2] = 0x40;
     bytes[32] = 0x80;
     bytes[64 + 2] = 0x40;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 16,
         .count = 1,
@@ -464,7 +464,7 @@ TEST(packed_or_mask_retains_unselected_planes_and_other_page)
     uint8_t bytes[160] = {};
     bytes[0] = 0x80;
     bytes[2] = 0x40;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 16,
         .count = 1,
@@ -499,7 +499,7 @@ TEST(packed_negative_roll_keeps_word_alias_before_visible_row_zero)
     bytes[2] = 0x40;
     bytes[32] = 0x80;
     bytes[64 + 2] = 0x40;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 16,
         .count = 1,
@@ -534,7 +534,7 @@ TEST(packed_tiny_packets_overwrite_colors_and_retain_raw_mask_reads)
     bytes[34] = 0x80;
     bytes[35] = 5;
     bytes[36] = 0x80;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 16,
         .count = 1,
@@ -592,7 +592,7 @@ TEST(packed_wave_alternates_on_positive_length_high_byte_and_keeps_raw_planes)
         bytes[6 + row * 2] = 0x80;
         bytes[12 + row * 2] = 0x40;
     }
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 3,
         .count = 1,
@@ -633,7 +633,7 @@ TEST(packed_wave_keeps_signed_byte_negation_word_aliases_and_division_failure)
     Video_Init(&g_HeapAllocator);
     uint8_t bytes[20] = {};
     bytes[0] = bytes[2] = bytes[4] = bytes[6] = 0x80;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 2,
         .count = 1,
@@ -673,7 +673,7 @@ TEST(packed_large_doubles_both_axes_and_keeps_raw_colors_outside_alpha)
     bytes[13] = 0x01;
     bytes[14] = 0x40;
     bytes[16] = 0x20;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 8,
         .height = 2,
         .count = 2,
@@ -705,7 +705,7 @@ TEST(packed_large_uses_unsigned_x_and_word_y_without_vertical_roll)
 {
     Video_Init(&g_HeapAllocator);
     const uint8_t bytes[5] = { 0x80, 0x80, 0, 0, 0 };
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 8,
         .height = 1,
         .count = 1,
@@ -737,7 +737,7 @@ TEST(packed_large_wraps_its_continuous_source_cursor_across_planes)
     const size_t stride = 255 * 52;
     uint8_t *const bytes = Mem_AllocZ(stride * 5);
     bytes[0] = bytes[stride] = 0x80;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 2040,
         .height = 52,
         .count = 1,
@@ -777,7 +777,7 @@ TEST(stage_rectangles_and_vertical_lines_keep_word_clip_arithmetic)
 
 TEST(packed_zoom_ignores_alpha_and_keeps_reversed_zero_zoom_stamps)
 {
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 8,
         .height = 1,
         .count = 1,
@@ -823,7 +823,7 @@ TEST(packed_zoom_wraps_raw_color_reads_into_the_owned_alpha_plane)
     const size_t stride = 255 * 52;
     uint8_t *const bytes = Mem_AllocZ(stride * 5);
     bytes[3] = 0x80;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 2040,
         .height = 52,
         .count = 1,
@@ -847,7 +847,7 @@ TEST(packed_mono_keeps_physical_aliases_and_ignores_color_planes)
         bytes[160 + y * 2] = 0x80;
         bytes[161 + y * 2] = 0x01;
     }
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 16,
         .count = 2,
@@ -884,7 +884,7 @@ TEST(packed_mono_keeps_unsigned_x_and_wrapped_word_rows)
     uint8_t bytes[160] = {};
     bytes[0] = 0x80;
     bytes[1] = 0x01;
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 16,
         .count = 1,

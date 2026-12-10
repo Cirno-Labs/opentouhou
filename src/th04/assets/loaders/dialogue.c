@@ -13,6 +13,7 @@
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/palette.h"
 
 #include <stdio.h>
@@ -116,8 +117,8 @@ static RESULT M_Patterns(
     snprintf(path, sizeof(path), "main/%s", name);
     READER reader;
     MUST(Vfs_Open(loader->files, path, VFS_STREAM, &reader));
-    const RESULT result = SpriteAssets_LoadPatterns(
-        &reader, loader->allocator, 0, 0, &bank->bank);
+    const RESULT result =
+        Bfnt_LoadPatterns(&reader, loader->allocator, 0, 0, &bank->bank);
     Reader_Close(&reader);
     MUST(result);
     FAIL_IF(

@@ -31,14 +31,14 @@ static BULLET_POOL m_Bullets;
 const BULLET_POOL *const g_BulletPool = &m_Bullets;
 
 static uint8_t m_Byte;
-static const PATTERN_BANK m_Bank = {
+static const BFNT_PATTERN_BANK m_Bank = {
     .width = 32,
     .height = 32,
     .count = 256,
     .bytes = &m_Byte,
 };
 
-static PATTERN_IMAGE m_Patterns[256];
+static BFNT_PATTERN_IMAGE m_Patterns[256];
 static DRAW m_Draws[32];
 static size_t m_DrawCount;
 static size_t m_TileCount;
@@ -187,8 +187,8 @@ void SparkPool_AddCircle(
 }
 
 void Draw_PackedPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const bool roll)
 {
     CHECK(bank == &m_Bank);
     CHECK(roll);
@@ -199,9 +199,9 @@ void Draw_PackedPattern(
 }
 
 void Draw_PackedPatternMask(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t plane, const uint8_t color,
-    const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t color, const bool roll)
 {
     CHECK_EQ_INT(plane, 0);
     CHECK_EQ_INT(color, 15);
@@ -224,7 +224,7 @@ static void M_Prepare(const STAGE stage)
     m_Contact = false;
     memset(m_Items, 0, sizeof(m_Items));
     for (size_t i = 0; i < ARRAY_SIZE(m_Patterns); i++) {
-        m_Patterns[i] = (PATTERN_IMAGE) { &m_Bank, i };
+        m_Patterns[i] = (BFNT_PATTERN_IMAGE) { &m_Bank, i };
     }
     Random_Init(RANDOM_RING_END_CURSOR);
     Random_Reset();

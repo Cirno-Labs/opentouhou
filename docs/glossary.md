@@ -53,6 +53,9 @@ score, so names avoid it.
   the player types a name into a high score list.
 - **Opening**: the scene that starts the title program anew, such as
   after a demo or a match, and then hands over to the title.
+- **Pattern**: one sprite image of a PC-98 game, held as five top-down
+  planes, alpha first, or as tiny packets. A pattern bank holds the
+  patterns of one BFNT file.
 - **Play stats**: how long the game has run and has been played, and the
   play counts by difficulty and shot.
 - **Practice score**: the best score of one shot on one stage and
@@ -78,5 +81,8 @@ score, so names avoid it.
   a scene sends `SCENE_EVENT_SHUTDOWN` when the player quits the program.
 - **Spell card history**: for one spell card, how often it was met and
   captured and the best bonus, in total or by shot.
+- **Tiny packets**: the form of a pattern with at most four colors: per
+  color, a header with the color and a one-bit plane of its pixels,
+  ended by two zero bytes.
 - **View**: a read-only global through which a module shows state that
   it owns, `extern const T *const g_Name;`.

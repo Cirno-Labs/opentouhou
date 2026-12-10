@@ -2,10 +2,10 @@
 
 #include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/main_menu.h"
-#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/session.h"
 
 #include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/menu.h"
 #include "pc98/zun/pi.h"
 

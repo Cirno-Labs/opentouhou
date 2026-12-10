@@ -18,6 +18,7 @@
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 #include "core/base/string.h"
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/palette.h"
 
 #include <stdio.h>
@@ -170,7 +171,7 @@ static RESULT M_AfterCommand(void)
             m_Dialogue.values[1] < 0 || m_Dialogue.values[1] >= 400
                 || m_Dialogue.values[2] < 0 || m_Dialogue.values[2] >= 256,
             "Invalid dialogue sprite destination or pattern");
-        const PATTERN_IMAGE image =
+        const BFNT_PATTERN_IMAGE image =
             Gameplay_GetPatterns()[m_Dialogue.values[2]];
         FAIL_IF(
             image.bank == nullptr || image.image >= image.bank->count,

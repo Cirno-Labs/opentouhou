@@ -3,6 +3,7 @@
 #include "th04/assets/loaders/font_assets.h"
 #include "th04/assets/loaders/sprite_assets.h"
 
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/pi.h"
 
@@ -107,13 +108,13 @@ void Draw_TinyPattern(
 // top -255..399. Negative rows retain their WORD addresses and plane aliases;
 // only bottom overflow rolls. Retains source cursors and address carry.
 void Draw_PackedPattern(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     bool roll);
 
 // Draws packed tiny headers with the same packet bounds as Draw_TinyPattern.
 // Requires image < count and extent 16 or 32.
 void Draw_PackedTinyPattern(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t extent);
 
 // Doubles packed planes in both axes without clipping or vertical rolling.
@@ -121,7 +122,7 @@ void Draw_PackedTinyPattern(
 // unsigned X/8 and WORD destination/source cursors, including source wrap
 // across five planes. Retains raw colors outside alpha and hidden writes.
 void Draw_PackedLargePattern(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top);
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top);
 
 // Scales raw color planes through inclusive stage-clipped stamps, ignoring
 // alpha and skipping color zero. Requires image<count, nonnull bytes,
@@ -129,7 +130,7 @@ void Draw_PackedLargePattern(
 // positions and zoom-1 endpoints; zero zoom stamps reversed bounds.
 // Defines unowned source bytes as zero.
 void Draw_PackedZoomPattern(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint16_t zoom);
 
 // Paints one packed source plane in a color through the super kernel.
@@ -140,7 +141,7 @@ void Draw_PackedZoomPattern(
 // raw alpha without reading color planes.
 // Uses the low four color bits.
 void Draw_PackedPatternMask(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll);
 
 // ORs a packed source plane into selected destination planes through the
@@ -148,7 +149,7 @@ void Draw_PackedPatternMask(
 // destination mask. Rolls only bottom overflow when roll is set, requiring
 // top -255..399; negative rows retain WORD addresses and plane aliases.
 void Draw_OrPackedPatternMask(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t source_plane, uint8_t destination_mask, bool roll);
 
 // Draws raw packed planes with a sine displacement on each row. Requires
@@ -157,7 +158,7 @@ void Draw_OrPackedPatternMask(
 // Alternates amplitude when the original length's high byte is nonzero.
 // Reports division by zero before writing pixels when length is zero.
 RESULT Draw_PackedWave(
-    const PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
+    const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     int16_t length, int8_t amplitude, uint16_t phase);
 
 // Copies indexed Pi pixels with byte-aligned X and rolling physical Y.

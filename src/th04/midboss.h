@@ -1,9 +1,9 @@
 #pragma once
 
-#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/audio.h"
 #include "th04/session.h"
 
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
 typedef struct {
@@ -40,8 +40,8 @@ typedef struct {
         bool scroll_active, uint16_t frame, MATH16_VECTOR *homing,
         bool *player_hit);
     RESULT (*draw)(
-        MIDBOSS_ACTOR *actor, const PATTERN_IMAGE patterns[256], uint16_t frame,
-        bool scroll_active);
+        MIDBOSS_ACTOR *actor, const BFNT_PATTERN_IMAGE patterns[256],
+        uint16_t frame, bool scroll_active);
 } MIDBOSS_STRATEGY;
 
 extern const MIDBOSS_STRATEGY g_MidbossStage1;
@@ -85,7 +85,7 @@ void Midboss_Invalidate(void);
 // single-wrap row outside 0..399 at its actual use. Retains preceding
 // mutations and permits only End afterward.
 RESULT Midboss_Draw(
-    const PATTERN_IMAGE patterns[256], uint16_t frame, bool scroll_active);
+    const BFNT_PATTERN_IMAGE patterns[256], uint16_t frame, bool scroll_active);
 
 // Moves the actor by its velocity and keeps its previous position.
 void Midboss_Move(MIDBOSS_ACTOR *actor);
@@ -112,15 +112,15 @@ void Midboss_Defeat(MIDBOSS_ACTOR *actor);
 
 // Draws a registered pattern, white when asked.
 RESULT Midboss_DrawPattern(
-    const PATTERN_IMAGE patterns[256], uint16_t pattern, int16_t left,
+    const BFNT_PATTERN_IMAGE patterns[256], uint16_t pattern, int16_t left,
     int16_t top, bool white);
 
 // Draws the explosion ring and advances its angle.
 RESULT Midboss_DrawDefeat(
-    const MIDBOSS_ACTOR *actor, const PATTERN_IMAGE patterns[256],
+    const MIDBOSS_ACTOR *actor, const BFNT_PATTERN_IMAGE patterns[256],
     bool scroll_active);
 
 // Draws pattern 256 units above the actor, white once after damage.
 RESULT Midboss_DrawBody(
-    MIDBOSS_ACTOR *actor, const PATTERN_IMAGE patterns[256], uint16_t pattern,
-    bool scroll_active);
+    MIDBOSS_ACTOR *actor, const BFNT_PATTERN_IMAGE patterns[256],
+    uint16_t pattern, bool scroll_active);

@@ -209,7 +209,7 @@ static RESULT M_Update(
 }
 
 static RESULT M_Draw(
-    MIDBOSS_ACTOR *const actor, const PATTERN_IMAGE patterns[256],
+    MIDBOSS_ACTOR *const actor, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame, const bool scroll_active)
 {
     if (actor->current.y <= -256 || actor->current.x <= -256

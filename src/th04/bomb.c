@@ -221,8 +221,8 @@ static bool M_DrawCharacter(const uint16_t stage_frame)
 
 RESULT Bomb_Load(
     VFS *const files, const CHARACTER character,
-    const PATTERN_BANK *const small_patterns, const ALLOCATOR *const allocator,
-    BOMB_ASSETS *const out)
+    const BFNT_PATTERN_BANK *const small_patterns,
+    const ALLOCATOR *const allocator, BOMB_ASSETS *const out)
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(

@@ -692,12 +692,12 @@ static RESULT M_Update(
 }
 
 static RESULT M_DrawWave(
-    const PATTERN_IMAGE patterns[256], const uint16_t pattern,
+    const BFNT_PATTERN_IMAGE patterns[256], const uint16_t pattern,
     const int16_t left, const int16_t top, const uint8_t amplitude,
     const uint8_t phase)
 {
     FAIL_IF(pattern >= 256, "Unowned Gengetsu wave pattern %u", pattern);
-    const PATTERN_IMAGE image = patterns[pattern];
+    const BFNT_PATTERN_IMAGE image = patterns[pattern];
     FAIL_IF(
         image.bank == nullptr || image.bank->bytes == nullptr
             || image.image >= image.bank->count,
@@ -713,7 +713,7 @@ static RESULT M_DrawWave(
 }
 
 static RESULT M_DrawForeground(
-    BOSS_FIGHT *const fight, const PATTERN_IMAGE patterns[256],
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame, bool *const palette_changed)
 {
     BOSS_STATE *const state = &fight->state;

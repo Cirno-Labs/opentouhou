@@ -21,7 +21,7 @@ static const uint16_t m_Damage[2][2][10] = {
 };
 
 static uint8_t m_Bytes[100 * 160];
-static const PATTERN_BANK m_Patterns = {
+static const BFNT_PATTERN_BANK m_Patterns = {
     .width = 16,
     .height = 16,
     .count = 100,

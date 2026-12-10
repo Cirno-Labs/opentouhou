@@ -256,7 +256,7 @@ static void M_ToggleYuukaState(void)
 }
 
 static RESULT M_DrawYuukaParticles(
-    const uint8_t phase, const PATTERN_IMAGE patterns[256],
+    const uint8_t phase, const BFNT_PATTERN_IMAGE patterns[256],
     bool *const palette_changed)
 {
     if (m_Yuuka6.fade == 0) {
@@ -385,7 +385,7 @@ static RESULT M_DrawYuukaParticles(
         FAIL_IF(
             patterns == nullptr || pattern >= 256,
             "Unowned Yuuka particle pattern");
-        const PATTERN_IMAGE *const image = &patterns[pattern];
+        const BFNT_PATTERN_IMAGE *const image = &patterns[pattern];
         FAIL_IF(
             image->bank == nullptr || image->bank->bytes == nullptr
                 || image->image >= image->bank->count || image->bank->width == 0
@@ -396,7 +396,7 @@ static RESULT M_DrawYuukaParticles(
         FAIL_IF(packet_size < 32, "Yuuka particle packet is too short");
         uint8_t bytes[160] = {};
         memcpy(bytes, image->bank->bytes + image->image * packet_size, 32);
-        const PATTERN_BANK mono = {
+        const BFNT_PATTERN_BANK mono = {
             .width = 16,
             .height = 16,
             .count = 1,
@@ -533,7 +533,7 @@ void Background_SetShotTail(const SHOT_TAIL_VALUES *const tail)
 
 RESULT Background_DrawYuuka6(
     const uint8_t boss_phase, const int16_t boss_frame,
-    const TRANSITION_MASKS *const masks, const PATTERN_IMAGE patterns[256],
+    const TRANSITION_MASKS *const masks, const BFNT_PATTERN_IMAGE patterns[256],
     bool *const palette_changed)
 {
     if (boss_phase == 0) {
