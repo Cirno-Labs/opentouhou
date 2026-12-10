@@ -5,6 +5,7 @@ th05_lib = static_library(
   'session.c',
   'scenes/opening.c',
   'assets/loaders/data.c',
+  'assets/loaders/font_assets.c',
   'assets/loaders/pictures.c',
   'assets/loaders/sprite_assets.c',
   implicit_include_directories: false,
