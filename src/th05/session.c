@@ -201,3 +201,13 @@ void Session_PrepareScore(void)
 {
     m_Session.end_sequence = END_SEQUENCE_SCORE;
 }
+
+void Session_PrepareEnding(const bool extra, const bool continued)
+{
+    if (extra) {
+        m_Session.end_sequence = END_SEQUENCE_EXTRA;
+    } else {
+        m_Session.end_sequence =
+            continued ? END_SEQUENCE_BAD : END_SEQUENCE_GOOD;
+    }
+}

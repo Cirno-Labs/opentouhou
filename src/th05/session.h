@@ -155,6 +155,10 @@ void Session_RecordStageScore(const uint8_t score[8]);
 // Marks a run that ends in Game Over for MAINE's score route.
 void Session_PrepareScore(void);
 
+// Marks a run that reaches an ending after Stage 6, bad when it used a
+// continue, or after the Extra Stage.
+void Session_PrepareEnding(bool extra, bool continued);
+
 // Moves the run to the next stage after a departure.
 void Session_AdvanceStage(void);
 
