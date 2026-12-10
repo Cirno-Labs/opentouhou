@@ -96,3 +96,16 @@ void Session_Announce(void);
 void Session_ApplyOptions(const SETTINGS *settings);
 void Session_AdvanceMenuSeed(void);
 void Session_MarkLogoShown(void);
+
+// Publishes selection's stage and credit resources while OP stays active,
+// and stops the demo rotation. Keeps the previous character, which the
+// selection does not read. Preserves the process generator.
+void Session_PrepareSelection(bool extra);
+
+// Publishes the selected character before selection's final fade.
+void Session_ChooseSelection(CHARACTER character);
+
+// Clear the score, the high score and the stage scores, then start the
+// run on the menu seed.
+void Session_BeginNormal(CHARACTER character);
+void Session_BeginExtra(CHARACTER character);
