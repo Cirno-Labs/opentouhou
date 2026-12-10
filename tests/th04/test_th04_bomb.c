@@ -12,7 +12,7 @@
 #include "pc98/zun/random.h"
 
 static uint8_t m_PatternBytes[93 * 160];
-static const PATTERN_BANK m_Patterns = {
+static const BFNT_PATTERN_BANK m_Patterns = {
     .width = 16,
     .height = 16,
     .count = 93,
@@ -116,9 +116,9 @@ void Draw_OpaqueSprite(
 }
 
 void Draw_PackedPatternMask(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t plane, const uint8_t color,
-    const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t color, const bool roll)
 {
     CHECK(bank == &m_Patterns);
     CHECK_EQ_INT(image, 92);

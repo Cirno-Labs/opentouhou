@@ -93,9 +93,9 @@ typedef struct {
     bool active;
     bool faulted;
     bool draw_ready;
-    const PATTERN_BANK *small;
-    const PATTERN_BANK *large;
-    const PATTERN_BANK *hero;
+    const BFNT_PATTERN_BANK *small;
+    const BFNT_PATTERN_BANK *large;
+    const BFNT_PATTERN_BANK *hero;
 } BULLET_STATE;
 
 static BULLET_STATE m_Bullets;
@@ -543,9 +543,9 @@ static void M_DrawBullet(const BULLET *const bullet, const bool scroll_active)
 
 void BulletPool_Begin(
     const uint8_t rank, const bool turbo,
-    const PATTERN_BANK *const small_patterns,
-    const PATTERN_BANK *const large_patterns,
-    const PATTERN_BANK *const hero_patterns)
+    const BFNT_PATTERN_BANK *const small_patterns,
+    const BFNT_PATTERN_BANK *const large_patterns,
+    const BFNT_PATTERN_BANK *const hero_patterns)
 {
     ASSERT(rank < 5 && small_patterns != nullptr && large_patterns != nullptr);
     ASSERT(

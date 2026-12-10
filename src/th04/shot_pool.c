@@ -80,7 +80,7 @@ typedef struct {
     MATH16_VECTOR laser_position;
     MATH16_VECTOR laser_previous;
     const SHOT_STRATEGY *strategy;
-    const PATTERN_BANK *patterns;
+    const BFNT_PATTERN_BANK *patterns;
     bool active;
 } SHOT_POOL;
 
@@ -716,7 +716,7 @@ static void M_DrawLaser(const uint16_t frame, const bool scroll_active)
 
 void ShotPool_Begin(
     const CHARACTER character, const SHOT_TYPE type,
-    const PATTERN_BANK *const small_patterns)
+    const BFNT_PATTERN_BANK *const small_patterns)
 {
     ASSERT(character >= 0 && character < CHARACTER_COUNT);
     ASSERT(type >= 0 && type < SHOT_COUNT);

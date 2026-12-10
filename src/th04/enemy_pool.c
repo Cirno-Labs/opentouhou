@@ -802,7 +802,7 @@ void EnemyPool_Invalidate(void)
 }
 
 RESULT EnemyPool_Draw(
-    const PATTERN_IMAGE patterns[256], const bool scroll_active)
+    const BFNT_PATTERN_IMAGE patterns[256], const bool scroll_active)
 {
     ASSERT(m_Enemies.begun && !m_Enemies.failed);
     for (size_t i = 0; i < ENEMY_COUNT; i++) {
@@ -831,7 +831,7 @@ RESULT EnemyPool_Draw(
             || enemy->current.y >= 384 * 16) {
             continue;
         }
-        const PATTERN_IMAGE image = patterns[pattern];
+        const BFNT_PATTERN_IMAGE image = patterns[pattern];
         if (image.bank == nullptr || image.bank->bytes == nullptr
             || image.image >= image.bank->count) {
             m_Enemies.failed = true;

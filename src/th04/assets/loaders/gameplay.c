@@ -66,12 +66,12 @@ static const char *const m_ScriptPaths[] = {
 
 static RESULT M_LoadPatterns(
     VFS *const files, const char *const path, const ALLOCATOR *const allocator,
-    const uint16_t first, const uint16_t count, PATTERN_BANK *const out)
+    const uint16_t first, const uint16_t count, BFNT_PATTERN_BANK *const out)
 {
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
     const RESULT result =
-        SpriteAssets_LoadPatterns(&reader, allocator, first, count, out);
+        Bfnt_LoadPatterns(&reader, allocator, first, count, out);
     Reader_Close(&reader);
     return result;
 }

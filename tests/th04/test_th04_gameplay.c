@@ -118,10 +118,10 @@ void HighScores_LoadTop(CHARACTER character, uint8_t rank, uint8_t out[8])
     memset(out, 0, 8);
 }
 
-static PATTERN_BANK M_Patterns(
+static BFNT_PATTERN_BANK M_Patterns(
     const uint16_t width, const uint16_t height, const uint16_t count)
 {
-    return (PATTERN_BANK) {
+    return (BFNT_PATTERN_BANK) {
         .width = width,
         .height = height,
         .count = count,
@@ -314,13 +314,13 @@ TEST(final_stages_own_masks_and_replace_enemy_patterns_before_activation)
         Gameplay_ClearStagePatterns();
         CHECK(Gameplay_GetPatterns()[127].bank == &m_Assets.small_patterns);
         CHECK(Gameplay_GetPatterns()[128].bank == nullptr);
-        const PATTERN_BANK body = {
+        const BFNT_PATTERN_BANK body = {
             .width = 48,
             .height = 96,
             .count = 54,
             .bytes = m_FinalBody,
         };
-        const PATTERN_BANK extra = M_Patterns(32, 32, 8);
+        const BFNT_PATTERN_BANK extra = M_Patterns(32, 32, 8);
         CHECK(Result_Ignore(Gameplay_AppendPatterns(&body)));
         CHECK(Result_Ignore(Gameplay_AppendPatterns(&extra)));
         CHECK(Gameplay_GetPatterns()[181].bank == &body);

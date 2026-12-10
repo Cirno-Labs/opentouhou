@@ -16,21 +16,21 @@
 static uint8_t m_HeroBytes[3 * 960];
 static uint8_t m_DeathBytes[1440];
 static uint8_t m_SmallBytes[12 * 160];
-static const PATTERN_BANK m_Hero = {
+static const BFNT_PATTERN_BANK m_Hero = {
     .width = 32,
     .height = 48,
     .count = 3,
     .bytes = m_HeroBytes,
 };
 
-static const PATTERN_BANK m_Death = {
+static const BFNT_PATTERN_BANK m_Death = {
     .width = 48,
     .height = 48,
     .count = 1,
     .bytes = m_DeathBytes,
 };
 
-static const PATTERN_BANK m_Small = {
+static const BFNT_PATTERN_BANK m_Small = {
     .width = 16,
     .height = 16,
     .count = 12,
@@ -182,9 +182,9 @@ void ItemPool_SetPull(const bool active)
 }
 
 void Draw_PackedPatternMask(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t plane, const uint8_t color,
-    const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t color, const bool roll)
 {
     CHECK(bank == &m_Hero && plane == 0 && color == 15 && roll);
     m_Masks++;
@@ -194,8 +194,8 @@ void Draw_PackedPatternMask(
 }
 
 void Draw_PackedPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const bool roll)
 {
     CHECK((bank == &m_Hero || bank == &m_Death) && roll);
     m_Patterns++;
@@ -205,8 +205,8 @@ void Draw_PackedPattern(
 }
 
 void Draw_PackedTinyPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t extent)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t extent)
 {
     CHECK(bank == &m_Small && image == 10 && extent == 16);
     CHECK(left == 192 || left == 240);

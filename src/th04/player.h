@@ -1,9 +1,10 @@
 #pragma once
 
-#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/input.h"
 #include "th04/session.h"
 #include "th04/shot_pool.h"
+
+#include "pc98/zun/bfnt.h"
 
 typedef struct {
     MATH16_VECTOR position;
@@ -14,9 +15,9 @@ typedef struct {
 } PLAYER;
 
 typedef struct {
-    const PATTERN_BANK *hero;
-    const PATTERN_BANK *death;
-    const PATTERN_BANK *small_patterns;
+    const BFNT_PATTERN_BANK *hero;
+    const BFNT_PATTERN_BANK *death;
+    const BFNT_PATTERN_BANK *small_patterns;
 } PLAYER_ASSETS;
 
 typedef enum {

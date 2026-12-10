@@ -73,7 +73,7 @@ typedef enum {
 static struct {
     const GAMEPLAY_ASSETS *assets;
     PLAYER_ASSETS player_assets;
-    PATTERN_IMAGE patterns[256];
+    BFNT_PATTERN_IMAGE patterns[256];
     SHOT_TAIL_VALUES tail;
     MATH16_VECTOR homing;
     FADE fade;
@@ -115,7 +115,7 @@ static const MUSIC_ID m_Songs[7][2] = {
 
 static const TEXT_GLYPH m_Space = { .selector = ' ', .advance = 8 };
 
-static RESULT M_AppendPatterns(const PATTERN_BANK *const bank)
+static RESULT M_AppendPatterns(const BFNT_PATTERN_BANK *const bank)
 {
     FAIL_IF(
         bank->bytes == nullptr || bank->count == 0 || bank->width == 0
@@ -127,7 +127,7 @@ static RESULT M_AppendPatterns(const PATTERN_BANK *const bank)
     }
     for (uint16_t i = 0; i < bank->count; i++) {
         m_Gameplay.patterns[m_Gameplay.pattern_count++] =
-            (PATTERN_IMAGE) { bank, i };
+            (BFNT_PATTERN_IMAGE) { bank, i };
     }
     return OK;
 }
@@ -825,7 +825,7 @@ void Gameplay_ClearStagePatterns(void)
     M_ClearStagePatterns();
 }
 
-RESULT Gameplay_AppendPatterns(const PATTERN_BANK *const bank)
+RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *const bank)
 {
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     ASSERT(m_Gameplay.event != GAMEPLAY_RUNNING);
@@ -834,7 +834,7 @@ RESULT Gameplay_AppendPatterns(const PATTERN_BANK *const bank)
     return result;
 }
 
-const PATTERN_IMAGE *Gameplay_GetPatterns(void)
+const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
 {
     ASSERT(m_Gameplay.counters.begun && !m_Gameplay.failed);
     return m_Gameplay.patterns;

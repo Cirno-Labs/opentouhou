@@ -18,14 +18,14 @@ const BACKGROUND *const g_Background = &m_Background;
 
 static uint8_t m_SmallBytes[88 * 160];
 static uint8_t m_LargeBytes[24 * 640];
-static const PATTERN_BANK m_Small = {
+static const BFNT_PATTERN_BANK m_Small = {
     .width = 16,
     .height = 16,
     .count = 88,
     .bytes = m_SmallBytes,
 };
 
-static const PATTERN_BANK m_Large = {
+static const BFNT_PATTERN_BANK m_Large = {
     .width = 32,
     .height = 32,
     .count = 24,
@@ -33,14 +33,14 @@ static const PATTERN_BANK m_Large = {
 };
 
 static uint8_t m_HeroBytes[3 * 960];
-static const PATTERN_BANK m_Hero = {
+static const BFNT_PATTERN_BANK m_Hero = {
     .width = 32,
     .height = 48,
     .count = 3,
     .bytes = m_HeroBytes,
 };
 
-static const PATTERN_BANK *m_Banks[440];
+static const BFNT_PATTERN_BANK *m_Banks[440];
 static uint16_t m_Images[440];
 static uint8_t m_Performance;
 static uint32_t m_Score;
@@ -123,8 +123,8 @@ void Draw_Pellet(
 }
 
 void Draw_PackedTinyPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t extent)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t extent)
 {
     CHECK(m_TinyCount < 440);
     m_Banks[m_TinyCount] = bank;

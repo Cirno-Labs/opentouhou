@@ -23,7 +23,7 @@ static BACKGROUND m_Background;
 const BACKGROUND *const g_Background = &m_Background;
 
 static uint8_t m_Bytes[23 * 160];
-static const PATTERN_BANK m_Patterns = {
+static const BFNT_PATTERN_BANK m_Patterns = {
     .width = 16,
     .height = 16,
     .count = 23,
@@ -136,8 +136,8 @@ void Draw_Pixel(const int32_t x, const int32_t y, const uint8_t color)
 }
 
 void Draw_PackedTinyPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t extent)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t extent)
 {
     CHECK(bank == &m_Patterns);
     CHECK_EQ_INT(extent, 16);

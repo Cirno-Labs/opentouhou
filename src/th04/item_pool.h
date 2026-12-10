@@ -1,8 +1,8 @@
 #pragma once
 
-#include "th04/assets/loaders/sprite_assets.h"
 #include "th04/session.h"
 
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
 typedef enum {
@@ -29,7 +29,7 @@ extern const ITEM_POOL *const g_ItemPool;
 
 // Starts fresh MAIN state. Borrows Session and a 16 by 16 pattern bank
 // covering global patterns 44..50 until End. Performs no stage reset.
-void ItemPool_Begin(const PATTERN_BANK *small_patterns);
+void ItemPool_Begin(const BFNT_PATTERN_BANK *small_patterns);
 void ItemPool_End(void);
 
 // Clears the 32 active slots, retaining unused backing and splash state.

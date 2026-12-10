@@ -1,8 +1,8 @@
 #pragma once
 
 #include "th04/assets/loaders/scripts.h"
-#include "th04/assets/loaders/sprite_assets.h"
 
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
 typedef struct {
@@ -48,4 +48,5 @@ void EnemyPool_Invalidate(void);
 // cels before current-position clipping and clears damage only after its
 // white draw. Fails at a zero animation divisor or unregistered image,
 // retaining preceding draws/mutations and permitting only End afterward.
-RESULT EnemyPool_Draw(const PATTERN_IMAGE patterns[256], bool scroll_active);
+RESULT EnemyPool_Draw(
+    const BFNT_PATTERN_IMAGE patterns[256], bool scroll_active);

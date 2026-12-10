@@ -449,13 +449,13 @@ TEST(yuuka_background_advances_at_draw_and_retains_stage_lifetimes)
     tail.shapes[0].angle = 0;
     Background_SetShotTail(&tail);
     const uint8_t bytes[6 * 160] = {};
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 16,
         .height = 16,
         .count = 6,
         .bytes = bytes,
     };
-    PATTERN_IMAGE patterns[256] = {};
+    BFNT_PATTERN_IMAGE patterns[256] = {};
     for (size_t i = 0; i < 6; i++) {
         patterns[120 + i].bank = &bank;
         patterns[120 + i].image = (uint16_t)i;
@@ -540,13 +540,13 @@ TEST(yuuka_background_retains_unclipped_motion_and_rejects_missing_patterns)
     tail.shapes[0].speed = 32;
     Background_SetShotTail(&tail);
     const uint8_t bytes[960] = {};
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 32,
         .height = 48,
         .count = 1,
         .bytes = bytes,
     };
-    PATTERN_IMAGE patterns[256] = {};
+    BFNT_PATTERN_IMAGE patterns[256] = {};
     patterns[120].bank = &bank;
     CHECK(Result_Ignore(
         Background_DrawYuuka6(4, 0, nullptr, patterns, &changed)));
@@ -586,14 +586,14 @@ TEST(yuuka_background_without_initialization_uses_first_32_hero_packet_bytes)
     Palette_Bind(Video_SetDac);
     uint8_t bytes[2 * 960] = {};
     memset(bytes + 960, 255, 32);
-    const PATTERN_BANK bank = {
+    const BFNT_PATTERN_BANK bank = {
         .width = 32,
         .height = 48,
         .count = 2,
         .bytes = bytes,
     };
-    PATTERN_IMAGE patterns[256] = {};
-    patterns[0] = (PATTERN_IMAGE) { &bank, 1 };
+    BFNT_PATTERN_IMAGE patterns[256] = {};
+    patterns[0] = (BFNT_PATTERN_IMAGE) { &bank, 1 };
     bool changed = false;
     CHECK(Result_Ignore(
         Background_DrawYuuka6(2, 0, nullptr, patterns, &changed)));

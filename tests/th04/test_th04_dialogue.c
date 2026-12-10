@@ -29,7 +29,7 @@ static TEXT_FONT m_Font;
 static VFS *m_Files;
 static ARENA m_Memory;
 static DIALOGUE_ASSETS m_Assets;
-static PATTERN_IMAGE m_Patterns[256];
+static BFNT_PATTERN_IMAGE m_Patterns[256];
 static uint16_t m_PatternCount;
 static unsigned m_Clears;
 static unsigned m_Appends;
@@ -67,11 +67,11 @@ void Gameplay_ClearStagePatterns(void)
     m_Clears++;
 }
 
-RESULT Gameplay_AppendPatterns(const PATTERN_BANK *const bank)
+RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *const bank)
 {
     FAIL_IF(bank->count > 256 - m_PatternCount, "Authored pattern capacity");
     for (uint16_t image = 0; image < bank->count; image++) {
-        m_Patterns[m_PatternCount++] = (PATTERN_IMAGE) { bank, image };
+        m_Patterns[m_PatternCount++] = (BFNT_PATTERN_IMAGE) { bank, image };
     }
     if (bank->has_palette) {
         Palette_Import(bank->palette);
@@ -80,7 +80,7 @@ RESULT Gameplay_AppendPatterns(const PATTERN_BANK *const bank)
     return OK;
 }
 
-const PATTERN_IMAGE *Gameplay_GetPatterns(void)
+const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
 {
     return m_Patterns;
 }

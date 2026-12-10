@@ -1,7 +1,6 @@
 #pragma once
 
-#include "th04/assets/loaders/sprite_assets.h"
-
+#include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
 typedef enum {
@@ -86,8 +85,9 @@ extern const BULLET_POOL *const g_BulletPool;
 // Validate script patterns and directional cels before use. Unknown group
 // bytes retain the original pool-filling behavior.
 void BulletPool_Begin(
-    uint8_t rank, bool turbo, const PATTERN_BANK *small_patterns,
-    const PATTERN_BANK *large_patterns, const PATTERN_BANK *hero_patterns);
+    uint8_t rank, bool turbo, const BFNT_PATTERN_BANK *small_patterns,
+    const BFNT_PATTERN_BANK *large_patterns,
+    const BFNT_PATTERN_BANK *hero_patterns);
 void BulletPool_End(void);
 
 // Clears the active pools, zap and graze. Retains the pellet cache, clear

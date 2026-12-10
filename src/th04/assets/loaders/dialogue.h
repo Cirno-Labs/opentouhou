@@ -8,6 +8,7 @@
 
 #include "core/base/array.h"
 #include "core/vfs.h"
+#include "pc98/zun/bfnt.h"
 
 typedef struct DIALOGUE_SCRIPT DIALOGUE_SCRIPT;
 
@@ -45,7 +46,7 @@ typedef enum {
 
 typedef struct DIALOGUE_BANK {
     char name[DIALOGUE_NAME_SIZE];
-    PATTERN_BANK bank;
+    BFNT_PATTERN_BANK bank;
     struct DIALOGUE_BANK *next;
 } DIALOGUE_BANK;
 

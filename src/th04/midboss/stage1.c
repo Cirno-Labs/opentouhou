@@ -160,7 +160,7 @@ static RESULT M_Update(
 }
 
 static RESULT M_Draw(
-    MIDBOSS_ACTOR *const actor, const PATTERN_IMAGE patterns[256],
+    MIDBOSS_ACTOR *const actor, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame, const bool scroll_active)
 {
     const int16_t left = Math16_ToPixel(actor->current.x);

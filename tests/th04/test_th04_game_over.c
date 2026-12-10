@@ -33,7 +33,7 @@ static const TEXT_GLYPH m_Spaces[2] = {
 };
 
 static uint8_t m_Pixels[100 * 160];
-static const PATTERN_BANK m_Patterns = {
+static const BFNT_PATTERN_BANK m_Patterns = {
     .width = 16,
     .height = 16,
     .count = 100,

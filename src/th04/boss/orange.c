@@ -534,7 +534,7 @@ static RESULT M_DrawBackground(BOSS_FIGHT *const fight, BOSS_TILES *const tiles)
 }
 
 static RESULT M_DrawForeground(
-    BOSS_FIGHT *const fight, const PATTERN_IMAGE patterns[256],
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame, bool *const palette_changed)
 {
     const BOSS_STATE *const state = &fight->state;

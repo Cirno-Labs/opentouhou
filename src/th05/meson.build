@@ -13,7 +13,6 @@ th05_lib = static_library(
   dependencies: [core_dep],
   link_with: [
     pc98_scene_strategy_lib,
-    pc98_zun_bfnt_lib,
     pc98_zun_pf_lib,
     pc98_zun_pi_lib,
     pc98_zun_random_lib,

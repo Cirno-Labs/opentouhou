@@ -169,8 +169,7 @@ static RESULT M_Load(
     }
     if (stage != STAGE_FIVE) {
         MUST(Vfs_Open(files, m_IntroPaths[stage], VFS_STREAM, &reader));
-        result =
-            SpriteAssets_LoadPatterns(&reader, allocator, 0, 0, &out->intro);
+        result = Bfnt_LoadPatterns(&reader, allocator, 0, 0, &out->intro);
         Reader_Close(&reader);
         MUST(result);
     }
@@ -257,8 +256,8 @@ static void M_AdvanceBurst(BOSS_BURST *const burst)
 }
 
 static RESULT M_GetPattern(
-    const PATTERN_IMAGE patterns[256], const uint16_t pattern,
-    PATTERN_IMAGE *const out)
+    const BFNT_PATTERN_IMAGE patterns[256], const uint16_t pattern,
+    BFNT_PATTERN_IMAGE *const out)
 {
     FAIL_IF(pattern >= 256, "Unowned boss pattern %u", pattern);
     *out = patterns[pattern];
@@ -269,7 +268,7 @@ static RESULT M_GetPattern(
     return OK;
 }
 
-static RESULT M_DrawSmall(const PATTERN_IMAGE patterns[256])
+static RESULT M_DrawSmall(const BFNT_PATTERN_IMAGE patterns[256])
 {
     for (size_t i = 0; i < 2; i++) {
         BOSS_BURST *const burst = &m_Boss.small[i];
@@ -286,7 +285,7 @@ static RESULT M_DrawSmall(const PATTERN_IMAGE patterns[256])
             const int16_t left = Math16_Wrap(Math16_ToPixel(x) + 24);
             const int16_t top = Math16_Wrap(Math16_ToPixel(y) + 8);
             if (left > 16 && left < 416 && top > 0 && top < 384) {
-                PATTERN_IMAGE image;
+                BFNT_PATTERN_IMAGE image;
                 MUST(M_GetPattern(patterns, 68, &image));
                 Draw_PackedTinyPattern(image.bank, image.image, left, top, 16);
             }
@@ -298,7 +297,7 @@ static RESULT M_DrawSmall(const PATTERN_IMAGE patterns[256])
 }
 
 static RESULT M_DrawBig(
-    const PATTERN_IMAGE patterns[256], bool *const palette_changed)
+    const BFNT_PATTERN_IMAGE patterns[256], bool *const palette_changed)
 {
     BOSS_BURST *const burst = &m_Boss.big;
     if (!burst->alive) {
@@ -551,7 +550,7 @@ void Boss_ResumeDeparture(void)
 }
 
 RESULT Boss_DrawBackground(
-    const BOSS_BACKGROUND background, const PATTERN_IMAGE patterns[256],
+    const BOSS_BACKGROUND background, const BFNT_PATTERN_IMAGE patterns[256],
     BOSS_TILES *const tiles, bool *const palette_changed)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed);
@@ -582,7 +581,7 @@ RESULT Boss_DrawBackground(
 }
 
 RESULT Boss_DrawForeground(
-    const PATTERN_IMAGE patterns[256], const uint16_t frame,
+    const BFNT_PATTERN_IMAGE patterns[256], const uint16_t frame,
     bool *const palette_changed)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed);
@@ -814,10 +813,10 @@ RESULT Boss_DrawEntrance(const int16_t cel)
 }
 
 RESULT Boss_DrawPattern(
-    const PATTERN_IMAGE patterns[256], const uint16_t pattern,
+    const BFNT_PATTERN_IMAGE patterns[256], const uint16_t pattern,
     const int16_t left, const int16_t top, const BOSS_PATTERN kind)
 {
-    PATTERN_IMAGE image = {};
+    BFNT_PATTERN_IMAGE image = {};
     MUST(M_GetPattern(patterns, pattern, &image));
     if (kind == BOSS_PATTERN_LARGE || kind == BOSS_PATTERN_ZOOM) {
         FAIL_IF(
@@ -864,7 +863,7 @@ RESULT Boss_DrawPattern(
 }
 
 RESULT Boss_DrawExplosions(
-    const PATTERN_IMAGE patterns[256], bool *const palette_changed)
+    const BFNT_PATTERN_IMAGE patterns[256], bool *const palette_changed)
 {
     MUST(M_DrawSmall(patterns));
     return M_DrawBig(patterns, palette_changed);

@@ -357,9 +357,9 @@ static void M_SuperPass(
 }
 
 static void M_PackedMask(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t plane, const uint8_t enabled,
-    const uint8_t color, const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t enabled, const uint8_t color, const bool roll)
 {
     ASSERT(image < bank->count && bank->bytes != nullptr && plane < 5);
     ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
@@ -1094,8 +1094,8 @@ void Draw_TinyPattern(
 }
 
 void Draw_PackedTinyPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t extent)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t extent)
 {
     ASSERT(image < bank->count && bank->bytes != nullptr);
     ASSERT(extent == 16 || extent == 32);
@@ -1108,8 +1108,8 @@ void Draw_PackedTinyPattern(
 }
 
 void Draw_PackedPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const bool roll)
 {
     ASSERT(image < bank->count && bank->bytes != nullptr);
     ASSERT(bank->width % 8 == 0 && bank->width > 0 && bank->height > 0);
@@ -1138,8 +1138,8 @@ void Draw_PackedPattern(
 }
 
 void Draw_PackedLargePattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top)
 {
     ASSERT(image < bank->count && bank->bytes != nullptr);
     ASSERT(bank->width >= 8 && bank->width <= 2040 && bank->width % 8 == 0);
@@ -1171,8 +1171,8 @@ void Draw_PackedLargePattern(
 }
 
 void Draw_PackedZoomPattern(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint16_t zoom)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint16_t zoom)
 {
     ASSERT(image < bank->count && bank->bytes != nullptr);
     ASSERT(bank->width >= 8 && bank->width <= 2040 && bank->width % 8 == 0);
@@ -1214,16 +1214,16 @@ void Draw_PackedZoomPattern(
 }
 
 void Draw_PackedPatternMask(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t plane, const uint8_t color,
-    const bool roll)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t plane,
+    const uint8_t color, const bool roll)
 {
     M_PackedMask(bank, image, left, top, plane, 15, color, roll);
 }
 
 void Draw_OrPackedPatternMask(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const uint8_t source_plane,
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const uint8_t source_plane,
     const uint8_t destination_mask, const bool roll)
 {
     ASSERT(destination_mask < 16);
@@ -1233,9 +1233,9 @@ void Draw_OrPackedPatternMask(
 }
 
 RESULT Draw_PackedWave(
-    const PATTERN_BANK *const bank, const uint16_t image, const int16_t left,
-    const int16_t top, const int16_t length, int8_t amplitude,
-    const uint16_t phase)
+    const BFNT_PATTERN_BANK *const bank, const uint16_t image,
+    const int16_t left, const int16_t top, const int16_t length,
+    int8_t amplitude, const uint16_t phase)
 {
     ASSERT(image < bank->count && bank->bytes != nullptr);
     ASSERT(bank->width >= 16 && bank->width <= 2032 && bank->width % 16 == 0);

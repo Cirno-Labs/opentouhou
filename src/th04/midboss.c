@@ -125,11 +125,11 @@ void Midboss_Defeat(MIDBOSS_ACTOR *const actor)
 }
 
 RESULT Midboss_DrawPattern(
-    const PATTERN_IMAGE patterns[256], const uint16_t pattern,
+    const BFNT_PATTERN_IMAGE patterns[256], const uint16_t pattern,
     const int16_t left, const int16_t top, const bool white)
 {
     FAIL_IF(pattern >= 256, "Unowned midboss pattern %u", pattern);
-    const PATTERN_IMAGE image = patterns[pattern];
+    const BFNT_PATTERN_IMAGE image = patterns[pattern];
     FAIL_IF(
         image.bank == nullptr || image.bank->bytes == nullptr
             || image.image >= image.bank->count,
@@ -144,7 +144,7 @@ RESULT Midboss_DrawPattern(
 }
 
 RESULT Midboss_DrawDefeat(
-    const MIDBOSS_ACTOR *const actor, const PATTERN_IMAGE patterns[256],
+    const MIDBOSS_ACTOR *const actor, const BFNT_PATTERN_IMAGE patterns[256],
     const bool scroll_active)
 {
     int16_t radius = Math16_Wrap(actor->phase_frame * 16);
@@ -169,7 +169,7 @@ RESULT Midboss_DrawDefeat(
 }
 
 RESULT Midboss_DrawBody(
-    MIDBOSS_ACTOR *const actor, const PATTERN_IMAGE patterns[256],
+    MIDBOSS_ACTOR *const actor, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t pattern, const bool scroll_active)
 {
     const bool white = actor->damaged != 0;
@@ -280,7 +280,7 @@ void Midboss_Invalidate(void)
 }
 
 RESULT Midboss_Draw(
-    const PATTERN_IMAGE patterns[256], const uint16_t frame,
+    const BFNT_PATTERN_IMAGE patterns[256], const uint16_t frame,
     const bool scroll_active)
 {
     ASSERT(m_Midboss.begun && !m_Midboss.failed);

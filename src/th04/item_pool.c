@@ -50,7 +50,7 @@ static struct {
     ITEM_POOL view;
     ITEM slots[36];
     ITEM_SPLASH splashes[9];
-    const PATTERN_BANK *patterns;
+    const BFNT_PATTERN_BANK *patterns;
     uint8_t splash_cursor;
     uint8_t drop_cycle;
     uint8_t dream_count;
@@ -249,7 +249,7 @@ static int16_t M_PhysicalY(const int16_t y, const bool scroll_active)
     return top;
 }
 
-void ItemPool_Begin(const PATTERN_BANK *const small_patterns)
+void ItemPool_Begin(const BFNT_PATTERN_BANK *const small_patterns)
 {
     ASSERT(!m_Items.active);
     ASSERT(small_patterns->width == 16 && small_patterns->height == 16);
