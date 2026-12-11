@@ -82,11 +82,27 @@ TEST(schedule_keeps_equal_and_past_waves_and_midboss_consumption)
     Stage_End();
 }
 
+TEST(schedule_ends_after_its_last_wave)
+{
+    m_Adds = 0;
+    CHECK(Result_Ignore(Stage_Begin(&m_Script)));
+    CHECK(Stage_IsActive());
+    Stage_Update(10, false);
+    Stage_Update(10, false);
+    CHECK(Stage_IsActive());
+    Stage_Update(5, true);
+    CHECK(!Stage_IsActive());
+    Stage_Update(10, false);
+    CHECK_EQ_INT(m_Adds, 2);
+    Stage_End();
+}
+
 TEST(stop_preserves_binding_and_validation_never_rebinds_enemies_on_failure)
 {
     m_Adds = m_Binds = 0;
     CHECK(Result_Ignore(Stage_Begin(&m_Script)));
     Stage_Stop();
+    CHECK(!Stage_IsActive());
     Stage_Update(10, false);
     CHECK_EQ_INT(m_Adds, 0);
     STAGE_SCRIPT empty = m_Script;

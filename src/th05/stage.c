@@ -65,6 +65,12 @@ void Stage_Stop(void)
     m_Stage.active = false;
 }
 
+bool Stage_IsActive(void)
+{
+    ASSERT(m_Stage.begun);
+    return m_Stage.active;
+}
+
 void Stage_Update(const uint16_t frame, const bool midboss_active)
 {
     ASSERT(m_Stage.begun);
