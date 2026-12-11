@@ -61,9 +61,14 @@ void Th08Data_WriteFile(
     Mem_Free(path);
 }
 
-RESULT Th08Data_Mount(const char *const directory)
+void Th08Data_OpenFiles(const char *const directory)
 {
     ASSERT(Result_Ignore(NullHost_OpenFiles(directory, directory)));
+}
+
+RESULT Th08Data_Mount(const char *const directory)
+{
+    Th08Data_OpenFiles(directory);
     return Data_Mount();
 }
 

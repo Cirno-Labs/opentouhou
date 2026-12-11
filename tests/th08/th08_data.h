@@ -29,5 +29,8 @@ void Th08Data_WriteFile(
 // Host_GetFiles with Data_Mount, whose result it returns.
 RESULT Th08Data_Mount(const char *directory);
 
+// Makes directory both files of the null host, without mounting.
+void Th08Data_OpenFiles(const char *directory);
+
 // Drops the patches of Data_SetPatches and closes the null host's files.
 void Th08Data_Unmount(void);
