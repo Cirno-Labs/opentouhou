@@ -6,12 +6,23 @@ th08_test_libs = [
 ]
 th08_tests = {
     'th08/buttons': {'deps': [test_deps]},
-    # Reads the retail data in $TH08_DATA, and skips without it.
-    'th08/data': {'deps': [test_deps]},
+    # Builds its archives, and also reads the retail data in $TH08_DATA,
+    # with the tests of it skipped without it.
+    'th08/data': {
+      'sources': [
+        'th08_data.c',
+        '../pbgz_builder.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
 }
 
 foreach name, t : th08_tests
   part = t.get('part', name.replace('/', '_'))
+  env = {}
+  foreach var : t.get('env', [])
+    env += {var: tests_tmp / t.get('dir', part)}
+  endforeach
   test(
     name,
     executable(
@@ -23,6 +34,7 @@ foreach name, t : th08_tests
       link_with: th08_test_libs,
       dependencies: t.get('deps', [sdl3]),
     ),
+    env: env,
     suite: 'unit',
   )
 endforeach
