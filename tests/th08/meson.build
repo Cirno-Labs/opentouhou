@@ -85,6 +85,12 @@ th08_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/player_shot_type': {'sources': th08_data, 'env': ['TEST_DIR']},
+    'th08/player_shots': {
+      'sources': th08_data + [
+        'fakes/effect_pool.c',
+        'fakes/gui.c',
+      ],
+    },
     'th08/progress': {},
     'th08/replay': {},
     # Reads the replays in $TH08_REPLAYS, and skips without it.

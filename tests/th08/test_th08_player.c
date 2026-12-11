@@ -61,7 +61,7 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
 }
 
 // Writes a player ANM file: the human's and the youkai's still and turning
-// scripts, each showing a 16 by 16 sprite.
+// scripts, the shots' and the options', each showing a 16 by 16 sprite.
 static void M_WriteAnm(const char *const name)
 {
     ANM_BUILDER builder;
@@ -69,7 +69,7 @@ static void M_WriteAnm(const char *const name)
     ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
     AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 16.0f, 16.0f);
     const uint32_t sprite = 0;
-    for (int32_t i = 0; i < 10; i++) {
+    for (int32_t i = 0; i < 0x20; i++) {
         const int32_t script = AnmBuilder_BeginScript(anm, i);
         AnmBuilder_Instr(anm, script, 3, 0, 0, &sprite, 1);
         AnmBuilder_End(anm, script);
@@ -88,7 +88,7 @@ static void M_WriteSht(const char *const name, const bool focused_file)
         .angle = -MATH_HALF_PI,
         .speed = 10.0f,
         .damage = 10,
-        .script = 0x40,
+        .script = 0,
         .sound = -1,
     };
     static const TH08_SHT_TABLE table = { 999, 1, &shot };

@@ -26,14 +26,13 @@
 #define M_DRAW_PRIORITY 9
 #define M_DRAW2_PRIORITY 10
 #define M_ANM_SLOT 5
-#define M_FIRST_SPRITE 0x300
-#define M_SCRIPT_STILL (M_FIRST_SPRITE + 0)
-#define M_SCRIPT_TURN_LEFT (M_FIRST_SPRITE + 1)
-#define M_SCRIPT_FROM_LEFT (M_FIRST_SPRITE + 2)
-#define M_SCRIPT_TURN_RIGHT (M_FIRST_SPRITE + 3)
-#define M_SCRIPT_FROM_RIGHT (M_FIRST_SPRITE + 4)
+#define M_SCRIPT_STILL (PLAYER_FIRST_SCRIPT + 0)
+#define M_SCRIPT_TURN_LEFT (PLAYER_FIRST_SCRIPT + 1)
+#define M_SCRIPT_FROM_LEFT (PLAYER_FIRST_SCRIPT + 2)
+#define M_SCRIPT_TURN_RIGHT (PLAYER_FIRST_SCRIPT + 3)
+#define M_SCRIPT_FROM_RIGHT (PLAYER_FIRST_SCRIPT + 4)
 // The youkai's scripts, or the human's focused ones, follow the same way.
-#define M_SCRIPT_YOUKAI (M_FIRST_SPRITE + 5)
+#define M_SCRIPT_YOUKAI (PLAYER_FIRST_SCRIPT + 5)
 #define M_DEATH_FRAMES 30
 #define M_RESPAWN_FRAMES 30
 #define M_START_FRAMES 120
@@ -339,6 +338,7 @@ static void M_EndFocusAura(void)
 static void M_Focus(const bool focused)
 {
     PLAYER *const player = &m_Player;
+    Player_SwitchOptions(player, focused);
     if (M_IsTeam()) {
         Anm_StartScript(
             &player->vm, focused ? M_SCRIPT_YOUKAI : M_SCRIPT_STILL);
@@ -568,9 +568,9 @@ static void M_ShowGaugeFull(void)
     }
 }
 
-// Moves the player by the direction held at the game speed and switches
-// focus, a bomb holding the focus of its kind, then fires while the shot
-// button is held outside a dialogue and drifts the gauge.
+// Moves the player by the direction held at the game speed, switches
+// focus and runs the options, then fires while the shot button is held
+// outside a dialogue and drifts the gauge.
 static void M_HandleInput(void)
 {
     PLAYER *const player = &m_Player;
@@ -578,6 +578,7 @@ static void M_HandleInput(void)
     player->move.direction = M_Direction(&held);
     M_UpdateFocus(held.focus);
     M_Move(M_Step(player->move.direction, player->move.focused != 0));
+    Player_UpdateOptions(player);
     if (held.shoot && !Gui_IsMsgRunning()) {
         Player_StartFiring(player);
     }
@@ -803,6 +804,7 @@ void Player_UpdateMove(void)
         M_HandleInput();
     }
     Anm_Step(&player->vm);
+    Player_UpdateShots(player);
     Player_UpdateFiring(player);
     M_ResetTargets();
     if (!Gui_IsMsgRunning() && M_IsGaugeFull()) {
@@ -813,8 +815,9 @@ void Player_UpdateMove(void)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     PLAYER *const player = &m_Player;
+    const ANM_DRAW draw = Playfield_GetDraw();
+    Player_DrawShots(player, PLAYER_BULLET_FLYING, &draw);
     if (!g_Session->run.out_of_lives) {
-        const ANM_DRAW draw = Playfield_GetDraw();
         player->vm.pos = (VEC3) {
             g_Playfield->area.x + player->pos.x,
             g_Playfield->area.y + player->pos.y,
@@ -822,11 +825,14 @@ static CHAIN_STATUS M_Draw(void *const arg)
         };
         Anm_DrawUnrotated(&player->vm, &draw);
     }
+    Player_DrawOptions(player, &draw);
     return CHAIN_CONTINUE;
 }
 
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
+    const ANM_DRAW draw = Playfield_GetDraw();
+    Player_DrawShots(&m_Player, PLAYER_BULLET_HIT, &draw);
     return CHAIN_CONTINUE;
 }
 
@@ -841,7 +847,8 @@ static RESULT M_Added(void *const arg)
     MUST(Player_LoadShotType(
         m_FocusedShotPaths[character], &player->shot_type_focused));
     if (!M_KeepsSprites()) {
-        MUST(Anm_Load(M_ANM_SLOT, m_SpritePaths[character], M_FIRST_SPRITE));
+        MUST(Anm_Load(
+            M_ANM_SLOT, m_SpritePaths[character], PLAYER_FIRST_SCRIPT));
     }
     Anm_StartScript(
         &player->vm, M_IsSoloYoukai() ? M_SCRIPT_YOUKAI : M_SCRIPT_STILL);
@@ -863,7 +870,7 @@ static RESULT M_Added(void *const arg)
     const bool practice = g_Session->run.in_spell_card_practice;
     const int32_t start = practice ? M_START_FRAMES_PRACTICE : M_START_FRAMES;
     Timer_Set(&player->state.timer, start);
-    Timer_Set(&player->shots.fire_timer, -1);
+    Player_ResetShots(player);
     Timer_Set(&player->gauge.idle, 0);
     Timer_Set(&player->gauge.shift, 0);
     player->move.speed_scale_y = 1.0f;
