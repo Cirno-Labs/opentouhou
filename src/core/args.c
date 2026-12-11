@@ -405,17 +405,22 @@ static void M_PrintEntry(
     M_Text(&line, option->help != nullptr ? option->help : "");
 }
 
-RESULT Args_Parse(
-    const ARG_SCHEMA *const schema, const int argc, char *const argv[],
-    void *const out, bool *const help)
+static bool M_IsHelp(const char *const arg)
 {
-    ASSERT(schema->option_count <= M_OPTION_MAX);
-    *help = false;
-    M_PARSE parse = { .schema = schema, .out = out };
-    M_SetFallbacks(schema, parse.out);
+    return strcmp(arg, "--help") == 0 || strcmp(arg, "-h") == 0;
+}
+
+// Reads argv into parse->out and sets *help, up to the first usage error,
+// whose argument *stop gets.
+static RESULT M_ParseArgs(
+    M_PARSE *const parse, const int argc, char *const argv[], bool *const help,
+    int *const stop)
+{
+    const ARG_SCHEMA *const schema = parse->schema;
     for (int i = 1; i < argc; i++) {
+        *stop = i;
         const char *const arg = argv[i];
-        if (strcmp(arg, "--help") == 0 || strcmp(arg, "-h") == 0) {
+        if (M_IsHelp(arg)) {
             *help = true;
             continue;
         }
@@ -432,14 +437,37 @@ RESULT Args_Parse(
                 }
                 text = argv[++i];
             }
-            MUST(M_SetValue(&parse, (size_t)index, text));
+            MUST(M_SetValue(parse, (size_t)index, text));
             continue;
         }
-        const int index = M_FindPositional(&parse);
+        const int index = M_FindPositional(parse);
         if (index < 0) {
             return Args_Fail(schema, "unexpected argument %s", arg);
         }
-        MUST(M_SetValue(&parse, (size_t)index, arg));
+        MUST(M_SetValue(parse, (size_t)index, arg));
+    }
+    return OK;
+}
+
+RESULT Args_Parse(
+    const ARG_SCHEMA *const schema, const int argc, char *const argv[],
+    void *const out, bool *const help)
+{
+    ASSERT(schema->option_count <= M_OPTION_MAX);
+    *help = false;
+    M_PARSE parse = { .schema = schema, .out = out };
+    M_SetFallbacks(schema, parse.out);
+    int stop = argc;
+    const RESULT parsed = M_ParseArgs(&parse, argc, argv, help, &stop);
+    if (!IS_OK(parsed)) {
+        // --help wins over a usage error before or after it.
+        for (int i = stop + 1; i < argc && !*help; i++) {
+            *help = M_IsHelp(argv[i]);
+        }
+        if (!*help) {
+            return parsed;
+        }
+        Result_Ignore(parsed);
     }
     return *help ? OK : M_Check(&parse);
 }

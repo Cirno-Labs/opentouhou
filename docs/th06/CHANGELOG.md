@@ -1,5 +1,10 @@
 # th06 changelog
 
+## Unreleased
+
+- Fixed `--help` beside a mistyped option, which reported the mistake
+  instead of printing the help.
+
 ## 1.0.4 (2026-12-08)
 
 - Fixed a faint tint on the last frame of color fades.

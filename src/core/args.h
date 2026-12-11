@@ -110,9 +110,10 @@ typedef struct {
               .rule_count = ARRAY_SIZE(__VA_ARGS__), ) }
 
 // Fills *out from argv[1] on (fallbacks first) and checks the rules. Sets
-// *help when --help or -h is given: every argument is still read, so the
-// options given with it take effect, but the required options and the rules
-// are not checked. Prints nothing: the RESULT carries the usage error.
+// *help when --help or -h is given in place of an option: the other
+// arguments are still read, so the options given with it take effect, but
+// their usage errors, the required options and the rules are not checked.
+// Prints nothing: the RESULT carries the usage error.
 RESULT Args_Parse(
     const ARG_SCHEMA *schema, int argc, char *const argv[], void *out,
     bool *help);

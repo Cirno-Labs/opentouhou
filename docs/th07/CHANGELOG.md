@@ -1,5 +1,10 @@
 # th07 changelog
 
+## Unreleased
+
+- Fixed `--help` beside a mistyped option, which reported the mistake
+  instead of printing the help.
+
 ## 1.0.2 (2026-12-08)
 
 - Fixed the Graphic option, which Left and Right now switch between
