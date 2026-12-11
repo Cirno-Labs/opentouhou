@@ -590,6 +590,15 @@ void Ascii_SetSummaryInterrupt(const int16_t interrupt)
     m_AsciiText.summary_interrupt = interrupt;
 }
 
+void Ascii_DrawPercent(
+    const VEC3 pos, const int32_t value, const uint32_t color)
+{
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.view = Anm_GetScreenView(
+        (VIEWPORT) { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f }, ANM_VIEW_SCREEN);
+    M_DrawPercent(&m_AsciiText, pos, value, color, &draw);
+}
+
 void Ascii_SetScale(const float x, const float y)
 {
     m_AsciiText.scale_x = x;

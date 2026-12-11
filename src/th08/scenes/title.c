@@ -27,8 +27,6 @@
 #define M_DRAW_PRIORITY 3
 #define M_TITLE_SLOT 0x14
 #define M_RESULT_TEXT_SLOT 0x16
-// resulttext.anm's sprites and scripts follow title01.anm's.
-#define M_RESULT_TEXT_SPRITE (MENU_FIRST_SPRITE + 0xa0)
 #define M_IDLE_FRAMES 1500
 #define M_INFO_FRAMES 6000
 #define M_INFO_SKIP_FROM 180
@@ -311,9 +309,20 @@ static void M_OpenSelect(M_TITLE *const title)
     M_Push(title, M_STATE_SELECT, SCENE_EVENT_OPEN_SELECT);
 }
 
+// Opens the spell card practice and turns it on in the session.
+static void M_OpenSpellSelect(M_TITLE *const title)
+{
+    Session_SetPractice(true);
+    Session_SetSpellCardPractice(true);
+    Menu_Interrupt(5);
+    Menu_InterruptHelp(2);
+    M_Push(title, M_STATE_SELECT, SCENE_EVENT_OPEN_SPELL_SELECT);
+}
+
 static void M_OpenReplays(M_TITLE *const title)
 {
     Session_SetPractice(false);
+    Session_SetSpellCardPractice(false);
     M_SetState(title, M_STATE_REPLAYS);
     Menu_Interrupt(13);
     Menu_InterruptHelp(2);
@@ -328,11 +337,13 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title, bool *const stay)
     case M_ENTRY_START:
     case M_ENTRY_PRACTICE_START:
         Session_SetPractice(title->cursor == M_ENTRY_PRACTICE_START);
+        Session_SetSpellCardPractice(false);
         M_OpenSelect(title);
         return CHAIN_CONTINUE;
     case M_ENTRY_EXTRA_START:
         if (M_IsEntryOpen(M_ENTRY_EXTRA_START)) {
             Session_SetPractice(false);
+            Session_SetSpellCardPractice(false);
             M_OpenSelect(title);
             return CHAIN_CONTINUE;
         }
@@ -340,7 +351,8 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title, bool *const stay)
         [[fallthrough]];
     case M_ENTRY_SPELL_PRACTICE:
         if (M_IsEntryOpen(M_ENTRY_SPELL_PRACTICE)) {
-            break;
+            M_OpenSpellSelect(title);
+            return CHAIN_CONTINUE;
         }
         // The original falls through to the replay menu.
         [[fallthrough]];
@@ -400,7 +412,11 @@ static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
             return CHAIN_AGAIN;
         }
         if (g_Menu->from_practice) {
-            M_OpenSelect(title);
+            if (title->cursor == M_ENTRY_SPELL_PRACTICE) {
+                M_OpenSpellSelect(title);
+            } else {
+                M_OpenSelect(title);
+            }
             Menu_SetFromPractice(false);
             return CHAIN_AGAIN;
         }
@@ -948,12 +964,16 @@ static RESULT M_FinishAdded(M_TITLE *const title)
         break;
     }
     if (g_Session->run.in_practice) {
-        title->cursor = M_ENTRY_PRACTICE_START;
+        title->cursor = g_Session->run.in_spell_card_practice
+            ? M_ENTRY_SPELL_PRACTICE
+            : M_ENTRY_PRACTICE_START;
         Menu_SetFromPractice(true);
     }
     Session_SetPractice(false);
+    Session_SetSpellCardPractice(false);
     MUST(Anm_Load(M_TITLE_SLOT, "title01.anm", MENU_FIRST_SPRITE));
-    MUST(Anm_Load(M_RESULT_TEXT_SLOT, "resulttext.anm", M_RESULT_TEXT_SPRITE));
+    MUST(Anm_Load(
+        M_RESULT_TEXT_SLOT, "resulttext.anm", MENU_FIRST_RESULT_TEXT_SPRITE));
     Menu_StartHelp();
     if (!g_Session->run.in_demo) {
         ScreenEffect_FadeIn(70, 0xffffff);
