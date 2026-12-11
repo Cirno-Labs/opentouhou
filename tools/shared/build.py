@@ -73,10 +73,12 @@ def compile_programs(
     env: dict[str, str] | None = None,
     repo_dir: Path = REPO_DIR,
     options: dict[str, str | bool | list[str]] | None = None,
+    only: list[str] | None = None,
 ) -> None:
     """Configure the build directory root for programs and a target, debug
     or release, then compile it. options adds Meson options to those of
-    option_values.
+    option_values. only names the Meson targets to compile, all of them
+    when it is empty.
 
     A new directory is set up. An existing one is reconfigured when its
     options differ: one that builds other programs, such as the whole
@@ -95,7 +97,7 @@ def compile_programs(
         changed = changed_options(root, values)
         if changed:
             subprocess.check_call(["meson", "configure", str(root), *changed], env=env)
-    subprocess.check_call(["meson", "compile", "-C", str(root)], env=env)
+    subprocess.check_call(["meson", "compile", "-C", str(root), *(only or [])], env=env)
 
 
 def run_tests(
