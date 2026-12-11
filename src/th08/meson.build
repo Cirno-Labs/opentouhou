@@ -9,6 +9,7 @@ th08_lib = static_library(
   'game.c',
   'game_time.c',
   'settings.c',
+  'sound.c',
   'strings.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -20,6 +21,7 @@ th08_lib = static_library(
     stg_random_lib,
     stg_timer_lib,
     stg_translation_lib,
+    stg_wave_lib,
   ],
 )
 

@@ -12,15 +12,16 @@ th08_data = [
 th08_test_libs = [
   th08_lib, stg_angle_lib, stg_chain_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib, stg_crypt_lib,
   stg_lzss_lib, stg_translation_lib, core_patch_lib, core_json_lib, core_vfs_lib, core_archive_lib,
-  core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib, core_gfx_lib,
-  core_image_lib, test_fonts_lib,
+  core_audio_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
+  core_gfx_lib, core_image_lib, test_fonts_lib,
 ]
 th08_tests = {
     'th08/buttons': {'deps': [test_deps]},
     # Builds its archives, and also reads the retail data in $TH08_DATA,
     # with the tests of it skipped without it.
     'th08/data': {
-      'sources': th08_data,
+      'sources': th08_data + ['../audio_backend_fake.c'],
+      'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/anm': {
@@ -35,6 +36,11 @@ th08_tests = {
     'th08/anm/text': {
       'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
+    },
+    'th08/sound': {
+      'sources': th08_data + ['../audio_backend_fake.c'],
+      'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
 }
 
