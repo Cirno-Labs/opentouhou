@@ -42,16 +42,6 @@ const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
 
 const SETTINGS *const g_Settings = &m_Settings;
 
-void Settings_Reset(void)
-{
-    Config_SetDefaults(&g_SettingsSchema, &m_Settings);
-}
-
-void Settings_Set(const SETTINGS *const settings)
-{
-    m_Settings = *settings;
-}
-
 // Returns whether the ten MIKO.CFG bytes hold options that ZUN.COM keeps.
 static bool M_IsValid(const uint8_t bytes[10])
 {
@@ -62,6 +52,16 @@ static bool M_IsValid(const uint8_t bytes[10])
     return checksum == bytes[9] && (bytes[0] < 4 || bytes[0] == 255)
         && bytes[1] >= 1 && bytes[1] <= 6 && bytes[2] <= 3 && bytes[3] < 3
         && bytes[4] < 3 && bytes[5] < 2;
+}
+
+void Settings_Reset(void)
+{
+    Config_SetDefaults(&g_SettingsSchema, &m_Settings);
+}
+
+void Settings_Set(const SETTINGS *const settings)
+{
+    m_Settings = *settings;
 }
 
 RESULT Settings_ImportOriginal(
