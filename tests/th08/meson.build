@@ -24,6 +24,15 @@ th08_tests = {
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th08/item_pool': {
+      'sources': [
+        '../gfx_recorder.c',
+        'fakes/effect_pool.c',
+        'fakes/gui.c',
+        'fakes/player.c',
+        'th08_etama_setup.c',
+      ],
+    },
     'th08/effect_pool': {
       'sources': th08_data + [
         'fakes/player.c',
