@@ -969,6 +969,146 @@ TEST(circle_moves_set_the_circle)
     M_TearDownRun();
 }
 
+TEST(fire_shoots_from_the_shown_position_or_keeps_the_instruction)
+{
+    M_SetUpRun("fire");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_SHOT_OFFSET, 0, M_F(1.0f), M_F(2.0f), M_F(3.0f));
+    M_INSTR(0, 0, ECL_OP_FIRE_RING, 0, 0x00040005, 3, 1, M_F(2.0f), 0, 0, 0, 0);
+    M_NOARGS(0, 1, ECL_OP_HOLD_FIRE);
+    M_INSTR(0, 1, ECL_OP_FIRE_FAN, 0, 0x00040005, 7, 1, M_F(2.0f), 0, 0, 0, 0);
+    M_NOARGS(0, 2, ECL_OP_RELEASE_FIRE);
+    M_NOARGS(0, 2, ECL_OP_FIRE_AGAIN);
+    M_INSTR(0, 3, ECL_OP_FIRE_FAN, 0, 0x00040005, 7, 1, M_F(2.0f), 0, 0, 0, 0);
+    M_Start();
+    Session_SetRank(16);
+    m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
+    m_Enemy.move.origin = (VEC3) { 5.0f, 5.0f, 0.0f };
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 1);
+    CHECK(fake_Bullet.fired.pos.x == 16.0f);
+    CHECK(fake_Bullet.fired.pos.y == 27.0f);
+    CHECK(fake_Bullet.fired.pos.z == 0.0f);
+    CHECK_EQ_INT(fake_Bullet.fired.aim, ECL_OP_FIRE_RING - 96);
+    CHECK_EQ_INT(fake_Bullet.fired.columns, 3);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 1);
+    CHECK_EQ_INT(m_Enemy.shots.fire_instr.args[1].i, 7);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 2);
+    CHECK(fake_Bullet.fired.pos.x == 11.0f);
+    m_Enemy.life = 0;
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 2);
+    M_TearDownRun();
+}
+
+TEST(interval_shrinks_with_the_rank)
+{
+    M_SetUpRun("interval_rank");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_INTERVAL, 0, 10);
+    M_INSTR(0, 1, ECL_OP_SET_INTERVAL_RANDOM, 0, 20);
+    M_INSTR(0, 2, ECL_OP_SET_INTERVAL, 0, 0);
+    M_Start();
+    Session_SetRank(32);
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.shots.interval, 8);
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.shots.interval, 16);
+    CHECK(m_Enemy.shots.timer.current < 17);
+    m_Enemy.shots.timer.current = 5;
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.shots.interval, 0);
+    CHECK_EQ_INT(m_Enemy.shots.timer.current, 5);
+    M_TearDownRun();
+}
+
+TEST(shot_setters_fill_the_shooter)
+{
+    M_SetUpRun("shot_setters");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(
+        0, 0, ECL_OP_SET_SHOT_COMMAND, 0, 2, 0x40, 1, 30, 4, M_F(0.5f),
+        M_F(1.5f));
+    M_INSTR(0, 0, ECL_OP_SET_SHOT_SOUND, 0, 6, 9);
+    M_INSTR(0, 0, ECL_OP_SET_RANK_GROWTH, 0, M_F(-1.0f), M_F(1.0f), 1, 2, 3, 4);
+    M_INSTR(0, 0, ECL_OP_SET_MIN_SHOT_DISTANCE, 0, M_F(3.0f));
+    M_INSTR(0, 1, ECL_OP_SET_SHOT_SOUND, 0, (uint32_t)-1, 2);
+    M_Start();
+    M_Frames(1);
+    const BULLET_COMMAND *const command = &m_Enemy.shots.shooter.commands[2];
+    CHECK_EQ_INT(command->flag, 0x40);
+    CHECK(command->concurrent);
+    CHECK_EQ_INT(command->frames, 30);
+    CHECK_EQ_INT(command->count, 4);
+    CHECK(command->args[1] == 1.5f);
+    CHECK_EQ_INT(m_Enemy.shots.shooter.sound, 6);
+    CHECK(m_Enemy.shots.shooter.flags & BULLET_FLAG_SOUND);
+    CHECK_EQ_INT(m_Enemy.shots.shooter.bullet_sound, 9);
+    CHECK(m_Enemy.shots.rank_speed_low == -1.0f);
+    CHECK_EQ_INT(m_Enemy.shots.rank_rows_high, 4);
+    CHECK(m_Enemy.shots.min_distance_sq == 9.0f);
+    M_Frames(1);
+    CHECK(!(m_Enemy.shots.shooter.flags & BULLET_FLAG_SOUND));
+    CHECK_EQ_INT(m_Enemy.shots.shooter.bullet_sound, 2);
+    M_TearDownRun();
+}
+
+TEST(clears_reach_the_bullet_pool)
+{
+    M_SetUpRun("bullet_clears");
+    EclBuilder_BeginSub(&m_Builder);
+    M_NOARGS(0, 0, ECL_OP_CLEAR_BULLETS);
+    M_NOARGS(0, 0, ECL_OP_DELETE_BULLETS);
+    M_INSTR(0, 0, ECL_OP_CLEAR_BULLETS_IN_CIRCLE, 0, M_F(32.0f));
+    M_Start();
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_count, 1);
+    CHECK_EQ_INT(fake_Bullet.clear_circle_count, 1);
+    M_TearDownRun();
+}
+
+TEST(laser_opcodes_change_the_laser_of_a_slot)
+{
+    M_SetUpRun("lasers");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_LASER_INDEX, 0, 3);
+    M_INSTR(
+        0, 0, ECL_OP_LASER, 0, 0x00020001, M_F(0.5f), M_F(1.0f), M_F(0.0f),
+        M_F(0.0f), M_F(200.0f), M_F(16.0f), 30, 60, 20, 10, 5, 0);
+    M_INSTR(0, 0, ECL_OP_TEST_LASER, 0, 3);
+    M_INSTR(0, 1, ECL_OP_TEST_LASER, 0, 3);
+    M_INSTR(0, 1, ECL_OP_MOVE_LASER, 0, 3, M_F(1.0f), M_F(2.0f), M_F(3.0f));
+    M_INSTR(0, 1, ECL_OP_SET_LASER_LENGTH, 0, 3, M_F(99.0f));
+    M_INSTR(0, 1, ECL_OP_SET_LASER_OFFSETS, 0, 3, M_F(4.0f), M_F(5.0f));
+    M_INSTR(0, 1, ECL_OP_TURN_LASER, 0, 3, M_F(0.25f));
+    M_INSTR(0, 1, ECL_OP_END_LASER, 0, 3);
+    M_NOARGS(0, 2, ECL_OP_FORGET_LASERS);
+    M_Start();
+    m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
+    M_Frames(1);
+    LASER *const laser = m_Enemy.shots.lasers[3];
+    CHECK(laser != nullptr);
+    CHECK_EQ_INT(m_Enemy.script.state.vars.ints2[2], 0);
+    laser->active = true;
+    laser->shown_width = 6.0f;
+    laser->angle = 0.5f;
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.script.state.vars.ints2[2], 1);
+    CHECK(laser->pos.x == 11.0f);
+    CHECK(laser->pos.z == 3.0f);
+    CHECK(laser->max_length == 99.0f);
+    CHECK(laser->end_offset == 5.0f);
+    CHECK(laser->angle == 0.75f);
+    CHECK(laser->state == LASER_ENDING);
+    CHECK(laser->width == 6.0f);
+    M_Frames(1);
+    CHECK(m_Enemy.shots.lasers[3] == nullptr);
+    M_TearDownRun();
+}
+
 // Loads every script file of the retail game: each stage's, each stage's
 // spell card practice file and each Last Word's.
 TEST(every_retail_file_loads)
