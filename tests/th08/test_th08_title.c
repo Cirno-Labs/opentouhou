@@ -602,3 +602,187 @@ TEST(the_key_config_toggles_shoot_focus_and_restores_defaults)
     CHECK_EQ_INT(g_FakeHost.requests[0].kind, 'r');
     M_Teardown();
 }
+
+// Confirms the title menu entry at the cursor, then the difficulty and
+// character selects.
+static void M_ConfirmSelects(void)
+{
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Tick(m_Shoot);
+}
+
+// Returns whether the select started a game: it stopped the music and, as
+// gameplay is not ported yet, the title closed in the calc after.
+static bool M_PlayRequested(void)
+{
+    const bool stopped = g_SoundEvents->music == SOUND_MUSIC_STOP;
+    M_Tick(m_NoInput);
+    return stopped && !Scene_IsOpen(SCENE_TITLE);
+}
+
+TEST(start_sets_up_a_game_from_the_selects)
+{
+    M_Setup("start");
+    M_OpenTitle();
+    M_ConfirmSelects();
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_NORMAL);
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_BARRIER_TEAM);
+    CHECK_EQ_INT(g_Session->run.shot_type, 0);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_1);
+    CHECK(!g_Session->run.in_replay);
+    CHECK(!g_Session->run.in_practice);
+    CHECK(M_PlayRequested());
+    M_Teardown();
+}
+
+TEST(the_selects_choose_difficulty_and_team)
+{
+    M_Setup("choose");
+    M_OpenTitle();
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_PressTimes(m_Down, 2);
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Press(m_Left);
+    M_Tick(m_Shoot);
+    CHECK(M_PlayRequested());
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_LUNATIC);
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_GHOST_TEAM);
+    CHECK_EQ_INT(g_Settings->difficulty, DIFFICULTY_LUNATIC);
+    M_Teardown();
+}
+
+TEST(a_cancel_goes_back_one_select_and_keeps_the_choice)
+{
+    M_Setup("cancel");
+    M_OpenTitle();
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Press(m_Down);
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Press(m_Right);
+    M_Press(m_Bomb);
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_MAGIC_TEAM);
+    M_Run(10);
+    M_Press(m_Bomb);
+    M_Run(40);
+    CHECK_EQ_INT(g_Settings->difficulty, DIFFICULTY_HARD);
+    CHECK(Title_IsIdle());
+    CHECK_EQ_INT(M_Chosen(), 0);
+    M_ConfirmSelects();
+    CHECK(M_PlayRequested());
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_HARD);
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_MAGIC_TEAM);
+    M_Teardown();
+}
+
+TEST(the_characters_alone_open_once_every_team_opens_the_extra_stage)
+{
+    M_Setup("solo");
+    M_OpenTitle();
+    for (int32_t team = 0; team < 4; team++) {
+        Progress_MarkCleared(team, DIFFICULTY_EASY, STAGE_6B, false);
+    }
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Press(m_Left);
+    M_Tick(m_Shoot);
+    CHECK(M_PlayRequested());
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_YUYUKO);
+    M_Teardown();
+}
+
+TEST(extra_starts_the_extra_stage_with_a_team_that_opened_it)
+{
+    M_Setup("extra");
+    M_OpenTitle();
+    Progress_MarkCleared(
+        SHOT_TYPE_SCARLET_TEAM, DIFFICULTY_NORMAL, STAGE_6B, false);
+    M_Press(m_Down);
+    CHECK_EQ_INT(M_Chosen(), 1);
+    M_ConfirmSelects();
+    CHECK(M_PlayRequested());
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_EXTRA);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_EXTRA);
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_SCARLET_TEAM);
+    CHECK_EQ_INT(g_Settings->difficulty, DIFFICULTY_EXTRA);
+    M_Teardown();
+}
+
+// Opens the practice stage select of the Barrier Team on Normal.
+static void M_OpenPracticeStages(void)
+{
+    M_Press(m_Down);
+    CHECK_EQ_INT(M_Chosen(), 3);
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Press(m_Shoot);
+    M_Run(10);
+}
+
+// Draws a frame and checks the practice scores of stages 1 to 3 open,
+// with the cursor on stage 3.
+static void M_CheckPracticeScores(void)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    CHECK_EQ_INT(g_AsciiText->string_count, 9);
+    CHECK_EQ_STR(g_AsciiText->strings[0].text, "Stage    HI-Score");
+    const ASCII_STRING *const rows = &g_AsciiText->strings[1];
+    CHECK_EQ_STR(rows[2].text, "Stage3          00 (  0)");
+    CHECK(rows[2].highlight);
+    CHECK(!rows[1].highlight);
+    CHECK_EQ_INT(rows[1].color, COLOR_ARGB(0xff, 0xa0, 0xa0, 0xa0));
+    CHECK_EQ_INT(rows[3].color, COLOR_ARGB(0xff, 0x40, 0x40, 0x40));
+    Ascii_Reset();
+}
+
+TEST(practice_offers_the_cleared_stages)
+{
+    M_Setup("practice");
+    M_OpenTitle();
+    const SESSION session = *g_Session;
+    Session_SetCharacter(SHOT_TYPE_BARRIER_TEAM);
+    Session_SetDifficulty(DIFFICULTY_NORMAL);
+    for (int32_t stage = STAGE_1; stage <= STAGE_3; stage++) {
+        Session_SetStage(stage);
+        Progress_MarkStageCleared();
+    }
+    Session_Restore(&session);
+    M_OpenPracticeStages();
+    M_Press(m_Up);
+    M_CheckPracticeScores();
+    M_Tick(m_Shoot);
+    CHECK(M_PlayRequested());
+    CHECK(g_Session->run.in_practice);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_NORMAL);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_3);
+    M_Teardown();
+}
+
+TEST(a_practice_cancels_back_to_its_title_entry)
+{
+    M_Setup("practice_cancel");
+    M_OpenTitle();
+    M_OpenPracticeStages();
+    M_Press(m_Bomb);
+    M_Run(10);
+    M_Press(m_Bomb);
+    M_Run(10);
+    M_Press(m_Bomb);
+    M_Run(40);
+    CHECK(!g_Session->run.in_practice);
+    CHECK(Title_IsIdle());
+    CHECK_EQ_INT(M_Chosen(), 3);
+    M_Teardown();
+}

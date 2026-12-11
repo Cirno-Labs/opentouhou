@@ -18,6 +18,8 @@
     STRING(MENU_STAGE, 0x4b94fc, "%s %9d0")                                    \
     STRING(MENU_STAGE_EMPTY, 0x4b94ec, "%s ----------")                        \
     STRING(MENU_SPELL_CARD_SCORE, 0x4b94dc, "No.%.3d %9d0")                    \
+    STRING(PRACTICE_STAGE_HEADER, 0x4b9598, "Stage    HI-Score")               \
+    STRING(PRACTICE_SCORE, 0x4b9588, "%s %9d0 (%3d)")                          \
     STRING(HELP_MENU_START, 0x4b8f1c, "ゲームを開始します")                    \
     STRING(HELP_MENU_EXTRA_START, 0x4b8efc, "エキストラステージを開始します")  \
     STRING(                                                                    \
