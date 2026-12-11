@@ -92,6 +92,8 @@ extern const BOMB_STRATEGY g_BombReimu;
 extern const BOMB_STRATEGY g_BombYukari;
 extern const BOMB_STRATEGY g_BombMarisa;
 extern const BOMB_STRATEGY g_BombAlice;
+extern const BOMB_STRATEGY g_BombSakuya;
+extern const BOMB_STRATEGY g_BombRemilia;
 
 extern const BOMB *const g_Bomb;
 

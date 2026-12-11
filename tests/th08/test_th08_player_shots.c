@@ -254,6 +254,41 @@ TEST(each_power_fires_the_pattern_of_its_table)
     M_TearDown();
 }
 
+TEST(remilias_bombs_fire_their_table_from_frame_60)
+{
+    M_SetUp(SHOT_TYPE_SCARLET_TEAM);
+    const TH08_SHT_SHOT shots[3] = { M_Plain(), M_Plain(), M_Plain() };
+    TH08_SHT_TABLE tables[8];
+    for (int32_t t = 0; t < 8; t++) {
+        tables[t] = (TH08_SHT_TABLE) { 999, 1, shots };
+    }
+    tables[6].count = 2;
+    tables[7].count = 3;
+    Player_FreeShotType(&m_Player.shot_type);
+    M_ReadTables(tables, 8, &m_Player.shot_type);
+    memset(&fake_Bomb, 0, sizeof(fake_Bomb));
+    fake_Bomb.state.running = true;
+    fake_Bomb.state.youkai = true;
+    Timer_Set(&fake_Bomb.state.timer, 59);
+    M_Fire(0);
+    CHECK_EQ_INT(M_Flying(), 1);
+    Timer_Set(&fake_Bomb.state.timer, 60);
+    Player_ResetShots(&m_Player);
+    M_Fire(0);
+    CHECK_EQ_INT(M_Flying(), 2);
+    fake_Bomb.state.last_word = true;
+    Player_ResetShots(&m_Player);
+    M_Fire(0);
+    CHECK_EQ_INT(M_Flying(), 3);
+    // Sakuya's bombs fire the table of the power.
+    fake_Bomb.state.youkai = false;
+    Player_ResetShots(&m_Player);
+    M_Fire(0);
+    CHECK_EQ_INT(M_Flying(), 1);
+    memset(&fake_Bomb, 0, sizeof(fake_Bomb));
+    M_TearDown();
+}
+
 TEST(focus_fires_the_focused_shot_type)
 {
     M_SetUp(SHOT_TYPE_REIMU);
