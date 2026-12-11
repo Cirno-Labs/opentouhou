@@ -77,6 +77,13 @@ th08_tests = {
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th08/player': {
+      'sources': th08_data + [
+        'fakes/effect_pool.c',
+        'fakes/gui.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/player_shot_type': {'sources': th08_data, 'env': ['TEST_DIR']},
     'th08/progress': {},
     'th08/replay': {},

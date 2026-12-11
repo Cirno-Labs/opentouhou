@@ -5,6 +5,7 @@
 // its answers from here; a test clears the structs of the fakes it links
 // before use.
 
+#include "th08/effect_pool.h"
 #include "th08/gui.h"
 #include "th08/player.h"
 #include "th08/stage.h"
@@ -12,6 +13,8 @@
 #include "core/base/result.h"
 
 #include <stdint.h>
+
+#define FAKE_MAX_CALLS 64
 
 typedef struct {
     bool msg_running;
@@ -44,6 +47,25 @@ typedef struct {
     void (*on_remove)(void);
 } FAKE_STAGE;
 
+typedef struct {
+    EFFECT_TYPE type;
+    VEC3 pos;
+    int32_t count;
+    uint32_t color;
+} FAKE_EFFECT_SPAWN;
+
+typedef struct {
+    FAKE_EFFECT_SPAWN spawns[FAKE_MAX_CALLS];
+    // The effect each spawn returns.
+    EFFECT effects[FAKE_MAX_CALLS];
+    int32_t spawn_count;
+    // EffectPool_SpawnReserved starts reserved[slot] with a fresh script and
+    // records its type.
+    EFFECT reserved[EFFECT_RESERVED_COUNT];
+    EFFECT_TYPE reserved_types[EFFECT_RESERVED_COUNT];
+} FAKE_EFFECT;
+
+extern FAKE_EFFECT fake_Effect;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.
 extern GUI fake_GuiState;
