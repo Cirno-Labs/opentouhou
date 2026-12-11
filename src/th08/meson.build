@@ -17,6 +17,7 @@ th08_lib = static_library(
   'scene.c',
   'scenes/music_room.c',
   'scenes/options.c',
+  'scenes/select.c',
   'scenes/title.c',
   'screen_effect.c',
   'session.c',
