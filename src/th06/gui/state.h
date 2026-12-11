@@ -10,12 +10,8 @@
 #include <stdint.h>
 
 // Runs the dialogue scripts (MSG) of a stage and the interface over the
-// play area. A dialogue holds the enemy timeline, stops the player from
-// shooting and bombing, and ends the stage: its update returns the stage
-// clear and the end of the stage to the caller. The interface keeps the state
-// of the boss bar, the banners and the popups that other modules show. Their
-// sprite scripts run in the update and draw callbacks record graphics. While
-// the game is frozen, the update does nothing. Names and texts are UTF-8.
+// play area: the boss bar, the banners and the popups that other modules
+// show. A dialogue holds the enemy timeline and stops the player's fire.
 
 #define GUI_LINE_SCRIPT 0x702 // the script of the first dialogue line
 
@@ -108,7 +104,8 @@ extern const GUI *const g_Gui;
 RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the interface and the dialogue script for a frame, unless game time
-// is frozen. Returns what the script asks of the scene.
+// is frozen. Returns what the script asks of the scene, such as the stage
+// clear and the end of the stage.
 GUI_RESULT Gui_Update(void);
 
 // Removes the update element and releases the stage's portraits and dialogue

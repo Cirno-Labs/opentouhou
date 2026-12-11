@@ -1,15 +1,14 @@
 #pragma once
 
 // The current stage: world state and scroll, the phases from scrolling
-// through the boss fight to the clear, and the stage and music titles.
-// gameplay.c runs the boss in the phases that it reads from g_Stage; the
-// bosses set the world fields through the setters. Its tile and sprite
-// assets and its eye backdrop belong to background.c and assets/sprites.c.
+// through the boss fight to the clear, and the stage and music titles. Its
+// tiles, sprites and eye backdrop are background.c's and assets/sprites.c's.
 
 #include "th02/assets/loaders/scripts.h"
 #include "th02/assets/loaders/sprite_assets.h"
 #include "th02/assets/loaders/stage_assets.h"
 
+// The bosses set these through the Stage_Set* setters.
 typedef struct {
     uint32_t frame;
     uint32_t extra_boss_frames;
@@ -21,6 +20,7 @@ typedef struct {
     uint8_t slowdown;
 } STAGE_WORLD;
 
+// gameplay.c runs the boss in the phase that it reads from g_Stage.
 typedef enum {
     STAGE_PHASE_SCROLL,
     STAGE_PHASE_ENTER,

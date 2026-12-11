@@ -1,12 +1,8 @@
 #pragma once
 
 // Holds the counters and flags of the run being played: score, lives,
-// bombs, power, graze, point items, cherry, rank and the run's choices.
-// Other modules read them through g_Session and change them only through
-// the verbs below. The original keeps lives, bombs, power, deaths and
-// bombs used as floats behind checksums against tampering; the port keeps
-// the floats and every random number the checksums draw, and drops the
-// checksums.
+// bombs, power, graze, point items, cherry, rank and the run's choices,
+// read through g_Session and changed only through the verbs below.
 
 #include <stdint.h>
 
@@ -48,6 +44,9 @@ typedef enum {
     STAGE_PHANTASM = 8,
 } STAGE_NUMBER;
 
+// The original keeps lives, bombs, power, deaths and bombs used as floats
+// behind checksums against tampering; the port keeps the floats and every
+// random number the checksums draw, and drops the checksums.
 typedef struct {
     // Counts in units of ten points.
     struct {

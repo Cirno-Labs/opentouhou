@@ -10,10 +10,8 @@
 #include <stdint.h>
 
 // Runs the bombs of the four shot types: the orbs of Reimu A, the pillars
-// of Reimu B, the stars of Marisa A and the beam of Marisa B. Each bomb
-// sets the boxes that damage enemies and clear bullets, keeps the player
-// invulnerable, and ends after its duration. Each character's bombs sit in
-// bomb/, one strategy per shot type.
+// of Reimu B, the stars of Marisa A and the beam of Marisa B, one strategy
+// each in bomb/: boxes that damage enemies and clear bullets.
 
 #define BOMB_PART_COUNT 8
 #define BOMB_SPRITE_COUNT 32

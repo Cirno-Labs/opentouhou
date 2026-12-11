@@ -10,13 +10,9 @@
 
 #include <stdint.h>
 
-// Runs the enemies: walks the timelines of the stage (ecl/file.h) to spawn
-// them, runs their scripts, moves them, damages them with the shots and
-// the bomb of the player, kills them, drops their items and keeps the
-// state of the spell card. The sprite of an enemy is part of the
-// simulation: its size decides when the enemy is on screen. Timers,
-// movement and hit tests run at GameTime_GetSpeed. Also runs the trails, the
-// two draw layers, and the homing and aim targets of the player.
+// Runs the enemies: spawns them from the stage's timelines (ecl/file.h),
+// runs their scripts, kills them, drops their items and keeps the spell
+// card's state. Sprite size is simulation: it decides when one is on screen.
 
 #define ECL_TIMELINE_COUNT 16
 #define ECL_INT_VAR_COUNT 12
@@ -406,7 +402,10 @@ extern const ENEMY_POOL *const g_EnemyPool;
 // 5 and 7), and resets g_EnemyPool. Adding loads stgNenm.anm of
 // g_Session->run.stage (1 to 8), then draws the drop counter and the
 // drop index from g_Random in that order, ends the spell card and moves the
-// boss markers to -999.
+// boss markers to -999. The update moves the enemies, damages them with
+// the player's shots and bomb, and runs their trails and the player's
+// homing and aim targets; timers, movement and hit tests run at
+// GameTime_GetSpeed.
 RESULT EnemyPool_Register(void);
 
 // Removes the three elements, releases the enemy sprites and moves the

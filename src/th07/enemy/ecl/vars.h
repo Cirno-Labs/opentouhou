@@ -45,5 +45,6 @@ void EnemyEcl_RunInterps(ENEMY *enemy);
 // Returns t eased by ease (ENEMY_EASE).
 float EnemyEcl_ApplyEase(int32_t ease, float t);
 
-// Copies the shared variables 10037 to 10044 into vars.
+// Copies the shared variables 10037 to 10044 into vars. They last across
+// loads, as in the original.
 void EnemyEcl_CopySharedVars(ECL_VARS *vars);

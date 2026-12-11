@@ -4,11 +4,9 @@
 
 #include <stdint.h>
 
-// Runs a stage: loads it and its modules as it begins, counts the score
-// and the stage's calcs in its update, drops the calcs of slow mode, opens
-// the pause, the continue menu and the stage end over it, and plays the
-// music of the stage or of the practised card. Begins again as the next
-// stage, keeping the game, and starts it again on a retry.
+// Runs a stage: loads it and its modules, counts the score and the calcs,
+// drops slow mode's calcs, opens the pause, the continue menu and the stage
+// end over it, and plays its music. Begins anew as the next stage or a retry.
 
 // Holds what a run keeps from stage to stage.
 typedef struct {

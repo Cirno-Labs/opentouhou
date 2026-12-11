@@ -4,31 +4,9 @@
 
 #include <stdint.h>
 
-// Records the sound effects and the music changes that a tick asks for.
-// The simulation writes these events and never reads them back.
-// Sound_Update plays them through core/audio after the tick and clears
-// them. Without a player, as in headless runs, they stay recorded and
-// change nothing.
-//
-// Sound effects come from the wave files in data/wav. Each entry of the
-// sound table plays one of them at its own volume, in AUDIO_GROUP_EFFECTS.
-// An entry queued again while it plays starts again from the beginning.
-//
-// Music streams in AUDIO_GROUP_MUSIC from the wave file that has the
-// path of the play event with the extension "wav": "bgm/th06_01.mid"
-// plays "bgm/th06_01.wav". The .pos file with the same name holds the loop
-// as two 32-bit sample frame positions, start and end. The music plays
-// up to the end, then repeats from the start. Without a .pos file, the
-// whole file repeats. The original can also play its music as MIDI,
-// which is not ported: a configuration that selects MIDI in the original
-// plays these wave files instead.
-//
-// g_Settings->sound off plays no sound effects and starts no music.
-// g_Settings->music off starts, stops and fades no music, as the original
-// ignores its music calls in that mode.
-//
-// A fade lowers the volume a little each tick, linearly in decibels, by
-// 50 dB over its length, and then stops the music.
+// Records the sound effects and the music changes that a tick asks for;
+// the simulation never reads them back. Without a player, as in headless
+// runs, they stay recorded and change nothing.
 
 #define SOUND_QUEUE_SIZE 3
 #define SOUND_PATH_SIZE 256
@@ -96,20 +74,30 @@ void Sound_Reset(void);
 
 // Queues sound effect sound, unless it is queued already or the queue is
 // full. An index from SOUND_EFFECT_COUNT to 0x7f takes a place in the queue and
-// plays nothing; a negative index or a larger one is ignored.
+// plays nothing; a negative index or a larger one is ignored. Each entry of
+// the sound table plays one wave file of data/wav at its own volume, in
+// AUDIO_GROUP_EFFECTS; an entry queued again while it plays starts again
+// from the beginning.
 void Sound_PlayEffect(int32_t sound);
 
 // Asks for the music at path, which replaces the music that plays, and
 // drops a fade asked for earlier in the tick. A path that does not fit in
-// SOUND_PATH_SIZE is ignored.
+// SOUND_PATH_SIZE is ignored. The music streams in AUDIO_GROUP_MUSIC from
+// the wave file at path with the extension "wav": "bgm/th06_01.mid" plays
+// "bgm/th06_01.wav". The .pos file with the same name holds the loop as two
+// 32-bit sample frame positions, start and end: the music plays up to the
+// end, then repeats from the start. Without a .pos file, the whole file
+// repeats. MIDI music is not ported: a configuration that selects MIDI in
+// the original plays these wave files instead.
 void Sound_PlayMusic(const char *path);
 
 // Asks for the music to stop, and drops a fade asked for earlier in the
 // tick.
 void Sound_StopMusic(void);
 
-// Asks for the music to fade out over seconds and then stop. After
-// Sound_StopMusic in the same tick, does nothing.
+// Asks for the music to fade out over seconds and then stop: the volume
+// drops a little each tick, linearly in decibels, by 50 dB over the fade.
+// After Sound_StopMusic in the same tick, does nothing.
 void Sound_FadeOutMusic(float seconds);
 
 // Loads the sound effects. Without an initialized core/audio, reports
@@ -121,6 +109,8 @@ RESULT Sound_Init(void);
 // Plays the events of the tick that ran, then clears them: steps the fade,
 // applies the music change and the fade asked for, and plays the queued
 // sound effects. Music starts once its first audio is ready.
+// g_Settings->sound off plays no effects and starts no music;
+// g_Settings->music off starts, stops and fades no music, as in the original.
 void Sound_Update(void);
 
 // Stops the music and releases the sound effects.

@@ -9,16 +9,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Keeps score.dat and the replays of the replay directory in memory, so
-// that the simulation reads and saves them without the file system: a
-// tick never opens a file. The whole replay files go to th07/replay's
-// store, which playback reads. Every file is read and written through
-// Host_GetUserFiles, in the original format, after the tick that saved
-// it.
-//
-// The replay menu asks for a scan of the replay directory when it opens,
-// as the original reads the directory then. th07/main.c runs the scan
-// after that tick, so the menu sees the new list from the next tick on.
+// Keeps score.dat and the replays of the replay directory in memory, so a
+// tick never opens a file. Every file is read and written through
+// Host_GetUserFiles, in the original format, after the tick that saved it.
 
 // Reads and writes score.dat, the original's score file: a 28-byte header,
 // then chunks packed with LZSS: TH7K, high scores, clears,
@@ -202,7 +195,8 @@ typedef struct {
 // invalid file counts as empty. Also reads the first 45 files of replay/
 // whose names match th7_ud????.rpy, in byte order, as the original reads
 // the first 45 that Windows lists. A replay's path is its path in
-// Host_GetUserFiles, spelled as listed.
+// Host_GetUserFiles, spelled as listed. The whole replay files go to
+// th07/replay's store, which playback reads.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -220,7 +214,10 @@ void Saves_Free(void);
 // written to Host_GetUserFiles.
 void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
 
-// Asks for a scan of the replay directory after the tick.
+// Asks for a scan of the replay directory after the tick, as the replay
+// menu does when it opens, since the original reads the directory then.
+// th07/main.c runs the scan after that tick, so the menu sees the new list
+// from the next tick on.
 void Saves_RequestReplayScan(void);
 
 // Scans the replay directory again when a tick asked for it: forgets the

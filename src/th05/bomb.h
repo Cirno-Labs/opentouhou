@@ -7,22 +7,9 @@
 #include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
-// Runs MAIN's player bomb. Every bomb starts with invincibility and a
-// bullet clear, pulls items in, stops the scroll and the background, draws
-// the character's portrait and effect over the playfield while the dream
-// gauge drains, then fades back in. Reimu and Yuuka first sweep a .BB
-// mask over the field; Marisa and Mima go straight to their portraits.
-// The damage comes from the shot pool, which reads the bomb's frame.
-//
-// Keeps the original's quirks: the last star trail of Reimu's bomb drops
-// its circles at a word pair past the stars, which Bomb_SetStrayNode
-// supplies, and the other trails drop theirs at the next trail's sixth
-// node, 32 pixels right of and 32 below where it is drawn; her stars'
-// first frame copies each head into the wrong nodes, so trails start
-// broken. Mima's bomb seeds a circle before it clears them on its second
-// frame, and draws the stale ones of the bomb before; Yuuka's ring starts
-// at the angle where the bomb before left it. Reimu's and Yuuka's bombs
-// leave the effect circles in color 9 after they end.
+// Runs MAIN's player bomb: the stopped scroll and background, and each
+// character's .BB mask sweep, portrait and effect over the playfield while
+// the dream gauge drains. The damage is the shot pool's, from the frame.
 
 // The global pattern that Reimu's stars and Yuuka's heart draw.
 #define BOMB_SHAPE_PATTERN 179
@@ -141,6 +128,16 @@ uint8_t Bomb_Start(void);
 // is the boss's phase, 0 while it fills its HP or without a boss; the
 // dream gauge drains twice as fast then. Background is ignored while
 // inactive.
+//
+// Keeps the original's quirks: the last star trail of Reimu's bomb drops
+// its circles at a word pair past the stars (Bomb_SetStrayNode), and the
+// other trails drop theirs at the next trail's sixth node, 32 pixels right
+// of and 32 below where it is drawn; her stars' first frame copies each
+// head into the wrong nodes, so trails start broken. Mima's bomb seeds a
+// circle before it clears them on its second frame, and draws the stale
+// ones of the bomb before; Yuuka's ring starts at the angle where the bomb
+// before left it. Reimu's and Yuuka's bombs leave the effect circles in
+// color 9 after they end.
 BOMB_FRAME_RESULT Bomb_UpdateAndDraw(
     uint16_t stage_frame, uint16_t scroll_line, MATH16_VECTOR player,
     uint8_t boss_phase);

@@ -2,13 +2,9 @@
 
 #include <stdint.h>
 
-// Holds the counters and flags of the run being played: score, lives,
-// bombs, power, graze, point items, the gauge, time orbs, the night
-// clock, rank and the run's choices. Other modules read them through
-// g_Session and change them only through the verbs below. The original
-// keeps lives, bombs, power, deaths and bombs used as floats behind
-// checksums against tampering; the port keeps the floats and every random
-// number the checksums draw, and drops the checksums.
+// Holds the counters and flags of the run being played (score, lives, bombs,
+// power, graze, items, gauge, time orbs, night clock, rank and choices),
+// read through g_Session and changed only through the verbs below.
 
 // Names the playable characters. The solo shot type of a character is
 // SHOT_TYPE_REIMU plus its value.
@@ -83,6 +79,9 @@ typedef enum {
     SESSION_GAUGE_HIGH2, // at or above gauge.high2
 } SESSION_GAUGE_LEVEL;
 
+// The original keeps lives, bombs, power, deaths and bombs used as floats
+// behind checksums against tampering; the port keeps the floats and every
+// random number the checksums draw, and drops the checksums.
 typedef struct {
     // Counts in units of ten points.
     struct {

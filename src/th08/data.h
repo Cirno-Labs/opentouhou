@@ -7,10 +7,8 @@
 #include "core/patch/stack.h"
 
 // Mounts th08's data files into Host_GetFiles: th08.dat above the data
-// directory, which keeps the files the archive does not have, and the
-// files of thcrap patches above them. The archive finds a file by the last
-// component of its path. Callers open files with Vfs_Open on
-// Host_GetFiles, VFS_STREAM for thbgm.dat.
+// directory and the files of thcrap patches above them. Callers open files
+// with Vfs_Open on Host_GetFiles, VFS_STREAM for thbgm.dat.
 
 // Describes th08 to thcrap patches: build v1.00d, the layout that keeps
 // the archive's directories, and these kinds of files. ECL, STD and SHT

@@ -2,16 +2,6 @@
 
 // The input that one frame samples: the PC-98 key groups the game reads,
 // the keys it maps them to, the date and the clock samples.
-//
-// Clock samples are host times, within one frame, at which the game
-// reached points that matter for its audio. The game logic steps per
-// frame, but on the PC-98 the music plays on PMD's own timer, so which
-// part of a song a frame meets depends on how much real time the frames
-// before it took. A DOSBox-X capture records these times and a replay
-// hands them back with the frame's input, so that music and effects
-// start on the same audio sample as in the capture. Live play fills only
-// the frame and scanout times. The music wait and the text layer's
-// timing read them as well.
 
 #include "core/input/schema.h"
 
@@ -104,9 +94,14 @@ typedef struct {
     bool skip_logo_7;
     // Local date as YYYYMMDD.
     uint32_t date;
-    // The frame's clock samples: the times at which the
-    // frame reached its audio points, from the host or a replay. Valid
-    // until the tick returns.
+    // The frame's clock samples: the host times, within the frame, at which
+    // it reached its audio points, from the host or a replay. Valid until
+    // the tick returns. On the PC-98 the music plays on PMD's own timer, so
+    // which part of a song a frame meets depends on how long the frames
+    // before it took; a DOSBox-X capture records these times and a replay
+    // hands them back, so that music and effects start on the same audio
+    // sample as in the capture. Live play fills only the frame and scanout
+    // times. The music wait and the text layer's timing read them as well.
     const INPUT_TIME_SAMPLE *clocks;
     size_t clock_count;
 } INPUT_SAMPLE;

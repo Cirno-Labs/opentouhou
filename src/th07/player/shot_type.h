@@ -6,9 +6,8 @@
 #include <stdint.h>
 
 // Reads th07's shot type files (.sht): a shot type's speeds, boxes, bombs
-// and item reach, and its shots by power level. Each shot type has one file
-// for unfocused and one for focused play; the focused file gives only its
-// shots.
+// and item reach, and its shots by power level. A shot type has an unfocused
+// and a focused file; the focused one gives only its shots.
 
 typedef enum {
     SHOT_FIRE_PLAIN = 0, // on frames where frame % interval is phase

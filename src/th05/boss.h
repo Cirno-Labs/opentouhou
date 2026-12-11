@@ -12,12 +12,7 @@
 
 // Runs MAIN's stage bosses: their entrance, phases and HP, the shot and
 // player hit tests, the explosions, the defeat with its bullet zap and
-// departure, the backdrops behind them and the fire waves. One strategy per
-// fight, picked by the stage. Keeps the original's quirks: a frame's damage
-// keeps only its low byte, a third small explosion overwrites the second
-// one, the player touches the boss within 16 pixels of its center on both
-// axes, testing Y first, and a random flight that starts right of the middle
-// picks only four angles.
+// departure, the backdrops and the fire waves, one strategy per fight.
 
 // The background that the boss draws while it runs and while the player
 // bombs: the stage tiles or one fight's backdrop.
@@ -48,7 +43,8 @@ typedef enum {
     BOSS_TILES_ALL,
 } BOSS_TILES;
 
-// The shapes of the small explosion; the big one is always a circle.
+// The shapes of the small explosion; the big one is always a circle. A
+// third small explosion overwrites the second, as in the original.
 typedef enum {
     BOSS_EXPLOSION_NONE = -1,
     BOSS_EXPLOSION_CIRCLE,
@@ -79,6 +75,7 @@ typedef struct {
     uint8_t sprite;
     uint8_t phase;
     int16_t phase_frame;
+    // A frame's damage keeps only its low byte, as in the original.
     uint8_t damage;
     uint8_t mode;
     uint8_t angle;
@@ -418,8 +415,9 @@ typedef struct {
 } BOSS_EX_ALICE;
 
 // One fight's state. The sprites are those that random flights show
-// going left, going right and standing; Alice's Extra fight counts down
-// bomb_invincibility, which bombs reload to 39.
+// going left, going right and standing; a random flight that starts right
+// of the middle picks only four angles, as in the original. Alice's Extra
+// fight counts down bomb_invincibility, which bombs reload to 39.
 typedef struct {
     BOSS_STATE state;
     BOSS_STATE partner;
@@ -572,7 +570,8 @@ int16_t Boss_GetPhaseFrame(void);
 
 // Runs one frame of the fight, or finishes a suspended departure frame.
 // Preserves incoming homing, hit and slowdown except where the fight
-// writes them. Errors permit only End.
+// writes them. Errors permit only End. The player touches the boss within
+// 16 pixels of its center on both axes, testing Y first.
 RESULT Boss_Update(
     const BOSS_INPUT *input, MATH16_VECTOR *homing, bool *player_hit,
     uint8_t *slowdown, BOSS_UPDATE *out);

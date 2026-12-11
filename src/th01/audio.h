@@ -2,8 +2,7 @@
 
 // Plays the songs of the MDT files and the sound effects of ZIGOKU.MDE on
 // one MDRV driver, and sends its music and effects to the Music and
-// Effects groups. Gameplay calls follow the session's music setting; the
-// title, options and ending force their music past it.
+// Effects groups.
 
 #include "th01/assets/loaders/data.h"
 

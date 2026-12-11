@@ -2,11 +2,12 @@
 
 #include "stg/translation.h"
 
-// Lists the text of the executable that the player sees, as
-// STRING(id, address, text). address is the string's address in the retail
-// 1.02h executable, or 0 where it is not known yet. text is the UTF-8
+// Lists the text of the executable that the player sees, which
+// stg/translation replaces with the translations of patches.
+
+// STRING(id, address, text): address is the string's address in the retail
+// 1.02h executable, or 0 where it is not known yet; text is the UTF-8
 // default. A replacement of a format string keeps its conversions.
-// stg/translation replaces the entries with the translations of patches.
 #define STRINGS(STRING)                                                        \
     STRING(SPELL_BONUS_NOTICE, 0x46a7f8, "Spell Card Bonus!")                  \
     STRING(ASCII_BONUS_FORMAT, 0x46a828, "BONUS %8d")                          \

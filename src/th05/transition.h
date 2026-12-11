@@ -7,10 +7,9 @@
 
 #include "core/vfs.h"
 
-// Runs the text overlays of the playfield: the fades into and out of a
-// stage, the stage and song titles with their dissolve, the popups at the
-// top of the playfield and the clock of a stage's departure after its
-// boss falls.
+// Runs the text overlays of the playfield: the stage fades, the stage and
+// song titles with their dissolve, the popups at the top and the clock of a
+// stage's departure after its boss falls.
 
 // Holds the dissolve cels, the blank playfield row and the song titles of
 // Stage 4's survivors, Mai's and Yuki's, loaded once.

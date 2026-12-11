@@ -1,9 +1,8 @@
 #pragma once
 
 // The title menu: the page that shows, the selection, the idle frame and
-// the gate of each page. The title and the scenes pushed over it read the
-// view and change the menu only through the functions below. What a row
-// does is up to the scene that shows the page.
+// the gate of each page. Scenes read the view and change the menu only
+// through the functions below; what a row does is up to the scene.
 
 #include "core/base/types.h"
 

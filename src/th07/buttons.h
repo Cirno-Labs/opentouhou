@@ -5,9 +5,9 @@
 #include <stdint.h>
 
 // Lists th07's actions: each button with its bit in the button word, then
-// the stick, with their default bindings on the keyboard, a gamepad and a
-// joystick. cheat enters the score screen's cheat sequence; retry restarts
-// from the pause menu.
+// the stick, with their default bindings. cheat enters the score screen's
+// cheat sequence; retry restarts from the pause menu.
+
 // clang-format off
 #define BUTTONS_ACTIONS(BUTTON, STICK)                                                                                                   \
     BUTTON(shoot,        0x1,    "z",                                   "south",                        "joy_button_0")               \

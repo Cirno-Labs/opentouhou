@@ -6,37 +6,9 @@
 
 #include <stdint.h>
 
-// Records the sound effects and the music changes that a tick asks for.
-// The simulation writes these events and never reads them back.
-// Sound_Update plays them through core/audio after the tick and clears
-// what it plays. Without a player, as in headless runs, they stay recorded
-// and change nothing.
-//
-// Sound effects come from the wave files in data/wav. Each entry of the
-// sound table plays one of them at its own volume, in AUDIO_GROUP_EFFECTS.
-// An entry queued again while it plays starts again from the beginning.
-// While g_Settings->sound is off, the queued sound effects stay queued and
-// play once it is on again, as in the original.
-//
-// Music streams in AUDIO_GROUP_MUSIC from the tracks of thbgm.dat. The
-// original carries out its music commands over several ticks; the port
-// applies a music change in the update after the tick that asks for it,
-// as nothing in the simulation depends on when music starts. The original
-// can also play its music as MIDI or from tracks read into memory first;
-// neither is ported. g_Settings->music off starts, stops, fades, pauses and
-// resumes no music.
-//
-// The music is thbgm.dat, a 16-byte header that th07/data checks and
-// then the raw PCM of every track, and bgm/thbgm.fmt, the list of the
-// tracks in it.
-//
-// A track plays its first loop_end bytes and then repeats the bytes from
-// loop_start to loop_end. Its size field is not used, and a loop_end of 0
-// plays nothing.
-//
-// A fade lowers the volume a little each tick, linearly in decibels, by
-// 50 dB over its length, and then stops the music. It counts ticks, so it
-// goes on while the music is paused.
+// Records the sound effects and the music changes that a tick asks for;
+// the simulation never reads them back. Without a player, as in headless
+// runs, they stay recorded and change nothing.
 
 #define SOUND_QUEUE_SIZE 5
 #define SOUND_PATH_SIZE 256
@@ -119,7 +91,9 @@ typedef struct {
     // Counts bytes from the start of thbgm.dat.
     uint32_t offset;
     uint32_t size;
-    // Count bytes from the start of the track.
+    // Count bytes from the start of the track. A track plays its first
+    // loop_end bytes, then repeats the bytes from loop_start to loop_end; a
+    // loop_end of 0 plays nothing. size is not used.
     int32_t loop_start;
     int32_t loop_end;
     // Holds the track's WAVEFORMATEX.
@@ -143,13 +117,21 @@ void Sound_Reset(void);
 
 // Queues sound effect sound, unless it is queued already or the queue is
 // full. An index from SOUND_EFFECT_COUNT to 0x7f takes a place in the queue and
-// plays nothing; a negative index or a larger one is ignored.
+// plays nothing; a negative index or a larger one is ignored. Each entry of
+// the sound table plays one wave file at its own volume, in
+// AUDIO_GROUP_EFFECTS; an entry queued again while it plays starts again
+// from the beginning. While g_Settings->sound is off, the queued sound
+// effects stay queued and play once it is on again, as in the original.
 void Sound_PlayEffect(int32_t sound);
 
 // Asks for the track named as path with "wav" over the three bytes
 // after its last dot, which replaces the music that plays, and drops a
 // fade, pause or resume asked for earlier in the tick. A path without a
-// dot, or one that does not fit in SOUND_PATH_SIZE, is ignored.
+// dot, or one that does not fit in SOUND_PATH_SIZE, is ignored. The
+// original carries out its music commands over several ticks; the port
+// applies a change in the update after the tick that asks for it, as
+// nothing in the simulation depends on when music starts. Its MIDI music
+// and its tracks read into memory first are not ported.
 void Sound_PlayMusic(const char *path);
 
 // Asks for the music to stop, and drops a fade, pause or resume asked for
@@ -163,7 +145,9 @@ void Sound_ResumeMusic(void);
 
 // Asks for the music to fade out over seconds and then stop. The seconds
 // stretch by 1 / GameTime_GetSpeed while the game runs slow, and are cut to
-// whole seconds. After Sound_StopMusic in the same tick, does nothing.
+// whole seconds. The volume drops a little each tick, linearly in
+// decibels, by 50 dB over the fade; counting ticks, it goes on while the
+// music is paused. After Sound_StopMusic in the same tick, does nothing.
 void Sound_FadeOutMusic(float seconds);
 
 // Reads the entries of thbgm.fmt up to the one with an empty name, with
@@ -182,12 +166,17 @@ int32_t Sound_FindBgmTrack(const SOUND_BGM_LIST *list, const char *path);
 // core/audio, reports failure, and every other function does nothing but
 // clear the events. When a sound effect file is missing or is not a wave
 // file, plays no sound effect at all; when the track list cannot be read,
-// plays no music. Either reports failure.
+// plays no music. Either reports failure. Sound effects come from the wave
+// files in data/wav. Music streams in AUDIO_GROUP_MUSIC from the tracks of
+// thbgm.dat, a 16-byte header that th07/data checks and the raw PCM of
+// every track, which bgm/thbgm.fmt lists.
 RESULT Sound_Init(void);
 
 // Plays the events of the tick that ran and clears them: steps the fade,
 // applies the music change, the fade and the pause asked for, and plays
-// the queued sound effects. Music starts once its first audio is ready.
+// the queued sound effects through core/audio. Music starts once its first
+// audio is ready. With g_Settings->music off, music never starts, stops,
+// fades, pauses or resumes.
 void Sound_Update(void);
 
 // Stops the music and releases the sound effects and the track list.

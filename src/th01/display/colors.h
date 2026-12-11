@@ -1,9 +1,8 @@
 #pragma once
 
 // th01's own palette: sixteen colors of signed four-bit components, their
-// saved and resource copies, and fades that step the colors themselves.
-// pc98/zun/palette of the later games keeps eight-bit colors under a tone
-// instead, so th01 keeps this module under a name of its own.
+// saved and resource copies, and fades that step the colors themselves,
+// unlike the eight-bit colors under a tone of pc98/zun/palette.
 
 #include "th01/display/video.h"
 

@@ -10,11 +10,9 @@
 
 #include <stdint.h>
 
-// Runs the enemies: walks the timeline of the stage (ecl/file.h) to spawn them,
-// runs their scripts, moves them, damages them with the shots and the bomb
-// of the player, kills them, drops their items and keeps the state of the
-// spell card. The sprite of an enemy is part of the simulation: its size
-// decides when the enemy is on screen. Drawing comes with graphics.
+// Runs the enemies: spawns them from the stage timeline (ecl/file.h), runs
+// their scripts, kills them, drops their items and keeps the spell card's
+// state. Sprite size is simulation: it decides when an enemy is on screen.
 
 #define ECL_INT_VAR_COUNT 8
 #define ECL_FLOAT_VAR_COUNT 4

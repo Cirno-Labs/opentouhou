@@ -7,6 +7,7 @@
 // Lists th06's actions: each button with its bit in the button word, then
 // the stick, with their default bindings on the keyboard, a gamepad and a
 // joystick.
+
 // clang-format off
 #define BUTTONS_ACTIONS(BUTTON, STICK)                                                                                                   \
     BUTTON(shoot,        0x1,    "z",                                   "south",                        "joy_button_0")               \

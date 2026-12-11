@@ -11,13 +11,8 @@
 #include <stdint.h>
 
 // Runs the dialogue scripts (MSG) of a stage and the interface over the
-// play area. A dialogue holds the enemy timeline, stops the player from
-// shooting and bombing, ends the Border, collects the items, and ends the
-// stage: its update returns the stage clear and the end of the stage to
-// the caller. The interface keeps the state of the boss bar, the banners, the
-// popups and the transition between stages that other modules show. Their
-// sprite scripts run in the update; the draw callback records graphics. Timers
-// run at the game speed. Names and texts are UTF-8.
+// play area: the boss bar, the banners, the popups and the transition
+// between stages that other modules show. Names and texts are UTF-8.
 
 #define GUI_BOX_OPEN_FRAMES 60
 #define GUI_TITLE_COUNT 5
@@ -132,8 +127,10 @@ extern const GUI *const g_Gui;
 // or a dialogue file that Msg_Load rejects fails the add.
 RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
 
-// Runs the interface and the dialogue script for a frame. Returns what
-// the script asks of the scene.
+// Runs the interface and the dialogue script for a frame, sprite scripts
+// and timers at the game speed. Returns what the script asks of the scene.
+// A dialogue holds the enemy timeline, stops the player from shooting and
+// bombing, ends the Border, collects the items, and ends the stage.
 GUI_RESULT Gui_Update(void);
 
 // Shows the caption of the loading screen and follows the script that

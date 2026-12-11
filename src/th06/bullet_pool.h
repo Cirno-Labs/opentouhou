@@ -11,12 +11,8 @@
 #include <stdint.h>
 
 // Runs the enemy bullets and lasers: fires the patterns of enemy scripts,
-// moves and turns the bullets, and tests both against the player
-// (player.h). Cleared bullets leave items as drops for the caller to
-// spawn (item_pool.h). The sprite scripts of a bullet are part of the
-// simulation: its size comes from its sprite, and its spawn and fade
-// states end with their scripts. Drawing records sprites with a separate
-// presentation lifetime for each spawn.
+// moves them and tests them against the player. Their sprite scripts are
+// simulation: they set a bullet's size and end its spawn and fade states.
 
 #define BULLET_COUNT 0x280
 #define LASER_COUNT 0x40

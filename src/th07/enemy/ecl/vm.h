@@ -8,10 +8,8 @@
 #include <stdint.h>
 
 // Runs the subroutines of the loaded enemy script file (ecl/file.h) on an
-// enemy's state: its instructions, movement, timed shots, curves and
-// pattern functions. Timers and movement run at GameTime_GetSpeed, which
-// pattern functions 10 and 11 change. The shared variables 10037 to 10044
-// last across loads, as in the original.
+// enemy's state: its instructions, movement, timed shots, curves and pattern
+// functions, at GameTime_GetSpeed, which pattern functions 10 and 11 change.
 
 // Gives the bonus of each bullet that a cleared spell card turns into an
 // item.

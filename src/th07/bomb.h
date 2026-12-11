@@ -11,12 +11,9 @@
 
 #include <stdint.h>
 
-// Runs the twelve bombs, one per shot type unfocused and focused. Each
-// bomb moves its parts, sets the damage boxes and clear areas that act
-// this frame, keeps the player invulnerable and ends after its duration.
-// Parts move and timers run at GameTime_GetSpeed. The clear areas also hold
-// those of a Border break. Each character's bombs sit in bomb/,
-// one strategy per shot type and focus.
+// Runs the twelve bombs, one per shot type unfocused and focused, one
+// strategy each in bomb/: parts that move at the game speed, and damage
+// boxes and clear areas that act this frame, with the player invulnerable.
 
 #define BOMB_PART_COUNT 0x80
 #define BOMB_SPRITE_COUNT 8 // per part
@@ -144,7 +141,8 @@ BOMB_RESULT Bomb_Start(bool focused, VEC3 player_pos, VEC3 target);
 BOMB_RESULT Bomb_Update(VEC3 player_pos, VEC3 target);
 
 // Clears the sizes of the damage boxes, frees the clear areas whose
-// frames ran out, and grows the circles of the others.
+// frames ran out, and grows the circles of the others. The clear areas also
+// hold those of a Border break.
 void Bomb_ClearAreas(void);
 
 // Returns the damage that the damage boxes deal this frame to the enemy

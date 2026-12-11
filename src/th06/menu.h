@@ -1,10 +1,8 @@
 #pragma once
 
 // The title menu that the title, the options and the select share: the
-// sprites of the title's anm, and the cursor and the way back that the
-// title and the scene pushed over it hand to each other. The title and the
-// scenes over it read the view and change the menu only through the
-// functions below. What an entry does is up to the scene that shows it.
+// title anm's sprites, and the cursor and way back that the title and the
+// scenes over it hand to each other through the functions below.
 
 #include "th06/anm.h"
 

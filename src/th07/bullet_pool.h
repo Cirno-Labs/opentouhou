@@ -11,14 +11,8 @@
 #include <stdint.h>
 
 // Runs the enemy bullets and lasers: fires the patterns of enemy scripts,
-// moves and turns the bullets, and tests both against the player
-// (player.h). Cleared bullets leave items as drops for the caller to
-// spawn (item_pool.h). The sprite scripts of a bullet are part of the
-// simulation: its size comes from its sprite, and its spawn and fade
-// states end with their scripts. Drawing records sprites with a separate
-// presentation lifetime for each spawn.
-// Each update walks bullet 0 first, then the rest from the last down.
-// Bullets are drawn by size class, each class in the reverse of that walk.
+// moves and turns them and tests them against the player. Their sprite
+// scripts are simulation: they set a bullet's size and end spawn and fade.
 
 #define BULLET_COUNT 0x400
 #define LASER_COUNT 0x40
@@ -295,13 +289,15 @@ RESULT BulletPool_Register(
 void BulletPool_Remove(void);
 
 // Moves the bullets and lasers and tests them against the player. Returns
-// the clear items of the bullets that the player cleared.
+// the clear items of the bullets that the player cleared. Walks bullet 0
+// first, then the rest from the last down.
 BULLET_DROPS BulletPool_Update(void);
 
 // Records the active lasers.
 void BulletPool_DrawLasers(void);
 
-// Records the bullets by size class.
+// Records the bullets by size class, each class in the reverse of the
+// update's walk, with a separate presentation lifetime for each spawn.
 void BulletPool_DrawBullets(void);
 
 // Fires the pattern of shooter into free bullets, aimed at the player in

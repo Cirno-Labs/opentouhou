@@ -10,13 +10,10 @@
 // Runs MAIN's midbosses: the stage frame that starts one, its update and
 // draw while it runs, the shot hit test, the score bonus and the ring of
 // kill sprites it explodes into. One strategy per stage; Stage 6 has none.
-// Keeps the original's quirks: a frame's damage keeps only its low byte,
-// the fight stops counting as active one frame into its explosion while it
-// still updates and draws, and Stage 6's empty midboss still turns active
-// at frame 30000, with nothing to end it.
 
 // The runner's state that gameplay reads: whether a midboss holds the
-// stage script back.
+// stage script back. As in the original, it clears one frame into the
+// explosion while the midboss still updates and draws.
 typedef struct {
     bool active;
 } MIDBOSS;
@@ -82,7 +79,8 @@ void Midboss_End(void);
 void Midboss_Reset(void);
 
 // Selects the stage's midboss with its start frame, position, velocity, HP
-// and sprite while none runs; Stage 6 sets only its start frame.
+// and sprite while none runs. Stage 6 sets only its start frame, so its
+// empty midboss still turns active at frame 30000, with nothing to end it.
 void Midboss_StartStage(STAGE stage);
 
 // Starts the selected midboss when the stage frame equals its start frame,

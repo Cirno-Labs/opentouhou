@@ -2,11 +2,12 @@
 
 #include "stg/translation.h"
 
-// Lists the text of the executable that the player sees, as
-// STRING(id, address, text). address is the string's address in the retail
-// 1.00d executable, or 0 where it is not known yet. text is the UTF-8
+// Lists the text of the executable that the player sees, which
+// stg/translation replaces with the translations of patches.
+
+// STRING(id, address, text): address is the string's address in the retail
+// 1.00d executable, or 0 where it is not known yet; text is the UTF-8
 // default. A replacement of a format string keeps its conversions.
-// stg/translation replaces the entries with the translations of patches.
 #define STRINGS(STRING)                                                        \
     STRING(PRESS_SHOT_BUTTON, 0x4b6628, "Press Shot Button")                   \
     STRING(                                                                    \

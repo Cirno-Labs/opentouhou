@@ -1,9 +1,8 @@
 #pragma once
 
-// Text RAM: the PC-98's 80x25 text layer over the graphics, the writes that
-// fill it, its blink, the console, and the gaiji glyphs and numbers it
-// shows. Cells hold resolved half-cell masks; each write preserves
-// neighboring cells.
+// Text RAM: the PC-98's 80x25 text layer over the graphics, its writes,
+// blink, console, and the gaiji glyphs and numbers it shows. Cells hold
+// resolved half-cell masks; each write preserves neighboring cells.
 
 #include "th02/assets/loaders/font_assets.h"
 
