@@ -4,13 +4,12 @@
 
 #include <stdint.h>
 
-// Keyboard codes are USB HID usage ids, which all lie below 0x100. The
-// modifier keys go in HID order from KEY_LEFT_MODIFIERS (left_ctrl,
-// left_shift, left_alt, left_gui) and from KEY_RIGHT_MODIFIERS. The generic
-// modifiers ctrl, shift, alt and gui take the codes from KEY_GENERIC_MODIFIERS
-// up, in the same order, outside the HID range so that no key can have
-// them. A generic modifier is held while its left or right key is held.
+// Defines the codes of keys, gamepad buttons and axes, and joystick
+// inputs. Keyboard codes are USB HID usage ids, which all lie below 0x100.
 
+// The modifier keys go in HID order (ctrl, shift, alt, gui) from
+// KEY_LEFT_MODIFIERS and KEY_RIGHT_MODIFIERS. The generic ones, held while
+// either side is, take codes from KEY_GENERIC_MODIFIERS, past any HID key.
 #define KEY_LEFT_MODIFIERS 0xE0
 #define KEY_RIGHT_MODIFIERS 0xE4
 #define KEY_GENERIC_MODIFIERS 0x100

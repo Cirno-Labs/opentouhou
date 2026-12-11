@@ -6,14 +6,8 @@
 #include <stddef.h>
 
 // Holds the fonts that the process can open by family name, as GDI's font
-// table does, and the font files that FONT cannot open, such as bitmap
-// fonts and ROM dumps, by file name.
-//
-// Names match the family (1), full name (4) and typographic family (16)
-// records of a font's name table, in every language, ignoring ASCII case,
-// so "MS Gothic" and "ＭＳ ゴシック" both open the face of msgothic.ttc that
-// has them. A family opens its Regular face. Use the registry from the main
-// thread.
+// table does, and by file name the font files that FONT cannot open, such
+// as bitmap fonts and ROM dumps. Use it from the main thread.
 
 // Adds the font in data, a copy of it, under every family and full name in
 // its name table, in any language. For a name added twice, the later font
@@ -53,6 +47,10 @@ void FontRegistry_Reset(bool use_system);
 
 // Opens the font of family at pixel_height, choosing the matching face of a
 // collection: an added font, else, when Reset allowed it, the system's.
+// family matches the family (1), full name (4) and typographic family (16)
+// records of a name table, in every language, ignoring ASCII case, so
+// "MS Gothic" and "ＭＳ ゴシック" both open that face of msgothic.ttc; a
+// family opens its Regular face.
 // Reports failure when neither has it. The system is asked once for each
 // family, and its failure is logged as information.
 RESULT FontRegistry_Open(const char *family, float pixel_height, FONT **out);

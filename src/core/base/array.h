@@ -4,8 +4,13 @@
 #include "core/base/types.h"
 
 // Holds a growable array of elements of one type, with its memory from an
-// ALLOCATOR. ARRAY(type) declares the struct. Every use of ARRAY(type) is a
-// distinct type, so each element type gets one typedef.
+// ALLOCATOR. Every use of ARRAY(type) is a distinct type, so each element
+// type gets one typedef.
+
+// Declares an array struct. items points to count elements, with room for
+// capacity. Adding elements may move them, which makes pointers to elements
+// invalid. The Array_ macros take the element type from the array, so an
+// item of another type fails to compile, and evaluate each argument once.
 //
 // Example:
 // typedef ARRAY(SPRITE) SPRITE_ARRAY;
@@ -14,17 +19,6 @@
 // Array_Append(&sprites, sprite);
 // SPRITE *const first = &sprites.items[0];
 // Array_Free(&sprites);
-//
-// items points to count elements, with room for capacity. Adding elements
-// may move them, which makes pointers to elements invalid. An array whose
-// allocator comes from Arena_Allocator can be part of the simulation state.
-//
-// The Array_ macros work on every ARRAY(type). They take the element type
-// from the array, so an item of another type fails to compile, and they
-// evaluate each argument once. They call the one generic implementation,
-// the Array_ functions ending in Impl, which are not meant to be called
-// directly.
-
 #define ARRAY(type_)                                                           \
     struct {                                                                   \
         type_ *items;                                                          \
@@ -34,7 +28,8 @@
     }
 
 // Prepares an empty array. It allocates nothing until the first element is
-// added.
+// added. With an allocator from Arena_Allocator, the array can be part of
+// the simulation state.
 #define Array_Create(array_, allocator_)                                       \
     Array_CreateImpl(ARRAY_IMPL_OF(array_), (allocator_))
 
@@ -95,7 +90,8 @@
 // Removes every element and keeps the storage.
 #define Array_Clear(array_) ((void)((array_)->count = 0))
 
-// The rest of this header is the generic implementation behind the macros.
+// The rest of this header is the generic implementation behind the macros,
+// not meant to be called directly.
 
 typedef ARRAY(void) ARRAY_IMPL;
 

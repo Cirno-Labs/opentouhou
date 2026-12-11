@@ -3,15 +3,9 @@
 #include "core/base/types.h"
 #include "core/io/locale.h"
 
-// Maps language codes to thpatch's language packs. A language pack is a
-// patch whose id is "thpatch/lang_<code>", such as "thpatch/lang_pt-br".
-//
-// A code is a language tag, such as "de", "pt_BR" or "zh-Hant". Codes
-// compare without regard to the case of ASCII letters, and '_' equals '-'.
-// A code matches its full tag first and then its primary subtag, so that
-// "pt_BR" matches "pt-br" and then "pt". Chinese of China and Singapore
-// matches "zh-hans" instead of its full tag, and Chinese of Taiwan, Hong
-// Kong and Macao matches "zh-hant".
+// Maps language codes, language tags such as "de", "pt_BR" or "zh-Hant",
+// to thpatch's language packs, the patches "thpatch/lang_<code>". Codes
+// compare without regard to ASCII case, and '_' equals '-'.
 
 #define PATCH_LANGUAGE_PREFIX "thpatch/lang_"
 
@@ -27,8 +21,10 @@
 bool Patch_IsLanguagePack(const char *id);
 
 // Writes the tags that code matches into tags, best first, in lowercase
-// and with '-', and returns their number. An empty code, and a code too
-// long for a tag, give no tag.
+// and with '-', and returns their number: the full tag, then the primary
+// subtag ("pt_BR" gives "pt-br", "pt"). Chinese of China and Singapore
+// gives "zh-hans" instead of its full tag, and of Taiwan, Hong Kong and
+// Macao "zh-hant". An empty code, and one too long for a tag, give none.
 int32_t Patch_GetLanguageTags(
     const char *code,
     char tags[PATCH_LANGUAGE_MAX_TAGS][PATCH_LANGUAGE_TAG_SIZE]);

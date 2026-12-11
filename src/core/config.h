@@ -7,16 +7,9 @@
 #include <stddef.h>
 
 // Declares settings as fields of a plain struct and loads and saves them
-// from an INI. Each part that owns settings, such as core's window and
-// audio options or a game's own options, declares a struct, a table of
-// CONFIG_OPTIONs describing its fields, and the schema built from it; the
-// app loads the shared INI once and gives every part's schema a turn at it.
-//
-// A CONFIG_ENUM field is declared as int32_t, holding the index of the
-// value's name in the option's names. A CONFIG_STRING field is declared as
-// char[CONFIG_STRING_SIZE] and holds a NUL-terminated UTF-8 string. Every
-// other field has the C type its CONFIG_TYPE names: bool, int32_t, float.
-//
+// from the shared INI. Each part that owns settings declares the struct, a
+// table of CONFIG_OPTIONs and the schema built from it.
+
 // Example:
 //
 // typedef struct {
@@ -47,6 +40,9 @@
 // Config_Save(&m_Schema, ini, &settings);
 // MUST(Ini_Save(ini, path));
 
+// The C type of a field: bool, int32_t, float, int32_t holding the index
+// of the value's name for CONFIG_ENUM, and char[CONFIG_STRING_SIZE] holding
+// NUL-terminated UTF-8 for CONFIG_STRING.
 typedef enum {
     CONFIG_BOOL,
     CONFIG_INT,

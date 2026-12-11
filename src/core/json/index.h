@@ -4,11 +4,10 @@
 #include "core/base/memory.h"
 #include "core/json/types.h"
 
-// Maps the keys of one object to their values, so that a lookup takes
-// constant time instead of the linear time of Json_Get. It is meant for
-// objects with many members, such as stringdefs.js with thousands of
-// strings.
-//
+// Maps the keys of one object to their values for lookups in constant time
+// instead of Json_Get's linear time, for objects with many members such as
+// stringdefs.js.
+
 // Example:
 // JSON_INDEX strings;
 // Json_BuildIndex(stringdefs, alloc, &strings);

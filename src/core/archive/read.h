@@ -6,17 +6,18 @@
 #include "core/io/reader.h"
 #include "core/vfs/types.h"
 
-// Reads archives through one interface: core/archive/formats/zip.h, stg/pbg3.h
-// and each other format provide an ARCHIVE_FORMAT, and every archive behaves
-// the same whatever its format. Opening an archive reads its entry table only;
-// Archive_Read unpacks an entry whole. VFS_STREAM can read entries through
-// a seekable source when the format supports it.
-//
-// Each format looks names up in one of two ways (core/archive/format.h): by
-// the whole path exactly, or by the last component of the path with ASCII
-// letters of either case equal. When two entries of an archive have the same
-// name under that lookup, the later one in the table is found, and both stay
-// in the entry list.
+// Reads archives through one interface: core/archive/formats/zip.h,
+// stg/pbg3.h and each other format provide an ARCHIVE_FORMAT, and every
+// archive behaves the same whatever its format.
+
+typedef struct ARCHIVE_FORMAT ARCHIVE_FORMAT;
+typedef struct ARCHIVE ARCHIVE;
+typedef struct ARCHIVE_ENTRY ARCHIVE_ENTRY;
+
+// Reads the entry table of the archive in reader, in format. The archive
+// takes ownership of the reader; on failure, the reader is closed. The
+// archive is named by its reader (Reader_GetName), and has no name when the
+// reader has none. A failure starts with the archive's name.
 //
 // Example:
 // READER file;
@@ -29,15 +30,6 @@
 // // use data
 // Allocator_Free(&g_HeapAllocator, data, ArchiveEntry_GetSize(entry));
 // Archive_Close(archive);
-
-typedef struct ARCHIVE_FORMAT ARCHIVE_FORMAT;
-typedef struct ARCHIVE ARCHIVE;
-typedef struct ARCHIVE_ENTRY ARCHIVE_ENTRY;
-
-// Reads the entry table of the archive in reader, in format. The archive
-// takes ownership of the reader; on failure, the reader is closed. The
-// archive is named by its reader (Reader_GetName), and has no name when the
-// reader has none. A failure starts with the archive's name.
 RESULT Archive_Open(
     const ARCHIVE_FORMAT *format, READER *reader, const ALLOCATOR *allocator,
     ARCHIVE **out);
@@ -50,8 +42,10 @@ void Archive_Close(ARCHIVE *archive);
 int32_t Archive_GetCount(const ARCHIVE *archive);
 const ARCHIVE_ENTRY *Archive_GetEntry(const ARCHIVE *archive, int32_t index);
 
-// Returns the entry that path names, as the format looks names up, or
-// nullptr when there is none.
+// Returns the entry that path names, as the format looks names up
+// (core/archive/format.h), or nullptr when there is none. Of two entries
+// with the same name under that lookup, finds the later one in the table;
+// both stay in the entry list.
 const ARCHIVE_ENTRY *Archive_Find(const ARCHIVE *archive, const char *path);
 
 // Returns the entry's name: UTF-8, with '/' separators. The name of a

@@ -1,20 +1,15 @@
 #pragma once
 
-// Vendored from musl libc (MIT licence), itself from FreeBSD's msun (Sun
-// Microsystems' permissive notice): src/internal/libm.h, trimmed to what
-// otm_sin, otm_cos, otm_tan and otm_atan2 need.
-// Source: https://github.com/kraj/musl, path src/internal/libm.h, master
-// branch at commit 7813e9119eb5fe681b6750b8a033a0490bca0941.
-//
-// Renamed (otm_ prefix) so these symbols never collide with a platform
-// libm. The project always builds x86 with SSE2 (never x87), so
-// FLT_EVAL_METHOD is 0 and double_t is plain double; this file assumes
-// that instead of detecting it.
+// Vendors musl's src/internal/libm.h (MIT; from FreeBSD's msun, Sun notice)
+// from github.com/kraj/musl at 7813e9119eb5fe681b6750b8a033a0490bca0941,
+// trimmed to what otm_sin, otm_cos, otm_tan and otm_atan2 need.
 
 #include <float.h>
 #include <math.h>
 #include <stdint.h>
 
+// x86 always builds with SSE2, never x87, so FLT_EVAL_METHOD is 0 and
+// double_t is plain double; assumed, not detected.
 typedef double double_t;
 
 #ifdef __GNUC__
@@ -62,6 +57,7 @@ static inline void otm_ForceEval(double x)
 #define OTM_SET_LOW_WORD(d_, lo_)                                              \
     OTM_INSERT_WORDS(d_, OTM_ASUINT64(d_) >> 32, lo_)
 
+// The otm_ prefix keeps these from colliding with a platform libm.
 // otm_sin, otm_cos and otm_tan take the reduced argument x + y (y is the
 // tail from argument reduction) and, for otm_tan, whether to return tan
 // (odd == 0) or -1/tan (odd != 0).

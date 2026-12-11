@@ -4,9 +4,8 @@
 #include "core/base/types.h"
 
 // Allocates from the C heap. Running out of memory is fatal, so these
-// functions never return nullptr. Mem_Free releases what they return. The
-// functions without Z leave the new memory uninitialized; the Z ones fill
-// it with zeros.
+// functions never return nullptr. Mem_Free releases what they return; the
+// Z ones fill the new memory with zeros, the others leave it uninitialized.
 
 // Returns size bytes. A size of 0 returns a valid block that must not be
 // accessed.

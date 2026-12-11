@@ -4,32 +4,10 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-// Reads little-endian values from memory, a file or a seekable source. Every
-// file format is parsed field by field through a READER, so no structure is
-// ever filled straight from file data, and the code does not depend on
-// packing, pointer size or byte order.
-//
-// The data is untrusted, so no read is fatal and no read goes outside the
-// reader's range. The first read that fails, by passing the end or by an
-// error of the file, sets the error flag and records the failure. After that,
-// every read returns zero, Reader_ReadBytes fills its buffer with zeros,
-// Reader_ReadAlloc and Reader_Borrow return nullptr, and Reader_Skip and
-// Reader_Seek do nothing. A parser therefore reads its fields without checking
-// each one, and calls Reader_Result once at the end. A value that sizes an
-// allocation or a loop must be checked before it is used, with Reader_Failed or
-// against Reader_Remaining.
-//
-// Every reader may have a name, which its failure messages end with
-// (" in <name>") and which the parsers that read it can use in theirs. A file
-// reader is named by its path, a slice by its parent, and a buffer reader by
-// the name it is opened with, or by none when that name is nullptr: its
-// messages then have no " in" part. The reader keeps its own copy of the
-// name.
-//
-// Positions count from the start of the reader's range. The offsets in
-// failure messages count from the start of the buffer or the file, also in a
-// slice, so that they match the offsets in the file.
-//
+// Reads little-endian values from memory, a file or a seekable source, field
+// by field, never filling a struct straight from file data. The data is
+// untrusted, so no read is fatal and none leaves the reader's range.
+
 // Example:
 // READER reader;
 // MUST(Reader_OpenFile(&reader, path));
@@ -121,13 +99,21 @@ bool Reader_IsOwned(const READER *reader);
 // that it does not own, and for a slice, does nothing.
 void Reader_Close(READER *reader);
 
-// Returns the reader's name, or nullptr when it has none.
+// Returns the reader's name, or nullptr when it has none. A file reader is
+// named by its path, a slice by its parent, and a buffer reader by the name
+// it is opened with. Failure messages end with " in <name>"; the parsers
+// that read it can use the name in theirs.
 const char *Reader_GetName(const READER *reader);
 
 // Replaces the reader's name with a copy of name, or clears it for nullptr.
+// The reader always keeps its own copy of the name.
 void Reader_SetName(READER *reader, const char *name);
 
-// Returns whether the error flag is set.
+// Returns whether the error flag is set. The first failed read sets it;
+// after it, reads give zeros or nullptr and moves do nothing, so a parser
+// reads its fields unchecked and calls Reader_Result once at the end. Check
+// a value that sizes an allocation or a loop first, here or against
+// Reader_Remaining.
 bool Reader_Failed(const READER *reader);
 
 // Returns a failure that names the first failed operation and its offset,
@@ -141,7 +127,9 @@ bool Reader_Failed(const READER *reader);
 RESULT Reader_Result(const READER *reader);
 
 // Return the position, the size of the range, and the number of bytes from
-// the position to the end of the range.
+// the position to the end of the range. Positions count from the start of
+// the range; offsets in failure messages count from the start of the buffer
+// or the file, also in a slice.
 size_t Reader_Tell(const READER *reader);
 size_t Reader_Size(const READER *reader);
 size_t Reader_Remaining(const READER *reader);

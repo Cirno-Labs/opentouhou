@@ -4,10 +4,9 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-// Decodes PNG, JPEG and BMP into RGBA8, encodes PNG and JPEG, and applies
-// what the originals' texture loading did to images. Pixels are always
-// stored as 4 bytes, R, G, B, A, row by row with no padding.
-//
+// Holds images as RGBA8 and edits them as the originals' texture loading
+// did: crops, pastes, color keys, alpha masks and quantizing.
+
 // Example:
 // IMAGE image;
 // MUST(Image_Decode(&reader, &g_HeapAllocator, &image));
@@ -17,6 +16,7 @@
 typedef struct {
     int32_t width;
     int32_t height;
+    // Holds 4 bytes per pixel, R, G, B, A, row by row with no padding.
     uint8_t *pixels;
     const ALLOCATOR *allocator;
 } IMAGE;

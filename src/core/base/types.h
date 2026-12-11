@@ -1,9 +1,8 @@
 #pragma once
 
 // Provides the fixed-width integer types and checks the properties of the
-// basic types that the code depends on. The simulations reproduce the
-// original games' float results, which requires IEEE 754 single and double
-// precision.
+// basic types the code depends on: the simulations reproduce the originals'
+// float results, which needs IEEE 754 single and double precision.
 
 #include <float.h>
 #include <limits.h>
