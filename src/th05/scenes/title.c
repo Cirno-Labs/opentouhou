@@ -171,8 +171,9 @@ static bool M_Reveal(void)
     return m_Title.phase == TITLE_MENU;
 }
 
-// Returns whether every character cleared the Extra Stage, which the
-// hidden Extra demo needs.
+// Returns whether every character can play the Extra Stage, having
+// cleared a rank below it without a Continue, which the hidden Extra
+// demo needs.
 static bool M_ExtraDemoUnlocked(void)
 {
     for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
