@@ -186,3 +186,15 @@ test(
   ),
   suite: 'unit',
 )
+
+test(
+  'stg/crypt',
+  executable(
+    'test_crypt',
+    'test_crypt.c',
+    implicit_include_directories: false,
+    link_with: [stg_crypt_lib, core_base_lib],
+    dependencies: [test_deps],
+  ),
+  suite: 'unit',
+)

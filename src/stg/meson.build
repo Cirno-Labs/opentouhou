@@ -11,6 +11,12 @@ stg_chain_lib = static_library(
   implicit_include_directories: false,
 )
 
+stg_crypt_lib = static_library(
+  'stg_crypt',
+  'crypt.c',
+  implicit_include_directories: false,
+)
+
 stg_lzss_lib = static_library(
   'stg_lzss',
   'lzss.c',
