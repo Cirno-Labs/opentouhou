@@ -7,28 +7,8 @@
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 
-// Holds a frame-indexed input script, the inputs.txt of a case. Lines:
-//
-//     frames N            the run ends after frame N - 1; optional
-//     input FRAME KEYS    holds KEYS from FRAME on; "none" releases all
-//     fps FRAME RATE      shows RATE from FRAME on; "none" shows nothing
-//     date FRAME YYYY-MM-DD supplies the local calendar date from FRAME on;
-//                         "none" leaves it unspecified
-//     clock FRAME KEY US  supplies a clock sample for this frame and key;
-//                         US is an unsigned 64-bit microsecond count
-//     start NAME VALUE    sets the game's start field NAME to VALUE as the
-//                         game starts its first run; a capture keeps it in
-//                         case.ini's [start], not in inputs.txt
-//     backend KEY VALUE   sets the backend option KEY (BACKEND_OPTIONS);
-//                         a capture keeps it in case.ini's [backend], not
-//                         in inputs.txt
-//
-// KEYS is a '+'-separated list of binding names. Frame 0 is the first
-// presented frame. Clock pairs increase by frame and key; other
-// frame-indexed line kinds increase strictly by frame. Each start field and
-// backend option is set at most once. Blank lines and '#' comments are
-// allowed. The script's leading '#' lines (and blank lines between them)
-// are its description, kept verbatim and written back first.
+// Holds a frame-indexed input script, the inputs.txt of a case, whose
+// format Script_Read gives.
 
 typedef struct {
     uint32_t frame;
@@ -87,6 +67,29 @@ typedef struct {
 } SCRIPT;
 
 // Reads a script with game's bindings. On failure, leaves out unchanged.
+//
+// The lines of a script:
+//
+//     frames N            the run ends after frame N - 1; optional
+//     input FRAME KEYS    holds KEYS from FRAME on; "none" releases all
+//     fps FRAME RATE      shows RATE from FRAME on; "none" shows nothing
+//     date FRAME YYYY-MM-DD supplies the local calendar date from FRAME on;
+//                         "none" leaves it unspecified
+//     clock FRAME KEY US  supplies a clock sample for this frame and key;
+//                         US is an unsigned 64-bit microsecond count
+//     start NAME VALUE    sets the game's start field NAME to VALUE as the
+//                         game starts its first run; a capture keeps it in
+//                         case.ini's [start], not in inputs.txt
+//     backend KEY VALUE   sets the backend option KEY (BACKEND_OPTIONS);
+//                         a capture keeps it in case.ini's [backend], not
+//                         in inputs.txt
+//
+// KEYS is a '+'-separated list of binding names. Frame 0 is the first
+// presented frame. Clock pairs increase by frame and key; other
+// frame-indexed line kinds increase strictly by frame. Each start field and
+// backend option is set at most once. Blank lines and '#' comments are
+// allowed. The script's leading '#' lines (and blank lines between them)
+// are its description, kept verbatim and written back first.
 RESULT Script_Read(READER *in, const HARNESS_GAME *game, SCRIPT *out);
 
 // Cuts the next line off *text in place and returns it without its '#'

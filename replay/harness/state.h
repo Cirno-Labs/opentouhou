@@ -9,30 +9,9 @@
 #include <stdint.h>
 #include <string.h>
 
-// Writes and reads state.bin, a case's rows, one per calc. A row is the
-// frame of its calc, then one value per column of the game, each a u32:
-// an I32 as two's complement and an F32 as its bits.
-//
-// The rows lie in chunks of STATE_CHUNK_ROWS, the last one shorter, and
-// each chunk decodes on its own. A chunk holds, for the frame and then
-// each column but the HASH ones in the game's order, one byte of mode
-// (STATE_MODE), then pairs of a varint count of rows whose encoded value
-// is 0 and the zigzag varint of the next value, up to the chunk's end,
-// where the last pair may lack its value. A row's encoded value is its
-// value against the rows before it in the chunk, 0 before the first. A
-// varint holds 7 bits per byte, the low ones first, in its shortest form.
-//
-// The running hash folds, with State_Hash from STATE_HASH_INIT, the hash
-// of the row before, 0 before the first, then the frame and every column
-// of the row, HASH ones too. After the columns, a chunk holds the low 4
-// bits of each row's running hash, two rows per byte, the first in the
-// low bits. Then come the checks: after every STATE_CHECK_ROWS rows of a
-// chunk and after its last row, the u32 running hash of that row and then
-// its HASH columns, each little-endian.
-//
-// The file holds neither column names nor its row count: case.ini's
-// columns_version tells whether its columns are the game's, and its rows
-// how many it holds.
+// Writes and reads state.bin, a case's rows, one per calc: the frame of its
+// calc, then one u32 per column of the game, an I32 as two's complement and
+// an F32 as its bits.
 
 #define STATE_CHUNK_ROWS 3600
 #define STATE_CHECK_ROWS 60
@@ -52,6 +31,14 @@ typedef enum {
     STATE_MODE_COUNT,
 } STATE_MODE;
 
+// The rows lie in chunks of STATE_CHUNK_ROWS, the last one shorter, and
+// each chunk decodes on its own. A chunk holds, for the frame and then
+// each column but the HASH ones in the game's order, one byte of mode
+// (STATE_MODE), then pairs of a varint count of rows whose encoded value
+// is 0 and the zigzag varint of the next value, up to the chunk's end,
+// where the last pair may lack its value. A row's encoded value is its
+// value against the rows before it in the chunk, 0 before the first. A
+// varint holds 7 bits per byte, the low ones first, in its shortest form.
 typedef struct STATE_WRITER STATE_WRITER;
 typedef struct STATE_READER STATE_READER;
 
@@ -98,6 +85,14 @@ static inline uint32_t State_F32(const float value)
 
 // Returns the running hash of a row, given before, the running hash of the
 // row before it.
+//
+// The running hash folds, with State_Hash from STATE_HASH_INIT, the hash
+// of the row before, 0 before the first, then the frame and every column
+// of the row, HASH ones too. After the columns, a chunk holds the low 4
+// bits of each row's running hash, two rows per byte, the first in the
+// low bits. Then come the checks: after every STATE_CHECK_ROWS rows of a
+// chunk and after its last row, the u32 running hash of that row and then
+// its HASH columns, each little-endian.
 uint32_t State_RunningHash(
     const HARNESS_GAME *game, uint32_t before, uint32_t frame,
     const uint32_t *row);
@@ -115,7 +110,9 @@ RESULT State_CloseWriter(STATE_WRITER *writer);
 
 // Returns a reader of rows rows of game from in, untrusted data, which
 // must stay open until State_CloseReader. The reader holds one chunk at a
-// time.
+// time. The file holds neither column names nor its row count: case.ini's
+// columns_version tells whether its columns are the game's, and its rows
+// how many it holds.
 STATE_READER *State_OpenReader(
     READER *in, const HARNESS_GAME *game, uint64_t rows);
 

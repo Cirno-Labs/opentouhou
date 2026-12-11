@@ -1,14 +1,14 @@
 #pragma once
 
-// Samples each reference VSync before it is delivered. Logo fields are zero
-// outside the logo; opening fields are zero outside OP. program is 1 for
-// the logo, 2 for OP, 3 for MAIN and 4 for MAINE.
-// Samples live MAIN scalars and both MAINE VSync counters.
-// MAIN and MAINE VRAM hashes fold both raw 640 by 400 color-index pages;
-// palette hashes fold sixteen RGBA entries.
-// Each page and the palette use byte-wise FNV-1a; the two page hashes are
-// folded as words into vram_hash, which in MAIN leaves out the unloaded
-// tile sources. All MAIN and MAINE scenes sample both hashes.
+// Lists the columns of a th02 case, sampled before each reference VSync is
+// delivered. program is 1 for the logo, 2 for OP, 3 for MAIN and 4 for
+// MAINE; logo and opening fields are zero outside their program.
+
+// Samples live MAIN scalars and both MAINE VSync counters. The VRAM hashes
+// fold both raw 640 by 400 color-index pages, the palette hashes sixteen
+// RGBA entries, each with byte-wise FNV-1a; vram_hash folds the two page
+// hashes as words and in MAIN leaves out the unloaded tile sources. All
+// MAIN and MAINE scenes sample both hashes.
 #define TH02_CALC_FIELDS(X)                                                    \
     X(buttons, U32)                                                            \
     X(program, U32)                                                            \

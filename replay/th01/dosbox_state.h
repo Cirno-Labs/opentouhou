@@ -7,21 +7,27 @@
 
 #include <stdint.h>
 
-// Holds the dosbox port's context: the virtual clock's VSync phase, the
-// frames it began, the frame of the last OP menu call, the music test's
-// track starts since OP began, the segment of the
-// resident block once found, the run's choices as OP's options held
-// them last, whether REIIDEN has run, whether the running REIIDEN has
-// set its cards up, and the last cards' count and hash.
+// Samples the original th01 under DOSBox for the replay harness, from the
+// dosbox port's context and the emulated memory.
+
+// Holds the dosbox port's context.
 typedef struct {
+    // Holds the virtual clock's VSync phase and the frames it began.
     VSYNC_CLOCK clock;
     uint32_t frames;
+    // Holds the frame of the last OP menu call.
     uint32_t menu_frame;
+    // Counts the music test's track starts since OP began.
     uint32_t track_starts;
+    // Holds the segment of the resident block once found.
     uint16_t resident;
+    // Holds the run's choices as OP's options held them last.
     uint32_t choices[4];
+    // Tells whether REIIDEN has run, and whether the running one has set
+    // its cards up.
     bool reiiden_ran;
     bool cards_set;
+    // Holds the last cards' count and hash.
     uint32_t card_count;
     uint32_t card_hash;
 } TH01_DOSBOX;

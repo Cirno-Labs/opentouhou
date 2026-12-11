@@ -4,9 +4,7 @@
 #include <stdint.h>
 
 // Defines the calls between the patched DOSBox-X (dosbox-x.patch and
-// host.cpp) and the backend library that it loads. Addresses are linear
-// guest addresses, segment * 16 + offset. Emulated time is in microseconds
-// since the emulator started. The header is C and C++.
+// host.cpp) and the backend library that it loads, in C and C++.
 
 #define DOSBOX_HOOK_ABI 4
 
@@ -34,9 +32,11 @@ typedef struct {
     uint16_t flags;
 } DOSBOX_REGS;
 
-// Holds what the emulator gives the library. Calls other than mount are
-// valid only within on_exec, on_exit, on_site and on_timer; mount is valid
-// only within on_start.
+// Holds what the emulator gives the library. Addresses are linear guest
+// addresses, segment * 16 + offset, and emulated time is in microseconds
+// since the emulator started. Calls other than mount are valid only within
+// on_exec, on_exit, on_site and on_timer; mount is valid only within
+// on_start.
 typedef struct {
     uint32_t abi;
     // Copies guest memory at address into out, or data into it.

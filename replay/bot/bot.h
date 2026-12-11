@@ -7,14 +7,7 @@
 #include <stdint.h>
 
 // Translates the roles below into the buttons of a game's INPUT_SCHEMA, as
-// the game's bot.ini gives them in its [roles] section:
-//
-//     shoot = shot
-//     bomb = shot . shot . strike . strike
-//
-// A value holds one word per frame: a button name, several joined by '+'
-// to hold them in one frame, or '.' for a frame with none. A role that
-// bot.ini leaves out presses nothing.
+// the [roles] section of the game's bot.ini gives them.
 
 #define BOT_MAX_FRAMES 32
 
@@ -46,6 +39,14 @@ typedef struct {
 
 // Sets bot up from the bot.ini at path, with the buttons of schema. Fails
 // when the file is missing, or names a role or button that does not exist.
+// A value holds one word per frame: a button name, several joined by '+'
+// to hold them in one frame, or '.' for a frame with none. A role that
+// bot.ini leaves out presses nothing.
+//
+// Example:
+// [roles]
+// shoot = shot
+// bomb = shot . shot . strike . strike
 RESULT Bot_Load(BOT *bot, const char *path, const INPUT_SCHEMA *schema);
 
 // Sets bot up from size bytes of bot.ini text, as Bot_Load does.

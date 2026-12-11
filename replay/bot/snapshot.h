@@ -5,10 +5,10 @@
 #include <stddef.h>
 
 // Paused fork()ed copies of the recorder, so a run continues from a copy
-// instead of replaying from the start. Each snapshot serves requests on a
-// socket whose only other end the recorder holds, so snapshots exit with it.
-// Without Linux, SNAPSHOT_AVAILABLE is 0 and Snapshot_Start fails.
+// instead of replaying from the start. Each serves requests on a socket
+// whose only other end the recorder holds, so snapshots exit with it.
 
+// Is 0 without Linux, where Snapshot_Start fails.
 #if defined(__linux__)
     #define SNAPSHOT_AVAILABLE 1
 #else
