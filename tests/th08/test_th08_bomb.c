@@ -1,0 +1,249 @@
+#include "tests/test.h"
+#include "tests/th08/fakes/fake.h"
+#include "th08/anm.h"
+#include "th08/bomb.h"
+#include "th08/effect_pool.h"
+#include "th08/game_time.h"
+#include "th08/session.h"
+#include "th08/sound.h"
+
+#include "core/base/memory.h"
+#include "stg/chain.h"
+#include "stg/random.h"
+#include "stg/timer.h"
+
+#include <string.h>
+
+#define M_ORB_COUNT 16
+#define M_RING_FIRST_SLOT 4
+
+static const VEC3 m_Player = { 192.0f, 384.0f, 0.0f };
+static const VEC3 m_NoTarget = { -999.0f, -999.0f, 0.0f };
+static const VEC3 m_Target = { 100.0f, 80.0f, 0.0f };
+
+static void M_SetUp(const uint8_t character)
+{
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    Random_Seed(7);
+    GameTime_Resume();
+    Sound_Reset();
+    Session_Reset();
+    Session_SetCharacter(character);
+    memset(&fake_Effect, 0, sizeof(fake_Effect));
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    Bomb_Reset();
+}
+
+static void M_TearDown(void)
+{
+    Chain_Shutdown();
+    Anm_Shutdown();
+}
+
+// Runs the bomb through frames updates.
+static void M_Frames(const int32_t frames, const VEC3 target)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        Bomb_Update(m_Player, target);
+    }
+}
+
+static const PLAYER_AREA *M_LastHitbox(void)
+{
+    const int32_t i = (fake_Player.bomb_hitbox_count - 1) % PLAYER_AREA_COUNT;
+    return &fake_PlayerState.bomb_hitboxes[i];
+}
+
+static const PLAYER_AREA *M_LastHitArea(void)
+{
+    const int32_t i = (fake_Player.hit_area_count - 1) % PLAYER_AREA_COUNT;
+    return &fake_PlayerState.hit_areas[i];
+}
+
+// Reimu
+
+TEST(reimu_fans_out_sixteen_orbs_with_their_areas)
+{
+    M_SetUp(SHOT_TYPE_BARRIER_TEAM);
+    const BOMB_RESULT result = Bomb_Start(false, false, m_Player, m_NoTarget);
+    CHECK(g_Bomb->running);
+    CHECK_EQ_INT(result.invulnerable_frames, 260);
+    CHECK(result.speed_scale == 1.0f);
+    CHECK_EQ_INT(g_Bomb->duration, 200);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 1);
+    CHECK_EQ_INT(fake_Player.hit_area_count, M_ORB_COUNT);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, M_ORB_COUNT);
+    const PLAYER_AREA *const hitbox = &fake_PlayerState.bomb_hitboxes[0];
+    CHECK(hitbox->radius == 64.0f);
+    CHECK_EQ_INT(hitbox->damage, 5);
+    CHECK_EQ_INT(hitbox->damage_interval, 2);
+    CHECK_EQ_INT(hitbox->max_damage, 200);
+    CHECK_EQ_INT(hitbox->frames_left, 200);
+    CHECK(hitbox->laser);
+    CHECK(fake_PlayerState.hit_areas[0].radius == 96.0f);
+    CHECK(fake_Effect.spawns[0].type == EFFECT_SHOCKWAVE);
+    // The orbs circle out and their hitboxes follow them.
+    M_Frames(10, m_NoTarget);
+    CHECK(
+        g_Bomb->parts[0].pos.x != m_Player.x
+        || g_Bomb->parts[0].pos.y != m_Player.y);
+    CHECK(fake_PlayerState.bomb_hitboxes[3].x == g_Bomb->parts[3].pos.x);
+    CHECK(fake_PlayerState.hit_areas[3].y == g_Bomb->parts[3].pos.y);
+    M_TearDown();
+}
+
+TEST(reimu_orbs_home_in_and_burst_before_the_end)
+{
+    M_SetUp(SHOT_TYPE_REIMU);
+    Bomb_Start(false, false, m_Player, m_Target);
+    M_Frames(40, m_Target);
+    const int32_t areas = fake_Player.hit_area_count;
+    M_Frames(1, m_Target);
+    // Each orb clears a circle of 128 every frame after the spin.
+    CHECK_EQ_INT(fake_Player.hit_area_count, areas + M_ORB_COUNT);
+    CHECK(M_LastHitArea()->radius == 128.0f);
+    CHECK(g_Bomb->parts[0].state == BOMB_PART_FLYING);
+    // An orb that dealt 200 bursts.
+    fake_PlayerState.bomb_hitboxes[0].hits = 200;
+    M_Frames(1, m_Target);
+    CHECK(g_Bomb->parts[0].state == BOMB_PART_BURST);
+    CHECK(!fake_PlayerState.bomb_hitboxes[0].active);
+    CHECK(!fake_PlayerState.hit_areas[0].active);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 500);
+    CHECK_EQ_INT(M_LastHitbox()->damage_interval, 4);
+    CHECK_EQ_INT(M_LastHitbox()->frames_left, 12);
+    CHECK(M_LastHitbox()->radius_growth == 12.8f);
+    // The rest burst 30 frames before the end.
+    M_Frames(127, m_Target);
+    CHECK(g_Bomb->parts[1].state == BOMB_PART_FLYING);
+    M_Frames(1, m_Target);
+    CHECK(g_Bomb->parts[1].state == BOMB_PART_BURST);
+    CHECK(g_Bomb->parts[15].state == BOMB_PART_BURST);
+    M_TearDown();
+}
+
+TEST(the_bomb_stops_after_its_duration)
+{
+    M_SetUp(SHOT_TYPE_REIMU);
+    Bomb_Start(false, false, m_Player, m_NoTarget);
+    M_Frames(199, m_NoTarget);
+    CHECK(g_Bomb->running);
+    const BOMB_RESULT result = Bomb_Update(m_Player, m_NoTarget);
+    CHECK(!g_Bomb->running);
+    CHECK(result.speed_scale == 1.0f);
+    M_TearDown();
+}
+
+TEST(reimus_last_word_drops_seals_on_the_target)
+{
+    M_SetUp(SHOT_TYPE_BARRIER_TEAM);
+    const BOMB_RESULT result = Bomb_Start(false, true, m_Player, m_Target);
+    CHECK(g_Bomb->last_word);
+    CHECK_EQ_INT(result.invulnerable_frames, 260);
+    CHECK_EQ_INT(g_Bomb->duration, 200);
+    M_Frames(39, m_Target);
+    const int32_t hitboxes = fake_Player.bomb_hitbox_count;
+    M_Frames(1, m_Target);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, hitboxes + 1);
+    const PLAYER_AREA *const seal = M_LastHitbox();
+    CHECK(seal->x == m_Target.x);
+    CHECK(seal->y == m_Target.y);
+    CHECK_EQ_INT(seal->damage, 400);
+    CHECK_EQ_INT(seal->damage_interval, 2);
+    CHECK_EQ_INT(seal->frames_left, 15);
+    CHECK(g_Bomb->parts[M_ORB_COUNT].pos.x == m_Target.x);
+    CHECK_EQ_INT(g_Bomb->spawn_count, 1);
+    M_Frames(19, m_Target);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, hitboxes + 1);
+    M_Frames(1, m_Target);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, hitboxes + 2);
+    // The orbs burst in turn from 40 frames before the end, the last first.
+    M_Frames(84, m_Target);
+    CHECK(g_Bomb->parts[15].state == BOMB_PART_FLYING);
+    M_Frames(1, m_Target);
+    CHECK(g_Bomb->parts[15].state == BOMB_PART_BURST);
+    CHECK(g_Bomb->parts[14].state == BOMB_PART_FLYING);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 25);
+    CHECK_EQ_INT(M_LastHitbox()->max_damage, 50);
+    M_TearDown();
+}
+
+// Yukari
+
+TEST(yukari_starts_a_ring_every_ten_frames)
+{
+    M_SetUp(SHOT_TYPE_BARRIER_TEAM);
+    const BOMB_RESULT result = Bomb_Start(true, false, m_Player, m_NoTarget);
+    CHECK(g_Bomb->youkai);
+    CHECK_EQ_INT(result.invulnerable_frames, 200);
+    CHECK_EQ_INT(g_Bomb->duration, 150);
+    CHECK(fake_Effect.reserved_types[M_RING_FIRST_SLOT] == EFFECT_RING);
+    CHECK(fake_Effect.reserved[M_RING_FIRST_SLOT].update != nullptr);
+    CHECK_EQ_INT(fake_Effect.reserved[M_RING_FIRST_SLOT].ring.segments, 0x2c);
+    CHECK(M_LastHitbox()->radius == 100.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 70);
+    CHECK_EQ_INT(M_LastHitbox()->damage_interval, 5);
+    CHECK_EQ_INT(M_LastHitArea()->frames_left, 40);
+    M_Frames(30, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 4);
+    CHECK(fake_Effect.reserved_types[M_RING_FIRST_SLOT + 3] == EFFECT_RING);
+    M_TearDown();
+}
+
+TEST(yukaris_ring_strikes_with_four_boxes)
+{
+    M_SetUp(SHOT_TYPE_YUKARI);
+    Bomb_Start(true, false, m_Player, m_NoTarget);
+    EFFECT *const ring = &fake_Effect.reserved[M_RING_FIRST_SLOT];
+    ring->origin = m_Player;
+    ring->angle = 0.0f;
+    ring->ring.width = 8.0f;
+    const int32_t hitboxes = fake_Player.bomb_hitbox_count;
+    Timer_Set(&ring->timer, 39);
+    CHECK(ring->update(ring));
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, hitboxes);
+    ring->radius = 100.0f;
+    ring->ring.width = 8.0f;
+    Timer_Set(&ring->timer, 40);
+    CHECK(ring->update(ring));
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, hitboxes + 4);
+    const PLAYER_AREA *const box = M_LastHitbox();
+    CHECK_EQ_INT(box->damage, 60);
+    CHECK_EQ_INT(box->frames_left, 70);
+    CHECK_EQ_INT(box->damage_interval, 4);
+    CHECK(box->height == 32.0f);
+    CHECK_EQ_INT(M_LastHitArea()->frames_left, 100);
+    CHECK(M_LastHitArea()->angle == box->angle);
+    M_TearDown();
+}
+
+TEST(yukaris_last_word_closes_wider_turning_rings)
+{
+    M_SetUp(SHOT_TYPE_BARRIER_TEAM);
+    const BOMB_RESULT result = Bomb_Start(true, true, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 300);
+    CHECK_EQ_INT(g_Bomb->duration, 250);
+    CHECK_EQ_INT(M_LastHitArea()->frames_left, 100);
+    M_Frames(10, m_NoTarget);
+    CHECK_EQ_INT(M_LastHitArea()->frames_left, 40);
+    EFFECT *const ring = &fake_Effect.reserved[M_RING_FIRST_SLOT + 1];
+    CHECK_EQ_INT(ring->ring.segments, 0x36);
+    ring->angle = 0.0f;
+    Timer_Set(&ring->timer, 0);
+    CHECK(ring->update(ring));
+    // The second ring turns the other way from the first, and starts 32
+    // wider.
+    CHECK(ring->angle > 0.0f);
+    CHECK(ring->radius == 32.0f + 192.0f - (32.0f + 384.0f));
+    const int32_t hitboxes = fake_Player.bomb_hitbox_count;
+    Timer_Set(&ring->timer, 50);
+    CHECK(ring->update(ring));
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, hitboxes + 4);
+    CHECK_EQ_INT(M_LastHitbox()->frames_left, 100);
+    CHECK_EQ_INT(M_LastHitbox()->damage_interval, 2);
+    CHECK_EQ_INT(M_LastHitArea()->frames_left, 150);
+    M_TearDown();
+}

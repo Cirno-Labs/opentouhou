@@ -22,12 +22,12 @@ const BOMB *const g_Bomb = &m_Bomb;
 
 // Holds the strategies of each shot type: the human's, then the youkai's.
 static const BOMB_STRATEGY *const m_Strategies[SHOT_TYPE_COUNT][2] = {
-    [SHOT_TYPE_BARRIER_TEAM] = { nullptr, nullptr },
+    [SHOT_TYPE_BARRIER_TEAM] = { &g_BombReimu, &g_BombYukari },
     [SHOT_TYPE_MAGIC_TEAM] = { nullptr, nullptr },
     [SHOT_TYPE_SCARLET_TEAM] = { nullptr, nullptr },
     [SHOT_TYPE_GHOST_TEAM] = { nullptr, nullptr },
-    [SHOT_TYPE_REIMU] = { nullptr, nullptr },
-    [SHOT_TYPE_YUKARI] = { nullptr, nullptr },
+    [SHOT_TYPE_REIMU] = { &g_BombReimu, &g_BombReimu },
+    [SHOT_TYPE_YUKARI] = { &g_BombYukari, &g_BombYukari },
     [SHOT_TYPE_MARISA] = { nullptr, nullptr },
     [SHOT_TYPE_ALICE] = { nullptr, nullptr },
     [SHOT_TYPE_SAKUYA] = { nullptr, nullptr },

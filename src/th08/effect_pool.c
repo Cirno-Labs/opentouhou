@@ -508,8 +508,11 @@ static CHAIN_STATUS M_Update(void *const arg)
             continue;
         }
         if (!g_Session->fight.deathbomb_freeze || effect->always_updates) {
-            const M_TYPE *const type = &m_Types[effect->type];
-            if ((type->update != nullptr && !type->update(effect))
+            bool (*update)(EFFECT *effect) = effect->update;
+            if (update == nullptr) {
+                update = m_Types[effect->type].update;
+            }
+            if ((update != nullptr && !update(effect))
                 || Anm_Step(&effect->vm)) {
                 effect->active = false;
                 continue;

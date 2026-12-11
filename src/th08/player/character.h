@@ -60,7 +60,9 @@ typedef struct {
     // Deals damage on frames where frames_left % damage_interval is 0.
     int32_t damage_interval;
     bool active;
-    bool laser; // the box of a trail laser
+    // Set on the boxes that burst no sparks: those of trail lasers and of
+    // Reimu's orbs.
+    bool laser;
 } PLAYER_AREA;
 
 typedef struct PLAYER {
