@@ -64,6 +64,8 @@ typedef struct {
     char replay_path[0x200];
     // The calc on which a demo fades out.
     int32_t demo_fade_frame;
+    // The replay menu's playback choice, 0 for normal speed.
+    int32_t replay_choice;
 } SCENE_EVENT_START_ARGS;
 
 extern const SCENE_FLOW g_SceneFlow;

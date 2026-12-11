@@ -389,6 +389,25 @@ TEST(the_retail_text_anm_fits_between_ascii_and_capture)
     NullHost_CloseFiles();
 }
 
+// The title numbers title01.anm's sprites and scripts from 0x900 and
+// resulttext.anm's from 0x9a0, after them.
+TEST(the_retail_title_anms_fit_after_each_other)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(Anm_Load(0x14, "title01.anm", 0x900), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(0x16, "resulttext.anm", 0x9a0), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(M_CountSprites(0x14, 0x900, 0x9a0), 157);
+    CHECK_EQ_INT(M_CountScripts(0x900), 142);
+    CHECK_EQ_INT(M_CountSprites(0x16, 0x9a0, ANM_SPRITE_COUNT), 31);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+}
+
 TEST(every_retail_sound_effect_and_track_loads)
 {
     const char *const dir = M_GetRetailDir();
