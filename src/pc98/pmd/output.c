@@ -4,8 +4,8 @@
 #include "pc98/dc_filter.h"
 
 #define M_BLOCK_FRAMES 800
-#define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 4)
-#define M_PRIME_FRAMES (M_BLOCK_FRAMES * 2)
+#define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 8)
+#define M_PRIME_FRAMES (M_BLOCK_FRAMES * 4)
 
 struct PMD_OUTPUT {
     AUDIO_LIVE *input;
