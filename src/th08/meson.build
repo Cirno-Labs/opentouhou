@@ -10,6 +10,7 @@ th08_lib = static_library(
   'game.c',
   'game_time.c',
   'menu.c',
+  'player.c',
   'playfield.c',
   'progress.c',
   'replay.c',
