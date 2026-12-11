@@ -17,7 +17,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#define M_ARENA_SIZE (64 * 1024 * 1024)
+// Holds a whole case: one that chains several full runs writes tens of
+// MiB of inputs.txt, through a buffer that grows by doubling.
+#define M_ARENA_SIZE (256 * 1024 * 1024)
 #define M_PROGRESS_FRAMES 600
 
 struct DRIVER {
