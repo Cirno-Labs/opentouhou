@@ -41,6 +41,12 @@ th08_tests = {
         'th08_etama_setup.c',
       ],
     },
+    # Builds its script files, and also loads the retail ones in $TH08_DATA,
+    # with that test skipped without it.
+    'th08/enemy_ecl': {
+      'sources': th08_data + ['th08_ecl_builder.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/item_pool': {
       'sources': [
         '../gfx_recorder.c',
