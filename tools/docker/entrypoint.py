@@ -70,7 +70,9 @@ def build_dir(platform: str, programs: str, target: str) -> Path:
     return REPO_DIR / "build" / platform / target
 
 
-def run_build(platform: str, programs: str, target: str) -> None:
+def run_build(
+    platform: str, programs: str, target: str, only: list[str] | None = None
+) -> None:
     coverage = target == "coverage"
     compile_programs(
         build_dir(platform, programs, target),
@@ -79,6 +81,7 @@ def run_build(platform: str, programs: str, target: str) -> None:
         CROSS_FILES.get(platform),
         repo_dir=REPO_DIR,
         options={"b_coverage": True} if coverage else None,
+        only=only,
     )
 
 
@@ -249,6 +252,12 @@ def main() -> None:
         # runs, in build/<platform>/coverage/.
         targets = ["debug", "release"] + (["coverage"] if name == "build" else [])
         subparser.add_argument("--target", choices=targets, default="debug")
+    subparsers.choices["build"].add_argument(
+        "--only",
+        action="append",
+        default=[],
+        help="compile only this Meson target, such as oth05",
+    )
     subparsers.choices["test"].add_argument(
         "--no-suite",
         action="append",
@@ -266,7 +275,7 @@ def main() -> None:
         parser.error("the web image only builds and packages the games")
 
     if args.command == "build":
-        run_build(args.platform, args.programs, args.target)
+        run_build(args.platform, args.programs, args.target, args.only)
     elif args.command == "test":
         run_test(args.platform, args.programs, args.target, args.skipped)
     elif args.command == "replay":

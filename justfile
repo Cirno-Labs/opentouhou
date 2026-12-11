@@ -79,11 +79,11 @@ package-othpatch-mac target="debug":
 test-mac:
     tools/mac/build test
 
-# Build the Linux games (debug) and run one, such as `just run th06 --data DIR`.
+# Build one Linux game (debug) and run it, such as `just run th06 --data DIR`.
 [group('build')]
 [no-cd]
 [positional-arguments]
-run game *args: (_build "linux" "media" "debug")
+run game *args: (_docker_build "linux" "media") (_docker_run "linux" "media" "build" "--target" "debug" "--only" ("o" + game))
     #!/usr/bin/env bash
     shift
     exec {{quote(justfile_directory())}}/build/linux/debug/o{{game}} "$@"
