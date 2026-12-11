@@ -12,6 +12,7 @@
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/host/null.h"
+#include "core/math/common.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -836,6 +837,135 @@ TEST(a_move_by_angle_counts_down_its_duration)
     CHECK(m_Enemy.flags.move == ENEMY_MOVE_ANGLE);
     M_Frames(1);
     CHECK(m_Enemy.flags.move == ENEMY_MOVE_VELOCITY);
+    M_TearDownRun();
+}
+
+TEST(position_is_set_flat)
+{
+    M_SetUpRun("set_pos");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_POS, 0, M_F(16.0f), M_F(32.0f), M_F(8.0f));
+    M_Start();
+    m_Enemy.move.pos.z = 4.0f;
+    M_Frames(1);
+    CHECK(m_Enemy.move.pos.x == 16.0f);
+    CHECK(m_Enemy.move.pos.y == 32.0f);
+    CHECK(m_Enemy.move.pos.z == 0.0f);
+    M_TearDownRun();
+}
+
+TEST(move_to_measures_from_the_shown_position)
+{
+    M_SetUpRun("move_to");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_MOVE_TO, 0, 4, 9, M_F(30.0f), M_F(40.0f));
+    M_Start();
+    m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
+    m_Enemy.move.origin = (VEC3) { 5.0f, 5.0f, 0.0f };
+    m_Enemy.move.velocity = (VEC3) { 1.0f, 1.0f, 0.0f };
+    m_Enemy.flags.mirrored = true;
+    CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_CONTINUE);
+    CHECK(m_Enemy.flags.move == ENEMY_MOVE_TO);
+    CHECK_EQ_INT(m_Enemy.flags.ease, 1);
+    CHECK_EQ_INT(m_Enemy.move.duration, 4);
+    CHECK(m_Enemy.move.start.x == 10.0f);
+    CHECK(m_Enemy.move.delta.x == -15.0f);
+    CHECK(m_Enemy.move.delta.y == 15.0f);
+    M_TearDownRun();
+}
+
+TEST(motion_and_untimed_angle_moves_stop_the_timer)
+{
+    M_SetUpRun("motion");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_MOTION, 0, M_F(1.0f), M_F(2.0f));
+    M_INSTR(0, 1, ECL_OP_MOVE_ANGLE, 0, 0, 0, M_F(0.5f), M_F(3.0f));
+    M_INSTR(
+        0, 2, ECL_OP_MOVE_AT_PLAYER, 0, (uint32_t)-2, 0, M_F(0.25f), M_F(4.0f));
+    M_Start();
+    m_Enemy.move.duration = 9;
+    M_Frames(1);
+    CHECK(m_Enemy.flags.move == ENEMY_MOVE_ANGLE);
+    CHECK(m_Enemy.move.speed == 2.0f);
+    CHECK_EQ_INT(m_Enemy.move.duration, 0);
+    m_Enemy.flags.move = ENEMY_MOVE_VELOCITY;
+    M_Frames(1);
+    CHECK(m_Enemy.move.speed == 3.0f);
+    CHECK(m_Enemy.flags.move == ENEMY_MOVE_ANGLE);
+    M_Frames(1);
+    CHECK(m_Enemy.move.angle == 0.25f);
+    CHECK(m_Enemy.move.speed == 4.0f);
+    CHECK_EQ_INT(m_Enemy.move.duration, -2);
+    M_TearDownRun();
+}
+
+TEST(timed_angle_move_starts_from_the_shown_position_mirrored)
+{
+    M_SetUpRun("move_angle_timed");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_MOVE_ANGLE, 0, 2, 12, M_F(0.0f), M_F(3.0f));
+    M_Start();
+    m_Enemy.move.pos = (VEC3) { 10.0f, 0.0f, 0.0f };
+    m_Enemy.move.origin = (VEC3) { 1.0f, 2.0f, 0.0f };
+    m_Enemy.flags.mirrored = true;
+    CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_CONTINUE);
+    CHECK(m_Enemy.move.start.x == 11.0f);
+    CHECK(m_Enemy.move.start.y == 2.0f);
+    CHECK(m_Enemy.move.delta.x == -6.0f);
+    CHECK_EQ_INT(m_Enemy.flags.ease, 4);
+    CHECK_EQ_INT(m_Enemy.move.duration, 2);
+    M_TearDownRun();
+}
+
+TEST(random_angle_turns_from_the_bounds)
+{
+    M_SetUpRun("random_angle");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(
+        0, 0, ECL_OP_SET_BOUNDS, 0, M_F(0.0f), M_F(0.0f), M_F(384.0f),
+        M_F(448.0f));
+    M_INSTR(0, 0, ECL_OP_RANDOM_ANGLE_IN_BOUNDS, 0, 0, 0, M_F(2.0f));
+    M_INSTR(0, 1, ECL_OP_RANDOM_ANGLE_TO_ROOM, 0, 0, 0, M_F(5.0f));
+    M_NOARGS(0, 2, ECL_OP_CLEAR_BOUNDS);
+    M_Start();
+    m_Enemy.move.pos = (VEC3) { 40.0f, 20.0f, 0.0f };
+    fake_PlayerState.pos.x = 200.0f;
+    for (int32_t i = 0; i < 2; i++) {
+        M_Frames(1);
+        CHECK(m_Enemy.flags.clamp_pos);
+        CHECK(m_Enemy.flags.move == ENEMY_MOVE_ANGLE);
+        CHECK(m_Enemy.move.angle >= 0.0f);
+        CHECK(m_Enemy.move.angle <= MATH_PI);
+    }
+    CHECK(m_Enemy.move.speed == 5.0f);
+    M_Frames(1);
+    CHECK(!m_Enemy.flags.clamp_pos);
+    M_TearDownRun();
+}
+
+TEST(circle_moves_set_the_circle)
+{
+    M_SetUpRun("circle");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(
+        0, 0, ECL_OP_MOVE_CIRCLE, 0, 5, M_F(1.0f), M_F(2.0f), M_F(0.5f),
+        M_F(0.1f), M_F(8.0f), M_F(1.0f));
+    M_INSTR(
+        0, 1, ECL_OP_MOVE_CIRCLE_HERE, 0, 6, M_F(1.5f), M_F(0.2f), M_F(2.0f));
+    M_INSTR(0, 2, ECL_OP_TIME_CIRCLE_MOVE, 0, 7, M_F(0.3f), M_F(3.0f));
+    M_Start();
+    M_Frames(1);
+    CHECK(m_Enemy.flags.move == ENEMY_MOVE_CIRCLE);
+    CHECK(m_Enemy.move.start.x == 1.0f);
+    CHECK(m_Enemy.move.circle.radius == 9.0f);
+    m_Enemy.move.pos = (VEC3) { 7.0f, 8.0f, 0.0f };
+    M_Frames(1);
+    CHECK(m_Enemy.move.start.x == 7.0f);
+    CHECK(m_Enemy.move.circle.radius == 2.0f);
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.move.duration, 7);
+    CHECK(m_Enemy.move.circle.angular_velocity == 0.3f);
+    CHECK(m_Enemy.move.circle.radius_velocity == 3.0f);
     M_TearDownRun();
 }
 

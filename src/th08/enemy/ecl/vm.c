@@ -441,6 +441,20 @@ static const M_HANDLER m_Handlers[ECL_OP_COUNT] = {
     [ECL_OP_JUMP_GREATER_EQUAL_FLOAT] = EnemyEcl_JumpIfFloat,
     [ECL_OP_CALL] = EnemyEcl_CallSub,
     [ECL_OP_RETURN] = EnemyEcl_Return,
+    [ECL_OP_SET_POS] = EnemyEcl_SetPos,
+    [ECL_OP_MOVE_TO] = EnemyEcl_MoveTo,
+    [ECL_OP_SET_MOTION] = EnemyEcl_SetMotion,
+    [ECL_OP_MOVE_ANGLE] = EnemyEcl_MoveAngle,
+    [ECL_OP_RANDOM_ANGLE_IN_BOUNDS] = EnemyEcl_RandomAngleInBounds,
+    [ECL_OP_AIM_AT_PLAYER] = EnemyEcl_AimAtPlayer,
+    [ECL_OP_MOVE_AT_PLAYER] = EnemyEcl_MoveAtPlayer,
+    [ECL_OP_SET_ANGULAR_VELOCITY] = EnemyEcl_SetAngularVelocity,
+    [ECL_OP_SET_ACCELERATION] = EnemyEcl_SetAcceleration,
+    [ECL_OP_MOVE_CIRCLE] = EnemyEcl_MoveCircle,
+    [ECL_OP_MOVE_CIRCLE_HERE] = EnemyEcl_MoveCircleHere,
+    [ECL_OP_TIME_CIRCLE_MOVE] = EnemyEcl_TimeCircleMove,
+    [ECL_OP_SET_BOUNDS] = EnemyEcl_SetBounds,
+    [ECL_OP_CLEAR_BOUNDS] = EnemyEcl_ClearBounds,
     [ECL_OP_NOP_84] = EnemyEcl_Nop,
     [ECL_OP_NOP_85] = EnemyEcl_Nop,
     [ECL_OP_GET_BOSS_INT] = EnemyEcl_GetBossInt,
@@ -452,6 +466,7 @@ static const M_HANDLER m_Handlers[ECL_OP_COUNT] = {
     [ECL_OP_ADD_TIME] = EnemyEcl_AddTime,
     [ECL_OP_POLAR] = EnemyEcl_Polar,
     [ECL_OP_RANDOM_SIDE_ANGLE] = EnemyEcl_RandomSideAngle,
+    [ECL_OP_RANDOM_ANGLE_TO_ROOM] = EnemyEcl_RandomAngleToRoom,
 };
 
 static ECL_STEP M_RunInstr(
