@@ -1,6 +1,7 @@
 th08_lib = static_library(
   'th08_lib',
   'buttons.c',
+  'data.c',
   'game.c',
   'game_time.c',
   'settings.c',
@@ -9,6 +10,7 @@ th08_lib = static_library(
   dependencies: [core_dep],
   link_with: [
     stg_chain_lib,
+    stg_pbgz_lib,
     stg_translation_lib,
   ],
 )

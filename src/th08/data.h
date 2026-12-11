@@ -1,0 +1,54 @@
+#pragma once
+
+#include "core/base/memory.h"
+#include "core/base/result.h"
+#include "core/io/reader.h"
+#include "core/json/types.h"
+#include "core/patch/stack.h"
+
+// Mounts th08's data files into Host_GetFiles: th08.dat above the data
+// directory, which keeps the files the archive does not have, and the
+// files of thcrap patches above them. The archive finds a file by the last
+// component of its path. Callers open files with Vfs_Open on
+// Host_GetFiles, VFS_STREAM for thbgm.dat.
+
+// Describes th08 to thcrap patches: build v1.00d, the layout that keeps
+// the archive's directories, and these kinds of files. ECL, STD and SHT
+// files and whole MSG files change what happens in play. Of the ANM files,
+// only those of the menus, the screens and the text rows are taken from
+// patches: front, text, and title*, result*, music* and staff*. Every
+// other file replaces the game's file.
+extern const PATCH_GAME g_PatchGame;
+
+#define DATA_ARCHIVE_COUNT 2
+
+// Names the files that the data directory must hold, as g_GameDesc's
+// data_files: th08.dat and thbgm.dat.
+extern const char *const g_DataArchives[DATA_ARCHIVE_COUNT];
+
+// Mounts th08.dat of Host_GetFiles into it at priority 11. An archive that
+// is missing, or that has no th08_0100d.ver, is a failure: the original
+// refuses to start without the version file of 1.00d. So is a thbgm.dat
+// that is missing or is not that of 1.00, which the original refuses as
+// well.
+RESULT Data_Mount(void);
+
+// Mounts the files of patches into Host_GetFiles above the archive, so
+// that a file of a patch replaces the archived file of the same name. The
+// stack must stay open while Host_GetFiles holds it. A nullptr stack
+// mounts nothing.
+void Data_SetPatches(const PATCH_STACK *patches);
+
+// Returns the merged jdiff of path from the patches, from allocator, or
+// nullptr when no patch has one.
+JSON_VALUE *Data_LoadDiff(const char *path, const ALLOCATOR *allocator);
+
+// Returns whether a patch replaces path or has a jdiff for it.
+bool Data_IsPatched(const char *path);
+
+// Visits the image replacements of path in patch order, as
+// Patch_VisitFiles does for the patches of Data_SetPatches. The reader
+// stays open only during the visit. Reports the first read or visit
+// failure.
+RESULT Data_VisitPatches(
+    const char *path, RESULT (*visit)(void *user, READER *reader), void *user);
