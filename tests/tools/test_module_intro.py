@@ -78,6 +78,34 @@ class ModuleIntroTest(unittest.TestCase):
         self.assertEqual((start, length), (2, 2))
         self.assertTrue(lines[start + length].strip())
 
+    def check(self, name: str, text: str, *flags: str) -> int:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / name
+            path.write_text(text)
+            return MODULE.main([*flags, str(path)])
+
+    def test_three_line_comment_passes(self) -> None:
+        intro = "".join(f"// Line {i}.\n" for i in range(3))
+        self.assertEqual(self.check("foo.h", f"#pragma once\n\n{intro}\nint x;\n"), 0)
+
+    def test_four_line_comment_fails(self) -> None:
+        intro = "".join(f"// Line {i}.\n" for i in range(4))
+        self.assertEqual(self.check("foo.h", f"#pragma once\n\n{intro}\nint x;\n"), 1)
+
+    def test_long_comment_in_a_private_header_fails(self) -> None:
+        intro = "".join(f"// Line {i}.\n" for i in range(4))
+        text = f"#pragma once\n\n{intro}\nint x;\n"
+        self.assertEqual(self.check("private.h", text), 1)
+
+    def test_max_only_skips_the_minimum(self) -> None:
+        text = "#pragma once\n\ntypedef int FOO;\n"
+        self.assertEqual(self.check("foo.h", text, "--max-only"), 0)
+
+    def test_max_only_keeps_the_maximum(self) -> None:
+        intro = "".join(f"// Line {i}.\n" for i in range(4))
+        text = f"#pragma once\n\n{intro}\nint x;\n"
+        self.assertEqual(self.check("foo.h", text, "--max-only"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
