@@ -347,6 +347,23 @@ TEST(timers_run_at_the_game_speed)
     M_Teardown();
 }
 
+TEST(the_deathbomb_freeze_holds_all_but_the_effects_that_always_update)
+{
+    M_Setup("freeze", STAGE_1);
+    EFFECT *const held = EffectPool_Spawn(EFFECT_EXPLOSION, m_Origin, 1, 0);
+    EFFECT *const running = EffectPool_Spawn(EFFECT_EXPLOSION, m_Origin, 1, 0);
+    running->always_updates = true;
+    Session_SetDeathbombFreeze(true);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(held->timer.current, 0);
+    CHECK_EQ_INT(running->timer.current, 2);
+    Session_SetDeathbombFreeze(false);
+    Chain_RunCalc();
+    CHECK_EQ_INT(held->timer.current, 1);
+    M_Teardown();
+}
+
 TEST(a_drift_picks_its_step_at_spawn_scaled_by_the_game_speed)
 {
     M_Setup("drift", STAGE_1);

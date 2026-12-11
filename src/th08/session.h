@@ -174,6 +174,10 @@ typedef struct {
         bool boss; // a boss slot is set
         bool spell_card; // a spell card runs, timed out or not
         bool bomb; // the player's bomb runs
+        // Holds the stage, the effects but those that always update, the
+        // screen shakes and the popups while the player, hit in a spell
+        // card, may still bomb.
+        bool deathbomb_freeze;
     } fight;
 } SESSION;
 
@@ -369,3 +373,4 @@ void Session_SetClearLevel(uint8_t level);
 void Session_SetBoss(bool boss);
 void Session_SetSpellCard(bool spell_card);
 void Session_SetBomb(bool bomb);
+void Session_SetDeathbombFreeze(bool freeze);

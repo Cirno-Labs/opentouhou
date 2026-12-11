@@ -94,6 +94,8 @@ typedef struct {
     // 3 and 4 with the petals: 1 projected, 3 in 3D, 4 in the play area.
     int8_t draw_list;
     bool near; // draws with the bullets, from draw list 0
+    // Keeps it updating through the deathbomb freeze, which holds the rest.
+    bool always_updates;
 } EFFECT;
 
 // Adds the update element (priority 13) and the draw element (priority
