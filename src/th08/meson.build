@@ -10,6 +10,7 @@ th08_lib = static_library(
   'effect_pool.c',
   'game.c',
   'game_time.c',
+  'gui/draw.c',
   'gui/state.c',
   'menu.c',
   'player.c',

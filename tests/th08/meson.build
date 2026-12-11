@@ -36,6 +36,18 @@ th08_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/anm/vm': {},
+    # Builds its data files, and also runs the retail dialogues in
+    # $TH08_DATA, with that test skipped without it.
+    'th08/gui': {
+      'sources': th08_data + [
+        '../audio_backend_fake.c',
+        'fakes/player.c',
+        'fakes/stage.c',
+        'th08_gui_setup.c',
+      ],
+      'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/gui_msg': {
       'sources': th08_data + [
         '../audio_backend_fake.c',

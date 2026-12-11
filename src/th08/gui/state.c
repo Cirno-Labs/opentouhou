@@ -4,6 +4,7 @@
 #include "th08/ascii.h"
 #include "th08/buttons.h"
 #include "th08/game_time.h"
+#include "th08/gui/draw.h"
 #include "th08/player.h"
 #include "th08/progress.h"
 #include "th08/screen_effect.h"
@@ -307,6 +308,7 @@ static void M_CountTime(GUI_RESULT *const result)
 static void M_UpdateInterface(GUI_RESULT *const result)
 {
     GUI *const gui = &m_Gui;
+    Gui_StepHud();
     Anm_StepVms(gui->titles.tracks, GUI_TRACK_TITLE_COUNT);
     if (!g_Session->run.in_spell_card_practice
         && M_Alpha(&gui->titles.tracks[0]) != 0) {
@@ -326,6 +328,7 @@ static void M_UpdateInterface(GUI_RESULT *const result)
         }
         Anm_StepVms(gui->loading.trail, GUI_LOADING_TRAIL_COUNT);
     }
+    Gui_StepTiles();
     M_UpdatePopup(&gui->popups.bonus, M_BONUS_POPUP_FRAMES, true);
     M_UpdatePopup(&gui->popups.notice, M_NOTICE_POPUP_FRAMES, true);
     M_UpdatePopup(&gui->popups.spell_bonus, M_SPELL_BONUS_POPUP_FRAMES, false);
@@ -683,6 +686,7 @@ static void M_HideInterface(void)
     m_Gui.loading.icon.sprite = -1;
     m_Gui.loading.caption.sprite = -1;
     m_Gui.loading.bar.sprite = -1;
+    Gui_StopTiles();
 }
 
 static RESULT M_LoadMsg(void)
@@ -705,6 +709,7 @@ static RESULT M_LoadMsg(void)
 static RESULT M_LoadInterface(void)
 {
     memset(&m_Gui, 0, sizeof(m_Gui));
+    Gui_ResetDraw();
     MUST(Anm_Load(M_FRONT_SLOT, "front.anm", M_FRONT_SPRITE));
     M_HideInterface();
     MUST(Anm_Load(M_TIMES_SLOT, "times.anm", M_TIMES_SCRIPT));
@@ -732,6 +737,7 @@ static RESULT M_Load(void)
         M_HideInterface();
         Anm_StartScript(&m_Gui.loading.bar, ASCII_CAPTURE_SPRITE + 1);
         m_Gui.loading.bar.pending_interrupt = 1;
+        Gui_StartTiles();
     }
     Gui_HideClock();
     Anm_StartScriptAtOrigin(&m_Gui.titles.time, M_TIMES_SCRIPT);
@@ -744,8 +750,12 @@ static RESULT M_Load(void)
     MUST(Anm_Load(
         M_TEXT_SLOT, m_TextPaths[last_word ? STAGE_EXTRA : stage],
         M_TEXT_SCRIPT));
+    if (!M_KeepsInterface()) {
+        Gui_StartHud();
+    }
     m_Gui.frames = 0;
     m_Gui.boss.present = false;
+    Gui_HideBossBar();
     m_Gui.boss.health = 0.0f;
     const M_PRACTICE_SONG *const song = M_PracticeSong();
     if (!g_Session->run.in_spell_card_practice) {
