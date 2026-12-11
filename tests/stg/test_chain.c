@@ -21,6 +21,10 @@ typedef struct {
     int repeat;
     CHAIN_STATUS final;
     CHAIN_ELEM *remove;
+    // Points at two consecutive elements, which M_AddTwo adds at the
+    // priorities of adds_at.
+    CHAIN_ELEM *adds;
+    int16_t adds_at[2];
     RESULT added_result;
     int added_calls;
     int deleted_calls;
@@ -306,6 +310,67 @@ TEST(added_runs_once_and_its_failure_is_returned)
     Result_Ignore(result);
     CHECK_EQ_INT(arg.added_calls, 1);
     CHECK(elem.added == nullptr);
+}
+
+static RESULT M_AddTwo(void *const arg)
+{
+    const ELEM *const elem = arg;
+    MUST(Chain_AddCalc(&elem->adds[0], elem->adds_at[0]));
+    return Chain_AddCalc(&elem->adds[1], elem->adds_at[1]);
+}
+
+// Adds elem as a chain that calls added before inserting it.
+static RESULT M_AddCalcAddedFirst(
+    CHAIN_ELEM *const elem, const int16_t priority)
+{
+    RESULT (*const added)(void *) = elem->added;
+    elem->added = nullptr;
+    MUST(added(elem->arg));
+    return Chain_AddCalc(elem, priority);
+}
+
+// Runs a chain of x at 4 and then p at 4, whose added adds c at low and C
+// at 5, with p added by add, and returns the order the calc ran them in.
+static const char *M_RunAddedAdds(
+    FIXTURE *const fixture, RESULT (*const add)(CHAIN_ELEM *, int16_t),
+    const int16_t low)
+{
+    BUILD(fixture, false, { 'x', CHAIN_CONTINUE, 4 });
+    const char tags[] = { 'p', 'c', 'C' };
+    for (int i = 1; i < 4; i++) {
+        fixture->args[i] = (ELEM) {
+            .log = &fixture->log,
+            .tag = tags[i - 1],
+            .final = CHAIN_CONTINUE,
+        };
+        Chain_InitElem(&fixture->elems[i], M_Callback, &fixture->args[i]);
+    }
+    fixture->args[1].adds = &fixture->elems[2];
+    fixture->args[1].adds_at[0] = low;
+    fixture->args[1].adds_at[1] = 5;
+    fixture->elems[1].added = M_AddTwo;
+    CHECK(Result_Log(add(&fixture->elems[1], 4), LOG_LEVEL_ERROR));
+    CHECK(fixture->elems[1].added == nullptr);
+    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
+    return fixture->log.text;
+}
+
+// An added that adds elements at priorities other than its own element's
+// gives the same order whether added runs after the insert or before it.
+TEST(adds_from_added_keep_their_order_before_or_after_the_insert)
+{
+    FIXTURE after;
+    CHECK_EQ_STR(M_RunAddedAdds(&after, Chain_AddCalc, 3), "cxpC");
+    FIXTURE before;
+    CHECK_EQ_STR(M_RunAddedAdds(&before, M_AddCalcAddedFirst, 3), "cxpC");
+}
+
+// An add at the element's own priority runs after the element, as it was
+// inserted first. th08 never adds at an element's own priority from added.
+TEST(an_add_from_added_at_the_same_priority_runs_after_the_element)
+{
+    FIXTURE fixture;
+    CHECK_EQ_STR(M_RunAddedAdds(&fixture, Chain_AddCalc, 4), "xpcC");
 }
 
 TEST(remove_calls_deleted_once_and_clears_the_callback)
