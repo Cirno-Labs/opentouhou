@@ -10,16 +10,37 @@
 static const MSG_LIMITS m_Limits = {
     .last_op = MSG_OP_FADE_OUT_SCREEN,
     .song_count = M_SONG_COUNT,
+    .side_count = MSG_SIDE_COUNT,
+    .interrupt_count = MSG_SIDE_COUNT + MSG_LINE_COUNT,
 };
 
-// Reads the bytes of msg into file.
-static RESULT M_Read(const MSG_BUILDER *const msg, MSG_FILE *const file)
+// The limits of a game like th08: four portraits, a song that stops the
+// music and texts stored xor 0x77.
+static const MSG_LIMITS m_Th08Limits = {
+    .last_op = MSG_OP_START_CHOICE,
+    .song_count = M_SONG_COUNT,
+    .song_stops = true,
+    .side_count = MSG_PORTRAIT_COUNT,
+    .interrupt_count = MSG_PORTRAIT_COUNT + MSG_LINE_COUNT,
+    .text_key = 0x77,
+};
+
+// Reads the bytes of msg into file under limits.
+static RESULT M_ReadWith(
+    const MSG_BUILDER *const msg, const MSG_LIMITS *const limits,
+    MSG_FILE *const file)
 {
     static uint8_t bytes[MSG_BUILDER_MAX_SIZE];
     const size_t size = MsgBuilder_Build(msg, bytes);
     READER reader;
     Reader_OpenBuffer(&reader, bytes, size, nullptr);
-    return Msg_Load(&reader, &m_Limits, file);
+    return Msg_Load(&reader, limits, file);
+}
+
+// Reads the bytes of msg into file.
+static RESULT M_Read(const MSG_BUILDER *const msg, MSG_FILE *const file)
+{
+    return M_ReadWith(msg, &m_Limits, file);
 }
 
 // Checks that msg fails to read and leaves the file empty.
@@ -278,4 +299,59 @@ TEST(an_opcode_past_the_last_one_fails_the_read)
     MSG_FILE file = { .count = 7 };
     CHECK(!Result_Ignore(Msg_Load(&reader, &limits, &file)));
     CHECK_EQ_INT(file.count, 0);
+}
+
+TEST(a_text_key_decodes_the_texts)
+{
+    static const char plain[] = "Hi";
+    uint8_t stored[sizeof(plain)];
+    for (size_t i = 0; i < sizeof(plain); i++) {
+        stored[i] = (uint8_t)plain[i] ^ m_Th08Limits.text_key;
+    }
+    MSG_BUILDER msg;
+    MsgBuilder_Init(&msg);
+    const int32_t s = MsgBuilder_BeginScript(&msg);
+    MsgBuilder_Instr(&msg, s, 0, MSG_OP_TEXT, stored, sizeof(stored));
+    MsgBuilder_Op(&msg, s, 0, MSG_OP_END);
+    MSG_FILE file;
+    CHECK(Result_Log(M_ReadWith(&msg, &m_Th08Limits, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(file.scripts[0].instrs[0].text, plain);
+    Msg_Free(&file);
+}
+
+TEST(a_song_of_minus_one_stops_the_music_where_the_limits_allow)
+{
+    MSG_BUILDER msg;
+    MsgBuilder_Init(&msg);
+    const int32_t s = MsgBuilder_BeginScript(&msg);
+    MsgBuilder_OpInt(&msg, s, 0, MSG_OP_SONG, -1);
+    MsgBuilder_Op(&msg, s, 0, MSG_OP_END);
+    MSG_FILE file;
+    CHECK(Result_Log(M_ReadWith(&msg, &m_Th08Limits, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(file.scripts[0].instrs[0].value, -1);
+    Msg_Free(&file);
+    M_CheckRejected(&msg);
+}
+
+TEST(the_side_count_of_the_limits_bounds_the_portraits)
+{
+    MSG_BUILDER msg;
+    MsgBuilder_Init(&msg);
+    const int32_t s = MsgBuilder_BeginScript(&msg);
+    MsgBuilder_OpWho(&msg, s, 0, MSG_OP_PORTRAIT_SCRIPT, 3, 0);
+    MsgBuilder_OpWho(&msg, s, 0, MSG_OP_INTERRUPT, 5, 0);
+    MsgBuilder_Op(&msg, s, 0, MSG_OP_END);
+    MSG_FILE file;
+    CHECK(Result_Log(M_ReadWith(&msg, &m_Th08Limits, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(file.scripts[0].instrs[0].who, 3);
+    CHECK_EQ_INT(file.scripts[0].instrs[1].who, 5);
+    Msg_Free(&file);
+    M_CheckRejected(&msg);
+    MsgBuilder_Init(&msg);
+    const int32_t t = MsgBuilder_BeginScript(&msg);
+    MsgBuilder_OpWho(&msg, t, 0, MSG_OP_PORTRAIT_SCRIPT, 4, 0);
+    MsgBuilder_Op(&msg, t, 0, MSG_OP_END);
+    MSG_FILE rejected = { .count = 7 };
+    CHECK(!Result_Ignore(M_ReadWith(&msg, &m_Th08Limits, &rejected)));
+    CHECK_EQ_INT(rejected.count, 0);
 }

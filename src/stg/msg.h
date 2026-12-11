@@ -11,6 +11,7 @@
 
 #define MSG_SIDE_COUNT 2 // the player and the boss
 #define MSG_LINE_COUNT 2
+#define MSG_PORTRAIT_COUNT 4 // the most portraits that opcode 15 sets
 
 typedef enum {
     MSG_OP_END = 0,
@@ -28,20 +29,31 @@ typedef enum {
     MSG_OP_FADE_OUT_MUSIC = 12,
     MSG_OP_SKIPPABLE = 13,
     MSG_OP_FADE_OUT_SCREEN = 14,
+    MSG_OP_SPEAKER = 15, // a portrait speaks; sets the sprite of each
+    MSG_OP_TEXT = 16, // the speaker's next line
+    MSG_OP_SPEAKER_SPRITE = 17, // a portrait speaks; sets its sprite
+    MSG_OP_TEXT_BOX = 18,
+    MSG_OP_FIRST_CHOICE = 19,
+    MSG_OP_SECOND_CHOICE = 20,
+    MSG_OP_CHOOSE = 21, // waits for the player to pick a choice line
+    MSG_OP_START_CHOICE = 22, // starts the script of the picked choice
 } MSG_OP;
 
 // Holds one dialogue instruction. Opcodes 1, 2, 3, 5 and 8 use who: 0 is
 // the player and 1 the boss, and opcode 5 takes 2 and 3 for the lines.
 // index is the script or sprite of opcodes 1 and 2, the line of opcodes 3
 // and 8, and the interrupt of opcode 5. value holds the argument of
-// opcodes 4, 7 and 13. removes_note marks a line that ScriptDiff_ApplyMsg
-// replaced, for the drawing code to hide a shown translator note.
+// opcodes 4, 7, 13, 18 and 21. Opcodes 15 and 17 put the speaker in who
+// and the sprites in sprites, opcode 17 only sprites[0]. removes_note marks a
+// line that ScriptDiff_ApplyMsg replaced, for the drawing code to hide a shown
+// translator note.
 typedef struct {
     int32_t time;
     uint8_t opcode;
     int16_t who;
     int16_t index;
     int32_t value;
+    int32_t sprites[MSG_PORTRAIT_COUNT];
     char *text; // the text of a line or nameplate instruction, in UTF-8
     bool removes_note;
 } MSG_INSTR;
@@ -56,10 +68,14 @@ typedef struct {
     int32_t count;
 } MSG_FILE;
 
-// What a game's scripts may use: its last opcode and its song count.
+// What a game's scripts may use and how its texts are stored.
 typedef struct {
     uint8_t last_op;
     int32_t song_count;
+    bool song_stops; // a song of -1 stops the music
+    int32_t side_count; // the portraits
+    int32_t interrupt_count; // the portraits, then the lines
+    uint8_t text_key; // each byte of a text is stored xor this
 } MSG_LIMITS;
 
 // Reads a dialogue file into out. Each script runs to its first opcode 0,

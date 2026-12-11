@@ -27,7 +27,17 @@ static size_t M_ArgsSize(const uint8_t opcode)
     case MSG_OP_INTERRUPT:
         return 3;
     case MSG_OP_SKIPPABLE:
+    case MSG_OP_TEXT_BOX:
+    case MSG_OP_TEXT:
+    case MSG_OP_FIRST_CHOICE:
+    case MSG_OP_SECOND_CHOICE:
         return 1;
+    case MSG_OP_CHOOSE:
+        return 4;
+    case MSG_OP_SPEAKER_SPRITE:
+        return 8;
+    case MSG_OP_SPEAKER:
+        return 4 + 4 * MSG_PORTRAIT_COUNT;
     default:
         return 0;
     }
@@ -39,14 +49,16 @@ static RESULT M_CheckInstr(
     switch (instr->opcode) {
     case MSG_OP_PORTRAIT_SCRIPT:
     case MSG_OP_PORTRAIT_SPRITE:
+    case MSG_OP_SPEAKER:
+    case MSG_OP_SPEAKER_SPRITE:
         FAIL_IF(
-            instr->who < 0 || instr->who >= MSG_SIDE_COUNT,
+            instr->who < 0 || instr->who >= limits->side_count,
             "a portrait instruction names side %d", instr->who);
         return OK;
     case MSG_OP_LINE:
     case MSG_OP_NAMEPLATE:
         FAIL_IF(
-            instr->who < 0 || instr->who >= MSG_SIDE_COUNT,
+            instr->who < 0 || instr->who >= limits->side_count,
             "a text instruction names side %d", instr->who);
         FAIL_IF(
             instr->index < 0 || instr->index >= MSG_LINE_COUNT,
@@ -54,10 +66,13 @@ static RESULT M_CheckInstr(
         return OK;
     case MSG_OP_INTERRUPT:
         FAIL_IF(
-            instr->who < 0 || instr->who >= MSG_SIDE_COUNT + MSG_LINE_COUNT,
+            instr->who < 0 || instr->who >= limits->interrupt_count,
             "an interrupt names sprite %d", instr->who);
         return OK;
     case MSG_OP_SONG:
+        if (instr->value == -1 && limits->song_stops) {
+            return OK;
+        }
         FAIL_IF(
             instr->value < 0 || instr->value >= limits->song_count,
             "a song instruction names song %d", instr->value);
@@ -65,6 +80,23 @@ static RESULT M_CheckInstr(
     default:
         return OK;
     }
+}
+
+// Reads the text of instr from args at offset up to its NUL.
+static RESULT M_ReadText(
+    const MSG_LIMITS *const limits, uint8_t *const args, const size_t size,
+    const size_t offset, MSG_INSTR *const instr)
+{
+    uint8_t *const text = &args[offset];
+    if (limits->text_key != 0) {
+        for (size_t i = 0; i < size - offset; i++) {
+            text[i] ^= limits->text_key;
+        }
+    }
+    const uint8_t *const end = memchr(text, '\0', size - offset);
+    FAIL_IF(end == nullptr, "the text runs past its instruction");
+    return Cp932_DecodeText(
+        (const char *)text, (size_t)(end - text), &instr->text);
 }
 
 // Reads the instruction at the position into instr, and moves to the next
@@ -93,10 +125,29 @@ static RESULT M_ReadInstr(
     switch (instr->opcode) {
     case MSG_OP_WAIT:
     case MSG_OP_SONG:
+    case MSG_OP_CHOOSE:
         instr->value = Reader_ReadI32(&fields);
         break;
     case MSG_OP_SKIPPABLE:
+    case MSG_OP_TEXT_BOX:
         instr->value = Reader_ReadU8(&fields);
+        break;
+    case MSG_OP_SPEAKER:
+        instr->who = (int16_t)Reader_ReadI32(&fields);
+        for (int32_t i = 0; i < MSG_PORTRAIT_COUNT; i++) {
+            instr->sprites[i] = Reader_ReadI32(&fields);
+        }
+        break;
+    case MSG_OP_SPEAKER_SPRITE:
+        instr->who = (int16_t)Reader_ReadI32(&fields);
+        instr->sprites[0] = Reader_ReadI32(&fields);
+        break;
+    case MSG_OP_TEXT:
+    case MSG_OP_FIRST_CHOICE:
+    case MSG_OP_SECOND_CHOICE:
+        MUST(
+            M_ReadText(limits, args, size, 0, instr), "the text at 0x%zx",
+            start);
         break;
     case MSG_OP_INTERRUPT:
         instr->who = Reader_ReadI16(&fields);
@@ -106,14 +157,8 @@ static RESULT M_ReadInstr(
     case MSG_OP_NAMEPLATE: {
         instr->who = Reader_ReadI16(&fields);
         instr->index = Reader_ReadI16(&fields);
-        const uint8_t *const text = &args[M_TEXT_OFFSET];
-        const uint8_t *const end = memchr(text, '\0', size - M_TEXT_OFFSET);
-        FAIL_IF(
-            end == nullptr, "the text at 0x%zx runs past its instruction",
-            start);
         MUST(
-            Cp932_DecodeText(
-                (const char *)text, (size_t)(end - text), &instr->text),
+            M_ReadText(limits, args, size, M_TEXT_OFFSET, instr),
             "the text at 0x%zx", start);
         break;
     }
