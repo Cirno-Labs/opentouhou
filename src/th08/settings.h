@@ -31,8 +31,9 @@ typedef enum {
 typedef struct {
     int32_t lives; // the lives a game starts with, from 0 to 6
     int32_t bombs; // the bombs a game starts with, from 0 to 3
-    // The difficulty that the difficulty select starts on, from 0 to 5: 4
-    // is Extra.
+    // The difficulty that the difficulty select starts on, from 0 to 5 as
+    // the original's configuration allows: 0 to 3 Easy to Lunatic and 4
+    // Extra. 5 is th07's Phantasm, which no menu of th08 sets.
     int32_t difficulty;
     int32_t music; // a SETTINGS_MUSIC
     // A SETTINGS_COLOR: the screen's color depth. It applies in both window
