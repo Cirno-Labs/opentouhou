@@ -1375,8 +1375,8 @@ bool Anm_Step(ANM_VM *const vm)
 
 static bool M_HasTexture(const ANM_VM *const vm)
 {
-    return vm->sprite_data != nullptr && vm->sprite_data->slot >= 0
-        && Anm_GetTexture(vm->sprite_data->slot) != nullptr;
+    return vm->sprite_data != nullptr && vm->sprite_data->texture >= 0
+        && Anm_GetTexture(vm->sprite_data->texture) != nullptr;
 }
 
 void Anm_StepVms(ANM_VM *const vms, const int32_t count)

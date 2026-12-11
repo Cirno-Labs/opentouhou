@@ -126,6 +126,22 @@ TEST(load_reads_sprites_and_uvs)
     M_Teardown(directory);
 }
 
+TEST(an_interrupt_reaches_a_sprite_of_a_later_slot)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 256, 128, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+    char *directory;
+    CHECK(M_Loads("interrupt", &builder, 2, 100, &directory));
+    ANM_VM vm;
+    Anm_ClearVm(&vm);
+    Anm_SetSprite(&vm, 100);
+    Anm_SendInterrupt(&vm, 1, 3);
+    CHECK_EQ_INT(vm.pending_interrupt, 3);
+    M_Teardown(directory);
+}
+
 TEST(load_reads_instructions_and_resolves_jumps)
 {
     ANM_BUILDER builder;
