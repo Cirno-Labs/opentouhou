@@ -540,7 +540,7 @@ static bool M_Choose(const uint16_t keys)
 
 static RESULT M_Edit(const INPUT_SAMPLE *const sample)
 {
-    Input_Accumulate(sample);
+    Input_KeepSample(sample);
     const uint16_t keys = g_Input->actions;
     if (m_NameEntry.input_lock == 0) {
         if ((keys & 15) != 0) {
@@ -564,7 +564,6 @@ static RESULT M_Edit(const INPUT_SAMPLE *const sample)
         }
         m_NameEntry.repeat = 0;
     }
-    Input_KeepSample(sample);
     return M_Frame();
 }
 

@@ -265,6 +265,21 @@ TEST(turbo_entry_flies_glyphs_into_the_name_then_opens_the_verdict)
     M_End(&f);
 }
 
+// Each press reads only the keys held now, as input_reset_sense_held does:
+// one frame without keys between two presses enters both glyphs.
+TEST(entry_sees_a_release_of_one_frame)
+{
+    FIXTURE f;
+    M_Init(&f, true);
+    M_Editing(&f);
+    for (unsigned glyph = 0; glyph < HIGH_SCORE_NAME_LENGTH; glyph++) {
+        CHECK(!M_Step(&f, (INPUT_SAMPLE) { .shot = true }));
+        CHECK(!M_Step(&f, (INPUT_SAMPLE) {}));
+    }
+    CHECK_EQ_INT(g_Text->attributes[23][55], TEXT_GREEN | TEXT_REVERSE);
+    M_End(&f);
+}
+
 TEST(slow_mode_shows_the_notice_and_saves_without_an_entry)
 {
     FIXTURE f;
