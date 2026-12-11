@@ -2,15 +2,27 @@
 
 #include "th08/buttons.h"
 #include "th08/scenes/music_room.h"
+#include "th08/scenes/title.h"
 #include "th08/session.h"
 
+#include "core/base/log.h"
 #include "stg/chain.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
+        { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
+        { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_OPEN_SCORES, .switch_to = SCENE_SCORE_BROWSE },
+        { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .switch_to = SCENE_MUSIC_ROOM },
+        { .on = SCENE_EVENT_OPEN_ENDING, .switch_to = SCENE_ENDING },
+        { .on = SCENE_EVENT_SHUTDOWN, .pop = true },
+        { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
     [SCENE_MUSIC_ROOM] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
@@ -18,8 +30,11 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
 
 static CHAIN_ELEM m_Elem;
 
+// Reports failure for a scene that is not ported yet, which leaves the game
+// in no scene and quits.
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 {
+    FAIL_IF(m_Scenes[scene] == nullptr, "scene %d is not ported", scene);
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 

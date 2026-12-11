@@ -1,0 +1,408 @@
+#include "tests/gfx_recorder.h"
+#include "tests/host_fake.h"
+#include "tests/scene_test.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th08/th08_anm_builder.h"
+#include "tests/th08/th08_data.h"
+#include "th08/anm.h"
+#include "th08/ascii.h"
+#include "th08/buttons.h"
+#include "th08/game_time.h"
+#include "th08/menu.h"
+#include "th08/progress.h"
+#include "th08/replay.h"
+#include "th08/saves.h"
+#include "th08/scene.h"
+#include "th08/scenes/title.h"
+#include "th08/session.h"
+#include "th08/settings.h"
+#include "th08/sound.h"
+
+#include "core/base/color.h"
+#include "core/base/memory.h"
+#include "core/image.h"
+#include "core/io/file.h"
+#include "core/io/writer.h"
+#include "stg/chain.h"
+#include "stg/replay_files.h"
+
+#include <string.h>
+
+#define M_SPRITE_OP 3
+#define M_STOP_OP 20
+// Brings the title from its first calc to its menu: nine calcs render the
+// help, ten more pass before the menu takes a choice.
+#define M_OPEN_FRAMES 20
+#define M_IDLE_FRAMES 1500
+#define M_INFO_FRAMES 6000
+
+static const TH08_DATA_FILE m_Version = { "th08_0100d.ver", "0100d" };
+static const BUTTONS_SAMPLE m_NoInput;
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
+static const BUTTONS_SAMPLE m_Up = { .up = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
+static const BUTTONS_SAMPLE m_Left = { .left = true };
+static char *m_Directory;
+
+static void M_MakeDir(const char *const name)
+{
+    char *const dir = TestDir_Join(m_Directory, name);
+    CHECK(Result_Log(File_MakeDir(dir), LOG_LEVEL_ERROR));
+    Mem_Free(dir);
+}
+
+static void M_WriteImage(const char *const name)
+{
+    IMAGE image = Image_Create(4, 4, &g_HeapAllocator);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Image_EncodePng(&image, &writer);
+    size_t size;
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    Th08Data_WriteFile(m_Directory, name, bytes, size);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+    Image_Free(&image);
+}
+
+// Writes name with count scripts, split into a chain of ANMs as the
+// builder holds ANM_BUILDER_MAX_SCRIPTS each. Each ANM has two sprites and
+// its scripts show the first.
+static void M_WriteAnm(const char *const name, const int32_t count)
+{
+    static ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    for (int32_t first = 0; first < count; first += ANM_BUILDER_MAX_SCRIPTS) {
+        ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 32, 16, "@");
+        const int32_t k = first / ANM_BUILDER_MAX_SCRIPTS;
+        AnmBuilder_AddSprite(anm, 2 * k, 0.0f, 0.0f, 16.0f, 16.0f);
+        AnmBuilder_AddSprite(anm, 2 * k + 1, 16.0f, 0.0f, 16.0f, 16.0f);
+        const uint32_t sprite = (uint32_t)(2 * k);
+        for (int32_t i = first;
+             i < count && i < first + ANM_BUILDER_MAX_SCRIPTS; i++) {
+            const int32_t s = AnmBuilder_BeginScript(anm, i);
+            AnmBuilder_Instr(anm, s, M_SPRITE_OP, 0, 0, &sprite, 1);
+            AnmBuilder_Instr(anm, s, M_STOP_OP, 0, 0, nullptr, 0);
+            AnmBuilder_End(anm, s);
+        }
+    }
+    AnmBuilder_WriteFile(&builder, m_Directory, name);
+}
+
+// Returns a replay of shot and difficulty with one frame in each of
+// stages, in *size bytes.
+static uint8_t *M_Replay(
+    const uint8_t shot, const uint8_t difficulty, const int32_t *const stages,
+    const size_t count, size_t *const size)
+{
+    REPLAY_FILE *const file = Mem_AllocZ(sizeof(REPLAY_FILE));
+    file->saved = 1;
+    file->shot = shot;
+    file->difficulty = difficulty;
+    memcpy(file->date, "12/11", 6);
+    strcpy(file->name, "TEST");
+    file->spell_card = -1;
+    file->version_byte = 100;
+    file->sub_version = 0x100;
+    file->format_version = 30;
+    memcpy(file->exe_version, "0100d", 6);
+    for (size_t i = 0; i < count; i++) {
+        REPLAY_STAGE *const stage = Mem_AllocZ(sizeof(REPLAY_STAGE));
+        stage->score = 100 * (stages[i] + 1);
+        stage->frame_count = 1;
+        stage->frames = Mem_AllocZ(sizeof(stage->frames[0]));
+        file->stages[stages[i]] = stage;
+        file->fps_counts[stages[i]] = 1;
+        file->fps[stages[i]] = Mem_AllocZ(1);
+    }
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    CHECK(Result_Log(Replay_Write(&writer, file), LOG_LEVEL_ERROR));
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
+    Result_Ignore(Writer_Close(&writer));
+    Replay_Free(file);
+    return bytes;
+}
+
+static void M_WriteReplay(
+    const char *const name, const uint8_t shot, const int32_t *const stages,
+    const size_t count)
+{
+    size_t size;
+    uint8_t *const bytes =
+        M_Replay(shot, DIFFICULTY_HARD, stages, count, &size);
+    Th08Data_WriteFile(m_Directory, name, bytes, size);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+}
+
+static void M_KeepDemo(
+    const int32_t index, const uint8_t shot, const int32_t stage)
+{
+    size_t size;
+    uint8_t *const bytes = M_Replay(shot, DIFFICULTY_NORMAL, &stage, 1, &size);
+    ReplayFiles_Add(Title_GetDemoPath(index), bytes, size);
+}
+
+static void M_Setup(const char *const case_name)
+{
+    m_Directory = TestDir_Prepare(case_name);
+    Th08Data_WriteArchive(m_Directory, &m_Version, 1);
+    Th08Data_WriteMusic(m_Directory, nullptr, 0);
+    M_MakeDir("title");
+    M_MakeDir("replay");
+    M_WriteImage("title/title00.png");
+    M_WriteImage("title/select00.png");
+    M_WriteImage("title/info00.jpg");
+    M_WriteAnm("title01.anm", MENU_SPRITE_COUNT);
+    M_WriteAnm("resulttext.anm", 0x10);
+    M_WriteAnm("text.anm", 0x12);
+    CHECK(Result_Log(Th08Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    GameTime_Resume();
+    Session_Reset();
+    Progress_Reset();
+    FakeHost_Reset();
+    for (int32_t device = 0; device < INPUT_DEVICE_COUNT; device++) {
+        FakeHost_SetDeviceInput(
+            (INPUT_DEVICE)device, &m_NoInput, sizeof(m_NoInput));
+    }
+    Settings_Reset();
+    Buttons_Clear();
+    Buttons_ClearPlay();
+    Sound_Reset();
+    Saves_Load();
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    CHECK(Result_Log(Anm_Load(0, "text.anm", 0x700), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+}
+
+static void M_Teardown(void)
+{
+    Chain_Shutdown();
+    Ascii_Reset();
+    Anm_Shutdown();
+    Saves_Free();
+    ReplayFiles_Clear();
+    GfxRecorder_Stop();
+    Th08Data_Unmount();
+    Mem_Free(m_Directory);
+}
+
+static void M_Tick(const BUTTONS_SAMPLE input)
+{
+    Sound_Reset();
+    Buttons_Latch(&input);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    Ascii_Reset();
+    Chain_RunCalc();
+    Saves_ScanReplays();
+}
+
+static void M_Run(const int32_t ticks)
+{
+    for (int32_t i = 0; i < ticks; i++) {
+        M_Tick(m_NoInput);
+    }
+}
+
+static void M_Press(const BUTTONS_SAMPLE input)
+{
+    M_Tick(input);
+    M_Tick(m_NoInput);
+}
+
+static void M_PressTimes(const BUTTONS_SAMPLE input, const int32_t times)
+{
+    for (int32_t i = 0; i < times; i++) {
+        M_Press(input);
+    }
+}
+
+static void M_OpenTitle(void)
+{
+    M_Run(M_OPEN_FRAMES);
+    CHECK(Title_IsIdle());
+}
+
+// Returns the title menu's entry that shows as chosen.
+static int32_t M_Chosen(void)
+{
+    int32_t chosen = -1;
+    for (int32_t i = 0; i < 9; i++) {
+        const ANM_VM *const vm = &g_Menu->sprites[i + 1];
+        if (vm->sprite == vm->base_sprite) {
+            CHECK_EQ_INT(chosen, -1);
+            chosen = i;
+        }
+    }
+    return chosen;
+}
+
+TEST(the_title_renders_a_help_text_a_calc_then_takes_input)
+{
+    M_Setup("help_a_calc");
+    M_Run(9);
+    CHECK(!Title_IsIdle());
+    M_Run(1);
+    CHECK(Title_IsIdle());
+    CHECK_EQ_INT(M_Chosen(), 0);
+    M_Teardown();
+}
+
+TEST(the_cursor_skips_the_locked_extra_and_spell_card_entries)
+{
+    M_Setup("locked_entries");
+    M_OpenTitle();
+    CHECK_EQ_INT(g_Menu->sprites[2].color, COLOR_ARGB(0xff, 0x40, 0x40, 0x40));
+    CHECK_EQ_INT(g_Menu->sprites[3].color, COLOR_ARGB(0xff, 0x40, 0x40, 0x40));
+    M_Press(m_Down);
+    CHECK_EQ_INT(M_Chosen(), 3);
+    M_Press(m_Up);
+    CHECK_EQ_INT(M_Chosen(), 0);
+    M_Press(m_Up);
+    CHECK_EQ_INT(M_Chosen(), 8);
+    M_Teardown();
+}
+
+TEST(cancel_moves_to_quit_and_quit_leaves_sixty_calcs_after)
+{
+    M_Setup("quit");
+    M_OpenTitle();
+    M_Press(m_Bomb);
+    CHECK_EQ_INT(M_Chosen(), 8);
+    M_Tick(m_Shoot);
+    M_Run(59);
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    M_Run(2);
+    CHECK(!Scene_IsOpen(SCENE_TITLE));
+    M_Teardown();
+}
+
+TEST(the_demo_starts_after_1500_idle_calcs_from_its_first_stage)
+{
+    M_Setup("demo");
+    for (int32_t i = 0; i < TITLE_DEMO_COUNT; i++) {
+        M_KeepDemo(i, (uint8_t)(SHOT_TYPE_REIMU + i), STAGE_2 + i);
+    }
+    M_OpenTitle();
+    // The menu took its first calc ten calcs before M_OpenTitle returned,
+    // and the switch to the demo applies in the calc after the request.
+    M_Run(M_IDLE_FRAMES - (M_OPEN_FRAMES - 10));
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    M_Run(1);
+    CHECK(!Scene_IsOpen(SCENE_TITLE));
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_REIMU);
+    CHECK_EQ_INT(g_Session->run.shot_type, 0);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_NORMAL);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_2);
+    M_Teardown();
+}
+
+TEST(input_holds_the_demo_off_and_a_missing_demo_waits_again)
+{
+    M_Setup("demo_missing");
+    M_OpenTitle();
+    M_Run(M_IDLE_FRAMES - 10);
+    M_Press(m_Left);
+    M_Run(M_IDLE_FRAMES);
+    CHECK(Title_IsIdle());
+    M_Teardown();
+}
+
+static void M_OpenReplays(void)
+{
+    M_OpenTitle();
+    M_PressTimes(m_Down, 2);
+    CHECK_EQ_INT(M_Chosen(), 4);
+    M_Press(m_Shoot);
+    M_Run(20);
+}
+
+TEST(the_replay_menu_starts_the_picked_stage_with_the_playback_choice)
+{
+    M_Setup("replay_menu");
+    const int32_t stages[] = { STAGE_3, STAGE_4B };
+    M_WriteReplay("replay/th8_01.rpy", SHOT_TYPE_GHOST_TEAM, stages, 2);
+    M_OpenReplays();
+    M_Press(m_Shoot);
+    M_Press(m_Down);
+    M_Press(m_Shoot);
+    M_Press(m_Down);
+    M_Tick(m_Shoot);
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    M_Tick(m_NoInput);
+    CHECK(!Scene_IsOpen(SCENE_TITLE));
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_GHOST_TEAM);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_HARD);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_4B);
+    CHECK(!g_Session->run.in_spell_card_practice);
+    M_Teardown();
+}
+
+TEST(the_replay_menu_cancels_back_to_its_entry)
+{
+    M_Setup("replay_cancel");
+    M_OpenReplays();
+    M_Press(m_Bomb);
+    M_Run(30);
+    M_Run(M_OPEN_FRAMES);
+    CHECK(Title_IsIdle());
+    CHECK_EQ_INT(M_Chosen(), 4);
+    M_Teardown();
+}
+
+// Leaves the title for gameplay, which is not ported and quits, and
+// begins the title again in the next calc.
+static void M_Revisit(void)
+{
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
+    M_Tick(m_NoInput);
+    CHECK(!Scene_IsOpen(SCENE_TITLE));
+    SceneTest_StartAt(&g_SceneFlow, SCENE_TITLE);
+    M_Tick(m_NoInput);
+}
+
+// Opens the Extra stage for the Barrier Team in the title, so that the
+// next title shows its info screen.
+static void M_OpenExtra(void)
+{
+    M_OpenTitle();
+    Progress_MarkCleared(
+        SHOT_TYPE_BARRIER_TEAM, DIFFICULTY_NORMAL, STAGE_6B, false);
+    CHECK(Progress_AnyShotHasExtraOpen());
+    M_Revisit();
+}
+
+TEST(an_info_screen_shows_once_and_shoot_cuts_it_short_at_180)
+{
+    M_Setup("info");
+    M_OpenExtra();
+    CHECK(Title_IsSplashing());
+    M_Run(179);
+    M_Tick(m_Shoot);
+    M_Run(18);
+    CHECK(Title_IsSplashing());
+    M_Run(1);
+    CHECK(!Title_IsSplashing());
+    M_Run(M_OPEN_FRAMES);
+    M_Revisit();
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK(!Title_IsSplashing());
+    M_Teardown();
+}
+
+TEST(an_info_screen_shows_for_6000_calcs)
+{
+    M_Setup("info_whole");
+    M_OpenExtra();
+    M_Run(M_INFO_FRAMES - 2);
+    CHECK(Title_IsSplashing());
+    M_Run(1);
+    CHECK(!Title_IsSplashing());
+    M_Teardown();
+}

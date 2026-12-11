@@ -3,6 +3,8 @@
 #include "replay/th08/native_state.h"
 #include "th08/game.h"
 #include "th08/main.h"
+#include "th08/scene.h"
+#include "th08/scenes/title.h"
 #include "th08/settings.h"
 
 #include "core/base/hook.h"
@@ -12,11 +14,9 @@
 
 // Runs th08 on the native backend as th08native.
 
-// The port has no title yet, so it never rests at the main menu: a
-// capture ends after the frames its script gives.
 static bool M_Idle(void *const context)
 {
-    return false;
+    return Scene_IsOpen(SCENE_TITLE) && Title_IsIdle();
 }
 
 // Turns off music and sound, as the th08.cfg that retail_port.c stages
@@ -31,6 +31,10 @@ static void M_Start(void *const arg, void *const data)
 
 static void M_CalcEnd(void *const arg, void *const data)
 {
+    if (Scene_IsOpen(SCENE_TITLE) && Title_IsSplashing()) {
+        // The original is still in the calc that adds the title.
+        return;
+    }
     DRIVER *const *const driver = arg;
     Driver_EndCalc(*driver);
 }

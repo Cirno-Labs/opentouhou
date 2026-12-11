@@ -1,24 +1,22 @@
 #include "th08/game.h"
 
+#include "th08/anm.h"
+#include "th08/ascii.h"
 #include "th08/game_time.h"
+#include "th08/scene.h"
 
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "stg/chain.h"
-
-static CHAIN_ELEM m_Elem;
-
-static CHAIN_STATUS M_Calc(void *const arg)
-{
-    Buttons_Update();
-    return CHAIN_CONTINUE;
-}
 
 RESULT Game_Init(void)
 {
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Resume();
-    Chain_InitElem(&m_Elem, M_Calc, nullptr);
-    return Chain_AddCalc(&m_Elem, 0);
+    MUST(Scene_Register());
+    MUST(Anm_Load(0, "text.anm", 0x700));
+    return Ascii_Register();
 }
 
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
@@ -39,4 +37,5 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
 void Game_Shutdown(void)
 {
     Chain_Shutdown();
+    Anm_Shutdown();
 }

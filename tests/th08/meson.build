@@ -54,6 +54,12 @@ th08_tests = {
     'th08/replay/retail': {},
     'th08/saves': {'env': ['TEST_DIR']},
     'th08/scene': {},
+    'th08/scenes/title': {
+      'part': 'th08_title',
+      'sources': th08_data + ['../audio_backend_fake.c'],
+      'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th08/session': {},
     'th08/sound': {
