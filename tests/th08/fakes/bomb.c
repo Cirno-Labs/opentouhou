@@ -54,6 +54,11 @@ bool Bomb_HasTickedTo(const BOMB *const bomb, const int32_t frame)
     return bomb->timer.current == frame;
 }
 
+bool Bomb_HasTickedEvery(const BOMB *const bomb, const int32_t frames)
+{
+    return bomb->timer.current % frames == 0;
+}
+
 bool Bomb_IsStarting(const BOMB *const bomb)
 {
     return bomb->timer.current == 0;
@@ -71,4 +76,11 @@ void Bomb_Place(ANM_VM *const vm, const VEC3 pos)
 void Bomb_Turn(ANM_VM *const vm, const float angle)
 {
     vm->rotation.z = angle;
+}
+
+void Bomb_StartFadingRing(
+    BOMB *const bomb, const int32_t script, const float waves, const VEC3 to,
+    const float width, const float width_to)
+{
+    fake_Bomb.ring_count++;
 }

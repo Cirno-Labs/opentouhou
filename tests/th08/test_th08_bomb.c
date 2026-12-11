@@ -247,3 +247,130 @@ TEST(yukaris_last_word_closes_wider_turning_rings)
     CHECK_EQ_INT(M_LastHitArea()->frames_left, 150);
     M_TearDown();
 }
+
+// Marisa
+
+TEST(marisas_beam_slows_her_and_strikes_three_frames_in_four)
+{
+    M_SetUp(SHOT_TYPE_MAGIC_TEAM);
+    const BOMB_RESULT result = Bomb_Start(false, false, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 350);
+    CHECK(result.speed_scale == 0.2f);
+    CHECK_EQ_INT(g_Bomb->duration, 300);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 0);
+    M_Frames(1, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.hit_area_count, 1);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 2);
+    const PLAYER_AREA *const beam = &fake_PlayerState.bomb_hitboxes[0];
+    CHECK(beam->width == 128.0f);
+    CHECK(beam->height == m_Player.y);
+    CHECK(beam->y == m_Player.y / 2.0f);
+    CHECK_EQ_INT(beam->damage, 12);
+    CHECK(beam->laser);
+    CHECK(M_LastHitbox()->width == 384.0f);
+    CHECK(M_LastHitbox()->x == 192.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 6);
+    CHECK(M_LastHitArea()->width == 384.0f);
+    M_Frames(3, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 6);
+    M_Frames(296, m_NoTarget);
+    CHECK(!g_Bomb->running);
+    CHECK(Bomb_Update(m_Player, m_NoTarget).speed_scale == 1.0f);
+    M_TearDown();
+}
+
+TEST(marisas_last_word_sends_a_ring_out_every_ten_frames)
+{
+    M_SetUp(SHOT_TYPE_MARISA);
+    const BOMB_RESULT result = Bomb_Start(false, true, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 380);
+    CHECK(result.speed_scale == 0.2f);
+    CHECK_EQ_INT(g_Bomb->duration, 350);
+    CHECK_EQ_INT(g_Bomb->spawn_count, 1);
+    CHECK(fake_Effect.reserved_types[M_RING_FIRST_SLOT] == EFFECT_RING_FADE);
+    const EFFECT *const ring = &fake_Effect.reserved[M_RING_FIRST_SLOT];
+    CHECK_EQ_INT(ring->ring.segments, 0x20);
+    CHECK(ring->vm.move_to.x == 128.0f);
+    CHECK(ring->vm.scale_to.x == 64.0f);
+    CHECK_EQ_INT(ring->vm.interp_length[ANM_INTERP_ALPHA], 30);
+    M_Frames(10, m_NoTarget);
+    CHECK_EQ_INT(g_Bomb->spawn_count, 2);
+    CHECK(
+        fake_Effect.reserved_types[M_RING_FIRST_SLOT + 1] == EFFECT_RING_FADE);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 7);
+    M_TearDown();
+}
+
+// Alice
+
+TEST(alices_doll_flies_to_the_middle_and_bursts)
+{
+    M_SetUp(SHOT_TYPE_MAGIC_TEAM);
+    fake_PlayerState.options[0].pos = (VEC3) { 100.0f, 300.0f, 0.0f };
+    const BOMB_RESULT result = Bomb_Start(true, false, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 250);
+    CHECK_EQ_INT(g_Bomb->duration, 210);
+    const PLAYER_OPTION *const doll = &fake_PlayerState.options[0];
+    CHECK(doll->pos.x == 100.0f);
+    CHECK(M_LastHitbox()->radius == 32.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 40);
+    M_Frames(30, m_NoTarget);
+    CHECK(doll->pos.x > 100.0f && doll->pos.x < 192.0f);
+    M_Frames(30, m_NoTarget);
+    CHECK(doll->pos.x == 192.0f && doll->pos.y == 224.0f);
+    CHECK(fake_Effect.spawns[0].type == EFFECT_RING_FULL);
+    M_Frames(30, m_NoTarget);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 70);
+    CHECK_EQ_INT(M_LastHitbox()->damage_interval, 5);
+    CHECK_EQ_INT(M_LastHitbox()->frames_left, 110);
+    CHECK(M_LastHitbox()->radius_growth == 5.0f);
+    const int32_t burst = fake_Effect.spawn_count - 3;
+    CHECK(fake_Effect.spawns[burst].type == EFFECT_BOMB_RING + 1);
+    CHECK(fake_Effect.effects[burst].update != nullptr);
+    CHECK(fake_Effect.spawns[burst + 2].type == EFFECT_BOMB_RING + 3);
+    M_Frames(60, m_NoTarget);
+    CHECK_EQ_INT(doll->vm.color >> 24, 0);
+    CHECK(doll->state != PLAYER_OPTION_STARTING);
+    M_Frames(59, m_NoTarget);
+    CHECK(doll->state == PLAYER_OPTION_STARTING);
+    M_TearDown();
+}
+
+TEST(alices_rings_widen_over_forty_frames)
+{
+    M_SetUp(SHOT_TYPE_ALICE);
+    Bomb_Start(false, false, m_Player, m_NoTarget);
+    M_Frames(90, m_NoTarget);
+    EFFECT *const ring = &fake_Effect.effects[fake_Effect.spawn_count - 3];
+    Timer_Set(&ring->timer, 40);
+    ring->ring.width = 8.0f;
+    CHECK(ring->update(ring));
+    CHECK(ring->radius == 256.0f);
+    CHECK(ring->ring.width == 10.0f);
+    CHECK(ring->ring.radius_y == 64.0f);
+    CHECK_EQ_INT(ring->ring.segments, 0x40);
+    M_TearDown();
+}
+
+TEST(alices_last_word_sends_rings_to_the_corners)
+{
+    M_SetUp(SHOT_TYPE_MAGIC_TEAM);
+    const BOMB_RESULT result = Bomb_Start(true, true, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 280);
+    CHECK_EQ_INT(g_Bomb->duration, 230);
+    CHECK(fake_PlayerState.options[0].pos.x == m_Player.x);
+    M_Frames(120, m_NoTarget);
+    const int32_t corner = fake_Effect.spawn_count - 4;
+    CHECK(fake_Effect.spawns[corner].type == EFFECT_BOMB_RING + 4);
+    CHECK(fake_Effect.spawns[corner].pos.x == 64.0f);
+    CHECK_EQ_INT(fake_Effect.spawns[corner].color, 0xff0000f0u);
+    EFFECT *const octagon = &fake_Effect.effects[corner];
+    Timer_Set(&octagon->timer, 40);
+    CHECK(octagon->update(octagon));
+    CHECK(octagon->radius == 192.0f);
+    CHECK_EQ_INT(octagon->ring.segments, 8);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 70);
+    M_Frames(109, m_NoTarget);
+    CHECK(fake_PlayerState.options[0].state == PLAYER_OPTION_STARTING);
+    M_TearDown();
+}

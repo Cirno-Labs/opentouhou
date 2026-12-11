@@ -13,6 +13,7 @@
 #include "th08/session.h"
 #include "th08/sound.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/utils.h"
 #include "core/math/common.h"
@@ -1232,6 +1233,12 @@ PLAYER_AREA *Player_AddBombHitboxCircle(
 bool Player_IsYoukai(void)
 {
     return m_Player.youkai;
+}
+
+PLAYER_OPTION *Player_GetBombOption(const int32_t index)
+{
+    ASSERT(index >= 0 && index < PLAYER_OPTION_COUNT);
+    return &m_Player.options[index];
 }
 
 void Player_SetHomingTarget(const VEC3 pos)
