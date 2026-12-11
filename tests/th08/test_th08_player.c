@@ -792,6 +792,35 @@ TEST(the_youkai_bomb_holds_focus_through_the_bomb)
     M_TearDown();
 }
 
+TEST(the_player_takes_the_place_and_sprite_that_the_bomb_asks)
+{
+    M_SetUpAlive("bomb_move", SHOT_TYPE_BARRIER_TEAM);
+    Buttons_Play(M_FOCUS);
+    M_Frames(8);
+    CHECK_EQ_INT(g_Player->vm.script_index, M_FIRST_SCRIPT + 5);
+    fake_Bomb.result.speed_scale = 0.0f;
+    fake_Bomb.result.restarts_sprite = true;
+    fake_Bomb.result.moves_player = true;
+    fake_Bomb.result.player_pos = M_At(M_START_X, 400.0f);
+    Buttons_Play(M_FOCUS | M_BOMB);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bomb.start_count, 1);
+    CHECK_EQ_INT(g_Player->vm.script_index, M_FIRST_SCRIPT);
+    CHECK(g_Player->pos.y == 400.0f);
+    CHECK(g_Player->box.hitbox_min.y == 398.0f);
+
+    fake_Bomb.result.restarts_sprite = false;
+    fake_Bomb.result.player_pos = M_At(M_START_X, 100.0f);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bomb.update_count, 1);
+    CHECK(g_Player->pos.y == 100.0f);
+    fake_Bomb.result.moves_player = false;
+    fake_Bomb.result.player_pos = M_At(M_START_X, 300.0f);
+    M_Frames(1);
+    CHECK(g_Player->pos.y == 100.0f);
+    M_TearDown();
+}
+
 TEST(a_bomb_in_the_window_is_the_other_characters_last_word)
 {
     M_SetUpAlive("last_word", SHOT_TYPE_BARRIER_TEAM);

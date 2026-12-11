@@ -53,6 +53,12 @@ typedef struct {
     int32_t invulnerable_frames;
     // Scales the movement; returns to 1 in the frame that the bomb stops.
     float speed_scale;
+    // Set in the frames that the bomb moves the player to player_pos.
+    bool moves_player;
+    VEC3 player_pos;
+    // Set in the frame that the bomb restarts the player's sprite on its
+    // first script.
+    bool restarts_sprite;
 } BOMB_RESULT;
 
 typedef struct {
@@ -73,6 +79,10 @@ typedef struct {
     // What the running bomb asks of the player, from its start.
     int32_t invulnerable_frames;
     float speed_scale;
+    // What it asks in the current frame: a bomb that moves the player sets
+    // player_pos and moves_player.
+    bool moves_player;
+    bool restarts_sprite;
 } BOMB;
 
 // Holds the hooks that run one bomb for a frame and draw it.
@@ -94,6 +104,8 @@ extern const BOMB_STRATEGY g_BombMarisa;
 extern const BOMB_STRATEGY g_BombAlice;
 extern const BOMB_STRATEGY g_BombSakuya;
 extern const BOMB_STRATEGY g_BombRemilia;
+extern const BOMB_STRATEGY g_BombYoumu;
+extern const BOMB_STRATEGY g_BombYuyuko;
 
 extern const BOMB *const g_Bomb;
 

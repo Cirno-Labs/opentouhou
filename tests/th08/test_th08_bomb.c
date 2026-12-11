@@ -506,3 +506,196 @@ TEST(remilias_last_word_runs_longer_and_faster)
     CHECK(fake_PlayerState.options[0].state == PLAYER_OPTION_STARTING);
     M_TearDown();
 }
+
+// Youmu
+
+#define M_CUT_EFFECT (EFFECT_BOMB_RING + 7)
+
+// Runs the bomb through frames updates, moving the player where it asks.
+static VEC3 M_Follow(const int32_t frames, VEC3 pos)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        const BOMB_RESULT result = Bomb_Update(pos, m_NoTarget);
+        if (result.moves_player) {
+            pos = result.player_pos;
+        }
+    }
+    return pos;
+}
+
+TEST(youmu_dives_cuts_up_to_the_top_and_returns)
+{
+    M_SetUp(SHOT_TYPE_GHOST_TEAM);
+    const BOMB_RESULT result = Bomb_Start(false, false, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 270);
+    CHECK_EQ_INT(g_Bomb->duration, 220);
+    CHECK(result.speed_scale == 0.0f);
+    CHECK(result.restarts_sprite);
+    CHECK(result.moves_player);
+    CHECK(result.player_pos.y == m_Player.y);
+    VEC3 pos = M_Follow(20, m_Player);
+    CHECK(pos.y > m_Player.y && pos.y < 416.0f);
+    CHECK(pos.x == m_Player.x);
+    CHECK(!Bomb_Update(pos, m_NoTarget).restarts_sprite);
+    pos = M_Follow(19, pos);
+    CHECK(!Bomb_Update(pos, m_NoTarget).moves_player);
+    CHECK(fake_Effect.spawns[0].type == EFFECT_RING_FULL);
+    CHECK_EQ_INT(fake_Effect.spawns[0].color, 0xff8080ff);
+    // The strike, through her at the top.
+    pos = M_Follow(30, pos);
+    CHECK(pos.y == 32.0f);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 2);
+    const PLAYER_AREA *const strike = &fake_PlayerState.bomb_hitboxes[0];
+    CHECK_EQ_INT(strike->damage, 300);
+    CHECK_EQ_INT(strike->frames_left, 10);
+    CHECK(strike->y == 224.0f && strike->height == 448.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 80);
+    CHECK_EQ_INT(M_LastHitbox()->damage_interval, 5);
+    CHECK(M_LastHitArea()->width == 96.0f);
+    CHECK(fake_Effect.spawns[1].type == M_CUT_EFFECT);
+    CHECK(fake_Effect.effects[1].update != nullptr);
+    // The waves, 32 further out every 10 frames.
+    pos = M_Follow(10, pos);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 4);
+    CHECK(fake_PlayerState.bomb_hitboxes[2].x == pos.x - 32.0f);
+    CHECK_EQ_INT(fake_PlayerState.bomb_hitboxes[2].damage_interval, 2);
+    CHECK(M_LastHitbox()->x == pos.x + 32.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage_interval, 3);
+    pos = M_Follow(20, pos);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 8);
+    CHECK(M_LastHitbox()->x == pos.x + 96.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 80);
+    CHECK_EQ_INT(M_LastHitbox()->frames_left, 40);
+    // Back from frame 120 to 150, nearly to where she started.
+    pos = M_Follow(19, pos);
+    CHECK(pos.y == 32.0f);
+    pos = M_Follow(29, pos);
+    CHECK(pos.y > m_Player.y - 1.0f && pos.y < m_Player.y);
+    CHECK(g_Bomb->speed_scale == 0.0f);
+    CHECK(Bomb_Update(pos, m_NoTarget).speed_scale == 1.0f);
+    M_TearDown();
+}
+
+TEST(youmus_cut_ring_opens_after_thirty_frames)
+{
+    M_SetUp(SHOT_TYPE_YOUMU);
+    Bomb_Start(false, false, m_Player, m_NoTarget);
+    M_Follow(70, m_Player);
+    EFFECT *const ring = &fake_Effect.effects[1];
+    CHECK(ring->update(ring));
+    CHECK(ring->radius == 192.0f);
+    CHECK_EQ_INT(ring->ring.segments, 0x30);
+    CHECK(ring->ring.width == 3.0f);
+    CHECK(ring->ring.radius_y == 0.0001f);
+    Timer_Set(&ring->timer, 45);
+    CHECK(ring->update(ring));
+    CHECK(ring->ring.radius_y == 192.0f * 0.0625f + 0.0001f);
+    CHECK(ring->ring.width == 8.0f);
+    M_TearDown();
+}
+
+TEST(youmus_last_word_cuts_six_waves_harder)
+{
+    M_SetUp(SHOT_TYPE_GHOST_TEAM);
+    const BOMB_RESULT result = Bomb_Start(false, true, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 300);
+    CHECK_EQ_INT(g_Bomb->duration, 250);
+    VEC3 pos = M_Follow(70, m_Player);
+    CHECK_EQ_INT(fake_PlayerState.bomb_hitboxes[0].damage, 500);
+    CHECK_EQ_INT(fake_PlayerState.bomb_hitboxes[0].frames_left, 0);
+    CHECK_EQ_INT(fake_Effect.spawns[1].color, 0xffff8080);
+    pos = M_Follow(60, pos);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 14);
+    CHECK(M_LastHitbox()->x == pos.x + 192.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 40);
+    pos = M_Follow(49, pos);
+    CHECK(pos.y < m_Player.y && pos.y > m_Player.y - 1.0f);
+    CHECK(g_Bomb->speed_scale == 0.0f);
+    CHECK(Bomb_Update(pos, m_NoTarget).speed_scale == 1.0f);
+    M_TearDown();
+}
+
+// Yuyuko
+
+#define M_FLOCK_PARTS 64
+#define M_SWARM_SIZE 16
+
+static ANM_INSTR m_WaitInstrs[] = { { .opcode = 0, .time = 1000 } };
+static const ANM_SCRIPT m_Wait = { m_WaitInstrs, 1, 0 };
+
+// Gives the butterflies scripts that run through the bomb.
+static void M_SetUpButterflies(void)
+{
+    M_SetUp(SHOT_TYPE_GHOST_TEAM);
+    for (int32_t i = 0x12; i <= 0x14; i++) {
+        Anm_SetScriptEntry(PLAYER_FIRST_SCRIPT + i, &m_Wait);
+    }
+}
+
+TEST(yuyuko_releases_four_flocks_of_butterflies)
+{
+    M_SetUpButterflies();
+    const BOMB_RESULT result = Bomb_Start(true, false, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 350);
+    CHECK_EQ_INT(g_Bomb->duration, 300);
+    CHECK(result.speed_scale == 0.8f);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, M_FLOCK_PARTS);
+    CHECK_EQ_INT(fake_Player.hit_area_count, M_FLOCK_PARTS);
+    const PLAYER_AREA *const hitbox = &fake_PlayerState.bomb_hitboxes[0];
+    CHECK(hitbox->radius == 24.0f);
+    CHECK_EQ_INT(hitbox->damage, 50);
+    CHECK_EQ_INT(hitbox->max_damage, 800);
+    CHECK_EQ_INT(hitbox->frames_left, 500);
+    CHECK(fake_Effect.spawns[0].type == EFFECT_SPARK);
+    // They fly out 2 or 1.5 faster each frame, their areas following.
+    M_Frames(10, m_NoTarget);
+    CHECK(g_Bomb->parts[0].speed == 22.0f);
+    CHECK(g_Bomb->parts[M_FLOCK_PARTS - 1].speed == 16.5f);
+    CHECK(g_Bomb->parts[0].state == BOMB_PART_FLYING);
+    CHECK(fake_PlayerState.bomb_hitboxes[5].x == g_Bomb->parts[5].pos.x);
+    CHECK(fake_PlayerState.hit_areas[40].y == g_Bomb->parts[40].pos.y);
+    CHECK(g_Bomb->parts[M_FLOCK_PARTS].state == BOMB_PART_FREE);
+    M_TearDown();
+}
+
+TEST(yuyukos_butterflies_end_500_out)
+{
+    M_SetUpButterflies();
+    Bomb_Start(true, false, m_Player, m_NoTarget);
+    M_Frames(248, m_NoTarget);
+    CHECK(g_Bomb->parts[0].state == BOMB_PART_FLYING);
+    M_Frames(1, m_NoTarget);
+    CHECK(g_Bomb->parts[0].state == BOMB_PART_FREE);
+    CHECK(!fake_PlayerState.bomb_hitboxes[0].active);
+    CHECK(!fake_PlayerState.hit_areas[0].active);
+    CHECK(g_Bomb->parts[M_FLOCK_PARTS - 1].state == BOMB_PART_FLYING);
+    M_TearDown();
+}
+
+TEST(yuyukos_last_word_swarms_every_twenty_frames)
+{
+    M_SetUpButterflies();
+    const BOMB_RESULT result = Bomb_Start(true, true, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 350);
+    M_Frames(59, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, M_FLOCK_PARTS);
+    M_Frames(1, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, M_FLOCK_PARTS + M_SWARM_SIZE);
+    CHECK(M_LastHitbox()->radius == 64.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 100);
+    CHECK_EQ_INT(M_LastHitbox()->max_damage, 1200);
+    CHECK(M_LastHitArea()->radius == 64.0f);
+    const BOMB_PART *const swarm = &g_Bomb->parts[M_FLOCK_PARTS];
+    CHECK(swarm->state == BOMB_PART_FLYING);
+    CHECK(swarm->speed == 8.0f);
+    CHECK(g_Bomb->parts[M_FLOCK_PARTS + M_SWARM_SIZE].state == BOMB_PART_FREE);
+    M_Frames(20, m_NoTarget);
+    CHECK_EQ_INT(
+        fake_Player.bomb_hitbox_count, M_FLOCK_PARTS + 2 * M_SWARM_SIZE);
+    // None from frame 200.
+    M_Frames(119, m_NoTarget);
+    const int32_t count = fake_Player.bomb_hitbox_count;
+    M_Frames(1, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, count);
+    M_TearDown();
+}

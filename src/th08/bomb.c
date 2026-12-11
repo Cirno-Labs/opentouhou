@@ -28,37 +28,30 @@ static const BOMB_STRATEGY *const m_Strategies[SHOT_TYPE_COUNT][2] = {
     [SHOT_TYPE_BARRIER_TEAM] = { &g_BombReimu, &g_BombYukari },
     [SHOT_TYPE_MAGIC_TEAM] = { &g_BombMarisa, &g_BombAlice },
     [SHOT_TYPE_SCARLET_TEAM] = { &g_BombSakuya, &g_BombRemilia },
-    [SHOT_TYPE_GHOST_TEAM] = { nullptr, nullptr },
+    [SHOT_TYPE_GHOST_TEAM] = { &g_BombYoumu, &g_BombYuyuko },
     [SHOT_TYPE_REIMU] = { &g_BombReimu, &g_BombReimu },
     [SHOT_TYPE_YUKARI] = { &g_BombYukari, &g_BombYukari },
     [SHOT_TYPE_MARISA] = { &g_BombMarisa, &g_BombMarisa },
     [SHOT_TYPE_ALICE] = { &g_BombAlice, &g_BombAlice },
     [SHOT_TYPE_SAKUYA] = { &g_BombSakuya, &g_BombSakuya },
     [SHOT_TYPE_REMILIA] = { &g_BombRemilia, &g_BombRemilia },
-    [SHOT_TYPE_YOUMU] = { nullptr, nullptr },
-    [SHOT_TYPE_YUYUKO] = { nullptr, nullptr },
+    [SHOT_TYPE_YOUMU] = { &g_BombYoumu, &g_BombYoumu },
+    [SHOT_TYPE_YUYUKO] = { &g_BombYuyuko, &g_BombYuyuko },
 };
 
-// Returns the hooks of the running bomb, or nullptr for a character
-// without its bombs.
+// Returns the hooks of the running bomb.
 static const BOMB_HOOKS *M_Hooks(void)
 {
     const uint8_t character = g_Session->run.character;
     ASSERT(character < ARRAY_SIZE(m_Strategies));
     const BOMB_STRATEGY *const strategy =
         m_Strategies[character][m_Bomb.youkai ? 1 : 0];
-    if (strategy == nullptr) {
-        return nullptr;
-    }
     return m_Bomb.last_word ? &strategy->last_word : &strategy->bomb;
 }
 
 static void M_RunFrame(void)
 {
-    const BOMB_HOOKS *const hooks = M_Hooks();
-    if (hooks != nullptr) {
-        hooks->update(&m_Bomb);
-    }
+    M_Hooks()->update(&m_Bomb);
     Timer_TickAt(&m_Bomb.timer, GameTime_GetSpeed());
 }
 
@@ -67,6 +60,9 @@ static BOMB_RESULT M_Result(void)
     return (BOMB_RESULT) {
         .invulnerable_frames = m_Bomb.invulnerable_frames,
         .speed_scale = m_Bomb.speed_scale,
+        .moves_player = m_Bomb.moves_player,
+        .player_pos = m_Bomb.player_pos,
+        .restarts_sprite = m_Bomb.restarts_sprite,
     };
 }
 
@@ -82,6 +78,8 @@ BOMB_RESULT Bomb_Start(
 {
     m_Bomb.invulnerable_frames = 0;
     m_Bomb.speed_scale = 1.0f;
+    m_Bomb.moves_player = false;
+    m_Bomb.restarts_sprite = false;
     m_Bomb.player_pos = player_pos;
     m_Bomb.target = target;
     m_Bomb.youkai = youkai;
@@ -95,6 +93,8 @@ BOMB_RESULT Bomb_Start(
 
 BOMB_RESULT Bomb_Update(const VEC3 player_pos, const VEC3 target)
 {
+    m_Bomb.moves_player = false;
+    m_Bomb.restarts_sprite = false;
     m_Bomb.player_pos = player_pos;
     m_Bomb.target = target;
     if (m_Bomb.timer.current >= m_Bomb.duration) {
@@ -111,10 +111,7 @@ BOMB_RESULT Bomb_Update(const VEC3 player_pos, const VEC3 target)
 void Bomb_Draw(const VEC3 player_pos, const ANM_DRAW *const draw)
 {
     m_Bomb.player_pos = player_pos;
-    const BOMB_HOOKS *const hooks = M_Hooks();
-    if (hooks != nullptr) {
-        hooks->draw(&m_Bomb, draw);
-    }
+    M_Hooks()->draw(&m_Bomb, draw);
 }
 
 void Bomb_SetUp(
