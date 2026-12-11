@@ -37,6 +37,9 @@ th08_tests = {
       'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
     },
+    'th08/replay': {},
+    # Reads the replays in $TH08_REPLAYS, and skips without it.
+    'th08/replay/retail': {},
     'th08/session': {},
     'th08/sound': {
       'sources': th08_data + ['../audio_backend_fake.c'],
