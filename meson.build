@@ -300,6 +300,17 @@ if build_games
       dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
+    executable(
+      'th08native',
+      'replay/th08/native_port.c',
+      implicit_include_directories: false,
+      link_with: [
+        th08_main_lib, th08_harness_lib, th08_lib, harness_native_lib, harness_lib,
+        builtin_libs['th08'],
+      ],
+      dependencies: [core_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
     # Each game's dosbox backend is a program and a library, which run inside
     # the opentouhou-dosbox-x image (replay/dosbox/dosbox.h) with the
     # dosbox-x.conf beside them. dostest is the backend's own test game.
