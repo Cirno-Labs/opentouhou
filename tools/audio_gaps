@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Find the faults of an audio capture that a listener hears as crackle.
+
+Reads the raw interleaved stereo 32-bit floats at 48 kHz that a game
+writes when OPENTOUHOU_AUDIO_DUMP names a file, and reports three counts:
+
+- gaps: runs of at least --gap-frames silent frames, all samples exactly
+  zero, with sound on both sides, such as a silent chunk pushed while the
+  mixer was busy;
+- clicks: sample-to-sample jumps larger than --click-factor times the
+  capture's 99.99th percentile jump;
+- clipped: samples past -1.0 or 1.0, which the device conversion clips.
+
+Exits with status 1 when any count is not zero.
+"""
+
+import argparse
+import array
+import sys
+from pathlib import Path
+
+RATE = 48000
+
+
+def silent_runs(samples: array.array, minimum: int) -> list[tuple[int, int]]:
+    """Returns the runs of all-zero frames of at least minimum frames that
+    lie between frames with sound, as (first frame, frame count)."""
+    runs = []
+    frames = len(samples) // 2
+    start = None
+    heard = False
+    for frame in range(frames):
+        silent = samples[frame * 2] == 0.0 and samples[frame * 2 + 1] == 0.0
+        if silent:
+            if start is None:
+                start = frame
+        else:
+            if start is not None and heard and frame - start >= minimum:
+                runs.append((start, frame - start))
+            start = None
+            heard = True
+    return runs
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("capture", type=Path, help="the raw float capture")
+    parser.add_argument("--gap-frames", type=int, default=32)
+    parser.add_argument("--click-factor", type=float, default=2.0)
+    parser.add_argument("--skip", type=float, default=1.0, help="seconds")
+    args = parser.parse_args()
+
+    samples = array.array("f")
+    data = args.capture.read_bytes()
+    samples.frombytes(data[: len(data) // 8 * 8])
+    del samples[: int(args.skip * RATE) * 2]
+    if sys.byteorder != "little":
+        samples.byteswap()
+    frames = len(samples) // 2
+
+    gaps = silent_runs(samples, args.gap_frames)
+    jumps = sorted(abs(samples[i + 2] - samples[i]) for i in range(len(samples) - 2))
+    normal = jumps[int(len(jumps) * 0.9999)] if jumps else 0.0
+    limit = max(normal * args.click_factor, 1e-3)
+    clicks = [
+        i // 2
+        for i in range(len(samples) - 2)
+        if abs(samples[i + 2] - samples[i]) > limit
+    ]
+    clipped = sum(1 for sample in samples if abs(sample) > 1.0)
+    peak = max((abs(sample) for sample in samples), default=0.0)
+
+    print(f"{frames / RATE:.1f} s, peak {peak:.3f}, normal jump {normal:.4f}")
+    print(
+        f"gaps {len(gaps)} ({sum(count for _, count in gaps)} frames),"
+        f" clicks {len(clicks)}, clipped {clipped}"
+    )
+    for start, count in gaps[:10]:
+        print(f"  gap at {start / RATE:.3f} s, {count} frames")
+    for frame in clicks[:10]:
+        print(f"  click at {frame / RATE:.3f} s")
+    return 1 if gaps or clicks or clipped else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
