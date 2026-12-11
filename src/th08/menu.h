@@ -18,6 +18,9 @@
 
 // Numbers title01.anm's sprites and scripts from this one on.
 #define MENU_FIRST_SPRITE 0x900
+// Numbers resulttext.anm's sprites and scripts, which the title loads
+// after title01.anm, from this one on.
+#define MENU_FIRST_RESULT_TEXT_SPRITE (MENU_FIRST_SPRITE + 0xa0)
 
 // Names the tune of the title and its options.
 #define MENU_MUSIC "bgm/th08_01.mid"

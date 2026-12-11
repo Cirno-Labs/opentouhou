@@ -14,6 +14,7 @@
 #include "th08/replay.h"
 #include "th08/saves.h"
 #include "th08/scene.h"
+#include "th08/scenes/spell_select.h"
 #include "th08/scenes/title.h"
 #include "th08/session.h"
 #include "th08/settings.h"
@@ -162,9 +163,11 @@ static void M_Setup(const char *const case_name)
     M_WriteImage("title/title00.png");
     M_WriteImage("title/select00.png");
     M_WriteImage("title/info00.jpg");
+    M_WriteImage("title/info02.jpg");
     M_WriteAnm("title01.anm", MENU_SPRITE_COUNT);
     M_WriteAnm("resulttext.anm", 0x10);
-    M_WriteAnm("text.anm", 0x12);
+    // The spell card practice renders its details into sprites 0x15 on.
+    M_WriteAnm("text.anm", ANM_BUILDER_MAX_SCRIPTS + 1);
     CHECK(Result_Log(Th08Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     GameTime_Resume();
@@ -784,5 +787,201 @@ TEST(a_practice_cancels_back_to_its_title_entry)
     CHECK(!g_Session->run.in_practice);
     CHECK(Title_IsIdle());
     CHECK_EQ_INT(M_Chosen(), 3);
+    M_Teardown();
+}
+
+// Opens the spell card practice entry, which a team's clear of Final A
+// opens, and waits until its stage lists take input.
+static void M_OpenSpellPractice(void)
+{
+    Progress_MarkCleared(
+        SHOT_TYPE_BARRIER_TEAM, DIFFICULTY_NORMAL, STAGE_6A, true);
+    for (int32_t i = 0; i < 2 && M_Chosen() != 2; i++) {
+        M_Press(m_Down);
+    }
+    CHECK_EQ_INT(M_Chosen(), 2);
+    M_Press(m_Shoot);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_SPELL_SELECT);
+    M_Run(10);
+}
+
+// Begins the title again after a start, skips the info screens of what
+// opened in the meantime, and lets the title walk back to the practice.
+static void M_ReturnToTitle(void)
+{
+    SceneTest_StartAt(&g_SceneFlow, SCENE_TITLE);
+    M_Tick(m_NoInput);
+    for (int32_t i = 0; i < 3 && Title_IsSplashing(); i++) {
+        M_Run(179);
+        M_Tick(m_Shoot);
+        M_Run(20);
+    }
+    M_Run(4);
+}
+
+// Draws a frame and returns the strings that it queued.
+static const ASCII_STRING *M_DrawStrings(const int32_t count)
+{
+    Ascii_Reset();
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    CHECK_EQ_INT(g_AsciiText->string_count, count);
+    return g_AsciiText->strings;
+}
+
+// Counts an attempt at card by shot, captured in practice when captured.
+static void M_Attempt(
+    const int32_t shot, const int32_t card, const bool captured)
+{
+    const SESSION session = *g_Session;
+    Session_SetCharacter((uint8_t)shot);
+    Session_SetSpellCardPractice(true);
+    Progress_AddSpellCardAttempt(card, "Name", "User");
+    if (captured) {
+        Progress_AddSpellCardCapture(card, 100, "", "");
+    }
+    Session_Restore(&session);
+}
+
+TEST(spell_practice_opens_with_a_final_a_clear)
+{
+    M_Setup("spell_open");
+    M_OpenTitle();
+    M_OpenSpellPractice();
+    CHECK(g_Session->run.in_practice);
+    CHECK(g_Session->run.in_spell_card_practice);
+    M_Press(m_Bomb);
+    M_Run(30);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
+    M_Run(M_OPEN_FRAMES);
+    CHECK(Title_IsIdle());
+    CHECK_EQ_INT(M_Chosen(), 2);
+    CHECK(!g_Session->run.in_practice);
+    M_Teardown();
+}
+
+TEST(the_stage_lists_count_the_captures_of_the_shot_and_of_all)
+{
+    M_Setup("spell_lists");
+    M_OpenTitle();
+    Progress_MarkCleared(
+        SHOT_TYPE_SCARLET_TEAM, DIFFICULTY_EASY, STAGE_6A, true);
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 0, true);
+    M_Attempt(SHOT_TYPE_SCARLET_TEAM, 13, false);
+    M_OpenSpellPractice();
+    const ASCII_STRING *strings = M_DrawStrings(22);
+    CHECK_EQ_STR(strings[0].text, " Stage1   ");
+    CHECK(strings[0].highlight);
+    CHECK_EQ_STR(strings[1].text, "  1(  1)/  1/ 13");
+    CHECK_EQ_STR(strings[3].text, "  0(  0)/  1/ 19");
+    CHECK_EQ_STR(strings[19].text, "  0(  0)/  0/ 17");
+    CHECK_EQ_STR(strings[20].text, " Total");
+    CHECK_EQ_STR(strings[21].text, "  1(  1)/  2/222");
+    M_Press(m_Right);
+    CHECK_EQ_INT(g_Session->run.character, SHOT_TYPE_SCARLET_TEAM);
+    strings = M_DrawStrings(22);
+    CHECK_EQ_STR(strings[1].text, "  0(  1)/  1/ 13");
+    M_Teardown();
+}
+
+// Opens the card list of list from the stage lists.
+static void M_OpenCards(const int32_t list)
+{
+    M_PressTimes(m_Down, list);
+    M_Press(m_Shoot);
+    M_Run(10);
+}
+
+TEST(the_card_list_pages_and_shows_the_counts_of_the_shot)
+{
+    M_Setup("spell_cards");
+    M_OpenTitle();
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 147, true);
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 147, false);
+    M_Attempt(SHOT_TYPE_MAGIC_TEAM, 148, true);
+    M_OpenSpellPractice();
+    M_OpenCards(STAGE_6B);
+    const ASCII_STRING *strings = M_DrawStrings(30);
+    CHECK_EQ_STR(strings[0].text, "@No.148");
+    CHECK_EQ_STR(strings[1].text, "  1/  2(  0/  0)");
+    CHECK_EQ_INT(strings[0].color, COLOR_WHITE);
+    CHECK_EQ_STR(strings[2].text, "*No.149");
+    CHECK_EQ_INT(strings[2].color, COLOR_ARGB(0xff, 0x60, 0x60, 0x60));
+    M_Press(m_Right);
+    strings = M_DrawStrings(30);
+    CHECK_EQ_STR(strings[0].text, " No.163");
+    M_Press(m_Right);
+    strings = M_DrawStrings(28);
+    CHECK_EQ_STR(strings[0].text, " No.178");
+    CHECK_EQ_INT(strings[0].color, COLOR_WHITE);
+    M_Press(m_Right);
+    M_Press(m_Left);
+    strings = M_DrawStrings(28);
+    CHECK_EQ_INT(strings[26].color, COLOR_WHITE);
+    M_Teardown();
+}
+
+TEST(a_card_starts_once_attempted_and_carries_the_card)
+{
+    M_Setup("spell_start");
+    M_OpenTitle();
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 148, false);
+    M_OpenSpellPractice();
+    M_OpenCards(STAGE_6B);
+    M_Tick(m_Shoot);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_INVALID);
+    M_Tick(m_NoInput);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_SPELL_SELECT);
+    M_Press(m_Down);
+    M_Tick(m_Shoot);
+    CHECK(M_PlayRequested());
+    CHECK(g_Session->run.in_spell_card_practice);
+    CHECK(g_Session->run.in_practice);
+    CHECK_EQ_INT(g_Session->run.practice_spell_card, 148);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_6B);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_NORMAL);
+    M_Teardown();
+}
+
+TEST(the_title_returns_from_a_practice_to_its_card)
+{
+    M_Setup("spell_return");
+    M_OpenTitle();
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 166, false);
+    M_OpenSpellPractice();
+    M_OpenCards(STAGE_6B);
+    M_PressTimes(m_Down, 19);
+    M_Tick(m_Shoot);
+    CHECK(M_PlayRequested());
+    M_ReturnToTitle();
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_SPELL_SELECT);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_6B);
+    const ASCII_STRING *const strings = M_DrawStrings(30);
+    CHECK_EQ_STR(strings[0].text, " No.163");
+    CHECK_EQ_STR(strings[8].text, " No.167");
+    CHECK_EQ_INT(strings[8].color, COLOR_WHITE);
+    M_Teardown();
+}
+
+TEST(a_last_word_opens_by_its_rule_and_plays_its_stage_on_normal)
+{
+    M_Setup("spell_last");
+    M_OpenTitle();
+    Progress_MarkCleared(SHOT_TYPE_BARRIER_TEAM, 0, STAGE_6B, false);
+    Progress_MarkCleared(SHOT_TYPE_MAGIC_TEAM, 0, STAGE_6B, false);
+    M_OpenSpellPractice();
+    M_Press(m_Up);
+    M_Press(m_Shoot);
+    M_Run(10);
+    M_Tick(m_Shoot);
+    CHECK(M_PlayRequested());
+    CHECK(Progress_IsLastWordOpen(SPELL_CARD_FIRST_LAST_WORD));
+    CHECK_EQ_INT(
+        g_Session->run.practice_spell_card, SPELL_CARD_FIRST_LAST_WORD);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_1);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_NORMAL);
+    M_ReturnToTitle();
+    CHECK_EQ_INT(g_Session->run.stage, 9);
     M_Teardown();
 }

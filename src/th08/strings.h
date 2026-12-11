@@ -20,6 +20,123 @@
     STRING(MENU_SPELL_CARD_SCORE, 0x4b94dc, "No.%.3d %9d0")                    \
     STRING(PRACTICE_STAGE_HEADER, 0x4b9598, "Stage    HI-Score")               \
     STRING(PRACTICE_SCORE, 0x4b9588, "%s %9d0 (%3d)")                          \
+    STRING(                                                                    \
+        SPELL_STAGE_HEADER, 0x4b92c0,                                          \
+        "ステージ    取得/挑戦可能/総数（()内は全キャラ合計）")                \
+    STRING(SPELL_RATE_HEADER, 0x4b92a4, "取得率　（キャラ別／総合）")          \
+    STRING(SPELL_STAGE, 0x4b95fc, "%s%s")                                      \
+    STRING(SPELL_STAGE_COUNTS, 0x4b95e0, "%3d(%3d)/%3d/%3d")                   \
+    STRING(SPELL_STAGE_TOTAL, 0x4b95d8, "%sTotal")                             \
+    STRING(SPELL_CARD_HEADER, 0x4b92fc, "取得数/挑戦数（()内は本編での集計）") \
+    STRING(SPELL_CARD, 0x4b962c, "%sNo.%.3d")                                  \
+    STRING(SPELL_CARD_COUNTS, 0x4b9614, "%3d/%3d(%3d/%3d)")                    \
+    STRING(SPELL_CARD_UNKNOWN, 0x4b9332, "？？？？？？？？")                   \
+    STRING(SPELL_CARD_WELCOME, 0x4b9320, "挑戦者歓迎中！")                     \
+    STRING(SPELL_DETAIL_NAME, 0x4b9448, "Ｎｏ．%s　　%s")                      \
+    STRING(SPELL_DETAIL_USER, 0x4b942c, "使用者  %s　　%s %s")                 \
+    STRING(SPELL_DETAIL_LAST, 0x4b9440, "Last")                                \
+    STRING(                                                                    \
+        SPELL_DETAIL_COUNTS_HEADER, 0x4b9404,                                  \
+        "取得数/挑戦数[最高点]　%s　全主人公合計")                             \
+    STRING(                                                                    \
+        SPELL_DETAIL_NO_COUNTS, 0x4b93c4,                                      \
+        "　　---/---(---/---)[--------]　　---/---(---/---)[--------]")        \
+    STRING(                                                                    \
+        SPELL_DETAIL_COUNTS, 0x4b938c,                                         \
+        "　　%3d/%3d(%3d/%3d)[%.8d]　　%3d/%3d(%3d/%3d)[%.8d]")                \
+    STRING(                                                                    \
+        SPELL_DETAIL_PRACTICE_COUNTS, 0x4b9354,                                \
+        "　　%3d/%3d(---/---)[%.8d]　　%3d/%3d(---/---)[%.8d]")                \
+    STRING(SPELL_DETAIL_NOTE_HEADER, 0x4b9344, "カードの補足")                 \
+    STRING(SPELL_DETAIL_NO_NOTE, 0x4b9330, "？？？？？？？？？")               \
+    STRING(SPELL_BLANK, 0x4b4cbc, " ")                                         \
+    STRING(SPELL_DIFFICULTY_EASY, 0x4b86dc, "初月（イージー）")                \
+    STRING(SPELL_DIFFICULTY_NORMAL, 0x4b86c8, "三日月（ノーマル）")            \
+    STRING(SPELL_DIFFICULTY_HARD, 0x4b86b4, "上つ弓張（ハード）")              \
+    STRING(SPELL_DIFFICULTY_LUNATIC, 0x4b869c, "待宵（ルナティック）")         \
+    STRING(SPELL_DIFFICULTY_EXTRA, 0x4b8688, "望月（エキストラ）")             \
+    STRING(SPELL_DIFFICULTY_LAST_WORD, 0x4b8670, "極意（ラストワード）")       \
+    STRING(SHOT_NAME_BARRIER_TEAM, 0x4b732c, "霊夢＆紫　　　　")               \
+    STRING(SHOT_NAME_MAGIC_TEAM, 0x4b7318, "魔理沙＆アリス　")                 \
+    STRING(SHOT_NAME_SCARLET_TEAM, 0x4b7304, "咲夜＆レミリア　")               \
+    STRING(SHOT_NAME_GHOST_TEAM, 0x4b72f0, "妖夢＆幽々子　　")                 \
+    STRING(SHOT_NAME_REIMU, 0x4b72dc, "博麗　霊夢　　　")                      \
+    STRING(SHOT_NAME_YUKARI, 0x4b72c8, "八雲　紫　　　　")                     \
+    STRING(SHOT_NAME_MARISA, 0x4b72b4, "霧雨　魔理沙　　")                     \
+    STRING(SHOT_NAME_ALICE, 0x4b72a0, "アリス・Ｍ　　　")                      \
+    STRING(SHOT_NAME_SAKUYA, 0x4b728c, "十六夜　咲夜　　")                     \
+    STRING(SHOT_NAME_REMILIA, 0x4b7278, "レミリア・Ｓ　　")                    \
+    STRING(SHOT_NAME_YOUMU, 0x4b7264, "魂魄　妖夢　　　")                      \
+    STRING(SHOT_NAME_YUYUKO, 0x4b7250, "西行寺　幽々子　")                     \
+    STRING(                                                                    \
+        LAST_WORD_EXTRA_CAPTURES, 0x4b8c04,                                    \
+        "挑戦可能条件：望月（エキストラ）をスペルカード７枚以上取得して")      \
+    STRING(                                                                    \
+        LAST_WORD_FINAL_B_2, 0x4b8bac,                                         \
+        "挑戦可能条件：通常モードFinalBを２キャラ以上クリアする。")            \
+    STRING(                                                                    \
+        LAST_WORD_FINAL_B_3, 0x4b8b54,                                         \
+        "挑戦可能条件：通常モードFinalBを３キャラ以上クリアする。")            \
+    STRING(                                                                    \
+        LAST_WORD_PRACTICE_50, 0x4b8b10,                                       \
+        "挑戦可能条件：スペルカードモードでスペルカードを50枚以上取得する。")  \
+    STRING(                                                                    \
+        LAST_WORD_FINAL_B_4, 0x4b8ab0,                                         \
+        "挑戦可能条件：通常モードFinalBを４キャラ以上クリアする。")            \
+    STRING(                                                                    \
+        LAST_WORD_CAPTURE_ONE, 0x4b8a8c, "挑戦可能条件：No.%.3dを取得する。")  \
+    STRING(                                                                    \
+        LAST_WORD_FINALS_15, 0x4b8a48,                                         \
+        "挑戦可能条件：スペルカードモードでラストスペルを15枚以上取得する。")  \
+    STRING(                                                                    \
+        LAST_WORD_CAPTURE_TWO, 0x4b8a24, "挑戦可能条件：No.%.3d,%.3dを取得し") \
+    STRING(                                                                    \
+        LAST_WORD_MEET_THREE, 0x4b89c8,                                        \
+        "挑戦可能条件：No.%.3d,%.3d,%.3dを一度でも見る。")                     \
+    STRING(                                                                    \
+        LAST_WORD_MEET_FOUR, 0x4b896c,                                         \
+        "挑戦可能条件：No.%.3d,%.3d,%.3d,%.3dを一度でも見る。")                \
+    STRING(                                                                    \
+        LAST_WORD_MARISA_NORMAL, 0x4b8934,                                     \
+        "挑戦可能条件：魔理沙（単独使用）で三日月（ノーマル）の")              \
+    STRING(                                                                    \
+        LAST_WORD_REIMU_HARD, 0x4b88c8,                                        \
+        "挑戦可能条件：霊夢（単独使用）で上つ弓張（ハード）以上をクリア。")    \
+    STRING(                                                                    \
+        LAST_WORD_PRACTICE_120, 0x4b8860,                                      \
+        "挑戦可能条件：スペルカードモードでスペルカードを120枚以上取得する")   \
+    STRING(                                                                    \
+        LAST_WORD_FINAL_B_6, 0x4b8820,                                         \
+        "挑戦可能条件：通常モードFinalBを６キャラ以上クリアする。")            \
+    STRING(                                                                    \
+        LAST_WORD_EXTRA_3, 0x4b87d4,                                           \
+        "挑戦可能条件：望月（エキストラ）を３キャラ以上クリアする。")          \
+    STRING(                                                                    \
+        LAST_WORD_FINALS_30, 0x4b8790,                                         \
+        "挑戦可能条件：スペルカードモードでラストスペルを30枚以上取得する。")  \
+    STRING(                                                                    \
+        LAST_WORD_LUNATIC, 0x4b875c,                                           \
+        "挑戦可能条件：待宵（ルナティック）をクリアする。")                    \
+    STRING(                                                                    \
+        LAST_WORD_ALL_LAST_WORDS, 0x4b86f0,                                    \
+        "挑戦可能条件：これ以外のラストワードを全て一度見る。")                \
+    STRING(LAST_WORD_AND_CLEAR, 0x4b8be8, "　　　　　　　クリアする。")        \
+    STRING(LAST_WORD_ANY_DIFFICULTY, 0x4b8b90, "　　　　　　　難易度不問。")   \
+    STRING(LAST_WORD_ALL_SHOTS, 0x4b8aec, "　　　　　　　全キャラ合計。")      \
+    STRING(                                                                    \
+        LAST_WORD_AND_MEET, 0x4b89f8,                                          \
+        "　　　　　　　かつ、No.%.3dを一度でも見る。")                         \
+    STRING(LAST_WORD_NO_CAPTURE, 0x4b89a4, "　　　　　　　取得の必要はない。") \
+    STRING(                                                                    \
+        LAST_WORD_ALL_CARDS, 0x4b890c,                                         \
+        "　　　　　　　スペルカードを全て取得。")                              \
+    STRING(                                                                    \
+        LAST_WORD_FINAL_B_ONLY, 0x4b88a4,                                      \
+        "　　　　　　　最終面はFinalBのみ。")                                  \
+    STRING(LAST_WORD_INDENT, 0x4b8810, "　　　　　　　")                       \
+    STRING(                                                                    \
+        LAST_WORD_CONTINUES_OK, 0x4b8728,                                      \
+        "　　　　　　　コンティニュー可、使用キャラ不問。")                    \
     STRING(HELP_MENU_START, 0x4b8f1c, "ゲームを開始します")                    \
     STRING(HELP_MENU_EXTRA_START, 0x4b8efc, "エキストラステージを開始します")  \
     STRING(                                                                    \

@@ -150,6 +150,11 @@ void Ascii_AddNumberPopupBrief(
 // Sends interrupt to the summary sprites and keeps it in summary_interrupt.
 void Ascii_SetSummaryInterrupt(int16_t interrupt);
 
+// Draws value in hundredths at pos on the screen at once, in color, as
+// the gauge summary draws its percent: a minus, the whole part, a point,
+// two smaller decimals, then a percent sign.
+void Ascii_DrawPercent(VEC3 pos, int32_t value, uint32_t color);
+
 // Scales the strings queued next and the popups drawn next.
 void Ascii_SetScale(float x, float y);
 
