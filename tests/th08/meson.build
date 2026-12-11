@@ -60,6 +60,7 @@ th08_tests = {
       'sources': th08_data + [
         'fakes/bullet_pool.c',
         'fakes/enemy.c',
+        'fakes/gui.c',
         'fakes/player.c',
         'th08_ecl_builder.c',
       ],

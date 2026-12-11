@@ -3,6 +3,7 @@
 #include "tests/th08/fakes/fake.h"
 #include "tests/th08/th08_data.h"
 #include "tests/th08/th08_ecl_builder.h"
+#include "th08/ascii.h"
 #include "th08/data.h"
 #include "th08/enemy/ecl/file.h"
 #include "th08/enemy/ecl/vars.h"
@@ -1106,6 +1107,174 @@ TEST(laser_opcodes_change_the_laser_of_a_slot)
     CHECK(laser->width == 6.0f);
     M_Frames(1);
     CHECK(m_Enemy.shots.lasers[3] == nullptr);
+    M_TearDownRun();
+}
+
+TEST(flag_setters_take_their_bits)
+{
+    M_SetUpRun("flags");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_FLAGS, 0, 0x2a);
+    M_INSTR(0, 1, ECL_OP_ADD_FLAGS, 0, 0x5);
+    M_INSTR(0, 2, ECL_OP_REMOVE_FLAGS, 0, 0x2e);
+    M_INSTR(0, 2, ECL_OP_SET_EMITS_EFFECT, 0, 3);
+    M_INSTR(0, 2, ECL_OP_SET_ROTATE_SPRITE, 0, 0x101);
+    M_INSTR(0, 2, ECL_OP_SET_GRAZEABLE, 0, 1);
+    M_INSTR(0, 2, ECL_OP_SET_HALTED_BY_BOMB, 0, 2);
+    M_INSTR(0, 2, ECL_OP_SET_INTANGIBLE_IN_BOMB, 0, 1);
+    M_INSTR(0, 2, ECL_OP_SET_HITBOX, 0, M_F(4.0f), M_F(6.0f));
+    M_INSTR(0, 2, ECL_OP_SET_INVULNERABLE, 0, 60);
+    M_Start();
+    EFFECT effect = {};
+    m_Enemy.attached_effect = &effect;
+    M_Frames(1);
+    CHECK(m_Enemy.flags.hit_by_shots);
+    CHECK(!m_Enemy.flags.shootable);
+    CHECK(m_Enemy.flags.takes_damage);
+    CHECK(m_Enemy.flags.hidden);
+    CHECK(!m_Enemy.flags.stays_off_screen);
+    CHECK(m_Enemy.flags.undying);
+    M_Frames(1);
+    CHECK(!m_Enemy.flags.hit_by_shots);
+    CHECK(!m_Enemy.flags.takes_damage);
+    CHECK(m_Enemy.flags.undying);
+    M_Frames(1);
+    CHECK(!m_Enemy.flags.hit_by_shots);
+    CHECK(m_Enemy.flags.shootable);
+    CHECK(effect.vm.use_color2);
+    CHECK(m_Enemy.flags.takes_damage);
+    CHECK(!m_Enemy.flags.hidden);
+    CHECK(!m_Enemy.flags.undying);
+    CHECK(m_Enemy.flags.emits_sparks);
+    CHECK(m_Enemy.flags.rotate_sprite);
+    CHECK(m_Enemy.flags.grazeable);
+    CHECK_EQ_INT(m_Enemy.draw_list, ENEMY_DRAW_HIGH);
+    CHECK(!m_Enemy.flags.halted_by_bomb);
+    CHECK(m_Enemy.flags.intangible_during_bomb);
+    CHECK(m_Enemy.hitbox_size.y == 6.0f);
+    CHECK_EQ_INT(m_Enemy.invulnerable_timer.current, 60);
+    M_TearDownRun();
+}
+
+TEST(boss_slot_sets_the_boss_bar_and_releases_it)
+{
+    M_SetUpRun("boss_slot");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_BOSS, 0, 0);
+    M_INSTR(0, 0, ECL_OP_SET_LIFE, 0, 200);
+    M_INSTR(0, 0, ECL_OP_SET_BOSS_SECTION, 0, 1, 100, 50, 3);
+    M_INSTR(0, 0, ECL_OP_SET_BOSS_LIVES, 0, 2);
+    M_INSTR(0, 1, ECL_OP_SET_PHASE_LIFE, 0, 150);
+    M_INSTR(0, 1, ECL_OP_SET_BOSS, 0, (uint32_t)-1);
+    M_Start();
+    m_Enemy.shots.min_distance_sq = 4.0f;
+    M_Frames(1);
+    CHECK(fake_EnemyPoolState.bosses[0] == &m_Enemy);
+    CHECK(fake_GuiState.boss.present);
+    CHECK(m_Enemy.flags.boss);
+    CHECK(m_Enemy.shots.min_distance_sq == 0.0f);
+    CHECK_EQ_INT(g_AsciiText->boss_markers[0].pending_interrupt, 1);
+    CHECK_EQ_INT(m_Enemy.life, 200);
+    CHECK_EQ_INT(m_Enemy.max_life, 200);
+    CHECK(fake_GuiState.boss.sections[1].end == 0.5f);
+    CHECK(fake_GuiState.boss.sections[1].start == 0.25f);
+    CHECK_EQ_INT(fake_GuiState.boss.sections[1].color, 3);
+    CHECK_EQ_INT(fake_GuiState.boss.lives, 2);
+    CHECK_EQ_INT(g_Session->run.progress_frames, 1800);
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.callbacks.phase_life, 150);
+    CHECK(fake_EnemyPoolState.bosses[0] == nullptr);
+    CHECK(!fake_GuiState.boss.present);
+    CHECK(!m_Enemy.flags.boss);
+    CHECK_EQ_INT(g_AsciiText->boss_markers[0].pending_interrupt, 2);
+    CHECK(g_AsciiText->boss_markers[0].pos.x == -999.0f);
+    M_TearDownRun();
+}
+
+TEST(callbacks_keep_their_subroutines_in_a_practised_last_spell)
+{
+    M_SetUpRun("callbacks");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_DEATH, 0, 0x0b);
+    M_INSTR(0, 0, ECL_OP_SET_DEATH_SUB, 0, 0x00020001);
+    M_INSTR(0, 0, ECL_OP_SET_LIFE_CALLBACK, 0, 1, 500, 3);
+    M_INSTR(0, 0, ECL_OP_SET_TIME_CALLBACK, 0, 900, 2);
+    M_INSTR(0, 0, ECL_OP_SET_DEATH_EFFECTS, 0, 0x000302ff);
+    M_INSTR(0, 1, ECL_OP_SET_DEATH, 0, 1);
+    M_INSTR(0, 1, ECL_OP_SET_DEATH_SUB, 0, 2);
+    M_INSTR(0, 1, ECL_OP_SET_LIFE_CALLBACK, 0, 1, 300, 2);
+    M_INSTR(0, 1, ECL_OP_SET_TIME_CALLBACK, 0, 600, 3);
+    M_NOARGS(0, 2, ECL_OP_DEATH_SUB_ON_TIMER);
+    for (int32_t sub = 1; sub < 4; sub++) {
+        EclBuilder_BeginSub(&m_Builder);
+        M_NOARGS(sub, 0, ECL_OP_NOP);
+    }
+    M_Start();
+    Timer_Set(&m_Enemy.callbacks.timer, 40);
+    M_Frames(1);
+    CHECK(m_Enemy.flags.death == ENEMY_DEATH_SURVIVE);
+    CHECK_EQ_INT(m_Enemy.script.death_sub, 1);
+    CHECK_EQ_INT(m_Enemy.callbacks.life[1], 500);
+    CHECK_EQ_INT(m_Enemy.callbacks.life_sub[1], 3);
+    CHECK_EQ_INT(m_Enemy.callbacks.time, 900);
+    CHECK_EQ_INT(m_Enemy.callbacks.time_sub, 2);
+    CHECK_EQ_INT(m_Enemy.callbacks.timer.current, 0);
+    CHECK_EQ_INT(m_Enemy.death.effect, -1);
+    CHECK_EQ_INT(m_Enemy.death.particle_color, 2);
+    Session_SetSpellCardPractice(true);
+    Session_SetLastSpell(true);
+    M_Frames(1);
+    CHECK(m_Enemy.flags.death == ENEMY_DEATH_SURVIVE);
+    CHECK_EQ_INT(m_Enemy.script.death_sub, 1);
+    CHECK_EQ_INT(m_Enemy.callbacks.life[1], 300);
+    CHECK_EQ_INT(m_Enemy.callbacks.life_sub[1], 3);
+    CHECK_EQ_INT(m_Enemy.callbacks.time, 600);
+    CHECK_EQ_INT(m_Enemy.callbacks.time_sub, 2);
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.callbacks.time_sub, 1);
+    M_TearDownRun();
+}
+
+TEST(boss_calls_and_interrupts_reach_the_boss)
+{
+    M_SetUpRun("call_boss");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_CALL_BOSS, 0, 1, 1);
+    M_INSTR(0, 0, ECL_OP_INTERRUPT_BOSS, 0, 1, 3);
+    M_INSTR(0, 0, ECL_OP_SET_INTERRUPT, 0, 1, 5);
+    EclBuilder_BeginSub(&m_Builder);
+    M_NOARGS(1, 0, ECL_OP_NOP);
+    M_Start();
+    M_InitEnemy(&m_Boss, 0);
+    m_Boss.script.current = &m_Boss.script.state;
+    m_Boss.script.current_stack = m_Boss.script.stack;
+    m_Boss.script.state.pc = 2;
+    fake_EnemyPoolState.bosses[1] = &m_Boss;
+    M_Frames(1);
+    CHECK_EQ_INT(m_Boss.script.state.sub, 1);
+    CHECK_EQ_INT(m_Boss.script.state.pc, 0);
+    CHECK_EQ_INT(m_Boss.script.stack[0].pc, 3);
+    CHECK_EQ_INT(m_Boss.script.depth, 1);
+    CHECK_EQ_INT(m_Boss.script.pending_interrupt, 3);
+    CHECK_EQ_INT(m_Enemy.script.interrupts[5], 1);
+    M_TearDownRun();
+}
+
+TEST(last_spell_hits_anywhere_on_the_last_stages)
+{
+    M_SetUpRun("last_spell");
+    EclBuilder_BeginSub(&m_Builder);
+    M_NOARGS(0, 0, ECL_OP_START_LAST_SPELL);
+    M_NOARGS(0, 1, ECL_OP_START_LAST_SPELL);
+    M_Start();
+    Session_SetStage(STAGE_6B);
+    M_Frames(1);
+    CHECK(g_Session->fight.last_spell);
+    CHECK(g_Session->fight.boss_hit_anywhere);
+    CHECK(m_Enemy.flags.halted_by_bomb);
+    Session_SetStage(STAGE_5);
+    M_Frames(1);
+    CHECK(!g_Session->fight.boss_hit_anywhere);
     M_TearDownRun();
 }
 
