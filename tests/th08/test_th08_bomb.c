@@ -374,3 +374,135 @@ TEST(alices_last_word_sends_rings_to_the_corners)
     CHECK(fake_PlayerState.options[0].state == PLAYER_OPTION_STARTING);
     M_TearDown();
 }
+
+// Sakuya
+
+TEST(sakuya_throws_a_ring_of_knives_two_every_two_frames)
+{
+    M_SetUp(SHOT_TYPE_SCARLET_TEAM);
+    const BOMB_RESULT result = Bomb_Start(false, false, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 290);
+    CHECK(result.speed_scale == 0.5f);
+    CHECK_EQ_INT(g_Bomb->duration, 250);
+    CHECK(fake_Effect.spawns[0].type == EFFECT_SPARK);
+    M_Frames(20, m_NoTarget);
+    CHECK(g_Bomb->parts[0].state == BOMB_PART_FLYING);
+    CHECK(g_Bomb->parts[48].state == BOMB_PART_FLYING);
+    CHECK(g_Bomb->parts[1].state == BOMB_PART_FREE);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 2);
+    CHECK(M_LastHitbox()->radius == 32.0f);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 20);
+    CHECK_EQ_INT(M_LastHitbox()->frames_left, 500);
+    CHECK_EQ_INT(M_LastHitArea()->frames_left, 500);
+    M_Frames(95, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 0x60);
+    M_TearDown();
+}
+
+TEST(sakuyas_knives_aim_at_the_target_and_burst_on_a_hit)
+{
+    M_SetUp(SHOT_TYPE_SAKUYA);
+    Bomb_Start(false, false, m_Player, m_Target);
+    M_Frames(20, m_Target);
+    const BOMB_PART *const knife = &g_Bomb->parts[0];
+    PLAYER_AREA *const hitbox = &fake_PlayerState.bomb_hitboxes[0];
+    M_Frames(35, m_Target);
+    // The knife spins in place.
+    const VEC3 pos = knife->pos;
+    M_Frames(1, m_Target);
+    CHECK(knife->pos.x == pos.x && knife->pos.y == pos.y);
+    CHECK(hitbox->x == knife->pos.x);
+    M_Frames(35, m_Target);
+    CHECK(knife->speed > 14.0f);
+    hitbox->hits = 1;
+    const int32_t spawns = fake_Effect.spawn_count;
+    M_Frames(1, m_Target);
+    CHECK(!hitbox->active);
+    CHECK(!fake_PlayerState.hit_areas[0].active);
+    CHECK(knife->hitbox == nullptr);
+    CHECK(fake_Effect.spawns[spawns].type == EFFECT_EXPLOSION);
+    M_TearDown();
+}
+
+TEST(sakuyas_last_word_throws_128_knives_that_ring_as_they_aim)
+{
+    M_SetUp(SHOT_TYPE_SCARLET_TEAM);
+    const BOMB_RESULT result = Bomb_Start(false, true, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 350);
+    CHECK_EQ_INT(g_Bomb->duration, 320);
+    M_Frames(147, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.bomb_hitbox_count, 0x80);
+    CHECK_EQ_INT(M_LastHitbox()->damage, 30);
+    // Knife 0 aims at its frame 70, at frame 90 of the Last Word.
+    EFFECT *const ring = &fake_Effect.effects[1];
+    CHECK(fake_Effect.spawns[1].type == EFFECT_BOMB_RING + 5);
+    ring->radius = 0.0f;
+    CHECK(ring->update(ring));
+    CHECK(ring->radius == 8.0f);
+    CHECK_EQ_INT(ring->ring.segments, 0xc);
+    M_TearDown();
+}
+
+// Remilia
+
+TEST(remilia_gathers_her_bats_and_holds_still_then_speeds_up)
+{
+    M_SetUp(SHOT_TYPE_SCARLET_TEAM);
+    for (int32_t i = 0; i < 4; i++) {
+        fake_PlayerState.options[i].center = (VEC3) { 0.0f, 0.0f, 0.0f };
+    }
+    const BOMB_RESULT result = Bomb_Start(true, false, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 290);
+    CHECK(result.speed_scale == 0.0f);
+    CHECK_EQ_INT(g_Bomb->duration, 240);
+    CHECK(fake_PlayerState.options[0].center.x == 0.0f);
+    M_Frames(30, m_NoTarget);
+    CHECK(fake_PlayerState.options[0].center.x > 0.0f);
+    CHECK(fake_PlayerState.options[0].center.x < m_Player.x - 32.0f);
+    CHECK_EQ_INT(fake_Player.hit_area_count, 0);
+    CHECK(Bomb_Update(m_Player, m_NoTarget).speed_scale == 0.0f);
+    M_Frames(29, m_NoTarget);
+    CHECK(Bomb_Update(m_Player, m_NoTarget).speed_scale == 2.0f);
+    CHECK(fake_PlayerState.options[0].center.x == m_Player.x - 32.0f);
+    CHECK(fake_PlayerState.options[3].center.x == m_Player.x + 32.0f);
+    CHECK(fake_PlayerState.options[1].center.y == m_Player.y - 32.0f);
+    CHECK_EQ_INT(fake_PlayerState.options[2].vm.pending_interrupt, 2);
+    CHECK(M_LastHitArea()->radius == 96.0f);
+    CHECK(fake_Effect.reserved_types[M_RING_FIRST_SLOT] == EFFECT_RING_FADE);
+    CHECK(fake_Effect.reserved[M_RING_FIRST_SLOT].ring.waves == 4.0f);
+    M_TearDown();
+}
+
+TEST(remilias_bomb_clears_a_cross_while_she_fires)
+{
+    M_SetUp(SHOT_TYPE_REMILIA);
+    Bomb_Start(false, false, m_Player, m_NoTarget);
+    M_Frames(60, m_NoTarget);
+    const int32_t areas = fake_Player.hit_area_count;
+    M_Frames(1, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.hit_area_count, areas + 1);
+    Timer_Set(&fake_PlayerState.shots.fire_timer, 5);
+    M_Frames(1, m_NoTarget);
+    CHECK_EQ_INT(fake_Player.hit_area_count, areas + 4);
+    CHECK(M_LastHitArea()->width == 800.0f);
+    CHECK(M_LastHitArea()->height == 96.0f);
+    M_Frames(177, m_NoTarget);
+    CHECK(fake_PlayerState.options[3].state == PLAYER_OPTION_STARTING);
+    M_TearDown();
+}
+
+TEST(remilias_last_word_runs_longer_and_faster)
+{
+    M_SetUp(SHOT_TYPE_SCARLET_TEAM);
+    const BOMB_RESULT result = Bomb_Start(true, true, m_Player, m_NoTarget);
+    CHECK_EQ_INT(result.invulnerable_frames, 320);
+    CHECK_EQ_INT(g_Bomb->duration, 280);
+    M_Frames(59, m_NoTarget);
+    CHECK(Bomb_Update(m_Player, m_NoTarget).speed_scale == 3.0f);
+    CHECK(fake_Effect.reserved[M_RING_FIRST_SLOT].vm.scale_to.x == 128.0f);
+    M_Frames(218, m_NoTarget);
+    CHECK(fake_PlayerState.options[0].state != PLAYER_OPTION_STARTING);
+    M_Frames(1, m_NoTarget);
+    CHECK(fake_PlayerState.options[0].state == PLAYER_OPTION_STARTING);
+    M_TearDown();
+}

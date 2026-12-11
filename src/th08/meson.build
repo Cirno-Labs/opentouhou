@@ -8,6 +8,8 @@ th08_lib = static_library(
   'bomb/alice.c',
   'bomb/marisa.c',
   'bomb/reimu.c',
+  'bomb/remilia.c',
+  'bomb/sakuya.c',
   'bomb/yukari.c',
   'bullet_pool.c',
   'ascii.c',

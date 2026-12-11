@@ -1,6 +1,7 @@
 #include "th08/player/shots.h"
 
 #include "th08/anm.h"
+#include "th08/bomb.h"
 #include "th08/buttons.h"
 #include "th08/effect_pool.h"
 #include "th08/game_time.h"
@@ -11,6 +12,7 @@
 #include "th08/session.h"
 #include "th08/sound.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
@@ -32,6 +34,7 @@
 #define M_LASER_FADE_FRAMES 70
 #define M_LASER_FAST_FRAMES 100
 #define M_MAX_SHOT_DAMAGE_TAKEN 50
+#define M_BOMB_TABLE_FRAME 60
 #define M_SCRIPT_SHOT 10
 #define M_SCRIPT_HIT 11
 #define M_SPARK_HITS 8
@@ -614,10 +617,26 @@ static bool M_Fire(
 
 // Fires the table of the power into free bullets. A shot that does not
 // fire leaves its bullet for the next shot.
-static void M_FireShots(PLAYER *const player, const int32_t frame)
+// Returns whether Remilia's bomb runs past its frame 60, when it fires
+// the shot type's seventh table, or its eighth for her Last Word.
+static bool M_FiresBombTable(void)
 {
-    const SHOT_TYPE *const shot_type =
-        player->move.focused ? &player->shot_type_focused : &player->shot_type;
+    const uint8_t character = g_Session->run.character;
+    const bool remilia = character == SHOT_TYPE_REMILIA
+        || (character == SHOT_TYPE_SCARLET_TEAM && g_Bomb->youkai);
+    return g_Bomb->running && remilia
+        && g_Bomb->timer.current >= M_BOMB_TABLE_FRAME;
+}
+
+// Returns the table of shot_type to fire: the bomb's, else the first whose
+// maximum power is above the player's.
+static int32_t M_TableLevel(const SHOT_TYPE *const shot_type)
+{
+    if (M_FiresBombTable()) {
+        const int32_t level = g_Bomb->last_word ? 7 : 6;
+        ASSERT(level < shot_type->table_count);
+        return level;
+    }
     // Player_ReadShotType makes sure that a table goes past full power.
     const int32_t power = X87_Ftol(g_Session->player.power);
     int32_t level = 0;
@@ -625,7 +644,14 @@ static void M_FireShots(PLAYER *const player, const int32_t frame)
            && power >= shot_type->tables[level].max_power) {
         level++;
     }
-    const SHOT_TABLE *const table = &shot_type->tables[level];
+    return level;
+}
+
+static void M_FireShots(PLAYER *const player, const int32_t frame)
+{
+    const SHOT_TYPE *const shot_type =
+        player->move.focused ? &player->shot_type_focused : &player->shot_type;
+    const SHOT_TABLE *const table = &shot_type->tables[M_TableLevel(shot_type)];
     int32_t index = 0;
     for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
         PLAYER_BULLET *const bullet = &player->shots.bullets[i];

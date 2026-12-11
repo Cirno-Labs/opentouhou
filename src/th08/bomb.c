@@ -27,14 +27,14 @@ const BOMB *const g_Bomb = &m_Bomb;
 static const BOMB_STRATEGY *const m_Strategies[SHOT_TYPE_COUNT][2] = {
     [SHOT_TYPE_BARRIER_TEAM] = { &g_BombReimu, &g_BombYukari },
     [SHOT_TYPE_MAGIC_TEAM] = { &g_BombMarisa, &g_BombAlice },
-    [SHOT_TYPE_SCARLET_TEAM] = { nullptr, nullptr },
+    [SHOT_TYPE_SCARLET_TEAM] = { &g_BombSakuya, &g_BombRemilia },
     [SHOT_TYPE_GHOST_TEAM] = { nullptr, nullptr },
     [SHOT_TYPE_REIMU] = { &g_BombReimu, &g_BombReimu },
     [SHOT_TYPE_YUKARI] = { &g_BombYukari, &g_BombYukari },
     [SHOT_TYPE_MARISA] = { &g_BombMarisa, &g_BombMarisa },
     [SHOT_TYPE_ALICE] = { &g_BombAlice, &g_BombAlice },
-    [SHOT_TYPE_SAKUYA] = { nullptr, nullptr },
-    [SHOT_TYPE_REMILIA] = { nullptr, nullptr },
+    [SHOT_TYPE_SAKUYA] = { &g_BombSakuya, &g_BombSakuya },
+    [SHOT_TYPE_REMILIA] = { &g_BombRemilia, &g_BombRemilia },
     [SHOT_TYPE_YOUMU] = { nullptr, nullptr },
     [SHOT_TYPE_YUYUKO] = { nullptr, nullptr },
 };
