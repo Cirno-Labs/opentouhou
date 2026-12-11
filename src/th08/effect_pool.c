@@ -1,6 +1,7 @@
 #include "th08/effect_pool.h"
 
 #include "th08/anm.h"
+#include "th08/enemy.h"
 #include "th08/game_time.h"
 #include "th08/player.h"
 #include "th08/playfield.h"
@@ -350,11 +351,38 @@ static bool M_Petal(EFFECT *const effect)
     return effect->pos.z < 0.0f;
 }
 
+// Eases a boss petal's drift center a tenth of the way to boss 0, from
+// the boss itself the first time, while the boss takes damage.
+static void M_FollowBoss(EFFECT *const effect)
+{
+    const ENEMY *const boss = g_EnemyPool->bosses[0];
+    if (boss == nullptr || !boss->flags.takes_damage) {
+        return;
+    }
+    VEC3 *const center = &effect->vm.pos_offset;
+    if (center->x <= M_BOSS_PETAL_NONE) {
+        *center = boss->move.pos;
+    } else {
+        *center = Vec3_Add(
+            Vec3_Scale(Vec3_Sub(boss->move.pos, *center), 0.1f), *center);
+    }
+}
+
+static bool M_BossPetalHigh(EFFECT *const effect)
+{
+    if (!M_Fall(effect)) {
+        return false;
+    }
+    M_FollowBoss(effect);
+    return true;
+}
+
 static bool M_BossPetal(EFFECT *const effect)
 {
     if (!M_Fall(effect)) {
         return false;
     }
+    M_FollowBoss(effect);
     ANM_VM *const vm = &effect->vm;
     vm->use_color2 = true;
     vm->color2 = M_ScaleColor(vm->color, g_Stage->color_scale.vm.color);
@@ -475,7 +503,7 @@ static const M_TYPE m_Types[] = {
     [EFFECT_MOVE_OUT] = { 102, M_InitMoveOut, nullptr },
     [EFFECT_MOVE_OUT + 1] = { 103, M_InitMoveOut, nullptr },
     [EFFECT_STAGE_SPARKLE] = { 75, nullptr, nullptr },
-    [EFFECT_BOSS_PETAL_HIGH] = { 74, M_InitBossPetalHigh, M_Fall },
+    [EFFECT_BOSS_PETAL_HIGH] = { 74, M_InitBossPetalHigh, M_BossPetalHigh },
     [EFFECT_RING_AT_SPRITE] = { 77, M_InitRing, M_RingAtSprite },
     [EFFECT_RING_FULL_NEAR + 9] = { 98, M_InitRingNear, M_RingFull },
 };

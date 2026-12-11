@@ -95,7 +95,8 @@ typedef struct {
     VEC3 center; // the point that it circles
     VEC3 velocity;
     PLAYER_OPTION_STATE state;
-    // Turns a homing option's sprite: 0 still, 1 drifting left, 2 right.
+    // Turns a homing option's sprite: 0 still, 1 drifting left, 2 right,
+    // 3 chasing the homing enemy.
     int32_t facing;
     int32_t index; // among the options
     float orbit_angle;

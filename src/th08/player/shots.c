@@ -4,6 +4,7 @@
 #include "th08/bomb.h"
 #include "th08/buttons.h"
 #include "th08/effect_pool.h"
+#include "th08/enemy.h"
 #include "th08/game_time.h"
 #include "th08/gui.h"
 #include "th08/item_pool.h"
@@ -26,6 +27,7 @@
 #define M_FIRE_FRAMES 20
 #define M_FIRST_STAGE_FRAME 20
 #define M_NO_TARGET -100.0f
+#define M_FACING_CHASE 3 // a homing option's facing while it chases
 #define M_NO_TRAIL -999.0f
 #define M_TRAIL_SET -900.0f
 #define M_HOMING_FRAMES 40
@@ -200,15 +202,9 @@ static void M_Face(PLAYER_OPTION *const option, const int32_t facing)
     }
 }
 
-// Eases a homing option's velocity to a sixteenth of the way to 96 above
-// the player, at least at y 32, and turns its sprite the way it drifts.
-static void M_RunHoming(PLAYER *const player, PLAYER_OPTION *const option)
+// Eases a homing option's velocity to a sixteenth of the way to target.
+static void M_EaseOption(PLAYER_OPTION *const option, const VEC3 target)
 {
-    VEC3 target = player->pos;
-    target.y -= 96.0f;
-    if (target.y < 32.0f) {
-        target.y = 32.0f;
-    }
     VEC3 accel = Vec3_Sub(target, option->pos);
     accel = Vec3_Scale(accel, 1.0f / 16.0f);
     const VEC3 pull = Vec3_Scale(Vec3_Sub(accel, option->velocity), 0.2f);
@@ -217,10 +213,53 @@ static void M_RunHoming(PLAYER *const player, PLAYER_OPTION *const option)
     if (fabsf(option->velocity.x) < 0.05f) {
         option->velocity.x = 0.0f;
     }
+}
+
+// Eases a homing option 96 above the player, at least at y 32, and turns
+// its sprite the way it drifts. Once it has run 10 frames, it chases the
+// homing enemy while the player fires; otherwise the homing enemy is
+// forgotten.
+static void M_RunHoming(PLAYER *const player, PLAYER_OPTION *const option)
+{
+    VEC3 target = player->pos;
+    target.y -= 96.0f;
+    if (target.y < 32.0f) {
+        target.y = 32.0f;
+    }
+    M_EaseOption(option, target);
+    const int32_t was = option->facing;
+    if (player->shots.fire_timer.current >= 0 && player->homing_enemy != nullptr
+        && option->timer.current >= 10) {
+        option->vm.pending_interrupt = 3;
+        option->facing = M_FACING_CHASE;
+    } else {
+        player->homing_enemy = nullptr;
+    }
     const float vx = option->velocity.x;
     const int32_t facing = vx < 0.0f ? 1 : vx > 0.0f ? 2 : 0;
-    if (facing != option->facing) {
+    if (facing != was) {
         M_Face(option, facing);
+    }
+}
+
+// Eases a homing option to 32 below the homing enemy, at least at y 32,
+// until the enemy goes or the player stops firing.
+static void M_ChaseEnemy(PLAYER *const player, PLAYER_OPTION *const option)
+{
+    if (player->homing_enemy != nullptr) {
+        VEC3 target = player->homing_enemy->move.abs_pos;
+        target.y += 32.0f;
+        if (target.y < 32.0f) {
+            target.y = 32.0f;
+        }
+        M_EaseOption(option, target);
+    }
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(g_Buttons->play_word);
+    if ((player->shots.fire_timer.current < 0 && !held.shoot)
+        || player->homing_enemy == nullptr) {
+        player->homing_enemy = nullptr;
+        option->vm.pending_interrupt = 1;
+        option->facing = 0;
     }
 }
 
@@ -235,9 +274,14 @@ static void M_UpdateHoming(PLAYER *const player, PLAYER_OPTION *const option)
             option->pos.y = 32.0f;
         }
         option->state = PLAYER_OPTION_RUNNING;
+        player->homing_enemy = nullptr;
         break;
     case PLAYER_OPTION_RUNNING:
-        M_RunHoming(player, option);
+        if (option->facing == M_FACING_CHASE) {
+            M_ChaseEnemy(player, option);
+        } else {
+            M_RunHoming(player, option);
+        }
         break;
     default:
         M_RunLeaving(option);
@@ -583,6 +627,17 @@ static bool M_Fire(
         if (target.x > M_NO_TARGET) {
             const float dx = target.x - bullet->pos.x;
             const float dy = target.y - bullet->pos.y;
+            const float angle = Angle_AddNormalize(
+                X87_Atan2(dy, dx), shot->angle + MATH_HALF_PI);
+            M_Turn(bullet, angle, shot->speed * 1.5f);
+        }
+        break;
+    }
+    case SHOT_FIRE_ENEMY_HOMING: {
+        const ENEMY *const enemy = player->homing_enemy;
+        if (enemy != nullptr) {
+            const float dx = enemy->move.pos.x - bullet->pos.x;
+            const float dy = enemy->move.pos.y - bullet->pos.y;
             const float angle = Angle_AddNormalize(
                 X87_Atan2(dy, dx), shot->angle + MATH_HALF_PI);
             M_Turn(bullet, angle, shot->speed * 1.5f);
