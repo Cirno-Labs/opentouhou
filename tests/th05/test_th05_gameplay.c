@@ -164,7 +164,7 @@ static void M_SetSpeed(const uint8_t speed)
 
 static void M_InitStage(GAMEPLAY_STAGE_ASSETS *const stage, const STAGE index)
 {
-    stage->patterns = M_Patterns(32, 32, 256 - GAMEPLAY_STAGE_FIRST);
+    stage->patterns = M_Patterns(32, 32, 256 - GAMEPLAY_STAGE_FIRST - 16);
     stage->tiles = (TILE_IMAGES) { .count = 256, .pixels = m_Tiles };
     stage->map = (STAGE_MAP) {
         .sections = &m_Map,
@@ -330,6 +330,23 @@ TEST(failed_begin_releases_only_acquired_processes)
     CHECK(!Result_Ignore(Gameplay_Begin(&m_Assets)));
     CHECK_EQ_INT(m_AudioBegins, 0);
     CHECK_EQ_INT(m_SaveBegins, 0);
+    M_End();
+}
+
+TEST(stage_start_registers_the_bmt_after_the_stage_patterns)
+{
+    // The fixture's stage patterns and BMT fill the pattern table; one
+    // more BMT sprite no longer fits.
+    M_Init();
+    m_Assets.stages[STAGE_ONE].boss.intro.count++;
+    CHECK(Result_Ignore(Gameplay_Begin(&m_Assets)));
+    const INPUT_SAMPLE released = {};
+    bool failed = false;
+    for (unsigned edge = 0; edge < 1000 && !failed; edge++) {
+        Wait_VSync();
+        failed = !Result_Ignore(Gameplay_Update(&released));
+    }
+    CHECK(failed);
     M_End();
 }
 
