@@ -150,6 +150,7 @@ test-win programs="all":
     # stays up until they end. Wine slows every test down, so the timeouts
     # triple.
     export WINEPREFIX="$PWD/build/win/wineprefix"
+    mkdir -p "$WINEPREFIX"
     wineserver -p
     trap 'wineserver -k' EXIT
     wineboot -i > /dev/null 2>&1
