@@ -37,6 +37,7 @@ th08_tests = {
       'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
     },
+    'th08/playfield': {'deps': [test_deps]},
     'th08/progress': {},
     'th08/replay': {},
     # Reads the replays in $TH08_REPLAYS, and skips without it.
