@@ -48,6 +48,7 @@ th08_tests = {
     'th08/replay/retail': {},
     'th08/saves': {'env': ['TEST_DIR']},
     'th08/scene': {},
+    'th08/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th08/session': {},
     'th08/sound': {
       'sources': th08_data + ['../audio_backend_fake.c'],
