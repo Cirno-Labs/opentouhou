@@ -16,5 +16,12 @@
 // that letter's key. The entry then reads as the decrypted rest followed
 // by 4 zero bytes, so that its size stays the table's, as the original
 // reports it.
+//
+// Example:
+// READER file;
+// MUST(Vfs_Open(vfs, "th08.dat", VFS_STREAM, &file));
+// ARCHIVE *archive;
+// MUST(Archive_Open(&g_PbgzFormat, &file, &g_HeapAllocator, &archive));
+// Vfs_MountSource(vfs, "", Archive_ToSource(archive, ""), 11);
 
 extern const ARCHIVE_FORMAT g_PbgzFormat;
