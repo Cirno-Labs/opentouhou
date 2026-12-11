@@ -5,8 +5,10 @@
 #include "th08/anm.h"
 #include "th08/data.h"
 #include "th08/game_time.h"
+#include "th08/sound.h"
 
 #include "core/archive.h"
+#include "core/audio.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
@@ -339,4 +341,39 @@ TEST(every_retail_anm_loads_and_runs_its_scripts)
     GfxRecorder_Stop();
     NullHost_CloseFiles();
     M_FreeNames(names, count);
+}
+
+TEST(every_retail_sound_effect_and_track_loads)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Audio_Init(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Sound_Init(), LOG_LEVEL_ERROR));
+    Sound_Shutdown();
+    Audio_Shutdown();
+    READER music;
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "thbgm.dat", VFS_STREAM, &music),
+        LOG_LEVEL_ERROR));
+    const size_t size = Reader_Size(&music);
+    Reader_Close(&music);
+    READER reader;
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "bgm/thbgm.fmt", VFS_IN_MEMORY, &reader),
+        LOG_LEVEL_ERROR));
+    SOUND_BGM_LIST list;
+    CHECK(Result_Log(
+        Sound_LoadBgmList(&reader, &g_HeapAllocator, &list), LOG_LEVEL_ERROR));
+    Reader_Close(&reader);
+    for (int32_t i = 0; i < list.count; i++) {
+        const SOUND_BGM_TRACK *const track = &list.tracks[i];
+        CHECK_EQ_INT(track->format_tag, 1);
+        CHECK_EQ_INT(track->bits_per_sample, 16);
+        CHECK(track->loop_start < track->loop_end);
+        CHECK((size_t)track->offset + (size_t)track->loop_end <= size);
+    }
+    printf("%d tracks\n", list.count);
+    Sound_FreeBgmList(&list);
+    NullHost_CloseFiles();
 }
