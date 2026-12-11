@@ -1767,6 +1767,11 @@ int32_t EnemyPool_ClearForBonus(const int32_t max_bonus, const int32_t start)
     return total;
 }
 
+void EnemyPool_HoldSpawns(const bool hold)
+{
+    m_Enemies.hold_spawns = hold;
+}
+
 void EnemyPool_AssignBoss(const int32_t index, ENEMY *const enemy)
 {
     ASSERT(index >= 0 && index < ENEMY_BOSS_COUNT);

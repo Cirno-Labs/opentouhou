@@ -59,9 +59,12 @@ th08_tests = {
     'th08/enemy_ecl': {
       'sources': th08_data + [
         'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/gui.c',
+        'fakes/item_pool.c',
         'fakes/player.c',
+        'fakes/stage.c',
         'th08_ecl_builder.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],

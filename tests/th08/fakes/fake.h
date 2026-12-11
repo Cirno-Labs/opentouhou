@@ -112,10 +112,15 @@ typedef struct {
     int32_t stop_at;
 } FAKE_BOMB;
 
-// Counts the bonus clears of the enemies.
+// Counts the bonus clears of the enemies, and records the last spawn
+// with variables.
 typedef struct {
     int32_t clear_count;
     int32_t clear_max_bonus;
+    int32_t spawn_count;
+    int32_t spawn_sub;
+    VEC3 spawn_pos;
+    int32_t spawn_life;
 } FAKE_ENEMY;
 
 // Records the subroutines started on enemy states and the runs.

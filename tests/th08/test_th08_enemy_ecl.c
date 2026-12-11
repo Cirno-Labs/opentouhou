@@ -421,6 +421,12 @@ static void M_SetUpRun(const char *const case_name)
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
     memset(&fake_EnemyPoolState, 0, sizeof(fake_EnemyPoolState));
     memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    memset(&fake_Effect, 0, sizeof(fake_Effect));
+    memset(&fake_Enemy, 0, sizeof(fake_Enemy));
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    memset(&fake_GuiState, 0, sizeof(fake_GuiState));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Stage, 0, sizeof(fake_Stage));
 }
 
 static void M_TearDownRun(void)
@@ -1275,6 +1281,164 @@ TEST(last_spell_hits_anywhere_on_the_last_stages)
     Session_SetStage(STAGE_5);
     M_Frames(1);
     CHECK(!g_Session->fight.boss_hit_anywhere);
+    M_TearDownRun();
+}
+
+TEST(turns_take_six_scripts_and_their_anm)
+{
+    M_SetUpRun("turns");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_STAGE_TURNS_FROM, 0, 10);
+    M_INSTR(0, 1, ECL_OP_SET_TURNS, 0, 1, 2, 3, 4, 5, 6);
+    M_INSTR(0, 1, ECL_OP_START_SPRITE_SCRIPT, 0, 1, (uint32_t)-1);
+    M_INSTR(0, 1, ECL_OP_INTERRUPT_SCRIPT, 0, 7);
+    M_INSTR(0, 1, ECL_OP_INTERRUPT_SPRITE_SCRIPT, 0, 1, 8);
+    M_INSTR(0, 1, ECL_OP_SET_SPRITE_ROTATION, 0, M_F(0.5f));
+    M_INSTR(0, 1, ECL_OP_SET_MAIN_SPRITE_OFFSET, 0, 1);
+    M_INSTR(0, 1, ECL_OP_SET_DRAW_LIST, 0, ENEMY_DRAW_HIGH);
+    M_INSTR(0, 1, ECL_OP_SET_TRAIL, 0, 0x9, 12, 6, 2);
+    M_Start();
+    m_Enemy.life = 0;
+    M_Frames(1);
+    CHECK(m_Enemy.flags.use_stage_anm);
+    CHECK_EQ_INT(m_Enemy.turns.still, 10);
+    CHECK_EQ_INT(m_Enemy.turns.extra, 15);
+    CHECK_EQ_INT(m_Enemy.flags.facing, ENEMY_FACING_UNSET);
+    M_Frames(1);
+    CHECK(!m_Enemy.flags.use_stage_anm);
+    CHECK_EQ_INT(m_Enemy.turns.left, 2);
+    CHECK_EQ_INT(m_Enemy.turns.still_from_right, 5);
+    CHECK_EQ_INT(m_Enemy.vms[1].script_index, -1);
+    CHECK_EQ_INT(m_Enemy.vm.pending_interrupt, 7);
+    CHECK_EQ_INT(m_Enemy.vms[1].pending_interrupt, 8);
+    CHECK(m_Enemy.vm.rotation.z == 0.5f);
+    CHECK(m_Enemy.flags.use_main_sprite_offset);
+    CHECK_EQ_INT(m_Enemy.draw_list, ENEMY_DRAW_HIGH);
+    CHECK_EQ_INT(m_Enemy.trail.flags, 9);
+    CHECK_EQ_INT(m_Enemy.trail.count, 12);
+    CHECK_EQ_INT(m_Enemy.trail.step, 2);
+    M_TearDownRun();
+}
+
+TEST(spawns_take_the_variables_absolute_or_relative)
+{
+    M_SetUpRun("spawns");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(
+        0, 0, ECL_OP_SPAWN, 0, 0, M_F(1.0f), M_F(2.0f), M_F(0.0f), 40,
+        (uint32_t)-1, 0);
+    M_INSTR(
+        0, 1, ECL_OP_SPAWN_RELATIVE, 0, 0, M_F(1.0f), M_F(2.0f), M_F(0.0f), 50,
+        (uint32_t)-1, 0);
+    M_INSTR(
+        0, 2, ECL_OP_SPAWN, 0, 0, M_F(1.0f), M_F(2.0f), M_F(0.0f), 60,
+        (uint32_t)-1, 0);
+    M_Start();
+    m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Enemy.spawn_count, 1);
+    CHECK(fake_Enemy.spawn_pos.x == 1.0f);
+    CHECK_EQ_INT(fake_Enemy.spawn_life, 40);
+    M_Frames(1);
+    CHECK(fake_Enemy.spawn_pos.x == 11.0f);
+    CHECK(fake_Enemy.spawn_pos.y == 22.0f);
+    m_Enemy.life = 0;
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Enemy.spawn_count, 2);
+    M_TearDownRun();
+}
+
+TEST(followers_join_the_leader_with_an_aura)
+{
+    M_SetUpRun("followers");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(
+        0, 0, ECL_OP_SPAWN_FOLLOWER_RELATIVE, 0, 0, M_F(1.0f), M_F(2.0f), 30, 0,
+        0);
+    M_Start();
+    m_Enemy.move.pos = (VEC3) { 10.0f, 20.0f, 0.0f };
+    m_Enemy.move.origin = (VEC3) { 5.0f, 5.0f, 0.0f };
+    M_Frames(1);
+    ENEMY *const child = m_Enemy.followers.next;
+    CHECK(child != nullptr);
+    CHECK(fake_Enemy.spawn_pos.x == 16.0f);
+    CHECK(fake_Enemy.spawn_pos.y == 27.0f);
+    CHECK(child->followers.leader == &m_Enemy);
+    CHECK(child->followers.prev == &m_Enemy);
+    CHECK_EQ_INT(m_Enemy.followers.count, 1);
+    CHECK(child->flags.follows_youkai);
+    CHECK(!child->flags.shootable);
+    CHECK_EQ_INT(child->draw_list, ENEMY_DRAW_HIGH);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, 0x20);
+    CHECK(child->attached_effect == &fake_Effect.effects[0]);
+    CHECK_EQ_INT(child->attached_effect->vm.pending_interrupt, 1);
+    M_TearDownRun();
+}
+
+TEST(effects_and_items_spawn_at_the_enemy)
+{
+    M_SetUpRun("effects_items");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SPAWN_EFFECT, 1 << 2, 4, 2, 10000);
+    M_INSTR(
+        0, 0, ECL_OP_ADD_ORBIT, 0, 0, M_F(1.0f), M_F(0.0f), M_F(0.0f),
+        M_F(32.0f));
+    M_INSTR(0, 0, ECL_OP_SET_AURA, 0, 1);
+    M_INSTR(0, 0, ECL_OP_DROP_ITEMS, 0, 2);
+    M_INSTR(0, 0, ECL_OP_DROP_POINT_ITEMS, 0, 1);
+    M_INSTR(0, 0, ECL_OP_DROP_ITEM, 0, ITEM_BIG_POWER);
+    M_INSTR(0, 0, ECL_OP_SET_ITEM, 0, 3);
+    M_INSTR(0, 0, ECL_OP_SET_ITEM_COUNTS, 0, 4, 5);
+    M_Start();
+    M_Ints()[0] = (int32_t)0xff112233;
+    m_Enemy.move.pos = (VEC3) { 100.0f, 200.0f, 0.0f };
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Effect.spawn_count, 3);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, 4);
+    CHECK_EQ_INT(fake_Effect.spawns[0].count, 2);
+    CHECK_EQ_INT(fake_Effect.spawns[0].color, 0xff112233);
+    CHECK_EQ_INT(fake_Effect.spawns[1].type, EFFECT_ORBIT);
+    CHECK(fake_Effect.effects[1].axis.x == 1.0f);
+    CHECK(m_Enemy.orbits.radius == 32.0f);
+    CHECK_EQ_INT(m_Enemy.orbits.count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[2].type, 0x21);
+    CHECK(m_Enemy.attached_effect == &fake_Effect.effects[2]);
+    CHECK_EQ_INT(fake_Item.spawn_count, 4);
+    CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BIG_POWER);
+    CHECK_EQ_INT(fake_Item.spawns[1].type, ITEM_POWER);
+    CHECK_EQ_INT(fake_Item.spawns[2].type, ITEM_POINT);
+    CHECK(fake_Item.spawns[2].pos.x >= 36.0f);
+    CHECK(fake_Item.spawns[2].pos.x < 164.0f);
+    CHECK_EQ_INT(fake_Item.spawns[3].type, ITEM_BIG_POWER);
+    CHECK(fake_Item.spawns[3].pos.x == 100.0f);
+    CHECK_EQ_INT(m_Enemy.death.item, 3);
+    CHECK_EQ_INT(m_Enemy.death.point_items, 4);
+    CHECK_EQ_INT(m_Enemy.death.power_items, 5);
+    M_TearDownRun();
+}
+
+TEST(stage_opcodes_reach_their_modules)
+{
+    M_SetUpRun("stage_opcodes");
+    EclBuilder_BeginSub(&m_Builder);
+    M_NOARGS(0, 0, ECL_OP_CLEAR_ENEMIES);
+    M_INSTR(0, 0, ECL_OP_HOLD_TIMELINE, 0, 1);
+    M_INSTR(0, 0, ECL_OP_SET_STAGE_LABEL, 0, 3);
+    M_NOARGS(0, 0, ECL_OP_START_CLOCK);
+    M_NOARGS(0, 0, ECL_OP_ADVANCE_CLOCK);
+    M_NOARGS(0, 0, ECL_OP_HIDE_CLOCK);
+    M_INSTR(0, 0, ECL_OP_READ_UNUSED, 0, 5);
+    M_Start();
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Enemy.clear_count, 1);
+    CHECK_EQ_INT(fake_Enemy.clear_max_bonus, 8000);
+    CHECK(fake_EnemyPoolState.hold_spawns);
+    CHECK_EQ_INT(fake_Stage.state.script.label, 3);
+    CHECK_EQ_INT(fake_Gui.clock_starts, 1);
+    CHECK_EQ_INT(fake_Gui.clock_advances, 1);
+    CHECK_EQ_INT(fake_Gui.clock_hides, 1);
+    CHECK_EQ_INT(g_Session->night.clock, 1);
     M_TearDownRun();
 }
 

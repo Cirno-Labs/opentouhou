@@ -25,6 +25,7 @@ th08_lib = static_library(
   'enemy/ecl/shots.c',
   'enemy/ecl/vars.c',
   'enemy/ecl/vm.c',
+  'enemy/ecl/world.c',
   'enemy/pool.c',
   'game.c',
   'game_time.c',

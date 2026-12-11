@@ -31,6 +31,10 @@ ENEMY *EnemyPool_SpawnWithVars(
     const int32_t sub, const VEC3 pos, const int32_t life, const int32_t item,
     const int32_t score, const ECL_VARS *const vars)
 {
+    fake_Enemy.spawn_count++;
+    fake_Enemy.spawn_sub = sub;
+    fake_Enemy.spawn_pos = pos;
+    fake_Enemy.spawn_life = life;
     return &m_Spare;
 }
 
@@ -63,6 +67,11 @@ int32_t EnemyPool_ClearForBonus(const int32_t max_bonus, const int32_t start)
     fake_Enemy.clear_count++;
     fake_Enemy.clear_max_bonus = max_bonus;
     return start;
+}
+
+void EnemyPool_HoldSpawns(const bool hold)
+{
+    fake_EnemyPoolState.hold_spawns = hold;
 }
 
 void EnemyPool_AssignBoss(const int32_t index, ENEMY *const enemy)
