@@ -5,6 +5,7 @@
 // its answers from here; a test clears the structs of the fakes it links
 // before use.
 
+#include "th08/bomb.h"
 #include "th08/bullet_pool.h"
 #include "th08/effect_pool.h"
 #include "th08/gui.h"
@@ -94,6 +95,19 @@ typedef struct {
     EFFECT_TYPE reserved_types[EFFECT_RESERVED_COUNT];
 } FAKE_EFFECT;
 
+typedef struct {
+    BOMB state; // what g_Bomb shows
+    BOMB_RESULT result; // what Bomb_Start and Bomb_Update return
+    int32_t reset_count;
+    int32_t start_count;
+    int32_t update_count;
+    int32_t draw_count;
+    // Stops the bomb in the Bomb_Update call that makes update_count reach
+    // it, when above 0.
+    int32_t stop_at;
+} FAKE_BOMB;
+
+extern FAKE_BOMB fake_Bomb;
 extern FAKE_BULLET fake_Bullet;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_GUI fake_Gui;

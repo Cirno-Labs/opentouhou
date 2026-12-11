@@ -114,7 +114,9 @@ typedef struct PLAYER {
         int32_t bomb_window;
         int32_t respawn_clear_frames; // of clearing every bullet, from 60
         int32_t bomb_cooldown;
-        bool bomb_started; // set as a bomb starts, until the next frame
+        // Set as a bomb starts, through the bomb, until a frame after it in
+        // which no bomb starts.
+        bool bomb_started;
         // Set while the bomb window of a death runs: a bomb then starts as
         // the other character's Last Word.
         bool last_word_ready;
@@ -159,11 +161,13 @@ typedef struct PLAYER {
     bool target_found;
 
     // Hold the effects that follow the player: while focused, while the
-    // gauge is in a far zone, and the ring of a death's bomb window.
+    // gauge is in a far zone, the ring of a death's bomb window, and the
+    // aura of a bomb's invulnerable frames.
     struct {
         EFFECT *focus;
         EFFECT *gauge_full;
         EFFECT *last_word;
+        EFFECT *bomb_aura;
     } effects;
 
     // The damage to an enemy that releases a time orb at the far human

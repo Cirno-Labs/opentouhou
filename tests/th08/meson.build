@@ -101,6 +101,7 @@ th08_tests = {
     },
     'th08/player': {
       'sources': th08_data + [
+        'fakes/bomb.c',
         'fakes/bullet_pool.c',
         'fakes/effect_pool.c',
         'fakes/gui.c',
@@ -111,6 +112,7 @@ th08_tests = {
     'th08/player_shot_type': {'sources': th08_data, 'env': ['TEST_DIR']},
     'th08/player_shots': {
       'sources': th08_data + [
+        'fakes/bomb.c',
         'fakes/bullet_pool.c',
         'fakes/effect_pool.c',
         'fakes/gui.c',

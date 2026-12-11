@@ -2,6 +2,7 @@
 
 #include "th08/anm.h"
 #include "th08/ascii.h"
+#include "th08/bomb.h"
 #include "th08/buttons.h"
 #include "th08/effect_pool.h"
 #include "th08/game_time.h"
@@ -49,10 +50,15 @@
 #define M_BOSS_MARKERS 3
 #define M_NO_ITEM 6 // the item of a hit test that touches no hit area
 #define M_LAST_SPARE_AREA (PLAYER_AREA_COUNT - 1)
+#define M_BOMB_WINDOW_GAIN 6 // of each bomb, up to the shot type's window
+#define M_AURA_SCALE 0.0625f
+#define M_AURA_COLOR 0xff4040u
+#define M_SLOT_BOMB_AURA 0
 #define M_SLOT_FOCUS 2
 #define M_SLOT_SHOCKWAVE 3
 #define M_SLOT_GAUGE_FULL 8
 #define M_SLOT_LAST_WORD 0xb
+#define M_EFFECT_BOMB_AURA ((EFFECT_TYPE)23)
 #define M_EFFECT_DEATH ((EFFECT_TYPE)(EFFECT_PARTICLE + 2))
 #define M_EFFECT_GRAZE ((EFFECT_TYPE)(EFFECT_PARTICLE + 4))
 #define M_EFFECT_UNFOCUS ((EFFECT_TYPE)28)
@@ -595,7 +601,7 @@ static void M_HandleInput(void)
     PLAYER *const player = &m_Player;
     const BUTTONS_SAMPLE held = Buttons_DecodeWord(g_Buttons->play_word);
     player->move.direction = M_Direction(&held);
-    M_UpdateFocus(held.focus);
+    M_UpdateFocus(g_Bomb->running ? g_Bomb->youkai : held.focus);
     M_Move(M_Step(player->move.direction, player->move.focused != 0));
     Player_UpdateOptions(player);
     if (held.shoot && !Gui_IsMsgRunning()) {
@@ -774,8 +780,12 @@ static void M_UpdateInvulnerable(void)
         return;
     }
     player->state.last_word_ready = false;
+    if (player->effects.bomb_aura != nullptr) {
+        player->effects.bomb_aura->pos = player->pos;
+    }
     Timer_SubAt(&player->state.timer, 1, GameTime_GetSpeed());
     if (player->state.timer.current <= 0) {
+        M_EndEffect(&player->effects.bomb_aura);
         player->state.value = PLAYER_ALIVE;
         Timer_Set(&player->state.timer, 0);
         player->vm.color = COLOR_WHITE;
@@ -784,6 +794,112 @@ static void M_UpdateInvulnerable(void)
     } else {
         player->vm.color = COLOR_WHITE;
     }
+}
+
+// Replaces the bomb aura with a spell circle that shrinks over the
+// invulnerable frames, turning the other way. The old aura stops but keeps
+// its slot.
+static void M_StartBombAura(void)
+{
+    PLAYER *const player = &m_Player;
+    if (player->effects.bomb_aura != nullptr) {
+        player->effects.bomb_aura->active = false;
+    }
+    EFFECT *const effect = EffectPool_SpawnReserved(
+        M_EFFECT_BOMB_AURA, player->pos, M_SLOT_BOMB_AURA, COLOR_WHITE);
+    ANM_VM *const vm = &effect->vm;
+    Timer_Set(&vm->interp_time[ANM_INTERP_SCALE], 0);
+    vm->interp_length[ANM_INTERP_SCALE] = player->state.timer.current;
+    vm->interp_ease[ANM_INTERP_SCALE] = ANM_EASE_LINEAR;
+    vm->scale_from = (VEC2) { vm->scale_x, vm->scale_y };
+    vm->scale_to = (VEC2) { M_AURA_SCALE, M_AURA_SCALE };
+    vm->int_vars[0] = player->state.timer.current;
+    vm->rotation_speed.z *= -1.0f;
+    vm->color = (vm->color & 0xff000000u) | M_AURA_COLOR;
+    player->effects.bomb_aura = effect;
+}
+
+// Applies what the bomb asks of the player in the current frame.
+static void M_ApplyBomb(const BOMB_RESULT result)
+{
+    PLAYER *const player = &m_Player;
+    player->move.speed_scale_y = result.speed_scale;
+    player->move.speed_scale_x = result.speed_scale;
+}
+
+// Takes the bombs of a bomb: one, or up to two for a Last Word.
+static void M_TakeBombs(const bool last_word)
+{
+    if (!last_word) {
+        Session_AddBombs(-1);
+    } else if (M_Bombs() < 2) {
+        Session_SetBombs(0.0f);
+    } else {
+        Session_AddBombs(-2);
+    }
+    Session_AddBombsUsed(1);
+}
+
+// Starts a bomb: the Last Word of the character behind while the bomb
+// window of a death runs, which ends the window's ring and freeze, else the
+// bomb of the character in front.
+static void M_StartBomb(void)
+{
+    PLAYER *const player = &m_Player;
+    player->vm.use_color2 = false;
+    M_EndEffect(&player->effects.last_word);
+    Session_SetDeathbombFreeze(false);
+    Anm_ResetColorModulation();
+    const bool last_word = player->state.last_word_ready;
+    const bool youkai = (player->move.focused == 1) != last_word;
+    M_TakeBombs(last_word);
+    player->state.last_word_ready = false;
+    player->state.bomb_started = true;
+    Session_SetBomb(true);
+    const BOMB_RESULT result =
+        Bomb_Start(youkai, last_word, player->pos, player->homing_target);
+    Timer_Set(&player->state.timer, result.invulnerable_frames);
+    player->state.value = PLAYER_INVULNERABLE;
+    M_StartBombAura();
+    M_ApplyBomb(result);
+    Session_SubRank(200);
+    player->state.bomb_window += M_BOMB_WINDOW_GAIN;
+    if (player->state.bomb_window > player->shot_type.bomb_window) {
+        player->state.bomb_window = player->shot_type.bomb_window;
+    }
+}
+
+// Runs the bomb, or starts one on the bomb button with a bomb left, the
+// bomb window open and the cooldown over, outside a dialogue. Spell card
+// practice allows no bomb, and buzzes as the button goes down.
+static void M_UpdateBomb(void)
+{
+    PLAYER *const player = &m_Player;
+    if (player->state.bomb_cooldown != 0) {
+        player->state.bomb_cooldown--;
+    }
+    if (g_Bomb->running) {
+        M_ApplyBomb(Bomb_Update(player->pos, player->homing_target));
+        if (!g_Bomb->running) {
+            Session_SetBomb(false);
+        }
+        return;
+    }
+    const BUTTONS_SAMPLE held = Buttons_DecodeWord(g_Buttons->play_word);
+    if (!held.bomb || Gui_IsMsgRunning() || player->state.bomb_window == 0
+        || M_Bombs() <= 0 || player->state.bomb_cooldown != 0) {
+        player->state.bomb_started = false;
+        return;
+    }
+    if (g_Session->run.in_spell_card_practice) {
+        const BUTTONS_SAMPLE before =
+            Buttons_DecodeWord(g_Buttons->previous_play_word);
+        if (!before.bomb) {
+            Sound_PlayEffect(SOUND_EFFECT_INVALID);
+        }
+        return;
+    }
+    M_StartBomb();
 }
 
 // Clears the targets for the enemy update, and hides the summary while the
@@ -812,10 +928,7 @@ PLAYER_RESULT Player_UpdateState(void)
     PLAYER_RESULT result = {};
     M_UpdateAreas(player->bomb_hitboxes);
     M_UpdateAreas(player->hit_areas);
-    if (player->state.bomb_cooldown != 0) {
-        player->state.bomb_cooldown--;
-    }
-    player->state.bomb_started = false;
+    M_UpdateBomb();
     if (player->state.value == PLAYER_DYING) {
         if (M_UpdateDying(&result)) {
             M_UpdateRespawning();
@@ -847,6 +960,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
     PLAYER *const player = &m_Player;
     const ANM_DRAW draw = Playfield_GetDraw();
     Player_DrawShots(player, PLAYER_BULLET_FLYING, &draw);
+    if (g_Bomb->running) {
+        Bomb_Draw(player->pos, &draw);
+    }
     if (!g_Session->run.out_of_lives) {
         player->vm.pos = (VEC3) {
             g_Playfield->area.x + player->pos.x,
@@ -937,6 +1053,7 @@ static void M_Deleted(void *const arg)
 void Player_Reset(void)
 {
     memset(&m_Player, 0, sizeof(m_Player));
+    Bomb_Reset();
 }
 
 RESULT Player_Register(CHAIN_STATUS (*const calc)(void *arg))

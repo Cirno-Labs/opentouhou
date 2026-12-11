@@ -1,0 +1,133 @@
+#pragma once
+
+#include "th08/anm.h"
+#include "th08/effect_pool.h"
+#include "th08/player.h"
+
+#include "core/math/vec.h"
+#include "stg/timer.h"
+
+#include <stdint.h>
+
+// Runs the bomb and the Last Word of each character, which move their
+// parts and start bomb hitboxes and hit areas on the player. Each
+// character's pair sits in bomb/, one strategy per character.
+
+#define BOMB_PART_COUNT 0x80
+#define BOMB_SPRITE_COUNT 8 // per part
+#define BOMB_TRAIL_COUNT 0x20
+// The x of the homing target when there is none, or less.
+#define BOMB_NO_TARGET -100.0f
+// The states of a part.
+#define BOMB_PART_FREE 0
+#define BOMB_PART_FLYING 1
+#define BOMB_PART_BURST 2
+
+// Holds one of the parts that a bomb moves.
+typedef struct {
+    int32_t state;
+    int32_t burst_timer;
+    union {
+        float homing_speed;
+        float laser_angle;
+        float speed_step; // added to speed every frame
+    };
+    float speed;
+    float angle;
+    VEC3 pos;
+    VEC3 trail[BOMB_TRAIL_COUNT]; // newest first
+    VEC3 velocity;
+    VEC3 acceleration;
+    ANM_VM vms[BOMB_SPRITE_COUNT];
+    EFFECT *effect;
+    TIMER timer;
+    // The bomb hitbox and the hit area on the player that follow the part.
+    PLAYER_AREA *hitbox;
+    PLAYER_AREA *hit_area;
+} BOMB_PART;
+
+// Holds what the bomb asks of the player in the current frame.
+typedef struct {
+    // Sets the invulnerable timer of the player as the bomb starts. The
+    // timer runs on after the bomb stops.
+    int32_t invulnerable_frames;
+    // Scales the movement; returns to 1 in the frame that the bomb stops.
+    float speed_scale;
+} BOMB_RESULT;
+
+typedef struct {
+    bool running;
+    // Set for the bombs of the youkai of a team, which keep focus held
+    // through the bomb.
+    bool youkai;
+    bool last_word;
+    int32_t duration;
+    int32_t spawn_count; // of the parts or effects that some bombs number
+    TIMER timer;
+    BOMB_PART parts[BOMB_PART_COUNT];
+    VEC3 start_pos;
+    // The player position and homing target that the running Bomb_Start,
+    // Bomb_Update or Bomb_Draw got.
+    VEC3 player_pos;
+    VEC3 target;
+    // What the running bomb asks of the player, from its start.
+    int32_t invulnerable_frames;
+    float speed_scale;
+} BOMB;
+
+// Holds the hooks that run one bomb for a frame and draw it.
+typedef struct {
+    void (*update)(BOMB *bomb);
+    void (*draw)(BOMB *bomb, const ANM_DRAW *draw);
+} BOMB_HOOKS;
+
+// Holds a character's bomb and its Last Word.
+typedef struct {
+    BOMB_HOOKS bomb;
+    BOMB_HOOKS last_word;
+} BOMB_STRATEGY;
+
+extern const BOMB *const g_Bomb;
+
+// Stops the bomb and clears all its state.
+void Bomb_Reset(void);
+
+// Starts the bomb of the youkai of the team of g_Session->run.character
+// with youkai, else of the human, or that character's Last Word with
+// last_word, and runs its first frame, as Bomb_Update does. A character
+// alone has the same bombs on both sides.
+BOMB_RESULT Bomb_Start(
+    bool youkai, bool last_word, VEC3 player_pos, VEC3 target);
+
+// Runs the bomb for a frame, with the player at player_pos and the homing
+// target at target, whose x is -100 or less when there is none. Stops the
+// bomb instead once its duration is over. Either way, moves the gauge
+// 26000 over the duration towards the side of the bomb. Returns what the
+// bomb asks of the player in this frame.
+BOMB_RESULT Bomb_Update(VEC3 player_pos, VEC3 target);
+
+// Places the sprites of the running bomb in the play area, with the player
+// at player_pos, and draws them with draw. The original draws the bomb in
+// the player's drawing pass, so draw comes from the caller.
+void Bomb_Draw(VEC3 player_pos, const ANM_DRAW *draw);
+
+// Sets the duration of the bomb and the invulnerable frames of the player,
+// for a strategy's first frame. Frees every part, collects every item and
+// keeps the player position as start_pos.
+void Bomb_SetUp(BOMB *bomb, int32_t duration, int32_t invulnerable_frames);
+
+// Returns whether the bomb's timer ticked to frame this frame.
+bool Bomb_HasTickedTo(const BOMB *bomb, int32_t frame);
+
+// Returns whether the bomb runs its first frame.
+bool Bomb_IsStarting(const BOMB *bomb);
+
+// Tints the stage from gray to tint over the first 60 frames of the bomb,
+// and back over the last 60, keeping the tint through the next frame.
+void Bomb_Tint(const BOMB *bomb, uint32_t tint);
+
+// Moves vm to pos in the play area, plus its pos_offset, at depth 0.
+void Bomb_Place(ANM_VM *vm, VEC3 pos);
+
+// Turns vm to angle.
+void Bomb_Turn(ANM_VM *vm, float angle);
