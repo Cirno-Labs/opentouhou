@@ -227,6 +227,14 @@ TEST(restore_puts_back_the_spell_cards_of_the_game_start)
     M_TearDown();
 }
 
+// Attempts the cards that open Last Word 0xd4: 208, 209 and 210.
+static void M_AttemptLastWords(void)
+{
+    for (int32_t card = 208; card <= 210; card++) {
+        Progress_AddSpellCardAttempt(card, "X", "");
+    }
+}
+
 TEST(load_title_progress_reads_the_last_words)
 {
     M_SetUp(0, nullptr);
@@ -243,13 +251,14 @@ TEST(a_save_keeps_the_progress_and_reloads_on_the_title)
     Progress_LoadGameProgress();
     Progress_AddSpellCardAttempt(30, "X", "");
     Progress_MarkCleared(SHOT_TYPE_MAGIC_TEAM, 1, STAGE_6B, false);
-    Progress_OpenLastWord(0xdd);
+    M_AttemptLastWords();
+    Progress_UnlockLastWords();
     Progress_Save();
     Progress_Reset();
     Progress_LoadTitleProgress();
     CHECK_EQ_INT(g_Progress->spell_cards[30].attempts[2], 1);
     CHECK(Progress_HasExtraOpen(SHOT_TYPE_MAGIC_TEAM));
-    CHECK(Progress_IsLastWordOpen(0xdd));
+    CHECK(Progress_IsLastWordOpen(0xd4));
     CHECK(Progress_IsSpellCardSeen(30));
     M_TearDown();
 }
@@ -380,12 +389,13 @@ TEST(spell_cards_are_seen_by_attempts_and_last_words_by_opening)
     Session_SetSpellCardPractice(10);
     Progress_AddSpellCardAttempt(10, "X", "");
     CHECK(Progress_IsSpellCardSeen(10));
-    Progress_AddSpellCardAttempt(0xd0, "X", "");
-    CHECK(!Progress_IsSpellCardSeen(0xd0));
-    Progress_OpenLastWord(0xd0);
-    CHECK(Progress_IsSpellCardSeen(0xd0));
-    CHECK(Progress_IsLastWordOpen(0xd0));
-    CHECK_EQ_INT(g_Progress->last_words.open[3], 0xd0);
+    Progress_AddSpellCardAttempt(0xd4, "X", "");
+    CHECK(!Progress_IsSpellCardSeen(0xd4));
+    M_AttemptLastWords();
+    Progress_UnlockLastWords();
+    CHECK(Progress_IsSpellCardSeen(0xd4));
+    CHECK(Progress_IsLastWordOpen(0xd4));
+    CHECK_EQ_INT(g_Progress->last_words.open[7], 0xd4);
     M_TearDown();
 }
 
@@ -491,4 +501,78 @@ TEST(run_time_adds_nothing_after_the_clock_goes_back)
     Progress_AddRunTime();
     CHECK_EQ_INT(stats->run_hours, 1);
     CHECK_EQ_INT(stats->run_minutes, 1);
+}
+
+// Captures count cards from first on in spell card practice.
+static void M_CaptureInPractice(const int32_t first, const int32_t count)
+{
+    Session_SetSpellCardPractice((int16_t)first);
+    for (int32_t card = first; card < first + count; card++) {
+        Progress_AddSpellCardAttempt(card, "X", "");
+        Progress_AddSpellCardCapture(card, 1, "", "");
+    }
+    Session_SetSpellCardPractice(-1);
+}
+
+TEST(last_words_open_by_final_b_clears_and_practice_captures)
+{
+    M_SetUp(0, nullptr);
+    Progress_LoadGameProgress();
+    Progress_MarkCleared(SHOT_TYPE_BARRIER_TEAM, 0, STAGE_6B, false);
+    Progress_MarkCleared(SHOT_TYPE_MARISA, 3, STAGE_6B, true);
+    Progress_UnlockLastWords();
+    CHECK(!Progress_IsLastWordOpen(0xcd));
+    Progress_MarkCleared(SHOT_TYPE_REIMU, DIFFICULTY_HARD, STAGE_6B, false);
+    Progress_UnlockLastWords();
+    CHECK(Progress_IsLastWordOpen(0xcd));
+    CHECK(Progress_IsLastWordOpen(0xd7));
+    CHECK(!Progress_IsLastWordOpen(0xce));
+    M_CaptureInPractice(0, 49);
+    Progress_UnlockLastWords();
+    CHECK(!Progress_IsLastWordOpen(0xcf));
+    M_CaptureInPractice(49, 1);
+    Progress_UnlockLastWords();
+    CHECK(Progress_IsLastWordOpen(0xcf));
+    CHECK(!Progress_IsLastWordOpen(0xd2));
+    M_CaptureInPractice(171, 9);
+    Progress_UnlockLastWords();
+    CHECK(Progress_IsLastWordOpen(0xd2));
+    M_TearDown();
+}
+
+TEST(last_words_open_by_the_cards_met_and_the_lunatic_clear)
+{
+    M_SetUp(0, nullptr);
+    Progress_LoadGameProgress();
+    for (int32_t card = 205; card < 220; card++) {
+        Progress_AddSpellCardAttempt(card, "X", "");
+    }
+    Progress_UnlockLastWords();
+    CHECK(Progress_IsLastWordOpen(0xd4));
+    CHECK(Progress_IsLastWordOpen(0xd5));
+    CHECK(!Progress_IsLastWordOpen(0xdd));
+    Progress_AddSpellCardAttempt(220, "X", "");
+    Progress_AddSpellCardAttempt(137, "X", "");
+    Progress_AddSpellCardCapture(137, 1, "", "");
+    CHECK(!Progress_IsLastWordOpen(0xdc));
+    Progress_MarkCleared(SHOT_TYPE_GHOST_TEAM, 3, STAGE_6A, true);
+    Progress_UnlockLastWords();
+    CHECK(Progress_IsLastWordOpen(0xdd));
+    CHECK(Progress_IsLastWordOpen(0xd1));
+    CHECK(Progress_IsLastWordOpen(0xdc));
+    CHECK(!Progress_IsLastWordOpen(0xd3));
+    M_TearDown();
+}
+
+TEST(spell_cards_have_the_difficulty_of_their_list)
+{
+    CHECK_EQ_INT(Progress_GetSpellCardDifficulty(2), DIFFICULTY_EASY);
+    CHECK_EQ_INT(Progress_GetSpellCardDifficulty(10), DIFFICULTY_NORMAL);
+    CHECK_EQ_INT(Progress_GetSpellCardDifficulty(0), DIFFICULTY_HARD);
+    CHECK_EQ_INT(Progress_GetSpellCardDifficulty(190), DIFFICULTY_LUNATIC);
+    CHECK_EQ_INT(Progress_GetSpellCardDifficulty(204), DIFFICULTY_EXTRA);
+    CHECK_EQ_INT(
+        Progress_GetSpellCardDifficulty(205), PROGRESS_LAST_WORD_DIFFICULTY);
+    CHECK(Progress_IsLastSpell(204));
+    CHECK(!Progress_IsLastSpell(205));
 }

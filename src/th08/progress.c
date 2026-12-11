@@ -6,6 +6,7 @@
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/base/utils.h"
 #include "core/host.h"
 
 #include <string.h>
@@ -24,6 +25,10 @@
 #define M_TEAM_COUNT 4
 #define M_ENDING_BGM 0x12
 #define M_STAFF_BGM 0x13
+// The lists of spell cards by difficulty, Easy to Extra. A card in none of
+// them is a Last Word.
+#define M_CARD_LIST_COUNT 5
+#define M_LAST_SPELL_COUNT 43
 
 static PROGRESS m_Progress;
 const PROGRESS *const g_Progress = &m_Progress;
@@ -32,6 +37,55 @@ const PROGRESS *const g_Progress = &m_Progress;
 static SPELL_CARD_HISTORY m_SavedSpellCards[SPELL_CARD_COUNT];
 // Holds the high score lists that Progress_Save writes.
 static HIGH_SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
+
+static const int16_t m_EasyCards[] = {
+    2,   6,   13,  17,  21,  25,  32,  39,  43,  47,  54,  58,  62,  66,
+    70,  77,  81,  85,  89,  93,  100, 104, 108, 112, 119, 123, 127, 131,
+    135, 139, 143, 147, 151, 155, 159, 163, 167, 171, 175, 179, 183, 187,
+};
+
+static const int16_t m_NormalCards[] = {
+    3,   7,   10,  14,  18,  22,  26,  29,  33,  36,  40,  44,  48,
+    51,  55,  59,  63,  67,  71,  74,  78,  82,  86,  90,  94,  97,
+    101, 105, 109, 113, 116, 120, 124, 128, 132, 136, 140, 144, 148,
+    152, 156, 160, 164, 168, 172, 176, 180, 184, 188,
+};
+
+static const int16_t m_HardCards[] = {
+    0,   4,   8,   11,  15,  19,  23,  27,  30,  34,  37,  41,  45,
+    49,  52,  56,  60,  64,  68,  72,  75,  79,  83,  87,  91,  95,
+    98,  102, 106, 110, 114, 117, 121, 125, 129, 133, 137, 141, 145,
+    149, 153, 157, 161, 165, 169, 173, 177, 181, 185, 189,
+};
+
+static const int16_t m_LunaticCards[] = {
+    1,   5,   9,   12,  16,  20,  24,  28,  31,  35,  38,  42,  46,
+    50,  53,  57,  61,  65,  69,  73,  76,  80,  84,  88,  92,  96,
+    99,  103, 107, 111, 115, 118, 122, 126, 130, 134, 138, 142, 146,
+    150, 154, 158, 162, 166, 170, 174, 178, 182, 186, 190,
+};
+
+static const int16_t m_ExtraCards[] = {
+    191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204,
+};
+
+static const struct {
+    const int16_t *cards;
+    int32_t count;
+} m_CardLists[M_CARD_LIST_COUNT] = {
+    { m_EasyCards, ARRAY_SIZE(m_EasyCards) },
+    { m_NormalCards, ARRAY_SIZE(m_NormalCards) },
+    { m_HardCards, ARRAY_SIZE(m_HardCards) },
+    { m_LunaticCards, ARRAY_SIZE(m_LunaticCards) },
+    { m_ExtraCards, ARRAY_SIZE(m_ExtraCards) },
+};
+
+// The Last Spells: the 43 cards the original lists as such.
+static const int16_t m_LastSpells[M_LAST_SPELL_COUNT] = {
+    10,  11,  12,  29,  30,  31,  51,  52,  53,  74,  75,  76,  97,  98,  99,
+    116, 117, 118, 143, 144, 145, 146, 171, 172, 173, 174, 175, 176, 177, 178,
+    179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 204,
+};
 
 // Hold the wall clock milliseconds that the play and run times measure
 // from. Zero is stopped: it measures from the wall clock's start. The play
@@ -151,6 +205,29 @@ static void M_AddElapsed(
         *hours += *minutes / 60;
         *minutes %= 60;
     }
+}
+
+// Returns whether every card from first to last was attempted.
+static bool M_WereAttempted(const int32_t first, const int32_t last)
+{
+    for (int32_t card = first; card <= last; card++) {
+        if (!Progress_WasAttempted(card)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool M_WasCaptured(const int32_t card, const int32_t shot)
+{
+    const SPELL_CARD_HISTORY *const history = M_Card(card);
+    return history->captures[shot] != 0
+        || history->practice_captures[shot] != 0;
+}
+
+static bool M_WasPracticeCaptured(const int32_t card)
+{
+    return M_Card(card)->practice_captures[SCORE_ALL_SHOTS] != 0;
 }
 
 // Returns whether clears has a bit of mark on Easy, Normal, Hard or
@@ -565,6 +642,11 @@ bool Progress_IsSpellCardSeen(const int32_t card)
     if (card >= SPELL_CARD_FIRST_LAST_WORD) {
         return Progress_IsLastWordOpen(card);
     }
+    return Progress_WasAttempted(card);
+}
+
+bool Progress_WasAttempted(const int32_t card)
+{
     const SPELL_CARD_HISTORY *const history = M_Card(card);
     return history->attempts[SCORE_ALL_SHOTS] != 0
         || history->practice_attempts[SCORE_ALL_SHOTS] != 0;
@@ -577,9 +659,88 @@ bool Progress_IsLastWordOpen(const int32_t card)
     return m_Progress.last_words.open[slot] == card;
 }
 
-void Progress_OpenLastWord(const int32_t card)
+int32_t Progress_GetSpellCardDifficulty(const int32_t card)
 {
-    ASSERT(card >= SPELL_CARD_FIRST_LAST_WORD && card < SPELL_CARD_COUNT);
-    const int32_t slot = card - SPELL_CARD_FIRST_LAST_WORD;
-    m_Progress.last_words.open[slot] = (uint8_t)card;
+    for (int32_t list = 0; list < M_CARD_LIST_COUNT; list++) {
+        for (int32_t i = 0; i < m_CardLists[list].count; i++) {
+            if (m_CardLists[list].cards[i] == card) {
+                return list;
+            }
+        }
+    }
+    return PROGRESS_LAST_WORD_DIFFICULTY;
+}
+
+bool Progress_IsLastSpell(const int32_t card)
+{
+    for (int32_t i = 0; i < M_LAST_SPELL_COUNT; i++) {
+        if (m_LastSpells[i] == card) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void Progress_UnlockLastWords(void)
+{
+    int32_t practice_captures = 0;
+    for (int32_t card = 0; card < SPELL_CARD_COUNT; card++) {
+        if (M_WasPracticeCaptured(card)) {
+            practice_captures++;
+        }
+    }
+    int32_t last_spell_captures = 0;
+    for (int32_t i = 0; i < M_LAST_SPELL_COUNT; i++) {
+        if (M_WasPracticeCaptured(m_LastSpells[i])) {
+            last_spell_captures++;
+        }
+    }
+    int32_t final_b_clears = 0;
+    int32_t extra_clears = 0;
+    for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
+        const uint16_t *const cleared = m_Progress.clears[shot].no_continues;
+        if (M_HasMainClear(cleared, CLEAR_FINAL_B)) {
+            final_b_clears++;
+        }
+        if ((cleared[DIFFICULTY_EXTRA] & 1 << STAGE_EXTRA) != 0) {
+            extra_clears++;
+        }
+    }
+    bool marisa_normal = true;
+    for (int32_t i = 0; i < m_CardLists[DIFFICULTY_NORMAL].count; i++) {
+        if (!M_WasCaptured(m_NormalCards[i], SHOT_TYPE_MARISA)) {
+            marisa_normal = false;
+        }
+    }
+    const uint16_t *const reimu =
+        m_Progress.clears[SHOT_TYPE_REIMU].no_continues;
+    const uint16_t lunatic =
+        m_Progress.clears[SCORE_ALL_SHOTS].with_continues[DIFFICULTY_LUNATIC];
+    const bool opens[LAST_WORD_SLOT_COUNT] = {
+        final_b_clears >= 2,
+        final_b_clears >= 3,
+        practice_captures >= 50,
+        final_b_clears >= 4,
+        M_WasCaptured(137, SCORE_ALL_SHOTS),
+        last_spell_captures >= 15,
+        M_WasCaptured(195, SCORE_ALL_SHOTS) && Progress_WasAttempted(204)
+            && M_WasCaptured(145, SCORE_ALL_SHOTS),
+        M_WereAttempted(208, 210),
+        M_WereAttempted(205, 207) && Progress_WasAttempted(211),
+        marisa_normal,
+        ((reimu[DIFFICULTY_HARD] | reimu[DIFFICULTY_LUNATIC]) & CLEAR_FINAL_B)
+            != 0,
+        practice_captures >= 120,
+        final_b_clears >= 6,
+        extra_clears >= 3,
+        last_spell_captures >= 30,
+        (lunatic & (CLEAR_FINAL_A | CLEAR_FINAL_B)) != 0,
+        M_WereAttempted(205, 220),
+    };
+    for (int32_t slot = 0; slot < LAST_WORD_SLOT_COUNT; slot++) {
+        if (opens[slot]) {
+            m_Progress.last_words.open[slot] =
+                (uint8_t)(SPELL_CARD_FIRST_LAST_WORD + slot);
+        }
+    }
 }

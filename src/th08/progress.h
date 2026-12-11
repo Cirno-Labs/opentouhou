@@ -11,6 +11,9 @@
 // it holds. The original keeps all of it in its GameManager. A shot is a
 // SHOT_TYPE_ID, as run.character holds it.
 
+// Names the difficulty of the Last Words, after the difficulties.
+#define PROGRESS_LAST_WORD_DIFFICULTY 5
+
 // Holds the progress of score.dat.
 typedef struct {
     CLEARS clears[SCORE_SHOT_SLOT_COUNT]; // by shot, then every shot
@@ -177,9 +180,23 @@ bool Progress_AllShotsHaveExtraOpen(void);
 // game or in spell card practice, or for a Last Word, opened.
 bool Progress_IsSpellCardSeen(int32_t card);
 
+// Returns whether any shot attempted spell card card, in a game or in spell
+// card practice.
+bool Progress_WasAttempted(int32_t card);
+
 // Returns whether Last Word card, from SPELL_CARD_FIRST_LAST_WORD on, is
 // open.
 bool Progress_IsLastWordOpen(int32_t card);
 
-// Opens Last Word card, from SPELL_CARD_FIRST_LAST_WORD on.
-void Progress_OpenLastWord(int32_t card);
+// Returns the difficulty of spell card card, from DIFFICULTY_EASY to
+// DIFFICULTY_EXTRA, or PROGRESS_LAST_WORD_DIFFICULTY for a Last Word.
+int32_t Progress_GetSpellCardDifficulty(int32_t card);
+
+// Returns whether card is one of the 43 Last Spells the original lists,
+// which the spell card practice marks "Last".
+bool Progress_IsLastSpell(int32_t card);
+
+// Opens each Last Word whose condition the progress meets: Final B
+// clears without continues by enough shots, enough captures in spell
+// card practice, or given cards captured or attempted. Never closes one.
+void Progress_UnlockLastWords(void);
