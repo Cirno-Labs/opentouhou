@@ -1,10 +1,11 @@
 // Implements th08/player/character.h: shows fake_PlayerState as g_Player;
-// there is no player to move, hit or graze.
+// there is no player to move, and the hit tests answer from fake_Player.
 #include "th08/player.h"
 
 #include "tests/th08/fakes/fake.h"
 
 PLAYER fake_PlayerState;
+FAKE_PLAYER fake_Player;
 const PLAYER *const g_Player = &fake_PlayerState;
 
 void Player_Reset(void)
@@ -36,7 +37,8 @@ float Player_GetAngleFrom(const VEC3 pos)
 
 PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
 {
-    return PLAYER_CONTACT_NONE;
+    fake_Player.hit_count++;
+    return fake_Player.hit;
 }
 
 PLAYER_CONTACT Player_CheckHitIgnoringAreas(const VEC3 pos, const VEC3 size)
@@ -46,7 +48,8 @@ PLAYER_CONTACT Player_CheckHitIgnoringAreas(const VEC3 pos, const VEC3 size)
 
 PLAYER_CONTACT Player_CheckGraze(const VEC3 pos, const VEC3 size)
 {
-    return PLAYER_CONTACT_NONE;
+    fake_Player.graze_count++;
+    return fake_Player.graze;
 }
 
 void Player_CheckLaserHit(
@@ -57,7 +60,7 @@ void Player_CheckLaserHit(
 
 bool Player_TouchesCollectBox(const VEC3 pos, const VEC3 size)
 {
-    return false;
+    return fake_Player.collects;
 }
 
 PLAYER_AREA *Player_AddHitArea(

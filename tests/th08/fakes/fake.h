@@ -69,6 +69,17 @@ extern FAKE_EFFECT fake_Effect;
 extern FAKE_GUI fake_Gui;
 // What g_Gui shows.
 extern GUI fake_GuiState;
+// Holds what the tests of the player answer.
+typedef struct {
+    PLAYER_CONTACT graze; // Player_CheckGraze
+    PLAYER_CONTACT hit; // Player_CheckHit
+    PLAYER_CONTACT area; // Player_CheckHitAreas
+    bool collects; // Player_TouchesCollectBox
+    int32_t graze_count;
+    int32_t hit_count;
+} FAKE_PLAYER;
+
 // What g_Player shows, and what Player_IsYoukai answers.
 extern PLAYER fake_PlayerState;
+extern FAKE_PLAYER fake_Player;
 extern FAKE_STAGE fake_Stage;
