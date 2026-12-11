@@ -122,6 +122,10 @@ typedef struct {
     bool collects; // Player_TouchesCollectBox
     int32_t graze_count;
     int32_t hit_count;
+    // Count the areas started; each takes the next entry of its array in
+    // fake_PlayerState, wrapping at the end.
+    int32_t hit_area_count;
+    int32_t bomb_hitbox_count;
 } FAKE_PLAYER;
 
 // What g_Player shows, and what Player_IsYoukai answers.

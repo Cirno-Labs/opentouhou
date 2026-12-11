@@ -64,7 +64,7 @@ typedef enum {
     EFFECT_RING_AT_SPRITE = 64,
 } EFFECT_TYPE;
 
-typedef struct {
+typedef struct EFFECT {
     ANM_VM vm;
     VEC3 pos;
     VEC3 velocity; // as spawned; petals, bursts and rings start from it
@@ -97,6 +97,9 @@ typedef struct {
     bool near; // draws with the bullets, from draw list 0
     // Keeps it updating through the deathbomb freeze, which holds the rest.
     bool always_updates;
+    // Runs in place of the update of the type when set, until it returns
+    // false. The bombs set it on their rings.
+    bool (*update)(struct EFFECT *effect);
 } EFFECT;
 
 // Adds the update element (priority 13) and the draw element (priority

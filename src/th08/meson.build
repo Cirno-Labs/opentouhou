@@ -5,6 +5,8 @@ th08_lib = static_library(
   'anm/texture.c',
   'anm/vm.c',
   'bomb.c',
+  'bomb/reimu.c',
+  'bomb/yukari.c',
   'bullet_pool.c',
   'ascii.c',
   'buttons.c',

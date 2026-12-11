@@ -87,6 +87,10 @@ typedef struct {
     BOMB_HOOKS last_word;
 } BOMB_STRATEGY;
 
+// Each character's bomb and Last Word.
+extern const BOMB_STRATEGY g_BombReimu;
+extern const BOMB_STRATEGY g_BombYukari;
+
 extern const BOMB *const g_Bomb;
 
 // Stops the bomb and clears all its state.

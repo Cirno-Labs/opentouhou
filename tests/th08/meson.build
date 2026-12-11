@@ -16,6 +16,14 @@ th08_test_libs = [
   core_gfx_lib, core_image_lib, test_fonts_lib,
 ]
 th08_tests = {
+    'th08/bomb': {
+      'sources': [
+        'fakes/effect_pool.c',
+        'fakes/item_pool.c',
+        'fakes/player.c',
+        'fakes/stage.c',
+      ],
+    },
     'th08/buttons': {'deps': [test_deps]},
     # Builds its archives, and also reads the retail data in $TH08_DATA,
     # with the tests of it skipped without it.
