@@ -6,11 +6,7 @@
 
 // The PC-98's font ROM, from which the games draw their text: 256
 // half-width 8x16 cells by JIS X 0201 code, and full-width 16x16 cells by
-// JIS X 0208 code, 0x2121 through 0x7E7E. A dump of the ROM or a free font
-// fills it; a cell that its source lacks is blank. Rows run top to bottom
-// with the leftmost pixel in bit 15, and a half-width row uses bits 15
-// through 8. A cell lands on screen as it is, without a baseline or
-// scaling.
+// JIS X 0208 code, 0x2121 through 0x7E7E. A ROM dump or a free font fills it.
 
 typedef struct FONT_ROM FONT_ROM;
 
@@ -46,6 +42,9 @@ void FontRom_Free(FONT_ROM *rom);
 
 // Returns the 16 rows of an ANK byte, or of a JIS word with wide; nullptr
 // out of range. BDF fonts take JIS rows 0x29, 0x2a and 0x2b21 from ANK.
+// Rows run top to bottom with the leftmost pixel in bit 15; a half-width
+// row uses bits 15 through 8. A cell the source lacks is blank. A cell
+// lands on screen as it is, without a baseline or scaling.
 const uint16_t *FontRom_Cell(const FONT_ROM *rom, uint16_t code, bool wide);
 
 // Gives the cell of a Unicode code point as the original's CP932 bytes

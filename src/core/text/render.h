@@ -4,12 +4,13 @@
 #include "core/image.h"
 #include "core/text/font.h"
 
-// Selects the faces of a TEXT_STYLE, combined with '|'. Bold on a font
-// that is not bold emboldens its glyphs, as GDI does for a heavier weight;
-// bold on a bold font changes nothing. Italic on a font that is not italic
-// slants its glyphs.
-// Synthetic bold adds one pixel to each glyph's advance, as GDI does.
+// Measures and renders lines of text, plain or with thcrap's layout markup,
+// into RGBA8 images.
 
+// Selects the faces of a TEXT_STYLE, combined with '|'. Bold on a font
+// that is not bold emboldens its glyphs and adds one pixel to each
+// advance, as GDI does; bold on a bold font changes nothing. Italic on a
+// font that is not italic slants its glyphs.
 typedef enum {
     TEXT_FACE_BOLD = 1 << 0,
     TEXT_FACE_ITALIC = 1 << 1,

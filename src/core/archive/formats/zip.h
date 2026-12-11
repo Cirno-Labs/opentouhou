@@ -4,22 +4,23 @@
 #include "core/base/types.h"
 #include "core/io/writer.h"
 
-// Reads zip archives as an ARCHIVE_FORMAT, and writes them. Entries that are
-// stored or compressed with deflate can be read, and each is checked against
-// its CRC-32. ZIP64, encryption and archives of several parts are not
-// supported. VFS_STREAM reads stored entries from the archive and deflated
-// entries through seek checkpoints. The first stream open scans an entry
-// to check its size and CRC-32 without keeping it whole in memory. Later
-// opens reuse the verification and checkpoints until the archive closes. An
-// entry name without the UTF-8 flag is read as CP932, as Japanese Windows
-// writes it, and kept as its raw bytes when it is not valid CP932. Names are
-// looked up by the whole path, exactly. The Unix mode of an entry is the one
-// the archive records when it was made on Unix, and 0 otherwise.
+// Reads zip archives as an ARCHIVE_FORMAT, and writes them so that equal
+// entries give equal files.
 
 // Sets the largest entry that can be unpacked whole. VFS_STREAM reads
 // larger entries with bounded buffers.
 #define ZIP_MAX_ENTRY_SIZE ((size_t)256 * 1024 * 1024)
 
+// Reads entries stored or deflated, each checked against its CRC-32; not
+// ZIP64, encryption or archives of several parts. A name without the UTF-8
+// flag is CP932, as Japanese Windows writes it, or its raw bytes when not
+// valid CP932. Names are looked up by the whole path, exactly. An entry's
+// Unix mode is the recorded one when it was made on Unix, else 0.
+//
+// VFS_STREAM reads stored entries from the archive and deflated ones through
+// seek checkpoints. The first stream open of an entry checks its size and
+// CRC-32 without keeping it whole; later opens reuse that check and the
+// checkpoints until the archive closes.
 extern const ARCHIVE_FORMAT g_ZipFormat;
 
 // Holds one entry for Zip_Write.

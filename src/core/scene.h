@@ -9,9 +9,6 @@
 
 // Runs a game as a stack of scenes. A scene says what happened; the
 // game's edges say where that leads. An event with no edge is ignored.
-// An event may carry a payload for the scene it opens: the driver copies
-// it, shows the copy to that scene's begin and frees it as the begin
-// returns.
 
 // Completed by each game's scene.h. Scenes count from 1.
 enum SCENE : int32_t;
@@ -96,7 +93,8 @@ void Scene_Init(const SCENE_FLOW *flow, const ALLOCATOR *allocator);
 void Scene_Notify(SCENE_EVENT event);
 
 // Scene_Notify with size bytes of payload for the scene that event opens.
-// The payload is kept only when the edge opens a scene.
+// The driver copies the payload, keeps it only when the edge opens a
+// scene, and frees it as that scene's begin returns.
 void Scene_NotifyWith(SCENE_EVENT event, const void *payload, size_t size);
 
 // Applies the switch that waits, then up to two more that the scenes

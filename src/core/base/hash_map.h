@@ -4,8 +4,18 @@
 #include "core/base/types.h"
 
 // Maps keys to values, with open addressing and its memory from an
-// ALLOCATOR. HASH_MAP(key type, value type) declares the struct. Every use
-// of HASH_MAP is a distinct type, so each pair of types gets one typedef.
+// ALLOCATOR. Every use of HASH_MAP is a distinct type, so each pair of
+// types gets one typedef.
+
+// Declares a map struct. The hash has no random seed, so the order of
+// iteration depends only on the keys and the order of the operations. The
+// HashMap_ macros take the key and value types from the map, so one of
+// another type fails to compile, and evaluate each argument once.
+// A char * or const char * key is a NUL-terminated string, which the map
+// copies and owns: keys[i] is the copy. A key of any other type is compared
+// and hashed byte by byte, so a struct key must have no padding bytes.
+// Adding or removing an entry may move the others, which makes pointers to
+// keys and values invalid.
 //
 // Example:
 // typedef HASH_MAP(FONT_KEY, FONT) FONT_CACHE;
@@ -14,25 +24,6 @@
 // bool found;
 // FONT *const font = HashMap_GetOrPut(&cache, key, &found);
 // HashMap_Free(&cache);
-//
-// A key is one of two kinds, chosen by its type:
-// - char * or const char *: a NUL-terminated string, which the map copies
-//   and owns. keys[i] is the copy.
-// - Any other type: compared and hashed byte by byte. A struct key must
-//   have no padding bytes, whose contents are unspecified.
-//
-// Adding or removing an entry may move the others, which makes pointers to
-// keys and values invalid. The hash has no random seed, so the order of
-// iteration depends only on the keys and the order of the operations. A map
-// whose allocator comes from Arena_Allocator can be part of the simulation
-// state.
-//
-// The HashMap_ macros work on every HASH_MAP type. They take the key and
-// value types from the map, so a key or value of another type fails to
-// compile, and they evaluate each argument once. They call the one generic
-// implementation, the HashMap_ functions ending in Impl, which are not
-// meant to be called directly.
-
 #define HASH_MAP(key_, value_)                                                 \
     struct {                                                                   \
         uint64_t *hashes;                                                      \
@@ -44,6 +35,8 @@
     }
 
 // Prepares an empty map. It allocates nothing until the first entry is put.
+// With an allocator from Arena_Allocator, the map can be part of the
+// simulation state.
 #define HashMap_Create(map_, allocator_)                                       \
     HashMap_CreateImpl(HASH_MAP_IMPL_OF(map_), (allocator_))
 
@@ -96,7 +89,8 @@
 #define HashMap_Next(map_, index_)                                             \
     HashMap_NextImpl(HASH_MAP_IMPL_OF(map_), (index_))
 
-// The rest of this header is the generic implementation behind the macros.
+// The rest of this header is the generic implementation behind the macros,
+// not meant to be called directly.
 
 typedef HASH_MAP(void, void) HASH_MAP_IMPL;
 

@@ -1,9 +1,8 @@
 #pragma once
 
-// Float helpers that are exact by nature: every compiler and every FPU
-// mode gives the same bits, so there is nothing "replay-exact" to
-// reproduce and no "fast" variant to pick from. Unlike core/math/x87, these
-// are safe to use outside the simulation too.
+// Float helpers that are exact by nature: every compiler and FPU mode gives
+// the same bits. Unlike core/math/x87, these are safe to use outside the
+// simulation too.
 
 // Pi, its quarter, half and double as the float constants the originals use.
 #define MATH_PI 3.1415927f

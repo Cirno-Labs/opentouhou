@@ -8,9 +8,7 @@
 #include "core/patch/fetch.h"
 
 // Walks the network of thcrap repositories that manager.h describes, and
-// finds patches in it with the patches that they depend on. Ids and patch
-// names become folder names, so one that is empty, "." or "..", or has a
-// control byte or one of / \ : * ? " < > | is skipped.
+// finds patches in it with the patches that they depend on.
 
 // Holds one repository of the network.
 typedef struct {
@@ -54,7 +52,9 @@ typedef struct PATCH_NETWORK PATCH_NETWORK;
 // url when url ends with "repo.js", or at <url>/repo.js. Every allocation of
 // the network and of what it returns comes from arena, so that releasing the
 // arena releases the network. A repo.js or patch.js larger than 1 MiB
-// counts as one that cannot be fetched.
+// counts as one that cannot be fetched. Ids and patch names become folder
+// names: one that is empty, "." or "..", or has a control byte or one of
+// / \ : * ? " < > | is skipped.
 RESULT PatchRepo_Load(
     const char *url, PATCH_FETCH_FN fetch, ARENA *arena, PATCH_NETWORK **out);
 

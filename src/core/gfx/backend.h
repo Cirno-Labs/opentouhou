@@ -2,10 +2,9 @@
 
 #include "core/gfx.h"
 
-// The interface between core/gfx, which batches quads, keeps the last two
-// ticks and blends them, and a backend, which owns the GPU objects. A
-// backend draws in the order of the calls it receives. Gfx_Init starts the
-// platform's backend; tests start their own.
+// The interface between core/gfx, which batches quads and blends the last
+// two ticks, and a backend, which owns the GPU objects and draws in the
+// order of its calls. Gfx_Init starts the platform's; tests start their own.
 
 typedef enum {
     GFX_PASS_SCREEN, // the logical screen of a tick

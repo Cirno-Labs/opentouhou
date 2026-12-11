@@ -3,9 +3,8 @@
 #include "core/math/vec.h"
 
 // Matrices and the subset of D3DX8's matrix maths that the games call
-// (D3DXMatrixLookAtLH, D3DXMatrixPerspectiveFovLH, D3DXVec3Project, and the
-// pieces they build on). Built on core/math/x87 for tan, and on the same
-// documented D3DX8 formulas as core/math/vec.h, with the same caveats.
+// (D3DXMatrixLookAtLH, D3DXMatrixPerspectiveFovLH, D3DXVec3Project), built
+// like core/math/vec.h, with the same caveats, and on core/math/x87 for tan.
 
 // Row-major, row-vector, like D3D: a point transforms as v * m, and
 // Mat4_Multiply(a, b) composes them so that v * Mat4_Multiply(a, b) ==

@@ -3,18 +3,9 @@
 #include "core/base/memory.h"
 #include "core/base/types.h"
 
-// Allocates blocks from one region of memory that is reserved up front, and
-// releases them all at once.
-//
-// The region has a fixed capacity and a fixed address for the whole life of
-// the arena. It never grows or moves, and an allocation that does not fit is
-// fatal. Because of the fixed address, a snapshot is a plain copy of the
-// allocated bytes: after Arena_Restore, every pointer from one block of the
-// arena to another is valid again. Pointers out of the arena are copied
-// unchanged, so they stay valid only if their targets outlive the snapshot.
-//
-// Pages of the region that no block has reached are never touched, so a
-// large capacity costs address space but no physical memory.
+// Allocates blocks from one region of memory that is reserved up front, at
+// a fixed capacity and address, and releases them all at once. It never
+// grows or moves; an allocation that does not fit is fatal.
 
 typedef struct {
     const char *name;
@@ -36,7 +27,8 @@ typedef struct {
 
 // Reserves capacity bytes. The fatal error for a full arena gives its name,
 // which must stay valid for the life of the arena. The ARENA itself must not
-// move while its allocator is in use.
+// move while its allocator is in use. Pages that no block has reached are
+// never touched, so a large capacity costs address space but no memory.
 void Arena_Create(ARENA *arena, const char *name, size_t capacity);
 
 // Releases the region. Every block and every snapshot of the arena becomes
@@ -64,7 +56,10 @@ const ALLOCATOR *Arena_Allocator(ARENA *arena);
 // at its beginning.
 void Arena_Reset(ARENA *arena);
 
-// Copies the allocated blocks of the arena into a snapshot.
+// Copies the allocated blocks of the arena into a snapshot. As the region
+// never moves, the copy is plain: after Arena_Restore, every pointer from
+// one block of the arena to another is valid again. Pointers out of the
+// arena stay valid only if their targets outlive the snapshot.
 void Arena_Save(const ARENA *arena, ARENA_SNAPSHOT *snapshot);
 
 // Returns the arena to its state when the snapshot was saved. The blocks

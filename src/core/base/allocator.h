@@ -3,16 +3,13 @@
 #include "core/base/types.h"
 
 // Provides memory to the containers and to other code that does not decide
-// where its memory comes from. The functions receive context as their first
-// argument. alloc and realloc return nullptr when they cannot provide the
-// memory; the Allocator_ functions make that fatal. Blocks are aligned for
-// any type. realloc with a memory of nullptr allocates a new block. realloc
-// and free receive the size the block has, so that an allocator does not
-// have to record it.
-//
-// g_HeapAllocator takes its memory from the C heap, and Arena_Allocator
-// returns one that takes it from an arena.
+// where its memory comes from. g_HeapAllocator takes it from the C heap,
+// and Arena_Allocator returns one that takes it from an arena.
 
+// The functions receive context first. alloc and realloc return nullptr
+// when they cannot provide the memory, and blocks are aligned for any type.
+// realloc of nullptr allocates; realloc and free receive the block's size,
+// so that an allocator does not have to record it.
 typedef struct {
     void *(*alloc)(void *context, size_t size);
     void *(*realloc)(

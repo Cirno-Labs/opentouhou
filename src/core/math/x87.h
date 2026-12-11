@@ -2,23 +2,14 @@
 
 #include "core/base/types.h"
 
-// Reproduces what the original games got from the x87 FPU, running with
-// its precision control set to 24 bits (the mode Direct3D 8 selects for a
-// device created without D3DCREATE_FPU_PRESERVE; see docs/ARCHITECTURE.md,
-// "Floating point", and each game's own notes). Simulation code must call
-// these, never the platform's trig functions or type-conversion rules,
-// because glibc, MinGW's msvcrt and Emscripten's musl do not all agree
-// with the x87 bit for bit.
-//
-// The trig functions compute in double precision from a vendored libm
-// (see core/math/libm/libm_internal.h) and round the double result to
-// float once, which is what the x87 does: it keeps intermediate results
-// at full (80-bit extended, here widened to double) precision and only
-// the fstp that stores the result rounds to the destination's precision.
-// tests/test_x87.c checks them against the real instructions on x86.
+// Reproduces what the originals got from the x87 FPU at 24-bit precision
+// (docs/ARCHITECTURE.md, "Floating point"). Simulation code must call these,
+// never the platform's trig or conversions, which differ in the last bit.
 
 // Returns sin(x), cos(x) and tan(x), reproducing fsin, fcos and fptan at
-// 24-bit precision.
+// 24-bit precision. The trig functions compute in double from the vendored
+// libm and round to float once, as the x87 rounds only in the fstp;
+// tests/test_x87.c checks them against the real instructions on x86.
 float X87_Sin(float x);
 float X87_Cos(float x);
 float X87_Tan(float x);

@@ -1,9 +1,8 @@
 #pragma once
 
 // Runs a game in the SDL host: the GAME_DESC that describes it, the SDL
-// entry points, which set up the other parts of core/host/sdl, tick the
-// game and draw each display frame, and g_SdlHost, which answers the game
-// from those parts.
+// entry points, which set up core/host/sdl, tick the game and draw each
+// display frame, and g_SdlHost, which answers the game from those parts.
 
 #include "core/base/result.h"
 #include "core/host/table.h"

@@ -8,23 +8,10 @@
 #include "core/patch/select.h"
 #include "core/vfs/types.h"
 
-// Opens the thcrap patches of a patches folder in the order in which they
-// apply. The folder has the layout of thcrap's repos/ folder: one
-// directory per repository, and in it one directory per patch with its
-// patch.js, so that a patch is <folder>/<repo>/<patch>/ and has the id
-// "<repo>/<patch>".
-//
-// core/patch/select.h decides which patches load and their order.
-//
-// The stack then reads the files of its patches. A game path maps to a
-// file in the game directory of each patch as the stack's PATCH_LAYOUT
-// says. A later patch beats an earlier one, and in each patch the
-// build-specific name beats the plain one, as in thcrap.
-//
-// File names in a patch are case-insensitive. In each patch, a file has a
-// build-specific name with the game's build after the first part of its
-// name: "msg1.v1.02h.dat" for "msg1.dat", "th06.v1.02h.js" for "th06.js".
-//
+// Opens the thcrap patches of a folder in the order they apply (select.h
+// decides which load) and reads their files. A patch is
+// <folder>/<repo>/<patch>/ with its patch.js, and its id is "<repo>/<patch>".
+
 // Example:
 // PATCH_STACK *stack;
 // MUST(Patch_OpenStack(dir, "th06", &game, nullptr, &stack));
@@ -117,7 +104,9 @@ const PATCH_INFO *Patch_Get(const PATCH_STACK *stack, int32_t index);
 bool Patch_ChangesGameplay(const PATCH_STACK *stack);
 
 // Builds a VFS source with the game files of the patches. For a game path,
-// it has the file of the last patch that has one. .jdiff files and files of
+// it has the file of the last patch that has one; in a patch, the
+// build-specific name ("msg1.v1.02h.dat" for "msg1.dat") beats the plain
+// one, as in thcrap. Names are case-insensitive. .jdiff files and files of
 // the kind PATCH_FILE_IGNORED are not in it. The source is named "patches"
 // and finds files through the stack's index, without access to the disk;
 // it reads a file when the file is opened. The stack must outlive the

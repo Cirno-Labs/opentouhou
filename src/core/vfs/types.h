@@ -4,11 +4,9 @@
 #include "core/io/reader.h"
 
 // The namespace a game opens its files from, by their original names, such
-// as "data/title00.jpg" or "bgm/th06_01.wav". Several sources are mounted
-// with priorities, such as patch directories, archives and the game's data
-// directory; a lookup goes to the highest-priority mounted source that has
-// the file.
-//
+// as "data/title00.jpg". Sources are mounted with priorities; a lookup goes
+// to the highest-priority mounted source that has the file.
+
 // Example:
 // VFS *const vfs = Vfs_Create(&g_HeapAllocator);
 // MUST(Vfs_MountDir(vfs, "", "/path/to/game", 0, false));

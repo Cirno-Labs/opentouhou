@@ -6,13 +6,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Reads the devices of one platform. input/backend_sdl.c implements it for
-// SDL, and tests/input_backend_fake.c for the tests. Meson picks the
-// platform's file. Codes do not depend on the platform: keys are USB HID
-// usage ids, gamepad buttons and axes are positions in the standard
-// layout, and joystick codes are indices. A backend reports at most
-// INPUT_MAX_CONTROLLERS controllers.
+// Reads the devices of one platform: input/backend_sdl.c for SDL,
+// tests/input_backend_fake.c for the tests. Codes do not depend on the
+// platform: HID usage ids, standard gamepad positions, joystick indices.
 
+// The most controllers a backend reports.
 #define INPUT_MAX_CONTROLLERS 16
 
 typedef struct {

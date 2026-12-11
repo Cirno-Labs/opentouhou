@@ -2,10 +2,9 @@
 
 #include "core/base/result.h"
 
-// Keeps the log of a game in a file, o<game id>.log in the user folder,
-// with the name stem of the game's executable. The log still writes to the
-// standard error stream too. Only the SDL host opens the file, so the tests,
-// the native backends and othpatch write none.
+// Keeps the log of a game in a file, o<game id>.log in the user folder;
+// the log still writes to the standard error stream too. Only the SDL host
+// opens the file.
 
 // Opens the log file of game game_id in user_dir, replacing the file of an
 // earlier start, and makes the log copy each line to it (Log_SetFile).

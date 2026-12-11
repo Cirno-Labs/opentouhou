@@ -9,33 +9,7 @@
 
 // Decides which installed patches of a patches folder load, in which
 // order, and why. The folder has the layout that core/patch/stack.h
-// describes. A dependency "<repo>/<patch>" names that patch; a bare
-// "<patch>" names the patch of that name in the same repository, or else
-// in the first repository, in byte order, that has one, as in thcrap.
-//
-// Roles:
-// - library: a patch that another installed patch depends on. It loads
-//   only when a loaded patch needs it.
-// - language: a language pack (core/patch/language.h) that no installed
-//   patch depends on, and the chosen language pack.
-// - mod: every other patch.
-//
-// The language is the pack that the language code matches. Without a code,
-// it is the only top-level language pack, one that no other language pack
-// depends on, or of several, the first that a preferred locale matches. A
-// code for the original language, or one that matches no pack, chooses
-// none.
-//
-// The chosen language pack and each mod load with their dependencies. A
-// mod that needs a language pack outside the chosen pack and its
-// dependencies does not load. The chosen language and its dependencies
-// apply first, then the mods. A patch applies after the patches that it
-// depends on; ties go in byte order of the ids.
-//
-// A patch does not load, and nor does a patch that needs it, when it is
-// disabled, when its patch.js does not parse as an object, when its
-// supported_games does not list the game, when a dependency is missing,
-// or when its dependencies form a loop.
+// describes.
 
 typedef struct PATCH_SELECTION PATCH_SELECTION;
 
@@ -44,7 +18,11 @@ typedef struct {
     bool enabled;
     // Lists patch ids separated by commas. nullptr lists none.
     const char *disabled;
-    // Holds the language code, or nullptr or "" when it is not set.
+    // Holds the language code, or nullptr or "" when it is not set. The
+    // language is the pack that the code matches. Without a code, it is the
+    // only top-level language pack, one that no other language pack depends
+    // on, or of several, the first that a preferred locale matches. A code
+    // for the original language, or one that matches no pack, chooses none.
     const char *language;
     // Holds the preferred locales, most preferred first.
     const LOCALE *locales;
@@ -52,8 +30,13 @@ typedef struct {
 } PATCH_CHOICE;
 
 typedef enum {
+    // A language pack (core/patch/language.h) that no installed patch
+    // depends on, and the chosen language pack.
     PATCH_ROLE_LANGUAGE,
+    // A patch that another installed patch depends on. It loads only when a
+    // loaded patch needs it.
     PATCH_ROLE_LIBRARY,
+    // Every other patch.
     PATCH_ROLE_MOD,
 } PATCH_ROLE;
 
@@ -70,7 +53,10 @@ typedef struct {
     bool load;
     // Holds the role and the reason as the description gives them.
     const char *reason;
-    // Holds the entry indices of the installed dependencies.
+    // Holds the entry indices of the installed dependencies. A dependency
+    // "<repo>/<patch>" names that patch; a bare "<patch>" names the one in
+    // the same repository, or else in the first repository in byte order
+    // that has one, as in thcrap.
     const int32_t *dependencies;
     int32_t dependency_count;
 } PATCH_ENTRY;
@@ -93,6 +79,15 @@ JSON_VALUE *Patch_ReadJsonFile(const char *path, const ALLOCATOR *allocator);
 // accepts every supported_games. A nullptr choice is enabled, with nothing
 // disabled, no language code and no locale. A missing dir has no patches.
 // Reports failure only when dir exists and cannot be listed.
+//
+// The chosen language pack and each mod load with their dependencies; a mod
+// that needs a language pack outside the chosen pack and its dependencies
+// does not load. The chosen language and its dependencies apply first, then
+// the mods; a patch applies after its dependencies, ties in byte order of
+// the ids. A patch does not load, and nor does a patch that needs it, when
+// it is disabled, when its patch.js does not parse as an object, when its
+// supported_games does not list the game, when a dependency is missing, or
+// when its dependencies form a loop.
 RESULT Patch_Select(
     const char *dir, const char *game_id, const PATCH_CHOICE *choice,
     PATCH_SELECTION **out);

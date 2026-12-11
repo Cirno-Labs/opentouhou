@@ -6,30 +6,8 @@
 
 // Writes little-endian values, as READER reads them, into a growable buffer
 // or a file. Every file format that the program writes is written field by
-// field through a WRITER, so no structure is ever written as it lies in
-// memory.
-//
-// Writes go to the position and move it forward. Writer_Seek moves the
-// position back, to replace a field that was written before, such as a size
-// or an offset that is known only after the data it describes. A write that
-// passes the end extends the data.
-//
-// A file writer writes into a temporary file next to the target, and
-// Writer_Close renames it over the target. A crash or a failure therefore
-// leaves the old file or the new one, never a part of the new one.
-//
-// Every writer may have a name, which its failure messages use. A file writer
-// is named by its target path, and a buffer writer by the name it is opened
-// with, or by none when that name is nullptr. The writer keeps its own copy
-// of the name, which Writer_Close releases.
-//
-// The first write to a file that fails sets the error flag and records the
-// reason. After that, every write does nothing, and Writer_Close removes
-// the temporary file and returns the failure. A buffer writer never fails.
-// Running out of memory is fatal. Writing to a closed writer, seeking past
-// the end and taking the buffer of a file writer are programming errors,
-// and fatal too.
-//
+// field through a WRITER, never as a struct lies in memory.
+
 // Example:
 // WRITER writer;
 // MUST(Writer_OpenFile(&writer, path));
@@ -48,6 +26,8 @@ typedef struct WRITER_FILE WRITER_FILE;
 
 // Holds a destination and a position in it. The fields are private to the
 // Writer_ functions. A WRITER is a plain value, so it can live on the stack.
+// Running out of memory, writing to a closed writer, seeking past the end
+// and taking the buffer of a file writer are fatal.
 typedef struct {
     uint8_t *data;
     size_t size;
@@ -61,8 +41,9 @@ typedef struct {
 
 // Opens a writer into a new temporary file, "<path>.tmp", that Writer_Close
 // renames to path. The writer keeps the latest written bytes in memory and
-// writes them to the file in blocks. The directory must exist. On failure,
-// the writer is closed.
+// writes them to the file in blocks, so a crash or a failure leaves the old
+// file or the new one, never a part of the new one. The directory must
+// exist. On failure, the writer is closed.
 RESULT Writer_OpenFile(WRITER *writer, const char *path);
 
 // Opens a writer named name into a growable buffer that the writer owns,
@@ -86,10 +67,15 @@ uint8_t *Writer_TakeBuffer(WRITER *writer, size_t *size);
 // returns OK.
 RESULT Writer_Close(WRITER *writer);
 
-// Returns the writer's name, or nullptr when it has none.
+// Returns the writer's name, which its failure messages use, or nullptr when
+// it has none. A file writer is named by its target path, a buffer writer
+// by the name it is opened with. The writer keeps its own copy of the name,
+// which Writer_Close releases.
 const char *Writer_GetName(const WRITER *writer);
 
-// Returns whether the error flag is set.
+// Returns whether the error flag is set. The first failed write of a file
+// writer sets it and records the reason; later writes do nothing and
+// Writer_Close returns the failure. A buffer writer never fails.
 bool Writer_Failed(const WRITER *writer);
 
 // Returns the failure that set the error flag, which names the path and the
@@ -99,7 +85,9 @@ RESULT Writer_Result(const WRITER *writer);
 // Returns the position, which is the offset of the next write.
 size_t Writer_Tell(const WRITER *writer);
 
-// Moves to position, which must not be past the end of the data.
+// Moves to position, which must not be past the end of the data, such as
+// back to a size or an offset known only after the data it describes. A
+// write that passes the end extends the data.
 void Writer_Seek(WRITER *writer, size_t position);
 
 // Write one value at the position and move past it.

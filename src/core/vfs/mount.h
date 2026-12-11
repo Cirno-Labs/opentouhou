@@ -5,17 +5,18 @@
 #include "core/io/reader.h"
 #include "core/vfs/types.h"
 
+// Creates a VFS, mounts sources into it, and opens, writes, removes and
+// lists files through it.
+
 // Runs on every file a VFS_IN_MEMORY open returns, before the caller sees
 // it, and may replace what the READER holds (core/patch uses this to apply
 // thcrap jdiffs). A file opened as VFS_STREAM never goes through the hook,
 // because the hook needs the whole file in memory to patch it. A hook that
 // fails closes the READER and fails the open.
-
 typedef RESULT (*VFS_HOOK)(void *context, const char *path, READER *file);
 
 // Prepares an empty VFS: nothing is mounted, and no file is found until
 // something is.
-
 VFS *Vfs_Create(const ALLOCATOR *allocator);
 
 // Closes every mounted source and releases the VFS.

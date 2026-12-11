@@ -9,32 +9,6 @@
 
 // Installs, updates and removes thcrap patches in a patches folder, from a
 // network of thcrap repositories.
-//
-// The patches folder has the layout of thcrap's repos/ folder that
-// Patch_Select reads: <dir>/<repository id>/repo.js, and
-// <dir>/<repository id>/<patch name>/ with the patch.js, the files.js and
-// the files of the patch. Of the files that files.js lists, a patch keeps
-// the files that every game shares, whose paths have no '/', and the files
-// of the games that PatchManager_Open names, whose paths start with
-// "<game>/".
-//
-// A repository is a folder on a server with a repo.js: its id, its title,
-// servers (the URLs of copies of the folder), neighbors (the URLs of other
-// repositories) and patches (an object from patch name to title). The
-// patch "<name>" of a repository is the folder <server><name>/ with a
-// patch.js, and has the id "<repository id>/<name>". The network is walked
-// breadth-first from repo_url, and only as far as a call needs; the first
-// call that needs it fetches the first repository. A repository that
-// cannot be fetched or parsed is skipped, and so is a repository whose id
-// is known already, or whose id or patch names are not safe folder names.
-//
-// The update of a patch fetches each file whose CRC-32 does not match
-// files.js, with "?crc32=<hex>" after its URL, from each server of the
-// patch in order until one gives it with that CRC-32. When every file has
-// arrived, it moves the files into place, removes the files that files.js
-// marks as deleted with null, and writes repo.js, files.js and patch.js
-// last. When a file does not arrive, the update reports failure and
-// changes no file of the patch.
 
 typedef struct PATCH_MANAGER PATCH_MANAGER;
 
@@ -45,10 +19,21 @@ typedef struct {
     const char *title;
 } PATCH_LISTED;
 
+// dir has the layout of thcrap's repos/: <repository id>/repo.js, and
+// <repository id>/<patch name>/ with patch.js, files.js and the patch's
+// files. A repository is a server folder with a repo.js: id, title, servers
+// (its copies), neighbors (other repositories) and patches (name to
+// title); its patch <name> is <server><name>/ with a patch.js.
+//
 // Opens the patches folder dir for the games that games names, such as "th06".
 // fetch gets every file of the network that starts at repo_url: the repo.js at
 // repo_url when it ends with "repo.js", or else at <repo_url>/repo.js. A folder
-// that cannot be read has no patches.
+// that cannot be read has no patches. Of the files that files.js lists, a
+// patch keeps those that every game shares, whose paths have no '/', and
+// those below "<game>/" of the games. The network is walked breadth-first
+// from repo_url, only as far as a call needs. A repository is skipped when
+// it cannot be fetched or parsed, when its id is known already, or when its
+// id or patch names are not safe folder names.
 PATCH_MANAGER *PatchManager_Open(
     const char *dir, const char *repo_url, const char *const *games,
     int32_t game_count, PATCH_FETCH_FN fetch);
@@ -90,6 +75,13 @@ RESULT PatchManager_ListPatches(
 RESULT PatchManager_Install(
     PATCH_MANAGER *manager, const char *name, const PATCH_EVENTS *events);
 
+// An update of a patch fetches each file whose CRC-32 does not match
+// files.js, with "?crc32=<hex>" after its URL, from each server of the
+// patch in order until one gives it with that CRC-32. Once every file has
+// arrived, it moves them into place, removes the files that files.js marks
+// null, and writes repo.js, files.js and patch.js last; when a file does
+// not arrive, no file of the patch changes.
+//
 // Brings every installed patch up to date, each after the patches that it
 // needs, except the patches whose patch.js has "update": false and the
 // patches that an install or an update of this manager brought up to date

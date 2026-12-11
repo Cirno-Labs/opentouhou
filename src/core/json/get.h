@@ -4,9 +4,13 @@
 #include "core/json/types.h"
 
 // Look up values in a tree. Every lookup accepts nullptr for the value it
-// looks in, and then returns nullptr or the fallback, as it does for a value
-// of the wrong type. A chain of lookups therefore needs one check, at its
-// end.
+// looks in and then returns nullptr or the fallback, as for a value of the
+// wrong type, so a chain of lookups needs one check, at its end.
+
+// Returns the value of the member with the given key, or nullptr if object
+// is not an object or has no such member. For duplicate keys, the last
+// member wins. The search is linear; a JSON_INDEX makes the lookups in a
+// large object fast.
 //
 // Example, reading the first server from a patch.js of the form
 // { "update": { "servers": ["https://...", ...] } }:
@@ -17,11 +21,6 @@
 // if (server == nullptr) {
 //     return FAIL("patch.js names no server");
 // }
-
-// Returns the value of the member with the given key, or nullptr if object
-// is not an object or has no such member. For duplicate keys, the last
-// member wins. The search is linear; a JSON_INDEX makes the lookups in a
-// large object fast.
 const JSON_VALUE *Json_Get(const JSON_VALUE *object, const char *key);
 
 // Returns the item at index, or nullptr if array is not an array or index is

@@ -7,8 +7,7 @@
 
 // Defines what an archive format implements for core/archive. Only the
 // formats include this header; every other user sees core/archive.h only.
-// A format keeps its record of an entry private: core/archive copies it as
-// bytes and gives it back, and never reads it.
+// A format's record of an entry is opaque bytes to core/archive.
 
 // Picks how Archive_Find, and the VFS source, look entry names up.
 typedef enum {

@@ -6,11 +6,9 @@
 #include <stdint.h>
 
 // Reads the keyboard, gamepads and joysticks into the game's own input
-// struct. The game declares the struct, with a bool per
-// button and two floats per stick, and a table of INPUT_ACTIONs that maps
-// each field to its default bindings. The INI key of an action is its field
-// name.
-//
+// struct, a bool per button and two floats per stick, through a table of
+// INPUT_ACTIONs that maps each field to its default bindings.
+
 // Example:
 // typedef struct {
 //     bool shoot;

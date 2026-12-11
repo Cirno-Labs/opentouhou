@@ -10,7 +10,7 @@
 // Parses a command line against a schema: options that fill the fields of
 // the caller's struct, and rules between options that the parse checks.
 // Every usage error reads "<program>: <message> (see --help)".
-//
+
 // Example:
 //
 // typedef struct {

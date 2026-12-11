@@ -4,16 +4,12 @@
 #include "core/base/types.h"
 
 // Converts text between UTF-8, which all text inside the program uses, and
-// CP932, the Shift-JIS variant of Windows code page 932, which the original
-// games' files use. CP932 covers ASCII, half-width katakana, JIS X 0208 and
-// the NEC and IBM extensions.
-//
-// Both conversions are strict: they report failure for any input that does
-// not convert exactly, and for a NUL byte. On failure, the output is
-// nullptr. On success, it is a new NUL-terminated string that Mem_Free
-// releases.
+// CP932, the originals' Shift-JIS variant with the NEC and IBM extensions.
+// Strict: input that does not convert exactly, or a NUL byte, fails.
 
-// Converts size bytes of CP932 text to UTF-8.
+// Converts size bytes of CP932 text to UTF-8. Each conversion's output is
+// a new NUL-terminated string that Mem_Free releases, or nullptr on
+// failure.
 RESULT Cp932_Decode(const char *bytes, size_t size, char **utf8);
 
 // Converts size bytes of UTF-8 text to CP932. A code point that CP932 cannot

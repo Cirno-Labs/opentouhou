@@ -2,44 +2,25 @@
 
 #include "core/base/result.h"
 
-// Decides where a game finds its data and keeps its files.
-//
-// The program folder is the folder that the player put the game into:
-// - on Linux, inside an AppImage, the folder of the .AppImage file. The
-//   AppImage runtime names the file in $APPIMAGE and its mount in
-//   $APPDIR. $APPIMAGE counts only while the executable is inside $APPDIR,
-//   so a variable that another AppImage left behind has no effect;
-// - on macOS, inside an application bundle, the folder that holds the
-//   bundle, whether the executable reports its Resources or its MacOS
-//   folder;
-// - elsewhere, the folder of the executable.
-//
-// The data folder is the --data argument, or the program folder without
-// one. --data may also name a zip of the data folder. A file portable.txt
-// in the program folder turns on portable mode. The user folder and the
-// patches folder then follow this rule:
-//
-// | Mode                       | User folder               | Patches folder |
-// | -------------------------- | ------------------------- | -------------- |
-// | default                    | the platform's, per game  | the platform's |
-// | portable                   | <program folder>/userdata | <program>/patches
-// | | --user-dir DIR             | DIR                       | the platform's |
-// | --user-dir DIR, portable   | DIR                       | <program>/patches
-// |
-//
-// The platform's folders are those of Path_GetUserDir and
-// Path_GetPatchesDir. --user-dir moves only the user folder of one game.
-// The patches folder depends only on portable mode, so that every game of
-// one installation shares it. Portable mode never writes into the program
-// folder itself, so the original game's own files there stay untouched.
+// Decides where a game finds its data and keeps its files: the program
+// folder, the data folder, the user folder and the patches folder.
 
 // Names the file that turns on portable mode.
 #define FOLDERS_PORTABLE_FILE "portable.txt"
 
 typedef enum {
+    // The user folder and the patches folder are the platform's
+    // (Path_GetUserDir, per game, and Path_GetPatchesDir).
     FOLDERS_DEFAULT,
+    // FOLDERS_PORTABLE_FILE is in the program folder: <program
+    // folder>/userdata and <program folder>/patches. Nothing is written
+    // into the program folder itself, so the original game's files stay
+    // untouched.
     FOLDERS_PORTABLE,
+    // --user-dir DIR: the user folder is DIR, the patches folder the
+    // platform's.
     FOLDERS_USER_DIR,
+    // Both: DIR and <program folder>/patches.
     FOLDERS_USER_DIR_PORTABLE,
 } FOLDERS_MODE;
 
@@ -61,10 +42,17 @@ typedef struct {
 // Holds the folders. Each string is nullptr when it could not be found.
 typedef struct {
     FOLDERS_MODE mode;
+    // Holds the folder that the player put the game into: inside an
+    // AppImage, the folder of the .AppImage file ($APPIMAGE counts only
+    // while the executable is inside $APPDIR, so one left behind by another
+    // AppImage has no effect); inside a macOS bundle, the folder that holds
+    // the bundle; elsewhere, the folder of the executable.
     char *program_dir;
     // Holds the file name of the program, without its folder: the
     // .AppImage file's inside an AppImage, argv[0]'s elsewhere.
     char *program_name;
+    // Holds the --data argument, which may name a zip of the data folder,
+    // or the program folder without one.
     char *data_dir;
     char *user_dir;
 } FOLDERS;
@@ -76,8 +64,9 @@ RESULT Folders_Load(
     const FOLDERS_INPUT *input, const char *game_id, FOLDERS *out);
 
 // Returns the patches folder of the mode in folders, and creates it, as
-// Path_GetPatchesDir does. Mem_Free releases *out. On failure, *out is
-// nullptr.
+// Path_GetPatchesDir does. It depends only on portable mode, so every game
+// of one installation shares it. Mem_Free releases *out. On failure, *out
+// is nullptr.
 RESULT Folders_GetPatchesDir(const FOLDERS *folders, char **out);
 
 // Returns the patches folder that the games of input's program folder

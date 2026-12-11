@@ -3,23 +3,22 @@
 #include "core/base/types.h"
 #include "core/patch/stack.h"
 
-// Translates the strings of an original executable as thcrap does.
-// stringlocs.js in the game directory of a patch maps an address in the
-// executable to a string id, and stringdefs.js in the patch directory maps
-// a string id to its text. The files of every patch merge as Patch_LoadJson
-// merges them. A stringlocs key "Rx<hex>", in any case, is an address
-// relative to the image base; a key "0x<hex>" is absolute. A key of any
-// other form is left out, with a log line.
+// Translates the strings of an original executable as thcrap does:
+// stringlocs.js in a patch's game directory maps an address to a string id,
+// and stringdefs.js in the patch directory maps a string id to its text.
+
+typedef struct PATCH_STRINGS PATCH_STRINGS;
+
+// Loads the string tables of the stack, merging the files of every patch
+// as Patch_LoadJson does. A stringlocs key "Rx<hex>", in any case, is
+// relative to image_base, "0x<hex>" is absolute, and any other is left out
+// with a log line. A nullptr stack gives empty tables.
 //
 // Example:
 // PATCH_STRINGS *const strings = Patch_LoadStrings(stack, 0x400000);
 // const char *const text = Patch_TranslateAt(strings, 0x46a98c, "♪%s");
 // ...
 // Patch_FreeStrings(strings);
-
-typedef struct PATCH_STRINGS PATCH_STRINGS;
-
-// Loads the string tables of the stack. A nullptr stack gives empty tables.
 PATCH_STRINGS *Patch_LoadStrings(const PATCH_STACK *stack, uint32_t image_base);
 
 // Releases the tables and every translation they returned. A nullptr

@@ -1,18 +1,8 @@
 #pragma once
 
-// Vectors and the subset of D3DX8's vector maths that the games call
-// (D3DXVec3Normalize and the pieces it builds on). Built on core/math/x87
-// for sqrt, so these reproduce the x87 at 24-bit precision too.
-//
-// Operation order within each function follows the formulas in the D3DX8
-// documentation (Wine's d3dx8/d3dx9 maths is a readable reference for
-// those formulas, under LGPL-2.1-or-later; the code here is written from
-// the documented formulas, not from Wine's). Native D3DX8's exact
-// operation order is NOT yet verified against the real DLL: D3DX8 also
-// picks CPU-specific code paths at runtime (for example, an SSE
-// reciprocal-square-root approximation inside D3DXVec3Normalize), which
-// this does not reproduce. Functions below whose order is a guess say so;
-// replay traces will settle it later.
+// Vectors and the subset of D3DX8's vector maths that the games call, on
+// core/math/x87 and in the operation order of the D3DX8 documentation (not
+// Wine's code, unverified against the DLL); a guessed order says so.
 
 typedef struct {
     float x;
@@ -41,7 +31,8 @@ float Vec3_Dot(VEC3 a, VEC3 b);
 float Vec3_Length(VEC3 v);
 
 // Returns v scaled by 1 / Vec3_Length(v). The result is unspecified for a
-// zero vector, as D3DXVec3Normalize's is.
+// zero vector, as D3DXVec3Normalize's is. The DLL's CPU-specific paths,
+// such as an SSE reciprocal square root, are not reproduced.
 VEC3 Vec3_Normalize(VEC3 v);
 
 // Returns the cross product a x b, as D3DXVec3Cross does.

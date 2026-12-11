@@ -1,16 +1,16 @@
 #pragma once
 
-// Stands in for the SDL host where a game runs without it: g_NullHost gives
-// the game its files, no patches, no input, the schema's default bindings
-// and the windowed mode, no tick rate and a wall clock at 0, mounts no
-// built-in files and adds no fonts, and ignores every request but binding
-// ones. A program that needs some of it otherwise, such as the replay
-// harness, copies g_NullHost and changes those entries.
+// Stands in for the SDL host where a game runs without it. A program that
+// needs some of it otherwise, such as the replay harness, copies g_NullHost
+// and changes those entries.
 
 #include "core/base/result.h"
 #include "core/host/table.h"
 #include "core/input.h"
 
+// Gives the game its files, no patches, no input, the schema's default
+// bindings and the windowed mode, no tick rate and a wall clock at 0; mounts
+// no built-in files, adds no fonts and ignores every request but binding ones.
 extern const HOST g_NullHost;
 
 // Makes get_files hold data_dir, read-only, as mount_data mounts it, and
