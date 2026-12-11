@@ -85,6 +85,14 @@ th07_harness_lib = static_library(
   dependencies: [sdl3],
 )
 
+th08_harness_lib = static_library(
+  'th08_harness',
+  'th08/harness.c',
+  'th08/native_state.c',
+  implicit_include_directories: false,
+  dependencies: [sdl3],
+)
+
 # The recorder of new replay files: the bot, its program and the host that
 # it runs the games on.
 bot_lib = static_library(
