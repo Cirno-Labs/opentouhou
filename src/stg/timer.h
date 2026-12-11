@@ -2,16 +2,15 @@
 
 #include <stdint.h>
 
-// Counts frames, and fractions of a frame while the game runs slow.
-// `previous` holds the count before the last tick or set, so a check can
-// tell whether the count changed in between. Adding to or subtracting
-// from `current` directly leaves `previous` unchanged, as the original
-// does at full speed. A game that never runs slow leaves `sub_frame` at
-// 0.
+// Counts frames, and fractions of a frame while the game runs slow. It
+// keeps the count before each tick, to tell whether the count changed.
 
 typedef struct {
+    // The count before the last tick or set. Adding to `current` directly
+    // leaves it, as the original does at full speed.
     int32_t previous;
     int32_t current;
+    // Stays 0 in a game that never runs slow.
     float sub_frame;
 } TIMER;
 

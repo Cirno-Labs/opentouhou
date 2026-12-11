@@ -5,18 +5,18 @@
 #include <stdint.h>
 
 // ZUN's block cipher of later games' data: their archives, their data
-// files and score.dat. The first limit bytes go in blocks of block_size.
-// Each byte of a block is xored with a key that starts at key and grows
-// by step per byte, and lands on every other byte from the block's end
-// backwards, then in the gaps between them. A last block shorter than
-// block_size / 4, the odd byte of an odd size, and the bytes past limit
-// are copied as they are.
-//
+// files and score.dat.
+
 // Example:
 // static const CRYPT_KEY key = { 0x1b, 0x37, 0x40, 0x2800 };
 // uint8_t *const plain = Mem_Alloc(size);
 // Crypt_Decrypt(data, size, &key, plain);
 
+// The first limit bytes go in blocks of block_size; each byte is xored with
+// a key that starts at key and grows by step, and lands on every other byte
+// from the block's end backwards, then in the gaps. A last block shorter
+// than block_size / 4, an odd last byte and the bytes past limit stay as
+// they are.
 typedef struct {
     uint8_t key;
     uint8_t step;

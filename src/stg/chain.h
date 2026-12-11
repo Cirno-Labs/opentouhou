@@ -6,7 +6,7 @@
 
 // Runs the games' per-frame update and draw callbacks in priority order,
 // letting elements add, remove or reorder themselves mid-run.
-//
+
 // Tells the update chain what to do after a callback.
 
 typedef enum {
