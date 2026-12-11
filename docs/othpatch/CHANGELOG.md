@@ -1,5 +1,10 @@
 # othpatch changelog
 
+## Unreleased
+
+- Fixed `--help` beside a mistyped option, which reported the mistake
+  instead of printing the help.
+
 ## 1.0.1 (2026-11-20)
 
 - Changed the text of `--help` and of command-line errors to a new

@@ -272,6 +272,21 @@ TEST(help_skips_the_required_options_and_the_rules)
     CHECK(help);
 }
 
+TEST(help_wins_over_a_bad_option)
+{
+    M_ARGS args;
+    bool help;
+    CHECK(Result_Ignore(
+        M_Parse(&m_Schema, &args, &help, "-v", "-h", "--bogus", nullptr)));
+    CHECK(help);
+    CHECK(Result_Ignore(
+        M_Parse(&m_Schema, &args, &help, "--bogus", "x", "--help", nullptr)));
+    CHECK(help);
+    CHECK(Result_Ignore(
+        M_Parse(&m_Schema, &args, &help, "--times", "nine", "-h", nullptr)));
+    CHECK(help);
+}
+
 TEST(options_after_help_still_take_effect)
 {
     M_ARGS args;
@@ -280,9 +295,6 @@ TEST(options_after_help_still_take_effect)
         M_Parse(&m_Schema, &args, &help, "-h", "--game", "dir", nullptr)));
     CHECK(help);
     CHECK_EQ_STR(args.game, "dir");
-    M_CheckFail(
-        M_Parse(&m_Schema, &args, &help, "-v", "-h", "--bogus", nullptr),
-        "tool: unknown option --bogus (see --help)");
 }
 
 TEST(fail_uses_the_usage_error_format)

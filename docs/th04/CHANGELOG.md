@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed `--help` beside a mistyped option, which reported the mistake
+  instead of printing the help.
 - Fixed occasional crackling in the music and sound effects.
 
 ## 1.0.0 (2026-12-09)
