@@ -69,6 +69,12 @@ th08_tests = {
     },
     'th08/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th08/session': {},
+    # Builds its data files, and also runs the retail stages in $TH08_DATA,
+    # with that test skipped without it.
+    'th08/stage': {
+      'sources': th08_data + ['fakes/player.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/sound': {
       'sources': th08_data + ['../audio_backend_fake.c'],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
