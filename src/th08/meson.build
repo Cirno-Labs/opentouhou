@@ -15,6 +15,7 @@ th08_lib = static_library(
   'menu.c',
   'player/character.c',
   'player/shot_type.c',
+  'player/shots.c',
   'playfield.c',
   'progress.c',
   'replay.c',
