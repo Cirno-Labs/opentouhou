@@ -102,6 +102,22 @@ TEST(starting_a_script_sets_its_defaults)
     GuiSetup_TearDown();
 }
 
+TEST(a_dialogue_turns_the_bullets_into_items_and_collects_them)
+{
+    MSG_BUILDER msg;
+    M_HaltingScripts(&msg, 1);
+    GuiSetup_SetUp("collect", STAGE_1, &msg);
+    Gui_StartMsg(0);
+    CHECK_EQ_INT(fake_Bullet.clear_to_items_count, 1);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 1);
+    GuiSetup_Run(1);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 2);
+    fake_PlayerState.state.value = PLAYER_DYING;
+    GuiSetup_Run(1);
+    CHECK_EQ_INT(fake_Item.collect_all_count, 2);
+    GuiSetup_TearDown();
+}
+
 TEST(an_instruction_runs_on_its_frame)
 {
     MSG_BUILDER msg;

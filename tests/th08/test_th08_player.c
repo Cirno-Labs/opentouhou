@@ -53,9 +53,6 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
         Session_SetOutOfLives(true);
         m_Result.out_of_lives = true;
     }
-    if (result.drop_items) {
-        m_Result = result;
-    }
     Player_UpdateMove();
     return CHAIN_CONTINUE;
 }
@@ -119,6 +116,7 @@ static void M_Reset(void)
     GameTime_Resume();
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Item, 0, sizeof(fake_Item));
     memset(&m_Result, 0, sizeof(m_Result));
     Sound_Reset();
 }
@@ -541,11 +539,15 @@ TEST(the_life_goes_when_the_window_closes)
     M_Hit();
     M_Frames(29);
     CHECK(g_Player->state.last_word_ready);
-    CHECK(!m_Result.drop_items);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    CHECK_EQ_INT(fake_Item.recycle_count, 1);
     M_Frames(1);
-    CHECK(m_Result.drop_items);
-    CHECK(!m_Result.last_life);
-    CHECK(m_Result.drop_pos.x == M_START_X);
+    CHECK_EQ_INT(fake_Item.spawn_count, 6);
+    CHECK(fake_Item.spawns[0].type == ITEM_BIG_POWER);
+    CHECK(fake_Item.spawns[0].state == ITEM_THROWN);
+    CHECK(fake_Item.spawns[0].pos.x == M_START_X);
+    CHECK(fake_Item.spawns[5].type == ITEM_POWER);
+    CHECK_EQ_INT(fake_Item.recycle_count, 2);
     CHECK(!g_Player->state.last_word_ready);
     CHECK(!g_Session->fight.deathbomb_freeze);
     CHECK(!g_Player->vm.use_color2);
@@ -554,6 +556,16 @@ TEST(the_life_goes_when_the_window_closes)
     CHECK(g_Session->player.power == 24.0f);
     // 15 a frame through the window, then a tenth of what is left.
     CHECK_EQ_INT(g_Session->night.time_orbs, 0);
+    M_TearDown();
+}
+
+TEST(a_death_drops_a_bomb_item_for_sakuya_with_a_bomb_left)
+{
+    M_SetUpAlive("window_close_bomb", SHOT_TYPE_SAKUYA);
+    M_Hit();
+    M_Frames(g_Player->state.bomb_window);
+    CHECK_EQ_INT(fake_Item.spawn_count, 7);
+    CHECK(fake_Item.spawns[6].type == ITEM_BOMB);
     M_TearDown();
 }
 
@@ -585,7 +597,10 @@ TEST(no_life_left_opens_the_continue_menu)
     Session_SetBombs(0.0f);
     M_Hit();
     M_Frames(2);
-    CHECK(m_Result.last_life);
+    CHECK_EQ_INT(fake_Item.spawn_count, 5);
+    CHECK(fake_Item.spawns[4].type == ITEM_FULL_POWER);
+    CHECK(fake_Item.spawns[4].state == ITEM_THROWN);
+    CHECK_EQ_INT(fake_Item.recycle_count, 1);
     M_Frames(29);
     CHECK(m_Result.out_of_lives);
     CHECK(g_Session->run.out_of_lives);
@@ -608,6 +623,24 @@ TEST(a_graze_reaches_20_past_the_bullet_and_counts_by_the_gauge)
     Session_SetGauge(-9000);
     Player_CheckGraze(M_At(M_START_X, M_START_Y), m_Small);
     CHECK_EQ_INT(g_Session->player.graze, 4);
+    M_TearDown();
+}
+
+TEST(a_graze_against_a_boss_at_the_high_gauge_drops_time_orbs)
+{
+    M_SetUpAlive("graze_orbs", SHOT_TYPE_BARRIER_TEAM);
+    const VEC3 pos = M_At(M_START_X, M_START_Y);
+    Session_SetGauge(g_Session->gauge.high1);
+    Player_CheckGraze(pos, m_Small);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    Session_SetBoss(true);
+    Player_CheckGraze(pos, m_Small);
+    CHECK_EQ_INT(fake_Item.spawn_count, 1);
+    CHECK(fake_Item.spawns[0].type == ITEM_GRAZE_TIME_ORB);
+    CHECK(fake_Item.spawns[0].state == ITEM_HOMING);
+    Session_SetSpellCard(true);
+    Player_CheckGraze(pos, m_Small);
+    CHECK_EQ_INT(fake_Item.spawn_count, 4);
     M_TearDown();
 }
 

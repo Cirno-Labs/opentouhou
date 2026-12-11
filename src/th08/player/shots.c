@@ -5,6 +5,7 @@
 #include "th08/effect_pool.h"
 #include "th08/game_time.h"
 #include "th08/gui.h"
+#include "th08/item_pool.h"
 #include "th08/player/character.h"
 #include "th08/playfield.h"
 #include "th08/session.h"
@@ -1068,6 +1069,10 @@ static int32_t M_ShotDamage(
             damage += bullet->damage / 5 != 0 ? bullet->damage / 5 : 1;
         }
         while (*damage_taken >= player->damage_per_time_orb) {
+            if (Session_IsGaugeAt(SESSION_GAUGE_LOW1)
+                && bullet->shot->side < 0) {
+                ItemPool_Spawn(bullet->pos, ITEM_TIME_ORB, ITEM_RISING);
+            }
             *damage_taken -= player->damage_per_time_orb;
         }
         M_StopShot(bullet);

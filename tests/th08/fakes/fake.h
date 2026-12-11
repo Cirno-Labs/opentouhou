@@ -5,8 +5,10 @@
 // its answers from here; a test clears the structs of the fakes it links
 // before use.
 
+#include "th08/bullet_pool.h"
 #include "th08/effect_pool.h"
 #include "th08/gui.h"
+#include "th08/item_pool.h"
 #include "th08/player.h"
 #include "th08/stage.h"
 
@@ -48,6 +50,33 @@ typedef struct {
 } FAKE_STAGE;
 
 typedef struct {
+    int32_t clear_count;
+    int32_t clear_to_items_count;
+    int32_t clear_with_bonus_count;
+    int32_t clear_max_bonus;
+    int32_t clear_circle_count;
+    // What BulletPool_ClearAllWithBonus and BulletPool_Count return.
+    int32_t bonus;
+    int32_t count;
+} FAKE_BULLET;
+
+typedef struct {
+    VEC3 pos;
+    ITEM_TYPE type;
+    ITEM_STATE state;
+} FAKE_ITEM_SPAWN;
+
+typedef struct {
+    FAKE_ITEM_SPAWN spawns[FAKE_MAX_CALLS];
+    int32_t spawn_count;
+    int32_t reset_count;
+    int32_t collect_all_count;
+    int32_t recycle_count;
+    // The next ItemPool_Update calls that ask for a clear.
+    int32_t clears_to_ask;
+} FAKE_ITEM;
+
+typedef struct {
     EFFECT_TYPE type;
     VEC3 pos;
     int32_t count;
@@ -65,8 +94,10 @@ typedef struct {
     EFFECT_TYPE reserved_types[EFFECT_RESERVED_COUNT];
 } FAKE_EFFECT;
 
+extern FAKE_BULLET fake_Bullet;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_GUI fake_Gui;
+extern FAKE_ITEM fake_Item;
 // What g_Gui shows.
 extern GUI fake_GuiState;
 // Holds what the tests of the player answer.

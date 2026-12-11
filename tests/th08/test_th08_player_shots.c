@@ -153,6 +153,7 @@ static void M_SetUp(const uint8_t character)
     Sound_Reset();
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
+    memset(&fake_Item, 0, sizeof(fake_Item));
 }
 
 static void M_TearDown(void)

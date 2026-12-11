@@ -169,7 +169,9 @@ void Gui_Remove(void);
 // A, else 1; 1 after a continue), and script 6 and later of stage 6B a
 // shorter one once 12 steps of the night have passed. A
 // negative index or one past the file is fatal, as it crashes the
-// original.
+// original. Starting turns the bullets into items and collects every
+// item; while the dialogue runs, the items keep flying to the player
+// unless it is dying.
 void Gui_StartMsg(int32_t index);
 
 // Returns whether a dialogue runs.

@@ -2,9 +2,11 @@
 
 #include "th08/anm.h"
 #include "th08/ascii.h"
+#include "th08/bullet_pool.h"
 #include "th08/buttons.h"
 #include "th08/game_time.h"
 #include "th08/gui/draw.h"
+#include "th08/item_pool.h"
 #include "th08/player.h"
 #include "th08/progress.h"
 #include "th08/screen_effect.h"
@@ -655,6 +657,9 @@ static void M_RunMsg(GUI_RESULT *const result)
             &gui->msg.timer,
             m_Msg.scripts[gui->msg.script].instrs[gui->msg.pc].time);
     }
+    if (g_Player->state.value != PLAYER_DYING) {
+        ItemPool_CollectAll();
+    }
     switch (M_RunInstrs(result)) {
     case M_RUN_ENDED:
         return;
@@ -898,6 +903,8 @@ void Gui_StartMsg(const int32_t index)
     gui->msg.min_wait_frames = 6;
     gui->msg.new_page = true;
     gui->msg.active_portrait = -1;
+    BulletPool_ClearAllToItems();
+    ItemPool_CollectAll();
 }
 
 bool Gui_IsMsgRunning(void)
