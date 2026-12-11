@@ -68,6 +68,22 @@ int32_t Menu_MoveCursor(int32_t *cursor, int32_t count);
 // wrapping, and returns -1 when it moved left, 1 when right, else 0.
 int32_t Menu_MoveCursorLR(int32_t *cursor, int32_t count);
 
+// Moves cursor by step through count entries until open accepts the
+// entry, wrapping. Stops after count steps, so that no open entry ends the
+// loop.
+void Menu_SkipLocked(
+    int32_t *cursor, int32_t count, int32_t step, bool (*open)(int32_t));
+
+// Shows shot, a SHOT_TYPE_ID, on the character sprites of the selects.
+// Sends them 8, then 9 to the shot's sprites from column first on (0 the
+// portrait, 1 and 2 the characters) and 0x17 to the character in front.
+// Shows those, and the other character sprites only with show_all.
+void Menu_ShowShot(int32_t shot, int32_t first, bool show_all);
+
+// Returns the count of shots that the selects offer: every shot once each
+// has the Extra stage open, else the four teams.
+int32_t Menu_GetShotCount(void);
+
 // Shows the sprite variant entries after vm's base sprite.
 void Menu_SetSprite(ANM_VM *vm, int32_t variant);
 

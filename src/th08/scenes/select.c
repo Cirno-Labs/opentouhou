@@ -27,8 +27,6 @@
 
 // Numbers the select's sprites, after the title menu's.
 typedef enum {
-    M_SPRITE_CHARACTERS = 0x6f, // to 0x82, see m_CharacterSprites
-    M_SPRITE_CHARACTERS_END = 0x83,
     M_SPRITE_DIFFICULTIES = 0x83, // Easy to Lunatic, then Extra
     M_SPRITE_EXTRA = 0x87,
     M_SPRITE_PRACTICE_SCORES = 0x8d, // 96 below the header
@@ -84,18 +82,6 @@ typedef struct {
     // difficulty menu reaches; without it the frames are only counted.
     CHAIN_STATUS (*end)(M_SELECT *select);
 } M_MENU_STRATEGY;
-
-// By shot, the sprites that show it: the portrait, the two characters,
-// and the one in front, or -1 for none. A team shows both characters; a
-// character alone shows itself in front of its partner.
-static const int32_t m_CharacterSprites[SHOT_TYPE_COUNT][4] = {
-    { 0x77, 0x6f, 0x70, -1 }, { 0x78, 0x72, 0x71, -1 },
-    { 0x79, 0x73, 0x74, -1 }, { 0x7a, 0x76, 0x75, -1 },
-    { 0x7b, 0x6f, -1, 0x70 }, { 0x7c, 0x70, -1, 0x6f },
-    { 0x7d, 0x72, -1, 0x71 }, { 0x7e, 0x71, -1, 0x72 },
-    { 0x7f, 0x73, -1, 0x74 }, { 0x80, 0x74, -1, 0x73 },
-    { 0x81, 0x76, -1, 0x75 }, { 0x82, 0x75, -1, 0x76 },
-};
 
 static const char *const m_StageNames[M_PRACTICE_STAGE_COUNT] = {
     "Stage1 ", "Stage2 ", "Stage3 ", "Stage4A",
@@ -164,52 +150,6 @@ static M_STATE M_SelectState(const M_STATE normal, const M_STATE practice)
 
 // Returns the shots that the character select offers: the teams, and the
 // characters alone once every team opens the Extra stage.
-static int32_t M_ShotCount(void)
-{
-    return Progress_AllShotsHaveExtraOpen() ? SHOT_TYPE_COUNT : M_TEAM_COUNT;
-}
-
-// Moves the cursor by step through count entries until it reaches an open
-// one, as the original's loops do. The count stops a hang.
-static void M_SkipLocked(
-    M_SELECT *const select, const int32_t count, const int32_t step,
-    bool (*const open)(int32_t))
-{
-    for (int32_t i = 0; i < count && !open(select->cursor); i++) {
-        select->cursor += step;
-        if (select->cursor >= count) {
-            select->cursor -= count;
-        }
-        if (select->cursor < 0) {
-            select->cursor += count;
-        }
-    }
-}
-
-// Sends 8 to the character sprites, 9 to those of shot from column first
-// on and 0x17 to the one in front. Shows those, and the others only with
-// show_all.
-static void M_ShowShot(
-    const int32_t shot, const int32_t first, const bool show_all)
-{
-    const int32_t *const sprites = m_CharacterSprites[shot];
-    for (int32_t i = M_SPRITE_CHARACTERS; i < M_SPRITE_CHARACTERS_END; i++) {
-        ANM_VM *const vm = Menu_GetSprite(i);
-        vm->visible = show_all;
-        vm->pending_interrupt = 8;
-        for (int32_t column = first; column < 3; column++) {
-            if (sprites[column] == i) {
-                vm->visible = true;
-                vm->pending_interrupt = 9;
-            }
-        }
-        if (sprites[3] == i) {
-            vm->visible = true;
-            vm->pending_interrupt = 0x17;
-        }
-    }
-}
-
 static void M_HighlightDifficulty(const M_SELECT *const select)
 {
     Menu_ShowChoice(M_SPRITE_DIFFICULTIES, 4, select->cursor);
@@ -310,9 +250,10 @@ static CHAIN_STATUS M_CharacterBegin(M_SELECT *const select)
         Menu_GetSprite(M_SPRITE_DIFFICULTIES + difficulty)->pending_interrupt =
             9;
         if (select->state == M_STATE_EXTRA_CHARACTER) {
-            M_SkipLocked(select, M_ShotCount(), 1, Progress_HasExtraOpen);
+            Menu_SkipLocked(
+                &select->cursor, Menu_GetShotCount(), 1, Progress_HasExtraOpen);
         }
-        M_ShowShot(select->cursor, 0, false);
+        Menu_ShowShot(select->cursor, 0, false);
         select->state_frames = 0;
     }
     if (select->returning) {
@@ -328,16 +269,17 @@ static CHAIN_STATUS M_CharacterBegin(M_SELECT *const select)
 
 static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
 {
-    const int32_t count = M_ShotCount();
+    const int32_t count = Menu_GetShotCount();
     if (select->cursor >= count) {
         select->cursor = 0;
     }
     const int32_t step = Menu_MoveCursorLR(&select->cursor, count);
     if (step != 0) {
         if (select->state == M_STATE_EXTRA_CHARACTER) {
-            M_SkipLocked(select, count, step, Progress_HasExtraOpen);
+            Menu_SkipLocked(
+                &select->cursor, count, step, Progress_HasExtraOpen);
         }
-        M_ShowShot(select->cursor, 0, true);
+        Menu_ShowShot(select->cursor, 0, true);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Session_SetCharacter((uint8_t)select->cursor);
@@ -460,7 +402,7 @@ static CHAIN_STATUS M_PracticeStageBegin(M_SELECT *const select)
     if (select->input_lockout == 0) {
         Menu_Interrupt(0x12);
         select->returning = false;
-        M_ShowShot(g_Session->run.character, 1, false);
+        Menu_ShowShot(g_Session->run.character, 1, false);
         select->state_frames = 0;
         Session_SetPractice(true);
     }
@@ -478,8 +420,9 @@ static CHAIN_STATUS M_PracticeStageUpdate(M_SELECT *const select)
     const int32_t step =
         Menu_MoveCursor(&select->cursor, M_PRACTICE_STAGE_COUNT);
     if (step != 0) {
-        M_SkipLocked(
-            select, M_PRACTICE_STAGE_COUNT, step, M_IsPracticeStageOpen);
+        Menu_SkipLocked(
+            &select->cursor, M_PRACTICE_STAGE_COUNT, step,
+            M_IsPracticeStageOpen);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         Sound_PlayEffect(SOUND_EFFECT_OK);

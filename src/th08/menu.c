@@ -2,6 +2,8 @@
 
 #include "th08/anm.h"
 #include "th08/buttons.h"
+#include "th08/progress.h"
+#include "th08/session.h"
 #include "th08/sound.h"
 #include "th08/strings.h"
 
@@ -11,6 +13,22 @@
 
 // text.anm's scripts, numbered from 0x700.
 #define M_HELP_SCRIPT 0x709
+// Numbers the sprites of the characters that the selects show.
+#define M_CHARACTER_SPRITES 0x6f
+#define M_CHARACTER_SPRITES_END 0x83
+#define M_TEAM_COUNT 4
+
+// By shot, the sprites that show it: the portrait, the two characters,
+// and the one in front, or -1 for none. A team shows both characters; a
+// character alone shows itself in front of its partner.
+static const int32_t m_ShotSprites[SHOT_TYPE_COUNT][4] = {
+    { 0x77, 0x6f, 0x70, -1 }, { 0x78, 0x72, 0x71, -1 },
+    { 0x79, 0x73, 0x74, -1 }, { 0x7a, 0x76, 0x75, -1 },
+    { 0x7b, 0x6f, -1, 0x70 }, { 0x7c, 0x70, -1, 0x6f },
+    { 0x7d, 0x72, -1, 0x71 }, { 0x7e, 0x71, -1, 0x72 },
+    { 0x7f, 0x73, -1, 0x74 }, { 0x80, 0x74, -1, 0x73 },
+    { 0x81, 0x76, -1, 0x75 }, { 0x82, 0x75, -1, 0x76 },
+};
 
 static MENU m_Menu;
 
@@ -110,6 +128,46 @@ int32_t Menu_MoveCursorLR(int32_t *const cursor, const int32_t count)
     }
     Sound_PlayEffect(SOUND_EFFECT_SELECT);
     return moved;
+}
+
+void Menu_SkipLocked(
+    int32_t *const cursor, const int32_t count, const int32_t step,
+    bool (*const open)(int32_t))
+{
+    for (int32_t i = 0; i < count && !open(*cursor); i++) {
+        *cursor += step;
+        if (*cursor >= count) {
+            *cursor -= count;
+        }
+        if (*cursor < 0) {
+            *cursor += count;
+        }
+    }
+}
+
+void Menu_ShowShot(const int32_t shot, const int32_t first, const bool show_all)
+{
+    const int32_t *const sprites = m_ShotSprites[shot];
+    for (int32_t i = M_CHARACTER_SPRITES; i < M_CHARACTER_SPRITES_END; i++) {
+        ANM_VM *const vm = &m_Menu.sprites[i];
+        vm->visible = show_all;
+        vm->pending_interrupt = 8;
+        for (int32_t column = first; column < 3; column++) {
+            if (sprites[column] == i) {
+                vm->visible = true;
+                vm->pending_interrupt = 9;
+            }
+        }
+        if (sprites[3] == i) {
+            vm->visible = true;
+            vm->pending_interrupt = 0x17;
+        }
+    }
+}
+
+int32_t Menu_GetShotCount(void)
+{
+    return Progress_AllShotsHaveExtraOpen() ? SHOT_TYPE_COUNT : M_TEAM_COUNT;
 }
 
 void Menu_SetSprite(ANM_VM *const vm, const int32_t variant)
