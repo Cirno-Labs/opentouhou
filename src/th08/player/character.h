@@ -3,6 +3,7 @@
 #include "th08/anm.h"
 #include "th08/effect_pool.h"
 #include "th08/player/shot_type.h"
+#include "th08/player/shots.h"
 
 #include "core/base/result.h"
 #include "core/math/vec.h"
@@ -15,6 +16,8 @@
 // its hit areas and its hold on the gauge. Tests enemy bullets and lasers
 // against the player; the shot types come from SHT files (shot_type.h).
 
+// The player's ANM numbers its sprites and scripts from here.
+#define PLAYER_FIRST_SCRIPT 0x300
 #define PLAYER_AREA_COUNT 0xc0
 #define PLAYER_HISTORY_COUNT 16
 
@@ -134,10 +137,18 @@ typedef struct PLAYER {
     } gauge;
 
     struct {
+        PLAYER_BULLET bullets[PLAYER_BULLET_COUNT];
         // Counts the frames of a burst of shots: -1 when idle, started
         // while the shot button is held, and stopped after 20 frames.
         TIMER fire_timer;
+        // Counts the hits that burst sparks, of spark shots and of bomb
+        // hitboxes.
+        uint8_t hit_counter;
+        PLAYER_LASER lasers[PLAYER_LASER_COUNT];
+        float aim_angle; // that aimed shots fly at, turned by their angle
     } shots;
+
+    PLAYER_OPTION options[PLAYER_OPTION_COUNT];
 
     // Hold the positions that the homing shots and the aimed shots go to.
     // The player update resets them to -999, -999 and target_found to
@@ -197,8 +208,9 @@ RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
 PLAYER_RESULT Player_UpdateState(void);
 
 // Runs the second step of the player update: moves the player by the
-// input, switches focus, fires, drifts the gauge, and outside a dialogue
-// scores 100 a frame while the gauge is in a far zone.
+// input, switches focus, runs the options, the shots and the firing,
+// drifts the gauge, and outside a dialogue scores 100 a frame while the
+// gauge is in a far zone.
 void Player_UpdateMove(void);
 
 // Removes the three elements and releases the shot types. Releases the
