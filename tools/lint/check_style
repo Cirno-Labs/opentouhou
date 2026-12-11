@@ -41,7 +41,7 @@ CHECKS = [
     ("check_fakes", r"^tests/th0[123]/fakes/.*\.c$", None),
     ("check_test_includes", r"^(src|tests)/th0[123]/.*\.[ch]$", None),
     ("check_view_casts", r"^tests/th02/.*\.c$", None),
-    ("check_raw_color", r"^(src/th0[67]/|tests/(test_)?th0[67]).*\.[ch]$", None),
+    ("check_raw_color", r"^(src/th0[678]/|tests/(test_)?th0[678]).*\.[ch]$", None),
     ("check_md_wrap", r"\.(md|txt)$", r"^data/fonts/"),
     ("check_md_underline", r"\.(md|txt)$", r"^data/fonts/"),
     ("check_list_marker", r"\.(md|txt)$", r"^data/fonts/"),
