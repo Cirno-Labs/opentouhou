@@ -108,24 +108,24 @@ TEST(effect_pcm_uses_sampled_elapsed_time_and_shutdown_unbinds_it)
     CHECK(g_GameDesc.tick(samples));
     Audio_PlayEffect(4);
     Audio_UpdateEffects();
-    samples[0].frame_microseconds += 50000;
+    samples[0].frame_microseconds += 100000;
     CHECK(g_GameDesc.tick(samples));
-    float pcm[4800];
-    M_Mix(pcm, 2400);
+    float pcm[9600];
+    M_Mix(pcm, 4800);
     bool audible = false;
     for (size_t i = 0; i < ARRAY_SIZE(pcm); i++) {
         audible |= pcm[i] != 0;
     }
     CHECK(audible);
     CHECK(g_GameDesc.tick(samples));
-    M_Mix(pcm, 2400);
+    M_Mix(pcm, 4800);
     for (size_t i = 0; i < ARRAY_SIZE(pcm); i++) {
         CHECK(pcm[i] == 0);
     }
     g_GameDesc.shutdown();
     Audio_PlayEffect(4);
     Audio_UpdateEffects();
-    M_Mix(pcm, 2400);
+    M_Mix(pcm, 4800);
     for (size_t i = 0; i < ARRAY_SIZE(pcm); i++) {
         CHECK(pcm[i] == 0);
     }

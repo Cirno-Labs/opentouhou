@@ -144,7 +144,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     Audio_InitMusic(actual.pmd, output, nullptr, true);
     // The live queue plays only once it holds its prime, so the mix trails
     // the render by that many frames: queue the expected samples.
-    enum { PRIME = 1600, EXPECTED = PRIME * 4 * 2 };
+    enum { PRIME = 3200, EXPECTED = PRIME * 4 * 2 };
     float expected[EXPECTED];
     size_t head = 0;
     size_t tail = 0;
@@ -152,7 +152,7 @@ TEST(shared_pcm_reaches_mixer_with_gain_and_continuous_filter_history)
     const size_t counts[] = { PRIME, 0, 1, 17, 1600, 139, 900, 800 };
     for (size_t block = 0; block < ARRAY_SIZE(counts); block++) {
         const size_t count = counts[block];
-        OPNA_FRAME raw[1600];
+        OPNA_FRAME raw[PRIME];
         float mixed[3200];
         if (block == ARRAY_SIZE(counts) - 1) {
             Pmd_Stop(actual.pmd);
