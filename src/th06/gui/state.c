@@ -102,6 +102,8 @@ static const M_STAGE_FILES m_StageFiles[] = {
 static const MSG_LIMITS m_MsgLimits = {
     .last_op = MSG_OP_SKIPPABLE,
     .song_count = STAGE_SONG_COUNT,
+    .side_count = MSG_SIDE_COUNT,
+    .interrupt_count = MSG_SIDE_COUNT + MSG_LINE_COUNT,
 };
 
 static MSG_FILE m_Msg;

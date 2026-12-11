@@ -105,6 +105,8 @@ static const uint32_t m_TextColors[MSG_SIDE_COUNT] = {
 static const MSG_LIMITS m_MsgLimits = {
     .last_op = MSG_OP_FADE_OUT_SCREEN,
     .song_count = STAGE_SONG_COUNT,
+    .side_count = MSG_SIDE_COUNT,
+    .interrupt_count = MSG_SIDE_COUNT + MSG_LINE_COUNT,
 };
 
 static MSG_FILE m_Msg;
