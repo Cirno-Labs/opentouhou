@@ -14,6 +14,7 @@ th08_lib = static_library(
   'replay.c',
   'saves.c',
   'scene.c',
+  'screen_effect.c',
   'session.c',
   'settings.c',
   'sound.c',
