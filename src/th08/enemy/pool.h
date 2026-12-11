@@ -443,7 +443,6 @@ typedef struct {
     } drops;
 
     int32_t active_count; // counted by each update
-    int32_t script_arg; // set by opcode 163
 
     struct {
         int32_t index; // the next entry
@@ -527,6 +526,10 @@ void Enemy_LeaveFollowers(ENEMY *enemy);
 // ITEM_STAR and pops a bonus that starts at 2000 and grows by 30 up to
 // max_bonus, yellow from max_bonus. Returns start plus the bonuses.
 int32_t EnemyPool_ClearForBonus(int32_t max_bonus, int32_t start);
+
+// Sets hold_spawns: while it is set, the timelines skip the spawns that
+// the boss bar also holds back.
+void EnemyPool_HoldSpawns(bool hold);
 
 // Makes enemy, or nullptr for none, the boss at index, and records in
 // the session whether any boss slot is set.
