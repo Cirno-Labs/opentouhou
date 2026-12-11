@@ -198,3 +198,17 @@ test(
   ),
   suite: 'unit',
 )
+
+test(
+  'stg/pbgz',
+  executable(
+    'test_pbgz',
+    'test_pbgz.c',
+    implicit_include_directories: false,
+    link_with: [
+      stg_pbgz_lib, stg_pbg4_lib, stg_crypt_lib, stg_lzss_lib, core_archive_lib, core_vfs_lib, core_io_lib, core_base_lib,
+    ],
+    dependencies: [test_deps],
+  ),
+  suite: 'unit',
+)
