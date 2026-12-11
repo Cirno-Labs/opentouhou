@@ -4,6 +4,7 @@ th08_lib = static_library(
   'anm/text.c',
   'anm/texture.c',
   'anm/vm.c',
+  'ascii.c',
   'buttons.c',
   'data.c',
   'game.c',

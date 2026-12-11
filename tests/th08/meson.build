@@ -29,6 +29,10 @@ th08_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/anm/vm': {},
+    'th08/ascii': {
+      'sources': th08_data,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/anm/draw': {
       'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
