@@ -7,20 +7,12 @@
 #include "core/base/types.h"
 
 // Installs a game and othpatch from a game package, the zip archive of a
-// release, into the folder of othpatch, and installs othpatch from its own
-// release. Only the game and othpatch are unpacked; the other files of the
-// package and the user's files stay as they are.
-//
-// Each new file or bundle is written beside the old one as "<name>.new"
-// first, so that a failure leaves the old one in place. Then it replaces
-// the old one in one of two ways:
-// - Rename: "<name>.new" is renamed over "<name>".
-// - Move aside: "<name>" is renamed to "<name>.old", "<name>.new" is
-//   renamed to "<name>", and "<name>.old" is removed. A running program on
-//   Windows can be renamed but not removed, so its "<name>.old" stays until
-//   Install_RemoveLeftovers runs on the next start.
+// release, into the folder of othpatch, and othpatch from its own release.
+// The other files of the package and the user's files stay as they are.
 
 // Describes the packages of one platform and how its files are replaced.
+// Each new file or bundle is written beside the old one as "<name>.new"
+// first, so that a failure leaves the old one in place.
 typedef struct {
     // Holds the last part of the package names: "Linux", "Windows" or
     // "macOS".
@@ -33,7 +25,10 @@ typedef struct {
     // Tells whether a game is a bundle folder, whose executable is
     // "Contents/MacOS/o<game>" in it.
     bool bundle;
-    // Tells whether files are moved aside instead of renamed over.
+    // Tells whether files are moved aside instead of renamed over: "<name>"
+    // is renamed to "<name>.old", "<name>.new" to "<name>", and "<name>.old"
+    // removed. A running program on Windows can be renamed but not removed,
+    // so its "<name>.old" stays until Install_RemoveLeftovers.
     bool move_aside;
 } INSTALL_PLATFORM;
 
