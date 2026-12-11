@@ -305,6 +305,11 @@ static RESULT M_StartStage(void)
             assets->bombs[character].patterns, GAMEPLAY_BOMB_FIRST));
     }
     MUST(M_AppendPatterns(&current->patterns, GAMEPLAY_STAGE_FIRST));
+    // The stage's boss setup registers its BMT, the boss's sprites, next.
+    // Stage 6 has none.
+    if (current->boss.intro.count != 0) {
+        MUST(M_AppendPatterns(&current->boss.intro, m_Gameplay.pattern_count));
+    }
     Midboss_StartStage(m_Gameplay.stage);
     Boss_Reset();
     Boss_StartStage(&current->boss, m_Gameplay.counters.rank);
