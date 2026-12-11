@@ -151,9 +151,10 @@ void Player_DrawOptions(PLAYER *player, const ANM_DRAW *draw);
 // max_damage, sparking every 4th hit but for those of trail lasers. The
 // sum grows by 6% at SESSION_GAUGE_HIGH1. *damage_taken, the enemy's
 // count towards a time orb, drops by player's damage_per_time_orb while
-// it reaches it at each hitting shot, then grows by the shots' damage, at
-// most 50. Sets *hit_by_bomb to whether a bomb hitbox touched it while a
-// bomb runs.
+// it reaches it at each hitting shot, each drop leaving a time orb at the
+// shot of a side shot at SESSION_GAUGE_LOW1, then grows by the shots'
+// damage, at most 50. Sets *hit_by_bomb to whether a bomb hitbox touched it
+// while a bomb runs.
 int32_t Player_CalcShotDamage(
     PLAYER *player, VEC3 pos, VEC3 size, int32_t *damage_taken,
     bool *hit_by_bomb);

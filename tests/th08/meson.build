@@ -59,6 +59,8 @@ th08_tests = {
     'th08/gui': {
       'sources': th08_data + [
         '../audio_backend_fake.c',
+        'fakes/bullet_pool.c',
+        'fakes/item_pool.c',
         'fakes/player.c',
         'fakes/stage.c',
         'th08_gui_setup.c',
@@ -69,6 +71,8 @@ th08_tests = {
     'th08/gui_msg': {
       'sources': th08_data + [
         '../audio_backend_fake.c',
+        'fakes/bullet_pool.c',
+        'fakes/item_pool.c',
         'fakes/player.c',
         'fakes/stage.c',
         'th08_gui_setup.c',
@@ -97,16 +101,20 @@ th08_tests = {
     },
     'th08/player': {
       'sources': th08_data + [
+        'fakes/bullet_pool.c',
         'fakes/effect_pool.c',
         'fakes/gui.c',
+        'fakes/item_pool.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/player_shot_type': {'sources': th08_data, 'env': ['TEST_DIR']},
     'th08/player_shots': {
       'sources': th08_data + [
+        'fakes/bullet_pool.c',
         'fakes/effect_pool.c',
         'fakes/gui.c',
+        'fakes/item_pool.c',
       ],
     },
     'th08/progress': {},

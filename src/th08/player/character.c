@@ -6,6 +6,7 @@
 #include "th08/effect_pool.h"
 #include "th08/game_time.h"
 #include "th08/gui.h"
+#include "th08/item_pool.h"
 #include "th08/player/shots.h"
 #include "th08/playfield.h"
 #include "th08/session.h"
@@ -34,6 +35,7 @@
 // The youkai's scripts, or the human's focused ones, follow the same way.
 #define M_SCRIPT_YOUKAI (PLAYER_FIRST_SCRIPT + 5)
 #define M_DEATH_FRAMES 30
+#define M_DEATH_POWER_ITEMS 5 // the power items of a death, or full power ones
 #define M_RESPAWN_FRAMES 30
 #define M_START_FRAMES 120
 #define M_START_FRAMES_PRACTICE 10
@@ -211,7 +213,10 @@ static bool M_TouchesHitArea(const VEC3 pos)
     return false;
 }
 
-static void M_Graze(const VEC3 pos)
+// Grazes at pos. Against a boss at SESSION_GAUGE_HIGH1, a team or Youmu
+// drops a time orb there, and in a spell card two more for a bullet, or
+// one for a youkai alone.
+static void M_Graze(const VEC3 pos, const bool laser)
 {
     if (!g_Session->fight.bomb) {
         int32_t count = 1;
@@ -229,6 +234,19 @@ static void M_Graze(const VEC3 pos)
     Session_AddScore(Session_IsGaugeAt(SESSION_GAUGE_HIGH2) ? 4000 : 2000);
     if (m_Player.youkai) {
         Session_AddGauge(100, false);
+    }
+    const bool drops =
+        !Session_IsSoloHuman() || g_Session->run.character == SHOT_TYPE_YOUMU;
+    if (!drops || !g_Session->fight.boss
+        || !Session_IsGaugeAt(SESSION_GAUGE_HIGH1)) {
+        return;
+    }
+    ItemPool_Spawn(pos, ITEM_GRAZE_TIME_ORB, ITEM_HOMING);
+    if (!laser && g_Session->fight.spell_card) {
+        ItemPool_Spawn(pos, ITEM_GRAZE_TIME_ORB, ITEM_HOMING);
+        if (!Session_IsSoloYoukai()) {
+            ItemPool_Spawn(pos, ITEM_GRAZE_TIME_ORB, ITEM_HOMING);
+        }
     }
 }
 
@@ -307,7 +325,7 @@ static void M_Die(void)
     }
 }
 
-// Kills a live player.
+// Kills a live player, which lets the items that fly to it fall again.
 static void M_Hit(void)
 {
     if (m_Player.state.value != PLAYER_ALIVE) {
@@ -315,6 +333,7 @@ static void M_Hit(void)
     }
     Session_DrawLifeChecksumKeys();
     M_Die();
+    ItemPool_RecycleCollected();
 }
 
 static void M_StartFocusAura(void)
@@ -613,9 +632,13 @@ static void M_UpdateAreas(PLAYER_AREA *const areas)
     }
 }
 
-// Ends the bomb window: the life goes, with a sixteenth of the power, or
-// all of it at 16 or less, and a tenth of the time orbs, at most 500.
-static void M_EndBombWindow(PLAYER_RESULT *const result)
+// Ends the bomb window: the life goes, with a tenth of the time orbs, at
+// most 500, and the items of a death drop where the player is. With a life
+// left, a sixteenth of the power goes, or all of it at 16 or less, a big
+// power item, five power items and for Marisa's team, Sakuya or Remilia a
+// bomb item with a bomb left drop, and the collected items fall again. With
+// none left, all the power goes and five full power items drop.
+static void M_EndBombWindow(void)
 {
     PLAYER *const player = &m_Player;
     M_EndEffect(&player->effects.last_word);
@@ -631,24 +654,31 @@ static void M_EndBombWindow(PLAYER_RESULT *const result)
     Session_AddDeaths(1);
     const int32_t orbs = g_Session->night.time_orbs;
     Session_AddTimeOrbs(orbs > 5000 ? -500 : -orbs / 10);
-    result->drop_items = true;
-    result->drop_pos = player->pos;
-    result->last_life = M_Lives() <= 0;
-    if (!result->last_life) {
+    const VEC3 pos = player->pos;
+    if (M_Lives() > 0) {
         if (X87_Ftol(g_Session->player.power) <= 16) {
             Session_SetPower(0.0f);
             Session_DrawChecksumKeys();
         } else {
             Session_AddPower(-16);
         }
+        ItemPool_Spawn(pos, ITEM_BIG_POWER, ITEM_THROWN);
+        for (int32_t i = 0; i < M_DEATH_POWER_ITEMS; i++) {
+            ItemPool_Spawn(pos, ITEM_POWER, ITEM_THROWN);
+        }
         const uint8_t character = g_Session->run.character;
-        result->drop_bomb = M_Bombs() > 0
-            && (character == SHOT_TYPE_SCARLET_TEAM
-                || character == SHOT_TYPE_SAKUYA
-                || character == SHOT_TYPE_REMILIA);
+        const bool bomb = character == SHOT_TYPE_SCARLET_TEAM
+            || character == SHOT_TYPE_SAKUYA || character == SHOT_TYPE_REMILIA;
+        if (M_Bombs() > 0 && bomb) {
+            ItemPool_Spawn(pos, ITEM_BOMB, ITEM_THROWN);
+        }
+        ItemPool_RecycleCollected();
     } else {
         Session_SetPower(0.0f);
         Session_DrawChecksumKeys();
+        for (int32_t i = 0; i < M_DEATH_POWER_ITEMS; i++) {
+            ItemPool_Spawn(pos, ITEM_FULL_POWER, ITEM_THROWN);
+        }
     }
     Session_SubRank(1600);
 }
@@ -693,7 +723,7 @@ static bool M_UpdateDying(PLAYER_RESULT *const result)
         player->state.bomb_window--;
         player->state.last_word_ready = true;
         if (player->state.bomb_window == 0) {
-            M_EndBombWindow(result);
+            M_EndBombWindow();
         }
         return false;
     }
@@ -988,7 +1018,7 @@ PLAYER_CONTACT Player_CheckGraze(const VEC3 pos, const VEC3 size)
             m_Player.box.graze_min, m_Player.box.graze_max, min, max)) {
         return PLAYER_CONTACT_NONE;
     }
-    M_Graze(pos);
+    M_Graze(pos, false);
     return PLAYER_CONTACT_BOX;
 }
 
@@ -1020,7 +1050,7 @@ void Player_CheckLaserHit(
     if (!M_Overlap(hit_min, hit_max, min, max) || M_IsDyingOrRespawning()) {
         return;
     }
-    M_Graze(m_Player.pos);
+    M_Graze(m_Player.pos, true);
 }
 
 bool Player_TouchesCollectBox(const VEC3 pos, const VEC3 size)

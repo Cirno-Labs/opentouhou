@@ -176,14 +176,8 @@ typedef struct PLAYER {
     SHOT_TYPE shot_type_focused;
 } PLAYER;
 
-// Holds what the player asks of the items in the current frame.
+// Holds what the player asks of the gameplay in the current frame.
 typedef struct {
-    // Drops the items of a death at drop_pos, as the bomb window closes,
-    // and with a life left recycles the collected items.
-    bool drop_items;
-    bool last_life; // with no life left, which drops full power items
-    bool drop_bomb; // a bomb item too, for Marisa's team, Sakuya or Remilia
-    VEC3 drop_pos;
     // Opens the continue menu: the player respawns with no life left.
     bool out_of_lives;
 } PLAYER_RESULT;
@@ -204,7 +198,7 @@ RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the first step of the player update: the areas, the bomb cooldown,
 // the death and respawn, and the state timers. Returns what the player asks
-// of the items in this frame, to apply before Player_UpdateMove.
+// of the gameplay in this frame, to apply before Player_UpdateMove.
 PLAYER_RESULT Player_UpdateState(void);
 
 // Runs the second step of the player update: moves the player by the
