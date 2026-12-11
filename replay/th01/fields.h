@@ -2,12 +2,12 @@
 
 // Lists the columns of a th01 case, in file order. X(name, kind) for each,
 // where kind says how a column is printed: U32, I32, F32 (bits) or HASH.
-// A row is written on each VSync, before the game handles it. program is
-// 1 for the logo, 2 the opening, 3 gameplay and its Game Over scores, 4
-// the ending and its scores. Columns of another program are 0, and
-// so are all but buttons before a program has set up its data. The orb's
-// doubles are split into their low and high 32 bits.
+// A row is written on each VSync, before the game handles it.
 
+// program is 1 for the logo, 2 the opening, 3 gameplay and its Game Over
+// scores, 4 the ending and its scores. Columns of another program are 0,
+// and so are all but buttons before a program has set up its data. The
+// orb's doubles are split into their low and high 32 bits.
 #define TH01_CALC_FIELDS(X)                                                    \
     X(buttons, U32)                                                            \
     X(program, U32)                                                            \

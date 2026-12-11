@@ -2,37 +2,6 @@
 
 // Describes TH03's program state and original keyboard groups to the
 // shared replay driver. Keyboard P1 and P2 can be held independently.
-//
-// Reference profile 4 takes the HDI whose hash is in dosbox_main.c. It runs
-// the verified original OP.BAK, MAINL.EXE and MAIN.EXE; its OP.EXE is
-// patched. A generated DOS launcher executes the backup without renaming or
-// extracting it. At the original MAIN/MAINL loader's file-open call, requests
-// for OP.EXE select OP.BAK in the guest pathname buffer, keeping subsequent
-// title returns on the same verified program. No file is changed.
-// The image is opened read-only; its copy-on-write layer keeps
-// every guest change in emulator RAM. These changes disappear on exit and do
-// not persist in work/. This profile uses the shared 386/normal-core DOSBox
-// configuration, no SAJ joystick and the Shinonome BDF pair. It is a pinned
-// private profile, not a canonical dump claim. Unpinned captures use the
-// harness's 60 Hz input timeline. Pinned captures start the shared clock at
-// PMD's initial timer-control write and record measured frame timestamps.
-// VSyncs and original counter waits still run through the recorded sites.
-//
-// Reference profile 5 also installs the staged yume.ref as YUME.NEM in
-// the image's copy-on-write layer before startup. Cases supply identical
-// generated scores in yume.ref and native yume.nem so both games use the
-// same name entry thresholds and roster. Profile 4 leaves the original
-// image scores unchanged.
-//
-// Samples cover process counters, resident options and characters, sensed
-// keyboard masks and clock metadata, stage, lives, credits and winner.
-// MAIN observations include frame counters, RNG, round wins, both player
-// positions, health, gauges, Bomb stocks, Hyper flags and live scores.
-// Complete frames are compared separately. Individual attack and enemy pools
-// are not sampled. Native fixes, including confirmation debouncing, are
-// disabled by the reference backend. Native synthesis and fade queries
-// follow the recorded frame timestamps and clock origin. Ordered driver
-// events and audio output require separate comparisons.
 
 #include "replay/harness/backend.h"
 #include "replay/th03/fields.h"
@@ -76,9 +45,39 @@ enum { TH03_START_FIELDS(M_START) TH03_START_COUNT };
     X(p2_shot, 0x4000000u)                                                     \
     X(p2_bomb, 0x8000000u)
 
+// Samples cover process counters, resident options and characters, sensed
+// keyboard masks and clock metadata, stage, lives, credits and winner.
+// MAIN observations include frame counters, RNG, round wins, both player
+// positions, health, gauges, Bomb stocks, Hyper flags and live scores.
+// Complete frames are compared separately. Individual attack and enemy pools
+// are not sampled. Native fixes, including confirmation debouncing, are
+// disabled by the reference backend. Native synthesis and fade queries
+// follow the recorded frame timestamps and clock origin. Ordered driver
+// events and audio output require separate comparisons.
 extern const HARNESS_GAME g_Th03Harness;
 
 // Selects the reference profile from the run's staged files.
+//
+// Reference profile 4 takes the HDI whose hash is in dosbox_main.c. It runs
+// the verified original OP.BAK, MAINL.EXE and MAIN.EXE; its OP.EXE is
+// patched. A generated DOS launcher executes the backup without renaming or
+// extracting it. At the original MAIN/MAINL loader's file-open call, requests
+// for OP.EXE select OP.BAK in the guest pathname buffer, keeping subsequent
+// title returns on the same verified program. No file is changed.
+// The image is opened read-only; its copy-on-write layer keeps
+// every guest change in emulator RAM. These changes disappear on exit and do
+// not persist in work/. This profile uses the shared 386/normal-core DOSBox
+// configuration, no SAJ joystick and the Shinonome BDF pair. It is a pinned
+// private profile, not a canonical dump claim. Unpinned captures use the
+// harness's 60 Hz input timeline. Pinned captures start the shared clock at
+// PMD's initial timer-control write and record measured frame timestamps.
+// VSyncs and original counter waits still run through the recorded sites.
+//
+// Reference profile 5 also installs the staged yume.ref as YUME.NEM in
+// the image's copy-on-write layer before startup. Cases supply identical
+// generated scores in yume.ref and native yume.nem so both games use the
+// same name entry thresholds and roster. Profile 4 leaves the original
+// image scores unchanged.
 uint32_t Th03_ReferenceProfile(const STAGED_FILE *files, size_t count);
 
 void Th03_ApplyStart(const START_VALUE *starts, size_t count, SESSION *session);

@@ -9,15 +9,9 @@
 #include "core/image.h"
 #include "core/vfs/types.h"
 
-// Defines what every backend shares: the command line of its program,
-// the game's port and the driver. A backend is the platform glue that
-// runs a game and calls the driver at fixed points of each frame, such
-// as native.h, which runs a game built from this repository.
-//
-// A frame is one presentation of the game's outer loop; frame 0 is the
-// first. Input applies before a frame's calcs, and the screenshot
-// follows its presentation. A calc that restarts inside a frame keeps
-// the frame's input and writes a row of its own.
+// Defines what every backend shares: the command line of its program, the
+// game's port and the driver. A backend, such as native.h, is the platform
+// glue that runs a game and calls the driver at fixed points of each frame.
 
 #define RUN_MAX_FILES ARG_LIST_MAX
 
@@ -115,6 +109,10 @@ typedef struct {
     size_t file_count;
 } PORT;
 
+// Drives a run frame by frame. A frame is one presentation of the game's
+// outer loop; frame 0 is the first. Input applies before a frame's calcs,
+// and the screenshot follows its presentation. A calc that restarts inside
+// a frame keeps the frame's input and writes a row of its own.
 typedef struct DRIVER DRIVER;
 
 // Reads the command line of argc and argv, with program for messages.

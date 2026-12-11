@@ -5,11 +5,7 @@
 
 // Describes the original programs that the decomp's targets.sha256 pins.
 // Every offset is one in an original program's load image, taken from the
-// link maps of a rebuild whose load images are byte-identical to the
-// originals. Data offsets are in each program's DGROUP, whose segment is
-// its load segment (PSP + 10h) plus the value below. Code sites are
-// load-image segment:offset pairs. ZUNSOFT.COM is one segment based at its
-// PSP, so its offsets are the map's minus 100h.
+// link maps of a rebuild whose load images are byte-identical to them.
 
 typedef enum {
     RETAIL_PROGRAM_ZUNSOFT,
@@ -32,6 +28,9 @@ typedef enum {
 // The music driver, which GAME.BAT loads with -M7.
 #define RETAIL_MDRV98_SHA1 "93c42378ddca33ea04a45d8e391b0c1bb29b0605"
 
+// Data offsets are in each program's DGROUP, whose segment is its load
+// segment (PSP + 10h) plus the value below. ZUNSOFT.COM is one segment
+// based at its PSP, so its offsets are the map's minus 100h.
 #define RETAIL_ZUNSOFT_DGROUP 0x0000
 #define RETAIL_OP_DGROUP 0x1229
 #define RETAIL_REIIDEN_DGROUP 0x349a
@@ -166,6 +165,7 @@ typedef enum {
     RETAIL_SITE_COUNT,
 } RETAIL_SITE;
 
+// Code sites are load-image segment:offset pairs.
 // X(program, site, kind, segment, offset) for each site, where kind names a
 // DOSBOX_SITE_ member. A VSYNC or VBLANK_END site is the jump that repeats
 // its poll; DELAY is the entry of Borland's far delay(ms); OP_MENU calls

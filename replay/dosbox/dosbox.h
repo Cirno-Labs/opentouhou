@@ -9,39 +9,14 @@
 // Runs a PC-98 DOS game under the driver: GAMEdosbox starts the patched
 // DOSBox-X with GAMEdosbox.so, which hooks the game in emulated memory.
 // Both run inside the opentouhou-dosbox-x image (replay/dosbox/Dockerfile).
-//
-// The backend owns the VSync. A frame is one tick of a virtual clock at
-// the game's frame rate, and the port's advance tells which frames have a
-// VSync. The game gets a VSync only while it waits at a site: a frame ends
-// there, and frames follow up to one with a VSync, whose row the backend
-// writes before it raises the VSync. Work between sites takes no frames.
-// At a site, the CPU halts until emulated time reaches the end of the
-// frame, so emulated time follows the virtual clock; when work took longer
-// than the frame, the clock starts again from the emulated time.
-//
-// A pinned run (Driver_IsClockPinned) pins emulated time: work takes none,
-// so time passes only in halts, and frames end on the whole milliseconds
-// of the native backend's clock. Its frames and clock samples then match a
-// native run's, whatever the game's loads cost on the original.
-//
-// Each frame starts with the driver's buttons: the BIOS key bitmap at
-// 0000:052A holds the keys of the held buttons, and each newly pressed key
-// also goes into the BIOS key buffer. The clock starts at the first exec of
-// a program of the port, which is frame 0.
-//
-// The run mounts base/ of out_dir read-only as drive C with work/ of
-// out_dir over it, and the staged files in work/. base/ links to each file
-// of game_dir, under its UTF-8 name when its name is CP932, since DOSBox-X
-// looks a DOS name up by its UTF-8 form. At the end, base/ is gone and
-// work/ keeps only the files that the game wrote. An image input is linked
-// as DOSBOX_IMAGE_FILE; its port mounts it with the emulator's image commands.
-//
+
+// Names the link to an image input on drive C; its port mounts it
+// with the emulator's image commands.
+#define DOSBOX_IMAGE_FILE "GAME.HDI"
+
 // The watchdog fails the run with exit status 2 and a histogram of the
 // CS:IPs that ran, sampled every DOSBOX_WATCHDOG_TICK, when DOSBOX_WATCHDOG
 // passes without a site. Both are in emulated microseconds.
-
-#define DOSBOX_IMAGE_FILE "GAME.HDI"
-
 #define DOSBOX_WATCHDOG 1000000
 #define DOSBOX_WATCHDOG_TICK 8333
 
@@ -155,6 +130,22 @@ typedef struct {
 // Starts the emulator for the command line of argv and returns the exit
 // status: 0 when the run matches, 1 when it differs, 2 on an error.
 // Rejects --live.
+//
+// The backend owns the VSync. A frame is one tick of a virtual clock at
+// the game's frame rate, and the port's advance tells which frames have a
+// VSync. The game gets a VSync only while it waits at a site: a frame ends
+// there, and frames follow up to one with a VSync, whose row the backend
+// writes before it raises the VSync. Work between sites takes no frames.
+// At a site, the CPU halts until emulated time reaches the end of the
+// frame, so emulated time follows the virtual clock; when work took longer
+// than the frame, the clock starts again from the emulated time. The clock
+// starts at the first exec of a program of the port, which is frame 0.
+//
+// The run mounts base/ of out_dir read-only as drive C with work/ of
+// out_dir over it, and the staged files in work/. base/ links to each file
+// of game_dir, under its UTF-8 name when its name is CP932, since DOSBox-X
+// looks a DOS name up by its UTF-8 form. At the end, base/ is gone and
+// work/ keeps only the files that the game wrote.
 int Dosbox_Launch(const DOSBOX_PROGRAM *program, int argc, char **argv);
 
 // Observes an instruction at a linear guest address until removed.
@@ -173,6 +164,10 @@ uint64_t Dosbox_Now(void);
 void Dosbox_PinClock(void);
 
 // Returns whether the current run requests the pinned clock.
+// A pinned run pins emulated time: work takes none, so time passes only in
+// halts, and frames end on the whole milliseconds of the native backend's
+// clock. Its frames and clock samples then match a native run's, whatever
+// the game's loads cost on the original.
 bool Dosbox_IsClockPinned(void);
 
 // Records a measured clock sample during capture. During replay, checks
@@ -197,6 +192,9 @@ uint16_t Dosbox_LoadSegment(void);
 int32_t Dosbox_LastWait(void);
 
 // Returns the buttons that the current frame holds.
+// Each frame starts with them: the BIOS key bitmap at 0000:052A holds the
+// keys of the held buttons, and each newly pressed key also goes into the
+// BIOS key buffer.
 uint32_t Dosbox_Buttons(void);
 
 // Copies guest memory at segment:offset into out.
