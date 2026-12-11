@@ -13,6 +13,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
 #include "stg/random.h"
@@ -375,5 +376,117 @@ TEST(the_deathbomb_freeze_holds_the_bullets_and_items)
     Session_SetDeathbombFreeze(false);
     M_Frames(1);
     CHECK(bullet->pos.x == 102.0f);
+    M_Teardown();
+}
+
+static const BULLET_ZONES m_Zones = {
+    .inner_min = { 90.0f, 90.0f },
+    .inner_max = { 110.0f, 110.0f },
+    .outer_min = { 80.0f, 80.0f },
+    .outer_max = { 120.0f, 120.0f },
+    .prev_outer_min_x = 80.0f,
+    .inner_half = 10.0f,
+    .outer_half = 20.0f,
+    .center = { 100.0f, 100.0f },
+};
+
+static const BULLET *M_FireAt(const VEC3 pos, const float angle)
+{
+    BULLET_SHOOTER shooter = M_Shooter(angle, 2.0f);
+    shooter.pos = pos;
+    return M_Fire(&shooter);
+}
+
+TEST(bounce_at_zones_reverses_and_scales_across_a_square)
+{
+    M_Setup();
+    const BULLET *const in = M_FireAt((VEC3) { 109.0f, 100.0f, 0.0f }, MATH_PI);
+    const BULLET *const out = M_FireAt((VEC3) { 121.0f, 100.0f, 0.0f }, 0.0f);
+    const BULLET *const still = M_FireAt((VEC3) { 115.0f, 100.0f, 0.0f }, 0.0f);
+    const float in_vx = in->velocity.x;
+    const float in_angle = in->angle;
+    BulletPool_BounceAtZones(&m_Zones);
+    CHECK(in->pos.x == 118.0f);
+    CHECK(in->velocity.x == -in_vx);
+    CHECK(in->angle == Angle_AddNormalize(in_angle, MATH_PI));
+    CHECK_EQ_INT(in->pattern_state, 2);
+    CHECK(out->pos.x == 110.5f);
+    CHECK(out->velocity.x == -2.0f);
+    CHECK(still->pos.x == 115.0f);
+    CHECK_EQ_INT(still->pattern_state, 0);
+    BulletPool_BounceAtZones(&m_Zones);
+    CHECK(in->pos.x == 118.0f);
+    CHECK_EQ_INT(in->pattern_state, 1);
+    M_Teardown();
+}
+
+TEST(toggle_marked_swaps_the_marked_bullets_in_and_out)
+{
+    M_Setup();
+    BULLET_SHOOTER shooter = M_Shooter(1.0f, 2.0f);
+    shooter.flags = BULLET_FLAG_MARKED;
+    const BULLET *const marked = M_Fire(&shooter);
+    const BULLET *const other = M_FireStill();
+    const int16_t sprite = marked->sprites.flying.sprite;
+    GameTime_SlowDown(0.5f);
+    BulletPool_ToggleMarked(BULLET_FLAG_MARKED, 0.5f, 3.0f);
+    VEC3 velocity = {};
+    X87_SinCosScale(1.0f, 1.0f, &velocity.x, &velocity.y);
+    CHECK_EQ_INT(marked->sprites.flying.auto_rotate, 1);
+    CHECK_EQ_INT(marked->sprites.flying.sprite, sprite - 0x10);
+    CHECK(!marked->harmless);
+    CHECK(marked->velocity.x == velocity.x && marked->velocity.y == velocity.y);
+    CHECK_EQ_INT(other->sprites.flying.auto_rotate, 0);
+    BulletPool_ToggleMarked(BULLET_FLAG_MARKED, 0.5f, 3.0f);
+    X87_SinCosScale(0.5f, 1.5f, &velocity.x, &velocity.y);
+    CHECK_EQ_INT(marked->sprites.flying.auto_rotate, 0);
+    CHECK_EQ_INT(marked->sprites.flying.sprite, sprite);
+    CHECK_EQ_INT(marked->sprites.flying.blend_mode, ANM_BLEND_ADD);
+    CHECK(marked->harmless);
+    CHECK(marked->velocity.x == velocity.x && marked->velocity.y == velocity.y);
+    Bullet_ClearFlags(marked, BULLET_FLAG_MARKED);
+    CHECK_EQ_INT(marked->flags, 0);
+    M_Teardown();
+}
+
+TEST(cycle_marked_fades_in_then_swaps_out_then_in)
+{
+    M_Setup();
+    BULLET_SHOOTER shooter = M_Shooter(1.0f, 2.0f);
+    shooter.flags = BULLET_FLAG_MARKED;
+    const BULLET *const marked = M_Fire(&shooter);
+    const ANM_VM *const vm = &marked->sprites.flying;
+    const int16_t sprite = vm->sprite;
+    BulletPool_CycleMarked(BULLET_FLAG_MARKED, 3.0f);
+    CHECK_EQ_INT(vm->auto_rotate, 2);
+    CHECK_EQ_INT(vm->color >> 24, 0);
+    CHECK_EQ_INT(vm->interp_length[ANM_INTERP_ALPHA], 15);
+    CHECK_EQ_INT(vm->color_to >> 24, 0xff);
+    BulletPool_CycleMarked(BULLET_FLAG_MARKED, 3.0f);
+    CHECK_EQ_INT(vm->auto_rotate, 1);
+    CHECK_EQ_INT(vm->sprite, sprite - 0x10);
+    BulletPool_CycleMarked(BULLET_FLAG_MARKED, 3.0f);
+    VEC3 velocity = {};
+    X87_SinCosScale(marked->angle, 3.0f, &velocity.x, &velocity.y);
+    CHECK_EQ_INT(vm->auto_rotate, 0);
+    CHECK_EQ_INT(vm->sprite, sprite);
+    CHECK_EQ_INT(vm->color >> 24, 0);
+    CHECK(marked->harmless);
+    CHECK(marked->velocity.x == velocity.x && marked->velocity.y == velocity.y);
+    M_Teardown();
+}
+
+TEST(slow_down_scales_the_bullets_and_end_slow_down_undoes_it)
+{
+    M_Setup();
+    const BULLET_SHOOTER shooter = M_Shooter(0.0f, 2.0f);
+    const BULLET *const bullet = M_Fire(&shooter);
+    GameTime_SlowDown(0.5f);
+    BulletPool_SlowDown();
+    CHECK(bullet->velocity.x == 1.0f);
+    const ANM_VM *const vm = &bullet->sprites.flying;
+    CHECK_EQ_INT(vm->base_sprite, vm->sprite);
+    BulletPool_EndSlowDown();
+    CHECK(bullet->velocity.x == 2.0f);
     M_Teardown();
 }

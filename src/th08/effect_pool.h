@@ -141,6 +141,9 @@ EFFECT *EffectPool_SpawnReserved(
 EFFECT *EffectPool_SpawnReservedMoving(
     EFFECT_TYPE type, VEC3 pos, VEC3 velocity, int32_t slot, uint32_t color);
 
+// Ends the effect in reserved slot slot.
+void EffectPool_EndReserved(int32_t slot);
+
 // Moves the boss petals of EFFECT_BOSS_PETAL by offset.
 void EffectPool_OffsetPetals(VEC3 offset);
 

@@ -13,6 +13,7 @@
 #include "th08/gui.h"
 #include "th08/item_pool.h"
 #include "th08/player.h"
+#include "th08/screen_effect.h"
 #include "th08/stage.h"
 
 #include "core/base/result.h"
@@ -63,6 +64,18 @@ typedef struct {
     int32_t count;
     int32_t fire_count;
     BULLET_SHOOTER fired; // the last BulletPool_FirePattern
+    // The last calls of the ECL pattern helpers, and how often each ran.
+    const BULLET_ZONES *bounce_zones;
+    int32_t bounce_count;
+    uint32_t toggle_mask;
+    float toggle_angle;
+    float toggle_speed;
+    int32_t toggle_count;
+    uint32_t cycle_mask;
+    float cycle_speed;
+    int32_t cycle_count;
+    int32_t slow_down_count;
+    int32_t end_slow_down_count;
 } FAKE_BULLET;
 
 typedef struct {
@@ -121,6 +134,7 @@ typedef struct {
     int32_t spawn_sub;
     VEC3 spawn_pos;
     int32_t spawn_life;
+    ECL_VARS spawn_vars;
 } FAKE_ENEMY;
 
 // Records the subroutines started on enemy states and the runs.
@@ -132,12 +146,27 @@ typedef struct {
     ECL_RUN (*on_run)(ENEMY *enemy);
 } FAKE_ECL;
 
+// Records the last flash and ramped shake of the screen effects, and the
+// frames of the last ScreenEffect_StopFor.
+typedef struct {
+    int32_t flash_count;
+    int32_t flash_duration;
+    int32_t flash_flashes;
+    uint32_t flash_color;
+    int32_t shake_ramp_count;
+    int32_t shake_ramp[4]; // amplitude, rise, hold, fall
+    int32_t stop_frames;
+} FAKE_SCREEN_EFFECT;
+
+extern FAKE_SCREEN_EFFECT fake_ScreenEffect;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_ENEMY fake_Enemy;
 extern FAKE_ECL fake_Ecl;
 // What g_EnemyPool shows.
 extern ENEMY_POOL fake_EnemyPoolState;
 extern FAKE_BULLET fake_Bullet;
+// What g_BulletPool shows; Bullet_ClearFlags clears flags there.
+extern BULLET_POOL fake_BulletPoolState;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_GUI fake_Gui;
 extern FAKE_ITEM fake_Item;
@@ -162,6 +191,15 @@ typedef struct {
     bool damage_by_bomb;
     int32_t damage_count;
     int32_t invulnerable_frames; // the last Player_MakeInvulnerable
+    // The Player_CheckLaserHit calls.
+    struct {
+        VEC3 pos;
+        VEC3 size;
+        VEC3 origin;
+        float angle;
+        bool can_graze;
+    } laser_hits[FAKE_MAX_CALLS];
+    int32_t laser_hit_count;
 } FAKE_PLAYER;
 
 // What g_Player shows, and what Player_IsYoukai answers.

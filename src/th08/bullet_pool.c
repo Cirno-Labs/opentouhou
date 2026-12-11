@@ -41,6 +41,10 @@
 #define M_LASER_MAX_START 640.0f
 #define M_PLAY_WIDTH 384.0f
 #define M_PLAY_HEIGHT 448.0f
+#define M_MARKED_SPRITE_OFFSET 0x10
+#define M_SLOW_FIRST_SPRITE (EFFECT_FIRST_SCRIPT + 0x60)
+#define M_SLOW_SPRITE (EFFECT_FIRST_SCRIPT + 0x6f)
+#define M_FADE_IN_FRAMES 15
 #define M_FREEZE_COLOR COLOR_ARGB(0xff, 0xf0, 0x10, 0x10)
 #define M_TURNS                                                                \
     (BULLET_FLAG_TURN | BULLET_FLAG_TURN_AT_PLAYER | BULLET_FLAG_TURN_TO       \
@@ -1343,4 +1347,150 @@ void BulletPool_SetShooterCommand(
 void Bullet_Free(const BULLET *const bullet)
 {
     M_Free(&m_Bullets.bullets[bullet - m_Bullets.bullets]);
+}
+
+void Bullet_ClearFlags(const BULLET *const bullet, const uint32_t flags)
+{
+    m_Bullets.bullets[bullet - m_Bullets.bullets].flags &= ~flags;
+}
+
+// Returns 0 inside the inner square of zones, 1 inside the outer one with
+// its left edge at outer_min_x, else 2.
+static int32_t M_Zone(
+    const BULLET_ZONES *const zones, const VEC3 pos, const float outer_min_x)
+{
+    if (pos.x > zones->inner_min.x && pos.x < zones->inner_max.x
+        && pos.y > zones->inner_min.y && pos.y < zones->inner_max.y) {
+        return 0;
+    }
+    if (pos.x > outer_min_x && pos.x < zones->outer_max.x
+        && pos.y > zones->outer_min.y && pos.y < zones->outer_max.y) {
+        return 1;
+    }
+    return 2;
+}
+
+void BulletPool_BounceAtZones(const BULLET_ZONES *const zones)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        if (bullet->pattern_state != 0) {
+            bullet->pattern_state--;
+            continue;
+        }
+        const VEC3 prev = Vec3_Sub(bullet->pos, bullet->velocity);
+        const int32_t zone = M_Zone(zones, bullet->pos, zones->outer_min.x);
+        const int32_t prev_zone = M_Zone(zones, prev, zones->prev_outer_min_x);
+        if (zone == prev_zone) {
+            continue;
+        }
+        bullet->pattern_state = 2;
+        bullet->velocity = Vec3_Scale(bullet->velocity, -1.0f);
+        const bool out = zone == 0 || prev_zone == 0;
+        const float to = out ? zones->outer_half : zones->inner_half;
+        const float from = out ? zones->inner_half : zones->outer_half;
+        const VEC2 center = zones->center;
+        bullet->pos.x = (bullet->pos.x - center.x) * to / from + center.x;
+        bullet->pos.y = (bullet->pos.y - center.y) * to / from + center.y;
+        bullet->angle = Angle_AddNormalize(bullet->angle, MATH_PI);
+    }
+}
+
+// Turns bullet into its harmless sprite, added and unturned.
+static void M_MakeHarmless(BULLET *const bullet)
+{
+    ANM_VM *const vm = &bullet->sprites.flying;
+    vm->auto_rotate = 0;
+    vm->blend_mode = ANM_BLEND_ADD;
+    Anm_SetSprite(vm, vm->sprite + M_MARKED_SPRITE_OFFSET);
+    bullet->harmless = true;
+}
+
+// Undoes M_MakeHarmless and sends bullet on at its own angle and speed.
+static void M_MakeHarmful(BULLET *const bullet)
+{
+    ANM_VM *const vm = &bullet->sprites.flying;
+    vm->auto_rotate = 1;
+    vm->blend_mode = ANM_BLEND_ALPHA;
+    Anm_SetSprite(vm, vm->sprite - M_MARKED_SPRITE_OFFSET);
+    bullet->harmless = false;
+    M_SetVelocity(
+        &bullet->velocity, bullet->angle, GameTime_GetSpeed() * bullet->speed);
+}
+
+void BulletPool_ToggleMarked(
+    const uint32_t mask, const float angle, const float speed)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE || (bullet->flags & mask) == 0) {
+            continue;
+        }
+        if (bullet->sprites.flying.auto_rotate == 1) {
+            M_MakeHarmless(bullet);
+            M_SetVelocity(
+                &bullet->velocity, angle, GameTime_GetSpeed() * speed);
+        } else {
+            M_MakeHarmful(bullet);
+        }
+    }
+}
+
+void BulletPool_CycleMarked(const uint32_t mask, const float speed)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE || (bullet->flags & mask) == 0) {
+            continue;
+        }
+        ANM_VM *const vm = &bullet->sprites.flying;
+        if (vm->auto_rotate == 1) {
+            Anm_SetAlpha(vm, 0);
+            M_MakeHarmless(bullet);
+            M_SetVelocity(
+                &bullet->velocity, bullet->angle, GameTime_GetSpeed() * speed);
+        } else if (vm->auto_rotate == 0) {
+            vm->auto_rotate = 2;
+            Anm_SetAlpha(vm, 0);
+            Anm_StartAlphaInterp(
+                vm, M_FADE_IN_FRAMES, ANM_EASE_LINEAR, 0, 0xff);
+        } else {
+            M_MakeHarmful(bullet);
+        }
+    }
+}
+
+void BulletPool_SlowDown(void)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        bullet->velocity = Vec3_Scale(bullet->velocity, GameTime_GetSpeed());
+        ANM_VM *const vm = &bullet->sprites.flying;
+        vm->base_sprite = vm->sprite;
+        if (vm->sprite >= M_SLOW_FIRST_SPRITE && vm->sprite <= M_SLOW_SPRITE) {
+            Anm_SetSprite(vm, M_SLOW_SPRITE);
+        }
+    }
+}
+
+void BulletPool_EndSlowDown(void)
+{
+    const float scale = 1.0f / GameTime_GetSpeed();
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Bullets.bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        bullet->velocity = Vec3_Scale(bullet->velocity, scale);
+        ANM_VM *const vm = &bullet->sprites.flying;
+        if (vm->sprite >= M_SLOW_FIRST_SPRITE && vm->sprite <= M_SLOW_SPRITE) {
+            Anm_SetSprite(vm, vm->base_sprite);
+        }
+    }
 }

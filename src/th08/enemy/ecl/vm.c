@@ -7,7 +7,6 @@
 #include "th08/session.h"
 
 #include "core/base/assert.h"
-#include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
@@ -105,11 +104,7 @@ static void M_RunPattern(
     ENEMY *const enemy, const int32_t func, const ECL_INSTR *const instr)
 {
     ASSERT(func >= 0 && func < ECL_FUNC_COUNT);
-    const ECL_PATTERN *const pattern = &g_EnemyEclPatterns[func];
-    if (pattern->run == nullptr) {
-        LOG_FATAL("pattern function %d is not ported", func);
-    }
-    pattern->run(enemy, instr);
+    g_EnemyEclPatterns[func].run(enemy, instr);
 }
 
 // Counts down the duration of a move by angle or around a circle.
