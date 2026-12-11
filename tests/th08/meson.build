@@ -24,6 +24,13 @@ th08_tests = {
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th08/effect_pool': {
+      'sources': th08_data + [
+        'fakes/player.c',
+        'fakes/stage.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/anm': {
       'sources': th08_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
