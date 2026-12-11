@@ -319,7 +319,10 @@ inside that job changes:
 What one module does, its quirks and its limits go in its public
 header, not in a document. A fact lives in one place: before writing
 it, find where it already is, and move or point to it instead of
-copying it. A copy goes stale.
+copying it. A copy goes stale. The module comment of a header in
+`src/` or `replay/` says what the module is and owns in two or three
+lines (lint-enforced): a detail about one function, type or field goes
+on its declaration.
 
 Wrong: a section in a game's notes that describes how one module loads
 its files.

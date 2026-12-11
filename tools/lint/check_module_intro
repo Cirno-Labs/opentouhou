@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Fail when a public header does not open with its purpose.
+"""Fail when a header's module comment is missing or too long.
 
-Takes the paths of C headers in the shared layers. A private header
-(private.h or private_*.h) is skipped. In every other header, after
-`#pragma once` and any blank lines, the first non-include, non-blank
-block is a `//` comment of at least two lines, followed by a blank line
-so that it does not read as the comment of the first declaration. A
+Takes the paths of C headers. The module comment is the `//` block that
+comes first after `#pragma once`, blank lines and any leading `#include`
+block. In every header it has at most MAX_LINES lines, so that a detail
+about one function or type goes on its declaration.
+
+Without --max-only, the header must open with a module comment of at
+least two lines, unless it is private (private.h or private_*.h): a
 missing or single-line comment is an error, and so is code right after
 it. --fix inserts the missing blank line.
 """
@@ -14,9 +16,11 @@ import argparse
 import sys
 from pathlib import Path
 
+MAX_LINES = 3
+
 
 def is_private(path: Path) -> bool:
-    """Return whether path is a private header, exempt from the rule."""
+    """Return whether path is a private header, exempt from the minimum."""
     return path.name == "private.h" or path.name.startswith("private_")
 
 
@@ -45,17 +49,32 @@ def intro_length(lines: list[str]) -> int:
     return intro_span(lines)[1]
 
 
+def too_long(path: Path, lines: list[str]) -> bool:
+    """Report and return whether the module comment has more than
+    MAX_LINES lines."""
+    start, length = intro_span(lines)
+    if length <= MAX_LINES:
+        return False
+    print(
+        f"{path}:{start + 1}: the module comment has {length} lines,"
+        f" at most {MAX_LINES}"
+    )
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fix", action="store_true")
+    parser.add_argument("--max-only", action="store_true")
     parser.add_argument("paths", nargs="*")
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     failed = False
     for name in args.paths:
         path = Path(name)
-        if is_private(path):
-            continue
         lines = path.read_text(encoding="utf-8").split("\n")
+        failed |= too_long(path, lines)
+        if args.max_only or is_private(path):
+            continue
         start, length = intro_span(lines)
         end = start + length
         if length < 2:

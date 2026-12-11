@@ -15,7 +15,8 @@ from pathlib import Path
 
 LINT_DIR = Path(__file__).resolve().parent
 
-# Each check, with the paths it applies to and the ones it leaves out.
+# Each check, with the paths it applies to, the ones it leaves out and
+# any flags to pass it.
 # Vendored code keeps its own style.
 VENDOR = r"^src/pc98/opna/vendor/"
 
@@ -25,6 +26,7 @@ CHECKS = [
     ("check_umbrella_header", r"\.h$", None),
     ("check_umbrella_includes", r"\.[ch]$", None),
     ("check_module_intro", r"^src/(core|stg|pc98|othpatch)/.*\.h$", None),
+    ("check_module_intro", r"^(src/th\d\d|replay)/.*\.h$", None, "--max-only"),
     ("check_global_reset", r"^(src|tests)/.*\.[ch]$", None),
     ("check_single_declaration", r"\.[ch]$", None),
     ("check_include_paths", r"\.[ch]$", None),
@@ -62,7 +64,7 @@ def load(name: str):
 def main() -> int:
     paths = sys.argv[1:]
     failed = False
-    for name, files, exclude in CHECKS:
+    for name, files, exclude, *flags in CHECKS:
         selected = [
             path
             for path in paths
@@ -72,7 +74,7 @@ def main() -> int:
         ]
         if not selected:
             continue
-        status = load(name).main(selected)
+        status = load(name).main(flags + selected)
         failed |= bool(status)
     return 1 if failed else 0
 
