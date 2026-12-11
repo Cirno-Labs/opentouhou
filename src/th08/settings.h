@@ -44,6 +44,9 @@ typedef struct {
     bool show_fps;
     // Focuses while a pad holds shoot.
     bool shoot_focuses;
+    // Slows the game down where many bullets show. Such a game saves no
+    // score and no replay.
+    bool slowdown;
     // How many visual effects draw, from 0 to 2.
     int32_t effects_quality;
     // The music and sound effect volumes in percent, from 0 to 100.

@@ -34,6 +34,8 @@
 // Brings the title from its first calc to its menu: nine calcs render the
 // help, ten more pass before the menu takes a choice.
 #define M_OPEN_FRAMES 20
+// Gives each ANM of the test files the sprites of the key config's digits.
+#define M_ANM_SPRITES 20
 #define M_IDLE_FRAMES 1500
 #define M_INFO_FRAMES 6000
 
@@ -44,6 +46,7 @@ static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
 static const BUTTONS_SAMPLE m_Up = { .up = true };
 static const BUTTONS_SAMPLE m_Down = { .down = true };
 static const BUTTONS_SAMPLE m_Left = { .left = true };
+static const BUTTONS_SAMPLE m_Right = { .right = true };
 static char *m_Directory;
 
 static void M_MakeDir(const char *const name)
@@ -68,7 +71,8 @@ static void M_WriteImage(const char *const name)
 }
 
 // Writes name with count scripts, split into a chain of ANMs as the
-// builder holds ANM_BUILDER_MAX_SCRIPTS each. Each ANM has two sprites and
+// builder holds ANM_BUILDER_MAX_SCRIPTS each. Each ANM has M_ANM_SPRITES
+// sprites and
 // its scripts show the first.
 static void M_WriteAnm(const char *const name, const int32_t count)
 {
@@ -77,9 +81,12 @@ static void M_WriteAnm(const char *const name, const int32_t count)
     for (int32_t first = 0; first < count; first += ANM_BUILDER_MAX_SCRIPTS) {
         ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 32, 16, "@");
         const int32_t k = first / ANM_BUILDER_MAX_SCRIPTS;
-        AnmBuilder_AddSprite(anm, 2 * k, 0.0f, 0.0f, 16.0f, 16.0f);
-        AnmBuilder_AddSprite(anm, 2 * k + 1, 16.0f, 0.0f, 16.0f, 16.0f);
-        const uint32_t sprite = (uint32_t)(2 * k);
+        for (int32_t i = 0; i < M_ANM_SPRITES; i++) {
+            const float x = (float)(i % 2) * 16.0f;
+            AnmBuilder_AddSprite(
+                anm, M_ANM_SPRITES * k + i, x, 0.0f, 16.0f, 16.0f);
+        }
+        const uint32_t sprite = (uint32_t)(M_ANM_SPRITES * k);
         for (int32_t i = first;
              i < count && i < first + ANM_BUILDER_MAX_SCRIPTS; i++) {
             const int32_t s = AnmBuilder_BeginScript(anm, i);
@@ -404,5 +411,194 @@ TEST(an_info_screen_shows_for_6000_calcs)
     CHECK(Title_IsSplashing());
     M_Run(1);
     CHECK(!Title_IsSplashing());
+    M_Teardown();
+}
+
+// Opens the options from the title, ready for input.
+static void M_OpenOptions(void)
+{
+    M_OpenTitle();
+    M_PressTimes(m_Up, 2);
+    M_Press(m_Shoot);
+    M_Run(30);
+    M_Run(4);
+}
+
+TEST(the_options_change_the_settings_and_the_window_mode)
+{
+    M_Setup("options");
+    M_OpenOptions();
+    M_Press(m_Right);
+    CHECK_EQ_INT(g_Settings->lives, 3);
+    M_Press(m_Down);
+    M_Press(m_Left);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
+    M_Press(m_Down);
+    M_Tick(m_Left);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_OFF);
+    M_Tick(m_NoInput);
+    M_PressTimes(m_Down, 3);
+    M_Press(m_Right);
+    CHECK_EQ_INT(g_FakeHost.request_count, 0);
+    M_Press(m_Down);
+    M_Press(m_Left);
+    CHECK(g_Settings->slowdown);
+    M_Press(m_Bomb);
+    M_Press(m_Bomb);
+    CHECK_EQ_INT(g_FakeHost.request_count, 1);
+    CHECK_EQ_INT(g_FakeHost.requests[0].kind, 'f');
+    CHECK_EQ_INT(g_FakeHost.requests[0].action, 1);
+    M_OpenTitle();
+    CHECK_EQ_INT(M_Chosen(), 7);
+    M_Press(m_Shoot);
+    M_Run(30);
+    M_Run(4);
+    M_PressTimes(m_Down, 7);
+    M_Press(m_Shoot);
+    CHECK_EQ_INT(g_Settings->lives, 2);
+    CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_WAVE);
+    CHECK(!g_Settings->slowdown);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
+    M_Teardown();
+}
+
+TEST(the_lives_choices_open_past_five_by_plays)
+{
+    M_Setup("options_lives");
+    M_OpenOptions();
+    M_Press(m_Left);
+    CHECK_EQ_INT(g_Settings->lives, 1);
+    M_PressTimes(m_Left, 2);
+    CHECK_EQ_INT(g_Settings->lives, 4);
+    CHECK(!g_Menu->sprites[0x19].visible);
+    CHECK(!g_Menu->sprites[0x1a].visible);
+    for (int32_t i = 0; i < 30; i++) {
+        Progress_CountPlay();
+    }
+    M_Press(m_Right);
+    CHECK_EQ_INT(g_Settings->lives, 5);
+    M_Press(m_Right);
+    CHECK_EQ_INT(g_Settings->lives, 0);
+    for (int32_t i = 0; i < 30; i++) {
+        Progress_CountPlay();
+    }
+    M_Press(m_Left);
+    CHECK_EQ_INT(g_Settings->lives, 6);
+    M_Teardown();
+}
+
+TEST(a_volume_press_steps_by_four_then_one_and_a_hold_by_one)
+{
+    M_Setup("options_volume");
+    M_OpenOptions();
+    M_PressTimes(m_Down, 3);
+    M_Press(m_Left);
+    CHECK_EQ_INT(g_Settings->bgm_volume, 95);
+    for (int32_t i = 0; i < 30; i++) {
+        M_Tick(m_Left);
+    }
+    CHECK_EQ_INT(g_Settings->bgm_volume, 90);
+    M_Tick(m_Left);
+    CHECK_EQ_INT(g_Settings->bgm_volume, 89);
+    M_Tick(m_NoInput);
+    M_PressTimes(m_Right, 3);
+    CHECK_EQ_INT(g_Settings->bgm_volume, 100);
+    CHECK_EQ_INT(g_Menu->sprites[0x20].color >> 24, 0xff);
+    M_Press(m_Down);
+    M_Press(m_Right);
+    CHECK_EQ_INT(g_Settings->se_volume, 85);
+    CHECK_EQ_INT(g_Menu->sprites[0x24].color >> 24, 0);
+    int32_t previews = 0;
+    for (int32_t i = 0; i < 100; i++) {
+        M_Tick(m_NoInput);
+        previews += g_SoundEvents->queue[0] == SOUND_EFFECT_TIMEOUT;
+    }
+    CHECK_EQ_INT(previews, 2);
+    M_Teardown();
+}
+
+TEST(the_options_close_after_an_idle_minute)
+{
+    M_Setup("options_idle");
+    M_OpenOptions();
+    M_Run(3600 - 6);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
+    M_Run(1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_CANCEL);
+    M_Teardown();
+}
+
+static INPUT_BINDING M_Binding(const char *const name)
+{
+    INPUT_BINDING binding;
+    CHECK(Input_BindingFromName(name, &binding));
+    return binding;
+}
+
+static void M_Bind(const BUTTONS_ACTION action, const char *const name)
+{
+    g_FakeHost.bindings[action][g_FakeHost.binding_counts[action]++] =
+        M_Binding(name);
+}
+
+static void M_OpenKeyConfig(void)
+{
+    M_Bind(BUTTONS_ACTION_shoot, "south");
+    M_Bind(BUTTONS_ACTION_focus, "west");
+    M_Bind(BUTTONS_ACTION_bomb, "east");
+    M_OpenOptions();
+    M_PressTimes(m_Down, 8);
+    M_Press(m_Shoot);
+}
+
+TEST(the_key_config_swaps_a_pressed_button_with_its_row)
+{
+    M_Setup("keys");
+    M_OpenKeyConfig();
+    g_FakeHost.pad_pending = true;
+    g_FakeHost.pad_press = M_Binding("west");
+    M_Tick(m_NoInput);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_OK);
+    // The rows show the mapping before a press applies, as the original's.
+    M_Tick(m_NoInput);
+    const ANM_VM *const tens = &g_Menu->sprites[0x39];
+    const ANM_VM *const ones = &g_Menu->sprites[0x3a];
+    CHECK_EQ_INT(tens->sprite, tens->base_sprite);
+    CHECK_EQ_INT(ones->sprite, ones->base_sprite + 4);
+    M_PressTimes(m_Up, 1);
+    M_Press(m_Shoot);
+    CHECK_EQ_INT(g_FakeHost.request_count, 4);
+    CHECK_EQ_INT(g_FakeHost.requests[0].kind, 'u');
+    CHECK_EQ_INT(g_FakeHost.requests[0].action, BUTTONS_ACTION_shoot);
+    CHECK_EQ_INT(g_FakeHost.requests[1].kind, 'b');
+    CHECK_EQ_INT(g_FakeHost.requests[1].action, BUTTONS_ACTION_shoot);
+    CHECK(
+        g_FakeHost.requests[1].binding.codes[0] == M_Binding("west").codes[0]);
+    CHECK_EQ_INT(g_FakeHost.requests[3].kind, 'b');
+    CHECK_EQ_INT(g_FakeHost.requests[3].action, BUTTONS_ACTION_focus);
+    CHECK(
+        g_FakeHost.requests[3].binding.codes[0] == M_Binding("south").codes[0]);
+    M_Teardown();
+}
+
+TEST(the_key_config_toggles_shoot_focus_and_restores_defaults)
+{
+    M_Setup("keys_focus");
+    M_OpenKeyConfig();
+    M_PressTimes(m_Down, 9);
+    M_Press(m_Right);
+    CHECK(!g_Settings->shoot_focuses);
+    M_Press((BUTTONS_SAMPLE) { .left = true, .right = true });
+    CHECK(!g_Settings->shoot_focuses);
+    M_Press(m_Left);
+    CHECK(g_Settings->shoot_focuses);
+    M_Press(m_Left);
+    M_Press(m_Down);
+    M_Press(m_Shoot);
+    CHECK(g_Settings->shoot_focuses);
+    M_Press(m_Down);
+    M_Press(m_Shoot);
+    CHECK_EQ_INT(g_FakeHost.requests[0].kind, 'r');
     M_Teardown();
 }
