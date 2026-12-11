@@ -3,6 +3,7 @@
 #include "th05/assets/state.h"
 #include "th05/audio.h"
 #include "th05/display/text.h"
+#include "th05/display/video.h"
 #include "th05/high_scores.h"
 #include "th05/input.h"
 #include "th05/scenes/music_room.h"
@@ -41,6 +42,18 @@ static void M_ReturnFromEnding(void)
     Random_Reset();
 }
 
+// Starts the display as OP's process does: both pages cleared, page 0
+// shown and accessed, and no scroll left over from MAIN.
+static void M_StartGraphics(void)
+{
+    Video_ScrollUp(0);
+    for (int page = 1; page >= 0; page--) {
+        Video_AccessPage((uint8_t)page);
+        Video_Clear();
+    }
+    Video_ShowPage(0);
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     Input_Clear();
@@ -51,6 +64,7 @@ static RESULT M_Begin(const SCENE from)
     const OPENING_ASSETS *const assets = &g_Assets->opening;
     memset(&m_Opening, 0, sizeof(m_Opening));
     m_Opening.begun = true;
+    M_StartGraphics();
     HighScores_BeginProcess(PROGRAM_OPENING);
     MusicRoom_BeginProcess();
     Text_Clear(TEXT_WHITE);

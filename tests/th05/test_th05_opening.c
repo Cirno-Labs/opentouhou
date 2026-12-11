@@ -569,6 +569,20 @@ TEST(return_from_maine_ends_its_processes)
     }
 }
 
+TEST(begin_starts_the_display_unscrolled_on_page_0)
+{
+    FIXTURE f;
+    M_Init(&f, true, true, 0);
+    fake_Assets.opening = *f.assets;
+    Video_ScrollUp(214);
+    Video_AccessPage(1);
+    Video_ShowPage(1);
+    CHECK(Result_Ignore(g_SceneOpening.begin(SCENE_GAMEPLAY)));
+    CHECK_EQ_INT(g_Video->scroll, 0);
+    CHECK_EQ_INT(g_Video->visible_page, 0);
+    M_End(&f);
+}
+
 TEST(idle_demo_preempts_quit_without_incrementing_seed)
 {
     for (size_t at = 0; at < 5; at++) {
