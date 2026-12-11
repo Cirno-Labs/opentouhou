@@ -2704,6 +2704,26 @@ TEST(ex_alice_third_wave_opens_on_turning_fixed_lasers)
     Boss_End();
 }
 
+TEST(ex_alice_third_wave_alternates_fixed_lasers_and_speedup_fans)
+{
+    BOSS_FIGHT *const fight = M_BeginExAlice();
+    M_RunToExAlicePhase(10, true);
+    unsigned frames = 0;
+    while ((fight->state.phase_state < 2 || fight->state.mode == 0)
+           && frames < 2000) {
+        M_Run(1);
+        frames++;
+    }
+    CHECK_EQ_INT(fight->state.phase_state, 2);
+    CHECK_EQ_INT(fight->ex_alice.laser_slot, 0);
+    m_Fires = 0;
+    M_Run(64);
+    CHECK_EQ_INT(fight->ex_alice.laser_slot, 1);
+    CHECK_EQ_INT(m_Fires, 1);
+    CHECK_EQ_INT(m_Fired[0].spread, 32);
+    Boss_End();
+}
+
 TEST(ex_alice_final_fan_lags_her_hp_by_a_frame_and_times_out_unbonused)
 {
     BOSS_FIGHT *const fight = M_BeginExAlice();
