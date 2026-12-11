@@ -34,6 +34,7 @@ ENEMY *EnemyPool_SpawnWithVars(
     fake_Enemy.spawn_count++;
     fake_Enemy.spawn_sub = sub;
     fake_Enemy.spawn_pos = pos;
+    fake_Enemy.spawn_vars = *vars;
     fake_Enemy.spawn_life = life;
     return &m_Spare;
 }

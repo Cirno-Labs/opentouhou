@@ -620,6 +620,12 @@ void Ascii_EnableBackgroundCapture(const bool enabled)
     m_AsciiText.capture_background = enabled;
 }
 
+void Ascii_SetRing(const int32_t alpha, const float radius)
+{
+    m_AsciiText.ring_alpha = alpha;
+    m_AsciiText.ring_radius = radius;
+}
+
 void Ascii_MoveBossMarker(const int32_t index, const VEC3 pos)
 {
     m_AsciiText.boss_markers[index].pos = pos;

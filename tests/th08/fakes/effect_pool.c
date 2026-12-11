@@ -64,6 +64,11 @@ EFFECT *EffectPool_SpawnReservedMoving(
     return EffectPool_SpawnReserved(type, pos, slot, color);
 }
 
+void EffectPool_EndReserved(const int32_t slot)
+{
+    fake_Effect.reserved[slot].active = false;
+}
+
 void EffectPool_OffsetPetals(const VEC3 offset)
 {
 }

@@ -650,6 +650,11 @@ void Session_SetDeathbombFreeze(const bool freeze)
     m_Session.fight.deathbomb_freeze = freeze;
 }
 
+void Session_SetFrozen(const bool frozen)
+{
+    m_Session.fight.frozen = frozen;
+}
+
 void Session_SetLastSpell(const bool last_spell)
 {
     m_Session.fight.last_spell = last_spell;

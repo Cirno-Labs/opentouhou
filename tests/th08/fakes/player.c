@@ -64,6 +64,14 @@ void Player_CheckLaserHit(
     const VEC3 pos, const VEC3 size, const VEC3 origin, const float angle,
     const bool can_graze)
 {
+    const int32_t index = fake_Player.laser_hit_count++;
+    if (index < FAKE_MAX_CALLS) {
+        fake_Player.laser_hits[index].pos = pos;
+        fake_Player.laser_hits[index].size = size;
+        fake_Player.laser_hits[index].origin = origin;
+        fake_Player.laser_hits[index].angle = angle;
+        fake_Player.laser_hits[index].can_graze = can_graze;
+    }
 }
 
 bool Player_TouchesCollectBox(const VEC3 pos, const VEC3 size)

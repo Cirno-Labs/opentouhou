@@ -178,6 +178,7 @@ typedef struct {
         // screen shakes and the popups while the player, hit in a spell
         // card, may still bomb.
         bool deathbomb_freeze;
+        bool frozen; // time stops; set by ECL_FUNC_SET_FROZEN
         // Is set by opcode 176 while a last spell runs. It keeps the life
         // and death callbacks of the practised card from changing their
         // subroutines.
@@ -381,5 +382,6 @@ void Session_SetBoss(bool boss);
 void Session_SetSpellCard(bool spell_card);
 void Session_SetBomb(bool bomb);
 void Session_SetDeathbombFreeze(bool freeze);
+void Session_SetFrozen(bool frozen);
 void Session_SetLastSpell(bool last_spell);
 void Session_SetBossHitAnywhere(bool anywhere);

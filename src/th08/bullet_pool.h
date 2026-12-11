@@ -91,6 +91,8 @@ typedef enum {
     BULLET_FLAG_FADE = 0x40000,
     // Command only: plays sound `frames`, panned at the bullet.
     BULLET_FLAG_PLAY_SOUND = 0x80000,
+    // Marks the bullet for the ECL patterns that act on marked bullets.
+    BULLET_FLAG_MARKED = 0x100000,
     // Wraps the bullet from one side of the play area to the other for
     // `frames` frames, left and right or top and bottom. Both share the
     // count.
@@ -295,6 +297,20 @@ typedef struct {
     int32_t next_bullet; // where a pattern looks for a free bullet first
 } BULLET_POOL;
 
+// Holds two nested squares about center for BulletPool_BounceAtZones,
+// each by its edges and its half size. A previous position tests the
+// outer square from prev_outer_min_x instead of outer_min.x.
+typedef struct {
+    VEC2 inner_min;
+    VEC2 inner_max;
+    VEC2 outer_min;
+    VEC2 outer_max;
+    float prev_outer_min_x;
+    float inner_half;
+    float outer_half;
+    VEC2 center;
+} BULLET_ZONES;
+
 extern const BULLET_POOL *const g_BulletPool;
 
 // Adds the update element (priority 14) and the draw element (priority
@@ -361,3 +377,33 @@ void BulletPool_SetShooterCommand(
 
 // Frees bullet.
 void Bullet_Free(const BULLET *bullet);
+
+// Clears flags from the BULLET_FLAG flags of bullet.
+void Bullet_ClearFlags(const BULLET *bullet, uint32_t flags);
+
+// Bounces each bullet whose zone (inside the inner square, between the
+// squares, or outside) differs from that of its position one velocity
+// back: reverses its velocity and turns its angle by pi, and scales its
+// position about center from one square to the other, out across the
+// inner square and in across the outer one. A bounced bullet skips the
+// next two calls, counted in pattern_state.
+void BulletPool_BounceAtZones(const BULLET_ZONES *zones);
+
+// Toggles each bullet with a flag of mask between its sprite and its
+// sprite 0x10 on, which is harmless, added, unturned and flies at angle
+// and speed; back, it flies again at its own angle and speed. Speeds are
+// scaled by GameTime_GetSpeed.
+void BulletPool_ToggleMarked(uint32_t mask, float angle, float speed);
+
+// Cycles each bullet with a flag of mask through three steps: as
+// BulletPool_ToggleMarked's harmless step, keeping its angle and turned
+// transparent; then fading in over 15 frames; then back as
+// BulletPool_ToggleMarked does.
+void BulletPool_CycleMarked(uint32_t mask, float speed);
+
+// Scales the velocity of every bullet by GameTime_GetSpeed and swaps the
+// slow sprite in.
+void BulletPool_SlowDown(void);
+
+// Undoes BulletPool_SlowDown at the current GameTime_GetSpeed.
+void BulletPool_EndSlowDown(void);

@@ -92,6 +92,10 @@ typedef struct {
     ANM_VM demo_icon;
     ASCII_POPUP popups[ASCII_POPUP_COUNT];
     ASCII_POPUP number_popups[ASCII_NUMBER_POPUP_COUNT];
+    // Darken the play area but a ring of ring_radius around the player, at
+    // ring_alpha while it is above 0.
+    int32_t ring_alpha;
+    float ring_radius;
     // Enables the menu background scripts when framebuffer capture is
     // available.
     bool capture_background;
@@ -174,6 +178,9 @@ void Ascii_HideFrameRate(bool hide);
 // Turns the menu background scripts on when framebuffer capture is
 // available.
 void Ascii_EnableBackgroundCapture(bool enabled);
+
+// Sets ring_alpha and ring_radius.
+void Ascii_SetRing(int32_t alpha, float radius);
 
 void Ascii_MoveBossMarker(int32_t index, VEC3 pos);
 

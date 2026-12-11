@@ -10,6 +10,7 @@
 #include "th08/settings.h"
 #include "th08/stage.h"
 
+#include "core/base/assert.h"
 #include "core/base/utils.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
@@ -835,6 +836,12 @@ EFFECT *EffectPool_SpawnReservedMoving(
     const int32_t slot, const uint32_t color)
 {
     return M_SpawnReserved(type, pos, velocity, slot, color);
+}
+
+void EffectPool_EndReserved(const int32_t slot)
+{
+    ASSERT(slot >= 0 && slot < EFFECT_RESERVED_COUNT);
+    m_Effects[EFFECT_COUNT + EFFECT_IN_ORDER_COUNT + slot].active = false;
 }
 
 // Moves inactive boss petals too, as the original.

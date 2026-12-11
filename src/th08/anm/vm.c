@@ -578,6 +578,17 @@ void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
     vm->draw_matrix = vm->matrix;
 }
 
+void Anm_StartAlphaInterp(
+    ANM_VM *const vm, const int32_t frames, const int32_t ease,
+    const uint8_t from, const uint8_t to)
+{
+    Timer_Set(&vm->interp_time[ANM_INTERP_ALPHA], 0);
+    vm->interp_length[ANM_INTERP_ALPHA] = frames;
+    vm->interp_ease[ANM_INTERP_ALPHA] = (uint8_t)ease;
+    vm->color_from = (vm->color_from & 0xffffffu) | ((uint32_t)from << 24);
+    vm->color_to = (vm->color_to & 0xffffffu) | ((uint32_t)to << 24);
+}
+
 void Anm_SetAlpha(ANM_VM *const vm, const uint8_t alpha)
 {
     vm->color = (vm->color & 0x00ffffffu) | (uint32_t)alpha << 24;

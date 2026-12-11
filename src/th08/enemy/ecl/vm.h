@@ -30,8 +30,7 @@ typedef struct {
     void (*run)(ENEMY *enemy, const ECL_INSTR *instr);
 } ECL_PATTERN;
 
-// Holds the pattern function of each ECL_FUNC (ecl/patterns.c). A
-// pattern function that has none fails the run.
+// Holds the pattern function of each ECL_FUNC (ecl/patterns.c).
 extern const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT];
 
 // Starts subroutine sub on state at its frame 0, or does nothing when sub
