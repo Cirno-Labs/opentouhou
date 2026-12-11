@@ -213,6 +213,27 @@ static RESULT M_Render(const size_t frames)
     return OK;
 }
 
+static void M_LoadSong(const char *const prefix, const char *const base)
+{
+    if (m_Audio.music == MUSIC_OFF) {
+        return;
+    }
+    Audio_StopSong();
+    char path[18];
+    const bool fm26 = m_Audio.music == MUSIC_FM26;
+    M_Path(path, prefix, base, fm26 ? "m" : "m2");
+    const RESOURCE *resource = M_Find(path);
+    if (resource == nullptr && !fm26) {
+        M_Path(path, prefix, base, "m");
+        resource = M_Find(path);
+    }
+    if (resource == nullptr) {
+        LOG_ERROR("Missing TH05 song %s", path);
+        return;
+    }
+    Pmd_SetSong(m_Driver.pmd, resource->song);
+}
+
 RESULT Audio_InitDriver(
     VFS *const files, const PMD_BOARD board, const bool clock8,
     const bool live_output)
@@ -340,27 +361,6 @@ RESULT Audio_FindSong(const char *const name, MUSIC_ID *const out)
         }
     }
     return FAIL("Unknown TH05 song %s", name);
-}
-
-static void M_LoadSong(const char *const prefix, const char *const base)
-{
-    if (m_Audio.music == MUSIC_OFF) {
-        return;
-    }
-    Audio_StopSong();
-    char path[18];
-    const bool fm26 = m_Audio.music == MUSIC_FM26;
-    M_Path(path, prefix, base, fm26 ? "m" : "m2");
-    const RESOURCE *resource = M_Find(path);
-    if (resource == nullptr && !fm26) {
-        M_Path(path, prefix, base, "m");
-        resource = M_Find(path);
-    }
-    if (resource == nullptr) {
-        LOG_ERROR("Missing TH05 song %s", path);
-        return;
-    }
-    Pmd_SetSong(m_Driver.pmd, resource->song);
 }
 
 void Audio_LoadSong(const MUSIC_ID song)

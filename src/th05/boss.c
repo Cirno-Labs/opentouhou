@@ -279,6 +279,50 @@ static size_t M_FirewaveBands(
     return count;
 }
 
+static void M_UpdateExplodeSmall(
+    BOSS_FIGHT *const fight, const uint16_t bonus_units,
+    MATH16_VECTOR *const homing, BOSS_UPDATE *const out)
+{
+    BOSS_STATE *const state = &fight->state;
+    if (state->phase_frame == 1) {
+        state->damage = 0;
+        Boss_AddSmallExplosion(fight, BOSS_EXPLOSION_CIRCLE);
+        Audio_PlayEffect(AUDIO_EFFECT_BOMB);
+    }
+    if (state->phase_frame == 16) {
+        Boss_AddSmallExplosion(fight, BOSS_EXPLOSION_VERTICAL);
+    }
+    if (state->phase_frame == 32) {
+        Boss_AddBigExplosion(fight);
+        state->phase++;
+        BulletPool_SetZap(state->phase_state);
+        if (state->phase_state != 0) {
+            Boss_AddBonus(fight, bonus_units);
+        }
+        state->sprite = 4;
+        state->phase_frame = 0;
+        out->invincibility = 255;
+    }
+    *homing = (MATH16_VECTOR) { -15984, -15984 };
+}
+
+// Moves one axis a sixteenth of the way to target, or a finer fraction
+// when that rounds to zero; reports arriving.
+static bool M_Toward(
+    int16_t *const position, const int16_t target, const int16_t fine)
+{
+    const int16_t distance = Math16_Wrap(target - *position);
+    if (distance / 16 != 0) {
+        *position = Math16_Wrap(*position + distance / 16);
+    } else if (distance / fine != 0) {
+        *position = Math16_Wrap(*position + distance / fine);
+    } else {
+        *position = target;
+        return true;
+    }
+    return false;
+}
+
 RESULT Boss_Load(
     VFS *const files, const STAGE stage, const ALLOCATOR *const allocator,
     BOSS_ASSETS *const out)
@@ -545,33 +589,6 @@ void Boss_NextPhase(
     fight->state.end_hp = end_hp;
 }
 
-static void M_UpdateExplodeSmall(
-    BOSS_FIGHT *const fight, const uint16_t bonus_units,
-    MATH16_VECTOR *const homing, BOSS_UPDATE *const out)
-{
-    BOSS_STATE *const state = &fight->state;
-    if (state->phase_frame == 1) {
-        state->damage = 0;
-        Boss_AddSmallExplosion(fight, BOSS_EXPLOSION_CIRCLE);
-        Audio_PlayEffect(AUDIO_EFFECT_BOMB);
-    }
-    if (state->phase_frame == 16) {
-        Boss_AddSmallExplosion(fight, BOSS_EXPLOSION_VERTICAL);
-    }
-    if (state->phase_frame == 32) {
-        Boss_AddBigExplosion(fight);
-        state->phase++;
-        BulletPool_SetZap(state->phase_state);
-        if (state->phase_state != 0) {
-            Boss_AddBonus(fight, bonus_units);
-        }
-        state->sprite = 4;
-        state->phase_frame = 0;
-        out->invincibility = 255;
-    }
-    *homing = (MATH16_VECTOR) { -15984, -15984 };
-}
-
 void Boss_UpdateDefeat(
     BOSS_FIGHT *const fight, const BOSS_INPUT *const input,
     const uint16_t bonus_units, MATH16_VECTOR *const homing,
@@ -664,23 +681,6 @@ bool Boss_FlyRandom(BOSS_FIGHT *const fight, const int16_t frame)
     }
     if (frame >= 28) {
         state->sprite = fight->sprite_stay;
-        return true;
-    }
-    return false;
-}
-
-// Moves one axis a sixteenth of the way to target, or a finer fraction
-// when that rounds to zero; reports arriving.
-static bool M_Toward(
-    int16_t *const position, const int16_t target, const int16_t fine)
-{
-    const int16_t distance = Math16_Wrap(target - *position);
-    if (distance / 16 != 0) {
-        *position = Math16_Wrap(*position + distance / 16);
-    } else if (distance / fine != 0) {
-        *position = Math16_Wrap(*position + distance / fine);
-    } else {
-        *position = target;
         return true;
     }
     return false;
