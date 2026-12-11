@@ -97,7 +97,8 @@ TEST(spell_card_practice_counts_apart_and_stores_the_notes)
 {
     M_SetUp(0, nullptr);
     Progress_LoadGameProgress();
-    Session_SetSpellCardPractice(40);
+    Session_SetSpellCardPractice(true);
+    Session_SetPracticeSpellCard(40);
     const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[40];
     Progress_AddSpellCardAttempt(40, "S", "");
     Progress_AddSpellCardCapture(40, 900, "one", "two");
@@ -386,7 +387,8 @@ TEST(spell_cards_are_seen_by_attempts_and_last_words_by_opening)
     M_SetUp(0, nullptr);
     Progress_LoadGameProgress();
     CHECK(!Progress_IsSpellCardSeen(10));
-    Session_SetSpellCardPractice(10);
+    Session_SetSpellCardPractice(true);
+    Session_SetPracticeSpellCard(10);
     Progress_AddSpellCardAttempt(10, "X", "");
     CHECK(Progress_IsSpellCardSeen(10));
     Progress_AddSpellCardAttempt(0xd4, "X", "");
@@ -437,9 +439,10 @@ TEST(replays_spell_practice_and_a_disabled_score_count_no_plays)
     Session_SetReplay(true);
     Progress_CountPlay();
     Session_SetReplay(false);
-    Session_SetSpellCardPractice(4);
+    Session_SetSpellCardPractice(true);
+    Session_SetPracticeSpellCard(4);
     Progress_CountPlay();
-    Session_SetSpellCardPractice(-1);
+    Session_SetSpellCardPractice(false);
     Session_SetScoreDisabled(true);
     Progress_CountPlay();
     CHECK_EQ_INT(g_Progress->play_stats.counts[6].plays[0], 0);
@@ -506,12 +509,13 @@ TEST(run_time_adds_nothing_after_the_clock_goes_back)
 // Captures count cards from first on in spell card practice.
 static void M_CaptureInPractice(const int32_t first, const int32_t count)
 {
-    Session_SetSpellCardPractice((int16_t)first);
+    Session_SetSpellCardPractice(true);
+    Session_SetPracticeSpellCard((int16_t)first);
     for (int32_t card = first; card < first + count; card++) {
         Progress_AddSpellCardAttempt(card, "X", "");
         Progress_AddSpellCardCapture(card, 1, "", "");
     }
-    Session_SetSpellCardPractice(-1);
+    Session_SetSpellCardPractice(false);
 }
 
 TEST(last_words_open_by_final_b_clears_and_practice_captures)

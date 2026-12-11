@@ -343,10 +343,11 @@ void Session_SetRngSeed(uint16_t seed);
 void Session_SetMaxContinues(int32_t continues);
 void Session_SetScoreDisabled(bool disabled);
 void Session_SetPractice(bool in_practice);
+void Session_SetSpellCardPractice(bool in_spell_card_practice);
 
-// Starts the practice of the spell card, or stops it when card is
-// negative.
-void Session_SetSpellCardPractice(int16_t card);
+// Sets the spell card practised, or -1 for none. The card stays when the
+// practice stops, and the spell card practice opens its list on it.
+void Session_SetPracticeSpellCard(int16_t card);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
 void Session_SetOutOfLives(bool out_of_lives);
