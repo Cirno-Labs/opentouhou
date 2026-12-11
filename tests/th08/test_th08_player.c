@@ -5,6 +5,7 @@
 #include "tests/th08/th08_data.h"
 #include "th08/anm.h"
 #include "th08/ascii.h"
+#include "th08/bomb.h"
 #include "th08/buttons.h"
 #include "th08/data.h"
 #include "th08/effect_pool.h"
@@ -27,16 +28,19 @@
 #define M_START_X 192.0f
 #define M_START_Y 384.0f
 #define M_SHOOT 0x1
+#define M_BOMB 0x2
 #define M_FOCUS 0x4
 #define M_UP 0x10
 #define M_DOWN 0x20
 #define M_LEFT 0x40
 #define M_RIGHT 0x80
 #define M_FIRST_SCRIPT 0x300
+#define M_EFFECT_BOMB_AURA ((EFFECT_TYPE)23)
 #define M_EFFECT_DEATH ((EFFECT_TYPE)(EFFECT_PARTICLE + 2))
 #define M_EFFECT_GRAZE ((EFFECT_TYPE)(EFFECT_PARTICLE + 4))
 #define M_EFFECT_FOCUS ((EFFECT_TYPE)29)
 #define M_EFFECT_LAST_WORD ((EFFECT_TYPE)(EFFECT_RING + 24))
+#define M_SLOT_BOMB_AURA 0
 #define M_SLOT_FOCUS 2
 #define M_SLOT_GAUGE_FULL 8
 #define M_SLOT_LAST_WORD 0xb
@@ -114,6 +118,8 @@ static void M_Reset(void)
     Buttons_Clear();
     Buttons_ClearPlay();
     GameTime_Resume();
+    memset(&fake_Bomb, 0, sizeof(fake_Bomb));
+    fake_Bomb.result.speed_scale = 1.0f;
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Item, 0, sizeof(fake_Item));
@@ -729,5 +735,104 @@ TEST(remove_releases_the_sprites_and_the_shot_types)
     Player_Remove();
     CHECK(g_Player->shot_type.tables == nullptr);
     CHECK_EQ_INT(g_AsciiText->summary_interrupt, 99);
+    M_TearDown();
+}
+
+// Bombs
+
+TEST(a_bomb_starts_on_the_button_and_holds_the_player)
+{
+    M_SetUpAlive("bomb", SHOT_TYPE_BARRIER_TEAM);
+    fake_Bomb.result.invulnerable_frames = 200;
+    fake_Bomb.result.speed_scale = 0.5f;
+    Buttons_Play(M_BOMB);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bomb.start_count, 1);
+    CHECK(!g_Bomb->youkai);
+    CHECK(!g_Bomb->last_word);
+    CHECK(g_Session->player.bombs == 2.0f);
+    CHECK(g_Session->stats.bombs_used == 1.0f);
+    CHECK(g_Session->fight.bomb);
+    CHECK(g_Player->state.bomb_started);
+    CHECK(g_Player->state.value == PLAYER_INVULNERABLE);
+    CHECK_EQ_INT(g_Player->state.timer.current, 199);
+    CHECK(fake_Effect.reserved_types[M_SLOT_BOMB_AURA] == M_EFFECT_BOMB_AURA);
+    CHECK(g_Player->move.speed_scale_x == 0.5f);
+    // 6 more frames of window, up to the shot type's 8.
+    CHECK_EQ_INT(g_Player->state.bomb_window, 8);
+
+    Buttons_Play(0);
+    fake_Bomb.stop_at = 3;
+    M_Frames(2);
+    CHECK_EQ_INT(fake_Bomb.update_count, 2);
+    CHECK(g_Player->state.bomb_started);
+    CHECK(g_Session->fight.bomb);
+    M_Frames(1);
+    CHECK(!g_Session->fight.bomb);
+    CHECK(g_Player->move.speed_scale_x == 1.0f);
+    CHECK(g_Player->state.bomb_started);
+    M_Frames(1);
+    CHECK(!g_Player->state.bomb_started);
+    CHECK_EQ_INT(fake_Bomb.start_count, 1);
+    M_TearDown();
+}
+
+TEST(the_youkai_bomb_holds_focus_through_the_bomb)
+{
+    M_SetUpAlive("bomb_youkai", SHOT_TYPE_BARRIER_TEAM);
+    Buttons_Play(M_FOCUS);
+    M_Frames(1);
+    Buttons_Play(M_FOCUS | M_BOMB);
+    M_Frames(1);
+    CHECK(g_Bomb->youkai);
+    Buttons_Play(0);
+    M_Frames(10);
+    CHECK_EQ_INT(g_Player->move.focused, 1);
+    CHECK(g_Player->youkai);
+    M_TearDown();
+}
+
+TEST(a_bomb_in_the_window_is_the_other_characters_last_word)
+{
+    M_SetUpAlive("last_word", SHOT_TYPE_BARRIER_TEAM);
+    fake_Bomb.result.invulnerable_frames = 200;
+    M_Hit();
+    M_Frames(1);
+    Buttons_Play(M_BOMB);
+    M_Frames(1);
+    CHECK(g_Bomb->last_word);
+    CHECK(g_Bomb->youkai);
+    // A Last Word takes two bombs.
+    CHECK(g_Session->player.bombs == 1.0f);
+    CHECK(g_Session->stats.bombs_used == 1.0f);
+    CHECK(g_Player->state.value == PLAYER_INVULNERABLE);
+    CHECK(!g_Player->state.last_word_ready);
+    CHECK(!g_Player->vm.use_color2);
+    CHECK(!fake_Effect.reserved[M_SLOT_LAST_WORD].active);
+    M_TearDown();
+
+    M_SetUpAlive("last_word_one", SHOT_TYPE_BARRIER_TEAM);
+    Session_SetBombs(1.0f);
+    Session_SetSpellCard(true);
+    M_Hit();
+    CHECK(g_Session->fight.deathbomb_freeze);
+    M_Frames(1);
+    Buttons_Play(M_BOMB);
+    M_Frames(1);
+    CHECK(g_Bomb->last_word);
+    CHECK(g_Session->player.bombs == 0.0f);
+    CHECK(!g_Session->fight.deathbomb_freeze);
+    M_TearDown();
+}
+
+TEST(spell_card_practice_buzzes_instead_of_bombing)
+{
+    M_SetUpAlive("bomb_practice", SHOT_TYPE_BARRIER_TEAM);
+    Session_SetSpellCardPractice(true);
+    Buttons_Play(M_BOMB);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bomb.start_count, 0);
+    CHECK(g_Session->player.bombs == 3.0f);
+    CHECK(M_Queued(SOUND_EFFECT_INVALID));
     M_TearDown();
 }
