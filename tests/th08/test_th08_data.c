@@ -4,7 +4,9 @@
 #include "tests/th08/th08_data.h"
 #include "th08/anm.h"
 #include "th08/data.h"
+#include "th08/effect_pool.h"
 #include "th08/game_time.h"
+#include "th08/player.h"
 #include "th08/sound.h"
 
 #include "core/archive.h"
@@ -384,6 +386,29 @@ TEST(the_retail_text_anm_fits_between_ascii_and_capture)
     CHECK(Result_Log(Anm_Load(0, "text.anm", 0x700), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_CountSprites(0, 0x700, 0x724), 0x24);
     CHECK_EQ_INT(M_CountScripts(0x700), 0x22);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+}
+
+// The bullet pool numbers etama.anm's 0x152 sprites and 0x74 scripts from
+// EFFECT_FIRST_SCRIPT, between ascii.anm's from 0 and the player's.
+TEST(the_retail_etama_anm_fits_between_ascii_and_the_player)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(Anm_Load(1, "ascii.anm", 0), LOG_LEVEL_ERROR));
+    CHECK(M_CountScripts(0) <= EFFECT_FIRST_SCRIPT);
+    const RESULT etama = Anm_Load(6, "etama.anm", EFFECT_FIRST_SCRIPT);
+    CHECK(Result_Log(etama, LOG_LEVEL_ERROR));
+    M_CountSprites(1, 0, EFFECT_FIRST_SCRIPT);
+    const int32_t sprites =
+        M_CountSprites(6, EFFECT_FIRST_SCRIPT, PLAYER_FIRST_SCRIPT);
+    CHECK_EQ_INT(sprites, 0x152);
+    CHECK_EQ_INT(M_CountScripts(EFFECT_FIRST_SCRIPT), 0x74);
     Anm_Shutdown();
     GfxRecorder_Stop();
     NullHost_CloseFiles();

@@ -953,6 +953,11 @@ PLAYER_CONTACT Player_CheckHitIgnoringAreas(const VEC3 pos, const VEC3 size)
     return PLAYER_CONTACT_BOX;
 }
 
+PLAYER_CONTACT Player_CheckHitAreas(const VEC3 pos, const VEC3 size)
+{
+    return M_TouchesHitArea(pos) ? PLAYER_CONTACT_CLEARED : PLAYER_CONTACT_NONE;
+}
+
 PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
 {
     m_Player.clear_item = M_NO_ITEM;

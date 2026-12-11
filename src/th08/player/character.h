@@ -227,6 +227,11 @@ float Player_GetAngleFrom(VEC3 pos);
 // when it is PLAYER_ALIVE, but returns PLAYER_CONTACT_BOX in every state.
 PLAYER_CONTACT Player_CheckHit(VEC3 pos, VEC3 size);
 
+// Returns PLAYER_CONTACT_CLEARED when pos touches a hit area, which counts
+// the hit and sets clear_item to its item, else PLAYER_CONTACT_NONE. size
+// is unused.
+PLAYER_CONTACT Player_CheckHitAreas(VEC3 pos, VEC3 size);
+
 // Is Player_CheckHit without the hit areas, for the bodies of enemies.
 PLAYER_CONTACT Player_CheckHitIgnoringAreas(VEC3 pos, VEC3 size);
 

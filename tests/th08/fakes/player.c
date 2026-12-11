@@ -41,6 +41,11 @@ PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
     return fake_Player.hit;
 }
 
+PLAYER_CONTACT Player_CheckHitAreas(const VEC3 pos, const VEC3 size)
+{
+    return fake_Player.area;
+}
+
 PLAYER_CONTACT Player_CheckHitIgnoringAreas(const VEC3 pos, const VEC3 size)
 {
     return PLAYER_CONTACT_NONE;

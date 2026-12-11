@@ -13,8 +13,9 @@
 // stage includes this module and draws the petals, as the original does.
 
 // etama.anm's scripts, which the bullet pool loads into slot 6, and the
-// stage's effect sprites in slot 9 are numbered from these.
-#define EFFECT_FIRST_SCRIPT 0x100
+// stage's effect sprites in slot 9 are numbered from these. etama.anm
+// starts after ascii.anm's sprites, which reach 0x122.
+#define EFFECT_FIRST_SCRIPT 0x180
 #define EFFECT_STAGE_FIRST_SCRIPT 0x500
 #define EFFECT_COUNT 0x200
 #define EFFECT_IN_ORDER_COUNT 0x80
