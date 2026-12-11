@@ -101,11 +101,11 @@ typedef struct {
 } EX_ALICE_FRAME;
 
 // The two patterns that each wave alternates between after its opening
-// pattern.
+// pattern, the first of them the opening one.
 static const uint8_t m_WavePatterns[4][2] = {
     { EX_ALICE_RANDOM_FAN, EX_ALICE_TURNING_RINGS },
     { EX_ALICE_GRAVITY_STACKS, EX_ALICE_DIAMOND_RINGS },
-    { EX_ALICE_BOUNCING_RINGS, EX_ALICE_SPEEDUP_FANS },
+    { EX_ALICE_FIXED_LASER_FAN, EX_ALICE_SPEEDUP_FANS },
     { EX_ALICE_CROSS_CURVES, EX_ALICE_TURNING_CURVES },
 };
 
